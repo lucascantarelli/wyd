@@ -51,7 +51,7 @@ export function dominioDoJob(nome) {
 
 /**
  * Agrupa os jobs por domínio, mantendo a ordem de `DOMINIOS` e só os grupos que
- * têm job. Job pulado entra igual: é a seção 3 que mostra o motivo.
+ * têm job. Job pulado entra igual: a própria linha do job diz o que o pulou.
  */
 function agruparPorDominio(jobs) {
   const mapa = new Map(DOMINIOS.map((dominio) => [dominio.nome, []]));
@@ -59,14 +59,22 @@ function agruparPorDominio(jobs) {
   for (const job of jobs) mapa.get(dominioDoJob(job.nome)).push(job);
   return [...mapa.entries()]
     .filter(([, lista]) => lista.length > 0)
-    .map(([nome, lista]) => ({
-      nome,
-      jobs: lista,
-      segundos: lista.reduce((soma, job) => soma + (job.segundos ?? 0), 0),
-      ok: lista.filter((job) => job.conclusao === "success").length,
-      falha: lista.filter((job) => job.conclusao && job.conclusao !== "success" && job.conclusao !== "skipped").length,
-      pulado: lista.filter((job) => job.conclusao === "skipped").length,
-    }));
+    .map(([nome, lista]) => {
+      // Grupo só de pulados não tem tempo: `null` vira `—`, nunca um `0s` que
+      // afirmaria que o domínio rodou em zero segundo.
+      const cronometrados = lista.filter((job) => typeof job.segundos === "number");
+      return {
+        nome,
+        jobs: lista,
+        segundos: cronometrados.length
+          ? cronometrados.reduce((soma, job) => soma + job.segundos, 0)
+          : null,
+        falha: lista.filter(
+          (job) => job.conclusao && job.conclusao !== "success" && job.conclusao !== "skipped",
+        ).length,
+        pulado: lista.filter((job) => job.conclusao === "skipped").length,
+      };
+    });
 }
 
 const JANELA_VERDE_SEGUNDOS = 7 * 24 * 60 * 60;
@@ -110,7 +118,6 @@ export function montarModelo(dados, { agora = new Date(), jobDeAviso = JOB_DE_AV
   const run = dados.run ?? {};
   const todos = dados.jobs ?? [];
   const executados = todos.filter((job) => job.nome !== jobDeAviso);
-  const doAviso = todos.filter((job) => job.nome === jobDeAviso);
   const comTempo = executados
     .map((job) => ({ ...job, segundos: duracaoSegundos(job.inicio, job.fim) }))
     .filter((job) => job.segundos !== null);
@@ -126,8 +133,6 @@ export function montarModelo(dados, { agora = new Date(), jobDeAviso = JOB_DE_AV
   const falhas = executados.filter(
     (job) => job.conclusao && job.conclusao !== "success" && job.conclusao !== "skipped",
   );
-  const semVeredito = executados.filter((job) => !job.conclusao).length + doAviso.length;
-
   // `grupos` é a lista única do dashboard: cada job uma vez, com status, tempo,
   // link do log e — quando pulado — o motivo. Ordenado do mais lento para o mais
   // rápido dentro do domínio, para o topo de cada grupo já responder "o que pesou".
@@ -135,7 +140,9 @@ export function montarModelo(dados, { agora = new Date(), jobDeAviso = JOB_DE_AV
     .map((job) => ({
       nome: job.nome,
       conclusao: job.conclusao ?? null,
-      segundos: duracaoSegundos(job.inicio, job.fim),
+      // Job pulado não tem duração: mesmo com as duas pontas na API, somar `0s`
+      // faria o subtítulo do domínio afirmar um tempo que não existiu.
+      segundos: job.conclusao === "skipped" ? null : duracaoSegundos(job.inicio, job.fim),
       url: job.url ?? null,
       motivo: job.motivo ?? null,
     }))
@@ -180,8 +187,6 @@ export function montarModelo(dados, { agora = new Date(), jobDeAviso = JOB_DE_AV
       evento: run.evento ?? "",
       ref: run.ref ?? "",
       sha: run.sha ?? null,
-      criadoEm: run.criadoEm ?? null,
-      atualizadoEm: run.atualizadoEm ?? null,
     },
     commit,
     pr: dados.pr ?? null,
@@ -191,15 +196,12 @@ export function montarModelo(dados, { agora = new Date(), jobDeAviso = JOB_DE_AV
       pipelineSegundos,
       consumoSegundos,
       paralelismo,
-      inicio: comTempo.length ? menorInicio(comTempo) : null,
-      fim: comTempo.length ? maiorFim(comTempo) : null,
     },
     jobs: {
       total: executados.length,
       ok: ok.length,
       falha: falhas.length,
       pulado: pulados.length,
-      semVeredito,
       grupos,
       falhas: falhas.map((job) => ({ nome: job.nome, conclusao: job.conclusao, url: job.url ?? null })),
     },

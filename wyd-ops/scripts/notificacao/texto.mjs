@@ -28,45 +28,46 @@ export function formatarPct(valor) {
   return `${String(valor).replace(".", ",")}%`;
 }
 
-const SELO = { sucesso: "✅", falha: "❌" };
-const ESTADO = { sucesso: "Sucesso", falha: "Falha" };
-const SELO_JOB = { success: "✅", skipped: "⏭️" };
+export const SELO = { sucesso: "✅", falha: "❌" };
+export const ESTADO = { sucesso: "Sucesso", falha: "Falha" };
 
 function link(url, texto) {
   return url ? `[${texto}](${url})` : texto;
 }
 
-function pluralJobs(total) {
+/** `1 job` no singular: o subtítulo do domínio não pode dizer "1 jobs". */
+export function pluralJobs(total) {
   return total === 1 ? "1 job" : `${total} jobs`;
 }
 
-function paralelismo(valor) {
+/** Paralelismo com vírgula decimal e o `×` do formato aprovado. */
+export function formatarParalelismo(valor) {
   return valor === null ? "—" : `${String(valor).replace(".", ",")}×`;
 }
 
-function coberturaEmTexto(cobertura) {
+/**
+ * Marca do job: ✅ no sucesso, ❌ no que não é sucesso nem pulo, nada sem conclusão.
+ * O pulo tem frase própria (`pulado por …`) e não passa por aqui.
+ */
+export function marcaDoJob(job) {
+  if (job.conclusao === "success") return " ✅";
+  return job.conclusao ? " ❌" : "";
+}
+
+export function coberturaEmTexto(cobertura) {
   if (!cobertura.length) return "—";
   return cobertura.map((item) => `${item.crate} ${formatarPct(item.pct)}`).join(" · ");
 }
 
-function escopoDaAmostra(dora) {
-  if (dora.amostraEscopo === "padrão" && dora.amostraBranch) {
-    return `amostra de \`${dora.amostraBranch}\`, porque esta branch não tem histórico`;
-  }
-  return "amostra desta branch";
-}
-
 /** Linha única do job: nome (com log), tempo e a marca só quando foge do normal. */
 function linhaDoJob(job) {
-  const marca = SELO_JOB[job.conclusao];
   if (job.conclusao === "skipped") {
     return `• ${link(job.url, job.nome)} — pulado${job.motivo ? ` por \`${job.motivo}\`` : ""}`;
   }
-  const tempo = formatarDuracao(job.segundos);
-  return `• ${link(job.url, job.nome)} — ${tempo}${marca ? ` ${marca}` : ""}`;
+  return `• ${link(job.url, job.nome)} — ${formatarDuracao(job.segundos)}${marcaDoJob(job)}`;
 }
 
-function subtituloDoGrupo(grupo) {
+export function subtituloDoGrupo(grupo) {
   const partes = [pluralJobs(grupo.jobs.length), formatarDuracao(grupo.segundos)];
   if (grupo.falha) partes.push(`❌ ${grupo.falha}`);
   if (grupo.pulado) partes.push(`⏭️ ${grupo.pulado}`);
@@ -79,7 +80,7 @@ function acaoEmTexto(jobs, run) {
     return `${SELO.falha} **${jobs.falha} job(s) falharam.** Abra o link do job marcado com ❌${runLink}.`;
   }
   if (jobs.pulado) {
-    return `${SELO.sucesso} **Nada a fazer.** ${jobs.pulado} job(s) pulado(s) por gatilho, com o motivo na lista.`;
+    return `${SELO.sucesso} **Nada a fazer.** Nenhum job falhou; ${jobs.pulado} job(s) pulado(s).`;
   }
   return `${SELO.sucesso} **Nada a fazer.** Todos os ${jobs.ok} jobs passaram.`;
 }
@@ -124,7 +125,7 @@ export function markdown(modelo) {
   linhas.push("## Métricas");
   linhas.push("");
   linhas.push(
-    `⏱ **Tempo de pipeline** ${formatarDuracao(tempo.pipelineSegundos)} · 🔋 **Consumo de runner** ${formatarDuracao(tempo.consumoSegundos)} · ⚡ **Paralelismo** ${paralelismo(tempo.paralelismo)}`,
+    `⏱ **Tempo de pipeline** ${formatarDuracao(tempo.pipelineSegundos)} · 🔋 **Consumo de runner** ${formatarDuracao(tempo.consumoSegundos)} · ⚡ **Paralelismo** ${formatarParalelismo(tempo.paralelismo)}`,
   );
   linhas.push("_Pipeline é o relógio do run; consumo é a soma das durações dos jobs._");
   if (dora.leadSegundos !== null) {
@@ -136,9 +137,9 @@ export function markdown(modelo) {
     `📉 **Falhas na amostra** ${amostra} · 🛠 **MTTR** ${formatarDuracao(dora.mttrSegundos)} · 🚀 **Runs verdes (7d)** ${dora.amostra ? dora.verdes7 : "—"}`,
   );
   linhas.push(`🧮 **Cobertura** ${coberturaEmTexto(cobertura)}`);
-  if (dora.amostraEscopo === "padrão") {
+  if (dora.amostraEscopo === "padrão" && dora.amostraBranch) {
     linhas.push("");
-    linhas.push(`_${escopoDaAmostra(dora)}._`);
+    linhas.push(`_amostra de \`${dora.amostraBranch}\`, porque esta branch não tem histórico._`);
   }
   linhas.push("");
 

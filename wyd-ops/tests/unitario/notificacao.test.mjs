@@ -110,7 +110,6 @@ test("o job de aviso não entra na contagem nem no veredito", () => {
   assert.equal(m.jobs.ok, 4);
   assert.equal(m.jobs.pulado, 1);
   assert.equal(m.jobs.falha, 0);
-  assert.equal(m.jobs.semVeredito, 1);
   assert.equal(m.veredito, "sucesso");
 });
 
@@ -178,6 +177,33 @@ test("o Slack tem um título só, e ele é o `text` da mensagem", () => {
     "`header` repetia o título acima do anexo",
   );
   assert.doesNotMatch(payload.text, /\n/, "o título é uma linha só");
+});
+
+test("falha marca o job com ❌ nos dois canais, como a ação promete", () => {
+  const m = modelo({
+    jobs: [
+      job("pg / runner", "failure", "2026-11-28T11:11:37Z", "2026-11-28T11:12:51Z"),
+      job(JOB_DE_AVISO, null, "2026-11-28T11:12:55Z", null),
+    ],
+  });
+  const md = markdown(m);
+  assert.match(md, /^❌ Falha$/m);
+  assert.match(md, /• \[pg \/ runner\]\([^)]+\) — 1m 14s ❌/, "a linha do job tem que levar ❌");
+  assert.match(md, /1 job · 1m 14s · ❌ 1/, "o subtítulo do domínio conta a falha");
+  assert.match(md, /❌ \*\*1 job\(s\) falharam\.\*\*/);
+
+  const textos = textosDoSlack(payloadSlack(m));
+  assert.match(textos, /pg \/ runner> — 1m 14s ❌/);
+  assert.match(textos, /\*1 job\(s\) falharam\*/);
+});
+
+test("job pulado sem `if:` renderiza só `pulado`, sem motivo inventado", () => {
+  const m = modelo({
+    jobs: [job("publicar no GitHub Pages", "skipped", "2026-11-28T11:11:37Z", "2026-11-28T11:11:37Z")],
+  });
+  assert.match(markdown(m), /— pulado$/m);
+  assert.match(markdown(m), /1 job · — · ⏭️ 1/, "sem tempo medido o subtítulo não inventa `0s`");
+  assert.match(textosDoSlack(payloadSlack(m)), /— pulado$/m);
 });
 
 test("falha muda o veredito e entra na lista de falhas", () => {

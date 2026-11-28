@@ -17,14 +17,21 @@
 //   5. **um job por canal.** Cada job aparece uma vez, no seu domínio, com tempo,
 //      link do log e — quando pulado — o motivo.
 
-import { formatarDuracao, formatarPct, tituloDoRelatorio } from "./texto.mjs";
+import {
+  ESTADO,
+  SELO,
+  coberturaEmTexto,
+  formatarDuracao,
+  formatarParalelismo,
+  formatarPct,
+  marcaDoJob,
+  subtituloDoGrupo,
+  tituloDoRelatorio,
+} from "./texto.mjs";
 
 export const LIMITES = { blocos: 50, texto: 3000, cabecalho: 150, campos: 10, blocoSeguro: 2800 };
 
-const SELO = { sucesso: "✅", falha: "❌" };
-const ESTADO = { sucesso: "Sucesso", falha: "Falha" };
 const COR = { sucesso: "#2eb886", falha: "#cc0000" };
-const SELO_JOB = { success: "✅", skipped: "⏭️" };
 
 /** Escapa o que o Slack interpreta como markup. */
 export function escapar(texto) {
@@ -38,38 +45,13 @@ function secao(texto) {
   return { type: "section", text: { type: "mrkdwn", text: texto } };
 }
 
-function pluralJobs(total) {
-  return total === 1 ? "1 job" : `${total} jobs`;
-}
-
-function pctSeguro(valor) {
-  return valor === null || valor === undefined ? "—" : formatarPct(valor);
-}
-
-function coberturaEmTexto(cobertura) {
-  if (!cobertura.length) return "—";
-  return cobertura.map((item) => `${item.crate} ${formatarPct(item.pct)}`).join(" · ");
-}
-
-function paralelismoEmTexto(valor) {
-  return valor === null ? "—" : `${String(valor).replace(".", ",")}×`;
-}
-
-function subtituloDoGrupo(grupo) {
-  const partes = [pluralJobs(grupo.jobs.length), formatarDuracao(grupo.segundos)];
-  if (grupo.falha) partes.push(`❌ ${grupo.falha}`);
-  if (grupo.pulado) partes.push(`⏭️ ${grupo.pulado}`);
-  return partes.join(" · ");
-}
-
 /** Linha do job: nome (com log), tempo e a marca só quando foge do normal. */
 function linhaDoJob(job) {
   const nome = job.url ? `<${job.url}|${escapar(job.nome)}>` : escapar(job.nome);
   if (job.conclusao === "skipped") {
     return `• ${nome} — pulado${job.motivo ? ` por \`${escapar(job.motivo)}\`` : ""}`;
   }
-  const marca = SELO_JOB[job.conclusao];
-  return `• ${nome} — ${formatarDuracao(job.segundos)}${marca ? ` ${marca}` : ""}`;
+  return `• ${nome} — ${formatarDuracao(job.segundos)}${marcaDoJob(job)}`;
 }
 
 /** Divide o domínio em blocos que cabem nos 3000 caracteres por texto. */
@@ -90,7 +72,7 @@ function secoesDoGrupo(grupo) {
 
 function acaoEmTexto(jobs) {
   if (jobs.falha) return `${SELO.falha} *${jobs.falha} job(s) falharam* — abra o link do job marcado com ❌.`;
-  if (jobs.pulado) return `${SELO.sucesso} *Nada a fazer.* ${jobs.pulado} job(s) pulado(s) por gatilho, com o motivo na lista.`;
+  if (jobs.pulado) return `${SELO.sucesso} *Nada a fazer.* Nenhum job falhou; ${jobs.pulado} job(s) pulado(s).`;
   return `${SELO.sucesso} *Nada a fazer.* Todos os ${jobs.ok} jobs passaram.`;
 }
 
@@ -109,7 +91,7 @@ export function textoDoAviso(modelo) {
  * @param {ReturnType<import("./modelo.mjs").montarModelo>} modelo
  */
 export function payloadSlack(modelo) {
-  const { run, commit, pr, issue, tempo, jobs, dora, cobertura } = modelo;
+  const { run, commit, issue, tempo, jobs, dora, cobertura } = modelo;
 
   // Estado — a mesma linha que abre o Markdown.
   const estado = [`${SELO[modelo.veredito]} *${ESTADO[modelo.veredito]}*`];
@@ -136,14 +118,14 @@ export function payloadSlack(modelo) {
   // Métricas — tempo, DORA e cobertura, com o significado colado no número.
   const metricas = ["*Métricas*"];
   metricas.push(
-    `⏱ *Tempo de pipeline* ${formatarDuracao(tempo.pipelineSegundos)} · 🔋 *Consumo de runner* ${formatarDuracao(tempo.consumoSegundos)} · ⚡ *Paralelismo* ${paralelismoEmTexto(tempo.paralelismo)}`,
+    `⏱ *Tempo de pipeline* ${formatarDuracao(tempo.pipelineSegundos)} · 🔋 *Consumo de runner* ${formatarDuracao(tempo.consumoSegundos)} · ⚡ *Paralelismo* ${formatarParalelismo(tempo.paralelismo)}`,
   );
   metricas.push("_Pipeline é o relógio do run; consumo é a soma das durações dos jobs._");
   if (dora.leadSegundos !== null) {
     const proxy = dora.leadProxy ? " (proxy: commit do PR → aviso)" : "";
     metricas.push(`🧭 *Lead time* ${formatarDuracao(dora.leadSegundos)} · \`${dora.leadCommit ?? "?"}\`${proxy}`);
   }
-  const amostra = dora.amostra ? `${dora.falhas} de ${dora.amostra} (${pctSeguro(dora.taxa)})` : "—";
+  const amostra = dora.amostra ? `${dora.falhas} de ${dora.amostra} (${formatarPct(dora.taxa)})` : "—";
   metricas.push(
     `📉 *Falhas na amostra* ${amostra} · 🛠 *MTTR* ${formatarDuracao(dora.mttrSegundos)} · 🚀 *Runs verdes (7d)* ${dora.amostra ? dora.verdes7 : "—"}`,
   );
