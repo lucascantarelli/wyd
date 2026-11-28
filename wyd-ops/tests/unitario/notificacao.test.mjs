@@ -5,12 +5,33 @@
 // render e o payload são puros e o teste não fala com o GitHub nem com o Slack.
 
 import assert from "node:assert/strict";
+import { rmSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { resolve } from "node:path";
 import { test } from "node:test";
 
+import { pastaDeCobertura } from "../../scripts/notificacao/coleta.mjs";
 import { JOB_DE_AVISO, dominioDoJob, duracaoSegundos, montarModelo } from "../../scripts/notificacao/modelo.mjs";
 import { formatarDuracao, linhaDoAviso, markdown } from "../../scripts/notificacao/texto.mjs";
 import { LIMITES, escapar, payloadSlack, textoDoAviso, validarPayload } from "../../scripts/notificacao/slack.mjs";
 import { motivoDoJob, motivosPulados } from "../../scripts/notificacao/workflow.mjs";
+
+test("cobertura desce para o temp do sistema, nunca para a raiz do repositório", () => {
+  const raiz = resolve(process.cwd());
+  const local = pastaDeCobertura({});
+  try {
+    assert.ok(local.temporaria, "fora do CI a pasta é descartável e sai depois da leitura");
+    const caminho = resolve(local.caminho);
+    assert.ok(caminho.startsWith(resolve(tmpdir())), `pasta de trabalho fora do temp: ${caminho}`);
+    assert.ok(!caminho.startsWith(raiz), "o download não pode cair na raiz do repositório");
+    assert.ok(!resolve(local.caminho, "cob-wyd-db").startsWith(raiz), "`cob-<crate>/` na raiz reprova o layout");
+  } finally {
+    rmSync(local.caminho, { recursive: true, force: true });
+  }
+
+  const ci = pastaDeCobertura({ RUNNER_TEMP: "C:/runner/_temp" });
+  assert.deepEqual(ci, { caminho: "C:/runner/_temp", temporaria: false }, "no CI a pasta é do runner, não se apaga");
+});
 
 const AGORA = new Date("2026-11-28T11:15:00Z");
 const SHA = "f8e51d946887165390067766ea245f5e74853dc3";

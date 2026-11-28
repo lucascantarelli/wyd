@@ -10,13 +10,27 @@
 // `texto.mjs` e `slack.mjs`, que são puros e testados sem rede.
 
 import { execFileSync } from "node:child_process";
-import { existsSync, mkdirSync, readFileSync, rmSync } from "node:fs";
+import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync } from "node:fs";
+import { tmpdir } from "node:os";
 import { join } from "node:path";
 
 import { motivosPulados } from "./workflow.mjs";
 
 /** Crates cujo job publica o artefato `cobertura-<crate>`. */
 export const CRATES_COBERTURA = ["wyd-db", "wyd-launcher"];
+
+/**
+ * Pasta onde o `gh run download` despeja os artefatos de cobertura.
+ *
+ * No CI é o `RUNNER_TEMP`. Fora dele é um diretório novo no temp do sistema e
+ * marcado como descartável — nunca `process.cwd()`, que ao rodar o CLI à mão é a
+ * raiz do repositório: `cob-<crate>/` ali reprovava o `make layout` e travava o
+ * push pelo `gate-fast`.
+ */
+export function pastaDeCobertura(env = process.env) {
+  if (env.RUNNER_TEMP) return { caminho: env.RUNNER_TEMP, temporaria: false };
+  return { caminho: mkdtempSync(join(tmpdir(), "wyd-cobertura-")), temporaria: true };
+}
 
 function gh(args) {
   return execFileSync("gh", args, { encoding: "utf8", stdio: ["ignore", "pipe", "pipe"] });
@@ -270,10 +284,15 @@ export function coletar({ repo, runId, workflow, workflowYaml = null, evento = n
     }
   }
 
-  const destino = process.env.RUNNER_TEMP ?? process.cwd();
-  const cobertura = baixarCobertura
-    ? tentar("cobertura", avisos, () => coberturaDoRun(repo, runId, destino, crates)) ?? []
-    : [];
+  const destino = pastaDeCobertura();
+  let cobertura = [];
+  if (baixarCobertura) {
+    try {
+      cobertura = tentar("cobertura", avisos, () => coberturaDoRun(repo, runId, destino.caminho, crates)) ?? [];
+    } finally {
+      if (destino.temporaria) rmSync(destino.caminho, { recursive: true, force: true });
+    }
+  }
 
   return {
     dados: {

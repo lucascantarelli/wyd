@@ -11,6 +11,7 @@
 // `--dry-run` valida o payload e imprime o JSON em vez de postar.
 
 import { appendFileSync, mkdirSync, writeFileSync } from "node:fs";
+import { tmpdir } from "node:os";
 import { dirname, join } from "node:path";
 import { parseArgs } from "node:util";
 
@@ -63,7 +64,9 @@ for (const aviso of avisos) console.log(`::warning::${aviso}`);
 const modelo = montarModelo(dados);
 const resumo = markdown(modelo);
 
-const destino = values.saida ?? join(process.env.RUNNER_TEMP ?? process.cwd(), "resumo.md");
+// Sem `RUNNER_TEMP` (execução local) o resumo vai para o temp do sistema, não para
+// a raiz do repositório — arquivo de raiz fora da lista de ferramentas reprova o `layout`.
+const destino = values.saida ?? join(process.env.RUNNER_TEMP ?? tmpdir(), "resumo.md");
 mkdirSync(dirname(destino), { recursive: true });
 writeFileSync(destino, resumo, "utf8");
 
