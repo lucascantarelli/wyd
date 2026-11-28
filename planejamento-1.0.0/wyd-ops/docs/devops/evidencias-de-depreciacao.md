@@ -3,7 +3,7 @@
 > Pergunta: "há warning, API ou dependência depreciada na árvore viva, e qual comando prova isso em cada área?"
 > Público: desenvolvimento, arquitetura, `wyd-ops` e agentes
 > Dono: `wyd-ops` (toolchain e política de dependência)
-> Base: `inventario-depreciacao.tsv`; `AGENTS.md` §5; `docs/estrutura-de-pastas-e-modulos.md` §2.4; `security.yml`
+> Base: `inventario-depreciacao.tsv`; `AGENTS.md` §5; `docs/estrutura-de-pastas-e-modulos.md` §2.4; `ci.yml` (jobs `analise` e `pinos`)
 > Revisado em: 2026-11-26
 
 **Estado:** proposto (2026-11-26) — evidência medida; nenhuma página de planejamento foi aceita por causa

@@ -75,4 +75,4 @@ Duas consequências que valem para quem escreve cenário:
 
 - **Cenários detalhados:** são de `tests/alvos/`, com seis páginas de alvo desde 2026-11-27.
 - **Cobertura percentual e tempo:** não medidos; a regra é por capacidade.
-- **CI:** `.github/workflows/code.yml` declara os jobs de schema e reversibilidade em PG17; a execução local deles está registrada em `migrations/serie-e-regras.md` §9.2. Isso não substitui uma execução remota do GitHub Actions.
+- **CI:** `.github/workflows/ci.yml` declara os jobs de schema e reversibilidade em PG17 (matriz `pg`); a execução local deles está registrada em `migrations/serie-e-regras.md` §9.2. Isso não substitui uma execução remota do GitHub Actions.

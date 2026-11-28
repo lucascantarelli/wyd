@@ -18,12 +18,12 @@ Este documento define o baseline de segurança, monitoramento e deploy. Ele não
 |---|---|---|
 | Segredos | nunca em código, documento, log, issue ou chat; só secret do GitHub ou `.env` local ignorado | varredura de segredo no repositório |
 | DSN/token/hash/senha/PIN | descritos por tipo e lugar, nunca por valor | revisão de documento e código |
-| Dependências Rust | `cargo audit` e `cargo deny` bloqueantes | `code.yml` / `security` |
+| Dependências Rust | `cargo audit` e `cargo deny` bloqueantes | `ci.yml` / `analise` |
 | Dependências Python do site | `pip-audit` e hash para `mkdocs==2.0.dev6` em item separado | workflow ou gate a definir |
 | Supply chain | actions pinadas por SHA; permissões mínimas; runner GitHub-hosted em PR | revisão de workflow |
 | Logs | sem payload, PII, token ou DSN | varredura de log e revisão |
 | Branch e release | `develop` padrão, `main` release; deploy/release/push exigem pedido explícito | `github-mapping.md` e política do projeto |
-| Imagem | sem segredo na imagem; build reproduzível | `docs-image.yml` e fumaça |
+| Imagem | sem segredo na imagem; build reproduzível | job `imagem-docs` do `ci.yml` e fumaça |
 
 ## 3. Monitoramento (baseline)
 

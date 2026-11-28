@@ -52,7 +52,7 @@
 
 ### publicacao
 - **Objetivo:** workflow de CI e GitHub Pages.
-- **Escopo:** `.github/workflows/docs.yml`, `.github/actions/docs-check/`.
+- **Escopo:** `.github/workflows/ci.yml` (job `gate-docs`), `.github/workflows/pages.yml`, `.github/actions/docs-check/`.
 - **Interfaces:** push.
 - **Dependências:** wyd-ops.
 - **Testes:** build + verificação no CI.

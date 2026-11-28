@@ -1,7 +1,7 @@
 > Pergunta: "o que o alvo `runner_pg` prova pela porta `PgAdapter` real, com que fixture e como se lê a falha?"
 > Público: QA / testador e revisor de CI
 > Dono: equipe do `wyd-db`
-> Base: `../specs/capacidades.md` §5; `../../src/migrate/spec.md` §13; `../../proposta-alvo-pgadapter.md`; `.github/workflows/code.yml` job `runner`
+> Base: `../specs/capacidades.md` §5; `../../src/migrate/spec.md` §13; `../../proposta-alvo-pgadapter.md`; `.github/workflows/ci.yml`, job `pg` (`runner`)
 > Revisado em: 2026-11-27
 
 **Estado:** aceito (2026-11-25) — alvo escrito e executado contra PostgreSQL 17: **7/7** casos verdes
@@ -21,7 +21,7 @@ o segundo reexecuta o binário de teste com `--exact` em vez de abrir outra cone
 
 **Reorganização (2026-11-26):** o arquivo passou a `crates/wyd-db/tests/sistema/runner_pg.rs`;
 `cargo test --no-run` recompilou o alvo, mas a execução não foi repetida localmente (sem PG17 e
-`WYD_DB_URL_TEST`); o job `pg` (`runner`) de `ci-db.yml` executou o alvo no PR #220 e passou.
+`WYD_DB_URL_TEST`); o job `pg` (`runner`) de `.github/workflows/ci.yml` executou o alvo no PR #220 e passou.
 
 **Quatro níveis de afirmação convivem aqui:**
 
@@ -79,7 +79,7 @@ justamente o preflight que o alvo deve provar.
 | paralelismo | uma base por execução; o alvo serializa os casos por mutex e o CI usa `--test-threads=1` |
 | limpeza | cada caso derruba `fixture` e `public.schema_migrations` antes de começar |
 
-O job `runner` de `.github/workflows/code.yml` publica a porta só em loopback, cria o papel de teste e
+O job `pg` (`runner`) de `.github/workflows/ci.yml` publica a porta só em loopback, cria o papel de teste e
 roda o alvo como bloqueante.
 
 ## 4. Como interpretar a falha

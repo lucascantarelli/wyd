@@ -87,7 +87,7 @@ plano **não** mede é cobertura por linha, tempo de execução ou custo por alv
 
 ## CI, cobertura e monitoramento
 
-- **CI:** o job `code` de `.github/workflows/code.yml` roda `cargo fmt --manifest-path crates/wyd-db/Cargo.toml -- --check`, `cargo clippy --manifest-path crates/wyd-db/Cargo.toml --all-targets -- -D warnings` e `cargo test --manifest-path crates/wyd-db/Cargo.toml --lib --test contrato_migrations --test contrato_api_migrate --test contrato_api_provision`; os três alvos PostgreSQL são do `ci-db.yml` e o `cargo deny check` é do `security.yml`. O PR para `develop` e `main` só passa com os gates verdes.
+- **CI:** o job `clippy+unit` de `.github/workflows/ci.yml` roda `cargo fmt --manifest-path crates/wyd-db/Cargo.toml -- --check`, `cargo clippy --manifest-path crates/wyd-db/Cargo.toml --all-targets -- -D warnings` e `cargo test --manifest-path crates/wyd-db/Cargo.toml --lib --test contrato_migrations --test contrato_api_migrate --test contrato_api_provision`; os três alvos PostgreSQL são do job `pg` e o `cargo deny check` é do job `audit e deny`. O PR para `develop` e `main` só passa com os gates verdes.
 - **Cobertura:** `cargo llvm-cov -p wyd-db --fail-under-lines 85` é o piso; a cobertura de linha não substitui os comportamentos listados acima e `#[ignore]` exige issue dona e prazo.
 - **Monitoramento:** Pool em uso, latência por consulta, conexões esperando, locks, tamanho e crescimento por tabela, além do ledger de migrations. Log sem DSN, SQL de jogador ou payload; alerta de pool esgotado e migration divergente.
 - **Critério verificável:** o comando de teste e o gate de documentação exit 0; nenhuma falha é mascarada por `| tail`, `--no-fail-fast` ou `SKIP` silencioso.

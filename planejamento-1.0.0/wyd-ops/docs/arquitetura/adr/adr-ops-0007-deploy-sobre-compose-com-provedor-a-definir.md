@@ -34,7 +34,7 @@ contrariar a decisão acima.
 
 - Positivas: nenhum segredo de produção inventado; nenhum ambiente declarado publicado; o contrato serve a qualquer VPS.
 - Negativas/custos: a entrega fica incompleta até a decisão de negócio; o rollback só será testado de ponta a ponta depois.
-- Contratos afetados: `release.yml` continua publicando manifesto assinado, não binários; `docs-image.yml` publica imagem, não ambiente.
+- Contratos afetados: `release.yml` continua publicando manifesto assinado, não binários; o job `imagem-docs` do `ci.yml` publica imagem, não ambiente.
 
 ## Alternativas consideradas
 

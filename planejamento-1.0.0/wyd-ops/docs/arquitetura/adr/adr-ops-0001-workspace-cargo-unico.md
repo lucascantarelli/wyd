@@ -10,7 +10,7 @@
 
 ## Contexto
 
-Quando esta decisão foi tomada, o repositório tinha **9** diretórios em `crates/`, mas só **1** `Cargo.toml` real (`crates/wyd-db`) e **8** diretórios com `.gitkeep`. Não havia `Cargo.toml` de workspace nem `Cargo.lock` na raiz; `rust-toolchain.toml` e `Makefile` foram criados depois como fachada de toolchain/comandos, sem workspace Cargo. O `code.yml` usa **6** comandos `--manifest-path crates/wyd-db/Cargo.toml`, e o job `security` escolhe o primeiro manifesto/lock com `find ... -print -quit`. Duas imagens externas (`python:3.15-slim`, `postgres:17`) e três tags GHCR não estão fixadas por digest.
+Quando esta decisão foi tomada, o repositório tinha **9** diretórios em `crates/`, mas só **1** `Cargo.toml` real (`crates/wyd-db`) e **8** diretórios com `.gitkeep`. Não havia `Cargo.toml` de workspace nem `Cargo.lock` na raiz; `rust-toolchain.toml` e `Makefile` foram criados depois como fachada de toolchain/comandos, sem workspace Cargo. O então `code.yml` (hoje `ci.yml`) usava **6** comandos `--manifest-path crates/wyd-db/Cargo.toml`, e o job de segurança escolhia o primeiro manifesto/lock com `find ... -print -quit` — hoje o `analise` percorre todos os locks de `crates/*`. Duas imagens externas (`python:3.15-slim`, `postgres:17`) e três tags GHCR não estão fixadas por digest.
 
 Sem workspace, o segundo crate repetiria lock, toolchain e configuração; com vários locks, o `security` poderia auditar apenas o primeiro. A decisão foi tomada com a árvore nesse estado (`V`, 2026-11-25).
 
@@ -21,7 +21,7 @@ Adotar **um workspace Cargo único na raiz**, com membros explícitos, **um** `C
 ## Consequências
 
 - Positivas: um único lock/toolchain; o segundo crate nasce sem repetir configuração; o `security` deixa de escolher um lock arbitrário; comandos locais e de CI convergem.
-- Negativas/custos: criar workspace, mover/gerar o lock, criar toolchain e Makefile, atualizar **6** comandos e os gatilhos do `code.yml`, resolver digests de **2** imagens externas.
+- Negativas/custos: criar workspace, mover/gerar o lock, criar toolchain e Makefile, atualizar os comandos `--manifest-path` do crate, resolver digests de **2** imagens externas.
 - O que muda nos outros sistemas: todos os crates Rust passam a usar o workspace; `wyd-db` continua o único membro real até outro crate ganhar manifesto. O gate de documentação não é afetado, porque é Python e não lê Cargo.
 
 ## Alternativas consideradas
@@ -40,7 +40,7 @@ find crates -name Cargo.lock
 docker compose --profile gate run --rm gate
 ```
 
-A decisão só está em vigor quando os comandos acima passam e o `code.yml` usa o workspace; hoje o plano está aprovado, mas **não executado**.
+A decisão só está em vigor quando os comandos acima passam e o `ci.yml` usa o workspace; hoje o plano está aprovado, mas **não executado**.
 
 ## Referências
 

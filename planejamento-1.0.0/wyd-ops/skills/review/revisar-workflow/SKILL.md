@@ -28,7 +28,7 @@ description: Revisa PR que altera workflow, action composta, Compose ou imagem d
 ## Como verificar
 
 ```bash
-gh run list --workflow=security.yml --limit 3     # actionlint roda no CI, job `actionlint`
+gh run list --workflow=ci.yml --limit 3           # actionlint roda no CI, job `workflow-lint`
 gh workflow view <arquivo> --yaml | head -40
 ```
 

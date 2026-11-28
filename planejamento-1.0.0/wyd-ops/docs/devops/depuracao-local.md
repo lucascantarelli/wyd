@@ -3,7 +3,7 @@
 > Pergunta: "como depurar um teste de qualquer crate do workspace sem depender da UI do VS Code, e o que já foi executado?"
 > Público: desenvolvimento e agentes
 > Dono: `wyd-ops` (ferramental local)
-> Base: `.vscode/tasks.json`; `.vscode/launch.json`; `AGENTS.md` §9; `.github/workflows/code.yml`
+> Base: `.vscode/tasks.json`; `.vscode/launch.json`; `AGENTS.md` §9; `.github/workflows/ci.yml` (job `pg`)
 > Revisado em: 2026-11-26
 
 **Estado:** proposto (2026-11-26); a medição abaixo é `V` e foi executada nesta data. O depurador foi exercitado por linha de comando em **quatro crates** (oito configs), com breakpoint de linha atingido na thread do teste e teste concluído verde. A UI do VS Code **não** foi usada: a configuração foi exercitada com o mesmo programa, os mesmos argumentos, o mesmo `cwd` e o mesmo ambiente herdado do launch. A §7 repete a prova com `CARGO_TARGET_DIR` novo e vazio e registra a descoberta dos 10 crates pelo servidor LSP.
@@ -86,7 +86,7 @@ test result: ok. 4 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; fini
 
 ### 2.3 `wyd-db` / `sistema_pg` — banco migrado
 
-Preparação equivalente ao job `pg / schema` de `ci-db.yml` (PostgreSQL 17 por digest, `tmpfs`, só em loopback). A task da IDE automatiza estes passos em `wyd-ops/scripts/ci/db-schema-local.sh`; o roteiro abaixo é o mesmo, à mão, para depurar:
+Preparação equivalente ao job `pg / schema` de `.github/workflows/ci.yml` (PostgreSQL 17 por digest, `tmpfs`, só em loopback). A task da IDE automatiza estes passos em `wyd-ops/scripts/ci/db-schema-local.sh`; o roteiro abaixo é o mesmo, à mão, para depurar:
 
 ```bash
 make db-up
@@ -148,7 +148,7 @@ Process 9764 exited with status = 0 (0x00000000)
 
 ### 2.5 `wyd-db` / `reversibilidade_pg` — ciclo `up → down → up`
 
-Preparação — matriz `pg / reversibility`, lida em `.github/workflows/ci-db.yml`: `roles: nologin`, `series: false`, `user: postgres` e `url: postgres://postgres:test@127.0.0.1:5432/wyd` (linhas 43–48). O passo **Criar papéis** (linhas 85–88) roda `bash wyd-ops/scripts/ci/db-prepare.sh nologin` como `postgres`; o passo **Aplicar a série** (linhas 90–95) só executa com `if: matrix.series` e por isso é **pulado**. Em `db-prepare.sh`, `criar()` emite `CREATE ROLE … NOLOGIN` (linha 25) para os seis papéis (laço das linhas 29–31) e o `ALTER ROLE wyd_migrator LOGIN PASSWORD 'test'` está apenas no ramo `MODO = migrator` (linhas 36–40): nesta matriz o `wyd_migrator` fica **NOLOGIN** e o banco é entregue **vazio**. Os 28 `up`, 28 `down` e 28 `up` são aplicados pelo próprio alvo, na mesma execução.
+Preparação — matriz `pg / reversibility`, lida em `.github/workflows/ci.yml`: `papeis: nologin`, `serie: false`, `usuario: postgres` e `url: postgres://postgres:test@127.0.0.1:5432/wyd` (linhas 223–228). O passo **Criar papéis** do `.github/actions/testes-pg`, que o job `pg` usa, roda `bash wyd-ops/scripts/ci/db-prepare.sh nologin` como `postgres`; o passo **Aplicar a série** só executa com `if: inputs.serie == 'true'` e por isso é **pulado**. Em `db-prepare.sh`, `criar()` emite `CREATE ROLE … NOLOGIN` (linha 25) para os seis papéis (laço das linhas 29–31) e o `ALTER ROLE wyd_migrator LOGIN PASSWORD 'test'` está apenas no ramo `MODO = migrator` (linhas 36–40): nesta matriz o `wyd_migrator` fica **NOLOGIN** e o banco é entregue **vazio**. Os 28 `up`, 28 `down` e 28 `up` são aplicados pelo próprio alvo, na mesma execução.
 
 ```bash
 make db-up
@@ -216,7 +216,7 @@ No binário, a linha 24 (`if args.is_empty()…`) não recebeu parada neste buil
 | o backtrace nomeia o teste (`health::testes::health_responde_200`) e a thread de execução | depuração do cliente WYD: a captura segue bloqueada em `wyd-client/registro-do-cliente.md` §7.1 |
 | `frame variable` mostra `pronto = false` e `caminho = "/health HTTP/1.1…"` no ponto do breakpoint | inspeção de variável Rust nos alvos PostgreSQL (a build do `lldb` não tem plugin de Rust e devolveu `<variable not available>`) |
 | o mesmo programa/args/cwd do launch roda até o fim com o teste verde | que todos os alvos de todos os crates foram depurados; cinco alvos foram exercitados |
-| `sistema_pg`, `runner_pg` e `reversibilidade_pg` param em breakpoint e terminam verdes (13, 5 e 3 testes), com o `env` do launch e o banco preparado como no `ci-db.yml`; no último, o frame mostra o `Vec` de 28 arquivos e o ciclo `up → down → up` completo | inspeção de variável Rust nesses alvos: o `lldb` avisa que não tem plugin de Rust e, em `sistema_pg`, devolveu `<variable not available>` |
+| `sistema_pg`, `runner_pg` e `reversibilidade_pg` param em breakpoint e terminam verdes (13, 5 e 3 testes), com o `env` do launch e o banco preparado como no `ci.yml`; no último, o frame mostra o `Vec` de 28 arquivos e o ciclo `up → down → up` completo | inspeção de variável Rust nesses alvos: o `lldb` avisa que não tem plugin de Rust e, em `sistema_pg`, devolveu `<variable not available>` |
 | as 8 configs de `launch.json` param em breakpoint e saem com status 0 (5 de biblioteca/binário em 2.6, 3 PostgreSQL em 2.3–2.5) | que a UI do VS Code executou os launches; o caminho sem UI foi usado |
 | as 18 entradas de `tasks.json` executam com exit 0, inclusive a task genérica corrigida e a task PostgreSQL | que a UI do VS Code executou as tasks; o comando equivalente foi rodado no shell |
 | a descoberta do rust-analyzer (`experimental/discoverTest`, a mesma capability do Test Explorer) devolve raiz para os 10 crates e 127 funções; o workspace fica quiescente em 61,2 s | que a UI renderizou a árvore; 30 funções dos 6 alvos de integração do launcher ficam fora com os 10 `linkedProjects` (§5.2) |

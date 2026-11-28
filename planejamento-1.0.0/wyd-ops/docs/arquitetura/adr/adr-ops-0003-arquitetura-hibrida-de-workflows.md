@@ -4,17 +4,19 @@
 > Público: Arquitetura, desenvolvimento e operação
 > Dono: `wyd-ops` (aprovado pelo dono em 2026-11-26)
 > Base: `planejamento-1.0.0/wyd-ops/docs/planos/pipeline-ci-cd.md`; `auditoria-de-organizacao.md` §2–§3
-> Revisado em: 2026-11-26
+> Revisado em: 2026-11-28
 
 **Estado:** aceito (2026-11-26).
 
 ## Contexto
 
-O `code.yml` concentrava fmt, clippy, testes de três crates, cobertura e três alvos PostgreSQL em um job sequencial; `docs.yml` e `docs-image.yml` já eram separados. Um monolito único faria docs-only bloquear código e um workflow por job produziria 10–20 checks obrigatórios e setup repetido.
+O antigo `code.yml` concentrava fmt, clippy, testes de três crates, cobertura e três alvos PostgreSQL em um job sequencial; documentação e imagem já eram arquivos separados. Um monolito único faria docs-only bloquear código e um workflow por job produziria 10–20 checks obrigatórios e setup repetido.
 
 ## Decisão
 
-Um workflow por domínio (`code.yml`, `ci-db.yml`, `docs.yml`, `docs-image.yml`, `security.yml`, `release.yml`), com jobs paralelos e **um job agregador por domínio** (`gate-code`, `gate-db`, `gate-docs`, `gate-security`) como check obrigatório.
+Um workflow por domínio (então `code.yml`, `ci-db.yml`, `docs.yml`, `docs-image.yml`, `security.yml`, `release.yml`), com jobs paralelos e **um job agregador por domínio** (`gate-code`, `gate-db`, `gate-docs`, `gate-security`) como check obrigatório.
+
+**Aplicação medida em 2026-11-26:** o arquivo por domínio não sobreviveu — os domínios são estágios de um único `.github/workflows/ci.yml`, e o que não é gate ficou em runs próprios. O agregador por domínio, que é o objeto desta decisão, continua existindo; só a separação em arquivos foi centralizada. Estado atual em `docs/devops/index.md`.
 
 ## Consequências
 
@@ -38,4 +40,4 @@ Um workflow por domínio (`code.yml`, `ci-db.yml`, `docs.yml`, `docs-image.yml`,
 
 - Decisão do dono: Q2 do plano de DevOps (2026-11-26)
 - Documentos donos: `docs/planos/pipeline-ci-cd.md`, `docs/devops/index.md`
-- Workflows: `.github/workflows/{code,ci-db,docs,docs-image,security,release}.yml`
+- Workflows: `.github/workflows/{ci,pages,code-stable,images,release,issue-status}.yml`

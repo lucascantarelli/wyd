@@ -78,7 +78,7 @@ A tabela abaixo não repete o checklist fechado em §2. Ela lista o que ainda fa
   implementação continua subordinada à página `aceita` e ao gate do sistema (`AGENTS.md` §5, item 1).
 - **Não muda D-01:** o foco continua finalizar o `wyd-db`. A auditoria só define o padrão que os
   outros sistemas devem cumprir quando forem trabalhados; não abre 11 frentes em paralelo.
-- **Não muda D-02:** cobertura informativa no `code.yml` e segurança bloqueante continuam como estão.
+- **Não muda D-02:** cobertura informativa no `ci.yml` e segurança bloqueante continuam como estão.
 - **Dá destino ao que estava aberto:** os **11** sistemas agora têm uma lista explícita do que falta;
   a próxima decisão é de prioridade (qual sistema auditar primeiro), não de critério. Os contratos
   O1–O5 do `wyd-ops` estão aprovados; o que resta é implementação e `OPS-04`/`OPS-05`.

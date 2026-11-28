@@ -48,12 +48,10 @@ npx playwright test
 npm run test:coverage
 ```
 
-O `--fail-under-lines 85` (ou equivalente do workspace) é o gate de `AGENTS.md` §8.
-
 ## CI, cobertura e monitoramento
 
-- **CI:** `.github/workflows/code.yml` roda `npm ci`, `npm test`, `npx playwright test` e `npm run test:coverage`; o PR para `develop` e `main` só passa com os quatro verdes.
-- **Cobertura:** `cargo llvm-cov -p  --fail-under-lines 85` é o piso; a cobertura de linha não substitui os comportamentos listados acima e `#[ignore]` exige issue dona e prazo.
+- **CI:** `.github/workflows/ci.yml` roda `npm audit` no job `portal` e constrói a imagem do portal no job `imagem`; `npm test` e `npx playwright test` ainda não existem no `package.json` nem têm job no CI.
+- **Cobertura:** o alvo é 85% (`RNF-POR-006`), medido no gate do sistema; `npm run test:coverage` ainda não existe no `package.json` e não há job de cobertura para o portal.
 - **Monitoramento:** Latência e status por rota, `trace_id`, erros de BFF, cache hit/miss e falha das fontes Prometheus/Loki. A página `arquitetura/monitoramento.md` é o dono; fonte fora aparece como “não medido”, nunca como zero.
 - **Critério verificável:** o comando de teste e o gate de documentação exit 0; nenhuma falha é mascarada por `| tail`, `--no-fail-fast` ou `SKIP` silencioso.
 

@@ -1,7 +1,7 @@
 # Serviços do projeto WYD.
 #
 # `docs`: site de planejamento (MkDocs 2.0). A imagem é construída e publicada pelo CI
-# (.github/workflows/docs-image.yml) no GHCR. Este arquivo **não** constrói nada por padrão:
+# (job `imagem-docs` de .github/workflows/ci.yml) no GHCR. Este arquivo **não** constrói nada por padrão:
 # ele consome a imagem publicada na tag que o CI empurra (`latest` e o SHA do commit).
 #
 # O Dockerfile pertence ao `wyd-ops/`, dono das imagens; este arquivo fica na raiz porque

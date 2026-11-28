@@ -46,7 +46,7 @@
 ## `publicacao`
 
 - **Responsabilidade:** workflow de CI e GitHub Pages.
-- **API:** `.github/workflows/docs.yml`, `.github/actions/docs-check/`.
+- **API:** `.github/workflows/ci.yml` (job `gate-docs`) e `.github/workflows/pages.yml`, `.github/actions/docs-check/`.
 - **Invariantes:** permissões mínimas; rollback validado.
 - **Depende de:** `wyd-ops`.
 - **Testes:** build + verificação no CI.

@@ -36,10 +36,10 @@ Repositório público tem runners padrão gratuitos, mas cache de 10 GB por repo
 
 ## Como verificar
 
-`gh api repos/lucascantarelli/wyd/actions/artifacts` mostra retenção curta; o job de cobertura sobe dois arquivos; `docker compose config` mostra a tag SHA e não mostra `build` em `docs`; o workflow `docs-image` usa Buildx com cache, publica somente em `develop` e build de PR não faz push.
+`gh api repos/lucascantarelli/wyd/actions/artifacts` mostra retenção curta; o job de cobertura sobe dois arquivos; `docker compose config` mostra a tag SHA e não mostra `build` em `docs`; o job `imagem-docs` do `ci.yml` usa Buildx com cache, publica somente em `develop` e build de PR não faz push.
 
 ## Referências
 
 - Decisões do dono: Q3 e Q6 do plano de DevOps (2026-11-26)
 - Documentação: dependency caching e billing do GitHub Actions
-- Workflows: `code.yml`, `docs-image.yml`
+- Workflows: `ci.yml` (jobs `clippy+unit`, `cobertura` e `imagem-docs`)

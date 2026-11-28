@@ -13,7 +13,7 @@
 O diagnóstico de 2026-11-26 encontrou quatro lacunas de governança, não de código:
 
 1. os rulesets de `develop` e `main` tinham PR obrigatório, deleção e non-fast-forward, mas **nenhum `required_status_checks`**; o merge podia passar sem os gates;
-2. `main` não tem ancestral comum com `develop` e está parada na release 0.1.0; o ambiente `github-pages` aceita somente `develop`, enquanto `docs.yml` e `docs-image.yml` declaravam `main`;
+2. `main` não tem ancestral comum com `develop` e está parada na release 0.1.0; o ambiente `github-pages` aceita somente `develop`, enquanto os então workflows de documentação e imagem declaravam `main`;
 3. `pull_request_target` seria bloqueado por padrão em 2/dez/2026, e o `issue-status.yml` depende dele para escrever labels em PR de fork sem executar código do PR;
 4. a imagem do site era construída por `docker build` sem cache, publicava `latest` em qualquer push de `develop` ou `main` e o Compose base mantinha um `build:` de fallback que podia servir a árvore local sob uma tag antiga.
 
@@ -22,7 +22,7 @@ O repositório é público, usa runners padrão do GitHub e não tem provedor de
 ## Decisão
 
 1. **Quatro checks obrigatórios**, iguais nos dois rulesets: `gate-code`, `gate-db`, `gate-docs` e `gate-security`. Em `develop`, `strict_required_status_checks_policy=false` para não exigir rebase a cada merge; em `main`, `true` porque a branch é de release. Os nomes são dos jobs agregadores; jobs internos podem mudar sem alterar a regra.
-2. **`main` fica arquivada** enquanto não houver release 1.0.0 com história reconciliada. `docs.yml` e `docs-image.yml` publicam somente `develop`; o ambiente `github-pages` continua aceitando somente `develop`; `latest` acompanha `develop`. A migração para `main` é uma decisão separada, no release.
+2. **`main` fica arquivada** enquanto não houver release 1.0.0 com história reconciliada. O `pages.yml` e o job `imagem-docs` do `ci.yml` publicam somente `develop`; o ambiente `github-pages` continua aceitando somente `develop`; `latest` acompanha `develop`. A migração para `main` é uma decisão separada, no release.
 3. **Exceção de evento escopada** para `.github/workflows/issue-status.yml`, permitindo `issues`, `pull_request_target` e `workflow_dispatch`. O workflow continua sem checkout do head do PR; a exceção não autoriza executar código não confiável.
 4. **Imagem do site**: Buildx com cache `type=gha`, tags `SHA` sempre, `develop` em `develop` e `latest` em `develop`; PR constrói e carrega localmente, sem push; push publica com `provenance` e `sbom`; smoke HTTP 200 antes de considerar a entrega válida. Bases `python` e `postgres` ficam por digest e o Dependabot cobre Docker/Docker Compose.
 5. **Compose base não constrói**: `docs` consome a imagem publicada; o build da árvore fica somente em `docker-compose.dev.yml`. `make docs-up` e `make rollback TAG=<sha>` fazem `pull` e `up --no-build`; `container_name` foi removido para não colidir entre checkouts.
@@ -36,7 +36,7 @@ O repositório é público, usa runners padrão do GitHub e não tem provedor de
 
 - Positivas: merge sem gate deixa de ser possível; Pages e `latest` apontam para a mesma branch; rollback busca a imagem publicada e não constrói a árvore; build de imagem tem cache e atestados; a política de actions passa a ser aplicada, não só documentada; o aviso de falha deixa de depender de um secret inexistente.
 - Negativas/custos: `main` não é a branch estável durante esta fase; a exceção de `pull_request_target` precisa ser revista se o workflow mudar; buildx adiciona uma action oficial; `code-stable` pode falhar por mudança do compilador e exige triagem; cache GHA tem limite de 10 GB e retenção de 7 dias.
-- Contratos afetados: `.github/workflows/{docs,docs-image,security,code,ci-db,code-stable}.yml`; `docker-compose*.yml`; `Makefile`; `wyd-ops/wyd-docs.Dockerfile`; `dependabot.yml`; configuração de rulesets, permissões e políticas do repositório; `docs/devops/index.md` e `docs/planos/pipeline-ci-cd.md`.
+- Contratos afetados: `.github/workflows/{ci,pages,code-stable,images,release,issue-status}.yml`; `docker-compose*.yml`; `Makefile`; `wyd-ops/wyd-docs.Dockerfile`; `dependabot.yml`; configuração de rulesets, permissões e políticas do repositório; `docs/devops/index.md` e `docs/planos/pipeline-ci-cd.md`.
 
 ## Alternativas consideradas
 

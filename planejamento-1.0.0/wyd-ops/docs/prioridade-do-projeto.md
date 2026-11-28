@@ -84,8 +84,8 @@ B pode numerar os **48** `RF` em paralelo, mas a implementação de `portal`/`ad
 
 **Aprovada em 2026-11-24 (B).**
 
-**Bloqueado hoje:** o `code.yml` cobre fmt/clippy/unitários e publica cobertura informativa; o `ci-db.yml`
-roda os 13 cenários de schema em matriz PG17; `security.yml` roda `cargo audit`/`cargo deny`. A matriz tem
+**Bloqueado hoje:** o `ci.yml` cobre fmt/clippy/unitários e publica cobertura informativa; os jobs `pg` e
+`gate-db` rodam os 13 cenários de schema em matriz PG17; `audit e deny` roda `cargo audit`/`cargo deny`. A matriz tem
 **24** células (tipo `teste`) pendentes e **19** capacidades sem execução. O `AGENTS.md` §8 exige **85%**
 por sistema, medido no gate; o antigo `full-workflow.yml` foi removido em 2026-11-26.
 
@@ -94,8 +94,8 @@ dependência. O **ato 2** (`serie-e-regras`) nunca dependeu dela.
 
 | Opção | Cobertura | Segurança | Efeito imediato |
 |---|---|---|---|
-| **A — bloquear 85% agora** | `--fail-under-lines 85` no `code.yml` desde já | `cargo audit` + `cargo deny` bloqueantes | pode reprovar PR por cobertura de linha do `dsn`, sem provar as **19** capacidades; força teste do que ainda não tem alvo |
-| **B — 85% no gate do sistema; informativo no `code.yml`** | **bloqueante** quando o sistema declarar o gate fechado; **informativo** no incremental até lá | `cargo audit` + `cargo deny` **bloqueantes agora** | mantém o invariante de release sem transformar cobertura de linha em prova de capacidade; segurança entra já |
+| **A — bloquear 85% agora** | `--fail-under-lines 85` no `ci.yml` desde já | `cargo audit` + `cargo deny` bloqueantes | pode reprovar PR por cobertura de linha do `dsn`, sem provar as **19** capacidades; força teste do que ainda não tem alvo |
+| **B — 85% no gate do sistema; informativo no `ci.yml`** | **bloqueante** quando o sistema declarar o gate fechado; **informativo** no incremental até lá | `cargo audit` + `cargo deny` **bloqueantes agora** | mantém o invariante de release sem transformar cobertura de linha em prova de capacidade; segurança entra já |
 | **C — tudo informativo até a 1.0.0** | sem bloqueio até a release | sem bloqueio até a release | adia a dívida e deixa vulnerabilidade entrar; não recomendado |
 
 **Recomendação: B.** O invariante é **85% por sistema no gate**, não “85% de qualquer linha no PR”;
@@ -110,9 +110,9 @@ entram sem barreira. **B** preserva a barreira onde ela é exigível e não fing
 gate do sistema.
 
 **O que a aprovação em B vale a partir de agora:** a cobertura de **85%** continua **bloqueante no gate do
-sistema**, não no PR — no `code.yml` ela é **informativa** até o sistema declarar o gate fechado; `cargo audit`
-e `cargo deny` são **bloqueantes**. **Passo 8a executado em 2026-11-24:** o job `security` do `code.yml`
-roda os dois com `wyd-ops/deny.toml`, o job `cargo` publica cobertura sem `--fail-under`, e a falha aparece como
+sistema**, não no PR — no `ci.yml` ela é **informativa** até o sistema declarar o gate fechado; `cargo audit`
+e `cargo deny` são **bloqueantes**. **Passo 8a executado em 2026-11-24:** o job `audit e deny` do `ci.yml`
+roda os dois com `wyd-ops/deny.toml`, o job `cobertura` publica cobertura sem `--fail-under`, e a falha aparece como
 job vermelho (advisory: exit 1; licença: exit 4; `Cargo.toml` sem lock: `::error::`). O `pip-audit`/hash do
 site (`mkdocs==2.0.dev6`) continua item separado, e D-05 foi aprovada em A para toolchain e versões (dossiê em `../dossie-d-05.md`).
 
@@ -482,7 +482,7 @@ cobre as decisões de foco, execução e contrato que o quadro precisa resolver.
 | Pergunta | Opções | Recomendação | Consequência de cada opção |
 |---|---|---|---|
 | **`D-01`** (aprovada em A em 2026-11-24) — frente do projeto | **A** finalizar o `wyd-db`; **B** expandir os outros sistemas; **C** fechar a rastreabilidade | **A (aprovada)** | **A:** foco em A, com os atos de §0.2; **B/C:** adiariam as **64** células e os **141** atos na medição de então |
-| **`D-02`** (aprovada em B em 2026-11-24) — gate de código: cobertura e segurança | **A** 85% bloqueante já; **B** 85% no gate do sistema e segurança já; **C** tudo informativo até a 1.0.0 | **B (aprovada)** | **B:** cobertura informativa no `code.yml` até o gate do sistema fechar e `cargo audit`/`deny` bloqueantes; **A:** PR reprova por linha sem provar capacidade; **C:** vulnerabilidade e regressão entram sem barreira |
+| **`D-02`** (aprovada em B em 2026-11-24) — gate de código: cobertura e segurança | **A** 85% bloqueante já; **B** 85% no gate do sistema e segurança já; **C** tudo informativo até a 1.0.0 | **B (aprovada)** | **B:** cobertura informativa no `ci.yml` até o gate do sistema fechar e `cargo audit`/`deny` bloqueantes; **A:** PR reprova por linha sem provar capacidade; **C:** vulnerabilidade e regressão entram sem barreira |
 | **`D-03`** (aprovada em A em 2026-11-24) — aceite das 27 e as 2 `Q-BLK` | **A** aceitar agora, com `Q-BLK-20` = A e `Q-BLK-22` = A; **B** esperar o runner; **C** manter `proposto` | **A (aprovada)** | **A:** 168 → 141 atos e runner liberado; **B/C:** leva aberta e runner sob página não assinada |
 | **`Q-FOCO-2`** (decidida em A em 2026-11-24) — confirmar `A` como foco e o tamanho da 1ª leva | **A** leva 1 = 12 aceites e parada para verificar; **B** emendar `migrations/` na mesma sessão; **C** trocar o foco para C (captura `A1`) | **A (decidida)** | **A:** 12 atos verificáveis e gate verde antes de escalar. **B:** as duas levas (12 + 27 atos) sem ponto de verificação intermediário. **C:** o foco passa a depender de terceiro, e o `wyd-db` fica parado com **0** bloqueio |
 | **`Q-BLK-23`** (decidida em A em 2026-11-24) — as **16** linhas sem cenário entram na `1.0.0`? | **A** escrever os 16 cenários (uma `CAP-nn` cada) antes de `migrations/`; **B** adiar para depois; **C** declarar fora da `1.0.0` | **A (decidida)** | **A:** os **16** cenários foram escritos (`CAP-24`–`CAP-39`, `pendencias` §6.6.29) e as **16** linhas que estavam sem `CAP-nn` ganharam cenário. **B:** **13** `CHECK`/FK/índices teriam entrado sem cenário que os recuse. **C:** exigiria rebaixar **16** linhas das páginas donas — decisão de outro dono, recusada |
@@ -521,7 +521,7 @@ executada na mesma data — o dono revisou e assinou as 12 páginas, que estão 
 | **19** capacidades sem execução (20 de 39 cobertas, 2026-11-27) | os alvos restantes rodarem, ou `CAP-38`–`CAP-39` ganharem código | `tests/specs/capacidades.md` §7 e §2–§6 |
 | **138** atos de aceite | qualquer página de `docs/` — ou o rascunho `0020` — virar `aceito` | `pendencias` §6.6.31 |
 | **28** páginas de `migrations/` `aceito` | uma página deixar de estar `aceito` | §5; `pendencias` §6.6.31 |
-| **D-02** = B (cobertura informativa; audit/deny bloqueantes) | uma checagem sair do `code.yml` ou a política mudar | `docs/devops/index.md` §5; `docs/planos/estrategia-de-testes.md` §6; esta página §0.1 |
+| **D-02** = B (cobertura informativa; audit/deny bloqueantes) | uma checagem sair do `ci.yml` ou a política mudar | `docs/devops/index.md` §5; `docs/planos/estrategia-de-testes.md` §6; esta página §0.1 |
 | **D-04** = A (organização definida) | a auditoria de 2026-11-25 for revista | `../auditoria-de-organizacao.md`; esta página §0.1 |
 | **D-05** = A (workspace Cargo) | o plano de migração for executado ou revisto | `../dossie-d-05.md`; `../plano-migracao-d-05.md`; esta página §0.1 e §10 |
 | **D-06** = A (frente depois de D-05) | a frente for revista | esta página §0.1 e §10 |
@@ -544,7 +544,7 @@ executada na mesma data — o dono revisou e assinou as 12 páginas, que estão 
 | origem dos “59” | **1** pendência declarada **não localizável** | `pendencias` §6.6.16 |
 
 **D-02 = B aprovada e passo 8a executado em 2026-11-24:** 85% bloqueante no gate do sistema, cobertura
-informativa no `code.yml` e `cargo audit`/`deny` bloqueantes; a alteração está em `docs/devops/index.md` §5
+informativa no `ci.yml` e `cargo audit`/`deny` bloqueantes; a alteração está em `docs/devops/index.md` §5
 (dossiê §0.1).
 
 **D-04 = A aprovada em 2026-11-25 e auditada:** **2 de 13** sistemas organizados (`wyd-db` e

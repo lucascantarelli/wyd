@@ -170,7 +170,7 @@ registradas aqui até alguém decidir; nenhuma foi corrigida por conta própria.
 |---|---|---|---|
 | D1 | `README.md` da raiz afirma desenvolvimento ativo, 10 crates, 34 issues ativas, 58 concluídas, 53 migrations e serviços no ar — **resolvido em 2026-11-19**: reescrito para o estado medido, sem contagem replicada | `README.md` × `git ls-files`, API do GitHub | agente e visitante leem estado falso |
 | D2 | `crates/*` estão vazios, mas o README e o CI pressupõem workspace Rust | `find crates` | qualquer `cargo build` na raiz falha |
-| D3 | O `full-workflow.yml` tem um job só, e o `run:` monta `$(0.0.0-<sha>)` e `$(<sha>)`, que o shell executa como comando — **medido em 2026-11-19**: o job **não** falha e publica metadado vazio | `V`: run #14 (`44505419869`) e job `Get Info` (`135495629487`) com `success`; log traz `command not found` nas linhas 40 e 44; 0 runs `failure`; detalhe em `wyd-ops` §2.1 | gate verde que não publica `version`/`commit`; não há build, teste, cobertura nem gate de código |
+| D3 | O `full-workflow.yml` (removido em 2026-11-26) tem um job só, e o `run:` monta `$(0.0.0-<sha>)` e `$(<sha>)`, que o shell executa como comando — **medido em 2026-11-19**: o job **não** falha e publica metadado vazio | `V`: run #14 (`44505419869`) e job `Get Info` (`135495629487`) com `success`; log traz `command not found` nas linhas 40 e 44; 0 runs `failure`; detalhe em `wyd-ops` §2.1 | gate verde que não publica `version`/`commit`; não há build, teste, cobertura nem gate de código |
 | D4 | O planejamento exige CI composto por actions reutilizáveis; `.github/actions/` tem só `docs-check` | `V`: `git ls-files .github`, 2026-11-19 | meta da `1.0.0` sem base: faltam as actions de Rust, cobertura e segurança de `wyd-ops` §4 |
 | D5 | Gestão de trabalho: o roadmap de 40 issues do `wyd-db` não tinha onde viver | `V`, 2026-11-19: `has_projects: true`, 6 milestones (`M0`–`M5`) e project `WYD 1.0.0` nº 10; execução registrada em `wyd-ops` §10 | **resolvido em 2026-11-22:** as 40 issues #82–#121 existem no board, com milestone de fase, DoD, labels, os quatro campos preenchidos, 5 views e 63 vínculos `blocked by` (`wyd-ops` §10.3) |
 | D6 | O plano diretor declara **144** páginas autorais; 84 estavam bloqueadas em 2026-11-18 e **1 segue** depois das 21 de recorte, das 40 `WYDDB-nnn`, da página de capacidade, dos cinco lotes de 2026-11-24 (o lote D aprovado por `Q-BLK-04`/`Q-BLK-05`, o lote E por `Q-BLK-06`/`Q-BLK-07`) e da retirada de três por `Q-BLK-01` | `proposta-paginas.md` §6 | escrever mais rápido exige fechar lacuna, não escrever autour |
@@ -824,8 +824,8 @@ procura ali estão em §8.3 e na página autoritativa (`wyd-ops/docs/estrutura-d
 | `docker-compose.override.yml` | raiz | `wyd-ops` | carregado automaticamente: traz `gate` e `db` sob perfis; não toca `docs` |
 | `docker-compose.dev.yml` | raiz | `wyd-ops` | **opt-in** (`-f`), não mesclado automaticamente: `docs` com tag `:dev`, `pull_policy: build` e `restart: "no"`; perfil `stack` com `server`, `admin` e `portal` em esqueleto (2026-11-26) |
 | `.dockerignore` | raiz | `wyd-ops` | escrito; tira `wyd-client/` (567 MB), `deprecated/` e artefatos de build (`target`, `.next` e `node_modules` do portal) do contexto |
-| workflow de CI | `.github/workflows/` | `wyd-ops` | 8: `code.yml`, `ci-db.yml`, `docs.yml`, `docs-image.yml`, `security.yml`, `code-stable.yml`, `issue-status.yml` e `release.yml` (2026-11-26) |
-| action composta | `.github/actions/<nome>/action.yml` | `wyd-ops` | 3: `docs-check`, `setup-rust`, `notify-failure` |
+| workflow de CI | `.github/workflows/` | `wyd-ops` | 6: `ci.yml` (gates por estágio), `pages.yml`, `code-stable.yml`, `images.yml`, `release.yml` e `issue-status.yml` (2026-11-28) |
+| action composta | `.github/actions/<nome>/action.yml` | `wyd-ops` | 7: `docs-check`, `gate-agregado`, `imagem`, `resultado`, `setup-rust`, `testes-pg` e `testes-rust` (2026-11-28) |
 | crate Rust | `crates/<sistema>/` | o sistema | `wyd-db`, `wyd-launcher` e `wyd-ops-signer` com comportamento; 7 esqueletos com `Cargo.toml` e módulos reservados (2026-11-26); sem workspace na raiz |
 | site MkDocs: montagem, tema, gate | `wyd-docs/` | `wyd-docs` | implementado, build e gate verdes |
 | portal Next.js | `wyd-portal/` | `wyd-portal` | app Next.js 16 mínimo em `src/app`, imagem em `wyd-ops/wyd-portal.Dockerfile`; BFF, login e rotas não implementados (2026-11-26) |
@@ -890,7 +890,7 @@ Ele usa o estágio `gate` do Dockerfile — onde vivem pip, `planejamento-1.0.0/
 número: `wyd-docs-1.0.0.md` §9.1). DoD e custo por execução ficam em
 `planejamento-1.0.0/wyd-ops/plano-imagem-e-compose-do-site.md` §5 e §6.
 
-**Estado real do CI (`V`, 2026-11-26):** o `docs-image` foi integrado em `develop` pelo PR
+**Estado real do CI (`V`, 2026-11-26):** o job de imagem (então `docs-image`, hoje `imagem-docs` no `ci.yml`) foi integrado em `develop` pelo PR
 [#205](https://github.com/lucascantarelli/wyd/pull/205) (squash `0c4a612`) e a execução
 [`45827609542`](https://github.com/lucascantarelli/wyd/actions/runs/45827609542) publicou no GHCR
 `:0c4a612…`, `:develop` e `:latest`, com SBOM SPDX, provenance SLSA v1 e smoke HTTP 200. O Compose
@@ -1047,7 +1047,7 @@ ser criados por analogia (§8.5).
 | fumaça de ops | `wyd-ops/tests/smoke/` | imagem sobe, healthcheck responde, rollback para | comando do `wyd-ops` |
 
 Regras: dado de teste tem factory; `sleep` não sincroniza; estado global não vaza entre testes; `SKIP`
-silencioso reprova; cobertura de **85%** é medida no gate do sistema, não no `code.yml` incremental
+silencioso reprova; cobertura de **85%** é medida no gate do sistema, não no job `cobertura` do `ci.yml`
 (D-02 = B). Teste que depende de segredo usa variável de ambiente e falha de forma legível quando ela
 falta.
 

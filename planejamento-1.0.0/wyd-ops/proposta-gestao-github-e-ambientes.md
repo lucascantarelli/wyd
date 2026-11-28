@@ -50,7 +50,7 @@ acionado, editado ou reexecutado por esta coleta.
 
 | Campo | Valor |
 |---|---|
-| Workflow | `Full Workflow` — `.github/workflows/full-workflow.yml` |
+| Workflow | `Full Workflow` — `.github/workflows/full-workflow.yml` (removido em 2026-11-26; hoje o pipeline é o `ci.yml`) |
 | Execução | [#14](https://github.com/lucascantarelli/wyd/actions/runs/44505419869), ID `44505419869`, evento `push`, `develop`, SHA `aedd1f7338fdfd7125c0c25f4c47255ca88d8672` |
 | Janela | `created_at` `2026-11-19T10:24:48Z`, `updated_at` `10:24:54Z` |
 | Conclusão da execução | `success` |
@@ -432,13 +432,13 @@ Aprovada pelo time nesta data. O que foi criado no GitHub, por API e `gh`:
 | Template de PR | criado | `.github/pull_request_template.md` |
 | Ruleset de `develop` | ativo | PR obrigatório, sem deleção, sem force-push, thread resolvida |
 | Ruleset de `main` | ativo | mesmas regras |
-| Workflow de documentação | criado | `.github/workflows/docs.yml` + `.github/actions/docs-check/` |
+| Workflow de documentação | criado | `.github/workflows/pages.yml` (publicação) e o job `gate-docs` do `ci.yml`, com `.github/actions/docs-check/` |
 
 ### 10.1 Desvios conscientes
 
 | Desvio | Motivo | Quando corrigir |
 |---|---|---|
-| Sem *required status check* nos rulesets | o `Full Workflow` é verde sem build (§2.1) e o `docs` não avalia código | Fase 4, ao substituir o CI stub |
+| Sem *required status check* nos rulesets | o `Full Workflow` (removido em 2026-11-26) era verde sem build (§2.1) e o então `docs` não avaliava código | Fase 4, ao substituir o CI stub |
 | Sem aprovação obrigatória de revisor | o repositório tem um mantenedor; exigir aprovação travaria o próprio dono | quando houver segundo revisor |
 | Sem views customizadas no project | a API cria view sem filtro; view sem filtro não é a view prometida em §3.5 | **corrigido em 2026-11-22**: `createProjectV2View` cria sem filtro e `updateProjectV2View` aplica (§10.3) |
 | Labels padrão do GitHub mantidas | remover `bug`/`enhancement` é destrutivo e o histórico pode depender delas | decisão do time; a regra de não duplicar tipo vale para issue nova |

@@ -47,13 +47,13 @@ cargo test -p wyd-admin --all-targets
 cargo llvm-cov -p wyd-admin --fail-under-lines 85
 ```
 
-O `--fail-under-lines 85` é o gate de `AGENTS.md` §8; cobertura de linha não substitui os seis
-comportamentos acima.
+O alvo de 85% vem de `estrategia-de-testes.md` §6 e é medido no gate do sistema; cobertura de linha não
+substitui os seis comportamentos acima.
 
 ## CI, cobertura e monitoramento
 
-- **CI:** o job `code` de `.github/workflows/code.yml` roda `cargo fmt --all -- --check`, `cargo clippy -p wyd-admin --all-targets -- -D warnings`, `cargo test -p wyd-admin --all-targets` e `cargo deny check`; o PR para `develop` e `main` só passa com os quatro verdes.
-- **Cobertura:** `cargo llvm-cov -p wyd-admin --fail-under-lines 85` é o piso; a cobertura de linha não substitui os comportamentos listados acima e `#[ignore]` exige issue dona e prazo.
+- **CI:** o job `esqueleto` de `.github/workflows/ci.yml` roda, para cada crate da matriz, `cargo fmt --check`, `clippy --all-targets -- -D warnings` e `cargo test --locked` (action `testes-rust`); o `cargo deny check` roda no job `audit e deny`.
+- **Cobertura:** o alvo é 85% por capacidade, medido no gate do sistema; nenhum job cobre este crate hoje — o job `cobertura` do `ci.yml` roda só `wyd-db` (informativo) e `wyd-launcher` (piso de 85% de linha). Cobertura de linha não substitui os comportamentos listados acima; `#[ignore]` exige issue dona e prazo.
 - **Monitoramento:** Log estruturado por ação com `trace_id`, contadores por rota/status e latência por ação. O painel do `wyd-ops` alerta em `5xx`, `504` e falha de escrita; o limiar numérico é medido no ambiente efêmero e não é inventado aqui.
 - **Critério verificável:** o comando de teste e o gate de documentação exit 0; nenhuma falha é mascarada por `| tail`, `--no-fail-fast` ou `SKIP` silencioso.
 

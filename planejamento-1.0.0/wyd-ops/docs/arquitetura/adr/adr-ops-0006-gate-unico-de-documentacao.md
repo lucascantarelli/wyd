@@ -34,7 +34,7 @@ O comando mora em `wyd-docs/gate.sh`. O composite instala as dependências e cha
 
 ## Como verificar
 
-`bash wyd-docs/gate.sh` verde na raiz; `docker compose --profile gate run --rm gate` verde; `docs.yml` chama `docs-check`, que chama o script. O serviço `gate` não tem `volumes:` no `docker compose --profile gate config`.
+`bash wyd-docs/gate.sh` verde na raiz; `docker compose --profile gate run --rm gate` verde; o job `gate-docs` do `ci.yml` chama `docs-check`, que chama o script. O serviço `gate` não tem `volumes:` no `docker compose --profile gate config`.
 
 ## Referências
 

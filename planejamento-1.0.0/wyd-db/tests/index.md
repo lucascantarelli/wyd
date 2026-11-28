@@ -57,7 +57,7 @@ recurso vive ali.
 
 A movimentação não altera o comportamento: `cargo test --no-run` compilou os três alvos em 2026-11-26,
 mas a execução contra PostgreSQL 17 **não foi repetida** localmente nessa data (sem
-`WYD_DB_TEST_URL`/container); o job `pg` de `ci-db.yml` (matriz `schema`, `reversibilidade` e
+`WYD_DB_TEST_URL`/container); o job `pg` de `.github/workflows/ci.yml` (matriz `schema`, `reversibilidade` e
 `runner`) executou os três no PR #220 e passou.
 
 ## 2. Alvo → arquivo → tipo → precisa de banco

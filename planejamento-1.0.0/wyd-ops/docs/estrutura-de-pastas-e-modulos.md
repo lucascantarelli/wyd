@@ -307,7 +307,7 @@ ls .agents/skills
 |---|---|---|
 | `scripts/ci/` na raiz versus `wyd-ops/scripts/` | Movido para `wyd-ops/scripts/ci/`; `ROOT`/`RAIZ` recalculados para `../../..`. | `git mv`; `make layout`; `make gate-fast`. |
 | `.github/scripts/sync-issue-status.mjs` | Movido para `wyd-ops/scripts/sync-issue-status.mjs`; workflow e ADR-OPS-0009 citam o novo caminho. | `issue-status.yml`; `grep`. |
-| `deny.toml` na raiz | Movido para `wyd-ops/deny.toml`; workflows e planos usam `--config wyd-ops/deny.toml`. | `security.yml`; `rg`. |
+| `deny.toml` na raiz | Movido para `wyd-ops/deny.toml`; workflows e planos usam `--config wyd-ops/deny.toml`. | `ci.yml` (job `analise`); `rg`. |
 | Dockerfile do portal em `wyd-portal/` (texto antigo de §8.6) versus `wyd-ops/` | Vale `wyd-ops/wyd-portal.Dockerfile`; nenhum Dockerfile dentro do portal. | §8.2 do panorama já lista `wyd-ops/`; `find`. |
 | Portal `app/` (árvore genérica de §8.7) versus `src/app` | Vale `src/app`, com os módulos do plano do portal; §2.5 registra. | `wyd-portal/src/app`; `componentes.md`. |
 | `slice-wyd-db-001-wyd-net-001.md` solto na raiz do planejamento | Movido para `wyd-ops/docs/planos/fatia-001-wyd-db-wyd-net.md`; status atualizado. | `git mv`; `make layout`. |
