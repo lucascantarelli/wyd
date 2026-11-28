@@ -24,7 +24,7 @@ export const JOB_DE_AVISO = "notificar resultado";
  */
 export const DOMINIOS = [
   { nome: "Código", prefixos: ["fmt /", "clippy+unit /", "esqueleto /", "cobertura", "gate-code"] },
-  { nome: "Banco", prefixos: ["pg /", "gate-db"] },
+  { nome: "Banco de dados", prefixos: ["pg /", "gate-db"] },
   { nome: "Documentação", prefixos: ["gate-docs"] },
   {
     nome: "Segurança",

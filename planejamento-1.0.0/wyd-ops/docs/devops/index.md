@@ -229,26 +229,28 @@ na tabela de scripts desta página, em quatro camadas:
    webhook quando `SLACK_WEBHOOK_URL` existe. `--run <id> --repo dono/nome --dry-run` reproduz o
    relatório de um run real fora do Actions e imprime o payload validado sem postar.
 
-O resumo e o Slack são o **mesmo relatório**, com um título e subtítulos curtos, **sem numeração** — o
-mesmo padrão das páginas de documentação: título, `Resumo`, `Tempo`, `Entrega`, `Jobs` e `Ação`.
+O resumo e o Slack são o **mesmo relatório**: título, linha de estado, `Métricas`, um subtítulo por
+domínio de jobs e `O que fazer?`, **sem numeração** — o padrão das páginas de documentação.
 
-- **Resumo** — run e tentativa, evento e ator, PR, issue fechada (`closingIssuesReferences`), commit do
-  **head do PR** com autor e assunto (a mensagem do commit de merge não informa e fica de fora) e a
-  contagem de jobs, sem o job de aviso;
-- **Tempo** — tempo de pipeline, consumo de runner e paralelismo, cada um com a coluna "o que conta";
-- **Entrega** — lead time (proxy quando é `commit do PR → aviso`), falhas na amostra com o **N real**
-  devolvido pela branch (não um 30 fixo), MTTR (só `failure` e `timed_out` — `cancelled` não é incidente),
-  runs verdes dos últimos 7 dias (run concluído, não deploy) e cobertura por crate (`—` quando não há
-  artefato, e leitura quebrada não vira `0%`);
-- **Jobs** — a lista única por domínio, com tempo, link do log e o `if:` que pulou. No Slack o ✅ só
-  aparece em falha ou pulo: trinta e dois selos iguais escondem justamente o job que quebrou. O domínio
-  sai do prefixo do nome (`Código`, `Banco`, `Documentação`, `Segurança`, `Imagem`, `Publicação`, `Outros`);
-- **Ação** — o que fazer, sem repetir nome de job.
+- **Título** — `PR #N — <título do PR>` quando o run tem PR; sem PR, `<workflow> — <ref>`. É o `text` do
+  webhook, então é também o que aparece na notificação do celular e na busca;
+- **Estado** — veredito, commit do **head do PR** com autor e assunto (a mensagem do commit de merge não
+  informa e fica de fora), ref, evento, ator, issue fechada (`closingIssuesReferences`) e a contagem de
+  jobs, sem o job de aviso;
+- **Métricas** — tempo de pipeline, consumo de runner e paralelismo com o significado colado no número;
+  lead time (proxy quando é `commit do PR → aviso`); falhas na amostra com o **N real** devolvido pela
+  branch (não um 30 fixo); MTTR (só `failure` e `timed_out` — `cancelled` não é incidente); runs verdes
+  dos últimos 7 dias (run concluído, não deploy) e cobertura por crate (`—` quando não há artefato, e
+  leitura quebrada não vira `0%`);
+- **Domínios** — `Código`, `Banco de dados`, `Documentação`, `Segurança`, `Imagem`, `Publicação` e
+  `Outros`, pelo prefixo do nome do job. Cada job aparece **uma vez**, com tempo, link no próprio nome e,
+  quando pulado, o `if:` que o pulou;
+- **O que fazer?** — a conclusão, sem repetir nome de job.
 
-O título é o `text` do webhook, e o Slack o mostra **acima** do anexo: por isso não existe bloco `header`
-com o mesmo texto e o `text` não repete contagem nem cobertura. Antes a mensagem abria com um resumo de
-quatro linhas e logo abaixo vinha o dashboard com os mesmos números — parecia notificação duplicada. A
-ref também fica só no título, não repetida como campo. O bloco de jobs é dividido pelo limite de 3000
+O título aparece **uma vez**: no Markdown é o `#`, no Slack é o `text`, que o cliente mostra acima do
+anexo. Por isso não existe bloco `header` com o mesmo texto nem resumo de fallback com os mesmos números —
+antes a mensagem abria com quatro linhas de resumo e logo abaixo vinha o dashboard com os mesmos números,
+o que parecia notificação duplicada no `#wyd-ci`. O bloco de jobs é dividido pelo limite de 3000
 caracteres, não pelo domínio: a matriz `esqueleto` cresce e um domínio sozinho já chegou a 2.051
 caracteres.
 

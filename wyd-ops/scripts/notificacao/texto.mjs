@@ -1,13 +1,18 @@
 // Render em Markdown do relatório — puro: recebe o modelo, devolve texto.
 // É o que vai para `$GITHUB_STEP_SUMMARY`, para o log do job e para o artefato.
 //
-// O resumo segue o padrão das nossas páginas de documentação: título, subtítulos
-// curtos e tabela por assunto — nada de "1 ·", "2 ·". A ordem é a de leitura de
-// quem chega no run: Resumo, Tempo, Entrega, Jobs, Ação.
+// O formato é o de uma página de documentação: título, linha de estado, `Métricas`,
+// um subtítulo por domínio de jobs e `O que fazer?` no fim.
 //
-// A regra do bloco Jobs é a que mata a duplicidade: antes o mesmo job aparecia em
-// "mais lentos", em "falhas" e em "pulados". Agora ele aparece uma vez, na tabela
-// do seu domínio, com status, tempo e — quando pulado — o motivo.
+//   1. título: `PR #243 — <título>` quando há PR; sem PR, `<workflow> — <ref>`
+//   2. estado: veredito, commit, ref/evento/ator, issue e a contagem de jobs
+//   3. `## Métricas`: tempo (pipeline, consumo, paralelismo), lead time, amostra/MTTR/
+//      verdes e cobertura — números com o significado ao lado, sem tabela
+//   4. `### <domínio>`: cada job **uma vez**, com tempo e link no próprio nome
+//   5. `## O que fazer?`: a conclusão, sem repetir nome de job
+//
+// A regra do bloco de domínio é a que mata a duplicidade: antes o mesmo job aparecia
+// em "mais lentos", em "falhas" e em "pulados".
 
 /** Duração legível: abaixo de um minuto em segundos, acima em `Xm YYs`. */
 export function formatarDuracao(segundos) {
@@ -23,61 +28,20 @@ export function formatarPct(valor) {
   return `${String(valor).replace(".", ",")}%`;
 }
 
-/** Célula de tabela Markdown: `|` e quebra de linha não podem vazar. */
-export function celula(texto) {
-  return String(texto ?? "").replace(/\|/g, "\\|").replace(/\r?\n/g, " ");
-}
-
 const SELO = { sucesso: "✅", falha: "❌" };
-const ESTADO = { sucesso: "sucesso", falha: "falha" };
+const ESTADO = { sucesso: "Sucesso", falha: "Falha" };
 const SELO_JOB = { success: "✅", skipped: "⏭️" };
 
 function link(url, texto) {
   return url ? `[${texto}](${url})` : texto;
 }
 
-function linhaDoCampo(rotulo, valor) {
-  return `| ${rotulo} | ${celula(valor)} |`;
-}
-
-function linhaDeMetrica(rotulo, valor, significado) {
-  return `| ${rotulo} | ${celula(valor)} | ${celula(significado)} |`;
-}
-
 function pluralJobs(total) {
   return total === 1 ? "1 job" : `${total} jobs`;
 }
 
-function seloDoJob(job) {
-  return SELO_JOB[job.conclusao] ?? "❌";
-}
-
-/** Linha única do job: status, tempo e — no pulo — o motivo, no lugar do log. */
-function linhaDoJob(job) {
-  const detalhe =
-    job.conclusao === "skipped"
-      ? job.motivo
-        ? `pulado — \`${job.motivo}\``
-        : "pulado"
-      : job.url
-        ? `[log](${job.url})`
-        : "—";
-  return `| ${celula(job.nome)} | ${seloDoJob(job)} ${job.conclusao ?? "—"} | ${formatarDuracao(job.segundos)} | ${celula(detalhe)} |`;
-}
-
-function cabecalhoDoGrupo(grupo) {
-  const partes = [`${pluralJobs(grupo.jobs.length)}`, formatarDuracao(grupo.segundos)];
-  if (grupo.ok) partes.push(`✅ ${grupo.ok}`);
-  if (grupo.falha) partes.push(`❌ ${grupo.falha}`);
-  if (grupo.pulado) partes.push(`⏭️ ${grupo.pulado}`);
-  return partes.join(" · ");
-}
-
-function escopoDaAmostra(dora) {
-  if (dora.amostraEscopo === "padrão" && dora.amostraBranch) {
-    return `runs concluídos deste workflow em \`${dora.amostraBranch}\` (esta branch não tem histórico)`;
-  }
-  return "runs concluídos deste workflow na mesma branch";
+function paralelismo(valor) {
+  return valor === null ? "—" : `${String(valor).replace(".", ",")}×`;
 }
 
 function coberturaEmTexto(cobertura) {
@@ -85,15 +49,46 @@ function coberturaEmTexto(cobertura) {
   return cobertura.map((item) => `${item.crate} ${formatarPct(item.pct)}`).join(" · ");
 }
 
+function escopoDaAmostra(dora) {
+  if (dora.amostraEscopo === "padrão" && dora.amostraBranch) {
+    return `amostra de \`${dora.amostraBranch}\`, porque esta branch não tem histórico`;
+  }
+  return "amostra desta branch";
+}
+
+/** Linha única do job: nome (com log), tempo e a marca só quando foge do normal. */
+function linhaDoJob(job) {
+  const marca = SELO_JOB[job.conclusao];
+  if (job.conclusao === "skipped") {
+    return `• ${link(job.url, job.nome)} — pulado${job.motivo ? ` por \`${job.motivo}\`` : ""}`;
+  }
+  const tempo = formatarDuracao(job.segundos);
+  return `• ${link(job.url, job.nome)} — ${tempo}${marca ? ` ${marca}` : ""}`;
+}
+
+function subtituloDoGrupo(grupo) {
+  const partes = [pluralJobs(grupo.jobs.length), formatarDuracao(grupo.segundos)];
+  if (grupo.falha) partes.push(`❌ ${grupo.falha}`);
+  if (grupo.pulado) partes.push(`⏭️ ${grupo.pulado}`);
+  return partes.join(" · ");
+}
+
 function acaoEmTexto(jobs, run) {
   if (jobs.falha) {
     const runLink = run.url || run.numero ? ` e o run em ${link(run.url, `#${run.numero ?? "?"}`)}` : "";
-    return `❌ **${jobs.falha} job(s) falharam.** Abra o \`log\` do job marcado com ❌ em Jobs${runLink}.`;
+    return `${SELO.falha} **${jobs.falha} job(s) falharam.** Abra o link do job marcado com ❌${runLink}.`;
   }
   if (jobs.pulado) {
-    return `✅ **Nada a fazer.** ${jobs.pulado} job(s) pulado(s) por gatilho, com o motivo na tabela de Jobs.`;
+    return `${SELO.sucesso} **Nada a fazer.** ${jobs.pulado} job(s) pulado(s) por gatilho, com o motivo na lista.`;
   }
-  return `✅ **Nada a fazer.** Todos os ${jobs.ok} jobs passaram.`;
+  return `${SELO.sucesso} **Nada a fazer.** Todos os ${jobs.ok} jobs passaram.`;
+}
+
+/** Título do relatório: o PR identifica melhor que a branch, quando existe. */
+export function tituloDoRelatorio(modelo) {
+  const { pr, run } = modelo;
+  if (pr) return `PR #${pr.numero} — ${pr.titulo ?? ""}`.trim();
+  return [modelo.workflow || "ci", run.ref].filter(Boolean).join(" — ");
 }
 
 /**
@@ -105,120 +100,67 @@ export function markdown(modelo) {
   const { run, commit, pr, issue, tempo, jobs, dora, cobertura } = modelo;
   const linhas = [];
 
-  const nome = modelo.workflow ? `${modelo.workflow} — ` : "";
-  const referencia = run.ref ? ` · ${run.ref}` : "";
-  linhas.push(`### ${SELO[modelo.veredito]} ${nome}${ESTADO[modelo.veredito]}${referencia}`);
+  linhas.push(`# ${tituloDoRelatorio(modelo)}`);
   linhas.push("");
 
-  // Resumo
-  linhas.push("#### Resumo");
-  linhas.push("");
-  linhas.push("| Campo | Valor |");
-  linhas.push("|---|---|");
-  if (run.url || run.numero) {
-    const tentativa = run.tentativa > 1 ? ` (tentativa ${run.tentativa})` : "";
-    linhas.push(linhaDoCampo("Run", `${link(run.url, `#${run.numero ?? "?"}`)}${tentativa}`));
+  linhas.push(`${SELO[modelo.veredito]} ${ESTADO[modelo.veredito]}`);
+  if (commit) {
+    const assunto = commit.assunto ? ` — ${commit.assunto}` : "";
+    const autor = commit.autor ? ` · \`${commit.autor}\`` : "";
+    linhas.push(`📌 Commit \`${(commit.sha ?? "").slice(0, 7)}\`${assunto}${autor}`);
   }
-  linhas.push(linhaDoCampo("Evento", `\`${run.evento}\``));
-  if (modelo.autorDoEvento) linhas.push(linhaDoCampo("Ator", `\`${modelo.autorDoEvento}\``));
-  // A ref está no título do relatório: repetir como campo era a mesma duplicidade do Slack.
-  if (pr) linhas.push(linhaDoCampo("PR", `${link(pr.url, `#${pr.numero}`)}${pr.titulo ? ` — ${pr.titulo}` : ""}`));
+  const contexto = [];
+  if (run.ref) contexto.push(`Ref \`${run.ref}\``);
+  contexto.push(`Evento \`${run.evento}\``);
+  if (modelo.autorDoEvento) contexto.push(`Ator \`${modelo.autorDoEvento}\``);
+  linhas.push(`🌿 ${contexto.join(" · ")}`);
   if (issue) {
     const estado = issue.estado ? ` · \`${String(issue.estado).toLowerCase()}\`` : "";
-    linhas.push(linhaDoCampo("Issue", `${link(issue.url, `#${issue.numero}`)}${issue.titulo ? ` — ${issue.titulo}` : ""}${estado}`));
+    linhas.push(`🎯 Issue ${link(issue.url, `#${issue.numero}`)}${issue.titulo ? ` — ${issue.titulo}` : ""}${estado}`);
   }
-  if (commit) {
-    linhas.push(
-      linhaDoCampo("Commit", `\`${(commit.sha ?? "").slice(0, 7)}\`${commit.assunto ? ` — ${commit.assunto}` : ""}`),
-    );
-    if (commit.autor) linhas.push(linhaDoCampo("Autor do commit", `\`${commit.autor}\``));
-  }
-  linhas.push(
-    linhaDoCampo("Jobs", `${jobs.total} (✅ ${jobs.ok} · ❌ ${jobs.falha} · ⏭️ ${jobs.pulado})`),
-  );
+  linhas.push(`🧩 Jobs ${jobs.total} · ✅ ${jobs.ok} · ❌ ${jobs.falha} · ⏭️ ${jobs.pulado}`);
   linhas.push("");
 
-  // Tempo
-  linhas.push("#### Tempo");
+  linhas.push("## Métricas");
   linhas.push("");
-  linhas.push("| Métrica | Valor | O que conta |");
-  linhas.push("|---|---|---|");
   linhas.push(
-    linhaDeMetrica(
-      "Tempo de pipeline",
-      formatarDuracao(tempo.pipelineSegundos),
-      "do primeiro job iniciado ao último concluído — o tempo que o run levou",
-    ),
+    `⏱ **Tempo de pipeline** ${formatarDuracao(tempo.pipelineSegundos)} · 🔋 **Consumo de runner** ${formatarDuracao(tempo.consumoSegundos)} · ⚡ **Paralelismo** ${paralelismo(tempo.paralelismo)}`,
   );
-  linhas.push(
-    linhaDeMetrica(
-      "Consumo de runner (soma dos jobs)",
-      formatarDuracao(tempo.consumoSegundos),
-      "soma das durações dos jobs: minuto de runner gasto, não tempo decorrido",
-    ),
-  );
-  linhas.push(
-    linhaDeMetrica(
-      "Paralelismo",
-      tempo.paralelismo === null ? "—" : `${String(tempo.paralelismo).replace(".", ",")}×`,
-      "consumo de runner ÷ tempo de pipeline",
-    ),
-  );
-  linhas.push("");
-
-  // Entrega
-  linhas.push("#### Entrega");
-  linhas.push("");
-  linhas.push("| Métrica | Valor | O que conta |");
-  linhas.push("|---|---|---|");
+  linhas.push("_Pipeline é o relógio do run; consumo é a soma das durações dos jobs._");
   if (dora.leadSegundos !== null) {
-    const rotulo = dora.leadProxy ? "commit do PR → aviso (proxy)" : "commit → aviso";
-    linhas.push(
-      linhaDeMetrica("Lead time", `${formatarDuracao(dora.leadSegundos)} · \`${dora.leadCommit ?? "?"}\``, rotulo),
-    );
+    const proxy = dora.leadProxy ? " (proxy: commit do PR → aviso)" : "";
+    linhas.push(`🧭 **Lead time** ${formatarDuracao(dora.leadSegundos)} · \`${dora.leadCommit ?? "?"}\`${proxy}`);
   }
+  const amostra = dora.amostra ? `${dora.falhas} de ${dora.amostra} (${formatarPct(dora.taxa)})` : "—";
   linhas.push(
-    linhaDeMetrica(
-      "Falhas na amostra",
-      dora.amostra ? `${dora.falhas} de ${dora.amostra} (${formatarPct(dora.taxa)})` : "—",
-      escopoDaAmostra(dora),
-    ),
+    `📉 **Falhas na amostra** ${amostra} · 🛠 **MTTR** ${formatarDuracao(dora.mttrSegundos)} · 🚀 **Runs verdes (7d)** ${dora.amostra ? dora.verdes7 : "—"}`,
   );
-  linhas.push(
-    linhaDeMetrica("MTTR", formatarDuracao(dora.mttrSegundos), "falha → primeiro sucesso seguinte (última recuperação)"),
-  );
-  linhas.push(
-    linhaDeMetrica(
-      "Runs verdes (7 dias)",
-      dora.amostra ? String(dora.verdes7) : "—",
-      "qualquer run concluído com sucesso na amostra, não só deploy",
-    ),
-  );
-  linhas.push(
-    linhaDeMetrica("Cobertura", coberturaEmTexto(cobertura), "linhas por crate; `—` quando o artefato não existe"),
-  );
+  linhas.push(`🧮 **Cobertura** ${coberturaEmTexto(cobertura)}`);
+  if (dora.amostraEscopo === "padrão") {
+    linhas.push("");
+    linhas.push(`_${escopoDaAmostra(dora)}._`);
+  }
   linhas.push("");
 
-  // Jobs — uma tabela por domínio, cada job uma única vez.
-  linhas.push("#### Jobs");
-  linhas.push("");
-  linhas.push("Cada job aparece uma vez; o job de aviso não entra.");
-  linhas.push("");
   for (const grupo of jobs.grupos) {
-    linhas.push(`**${celula(grupo.nome)}** — ${cabecalhoDoGrupo(grupo)}`);
+    linhas.push(`### ${grupo.nome}`);
     linhas.push("");
-    linhas.push("| Job | Status | Tempo | Log |");
-    linhas.push("|---|---|---|---|");
+    linhas.push(subtituloDoGrupo(grupo));
     for (const job of grupo.jobs) linhas.push(linhaDoJob(job));
     linhas.push("");
   }
 
-  // Ação
-  linhas.push("#### Ação");
+  linhas.push("## O que fazer?");
   linhas.push("");
   linhas.push(acaoEmTexto(jobs, run));
   linhas.push("");
-  linhas.push(`_Gerado em ${modelo.geradoEm.replace("T", " ").slice(0, 16)} UTC._`);
+  const rodape = [
+    `Run ${run.url ? link(run.url, `#${run.numero ?? "?"}`) : `#${run.numero ?? "?"}`}`,
+    `tentativa ${run.tentativa}`,
+    modelo.workflow,
+    `${modelo.geradoEm.replace("T", " ").slice(0, 16)} UTC`,
+  ].filter(Boolean);
+  linhas.push(`_${rodape.join(" · ")}_`);
 
   return `${linhas.join("\n").trimEnd()}\n`;
 }
