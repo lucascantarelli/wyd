@@ -5,7 +5,7 @@
 // render e o payload são puros e o teste não fala com o GitHub nem com o Slack.
 
 import assert from "node:assert/strict";
-import { rmSync } from "node:fs";
+import { readFileSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { resolve } from "node:path";
 import { test } from "node:test";
@@ -383,4 +383,107 @@ test("motivosPulados monta o mapa dos nomes pedidos", () => {
   const mapa = motivosPulados(WORKFLOW, ["publicar no GitHub Pages", "construir e publicar"]);
   assert.equal(mapa.get("publicar no GitHub Pages"), "github.event_name == 'push'");
   assert.equal(mapa.get("construir e publicar"), null);
+});
+
+// --- Guarda-corpo dos nomes de job do `ci.yml` -------------------------------
+//
+// `dominioDoJob` agrupa por prefixo do nome exibido, e nome sem prefixo não falha:
+// só cai em `### Outros`. Um run antigo renderizou 31 jobs ali, invisíveis no
+// relatório. Aqui os nomes saem do próprio `ci.yml` — com `${{ matrix.* }}`
+// trocado pelos valores do job, que é o nome que a API devolve — para um job novo,
+// com prefixo que ninguém mapeou, reprovar no push.
+
+const CI = resolve(import.meta.dirname, "../../../.github/workflows/ci.yml");
+
+/** Tira aspas só quando elas envolvem o valor inteiro (`'x'`), não as do meio. */
+function semAspas(bruto) {
+  const texto = String(bruto ?? "").trim();
+  const envolvido =
+    texto.length >= 2 &&
+    ((texto.startsWith("'") && texto.endsWith("'")) || (texto.startsWith('"') && texto.endsWith('"')));
+  return envolvido ? texto.slice(1, -1) : texto;
+}
+
+/** Valores de cada chave do `matrix:` do job, tanto em `include:` quanto em lista. */
+function valoresDaMatriz(bloco) {
+  const comeco = bloco.findIndex((linha) => /^ {6}matrix:\s*$/.test(linha));
+  if (comeco === -1) return new Map();
+  const valores = new Map();
+  const guardar = (nome, valor) => {
+    const lista = valores.get(nome) ?? [];
+    if (!lista.includes(valor)) lista.push(valor);
+    valores.set(nome, lista);
+  };
+  let chave = null;
+  for (const linha of bloco.slice(comeco + 1)) {
+    // Volta a indentação do job: o bloco `matrix:` acabou.
+    if (/^ {0,6}\S/.test(linha)) break;
+    if (!linha.trim() || linha.trim().startsWith("#")) continue;
+    const par = /^\s+- ([A-Za-z0-9_-]+):\s*(.+?)\s*$/.exec(linha);
+    const item = /^\s+- (.+?)\s*$/.exec(linha);
+    const inline = /^\s+([A-Za-z0-9_-]+):\s*(.+?)\s*$/.exec(linha);
+    const soChave = /^\s+([A-Za-z0-9_-]+):\s*$/.exec(linha);
+    if (par) {
+      chave = par[1];
+      guardar(chave, semAspas(par[2]));
+    } else if (inline) {
+      chave = inline[1];
+      guardar(chave, semAspas(inline[2]));
+    } else if (item && chave) {
+      guardar(chave, semAspas(item[1]));
+    } else if (soChave) {
+      chave = soChave[1];
+    }
+  }
+  return valores;
+}
+
+/** Troca `${{ matrix.x }}` pelos valores do job; placeholder sem valor fica e reprova. */
+function expandirMatriz(nome, valores) {
+  let saida = [nome];
+  for (const [expressao, chave] of nome.matchAll(/\$\{\{\s*matrix\.([A-Za-z0-9_-]+)\s*\}\}/g)) {
+    const candidatos = valores.get(chave);
+    if (!candidatos) continue;
+    saida = saida.flatMap((atual) => candidatos.map((valor) => atual.split(expressao).join(valor)));
+  }
+  return saida;
+}
+
+/** Nomes exibidos dos jobs do workflow, na ordem do arquivo. */
+function nomesDosJobs(yaml) {
+  const linhas = String(yaml).split(/\r?\n/);
+  const inicio = linhas.findIndex((linha) => /^jobs:\s*$/.test(linha));
+  if (inicio === -1) return [];
+  const blocos = [];
+  for (const linha of linhas.slice(inicio + 1)) {
+    const chave = /^ {2}([A-Za-z0-9_-]+):\s*$/.exec(linha);
+    if (chave) blocos.push({ id: chave[1], linhas: [] });
+    else blocos.at(-1)?.linhas.push(linha);
+  }
+  return [
+    ...new Set(
+      blocos.flatMap(({ id, linhas: bloco }) => {
+        const declarado = bloco.map((linha) => /^ {4}name:\s*(.+?)\s*$/.exec(linha)).find(Boolean);
+        // Job sem `name:` aparece na API com o id: é o nome que o relatório veria.
+        return expandirMatriz(semAspas(declarado?.[1] ?? id), valoresDaMatriz(bloco));
+      }),
+    ),
+  ];
+}
+
+test("todo job do `ci.yml` cai num domínio: prefixo novo reprova em vez de ir para `Outros`", () => {
+  const nomes = nomesDosJobs(readFileSync(CI, "utf8"));
+  assert.ok(nomes.length >= 15, `o leitor tirou ${nomes.length} nome(s) do ci.yml`);
+  assert.ok(nomes.includes("fmt / wyd-db / ubuntu-latest"), "`${{ matrix.* }}` tem que virar o nome real");
+  assert.ok(nomes.includes("wyd-server"), "nome que é só placeholder (matriz `imagem`) tem que resolver");
+  assert.ok(
+    nomes.includes(JOB_DE_AVISO),
+    `\`${JOB_DE_AVISO}\` não existe no ci.yml: o nome do job de aviso envelheceu`,
+  );
+
+  // O job de aviso é o único que pode ficar fora dos domínios: ele não entra no relatório.
+  const executados = nomes.filter((nome) => nome !== JOB_DE_AVISO);
+  const outros = executados.filter((nome) => dominioDoJob(nome) === "Outros");
+  assert.deepEqual(outros, [], `job sem prefixo em \`DOMINIOS\` cairia em \`Outros\`: ${outros.join(", ")}`);
+  assert.equal(new Set(executados).size, executados.length, "nome repetido esconde um job do relatório");
 });
