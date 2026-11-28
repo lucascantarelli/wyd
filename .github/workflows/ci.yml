@@ -80,7 +80,7 @@ jobs:
           - crate: wyd-db
             os: ubuntu-latest
             # A lib e os contratos públicos de `migrate`/`provision`; os alvos
-            # PostgreSQL ficam em `ci-db.yml` e não rodam aqui.
+            # PostgreSQL ficam no job `pg` e não rodam aqui.
             args: --lib --test contrato_migrations --test contrato_api_migrate --test contrato_api_provision
           - crate: wyd-ops-signer
             os: ubuntu-latest
@@ -128,6 +128,22 @@ jobs:
           crate: ${{ matrix.crate }}
           args: --locked
           fmt: "true"
+
+  # Os scripts de `wyd-ops/` são lógica de verdade — coleta, modelo e render do aviso —
+  # e o teste deles lê os workflows que publicam o aviso (`ci.yml`, `images.yml`,
+  # `code-stable.yml`) para provar que todo job cai num domínio. Sem este
+  # job a suíte só rodava quando alguém a rodava à mão: job novo com prefixo desconhecido
+  # ficava sem domínio sem ninguém perceber.
+  scripts:
+    name: testes / wyd-ops
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Testes dos scripts
+        run: node --test wyd-ops/tests/unitario/
 
   # `wyd-db` continua informativo (decisão D-02 = B); o `wyd-launcher` aplica o piso
   # de 85% de linha que o plano dele promete (wyd-launcher/docs/planos/plano-de-testes.md
@@ -179,7 +195,7 @@ jobs:
   gate-code:
     name: gate-code
     if: always()
-    needs: [fmt, verify, esqueleto, coverage]
+    needs: [fmt, verify, esqueleto, scripts, coverage]
     runs-on: ubuntu-latest
     timeout-minutes: 5
     steps:
@@ -188,7 +204,7 @@ jobs:
           persist-credentials: false
       - uses: ./.github/actions/gate-agregado
         with:
-          jobs: fmt=${{ needs.fmt.result }} verify=${{ needs.verify.result }} esqueleto=${{ needs.esqueleto.result }} coverage=${{ needs.coverage.result }}
+          jobs: fmt=${{ needs.fmt.result }} verify=${{ needs.verify.result }} esqueleto=${{ needs.esqueleto.result }} scripts=${{ needs.scripts.result }} coverage=${{ needs.coverage.result }}
 
   pg:
     name: pg / ${{ matrix.mode }}

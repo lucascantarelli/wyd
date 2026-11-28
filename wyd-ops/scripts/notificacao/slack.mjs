@@ -20,6 +20,7 @@
 import {
   ESTADO,
   SELO,
+  avisoDeDominio,
   coberturaEmTexto,
   formatarDuracao,
   formatarParalelismo,
@@ -72,6 +73,10 @@ function secoesDoGrupo(grupo) {
 
 function acaoEmTexto(jobs) {
   if (jobs.falha) return `${SELO.falha} *${jobs.falha} job(s) falharam* — abra o link do job marcado com ❌.`;
+  if (jobs.semDominio) {
+    const quantos = jobs.semDominio.jobs.length === 1 ? "1 job ficou" : `${jobs.semDominio.jobs.length} jobs ficaram`;
+    return `⚠️ *Domínio a mapear.* Nenhum job falhou, mas ${quantos} sem domínio — o run reprova até o prefixo entrar em \`DOMINIOS\`.`;
+  }
   if (jobs.pulado) return `${SELO.sucesso} *Nada a fazer.* Nenhum job falhou; ${jobs.pulado} job(s) pulado(s).`;
   return `${SELO.sucesso} *Nada a fazer.* Todos os ${jobs.ok} jobs passaram.`;
 }
@@ -115,6 +120,11 @@ export function payloadSlack(modelo) {
 
   const blocos = [secao(estado.join("\n"))];
 
+  // Aviso logo depois do estado, antes das métricas: domínio desconhecido não pode
+  // passar batido no meio do dashboard.
+  const aviso = avisoDeDominio(jobs, { negrito: (texto) => `*${texto}*` });
+  if (aviso) blocos.push(secao(escapar(aviso)));
+
   // Métricas — tempo, DORA e cobertura, com o significado colado no número.
   const metricas = ["*Métricas*"];
   metricas.push(
@@ -134,7 +144,11 @@ export function payloadSlack(modelo) {
 
   // Domínios — a lista única.
   for (const grupo of jobs.grupos) blocos.push(...secoesDoGrupo(grupo));
-  if (!jobs.grupos.length) blocos.push(secao("—"));
+  // Sem domínio não é domínio: bloco próprio, depois da lista, com a marca de erro.
+  if (jobs.semDominio) {
+    blocos.push(...secoesDoGrupo({ ...jobs.semDominio, nome: `${jobs.semDominio.nome} ❌` }));
+  }
+  if (!jobs.grupos.length && !jobs.semDominio) blocos.push(secao("—"));
 
   blocos.push(secao(`*O que fazer?*\n${acaoEmTexto(jobs)}`));
   blocos.push({

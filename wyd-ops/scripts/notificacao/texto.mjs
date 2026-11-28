@@ -13,6 +13,13 @@
 //
 // A regra do bloco de domínio é a que mata a duplicidade: antes o mesmo job aparecia
 // em "mais lentos", em "falhas" e em "pulados".
+//
+// Job que não casa com prefixo nenhum **não vira domínio**: sai num bloco `Sem
+// domínio ❌` depois dos domínios, a linha de aviso fica antes das métricas e a
+// conclusão manda mapear o prefixo em vez de dizer "nada a fazer". Nada disso é
+// decorativo: o `cli.mjs` sai 1 quando o bloco existe, então o run reprova. O teste
+// que lê o `ci.yml` evita que o prefixo novo nasça; o bloco é o que pega o nome que
+// só existe em runtime.
 
 /** Duração legível: abaixo de um minuto em segundos, acima em `Xm YYs`. */
 export function formatarDuracao(segundos) {
@@ -36,7 +43,7 @@ function link(url, texto) {
 }
 
 /** `1 job` no singular: o subtítulo do domínio não pode dizer "1 jobs". */
-export function pluralJobs(total) {
+function pluralJobs(total) {
   return total === 1 ? "1 job" : `${total} jobs`;
 }
 
@@ -67,6 +74,28 @@ function linhaDoJob(job) {
   return `• ${link(job.url, job.nome)} — ${formatarDuracao(job.segundos)}${marcaDoJob(job)}`;
 }
 
+/**
+ * Linha de aviso quando algum job ficou fora dos domínios; `null` quando todos casaram.
+ *
+ * `negrito` é parâmetro porque Markdown usa `**` e o Slack usa `*`; a frase é uma só,
+ * para os canais não divergirem. Nome de job vai **sem crase** de propósito: a mesma
+ * frase serve à anotação do run, que não interpreta Markdown.
+ */
+export function avisoDeDominio(jobs, { negrito = (texto) => `**${texto}**` } = {}) {
+  const fora = (jobs.semDominio?.jobs ?? []).map((job) => job.nome);
+  if (!fora.length) return null;
+  const quantos = fora.length === 1 ? "1 job ficou" : `${fora.length} jobs ficaram`;
+  return `⚠️ ${negrito("Domínio desconhecido:")} ${quantos} fora dos domínios — ${fora.join(", ")}. Mapeie o prefixo em DOMINIOS ou renomeie o job.`;
+}
+
+/**
+ * A mesma frase sem negrito, para o `::warning::`/`::error::` do run: a anotação do
+ * Actions não interpreta Markdown e mostraria o `**` como asterisco literal.
+ */
+export function anotacaoDeDominio(jobs) {
+  return avisoDeDominio(jobs, { negrito: (texto) => texto });
+}
+
 export function subtituloDoGrupo(grupo) {
   const partes = [pluralJobs(grupo.jobs.length), formatarDuracao(grupo.segundos)];
   if (grupo.falha) partes.push(`❌ ${grupo.falha}`);
@@ -78,6 +107,10 @@ function acaoEmTexto(jobs, run) {
   if (jobs.falha) {
     const runLink = run.url || run.numero ? ` e o run em ${link(run.url, `#${run.numero ?? "?"}`)}` : "";
     return `${SELO.falha} **${jobs.falha} job(s) falharam.** Abra o link do job marcado com ❌${runLink}.`;
+  }
+  if (jobs.semDominio) {
+    const quantos = jobs.semDominio.jobs.length === 1 ? "1 job ficou" : `${jobs.semDominio.jobs.length} jobs ficaram`;
+    return `⚠️ **Domínio a mapear.** Nenhum job falhou, mas ${quantos} sem domínio — o run reprova até o prefixo entrar em \`DOMINIOS\`.`;
   }
   if (jobs.pulado) {
     return `${SELO.sucesso} **Nada a fazer.** Nenhum job falhou; ${jobs.pulado} job(s) pulado(s).`;
@@ -120,6 +153,9 @@ export function markdown(modelo) {
     linhas.push(`🎯 Issue ${link(issue.url, `#${issue.numero}`)}${issue.titulo ? ` — ${issue.titulo}` : ""}${estado}`);
   }
   linhas.push(`🧩 Jobs ${jobs.total} · ✅ ${jobs.ok} · ❌ ${jobs.falha} · ⏭️ ${jobs.pulado}`);
+  // Antes das métricas de propósito: é a primeira coisa que a pessoa vê no summary.
+  const aviso = avisoDeDominio(jobs);
+  if (aviso) linhas.push(aviso);
   linhas.push("");
 
   linhas.push("## Métricas");
@@ -151,6 +187,16 @@ export function markdown(modelo) {
     linhas.push("");
   }
 
+  // Bloco próprio, fora da lista de domínios: um job sem prefixo não é domínio e
+  // não pode ser lido como um. O `❌` no título é a marca de que ele reprova o run.
+  if (jobs.semDominio) {
+    linhas.push(`### ${jobs.semDominio.nome} ❌`);
+    linhas.push("");
+    linhas.push(subtituloDoGrupo(jobs.semDominio));
+    for (const job of jobs.semDominio.jobs) linhas.push(linhaDoJob(job));
+    linhas.push("");
+  }
+
   linhas.push("## O que fazer?");
   linhas.push("");
   linhas.push(acaoEmTexto(jobs, run));
@@ -176,6 +222,7 @@ export function linhaDoAviso(modelo) {
     `${jobs.falha} falha(s)`,
   ];
   if (dora.amostra) partes.push(`amostra ${dora.falhas}/${dora.amostra}`);
+  if (jobs.semDominio) partes.push(`${jobs.semDominio.jobs.length} sem domínio`);
   const veredito = `${SELO[modelo.veredito]} ${[modelo.workflow, ESTADO[modelo.veredito]].filter(Boolean).join(" ")}`;
   return `${veredito} · ${modelo.run.ref} (${partes.join(", ")})`;
 }

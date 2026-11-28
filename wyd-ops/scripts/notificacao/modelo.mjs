@@ -16,14 +16,27 @@
 export const JOB_DE_AVISO = "notificar resultado";
 
 /**
+ * Nome do bloco dos jobs que não casaram com prefixo nenhum.
+ *
+ * Não é domínio: existe para o relatório **mostrar** esses jobs — sumir do dashboard
+ * seria pior — num bloco próprio, fora da lista, que reprova o run.
+ */
+export const SEM_DOMINIO = "Sem domínio";
+
+/**
  * Domínios do dashboard, na ordem em que aparecem — não é a ordem do run.
  *
  * O nome do job é a única chave que a API devolve (`jobs[].name`), então o
  * domínio sai de prefixo; não existe mapa paralelo que envelheça quando um job
- * nasce. Nome sem prefixo conhecido cai em `Outros`.
+ * nasce. Nome sem prefixo conhecido não vira domínio: vai para `SEM_DOMINIO`.
  */
 export const DOMINIOS = [
-  { nome: "Código", prefixos: ["fmt /", "clippy+unit /", "esqueleto /", "cobertura", "gate-code"] },
+  {
+    nome: "Código",
+    // `stable /` é o `code-stable.yml` (suíte do crate na toolchain stable), outro run
+    // que publica o aviso.
+    prefixos: ["fmt /", "clippy+unit /", "esqueleto /", "testes /", "stable /", "cobertura", "gate-code"],
+  },
   { nome: "Banco de dados", prefixos: ["pg /", "gate-db"] },
   { nome: "Documentação", prefixos: ["gate-docs"] },
   {
@@ -37,44 +50,54 @@ export const DOMINIOS = [
       "gate-security",
     ],
   },
-  { nome: "Imagem", prefixos: ["construir e publicar", "wyd-server", "wyd-admin", "wyd-portal"] },
+  {
+    nome: "Imagem",
+    // `frescor das imagens base` é o único job do `images.yml` (o semanal de digest).
+    prefixos: ["construir e publicar", "frescor das imagens base", "wyd-server", "wyd-admin", "wyd-portal"],
+  },
   { nome: "Publicação", prefixos: ["publicar no GitHub Pages", "publicar site"] },
 ];
 
-/** Domínio de um job pelo nome; `Outros` quando nenhum prefixo casa. */
+/** Domínio de um job pelo nome; `null` quando nenhum prefixo casa. */
 export function dominioDoJob(nome) {
   const achado = DOMINIOS.find((dominio) =>
     dominio.prefixos.some((prefixo) => String(nome ?? "").startsWith(prefixo)),
   );
-  return achado ? achado.nome : "Outros";
+  return achado ? achado.nome : null;
 }
 
 /**
  * Agrupa os jobs por domínio, mantendo a ordem de `DOMINIOS` e só os grupos que
  * têm job. Job pulado entra igual: a própria linha do job diz o que o pulou.
+ * Job sem prefixo **não** entra aqui: ele não é domínio (ver `SEM_DOMINIO`).
  */
 function agruparPorDominio(jobs) {
   const mapa = new Map(DOMINIOS.map((dominio) => [dominio.nome, []]));
-  mapa.set("Outros", []);
-  for (const job of jobs) mapa.get(dominioDoJob(job.nome)).push(job);
+  for (const job of jobs) {
+    const dominio = dominioDoJob(job.nome);
+    if (dominio) mapa.get(dominio).push(job);
+  }
   return [...mapa.entries()]
     .filter(([, lista]) => lista.length > 0)
-    .map(([nome, lista]) => {
-      // Grupo só de pulados não tem tempo: `null` vira `—`, nunca um `0s` que
-      // afirmaria que o domínio rodou em zero segundo.
-      const cronometrados = lista.filter((job) => typeof job.segundos === "number");
-      return {
-        nome,
-        jobs: lista,
-        segundos: cronometrados.length
-          ? cronometrados.reduce((soma, job) => soma + job.segundos, 0)
-          : null,
-        falha: lista.filter(
-          (job) => job.conclusao && job.conclusao !== "success" && job.conclusao !== "skipped",
-        ).length,
-        pulado: lista.filter((job) => job.conclusao === "skipped").length,
-      };
-    });
+    .map(([nome, lista]) => montarGrupo(nome, lista));
+}
+
+/** Nome, jobs, tempo e contagens de um bloco — do domínio e do `Sem domínio`. */
+function montarGrupo(nome, lista) {
+  // Grupo só de pulados não tem tempo: `null` vira `—`, nunca um `0s` que
+  // afirmaria que o domínio rodou em zero segundo.
+  const cronometrados = lista.filter((job) => typeof job.segundos === "number");
+  return {
+    nome,
+    jobs: lista,
+    segundos: cronometrados.length
+      ? cronometrados.reduce((soma, job) => soma + job.segundos, 0)
+      : null,
+    falha: lista.filter(
+      (job) => job.conclusao && job.conclusao !== "success" && job.conclusao !== "skipped",
+    ).length,
+    pulado: lista.filter((job) => job.conclusao === "skipped").length,
+  };
 }
 
 const JANELA_VERDE_SEGUNDOS = 7 * 24 * 60 * 60;
@@ -148,6 +171,11 @@ export function montarModelo(dados, { agora = new Date(), jobDeAviso = JOB_DE_AV
     }))
     .sort((a, b) => (b.segundos ?? -1) - (a.segundos ?? -1));
   const grupos = agruparPorDominio(detalhados);
+  // Job sem prefixo não é domínio: sai num bloco próprio, fora da lista, e reprova
+  // o run. Fica visível justamente para não repetir o run antigo que escondeu 31
+  // jobs — nome desconhecido nunca some do dashboard.
+  const semPrefixo = detalhados.filter((job) => dominioDoJob(job.nome) === null);
+  const semDominio = semPrefixo.length ? montarGrupo(SEM_DOMINIO, semPrefixo) : null;
 
   const amostra = dados.amostra ?? [];
   const falhasNaAmostra = amostra.filter((r) => CONCLUSAO_COM_FALHA.has(r.conclusao)).length;
@@ -178,7 +206,9 @@ export function montarModelo(dados, { agora = new Date(), jobDeAviso = JOB_DE_AV
   );
 
   return {
-    veredito: falhas.length > 0 ? "falha" : "sucesso",
+    // Job sem domínio reprova o run, e o `notificar` sai 1 por isso: o relatório não
+    // pode dizer "Sucesso" num run que o próprio gate barrou.
+    veredito: falhas.length > 0 || semDominio ? "falha" : "sucesso",
     workflow: dados.workflow ?? run.workflowName ?? "",
     run: {
       numero: run.numero ?? null,
@@ -203,6 +233,7 @@ export function montarModelo(dados, { agora = new Date(), jobDeAviso = JOB_DE_AV
       falha: falhas.length,
       pulado: pulados.length,
       grupos,
+      semDominio,
       falhas: falhas.map((job) => ({ nome: job.nome, conclusao: job.conclusao, url: job.url ?? null })),
     },
     dora: {

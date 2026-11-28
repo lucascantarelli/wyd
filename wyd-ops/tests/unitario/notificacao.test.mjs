@@ -5,14 +5,15 @@
 // render e o payload são puros e o teste não fala com o GitHub nem com o Slack.
 
 import assert from "node:assert/strict";
-import { readFileSync, rmSync } from "node:fs";
+import { mkdtempSync, readdirSync, readFileSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
-import { resolve } from "node:path";
+import { join, resolve } from "node:path";
 import { test } from "node:test";
 
+import { executar } from "../../scripts/notificacao/cli.mjs";
 import { pastaDeCobertura } from "../../scripts/notificacao/coleta.mjs";
 import { JOB_DE_AVISO, dominioDoJob, duracaoSegundos, montarModelo } from "../../scripts/notificacao/modelo.mjs";
-import { formatarDuracao, linhaDoAviso, markdown } from "../../scripts/notificacao/texto.mjs";
+import { anotacaoDeDominio, formatarDuracao, linhaDoAviso, markdown } from "../../scripts/notificacao/texto.mjs";
 import { LIMITES, escapar, payloadSlack, textoDoAviso, validarPayload } from "../../scripts/notificacao/slack.mjs";
 import { motivoDoJob, motivosPulados } from "../../scripts/notificacao/workflow.mjs";
 
@@ -135,7 +136,128 @@ test("domínios agrupam todos os jobs, na ordem do dashboard", () => {
   );
   assert.equal(dominioDoJob("gate-security"), "Segurança");
   assert.equal(dominioDoJob("construir e publicar"), "Imagem");
-  assert.equal(dominioDoJob("job desconhecido"), "Outros");
+  assert.equal(dominioDoJob("job desconhecido"), null, "nome sem prefixo não é domínio");
+});
+
+test("job sem prefixo conhecido avisa, sai em bloco próprio e reprova o run", () => {
+  const m = modelo({
+    jobs: [
+      job("experimento / novo", "success", "2026-11-28T11:11:37Z", "2026-11-28T11:12:11Z"),
+      job(JOB_DE_AVISO, null, "2026-11-28T11:12:55Z", null),
+    ],
+  });
+  assert.deepEqual(
+    m.jobs.semDominio.jobs.map((semDom) => semDom.nome),
+    ["experimento / novo"],
+    "o job vai para o bloco, não para um grupo de domínio",
+  );
+  assert.deepEqual(m.jobs.grupos, [], "sem domínio não inventa um grupo `Outros`");
+  assert.equal(m.veredito, "falha", "job sem domínio reprova o run");
+
+  const texto = markdown(m);
+  assert.match(texto, /^⚠️ \*\*Domínio desconhecido:\*\* 1 job ficou fora dos domínios — experimento \/ novo\./m);
+  assert.ok(
+    texto.indexOf("Domínio desconhecido") < texto.indexOf("## Métricas"),
+    "o aviso vem antes das métricas, onde a pessoa olha primeiro",
+  );
+  assert.match(texto, /^### Sem domínio ❌$/m, "bloco próprio, fora da lista de domínios");
+  assert.ok(
+    texto.indexOf("### Sem domínio ❌") < texto.indexOf("## O que fazer?"),
+    "o bloco vem depois dos domínios e antes da conclusão",
+  );
+  assert.match(texto, /^❌ Falha$/m, "o estado diz falha, como o run");
+  assert.match(texto, /⚠️ \*\*Domínio a mapear\.\*\* Nenhum job falhou/);
+  assert.match(linhaDoAviso(m), /1 sem domínio/);
+
+  const slack = textosDoSlack(payloadSlack(m));
+  assert.match(slack, /⚠️ \*Domínio desconhecido:\* 1 job ficou fora dos domínios — experimento \/ novo/);
+  assert.match(slack, /\*Sem domínio ❌\*/);
+  assert.match(slack, /⚠️ \*Domínio a mapear\.\*/);
+});
+
+test("domínio desconhecido vira anotação do run, em texto puro", () => {
+  const m = modelo({
+    jobs: [
+      job("experimento / novo", "success", "2026-11-28T11:11:37Z", "2026-11-28T11:12:11Z"),
+      job(JOB_DE_AVISO, null, "2026-11-28T11:12:55Z", null),
+    ],
+  });
+  const anotacao = anotacaoDeDominio(m.jobs);
+  assert.match(
+    anotacao,
+    /^⚠️ Domínio desconhecido: 1 job ficou fora dos domínios — experimento \/ novo\. Mapeie o prefixo em DOMINIOS ou renomeie o job\.$/,
+  );
+  assert.doesNotMatch(anotacao, /[*`]/, "a anotação não interpreta Markdown: marcador ali vira caractere literal");
+  assert.doesNotMatch(anotacao, /\n/, "anotação é uma linha só");
+});
+
+test("run sem job fora de domínio não ganha aviso", () => {
+  const m = modelo();
+  assert.equal(m.jobs.semDominio, null, "todos os jobs casaram com um prefixo");
+  assert.doesNotMatch(markdown(m), /Domínio desconhecido|Sem domínio/);
+  assert.doesNotMatch(textosDoSlack(payloadSlack(m)), /Domínio desconhecido|Sem domínio/);
+  assert.doesNotMatch(linhaDoAviso(m), /sem domínio/);
+  assert.equal(anotacaoDeDominio(m.jobs), null, "sem job fora de domínio não há anotação");
+});
+
+// O código de saída é do processo, mas o fluxo mora em `executar()`: o teste importa o
+// módulo e chama a função com a coleta injetada. Assim o caminho real é exercitado sem
+// `gh`, sem GitHub e sem webhook — e sem shell: no Windows um `gh` falso no `PATH` não
+// roda, porque o Node recusa `.cmd` sem `shell`.
+function cliCom(jobsDoRun) {
+  const pasta = mkdtempSync(join(tmpdir(), "wyd-cli-"));
+  const linhas = [];
+  const base = dados();
+  const dadosDoRun = dados({
+    run: { ...base.run, url: "https://exemplo.test/run/7", evento: "push" },
+    jobs: jobsDoRun,
+    pr: null,
+    issue: null,
+    commit: null,
+    amostra: [],
+    cobertura: [],
+  });
+  const argv = ["--run", "1", "--repo", "dono/nome", "--sem-cobertura", "--sem-slack", "--saida", join(pasta, "resumo.md")];
+  return {
+    pasta,
+    rodar: () =>
+      executar({
+        argv,
+        env: {},
+        coleta: () => ({ dados: dadosDoRun, avisos: [] }),
+        log: (linha) => linhas.push(String(linha)),
+        erro: (linha) => linhas.push(String(linha)),
+      }),
+    saida: () => linhas.join("\n"),
+    resumo: () => readFileSync(join(pasta, "resumo.md"), "utf8"),
+  };
+}
+
+test("job sem domínio reprova o run, com `::error::` além do aviso", async () => {
+  const cli = cliCom([job("experimento / novo", "success", "2026-11-28T11:00:00Z", "2026-11-28T11:00:40Z")]);
+  try {
+    assert.equal(await cli.rodar(), 1, "o run precisa falhar, não só avisar");
+    const frase = /^::(warning|error)::⚠️ Domínio desconhecido: 1 job ficou fora dos domínios — experimento \/ novo\./gm;
+    assert.deepEqual(
+      [...cli.saida().matchAll(frase)].map((achado) => achado[1]),
+      ["warning", "error"],
+      "as duas anotações saem, na ordem aviso → erro",
+    );
+    assert.match(cli.resumo(), /^### Sem domínio ❌$/m, "o summary é escrito antes da saída, para explicar a falha");
+    assert.match(cli.resumo(), /^❌ Falha$/m, "o veredito do relatório também é falha");
+  } finally {
+    rmSync(cli.pasta, { recursive: true, force: true });
+  }
+});
+
+test("run com todos os jobs mapeados sai com zero", async () => {
+  const cli = cliCom([job("pg / runner", "success", "2026-11-28T11:00:00Z", "2026-11-28T11:00:40Z")]);
+  try {
+    assert.equal(await cli.rodar(), 0);
+    assert.doesNotMatch(cli.saida(), /Domínio desconhecido|::error::/);
+  } finally {
+    rmSync(cli.pasta, { recursive: true, force: true });
+  }
 });
 
 // Conta o nome no texto **visível**: o caminho do job aparece dentro da URL do log
@@ -387,13 +509,15 @@ test("motivosPulados monta o mapa dos nomes pedidos", () => {
 
 // --- Guarda-corpo dos nomes de job do `ci.yml` -------------------------------
 //
-// `dominioDoJob` agrupa por prefixo do nome exibido, e nome sem prefixo não falha:
-// só cai em `### Outros`. Um run antigo renderizou 31 jobs ali, invisíveis no
-// relatório. Aqui os nomes saem do próprio `ci.yml` — com `${{ matrix.* }}`
+// `dominioDoJob` agrupa por prefixo do nome exibido, e nome sem prefixo não casa com
+// domínio nenhum: o job sai no bloco `Sem domínio`, fora da lista. Um run antigo
+// escondeu 31 jobs num grupo assim. Aqui os nomes saem do próprio `ci.yml` — com
+// `${{ matrix.* }}`
 // trocado pelos valores do job, que é o nome que a API devolve — para um job novo,
 // com prefixo que ninguém mapeou, reprovar no push.
 
-const CI = resolve(import.meta.dirname, "../../../.github/workflows/ci.yml");
+const WORKFLOWS = resolve(import.meta.dirname, "../../../.github/workflows");
+const CI = resolve(WORKFLOWS, "ci.yml");
 
 /** Tira aspas só quando elas envolvem o valor inteiro (`'x'`), não as do meio. */
 function semAspas(bruto) {
@@ -471,7 +595,7 @@ function nomesDosJobs(yaml) {
   ];
 }
 
-test("todo job do `ci.yml` cai num domínio: prefixo novo reprova em vez de ir para `Outros`", () => {
+test("todo job do `ci.yml` cai num domínio: prefixo novo reprova em vez de ficar sem domínio", () => {
   const nomes = nomesDosJobs(readFileSync(CI, "utf8"));
   assert.ok(nomes.length >= 15, `o leitor tirou ${nomes.length} nome(s) do ci.yml`);
   assert.ok(nomes.includes("fmt / wyd-db / ubuntu-latest"), "`${{ matrix.* }}` tem que virar o nome real");
@@ -483,7 +607,47 @@ test("todo job do `ci.yml` cai num domínio: prefixo novo reprova em vez de ir p
 
   // O job de aviso é o único que pode ficar fora dos domínios: ele não entra no relatório.
   const executados = nomes.filter((nome) => nome !== JOB_DE_AVISO);
-  const outros = executados.filter((nome) => dominioDoJob(nome) === "Outros");
-  assert.deepEqual(outros, [], `job sem prefixo em \`DOMINIOS\` cairia em \`Outros\`: ${outros.join(", ")}`);
+  const semDominio = executados.filter((nome) => dominioDoJob(nome) === null);
+  assert.deepEqual(
+    semDominio,
+    [],
+    `job sem prefixo em \`DOMINIOS\` ficaria sem domínio: ${semDominio.join(", ")}`,
+  );
   assert.equal(new Set(executados).size, executados.length, "nome repetido esconde um job do relatório");
+});
+
+// `notificar resultado` não mora só no `ci.yml`: `images.yml` e `code-stable.yml` também
+// publicam o aviso, e com o `::error::` um nome fora de `DOMINIOS` reprova o run deles.
+// A lista sai do diretório, não de uma constante: workflow novo que adotar o aviso entra
+// no guarda sozinho.
+test("todo job dos workflows que publicam o aviso cai num domínio", () => {
+  const workflows = readdirSync(WORKFLOWS)
+    .filter((arquivo) => arquivo.endsWith(".yml"))
+    .map((arquivo) => {
+      const yaml = readFileSync(join(WORKFLOWS, arquivo), "utf8");
+      return { arquivo, yaml, nomes: nomesDosJobs(yaml) };
+    })
+    // A action é a âncora mais estável: se o job de aviso for renomeado, o workflow
+    // não pode sair do guarda em silêncio.
+    .filter(({ yaml, nomes }) => yaml.includes("actions/resultado") || nomes.includes(JOB_DE_AVISO));
+
+  const arquivos = workflows.map(({ arquivo }) => arquivo);
+  for (const esperado of ["ci.yml", "code-stable.yml", "images.yml"]) {
+    assert.ok(arquivos.includes(esperado), `${esperado} publica o aviso e ficou fora do guarda`);
+  }
+
+  assert.equal(dominioDoJob("frescor das imagens base"), "Imagem");
+  assert.equal(dominioDoJob("stable / wyd-db"), "Código");
+
+  for (const { arquivo, nomes } of workflows) {
+    const executados = nomes.filter((nome) => nome !== JOB_DE_AVISO);
+    assert.ok(executados.length > 0, `${arquivo}: nenhum job executado foi lido do YAML`);
+    const semDominio = executados.filter((nome) => dominioDoJob(nome) === null);
+    assert.deepEqual(
+      semDominio,
+      [],
+      `${arquivo}: job sem prefixo em DOMINIOS reprovaria o run: ${semDominio.join(", ")}`,
+    );
+    assert.equal(new Set(executados).size, executados.length, `${arquivo}: nome repetido esconde um job`);
+  }
 });
