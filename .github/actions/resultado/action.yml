@@ -5,6 +5,10 @@ inputs:
   workflow:
     description: Nome do workflow que gerou o run.
     required: true
+  assunto:
+    description: Assunto a exibir (título do PR ou mensagem do commit). Vazio usa a mensagem do commit pela API.
+    required: false
+    default: ""
 
 runs:
   using: composite
