@@ -77,6 +77,13 @@ passagem em que a ampliação de contexto entrou, ela recuperou **105** citaçõ
 `workflow`. O domínio não valida YAML: quem reprova sintaxe
 é o `actionlint` do `workflow-lint`.
 
+Desde 2026-11-29 o domínio também confere o **default da toolchain**: cada `inputs.toolchain.default`
+de `.github/actions/*/action.yml` tem de ser igual ao `channel` de `rust-toolchain.toml`. A checagem
+nasceu de uma divergência real — `setup-rust` em `1.100.0` e o arquivo em `1.100.1`, o que fazia o CI
+instalar uma toolchain e baixar outra. Divergência reprova com `arquivo:linha`, e action que não declara
+esse input fica fora da contagem; no `gate fast` de 2026-11-29 são **2** defaults conferidos
+(`setup-rust` e `testes-rust`), ambos em `1.100.1`.
+
 ### Citação de caminho em `SKILL.md` no domínio `skills` (2026-11-29)
 
 O domínio `skills` também confere que todo caminho de arquivo citado em crase num `SKILL.md` existe no
@@ -86,8 +93,9 @@ citações de caminho conferidas em **32** arquivos de IA, nenhum problema (eram
 `executar-issue` passar a citar o roteador, e **43** antes de os 12 nomes homônimos dos `SKILL.md`
 ganharem pasta ou placeholder explícito). O **nome solto** — arquivo citado em crase sem barra, como
 `plano-migrations.md` — passou a ser medido no mesmo dia, fechando a forma que `OPS-06` declarava em
-aberto (`nomes_soltos`): **45** citações resolvidas, **11** homônimas e **4** ausentes declaradas fora
-da medida, nenhum problema. O nome é resolvido no índice por arquivo da árvore; **sem nenhum arquivo
+aberto (`nomes_soltos`): **46** citações resolvidas, **11** homônimas e **4** ausentes declaradas fora
+da medida, nenhum problema — a 46ª entrou em 2026-11-29, quando a skill `revisar-workflow` passou a
+citar o arquivo da toolchain. O nome é resolvido no índice por arquivo da árvore; **sem nenhum arquivo
 com aquele nome, reprova** — é assim que página renomeada vira erro, em vez de ponteiro morto na prosa.
 
 A medida vale para **AGENTS.md e as páginas de `.agents/skills/`**, não só para `SKILL.md`: é o mesmo
@@ -284,31 +292,50 @@ Não há `sccache`, registry pago, runner self-hosted nem action de cobertura pa
 - `SLACK_CI_WEBHOOK` é o secret opcional; os workflows o expõem como `SLACK_WEBHOOK_URL` para a action. Sem ele, o step de aviso é ignorado e o gate continua valendo.
 - Nenhum segredo é impresso; `WYD_LAUNCHER_SIGNING_KEY` continua restrito ao `release.yml`.
 
-### 5.1 Política de dependências e retenções (2026-11-27)
+### 5.1 Política de dependências e retenções (2026-11-27; remedida em 2026-11-29)
 
 Medição de 2026-11-27: API pública do crates.io para os crates, `npm view` e `npm audit` para o
 portal, `docker buildx imagetools inspect` para as bases e `rustup check` para a toolchain (que
 estava em 1.100.0 e tinha 1.100.1 disponível). A regra é subir só o que cabe no mesmo major; major
 com breaking fica retido, com o motivo escrito aqui e o caminho de saída.
 
+Remedição de 2026-11-29 (`V`): API do crates.io para cada crate declarado, `npm view` e
+`npm audit --package-lock-only` no `wyd-portal`, PyPI para o `mkdocs` e `docker buildx imagetools
+inspect` para cada base pinada. Duas linhas estavam erradas: a base do portal é `node:26-alpine`
+(a tabela dizia `node:22-alpine`, que não aparece em nenhum `FROM`) e a toolchain declarada já é
+1.100.1 no `rust-toolchain.toml`. Nenhuma retenção caiu: `sqlx` 0.9.1, `sha2` 0.11.2 e a pré-release
+`mkdocs` 2.0.dev6 continuam sendo as versões mais novas, e os cinco digests pinados são os da tag em
+2026-11-29. `next` 16.4.6, `react` 19.3.1 e `react-dom` 19.3.1 seguem sendo as últimas, com
+`npm outdated` vazio e 0 vulnerabilidades.
+
 | Dependência | Declarado | Última stable | Decisão |
 |---|---|---|---|
-| toolchain Rust | 1.100.0 | 1.100.1 | **atualizada** (patch) |
+| toolchain Rust | 1.100.1 (`rust-toolchain.toml`) | 1.100.1 | **atualizada** (patch, 2026-11-27); a estação ainda rodava 1.100.0 instalado em 2026-11-29, com 1.100.1 já disponível |
 | `sha2` (`wyd-db`) | 0.11.1 | 0.11.2 | **atualizada** |
 | `regex` (`wyd-launcher`, dev) | 1.13.1 | 1.13.2 | **atualizada** |
 | `sqlx` (`wyd-db`) | 0.8.6 | 0.9.1 | retida: `0.9` é breaking e o adapter é a única fronteira com o banco; a troca exige re-provar a série e os três alvos PostgreSQL, então vai em issue própria |
-| `ed25519-dalek` (launcher e signer) | 2.2.0 | 3.0.0 | retida: `3.0` muda a API de assinatura e obriga a re-provar as fixtures byte-exatas e o manifesto assinado |
+| `ed25519-dalek` (launcher e signer) | 2.2.0 → 3.0.0 | 3.0.0 | **atualizada** (2026-11-29): a retenção caiu por `RUSTSEC-2026-0620`, com a re-prova do manifesto e das fixtures feita no mesmo dia |
 | `sha2` (`wyd-launcher`) | 0.10.9 | 0.11.2 | retida: `0.11` quebra a API de digest usada no hash de integridade; sobe junto com a re-prova das fixtures |
 | `thiserror`, `tokio`, `tempfile`, `serde`, `serde_json` | — | iguais | nada a fazer |
 | `next`, `react`, `react-dom` (`wyd-portal`) | 16.4.6 / 19.3.1 | iguais | nada a fazer; `npm audit` = 0 vulnerabilidades |
-| `mkdocs` (`wyd-docs`) | 2.0.dev6 | pré-release | retido: o site é construído no 2.0 dev; Dependabot pip acompanha |
-| `postgres:17` | digest anterior | digest atual | **atualizado** (patch 17.x); provado nos alvos `pg/*` |
-| `python:3.15-slim` | digest anterior | digest atual | **atualizado**; provado pelo `make gate` completo |
-| `rust:1.100-slim-bookworm` | tag | digest | **pinado por digest**; a tag `1.100` acompanha a toolchain |
-| `debian:bookworm-slim` | tag | digest | **pinado por digest** |
-| `node:22-alpine` | tag | digest | **pinado por digest**; runtime do portal |
+| `mkdocs` (`wyd-docs`) | 2.0.dev6 | 1.6.1 stable (pré-release mais nova: 2.0.dev6) | retido: o site é construído no 2.0 dev; Dependabot pip acompanha |
+| `postgres:17` | digest pinado | mesmo digest da tag | **pinado**; digest igual ao da tag em 2026-11-29, provado nos alvos `pg/*` |
+| `python:3.15-slim` | digest pinado | mesmo digest da tag | **pinado**; digest igual ao da tag em 2026-11-29, provado pelo `make gate` completo |
+| `rust:1.100-slim-bookworm` | digest pinado | mesmo digest da tag | **pinado**; a tag `1.100` acompanha a toolchain 1.100.1 |
+| `debian:bookworm-slim` | digest pinado | mesmo digest da tag | **pinado**; digest igual ao da tag em 2026-11-29 |
+| `node:26-alpine` | digest pinado | mesmo digest da tag | **pinado**; runtime do portal (`wyd-ops/wyd-portal.Dockerfile`), digest igual ao da tag em 2026-11-29 |
 
 Cada retenção tem motivo e saída declarados; nenhuma sobe só porque existe versão mais nova.
+
+**Exceção de 2026-11-29 — `RUSTSEC-2026-0620`.** `V` (2026-11-29): `cargo audit` nos 10 `Cargo.lock`
+reprovava o job `audit e deny` de todo PR por `curve25519-dalek` 4.1.3, que chegava pelo
+`ed25519-dalek` 2.2.0; o advisory pede `>=5.1.0`. A retenção de `3.0.0` caiu e o bump em
+`crates/wyd-launcher/Cargo.toml` e `crates/wyd-ops-signer/Cargo.toml` levou `curve25519-dalek` a
+5.1.0 nos dois `Cargo.lock`, **sem alterar uma linha de Rust**. A re-prova que a retenção pedia passou
+no mesmo dia — fixtures byte-exatas, manifesto assinado e ciclo `wyd-ops-sign` → `TrustStore` —, com
+`cargo audit` limpo nos 10 lockfiles, `cargo deny` exit 0 e `gate-fast` verde (PR #244, squash
+`78e84722` em `develop`). A regra de retenção continua valendo para os outros majors: aqui subiu porque
+havia advisory ativo contra a versão retida, não porque existia versão mais nova.
 
 O digest pinado não se mantém atual sozinho: `check-pins.sh` prova que existe pin, e o
 `check-image-freshness.sh` prova que o pin ainda é o da tag. O primeiro é determinístico e roda em todo PR;

@@ -97,7 +97,7 @@ corpo** em `docs/` (143 arquivos, incluindo os índices que já viraram página)
 | Secret scanning / Dependabot | ativos | API do GitHub |
 | `crates/*` | 10 pastas; 3 com comportamento e 7 com esqueleto desde 2026-11-26, nenhuma só `.gitkeep` | `find crates` |
 | Código Rust real | `deprecated/` com 375 arquivos, **0 versionados** | `git ls-files deprecated` |
-| Raiz | sem `Cargo.toml`, `rust-toolchain.toml`, `Makefile` | `ls` |
+| Raiz | sem `Cargo.toml` de workspace; `rust-toolchain.toml` e `Makefile` versionados; cada crate tem `Cargo.toml` próprio | `ls`; `git ls-files rust-toolchain.toml Makefile Cargo.toml`, 2026-11-29 |
 | CI | 5 workflows (2026-11-28): `ci` (um run por evento, com os estágios de código, banco, docs, segurança e imagem, os gates `gate-code`/`gate-db`/`gate-docs`/`gate-security` e um único `notificar resultado` no fim), `code-stable` (diário, toolchain `stable`), `images` (frescor de digest), `release` e `issue-status` (labels/Project). Sete actions em `.github/actions/`; estado real em `wyd-ops/docs/devops/index.md` | `.github/workflows/` |
 | Workflows de referência no legado | 3 (`ci`, `bench`, `release`) | `deprecated/.github/workflows/` |
 | Site de documentação | MkDocs 2.0 (`2.0.dev6`) + Python 3.15; **267 páginas montadas de 13 sistemas**; build, `gate/checks/links.py` e `gate/checks/contagens.py` verdes | `wyd-docs-1.0.0.md` §9.1; `wyd-docs/`, 2026-11-22 |
@@ -1057,8 +1057,11 @@ falta.
   (aprovada em 2026-11-25; execução em `wyd-ops/plano-migracao-d-05.md`). Enquanto o plano não for
   executado, o crate existente continua com o lock próprio e o CI o referencia explicitamente.
 - Imagem de CI e de runtime fixada por **digest** por D-05 = A (aprovada em 2026-11-25); o plano
-  `wyd-ops/plano-migracao-d-05.md` resolve os digests. Hoje `postgres:17` e `python:3.15-slim` ainda
-  estão por tag e essa dívida está registrada em D-05.
+  `wyd-ops/plano-migracao-d-05.md` resolve os digests. As cinco bases externas — `postgres:17`,
+  `python:3.15-slim`, `rust:1.100-slim-bookworm`, `debian:bookworm-slim` e `node:26-alpine` — entram
+  por tag **e** digest no Dockerfile, no Compose e no `ci.yml` (`V`, 2026-11-29); a dívida de pin
+  fechou, e a tabela que registra cada digest e a política de retenção é
+  `wyd-ops/docs/devops/index.md` §5.1.
 - Workflow com permissão mínima, action por SHA e segredo só em secret; nenhum segredo em documento,
   log ou artefato.
 - Toda imagem tem healthcheck; todo deploy tem rollback; nenhum ambiente de produção em free tier
