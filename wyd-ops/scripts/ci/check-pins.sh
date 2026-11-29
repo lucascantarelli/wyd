@@ -10,7 +10,7 @@
 # `node_modules/` não são código deste repositório e não entram na conta.
 #
 # Dono: `wyd-ops`. Uso: `bash wyd-ops/scripts/ci/check-pins.sh [raiz]`.
-# Roda no job `pinos` de `security.yml` e é barato o bastante para todo PR.
+# Roda no job `pinos` de `.github/workflows/ci.yml` e é barato o bastante para todo PR.
 set -uo pipefail
 
 raiz="${1:-.}"

@@ -12,43 +12,73 @@
 
 | Workflow | Gatilho | Jobs | Check obrigatório |
 |---|---|---|---|
-| `code.yml` | todo push/PR em `develop`/`main` | `fmt` (matriz 3 crates), `clippy+unit` no mesmo job por crate — db e launcher em Ubuntu, signer em Ubuntu e Windows; `wyd-db` roda `--lib` + `--test contrato_api_migrate` + `--test contrato_api_provision` —, `cobertura` (matriz: `wyd-db` informativa, `wyd-launcher` com o piso de linha do plano do crate), `esqueleto`, `gate-code`, `notificar resultado` | `gate-code` |
-| `ci-db.yml` | todo push/PR em `develop`/`main` | `pg` (matriz `schema`, `reversibility`, `runner` com `postgres:17` por digest), `gate-db`, `notificar resultado` | `gate-db` |
-| `docs.yml` | todo push/PR em `develop` | `gate-docs`, `publicar` (Pages, só push de `develop`), `notificar resultado` | `gate-docs` |
-| `docs-image.yml` | caminhos de docs/imagem | Buildx + cache GHA, smoke HTTP 200, push GHCR (só `develop`) com provenance/SBOM | não (obrigatoriedade é decisão da F2) |
-| `security.yml` | todo push/PR + schedule semanal | `analise` (audit/deny em cada crate), `portal` (npm audit do `wyd-portal`), `pinos` (action por SHA, imagem por digest), `dependency-review` (PR), `workflow-lint` (actionlint), `gate-security`, `notificar resultado` | `gate-security` |
-| `code-stable.yml` | schedule diário + dispatch | testes de `wyd-db` e `wyd-ops-signer` com Rust `stable`; sinal não bloqueante | não |
-| `issue-status.yml` | issue aberta/rotulada/fechada/reaberta; PR aberto/ready/mergeado/fechado | `sincronizar`: label `estado/*` + espelho no Project; exceção de `pull_request_target` escopada (ADR-OPS-0009/0012) | não (automação, não gate) |
-| `release.yml` | tag `v*` | assina e publica manifesto | não |
+| `ci.yml` | todo push/PR + agenda semanal (segunda, 06:00 UTC) | `fmt` (matriz 3 crates), `clippy+unit` (db e launcher em Ubuntu, signer em Ubuntu e Windows), `cobertura` (matriz: `wyd-db` informativa, `wyd-launcher` com o piso de linha do plano do crate), `esqueleto`, `scripts` (`node --test wyd-ops/tests/unitario/*.test.mjs`), `gate-code`, `pg` (matriz `schema`, `reversibility`, `runner` com `postgres:17` por digest), `gate-db`, `verificar` (`gate-docs`), `analise` (audit/deny em cada crate), `portal` (npm audit do `wyd-portal`), `pinos`, `dependency-review` (PR), `workflow-lint` (actionlint), `gate-security`, `imagem-docs`, `imagem` (matriz `wyd-server`, `wyd-admin`, `wyd-portal`), `notificar resultado` | `gate-code`, `gate-db`, `gate-docs`, `gate-security` |
+| `pages.yml` | push em `develop` + dispatch | `publicar`: `docs-check`, artefato do Pages e `deploy-pages` no ambiente `github-pages` | não (publicação, não gate) |
+| `code-stable.yml` | schedule diário + dispatch | testes de `wyd-db`, `wyd-ops-signer` e `wyd-launcher` com Rust `stable`; sinal não bloqueante | não |
+| `issue-status.yml` | issue aberta/rotulada/fechada/reaberta; PR aberto/ready/reaberto/sincronizado/editado/fechado; dispatch com `issue` ou `pr` | `sincronizar`: label `estado/*` + espelho no Project (exceção de `pull_request_target` escopada, ADR-OPS-0009/0012); `metadados`: `area/*` por caminho, `size/*` pelo diff e milestone herdado da issue fechada | não (automação, não gate) |
+| `release.yml` | tag `v*` + dispatch | assina e publica manifesto; fecha o marco da versão | não |
 | `images.yml` | schedule semanal (quarta) + dispatch | `frescor`: compara o digest pinado de cada base com o digest atual da tag via `check-image-freshness.sh`; `notificar resultado` | não (sinal agendado, não check de PR) |
 
-`full-workflow.yml` foi removido: era um stub com os mesmos gatilhos do CI real.
+Na agenda semanal do `ci.yml`, os jobs de imagem **não rodam** (`if: github.event_name != 'schedule'`): build
+sem publicação não antecipa nada, e o frescor do digest pinado é do `images.yml`. `full-workflow.yml` foi
+removido: era um stub com os mesmos gatilhos do CI real.
 
 ### Prova real do pacote 1A–11A (2026-11-26)
 
-- PR [#205](https://github.com/lucascantarelli/wyd/pull/205), squash em `0c4a612`: `gate-code`, `gate-db`, `gate-docs` e `gate-security` concluíram **success** na execução real do PR; CodeQL, GitGuardian e `docs-image` de PR também passaram.
-- `docs-image` em `develop`: run [`45827609542`](https://github.com/lucascantarelli/wyd/actions/runs/45827609542), commit `0c4a612`, **success** em 50 s; **naquela publicação**, `:SHA`, `:develop` e `:latest` apontaram para `sha256:462029e…`; o manifesto de atestação contém SPDX/SBOM e provenance SLSA v1; o smoke respondeu HTTP 200.
+- PR [#205](https://github.com/lucascantarelli/wyd/pull/205), squash em `0c4a612`: `gate-code`, `gate-db`, `gate-docs` e `gate-security` concluíram **success** na execução real do PR; CodeQL, GitGuardian e o job de imagem de PR também passaram.
+- Job de imagem (então `docs-image`, hoje `imagem-docs`) em `develop`: run [`45827609542`](https://github.com/lucascantarelli/wyd/actions/runs/45827609542), commit `0c4a612`, **success** em 50 s; **naquela publicação**, `:SHA`, `:develop` e `:latest` apontaram para `sha256:462029e…`; o manifesto de atestação contém SPDX/SBOM e provenance SLSA v1; o smoke respondeu HTTP 200.
 - `code-stable`: run [`45828077654`](https://github.com/lucascantarelli/wyd/actions/runs/45828077654) (dispatch em `develop`), **success**; `wyd-db` e `wyd-ops-signer` concluíram com Rust `stable`.
 - Rollback real: `make rollback TAG=f271caab…` e `TAG=0c4a612a…` puxaram imagens publicadas e responderam HTTP 200, sem build da árvore; digests `sha256:f789081…` e `sha256:462029e…`.
-- Os logs dos runs recentes de `code`, `docs`, `docs-image`, `security`, `ci-db` e `code-stable` não contêm o aviso de Node 20 nem a SHA `ea165f8…`.
+- Os logs dos runs recentes dos então `code`, `docs`, `docs-image`, `security` e `ci-db` (hoje os jobs de `ci.yml`) e do `code-stable` não contêm o aviso de Node 20 nem a SHA `ea165f8…`.
 
-### Por que os workflows obrigatórios não têm filtro de caminho
+### Por que os gates não têm filtro de caminho
 
-Um check obrigatório filtrado por caminho fica em **Expected** em PR que não toca aquele caminho e bloqueia o merge para sempre. Por isso `code`, `ci-db`, `docs` e `security` rodam em todo PR; o custo é baixo em repositório público e o bloqueio eterno é pior. `docs-image` continua filtrado porque não é obrigatório nesta fase. Os quatro agregadores estão aplicados nos rulesets de `develop` e `main` desde 2026-11-26; `strict` é `false` em `develop` e `true` em `main`.
+Os gates moram num arquivo só — `.github/workflows/ci.yml` — e nenhum usa `paths:`. Um check obrigatório filtrado por caminho fica em **Expected** em PR que não toca aquele caminho e bloqueia o merge para sempre. Por isso todo job de gate do `ci.yml` roda em todo PR; o custo é baixo em repositório público e o bloqueio eterno é pior. Os quatro agregadores estão aplicados nos rulesets de `develop` e `main` desde 2026-11-26; `strict` é `false` em `develop` e `true` em `main`.
 
 ## 2. O que cada gate prova
 
-- **`gate-code`**: formatação, lint `-D warnings`, testes unitários dos três crates e os contratos públicos de `migrate`/`provision` (`wyd-db --test contrato_api_migrate --test contrato_api_provision`); os três crates são portáveis — o núcleo do `wyd-launcher` é Rust puro, sem Tauri nem `cfg(windows)` —, e só o empacotamento NSIS futuro do launcher exigirá `windows-latest`. Cobertura é informativa em `wyd-db` (`D-02 = B`) e, desde 2026-11-27, bloqueante em `wyd-launcher` pelo piso de linha do plano do próprio crate; cada crate sobe `coverage-summary.txt` + `lcov.info` por 7 dias.
+- **`gate-code`**: formatação, lint `-D warnings`, testes unitários dos três crates e os contratos públicos de `migrate`/`provision` (`wyd-db --test contrato_api_migrate --test contrato_api_provision`), mais a suíte dos scripts Node (`node --test wyd-ops/tests/unitario/*.test.mjs`, que reprova job deste workflow sem domínio); os três crates são portáveis — o núcleo do `wyd-launcher` é Rust puro, sem Tauri nem `cfg(windows)` —, e só o empacotamento NSIS futuro do launcher exigirá `windows-latest`. Cobertura é informativa em `wyd-db` (`D-02 = B`) e, desde 2026-11-27, bloqueante em `wyd-launcher` pelo piso de linha do plano do próprio crate; cada crate sobe `coverage-summary.txt` + `lcov.info` por 7 dias.
 - **`gate-db`**: os três alvos PostgreSQL. `schema` aplica a série e roda `sistema_pg`; `reversibility` prova `up → down → up`; `runner` prova a porta `PgAdapter` e o advisory lock com `wyd_migrator` LOGIN.
 - **`gate-docs`**: `wyd-docs/gate.sh` — roda primeiro os testes unitários dos verificadores e depois o pacote `python -m gate` (skills, evidência de lacunas, montagem, build MkDocs, links/âncoras/navegação, contagens e censos). A saída é um resumo por domínio; `--json` é o contrato do agente (ADR-OPS-0010).
 - **`gate-security`**: `cargo audit` e `cargo deny` em cada crate; `npm audit --omit=dev --audit-level=high` no lockfile do `wyd-portal` (o audit completo roda informativo); `pinos` roda `wyd-ops/scripts/ci/check-pins.sh` — action sem SHA de 40 hex ou imagem de terceiro sem `@sha256:` reprova; em PR, `dependency-review` falha em severidade `high`; `workflow-lint` roda actionlint 1.7.12 em imagem por digest.
 - CodeQL continua em **default setup** do GitHub (actions, JS/TS, Python, Rust); não há workflow CodeQL duplicado.
 
+### Contrato de Node do job `scripts` (medido em 2026-11-28)
+
+O job `scripts` não fixa versão: usa o Node da imagem do runner, **24.22.3** em `ubuntu-26.04`
+(build `20261122.9`). Foi isso que derrubou o job do PR #243 — em 24.22.3 `node --test <diretório>`
+trata o diretório como arquivo de teste e falha com `Cannot find module .../wyd-ops/tests/unitario` sem
+rodar os 44 testes, enquanto 20.20.2 e 26.13.0 aceitam a mesma forma. A invocação passou a ser **por
+arquivo, com o glob expandido pelo shell** (`node --test wyd-ops/tests/unitario/*.test.mjs`), que roda
+44/44 em 20.20.2, 24.22.3 e 26.13.0. O glob entre aspas — o do próprio Node — não serve de contrato:
+passa em 24 e 26 e falha em 20.20.2 com `Could not find '...*.test.mjs'`. O contrato é o **Node 24 LTS
+do `ubuntu-latest`**: a suíte não usa nada além de `node:test` e nenhum job instala Node por action.
+
+### Domínio `workflows` do gate (2026-11-29)
+
+O `gate-docs` lê `.github/workflows/*.yml` no domínio `workflows`: mede o diretório — nome de cada
+arquivo, id de cada job e o `name:` exibido, sem expressão de matriz — e confere contra ele toda citação
+da documentação (`planejamento-1.0.0/`, `AGENTS.md` e `README.md`). Arquivo (`.github/workflows/<nome>`) e
+job agregador (`gate-*` citado como job, check ou ruleset) que não existem reprovam com `arquivo:linha`.
+Nome solto de arquivo que existe no diretório conta em qualquer frase (`o job `cobertura` do `ci.yml``),
+sem exigir a palavra `workflow`; nome que já saiu dele (`code.yml`, `full-workflow.yml`) entra quando a
+frase o trata como história (`então`, `antigo`, `removido`, `não existe`, `deixa de existir`) e a mesma
+marca o isenta; dali em diante vale o contexto — a frase chamar de workflow ou continuar enumeração
+aberta. Ficam fora os YAML que não são workflow: os que resolvem para outro arquivo do repositório
+(`docker-compose*.yml`, `dependabot.yml`, os formulários de `.github/ISSUE_TEMPLATE/`,
+`.pre-commit-config.yaml`) e os que não têm arquivo versionado e são de outra natureza (`mkdocs.yml`,
+`compose.yaml`). A medição de 2026-11-29 fecha em **6** workflows, **26** jobs, **217** citações de
+arquivo e **61** de job conferidas e **27** isentas por marca de registro (`então`, `removido`, `não
+existe`) ou por data na frase/seção — cada isenção sai em `--details`. A ampliação do contexto nesta
+data recuperou **105** citações de arquivo existente e **14** de workflow removido que a regra anterior
+descartava por a frase não trazer a palavra `workflow`. O domínio não valida YAML: quem reprova sintaxe
+é o `actionlint` do `workflow-lint`.
+
 ## 3. Como rodar local
 
 ```bash
 make gate        # mesmo gate do CI, dentro da imagem :gate (testes + gate full)
-make gate-fast   # checks nativos (layout, alvos, capacidades, skills, lacunas, contagens, censos, hoje), sem Docker/MkDocs
+make gate-fast   # checks nativos (layout, alvos, capacidades, skills, lacunas, contagens, censos, hoje, workflows), sem Docker/MkDocs
 make test-gate   # atalho isolado para os testes de fixture dos verificadores
 make fmt         # cargo fmt --check nos três crates
 make lint        # cargo clippy -D warnings nos três crates
@@ -113,6 +143,7 @@ No CI, `wyd-ops/scripts/ci/db-prepare.sh` cria os papéis e `wyd-ops/scripts/ci/
 | `wyd-docs/gate/checks/lacunas.py` | Python | evidência de lacuna e placar | raiz |
 | `wyd-docs/gate/checks/contagens.py` | Python | contagens publicadas | raiz |
 | `wyd-docs/gate/checks/censos.py` | Python | censo de fontes e atos | raiz |
+| `wyd-docs/gate/checks/workflows.py` | Python | workflow e job agregador citados × `.github/workflows/` | raiz |
 | `wyd-docs/gate/checks/skills.py` | Python | skills e páginas de issue | raiz |
 | `wyd-docs/tests/test_gate.py` | Python | testes de fixture das regras e do JSON | `python -m unittest discover -s tests` |
 | `wyd-docs/tests/fixtures.py` | Python | árvores mínimas de link, lacuna, contagem, censo e skills | importado pelos testes |
@@ -122,16 +153,30 @@ No CI, `wyd-ops/scripts/ci/db-prepare.sh` cria os papéis e `wyd-ops/scripts/ci/
 | `wyd-ops/scripts/ci/check-pins.sh` | bash | política de pin: action por SHA de 40 hex, imagem de terceiro por digest | raiz; exit 0/1 |
 | `wyd-ops/scripts/ci/check-image-freshness.sh` | bash | frescor da base pinada: digest do arquivo contra o digest da tag no registro | raiz; exit 0/1 |
 | `wyd-ops/scripts/sync-issue-status.mjs` | Node | labels e Project da issue | evento do GitHub |
-| `wyd-ops/tests/unitario/sync-issue-status.test.mjs` | Node | regras da transição de estado | `node --test wyd-ops/tests/unitario/` |
+| `wyd-ops/scripts/notificacao/cli.mjs` | Node | entrada do relatório do run: coleta, modelo, resumo, artefato e Slack | `--run`, `--dry-run`; exit 0/1 |
+| `wyd-ops/scripts/notificacao/coleta.mjs` | Node | única camada que fala com a API, pelo `gh` autenticado | `GH_TOKEN` do job |
+| `wyd-ops/scripts/notificacao/modelo.mjs` | Node | cálculo puro: veredito, tempo de pipeline, consumo de runner, DORA | puro; sem rede |
+| `wyd-ops/scripts/notificacao/texto.mjs` | Node | Markdown do resumo e da linha do log | puro |
+| `wyd-ops/scripts/notificacao/slack.mjs` | Node | Block Kit, escape, fallback em Unicode e limites | puro; lança em payload inválido |
+| `wyd-ops/scripts/notificacao/workflow.mjs` | Node | motivo do job pulado, lido do `if:` do workflow | puro |
+| `wyd-ops/tests/unitario/sync-issue-status.test.mjs` | Node | regras da transição de estado | `node --test wyd-ops/tests/unitario/*.test.mjs` |
+| `wyd-ops/tests/unitario/notificacao.test.mjs` | Node | modelo, render, escape, limites do Slack e domínio de cada job do `ci.yml` | `node --test wyd-ops/tests/unitario/*.test.mjs` |
 
 Os composites de `.github/actions/` só instalam ferramentas e chamam esses arquivos; não duplicam regra. Um script novo fora deste mapa precisa de issue e dono.
+
+**Regra de dono.** Orquestração de CI — permissão, `if:`, env, ordem e upload de artefato — fica em
+`.github/workflows/` e `.github/actions/*/action.yml` (shell). Lógica, coleta de API e formato ficam em
+`wyd-ops/scripts/**/*.mjs`, com teste em `wyd-ops/tests/unitario/` (`node --test`). Verificação de
+documentação fica em `wyd-docs/gate/` (Python). A regra existe porque só o que é puro dá para provar
+sem rede: o aviso antigo tinha 150 linhas de bash que só passavam por `bash -n`, e foi assim que um
+`\n` literal e um `|` dentro de link chegaram ao canal.
 
 ## 4. Cache, artefatos e limites do plano gratuito
 
 | Recurso | Limite | Uso neste projeto |
 |---|---|---|
 | Runners padrão em repo público | gratuitos | todos os jobs |
-| Cache | 10 GB/repo, 7 dias por entrada | `rust-cache` por crate; pip via `setup-python`; Buildx `type=gha` com escopo `docs-image` |
+| Cache | 10 GB/repo, 7 dias por entrada | `rust-cache` por crate; pip via `setup-python`; Buildx `type=gha` com escopo `docs-image` (nome do job de então, mantido como chave do cache) |
 | Artefatos | 500 MB (Free), 90 dias padrão | cobertura: 2 arquivos por crate, 7 dias |
 | GHCR | imagem pública gratuita | `ghcr.io/lucascantarelli/wyd-docs` com SHA, `develop` e `latest` em `develop` |
 | CodeQL | incluído | default setup |
@@ -195,33 +240,114 @@ A proteção de `develop` e `main` está aplicada e exige:
 ## 7. Notificação de falha
 
 O job `notificar resultado` roda com `if: always()` — em sucesso e em falha — e executa a action
-composta `.github/actions/resultado`, que faz três leituras e um aviso:
+composta `.github/actions/resultado`, que é **cola fina**: confere se o script existe, roda
+`node wyd-ops/scripts/notificacao/cli.mjs` com `GH_TOKEN` e sobe o resumo como artefato. Sem o script o
+job falha com `::error::` em vez de seguir sem aviso. A lógica mora em `wyd-ops/scripts/notificacao/`,
+na tabela de scripts desta página, em quatro camadas:
 
-1. **Jobs** — lê os jobs do run pela API (`actions: read`) e calcula a parede (primeiro início → último
-   fim), a soma das durações, o paralelismo efetivo (soma ÷ parede) e a cobertura por crate, quando o
-   artefato `cobertura-*` existe;
-2. **DORA** — sem serviço externo, com três consultas: lead time (data do commit → agora), taxa de
-   falha e MTTR nos últimos 30 runs concluídos deste workflow na mesma branch, e runs verdes nos
-   últimos 7 dias. `failure` e `timed_out` contam como incidente; `cancelled` não. MTTR é o intervalo
-   entre a falha e o primeiro sucesso posterior, e a mensagem mostra a recuperação mais recente.
-   Qualquer 403 ou página vazia degrada o campo em `—`, nunca derruba o aviso;
-3. **Resumo** — tabela com run (número e tentativa), commit e assunto (título do PR quando o evento
-   tem PR; a mensagem do commit de merge não informa e fica de fora), ref, evento (com o número do
-   PR), ator, horário, parede, jobs, soma, paralelismo, os quatro campos DORA, jobs sem veredito e
-   cobertura; abaixo, um `<details>` com job, status, tempo e link do log, maior primeiro. Vai para
-   `$GITHUB_STEP_SUMMARY`, para o log do job e para o artefato `resultado-<workflow>`.
+1. `coleta.mjs` (impuro) — única camada que fala com a API, pelo `gh` já autenticado: run, jobs
+   paginados, commit, PR (título, head e corpo), `closingIssuesReferences` em GraphQL com plano B no
+   `Closes #N` do corpo, issue, amostra de runs da branch e cobertura por crate. Toda leitura que
+   falha vira `::warning::` e o campo fica ausente;
+2. `modelo.mjs` (puro) — calcula o veredito e **duas grandezas separadas**: *tempo de pipeline*
+   (relógio do run, primeiro job iniciado → último concluído, sem o job de aviso) e *consumo de
+   runner* (soma das durações dos jobs, com o paralelismo = consumo ÷ pipeline). A soma nunca é
+   apresentada como tempo do run: com 33 jobs em paralelo ela fica ~9× maior que o relógio;
+3. `texto.mjs` e `slack.mjs` (puros) — Markdown do summary e Block Kit, a partir do **mesmo modelo**.
+   O Slack escapa `&`, `<` e `>`, emite quebra de linha de verdade, leva o `text` de fallback com
+   Unicode (`✅`, nunca `:white_check_mark:`) e recusa payload fora dos limites do Block Kit (50
+   blocos, 3000 caracteres por texto, 150 no cabeçalho, 10 campos por seção);
+4. `cli.mjs` — junta tudo, escreve `$RUNNER_TEMP/resumo.md`, anexa em `$GITHUB_STEP_SUMMARY` e posta no
+   webhook quando `SLACK_WEBHOOK_URL` existe. `--run <id> --repo dono/nome --dry-run` reproduz o
+   relatório de um run real fora do Actions e imprime o payload validado sem postar.
 
-No Slack o mesmo conteúdo vira Block Kit: cabeçalho com selo, resultado e branch; campos de ref,
-commit (com link), evento (com PR) e ator; campos de parede, jobs, soma e paralelismo; assunto do
-commit; os cinco jobs mais lentos (pulados ficam de fora) e as falhas com link do log de cada job; um
-segundo grupo de campos com lead time, taxa de falha, MTTR e entrega verde; e um contexto com run,
-tentativa, cobertura e horário, mais o botão para o run.
+O resumo e o Slack são o **mesmo relatório**: título, linha de estado, `Métricas`, um subtítulo por
+domínio de jobs e `O que fazer?`, **sem numeração** — o padrão das páginas de documentação.
 
-Duas armadilhas que o passo evita: `"*Ref*\n"` em aspas duplas entrega barra invertida + `n`, e o Slack
-mostrava `*Ref*\n` literal em vez de quebrar linha — todo texto de bloco é montado com `printf`; e
-`&`, `<` e `>` do assunto do commit são escapados, porque são markup do Slack. Antes de postar, o
-passo valida o payload com `jq` (até 50 blocos, até 3000 caracteres por texto) e falha o job se ele
-for inválido. `DRY_RUN=1` imprime o payload validado em vez de postar, para depurar sem webhook.
+- **Título** — `PR #N — <título do PR>` quando o run tem PR; sem PR, `<workflow> — <ref>`. É o `text` do
+  webhook, então é também o que aparece na notificação do celular e na busca;
+- **Estado** — veredito, commit do **head do PR** com autor e assunto (a mensagem do commit de merge não
+  informa e fica de fora), ref, evento, ator, issue fechada (`closingIssuesReferences`) e a contagem de
+  jobs, sem o job de aviso;
+- **Métricas** — tempo de pipeline (do primeiro job iniciado ao último concluído, **sem** o job do
+  aviso: a duração do run na API conta fila e aviso e é maior), soma dos jobs (relógio somado, não minuto
+  faturado) e paralelismo, cada um com o significado colado no número; lead time (proxy quando é `commit
+  do PR → aviso`); falhas na amostra com o **N real** devolvido pela branch (não um 30 fixo); falha →
+  próximo verde (intervalo da última falha que teve run verde depois — uma ocorrência, não média; só
+  `failure` e `timed_out`, `cancelled` não é incidente); verdes **na amostra** dentro de 7 dias (run
+  concluído, não deploy) e cobertura **de linha** por crate, com o escopo do `llvm-cov` ao lado (`wyd-db`
+  é `lib`) — `—` quando não há artefato, e leitura quebrada não vira `0%`;
+- **Domínios** — `Código`, `Banco de dados`, `Documentação`, `Segurança`, `Imagem` e `Publicação`, pelo
+  prefixo do nome do job. Cada job aparece **uma vez**, com tempo, link no próprio nome e, quando pulado,
+  o `if:` que o pulou;
+- **Sem domínio** — job sem prefixo conhecido **não vira domínio**: sai num bloco `Sem domínio ❌`
+  **depois** dos domínios, o relatório abre com `⚠️ Domínio desconhecido:` **nomeando os jobs** antes das
+  métricas e o veredito já é `❌ Falha`. O bloco existe para o job não sumir do dashboard (foi assim que um
+  run antigo escondeu 31 jobs) e o `❌` existe para ninguém lê-lo como um domínio a mais;
+- **O que fazer?** — a conclusão, sem repetir nome de job: falha primeiro, depois domínio a mapear,
+  depois pulo e sucesso.
+
+O título aparece **uma vez**: no Markdown é o `#`, no Slack é o `text`, que o cliente mostra acima do
+anexo. Por isso não existe bloco `header` com o mesmo texto nem resumo de fallback com os mesmos números —
+antes a mensagem abria com quatro linhas de resumo e logo abaixo vinha o dashboard com os mesmos números,
+o que parecia notificação duplicada no `#wyd-ci`. O bloco de jobs é dividido pelo limite de 3000
+caracteres, não pelo domínio: a matriz `esqueleto` cresce e um domínio sozinho já chegou a 2.051
+caracteres.
+
+A regra **um job por canal** é testada: antes o mesmo job aparecia em "mais lentos", em "falhas" e em
+"pulados"; agora `node --test` conta as ocorrências do nome no Markdown e no payload do Slack e reprova
+quando aparece duas vezes.
+
+São dois guardas, um para cada momento. Antes do merge, o job `scripts` roda
+`node --test wyd-ops/tests/unitario/*.test.mjs`, e o teste lê os nomes de **todo workflow que publica o aviso**
+(`ci.yml`, `images.yml` e `code-stable.yml` — a lista sai do diretório, não de uma constante) e reprova o
+prefixo que não casaria com domínio nenhum. Não é só o `ci.yml`: `frescor das imagens base` e
+`stable / <crate>` reprovariam os runs semanal e diário deles. Depois do merge, o próprio relatório mostra o
+bloco, avisa e reprova o run — é o guarda que pega o nome que só existe em runtime e continua valendo
+quando a suíte não rodou.
+
+O mesmo aviso sai em **três lugares**, da mesma função: a linha `⚠️ Domínio desconhecido:` do summary, o
+bloco equivalente no Slack e a anotação do `cli.mjs`, que emite `::warning::` e `::error::`. A anotação é a
+que aparece na página do run, no painel de anotações, sem ninguém precisar abrir o summary nem o
+`#wyd-ci`; como ela não interpreta Markdown, a frase não usa crase em nome de job — entre os canais, só
+muda o marcador do negrito.
+
+O job sem domínio **reprova o run**: com `jobs.semDominio` preenchido, o `cli.mjs` emite o `::error::` e sai
+com código 1, então `notificar resultado` fica vermelho e o veredito do próprio relatório já é `❌ Falha`.
+O summary, o artefato e o Slack são escritos antes da saída, para a falha vir acompanhada do aviso que a
+explica.
+
+O `\n` literal que o bash produzia (`"*Ref*\n"` em aspas duplas entrega barra invertida + `n`) não
+existe mais: o texto é montado em template literal e o teste recusa barra invertida no texto do bloco.
+
+**Rótulos conferidos contra a API (2026-11-28, run `46164575173`).** O aviso publicado dizia `Tempo de
+pipeline 1m 31s`, `Consumo de runner 13m 47s`, `Falhas na amostra 1 de 7 (14%)`, `MTTR 27m 25s` e
+`Cobertura wyd-db 67,77% · wyd-launcher 92,48%`. Medido contra a API do próprio run: `run_started_at →
+updated_at` é **105s** (`1m 45s`), e os 91s publicados são a janela do primeiro job iniciado (`16:20:00`)
+ao último concluído antes do aviso (`16:21:31`) — o `notificar resultado` roda depois, em 9s, e a fila do
+runner ocupa os 2s restantes. A soma das durações é `836s` com o aviso e `827s` sem ele, o publicado;
+faturamento é outro número, porque o GitHub arredonda cada job para cima. O então `MTTR` de `27m 25s` é
+**uma** janela: fim do run `#100` (`11:34:10`) até o fim do `#101` (`12:01:35`), não uma média. A amostra
+são os runs concluídos do workflow na branch — **7** quando o aviso saiu, **8** agora, com 2 falhas
+(`25%`): o próprio run entra assim que conclui, então o denominador muda depois do aviso. A cobertura sai
+do artefato `cobertura-<crate>` **deste** run, arquivo `coverage-summary.txt`, coluna `Lines Cover` da
+linha `TOTAL`: 67,77% e 92,48% conferem, e o 67,77% é da `--lib` do `wyd-db`. Rótulo que não diga isso —
+`MTTR` médio, consumo faturado, run inteiro no relógio, cobertura do crate todo — promete mais do que o
+cálculo entrega e reprova na suíte.
+
+**Paridade com o aviso anterior (2026-11-28).** O mesmo run `46138711791` foi renderizado pelo aviso
+antigo (artefato `resultado-ci` do próprio run) e pelo CLI
+`node wyd-ops/scripts/notificacao/cli.mjs --run 46138711791 --repo lucascantarelli/wyd --dry-run`.
+Tempo de pipeline (`1m 26s`) e soma dos jobs (então `Consumo de runner`, `13m 40s`) batem com o `Parede`
+e a `Σ Soma dos jobs` antigos:
+a diferença é de rótulo e de explicação, não de medição. O que mudou de fato: `Commit` passou do merge
+`1eab66b` para o head `f8e51d9`, agora com autor e assunto; `Lead time` passou a contar do commit do
+head e ficou marcado como proxy (a execução local às 11:25 UTC mediu `15m 44s`, contra `1m 36s` do
+merge — o valor cresce a cada minuto depois do run, e é isso que “proxy” avisa); a amostra foi de
+`2 de 16` para `2 de 17` e os verdes de `14` para `15` porque um run entrou na janela de 7 dias;
+`Cobertura` usa vírgula decimal; `Sem veredito na coleta` saiu da tabela e virou a coluna "o que
+conta" de `Jobs`; e o job pulado passou a dizer o `if:` que o pulou. `node --test wyd-ops/tests/unitario/*.test.mjs`
+cobre modelo, render e limites do Slack com dado em memória.
 
 O job lê o secret `SLACK_CI_WEBHOOK` e o expõe como `SLACK_WEBHOOK_URL`. O secret é configurado em **Settings → Secrets and variables → Actions**. Sem ele, não há Slack, mas o run continua vermelho e o check bloqueia.
 
@@ -233,21 +359,38 @@ label `estado/*` em **uma** requisição `PUT /labels` — a troca é atômica d
 evento de label que ele mesmo gerou (autor `github-actions[bot]`) e espelha no campo `Status` do Project
 quando `PROJECT_TOKEN` existe. A tabela de eventos, as regras de não regressão e o que fazer sem o PAT
 estão em `github-mapping.md` §2.2 e `ADR-OPS-0009`; a regressão unitária roda com
-`node --test wyd-ops/tests/unitario/`.
+`node --test wyd-ops/tests/unitario/*.test.mjs`.
+
+**Por que o job `metadados` não aplicou nada no PR #243 (2026-11-28).** Não foi permissão nem filtro de
+caminho, e o script não tinha defeito: desde 2025-12-08 o GitHub lê o **workflow de
+`pull_request_target` na branch padrão**, qualquer que seja a base do PR
+([changelog](https://github.blog/changelog/2025-11-07-actions-pull_request_target-and-environment-branch-protections-changes)).
+O `metadados` e o `sync-pr-metadata.mjs` só existiam em `chore/ci-centralizacao-proposta` (#242, não
+mesclado); `develop` não tinha nenhum dos dois. Prova: o run
+[`46140377316`](https://github.com/lucascantarelli/wyd/actions/runs/46140377316) tem **um** job,
+`sincronizar estado`, enquanto o `issue-status.yml` da base do PR já declarava `metadados`. O gatilho
+também prometia mais do que entregava: `synchronize` e `edited` não estavam em `types`, então push novo
+não recalculava tamanho nem herdava milestone, e PR aberto antes do job chegar à padrão não tinha como
+ser reprocessado. Correção: os dois tipos entraram em `types` e o `workflow_dispatch` ganhou `pr`, que
+reaplica rótulos em PR já aberto sem fechar e reabrir.
 
 ## 7.2 Sinais agendados
 
-Dois sinais rodam fora do PR, de propósito: o gate de PR não depende de rede nem de advisory que muda
-sem commit.
+Três sinais rodam fora do PR, de propósito: o gate de PR não depende de rede nem de advisory que muda
+sem commit. Um deles não tem workflow próprio: **não existe `security.yml`** (medido em 2026-11-28) — os
+jobs de segurança (`analise`, `portal`, `pinos`, `dependency-review`, `workflow-lint`) são jobs do `ci.yml`,
+que é quem tem o `schedule`.
 
 | Sinal | Workflow e cadência | O que reprova | Aviso |
 |---|---|---|---|
-| Advisory, licença e pin | `security.yml`, segunda 06:00 UTC | `cargo audit`/`cargo deny`, `npm audit` do portal e `check-pins.sh` | `gate-security` → `notificar resultado` |
-| Frescor de imagem base | `images.yml`, quarta 07:00 UTC | digest pinado diferente do digest da tag (`check-image-freshness.sh`) | `frescor` → `notificar resultado` |
-| Toolchain futura | `code-stable.yml`, diário 07:00 UTC | suíte dos três crates com Rust `stable` | `stable` → `notificar resultado` |
+| Advisory, licença e pin | `ci.yml` (`schedule`), segunda 06:00 UTC | `cargo audit`/`cargo deny`, `npm audit` do portal e `check-pins.sh` | `gate-security` → `notificar resultado` |
+| Frescor de imagem base | `images.yml`, quarta 07:00 UTC | digest pinado diferente do digest da tag (`check-image-freshness.sh`) | `frescor das imagens base` → `notificar resultado` |
+| Toolchain futura | `code-stable.yml`, diário 07:00 UTC | suíte dos três crates com Rust `stable` | `stable / <crate>` → `notificar resultado` |
 
 Os três usam o mesmo runner padrão e o mesmo `SLACK_CI_WEBHOOK` opcional; sem o secret, o run fica
 vermelho do mesmo jeito e o aviso no Slack é ignorado. `workflow_dispatch` permite rodar cada um na hora.
+No run de `schedule` do `ci.yml` os jobs de imagem ficam `skipped` (`if: github.event_name != 'schedule'`),
+então o que sobra ali é a segurança — e o `notificar resultado` no fim, que também roda em `always()`.
 
 ## 8. O que falta (F2–F5)
 
@@ -255,7 +398,7 @@ vermelho do mesmo jeito e o aviso no Slack é ignorado. `workflow_dispatch` perm
 |---|---|---|
 | **F2 — imagem** | Buildx + cache GHA, bases por digest, provenance/SBOM, tags por branch e rollback por SHA **feitos**; runtime nginx unprivileged pendente | PR constrói sem push; smoke 200; rollback por SHA reproduzido |
 | **F3 — deploy** | contrato sobre Compose; workflow manual com `environment`; OIDC; smoke e rollback; **provedor de VPS a definir** | nenhum segredo de longa duração; deploy não roda sem alvo |
-| **F4 — observabilidade** | métricas de duração/fila/falha e relatório semanal pendentes; sentinela de advisory **feita em 2026-11-27** (`security.yml` semanal com `notificar resultado`); sentinela de imagem **feita em 2026-11-27** (`images.yml` semanal com `check-image-freshness.sh`) | falha das duas sentinelas notifica em menos de 1 min; relatório semanal publicado |
+| **F4 — observabilidade** | métricas de duração/fila/falha e relatório semanal pendentes; sentinela de advisory **feita em 2026-11-27** (`schedule` semanal do `ci.yml`, com `gate-security` e `notificar resultado`); sentinela de imagem **feita em 2026-11-27** (`images.yml` semanal com `check-image-freshness.sh`) | falha das duas sentinelas notifica em menos de 1 min; relatório semanal publicado |
 | **F5 — governança** | ruleset, allowlist e ADR-OPS-0012 **feitos**; CODEOWNERS, onboarding e revisão de ADRs pendentes | PR vermelho não mergeia; action fora da allowlist falha |
 
 F2 depende de decisão sobre runtime (nginx) e de medir o build; F3 depende do fornecedor de VPS, não de código.
@@ -289,8 +432,8 @@ F2 depende de decisão sobre runtime (nginx) e de medir o build; F3 depende do f
 
 ## 12. Proposta de centralização do CI — veredito (2026-11-28)
 
-Revisão das propostas de reorganização do CI, com veredito por item. Medição de 2026-11-27: `code`
-103–138 s, `ci-db` 69–83 s, `security` 41–49 s, `docs` 29–44 s — o que estoura vem de `clippy+unit`
+Revisão das propostas de reorganização do CI, com veredito por item. Medição de 2026-11-27, dos então
+`code` 103–138 s, `ci-db` 69–83 s, `security` 41–49 s e `docs` 29–44 s — o que estoura vem de `clippy+unit`
 Windows (53 s) e `cobertura` (41 s), não da estrutura. Em 2026-11-28 o pipeline virou **um arquivo**
 (`.github/workflows/ci.yml`), com sete actions em `.github/actions/` e **um** job de aviso por run.
 
@@ -317,7 +460,7 @@ Windows (53 s) e `cobertura` (41 s), não da estrutura. Em 2026-11-28 o pipeline
   **um** job `notificar resultado`; no PR, os checks `gate-code`, `gate-db`, `gate-docs` e
   `gate-security` aparecem com o nome exigido pelo ruleset.
 - **`gate-agregado`.** Os três laços de `gate-code`, `gate-db` e `gate-security` viraram
-  `.github/actions/gate-agregado`, que recebe `nome=resultado` e, no `security`, ignora
+  `.github/actions/gate-agregado`, que recebe `nome=resultado` e, no `gate-security`, ignora
   `dependency-review` fora de `pull_request` — o job que só existe em PR não reprova push nem agenda.
   O check obrigatório continua sendo o `gate-*`, nunca os jobs da matriz.
 - **`testes-rust`.** `.github/actions/testes-rust` (setup + `fmt` opcional + clippy com `-D warnings` +
@@ -344,26 +487,15 @@ Windows (53 s) e `cobertura` (41 s), não da estrutura. Em 2026-11-28 o pipeline
   `wyd-docs` foram reconstruídos e escaneados à mão: `0` HIGH/CRITICAL. Run de fecho: `46095134592`
   (33 jobs, ✅ sucesso, artefato `resultado-ci`).
 - **Aviso rico, no nível do `deprecated`.** O relatório traz veredito, ref/commit/ator, **parede** do
-  run (`run_started_at` → `updated_at`), jobs ok/falha/pulado, **soma dos jobs** e o **paralelismo
-  efetivo** (soma ÷ parede), os cinco mais lentos e a lista de falhas com link do log de cada job. O
+  run (`run_started_at` → `updated_at`), jobs ok/falha/pulado, **consumo de runner** e o
+  **paralelismo** (consumo ÷ tempo de pipeline), os cinco mais lentos e a lista de falhas com link do
+  log de cada job. O
   Slack usa Block Kit com cor por resultado (verde/vermelho), emojis e campos; a cobertura por crate
   entra quando o artefato `cobertura-*` existe. O resumo em Markdown tem tabela com link por job e vai
   para o summary, para o log e para o artefato `resultado-ci`.
-  Em 2026-11-28 o aviso ganhou **DORA** (lead time, taxa de falha, MTTR e entrega verde nos últimos
-  30 runs da branch), assunto do commit, número e tentativa do run e PR, e o `\n` literal que
-  aparecia nas mensagens do Slack foi trocado por `printf`; o payload passou a ser validado antes do
-  POST. Prova fora do CI no mesmo dia: a action extraída por `pyyaml` e executada em container com
-  `gh` falso, `jq 1.7.1` e fixtures — payload válido nos dois desfechos, `#2eb886` em sucesso e
-  `#cc0000` em falha, MTTR `20m 00s` sobre a fixture de 6 runs, job `skipped` fora da lista de lentos.
-  Prova no CI: run `46138205311` (commit `d5c84b43`) logou `DORA: lead 1m 44s · commit 00f24b7 ·
-  falhas 2 de 15 (13%) · MTTR 19m 19s · última recuperação · verdes 13 runs` e `aviso montado: ✅ ci
-  passou · chore/ci-centralizacao-proposta (33 jobs, 11 blocos, parede 1m 33s, 0 falha(s))`, seguido de
-  `aviso enviado ao Slack` — payload de 11 blocos aceito pelo `jq` e pelo webhook.
-  Comprovação: run `46097685728` — artefato `resultado-ci` com `Parede 1m 21s`, `Jobs 33 (✅ 32 · ❌ 0 ·
-  ⏭️ 1)`, `Soma 13m 24s`, `Paralelismo 9,9×` e `Cobertura wyd-db 67,77% · wyd-launcher 92,48%`; o passo
-  do Slack logou `aviso montado: ✅ ci passou (33 jobs, parede 1m 21s, 0 falha(s))` e `aviso enviado ao
-  Slack`. A parede é medida pelos jobs (primeiro início → último fim), porque `run_started_at` vem nulo
-  em `pull_request`.
+  Em 2026-11-28 a montagem saiu do bash para `wyd-ops/scripts/notificacao/` (`node --test` no lugar de
+  `bash -n`) e passou a separar **tempo de pipeline** de **consumo de runner**. O conteúdo de cada
+  campo, a paridade com o aviso anterior e a prova estão em §7 — esta lista não repete a medição.
 - **Metadados de PR e de marco, sem action de terceiro.** `wyd-ops/scripts/sync-pr-metadata.mjs` (job
   `metadados` do `issue-status`) aplica `area/*` por caminho, `size/*` pelo diff e herda o milestone da
   issue que o PR fecha; `wyd-ops/scripts/ci/fechar-milestone.sh` (job `marco` do `release`) fecha o
@@ -373,8 +505,15 @@ Windows (53 s) e `cobertura` (41 s), não da estrutura. Em 2026-11-28 o pipeline
 - **Custo aceito.** As imagens rodam em todo PR, sem filtro de caminho: Dockerfile quebrado só aparece
   quando alguém builda, e um build em matriz paralela custa menos que a imagem errada.
 - **Agenda.** `ci.yml` também roda semanalmente (segunda, 06:00 UTC): o advisory envelhece sem commit e
-  o run agendado reaproveita os mesmos gates. `code-stable` (diário, toolchain `stable`) e `images`
-  (frescor de digest, quarta) seguem workflows próprios, cada run com o seu aviso.
+  o run agendado reaproveita os mesmos gates, **menos os jobs de imagem** — `imagem-docs` e `imagem`
+  têm `if: github.event_name != 'schedule'`, porque build sem publicação não antecipa nada. `code-stable`
+  (diário, toolchain `stable`) e `images` (frescor de digest, quarta) seguem workflows próprios, cada run
+  com o seu aviso.
+- **Pages fora do pipeline de PR.** O job `publicar` saiu do `ci.yml` para o `pages.yml` (`on: push:
+  branches: [develop]` e `workflow_dispatch`). No `ci.yml` ele aparecia como `skipped` em **todo** PR, sem
+  provar nada; o `gate-docs` continua obrigatório no `ci.yml`. O gate roda de novo no `pages.yml` porque o
+  `deploy-pages` só aceita artefato do próprio run — `upload-pages-artifact` de outro workflow não é
+  consumível.
 
 O que isso dá de DORA sem serviço externo: duração por job e soma por run (lead time de integração),
 taxa de falha por run e o link direto para o run lento.

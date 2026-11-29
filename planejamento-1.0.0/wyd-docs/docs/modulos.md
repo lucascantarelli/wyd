@@ -31,7 +31,7 @@
 - **DoD:** gate verde.
 
 ### checks
-- **Objetivo:** regras de layout, links, alvos, lacunas, contagens, censos, capacidades, hoje e skills; `_texto.py` guarda a leitura comum (linha lógica, frase e isenção por data).
+- **Objetivo:** regras de layout, links, alvos, lacunas, contagens, censos, capacidades, hoje, skills e workflows; `_texto.py` guarda a leitura comum (linha lógica, frase e isenção por data).
 - **Escopo:** `gate/checks/*.py`.
 - **Interfaces:** pass/fail.
 - **Dependências:** `Workspace` compartilhado.
@@ -52,7 +52,7 @@
 
 ### publicacao
 - **Objetivo:** workflow de CI e GitHub Pages.
-- **Escopo:** `.github/workflows/docs.yml`, `.github/actions/docs-check/`.
+- **Escopo:** `.github/workflows/ci.yml` (job `gate-docs`), `.github/workflows/pages.yml`, `.github/actions/docs-check/`.
 - **Interfaces:** push.
 - **Dependências:** wyd-ops.
 - **Testes:** build + verificação no CI.

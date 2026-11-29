@@ -171,7 +171,7 @@ wyd-docs/
 ├── gate.sh                           ● entrada estável do gate
 ├── gate/                             ● pacote: cli, workspace e checks/
 │   └── checks/                       ● layout, links, alvos, lacunas, contagens, censos,
-│                                       capacidades, hoje, skills, _texto.py (frase e data)
+│                                       capacidades, hoje, skills, workflows, _texto.py (frase e data)
 ├── tests/                            ● fixtures e testes dos verificadores
 ├── redirects.tsv                     ● mapa origem → destino dos redirects
 ├── tema/
@@ -288,13 +288,13 @@ o build MkDocs e os links ficam no container/CI. O contrato completo está no AD
 | Etapa | Onde | Condição |
 |---|---|---|
 | gate | `.github/actions/docs-check/` | todo PR que toca `planejamento-1.0.0/**` (a árvore inteira, sem lista de arquivos) ou `wyd-docs/**` |
-| publicação | `.github/workflows/docs.yml` | push em `develop` e `main` |
+| publicação | `.github/workflows/pages.yml` | push em `develop` e dispatch |
 | artefato | GitHub Pages | estático, sem servidor |
 
 Permissões: `contents: read`, `pages: write`, `id-token: write`; `concurrency` de um deploy. Ação de
 terceiro fixada por commit SHA. Rollback proposto: reconstruir e republicar o conteúdo de um commit
-anterior conhecido; não há dado migrado. A execução já foi verificada (`V`, 2026-11-19): o workflow
-`docs` tem 13 execuções (`/actions/workflows/docs.yml/runs`, `total_count` consultado na API em 2026-11-19) e o Pages serve o `success` mais recente (`7911904845`,
+anterior conhecido; não há dado migrado. A execução já foi verificada (`V`, 2026-11-19): o então workflow
+`docs` (hoje `pages.yml`) tinha 13 execuções (`/actions/workflows/docs.yml/runs`, `total_count` consultado na API em 2026-11-19) e o Pages serve o `success` mais recente (`7911904845`,
 `0d765858`).
 
 **Baseline do conteúdo público (`V`, 2026-11-19):** leitura HTTP somente `GET` de
@@ -325,9 +325,9 @@ acionado por ela.
 **Runbook de rollback (`V`, 2026-11-19: executado até o fim; resultado no bloco "Teste real
 executado", ao final desta seção):**
 
-**Base verificada (`V`, 2026-11-19):** `.github/workflows/docs.yml` faz checkout sem `ref` explícito,
+**Base verificada (`V`, 2026-11-19), no então `.github/workflows/docs.yml` (hoje `pages.yml`):** faz checkout sem `ref` explícito,
 `workflow_dispatch` não declara inputs, o job `publicar` roda para qualquer evento que não seja PR e
-a concorrência usa `docs-${{ github.ref }}` com cancelamento do run ativo. Portanto, reexecutar uma
+a concorrência usava `docs-${{ github.ref }}` com cancelamento do run ativo (o `pages.yml` de hoje usa `pages-${{ github.ref }}`). Portanto, reexecutar uma
 execução anterior completa preserva SHA/ref do evento original; um dispatch não escolhe SHA arbitrário
 e pode publicar o tip da ref escolhida. Referências: [eventos e workflow_dispatch](https://docs.github.com/en/actions/reference/workflows-and-actions/events-that-trigger-workflows),
 [reexecução](https://docs.github.com/en/actions/how-tos/manage-workflow-runs/re-run-workflows-and-jobs),
@@ -406,7 +406,7 @@ recente de `github-pages` consultado é o ID `7909492410`, para o SHA
 `0d76585821583d5ef60e790fa44fb65572576d4b`, com status final `success` ([deployment](https://github.com/lucascantarelli/wyd/deployments/7909492410),
 [execução `docs` #4](https://github.com/lucascantarelli/wyd/actions/runs/44498880453)). Na consulta às
 execuções do workflow `docs` em `develop`, não havia runs em `in_progress`, `queued` ou `waiting`
-([workflow](https://github.com/lucascantarelli/wyd/actions/workflows/docs.yml?query=branch%3Adevelop)).
+([workflow](https://github.com/lucascantarelli/wyd/actions/workflows/pages.yml?query=branch%3Adevelop)).
 A verificação foi somente leitura; registra o SHA publicado e a ausência observada de concorrência,
 não executa nem comprova rollback/restauração.
 

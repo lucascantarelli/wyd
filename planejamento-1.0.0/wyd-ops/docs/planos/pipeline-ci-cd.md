@@ -16,12 +16,10 @@ Este documento mantém o desenho e as decisões da esteira de CI/CD. O estado ap
 
 | Workflow | Gatilho medido | Status | O que prova hoje |
 |---|---|---|---|
-| `.github/workflows/docs.yml` | todo push/PR em `develop` | implementado | `gate-docs` (montagem, links, âncoras, navegação, sintaxe e censos) e Pages em push de `develop` |
-| `.github/workflows/code.yml` | todo push/PR em `develop`/`main` | implementado | `fmt` em matriz de 3 crates e `clippy`+`unit` no mesmo job por crate (Windows só para `wyd-ops-signer`), cobertura (`wyd-db` informativa, `wyd-launcher` com o piso do plano do crate) e `gate-code` |
-| `.github/workflows/ci-db.yml` | todo push/PR em `develop`/`main` | implementado | matriz `schema`/`reversibility`/`runner` com `postgres:17` por digest como service container e `gate-db` |
-| `.github/workflows/docs-image.yml` | PR/push quando toca docs/site/compose/Dockerfile | implementado | Buildx + cache GHA, fumaça HTTP 200, push no GHCR só em `develop` e provenance/SBOM |
-| `.github/workflows/security.yml` | todo push/PR + schedule semanal | implementado | `cargo audit`/`cargo deny` em cada crate, `dependency-review` em PR, `workflow-lint` com actionlint e `gate-security` |
-| `.github/workflows/code-stable.yml` | schedule diário + dispatch | implementado | testes com Rust `stable` em `wyd-db`/`wyd-ops-signer`; não é check obrigatório |
+| `.github/workflows/ci.yml` | todo push/PR + agenda semanal + dispatch | implementado | `fmt` em matriz de 3 crates, `clippy+unit` por crate (Windows só para `wyd-ops-signer`), cobertura (`wyd-db` informativa, `wyd-launcher` com o piso do plano do crate), `esqueleto`, `scripts` (`node --test wyd-ops/tests/unitario/*.test.mjs`), `gate-code`, matriz `pg` e `gate-db`, `gate-docs`, `audit e deny`, `portal`, `pinos`, `dependency-review`, `workflow-lint`, `gate-security`, `imagem-docs` e `imagem` (fora da agenda) |
+| `.github/workflows/pages.yml` | push em `develop` + dispatch | implementado | build do site e publicação no GitHub Pages |
+| `.github/workflows/code-stable.yml` | schedule diário + dispatch | implementado | testes com Rust `stable` em `wyd-db`/`wyd-ops-signer`/`wyd-launcher`; não é check obrigatório |
+| `.github/workflows/images.yml` | schedule semanal + dispatch | implementado | frescor do digest das imagens base (`check-image-freshness.sh`); não é check obrigatório |
 | `.github/workflows/issue-status.yml` | eventos de issue e PR | implementado | sequência de labels `estado/*` e espelho no `Status` do Project; não é gate de código |
 | `.github/workflows/release.yml` | tag `v*` | implementado | assinatura e publicação do manifesto; sem binários até a F3 |
 
@@ -31,12 +29,12 @@ Fonte: `AGENTS.md` §4 e §9; `wyd-ops/docs/index.md`.
 
 | Check | Workflow/job | Bloqueante? | Observação |
 |---|---|---|---|
-| documentação | `docs.yml` / `gate-docs` | sim | chama `wyd-docs/gate.sh`; censos devem coincidir |
-| formatação, lint e unitários | `code.yml` / `gate-code` | sim | matriz de 3 crates; Windows para signer/launcher |
-| PostgreSQL | `ci-db.yml` / `gate-db` | sim | matriz `schema`, `reversibility`, `runner` em PG17 |
-| segurança de dependências | `security.yml` / `gate-security` | sim | `cargo audit`/`deny`, `dependency-review` em PR e actionlint |
-| cobertura de linha | `code.yml` / `cobertura` | não, até o gate do sistema fechar | informativa por decisão `D-02 = B`; 2 arquivos, 7 dias |
-| build/fumaça da imagem do site | `docs-image.yml` / `imagem` | não nesta fase | publicação no GHCR restrita a push não-PR; vira obrigatório na F2 |
+| documentação | `ci.yml` / `gate-docs` | sim | job `verificar`; chama `wyd-docs/gate.sh`; censos devem coincidir |
+| formatação, lint e unitários | `ci.yml` / `gate-code` | sim | matriz de 3 crates; Windows para o signer |
+| PostgreSQL | `ci.yml` / `gate-db` | sim | job `pg`: matriz `schema`, `reversibility`, `runner` em PG17 |
+| segurança de dependências | `ci.yml` / `gate-security` | sim | `audit e deny`, `dependency-review` em PR, `pinos` e `workflow-lint` |
+| cobertura de linha | `ci.yml` / `cobertura` | não, até o gate do sistema fechar | informativa por decisão `D-02 = B`; 2 arquivos, 7 dias |
+| build/fumaça da imagem do site | `ci.yml` / `imagem-docs` | não nesta fase | publicação no GHCR restrita a push não-PR; vira obrigatório na F2 |
 | gate de sistema | a definir por sistema | sim quando o sistema declarar o gate fechado | não existe hoje para `wyd-net`, `wyd-core`, `wyd-server`, `wyd-portal`, etc. |
 
 ## 4. Gates por camada
@@ -56,8 +54,8 @@ Fonte: `AGENTS.md` §4 e §9; `wyd-ops/docs/index.md`.
 - Actions de terceiros pinadas por SHA, com versão em comentário.
 - Usar actions oficiais pinadas para build/publicação (Buildx) e `run:` para login e operações de shell; não introduzir action de terceiro sem justificativa.
 - `concurrency` com cancelamento em PR; não cancelar release/deploy sem decisão explícita.
-- **Check obrigatório não pode ser filtrado por caminho**: o check ficaria em `Expected` em PR que não toca o caminho. Por isso `code`, `ci-db`, `docs` e `security` rodam em todo PR; `docs-image` mantém filtro porque não é obrigatório.
-- `paths` são usados só em workflow não obrigatório, para evitar execução inútil sem bloquear merge.
+- **Check obrigatório não pode ser filtrado por caminho**: o check ficaria em `Expected` em PR que não toca o caminho. Por isso os jobs de gate do `ci.yml` rodam em todo PR; os jobs de imagem ficam fora da agenda e não são obrigatórios.
+- Nenhum workflow filtra `paths` hoje (medido em 2026-11-28): o gate roda em todo PR e os sinais fora de PR rodam por agenda.
 - Segredos apenas em secret do GitHub ou `.env` local ignorado; nunca em workflow, log ou documento.
 - Artefatos de cobertura com retenção definida e sem segredo.
 - Proibido runner self-hosted em job que executa código de PR em repositório público.
@@ -87,10 +85,10 @@ Fonte de organização de skills: `wyd-ops/docs/arquitetura/ia-e-skills.md`.
 
 ## 8. Decisões aplicadas (2026-11-26)
 
-1. **Required checks** — `gate-code`, `gate-db`, `gate-docs` e `gate-security` aplicados nos rulesets de `develop`/`main`; `strict=false` em `develop` e `true` em `main`; `docs-image` não é obrigatório até a F2. Ver `ADR-OPS-0003` e `ADR-OPS-0012`.
+1. **Required checks** — `gate-code`, `gate-db`, `gate-docs` e `gate-security` aplicados nos rulesets de `develop`/`main`; `strict=false` em `develop` e `true` em `main`; o job `imagem-docs` não é obrigatório até a F2. Ver `ADR-OPS-0003` e `ADR-OPS-0012`.
 2. **`full-workflow.yml`** — removido; era stub e duplicava os gatilhos dos workflows reais.
 3. **Deploy** — adiado até a escolha do fornecedor de VPS; o contrato é Compose + imagem por SHA + smoke + rollback, sem workflow fictício. Ver `ADR-OPS-0007`.
-4. **Branch e Pages** — `main` arquivada; `docs`/`docs-image` publicam somente `develop`; a migração para `main` fica para o release 1.0.0. Ver `ADR-OPS-0012`.
+4. **Branch e Pages** — `main` arquivada; `pages.yml` publica somente `develop` e a imagem do site só é publicada pelo job `imagem-docs` do `ci.yml` em `develop`; a migração para `main` fica para o release 1.0.0. Ver `ADR-OPS-0012`.
 5. **Runner self-hosted** — proibido para código de PR; nenhum job usa runner self-hosted.
 6. **Cache e artefatos** — `rust-cache` por crate, cobertura com 7 dias, GHCR público com Buildx/cache GHA e tags `SHA`/`develop`/`latest` em `develop`. Ver `ADR-OPS-0004`.
 7. **Gate de documentação** — um script (`wyd-docs/gate.sh`) para CI e Compose. Ver `ADR-OPS-0006`.

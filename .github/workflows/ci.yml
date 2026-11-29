@@ -10,6 +10,9 @@ name: ci
 #
 # A agenda semanal roda o mesmo arquivo: o advisory envelhece sem commit, e o run
 # agendado reaproveita os mesmos gates em vez de duplicar jobs num segundo workflow.
+# Os jobs de imagem são a exceção: na agenda eles não buildam, porque build sem
+# publicação não prova nada do que a pessoa vai usar no dia seguinte — o fresco do
+# digest pinado é do `images.yml`.
 
 on:
   push:
@@ -77,7 +80,7 @@ jobs:
           - crate: wyd-db
             os: ubuntu-latest
             # A lib e os contratos públicos de `migrate`/`provision`; os alvos
-            # PostgreSQL ficam em `ci-db.yml` e não rodam aqui.
+            # PostgreSQL ficam no job `pg` e não rodam aqui.
             args: --lib --test contrato_migrations --test contrato_api_migrate --test contrato_api_provision
           - crate: wyd-ops-signer
             os: ubuntu-latest
@@ -125,6 +128,27 @@ jobs:
           crate: ${{ matrix.crate }}
           args: --locked
           fmt: "true"
+
+  # Os scripts de `wyd-ops/` são lógica de verdade — coleta, modelo e render do aviso —
+  # e o teste deles lê os workflows que publicam o aviso (`ci.yml`, `images.yml`,
+  # `code-stable.yml`) para provar que todo job cai num domínio. Sem este
+  # job a suíte só rodava quando alguém a rodava à mão: job novo com prefixo desconhecido
+  # ficava sem domínio sem ninguém perceber.
+  scripts:
+    name: testes / wyd-ops
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      # Arquivos por glob, não o diretório: desde `ubuntu-26.04` (build 20261122.9) a
+      # imagem do runner traz Node 24.22.3, e ali `node --test <diretório>` trata o
+      # diretório como arquivo de teste e falha com `Cannot find module
+      # .../wyd-ops/tests/unitario`. O glob é expandido pelo shell, então a mesma
+      # linha roda no Node 20, 24 e 26 (medido em 2026-11-28).
+      - name: Testes dos scripts
+        run: node --test wyd-ops/tests/unitario/*.test.mjs
 
   # `wyd-db` continua informativo (decisão D-02 = B); o `wyd-launcher` aplica o piso
   # de 85% de linha que o plano dele promete (wyd-launcher/docs/planos/plano-de-testes.md
@@ -176,7 +200,7 @@ jobs:
   gate-code:
     name: gate-code
     if: always()
-    needs: [fmt, verify, esqueleto, coverage]
+    needs: [fmt, verify, esqueleto, scripts, coverage]
     runs-on: ubuntu-latest
     timeout-minutes: 5
     steps:
@@ -185,7 +209,7 @@ jobs:
           persist-credentials: false
       - uses: ./.github/actions/gate-agregado
         with:
-          jobs: fmt=${{ needs.fmt.result }} verify=${{ needs.verify.result }} esqueleto=${{ needs.esqueleto.result }} coverage=${{ needs.coverage.result }}
+          jobs: fmt=${{ needs.fmt.result }} verify=${{ needs.verify.result }} esqueleto=${{ needs.esqueleto.result }} scripts=${{ needs.scripts.result }} coverage=${{ needs.coverage.result }}
 
   pg:
     name: pg / ${{ matrix.mode }}
@@ -270,28 +294,6 @@ jobs:
           cache-dependency-path: wyd-docs/requirements.txt
       - name: Gate do site (inclui testes dos verificadores)
         uses: ./.github/actions/docs-check
-      - name: Guardar artefato
-        if: github.event_name != 'pull_request' && github.ref == 'refs/heads/develop'
-        uses: actions/upload-pages-artifact@fc324d3547104276b827a68afc52ff2a11cc49c9 # v5.0.0
-        with:
-          path: wyd-docs/site
-
-  publicar:
-    name: publicar no GitHub Pages
-    if: github.event_name != 'pull_request' && github.ref == 'refs/heads/develop'
-    needs: verificar
-    runs-on: ubuntu-latest
-    timeout-minutes: 10
-    permissions:
-      pages: write
-      id-token: write
-    environment:
-      name: github-pages
-      url: ${{ steps.deploy.outputs.page_url }}
-    steps:
-      - name: Publicar
-        id: deploy
-        uses: actions/deploy-pages@368f82528645a54fb793d4d04e342629a3f51346 # v5.0.1
 
   analise:
     name: audit e deny
@@ -408,6 +410,7 @@ jobs:
 
   imagem-docs:
     name: construir e publicar
+    if: github.event_name != 'schedule'
     runs-on: ubuntu-latest
     timeout-minutes: 20
     permissions:
@@ -426,12 +429,15 @@ jobs:
             ${{ env.IMAGE }}:develop
             ${{ env.IMAGE }}:latest
           publicar: ${{ env.PUBLISH_IMAGE }}
+          # `docs-image` é o nome antigo do job (hoje `imagem-docs`); fica como chave
+          # do cache `type=gha` para não invalidar as entradas já publicadas.
           cache-scope: docs-image
           smoke-porta: "8000"
           smoke-caminho: /
 
   imagem:
     name: ${{ matrix.nome }}
+    if: github.event_name != 'schedule'
     runs-on: ubuntu-latest
     timeout-minutes: 25
     permissions:
@@ -480,6 +486,9 @@ jobs:
     permissions:
       actions: read
       contents: read
+      # `closingIssuesReferences` é GraphQL: sem estas duas o script cai no corpo do PR.
+      issues: read
+      pull-requests: read
     runs-on: ubuntu-latest
     timeout-minutes: 5
     env:
@@ -491,4 +500,3 @@ jobs:
       - uses: ./.github/actions/resultado
         with:
           workflow: ci
-          assunto: ${{ github.event.pull_request.title || github.event.head_commit.message }}

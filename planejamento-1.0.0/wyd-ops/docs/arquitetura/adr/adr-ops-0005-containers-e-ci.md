@@ -35,7 +35,7 @@ O Compose serve o site e o gate local; o CI de Rust roda direto no runner. Criar
 
 ## Como verificar
 
-`docker compose config` não contém `0.0.0.0` nem `build` em `docs`; `docker compose --profile db config` mostra `postgres:17@sha256:...`; `grep -R WYD_DB_TEST_URL crates/wyd-db/tests`; jobs `ci-db` usam `services:`.
+`docker compose config` não contém `0.0.0.0` nem `build` em `docs`; `docker compose --profile db config` mostra `postgres:17@sha256:...`; `grep -R WYD_DB_TEST_URL crates/wyd-db/tests`; o job `pg` do `ci.yml` usa `services:`.
 
 ## Referências
 

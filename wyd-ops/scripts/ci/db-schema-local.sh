@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # Prepara o PostgreSQL 17 local do zero e roda o alvo `sistema_pg`.
 #
-# Equivale à matriz `pg / schema` de `.github/workflows/ci-db.yml`: papéis
+# Equivale à matriz `pg / schema` de `.github/workflows/ci.yml`: papéis
 # `nologin` (wyd-ops/scripts/ci/db-prepare.sh) e a série `-- migrate:up`
 # (wyd-ops/scripts/ci/apply-series.sh). O container é recriado antes de cada execução —
 # `tmpfs`, então o banco nasce vazio e repetir a task não colide com a série já

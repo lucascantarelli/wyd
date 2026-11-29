@@ -17,9 +17,11 @@ description: Mexe em workflow, action composta, imagem GHCR ou rollback do WYD s
 
 ## Passos
 
-1. **Um workflow por domínio**: `docs`, `code`, `ci-db`, `security`, `docs-image`, `code-stable`, mais
-   `release` e `issue-status` (estado e labels). Não crie `full-workflow` de novo — foi removido em
-   2026-11-26.
+1. **Um workflow por gatilho**: `ci.yml` concentra os domínios como estágios (`fmt`, `clippy+unit`,
+   `cobertura`, `pg`, `gate-docs`, `audit e deny`, `gate-security`, `imagem-docs`); `pages.yml` publica,
+   `code-stable.yml` e `images.yml` são sentinelas agendadas, `release.yml` assina e `issue-status.yml`
+   mexe em label. Não crie arquivo por domínio nem `full-workflow` de novo — este foi removido em
+   2026-11-26 e os arquivos por domínio foram centralizados no `ci.yml`.
 2. **Permissões mínimas** no topo (`permissions:`) e por job; nada de `write-all`.
 3. **Action fixada por SHA** com comentário da versão; action nova é decisão, não conveniência.
 4. **Gate em um ponto só**: job que precisa verificar usa `make gate-fast`/`make gate`, não comando
@@ -32,9 +34,9 @@ description: Mexe em workflow, action composta, imagem GHCR ou rollback do WYD s
 ## Como verificar
 
 ```bash
-make gate-fast                                    # layout, alvos, capacidades, skills, lacunas, contagens, censos, hoje — sem Docker
-gh run list --workflow=security.yml --limit 3     # actionlint roda aqui, no job `actionlint`
-gh run list --workflow=docs-image.yml --limit 3
+make gate-fast                                    # layout, alvos, capacidades, skills, lacunas, contagens, censos, hoje, workflows — sem Docker
+gh run list --workflow=ci.yml --limit 3           # actionlint roda aqui, no job `workflow-lint`
+gh run list --workflow=images.yml --limit 3
 curl -sI http://127.0.0.1:8080/ | head -1         # após subir a tag
 ```
 

@@ -56,7 +56,7 @@ Fonte: `wyd-ops/auditoria-de-organizacao.md` §2–§3.
 ## 6. Cobertura e gates
 
 - Cobertura mínima de 85% por sistema, medida no gate do sistema.
-- No `code.yml`, a cobertura de `wyd-db` é informativa até o sistema declarar o gate fechado (`D-02 = B`); o `wyd-launcher` já aplica o piso de 85% de linha do plano dele (`wyd-launcher/docs/planos/plano-de-testes.md` §Cobertura) desde 2026-11-27.
+- No `ci.yml`, a cobertura de `wyd-db` é informativa até o sistema declarar o gate fechado (`D-02 = B`); o `wyd-launcher` já aplica o piso de 85% de linha do plano dele (`wyd-launcher/docs/planos/plano-de-testes.md` §Cobertura) desde 2026-11-27.
 - `cargo audit` e `cargo deny` são bloqueantes desde já.
 - Para Python do site (`mkdocs==2.0.dev6`), usar `pip-audit`/hash em item separado; não entra em `cargo audit`.
 - Gate de documentação (`docker compose --profile gate run --rm gate`) continua obrigatório e independente de cobertura.
@@ -66,9 +66,7 @@ Fonte: `wyd-ops/auditoria-de-organizacao.md` §2–§3.
 
 | Etapa | Onde | O que roda |
 |---|---|---|
-| PR | `docs.yml` | gate editorial e censos |
-| PR | `code.yml` | fmt e `clippy+unit` por crate, cobertura (`wyd-db` informativa, `wyd-launcher` com o piso do plano do crate), audit/deny |
-| PR | `docs-image.yml` | build e fumaça da imagem do site quando o caminho for tocado |
+| PR | `ci.yml` | gate editorial e censos (`gate-docs`); fmt e `clippy+unit` por crate, cobertura (`wyd-db` informativa, `wyd-launcher` com o piso do plano do crate) e audit/deny; build e fumaça da imagem do site (`imagem-docs`) |
 | sistema | gate do sistema (a fechar) | cobertura bloqueante, capacidades e rastreabilidade |
 | release | a definir | deploy em staging, rollback e smoke |
 
@@ -108,7 +106,7 @@ Fonte: `wyd-ops/docs/arquitetura/ia-e-skills.md`.
 
 ## 11. Decisões abertas (não decididas por este documento)
 
-1. **Escopo da cobertura bloqueante** — quando o `code.yml` deixa de ser informativo.
+1. **Escopo da cobertura bloqueante** — quando o `ci.yml` deixa de ser informativo.
    - Opções: A) por sistema, quando declarar gate fechado; B) global, quando todos os sistemas tiverem gate; C) por crate, no primeiro crate.
    - Recomendação: A, conforme `D-02 = B`; exceção já em vigor: `wyd-launcher` fecha o piso no próprio crate desde 2026-11-27.
 2. **Dono da fixture central** — quem mantém `tests/common/`.

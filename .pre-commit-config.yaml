@@ -1,6 +1,6 @@
 # Hooks locais baratos: pegam antes do commit o que o CI só pegaria depois.
 #
-# Clippy e testes NÃO entram aqui — são `make lint`/`make test` e o `code.yml`.
+# Clippy e testes NÃO entram aqui — são `make lint`/`make test` e o `ci.yml`.
 # Um hook caro vira `git commit --no-verify` e aí não protege nada.
 #
 # Instalação, uma vez por clone: `pre-commit install` (instala `pre-commit` e

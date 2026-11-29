@@ -35,7 +35,7 @@ planejar antes de codar — e o `deprecated/` é o contraexemplo que ela evita.
 | série de `.sql` em `crates/wyd-db/migrations/`, aplicada do zero num PG17 em 2026-11-24 (contagem no panorama §1) | os seeds, bloqueados por curadoria de dado |
 | plano do `wyd-protocol` com lacunas e teto de páginas registrados | goldens de fio e payloads implementados |
 | planos do `wyd-admin` e do `wyd-portal` e propostas do `wyd-ops` | código de admin, portal e ops |
-| `docs.yml` faz build/verificação e publica Pages em `develop`; `code.yml` roda fmt, clippy, testes e cobertura (`wyd-launcher` bloqueante no piso de 85%, `wyd-db` informativa); `security.yml` roda audit/deny, npm audit do portal, política de pin, dependency-review e actionlint; `code-stable.yml` é sinal diário não bloqueante e `images.yml` é a sentinela semanal do digest das imagens base | empacotamento NSIS do launcher |
+| `.github/workflows/ci.yml` roda num run por evento os gates de código, banco, documentação e segurança e constrói a imagem do site, com um aviso único no fim — jobs, matrizes e piso de cobertura têm dono em `planejamento-1.0.0/wyd-ops/docs/devops/index.md`; `pages.yml` publica o site em `develop`; `code-stable.yml` é o sinal diário e `images.yml` a sentinela semanal do digest das imagens base | empacotamento NSIS do launcher |
 
 Números medidos em **2026-11-24** vivem em [`planejamento-1.0.0/wyd-1.0.0.md`](planejamento-1.0.0/wyd-1.0.0.md) §1,
 com comando e data. Este README não replica contagem: aponta o dono.
@@ -88,7 +88,7 @@ por isso o projeto tem tema próprio, montagem em `preparar.py` e gate no pacote
 (`python -m gate`, com resumo curto e `--json`; contrato no ADR-OPS-0010).
 
 Nada é montado à mão: a imagem é construída e publicada pelo CI
-(`.github/workflows/docs-image.yml`) e o `docker compose` a consome.
+(`.github/workflows/ci.yml`, job `imagem-docs`) e o `docker compose` a consome.
 
 ```bash
 docker compose pull docs                     # baixa a imagem publicada

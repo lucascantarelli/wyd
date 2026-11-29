@@ -43,8 +43,8 @@ cargo llvm-cov -p wyd-bots --fail-under-lines 85
 
 ## CI, cobertura e monitoramento
 
-- **CI:** o job `code` de `.github/workflows/code.yml` roda `cargo fmt --all -- --check`, `cargo clippy -p wyd-bots --all-targets -- -D warnings`, `cargo test -p wyd-bots --all-targets` e `cargo deny check`; o PR para `develop` e `main` só passa com os quatro verdes.
-- **Cobertura:** `cargo llvm-cov -p wyd-bots --fail-under-lines 85` é o piso; a cobertura de linha não substitui os comportamentos listados acima e `#[ignore]` exige issue dona e prazo.
+- **CI:** o job `esqueleto` de `.github/workflows/ci.yml` roda, para cada crate da matriz, `cargo fmt --check`, `clippy --all-targets -- -D warnings` e `cargo test --locked` (action `testes-rust`); o `cargo deny check` roda no job `audit e deny`.
+- **Cobertura:** o alvo é 85% por capacidade, medido no gate do sistema; nenhum job cobre este crate hoje — o job `cobertura` do `ci.yml` roda só `wyd-db` (informativo) e `wyd-launcher` (piso de 85% de linha). Cobertura de linha não substitui os comportamentos listados acima; `#[ignore]` exige issue dona e prazo.
 - **Monitoramento:** Conexões simultâneas, duração da execução, taxa de sucesso por cenário, P50/P99 e CPU/RSS do runner. `LBOT-03` continua aberta: nenhum limiar é declarado antes da primeira medição; a execução só entra no CI depois de o cenário existir.
 - **Critério verificável:** o comando de teste e o gate de documentação exit 0; nenhuma falha é mascarada por `| tail`, `--no-fail-fast` ou `SKIP` silencioso.
 

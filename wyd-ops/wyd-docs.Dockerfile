@@ -1,7 +1,7 @@
 # Imagem do site de planejamento (MkDocs 2.0).
 #
 # Mora no `wyd-ops/` porque o `wyd-ops` é o dono das imagens (CI, imagem, deploy).
-# Construída pelo CI em .github/workflows/docs-image.yml e consumida por docker-compose.yml.
+# Construída pelo CI no job `imagem-docs` de .github/workflows/ci.yml e consumida por docker-compose.yml.
 # Dono da decisão: planejamento-1.0.0/wyd-ops/plano-imagem-e-compose-do-site.md
 #
 # Contexto de build é a raiz do repositório: o `preparar.py` lê `planejamento-1.0.0/` e

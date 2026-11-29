@@ -51,7 +51,7 @@ portáveis; a matriz antiga executava testes do launcher em Linux.
 - Negativas/custos: o pacote novo precisa ser mantido e testado; `python -m gate` exige que o
   diretório `wyd-docs/` esteja no `sys.path` (o `gate.sh` e o Makefile já garantem isso); a imagem
   `:gate` copia a árvore de evidência, então o `.dockerignore` é parte do contrato.
-- Contratos afetados: `gate.sh`, `Makefile`, `.github/workflows/docs.yml`, `devops/index.md`,
+- Contratos afetados: `gate.sh`, `Makefile`, `.github/workflows/ci.yml`, `devops/index.md`,
   `AGENTS.md` e este índice.
 
 ## Alternativas consideradas
@@ -80,5 +80,5 @@ com `gate: PASS (full, …)`; os testes de fixture devem cobrir link, lacuna, co
 ## Referências
 
 - Pedido do dono: padronizar scripts/verificação de ponta a ponta (2026-11-26)
-- Arquivos: `wyd-docs/gate/`, `wyd-docs/gate.sh`, `Makefile`, `.github/workflows/docs.yml`
+- Arquivos: `wyd-docs/gate/`, `wyd-docs/gate.sh`, `Makefile`, `.github/workflows/ci.yml` (job `gate-docs`)
 - ADRs relacionados: `ADR-OPS-0005`, `ADR-OPS-0006`

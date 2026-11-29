@@ -114,7 +114,7 @@ crate com um binário. Sistema puro (`wyd-protocol`, `wyd-sim`) não cria `adapt
 |---|---|---|
 | plano, dashboard, lacuna, ADR, fatia | `planejamento-1.0.0/<sistema>/` | Markdown/TSV de planejamento; a raiz do planejamento só tem o panorama e o status. Dono: o sistema. |
 | evidência e captura | `planejamento-1.0.0/<sistema>/` (`inventario-*.tsv`, `docs/`); binário em `wyd-client/files/` | Evidência versionada é texto/tabela; binário capturado é ignorado e descrito por hash. Não vira script. Dono: o sistema que mede; captura do cliente em `wyd-client/`, análise de build/dependência em `wyd-ops/`. |
-| script de CI, banco ou issues | `wyd-ops/scripts/` (CI em `ci/`) | Só `wyd-ops`; a raiz não tem `scripts/`. Dono: `wyd-ops`. |
+| script de CI, banco ou issues | `wyd-ops/scripts/` (CI em `ci/`, relatório do run em `notificacao/`) | Só `wyd-ops`; a raiz não tem `scripts/`. Lógica e formato em `.mjs` com teste em `wyd-ops/tests/unitario/`; shell só orquestra. Dono: `wyd-ops`. |
 | política de dependência | `wyd-ops/deny.toml` | `cargo deny --config wyd-ops/deny.toml`; não fica na raiz. Dono: `wyd-ops`. |
 | config de IDE | `.vscode/` na raiz | `settings.json`, `launch.json`, `tasks.json` e `extensions.json`; descoberta da IDE. Dono: `wyd-ops` (experiência de desenvolvimento). |
 | Dockerfile de serviço | `wyd-ops/<serviço>.Dockerfile` | Quatro: docs, server, admin e portal; nenhum Dockerfile dentro de `wyd-*` ou crate. Dono: `wyd-ops`. |
@@ -268,7 +268,7 @@ não rastreados), ignora só `deprecated/`, `target/`, `node_modules/`, `site/`,
 
 ```bash
 make layout          # só o layout, com a lista completa de desvios
-make gate-fast       # layout + skills + lacunas + contagens + censos (sem Docker/MkDocs)
+make gate-fast       # checks nativos, do layout ao workflows (sem Docker/MkDocs)
 make gate            # caminho completo do CI/container (build, links e todos os domínios)
 ```
 
@@ -307,7 +307,7 @@ ls .agents/skills
 |---|---|---|
 | `scripts/ci/` na raiz versus `wyd-ops/scripts/` | Movido para `wyd-ops/scripts/ci/`; `ROOT`/`RAIZ` recalculados para `../../..`. | `git mv`; `make layout`; `make gate-fast`. |
 | `.github/scripts/sync-issue-status.mjs` | Movido para `wyd-ops/scripts/sync-issue-status.mjs`; workflow e ADR-OPS-0009 citam o novo caminho. | `issue-status.yml`; `grep`. |
-| `deny.toml` na raiz | Movido para `wyd-ops/deny.toml`; workflows e planos usam `--config wyd-ops/deny.toml`. | `security.yml`; `rg`. |
+| `deny.toml` na raiz | Movido para `wyd-ops/deny.toml`; workflows e planos usam `--config wyd-ops/deny.toml`. | `ci.yml` (job `analise`); `rg`. |
 | Dockerfile do portal em `wyd-portal/` (texto antigo de §8.6) versus `wyd-ops/` | Vale `wyd-ops/wyd-portal.Dockerfile`; nenhum Dockerfile dentro do portal. | §8.2 do panorama já lista `wyd-ops/`; `find`. |
 | Portal `app/` (árvore genérica de §8.7) versus `src/app` | Vale `src/app`, com os módulos do plano do portal; §2.5 registra. | `wyd-portal/src/app`; `componentes.md`. |
 | `slice-wyd-db-001-wyd-net-001.md` solto na raiz do planejamento | Movido para `wyd-ops/docs/planos/fatia-001-wyd-db-wyd-net.md`; status atualizado. | `git mv`; `make layout`. |

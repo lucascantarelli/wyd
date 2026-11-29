@@ -10,7 +10,7 @@
 o Compose consumindo a imagem), revisto em **2026-11-23** no ponto 6 e em **2026-11-26** para
 Buildx/cache/atestados e para remover o `build:` do Compose base. A implementação acompanha esta
 página: `wyd-ops/wyd-docs.Dockerfile`, `docker-compose.yml`, `docker-compose.override.yml`,
-`docker-compose.dev.yml`, `.dockerignore` e `.github/workflows/docs-image.yml`.
+`docker-compose.dev.yml`, `.dockerignore` e o job `imagem-docs` de `.github/workflows/ci.yml`.
 
 ## 1. Problema
 
@@ -20,7 +20,7 @@ reproduzível — `docker compose up` não subia nada.
 
 ## 2. Decisão
 
-1. **O CI constrói a imagem, não a estação.** Um workflow dedicado (`docs-image`) roda o mesmo build
+1. **O CI constrói a imagem, não a estação.** Um job dedicado (hoje `imagem-docs`, no `ci.yml`) roda o mesmo build
    do gate e publica a imagem.
 2. **O registro é o GHCR**, imagem `ghcr.io/lucascantarelli/wyd-docs`, com `SHA` sempre, `develop` em
    `develop` e `latest` em `develop`; no release 1.0.0 a política migra para `main`.
@@ -37,8 +37,8 @@ reproduzível — `docker compose up` não subia nada.
    `:dev`, constrói no `up` (`pull_policy: build`) e não reinicia sozinho (`restart: "no"`), então
    **não sobrescreve** a imagem publicada. `make docs-up` faz `pull` e `up --no-build`; `make rollback`
    faz o mesmo com a tag indicada, para nunca construir a árvore sob uma tag antiga. Produção não roda
-   na máquina de desenvolvimento; `:latest` é consumida onde o site é servido. O workflow
-   `docs-image` publica somente em `develop` enquanto `main` estiver arquivada (ADR-OPS-0012).
+   na máquina de desenvolvimento; `:latest` é consumida onde o site é servido. O job
+   `imagem-docs` publica somente em `develop` enquanto `main` estiver arquivada (ADR-OPS-0012).
 7. **O gate de documentação roda pelo Compose, atrás de perfil e sem montar o site durante o build
    da imagem gate.** O override acrescenta `gate` (perfil `gate`), que executa `preparar.py`,
    `mkdocs build`, `gate/checks/links.py`, `gate/checks/contagens.py` e `gate/checks/censos.py` em um comando. Seu alvo Dockerfile `gate`
@@ -55,7 +55,7 @@ reproduzível — `docker compose up` não subia nada.
 |---|---|
 | publicar o site em host de produção | deploy real é decisão separada (`ADR-OPS-0002` e `ADR-OPS-0007`) |
 | servir o portal Next.js pelo Compose | `wyd-portal` |
-| publicar o site no GitHub Pages | `docs.yml`, inalterado por esta entrega |
+| publicar o site no GitHub Pages | `pages.yml`, inalterado por esta entrega |
 | fixar `latest` por digest no Compose | fica `WYD_DOCS_TAG` como override; digest é próximo passo se houver necessidade |
 
 ## 4. Arquivos e responsabilidade
@@ -67,7 +67,7 @@ reproduzível — `docker compose up` não subia nada.
 | `docker-compose.override.yml` | carregado automaticamente; traz **só** o `gate` sob perfil `gate`, que roda os três passos uma vez no estágio `gate` do Dockerfile, e o `db` de teste com `postgres:17` por digest. Não toca `docs` |
 | `docker-compose.dev.yml` | **opt-in** (`-f`), não mesclado automaticamente: `docs` com tag `:dev`, `pull_policy: build`, `build:` com contexto/Dockerfile e `restart: "no"`; a porta vem do base |
 | `.dockerignore` | mantém fora do contexto `.git`, `deprecated/`, `wyd-client/` (567 MB), `**/site`, `**/.build`, `.venv`, `.env` |
-| `.github/workflows/docs-image.yml` | Buildx com cache GHA, fumaça HTTP 200, push no GHCR (só `develop`) e provenance/SBOM no push |
+| job `imagem-docs` de `.github/workflows/ci.yml` | Buildx com cache GHA, fumaça HTTP 200, push no GHCR (só `develop`) e provenance/SBOM no push |
 
 O **dono do layout** é `planejamento-1.0.0/wyd-1.0.0.md` §8: ele diz, para cada tipo de artefato,
 onde mora, qual sistema responde e por que esses arquivos ficam na raiz (Compose, override,
@@ -122,7 +122,7 @@ decidida pela branch.
 ### 5.2 Primeira publicação e rollback (`V`, 2026-11-26)
 
 O PR [#205](https://github.com/lucascantarelli/wyd/pull/205) foi integrado em `develop` (`0c4a612`).
-A execução real do `docs-image` foi o run [`45827609542`](https://github.com/lucascantarelli/wyd/actions/runs/45827609542),
+A execução real do job de imagem (então `docs-image`) foi o run [`45827609542`](https://github.com/lucascantarelli/wyd/actions/runs/45827609542),
 com os quatro checks obrigatórios verdes no PR.
 
 | Passo | Resultado medido |
@@ -144,7 +144,7 @@ definitivo e o deploy de produção continuam fora desta prova.
 | `latest` mudando sozinho | site servido diverge do commit | `WYD_DOCS_TAG=<sha>` no ambiente que precisa de reprodutibilidade; em desenvolvimento, `docker-compose.dev.yml` usa `:dev` com `pull_policy: build` |
 | build local gravar `:latest` | a imagem baixada é substituída pela da árvore | o build de dev usa `docker-compose.dev.yml` (`:dev`); quem roda `docker compose up --build docs` sem ele aceita a tag da árvore local |
 | pacote GHCR privado | `pull` sem `docker login` falha | imagem de documentação pública; se virar privada, o host precisa de credencial |
-| workflow duplicar o gate | dois builds do mesmo commit | o gate continua em `docs.yml`; a imagem não reexecuta `gate/checks/links.py` |
+| workflow duplicar o gate | dois builds do mesmo commit | o gate continua no job `gate-docs` do `ci.yml`; a imagem não reexecuta `gate/checks/links.py` |
 | build de gate voltar a montar o site antes do comando | custo extra, duplicando MkDocs | eliminado: `target: gate` termina após copiar fontes; montagem, build e verificação só rodam no comando |
 
 ### 6.1 Medição da otimização do gate (`V`, 2026-11-23)

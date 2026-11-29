@@ -62,7 +62,7 @@ Regras:
 
 ## Como verificar
 
-Abrir uma issue de teste, aceitar, abrir PR com `Closes #N`, marcar ready, mergear e conferir a label e o `Status`. Sem `PROJECT_TOKEN`, o log mostra o aviso e a label muda. `node --test wyd-ops/tests/unitario/` prova as regras sem falar com o GitHub (troca em lista única, `unlabeled` sem outra label e eco do bot ignorado); `node --check wyd-ops/scripts/sync-issue-status.mjs` valida a sintaxe; `gh api repos/lucascantarelli/wyd/actions/policies` mostra a exceção escopada ao workflow.
+Abrir uma issue de teste, aceitar, abrir PR com `Closes #N`, marcar ready, mergear e conferir a label e o `Status`. Sem `PROJECT_TOKEN`, o log mostra o aviso e a label muda. `node --test wyd-ops/tests/unitario/*.test.mjs` prova as regras sem falar com o GitHub (troca em lista única, `unlabeled` sem outra label e eco do bot ignorado); `node --check wyd-ops/scripts/sync-issue-status.mjs` valida a sintaxe; `gh api repos/lucascantarelli/wyd/actions/policies` mostra a exceção escopada ao workflow.
 
 ## Referências
 

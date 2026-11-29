@@ -8,7 +8,7 @@
 CRATES := wyd-db wyd-ops-signer wyd-launcher wyd-protocol wyd-net wyd-core wyd-sim wyd-server wyd-admin wyd-bots
 # Crates com teste que entram no `make test`; o `wyd-db` roda a `lib` e os
 # contratos `contrato_migrations`/`contrato_api_migrate`/`contrato_api_provision`
-# (os alvos PostgreSQL têm `ci-db.yml`).
+# (os alvos PostgreSQL têm o job `pg` do `ci.yml`).
 TEST_CRATES := wyd-ops-signer wyd-launcher wyd-protocol wyd-net wyd-core wyd-sim wyd-server wyd-admin wyd-bots
 ifeq ($(OS),Windows_NT)
 PYTHON ?= py -3

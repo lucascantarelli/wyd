@@ -79,7 +79,7 @@ test result: ok. 63 passed; 0 failed
 
 Alvo novo: `crates/wyd-db/tests/contrato/contrato_api_migrate.rs`, registrado em `crates/wyd-db/Cargo.toml`. Ele compila as três variantes de `Command` e seus campos, as duas formas de `DownTo`, os quatro campos públicos de `Report` e `run::<FakeBackend, FakeSource>`, sem PostgreSQL. As páginas `src/migrate/mod.md` §3 e `src/migrate/app/mod.md` §2 citam a mesma assinatura. `Report` é congelado por acesso tipado aos quatro campos (não há construtor público); não há `Display` nem string formatada no teste.
 
-O alvo entrou no `make test` (linha `cargo test --manifest-path crates/wyd-db/Cargo.toml --test contrato_api_migrate --locked`) e na matriz `unit` de `.github/workflows/code.yml` (`args: --lib --test contrato_api_migrate`), espelhada no `code-stable.yml`; não depende de `WYD_DB_TEST_URL` nem do serviço PostgreSQL. A rodada da raiz confirmou a entrada e o gate:
+O alvo entrou no `make test` (linha `cargo test --manifest-path crates/wyd-db/Cargo.toml --test contrato_api_migrate --locked`) e na matriz `clippy+unit` de `.github/workflows/ci.yml` (`args: --lib --test contrato_api_migrate`), espelhada no `code-stable.yml`; não depende de `WYD_DB_TEST_URL` nem do serviço PostgreSQL. A rodada da raiz confirmou a entrada e o gate:
 
 ```text
 $ make test
@@ -96,7 +96,7 @@ gate: PASS (full, 22.8s)
 exit 0
 ```
 
-O `actionlint` 1.7.12 (mesma imagem por digest de `security.yml`) sobre `code.yml` e `code-stable.yml` → exit 0.
+O `actionlint` 1.7.12 (mesma imagem por digest do job `workflow-lint` do `ci.yml`) sobre `ci.yml` e `code-stable.yml` → exit 0.
 
 Revisão de escopo (2026-11-26): o alvo ficou com um único matcher de `Command`/`DownTo`, um item de tipo anônimo para os campos de `Report` e a construção do future de `run`; saíram a enumeração intermediária de `DownTo` e o congelamento acidental de `Version::get`. Nada executa porta ou SQL. `cargo fmt --check`, `cargo clippy --all-targets -- -D warnings`, `cargo test --test contrato_api_migrate` (1 passed) e `make gate` verdes.
 

@@ -1,7 +1,7 @@
 > Pergunta: "como provar a porta `PgAdapter` do runner contra PG17 — publicando a porta do container ou rodando o teste dentro da rede do compose — e o que cada caminho fecha em `CAP-37`/`CAP-38`?"
 > Público: Desenvolvedor do `wyd-db`, arquitetura e revisor de CI
 > Dono: equipe do `wyd-db`
-> Base: `src/migrate/spec.md` §13; `migrations/serie-e-regras.md` §6 e §9; `tests/specs/capacidades.md`; `.github/workflows/code.yml`
+> Base: `src/migrate/spec.md` §13; `migrations/serie-e-regras.md` §6 e §9; `tests/specs/capacidades.md`; `.github/workflows/ci.yml`
 > Revisado em: 2026-11-27
 
 **Estado:** decidido e implementado (2026-11-25) — `Q-ALVO-1` = A1, `Q-ALVO-2` = B1 e `Q-ALVO-3` =
@@ -128,8 +128,8 @@ Dizer que este alvo fecha `CAP-38` seria falso: ele não lê personagem nenhum.
 
 ## 6. Perguntas — respondidas em 2026-11-25
 
-1. **`Q-ALVO-1` — transporte:** **A1** — publicar a porta em `127.0.0.1`. É o job `runner` do
-   `code.yml`.
+1. **`Q-ALVO-1` — transporte:** **A1** — publicar a porta em `127.0.0.1`. É o job `pg` (`runner`) do
+   `.github/workflows/ci.yml`.
 2. **`Q-ALVO-2` — série:** **B1** — fixture contígua agora, em `tests/resources/fixture/`.
 3. **`Q-ALVO-3` — papel:** **`wyd_migrator` com `LOGIN` só no container de teste**, sem
    `allow_superuser(true)`.
@@ -138,7 +138,7 @@ Dizer que este alvo fecha `CAP-38` seria falso: ele não lê personagem nenhum.
 
 - **Não declara o alvo:** `Cargo.toml` e `tests/index.md` continuam como estão; a linha `runner_pg` só
   entra depois da resposta às três perguntas.
-- **CI da série/schema:** `.github/workflows/code.yml` agora extrai o bloco `up` e executa
+- **CI da série/schema:** `.github/workflows/ci.yml` extrai o bloco `up` no job `pg` e executa
   `reversibilidade_pg`; ambos passaram localmente em PG17. A proposta não implementa um alvo pelo
   `PgAdapter` nem resolve a política de nomes/contiguidade da série.
 - **`CAP-37` foi fechada por este alvo:** `runner_pg` roda dois `apply` concorrentes e o segundo

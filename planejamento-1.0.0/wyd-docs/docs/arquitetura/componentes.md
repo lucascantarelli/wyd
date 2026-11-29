@@ -27,7 +27,7 @@
 ## `checks`
 
 - **Responsabilidade:** regras por domínio: `links`, `alvos`, `lacunas`, `contagens`, `censos` e `skills`.
-- **API:** `python -m gate check <domínio>`; `fast` roda os quatro checks nativos.
+- **API:** `python -m gate check <domínio>`; `fast` roda os checks nativos.
 - **Invariantes:** as regras são as mesmas de antes; a consolidação é behavior-preserving.
 - **Depende de:** `Workspace` compartilhado.
 - **Testes:** fixtures centralizadas em `tests/fixtures.py`; `make test-gate`.
@@ -46,7 +46,7 @@
 ## `publicacao`
 
 - **Responsabilidade:** workflow de CI e GitHub Pages.
-- **API:** `.github/workflows/docs.yml`, `.github/actions/docs-check/`.
+- **API:** `.github/workflows/ci.yml` (job `gate-docs`) e `.github/workflows/pages.yml`, `.github/actions/docs-check/`.
 - **Invariantes:** permissões mínimas; rollback validado.
 - **Depende de:** `wyd-ops`.
 - **Testes:** build + verificação no CI.
@@ -77,7 +77,7 @@ src/                      # planejamento; código real mora em wyd-docs/ (raiz)
 ├── preparar/             # montagem e navegação
 ├── gate/                 # CLI, Workspace e checks/
 ├── checks/               # layout, links, alvos, lacunas, contagens, censos, capacidades, hoje,
-│                         # skills; _texto.py (linha lógica, frase, isenção por data)
+│                         # skills, workflows; _texto.py (linha lógica, frase, isenção por data)
 ├── tema/                 # base.html, css, js, mermaid
 ├── publicacao/           # workflow, Pages
 ├── redirects/            # redirects.tsv
