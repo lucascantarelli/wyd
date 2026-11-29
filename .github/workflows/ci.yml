@@ -86,7 +86,7 @@ jobs:
             os: ubuntu-latest
             args: --locked
           - crate: wyd-ops-signer
-            os: ubuntu-latest
+            os: windows-latest
             args: --locked
           # Núcleo portátil: lint e teste do launcher rodam em Linux. O bundle
           # NSIS (Tauri) será job próprio em Windows, quando existir.
