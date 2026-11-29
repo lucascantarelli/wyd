@@ -784,3 +784,34 @@ class WorkflowsTests(unittest.TestCase):
         self.assertTrue(resultado.ok, resultado.problems)
         self.assertIn("0 citação(ões) de arquivo e 0 de job", resultado.summary)
         self.assertIn("0 isenta(s)", resultado.summary)
+
+    def test_default_de_toolchain_bate_com_o_canal(self):
+        resultado = workflows.run(Workspace(_repo(fixtures.WORKFLOWS_TOOLCHAIN_IGUAL)))
+        self.assertTrue(resultado.ok, resultado.problems)
+        self.assertIn(
+            "2 default(s) de toolchain conferido(s) com rust-toolchain.toml (canal 1.100.1)",
+            resultado.summary,
+        )
+
+    def test_default_de_toolchain_divergente_reprova(self):
+        resultado = workflows.run(Workspace(_repo(fixtures.WORKFLOWS_TOOLCHAIN_DIVERGENTE)))
+        self.assertFalse(resultado.ok)
+        self.assertTrue(
+            any(
+                "setup-rust/action.yml" in problema
+                and "default da toolchain é 1.100.0" in problema
+                and "rust-toolchain.toml declara 1.100.1" in problema
+                for problema in resultado.problems
+            ),
+            resultado.problems,
+        )
+
+    def test_action_sem_input_de_toolchain_fica_fora(self):
+        dados = {
+            chave: valor
+            for chave, valor in fixtures.WORKFLOWS_TOOLCHAIN_IGUAL.items()
+            if "testes-rust" not in chave
+        }
+        resultado = workflows.run(Workspace(_repo(dados)))
+        self.assertTrue(resultado.ok, resultado.problems)
+        self.assertIn("1 default(s) de toolchain conferido(s)", resultado.summary)

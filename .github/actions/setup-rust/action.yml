@@ -8,7 +8,7 @@ inputs:
   toolchain:
     description: Toolchain Rust; o padrão acompanha rust-toolchain.toml.
     required: false
-    default: "1.100.0"
+    default: "1.100.1"
 
 runs:
   using: composite

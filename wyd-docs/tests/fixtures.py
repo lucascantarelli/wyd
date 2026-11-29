@@ -1063,3 +1063,61 @@ O `mkdocs.yml` é caminho planejado e o `compose.yaml` também.
 O workflow de imagem lê o `docker-compose.yml` e o `dependabot.yml` cuida das atualizações.
 """,
 }
+
+TOOLCHAIN_CANAL = """[toolchain]
+channel = "1.100.1"
+components = ["rustfmt", "clippy"]
+profile = "minimal"
+"""
+
+SETUP_RUST_IGUAL = """name: setup-rust
+description: Instala a toolchain padrão (ou a informada).
+
+inputs:
+  crate:
+    description: Crate cujo target será cacheado.
+    required: true
+  toolchain:
+    description: Toolchain Rust; o padrão acompanha rust-toolchain.toml.
+    required: false
+    default: "1.100.1"
+
+runs:
+  using: composite
+  steps: []
+"""
+
+TESTES_RUST_IGUAL = """name: testes-rust
+description: Toolchain pinada, lint e testes de um crate.
+
+inputs:
+  crate:
+    description: Crate sob crates/.
+    required: true
+  toolchain:
+    description: Toolchain; o padrão acompanha rust-toolchain.toml.
+    required: false
+    default: "1.100.1"
+
+runs:
+  using: composite
+  steps: []
+"""
+
+SETUP_RUST_DIVERGENTE = SETUP_RUST_IGUAL.replace('default: "1.100.1"', 'default: "1.100.0"')
+
+WORKFLOWS_TOOLCHAIN_IGUAL = {
+    ".github/workflows/ci.yml": WORKFLOWS_CI,
+    ".github/actions/setup-rust/action.yml": SETUP_RUST_IGUAL,
+    ".github/actions/testes-rust/action.yml": TESTES_RUST_IGUAL,
+    "rust-toolchain.toml": TOOLCHAIN_CANAL,
+    "planejamento-1.0.0/wyd-teste/pagina.md": "# Página\n\nSem citação de workflow.\n",
+}
+
+WORKFLOWS_TOOLCHAIN_DIVERGENTE = {
+    ".github/workflows/ci.yml": WORKFLOWS_CI,
+    ".github/actions/setup-rust/action.yml": SETUP_RUST_DIVERGENTE,
+    ".github/actions/testes-rust/action.yml": TESTES_RUST_IGUAL,
+    "rust-toolchain.toml": TOOLCHAIN_CANAL,
+    "planejamento-1.0.0/wyd-teste/pagina.md": "# Página\n\nSem citação de workflow.\n",
+}

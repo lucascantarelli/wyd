@@ -5,7 +5,7 @@ name: release
 # de assinar qualquer coisa. O launcher verifica com a pública embutida (`LLCH-03`, ADR-LCH-0001).
 #
 # A toolchain entra pelo `setup-rust` como nos demais workflows: sem ele o job dependia do Rust
-# pré-instalado no runner e baixava a 1.100.0 do `rust-toolchain.toml` a cada execução, sem cache.
+# pré-instalado no runner e baixava a 1.100.1 do `rust-toolchain.toml` a cada execução, sem cache.
 
 on:
   push:

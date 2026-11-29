@@ -39,7 +39,7 @@ O legado foi medido à parte e não é fonte de decisão (`AGENTS.md` §3).
 | `Makefile` na árvore viva | **0** | `git ls-files` e busca na árvore viva |
 | toolchain Rust fixada no repositório | **0 versões** | nenhum `rust-toolchain.toml`; `Cargo.toml` não declara `rust-version` |
 | versão local observada | Rust **1.100.0** | `rustc --version` / `cargo --version` (2026-11-25) |
-| canal do CI | **`stable` implícito** na medição de 2026-11-25; hoje a action `setup-rust` instala `1.100.0` | o então `code.yml` usava `rustup component add`, não instalava toolchain; `runs-on: ubuntu-latest` |
+| canal do CI | **`stable` implícito** na medição de 2026-11-25; hoje a action `setup-rust` instala `1.100.1` | o então `code.yml` usava `rustup component add`, não instalava toolchain; `runs-on: ubuntu-latest` |
 | comandos `cargo` com `--manifest-path` no então `code.yml` | **6** | fmt, clippy, teste de lib, cobertura (2 comandos) e teste de schema |
 | imagens externas sem digest | **2 nomes distintos** (`python:3.15-slim`, `postgres:17`) | Dockerfile do site e `docker run` do então `code.yml` |
 | referências de imagem sem digest | **6** | 2 estágios Python, 1 PostgreSQL e 3 tags GHCR (`latest`, `dev`, `gate`) |

@@ -1,6 +1,6 @@
 name: code-stable
 
-# Sinal de atualização, não gate de PR. O projeto fixa Rust 1.100.0 em
+# Sinal de atualização, não gate de PR. O projeto fixa Rust 1.100.1 em
 # `rust-toolchain.toml`; este workflow roda a mesma suíte com `stable` uma vez por dia
 # para descobrir cedo o que a próxima toolchain vai quebrar. Falha aqui não bloqueia merge.
 

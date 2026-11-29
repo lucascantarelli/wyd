@@ -34,6 +34,12 @@ Isenção, impressa em `--details` como `ignorado`: marca de registro na frase (
 `renomeado`) e data na frase ou na seção. Registro datado não é afirmação de que o arquivo existe hoje;
 citação divergente sem nenhuma dessas marcas reprova com `arquivo:linha`.
 
+Além do inventário, o domínio confere o **default da toolchain**: cada `inputs.toolchain.default` de
+`.github/actions/*/action.yml` tem de ser igual ao `channel` de `rust-toolchain.toml`. A divergência não
+quebra citação nenhuma, mas faz o CI instalar uma toolchain e baixar outra — foi o que aconteceu em
+2026-11-29, com `setup-rust` em `1.100.0` e o arquivo em `1.100.1`. `action.yml` que não declara esse
+input fica fora da contagem.
+
 Uso:
     python -m gate check workflows --root .. --details   # a partir de wyd-docs/
 
@@ -75,6 +81,11 @@ JANELA_ENUMERACAO = 120
 # projeto decidiu não ter (AGENTS.md §9) e `compose.yaml` é o nome que o Compose procura. Citados pelo
 # nome solto, ficam fora — inclusive quando a frase os trata como planejados.
 OUTROS_YAML = frozenset({"mkdocs.yml", "compose.yaml"})
+ACOES = ".github/actions"
+TOOLCHAIN = "rust-toolchain.toml"
+CANAL_RE = re.compile(r'^\s*channel\s*=\s*"([^"]+)"', re.MULTILINE)
+ENTRADA_RE = re.compile(r"^ {2}([A-Za-z0-9_.-]+):\s*$")
+DEFAULT_RE = re.compile(r'^ {4}default:\s*"?([^"\s]+)"?\s*$')
 
 
 class Inventario(NamedTuple):
@@ -154,6 +165,49 @@ def _isencao(linha: str, inicio: int, data_secao: str | None) -> str | None:
     if data_secao:
         return f"seção datada ({data_secao})"
     return None
+
+
+def _defaults_de_toolchain(texto: str) -> list[tuple[int, str]]:
+    """`inputs.toolchain.default` de um `action.yml`, lido por indentação — o gate não tem PyYAML."""
+    achados: list[tuple[int, str]] = []
+    entrada: str | None = None
+    for numero, linha in enumerate(texto.splitlines(), 1):
+        if linha and not linha.startswith((" ", "\t")):
+            entrada = None
+        else:
+            chave = ENTRADA_RE.match(linha)
+            if chave:
+                entrada = chave.group(1)
+                continue
+        if entrada != "toolchain":
+            continue
+        valor = DEFAULT_RE.match(linha)
+        if valor and valor.group(1):
+            achados.append((numero, valor.group(1)))
+    return achados
+
+
+def conferir_toolchain(ws: Workspace) -> tuple[list[str], int, str | None]:
+    """Problemas, defaults conferidos e canal declarado (None quando a árvore não dá para medir)."""
+    arquivo = ws.root / TOOLCHAIN
+    base = ws.root / ACOES
+    if not ws.exists(arquivo) or not ws.is_dir(base):
+        return [], 0, None
+    achado = CANAL_RE.search(ws.read(arquivo, errors="ignore"))
+    if not achado:
+        return [f"{TOOLCHAIN}: sem `channel` legível"], 0, None
+    canal = achado.group(1)
+    problemas: list[str] = []
+    conferidos = 0
+    for action in ws.files(base, "action.yml"):
+        rel = action.relative_to(ws.root).as_posix()
+        for numero, valor in _defaults_de_toolchain(ws.read(action, errors="ignore")):
+            conferidos += 1
+            if valor != canal:
+                problemas.append(
+                    f"{rel}:{numero}: default da toolchain é {valor}, mas {TOOLCHAIN} declara {canal}"
+                )
+    return problemas, conferidos, canal
 
 
 def verificar(
@@ -272,13 +326,19 @@ def run(ws: Workspace) -> CheckResult:
     try:
         inv = inventario(ws)
         problemas, isentas, arquivos_ok, jobs_ok = verificar(ws, inv)
+        problemas_toolchain, defaults_ok, canal = conferir_toolchain(ws)
     except (RuntimeError, OSError) as erro:
         return CheckResult("workflows", False, f"erro ao medir: {erro}")
+    problemas = problemas + problemas_toolchain
     resumo = (
         f"{len(inv.arquivos)} workflow(s), {len(inv.jobs)} job(s) em {DIRETORIO}/; "
         f"{arquivos_ok} citação(ões) de arquivo e {jobs_ok} de job conferida(s); "
         f"{len(isentas)} isenta(s)"
     )
+    if canal is not None:
+        resumo += (
+            f"; {defaults_ok} default(s) de toolchain conferido(s) com {TOOLCHAIN} (canal {canal})"
+        )
     if problemas:
         return CheckResult("workflows", False, resumo, problems=problemas, details=isentas)
     return CheckResult("workflows", True, resumo, details=isentas)
