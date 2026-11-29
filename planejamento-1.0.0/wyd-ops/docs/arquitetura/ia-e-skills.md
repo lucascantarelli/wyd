@@ -4,32 +4,37 @@
 > Público: Desenvolvimento e agentes
 > Dono: `wyd-ops` (organização) + arquitetura
 > Base: `AGENTS.md`; `.agents/README.md`; `.agents/skills/*/SKILL.md`; `.freebuff/project-id`
-> Revisado em: 2026-11-28
+> Revisado em: 2026-11-29
 
 **Estado:** proposto (2026-11-25; servidores MCP inventariados em 2026-11-27; guia de uso em
-2026-11-28).
+2026-11-28; árvore única de skills, memória só no MCP, caminho absoluto do grafo e fonte única da skill
+de projeto em 2026-11-29).
 
 ## 1. Pastas
 
 | Pasta | Conteúdo | Versionado? |
 |---|---|---|
-| `.agents/skills/` | skills do projeto (`auditar-planejamento`, `planejar-sistema`), cada uma com `SKILL.md` | sim |
+| `.agents/skills/` | skills do projeto em duas camadas: `comuns/` (ciclo de issue, revisão, teste, memória, raciocínio, auditoria e abertura de sistema) e `wyd-<sistema>/` (o artefato daquele sistema), cada uma com `SKILL.md`; o roteador é `skills/README.md` | sim |
 | `.agents/prompts/` | prompts de cenário (`auditoria-de-cenario.md`, `README.md`) | sim |
-| `.agents/memory/` | memória do agente (`estado-do-projeto.md`, `prompt-inicial.md`) | não (`.gitignore`) |
+| `.agents/memory/` | não existe: a memória é o grafo do MCP `server-memory`, fora do repositório | n/a |
 | `.freebuff/` | metadados locais (`project-id`); ignorado pelo git | não |
 | `.claude/` | (ausente) — sem skills locais do Claude Code neste repo | n/a |
 
 ## 2. Skills disponíveis e quando usar
 
-| Skill | Quando carregar | Arquivo |
-|---|---|---|
-| `planejar-sistema` | abrir sistema novo ou decidir fronteira/contrato | `.agents/skills/planejar-sistema/SKILL.md` |
-| `auditar-planejamento` | revisar página/sistema antes de aceitar; detectar afirmação sem evidência, ADR inventado, cópia do legado | `.agents/skills/auditar-planejamento/SKILL.md` |
-| sete cloud skills do projeto | conforme o tipo de trabalho; carregar via `cloud_read_skill` quando aplicável | conta do usuário; a lista fechada e a matriz estão em `wyd-ops/docs/planos/template-de-issue.md` §3 |
+A árvore tem duas camadas. O roteador que responde "qual carregar" é `.agents/skills/README.md`; a
+lista fechada que uma página de issue pode declarar e o dono do valor são de `template-de-issue.md` §3.
 
-Regra: o agente deve carregar a skill relevante **antes** de escrever, não depois. A lista fechada
-(doze nomes) e o dono do valor são de `template-de-issue.md` §3; esta página só organiza as pastas e
-não republica a lista. Issue templates têm campo "Skills que o agente deve carregar".
+| Camada | Conteúdo | Como carregar |
+|---|---|---|
+| `comuns/` | `executar-issue`, `revisar-entrega`, `provar-mudanca`, `usar-memoria`, `pensar-em-etapas`, `auditar-planejamento`, `planejar-sistema` | ler o `SKILL.md` inteiro antes do primeiro edit |
+| `wyd-<sistema>/` | o artefato daquele sistema (`escrever-migration`, `revisar-schema`, `implementar-tick`, `publicar-pagina`, `operar-ci-e-imagem`…) | ler o `SKILL.md` inteiro, na pasta do sistema que a issue toca |
+| conta do usuário | skills cloud do projeto (`documentation-writer`, `github-actions-docs`, `writing-plans`…) | `cloud_read_skill` com o nome exato, sem procurar arquivo no disco |
+
+Regra: o agente carrega a skill relevante **antes** de escrever, não depois. Skill de sistema não
+substitui a comum: `executar-issue` conduz o ciclo (issue, skills, plano, código, teste, doc, PR, CI e
+Slack, revisão, merge, status) e a de sistema diz como fazer o artefato. Issue templates têm campo
+"Skills que o agente deve carregar".
 
 ## 3. Integrações e servidores MCP (Freebuff)
 
@@ -44,7 +49,7 @@ repositório, não entra no CI e não recebe segredo. O cliente tem dois servido
 | Servidor | Ferramenta | Quando usar | Limite |
 |---|---|---|---|
 | `sequential-thinking` | `sequentialthinking` | decompor tarefa grande em passos revisáveis antes de decidir | a decisão aprovada vai para o documento dono, não para o histórico de pensamento |
-| `server-memory` | grafo de entidades (`create_entities`, `search_nodes`, `open_nodes`) | rascunho de contexto entre sessões | nunca é fonte de verdade: o fato vai para `planejamento-1.0.0/` (`.agents/README.md`, regra 3) |
+| `server-memory` | grafo (`create_entities`, `add_observations`, `create_relations`, `search_nodes`, `open_nodes`, `read_graph`, `delete_*`) | memória de trabalho entre sessões: ler no início, gravar no fim (`usar-memoria`) | não é fonte de verdade: o fato vai para o dono em `planejamento-1.0.0/`; segredo nunca entra |
 
 Regra: MCP acelera o trabalho e não substitui evidência. Conclusão obtida com MCP entra no
 planejamento pela mesma porta de qualquer outra — documento dono, marca `V`/`H`/`P` e gate
@@ -66,12 +71,14 @@ Exemplo real — a fatia `WYDOPS-F5`, em `planejamento-1.0.0/wyd-ops/docs/roadma
 
 Ordem de execução:
 
+0. ler a memória (`search_nodes` no sistema e na issue) antes de qualquer coisa — pista de retomada,
+   nunca fonte de verdade;
 1. ler o bloco `## Skills` da página ou do formulário da issue — é ele que manda, não a memória de
    quem executa;
 2. carregar a principal **inteira**, antes do primeiro edit:
    - skill em disco: ler o `SKILL.md` e os recursos que ele cita —
-     `.agents/skills/planejar-sistema/SKILL.md`,
-     `planejamento-1.0.0/wyd-db/skills/execution/escrever-migration/SKILL.md`;
+     `.agents/skills/comuns/planejar-sistema/SKILL.md`,
+     `.agents/skills/wyd-db/execution/escrever-migration/SKILL.md`;
    - skill cloud: `cloud_read_skill` com o nome exato (`github-actions-docs`), sem procurar arquivo no
      disco — ela vive na conta, não no repositório;
 3. só usar complementar quando a página declarar: aqui `writing-plans` entra porque fechar a fatia é
@@ -80,8 +87,8 @@ Ordem de execução:
 
 ```bash
 # skill em disco: o arquivo inteiro, não um trecho
-cat .agents/skills/planejar-sistema/SKILL.md
-cat planejamento-1.0.0/wyd-db/skills/execution/escrever-migration/SKILL.md
+cat .agents/skills/comuns/planejar-sistema/SKILL.md
+cat .agents/skills/wyd-db/execution/escrever-migration/SKILL.md
 ```
 
 O gate não prova carga de skill: `wyd-docs/tests/test_skill_contract.py` cobra a lista, os formulários
@@ -123,9 +130,63 @@ workflow. Sequência típica para `WYDOPS-F5`:
 Limite: o histórico de pensamento é rascunho da sessão. O plano aprovado vai para a página ou o PR;
 nada em `planejamento-1.0.0/` cita "pensamento 3" como evidência.
 
-### 4.3 `server-memory` — contexto entre sessões
+### 4.3 `server-memory` — memória entre sessões
 
-Também é configuração do cliente. O grafo é um arquivo `.jsonl` local, fora do repositório:
+Também é configuração do cliente. O grafo é um arquivo `.jsonl` local, **fora do repositório** — nunca
+em `planejamento-1.0.0/` nem em `.agents/`. Não existe mais arquivo de memória no repositório: a
+memória é o grafo.
+
+Caminho em uso na máquina do mantenedor (V, 2026-11-29):
+
+| Item | Valor |
+|---|---|
+| grafo | `C:\Users\Canta\wyd-memory.jsonl` |
+| configuração | `~/.agents/mcp.json` → `mcpServers.server-memory.env.MEMORY_FILE_PATH` (o cliente exibe esse caminho) |
+| por que absoluto | o servidor roda por `npx` e o diretório de trabalho é o pacote (`_npx\<hash>\node_modules\@modelcontextprotocol\server-memory\dist`); caminho relativo resolve contra essa pasta, não contra o repositório nem contra o perfil do usuário |
+
+`MEMORY_FILE_PATH` relativo é a falha que já custou uma sessão: a escrita morre com
+`ENOENT ...\dist\.agents\memory.lock` e a leitura devolve grafo vazio, como se a memória nunca
+tivesse sido usada. **Grafo vazio em projeto já executado é configuração errada, não grafo novo.**
+Corrigido o valor, reinicie o cliente ou reconecte o servidor: a especificação é lida na subida e a
+conexão em curso continua com o valor antigo, mesmo que o processo do servidor seja relançado.
+
+**O pacote respeita o caminho; a falha é do elo do cliente** (V, 2026-11-29 — sonda própria subindo
+`node …\server-memory\dist\index.js` por stdio e chamando `search_nodes("WYD")` e `read_graph`):
+
+| `MEMORY_FILE_PATH` no processo | `read_graph(observationLimit: 0)` |
+|---|---|
+| `C:\Users\Canta\wyd-memory.jsonl` (o do grafo) | **5** entidades e **4** relações |
+| caminho deliberadamente errado (`…\Temp\wyd-probe-errado\memory.jsonl`) | 0 entidades |
+| variável ausente | 0 entidades |
+
+O servidor lê exatamente o caminho que recebe e não tem fallback para o grafo do perfil: grafo vazio
+no cliente significa que a variável não chegou ao processo, não que o pacote ignore o caminho. Duas
+consequências práticas: `search_nodes("WYD")` **não** serve de sonda de configuração — ele casa nome,
+tipo e observação, e devolveu 3 das 5 entidades com o grafo inteiro carregado; a sonda é
+`read_graph(observationLimit: 0)`, que conta entidade e relação. E, no cliente do Freebuff, a
+especificação aprovada fica em `~/.freebuff/mcp.json` (`launchHash`, `manifestHash`, `generation`) e é
+distribuída aos processos filhos na subida do orquestrador: relançar só o servidor herda a antiga, e
+fechar a janela não troca o orquestrador — sair pelo ícone da bandeja (**Quit**) é o que o troca.
+
+**Diagnóstico fechado no lado do arquivo** (V, 2026-11-29): o grafo foi conferido sem passar pelo
+cliente — 9 linhas, 5 entidades e 4 relações, toda linha parseável, toda relação apontando entidade
+que existe, prefixos `projeto:`/`skills:`/`mcp:`/`issue:` presentes, nenhum texto de segredo, nenhum
+`.lock` vizinho e nenhum grafo concorrente no perfil (`~\memory.json`, `~\.agents\memory.json`) nem no
+pacote. O `mtime` do arquivo (11:17) é anterior ao último spawn do servidor (12:19), prova de que o
+processo em curso não leu nem gravou o grafo. Sobra uma única ação, e ela é do dono: **sair pelo Quit
+do ícone da bandeja, reabrir** e conferir com `read_graph(observationLimit: 0)` — 5 entidades e 4
+relações é o esperado.
+
+**Escrita provada na cópia** (V, 2026-11-29): a mesma sonda exercitou o caminho de gravação apontando
+`MEMORY_FILE_PATH` para uma **cópia** do grafo em `%TEMP%` (descartável, já removida), sem tocar no
+arquivo do projeto. `create_entities` de uma entidade de teste levou a cópia de 2.424 para 2.583 bytes
+e 10 linhas, `open_nodes` devolveu a entidade criada e `delete_entities` trouxe o arquivo de volta a
+2.424 bytes e 9 linhas — byte a byte igual ao original —, com `read_graph(observationLimit: 0)`
+fechando em 5 entidades e 4 relações. O `wyd-memory.jsonl` real ficou em 2.424 bytes, com o mesmo
+`mtime` antes e depois: **criar, reler e apagar funciona sem resíduo quando o caminho chega ao
+processo**. Do lado do arquivo não fica nada em aberto; o pendente é o elo do cliente (parágrafo
+acima). O real cresceu depois disso (2.467 bytes) nas correções das observações de branch e de faixa
+do gate, não por causa da sonda.
 
 ```json
 {
@@ -133,17 +194,32 @@ Também é configuração do cliente. O grafo é um arquivo `.jsonl` local, fora
     "server-memory": {
       "command": "npx",
       "args": ["-y", "@modelcontextprotocol/server-memory"],
-      "env": { "MEMORY_FILE_PATH": "<pasta-do-usuário>/wyd-memory.jsonl" }
+      "env": { "MEMORY_FILE_PATH": "C:\\Users\\Canta\\wyd-memory.jsonl" }
     }
   }
 }
 ```
 
-`MEMORY_FILE_PATH` fica em pasta do usuário (`%LOCALAPPDATA%` no Windows, `~/.local/share` no Linux),
-nunca em `planejamento-1.0.0/` nem em `.agents/memory/`: o arquivo é descartável e não versionado.
+Em outra máquina, troque o valor pelo perfil de quem executa; o que não pode é ser relativo.
 
-Ferramentas: `create_entities`, `add_observations`, `create_relations`, `search_nodes`, `open_nodes`
-e `read_graph` (caro — só quando precisar do grafo todo).
+**Dono do fato:** esta seção. `usar-memoria` e as demais páginas citam este caminho e este motivo; não
+repetem o valor (AGENTS.md §5.5).
+
+Ferramentas: `create_entities`, `add_observations`, `create_relations`, `search_nodes`, `open_nodes`,
+`read_graph` (caro — só quando precisar do grafo todo), `delete_entities`, `delete_observations` e
+`delete_relations`.
+
+Protocolo (`usar-memoria`), obrigatório em execução de issue:
+
+1. **Ler antes.** `search_nodes` com o sistema e a issue; `open_nodes` nos nomes exatos.
+2. **Nome estável.** `projeto:WYD`, `sistema:wyd-db`, `issue:243`, `pr:243`, `skill:executar-issue`,
+   `decisao:ADR-OPS-0010`. Nome por sessão cria duplicata.
+3. **Observação atômica com data e dono.**
+   `2026-11-29: skills unificadas em .agents/skills; dono do fluxo é ia-e-skills.md §4`.
+4. **Relação em voz ativa.** `create_relations` (`pertence a`, `bloqueia`, `substitui`).
+5. **Corrigir, não acumular.** Fato vencido: `delete_observations` na linha antiga e
+   `add_observations` na nova.
+6. **Gravar no fim.** Issue, PR, commit, checks, o que ficou aberto e o próximo passo.
 
 Exemplo — o que a sessão seguinte precisa para retomar `WYDOPS-F5`:
 
@@ -160,10 +236,6 @@ Exemplo — o que a sessão seguinte precisa para retomar `WYDOPS-F5`:
   }]
 }
 ```
-
-Depois, `create_relations` liga `WYDOPS-F5` a `wyd-ops` com `relationType` em voz ativa
-(`WYDOPS-F5 pertence a wyd-ops`). Na sessão seguinte, `open_nodes` com o nome exato devolve o mesmo
-contexto; `search_nodes` serve quando só se lembra parte do nome.
 
 Limite: observação não é fonte de verdade. Se a memória divergir da página, a página vence e a
 observação é corrigida; token, DSN, hash de jogador ou senha nunca entram como observação.
@@ -197,11 +269,78 @@ continuam no template; o conteúdo é conferido por pessoa na revisão do PR.
 
 - [ ] leu `AGENTS.md` §7, Etapa 2.1, e sabe que skill vem antes do edit;
 - [ ] conferiu que as skills cloud respondem a `cloud_read_skill` e que as de disco abrem em
-      `.agents/skills/` e `planejamento-1.0.0/wyd-db/skills/`;
+      `.agents/skills/comuns/` e `.agents/skills/wyd-<sistema>/`;
 - [ ] `search_mcp_tools` mostra `sequential-thinking` e `server-memory`; se faltar, configurou no
       cliente — não no repositório;
+- [ ] leu a memória no início e gravou o estado no fim (`usar-memoria`);
 - [ ] rodou `make gate-fast` antes do primeiro push (o `pre-push` já o executa);
 - [ ] preencheu a §4.4 no PR.
+
+### 4.6 Fonte única da skill de projeto (2026-11-29)
+
+A skill de projeto mora em `.agents/skills/` e é lida **do disco**, pelo roteador
+`.agents/skills/README.md`. O cloud guarda só a skill que **não existe no repositório** — hoje as 12
+genéricas, das quais 7 estão na lista fechada: `documentation-writer`,
+`finishing-a-development-branch`, `frontend-design`, `github-actions-docs`,
+`python-testing-patterns`, `skill-creator` e `writing-plans`.
+
+O motivo é medido: o espelho das 30 skills do repositório no cloud produziu **5 defeitos de
+transcrição em 22 gravações** em 2026-11-29 e **nenhum gate pode conferi-lo** — o cloud está fora do
+repositório, então a cópia divergiu em silêncio (4 divergências corrigidas, 5 nunca comparadas). Com
+duas fontes, o agente pode carregar a cópia velha no lugar do arquivo atual, e a transcrição manual
+não tem como ser verificada pelo projeto.
+
+O que decorre da regra:
+
+- skill nova do projeto nasce em `.agents/skills/` e **não** é copiada para o cloud;
+- corrigir skill é editar o `SKILL.md`, no mesmo PR que muda o comportamento, sem um segundo lugar
+  para atualizar;
+- se algum dia a skill precisar existir fora do repositório, a cópia tem de ser **gerada** do disco,
+  nunca transcrita à mão — hoje não existe gerador, e é por isso que o espelho manual foi abandonado;
+- a remoção dos 30 espelhos correu a 5 por rodada e **fechou em 2026-11-29**: **30 removidos** e
+  **0 restantes**; o cloud ficou só com as 12 genéricas, conferidas por `list` a cada rodada;
+- **skill nova de sistema entra na tabela dos carregadores no mesmo PR**: toda skill de disco fora da
+  lista fechada é recurso interno e precisa de linha em `Skill | Carregador nomeado` na §2.1 de
+  [`verificacao-de-skills-e-integracoes.md`](../planos/verificacao-de-skills-e-integracoes.md), senão
+  o gate `skills` reprova (`recursos_internos`, 2026-11-29). Sem carregador nomeado a skill existe no
+  disco e não chega a agente nenhum;
+- **skill cloud com recurso empacotado não se edita por `save`** (V, 2026-11-29, sonda em skill
+  descartável): `save` sem o campo `files` **substitui** a skill e deixa `resources` vazio — o arquivo
+  empacotado é apagado, não preservado. Vale para as 12 genéricas: `skill-creator` tem 17 arquivos
+  (`scripts/`, `agents/`, `references/`, `assets/`, `eval-viewer/`) e `excalidraw-diagram-generator`
+  tem 15. Regra que precisa ser cumprida pelo agente não mora nessas skills: mora aqui e no roteador
+  `.agents/skills/README.md`, que são versionados e o gate lê. Editar uma delas exige reenviar todos
+  os arquivos na mesma chamada ou usar a interface do produto.
+
+**Onde o `skill-creator` mora — decidida em 2026-11-29: A** (dono: `wyd-ops`, aceite do dono em
+2026-11-29): a skill fica no cloud, com os 17 arquivos dela, e a regra do projeto vive só aqui e no
+roteador. Nenhum arquivo é movido por esta decisão. Os motivos:
+
+1. o repositório não versiona ferramenta de terceiro: seriam ~100 KB de scripts Apache-2.0 para
+   carregar, atribuir e atualizar a cada versão do autor;
+2. cópia local somada à cópia cloud é exatamente o defeito que esta seção fechou — duas fontes, e a
+   velha vence em silêncio porque nenhum gate olha o cloud;
+3. a regra que o projeto precisa é de uma frase, e já tem onde ser lida **antes** de criar skill (o
+   roteador) e onde ser cobrada **depois** (`recursos_internos`).
+
+A alternativa B — casa no repositório em `.agents/skills/comuns/skill-creator/`, editável e coberta
+pelo gate — fica registrada como compatível e passa a valer se: (a) a skill precisar de instrução
+específica do WYD que não caiba em uma frase, ou (b) o uso offline ou no CI exigir a skill dentro do
+clone. Quando isso acontecer, a cópia entra no repositório e a versão cloud é apagada no mesmo ato —
+nunca as duas convivendo.
+
+**Leitura do `skill-creator` para espelhar (V, 2026-11-29, segunda tentativa): trunca.** As instruções
+(`SKILL.md`) vieram inteiras, do frontmatter `name: skill-creator` ao fecho "Good luck!"; dos **17**
+arquivos empacotados, **11** chegaram — e `scripts/improve_description.py` veio cortado no meio, dentro
+da string do prompt. **6** não chegaram: `scripts/package_skill.py`, `scripts/quick_validate.py`,
+`scripts/run_eval.py`, `scripts/run_loop.py`, `scripts/utils.py` e `scripts/__init__.py`. A leitura
+devolve a skill como documento único, então não existe pedido de arquivo isolado: o corte é por tamanho
+de resposta, não por erro, e a primeira tentativa parou no mesmo tipo de lugar. O espelho em
+`.agents/skills/comuns/skill-creator/` **só sai quando a skill for exportada em disco** (pasta local
+apontada ou clone com a skill) — daí a cópia é fiel, o gate `caminhos_citados` confere os caminhos e a
+§4.6 passa a apontar fonte única. Copiar os 11 recebidos está fora de questão: sem `run_loop.py`,
+`run_eval.py` e `utils.py`, que as instruções mandam executar, o espelho orientaria rodar comandos que
+não existem nele.
 
 ## 5. O que esta página não cobre
 

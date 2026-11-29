@@ -4,9 +4,9 @@
 > Público: arquitetura, `wyd-ops`, dono do produto e agentes
 > Dono: equipe do `wyd-ops`; aprovação de fronteira/contrato é da arquitetura
 > Base: `wyd-ops/auditoria-de-organizacao.md`; `wyd-ops/wyd-ops-1.0.0.md`; `docs/specs/requisitos.md`; `docs/roadmap/roadmap.md`; `docs/arquitetura/componentes.md`; `AGENTS.md` §5 e §9
-> Revisado em: 2026-11-26
+> Revisado em: 2026-11-29
 
-**Estado:** proposto (2026-11-26). Este é o único lugar onde uma lacuna do `wyd-ops` tem dono, impacto, estado e desbloqueio. Cada linha termina em `fechada` (com a evidência no repositório) ou `bloqueada` (com o item do pacote O1–O5 que a desbloqueia); nenhuma fica sem status. A criação deste arquivo fecha a lacuna de registro; não fecha fronteira, contrato, implementação ou decisão humana.
+**Estado:** proposto (2026-11-26). Este é o único lugar onde uma lacuna do `wyd-ops` tem dono, impacto, estado e desbloqueio. Cada linha termina em `fechada` (com a evidência no repositório) ou `bloqueada` (com o desbloqueio nomeado: item do pacote O1–O5 ou decisão do dono do sistema); nenhuma fica sem status. A criação deste arquivo fecha a lacuna de registro; não fecha fronteira, contrato, implementação ou decisão humana.
 
 ## 0. Como ler
 
@@ -24,9 +24,15 @@ Dono: `arquitetura` propõe; o dono do sistema aprova. Fechar lacuna sem o dono 
 | Organização e registro | 2 | 2 | 0 |
 | Fronteira e contratos (`OPS-03`, 5 decisões) | 1 | 1 | 0 |
 | Aplicação e operação | 2 | 1 | 1 |
-| **Total** | **5** | **4** | **1** |
+| Verificação de documentação | 1 | 1 | 0 |
+| **Total** | **6** | **5** | **1** |
 
-As cinco fecham assim: quatro com evidência em §5 e uma bloqueada com o desbloqueio nomeado em §4 — nenhuma fica sem status. Em 2026-11-25 o dono respondeu as cinco decisões de `OPS-03` e as duas de aplicação (`OPS-04`, `OPS-05`): `OPS-03.1`–`OPS-03.5` fecharam, `OPS-04` ficou adiada e `OPS-05` foi executada em 2026-11-26 (121 issues e board de 121 itens).
+Das seis, cinco fecham com evidência em §5 e uma fica bloqueada com o desbloqueio nomeado (`OPS-04`
+nos pacotes O1–O5 e fora O1–O5) — nenhuma fica sem status. `OPS-06` fechou em 2026-11-29 por decisão
+do dono do gate, com as seis formas restantes declaradas fora de escopo e o motivo de cada uma em
+`docs/devops/index.md`. Em 2026-11-25 o dono respondeu as cinco decisões de `OPS-03` e as duas de aplicação
+(`OPS-04`, `OPS-05`): `OPS-03.1`–`OPS-03.5` fecharam, `OPS-04` ficou adiada e `OPS-05` foi executada em
+2026-11-26 (121 issues e board de 121 itens).
 
 ## 2. Lacunas
 
@@ -37,6 +43,7 @@ As cinco fecham assim: quatro com evidência em §5 e uma bloqueada com o desblo
 | `OPS-03` | A fronteira e os contratos O1–O5 estão aprovados pelos donos e pelos consumidores? | contrato sem aprovação produz duas implementações incompatíveis; O4 e O5 ainda não tinham ADR | arquitetura + `wyd-ops` + donos consumidores | fechada (2026-11-26: `OPS-03.1`–`OPS-03.3` fechadas em 2026-11-25; `OPS-03.4` formalizada em `ADR-OPS-0011` e `OPS-03.5` no `ADR-OPS-0007` revisado; implementação continua em F4/OPS-04) |
 | `OPS-04` | A hospedagem de produção (`Q-OPS-2` = A) foi aplicada com provedor, contrato, VPS e backup? | a decisão escolheu VPS paga, mas nada foi provisionado; produção não existe | dono do produto + `wyd-ops` | bloqueada (2026-11-25: decisão registrada em `docs/proposta-decisoes-ops.md` §4/§6 e formalizada em `ADR-OPS-0002`; **em 2026-11-25 o dono adiou** provedor, região, backup e RPO/RTO para depois do primeiro deploy interno e informou que não há valores definidos; nada provisionado) |
 | `OPS-05` | A criação do board e das novas issues no GitHub foi autorizada? | o repositório já tem issues e milestones, mas criar board ou novas fatias é ato explícito | dono do produto | fechada (2026-11-26: 121 issues e 121 itens no board `WYD 1.0.0`, com 5 views e campos preenchidos; 10 `ADM` novas em #208–#217) |
+| `OPS-06` | As formas de citação de caminho que o gate `skills` não mede — nome sem crase, nome sem extensão, pasta, placeholder, caminho relativo à pasta do sistema e caminho absoluto de máquina — devem entrar na medida? | skill que aponta para arquivo inexistente mente para o agente, e hoje só a crase com duas ou mais partes ancorada em pasta de topo do repositório reprova; nas outras formas o caminho morto passa | `wyd-ops` | fechada (2026-11-29: decisão do dono do gate — as **seis** formas ficam **fora de escopo**, cada uma com o motivo de não ser conferível em `docs/devops/index.md` §"Citação de caminho em `SKILL.md` no domínio `skills`": pasta e placeholder não têm arquivo para conferir; caminho relativo à pasta do sistema não tem raiz única; caminho absoluto varia por máquina; nome sem crase se confunde com prosa; nome sem extensão não tem marca de arquivo. O que **é** medido — caminho com barra e nome solto com extensão de arquivo do repositório — tem a regra e as contagens na mesma seção) |
 
 ## 3. O que não é lacuna deste sistema
 
@@ -48,7 +55,7 @@ As cinco fecham assim: quatro com evidência em §5 e uma bloqueada com o desblo
 
 ## 4. Perguntas e recomendações consolidadas
 
-Esta seção é o **ledger de estado** dos itens que exigem decisão humana, aprovação ou credencial externa. Eles **não** são fechados por documentação. A coluna **Status** é a definitiva: `bloqueada` com o item do §7 do [pacote O1–O5](pacote-aprovacao-o1-o5.md) ou do [pacote fora de O1–O5](pacote-aprovacao-decisoes-fora-o1-o5.md) que a desbloqueia — toda entrada bloqueada tem a sua mensagem. Neste sistema, resta uma bloqueada (`OPS-04`); as cinco decisões de contrato e `OPS-05` fecharam. Os pacotes só organizam a leitura por dono e a [pauta canônica](pauta-de-decisoes-pendentes.md) reúne as **dez pendências abertas** com opções, recomendação e critério de pronto; esta seção registra o estado e não é um segundo registro de decisão.
+Esta seção é o **ledger de estado** dos itens que exigem decisão humana, aprovação ou credencial externa. Eles **não** são fechados por documentação. A coluna **Status** é a definitiva: `bloqueada` com o desbloqueio nomeado — item do §7 do [pacote O1–O5](pacote-aprovacao-o1-o5.md) ou do [pacote fora de O1–O5](pacote-aprovacao-decisoes-fora-o1-o5.md) quando o item é de contrato, decisão do dono do sistema quando não é. Neste sistema, resta uma bloqueada (`OPS-04`); as cinco decisões de contrato e `OPS-05` fecharam, `OPS-06` fechou em 2026-11-29 com as seis formas fora de escopo, e a cobertura da lista fechada de skills foi decidida em 2026-11-29 (`Q-SKILL-1`). Os pacotes só organizam a leitura por dono e a [pauta canônica](pauta-de-decisoes-pendentes.md) reúne as **dez pendências abertas** com opções, recomendação e critério de pronto; esta seção registra o estado e não é um segundo registro de decisão.
 
 | # | Item | Pergunta | Dono | Recomendação | ADR? | Lacuna | Status |
 |---:|---|---|---|---|---|---|---|
@@ -63,6 +70,7 @@ Esta seção é o **ledger de estado** dos itens que exigem decisão humana, apr
 | `Q-SERIE-1` | Série de migrations | Qual política para arquivos sem `down`? Opções e recomendação em `planejamento-1.0.0/wyd-db/migrations/serie-e-regras.md` §9 | arquitetura + `wyd-db` | Ler a recomendação e responder sim ou apontar objeção | **Sim** — política estrutural | — | **B decidida, implementada e provada em PG17 via `psql` em 2026-11-25**; a porta foi provada depois por `runner_pg` e `CAP-37` fechou |
 | `Q-SEP-1` | Separador/slug de migration | A resposta original A foi incompatível: `Slug` rejeita hífen interno em 26/28 slugs; alternativas revisadas em `serie-e-regras.md` §9.1 | arquitetura + `wyd-db` | Decidir A′/B′/C′ antes de renomear arquivo ou alterar parser | **Não** — escolha de compatibilidade/nomenclatura | — | **A′ decidida e aplicada em 2026-11-25**: 28 arquivos renomeados para `_`; todos parseiam; parser intacto |
 | `LNET-01`/`LBOT-03` | Medições | Autorizar a implementação mínima de servidor/bot e a execução da medição? | QA + `wyd-ops` | Executar `docs/planos/medicoes-lnet-01-lbot-03.md` no CI efêmero | **Não** — política já decidida; falta medição, não ADR | — | **autorizada em 2026-11-25** (opção A) — falta executar a medição; tarefa em `docs/planos/medicoes-lnet-01-lbot-03.md`, que depende do ambiente de `OPS-03.1`; [§7.3](pacote-aprovacao-decisoes-fora-o1-o5.md#73-qa-e-wyd-ops-lnet-01-e-lbot-03) (QA + `wyd-ops`) |
+| `Q-SKILL-1` | Cobertura da lista fechada de skills | A lista fica com 14 nomes e as 23 skills restantes viram recurso interno com carregador nomeado, ou a lista é ampliada para que a página peça a skill de sistema? | `wyd-ops` | Alternativa B: manter os 14 nomes, classificar as 23 como recurso interno e nomear quem as carrega, com o roteador como catálogo | **Não** — organização de skill, não arquitetura | — | **decidida em 2026-11-29: B** — 14 nomes mantidos; as 23 classificadas com carregador em `docs/planos/verificacao-de-skills-e-integracoes.md` §2.1, com conferência automática no gate `skills` (`recursos_internos`) desde 2026-11-29 |
 | `LCLI-02`/`LCLI-05` | Direitos | Há liberação para distribuir o cliente e para a classificação jurídica? | produto + revisão jurídica | Manter congelado até resposta do titular | **Não** — direito e contrato, não arquitetura | — | **autorizada em 2026-11-25** (opção A de cada bloco; pedido `Q-IP-1`/`Q-IP-2` aprovado para envio) — `LCLI-02` fechou em 2026-11-25 (lista com hash, manifesto e verificador); falta a evidência do titular para `LCLI-05`; [§7.4](pacote-aprovacao-decisoes-fora-o1-o5.md#74-juridico-lcli-02-e-lcli-05) (produto + jurídico); `LCLI-02`/`LCLI-05` em `planejamento-1.0.0/wyd-client/lacunas.md` §1 |
 
 ## 5. Evidência de fechamento
@@ -75,6 +83,7 @@ Esta seção é o **ledger de estado** dos itens que exigem decisão humana, apr
 | `OPS-03.4` | `ADR-OPS-0011` aceito, com inventário por classe, armazenamento e gatilhos de rotação; referências conferidas nos workflows | 2026-11-26 |
 | `OPS-03.5` | `ADR-OPS-0007` revisado com o contrato O5 (artefato, aprovação, rollback); staging/provedor em `OPS-04` | 2026-11-26 |
 | `OPS-05` | 121 issues e 121 itens no board `WYD 1.0.0`; 5 views; `Sistema`, `Status`, `Fase`, `Prioridade` e `Marco` medidos em `github-mapping.md` §7 | 2026-11-26 |
+| `OPS-06` | `docs/devops/index.md` §"Citação de caminho em `SKILL.md` no domínio `skills`": as seis formas fora de escopo com motivo, e o que o domínio mede hoje (caminho com barra e nome solto, em `skills.py`) | 2026-11-29 |
 
 ## 6. O que esta página não cobre
 

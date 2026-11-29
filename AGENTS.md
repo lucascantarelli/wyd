@@ -158,16 +158,22 @@ repete o comando.
 
 O agente carrega o que o projeto já definiu antes de escrever:
 
-1. **Skill da issue primeiro.** O `skill_principal` do formulário é o ponto de entrada; as skills do
-   projeto ficam em `.claude/skills`, `.agents/skills` ou `.freebuff/skills` e são lidas inteiras
-   (`SKILL.md` e os recursos que ele cita). Skill listada mas não carregada é defeito de execução.
-2. **MCP quando o trabalho é de raciocínio longo ou de memória.** `sequential-thinking` para plano com
-   muitas etapas e `server-memory` para o que precisa sobreviver à troca de sessão. Nenhum dos dois
-   substitui arquivo no repositório: decisão mora no planejamento, não na memória do servidor.
+1. **Skill da issue primeiro.** O `skill_principal` da página (ou do formulário) é o ponto de entrada;
+   as skills do projeto ficam em `.agents/skills/` — comuns em `comuns/`, de sistema em
+   `wyd-<sistema>/` — e são lidas inteiras (`SKILL.md` e os recursos que ele cita). O roteador é
+   `.agents/skills/README.md`. Skill listada mas não carregada é defeito de execução.
+2. **Memória e raciocínio vêm do MCP, não de arquivo.** Leia `server-memory` antes de executar e grave
+   o estado no fim (`usar-memoria`); use `sequential-thinking` para plano com várias etapas
+   (`pensar-em-etapas`). Nenhum dos dois substitui arquivo no repositório: decisão mora no
+   planejamento, não na memória do servidor.
 3. **Integração em vez de cópia.** Issue, PR, release, milestone e mensagem passam pelas integrações
    (GitHub, Slack) ou pelo `gh` já autenticado; o agente nunca cola conteúdo de issue à mão quando a
-   API responde.
-4. **Registro na entrega.** O PR registra skill, MCP e integração usados (seção própria do template);
+   API responde. O desfecho do run chega pelo job de notificação no Slack: leia o canal em vez de
+   inferir do `gh`.
+4. **Ciclo de issue em uma skill.** `executar-issue` cobre identificar a issue no GitHub, carregar as
+   skills, planejar, implementar, provar, documentar, abrir PR, acompanhar CI e Slack, revisar, fazer
+   merge e atualizar issue e board. Não recrie o fluxo por fora dela.
+5. **Registro na entrega.** O PR registra skill, MCP e integração usados (seção própria do template);
    sem esse registro a revisão não sabe se a regra foi aplicada.
 
 Não há gate que prove carga de skill — a prova é o registro no PR e o resultado no diff. Quem

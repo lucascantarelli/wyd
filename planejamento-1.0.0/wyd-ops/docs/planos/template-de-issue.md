@@ -82,27 +82,31 @@ A lista fechada e a distinção entre skill em disco e cloud estão em
 
 ## 3. Skills — lista fechada
 
-A lista tem doze nomes. O agente carrega a `skill_principal` **antes** de começar e só usa uma
-complementar quando a página declarar que ela é necessária.
+A lista tem quatorze nomes. O agente carrega a `skill_principal` **antes** de começar e só usa uma
+complementar quando a página declarar que ela é necessária. Skill comum mora em
+`.agents/skills/comuns/`, skill de sistema em `.agents/skills/wyd-<sistema>/`, e o roteador que diz
+qual carregar é `.agents/skills/README.md`.
 
 | Skill | Onde existe | Quando usar |
 |---|---|---|
-| `auditar-planejamento` | `.agents/skills/` (disco) | revisar página, contagem, ADR ou afirmação sem evidência |
+| `auditar-planejamento` | `.agents/skills/comuns/` (disco) | revisar página, contagem, ADR ou afirmação sem evidência |
 | `documentation-writer` | cloud skill do projeto | escrever ou reescrever documentação |
-| `escrever-migration` | `wyd-db/skills/` (disco do sistema) + cloud skill | migration da série `0001`–`0034` e a página dela |
+| `escrever-migration` | `.agents/skills/wyd-db/execution/` (disco) | arquivo da série de migrations e a página dele |
 | `finishing-a-development-branch` | cloud skill do projeto | fechar uma branch de implementação |
 | `frontend-design` | cloud skill do projeto | interface, tema ou experiência visual |
 | `github-actions-docs` | cloud skill do projeto | workflow, action, permissão, cache ou OIDC |
-| `implementar-issue` | `wyd-db/skills/` (disco do sistema) + cloud skill | executar uma issue de ponta a ponta |
-| `planejar-sistema` | `.agents/skills/` (disco) | abrir sistema, fronteira, requisitos ou fatia |
+| `executar-issue` | `.agents/skills/comuns/` (disco) | executar uma issue de ponta a ponta |
+| `planejar-sistema` | `.agents/skills/comuns/` (disco) | abrir sistema, fronteira, requisitos ou fatia |
+| `provar-mudanca` | `.agents/skills/comuns/` (disco) | provar mudança com teste no nível certo |
 | `python-testing-patterns` | cloud skill do projeto | teste Python, fixture ou mock |
-| `revisar-documentacao` | `wyd-db/skills/` (disco do sistema) + cloud skill | revisar página contra cabeçalho, marcação e o que reprova |
+| `revisar-documentacao` | `.agents/skills/wyd-db/review/` (disco) | revisar página contra cabeçalho, marcação e o que reprova |
+| `revisar-entrega` | `.agents/skills/comuns/` (disco) | revisar entrega antes do merge |
 | `skill-creator` | cloud skill do projeto | criar, revisar ou medir skill |
 | `writing-plans` | cloud skill do projeto | transformar decisão em plano executável |
 
-Duas skills existem em disco na raiz, três são skills de sistema do `wyd-db` (com `SKILL.md` em
-`planejamento-1.0.0/wyd-db/skills/` e cópia registrada como cloud skill) e sete são cloud skills do
-projeto; nenhuma página precisa repetir essa distinção. Skill fora desta lista reprova o gate.
+As skills em disco moram em `.agents/skills/` e as cloud são carregadas por `cloud_read_skill`;
+nenhuma página precisa repetir essa distinção. O inventário com caminho e verificação é de
+`verificacao-de-skills-e-integracoes.md` §2. Skill fora desta lista reprova o gate.
 
 **Uma lista, duas fontes.** A dona do valor é esta tabela. O campo `skill_principal` dos quatro
 formulários de `.github/ISSUE_TEMPLATE/` oferece exatamente estes nomes, e o gate `skills` compara as

@@ -4,7 +4,7 @@
 > Público: Desenvolvimento, operação, arquitetura e agentes
 > Dono: `wyd-ops`
 > Base: `.github/workflows/*`; `Makefile`; `docker-compose*.yml`; `wyd-docs/gate.sh`; ADRs `ADR-OPS-0003`–`0012`
-> Revisado em: 2026-11-28
+> Revisado em: 2026-11-29
 
 **Estado:** aceito (2026-11-26; política de dependências e de pin medida em 2026-11-27; sentinelas agendadas fechadas em 2026-11-27) — F0 + F1 implementados; F2 com imagem publicada, atestados e rollback reproduzido (runtime nginx ainda pendente); F3 pendente; F4 com as duas sentinelas agendadas no ar e métricas/relatório semanal pendentes; F5 com rulesets, allowlist e ADR-OPS-0012 aplicados. Nenhum deploy de produção existe. Esta página absorveu o antigo `plano-ci-real.md`, removido em 2026-11-26; a história não é mantida em paralelo.
 
@@ -67,12 +67,103 @@ marca o isenta; dali em diante vale o contexto — a frase chamar de workflow ou
 aberta. Ficam fora os YAML que não são workflow: os que resolvem para outro arquivo do repositório
 (`docker-compose*.yml`, `dependabot.yml`, os formulários de `.github/ISSUE_TEMPLATE/`,
 `.pre-commit-config.yaml`) e os que não têm arquivo versionado e são de outra natureza (`mkdocs.yml`,
-`compose.yaml`). A medição de 2026-11-29 fecha em **6** workflows, **26** jobs, **217** citações de
-arquivo e **61** de job conferidas e **27** isentas por marca de registro (`então`, `removido`, `não
-existe`) ou por data na frase/seção — cada isenção sai em `--details`. A ampliação do contexto nesta
-data recuperou **105** citações de arquivo existente e **14** de workflow removido que a regra anterior
-descartava por a frase não trazer a palavra `workflow`. O domínio não valida YAML: quem reprova sintaxe
+`compose.yaml`). A medição de 2026-11-29, refeita nesta data em duas execuções (`gate fast` e
+`gate check workflows`), fecha em **6** workflows, **26** jobs, **211** citações de arquivo e **61** de
+job conferidas e **29** isentas por marca de registro (`então`, `removido`, `não existe`) ou por data na
+frase/seção — cada isenção sai em `--details`. Os números anteriores desta subseção (**217** citações de
+arquivo e **27** isentas) não se reproduzem na árvore atual e ficam substituídos por esta medição. Na
+passagem em que a ampliação de contexto entrou, ela recuperou **105** citações de arquivo existente e
+**14** de workflow removido que a regra anterior descartava por a frase não trazer a palavra
+`workflow`. O domínio não valida YAML: quem reprova sintaxe
 é o `actionlint` do `workflow-lint`.
+
+### Citação de caminho em `SKILL.md` no domínio `skills` (2026-11-29)
+
+O domínio `skills` também confere que todo caminho de arquivo citado em crase num `SKILL.md` existe no
+disco (`wyd-docs/gate/checks/skills.py`, `caminhos_citados`): caminho inexistente em skill é orientação
+podre, porque o agente lê a skill e procura arquivo que não está lá. Medição de 2026-11-29: **46**
+citações de caminho conferidas em **32** arquivos de IA, nenhum problema (eram **42** antes de
+`executar-issue` passar a citar o roteador, e **43** antes de os 12 nomes homônimos dos `SKILL.md`
+ganharem pasta ou placeholder explícito). O **nome solto** — arquivo citado em crase sem barra, como
+`plano-migrations.md` — passou a ser medido no mesmo dia, fechando a forma que `OPS-06` declarava em
+aberto (`nomes_soltos`): **45** citações resolvidas, **11** homônimas e **4** ausentes declaradas fora
+da medida, nenhum problema. O nome é resolvido no índice por arquivo da árvore; **sem nenhum arquivo
+com aquele nome, reprova** — é assim que página renomeada vira erro, em vez de ponteiro morto na prosa.
+
+A medida vale para **AGENTS.md e as páginas de `.agents/skills/`**, não só para `SKILL.md`: é o mesmo
+agente lendo o mesmo tipo de instrução. Duas ausências legítimas, contadas e não reprovadas: **homônimo**
+(`lacunas.md`, `SKILL.md`, `Cargo.toml`), que não tem alvo único sem contexto, e **ausência declarada no
+próprio item** — o trecho diz `não existe`, `planejado` ou `removido`, como em `mkdocs.yml` e
+`full-workflow.yml` no `AGENTS.md` §9. Nome ausente sem essa marca reprova, e a mensagem pede que o
+aviso seja escrito: citar arquivo que não existe é aceitável; citar sem dizer que não existe, não.
+
+Entra na medida a crase cujo conteúdo tem cara de caminho — duas ou mais partes separadas por `/`, com
+letra, número, `_`, `-` e `.` — e cujo primeiro segmento é uma pasta de topo do repositório
+(`.agents/`, `planejamento-1.0.0/`, `crates/`, `wyd-docs/`…); o caminho é conferido como
+`raiz/<citado>` e a falha sai em `arquivo:linha`. Skill que cita caminho morto mente para o agente.
+
+Ficam fora da medida, e por isso não reprovam nem contam:
+
+- **nome sem crase** e **nome sem extensão** (`Makefile`), que não se resolvem por nome de arquivo;
+- **nome solto com extensão que não é de arquivo do repositório** (`.bin`, `.lock`), como payload do
+  cliente e trava de runtime, e **nome homônimo**, contado no resumo;
+- **pasta** (termina em `/`), mesmo que ainda não exista: o planejamento prevê pasta antes de criá-la;
+- **placeholder** (`<crate>`, `NNNN_slug`, `*`, `...`), que não é caminho real;
+- **caminho relativo à pasta do sistema** (`docs/convencoes.md`), que não tem raiz única no repositório
+  — só entra quando o primeiro segmento é pasta de topo;
+- crase que não é só caminho (`arquivo.md §3`, com espaço) e **caminho absoluto de máquina** (`C:\…`),
+  que não são caminho relativo do repositório;
+- citação **fora de `SKILL.md`**: `AGENTS.md`, `README.md`, o roteador `.agents/skills/README.md` e os
+  demais `.md` das pastas de skill o domínio não lê.
+
+**Seis formas ficam fora de escopo, por decisão de 2026-11-29 registrada em `OPS-06`**
+([`lacunas.md`](../lacunas.md) §2), cada uma por um motivo que o arquivo não resolve:
+
+- **pasta** (`crates/`): o planejamento prevê pasta antes de existir, então não há arquivo para conferir;
+- **placeholder** (`NNNN_slug`, `<crate>`): é molde de nome, não caminho;
+- **caminho relativo à pasta do sistema** (`docs/convencoes.md`): não tem raiz única no repositório, e
+  resolver contra a pasta de cada skill seria inventar o contexto;
+- **caminho absoluto de máquina** (`C:\…`): varia por máquina e não promete arquivo no repositório;
+- **nome sem crase**: sem a marca, o mesmo texto é prosa comum, e a extração viraria adivinhação;
+- **nome sem extensão** (`Makefile`): palavra comum, sem marca que o distinga de vocabulário técnico.
+
+As duas formas que continuam **medidas** são caminho com barra ancorado em pasta de topo e nome solto
+com extensão de arquivo do repositório — a lacuna não deixa ponta aberta, deixa escopo declarado.
+
+### Tabela dos carregadores no domínio `skills` (2026-11-29)
+
+A alternativa B de `Q-SKILL-1` classificou as skills de disco fora da lista fechada como **recurso
+interno**, cada uma com carregador nomeado, e a tabela `Skill | Carregador nomeado` da §2.1 de
+[`verificacao-de-skills-e-integracoes.md`](../planos/verificacao-de-skills-e-integracoes.md) é a dona
+da classificação. O domínio confere essa tabela contra o disco em três direções
+(`wyd-docs/gate/checks/skills.py`, `recursos_internos`): nome classificado que não existe em
+`.agents/skills/` reprova; skill de disco fora da lista fechada e ausente da tabela reprova; linha
+sem carregador nomeado — ou com carregador que não é skill, nem de disco nem da lista fechada —
+reprova. A quarta direção é a que fecha o silêncio: **o carregador tem de citar a skill que carrega**,
+por nome ou apontando o roteador `.agents/skills/README.md`; carregador que não nomeia a skill é
+promessa, não caminho. Medição de 2026-11-29: **23** recursos internos conferidos com carregador
+citado, nenhum problema (os 18 pares sem citação foram corrigidos no mesmo dia), e o resumo do
+domínio imprime essa contagem.
+
+A regra não se cala por ausência do lado que ela confere: **página ausente reprova** (sem ela a
+classificação fica sem dono e a tabela não tem como ser conferida), e página presente sem a §2.1 ou
+sem a tabela `Skill | Carregador nomeado` também reprova. A **pasta `.agents/skills/` ausente não
+desliga nada**: o disco é lido como vazio e cada nome da tabela reprova por inexistente; só passa
+sem a pasta quem tem a tabela vazia — repositório sem skill de projeto, que não é o caso daqui.
+Ampliar a lista fechada (alternativa A) continua compatível, registrada em §2.1 da mesma página.
+
+### Catálogo do roteador no domínio `skills` (2026-11-29)
+
+O contrato do `.agents/skills/README.md` exige que a pasta de skill nova entre no roteador no mesmo
+commit, e até 2026-11-29 nada conferia: a exigência era promessa, e uma skill nova podia entrar no
+disco sem estar no catálogo que o agente lê antes de escolher. O domínio passou a conferir
+(`wyd-docs/gate/checks/skills.py`, `roteador`): toda skill em disco tem linha no roteador, toda linha
+aponta o `SKILL.md` da skill que nomeia e nenhum link é órfão. Três reprovações: skill em disco sem
+linha; linha apontando arquivo inexistente; linha que leva a outra skill (o destino é a pasta de outro
+nome). Roteador ausente também reprova — sem catálogo a exigência não tem como ser conferida.
+
+Medição de 2026-11-29: **30** skills em disco e **30** linhas no roteador, nenhuma divergência nos dois
+sentidos; o resumo do domínio passou a imprimir `30 skill(s) no roteador`.
 
 ## 3. Como rodar local
 

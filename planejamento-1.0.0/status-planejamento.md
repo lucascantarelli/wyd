@@ -4,7 +4,7 @@
 > Público: Produto, arquitetura, desenvolvimento e agentes
 > Dono: arquitetura (consolidação) — cada item tem dono próprio citado
 > Base: missão "Fechar todo o planejamento do projeto"; `AGENTS.md`; `planejamento-1.0.0/wyd-ops/auditoria-de-organizacao.md`
-> Revisado em: 2026-11-26
+> Revisado em: 2026-11-29
 
 **Estado:** **parcial** (2026-11-26). Relatório consolidado do planejamento; não substitui os documentos donos. O planejamento **não está fechado**: quatro itens da §2 seguem `Parcial`, um segue `Contínuo` e dois são `N/A`; o mapeamento do GitHub e a verificação automatizada de skills fecharam em 2026-11-26 (§14). O que falta deixou de ser pergunta de desenho: é execução, implementação ou terceiro. A lista está na §9.
 
@@ -25,8 +25,8 @@
 | 4 | Documentação detalhada por módulo | Feito | `docs/arquitetura/componentes.md` em 12 sistemas (o `wyd-db` usa `componentes-c4.md`) + `docs/modulos.md` em 6 sistemas; os 7 restantes usam `componentes.md` como documento de módulo, sem duplicar `modulos.md` |
 | 5 | Docs organizados, limpos, padronizados, sem redundância | Feito | gate valida links/âncoras/censos; o gate de links (`wyd-docs/gate/checks/links.py`) confere link, âncora e navegação lateral das **500 páginas montadas**; não publica razão de alcançáveis, então esta célula não afirma percentual; índice local de ADR alinhado ao estado `aceito` |
 | 6 | Projeto organizado e mapeado no GitHub | Feito | `.github/ISSUE_TEMPLATE/*`, `pull_request_template.md`, workflows; **121 issues** no repositório (40 `WYDDB`, 61 fatias, 10 lacunas e 10 `ADM` #208–#217) e **121 itens** no board `WYD 1.0.0` nº 10, com 5 views e todos os campos `Sistema`/`Status`/`Fase`/`Prioridade`/`Marco`; prova na §14 |
-| 7 | Padronização de issues (incl. skills a carregar) | Feito | `skill_principal` obrigatória em lista fechada de 12 skills nos 4 templates; `skills_complementares` opcional na mesma lista; a igualdade entre a §3 do template e os formulários é conferida pelo gate `skills` |
-| 8 | Uso das skills pelo agente | Feito (processo) | `.agents/skills/` (2) + cloud skills; `ia-e-skills.md` documenta quando carregar |
+| 7 | Padronização de issues (incl. skills a carregar) | Feito | `skill_principal` obrigatória em lista fechada de 14 skills nos 4 templates; `skills_complementares` opcional na mesma lista; `executar-issue` unifica a implementação e a entrega; a igualdade entre a §3 do template e os formulários é conferida pelo gate `skills` |
+| 8 | Uso das skills pelo agente | Feito (processo) | `.agents/skills/` (30: 7 comuns + 23 de sistema) é a fonte única; o cloud guarda só as 12 skills genéricas que não existem no repositório (`ia-e-skills.md` §4.6, 2026-11-29); `ia-e-skills.md` §4 documenta carga, memória e registro; `executar-issue` cobre o ciclo completo |
 | 9 | Planejar skills/docs/testes/código/integração/deploy/monitoramento/segurança | Feito | `plano-de-testes.md` nos 13 sistemas e `componentes.md` em 12 (o `wyd-db` usa `componentes-c4.md`); todos os 13 planos declaram CI, cobertura e monitoramento; `wyd-ops` cobre deploy/segurança; `ia-e-skills.md` |
 | 10 | Padrões de qualidade de código/testes/boas práticas/docs/segurança/monitoramento/deploy | Feito | documentado em `plano-de-testes.md` de 13 sistemas e `componentes.md` em 12 sistemas (o `wyd-db` usa `componentes-c4.md`); código só em `wyd-db` |
 | 11 | Todos os testes implementados, documentados e funcionando | Parcial | `wyd-db`: 19 testes locais (medido em 2026-11-25 no crate: 13 em `tests/sistema/sistema_pg.rs` + 6 em `src/dsn.rs`; contagem de código, fora do gate de docs); demais: 0 (planejados) |
@@ -44,7 +44,7 @@
 | 23 | Funcionalidades do cliente mapeadas e documentadas | Feito | `wyd-client/docs/specs/mapa-de-funcionalidades.md` + inventário |
 | 24 | Sistemas de jogo funcionando (guerras, mobs, …) | N/A (planejamento) | `wyd-core/docs/specs/catalogo-funcional.md` (mapa de fronteira) |
 | 25 | Documentação de planejamento organizada, números reais, indexada | Feito | gate verde; 500 páginas / 498 fontes / 54 aceito / 440 proposto / 0 sem linha de estado; link, âncora e navegação conferidos em todas as páginas montadas |
-| 26 | Skills do agente funcionando, documentadas, testadas, aprovadas | Feito | documentadas em `ia-e-skills.md` e no inventário; `wyd-docs/tests/test_skill_contract.py` compara a lista do gate, o template, os quatro formulários e as duas skills em disco; 4/4 verdes em 2026-11-26 (§14) |
+| 26 | Skills do agente funcionando, documentadas, testadas, aprovadas | Feito | documentadas em `ia-e-skills.md` e no inventário; `test_skill_contract.py` confere a lista do gate, os quatro formulários, o frontmatter de toda skill em disco e a ausência de duplicata; verde em 2026-11-29 |
 | 27 | Documentação atualizada, coerente, sem duplicidade/redundância/erros | Feito (gate) | gate de links/âncoras/censos verde; `componentes.md` é o documento de módulo dos sistemas sem `modulos.md`, sem página duplicada |
 | 28 | Documentação rigorosamente padronizada | Feito (gate) | cabeçalho de 5 linhas, `Estado` com data, links relativos e ADR local `aceito`; gate reprova link, âncora, navegação e sintaxe |
 | 29 | Remover arquivos obsoletos/revisões | Feito | `briefing-de-decisoes-1.0.0.md` removido e suas respostas apontadas para a pauta/lacunas; `wyd-ops/plano-ci-real.md` absorvido por `wyd-ops/docs/devops/index.md` e removido; `deprecated/` e `wyd-docs/.build/` seguem fora do versionamento; links e índices revisados |
@@ -141,7 +141,7 @@ perguntas consolidadas em `docs/lacunas.md` §4.
 
 | Item | Evidência concreta |
 |---|---|
-| Pastas reservadas completas | `planejamento-1.0.0/wyd-db/prompts/.gitkeep` e `planejamento-1.0.0/wyd-db/skills/.gitkeep` criados; `find planejamento-1.0.0 -type d -empty` retorna 0 |
+| Pastas reservadas completas | `planejamento-1.0.0/wyd-db/prompts/.gitkeep` e `planejamento-1.0.0/wyd-db/skills/.gitkeep` criados (a pasta de skills saiu do planejamento em 2026-11-29, para `.agents/skills/wyd-db/`); `find planejamento-1.0.0 -type d -empty` retorna 0 |
 | Links e navegação | `wyd-docs/gate/checks/links.py` confere link interno, âncora e navegação lateral em **500 páginas montadas**; a razão alcançáveis/total não é publicada por nenhum gate, então não há percentual nem contagem de órfãos nesta célula |
 | Índices de ADR coerentes | cada sistema que registra ADR mantém índice local com o estado e o link do arquivo; a contagem de aceitos é do índice global (`planejamento-1.0.0/wyd-ops/docs/arquitetura/adr/index.md` §2), que não é repetida aqui |
 | Issues com skill verificável | `skill_principal` obrigatória nos 4 templates, com 9 opções fechadas; `skills_complementares` opcional; lista conferida contra `.agents/skills` (2) e cloud skills (7) |
@@ -157,7 +157,7 @@ perguntas consolidadas em `docs/lacunas.md` §4.
 Medido no repositório: **111 páginas de issue** — 40 `WYDDB-nnn`, 61 fatias nos 11 sistemas e 10
 páginas `ADM-nn` no `wyd-admin` —, cada uma com cabeçalho de 5 linhas, `**Estado:**`, o campo
 `**Gate de verificação:**`, dependências, DoD observável, fora de escopo e bloco de skills
-(`skill_principal` + `skills_complementares`) na lista fechada de doze skills do
+(`skill_principal` + `skills_complementares`) na lista fechada de quatorze skills do
 `template-de-issue.md` §3. O inventário por sistema e a regra de numeração estão em
 `wyd-ops/docs/github-mapping.md` §7; os índices locais são o `docs/roadmap/index.md` de cada sistema
 (no `wyd-portal`, o `roadmap.md`). No GitHub existem **121** issues: as **40** `WYDDB-nnn`, as **61**

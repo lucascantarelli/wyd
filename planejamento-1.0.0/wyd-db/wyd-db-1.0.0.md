@@ -310,38 +310,29 @@ planejamento-1.0.0/wyd-db/
 │       ├── contrato.md                          ▲
 │       ├── sistema.md                           ▲
 │       └── capacidades.md                       ▲
-├── prompts/
-│   ├── README.md                                ▲
-│   ├── plan/
-│   │   ├── analise-de-requisito.md              ▲
-│   │   └── planejamento-de-issue.md             ▲
-│   ├── execution/
-│   │   ├── execucao-de-issue.md                 ▲
-│   │   └── escrita-de-migration.md              ▲
-│   ├── review/
-│   │   ├── revisao-de-codigo.md                 ▲
-│   │   └── revisao-de-documentacao.md           ▲
-│   └── test/
-│       ├── execucao-de-testes.md                ▲
-│       └── revisao-de-testes.md                 ▲
-└── skills/
+└── prompts/
     ├── README.md                                ▲
-    ├── plan/levantar-requisito/SKILL.md         ▲
-    ├── plan/planejar-onda/SKILL.md              ▲
-    ├── execution/implementar-issue/SKILL.md     ▲
-    ├── execution/escrever-migration/SKILL.md    ▲
-    ├── review/revisar-schema/SKILL.md           ▲
-    ├── review/revisar-documentacao/SKILL.md     ▲
-    ├── test/provar-schema/SKILL.md              ▲
-    └── test/provisionar-dados-de-teste/SKILL.md ▲
+    ├── plan/
+    │   ├── analise-de-requisito.md              ▲
+    │   └── planejamento-de-issue.md             ▲
+    ├── execution/
+    │   ├── execucao-de-issue.md                 ▲
+    │   └── escrita-de-migration.md              ▲
+    ├── review/
+    │   ├── revisao-de-codigo.md                 ▲
+    │   └── revisao-de-documentacao.md           ▲
+    └── test/
+        ├── execucao-de-testes.md                ▲
+        └── revisao-de-testes.md                 ▲
 ```
 
 **Totais do teto planejado** (a quebra medida corrente é a da nota “Medido agora”, abaixo): 1 plano diretor · 3 páginas de raiz em `docs/` · 17 em `arquitetura/` · 20 em
 `specs/` · 21 autorais + 109 de tabela em `dicionario-dados/` (escritas à mão, `M26`) · 10 em `planos/` · 42 em `roadmap/` ·
 11 em `guia-desenvolvedor/` · 8 em `guia-administrador/` · 7 em `guia-teste/` · **5** em
 `guia-documentacao/` (eram 8 até 2026-11-24, quando `Q-BLK-01` retirou três páginas que repetiam
-`convencoes.md`) · 36 em `migrations/` (2 páginas de seção + 34 de migration) · 59 em `src/` · 12 em `tests/` · 9 em `prompts/` · 9 em `skills/`
-→ **teto de páginas autorais + 109 de tabela + 1 dado de apoio**, mais este plano diretor.
+`convencoes.md`) · 36 em `migrations/` (2 páginas de seção + 34 de migration) · 59 em `src/` · 12 em `tests/` · 9 em `prompts/`
+→ **teto de páginas autorais + 109 de tabela + 1 dado de apoio**, mais este plano diretor. As skills
+do sistema saíram desta pasta em 2026-11-29 e vivem em `.agents/skills/wyd-db/`.
 
 **Fonte dos números (2026-11-18):** os totais que **derivam da série** — **109 páginas de tabela** (uma
 por tabela, escritas à mão desde `M26`) e **36 em `migrations/`** (2 páginas de seção + 34 arquivos) — são **planejados** e vêm de
@@ -1030,17 +1021,18 @@ parada**, **o que não fazer**, **como verificar a saída**.
 | `test/execucao-de-testes.md` | rodar a suíte e reportar com evidência |
 | `test/revisao-de-testes.md` | revisar teste novo contra `guia-teste/` |
 
-### 6.19 `skills/*/SKILL.md`
+### 6.19 Skills do sistema (`.agents/skills/wyd-db/`)
 
-Cada skill é uma pasta com `SKILL.md`, no mesmo formato: frontmatter (`name`, `description` em uma
-frase com gatilho), **quando usar**, **pré-requisitos**, **passos**, **como verificar**, **quando
-parar e perguntar**, **armadilhas**.
+As skills do `wyd-db` saíram de `planejamento-1.0.0/` em 2026-11-29: o dono delas é
+`.agents/skills/wyd-db/`, e a execução de issue é da skill comum `executar-issue`. Cada skill é uma
+pasta com `SKILL.md`, no mesmo formato: frontmatter (`name`, `description` em uma frase com gatilho),
+**quando usar**, **pré-requisitos**, **passos**, **como verificar**, **quando parar e perguntar**,
+**armadilhas**.
 
 | Skill | Entrega |
 |---|---|
 | `plan/levantar-requisito` | entrevista estruturada → `RF-DB`/`RN-DB` com critério de aceitação |
 | `plan/planejar-onda` | onda com arquivos, dependências e critério de pronto |
-| `execution/implementar-issue` | código + teste + doc do item, dentro do escopo da issue |
 | `execution/escrever-migration` | migration + página em `migrations/` + regeneração do dicionário |
 | `review/revisar-schema` | revisão de DDL contra `padroes-postgres.md` e `integridade-e-constraints.md` |
 | `review/revisar-documentacao` | revisão de página contra §3, §7 e §10 |

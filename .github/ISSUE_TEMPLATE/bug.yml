@@ -131,10 +131,12 @@ body:
         - finishing-a-development-branch
         - frontend-design
         - github-actions-docs
-        - implementar-issue
+        - executar-issue
         - planejar-sistema
+        - provar-mudanca
         - python-testing-patterns
         - revisar-documentacao
+        - revisar-entrega
         - skill-creator
         - writing-plans
     validations:

@@ -167,23 +167,17 @@ própria que `componentes.md` não responda.
 
 - Todo `docs/index.md` tem um **Mapa de páginas** que torna alcançável cada página de `docs/`; página
   nova entra no mapa da pasta e no índice, ou o gate de órfãos falha.
-- Os quatro templates de `.github/ISSUE_TEMPLATE/` exigem `skill_principal` em lista fechada. A lista
-  tem doze skills: `auditar-planejamento`, `documentation-writer`, `escrever-migration`,
-  `finishing-a-development-branch`, `frontend-design`, `github-actions-docs`, `implementar-issue`,
-  `planejar-sistema`, `python-testing-patterns`, `revisar-documentacao`, `skill-creator` e
-  `writing-plans`. Skill complementar é opcional e usa a mesma lista. Das doze, **duas existem em disco**
-  em `.agents/skills/` (`planejar-sistema` e `auditar-planejamento`); **sete são cloud skills do
-  projeto** (`documentation-writer`, `finishing-a-development-branch`, `frontend-design`,
-  `github-actions-docs`, `python-testing-patterns`, `skill-creator`, `writing-plans`), sem `SKILL.md` no
-  repositório; e **três são skills de sistema do `wyd-db`** (`escrever-migration`, `implementar-issue`,
-  `revisar-documentacao`), com `SKILL.md` em `planejamento-1.0.0/wyd-db/skills/` e cópia registrada como
-  cloud skill em 2026-11-27. Toda página de issue declara essa distinção no bloco de skills. O gate
-  `skills` lê a lista da §3 do template e a compara com o campo `skill_principal` dos quatro
-  formulários nas duas direções; a mesma lista valida o bloco `## Skills` das páginas, então skill
-  válida no formulário não pode reprovar a página.
-- As outras cinco skills de `planejamento-1.0.0/wyd-db/skills/` (`levantar-requisito`, `planejar-onda`,
-  `revisar-schema`, `provar-schema`, `provisionar-dados-de-teste`) são lidas pelo caminho, não entram na
-  lista fechada: elas só valem dentro do `wyd-db`, e o roteador de `skills/README.md` diz quando usar
+- Os quatro templates de `.github/ISSUE_TEMPLATE/` exigem `skill_principal` em lista fechada. A lista,
+  a distinção entre skill em disco e cloud e o dono do valor são da §3 de `template-de-issue.md`; esta
+  página não a republica. Skill complementar é opcional e usa a mesma lista. As skills em disco ficam
+  em `.agents/skills/`, com as comuns em `comuns/` (execução de issue, revisão, teste, memória,
+  raciocínio, auditoria e abertura de sistema) e as de sistema em `wyd-<sistema>/`; o roteador é
+  `.agents/skills/README.md`. O gate `skills` lê a lista da §3 do template e a compara com o campo
+  `skill_principal` dos quatro formulários nas duas direções; a mesma lista valida o bloco `## Skills`
+  das páginas, então skill válida no formulário não pode reprovar a página.
+- As skills de `wyd-db` que não entram na lista fechada (`levantar-requisito`, `planejar-onda`,
+  `revisar-schema`, `provar-schema`, `provisionar-dados-de-teste`) são lidas pelo caminho em
+  `.agents/skills/wyd-db/`: valem dentro do `wyd-db`, e o roteador de `skills/README.md` diz quando usar
   cada uma.
 - O gate confere a regra de dono com `wyd-docs/gate/checks/skills.py`: roadmap que nomeia a skill, citação
   que não resolve e página sem `**Dono do valor:**` reprovam com arquivo e linha.
@@ -315,7 +309,7 @@ ls .agents/skills
 | `.gitkeep` em projeto já implementado | Removido de `crates/*`, `wyd-ops/`, `wyd-docs/`, `wyd-portal/` e `.github/actions/`; mantido só em pasta reservada de §2.4. | `find`; `make layout`. |
 | Evidência de captura do cliente | `inventario-arvore-cliente.tsv` fica no sistema `wyd-client`; binário em `files/` ignorado. | `make layout`; `registro-do-cliente.md`. |
 | Evidência de depreciação | `wyd-ops/inventario-depreciacao.tsv` e `wyd-ops/docs/devops/evidencias-de-depreciacao.md`; mede toolchain, portal e scripts. | `make layout`; `make gate-fast`. |
-| `.agents/memory/` | Ignorado pelo git e pelo layout; não é doc publicável. | `.gitignore`; `make layout`. |
+| `.agents/memory/` | Removido em 2026-11-29; a memória é o grafo do MCP `server-memory`, fora do repositório, e não é doc publicável. | `git status`; `usar-memoria`. |
 
 ## 7. Decisões e perguntas abertas
 
