@@ -12,7 +12,7 @@
 
 | Workflow | Gatilho | Jobs | Check obrigatório |
 |---|---|---|---|
-| `ci.yml` | todo push/PR + agenda semanal (segunda, 06:00 UTC) | `fmt` (matriz 3 crates), `clippy+unit` (db e launcher em Ubuntu, signer em Ubuntu e Windows), `cobertura` (matriz: `wyd-db` informativa, `wyd-launcher` com o piso de linha do plano do crate), `esqueleto`, `scripts` (`node --test wyd-ops/tests/unitario/`), `gate-code`, `pg` (matriz `schema`, `reversibility`, `runner` com `postgres:17` por digest), `gate-db`, `verificar` (`gate-docs`), `analise` (audit/deny em cada crate), `portal` (npm audit do `wyd-portal`), `pinos`, `dependency-review` (PR), `workflow-lint` (actionlint), `gate-security`, `imagem-docs`, `imagem` (matriz `wyd-server`, `wyd-admin`, `wyd-portal`), `notificar resultado` | `gate-code`, `gate-db`, `gate-docs`, `gate-security` |
+| `ci.yml` | todo push/PR + agenda semanal (segunda, 06:00 UTC) | `fmt` (matriz 3 crates), `clippy+unit` (db e launcher em Ubuntu, signer em Ubuntu e Windows), `cobertura` (matriz: `wyd-db` informativa, `wyd-launcher` com o piso de linha do plano do crate), `esqueleto`, `scripts` (`node --test wyd-ops/tests/unitario/*.test.mjs`), `gate-code`, `pg` (matriz `schema`, `reversibility`, `runner` com `postgres:17` por digest), `gate-db`, `verificar` (`gate-docs`), `analise` (audit/deny em cada crate), `portal` (npm audit do `wyd-portal`), `pinos`, `dependency-review` (PR), `workflow-lint` (actionlint), `gate-security`, `imagem-docs`, `imagem` (matriz `wyd-server`, `wyd-admin`, `wyd-portal`), `notificar resultado` | `gate-code`, `gate-db`, `gate-docs`, `gate-security` |
 | `pages.yml` | push em `develop` + dispatch | `publicar`: `docs-check`, artefato do Pages e `deploy-pages` no ambiente `github-pages` | não (publicação, não gate) |
 | `code-stable.yml` | schedule diário + dispatch | testes de `wyd-db`, `wyd-ops-signer` e `wyd-launcher` com Rust `stable`; sinal não bloqueante | não |
 | `issue-status.yml` | issue aberta/rotulada/fechada/reaberta; PR aberto/ready/reaberto/sincronizado/editado/fechado; dispatch com `issue` ou `pr` | `sincronizar`: label `estado/*` + espelho no Project (exceção de `pull_request_target` escopada, ADR-OPS-0009/0012); `metadados`: `area/*` por caminho, `size/*` pelo diff e milestone herdado da issue fechada | não (automação, não gate) |
@@ -25,29 +25,60 @@ removido: era um stub com os mesmos gatilhos do CI real.
 
 ### Prova real do pacote 1A–11A (2026-11-26)
 
-- PR [#205](https://github.com/lucascantarelli/wyd/pull/205), squash em `0c4a612`: `gate-code`, `gate-db`, `gate-docs` e `gate-security` concluíram **success** na execução real do PR; CodeQL, GitGuardian e `docs-image` de PR também passaram.
+- PR [#205](https://github.com/lucascantarelli/wyd/pull/205), squash em `0c4a612`: `gate-code`, `gate-db`, `gate-docs` e `gate-security` concluíram **success** na execução real do PR; CodeQL, GitGuardian e o job de imagem de PR também passaram.
 - Job de imagem (então `docs-image`, hoje `imagem-docs`) em `develop`: run [`45827609542`](https://github.com/lucascantarelli/wyd/actions/runs/45827609542), commit `0c4a612`, **success** em 50 s; **naquela publicação**, `:SHA`, `:develop` e `:latest` apontaram para `sha256:462029e…`; o manifesto de atestação contém SPDX/SBOM e provenance SLSA v1; o smoke respondeu HTTP 200.
 - `code-stable`: run [`45828077654`](https://github.com/lucascantarelli/wyd/actions/runs/45828077654) (dispatch em `develop`), **success**; `wyd-db` e `wyd-ops-signer` concluíram com Rust `stable`.
 - Rollback real: `make rollback TAG=f271caab…` e `TAG=0c4a612a…` puxaram imagens publicadas e responderam HTTP 200, sem build da árvore; digests `sha256:f789081…` e `sha256:462029e…`.
-- Os logs dos runs recentes de `code`, `docs`, `docs-image`, `security`, `ci-db` e `code-stable` não contêm o aviso de Node 20 nem a SHA `ea165f8…`.
+- Os logs dos runs recentes dos então `code`, `docs`, `docs-image`, `security` e `ci-db` (hoje os jobs de `ci.yml`) e do `code-stable` não contêm o aviso de Node 20 nem a SHA `ea165f8…`.
 
-### Por que os workflows obrigatórios não têm filtro de caminho
+### Por que os gates não têm filtro de caminho
 
-Um check obrigatório filtrado por caminho fica em **Expected** em PR que não toca aquele caminho e bloqueia o merge para sempre. Por isso todo job de gate do `ci.yml` roda em todo PR; o custo é baixo em repositório público e o bloqueio eterno é pior. Os quatro agregadores estão aplicados nos rulesets de `develop` e `main` desde 2026-11-26; `strict` é `false` em `develop` e `true` em `main`.
+Os gates moram num arquivo só — `.github/workflows/ci.yml` — e nenhum usa `paths:`. Um check obrigatório filtrado por caminho fica em **Expected** em PR que não toca aquele caminho e bloqueia o merge para sempre. Por isso todo job de gate do `ci.yml` roda em todo PR; o custo é baixo em repositório público e o bloqueio eterno é pior. Os quatro agregadores estão aplicados nos rulesets de `develop` e `main` desde 2026-11-26; `strict` é `false` em `develop` e `true` em `main`.
 
 ## 2. O que cada gate prova
 
-- **`gate-code`**: formatação, lint `-D warnings`, testes unitários dos três crates e os contratos públicos de `migrate`/`provision` (`wyd-db --test contrato_api_migrate --test contrato_api_provision`), mais a suíte dos scripts Node (`node --test wyd-ops/tests/unitario/`, que reprova job deste workflow sem domínio); os três crates são portáveis — o núcleo do `wyd-launcher` é Rust puro, sem Tauri nem `cfg(windows)` —, e só o empacotamento NSIS futuro do launcher exigirá `windows-latest`. Cobertura é informativa em `wyd-db` (`D-02 = B`) e, desde 2026-11-27, bloqueante em `wyd-launcher` pelo piso de linha do plano do próprio crate; cada crate sobe `coverage-summary.txt` + `lcov.info` por 7 dias.
+- **`gate-code`**: formatação, lint `-D warnings`, testes unitários dos três crates e os contratos públicos de `migrate`/`provision` (`wyd-db --test contrato_api_migrate --test contrato_api_provision`), mais a suíte dos scripts Node (`node --test wyd-ops/tests/unitario/*.test.mjs`, que reprova job deste workflow sem domínio); os três crates são portáveis — o núcleo do `wyd-launcher` é Rust puro, sem Tauri nem `cfg(windows)` —, e só o empacotamento NSIS futuro do launcher exigirá `windows-latest`. Cobertura é informativa em `wyd-db` (`D-02 = B`) e, desde 2026-11-27, bloqueante em `wyd-launcher` pelo piso de linha do plano do próprio crate; cada crate sobe `coverage-summary.txt` + `lcov.info` por 7 dias.
 - **`gate-db`**: os três alvos PostgreSQL. `schema` aplica a série e roda `sistema_pg`; `reversibility` prova `up → down → up`; `runner` prova a porta `PgAdapter` e o advisory lock com `wyd_migrator` LOGIN.
 - **`gate-docs`**: `wyd-docs/gate.sh` — roda primeiro os testes unitários dos verificadores e depois o pacote `python -m gate` (skills, evidência de lacunas, montagem, build MkDocs, links/âncoras/navegação, contagens e censos). A saída é um resumo por domínio; `--json` é o contrato do agente (ADR-OPS-0010).
 - **`gate-security`**: `cargo audit` e `cargo deny` em cada crate; `npm audit --omit=dev --audit-level=high` no lockfile do `wyd-portal` (o audit completo roda informativo); `pinos` roda `wyd-ops/scripts/ci/check-pins.sh` — action sem SHA de 40 hex ou imagem de terceiro sem `@sha256:` reprova; em PR, `dependency-review` falha em severidade `high`; `workflow-lint` roda actionlint 1.7.12 em imagem por digest.
 - CodeQL continua em **default setup** do GitHub (actions, JS/TS, Python, Rust); não há workflow CodeQL duplicado.
 
+### Contrato de Node do job `scripts` (medido em 2026-11-28)
+
+O job `scripts` não fixa versão: usa o Node da imagem do runner, **24.22.3** em `ubuntu-26.04`
+(build `20261122.9`). Foi isso que derrubou o job do PR #243 — em 24.22.3 `node --test <diretório>`
+trata o diretório como arquivo de teste e falha com `Cannot find module .../wyd-ops/tests/unitario` sem
+rodar os 44 testes, enquanto 20.20.2 e 26.13.0 aceitam a mesma forma. A invocação passou a ser **por
+arquivo, com o glob expandido pelo shell** (`node --test wyd-ops/tests/unitario/*.test.mjs`), que roda
+44/44 em 20.20.2, 24.22.3 e 26.13.0. O glob entre aspas — o do próprio Node — não serve de contrato:
+passa em 24 e 26 e falha em 20.20.2 com `Could not find '...*.test.mjs'`. O contrato é o **Node 24 LTS
+do `ubuntu-latest`**: a suíte não usa nada além de `node:test` e nenhum job instala Node por action.
+
+### Domínio `workflows` do gate (2026-11-29)
+
+O `gate-docs` lê `.github/workflows/*.yml` no domínio `workflows`: mede o diretório — nome de cada
+arquivo, id de cada job e o `name:` exibido, sem expressão de matriz — e confere contra ele toda citação
+da documentação (`planejamento-1.0.0/`, `AGENTS.md` e `README.md`). Arquivo (`.github/workflows/<nome>`) e
+job agregador (`gate-*` citado como job, check ou ruleset) que não existem reprovam com `arquivo:linha`.
+Nome solto de arquivo que existe no diretório conta em qualquer frase (`o job `cobertura` do `ci.yml``),
+sem exigir a palavra `workflow`; nome que já saiu dele (`code.yml`, `full-workflow.yml`) entra quando a
+frase o trata como história (`então`, `antigo`, `removido`, `não existe`, `deixa de existir`) e a mesma
+marca o isenta; dali em diante vale o contexto — a frase chamar de workflow ou continuar enumeração
+aberta. Ficam fora os YAML que não são workflow: os que resolvem para outro arquivo do repositório
+(`docker-compose*.yml`, `dependabot.yml`, os formulários de `.github/ISSUE_TEMPLATE/`,
+`.pre-commit-config.yaml`) e os que não têm arquivo versionado e são de outra natureza (`mkdocs.yml`,
+`compose.yaml`). A medição de 2026-11-29 fecha em **6** workflows, **26** jobs, **217** citações de
+arquivo e **61** de job conferidas e **27** isentas por marca de registro (`então`, `removido`, `não
+existe`) ou por data na frase/seção — cada isenção sai em `--details`. A ampliação do contexto nesta
+data recuperou **105** citações de arquivo existente e **14** de workflow removido que a regra anterior
+descartava por a frase não trazer a palavra `workflow`. O domínio não valida YAML: quem reprova sintaxe
+é o `actionlint` do `workflow-lint`.
+
 ## 3. Como rodar local
 
 ```bash
 make gate        # mesmo gate do CI, dentro da imagem :gate (testes + gate full)
-make gate-fast   # checks nativos (layout, alvos, capacidades, skills, lacunas, contagens, censos, hoje), sem Docker/MkDocs
+make gate-fast   # checks nativos (layout, alvos, capacidades, skills, lacunas, contagens, censos, hoje, workflows), sem Docker/MkDocs
 make test-gate   # atalho isolado para os testes de fixture dos verificadores
 make fmt         # cargo fmt --check nos três crates
 make lint        # cargo clippy -D warnings nos três crates
@@ -112,6 +143,7 @@ No CI, `wyd-ops/scripts/ci/db-prepare.sh` cria os papéis e `wyd-ops/scripts/ci/
 | `wyd-docs/gate/checks/lacunas.py` | Python | evidência de lacuna e placar | raiz |
 | `wyd-docs/gate/checks/contagens.py` | Python | contagens publicadas | raiz |
 | `wyd-docs/gate/checks/censos.py` | Python | censo de fontes e atos | raiz |
+| `wyd-docs/gate/checks/workflows.py` | Python | workflow e job agregador citados × `.github/workflows/` | raiz |
 | `wyd-docs/gate/checks/skills.py` | Python | skills e páginas de issue | raiz |
 | `wyd-docs/tests/test_gate.py` | Python | testes de fixture das regras e do JSON | `python -m unittest discover -s tests` |
 | `wyd-docs/tests/fixtures.py` | Python | árvores mínimas de link, lacuna, contagem, censo e skills | importado pelos testes |
@@ -127,8 +159,8 @@ No CI, `wyd-ops/scripts/ci/db-prepare.sh` cria os papéis e `wyd-ops/scripts/ci/
 | `wyd-ops/scripts/notificacao/texto.mjs` | Node | Markdown do resumo e da linha do log | puro |
 | `wyd-ops/scripts/notificacao/slack.mjs` | Node | Block Kit, escape, fallback em Unicode e limites | puro; lança em payload inválido |
 | `wyd-ops/scripts/notificacao/workflow.mjs` | Node | motivo do job pulado, lido do `if:` do workflow | puro |
-| `wyd-ops/tests/unitario/sync-issue-status.test.mjs` | Node | regras da transição de estado | `node --test wyd-ops/tests/unitario/` |
-| `wyd-ops/tests/unitario/notificacao.test.mjs` | Node | modelo, render, escape, limites do Slack e domínio de cada job do `ci.yml` | `node --test wyd-ops/tests/unitario/` |
+| `wyd-ops/tests/unitario/sync-issue-status.test.mjs` | Node | regras da transição de estado | `node --test wyd-ops/tests/unitario/*.test.mjs` |
+| `wyd-ops/tests/unitario/notificacao.test.mjs` | Node | modelo, render, escape, limites do Slack e domínio de cada job do `ci.yml` | `node --test wyd-ops/tests/unitario/*.test.mjs` |
 
 Os composites de `.github/actions/` só instalam ferramentas e chamam esses arquivos; não duplicam regra. Um script novo fora deste mapa precisa de issue e dono.
 
@@ -144,7 +176,7 @@ sem rede: o aviso antigo tinha 150 linhas de bash que só passavam por `bash -n`
 | Recurso | Limite | Uso neste projeto |
 |---|---|---|
 | Runners padrão em repo público | gratuitos | todos os jobs |
-| Cache | 10 GB/repo, 7 dias por entrada | `rust-cache` por crate; pip via `setup-python`; Buildx `type=gha` com escopo `docs-image` |
+| Cache | 10 GB/repo, 7 dias por entrada | `rust-cache` por crate; pip via `setup-python`; Buildx `type=gha` com escopo `docs-image` (nome do job de então, mantido como chave do cache) |
 | Artefatos | 500 MB (Free), 90 dias padrão | cobertura: 2 arquivos por crate, 7 dias |
 | GHCR | imagem pública gratuita | `ghcr.io/lucascantarelli/wyd-docs` com SHA, `develop` e `latest` em `develop` |
 | CodeQL | incluído | default setup |
@@ -237,11 +269,14 @@ domínio de jobs e `O que fazer?`, **sem numeração** — o padrão das página
 - **Estado** — veredito, commit do **head do PR** com autor e assunto (a mensagem do commit de merge não
   informa e fica de fora), ref, evento, ator, issue fechada (`closingIssuesReferences`) e a contagem de
   jobs, sem o job de aviso;
-- **Métricas** — tempo de pipeline, consumo de runner e paralelismo com o significado colado no número;
-  lead time (proxy quando é `commit do PR → aviso`); falhas na amostra com o **N real** devolvido pela
-  branch (não um 30 fixo); MTTR (só `failure` e `timed_out` — `cancelled` não é incidente); runs verdes
-  dos últimos 7 dias (run concluído, não deploy) e cobertura por crate (`—` quando não há artefato, e
-  leitura quebrada não vira `0%`);
+- **Métricas** — tempo de pipeline (do primeiro job iniciado ao último concluído, **sem** o job do
+  aviso: a duração do run na API conta fila e aviso e é maior), soma dos jobs (relógio somado, não minuto
+  faturado) e paralelismo, cada um com o significado colado no número; lead time (proxy quando é `commit
+  do PR → aviso`); falhas na amostra com o **N real** devolvido pela branch (não um 30 fixo); falha →
+  próximo verde (intervalo da última falha que teve run verde depois — uma ocorrência, não média; só
+  `failure` e `timed_out`, `cancelled` não é incidente); verdes **na amostra** dentro de 7 dias (run
+  concluído, não deploy) e cobertura **de linha** por crate, com o escopo do `llvm-cov` ao lado (`wyd-db`
+  é `lib`) — `—` quando não há artefato, e leitura quebrada não vira `0%`;
 - **Domínios** — `Código`, `Banco de dados`, `Documentação`, `Segurança`, `Imagem` e `Publicação`, pelo
   prefixo do nome do job. Cada job aparece **uma vez**, com tempo, link no próprio nome e, quando pulado,
   o `if:` que o pulou;
@@ -264,7 +299,7 @@ A regra **um job por canal** é testada: antes o mesmo job aparecia em "mais len
 quando aparece duas vezes.
 
 São dois guardas, um para cada momento. Antes do merge, o job `scripts` roda
-`node --test wyd-ops/tests/unitario/`, e o teste lê os nomes de **todo workflow que publica o aviso**
+`node --test wyd-ops/tests/unitario/*.test.mjs`, e o teste lê os nomes de **todo workflow que publica o aviso**
 (`ci.yml`, `images.yml` e `code-stable.yml` — a lista sai do diretório, não de uma constante) e reprova o
 prefixo que não casaria com domínio nenhum. Não é só o `ci.yml`: `frescor das imagens base` e
 `stable / <crate>` reprovariam os runs semanal e diário deles. Depois do merge, o próprio relatório mostra o
@@ -285,18 +320,34 @@ explica.
 O `\n` literal que o bash produzia (`"*Ref*\n"` em aspas duplas entrega barra invertida + `n`) não
 existe mais: o texto é montado em template literal e o teste recusa barra invertida no texto do bloco.
 
+**Rótulos conferidos contra a API (2026-11-28, run `46164575173`).** O aviso publicado dizia `Tempo de
+pipeline 1m 31s`, `Consumo de runner 13m 47s`, `Falhas na amostra 1 de 7 (14%)`, `MTTR 27m 25s` e
+`Cobertura wyd-db 67,77% · wyd-launcher 92,48%`. Medido contra a API do próprio run: `run_started_at →
+updated_at` é **105s** (`1m 45s`), e os 91s publicados são a janela do primeiro job iniciado (`16:20:00`)
+ao último concluído antes do aviso (`16:21:31`) — o `notificar resultado` roda depois, em 9s, e a fila do
+runner ocupa os 2s restantes. A soma das durações é `836s` com o aviso e `827s` sem ele, o publicado;
+faturamento é outro número, porque o GitHub arredonda cada job para cima. O então `MTTR` de `27m 25s` é
+**uma** janela: fim do run `#100` (`11:34:10`) até o fim do `#101` (`12:01:35`), não uma média. A amostra
+são os runs concluídos do workflow na branch — **7** quando o aviso saiu, **8** agora, com 2 falhas
+(`25%`): o próprio run entra assim que conclui, então o denominador muda depois do aviso. A cobertura sai
+do artefato `cobertura-<crate>` **deste** run, arquivo `coverage-summary.txt`, coluna `Lines Cover` da
+linha `TOTAL`: 67,77% e 92,48% conferem, e o 67,77% é da `--lib` do `wyd-db`. Rótulo que não diga isso —
+`MTTR` médio, consumo faturado, run inteiro no relógio, cobertura do crate todo — promete mais do que o
+cálculo entrega e reprova na suíte.
+
 **Paridade com o aviso anterior (2026-11-28).** O mesmo run `46138711791` foi renderizado pelo aviso
 antigo (artefato `resultado-ci` do próprio run) e pelo CLI
 `node wyd-ops/scripts/notificacao/cli.mjs --run 46138711791 --repo lucascantarelli/wyd --dry-run`.
-Tempo de pipeline (`1m 26s`) e consumo (`13m 40s`) batem com o `Parede` e a `Σ Soma dos jobs` antigos:
+Tempo de pipeline (`1m 26s`) e soma dos jobs (então `Consumo de runner`, `13m 40s`) batem com o `Parede`
+e a `Σ Soma dos jobs` antigos:
 a diferença é de rótulo e de explicação, não de medição. O que mudou de fato: `Commit` passou do merge
 `1eab66b` para o head `f8e51d9`, agora com autor e assunto; `Lead time` passou a contar do commit do
 head e ficou marcado como proxy (a execução local às 11:25 UTC mediu `15m 44s`, contra `1m 36s` do
 merge — o valor cresce a cada minuto depois do run, e é isso que “proxy” avisa); a amostra foi de
 `2 de 16` para `2 de 17` e os verdes de `14` para `15` porque um run entrou na janela de 7 dias;
 `Cobertura` usa vírgula decimal; `Sem veredito na coleta` saiu da tabela e virou a coluna "o que
-conta" de `Jobs`; e o job pulado passou a dizer o `if:` que o pulou. `node --test
-wyd-ops/tests/unitario/` cobre modelo, render e limites do Slack com dado em memória.
+conta" de `Jobs`; e o job pulado passou a dizer o `if:` que o pulou. `node --test wyd-ops/tests/unitario/*.test.mjs`
+cobre modelo, render e limites do Slack com dado em memória.
 
 O job lê o secret `SLACK_CI_WEBHOOK` e o expõe como `SLACK_WEBHOOK_URL`. O secret é configurado em **Settings → Secrets and variables → Actions**. Sem ele, não há Slack, mas o run continua vermelho e o check bloqueia.
 
@@ -308,7 +359,7 @@ label `estado/*` em **uma** requisição `PUT /labels` — a troca é atômica d
 evento de label que ele mesmo gerou (autor `github-actions[bot]`) e espelha no campo `Status` do Project
 quando `PROJECT_TOKEN` existe. A tabela de eventos, as regras de não regressão e o que fazer sem o PAT
 estão em `github-mapping.md` §2.2 e `ADR-OPS-0009`; a regressão unitária roda com
-`node --test wyd-ops/tests/unitario/`.
+`node --test wyd-ops/tests/unitario/*.test.mjs`.
 
 **Por que o job `metadados` não aplicou nada no PR #243 (2026-11-28).** Não foi permissão nem filtro de
 caminho, e o script não tinha defeito: desde 2025-12-08 o GitHub lê o **workflow de
@@ -381,8 +432,8 @@ F2 depende de decisão sobre runtime (nginx) e de medir o build; F3 depende do f
 
 ## 12. Proposta de centralização do CI — veredito (2026-11-28)
 
-Revisão das propostas de reorganização do CI, com veredito por item. Medição de 2026-11-27: `code`
-103–138 s, `ci-db` 69–83 s, `security` 41–49 s, `docs` 29–44 s — o que estoura vem de `clippy+unit`
+Revisão das propostas de reorganização do CI, com veredito por item. Medição de 2026-11-27, dos então
+`code` 103–138 s, `ci-db` 69–83 s, `security` 41–49 s e `docs` 29–44 s — o que estoura vem de `clippy+unit`
 Windows (53 s) e `cobertura` (41 s), não da estrutura. Em 2026-11-28 o pipeline virou **um arquivo**
 (`.github/workflows/ci.yml`), com sete actions em `.github/actions/` e **um** job de aviso por run.
 

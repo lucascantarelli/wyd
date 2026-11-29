@@ -6,8 +6,10 @@
 //
 //   1. título: `PR #243 — <título>` quando há PR; sem PR, `<workflow> — <ref>`
 //   2. estado: veredito, commit, ref/evento/ator, issue e a contagem de jobs
-//   3. `## Métricas`: tempo (pipeline, consumo, paralelismo), lead time, amostra/MTTR/
-//      verdes e cobertura — números com o significado ao lado, sem tabela
+//   3. `## Métricas`: tempo (pipeline, soma dos jobs, paralelismo), lead time,
+//      amostra/falha→próximo verde/verdes e cobertura de linha — números com o
+//      significado ao lado, sem tabela; o rótulo diz o que o cálculo mede, não o
+//      que ele prometeria medir
 //   4. `### <domínio>`: cada job **uma vez**, com tempo e link no próprio nome
 //   5. `## O que fazer?`: a conclusão, sem repetir nome de job
 //
@@ -63,7 +65,9 @@ export function marcaDoJob(job) {
 
 export function coberturaEmTexto(cobertura) {
   if (!cobertura.length) return "—";
-  return cobertura.map((item) => `${item.crate} ${formatarPct(item.pct)}`).join(" · ");
+  return cobertura
+    .map((item) => `${item.crate} ${formatarPct(item.pct)}${item.escopo ? ` (${item.escopo})` : ""}`)
+    .join(" · ");
 }
 
 /** Linha única do job: nome (com log), tempo e a marca só quando foge do normal. */
@@ -161,18 +165,23 @@ export function markdown(modelo) {
   linhas.push("## Métricas");
   linhas.push("");
   linhas.push(
-    `⏱ **Tempo de pipeline** ${formatarDuracao(tempo.pipelineSegundos)} · 🔋 **Consumo de runner** ${formatarDuracao(tempo.consumoSegundos)} · ⚡ **Paralelismo** ${formatarParalelismo(tempo.paralelismo)}`,
+    `⏱ **Tempo de pipeline** ${formatarDuracao(tempo.pipelineSegundos)} · 🔋 **Soma dos jobs** ${formatarDuracao(tempo.consumoSegundos)} · ⚡ **Paralelismo** ${formatarParalelismo(tempo.paralelismo)}`,
   );
-  linhas.push("_Pipeline é o relógio do run; consumo é a soma das durações dos jobs._");
+  linhas.push(
+    "_Pipeline: do primeiro job iniciado ao último concluído, sem o job deste aviso — a duração do run na API conta a fila e o aviso, e por isso costuma ser maior. Soma dos jobs: relógio somado de máquina, não minuto faturado (o GitHub arredonda cada job para cima)._",
+  );
   if (dora.leadSegundos !== null) {
     const proxy = dora.leadProxy ? " (proxy: commit do PR → aviso)" : "";
     linhas.push(`🧭 **Lead time** ${formatarDuracao(dora.leadSegundos)} · \`${dora.leadCommit ?? "?"}\`${proxy}`);
   }
   const amostra = dora.amostra ? `${dora.falhas} de ${dora.amostra} (${formatarPct(dora.taxa)})` : "—";
   linhas.push(
-    `📉 **Falhas na amostra** ${amostra} · 🛠 **MTTR** ${formatarDuracao(dora.mttrSegundos)} · 🚀 **Runs verdes (7d)** ${dora.amostra ? dora.verdes7 : "—"}`,
+    `📉 **Falhas na amostra** ${amostra} · 🛠 **Falha → próximo verde** ${formatarDuracao(dora.mttrSegundos)} · 🚀 **Verdes na amostra (7d)** ${dora.amostra ? dora.verdes7 : "—"}`,
   );
-  linhas.push(`🧮 **Cobertura** ${coberturaEmTexto(cobertura)}`);
+  linhas.push(
+    "_Amostra: até 30 runs concluídos deste workflow na branch acima, contando este quando ele conclui; falha é só `failure` e `timed_out`. “Falha → próximo verde” é o intervalo desde a última falha que teve verde depois — uma ocorrência, não uma média._",
+  );
+  linhas.push(`🧮 **Cobertura de linha** ${coberturaEmTexto(cobertura)}`);
   if (dora.amostraEscopo === "padrão" && dora.amostraBranch) {
     linhas.push("");
     linhas.push(`_amostra de \`${dora.amostraBranch}\`, porque esta branch não tem histórico._`);
@@ -218,7 +227,7 @@ export function linhaDoAviso(modelo) {
   const partes = [
     `${jobs.total} jobs`,
     `pipeline ${formatarDuracao(tempo.pipelineSegundos)}`,
-    `consumo ${formatarDuracao(tempo.consumoSegundos)}`,
+    `soma dos jobs ${formatarDuracao(tempo.consumoSegundos)}`,
     `${jobs.falha} falha(s)`,
   ];
   if (dora.amostra) partes.push(`amostra ${dora.falhas}/${dora.amostra}`);

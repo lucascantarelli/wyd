@@ -38,7 +38,7 @@
 ## Comandos
 
 ```bash
-node --test wyd-ops/tests/unitario/
+node --test wyd-ops/tests/unitario/*.test.mjs   # arquivos, não o diretório (Node 24)
 docker compose --profile gate run --rm gate
 ```
 

@@ -186,8 +186,10 @@ export function montarModelo(dados, { agora = new Date(), jobDeAviso = JOB_DE_AV
     return r.conclusao === "success" && fim !== null && fim >= limiteVerde;
   }).length;
 
-  // MTTR é a última recuperação da amostra: falha seguida do primeiro sucesso
-  // posterior. Run cancelado não é incidente e fica de fora dos dois lados.
+  // "Falha → próximo verde" **não** é MTTR: é o intervalo da última falha da
+  // amostra até o primeiro run verde depois dela — uma ocorrência, não uma média,
+  // e a recuperação é de run, não de serviço. Run cancelado não é incidente e fica
+  // de fora dos dois lados; só `failure` e `timed_out` contam como falha.
   const ordenada = [...amostra].sort((a, b) => String(a.fim).localeCompare(String(b.fim)));
   let mttrSegundos = null;
   ordenada.forEach((runAmostra, indice) => {

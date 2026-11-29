@@ -128,18 +128,23 @@ export function payloadSlack(modelo) {
   // Métricas — tempo, DORA e cobertura, com o significado colado no número.
   const metricas = ["*Métricas*"];
   metricas.push(
-    `⏱ *Tempo de pipeline* ${formatarDuracao(tempo.pipelineSegundos)} · 🔋 *Consumo de runner* ${formatarDuracao(tempo.consumoSegundos)} · ⚡ *Paralelismo* ${formatarParalelismo(tempo.paralelismo)}`,
+    `⏱ *Tempo de pipeline* ${formatarDuracao(tempo.pipelineSegundos)} · 🔋 *Soma dos jobs* ${formatarDuracao(tempo.consumoSegundos)} · ⚡ *Paralelismo* ${formatarParalelismo(tempo.paralelismo)}`,
   );
-  metricas.push("_Pipeline é o relógio do run; consumo é a soma das durações dos jobs._");
+  metricas.push(
+    "_Pipeline: do primeiro job iniciado ao último concluído, sem o job deste aviso — a duração do run na API conta a fila e o aviso, e por isso costuma ser maior. Soma dos jobs: relógio somado de máquina, não minuto faturado (o GitHub arredonda cada job para cima)._"
+  );
   if (dora.leadSegundos !== null) {
     const proxy = dora.leadProxy ? " (proxy: commit do PR → aviso)" : "";
     metricas.push(`🧭 *Lead time* ${formatarDuracao(dora.leadSegundos)} · \`${dora.leadCommit ?? "?"}\`${proxy}`);
   }
   const amostra = dora.amostra ? `${dora.falhas} de ${dora.amostra} (${formatarPct(dora.taxa)})` : "—";
   metricas.push(
-    `📉 *Falhas na amostra* ${amostra} · 🛠 *MTTR* ${formatarDuracao(dora.mttrSegundos)} · 🚀 *Runs verdes (7d)* ${dora.amostra ? dora.verdes7 : "—"}`,
+    `📉 *Falhas na amostra* ${amostra} · 🛠 *Falha → próximo verde* ${formatarDuracao(dora.mttrSegundos)} · 🚀 *Verdes na amostra (7d)* ${dora.amostra ? dora.verdes7 : "—"}`,
   );
-  metricas.push(`🧮 *Cobertura* ${coberturaEmTexto(cobertura)}`);
+  metricas.push(
+    "_Amostra: até 30 runs concluídos deste workflow na branch acima, contando este quando ele conclui; falha é só failure e timed_out. “Falha → próximo verde” é o intervalo desde a última falha que teve verde depois — uma ocorrência, não uma média._"
+  );
+  metricas.push(`🧮 *Cobertura de linha* ${coberturaEmTexto(cobertura)}`);
   blocos.push(secao(metricas.join("\n")));
 
   // Domínios — a lista única.

@@ -42,7 +42,7 @@
 ## Comandos
 
 ```bash
-make gate-fast                 # ciclo curto: layout, alvos, skills, lacunas, contagens, censos, capacidades, hoje
+make gate-fast                 # ciclo curto: layout, alvos, skills, lacunas, contagens, censos, capacidades, hoje, workflows
 make gate                      # testes dos verificadores + build, links e todos os domínios
 make test-gate                 # atalho isolado para os testes de fixture
 cd wyd-docs && python -m gate fast --json

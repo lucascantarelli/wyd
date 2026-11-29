@@ -142,8 +142,13 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
+      # Arquivos por glob, não o diretório: desde `ubuntu-26.04` (build 20261122.9) a
+      # imagem do runner traz Node 24.22.3, e ali `node --test <diretório>` trata o
+      # diretório como arquivo de teste e falha com `Cannot find module
+      # .../wyd-ops/tests/unitario`. O glob é expandido pelo shell, então a mesma
+      # linha roda no Node 20, 24 e 26 (medido em 2026-11-28).
       - name: Testes dos scripts
-        run: node --test wyd-ops/tests/unitario/
+        run: node --test wyd-ops/tests/unitario/*.test.mjs
 
   # `wyd-db` continua informativo (decisão D-02 = B); o `wyd-launcher` aplica o piso
   # de 85% de linha que o plano dele promete (wyd-launcher/docs/planos/plano-de-testes.md
@@ -424,6 +429,8 @@ jobs:
             ${{ env.IMAGE }}:develop
             ${{ env.IMAGE }}:latest
           publicar: ${{ env.PUBLISH_IMAGE }}
+          # `docs-image` é o nome antigo do job (hoje `imagem-docs`); fica como chave
+          # do cache `type=gha` para não invalidar as entradas já publicadas.
           cache-scope: docs-image
           smoke-porta: "8000"
           smoke-caminho: /

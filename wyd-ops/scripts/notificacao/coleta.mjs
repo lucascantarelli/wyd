@@ -16,8 +16,18 @@ import { join } from "node:path";
 
 import { motivosPulados } from "./workflow.mjs";
 
-/** Crates cujo job publica o artefato `cobertura-<crate>`. */
-export const CRATES_COBERTURA = ["wyd-db", "wyd-launcher"];
+/**
+ * Crates cujo job publica o artefato `cobertura-<crate>`, com o escopo do
+ * `cargo llvm-cov` que gerou o número.
+ *
+ * O job de `wyd-db` roda `--lib`, então o percentual é da lib — não do crate
+ * inteiro com os três alvos PostgreSQL. Sem o escopo ao lado, o relatório
+ * prometeria uma cobertura que ninguém mediu.
+ */
+export const CRATES_COBERTURA = [
+  { crate: "wyd-db", escopo: "lib" },
+  { crate: "wyd-launcher", escopo: null },
+];
 
 /**
  * Pasta onde o `gh run download` despeja os artefatos de cobertura.
@@ -148,7 +158,7 @@ export function amostraDaBranch(repo, workflowId, branch, limite = 30) {
 /** Percentual de linha de cada crate, lido do `coverage-summary.txt` do artefato. */
 export function coberturaDoRun(repo, runId, destino, crates = CRATES_COBERTURA) {
   const encontrados = [];
-  for (const crate of crates) {
+  for (const { crate, escopo = null } of crates) {
     const pasta = join(destino, `cob-${crate}`);
     rmSync(pasta, { recursive: true, force: true });
     mkdirSync(pasta, { recursive: true });
@@ -165,7 +175,7 @@ export function coberturaDoRun(repo, runId, destino, crates = CRATES_COBERTURA) 
     if (!total) continue;
     const campos = total.trim().split(/\s+/);
     const pct = Number.parseFloat(String(campos[9] ?? "").replace("%", ""));
-    if (Number.isFinite(pct)) encontrados.push({ crate, pct });
+    if (Number.isFinite(pct)) encontrados.push({ crate, pct, escopo });
   }
   return encontrados;
 }

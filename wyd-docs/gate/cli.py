@@ -3,7 +3,7 @@
 Contrato:
 - `full` monta o site, verifica links e roda todos os domínios;
 - `fast` roda só os checks nativos (layout, alvos, skills, lacunas, contagens, censos,
-  capacidades, hoje);
+  capacidades, hoje, workflows);
 - `check` roda um ou mais domínios isolados.
 
 Sem `--json`, imprime uma linha por domínio com estado, tempo e resumo curto.
@@ -21,7 +21,18 @@ import sys
 import time
 from pathlib import Path
 
-from .checks import alvos, capacidades, censos, contagens, hoje, lacunas, layout, links, skills
+from .checks import (
+    alvos,
+    capacidades,
+    censos,
+    contagens,
+    hoje,
+    lacunas,
+    layout,
+    links,
+    skills,
+    workflows,
+)
 from .model import CheckResult
 from .workspace import Workspace
 
@@ -37,6 +48,7 @@ DOMINIOS = (
     "censos",
     "capacidades",
     "hoje",
+    "workflows",
 )
 
 
@@ -61,6 +73,8 @@ def _runner(nome: str, ws: Workspace, site: Path | None = None) -> CheckResult:
             resultado = capacidades.run(ws)
         elif nome == "hoje":
             resultado = hoje.run(ws)
+        elif nome == "workflows":
+            resultado = workflows.run(ws)
         else:
             raise ValueError(f"domínio desconhecido: {nome}")
     except (SystemExit, Exception) as erro:  # o gate nunca esconde uma falha de leitura
@@ -202,6 +216,7 @@ def main(argv: list[str] | None = None) -> int:
             "censos",
             "capacidades",
             "hoje",
+            "workflows",
         )
     else:
         dominios = DOMINIOS

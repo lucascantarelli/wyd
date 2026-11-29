@@ -32,7 +32,10 @@ gh run list --workflow=ci.yml --limit 3           # actionlint roda no CI, job `
 gh workflow view <arquivo> --yaml | head -40
 ```
 
-O `make gate-fast` **não** lê YAML de workflow: ele cobre layout, alvos, skills, lacunas, contagens e censos.
+O `make gate-fast` lê `.github/workflows/*.yml` no domínio `workflows`, mas só para conferir que todo
+workflow e job agregador citado na documentação existe; ele **não** valida a sintaxe do YAML — isso é do
+`actionlint`, no job `workflow-lint`. O resto do ciclo curto é layout, alvos, skills, lacunas, contagens,
+censos, capacidades e hoje.
 
 ## Quando parar e perguntar
 

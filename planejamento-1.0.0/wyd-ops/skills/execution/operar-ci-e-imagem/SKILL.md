@@ -34,7 +34,7 @@ description: Mexe em workflow, action composta, imagem GHCR ou rollback do WYD s
 ## Como verificar
 
 ```bash
-make gate-fast                                    # layout, alvos, capacidades, skills, lacunas, contagens, censos, hoje — sem Docker
+make gate-fast                                    # layout, alvos, capacidades, skills, lacunas, contagens, censos, hoje, workflows — sem Docker
 gh run list --workflow=ci.yml --limit 3           # actionlint roda aqui, no job `workflow-lint`
 gh run list --workflow=images.yml --limit 3
 curl -sI http://127.0.0.1:8080/ | head -1         # após subir a tag

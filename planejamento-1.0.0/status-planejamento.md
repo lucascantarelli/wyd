@@ -112,7 +112,7 @@ perguntas consolidadas em `docs/lacunas.md` §4.
    de D-06, não criar mais estrutura. Skill: `planejar-sistema`; `writing-plans` antes de tocar código.
 2. **Segredos e deploy** — valores de DSN/tokens só via secret do GitHub ou `.env` local; nunca em
    chat. Deploy/release/push exigem pedido explícito. Skill: `planejar-sistema`.
-3. **Imagem do site** — `docs-image` publicou em `develop` em 2026-11-26 (run `45827609542`), com `:SHA`/`:develop`/`:latest`, provenance/SBOM e smoke 200; `make rollback` foi provado com duas tags publicadas. Restam runtime nginx e produção (ver `wyd-ops/plano-imagem-e-compose-do-site.md`). Skill: `planejar-sistema`.
+3. **Imagem do site** — o então `docs-image` (hoje o job `imagem-docs` do `ci.yml`) publicou em `develop` em 2026-11-26 (run `45827609542`), com `:SHA`/`:develop`/`:latest`, provenance/SBOM e smoke 200; `make rollback` foi provado com duas tags publicadas. Restam runtime nginx e produção (ver `wyd-ops/plano-imagem-e-compose-do-site.md`). Skill: `planejar-sistema`.
 4. **Primeira fatia de código** — D-01 mantém `wyd-db` como foco; recomendação: `WYDDB-001`
    (baseline do crate) e, em paralelo, `WYDNET-001`. Skill: `planejar-sistema`.
 5. **Roadmaps de sistema** — `wyd-protocol` e `wyd-admin` têm roadmap com DoD após a segunda passada;
@@ -237,7 +237,7 @@ idempotente: o script consulta os títulos existentes antes de criar e a reexecu
 | Imagem publicada | run [`45827609542`](https://github.com/lucascantarelli/wyd/actions/runs/45827609542), commit `0c4a612`; naquela publicação, tags `:SHA`, `:develop` e `:latest`, digest `sha256:462029e…`; SBOM SPDX + provenance SLSA v1; smoke HTTP 200 | comprovado |
 | Sinal stable | run [`45828077654`](https://github.com/lucascantarelli/wyd/actions/runs/45828077654); `wyd-db` e `wyd-ops-signer` concluíram com Rust `stable` | comprovado |
 | Rollback | `make rollback TAG=f271caab…` e `TAG=0c4a612a…` puxaram as imagens do GHCR e responderam HTTP 200 sem build local | comprovado |
-| Node 20 | logs recentes de `code`, `docs`, `docs-image`, `security`, `ci-db` e `code-stable` sem o aviso nem a SHA `ea165f8…` | comprovado |
+| Node 20 | logs recentes dos então `code`, `docs`, `docs-image`, `security` e `ci-db`, e do `code-stable`, sem o aviso nem a SHA `ea165f8…` | comprovado |
 | Produção, `OPS-04`, `PROJECT_TOKEN` | provedor/VPS, backup, RPO/RTO e PAT continuam fora deste pacote; nenhum deploy de produção foi feito. `OPS-05` fechou em separado (§14) | pendente do dono |
 | Runtime nginx | F2 ainda usa o servidor Python atual; migração não foi decidida nem executada | pendente de decisão |
 
@@ -254,7 +254,7 @@ O PR foi integrado em `develop`; a publicação e o rollback acima usam o commit
 | `ADM-01`–`ADM-10` | páginas locais convertidas em issues #208–#217, com `area/wyd-admin`, `estado/proposta`, fase e corpo da página dona |
 | Título e estado | as 40 `WYDDB` receberam o prefixo `[tarefa] wyd-db:` e a label `estado/proposta`; a varredura final encontrou **0** títulos fora do formato e **0** issues sem label de estado |
 | Skills | `make test-gate`: 23 testes, 22 OK + 1 skip Windows; `test_skill_contract` 5/5: lista do gate = template, 4 formulários com as 9 skills de então (a lista tem doze desde 2026-11-27), 2 skills locais com frontmatter e PR template com registro da skill |
-| Entrega versionada | PR [#218](https://github.com/lucascantarelli/wyd/pull/218), squash [adcf018](https://github.com/lucascantarelli/wyd/commit/adcf01864d5b79a0d526adf41f319f48dc9ffed1) em `develop`; checks do PR e workflows pós-merge `code`, `ci-db`, `docs`, `docs-image` e `security` com conclusão **success** |
+| Entrega versionada | PR [#218](https://github.com/lucascantarelli/wyd/pull/218), squash [adcf018](https://github.com/lucascantarelli/wyd/commit/adcf01864d5b79a0d526adf41f319f48dc9ffed1) em `develop`; checks do PR e workflows pós-merge de então (`code`, `ci-db`, `docs`, `docs-image` e `security`; hoje `ci.yml` e `pages.yml`) com conclusão **success** |
 
 A importação usou as labels `area/*` como fonte de `Sistema`, `estado/bloqueada` e
 `estado/aguardando-decisao` como `Bloqueado`, e os marcos por sistema (`wyd-db` M2, `wyd-ops` M5, os

@@ -214,7 +214,7 @@ escopo.
   documentação em `wyd-docs/gate/` (Python). Composite não duplica regra: chama o script e falha se
   ele não existir.
 - **Gate em um ponto só.** Use `make gate-fast` no ciclo curto (layout, alvos, skills, lacunas, contagens,
-  censos, capacidades, hoje; não precisa de Docker/MkDocs), `make layout` para só a árvore e `make gate` para o
+  censos, capacidades, hoje, workflows; não precisa de Docker/MkDocs), `make layout` para só a árvore e `make gate` para o
   caminho completo do CI/container (build, links e todos os domínios). `cd wyd-docs && python -m gate fast --json` é o contrato
   legível por agente; `--details` abre os problemas. A decisão, os papéis de Python/Bash/Node e os
   caminhos locais vs CI estão em `planejamento-1.0.0/wyd-ops/docs/arquitetura/adr/adr-ops-0010-camada-unica-de-gate.md`.

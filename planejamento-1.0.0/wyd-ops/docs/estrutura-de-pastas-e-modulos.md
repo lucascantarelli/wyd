@@ -268,7 +268,7 @@ não rastreados), ignora só `deprecated/`, `target/`, `node_modules/`, `site/`,
 
 ```bash
 make layout          # só o layout, com a lista completa de desvios
-make gate-fast       # layout + skills + lacunas + contagens + censos (sem Docker/MkDocs)
+make gate-fast       # checks nativos, do layout ao workflows (sem Docker/MkDocs)
 make gate            # caminho completo do CI/container (build, links e todos os domínios)
 ```
 

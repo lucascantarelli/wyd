@@ -370,7 +370,7 @@ test("cobertura 0 vira ausência, não 0%", () => {
 
   const vazia = modelo({ cobertura: [{ crate: "wyd-db", pct: 0 }] });
   assert.deepEqual(vazia.cobertura, []);
-  assert.match(markdown(vazia), /🧮 \*\*Cobertura\*\* —/);
+  assert.match(markdown(vazia), /🧮 \*\*Cobertura de linha\*\* —/);
 });
 
 test("markdown abre com título, estado e Métricas, sem numeração", () => {
@@ -380,11 +380,18 @@ test("markdown abre com título, estado e Métricas, sem numeração", () => {
   assert.doesNotMatch(texto, /\d · (Resumo|Tempo|Entrega|Ação)/, "sem numeração de seção");
   assert.match(texto, /## Métricas/);
   assert.match(texto, /⏱ \*\*Tempo de pipeline\*\* 1m 14s/);
-  assert.match(texto, /🔋 \*\*Consumo de runner\*\* 3m 26s/);
-  assert.match(texto, /consumo é a soma das durações dos jobs/);
+  assert.match(texto, /🔋 \*\*Soma dos jobs\*\* 3m 26s/);
+  assert.match(texto, /não minuto faturado/);
   assert.match(texto, /⚡ \*\*Paralelismo\*\* 2,8×/);
   assert.match(texto, /📉 \*\*Falhas na amostra\*\* 1 de 4 \(25%\)/);
+  assert.match(texto, /🛠 \*\*Falha → próximo verde\*\* 20m 00s/);
+  assert.match(texto, /🚀 \*\*Verdes na amostra \(7d\)\*\* 2/);
+  assert.match(texto, /contando este quando ele conclui/, "a amostra conta o próprio run ao concluir");
   assert.match(texto, /commit do PR → aviso/);
+  // Rótulo que promete mais do que o cálculo entrega reprova aqui: MTTR é média de
+  // recuperação de serviço, e "consumo de runner" é minuto faturado — o relatório
+  // mede uma janela única de runs e a soma das durações.
+  assert.doesNotMatch(texto, /MTTR|Consumo de runner/);
   assert.match(texto, /## O que fazer\?/);
 });
 
@@ -403,7 +410,7 @@ test("markdown identifica PR, issue e autor quando existem e omite quando não",
 test("linha do log resume pipeline e consumo", () => {
   assert.equal(
     linhaDoAviso(modelo()),
-    "✅ ci Sucesso · chore/ci-centralizacao-proposta (5 jobs, pipeline 1m 14s, consumo 3m 26s, 0 falha(s), amostra 1/4)",
+    "✅ ci Sucesso · chore/ci-centralizacao-proposta (5 jobs, pipeline 1m 14s, soma dos jobs 3m 26s, 0 falha(s), amostra 1/4)",
   );
 });
 
@@ -419,7 +426,7 @@ test("payload do Slack escapa markup e separa as duas grandezas de tempo", () =>
   const textos = textosDoSlack(payload);
   assert.match(textos, /A &amp; B &lt;c&gt;/);
   assert.match(textos, /\*Tempo de pipeline\* 1m 14s/);
-  assert.match(textos, /\*Consumo de runner\* 3m 26s/);
+  assert.match(textos, /\*Soma dos jobs\* 3m 26s/);
 });
 
 test("payload do Slack leva PR no título, issue no estado e o motivo do pulo", () => {
@@ -436,7 +443,7 @@ test("título do Slack é o mesmo do relatório e não repete o corpo", () => {
   assert.ok(textoDoAviso(modelo({ pr: null })).startsWith("ci — "), "sem PR o título usa workflow e ref");
 
   const texto = textoDoAviso(modelo());
-  assert.doesNotMatch(texto, /pg \/ runner|Jobs|Cobertura|MTTR/, "o título não repete as seções");
+  assert.doesNotMatch(texto, /pg \/ runner|Jobs|Cobertura|Falha → próximo verde/, "o título não repete as seções");
 
   const longo = modelo({ pr: { ...dados().pr, titulo: "t".repeat(300) } });
   assert.equal(textoDoAviso(longo).length, LIMITES.cabecalho, "título longo é cortado no limite, não estoura o payload");
