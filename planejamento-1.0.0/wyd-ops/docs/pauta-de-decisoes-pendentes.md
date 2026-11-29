@@ -308,5 +308,8 @@ As perguntas abaixo são a forma curta de responder. Cada uma aponta para o item
 
 - Não cria issue, board, commit, push, deploy, ADR ou mensagem; nada foi enviado.
 - Não substitui o ledger nem os documentos donos: consolida a leitura e o critério de pronto.
-- Não reabre decisão já fechada (`OPS-03.1`–`OPS-03.5`, `D-06`, `Q-SERIE-1`, `Q-SEP-1`, `LCLI-02`).
+- Não reabre decisão já fechada (`OPS-03.1`–`OPS-03.5`, `D-06`, `Q-SERIE-1`, `Q-SEP-1`, `LCLI-02`,
+  `Q-SKILL-1` e `OPS-06`, as duas últimas de 2026-11-29).
+- Não mantém item fechado no índice: `OPS-06` fechou sem ter entrado nele, e o estado das duas está
+  em `docs/lacunas.md` §2 e §4 — esta página só registra que a decisão não volta.
 - Não inventa provedor, custo, RPO/RTO, limite, charset ou data; onde o dado não existe, o critério de pronto exige a medição.

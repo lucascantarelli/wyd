@@ -125,10 +125,12 @@ body:
         - finishing-a-development-branch
         - frontend-design
         - github-actions-docs
-        - implementar-issue
+        - executar-issue
         - planejar-sistema
+        - provar-mudanca
         - python-testing-patterns
         - revisar-documentacao
+        - revisar-entrega
         - skill-creator
         - writing-plans
     validations:
@@ -139,7 +141,7 @@ body:
     attributes:
       label: Skills complementares
       description: Opcional. Nomes da mesma lista fechada, um por linha, com o motivo.
-      placeholder: implementar-issue — executar de ponta a ponta; github-actions-docs — mexer no workflow
+      placeholder: executar-issue — executar de ponta a ponta; github-actions-docs — mexer no workflow
     validations:
       required: false
 

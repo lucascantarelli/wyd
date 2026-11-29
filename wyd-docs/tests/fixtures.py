@@ -26,6 +26,40 @@ LACUNA_SEM_EVIDENCIA = {
 }
 
 SKILLS_OK = {
+    "planejamento-1.0.0/wyd-ops/docs/planos/verificacao-de-skills-e-integracoes.md": """# Verificação — fixture
+
+### 2.1 Cobertura
+
+| Skill | Carregador nomeado |
+|---|---|
+
+## 3. Matriz
+""",
+    ".agents/skills/README.md": """# Skills — roteador
+
+| Tarefa | Skill |
+|---|---|
+| planejar | [`planejar-sistema`](comuns/planejar-sistema/SKILL.md) |
+| auditar | [`auditar-planejamento`](comuns/auditar-planejamento/SKILL.md) |
+""",
+    ".agents/skills/comuns/planejar-sistema/SKILL.md": """---
+name: planejar-sistema
+description: fixture do gate
+---
+
+# Planejar sistema
+
+Fixture.
+""",
+    ".agents/skills/comuns/auditar-planejamento/SKILL.md": """---
+name: auditar-planejamento
+description: fixture do gate
+---
+
+# Auditar planejamento
+
+Fixture.
+""",
     "planejamento-1.0.0/wyd-ops/docs/planos/template-de-issue.md": """# Template
 
 ## 3. Skills — lista fechada

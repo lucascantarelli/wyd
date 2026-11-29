@@ -189,7 +189,7 @@ explícita do time.
 - [x] Medir repositório, planejamento, GitHub e CI sem alterar nada.
 - [x] Reescrever `AGENTS.md` com hierarquia de fontes e invariantes.
 - [x] Registrar panorama neste arquivo.
-- [x] Criar memória de trabalho em `.agents/memory/estado-do-projeto.md`.
+- [x] Criar memória de trabalho — hoje no MCP `server-memory` (`usar-memoria`), sem arquivo no repositório.
 - [x] Criar skills `auditar-planejamento` e `planejar-sistema`, e o prompt de auditoria.
 
 **Gate:** um agente novo consegue dizer o que está planejado, o que é referência e o que é proibido
@@ -835,7 +835,7 @@ procura ali estão em §8.3 e na página autoritativa (`wyd-ops/docs/estrutura-d
 | migration SQL | `crates/wyd-db/migrations/` | `wyd-db` | **28** `.sql` (`0001`–`0034`, 6 seeds ausentes), aplicados do zero em 2026-11-24; as páginas continuam em `planejamento-1.0.0/wyd-db/migrations/*.md` |
 | segredo local | `.env` na raiz, ignorado | quem opera | existe; nunca lido nem versionado |
 | legado | `deprecated/`, ignorado pelo git | ninguém — é nível 4, referência | existe; nunca é fonte |
-| skills de agente | `.agents/skills/` | o time | existe; `.agents/memory/` é ignorado |
+| skills de agente | `.agents/skills/` | o time | existe, com comuns em `comuns/` e de sistema em `wyd-<sistema>/`; roteador em `.agents/skills/README.md`; memória no MCP `server-memory`, sem arquivo no repositório |
 
 Não existe `crates/wyd-client`, `crates/wyd-docs`, `crates/wyd-ops` nem `crates/wyd-portal`: esses
 quatro sistemas não são crate Rust — o cliente é artefato binário, o site é Python/MkDocs, o portal é

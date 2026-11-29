@@ -16,6 +16,8 @@ import os
 from pathlib import Path
 
 IGNORAR_DIR = {".git", "target", "node_modules", "site", ".build", "dist", "coverage"}
+# Pasta de legado e cliente baixado: só na raiz, e só para o índice completo por nome.
+IGNORAR_NA_RAIZ = {"deprecated", "wyd-client"}
 
 
 class Workspace:
@@ -28,6 +30,7 @@ class Workspace:
         self._existe: dict[Path, bool] = {}
         self._diretorio: dict[Path, bool] = {}
         self._indice: dict[str, Path] | None = None
+        self._indice_completo: dict[str, tuple[Path, ...]] | None = None
 
     def read(self, caminho: Path, errors: str = "strict") -> str:
         chave = (caminho, errors)
@@ -50,6 +53,19 @@ class Workspace:
         if caminho not in self._diretorio:
             self._diretorio[caminho] = caminho.is_dir()
         return self._diretorio[caminho]
+
+    def index_all(self) -> dict[str, tuple[Path, ...]]:
+        """Todos os caminhos de cada nome, para distinguir citação única de homônima."""
+        if self._indice_completo is None:
+            indice: dict[str, list[Path]] = {}
+            for pasta, subpastas, arquivos in os.walk(self.root):
+                atual = Path(pasta)
+                poda = IGNORAR_DIR | (IGNORAR_NA_RAIZ if atual == self.root else set())
+                subpastas[:] = [d for d in subpastas if d not in poda]
+                for nome in arquivos:
+                    indice.setdefault(nome, []).append(atual / nome)
+            self._indice_completo = {nome: tuple(c) for nome, c in indice.items()}
+        return self._indice_completo
 
     def index(self) -> dict[str, Path]:
         if self._indice is None:
