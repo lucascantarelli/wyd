@@ -20,11 +20,11 @@ lacuna, não renumera ID e não altera as contagens de `lacunas.md`.
 | Medida | Hoje | Fonte |
 |---|---|---|
 | lacunas do `wyd-db` | **39**: 0 abertas, 0 propostas, 36 fechadas, 3 externas (`A11`, `A20`, `M21`) | `lacunas.md` §1 |
-| páginas autorais de `docs/` | **144**: 143 com corpo, 0 escrevíveis, 0 de recorte, **1 bloqueada** (`planos/metricas.md`) | `proposta-paginas.md` §2–§6; §6.6.19 |
+| páginas autorais de `docs/` | **146**: 146 com corpo, 0 escrevíveis, 0 de recorte, **0 bloqueadas** | `proposta-paginas.md` §2–§6; §6.6.19 |
 | migrations por arquivo | **34**: 28 com página conferida e 1 rascunho (`0020`), **6 seeds bloqueados** | `migrations-checklist.md` §2 e §4 |
 | páginas de seção de `migrations/` | `index.md` e `serie-e-regras.md` escritos; `serie-e-regras.md` `aceito` em 2026-11-25 | `migrations/index.md`; `migrations/serie-e-regras.md`; `wyd-db-1.0.0.md` §11 |
 | aceite de página de migration | **28 de 28 escritas** `aceito` (2026-11-24: 27 na leva `migrations/`, `0002` desde 2026-11-20); as 6 de seed seguem por escrever | `proposta-decisoes-m33.md` §2 e §4; §6.6.31 |
-| aceite pendente no sistema | **138 atos**: **137** em `docs/` + **0** em `src/` + **1** em `migrations/` + **0** em `tests/` (12 de `tests/`, 37 de `src/` e 27 de `migrations/` aceitas em 2026-11-24; o `1` restante é o rascunho `0020-seed-world.md`) | §6.6.22.1, §6.6.27 e §6.6.31; censo do gate em 2026-11-27 |
+| aceite pendente no sistema | **140 atos**: **139** em `docs/` + **0** em `src/` + **1** em `migrations/` + **0** em `tests/` (12 de `tests/`, 37 de `src/` e 27 de `migrations/` aceitas em 2026-11-24; o `1` restante é o rascunho `0020-seed-world.md`) | §6.6.22.1, §6.6.27 e §6.6.31; censo do gate em 2026-11-29 |
 | decisões de retenção | **7 propostas, 7 resolvidas**, **0 abertas** (`Q-RET-5` por evidência; `Q-RET-1`, `Q-RET-2` e `Q-RET-4` pelo dono em 2026-11-23; `Q-RET-6` e `Q-RET-7` pelo dono em 2026-11-24; `Q-RET-3` pelo dono em 2026-11-24, opção A) | `proposta-retencao-pendente.md` §4 e §9 |
 | decisões de capacidade | **0 abertas**; `Q-CAP-1`, `Q-CAP-2` e `Q-CAP-3` decididas em 2026-11-23; a matriz de `Q-CAP-2` está aplicada na página | `proposta-decisoes-capacidade.md` §4 e §9 |
 | páginas de migration bloqueadas por dado | **6**: `0016`–`0018`, `0020`, `0023`, `0027` | `migrations-checklist.md` §3 |
@@ -37,7 +37,7 @@ lacuna, não renumera ID e não altera as contagens de `lacunas.md`.
 delas.
 
 **Fontes que não podem determinar prazo:** `migrations/serie-e-regras.md` foi escrita e aceita em
-2026-11-25, mas não fixa prazo de retenção; `planos/metricas.md` continua pendente de medição. Os seis
+2026-11-25, mas não fixa prazo de retenção; `planos/metricas.md` foi escrito em 2026-11-29 com o número medido; a medição de volume e latência segue pendente (`M20`). Os seis
 seeds estão nas migrations, mas não carregam prazo de retenção.
 
 ## 2. O que significa "fechar" nesta frente
@@ -47,7 +47,7 @@ Há dois limiares diferentes, e a fila não deve confundi-los:
 | Limiar | Critério verificável | O que ainda falta |
 |---|---|---|
 | **Decisão da frente** | nenhuma pergunta de retenção/capacidade sem resposta; nenhuma categoria `pendente` sem dono; nenhuma pendência do `wyd-db` dependendo de suposição | **0 `Q-RET` abertas**; 3 lacunas externas permanecem externas; `Q-DP-2/validação` continua pendente como validação separada |
-| **Documentação 1.0.0** | as 144 páginas de `docs/` escritas e `aceito`/`retirado`; 34 páginas de migration + `serie-e-regras`; `planos/metricas.md` medido; todos os links e gates verdes | 7 páginas bloqueadas; 6 seeds; `metricas.md`; aceite página a página |
+| **Documentação 1.0.0** | as 144 páginas do teto escritas e `aceito`/`retirado`; 34 páginas de migration + `serie-e-regras`; `planos/metricas.md` medido; todos os links e gates verdes | 0 páginas bloqueadas; 6 seeds; aceite página a página (144 do teto; 146 autorais com `modulos.md` e o ledger de decisões) |
 
 O primeiro limiar é o que esta rodada ataca. O segundo depende do primeiro e de execução da série;
 não pode ser declarado fechado só porque as decisões foram tomadas.
@@ -203,7 +203,7 @@ A foi tomada sem parecer.
 
 `Q-OPS-2` **saiu da lista de frentes abertas**: foi respondida em A (VPS paga com processo persistente e
 Compose) e registrada em `planejamento-1.0.0/wyd-ops/docs/proposta-decisoes-ops.md` §4/§6 e em
-`planejamento-1.0.0/wyd-ops/docs/index.md` §“Decisão de hospedagem”. A fonte dona diz que a decisão
+`wyd-docs/docs/sistemas/wyd-ops/index.md` §“Decisão de hospedagem”. A fonte dona diz que a decisão
 **não cria** VPS, contrato, rotina de backup, RPO/RTO nem página de operação. Por isso, o que ela removeu
 desta medição foi apenas a escolha de host; não removeu fornecedor, contrato, RPO/RTO nem as páginas de
 operação.
@@ -337,7 +337,7 @@ fila fica em **1**.
 
 | ID (caminho) | Bloqueio | Dono / marco | Desbloqueia |
 |---|---|---|---|
-| `planos/metricas.md` | número medido; `M20` só depois da série | arquitetura (`M20`, `P2`) | Onda 6; fechamento da documentação |
+| `planos/metricas.md` | página escrita; `M20` (volume) só depois da série | arquitetura (`M20`, `P2`) | Onda 6; fechamento da documentação |
 
 **Saíram desta fila depois da revisão de 2026-11-24:** `guia-desenvolvedor/pool-e-transacoes.md` e
 `specs/requisitos-nao-funcionais.md` no lote E (§6.6.18); `specs/rastreabilidade.md`,
@@ -349,15 +349,14 @@ pergunta: depende de `M20` executado.
 
 - `migrations/serie-e-regras.md` — 1 página de seção, 5ª onda; ver §4.3.
 - seis páginas de seed `0016`–`0018`, `0020`, `0023`, `0027` — 6 dos 34 arquivos; ver §4.2.
-- `planos/metricas.md` aparece nas duas listas por ser, ao mesmo tempo, página bloqueada e entrega de
-  decisão; não é contado duas vezes na fila de 19. `arquitetura/retencao-e-capacidade.md` já saiu da
-  fila: foi entregue como `proposto`, com volume pendente.
+- `planos/metricas.md` saiu das duas listas em 2026-11-29: foi escrito com o número medido e não é mais
+  bloqueio. `arquitetura/retencao-e-capacidade.md` já saíra da fila como `proposto`, com volume pendente.
 
 ## 6. Ordem recomendada (maior desbloqueio por sessão)
 
 **A fila vigente é a do §6.6.22 (lote I, 2026-11-24):** (1) aceite das **12** páginas de `tests/` — **12**
 atos; (2) aceite da leva `migrations/` — **27**; (3) as **40** issues em 3 lotes por onda; (4) leva `src/` —
-**37**; (5) leva `docs/` — **141** atos na medição de 2026-11-24 (**138** hoje no sistema: 137 em `docs/`
+**37**; (5) leva `docs/` — **141** atos na medição de 2026-11-24 (**139** hoje no sistema: 138 em `docs/`
 + 1 em `migrations/`, §6.6.22.1). Em paralelo: `Q-BLK-19` (dívida das 11 capacidades) e o dicionário
 `banco-catalogo.md`, este quando o PR de ferramentas for autorizado. O pacote `Q-BLK` está respondido até
 `Q-BLK-16`; naquele momento as quatro do lote I (`Q-BLK-17` a `Q-BLK-20`) seguiam abertas e **nenhuma
@@ -424,13 +423,13 @@ fecha, o que apenas prepara e o que continua dependendo de terceiro.
 | **`Q-DP-2/validação` + canal do titular** | **0 lacunas**; **1 tabela** (`person_consent`) e **1 tela** do portal; não libera dado real | **0 das 19** | nenhuma página; apenas a restrição de produção com PII real | parecer jurídico externo e canal do titular; a dispensa de parecer **não** é validação | não medido; contratação/apoio indisponível | **Não recomendada como foco** |
 | **`Q-RET-6/aplicação`** | **0 decisões novas**; aplica **11 tabelas** de mercado, **1 índice** por `read_at` e **1 job**; **0 páginas** ficam escrevíveis só com isto | **0 das 19** | política de mercado deixa de estar “pendente”; a retenção passa a ter execução | preservação legal do mercado e `wyd-ops`; `Q-OPS-2 = A` só escolheu o host | 2–4 h de índice/migration + 1 sessão de `wyd-ops` | **Execução, não foco** |
 | **`Q-RET-7/aplicação`** | **0 decisões novas**; **0 tabelas**; **2 páginas** (`backup-e-restore`, `recuperacao-de-desastre`) saem do bloqueio de política, mas **0 ficam escrevíveis** sem provedor/RPO/RTO; **1 rotina** | **2 das 23, apenas parciais** | política de backup deixa de estar “não decidida” | fornecedor/contrato, RPO/RTO, criptografia, ensaio de restore, jurídico da cópia e `wyd-ops` | 1 sessão + 1–2 sessões de operação; RPO/RTO não medido | **Não fecha sozinha** |
-| **Fechar as páginas de `docs/` bloqueadas** | **19 páginas** restantes na decisão (23 antes do lote A; **11** na medição de 2026-11-24 e **1** hoje — `planos/metricas.md`, `proposta-paginas.md` §6) são o alvo, mas **0 formam uma frente executável isolada**: 2 dependem de `Q-RET-7`, 2 de limiar/medição, 1 de matriz de atores, 2 de suíte, 1 de pool, 4 de documentação e 7 de série/produto | **19** (alvo) | nenhuma dependência comum; cada grupo tem bloqueio próprio | série aplicada, `M20`, produto/arquitetura, operação e `wyd-docs`; não há um único terceiro | escrita de 19 páginas, depois dos bloqueios; não medido | **Não é um ato único** |
+| **Fechar as páginas de `docs/` bloqueadas** | **19 páginas** restantes na decisão (23 antes do lote A; **11** na medição de 2026-11-24 e **0** desde 2026-11-29 — a última, `planos/metricas.md`, foi escrita —, `proposta-paginas.md` §6) são o alvo, mas **0 formam uma frente executável isolada**: 2 dependem de `Q-RET-7`, 2 de limiar/medição, 1 de matriz de atores, 2 de suíte, 1 de pool, 4 de documentação e 7 de série/produto | **19** (alvo) | nenhuma dependência comum; cada grupo tem bloqueio próprio | série aplicada, `M20`, produto/arquitetura, operação e `wyd-docs`; não há um único terceiro | escrita de 19 páginas, depois dos bloqueios; não medido | **Não é um ato único** |
 | **6 seeds de `wyd-db`** | **6 páginas de migration + 6 seeds**; **0 decisões**; nenhum valor pode ser inventado | **6** (alvo; **0 concluídas** e **1 rascunho** — `0020-seed-world.md`, 2026-11-27) | nada | cliente 7662 medido; 6–11 sessões + 2 h somadas de §4.2, sem fonte de dado | curadoria + escrita; não medido | **Incapaz sem terceiro** |
 | **`A11`, `A20`, `M21`** | **3 lacunas externas**: 1 captura do cliente, 1 implementação de MFA e 1 lista de telas; **0 páginas do `wyd-db`** | **0** | nenhuma dependência local | cliente 7662 e frente `wyd-portal`; o dono do banco não as fecha | não medido para `A11`; `A20`/`M21` são do portal | **Incapaz sem terceiro** |
 | **Aceite da série (`M33`) + `serie-e-regras`** | **1/28 páginas aceitas**; **34 atos** de aceite; **28 páginas de migration** já escritas; inicia `0001` e a onda A; **0 lacunas** | **0 das 19** | aceite e porta de entrada da série | nenhum terceiro; é ato do dono com revisão por par | 34 atos × 0,5–1 h = **17–34 h**, mais `serie-e-regras` | **Segunda opção** |
 | **Expandir propostas de outros sistemas** | **0–1 lacuna** alcançável (`LCLI-02`; `LCLI-03` é execução); **0 páginas do `wyd-db`** | **0** | nada além do próprio sistema | direitos do cliente (`LCLI-05`) e ficha assinada; não há pergunta de desenho isolada | baixo retorno; não medido | **Retorno marginal** |
 
-**Reauditoria de 2026-11-25.** `A20` e `M21` já têm a condição de saída cumprida do lado do planejamento: as telas e rotas do segundo fator (`/admin/seguranca`) e o mapa de 50 rotas do portal estão em `planejamento-1.0.0/wyd-portal/docs/arquitetura/rotas-e-permissoes.md`, com as fatias `WYDPOR-F0`–`F11`. O que falta nas duas é execução, não decisão nem documento. As três seguem `externa`: em 2026-11-25 o titular aceitou a recomendação de **não reclassificar** `A20`/`M21` até a execução, e `A11` continua externa de fato, porque depende da captura no cliente 7662.
+**Reauditoria de 2026-11-25.** `A20` e `M21` já têm a condição de saída cumprida do lado do planejamento: as telas e rotas do segundo fator (`/admin/seguranca`) e o mapa de 50 rotas do portal estão em `wyd-docs/docs/sistemas/wyd-portal/arquitetura/rotas-e-permissoes.md`, com as fatias `WYDPOR-F0`–`F11`. O que falta nas duas é execução, não decisão nem documento. As três seguem `externa`: em 2026-11-25 o titular aceitou a recomendação de **não reclassificar** `A20`/`M21` até a execução, e `A11` continua externa de fato, porque depende da captura no cliente 7662.
 
 **O que a tabela não conta como página destravada.** `Q-RET-6` não torna nenhuma das páginas bloqueadas
 escrevível sozinha: a página `planos/plano-de-manutencao.md` depende do conjunto de rotinas, não só
@@ -649,7 +648,7 @@ Pré-requisito e custo de cada item ficam no quadro acima, não se repetem nas s
 | — | `Q-BLK-13` **aprovada** | **0** | aprovada em A; as **12** páginas de `tests/` e a matriz `CAP-nn` estão escritas (§6.6.21) | `Q-BLK-12` = A | feito (1 sessão) |
 | — | `Q-BLK-14` **aprovada** | **0** | aprovada em A: 3 lotes por onda, o primeiro depois do aceite da 1ª leva; **0** issues criadas | aceite da 1ª leva | 1 sessão por lote |
 | — | `Q-BLK-15` **aprovada** | **0** | aprovada em A: **19** blocos `RF-DB-1xx` por domínio, na frente 4 | `Q-BLK-14` (ordem da frente 1) | 19 blocos |
-| **7** | `Q-BLK-16` — aceite do `wyd-db` ou outro sistema | **1** (`metricas`) | aprovada em A: aceite em 3 levas, a frente seguinte; é o único caminho para a série, `M20` e 144/144 | `Q-BLK-12`–`15` | **205** atos, 100–205 h |
+| **7** | `Q-BLK-16` — aceite do `wyd-db` ou outro sistema | **0** (`metricas` escrita em 2026-11-29) | aprovada em A: aceite em 3 levas, a frente seguinte; é o único caminho para a série, `M20` e 144/144 | `Q-BLK-12`–`15` | **205** atos, 100–205 h |
 | **8** | `Q-BLK-17` — por onde começa a leva de aceite: `tests/` ou `migrations/` | **0** | **respondida** em A pela execução em 2026-11-24: a leva 1 começou por `tests/` e as 12 páginas foram aceitas (§6.6.23); custo realizado: **12** atos | nenhum | feito |
 | **9** | `Q-BLK-18` — página de teste aceita libera código, ou o código espera a issue | **0** | **respondida** em A pelo dono em 2026-11-24: o aceite libera o código; as 37 de `src/` foram aceitas e `dsn.rs` nasceu (§6.6.27); custo realizado: **37** atos | `Q-BLK-17` (resolvida) | feito |
 | **10** | `Q-BLK-19` — como sai a dívida das 11 capacidades sem requisito | **0** | **respondida** em A pelo dono em 2026-11-24: 6 `RNF-DB-008`–`013`, um por gate; as 11 capacidades repontadas e a dívida zerada (§6.6.28); custo realizado: **6** blocos | `Q-BLK-17` (resolvida) | feito |
@@ -707,7 +706,7 @@ Evidência medida no worktree:
   do site, que o projeto decidiu **não ter**: `convencoes.md` §Diagramas (linha 269) condiciona o fence
   `mermaid` ao “config do site”, item da frente `wyd-docs` (`EXT`); `AGENTS.md` §9 diz “sem `mkdocs.yml` …
   Não crie `mkdocs.yml`”; `lacunas.md` `D-B` (linha 435) manda não recriar config de site no diretório de
-  planejamento. A montagem é `wyd-docs/preparar.py`, citado **sem caminho** em `convencoes.md` §Recursos do
+  planejamento. A montagem é `wyd-ops/src/wyd_ops/docs/build.py`, citado **sem caminho** em `convencoes.md` §Recursos do
   site;
 - `imagens-e-evidencias` é a única das quatro **sem** seção equivalente: peso, formato, texto alternativo e
   “o que nunca aparece na captura” não estão em `convencoes.md` (zero ocorrências de “imagem”, “alternativ”
@@ -1345,7 +1344,7 @@ Esta não vira pergunta: nenhuma resposta do dono cria o dado que falta.
 
 | Página | Por que não é pergunta | O que falta | Dono |
 |---|---|---|---|
-| `planos/metricas.md` | o número **medido** só existe depois da série aplicada (`M20`); decidir antes seria inventar medição | série executada + aceite `M33` + 1 sessão de medição | arquitetura + operação |
+| `planos/metricas.md` | página escrita em 2026-11-29; o número de **produção** só existe depois da série aplicada (`M20`) | série executada + aceite `M33` + 1 sessão de medição | arquitetura + operação |
 
 `arquitetura/fluxo-de-dados.md` estava nesta tabela como redação a partir do DDL fechado e **foi escrita em
 2026-11-24**: a tabela origem → caminho → destino cabia sem decisão e sem medição, e a página declara
@@ -1390,7 +1389,7 @@ fechamento **naquele ponto** — superada pelo lote D em §6.6.17 — é:
 | páginas bloqueadas | **11** (19 − 8: 7 do lote C e `fluxo-de-dados`) | §5 |
 | pasta `arquitetura/` | **15** páginas; restam `implantacao` e `modelo-conceitual` | `proposta-paginas.md` §4.1 |
 | pasta `guia-documentacao/` | **5** páginas (teto da pasta: 8 → 5) | `proposta-paginas.md` §4.6 |
-| pasta `planos/` | **9** páginas; resta `metricas.md` | `proposta-paginas.md` §4.4 |
+| pasta `planos/` | **10** páginas; nenhuma resta | `proposta-paginas.md` §4.4 |
 | pasta `guia-administrador/` | **6** páginas; restavam `manutencao-rotineira` e `sustentacao` (escritas no lote D) | `proposta-paginas.md` §4.6 |
 | lacunas do `wyd-db` | **38 = 0 abertas / 0 propostas / 35 fechadas / 3 externas** | `lacunas.md` §1 |
 | gate de documentação | **298 páginas, 296 fontes verificadas** | `docker compose --profile gate run --rm -T gate`, exit 0 |
@@ -1452,7 +1451,7 @@ arquivo por arquivo.
 | `convencoes.md` §Links e citações, linha 114 | tabela de situações (link relativo, `arquivo:linha`, caminho em `code`, âncora) e “link relativo para fora de `docs/` reprova” | confere |
 | `convencoes.md` §Diagramas, linha 266 | tabela pergunta → tipo, “Um tipo por diagrama”, “Rótulos em português” e fence que não renderiza é defeito bloqueante | confere (a palavra “legenda” é da abertura; o corpo diz “rótulos”) |
 | `convencoes.md` §Recursos do site, linha 295 | tabela de recursos, cor por tipo de aviso e lista de proibidos | confere |
-| `convencoes.md` §Recursos do site, linha 297 | cita `preparar.py` **sem caminho** | **corrigido**: eu escrevia que o caminho `wyd-docs/preparar.py` era “citado” ali |
+| `convencoes.md` §Recursos do site, linha 297 | cita `preparar.py` **sem caminho** | **corrigido**: eu escrevia que o caminho `wyd-docs/preparar.py` (hoje `wyd-ops/src/wyd_ops/docs/build.py`) era “citado” ali |
 | `wyd-db-1.0.0.md` §6.14 | a tabela **não tem mais** linha para `markdown-e-mkdocs`, `diagramas` e `links-referencias-e-ids`; a nota ao fim de §6.14 registra a retirada | **corrigido**: eu afirmava no presente que as seções obrigatórias “são” essas regras |
 | `AGENTS.md` §9 | “sem `mkdocs.yml`, plugin ou modo estrito … Não crie `mkdocs.yml`” | confere |
 | `lacunas.md` `D-B`, linha 435 | “Não recriar config de site no diretório de planejamento”; `mkdocs.yml` removido em 2026-11-17 | confere — é a fonte que faltava à frase “config que o projeto decidiu não ter” |
@@ -1652,7 +1651,7 @@ projeto, e os dois restantes esperam `M20`.
 | páginas com corpo em `docs/` | **139** | `find docs -name '*.md' -not -path 'docs/dicionario-dados/gerado/*' \| grep -v 'docs/proposta-' \| wc -l` |
 | com `**Estado:**` | **135** + 4 portas = 139 | `grep -rl '^\*\*Estado:\*\*' docs \| grep -v gerado \| grep -c -v 'proposta-'` |
 | `guia-desenvolvedor/` e `specs/` | **11** e **18** | `ls docs/guia-desenvolvedor/*.md`; `find docs/specs -name '*.md'` |
-| páginas bloqueadas | **5**: `arquitetura/implantacao.md`, `arquitetura/modelo-conceitual.md`, `specs/rastreabilidade.md`, `specs/stakeholders.md` e `planos/metricas.md` | `proposta-paginas.md` §6; 139 + 5 = 144 |
+| páginas bloqueadas (2026-11-24) | **5**: `arquitetura/implantacao.md`, `arquitetura/modelo-conceitual.md`, `specs/rastreabilidade.md`, `specs/stakeholders.md` e `planos/metricas.md` | `proposta-paginas.md` §6; 139 + 5 = 144 |
 | gate de documentação | **304 páginas, 302 fontes verificadas**, exit 0 | `docker compose --profile gate run --rm -T gate` |
 | `git diff --check` | **exit 0** | 2026-11-24 |
 
@@ -1696,7 +1695,7 @@ quatro páginas foram escritas na mesma data. Nenhuma pergunta ficou aberta: o q
 |---|---:|---:|
 | páginas autorais com corpo em `docs/` | 139 | **143** |
 | com `**Estado:**` | 135 + 4 portas | **139 + 4 portas** |
-| páginas bloqueadas | 5 | **1** (`planos/metricas.md`) |
+| páginas bloqueadas (2026-11-24) | 5 | **1** (`planos/metricas.md`) |
 | `specs/` | 18 | **20** |
 | `arquitetura/` | 15 | **17** |
 | gate de documentação | 304 páginas, 302 fontes | **308 páginas, 306 fontes** |
@@ -1714,7 +1713,7 @@ imagem nem recurso do host, não mediu carga e não mexeu no censo de citações
 
 > **Números deste lote são de antes do lote H e do lote I.** As medições abaixo (inclusive os **205** atos
 de aceite, sem as 12 páginas de `tests/`) registram o estado de 2026-11-24 **antes** da escrita da suíte;
-a medição daquele dia está registrada em §6.6.22.1, cuja recontagem de 2026-11-27 mede **138** atos; em
+a medição daquele dia está registrada em §6.6.22.1, cuja recontagem de 2026-11-27 mede **139** atos; em
 2026-11-24 eram **141** atos, depois do aceite das 27 páginas de `migrations/` (§6.6.31). A contagem de células da matriz
 foi atualizada para a medição vigente — **77** = **37** `Teste` + **40** `Issue` (`docs/specs/rastreabilidade.md`
 §1, depois de `Q-BLK-19` = A) —, porque era o único número desta tabela que o dono pediu para recontar; o
@@ -1747,7 +1746,7 @@ com a curadoria do 7662 incluída, está em `foco-e-sequencia.md`, na raiz do si
 |---:|---|---:|---:|---:|---|---|---|
 | **1** | **Issues + suíte de testes** | **65** células pendentes na medição de então (31 `teste` + 34 `issue`) + **1** critério sem artefato (`CAP-nn`) | 0 | **3**: fixture/factory, dado de teste, matriz `CAP-nn` | onda 8 executável; `tests/` (12 páginas); **29** DoDs passam a ser verificáveis | código: §5.1 continua pedindo página `aceita` | **52** artefatos (40 issues + 12 páginas), 2–3 sessões |
 | **2** | **Aceite (`M33` ampliado)** | **205** atos de aceite na medição de então (11 itens cada) | 0 | 0 (as regras já foram decididas em `Q-M33-1`–`6`) | o portão do código: 22 páginas de `src/` a escrever, série aplicada, `planos/metricas.md`, 144/144 | nada de outro sistema | **205** atos, **100–205 h** pela taxa de §4.1 |
-| **3** | **Métricas (`M33` + `M20`)** | **1** página bloqueada (`planos/metricas.md`) | 0 | 0 | o número medido e o fechamento da release de documentação | nada antes da série | depende da frente 2 e da série aplicada |
+| **3** | **Métricas (`M33` + `M20`)** | **0** páginas bloqueadas (`metricas.md` escrita em 2026-11-29) | 0 | 0 | o número medido e o fechamento da release de documentação | nada antes da série | depende da frente 2 e da série aplicada |
 | **4** | **Requisito das 94 tabelas** | **1** critério de saída violado ("`RF`/`RN`/`RNF` cobrem todas as tabelas") | 0 | **1**: política de cobertura | matriz completa; critério de §11.1 cumprido | nada de execução | 19 blocos (A) a 94 (B) |
 | **5** | **Expandir outros sistemas** | **0** no `wyd-db` | **5** abertas, todas de captura (protocol 2, net 1, bots 1, client 1) | 0 | 12 sistemas, começando por `wyd-protocol` (5 de 131 páginas) | nada do `wyd-db` | alto; preso à captura A1 |
 
@@ -1927,7 +1926,7 @@ aqui: as quatro perguntas de §6.6.22.5 são do dono.
 | páginas de `tests/` | **12 de 12** com `Estado`; **12** `aceito` (2026-11-24) | `find tests -name '*.md'` + `grep -l '^\*\*Estado:\*\* aceito'` |
 | páginas de `src/` | **37** escritas; **37** `aceito` (2026-11-24) | `find src -name '*.md'` + `grep -l '^\*\*Estado:\*\* aceito'` |
 | arquivos de `migrations/` | **29**: 28 páginas + `index`; **28** `aceito` (2026-11-24, §6.6.31) | `find migrations -name '*.md'` |
-| **atos de aceite pendentes** | **138**: **137** em `docs/` + **0** em `src/` + **1** em `migrations/` + **0** em `tests/` | soma das quatro linhas acima; §10 tem 11 itens por página; migrations aceitas em §6.6.31; o `1` é o rascunho `0020-seed-world.md` |
+| **atos de aceite pendentes** | **140**: **139** em `docs/` + **0** em `src/` + **1** em `migrations/` + **0** em `tests/` (recontado em 2026-11-29) | soma das quatro linhas acima; §10 tem 11 itens por página; migrations aceitas em §6.6.31; o `1` é o rascunho `0020-seed-world.md` |
 | matriz `CAP-nn` | **39** capacidades; **13** cobertas por teste executado; **39** com requisito; **0** só com gate | `tests/specs/capacidades.md` §7; cobertura medida em §6.6.30 |
 | rastreabilidade | **40** linhas (17 `RF` + 7 `RN` + 13 `RNF` + 3 `UC`); **13** com teste executado, **24** em `P` e **3** `—`; **0** com issue | `docs/specs/rastreabilidade.md` §2; §6.6.30 |
 | tabelas com requisito nomeado | **16 de 109** → **93** sem | `grep -oh 'schema.tabela'` em `requisitos-funcionais.md` + `regras-de-negocio.md` |
@@ -1937,7 +1936,7 @@ aqui: as quatro perguntas de §6.6.22.5 são do dono.
 | lacunas do sistema | **0** abertas (39: 0 abertas, 0 propostas, 36 fechadas, 3 `externa`) | `lacunas.md` §1 |
 | `docs/dicionario-dados/banco-catalogo.md` | **ausente**; o dicionário tem **109** páginas geradas + `index` | `ls`; `ls docs/dicionario-dados/gerado/*.md` |
 | `prompts/` + `skills/` | **0 de 18** | `find prompts skills -name '*.md'` |
-| `docs/planos/metricas.md` | **ausente** (1 página bloqueada por `M20`) | `ls` |
+| `docs/planos/metricas.md` | **existe** (escrito em 2026-11-29) | `ls` |
 
 > **Recontagem de 2026-11-27:** só as linhas **atos de aceite pendentes** (**138**: 137 em `docs/` + 1
 > em `migrations/`) e **lacunas do sistema** (**39** = 0/0/36/3) foram atualizadas; o resto da tabela é a
@@ -1967,7 +1966,7 @@ as **10 `ADM`** (#208–#217). O board `WYD 1.0.0` tem **121 itens**, incluindo 
 | **1** | **Aceite das 12 de `tests/`** | código dos **5** alvos, **23** capacidades, **31** células `teste`, **29** DoDs de issue | **88** | **12** atos | **7,3** | **sim** — teste é código |
 | 2 | Aceite da leva `migrations/` | **28** `.sql` de DDL (34 − 6 seeds), série aplicada, `metricas.md` | 29 | 27 atos | 1,1 | **sim** — migration é código |
 | 3 | Aceite da leva `src/` | implementação do crate (**59** páginas planejadas, **22** a escrever) | 1 artefato | 37 atos | 0,03 | sim, depois das frentes 1–2 |
-| 4 | Aceite da leva `docs/` | fechamento editorial (144/144), **0** execução | 0 | 141 atos (2026-11-24; **138** hoje no sistema, §6.6.22.1) | 0,0 | não |
+| 4 | Aceite da leva `docs/` | fechamento editorial (144/144), **0** execução | 0 | 141 atos (2026-11-24; **139** atos no sistema em 2026-11-29) | 0,0 | não |
 | 5 | Abrir as **40** issues | **34** células `issue`, **29** DoDs verificáveis, vínculo PR ↔ issue | 60 | 3 sessões | 20,0 | **não** — é registro |
 | 6 | Executar as **23** capacidades | as 23 células da matriz | 23 | — | — | **bloqueada** pela frente 1 |
 | 7 | Dicionário `banco-catalogo.md` | `CAP-08` e o gate `catálogo` | 1 | 1 página + PR de ferramentas (externo) | 1,0 | não |
@@ -1975,7 +1974,7 @@ as **10 `ADM`** (#208–#217). O board `WYD 1.0.0` tem **121 itens**, incluindo 
 | 9 | **19** blocos `RF-DB-1xx` | critério de §11.1; **94** tabelas sem requisito | 94 | 19 blocos | 4,9 | não |
 | 10 | Curadoria do 7662 | **6** seeds, 6 páginas, 6 `.sql`, `content_version = 7` | 19 | terceiro | — | não |
 | 11 | `prompts/` + `skills/` | **18** páginas do teto | 18 | 2 sessões | 9,0 | não |
-| 12 | `planos/metricas.md` | 1 página e 144/144 | 1 | depende da série | — | não |
+| 12 | `planos/metricas.md` | 1 página e 144/144 | 0 | escrita em 2026-11-29 | — | feito |
 
 **Como a recomendação sai da tabela:** primeiro a coluna “destrava execução?” — só as frentes **1**, **2** e
 **3** estão no caminho crítico, e a **3** depende das duas anteriores. Entre **1** e **2**, a razão decide:
@@ -2124,8 +2123,8 @@ respondidas (§6.6.27 e §6.6.31).
 
 **Q-BLK-22 — as 12 páginas de `tests/` contam no critério de release de 144?**
 
-- **Medido.** O `wyd-db` tem **143** páginas autorais em `docs/` + `planos/metricas.md` bloqueada = teto
-  **144**; as 12 de `tests/` ficam **fora** de `docs/` e não entram em `../../wyd-docs/preparar.py`. O critério
+- **Medido.** O `wyd-db` tem **146** páginas autorais em `docs/` — 144 do teto + `modulos.md` + `arquitetura/decisoes-do-plano.md` —, com
+  `planos/metricas.md` escrito em 2026-11-29; as 12 de `tests/` ficam **fora** de `docs/` e não entram em `../../wyd-ops/src/wyd_ops/docs/build.py`. O critério
   de release (`wyd-db-1.0.0.md` §2) fala das 144 de `docs/` escritas e `aceito`/`retirado`.
 - **A)** **não contam**: o critério segue **144** e as 12 são artefato de engenharia, aceitas ou não fora
   dele. **Recomendada:** aceitar a suíte não muda o tamanho da release de documentação nem o teto.
@@ -2460,8 +2459,8 @@ o total de páginas não mudou, porque nenhuma página nasceu.
 
 > **Histórico, não contador.** As quatro perguntas desta seção foram aprovadas em **A** e as quatro páginas
 > existem (§6.6.19). Os números abaixo são os de antes daquela execução (139 páginas, 7 de 109 tabelas,
-> 34 atos) e **não** valem hoje: a medição vigente é a de **§6.6.22.1** — 143 páginas em `docs/`, **16** de
-> **109** tabelas com requisito e **138** atos de aceite; o censo de rastreabilidade vigente é **15 de 34**
+> 34 atos) e **não** valem hoje: a medição vigente é a de §1 (2026-11-29) — **146** páginas autorais em
+> `docs/`, **16** de **109** tabelas com requisito e **140** atos de aceite; o censo de rastreabilidade vigente é **15 de 34**
 > linhas com cenário (§6.6.24, recontado em §6.6.26 (h)). Onde este texto divergir, vale §6.6.22, §6.6.24 ou a página dona.
 
 **Pergunta:** "das frentes abertas do projeto, qual atacar agora, e o que cada uma espera de quem?" Esta
@@ -2481,7 +2480,7 @@ série aplicada → `M20` → `planos/metricas.md`.
 |---|---:|---|
 | páginas bloqueadas por decisão | **4** de **5** | §5; quadro-resumo de §6.6 |
 | decisões do pacote `Q-BLK` ainda abertas | **4** (7 já aprovadas: `01`–`07`) | §6.6; respostas em §6.6.6, §6.6.7 e lotes em §6.6.14, §6.6.17 e §6.6.18 |
-| página que continua bloqueada depois das quatro | **1** (`planos/metricas.md`, por `M20`) | §6.6.12 |
+| página que continua bloqueada depois das quatro | **0** — `planos/metricas.md` foi escrita em 2026-11-29 | §6.6.12 |
 | atos de aceite que a etapa seguinte destrava | **34** páginas, 17–34 h | §4.1 |
 | seeds que **não** são destravados por ela | **6** | §4.2 |
 | linhas de execução que dependem da série | **7** | §4.3 |
@@ -2564,7 +2563,7 @@ importante, **o `wyd-db` também não as trava**: o DDL de `ddl-confirmado.md`, 
 | `Q-BLK-09` = A | escrever as 5 linhas de ator e quem aprova mudança | `docs/specs/stakeholders.md` | 140 → 141; 4 → 3 |
 | `Q-BLK-10` = A | escrever a topologia com container, volume, porta e supervisor | `docs/arquitetura/implantacao.md` | 141 → 142; 3 → 2 |
 | `Q-BLK-11` = A | escrever os 19 blocos e o recorte dos 5 agregados | `docs/arquitetura/modelo-conceitual.md` | 142 → 143; 2 → **1** |
-| as quatro em A | abrir `M33` (34 atos) → série aplicada → `M20` | `planos/metricas.md` fecho | **144/144** escritas; 1 bloqueada cai |
+| as quatro em A | abrir `M33` (34 atos) → série aplicada → `M20` | `planos/metricas.md` fecho | **144/144** escritas; a última bloqueada caiu em 2026-11-29 |
 
 ### 6.7.5 O que esta seção não faz
 
@@ -2804,5 +2803,5 @@ no critério de release de **144**, que segue inalterado.
 **O que este lote não faz:** não escreve `migrations/serie-e-regras.md`, não implementa o runner
 (`RNF-DB-008`, `002`), o pool (`RNF-DB-007`), a porta C4 (`RNF-DB-004`) nem o boot (`RNF-DB-005`), não
 cria as **6** seeds bloqueadas, não abre as **40** issues e não aceita as **141** páginas de `docs/`
-(na medição de 2026-11-24; **138** atos em 2026-11-27, §6.6.22.1).
+(na medição de 2026-11-24; **139** atos em 2026-11-27, §6.6.22.1).
 Nenhum `.sql` novo nasceu: os **28** da série continuam os mesmos.

@@ -44,7 +44,7 @@ O legado foi medido à parte e não é fonte de decisão (`AGENTS.md` §3).
 | imagens externas sem digest | **2 nomes distintos** (`python:3.15-slim`, `postgres:17`) | Dockerfile do site e `docker run` do então `code.yml` |
 | referências de imagem sem digest | **6** | 2 estágios Python, 1 PostgreSQL e 3 tags GHCR (`latest`, `dev`, `gate`) |
 | imagens Rust no Compose/gate | **0** | `gate` usa somente Python; nenhum `Dockerfile` Rust |
-| manifesto Python | **1** (`wyd-docs/requirements.txt`) | `git ls-files` |
+| manifesto Python | **1** (`wyd-docs/requirements.txt`, removido; hoje `wyd-ops/pyproject.toml`) | `git ls-files` |
 | `deprecated/` (legado ignorado) | 12 `Cargo.toml`, 2 `Cargo.lock`, 1 `rust-toolchain.toml`, 2 `Makefile` | busca separada com `-maxdepth 5`; **não** é árvore viva |
 
 ### 2.1 Correção de números anteriores
@@ -56,7 +56,8 @@ um ganhar seu próprio lock. O dossiê usa “1 hoje; até 9 se B for seguido”
 ### 2.2 O que o gate e o Compose fazem hoje
 
 - `docker compose --profile gate run --rm gate` constrói apenas o estágio Python do site e roda
-  `preparar.py`, MkDocs, `gate/checks/links.py`, `gate/checks/contagens.py` e `gate/checks/censos.py`. **Não
+  os testes dos verificadores e o CLI `wyd-ops gate full` (montagem, MkDocs, links e todos os
+  domínios). **Não
   compila Rust** e não depende de `Cargo.toml`.
 - O Rust era compilado diretamente no runner do então `code.yml`, com `cargo ... --manifest-path
   crates/wyd-db/Cargo.toml`. O job de segurança procurava **o primeiro** `Cargo.toml`/`Cargo.lock` com

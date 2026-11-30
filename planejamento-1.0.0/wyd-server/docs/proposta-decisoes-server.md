@@ -7,7 +7,7 @@
 > `docs/planos/esqueleto-de-ponta-a-ponta.md`; `docs/specs/endpoint-de-captura.md`;
 > `wyd-1.0.0.md` §7.1, §7.3 (X7) e §7.6;
 > `AGENTS.md` §5, item 8 e §8
-> Revisado em: 2026-11-23
+> Revisado em: 2026-11-29
 
 **Estado:** proposto (2026-11-23). **Cinco perguntas respondidas em 2026-11-23**: `Q-SRV-1`–`Q-SRV-4`
 na opção A e `Q-SRV-5` na opção C, com quarentena do servidor legado. O encerramento já é exigido
@@ -30,7 +30,7 @@ SQL (`wyd-db`), deploy (`wyd-ops`).
 | Fato | Medição | Fonte |
 |---|---|---|
 | lacunas do sistema | **0 abertas, 0 propostas, 5 fechadas** | `lacunas.md` §1 |
-| arquivos de código | **0** (só `.gitkeep`) | `wyd-server-1.0.0.md` §4 |
+| arquivos de código | **0** em 2026-11-23; **14** em 2026-11-29 (esqueleto com `/health` e `/ready`, sem `EPROD`/`ECAP`) | `wyd-server-1.0.0.md` §4 |
 | endpoints implementados | **0** | idem |
 | endpoint de captura | **especificado, não implementado** | `docs/specs/endpoint-de-captura.md` |
 | peer de A1 | **decidido em C, condição reprovada**: A1 depende de A (`LSRV-05`, 2026-11-23) | §4 `Q-SRV-5`; spec §9.1 |

@@ -31,7 +31,7 @@ description: Implementa ou altera o laço de tick do servidor WYD respeitando a 
 | Recurso | Caminho | Papel |
 |---|---|---|
 | Dashboard | `planejamento-1.0.0/wyd-server/wyd-server-1.0.0.md` | estado e checklist do sistema |
-| Páginas | `planejamento-1.0.0/wyd-server/docs/` | contrato, componentes e requisitos |
+| Páginas | `wyd-docs/docs/sistemas/wyd-server/` | contrato, componentes e requisitos |
 | Issues | `planejamento-1.0.0/wyd-server/docs/roadmap/` | fatia, DoD e dependência |
 | Lacunas | `planejamento-1.0.0/wyd-server/lacunas.md` §1 | o que bloqueia a execução |
 | Código | `crates/wyd-server/` | crate do servidor |

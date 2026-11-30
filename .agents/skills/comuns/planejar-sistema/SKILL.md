@@ -51,7 +51,7 @@ Contrato sem dono é o defeito que produz duas implementações incompatíveis.
 ### 3. Criar a árvore mínima
 
 A árvore reservada de cada pasta — quais diretórios existem, com `.gitkeep`, e o que cada um
-guarda — tem dono em `planejamento-1.0.0/wyd-ops/docs/estrutura-de-pastas-e-modulos.md` §2; esta
+guarda — tem dono em `wyd-docs/docs/sistemas/wyd-ops/estrutura-de-pastas-e-modulos.md` §2; esta
 skill não recria a árvore. Espelhe o molde aprovado sem copiar texto: pasta que não tem pergunta
 própria não é criada — estrutura vazia por simetria é enfeite.
 
@@ -62,7 +62,7 @@ envolvido e issue que entrega. Regra de cálculo leva exemplo numérico. Sem cri
 é requisito, é intenção.
 
 Os prefixos de requisito e a numeração são convenção do sistema dono, registrada em
-`planejamento-1.0.0/<sistema>/docs/convencoes.md` (molde: `planejamento-1.0.0/wyd-db/docs/convencoes.md`
+`wyd-docs/docs/sistemas/<sistema>/convencoes.md` (molde: `wyd-docs/docs/sistemas/wyd-db/convencoes.md`
 §Coluna de dono). Não renumere o que já existe.
 
 ### 5. Planejar arquitetura e código

@@ -7,12 +7,17 @@
 > tabela vive nas páginas de `docs/`, também aprovadas nessa data.
 >
 > Base medida em 2026-11-20: `planejamento-1.0.0/wyd-portal/` tinha **2 arquivos** (`.gitkeep` e
-> `wyd-portal-prompt.md`, 148 linhas) e nenhuma página de planejamento. Nada de código existe em
-> `wyd-portal/`.
+> `wyd-portal-prompt.md`, 148 linhas) e nenhuma página de planejamento. Nada de código existia em
+> `wyd-portal/` naquela data; em 2026-11-29 o portal é um site Next.js (`src/`, `next.config.mjs`).
 >
 > Referência, nunca fonte: o prompt do portal (`wyd-portal-prompt.md`) é **orientação de produto**
 > (`H`); o que vale é o que está decidido no planejamento novo e no `wyd-db`. A última lacuna,
 > `LAC-POR-09`, fechou em 2026-11-23; o portal está em **0 abertas, 0 propostas e 9 fechadas**.
+>
+> Estado do conjunto (`V`, 2026-11-29): [`status-planejamento.md`](../status-planejamento.md) ·
+> decisões do dono: [`pauta-de-decisoes-pendentes.md`](../wyd-ops/docs/pauta-de-decisoes-pendentes.md) ·
+> inventário de issues: [`github-mapping.md`](../wyd-ops/docs/github-mapping.md) · lacunas:
+> [`lacunas.md`](lacunas.md). As 12 fatias `WYDPOR` estão abertas no GitHub (`gh issue list --label area/wyd-portal --state all`, 2026-11-29: 12 abertas, 0 fechadas).
 
 ---
 
@@ -57,18 +62,18 @@ taxas, eventos, canais e manutenção, com trilha de auditoria. Isso não é mon
 
 ## 4. Números deste planejamento
 
-Medido em 2026-11-20, neste diretório (a contagem de páginas foi recontada em 2026-11-22):
+Medido em 2026-11-20, neste diretório; a contagem de páginas foi recontada em 2026-11-29 (antes, 13 em 2026-11-22):
 
 | Medida | Valor | Fonte |
 |---|---:|---|
-| Páginas de planejamento escritas | 13 | `find planejamento-1.0.0/wyd-portal -name '*.md'` (exclui o prompt; 11 até 2026-11-22 + `componentes.md` e `plano-de-testes.md` em 2026-11-25) |
-| Páginas em `docs/` | 10 | `docs/index.md`, 5 de `arquitetura/`, 2 de `specs/`, 1 de `planos/`, 1 de `roadmap/` |
+| Páginas de planejamento escritas | 22 | `find planejamento-1.0.0/wyd-portal -name '*.md'` (2026-11-29) |
+| Páginas em `docs/` | 26 | `find docs -name '*.md'` (2026-11-29) |
 | Requisitos funcionais | 33 | `docs/specs/requisitos.md` (18 de 2026-11-20 + 15 de armaria e mercado) |
 | Requisitos não funcionais | 10 | `docs/specs/requisitos.md` §5 (7 de 2026-11-20 + 3 de armaria e mercado) |
 | Lacunas abertas | 0 | `lacunas.md` §1 (9 fechadas, `LAC-POR-01` a `LAC-POR-09`; `LAC-POR-09` fechada em 2026-11-23) |
 | Rotas mapeadas | 50 | `docs/arquitetura/rotas-e-permissoes.md` §2–§3 (43 até 2026-11-22 + 7 de armaria/mercado) |
 | Tabelas do `wyd-db` citadas | 52 (51 com DDL) + 2 views; as 11 do mercado têm DDL no lote `0034`; quatro views seguem em §7.1 | `docs/arquitetura/consumo-do-banco.md` §7 e §7.1 |
-| Issues criadas | **0** | nenhuma, por decisão desta rodada |
+| Issues criadas | **12 abertas** | `gh issue list --label area/wyd-portal --state all`, 2026-11-29 (12 abertas, 0 fechadas); `github-mapping.md` §7; nenhuma foi criada nesta rodada de planejamento |
 
 Número sem fonte e data não entra: os valores acima saem dos arquivos citados, não de memória.
 
@@ -94,7 +99,7 @@ planejamento-1.0.0/wyd-portal/
     ├── planos/
     │   └── plano-de-testes.md   # pirâmide, alvos, dado, isolamento (proposto, 2026-11-25)
     └── roadmap/
-        └── roadmap.md           # fatias com DoD, sem issue criada
+        └── roadmap.md           # fatias com DoD, publicadas como 12 issues
 ├── src/                      # árvore planejada e vazia (2026-11-25); código real mora em wyd-portal/
 └── tests/                    # árvore planejada e vazia (2026-11-25)
 ```
@@ -126,14 +131,14 @@ aqui são planejamento, não implementação.
 
 ```bash
 # cabeçalho em toda página de docs/
-grep -rL '^> Pergunta:' planejamento-1.0.0/wyd-portal/docs --include='*.md'
+grep -rL '^> Pergunta:' wyd-docs/docs/sistemas/wyd-portal --include='*.md'
 # nenhum código dentro do planejamento
 find planejamento-1.0.0/wyd-portal -type f \( -name '*.ts' -o -name '*.tsx' -o -name '*.sql' \)
 # site
-cd wyd-docs && python preparar.py && mkdocs build --dir .build/docs --output site && python -m gate check links
+make gate        # CLI `wyd-ops`: monta o site, roda links e todos os domínios
 ```
 
-O `wyd-portal` **já está** em `SISTEMAS` de `wyd-docs/preparar.py`: o gate publicou
+O `wyd-portal` **já está** na montagem do site (`wyd-ops/src/wyd_ops/docs/build.py`): o gate publicou
   `sistemas/wyd-portal/` e, na última medição (2026-11-26), passou com o total e o censo medidos,
   declarados pelo dono em `planejamento-1.0.0/wyd-docs/wyd-docs-1.0.0.md` §9.1. As páginas de
   `docs/` são publicadas; o dashboard e `lacunas.md` ficam na raiz do sistema e são citados por

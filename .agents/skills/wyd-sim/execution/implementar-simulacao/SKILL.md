@@ -28,7 +28,7 @@ description: Implementa cenário de simulação do WYD reproduzível — seed fi
 | Recurso | Caminho | Papel |
 |---|---|---|
 | Dashboard | `planejamento-1.0.0/wyd-sim/wyd-sim-1.0.0.md` | estado e checklist do sistema |
-| Páginas | `planejamento-1.0.0/wyd-sim/docs/` | contrato, cenários e requisitos |
+| Páginas | `wyd-docs/docs/sistemas/wyd-sim/` | contrato, cenários e requisitos |
 | Issues | `planejamento-1.0.0/wyd-sim/docs/roadmap/` | fatia, DoD e dependência |
 | Lacunas | `planejamento-1.0.0/wyd-sim/lacunas.md` §1 | o que bloqueia a execução |
 | Código | `crates/wyd-sim/` | crate da simulação |

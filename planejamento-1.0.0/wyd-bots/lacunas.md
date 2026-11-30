@@ -3,7 +3,7 @@
 > **Estado: registro vivo (2026-11-23).** Único lugar onde uma lacuna do `wyd-bots` tem dono,
 > impacto e estado. `LBOT-04` fechou em 2026-11-23 por **regra vigente** (`Q-BOT-4` = A derivada),
 > sem escolha do usuário, e `LBOT-01`/`LBOT-02` fecharam na mesma data pelas respostas do dono
-> (`Q-BOT-1` = A: CI efêmero; `Q-BOT-2` = A: seed declarativo em `crates/wyd-db/seeds/dev.sql`).
+> (`Q-BOT-1` = A: CI efêmero; `Q-BOT-2` = A: seed declarativo em `crates/wyd-db/seeds/dev.sql`, planejado).
 > `Q-BOT-3` = A fixou a **política** do limiar em 2026-11-23; `LBOT-03` continua **bloqueada como medição**
 > do valor final: não há número, conexão nem latência medidos, e a **autorização de execução** da medição
 > — com o ambiente efêmero de `OPS-03.1` — foi **autorizada em 2026-11-25**, mas o ambiente ainda depende da aprovação de `OPS-03.1` na

@@ -9,7 +9,7 @@
 > plural. O resto do padrão segue **proposta** até a série existir e passar o corte vertical.
 >
 > **O que ele resolve:** a divergência entre dois modelos-alvo que hoje convivem no repositório —
-> o dossiê (`.agents/prompts/análises/wyd-db/database/09`, 4 schemas, 31 arquivos, ~128 tabelas) e o
+> o dossiê (`deprecated/.agents/prompts/análises/wyd-db/database/`, 4 schemas, 31 arquivos, ~128 tabelas) e o
 > rascunho de identidade (então com 1 schema `public`, 50 arquivos, 90 tabelas — hoje reduzido a
 > histórico de requisitos). Este padrão fica com
 > o **melhor dos dois**: os 4 schemas do dossiê e o DDL de identidade do rascunho (índice total,
@@ -141,7 +141,7 @@ Limite: 63 bytes. Se o nome passar, corte o sufixo de colunas — nunca o prefix
 | token | `TEXT` com `CHECK (token_hash ~ '^[0-9a-f]{64}$')` | token em claro |
 
 **Segredo com limite de fio:** hash não prova comprimento. O limite do protocolo (senha **12 bytes**,
-PIN **6 bytes**, login **16 bytes** — `crates/wyd-protocol/src/payload/auth.rs`) é imposto por
+PIN **6 bytes**, login **16 bytes** — `deprecated/crates/wyd-protocol/src/payload/auth.rs`) é imposto por
 **tipo de domínio na borda** (`GamePassword`, `NumericPin`, `GameLogin`), e o banco só guarda o hash.
 Aceitar senha de 40 caracteres no banco é aceitar uma senha que o cliente 7662 nunca digita.
 

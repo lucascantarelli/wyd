@@ -1,6 +1,7 @@
-# Fachada de comandos. Nenhuma lógica de negócio mora aqui: o gate é
-# `wyd-docs/gate.sh`, os scripts de CI são `wyd-ops/scripts/ci/*.sh` e o Compose é a
-# definição do ambiente. `make` só evita decorar caminhos.
+# Fachada de comandos. Nenhuma lógica de negócio mora aqui: o gate é o CLI
+# `wyd-ops` (Typer, em `wyd-ops/src/wyd_ops`), os scripts de CI são
+# `wyd-ops/scripts/ci/*.sh` e o Compose é a definição do ambiente. `make` só evita
+# decorar caminhos.
 
 # Todos os crates são Rust portátil, inclusive o núcleo do `wyd-launcher` (sem
 # Tauri nem `cfg(windows)`); o empacotamento NSIS, quando existir, é que exige
@@ -10,11 +11,11 @@ CRATES := wyd-db wyd-ops-signer wyd-launcher wyd-protocol wyd-net wyd-core wyd-s
 # contratos `contrato_migrations`/`contrato_api_migrate`/`contrato_api_provision`
 # (os alvos PostgreSQL têm o job `pg` do `ci.yml`).
 TEST_CRATES := wyd-ops-signer wyd-launcher wyd-protocol wyd-net wyd-core wyd-sim wyd-server wyd-admin wyd-bots
-ifeq ($(OS),Windows_NT)
-PYTHON ?= py -3
-else
-PYTHON ?= python
-endif
+
+UV ?= uv
+# `uv run --project` usa o ambiente de `wyd-ops/` sem exigir `cd`: um comando só
+# para Makefile, CI e pre-commit.
+WYD_OPS := $(UV) run --project wyd-ops wyd-ops
 
 .PHONY: gate gate-fast layout test-gate build fmt lint test docs docs-up docs-down db-up db-down rollback
 
@@ -24,15 +25,15 @@ gate:
 # Checks nativos: não precisa de Docker nem de MkDocs; o build e os links ficam
 # no `make gate`/CI. Use no ciclo curto do agente.
 gate-fast:
-	cd wyd-docs && $(PYTHON) -m gate fast --root ..
+	$(WYD_OPS) gate fast --root .
 
 # Só o layout: compara a árvore real com a página autoritativa e lista cada
 # caminho fora do padrão. O `gate-fast` e o `gate` já o executam.
 layout:
-	cd wyd-docs && $(PYTHON) -m gate check layout --root .. --details
+	$(WYD_OPS) gate check layout --root . --details
 
 test-gate:
-	cd wyd-docs && $(PYTHON) -m unittest discover -s tests -v
+	$(UV) run --project wyd-ops pytest wyd-ops/tests
 
 build:
 	@for c in $(CRATES); do \

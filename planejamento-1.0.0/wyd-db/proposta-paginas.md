@@ -2,9 +2,9 @@
 > Público: Produto / gestão
 > Dono: equipe do `wyd-db`
 > Base: `ddl-confirmado.md`, `lacunas.md`, `migrations-checklist.md`, `padrao-banco.md`, `plano-migrations.md`, `rascunho-accounts.md`
-> Revisado em: 2026-11-24
+> Revisado em: 2026-11-29
 
-**Estado:** proposta (2026-11-18), com o censo de páginas remedido em 2026-11-24 e as migrations recontadas na mesma data.
+**Estado:** proposta (2026-11-18), com o censo de páginas remedido em 2026-11-24 e recontado em 2026-11-29: **145** páginas autorais com corpo, **0 bloqueadas** e `planos/metricas.md` escrita.
 
 > **Revisão de 2026-11-24 (lote C e teto em 144):** `Q-BLK-01` retirou do teto três páginas de
 > `guia-documentacao/` que repetiam `docs/convencoes.md` — `markdown-e-mkdocs.md`, `diagramas.md` e
@@ -36,7 +36,7 @@
 > domínio. A revisão anterior (19 domínios, 36 páginas) fica no histórico do git.
 
 Esta página é a ponte entre as seis fontes de planejamento e a árvore de `docs/` de
-`wyd-db-1.0.0.md` §4. Ela responde uma pergunta só: **das 144 páginas autorais de `docs/`, quantas já
+`wyd-db-1.0.0.md` §4. Ela responde uma pergunta só: **das 146 páginas autorais de `docs/`, quantas já
 podem ser escritas sem inventar desenho, com que fonte e com que lacuna declarada.** Ela não escreve
 página nenhuma e não decide lacuna: aponta dono e marco, como `lacunas.md`.
 
@@ -96,6 +96,10 @@ e, dentro de `docs/`, `guia-administrador/configuracao.md`, `arquitetura/migraco
 | `roadmap/` | `index.md`, `fases.md` e as **40** páginas `WYDDB-nnn` — escritas no lote 6 |
 
 Fora de `docs/`: **28 de 34** em `migrations/` e **37 de 59** em `src/`.
+
+**Recontado em 2026-11-29 (`V`):** **145** páginas autorais com corpo — **144** do teto mais
+`modulos.md` —, **0 escrevíveis**, **0 de recorte** e **0 bloqueadas**; `docs/` soma **258** páginas e
+`planos/` fecha **10 de 10** com `metricas.md`, escrita nesta data (§4.4).
 
 **Todos os índices de pasta contam como página**: cada um responde à pergunta da sua pasta e tem corpo
 próprio, inclusive `roadmap/index`, `guia-desenvolvedor/index` e `guia-teste/index`, que já passaram de
@@ -208,7 +212,9 @@ o ponteiro passa a `migrations/index.md`.
 Nenhuma página autoral resta na lista de escrevíveis: as **6** que fechavam em 2026-11-22 foram
 escritas com o lote 5 (§8) — `arquitetura/index`, `planos/index`, `checklist-de-pr`,
 `guia-administrador/index`, `guia-documentacao/index` e `estilo-e-linguagem`. A distribuição por pasta
-está em §2; o que falta é bloqueio (§6), e a soma agora é **144** (143 + 0 + 0 + 1).
+está em §2; o que falta é bloqueio (§6). **Recontado em 2026-11-29 (`V`):** **145** páginas autorais com
+corpo (144 do teto + `modulos.md`), **0 escrevíveis**, **0 de recorte** e **0 bloqueadas** —
+`planos/metricas.md` foi escrita nesta data, com número medido.
 
 ### 4.1 `arquitetura/` (0)
 
@@ -233,8 +239,8 @@ conta e medidas por `docs/dicionario-dados/gerado/index.md`, dono da contagem.
 ### 4.4 `planos/` (0)
 
 `index.md` foi escrito em 2026-11-22 com o lote 5, `plano-de-documentacao.md` no mesmo dia,
-`plano-de-testes.md` no lote 6 e `plano-de-manutencao.md` no lote C; a pasta tem **9** páginas com corpo. O
-que resta é `metricas.md`, bloqueada pelo número medido (`M20`).
+`plano-de-testes.md` no lote 6, `plano-de-manutencao.md` no lote C e `metricas.md` em 2026-11-29; a pasta
+fecha **10 de 10** páginas com corpo e **0 bloqueadas**.
 
 ### 4.5 `guia-desenvolvedor/` (0)
 
@@ -278,7 +284,7 @@ não cobre.
 | `guia-documentacao/estrutura-e-navegacao.md` | nome de arquivo (`P8`), uma página por pasta com `index.md`, árvore citada de `§4` | `nav` do mkdocs: não existe config |
 | `guia-documentacao/revisao-e-publicacao.md` | fluxo de revisão e checklist de pronto (`§10`) | a publicação é do `wyd-docs` (`LPDOC`), não desta pasta; a página fecharia só o fluxo de revisão |
 
-## 6. Páginas bloqueadas (1)
+## 6. Páginas bloqueadas (0)
 
 Agrupadas pelo bloqueio — o dono e o marco são os de `lacunas.md`. O registro de fechamento, com o
 caminho de cada página, dono e o que ela desbloqueia, está em `pendencias-de-fechamento.md` §5; esta
@@ -287,8 +293,9 @@ seção continua sendo a dona da fila e do motivo do bloqueio.
 **O que fazer com cada grupo está em §6.6 de `pendencias-de-fechamento.md`** (proposto em 2026-11-24):
 o pacote de decisões que transforma cada bloqueio em pergunta fechada, com recomendação, evidência,
 quantas páginas caem e pré-requisito. **`Q-BLK-01` a `Q-BLK-11` foram aprovadas em 2026-11-24**, todas em
-A: os lotes C, D, E e F escreveram as páginas que cada uma liberava, e esta fila está em **1** —
-`planos/metricas.md`, que espera a série aplicada (`M20`).
+A: os lotes C, D, E e F escreveram as páginas que cada uma liberava, e esta fila está em **0** desde
+2026-11-29, quando `planos/metricas.md` foi escrita com o número medido; os números de produção que ela
+não mede continuam pendentes de `M20`, o que não bloqueia a página.
 
 **Saíram da lista em 2026-11-24:** as três páginas do lote de entrada na cena — criação/seleção de
 personagem, carregamento e save, e estado do personagem — e as quatro de economia e custódia —
@@ -331,27 +338,20 @@ lote 6; com isso o bloqueio caiu de 68 para **27**. Em **2026-11-23**, `retencao
 saiu como `proposto` com volume pendente de medição (`Q-CAP-1`), e o bloqueio caiu para **26**. Em
 **2026-11-24**, as três páginas de entrada na cena e as quatro de economia e custódia saíram, e o
 bloqueio caiu para **19**; o lote C fechou mais sete, `fluxo-de-dados.md` fechou a oitava, o lote D fechou
-quatro, o lote E fechou duas, o lote F fechou as quatro de §6.6.19 e o bloqueio está em **1**. As 109 páginas por tabela continuam fora desta conta; quantas já existem é de
-`gerado/index.md`, dono da contagem.
+quatro, o lote E fechou duas, o lote F fechou as quatro de §6.6.19 e, em **2026-11-29**, `metricas.md`
+fechou a última: o bloqueio está em **0**. Nenhuma página de `docs/` espera desenho, decisão ou número
+para ser escrita; o que resta é aceite e execução. As 109 páginas por tabela continuam fora desta conta;
+quantas já existem é de `gerado/index.md`, dono da contagem.
 
-| Grupo | Páginas | Bloqueio | Dono / marco |
-|---|---|---|---|
-| arquitetura — deploy | `implantacao.md` | não há desenho de processo, porta, volume nem supervisor | arquitetura, depois da série |
-| arquitetura — modelo | `modelo-conceitual.md` | a forma das 109 tabelas está fechada; falta o agrupamento conceitual | arquitetura (marco `P3`) |
-| specs — qualidade e matriz | `requisitos-nao-funcionais.md`, `rastreabilidade.md` | nenhum limiar medido; porta, teste e issue não existem para preencher a matriz | arquitetura, ondas 3/7/8 |
-| specs — atores | `stakeholders.md` | os 16 `RF-DB` do bloco de identidade existem; falta a matriz ator → requisito dos demais domínios | onda 3 |
-| planos — métrica | `metricas.md` | o número medido só existe depois da série aplicada (`M20`); não é decisão | arquitetura (`M20`, marco `P2`) |
-| guia do desenvolvedor — pool | `pool-e-transacoes.md` | pool, timeout e saturação sem desenho e sem medição | arquitetura, onda 7 |
-
-**Fora da conta:** as 109 páginas por tabela do dicionário estão escritas (**109/109**, 2026-11-22) e `gerado/index.md` é o índice auxiliar; não são páginas bloqueadas nem entram nas 147.
+**Fora da conta:** as 109 páginas por tabela do dicionário estão escritas (**109/109**, 2026-11-22) e `gerado/index.md` é o índice auxiliar; não são páginas bloqueadas nem entram nas 145.
 
 ## 7. Fora de `docs/`
 
 | Pasta | Escrito | O que já dá para escrever | O que não dá |
 |---|---|---|---|
-| `migrations/` | 28 de 34 | faltam `index.md` e `serie-e-regras.md`; as 28 páginas de arquivo e o `spec.md` do runner estão escritos | restam as 6 de seed, bloqueadas pelo dado de origem |
+| `migrations/` | 29 de 34 (2026-11-29) | 28 páginas de migration + `0020-seed-world`; `index.md` e `serie-e-regras.md` escritos (2026-11-23) e o `spec.md` do runner está escrito | restam as 6 de seed, bloqueadas pelo dado de origem |
 | `src/` | 37 de 59 | 34 páginas de `migrate/` e `provision/` têm o desenho de módulo em `src/migrate/spec.md` §10 e `src/provision/spec.md` §5, e 4 contratos fechados na revisão de 2026-11-18 (`lacunas.md` §1) | as 24 do resto do crate, que só têm nome de página |
-| `tests/` | **12 de 12** (2026-11-24, §6.6.21) | nada — as 12 saíram: `index`, `fixtures-e-factories`, `dados-de-teste`, `resources/README`, 5 `alvos/*` e 3 `specs/*`, com a matriz `CAP-nn` | o código: `Cargo.toml`, os 5 alvos, `tests/common/` e as fixtures; `CAP-08` declarada não executável na `1.0.0` (`Q-BLK-20` = A) |
+| `tests/` | **13 de 13** (2026-11-29) | nada — as 13 saíram: `index`, `fixtures-e-factories`, `dados-de-teste`, `resources/README`, 6 `alvos/*` (com `runner-pg`) e 3 `specs/*`, com a matriz `CAP-nn` | o código: `Cargo.toml`, os 5 alvos, `tests/common/` e as fixtures; `CAP-08` declarada não executável na `1.0.0` (`Q-BLK-20` = A) |
 
 ## 8. Ordem proposta (6 lotes; lotes 1 a 6 escritos)
 

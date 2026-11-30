@@ -13,6 +13,12 @@
 > suporte a Windows (§2). O site daquela entrega foi a primeira montagem real: **30 páginas** (histórico; o número atual está em §9.1), build e
 > verificação executados (§7.1).
 >
+> Estado do conjunto (`V`, 2026-11-29): [`status-planejamento.md`](../status-planejamento.md) ·
+> decisões do dono: [`pauta-de-decisoes-pendentes.md`](../wyd-ops/docs/pauta-de-decisoes-pendentes.md) ·
+> inventário de issues: [`github-mapping.md`](../wyd-ops/docs/github-mapping.md) · lacunas:
+> [`lacunas.md`](lacunas.md). O censo do site segue em §9.1: 277 páginas montadas, 518 páginas de documentação (271 publicadas + 243 de planejamento), 55 `aceito`
+> e 456 `proposto` (2026-11-29).
+>
 > **Evidência de publicação (`V`, 2026-11-19):** o PR [#44](https://github.com/lucascantarelli/wyd/pull/44)
 > foi mesclado no commit `0d76585821583d5ef60e790fa44fb65572576d4b`; o workflow
 > [docs](https://github.com/lucascantarelli/wyd/actions/runs/44498880453) concluiu o build/verificação
@@ -26,7 +32,7 @@
 
 ---
 
-**Organização (D-04 = A): fechada em 2026-11-25.** A auditoria (`wyd-ops/auditoria-de-organizacao.md`) listava para este sistema: árvore de `src/`/`tests/` ausente (site implementado), `RF-DOC`/`RNF-DOC` não numerados, plano de teste próprio ausente, roadmap com DoD ausente. Fechado em 2026-11-25 com `src/.gitkeep` + `tests/.gitkeep`, `docs/arquitetura/componentes.md`, `docs/planos/plano-de-testes.md`, `docs/specs/requisitos.md` (7 `RF-DOC` + 5 `RNF-DOC`) e `docs/roadmap/` (index.md + roadmap.md com DoD por fatia). `LPDOC-01` fechada; `LPDOC-12` (Windows) segue aberta como decisão. Nenhum conteúdo interno publicado.
+**Organização (D-04 = A): fechada em 2026-11-25.** A auditoria (`wyd-ops/auditoria-de-organizacao.md`) listava para este sistema: árvore de `src/`/`tests/` ausente (site implementado), `RF-DOC`/`RNF-DOC` não numerados, plano de teste próprio ausente, roadmap com DoD ausente. Fechado em 2026-11-25 com `src/.gitkeep` + `tests/.gitkeep`, `docs/arquitetura/componentes.md`, `docs/planos/plano-de-testes.md`, `docs/specs/requisitos.md` (7 `RF-DOC` + 5 `RNF-DOC`) e `docs/roadmap/` (index.md + roadmap.md com DoD por fatia). `LPDOC-01` fechada; `LPDOC-12` (Windows) foi decidida em 2026-11-19 — build Linux/container, Windows fora de escopo — e está registrada como fechada em `lacunas.md` §2.4. Nenhum conteúdo interno publicado.
 
 ## 0. Como ler
 
@@ -103,9 +109,9 @@ Fonte: inspeção de `mkdocs 2.0.dev6` instalado em 2026-11-19
 
 | Ausência na 2.0 | O que o `wyd-docs` faz |
 |---|---|
-| sem configuração | `requirements.txt` fixa a versão; o comando de build é o contrato |
-| sem coleta de vários diretórios | `preparar.py` monta `.build/docs/` a partir dos sistemas |
-| sem navegação agrupada | `preparar.py` gera `templates/navegacao.html` com a árvore real |
+| sem configuração | `wyd-ops/uv.lock` fixa a versão; `uv run --project wyd-ops wyd-ops docs build` é o comando |
+| sem coleta de vários diretórios | `build.py` (`wyd-ops/src/wyd_ops/docs/`) monta `.build/docs/` a partir dos sistemas |
+| sem navegação agrupada | `build.py` gera `templates/navegacao.html` com a árvore real |
 | sem tema | `tema/base.html`, `estilo.css` e `site.js` são o tema |
 | sem admonition/abas | material antigo convertido para GFM em 2026-11-19; página nova usa GFM (§6) |
 | sem validação | `gate/checks/links.py` é o gate (§7.1) |
@@ -166,9 +172,9 @@ Legenda: `●` implementado nesta entrega · `▲` a escrever.
 
 ```text
 wyd-docs/
-├── requirements.txt                  ● mkdocs==2.0.dev6
-├── preparar.py                       ● monta .build/docs e a navegação
-├── gate.sh                           ● entrada estável do gate
+├── requirements.txt                  ● mkdocs==2.0.dev6 — removido; hoje `wyd-ops/uv.lock`
+├── preparar.py                       ● monta .build/docs e a navegação — hoje wyd-ops/src/wyd_ops/docs/build.py
+├── gate.sh                           ● entrada estável do gate — removido; hoje o CLI wyd-ops
 ├── gate/                             ● pacote: cli, workspace e checks/
 │   └── checks/                       ● layout, links, alvos, lacunas, contagens, censos,
 │                                       capacidades, hoje, skills, workflows, _texto.py (frase e data)
@@ -214,7 +220,7 @@ planejamento-1.0.0/wyd-docs/
 └── prompts/  skills/                 ▲ (4 + 4)
 ```
 
-**Medido em 2026-11-19 (`find planejamento-1.0.0/wyd-docs/docs -name '*.md'` e `git ls-files wyd-docs`, sem `.gitkeep`):** 5 páginas em `docs/` do sistema e 8 arquivos implementados no projeto do site, fora de `docs/`.
+**Medido em 2026-11-19 (histórico; `find wyd-docs/docs/sistemas/wyd-docs -name '*.md'` e `git ls-files wyd-docs`, sem `.gitkeep`):** 5 páginas em `docs/` do sistema e 8 arquivos implementados no projeto do site. **Recontado em 2026-11-29:** **18 páginas** em `docs/` do sistema (`find`), sem `gerado/`; a contagem do site montado é a de §9.1., fora de `docs/`.
 
 ---
 
@@ -224,7 +230,7 @@ planejamento-1.0.0/wyd-docs/
 |---|---|---|---|
 | Configuração do site | `mkdocs.yml` (YAML) | **não existe**; o CLI aborta se encontrar o arquivo | comando fixo em §7.1 |
 | Tema | `theme: material` com `features` | **não existe** tema embutido; só `theme/base.html` | tema próprio em `tema/` |
-| Navegação | `nav:` hierárquica com títulos | lista plana, título = nome do arquivo | `preparar.py` gera a árvore |
+| Navegação | `nav:` hierárquica com títulos | lista plana, título = nome do arquivo | `build.py` gera a árvore |
 | Busca | plugin `search` com `lang: pt` | **não existe** plugin | filtro de navegação no cliente; busca em página é `LPDOC-13` |
 | Admonition (`!!! tip`) | extensão `admonition` + cores | **não existe** | convertido para citação `[!TIPO]`; `site.js` monta o aviso |
 | Abas (`=== "A"`) | `pymdownx.tabbed` | **não existe** | convertido para subtítulo |
@@ -253,19 +259,14 @@ padrão novo.
 O build roda em **Linux com Python 3.15** — no Windows o MkDocs 2.0.dev6 falha por `PosixPath`.
 
 ```bash
-# Windows: build dentro do container
-docker run --rm -v "D:/dolorestec/wyd2:/work" -w /work/wyd-docs python:3.15-slim sh -c \
-  "pip install -r requirements.txt && bash gate.sh /work"
+# raiz do repositório: monta, constrói e verifica no container do CI
+make gate        # CLI `wyd-ops`: montagem, MkDocs, links e todos os domínios
 
-# Linux/macOS
-cd wyd-docs
-python3 -m venv .venv && .venv/bin/pip install -r requirements.txt
-.venv/bin/python preparar.py
-.venv/bin/mkdocs build --dir .build/docs --output site
-.venv/bin/python -m gate full --root ..
+# montagem + build nativos (Linux/macOS), sem o gate
+uv run --project wyd-ops wyd-ops docs build --root .
 ```
 
-`preparar.py` e `python -m gate fast` são Python puro e podem rodar no Windows para iteração rápida;
+A montagem (`build.py`) e o `wyd-ops gate fast` são Python puro e podem rodar no Windows para iteração rápida;
 o build MkDocs e os links ficam no container/CI. O contrato completo está no ADR-OPS-0010.
 
 ### 7.2 O que o gate reprova
@@ -348,8 +349,8 @@ e pode publicar o tip da ref escolhida. Referências: [eventos e workflow_dispat
    de reexecução do GitHub (até 30 dias); reexecuções preservam `GITHUB_SHA`/`GITHUB_REF` e usam as
    permissões do ator da execução original.
 3. Sem publicar, valide o commit-alvo num checkout local destacado ou container Linux: confirme
-   `git rev-parse HEAD` contra o SHA registrado e rode `preparar.py`, `mkdocs build` e
-   `gate/checks/links.py`. Guarde o resultado do gate.
+   `git rev-parse HEAD` contra o SHA registrado e rode `make gate` (build, links e todos os
+   domínios). Guarde o resultado do gate.
 4. Confirme que não há deploy `docs` concorrente para a mesma ref. O grupo atual
    `docs-${{ github.ref }}` usa `cancel-in-progress: true`; uma nova execução da mesma ref pode
    cancelar a execução ativa. Verifique também as regras de proteção/revisão do ambiente
@@ -595,21 +596,21 @@ Não há ADR nesta entrega: GitHub Pages foi aprovado como hospedagem canônica 
 | 1 | site funcionando: montagem, tema, gate local | **feito** (2026-11-19) |
 | 2 | publicação: workflow, Pages, rollback | workflow e Pages publicados e validados (`V`, 2026-11-19); GitHub Pages aprovado como hospedagem canônica (`V`, 2026-11-19); validação de rollback feita (`V`, 2026-11-19; `LPDOC-01` fechada) |
 | 3 | padrão editorial: convenções, guia do autor, revisão | **feito** (2026-11-19): `docs/convencoes.md`, `docs/guia-autor/index.md` e `docs/revisao.md` `aceito` pelo dono de `documentação` |
-| 4 | robustez: redirect, busca, métrica | pendente: commit e CI do pacote — redirect implementado em 2026-11-19 (`LPDOC-06` fechada; `wyd-docs/redirects.tsv`, stub e checagens no `gate/checks/links.py`); busca decidida e métrica aceita em 2026-11-19 |
-| 5 | 109 páginas por tabela do `wyd-db` | **decidido em 2026-11-21 (`M26`)**: escritas à mão em lotes no `wyd-db`, sem gerador; **98 escritas** em 2026-11-22 (lotes `0001`–`0012`, `0013`, `0014`, `0015`, `0019`, `0021`, `0022`, `0024`, `0025`, `0026`, `0028`, `0030`, `0031` e `0033`) |
+| 4 | robustez: redirect, busca, métrica | **feito** (2026-11-29): redirect implementado em 2026-11-19 (`LPDOC-06` fechada; `wyd-docs/redirects.tsv`, stub e checagens no `gate/checks/links.py`); busca decidida e métrica aceita em 2026-11-19; CI/publicação contínua e imagem do site comprovados em 2026-11-26 |
+| 5 | 109 páginas por tabela do `wyd-db` | **decidido em 2026-11-21 (`M26`)**: escritas à mão em lotes no `wyd-db`, sem gerador; **109 escritas** em 2026-11-22 (lotes `0001`–`0012`, `0013`, `0014`, `0015`, `0019`, `0021`, `0022`, `0024`, `0025`, `0026`, `0028`, `0030`, `0031`, `0033` e `0034`) |
 
 ### 9.1 As 109 páginas por tabela — escritas à mão (`M26`)
 
 **Estado: decidido em 2026-11-21.** O dono recusou o gerador (`make dicionario-dados`, projeto
 `tools/wyd-db-pages`): as 109 páginas são escritas à mão, em lotes, no `wyd-db`, e o site apenas publica
 o que existir. A decisão é a lacuna `M26` (`planejamento-1.0.0/wyd-db/lacunas.md` §2.3). **Nenhuma
-ferramenta é criada; as 109 das 109 páginas existem em 2026-11-22** (lotes `0001`–`0012`, `0013`, `0014`, `0015`, `0019`, `0021`, `0022`, `0024`, `0025`, `0026`, `0028`, `0030`, `0031`, `0033` e `0034`; índice em `planejamento-1.0.0/wyd-db/docs/dicionario-dados/gerado/index.md`).
+ferramenta é criada; as 109 das 109 páginas existem em 2026-11-22** (lotes `0001`–`0012`, `0013`, `0014`, `0015`, `0019`, `0021`, `0022`, `0024`, `0025`, `0026`, `0028`, `0030`, `0031`, `0033` e `0034`; índice em `wyd-docs/docs/sistemas/wyd-db/dicionario-dados/gerado/index.md`).
 
 | Item | Definição |
 |---|---|
 | Projeto | nenhum: o gerador `wyd-db-pages` foi recusado em `M26` (2026-11-21); a produção é manual e mora no `wyd-db` |
 | Entrada | migrations e DDL confirmado do `wyd-db`; o formato da página é de `planejamento-1.0.0/wyd-db/wyd-db-1.0.0.md` §6.8, e cada campo declara sua origem, sem copiar valor do legado como fato |
-| Saída | `planejamento-1.0.0/wyd-db/docs/dicionario-dados/gerado/`: **109 páginas, escritas à mão**, uma por tabela planejada em `plano-migrations.md` §3, + `gerado/index.md` (índice de navegação, fora da contagem) |
+| Saída | `wyd-docs/docs/sistemas/wyd-db/dicionario-dados/gerado/`: **109 páginas, escritas à mão**, uma por tabela planejada em `plano-migrations.md` §3, + `gerado/index.md` (índice de navegação, fora da contagem) |
 | Teto | **109 páginas**, uma por tabela planejada em `plano-migrations.md` §3; o `index.md` não amplia o teto. A 110ª página é defeito de escopo, não página nova por conveniência |
 | Fora do escopo | editar página manual, decidir coluna, publicar direto no Pages e gerar catálogo de opcodes (`LPDOC-10`) |
 
@@ -618,9 +619,9 @@ ferramenta é criada; as 109 das 109 páginas existem em 2026-11-22** (lotes `00
 1. Exatamente **109 páginas + `gerado/index.md`**, uma por tabela de `plano-migrations.md` §3; a 110ª é defeito de escopo.
 2. Cada página tem cabeçalho de 5 campos, título, referência explícita à página de `migrations/` dona da forma (em `code`, porque `migrations/` não é publicado) e origem declarada; não contém PII nem segredo.
 3. Nenhuma página copia o DDL: a forma é ligada, não duplicada (`wyd-db-1.0.0.md` §3, item 3).
-4. `preparar.py` e `gate/checks/links.py` passam com as páginas presentes; **nenhum stub afirma que elas existem** antes de existirem.
+4. `wyd-ops gate full` passa com as páginas presentes; **nenhum stub afirma que elas existem** antes de existirem.
 
-**Reconciliação e estado (2026-11-24):** não há exceção de tabela — as páginas, quando escritas, cobrem as 109 tabelas planejadas, uma por tabela, conforme `planejamento-1.0.0/wyd-db/plano-migrations.md` §3; o índice é artefato auxiliar fora do teto. As 109 são contagem planejada, não medida de catálogo aplicado. **109 das 109 páginas existem em 2026-11-22:** `gerado/` tem as páginas de tabela dos arquivos `0001`–`0012`, `0013`, `0014`, `0015`, `0019`, `0021`, `0022`, `0024`, `0025`, `0026`, `0028`, `0030`, `0031`, `0033` e `0034` e o `index.md` de navegação, que lista as 109 existentes. A cobertura não é pré-requisito do site atual: o site passa com **500 páginas** (medido em 2026-11-26 pelo build) e publica as que existem (`V`, 2026-11-25). O censo das 498 fontes na mesma data é **55 `aceito` · 442 `proposto` · 0 sem linha de estado**, mais o `gerado/index.md` de navegação, que tem a contagem no lugar do estado editorial; as 2 páginas próprias do site ficam fora do censo, e 496 + 2 = 500 páginas montadas (13 sistemas publicados). Este parágrafo é o único dono do total e do censo; as demais páginas citam esta seção em vez de repetir os números. As quatro grandezas são conferidas por comando, `wyd-docs/gate/checks/contagens.py`, que reprova quando qualquer uma diverge da montagem.
+**Reconciliação e estado (2026-11-24):** não há exceção de tabela — as páginas, quando escritas, cobrem as 109 tabelas planejadas, uma por tabela, conforme `planejamento-1.0.0/wyd-db/plano-migrations.md` §3; o índice é artefato auxiliar fora do teto. As 109 são contagem planejada, não medida de catálogo aplicado. **109 das 109 páginas existem em 2026-11-22:** `gerado/` tem as páginas de tabela dos arquivos `0001`–`0012`, `0013`, `0014`, `0015`, `0019`, `0021`, `0022`, `0024`, `0025`, `0026`, `0028`, `0030`, `0031`, `0033` e `0034` e o `index.md` de navegação, que lista as 109 existentes. A cobertura não é pré-requisito do site atual: o site passa com **277 páginas montadas** (medido em 2026-11-30 pelo gate) — **275 páginas de sistema publicadas** mais **2 páginas próprias** (início e contribuição) — e publica as que existem (`V`, 2026-11-25). O censo das **518 páginas de documentação** em 2026-11-30 é **275 páginas publicadas + 243 de planejamento**, com **55 `aceito` · 462 `proposto` · 0 sem linha de estado**, mais o `gerado/index.md` de navegação, que tem a contagem no lugar do estado editorial. As 2 páginas próprias ficam fora do censo, porque não declaram estado editorial; o planejamento (243 páginas em `planejamento-1.0.0/*/docs/`) entra no censo mas **não é publicado**. Este parágrafo é o único dono do total e do censo; as demais páginas citam esta seção em vez de repetir os números. As quatro grandezas são conferidas por comando, `wyd-ops/src/wyd_ops/gate/checks/contagens.py`, que reprova quando qualquer uma diverge da montagem.
 
 A fila de próximos passos do sistema fica em [proximos-passos.md](proximos-passos.md).
 

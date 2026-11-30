@@ -29,7 +29,7 @@ Fonte: `AGENTS.md` §4 e §9; `wyd-ops/docs/index.md`.
 
 | Check | Workflow/job | Bloqueante? | Observação |
 |---|---|---|---|
-| documentação | `ci.yml` / `gate-docs` | sim | job `verificar`; chama `wyd-docs/gate.sh`; censos devem coincidir |
+| documentação | `ci.yml` / `gate-docs` | sim | job `verificar`; chama o CLI `wyd-ops` (`gate full`); censos devem coincidir |
 | formatação, lint e unitários | `ci.yml` / `gate-code` | sim | matriz de 3 crates; Windows para o signer |
 | PostgreSQL | `ci.yml` / `gate-db` | sim | job `pg`: matriz `schema`, `reversibility`, `runner` em PG17 |
 | segurança de dependências | `ci.yml` / `gate-security` | sim | `audit e deny`, `dependency-review` em PR, `pinos` e `workflow-lint` |
@@ -91,7 +91,7 @@ Fonte de organização de skills: `wyd-ops/docs/arquitetura/ia-e-skills.md`.
 4. **Branch e Pages** — `main` arquivada; `pages.yml` publica somente `develop` e a imagem do site só é publicada pelo job `imagem-docs` do `ci.yml` em `develop`; a migração para `main` fica para o release 1.0.0. Ver `ADR-OPS-0012`.
 5. **Runner self-hosted** — proibido para código de PR; nenhum job usa runner self-hosted.
 6. **Cache e artefatos** — `rust-cache` por crate, cobertura com 7 dias, GHCR público com Buildx/cache GHA e tags `SHA`/`develop`/`latest` em `develop`. Ver `ADR-OPS-0004`.
-7. **Gate de documentação** — um script (`wyd-docs/gate.sh`) para CI e Compose. Ver `ADR-OPS-0006`.
+7. **Gate de documentação** — o CLI `wyd-ops` (`gate full`) para CI e Compose. Ver `ADR-OPS-0006`.
 8. **Supply chain** — SHA completo, allowlist selecionada e `rust-cache` no commit peelado da tag v2.9.3. Ver `ADR-OPS-0008`.
 9. **Actionlint** — dentro do `gate-security`, imagem por digest. Ver `ADR-OPS-0012`.
 

@@ -16,6 +16,11 @@
 > artefato gerado e **não versionado** nesta árvore; o catálogo novo (`banco-catalogo.md`) fica
 > pós-`1.0.0` por `Q-BLK-20` = A. Esses números descrevem o que a reescrita **substitui**,
 > não o alvo: a contagem vigente é a medida depois da escrita e vive em `planos/metricas.md`.
+>
+> Estado do conjunto (`V`, 2026-11-29): [`status-planejamento.md`](../status-planejamento.md) ·
+> decisões do dono: [`pauta-de-decisoes-pendentes.md`](../wyd-ops/docs/pauta-de-decisoes-pendentes.md) ·
+> inventário de issues: [`github-mapping.md`](../wyd-ops/docs/github-mapping.md) · lacunas:
+> [`lacunas.md`](lacunas.md).
 
 ---
 
@@ -94,7 +99,7 @@ regra nova só entra com decisão registrada (§9.3).
 | **QA / testador** | "o que precisa ser provado, com que dado e em qual alvo?" | `guia-teste/` + `tests/` |
 | **Produto / gestão** | "quais requisitos existem, o que falta e o que está em risco?" | `specs/` + `planos/` + `roadmap/` |
 | **Auditor / segurança** | "onde ficam segredos, quem escreve o quê, o que é auditado?" | `arquitetura/seguranca.md` + `guia-administrador/configuracao.md` |
-| **Agente de IA** | "qual o procedimento exato para esta tarefa?" | `prompts/` + `skills/` |
+| **Agente de IA** | "qual o procedimento exato para esta tarefa?" | `.agents/skills/wyd-db/` (as skills saíram desta pasta em 2026-11-29); `prompts/` segue planejado e não escrito |
 
 Regra: **nenhuma página existe sem um público e uma pergunta**. Página que não responde a uma
 linha desta tabela não é escrita.
@@ -330,25 +335,27 @@ planejamento-1.0.0/wyd-db/
 `specs/` · 21 autorais + 109 de tabela em `dicionario-dados/` (escritas à mão, `M26`) · 10 em `planos/` · 42 em `roadmap/` ·
 11 em `guia-desenvolvedor/` · 8 em `guia-administrador/` · 7 em `guia-teste/` · **5** em
 `guia-documentacao/` (eram 8 até 2026-11-24, quando `Q-BLK-01` retirou três páginas que repetiam
-`convencoes.md`) · 36 em `migrations/` (2 páginas de seção + 34 de migration) · 59 em `src/` · 12 em `tests/` · 9 em `prompts/`
+`convencoes.md`) · 36 em `migrations/` (2 páginas de seção + 34 de migration) · 59 em `src/` · 13 em `tests/` (12 do teto + `alvos/runner-pg.md`) · 9 em `prompts/` (planejadas e **não
+escritas**: a pasta não existe)
 → **teto de páginas autorais + 109 de tabela + 1 dado de apoio**, mais este plano diretor. As skills
 do sistema saíram desta pasta em 2026-11-29 e vivem em `.agents/skills/wyd-db/`.
 
 **Fonte dos números (2026-11-18):** os totais que **derivam da série** — **109 páginas de tabela** (uma
 por tabela, escritas à mão desde `M26`) e **36 em `migrations/`** (2 páginas de seção + 34 arquivos) — são **planejados** e vêm de
 `plano-migrations.md` §3, dono único da contagem. O **teto autoral** e o número **medido** são de
-`planos/metricas.md`, escrito só depois que a série existir. Nenhum total desta seção é medição.
+`planos/metricas.md`, escrito em 2026-11-29; ele já mede páginas, e volume/latência continuam pendentes de
+`M20`. Nenhum total desta seção é medição.
 
 **Teto × escrito (2026-11-24):** os totais acima contam páginas **planejadas** e já incluem as
 desta árvore — escrever uma página **não muda nenhum deles**; muda o estado no cabeçalho e a
 medição de `planos/metricas.md`. **Medido em 2026-11-24 (histórico):** 143 páginas com corpo em `docs/`, 139 com `**Estado:**` e 4
 portas de navegação sem estado editorial — registro daquele lote.
-**Medido agora (gate de contagens):** **257 páginas em `docs/`**, todas com `**Estado:**`, por pasta:
+**Medido agora (gate de contagens, `V`, 2026-11-29):** **259 páginas em `docs/`**, todas com `**Estado:**`, por pasta:
 
 - **7 na raiz**;
-- **17 em `arquitetura/`**;
+- **18 em `arquitetura/`**;
 - **131 em `dicionario-dados/`**;
-- **9 em `planos/`**;
+- **10 em `planos/`**;
 - **11 em `guia-desenvolvedor/`**;
 - **8 em `guia-administrador/`**;
 - **7 em `guia-teste/`**;
@@ -365,17 +372,20 @@ retirou três páginas do teto; `arquitetura/fluxo-de-dados.md` foi escrita em s
 `guia-desenvolvedor/pool-e-transacoes.md` e `specs/requisitos-nao-funcionais.md`, e o lote F de 2026-11-24
 escreveu `specs/rastreabilidade.md`, `specs/stakeholders.md`, `arquitetura/implantacao.md` e
 `arquitetura/modelo-conceitual.md` (`Q-BLK-08` a `Q-BLK-11` = A), e o lote H de 2026-11-24 escreveu as
-**12** páginas de `tests/` com a matriz `CAP-nn` (**23** capacidades, **0** cobertas). Fora de `docs/`:
-**12 de 12** em `tests/`, **28 de 34** em `migrations/` (2026-11-22) e **37 de 59** em `src/` — os dois `spec.md` de `src/migrate/` e
+**12** páginas de `tests/` com a matriz `CAP-nn` (**23** capacidades, **0** cobertas naquele dia; hoje **39**
+e **20** cobertas). Fora de `docs/`:
+**13 de 13** em `tests/` (2026-11-29), **28 de 34** em `migrations/` (2026-11-22) e **37 de 59** em `src/` — os dois `spec.md` de `src/migrate/` e
 `src/provision/` são desenho de origem, não página da árvore.
 
-**O que dá para escrever agora, página a página:** `proposta-paginas.md` mapeia as **144** páginas
-autorais de `docs/` em **0 escrevíveis**, **0 de recorte** e **1 bloqueada** (`planos/metricas.md`) — as 21 de recorte e as
+**O que dá para escrever agora, página a página:** `proposta-paginas.md` mapeia as **146** páginas
+autorais de `docs/` em **0 escrevíveis**, **0 de recorte** e **0 bloqueadas** —
+recontado em 2026-11-29, as 146 páginas autorais são 144 do teto mais `modulos.md` e `arquitetura/decisoes-do-plano.md`, e `planos/metricas.md`
+foi escrita nesta data; as 21 de recorte e as
 40 `WYDDB-nnn` foram escritas no lote 6; `retencao-e-capacidade.md` foi escrita como `proposto` em
 2026-11-23; as três páginas de entrada na cena e as quatro de economia e custódia foram escritas em
 2026-11-24. A fonte de cada bloqueio e o mapa de diluição das seis fontes continuam na proposta. Os
 **lotes 1 a 6**, os dois lotes de `Q-PAG-1`, o **lote C**, `fluxo-de-dados`, o **lote D** e o **lote E**
-estão escritos: as páginas novas contam nas 143 acima, e as três retiradas do teto por `Q-BLK-01` não
+estão escritos: as páginas novas contam nas 144 acima, e as três retiradas do teto por `Q-BLK-01` não
 existem como arquivo.
 
 **O fechamento da frente:** o que ainda falta, com ID, dono, custo estimado e o que cada item
@@ -527,6 +537,10 @@ Ver §6.16.
 Ver §6.17.
 
 ### 5.14 `prompts/` e `skills/` — procedimento para agente
+
+As **skills** do `wyd-db` saíram desta pasta em 2026-11-29 e vivem em `.agents/skills/wyd-db/` (7
+`SKILL.md`, `V`, 2026-11-29). Os **9 prompts** continuam planejados e não escritos: não há `prompts/`
+nesta árvore.
 
 - **Pergunta:** "qual é o procedimento exato, com entrada, passos e critério de parada?"
 - **Fronteira:** instrução operacional do projeto. Regra de negócio não entra: ela vive em
@@ -761,7 +775,7 @@ Distribuição das 40 páginas `WYDDB-nnn` por fase. As páginas desta entrega u
 | Arquivo | Pergunta | Seções obrigatórias |
 |---|---|---|
 | `index.md` | "qual regra eu procuro?" | mapa dos **4** guias por tarefa (criar, escrever, ilustrar, revisar) e o ponteiro para `convencoes.md` §Links e citações, §Diagramas e §Recursos do site; estado de cada um |
-| `estrutura-e-navegacao.md` | "onde este assunto mora?" | árvore e o que pertence a cada pasta; padrão de nome de arquivo (`kebab-case`, sem acento); quando criar seção × página; regra de `index.md` por pasta; como a árvore vira navegação no `preparar.py` |
+| `estrutura-e-navegacao.md` | "onde este assunto mora?" | árvore e o que pertence a cada pasta; padrão de nome de arquivo (`kebab-case`, sem acento); quando criar seção × página; regra de `index.md` por pasta; como a árvore vira navegação na montagem (`wyd-ops/src/wyd_ops/docs/build.py`) |
 | `estilo-e-linguagem.md` | "como escrevo?" | voz e tempo verbal; tamanho de frase e de página; o que evitar (adjetivo sem medida, "basta", "simplesmente"); termos preferidos × proibidos; 5 pares de exemplo certo × errado com frase real |
 | `imagens-e-evidencias.md` | "como provo com imagem?" | quando a imagem é necessária; por que a montagem não publica imagem hoje; nome e pasta; texto alternativo obrigatório; peso e formato; o que nunca aparece na captura (dado de jogador, segredo) |
 | `revisao-e-publicacao.md` | "como isto é aprovado e publicado?" | fluxo de revisão; checklist do critério de pronto; gate de link e de build; o que muda entre rascunho e publicado; histórico da página |
@@ -1233,17 +1247,17 @@ Uma página só é `aceito` quando **todos** forem verdadeiros:
 7. nenhum segredo, DSN, token ou hash aparece;
 8. nenhum `TODO`, "em construção" ou seção vazia;
 9. foi revisada por alguém que não escreveu;
-10. está linkada no `index.md` da pasta; a contabilização em `planos/metricas.md` está suspensa até
-    `M20` destravar (suspensa em 2026-11-23, retomada quando o arquivo existir), sem dispensar o índice;
+10. está linkada no `index.md` da pasta e contabilizada em `planos/metricas.md`, que existe desde
+    2026-11-29; a suspensão de 2026-11-23 caiu e o aceite é revalidado contra a metade retomada;
 11. tem `Base:` preenchido (bloco consultado ou `—`) e nenhuma afirmação pendurada em material
     externo à árvore.
 
 Página que falha em 1–4 volta para rascunho; 5–8 são defeito bloqueante; 9–11 são pendência de
 fechamento.
 
-**Suspensão de 2026-11-23 (`M33`, Q-M33-3).** Só a metade de `planos/metricas.md` está suspensa; a
-exigência de `index.md` continua. Quando `planos/metricas.md` existir, o aceite de toda página é
-revalidado contra a metade retomada.
+**Suspensão de 2026-11-23 (`M33`, Q-M33-3), retomada em 2026-11-29.** A metade de `planos/metricas.md`
+voltou a valer quando a página foi escrita; a exigência de `index.md` nunca foi suspensa. O aceite de toda
+página é revalidado contra a metade retomada.
 
 ---
 
@@ -1271,7 +1285,7 @@ A coluna **Arquivos** é a composição planejada de cada onda; o total medido d
 | **6. Operação e processo** | `guia-administrador/` (8) + `planos/{index,implantacao,manutencao,qualidade,riscos,metricas}` | 14 | todo procedimento com "como confirmar" e "como reverter"; métricas com fonte |
 | **7. Dev e teste** | `guia-desenvolvedor/` (11) + `guia-teste/` (7) + `src/` (59) + `tests/` (12) | 89 | todo módulo com contrato e teste associado; todo alvo com página |
 | **8. Planejamento do trabalho** | `roadmap/` (índice e fases + 40 páginas `WYDDB-nnn`) + `planos/{documentacao,testes,dados,registro}` | 46 | 40 issues com DoD executável; fases com critério de saída |
-| **9. Agente e publicação** | `prompts/` (9) + `skills/` (9) + navegação gerada pelo `preparar.py` + as ADRs já aceitas ou encerradas (2 hoje) | 18 + ADRs | prompt e skill sem regra de negócio duplicada; site publica só `docs/` |
+| **9. Agente e publicação** | `prompts/` (9) + `skills/` (9) + navegação gerada na montagem (`build.py`) + as ADRs já aceitas ou encerradas (2 hoje) | 18 + ADRs | prompt e skill sem regra de negócio duplicada; site publica só `docs/` |
 
 **Total:** teto de páginas autorais revisado em `planos/metricas.md` depois de a série nova existir; as **109** páginas de tabela (`plano-migrations.md` §3), escritas à mão em lotes (`M26`), + 1 dado de apoio (`gerado/index.md`, índice auxiliar que não conta como página de tabela); as **109** estão escritas em 2026-11-22 — **nenhuma falta** e não há lote pendente.
 
@@ -1294,6 +1308,12 @@ A release de documentação fecha quando **todas** forem verdadeiras ao mesmo te
 ---
 
 ## 12. Decisões para aprovação
+
+As decisões `D-1`–`D-8` são aprovadas nesta seção; esta tabela é o registro do texto aprovado e o
+[`ledger de conferência`](docs/arquitetura/decisoes-do-plano.md) materializa `WYDDB-D-1`–`WYDDB-D-8`
+com estado, data, dono e evidência. O `wyd-db` mantém esse ledger separado para que cada decisão
+tenha uma linha conferível; a tabela abaixo continua sendo o texto integral aprovado e mantém os
+mesmos estados da coluna “Recomendação”.
 
 | # | Decisão | Recomendação | Bloqueia |
 |---|---|---|---|

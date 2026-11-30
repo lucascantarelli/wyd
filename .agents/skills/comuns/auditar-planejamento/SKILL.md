@@ -43,7 +43,7 @@ grep -rhoE '^\| \*\*[A-Z][0-9]+\*\*' planejamento-1.0.0/wyd-db/lacunas.md | sort
 
 Regra: ADR só existe se houver decisão tomada, com estado, data e “como verificar”. A lista e a
 contagem vigentes são as do índice em
-`planejamento-1.0.0/wyd-ops/docs/arquitetura/adr/index.md` §2; esta skill não repete o número. ADR
+`wyd-docs/docs/sistemas/wyd-ops/arquitetura/adr/index.md` §2; esta skill não repete o número. ADR
 fora do índice é achado **crítico** até prova em contrário; ADR citado e inexistente também.
 
 ### 3. Conferir evidência
@@ -51,7 +51,7 @@ fora do índice é achado **crítico** até prova em contrário; ADR citado e in
 Procure afirmação de comportamento no presente sem `V`:
 
 ```bash
-grep -rnE '\b(faz|garante|impede|executa|retorna|grava)\b' planejamento-1.0.0/wyd-db/docs --include='*.md'
+grep -rnE '\b(faz|garante|impede|executa|retorna|grava)\b' wyd-docs/docs/sistemas/wyd-db --include='*.md'
 ```
 
 Para cada trecho, verifique se há `V` com arquivo/comando e data, `H` com ID de lacuna, ou `P`. `H`
@@ -91,13 +91,13 @@ O achado não é a palavra: é a palavra usada como decisão da 1.0.0 sem decis�
 grep -rniE 'TODO|TBD|em constru|a preencher|robusto|escal[aá]vel|r[aá]pido' planejamento-1.0.0 --include='*.md'
 ```
 
-A lista do que reprova uma página é de `planejamento-1.0.0/wyd-db/docs/convencoes.md` §O que reprova
+A lista do que reprova uma página é de `wyd-docs/docs/sistemas/wyd-db/convencoes.md` §O que reprova
 uma página; esta skill aponta, não recopia.
 
 ### 7. Conferir cabeçalho e link
 
 O formato do cabeçalho, da linha de estado, dos links e das marcações de evidência é de
-`planejamento-1.0.0/wyd-db/docs/convencoes.md` §Cabeçalho de página e §Marcações de evidência; link
+`wyd-docs/docs/sistemas/wyd-db/convencoes.md` §Cabeçalho de página e §Marcações de evidência; link
 relativo para fora de `docs/` reprova — use caminho em `code` com a marca “planejamento”.
 
 ## Como relatar

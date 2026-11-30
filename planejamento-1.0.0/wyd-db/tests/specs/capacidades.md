@@ -19,8 +19,8 @@
 
 Esta é a matriz `CAP-nn → alvo → cenário → requisito` que o plano de testes declarava ausente. Ela é o
 **dono único** da capacidade de teste: os alvos de `../alvos/` citam os IDs daqui, e
-`../../docs/specs/rastreabilidade.md` continua dono do requisito. **39 capacidades**, **7 alvos**, **14**
-executadas.
+`../../docs/specs/rastreabilidade.md` continua dono do requisito. **39 capacidades**, **7 alvos** na matriz,
+**20** cobertas por teste executado (2026-11-27).
 
 ## 1. Como ler
 
@@ -168,7 +168,11 @@ série fechar (`../alvos/contrato-migrations.md` §1). `CAP-38` e `CAP-39` segue
 **O aceite é a outra metade:** as 12 páginas foram aceitas em 2026-11-24 (`Q-BLK-21` = A), e o código dos
 cinco alvos foi liberado por `Q-BLK-18` = A (2026-11-24); `crates/wyd-db/` tem `Cargo.toml`, `src/dsn.rs`,
 `tests/sistema/sistema_pg.rs`, `tests/sistema/reversibilidade_pg.rs`, `tests/sistema/runner_pg.rs` e
-`tests/contrato/contrato_migrations.rs` — **4 dos 7 alvos** declarados, e a matriz está **20 de 39** cobertas.
+`tests/contrato/contrato_migrations.rs`. **Medido em 2026-11-29:** o `Cargo.toml` tem **6** alvos
+`[[test]]`; **4 dos 7 alvos da matriz** têm arquivo e rodam — os outros 3 (`contrato_catalogo`,
+`sistema_sessoes`, `sistema_stack_caps`) não têm arquivo, e os 2 alvos de API do `Cargo.toml`
+(`contrato_api_migrate`, `contrato_api_provision`) não são alvos da matriz. A matriz está **20 de 39**
+cobertas.
 
 ## 8. Como uma capacidade entra ou muda
 

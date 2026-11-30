@@ -15,7 +15,7 @@
 - **sem marca** — regra de projeto (`../../docs/convencoes.md`) e comportamento do PostgreSQL
   (`../../padrao-banco.md` §13).
 
-**Alvo escrito:** `sistema_stack_caps` — arquivo `crates/wyd-db/tests/sistema_stack_caps.rs`, ainda fora
+**Alvo escrito:** `sistema_stack_caps` — arquivo `crates/wyd-db/tests/sistema_stack_caps.rs`, planejado e ainda fora
 do `Cargo.toml`; o nome do alvo é o de [../index.md](../index.md) §2.
 
 Este alvo não prova o banco: prova a **suíte**. Duas capacidades — o ambiente que falha nomeando a

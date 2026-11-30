@@ -87,7 +87,7 @@ de linha — a linha envelhece a cada edição, a seção não.
 | 1.2 | Estado de tabela — derivado daqui | `docs/convencoes.md` §Estados (significado dos três estados; aponta §1.2 sem copiar o mapeamento) + `dominio-acesso.md` (aplica por domínio) | **existe** (nota de §1.2) |
 | 2 | Checklist (34 arquivos, 109 tabelas) | 28 das 34 páginas de `migrations/` escritas; restam os 6 seeds (`migrations-checklist.md` §4) | — |
 | 3 | Bloqueios agrupados | — (`specs/restricoes-e-premissas.md` não escrito) | — |
-| 4 | Contagem | — (`planos/metricas.md` não escrito) | — |
+| 4 | Contagem | `docs/planos/metricas.md` (escrito em 2026-11-29) | — |
 | 5 | O que toda página de migration tem | — (citada, não reproduzida, em `como-adicionar-migration.md` e `como-adicionar-tabela.md` §4) | — |
 | 6 | Regra de manutenção | — | — |
 

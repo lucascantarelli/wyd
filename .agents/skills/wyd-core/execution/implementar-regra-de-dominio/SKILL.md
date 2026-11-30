@@ -28,7 +28,7 @@ description: Implementa regra de domínio do WYD em código puro — sem I/O, se
 | Recurso | Caminho | Papel |
 |---|---|---|
 | Dashboard | `planejamento-1.0.0/wyd-core/wyd-core-1.0.0.md` | estado e checklist do sistema |
-| Páginas | `planejamento-1.0.0/wyd-core/docs/` | fronteira, catálogo funcional e requisitos |
+| Páginas | `wyd-docs/docs/sistemas/wyd-core/` | fronteira, catálogo funcional e requisitos |
 | Issues | `planejamento-1.0.0/wyd-core/docs/roadmap/` | fatia, DoD e dependência |
 | Lacunas | `planejamento-1.0.0/wyd-core/lacunas.md` §1 | o que bloqueia a execução |
 | Código | `crates/wyd-core/` | crate de regra pura |

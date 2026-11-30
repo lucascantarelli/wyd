@@ -20,7 +20,7 @@ produto.
 ## 2. Pré-condições e limite
 
 - D-05 = A registrada em `prioridade-do-projeto.md` e no `dossie-d-05.md`.
-- O crate `crates/wyd-db` é o único membro real hoje; os outros 8 diretórios só têm `.gitkeep`.
+- Na baseline de 2026-11-25, o crate `crates/wyd-db` era o único membro real e os outros 8 diretórios só tinham `.gitkeep`; **medido em 2026-11-29**, os 10 diretórios de `crates/` têm `Cargo.toml` e `src/`, e a raiz continua sem workspace.
 - Este plano não aceita página do `wyd-db`, não abre issue, não cria crate e não muda o gate de
   documentação.
 - A execução deve preservar `planejamento-1.0.0/` como documentação: nenhum `.rs`, `.sql`, `.py` ou

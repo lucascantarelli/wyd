@@ -67,9 +67,9 @@ body:
       label: Como reproduzir
       description: Comando exato ou passos numerados. "Às vezes" não é reprodução.
       placeholder: |
-        1. cd wyd-docs
-        2. py -3 preparar.py
-        3. py -3 -m gate fast --root ..
+        1. uv sync --project wyd-ops
+        2. uv run --project wyd-ops wyd-ops gate fast
+        3. uv run --project wyd-ops wyd-ops gate full
     validations:
       required: true
 

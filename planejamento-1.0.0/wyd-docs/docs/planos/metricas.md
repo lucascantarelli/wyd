@@ -16,7 +16,7 @@ copiado aqui. O gate de 2026-11-19 passou com o site montado (`V`).
 
 | Número | O que responde | Dono do valor |
 |---|---|---|
-| páginas montadas | quantas páginas o `preparar.py` colocou no artefato publicado | `wyd-docs-1.0.0.md` §9.1 |
+| páginas montadas | quantas páginas a montagem (`wyd-ops/src/wyd_ops/docs/build.py`) colocou no artefato publicado | `wyd-docs-1.0.0.md` §9.1 |
 | censo por estado | quantas páginas estão `proposto`, `aceito` ou sem linha de estado | `wyd-docs-1.0.0.md` §9.1 |
 | problemas do gate | link, âncora, navegação, título, redirect e sintaxe MkDocs 1.x fora do esperado | `wyd-docs-1.0.0.md` §9.1 |
 
@@ -42,6 +42,6 @@ e o resultado medido entra só no §9.1, com data.
 
 ## 4. Quando a métrica muda
 
-Mudou o que o check `links` confere, a regra de montagem do `preparar.py` ou o conjunto de
+Mudou o que o check `links` confere, a regra de montagem (`wyd-ops/src/wyd_ops/docs/build.py`) ou o conjunto de
 estados do cabeçalho: esta página e o §9.1 mudam **na mesma entrega**, com data e comando. Número
 sem comando que o reproduza não entra, e valor copiado de outra página é defeito.

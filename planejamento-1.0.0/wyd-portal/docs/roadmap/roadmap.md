@@ -6,8 +6,9 @@
 
 **Estado:** aceito (2026-11-20); F7 e F9 alinhadas às decisões de 2026-11-22
 
-Fatias de entrega; o DoD executável de cada uma está na página citada em §2. **Nenhuma issue foi criada**: o roadmap planeja
-ordem e prova; abrir issue, milestone ou board é ato separado e não pedido nesta rodada.
+Fatias de entrega; o DoD executável de cada uma está na página citada em §2. As **12 fatias** já foram
+publicadas como issues e estão no board `WYD 1.0.0` (`wyd-ops/docs/github-mapping.md` §7); o roadmap
+planeja ordem e prova.
 
 ## 1. Regras do fatiamento
 

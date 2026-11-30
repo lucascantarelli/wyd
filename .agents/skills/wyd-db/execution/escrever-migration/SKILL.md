@@ -18,7 +18,7 @@ própria (§4 de `plano-migrations.md`) e o arquivo não nasce sem medição.
 ## Pré-requisitos
 
 - `planejamento-1.0.0/wyd-db/plano-migrations.md` §2 (formato), §3 (arquivo por arquivo) e §4 (seeds).
-- `planejamento-1.0.0/wyd-db/docs/arquitetura/padroes-postgres.md` (o DDL nasce dele);
+- `wyd-docs/docs/sistemas/wyd-db/arquitetura/padroes-postgres.md` (o DDL nasce dele);
   `ddl-confirmado.md` §5.x é a fonte literal do bloco.
 - Docker disponível: `make db-up` sobe o serviço `db` (PostgreSQL 17, base `wyd`, em
   `127.0.0.1:5432`, usuário `postgres`, senha `test`).
@@ -39,7 +39,7 @@ própria (§4 de `plano-migrations.md`) e o arquivo não nasce sem medição.
 5. **Sem `ALTER` em arquivo já publicado.** Enquanto a série não entrou em produção, o DDL é
    consolidado no arquivo dono; depois da publicação, correção é arquivo novo.
 6. **Atualize o dicionário** quando tabela ou coluna muda:
-   `planejamento-1.0.0/wyd-db/docs/dicionario-dados/gerado/<tabela>.md` e o censo do dashboard.
+   `wyd-docs/docs/sistemas/wyd-db/dicionario-dados/gerado/<tabela>.md` e o censo do dashboard.
 7. **Escreva/atualize a página** `planejamento-1.0.0/wyd-db/migrations/NNNN_slug.md` com as seções
    obrigatórias (§1 identificação a §10 o que não decide), incluindo a prova de execução.
 8. **Prove na série real**, do zero:

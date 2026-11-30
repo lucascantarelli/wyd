@@ -17,6 +17,8 @@
 | E2E | `tests/e2e/` | ponta a ponta | ambiente efêmero |
 | Propriedade | `tests/propriedade/` | determinismo com semente | corpus gerado |
 
+**Sem arquivo no repositório (medido em 2026-11-29):** nenhum dos alvos da tabela existe — `crates/wyd-core/tests/` está vazio e o `Cargo.toml` não declara `[[test]]`; nenhum alvo tem arquivo.
+
 ## O que cada teste precisa provar
 
 1. **Determinismo do tick:** mesma semente → mesma sequência; sem `sleep`.
@@ -44,7 +46,7 @@ cargo llvm-cov -p wyd-core --fail-under-lines 85
 ## CI, cobertura e monitoramento
 
 - **CI:** o job `esqueleto` de `.github/workflows/ci.yml` roda, para cada crate da matriz, `cargo fmt --check`, `clippy --all-targets -- -D warnings` e `cargo test --locked` (action `testes-rust`); o `cargo deny check` roda no job `audit e deny`.
-- **Cobertura:** o alvo é 85% por capacidade, medido no gate do sistema; nenhum job cobre este crate hoje — o job `cobertura` do `ci.yml` roda só `wyd-db` (informativo) e `wyd-launcher` (piso de 85% de linha). Cobertura de linha não substitui os comportamentos listados acima; `#[ignore]` exige issue dona e prazo.
+- **Cobertura:** o alvo é 85% por capacidade, medido no gate do sistema; nenhum job mede cobertura deste crate — o `cobertura` cobre `wyd-db` de forma informativa e `wyd-launcher` com piso de 85% de linha (medido em 2026-11-29). Cobertura de linha não substitui os comportamentos listados acima; `#[ignore]` exige issue dona e prazo.
 - **Monitoramento:** Duração do tick, entidades ativas, fila de eventos e erros por tipo. Log só de metadados; alerta de tick acima do orçamento entra quando o orçamento for medido, não por estimativa.
 - **Critério verificável:** o comando de teste e o gate de documentação exit 0; nenhuma falha é mascarada por `| tail`, `--no-fail-fast` ou `SKIP` silencioso.
 

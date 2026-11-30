@@ -1,21 +1,33 @@
 name: docs-check
-description: Instala as dependências do site e executa o gate único de documentação.
+description: Instala o uv, sincroniza o CLI de wyd-ops e executa testes e o gate único de documentação.
 
 inputs:
   python:
-    description: Executável do Python com as dependências instaladas.
+    description: Executável do Python usado para instalar o uv.
     required: false
     default: python
 
 runs:
   using: composite
   steps:
-    - name: Instalar dependências do site
+    # O uv vem do pip com versão fixa: dispensa action de terceiro e mantém a
+    # resolução de dependências igual à do `uv.lock`.
+    - name: Instalar uv
       shell: bash
-      run: |
-        "${{ inputs.python }}" -m pip install --disable-pip-version-check -r wyd-docs/requirements.txt
+      run: '"${{ inputs.python }}" -m pip install --disable-pip-version-check "uv==0.11.26"'
 
-    # O comando mora em um script só; o Compose chama o mesmo arquivo.
+    - name: Sincronizar o ambiente do CLI
+      shell: bash
+      run: uv sync --project wyd-ops --frozen
+
+    # Os testes dos verificadores fazem parte do gate, não de um comando manual.
+    - name: Testes do CLI
+      shell: bash
+      working-directory: wyd-ops
+      run: uv run --frozen pytest -q
+
+    # Comando único; o Compose e o Makefile chamam o mesmo CLI.
     - name: Gate de documentação
       shell: bash
-      run: bash wyd-docs/gate.sh "$GITHUB_WORKSPACE"
+      working-directory: wyd-ops
+      run: uv run --frozen wyd-ops gate full --root "$GITHUB_WORKSPACE"

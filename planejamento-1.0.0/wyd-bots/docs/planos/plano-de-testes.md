@@ -17,6 +17,8 @@
 | E2E | (n/a) | — | — |
 | Propriedade | `tests/propriedade/` | fuzz de cenário | corpus gerado |
 
+**Sem arquivo no repositório (medido em 2026-11-29):** nenhum dos alvos da tabela existe — `crates/wyd-bots/tests/` está vazio e o `Cargo.toml` não declara `[[test]]`; nenhum alvo tem arquivo.
+
 ## O que cada teste precisa provar
 
 1. **QA de fio:** cenário de login + entrada na cena com critério de sucesso.
@@ -30,7 +32,7 @@
 ## Isolamento
 
 - Testes Rust com `cargo test`; ambiente efêmero por cenário.
-- Seed declarativo em `crates/wyd-db/seeds/dev.sql`.
+- Seed declarativo em `crates/wyd-db/seeds/dev.sql` (planejado).
 - Proibido `sleep` como sincronização.
 - Cobertura mínima de 85% por capacidade.
 
@@ -44,7 +46,7 @@ cargo llvm-cov -p wyd-bots --fail-under-lines 85
 ## CI, cobertura e monitoramento
 
 - **CI:** o job `esqueleto` de `.github/workflows/ci.yml` roda, para cada crate da matriz, `cargo fmt --check`, `clippy --all-targets -- -D warnings` e `cargo test --locked` (action `testes-rust`); o `cargo deny check` roda no job `audit e deny`.
-- **Cobertura:** o alvo é 85% por capacidade, medido no gate do sistema; nenhum job cobre este crate hoje — o job `cobertura` do `ci.yml` roda só `wyd-db` (informativo) e `wyd-launcher` (piso de 85% de linha). Cobertura de linha não substitui os comportamentos listados acima; `#[ignore]` exige issue dona e prazo.
+- **Cobertura:** o alvo é 85% por capacidade, medido no gate do sistema; nenhum job mede cobertura deste crate — o `cobertura` cobre `wyd-db` de forma informativa e `wyd-launcher` com piso de 85% de linha (medido em 2026-11-29). Cobertura de linha não substitui os comportamentos listados acima; `#[ignore]` exige issue dona e prazo.
 - **Monitoramento:** Conexões simultâneas, duração da execução, taxa de sucesso por cenário, P50/P99 e CPU/RSS do runner. `LBOT-03` continua aberta: nenhum limiar é declarado antes da primeira medição; a execução só entra no CI depois de o cenário existir.
 - **Critério verificável:** o comando de teste e o gate de documentação exit 0; nenhuma falha é mascarada por `| tail`, `--no-fail-fast` ou `SKIP` silencioso.
 

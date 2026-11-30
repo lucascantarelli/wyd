@@ -6,7 +6,7 @@
 > Dono: equipe do `wyd-sim`
 > Base: `lacunas.md` (`LSIM-01`–`LSIM-04`); `docs/index.md`; `wyd-sim-1.0.0.md` §1–§6;
 > `wyd-1.0.0.md` §7.1, §7.3 (X4) e §7.6; `wyd-db/padrao-banco.md` `P-07`; `AGENTS.md` §8
-> Revisado em: 2026-11-23
+> Revisado em: 2026-11-29
 
 **Estado:** proposto (2026-11-23). **Nenhuma pergunta em aberto.** As quatro lacunas fecharam pela
 resposta do dono em 2026-11-23: `Q-SIM-1` = A (`LSIM-01`), `Q-SIM-2` = A (`LSIM-02`), `Q-SIM-3` = A
@@ -30,7 +30,7 @@ dado (`wyd-db`), formatação (`wyd-portal`/`wyd-protocol`).
 | lacunas do sistema | **0 abertas, 0 propostas, 4 fechadas** | `lacunas.md` §1 |
 | fórmulas escritas | **0** | `wyd-sim-1.0.0.md` §4 |
 | vetores de prova | **0** | `wyd-1.0.0.md` §7.6 |
-| código | **0** (só `.gitkeep`) | `wyd-sim-1.0.0.md` §4 |
+| código | **0** em 2026-11-23; **11** em 2026-11-29 (esqueleto, sem fórmula) | `wyd-sim-1.0.0.md` §4 |
 | desempenho de cálculo | **não medido** | `docs/index.md` |
 | contrato X4 | fórmula determinística: **decidido** (`LSIM-01`, `LSIM-02`, `LSIM-04`, 2026-11-23) | `wyd-1.0.0.md` §7.3 |
 

@@ -38,7 +38,7 @@ da página dela; esta página não repete aresta nem grafo.
 |---|---|---|
 | F0 | conteúdo interno publicado | varredura de `.build/docs/` |
 | F1 | gate decorativo | sem modo tolerante |
-| F3 | Windows | `LPDOC-12` como decisão |
+| F3 | Windows | build Linux/container; Windows fora de escopo (`LPDOC-12` fechada) |
 
 ## 5. O que este roadmap não faz
 

@@ -35,7 +35,7 @@ gh workflow view <arquivo> --yaml | head -40
 O `make gate-fast` lê `.github/workflows/*.yml` no domínio `workflows`, mas só para conferir que todo
 workflow e job agregador citado na documentação existe e que o `default` de toolchain das actions bate
 com o `rust-toolchain.toml`; ele **não** valida a sintaxe do YAML — isso é do `actionlint`, no job
-`workflow-lint`. O resto do ciclo curto é layout, alvos, skills, lacunas, contagens,
+`workflow-lint`. O resto do ciclo curto é layout, alvos, caminhos, skills, lacunas, contagens,
 censos, capacidades e hoje.
 
 ## Quando parar e perguntar

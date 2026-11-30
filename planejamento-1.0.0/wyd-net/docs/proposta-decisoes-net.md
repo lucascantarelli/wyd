@@ -6,7 +6,7 @@
 > Dono: equipe do `wyd-net`
 > Base: `lacunas.md` (`LNET-01`–`LNET-04`); `docs/index.md`; `wyd-net-1.0.0.md` §1–§6;
 > `wyd-1.0.0.md` §7.1, §7.3 (X1–X3) e §7.6; `AGENTS.md` §5, item 7 e §8
-> Revisado em: 2026-11-23
+> Revisado em: 2026-11-29
 
 **Estado:** proposto (2026-11-23). **Nenhuma pergunta aguarda o dono**: `Q-NET-1` e `Q-NET-2` foram
 respondidas (= A), `LNET-03` fechou pela regra `R6`/`D9`/`ux_session_viva_por_conta` e `LNET-04` por
@@ -30,7 +30,7 @@ por canal (`wyd-server`), sessão persistida (`wyd-db`).
 | Fato | Medição | Fonte |
 |---|---|---|
 | lacunas do sistema | **1 aberta, 0 propostas, 3 fechadas** | `lacunas.md` §1 |
-| arquivos de código | **0** (só `.gitkeep`) | `wyd-net-1.0.0.md` §4 |
+| arquivos de código | **0** em 2026-11-23; **12** em 2026-11-29 (esqueleto, sem comportamento) | `wyd-net-1.0.0.md` §4 |
 | conexões, carga e latência | **nada medido** | `docs/index.md`; `wyd-1.0.0.md` §7.6 |
 | contratos herdados | `LPRT-13`, `LPRT-08`, `LPRT-12`, `LPRT-18` decididos | `docs/index.md` |
 | teste alvo | duas conexões sem vazamento; `bots` conectando | `wyd-1.0.0.md` §7.6 |

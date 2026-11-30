@@ -40,8 +40,8 @@ reproduzível — `docker compose up` não subia nada.
    na máquina de desenvolvimento; `:latest` é consumida onde o site é servido. O job
    `imagem-docs` publica somente em `develop` enquanto `main` estiver arquivada (ADR-OPS-0012).
 7. **O gate de documentação roda pelo Compose, atrás de perfil e sem montar o site durante o build
-   da imagem gate.** O override acrescenta `gate` (perfil `gate`), que executa `preparar.py`,
-   `mkdocs build`, `gate/checks/links.py`, `gate/checks/contagens.py` e `gate/checks/censos.py` em um comando. Seu alvo Dockerfile `gate`
+   da imagem gate.** O override acrescenta `gate` (perfil `gate`), que executa os testes dos verificadores e o CLI `wyd-ops gate full` (montagem, MkDocs, links e todos os
+   domínios) em um comando. Seu alvo Dockerfile `gate`
    instala dependências e copia fontes, mas não faz a montagem; assim o comando a executa uma única
    vez. `docker compose --profile gate run --rm gate` valida a árvore de trabalho e sai com o código
    do último verificador; sem
@@ -62,7 +62,7 @@ reproduzível — `docker compose up` não subia nada.
 
 | Arquivo | Responsabilidade |
 |---|---|
-| `wyd-ops/wyd-docs.Dockerfile` | estágio `gate` instala dependências e copia fontes; `build` deriva de `gate` e executa `preparar.py` + `mkdocs build`; runtime só com `site/` e `python -m http.server` |
+| `wyd-ops/wyd-docs.Dockerfile` | estágio `gate` instala dependências e copia fontes; `build` deriva de `gate` e executa `wyd-ops docs build` (montagem em `build.py` + MkDocs); runtime só com `site/` e `python -m http.server` |
 | `docker-compose.yml` | serviço `docs`: porta `${WYD_DOCS_PORT:-8000}`, imagem `${WYD_DOCS_TAG:-latest}` — o que o CI publica —, sem `build:`; porta só em loopback |
 | `docker-compose.override.yml` | carregado automaticamente; traz **só** o `gate` sob perfil `gate`, que roda os três passos uma vez no estágio `gate` do Dockerfile, e o `db` de teste com `postgres:17` por digest. Não toca `docs` |
 | `docker-compose.dev.yml` | **opt-in** (`-f`), não mesclado automaticamente: `docs` com tag `:dev`, `pull_policy: build`, `build:` com contexto/Dockerfile e `restart: "no"`; a porta vem do base |

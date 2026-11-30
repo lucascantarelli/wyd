@@ -14,7 +14,7 @@ Não use para revisar SQL: isso é `review/revisar-schema`.
 
 ## Pré-requisitos
 
-- `planejamento-1.0.0/wyd-db/docs/convencoes.md` aberto (cabeçalho, marcas, o que reprova).
+- `wyd-docs/docs/sistemas/wyd-db/convencoes.md` aberto (cabeçalho, marcas, o que reprova).
 - O dono do fato que a página descreve (DDL, `plano-migrations.md`, `planejamento-1.0.0/wyd-db/lacunas.md`).
 
 ## Passos
@@ -34,7 +34,7 @@ Não use para revisar SQL: isso é `review/revisar-schema`.
 ## Como verificar
 
 ```bash
-make gate-fast          # layout, alvos, skills, lacunas, contagens, censos, capacidades, hoje e workflows
+make gate-fast          # layout, alvos, caminhos, skills, lacunas, contagens, censos, capacidades, hoje e workflows
 cd wyd-docs && py -3 -m gate fast --details
 ```
 

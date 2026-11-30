@@ -132,7 +132,7 @@ existir; o que segue é a proposta da arquitetura, **aceita pelo dono em 2026-11
 
 **LCLI-02 — o que o patch entrega.**
 - **Dono da decisão:** `wyd-client` + `wyd-launcher`; o formato do pacote é do ADR
-  `planejamento-1.0.0/wyd-launcher/docs/arquitetura/adr/adr-lch-0001-manifesto-canonico-assinado.md`.
+  `wyd-docs/docs/sistemas/wyd-launcher/arquitetura/adr/adr-lch-0001-manifesto-canonico-assinado.md`.
 - **Pergunta fechada:** quais arquivos o patch do 1.0.0 entrega — `strdef.bin`, assets de dados e/ou
   executável — e como cada um é versionado e verificado?
 - **Opções:** (A) **dados + launcher próprio** — `strdef.bin` e assets com SHA-256 no manifesto

@@ -1,0 +1,91 @@
+> Pergunta: "o que o `wyd-protocol` é hoje, o que está decidido sobre o fio e o que ainda falta provar?"
+> Público: Desenvolvedor novo, QA e pesquisa do cliente
+> Dono: equipe do wyd-protocol
+> Base: `crates/wyd-protocol/` (medido em 2026-11-30); `wyd-protocol-1.0.0.md` §1; `lacunas.md` §1
+> Revisado em: 2026-11-30
+
+**Estado:** proposto (2026-11-19); o crate é **esqueleto** (6 arquivos `.rs`, nenhuma função pública de
+domínio) e **2 lacunas seguem bloqueadas como prova** (`V`, 2026-11-30).
+
+O `wyd-protocol` é o crate que transforma bytes do CPSock em tipos e tipos em bytes: `HEADER`, enquadramento
+por `Size`, ofuscação por `pKeyWord`, checksum e catálogo de `Type`. Ele não abre socket, não guarda sessão
+e não decide regra de jogo — a reação a um frame inválido é de `wyd-net`, e a semântica do campo é de
+`wyd-core`.
+
+O layout do fio é imposto pelo **cliente 7662**, binário externo e proprietário. Por isso a documentação
+separa o que foi **decidido** do que foi **provado**: decisão do dono não é prova de byte, e afirmação de
+offset, largura ou terminador sem golden continua `H`, com o `LPRT-nn` que a fecha.
+
+## 1. O que existe hoje (`V`, 2026-11-30)
+
+| Medida | Valor | Como foi medido |
+|---|---:|---|
+| Páginas de documentação (site + planejamento) | 25 | `find wyd-docs/docs/sistemas/wyd-protocol planejamento-1.0.0/wyd-protocol/docs -name '*.md'` |
+| Páginas com cabeçalho de 5 campos | 25 | `grep -rl '^> Pergunta:'` nas duas árvores |
+| Arquivos no crate (sem `target/`) | 8 | `find crates/wyd-protocol -type f -not -path '*/target/*'` |
+| Arquivos `.rs` | 6 | `find crates/wyd-protocol/src -name '*.rs'` |
+| Funções públicas de domínio | 0 | `grep -rho 'pub fn ' crates/wyd-protocol/src \| wc -l` |
+| Alvos de teste com arquivo | 0 | pasta `crates/wyd-protocol/tests/` ausente; `Cargo.toml` sem `[[test]]` |
+| Goldens aceitos | 0 de 5 famílias | `goldens/catalogo.md` §1 |
+| Requisitos propostos (`RF`/`RNF`) | 6 / 6 | `planejamento-1.0.0/wyd-protocol/docs/specs/requisitos.md` |
+| Fatias de roadmap | 10 (`0.1.0`–`1.0.0`) | `planejamento-1.0.0/wyd-protocol/docs/roadmap/index.md` |
+| Lacunas | 20: 18 fechadas, 2 bloqueadas como prova | `planejamento-1.0.0/wyd-protocol/lacunas.md` §1 |
+
+## 2. Decidido × provado
+
+As decisões que mais afetam o uso — build-alvo **7662** (`LPRT-09`, 2026-11-23), checksum estrito,
+leitura explícita sem `unsafe` e payload tipado — estão detalhadas, com data e ID, no
+[contrato do codec](referencia/contrato-do-codec.md) §3.
+
+Decisão de política não é prova de byte: offsets e ordem do `HEADER`, origem da `KeyWord`, campos e
+largura de payload e encoding/terminador continuam `H`, dependentes de `LPRT-03` e `LPRT-06` e de golden
+por família. O [catálogo](goldens/catalogo.md) é o dono do que já foi provado — hoje, nada.
+
+## 3. Como ler
+
+| Se você quer… | Leia |
+|---|---|
+| a regra de leitura de qualquer página de fio | [Como ler uma página de fio](convencoes.md) |
+| o contrato do codec: tipos, erros, limites e o que falta provar | [Contrato do codec](referencia/contrato-do-codec.md) |
+| rodar o crate, capturar golden e provar uma família | [Guia de uso e teste](guia/uso-e-teste.md) |
+| as unidades de código e os invariantes de cada uma | [Componentes](arquitetura/componentes.md) |
+| o que já foi provado por byte | [Catálogo de goldens](goldens/catalogo.md) |
+| como produzir a prova | [Como capturar](goldens/como-capturar.md) |
+| a decisão de build-alvo | [ADR-PRT-0001](arquitetura/adr/adr-prt-0001-build-alvo-7662.md) |
+
+## 4. Planejamento (fora do site)
+
+O plano diretor é `planejamento-1.0.0/wyd-protocol/wyd-protocol-1.0.0.md`; requisitos em
+`planejamento-1.0.0/wyd-protocol/docs/specs/requisitos.md`; plano de testes em
+`planejamento-1.0.0/wyd-protocol/docs/planos/plano-de-testes.md`; métrica em
+`planejamento-1.0.0/wyd-protocol/docs/planos/metricas.md`; roadmap em
+`planejamento-1.0.0/wyd-protocol/docs/roadmap/index.md`; lacunas em
+`planejamento-1.0.0/wyd-protocol/lacunas.md`.
+
+## 5. Mapa de páginas
+
+### arquitetura
+
+- [Componentes](arquitetura/componentes.md)
+
+### arquitetura/adr
+
+- [ADRs — `wyd-protocol`](arquitetura/adr/index.md)
+- [ADR-PRT-0001 — Build-alvo 7662](arquitetura/adr/adr-prt-0001-build-alvo-7662.md)
+
+### goldens
+
+- [Catálogo de goldens](goldens/catalogo.md)
+- [Como capturar](goldens/como-capturar.md)
+
+### referencia
+
+- [Contrato do codec](referencia/contrato-do-codec.md)
+
+### guia
+
+- [Guia de uso e teste](guia/uso-e-teste.md)
+
+### raiz
+
+- [Como ler uma página de fio](convencoes.md)

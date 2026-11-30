@@ -30,7 +30,7 @@ description: Implementa rota do backoffice WYD com autenticação, autorização
 | Recurso | Caminho | Papel |
 |---|---|---|
 | Dashboard | `planejamento-1.0.0/wyd-admin/wyd-admin-1.0.0.md` | estado, contagem e checklist do sistema |
-| Páginas | `planejamento-1.0.0/wyd-admin/docs/` | contrato, componentes e requisitos |
+| Páginas | `wyd-docs/docs/sistemas/wyd-admin/` | contrato, componentes e requisitos |
 | Issues | `planejamento-1.0.0/wyd-admin/docs/roadmap/` | fatia, DoD e dependência |
 | Lacunas | `planejamento-1.0.0/wyd-admin/lacunas.md` §1 | o que bloqueia a execução |
 | Código | `crates/wyd-admin/` | crate do backoffice |

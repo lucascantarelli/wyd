@@ -1,7 +1,7 @@
 # WYD 1.0.0 — documentação oficial
 
-**A reimplementação do WYD2 em Rust, PostgreSQL e Next.js.** Este site publica o planejamento
-oficial da `1.0.0`, sistema por sistema, do jeito que o sistema dono escreveu.
+**A reimplementação do WYD2 em Rust, PostgreSQL e Next.js.** Este site publica a documentação
+oficial da `1.0.0`, sistema por sistema.
 
 > [!NOTE] Estado do projeto
 > Planejamento, sem código de produção. Nenhuma página publicada aqui é promessa de release: o
@@ -9,21 +9,21 @@ oficial da `1.0.0`, sistema por sistema, do jeito que o sistema dono escreveu.
 
 ## Sistemas
 
-| Sistema | Responsabilidade | Planejamento |
+| Sistema | Responsabilidade | Documentação |
 |---|---|---|
-| [`wyd-protocol`](sistemas/wyd-protocol/index.md) | pacotes CPSock, opcodes, offsets, goldens | aberto |
-| `wyd-net` | transporte async, sessão, rate-limit, hardening | não iniciado |
-| `wyd-core` | tick, ECS, combate, cena, IA | não iniciado |
-| `wyd-server` | composição do servidor; um processo por canal | não iniciado |
-| `wyd-sim` | fórmulas, curvas e simulações determinísticas | não iniciado |
-| [`wyd-db`](sistemas/wyd-db/index.md) | PostgreSQL 17, migrations, repositórios, filas | piloto |
-| `wyd-admin` | administração, HTTP/JSON interno, staff | planejado |
-| `wyd-portal` | portal Next.js: site, login, cadastro, BFF | planejado |
-| `wyd-launcher` | launcher Tauri: patch, manifesto, serverlist/itemlist | não iniciado |
-| `wyd-client` | patches e arquivos de configuração do cliente | não iniciado |
-| `wyd-bots` | bots de QA, carga e convivência | não iniciado |
+| [`wyd-protocol`](sistemas/wyd-protocol/index.md) | pacotes CPSock, opcodes, offsets, goldens | aberta |
+| `wyd-net` | transporte async, sessão, rate-limit, hardening | inicial |
+| `wyd-core` | tick, ECS, combate, cena, IA | inicial |
+| `wyd-server` | composição do servidor; um processo por canal | inicial |
+| `wyd-sim` | fórmulas, curvas e simulações determinísticas | inicial |
+| [`wyd-db`](sistemas/wyd-db/index.md) | PostgreSQL 17, migrations, repositórios, filas | em andamento |
+| `wyd-admin` | administração, HTTP/JSON interno, staff | inicial |
+| `wyd-portal` | portal Next.js: site, login, cadastro, BFF | inicial |
+| `wyd-launcher` | launcher Tauri: patch, manifesto, serverlist/itemlist | inicial |
+| `wyd-client` | patches e arquivos de configuração do cliente | inicial |
+| `wyd-bots` | bots de QA, carga e convivência | inicial |
 | [`wyd-docs`](sistemas/wyd-docs/index.md) | este site: montagem, publicação e padrão editorial | aberto |
-| `wyd-ops` | CI, imagens, deploy, ambientes, monitoramento | proposta |
+| `wyd-ops` | CI, imagens, deploy, ambientes, monitoramento | inicial |
 
 ## Como este site é montado
 
@@ -33,44 +33,27 @@ template Jinja e nada mais. Por isso o projeto tem quatro peças:
 
 | Peça | O que faz |
 |---|---|
-| `preparar.py` | copia `planejamento-1.0.0/<sistema>/docs/` para `.build/docs/sistemas/<sistema>/`, aplica a ponte de sintaxe e gera a navegação |
-| `tema/base.html` | o tema inteiro: topo, navegação, sumário, conteúdo e rodapé |
-| `tema/estilo.css` e `tema/site.js` | apresentação, tema claro e escuro, cópia de código, destaque e avisos |
-| `python -m gate` | o gate: link interno, âncora, navegação, título e regras editoriais |
+| `wyd-ops docs build` | copia `wyd-docs/docs/` para `.build/docs`, aplica o tema e gera a navegação |
+| `wyd-docs/tema/base.html` | o tema inteiro: topo, navegação, sumário, conteúdo e rodapé |
+| `wyd-docs/tema/estilo.css` e `tema/site.js` | apresentação, tema claro e escuro, cópia de código, destaque e avisos |
+| `wyd-ops gate full` | o gate: link interno, âncora, navegação, título e regras editoriais |
 
-Nenhuma página é editada dentro de `wyd-docs/`: a fonte é o diretório do sistema dono.
+A fonte de cada página é `wyd-docs/docs/sistemas/<sistema>/`. O `planejamento-1.0.0/` (dashboards,
+`lacunas.md`, roadmap, planos, specs) não é publicado.
 
 ## Rodar localmente
 
-### Windows
-
-    ```bash
-    cd wyd-docs
-    py -3.15 -m venv .venv
-    .venv/Scripts/python.exe -m pip install -r requirements.txt
-    .venv/Scripts/python.exe preparar.py
-    .venv/Scripts/mkdocs.exe build --dir .build/docs --output site
-    .venv/Scripts/python.exe -m gate check links
-    .venv/Scripts/mkdocs.exe serve --dir .build/docs
-    ```
-
-### Linux e macOS
-
-    ```bash
-    cd wyd-docs
-    python3 -m venv .venv
-    .venv/bin/python -m pip install -r requirements.txt
-    .venv/bin/python preparar.py
-    .venv/bin/mkdocs build --dir .build/docs --output site
-    .venv/bin/python -m gate check links
-    .venv/bin/mkdocs serve --dir .build/docs
-    ```
+```bash
+uv run --project wyd-ops wyd-ops docs build   # monta o site em wyd-docs/site
+uv run --project wyd-ops wyd-ops gate fast    # checks rápidos, sem build
+docker compose --profile gate run --rm gate   # caminho completo do CI (Linux)
+```
 
 ## O que este site não publica
 
-Plano diretor, `lacunas.md`, `src/`, `tests/`, `prompts/` e `skills/` de cada sistema continuam
-internos. `deprecated/` e os arquivos do cliente também ficam fora: são referência e binário
-proprietário.
+Plano diretor, `lacunas.md`, roadmap, planos, specs, `src/`, `tests/`, `prompts/` e `skills/` de cada
+sistema continuam internos. `deprecated/` e os arquivos do cliente também ficam fora: são referência
+e binário proprietário.
 
 O ponto de entrada para quem vai escrever é o [guia de contribuição](contribuir/index.md). As regras
 do repositório para agentes e pessoas estão em `AGENTS.md`.

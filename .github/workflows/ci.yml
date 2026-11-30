@@ -290,8 +290,6 @@ jobs:
       - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
         with:
           python-version: "3.15"
-          cache: pip
-          cache-dependency-path: wyd-docs/requirements.txt
       - name: Gate do site (inclui testes dos verificadores)
         uses: ./.github/actions/docs-check
 
@@ -355,8 +353,18 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
+      # A regra mora no gate, não em script solto: o mesmo domínio do
+      # `make gate-fast` roda aqui, então PR e push conferem a mesma coisa.
+      - name: Instalar uv
+        shell: bash
+        run: python -m pip install --disable-pip-version-check "uv==0.11.26"
+      - name: Sincronizar o ambiente do CLI
+        shell: bash
+        run: uv sync --project wyd-ops --frozen
       - name: Conferir actions e imagens
-        run: bash wyd-ops/scripts/ci/check-pins.sh "$GITHUB_WORKSPACE"
+        shell: bash
+        working-directory: wyd-ops
+        run: uv run --frozen wyd-ops gate check pinos --root "$GITHUB_WORKSPACE"
 
   dependency-review:
     name: revisão de dependência

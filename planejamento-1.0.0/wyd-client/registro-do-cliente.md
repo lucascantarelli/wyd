@@ -224,7 +224,7 @@ login antes de qualquer artefato. Nem a conta nem o peer existem no repositório
 ficha continua pendente em `LCLI-03`. Sem uma das duas, `LPRT-03`/`LPRT-06` não têm bruto.
 
 **Evidência datada deste estado (2026-11-26):**
-`planejamento-1.0.0/wyd-ops/docs/devops/evidencias-de-depreciacao.md` §4 e
+`wyd-docs/docs/sistemas/wyd-ops/devops/evidencias-de-depreciacao.md` §4 e
 `planejamento-1.0.0/wyd-ops/inventario-depreciacao.tsv` (CAP-01 e CAP-02).
 
 ## 8. Como re-medir

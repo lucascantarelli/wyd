@@ -3,7 +3,7 @@
 > Pergunta: "quais sistemas de jogo (guerras, mobs, NPCs, canais, skills, classes, quests, armas, armaduras, lojas, mercado, crafting, magias, poções, pets, montarias) estão mapeados e quem é o dono?"
 > Público: Produto, arquitetura e desenvolvimento
 > Dono: `wyd-core` (modelo) + `wyd-db` (catálogo/dicionário)
-> Base: `planejamento-1.0.0/wyd-db/docs/dicionario-dados/dominio-catalogo.md`; `wyd-core-1.0.0.md`; `wyd-portal/docs/arquitetura/...`
+> Base: `wyd-docs/docs/sistemas/wyd-db/dicionario-dados/dominio-catalogo.md`; `wyd-core-1.0.0.md`; `wyd-portal/docs/arquitetura/...`
 > Revisado em: 2026-11-25
 
 **Estado:** proposto (2026-11-25). Catálogo é dono do `wyd-db`; esta página é o mapa de fronteira.
@@ -24,7 +24,7 @@
 
 ## 2. Fonte de verdade
 
-- Catálogo de itens: `planejamento-1.0.0/wyd-db/docs/dicionario-dados/dominio-catalogo.md`.
+- Catálogo de itens: `wyd-docs/docs/sistemas/wyd-db/dicionario-dados/dominio-catalogo.md`.
 - Fórmulas/curvas: `wyd-sim` (determinísticas, com `stat_source`).
 - Captura do cliente 7662: `wyd-client` (`LCLI-02`/`LCLI-03`).
 

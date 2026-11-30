@@ -17,6 +17,8 @@
 | E2E | `tests/e2e/` | fluxo do launcher/cliente | Playwright |
 | Propriedade | `tests/propriedade/` | fuzz de manifesto | corpus gerado |
 
+**Sem arquivo no repositório (medido em 2026-11-29):** `crates/wyd-client` não existe (o cliente é árvore local ignorada pelo git); todos os alvos da tabela são planejados — nenhum tem arquivo.
+
 ## O que cada teste precisa provar
 
 1. **Build-alvo:** 7662 + SHA-256 medido; comparação entre builds não medida.
@@ -43,8 +45,8 @@ cargo llvm-cov -p wyd-client --fail-under-lines 85
 
 ## CI, cobertura e monitoramento
 
-- **CI:** não existe `crates/wyd-client` e nenhum job de `.github/workflows/ci.yml` compila o cliente hoje; quando o crate nascer, o `audit e deny` já o alcança, porque percorre `crates/*/Cargo.toml`.
-- **Cobertura:** o alvo é 85% por capacidade, medido no gate do sistema; nenhum job cobre o cliente hoje. Cobertura de linha não substitui os comportamentos listados acima; `#[ignore]` exige issue dona e prazo.
+- **CI:** não existe `crates/wyd-client` e nenhum job de `.github/workflows/ci.yml` compila o cliente (medido em 2026-11-29); quando o crate nascer, o `audit e deny` já o alcança, porque percorre `crates/*/Cargo.toml`.
+- **Cobertura:** o alvo é 85% por capacidade, medido no gate do sistema; nenhum job mede a cobertura do cliente. Cobertura de linha não substitui os comportamentos listados acima; `#[ignore]` exige issue dona e prazo.
 - **Monitoramento:** Contagem de arquivos, hash do inventário, resultado da captura e falha de integridade. Não há telemetria do jogador nem envio de conteúdo do cliente; a prova é o artefato de captura anonimizado.
 - **Critério verificável:** o comando de teste e o gate de documentação exit 0; nenhuma falha é mascarada por `| tail`, `--no-fail-fast` ou `SKIP` silencioso.
 

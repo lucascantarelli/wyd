@@ -4,10 +4,17 @@
 > Público: Produto, arquitetura e equipe do `wyd-server`
 > Dono: equipe do `wyd-server`
 > Base: `wyd-admin/docs/arquitetura/autenticacao-e-controle.md` §3 (`LAC-ADM-03`); `wyd-portal/docs/arquitetura/fronteira.md` §3; `AGENTS.md` §6; `docs/specs/endpoint-de-captura.md`
-> Revisado em: 2026-11-23
+> Revisado em: 2026-11-29
+>
+> Estado do conjunto: [`status-planejamento.md`](../status-planejamento.md) · decisões do dono:
+> [`pauta-de-decisoes-pendentes.md`](../wyd-ops/docs/pauta-de-decisoes-pendentes.md) · inventário de
+> issues: [`github-mapping.md`](../wyd-ops/docs/github-mapping.md) · lacunas: [`lacunas.md`](lacunas.md)
+> (`V`, 2026-11-29).
 
 **Estado:** proposto (2026-11-22). Abertura inicial: fronteira, contratos e lacunas nomeadas.
-**Nenhum código** e nenhum requisito numerado (`RF-SRV`). O plano nasce com **uma obrigação já
+**Esqueleto com sondas**: `crates/wyd-server` tem `Cargo.toml`, `src/lib.rs`, `src/main.rs` e dez módulos
+reservados; o que responde hoje é `/health`/`/ready` (`src/health/mod.rs`), sem `EPROD` nem `ECAP`. Os
+**7 `RF-SRV` + 6 `RNF-SRV`** estão em `docs/specs/requisitos.md` (`V`, 2026-11-29). O plano nasce com **uma obrigação já
 decidida por outro sistema** — o endpoint de controle — e cinco lacunas, **todas fechadas em
 2026-11-23**, inclusive o peer de captura A1 (`LSRV-05`).
 
@@ -44,14 +51,14 @@ do processo, não da regra de jogo.
 
 **Organização (D-04 = A): fechada em 2026-11-25.** A auditoria (`wyd-ops/auditoria-de-organizacao.md`) listava para este sistema: árvore de `src/`/`tests/` ausente, `RF-SRV` não numerados, plano de teste próprio ausente, roadmap parcial. Fechado em 2026-11-25 com `src/.gitkeep` + `tests/.gitkeep`, `docs/arquitetura/componentes.md`, `docs/planos/plano-de-testes.md`, `docs/specs/requisitos.md` (7 `RF-SRV` + 6 `RNF-SRV`) e `docs/roadmap/` (index.md + roadmap.md com DoD por fatia). `LSRV-01`–`LSRV-05` fechadas; implementação e captura pendentes. `LSRV-05` (peer) segue dependente da captura.
 
-## 4. Estado medido (`V`, 2026-11-22; páginas recontadas em 2026-11-23)
+## 4. Estado medido (`V`, 2026-11-22; páginas recontadas em 2026-11-29)
 
 | Medida | Valor | Comando |
 |---|---:|---|
-| Páginas de planejamento | 6 | `find planejamento-1.0.0/wyd-server -name '*.md'` (2026-11-23, com o esqueleto e a spec do ECAP) |
-| Arquivos de código | 0 | `find crates/wyd-server -type f` (só `.gitkeep`) |
-| Endpoints implementados | 0 | nenhum código existe; `EPROD` e `ECAP` são propostas |
-| Issues criadas | 0 | nenhuma ação no GitHub |
+| Páginas de planejamento | 14 | `find planejamento-1.0.0/wyd-server -name '*.md'` (2026-11-29) |
+| Arquivos de código | 14 | `find crates/wyd-server -type f` sem `target/` (2026-11-29): `Cargo.toml`, `Cargo.lock`, `src/lib.rs`, `src/main.rs` e 10 módulos reservados |
+| Endpoints implementados | 2 | `/health` e `/ready` (`src/health/mod.rs`, 2026-11-29); `EPROD` e `ECAP` continuam propostas |
+| Issues no GitHub | 4 abertas | `gh issue list --label area/wyd-server --state all`, 2026-11-29 (4 abertas, 0 fechadas) |
 | Boot do peer legado | sobe em loopback, mas não reproduz de clone limpo | `docs/specs/endpoint-de-captura.md` §9.1 (2026-11-23) |
 
 ## 5. O que falta

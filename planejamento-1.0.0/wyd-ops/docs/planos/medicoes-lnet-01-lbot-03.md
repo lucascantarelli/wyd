@@ -35,7 +35,7 @@ Sem os quatro primeiros papéis, a execução é **exploratória** e não fecha 
 
 1. A1 autorizada e captura concluída (`LPRT-03`/`LPRT-06`), porque o cenário usa o mesmo fio do cliente.
 2. Fatia do `wyd-server` disponível no CI efêmero, com Postgres e servidor descartáveis por execução.
-3. Seed declarativo de `Q-BOT-2` em `crates/wyd-db/seeds/dev.sql` aplicado no banco recriado.
+3. Seed declarativo de `Q-BOT-2` em `crates/wyd-db/seeds/dev.sql` (planejado) aplicado no banco recriado.
 4. Contadores de `LNET-04` expostos em `/metrics`, sem payload ou PII.
 5. Job de CI de `Q-BOT-1` com runner hospedado, sem self-hosted em PR (`AGENTS.md` §9).
 6. Perfil de teste declarado: número de origens, conexões por origem e duração de cada degrau.

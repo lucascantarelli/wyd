@@ -31,7 +31,7 @@ description: Implementa ou ajusta o transporte do servidor WYD — aceitação d
 | Recurso | Caminho | Papel |
 |---|---|---|
 | Dashboard | `planejamento-1.0.0/wyd-net/wyd-net-1.0.0.md` | estado e checklist do sistema |
-| Páginas | `planejamento-1.0.0/wyd-net/docs/` | contrato, componentes e requisitos |
+| Páginas | `wyd-docs/docs/sistemas/wyd-net/` | contrato, componentes e requisitos |
 | Issues | `planejamento-1.0.0/wyd-net/docs/roadmap/` | fatia, DoD e dependência |
 | Lacunas | `planejamento-1.0.0/wyd-net/lacunas.md` §1 | o que bloqueia a execução |
 | Código | `crates/wyd-net/` | crate do transporte |

@@ -50,7 +50,7 @@ não código.
 5. **Crie a branch** a partir de `develop`: `feat/<issue>-<slug>` ou `fix/...`. Nunca commit direto
    em `develop`; um assunto por commit.
 6. **Implemente só o escopo.** Melhoria vista de passagem vira issue nova. Teste nasce na pasta
-   prevista pelo sistema (`crates/<crate>/tests/`, `wyd-ops/tests/unitario/`, `wyd-docs/tests/`),
+   prevista pelo sistema (`crates/<crate>/tests/`, `wyd-ops/tests/unitario/`, `wyd-ops/tests/`),
    nunca no root. Use `provar-mudanca` quando a prova não for óbvia.
 7. **Atualize a documentação dona na mesma entrega** — página do item, dicionário gerado, censo do
    dashboard, `<sistema>/lacunas.md`. "Atualizo depois" é página divergente.

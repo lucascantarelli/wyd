@@ -27,7 +27,7 @@ aqui está como aplicar sem inventar limiar nem prova.
    teste caro e frágil.
 2. **Nomeie a invariante.** O teste diz qual regra protege ("dano não fica negativo"), não "teste 3".
 3. **Coloque na pasta prevista.** `crates/<crate>/tests/` para integração do crate,
-   `wyd-ops/tests/unitario/` para script/CI, `wyd-docs/tests/` para gate. Teste no root reprova.
+   `wyd-ops/tests/unitario/` para script/CI, `wyd-ops/tests/` para gate. Teste no root reprova.
 4. **Elimine a fonte de não-determinismo.** Seed fixa, factory para dado (sem id mágico), relógio
    injetado, nenhum `sleep` como sincronização e nenhum estado global compartilhado entre testes.
 5. **Prove o caminho de falha.** Teste que só cobre o caso feliz não pega regressão: inclua a entrada
@@ -44,8 +44,8 @@ aqui está como aplicar sem inventar limiar nem prova.
 | Rust, crate isolado | `cargo test --manifest-path crates/<crate>/Cargo.toml` | sem workspace na raiz; `-p` não resolve |
 | Rust, integração com banco | teste em `crates/wyd-db/tests/` com container do Compose | série e DDL |
 | Node (scripts e CI) | `node --test wyd-ops/tests/unitario/` | scripts `.mjs` |
-| Python (gate) | `py -3 -m unittest discover -s wyd-docs/tests` | gate e contrato |
-| Python (domínio isolado) | `py -3 -m gate check <dominio> --root ..` a partir de `wyd-docs/` | diagnóstico rápido |
+| Python (gate) | `uv run --project wyd-ops pytest wyd-ops/tests` | gate, contrato e integração |
+| Python (domínio isolado) | `uv run --project wyd-ops wyd-ops gate check <dominio> --root .` | diagnóstico rápido |
 | Qualquer entrega | `make gate-fast` no ciclo, `make gate` no fechamento | caminho do CI |
 
 ## Como verificar

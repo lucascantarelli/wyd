@@ -7,7 +7,7 @@ description: Revisa o site montado do WYD — link quebrado, página órfã, nav
 
 ## Quando usar
 
-- PR que altera `planejamento-1.0.0/*/docs/`, `wyd-docs/` ou `SISTEMAS`.
+- PR que altera `planejamento-1.0.0/<sistema>/docs/`, `wyd-docs/` ou `SISTEMAS`.
 - `gate-docs` vermelho no CI.
 
 ## Pré-requisitos
@@ -19,7 +19,8 @@ description: Revisa o site montado do WYD — link quebrado, página órfã, nav
 
 1. **Link**: rode `links` pelo gate completo; link relativo tem de resolver dentro do site, não só no
    repositório.
-2. **Órfã**: toda página de `docs/` alcançável pelo mapa de `<pasta>/index.md` e pelo índice.
+2. **Órfã**: toda página de `wyd-docs/docs/sistemas/` alcançável pelo mapa de
+   `wyd-docs/docs/sistemas/<sistema>/index.md` e pelo índice.
 3. **Navegação**: ordem e título conferem com o sistema; página nova não aparece no fim do site por
    falta de mapa.
 4. **Censo e contagem**: número de páginas do site no `contagens` bate com o dashboard dono; se

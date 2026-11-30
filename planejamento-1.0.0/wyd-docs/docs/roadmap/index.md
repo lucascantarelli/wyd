@@ -4,7 +4,8 @@
 > Base: `wyd-docs-1.0.0.md`; `docs/specs/requisitos.md`; `docs/planos/plano-de-testes.md`; `wyd-portal/docs/roadmap/roadmap.md` (molde, não conteúdo)
 > Revisado em: 2026-11-25
 
-**Estado:** proposto (2026-11-25). Site implementado; plano aberto. Nenhuma issue criada.
+**Estado:** proposto (2026-11-25). Site implementado; plano aberto. As **4 fatias** já existem como
+issues e estão no board `WYD 1.0.0` (inventário em `wyd-ops/docs/github-mapping.md` §7).
 
 A fila tem **4 fatias**, uma por página citada abaixo; cada página traz entregável, DoD
 e evidência de fechamento. Fatia sem DoD executável não entra na fila.

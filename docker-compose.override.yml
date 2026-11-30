@@ -6,9 +6,9 @@
 #
 # `gate` — o mesmo gate que o CI roda, em um comando:
 #   docker compose --profile gate run --rm gate
-# Usa o estágio `gate` do Dockerfile (pip e fontes, sem montar o site); a montagem, o build e a
-# verificação ocorrem uma vez no comando. A tag `:gate` e `pull_policy: build` validam a árvore
-# de trabalho, não uma imagem antiga. Não publica porta nem reinicia.
+# Usa o estágio `gate` do Dockerfile (uv e fontes, sem montar o site); os testes e a verificação
+# ocorrem uma vez no comando. A tag `:gate` e `pull_policy: build` validam a árvore de trabalho,
+# não uma imagem antiga. Não publica porta nem reinicia.
 #
 # O build do site a partir da árvore de trabalho (tag `:dev`) é opt-in e está em
 # `docker-compose.dev.yml`.
@@ -25,12 +25,13 @@ services:
       context: .
       dockerfile: wyd-ops/wyd-docs.Dockerfile
       target: gate
-    working_dir: /app/wyd-docs
+    working_dir: /app/wyd-ops
     # A imagem copia a árvore de evidência no build (`.dockerignore` exclui cliente e
     # legado). Sem bind mount: o Docker Desktop no Windows fazia o mesmo gate levar
-    # 2m20s; sobre a cópia da imagem ele leva ~5s. O build ainda valida a árvore de
+    # 2m20s; sobre a cópia da imagem ele leva menos. O build ainda valida a árvore de
     # trabalho porque `pull_policy: build` refaz a camada de fontes.
-    command: ["bash", "gate.sh", "/app"]
+    command:
+      ["bash", "-lc", "uv run --frozen pytest -q && uv run --frozen wyd-ops gate full --root /app"]
 
   # PostgreSQL local para os alvos de integração. `tmpfs` mantém o banco
   # descartável e a porta fica só em loopback.

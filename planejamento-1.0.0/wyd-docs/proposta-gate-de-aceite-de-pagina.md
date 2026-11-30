@@ -61,7 +61,7 @@ deste probe, em 2026-11-23, deu `TODO` em seis páginas do `wyd-db` e todas eram
 (`V`, saída do comando). O comando corrigido deu zero.
 
 **Citar o placeholder não é usá-lo.** O probe normativo roda fora de cerca e de `code span`, como
-`_sem_code_span` já faz no gate de sintaxe (`wyd-docs/gate/checks/links.py`): esta própria página contém `TODO` e
+`_sem_code_span` já faz no gate de sintaxe (`wyd-ops/src/wyd_ops/gate/checks/links.py`): esta própria página contém `TODO` e
 `TBD` entre crases, como exemplo, e o comando bruto as contaria. Para o veredito, descarte a linha cujo
 único acerto está entre crases; a regra existe justamente para que a documentação possa citar o que proíbe.
 
@@ -156,7 +156,7 @@ este é o que não estava visível.
 
 Sobre o `!!!`: as 28 páginas de migration usam admonição do MkDocs 1.x, e o gate do site **não as vê**
 porque `_checar_sintaxe` percorre só `<sistema>/docs/**` e `migrations/` não é publicado
-(`V`, `wyd-docs/gate/checks/links.py`; `wyd-db-1.0.0.md` §5.1). Hoje não é defeito de renderização; vira defeito no
+(`V`, `wyd-ops/src/wyd_ops/gate/checks/links.py`; `wyd-db-1.0.0.md` §5.1). Hoje não é defeito de renderização; vira defeito no
 dia em que a página for promovida a `docs/`, porque lá a regra de `convencoes.md` §2–§7 se aplica e a 2.0
 não renderiza `!!!`.
 

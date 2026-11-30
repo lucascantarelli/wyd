@@ -43,7 +43,7 @@ aberto. É esse item — não uma milestone numerada inventada — que esta pág
 | Fato | Medição | Fonte |
 |---|---|---|
 | `retencao-e-capacidade.md` | **escrita como `proposto`** em 2026-11-23; volume pendente de medição; "o que cresce e o que fazer com isso?" | `docs/arquitetura/retencao-e-capacidade.md` |
-| `planos/metricas.md` | **não escrito**; o número medido só existe depois da série (`M20`) | `docs/planos/index.md`; `lacunas.md` `M20` |
+| `planos/metricas.md` | **escrito em 2026-11-29**; o número de volume só existe depois da série (`M20`) | `docs/planos/index.md`; `lacunas.md` `M20` |
 | volume, latência e capacidade | **nenhum limiar foi medido**; a página de RNF está bloqueada | `docs/specs/requisitos-funcionais.md` |
 | o que a página deve cobrir | por tabela de crescimento: volume esperado, retenção, partição, custo de vacuum; quente × histórica; alerta com limiar | `wyd-db-1.0.0.md` §6.3 |
 | quando a página pode fechar | a 5ª onda só fecha depois da série medida; `retencao-e-capacidade` está nela | `docs/planos/plano-de-documentacao.md` §2 |
@@ -68,7 +68,7 @@ número, ela declara a lacuna em vez de inventá-lo.
 | `M30` | `ops.idempotency_record` com 7 dias | `lacunas.md` §2.3 | a página cita; não rediscute |
 | `M32` | política de dado pessoal; categorias sem prazo ficaram `pendente` com dono | `lacunas.md` §2.3 | os prazos são da `proposta-retencao-pendente.md`; não são desta página |
 | `P-21` | toda tabela crescente tem retenção declarada; partição só acima de `~10 M` linhas, por tempo | `padrao-banco.md` `P-21` | é a regra estrutural que a página pode afirmar sem volume |
-| `M20` | número medido só depois da série; `metricas.md` não antes | `lacunas.md` `M20` | a página não pode fechar antes da medição |
+| `M20` | número de volume só depois da série; `metricas.md` existe desde 2026-11-29 | `lacunas.md` `M20` | a página não pode fechar antes da medição |
 | `A12` | fechar pessoa anonimiza o e-mail; a linha fica | `lacunas.md` §2.2 | a página trata a linha fechada como histórico, não como lixo |
 | `P-22` | PII só em `portal`; `game` referencia `person_id`, nunca copia e-mail | `padrao-banco.md` `P-22` | a capacidade de `game` não é capacidade de PII |
 | `M7` | consentimento versionado | `lacunas.md` §2.3 | fora do escopo de capacidade |
@@ -79,7 +79,7 @@ número, ela declara a lacuna em vez de inventá-lo.
 ### Q-CAP-1 — A página é escrita agora, espera a série ou é dividida?
 
 **Medido.** A página não existe; `proposta-paginas.md` §6 a lista como bloqueada por "medição de
-volume/capacidade, que só existe depois da série (`M20`)"; `planos/metricas.md` não foi escrito; e a
+volume/capacidade, que só existe depois da série (`M20`)"; `planos/metricas.md` foi escrito em 2026-11-29, mas sem volume; e a
 5ª onda só fecha depois da série medida. Não há volume nem limiar medido para preencher a coluna
 "volume esperado".
 

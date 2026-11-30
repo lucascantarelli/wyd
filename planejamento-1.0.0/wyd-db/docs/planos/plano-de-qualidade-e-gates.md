@@ -73,8 +73,10 @@ O que **não** é gate hoje, e a página não finge que é:
   (`53 | 87`) e reprova a série nova por contagem, não por defeito;
 - `banco-parse` não lê schema qualificado, view nem `INET`, então o catálogo da série nova não é
   gerado por ele;
-- o CI de código é stub: verde de CI não prova build nem teste (`riscos.md` `R-3`);
-- a suíte de contrato/sistema não tem alvo no `Cargo.toml` — os nomes são desenho.
+- o `ci.yml` roda desde 2026-11-26 fmt, clippy, teste e cobertura de `wyd-db`/`wyd-launcher`; o que
+  falta é o gate de sistema por capacidade (`riscos.md` `R-3`, fechado);
+- a suíte de contrato/sistema tem **6** alvos no `Cargo.toml` (36 testes, medidos em 2026-11-29), mas o
+gate anti-skip continua manual.
 
 Enquanto isso, os gates de §1 são **conferência manual** registrada na revisão; quem assina a
 conferência responde por ela.

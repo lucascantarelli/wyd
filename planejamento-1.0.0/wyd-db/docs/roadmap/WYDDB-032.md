@@ -4,7 +4,7 @@
 > Público: Desenvolvedor, QA e revisor
 > Dono: equipe do `wyd-db`
 > Base: `fases.md`; `wyd-db-1.0.0.md` §6.10; `D-7` aprovada em 2026-11-22
-> Revisado em: 2026-11-22
+> Revisado em: 2026-11-29
 
 **Estado:** proposto (2026-11-22)
 
@@ -34,8 +34,9 @@ Não inventar capacidades, não definir cobertura percentual e não substituir o
 
 ## Risco
 
-A matriz existe desde 2026-11-24 (`tests/specs/capacidades.md`, **23** capacidades e **0** cobertas); o risco
-agora é o inverso: cenário escrito sem capacidade, ou capacidade declarada coberta sem cenário executado.
+A matriz existe desde 2026-11-24 (`tests/specs/capacidades.md`); medido em 2026-11-29, são **39**
+capacidades, **20** cobertas por teste executado (2026-11-27). O risco agora é o inverso: cenário escrito
+sem capacidade, ou capacidade declarada coberta sem cenário executado.
 
 ## Depende de
 
