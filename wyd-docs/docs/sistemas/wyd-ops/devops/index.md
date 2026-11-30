@@ -792,6 +792,35 @@ Windows (53 s) e `cobertura` (41 s), não da estrutura. Em 2026-11-28 o pipeline
   as divergências e sai `1` quando existe pelo menos uma; fica fora do `gate fast` porque o gate roda
   sem rede e sem token, e um check que chama a API deixaria de caber no ciclo curto. A leitura roda no
   `labels.yml`, semanal (segunda, 07:30 UTC), com o mesmo `notificar resultado` dos outros sinais.
+
+  O `--json` é o contrato que o agente lê — ele não precisa abrir `drift.py`. As chaves seguem o resto
+  do CLI, em inglês e `snake_case`: `ok` é `true` só sem divergência, `summary` é a frase do resumo
+  humano, `areas` é o tamanho de `AREAS`, `labels` e `items` são o que o repositório devolveu e
+  `divergences[]` tem uma entrada por ponto, na ordem do catálogo e depois alfabética dos extras. `type`
+  é `ausente` (área sem label), `cor`, `descrição`, `sem-uso` (nenhum item carrega a label) ou `extra`
+  (label `area/*` fora do catálogo); `github` é `null` quando a label não existe, `catalog` é `null` no
+  `extra`, e só o lado do GitHub traz `usage`:
+
+  ```json
+  {
+    "ok": false,
+    "summary": "15 área(s) do catálogo × 46 rótulo(s) e 249 item(ns) do GitHub: 2 divergência(s)",
+    "areas": 15,
+    "labels": 46,
+    "items": 249,
+    "divergences": [
+      {
+        "type": "sem-uso",
+        "name": "area/wyd-ops-signer",
+        "github": {"color": "1d76db", "description": "Sistema wyd-ops-signer", "usage": 0},
+        "catalog": {"color": "1d76db", "description": "Sistema wyd-ops-signer"}
+      }
+    ]
+  }
+  ```
+
+  Exemplo recortado da leitura de 2026-11-30, que devolveu duas entradas; com qualquer divergência o
+  comando sai `1`, e com zero sai `0` com `"divergences": []`.
 - **Custo aceito.** As imagens rodam em todo PR, sem filtro de caminho: Dockerfile quebrado só aparece
   quando alguém builda, e um build em matriz paralela custa menos que a imagem errada.
 - **Agenda.** `ci.yml` também roda semanalmente (segunda, 06:00 UTC): o advisory envelhece sem commit e
