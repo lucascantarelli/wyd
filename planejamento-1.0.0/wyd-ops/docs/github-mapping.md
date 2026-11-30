@@ -107,6 +107,14 @@ pelo menos uma; nenhuma escrita é feita, e por isso não substitui o `PATCH` qu
 Quem roda a leitura é o `labels.yml` semanal (segunda, 07:30 UTC), com o `notificar resultado` dos
 outros sinais — a conferência deixa de depender de alguém lembrar do comando.
 
+**Resíduo medido no PR #249 (2026-11-30).** O job `metadados do PR` de `issue-status.yml` faz
+checkout da branch padrão — `pull_request_target` não executa código de PR —, então enquanto a fase 1
+vivia só no PR ele continuou rodando o `.mjs` antigo, que **recriou `area/ops`** neste PR
+(`_garantir_label` cria a label que falta). A curta volta a ser removida quando o código novo estiver
+em `develop`; até lá, o catálogo do GitHub tem uma curta a mais do que `AREAS` — a leitura do
+`labels drift` mostra exatamente isso, e a remoção é ato depois do merge (`V`, 2026-11-30, run
+`46535971794`).
+
 ## 2.2 Transição automática de estado (2026-11-26)
 
 O workflow `.github/workflows/issue-status.yml` executa `wyd-ops issue status`
