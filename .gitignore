@@ -38,5 +38,6 @@ wyd-client/files/*
 /wyd-docs/.build/
 __pycache__/
 .pytest_cache/
+.ruff_cache/
 
 .tmp/

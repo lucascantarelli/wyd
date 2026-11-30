@@ -155,17 +155,13 @@ def _conferir(ws: Workspace):
                 if AUSENTE.search(linha):
                     marca = AUSENTE.search(linha).group(0).strip()
                     declaradas += 1
-                    detalhes.append(
-                        f"ignorado {local}: cita `{citado}` — ausência declarada (`{marca}`)"
-                    )
+                    detalhes.append(f"ignorado {local}: cita `{citado}` — ausência declarada (`{marca}`)")
                     continue
                 isento = _texto.isencao_por_data(linha, achado.start(), data_secao, corte)
                 if isento:
                     origem, data = isento
                     datadas += 1
-                    motivo = (
-                        f"data na frase ({data})" if origem == "frase" else f"seção datada {data}"
-                    )
+                    motivo = f"data na frase ({data})" if origem == "frase" else f"seção datada {data}"
                     detalhes.append(f"ignorado {local}: cita `{citado}` — {motivo}")
                     continue
                 problemas.append(

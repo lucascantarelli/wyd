@@ -3,12 +3,13 @@
 from __future__ import annotations
 
 import re
-import tempfile
 import unittest
 from pathlib import Path
 
 from wyd_ops.gate.checks import skills
 from wyd_ops.gate.workspace import Workspace
+
+from .gate.arvore import _repo as _arvore
 
 RAIZ = Path(__file__).resolve().parents[2]
 TEMPLATE = RAIZ / "planejamento-1.0.0/wyd-ops/docs/planos/template-de-issue.md"
@@ -21,15 +22,6 @@ def _skills_do_template() -> set[str]:
     texto = TEMPLATE.read_text(encoding="utf-8")
     secao = texto.split("## 3. Skills", 1)[1].split("## 4.", 1)[0]
     return set(re.findall(r"^\|\s*`([^`]+)`\s*\|", secao, re.M))
-
-
-def _arvore(arquivos: dict[str, str]) -> Path:
-    raiz = Path(tempfile.mkdtemp(prefix="skill-contract-"))
-    for relativo, conteudo in arquivos.items():
-        destino = raiz / relativo
-        destino.parent.mkdir(parents=True, exist_ok=True)
-        destino.write_text(conteudo, encoding="utf-8")
-    return raiz
 
 
 def _formulario(*nomes: str) -> str:
@@ -77,7 +69,10 @@ def _profundidade_invalida(pasta: Path) -> list[str]:
 
 def _template(*nomes: str) -> str:
     linhas = "".join(f"| `{nome}` | disco |\n" for nome in nomes)
-    return f"# Template\n\n## 3. Skills — lista fechada\n\n| Skill | Onde existe |\n|---|---|\n{linhas}\n## 4. Regras\n"
+    return (
+        f"# Template\n\n## 3. Skills — lista fechada\n\n| Skill | Onde existe |\n|---|---|\n{linhas}\n"
+        "## 4. Regras\n"
+    )
 
 
 class ContratoDeSkillsTests(unittest.TestCase):
@@ -90,12 +85,8 @@ class ContratoDeSkillsTests(unittest.TestCase):
     def test_formulario_que_oferece_a_mais_reprova(self):
         raiz = _arvore(
             {
-                "planejamento-1.0.0/wyd-ops/docs/planos/template-de-issue.md": _template(
-                    "planejar-sistema"
-                ),
-                ".github/ISSUE_TEMPLATE/tarefa.yml": _formulario(
-                    "planejar-sistema", "skill-inventada"
-                ),
+                "planejamento-1.0.0/wyd-ops/docs/planos/template-de-issue.md": _template("planejar-sistema"),
+                ".github/ISSUE_TEMPLATE/tarefa.yml": _formulario("planejar-sistema", "skill-inventada"),
             }
         )
         problemas: list[str] = []
@@ -118,9 +109,7 @@ class ContratoDeSkillsTests(unittest.TestCase):
     def test_formulario_sem_o_campo_skill_principal_reprova(self):
         raiz = _arvore(
             {
-                "planejamento-1.0.0/wyd-ops/docs/planos/template-de-issue.md": _template(
-                    "planejar-sistema"
-                ),
+                "planejamento-1.0.0/wyd-ops/docs/planos/template-de-issue.md": _template("planejar-sistema"),
                 ".github/ISSUE_TEMPLATE/tarefa.yml": (
                     "name: Tarefa\nbody:\n  - type: input\n    id: contexto\n"
                     "    attributes:\n      label: Contexto\n"
@@ -130,10 +119,7 @@ class ContratoDeSkillsTests(unittest.TestCase):
         resultado = skills.run(Workspace(raiz))
         self.assertFalse(resultado.ok)
         self.assertTrue(
-            any(
-                "tarefa.yml" in p and "sem o campo `skill_principal`" in p
-                for p in resultado.problems
-            ),
+            any("tarefa.yml" in p and "sem o campo `skill_principal`" in p for p in resultado.problems),
             resultado.problems,
         )
 
@@ -150,18 +136,13 @@ class ContratoDeSkillsTests(unittest.TestCase):
         resultado = skills.run(Workspace(raiz))
         self.assertFalse(resultado.ok)
         self.assertTrue(
-            any(
-                "template-de-issue.md" in p and "não lista nenhuma skill" in p
-                for p in resultado.problems
-            ),
+            any("template-de-issue.md" in p and "não lista nenhuma skill" in p for p in resultado.problems),
             resultado.problems,
         )
 
     def test_todo_formulario_oferece_a_lista_fechada(self):
         nomes = skills.lista_fechada(Workspace(RAIZ), [])
-        formularios = sorted(
-            arquivo for arquivo in FORMULARIOS.glob("*.yml") if arquivo.name != "config.yml"
-        )
+        formularios = sorted(arquivo for arquivo in FORMULARIOS.glob("*.yml") if arquivo.name != "config.yml")
         for formulario in formularios:
             texto = formulario.read_text(encoding="utf-8")
             for nome in sorted(nomes):
@@ -196,10 +177,14 @@ class ContratoDeSkillsTests(unittest.TestCase):
                 (PASTA_SKILLS / "comuns" / nome / "SKILL.md").is_file(),
                 f"comuns/{nome}/SKILL.md não existe",
             )
-        executar = (PASTA_SKILLS / "comuns" / "executar-issue" / "SKILL.md").read_text(
-            encoding="utf-8"
-        )
-        for etapa in ("gh issue view", "gh pr checks", "make gate-fast", "make gate", "add_observations"):
+        executar = (PASTA_SKILLS / "comuns" / "executar-issue" / "SKILL.md").read_text(encoding="utf-8")
+        for etapa in (
+            "gh issue view",
+            "gh pr checks",
+            "make gate-fast",
+            "make gate",
+            "add_observations",
+        ):
             self.assertIn(etapa, executar, f"executar-issue não cobre `{etapa}`")
 
     def test_skills_comuns_nao_ficam_na_raiz(self):
@@ -218,9 +203,7 @@ class ContratoDeSkillsTests(unittest.TestCase):
     def test_formulario_sem_campo_acionavel_reprova(self):
         raiz = _arvore(
             {
-                "planejamento-1.0.0/wyd-ops/docs/planos/template-de-issue.md": _template(
-                    "planejar-sistema"
-                ),
+                "planejamento-1.0.0/wyd-ops/docs/planos/template-de-issue.md": _template("planejar-sistema"),
                 ".github/ISSUE_TEMPLATE/tarefa.yml": _formulario("planejar-sistema"),
             }
         )
@@ -235,9 +218,7 @@ class ContratoDeSkillsTests(unittest.TestCase):
     def test_formulario_sem_labels_reprova(self):
         raiz = _arvore(
             {
-                "planejamento-1.0.0/wyd-ops/docs/planos/template-de-issue.md": _template(
-                    "planejar-sistema"
-                ),
+                "planejamento-1.0.0/wyd-ops/docs/planos/template-de-issue.md": _template("planejar-sistema"),
                 ".github/ISSUE_TEMPLATE/tarefa.yml": _formulario("planejar-sistema"),
             }
         )
@@ -387,9 +368,7 @@ class NomesSoltosTests(unittest.TestCase):
         self.assertEqual(medidos, (1, 0, 0), problemas)
 
     def test_nome_que_nao_existe_no_repositorio_reprova(self):
-        raiz = _arvore(
-            {".agents/skills/comuns/x/SKILL.md": "# X\n\nVeja `planos-migrados.md` §2.\n"}
-        )
+        raiz = _arvore({".agents/skills/comuns/x/SKILL.md": "# X\n\nVeja `planos-migrados.md` §2.\n"})
         problemas: list[str] = []
         medidos = skills.nomes_soltos(Workspace(raiz), problemas)
         self.assertEqual(medidos, (0, 0, 0))
@@ -591,8 +570,7 @@ class RecursosInternosTests(unittest.TestCase):
                 DOC_VERIFICACAO: _verificacao(("`interna-tick`", "`carregadora`")),
                 ".agents/skills/comuns/interna-tick/SKILL.md": "---\nname: interna-tick\n---\n",
                 ".agents/skills/comuns/carregadora/SKILL.md": (
-                    "---\nname: carregadora\n---\n\n# Carregadora\n\n"
-                    "Leia `interna-tick` antes de escrever.\n"
+                    "---\nname: carregadora\n---\n\n# Carregadora\n\nLeia `interna-tick` antes de escrever.\n"
                 ),
             }
         )

@@ -152,7 +152,7 @@ def _render(no: dict, raiz: bool = False) -> str:
         if raiz and nome == "index.md":
             continue
         itens.append(
-            f'<li><a href="{{{{ \'{pagina["url"]}\' | url }}}}">{html.escape(pagina["titulo"])}</a></li>'
+            f"<li><a href=\"{{{{ '{pagina['url']}' | url }}}}\">{html.escape(pagina['titulo'])}</a></li>"
         )
     for nome, sub in sorted(pastas, key=lambda par: par[0].lower()):
         rotulo = html.escape(ROTULOS.get(nome, _bonito(nome)))

@@ -37,13 +37,13 @@ class Settings(BaseModel):
         return valor.expanduser().resolve()
 
     @model_validator(mode="after")
-    def _arvore(self) -> "Settings":
+    def _arvore(self) -> Settings:
         if not self.root.is_dir():
             raise ValueError(f"raiz inexistente: {self.root}")
         return self
 
     @classmethod
-    def de(cls, root: Path | str | None = None) -> "Settings":
+    def de(cls, root: Path | str | None = None) -> Settings:
         return cls(root=Path(root) if root is not None else descobrir_raiz())
 
     @property

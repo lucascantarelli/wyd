@@ -1,6 +1,6 @@
 name: images
 
-# Sentinela de imagem-base. O `pinos` (ci.yml) prova que todo Dockerfile usa
+# Sentinela de imagem-base. O domínio `pinos` do gate prova que todo Dockerfile usa
 # `tag@digest`; ele não prova que o digest continua sendo o da tag. Sem esta verificação,
 # `python:3.15-slim`, `postgres:17` e as demais bases envelhecem em silêncio — e o
 # Dependabot não alerta CVE em imagem de Dockerfile.

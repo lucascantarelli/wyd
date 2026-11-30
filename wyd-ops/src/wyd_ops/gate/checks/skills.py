@@ -90,6 +90,7 @@ def _ws() -> Workspace:
         raise RuntimeError("skills: Workspace não inicializado")
     return _WS
 
+
 # Célula de skill declarada por nome no roadmap: é exatamente o que a regra proíbe.
 CELULA_SKILL = re.compile(r"^\s*\|\s*Skills? (?:principal|complementares)\s*\|", re.IGNORECASE)
 # Cabeçalho de tabela com a coluna de skill por nome.
@@ -131,33 +132,33 @@ OPCAO = re.compile(r"^\s*-\s+(\S+)\s*$", re.M)
 FATOS_COM_DONO = [
     (
         re.compile(r"docker compose --profile gate run --rm gate"),
-        "wyd-docs/docs/sistemas/wyd-ops/estrutura-de-pastas-e-modulos.md \u00A76",
+        "wyd-docs/docs/sistemas/wyd-ops/estrutura-de-pastas-e-modulos.md \u00a76",
         "comando do gate",
     ),
     (
         re.compile(r"\b1[13-5]\s+ADRs?\b|\bdois\s+ADRs?\b"),
-        "wyd-docs/docs/sistemas/wyd-ops/arquitetura/adr/index.md \u00A72",
+        "wyd-docs/docs/sistemas/wyd-ops/arquitetura/adr/index.md \u00a72",
         "contagem de ADRs",
     ),
     (
         re.compile(r"\b13\s+sistemas\b"),
-        "planejamento-1.0.0/wyd-1.0.0.md \u00A71",
+        "planejamento-1.0.0/wyd-1.0.0.md \u00a71",
         "lista/contagem de sistemas",
     ),
     (
         re.compile(r"\b\d+\s+(?:migrations?|tabelas?|seeds?)\b"),
-        "planejamento-1.0.0/wyd-db/plano-migrations.md \u00A73",
+        "planejamento-1.0.0/wyd-db/plano-migrations.md \u00a73",
         "contagem de migration/tabela/seed",
     ),
     (
         re.compile(r"\b85\s*%"),
-        "planejamento-1.0.0/wyd-ops/docs/planos/estrategia-de-testes.md \u00A76",
+        "planejamento-1.0.0/wyd-ops/docs/planos/estrategia-de-testes.md \u00a76",
         "limiar de cobertura",
     ),
     (
         re.compile(r"cabe\u00E7alho de (?:cinco|5) linhas|cinco linhas do cabe\u00E7alho"),
-        "wyd-docs/docs/sistemas/wyd-db/convencoes.md \u00A7Cabe\u00E7alho de p\u00E1gina",
-        "formato do cabe\u00E7alho",
+        "wyd-docs/docs/sistemas/wyd-db/convencoes.md \u00a7Cabe\u00e7alho de p\u00e1gina",
+        "formato do cabe\u00e7alho",
     ),
 ]
 # Caminho de arquivo citado em crase dentro de um SKILL.md.
@@ -231,15 +232,9 @@ def lista_fechada(ws: Workspace, problemas: list[str]) -> set[str]:
         problemas.append(f"{TEMPLATE}:1: `{SECAO_LISTA}` não lista nenhuma skill")
 
     pasta = ws.root / PASTA_FORMULARIOS
-    formularios = (
-        [a for a in ws.files(pasta, "*.yml") if a.name != "config.yml"]
-        if ws.is_dir(pasta)
-        else []
-    )
+    formularios = [a for a in ws.files(pasta, "*.yml") if a.name != "config.yml"] if ws.is_dir(pasta) else []
     if not formularios:
-        problemas.append(
-            f"{PASTA_FORMULARIOS}:1: nenhum formulário para conferir a lista fechada da §3"
-        )
+        problemas.append(f"{PASTA_FORMULARIOS}:1: nenhum formulário para conferir a lista fechada da §3")
     for formulario in formularios:
         nome = ws.relative(formulario)
         conteudo = ws.read(formulario)
@@ -275,9 +270,7 @@ def lista_fechada(ws: Workspace, problemas: list[str]) -> set[str]:
     return nomes
 
 
-def _checar_roadmap(
-    caminho: Path, nome: str, problemas: list[str], detalhe: bool = True
-) -> int:
+def _checar_roadmap(caminho: Path, nome: str, problemas: list[str], detalhe: bool = True) -> int:
     texto = _ws().read(caminho)
     linhas = texto.splitlines()
     citacoes = 0
@@ -288,9 +281,7 @@ def _checar_roadmap(
                 f"{nome}:{numero}: roadmap repete `{repetido.group(1)}` da fatia; "
                 "a página da issue é dona do valor e o roadmap cita o link"
             )
-        if CELULA_SKILL.match(linha) or (
-            COLUNA_SKILL.search(linha) and not CITACAO.search(linha)
-        ):
+        if CELULA_SKILL.match(linha) or (COLUNA_SKILL.search(linha) and not CITACAO.search(linha)):
             problemas.append(
                 f"{nome}:{numero}: roadmap declara a skill por nome; cite o link para §Skills da página"
             )
@@ -315,7 +306,8 @@ def _checar_roadmap(
                 continue
             if tokens[0] != titulo.group(1):
                 problemas.append(
-                    f"{nome}:{numero}: citação de `{tokens[0]}` aponta para {alvo}, cujo título é `{titulo.group(1)}`"
+                    f"{nome}:{numero}: citação de `{tokens[0]}` aponta para {alvo}, "
+                    f"cujo título é `{titulo.group(1)}`"
                 )
             bloco = pagina.split(SECAO_SKILLS, 1)[1]
             aceitos: set[str] = set()
@@ -333,15 +325,11 @@ def _checar_roadmap(
     return citacoes
 
 
-def _checar_paginas(
-    caminho: Path, nome: str, problemas: list[str], nomes: set[str]
-) -> int:
+def _checar_paginas(caminho: Path, nome: str, problemas: list[str], nomes: set[str]) -> int:
     texto = _ws().read(caminho)
     for padrao in CABECALHO:
         if not re.search(padrao, texto, re.M):
-            problemas.append(
-                f"{nome}:1: página de issue sem o campo de cabeçalho `{padrao[2:-1]}`"
-            )
+            problemas.append(f"{nome}:1: página de issue sem o campo de cabeçalho `{padrao[2:-1]}`")
     if "**Estado:**" not in texto:
         problemas.append(f"{nome}:1: página de issue sem `**Estado:**`")
     if GATE not in texto:
@@ -413,7 +401,7 @@ def _checar_arquivos_de_ia(raiz: Path, problemas: list[str]) -> int:
             for achado in padrao.finditer(texto):
                 problemas.append(
                     f"{rel}:{_linha(texto, achado.start())}: arquivo de IA publica {motivo} "
-                    f"(\"{achado.group(0)}\") com valor; o dono é {dono} e aqui se cita, não se repete"
+                    f'("{achado.group(0)}") com valor; o dono é {dono} e aqui se cita, não se repete'
                 )
     return len(arquivos)
 
@@ -449,9 +437,7 @@ def recursos_internos(ws: Workspace, problemas: list[str], declaraveis: set[str]
     if fim:
         corpo = corpo[: fim.start()]
     linhas = corpo.splitlines()
-    cabecalho = next(
-        (i for i, linha in enumerate(linhas) if COLUNA_CARREGADOR.match(linha.strip())), None
-    )
+    cabecalho = next((i for i, linha in enumerate(linhas) if COLUNA_CARREGADOR.match(linha.strip())), None)
     if cabecalho is None:
         problemas.append(
             f"{VERIFICACAO}:{texto[:inicio].count(chr(10)) + 1}: `{SECAO_COBERTURA}` sem a tabela "
@@ -463,15 +449,13 @@ def recursos_internos(ws: Workspace, problemas: list[str], declaraveis: set[str]
     # por inexistente. É o fallback — a falta da pasta aparece como reprovação com nome, não em
     # silêncio, e um repositório sem skill de projeto (tabela vazia) continua válido.
     disco = (
-        {arquivo.parent.name: arquivo for arquivo in ws.files(pasta, "SKILL.md")}
-        if ws.is_dir(pasta)
-        else {}
+        {arquivo.parent.name: arquivo for arquivo in ws.files(pasta, "SKILL.md")} if ws.is_dir(pasta) else {}
     )
     classificados: dict[str, int] = {}
     carregadores: dict[str, int] = {}
     pares: list[tuple[str, str, int]] = []
     base = texto[:inicio].count("\n") + cabecalho + 1
-    for deslocamento, linha in enumerate(linhas[cabecalho + 1:], start=1):
+    for deslocamento, linha in enumerate(linhas[cabecalho + 1 :], start=1):
         if not LINHA_DE_TABELA.match(linha):
             break
         celulas = [celula.strip() for celula in linha.strip().strip("|").split("|")]
@@ -481,9 +465,7 @@ def recursos_internos(ws: Workspace, problemas: list[str], declaraveis: set[str]
         nomes = CODIGO.findall(celulas[0])
         cargas = CODIGO.findall(celulas[1]) if len(celulas) > 1 else []
         if not nomes:
-            problemas.append(
-                f"{VERIFICACAO}:{numero}: linha da tabela sem nome de skill em `crase`"
-            )
+            problemas.append(f"{VERIFICACAO}:{numero}: linha da tabela sem nome de skill em `crase`")
             continue
         if not cargas:
             problemas.append(
@@ -675,9 +657,7 @@ def run(ws: Workspace) -> CheckResult:
                 paginas += _checar_paginas(arquivo, nome, problemas, nomes)
             else:
                 roadmaps += 1
-                citacoes += _checar_roadmap(
-                    arquivo, nome, problemas, arquivo.name in ROTEIROS
-                )
+                citacoes += _checar_roadmap(arquivo, nome, problemas, arquivo.name in ROTEIROS)
                 if arquivo.name == "roadmap.md":
                     texto = ws.read(arquivo)
                     ligados = {alvo for alvo in LINK.findall(texto)}

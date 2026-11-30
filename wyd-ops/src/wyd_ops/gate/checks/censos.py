@@ -23,8 +23,9 @@ regra: o que importa é a citação estar em texto corrente do planejamento. Cit
 e fica fora; o mesmo parágrafo pode citar o total e a pasta, e cada citação é julgada sozinha. Só
 `12`, `27` e `37` — os tamanhos de leva conhecidos — ficam fora do censo, e só quando a `leva`
 **qualifica o próprio número**, colada a ele (`12 atos da leva`, `leva `tests/` — 12 atos`); `leva`
-em outra oração da mesma frase não isenta, e pelo valor sozinho eles são totais como qualquer outro. `34 atos` citado na linha que fala de `M33` é o aceite da série de
-migrations, dono próprio, e sai como `escopo \`M33\``. Não há corte relativo ao total: qualquer
+em outra oração da mesma frase não isenta, e pelo valor sozinho eles são totais como qualquer
+outro. `34 atos` citado na linha que fala de `M33` é o aceite da série de migrations, dono
+próprio, e sai como `escopo \`M33\``. Não há corte relativo ao total: qualquer
 citação é conferida, inclusive valores menores que metade do censo. Citação de outro dono não existe
 aqui: os quatro números são do `wyd-db`. Linha com marca explícita de registro histórico (`na medição
 de então`, `naquele momento`, `naquele lote`, `na leva 1`, `seguiam abertas`) é impressa como
@@ -57,6 +58,7 @@ def _ws() -> Workspace:
     if _WS is None:
         raise RuntimeError("censos: Workspace não inicializado")
     return _WS
+
 
 SISTEMA = "planejamento-1.0.0/wyd-db"
 PENDENCIAS = "planejamento-1.0.0/wyd-db/pendencias-de-fechamento.md"
@@ -160,15 +162,10 @@ def medir_atos(raiz: Path) -> dict[str, int]:
         pagina
         for pasta in docs_do_sistema(raiz, "wyd-db")
         for pagina in _paginas(pasta)
-        if "/dicionario-dados/gerado/" not in pagina.as_posix()
-        and not pagina.name.startswith("proposta-")
+        if "/dicionario-dados/gerado/" not in pagina.as_posix() and not pagina.name.startswith("proposta-")
     ]
     src = _paginas(base / "src")
-    migrations = [
-        pagina
-        for pagina in _paginas(base / "migrations")
-        if MIGRATION_RE.search(pagina.name)
-    ]
+    migrations = [pagina for pagina in _paginas(base / "migrations") if MIGRATION_RE.search(pagina.name)]
     tests = _paginas(base / "tests")
     partes = {
         "docs": sum(1 for pagina in docs if _estado(pagina) != "aceito"),
@@ -276,9 +273,7 @@ def _corte(raiz: Path) -> str | None:
     return max(datas) if datas else None
 
 
-def citacoes(
-    raiz: Path, corte: str | None
-) -> tuple[list[Citacao], list[tuple[Citacao, str]]]:
+def citacoes(raiz: Path, corte: str | None) -> tuple[list[Citacao], list[tuple[Citacao, str]]]:
     """Citações dos quatro censos e as linhas declaradas históricas."""
     vigentes: list[Citacao] = []
     historicas: list[tuple[Citacao, str]] = []
@@ -400,15 +395,11 @@ def run(ws: Workspace) -> CheckResult:
         f"{len(qblk)} Q-BLK abertas ({', '.join(qblk) or 'nenhuma'}); "
         f"{len(vigentes)} citação(ões) conferida(s), {len(historicas)} histórica(s)"
     )
-    detalhes = [
-        f"ignorado {c.arquivo}:{c.linha}: {c.valor} {c.unidade} ({marca})"
-        for c, marca in historicas
-    ]
+    detalhes = [f"ignorado {c.arquivo}:{c.linha}: {c.valor} {c.unidade} ({marca})" for c, marca in historicas]
     falhas = {
         (c.arquivo, c.linha, c.unidade, c.valor)
         for c in vigentes
-        if c.valor != medido[c.unidade]
-        or (c.unidade == "células" and c.extra and c.extra != (teste, issue))
+        if c.valor != medido[c.unidade] or (c.unidade == "células" and c.extra and c.extra != (teste, issue))
     }
     detalhes += [
         f"{'falha' if (c.arquivo, c.linha, c.unidade, c.valor) in falhas else 'ok'} "

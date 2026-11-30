@@ -2,31 +2,27 @@
 r"""Política de pin do repositório: action de terceiro por SHA e imagem de terceiro por digest.
 
 Referência móvel é o defeito que o Dependabot não cobre: `uses: org/action@v4` executa o que a tag
-apontar no dia, e `FROM imagem:tag` puxa o que o registro servir hoje. Este domínio é a regra que até
-2026-11-30 vivia no script de CI `check-pins.sh`: ele passou a rodar no `gate fast`, então a violação
-aparece antes do push, e não só no job `pinos` depois dele.
+apontar no dia, e `FROM imagem:tag` puxa o que o registro servir hoje. A regra vive neste domínio, roda
+no `gate fast` — antes do push — e no `gate full` do job `gate-docs`; não tem job próprio no CI.
 
-O que ele mede, sem rede e sem `git`:
+O que mede, sem rede e sem `git`:
 
-1. **actions** — todo `uses:` de `.github/` (workflow, action composta, qualquer arquivo da árvore)
-   precisa terminar em `@` + 40 hex. A action local (`./.github/actions/...`) fica fora: ela é deste
-   commit, não de um terceiro.
-2. **imagens** — toda referência de imagem em `*Dockerfile` (`FROM`) e em `docker-compose*.yml`
-   (`image:`) precisa terminar em `@sha256:` + 64 hex. Alias de estágio (`FROM build`) não é imagem
-   de registro e fica fora.
-3. **imagem citada no workflow** — a linha de continuação de `docker run`/`docker pull` que traz
-   `registro/repositório:tag` também é conferida: é por ali que actionlint e afins entram no run.
+1. **actions** — todo `uses:` dos YAML de `.github/` precisa terminar em `@` + 40 hex. A action local
+   (`./.github/actions/...`) fica fora: é deste commit, não de um terceiro.
+2. **imagens** — `FROM` de `*Dockerfile` e `image:` de `docker-compose*.yml` precisa terminar em
+   `@sha256:` + 64 hex. Alias de estágio (`FROM build`) não é imagem de registro.
+3. **imagem puxada** — a referência que aparece num comando `docker run`/`docker pull` de workflow, na
+   mesma linha ou nas continuações com `\`, inclusive com porta no registro
+   (`registro:5000/repo:tag`). Linha de `run:` que só cita o formato, sem puxar imagem, não entra na
+   medida.
 
-Ficam fora da medida, e por isso não reprovam:
-
-- **imagem deste repositório** (`wyd/<nome>` e `ghcr.io/<dono>/wyd-docs`): a tag delas é o contrato de
-  publicação, não pin de supply chain;
-- **arquivo de terceiro baixado e legado**: a varredura poda `deprecated/`, `target/`, `.venv/`,
-  `node_modules/`, `site/`, `.build/` e `wyd-client/files/`, que não são código deste repositório.
+Ficam fora, e por isso não reprovam: a imagem deste repositório (`wyd/<nome>` e
+`ghcr.io/<dono>/wyd-docs`), cuja tag é o contrato de publicação; e as árvores que não são código deste
+repositório (`deprecated/`, `target/`, `.venv/`, `node_modules/`, `.build/`, `site/`, `wyd-client/files/`).
 
 Falha lista `arquivo:linha: motivo`; exit 1. A regra não mede frescor do digest — digest pinado
-envelhece em silêncio, e quem confere isso é `images.yml` (`wyd-ops/scripts/ci/check-image-freshness.sh`),
-que depende de rede e de `docker buildx` e por isso não entra no gate.
+envelhece em silêncio, e quem confere isso é `images.yml`
+(`wyd-ops/scripts/ci/check-image-freshness.sh`), que depende de rede e de `docker buildx`.
 
 Uso:
     uv run --project wyd-ops wyd-ops gate check pinos --root .
@@ -44,32 +40,20 @@ from ..workspace import Workspace
 
 GITHUB = ".github"
 WORKFLOWS = ".github/workflows"
+YAML = (".yml", ".yaml")
+# Árvores que não são código deste repositório, podadas em qualquer nível (legado, build,
+# ambiente) e a pasta do cliente baixado, podada só onde está.
+PODAR_NOME = {".git", "deprecated", "target", "node_modules", ".venv", ".build", "site"}
+PODAR_CAMINHO = {"wyd-client/files"}
 
-IGNORAR = {
-    ".git",
-    "deprecated",
-    "target",
-    "node_modules",
-    ".venv",
-    ".pytest_cache",
-    "__pycache__",
-    ".build",
-    "site",
-    ".next",
-    ".tmp",
-    ".freebuff",
-    "coverage",
-    "dist",
-    "out",
-}
-# Cliente baixado: centenas de megabytes que nunca tiveram Dockerfile.
-LEGADO_CLIENTE = "wyd-client/files"
-
-USES = re.compile(r"uses:\s*(\S+)")
+USES = re.compile(r"uses:[ \t]*(\S+)")
 SHA_DE_ACTION = re.compile(r"@[0-9a-f]{40}$")
-FROM = re.compile(r"^\s*FROM\s+(?:--\S+\s+)*(\S+)", re.IGNORECASE)
-IMAGEM_DE_COMPOSE = re.compile(r"^\s*image:\s*[\"']?([^\"'\s]+)")
-IMAGEM_DE_WORKFLOW = re.compile(r"^\s+(\S+/\S+:\S+)")
+FROM = re.compile(r"^[ \t]*FROM[ \t]+(?:--\S+[ \t]+)*(\S+)", re.IGNORECASE | re.MULTILINE)
+IMAGEM_DE_COMPOSE = re.compile(r"^[ \t]*image:[ \t]*[\"']?([^\"'\s]+)", re.MULTILINE)
+# O comando inteiro: a linha do verbo e as continuações de shell com `\`.
+COMANDO_PUXAR = re.compile(r"docker[ \t]+(?:run|pull)\b(?:[^\n]*\\\n)*[^\n]*")
+# `registro/repo[:tag][@digest]`, com porta opcional no registro (`registro:5000/repo:tag`).
+IMAGEM = re.compile(r"^[\w][\w.-]*(?::\d+)?/[\w./-]+(?::[\w][\w.-]*)?(?:@sha256:[0-9a-f]{64})?$")
 DIGEST = re.compile(r"@sha256:[0-9a-f]{64}$")
 # Imagem publicada por este repositório: `wyd/<nome>` e `ghcr.io/<dono>/wyd-docs`.
 PROPRIA = re.compile(r"^(?:ghcr\.io/[A-Za-z0-9_.-]+/wyd-docs|wyd/[a-z0-9-]+)(?::|$)")
@@ -85,60 +69,69 @@ class Referencia:
     tipo: str
 
 
-def _arquivos(root: Path, base: str, padrao: str = "*") -> list[Path]:
-    """Arquivos de `base` podados pelas árvores que não são código deste repositório."""
+def _arquivos(root: Path, base: str, sufixos: tuple[str, ...] = ()) -> list[Path]:
+    """Arquivos de `base`, sem descer nas árvores que não são código deste repositório."""
     inicio = root / base
     if not inicio.is_dir():
         return []
     encontrados: list[Path] = []
     for pasta, subpastas, arquivos in os.walk(inicio):
         atual = Path(pasta)
-        rel = PurePosixPath(atual.relative_to(root).as_posix())
+        rel = atual.relative_to(root).as_posix()
         subpastas[:] = [
-            nome for nome in subpastas if nome not in IGNORAR and f"{rel}/{nome}" != LEGADO_CLIENTE
+            nome
+            for nome in subpastas
+            if nome not in PODAR_NOME and PurePosixPath(rel, nome).as_posix() not in PODAR_CAMINHO
         ]
-        for nome in arquivos:
-            if padrao != "*" and not nome.endswith(padrao.removeprefix("*")):
-                continue
-            encontrados.append(atual / nome)
+        encontrados += [atual / nome for nome in arquivos if not sufixos or nome.endswith(sufixos)]
     return sorted(encontrados, key=lambda caminho: caminho.as_posix())
 
 
-def _linhas(ws: Workspace, caminho: Path, padrao: re.Pattern[str]) -> list[tuple[int, str]]:
-    achados: list[tuple[int, str]] = []
-    for numero, linha in enumerate(ws.read(caminho, errors="ignore").splitlines(), start=1):
-        achado = padrao.search(linha)
-        if achado:
-            achados.append((numero, achado.group(1)))
-    return achados
+def _referencias(ws: Workspace, caminho: Path, padrao: re.Pattern[str], tipo: str) -> list[Referencia]:
+    """Toda ocorrência de `padrao` no arquivo, com a linha de cada uma."""
+    texto = ws.read(caminho, errors="ignore")
+    rel = caminho.relative_to(ws.root).as_posix()
+    return [
+        Referencia(rel, texto.count("\n", 0, achado.start()) + 1, achado.group(1), tipo)
+        for achado in padrao.finditer(texto)
+    ]
 
 
 def _acoes(ws: Workspace) -> list[Referencia]:
-    """`uses:` de toda a árvore de `.github/`, com a action local fora da medida."""
+    """`uses:` dos YAML de `.github/`; a action local fica fora na hora de julgar."""
+    return [
+        referencia
+        for caminho in _arquivos(ws.root, GITHUB, YAML)
+        for referencia in _referencias(ws, caminho, USES, "action")
+    ]
+
+
+def _imagens_puxadas(ws: Workspace, caminho: Path) -> list[Referencia]:
+    """Imagens de `docker run`/`docker pull`, na linha do comando ou nas continuações com `\\`."""
+    texto = ws.read(caminho, errors="ignore")
+    rel = caminho.relative_to(ws.root).as_posix()
     referencias: list[Referencia] = []
-    for caminho in _arquivos(ws.root, GITHUB):
-        rel = caminho.relative_to(ws.root).as_posix()
-        for numero, valor in _linhas(ws, caminho, USES):
-            referencias.append(Referencia(rel, numero, valor, "action"))
+    for comando in COMANDO_PUXAR.finditer(texto):
+        linha = texto.count("\n", 0, comando.start()) + 1
+        for bruto in comando.group().split():
+            token = bruto.strip("\"'").rstrip("\\")
+            if "://" in token or "$" in token or not IMAGEM.match(token):
+                continue
+            referencias.append(Referencia(rel, linha, token, "imagem"))
     return referencias
 
 
 def _imagens(ws: Workspace) -> list[Referencia]:
-    """`FROM` de Dockerfile, `image:` de Compose e imagem citada em workflow."""
+    """`FROM` de Dockerfile, `image:` de Compose e imagem puxada por workflow."""
     referencias: list[Referencia] = []
     for caminho in _arquivos(ws.root, "."):
         nome = caminho.name
-        rel = caminho.relative_to(ws.root).as_posix()
         if nome.endswith("Dockerfile"):
-            for numero, valor in _linhas(ws, caminho, FROM):
-                referencias.append(Referencia(rel, numero, valor, "imagem"))
-        elif nome.startswith("docker-compose") and nome.endswith(".yml"):
-            for numero, valor in _linhas(ws, caminho, IMAGEM_DE_COMPOSE):
-                referencias.append(Referencia(rel, numero, valor, "imagem"))
-    for caminho in _arquivos(ws.root, WORKFLOWS, "*.yml"):
-        rel = caminho.relative_to(ws.root).as_posix()
-        for numero, valor in _linhas(ws, caminho, IMAGEM_DE_WORKFLOW):
-            referencias.append(Referencia(rel, numero, valor, "imagem"))
+            referencias += _referencias(ws, caminho, FROM, "imagem")
+        elif nome.startswith("docker-compose") and nome.endswith(YAML):
+            referencias += _referencias(ws, caminho, IMAGEM_DE_COMPOSE, "imagem")
+    for caminho in _arquivos(ws.root, WORKFLOWS, YAML):
+        referencias += _imagens_puxadas(ws, caminho)
     return referencias
 
 
@@ -157,26 +150,20 @@ def _motivo(referencia: Referencia) -> str | None:
     return f"imagem sem digest: {valor}"
 
 
-def _conferir(referencias: list[Referencia]) -> list[str]:
-    problemas = [
-        f"{referencia.arquivo}:{referencia.linha}: {motivo}"
-        for referencia in referencias
-        if (motivo := _motivo(referencia))
-    ]
-    return sorted(problemas)
-
-
 def run(ws: Workspace) -> CheckResult:
     root = ws.root
     if not (root / GITHUB).is_dir():
         return CheckResult("pinos", False, f"não encontrei {GITHUB}/ em {root}")
 
     referencias = _acoes(ws) + _imagens(ws)
-    problemas = _conferir(referencias)
+    problemas = sorted(
+        f"{referencia.arquivo}:{referencia.linha}: {motivo}"
+        for referencia in referencias
+        if (motivo := _motivo(referencia))
+    )
     acoes = sum(1 for referencia in referencias if referencia.tipo == "action")
-    imagens = len(referencias) - acoes
     resumo = (
-        f"{acoes} referência(s) de action e {imagens} de imagem conferida(s); "
+        f"{acoes} referência(s) de action e {len(referencias) - acoes} de imagem conferida(s); "
         f"{len(problemas)} problema(s)"
     )
     if problemas:

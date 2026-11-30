@@ -645,6 +645,7 @@ test("todo job dos workflows que publicam o aviso cai num domínio", () => {
 
   assert.equal(dominioDoJob("frescor das imagens base"), "Imagem");
   assert.equal(dominioDoJob("stable / wyd-db"), "Código");
+  assert.equal(dominioDoJob("deriva de rótulo"), "Rótulos");
 
   for (const { arquivo, nomes } of workflows) {
     const executados = nomes.filter((nome) => nome !== JOB_DE_AVISO);

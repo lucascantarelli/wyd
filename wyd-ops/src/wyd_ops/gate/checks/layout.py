@@ -116,6 +116,7 @@ IGNORAR_DIRS = {
     ".build",
     ".venv",
     ".pytest_cache",
+    ".ruff_cache",
     "__pycache__",
     ".next",
     ".tmp",
@@ -281,11 +282,7 @@ def validar_caminho(rel: PurePosixPath) -> str | None:
     if top == ".github":
         if rel.parts[1] == "workflows" and rel.suffix in {".yml", ".yaml"}:
             return None
-        if (
-            rel.parts[1] == "actions"
-            and len(rel.parts) == 4
-            and rel.parts[3] == "action.yml"
-        ):
+        if rel.parts[1] == "actions" and len(rel.parts) == 4 and rel.parts[3] == "action.yml":
             return None
         if rel.parts[1] == "ISSUE_TEMPLATE" and rel.suffix in {".yml", ".yaml"}:
             return None
@@ -353,7 +350,8 @@ def _checar_estruturas(root: Path, problemas: list[str]) -> None:
         _exigir(root, dockerfile, problemas, "imagem do serviço")
     _exigir(root, "wyd-ops/scripts/ci/db-prepare.sh", problemas, "script de CI")
     _exigir(root, "wyd-ops/scripts/ci/apply-series.sh", problemas, "script de CI")
-    _exigir(root, "wyd-ops/scripts/sync-issue-status.mjs", problemas, "script de issues")
+    _exigir(root, "wyd-ops/src/wyd_ops/github.py", problemas, "cliente da API do GitHub")
+    _exigir(root, "wyd-ops/src/wyd_ops/issue/status.py", problemas, "sequência de estado da issue")
     _exigir(root, "wyd-ops/deny.toml", problemas, "política do cargo-deny")
     _exigir(root, "wyd-client/tools/.gitkeep", problemas, "reserva da CLI de captura")
 
@@ -405,7 +403,9 @@ def _checar_referencias(root: Path, problemas: list[str]) -> None:
             continue
         for numero, linha in enumerate(caminho.read_text(encoding="utf-8").splitlines(), 1):
             if re.search(r"(?<!wyd-ops/)\bscripts/ci/", linha):
-                problemas.append(f"{nome}:{numero}: referência à raiz `scripts/ci/` (use wyd-ops/scripts/ci/)")
+                problemas.append(
+                    f"{nome}:{numero}: referência à raiz `scripts/ci/` (use wyd-ops/scripts/ci/)"
+                )
 
 
 def run(ws: Workspace) -> CheckResult:

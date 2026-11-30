@@ -26,9 +26,19 @@ WORKDIR /app
 # `uv.lock` de `wyd-ops/` é a única fonte de versões.
 RUN pip install --no-cache-dir "uv==0.11.26"
 
+# Dependências antes das fontes: esta camada só é refeita quando `pyproject.toml`,
+# o `uv.lock` ou o README mudam, não a cada arquivo editado na árvore.
+# `--no-install-project` resolve o ambiente sem `src/`, que ainda não foi copiado;
+# o sync final instala só o pacote. Cache do uv em `/root/.cache/uv` sobrevive à
+# camada, então o segundo sync não baixa nada.
+COPY wyd-ops/pyproject.toml wyd-ops/uv.lock wyd-ops/README.md ./wyd-ops/
+WORKDIR /app/wyd-ops
+RUN uv sync --frozen --no-install-project
+
 # Fontes e evidência: o gate de lacunas confere citações em `AGENTS.md`, `crates/`,
 # `.github/`, `.agents/` e scripts. O `.dockerignore` exclui só o que é grande e não
-# é evidência (cliente e legado).
+# é evidência (cliente e legado) e todo `.venv/`, que não sobrescreve o ambiente acima.
+WORKDIR /app
 COPY . .
 
 WORKDIR /app/wyd-ops

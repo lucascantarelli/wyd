@@ -16,6 +16,7 @@ dependencies = [
 [dependency-groups]
 dev = [
     "pytest>=9.0",
+    "ruff>=0.17.6",
 ]
 
 [project.scripts]
@@ -33,6 +34,26 @@ packages = ["src/wyd_ops"]
 # fixada no `uv.lock`.
 [tool.uv]
 prerelease = "allow"
+
+# Ruff é o verificador estático do Python: `ruff check` e `ruff format --check`
+# rodam no pre-commit e no job `scripts` (agregado por `gate-code`). A largura é
+# 110 porque é onde o código existente para (a revisão de 2026-11-30 achou à mão
+# uma linha de 129); 120 deixaria passar justamente essa.
+[tool.ruff]
+line-length = 110
+target-version = "py315"
+src = ["src", "tests"]
+
+# `E`/`F`/`W` são o núcleo (código morto, import sem uso, linha longa), `I` a
+# ordem de import, `UP` a sintaxe da versão declarada e `B` as armadilhas
+# comuns. Sem `ARG`: callback do typer recebe parâmetro que não usa de propósito.
+[tool.ruff.lint]
+select = ["E", "F", "W", "I", "UP", "B"]
+
+# As fixtures são markdown literal: quebrar a linha muda o texto que o teste
+# compara byte a byte, e não há código ali para o formatador apertar.
+[tool.ruff.lint.per-file-ignores]
+"tests/gate/fixtures*.py" = ["E501"]
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]

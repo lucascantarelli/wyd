@@ -207,9 +207,7 @@ def conferir_toolchain(ws: Workspace) -> tuple[list[str], int, str | None]:
     return problemas, conferidos, canal
 
 
-def verificar(
-    ws: Workspace, inv: Inventario
-) -> tuple[list[str], list[str], int, int]:
+def verificar(ws: Workspace, inv: Inventario) -> tuple[list[str], list[str], int, int]:
     """Problemas, isenções com motivo, citações de arquivo conferidas e de job conferidas."""
     problemas: list[str] = []
     isentas: list[str] = []
@@ -238,13 +236,9 @@ def verificar(
             isentas.append(f"{rel}:{numero}: {escrito} — isenta: {motivo}")
             return
         if job:
-            problemas.append(
-                f"{rel}:{numero}: cita o job {escrito}, que não é job de {DIRETORIO}/"
-            )
+            problemas.append(f"{rel}:{numero}: cita o job {escrito}, que não é job de {DIRETORIO}/")
         else:
-            problemas.append(
-                f"{rel}:{numero}: cita o workflow {escrito}, que não existe em {DIRETORIO}/"
-            )
+            problemas.append(f"{rel}:{numero}: cita o workflow {escrito}, que não existe em {DIRETORIO}/")
 
     for pagina in _paginas(ws):
         rel = pagina.relative_to(ws.root).as_posix()
@@ -281,9 +275,7 @@ def verificar(
                     frase = _texto.frase(linha, achado.start())
                     contexto = bool(CONTEXTO_RE.search(frase)) or bool(MARCA_RE.search(frase))
                     if not contexto:
-                        contexto = any(
-                            0 <= achado.start() - fim < JANELA_ENUMERACAO for fim in classificados
-                        )
+                        contexto = any(0 <= achado.start() - fim < JANELA_ENUMERACAO for fim in classificados)
                     if not contexto:
                         continue
                     # O nome resolve para outro YAML do repositório (`.github/dependabot.yml`,
@@ -333,9 +325,7 @@ def run(ws: Workspace) -> CheckResult:
         f"{len(isentas)} isenta(s)"
     )
     if canal is not None:
-        resumo += (
-            f"; {defaults_ok} default(s) de toolchain conferido(s) com {TOOLCHAIN} (canal {canal})"
-        )
+        resumo += f"; {defaults_ok} default(s) de toolchain conferido(s) com {TOOLCHAIN} (canal {canal})"
     if problemas:
         return CheckResult("workflows", False, resumo, problems=problemas, details=isentas)
     return CheckResult("workflows", True, resumo, details=isentas)

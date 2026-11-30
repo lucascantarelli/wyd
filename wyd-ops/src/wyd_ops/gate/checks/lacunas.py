@@ -67,6 +67,7 @@ def _ws() -> Workspace:
         raise RuntimeError("lacunas: Workspace não inicializado")
     return _WS
 
+
 LINHA_LACUNA = re.compile(r"^\| `([A-Z][A-Z0-9]*-[A-Z0-9-]*\d+)`")
 LINHA_LACUNA_NEGRITO = re.compile(r"^\| \*\*([A-Z][A-Z0-9-]*\d+)\*\*")
 TITULO_LACUNA = re.compile(r"^#{3,4}\s+`?([A-Z][A-Z0-9]*-[A-Z0-9-]*\d+)`?\s*—")
@@ -88,27 +89,30 @@ SECAO_RESUMO = re.compile(
 SECAO_FECHADAS = re.compile(r"lacunas? fechadas?", re.IGNORECASE)
 NUMERACAO = re.compile(r"^\d+(?:\.\d+)*\.?\s*")
 
-ARTEFATO = re.compile(
-    r"`([^`\s]*\.(?:md|rs|sql|py|yml|yaml|toml|json|tsv|sh|html|css|js))(?::\d+)?`"
-)
+ARTEFATO = re.compile(r"`([^`\s]*\.(?:md|rs|sql|py|yml|yaml|toml|json|tsv|sh|html|css|js))(?::\d+)?`")
 PERGUNTA = re.compile(r"`(Q-[A-Z]+-\d+|WYDDB-\d{3})`")
 ANCORA = re.compile(r"`([A-Za-z_][A-Za-z0-9_.:#$/<>{}\[\]-]{3,})`")
 NUMERO_CODIGO = re.compile(r"^[\d.]+$")
-PLACAR_CITADO = re.compile(
-    r"lacunas medidas:\s*(\d+)\s*=\s*(\d+)\s*fechadas?\s*\+\s*(\d+)\s*bloqueadas?"
-)
+PLACAR_CITADO = re.compile(r"lacunas medidas:\s*(\d+)\s*=\s*(\d+)\s*fechadas?\s*\+\s*(\d+)\s*bloqueadas?")
 STATUS = "planejamento-1.0.0/status-planejamento.md"
 # Células da tabela "Lacunas abertas" do status: `N (M fechadas)`, `N bloqueadas`, `N captura`…
 ABERTAS_PAREN = re.compile(r"^(\d+)\s*\((\d+)\s*fechadas?\)$")
-ABERTAS_NUM = re.compile(
-    r"^(\d+)(?:\s+(?:bloqueadas?|captura|medição|decisão)(?:\s*\(.*\))?)?$"
-)
+ABERTAS_NUM = re.compile(r"^(\d+)(?:\s+(?:bloqueadas?|captura|medição|decisão)(?:\s*\(.*\))?)?$")
 OPS_FRASE = re.compile(r"(\d+)\s+fechadas?,\s*(\d+)\s+bloqueada")
 ID_CODIGO = re.compile(r"`([A-Z][A-Z0-9]*-[A-Z0-9-]*\d+(?:\.\d+)?)`")
 OPS_ID = re.compile(r"`(OPS-\d{2}(?:\.\d+)?)`")
 NUMERO_PALAVRA = {
-    "duas": 2, "dois": 2, "tres": 3, "três": 3, "quatro": 4, "cinco": 5,
-    "seis": 6, "sete": 7, "oito": 8, "nove": 9, "dez": 10,
+    "duas": 2,
+    "dois": 2,
+    "tres": 3,
+    "três": 3,
+    "quatro": 4,
+    "cinco": 5,
+    "seis": 6,
+    "sete": 7,
+    "oito": 8,
+    "nove": 9,
+    "dez": 10,
 }
 FECHARAM = re.compile(r"(\w+)\s+lacunas?\s+fecharam", re.IGNORECASE)
 BLOQUEIOS = re.compile(r"(\w+)\s+bloqueios", re.IGNORECASE)
@@ -139,14 +143,6 @@ PALAVRAS_SOMA = re.compile(
     re.IGNORECASE,
 )
 HISTORICO_SOMA = re.compile(r"\bap[oó]s\b|estado anterior|antes do briefing|naquela", re.IGNORECASE)
-
-def _perguntas_registradas(root: Path, registros: list[Path]) -> set[str]:
-    vistos: set[str] = set()
-    for caminho in paginas_publicadas(_ws()):
-        if caminho in registros:
-            continue
-        vistos.update(PERGUNTA.findall(_ws().read(caminho, errors="ignore")))
-    return vistos
 
 
 def _existe(root: Path, indice: dict[str, Path], citado: str) -> Path | None:
@@ -243,9 +239,7 @@ UNIDADES = {
     "rotas": "rotas",
 }
 NEGRITO = re.compile(r"\*\*(.+?)\*\*", re.DOTALL)
-CLAIM = re.compile(
-    r"(\d+)\s*(páginas?|arquivos?|tabelas?|fontes?|rotas?)\b", re.IGNORECASE
-)
+CLAIM = re.compile(r"(\d+)\s*(páginas?|arquivos?|tabelas?|fontes?|rotas?)\b", re.IGNORECASE)
 
 
 def _claims(texto: str) -> list[tuple[int, str, str]]:
@@ -271,9 +265,7 @@ def _medicoes_da_secao(corpo: str) -> dict[str, int]:
     return medidas
 
 
-def _confere_numeros(
-    root: Path, indice: dict[str, Path], texto_linha: str, lacuna: str
-) -> str:
+def _confere_numeros(root: Path, indice: dict[str, Path], texto_linha: str, lacuna: str) -> str:
     """Número publicado na linha fechada precisa coincidir com a medição da seção citada."""
     declarados = _claims(texto_linha)
     if not declarados:
@@ -397,9 +389,7 @@ def _censo_wyd_db(root: Path) -> tuple[int, int, int, str | None]:
     return 0, 0, 0, None
 
 
-def _motivos_historicos(
-    linha: str, inicio: int, data_secao: str | None, corte: str | None
-) -> list[str]:
+def _motivos_historicos(linha: str, inicio: int, data_secao: str | None, corte: str | None) -> list[str]:
     """Explica por que uma citação divergente conta como registro, e não como erro."""
     motivos: list[str] = []
     frase = _texto.frase(linha, inicio)
@@ -418,9 +408,7 @@ def _motivos_historicos(
     return motivos
 
 
-def _confere_citacoes_wyd_db(
-    root: Path, problemas: list[str]
-) -> tuple[int, int]:
+def _confere_citacoes_wyd_db(root: Path, problemas: list[str]) -> tuple[int, int]:
     total, fechadas, externas, corte = _censo_wyd_db(root)
     if not total:
         return 0, []
@@ -428,7 +416,13 @@ def _confere_citacoes_wyd_db(
     historicas: list[str] = []
 
     def avaliar(
-        rel: str, numero: int, linha: str, inicio: int, valor: int, esperado: int, rotulo: str,
+        rel: str,
+        numero: int,
+        linha: str,
+        inicio: int,
+        valor: int,
+        esperado: int,
+        rotulo: str,
         data_secao: str | None,
     ) -> None:
         nonlocal conferidas, historicas
@@ -437,13 +431,9 @@ def _confere_citacoes_wyd_db(
             return
         motivos = _motivos_historicos(linha, inicio, data_secao, corte)
         if motivos:
-            historicas.append(
-                f"{rel}:{numero}: {valor} {rotulo} — isenta: {'; '.join(motivos)}"
-            )
+            historicas.append(f"{rel}:{numero}: {valor} {rotulo} — isenta: {'; '.join(motivos)}")
             return
-        problemas.append(
-            f"{rel}:{numero}: cita {valor} {rotulo}; lacunas.md §1 mede {esperado}"
-        )
+        problemas.append(f"{rel}:{numero}: cita {valor} {rotulo}; lacunas.md §1 mede {esperado}")
 
     for caminho in paginas_publicadas(_ws()):
         rel = caminho.relative_to(root).as_posix()
@@ -471,42 +461,122 @@ def _confere_citacoes_wyd_db(
                 depois = linha[achado.end() : achado.end() + 14]
                 if re.match(r"\s*\*{0,2}\s*(?:fechad|extern|abert|somad)", depois):
                     continue
-                avaliar(rel, numero, linha, achado.start(), int(achado.group(1)), total, "lacunas", data_secao)
+                avaliar(
+                    rel,
+                    numero,
+                    linha,
+                    achado.start(),
+                    int(achado.group(1)),
+                    total,
+                    "lacunas",
+                    data_secao,
+                )
             for achado in TOTAL_BARE.finditer(linha):
                 if re.search(
-                    r"(?:as|os|das|dos)\s+\*{0,2}$", linha[max(0, achado.start() - 12) : achado.start()]
+                    r"(?:as|os|das|dos)\s+\*{0,2}$",
+                    linha[max(0, achado.start() - 12) : achado.start()],
                 ):
                     continue
                 if "wyd-db" not in _texto.frase(linha, achado.start()):
                     continue
                 depois = linha[achado.end() : achado.end() + 18]
-                if re.match(
-                    r"\s*\*{0,2}\s*(?:fechad|extern|abert|somad|de\s+captura|\(#)", depois
-                ):
+                if re.match(r"\s*\*{0,2}\s*(?:fechad|extern|abert|somad|de\s+captura|\(#)", depois):
                     continue
                 valor = int(achado.group(1))
                 if valor == 0:
                     continue
                 avaliar(rel, numero, linha, achado.start(), valor, total, "lacunas", data_secao)
             for achado in TOTAL_EQ.finditer(linha):
-                avaliar(rel, numero, linha, achado.start(), int(achado.group(1)), total, "lacunas", data_secao)
+                avaliar(
+                    rel,
+                    numero,
+                    linha,
+                    achado.start(),
+                    int(achado.group(1)),
+                    total,
+                    "lacunas",
+                    data_secao,
+                )
             for achado in FECHADAS_LACUNAS.finditer(linha):
-                avaliar(rel, numero, linha, achado.start(), int(achado.group(1)), fechadas, "fechadas", data_secao)
+                avaliar(
+                    rel,
+                    numero,
+                    linha,
+                    achado.start(),
+                    int(achado.group(1)),
+                    fechadas,
+                    "fechadas",
+                    data_secao,
+                )
             for achado in SOMA_CURTA.finditer(linha):
-                avaliar(rel, numero, linha, achado.start(), int(achado.group(1)), fechadas, "fechadas", data_secao)
-                avaliar(rel, numero, linha, achado.start(), int(achado.group(2)), externas, "externas", data_secao)
+                avaliar(
+                    rel,
+                    numero,
+                    linha,
+                    achado.start(),
+                    int(achado.group(1)),
+                    fechadas,
+                    "fechadas",
+                    data_secao,
+                )
+                avaliar(
+                    rel,
+                    numero,
+                    linha,
+                    achado.start(),
+                    int(achado.group(2)),
+                    externas,
+                    "externas",
+                    data_secao,
+                )
             for achado in FECHADAS_BARE.finditer(linha):
                 contexto = _texto.frase(linha, achado.start())
                 if "abertas" in contexto and "externas" in contexto:
-                    avaliar(rel, numero, linha, achado.start(), int(achado.group(1)), fechadas, "fechadas", data_secao)
+                    avaliar(
+                        rel,
+                        numero,
+                        linha,
+                        achado.start(),
+                        int(achado.group(1)),
+                        fechadas,
+                        "fechadas",
+                        data_secao,
+                    )
             for achado in EXTERNAS_AS.finditer(linha):
-                avaliar(rel, numero, linha, achado.start(), int(achado.group(1)), externas, "externas", data_secao)
+                avaliar(
+                    rel,
+                    numero,
+                    linha,
+                    achado.start(),
+                    int(achado.group(1)),
+                    externas,
+                    "externas",
+                    data_secao,
+                )
             for achado in EXTERNAS_LACUNAS.finditer(linha):
-                avaliar(rel, numero, linha, achado.start(), int(achado.group(1)), externas, "externas", data_secao)
+                avaliar(
+                    rel,
+                    numero,
+                    linha,
+                    achado.start(),
+                    int(achado.group(1)),
+                    externas,
+                    "externas",
+                    data_secao,
+                )
             for achado in EXTERNAS_BARE.finditer(linha):
                 contexto = _texto.frase(linha, achado.start())
                 if "fechadas" in contexto and "abertas" in contexto:
-                    avaliar(rel, numero, linha, achado.start(), int(achado.group(1)), externas, "externas", data_secao)
+                    avaliar(
+                        rel,
+                        numero,
+                        linha,
+                        achado.start(),
+                        int(achado.group(1)),
+                        externas,
+                        "externas",
+                        data_secao,
+                    )
     return conferidas, historicas
 
 
@@ -520,9 +590,7 @@ def _confere_somas(
     total = fechadas + bloqueadas
     for caminho in paginas_publicadas(_ws()):
         rel = caminho.relative_to(root).as_posix()
-        for numero, linha in enumerate(
-            _ws().read(caminho, errors="ignore").splitlines(), start=1
-        ):
+        for numero, linha in enumerate(_ws().read(caminho, errors="ignore").splitlines(), start=1):
             achado = TABELA_TOTAL.match(linha)
             if achado:
                 t, a, p, f, e = (int(g) for g in achado.groups())
@@ -533,9 +601,7 @@ def _confere_somas(
                         "nao fechadas"
                     )
                 elif t != a + p + f + e:
-                    problemas.append(
-                        f"{rel}:{numero}: soma da tabela {t} != {a} + {p} + {f} + {e}"
-                    )
+                    problemas.append(f"{rel}:{numero}: soma da tabela {t} != {a} + {p} + {f} + {e}")
                 continue
             achado = TABELA_SISTEMA.match(linha)
             if achado:
@@ -553,9 +619,7 @@ def _confere_somas(
                         f"medido {mf + mb} = {mf} fechadas + {mb} nao fechadas"
                     )
                 elif t != a + p + f + e:
-                    problemas.append(
-                        f"{rel}:{numero}: linha de `{sistema}`: {t} != {a} + {p} + {f} + {e}"
-                    )
+                    problemas.append(f"{rel}:{numero}: linha de `{sistema}`: {t} != {a} + {p} + {f} + {e}")
                 continue
             if HISTORICO_SOMA.search(linha):
                 continue
@@ -797,7 +861,6 @@ def verificar(root: Path) -> tuple[int, int, int, list[str], int, list[str]]:
         raise SystemExit(f"verificar-lacunas: nenhum {PLANEJAMENTO}/*/{REGISTRO} em {root}")
 
     indice = _ws().index()
-    perguntas = _perguntas_registradas(root, registros)
     problemas: list[str] = []
     vistas: dict[str, str] = {}
     por_sistema: dict[str, dict[str, int]] = {}
@@ -864,9 +927,7 @@ def verificar(root: Path) -> tuple[int, int, int, list[str], int, list[str]]:
 
     # Placar publicado: toda citação tem de coincidir com a medição.
     for caminho in paginas_publicadas(_ws()):
-        for numero, linha in enumerate(
-            _ws().read(caminho, errors="ignore").splitlines(), start=1
-        ):
+        for numero, linha in enumerate(_ws().read(caminho, errors="ignore").splitlines(), start=1):
             for achado in PLACAR_CITADO.finditer(linha):
                 total, f, b = (int(g) for g in achado.groups())
                 if (total, f, b) != (fechadas + bloqueadas, fechadas, bloqueadas):
@@ -880,15 +941,11 @@ def verificar(root: Path) -> tuple[int, int, int, list[str], int, list[str]]:
     # das seções de divergência, que ficam fora do placar mas publicam contagem.
     for registro in registros:
         nome = registro.relative_to(root).as_posix()
-        for numero, linha in enumerate(
-            _ws().read(registro).splitlines(), start=1
-        ):
+        for numero, linha in enumerate(_ws().read(registro).splitlines(), start=1):
             if "Refletida em" not in linha:
                 continue
             achado = LINHA_LACUNA.match(linha) or LINHA_LACUNA_NEGRITO.match(linha)
-            divergencia = _confere_numeros(
-                root, indice, linha, achado.group(1) if achado else ""
-            )
+            divergencia = _confere_numeros(root, indice, linha, achado.group(1) if achado else "")
             if divergencia:
                 problemas.append(f"{nome}:{numero}: {divergencia}")
     _confere_somas(root, fechadas, bloqueadas, por_sistema, problemas)
