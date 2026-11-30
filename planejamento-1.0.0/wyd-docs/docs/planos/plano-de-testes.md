@@ -10,14 +10,14 @@
 
 | Nível | Alvo | O que prova | Dado |
 |---|---|---|---|
-| Unitário | `preparar`, `gate` | montagem, link/âncora, regras | funções puras e fixtures |
-| Contrato | `tests/fixtures.py` | alvos, capacidades, contagens, censos, hoje, lacunas, skills | árvore mínima |
+| Unitário | `docs build`, domínios do `gate` | montagem, link/âncora, regras | funções puras e fixtures |
+| Contrato | `tests/gate/`, `tests/docs/` | árvores mínimas por domínio, montagem do site e o contrato do CLI | árvore temporária |
 | Integração | `make gate` | build completo + links | container Linux |
 | Sistema | `tests/sistema/` | publicação, rollback | GitHub Pages |
 | E2E | (n/a) | — | — |
 | Propriedade | (n/a) | — | — |
 
-**Medido em 2026-11-29:** o alvo de contrato existe — `wyd-ops/tests/fixtures.py`, com `test_gate.py` e `test_skill_contract.py` na mesma pasta; os alvos `tests/sistema/` citados na tabela continuam planejados e não têm arquivo.
+**Medido em 2026-11-30:** o alvo de contrato existe em `wyd-ops/tests/gate/` (um `checks/test_<domínio>.py` e um `fixtures_<domínio>.py` por domínio, a árvore temporária em `tests/gate/arvore.py`) e em `wyd-ops/tests/docs/` para a montagem; os alvos `tests/sistema/` citados na tabela continuam planejados e não têm arquivo.
 
 ## O que cada teste precisa provar
 
@@ -44,10 +44,10 @@
 ## Comandos
 
 ```bash
-make gate-fast                 # ciclo curto: layout, alvos, caminhos, skills, lacunas, contagens, censos, capacidades, hoje, workflows
+make gate-fast                 # ciclo curto: layout, alvos, caminhos, skills, lacunas, contagens, testes, censos, capacidades, hoje, workflows, pinos, rotulos
 make gate                      # testes dos verificadores + build, links e todos os domínios
 make test-gate                 # atalho isolado para os testes de fixture
-cd wyd-docs && python -m gate fast --json
+uv run --project wyd-ops wyd-ops gate fast --root . --json
 ```
 
 ## CI, cobertura e monitoramento

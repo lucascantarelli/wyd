@@ -4,7 +4,7 @@
 > Público: Arquitetura, desenvolvimento, operação e agentes
 > Dono: `wyd-ops` (decisão solicitada pelo dono em 2026-11-26)
 > Base: `docs/devops/index.md`; `wyd-ops/src/wyd_ops/gate/`; `Makefile`; `AGENTS.md`; ADR-OPS-0005 e ADR-OPS-0006
-> Revisado em: 2026-11-26
+> Revisado em: 2026-11-30
 
 **Estado:** aceito (2026-11-26).
 
@@ -38,7 +38,8 @@ portáveis; a matriz antiga executava testes do launcher em Linux.
 5. **Papéis por linguagem, não uma linguagem só:**
    - **Python**: parsing e medição de Markdown/HTML, onde estão as regras e as fixtures;
    - **Bash**: entrada estável, variáveis de ambiente e comandos PostgreSQL; sem lógica de regra;
-   - **Node**: API do GitHub (`sync-issue-status.mjs`), onde o SDK/API é natural; não faz parsing de
+   - **Node**: leitura da API do GitHub no relatório do run (hoje `notificacao/coleta.mjs`; até a fase 2
+     de 2026-11-30, também no estado da issue), onde o `gh` e a API já são naturais; não faz parsing de
      documentação.
 6. **Local vs CI:** `fast` é nativo e não exige Docker; `full` usa a imagem `:gate` no desenvolvimento
    porque o MkDocs 2.0.dev6 usa `PosixPath` e não roda no Windows. O CI roda `full` nativamente em

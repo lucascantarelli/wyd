@@ -2,22 +2,22 @@
 > Público: QA e desenvolvedor do `wyd-ops`
 > Dono: equipe do wyd-ops
 > Base: `AGENTS.md` §8; `wyd-ops/docs/index.md`; `wyd-protocol/docs/planos/plano-de-testes.md` (molde, não conteúdo)
-> Revisado em: 2026-11-25
+> Revisado em: 2026-11-30
 
-**Estado:** proposto (2026-11-25). **Dois** testes unitários escritos em 2026-11-26 (`sync-issue-status` e `notificacao`); os demais alvos continuam sem teste.
+**Estado:** proposto (2026-11-25). Os testes unitários entraram em 2026-11-26 com o `notificacao` e a transição de estado; desde 2026-11-30 a transição roda em `pytest` (`tests/test_issue_status.py`) e o Node ficou só com o `notificacao`. Dos alvos da tabela, os três do nível unitário têm arquivo, e contrato, integração e sistema continuam sem arquivo.
 
 ## Pirâmide e alvos
 
 | Nível | Alvo | O que prova | Dado |
 |---|---|---|---|
-| Unitário | `gate`, `config`, `sync-issue-status` | comando, configuração e transição de estado da issue | funções puras |
+| Unitário | `gate`, `config`, `issue status` | comando, configuração e transição de estado da issue | funções puras; o da transição em `pytest` |
 | Contrato | `tests/contrato/` | (n/a) | — |
 | Integração | `tests/integracao/` | smoke de ambiente | ambiente efêmero |
 | Sistema | `tests/sistema/` | deploy, rollback | GitHub Pages/servidor |
 | E2E | (n/a) | — | — |
 | Propriedade | (n/a) | — | — |
 
-**Medido em 2026-11-29:** existem `wyd-ops/tests/unitario/sync-issue-status.test.mjs` e `notificacao.test.mjs` (2 alvos unitários); `tests/contrato/`, `tests/integracao/` e `tests/sistema/` da tabela são planejados e não têm arquivo — 2 alvos têm arquivo.
+**Medido em 2026-11-30 (`V`):** a suíte Python tem **23 arquivos** e **273 casos**, em pastas que espelham o pacote (`tests/gate/checks/`, `tests/pr/`, `tests/issue/`, `tests/labels/`, `tests/docs/`) e um arquivo de teste por domínio do gate — `tests/test_skill_contract.py` (44, contrato de skills), `tests/test_github.py` (9, retry, `Retry-After` e escrita sem repetição), `tests/gate/checks/test_lacunas.py` (10, lacuna e bloqueio de decisão), `tests/gate/checks/test_hoje.py` (15, `hoje`), `tests/gate/checks/test_capacidades.py` (14, censo de capacidades), `tests/gate/checks/test_alvos.py` (13, alvos e comando do crate), `tests/gate/checks/test_workflows.py` (13, workflow e job citados), `tests/issue/test_status.py` (16, transição de estado e retry na fronteira HTTP), `tests/gate/checks/test_censos.py` (12, censo de fontes e atos), `tests/pr/test_metadata.py` (15, metadados de PR), `tests/gate/checks/test_pinos.py` (9, política de pin), `tests/gate/checks/test_testes.py` (18, coleta, contagem de testes citada, coletor real e prova), `tests/gate/checks/test_caminhos.py` (8, caminho citado), `tests/gate/checks/test_links.py` (7, links, âncoras e sintaxe), `tests/gate/test_comum.py` (5, `Workspace` e runner), `tests/gate/checks/test_layout.py` (5, árvore de arquivos), `tests/test_config.py` (5, `Settings`, a raiz descoberta e o exit 2 do CLI), `tests/gate/checks/test_issues.py` (5, inventário de páginas de issue), `tests/gate/checks/test_contagens.py` (4, contagens e `RF`/`RNF`), `tests/gate/checks/test_skills.py` (3, skill no roadmap), `tests/gate/checks/test_rotulos.py` (4, rótulo de área × pasta de topo e × crate), `tests/labels/test_drift.py` (14, deriva entre catálogo e GitHub) e `tests/docs/test_build.py` (25, montagem do site, navegação, redirects, stubs e comando do MkDocs) —, e o Node tem **1 arquivo** com **35 casos** (`tests/unitario/notificacao.test.mjs`, relatório do run). Contados como **alvos desta tabela**, os três do nível unitário têm arquivo — `gate` (`tests/gate/checks/test_*.py`), `config` (`tests/test_config.py`) e `issue status` (`tests/issue/test_status.py`) —; `tests/contrato/`, `tests/integracao/` e `tests/sistema/` são planejados, sem pasta. `pr metadata`, o contrato de skills e o relatório do run têm teste e não são linhas desta tabela.
 
 ## O que cada teste precisa provar
 
@@ -29,7 +29,7 @@
 6. **Deploy:** deploy em staging; rollback validado.
 7. **Gate:** `docker compose --profile gate run --rm gate` verde; censos coincidem.
 8. **Transição de issue:** `estado/*` trocada em uma requisição, `unlabeled` sem outra label e eco do
-   próprio bot ignorado (`wyd-ops/tests/unitario/sync-issue-status.test.mjs`).
+   próprio bot ignorado (`wyd-ops/tests/issue/test_status.py`).
 
 ## Isolamento
 
@@ -40,8 +40,10 @@
 ## Comandos
 
 ```bash
+uv run --project wyd-ops --frozen pytest wyd-ops/tests -q
 node --test wyd-ops/tests/unitario/*.test.mjs   # arquivos, não o diretório (Node 24)
 docker compose --profile gate run --rm gate
+make prova-testes   # prova do domínio `testes`: perturba cada citação e exige reprovação
 ```
 
 ## CI, cobertura e monitoramento

@@ -14,7 +14,7 @@ As issues usavam labels `estado/*` e o Project `WYD 1.0.0` tem um campo `Status`
 
 ## Decisão
 
-Um workflow (`issue-status.yml`) com um script único (`wyd-ops/scripts/sync-issue-status.mjs`) aplica esta sequência:
+Um workflow (`issue-status.yml`) com um comando único (`wyd-ops issue status`, em `wyd-ops/src/wyd_ops/issue/status.py`) aplica esta sequência:
 
 | Evento | Label | Status do Project |
 |---|---|---|
@@ -62,7 +62,7 @@ Regras:
 
 ## Como verificar
 
-Abrir uma issue de teste, aceitar, abrir PR com `Closes #N`, marcar ready, mergear e conferir a label e o `Status`. Sem `PROJECT_TOKEN`, o log mostra o aviso e a label muda. `node --test wyd-ops/tests/unitario/*.test.mjs` prova as regras sem falar com o GitHub (troca em lista única, `unlabeled` sem outra label e eco do bot ignorado); `node --check wyd-ops/scripts/sync-issue-status.mjs` valida a sintaxe; `gh api repos/lucascantarelli/wyd/actions/policies` mostra a exceção escopada ao workflow.
+Abrir uma issue de teste, aceitar, abrir PR com `Closes #N`, marcar ready, mergear e conferir a label e o `Status`. Sem `PROJECT_TOKEN`, o log mostra o aviso e a label muda. `uv run --project wyd-ops pytest wyd-ops/tests/test_issue_status.py -q` prova as regras sem falar com o GitHub (troca em lista única, `unlabeled` sem outra label e eco do bot ignorado); `uv run --project wyd-ops wyd-ops issue status --dry-run` mostra a transição sem escrever label nem `Status`; `gh api repos/lucascantarelli/wyd/actions/policies` mostra a exceção escopada ao workflow.
 
 ## Referências
 

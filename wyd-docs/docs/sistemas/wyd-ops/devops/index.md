@@ -12,12 +12,13 @@
 
 | Workflow | Gatilho | Jobs | Check obrigatório |
 |---|---|---|---|
-| `ci.yml` | todo push/PR + agenda semanal (segunda, 06:00 UTC) | `fmt` (matriz 3 crates), `clippy+unit` (db e launcher em Ubuntu, signer em Ubuntu e Windows), `cobertura` (matriz: `wyd-db` informativa, `wyd-launcher` com o piso de linha do plano do crate), `esqueleto`, `scripts` (`node --test wyd-ops/tests/unitario/*.test.mjs`), `gate-code`, `pg` (matriz `schema`, `reversibility`, `runner` com `postgres:17` por digest), `gate-db`, `verificar` (`gate-docs`), `analise` (audit/deny em cada crate), `portal` (npm audit do `wyd-portal`), `pinos`, `dependency-review` (PR), `workflow-lint` (actionlint), `gate-security`, `imagem-docs`, `imagem` (matriz `wyd-server`, `wyd-admin`, `wyd-portal`), `notificar resultado` | `gate-code`, `gate-db`, `gate-docs`, `gate-security` |
+| `ci.yml` | todo push/PR + agenda semanal (segunda, 06:00 UTC) | `fmt` (matriz 3 crates), `clippy+unit` (db e launcher em Ubuntu, signer em Ubuntu e Windows), `cobertura` (matriz: `wyd-db` informativa, `wyd-launcher` com o piso de linha do plano do crate), `esqueleto`, `scripts` (`node --test wyd-ops/tests/unitario/*.test.mjs`, `ruff check`/`ruff format --check` no CLI e `gate prova` — a prova do domínio `testes`), `gate-code`, `pg` (matriz `schema`, `reversibility`, `runner` com `postgres:17` por digest), `gate-db`, `verificar` (`gate-docs`), `analise` (audit/deny em cada crate), `portal` (npm audit do `wyd-portal`), `dependency-review` (PR), `workflow-lint` (actionlint), `gate-security`, `imagem-docs`, `imagem` (matriz `wyd-server`, `wyd-admin`, `wyd-portal`), `notificar resultado` | `gate-code`, `gate-db`, `gate-docs`, `gate-security` |
 | `pages.yml` | push em `develop` + dispatch | `publicar`: `docs-check`, artefato do Pages e `deploy-pages` no ambiente `github-pages` | não (publicação, não gate) |
 | `code-stable.yml` | schedule diário + dispatch | testes de `wyd-db`, `wyd-ops-signer` e `wyd-launcher` com Rust `stable`; sinal não bloqueante | não |
 | `issue-status.yml` | issue aberta/rotulada/fechada/reaberta; PR aberto/ready/reaberto/sincronizado/editado/fechado; dispatch com `issue` ou `pr` | `sincronizar`: label `estado/*` + espelho no Project (exceção de `pull_request_target` escopada, ADR-OPS-0009/0012); `metadados`: `area/*` por caminho, `size/*` pelo diff e milestone herdado da issue fechada | não (automação, não gate) |
 | `release.yml` | tag `v*` + dispatch | assina e publica manifesto; fecha o marco da versão | não |
 | `images.yml` | schedule semanal (quarta) + dispatch | `frescor`: compara o digest pinado de cada base com o digest atual da tag via `check-image-freshness.sh`; `notificar resultado` | não (sinal agendado, não check de PR) |
+| `labels.yml` | schedule semanal (segunda) + dispatch | `deriva`: compara o catálogo de `AREAS` com as labels do repositório via `wyd-ops labels drift`, só `GET`; `notificar resultado` | não (sinal agendado, não check de PR) |
 
 Na agenda semanal do `ci.yml`, os jobs de imagem **não rodam** (`if: github.event_name != 'schedule'`): build
 sem publicação não antecipa nada, e o frescor do digest pinado é do `images.yml`. `full-workflow.yml` foi
@@ -37,9 +38,9 @@ Os gates moram num arquivo só — `.github/workflows/ci.yml` — e nenhum usa `
 
 ## 2. O que cada gate prova
 
-- **`gate-code`**: formatação, lint `-D warnings`, testes unitários dos três crates e os contratos públicos de `migrate`/`provision` (`wyd-db --test contrato_api_migrate --test contrato_api_provision`), mais a suíte dos scripts Node (`node --test wyd-ops/tests/unitario/*.test.mjs`, que reprova job deste workflow sem domínio); os três crates são portáveis — o núcleo do `wyd-launcher` é Rust puro, sem Tauri nem `cfg(windows)` —, e só o empacotamento NSIS futuro do launcher exigirá `windows-latest`. Cobertura é informativa em `wyd-db` (`D-02 = B`) e, desde 2026-11-27, bloqueante em `wyd-launcher` pelo piso de linha do plano do próprio crate; cada crate sobe `coverage-summary.txt` + `lcov.info` por 7 dias.
+- **`gate-code`**: formatação, lint `-D warnings`, testes unitários dos três crates e os contratos públicos de `migrate`/`provision` (`wyd-db --test contrato_api_migrate --test contrato_api_provision`), mais a suíte dos scripts Node (`node --test wyd-ops/tests/unitario/*.test.mjs`, que reprova job deste workflow sem domínio) e o `ruff check`/`ruff format --check` do CLI Python no job `scripts` (regras em `wyd-ops/pyproject.toml`, largura 110); os três crates são portáveis — o núcleo do `wyd-launcher` é Rust puro, sem Tauri nem `cfg(windows)` —, e só o empacotamento NSIS futuro do launcher exigirá `windows-latest`. Cobertura é informativa em `wyd-db` (`D-02 = B`) e, desde 2026-11-27, bloqueante em `wyd-launcher` pelo piso de linha do plano do próprio crate; cada crate sobe `coverage-summary.txt` + `lcov.info` por 7 dias.
 - **`gate-db`**: os três alvos PostgreSQL. `schema` aplica a série e roda `sistema_pg`; `reversibility` prova `up → down → up`; `runner` prova a porta `PgAdapter` e o advisory lock com `wyd_migrator` LOGIN.
-- **`gate-docs`**: `make gate` — o composite `docs-check` roda primeiro os testes unitários dos verificadores (`uv run --frozen pytest -q`) e depois o CLI `wyd-ops gate full` (skills, evidência de lacunas, montagem, build MkDocs, links/âncoras/navegação, contagens e censos). A saída é um resumo por domínio; `--json` é o contrato do agente (ADR-OPS-0010).
+- **`gate-docs`**: `make gate` — o composite `docs-check` roda primeiro os testes unitários dos verificadores (`uv run --frozen pytest -q`) e depois o CLI `wyd-ops gate full` (skills, evidência de lacunas, montagem, build MkDocs, links/âncoras/navegação, contagens, testes e censos). A saída é um resumo por domínio; `--json` é o contrato do agente (ADR-OPS-0010).
 - **`gate-security`**: `cargo audit` e `cargo deny` em cada crate; `npm audit --omit=dev --audit-level=high` no lockfile do `wyd-portal` (o audit completo roda informativo); `pinos` roda o domínio `pinos` do gate — action sem SHA de 40 hex ou imagem de terceiro sem `@sha256:` reprova; em PR, `dependency-review` falha em severidade `high`; `workflow-lint` roda actionlint 1.7.12 em imagem por digest.
 - CodeQL continua em **default setup** do GitHub (actions, JS/TS, Python, Rust); não há workflow CodeQL duplicado.
 
@@ -48,9 +49,10 @@ Os gates moram num arquivo só — `.github/workflows/ci.yml` — e nenhum usa `
 O job `scripts` não fixa versão: usa o Node da imagem do runner, **24.22.3** em `ubuntu-26.04`
 (build `20261122.9`). Foi isso que derrubou o job do PR #243 — em 24.22.3 `node --test <diretório>`
 trata o diretório como arquivo de teste e falha com `Cannot find module .../wyd-ops/tests/unitario` sem
-rodar os 44 testes, enquanto 20.20.2 e 26.13.0 aceitam a mesma forma. A invocação passou a ser **por
-arquivo, com o glob expandido pelo shell** (`node --test wyd-ops/tests/unitario/*.test.mjs`), que roda
-44/44 em 20.20.2, 24.22.3 e 26.13.0. O glob entre aspas — o do próprio Node — não serve de contrato:
+rodar a suíte inteira — **44** casos em 2026-11-28 —, enquanto 20.20.2 e 26.13.0 aceitam a mesma forma. A invocação passou a ser **por
+arquivo, com o glob expandido pelo shell** (`node --test wyd-ops/tests/unitario/*.test.mjs`), que rodou
+44/44 em 20.20.2, 24.22.3 e 26.13.0 e roda **35/35** no Node 26.13.0 medido em 2026-11-30, depois da
+migração do `sync-issue-status.test.mjs` para `pytest`. O glob entre aspas — o do próprio Node — não serve de contrato:
 passa em 24 e 26 e falha em 20.20.2 com `Could not find '...*.test.mjs'`. O contrato é o **Node 24 LTS
 do `ubuntu-latest`**: a suíte não usa nada além de `node:test` e nenhum job instala Node por action.
 
@@ -158,12 +160,32 @@ citações — 503 publicadas, 1.108 no planejamento e 33 no `AGENTS.md` —, **
 rodou em aviso (`WYD_GATE_AVISO=caminhos`, que reporta o problema sem derrubar o gate); com o backlog
 corrigido, passou a **bloquear** no `gate fast` e no `gate full`.
 
+### Contagem de testes no domínio `testes` (2026-11-30)
+
+A contagem de casos era copiada à mão em cinco páginas e divergia sem aviso. O domínio
+(`wyd-ops/src/wyd_ops/gate/checks/testes.py`) mede `wyd-ops/tests/test_*.py` por AST e
+`tests/unitario/*.test.mjs` por `^test(`, confere as citações dos cinco documentos e exige a quebra por
+arquivo em `plano-de-testes.md`, a dona do número. A medição é estática porque `pytest --collect-only`
+custa ~3 s, um quarto do `gate fast`; a igualdade com o coletor real é provada por
+`wyd-ops/tests/gate/checks/test_testes.py`, que roda o coletor e compara com a contagem estática. O alvo
+`make prova-testes` (`wyd-ops gate prova`) soma um a cada citação real, exige que o domínio reprove
+nomeando arquivo, citado e medido, e devolve o arquivo ao original. A prova roda no job `scripts` do
+`ci.yml` desde 2026-11-30, depois do Ruff e com o mesmo `uv run --frozen`: antes só existia à mão e podia
+envelhecer sem ninguém notar. O custo medido no host é de 11,7–13,5 s (três execuções em 2026-11-30),
+dentro do teto de 5 min do job; os números vêm de
+`testes.CITACOES` e de `testes.medir`, nunca digitados no script. A perturbação lê o texto **cru**
+(`read_bytes`, sem tradução de newline) porque são esses os offsets que a conferência fatia: em arquivo
+CRLF, `read_text` encolhe o índice a cada linha já lida e a prova passaria a alterar outro trecho —
+desalinhamento que não aparece na árvore do repositório (LF) e que o teste cobre com um arquivo CRLF
+de propósito.
+
 ### Política de pin no domínio `pinos` (2026-11-30)
 
 Até 2026-11-30 a regra de pin era um script de CI, que rodava só no job `pinos`, depois do push. Ela
 virou domínio do gate (`wyd-ops/src/wyd_ops/gate/checks/pinos.py`): o `make gate-fast` reprova action
-sem SHA de 40 hex e imagem de terceiro sem `@sha256:` antes do commit, o job `pinos` do `ci.yml` passou
-a chamar o mesmo domínio e o script foi apagado — não há dois donos da regra.
+sem SHA de 40 hex e imagem de terceiro sem `@sha256:` antes do commit e o script foi apagado — não há
+dois donos da regra. O job próprio também saiu: o `gate-docs` roda `gate full`, que já inclui o
+domínio, e o CI deixou de instalar Python duas vezes para a mesma checagem.
 
 O que entra na medida, sem rede e sem `git`: todo `uses:` de `.github/`, com a action local
 (`./.github/actions/...`) fora; todo `FROM` de `*Dockerfile`; todo `image:` de `docker-compose*.yml`;
@@ -172,11 +194,9 @@ repositório (`wyd/<nome>` e `ghcr.io/<dono>/wyd-docs`, cuja tag é contrato de 
 estágio (`FROM build`). Frescor de digest continua em `images.yml`: depende de rede e de
 `docker buildx`, e o gate de PR é offline de propósito.
 
-Medição de 2026-11-30, no `gate fast`: 60 referências de action (20 locais e 40 de terceiro) e 18 de
-imagem, nenhuma reprovada; o script anterior devolvia o mesmo conjunto e saía 0. A falha lista
-`arquivo:linha` e o motivo (`action sem SHA de 40 hex` ou `imagem sem digest`), então a correção
-aponta a linha exata. O custo da mudança fica no job: ele ganhou a instalação do uv e o `uv sync` do
-CLI, que o job de documentação já pagava.
+Medição de 2026-11-30, no `gate fast` com a árvore desta entrega: 65 referências de action e 18 de
+imagem, nenhuma reprovada; na árvore de então, o script anterior devolvia o mesmo conjunto e saía 0. A falha lista `arquivo:linha` e o motivo (`action
+sem SHA de 40 hex` ou `imagem sem digest`), então a correção aponta a linha exata.
 
 ### Tabela dos carregadores no domínio `skills` (2026-11-29)
 
@@ -217,8 +237,10 @@ sentidos; o resumo do domínio passou a imprimir `30 skill(s) no roteador`.
 
 ```bash
 make gate        # mesmo gate do CI, dentro da imagem :gate (testes + gate full)
-make gate-fast   # checks nativos (layout, alvos, caminhos, capacidades, skills, lacunas, contagens, censos, hoje, workflows), sem Docker/MkDocs
+make gate-check DOMINIO=rotulos  # um domínio só, no mesmo container, com --details
+make gate-fast   # checks nativos (layout, alvos, caminhos, capacidades, skills, lacunas, contagens, testes, censos, hoje, workflows, pinos, rotulos), sem Docker/MkDocs
 make test-gate   # atalho isolado para os testes de fixture dos verificadores
+make prova-testes # prova de fogo do domínio "testes": perturba cada citação e exige reprovação
 make fmt         # cargo fmt --check nos três crates
 make lint        # cargo clippy -D warnings nos três crates
 make test        # testes unitários (wyd-db --lib + contratos de migrate/provision; signer e launcher --locked)
@@ -231,6 +253,13 @@ make db-up       # PostgreSQL 17 local em 127.0.0.1:5432, tmpfs
 make db-down     # para e descarta o banco local
 make rollback TAG=<sha>   # puxa a tag e sobe com --no-build, sem construir a árvore
 ```
+
+**Por que o `rotulos` mede 9 pastas nos dois lados.** O domínio mede a árvore que existe sob `--root`, e
+`deprecated/` fica fora dela: é legado local que o `.dockerignore` também exclui do contexto da imagem.
+Por isso ele está em `IGNORAR` (junto de `.git`, `target`), não em `SEM_AREA` — isenção é para pasta que
+a árvore tem e a regra dispensa. Assim, `make gate-fast` no host e `make gate-check DOMINIO=rotulos` no
+container imprimem o mesmo resumo: `9 de 9 pasta(s) de topo e 10 de 10 crate(s) cobertos; 2 pasta(s) e
+0 crate(s) isentos` — `.agents` e `.vscode` são as duas isenções.
 
 Depuração por linha de comando (sem UI), com o mesmo alvo das configs de `.vscode/`:
 [`depuracao-local.md`](depuracao-local.md) — evidência executada em 2026-11-26, breakpoint atingido em
@@ -262,6 +291,89 @@ A medição de ~43s citada antes desta revisão não pôde ser reproduzida: não
 
 O ciclo curto é nativo e não depende de Docker/MkDocs porque o `mkdocs==2.0.dev6` usa `PosixPath` e não roda no Windows. O caminho completo é o do CI/container.
 
+### Partida por worker, fases e paralelismo (2026-11-30)
+
+Condição: host Windows, 8 CPUs reportados, Docker Desktop aberto, árvore de 277 páginas; mediana de três
+execuções, salvo onde a coluna diz outra contagem. Cada linha tem o valor medido e o comando que o
+produziu — nada aqui é estimativa.
+
+| Medida | Valor | Comando |
+|---|---|---|
+| partida de um worker | **0,67–1,00 s** (mediana 0,88 s); `python -c pass` 0,061 s e `import wyd_ops.gate.registry` 0,313 s | `python -m wyd_ops.gate.worker <domínio> --root <árvore vazia>`, um domínio por vez, 3× |
+| `lacunas`, total | **5,75–6,77 s** (mediana 6,46 s) | `wyd-ops gate check lacunas --root .` |
+| `lacunas` · `_confere_somas` | **2,39 s** | instrumentação de `verificar` com `functools.wraps`, 3× |
+| `lacunas` · `_confere_citacoes_wyd_db` | **2,49 s** | idem |
+| `lacunas` · `_conferir_bloqueios_decisoes` | **0,24 s** | idem |
+| `lacunas` · `_confere_status` | **0,003 s** | idem |
+| `lacunas` · varredura dos registros, placar e ledger (resto) | **≈1,3 s** | diferença entre o total e as quatro fases |
+| `links` com HTMLParser | **5,73–7,21 s** (mediana 7,21 s) em 277 páginas; primeira corrida fria 23,06 s; `--jobs 1` 7,54 s | `wyd-ops gate check links --root . --json` |
+| cache compartilhado do `Workspace` | **1,5%** — 16,38 s com cache quente contra 16,64 s com cache novo e SO quente (18,52 s na primeira) | `executar_sincrono` três vezes em processo, duas com o mesmo `Workspace` |
+| paralelismo no host | **1,03×** — 13,42 s com `--jobs 1` contra 12,98 s com `--jobs 4`; `--jobs 8` 12,51 s (1,26×) | `wyd-ops gate fast --root . --jobs N --json`, quatro pares alternados 1×4 |
+| paralelismo no container | **≈1,0×** — gate de 10,30 s e 8,88 s com `--jobs 1` contra 11,34 s e 9,24 s com `--jobs 4` | `docker compose --profile gate run --rm gate bash -lc "uv run --frozen wyd-ops gate fast --root /app --jobs N --json"` |
+| escala de CPU da máquina | **0,45×** — 1 processo 0,76 s, 4 processos 1,71 s | quatro `python -c` de laço puro em paralelo contra um, três vezes |
+
+**A partida custa ~0,9 s por worker** antes de o domínio tocar a árvore: `argparse`, import do pacote e do
+módulo do próprio domínio (o `registry` importa sob demanda). É o preço de isolar cada domínio em processo
+próprio — e o que sobra fora das durações somadas que o resumo imprime.
+
+**O `lacunas` gasta 76% em duas fases.** `_confere_somas` (2,39 s) e `_confere_citacoes_wyd_db` (2,49 s)
+varrem páginas publicadas linha a linha, com dez regexes por linha; `_confere_status` é ruído (3 ms) e os
+bloqueios de decisão custam 0,24 s. É o domínio mais caro do `gate fast` e o único com três passadas sobre
+a mesma árvore.
+
+**O `links` é do HTMLParser, não do índice.** 277 páginas em 5,7–7,2 s; a primeira corrida depois da
+montagem paga import e I/O de disco e chega a 23 s. `--jobs 1` (tudo em processo, sem `fork`) fica em
+7,54 s: no Windows não há `fork`, e o corte entre processos é do Linux.
+
+**O cache compartilhado não compra tempo.** Rodar os 15 domínios em processo, duas vezes com o mesmo
+`Workspace`, vale 1,5% — o cache evita leitura repetida dentro de um domínio, não entre domínios, e a
+soma já é dominada por regex. Ele fica pelo desenho (uma árvore imutável por execução), não pelo relógio.
+
+**O teto de paralelismo é o núcleo efetivo, não o número de domínios.** Nesta máquina o ganho é ~1,0×:
+`--jobs 2` chegou a ser pior que `--jobs 1` (18,29 contra 15,75 s na rodada inicial) e quatro workers
+inflam cada domínio (~2,5× em `lacunas`: 4,0 s em processo contra 10,0 s sob concorrência). A sonda de
+CPU fecha o diagnóstico — quatro processos de laço puro levam 2,25× o tempo de um (0,45×), ou seja, a
+máquina serializa. **O ~2× de teto registrado antes pertence a uma condição com núcleos reais e é o
+alvo que `MAX_JOBS=4` persegue; nesta condição ele não se reproduz**, e o gate não deve ser vendido como
+ganho de 2× aqui.
+
+### Proposta (não aplicada): custo fixo do container no `make gate` (2026-11-30)
+
+Medido na mesma condição, com `TMP`/`TEMP` fora do `%TEMP%` (o build do Compose trava em arquivo de
+metadados no Windows): `docker compose --profile gate run --rm gate bash -lc true` custa **18,82 s** na
+primeira execução (checagem de build) e **8,56 s e 7,64 s** nas seguintes; `docker exec` num container
+vivo custa **0,52–0,61 s**; `make gate` completo e `make gate-fast` no host, alternados na mesma janela,
+**41,74 s e 43,80 s** contra **11,77 s e 13,05 s** (ganho 29,97 s e 30,75 s por par). O custo fixo do container fica, portanto, em
+**7,6–18,8 s** por invocação — a faixa citada como 10–24 s é de outra condição (imagem e árvore de
+2026-11-26), e o número desta rodada é o daqui.
+
+Segunda medição, na mesma data, com o cache de build já quente (`V`): `docker compose --profile gate run
+--rm gate true` leva **12,4–14,9 s** (três execuções; a primeira, 32,8 s, refaz a camada de fontes),
+`docker run --rm …:gate true` **2,3–2,8 s** e `docker exec` num container vivo **3,5–8,0 s** — o custo fixo
+se divide, portanto, em ~10 s de checagem de build e ~2,5 s de partida do container. `make gate` fica em
+**82,9 s** contra **17,0 s** do `make gate-fast` (**20,1 s** de parede), na mesma janela: a mesma ordem de
+ganho da medição anterior, com a máquina nesta condição mais lenta dos dois lados. `docker cp` de `wyd-docs/docs/` para um container vivo custa **2,1 s**, então refrescar a árvore da
+opção A não é de graça — e o bind mount segue o que o `docker-compose.override.yml` registra (`H`): 2m20s
+para o mesmo gate no Windows.
+
+**Opção A — container persistente.** `make gate` sobe um container que fica vivo (`sleep`) e roda o CLI
+com `docker compose exec`; o target derruba o container no fim ou o reaproveita. **Ganho medido: ~8,0 s por
+invocação** (8,56 s do `run` contra 0,55 s do `exec`) e até ~18 s quando o `run` paga a checagem de build.
+Muda: o `Makefile` (targets de subida/descida e o `gate` passando a usar `exec`), nada no CI — runner é
+efêmero e cada job sobe o próprio container —, e nada no Dockerfile (a imagem é a mesma). O risco é
+imagem velha: a árvore muda, o container não, e um `gate` reaproveitado prova o commit de antes.
+
+**Opção B — ciclo curto no host, `make gate-fast`.** O ciclo curto passa a ser o alvo nativo, e o
+container fica só para `make gate` e o CI. **Ganho medido: ~30 s por invocação** (41,74–43,80 s do
+`make gate` contra 11,77–13,05 s do `gate-fast`, em pares alternados). Muda: o `Makefile` (só a documentação dos alvos, que já existem), nada no
+CI e nada no Dockerfile. O que se perde no ciclo curto é `build`, `links` e o `pytest` do estágio do
+container — os três continuam no `make gate` e no CI, e no Windows o `build` exige container de qualquer
+forma.
+
+Recomendação, sem aplicar: **B** para o ciclo curto (não muda infraestrutura e corta o custo inteiro) e
+**A** apenas para quem roda o `gate` completo repetidas vezes à mão — depurar `links` é o caso real. As
+duas exigem pedido explícito para sair do papel.
+
 ### Testes PostgreSQL locais
 
 O harness aceita dois modos:
@@ -285,29 +397,40 @@ No CI, `wyd-ops/scripts/ci/db-prepare.sh` cria os papéis e `wyd-ops/scripts/ci/
 | `wyd-ops/src/wyd_ops/gate/checks/workflows.py` | Python | workflow e job agregador citados × `.github/workflows/` | raiz |
 | `wyd-ops/src/wyd_ops/gate/checks/skills.py` | Python | skills e páginas de issue | raiz |
 | `wyd-ops/src/wyd_ops/gate/checks/caminhos.py` | Python | caminho citado em crase nas páginas, no planejamento e no `AGENTS.md` | raiz |
-| `wyd-ops/tests/test_gate.py` | Python | testes de fixture das regras e do JSON | `make test-gate` |
-| `wyd-ops/tests/fixtures.py` | Python | árvores mínimas de link, lacuna, contagem, censo e skills | importado pelos testes |
+| `wyd-ops/tests/gate/checks/test_lacunas.py` (um por domínio) | Python | testes de fixture de cada domínio, espelhando `gate/checks/`; o contrato do CLI fica em `wyd-ops/tests/gate/test_comum.py` | `make test-gate` |
+| `wyd-ops/tests/gate/fixtures_lacunas.py` (um por domínio) | Python | árvores mínimas por domínio; `wyd-ops/tests/gate/arvore.py` monta o temporário | importado pelos testes |
+| `wyd-ops/tests/gate/checks/test_testes.py` | Python | contagem de testes citada, igualdade com o coletor real e a prova do domínio | `make test-gate`; `make prova-testes` |
+| `wyd-ops/tests/test_skill_contract.py` | Python | contrato de skill obrigatória nos formulários e skills em disco | `make test-gate` |
+| `wyd-ops/src/wyd_ops/github.py` | Python | cliente REST/GraphQL; repetição com backoff e `Retry-After` só em `GET` e no `PUT` do conjunto de labels | `pytest wyd-ops/tests`; usado por `issue status`, `pr metadata` e pelo job `sincronizar` de `.github/workflows/issue-status.yml` |
+| `wyd-ops/tests/test_github.py` | Python | retry, `Retry-After`, teto da espera, esgotamento e escrita que não repete | `make test-gate` |
+| `wyd-ops/tests/pr/test_metadata.py` | Python | rótulo de área e de tamanho, marco herdado e `--dry-run` sem escrita | `make test-gate` |
+| `wyd-ops/tests/issue/test_status.py` | Python | sequência de estado, eco do bot, `--dry-run` sem chamada e a transição com `502`/`429` transitório na fronteira HTTP | `make test-gate` |
+| `wyd-ops/tests/test_config.py` | Python | `Settings.de`: raiz absoluta, `planning`/`site` derivados e exit 2 na raiz inexistente | `make test-gate` |
 | `wyd-ops/src/wyd_ops/docs/build.py` | Python | monta `.build/docs` e a navegação | `wyd-docs/docs/` |
 | `wyd-ops/scripts/ci/db-prepare.sh` | bash | cria papéis do PostgreSQL de teste | URL/psql |
 | `wyd-ops/scripts/ci/apply-series.sh` | bash | aplica só os blocos `up` da série | URL/psql |
 | `wyd-ops/src/wyd_ops/gate/checks/pinos.py` | Python | política de pin: action por SHA de 40 hex, imagem de terceiro por digest | raiz; exit 0/1 |
 | `wyd-ops/scripts/ci/check-image-freshness.sh` | bash | frescor da base pinada: digest do arquivo contra o digest da tag no registro | raiz; exit 0/1 |
-| `wyd-ops/scripts/sync-issue-status.mjs` | Node | labels e Project da issue | evento do GitHub |
+| `wyd-ops/src/wyd_ops/pr/metadata.py` | Python | rótulo `area/*` por caminho, `size/*` pelo diff e marco herdado da issue fechada | job `metadados`; `--dry-run`; exit 0/1 |
+| `wyd-ops/src/wyd_ops/labels/drift.py` | Python | catálogo de `AREAS` × labels do GitHub: cor, descrição, presença e uso; só `GET`, nunca escreve | `wyd-ops labels drift`; exit 0/1 |
+| `wyd-ops/tests/labels/test_drift.py` | Python | comparação de cor, descrição, presença e uso, leitura paginada e o comando sem token | `make test-gate` |
+| `wyd-ops/src/wyd_ops/gate/checks/rotulos.py` | Python | catálogo de `AREAS` × pastas de topo e crates de `crates/`: pasta ou crate novo sem `area/*` reprova, prefixo morto também | `make gate-fast`; `gate check rotulos` |
+| `wyd-ops/src/wyd_ops/issue/status.py` | Python | sequência de estado da issue, troca atômica de label e espelho no Project | evento do GitHub; `--dry-run`; exit 0/1 |
 | `wyd-ops/scripts/notificacao/cli.mjs` | Node | entrada do relatório do run: coleta, modelo, resumo, artefato e Slack | `--run`, `--dry-run`; exit 0/1 |
 | `wyd-ops/scripts/notificacao/coleta.mjs` | Node | única camada que fala com a API, pelo `gh` autenticado | `GH_TOKEN` do job |
 | `wyd-ops/scripts/notificacao/modelo.mjs` | Node | cálculo puro: veredito, tempo de pipeline, consumo de runner, DORA | puro; sem rede |
 | `wyd-ops/scripts/notificacao/texto.mjs` | Node | Markdown do resumo e da linha do log | puro |
 | `wyd-ops/scripts/notificacao/slack.mjs` | Node | Block Kit, escape, fallback em Unicode e limites | puro; lança em payload inválido |
 | `wyd-ops/scripts/notificacao/workflow.mjs` | Node | motivo do job pulado, lido do `if:` do workflow | puro |
-| `wyd-ops/tests/unitario/sync-issue-status.test.mjs` | Node | regras da transição de estado | `node --test wyd-ops/tests/unitario/*.test.mjs` |
 | `wyd-ops/tests/unitario/notificacao.test.mjs` | Node | modelo, render, escape, limites do Slack e domínio de cada job do `ci.yml` | `node --test wyd-ops/tests/unitario/*.test.mjs` |
 
 Os composites de `.github/actions/` só instalam ferramentas e chamam esses arquivos; não duplicam regra. Um script novo fora deste mapa precisa de issue e dono.
 
 **Regra de dono.** Orquestração de CI — permissão, `if:`, env, ordem e upload de artefato — fica em
 `.github/workflows/` e `.github/actions/*/action.yml` (shell). Lógica, coleta de API e formato ficam em
-`wyd-ops/scripts/**/*.mjs`, com teste em `wyd-ops/tests/unitario/` (`node --test`). Verificação de
-documentação fica em `wyd-ops/src/wyd_ops/` (Python). A regra existe porque só o que é puro dá para provar
+`wyd-ops/src/wyd_ops/` (Python), com teste em `wyd-ops/tests/` (`pytest`): é o caso do estado da issue e
+dos metadados do PR. O relatório do run é a exceção que ficou em `wyd-ops/scripts/notificacao/\*.mjs`, com
+teste em `wyd-ops/tests/unitario/` (`node --test`). A regra existe porque só o que é puro dá para provar
 sem rede: o aviso antigo tinha 150 linhas de bash que só passavam por `bash -n`, e foi assim que um
 `\n` literal e um `|` dentro de link chegaram ao canal.
 
@@ -436,8 +559,8 @@ domínio de jobs e `O que fazer?`, **sem numeração** — o padrão das página
   `failure` e `timed_out`, `cancelled` não é incidente); verdes **na amostra** dentro de 7 dias (run
   concluído, não deploy) e cobertura **de linha** por crate, com o escopo do `llvm-cov` ao lado (`wyd-db`
   é `lib`) — `—` quando não há artefato, e leitura quebrada não vira `0%`;
-- **Domínios** — `Código`, `Banco de dados`, `Documentação`, `Segurança`, `Imagem` e `Publicação`, pelo
-  prefixo do nome do job. Cada job aparece **uma vez**, com tempo, link no próprio nome e, quando pulado,
+- **Domínios** — `Código`, `Banco de dados`, `Documentação`, `Segurança`, `Imagem`, `Publicação` e
+  `Rótulos` (a sentinela semanal de `labels.yml`), pelo prefixo do nome do job. Cada job aparece **uma vez**, com tempo, link no próprio nome e, quando pulado,
   o `if:` que o pulou;
 - **Sem domínio** — job sem prefixo conhecido **não vira domínio**: sai num bloco `Sem domínio ❌`
   **depois** dos domínios, o relatório abre com `⚠️ Domínio desconhecido:` **nomeando os jobs** antes das
@@ -535,9 +658,9 @@ reaplica rótulos em PR já aberto sem fechar e reabrir.
 
 ## 7.2 Sinais agendados
 
-Três sinais rodam fora do PR, de propósito: o gate de PR não depende de rede nem de advisory que muda
-sem commit. Um deles não tem workflow próprio: **não existe `security.yml`** (medido em 2026-11-28) — os
-jobs de segurança (`analise`, `portal`, `pinos`, `dependency-review`, `workflow-lint`) são jobs do `ci.yml`,
+Quatro sinais rodam fora do PR, de propósito: o gate de PR não depende de rede nem de advisory que
+muda sem commit. Um deles não tem workflow próprio: **não existe `security.yml`** (medido em 2026-11-28) — os
+jobs de segurança (`analise`, `portal`, `dependency-review`, `workflow-lint`) são jobs do `ci.yml`,
 que é quem tem o `schedule`.
 
 | Sinal | Workflow e cadência | O que reprova | Aviso |
@@ -545,8 +668,9 @@ que é quem tem o `schedule`.
 | Advisory, licença e pin | `ci.yml` (`schedule`), segunda 06:00 UTC | `cargo audit`/`cargo deny`, `npm audit` do portal e o domínio `pinos` do gate | `gate-security` → `notificar resultado` |
 | Frescor de imagem base | `images.yml`, quarta 07:00 UTC | digest pinado diferente do digest da tag (`check-image-freshness.sh`) | `frescor das imagens base` → `notificar resultado` |
 | Toolchain futura | `code-stable.yml`, diário 07:00 UTC | suíte dos três crates com Rust `stable` | `stable / <crate>` → `notificar resultado` |
+| Deriva de rótulo | `labels.yml`, segunda 07:30 UTC | catálogo `AREAS` diferente da label do GitHub em cor, descrição, presença ou uso (`wyd-ops labels drift`) | `deriva de rótulo` → `notificar resultado` |
 
-Os três usam o mesmo runner padrão e o mesmo `SLACK_CI_WEBHOOK` opcional; sem o secret, o run fica
+Os quatro usam o mesmo runner padrão e o mesmo `SLACK_CI_WEBHOOK` opcional; sem o secret, o run fica
 vermelho do mesmo jeito e o aviso no Slack é ignorado. `workflow_dispatch` permite rodar cada um na hora.
 No run de `schedule` do `ci.yml` os jobs de imagem ficam `skipped` (`if: github.event_name != 'schedule'`),
 então o que sobra ali é a segurança — e o `notificar resultado` no fim, que também roda em `always()`.
@@ -655,12 +779,19 @@ Windows (53 s) e `cobertura` (41 s), não da estrutura. Em 2026-11-28 o pipeline
   Em 2026-11-28 a montagem saiu do bash para `wyd-ops/scripts/notificacao/` (`node --test` no lugar de
   `bash -n`) e passou a separar **tempo de pipeline** de **consumo de runner**. O conteúdo de cada
   campo, a paridade com o aviso anterior e a prova estão em §7 — esta lista não repete a medição.
-- **Metadados de PR e de marco, sem action de terceiro.** `wyd-ops/scripts/sync-pr-metadata.mjs` (job
-  `metadados` do `issue-status`) aplica `area/*` por caminho, `size/*` pelo diff e herda o milestone da
-  issue que o PR fecha; `wyd-ops/scripts/ci/fechar-milestone.sh` (job `marco` do `release`) fecha o
+- **Metadados de PR e de marco, sem action de terceiro.** `wyd-ops pr metadata`
+  (`wyd-ops/src/wyd_ops/pr/metadata.py`, job `metadados` do `issue-status`) aplica `area/*` por caminho,
+  `size/*` pelo diff e herda o milestone da issue que o PR fecha, com `--dry-run` que só lê; `wyd-ops/scripts/ci/fechar-milestone.sh` (job `marco` do `release`) fecha o
   marco da versão final e abre o minor seguinte, ignorando `-rc.N`. Ambos usam `gh`/API com o
   `GITHUB_TOKEN` do job, porque a allowlist de actions só aceita `docker/*`, `dtolnay/*`, `Swatinem/*`
   e `taiki-e/*`.
+- **Deriva de rótulo, fora do gate.** `wyd-ops labels drift`
+  (`wyd-ops/src/wyd_ops/labels/drift.py`) compara o catálogo de `AREAS` com as labels reais — cor,
+  descrição, presença e uso — e lista cada divergência, inclusive label `area/*` fora do catálogo e
+  área que nenhum item usa. É **só leitura** (`GET /labels` e `GET /issues?state=all`): lista **todas**
+  as divergências e sai `1` quando existe pelo menos uma; fica fora do `gate fast` porque o gate roda
+  sem rede e sem token, e um check que chama a API deixaria de caber no ciclo curto. A leitura roda no
+  `labels.yml`, semanal (segunda, 07:30 UTC), com o mesmo `notificar resultado` dos outros sinais.
 - **Custo aceito.** As imagens rodam em todo PR, sem filtro de caminho: Dockerfile quebrado só aparece
   quando alguém builda, e um build em matriz paralela custa menos que a imagem errada.
 - **Agenda.** `ci.yml` também roda semanalmente (segunda, 06:00 UTC): o advisory envelhece sem commit e

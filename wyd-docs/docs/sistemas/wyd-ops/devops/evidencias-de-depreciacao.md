@@ -3,7 +3,7 @@
 > Pergunta: "há warning, API ou dependência depreciada na árvore viva, e qual comando prova isso em cada área?"
 > Público: desenvolvimento, arquitetura, `wyd-ops` e agentes
 > Dono: `wyd-ops` (toolchain e política de dependência)
-> Base: `inventario-depreciacao.tsv`; `AGENTS.md` §5; `docs/estrutura-de-pastas-e-modulos.md` §2.4; `ci.yml` (jobs `analise` e `pinos`)
+> Base: `inventario-depreciacao.tsv`; `AGENTS.md` §5; `docs/estrutura-de-pastas-e-modulos.md` §2.4; `ci.yml` (job `analise`)
 > Revisado em: 2026-11-26
 
 **Estado:** proposto (2026-11-26) — evidência medida; nenhuma página de planejamento foi aceita por causa
@@ -86,11 +86,13 @@ npm outdated --json
 npm audit --package-lock-only --json
 
 # Scripts
-node --check wyd-ops/scripts/sync-issue-status.mjs
-for f in wyd-ops/scripts/ci/*.sh wyd-docs/gate.sh; do bash -n "$f"; done
+for f in wyd-ops/scripts/ci/*.sh; do bash -n "$f"; done
+node --check wyd-ops/scripts/notificacao/cli.mjs
 ```
 
-Evidência de 2026-11-26, quando `wyd-docs/gate.sh` ainda existia; hoje a porta é `make gate`. O comando completo por linha, a saída e a data estão em
+Evidência de 2026-11-26, quando `wyd-docs/gate.sh` e `sync-issue-status.mjs` ainda existiam; hoje a
+porta é `make gate` e o estado da issue é o comando `wyd-ops issue status` (fase 2 da migração dos
+scripts, 2026-11-30). O comando completo por linha, a saída e a data estão em
 `planejamento-1.0.0/wyd-ops/inventario-depreciacao.tsv` (dado de evidência, não página publicada). A
 captura e seus bloqueios estão em `planejamento-1.0.0/wyd-client/registro-do-cliente.md` §7.1.
 

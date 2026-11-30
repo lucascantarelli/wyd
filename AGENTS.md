@@ -211,16 +211,18 @@ escopo.
   público; **não** use runner self-hosted em job que executa código de pull request — o próprio
   GitHub desaconselha em repositório público.
 - **Hooks locais.** `.pre-commit-config.yaml` roda higiene de texto (espaço no fim, newline final,
-  YAML/JSON, marcador de conflito), `cargo fmt` só nos crates alterados e `make gate-fast` no
+  YAML/JSON, marcador de conflito), `cargo fmt` só nos crates alterados, `ruff check` e
+  `ruff format --check` em `wyd-ops/**/*.py` e `make gate-fast` no
   `pre-push`; clippy e testes ficam no `make lint`/`make test` e no CI. Instalação, uma vez por
   clone: `pre-commit install`. Hook não substitui gate.
 - **Onde mora o quê.** Orquestração de CI (permissão, `if:`, env, ordem, artefato) em
-  `.github/workflows/` e `.github/actions/*/action.yml`; lógica, coleta de API e formato em
-  `wyd-ops/scripts/**/*.mjs`, com teste em `wyd-ops/tests/unitario/` (`node --test`); verificação de
-  documentação e montagem do site no CLI `wyd-ops/src/wyd_ops/` (Python). Composite não duplica
-  regra: chama o CLI e falha se ele não existir.
-- **Gate em um ponto só.** Use `make gate-fast` no ciclo curto (layout, alvos, caminhos, skills, lacunas, contagens,
-  censos, capacidades, hoje, workflows, pinos; não precisa de Docker/MkDocs), `make layout` para só a árvore e `make gate` para o
+  `.github/workflows/` e `.github/actions/*/action.yml`; lógica, coleta de API e formato no CLI
+  `wyd-ops/src/wyd_ops/` (Python), com teste em `wyd-ops/tests/` (`pytest`) — inclusive o estado da issue
+  e os metadados de PR; o relatório do run é a exceção que ficou em `wyd-ops/scripts/notificacao/*.mjs`,
+  com teste em `wyd-ops/tests/unitario/` (`node --test`); verificação de documentação e montagem do site
+  também no CLI. Composite não duplica regra: chama o CLI e falha se ele não existir.
+- **Gate em um ponto só.** Use `make gate-fast` no ciclo curto (layout, alvos, caminhos, skills, lacunas, contagens, testes,
+  censos, capacidades, hoje, workflows, pinos, rotulos; não precisa de Docker/MkDocs), `make layout` para só a árvore e `make gate` para o
   caminho completo do CI/container (build, links e todos os domínios).
   `uv run --project wyd-ops wyd-ops gate fast --json` é o contrato legível por agente; `--details`
   abre os problemas. A decisão, os papéis de Python/Bash/Node e os
