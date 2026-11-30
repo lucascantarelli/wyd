@@ -1072,5 +1072,8 @@ class PinoTests(unittest.TestCase):
         self.assertIn("imagem sem digest: rhysd/actionlint:1.7.12", resultado.problems[0])
 
     def test_imagem_do_repositorio_nao_e_pin_de_terceiro(self):
+        # O fixture usa a imagem do próprio projeto sem digest: se ela fosse
+        # tratada como pin de terceiro, o domínio reprovaria com problema.
         resultado = pinos.run(Workspace(_repo(fixtures.PINOS_OK)))
-        self.assertFalse(any("ghcr.io" in problema for problema in resultado.problems))
+        self.assertTrue(resultado.ok, resultado.problems)
+        self.assertEqual(resultado.problems, [])
