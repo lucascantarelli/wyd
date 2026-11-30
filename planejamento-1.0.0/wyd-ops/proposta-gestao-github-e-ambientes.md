@@ -199,7 +199,7 @@ Rulesets e branch protection estão disponíveis em repositório público no pla
 ├── actions/
 │   ├── setup-rust/action.yml       # toolchain + cache
 │   ├── setup-node/action.yml       # node + npm cache
-│   ├── docs-check/action.yml       # preparar.py + mkdocs build + gate/checks/links.py
+│   ├── docs-check/action.yml       # uv sync + CLI wyd-ops gate full
 │   └── coverage-gate/action.yml    # lê cobertura e falha abaixo de 85%
 └── workflows/
     ├── ci.yml                      # orquestra em estágios
@@ -236,6 +236,9 @@ sempre passa: gate que não pode falhar não é gate.
 
 ### 4.3 Exemplo mínimo de action composta
 
+**Atualizado em 2026-11-30:** o composite real sincroniza o CLI e chama o gate único (ADR-OPS-0010);
+como antes, um único ponto de entrada executa montagem, build e verificação.
+
 ```yaml
 # .github/actions/docs-check/action.yml
 name: docs-check
@@ -243,21 +246,17 @@ description: Monta, constrói e verifica o site MkDocs 2.0.
 runs:
   using: composite
   steps:
-    - name: Instalar dependências
+    - name: Sincronizar o ambiente do CLI
       shell: bash
-      run: pip install -r wyd-docs/requirements.txt
-    - name: Montar fontes
+      run: uv sync --project wyd-ops --frozen
+    - name: Testes dos verificadores
       shell: bash
-      working-directory: wyd-docs
-      run: python preparar.py
-    - name: Construir site
+      working-directory: wyd-ops
+      run: uv run --frozen pytest -q
+    - name: Gate de documentação
       shell: bash
-      working-directory: wyd-docs
-      run: mkdocs build --dir .build/docs --output site
-    - name: Verificar
-      shell: bash
-      working-directory: wyd-docs
-      run: python -m gate check links
+      working-directory: wyd-ops
+      run: uv run --frozen wyd-ops gate full --root "$GITHUB_WORKSPACE"
 ```
 
 Exemplo de workflow reutilizável:

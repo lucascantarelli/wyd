@@ -25,18 +25,20 @@ continua na página dona, e a coluna, o tipo e o `CHECK` continuam no dicionári
 | `Página` | a página de `tests/` que descreve o cenário que prova a linha; caminho de pasta, porque `tests/` não é publicada no site | a própria página de `tests/`; aqui é só o ponteiro |
 | `Issue` | número da issue remota que materializa a linha; `—` com motivo quando a regra não é do `wyd-db` | `../roadmap/` e GitHub (#82–#121) |
 
-**14 das 37 células de `Teste` têm teste executado** desde 2026-11-25: as 13 capacidades `CAP-24`–`CAP-36`
-rodaram em `crates/wyd-db/tests/sistema/sistema_pg.rs` (13 verdes, §3.1) e `CAP-37` rodou em
-`crates/wyd-db/tests/sistema/runner_pg.rs` (7/7). As outras **20** seguem em `P`; as **3** restantes são `—` por
-regra, porque não são teste do banco (`RF-DB-015` e `RF-DB-016`, frente `wyd-server`, e `RN-DB-003`, regra de
-cultura). Das 20 com `P`, **16** têm `CAP-nn` escrita na matriz (`CAP-01`–`CAP-23`, `CAP-38`–`CAP-39`) e **4**
-não (`RF-DB-003`, `RF-DB-006`, `RF-DB-014` e `RNF-DB-001`, que é gate de CI). As seis linhas de gate de série (`RNF-DB-008`–`RNF-DB-013`) seguem medidas em
+**13 das 37 células de `Teste` têm teste executado** (medido em 2026-11-29): as 13 capacidades
+`CAP-24`–`CAP-36` rodaram em `crates/wyd-db/tests/sistema/sistema_pg.rs` (13 verdes, §3.1). `CAP-37`
+também rodou em `crates/wyd-db/tests/sistema/runner_pg.rs` (7/7), mas não é célula de requisito desta
+matriz. As outras **24** seguem em `P`; as **3** restantes são `—` por regra, porque não são teste do
+banco (`RF-DB-015` e `RF-DB-016`, frente `wyd-server`, e `RN-DB-003`, regra de cultura). Das 24 com
+`P`, **17** têm página de alvo e **7** não (`RNF-DB-001`, gate de CI, e `RNF-DB-008`–`RNF-DB-013`,
+gates de série). As seis linhas de gate de série (`RNF-DB-008`–`RNF-DB-013`) seguem medidas em
 [`../planos/plano-de-qualidade-e-gates.md`](../planos/plano-de-qualidade-e-gates.md) §1, sem alvo Rust.
 
 **Células pendentes da matriz: 24** = **24** na coluna `Teste`; a coluna `Issue` tem **40 de 40** linhas
 com número remoto ou motivo declarado. As **13** células de `Teste` em `V` saíram da conta; as **3** que sobram das 40 linhas
 são `—` por regra, e não entram. Medido em 2026-11-24 por leitura das 40 linhas de §2 mais a execução de
-`sistema_pg`; é este o número que as outras páginas citam. A medição é **40** de **40** issues remotas vinculadas
+`sistema_pg`; recontado em 2026-11-29 (13 `V`, 24 `P`, 3 `—`); é este o número que as outras páginas
+citam. A medição é **40** de **40** issues remotas vinculadas
 (`../planos/riscos.md` `R-5`) e **3** alvos de sistema no repositório (13 + 3 + 5 cenários). A coluna não promete
 cobertura; ela torna a ausência contável.
 

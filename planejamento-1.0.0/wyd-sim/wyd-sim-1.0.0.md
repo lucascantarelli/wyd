@@ -4,10 +4,17 @@
 > Público: Produto, arquitetura, QA e equipe do `wyd-sim`
 > Dono: equipe do `wyd-sim`
 > Base: `wyd-protocol-1.0.0.md` §1.2; `wyd-ops/proposta-versoes-e-cobertura-funcional.md` §7.2; `AGENTS.md` §6
-> Revisado em: 2026-11-23
+> Revisado em: 2026-11-29
+>
+> Estado do conjunto: [`status-planejamento.md`](../status-planejamento.md) · decisões do dono:
+> [`pauta-de-decisoes-pendentes.md`](../wyd-ops/docs/pauta-de-decisoes-pendentes.md) · inventário de
+> issues: [`github-mapping.md`](../wyd-ops/docs/github-mapping.md) · lacunas: [`lacunas.md`](lacunas.md)
+> (`V`, 2026-11-29).
 
 **Estado:** proposto (2026-11-22). Abertura inicial: fronteira, contratos e lacunas nomeadas.
-**Nenhum código**, nenhuma fórmula escrita e nenhum requisito numerado (`RF-SIM`). Este sistema
+**Nenhum código de domínio**: o crate é esqueleto (`Cargo.toml`, `src/lib.rs` e nove módulos reservados).
+Nenhuma fórmula escrita; os **7 `RF-SIM` + 6 `RNF-SIM`** estão em `docs/specs/requisitos.md` e o roadmap tem
+DoD por fatia desde 2026-11-25 (`V`, 2026-11-29), com as 4 issues do sistema abertas (`gh issue list --label area/wyd-sim --state all`, 2026-11-29: 4 abertas, 0 fechadas). Este sistema
 existe para que a regra de jogo não seja inventada por estimativa.
 
 ## 1. O que ele faz
@@ -38,14 +45,14 @@ chamadas: a mesma entrada produz a mesma saída.
 
 **Organização (D-04 = A): fechada em 2026-11-25.** A auditoria (`wyd-ops/auditoria-de-organizacao.md`) listava para este sistema: árvore de `src/`/`tests/` ausente, `RF-SIM` não numerados, plano de teste próprio ausente, roadmap parcial. Fechado em 2026-11-25 com `src/.gitkeep` + `tests/.gitkeep`, `docs/arquitetura/componentes.md`, `docs/planos/plano-de-testes.md`, `docs/specs/requisitos.md` (7 `RF-SIM` + 6 `RNF-SIM`) e `docs/roadmap/` (index.md + roadmap.md com DoD por fatia). `LSIM-01`–`LSIM-04` fechadas; implementação e fixtures pendentes.
 
-## 4. Estado medido (`V`, 2026-11-22)
+## 4. Estado medido (`V`, 2026-11-22; páginas recontadas em 2026-11-29)
 
 | Medida | Valor | Comando |
 |---|---:|---|
-| Páginas de planejamento | 3 | `find planejamento-1.0.0/wyd-sim -name '*.md'` |
-| Arquivos de código | 0 | `find crates/wyd-sim -type f` (só `.gitkeep`) |
+| Páginas de planejamento | 12 | `find planejamento-1.0.0/wyd-sim -name '*.md'` (2026-11-29) |
+| Arquivos de código | 11 | `find crates/wyd-sim -type f` sem `target/` (2026-11-29): `Cargo.toml`, `Cargo.lock`, `src/lib.rs` e 9 módulos reservados |
 | Fórmulas documentadas com exemplo | 0 | esta abertura não escreve fórmula |
-| Issues criadas | 0 | nenhuma ação no GitHub |
+| Issues no GitHub | 4 abertas | `gh issue list --label area/wyd-sim --state all`, 2026-11-29 (4 abertas, 0 fechadas) |
 
 ## 5. O que falta
 

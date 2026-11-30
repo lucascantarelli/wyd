@@ -14,9 +14,10 @@ Não use para requisito já numerado em `specs/`: ali o trabalho é implementar.
 
 ## Pré-requisitos
 
-- `planejamento-1.0.0/wyd-db/docs/specs/casos-de-uso.md` e `rastreabilidade.md` abertos: é ali que
-  `RF-DB`/`RN-DB` aparecem e são numerados.
-- A página de domínio de `docs/dicionario-dados/` que o requisito toca.
+- `planejamento-1.0.0/wyd-db/docs/specs/casos-de-uso.md` e
+  `planejamento-1.0.0/wyd-db/docs/specs/rastreabilidade.md` abertos: é ali que `RF-DB`/`RN-DB`
+  aparecem e são numerados.
+- A página de domínio de `wyd-docs/docs/sistemas/wyd-db/dicionario-dados/` que o requisito toca.
 
 ## Passos
 

@@ -7,7 +7,7 @@
 # `pre-push`). Só arquivos rastreados pelo git entram: `deprecated/` e
 # `wyd-client/files/` são ignorados.
 #
-# Dono do gate: `wyd-docs/gate/cli.py`; dono do formato: o rustfmt de cada crate.
+# Dono do gate: `wyd-ops/src/wyd_ops/cli.py`; dono do formato: o rustfmt de cada crate.
 # 3.2.0 é a primeira versão que aceita `stages: [pre-push]` com o nome do hook
 # git (antes era `push`) e é o piso do próprio pre-commit-hooks 5+; abaixo disso
 # a validação do arquivo inteiro falha.

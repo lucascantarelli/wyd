@@ -19,6 +19,8 @@
 
 E2E do portal é Playwright, coerente com `AGENTS.md` §8: quem tem navegador é o portal.
 
+**Sem arquivo no repositório (medido em 2026-11-29):** `crates/wyd-portal` não existe e o site Next.js ainda não tem `tests/`; todos os alvos da tabela são planejados — nenhum tem arquivo.
+
 ## O que cada teste precisa provar
 
 1. **Nenhuma escrita em `game` pelo BFF:** toda mutação de estado de jogo chama o `wyd-admin` e não executa SQL em `game` (contador de transações + inspeção de `audit_log`).

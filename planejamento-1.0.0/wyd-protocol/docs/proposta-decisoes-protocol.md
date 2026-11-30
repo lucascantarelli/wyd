@@ -6,7 +6,7 @@
 > Base: `lacunas.md` (`LPRT-03`, `LPRT-06`, `LPRT-09`, `LPRT-10`); `docs/convencoes.md`;
 > `docs/goldens/como-capturar.md`; `wyd-client/registro-do-cliente.md`;
 > `wyd-1.0.0.md` §7.1, §7.3 (X12) e §7.6; `AGENTS.md` §5, item 8 e §8
-> Revisado em: 2026-11-23
+> Revisado em: 2026-11-29
 
 **Estado:** proposto (2026-11-23). **Uma pergunta de decisão** (`LPRT-09`), **respondida em 2026-11-23
 na opção A**: build-alvo é o cliente **7662**, identificado por versão e SHA-256 completos. `LPRT-03` e
@@ -27,7 +27,7 @@ socket (`wyd-net`), a regra (`wyd-core`/`wyd-sim`) nem o manifesto (`wyd-launche
 | Fato | Medição | Fonte |
 |---|---|---|
 | lacunas abertas | **2** (`LPRT-03`, `LPRT-06`), ambas de medição; nenhuma pergunta de desenho | `lacunas.md` §1 |
-| capturas existentes | **0** | `docs/index.md`; `goldens/como-capturar.md` |
+| capturas existentes | **0** (2026-11-29; `ECAP`/`PEER-A1` continuam inexistentes) | `docs/index.md`; `goldens/como-capturar.md` |
 | goldens escritos | **1** — o procedimento, não um frame | `docs/index.md` |
 | build-alvo | **decidido em 2026-11-23: cliente 7662**, identificado por versão e SHA-256 completos | §4 `Q-PRT-1`; `lacunas.md` `LPRT-09` |
 | hash de `WYD.exe` | SHA-256 completo medido em 2026-11-22 | `wyd-client/registro-do-cliente.md` §4 |

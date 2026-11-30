@@ -77,7 +77,7 @@ restrição de troca entre contas do mesmo IP vale apenas em evento competitivo,
 conclusão de `docs/wyd/multiconta.md` §"Controles recomendados".
 
 **O que estourava, medido:** o transporte limita conexões por IP com `WYD_MAX_CONNECTIONS_PER_IP`
-padrão 6 (`crates/wyd-server/src/cpsock/limits.rs`), comentado como "multiboxing custa 4–5". Com 5
+padrão 6 (`deprecated/crates/wyd-server/src/cpsock/limits.rs`), comentado como "multiboxing custa 4–5". Com 5
 contas por pessoa, uma pessoa sozinha ocupa 5 vagas e a segunda pessoa do mesmo NAT não entra. Pior:
 a vaga é reservada no `accept`, **antes do login** (`IpSlot::reservar`), então conexão abandonada
 consome vaga até o `Drop`. Piso do parâmetro: `5 × pessoas_por_IP + margem` — recomendação `D10`.

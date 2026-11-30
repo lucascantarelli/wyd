@@ -20,12 +20,12 @@ dos nove planos da pasta e responde qual deles governa a fase atual.
 | [`plano-de-dados-e-seeds.md`](plano-de-dados-e-seeds.md) | que dado inicial existe? | escrito |
 | [`plano-de-manutencao.md`](plano-de-manutencao.md) | o que fazer toda semana/mês? | escrito (2026-11-24) |
 | [`plano-de-qualidade-e-gates.md`](plano-de-qualidade-e-gates.md) | quando uma mudança é aceita? | escrito |
-| `metricas.md` | quanto já está pronto? | não escrito |
+| [`metricas.md`](metricas.md) | quanto já está pronto? | escrito (2026-11-29) |
 | [`riscos.md`](riscos.md) | o que pode dar errado? | escrito |
 | [`registro-de-execucao.md`](registro-de-execucao.md) | o que já foi entregue? | escrito |
 
-Nove páginas estão escritas e uma não: caminho em `code` não é link. `metricas.md` continua bloqueada pelo
-número medido (`M20`), não por decisão. O estado de recorte ou de não escrita é o de
+As dez páginas estão escritas desde 2026-11-29: `metricas.md` fechou a última com o número medido, e
+nenhuma espera decisão ou medição para existir. O estado de recorte ou de escrita é o de
 `proposta-paginas.md` §6; esta página só o reflete.
 
 ## 2. Qual plano é vigente
@@ -59,6 +59,6 @@ tabela.
 - **A fila de escrita e o estado de cada página:** é de `proposta-paginas.md` §8 e §4–§6.
 - **O aceite de uma mudança:** é de [`plano-de-qualidade-e-gates.md`](plano-de-qualidade-e-gates.md).
 - **O risco e o defeito:** são de [`riscos.md`](riscos.md).
-- **A contagem de páginas e o percentual:** são de `metricas.md` (planejado) e do censo do site.
+- **A contagem de páginas e o percentual:** são de [`metricas.md`](metricas.md) e do censo do site.
 - **O quadro de fechamento com ID, dono e desbloqueio:** é de `pendencias-de-fechamento.md`, na raiz de
   `planejamento-1.0.0/wyd-db/`; esta página só aponta os planos.

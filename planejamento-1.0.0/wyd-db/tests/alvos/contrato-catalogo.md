@@ -16,7 +16,7 @@ código e documento de catálogo não existem.
 - **sem marca** — regra de projeto (`../../docs/convencoes.md`) e comportamento do PostgreSQL
   (`../../padrao-banco.md` §13).
 
-**Alvo escrito:** `contrato_catalogo` — arquivo `crates/wyd-db/tests/contrato_catalogo.rs`, ainda fora do
+**Alvo escrito:** `contrato_catalogo` — arquivo `crates/wyd-db/tests/contrato_catalogo.rs`, planejado e ainda fora do
 `Cargo.toml`; o nome do alvo é o de [../index.md](../index.md) §2.
 
 Prova que o **documento de catálogo** e a **série** descrevem o mesmo banco: as mesmas 109 tabelas e as

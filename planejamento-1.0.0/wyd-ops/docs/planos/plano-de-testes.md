@@ -4,7 +4,7 @@
 > Base: `AGENTS.md` §8; `wyd-ops/docs/index.md`; `wyd-protocol/docs/planos/plano-de-testes.md` (molde, não conteúdo)
 > Revisado em: 2026-11-25
 
-**Estado:** proposto (2026-11-25). Um teste unitário escrito em 2026-11-26 (`sync-issue-status`); os demais alvos continuam sem teste.
+**Estado:** proposto (2026-11-25). **Dois** testes unitários escritos em 2026-11-26 (`sync-issue-status` e `notificacao`); os demais alvos continuam sem teste.
 
 ## Pirâmide e alvos
 
@@ -16,6 +16,8 @@
 | Sistema | `tests/sistema/` | deploy, rollback | GitHub Pages/servidor |
 | E2E | (n/a) | — | — |
 | Propriedade | (n/a) | — | — |
+
+**Medido em 2026-11-29:** existem `wyd-ops/tests/unitario/sync-issue-status.test.mjs` e `notificacao.test.mjs` (2 alvos unitários); `tests/contrato/`, `tests/integracao/` e `tests/sistema/` da tabela são planejados e não têm arquivo — 2 alvos têm arquivo.
 
 ## O que cada teste precisa provar
 

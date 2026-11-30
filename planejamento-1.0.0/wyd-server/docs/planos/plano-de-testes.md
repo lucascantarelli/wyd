@@ -17,6 +17,8 @@
 | E2E | `tests/e2e/` | ponta a ponta | ambiente efêmero |
 | Propriedade | `tests/propriedade/` | fuzz de config | corpus gerado |
 
+**Sem arquivo no repositório (medido em 2026-11-29):** nenhum dos alvos da tabela existe — `crates/wyd-server/tests/` está vazio e o `Cargo.toml` não declara `[[test]]`; nenhum alvo tem arquivo.
+
 ## O que cada teste precisa provar
 
 1. **Composição:** um binário, um processo por canal; dois canais isolados.
@@ -43,7 +45,7 @@ cargo llvm-cov -p wyd-server --fail-under-lines 85
 ## CI, cobertura e monitoramento
 
 - **CI:** o job `esqueleto` de `.github/workflows/ci.yml` roda, para cada crate da matriz, `cargo fmt --check`, `clippy --all-targets -- -D warnings` e `cargo test --locked` (action `testes-rust`); o `cargo deny check` roda no job `audit e deny`.
-- **Cobertura:** o alvo é 85% por capacidade, medido no gate do sistema; nenhum job cobre este crate hoje — o job `cobertura` do `ci.yml` roda só `wyd-db` (informativo) e `wyd-launcher` (piso de 85% de linha). Cobertura de linha não substitui os comportamentos listados acima; `#[ignore]` exige issue dona e prazo.
+- **Cobertura:** o alvo é 85% por capacidade, medido no gate do sistema; nenhum job mede cobertura deste crate — o `cobertura` cobre `wyd-db` de forma informativa e `wyd-launcher` com piso de 85% de linha (medido em 2026-11-29). Cobertura de linha não substitui os comportamentos listados acima; `#[ignore]` exige issue dona e prazo.
 - **Monitoramento:** `/health`, `/ready`, `/metrics`, resultado do shutdown e drenagem. Alerta em `ready` diferente de 200 e em perda de drenagem; log sem payload/PII.
 - **Critério verificável:** o comando de teste e o gate de documentação exit 0; nenhuma falha é mascarada por `| tail`, `--no-fail-fast` ou `SKIP` silencioso.
 

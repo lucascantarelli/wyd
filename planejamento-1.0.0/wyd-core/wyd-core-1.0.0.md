@@ -4,10 +4,17 @@
 > Público: Produto, arquitetura e equipe do `wyd-core`
 > Dono: equipe do `wyd-core`
 > Base: `wyd-protocol-1.0.0.md` §1.4/§1.2; `LPRT-18`; `wyd-ops/proposta-versoes-e-cobertura-funcional.md` §7.2; `AGENTS.md` §6
-> Revisado em: 2026-11-22
+> Revisado em: 2026-11-29
+>
+> Estado do conjunto: [`status-planejamento.md`](../status-planejamento.md) · decisões do dono:
+> [`pauta-de-decisoes-pendentes.md`](../wyd-ops/docs/pauta-de-decisoes-pendentes.md) · inventário de
+> issues: [`github-mapping.md`](../wyd-ops/docs/github-mapping.md) · lacunas: [`lacunas.md`](lacunas.md)
+> (`V`, 2026-11-29).
 
 **Estado:** proposto (2026-11-22). Abertura inicial: fronteira, contratos e lacunas nomeadas.
-**Nenhum código**, nenhum requisito numerado (`RF-CORE`), nenhum roadmap com DoD. O catálogo
+**Nenhum código de domínio**: o crate é esqueleto (`Cargo.toml`, `src/lib.rs` e dez módulos reservados).
+Os **8 `RF-CORE` + 6 `RNF-CORE`** estão em `docs/specs/requisitos.md` e o roadmap tem DoD por fatia
+desde 2026-11-25 (`V`, 2026-11-29). O catálogo
 funcional ainda não existe (`wyd-1.0.0.md` §1.5), mas o escopo de `LCORE-01` foi decidido em
 2026-11-23: `1.0.0` é o catálogo completo, e o primeiro domínio é a entrada na cena.
 
@@ -164,14 +171,14 @@ C4; ambas foram decididas em 2026-11-23.
 
 **Organização (D-04 = A): fechada em 2026-11-25.** A auditoria (`wyd-ops/auditoria-de-organizacao.md`) listava para este sistema: árvore de `src/`/`tests/` ausente, `RF-CORE`/`RNF-CORE` não numerados, plano de teste próprio ausente, roadmap parcial. Fechado em 2026-11-25 com `src/.gitkeep` + `tests/.gitkeep`, `docs/arquitetura/componentes.md`, `docs/planos/plano-de-testes.md`, `docs/specs/requisitos.md` (8 `RF-CORE` + 6 `RNF-CORE`) e `docs/roadmap/` (index.md + roadmap.md com DoD por fatia). `LCORE-01`–`LCORE-04` já fechadas; implementação pendente.
 
-## 4. Estado medido (`V`, 2026-11-22)
+## 4. Estado medido (`V`, 2026-11-22; páginas recontadas em 2026-11-29)
 
 | Medida | Valor | Comando |
 |---|---:|---|
-| Páginas de planejamento | 4 | `find planejamento-1.0.0/wyd-core -name '*.md'` |
-| Arquivos de código | 0 | `find crates/wyd-core -type f` (só `.gitkeep`) |
+| Páginas de planejamento | 15 | `find planejamento-1.0.0/wyd-core -name '*.md'` (2026-11-29) |
+| Arquivos de código | 12 | `find crates/wyd-core -type f` sem `target/` (2026-11-29): `Cargo.toml`, `Cargo.lock`, `src/lib.rs` e 10 módulos reservados |
 | Funcionalidades catalogadas | 0 | `wyd-1.0.0.md` §1.5: catálogo não existe |
-| Issues criadas | 0 | nenhuma ação no GitHub |
+| Issues no GitHub | 5 abertas | `gh issue list --label area/wyd-core --state all`, 2026-11-29 (5 abertas, 0 fechadas) |
 
 ## 5. O que falta
 

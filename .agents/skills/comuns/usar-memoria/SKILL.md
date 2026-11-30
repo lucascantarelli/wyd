@@ -47,12 +47,16 @@ Memória é **pista de retomada**, não fonte de verdade — o fato mora no docu
 ## Onde mora o grafo
 
 O grafo é um `.jsonl` fora do repositório; caminho, configuração e motivo de o caminho ter de ser
-absoluto têm dono em `planejamento-1.0.0/wyd-ops/docs/arquitetura/ia-e-skills.md` §4.3 — esta skill
+absoluto têm dono em `wyd-docs/docs/sistemas/wyd-ops/arquitetura/ia-e-skills.md` §4.3 — esta skill
 cita, não repete.
 
 Aviso operacional: escrita com `ENOENT` em `memory.lock` e leitura devolvendo grafo vazio em projeto
 já executado são configuração errada, não grafo novo — confira `MEMORY_FILE_PATH` antes de recriar
-entidade e reinicie o cliente depois de corrigir.
+entidade e reinicie o cliente depois de corrigir. O valor canônico e o motivo de ser absoluto são da
+§4.3; a regra é que o `env` do config do cliente e a variável de usuário `MEMORY_FILE_PATH`
+(ambiente do Windows) apontem para o **mesmo** arquivo — camadas divergentes abrem grafos diferentes
+e a memória "desaparece" sem erro. Confira as duas antes de concluir que o grafo foi perdido;
+relançar só o servidor não basta, o cliente lê a especificação na subida.
 
 ## Modelo mínimo do grafo
 

@@ -4,10 +4,18 @@
 > Público: Produto, arquitetura e equipe do `wyd-launcher`
 > Dono: equipe do `wyd-launcher`
 > Base: `wyd-portal/docs/arquitetura/fronteira.md` §2; `wyd-protocol-1.0.0.md` §1.2; `AGENTS.md` §6
-> Revisado em: 2026-11-22
+> Revisado em: 2026-11-29
+>
+> Estado do conjunto: [`status-planejamento.md`](../status-planejamento.md) · decisões do dono:
+> [`pauta-de-decisoes-pendentes.md`](../wyd-ops/docs/pauta-de-decisoes-pendentes.md) · inventário de
+> issues: [`github-mapping.md`](../wyd-ops/docs/github-mapping.md) · lacunas: [`lacunas.md`](lacunas.md)
+> (`V`, 2026-11-29).
 
 **Estado:** proposto (2026-11-22). Abertura inicial: fronteira, contratos e lacunas nomeadas.
-**Nenhum código**, nenhum requisito numerado (`RF-LCH`). O aplicativo Tauri não existe.
+**Núcleo implementado, aplicativo não.** `crates/wyd-launcher` tem canonização RFC 8785, leitura de
+manifesto, verificação Ed25519 destacada e integridade de arquivo, com **57 testes verdes** (medido em
+`wyd-ops/docs/devops/depuracao-local.md` §7.5). O aplicativo Tauri e o instalador NSIS **não existem**; os
+**8 `RF-LCH` + 5 `RNF-LCH`** estão em `docs/specs/requisitos.md` (`V`, 2026-11-29).
 
 ## 1. O que ele faz
 
@@ -39,12 +47,12 @@ do **manifesto, do patch e da integridade** do lado da máquina do jogador.
 
 **Organização (D-04 = A): fechada em 2026-11-25.** A auditoria (`wyd-ops/auditoria-de-organizacao.md`) listava para este sistema: árvore de `src/`/`tests/` ausente, `RF-LCH` não numerados, plano de teste próprio ausente, roadmap parcial. Fechado em 2026-11-25 com `src/.gitkeep` + `tests/.gitkeep`, `docs/arquitetura/componentes.md`, `docs/planos/plano-de-testes.md`, `docs/specs/requisitos.md` (8 `RF-LCH` + 5 `RNF-LCH`) e `docs/roadmap/` (index.md + roadmap.md com DoD por fatia). `LLCH-01`–`LLCH-04` fechadas; implementação pendente.
 
-## 4. Estado medido (`V`, 2026-11-22)
+## 4. Estado medido (`V`, 2026-11-22; páginas recontadas em 2026-11-29)
 
 | Medida | Valor | Comando |
 |---|---:|---|
-| Páginas de planejamento | 3 | `find planejamento-1.0.0/wyd-launcher -name '*.md'` |
-| Arquivos de código | 0 | `find crates/wyd-launcher -type f` (só `.gitkeep`) |
+| Páginas de planejamento | 13 | `find planejamento-1.0.0/wyd-launcher -name '*.md'` (2026-11-29) |
+| Arquivos de código | 19 | `find crates/wyd-launcher -type f` sem `target/` (2026-11-29): 5 módulos em `src/`, 6 alvos de integração, 6 fixtures e 2 manifests (`Cargo.toml`/`Cargo.lock`) |
 | Manifesto publicado | 0 | nenhum artefato de release existe |
 
 ## 5. O que falta

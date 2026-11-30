@@ -17,6 +17,8 @@
 | E2E | (n/a) | app nativo | — |
 | Propriedade | `tests/propriedade/` | fuzz de manifesto | corpus gerado |
 
+**Medido em 2026-11-29:** os alvos existentes são **6 arquivos** em `crates/wyd-launcher/tests/` — `manifesto.rs`, `assinatura.rs`, `ciclo-assinatura.rs`, `patch_1_0_0.rs`, `schema.rs` e `rfc8785.rs` —, com **30** testes `#[test]`; o `Cargo.toml` não usa `[[test]]` (descoberta automática). As pastas `tests/contrato/`, `tests/integracao/` e `tests/propriedade/` da tabela são planejadas e não existem.
+
 ## O que cada teste precisa provar
 
 1. **Manifesto:** JSON canônico; hash por arquivo; divergência reprova.

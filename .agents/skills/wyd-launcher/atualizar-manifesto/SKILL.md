@@ -31,7 +31,7 @@ description: Atualiza o manifesto de patch do launcher WYD com caminho, papel, t
 | Recurso | Caminho | Papel |
 |---|---|---|
 | Dashboard | `planejamento-1.0.0/wyd-launcher/wyd-launcher-1.0.0.md` | estado e checklist do sistema |
-| Páginas | `planejamento-1.0.0/wyd-launcher/docs/` | contrato, manifesto e requisitos |
+| Páginas | `wyd-docs/docs/sistemas/wyd-launcher/` | contrato, manifesto e requisitos |
 | Issues | `planejamento-1.0.0/wyd-launcher/docs/roadmap/` | fatia, DoD e dependência |
 | Lacunas | `planejamento-1.0.0/wyd-launcher/lacunas.md` §1 | o que bloqueia a execução |
 | Código | `crates/wyd-launcher/` | crate do launcher |

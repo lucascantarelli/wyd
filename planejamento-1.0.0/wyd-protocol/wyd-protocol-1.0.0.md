@@ -4,11 +4,16 @@
 > oficial do `wyd-protocol` contém, **em que arquivo** cada assunto mora, **quem** responde por ele e
 > **em que ordem** o material é produzido. A árvore de §4 é o **teto**, não o estado: página escrita
 > se reconhece pelo cabeçalho de §6.1 e pelo estado; o que está pronto é medido em
-> `planos/metricas.md`, que ainda não existe.
+> [`docs/planos/metricas.md`](docs/planos/metricas.md) (2026-11-29).
 >
 > Segundo sistema piloto, escolhido pelo time em **2026-11-19** por dependência: `wyd-net` e
 > `wyd-core` não têm contrato sem o fio. O molde é o de `planejamento-1.0.0/wyd-db/` — estrutura,
 > não texto.
+>
+> Estado do conjunto (`V`, 2026-11-29): [`status-planejamento.md`](../status-planejamento.md) ·
+> decisões do dono: [`pauta-de-decisoes-pendentes.md`](../wyd-ops/docs/pauta-de-decisoes-pendentes.md) ·
+> inventário de issues: [`github-mapping.md`](../wyd-ops/docs/github-mapping.md) · lacunas:
+> [`lacunas.md`](lacunas.md). Código: esqueleto, sem codec implementado.
 >
 > **Organização (D-04 = A): fechada em 2026-11-25.** A auditoria (`wyd-ops/auditoria-de-organizacao.md`) listava para este sistema: árvore de `src/`/`tests/` ausente, `RF-PRT`/`RNF-PRT` não numerados, plano de teste próprio ausente, roadmap parcial. Fechado em 2026-11-25 com `src/.gitkeep` + `tests/.gitkeep`, `docs/arquitetura/componentes.md`, `docs/planos/plano-de-testes.md` e `docs/specs/requisitos.md` (6 `RF-PRT` + 6 `RNF-PRT`). Os 2 lacunas de captura (`LPRT-03`, `LPRT-06`) permanecem abertas e não bloqueiam o checklist de organização.
 
@@ -289,8 +294,12 @@ fatiadas em §9. As duas páginas de seção são `roadmap/index.md` (porta de e
 issue) e `roadmap/fases.md` (recorte das issues por versão, ligado a §9.1). O total autoral é **131
 páginas** em `docs/`, e o número **medido** é de `planos/metricas.md`, escrito depois que as páginas
 existirem — nenhum total desta seção é medição.
-**Escrito:** `docs/index.md` e `docs/convencoes.md` (2026-11-19), `docs/goldens/como-capturar.md`,
-`docs/roadmap/index.md` e `docs/roadmap/fases.md` (2026-11-20); os demais são teto.
+**Escrito (`V`, 2026-11-29):** **22 páginas** em `docs/` — raiz (`index`, `convencoes`),
+`arquitetura/componentes.md`, `arquitetura/adr/index.md` e `ADR-PRT-0001`, `goldens/como-capturar.md` e
+`goldens/catalogo.md`, `planos/plano-de-testes.md`, `specs/requisitos.md`, `roadmap/{index,fases}` e as
+10 `WYDPRT-0.1.0`–`1.0.0`, mais `proposta-decisoes-protocol.md`; os demais são teto. O teto de **131**
+páginas continua planejado e as **32 issues** `WYDPRT-nnn` de §4 são a numeração planejada do roadmap —
+o que existe no GitHub são as **10 fatias** do roadmap escrito (`github-mapping.md` §7).
 
 **O que dá para escrever sem fechar lacuna:** as páginas de **método** (`guia-desenvolvedor/`,
 `guia-teste/`, `planos/`, `prompts/`, `skills/`) descrevem procedimento e não dependem de byte; as de

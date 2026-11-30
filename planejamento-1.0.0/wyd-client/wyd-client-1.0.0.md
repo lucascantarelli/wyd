@@ -4,10 +4,19 @@
 > Público: Produto, arquitetura, pesquisa (RE) e equipe do `wyd-client`
 > Dono: equipe do `wyd-client`
 > Base: `wyd-protocol/lacunas.md` `LPRT-10`; `wyd-protocol/docs/goldens/como-capturar.md`; `LPRT-03`, `LPRT-06`, `LPRT-09`; `AGENTS.md` §3/§6
-> Revisado em: 2026-11-23
+> Revisado em: 2026-11-29
+>
+> Estado do conjunto: [`status-planejamento.md`](../status-planejamento.md) · decisões do dono:
+> [`pauta-de-decisoes-pendentes.md`](../wyd-ops/docs/pauta-de-decisoes-pendentes.md) · inventário de
+> issues: [`github-mapping.md`](../wyd-ops/docs/github-mapping.md) · lacunas: [`lacunas.md`](lacunas.md)
+> (`V`, 2026-11-29).
 
 **Estado:** proposto (2026-11-22). Abertura inicial: fronteira, contratos e a frente de captura
-nomeada. **Nenhum código** e nenhum requisito numerado (`RF-CLI`). A política de uso e distribuição do
+nomeada. **Não há crate do cliente** (`crates/wyd-client` não existe): o que existe de cliente é a árvore
+local `wyd-client/files/`, ignorada pelo git, e `wyd-client/tools/.gitkeep`; os **7 `RF-CLI` + 5
+`RNF-CLI`** e o roadmap com DoD existem desde 2026-11-25 (`V`, 2026-11-29). `LCLI-06` e `LCLI-07` estão
+**bloqueadas como evidência** desde 2026-11-27 e são os itens 12 e 13 da
+[`pauta de decisões`](../wyd-ops/docs/pauta-de-decisoes-pendentes.md). A política de uso e distribuição do
 cliente está aberta como proposta em `docs/specs/propriedade-intelectual-e-distribuicao.md`
 (`LCLI-05`); nenhum direito é presumido. Em 2026-11-23 o dono assumiu a responsabilidade nominal por
 direitos, congelou a distribuição e decidiu as políticas de `Q-IP-3`–`Q-IP-6`; o pedido de
@@ -52,16 +61,16 @@ O que ele **não** é: fonte de verdade. O `deprecated/` e a árvore local do cl
 
 **Organização (D-04 = A): fechada em 2026-11-25.** A auditoria (`wyd-ops/auditoria-de-organizacao.md`) listava para este sistema: árvore de `src/`/`tests/` ausente, `RF-CLI` não numerados, plano de teste próprio ausente, roadmap parcial. Fechado em 2026-11-25 com `src/.gitkeep` + `tests/.gitkeep`, `docs/arquitetura/componentes.md`, `docs/planos/plano-de-testes.md`, `docs/specs/requisitos.md` (7 `RF-CLI` + 5 `RNF-CLI`) e `docs/roadmap/` (index.md + roadmap.md com DoD por fatia). `LCLI-01` fechado; `LCLI-02` fechada em 2026-11-25; `LCLI-03`/`LCLI-05` abertas; A1 autorizada.
 
-## 4. Estado medido (`V`, 2026-11-22; páginas recontadas em 2026-11-23)
+## 4. Estado medido (`V`, 2026-11-22; páginas recontadas em 2026-11-23 e em 2026-11-29)
 
 | Medida | Valor | Fonte |
 |---|---:|---|
-| Arquivos do cliente na máquina | 7.147 | `find wyd-client -type f` |
+| Arquivos do cliente na máquina | 7.147 | `find wyd-client/files -type f` |
 | Tamanho da árvore local | 567 MB | `du -sh wyd-client/files` |
 | Pacote compactado | 192.652.447 bytes | `ls -l wyd-client/files/client.zip` |
-| Arquivos versionados no git | 0 | `git ls-files wyd-client` (só `.gitkeep`) |
+| Arquivos versionados no git | 1 | `git ls-files wyd-client` (só `tools/.gitkeep`, 2026-11-29) |
 | Capturas registradas | 0 | nenhuma ficha de origem existe |
-| Páginas de planejamento | 5 | `find planejamento-1.0.0/wyd-client -name '*.md'` (2026-11-23, com a proposta `LCLI-05`) |
+| Páginas de planejamento | 19 | `find planejamento-1.0.0/wyd-client -name '*.md'` (2026-11-29: dashboard, `lacunas.md`, `registro-do-cliente.md`, 5 de `specs/`, 4 fatias + 3 de `roadmap/`, `arquitetura/`, plano de testes e proposta de decisões) |
 
 O inventário por extensão e os hashes medidos estão em `registro-do-cliente.md`; esta página não os
 repete (um fato, um dono).
@@ -74,6 +83,10 @@ operador; registro fixado em `tests/golden/` por `LPRT-10`), `LCLI-05` (**propos
 e distribuição congelada; `Q-IP-3`–`Q-IP-6` decididas e `Q-IP-1`/`Q-IP-2` com pedido externo iniciado,
 sem evidência), mais as duas medições herdadas do protocolo (`LPRT-03`, `LPRT-06`) e a leitura que
 confirma a build do alvo fixado (`LPRT-09`). `LCLI-01` fechou com `LPRT-09` em 2026-11-23.
+
+**Duas lacunas novas desde 2026-11-27:** `LCLI-06` (semântica dos enums do `ItemList`) e `LCLI-07`
+(papel das colunas do `InitItem.bin`), ambas **bloqueadas como evidência** à espera do enum do
+motor/servidor; são os itens 12 e 13 da pauta e o que resta de `WYDCLI-F3` (#230, aberta em 2026-11-27).
 
 **Passos executáveis da frente de direitos (não são perguntas):** inventário de metadados por
 classe/item (`wyd-client`) em `docs/specs/inventario-da-arvore.md` e `inventario-arvore-cliente.tsv`;
@@ -96,10 +109,12 @@ só fecha após a segunda leitura, e `LPRT-06` continua nas capturas B/C.
 3. Nenhum conteúdo do cliente é versionado, publicado ou redistribuído sem autorização e escopo
    documentados (`LCLI-05`); ignorar a árvore local é uma salvaguarda, não uma conclusão sobre
    titularidade.
-4. `RF-CLI` numerados com critério verificável.
+4. ~~`RF-CLI` numerados com critério verificável~~ — **feito em 2026-11-25** (`docs/specs/requisitos.md`,
+   7 `RF-CLI` + 5 `RNF-CLI`).
 5. Anonimização conferida antes de qualquer captura ser aceita.
 
 ## 7. Próximas páginas
-`docs/arquitetura/fronteira.md`, `docs/specs/captura-e-registro.md`,
-`docs/planos/plano-de-testes.md` (E2E do cliente é Playwright, `AGENTS.md` §8) e `docs/roadmap/`.
+`docs/arquitetura/fronteira.md` e `docs/specs/captura-e-registro.md`. `docs/planos/plano-de-testes.md`
+(E2E do cliente é Playwright, `AGENTS.md` §8) e `docs/roadmap/` (índice, `roadmap.md` e as 4 fatias)
+já existem desde 2026-11-25 (`V`, 2026-11-29).
 `docs/specs/propriedade-intelectual-e-distribuicao.md` já existe como proposta (`LCLI-05`).

@@ -30,25 +30,59 @@
 
 ---
 
-## 1. Estado medido
+## 1. Estado medido (recontado em 2026-11-29)
 
-### 1.1 Por sistema
+### 1.1 Por sistema (retrato histórico de 2026-11-23/24 — não é o estado corrente)
 
-| Sistema | Documentos | Estado | Evidência |
-|---|---:|---|---|
-| `wyd-db` | 348 | piloto parcial: 340 páginas com cabeçalho, **28 de 34** migrations escritas (os 6 seeds seguem bloqueados) e **28** `.sql` aplicados do zero em 2026-11-24, 37 páginas de `src/`, **13 de 13** em `tests/` (matriz `CAP-nn` de **39** capacidades, **20** cobertas em 2026-11-27), crate inicial `crates/wyd-db` com `dsn` e os alvos `sistema_pg` (13 cenários), `reversibilidade_pg`, `runner_pg` (7 casos) e `contrato_migrations` (9 testes), 0 em `prompts/` e `skills/`; dicionário **completo**, **109 das 109** páginas de tabela | `find planejamento-1.0.0/wyd-db -name '*.md'` e `grep -rl '^> Pergunta:'`, 2026-11-24 |
-| `wyd-protocol` | 7 | 2º piloto aberto: plano diretor com teto de 131 páginas, 5 escritas, 20 lacunas (**18 decididas** — 17 em 2026-11-20 e `LPRT-09` em 2026-11-23; **2 abertas** por captura: `LPRT-03` e `LPRT-06`), nenhum ADR; série de entrega do crate `0.1.0` → `1.0.0` (§4.1) | `wyd-protocol-1.0.0.md` e `lacunas.md`, 2026-11-23 |
-| `wyd-docs` | 10 | plano diretor e lacunas + site MkDocs 2.0 implementado; 5 páginas em `docs/`; proposta do gate de aceite em 2026-11-23 | `find planejamento-1.0.0/wyd-docs -name '*.md'`, 2026-11-23 |
-| `wyd-portal` | 12 | planejado: dashboard, `lacunas.md`, plano de armaria e mercado e 8 páginas em `docs/` (11 de planejamento + o prompt); **33 `RF-POR`**, 10 `RNF-POR`, **0 lacunas abertas, 0 propostas e 9 fechadas** (`LAC-POR-09` fechou em 2026-11-23) | `wyd-portal/`; `lacunas.md` §1, 2026-11-23 |
-| `wyd-admin` | 11 | planejado: dashboard, `lacunas.md` e 9 páginas em `docs/`; contrato C4 com 14 rotas (7 de staff, 4 de custódia de item, 3 utilitárias); **15 `RF-ADM`**, 10 fatias; zero lacunas abertas (as sete fecharam até 2026-11-22) | `wyd-admin/`, 2026-11-22 |
-| `wyd-ops` | 6 | propostas de gestão de GitHub/ambientes e de versões/cobertura funcional + porta de entrada publicada, o plano da imagem do site e o ranking publicado das frentes (`docs/prioridade-do-projeto.md`, 2026-11-24); sem plano diretor e sem `RF-OPS` | `wyd-ops/`, 2026-11-22 |
-| `wyd-net` | 3 | aberto em 2026-11-22: fronteira, 7 contratos (6 já decididos) e 4 lacunas no total (**1 aberta como medição, 3 fechadas**; `LNET-02`/`LNET-03` por decisão, `LNET-04` por regra vigente e a política de `LNET-01` por `Q-NET-1` = A, em 2026-11-23); sem `RF-NET` | `wyd-net/lacunas.md` §1, atualizado em 2026-11-23 |
-| `wyd-core` | 4 | aberto em 2026-11-22: fronteira, 6 contratos e **0 abertas, 0 propostas, 4 fechadas** (`LCORE-01`–`LCORE-04`); C4 decidida em 2026-11-23; sem catálogo, sem `RF-CORE` | `wyd-core/lacunas.md` §1, 2026-11-23 |
-| `wyd-server` | 5 | aberto em 2026-11-22: fronteira, 7 contratos (6 decididos; `S7` de captura com A1 autorizada em 2026-11-23) e 5 lacunas (**0 abertas, 5 fechadas**; `LSRV-05` fechou em C, com a condição **reprovada** na medição — peer de A1 pela opção A, implementação pendente); **esqueleto de ponta a ponta** e **spec do ECAP** propostos em 2026-11-23 (7 mensagens, 5 cenários/6 capturas, 7 goldens, C1–C7) | `wyd-server/lacunas.md` §1; `wyd-server/docs/specs/endpoint-de-captura.md` §9.1, 2026-11-23 |
-| `wyd-sim` | 3 | aberto em 2026-11-22: fronteira, 4 contratos e 4 lacunas (**0 abertas, 0 propostas, 4 fechadas**; `LSIM-02` e `LSIM-03` fecharam por resposta explícita do dono em 2026-11-23); nenhuma fórmula ou fixture escrita | `wyd-sim/lacunas.md` §1, atualizado em 2026-11-23 |
-| `wyd-launcher` | 3 | aberto em 2026-11-22: fronteira, 6 contratos e 4 lacunas (**0 abertas, 0 propostas, 4 fechadas**; `LLCH-01`–`LLCH-04` fecharam por decisão do dono em 2026-11-23) | `wyd-launcher/lacunas.md` §1, atualizado em 2026-11-23 |
-| `wyd-client` | 5 | aberto em 2026-11-22: fronteira, 5 contratos, **5 lacunas próprias** (a de uso/distribuição entrou como proposta em 2026-11-23) + as 3 medições herdadas do protocolo; **registro medido** do cliente local | `wyd-client/lacunas.md` §1 e `registro-do-cliente.md`, 2026-11-23 |
-| `wyd-bots` | 3 | aberto em 2026-11-22: fronteira, 5 contratos e 4 lacunas (**1 aberta como medição, 3 fechadas**; `LBOT-01`/`LBOT-02` por decisão do dono, `LBOT-04` por regra vigente e a política de `LBOT-03` por `Q-BOT-3` = A, em 2026-11-23) | `wyd-bots/lacunas.md` §1, atualizado em 2026-11-23 |
+Esta tabela registra o planejamento fechado em 2026-11-23/24 e **não repete contagem de documentos**:
+a contagem vigente de cada sistema é a de §1.1.1. As duas seções não disputam o mesmo número.
+
+| Sistema | Estado | Evidência |
+|---|---|---|
+| `wyd-db` | piloto parcial: 347 páginas com cabeçalho, **28 de 34** migrations escritas (os 6 seeds seguem bloqueados) e **28** `.sql` aplicados do zero em 2026-11-24, 37 páginas de `src/`, **13 de 13** em `tests/` (matriz `CAP-nn` de **39** capacidades, **20** cobertas em 2026-11-27), crate inicial `crates/wyd-db` com `dsn` e os alvos `sistema_pg` (13 cenários), `reversibilidade_pg`, `runner_pg` (7 casos) e `contrato_migrations` (9 testes), 0 em `prompts/` e `skills/`; dicionário **completo**, **109 das 109** páginas de tabela | `find planejamento-1.0.0/wyd-db -name '*.md'` e `grep -rl '^> Pergunta:'`, 2026-11-29 |
+| `wyd-protocol` | 2º piloto aberto: plano diretor com teto de 131 páginas, 5 escritas, 20 lacunas (**18 decididas** — 17 em 2026-11-20 e `LPRT-09` em 2026-11-23; **2 abertas** por captura: `LPRT-03` e `LPRT-06`), nenhum ADR; série de entrega do crate `0.1.0` → `1.0.0` (§4.1) | `wyd-protocol-1.0.0.md` e `lacunas.md`, 2026-11-23 |
+| `wyd-docs` | plano diretor e lacunas + site MkDocs 2.0 implementado; 5 páginas em `docs/`; proposta do gate de aceite em 2026-11-23 | `find planejamento-1.0.0/wyd-docs -name '*.md'`, 2026-11-23 |
+| `wyd-portal` | planejado: dashboard, `lacunas.md`, plano de armaria e mercado e 8 páginas em `docs/` (11 de planejamento + o prompt); **33 `RF-POR`**, 10 `RNF-POR`, **0 lacunas abertas, 0 propostas e 9 fechadas** (`LAC-POR-09` fechou em 2026-11-23) | `wyd-portal/`; `lacunas.md` §1, 2026-11-23 |
+| `wyd-admin` | planejado: dashboard, `lacunas.md` e 9 páginas em `docs/`; contrato C4 com 14 rotas (7 de staff, 4 de custódia de item, 3 utilitárias); **15 `RF-ADM`**, 10 fatias; zero lacunas abertas (as sete fecharam até 2026-11-22) | `wyd-admin/`, 2026-11-22 |
+| `wyd-ops` | propostas de gestão de GitHub/ambientes e de versões/cobertura funcional + porta de entrada publicada, o plano da imagem do site e o ranking publicado das frentes (`docs/prioridade-do-projeto.md`, 2026-11-24); sem plano diretor e sem `RF-OPS` | `wyd-ops/`, 2026-11-22 |
+| `wyd-net` | aberto em 2026-11-22: fronteira, 7 contratos (6 já decididos) e 4 lacunas no total (**1 aberta como medição, 3 fechadas**; `LNET-02`/`LNET-03` por decisão, `LNET-04` por regra vigente e a política de `LNET-01` por `Q-NET-1` = A, em 2026-11-23); sem `RF-NET` | `wyd-net/lacunas.md` §1, atualizado em 2026-11-23 |
+| `wyd-core` | aberto em 2026-11-22: fronteira, 6 contratos e **0 abertas, 0 propostas, 4 fechadas** (`LCORE-01`–`LCORE-04`); C4 decidida em 2026-11-23; sem catálogo, sem `RF-CORE` | `wyd-core/lacunas.md` §1, 2026-11-23 |
+| `wyd-server` | aberto em 2026-11-22: fronteira, 7 contratos (6 decididos; `S7` de captura com A1 autorizada em 2026-11-23) e 5 lacunas (**0 abertas, 5 fechadas**; `LSRV-05` fechou em C, com a condição **reprovada** na medição — peer de A1 pela opção A, implementação pendente); **esqueleto de ponta a ponta** e **spec do ECAP** propostos em 2026-11-23 (7 mensagens, 5 cenários/6 capturas, 7 goldens, C1–C7) | `wyd-server/lacunas.md` §1; `wyd-server/docs/specs/endpoint-de-captura.md` §9.1, 2026-11-23 |
+| `wyd-sim` | aberto em 2026-11-22: fronteira, 4 contratos e 4 lacunas (**0 abertas, 0 propostas, 4 fechadas**; `LSIM-02` e `LSIM-03` fecharam por resposta explícita do dono em 2026-11-23); nenhuma fórmula ou fixture escrita | `wyd-sim/lacunas.md` §1, atualizado em 2026-11-23 |
+| `wyd-launcher` | aberto em 2026-11-22: fronteira, 6 contratos e 4 lacunas (**0 abertas, 0 propostas, 4 fechadas**; `LLCH-01`–`LLCH-04` fecharam por decisão do dono em 2026-11-23) | `wyd-launcher/lacunas.md` §1, atualizado em 2026-11-23 |
+| `wyd-client` | aberto em 2026-11-22: fronteira, 5 contratos, **7 lacunas** (3 fechadas, 4 bloqueadas: `LCLI-03`, `LCLI-05`, `LCLI-06`, `LCLI-07`) + as 3 medições herdadas do protocolo; **7 `RF-CLI` + 5 `RNF-CLI`**, 4 fatias, **registro medido** do cliente local | `wyd-client/lacunas.md` §2 e `registro-do-cliente.md`, 2026-11-29 |
+| `wyd-bots` | aberto em 2026-11-22: fronteira, 5 contratos e 4 lacunas (**1 aberta como medição, 3 fechadas**; `LBOT-01`/`LBOT-02` por decisão do dono, `LBOT-04` por regra vigente e a política de `LBOT-03` por `Q-BOT-3` = A, em 2026-11-23) | `wyd-bots/lacunas.md` §1, atualizado em 2026-11-23 |
+
+### 1.1.1 Recontagem de 2026-11-29 (`V`)
+
+A tabela de §1.1 é o retrato de 2026-11-23/24 e **não** é o estado corrente. O estado medido hoje,
+com o número que cada sistema declara no próprio dashboard e o que o gate confere:
+
+| Sistema | Páginas `.md` | Planejamento | Ledger | Código |
+|---|---:|---|---|---|
+| `wyd-db` | 357 | 40 fatias `WYDDB`, 28 de 34 migrations, 13 de 13 em `tests/`, **20 de 39** capacidades (2026-11-27) | 3 bloqueadas: `A11`, `A20`, `M21` | 90 arquivos, com comportamento |
+| `wyd-protocol` | 25 | teto de 131 páginas, 6 `RF-PRT` + 6 `RNF-PRT`, 10 fatias `WYDPRT` | 18 fechadas, 2 bloqueadas: `LPRT-03`, `LPRT-06` | 8 arquivos, esqueleto sem codec |
+| `wyd-docs` | 23 | 7 `RF-DOC` + 5 `RNF-DOC`, 4 fatias; site com 277 páginas montadas e censo de 518 páginas de documentação (271 publicadas + 243 de planejamento; 55 `aceito` / 462 `proposto` / 1 fora) | 14 fechadas, 0 abertas (`LPDOC-12` decidida em 2026-11-19: build Linux/container) | site MkDocs implementado em `wyd-docs/` |
+| `wyd-portal` | 30 | 33 `RF-POR` + 10 `RNF-POR`, 12 fatias `WYDPOR` abertas (`area/wyd-portal`) | 9 fechadas, 0 abertas | site Next.js em `wyd-portal/src` |
+| `wyd-admin` | 25 | 15 `RF-ADM` + 5 `RNF-ADM`, 10 fatias (#208–#217) | 7 fechadas | 10 arquivos, esqueleto com `/health` e `/ready` |
+| `wyd-ops` | 56 | 7 `RF-OPS` + 5 `RNF-OPS`, 6 fatias `WYOPS`; board com 121 itens | `OPS-04` bloqueada; `OPS-05` fechada em 2026-11-26 | nenhum crate próprio; scripts e actions |
+| `wyd-net` | 17 | 8 `RF-NET` + 6 `RNF-NET`, 5 fatias `WYDNET` | 3 fechadas, 1 bloqueada: `LNET-01` | 12 arquivos, esqueleto |
+| `wyd-core` | 22 | 8 `RF-CORE` + 6 `RNF-CORE`, 5 fatias | 4 fechadas, 0 abertas | 12 arquivos, esqueleto |
+| `wyd-server` | 18 | 7 `RF-SRV` + 6 `RNF-SRV`, 4 fatias | 5 fechadas, 0 abertas | 14 arquivos, esqueleto com `/health` e `/ready` |
+| `wyd-sim` | 16 | 7 `RF-SIM` + 6 `RNF-SIM`, 4 fatias | 4 fechadas, 0 abertas | 11 arquivos, esqueleto sem fórmula |
+| `wyd-launcher` | 19 | 8 `RF-LCH` + 5 `RNF-LCH`, 4 fatias | 4 fechadas, 0 abertas | 19 arquivos, núcleo implementado (57 testes) |
+| `wyd-client` | 24 | 7 `RF-CLI` + 5 `RNF-CLI`, 4 fatias (`WYDCLI-F0`–`F3`) | 3 fechadas, 4 bloqueadas: `LCLI-03`, `LCLI-05`, `LCLI-06`, `LCLI-07` | sem crate; árvore local ignorada pelo git |
+| `wyd-bots` | 17 | 6 `RF-BOT` + 5 `RNF-BOT`, 4 fatias | 3 fechadas, 1 bloqueada: `LBOT-03` | 10 arquivos, esqueleto |
+
+**Conjunto (`V`, 2026-11-30):** 518 páginas de documentação no censo (271 publicadas + 243 de planejamento; 55 `aceito` + 462 `proposto` + 0 sem linha + 1 fora),
+277 páginas montadas, 112 páginas de issue, 122 issues no repositório (117 abertas, 5 fechadas) e
+board `WYD 1.0.0` com 121 itens (a #230 fora). Os números vivem em `status-planejamento.md`, no
+`github-mapping.md` §7 e no gate; esta tabela cita, não é dona.
+
+**Decisões de dono já tomadas desde 2026-11-24:** `D-05` aprovada em 2026-11-25 (toolchain e digest
+por imagem aplicados; workspace Cargo único não executado), `OPS-05` fechada em 2026-11-26, `Q-SKILL-1`
+e `OPS-06` fechadas em 2026-11-29. O foco segue a decisão de 2026-11-24 (`D-01` = A); trocar a ordem
+das frentes ou importar a #230 no board é pergunta da `pauta-de-decisoes-pendentes.md` §7.
 
 ### 1.2 `wyd-db`, página por pasta
 
@@ -66,12 +100,12 @@
 | `docs/guia-documentacao/` | 5 | **5** | `index`, `estilo-e-linguagem`, `estrutura-e-navegacao`, `revisao-e-publicacao` e `imagens-e-evidencias` (lote C); o teto da pasta caiu de 8 para 5 em 2026-11-24 (`Q-BLK-01`) |
 | `migrations/` | 28 | 36 | `index` escrito em 2026-11-23 (`Q-M33-4`) + **1** página de seção por escrever (`serie-e-regras`) + 34 arquivos, 28 escritos |
 | `src/` | 37 | 59 | `migrate/` e `provision/` têm página por arquivo |
-| `tests/` | **12** | 12 | 2026-11-24: `index`, `fixtures-e-factories`, `dados-de-teste`, `resources/README`, 5 `alvos/*` e 3 `specs/*`, com a matriz `CAP-nn` |
+| `tests/` | **13** | 12 (+1) | 2026-11-29: `index`, `fixtures-e-factories`, `dados-de-teste`, `resources/README`, 6 `alvos/*` (com `runner-pg`) e 3 `specs/*`, com a matriz `CAP-nn` |
 | `prompts/` | 0 | 9 | |
 | `skills/` | 0 | 9 | |
 
 **Totais planejados:** **144** páginas autorais em `docs/` + 109 por tabela, escritas à mão (`M26`) + 36 de migration + 59 de `src/`
-+ 12 de teste + 9 prompts + 9 skills (`wyd-db-1.0.0.md` §4). **Escritas:** **143 páginas autorais com
++ 13 de teste + 9 prompts + 9 skills (`wyd-db-1.0.0.md` §4; as skills vivem em `.agents/skills/wyd-db/` desde 2026-11-29 e a pasta `prompts/` não existe). **Escritas:** **143 páginas autorais com
 corpo** em `docs/` (143 arquivos, incluindo os índices que já viraram página), fora de `gerado/`, que reúne **110 arquivos**
 (as 109 páginas de tabela e o índice); 28 em `migrations/`, 37 em `src/` (2026-11-24).
 
@@ -92,15 +126,15 @@ corpo** em `docs/` (143 arquivos, incluindo os índices que já viraram página)
 | Fato | Valor | Fonte |
 |---|---|---|
 | Visibilidade / branch padrão | público / `develop` | API do GitHub, 2026-11-19 |
-| Issues / milestones / Projects | 40 abertas (#82–#121) / 13 milestones (M0–M5 + F1–F7) / habilitado, project `WYD 1.0.0` nº 10 ligado ao repositório, 40 itens com `Sistema`, `Fase`, `Prioridade`, `Marco` e `Status` preenchidos e 63 vínculos `blocked by` | API do GitHub, 2026-11-22; detalhe em `wyd-ops` §10.3 |
+| Issues / milestones / Projects | **122 issues (117 abertas, 5 fechadas)** / 13 milestones (M0–M5 + F1–F7) / habilitado, project `WYD 1.0.0` nº 10 ligado ao repositório, **121 itens** com `Sistema`, `Fase`, `Prioridade`, `Marco` e `Status` preenchidos; a #230 está fora do board | API do GitHub, 2026-11-29; detalhe em `wyd-ops` §10.3 |
 | Merge permitido | squash, branch apagada no merge | API do GitHub |
 | Secret scanning / Dependabot | ativos | API do GitHub |
-| `crates/*` | 10 pastas; 3 com comportamento e 7 com esqueleto desde 2026-11-26, nenhuma só `.gitkeep` | `find crates` |
+| `crates/*` | 10 pastas; 3 com comportamento e 7 com esqueleto desde 2026-11-26, nenhuma vazia | `find crates` |
 | Código Rust real | `deprecated/` com 375 arquivos, **0 versionados** | `git ls-files deprecated` |
 | Raiz | sem `Cargo.toml` de workspace; `rust-toolchain.toml` e `Makefile` versionados; cada crate tem `Cargo.toml` próprio | `ls`; `git ls-files rust-toolchain.toml Makefile Cargo.toml`, 2026-11-29 |
-| CI | 5 workflows (2026-11-28): `ci` (um run por evento, com os estágios de código, banco, docs, segurança e imagem, os gates `gate-code`/`gate-db`/`gate-docs`/`gate-security` e um único `notificar resultado` no fim), `code-stable` (diário, toolchain `stable`), `images` (frescor de digest), `release` e `issue-status` (labels/Project). Sete actions em `.github/actions/`; estado real em `wyd-ops/docs/devops/index.md` | `.github/workflows/` |
+| CI | 6 workflows (2026-11-29): `ci` (um run por evento, com os estágios de código, banco, docs, segurança e imagem, os gates `gate-code`/`gate-db`/`gate-docs`/`gate-security` e um único `notificar resultado` no fim), `pages` (publicação do site), `code-stable` (diário, toolchain `stable`), `images` (frescor de digest), `release` e `issue-status` (labels/Project). Sete actions em `.github/actions/`; estado real em `wyd-ops/docs/devops/index.md` | `.github/workflows/` |
 | Workflows de referência no legado | 3 (`ci`, `bench`, `release`) | `deprecated/.github/workflows/` |
-| Site de documentação | MkDocs 2.0 (`2.0.dev6`) + Python 3.15; **267 páginas montadas de 13 sistemas**; build, `gate/checks/links.py` e `gate/checks/contagens.py` verdes | `wyd-docs-1.0.0.md` §9.1; `wyd-docs/`, 2026-11-22 |
+| Site de documentação | MkDocs 2.0 (`2.0.dev6`) + Python 3.15; **277 páginas montadas de 13 sistemas** e **518 páginas de documentação (271 publicadas + 243 de planejamento)**; build, `gate/checks/links.py` e `gate/checks/contagens.py` verdes | `wyd-docs-1.0.0.md` §9.1; `wyd-docs/`, 2026-11-29 |
 | Cliente | 7.147 arquivos e 567 MB em `wyd-client/files/`, ignorado; `WYD.exe` com hash medido | `wyd-client/registro-do-cliente.md`, 2026-11-22 |
 
 ### 1.5 Cobertura funcional da `1.0.0`
@@ -336,7 +370,7 @@ entrada estão propostos em `wyd-ops/proposta-versoes-e-cobertura-funcional.md` 
 - Não define o molde dos 12 sistemas restantes; propõe que o de `wyd-db` seja a base.
 - Não escolhe hospedagem: a proposta está em `wyd-ops/proposta-gestao-github-e-ambientes.md` e
   depende de aprovação.
-- Não mede qualidade de código: não há código de produção para medir.
+- Não mede qualidade de código: o código existente é inicial (núcleo do `wyd-db` e `wyd-launcher`, sondas e assinador) e não há código de produção em todos os sistemas para medir.
 
 ---
 
@@ -607,8 +641,13 @@ cliente e as medições de `LNET-01` e `LBOT-03`; `LCLI-02` fechou em 2026-11-25
 
 > Esta seção é o **mapa**: quem decide o quê, o que cada sistema entrega a quem, o que já pode ser
 > ligado e em que ordem. Ela **cita** o documento dono de cada contrato e de cada lacuna em vez de
-> repetir o conteúdo — um fato, um dono. Medido em 2026-11-22: nenhum sistema tem código de
-> produção (`crates/*` com 9 pastas e só `.gitkeep`).
+> repetir o conteúdo — um fato, um dono. Medido em 2026-11-22: nenhum sistema tinha código de
+> produção (`crates/*` com 9 pastas contendo apenas `.gitkeep`). Em 2026-11-29 são 10 crates: 3 com comportamento
+> (`wyd-db`, `wyd-launcher`, `wyd-ops-signer`) e 7 com esqueleto (§1.1.1).
+
+O **cruzamento plano × código** — o que está implementado, o que é esqueleto e o que ainda não tem crate —
+está em [`mapa-de-gaps.md`](wyd-docs/docs/planos/mapa-de-gaps.md), por sistema. Esta seção fica com o
+desenho e a ordem; o mapa mede a distância até o código.
 
 ### 7.1 Responsabilidade por sistema
 
@@ -617,19 +656,19 @@ tem dois donos e é defeito (§3).
 
 | Sistema | Responsabilidade (decide sozinho) | Não é dele | Plano | Estado do plano |
 |---|---|---|---|---|
-| `wyd-protocol` | layout do fio, `Type`, cabeçalho, ofuscação, checksum, DTO e regra “sem I/O” | socket, sessão, regra de jogo | 7 páginas | aberto: 2º piloto, 5 escritas, 2 lacunas de captura (`LPRT-03`, `LPRT-06`); build-alvo fixado (`LPRT-09`) |
-| `wyd-net` | conexão: aceite, sessão, ordem, timeout, limite, reação a erro | byte, opcode, regra | 3 páginas | proposto (2026-11-22) |
-| `wyd-core` | comportamento: tick, cena, entidades, combate, IA, estados | fórmula, SQL, fio | 3 páginas | proposto (2026-11-22) |
-| `wyd-sim` | cálculo puro e determinístico | quando aplicar, balanceamento | 3 páginas | proposto (2026-11-22) |
-| `wyd-db` | schema, migrations, DDL, transação, retenção | comportamento, fio, UI | 308 páginas | piloto: 109/109 tabelas, 28/34 migrations |
-| `wyd-server` | processo por canal, topologia, ciclo de vida, controle, captura local e peer de A1 | regra, fio, deploy | 6 páginas | proposto (2026-11-22); fatia mínima e ECAP propostos em 2026-11-23; `LSRV-05` em C com a condição reprovada — peer de A1 pela opção A, A1 autorizada em 2026-11-23 |
-| `wyd-admin` | backoffice de staff, custódia de item, auditoria | regra de jogo, UI pública | 11 páginas | planejado: 15 `RF-ADM`, 0 lacuna aberta |
-| `wyd-portal` | site público, conta web, armaria/mercado web, NOC | redirecionar ao admin, custódia | 12 páginas | planejado: 33 `RF-POR`, 0 abertas, 0 propostas e 9 fechadas |
-| `wyd-launcher` | manifesto, patch aplicado, integridade local | conteúdo do patch, hospedagem | 3 páginas | proposto (2026-11-22) |
-| `wyd-client` | captura e registro do cliente real, artefato de cliente | fio, manifesto, regra | 5 páginas | proposto (2026-11-22), com registro medido; A1 autorizada em 2026-11-23, CLI/peer pendentes |
-| `wyd-bots` | cenário de QA de fio, carga e convivência | codec, ambiente, métrica | 3 páginas | proposto (2026-11-22) |
-| `wyd-docs` | publicação, gate editorial, contagens do site | conteúdo de sistema | 10 páginas + site | implementado, gate verde |
-| `wyd-ops` | CI, imagem, deploy, observabilidade, topologia de ambiente | regra, fio, escrita administrativa | 3 + 2 páginas | proposto: decisões sem plano diretor |
+| `wyd-protocol` | layout do fio, `Type`, cabeçalho, ofuscação, checksum, DTO e regra “sem I/O” | socket, sessão, regra de jogo | 25 páginas | aberto: 6 `RF-PRT` + 6 `RNF-PRT`, 10 fatias; 2 lacunas de captura (`LPRT-03`, `LPRT-06`); build-alvo fixado (`LPRT-09`) |
+| `wyd-net` | conexão: aceite, sessão, ordem, timeout, limite, reação a erro | byte, opcode, regra | 17 páginas | proposto: 8 `RF-NET` + 6 `RNF-NET`, 5 fatias; 1 medição aberta (`LNET-01`) |
+| `wyd-core` | comportamento: tick, cena, entidades, combate, IA, estados | fórmula, SQL, fio | 22 páginas | proposto: 8 `RF-CORE` + 6 `RNF-CORE`, 5 fatias; 4 fechadas |
+| `wyd-sim` | cálculo puro e determinístico | quando aplicar, balanceamento | 16 páginas | proposto: 7 `RF-SIM` + 6 `RNF-SIM`, 4 fatias; 4 fechadas |
+| `wyd-db` | schema, migrations, DDL, transação, retenção | comportamento, fio, UI | 357 páginas | piloto: 40 fatias, 28/34 migrations, **20 de 39** capacidades; 3 bloqueadas (`A11`, `A20`, `M21`) |
+| `wyd-server` | processo por canal, topologia, ciclo de vida, controle, captura local e peer de A1 | regra, fio, deploy | 18 páginas | proposto: 7 `RF-SRV` + 6 `RNF-SRV`, 4 fatias; 5 fechadas; `LSRV-05` em C com a condição reprovada — peer de A1 pela opção A, A1 autorizada em 2026-11-23 |
+| `wyd-admin` | backoffice de staff, custódia de item, auditoria | regra de jogo, UI pública | 25 páginas | planejado: 15 `RF-ADM` + 5 `RNF-ADM`, 10 fatias; 7 fechadas |
+| `wyd-portal` | site público, conta web, armaria/mercado web, NOC | redirecionar ao admin, custódia | 30 páginas | planejado: 33 `RF-POR` + 10 `RNF-POR`, 12 fatias; 9 fechadas |
+| `wyd-launcher` | manifesto, patch aplicado, integridade local | conteúdo do patch, hospedagem | 19 páginas | proposto: 8 `RF-LCH` + 5 `RNF-LCH`, 4 fatias; 4 fechadas |
+| `wyd-client` | captura e registro do cliente real, artefato de cliente | fio, manifesto, regra | 24 páginas | proposto: 7 `RF-CLI` + 5 `RNF-CLI`, 4 fatias; 4 bloqueadas (`LCLI-03`, `LCLI-05`, `LCLI-06`, `LCLI-07`) |
+| `wyd-bots` | cenário de QA de fio, carga e convivência | codec, ambiente, métrica | 17 páginas | proposto: 6 `RF-BOT` + 5 `RNF-BOT`, 4 fatias; 1 bloqueada (`LBOT-03`) |
+| `wyd-docs` | publicação, gate editorial, contagens do site | conteúdo de sistema | 23 páginas + site | implementado: 7 `RF-DOC` + 5 `RNF-DOC`, 4 fatias; 14 lacunas fechadas |
+| `wyd-ops` | CI, imagem, deploy, observabilidade, topologia de ambiente | regra, fio, escrita administrativa | 56 páginas | proposto: 7 `RF-OPS` + 5 `RNF-OPS`, 6 fatias + `OPS-04`; 1 bloqueada |
 
 ### 7.2 Grafo de dependência
 
@@ -746,8 +785,10 @@ bloqueios.
 Nível mais alto que cada sistema precisa provar. “Contrato” = fronteira com outro sistema;
 “sistema” = o sistema inteiro em processo; “E2E” = fluxo de usuário ou de fio. Regra de cobertura
 mínima de 85% e proibição de `SKIP` silencioso são de `AGENTS.md` §8; a pirâmide detalhada é de
-`wyd-db/docs/guia-teste/piramide-e-alvos.md`. **Nenhum teste existe hoje**: `crates/*` não tem
-arquivo.
+`wyd-db/docs/guia-teste/piramide-e-alvos.md`. **Medido em 2026-11-29:** `wyd-db` (6 alvos, 36 testes de
+integração + 63 na lib) e `wyd-launcher` (6 alvos, 30 de integração + 27 unitários) têm testes em
+`crates/`; `wyd-admin` (4) e `wyd-server` (5) têm unitários inline; `wyd-ops-signer` tem 7 (4 lib + 3 bin);
+os 5 esqueletos restantes (`protocol`, `net`, `core`, `sim`, `bots`) não têm teste.
 
 | Sistema | Unitário prova | Contrato prova | Sistema prova | E2E prova | Alvo de hoje |
 |---|---|---|---|---|---|
@@ -755,15 +796,15 @@ arquivo.
 | `wyd-net` | buffer por conexão, classificação de erro e limites | codec falso + porta falsa | duas conexões sem vazamento de estado; flood contido | `bots` conectando | 0 testes; política de limites decidida (`Q-NET-1` = A), valores e código pendentes |
 | `wyd-core` | regra isolada com semente fixa | repositório falso, sem banco | tick completo determinístico | `bots` em fluxo | 0 testes |
 | `wyd-sim` | vetor de entrada e saída por fórmula | — | — | — | 0 vetores; versão decidida em `LSIM-02` e formato/local em `LSIM-03`, fixtures não implementadas |
-| `wyd-db` | função de migration, provision | Postgres real, não mock | aplicar do zero e reverter | `admin`/`portal` contra banco migrado | 20 testes de sistema verdes (13 `sistema_pg` + 7 `runner_pg`, 2026-11-27) e 9 de contrato sem banco (`contrato_migrations`); `tests/` escrito (13 páginas, matriz `CAP-nn`), **20 de 39** capacidades cobertas (2026-11-27) |
-| `wyd-server` | configuração e ciclo de vida | HTTP do controle: `200` com ack, `503` sem escrita | dois canais isolados | `bots` por canal | 0 testes |
-| `wyd-admin` | regra de custódia e permissão | HTTP de C4, 14 rotas | fluxo de staff | Playwright (obrigatório, `AGENTS.md` §8) | 0 testes |
+| `wyd-db` | função de migration, provision | Postgres real, não mock | aplicar do zero e reverter | `admin`/`portal` contra banco migrado | 23 testes de sistema verdes (13 `sistema_pg` + 7 `runner_pg` + 3 `reversibilidade_pg`, 2026-11-29), 13 de contrato sem banco (9 `contrato_migrations` + 1 `contrato_api_migrate` + 3 `contrato_api_provision`) e **63 na lib**; `tests/` escrito (13 páginas, matriz `CAP-nn`), **20 de 39** capacidades cobertas (2026-11-27) |
+| `wyd-server` | configuração e ciclo de vida | HTTP do controle: `200` com ack, `503` sem escrita | dois canais isolados | `bots` por canal | **5 unitários inline** em `src/health` (2026-11-29); alvo de integração ainda não existe |
+| `wyd-admin` | regra de custódia e permissão | HTTP de C4, 14 rotas | fluxo de staff | Playwright (obrigatório, `AGENTS.md` §8) | **4 unitários inline** em `src/http` (2026-11-29); alvo de integração ainda não existe |
 | `wyd-portal` | cálculo de preço e filtro | HTTP e leitura por view | fluxo de armaria e mercado | Playwright (obrigatório) | 0 testes |
-| `wyd-launcher` | verificação de hash/assinatura e lista de canais | manifesto assinado + lista contra fixture | patch aplicado em árvore de teste | nativo, script de fumaça | 0 testes; formato, assinatura, fonte da lista e distribuição decididos (`LLCH-01`–`LLCH-04`), não implementados |
+| `wyd-launcher` | verificação de hash/assinatura e lista de canais | manifesto assinado + lista contra fixture | patch aplicado em árvore de teste | nativo, script de fumaça | **6 alvos, 30 testes de integração e 27 unitários** (2026-11-29); formato, assinatura, fonte da lista e distribuição decididos (`LLCH-01`–`LLCH-04`); a distribuição segue congelada por `LCLI-05` |
 | `wyd-client` | parsing do registro medido | captura aceita contra ficha | — | Playwright no site que publica o registro | 0 testes |
 | `wyd-bots` | gerador de cenário e perfil | codec real em modo cliente | — | **é o próprio E2E** | 0 cenários; ambiente, conta e política de limiar decididos (`LBOT-01`/`LBOT-02`/`Q-BOT-3` = A), mas `LBOT-03` segue medição e o job/`seeds/dev.sql` não existem |
 | `wyd-docs` | — | — | — | build + `gate/checks/links.py` + contagens | gate ativo (é o teste do sistema) |
-| `wyd-ops` | validação de workflow e compose | build de imagem no CI | `compose up` do site | deploy publicado | pipeline escrito, 0 execução |
+| `wyd-ops` | validação de workflow e compose | build de imagem no CI | `compose up` do site | deploy publicado | 2 testes unitários escritos (`sync-issue-status`, `notificacao`, 2026-11-29); contrato, integração e sistema sem arquivo; pipeline escrito, 0 execução |
 
 **Gate de teste do projeto:** nenhuma frente fecha issue sem o alvo da sua linha existindo e verde; o
 E2E de `portal` e `client` é Playwright, o resto é Rust. Carga só entra depois do E2E de fio verde.
@@ -847,7 +888,7 @@ Next.js e o `wyd-ops` é Dockerfile, Compose e CI.
 | Arquivo | Por que fica na raiz | O que quebraria se mudasse |
 |---|---|---|
 | `docker-compose.yml` | `docker compose` procura `compose.yaml` ou `docker-compose.yml` no diretório de trabalho | todo comando viraria `docker compose -f wyd-ops/docker-compose.yml …` (caminho **hipotético**, que não existe hoje); o caminho usado na operação e na documentação deixaria de existir |
-| `.dockerignore` | o Docker lê o arquivo na **raiz do contexto**, e o contexto é a raiz do repositório (o `preparar.py` lê `planejamento-1.0.0/`) | `wyd-client/` (567 MB) e `deprecated/` entrariam no contexto; build mais lento e imagem maior |
+| `.dockerignore` | o Docker lê o arquivo na **raiz do contexto**, e o contexto é a raiz do repositório (a montagem, `wyd-ops/src/wyd_ops/docs/build.py`, lê `planejamento-1.0.0/`) | `wyd-client/` (567 MB) e `deprecated/` entrariam no contexto; build mais lento e imagem maior |
 | `.github/workflows/` | caminho fixo do GitHub Actions | workflow não é encontrado; não existe alternativa de caminho |
 | `docker-compose.override.yml` | o Compose carrega automaticamente o nome convencional de override ao rodar com o arquivo base na raiz; é o que mantém o `gate` disponível sem `-f` | se for movido ou renomeado, deixa de ser mesclado; `docker compose --profile gate run` passaria a exigir invocação explícita |
 
@@ -876,7 +917,7 @@ em HTTP 200 e `down` sai 0. Decisão do dono em 2026-11-23: **produção não ro
 desenvolvimento**.
 
 **Gate de documentação pelo Compose (`V`, 2026-11-23):** o override acrescenta o serviço `gate`, sob
-perfil `gate`, que roda `preparar.py`, `mkdocs build` e `gate/checks/links.py` em um comando:
+perfil `gate`, que roda o CLI `wyd-ops` — testes, build do site e todos os domínios do gate — em um comando:
 
 ```bash
 docker compose --profile gate run --rm gate
@@ -919,7 +960,7 @@ módulos, não implementação. A regra de §8.1 vale por conteúdo, não por no
   planejamento novo. O Dockerfile do projeto mora no `wyd-ops/`; a pasta `docker/` foi removida em
   2026-11-22 depois de a imagem ter sido construída nela por engano.
 - **Pasta top-level `tools/`.** Foi citada por versão anterior de AGENTS.md, nunca existiu e não é
-  necessária: ferramenta nasce na pasta do sistema dono (`wyd-docs/gate/checks/links.py` é o exemplo).
+  necessária: ferramenta nasce na pasta do sistema dono (`wyd-ops/src/wyd_ops/gate/checks/links.py` é o exemplo).
   `wyd-client/tools/` é um caminho específico aprovado em LCLI-04 e listado em §8.2/§8.4; isso não
   autoriza criar uma pasta compartilhada na raiz.
 - **`crates/wyd-{client,docs,ops,portal}`.** Ver §8.2: esses sistemas não são crate.
@@ -954,13 +995,13 @@ grep -rn 'docker/' --include='*.md' --include='*.yml' --include='*.yaml' . \
 > **Estado: aprovada em D-04 = A em 2026-11-25.** Esta subseção define o alvo verificável de
 > organização para os 13 sistemas e o checklist de D-04 = A. Ela **não cria pasta, código ou teste**;
 > a árvore de cada sistema só nasce depois da página `aceita` e da aprovação do dono (`AGENTS.md` §5,
-> item 1). A auditoria por sistema está em `wyd-ops/auditoria-de-organizacao.md`: **2 de 13** passaram
-> (`wyd-db` e `wyd-admin`) e **11** ainda não. Medição histórica de 2026-11-24: `crates/wyd-db` era o
-> único crate com código e os outros 8 `crates/*` tinham só `.gitkeep`; em 2026-11-26 os 10 crates já
-> têm esqueleto (`Cargo.toml`, `Cargo.lock`, `src/lib.rs` e módulos reservados), sem comportamento de
-> domínio. `wyd-admin` tem `src/` e `tests/` reservados;
-> **10** sistemas não têm `RF` numerado e `wyd-ops` não tem plano diretor (fonte:
-> `wyd-ops/docs/prioridade-do-projeto.md` §0.1, D-04). **D-05 = A foi aprovada em 2026-11-25**; o
+> item 1). A auditoria por sistema está em `wyd-ops/auditoria-de-organizacao.md`: na medição de
+> 2026-11-24, **2 de 13** passaram (`wyd-db` e `wyd-admin`) e **11** ainda não; a segunda passada de
+> 2026-11-25 fechou **13 de 13**. Naquela medição, `crates/wyd-db` era o único crate com código e os
+> outros 8 `crates/*` tinham apenas `.gitkeep`, **10** sistemas não tinham `RF` numerado e `wyd-ops` não
+> tinha plano diretor; em 2026-11-26 os 10 crates já têm esqueleto (`Cargo.toml`, `Cargo.lock`,
+> `src/lib.rs` e módulos reservados), sem comportamento de domínio, e `wyd-admin` tem `src/` e `tests/`
+> reservados. **D-05 = A foi aprovada em 2026-11-25**; o
 > plano de migração para o workspace, toolchain, Makefile e digests está em
 > `wyd-ops/plano-migracao-d-05.md` e ainda não foi executado.
 
@@ -1027,7 +1068,7 @@ portal não importa crate Rust: consome contrato HTTP/JSON documentado no sistem
 
 | Sistema | Árvore alvo | Regra |
 |---|---|---|
-| `wyd-docs` | `preparar.py`, `verificar*.py`, `tema/`, `tests/` e o site gerado fora do git | script de documento mora no `wyd-docs`; nada de `.py` em `planejamento-1.0.0/` |
+| `wyd-docs` | `gate/`, `tema/`, `tests/`; o CLI e a montagem em `wyd-ops/src/wyd_ops/`; site gerado fora do git | script de documento mora no `wyd-docs`; nada de `.py` em `planejamento-1.0.0/` |
 | `wyd-ops` | `wyd-ops/wyd-docs.Dockerfile`, `wyd-ops/wyd-server.Dockerfile`, `wyd-ops/wyd-admin.Dockerfile`, `wyd-ops/wyd-portal.Dockerfile`, `scripts/`, `tests/smoke/`; workflows em `.github/` | quatro Dockerfiles; Compose na raiz por descoberta da ferramenta (§8.3); imagem por digest (D-05 = A aprovada) |
 | `wyd-client` | `wyd-client/tools/` (CLI), `files/` ignorado, `tests/` da CLI | binário do cliente nunca é versionado; patch e manifesto têm hash |
 | `wyd-admin` | `crates/wyd-admin/` quando virar Rust; HTTP/JSON interno | mesma separação domínio/aplicação/adaptador; auditoria não mora no handler |

@@ -16,12 +16,12 @@
 
 ## Contexto
 
-A fatia F0 do `wyd-docs` cobre `preparar.py`, tema Jinja, navegação e existe para
+A fatia F0 do `wyd-docs` cobre a montagem (`wyd-ops/src/wyd_ops/docs/build.py`), tema Jinja, navegação e existe para
 cumprir `RF-DOC-001`, `RF-DOC-007` sem antecipar a fatia seguinte.
 
 ## Entregável
 
-`preparar.py`, tema Jinja, navegação
+`build.py`, tema Jinja, navegação
 
 ## DoD
 

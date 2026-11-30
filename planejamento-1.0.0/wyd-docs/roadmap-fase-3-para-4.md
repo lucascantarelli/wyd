@@ -9,7 +9,7 @@
 > `wyd-docs-1.0.0.md` §9; a ordem dos passos é de `proximos-passos.md`; o estado de lacuna é de
 > `lacunas.md`. Este arquivo não repete nenhum dos quatro.
 >
-> **Publicação:** este arquivo não entra no site (`preparar.py` só monta `**/docs/**`), então o
+> **Publicação:** este arquivo não entra no site (a montagem, `build.py`, só publica `**/docs/**`), então o
 > `docs/index.md` publicado apenas aponta para cá, sem repetir fase nem critério.
 >
 > **Referência, não duplicação:** a tabela de fases, com escopo e estado de cada uma, vive em
@@ -27,7 +27,8 @@ não a reproduz. O que ele detalha é o critério de saída da fase 4, em §2.
 A fase só fecha quando os quatro itens do gate de `wyd-docs-1.0.0.md` §9 valerem juntos:
 
 1. **redirect decidido e implementado** — `LPDOC-06` fechada em 2026-11-19: mapa
-   `wyd-docs/redirects.tsv`, stub no `preparar.py` e checagens no `gate/checks/links.py`;
+   `wyd-docs/redirects.tsv`, stub gerado na montagem (`preparar.py` então; hoje
+   `wyd-ops/src/wyd_ops/docs/build.py`) e checagens no `gate/checks/links.py`;
 2. **busca decidida** — `LPDOC-13` fechada em 2026-11-19: sem busca de texto completo na `1.0.0`; o
    filtro de navegação é a navegação (`lacunas.md` §2.4);
 3. **métrica escrita e aceita** — qual número o site mede, onde e com que comando, com o mesmo rigor de

@@ -6,7 +6,7 @@ segunda é verificação, não reescrita.
 
 O inventário de quem existe, onde vive e como é verificado é de
 `planejamento-1.0.0/wyd-ops/docs/planos/verificacao-de-skills-e-integracoes.md`; a regra de uso e o
-registro no PR são de `planejamento-1.0.0/wyd-ops/docs/arquitetura/ia-e-skills.md` §4. Este arquivo só
+registro no PR são de `wyd-docs/docs/sistemas/wyd-ops/arquitetura/ia-e-skills.md` §4. Este arquivo só
 roteia.
 
 ## Comuns (`comuns/`)
@@ -63,7 +63,7 @@ nova só nasce quando a tarefa se repete e o critério muda de verdade — não 
 Toda skill tem **quando usar**, **pré-requisitos**, **passos**, **como verificar** e **quando parar e
 perguntar**. Passo que não pode ser verificado não entra; exemplo é real do repositório.
 
-Contrato do arquivo, cobrado por `wyd-docs/tests/test_skill_contract.py`:
+Contrato do arquivo, cobrado por `wyd-ops/tests/test_skill_contract.py`:
 
 - `SKILL.md` com frontmatter `name` igual ao nome da pasta e `description` que diz quando usar;
 - pasta nova entra neste roteador no mesmo commit;

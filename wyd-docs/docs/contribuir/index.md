@@ -1,7 +1,7 @@
 # Contribuir com a documentação
 
-Cada página pertence a um sistema. Você escreve em `planejamento-1.0.0/<sistema>/docs/`; o site
-apenas publica. Corrigir texto no HTML gerado ou no `.build` é trabalho perdido: o próximo build
+Cada página pertence a um sistema. Você escreve em `wyd-docs/docs/sistemas/<sistema>/`; o site
+publica essa árvore. Corrigir texto no HTML gerado ou no `.build` é trabalho perdido: o próximo build
 sobrescreve.
 
 > [!TIP] A regra está escrita, não aqui

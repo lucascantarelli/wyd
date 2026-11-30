@@ -134,7 +134,7 @@ sendo do `wyd_game` (`0001` §7).
 
 | Invariante | Como é verificado |
 |---|---|
-| nove tabelas e um log, com `DELETE` só na mochila | `crates/wyd-db/tests/contrato/catalogo.rs` confere a lista de `GRANT` contra o C4 |
+| nove tabelas e um log, com `DELETE` só na mochila | `crates/wyd-db/tests/contrato_catalogo.rs` (planejado) confere a lista de `GRANT` contra o C4 |
 | escrita de staff não alcança `portal`/`content` | tentativa de `INSERT` como `wyd_admin` numa tabela de `portal` devolve `42501 permission denied for schema portal` |
 | `USAGE` presente nos dois schemas | sem ele o `GRANT` de tabela falha; o teste aplica `0032` sobre `db/roles.sql` num PG17 efêmero |
 | `down` deixa zero privilégio | `REVOKE` de todos os `GRANT` do `up`, na ordem inversa; `has_schema_privilege`/`has_table_privilege` voltam a `false` |

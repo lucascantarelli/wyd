@@ -15,7 +15,7 @@
 - **sem marca** — regra de projeto (`../../docs/convencoes.md`) e comportamento do PostgreSQL
   (`../../padrao-banco.md` §13).
 
-**Alvo escrito:** `sistema_sessoes` — arquivo `crates/wyd-db/tests/sistema_sessoes.rs`, ainda fora do
+**Alvo escrito:** `sistema_sessoes` — arquivo `crates/wyd-db/tests/sistema_sessoes.rs`, planejado e ainda fora do
 `Cargo.toml`; o nome do alvo é o de [../index.md](../index.md) §2.
 
 Prova o que depende de **privilégio de papel**: portal não escreve em `game`, jogo não lê `portal.person`

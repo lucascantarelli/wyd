@@ -3,12 +3,12 @@
 > Pergunta: "onde ficam as skills, os prompts e a memória do agente, e o que é versionado?"
 > Público: agentes de IA e quem mantém o repositório
 > Dono: `wyd-ops` (organização) + arquitetura
-> Base: `AGENTS.md` §7–§10; `planejamento-1.0.0/wyd-ops/docs/arquitetura/ia-e-skills.md`
+> Base: `AGENTS.md` §7–§10; `wyd-docs/docs/sistemas/wyd-ops/arquitetura/ia-e-skills.md`
 > Revisado em: 2026-11-29
 
 **Estado:** proposto (2026-11-25; skills consolidadas na árvore única em 2026-11-29). A organização
 canônica — quais skills existem, quando carregar cada uma e o que fica fora do git — é de
-`planejamento-1.0.0/wyd-ops/docs/arquitetura/ia-e-skills.md` §1–§4; este arquivo só orienta quem abre
+`wyd-docs/docs/sistemas/wyd-ops/arquitetura/ia-e-skills.md` §1–§4; este arquivo só orienta quem abre
 a pasta.
 
 ## Pastas

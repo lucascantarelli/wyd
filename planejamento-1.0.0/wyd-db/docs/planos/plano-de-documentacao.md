@@ -2,7 +2,7 @@
 > Público: Equipe do `wyd-db`, arquitetura, produto e quem revisa página
 > Dono: equipe do `wyd-db`
 > Base: `wyd-db-1.0.0.md` §11; `proposta-paginas.md` §8; `lacunas.md` `D-A`; `plano-migrations.md` §9; `docs/convencoes.md`
-> Revisado em: 2026-11-24
+> Revisado em: 2026-11-29
 
 **Estado:** proposto (2026-11-22)
 
@@ -45,7 +45,7 @@ saída.
 | **6. Operação e processo** | Onda 5 fechada | `guia-administrador/` (8) + `planos/{index,implantacao,manutencao,qualidade,riscos,metricas}` | todo procedimento com “como confirmar” e “como reverter”; métricas com fonte |
 | **7. Dev e teste** | Ondas 4–5 fechadas | `guia-desenvolvedor/` (11) + `guia-teste/` (7) + `src/` (59) + `tests/` (12) | todo módulo com contrato e teste associado; todo alvo com página |
 | **8. Planejamento do trabalho** | Onda 3 + requisitos com ID | `roadmap/` (2 + 40) + `planos/{documentacao,testes,dados,registro}` | 40 issues com DoD executável; fases com critério de saída |
-| **9. Agente e publicação** | Onda 8 fechada | `prompts/` (9) + `skills/` (9) + navegação do `preparar.py` + ADRs encerradas | prompt e skill sem regra de negócio duplicada; o site publica só `docs/` |
+| **9. Agente e publicação** | Onda 8 fechada | `prompts/` (9) + `skills/` (9) + navegação do `wyd-ops docs build` + ADRs encerradas | prompt e skill sem regra de negócio duplicada; o site publica só `docs/` |
 
 As dependências duras são as de §11: Onda 3 depende de 1–2; Onda 4 depende de 2; Onda 7 depende de
 4–5; Onda 8 depende de 3. A Onda 5 depende do DDL, não de uma página de operação; a Onda 9 depende de
@@ -60,8 +60,10 @@ dicionário, índices, recortes e roadmap). Eles não são uma trilha separada: 
 verificada foram **puxadas para a frente** dentro das ondas. Uma página escrita cedo continua
 pertencendo à onda de §11; o que muda é a data de escrita, não o critério de aceite.
 
-**Estado medido em 2026-11-24:** **143 páginas autorais com corpo** em `docs/`, **0 escrevíveis**,
-**0 de recorte** e **1 bloqueada** (`planos/metricas.md`) — **144** páginas autorais. Os seis lotes estão escritos;
+**Estado medido em 2026-11-24 (histórico):** **143 páginas autorais com corpo** em `docs/`, **0 escrevíveis**,
+**0 de recorte** e **1 bloqueada** (`planos/metricas.md`) — **144** páginas autorais. **Recontado em
+2026-11-29 (`V`):** **146** páginas autorais com corpo — 144 do teto mais `modulos.md` e `arquitetura/decisoes-do-plano.md` —, **0 bloqueadas**;
+`planos/metricas.md` existe desde esta data, com número medido. Os seis lotes estão escritos;
 `specs/index` foi antecipado no lote 2; as 21 de recorte e as 40 `WYDDB-nnn` fecharam no lote 6;
 `retencao-e-capacidade.md` foi escrita como `proposto` com volume pendente (`Q-CAP-1`); os dois lotes
 de `Q-PAG-1` escreveram as três páginas de personagem e as quatro de economia e custódia em
@@ -122,7 +124,7 @@ presumida pelo autor.
 | 9 | molde do tipo | página de migration segue os dez itens de `migrations-checklist.md` §5 e o DDL tem `-- migrate:up`/`-- migrate:down`; página de plano segue §6.9 | falta seção obrigatória, `down` ou prova de execução |
 | 10 | revisão por par | alguém que não escreveu leu o diff e registrou o veredito | página sem segunda leitura |
 
-Depois dos dez itens, o gate do site é a prova final: `preparar.py`, `mkdocs build`, `gate/checks/links.py`,
+Depois dos dez itens, o gate do site é a prova final: `wyd-ops docs build` e o check `links`,
 `gate/checks/contagens.py`, `gate/checks/censos.py` e `gate/checks/alvos.py` precisam sair com **exit 0**. O comando e o container são os de
 `wyd-docs-1.0.0.md` §7.1; a página não repete a linha de comando.
 
@@ -145,7 +147,7 @@ A revisão é a de `AGENTS.md` §7 e do [`checklist de PR`](../guia-desenvolvedo
 - **A fila e o estado de cada página:** são de `proposta-paginas.md` §4–§6 e §8.
 - **O conteúdo de arquitetura, requisito, migration ou operação:** é da página dona e das fontes de
   `wyd-db-1.0.0.md` §8.1.
-- **A contagem e o percentual:** são de `metricas.md` (planejado); esta página só cita o estado da
+- **A contagem e o percentual:** são de [`metricas.md`](metricas.md); esta página só cita o estado da
   fila.
 - **A aprovação de uma página ou de uma onda:** é do dono, com a revisão por par de §6.
 - **O calendário:** não há data de onda; a ordem é de dependência, não de sprint.

@@ -2,16 +2,18 @@
 > Público: QA, desenvolvedor, arquiteto e operação
 > Dono: equipe do `wyd-db`
 > Base: `wyd-db-1.0.0.md` §6.17 e §6.9; `plano-migrations.md` §7; `docs/guia-teste/`; `plano-de-qualidade-e-gates.md`
-> Revisado em: 2026-11-25
+> Revisado em: 2026-11-29
 
 **Estado:** proposto (2026-11-22)
 
 O plano de testes define **o que precisa ser provado**, em qual alvo e com qual dado. Ele não inventa
 capacidade: a matriz `CAP-nn` está escrita fora do site, em `tests/specs/capacidades.md` — **39**
-capacidades em **5** alvos, **0** cobertas —, e esta página aponta para ela em vez de repetir. Os cinco
-alvos estão planejados e a suíte não foi implementada; a matriz existe como planejamento, o que muda a
-natureza da lacuna: o critério 6 deixou de ser "matriz ausente" e passou a ser "matriz preenchida, teste
-não escrito". O critério de saída só vale quando o alvo existir e produzir evidência; "não rodou" não é
+capacidades, **20** cobertas por teste executado (2026-11-27) —, e esta página aponta para ela em vez de
+repetir. A suíte roda em **6** alvos declarados no `Cargo.toml` — **23** testes de sistema (13
+`sistema_pg`, 7 `runner_pg`, 3 `reversibilidade_pg`) e **13** de contrato (9 `contrato_migrations`, 1
+`contrato_api_migrate`, 3 `contrato_api_provision`), medidos em 2026-11-29. A matriz existe como
+planejamento e a cobertura é medida por execução, o que muda a natureza da lacuna: o critério 6 deixou
+de ser "matriz ausente" e passou a ser "matriz preenchida, teste não escrito". O critério de saída só vale quando o alvo existir e produzir evidência; "não rodou" não é
 verde.
 
 ## 1. Escopo
@@ -34,15 +36,16 @@ verde.
 | `sistema_sessoes` | `permission denied` por papel e leitura cruzada só por view | sim | `guia-teste/testes-de-sistema.md` |
 | `sistema_stack_caps` | a matriz de capacidades e o anti-skip | sim | `tests/specs/capacidades.md` |
 
-Os cinco nomes são os de `wyd-db-1.0.0.md` §6.17; o `Cargo.toml` já declara `sistema_pg`, `reversibilidade_pg`,
-`runner_pg`, `contrato_migrations` e os dois contratos de API — dos cinco da tabela, `sistema_pg` e
-`contrato_migrations` têm alvo implementado (2026-11-27). A coluna “precisa de banco” separa o que pode
-rodar sem PostgreSQL do que exige um banco descartável.
+Os cinco nomes são os de `wyd-db-1.0.0.md` §6.17. O `Cargo.toml` declara **6** alvos — `sistema_pg`,
+`reversibilidade_pg`, `runner_pg`, `contrato_migrations`, `contrato_api_migrate` e `contrato_api_provision` —;
+dos cinco nomes da tabela, só `sistema_pg` e `contrato_migrations` têm arquivo (medido em 2026-11-29).
+A coluna “precisa de banco” separa o que pode rodar sem PostgreSQL do que exige um banco descartável.
 
 ## 3. Matriz capacidade × alvo
 
 A matriz `CAP-nn → alvo → cenário → requisito` existe em `tests/specs/capacidades.md`, fora do site por
-não ser publicada: **39** capacidades, **7** alvos, **20** cobertas por teste executado. Ela não é copiada
+não ser publicada: **39** capacidades, **7** alvos na matriz (a suíte planejada tem **9**: 6 com arquivo no
+`Cargo.toml` e 3 sem), **20** cobertas por teste executado. Ela não é copiada
 nem substituída por uma tabela paralela aqui — esta página é dona da **estratégia**, a matriz é dona da
 **capacidade**. Cada capacidade nova entra na matriz e ganha alvo antes de o teste ser aceito. A regra de
 cobertura continua a de [`../guia-teste/gates-e-anti-skip.md`](../guia-teste/gates-e-anti-skip.md):
@@ -74,7 +77,8 @@ está em `src/provision/spec.md` §3, e o guia não a duplica.
    declarada no relatório de saída.
 
 Os itens 1–3 e 5 não podem ser marcados sem a suíte e a série. O item 6 tem a primeira metade cumprida: a
-matriz está preenchida com **39** capacidades e **0** cobertas, e o que falta é o alvo existir. O que o
+matriz está preenchida com **39** capacidades e **20** cobertas (2026-11-27), e o que falta são as 19
+restantes. O que o
 plano **não** mede é cobertura por linha, tempo de execução ou custo por alvo.
 
 ## 6. O que este plano não cobre

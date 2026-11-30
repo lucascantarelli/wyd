@@ -6,7 +6,7 @@
 > Dono: equipe do `wyd-launcher`
 > Base: `lacunas.md` (`LLCH-01`–`LLCH-04`); `docs/index.md`; `wyd-launcher-1.0.0.md` §1–§6;
 > `wyd-1.0.0.md` §7.1, §7.3 (X11) e §7.6; `AGENTS.md` §5, item 7 e §8
-> Revisado em: 2026-11-23
+> Revisado em: 2026-11-29
 
 **Estado:** proposto (2026-11-23). Nenhuma pergunta segue aberta; `Q-LCH-1`–`Q-LCH-4` foram respondidas
 pelo dono (= A, §4) e nada foi aplicado. Não há patch, release nem manifesto; nenhum número desta página
@@ -26,7 +26,7 @@ respostas do dono (`Q-LCH-1`–`Q-LCH-4` = A).
 | Fato | Medição | Fonte |
 |---|---|---|
 | lacunas do sistema | **0 abertas, 0 propostas, 4 fechadas** | `lacunas.md` §1 |
-| arquivos de código | **0** (só `.gitkeep`) | `wyd-launcher-1.0.0.md` §4 |
+| arquivos de código | **0** em 2026-11-23; **19** em 2026-11-29, com canonização, manifesto e verificação implementados e testados | `wyd-launcher-1.0.0.md` §4 |
 | manifesto, patch ou release | **0** | idem |
 | contrato X11 | manifesto com hash por arquivo: **decidido em 2026-11-23** (JSON canônico + Ed25519) | `wyd-1.0.0.md` §7.3 |
 | testes | **0**; alvo nativo/script de fumaça | `wyd-1.0.0.md` §7.6 |

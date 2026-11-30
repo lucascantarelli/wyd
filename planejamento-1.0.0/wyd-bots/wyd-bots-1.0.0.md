@@ -3,12 +3,19 @@
 > Pergunta: "que bots o projeto precisa, o que cada um prova e o que falta para começar o código?"
 > Público: QA, arquitetura e equipe do `wyd-bots`
 > Dono: equipe do `wyd-bots`
-> Base: `wyd-protocol-1.0.0.md` §1.4; `AGENTS.md` §8; `wyd-protocol/lib/lacunas` (contrato do codec)
-> Revisado em: 2026-11-23
+> Base: `wyd-protocol-1.0.0.md` §1.4; `AGENTS.md` §8; `wyd-protocol/lacunas.md` §2.2 (contrato do codec)
+> Revisado em: 2026-11-29
+>
+> Estado do conjunto: [`status-planejamento.md`](../status-planejamento.md) · decisões do dono:
+> [`pauta-de-decisoes-pendentes.md`](../wyd-ops/docs/pauta-de-decisoes-pendentes.md) · inventário de
+> issues: [`github-mapping.md`](../wyd-ops/docs/github-mapping.md) · lacunas: [`lacunas.md`](lacunas.md)
+> (`V`, 2026-11-29).
 
 **Estado:** proposto (2026-11-22). Abertura inicial: fronteira, contratos e lacunas nomeadas.
-**Nenhum código** e nenhum requisito numerado (`RF-BOT`). Nenhum bot existe, e nenhum teste de carga
-foi medido.
+**Nenhum código de domínio**: o crate existe como esqueleto (`crates/wyd-bots`: `Cargo.toml`, `src/lib.rs`
+e sete módulos reservados). Os **6 `RF-BOT` + 5 `RNF-BOT`** estão em `docs/specs/requisitos.md` e o roadmap
+tem DoD por fatia desde 2026-11-25 (`V`, 2026-11-29). Nenhum bot existe, nenhum teste de carga foi medido
+e as 4 issues do sistema estão abertas no GitHub (`gh issue list --label area/wyd-bots --state all`, 2026-11-29: 4 abertas, 0 fechadas).
 
 ## 1. O que ele faz
 
@@ -43,12 +50,12 @@ Ele não substitui teste de unidade nem de contrato: é o nível mais alto da pi
 
 **Organização (D-04 = A): fechada em 2026-11-25.** A auditoria (`wyd-ops/auditoria-de-organizacao.md`) listava para este sistema: árvore de `src/`/`tests/` ausente, `RF-BOT` não numerados, plano de teste próprio ausente, roadmap parcial. Fechado em 2026-11-25 com `src/.gitkeep` + `tests/.gitkeep`, `docs/arquitetura/componentes.md`, `docs/planos/plano-de-testes.md`, `docs/specs/requisitos.md` (6 `RF-BOT` + 5 `RNF-BOT`) e `docs/roadmap/` (index.md + roadmap.md com DoD por fatia). `LBOT-01`/`LBOT-02`/`LBOT-04` fechadas; `LBOT-03` aberta como medição.
 
-## 4. Estado medido (`V`, 2026-11-22)
+## 4. Estado medido (`V`, 2026-11-22; páginas recontadas em 2026-11-29)
 
 | Medida | Valor | Comando |
 |---|---:|---|
-| Páginas de planejamento | 3 | `find planejamento-1.0.0/wyd-bots -name '*.md'` |
-| Arquivos de código | 0 | `find crates/wyd-bots -type f` (só `.gitkeep`) |
+| Páginas de planejamento | 12 | `find planejamento-1.0.0/wyd-bots -name '*.md'` (2026-11-29) |
+| Arquivos de código | 10 | `find crates/wyd-bots -type f` sem `target/` (2026-11-29): `Cargo.toml`, `Cargo.lock`, `src/lib.rs` e 7 módulos reservados, sem comportamento |
 | Cenários escritos | 0 | nenhum |
 | Testes de carga medidos | 0 | nenhum |
 
@@ -56,7 +63,7 @@ Ele não substitui teste de unidade nem de contrato: é o nível mais alto da pi
 
 `lacunas.md`: `LBOT-01` (ambiente alvo) fechou em 2026-11-23 por resposta do dono (`Q-BOT-1` = A): CI
 efêmero, com servidor descartável por execução. `LBOT-02` (conta e dado sintéticos) fechou na mesma data
-(`Q-BOT-2` = A): seed declarativo em `crates/wyd-db/seeds/dev.sql`, banco recriado por execução. Segue
+(`Q-BOT-2` = A): seed declarativo em `crates/wyd-db/seeds/dev.sql` (planejado), banco recriado por execução. Segue
 aberta `LBOT-03` (limiar de carga), mas com a **política** fixada em 2026-11-23 por `Q-BOT-3` = A:
 medir no CI efêmero, congelar o valor com data e, ao atingi-lo, parar de subir, drenar e reportar;
 nenhum número antes da medição. `LBOT-04` (o que o bot faz quando o cenário falha — relatório e

@@ -2,7 +2,7 @@
 > Público: quem mantém o `wyd-docs`
 > Dono: equipe do wyd-docs
 > Base: `lacunas.md`; `wyd-docs-1.0.0.md` §9.1; `roadmap-fase-3-para-4.md` §2
-> Revisado em: 2026-11-23
+> Revisado em: 2026-11-29
 
 **Estado:** proposto (2026-11-19)
 
@@ -14,8 +14,9 @@ Esta é a **fonte única da fila** do site. O critério de saída da fase 4 é d
 recontado aqui. As decisões dos sistemas que o site publica estão na
 pauta em `../wyd-ops/docs/pauta-de-decisoes-pendentes.md`; esta fila não as repete.
 
-O total e o censo são de `wyd-docs-1.0.0.md` §9.1: **267 páginas** e **15 `aceito` · 245
-`proposto` · 4 sem linha de estado** (2026-11-22). Item concluído não entra nesta fila: o que fechou em
+O total e o censo são de `wyd-docs-1.0.0.md` §9.1: **277 páginas montadas** e **514
+páginas de documentação** (271 publicadas + 243 de planejamento; 55 `aceito` · 458
+`proposto` · 0 sem linha de estado · 1 fora do censo). Item concluído não entra nesta fila: o que fechou em
 2026-11-19 está em `lacunas.md` §1, `wyd-docs-1.0.0.md` §9/§10 e `docs/planos/metricas.md`.
 
 A fila é ordenada por **ganho de desbloqueio × custo**, não por facilidade. **Dono** diz quem
@@ -56,7 +57,7 @@ cd wyd-docs && py -3 -m gate fast --root ..
 ```
 
 O comando roda os checks nativos — `layout`, `alvos`, `skills`, `lacunas`, `contagens`, `censos`,
-`capacidades`, `hoje` e `workflows` — sobre as fontes de sistema que a montagem publica (`planejamento-1.0.0/<sistema>/docs/**/*.md`, a mesma regra do `preparar.py`) e
+`capacidades`, `hoje` e `workflows` — sobre as fontes de sistema que a montagem publica (`planejamento-1.0.0/<sistema>/docs/**/*.md`, a mesma regra da montagem (`build.py`)) e
 conta `aceito`, `proposto` e sem linha de estado, mais o total de fontes censadas. Ele compara as
 quatro grandezas com `wyd-docs-1.0.0.md` §9.1 — o único dono do número — e sai com `exit 1` quando
 qualquer uma diverge; `exit 2` é leitura impossível (arquivo, pasta ou declaração ausente), não
@@ -101,7 +102,7 @@ com menos decisão nova.
 | 5 | **Fechar a aritmética do DDL no plano** — conferir a fonte única | `planejamento-1.0.0/wyd-db/plano-migrations.md` §3; `migrations-checklist.md` §4 | Plano e checklist são os donos do escopo e do estado; consultar essas fontes, sem reproduzir aqui suas contagens | Conferência de consistência; nenhum DDL muda | Evita manter ou propagar somas históricas neste anexo |
 | 6 | **Fechar a narrativa de `0005`** — retirar “o arquivo não fecha” e a tabela de decisões pendentes | `planejamento-1.0.0/wyd-db/ddl-confirmado.md` §5.2 | `0005` passa a ser lido como 5 tabelas fechadas; a tabela `A17`/`M16` deixa de dizer que o bloco ainda pode mudar; nenhum DDL muda | A decisão já está tomada e o DDL já está no mesmo §5.2; é remover a contradição local | Alinha o documento de DDL ao estado `pronta` que o checklist e o plano já usam |
 | 7 | **Limpar as duas referências históricas** — `A10` sem motivo e `M16`/`0005` parcial | `planejamento-1.0.0/wyd-db/lacunas.md` §1 (linha histórica de `A10`) e §2.3 (nota de `M16`) | A linha de `A10` deixa de dizer “sem `released_reason`”; a nota de `M16` deixa de dizer que `0005` é `parcial`; a decisão revisada e a tabela de 5 tabelas passam a ser a única leitura | Duas correções pontuais, sem tocar em DDL nem em contagem | Fecha a consistência `A10`/`A14` e evita que uma página nova copie o estado antigo |
-| 8 | **Política de retenção em página própria** — materializar `M22` | `planejamento-1.0.0/wyd-db/docs/arquitetura/retencao-e-capacidade.md` (novo), com as três referências a `M22` já corrigidas: `docs/arquitetura/integridade-e-constraints.md`, `docs/dicionario-dados/dominio-acesso.md` e `docs/guia-desenvolvedor/como-adicionar-tabela.md` | Política operacional explícita: `portal.person_session` 30 dias após `expires_at`; `game.session` 365 dias após `released_at`; `ops.audit_log` 730 dias, append-only. Não cria tabela, coluna ou índice; os índices de reaper já estão em `ddl-confirmado.md` §4/§5.5 | Os três prazos já foram decididos em `M22`; a página só reúne a decisão, os índices existentes e o efeito de backup/purge | Destrava a rotina de operação e backup; a leitura de `M22` como decisão aberta já foi removida |
+| 8 | **Política de retenção em página própria** — materializar `M22` | `wyd-docs/docs/sistemas/wyd-db/arquitetura/retencao-e-capacidade.md` (novo), com as três referências a `M22` já corrigidas: `docs/arquitetura/integridade-e-constraints.md`, `docs/dicionario-dados/dominio-acesso.md` e `docs/guia-desenvolvedor/como-adicionar-tabela.md` | Política operacional explícita: `portal.person_session` 30 dias após `expires_at`; `game.session` 365 dias após `released_at`; `ops.audit_log` 730 dias, append-only. Não cria tabela, coluna ou índice; os índices de reaper já estão em `ddl-confirmado.md` §4/§5.5 | Os três prazos já foram decididos em `M22`; a página só reúne a decisão, os índices existentes e o efeito de backup/purge | Destrava a rotina de operação e backup; a leitura de `M22` como decisão aberta já foi removida |
 
 ### 5.2 Recomendação de primeira execução
 
@@ -169,7 +170,7 @@ As duas não esperam palavra do usuário: em `LPRT-03` e `LPRT-06` a parte decid
 pesquisa; o usuário fornece o cliente e o ambiente, não uma resposta. O processo de captura é o de
 `LPRT-10` — datada, anonimizada, `G-<familia>-<nn>` em `tests/golden/`, origem registrada e segunda
 leitura antes de aceitar. O procedimento operacional das duas — o que capturar, como anonimizar e a
-ficha de origem — está em `planejamento-1.0.0/wyd-protocol/docs/goldens/como-capturar.md`.
+ficha de origem — está em `wyd-docs/docs/sistemas/wyd-protocol/goldens/como-capturar.md`.
 
 | ID | O que já está decidido (não reabrir) | O que a captura precisa medir | Fecha quando | Enquanto não houver captura |
 |---|---|---|---|---|

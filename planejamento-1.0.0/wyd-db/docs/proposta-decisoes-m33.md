@@ -41,10 +41,10 @@ onda); número ou fórmula de `metricas.md` (`M20`); retenção (`M22`), fila (`
 | estados de página definidos | 4 (`proposto`, `aceito`, `substituído`, `retirado`); "página sem essa linha é rascunho" | `docs/convencoes.md` §Estados |
 | estados usados pelo checklist | 5 (`pronta`, `aguardando aprovação`, `bloqueada`, `parcial`, `concluída`); **nenhum é `aceito`** | `migrations-checklist.md` §1 |
 | itens que §10 exige para `aceito` | 11; o item 10 pede `index.md` da pasta, e a metade de `planos/metricas.md` está suspensa por `Q-M33-3` | `wyd-db-1.0.0.md` §10 |
-| `planos/metricas.md` | **não escrito** | `docs/planos/index.md` |
+| `planos/metricas.md` | **escrito em 2026-11-29** | `docs/planos/index.md` |
 | `migrations/index.md` | **existe** (criado em 2026-11-23); era a 5ª onda de §11 | `migrations/index.md`; `wyd-db-1.0.0.md` §11 |
 | `serie-e-regras.md` | 5ª onda, fora da M33 | `wyd-db-1.0.0.md` §11 |
-| páginas aceitas hoje | **1 de 28 escritas** | as duas linhas acima |
+| páginas aceitas | **1 de 28** na medição de 2026-11-23; **86** em 2026-11-29 (gate `censos`) | as duas linhas acima |
 | DDL e índices de banco | **não tocados** por esta rodada | `migrations/` é documentação; nenhum `CREATE INDEX` entra |
 
 **Não há volume, prazo ou métrica a estimar nesta rodada.** As grandezas são contagens de arquivo, e
@@ -57,7 +57,7 @@ a única data em jogo é a de atribuição do estado. `M20` proíbe número medi
 |---|---|---|---|
 | toda página carrega linha de estado | 4 estados; sem a linha, a página é rascunho | `docs/convencoes.md` §Estados | a M33 decide **se `migrations/` é exceção**, não se a regra existe |
 | página não aprovada é `proposto` | sem "sim" do dono não há `aceito` | `AGENTS.md` §5, item 3 | a M33 decide **quando** aplicar a linha, não qual estado |
-| `metricas.md` só depois da série | número medido, dono único `M20` | `lacunas.md` `M20` | a M33 não escreve `metricas.md`; decide o que fazer com o item 10 enquanto ele falta |
+| `metricas.md` só depois da série, na decisão de 2026-11-23 | número medido, dono único `M20` | `lacunas.md` `M20` | a M33 não escreveu `metricas.md`; decidiu o item 10 enquanto ela faltava (escrita em 2026-11-29) |
 | `index.md` é exigido pelo item 10 | a página precisa estar linkada no índice da pasta | `wyd-db-1.0.0.md` §10 | a M33 decide **quando** criar o índice, não se ele é exigido |
 | `serie-e-regras.md` é da 5ª onda | fora das 34 páginas e da M33 | `wyd-db-1.0.0.md` §11 | não entra nesta rodada |
 | página antes da migration | `AGENTS.md` §5, item 1 | `AGENTS.md` §5, item 1 | a M33 decide **como a onda A percorre** as 34, não se o critério é por página |
@@ -118,8 +118,8 @@ mudança, e nenhuma página vira `aceito` por isso. **Fontes:** `docs/convencoes
 
 **Medido.** O item 10 mistura duas condições: "linkada no `index.md` da pasta" (navegação, objeto de
 `Q-M33-4`) e "contabilizada em `planos/metricas.md`" (medição, impossível hoje). `M20` reservou
-`metricas.md` ao número medido e ele só existe depois da série; `planos/metricas.md` está listado como
-"não escrito". Com §5.1 exigindo página `aceita` antes da migration, o impasse é circular: a série não
+`metricas.md` ao número medido e ele só existe depois da série; `planos/metricas.md` estava listado como
+"não escrito" na data desta decisão e foi escrito em 2026-11-29. Com §5.1 exigindo página `aceita` antes da migration, o impasse é circular: a série não
 começa sem páginas aceitas; as páginas não são aceitas sem `metricas.md`; e `metricas.md` mede a
 série.
 

@@ -3,13 +3,15 @@
 > Pergunta: "o que o patch entrega e quem aprova a segunda leitura da captura?"
 > Público: frente `wyd-client`, `wyd-protocol`, QA e `wyd-launcher`
 > Dono: equipe do `wyd-client`
-> Base: `lacunas.md` (`LCLI-01`–`LCLI-05`); `registro-do-cliente.md`; `docs/index.md`;
+> Base: `lacunas.md` (`LCLI-01`–`LCLI-07`); `registro-do-cliente.md`; `docs/index.md`;
 > `wyd-1.0.0.md` §7.1, §7.3 (X11, X12) e §7.6; `AGENTS.md` §5, itens 6 e 7, e §8
-> Revisado em: 2026-11-23
+> Revisado em: 2026-11-29
 
 **Estado:** proposto (2026-11-23). `Q-CLI-3` foi respondida (= A) e o nome do QA foi definido em
-2026-11-23; `Q-CLI-2` continua aberta. `LCLI-01` é a mesma decisão de `LPRT-09` e não é duplicada;
-`LCLI-04` já foi decidida. As políticas de `Q-IP-3`–`Q-IP-6` e o pedido externo de `Q-IP-1`/`Q-IP-2`
+2026-11-23; `Q-CLI-2` foi respondida em 2026-11-25 (A) e `LCLI-02` **fechou** com lista medida,
+manifesto e verificador. `LCLI-01` é a mesma decisão de `LPRT-09` e não é duplicada; `LCLI-04` já foi
+decidida. `LCLI-03`, `LCLI-05`, `LCLI-06` e `LCLI-07` seguem bloqueadas (as duas últimas desde
+2026-11-27, à espera do enum do motor/servidor, e são os itens 12 e 13 da pauta). As políticas de `Q-IP-3`–`Q-IP-6` e o pedido externo de `Q-IP-1`/`Q-IP-2`
 estão registrados na página própria; o inventário item a item e o pacote do pedido existem, mas o pedido
 não foi enviado; `LCLI-05` continua `proposta`. Nada foi aplicado. O hash e o tamanho citados são
 **medições** do registro e do inventário; nenhum outro número é medição.
@@ -30,13 +32,13 @@ hospedagem (`wyd-ops`).
 
 | Fato | Medição | Fonte |
 |---|---|---|
-| lacunas do sistema | **5**: 2 abertas, 1 proposta (`LCLI-05`), 2 fechadas (`LCLI-04`, `LCLI-01`) | `lacunas.md` §1 |
+| lacunas do sistema | **7** em 2026-11-29: 3 fechadas (`LCLI-01`, `LCLI-02`, `LCLI-04`) e 4 bloqueadas (`LCLI-03`, `LCLI-05`, `LCLI-06`, `LCLI-07`) | `lacunas.md` §2 |
 | build-alvo | **decidido em 2026-11-23** (`Q-PRT-1`/`LPRT-09`): cliente 7662, versão + SHA-256 | `registro-do-cliente.md` §4 |
 | tamanho de `WYD.exe` | **2.347.008 bytes** | `registro-do-cliente.md` |
 | hash de `WYD.exe` | SHA-256 completo medido em 2026-11-22; promovido a identidade do alvo em 2026-11-23 | idem |
-| arquivos do cliente versionados no git | **0** — só `wyd-client/tools/.gitkeep` | `registro-do-cliente.md` §3 |
-| capturas existentes | **0** | `docs/index.md` |
-| código do cliente | **0** | `lacunas.md`; `AGENTS.md` §5, item 6 |
+| arquivos do cliente versionados no git | **0** de conteúdo — `tools/.gitkeep` é o único arquivo (1 em `git ls-files`, 2026-11-29) | `registro-do-cliente.md` §3 |
+| capturas existentes | **0** (2026-11-29; a tentativa de 2026-11-26 não conectou) | `docs/index.md` |
+| código do cliente | **0** — não há crate nem `tools/` implementado (2026-11-29) | `lacunas.md`; `AGENTS.md` §5, item 6 |
 
 ## 3. Já decidido — não reabrir
 

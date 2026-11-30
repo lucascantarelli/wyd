@@ -8,7 +8,7 @@
 
 **Estado:** proposto (2026-11-26; contrato de skills verificado; guia de uso em 2026-11-28; cobertura
 de declaração medida em 2026-11-29). Planejamento; nenhuma skill ou integração de produção foi
-alterada. A verificação automatizada do contrato está em `wyd-docs/tests/test_skill_contract.py`; o
+alterada. A verificação automatizada do contrato está em `wyd-ops/tests/test_skill_contract.py`; o
 passo a passo de carga, uso e registro está em `ia-e-skills.md` §4.
 
 ## 1. Escopo e dono
@@ -83,7 +83,7 @@ As três que estavam sem carregador (`levantar-requisito`, `planejar-onda` e
 `provisionar-dados-de-teste`) passam a ter dono de carga na tabela acima; nenhuma skill fica sem
 caminho até o agente.
 
-A classificação é conferida pelo gate `skills` desde 2026-11-29 (`wyd-docs/gate/checks/skills.py`,
+A classificação é conferida pelo gate `skills` desde 2026-11-29 (`wyd-ops/src/wyd_ops/gate/checks/skills.py`,
 `recursos_internos`), contra três direções: a §3 do template igual aos quatro formulários, esta
 tabela igual ao disco — nome classificado existe em `.agents/skills/`, skill de disco fora da lista
 fechada está na tabela — todo carregador nomeado existindo em disco ou na lista fechada, e **o
@@ -182,7 +182,7 @@ servidor e formato do registro no PR em `ia-e-skills.md` §4.2–§4.4.
 2. **Integração externa no código** — hoje nenhuma é usada.
    - Opções: A) manter nenhuma; B) notificação via GitHub/Slack; C) integração de monitoramento.
    - Recomendação: A até existir necessidade; B/C com decisão registrada.
-3. **Verificação automatizada de skill-loading** — **C implementado em 2026-11-26** para o contrato verificável: o gate `skills` lê a lista da §3 do template, compara com o campo `skill_principal` dos quatro formulários nas duas direções e usa esses nomes para validar as páginas; `wyd-docs/tests/test_skill_contract.py` cobre o contrato e as skills em disco; o carregamento em si continua sendo ato do agente e é cobrado pelo checklist do PR.
+3. **Verificação automatizada de skill-loading** — **C implementado em 2026-11-26** para o contrato verificável: o gate `skills` lê a lista da §3 do template, compara com o campo `skill_principal` dos quatro formulários nas duas direções e usa esses nomes para validar as páginas; `wyd-docs/tests/test_skill_contract.py` (hoje `wyd-ops/tests/test_skill_contract.py`) cobre o contrato e as skills em disco; o carregamento em si continua sendo ato do agente e é cobrado pelo checklist do PR.
    - Opções: A) manter revisão humana; B) checklist no PR; C) teste de template.
    - Recomendação: B + C; C já cobre a lista e os formulários, B cobre a execução.
 

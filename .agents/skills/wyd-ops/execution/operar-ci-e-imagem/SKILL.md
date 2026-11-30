@@ -12,7 +12,7 @@ description: Mexe em workflow, action composta, imagem GHCR ou rollback do WYD s
 
 ## Pré-requisitos
 
-- `planejamento-1.0.0/wyd-ops/docs/devops/index.md` (estado real do CI).
+- `wyd-docs/docs/sistemas/wyd-ops/devops/index.md` (estado real do CI).
 - `ADR-OPS-0010` (camada única de gate) e `plano-imagem-e-compose-do-site.md`.
 
 ## Passos
@@ -34,7 +34,7 @@ description: Mexe em workflow, action composta, imagem GHCR ou rollback do WYD s
 ## Como verificar
 
 ```bash
-make gate-fast                                    # layout, alvos, capacidades, skills, lacunas, contagens, censos, hoje, workflows — sem Docker
+make gate-fast                                    # layout, alvos, caminhos, capacidades, skills, lacunas, contagens, censos, hoje, workflows — sem Docker
 gh run list --workflow=ci.yml --limit 3           # actionlint roda aqui, no job `workflow-lint`
 gh run list --workflow=images.yml --limit 3
 curl -sI http://127.0.0.1:8080/ | head -1         # após subir a tag

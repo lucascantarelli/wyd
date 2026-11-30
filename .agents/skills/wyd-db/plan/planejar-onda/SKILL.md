@@ -14,8 +14,8 @@ Não use para uma issue isolada: ela já cabe em `executar-issue`, a skill comum
 
 ## Pré-requisitos
 
-- `planejamento-1.0.0/wyd-db/docs/roadmap/` e `docs/roadmap/fases.md` lidos (ordem, risco e regra de
-  fatiamento são deles).
+- `planejamento-1.0.0/wyd-db/docs/roadmap/` e `planejamento-1.0.0/wyd-db/docs/roadmap/fases.md`
+  lidos (ordem, risco e regra de fatiamento são deles).
 - Lista do que já existe: `ls` no diretório real, não a lembrança.
 
 ## Passos

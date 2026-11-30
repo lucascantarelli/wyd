@@ -17,6 +17,8 @@
 | E2E | (n/a) | — | — |
 | Propriedade | (n/a) | — | — |
 
+**Medido em 2026-11-29:** o alvo de contrato existe — `wyd-ops/tests/fixtures.py`, com `test_gate.py` e `test_skill_contract.py` na mesma pasta; os alvos `tests/sistema/` citados na tabela continuam planejados e não têm arquivo.
+
 ## O que cada teste precisa provar
 
 1. **Montagem:** preserva caminho relativo; não publica conteúdo interno.
@@ -33,7 +35,7 @@
 
 ## Isolamento
 
-- Testes Python com `unittest`; `make gate`/`gate.sh` os executa antes do `gate full`, e `make test-gate` é o atalho isolado. Container Linux por build.
+- Testes Python com `unittest`; `make gate` os executa antes do `gate full`, e `make test-gate` é o atalho isolado. Container Linux por build.
 - O teste paralelo-vs-sequencial exige `fork`; é executado no Linux e no macOS, e o skip é apenas do Windows (sem `fork`).
 - Fixtures por montagem real; nenhum número inventado.
 - Proibido `sleep` como sincronização.
@@ -42,7 +44,7 @@
 ## Comandos
 
 ```bash
-make gate-fast                 # ciclo curto: layout, alvos, skills, lacunas, contagens, censos, capacidades, hoje, workflows
+make gate-fast                 # ciclo curto: layout, alvos, caminhos, skills, lacunas, contagens, censos, capacidades, hoje, workflows
 make gate                      # testes dos verificadores + build, links e todos os domínios
 make test-gate                 # atalho isolado para os testes de fixture
 cd wyd-docs && python -m gate fast --json
@@ -50,11 +52,11 @@ cd wyd-docs && python -m gate fast --json
 
 ## CI, cobertura e monitoramento
 
-- **CI:** `make gate` e o job `gate-docs` de `.github/workflows/ci.yml` rodam os testes dos verificadores, build, links, âncoras, contagem e censo; falha em qualquer um reprova o PR. O job chama `wyd-docs/gate.sh`, que é o mesmo ponto do container.
+- **CI:** `make gate` e o job `gate-docs` de `.github/workflows/ci.yml` rodam os testes dos verificadores, build, links, âncoras, contagem e censo; falha em qualquer um reprova o PR. O job chama `uv run --frozen wyd-ops gate full`, que é o mesmo ponto do container.
 - **Cobertura:** A cobertura é de página, link, âncora e censo; o total e o censo vigentes são os de `wyd-docs-1.0.0.md` §9.1, não repetidos aqui. Não há percentual de linha para o site.
 - **Monitoramento:** Duração do build, páginas publicadas, fontes fora do censo, link quebrado e status da publicação. O gate já falha em link, âncora, contagem e censo; não há SLO de disponibilidade antes de existir deploy.
 - **Critério verificável:** o comando de teste e o gate de documentação exit 0; nenhuma falha é mascarada por `| tail`, `--no-fail-fast` ou `SKIP` silencioso.
 
 ## Critério de saída da `1.0.0`
 
-Build e verificação verdes no CI; publicação automática em `develop`; URL estável; nenhum conteúdo interno no artefato; rollback validado. `LPDOC-01` fechada. `LPDOC-12` (Windows) segue aberto como decisão.
+Build e verificação verdes no CI; publicação automática em `develop`; URL estável; nenhum conteúdo interno no artefato; rollback validado. `LPDOC-01` e `LPDOC-12` fechadas; build Linux/container, Windows fora de escopo.

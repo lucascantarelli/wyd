@@ -24,7 +24,7 @@
   // Medição: 10/10 crates aparecem (IDs `wyd_db`, `wyd_launcher`, ...). Com os
   // 10 linkados, os 6 alvos de integração do launcher não entram no grafo (o
   // signer é dev-dependency e também projeto linkado); causa e contagem em
-  // planejamento-1.0.0/wyd-ops/docs/devops/depuracao-local.md §5.2.
+  // wyd-docs/docs/sistemas/wyd-ops/devops/depuracao-local.md §5.2.
   "rust-analyzer.testExplorer": true,
 
   // Diagnóstico igual ao CI: clippy em todos os alvos (`make lint` usa

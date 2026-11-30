@@ -7,7 +7,7 @@
 > Revisado em: 2026-11-26
 
 **Estado:** aceito (2026-11-26). Convenção de nomes; a transição automática de estado está em
-§2.2. O board e as 121 issues foram medidos em 2026-11-26; novas issues, labels ou views continuam
+§2.2. O board e o inventário de 121 issues foram medidos em 2026-11-26; novas issues, labels ou views continuam
 ato explícito e não são criadas por esta página.
 
 ## 0. Estado medido do repositório (2026-11-26)
@@ -16,7 +16,7 @@ Leitura somente de `lucascantarelli/wyd` pela integração GitHub: branch padrã
 verdadeiro, as **40 issues** `WYDDB-001`–`040` e milestones existentes, incluindo `F7 — migrations e
 evolução` (milestone 13). O repositório é público e tem `develop` como base de merge.
 
-**Atualização de 2026-11-26 — `OPS-05` fechada:** o repositório tem **121 issues abertas** — as 40
+**Atualização de 2026-11-26 — `OPS-05` fechada:** naquela data o repositório tinha **121 issues abertas** — as 40
 `WYDDB`, as **61 fatias** (#129–#189), **10 lacunas** (#190–#199) e as **10 `ADM`** (#208–#217) —, e as
 labels `estado/proposta`, `estado/aceita` e `fase/1`–`fase/6` estão em uso. O board `WYD 1.0.0` nº 10
 tem os **121 itens**, 5 views e os campos `Sistema`, `Status`, `Fase`, `Prioridade` e `Marco`
@@ -103,18 +103,19 @@ A decisão está em `ADR-OPS-0009`, regras 10–12; a prova é `node --test wyd-
 - Criação efetiva de issues/labels/milestones/boards (requer aprovação do usuário).
 - Segredos e deploy (ver `wyd-ops/docs/...`).
 
-## 7. Inventário de issues planejadas (medido em 2026-11-26)
+## 7. Inventário de issues planejadas (medido em 2026-11-26; recontado em 2026-11-29)
 
-O repositório tem **111 páginas de issue** planejadas e **121 issues** no GitHub: as **40**
-`WYDDB-nnn` do `wyd-db`, as **61** por fatia dos 11 sistemas abaixo, as **10** `ADM-nn` do `wyd-admin`
-e as **10** de lacuna (#190–#199), cada uma com estado, dependência, DoD observável e bloco de skills
+Em 2026-11-26, o repositório tinha **111 páginas de issue** planejadas e **121 issues** no GitHub. As
+issues eram as **40** `WYDDB-nnn` do `wyd-db`, as **61** por fatia dos 11 sistemas abaixo, as **10**
+`ADM-nn` do `wyd-admin` e as **10** de lacuna (#190–#199), cada uma com estado, dependência, DoD
+observável e bloco de skills
 (`skill_principal` + `skills_complementares`) na lista fechada do
 `planejamento-1.0.0/wyd-ops/docs/planos/template-de-issue.md` §3.
 
 | Sistema | Chave | Páginas |
 |---|---:|---:|
 | `wyd-bots` | `WYDBOT-F<n>` | 4 |
-| `wyd-client` | `WYDCLI-F<n>` | 3 |
+| `wyd-client` | `WYDCLI-F<n>` | 4 |
 | `wyd-core` | `WYDCORE-F<n>` | 5 |
 | `wyd-docs` | `WYDDOC-F<n>` | 4 |
 | `wyd-launcher` | `WYDLCH-F<n>` | 4 |
@@ -126,15 +127,26 @@ e as **10** de lacuna (#190–#199), cada uma com estado, dependência, DoD obse
 | `wyd-sim` | `WYDSIM-F<n>` | 4 |
 | `wyd-admin` | `ADM-nn` | 10 |
 | `wyd-db` | `WYDDB-nnn` | 40 |
-| **Total** | — | **111** |
+| **Total** | — | **112** |
+
+`crates/wyd-ops-signer` é um componente do `wyd-ops` (assinatura do manifesto do launcher), não um
+14º sistema: não tem páginas de issue próprias; seu contrato e seu estado são citados no plano e nos
+ADRs do `wyd-ops`.
 
 A chave por fatia (`WYDBOT-F0`, `WYDPRT-0.1.0`) não antecipa número: `WYDDB-nnn` já é sequencial e
-criado; os demais recebem o número na criação da issue. Das **111** páginas planejadas, **111** estão
-no GitHub: as **40** `WYDDB`, as **61** fatias #129–#189 e as **10** `ADM-nn` #208–#217. Além delas,
-**10** issues de lacuna (#190–#199) existem e não fazem parte do inventário de fatias. Cada issue
+criado; os demais recebem o número na criação da issue. Das **112** páginas planejadas, **112** estão
+no GitHub: as **40** `WYDDB`, as **62** fatias (#129–#189 e a #230, `WYDCLI-F3`) e as **10** `ADM-nn`
+#208–#217. Além delas, **10** issues de lacuna (#190–#199) existem e não fazem parte do inventário de
+fatias. Cada issue
 criada nasceu com `area/<sistema>`, `estado/proposta` e `fase/<n>` (quando a página tem fase),
 documento de origem com link para `develop`, `**Gate de verificação:**`, DoD observável e o bloco `## Skills`. O board
 nº 10 tem os 121 itens, com `Sistema`, `Status`, `Fase`, `Prioridade` e `Marco` preenchidos.
+
+**Atualização de 2026-11-29 (`V`).** O repositório tem **122 issues** — 117 abertas e 5 fechadas —, e o
+inventário de páginas passou a **112**: a fatia `WYDCLI-F3` foi aberta como issue
+[#230](https://github.com/lucascantarelli/wyd/issues/230) em 2026-11-27, depois do lote de 2026-11-26, e é
+a 62ª fatia. O board continua com **121 itens**: a #230 é a única issue aberta fora dele. Importar issue no
+board é ato separado do dono (`OPS-05`), não consequência da criação da issue.
 
 ## 8. Mapeamento determinístico issue → board (2026-11-26)
 

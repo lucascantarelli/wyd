@@ -4,7 +4,7 @@
 > Base: `wyd-docs-1.0.0.md` §1, §3, §7, §10; `wyd-portal/docs/specs/requisitos.md` (molde, não conteúdo)
 > Revisado em: 2026-11-25
 
-**Estado:** proposto (2026-11-25). Requisitos derivados do plano diretor; `LPDOC-01` fechada, `LPDOC-12` aberta.
+**Estado:** proposto (2026-11-25). Requisitos derivados do plano diretor; `LPDOC-01` e `LPDOC-12` fechadas em 2026-11-19.
 
 Requisito sem critério de aceitação é intenção. Numeração `RF-DOC-nnn` (funcional) e `RNF-DOC-nnn` (não funcional).
 

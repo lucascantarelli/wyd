@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # Sentinela de imagem-base: compara o digest pinado em Dockerfile/Compose com o digest
-# que a tag aponta hoje no registro. O `check-pins.sh` prova que existe pin; ele não prova
+# que a tag aponta hoje no registro. O domínio `pinos` do gate prova que existe pin; ele não prova
 # que o pin ainda é o da tag — digest pinado envelhece em silêncio, e o Dependabot não
 # alerta CVE em imagem de Dockerfile.
 #

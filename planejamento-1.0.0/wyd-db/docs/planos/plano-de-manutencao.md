@@ -92,7 +92,7 @@ ambiente; o nome da variável é de `configuracao.md`.
   o que falhou e o que mudou de volume. Essa página é dona do histórico de entrega; a rotina só escreve a
   linha do mês.
 - **Nunca:** contagem de página, número de tabela ou métrica de planejamento. Esses são de
-  `planos/metricas.md` (bloqueada por `M20`).
+  [`planos/metricas.md`](metricas.md); volume e latência seguem não medidos (`M20`).
 
 ## 6. O que este plano não faz
 

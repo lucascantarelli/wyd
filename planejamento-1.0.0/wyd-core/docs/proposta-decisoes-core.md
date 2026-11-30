@@ -6,7 +6,7 @@
 > Dono: equipe do `wyd-core`
 > Base: `lacunas.md` (`LCORE-01`–`LCORE-04`); `docs/index.md`; `wyd-core-1.0.0.md` §1–§6;
 > `wyd-1.0.0.md` §1.5, §7.1, §7.3 (X5, X6) e §7.6; `AGENTS.md` §5, item 8 e §8
-> Revisado em: 2026-11-23
+> Revisado em: 2026-11-29
 
 **Estado:** proposto (2026-11-23). **Quatro perguntas respondidas** em 2026-11-23; nenhuma pergunta
 aberta. A fronteira `core` × `sim` e a fronteira de persistência têm regra verificável e prova definida.
@@ -28,7 +28,7 @@ socket (`wyd-net`), processo/canal (`wyd-server`).
 |---|---|---|
 | lacunas do sistema | **0 abertas, 0 propostas, 4 fechadas** (`LCORE-01`–`LCORE-04`) | `lacunas.md` §1 |
 | catálogo funcional | **não existe**; cobertura "não medido" | `wyd-1.0.0.md` §1.5 |
-| arquivos de código | **0** (só `.gitkeep`) | `wyd-core-1.0.0.md` §4 |
+| arquivos de código | **0** em 2026-11-23; **12** em 2026-11-29 (esqueleto, sem comportamento) | `wyd-core-1.0.0.md` §4 |
 | testes | **0** | `wyd-1.0.0.md` §7.6 |
 | contratos herdados | payload tipado (`LPRT-18`), ordem (`LPRT-12`), controle (`LAC-ADM-03`) | `docs/index.md` |
 

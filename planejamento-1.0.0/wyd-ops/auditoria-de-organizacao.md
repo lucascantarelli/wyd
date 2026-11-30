@@ -87,7 +87,7 @@ A tabela abaixo não repete o checklist fechado em §2. Ela lista o que ainda fa
 
 | Ordem sugerida | Sistema | Ação | Por que primeiro |
 |---:|---|---|---|
-| 1 | `wyd-db` | fechar o aceite editorial dos 138 atos e revisar os seeds bloqueados | é o piloto e o foco D-01 |
+| 1 | `wyd-db` | fechar o aceite editorial dos 140 atos e revisar os seeds bloqueados | é o piloto e o foco D-01 |
 | 2 | `wyd-server`/`wyd-protocol` | concluir A1, captura e peer; fechar `LPRT-03`/`LPRT-06` | destrava o fio e o runtime |
 | 3 | `wyd-net`/`wyd-bots` | executar `docs/planos/medicoes-lnet-01-lbot-03.md` e congelar os valores | as políticas estão decididas; falta medição |
 | 4 | `wyd-core`/`wyd-sim` | escrever o catálogo do primeiro domínio e as fórmulas/fixtures | a onda jogável depende das regras |
@@ -148,7 +148,9 @@ Tentei executar as duas capturas e o ambiente não as comporta; o bloqueio está
 
 - o procedimento (`wyd-protocol/docs/goldens/como-capturar.md` §2, regra 8) exige `ECAP` + `PEER-A1`
   locais, e nenhum dos dois existe — `crates/wyd-server`, `crates/wyd-protocol` e `crates/wyd-net`
-  contêm só `.gitkeep` (0 `Cargo.toml`, 0 `src`) e `wyd-client/tools/` não existe;
+  contêm só `.gitkeep` (0 `Cargo.toml`, 0 `src`) e `wyd-client/tools/` não existe — estado medido em
+  2026-11-25; em 2026-11-29 os três crates têm `Cargo.toml` e esqueleto, e nenhum tem `ECAP` nem `PEER-A1`
+  (o bloqueio de §8.2 segue de pé, por ausência de endpoint operado);
 - sem endpoint operado, o cliente 7662 não tem para onde conectar: captura de handshake exige um peer do
   outro lado do socket, e é justamente o handshake que se quer medir (`registro-do-cliente.md` §7);
 - `LPRT-06` depende do mesmo endpoint mais um personagem sintético criado em servidor, que também não

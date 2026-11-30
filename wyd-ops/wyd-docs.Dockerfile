@@ -1,11 +1,12 @@
-# Imagem do site de planejamento (MkDocs 2.0).
+# Imagem do site (MkDocs 2.0).
 #
 # Mora no `wyd-ops/` porque o `wyd-ops` é o dono das imagens (CI, imagem, deploy).
 # Construída pelo CI no job `imagem-docs` de .github/workflows/ci.yml e consumida por docker-compose.yml.
 # Dono da decisão: planejamento-1.0.0/wyd-ops/plano-imagem-e-compose-do-site.md
 #
-# Contexto de build é a raiz do repositório: o `preparar.py` lê `planejamento-1.0.0/` e
-# o gate confere evidência em `AGENTS.md`, `crates/`, `.github/`, `.agents/` e scripts.
+# Contexto de build é a raiz do repositório: o gate confere evidência em `AGENTS.md`,
+# `crates/`, `.github/`, `.agents/` e scripts, e a montagem publica as páginas de
+# `wyd-docs/docs/` e de `planejamento-1.0.0/<sistema>/docs/`.
 # Use a raiz como diretório de trabalho, não o diretório deste arquivo.
 #
 # Uso local (mesmo comando do CI):
@@ -16,27 +17,30 @@
 # Índice multi-arquitetura fixado por digest; Dependabot Docker atualiza a referência.
 FROM python:3.15-slim@sha256:08a4c22c92b79ec821a7ad49768480039ee5b7accac3955228e75366e30abc8e AS gate
 
+ENV PIP_DISABLE_PIP_VERSION_CHECK=1 \
+    UV_LINK_MODE=copy
+
 WORKDIR /app
 
-# Camada de dependência isolada: só é refeita quando requirements.txt muda.
-COPY wyd-docs/requirements.txt wyd-docs/requirements.txt
-RUN pip install --no-cache-dir --disable-pip-version-check -r wyd-docs/requirements.txt
+# O uv entra por pip com versão fixa: não há action nem imagem extra, e o
+# `uv.lock` de `wyd-ops/` é a única fonte de versões.
+RUN pip install --no-cache-dir "uv==0.11.26"
 
-# Fontes e evidência: `preparar.py` lê `planejamento-1.0.0/<sistema>/docs/`; o gate de
-# lacunas confere citações em `AGENTS.md`, `crates/`, `.github/`, `.agents/` e scripts.
-# O `.dockerignore` exclui só o que é grande e não é evidência (cliente e legado).
+# Fontes e evidência: o gate de lacunas confere citações em `AGENTS.md`, `crates/`,
+# `.github/`, `.agents/` e scripts. O `.dockerignore` exclui só o que é grande e não
+# é evidência (cliente e legado).
 COPY . .
 
-WORKDIR /app/wyd-docs
+WORKDIR /app/wyd-ops
+RUN uv sync --frozen
 
 # --- estágio 1: build -------------------------------------------------------
 # Reusa exatamente as dependências e fontes do alvo gate; montagem e build só ocorrem aqui.
 FROM gate AS build
 
 # Se o MkDocs reprovar o build, a imagem não é produzida.
-RUN python preparar.py \
- && mkdocs build --dir .build/docs --output site \
- && rm -rf .build __pycache__
+RUN uv run --frozen wyd-ops docs build --root /app \
+ && rm -rf /app/wyd-docs/.build
 
 # --- estágio 2: runtime -----------------------------------------------------
 # Só o site estático, sem pip, sem fontes e sem cache de build.

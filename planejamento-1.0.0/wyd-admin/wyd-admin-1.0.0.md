@@ -2,10 +2,17 @@
 > Público: Produto, arquitetura e equipe do wyd-admin
 > Dono: equipe do wyd-admin
 > Base: árvore em `planejamento-1.0.0/wyd-admin/`; `wyd-portal/docs/arquitetura/fronteira.md` §3; `AGENTS.md` §6
-> Revisado em: 2026-11-22
+> Revisado em: 2026-11-29
+>
+> Estado do conjunto: [`status-planejamento.md`](../status-planejamento.md) · decisões do dono:
+> [`pauta-de-decisoes-pendentes.md`](../wyd-ops/docs/pauta-de-decisoes-pendentes.md) · inventário de
+> issues: [`github-mapping.md`](../wyd-ops/docs/github-mapping.md) · lacunas: [`lacunas.md`](lacunas.md)
+> (`V`, 2026-11-29).
 
 **Estado:** proposto (2026-11-21); custódia de item do mercado acrescentada em 2026-11-22. Planejamento
-aberto, **nenhum código escrito**; as 10 fatias foram publicadas como issues #208–#217 e estão no board `WYD 1.0.0`.
+aberto; o crate existe como **esqueleto** (`crates/wyd-admin`, com `/health` e `/ready` em `src/http/mod.rs`),
+sem comportamento de domínio; as 10 fatias foram publicadas como issues #208–#217 e estão no board
+`WYD 1.0.0` (`V`, 2026-11-29).
 
 ## 1. Escopo da `1.0.0`
 
@@ -20,18 +27,18 @@ A direção está decidida (`LAC-POR-01`, 2026-11-20); a **forma** do contrato �
 
 ## 2. Métricas do planejamento
 
-| Medida | Valor | Fonte (`V`, 2026-11-21) |
+| Medida | Valor | Fonte (`V`, 2026-11-21; páginas recontadas em 2026-11-29) |
 |---|---:|---|
-| Páginas em `docs/` | 20 | `find docs -name '*.md'` (`V`, 2026-11-26) |
-| Páginas com cabeçalho de 5 campos | 20 | `grep -rl '^> Pergunta:' docs` (`V`, 2026-11-26) |
+| Páginas de documentação (site + planejamento) | 25 | `find wyd-docs/docs/sistemas/wyd-admin planejamento-1.0.0/wyd-admin/docs -name '*.md' \| wc -l` (`V`, 2026-11-30) |
+| Páginas com cabeçalho de 5 campos | 25 | `grep -rl '^> Pergunta:' wyd-docs/docs/sistemas/wyd-admin planejamento-1.0.0/wyd-admin/docs` (`V`, 2026-11-30) |
 | Requisitos funcionais | 15 | `docs/specs/requisitos.md` (11 de 2026-11-21 + 4 de custódia) |
 | Regras de negócio | 8 | idem |
 | Requisitos não funcionais | 5 | idem |
 | Rotas no contrato | 14 | 7 de ação de staff + 4 de custódia + `health`, `ready`, `actions/{key}` |
 | Fatias de roadmap | 10 | `docs/roadmap/roadmap.md` e as 10 páginas `WYDADM-nn` |
 | Lacunas abertas | 0 | `lacunas.md` §Fechadas: as sete fecharam (`01` e `05` em 2026-11-21; `02`, `03`, `04`, `06` e `07` em 2026-11-22) |
-| Arquivos de código | 0 | `find src tests -type f` (só `.gitkeep`) |
-| Issues criadas | 0 | nenhuma ação no GitHub |
+| Arquivos de código | 10 | `find crates/wyd-admin -type f` sem `target/` (2026-11-29): `Cargo.toml`, `Cargo.lock`, `src/lib.rs`, `src/main.rs` e 6 módulos reservados |
+| Issues no GitHub | 10 abertas | `gh issue list --label area/wyd-admin --state all`, 2026-11-29 (10 abertas, 0 fechadas); #208–#217 |
 
 ## 3. O que está pronto para revisão
 
@@ -49,9 +56,9 @@ A direção está decidida (`LAC-POR-01`, 2026-11-20); a **forma** do contrato �
 ## 4. Gates
 
 ```bash
-grep -rL '^> Pergunta:' planejamento-1.0.0/wyd-admin/docs --include='*.md'   # vazio
+grep -rL '^> Pergunta:' wyd-docs/docs/sistemas/wyd-admin --include='*.md'   # vazio
 find planejamento-1.0.0/wyd-admin -type f \( -name '*.rs' -o -name '*.sql' -o -name '*.ts' \)  # vazio
-cd wyd-docs && python preparar.py && mkdocs build --dir .build/docs --output site && python -m gate check links
+uv run --project wyd-ops wyd-ops docs build && uv run --project wyd-ops wyd-ops gate full
 ```
 
 O gate do site inclui o `wyd-admin` no `SISTEMAS`; link relativo quebrado reprova.
@@ -71,6 +78,7 @@ em **34 arquivos e 109 tabelas**.
 
 ## 6. Próximo passo
 
-Revisão do contrato por quem consome (BFF do portal) e, aprovado, o começo do código por `ADM-01`
-(esqueleto e saúde) e `ADM-02` (autenticação, papel mínimo e `trace_id`), que não dependem de mais
-ninguém. Nenhuma issue é aberta sem pedido explícito.
+Revisão do contrato por quem consome (BFF do portal) e, aprovado, a conclusão de `ADM-01` (o esqueleto e
+as sondas já existem; faltam o teste de contrato de saúde e o `503` com banco parado) e o começo de
+`ADM-02` (autenticação, papel mínimo e `trace_id`), que não dependem de mais ninguém. Nenhuma issue é
+aberta sem pedido explícito.

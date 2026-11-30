@@ -9,7 +9,7 @@
 # Runner de migrations da 1.0.0 — desenho
 
 Este documento define o módulo `crates/wyd-db/src/migrate/` **do zero**. Nenhuma decisão aqui vem do
-runner herdado, de `crates/wyd-db/src/migrate.rs` ou de qualquer comportamento observado antes da
+runner herdado, de `crates/wyd-db/src/migrate.rs` — que não existe mais — ou de qualquer comportamento observado antes da
 série 1.0.0: o que existir de coincidência é coincidência de problema, não herança de desenho. A
 referência de onde cada regra nasce é o campo `Base:` acima.
 

@@ -124,7 +124,7 @@ todos estão citados em `wyd-1.0.0.md` §7.3 e nenhum é reaberto aqui.
 
 A fatia está provada quando **C1–C6 passam na mesma build e no mesmo ambiente**, sem `sleep` como sincronização,
 sem `SKIP` e sem captura nova para o replay. Os comandos entram na issue de cada frente quando o código existir;
-hoje `crates/*` tem só `.gitkeep` (`V`), então nenhum critério é executável.
+hoje os 10 crates de `crates/` têm `Cargo.toml` e código (medido em 2026-11-29), mas nenhum alvo de teste desta fatia existe, então nenhum critério é executável.
 
 | # | Critério | Como se observa |
 |---|---|---|
@@ -154,7 +154,7 @@ Sem provisionar o canal, nenhuma sessão nasce — e o erro aparece como falha d
 | implementação do `ECAP` e da CLI | D3–D6 (`LCLI-04`); `docs/specs/endpoint-de-captura.md` | `wyd-server` + `wyd-client` | desenho do `ECAP` proposto; falta código e operação |
 | peer de A1 | condição de `LSRV-05` reprovada em 2026-11-23 (§9.1 da spec) | `wyd-server` | A1 depende da opção A; falta implementar o peer no passo 0 |
 | segundo canal para C7 | `LSRV-02` | produto + `wyd-ops` | a `1.0.0` tem 2 canais; o segundo só entra depois da primeira fatia |
-| conta sintética do seed de desenvolvimento | `seeds/dev.sql` (`M19`) | `wyd-db` | o plano prevê o arquivo; ele não existe (`V`, `crates/` só tem `.gitkeep`) |
+| conta sintética do seed de desenvolvimento | `seeds/dev.sql` (`M19`) | `wyd-db` | o plano prevê o arquivo; ele não existe (medido em 2026-11-29, independente de `crates/` ter código) |
 | senha do seed sob a política de senha | `B3`, `M19` | produto + arquitetura | conferir que a conta semeada autentica sob 15–128 chars sem reabrir `M19` |
 
 Enquanto `LPRT-03` não fechar, C1 não existe; e sem `ECAP` e sem `PEER-A1` C1 não pode nem ser tentado. É o

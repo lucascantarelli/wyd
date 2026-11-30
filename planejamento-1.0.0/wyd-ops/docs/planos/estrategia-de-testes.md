@@ -29,11 +29,14 @@ Regra: teste de linha não substitui capacidade provada. A matriz de rastreabili
 
 | Sistema | Plano de teste | Estado medido |
 |---|---|---|
-| `wyd-db` | `wyd-db/docs/guia-teste/` e `wyd-db/docs/planos/plano-de-testes.md` | 20 testes de sistema (13 schema + 7 porta) e 9 de contrato sem banco; **20 de 39** capacidades cobertas (2026-11-27) |
-| `wyd-ops` | `wyd-ops/docs/planos/plano-de-testes.md` | planejado; nenhum teste escrito |
-| demais 11 sistemas | `docs/planos/plano-de-testes.md` por sistema | planejado; 0 testes implementados |
+| `wyd-db` | `wyd-db/docs/guia-teste/` e `wyd-db/docs/planos/plano-de-testes.md` | 6 alvos no `Cargo.toml`, **23 testes de sistema** (13 `sistema_pg`, 7 `runner_pg`, 3 `reversibilidade_pg`) e **13 de contrato sem banco** (9 `contrato_migrations`, 1 `contrato_api_migrate`, 3 `contrato_api_provision`); **20 de 39** capacidades cobertas (2026-11-27) |
+| `wyd-launcher` | `wyd-launcher/docs/planos/plano-de-testes.md` | **6 alvos e 30 testes** em `crates/wyd-launcher/tests/` (descoberta automática, sem `[[test]]`) |
+| `wyd-ops` | `wyd-ops/docs/planos/plano-de-testes.md` | **2 testes unitários** (`sync-issue-status`, `notificacao`) em `tests/unitario/`; contrato, integração e sistema planejados, sem arquivo |
+| demais 10 sistemas | `docs/planos/plano-de-testes.md` por sistema | `wyd-admin` tem **4** testes unitários e `wyd-server` **5**, ambos em `src/`; os outros 8 seguem planejados, com **0 testes implementados** e nenhum `[[test]]` |
 
-Fonte: `wyd-ops/auditoria-de-organizacao.md` §2–§3.
+Medido em 2026-11-29: `grep -c '^\[\[test\]\]' crates/<sistema>/Cargo.toml`, `find crates/<sistema>/tests -name '*.rs'` e
+`grep -c '#\[test\]\|#\[tokio::test'` nos alvos. Fonte de organização: `wyd-ops/auditoria-de-organizacao.md` §2–§3;
+o estado de suíte é desta medição.
 
 ## 4. Centralização de fixtures, mocks e stubs
 

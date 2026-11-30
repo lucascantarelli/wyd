@@ -2,7 +2,7 @@
 # Fecha o marco da versão publicada e abre o próximo quando a release é final
 # (`vX.Y.Z`, sem `-rc`). O candidato não fecha nada: `-rc.N` é pré-release.
 #
-# A política de versão é `planejamento-1.0.0/wyd-ops/docs/devops/index.md` §13.
+# A política de versão é `wyd-docs/docs/sistemas/wyd-ops/devops/index.md` §13.
 set -euo pipefail
 
 tag="${1:?uso: fechar-milestone.sh vX.Y.Z[-rc.N]}"

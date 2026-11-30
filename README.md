@@ -35,7 +35,7 @@ planejar antes de codar — e o `deprecated/` é o contraexemplo que ela evita.
 | série de `.sql` em `crates/wyd-db/migrations/`, aplicada do zero num PG17 em 2026-11-24 (contagem no panorama §1) | os seeds, bloqueados por curadoria de dado |
 | plano do `wyd-protocol` com lacunas e teto de páginas registrados | goldens de fio e payloads implementados |
 | planos do `wyd-admin` e do `wyd-portal` e propostas do `wyd-ops` | código de admin, portal e ops |
-| `.github/workflows/ci.yml` roda num run por evento os gates de código, banco, documentação e segurança e constrói a imagem do site, com um aviso único no fim — jobs, matrizes e piso de cobertura têm dono em `planejamento-1.0.0/wyd-ops/docs/devops/index.md`; `pages.yml` publica o site em `develop`; `code-stable.yml` é o sinal diário e `images.yml` a sentinela semanal do digest das imagens base | empacotamento NSIS do launcher |
+| `.github/workflows/ci.yml` roda num run por evento os gates de código, banco, documentação e segurança e constrói a imagem do site, com um aviso único no fim — jobs, matrizes e piso de cobertura têm dono em `wyd-docs/docs/sistemas/wyd-ops/devops/index.md`; `pages.yml` publica o site em `develop`; `code-stable.yml` é o sinal diário e `images.yml` a sentinela semanal do digest das imagens base | empacotamento NSIS do launcher |
 
 Números medidos em **2026-11-24** vivem em [`planejamento-1.0.0/wyd-1.0.0.md`](planejamento-1.0.0/wyd-1.0.0.md) §1,
 com comando e data. Este README não replica contagem: aponta o dono.
@@ -49,7 +49,7 @@ Em **2026-11-19**, o PR #44 corrigiu o carregamento do bundle browser do Highlig
 |---|---|
 | **novo no projeto** | [`planejamento-1.0.0/wyd-1.0.0.md`](planejamento-1.0.0/wyd-1.0.0.md) — estado medido, divergências e fases |
 | **agente de IA ou contribuidor** | [`AGENTS.md`](AGENTS.md) — hierarquia de fontes, invariantes e fluxo |
-| **vai trabalhar no banco** | [`wyd-db-1.0.0.md`](planejamento-1.0.0/wyd-db/wyd-db-1.0.0.md), [`lacunas.md`](planejamento-1.0.0/wyd-db/lacunas.md) e [`convencoes.md`](planejamento-1.0.0/wyd-db/docs/convencoes.md) |
+| **vai trabalhar no banco** | [`wyd-db-1.0.0.md`](planejamento-1.0.0/wyd-db/wyd-db-1.0.0.md), [`lacunas.md`](planejamento-1.0.0/wyd-db/lacunas.md) e [`convencoes.md`](wyd-docs/docs/sistemas/wyd-db/convencoes.md) |
 | **vai trabalhar no fio** | [`wyd-protocol-1.0.0.md`](planejamento-1.0.0/wyd-protocol/wyd-protocol-1.0.0.md) e [`lacunas.md`](planejamento-1.0.0/wyd-protocol/lacunas.md) |
 | **vai mexer no site** | [`wyd-docs-1.0.0.md`](planejamento-1.0.0/wyd-docs/wyd-docs-1.0.0.md) e [`guia de contribuição`](wyd-docs/docs/contribuir/index.md) |
 | **vai trabalhar no admin ou no portal** | [`wyd-admin-1.0.0.md`](planejamento-1.0.0/wyd-admin/wyd-admin-1.0.0.md) e [`wyd-portal-1.0.0.md`](planejamento-1.0.0/wyd-portal/wyd-portal-1.0.0.md) |
@@ -75,17 +75,17 @@ deprecated/              # referência legada, ignorada pelo git: nunca é fonte
 ```
 
 Dono de cada artefato, pasta reservada, regra por tipo e as exceções de raiz estão na página
-autoritativa [`estrutura-de-pastas-e-modulos.md`](planejamento-1.0.0/wyd-ops/docs/estrutura-de-pastas-e-modulos.md)
+autoritativa [`estrutura-de-pastas-e-modulos.md`](wyd-docs/docs/sistemas/wyd-ops/estrutura-de-pastas-e-modulos.md)
 §2 e §2.4; a verificação é `make layout`. A árvore acima é só o mapa visual da raiz.
 
 ## Documentação
 
 **Sem arquivo no repositório:** `mkdocs.yml` — caminho planejado (ou nome do legado citado como referência); nenhum desses arquivos está versionado hoje.
 
-O site é gerado de `planejamento-1.0.0/*/docs/` e roda em **MkDocs 2.0** com **Python 3.15**.
+O site é gerado de `wyd-docs/docs/` e roda em **MkDocs 2.0** com **Python 3.15**.
 O MkDocs 2.0 é pré-release (`2.0.dev6`), sem `mkdocs.yml`, plugin, tema embutido nem modo estrito —
-por isso o projeto tem tema próprio, montagem em `preparar.py` e gate no pacote `gate/`
-(`python -m gate`, com resumo curto e `--json`; contrato no ADR-OPS-0010).
+por isso o projeto tem tema próprio e o CLI `wyd-ops` (`uv run --project wyd-ops wyd-ops`),
+com os subcomandos `gate` e `docs`, resumo curto e `--json` (contrato no ADR-OPS-0010).
 
 Nada é montado à mão: a imagem é construída e publicada pelo CI
 (`.github/workflows/ci.yml`, job `imagem-docs`) e o `docker compose` a consome.

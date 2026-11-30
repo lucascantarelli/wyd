@@ -6,7 +6,7 @@
 > Dono: equipe do `wyd-bots`
 > Base: `lacunas.md` (`LBOT-01`–`LBOT-04`); `wyd-bots-1.0.0.md` §3–§6; `docs/index.md`;
 > `wyd-1.0.0.md` §7.1, §7.3 (X13) e §7.6; `AGENTS.md` §8
-> Revisado em: 2026-11-23
+> Revisado em: 2026-11-29
 
 **Estado:** proposto (2026-11-23). Nenhuma pergunta segue aguardando o dono: `Q-BOT-1`, `Q-BOT-2` e
 `Q-BOT-3` foram respondidas (= A, §4) e `Q-BOT-4` fechou por **regra vigente** (`Q-BOT-4` = A derivada,
@@ -30,7 +30,7 @@ decidida em `Q-BOT-3` = A, mas a lacuna **não fecha** até a primeira medição
 | Fato | Medição | Fonte |
 |---|---|---|
 | lacunas do sistema | **1 aberta, 0 propostas, 3 fechadas** | `lacunas.md` §1 |
-| arquivos de código | **0** (só `.gitkeep`) | `wyd-bots-1.0.0.md` §4 |
+| arquivos de código | **0** em 2026-11-23; **10** em 2026-11-29 (esqueleto, sem comportamento) | `wyd-bots-1.0.0.md` §4 |
 | cenários escritos | **0** | idem |
 | testes de carga medidos | **0** | idem |
 | contrato de codec em modo cliente | **decidido** | `wyd-bots-1.0.0.md` §3 (B1) |
@@ -78,7 +78,8 @@ o job, o servidor, a fixture nem o bot: ela fixa o alvo.
 
 **Custo exato de A, que não foi implementado.** Para o gate rodar: **1 arquivo novo** em
 `.github/workflows/` (job com `services: postgres`), **1 `Cargo.toml`** de workspace na raiz, código em
-**5–6 crates hoje vazios** (`wyd-protocol`, `wyd-net`, `wyd-db`, `wyd-core`, `wyd-sim`, `wyd-server`),
+**5 crates que ainda são esqueleto sem comportamento** (`wyd-protocol`, `wyd-net`, `wyd-core`,
+`wyd-sim`, `wyd-server`; o `wyd-db` já tem comportamento — medido em 2026-11-29),
 **1 `seeds/dev.sql`** no `wyd-db`, **1 runner de cenário** em `crates/wyd-bots` e a captura A1
 (`LPRT-03`/`LPRT-06`). Sem custo financeiro em repositório público (`AGENTS.md` §9).
 

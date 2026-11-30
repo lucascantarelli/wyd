@@ -4,10 +4,14 @@
 > Público: Produto, arquitetura e equipe do `wyd-ops`
 > Dono: equipe do `wyd-ops`
 > Base: `wyd-ops/docs/index.md`; `AGENTS.md` §6; `wyd-portal/docs/specs/requisitos.md` (molde, não conteúdo)
-> Revisado em: 2026-11-25
+> Revisado em: 2026-11-29
+>
+> Estado do conjunto: [`status-planejamento.md`](../status-planejamento.md) · decisões do dono:
+> [`pauta-de-decisoes-pendentes.md`](docs/pauta-de-decisoes-pendentes.md) · inventário de issues:
+> [`github-mapping.md`](docs/github-mapping.md) · lacunas: [`lacunas.md`](docs/lacunas.md) (`V`, 2026-11-29).
 
 **Estado:** proposto (2026-11-25). Abertura inicial: fronteira, contratos e lacunas nomeadas.
-**Nenhum código próprio**; requisitos, plano de teste e roadmap foram abertos em 2026-11-25 e o registro de lacunas vive em `docs/lacunas.md`.
+**Nenhum crate Rust próprio**; a automação vive em `wyd-ops/scripts/` e `.github/actions/`; requisitos, plano de teste e roadmap foram abertos em 2026-11-25 e o registro de lacunas vive em `docs/lacunas.md`.
 
 **Organização (D-04 = A): fechada em 2026-11-25.** A auditoria (`wyd-ops/auditoria-de-organizacao.md`) listava para este sistema: sem dashboard próprio, sem `RF-OPS`, sem plano de teste e roadmap com DoD, fronteira/contratos parciais. Fechado em 2026-11-25 com `src/.gitkeep` + `tests/.gitkeep`, `docs/arquitetura/componentes.md`, `docs/planos/plano-de-testes.md`, `docs/specs/requisitos.md` (7 `RF-OPS` + 5 `RNF-OPS`) e `docs/roadmap/` (index.md + roadmap.md com DoD por fatia). A fronteira e os contratos O1–O5 estão aprovados (O4/O5 formalizados em 2026-11-26); a implementação de CI/imagem/ambiente/deploy segue pendente.
 
@@ -36,22 +40,24 @@ o gate que falha de verdade.
 | O4 | segredos | ops emite | secret store; nunca em código | rotação documentada | `wyd-ops` | **aprovado em 2026-11-25**; inventário e rotação em `ADR-OPS-0011`; aplicação depende de `OPS-04` |
 | O5 | deploy de servidor e launcher | ops → host/release | workflow + imagem + artefato | rollback validado e aprovação | `wyd-ops` | **aprovado em 2026-11-25**; contrato no `ADR-OPS-0007` revisado; implementação em F4/`OPS-04` |
 
-## 4. Estado medido (`V`, 2026-11-26)
+## 4. Estado medido (`V`, 2026-11-26; páginas recontadas em 2026-11-30)
 
 | Medida | Valor | Comando |
 |---|---:|---|
-| Páginas de planejamento | 35 (2026-11-25) | `find planejamento-1.0.0/wyd-ops -name '*.md'` |
-| Arquivos de código | 0 | `find crates/wyd-ops -type f` (só `.gitkeep`) |
-| Requisitos com ID | 7 `RF-OPS` + 5 `RNF-OPS` | esta rodada |
-| Issues abertas no GitHub | 121 no repositório; 7 do `wyd-ops` | leitura de 2026-11-26; board de 121 itens |
+| Páginas de planejamento | 33 (2026-11-30) | `find planejamento-1.0.0/wyd-ops -name '*.md'` |
+| Crate próprio | nenhum | não existe `crates/wyd-ops`; o código de operação são os scripts em `wyd-ops/scripts/` e as actions de `.github/actions/` (2026-11-29) |
+| Requisitos com ID | 7 `RF-OPS` + 5 `RNF-OPS` | `docs/specs/requisitos.md` |
+| Issues no GitHub | 122 no repositório (117 abertas, 5 fechadas); **6 fatias** `WYDOPS-F0`–`F5` + `OPS-04` (#198): **7 issues** com `area/wyd-ops` | `gh issue list --state all`, 2026-11-29; composição em `docs/github-mapping.md` §7; board com 121 itens e a #230 fora |
 
 ## 5. O que falta
 
-Implementação de CI, imagem, ambiente, monitoramento, segredos e deploy; aplicação de `Q-OPS-2`
-(provedor, VPS, contrato, backup) e do inventário de segredos no ambiente de produção. Os contratos
-O1–O5 estão aprovados e formalizados (`ADR-OPS-0011` e `ADR-OPS-0007` revisado); o que falta é
-execução, não aprovação. O planejamento de organização está fechado: dashboard, `RF-OPS`, plano de
-teste e roadmap existem. O registro vive em `docs/lacunas.md` §4.
+CI, imagem, ambiente, monitoramento, segredos e deploy: **CI e imagem do site implementados e
+comprovados em 2026-11-26** (F0/F1; `ci.yml` e publicação de `ghcr.io/lucascantarelli/wyd-docs`). Restam
+ambiente, monitoramento, segredos e deploy; aplicação de `Q-OPS-2` (provedor, VPS, contrato, backup) e
+do inventário de segredos no ambiente de produção. Os contratos O1–O5 estão aprovados e formalizados
+(`ADR-OPS-0011` e `ADR-OPS-0007` revisado); o que falta é execução, não aprovação. O planejamento de
+organização está fechado: dashboard, `RF-OPS`, plano de teste e roadmap existem. O registro vive em
+`docs/lacunas.md` §4.
 
 ## 6. Gate para sair do papel
 
@@ -66,5 +72,5 @@ teste e roadmap existem. O registro vive em `docs/lacunas.md` §4.
 
 `OPS-03` fechou em 2026-11-26: O1–O5 estão aprovados, e O4/O5 foram formalizados em `ADR-OPS-0011` e
 no `ADR-OPS-0007` revisado. As lacunas abertas são `OPS-04` (aplicação de `Q-OPS-2`, adiada pelo dono)
-e `OPS-05` (fechada em 2026-11-26: 121 issues e board de 121 itens). O registro é `docs/lacunas.md` §4. Não há
+e `OPS-05` (fechada em 2026-11-26, com 121 itens no board). O registro é `docs/lacunas.md` §4. Não há
 página de organização pendente.
