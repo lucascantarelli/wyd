@@ -150,6 +150,38 @@ jobs:
       - name: Testes dos scripts
         run: node --test wyd-ops/tests/unitario/*.test.mjs
 
+      # O `requires-python` do CLI é `>=3.15`, e o uv 0.11.26 não traz build 3.15
+      # na lista embutida de downloads: sem um interpretador no PATH, o `uv sync`
+      # morre com "No interpreter found for Python >=3.15" (run de 2026-11-30). O
+      # `setup-python` resolve antes, como no job `gate-docs`.
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version: "3.15"
+
+      # Ruff é o único verificador estático do Python do repositório. Fica neste
+      # job, e não num próprio, porque é um par de comandos de segundos e o
+      # `gate-code` agrega o job inteiro — o nome do check obrigatório não muda.
+      # O uv entra pelo pip com versão fixa, como no `docs-check`: sem action de
+      # terceiro, e o `--frozen` prende a resolução ao `uv.lock`.
+      - name: Instalar uv
+        shell: bash
+        run: python -m pip install --disable-pip-version-check "uv==0.11.26"
+      - name: Ruff
+        shell: bash
+        run: |
+          uv sync --project wyd-ops --frozen
+          uv run --project wyd-ops --frozen ruff check wyd-ops
+          uv run --project wyd-ops --frozen ruff format --check wyd-ops
+
+      # A prova do domínio `testes` (`make prova-testes`) perturba cada citação real e
+      # exige que o check reprove. Ficava só à mão e podia envelhecer calada. Cabe
+      # aqui porque o ambiente já está sincronizado acima e a prova custa segundos
+      # (medido em 2026-11-30: 11,7–13,5 s contra o teto de 5 min do job); no
+      # `gate-code` o custo entraria em todo PR sem motivo novo.
+      - name: Prova do domínio `testes`
+        shell: bash
+        run: uv run --project wyd-ops --frozen wyd-ops gate prova --root .
+
   # `wyd-db` continua informativo (decisão D-02 = B); o `wyd-launcher` aplica o piso
   # de 85% de linha que o plano dele promete (wyd-launcher/docs/planos/plano-de-testes.md
   # §Cobertura). O `--fail-under-lines` vale só no passo de resumo; o LCOV é sempre
@@ -345,30 +377,6 @@ jobs:
 
   # Regra que o actionlint não cobre: action por SHA de 40 hex e imagem de terceiro
   # por digest. Roda em todo PR para não deixar passar referência móvel.
-  pinos:
-    name: política de pin
-    runs-on: ubuntu-latest
-    timeout-minutes: 5
-    steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-        with:
-          persist-credentials: false
-      # A regra mora no gate, não em script solto: o mesmo domínio do
-      # `make gate-fast` roda aqui, então PR e push conferem a mesma coisa.
-      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
-        with:
-          python-version: "3.15"
-      - name: Instalar uv
-        shell: bash
-        run: python -m pip install --disable-pip-version-check "uv==0.11.26"
-      - name: Sincronizar o ambiente do CLI
-        shell: bash
-        run: uv sync --project wyd-ops --frozen
-      - name: Conferir actions e imagens
-        shell: bash
-        working-directory: wyd-ops
-        run: uv run --frozen wyd-ops gate check pinos --root "$GITHUB_WORKSPACE"
-
   dependency-review:
     name: revisão de dependência
     if: github.event_name == 'pull_request'
@@ -404,7 +412,7 @@ jobs:
   gate-security:
     name: gate-security
     if: always()
-    needs: [analise, portal, pinos, dependency-review, workflow-lint]
+    needs: [analise, portal, dependency-review, workflow-lint]
     runs-on: ubuntu-latest
     timeout-minutes: 5
     steps:
@@ -415,7 +423,7 @@ jobs:
       # em schedule, que é o comportamento que o laço antigo tinha à mão.
       - uses: ./.github/actions/gate-agregado
         with:
-          jobs: analise=${{ needs.analise.result }} portal=${{ needs.portal.result }} pinos=${{ needs.pinos.result }} dependency-review=${{ needs.dependency-review.result }} workflow-lint=${{ needs.workflow-lint.result }}
+          jobs: analise=${{ needs.analise.result }} portal=${{ needs.portal.result }} dependency-review=${{ needs.dependency-review.result }} workflow-lint=${{ needs.workflow-lint.result }}
           evento: ${{ github.event_name }}
           condicional: dependency-review
 

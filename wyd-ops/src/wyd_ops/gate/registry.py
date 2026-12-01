@@ -1,30 +1,19 @@
-"""Registro dos domínios: nome, título e a função que executa a regra.
+"""Registro dos domínios: nome, título e o módulo que sabe executar a regra.
 
 Um domínio novo entra aqui e em `ORDEM`; o CLI, o `--json` e os testes passam a
 enxergá-lo sem nenhuma alteração. O registro é a única tabela de domínios do pacote.
+
+A regra mora em `.checks.<nome>` e é importada **sob demanda**. O worker roda um domínio só,
+então importar os quinze na partida gastava ~0,65 s por processo sem nenhum proveito.
 """
 
 from __future__ import annotations
 
 from collections.abc import Callable
 from dataclasses import dataclass
+from importlib import import_module
 from pathlib import Path
 
-from .checks import (
-    alvos,
-    caminhos,
-    capacidades,
-    censos,
-    contagens,
-    hoje,
-    issues,
-    lacunas,
-    layout,
-    links,
-    pinos,
-    skills,
-    workflows,
-)
 from .model import CheckResult
 from .workspace import Workspace
 
@@ -35,28 +24,32 @@ Regra = Callable[[Workspace, "Path | None"], CheckResult]
 class Domain:
     nome: str
     titulo: str
-    regra: Regra
     precisa_site: bool = False
 
-
-def _nativo(regra: Callable[[Workspace], CheckResult]) -> Regra:
-    return lambda ws, site: regra(ws)
+    def regra(self) -> Regra:
+        """Importa só o módulo deste domínio e devolve a regra na assinatura do runner."""
+        modulo = import_module(f".checks.{self.nome}", __package__)
+        if self.precisa_site:
+            return modulo.run
+        return lambda ws, site: modulo.run(ws)
 
 
 DOMINIOS: dict[str, Domain] = {
-    "layout": Domain("layout", "Layout da árvore", _nativo(layout.run)),
-    "alvos": Domain("alvos", "Alvos do wyd-db", _nativo(alvos.run)),
-    "skills": Domain("skills", "Skills e integrações", _nativo(skills.run)),
-    "caminhos": Domain("caminhos", "Caminhos citados", _nativo(caminhos.run)),
-    "lacunas": Domain("lacunas", "Lacunas e evidência", _nativo(lacunas.run)),
-    "links": Domain("links", "Links do site", links.run, precisa_site=True),
-    "contagens": Domain("contagens", "Contagens citadas", _nativo(contagens.run)),
-    "issues": Domain("issues", "Páginas de issue", _nativo(issues.run)),
-    "censos": Domain("censos", "Censos de estado", _nativo(censos.run)),
-    "capacidades": Domain("capacidades", "Capacidades medidas", _nativo(capacidades.run)),
-    "hoje": Domain("hoje", "Afirmações de estado", _nativo(hoje.run)),
-    "workflows": Domain("workflows", "Workflows e actions", _nativo(workflows.run)),
-    "pinos": Domain("pinos", "Política de pin", _nativo(pinos.run)),
+    "layout": Domain("layout", "Layout da árvore"),
+    "alvos": Domain("alvos", "Alvos do wyd-db"),
+    "skills": Domain("skills", "Skills e integrações"),
+    "caminhos": Domain("caminhos", "Caminhos citados"),
+    "lacunas": Domain("lacunas", "Lacunas e evidência"),
+    "links": Domain("links", "Links do site", precisa_site=True),
+    "contagens": Domain("contagens", "Contagens citadas"),
+    "testes": Domain("testes", "Contagem de testes citada"),
+    "issues": Domain("issues", "Páginas de issue"),
+    "censos": Domain("censos", "Censos de estado"),
+    "capacidades": Domain("capacidades", "Capacidades medidas"),
+    "hoje": Domain("hoje", "Afirmações de estado"),
+    "workflows": Domain("workflows", "Workflows e actions"),
+    "pinos": Domain("pinos", "Política de pin"),
+    "rotulos": Domain("rotulos", "Rótulos de área"),
 }
 
 ORDEM: tuple[str, ...] = (
@@ -67,12 +60,14 @@ ORDEM: tuple[str, ...] = (
     "lacunas",
     "links",
     "contagens",
+    "testes",
     "issues",
     "censos",
     "capacidades",
     "hoje",
     "workflows",
     "pinos",
+    "rotulos",
 )
 
 # O ciclo curto não depende de MkDocs: tudo menos os links do site gerado.

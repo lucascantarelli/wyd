@@ -2,7 +2,7 @@
 > Público: produto/gestão, arquitetura, `wyd-ops` e quem acompanha o fechamento
 > Dono: equipe do `wyd-ops`
 > Base: `docs/planos/plano-de-testes.md`; `docs/planos/pipeline-ci-cd.md`; `lacunas.md`
-> Revisado em: 2026-11-29
+> Revisado em: 2026-11-30
 
 **Estado:** proposto (2026-11-29) — primeira escrita com número medido; o aceite é do dono.
 
@@ -29,13 +29,20 @@ Comandos executados na raiz do repositório.
 | páginas totais em `docs/` | **49** | `find wyd-docs/docs/sistemas/wyd-ops -name '*.md' \| wc -l` |
 | páginas em `docs/planos/` | **9** | `find planejamento-1.0.0/wyd-ops/docs/planos -name '*.md' \| wc -l` |
 | páginas em `docs/roadmap/` | **8** | `find planejamento-1.0.0/wyd-ops/docs/roadmap -name '*.md' \| wc -l` |
-| scripts `.mjs` em `scripts/` | **8** | `find wyd-ops/scripts -name '*.mjs' \| wc -l` |
-| testes Node | **2** | `find wyd-ops/tests/unitario -name '*.mjs' \| wc -l` |
+| scripts `.mjs` em `scripts/` | **6** | `find wyd-ops/scripts -name '*.mjs' \| wc -l` |
+| testes Node | **1** | `find wyd-ops/tests/unitario -name '*.mjs' \| wc -l` |
+| arquivos de teste Python | **5** | `find wyd-ops/tests -maxdepth 1 -name 'test_*.py' \| wc -l` |
 | actions compostas | **7** | `find .github/actions -mindepth 1 -maxdepth 1 -type d \| wc -l` |
 | workflows | **6** | `ls .github/workflows/*.yml \| wc -l` |
 
-Os testes Node são `sync-issue-status.test.mjs` e `notificacao.test.mjs`; o job `scripts` de
-`.github/workflows/ci.yml` os executa (`V`).
+O teste Node que resta é o `notificacao.test.mjs`, executado pelo job `scripts` de
+`.github/workflows/ci.yml`; a regra da transição de estado virou `wyd-ops/tests/issue/test_status.py`
+(`pytest`) na fase 2, em 2026-11-30 (`V`). Os 23 arquivos Python (2026-11-30) moram em pastas que espelham o
+pacote: `tests/gate/checks/test_<domínio>.py` (um por `gate/checks/`, inclusive `test_issues.py`),
+`tests/gate/test_comum.py`, `tests/pr/test_metadata.py`, `tests/issue/test_status.py`, `tests/docs/test_build.py` e, na raiz de
+`tests/`, `test_config.py`, `test_github.py` e `test_skill_contract.py`; as fixtures moram em `tests/gate/fixtures_<domínio>.py` e a árvore temporária em
+`tests/gate/arvore.py`. Os casos de cada um são
+contados em `plano-de-testes.md`.
 
 ## 3. O que a métrica não mede
 

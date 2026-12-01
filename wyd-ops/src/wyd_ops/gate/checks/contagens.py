@@ -40,7 +40,8 @@ Medidas (fontes independentes):
 18. **inventário de páginas/arquivos** — `alvos/*.md (N páginas)` confere com os arquivos de
     `<sistema>/tests/alvos/` e `specs/*.md (N páginas)` com os de `<sistema>/tests/specs/`; `N páginas,
     uma por arquivo|alvo` e `N arquivos em `src/migrate/`` exigem `planejadas`/`previsto`, porque essas
-    pastas ainda não existem (`N páginas, uma por alvo` na linha de `alvos/*.md` é medida, não planejada). Linha de árvore (com `▲`) fica fora.
+    pastas ainda não existem (`N páginas, uma por alvo` na linha de `alvos/*.md` é medida, não
+    planejada). Linha de árvore (com `▲`) fica fora.
 
 Percentual de alcançabilidade não é publicado: o check `links` confere link, âncora e
 navegação lateral de cada página, mas não calcula a razão alcançáveis/total. Enquanto não houver essa
@@ -79,10 +80,12 @@ from typing import NamedTuple
 from ..documentacao import (
     DOCS,
     PLANEJAMENTO,
-    RASTREABILIDADE as RASTREABILIDADE_DB,
     SITE,
     docs_do_sistema,
     eh_publicada,
+)
+from ..documentacao import (
+    RASTREABILIDADE as RASTREABILIDADE_DB,
 )
 from ..model import CheckResult
 from ..workspace import Workspace
@@ -96,6 +99,7 @@ def _ws() -> Workspace:
         raise RuntimeError("contagens: Workspace não inicializado")
     return _WS
 
+
 STATUS = "planejamento-1.0.0/status-planejamento.md"
 CHECKLIST = "planejamento-1.0.0/wyd-db/migrations-checklist.md"
 DDL = "planejamento-1.0.0/wyd-db/ddl-confirmado.md"
@@ -107,14 +111,10 @@ RF_ID_RE = re.compile(r"\bRF-[A-Z][A-Z0-9]*-[0-9]{3}\b")
 RNF_ID_RE = re.compile(r"\bRNF-[A-Z][A-Z0-9]*-[0-9]{3}\b")
 
 CLAIM_RE = re.compile(r"([0-9]+)[ ]+(tabelas|arquivos)")
-SITE_PAGE_RE = re.compile(
-    r"(?:site passa com|passou com)[ ]+\*{0,2}[ ]*([0-9]+)[ ]*\*{0,2}[ ]*páginas"
-)
+SITE_PAGE_RE = re.compile(r"(?:site passa com|passou com)[ ]+\*{0,2}[ ]*([0-9]+)[ ]*\*{0,2}[ ]*páginas")
 PLAN_FILE_RE = re.compile(r"[0-9]{4}[-_][a-z0-9_-]+[.]sql")
 ESTADO_RE = re.compile(r"^[\s>]*\*\*Estado:\*\*[ ]*([^\s(]+)", re.IGNORECASE)
-CENSO_FONTES_RE = re.compile(
-    r"censo das \*{0,2}([0-9]+)\*{0,2} p\u00E1ginas de documenta\u00E7\u00E3o"
-)
+CENSO_FONTES_RE = re.compile(r"censo das \*{0,2}([0-9]+)\*{0,2} p\u00E1ginas de documenta\u00E7\u00E3o")
 ISSUE_PAGE_RE = re.compile(r"([0-9]+)\s+p\u00E1ginas de issue")
 PAGINAS_FONTES_RE = re.compile(
     r"([0-9]+)\s+p\u00E1ginas montadas\s*/\s*([0-9]+)\s+p\u00E1ginas de documenta\u00E7\u00E3o"
@@ -140,9 +140,7 @@ MODULOS_RE = re.compile(r"`docs/modulos\.md` em ([0-9]+) sistemas")
 PAGINAS_DOCS_RE = re.compile(r"([0-9]+) p\u00E1ginas em `docs/`")
 # Linhas de inventário dos dashboards: a data na célula do comando é a proveniência da medição,
 # não um retrato histórico — por isso são conferidas fora do filtro `HISTORICO_RE`.
-PAGINAS_PLANEJAMENTO_ROW_RE = re.compile(
-    r"^\|\s*Páginas de planejamento(?: escritas)?\s*\|\s*([0-9]+)"
-)
+PAGINAS_PLANEJAMENTO_ROW_RE = re.compile(r"^\|\s*Páginas de planejamento(?: escritas)?\s*\|\s*([0-9]+)")
 PAGINAS_DOCS_ROW_RE = re.compile(r"^\|\s*Páginas em `?docs/`?\s*\|\s*([0-9]+)")
 FOLDER_RE = re.compile(r"\*\*([0-9]+) (?:na raiz|em `([a-z0-9-]+)/`)\*\*")
 PLANEJADO_RE = re.compile(r"planejad", re.IGNORECASE)
@@ -152,9 +150,7 @@ ORFAOS_RE = re.compile(r"0 órfãos")
 MONTADAS_RE = re.compile(r"([0-9]+) páginas montadas")
 MODULO_PAG_RE = re.compile(r"[0-9]+ p.ginas de m.dulo")
 FONTES_RE = re.compile(r"([0-9]+)\s+p\u00E1ginas de documenta\u00E7\u00E3o")
-PUBLICADAS_RE = re.compile(
-    r"([0-9]+)\s+p\u00E1ginas publicadas\s*\+\s*([0-9]+)\s+de planejamento"
-)
+PUBLICADAS_RE = re.compile(r"([0-9]+)\s+p\u00E1ginas publicadas\s*\+\s*([0-9]+)\s+de planejamento")
 CENSO_UNIDADE_ANTIGA_RE = re.compile(
     r"[0-9]+\s+p\u00E1ginas\s*/\s*[0-9]+\s+fontes"
     r"|(?:censo\s+(?:das|de|com)\s+|[0-9]+\s+fontes\s+(?:no|do)\s+censo)"
@@ -166,7 +162,8 @@ PLANEJAMENTO_UNIDADE_RE = re.compile(r"\+\s*([0-9]+)\s+de planejamento")
 SISTEMA_NA_LINHA = re.compile(r"`(wyd-[a-z]+)`")
 # Linha que declara medição de passada anterior: é registro histórico, não contagem atual.
 HISTORICO_RE = re.compile(
-    r"terceira passada|históric|Medido em 2026-\d\d-\d\d|Teto × escrito|medição de então|naquele|naquela|revista em 20\d\d-",
+    r"terceira passada|históric|Medido em 2026-\d\d-\d\d|Teto × escrito|medição de então|"
+    r"naquele|naquela|revista em 20\d\d-",
     re.IGNORECASE,
 )
 HISTORICO_DATA_RE = re.compile(r"\(20\d\d-\d\d-\d\d\)")
@@ -181,8 +178,9 @@ CENSO_ESTADOS = (
 # Fonte publicada cujo estado não é editorial: entra no total de fontes, não no censo. Cada entrada
 # nomeia o motivo, e o arquivo é impresso — nada some sem rastro.
 CENSO_ESPECIAL = {
-    "wyd-docs/docs/sistemas/wyd-db/dicionario-dados/gerado/index.md":
-        "índice de navegação: o estado é a contagem de páginas escritas",
+    "wyd-docs/docs/sistemas/wyd-db/dicionario-dados/gerado/index.md": (
+        "índice de navegação: o estado é a contagem de páginas escritas"
+    ),
 }
 
 # Citações que NÃO são da série. Cada padrão isola o número com a unidade e o dono real, para não
@@ -190,9 +188,15 @@ CENSO_ESPECIAL = {
 OUTROS_DONOS = (
     (re.compile(r"[0-9]+[ ]+arquivos[ ]+Rust"), "crate Rust"),
     (re.compile(r"[0-9]+[ ]+tabelas[^|]*banco-catalogo"), "catálogo medido (`banco-catalogo.md`)"),
-    (re.compile(r"[0-9]+[ ]+arquivos em `?src/(?:migrate|provision)/"), "arquivos de módulo do crate"),
+    (
+        re.compile(r"[0-9]+[ ]+arquivos em `?src/(?:migrate|provision)/"),
+        "arquivos de módulo do crate",
+    ),
     (re.compile(r"[0-9]+[ ]+arquivos[^|]*[.]gitkeep"), "inventário da pasta do sistema"),
-    (re.compile(r"[0-9]+[ ]+arquivos[^|]*fora de `docs/`"), "arquivos do projeto do site (2026-11-19)"),
+    (
+        re.compile(r"[0-9]+[ ]+arquivos[^|]*fora de `docs/`"),
+        "arquivos do projeto do site (2026-11-19)",
+    ),
 )
 
 
@@ -263,8 +267,7 @@ def _paginas_issue(base: Path) -> int:
     return sum(
         1
         for arq in base.glob("*.md")
-        if arq.name.startswith("WYD")
-        and arq.name not in ("roadmap.md", "fases.md", "index.md")
+        if arq.name.startswith("WYD") and arq.name not in ("roadmap.md", "fases.md", "index.md")
     )
 
 
@@ -299,11 +302,11 @@ def medir_paginas_pasta(raiz: Path, sistema: str, pasta: str | None) -> int | No
             continue
         encontrada = True
         total += (
-            len(_ws().files(destino, "*.md"))
-            if pasta is not None
-            else sum(1 for _ in destino.glob("*.md"))
+            len(_ws().files(destino, "*.md")) if pasta is not None else sum(1 for _ in destino.glob("*.md"))
         )
     return total if encontrada else None
+
+
 def medir_planos_teste(raiz: Path) -> int:
     return sum(1 for _ in (raiz / PLANEJAMENTO).glob("*/docs/planos/plano-de-testes.md"))
 
@@ -515,7 +518,7 @@ def _checar_arquivo(
     publicadas: int,
     planejamento: int,
 ) -> tuple[list[str], list[str]]:
-    """Confere as cita\u00E7\u00F5es de p\u00E1ginas/fatias de um dashboard ou do status."""
+    """Confere as cita\u00e7\u00f5es de p\u00e1ginas/fatias de um dashboard ou do status."""
     problemas: list[str] = []
     ok: list[str] = []
     db_paginas = medir_paginas_sistema(raiz, "wyd-db")
@@ -539,7 +542,7 @@ def _checar_arquivo(
                     (
                         int(achado.group(1)),
                         medir_paginas_issue(raiz, alvo_issue),
-                        "p\u00E1ginas de issue",
+                        "p\u00e1ginas de issue",
                     )
                 )
         achado = FATIAS_RE.search(linha)
@@ -558,12 +561,12 @@ def _checar_arquivo(
                     (
                         int(achado.group(1)),
                         medir_paginas_sistema(raiz, nome.group(1)),
-                        "p\u00E1ginas escritas",
+                        "p\u00e1ginas escritas",
                     )
                 )
         achado = PAGINAS_DB_RE.search(linha)
         if achado:
-            citacoes.append((int(achado.group(1)), db_paginas, "p\u00E1ginas no `wyd-db`"))
+            citacoes.append((int(achado.group(1)), db_paginas, "p\u00e1ginas no `wyd-db`"))
         achado = PAGINAS_CORPO_RE.search(linha)
         if achado and sistema:
             citacoes.append(
@@ -575,22 +578,20 @@ def _checar_arquivo(
             )
         achado = PAGINAS_FONTES_RE.search(linha)
         if achado:
-            citacoes.append((int(achado.group(1)), paginas_site, "p\u00E1ginas montadas"))
-            citacoes.append((int(achado.group(2)), fontes, "p\u00E1ginas de documenta\u00E7\u00E3o"))
-        elif "p\u00E1ginas" in linha:
+            citacoes.append((int(achado.group(1)), paginas_site, "p\u00e1ginas montadas"))
+            citacoes.append((int(achado.group(2)), fontes, "p\u00e1ginas de documenta\u00e7\u00e3o"))
+        elif "p\u00e1ginas" in linha:
             achado = FONTES_RE.search(linha)
             if achado:
-                citacoes.append((int(achado.group(1)), fontes, "p\u00E1ginas de documenta\u00E7\u00E3o"))
+                citacoes.append((int(achado.group(1)), fontes, "p\u00e1ginas de documenta\u00e7\u00e3o"))
         achado = PUBLICADAS_RE.search(linha)
         if achado:
-            citacoes.append((int(achado.group(1)), publicadas, "p\u00E1ginas publicadas"))
-            citacoes.append((int(achado.group(2)), planejamento, "p\u00E1ginas de planejamento"))
+            citacoes.append((int(achado.group(1)), publicadas, "p\u00e1ginas publicadas"))
+            citacoes.append((int(achado.group(2)), planejamento, "p\u00e1ginas de planejamento"))
 
         achado = SISTEMAS_GITKEEP_RE.search(linha)
         if achado:
-            citacoes.append(
-                (int(achado.group(1)), medir_pastas_gitkeep(raiz), "sistemas com src/.gitkeep")
-            )
+            citacoes.append((int(achado.group(1)), medir_pastas_gitkeep(raiz), "sistemas com src/.gitkeep"))
         achado = COMPONENTES_RE.search(linha)
         if achado:
             citacoes.append(
@@ -612,7 +613,11 @@ def _checar_arquivo(
         achado = PAGINAS_DOCS_RE.search(linha)
         if achado and sistema:
             citacoes.append(
-                (int(achado.group(1)), medir_paginas_sistema(raiz, sistema), "p\u00E1ginas em docs/")
+                (
+                    int(achado.group(1)),
+                    medir_paginas_sistema(raiz, sistema),
+                    "p\u00e1ginas em docs/",
+                )
             )
         if sistema:
             for pasta_valor, pasta_nome in FOLDER_RE.findall(linha):
@@ -622,9 +627,7 @@ def _checar_arquivo(
                     continue
                 if medido_pasta is None:
                     continue
-                citacoes.append(
-                    (int(pasta_valor), medido_pasta, "p\u00E1ginas por pasta")
-                )
+                citacoes.append((int(pasta_valor), medido_pasta, "p\u00e1ginas por pasta"))
         achado = RESTANTES_RE.search(linha)
         if achado and "modulos.md" in linha:
             restantes = len(_dashboards(raiz)) - _conta_nome(raiz, "modulos.md")
@@ -637,24 +640,17 @@ def _checar_arquivo(
             citacoes.append((int(achado.group(1)), medir_planos_teste(raiz), "planos de teste"))
         achado = WYDDB_PAGINAS_RE.search(linha)
         if achado:
-            citacoes.append(
-                (int(achado.group(1)), medir_paginas_issue(raiz, "wyd-db"), "páginas WYDDB")
-            )
+            citacoes.append((int(achado.group(1)), medir_paginas_issue(raiz, "wyd-db"), "páginas WYDDB"))
         achado = FATIA_SPLIT_RE.search(linha)
         if achado:
             fatias = medir_paginas_issue(raiz) - medir_paginas_issue(raiz, "wyd-db")
             citacoes.append((int(achado.group(1)), fatias, "páginas por fatia"))
         achado = FATIA_SISTEMAS_RE.search(linha)
         if achado and "por fatia" in linha:
-            citacoes.append(
-                (int(achado.group(1)), medir_sistemas_com_fatias(raiz), "sistemas com fatia")
-            )
+            citacoes.append((int(achado.group(1)), medir_sistemas_com_fatias(raiz), "sistemas com fatia"))
         achado = DOMINIO_RE.search(linha)
         if achado and sistema:
-            dominios = sum(
-                1
-                for _ in (raiz / DOCS / sistema / "dicionario-dados").glob("dominio-*.md")
-            )
+            dominios = sum(1 for _ in (raiz / DOCS / sistema / "dicionario-dados").glob("dominio-*.md"))
             citacoes.append((int(achado.group(1)), dominios, "páginas de domínio"))
         if MIGRACAO_PAG_RE.search(linha) and not PLANEJADO_RE.search(linha):
             problemas.append(
@@ -675,26 +671,19 @@ def _checar_arquivo(
             and not PLANEJADO_RE.search(linha)
             and "▲" not in linha
         ):
-            problemas.append(
-                f"{relativo}:{numero}: inventário de páginas sem o marcador de planejado"
-            )
+            problemas.append(f"{relativo}:{numero}: inventário de páginas sem o marcador de planejado")
         if INV_SRC_RE.search(linha) and not PREVISTO_RE.search(linha):
-            problemas.append(
-                f"{relativo}:{numero}: inventário de arquivos de `src/` sem previsto/planejado"
-            )
+            problemas.append(f"{relativo}:{numero}: inventário de arquivos de `src/` sem previsto/planejado")
         if ORFAOS_RE.search(linha):
             problemas.append(
-                f"{relativo}:{numero}: afirma 0 órfãos sem medição "
-                "(nenhum gate publica alcançabilidade)"
+                f"{relativo}:{numero}: afirma 0 órfãos sem medição (nenhum gate publica alcançabilidade)"
             )
         achado = PLANOS_CI_RE.search(linha)
         if achado:
             citacoes.append((int(achado.group(1)), medir_planos_com_ci(raiz), "planos com CI"))
         if MODULO_PAG_RE.search(linha) and not PLANEJADO_RE.search(linha):
-            if not linha.lstrip().startswith("|") and "\u25B2" not in linha:
-                problemas.append(
-                    f"{relativo}:{numero}: páginas de módulo sem o marcador de planejado"
-                )
+            if not linha.lstrip().startswith("|") and "\u25b2" not in linha:
+                problemas.append(f"{relativo}:{numero}: páginas de módulo sem o marcador de planejado")
         for citado, medido, unidade in citacoes:
             if citado != medido:
                 problemas.append(f"{relativo}:{numero}: cita {citado} {unidade}, medido {medido}")
@@ -808,9 +797,7 @@ def _checar_rastreabilidade(raiz: Path) -> tuple[list[str], list[str]]:
     if total != 40:
         problemas.append(f"{RASTREABILIDADE}: matriz tem {total} linhas, esperado 40")
     if testes["?"]:
-        problemas.append(
-            f"{RASTREABILIDADE}: {testes['?']} célula(s) `Teste` sem V/P/— reconhecível"
-        )
+        problemas.append(f"{RASTREABILIDADE}: {testes['?']} célula(s) `Teste` sem V/P/— reconhecível")
 
     vistos = {"teste": False, "pagina": False, "issue": False}
     for numero, linha in _texto.linhas_logicas("\n".join(linhas)):
@@ -879,8 +866,7 @@ def _checar_rastreabilidade(raiz: Path) -> tuple[list[str], list[str]]:
                     medido = paginas.get(f"tests/alvos/{alvo}.md", 0)
                     if citado != medido:
                         problemas.append(
-                            f"{RASTREABILIDADE}:{numero}: cita {citado} páginas {rotulo}, "
-                            f"medido {medido}"
+                            f"{RASTREABILIDADE}:{numero}: cita {citado} páginas {rotulo}, medido {medido}"
                         )
                     else:
                         ok.append(f"{RASTREABILIDADE}:{numero}: {citado} páginas {rotulo}")
@@ -891,8 +877,7 @@ def _checar_rastreabilidade(raiz: Path) -> tuple[list[str], list[str]]:
                 medido = paginas.get("—", 0)
                 if citado != medido:
                     problemas.append(
-                        f"{RASTREABILIDADE}:{numero}: cita {citado} linhas sem página, "
-                        f"medido {medido}"
+                        f"{RASTREABILIDADE}:{numero}: cita {citado} linhas sem página, medido {medido}"
                     )
                 else:
                     ok.append(f"{RASTREABILIDADE}:{numero}: {citado} linhas sem página")
@@ -903,9 +888,7 @@ def _checar_rastreabilidade(raiz: Path) -> tuple[list[str], list[str]]:
         ("issue", "Issue"),
     ):
         if not vistos[chave]:
-            problemas.append(
-                f"{RASTREABILIDADE}: não publica uma contagem conferível da coluna {rotulo}"
-            )
+            problemas.append(f"{RASTREABILIDADE}: não publica uma contagem conferível da coluna {rotulo}")
     return problemas, ok
 
 
@@ -956,13 +939,9 @@ def run(ws: Workspace) -> CheckResult:
 
     problemas: list[str] = []
     if soma_tab != tabelas_ddl:
-        problemas.append(
-            f"`Tab.` soma {soma_tab}, mas `ddl-confirmado.md` tem {tabelas_ddl} `CREATE TABLE`"
-        )
+        problemas.append(f"`Tab.` soma {soma_tab}, mas `ddl-confirmado.md` tem {tabelas_ddl} `CREATE TABLE`")
     if arquivos != arquivos_plano:
-        problemas.append(
-            f"§2 lista {arquivos} arquivos, mas `plano-migrations.md` cita {arquivos_plano}"
-        )
+        problemas.append(f"§2 lista {arquivos} arquivos, mas `plano-migrations.md` cita {arquivos_plano}")
 
     medido = {"tabelas": soma_tab, "arquivos": arquivos, "páginas": paginas, **censo}
     for citacao in da_serie:
@@ -976,13 +955,23 @@ def run(ws: Workspace) -> CheckResult:
     de_paginas: list[str] = []
     for relativo, sistema in _dashboards(raiz):
         achados, oks = _checar_arquivo(
-            raiz, relativo, sistema, censo["fontes"], paginas, censo["publicadas"],
+            raiz,
+            relativo,
+            sistema,
+            censo["fontes"],
+            paginas,
+            censo["publicadas"],
             censo["planejamento"],
         )
         problemas += achados
         de_paginas += oks
     achados, oks = _checar_arquivo(
-        raiz, STATUS, None, censo["fontes"], paginas, censo["publicadas"],
+        raiz,
+        STATUS,
+        None,
+        censo["fontes"],
+        paginas,
+        censo["publicadas"],
         censo["planejamento"],
     )
     problemas += achados
@@ -1000,9 +989,7 @@ def run(ws: Workspace) -> CheckResult:
                 f"{citacao.unidade}, medido {esperado}"
             )
         else:
-            censos_ok.append(
-                f"{citacao.arquivo}:{citacao.linha}: {citacao.valor} {citacao.unidade} no censo"
-            )
+            censos_ok.append(f"{citacao.arquivo}:{citacao.linha}: {citacao.valor} {citacao.unidade} no censo")
 
     resumo = (
         f"{arquivos} arquivos, `Tab.` {soma_tab}, DDL {tabelas_ddl}, "
@@ -1015,10 +1002,7 @@ def run(ws: Workspace) -> CheckResult:
         f"{len(de_paginas)} de páginas/fatias"
     )
     detalhes = [f"fora do censo {relativo} ({motivo})" for relativo, motivo in especiais]
-    detalhes += [
-        f"ignorado {c.arquivo}:{c.linha}: {c.valor} {c.unidade} ({dono})"
-        for c, dono in ignoradas
-    ]
+    detalhes += [f"ignorado {c.arquivo}:{c.linha}: {c.valor} {c.unidade} ({dono})" for c, dono in ignoradas]
     detalhes += [f"ok {c.arquivo}:{c.linha}: {c.valor} {c.unidade}" for c in da_serie]
     problemas += req_problemas + rastro_problemas
     detalhes += [f"ok {linha}" for linha in de_paginas + censos_ok + req_ok + rastro_ok]

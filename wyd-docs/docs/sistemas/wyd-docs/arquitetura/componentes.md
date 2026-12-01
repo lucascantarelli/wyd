@@ -21,7 +21,7 @@
 - **API:** `wyd-ops gate <modo>` (CLI `wyd-ops`), chamado por `make gate`.
 - **Invariantes:** reprova quando qualquer verificação falha; sem modo tolerante.
 - **Depende de:** `site/` gerado no modo full; `wyd-ops/src/wyd_ops/gate/workspace.py` compartilha índice e cache.
-- **Testes:** `wyd-ops/tests/test_gate.py` cobre CLI/JSON e as fixtures de link, lacuna, contagem e censo.
+- **Testes:** um arquivo por domínio em `wyd-ops/tests/gate/checks/` — por exemplo `wyd-ops/tests/gate/checks/test_lacunas.py` —, com CLI/JSON em `wyd-ops/tests/gate/test_comum.py`.
 - **Risco:** alto — é o gate.
 
 ## `checks`
@@ -30,7 +30,7 @@
 - **API:** `wyd-ops gate check <domínio>`; `fast` roda os checks nativos.
 - **Invariantes:** as regras são as mesmas de antes; a consolidação é behavior-preserving.
 - **Depende de:** `Workspace` compartilhado.
-- **Testes:** fixtures centralizadas em `wyd-ops/tests/fixtures.py`; `make test-gate`.
+- **Testes:** fixtures por domínio em `wyd-ops/tests/gate/fixtures_lacunas.py` (mesmo padrão para os outros); `make test-gate`.
 - **Risco:** médio.
 
 ## `tema`

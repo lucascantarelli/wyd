@@ -25,7 +25,7 @@
 - **Escopo:** `wyd-ops/src/wyd_ops/cli.py`, `wyd-ops/src/wyd_ops/gate/workspace.py`, `Makefile` (`make gate`).
 - **Interfaces:** pass/fail e JSON; detalhes sob demanda.
 - **Dependências:** site gerado no full; checks nativos no fast.
-- **Testes:** `wyd-ops/tests/test_gate.py`; `make test-gate`.
+- **Testes:** um teste por domínio em `wyd-ops/tests/gate/checks/test_lacunas.py` e irmãos; `make test-gate`.
 - **Segurança:** n/a.
 - **Monitoramento:** n/a.
 - **DoD:** gate verde.
@@ -35,7 +35,7 @@
 - **Escopo:** `wyd-ops/src/wyd_ops/gate/checks/*.py`.
 - **Interfaces:** pass/fail.
 - **Dependências:** `Workspace` compartilhado.
-- **Testes:** fixtures centralizadas em `wyd-ops/tests/fixtures.py`.
+- **Testes:** fixtures por domínio em `wyd-ops/tests/gate/fixtures_lacunas.py` e irmãos.
 - **Segurança:** n/a.
 - **Monitoramento:** n/a.
 - **DoD:** gate verde.

@@ -17,7 +17,7 @@ UV ?= uv
 # para Makefile, CI e pre-commit.
 WYD_OPS := $(UV) run --project wyd-ops wyd-ops
 
-.PHONY: gate gate-fast layout test-gate build fmt lint test docs docs-up docs-down db-up db-down rollback
+.PHONY: gate gate-fast gate-check layout test-gate prova-testes build fmt lint test docs docs-up docs-down db-up db-down rollback
 
 gate:
 	docker compose --profile gate run --rm gate
@@ -27,6 +27,12 @@ gate:
 gate-fast:
 	$(WYD_OPS) gate fast --root .
 
+# Um domínio só, dentro do mesmo estágio da imagem que o `make gate` usa — serve
+# quando o host não tem o Python do CLI: `make gate-check DOMINIO=rotulos`.
+gate-check:
+	@test -n "$(DOMINIO)" || { echo "uso: make gate-check DOMINIO=<domínio>"; exit 1; }
+	docker compose --profile gate run --rm gate bash -lc "uv run --frozen wyd-ops gate check $(DOMINIO) --root /app --details"
+
 # Só o layout: compara a árvore real com a página autoritativa e lista cada
 # caminho fora do padrão. O `gate-fast` e o `gate` já o executam.
 layout:
@@ -34,6 +40,14 @@ layout:
 
 test-gate:
 	$(UV) run --project wyd-ops pytest wyd-ops/tests
+
+# Prova de fogo do domínio `testes`: soma um a cada citação real (plano-de-testes,
+# estrategia, mapa-de-gaps, panorama e proposta) e à quebra por arquivo, exige que o
+# `gate check testes` reprove nomeando arquivo, citado e medido, e devolve o arquivo
+# ao original. Nenhum número é digitado aqui: vem do próprio domínio. Segundos, não
+# minutos — roda o check em processo, sem subprocesso por caso.
+prova-testes:
+	$(WYD_OPS) gate prova --root .
 
 build:
 	@for c in $(CRATES); do \

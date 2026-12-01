@@ -48,7 +48,7 @@ def jobs_padrao() -> int:
 def _sincrono(nome: str, ws: Workspace, site: Path | None) -> CheckResult:
     inicio = time.perf_counter()
     try:
-        resultado = DOMINIOS[nome].regra(ws, site)
+        resultado = DOMINIOS[nome].regra()(ws, site)
     except (SystemExit, Exception) as erro:
         resultado = CheckResult(nome, False, f"erro ao executar: {erro}")
     resultado.duration_ms = int((time.perf_counter() - inicio) * 1000)
@@ -81,7 +81,7 @@ async def _em_processo(nome: str, root: Path, site: Path | None) -> CheckResult:
             details=list(dados.get("details") or []),
             duration_ms=duracao,
         )
-    except (ValueError, KeyError, TypeError):
+    except ValueError, KeyError, TypeError:
         detalhe = (erro or saida or b"").decode("utf-8", errors="replace").strip()
         return CheckResult(
             nome,

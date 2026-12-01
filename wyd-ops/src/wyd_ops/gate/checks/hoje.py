@@ -55,7 +55,6 @@ from ..model import CheckResult
 from ..workspace import Workspace
 from . import _texto, capacidades, censos, contagens, lacunas
 
-
 HOJE_RE = re.compile(r"\bhoje\b", re.IGNORECASE)
 CORTE_JANELA = 30
 
@@ -114,6 +113,7 @@ def em_codigo(linha: str, pos: int) -> bool:
     """Dentro de crase o número é identificador (`0016`, `CAP-08`), não contagem."""
     return linha.count("`", 0, pos) % 2 == 1
 
+
 # Contexto só vale para número vizinho do advérbio; longe dele a atribuição vira adivinhação.
 CORTE_CONTEXTO = CORTE_JANELA
 # `:` e `=` entre o advérbio e o número anunciam detalhamento, não a medida.
@@ -126,9 +126,7 @@ UNIDADE_SOLTA_RE = re.compile(
     re.IGNORECASE,
 )
 # Contagem vizinha na mesma enumeração (`45 arquivos, 109 citações`) mede outra coisa.
-OUTRA_CONTAGEM_RE = re.compile(
-    r"\b(citações?|menções?|commits?|rotas?|requisitos?)\b", re.IGNORECASE
-)
+OUTRA_CONTAGEM_RE = re.compile(r"\b(citações?|menções?|commits?|rotas?|requisitos?)\b", re.IGNORECASE)
 # Lista de objetos em crase separada por `/` (`content`/`game`/…) mede outro conjunto.
 LISTA_CRASE_RE = re.compile(r"`[^`]+`\s*/\s*`[^`]+`")
 # Caminho de outra árvore (`deprecated/`, `target/`) também mede outro conjunto.
@@ -137,9 +135,7 @@ CENSO_RE = re.compile(r"\bcenso\b", re.IGNORECASE)
 SITE_RE = re.compile(r"\bsite\b", re.IGNORECASE)
 # `série` e `migrations` também nomeiam a série materializada (28 dos 34 arquivos, em
 # `crates/wyd-db/migrations/`) e o rascunho antigo; só a marca da série documentada identifica a checklist.
-SERIE_RE = re.compile(
-    r"\bTab\.|\bDDL\b|\bchecklist\b|\b(?:plano-migrations|migrations-checklist)\.md\b"
-)
+SERIE_RE = re.compile(r"\bTab\.|\bDDL\b|\bchecklist\b|\b(?:plano-migrations|migrations-checklist)\.md\b")
 UNIDADES_CONTAGENS = {"arquivos", "tabelas", "fontes", "páginas do site"}
 CAP_DONO_RE = re.compile(r"capacidades\.md`?[^|;]{0,12}§\s*7\b")
 LAC_DONO_RE = re.compile(r"lacunas\.md`?[^|;]{0,12}§\s*1\b")
@@ -147,6 +143,7 @@ ATOS_DONO_RE = re.compile(r"§\s*6\.6\.22\.1\b")
 SECAO_RE = re.compile(r"§\s*(\d+(?:\.\d+)*)")
 MD_RE = re.compile(r"([A-Za-z0-9_./-]+\.md)")
 RAZAO_RE = re.compile(r"^\s*(?:de|das?|dos?)\s+\d+")
+
 
 class Medida:
     """O que cada dono mede hoje, pedido pela API pública de cada check."""
@@ -203,11 +200,7 @@ def _clausula(linha: str, pos: int) -> str:
             break
     esquerda = max(linha.rfind(";", comeco, pos), linha.rfind("|", comeco, pos))
     inicio = esquerda + 1 if esquerda >= comeco else comeco
-    direitas = [
-        achado
-        for achado in (linha.find(";", pos, fim), linha.find("|", pos, fim))
-        if achado != -1
-    ]
+    direitas = [achado for achado in (linha.find(";", pos, fim), linha.find("|", pos, fim)) if achado != -1]
     return linha[inicio : min(direitas) if direitas else fim]
 
 
@@ -245,9 +238,7 @@ def _contexto(linha: str, pos: int, fim_numero: int) -> tuple[str, str] | None:
         donas.add("pendencias-de-fechamento.md")
     if set(MD_RE.findall(trecho)) - donas:
         return None
-    unidades = {
-        unidade_de(achado.group(1)) for achado in UNIDADE_SOLTA_RE.finditer(trecho)
-    }
+    unidades = {unidade_de(achado.group(1)) for achado in UNIDADE_SOLTA_RE.finditer(trecho)}
     if donos:
         dono = next(iter(donos))
         if unidades and unidades != {dono}:
@@ -347,18 +338,14 @@ def citacoes(
                         medido = f"{esperado} {unidade}"
                     if valor == esperado:
                         if contexto:
-                            contextuais.append(
-                                (f"{relativo}:{numero}", f"{escrito} — contexto: {contexto}")
-                            )
+                            contextuais.append((f"{relativo}:{numero}", f"{escrito} — contexto: {contexto}"))
                         continue
                     motivos: list[str] = []
                     isento = _texto.isencao_por_data(linha, inicio_numero, data_secao, corte)
                     if isento:
                         origem, data = isento
                         motivos.append(
-                            f"data na frase ({data})"
-                            if origem == "frase"
-                            else f"seção datada {data}"
+                            f"data na frase ({data})" if origem == "frase" else f"seção datada {data}"
                         )
                     marca = HISTORICO_RE.search(_texto.frase(linha, inicio_numero))
                     if marca:
@@ -370,9 +357,7 @@ def citacoes(
                             (f"{relativo}:{numero}", f"{escrito} — isenta: {'; '.join(motivos)}")
                         )
                         continue
-                    problemas.append(
-                        f"{relativo}:{numero}: diz `hoje {escrito}`; o dono mede {medido}"
-                    )
+                    problemas.append(f"{relativo}:{numero}: diz `hoje {escrito}`; o dono mede {medido}")
     return problemas, historicas, contextuais, conferidas
 
 

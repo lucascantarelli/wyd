@@ -24,7 +24,7 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument("--site", type=Path, default=None, help="site gerado (domínio links)")
     args = parser.parse_args(argv)
     try:
-        resultado = DOMINIOS[args.dominio].regra(Workspace(args.root), args.site)
+        resultado = DOMINIOS[args.dominio].regra()(Workspace(args.root), args.site)
     except (SystemExit, Exception) as erro:  # o gate nunca esconde uma falha de leitura
         resultado = CheckResult(args.dominio, False, f"erro ao executar: {erro}")
     print(

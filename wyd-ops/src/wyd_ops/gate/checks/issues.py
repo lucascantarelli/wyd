@@ -105,9 +105,7 @@ def _checar_dashboards(
                         ok.append(f"{relativo}:{numero}: {citado} de {sistema}")
             if NAO_PUBLICA_RE.search(linha):
                 declarados.add(sistema)
-                ok.append(
-                    f"{relativo}:{numero}: {sistema} declara que não publica contagem"
-                )
+                ok.append(f"{relativo}:{numero}: {sistema} declara que não publica contagem")
     return problemas, ok, citacoes
 
 
@@ -155,16 +153,12 @@ def _checar_status(
                             ok.append(f"{STATUS}:{numero}: {citado} de {sistema}")
                 if NAO_PUBLICA_RE.search(linha):
                     declarados.add(sistema)
-                    ok.append(
-                        f"{STATUS}:{numero}: {sistema} declara que não publica contagem"
-                    )
+                    ok.append(f"{STATUS}:{numero}: {sistema} declara que não publica contagem")
         if NAO_PUBLICA_RE.search(linha):
             for nome in mapa:
                 if re.search(rf"`?{re.escape(nome)}`?", linha) and nome not in declarados:
                     declarados.add(nome)
-                    ok.append(
-                        f"{STATUS}:{numero}: {nome} declara que não publica contagem"
-                    )
+                    ok.append(f"{STATUS}:{numero}: {nome} declara que não publica contagem")
         if "páginas de issue" in linha:
             achado = re.search(r"\*\*(\d+)\s+páginas de issue\*\*", linha)
             if achado:
@@ -208,8 +202,7 @@ def _checar_status(
                     )
                 else:
                     ok.append(
-                        f"{STATUS}:{numero}: composição {wy} + {fatias} + {lacunas} + "
-                        f"{adm} = {total_citado}"
+                        f"{STATUS}:{numero}: composição {wy} + {fatias} + {lacunas} + {adm} = {total_citado}"
                     )
                 if total_citado != total + lacunas:
                     problemas.append(

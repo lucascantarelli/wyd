@@ -340,28 +340,21 @@ def _checar_alvos_da_matriz(ws: Workspace) -> tuple[list[str], list[str]]:
     if not matriz:
         return [f"{OWNER}: nenhum alvo nomeado nas linhas CAP"], []
     cargo = _alvos_do_cargo(ws)
-    arquivos = {
-        alvo: (ws.root / TESTES / relativo).is_file() for alvo, relativo in index.items()
-    }
+    arquivos = {alvo: (ws.root / TESTES / relativo).is_file() for alvo, relativo in index.items()}
     texto = ws.read(ws.root / OWNER)
     declarado = re.search(r"\|\s*alvos\s*\|\s*\*\*(\d+)\*\*", texto, re.IGNORECASE)
     if declarado and int(declarado.group(1)) != len(index):
         problemas.append(
-            f"{OWNER} §7: declara {declarado.group(1)} alvos, a tabela de {INDEX} §2 tem "
-            f"{len(index)}"
+            f"{OWNER} §7: declara {declarado.group(1)} alvos, a tabela de {INDEX} §2 tem {len(index)}"
         )
     if len(index) != 7:
         problemas.append(f"{INDEX} §2: tem {len(index)} alvos, esperado 7 na matriz")
     for alvo in sorted(matriz - set(index)):
-        problemas.append(
-            f"{OWNER}: alvo `{alvo}` nomeado na matriz não existe na tabela de {INDEX} §2"
-        )
+        problemas.append(f"{OWNER}: alvo `{alvo}` nomeado na matriz não existe na tabela de {INDEX} §2")
     detalhes.append(f"matriz CAP cita {len(matriz)} alvos; índice §2 tem {len(index)}")
     achado = re.search(r"a matriz cita\s+\*{0,2}(\d+)\*{0,2}", texto)
     if achado and int(achado.group(1)) != len(matriz):
-        problemas.append(
-            f"{OWNER} §7: cita {achado.group(1)} alvos na matriz, medido {len(matriz)}"
-        )
+        problemas.append(f"{OWNER} §7: cita {achado.group(1)} alvos na matriz, medido {len(matriz)}")
 
     for alvo, relativo in sorted(index.items()):
         no_cargo = alvo in cargo
@@ -371,13 +364,9 @@ def _checar_alvos_da_matriz(ws: Workspace) -> tuple[list[str], list[str]]:
             f"arquivo={'sim' if tem_arquivo else 'não'} ({relativo})"
         )
         if tem_arquivo and not no_cargo:
-            problemas.append(
-                f"{INDEX} §2: `{alvo}` tem arquivo {relativo}, mas não é `[[test]]` em {CARGO}"
-            )
+            problemas.append(f"{INDEX} §2: `{alvo}` tem arquivo {relativo}, mas não é `[[test]]` em {CARGO}")
         if no_cargo and not tem_arquivo:
-            problemas.append(
-                f"{CARGO}: `{alvo}` é `[[test]]`, mas {relativo} não existe em {TESTES}"
-            )
+            problemas.append(f"{CARGO}: `{alvo}` é `[[test]]`, mas {relativo} não existe em {TESTES}")
 
     com_arquivo = sum(arquivos.values())
     texto_limpo = texto.replace("*", "")
@@ -392,9 +381,7 @@ def _checar_alvos_da_matriz(ws: Workspace) -> tuple[list[str], list[str]]:
 
     achado = re.search(r"\*\*(\d+)\*\*\s+alvos\s+`\[\[test\]\]`", texto)
     if achado and int(achado.group(1)) != len(cargo):
-        problemas.append(
-            f"{OWNER} §7.1: cita {achado.group(1)} alvos `[[test]]`, {CARGO} tem {len(cargo)}"
-        )
+        problemas.append(f"{OWNER} §7.1: cita {achado.group(1)} alvos `[[test]]`, {CARGO} tem {len(cargo)}")
     elif achado:
         detalhes.append(f"alvos `[[test]]`: {len(cargo)}")
     return problemas, detalhes
@@ -410,7 +397,8 @@ def run(ws: Workspace) -> CheckResult:
         f"{len(historicas)} histórica(s)/planejada(s)"
     )
     problemas_texto = [
-        f"{item.caminho}:{item.linha}: cita {item.valor} {item.forma}, §7 mede {item.esperado} ({item.rotulo})"
+        f"{item.caminho}:{item.linha}: cita {item.valor} {item.forma}, "
+        f"§7 mede {item.esperado} ({item.rotulo})"
         for item in problemas_citacao
     ] + alvos_problemas
     detalhes = problemas_texto + [

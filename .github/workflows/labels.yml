@@ -1,0 +1,73 @@
+name: labels
+
+# Sentinela de rótulo. O domínio `rotulos` do gate prova que o catálogo `AREAS` cobre toda pasta de
+# topo e todo crate, e roda offline; ele não vê o repositório. `pr metadata` cria a label que falta
+# com `POST /labels`, e o `422` de "já existe" não atualiza cor nem descrição — sem esta verificação,
+# catálogo e repositório divergem em silêncio. `wyd-ops labels drift` compara as duas pontas com
+# `GET /labels` e `GET /issues?state=all`, só leitura.
+#
+# Fica fora do `ci.yml` de propósito: o gate de PR continua sem rede e sem token, e deriva de rótulo
+# é notícia de semana, não de diff. Falha aqui é sinal agendado, e o job `notificar resultado` usa o
+# mesmo caminho dos outros workflows.
+
+on:
+  schedule:
+    # Segunda, 07:30 UTC: depois do run semanal do `ci.yml` (06:00) e do sinal diário da toolchain
+    # (07:00), e antes do trabalho da semana.
+    - cron: "30 7 * * 1"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  # `GET /labels` e `GET /issues`: o comando não escreve em caminho nenhum da API.
+  issues: read
+
+concurrency:
+  group: labels-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  deriva:
+    name: deriva de rótulo
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    env:
+      GITHUB_TOKEN: ${{ github.token }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      # O CLI exige 3.15 (`requires-python`) e o uv entra pelo pip com versão fixa, como no
+      # `docs-check`: sem action de terceiro para a resolução de dependências.
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version: "3.15"
+      - name: Instalar uv
+        shell: bash
+        run: python -m pip install --disable-pip-version-check "uv==0.11.26"
+      - name: Sincronizar o ambiente do CLI
+        shell: bash
+        run: uv sync --project wyd-ops --frozen
+      # Lista todas as divergências no log e sai 1 quando existe pelo menos uma.
+      - name: Conferir a deriva entre catálogo e repositório
+        shell: bash
+        run: uv run --project wyd-ops --frozen wyd-ops labels drift --repo "$GITHUB_REPOSITORY"
+
+  notify:
+    name: notificar resultado
+    if: always()
+    needs: [deriva]
+    permissions:
+      actions: read
+      contents: read
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    env:
+      SLACK_WEBHOOK_URL: ${{ secrets.SLACK_CI_WEBHOOK }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: ./.github/actions/resultado
+        with:
+          workflow: labels

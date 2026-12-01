@@ -16,7 +16,7 @@ Este documento mantém o desenho e as decisões da esteira de CI/CD. O estado ap
 
 | Workflow | Gatilho medido | Status | O que prova hoje |
 |---|---|---|---|
-| `.github/workflows/ci.yml` | todo push/PR + agenda semanal + dispatch | implementado | `fmt` em matriz de 3 crates, `clippy+unit` por crate (Windows só para `wyd-ops-signer`), cobertura (`wyd-db` informativa, `wyd-launcher` com o piso do plano do crate), `esqueleto`, `scripts` (`node --test wyd-ops/tests/unitario/*.test.mjs`), `gate-code`, matriz `pg` e `gate-db`, `gate-docs`, `audit e deny`, `portal`, `pinos`, `dependency-review`, `workflow-lint`, `gate-security`, `imagem-docs` e `imagem` (fora da agenda) |
+| `.github/workflows/ci.yml` | todo push/PR + agenda semanal + dispatch | implementado | `fmt` em matriz de 3 crates, `clippy+unit` por crate (Windows só para `wyd-ops-signer`), cobertura (`wyd-db` informativa, `wyd-launcher` com o piso do plano do crate), `esqueleto`, `scripts` (`node --test wyd-ops/tests/unitario/*.test.mjs`), `gate-code`, matriz `pg` e `gate-db`, `gate-docs`, `audit e deny`, `portal`, `dependency-review`, `workflow-lint`, `gate-security`, `imagem-docs` e `imagem` (fora da agenda) |
 | `.github/workflows/pages.yml` | push em `develop` + dispatch | implementado | build do site e publicação no GitHub Pages |
 | `.github/workflows/code-stable.yml` | schedule diário + dispatch | implementado | testes com Rust `stable` em `wyd-db`/`wyd-ops-signer`/`wyd-launcher`; não é check obrigatório |
 | `.github/workflows/images.yml` | schedule semanal + dispatch | implementado | frescor do digest das imagens base (`check-image-freshness.sh`); não é check obrigatório |
@@ -30,9 +30,9 @@ Fonte: `AGENTS.md` §4 e §9; `wyd-ops/docs/index.md`.
 | Check | Workflow/job | Bloqueante? | Observação |
 |---|---|---|---|
 | documentação | `ci.yml` / `gate-docs` | sim | job `verificar`; chama o CLI `wyd-ops` (`gate full`); censos devem coincidir |
-| formatação, lint e unitários | `ci.yml` / `gate-code` | sim | matriz de 3 crates; Windows para o signer |
+| formatação, lint e unitários | `ci.yml` / `gate-code` | sim | matriz de 3 crates; Windows para o signer; o catálogo de `area/*` do `pr metadata` é conferido no `gate fast` pelo domínio `rotulos` |
 | PostgreSQL | `ci.yml` / `gate-db` | sim | job `pg`: matriz `schema`, `reversibility`, `runner` em PG17 |
-| segurança de dependências | `ci.yml` / `gate-security` | sim | `audit e deny`, `dependency-review` em PR, `pinos` e `workflow-lint` |
+| segurança de dependências | `ci.yml` / `gate-security` | sim | `audit e deny`, `dependency-review` em PR e `workflow-lint`; a política de pin roda no `gate-docs` (`gate full`) |
 | cobertura de linha | `ci.yml` / `cobertura` | não, até o gate do sistema fechar | informativa por decisão `D-02 = B`; 2 arquivos, 7 dias |
 | build/fumaça da imagem do site | `ci.yml` / `imagem-docs` | não nesta fase | publicação no GHCR restrita a push não-PR; vira obrigatório na F2 |
 | gate de sistema | a definir por sistema | sim quando o sistema declarar o gate fechado | não existe hoje para `wyd-net`, `wyd-core`, `wyd-server`, `wyd-portal`, etc. |

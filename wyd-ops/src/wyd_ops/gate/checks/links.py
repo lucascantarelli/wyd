@@ -24,7 +24,7 @@ from ..model import CheckResult
 from ..workspace import Workspace
 
 _WS: Workspace | None = None
-_ARVORE: "_Arvore | None" = None
+_ARVORE: _Arvore | None = None
 
 
 def _ws() -> Workspace:
@@ -123,7 +123,7 @@ class Coletor(HTMLParser):
         )
 
     @classmethod
-    def importar(cls, dados: tuple[list[str], set[str], bool, str, str, str]) -> "Coletor":
+    def importar(cls, dados: tuple[list[str], set[str], bool, str, str, str]) -> Coletor:
         coletor = cls()
         (
             coletor.links,
@@ -164,9 +164,7 @@ def _contexto_processos() -> multiprocessing.context.BaseContext | None:
     return None
 
 
-def _analisar_todas(
-    paginas: list[Path], trabalhadores: int | None = None
-) -> dict[Path, Coletor]:
+def _analisar_todas(paginas: list[Path], trabalhadores: int | None = None) -> dict[Path, Coletor]:
     """Analisa as páginas na mesma ordem, em paralelo quando há volume e `fork`."""
     contexto = _contexto_processos()
     if trabalhadores is None:
@@ -177,7 +175,7 @@ def _analisar_todas(
         return {pagina: _analisar(pagina) for pagina in paginas}
     with ProcessPoolExecutor(max_workers=trabalhadores, mp_context=contexto) as pool:
         dados = list(pool.map(_coletar, [str(pagina) for pagina in paginas], chunksize=8))
-    return {pagina: Coletor.importar(dado) for pagina, dado in zip(paginas, dados)}
+    return {pagina: Coletor.importar(dado) for pagina, dado in zip(paginas, dados, strict=True)}
 
 
 def _chave(caminho: Path | str) -> str:
@@ -229,22 +227,22 @@ def _checar_sintaxe(raiz: Path) -> tuple[list[str], int]:
     if not raiz.is_dir():
         return problemas, arquivos
     for arquivo in _ws().files(raiz, "*.md"):
-            arquivos += 1
-            em_codigo = False
-            for numero, linha in enumerate(_ws().read(arquivo).splitlines(), 1):
-                if linha.lstrip().startswith("```"):
-                    em_codigo = not em_codigo
-                    continue
-                if em_codigo:
-                    continue
-                # A limpeza é por linha, não por padrão: sem backtick nada muda, e
-                # a linha é a mesma para os cinco padrões.
-                if "`" in linha:
-                    linha = _sem_code_span(linha)
-                for nome, padrao in _SINTAXE_1X:
-                    if padrao.search(linha):
-                        relativo = arquivo.relative_to(raiz.parent).as_posix()
-                        problemas.append(f"{relativo}:{numero}: sintaxe MkDocs 1.x ({nome})")
+        arquivos += 1
+        em_codigo = False
+        for numero, linha in enumerate(_ws().read(arquivo).splitlines(), 1):
+            if linha.lstrip().startswith("```"):
+                em_codigo = not em_codigo
+                continue
+            if em_codigo:
+                continue
+            # A limpeza é por linha, não por padrão: sem backtick nada muda, e
+            # a linha é a mesma para os cinco padrões.
+            if "`" in linha:
+                linha = _sem_code_span(linha)
+            for nome, padrao in _SINTAXE_1X:
+                if padrao.search(linha):
+                    relativo = arquivo.relative_to(raiz.parent).as_posix()
+                    problemas.append(f"{relativo}:{numero}: sintaxe MkDocs 1.x ({nome})")
     return problemas, arquivos
 
 

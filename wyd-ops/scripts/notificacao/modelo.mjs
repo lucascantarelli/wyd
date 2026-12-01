@@ -56,6 +56,8 @@ export const DOMINIOS = [
     prefixos: ["construir e publicar", "frescor das imagens base", "wyd-server", "wyd-admin", "wyd-portal"],
   },
   { nome: "Publicação", prefixos: ["publicar no GitHub Pages", "publicar site"] },
+  // `deriva de rótulo` é o único job do `labels.yml` (sentinela do catálogo de `AREAS`).
+  { nome: "Rótulos", prefixos: ["deriva de rótulo"] },
 ];
 
 /** Domínio de um job pelo nome; `null` quando nenhum prefixo casa. */

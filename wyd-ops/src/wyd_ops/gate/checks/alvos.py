@@ -273,9 +273,7 @@ def run(ws: Workspace) -> CheckResult:
         # aqui: fica fora antes de qualquer conferência e deixa rastro em `--details`.
         if citacao.escopo:
             fora += 1
-            detalhes.append(
-                f"ignorado {local}: `{citacao.nome}` citado fora do crate ({citacao.escopo})"
-            )
+            detalhes.append(f"ignorado {local}: `{citacao.nome}` citado fora do crate ({citacao.escopo})")
             continue
         if citacao.nome in nomes:
             detalhes.append(f"ok {local}: `{citacao.nome}` ({citacao.forma})")
