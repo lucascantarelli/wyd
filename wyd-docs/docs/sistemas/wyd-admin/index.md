@@ -23,20 +23,19 @@ atendidas** pelo crate. A forma exata de cada rota, o envelope de erro e os praz
 |---|---:|---|
 | Arquivos no crate (sem `target/`) | 41 | `find crates/wyd-admin -type f -not -path '*/target*/*'` |
 | Arquivos `.rs` em `src/` | 33 | `find crates/wyd-admin/src -name '*.rs'` |
-| Testes unitários da lib | 107 | `cargo test --locked --lib` |
+| Testes unitários da lib | 108 | `cargo test --locked --lib` |
 | Alvos de integração com arquivo | 6 de 6 | `crates/wyd-admin/tests/` e `[[test]]` no `Cargo.toml` |
 | Cenários PostgreSQL | 76 | soma dos seis alvos (23+11+10+16+12+4) |
 | Rotas do C4 atendidas | 14 de 14 | `src/http/mod.rs` e submódulos |
-| Cobertura de linha | 87,73% | job `coverage-admin` |
+| Cobertura de linha | 87,78% | job `coverage-admin` |
 | Requisitos propostos (`RF`/`RN`/`RNF`) | 15 / 8 / 5 | `planejamento-1.0.0/wyd-admin/docs/specs/requisitos.md` |
 | Fatias de roadmap | 10, entregues | `planejamento-1.0.0/wyd-admin/docs/roadmap/index.md` |
 | Lacunas abertas | 0 | `planejamento-1.0.0/wyd-admin/lacunas.md` §Fechadas |
 
 O processo sobe com `WYD_DB_URL_ADMIN`, confere `current_user = 'wyd_admin'` e responde às sondas com
 consulta real no `/ready`; o comando, o endereço e as respostas exatas estão no
-[guia de uso e teste](guia/uso-e-teste.md) §1. O C4 descreve `/health` como `{"status":"ok"}`, enquanto a
-implementação devolve `{"ok":true}`; é uma diferença de forma do contrato, não uma sonda ausente, e o
-C4 continua `proposto` até a aprovação de quem consome.
+[guia de uso e teste](guia/uso-e-teste.md) §1. O `/health` devolve a forma do C4, `{"status":"ok"}`,
+coberta por teste de contrato; o C4 continua `proposto` até a aprovação de quem consome.
 
 ## 2. O que o contrato exige de toda ação
 

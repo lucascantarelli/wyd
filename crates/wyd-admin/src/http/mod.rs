@@ -39,6 +39,13 @@ pub struct Resposta {
     pub cabecalhos: Vec<(String, String)>,
 }
 
+/// Corpo único de `/health`, na forma do contrato C4.
+const CORPO_HEALTH: &str = r#"{"status":"ok"}"#;
+
+fn resposta_health() -> Resposta {
+    Resposta::nova(200, CORPO_HEALTH)
+}
+
 impl Resposta {
     /// Cria uma resposta sem cabeçalhos extras.
     pub fn nova(status: u16, corpo: impl Into<String>) -> Self {
@@ -140,7 +147,7 @@ fn avaliar_interno(
     }
 
     match caminho {
-        "/health" => Resposta::nova(200, "{\"ok\":true}"),
+        "/health" => resposta_health(),
         "/ready" if pronto => Resposta::nova(200, "{\"pronto\":true}"),
         "/ready" => Resposta::nova(503, "{\"erro\":\"ADM_DB_UNAVAILABLE\"}"),
         _ => {
@@ -255,7 +262,7 @@ pub async fn avaliar_com_banco_e_controle(
 ) -> Resposta {
     let (metodo, caminho) = primeira_linha(requisicao);
     if metodo == "GET" && caminho == "/health" {
-        return Resposta::nova(200, "{\"ok\":true}");
+        return resposta_health();
     }
     if metodo == "GET" && caminho == "/ready" {
         return if banco.pronto().await {
@@ -486,7 +493,7 @@ fn resposta_saude(metodo: &str, caminho: &str, pronto: bool) -> Option<Resposta>
         return None;
     }
     match caminho {
-        "/health" => Some(Resposta::nova(200, "{\"ok\":true}")),
+        "/health" => Some(resposta_health()),
         "/ready" if pronto => Some(Resposta::nova(200, "{\"pronto\":true}")),
         "/ready" => Some(Resposta::nova(503, "{\"erro\":\"ADM_DB_UNAVAILABLE\"}")),
         _ => None,

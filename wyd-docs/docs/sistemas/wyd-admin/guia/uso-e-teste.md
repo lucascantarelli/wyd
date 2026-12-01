@@ -25,7 +25,7 @@ Não existe `Cargo.toml` de workspace na raiz: por isso todo comando usa `--mani
 dentro de `crates/wyd-admin/`).
 
 ```bash
-curl -s http://127.0.0.1:7600/health   # {"ok":true}
+curl -s http://127.0.0.1:7600/health   # {"status":"ok"}
 curl -s http://127.0.0.1:7600/ready    # {"pronto":true}
 curl -s http://127.0.0.1:7600/acoes    # 404 {"erro":"rota"}
 ```
@@ -78,7 +78,7 @@ cargo llvm-cov --manifest-path crates/wyd-admin/Cargo.toml --features pg --all-t
 
 | Alvo | O que prova | Estado |
 |---|---|---|
-| unitários da lib | sonda, autenticação, validação, idempotência, log e cliente de controle | 107 testes, dos quais 12 em `http`, `V` 2026-12-01 |
+| unitários da lib | sonda, autenticação, validação, idempotência, log e cliente de controle | 108 testes, dos quais 12 em `http`, `V` 2026-12-01 |
 | `tests/contrato.rs` | envelope e status de cada rota | planejado |
 | `tests/integracao_pg.rs` | escrita, auditoria, rollback, replay e concorrência de conta e carteira | implementado; 23 cenários em PostgreSQL 17 |
 | `tests/acoes.rs` | escrita, ledger, auditoria e rollback por ação | planejado |
@@ -115,4 +115,4 @@ O checklist de componentes (quem chama quem, o que não pode violar) está em
   `LAC-ADM-03` e provado com dublê e com um servidor HTTP local.
 - **Coleta do log por um agregador:** o evento sai no `stdout`; o envio para um coletor externo é
   operação do `wyd-ops` e ainda não tem destino configurado. A cobertura, ao contrário, já é medida no
-  CI pelo job `coverage-admin` (87,73% de linha em 2026-12-01).
+  CI pelo job `coverage-admin` (87,78% de linha em 2026-12-01).
