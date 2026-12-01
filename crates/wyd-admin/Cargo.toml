@@ -13,5 +13,9 @@ publish = false
 name = "wyd-admin"
 path = "src/main.rs"
 
+[dependencies]
+serde_json = { version = "1.0.154", features = ["float_roundtrip"] }
+sha2 = "0.11.2"
+
 [lints.rust]
 unsafe_code = "forbid"

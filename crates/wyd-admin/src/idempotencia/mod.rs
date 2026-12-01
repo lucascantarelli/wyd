@@ -9,6 +9,12 @@
 //! (`16–64` caracteres `[A-Za-z0-9_-]`), hash SHA-256 do JSON canônico (chaves
 //! ordenadas, sem espaço) e o mapeamento de erro para status e código.
 //!
+//! O hash e o parser JSON usam crates auditados já presentes no repositório:
+//! `sha2` 0.11.2 (também em `wyd-db`) e `serde_json` 1.0.154 com
+//! `float_roundtrip` (também em `wyd-launcher`). Não há SHA-256 nem parser JSON
+//! escritos à mão; a única lógica própria é a **ordenação de chaves** do JSON
+//! canônico, que roda sobre `serde_json::Value`.
+//!
 //! O [`RegistroIdempotencia`] é uma **implementação de referência em memória**,
 //! usada por teste unitário e de contrato para provar replay, conflito e
 //! retomada de falha. A persistência real é `ops.idempotency_record` (migração
@@ -20,6 +26,8 @@
 //! Nada aqui finge durabilidade: o registro em memória não sobrevive ao
 //! processo e não substitui a tabela.
 
+use serde_json::Value;
+use sha2::{Digest, Sha256};
 use std::collections::HashMap;
 
 /// Tamanho mínimo da `Idempotency-Key`, em caracteres.
@@ -305,12 +313,14 @@ impl RegistroIdempotencia {
 pub type IdempotencyStore = RegistroIdempotencia;
 
 // ---------------------------------------------------------------------------
-// JSON canônico e SHA-256
+// JSON canônico e SHA-256 (crates auditados: serde_json e sha2)
 // ---------------------------------------------------------------------------
 
 /// Calcula o SHA-256 de `dados` em hexadecimal minúsculo.
 pub fn sha256_hex(dados: &str) -> String {
-    let digest = sha256(dados.as_bytes());
+    let mut hasher = Sha256::new();
+    hasher.update(dados.as_bytes());
+    let digest = hasher.finalize();
     let mut saida = String::with_capacity(64);
     for byte in digest {
         use std::fmt::Write as _;
@@ -321,9 +331,11 @@ pub fn sha256_hex(dados: &str) -> String {
 
 /// Serializa `corpo` na forma canônica do contrato (chaves ordenadas, sem espaço).
 ///
-/// Devolve `None` quando `corpo` não é JSON válido.
+/// Usa `serde_json` para ler o JSON e ordena as chaves de cada objeto; a
+/// serialização de texto e de número é a do próprio `serde_json` (com
+/// `float_roundtrip`). Devolve `None` quando `corpo` não é JSON válido.
 pub fn canonicalizar(corpo: &str) -> Option<String> {
-    let valor = parse_json(corpo)?;
+    let valor: Value = serde_json::from_str(corpo).ok()?;
     let mut saida = String::with_capacity(corpo.len());
     escrever_canonico(&valor, &mut saida);
     Some(saida)
@@ -347,187 +359,16 @@ pub fn canonical_hash(corpo: &str) -> String {
     hash_canonico(corpo)
 }
 
-#[derive(Debug, Clone, PartialEq)]
-enum Json {
-    Null,
-    Bool(bool),
-    Num(String),
-    Str(String),
-    Arr(Vec<Json>),
-    Obj(Vec<(String, Json)>),
-}
-
-struct Parser {
-    chars: Vec<char>,
-    i: usize,
-}
-
-fn parse_json(entrada: &str) -> Option<Json> {
-    let mut parser = Parser {
-        chars: entrada.chars().collect(),
-        i: 0,
-    };
-    let valor = parser.valor()?;
-    parser.espacos();
-    if parser.i == parser.chars.len() {
-        Some(valor)
-    } else {
-        None
-    }
-}
-
-impl Parser {
-    fn espacos(&mut self) {
-        while matches!(self.chars.get(self.i), Some(' ' | '\t' | '\n' | '\r')) {
-            self.i += 1;
-        }
-    }
-
-    fn valor(&mut self) -> Option<Json> {
-        self.espacos();
-        match self.chars.get(self.i)? {
-            'n' => {
-                self.literal("null")?;
-                Some(Json::Null)
-            }
-            't' => {
-                self.literal("true")?;
-                Some(Json::Bool(true))
-            }
-            'f' => {
-                self.literal("false")?;
-                Some(Json::Bool(false))
-            }
-            '"' => self.texto().map(Json::Str),
-            '[' => self.lista(),
-            '{' => self.objeto(),
-            '-' | '0'..='9' => self.numero().map(Json::Num),
-            _ => None,
-        }
-    }
-
-    fn literal(&mut self, alvo: &str) -> Option<()> {
-        for c in alvo.chars() {
-            if self.chars.get(self.i) != Some(&c) {
-                return None;
-            }
-            self.i += 1;
-        }
-        Some(())
-    }
-
-    fn texto(&mut self) -> Option<String> {
-        if self.chars.get(self.i) != Some(&'"') {
-            return None;
-        }
-        self.i += 1;
-        let mut saida = String::new();
-        loop {
-            let c = *self.chars.get(self.i)?;
-            self.i += 1;
-            match c {
-                '"' => return Some(saida),
-                '\\' => {
-                    let e = *self.chars.get(self.i)?;
-                    self.i += 1;
-                    match e {
-                        '"' => saida.push('"'),
-                        '\\' => saida.push('\\'),
-                        '/' => saida.push('/'),
-                        'b' => saida.push('\u{8}'),
-                        'f' => saida.push('\u{c}'),
-                        'n' => saida.push('\n'),
-                        'r' => saida.push('\r'),
-                        't' => saida.push('\t'),
-                        'u' => {
-                            let hex: String = self.chars.get(self.i..self.i + 4)?.iter().collect();
-                            self.i += 4;
-                            let code = u32::from_str_radix(&hex, 16).ok()?;
-                            saida.push(char::from_u32(code)?);
-                        }
-                        _ => return None,
-                    }
-                }
-                _ => saida.push(c),
-            }
-        }
-    }
-
-    fn numero(&mut self) -> Option<String> {
-        let inicio = self.i;
-        while matches!(
-            self.chars.get(self.i),
-            Some('-' | '+' | '.' | 'e' | 'E' | '0'..='9')
-        ) {
-            self.i += 1;
-        }
-        if self.i == inicio {
-            None
-        } else {
-            Some(self.chars[inicio..self.i].iter().collect())
-        }
-    }
-
-    fn lista(&mut self) -> Option<Json> {
-        self.i += 1;
-        let mut itens = Vec::new();
-        self.espacos();
-        if self.chars.get(self.i) == Some(&']') {
-            self.i += 1;
-            return Some(Json::Arr(itens));
-        }
-        loop {
-            itens.push(self.valor()?);
-            self.espacos();
-            match self.chars.get(self.i) {
-                Some(',') => self.i += 1,
-                Some(']') => {
-                    self.i += 1;
-                    return Some(Json::Arr(itens));
-                }
-                _ => return None,
-            }
-        }
-    }
-
-    fn objeto(&mut self) -> Option<Json> {
-        self.i += 1;
-        let mut pares = Vec::new();
-        self.espacos();
-        if self.chars.get(self.i) == Some(&'}') {
-            self.i += 1;
-            return Some(Json::Obj(pares));
-        }
-        loop {
-            self.espacos();
-            let chave = self.texto()?;
-            self.espacos();
-            if self.chars.get(self.i) != Some(&':') {
-                return None;
-            }
-            self.i += 1;
-            let valor = self.valor()?;
-            pares.push((chave, valor));
-            self.espacos();
-            match self.chars.get(self.i) {
-                Some(',') => self.i += 1,
-                Some('}') => {
-                    self.i += 1;
-                    return Some(Json::Obj(pares));
-                }
-                _ => return None,
-            }
-        }
-    }
-}
-
-fn escrever_canonico(valor: &Json, saida: &mut String) {
+fn escrever_canonico(valor: &Value, saida: &mut String) {
     match valor {
-        Json::Null => saida.push_str("null"),
-        Json::Bool(b) => saida.push_str(if *b { "true" } else { "false" }),
-        Json::Num(n) => saida.push_str(n),
-        Json::Str(s) => escrever_texto(s, saida),
-        Json::Arr(itens) => {
+        Value::Null => saida.push_str("null"),
+        Value::Bool(b) => saida.push_str(if *b { "true" } else { "false" }),
+        Value::Number(n) => saida.push_str(&n.to_string()),
+        Value::String(s) => {
+            let texto = serde_json::to_string(s).expect("string JSON sempre serializável");
+            saida.push_str(&texto);
+        }
+        Value::Array(itens) => {
             saida.push('[');
             for (i, item) in itens.iter().enumerate() {
                 if i > 0 {
@@ -537,133 +378,24 @@ fn escrever_canonico(valor: &Json, saida: &mut String) {
             }
             saida.push(']');
         }
-        Json::Obj(pares) => {
-            let mut ordenados = pares.clone();
-            ordenados.sort_by(|a, b| a.0.cmp(&b.0));
+        Value::Object(mapa) => {
+            let mut chaves: Vec<&String> = mapa.keys().collect();
+            chaves.sort();
             saida.push('{');
-            for (i, (chave, item)) in ordenados.iter().enumerate() {
+            for (i, chave) in chaves.iter().enumerate() {
                 if i > 0 {
                     saida.push(',');
                 }
-                escrever_texto(chave, saida);
+                let nome = serde_json::to_string(chave).expect("chave JSON sempre serializável");
+                saida.push_str(&nome);
                 saida.push(':');
-                escrever_canonico(item, saida);
+                if let Some(item) = mapa.get(*chave) {
+                    escrever_canonico(item, saida);
+                }
             }
             saida.push('}');
         }
     }
-}
-
-fn escrever_texto(texto: &str, saida: &mut String) {
-    saida.push('"');
-    for c in texto.chars() {
-        match c {
-            '"' => saida.push_str("\\\""),
-            '\\' => saida.push_str("\\\\"),
-            '\n' => saida.push_str("\\n"),
-            '\r' => saida.push_str("\\r"),
-            '\t' => saida.push_str("\\t"),
-            c if (c as u32) < 0x20 => {
-                use std::fmt::Write as _;
-                let _ = write!(saida, "\\u{:04x}", c as u32);
-            }
-            c => saida.push(c),
-        }
-    }
-    saida.push('"');
-}
-
-fn sha256(dados: &[u8]) -> [u8; 32] {
-    const K: [u32; 64] = [
-        0x428a2f98, 0x71374491, 0xb5c0fbcf, 0xe9b5dba5, 0x3956c25b, 0x59f111f1, 0x923f82a4,
-        0xab1c5ed5, 0xd807aa98, 0x12835b01, 0x243185be, 0x550c7dc3, 0x72be5d74, 0x80deb1fe,
-        0x9bdc06a7, 0xc19bf174, 0xe49b69c1, 0xefbe4786, 0x0fc19dc6, 0x240ca1cc, 0x2de92c6f,
-        0x4a7484aa, 0x5cb0a9dc, 0x76f988da, 0x983e5152, 0xa831c66d, 0xb00327c8, 0xbf597fc7,
-        0xc6e00bf3, 0xd5a79147, 0x06ca6351, 0x14292967, 0x27b70a85, 0x2e1b2138, 0x4d2c6dfc,
-        0x53380d13, 0x650a7354, 0x766a0abb, 0x81c2c92e, 0x92722c85, 0xa2bfe8a1, 0xa81a664b,
-        0xc24b8b70, 0xc76c51a3, 0xd192e819, 0xd6990624, 0xf40e3585, 0x106aa070, 0x19a4c116,
-        0x1e376c08, 0x2748774c, 0x34b0bcb5, 0x391c0cb3, 0x4ed8aa4a, 0x5b9cca4f, 0x682e6ff3,
-        0x748f82ee, 0x78a5636f, 0x84c87814, 0x8cc70208, 0x90befffa, 0xa4506ceb, 0xbef9a3f7,
-        0xc67178f2,
-    ];
-
-    let mut h: [u32; 8] = [
-        0x6a09e667, 0xbb67ae85, 0x3c6ef372, 0xa54ff53a, 0x510e527f, 0x9b05688c, 0x1f83d9ab,
-        0x5be0cd19,
-    ];
-
-    let mut mensagem = dados.to_vec();
-    let bits = (dados.len() as u64).wrapping_mul(8);
-    mensagem.push(0x80);
-    while mensagem.len() % 64 != 56 {
-        mensagem.push(0);
-    }
-    mensagem.extend_from_slice(&bits.to_be_bytes());
-
-    for bloco in mensagem.chunks(64) {
-        let mut w = [0u32; 64];
-        for i in 0..16 {
-            w[i] = u32::from_be_bytes([
-                bloco[4 * i],
-                bloco[4 * i + 1],
-                bloco[4 * i + 2],
-                bloco[4 * i + 3],
-            ]);
-        }
-        for i in 16..64 {
-            let s0 = w[i - 15].rotate_right(7) ^ w[i - 15].rotate_right(18) ^ (w[i - 15] >> 3);
-            let s1 = w[i - 2].rotate_right(17) ^ w[i - 2].rotate_right(19) ^ (w[i - 2] >> 10);
-            w[i] = w[i - 16]
-                .wrapping_add(s0)
-                .wrapping_add(w[i - 7])
-                .wrapping_add(s1);
-        }
-
-        let mut a = h[0];
-        let mut b = h[1];
-        let mut c = h[2];
-        let mut d = h[3];
-        let mut e = h[4];
-        let mut f = h[5];
-        let mut g = h[6];
-        let mut hh = h[7];
-
-        for i in 0..64 {
-            let s1 = e.rotate_right(6) ^ e.rotate_right(11) ^ e.rotate_right(25);
-            let ch = (e & f) ^ ((!e) & g);
-            let t1 = hh
-                .wrapping_add(s1)
-                .wrapping_add(ch)
-                .wrapping_add(K[i])
-                .wrapping_add(w[i]);
-            let s0 = a.rotate_right(2) ^ a.rotate_right(13) ^ a.rotate_right(22);
-            let maj = (a & b) ^ (a & c) ^ (b & c);
-            let t2 = s0.wrapping_add(maj);
-            hh = g;
-            g = f;
-            f = e;
-            e = d.wrapping_add(t1);
-            d = c;
-            c = b;
-            b = a;
-            a = t1.wrapping_add(t2);
-        }
-
-        h[0] = h[0].wrapping_add(a);
-        h[1] = h[1].wrapping_add(b);
-        h[2] = h[2].wrapping_add(c);
-        h[3] = h[3].wrapping_add(d);
-        h[4] = h[4].wrapping_add(e);
-        h[5] = h[5].wrapping_add(f);
-        h[6] = h[6].wrapping_add(g);
-        h[7] = h[7].wrapping_add(hh);
-    }
-
-    let mut saida = [0u8; 32];
-    for (i, palavra) in h.iter().enumerate() {
-        saida[4 * i..4 * i + 4].copy_from_slice(&palavra.to_be_bytes());
-    }
-    saida
 }
 
 #[cfg(test)]
