@@ -4,8 +4,8 @@
 //! serviço (ADM-02), a idempotência (ADM-03), a moderação de conta (ADM-04), o
 //! ajuste de carteira (ADM-05), a configuração de canal (ADM-06), o imposto de
 //! cidade e o preço de item (ADM-07), o kick e o broadcast (ADM-08), a custódia
-//! de item do mercado (ADM-10) e a camada de banco (`sqlx`, pool e transação)
-//! têm código. O pool usa `WYD_DB_URL_ADMIN` no papel `wyd_admin`; a
+//! de item do mercado (ADM-10), o log estruturado sem PII (ADM-09) e a camada de
+//! banco (`sqlx`, pool e transação) têm código. O pool usa `WYD_DB_URL_ADMIN` no papel `wyd_admin`; a
 //! idempotência (`0033`), a moderação (`game.account_moderation` +
 //! `ops.audit_log`), a carteira (`game.account_wallet` + `game.account_ledger` +
 //! `ops.audit_log`), a configuração de canal (`game.server_channel` +
@@ -26,4 +26,5 @@ pub mod banco;
 pub mod contrato;
 pub mod http;
 pub mod idempotencia;
+pub mod observabilidade;
 pub mod server;

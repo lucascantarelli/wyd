@@ -5,8 +5,9 @@
 > Revisado em: 2026-12-01
 
 **Estado:** proposto (2026-11-21); custódia de item acrescentada em 2026-11-22 (§8); imposto e preço
-implementados em 2026-12-01 (§6 e §7); kick e broadcast implementados em 2026-12-01 (§4 e §5).
-As oito seções têm SQL ou chamada de controle e teste em `crates/wyd-admin/`.
+implementados em 2026-12-01 (§6 e §7); kick e broadcast implementados em 2026-12-01 (§4 e §5); log
+estruturado e nota do kick sem PII em 2026-12-01 (ADM-09). As oito seções têm SQL ou chamada de
+controle e teste em `crates/wyd-admin/`.
 
 ## Regra comum
 
@@ -24,6 +25,10 @@ só o estado fechado é visível a outra sessão. É por isso que a segunda cham
 `COMMIT` alheio e, estourando os 2 s, recebe `409 ADM_IDEMPOTENCY_IN_PROGRESS` — não existe chave presa
 nem lease a expirar. Tabela, colunas e retenção (7 dias) estão em `ddl-confirmado.md` §5.33 (`0033`,
 `LAC-ADM-02` e `LAC-ADM-06` fechadas em 2026-11-22).
+
+O log estruturado (ADM-09) é uma linha JSON por ação, emitida depois da resposta: `trace_id`, ação
+fechada, rota-modelo, resultado, status e `audit_id`. Corpo, nota, mensagem, token e cabeçalho não
+entram no evento; a trilha de negócio continua em `ops.audit_log`, na mesma transação da escrita.
 
 ## 1. Moderação de conta
 
@@ -75,7 +80,8 @@ nem lease a expirar. Tabela, colunas e retenção (7 dias) estão em `ddl-confir
 - **Constraint:** `ck_session_motivo` exige o par `released_at`/`released_reason` coerente.
 - **Falha do servidor:** `ROLLBACK` sem `released_at`, auditoria ou chave; `503` para indisponibilidade
   e `504` para timeout (estado incerto no processo do canal; a sessão local fica intacta).
-- **Nota:** vai para o log estruturado do admin (`event=admin.session.kick.note`), nunca para o banco.
+- **Nota:** é validada (até 200 caracteres), mas **não** vai para o banco nem para o log: texto livre é
+  canal de PII. O evento estruturado registra apenas a ação, a rota, o resultado e o `audit_id`.
 - **Auditoria:** `action = 'admin.session.kick'`, `target = 'session:<id>'`, detalhe com
   `group_id`, `channel`, `released_at` e `trace_id`.
 

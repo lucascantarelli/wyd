@@ -231,10 +231,77 @@ jobs:
           retention-days: 7
           if-no-files-found: error
 
+  # O piso de ADM-09 é medido com os alvos PostgreSQL, não só com `--lib`: o
+  # módulo `banco` e os handlers HTTP são exercitados de verdade pelos testes de
+  # integração. O job tem service próprio porque a matriz `verify` não tem banco.
+  coverage-admin:
+    name: cobertura / wyd-admin
+    needs: [verify, esqueleto]
+    if: needs.verify.result == 'success' && needs.esqueleto.result == 'success'
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    services:
+      postgres:
+        image: postgres:17@sha256:97fb53376be3e4fb1a8a61421daa69dcc3bf2fa39bda3259f5245f9a455af1a9
+        env:
+          POSTGRES_PASSWORD: test
+          POSTGRES_DB: wyd
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U postgres -d wyd"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 20
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: ./.github/actions/setup-rust
+        with:
+          crate: wyd-admin
+      - name: Garantir o psql no runner
+        shell: bash
+        run: |
+          if ! command -v psql >/dev/null 2>&1; then
+            sudo apt-get update
+            sudo apt-get install --yes --no-install-recommends postgresql-client
+          fi
+      - name: Preparar papéis e série
+        shell: bash
+        env:
+          PGUSER: postgres
+        run: |
+          bash wyd-ops/scripts/ci/db-prepare.sh admin
+          bash wyd-ops/scripts/ci/apply-series.sh "$GITHUB_WORKSPACE"
+      - name: Instalar cargo-llvm-cov
+        uses: taiki-e/install-action@073e1fd0bc889c9aee68dbaaa927cde1b5653a83 # v2.90.11
+        with:
+          tool: cargo-llvm-cov
+      - name: Cobertura com PostgreSQL
+        env:
+          WYD_ADMIN_TEST_URL: postgres://postgres:test@127.0.0.1:5432/wyd
+          WYD_DB_URL_ADMIN: postgres://wyd_admin:test@127.0.0.1:5432/wyd
+          RUST_TEST_THREADS: "1"
+        run: |
+          set -o pipefail
+          rustup component add llvm-tools-preview
+          cargo llvm-cov --manifest-path crates/wyd-admin/Cargo.toml --features pg --all-targets --summary-only --fail-under-lines 85 | tee coverage-summary.txt
+          cargo llvm-cov --manifest-path crates/wyd-admin/Cargo.toml --features pg --all-targets --lcov --output-path lcov.info
+      - name: Publicar resumo e LCOV
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: cobertura-wyd-admin
+          path: |
+            coverage-summary.txt
+            lcov.info
+          retention-days: 7
+          if-no-files-found: error
+
   gate-code:
     name: gate-code
     if: always()
-    needs: [fmt, verify, esqueleto, scripts, coverage]
+    needs: [fmt, verify, esqueleto, scripts, coverage, coverage-admin]
     runs-on: ubuntu-latest
     timeout-minutes: 5
     steps:
@@ -243,7 +310,7 @@ jobs:
           persist-credentials: false
       - uses: ./.github/actions/gate-agregado
         with:
-          jobs: fmt=${{ needs.fmt.result }} verify=${{ needs.verify.result }} esqueleto=${{ needs.esqueleto.result }} scripts=${{ needs.scripts.result }} coverage=${{ needs.coverage.result }}
+          jobs: fmt=${{ needs.fmt.result }} verify=${{ needs.verify.result }} esqueleto=${{ needs.esqueleto.result }} scripts=${{ needs.scripts.result }} coverage=${{ needs.coverage.result }} coverage-admin=${{ needs.coverage-admin.result }}
 
   pg:
     name: pg / ${{ matrix.mode }}
@@ -313,6 +380,15 @@ jobs:
           - mode: admin-kick-broadcast
             crate: wyd-admin
             alvo: kick_broadcast
+            features: pg
+            papeis: admin
+            serie: true
+            usuario: wyd_admin
+            url: postgres://wyd_admin:test@127.0.0.1:5432/wyd
+            setup_url: postgres://postgres:test@127.0.0.1:5432/wyd
+          - mode: admin-auditoria
+            crate: wyd-admin
+            alvo: auditoria
             features: pg
             papeis: admin
             serie: true

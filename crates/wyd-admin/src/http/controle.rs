@@ -1,15 +1,15 @@
 //! Rotas de kick e broadcast (ADM-08, C4 §4.4/§4.5).
 //!
-//! O módulo concentra o parser dos dois caminhos, a validação de staff/chave, o
-//! log da nota do kick e o mapeamento de erro. `http::mod` reconhece as rotas e
-//! delega para cá; a regra e a escrita ficam em `acoes::controle` e
-//! `banco::controle`.
+//! O módulo concentra o parser dos dois caminhos, a validação de staff/chave e o
+//! mapeamento de erro. `http::mod` reconhece as rotas e delega para cá; a regra e
+//! a escrita ficam em `acoes::controle` e `banco::controle`. A nota do kick não
+//! vai para o banco nem para o log: texto livre é canal de PII (ADM-09); a trilha
+//! da ação fica em `ops.audit_log` e o evento estruturado registra só metadados.
 
 use super::{erro_json, obter_corpo, staff_e_chave, Resposta};
 use crate::acoes::controle::{CorpoBroadcast, CorpoKick, ErroControle};
 use crate::banco::{Banco, PedidoBroadcast, PedidoKick, ResultadoAcao};
 use crate::server::CanalControle;
-use serde_json::json;
 
 /// Reconhece `/sessions/{id}/kick` e devolve o id.
 pub(super) fn caminho_kick(caminho: &str) -> Option<i64> {
@@ -50,14 +50,6 @@ pub(super) async fn tratar_kick(
     if let Err(erro) = corpo.validar() {
         return erro_controle(erro, trace);
     }
-    if let Some(nota) = corpo.note.as_deref() {
-        // A nota é operacional e fica no log do admin, nunca em `game.session`.
-        eprintln!(
-            "event=admin.session.kick.note {}",
-            json!({ "trace_id": trace, "session_id": session_id, "note": nota })
-        );
-    }
-
     let pedido = PedidoKick {
         session_id,
         staff_person_id: staff,

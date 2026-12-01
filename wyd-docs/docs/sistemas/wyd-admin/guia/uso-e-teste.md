@@ -4,9 +4,10 @@
 > Base: `crates/wyd-admin/` (medido em 2026-12-01); [contrato C4](../arquitetura/contrato-c4.md); `plano-de-testes.md`
 > Revisado em: 2026-12-01
 
-**Estado:** proposto (2026-11-30; rotas de negócio medidas em 2026-12-01). O crate já tem pool, transação,
-autenticação de serviço, idempotência e as oito ações do contrato — moderação, carteira, canal, imposto,
-preço, kick, broadcast e custódia.
+**Estado:** proposto (2026-11-30; rotas de negócio medidas em 2026-12-01; log e cobertura em
+2026-12-01). O crate já tem pool, transação, autenticação de serviço, idempotência, as oito ações do
+contrato — moderação, carteira, canal, imposto, preço, kick, broadcast e custódia — e o log estruturado
+sem PII (ADM-09).
 
 ## 1. Rodar o processo hoje (`V`, 2026-12-01)
 
@@ -38,6 +39,10 @@ As rotas atendidas hoje são `GET /actions/{key}`, `POST /accounts/{id}/moderati
 `POST /escrows/{id}/{deliver|return|cancel}`. O `--health` é a sonda do `HEALTHCHECK` do container e
 não depende de `curl` na imagem.
 
+Cada ação reconhecida emite uma linha JSON no `stdout` com `event`, `service`, `trace_id`, `action`,
+`route`, `outcome`, `status` e `audit_id`; corpo, nota, mensagem e token não entram no evento. `/health`
+e `/ready` não geram linha. A nota do kick é validada, mas não é persistida nem registrada.
+
 O kick e o broadcast precisam do elo com o `wyd-server`: `WYD_SERVER_CONTROL_URLS` mapeia
 `grupo:canal` para o endpoint completo de controle e `WYD_SERVER_CONTROL_TOKEN` é o segredo desse
 elo. Sem destinos configurados, as duas rotas respondem `503 ADM_SERVER_UNAVAILABLE` sem escrita. A
@@ -67,7 +72,8 @@ cargo test --manifest-path crates/wyd-admin/Cargo.toml --features pg --test cust
 cargo test --manifest-path crates/wyd-admin/Cargo.toml --features pg --test canais -- --test-threads=1
 cargo test --manifest-path crates/wyd-admin/Cargo.toml --features pg --test economia -- --test-threads=1
 cargo test --manifest-path crates/wyd-admin/Cargo.toml --features pg --test kick_broadcast -- --test-threads=1
-cargo llvm-cov --manifest-path crates/wyd-admin/Cargo.toml --fail-under-lines 85
+cargo test --manifest-path crates/wyd-admin/Cargo.toml --features pg --test auditoria -- --test-threads=1
+cargo llvm-cov --manifest-path crates/wyd-admin/Cargo.toml --features pg --all-targets --fail-under-lines 85
 ```
 
 | Alvo | O que prova | Estado |
@@ -81,6 +87,7 @@ cargo llvm-cov --manifest-path crates/wyd-admin/Cargo.toml --fail-under-lines 85
 | `tests/canais.rs` | canal 0/faixa inválida, `404`, atualização com auditoria, replay e nenhum `INSERT` | implementado em 2026-12-01; 10 cenários no alvo `canais` |
 | `tests/economia.rs` | imposto/preço com auditoria, faixa e `404`/`409`, replay, concorrência e rollback sem `INSERT` | implementado em 2026-12-01; 16 cenários no alvo `economia` |
 | `tests/kick_broadcast.rs` | sem ack/timeout sem escrita, `200` com liberação e auditoria, `404`/`409`, broadcast sem tabela de jogo, replay e concorrência | implementado em 2026-12-01; 12 cenários no alvo `kick_broadcast`, com dublê do `wyd-server` |
+| `tests/auditoria.rs` | `audit_id` ↔ linha de `ops.audit_log` ↔ replay sem duplicar, erro sem escrita e concorrência | implementado em 2026-12-01; 4 cenários no alvo `auditoria` |
 | `tests/papel.rs` | `401`/`403` e `GRANT` real do papel | planejado |
 
 Regras de isolamento do `plano-de-testes.md`: banco efêmero por teste, fixture por factory (sem id mágico),
@@ -106,5 +113,6 @@ O checklist de componentes (quem chama quem, o que não pode violar) está em
 - **Kick e broadcast contra um processo real do `wyd-server`:** o endpoint de controle é obrigação do
   plano daquele sistema e ainda não existe; o elo do admin está implementado contra a decisão
   `LAC-ADM-03` e provado com dublê e com um servidor HTTP local.
-- **Medir cobertura:** o job `esqueleto` do CI roda fmt, clippy e teste, mas nenhum job mede cobertura
-  deste crate.
+- **Coleta do log por um agregador:** o evento sai no `stdout`; o envio para um coletor externo é
+  operação do `wyd-ops` e ainda não tem destino configurado. A cobertura, ao contrário, já é medida no
+  CI pelo job `coverage-admin` (87,73% de linha em 2026-12-01).

@@ -2,10 +2,11 @@
 > Público: Desenvolvedor do `wyd-admin` e do BFF do portal
 > Dono: `wyd-admin` (forma), arquitetura (direção)
 > Base: `wyd-portal/docs/arquitetura/fronteira.md` §3 (C4); `LAC-POR-01` (2026-11-20); `ddl-confirmado.md` §5.2/§5.5/§5.14; `wyd-db/armaria-e-mercado.md` §5 (custódia de item)
-> Revisado em: 2026-11-22
+> Revisado em: 2026-12-01
 
-**Estado:** proposto (2026-11-21); custódia de item acrescentada em 2026-11-22 (§4.9–§4.12). A
-direção do C4 está decidida; esta forma aguarda aprovação.
+**Estado:** proposto (2026-11-21); custódia de item acrescentada em 2026-11-22 (§4.9–§4.12); log
+estruturado implementado em 2026-12-01 (ADM-09). A direção do C4 está decidida; esta forma aguarda
+aprovação.
 
 ## 1. Base e cabeçalhos
 
@@ -18,6 +19,11 @@ direção do C4 está decidida; esta forma aguarda aprovação.
 - `X-Actor-Account-Id: <int>` — obrigatório **somente** nas rotas de custódia (§4.9–§4.12): é a conta
 do jogador em nome de quem o BFF chama. `X-Staff-Person-Id` nessas rotas devolve `403 ADM_FORBIDDEN`;
 staff não opera custódia de jogador.
+
+O log de cada ação é **uma linha JSON** com `event`, `service`, `trace_id`, `action`, `route`,
+`outcome` (`success`/`replay`/`error`), `status` e `audit_id` (quando houver). Corpo, nota, mensagem,
+token, cabeçalho e PII não entram no evento; a trilha de negócio é `ops.audit_log`, na transação da
+ação. `/health` e `/ready` não geram evento.
 
 O admin **não** autentica pessoa: confia no token de serviço e no `X-Staff-Person-Id` afirmado pelo
 portal, que é a autoridade de quem é o staff. O mecanismo do token foi **decidido em 2026-11-22**
@@ -148,7 +154,8 @@ existe para staff. Elas não chamam o `wyd-server`.
 { "note": "encerrando por manutenção" }
 ```
 
-- `note` opcional, até 200 caracteres; vai para o log do admin, não para o banco.
+- `note` opcional, até 200 caracteres; é validada, mas **não** vai para o banco nem para o log:
+  texto livre é canal de PII. O evento registra só ação, rota, resultado e `audit_id`.
 - Efeito: pede o encerramento ao `wyd-server` por `POST /internal/v1/control` no processo do canal
   ([autenticação e controle](autenticacao-e-controle.md) §3); **só depois do ack** grava `released_at` e
   `released_reason = 'admin'`; audita.
