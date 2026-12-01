@@ -6,6 +6,7 @@
 //! (`AGENTS.md` §5, item 1).
 
 #![forbid(unsafe_code)]
+#![deny(missing_docs)]
 
 pub mod ai;
 pub mod combat;

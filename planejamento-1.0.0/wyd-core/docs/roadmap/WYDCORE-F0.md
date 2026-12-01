@@ -6,7 +6,7 @@
 > Base: `docs/roadmap/roadmap.md` fatia F0; `docs/specs/requisitos.md` (`RF-CORE-001`, `RF-CORE-002`); `docs/arquitetura/componentes.md`
 > Revisado em: 2026-11-25
 
-**Estado:** proposto (2026-11-25)
+**Estado:** aceito (2026-12-01)
 
 **Gate de verificação:** comandos do `## DoD` desta página + `make gate` na raiz; o PR só fecha com os dois verdes.
 
@@ -25,8 +25,8 @@ cumprir `RF-CORE-001`, `RF-CORE-002` sem antecipar a fatia seguinte.
 
 ## DoD
 
-- [ ] `cargo doc` sem warning.
-- [ ] fmt/clippy verdes.
+- [x] `cargo doc` sem warning (2026-12-01, `cargo doc --no-deps` exit 0).
+- [x] fmt/clippy verdes (2026-12-01, `cargo fmt --check` e `cargo clippy -D warnings` exit 0).
 
 ## Fora de escopo
 
