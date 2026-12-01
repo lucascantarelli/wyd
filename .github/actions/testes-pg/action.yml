@@ -1,10 +1,22 @@
 name: testes-pg
-description: Prepara o psql, cria os papéis, aplica a série quando pedida e roda um alvo PostgreSQL do wyd-db. O service container fica no workflow chamador.
+description: Prepara o psql, cria os papéis, aplica a série quando pedida e roda um alvo PostgreSQL de um crate. O service container fica no workflow chamador.
 
 inputs:
+  crate:
+    description: Crate cujo alvo será executado.
+    required: false
+    default: wyd-db
   alvo:
-    description: Nome do alvo de teste (sistema_pg, reversibilidade_pg, runner_pg).
+    description: Nome do alvo de teste (sistema_pg, reversibilidade_pg, runner_pg, integracao_pg).
     required: true
+  features:
+    description: Features do crate necessárias para compilar o alvo (vazio quando não há).
+    required: false
+    default: ""
+  setup_url:
+    description: DSN de superusuário para o alvo do wyd-admin (opcional).
+    required: false
+    default: ""
   url:
     description: WYD_DB_TEST_URL do service container.
     required: true
@@ -58,4 +70,11 @@ runs:
         WYD_DB_TEST_URL: ${{ inputs.url }}
         WYD_DB_TEST_USER: ${{ inputs.usuario }}
         WYD_DB_TEST_DB: ${{ inputs.banco }}
-      run: cargo test --manifest-path crates/wyd-db/Cargo.toml --test ${{ inputs.alvo }} -- --test-threads=1
+        WYD_ADMIN_TEST_URL: ${{ inputs.setup_url }}
+        WYD_DB_URL_ADMIN: ${{ inputs.url }}
+      run: |
+        EXTRA=()
+        if [ -n "${{ inputs.features }}" ]; then
+          EXTRA+=(--features "${{ inputs.features }}")
+        fi
+        cargo test --manifest-path "crates/${{ inputs.crate }}/Cargo.toml" "${EXTRA[@]}" --test "${{ inputs.alvo }}" -- --test-threads=1

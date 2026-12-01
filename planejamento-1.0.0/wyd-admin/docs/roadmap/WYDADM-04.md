@@ -34,7 +34,7 @@ abre uma segunda escrita nem uma rota fora do contrato.
 
 **Diverge do DoD no nível de dado:** o teste de integração com banco efêmero de `game.account_moderation` + `ops.audit_log` **não roda** porque o módulo `banco` não existe. A cobertura equivalente desta entrega é em memória (`RepositorioModeracao`), cobrindo bloquear/desbloquear, `blocked_at`, `blocked_by`, histórico, auditoria, `409`/`422`/`404`, `428` e replay. A escrita transacional real continua **pendente de banco** e está marcada como tal no código; nenhum teste afirma rollback ou durabilidade que não existe.
 
-**Questionário aberto:** a forma de ligar o banco (dependência `sqlx`, pool e transação por requisição) pertence à decisão do dono; até lá a rota não é servida pelo binário de produção, só pelo avaliador de teste `avaliar_com_moderacao`.
+**Camada de banco entregue (2026-12-01):** a conexão, a transação de 2 s (com `lock_timeout` de 1,5 s), o papel `wyd_admin` e a persistência em `ops.idempotency_record` foram implementados na issue #260, conforme o plano aceito em [`docs/planos/banco.md`](../planos/banco.md). A rota é servida pelo binário de produção (`http::avaliar_com_banco`/`servir_com_banco`) e a integração com PG 17 cobre os 13 cenários, incluindo reinício do processo, rollback forçado de auditoria e `42501`.
 
 ## Fora de escopo
 

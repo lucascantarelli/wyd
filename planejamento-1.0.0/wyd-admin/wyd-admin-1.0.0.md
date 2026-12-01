@@ -29,8 +29,8 @@ A direção está decidida (`LAC-POR-01`, 2026-11-20); a **forma** do contrato �
 
 | Medida | Valor | Fonte (`V`, 2026-11-21; páginas recontadas em 2026-11-29) |
 |---|---:|---|
-| Páginas de documentação (site + planejamento) | 25 | `find wyd-docs/docs/sistemas/wyd-admin planejamento-1.0.0/wyd-admin/docs -name '*.md' \| wc -l` (`V`, 2026-11-30) |
-| Páginas com cabeçalho de 5 campos | 25 | `grep -rl '^> Pergunta:' wyd-docs/docs/sistemas/wyd-admin planejamento-1.0.0/wyd-admin/docs` (`V`, 2026-11-30) |
+| Páginas de documentação (site + planejamento) | 26 | `find wyd-docs/docs/sistemas/wyd-admin planejamento-1.0.0/wyd-admin/docs -name '*.md' \| wc -l` (`V`, 2026-12-01) |
+| Páginas com cabeçalho de 5 campos | 26 | `grep -rl '^> Pergunta:' wyd-docs/docs/sistemas/wyd-admin planejamento-1.0.0/wyd-admin/docs` (`V`, 2026-11-30) |
 | Requisitos funcionais | 15 | `docs/specs/requisitos.md` (11 de 2026-11-21 + 4 de custódia) |
 | Regras de negócio | 8 | idem |
 | Requisitos não funcionais | 5 | idem |

@@ -30,6 +30,14 @@ inputs:
     description: Caminho conferido na fumaça.
     required: false
     default: "/"
+  run-env:
+    description: Variáveis extras de `docker run`, uma `CHAVE=VALOR` por linha.
+    required: false
+    default: ""
+  run-args:
+    description: Argumentos extras de `docker run` (ex. `--add-host`).
+    required: false
+    default: ""
   cve:
     description: Roda o Trivy na imagem e falha em CVE corrigível HIGH/CRITICAL do sistema operacional.
     required: false
@@ -107,7 +115,16 @@ runs:
       run: |
         set -eu
         ref="${NOME}:${GITHUB_SHA}"
-        docker run --detach --name imagem-smoke --publish "8123:${PORTA}" "$ref"
+        env_args=()
+        while IFS= read -r linha; do
+          [ -n "$linha" ] && env_args+=(--env "$linha")
+        done <<< "${{ inputs.run-env }}"
+        extra_args=()
+        if [ -n "${{ inputs.run-args }}" ]; then
+          read -r -a extra_args <<< "${{ inputs.run-args }}"
+        fi
+        docker run --detach --name imagem-smoke --publish "8123:${PORTA}" \
+          "${env_args[@]}" "${extra_args[@]}" "$ref"
         codigo=0
         for _ in $(seq 1 30); do
           if curl --fail --silent --show-error --output /dev/null "http://127.0.0.1:8123${CAMINHO}"; then
