@@ -10,7 +10,9 @@ use std::net::{TcpListener, TcpStream};
 /// Resposta HTTP mínima de uma sonda: estado numérico e corpo JSON fixo.
 #[derive(Debug, PartialEq, Eq)]
 pub struct Resposta {
+    /// Código de status HTTP (ex.: 200, 404, 503).
     pub status: u16,
+    /// Corpo da resposta em JSON fixo.
     pub corpo: &'static str,
 }
 
