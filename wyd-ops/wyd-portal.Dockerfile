@@ -21,6 +21,9 @@ WORKDIR /app
 ENV NODE_ENV=production \
     PORT=3000 \
     HOSTNAME=0.0.0.0
+# A base pinada pode envelhecer entre builds; o scan de CVE do CI exige o
+# openssl corrigido que o repositório Alpine já publica.
+RUN apk upgrade --no-cache
 RUN addgroup -S wyd && adduser -S wyd -G wyd
 COPY --from=build --chown=wyd:wyd /app/.next/standalone ./
 COPY --from=build --chown=wyd:wyd /app/.next/static ./.next/static

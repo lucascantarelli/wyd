@@ -521,6 +521,8 @@ jobs:
       - name: Preparar o banco do admin
         if: matrix.nome == 'wyd-admin'
         shell: bash
+        env:
+          PGUSER: postgres
         run: |
           if ! command -v psql >/dev/null 2>&1; then
             sudo apt-get update
