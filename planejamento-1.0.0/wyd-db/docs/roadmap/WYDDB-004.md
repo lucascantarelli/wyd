@@ -6,7 +6,8 @@
 > Base: `fases.md`; `wyd-db-1.0.0.md` §6.10; `D-7` aprovada em 2026-11-22
 > Revisado em: 2026-11-22
 
-**Estado:** proposto (2026-11-22)
+**Estado:** aceito (2026-12-01)
+**Aceite:** o dono autorizou a execução e o aceite desta página em 2026-12-01, nesta sessão.
 
 **Gate de verificação:** comandos do `## DoD` desta página + `make gate` na raiz; o PR só fecha com os dois verdes.
 

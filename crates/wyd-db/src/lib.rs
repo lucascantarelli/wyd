@@ -8,5 +8,6 @@
 #![deny(missing_docs)]
 
 pub mod dsn;
+pub mod identidade;
 pub mod migrate;
 pub mod provision;
