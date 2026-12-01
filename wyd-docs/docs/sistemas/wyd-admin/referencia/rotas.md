@@ -4,9 +4,8 @@
 > Base: [contrato C4](../arquitetura/contrato-c4.md) §1–§6; `acoes.md` §Regra comum e §1–§8; `requisitos.md` `RN-ADM-001`
 > Revisado em: 2026-12-01
 
-**Estado:** proposto (2026-11-30; rotas medidas em 2026-12-01). As rotas 1, 2, 3, 6, 7 e 8–11 são
-atendidas por `crates/wyd-admin/`; as rotas 4 (kick) e 5 (broadcast) continuam contrato, sem código.
-A tabela descreve o contrato e o efeito por rota.
+**Estado:** proposto (2026-11-30; rotas medidas em 2026-12-01). As onze rotas de ação são atendidas por
+`crates/wyd-admin/`. A tabela descreve o contrato e o efeito por rota; a forma exata continua no C4.
 
 Esta página é a **consulta rápida** por rota. Ela não repete payload, status, códigos de erro nem prazos:
 a forma exata tem um dono só, o [contrato C4](../arquitetura/contrato-c4.md) — §4 para as rotas, §3 para o
@@ -42,9 +41,10 @@ retenção é de 7 dias. A descrição completa dos cabeçalhos e do token está
 | 10 | `POST /escrows/{escrow_id}/return` | titular da conta vendedora | item volta ao personagem de origem; `escrow` `devolvido` | `admin.escrow.return` | C4 §4.11 |
 | 11 | `POST /escrows/{escrow_id}/cancel` | titular da conta vendedora | mesmo estado de `return`, com ação distinta | `admin.escrow.cancel` | C4 §4.12 |
 
-As rotas 8–11 não chamam o `wyd-server` e não aceitam staff: `X-Staff-Person-Id` nelas é `403`. A
-invariante das quatro é que o item existe em **um** lugar só (`character_item`, custódia `retido` ou já
-entregue) e as duas escritas acontecem na mesma transação.
+As rotas 4 e 5 exigem `WYD_SERVER_CONTROL_URLS`/`WYD_SERVER_CONTROL_TOKEN`; sem ack do processo do
+canal não há escrita local. As rotas 8–11 não chamam o `wyd-server` e não aceitam staff:
+`X-Staff-Person-Id` nelas é `403`. A invariante das quatro é que o item existe em **um** lugar só
+(`character_item`, custódia `retido` ou já entregue) e as duas escritas acontecem na mesma transação.
 
 ## 3. Rotas utilitárias
 

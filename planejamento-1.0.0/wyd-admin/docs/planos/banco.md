@@ -48,17 +48,20 @@ mesma checagem que o runner de migrations faz com `EXPECTED_ROLE`. `/health` con
 banco; `/ready` adquire conexão e faz `SELECT 1 FROM ops.idempotency_record LIMIT 0`, provando
 tabela e privilégio de leitura.
 
-## 3. Transação de 2 s
+## 3. Transação de 2 s (3,5 s no ack do controle)
 
 Uma mutação = uma transação, com isolamento `READ COMMITTED` (o default; `acoes.md` não fixa
-outro). O prazo de **2 s por transação** é o do C4 §6 e do `RNF-ADM-001`; não é número novo.
+outro). O prazo de **2 s por transação** é o do C4 §6 e do `RNF-ADM-001`; não é número novo. As duas
+rotas que esperam o `wyd-server` (`kick` e `broadcast`) mantêm a transação de idempotência aberta
+durante o ack e usam deadline de processo de **3,5 s** = 2 s de transação + 1,5 s de controle; o
+`statement_timeout` continua 2 s e não conta o tempo parado na rede.
 
 | Regra | Efeito |
 |---|---|
 | orçamento | `BEGIN` → `COMMIT` em no máximo 2 s; o driver recebe `SET LOCAL statement_timeout = '2s'` e `SET LOCAL lock_timeout = '1500ms'` como redes de segurança |
 | espera de trava | a segunda `INSERT` da mesma chave espera o `COMMIT` alheio; estourado o `lock_timeout`, `55P03` vira `409 ADM_IDEMPOTENCY_IN_PROGRESS` com `Retry-After: 1` |
 | consulta patológica | `57014` (ou o deadline do processo) desfaz a transação; nada é publicado |
-| rede | **nenhuma** chamada ao `wyd-server` dentro da transação; kick/broadcast resolvem o elo antes de abrir a escrita |
+| rede | kick/broadcast chamam o controle **dentro** da transação, porque a chave aberta serializa replay e concorrência; a linha da sessão fica travada durante o ack e a escrita só é publicada no `COMMIT`. As demais ações não chamam rede. |
 | repetição | nenhuma automática; depois de timeout, o chamador reconcilia por `GET /actions/{key}` com a mesma chave |
 
 O `statement_timeout` global do projeto continua **0** (`configuracao.md` §3); o `SET LOCAL` vale
@@ -69,6 +72,11 @@ não responder; o `lock_timeout` é o que dá o `409` no caso de concorrência d
 começa antes do `BEGIN`; com os dois em 2 s, o timeout do processo vencia a corrida e devolvia
 `500 ADM_INTERNAL` em vez de `409 ADM_IDEMPOTENCY_IN_PROGRESS`. 1,5 s mantém a trava abaixo do
 deadline e foi provado pelo cenário de concorrência (§8, #6).
+
+**Mudou na ADM-08:** kick e broadcast não podem resolver o elo antes de abrir a escrita — o replay
+precisa da chave aberta para não reenviar comando, e o kick precisa da linha travada para dois
+pedidos concorrentes não gerarem dois envios. Por isso o ack acontece com a transação aberta e o
+deadline externo sobe para 3,5 s; o `PRAZO_TRANSACAO` de 2 s e os timeouts SQL não mudam.
 
 ## 4. Papel `wyd_admin` e privilégios
 

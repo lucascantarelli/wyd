@@ -4,13 +4,14 @@
 > Base: `AGENTS.md` §8; [contrato C4](../arquitetura/contrato-c4.md); [ações](../specs/acoes.md); [componentes](../arquitetura/componentes.md)
 > Revisado em: 2026-12-01
 
-**Estado:** proposto (2026-11-21); alvo de custódia acrescentado em 2026-11-22; `tests/custodia.rs` implementado em 2026-12-01; alvo de canal (`tests/canais.rs`) implementado em 2026-12-01; alvo de imposto e preço (`tests/economia.rs`) implementado em 2026-12-01.
+**Estado:** proposto (2026-11-21); alvo de custódia acrescentado em 2026-11-22; `tests/custodia.rs` implementado em 2026-12-01; alvo de canal (`tests/canais.rs`) implementado em 2026-12-01; alvo de imposto e preço (`tests/economia.rs`) implementado em 2026-12-01; alvo de kick e broadcast (`tests/kick_broadcast.rs`) implementado em 2026-12-01.
 
 ## Pirâmide e alvos
-**Medido em 2026-12-01:** existem `tests/integracao_pg.rs`, `tests/custodia.rs`, `tests/canais.rs` e
-`tests/economia.rs`, todos declarados em `[[test]]` com `required-features = ["pg"]`; os alvos
-`tests/contrato.rs`, `tests/acoes.rs`, `tests/idempotencia.rs` e `tests/papel.rs` continuam planejados.
-O CI executa `integracao_pg`, `custodia`, `canais` e `economia` na matriz `pg` do workflow `ci.yml`.
+**Medido em 2026-12-01:** existem `tests/integracao_pg.rs`, `tests/custodia.rs`, `tests/canais.rs`,
+`tests/economia.rs` e `tests/kick_broadcast.rs`, todos declarados em `[[test]]` com
+`required-features = ["pg"]`; os alvos `tests/contrato.rs`, `tests/acoes.rs`, `tests/idempotencia.rs` e
+`tests/papel.rs` continuam planejados. O CI executa `integracao_pg`, `custodia`, `canais`, `economia` e
+`kick_broadcast` na matriz `pg` do workflow `ci.yml`.
 
 | Nível | Alvo | O que prova | Dado |
 |---|---|---|---|
@@ -21,6 +22,7 @@ O CI executa `integracao_pg`, `custodia`, `canais` e `economia` na matriz `pg` d
 | Integração | `tests/custodia.rs` (implementado) | item sai de `character_item` e entra em `market_escrow` na mesma transação; mochila cheia devolve `409` sem perda; as quatro rotas recusam estado inválido | banco efêmero + fixture de personagem com item; item devolvido ao espaço liberado |
 | Integração | `tests/canais.rs` (implementado) | `PUT /channels/{g}/{c}` grava capacidade, manutenção, papel e `enabled` com auditoria; canal 0/faixa inválida é `422` sem transação; canal ausente é `404`; replay não duplica auditoria; rollback desfaz o `UPDATE` | banco efêmero + fixture de canal 0 e canal jogável; nenhuma linha nova em `server_channel` |
 | Integração | `tests/economia.rs` (implementado) | `PUT /cities/{code}/tax` e `PUT /items/{item_index}/prices/{npc_id}` gravam e auditam na mesma transação; faixa/preço inválido é `422` sem transação; alvo ausente é `404`; `expected_*` divergente é `409`; replay não duplica auditoria; concorrência produz um `200` e um `409`; rollback desfaz o `UPDATE` | banco efêmero + fixture de cidade e par `(item_index, npc_id)`; nenhuma linha nova em `game.city` ou `game.item_price` |
+| Integração | `tests/kick_broadcast.rs` (implementado) | kick sem ack/timeout não grava `released_at`, auditoria nem chave; `200` grava liberação e audita; sessão ausente é `404`, já liberada é `409`; broadcast audita sem tabela de jogo; replay não reenvia; concorrência da mesma chave executa uma vez; chaves diferentes deixam uma vencer | banco efêmero + fixture de conta, dois canais e sessão; dublê de `CanalControle` para ack, falha e timeout |
 | Sistema | `tests/papel.rs` | `401`/`403` e `GRANT` real do papel | banco efêmero com o papel de `LAC-ADM-01` |
 | E2E | portal (Playwright) | tela → BFF → admin → banco | fora deste sistema; contrato coberto aqui |
 
@@ -54,6 +56,7 @@ cargo test --manifest-path crates/wyd-admin/Cargo.toml --features pg --test inte
 cargo test --manifest-path crates/wyd-admin/Cargo.toml --features pg --test custodia -- --test-threads=1
 cargo test --manifest-path crates/wyd-admin/Cargo.toml --features pg --test canais -- --test-threads=1
 cargo test --manifest-path crates/wyd-admin/Cargo.toml --features pg --test economia -- --test-threads=1
+cargo test --manifest-path crates/wyd-admin/Cargo.toml --features pg --test kick_broadcast -- --test-threads=1
 cargo llvm-cov -p wyd-admin --fail-under-lines 85
 ```
 
@@ -70,5 +73,7 @@ substitui os seis comportamentos acima.
 ## Critério de saída da `1.0.0`
 
 Todos os testes de contrato, ação, idempotência e papel verdes; nenhum `#[ignore]` sem issue dona; os
-comandos acima exit 0. `kick` e `broadcast` entram no critério com o dublê do controle, porque o
-elo foi decidido em 2026-11-22 (`../arquitetura/autenticacao-e-controle.md` §3).
+comandos acima exit 0. `kick` e `broadcast` entram no critério com o dublê do controle e com um
+servidor HTTP local no teste unitário do cliente, porque o elo foi decidido em 2026-11-22
+(`../arquitetura/autenticacao-e-controle.md` §3) e o endpoint real é obrigação do plano do
+`wyd-server`.

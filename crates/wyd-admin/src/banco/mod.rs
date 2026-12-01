@@ -9,12 +9,19 @@
 //! A idempotência (`ops.idempotency_record`, `0033`), a moderação
 //! (`game.account_moderation` + `ops.audit_log`), a carteira, a configuração de
 //! canal (`game.server_channel` + `ops.audit_log`), o imposto de cidade e o preço
-//! de item (`game.city`/`game.item_price` + `ops.audit_log`) e a custódia de item
-//! (`game.character_item` + `game.market_escrow`) são escritas na mesma
-//! transação da ação. Nenhuma chamada ao `wyd-server` acontece dentro dela.
+//! de item (`game.city`/`game.item_price` + `ops.audit_log`), a custódia de item
+//! (`game.character_item` + `game.market_escrow`) e o kick/broadcast
+//! (`game.session`/`ops.audit_log`) são escritas na mesma transação da ação.
+//!
+//! O kick e o broadcast mantêm a transação aberta enquanto esperam o ack do
+//! `wyd-server` (prazo de 1,5 s). Isso reserva a chave antes do efeito externo e
+//! impede que duas chamadas concorrentes com a mesma chave enviem o comando duas
+//! vezes; a escrita local só é publicada depois do ack. As demais ações não
+//! chamam o `wyd-server`.
 
 use crate::acoes::canal::ErroCanal;
 use crate::acoes::carteira::ErroCarteira;
+use crate::acoes::controle::ErroControle;
 use crate::acoes::economia::ErroEconomia;
 use crate::acoes::mercado::ErroMercado;
 use crate::acoes::moderacao::{CorpoModeracao, ErroModeracao, RespostaModeracao};
@@ -28,11 +35,13 @@ use tokio::time::timeout;
 
 mod canal;
 mod carteira;
+mod controle;
 mod economia;
 mod mercado;
 mod resultado;
 pub use canal::{PedidoCanal, ResultadoCanal};
 pub use carteira::{PedidoAjuste, ResultadoAjuste};
+pub use controle::{PedidoBroadcast, PedidoKick, ResultadoBroadcast, ResultadoKick};
 pub use economia::{PedidoImposto, PedidoPreco, ResultadoImposto, ResultadoPreco};
 pub use mercado::{
     PedidoCancelamento, PedidoCustodia, PedidoDevolucao, PedidoEntrega, PedidoMovimento,
@@ -179,6 +188,17 @@ impl From<ErroIdempotenciaSql> for ErroCanal {
             ErroIdempotenciaSql::EmExecucao => ErroCanal::IdempotenciaEmExecucao,
             ErroIdempotenciaSql::BancoIndisponivel => ErroCanal::BancoIndisponivel,
             ErroIdempotenciaSql::Interno => ErroCanal::ErroInterno,
+        }
+    }
+}
+
+impl From<ErroIdempotenciaSql> for ErroControle {
+    fn from(erro: ErroIdempotenciaSql) -> Self {
+        match erro {
+            ErroIdempotenciaSql::Reusada => ErroControle::IdempotenciaReusada,
+            ErroIdempotenciaSql::EmExecucao => ErroControle::IdempotenciaEmExecucao,
+            ErroIdempotenciaSql::BancoIndisponivel => ErroControle::BancoIndisponivel,
+            ErroIdempotenciaSql::Interno => ErroControle::ErroInterno,
         }
     }
 }

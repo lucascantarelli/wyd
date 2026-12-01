@@ -5,13 +5,15 @@
 > Revisado em: 2026-12-01
 
 **Estado:** proposto (2026-11-30; rotas de negócio medidas em 2026-12-01). O crate já tem pool, transação,
-autenticação de serviço, idempotência e as rotas de moderação, carteira, canal, imposto, preço e custódia;
-kick e broadcast continuam pendentes.
+autenticação de serviço, idempotência e as oito ações do contrato — moderação, carteira, canal, imposto,
+preço, kick, broadcast e custódia.
 
 ## 1. Rodar o processo hoje (`V`, 2026-12-01)
 
 ```bash
 WYD_DB_URL_ADMIN='postgres://wyd_admin:test@127.0.0.1:5432/wyd' \
+  WYD_SERVER_CONTROL_URLS='1:1=http://127.0.0.1:7101/internal/v1/control' \
+  WYD_SERVER_CONTROL_TOKEN='segredo-do-elo' \
   cargo run --manifest-path crates/wyd-admin/Cargo.toml            # sobe em 127.0.0.1:7600
 WYD_DB_URL_ADMIN='postgres://wyd_admin:test@127.0.0.1:5432/wyd' \
   WYD_ADMIN_BIND=127.0.0.1:7610 cargo run --manifest-path crates/wyd-admin/Cargo.toml
@@ -32,8 +34,15 @@ Sem `WYD_DB_URL_ADMIN` o processo recusa subir e nomeia a variável. Com o pool 
 As rotas atendidas hoje são `GET /actions/{key}`, `POST /accounts/{id}/moderation`,
 `POST /accounts/{id}/wallet-adjustments`, `PUT /channels/{group_id}/{channel}`,
 `PUT /cities/{code}/tax`, `PUT /items/{item_index}/prices/{npc_id}`,
-`POST /characters/{id}/escrow` e `POST /escrows/{id}/{deliver|return|cancel}`. Kick e broadcast ainda não
-têm código. O `--health` é a sonda do `HEALTHCHECK` do container e não depende de `curl` na imagem.
+`POST /sessions/{id}/kick`, `POST /broadcasts`, `POST /characters/{id}/escrow` e
+`POST /escrows/{id}/{deliver|return|cancel}`. O `--health` é a sonda do `HEALTHCHECK` do container e
+não depende de `curl` na imagem.
+
+O kick e o broadcast precisam do elo com o `wyd-server`: `WYD_SERVER_CONTROL_URLS` mapeia
+`grupo:canal` para o endpoint completo de controle e `WYD_SERVER_CONTROL_TOKEN` é o segredo desse
+elo. Sem destinos configurados, as duas rotas respondem `503 ADM_SERVER_UNAVAILABLE` sem escrita. A
+URL malformada é fatal na subida; o teste unitário do cliente sobe um servidor HTTP local e prova
+corpo, `Authorization` e soma de `delivered_to`.
 
 ## 2. Chamar uma rota quando ela existir
 
@@ -57,6 +66,7 @@ cargo test --manifest-path crates/wyd-admin/Cargo.toml --features pg --test inte
 cargo test --manifest-path crates/wyd-admin/Cargo.toml --features pg --test custodia -- --test-threads=1
 cargo test --manifest-path crates/wyd-admin/Cargo.toml --features pg --test canais -- --test-threads=1
 cargo test --manifest-path crates/wyd-admin/Cargo.toml --features pg --test economia -- --test-threads=1
+cargo test --manifest-path crates/wyd-admin/Cargo.toml --features pg --test kick_broadcast -- --test-threads=1
 cargo llvm-cov --manifest-path crates/wyd-admin/Cargo.toml --fail-under-lines 85
 ```
 
@@ -70,6 +80,7 @@ cargo llvm-cov --manifest-path crates/wyd-admin/Cargo.toml --fail-under-lines 85
 | `tests/custodia.rs` | item em um lugar só, mochila cheia sem perda, estado inválido | implementado em 2026-12-01; 11 cenários no alvo `custodia` |
 | `tests/canais.rs` | canal 0/faixa inválida, `404`, atualização com auditoria, replay e nenhum `INSERT` | implementado em 2026-12-01; 10 cenários no alvo `canais` |
 | `tests/economia.rs` | imposto/preço com auditoria, faixa e `404`/`409`, replay, concorrência e rollback sem `INSERT` | implementado em 2026-12-01; 16 cenários no alvo `economia` |
+| `tests/kick_broadcast.rs` | sem ack/timeout sem escrita, `200` com liberação e auditoria, `404`/`409`, broadcast sem tabela de jogo, replay e concorrência | implementado em 2026-12-01; 12 cenários no alvo `kick_broadcast`, com dublê do `wyd-server` |
 | `tests/papel.rs` | `401`/`403` e `GRANT` real do papel | planejado |
 
 Regras de isolamento do `plano-de-testes.md`: banco efêmero por teste, fixture por factory (sem id mágico),
@@ -92,7 +103,8 @@ O checklist de componentes (quem chama quem, o que não pode violar) está em
 
 ## 5. O que ainda não dá para fazer
 
-- **Kick e broadcast reais:** dependem do endpoint de controle do `wyd-server`, que também não existe;
-  o cliente será escrito contra o contrato decidido (`LAC-ADM-03`) e testado com dublê.
+- **Kick e broadcast contra um processo real do `wyd-server`:** o endpoint de controle é obrigação do
+  plano daquele sistema e ainda não existe; o elo do admin está implementado contra a decisão
+  `LAC-ADM-03` e provado com dublê e com um servidor HTTP local.
 - **Medir cobertura:** o job `esqueleto` do CI roda fmt, clippy e teste, mas nenhum job mede cobertura
   deste crate.

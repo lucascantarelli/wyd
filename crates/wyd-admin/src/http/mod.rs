@@ -16,12 +16,14 @@ use crate::banco::{
     Banco, EstadoAcao, PedidoAjuste, PedidoModeracao, ResultadoAjuste, ResultadoModeracao,
 };
 use crate::idempotencia::{chave_valida, ContextoIdempotencia, Inicio, RegistroIdempotencia};
+use crate::server::{CanalControle, ClienteControle};
 use std::io::{BufRead, BufReader, Write};
 use std::net::{TcpListener, TcpStream};
 use tokio::io::{AsyncReadExt, AsyncWriteExt};
 use tokio::net::{TcpListener as TokioTcpListener, TcpStream as TokioTcpStream};
 
 mod canal;
+mod controle;
 mod economia;
 mod mercado;
 
@@ -228,6 +230,21 @@ pub fn avaliar_com_moderacao(
 /// de ação usam autenticação de serviço (Admin para consulta, Moderator para
 /// moderação) e exigem `X-Trace-Id`.
 pub async fn avaliar_com_banco(requisicao: &str, banco: &Banco, config: &ConfigAuth) -> Resposta {
+    let controle = ClienteControle::indisponivel();
+    avaliar_com_banco_e_controle(requisicao, banco, config, &controle).await
+}
+
+/// Atende a requisição usando o pool e um cliente de controle explícito.
+///
+/// É a forma de produção e a usada pelos testes de kick/broadcast; o dublê
+/// implementa [`CanalControle`] e nenhum teste precisa de um processo real do
+/// `wyd-server`.
+pub async fn avaliar_com_banco_e_controle(
+    requisicao: &str,
+    banco: &Banco,
+    config: &ConfigAuth,
+    canal: &dyn CanalControle,
+) -> Resposta {
     let (metodo, caminho) = primeira_linha(requisicao);
     if metodo == "GET" && caminho == "/health" {
         return Resposta::nova(200, "{\"ok\":true}");
@@ -242,13 +259,15 @@ pub async fn avaliar_com_banco(requisicao: &str, banco: &Banco, config: &ConfigA
 
     let rota_moderacao = metodo == "POST" && caminho_moderacao(caminho).is_some();
     let rota_carteira = metodo == "POST" && caminho_carteira(caminho).is_some();
+    let rota_kick = metodo == "POST" && controle::caminho_kick(caminho).is_some();
+    let rota_broadcast = metodo == "POST" && controle::eh_broadcast(caminho);
     let rota_canal = metodo == "PUT" && canal::caminho_canal(caminho).is_some();
     let rota_imposto = metodo == "PUT" && economia::caminho_imposto(caminho).is_some();
     let rota_preco = metodo == "PUT" && economia::caminho_preco(caminho).is_some();
     let rota_custodia = metodo == "POST" && mercado::caminho_custodia(caminho).is_some();
     let rota_escrow = metodo == "POST" && mercado::caminho_escrow(caminho).is_some();
     let rota_consulta = metodo == "GET" && caminho.starts_with("/actions/");
-    let minimo = if rota_moderacao {
+    let minimo = if rota_moderacao || rota_kick || rota_broadcast {
         Papel::Moderator
     } else {
         Papel::Admin
@@ -261,6 +280,12 @@ pub async fn avaliar_com_banco(requisicao: &str, banco: &Banco, config: &ConfigA
 
     if rota_consulta {
         return consultar_acao_banco(caminho, banco).await;
+    }
+    if rota_kick {
+        return controle::tratar_kick(requisicao, caminho, &trace, banco, canal).await;
+    }
+    if rota_broadcast {
+        return controle::tratar_broadcast(requisicao, caminho, &trace, banco, canal).await;
     }
     if rota_canal {
         return canal::tratar_canal(requisicao, caminho, &trace, banco).await;
@@ -644,9 +669,10 @@ async fn atender_com_banco(
     mut conexao: TokioTcpStream,
     banco: Banco,
     config: ConfigAuth,
+    controle: ClienteControle,
 ) -> std::io::Result<()> {
     let requisicao = ler_requisicao(&mut conexao).await?;
-    let resposta = avaliar_com_banco(&requisicao, &banco, &config).await;
+    let resposta = avaliar_com_banco_e_controle(&requisicao, &banco, &config, &controle).await;
     conexao.write_all(resposta.para_wire().as_bytes()).await?;
     conexao.flush().await
 }
@@ -732,13 +758,24 @@ pub async fn servir_com_banco(
     banco: Banco,
     config: ConfigAuth,
 ) -> std::io::Result<()> {
+    servir_com_banco_e_controle(endereco, banco, config, ClienteControle::indisponivel()).await
+}
+
+/// Escuta `endereco` e atende as rotas com pool e cliente de controle.
+pub async fn servir_com_banco_e_controle(
+    endereco: &str,
+    banco: Banco,
+    config: ConfigAuth,
+    controle: ClienteControle,
+) -> std::io::Result<()> {
     let listener = TokioTcpListener::bind(endereco).await?;
     loop {
         let (conexao, _) = listener.accept().await?;
         let banco = banco.clone();
         let config = config.clone();
+        let controle = controle.clone();
         tokio::spawn(async move {
-            let _ = atender_com_banco(conexao, banco, config).await;
+            let _ = atender_com_banco(conexao, banco, config, controle).await;
         });
     }
 }
