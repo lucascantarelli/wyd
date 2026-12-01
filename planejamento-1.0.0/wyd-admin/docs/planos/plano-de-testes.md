@@ -4,10 +4,10 @@
 > Base: `AGENTS.md` §8; [contrato C4](../arquitetura/contrato-c4.md); [ações](../specs/acoes.md); [componentes](../arquitetura/componentes.md)
 > Revisado em: 2026-11-25
 
-**Estado:** proposto (2026-11-21); alvo de custódia acrescentado em 2026-11-22. Nenhum teste escrito.
+**Estado:** proposto (2026-11-21); alvo de custódia acrescentado em 2026-11-22; `tests/custodia.rs` implementado em 2026-12-01.
 
 ## Pirâmide e alvos
-**Sem arquivo no repositório (medido em 2026-11-29):** `tests/contrato.rs`, `tests/acoes.rs`, `tests/idempotencia.rs`, `tests/custodia.rs`, `tests/papel.rs` — caminho planejado; `crates/wyd-admin/tests/` está vazio e o `Cargo.toml` não declara `[[test]]`, então **0 de 5** alvos têm arquivo.; nenhum desses arquivos está versionado hoje.
+**Medido em 2026-12-01:** existem `tests/custodia.rs` e `tests/integracao_pg.rs`, ambos declarados em `[[test]]` com `required-features = ["pg"]`; os alvos `tests/contrato.rs`, `tests/acoes.rs`, `tests/idempotencia.rs` e `tests/papel.rs` continuam planejados. O CI executa `integracao_pg` e `custodia` na matriz `pg` do workflow `ci.yml`.
 
 | Nível | Alvo | O que prova | Dado |
 |---|---|---|---|
@@ -15,7 +15,7 @@
 | Contrato | `tests/contrato.rs` | cada rota devolve o envelope e o status de §3/§4 | banco efêmero por teste |
 | Integração | `tests/acoes.rs` | escrita, ledger, auditoria e rollback | banco efêmero + fixture de conta/canal |
 | Integração | `tests/idempotencia.rs` | replay, conflito, duas requisições simultâneas | banco efêmero |
-| Integração | `tests/custodia.rs` | item sai de `character_item` e entra em `market_escrow` na mesma transação; mochila cheia devolve `409` sem perda; as quatro rotas recusam estado inválido | banco efêmero + fixture de personagem com item; item devolvido ao espaço liberado |
+| Integração | `tests/custodia.rs` (implementado) | item sai de `character_item` e entra em `market_escrow` na mesma transação; mochila cheia devolve `409` sem perda; as quatro rotas recusam estado inválido | banco efêmero + fixture de personagem com item; item devolvido ao espaço liberado |
 | Sistema | `tests/papel.rs` | `401`/`403` e `GRANT` real do papel | banco efêmero com o papel de `LAC-ADM-01` |
 | E2E | portal (Playwright) | tela → BFF → admin → banco | fora deste sistema; contrato coberto aqui |
 

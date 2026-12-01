@@ -48,6 +48,7 @@ nunca com chave nova. Os prazos são 5 s portal → admin, 2 s por transação e
 
 ```bash
 cargo test --manifest-path crates/wyd-admin/Cargo.toml --all-targets
+cargo test --manifest-path crates/wyd-admin/Cargo.toml --features pg --test custodia -- --test-threads=1
 cargo llvm-cov --manifest-path crates/wyd-admin/Cargo.toml --fail-under-lines 85
 ```
 
@@ -57,7 +58,7 @@ cargo llvm-cov --manifest-path crates/wyd-admin/Cargo.toml --fail-under-lines 85
 | `tests/contrato.rs` | envelope e status de cada rota | planejado; pasta `tests/` ausente, 0 de 5 alvos |
 | `tests/acoes.rs` | escrita, ledger, auditoria e rollback | planejado |
 | `tests/idempotencia.rs` | replay, conflito e duas requisições simultâneas | planejado |
-| `tests/custodia.rs` | item em um lugar só, mochila cheia sem perda, estado inválido | planejado |
+| `tests/custodia.rs` | item em um lugar só, mochila cheia sem perda, estado inválido | implementado em 2026-12-01; 11 cenários no alvo `custodia` |
 | `tests/papel.rs` | `401`/`403` e `GRANT` real do papel | planejado |
 
 Regras de isolamento do `plano-de-testes.md`: banco efêmero por teste, fixture por factory (sem id mágico),
