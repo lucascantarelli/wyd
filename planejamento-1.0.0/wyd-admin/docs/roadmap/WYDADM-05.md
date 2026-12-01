@@ -6,7 +6,7 @@
 > Base: `docs/roadmap/roadmap.md`; `docs/arquitetura/contrato-c4.md`; `docs/specs/requisitos.md`; `docs/planos/plano-de-testes.md`
 > Revisado em: 2026-11-26
 
-**Estado:** proposto (2026-11-26)
+**Estado:** aceito (2026-12-01)
 
 **Gate de verificação:** comandos do `## DoD` desta página + `make gate` na raiz; o PR só fecha com os dois verdes.
 
@@ -25,8 +25,27 @@ abre uma segunda escrita nem uma rota fora do contrato.
 
 ## DoD
 
-- [ ] Saldo + ledger coerentes; `expected_coin` divergente = `409` sem escrita; rollback sem linha.
-- [ ] `make gate-fast` verde no ciclo curto e `make gate` verde no PR.
+- [x] Saldo + ledger coerentes; `expected_coin` divergente = `409` sem escrita; rollback sem linha.
+- [x] `make gate-fast` verde no ciclo curto e `make gate` verde no PR.
+
+## Execução (2026-12-01)
+
+A rota `POST /accounts/{id}/wallet-adjustments` foi entregue com o papel mínimo `admin`, `delta` diferente
+de zero, `reason` de 1–64 caracteres e `expected_coin` obrigatório. A transação `READ COMMITTED` de 2 s
+trava `game.account_wallet`, confere o saldo esperado, atualiza `coin`, insere **uma** linha em
+`game.account_ledger` com `balance_after` e grava `ops.audit_log` (`admin.wallet.adjust`) com
+`before`/`after`/`ledger_id`/`trace_id`; o motivo não entra na auditoria. O corpo inválido é recusado
+antes de abrir transação; carteira ausente é `404`; `expected_coin` divergente é `409` sem escrita; saldo
+fora de `0..=2147483647` é `422` sem escrita.
+
+A idempotência reusa os helpers de `ops.idempotency_record` já entregues em #260: a mesma chave devolve o
+corpo gravado com `Idempotency-Replayed: true`, corpo diferente é `409` e falha permite retry. Não houve
+migration nem `GRANT` novo: `0005` e `0032` já cobriam carteira, ledger e auditoria.
+
+**Prova executada:** `cargo test --locked` com 61 testes unitários; `cargo test --locked --features pg
+--test integracao_pg -- --test-threads=1` com 23 cenários em PostgreSQL 17, incluindo saldo + ledger +
+auditoria, `409` sem escrita, `404`, `422` de faixa, replay HTTP, rollback forçado por `REVOKE` de
+auditoria e concorrência com o mesmo `expected_coin` (um `200`, um `409`).
 
 ## Fora de escopo
 
