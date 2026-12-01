@@ -3,13 +3,12 @@
 //! O retrato do item, o resultado genérico e o pedido de movimento ficam aqui
 //! para que `custodia` e `movimento` não dupliquem tipo nem contrato.
 
-use super::super::{codigo_sql, Banco, ResultadoAcao, CHAMADOR, PRAZO_TRANSACAO};
+use super::super::{codigo_sql, ResultadoAcao, CHAMADOR, PRAZO_TRANSACAO};
 use crate::acoes::mercado::{
     CorpoCancelamento, CorpoDevolucao, CorpoEntrega, ErroMercado, RespostaCustodia,
     RespostaMovimento,
 };
 use crate::idempotencia::ContextoIdempotencia;
-use sqlx::{Postgres, Transaction};
 use tokio::time::timeout;
 
 /// Retrato de uma instância de item: índice, quantidade, refino, ancient,
@@ -47,32 +46,6 @@ pub type PedidoDevolucao = PedidoMovimento<CorpoDevolucao>;
 
 /// Pedido de cancelamento do anúncio.
 pub type PedidoCancelamento = PedidoMovimento<CorpoCancelamento>;
-
-impl Banco {
-    /// Abre a transação de mercado com os mesmos limites do restante do crate.
-    pub(super) async fn abrir_transacao_mercado(
-        &self,
-    ) -> Result<Transaction<'_, Postgres>, ErroMercado> {
-        let mut tx = self
-            .pool
-            .begin()
-            .await
-            .map_err(|_| ErroMercado::BancoIndisponivel)?;
-        sqlx::query("SET TRANSACTION ISOLATION LEVEL READ COMMITTED")
-            .execute(&mut *tx)
-            .await
-            .map_err(|_| ErroMercado::ErroInterno)?;
-        sqlx::query("SET LOCAL statement_timeout = '2s'")
-            .execute(&mut *tx)
-            .await
-            .map_err(|_| ErroMercado::ErroInterno)?;
-        sqlx::query("SET LOCAL lock_timeout = '1500ms'")
-            .execute(&mut *tx)
-            .await
-            .map_err(|_| ErroMercado::ErroInterno)?;
-        Ok(tx)
-    }
-}
 
 /// Envolve a operação no deadline de transação do processo.
 pub(super) async fn com_prazo<T, F>(futuro: F) -> Result<T, ErroMercado>

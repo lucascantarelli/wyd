@@ -8,12 +8,14 @@
 //!
 //! A idempotência (`ops.idempotency_record`, `0033`), a moderação
 //! (`game.account_moderation` + `ops.audit_log`), a carteira, a configuração de
-//! canal (`game.server_channel` + `ops.audit_log`) e a custódia de item
+//! canal (`game.server_channel` + `ops.audit_log`), o imposto de cidade e o preço
+//! de item (`game.city`/`game.item_price` + `ops.audit_log`) e a custódia de item
 //! (`game.character_item` + `game.market_escrow`) são escritas na mesma
 //! transação da ação. Nenhuma chamada ao `wyd-server` acontece dentro dela.
 
 use crate::acoes::canal::ErroCanal;
 use crate::acoes::carteira::ErroCarteira;
+use crate::acoes::economia::ErroEconomia;
 use crate::acoes::mercado::ErroMercado;
 use crate::acoes::moderacao::{CorpoModeracao, ErroModeracao, RespostaModeracao};
 use crate::idempotencia::ContextoIdempotencia;
@@ -26,10 +28,12 @@ use tokio::time::timeout;
 
 mod canal;
 mod carteira;
+mod economia;
 mod mercado;
 mod resultado;
 pub use canal::{PedidoCanal, ResultadoCanal};
 pub use carteira::{PedidoAjuste, ResultadoAjuste};
+pub use economia::{PedidoImposto, PedidoPreco, ResultadoImposto, ResultadoPreco};
 pub use mercado::{
     PedidoCancelamento, PedidoCustodia, PedidoDevolucao, PedidoEntrega, PedidoMovimento,
     ResultadoCustodia, ResultadoMovimento,
@@ -179,6 +183,17 @@ impl From<ErroIdempotenciaSql> for ErroCanal {
     }
 }
 
+impl From<ErroIdempotenciaSql> for ErroEconomia {
+    fn from(erro: ErroIdempotenciaSql) -> Self {
+        match erro {
+            ErroIdempotenciaSql::Reusada => ErroEconomia::IdempotenciaReusada,
+            ErroIdempotenciaSql::EmExecucao => ErroEconomia::IdempotenciaEmExecucao,
+            ErroIdempotenciaSql::BancoIndisponivel => ErroEconomia::BancoIndisponivel,
+            ErroIdempotenciaSql::Interno => ErroEconomia::ErroInterno,
+        }
+    }
+}
+
 impl From<ErroIdempotenciaSql> for ErroMercado {
     fn from(erro: ErroIdempotenciaSql) -> Self {
         match erro {
@@ -222,6 +237,37 @@ impl Banco {
     /// Pool subjacente (consulta e testes).
     pub fn pool(&self) -> &PgPool {
         &self.pool
+    }
+
+    /// Abre a transação padrão das ações: `READ COMMITTED`, 2 s de statement,
+    /// 1,5 s de lock e deadline de 2 s no processo.
+    ///
+    /// Cada ação informa quais variantes do seu próprio erro representam banco
+    /// indisponível e falha interna; o helper não conhece o domínio da rota.
+    pub(super) async fn abrir_transacao_padrao<E>(
+        &self,
+        banco_indisponivel: E,
+        erro_interno: E,
+    ) -> Result<Transaction<'_, Postgres>, E>
+    where
+        E: Copy,
+    {
+        let mut tx = self.pool.begin().await.map_err(|_| banco_indisponivel)?;
+        sqlx::query("SET TRANSACTION ISOLATION LEVEL READ COMMITTED")
+            .execute(&mut *tx)
+            .await
+            .map_err(|_| erro_interno)?;
+        sqlx::query("SET LOCAL statement_timeout = '2s'")
+            .execute(&mut *tx)
+            .await
+            .map_err(|_| erro_interno)?;
+        // O deadline do processo começa antes do `BEGIN`; 1,5 s mantém o
+        // `55P03` da chave abaixo do teto de 2 s e devolve 409, não 500.
+        sqlx::query("SET LOCAL lock_timeout = '1500ms'")
+            .execute(&mut *tx)
+            .await
+            .map_err(|_| erro_interno)?;
+        Ok(tx)
     }
 
     /// Recusa qualquer `current_user` diferente de `wyd_admin`.

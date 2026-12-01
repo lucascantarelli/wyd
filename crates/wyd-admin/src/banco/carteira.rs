@@ -70,7 +70,9 @@ impl Banco {
         &self,
         pedido: &PedidoAjuste,
     ) -> Result<ResultadoAjuste, ErroCarteira> {
-        let mut tx = self.abrir_transacao_carteira().await?;
+        let mut tx = self
+            .abrir_transacao_padrao(ErroCarteira::BancoIndisponivel, ErroCarteira::ErroInterno)
+            .await?;
         let ctx = contexto_carteira(pedido);
 
         match iniciar_idempotencia(&mut tx, &ctx)
@@ -121,29 +123,6 @@ impl Banco {
                 Err(erro)
             }
         }
-    }
-
-    async fn abrir_transacao_carteira(&self) -> Result<Transaction<'_, Postgres>, ErroCarteira> {
-        let mut tx = self
-            .pool
-            .begin()
-            .await
-            .map_err(|_| ErroCarteira::BancoIndisponivel)?;
-        sqlx::query("SET TRANSACTION ISOLATION LEVEL READ COMMITTED")
-            .execute(&mut *tx)
-            .await
-            .map_err(|_| ErroCarteira::ErroInterno)?;
-        sqlx::query("SET LOCAL statement_timeout = '2s'")
-            .execute(&mut *tx)
-            .await
-            .map_err(|_| ErroCarteira::ErroInterno)?;
-        // Mesmo motivo do módulo `banco`: 1,5 s deixa o `55P03` da chave
-        // chegar antes do deadline de 2 s e virar 409, não 500.
-        sqlx::query("SET LOCAL lock_timeout = '1500ms'")
-            .execute(&mut *tx)
-            .await
-            .map_err(|_| ErroCarteira::ErroInterno)?;
-        Ok(tx)
     }
 }
 

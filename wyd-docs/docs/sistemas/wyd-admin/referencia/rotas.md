@@ -2,10 +2,11 @@
 > Público: Desenvolvedor do `wyd-admin` e do BFF do portal
 > Dono: equipe do wyd-admin
 > Base: [contrato C4](../arquitetura/contrato-c4.md) §1–§6; `acoes.md` §Regra comum e §1–§8; `requisitos.md` `RN-ADM-001`
-> Revisado em: 2026-11-30
+> Revisado em: 2026-12-01
 
-**Estado:** proposto (2026-11-30). Nenhuma rota é atendida pelo crate hoje; a tabela descreve o contrato
-proposto, não comportamento medido.
+**Estado:** proposto (2026-11-30; rotas medidas em 2026-12-01). As rotas 1, 2, 3, 6, 7 e 8–11 são
+atendidas por `crates/wyd-admin/`; as rotas 4 (kick) e 5 (broadcast) continuam contrato, sem código.
+A tabela descreve o contrato e o efeito por rota.
 
 Esta página é a **consulta rápida** por rota. Ela não repete payload, status, códigos de erro nem prazos:
 a forma exata tem um dono só, o [contrato C4](../arquitetura/contrato-c4.md) — §4 para as rotas, §3 para o

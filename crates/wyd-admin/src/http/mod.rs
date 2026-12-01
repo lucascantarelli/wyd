@@ -1,10 +1,11 @@
 //! HTTP do processo — sondas, autenticação de serviço, moderação, carteira,
-//! configuração de canal, custódia do mercado e banco.
+//! configuração de canal, imposto, preço, custódia do mercado e banco.
 //!
 //! O caminho de produção ([`servir_com_banco`]) lê `WYD_DB_URL_ADMIN` pelo
 //! composition root e atende `/health`, `/ready`, `GET /actions/{key}`,
 //! `POST /accounts/{id}/moderation`, `POST /accounts/{id}/wallet-adjustments`,
-//! `PUT /channels/{group_id}/{channel}`, `POST /characters/{id}/escrow` e
+//! `PUT /channels/{group_id}/{channel}`, `PUT /cities/{code}/tax`,
+//! `PUT /items/{item_index}/prices/{npc_id}`, `POST /characters/{id}/escrow` e
 //! `POST /escrows/{id}/{deliver|return|cancel}` usando [`crate::banco::Banco`].
 //! Os avaliadores em memória continuam existindo para os testes de contrato.
 
@@ -21,6 +22,7 @@ use tokio::io::{AsyncReadExt, AsyncWriteExt};
 use tokio::net::{TcpListener as TokioTcpListener, TcpStream as TokioTcpStream};
 
 mod canal;
+mod economia;
 mod mercado;
 
 /// Resposta HTTP mínima: estado, corpo JSON e cabeçalhos extras.
@@ -241,6 +243,8 @@ pub async fn avaliar_com_banco(requisicao: &str, banco: &Banco, config: &ConfigA
     let rota_moderacao = metodo == "POST" && caminho_moderacao(caminho).is_some();
     let rota_carteira = metodo == "POST" && caminho_carteira(caminho).is_some();
     let rota_canal = metodo == "PUT" && canal::caminho_canal(caminho).is_some();
+    let rota_imposto = metodo == "PUT" && economia::caminho_imposto(caminho).is_some();
+    let rota_preco = metodo == "PUT" && economia::caminho_preco(caminho).is_some();
     let rota_custodia = metodo == "POST" && mercado::caminho_custodia(caminho).is_some();
     let rota_escrow = metodo == "POST" && mercado::caminho_escrow(caminho).is_some();
     let rota_consulta = metodo == "GET" && caminho.starts_with("/actions/");
@@ -260,6 +264,12 @@ pub async fn avaliar_com_banco(requisicao: &str, banco: &Banco, config: &ConfigA
     }
     if rota_canal {
         return canal::tratar_canal(requisicao, caminho, &trace, banco).await;
+    }
+    if rota_imposto {
+        return economia::tratar_imposto(requisicao, caminho, &trace, banco).await;
+    }
+    if rota_preco {
+        return economia::tratar_preco(requisicao, caminho, &trace, banco).await;
     }
     if rota_custodia {
         return mercado::tratar_custodia(requisicao, caminho, &trace, banco).await;
