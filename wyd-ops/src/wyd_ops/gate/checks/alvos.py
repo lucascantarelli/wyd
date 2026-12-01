@@ -41,7 +41,7 @@ citação: fica fora.
 Vive em `wyd-docs/` porque `planejamento-1.0.0/` é documentação e não aceita executável (AGENTS §5.6).
 
 Uso:
-    python -m gate check alvos --root ..   # a partir de wyd-docs/
+    uv run --project wyd-ops wyd-ops gate check alvos --root .
 """
 
 from __future__ import annotations

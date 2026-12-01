@@ -32,7 +32,7 @@ inventar medida. Vive em `wyd-docs/` porque `planejamento-1.0.0/` é documentaç
 executável (AGENTS §5.6).
 
 Uso:
-    python -m gate check capacidades --root ..   # a partir de wyd-docs/
+    uv run --project wyd-ops wyd-ops gate check capacidades --root .
 """
 
 from __future__ import annotations

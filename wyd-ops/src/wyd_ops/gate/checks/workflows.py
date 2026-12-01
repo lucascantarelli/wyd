@@ -41,7 +41,7 @@ quebra citação nenhuma, mas faz o CI instalar uma toolchain e baixar outra —
 input fica fora da contagem.
 
 Uso:
-    python -m gate check workflows --root .. --details   # a partir de wyd-docs/
+    uv run --project wyd-ops wyd-ops gate check workflows --root . --details
 
 Exit 0 quando toda citação existe ou está isenta e 1 em divergência ou diretório ilegível.
 """

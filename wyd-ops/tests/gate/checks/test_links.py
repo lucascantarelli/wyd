@@ -61,6 +61,127 @@ class LinkTests(unittest.TestCase):
         self.assertFalse(resultado.ok)
         self.assertTrue(any("pasta" in p for p in resultado.problems))
 
+    def test_ancora_inexistente_falha(self):
+        dados = {
+            "index.html": '<html><body><aside class="barra"></aside><h1>Home</h1>'
+            '<a href="alvo.html#sumiu">alvo</a></body></html>',
+            "alvo.html": '<html><body><aside class="barra"></aside><h1>Alvo</h1>'
+            '<h2 id="existe">Existe</h2></body></html>',
+        }
+        resultado = self._rodar(dados)
+        self.assertFalse(resultado.ok)
+        self.assertTrue(any("âncora inexistente alvo.html#sumiu" in p for p in resultado.problems))
+
+    def test_ancora_existente_passa(self):
+        dados = {
+            "index.html": '<html><body><aside class="barra"></aside><h1>Home</h1>'
+            '<a href="alvo.html#existe">alvo</a><a href="#existe">própria</a>'
+            '<h2 id="existe">Existe</h2></body></html>',
+            "alvo.html": '<html><body><aside class="barra"></aside><h1>Alvo</h1>'
+            '<h2 id="existe">Existe</h2></body></html>',
+        }
+        resultado = self._rodar(dados)
+        self.assertTrue(resultado.ok, resultado.problems)
+
+    def test_pagina_sem_navegacao_reprova(self):
+        dados = {"index.html": "<html><body><h1>Home</h1></body></html>"}
+        resultado = self._rodar(dados)
+        self.assertFalse(resultado.ok)
+        self.assertTrue(any("sem navegação lateral" in p for p in resultado.problems))
+
+    def test_pagina_sem_titulo_reprova(self):
+        dados = {"index.html": '<html><body><aside class="barra"></aside></body></html>'}
+        resultado = self._rodar(dados)
+        self.assertFalse(resultado.ok)
+        self.assertTrue(any("sem título" in p for p in resultado.problems))
+
+
+class RedirectTests(unittest.TestCase):
+    """Contrato do `redirects.tsv`: origem vira stub, destino existe e não é outro stub."""
+
+    PAGINA = '<html><body><aside class="barra"></aside><h1>Novo</h1></body></html>'
+
+    def _stub(self, url: str) -> str:
+        return (
+            f'<html><head><meta http-equiv="refresh" content="0; url={url}">'
+            f'<link rel="canonical" href="{url}"></head>'
+            "<body><h1>Página movida</h1></body></html>"
+        )
+
+    def _rodar(self, site: dict[str, str], redirects: str):
+        root = _repo({"wyd-docs/redirects.tsv": redirects})
+        raiz = root / "site"
+        for nome, conteudo in site.items():
+            destino = raiz / nome
+            destino.parent.mkdir(parents=True, exist_ok=True)
+            destino.write_text(conteudo, encoding="utf-8")
+        return links.run(Workspace(root), raiz)
+
+    def test_redirect_valido_passa(self):
+        site = {
+            "novo/index.html": self.PAGINA,
+            "velho/index.html": self._stub("../novo/index.html"),
+        }
+        resultado = self._rodar(site, "velho\tnovo\n")
+        self.assertTrue(resultado.ok, resultado.problems)
+
+    def test_origem_duplicada_reprova(self):
+        site = {
+            "novo/index.html": self.PAGINA,
+            "outro/index.html": self.PAGINA,
+            "velho/index.html": self._stub("../novo/index.html"),
+        }
+        resultado = self._rodar(site, "velho\tnovo\nvelho\toutro\n")
+        self.assertFalse(resultado.ok)
+        self.assertTrue(any("origem duplicada velho" in p for p in resultado.problems))
+
+    def test_destino_inexistente_reprova(self):
+        site = {"velho/index.html": self._stub("../sumiu/index.html")}
+        resultado = self._rodar(site, "velho\tsumiu\n")
+        self.assertFalse(resultado.ok)
+        self.assertTrue(any("destino inexistente sumiu" in p for p in resultado.problems))
+
+    def test_origem_sem_stub_reprova(self):
+        site = {"novo/index.html": self.PAGINA}
+        resultado = self._rodar(site, "velho\tnovo\n")
+        self.assertFalse(resultado.ok)
+        self.assertTrue(any("origem sem pagina-stub velho" in p for p in resultado.problems))
+
+    def test_origem_igual_ao_destino_reprova(self):
+        site = {"novo/index.html": self.PAGINA}
+        resultado = self._rodar(site, "novo\tnovo\n")
+        self.assertFalse(resultado.ok)
+        self.assertTrue(any("origem igual ao destino novo" in p for p in resultado.problems))
+
+    def test_stub_apontando_para_outro_lugar_reprova(self):
+        site = {
+            "novo/index.html": self.PAGINA,
+            "outro/index.html": self.PAGINA,
+            "velho/index.html": self._stub("../outro/index.html"),
+        }
+        resultado = self._rodar(site, "velho\tnovo\n")
+        self.assertFalse(resultado.ok)
+        self.assertTrue(any("stub aponta para" in p for p in resultado.problems))
+
+    def test_stub_sem_meta_refresh_reprova(self):
+        site = {
+            "novo/index.html": self.PAGINA,
+            "velho/index.html": "<html><body><h1>Página movida</h1></body></html>",
+        }
+        resultado = self._rodar(site, "velho\tnovo\n")
+        self.assertFalse(resultado.ok)
+        self.assertTrue(any("stub sem meta refresh velho" in p for p in resultado.problems))
+
+    def test_destino_que_e_outro_stub_reprova(self):
+        site = {
+            "novo/index.html": self.PAGINA,
+            "meio/index.html": self._stub("../novo/index.html"),
+            "velho/index.html": self._stub("../meio/index.html"),
+        }
+        resultado = self._rodar(site, "velho\tmeio\nmeio\tnovo\n")
+        self.assertFalse(resultado.ok)
+        self.assertTrue(any("destino e outro stub meio" in p for p in resultado.problems))
+
 
 class SintaxeTests(unittest.TestCase):
     def _rodar(self, dados: dict[str, str]):

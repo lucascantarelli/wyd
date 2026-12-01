@@ -51,9 +51,8 @@ nenhum resultado está registrado.
 ## 3. Censo por estado (um comando, rodado pelo CI)
 
 ```bash
-cd wyd-docs && py -3 -m gate fast --root ..
-# Linux/macOS: cd wyd-docs && python -m gate fast --root ..
-# JSON para agente: cd wyd-docs && python -m gate fast --root .. --json
+uv run --project wyd-ops wyd-ops gate fast --root .
+# JSON para agente: uv run --project wyd-ops wyd-ops gate fast --root . --json
 ```
 
 O comando roda os checks nativos — `layout`, `alvos`, `skills`, `lacunas`, `contagens`, `censos`,

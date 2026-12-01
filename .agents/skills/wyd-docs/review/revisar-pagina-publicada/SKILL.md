@@ -30,7 +30,7 @@ description: Revisa o site montado do WYD — link quebrado, página órfã, nav
 ## Como verificar
 
 ```bash
-cd wyd-docs && py -3 -m gate full --details
+uv run --project wyd-ops wyd-ops gate full --details
 ```
 
 Saída esperada: `gate: PASS (full, …)` com `build`, `links`, `contagens` e `censos` PASS.

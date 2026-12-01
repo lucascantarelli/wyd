@@ -79,7 +79,7 @@ body:
       label: Evidência de verificação
       description: Saída do comando, trecho com linha, link de run/artefato do CI ou captura. É o que o gate e a revisão leem.
       placeholder: |
-        $ py -3 -m gate fast --root ..
+        $ uv run --project wyd-ops wyd-ops gate fast --root .
         gate: FAIL (fast, 12.3s)
         layout FAIL: ...
         Run: https://github.com/lucascantarelli/wyd/actions/runs/...
