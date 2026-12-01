@@ -16,7 +16,7 @@
 > Estado do conjunto (`V`, 2026-11-29): [`status-planejamento.md`](../status-planejamento.md) ·
 > decisões do dono: [`pauta-de-decisoes-pendentes.md`](../wyd-ops/docs/pauta-de-decisoes-pendentes.md) ·
 > inventário de issues: [`github-mapping.md`](../wyd-ops/docs/github-mapping.md) · lacunas:
-> [`lacunas.md`](lacunas.md). O censo do site segue em §9.1: 277 páginas montadas, 518 páginas de documentação (271 publicadas + 243 de planejamento), 55 `aceito`
+> [`lacunas.md`](lacunas.md). O censo do site segue em §9.1: 277 páginas montadas, 518 páginas de documentação (271 publicadas + 243 de planejamento), 67 `aceito`
 > e 456 `proposto` (2026-11-29).
 >
 > **Evidência de publicação (`V`, 2026-11-19):** o PR [#44](https://github.com/lucascantarelli/wyd/pull/44)
