@@ -5,9 +5,8 @@
 > Revisado em: 2026-12-01
 
 **Estado:** proposto (2026-11-21); custódia de item acrescentada em 2026-11-22 (§8); imposto e preço
-implementados em 2026-12-01 (§6 e §7). As seções §1 (moderação), §2 (carteira), §3 (canal), §6
-(imposto), §7 (preço) e §8 (custódia) têm SQL e teste em `crates/wyd-admin/`; §4 e §5 continuam forma
-de contrato, sem código.
+implementados em 2026-12-01 (§6 e §7); kick e broadcast implementados em 2026-12-01 (§4 e §5).
+As oito seções têm SQL ou chamada de controle e teste em `crates/wyd-admin/`.
 
 ## Regra comum
 
@@ -65,17 +64,33 @@ nem lease a expirar. Tabela, colunas e retenção (7 dias) estão em `ddl-confir
 ## 4. Kick de sessão
 
 - **Tabelas:** `game.session` (PK `id`; FK `RESTRICT`).
-- **Sequência:** lê a sessão; 404 se não existir; 409 se `released_at` não nulo; chama o `wyd-server`;
-  **após o ack**, `UPDATE game.session SET released_at = now(), released_reason = 'admin'`.
+- **Sequência:** valida a nota opcional (até 200 caracteres) e abre a transação; reserva a chave;
+  `SELECT … FOR UPDATE` da sessão; 404 se não existir; 409 se `released_at` não nulo; envia
+  `{"action":"kick","session_id":<id>}` ao processo do canal por `POST /internal/v1/control`;
+  **após o ack `200 {delivered_to} `**, `UPDATE game.session SET released_at = now(),
+  released_reason = 'admin'`; audita e fecha a chave no mesmo `COMMIT`.
+- **Transação durante o ack:** a chave e a linha da sessão ficam reservadas enquanto o cliente espera
+  o prazo de 1,5 s. É isso que impede duas chamadas concorrentes de enviarem o kick duas vezes; a
+  escrita local só é publicada depois do ack.
 - **Constraint:** `ck_session_motivo` exige o par `released_at`/`released_reason` coerente.
-- **Falha do servidor:** nenhuma escrita; `503`/`504` (o estado fica incerto só no timeout).
-- **Auditoria:** `action = 'admin.session.kick'`, `target = 'session:<id>'`.
+- **Falha do servidor:** `ROLLBACK` sem `released_at`, auditoria ou chave; `503` para indisponibilidade
+  e `504` para timeout (estado incerto no processo do canal; a sessão local fica intacta).
+- **Nota:** vai para o log estruturado do admin (`event=admin.session.kick.note`), nunca para o banco.
+- **Auditoria:** `action = 'admin.session.kick'`, `target = 'session:<id>'`, detalhe com
+  `group_id`, `channel`, `released_at` e `trace_id`.
 
 ## 5. Broadcast
 
 - **Tabela:** nenhuma.
-- **Sequência:** valida `message` (1–200) e escopo; envia ao `wyd-server`; audita o envio.
+- **Sequência:** valida `message` (1–200 caracteres) e escopo exclusivo (`{group_id, channel}` ou
+  `{all: true}`); reserva a chave; envia `{"action":"broadcast","message":…,"scope":…}` ao
+  processo do canal. Em `all`, fala com todos os processos configurados em paralelo e soma os
+  `delivered_to`; qualquer processo sem ack desfaz a transação inteira (`503`/`504`, sem auditoria).
+- **Sem escrita de jogo:** não há `INSERT` em tabela de jogo e a mensagem não é persistida; o detalhe
+  da auditoria guarda escopo, `delivered_to`, tamanho da mensagem e `trace_id`.
 - **Auditoria:** `action = 'admin.broadcast'`, `target = 'channel:<group>:<channel>'` ou `'all'`.
+- **Configuração do elo:** `WYD_SERVER_CONTROL_URLS=grupo:canal=URL,…` e
+  `WYD_SERVER_CONTROL_TOKEN`; a URL é o endpoint completo de controle do processo daquele canal.
 
 ## 6. Imposto de cidade
 

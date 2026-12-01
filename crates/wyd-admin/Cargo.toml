@@ -1,8 +1,10 @@
 # `wyd-admin`: administração por HTTP/JSON interno.
 # O binário sobe o composition root com as sondas e as rotas de moderação,
-# carteira, configuração de canal, imposto, preço e custódia de mercado, apoiado no pool `sqlx`
-# e nas transações do módulo `banco` (páginas `docs/planos/banco.md`,
-# `docs/roadmap/WYDADM-06.md`, `docs/roadmap/WYDADM-07.md` e `docs/roadmap/WYDADM-10.md`).
+# carteira, configuração de canal, imposto, preço, kick/broadcast e custódia de
+# mercado, apoiado no pool `sqlx`, nas transações do módulo `banco` e no cliente
+# HTTP do `wyd-server` (páginas `docs/planos/banco.md`, `docs/roadmap/WYDADM-06.md`,
+# `docs/roadmap/WYDADM-07.md`, `docs/roadmap/WYDADM-08.md` e
+# `docs/roadmap/WYDADM-10.md`).
 [package]
 name = "wyd-admin"
 version = "0.0.0"
@@ -38,7 +40,14 @@ name = "economia"
 path = "tests/economia.rs"
 required-features = ["pg"]
 
+[[test]]
+name = "kick_broadcast"
+path = "tests/kick_broadcast.rs"
+required-features = ["pg"]
+
 [dependencies]
+async-trait = "0.1"
+reqwest = { version = "0.12.28", default-features = false, features = ["rustls-tls"] }
 serde_json = { version = "1.0.154", features = ["float_roundtrip"] }
 sha2 = "0.11.2"
 sqlx = { version = "0.8.6", default-features = false, features = ["runtime-tokio-rustls", "postgres"] }

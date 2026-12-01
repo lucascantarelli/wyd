@@ -1,13 +1,16 @@
 //! Composition root do `wyd-admin`.
 //!
-//! Lê `WYD_DB_URL_ADMIN`, abre o pool como `wyd_admin` e sobe as sondas e as
-//! rotas do contrato. Endereço por `WYD_ADMIN_BIND` (padrão de desenvolvimento
-//! `127.0.0.1:7600`). Sem DSN o processo recusa subir e nomeia a variável.
+//! Lê `WYD_DB_URL_ADMIN`, abre o pool como `wyd_admin`, carrega o mapa de
+//! controle do `wyd-server` e sobe as sondas e as rotas do contrato. Endereço
+//! por `WYD_ADMIN_BIND` (padrão de desenvolvimento `127.0.0.1:7600`). Sem DSN o
+//! processo recusa subir e nomeia a variável; `WYD_SERVER_CONTROL_URLS`
+//! malformada também é fatal.
 
 use std::env;
 use std::process::ExitCode;
 use wyd_admin::banco::Banco;
-use wyd_admin::http::{config_padrao, servir_com_banco, sondar};
+use wyd_admin::http::{config_padrao, servir_com_banco_e_controle, sondar};
+use wyd_admin::server::{ClienteControle, ConfigControle};
 
 #[tokio::main]
 async fn main() -> ExitCode {
@@ -36,8 +39,18 @@ async fn main() -> ExitCode {
         }
     };
 
+    let controle = match ConfigControle::do_ambiente().and_then(ClienteControle::novo) {
+        Ok(controle) => controle,
+        Err(erro) => {
+            eprintln!("event=fatal motivo=controle erro={erro}");
+            return ExitCode::FAILURE;
+        }
+    };
+
     println!("event=start modo=banco bind={endereco}");
-    if let Err(erro) = servir_com_banco(&endereco, banco, config_padrao()).await {
+    if let Err(erro) =
+        servir_com_banco_e_controle(&endereco, banco, config_padrao(), controle).await
+    {
         eprintln!("event=fatal motivo=bind endereco={endereco} erro={erro}");
         return ExitCode::FAILURE;
     }
