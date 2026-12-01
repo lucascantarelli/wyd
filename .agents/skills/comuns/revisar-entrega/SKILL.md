@@ -30,6 +30,9 @@ fechado, prova executada, documento dono atualizado e nada de segredo.
    localmente" não é prova; "rodei X e a saída foi Y" é.
 4. **Teste.** Existe teste para o comportamento novo ou corrigido? Está na pasta prevista pelo
    sistema? Teste que só compila não cobre. Use `provar-mudanca` quando a prova for frágil.
+   Se o diff tocar segurança, arquitetura, SOLID, qualidade, testes, convenções, ADR, documentação,
+   CI/CD, observabilidade, dependências, performance, requisito ou uma linguagem específica, carregue
+   a skill de revisão especializada da tabela abaixo antes do veredito.
 5. **Documentação dona.** Página da issue, dashboard, dicionário, censo ou `<sistema>/lacunas.md` mudaram na
    mesma entrega quando o fato mudou? Documentação "depois" é dívida que o gate cobra.
 6. **Segredo.** Nenhum DSN, token, hash, senha ou PIN no diff, no log, no PR ou na descrição. Valor
@@ -43,6 +46,25 @@ fechado, prova executada, documento dono atualizado e nada de segredo.
    lint, `#[ignore]` ou relaxamento de asserção reprova.
 10. **Veredito.** Comente com o que falta (arquivo e linha) ou registre o que foi conferido. Revisão
     sem veredito explícito não fecha a etapa.
+
+## Skills de revisão especializada
+
+| Sinal no diff ou na issue | Skill |
+|---|---|
+| muitos ramos, duplicação, arquivo difícil de testar | `avaliar-qualidade-de-codigo` |
+| autenticação, autorização, entrada, segredo, criptografia | `revisar-seguranca` |
+| fronteira, dependência entre sistemas, pattern ou anti-padrão | `avaliar-arquitetura-e-padroes` |
+| responsabilidade misturada, coesão, acoplamento, contrato de trait | `avaliar-solid-e-acoplamento` |
+| teste novo, cobertura, fixture, determinismo | `revisar-testes` |
+| nome, pasta, cabeçalho, template, branch, commit | `revisar-convencoes` |
+| decisão estrutural, ADR, índice de ADR | `manter-adr` |
+| página publicada, link, nav, contagem, órfã | `auditar-documentacao` |
+| workflow, action, permissão, cache, deploy | `revisar-ci-cd` |
+| log, métrica, alerta, dashboard, health | `revisar-observabilidade` |
+| versão, licença, duplicata, CVE, supply chain | `revisar-dependencias` |
+| requisito, rastreabilidade, dependência de issue | `revisar-requisitos` |
+| lentidão, memória, consulta, cache, hot path | `revisar-performance` |
+| Rust, Python, TypeScript/JavaScript, SQL | `revisar-linguagem` |
 
 ## Checklist por sistema
 

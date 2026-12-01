@@ -8,7 +8,8 @@
 
 **Estado:** proposto (2026-11-25; servidores MCP inventariados em 2026-11-27; guia de uso em
 2026-11-28; árvore única de skills, memória só no MCP, caminho absoluto do grafo e fonte única da skill
-de projeto em 2026-11-29; variável de usuário alinhada ao grafo e reinício provado em 2026-11-30).
+de projeto em 2026-11-29; variável de usuário alinhada ao grafo e reinício provado em 2026-11-30;
+skills de revisão especializada em 2026-12-01).
 
 ## 1. Pastas
 
@@ -27,14 +28,17 @@ lista fechada que uma página de issue pode declarar e o dono do valor são de `
 
 | Camada | Conteúdo | Como carregar |
 |---|---|---|
-| `comuns/` | `executar-issue`, `revisar-entrega`, `provar-mudanca`, `usar-memoria`, `pensar-em-etapas`, `auditar-planejamento`, `planejar-sistema` | ler o `SKILL.md` inteiro antes do primeiro edit |
+| `comuns/` | `executar-issue`, `revisar-entrega`, `provar-mudanca`, `usar-memoria`, `pensar-em-etapas`, `auditar-planejamento`, `planejar-sistema` e as 14 de revisão especializada (qualidade, segurança, arquitetura/padrões, SOLID, testes, convenções, ADR, documentação, CI/CD, observabilidade, dependências, requisitos, performance e linguagem) | ler o `SKILL.md` inteiro antes do primeiro edit |
 | `wyd-<sistema>/` | o artefato daquele sistema (`escrever-migration`, `revisar-schema`, `implementar-tick`, `publicar-pagina`, `operar-ci-e-imagem`…) | ler o `SKILL.md` inteiro, na pasta do sistema que a issue toca |
 | conta do usuário | skills cloud do projeto (`documentation-writer`, `github-actions-docs`, `writing-plans`…) | `cloud_read_skill` com o nome exato, sem procurar arquivo no disco |
 
 Regra: o agente carrega a skill relevante **antes** de escrever, não depois. Skill de sistema não
 substitui a comum: `executar-issue` conduz o ciclo (issue, skills, plano, código, teste, doc, PR, CI e
-Slack, revisão, merge, status) e a de sistema diz como fazer o artefato. Issue templates têm campo
-"Skills que o agente deve carregar".
+Slack, revisão, merge, status) e a de sistema diz como fazer o artefato. As 14 de revisão especializada
+são complementares: `revisar-entrega` escolhe a que o risco do diff exige, e a página da issue pode
+declá-las. Issue templates têm campo "Skills que o agente deve carregar"; a lista e o inventário são de
+`planejamento-1.0.0/wyd-ops/docs/planos/template-de-issue.md` §3 e
+`planejamento-1.0.0/wyd-ops/docs/planos/verificacao-de-skills-e-integracoes.md` §2.1.
 
 ## 3. Integrações e servidores MCP (Freebuff)
 
@@ -300,7 +304,7 @@ genéricas, das quais 7 estão na lista fechada: `documentation-writer`,
 `finishing-a-development-branch`, `frontend-design`, `github-actions-docs`,
 `python-testing-patterns`, `skill-creator` e `writing-plans`.
 
-O motivo é medido: o espelho das 30 skills do repositório no cloud produziu **5 defeitos de
+O motivo é medido: o espelho das 30 skills de então (2026-11-29) no cloud produziu **5 defeitos de
 transcrição em 22 gravações** em 2026-11-29 e **nenhum gate pode conferi-lo** — o cloud está fora do
 repositório, então a cópia divergiu em silêncio (4 divergências corrigidas, 5 nunca comparadas). Com
 duas fontes, o agente pode carregar a cópia velha no lugar do arquivo atual, e a transcrição manual

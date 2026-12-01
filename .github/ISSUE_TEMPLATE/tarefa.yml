@@ -133,6 +133,20 @@ body:
         - revisar-entrega
         - skill-creator
         - writing-plans
+        - avaliar-arquitetura-e-padroes
+        - avaliar-qualidade-de-codigo
+        - avaliar-solid-e-acoplamento
+        - auditar-documentacao
+        - manter-adr
+        - revisar-ci-cd
+        - revisar-convencoes
+        - revisar-dependencias
+        - revisar-linguagem
+        - revisar-observabilidade
+        - revisar-performance
+        - revisar-requisitos
+        - revisar-seguranca
+        - revisar-testes
     validations:
       required: true
 

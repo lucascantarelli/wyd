@@ -2,7 +2,7 @@
 > Público: Dono do projeto, curadoria de conteúdo e equipe do `wyd-db`
 > Dono: equipe do `wyd-db`
 > Base: `migrations-checklist.md` §1–§4; `plano-migrations.md` §3–§4; `docs/planos/plano-de-dados-e-seeds.md` §2; `docs/planos/plano-de-testes.md` §5; `docs/specs/rastreabilidade.md`; `pendencias-de-fechamento.md` §1 e §6.6.20; `pedido-de-curadoria-dos-seeds.md`; `../wyd-1.0.0.md` §1
-> Revisado em: 2026-11-25
+> Revisado em: 2026-12-01
 
 **Estado:** proposto (2026-11-24)
 
@@ -25,6 +25,11 @@ alvos, dos quais **4 têm arquivo e rodam** (`sistema_pg`, `reversibilidade_pg`,
 (`tests/specs/capacidades.md` §7). `CAP-01` segue vermelho, porque faltam seis arquivos na série. As
 seções abaixo mantêm a medição de 2026-11-24/25 como registro; onde ela citar cobertura, vale o dono
 (`tests/specs/capacidades.md` §7).
+
+**Atualização de 2026-12-01 (decisão):** a `Q-SEED-5` foi decidida em **A — blocos contíguos,
+ordem da série e aplicação real só no fim**. A decisão está em §5; ela não escreve seed, não muda o
+estado `bloqueada` dos seis arquivos e não altera o DDL. A primeira aplicação da série real continua
+condicionada aos seis arquivos e à série 34/34; o runner não aceita buraco (`crates/wyd-db/src/migrate/migration/set.rs`).
 
 Este documento mede as frentes do `wyd-db` e preserva as perguntas de seed: enumera as frentes abertas
 com o número que cada uma tem no arquivo dono e registra o custo/dependência de cada uma. Ele não é
@@ -180,14 +185,175 @@ registra "origem posterior ao 7662; sem regra oficial".
 - **Consequência:** A mantém a série e o schema, com uma tabela vazia justificada; B mexe em contagem de
   tabela e em três documentos; C segura também refino, gemas, SANC e combine, que já têm fonte.
 
+### `Q-SEED-5` — em que ordem os seis seeds são escritos e quando a série real aplica?
+
+**Decidida em 2026-12-01: A — blocos contíguos, ordem da série e aplicação real só no fim.**
+
+**Medido.** Os seis seeds somam **31 `INSERT`** e **18.800 linhas**; **98%** das linhas estão em
+`0017`/`0020` (`proposta-decisoes-seeds.md` §2, `V`, 2026-11-27). O DDL das 31 tabelas alvo já existe
+e o bloqueio é de dado, não de schema. A série materializada tem **28 de 34** arquivos, e o
+`MigrationSet::build` valida a pasta inteira: qualquer versão ausente devolve `NotContiguous` antes de
+qualquer `status` ou `apply` (`crates/wyd-db/src/migrate/migration/set.rs` e
+`crates/wyd-db/src/migrate/app/runner.rs`).
+
+**Decisão.**
+
+1. Os seeds são escritos em **três blocos contíguos**: (1) `0016`, `0017`, `0018` e `0020`; (2) `0023`;
+   (3) `0027`.
+2. A ordem de produção é a da série: `0016 → 0017 → 0018 → 0020 → 0023 → 0027`. `0017` depende da
+   taxonomia de `0016`; `0020` depende do catálogo de `0017`; a ordem numérica mantém a contiguidade.
+3. **Não há aplicação parcial da série real.** O runner só aplica quando os seis arquivos existirem e a
+   série fechar em 34/34. Não se usa fixture reduzida como se fosse a série real nem se muda o runner
+   para aceitar alvo/versão nesta rodada.
+4. Nenhum seed é escrito, alterado ou preenchido por placeholder nesta decisão. `0017` e `0020` seguem a
+   exceção datada `M34`; os outros quatro seguem à mão. As 4 cidades continuam no `0020` (`Q-M34-3`).
+
+| Opção | O que destrava | O que adia | Situação |
+|---|---|---|---|
+| **A — blocos contíguos** | revisão e aceite por bloco; conteúdo da 1.0.0 preservado; dependências na ordem certa; nenhum dado inventado | a aplicação real da série até o bloco 3; regras e quests ficam para os blocos 2 e 3 | **escolhida** |
+| **B — tudo de uma vez** | conteúdo completo em uma leva; série 34/34 ao fim | nenhum feedback real antes do fim; revisão concentrada | recusada |
+| **C — adiar para 1.1 e renumerar** | runner de 28 arquivos aplica agora | a 1.0.0 sai sem conteúdo; mudam `CAP-01`, `SCHEMA_VERSION` e o escopo | recusada |
+| **D — só os pequenos primeiro** | páginas de `0016`/`0018`/`0023`/`0027` adiantadas | `0017`/`0020` faltando mantêm a série inválida; não há runner real | recusada |
+
+**O que a decisão não faz:** não substitui a medição do 7662, não aceita página, não fecha `M34`, não
+muda `migrations-checklist.md` §3 e não altera o estado `bloqueada` dos seis arquivos.
+
+### Plano do bloco 1 — tarefas de curadoria e escrita
+
+O bloco 1 vira **oito tarefas**: uma de curadoria/medição (`C`) e uma de escrita (`E`) por seed. Nenhuma
+`E` começa antes da `C` correspondente; nenhuma linha é preenchida por dedução. O bloco termina **sem
+`apply`**: a série real só aplica no bloco 3 (`Q-SEED-5`). O detalhe do que reconferir, campo por campo,
+fica em `pedido-de-curadoria-dos-seeds.md` §3; esta seção não repete coluna nem valor.
+
+**Fonte comum:** cliente **7662 medido** e dataset em
+`deprecated/.agents/prompts/análises/wyd-db/database/plan/dados/` (`content-source.json` e
+`manifest.json`), conforme `plano-migrations.md` §4. **Dono da medição:** curadoria de conteúdo com o
+dono do `wyd-db`. **Dono da escrita:** equipe do `wyd-db`. **Aceite final:** dono do `wyd-db`, com
+revisão por par, página a página (`M33`).
+
+#### `0016` — taxonomia
+
+**`B1-0016-C` — curadoria/medição**
+
+- **Fonte:** cliente 7662 medido; `pedido-de-curadoria-dos-seeds.md` §3.1.
+- **Contagem:** **55** linhas = 20 sistemas + 6 classes + 13 linhagens + 16 categorias; sem divergência
+  declarada (`plano-migrations.md` §4).
+- **Dono:** curadoria de conteúdo + dono do `wyd-db`.
+- **Aceite:** entrega `0016/taxonomia.tsv`, `source.txt` e `ausentes.tsv` no formato de
+  `pedido-de-curadoria-dos-seeds.md` §4; contagem, `sha256`, `row_count` e data conferidos; `slug` único;
+  nomes como no cliente; teto de classe declarado (cliente ou default 320); nenhum valor estimado.
+- **Skill:** `auditar-planejamento`.
+
+**`B1-0016-E` — página e SQL**
+
+- **Artefatos:** página `migrations/0016-seed-taxonomy.md` e SQL `crates/wyd-db/migrations/0016-seed-taxonomy.sql` — **sem arquivo no repositório em 2026-12-01**; a página será criada e o SQL só depois da medição.
+- **Dono:** equipe do `wyd-db`.
+- **Aceite:** página escrita e `aceita`; SQL só com o TSV conferido; `up`/`down` no mesmo arquivo;
+  `game_system`, `game_class`, `skill_lineage` e `item_kind` preenchidas; `content_source` de `0016`
+  registrado pelo `0020` (a tabela nasce no `0019`); `content_version` incrementado uma vez; checklist
+  atualizado; nenhum `apply` antes do bloco 3.
+- **Depende de:** `B1-0016-C`.
+- **Skill:** `escrever-migration`.
+
+#### `0017` — catálogo de item
+
+**`B1-0017-C` — curadoria/medição**
+
+- **Fonte:** cliente 7662 medido; `ItemList.bin`, `resumo.json` e `content-source.json`; pedido §3.2.
+- **Contagem:** **3.275** = 3.220 itens + 55 efeitos `EF_*`; **3.216 de 3.220** com slot no cliente e **4**
+  itens de catálogo sem linha; divergência nomeada, não ajustada (`plano-migrations.md` §4).
+- **Dono:** curadoria de conteúdo + dono do `wyd-db`.
+- **Depende de:** `B1-0016-C`.
+- **Aceite:** `0017/itens.tsv`, `source.txt` e `ausentes.tsv`; todo `kind_slug` existe nas 16 categorias
+  de `0016`; todo efeito citado existe nos 55; `item_index` único em 0–32767; `grade` e `requirements`
+  com a lista de valores observados, sem semântica inventada; os 22 casos de loja sem catálogo
+  registrados; nenhum valor estimado.
+- **Skill:** `auditar-planejamento`.
+
+**`B1-0017-E` — página e SQL**
+
+- **Artefatos:** página `migrations/0017-seed-item-catalog.md` e SQL
+  `crates/wyd-db/migrations/0017-seed-item-catalog.sql` — **sem arquivo no repositório em 2026-12-01**;
+  a página será criada e o SQL só depois da medição.
+- **Dono:** equipe do `wyd-db`.
+- **Aceite:** página escrita e `aceita`; produção pela exceção `M34` com script descartável **fora do
+  repositório**; TSV, seed e `content_source` versionados; diff contra o seed legado com divergências
+  nomeadas; `item_effect` e `item_catalog` preenchidas; `content_source` de `0017` registrado pelo
+  `0020`; `content_version` incrementado uma vez; nenhum `apply` antes do bloco 3.
+- **Depende de:** `B1-0017-C` e `B1-0016-E`.
+- **Skill:** `escrever-migration`.
+
+#### `0018` — catálogo de skill
+
+**`B1-0018-C` — curadoria/medição**
+
+- **Fonte:** cliente 7662 medido; `SkillData.bin`, `resumo.json` e `content-source.json`; pedido §3.3.
+- **Contagem:** **154** = 151 skills + 3 Kersef; **63** com linhagem; **124 de 151** registros não vazios
+  no cliente; **63 `UPDATE` distintos** contra 69 no cabeçalho legado (`plano-migrations.md` §4).
+- **Dono:** curadoria de conteúdo + dono do `wyd-db`.
+- **Depende de:** `B1-0016-C`.
+- **Aceite:** `0018/skills.tsv`, `source.txt` e `ausentes.tsv`; `skill_index` único e ≤247; classe e
+  linhagem só de `0016`; 63 com linhagem e 91 sem, com a diferença explicada; as 3 Kersef com origem
+  declarada; valores de combate/custo observados, nunca deduzidos.
+- **Skill:** `auditar-planejamento`.
+
+**`B1-0018-E` — página e SQL**
+
+- **Artefatos:** página `migrations/0018-seed-skill-catalog.md` e SQL
+  `crates/wyd-db/migrations/0018-seed-skill-catalog.sql` — **sem arquivo no repositório em 2026-12-01**;
+  a página será criada e o SQL só depois da medição.
+- **Dono:** equipe do `wyd-db`.
+- **Aceite:** página escrita e `aceita`; SQL só com o TSV conferido; `up`/`down`; `skill_catalog`
+  preenchida; `content_source` de `0018` registrado pelo `0020`; `content_version` incrementado uma vez;
+  nenhum `apply` antes do bloco 3.
+- **Depende de:** `B1-0018-C` e `B1-0017-E`.
+- **Skill:** `escrever-migration`.
+
+#### `0020` — mundo
+
+**`B1-0020-C` — curadoria/medição**
+
+- **Fonte:** cliente 7662 medido; dataset de mundo, `Regions.txt`, `LevelItem.txt` e
+  `content-source.json`; pedido §3.4.
+- **Contagem:** **15.142** linhas de conteúdo + **12** de `content_source`; a soma declarada é 1.991
+  templates + 6.100 NPCs + 6.706 lojas + 161 `level_item` + 52 regiões + 49 itens de chão, com **+83**
+  fora da conta (`guard_spawn` 5, `guard_spawn_reward` 27, `mob_merc` 1, `game_setting` 25,
+  `game_matrix` 20, `guild_zone` 5). As **4 cidades** entram em `game.city` por `Q-M34-3`.
+- **Dono:** curadoria de conteúdo + dono do `wyd-db`.
+- **Depende de:** `B1-0017-C`.
+- **Aceite:** `0020/mundo.tsv`, `source.txt` e `ausentes.tsv`; contagens fecham ou a diferença é
+  explicada; templates, NPCs, lojas, níveis, regiões e itens de chão com chaves resolvidas; conjuntos
+  sem contagem declarada com presença/ausência explícita; nomes decodificados conforme regra declarada;
+  nenhum valor estimado.
+- **Skill:** `auditar-planejamento`.
+
+**`B1-0020-E` — página e SQL**
+
+- **Artefatos:** página `migrations/0020-seed-world.md` e SQL `crates/wyd-db/migrations/0020-seed-world.sql` — **sem arquivo no repositório em 2026-12-01**; a página será criada e o SQL só depois da medição.
+- **Dono:** equipe do `wyd-db`.
+- **Aceite:** página escrita e `aceita`; produção pela exceção `M34` com script descartável fora do
+  repositório; diff contra o seed legado; 12 tabelas de `content`, `game.city` com 4 cidades de `map_id`
+  nulo e sem `region_id`, 12 linhas de `content_source`; `content_version` incrementado uma vez; nenhum
+  `apply` antes do bloco 3.
+- **Depende de:** `B1-0020-C` e `B1-0018-E`; `0019` já está fechado.
+- **Skill:** `escrever-migration`.
+
+**Gate do bloco:** a escrita é serial `B1-0016-E → B1-0017-E → B1-0018-E → B1-0020-E`; cada `E`
+exige a `C` correspondente e a `E` anterior. A curadoria pode adiantar: `B1-0017-C` e `B1-0018-C`
+dependem só de `B1-0016-C`; `B1-0020-C` depende de `B1-0017-C`. Nenhuma tarefa marca
+`migrations-checklist.md` §3 como `concluída` antes de a página e o SQL serem aceitos. O bloco não muda
+`content_version` final para 7: isso só fecha quando `0023` e `0027` também existirem.
+
 ## 6. O que este passo não faz
 
 - **Não escreve página de seed** nem o `.sql` dos seis: a escrita é do lote seguinte, depois da medição.
 - **Não afirma valor**: as contagens de `plano-migrations.md` §4 são de 2026-11-08/15 e seguem `H` até a
   reconferência; este documento repete a data, não o valor.
-- **Não responde** `Q-SEED-1`–`4` nem `Q-BLK-12`–`16`: recomenda e mostra a consequência de cada opção.
+- **Não responde** `Q-SEED-1`–`4` nem `Q-BLK-12`–`16`: recomenda e mostra a consequência de cada opção;
+  a `Q-SEED-5` é a exceção decidida em 2026-12-01.
 - **Não cria lacuna** nem renumera ID: o bloqueio é o dos seis arquivos em `migrations-checklist.md` §3.
-- **Não altera o DDL** nem o teto de 144 páginas: nenhuma opção de §5 está aplicada.
+- **Não altera o DDL** nem o teto de 144 páginas: a `Q-SEED-5` é ordem de produção, não execução; nenhum
+  seed foi escrito.
 
 ## 7. Como saber que este documento envelheceu
 
@@ -197,3 +363,4 @@ registra "origem posterior ao 7662; sem regra oficial".
 | 19 de 39 capacidades sem execução (20 cobertas, 2026-11-27) | os alvos restantes rodarem (ou `CAP-38`–`CAP-39` fecharem) | `tests/specs/capacidades.md`; §1 deste arquivo |
 | **139** atos de aceite | qualquer página de `docs/` — ou o rascunho `0020` — virar `aceito` | §1 deste arquivo; `proposta-decisoes-m33.md` §2 |
 | 16 de 109 tabelas | `Q-BLK-15` = A ou B for executada | `rastreabilidade.md` §3.2 |
+| Seis seeds em três blocos, sem aplicação parcial | a primeira medição chegar e o bloco 3 fechar | `Q-SEED-5`; `migrations-checklist.md` §2 |

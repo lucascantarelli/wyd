@@ -21,6 +21,29 @@ roteia.
 | auditar página, contagem, ADR | [`auditar-planejamento`](comuns/auditar-planejamento/SKILL.md) | revisar código ou CI |
 | abrir sistema novo | [`planejar-sistema`](comuns/planejar-sistema/SKILL.md) | escrever página dentro de sistema já aberto |
 
+### Revisão especializada (`comuns/`)
+
+Estas skills são complementares ao `revisar-entrega`: carregue a que corresponde ao risco do diff,
+não todas de uma vez. Elas também podem ser declaradas no campo `skill_principal` ou em
+`skills_complementares` de uma issue.
+
+| Trabalho | Skill | Quando não usar |
+|---|---|---|
+| complexidade, code smells e refatoração | [`avaliar-qualidade-de-codigo`](comuns/avaliar-qualidade-de-codigo/SKILL.md) | formatação que o lint resolve |
+| segurança, authz, entrada, segredo e CVE | [`revisar-seguranca`](comuns/revisar-seguranca/SKILL.md) | estilo sem superfície de ataque |
+| fronteira, dependências e design patterns | [`avaliar-arquitetura-e-padroes`](comuns/avaliar-arquitetura-e-padroes/SKILL.md) | bug local sem impacto estrutural |
+| SOLID, coesão e acoplamento | [`avaliar-solid-e-acoplamento`](comuns/avaliar-solid-e-acoplamento/SKILL.md) | script descartável |
+| casos, fixtures, cobertura e determinismo | [`revisar-testes`](comuns/revisar-testes/SKILL.md) | DDL (`provar-schema`) ou cliente (`provar-contra-cliente`) |
+| nome, pasta, template, branch e commit | [`revisar-convencoes`](comuns/revisar-convencoes/SKILL.md) | conteúdo técnico do domínio |
+| criar, revisar ou superseder ADR | [`manter-adr`](comuns/manter-adr/SKILL.md) | decisão sem aprovação do dono |
+| cabeçalho, links, contagens e órfãs | [`auditar-documentacao`](comuns/auditar-documentacao/SKILL.md) | redação nova (`documentation-writer`) |
+| workflow, action, permissão e deploy | [`revisar-ci-cd`](comuns/revisar-ci-cd/SKILL.md) | código sem impacto no pipeline |
+| logs, métricas, alertas e dashboards | [`revisar-observabilidade`](comuns/revisar-observabilidade/SKILL.md) | bug sem sinal novo |
+| versão, licença, duplicata e supply chain | [`revisar-dependencias`](comuns/revisar-dependencias/SKILL.md) | mudança sem dependência |
+| requisito, rastreabilidade e DoD | [`revisar-requisitos`](comuns/revisar-requisitos/SKILL.md) | bug com causa já provada |
+| baseline, perfil e ganho medido | [`revisar-performance`](comuns/revisar-performance/SKILL.md) | micro-otimização sem impacto |
+| Rust, Python, TypeScript/JavaScript e SQL | [`revisar-linguagem`](comuns/revisar-linguagem/SKILL.md) | estilo que o formatador resolve |
+
 `executar-issue` substitui `implementar-issue` (antes só no `wyd-db`) e `entregar-mudanca` (antes só
 no `wyd-ops`). Não recrie nenhuma das duas: o fluxo é um só e o dono do conteúdo vem da página.
 

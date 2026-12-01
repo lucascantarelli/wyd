@@ -182,7 +182,7 @@ pub struct PgTxn {
 
 impl MigrationTxn for PgTxn {
     async fn run(&mut self, sql: &Sql) -> Result<(), SqlError> {
-        sqlx::raw_sql(sql.as_ref())
+        sqlx::raw_sql(sqlx::AssertSqlSafe(sql.as_ref()))
             .execute(&mut *self.tx)
             .await
             .map(|_| ())

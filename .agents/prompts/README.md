@@ -6,6 +6,13 @@ Um prompt diz **o que pedir** a um agente: entrada, passos, saída e critério d
 | Prompt | Para quê | Skill que executa |
 |---|---|---|
 | [`auditoria-de-cenario.md`](auditoria-de-cenario.md) | medir o repositório e atualizar o panorama sem alterar nada | `auditar-planejamento` |
+| [`review-completo.md`](review-completo.md) | revisar PR/entrega com escopo, prova, segurança, teste, docs e CI | `revisar-entrega` + revisão especializada |
+| [`analise-de-performance.md`](analise-de-performance.md) | medir baseline, gargalo e ganho antes/depois | `revisar-performance` |
+| [`analise-de-seguranca.md`](analise-de-seguranca.md) | achar cenário, controle ausente e teste de negação | `revisar-seguranca` |
+| [`analise-de-testes.md`](analise-de-testes.md) | mapear critério, caso, nível, determinismo e cobertura | `revisar-testes` |
+| [`analise-de-documentacao.md`](analise-de-documentacao.md) | conferir forma, evidência, links, nav e duplicação | `auditar-documentacao` |
+| [`analise-de-arquitetura.md`](analise-de-arquitetura.md) | revisar fronteira, padrões, SOLID e acoplamento | `avaliar-arquitetura-e-padroes` + `avaliar-solid-e-acoplamento` |
+| [`analise-de-adr.md`](analise-de-adr.md) | revisar/criar/superseder ADR com dono e prova | `manter-adr` |
 
 ## Onde cada prompt mora
 

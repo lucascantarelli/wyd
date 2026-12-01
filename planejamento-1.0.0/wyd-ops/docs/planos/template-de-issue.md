@@ -82,8 +82,9 @@ A lista fechada e a distinção entre skill em disco e cloud estão em
 
 ## 3. Skills — lista fechada
 
-A lista tem quatorze nomes. O agente carrega a `skill_principal` **antes** de começar e só usa uma
-complementar quando a página declarar que ela é necessária. Skill comum mora em
+A lista tem 28 nomes: as 14 de execução e ciclo, mais as 14 de revisão especializada. O agente carrega
+a `skill_principal` **antes** de começar e só usa uma complementar quando a página declarar que ela é
+necessária. Skill comum mora em
 `.agents/skills/comuns/`, skill de sistema em `.agents/skills/wyd-<sistema>/`, e o roteador que diz
 qual carregar é `.agents/skills/README.md`.
 
@@ -103,6 +104,20 @@ qual carregar é `.agents/skills/README.md`.
 | `revisar-entrega` | `.agents/skills/comuns/` (disco) | revisar entrega antes do merge |
 | `skill-creator` | cloud skill do projeto | criar, revisar ou medir skill |
 | `writing-plans` | cloud skill do projeto | transformar decisão em plano executável |
+| `avaliar-arquitetura-e-padroes` | `.agents/skills/comuns/` (disco) | fronteira, dependências, design patterns e anti-padrões |
+| `avaliar-qualidade-de-codigo` | `.agents/skills/comuns/` (disco) | complexidade, code smells e refatoração |
+| `avaliar-solid-e-acoplamento` | `.agents/skills/comuns/` (disco) | SOLID, coesão e acoplamento |
+| `auditar-documentacao` | `.agents/skills/comuns/` (disco) | cabeçalho, links, contagens, duplicação e órfãs |
+| `manter-adr` | `.agents/skills/comuns/` (disco) | criar, revisar, superseder e indexar ADR |
+| `revisar-ci-cd` | `.agents/skills/comuns/` (disco) | workflow, action, permissão, cache e deploy |
+| `revisar-convencoes` | `.agents/skills/comuns/` (disco) | nome, pasta, template, branch e commit |
+| `revisar-dependencias` | `.agents/skills/comuns/` (disco) | versão, licença, duplicata e supply chain |
+| `revisar-linguagem` | `.agents/skills/comuns/` (disco) | Rust, Python, TypeScript/JavaScript e SQL |
+| `revisar-observabilidade` | `.agents/skills/comuns/` (disco) | logs, métricas, alertas e dashboards |
+| `revisar-performance` | `.agents/skills/comuns/` (disco) | baseline, perfil e ganho medido |
+| `revisar-requisitos` | `.agents/skills/comuns/` (disco) | requisito, rastreabilidade e DoD |
+| `revisar-seguranca` | `.agents/skills/comuns/` (disco) | authz, entrada, segredo, criptografia e CVE |
+| `revisar-testes` | `.agents/skills/comuns/` (disco) | casos, fixtures, cobertura e determinismo |
 
 As skills em disco moram em `.agents/skills/` e as cloud são carregadas por `cloud_read_skill`;
 nenhuma página precisa repetir essa distinção. O inventário com caminho e verificação é de

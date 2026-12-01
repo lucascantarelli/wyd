@@ -354,7 +354,7 @@ class NomesSoltosTests(unittest.TestCase):
         problemas: list[str] = []
         medidos = skills.nomes_soltos(Workspace(RAIZ), problemas)
         self.assertEqual(problemas, [])
-        self.assertEqual(medidos, (44, 11, 4))
+        self.assertEqual(medidos, (47, 11, 4))
 
     def test_nome_unico_no_repositorio_e_conferido(self):
         raiz = _arvore(

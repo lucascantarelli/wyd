@@ -39,8 +39,10 @@ não código.
    executa). Carregue a `skill_principal` inteira antes do primeiro edit — em disco, o `<skill>/SKILL.md`
    apontado; cloud, `cloud_read_skill` com o nome exato. Some `skills_complementares` só quando a
    página declarar. Sempre carregue também `usar-memoria` e `pensar-em-etapas`, e `revisar-entrega`
-   antes do merge. A skill de sistema que a página não nomeia chega pelo roteador
-   `.agents/skills/README.md`, que diz qual skill serve à área da issue.
+   antes do merge. Se a página declarar uma skill de revisão especializada (`revisar-*`, `avaliar-*`,
+   `manter-adr` ou `auditar-documentacao`), carregue-a antes do primeiro edit e use-a no veredito. A
+   skill de sistema que a página não nomeia chega pelo roteador `.agents/skills/README.md`, que diz
+   qual skill serve à área da issue.
 3. **Planeje com `sequential-thinking`.** De três a sete passos: escopo, dono do fato, prova do DoD,
    risco, ponto de parada. Use `isRevision`/`revisesThought` quando um passo anterior estiver errado e
    `branchFromThought` para comparar alternativas. O plano aprovado vai para o comentário da issue ou
