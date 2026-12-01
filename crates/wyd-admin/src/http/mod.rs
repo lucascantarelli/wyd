@@ -89,7 +89,7 @@ impl Resposta {
     /// Serializa a resposta HTTP/1.1 com `Connection: close`.
     pub fn para_wire(&self) -> String {
         let mut saida = format!(
-            "HTTP/1.1 {} {}\r\nContent-Type: application/json\r\nContent-Length: {}\r\n",
+            "HTTP/1.1 {} {}\r\nContent-Type: application/json; charset=utf-8\r\nContent-Length: {}\r\n",
             self.status,
             self.razao(),
             self.corpo.len()
