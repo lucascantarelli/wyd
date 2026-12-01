@@ -25,7 +25,7 @@ mod testes {
 
         let wire = resposta.para_wire();
         assert!(wire.starts_with("HTTP/1.1 200 OK\r\n"));
-        assert!(wire.contains("Content-Type: application/json\r\n"));
+        assert!(wire.contains("Content-Type: application/json; charset=utf-8\r\n"));
         assert!(wire.ends_with(r#"{"status":"ok"}"#));
     }
 }
