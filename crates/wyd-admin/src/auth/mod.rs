@@ -1,1 +1,217 @@
-//! token de serviço e papel. Reserva do plano (`planejamento-1.0.0/wyd-admin/`); sem comportamento (2026-11-26).
+//! Autenticação de serviço do `wyd-admin` (LAC-ADM-04, opção A).
+//!
+//! Token de serviço por ambiente, aceitando até dois valores durante a rotação,
+//! com comparação em tempo constante. O admin não autentica pessoa: confia em
+//! `X-Staff-Person-Id` porque só o BFF detém o token.
+
+use std::fmt;
+
+/// Papel mínimo de um token de serviço.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum Papel {
+    /// Acesso administrativo pleno.
+    Admin,
+    /// Acesso de membro (insuficiente para rotas administrativas).
+    Member,
+}
+
+/// Alias em inglês para [`Papel`].
+pub type Role = Papel;
+
+/// Erro de autenticação de serviço.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum ErroAuth {
+    /// Cabeçalho `Authorization` ausente ou malformado.
+    SemToken,
+    /// Token não reconhecido.
+    TokenInvalido,
+    /// Token reconhecido mas papel insuficiente.
+    PapelInsuficiente,
+}
+
+/// Alias em inglês para [`ErroAuth`].
+pub type AuthError = ErroAuth;
+
+impl fmt::Display for ErroAuth {
+    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+        match self {
+            ErroAuth::SemToken => write!(f, "sem token"),
+            ErroAuth::TokenInvalido => write!(f, "token invalido"),
+            ErroAuth::PapelInsuficiente => write!(f, "papel insuficiente"),
+        }
+    }
+}
+
+impl std::error::Error for ErroAuth {}
+
+/// Configuração de tokens aceitos (até dois durante a rotação).
+#[derive(Debug, Clone, Default)]
+pub struct ConfigAuth {
+    /// Pares `(token, papel)` aceitos.
+    pub tokens: Vec<(String, Papel)>,
+}
+
+/// Alias em inglês para [`ConfigAuth`].
+pub type AuthConfig = ConfigAuth;
+
+impl ConfigAuth {
+    /// Cria uma configuração a partir de uma lista de pares.
+    pub fn new(tokens: Vec<(String, Papel)>) -> Self {
+        Self { tokens }
+    }
+
+    /// Cria uma configuração com um único token.
+    pub fn com_token(token: impl Into<String>, papel: Papel) -> Self {
+        Self {
+            tokens: vec![(token.into(), papel)],
+        }
+    }
+
+    /// Alias em inglês para [`ConfigAuth::com_token`].
+    pub fn with_token(token: impl Into<String>, role: Papel) -> Self {
+        Self::com_token(token, role)
+    }
+
+    /// Verifica o cabeçalho `Authorization: Bearer <token>` em tempo constante.
+    ///
+    /// Retorna o papel do token quando aceito. Rotas administrativas exigem
+    /// [`Papel::Admin`]; um token [`Papel::Member`] resulta em
+    /// [`ErroAuth::PapelInsuficiente`].
+    pub fn verificar(&self, authorization: Option<&str>) -> Result<Papel, ErroAuth> {
+        let token = authorization
+            .and_then(|h| {
+                h.trim()
+                    .strip_prefix("Bearer ")
+                    .or_else(|| h.trim().strip_prefix("bearer "))
+            })
+            .map(str::trim)
+            .ok_or(ErroAuth::SemToken)?;
+        if token.is_empty() {
+            return Err(ErroAuth::SemToken);
+        }
+        let mut encontrado: Option<Papel> = None;
+        for (aceito, papel) in &self.tokens {
+            if const_eq(aceito.as_bytes(), token.as_bytes()) {
+                encontrado = Some(*papel);
+            }
+        }
+        let papel = encontrado.ok_or(ErroAuth::TokenInvalido)?;
+        if papel == Papel::Member {
+            return Err(ErroAuth::PapelInsuficiente);
+        }
+        Ok(papel)
+    }
+
+    /// Alias em inglês para [`ConfigAuth::verificar`].
+    pub fn verify(&self, authorization: Option<&str>) -> Result<Papel, ErroAuth> {
+        self.verificar(authorization)
+    }
+}
+
+/// Alias em inglês para [`ConfigAuth::verificar`].
+pub fn verify(config: &ConfigAuth, authorization: Option<&str>) -> Result<Papel, ErroAuth> {
+    config.verificar(authorization)
+}
+
+/// Verifica um token diretamente contra uma lista de tokens aceitos.
+pub fn verificar_token(
+    tokens: &[(String, Papel)],
+    authorization: Option<&str>,
+) -> Result<Papel, ErroAuth> {
+    ConfigAuth {
+        tokens: tokens.to_vec(),
+    }
+    .verificar(authorization)
+}
+
+/// Verdadeiro quando `papel` atende ao mínimo `minimo`.
+pub fn tem_papel_minimo(papel: Papel, minimo: Papel) -> bool {
+    matches!(
+        (papel, minimo),
+        (Papel::Admin, _) | (Papel::Member, Papel::Member)
+    )
+}
+
+/// Extrai o valor do cabeçalho `X-Trace-Id` (case-insensitive) de uma requisição.
+pub fn extrair_trace_id(requisicao: &str) -> Option<String> {
+    for linha in requisicao.lines() {
+        if let Some((nome, valor)) = linha.split_once(':') {
+            if nome.trim().eq_ignore_ascii_case("x-trace-id") {
+                let v = valor.trim();
+                if !v.is_empty() {
+                    return Some(v.to_string());
+                }
+            }
+        }
+    }
+    None
+}
+
+/// Alias em inglês para [`extrair_trace_id`].
+pub fn trace_id(requisicao: &str) -> Option<String> {
+    extrair_trace_id(requisicao)
+}
+
+/// Comparação em tempo constante de dois slices de bytes.
+fn const_eq(a: &[u8], b: &[u8]) -> bool {
+    if a.len() != b.len() {
+        return false;
+    }
+    let mut diff = 0u8;
+    for (x, y) in a.iter().zip(b.iter()) {
+        diff |= x ^ y;
+    }
+    diff == 0
+}
+
+#[cfg(test)]
+mod testes {
+    use super::*;
+
+    #[test]
+    fn token_admin_aceito() {
+        let cfg = ConfigAuth::com_token("segredo", Papel::Admin);
+        assert_eq!(cfg.verificar(Some("Bearer segredo")).unwrap(), Papel::Admin);
+    }
+
+    #[test]
+    fn sem_token_401() {
+        let cfg = ConfigAuth::com_token("segredo", Papel::Admin);
+        assert_eq!(cfg.verificar(None), Err(ErroAuth::SemToken));
+        assert_eq!(cfg.verificar(Some("")), Err(ErroAuth::SemToken));
+    }
+
+    #[test]
+    fn token_invalido() {
+        let cfg = ConfigAuth::com_token("segredo", Papel::Admin);
+        assert_eq!(
+            cfg.verificar(Some("Bearer outro")),
+            Err(ErroAuth::TokenInvalido)
+        );
+    }
+
+    #[test]
+    fn member_insuficiente() {
+        let cfg = ConfigAuth::com_token("membro", Papel::Member);
+        assert_eq!(
+            cfg.verificar(Some("Bearer membro")),
+            Err(ErroAuth::PapelInsuficiente)
+        );
+    }
+
+    #[test]
+    fn rotacao_dois_tokens() {
+        let cfg = ConfigAuth::new(vec![
+            ("antigo".into(), Papel::Admin),
+            ("novo".into(), Papel::Admin),
+        ]);
+        assert!(cfg.verificar(Some("Bearer antigo")).is_ok());
+        assert!(cfg.verificar(Some("Bearer novo")).is_ok());
+    }
+
+    #[test]
+    fn trace_id_extraido() {
+        let req = "GET /x HTTP/1.1\r\nX-Trace-Id: abc-123\r\n";
+        assert_eq!(extrair_trace_id(req), Some("abc-123".to_string()));
+    }
+}

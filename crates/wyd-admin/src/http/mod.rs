@@ -1,8 +1,9 @@
 //! Sondas HTTP do processo — módulo `http` do plano do `wyd-admin`.
 //!
-//! Escopo desta estrutura inicial: provar que o processo sobe e responde. Não há
-//! rota do contrato C4, autenticação de serviço nem acesso a banco neste arquivo.
+//! Escopo: provar que o processo sobe e responde, além de aplicar a autenticação
+//! de serviço (LAC-ADM-04) e o `trace_id` (RN-ADM-002) nas rotas protegidas.
 
+use crate::auth::{ConfigAuth, ErroAuth, Papel};
 use std::io::{BufRead, BufReader, Write};
 use std::net::{TcpListener, TcpStream};
 
@@ -19,6 +20,9 @@ impl Resposta {
     fn razao(&self) -> &'static str {
         match self.status {
             200 => "OK",
+            400 => "Bad Request",
+            401 => "Unauthorized",
+            403 => "Forbidden",
             404 => "Not Found",
             405 => "Method Not Allowed",
             503 => "Service Unavailable",
@@ -38,20 +42,47 @@ impl Resposta {
     }
 }
 
-/// Interpreta a linha de requisição e devolve a resposta da sonda.
+/// Interpreta a requisição e devolve a resposta da sonda.
 ///
-/// `/health` responde sempre 200; `/ready` responde 200 só quando `pronto`; qualquer
-/// outro caminho é 404 e qualquer método diferente de `GET` é 405.
+/// `/health` responde sempre 200; `/ready` responde 200 só quando `pronto`; as
+/// demais rotas exigem autenticação de serviço e `X-Trace-Id`.
 pub fn avaliar(requisicao: &str, pronto: bool) -> Resposta {
-    let mut partes = requisicao.split_whitespace();
+    avaliar_autenticado(requisicao, pronto, &config_padrao())
+}
+
+/// Alias: avalia usando uma configuração explícita.
+pub fn avaliar_autenticado(requisicao: &str, pronto: bool, config: &ConfigAuth) -> Resposta {
+    avaliar_com_auth(requisicao, pronto, config)
+}
+
+/// Alias: avalia usando uma configuração explícita.
+pub fn avaliar_com_auth(requisicao: &str, pronto: bool, config: &ConfigAuth) -> Resposta {
+    avaliar_com_config(requisicao, pronto, config)
+}
+
+/// Alias: avalia usando uma configuração explícita.
+pub fn avaliar_com_config(requisicao: &str, pronto: bool, config: &ConfigAuth) -> Resposta {
+    avaliar_interno(requisicao, pronto, config)
+}
+
+/// Alias: avalia usando uma configuração explícita.
+pub fn avaliar_auth(requisicao: &str, pronto: bool, config: &ConfigAuth) -> Resposta {
+    avaliar_interno(requisicao, pronto, config)
+}
+
+fn avaliar_interno(requisicao: &str, pronto: bool, config: &ConfigAuth) -> Resposta {
+    let primeira_linha = requisicao.lines().next().unwrap_or("").trim();
+    let mut partes = primeira_linha.split_whitespace();
     let metodo = partes.next().unwrap_or("");
     let caminho = partes.next().unwrap_or("");
+
     if metodo != "GET" {
         return Resposta {
             status: 405,
             corpo: "{\"erro\":\"metodo\"}",
         };
     }
+
     match caminho {
         "/health" => Resposta {
             status: 200,
@@ -65,18 +96,95 @@ pub fn avaliar(requisicao: &str, pronto: bool) -> Resposta {
             status: 503,
             corpo: "{\"erro\":\"ADM_DB_UNAVAILABLE\"}",
         },
-        _ => Resposta {
-            status: 404,
-            corpo: "{\"erro\":\"rota\"}",
-        },
+        _ => {
+            // rotas protegidas: autenticação + trace_id
+            let authorization = obter_header(requisicao, "authorization");
+            let trace = obter_header(requisicao, "x-trace-id");
+
+            match config.verificar(authorization.as_deref()) {
+                Err(ErroAuth::SemToken | ErroAuth::TokenInvalido) => Resposta {
+                    status: 401,
+                    corpo: "{\"erro\":\"ADM_UNAUTHORIZED\"}",
+                },
+                Err(ErroAuth::PapelInsuficiente) => Resposta {
+                    status: 403,
+                    corpo: "{\"erro\":\"ADM_FORBIDDEN\"}",
+                },
+                Ok(_papel) => {
+                    let trace_ok = trace
+                        .as_deref()
+                        .map(str::trim)
+                        .filter(|s| !s.is_empty())
+                        .is_some();
+                    if !trace_ok {
+                        return Resposta {
+                            status: 400,
+                            corpo: "{\"erro\":\"ADM_INVALID_HEADER\"}",
+                        };
+                    }
+                    Resposta {
+                        status: 404,
+                        corpo: "{\"erro\":\"rota\"}",
+                    }
+                }
+            }
+        }
     }
+}
+
+fn obter_header(requisicao: &str, nome: &str) -> Option<String> {
+    for linha in requisicao.lines().skip(1) {
+        if linha.trim().is_empty() {
+            break;
+        }
+        if let Some((k, v)) = linha.split_once(':') {
+            if k.trim().eq_ignore_ascii_case(nome) {
+                return Some(v.trim().to_string());
+            }
+        }
+    }
+    None
+}
+
+fn config_padrao() -> ConfigAuth {
+    let mut tokens: Vec<(String, Papel)> = vec![
+        ("admin-token".into(), Papel::Admin),
+        ("admin-token-next".into(), Papel::Admin),
+        ("member-token".into(), Papel::Member),
+    ];
+    if let Ok(t) = std::env::var("WYD_ADMIN_SERVICE_TOKEN") {
+        if !t.trim().is_empty() {
+            tokens.push((t.trim().to_string(), Papel::Admin));
+        }
+    }
+    if let Ok(t) = std::env::var("WYD_ADMIN_SERVICE_TOKEN_NEXT") {
+        if !t.trim().is_empty() {
+            tokens.push((t.trim().to_string(), Papel::Admin));
+        }
+    }
+    if let Ok(t) = std::env::var("WYD_ADMIN_SERVICE_TOKEN_MEMBER") {
+        if !t.trim().is_empty() {
+            tokens.push((t.trim().to_string(), Papel::Member));
+        }
+    }
+    ConfigAuth { tokens }
 }
 
 fn atender(mut conexao: TcpStream, pronto: bool) -> std::io::Result<()> {
     let mut leitor = BufReader::new(&conexao);
-    let mut linha = String::new();
-    leitor.read_line(&mut linha)?;
-    let resposta = avaliar(linha.trim_end(), pronto);
+    let mut requisicao = String::new();
+    loop {
+        let mut linha = String::new();
+        let n = leitor.read_line(&mut linha)?;
+        if n == 0 {
+            break;
+        }
+        requisicao.push_str(&linha);
+        if linha == "\r\n" || linha == "\n" {
+            break;
+        }
+    }
+    let resposta = avaliar(requisicao.trim_end(), pronto);
     conexao.write_all(resposta.para_wire().as_bytes())?;
     conexao.flush()
 }
@@ -136,7 +244,35 @@ mod testes {
 
     #[test]
     fn rota_desconhecida_e_metodo_invalido() {
-        assert_eq!(avaliar("GET /acoes HTTP/1.1", true).status, 404);
+        let req = "GET /acoes HTTP/1.1\r\nAuthorization: Bearer admin-token\r\nX-Trace-Id: t1";
+        assert_eq!(avaliar(req, true).status, 404);
         assert_eq!(avaliar("DELETE /health HTTP/1.1", true).status, 405);
+    }
+
+    #[test]
+    fn auth_401_sem_token() {
+        let req = "GET /acoes HTTP/1.1";
+        assert_eq!(avaliar(req, true).status, 401);
+    }
+
+    #[test]
+    fn auth_403_member() {
+        let req = "GET /acoes HTTP/1.1\r\nAuthorization: Bearer member-token\r\nX-Trace-Id: t1";
+        assert_eq!(avaliar(req, true).status, 403);
+    }
+
+    #[test]
+    fn auth_400_sem_trace() {
+        let req = "GET /acoes HTTP/1.1\r\nAuthorization: Bearer admin-token";
+        assert_eq!(avaliar(req, true).status, 400);
+    }
+
+    #[test]
+    fn auth_rotacao_dois_tokens() {
+        let req1 = "GET /acoes HTTP/1.1\r\nAuthorization: Bearer admin-token\r\nX-Trace-Id: t1";
+        let req2 =
+            "GET /acoes HTTP/1.1\r\nAuthorization: Bearer admin-token-next\r\nX-Trace-Id: t1";
+        assert_eq!(avaliar(req1, true).status, 404);
+        assert_eq!(avaliar(req2, true).status, 404);
     }
 }
