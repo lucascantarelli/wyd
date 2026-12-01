@@ -1,11 +1,9 @@
 //! Sondas de saúde do `wyd-admin` (contrato C4).
 
-use crate::http::avaliar;
-
 /// Verifica que `/health` responde 200 e `/ready` responde 503 quando o banco está indisponível.
 #[cfg(test)]
 mod testes {
-    use super::*;
+    use crate::http::avaliar;
 
     #[test]
     fn saude() {
