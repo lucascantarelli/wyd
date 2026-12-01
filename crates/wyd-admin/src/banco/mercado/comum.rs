@@ -3,7 +3,7 @@
 //! O retrato do item, o resultado genérico e o pedido de movimento ficam aqui
 //! para que `custodia` e `movimento` não dupliquem tipo nem contrato.
 
-use super::super::{codigo_sql, Banco, CHAMADOR, PRAZO_TRANSACAO};
+use super::super::{codigo_sql, Banco, ResultadoAcao, CHAMADOR, PRAZO_TRANSACAO};
 use crate::acoes::mercado::{
     CorpoCancelamento, CorpoDevolucao, CorpoEntrega, ErroMercado, RespostaCustodia,
     RespostaMovimento,
@@ -15,20 +15,6 @@ use tokio::time::timeout;
 /// Retrato de uma instância de item: índice, quantidade, refino, ancient,
 /// efeito de gema, valor de gema e flags.
 pub(super) type RetratoItem = (i32, i32, i16, bool, i16, i16, i32);
-
-/// Resultado comum de uma ação de mercado.
-#[derive(Debug, Clone, PartialEq, Eq)]
-pub enum ResultadoAcao<T> {
-    /// A ação executou e foi auditada.
-    Executada(T),
-    /// A chave já estava concluída; devolve o corpo gravado.
-    Replay {
-        /// Status HTTP gravado.
-        status: u16,
-        /// Corpo gravado.
-        corpo: String,
-    },
-}
 
 /// Resultado de uma custódia.
 pub type ResultadoCustodia = ResultadoAcao<RespostaCustodia>;

@@ -15,7 +15,7 @@ mod custodia;
 mod movimento;
 
 pub use comum::{
-    PedidoCancelamento, PedidoDevolucao, PedidoEntrega, PedidoMovimento, ResultadoAcao,
-    ResultadoCustodia, ResultadoMovimento,
+    PedidoCancelamento, PedidoDevolucao, PedidoEntrega, PedidoMovimento, ResultadoCustodia,
+    ResultadoMovimento,
 };
 pub use custodia::PedidoCustodia;

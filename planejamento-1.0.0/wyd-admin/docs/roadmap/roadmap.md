@@ -5,8 +5,9 @@
 > Revisado em: 2026-11-26
 
 **Estado:** proposto (2026-11-21; páginas por issue em 2026-11-26). As 10 fatias foram publicadas
-como issues #208–#217 em 2026-11-26 e estão no board `WYD 1.0.0`; `ADM-01` a `ADM-10` foram entregues
-(a última é a `ADM-10`, em 2026-12-01, #217).
+como issues #208–#217 em 2026-11-26 e estão no board `WYD 1.0.0`; `ADM-01` a `ADM-06` e `ADM-10` foram
+entregues (a `ADM-06` em 2026-12-01, #213; a `ADM-10` em 2026-12-01, #217). `ADM-07`, `ADM-08` e `ADM-09`
+continuam pendentes.
 
 ## 1. Regras do fatiamento
 

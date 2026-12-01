@@ -7,7 +7,7 @@ inputs:
     required: false
     default: wyd-db
   alvo:
-    description: Nome do alvo de teste (sistema_pg, reversibilidade_pg, runner_pg, integracao_pg, custodia).
+    description: Nome do alvo de teste (sistema_pg, reversibilidade_pg, runner_pg, integracao_pg, custodia, canais).
     required: true
   features:
     description: Features do crate necessárias para compilar o alvo (vazio quando não há).

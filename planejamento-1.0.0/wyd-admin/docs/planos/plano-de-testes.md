@@ -4,10 +4,13 @@
 > Base: `AGENTS.md` §8; [contrato C4](../arquitetura/contrato-c4.md); [ações](../specs/acoes.md); [componentes](../arquitetura/componentes.md)
 > Revisado em: 2026-11-25
 
-**Estado:** proposto (2026-11-21); alvo de custódia acrescentado em 2026-11-22; `tests/custodia.rs` implementado em 2026-12-01.
+**Estado:** proposto (2026-11-21); alvo de custódia acrescentado em 2026-11-22; `tests/custodia.rs` implementado em 2026-12-01; alvo de canal (`tests/canais.rs`) implementado em 2026-12-01.
 
 ## Pirâmide e alvos
-**Medido em 2026-12-01:** existem `tests/custodia.rs` e `tests/integracao_pg.rs`, ambos declarados em `[[test]]` com `required-features = ["pg"]`; os alvos `tests/contrato.rs`, `tests/acoes.rs`, `tests/idempotencia.rs` e `tests/papel.rs` continuam planejados. O CI executa `integracao_pg` e `custodia` na matriz `pg` do workflow `ci.yml`.
+**Medido em 2026-12-01:** existem `tests/integracao_pg.rs`, `tests/custodia.rs` e `tests/canais.rs`, todos
+declarados em `[[test]]` com `required-features = ["pg"]`; os alvos `tests/contrato.rs`, `tests/acoes.rs`,
+`tests/idempotencia.rs` e `tests/papel.rs` continuam planejados. O CI executa `integracao_pg`, `custodia` e
+`canais` na matriz `pg` do workflow `ci.yml`.
 
 | Nível | Alvo | O que prova | Dado |
 |---|---|---|---|
@@ -16,6 +19,7 @@
 | Integração | `tests/acoes.rs` | escrita, ledger, auditoria e rollback | banco efêmero + fixture de conta/canal |
 | Integração | `tests/idempotencia.rs` | replay, conflito, duas requisições simultâneas | banco efêmero |
 | Integração | `tests/custodia.rs` (implementado) | item sai de `character_item` e entra em `market_escrow` na mesma transação; mochila cheia devolve `409` sem perda; as quatro rotas recusam estado inválido | banco efêmero + fixture de personagem com item; item devolvido ao espaço liberado |
+| Integração | `tests/canais.rs` (implementado) | `PUT /channels/{g}/{c}` grava capacidade, manutenção, papel e `enabled` com auditoria; canal 0/faixa inválida é `422` sem transação; canal ausente é `404`; replay não duplica auditoria; rollback desfaz o `UPDATE` | banco efêmero + fixture de canal 0 e canal jogável; nenhuma linha nova em `server_channel` |
 | Sistema | `tests/papel.rs` | `401`/`403` e `GRANT` real do papel | banco efêmero com o papel de `LAC-ADM-01` |
 | E2E | portal (Playwright) | tela → BFF → admin → banco | fora deste sistema; contrato coberto aqui |
 
@@ -44,6 +48,9 @@ E2E do admin é Rust, coerente com `AGENTS.md` §8: quem tem navegador é o port
 
 ```bash
 cargo test -p wyd-admin --all-targets
+cargo test --manifest-path crates/wyd-admin/Cargo.toml --features pg --test integracao_pg -- --test-threads=1
+cargo test --manifest-path crates/wyd-admin/Cargo.toml --features pg --test custodia -- --test-threads=1
+cargo test --manifest-path crates/wyd-admin/Cargo.toml --features pg --test canais -- --test-threads=1
 cargo llvm-cov -p wyd-admin --fail-under-lines 85
 ```
 
@@ -60,5 +67,5 @@ substitui os seis comportamentos acima.
 ## Critério de saída da `1.0.0`
 
 Todos os testes de contrato, ação, idempotência e papel verdes; nenhum `#[ignore]` sem issue dona; os
-dois comandos acima exit 0. `kick` e `broadcast` entram no critério com o dublê do controle, porque o
+comandos acima exit 0. `kick` e `broadcast` entram no critério com o dublê do controle, porque o
 elo foi decidido em 2026-11-22 (`../arquitetura/autenticacao-e-controle.md` §3).
