@@ -34,7 +34,7 @@ composition root de produção.
 | DSN | `WYD_DB_URL_ADMIN`, lida só pelo `wyd-admin`; ausente é erro que **nomeia a variável**, nunca `localhost` | `guia-administrador/configuracao.md` §1 |
 | papel | `wyd_admin` com `LOGIN`, sem membership (`M27`); nenhum caminho usa owner, migrator ou superusuário | `0032` §1–§2 |
 | pool | **um** por processo, criado no boot; **10** conexões, `acquire_timeout` 30 s, ociosa 10 min, vida 30 min | `pool-e-transacoes.md` §1–§2 |
-| driver | `sqlx` **0.8.6**, features `runtime-tokio-rustls`, `postgres` e `json` (o `response_body` é `JSONB`); mesma versão do `wyd-db` | `crates/wyd-db/Cargo.toml` (`V`) |
+| driver | `sqlx` **0.9.1**, features `runtime-tokio`, `tls-rustls` e `postgres`; `response_body` é `JSONB`, lido como texto (`response_body::text`) e escrito com cast `$6::jsonb`, sem a feature `json`; mesma versão do `wyd-db` | `crates/wyd-admin/Cargo.toml` (`V`, 2026-12-01) |
 | `search_path` | fechado: toda consulta qualifica `game.`/`ops.`; nada de SQL montado com entrada | `componentes.md` §`banco` |
 | segredo | a DSN é segredo pelo valor; o `Debug` do tipo de configuração é redigido | `configuracao.md` §4 |
 
