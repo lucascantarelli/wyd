@@ -1,18 +1,18 @@
-> Pergunta: "qual é o estado medido do planejamento do `wyd-admin` e o que falta para começar o código?"
+> Pergunta: "qual é o estado medido do planejamento do `wyd-admin` e o que falta para o fim da fase 1?"
 > Público: Produto, arquitetura e equipe do wyd-admin
 > Dono: equipe do wyd-admin
-> Base: árvore em `planejamento-1.0.0/wyd-admin/`; `wyd-portal/docs/arquitetura/fronteira.md` §3; `AGENTS.md` §6
-> Revisado em: 2026-11-29
+> Base: árvore em `planejamento-1.0.0/wyd-admin/`; `crates/wyd-admin/` (medido em 2026-12-01); `wyd-portal/docs/arquitetura/fronteira.md` §3; `AGENTS.md` §6
+> Revisado em: 2026-12-01
 >
 > Estado do conjunto: [`status-planejamento.md`](../status-planejamento.md) · decisões do dono:
 > [`pauta-de-decisoes-pendentes.md`](../wyd-ops/docs/pauta-de-decisoes-pendentes.md) · inventário de
 > issues: [`github-mapping.md`](../wyd-ops/docs/github-mapping.md) · lacunas: [`lacunas.md`](lacunas.md)
-> (`V`, 2026-11-29).
+> (`V`, 2026-12-01).
 
-**Estado:** proposto (2026-11-21); custódia de item do mercado acrescentada em 2026-11-22. Planejamento
-aberto; o crate existe como **esqueleto** (`crates/wyd-admin`, com `/health` e `/ready` em `src/http/mod.rs`),
-sem comportamento de domínio; as 10 fatias foram publicadas como issues #208–#217 e estão no board
-`WYD 1.0.0` (`V`, 2026-11-29).
+**Estado:** proposto (2026-11-21; código de 2026-12-01). O planejamento das 10 fatias está fechado e
+`ADM-01`–`ADM-10` foram entregues nas issues #208–#217 (a última, #217, em 2026-12-01). O crate
+`crates/wyd-admin` tem as 11 rotas de ação, as três utilitárias, 107 testes de lib e 76 cenários
+PostgreSQL. A forma do C4 continua `proposto` até a aprovação formal de quem consome.
 
 ## 1. Escopo da `1.0.0`
 
@@ -25,20 +25,25 @@ não escreve em `portal`.
 A direção está decidida (`LAC-POR-01`, 2026-11-20); a **forma** do contrato é proposta desta árvore:
 7 rotas de ação de staff, 4 de custódia e 3 utilitárias, com `Idempotency-Key`, erro tipado e prazos.
 
-## 2. Métricas do planejamento
+## 2. Métricas do planejamento e do crate
 
-| Medida | Valor | Fonte (`V`, 2026-11-21; páginas recontadas em 2026-11-29) |
+| Medida | Valor | Fonte (`V`, 2026-12-01) |
 |---|---:|---|
-| Páginas de documentação (site + planejamento) | 26 | `find wyd-docs/docs/sistemas/wyd-admin planejamento-1.0.0/wyd-admin/docs -name '*.md' \| wc -l` (`V`, 2026-12-01) |
-| Páginas com cabeçalho de 5 campos | 26 | `grep -rl '^> Pergunta:' wyd-docs/docs/sistemas/wyd-admin planejamento-1.0.0/wyd-admin/docs` (`V`, 2026-11-30) |
+| Páginas de documentação do sistema (site + planejamento) | 28 | `find wyd-docs/docs/sistemas/wyd-admin planejamento-1.0.0/wyd-admin -name '*.md' \| wc -l` |
+| Páginas com cabeçalho de 5 campos | 26 | `grep -rl '^> Pergunta:' wyd-docs/docs/sistemas/wyd-admin planejamento-1.0.0/wyd-admin/docs \| wc -l` |
 | Requisitos funcionais | 15 | `docs/specs/requisitos.md` (11 de 2026-11-21 + 4 de custódia) |
 | Regras de negócio | 8 | idem |
 | Requisitos não funcionais | 5 | idem |
 | Rotas no contrato | 14 | 7 de ação de staff + 4 de custódia + `health`, `ready`, `actions/{key}` |
 | Fatias de roadmap | 10 | `docs/roadmap/roadmap.md` e as 10 páginas `WYDADM-nn` |
 | Lacunas abertas | 0 | `lacunas.md` §Fechadas: as sete fecharam (`01` e `05` em 2026-11-21; `02`, `03`, `04`, `06` e `07` em 2026-11-22) |
-| Arquivos de código | 10 | `find crates/wyd-admin -type f` sem `target/` (2026-11-29): `Cargo.toml`, `Cargo.lock`, `src/lib.rs`, `src/main.rs` e 6 módulos reservados |
-| Issues no GitHub | 10 abertas | `gh issue list --label area/wyd-admin --state all`, 2026-11-29 (10 abertas, 0 fechadas); #208–#217 |
+| Arquivos `.rs` em `src/` | 33 | `find crates/wyd-admin/src -name '*.rs' \| wc -l` |
+| Testes unitários da lib | 107 | `cargo test --locked --lib` |
+| Cenários PostgreSQL | 76 | soma dos seis alvos `[[test]]` |
+| Cobertura de linha | 87,73% | job `coverage-admin`, 2026-12-01 |
+| Issues no GitHub | 10 fechadas | `gh issue list --label area/wyd-admin --state all`; #208–#217 |
+
+Os números de página e de teste têm comando; a tabela não copia contagem do censo global.
 
 ## 3. O que está pronto para revisão
 
@@ -51,23 +56,36 @@ A direção está decidida (`LAC-POR-01`, 2026-11-20); a **forma** do contrato �
 | [Componentes](docs/arquitetura/componentes.md) | unidades, invariantes, árvore de `src/` e `tests/` |
 | [Autenticação e controle](docs/arquitetura/autenticacao-e-controle.md) | as duas decisões de transporte de 2026-11-22: token de serviço portal → admin e canal de controle com o `wyd-server` |
 | [Plano de testes](docs/planos/plano-de-testes.md) | alvos, isolamento, comandos, 85% |
-| [Roadmap](docs/roadmap/roadmap.md) e [índice](docs/roadmap/index.md) | 10 fatias com DoD executável, uma página por issue |
+| [Métrica](docs/planos/metricas.md) | páginas, módulos, testes e cobertura medidos |
+| [Banco](docs/planos/banco.md) | pool, transação, idempotência, auditoria e testes |
+| [Roadmap](docs/roadmap/roadmap.md) e [índice](docs/roadmap/index.md) | 10 fatias com DoD e estado de entrega |
 
 ## 4. Gates
 
 ```bash
-grep -rL '^> Pergunta:' wyd-docs/docs/sistemas/wyd-admin --include='*.md'   # vazio
-find planejamento-1.0.0/wyd-admin -type f \( -name '*.rs' -o -name '*.sql' -o -name '*.ts' \)  # vazio
-uv run --project wyd-ops wyd-ops docs build && uv run --project wyd-ops wyd-ops gate full
+cargo fmt --manifest-path crates/wyd-admin/Cargo.toml -- --check
+cargo clippy --manifest-path crates/wyd-admin/Cargo.toml --locked --features pg --all-targets -- -D warnings
+cargo test --manifest-path crates/wyd-admin/Cargo.toml --locked --lib
+cargo test --manifest-path crates/wyd-admin/Cargo.toml --locked --features pg --test integracao_pg -- --test-threads=1
+cargo test --manifest-path crates/wyd-admin/Cargo.toml --locked --features pg --test custodia -- --test-threads=1
+cargo test --manifest-path crates/wyd-admin/Cargo.toml --locked --features pg --test canais -- --test-threads=1
+cargo test --manifest-path crates/wyd-admin/Cargo.toml --locked --features pg --test economia -- --test-threads=1
+cargo test --manifest-path crates/wyd-admin/Cargo.toml --locked --features pg --test kick_broadcast -- --test-threads=1
+cargo test --manifest-path crates/wyd-admin/Cargo.toml --locked --features pg --test auditoria -- --test-threads=1
+cargo doc --manifest-path crates/wyd-admin/Cargo.toml --no-deps --locked
+make gate-fast
+make gate
 ```
 
-O gate do site inclui o `wyd-admin` no `SISTEMAS`; link relativo quebrado reprova.
+O gate do site inclui o `wyd-admin` no `SISTEMAS`; link relativo quebrado reprova. Os alvos PG exigem
+`WYD_ADMIN_TEST_URL` e `WYD_DB_URL_ADMIN`; falta de variável reprova, não pula.
 
-## 5. Bloqueios antes da primeira linha
+## 5. Bloqueios e pendências
 
-**Nenhum.** As duas últimas lacunas fecharam em 2026-11-22, com o "sim" do dono às opções recomendadas
-de [autenticação e controle](docs/arquitetura/autenticacao-e-controle.md): token de serviço por ambiente
-com dois valores na rotação (`LAC-ADM-04`, §2) e HTTP interno síncrono com ack (`LAC-ADM-03`, §3).
+**Nenhum bloqueio de implementação.** As duas últimas lacunas fecharam em 2026-11-22, com o "sim" do
+dono às opções recomendadas de [autenticação e controle](docs/arquitetura/autenticacao-e-controle.md):
+token de serviço por ambiente com dois valores na rotação (`LAC-ADM-04`, §2) e HTTP interno síncrono com
+ack (`LAC-ADM-03`, §3).
 
 O histórico dos sete bloqueios, para não ser reaberto: `LAC-ADM-01` fechou em 2026-11-21 (papel
 `wyd_admin` e `GRANT` no `0032`), `LAC-ADM-05` em 2026-11-21 (a escrita de `game.account_moderation` é
@@ -76,9 +94,17 @@ deste sistema), `LAC-ADM-02` e `LAC-ADM-06` em 2026-11-22 (`ops.idempotency_reco
 `LAC-ADM-03`/`LAC-ADM-04` em 2026-11-22. Nenhuma tabela nasceu das decisões de transporte: a série segue
 em **34 arquivos e 109 tabelas**.
 
+**Pendências que não são código deste crate:**
+
+- aprovação formal do C4 pelo BFF do portal; a página segue `proposto` e o código implementa a forma
+  descrita;
+- endpoint real de controle no `wyd-server`; o cliente do admin é provado com dublê e servidor local;
+- coletor externo do log; hoje o evento sai no `stdout`;
+- capacidade real do pool de 10 conexões, que não foi medida sob carga.
+
 ## 6. Próximo passo
 
-Revisão do contrato por quem consome (BFF do portal) e, aprovado, a conclusão de `ADM-01` (o esqueleto e
-as sondas já existem; faltam o teste de contrato de saúde e o `503` com banco parado) e o começo de
-`ADM-02` (autenticação, papel mínimo e `trace_id`), que não dependem de mais ninguém. Nenhuma issue é
-aberta sem pedido explícito.
+A próxima pendência da fase 1 é a consolidação documental da
+[#262](https://github.com/lucascantarelli/wyd/issues/262): corrigir README, navegação, métricas,
+componentes, C4, `status-planejamento.md`, `wyd-1.0.0.md`, guia, rotas, banco e plano de testes contra o
+estado medido. Nenhuma fatia de código `ADM` está aberta; não há issue nova sem pedido explícito.

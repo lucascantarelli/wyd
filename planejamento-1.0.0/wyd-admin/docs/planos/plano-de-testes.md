@@ -9,9 +9,11 @@
 ## Pirâmide e alvos
 **Medido em 2026-12-01:** existem `tests/integracao_pg.rs`, `tests/custodia.rs`, `tests/canais.rs`,
 `tests/economia.rs`, `tests/kick_broadcast.rs` e `tests/auditoria.rs`, todos declarados em `[[test]]` com
-`required-features = ["pg"]`; os alvos `tests/contrato.rs`, `tests/acoes.rs`, `tests/idempotencia.rs` e
-`tests/papel.rs` continuam planejados. O CI executa `integracao_pg`, `custodia`, `canais`, `economia`,
-`kick_broadcast` e `auditoria` na matriz `pg` do workflow `ci.yml`.
+`required-features = ["pg"]`; a lib tem **107 testes** e os seis alvos somam **76 cenários**. Os alvos
+`tests/contrato.rs`, `tests/acoes.rs`, `tests/idempotencia.rs` e `tests/papel.rs` não existem como
+arquivos separados: a cobertura equivalente está em `src/contrato/*` e nos seis alvos atuais. O CI
+executa `integracao_pg`, `custodia`, `canais`, `economia`, `kick_broadcast` e `auditoria` na matriz
+`pg` do workflow `ci.yml`.
 
 | Nível | Alvo | O que prova | Dado |
 |---|---|---|---|

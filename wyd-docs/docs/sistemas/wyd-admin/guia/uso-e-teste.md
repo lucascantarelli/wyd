@@ -1,4 +1,4 @@
-> Pergunta: "como executo o `wyd-admin` hoje, como chamo uma rota quando ela existir e como provo cada uma?"
+> Pergunta: "como executo o `wyd-admin` hoje, como chamo uma rota e como provo cada uma?"
 > Público: Desenvolvedor do `wyd-admin`, QA e revisor
 > Dono: equipe do wyd-admin
 > Base: `crates/wyd-admin/` (medido em 2026-12-01); [contrato C4](../arquitetura/contrato-c4.md); `plano-de-testes.md`
@@ -49,7 +49,7 @@ elo. Sem destinos configurados, as duas rotas respondem `503 ADM_SERVER_UNAVAILA
 URL malformada é fatal na subida; o teste unitário do cliente sobe um servidor HTTP local e prova
 corpo, `Authorization` e soma de `delivered_to`.
 
-## 2. Chamar uma rota quando ela existir
+## 2. Chamar uma rota
 
 Toda chamada leva os cabeçalhos de [contrato C4](../arquitetura/contrato-c4.md) §1: `Authorization: Bearer`
 com o token de serviço, `X-Trace-Id`, o ator (`X-Staff-Person-Id` ou `X-Actor-Account-Id`) e, em `POST`/`PUT`,
@@ -78,7 +78,7 @@ cargo llvm-cov --manifest-path crates/wyd-admin/Cargo.toml --features pg --all-t
 
 | Alvo | O que prova | Estado |
 |---|---|---|
-| unitários de `http` | sonda, `200`/`503`, `404`, `405` | 4 testes no módulo, `V` 2026-11-30 |
+| unitários da lib | sonda, autenticação, validação, idempotência, log e cliente de controle | 107 testes, dos quais 12 em `http`, `V` 2026-12-01 |
 | `tests/contrato.rs` | envelope e status de cada rota | planejado |
 | `tests/integracao_pg.rs` | escrita, auditoria, rollback, replay e concorrência de conta e carteira | implementado; 23 cenários em PostgreSQL 17 |
 | `tests/acoes.rs` | escrita, ledger, auditoria e rollback por ação | planejado |
@@ -88,7 +88,7 @@ cargo llvm-cov --manifest-path crates/wyd-admin/Cargo.toml --features pg --all-t
 | `tests/economia.rs` | imposto/preço com auditoria, faixa e `404`/`409`, replay, concorrência e rollback sem `INSERT` | implementado em 2026-12-01; 16 cenários no alvo `economia` |
 | `tests/kick_broadcast.rs` | sem ack/timeout sem escrita, `200` com liberação e auditoria, `404`/`409`, broadcast sem tabela de jogo, replay e concorrência | implementado em 2026-12-01; 12 cenários no alvo `kick_broadcast`, com dublê do `wyd-server` |
 | `tests/auditoria.rs` | `audit_id` ↔ linha de `ops.audit_log` ↔ replay sem duplicar, erro sem escrita e concorrência | implementado em 2026-12-01; 4 cenários no alvo `auditoria` |
-| `tests/papel.rs` | `401`/`403` e `GRANT` real do papel | planejado |
+| `tests/papel.rs` | `401`/`403` e `GRANT` real do papel | coberto por `integracao_pg` e `src/contrato/auth.rs`; arquivo separado não existe |
 
 Regras de isolamento do `plano-de-testes.md`: banco efêmero por teste, fixture por factory (sem id mágico),
 barreira de transação em vez de `sleep`, nenhum estado global e nenhum `SKIP` silencioso. Cobertura de
