@@ -4,7 +4,7 @@
 > Base: `docs/specs/requisitos.md`; `docs/arquitetura/componentes.md`; `wyd-portal/docs/roadmap/roadmap.md` (molde, não conteúdo)
 > Revisado em: 2026-11-25
 
-**Estado:** proposto (2026-11-25). Nenhuma fatia iniciada.
+**Estado:** proposto (2026-11-25). F0 concluída em 2026-12-01; F1–F4 não iniciadas.
 
 ## 1. Regras do fatiamento
 
