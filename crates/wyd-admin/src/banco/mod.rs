@@ -6,11 +6,13 @@
 //! antes do deadline) e deadline de 2 s no processo. O papel de runtime é
 //! `wyd_admin`; o preflight recusa subir com qualquer outro `current_user`.
 //!
-//! A idempotência (`ops.idempotency_record`, `0033`) e a moderação
-//! (`game.account_moderation` + `ops.audit_log`) são escritas na mesma
-//! transação. Nenhuma chamada ao `wyd-server` acontece dentro dela.
+//! A idempotência (`ops.idempotency_record`, `0033`), a moderação
+//! (`game.account_moderation` + `ops.audit_log`), a carteira e a custódia de
+//! item (`game.character_item` + `game.market_escrow`) são escritas na mesma
+//! transação da ação. Nenhuma chamada ao `wyd-server` acontece dentro dela.
 
 use crate::acoes::carteira::ErroCarteira;
+use crate::acoes::mercado::ErroMercado;
 use crate::acoes::moderacao::{CorpoModeracao, ErroModeracao, RespostaModeracao};
 use crate::idempotencia::ContextoIdempotencia;
 use serde_json::Value;
@@ -21,7 +23,12 @@ use std::time::Duration;
 use tokio::time::timeout;
 
 mod carteira;
+mod mercado;
 pub use carteira::{PedidoAjuste, ResultadoAjuste};
+pub use mercado::{
+    PedidoCancelamento, PedidoCustodia, PedidoDevolucao, PedidoEntrega, PedidoMovimento,
+    ResultadoAcao, ResultadoCustodia, ResultadoMovimento,
+};
 
 /// Deadline da transação no processo.
 pub const PRAZO_TRANSACAO: Duration = Duration::from_secs(2);
@@ -151,6 +158,17 @@ impl From<ErroIdempotenciaSql> for ErroCarteira {
             ErroIdempotenciaSql::EmExecucao => ErroCarteira::IdempotenciaEmExecucao,
             ErroIdempotenciaSql::BancoIndisponivel => ErroCarteira::BancoIndisponivel,
             ErroIdempotenciaSql::Interno => ErroCarteira::ErroInterno,
+        }
+    }
+}
+
+impl From<ErroIdempotenciaSql> for ErroMercado {
+    fn from(erro: ErroIdempotenciaSql) -> Self {
+        match erro {
+            ErroIdempotenciaSql::Reusada => ErroMercado::IdempotenciaReusada,
+            ErroIdempotenciaSql::EmExecucao => ErroMercado::IdempotenciaEmExecucao,
+            ErroIdempotenciaSql::BancoIndisponivel => ErroMercado::BancoIndisponivel,
+            ErroIdempotenciaSql::Interno => ErroMercado::ErroInterno,
         }
     }
 }

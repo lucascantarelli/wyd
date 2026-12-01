@@ -33,7 +33,6 @@ const HASH: &str = "$argon2id$v=19$m=8,t=1,p=1$c2FsdA$Zml4dHVyZQ";
 const CORPO_BLOQUEIA: &str = r#"{"blocked":true,"reason":"multibox","expected_blocked":false}"#;
 const CORPO_DESBLOQUEIA: &str = r#"{"blocked":false,"expected_blocked":true}"#;
 const CORPO_AJUSTE: &str = r#"{"delta":-1500,"reason":"estorno manual","expected_coin":4000}"#;
-
 struct Cenario {
     setup: PgPool,
     banco: Banco,

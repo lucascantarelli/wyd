@@ -1,10 +1,12 @@
-//! HTTP do processo — sondas, autenticação de serviço, moderação, carteira e banco.
+//! HTTP do processo — sondas, autenticação de serviço, moderação, carteira,
+//! custódia do mercado e banco.
 //!
 //! O caminho de produção ([`servir_com_banco`]) lê `WYD_DB_URL_ADMIN` pelo
 //! composition root e atende `/health`, `/ready`, `GET /actions/{key}`,
-//! `POST /accounts/{id}/moderation` e
-//! `POST /accounts/{id}/wallet-adjustments` usando [`crate::banco::Banco`]. Os
-//! avaliadores em memória continuam existindo para os testes de contrato.
+//! `POST /accounts/{id}/moderation`, `POST /accounts/{id}/wallet-adjustments`,
+//! `POST /characters/{id}/escrow` e `POST /escrows/{id}/{deliver|return|cancel}`
+//! usando [`crate::banco::Banco`]. Os avaliadores em memória continuam
+//! existindo para os testes de contrato.
 
 use crate::acoes::carteira::{CorpoAjuste, ErroCarteira};
 use crate::acoes::moderacao::{CorpoModeracao, ErroModeracao, RepositorioModeracao};
@@ -17,6 +19,8 @@ use std::io::{BufRead, BufReader, Write};
 use std::net::{TcpListener, TcpStream};
 use tokio::io::{AsyncReadExt, AsyncWriteExt};
 use tokio::net::{TcpListener as TokioTcpListener, TcpStream as TokioTcpStream};
+
+mod mercado;
 
 /// Resposta HTTP mínima: estado, corpo JSON e cabeçalhos extras.
 #[derive(Debug, PartialEq, Eq)]
@@ -235,6 +239,8 @@ pub async fn avaliar_com_banco(requisicao: &str, banco: &Banco, config: &ConfigA
 
     let rota_moderacao = metodo == "POST" && caminho_moderacao(caminho).is_some();
     let rota_carteira = metodo == "POST" && caminho_carteira(caminho).is_some();
+    let rota_custodia = metodo == "POST" && mercado::caminho_custodia(caminho).is_some();
+    let rota_escrow = metodo == "POST" && mercado::caminho_escrow(caminho).is_some();
     let rota_consulta = metodo == "GET" && caminho.starts_with("/actions/");
     let minimo = if rota_moderacao {
         Papel::Moderator
@@ -249,6 +255,12 @@ pub async fn avaliar_com_banco(requisicao: &str, banco: &Banco, config: &ConfigA
 
     if rota_consulta {
         return consultar_acao_banco(caminho, banco).await;
+    }
+    if rota_custodia {
+        return mercado::tratar_custodia(requisicao, caminho, &trace, banco).await;
+    }
+    if rota_escrow {
+        return mercado::tratar_escrow(requisicao, caminho, &trace, banco).await;
     }
     if rota_moderacao {
         return tratar_moderacao_banco(requisicao, caminho, &trace, banco).await;
@@ -501,7 +513,7 @@ fn tratar_moderacao(
 }
 
 /// Erro no envelope do contrato C4 (`error.code` + `error.trace_id`).
-fn erro_json(status: u16, codigo: &str, trace: &str) -> Resposta {
+pub(super) fn erro_json(status: u16, codigo: &str, trace: &str) -> Resposta {
     let corpo = serde_json::json!({
         "error": { "code": codigo, "trace_id": trace }
     })
@@ -509,7 +521,7 @@ fn erro_json(status: u16, codigo: &str, trace: &str) -> Resposta {
     Resposta::nova(status, corpo)
 }
 
-fn obter_corpo(requisicao: &str) -> &str {
+pub(super) fn obter_corpo(requisicao: &str) -> &str {
     if let Some(pos) = requisicao.find("\r\n\r\n") {
         &requisicao[pos + 4..]
     } else if let Some(pos) = requisicao.find("\n\n") {
@@ -560,7 +572,7 @@ fn consultar_acao(caminho: &str, store: Option<&RegistroIdempotencia>) -> Option
     Some(Resposta::nova(gravada.status, gravada.corpo))
 }
 
-fn obter_header(requisicao: &str, nome: &str) -> Option<String> {
+pub(super) fn obter_header(requisicao: &str, nome: &str) -> Option<String> {
     for linha in requisicao.lines().skip(1) {
         if linha.trim().is_empty() {
             break;
