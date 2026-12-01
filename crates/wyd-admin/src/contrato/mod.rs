@@ -2,4 +2,5 @@
 //!
 //! Submódulos organizam as rotas e sondas do contrato.
 
+pub mod auth;
 pub mod saude;
