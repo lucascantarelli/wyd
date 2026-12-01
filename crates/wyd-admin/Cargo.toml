@@ -1,9 +1,10 @@
 # `wyd-admin`: administração por HTTP/JSON interno.
 # O binário sobe o composition root com as sondas e as rotas de moderação,
 # carteira, configuração de canal, imposto, preço, kick/broadcast e custódia de
-# mercado, apoiado no pool `sqlx`, nas transações do módulo `banco` e no cliente
-# HTTP do `wyd-server` (páginas `docs/planos/banco.md`, `docs/roadmap/WYDADM-06.md`,
-# `docs/roadmap/WYDADM-07.md`, `docs/roadmap/WYDADM-08.md` e
+# mercado, apoiado no pool `sqlx`, nas transações do módulo `banco`, no log
+# estruturado de `observabilidade` e no cliente HTTP do `wyd-server` (páginas
+# `docs/planos/banco.md`, `docs/roadmap/WYDADM-06.md`, `docs/roadmap/WYDADM-07.md`,
+# `docs/roadmap/WYDADM-08.md`, `docs/roadmap/WYDADM-09.md` e
 # `docs/roadmap/WYDADM-10.md`).
 [package]
 name = "wyd-admin"
@@ -43,6 +44,11 @@ required-features = ["pg"]
 [[test]]
 name = "kick_broadcast"
 path = "tests/kick_broadcast.rs"
+required-features = ["pg"]
+
+[[test]]
+name = "auditoria"
+path = "tests/auditoria.rs"
 required-features = ["pg"]
 
 [dependencies]

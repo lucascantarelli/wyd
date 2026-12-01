@@ -4,8 +4,9 @@
 > Base: [contrato C4](../arquitetura/contrato-c4.md) §1–§6; `acoes.md` §Regra comum e §1–§8; `requisitos.md` `RN-ADM-001`
 > Revisado em: 2026-12-01
 
-**Estado:** proposto (2026-11-30; rotas medidas em 2026-12-01). As onze rotas de ação são atendidas por
-`crates/wyd-admin/`. A tabela descreve o contrato e o efeito por rota; a forma exata continua no C4.
+**Estado:** proposto (2026-11-30; rotas medidas em 2026-12-01; log estruturado em 2026-12-01). As onze
+rotas de ação são atendidas por `crates/wyd-admin/`, e cada ação reconhecida emite um evento JSON sem
+PII. A tabela descreve o contrato e o efeito por rota; a forma exata continua no C4.
 
 Esta página é a **consulta rápida** por rota. Ela não repete payload, status, códigos de erro nem prazos:
 a forma exata tem um dono só, o [contrato C4](../arquitetura/contrato-c4.md) — §4 para as rotas, §3 para o
@@ -66,6 +67,7 @@ sessão. A forma das três está em [contrato C4](../arquitetura/contrato-c4.md)
 | `expected_*` divergente não escreve nada | C4 §4; `RNF-ADM-005` (concorrência otimista) |
 | Nenhuma escrita em `portal`; nenhum `DELETE` fora da custódia | C4 §4.8; `acoes.md` §O que nenhuma ação faz |
 | Sem hash, token, segredo TOTP ou PII na resposta e no log | `RN-ADM-005` |
+| Uma linha JSON por ação, com `trace_id`, ação, rota, resultado, status e `audit_id`; sem corpo nem nota | C4 §1; ADM-09 |
 | Erro do admin não é compensado por escrita no portal | `RN-ADM-006` |
 
 Esta tabela aponta os donos; não é a lista fechada de erros nem de campos. Para implementar uma rota, leia

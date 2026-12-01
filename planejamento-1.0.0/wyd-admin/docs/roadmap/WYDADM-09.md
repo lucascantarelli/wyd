@@ -4,9 +4,9 @@
 > Público: desenvolvimento, QA e revisor
 > Dono: equipe do `wyd-admin`
 > Base: `docs/roadmap/roadmap.md`; `docs/arquitetura/contrato-c4.md`; `docs/specs/requisitos.md`; `docs/planos/plano-de-testes.md`
-> Revisado em: 2026-11-26
+> Revisado em: 2026-12-01
 
-**Estado:** proposto (2026-11-26)
+**Estado:** aceito (2026-12-01)
 
 **Gate de verificação:** comandos do `## DoD` desta página + `make gate` na raiz; o PR só fecha com os dois verdes.
 
@@ -25,8 +25,35 @@ Auditoria, log estruturado e gate de 85%.
 
 ## DoD
 
-- [ ] Toda ação tem `audit_id`; log sem PII; `cargo llvm-cov … --fail-under-lines 85` exit 0.
-- [ ] `make gate-fast` verde no ciclo curto e `make gate` verde no PR.
+- [x] Toda ação tem `audit_id`; log sem PII; `cargo llvm-cov … --fail-under-lines 85` exit 0.
+- [x] `make gate-fast` verde no ciclo curto e `make gate` verde no PR.
+
+## Execução (2026-12-01)
+
+- **Log estruturado:** `src/observabilidade.rs` define `Evento` com `event`, `service`, `trace_id`,
+  `action`, `route`, `outcome` (`success`/`replay`/`error`), `status` e `audit_id`. O tipo não aceita
+  corpo, nota, mensagem, token nem cabeçalho; `audit_id` é extraído do JSON já produzido pela ação.
+  Cada ação reconhecida emite **uma linha JSON** no `stdout`; `/health` e `/ready` não geram evento.
+- **Rota única:** `http/mod.rs` reconhece a rota antes da autenticação, guarda ação fechada e
+  rota-modelo na mesma tabela que decide o papel mínimo (moderator para moderação, kick e broadcast;
+  admin para as demais) e só então delega ao handler. Caminho fora da tabela preserva `404`/`405` e
+  autenticação de admin como antes. A consulta `GET /actions/{key}` entra como `admin.action.read`.
+- **Sem PII:** a nota do kick deixou de ser impressa em `http/controle.rs`; ela continua opcional no
+  corpo e é validada, mas não vai para o banco nem para o log. Texto livre é canal de PII; a trilha da
+  ação fica em `ops.audit_log`, cujo detalhe já é fechado por ação. Não houve migration nem `GRANT`
+  novo: `ops.audit_log` e os privilégios existentes bastam.
+- **Auditoria ponta a ponta:** os alvos existentes já comparavam `audit_id`/`action` por ação;
+  `tests/auditoria.rs` acrescenta a prova transversal de resposta ↔ linha de `ops.audit_log` ↔ replay
+  sem segunda linha, para moderação, carteira, canal, imposto e preço, e repete a barreira de
+  concorrência da mesma chave. Kick/broadcast e custódia continuam provados em seus alvos.
+- **Cobertura:** o job `coverage-admin` do `ci.yml` sobe PostgreSQL 17, aplica a série, roda
+  `cargo llvm-cov --features pg --all-targets --fail-under-lines 85` e publica resumo/LCOV. Medido em
+  2026-12-01: **87,73% de linha** (5.495 linhas, 674 sem cobertura); `observabilidade.rs` tem 100%.
+- **Testes:** `cargo test --lib` → **107 passed**; `--test integracao_pg` → **23 passed**;
+  `--test custodia` → **11 passed**; `--test canais` → **10 passed**; `--test economia` → **16
+  passed**; `--test kick_broadcast` → **12 passed**; `--test auditoria` → **4 passed**.
+- **Documentação:** `lib.rs`, `Cargo.toml`, `acoes.md` §4, C4 §4.4, plano de testes, guia, rotas e o
+  roadmap descrevem o estado atual. A #262 recebeu o que ficou para a revisão documental da fase.
 
 ## Fora de escopo
 

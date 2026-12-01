@@ -207,6 +207,14 @@ async fn bloqueia_desbloqueia_e_audita_na_mesma_transacao() {
         contar(&c.setup, "SELECT count(*) FROM ops.audit_log").await,
         1
     );
+    let (audit_id, action, target): (i64, String, String) =
+        sqlx::query_as("SELECT id, action, target FROM ops.audit_log ORDER BY id LIMIT 1")
+            .fetch_one(&c.setup)
+            .await
+            .unwrap();
+    assert_eq!(audit_id, resposta.audit_id as i64);
+    assert_eq!(action, "admin.account.moderate");
+    assert_eq!(target, format!("account:{}", c.conta));
 
     let resposta = executar(
         &c.banco,

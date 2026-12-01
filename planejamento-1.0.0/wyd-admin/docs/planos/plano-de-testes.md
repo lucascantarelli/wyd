@@ -4,14 +4,14 @@
 > Base: `AGENTS.md` §8; [contrato C4](../arquitetura/contrato-c4.md); [ações](../specs/acoes.md); [componentes](../arquitetura/componentes.md)
 > Revisado em: 2026-12-01
 
-**Estado:** proposto (2026-11-21); alvo de custódia acrescentado em 2026-11-22; `tests/custodia.rs` implementado em 2026-12-01; alvo de canal (`tests/canais.rs`) implementado em 2026-12-01; alvo de imposto e preço (`tests/economia.rs`) implementado em 2026-12-01; alvo de kick e broadcast (`tests/kick_broadcast.rs`) implementado em 2026-12-01.
+**Estado:** proposto (2026-11-21); alvo de custódia acrescentado em 2026-11-22; `tests/custodia.rs` implementado em 2026-12-01; alvo de canal (`tests/canais.rs`) implementado em 2026-12-01; alvo de imposto e preço (`tests/economia.rs`) implementado em 2026-12-01; alvo de kick e broadcast (`tests/kick_broadcast.rs`) implementado em 2026-12-01; alvo de auditoria (`tests/auditoria.rs`) e job de cobertura (`coverage-admin`) implementados em 2026-12-01.
 
 ## Pirâmide e alvos
 **Medido em 2026-12-01:** existem `tests/integracao_pg.rs`, `tests/custodia.rs`, `tests/canais.rs`,
-`tests/economia.rs` e `tests/kick_broadcast.rs`, todos declarados em `[[test]]` com
+`tests/economia.rs`, `tests/kick_broadcast.rs` e `tests/auditoria.rs`, todos declarados em `[[test]]` com
 `required-features = ["pg"]`; os alvos `tests/contrato.rs`, `tests/acoes.rs`, `tests/idempotencia.rs` e
-`tests/papel.rs` continuam planejados. O CI executa `integracao_pg`, `custodia`, `canais`, `economia` e
-`kick_broadcast` na matriz `pg` do workflow `ci.yml`.
+`tests/papel.rs` continuam planejados. O CI executa `integracao_pg`, `custodia`, `canais`, `economia`,
+`kick_broadcast` e `auditoria` na matriz `pg` do workflow `ci.yml`.
 
 | Nível | Alvo | O que prova | Dado |
 |---|---|---|---|
@@ -23,6 +23,7 @@
 | Integração | `tests/canais.rs` (implementado) | `PUT /channels/{g}/{c}` grava capacidade, manutenção, papel e `enabled` com auditoria; canal 0/faixa inválida é `422` sem transação; canal ausente é `404`; replay não duplica auditoria; rollback desfaz o `UPDATE` | banco efêmero + fixture de canal 0 e canal jogável; nenhuma linha nova em `server_channel` |
 | Integração | `tests/economia.rs` (implementado) | `PUT /cities/{code}/tax` e `PUT /items/{item_index}/prices/{npc_id}` gravam e auditam na mesma transação; faixa/preço inválido é `422` sem transação; alvo ausente é `404`; `expected_*` divergente é `409`; replay não duplica auditoria; concorrência produz um `200` e um `409`; rollback desfaz o `UPDATE` | banco efêmero + fixture de cidade e par `(item_index, npc_id)`; nenhuma linha nova em `game.city` ou `game.item_price` |
 | Integração | `tests/kick_broadcast.rs` (implementado) | kick sem ack/timeout não grava `released_at`, auditoria nem chave; `200` grava liberação e audita; sessão ausente é `404`, já liberada é `409`; broadcast audita sem tabela de jogo; replay não reenvia; concorrência da mesma chave executa uma vez; chaves diferentes deixam uma vencer | banco efêmero + fixture de conta, dois canais e sessão; dublê de `CanalControle` para ack, falha e timeout |
+| Integração | `tests/auditoria.rs` (implementado) | resposta de moderação, carteira, canal, imposto e preço liga `audit_id` à linha de `ops.audit_log`, com ação/alvo fechados; replay reusa o mesmo `audit_id` sem segunda linha; erro de contrato não grava; concorrência da mesma chave grava uma auditoria | banco efêmero + fixture de conta/carteira, canal, cidade e item; nenhuma migration nova |
 | Sistema | `tests/papel.rs` | `401`/`403` e `GRANT` real do papel | banco efêmero com o papel de `LAC-ADM-01` |
 | E2E | portal (Playwright) | tela → BFF → admin → banco | fora deste sistema; contrato coberto aqui |
 
@@ -57,16 +58,18 @@ cargo test --manifest-path crates/wyd-admin/Cargo.toml --features pg --test cust
 cargo test --manifest-path crates/wyd-admin/Cargo.toml --features pg --test canais -- --test-threads=1
 cargo test --manifest-path crates/wyd-admin/Cargo.toml --features pg --test economia -- --test-threads=1
 cargo test --manifest-path crates/wyd-admin/Cargo.toml --features pg --test kick_broadcast -- --test-threads=1
-cargo llvm-cov -p wyd-admin --fail-under-lines 85
+cargo test --manifest-path crates/wyd-admin/Cargo.toml --features pg --test auditoria -- --test-threads=1
+cargo llvm-cov --manifest-path crates/wyd-admin/Cargo.toml --features pg --all-targets --fail-under-lines 85
 ```
 
 O alvo de 85% vem de `estrategia-de-testes.md` §6 e é medido no gate do sistema; cobertura de linha não
-substitui os seis comportamentos acima.
+substitui os seis comportamentos acima. Medido em 2026-12-01 com os alvos PostgreSQL: **87,73% de
+linha** (5.495 linhas).
 
 ## CI, cobertura e monitoramento
 
 - **CI:** o job `esqueleto` de `.github/workflows/ci.yml` roda, para cada crate da matriz, `cargo fmt --check`, `clippy --all-targets -- -D warnings` e `cargo test --locked` (action `testes-rust`); o `cargo deny check` roda no job `audit e deny`.
-- **Cobertura:** o alvo é 85% por capacidade, medido no gate do sistema; nenhum job mede cobertura deste crate — o `cobertura` cobre `wyd-db` de forma informativa e `wyd-launcher` com piso de 85% de linha (medido em 2026-11-29). Cobertura de linha não substitui os comportamentos listados acima; `#[ignore]` exige issue dona e prazo.
+- **Cobertura:** o alvo é 85% por capacidade, medido no gate do sistema; o job `coverage-admin` de `.github/workflows/ci.yml` sobe PostgreSQL 17, aplica a série e roda `cargo llvm-cov --features pg --all-targets --fail-under-lines 85`, publicando resumo e LCOV. O job `cobertura` continua cobrindo `wyd-db` de forma informativa e `wyd-launcher` com piso de 85% de linha (medido em 2026-11-29). Cobertura de linha não substitui os comportamentos listados acima; `#[ignore]` exige issue dona e prazo.
 - **Monitoramento:** Log estruturado por ação com `trace_id`, contadores por rota/status e latência por ação. O painel do `wyd-ops` alerta em `5xx`, `504` e falha de escrita; o limiar numérico é medido no ambiente efêmero e não é inventado aqui.
 - **Critério verificável:** o comando de teste e o gate de documentação exit 0; nenhuma falha é mascarada por `| tail`, `--no-fail-fast` ou `SKIP` silencioso.
 
