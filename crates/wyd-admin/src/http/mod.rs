@@ -9,7 +9,9 @@ use std::net::{TcpListener, TcpStream};
 /// Resposta HTTP mínima de uma sonda: estado numérico e corpo JSON fixo.
 #[derive(Debug, PartialEq, Eq)]
 pub struct Resposta {
+    /// Status HTTP numérico.
     pub status: u16,
+    /// Corpo JSON da resposta.
     pub corpo: &'static str,
 }
 
@@ -61,7 +63,7 @@ pub fn avaliar(requisicao: &str, pronto: bool) -> Resposta {
         },
         "/ready" => Resposta {
             status: 503,
-            corpo: "{\"pronto\":false}",
+            corpo: "{\"erro\":\"ADM_DB_UNAVAILABLE\"}",
         },
         _ => Resposta {
             status: 404,

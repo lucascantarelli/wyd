@@ -6,11 +6,13 @@
 //! apenas as sondas de processo. Os módulos são reservas do plano e ganham código com a
 //! página dona aceita (`AGENTS.md` §5, item 1).
 
+#![deny(missing_docs)]
 #![forbid(unsafe_code)]
 
 pub mod acoes;
 pub mod auth;
 pub mod banco;
+pub mod contrato;
 pub mod http;
 pub mod idempotencia;
 pub mod server;

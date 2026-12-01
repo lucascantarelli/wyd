@@ -6,7 +6,8 @@
 > Base: `docs/roadmap/roadmap.md`; `docs/arquitetura/contrato-c4.md`; `docs/specs/requisitos.md`; `docs/planos/plano-de-testes.md`
 > Revisado em: 2026-11-26
 
-**Estado:** proposto (2026-11-26)
+**Estado:** aceito (2026-12-01)
+**Aceite:** o dono autorizou a execução e o aceite desta página em 2026-12-01, nesta sessão.
 
 **Gate de verificação:** comandos do `## DoD` desta página + `make gate` na raiz; o PR só fecha com os dois verdes.
 

@@ -6,7 +6,8 @@
 > Base: `docs/roadmap/roadmap.md` fatia F0; `docs/specs/requisitos.md` (`RF-DOC-001`, `RF-DOC-007`); `docs/arquitetura/componentes.md`
 > Revisado em: 2026-11-25
 
-**Estado:** proposto (2026-11-25)
+**Estado:** aceito (2026-12-01)
+**Aceite:** o dono autorizou a execução e o aceite desta página em 2026-12-01, nesta sessão.
 
 **Gate de verificação:** comandos do `## DoD` desta página + `make gate` na raiz; o PR só fecha com os dois verdes.
 
