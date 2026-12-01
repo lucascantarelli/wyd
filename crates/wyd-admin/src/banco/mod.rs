@@ -264,9 +264,9 @@ impl Banco {
     /// chamador fixo `portal` e a chave, pegando a linha mais recente. A
     /// ambiguidade entre rotas está registrada como ponto aberto na página.
     pub async fn consultar_acao(&self, chave: &str) -> Result<Option<EstadoAcao>, ErroBanco> {
-        let linha = sqlx::query_as::<_, (String, Option<i16>, Option<Value>)>(
+        let linha = sqlx::query_as::<_, (String, Option<i16>, Option<String>)>(
             r#"
-            SELECT state, status_code, response_body
+            SELECT state, status_code, response_body::text
               FROM ops.idempotency_record
              WHERE caller = $1
                AND key = $2
@@ -286,9 +286,7 @@ impl Banco {
             Some((estado, Some(status), corpo)) if estado == "completed" => {
                 Ok(Some(EstadoAcao::Concluida {
                     status: status as u16,
-                    corpo: corpo
-                        .map(|valor| valor.to_string())
-                        .unwrap_or_else(|| "{}".to_string()),
+                    corpo: corpo.unwrap_or_else(|| "{}".to_string()),
                 }))
             }
             Some(_) => Ok(None),
@@ -344,9 +342,9 @@ async fn iniciar_idempotencia(
                 .execute(&mut **tx)
                 .await
                 .map_err(|_| ErroModeracao::ErroInterno)?;
-            let linha = sqlx::query_as::<_, (String, Option<i16>, Option<Value>, String)>(
+            let linha = sqlx::query_as::<_, (String, Option<i16>, Option<String>, String)>(
                 r#"
-                SELECT state, status_code, response_body, body_sha256
+                SELECT state, status_code, response_body::text, body_sha256
                   FROM ops.idempotency_record
                  WHERE caller = $1 AND method = $2 AND route = $3 AND key = $4
                  FOR UPDATE
@@ -367,9 +365,7 @@ async fn iniciar_idempotencia(
             match estado.as_str() {
                 "completed" => Ok(InicioSql::Replay {
                     status: status.unwrap_or(200) as u16,
-                    corpo: corpo
-                        .map(|valor| valor.to_string())
-                        .unwrap_or_else(|| "{}".to_string()),
+                    corpo: corpo.unwrap_or_else(|| "{}".to_string()),
                 }),
                 "failed" => {
                     sqlx::query(
@@ -558,14 +554,14 @@ async fn concluir_idempotencia(
     corpo: &str,
     audit_id: Option<u64>,
 ) -> Result<(), ErroModeracao> {
-    let valor: Value = serde_json::from_str(corpo).map_err(|_| ErroModeracao::ErroInterno)?;
+    serde_json::from_str::<Value>(corpo).map_err(|_| ErroModeracao::ErroInterno)?;
     let ctx = contexto(pedido);
     let linhas = sqlx::query(
         r#"
         UPDATE ops.idempotency_record
            SET state = 'completed',
                status_code = $5,
-               response_body = $6,
+               response_body = $6::jsonb,
                audit_id = $7,
                closed_at = now()
          WHERE caller = $1 AND method = $2 AND route = $3 AND key = $4
@@ -577,7 +573,7 @@ async fn concluir_idempotencia(
     .bind(&ctx.rota)
     .bind(&ctx.chave)
     .bind(status as i16)
-    .bind(valor)
+    .bind(corpo)
     .bind(audit_id.map(|id| id as i64))
     .execute(&mut **tx)
     .await

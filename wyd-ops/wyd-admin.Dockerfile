@@ -1,5 +1,6 @@
-# Imagem do `wyd-admin` (esqueleto de 2026-11-26). O contrato C4, a autenticação de
-# serviço e o banco não estão implementados: o binário sobe só as sondas.
+# Imagem do `wyd-admin`: sondas, autenticação de serviço, moderação e persistência
+# em PostgreSQL. O binário exige `WYD_DB_URL_ADMIN` no boot; a fumaça do CI sobe
+# um PG 17 e provisiona o papel `wyd_admin` antes de rodar o container.
 #
 #   docker build -f wyd-ops/wyd-admin.Dockerfile -t wyd/admin:dev .
 
