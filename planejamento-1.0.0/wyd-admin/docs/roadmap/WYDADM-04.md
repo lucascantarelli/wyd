@@ -6,7 +6,7 @@
 > Base: `docs/roadmap/roadmap.md`; `docs/arquitetura/contrato-c4.md`; `docs/specs/requisitos.md`; `docs/planos/plano-de-testes.md`
 > Revisado em: 2026-11-26
 
-**Estado:** proposto (2026-11-26)
+**Estado:** aceito (2026-12-01)
 
 **Gate de verificação:** comandos do `## DoD` desta página + `make gate` na raiz; o PR só fecha com os dois verdes.
 
@@ -27,6 +27,14 @@ abre uma segunda escrita nem uma rota fora do contrato.
 
 - [ ] Teste de integração bloqueia/desbloqueia e confere `blocked_at`, `blocked_by` e `audit_log`.
 - [ ] `make gate-fast` verde no ciclo curto e `make gate` verde no PR.
+
+## Execução e pendência de banco (2026-12-01)
+
+**Entregue sem banco:** a rota `POST /accounts/{id}/moderation` tem validação de corpo, conferência otimista (`expected_blocked`), regra de motivo (1–500 caracteres, não vazio ao bloquear), estado `blocked_at`/`blocked_by` com histórico preservado no desbloqueio, auditoria e idempotência. O papel mínimo `moderator` foi acrescentado ao `auth` (hierarquia `Admin > Moderator > Member`, `RN-ADM-001`) e `X-Staff-Person-Id` passou a ser exigido na rota (`RN-ADM-002`).
+
+**Diverge do DoD no nível de dado:** o teste de integração com banco efêmero de `game.account_moderation` + `ops.audit_log` **não roda** porque o módulo `banco` não existe. A cobertura equivalente desta entrega é em memória (`RepositorioModeracao`), cobrindo bloquear/desbloquear, `blocked_at`, `blocked_by`, histórico, auditoria, `409`/`422`/`404`, `428` e replay. A escrita transacional real continua **pendente de banco** e está marcada como tal no código; nenhum teste afirma rollback ou durabilidade que não existe.
+
+**Questionário aberto:** a forma de ligar o banco (dependência `sqlx`, pool e transação por requisição) pertence à decisão do dono; até lá a rota não é servida pelo binário de produção, só pelo avaliador de teste `avaliar_com_moderacao`.
 
 ## Fora de escopo
 

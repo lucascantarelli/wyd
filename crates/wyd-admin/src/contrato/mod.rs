@@ -4,4 +4,5 @@
 
 pub mod auth;
 pub mod idempotencia;
+pub mod moderacao;
 pub mod saude;

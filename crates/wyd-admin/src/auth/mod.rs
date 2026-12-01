@@ -11,6 +11,8 @@ use std::fmt;
 pub enum Papel {
     /// Acesso administrativo pleno.
     Admin,
+    /// Moderação de conta, kick e broadcast (`RN-ADM-001`).
+    Moderator,
     /// Acesso de membro (insuficiente para rotas administrativas).
     Member,
 }
@@ -75,9 +77,22 @@ impl ConfigAuth {
     /// Verifica o cabeçalho `Authorization: Bearer <token>` em tempo constante.
     ///
     /// Retorna o papel do token quando aceito. Rotas administrativas exigem
-    /// [`Papel::Admin`]; um token [`Papel::Member`] resulta em
-    /// [`ErroAuth::PapelInsuficiente`].
+    /// [`Papel::Admin`]; `Moderator` e `Member` resultam em
+    /// [`ErroAuth::PapelInsuficiente`]. Para exigir outro mínimo, use
+    /// [`ConfigAuth::verificar_papel`].
     pub fn verificar(&self, authorization: Option<&str>) -> Result<Papel, ErroAuth> {
+        self.verificar_papel(authorization, Papel::Admin)
+    }
+
+    /// Verifica o token exigindo o papel mínimo `minimo`.
+    ///
+    /// O papel vem do token, nunca do corpo; `Admin` atende qualquer mínimo,
+    /// `Moderator` atende moderação e `Member` só atende `Member`.
+    pub fn verificar_papel(
+        &self,
+        authorization: Option<&str>,
+        minimo: Papel,
+    ) -> Result<Papel, ErroAuth> {
         let token = authorization
             .and_then(|h| {
                 h.trim()
@@ -96,7 +111,7 @@ impl ConfigAuth {
             }
         }
         let papel = encontrado.ok_or(ErroAuth::TokenInvalido)?;
-        if papel == Papel::Member {
+        if !tem_papel_minimo(papel, minimo) {
             return Err(ErroAuth::PapelInsuficiente);
         }
         Ok(papel)
@@ -128,7 +143,9 @@ pub fn verificar_token(
 pub fn tem_papel_minimo(papel: Papel, minimo: Papel) -> bool {
     matches!(
         (papel, minimo),
-        (Papel::Admin, _) | (Papel::Member, Papel::Member)
+        (Papel::Admin, _)
+            | (Papel::Moderator, Papel::Moderator | Papel::Member)
+            | (Papel::Member, Papel::Member)
     )
 }
 
@@ -207,6 +224,19 @@ mod testes {
         ]);
         assert!(cfg.verificar(Some("Bearer antigo")).is_ok());
         assert!(cfg.verificar(Some("Bearer novo")).is_ok());
+    }
+
+    #[test]
+    fn moderador_atende_moderacao_mas_nao_admin() {
+        let cfg = ConfigAuth::com_token("mod", Papel::Moderator);
+        assert_eq!(
+            cfg.verificar_papel(Some("Bearer mod"), Papel::Moderator),
+            Ok(Papel::Moderator)
+        );
+        assert_eq!(
+            cfg.verificar_papel(Some("Bearer mod"), Papel::Admin),
+            Err(ErroAuth::PapelInsuficiente)
+        );
     }
 
     #[test]
