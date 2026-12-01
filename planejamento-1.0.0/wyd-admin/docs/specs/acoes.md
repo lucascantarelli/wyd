@@ -2,10 +2,11 @@
 > Público: Desenvolvedor do `wyd-admin` e revisor de schema
 > Dono: `wyd-admin` + `wyd-db`
 > Base: `ddl-confirmado.md` §5.2, §5.5, §5.14; `plano-migrations.md` §3; `padrao-banco.md` §11; `wyd-db/armaria-e-mercado.md` §3.11 e §5 (custódia de item)
-> Revisado em: 2026-11-22
+> Revisado em: 2026-12-01
 
-**Estado:** proposto (2026-11-21); custódia de item acrescentada em 2026-11-22 (§8). Nenhum SQL foi
-escrito; a forma é a de `ddl-confirmado.md`.
+**Estado:** proposto (2026-11-21); custódia de item acrescentada em 2026-11-22 (§8). As seções §1
+(moderação), §2 (carteira), §3 (canal) e §8 (custódia) têm SQL e teste em `crates/wyd-admin/`; §4–§7
+continuam forma de contrato, sem código.
 
 ## Regra comum
 

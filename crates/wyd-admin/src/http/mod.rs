@@ -1,12 +1,12 @@
 //! HTTP do processo — sondas, autenticação de serviço, moderação, carteira,
-//! custódia do mercado e banco.
+//! configuração de canal, custódia do mercado e banco.
 //!
 //! O caminho de produção ([`servir_com_banco`]) lê `WYD_DB_URL_ADMIN` pelo
 //! composition root e atende `/health`, `/ready`, `GET /actions/{key}`,
 //! `POST /accounts/{id}/moderation`, `POST /accounts/{id}/wallet-adjustments`,
-//! `POST /characters/{id}/escrow` e `POST /escrows/{id}/{deliver|return|cancel}`
-//! usando [`crate::banco::Banco`]. Os avaliadores em memória continuam
-//! existindo para os testes de contrato.
+//! `PUT /channels/{group_id}/{channel}`, `POST /characters/{id}/escrow` e
+//! `POST /escrows/{id}/{deliver|return|cancel}` usando [`crate::banco::Banco`].
+//! Os avaliadores em memória continuam existindo para os testes de contrato.
 
 use crate::acoes::carteira::{CorpoAjuste, ErroCarteira};
 use crate::acoes::moderacao::{CorpoModeracao, ErroModeracao, RepositorioModeracao};
@@ -20,6 +20,7 @@ use std::net::{TcpListener, TcpStream};
 use tokio::io::{AsyncReadExt, AsyncWriteExt};
 use tokio::net::{TcpListener as TokioTcpListener, TcpStream as TokioTcpStream};
 
+mod canal;
 mod mercado;
 
 /// Resposta HTTP mínima: estado, corpo JSON e cabeçalhos extras.
@@ -239,6 +240,7 @@ pub async fn avaliar_com_banco(requisicao: &str, banco: &Banco, config: &ConfigA
 
     let rota_moderacao = metodo == "POST" && caminho_moderacao(caminho).is_some();
     let rota_carteira = metodo == "POST" && caminho_carteira(caminho).is_some();
+    let rota_canal = metodo == "PUT" && canal::caminho_canal(caminho).is_some();
     let rota_custodia = metodo == "POST" && mercado::caminho_custodia(caminho).is_some();
     let rota_escrow = metodo == "POST" && mercado::caminho_escrow(caminho).is_some();
     let rota_consulta = metodo == "GET" && caminho.starts_with("/actions/");
@@ -255,6 +257,9 @@ pub async fn avaliar_com_banco(requisicao: &str, banco: &Banco, config: &ConfigA
 
     if rota_consulta {
         return consultar_acao_banco(caminho, banco).await;
+    }
+    if rota_canal {
+        return canal::tratar_canal(requisicao, caminho, &trace, banco).await;
     }
     if rota_custodia {
         return mercado::tratar_custodia(requisicao, caminho, &trace, banco).await;
@@ -300,18 +305,9 @@ async fn tratar_moderacao_banco(
         Some(id) => id,
         None => return erro_json(404, "ADM_NOT_FOUND", trace),
     };
-    let staff = match obter_header(requisicao, "x-staff-person-id")
-        .and_then(|v| v.trim().parse::<i64>().ok())
-    {
-        Some(staff) => staff,
-        None => return erro_json(400, "ADM_INVALID_HEADER", trace),
-    };
-    let chave = match obter_header(requisicao, "idempotency-key") {
-        None => return erro_json(428, "ADM_IDEMPOTENCY_REQUIRED", trace),
-        Some(chave) if !chave_valida(chave.trim()) => {
-            return erro_json(400, "ADM_INVALID_HEADER", trace)
-        }
-        Some(chave) => chave.trim().to_string(),
+    let (staff, chave) = match staff_e_chave(requisicao, trace) {
+        Ok(par) => par,
+        Err(resposta) => return resposta,
     };
 
     let corpo_json = obter_corpo(requisicao).to_string();
@@ -395,6 +391,22 @@ fn caminho_carteira(caminho: &str) -> Option<i64> {
     id.parse::<i64>().ok()
 }
 
+/// Lê `X-Staff-Person-Id` e `Idempotency-Key`, no envelope do C4.
+pub(super) fn staff_e_chave(requisicao: &str, trace: &str) -> Result<(i64, String), Resposta> {
+    let staff = obter_header(requisicao, "x-staff-person-id")
+        .and_then(|v| v.trim().parse::<i64>().ok())
+        .filter(|staff| *staff > 0)
+        .ok_or_else(|| erro_json(400, "ADM_INVALID_HEADER", trace))?;
+    let chave = match obter_header(requisicao, "idempotency-key") {
+        None => return Err(erro_json(428, "ADM_IDEMPOTENCY_REQUIRED", trace)),
+        Some(chave) if !chave_valida(chave.trim()) => {
+            return Err(erro_json(400, "ADM_INVALID_HEADER", trace))
+        }
+        Some(chave) => chave.trim().to_string(),
+    };
+    Ok((staff, chave))
+}
+
 async fn tratar_carteira_banco(
     requisicao: &str,
     caminho: &str,
@@ -405,18 +417,9 @@ async fn tratar_carteira_banco(
         Some(id) => id,
         None => return erro_json(404, "ADM_NOT_FOUND", trace),
     };
-    let staff = match obter_header(requisicao, "x-staff-person-id")
-        .and_then(|v| v.trim().parse::<i64>().ok())
-    {
-        Some(staff) => staff,
-        None => return erro_json(400, "ADM_INVALID_HEADER", trace),
-    };
-    let chave = match obter_header(requisicao, "idempotency-key") {
-        None => return erro_json(428, "ADM_IDEMPOTENCY_REQUIRED", trace),
-        Some(chave) if !chave_valida(chave.trim()) => {
-            return erro_json(400, "ADM_INVALID_HEADER", trace)
-        }
-        Some(chave) => chave.trim().to_string(),
+    let (staff, chave) = match staff_e_chave(requisicao, trace) {
+        Ok(par) => par,
+        Err(resposta) => return resposta,
     };
 
     let corpo_json = obter_corpo(requisicao).to_string();
@@ -458,18 +461,9 @@ fn tratar_moderacao(
         Some(id) => id,
         None => return erro_json(404, "ADM_NOT_FOUND", trace),
     };
-    let staff = match obter_header(requisicao, "x-staff-person-id")
-        .and_then(|v| v.trim().parse::<i64>().ok())
-    {
-        Some(staff) => staff,
-        None => return erro_json(400, "ADM_INVALID_HEADER", trace),
-    };
-    let chave = match obter_header(requisicao, "idempotency-key") {
-        None => return erro_json(428, "ADM_IDEMPOTENCY_REQUIRED", trace),
-        Some(chave) if !chave_valida(chave.trim()) => {
-            return erro_json(400, "ADM_INVALID_HEADER", trace)
-        }
-        Some(chave) => chave.trim().to_string(),
+    let (staff, chave) = match staff_e_chave(requisicao, trace) {
+        Ok(par) => par,
+        Err(resposta) => return resposta,
     };
 
     let corpo_texto = obter_corpo(requisicao);

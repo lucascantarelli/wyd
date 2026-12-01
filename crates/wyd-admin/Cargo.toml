@@ -1,7 +1,8 @@
 # `wyd-admin`: administração por HTTP/JSON interno.
 # O binário sobe o composition root com as sondas e as rotas de moderação,
-# carteira e custódia de mercado, apoiado no pool `sqlx` e nas transações do
-# módulo `banco` (páginas `docs/planos/banco.md` e `docs/roadmap/WYDADM-10.md`).
+# carteira, configuração de canal e custódia de mercado, apoiado no pool `sqlx`
+# e nas transações do módulo `banco` (páginas `docs/planos/banco.md`,
+# `docs/roadmap/WYDADM-06.md` e `docs/roadmap/WYDADM-10.md`).
 [package]
 name = "wyd-admin"
 version = "0.0.0"
@@ -25,6 +26,11 @@ required-features = ["pg"]
 [[test]]
 name = "custodia"
 path = "tests/custodia.rs"
+required-features = ["pg"]
+
+[[test]]
+name = "canais"
+path = "tests/canais.rs"
 required-features = ["pg"]
 
 [dependencies]

@@ -7,10 +7,12 @@
 //! `wyd_admin`; o preflight recusa subir com qualquer outro `current_user`.
 //!
 //! A idempotência (`ops.idempotency_record`, `0033`), a moderação
-//! (`game.account_moderation` + `ops.audit_log`), a carteira e a custódia de
-//! item (`game.character_item` + `game.market_escrow`) são escritas na mesma
+//! (`game.account_moderation` + `ops.audit_log`), a carteira, a configuração de
+//! canal (`game.server_channel` + `ops.audit_log`) e a custódia de item
+//! (`game.character_item` + `game.market_escrow`) são escritas na mesma
 //! transação da ação. Nenhuma chamada ao `wyd-server` acontece dentro dela.
 
+use crate::acoes::canal::ErroCanal;
 use crate::acoes::carteira::ErroCarteira;
 use crate::acoes::mercado::ErroMercado;
 use crate::acoes::moderacao::{CorpoModeracao, ErroModeracao, RespostaModeracao};
@@ -22,13 +24,17 @@ use std::fmt;
 use std::time::Duration;
 use tokio::time::timeout;
 
+mod canal;
 mod carteira;
 mod mercado;
+mod resultado;
+pub use canal::{PedidoCanal, ResultadoCanal};
 pub use carteira::{PedidoAjuste, ResultadoAjuste};
 pub use mercado::{
     PedidoCancelamento, PedidoCustodia, PedidoDevolucao, PedidoEntrega, PedidoMovimento,
-    ResultadoAcao, ResultadoCustodia, ResultadoMovimento,
+    ResultadoCustodia, ResultadoMovimento,
 };
+pub use resultado::ResultadoAcao;
 
 /// Deadline da transação no processo.
 pub const PRAZO_TRANSACAO: Duration = Duration::from_secs(2);
@@ -158,6 +164,17 @@ impl From<ErroIdempotenciaSql> for ErroCarteira {
             ErroIdempotenciaSql::EmExecucao => ErroCarteira::IdempotenciaEmExecucao,
             ErroIdempotenciaSql::BancoIndisponivel => ErroCarteira::BancoIndisponivel,
             ErroIdempotenciaSql::Interno => ErroCarteira::ErroInterno,
+        }
+    }
+}
+
+impl From<ErroIdempotenciaSql> for ErroCanal {
+    fn from(erro: ErroIdempotenciaSql) -> Self {
+        match erro {
+            ErroIdempotenciaSql::Reusada => ErroCanal::IdempotenciaReusada,
+            ErroIdempotenciaSql::EmExecucao => ErroCanal::IdempotenciaEmExecucao,
+            ErroIdempotenciaSql::BancoIndisponivel => ErroCanal::BancoIndisponivel,
+            ErroIdempotenciaSql::Interno => ErroCanal::ErroInterno,
         }
     }
 }

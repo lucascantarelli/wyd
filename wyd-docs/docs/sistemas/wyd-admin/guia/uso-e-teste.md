@@ -1,17 +1,20 @@
 > Pergunta: "como executo o `wyd-admin` hoje, como chamo uma rota quando ela existir e como provo cada uma?"
 > Público: Desenvolvedor do `wyd-admin`, QA e revisor
 > Dono: equipe do wyd-admin
-> Base: `crates/wyd-admin/` (medido em 2026-11-30); [contrato C4](../arquitetura/contrato-c4.md); `plano-de-testes.md`
-> Revisado em: 2026-11-30
+> Base: `crates/wyd-admin/` (medido em 2026-12-01); [contrato C4](../arquitetura/contrato-c4.md); `plano-de-testes.md`
+> Revisado em: 2026-12-01
 
-**Estado:** proposto (2026-11-30). O crate é esqueleto: as seções de sondas e de teste descrevem o que
-existe; o resto descreve o que o contrato exige.
+**Estado:** proposto (2026-11-30; rotas de negócio medidas em 2026-12-01). O crate já tem pool, transação,
+autenticação de serviço, idempotência e as rotas de moderação, carteira, canal e custódia; kick, broadcast,
+imposto e preço continuam pendentes.
 
-## 1. Rodar o processo hoje (`V`, 2026-11-30)
+## 1. Rodar o processo hoje (`V`, 2026-12-01)
 
 ```bash
-cargo run --manifest-path crates/wyd-admin/Cargo.toml            # sobe em 127.0.0.1:7600
-WYD_ADMIN_BIND=127.0.0.1:7610 cargo run --manifest-path crates/wyd-admin/Cargo.toml
+WYD_DB_URL_ADMIN='postgres://wyd_admin:test@127.0.0.1:5432/wyd' \
+  cargo run --manifest-path crates/wyd-admin/Cargo.toml            # sobe em 127.0.0.1:7600
+WYD_DB_URL_ADMIN='postgres://wyd_admin:test@127.0.0.1:5432/wyd' \
+  WYD_ADMIN_BIND=127.0.0.1:7610 cargo run --manifest-path crates/wyd-admin/Cargo.toml
 cargo run --manifest-path crates/wyd-admin/Cargo.toml -- --health  # sonda e sai com 0/1
 ```
 
@@ -24,11 +27,13 @@ curl -s http://127.0.0.1:7600/ready    # {"pronto":true}
 curl -s http://127.0.0.1:7600/acoes    # 404 {"erro":"rota"}
 ```
 
-O binário sobe com `pronto = true` fixo: `/ready` responde `200` sem consultar banco, e o caminho `503`
-existe apenas no teste unitário de `avaliar`. Nenhuma rota do C4 é atendida: `POST /accounts/1/moderation`
-hoje devolve **`405`** (qualquer método diferente de `GET` é recusado antes do roteamento), e um `GET` em
-caminho desconhecido devolve `404`. O `--health` é a sonda do `HEALTHCHECK` do container e não depende de
-`curl` na imagem.
+Sem `WYD_DB_URL_ADMIN` o processo recusa subir e nomeia a variável. Com o pool aberto no papel `wyd_admin`,
+`/health` não toca o banco e `/ready` faz um `SELECT` real, respondendo `200` ou `503 ADM_DB_UNAVAILABLE`.
+As rotas atendidas hoje são `GET /actions/{key}`, `POST /accounts/{id}/moderation`,
+`POST /accounts/{id}/wallet-adjustments`, `PUT /channels/{group_id}/{channel}`,
+`POST /characters/{id}/escrow` e `POST /escrows/{id}/{deliver|return|cancel}`. Kick, broadcast, imposto e
+preço ainda não têm código. O `--health` é a sonda do `HEALTHCHECK` do container e não depende de `curl`
+na imagem.
 
 ## 2. Chamar uma rota quando ela existir
 
@@ -48,17 +53,21 @@ nunca com chave nova. Os prazos são 5 s portal → admin, 2 s por transação e
 
 ```bash
 cargo test --manifest-path crates/wyd-admin/Cargo.toml --all-targets
+cargo test --manifest-path crates/wyd-admin/Cargo.toml --features pg --test integracao_pg -- --test-threads=1
 cargo test --manifest-path crates/wyd-admin/Cargo.toml --features pg --test custodia -- --test-threads=1
+cargo test --manifest-path crates/wyd-admin/Cargo.toml --features pg --test canais -- --test-threads=1
 cargo llvm-cov --manifest-path crates/wyd-admin/Cargo.toml --fail-under-lines 85
 ```
 
 | Alvo | O que prova | Estado |
 |---|---|---|
 | unitários de `http` | sonda, `200`/`503`, `404`, `405` | 4 testes no módulo, `V` 2026-11-30 |
-| `tests/contrato.rs` | envelope e status de cada rota | planejado; pasta `tests/` ausente, 0 de 5 alvos |
-| `tests/acoes.rs` | escrita, ledger, auditoria e rollback | planejado |
+| `tests/contrato.rs` | envelope e status de cada rota | planejado |
+| `tests/integracao_pg.rs` | escrita, auditoria, rollback, replay e concorrência de conta e carteira | implementado; 23 cenários em PostgreSQL 17 |
+| `tests/acoes.rs` | escrita, ledger, auditoria e rollback por ação | planejado |
 | `tests/idempotencia.rs` | replay, conflito e duas requisições simultâneas | planejado |
 | `tests/custodia.rs` | item em um lugar só, mochila cheia sem perda, estado inválido | implementado em 2026-12-01; 11 cenários no alvo `custodia` |
+| `tests/canais.rs` | canal 0/faixa inválida, `404`, atualização com auditoria, replay e nenhum `INSERT` | implementado em 2026-12-01; 10 cenários no alvo `canais` |
 | `tests/papel.rs` | `401`/`403` e `GRANT` real do papel | planejado |
 
 Regras de isolamento do `plano-de-testes.md`: banco efêmero por teste, fixture por factory (sem id mágico),
@@ -81,10 +90,9 @@ O checklist de componentes (quem chama quem, o que não pode violar) está em
 
 ## 5. O que ainda não dá para fazer
 
-- **Autenticar:** o crate não lê `Authorization` nem valida token; a decisão do token é de 2026-11-22
-  (`LAC-ADM-04`), a implementação não existe.
-- **Escrever:** não há pool, transação nem SQL no crate.
 - **Kick e broadcast reais:** dependem do endpoint de controle do `wyd-server`, que também não existe;
   o cliente será escrito contra o contrato decidido (`LAC-ADM-03`) e testado com dublê.
+- **Imposto e preço:** as rotas `PUT /cities/{code}/tax` e `PUT /items/{item_index}/prices/{npc_id}`
+  ainda não têm código (`ADM-07`).
 - **Medir cobertura:** o job `esqueleto` do CI roda fmt, clippy e teste, mas nenhum job mede cobertura
   deste crate.
