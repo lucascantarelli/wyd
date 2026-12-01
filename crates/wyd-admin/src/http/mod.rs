@@ -1,13 +1,17 @@
-//! HTTP do processo — sondas, autenticação de serviço, moderação e banco.
+//! HTTP do processo — sondas, autenticação de serviço, moderação, carteira e banco.
 //!
 //! O caminho de produção ([`servir_com_banco`]) lê `WYD_DB_URL_ADMIN` pelo
-//! composition root e atende `/health`, `/ready`, `GET /actions/{key}` e
-//! `POST /accounts/{id}/moderation` usando [`crate::banco::Banco`]. Os
+//! composition root e atende `/health`, `/ready`, `GET /actions/{key}`,
+//! `POST /accounts/{id}/moderation` e
+//! `POST /accounts/{id}/wallet-adjustments` usando [`crate::banco::Banco`]. Os
 //! avaliadores em memória continuam existindo para os testes de contrato.
 
+use crate::acoes::carteira::{CorpoAjuste, ErroCarteira};
 use crate::acoes::moderacao::{CorpoModeracao, ErroModeracao, RepositorioModeracao};
 use crate::auth::{ConfigAuth, ErroAuth, Papel};
-use crate::banco::{Banco, EstadoAcao, PedidoModeracao, ResultadoModeracao};
+use crate::banco::{
+    Banco, EstadoAcao, PedidoAjuste, PedidoModeracao, ResultadoAjuste, ResultadoModeracao,
+};
 use crate::idempotencia::{chave_valida, ContextoIdempotencia, Inicio, RegistroIdempotencia};
 use std::io::{BufRead, BufReader, Write};
 use std::net::{TcpListener, TcpStream};
@@ -230,6 +234,7 @@ pub async fn avaliar_com_banco(requisicao: &str, banco: &Banco, config: &ConfigA
     }
 
     let rota_moderacao = metodo == "POST" && caminho_moderacao(caminho).is_some();
+    let rota_carteira = metodo == "POST" && caminho_carteira(caminho).is_some();
     let rota_consulta = metodo == "GET" && caminho.starts_with("/actions/");
     let minimo = if rota_moderacao {
         Papel::Moderator
@@ -247,6 +252,9 @@ pub async fn avaliar_com_banco(requisicao: &str, banco: &Banco, config: &ConfigA
     }
     if rota_moderacao {
         return tratar_moderacao_banco(requisicao, caminho, &trace, banco).await;
+    }
+    if rota_carteira {
+        return tratar_carteira_banco(requisicao, caminho, &trace, banco).await;
     }
     if metodo != "GET" {
         return Resposta::nova(405, "{\"erro\":\"metodo\"}");
@@ -364,6 +372,68 @@ fn caminho_moderacao(caminho: &str) -> Option<i64> {
         return None;
     }
     id.parse::<i64>().ok()
+}
+
+fn caminho_carteira(caminho: &str) -> Option<i64> {
+    let resto = caminho.strip_prefix("/accounts/")?;
+    let id = resto.strip_suffix("/wallet-adjustments")?;
+    if id.is_empty() || id.contains('/') {
+        return None;
+    }
+    id.parse::<i64>().ok()
+}
+
+async fn tratar_carteira_banco(
+    requisicao: &str,
+    caminho: &str,
+    trace: &str,
+    banco: &Banco,
+) -> Resposta {
+    let conta_id = match caminho_carteira(caminho) {
+        Some(id) => id,
+        None => return erro_json(404, "ADM_NOT_FOUND", trace),
+    };
+    let staff = match obter_header(requisicao, "x-staff-person-id")
+        .and_then(|v| v.trim().parse::<i64>().ok())
+    {
+        Some(staff) => staff,
+        None => return erro_json(400, "ADM_INVALID_HEADER", trace),
+    };
+    let chave = match obter_header(requisicao, "idempotency-key") {
+        None => return erro_json(428, "ADM_IDEMPOTENCY_REQUIRED", trace),
+        Some(chave) if !chave_valida(chave.trim()) => {
+            return erro_json(400, "ADM_INVALID_HEADER", trace)
+        }
+        Some(chave) => chave.trim().to_string(),
+    };
+
+    let corpo_json = obter_corpo(requisicao).to_string();
+    let corpo = match CorpoAjuste::de_json(&corpo_json) {
+        Ok(corpo) => corpo,
+        Err(erro) => return erro_json(erro.status(), erro.codigo(), trace),
+    };
+    if let Err(erro) = corpo.validar() {
+        return erro_json(erro.status(), erro.codigo(), trace);
+    }
+    let pedido = PedidoAjuste {
+        conta_id,
+        staff_person_id: staff,
+        trace_id: trace.to_string(),
+        chave,
+        corpo_json,
+        corpo,
+    };
+
+    match banco.ajustar_carteira(&pedido).await {
+        Ok(ResultadoAjuste::Executada(resposta)) => Resposta::nova(200, resposta.para_json()),
+        Ok(ResultadoAjuste::Replay { status, corpo }) => {
+            Resposta::nova(status, corpo).com_cabecalho("Idempotency-Replayed", "true")
+        }
+        Err(ErroCarteira::IdempotenciaEmExecucao) => {
+            erro_json(409, "ADM_IDEMPOTENCY_IN_PROGRESS", trace).com_cabecalho("Retry-After", "1")
+        }
+        Err(erro) => erro_json(erro.status(), erro.codigo(), trace),
+    }
 }
 
 fn tratar_moderacao(

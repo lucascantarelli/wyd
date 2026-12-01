@@ -10,6 +10,7 @@
 //! (`game.account_moderation` + `ops.audit_log`) são escritas na mesma
 //! transação. Nenhuma chamada ao `wyd-server` acontece dentro dela.
 
+use crate::acoes::carteira::ErroCarteira;
 use crate::acoes::moderacao::{CorpoModeracao, ErroModeracao, RespostaModeracao};
 use crate::idempotencia::ContextoIdempotencia;
 use serde_json::Value;
@@ -18,6 +19,9 @@ use sqlx::{Postgres, Transaction};
 use std::fmt;
 use std::time::Duration;
 use tokio::time::timeout;
+
+mod carteira;
+pub use carteira::{PedidoAjuste, ResultadoAjuste};
 
 /// Deadline da transação no processo.
 pub const PRAZO_TRANSACAO: Duration = Duration::from_secs(2);
@@ -33,6 +37,7 @@ pub const VIDA_MAX: Duration = Duration::from_secs(1800);
 const CHAMADOR: &str = "portal";
 const ACAO_MODERACAO: &str = "admin.account.moderate";
 const ROTA_MODERACAO: &str = "/accounts/{id}/moderation";
+const ROTA_CARTEIRA: &str = "/accounts/{id}/wallet-adjustments";
 
 /// Erro de conexão ou consulta do pool.
 #[derive(Debug)]
@@ -119,6 +124,37 @@ enum InicioSql {
     Replay { status: u16, corpo: String },
 }
 
+/// Falha dos helpers de idempotência, traduzida por cada ação.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+enum ErroIdempotenciaSql {
+    Reusada,
+    EmExecucao,
+    BancoIndisponivel,
+    Interno,
+}
+
+impl From<ErroIdempotenciaSql> for ErroModeracao {
+    fn from(erro: ErroIdempotenciaSql) -> Self {
+        match erro {
+            ErroIdempotenciaSql::Reusada => ErroModeracao::IdempotenciaReusada,
+            ErroIdempotenciaSql::EmExecucao => ErroModeracao::IdempotenciaEmExecucao,
+            ErroIdempotenciaSql::BancoIndisponivel => ErroModeracao::BancoIndisponivel,
+            ErroIdempotenciaSql::Interno => ErroModeracao::ErroInterno,
+        }
+    }
+}
+
+impl From<ErroIdempotenciaSql> for ErroCarteira {
+    fn from(erro: ErroIdempotenciaSql) -> Self {
+        match erro {
+            ErroIdempotenciaSql::Reusada => ErroCarteira::IdempotenciaReusada,
+            ErroIdempotenciaSql::EmExecucao => ErroCarteira::IdempotenciaEmExecucao,
+            ErroIdempotenciaSql::BancoIndisponivel => ErroCarteira::BancoIndisponivel,
+            ErroIdempotenciaSql::Interno => ErroCarteira::ErroInterno,
+        }
+    }
+}
+
 /// Pool e transações do `wyd-admin`.
 #[derive(Debug, Clone)]
 pub struct Banco {
@@ -192,8 +228,12 @@ impl Banco {
         pedido: &PedidoModeracao,
     ) -> Result<ResultadoModeracao, ErroModeracao> {
         let mut tx = self.abrir_transacao().await?;
+        let ctx = contexto(pedido);
 
-        match iniciar_idempotencia(&mut tx, pedido).await? {
+        match iniciar_idempotencia(&mut tx, &ctx)
+            .await
+            .map_err(ErroModeracao::from)?
+        {
             InicioSql::Replay { status, corpo } => {
                 let _ = tx.rollback().await;
                 return Ok(ResultadoModeracao::Replay { status, corpo });
@@ -205,11 +245,10 @@ impl Banco {
             Ok(resposta) => {
                 let corpo = resposta.para_json();
                 if let Err(erro) =
-                    concluir_idempotencia(&mut tx, pedido, 200, &corpo, Some(resposta.audit_id))
-                        .await
+                    concluir_idempotencia(&mut tx, &ctx, 200, &corpo, Some(resposta.audit_id)).await
                 {
                     let _ = tx.rollback().await;
-                    return Err(erro);
+                    return Err(ErroModeracao::from(erro));
                 }
                 tx.commit().await.map_err(|_| ErroModeracao::ErroInterno)?;
                 Ok(ResultadoModeracao::Executada(resposta))
@@ -223,7 +262,9 @@ impl Banco {
                         | ErroModeracao::StaffInvalido
                 ) =>
             {
-                falhar_idempotencia(&mut tx, pedido).await?;
+                falhar_idempotencia(&mut tx, &ctx)
+                    .await
+                    .map_err(ErroModeracao::from)?;
                 tx.commit().await.map_err(|_| ErroModeracao::ErroInterno)?;
                 Err(erro)
             }
@@ -306,13 +347,12 @@ fn contexto(pedido: &PedidoModeracao) -> ContextoIdempotencia {
 
 async fn iniciar_idempotencia(
     tx: &mut Transaction<'_, Postgres>,
-    pedido: &PedidoModeracao,
-) -> Result<InicioSql, ErroModeracao> {
-    let ctx = contexto(pedido);
+    ctx: &ContextoIdempotencia,
+) -> Result<InicioSql, ErroIdempotenciaSql> {
     sqlx::query("SAVEPOINT idempotencia")
         .execute(&mut **tx)
         .await
-        .map_err(|_| ErroModeracao::ErroInterno)?;
+        .map_err(|_| ErroIdempotenciaSql::Interno)?;
 
     let inserir = sqlx::query(
         r#"
@@ -334,14 +374,14 @@ async fn iniciar_idempotencia(
             sqlx::query("RELEASE SAVEPOINT idempotencia")
                 .execute(&mut **tx)
                 .await
-                .map_err(|_| ErroModeracao::ErroInterno)?;
+                .map_err(|_| ErroIdempotenciaSql::Interno)?;
             Ok(InicioSql::Executar)
         }
         Err(erro) if codigo_sql(&erro).as_deref() == Some("23505") => {
             sqlx::query("ROLLBACK TO SAVEPOINT idempotencia")
                 .execute(&mut **tx)
                 .await
-                .map_err(|_| ErroModeracao::ErroInterno)?;
+                .map_err(|_| ErroIdempotenciaSql::Interno)?;
             let linha = sqlx::query_as::<_, (String, Option<i16>, Option<String>, String)>(
                 r#"
                 SELECT state, status_code, response_body::text, body_sha256
@@ -356,11 +396,11 @@ async fn iniciar_idempotencia(
             .bind(&ctx.chave)
             .fetch_one(&mut **tx)
             .await
-            .map_err(|erro| erro_sql(&erro))?;
+            .map_err(|erro| erro_sql_idempotencia(&erro))?;
 
             let (estado, status, corpo, hash) = linha;
             if hash != ctx.body_sha256 {
-                return Err(ErroModeracao::IdempotenciaReusada);
+                return Err(ErroIdempotenciaSql::Reusada);
             }
             match estado.as_str() {
                 "completed" => Ok(InicioSql::Replay {
@@ -385,19 +425,19 @@ async fn iniciar_idempotencia(
                     .bind(&ctx.chave)
                     .execute(&mut **tx)
                     .await
-                    .map_err(|erro| erro_sql(&erro))?;
+                    .map_err(|erro| erro_sql_idempotencia(&erro))?;
                     Ok(InicioSql::Executar)
                 }
-                _ => Err(ErroModeracao::IdempotenciaEmExecucao),
+                _ => Err(ErroIdempotenciaSql::EmExecucao),
             }
         }
         Err(erro) if codigo_sql(&erro).as_deref() == Some("55P03") => {
             let _ = sqlx::query("ROLLBACK TO SAVEPOINT idempotencia")
                 .execute(&mut **tx)
                 .await;
-            Err(ErroModeracao::IdempotenciaEmExecucao)
+            Err(ErroIdempotenciaSql::EmExecucao)
         }
-        Err(erro) => Err(erro_sql(&erro)),
+        Err(erro) => Err(erro_sql_idempotencia(&erro)),
     }
 }
 
@@ -549,13 +589,12 @@ async fn conta_existe(
 
 async fn concluir_idempotencia(
     tx: &mut Transaction<'_, Postgres>,
-    pedido: &PedidoModeracao,
+    ctx: &ContextoIdempotencia,
     status: u16,
     corpo: &str,
     audit_id: Option<u64>,
-) -> Result<(), ErroModeracao> {
-    serde_json::from_str::<Value>(corpo).map_err(|_| ErroModeracao::ErroInterno)?;
-    let ctx = contexto(pedido);
+) -> Result<(), ErroIdempotenciaSql> {
+    serde_json::from_str::<Value>(corpo).map_err(|_| ErroIdempotenciaSql::Interno)?;
     let linhas = sqlx::query(
         r#"
         UPDATE ops.idempotency_record
@@ -577,19 +616,18 @@ async fn concluir_idempotencia(
     .bind(audit_id.map(|id| id as i64))
     .execute(&mut **tx)
     .await
-    .map_err(|erro| erro_sql(&erro))?
+    .map_err(|erro| erro_sql_idempotencia(&erro))?
     .rows_affected();
     if linhas != 1 {
-        return Err(ErroModeracao::ErroInterno);
+        return Err(ErroIdempotenciaSql::Interno);
     }
     Ok(())
 }
 
 async fn falhar_idempotencia(
     tx: &mut Transaction<'_, Postgres>,
-    pedido: &PedidoModeracao,
-) -> Result<(), ErroModeracao> {
-    let ctx = contexto(pedido);
+    ctx: &ContextoIdempotencia,
+) -> Result<(), ErroIdempotenciaSql> {
     sqlx::query(
         r#"
         UPDATE ops.idempotency_record
@@ -607,7 +645,7 @@ async fn falhar_idempotencia(
     .bind(&ctx.chave)
     .execute(&mut **tx)
     .await
-    .map_err(|erro| erro_sql(&erro))?;
+    .map_err(|erro| erro_sql_idempotencia(&erro))?;
     Ok(())
 }
 
@@ -621,6 +659,14 @@ fn constraint_sql(erro: &sqlx::Error) -> Option<String> {
     erro.as_database_error()
         .and_then(|erro| erro.constraint())
         .map(str::to_string)
+}
+
+fn erro_sql_idempotencia(erro: &sqlx::Error) -> ErroIdempotenciaSql {
+    match codigo_sql(erro).as_deref() {
+        Some("42501") | Some("08000") | Some("08003") | Some("08006") | Some("08001")
+        | Some("57P01") => ErroIdempotenciaSql::BancoIndisponivel,
+        _ => ErroIdempotenciaSql::Interno,
+    }
 }
 
 fn erro_sql(erro: &sqlx::Error) -> ErroModeracao {
