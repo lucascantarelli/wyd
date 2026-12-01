@@ -4,9 +4,9 @@
 > Público: desenvolvimento, QA e revisor
 > Dono: equipe do `wyd-admin`
 > Base: `docs/roadmap/roadmap.md`; `docs/arquitetura/contrato-c4.md`; `docs/specs/requisitos.md`; `docs/planos/plano-de-testes.md`
-> Revisado em: 2026-11-26
+> Revisado em: 2026-12-01
 
-**Estado:** proposto (2026-11-26)
+**Estado:** aceito (2026-12-01)
 
 **Gate de verificação:** comandos do `## DoD` desta página + `make gate` na raiz; o PR só fecha com os dois verdes.
 
@@ -25,8 +25,8 @@ abre uma segunda escrita nem uma rota fora do contrato.
 
 ## DoD
 
-- [ ] Faixa e concorrência otimista provadas; `404` para alvo ausente.
-- [ ] `make gate-fast` verde no ciclo curto e `make gate` verde no PR.
+- [x] Faixa e concorrência otimista provadas; `404` para alvo ausente.
+- [x] `make gate-fast` verde no ciclo curto e `make gate` verde no PR.
 
 ## Fora de escopo
 
@@ -51,4 +51,11 @@ A lista fechada e a distinção entre skill em disco e cloud estão em
 
 ## Evidência ao fechar
 
-Saída dos comandos do DoD, diff dos arquivos alterados e `make gate` verde no PR.
+Implementação em `crates/wyd-admin/src/acoes/economia.rs`,
+`crates/wyd-admin/src/banco/economia.rs` e `crates/wyd-admin/src/http/economia.rs`; alvo
+`tests/economia.rs` com 16 cenários em PostgreSQL 17, executado pelo CI na matriz `pg`
+(`admin-economia`). Em 2026-12-01: `cargo fmt -- --check`, `cargo clippy --locked --features pg
+--all-targets -- -D warnings`, `cargo test --locked --lib` (88 testes), os alvos `economia` (16),
+`integracao_pg` (23), `custodia` (11) e `canais` (10), `cargo doc --no-deps --locked`, `make
+gate-fast` e `make gate` verdes. O alvo cobre faixa, `404`, `409`, replay, concorrência e rollback
+de auditoria; nenhum `INSERT` em `game.city` ou `game.item_price`.

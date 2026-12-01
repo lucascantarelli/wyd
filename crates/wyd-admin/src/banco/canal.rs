@@ -61,7 +61,9 @@ impl Banco {
         &self,
         pedido: &PedidoCanal,
     ) -> Result<ResultadoCanal, ErroCanal> {
-        let mut tx = self.abrir_transacao_canal().await?;
+        let mut tx = self
+            .abrir_transacao_padrao(ErroCanal::BancoIndisponivel, ErroCanal::ErroInterno)
+            .await?;
         let ctx = contexto_canal(pedido);
 
         match iniciar_idempotencia(&mut tx, &ctx)
@@ -110,27 +112,6 @@ impl Banco {
                 Err(erro)
             }
         }
-    }
-
-    async fn abrir_transacao_canal(&self) -> Result<Transaction<'_, Postgres>, ErroCanal> {
-        let mut tx = self
-            .pool
-            .begin()
-            .await
-            .map_err(|_| ErroCanal::BancoIndisponivel)?;
-        sqlx::query("SET TRANSACTION ISOLATION LEVEL READ COMMITTED")
-            .execute(&mut *tx)
-            .await
-            .map_err(|_| ErroCanal::ErroInterno)?;
-        sqlx::query("SET LOCAL statement_timeout = '2s'")
-            .execute(&mut *tx)
-            .await
-            .map_err(|_| ErroCanal::ErroInterno)?;
-        sqlx::query("SET LOCAL lock_timeout = '1500ms'")
-            .execute(&mut *tx)
-            .await
-            .map_err(|_| ErroCanal::ErroInterno)?;
-        Ok(tx)
     }
 }
 

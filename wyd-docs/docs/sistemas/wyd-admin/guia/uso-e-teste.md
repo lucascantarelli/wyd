@@ -5,8 +5,8 @@
 > Revisado em: 2026-12-01
 
 **Estado:** proposto (2026-11-30; rotas de negócio medidas em 2026-12-01). O crate já tem pool, transação,
-autenticação de serviço, idempotência e as rotas de moderação, carteira, canal e custódia; kick, broadcast,
-imposto e preço continuam pendentes.
+autenticação de serviço, idempotência e as rotas de moderação, carteira, canal, imposto, preço e custódia;
+kick e broadcast continuam pendentes.
 
 ## 1. Rodar o processo hoje (`V`, 2026-12-01)
 
@@ -31,9 +31,9 @@ Sem `WYD_DB_URL_ADMIN` o processo recusa subir e nomeia a variável. Com o pool 
 `/health` não toca o banco e `/ready` faz um `SELECT` real, respondendo `200` ou `503 ADM_DB_UNAVAILABLE`.
 As rotas atendidas hoje são `GET /actions/{key}`, `POST /accounts/{id}/moderation`,
 `POST /accounts/{id}/wallet-adjustments`, `PUT /channels/{group_id}/{channel}`,
-`POST /characters/{id}/escrow` e `POST /escrows/{id}/{deliver|return|cancel}`. Kick, broadcast, imposto e
-preço ainda não têm código. O `--health` é a sonda do `HEALTHCHECK` do container e não depende de `curl`
-na imagem.
+`PUT /cities/{code}/tax`, `PUT /items/{item_index}/prices/{npc_id}`,
+`POST /characters/{id}/escrow` e `POST /escrows/{id}/{deliver|return|cancel}`. Kick e broadcast ainda não
+têm código. O `--health` é a sonda do `HEALTHCHECK` do container e não depende de `curl` na imagem.
 
 ## 2. Chamar uma rota quando ela existir
 
@@ -56,6 +56,7 @@ cargo test --manifest-path crates/wyd-admin/Cargo.toml --all-targets
 cargo test --manifest-path crates/wyd-admin/Cargo.toml --features pg --test integracao_pg -- --test-threads=1
 cargo test --manifest-path crates/wyd-admin/Cargo.toml --features pg --test custodia -- --test-threads=1
 cargo test --manifest-path crates/wyd-admin/Cargo.toml --features pg --test canais -- --test-threads=1
+cargo test --manifest-path crates/wyd-admin/Cargo.toml --features pg --test economia -- --test-threads=1
 cargo llvm-cov --manifest-path crates/wyd-admin/Cargo.toml --fail-under-lines 85
 ```
 
@@ -68,6 +69,7 @@ cargo llvm-cov --manifest-path crates/wyd-admin/Cargo.toml --fail-under-lines 85
 | `tests/idempotencia.rs` | replay, conflito e duas requisições simultâneas | planejado |
 | `tests/custodia.rs` | item em um lugar só, mochila cheia sem perda, estado inválido | implementado em 2026-12-01; 11 cenários no alvo `custodia` |
 | `tests/canais.rs` | canal 0/faixa inválida, `404`, atualização com auditoria, replay e nenhum `INSERT` | implementado em 2026-12-01; 10 cenários no alvo `canais` |
+| `tests/economia.rs` | imposto/preço com auditoria, faixa e `404`/`409`, replay, concorrência e rollback sem `INSERT` | implementado em 2026-12-01; 16 cenários no alvo `economia` |
 | `tests/papel.rs` | `401`/`403` e `GRANT` real do papel | planejado |
 
 Regras de isolamento do `plano-de-testes.md`: banco efêmero por teste, fixture por factory (sem id mágico),
@@ -92,7 +94,5 @@ O checklist de componentes (quem chama quem, o que não pode violar) está em
 
 - **Kick e broadcast reais:** dependem do endpoint de controle do `wyd-server`, que também não existe;
   o cliente será escrito contra o contrato decidido (`LAC-ADM-03`) e testado com dublê.
-- **Imposto e preço:** as rotas `PUT /cities/{code}/tax` e `PUT /items/{item_index}/prices/{npc_id}`
-  ainda não têm código (`ADM-07`).
 - **Medir cobertura:** o job `esqueleto` do CI roda fmt, clippy e teste, mas nenhum job mede cobertura
   deste crate.

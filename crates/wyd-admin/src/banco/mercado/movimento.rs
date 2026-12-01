@@ -97,7 +97,9 @@ impl Banco {
         &self,
         pedido: &PedidoEntrega,
     ) -> Result<ResultadoMovimento, ErroMercado> {
-        let mut tx = self.abrir_transacao_mercado().await?;
+        let mut tx = self
+            .abrir_transacao_padrao(ErroMercado::BancoIndisponivel, ErroMercado::ErroInterno)
+            .await?;
         let ctx = contexto(ROTA_ENTREGA, &pedido.chave, &pedido.corpo_json);
 
         match iniciar_idempotencia(&mut tx, &ctx)
@@ -156,7 +158,9 @@ impl Banco {
         dados: &DadosSaida<'_>,
         acao: AcaoSaida,
     ) -> Result<ResultadoMovimento, ErroMercado> {
-        let mut tx = self.abrir_transacao_mercado().await?;
+        let mut tx = self
+            .abrir_transacao_padrao(ErroMercado::BancoIndisponivel, ErroMercado::ErroInterno)
+            .await?;
         let rota = match acao {
             AcaoSaida::Devolver => ROTA_DEVOLUCAO,
             AcaoSaida::Cancelar => ROTA_CANCELAMENTO,

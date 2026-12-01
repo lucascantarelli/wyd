@@ -46,7 +46,9 @@ impl Banco {
         &self,
         pedido: &PedidoCustodia,
     ) -> Result<ResultadoCustodia, ErroMercado> {
-        let mut tx = self.abrir_transacao_mercado().await?;
+        let mut tx = self
+            .abrir_transacao_padrao(ErroMercado::BancoIndisponivel, ErroMercado::ErroInterno)
+            .await?;
         let ctx = contexto(ROTA_CUSTODIA, &pedido.chave, &pedido.corpo_json);
 
         match iniciar_idempotencia(&mut tx, &ctx)

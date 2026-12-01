@@ -4,9 +4,10 @@
 > Base: `ddl-confirmado.md` §5.2, §5.5, §5.14; `plano-migrations.md` §3; `padrao-banco.md` §11; `wyd-db/armaria-e-mercado.md` §3.11 e §5 (custódia de item)
 > Revisado em: 2026-12-01
 
-**Estado:** proposto (2026-11-21); custódia de item acrescentada em 2026-11-22 (§8). As seções §1
-(moderação), §2 (carteira), §3 (canal) e §8 (custódia) têm SQL e teste em `crates/wyd-admin/`; §4–§7
-continuam forma de contrato, sem código.
+**Estado:** proposto (2026-11-21); custódia de item acrescentada em 2026-11-22 (§8); imposto e preço
+implementados em 2026-12-01 (§6 e §7). As seções §1 (moderação), §2 (carteira), §3 (canal), §6
+(imposto), §7 (preço) e §8 (custódia) têm SQL e teste em `crates/wyd-admin/`; §4 e §5 continuam forma
+de contrato, sem código.
 
 ## Regra comum
 
@@ -79,18 +80,23 @@ nem lease a expirar. Tabela, colunas e retenção (7 dias) estão em `ddl-confir
 ## 6. Imposto de cidade
 
 - **Tabela:** `game.city`, PK `code TEXT` e coluna `tax_rate_bps` (DDL em `0011`).
-- **Sequência:** `SELECT tax_rate_bps … FOR UPDATE`; 404 se o `code` não existir; 409 se divergir do
-  `expected_tax_rate_bps`; `UPDATE game.city SET tax_rate_bps = $2 WHERE code = $1`; 422 fora de
-  0–10.000 (`ck_city_imposto`).
-- **Auditoria:** `action = 'admin.city.tax'`, `target = 'city:<code>'`.
+- **Sequência:** 422 fora de 0–10.000 (`ck_city_imposto`) antes da transação; `SELECT tax_rate_bps …
+  FOR UPDATE`; 404 se o `code` não existir; 409 se divergir do `expected_tax_rate_bps`;
+  `UPDATE game.city SET tax_rate_bps = $2 WHERE code = $1`; auditoria e chave de idempotência no
+  mesmo `COMMIT`. Não há `INSERT`: cidade é dado de instalação.
+- **Auditoria:** `action = 'admin.city.tax'`, `target = 'city:<code>'`, detalhe com `before/after` de
+  `tax_rate_bps` e o `trace_id` da requisição.
 
 ## 7. Preço de item
 
 - **Tabela:** `game.item_price`, PK composta `(item_index, npc_id)` e colunas `buy_price`/`sell_price`
   (DDL em `0011`).
-- **Sequência:** `SELECT buy_price, sell_price … FOR UPDATE`; 404 se o par não existir; 409 se
-  qualquer preço divergir do `expected_*`; `UPDATE`; 422 se negativo.
-- **Auditoria:** `action = 'admin.item.price'`, `target = 'item:<item_index>:<npc_id>'`.
+- **Sequência:** 422 se qualquer preço novo for negativo, antes da transação; `SELECT buy_price,
+  sell_price … FOR UPDATE`; 404 se o par não existir; 409 se qualquer preço divergir do `expected_*`;
+  `UPDATE`; auditoria e chave de idempotência no mesmo `COMMIT`. Não há `INSERT`: o par é catálogo
+  por mercador.
+- **Auditoria:** `action = 'admin.item.price'`, `target = 'item:<item_index>:<npc_id>'`, detalhe com
+  `before/after` dos dois preços e o `trace_id` da requisição.
 
 ## 8. Custódia de item do mercado
 
