@@ -38,9 +38,9 @@ Comandos executados na raiz do repositório.
 | linhas em `tests/` | **4.314** | `wc -l crates/wyd-admin/tests/*.rs \| tail -n 1` |
 | alvos `[[test]]` no `Cargo.toml` | **6** | `grep -c '\[\[test\]\]' crates/wyd-admin/Cargo.toml` |
 | arquivos em `crates/wyd-admin/tests/` | **6** | `find crates/wyd-admin/tests -type f \| wc -l` |
-| testes unitários da lib | **107** | `cargo test --locked --lib` |
+| testes unitários da lib | **108** | `cargo test --locked --lib` |
 | cenários PostgreSQL | **76** | soma dos seis alvos da tabela §4 |
-| cobertura de linha | **87,73%** | `cargo llvm-cov --features pg --all-targets --fail-under-lines 85` no job `coverage-admin` |
+| cobertura de linha | **87,78%** | `cargo llvm-cov --features pg --all-targets --fail-under-lines 85` no job `coverage-admin` |
 | rotas de ação atendidas | **11 de 11** | `crates/wyd-admin/src/http/mod.rs` e módulos `http/*` |
 | rotas utilitárias atendidas | **3 de 3** | `/health`, `/ready`, `GET /actions/{key}` |
 

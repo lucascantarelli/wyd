@@ -48,8 +48,8 @@ Auditoria, log estruturado e gate de 85%.
   concorrência da mesma chave. Kick/broadcast e custódia continuam provados em seus alvos.
 - **Cobertura:** o job `coverage-admin` do `ci.yml` sobe PostgreSQL 17, aplica a série, roda
   `cargo llvm-cov --features pg --all-targets --fail-under-lines 85` e publica resumo/LCOV. Medido em
-  2026-12-01: **87,73% de linha** (5.495 linhas, 674 sem cobertura); `observabilidade.rs` tem 100%.
-- **Testes:** `cargo test --lib` → **107 passed**; `--test integracao_pg` → **23 passed**;
+  2026-12-01: **87,78% de linha** (5.507 linhas, 673 sem cobertura); `observabilidade.rs` tem 100%.
+- **Testes:** `cargo test --lib` → **108 passed**; `--test integracao_pg` → **23 passed**;
   `--test custodia` → **11 passed**; `--test canais` → **10 passed**; `--test economia` → **16
   passed**; `--test kick_broadcast` → **12 passed**; `--test auditoria` → **4 passed**.
 - **Documentação:** `lib.rs`, `Cargo.toml`, `acoes.md` §4, C4 §4.4, plano de testes, guia, rotas e o

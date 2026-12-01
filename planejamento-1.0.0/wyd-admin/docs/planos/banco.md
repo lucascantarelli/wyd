@@ -21,7 +21,7 @@ crate. O que mudou em relação ao planejado está marcado abaixo e resumido em 
 | rota de moderação | `http::avaliar_com_banco` é o caminho de produção; o avaliador em memória fica só para contrato | o binário serve a rota com o repositório SQL | envelope, status e códigos do C4 |
 | `GET /actions/{key}` | consulta o registro em memória | consulta a tabela, sem escrever; `failed` devolve `{"state":"failed"}` | `404` para chave nunca executada ou expurgada |
 | `/ready` | recebe um booleano `pronto` | pool + `SELECT` real na tabela de idempotência | `503 ADM_DB_UNAVAILABLE` quando não responde |
-| testes | **55 testes** unitários verdes na medição da #260 | **107** testes de lib e **76** cenários PostgreSQL em seis alvos | nenhum teste antigo removido; a cobertura de linha é 87,73% |
+| testes | **55 testes** unitários verdes na medição da #260 | **108** testes de lib e **76** cenários PostgreSQL em seis alvos | nenhum teste antigo removido; a cobertura de linha é 87,78% |
 
 O que **permanece em memória** é só o dublê de teste: validação pura, hash canônico e os dois
 repositórios de referência. Nenhum deles é durável, e a implementação não pode ligá-los no
@@ -204,7 +204,7 @@ Nenhum `SQLSTATE`, nome de constraint, DSN ou PII sai na resposta (`RN-ADM-005`)
 
 ## 8. Testes
 
-A suíte medida em 2026-12-01 tem **107 testes de lib** (SHA-256, `hash_canonico`, contratos em memória,
+A suíte medida em 2026-12-01 tem **108 testes de lib** (SHA-256, `hash_canonico`, contratos em memória,
 autenticação, log e cliente de controle) e **76 cenários PostgreSQL** em seis alvos com feature `pg` e
 `required-features` (o `cargo test --locked` comum continua sem banco).
 
@@ -215,7 +215,7 @@ do `wyd-db` exige `wyd_migrator` e recusa superusuário, enquanto o cenário pre
 `WYD_ADMIN_TEST_URL` (superusuário, fixture) e `WYD_DB_URL_ADMIN` (`wyd_admin`, runtime). O job
 `pg` ganhou os modos `admin`, `admin-custodia`, `admin-canais`, `admin-economia`,
 `admin-kick-broadcast` e `admin-auditoria`, que criam o papel com `db-prepare.sh admin` e rodam cada
-alvo com `--features pg`; o job `coverage-admin` mede 87,73% de linha.
+alvo com `--features pg`; o job `coverage-admin` mede 87,78% de linha.
 
 | # | Cenário | Prova |
 |---:|---|---|
@@ -302,7 +302,7 @@ dois DSNs, não `wyd-db` como `dev-dependency` (§8); (c) a sonda de existência
 replay, reinício real do processo e as ações seguintes precisavam de prova própria; os seis alvos
 somam 76 cenários.
 
-**Evidência (2026-12-01):** `cargo test --locked --lib` → 107 testes; os seis alvos PostgreSQL →
-23+11+10+16+12+4 = 76 cenários contra PG 17; cobertura de linha 87,73% no job `coverage-admin`;
+**Evidência (2026-12-01):** `cargo test --locked --lib` → 108 testes; os seis alvos PostgreSQL →
+23+11+10+16+12+4 = 76 cenários contra PG 17; cobertura de linha 87,78% no job `coverage-admin`;
 `cargo fmt -- --check`, `cargo clippy --features pg --all-targets -- -D warnings`, `cargo doc
 --no-deps` e `make gate-fast` verdes. O CI do PR roda os seis modos `admin*` do job `pg`.

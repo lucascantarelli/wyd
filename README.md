@@ -24,8 +24,8 @@ Rust, persistência em PostgreSQL 17, portal em Next.js, launcher Tauri e docume
 
 O repositório está em **execução por fatias**: o planejamento de cada sistema é a fonte de decisão e o
 código nasce sob páginas `aceitas`. A fase 1 do `wyd-admin` foi entregue (`ADM-01`–`ADM-10`, issues
-#208–#217), com 11 rotas de ação, 107 testes de lib, 76 cenários PostgreSQL e cobertura de linha de
-87,73% (`V`, 2026-12-01). Não há workspace Cargo na raiz, runner de migrations como serviço nem
+#208–#217), com 11 rotas de ação, 108 testes de lib, 76 cenários PostgreSQL e cobertura de linha de
+87,78% (`V`, 2026-12-01). Não há workspace Cargo na raiz, runner de migrations como serviço nem
 ambiente de produção no ar. O `deprecated/` é referência legada, nunca fonte.
 
 | Existe | Não existe ainda |
@@ -33,7 +33,7 @@ ambiente de produção no ar. O `deprecated/` é referência legada, nunca fonte
 | `planejamento-1.0.0/` com o panorama e os 13 sistemas | workspace Cargo (`Cargo.toml` na raiz); existem `rust-toolchain.toml` e `Makefile` |
 | site MkDocs 2.0 montado em `wyd-docs/` | runner de migrations como serviço e deploy de produção |
 | `crates/` com 10 crates, cada um com `Cargo.toml` próprio: `wyd-db`, `wyd-launcher`, `wyd-admin` e `wyd-ops-signer` com comportamento; os demais com esqueleto | código de domínio nos sistemas de jogo ainda em esqueleto |
-| `crates/wyd-admin` com 33 `.rs`, 107 testes de lib e 6 alvos PostgreSQL; 11 rotas de ação e 3 utilitárias | tela de administração — o admin é API interna, por contrato |
+| `crates/wyd-admin` com 33 `.rs`, 108 testes de lib e 6 alvos PostgreSQL; 11 rotas de ação e 3 utilitárias | tela de administração — o admin é API interna, por contrato |
 | série de `.sql` em `crates/wyd-db/migrations/`, aplicada do zero num PG17 em 2026-11-24 (contagem no panorama §1) | os seeds, bloqueados por curadoria de dado |
 | `wyd-portal/` Next.js e o plano do portal | BFF do portal consumindo o admin em produção |
 | plano do `wyd-protocol` com lacunas e teto de páginas registrados | goldens de fio e payloads implementados |

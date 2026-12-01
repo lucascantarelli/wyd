@@ -51,7 +51,7 @@ canal não há escrita local. As rotas 8–11 não chamam o `wyd-server` e não 
 
 | Rota | Resposta | Uso |
 |---|---|---|
-| `GET /health` | `200` com `{"status":"ok"}` no contrato; a implementação devolve `{"ok":true}` | sonda de processo, sem banco |
+| `GET /health` | `200` com `{"status":"ok"}` | sonda de processo, sem banco |
 | `GET /ready` | `200` quando banco e idempotência respondem; `503 ADM_DB_UNAVAILABLE` | prontidão para o `wyd-ops` |
 | `GET /actions/{key}` | estado `completed`/`failed` e corpo gravado; `404` quando não há registro | reconciliação depois de timeout |
 

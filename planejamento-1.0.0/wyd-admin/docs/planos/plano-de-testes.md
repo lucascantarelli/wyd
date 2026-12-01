@@ -9,7 +9,7 @@
 ## Pirâmide e alvos
 **Medido em 2026-12-01:** existem `tests/integracao_pg.rs`, `tests/custodia.rs`, `tests/canais.rs`,
 `tests/economia.rs`, `tests/kick_broadcast.rs` e `tests/auditoria.rs`, todos declarados em `[[test]]` com
-`required-features = ["pg"]`; a lib tem **107 testes** e os seis alvos somam **76 cenários**. Os alvos
+`required-features = ["pg"]`; a lib tem **108 testes** e os seis alvos somam **76 cenários**. Os alvos
 `tests/contrato.rs`, `tests/acoes.rs`, `tests/idempotencia.rs` e `tests/papel.rs` não existem como
 arquivos separados: a cobertura equivalente está em `src/contrato/*` e nos seis alvos atuais. O CI
 executa `integracao_pg`, `custodia`, `canais`, `economia`, `kick_broadcast` e `auditoria` na matriz
@@ -65,7 +65,7 @@ cargo llvm-cov --manifest-path crates/wyd-admin/Cargo.toml --features pg --all-t
 ```
 
 O alvo de 85% vem de `estrategia-de-testes.md` §6 e é medido no gate do sistema; cobertura de linha não
-substitui os seis comportamentos acima. Medido em 2026-12-01 com os alvos PostgreSQL: **87,73% de
+substitui os seis comportamentos acima. Medido em 2026-12-01 com os alvos PostgreSQL: **87,78% de
 linha** (5.495 linhas).
 
 ## CI, cobertura e monitoramento

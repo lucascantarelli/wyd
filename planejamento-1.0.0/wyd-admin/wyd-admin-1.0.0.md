@@ -11,7 +11,7 @@
 
 **Estado:** proposto (2026-11-21; código de 2026-12-01). O planejamento das 10 fatias está fechado e
 `ADM-01`–`ADM-10` foram entregues nas issues #208–#217 (a última, #217, em 2026-12-01). O crate
-`crates/wyd-admin` tem as 11 rotas de ação, as três utilitárias, 107 testes de lib e 76 cenários
+`crates/wyd-admin` tem as 11 rotas de ação, as três utilitárias, 108 testes de lib e 76 cenários
 PostgreSQL. A forma do C4 continua `proposto` até a aprovação formal de quem consome.
 
 ## 1. Escopo da `1.0.0`
@@ -38,9 +38,9 @@ A direção está decidida (`LAC-POR-01`, 2026-11-20); a **forma** do contrato �
 | Fatias de roadmap | 10 | `docs/roadmap/roadmap.md` e as 10 páginas `WYDADM-nn` |
 | Lacunas abertas | 0 | `lacunas.md` §Fechadas: as sete fecharam (`01` e `05` em 2026-11-21; `02`, `03`, `04`, `06` e `07` em 2026-11-22) |
 | Arquivos `.rs` em `src/` | 33 | `find crates/wyd-admin/src -name '*.rs' \| wc -l` |
-| Testes unitários da lib | 107 | `cargo test --locked --lib` |
+| Testes unitários da lib | 108 | `cargo test --locked --lib` |
 | Cenários PostgreSQL | 76 | soma dos seis alvos `[[test]]` |
-| Cobertura de linha | 87,73% | job `coverage-admin`, 2026-12-01 |
+| Cobertura de linha | 87,78% | job `coverage-admin`, 2026-12-01 |
 | Issues no GitHub | 10 fechadas | `gh issue list --label area/wyd-admin --state all`; #208–#217 |
 
 Os números de página e de teste têm comando; a tabela não copia contagem do censo global.

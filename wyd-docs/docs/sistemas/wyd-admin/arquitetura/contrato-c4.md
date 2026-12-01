@@ -9,10 +9,10 @@ estruturado implementado em 2026-12-01 (ADM-09). A direção do C4 está decidid
 aprovação.
 
 **Implementação medida em 2026-12-01 (`V`):** as 11 rotas de ação e as três utilitárias são atendidas
-pelo crate; a suíte tem 107 testes de lib e 76 cenários PostgreSQL, com 87,73% de linha. A única
-divergência de forma conhecida é `/health`: o contrato pede `{"status":"ok"}` e a implementação devolve
-`{"ok":true}`. O dono da forma continua sendo este C4; a correção é do código ou da próxima revisão do
-contrato, não uma mudança unilateral nesta página.
+pelo crate; a suíte tem 108 testes de lib e 76 cenários PostgreSQL, com 87,78% de linha. Não há
+divergência de forma conhecida: `/health` devolve `{"status":"ok"}`, coberto pelo teste de contrato
+`health_tem_a_forma_do_c4`. O dono da forma continua sendo este C4, que segue proposto até a aprovação
+de quem consome.
 
 ## 1. Base e cabeçalhos
 
@@ -282,7 +282,7 @@ auditoria do admin.
 
 | Método e rota | Resposta |
 |---|---|
-| `GET /health` | `200 {"status":"ok"}` — processo vivo; não toca banco. A implementação devolve hoje `{"ok":true}`; a diferença está registrada no topo |
+| `GET /health` | `200 {"status":"ok"}` — processo vivo; não toca banco |
 | `GET /ready` | `200` quando banco e armazenamento de idempotência respondem; `503` com `ADM_DB_UNAVAILABLE` |
 | `GET /actions/{key}` | `200 {"state":"completed","status":200,"body":{…}}` ou `{"state":"failed","error":{…}}`; `404` quando não há registro — nunca executada, ou já expurgada pelos 7 dias. `in_progress` não é devolvido: ele nunca é commitado |
 
