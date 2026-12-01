@@ -33,7 +33,7 @@ estado de cada lacuna é de `lacunas.md`; o inventário de issues, de
 
 Todas as linhas seguem o mesmo formato: o número, o comando e o dono. Comando executado na raiz do
 repositório, em 2026-11-29. As linhas cujo dono é o gate usam o comando único
-`cd wyd-docs && py -3 -m gate fast --root .. --json`, que imprime `domains[]` com `censos`,
+`uv run --project wyd-ops wyd-ops gate fast --root . --json`, que imprime `domains[]` com `censos`,
 `contagens` e `capacidades`.
 
 | Área | Número | Comando | Dono do valor |
@@ -51,15 +51,14 @@ repositório, em 2026-11-29. As linhas cujo dono é o gate usam o comando único
 | arquivos `.rs` no crate | **34** | `find crates/wyd-db/src -name '*.rs' \| wc -l` | esta página |
 | páginas em `tests/` | **13 de 13** | `find planejamento-1.0.0/wyd-db/tests -name '*.md' \| wc -l` | esta página |
 | alvos de teste declarados | **6** | `grep -c '\[\[test\]\]' crates/wyd-db/Cargo.toml` | `Cargo.toml` |
-| atos de aceite | **139** (138 `docs/` + 1 `migrations/`) | `cd wyd-docs && py -3 -m gate fast --root .. --json` (domínio `censos`, 2026-11-29) | `pendencias-de-fechamento.md` §6.6.31 |
-| páginas `aceito` | **86** (`docs` 7, `migrations` 29, `src` 37, `tests` 13) | `cd wyd-docs && py -3 -m gate fast --root .. --json` (domínio `censos`, 2026-11-29) | esta página |
-| células `Teste` pendentes | **24** | `cd wyd-docs && py -3 -m gate fast --root .. --json` (domínio `censos`, 2026-11-29) | `specs/rastreabilidade.md` §1 |
-| `Q-BLK` abertas | **0** | `cd wyd-docs && py -3 -m gate fast --root .. --json` (domínio `censos`, 2026-11-29) | `pendencias-de-fechamento.md` |
-| capacidades cobertas por teste executado | **20 de 39** (2026-11-27) | `cd wyd-docs && py -3 -m gate fast --root .. --json` (domínio `capacidades`, 2026-11-29); `tests/specs/capacidades.md` §7 | `tests/specs/capacidades.md` |
+| atos de aceite | **139** (138 `docs/` + 1 `migrations/`) | `uv run --project wyd-ops wyd-ops gate fast --root . --json` (domínio `censos`, 2026-11-29) | `pendencias-de-fechamento.md` §6.6.31 |
+| páginas `aceito` | **86** (`docs` 7, `migrations` 29, `src` 37, `tests` 13) | `uv run --project wyd-ops wyd-ops gate fast --root . --json` (domínio `censos`, 2026-11-29) | esta página |
+| células `Teste` pendentes | **24** | `uv run --project wyd-ops wyd-ops gate fast --root . --json` (domínio `censos`, 2026-11-29) | `specs/rastreabilidade.md` §1 |
+| `Q-BLK` abertas | **0** | `uv run --project wyd-ops wyd-ops gate fast --root . --json` (domínio `censos`, 2026-11-29) | `pendencias-de-fechamento.md` |
+| capacidades cobertas por teste executado | **20 de 39** (2026-11-27) | `uv run --project wyd-ops wyd-ops gate fast --root . --json` (domínio `capacidades`, 2026-11-29); `tests/specs/capacidades.md` §7 | `tests/specs/capacidades.md` |
 | lacunas do sistema bloqueadas | **3** (`A11`, `A20`, `M21`) | `grep -cE '^\| \*\*(A11\|A20\|M21)\*\*' planejamento-1.0.0/wyd-db/lacunas.md` (2026-11-29) | `lacunas.md` |
 
-O gate que confere os valores com dono fora desta página é `make gate-fast` (`cd wyd-docs && py -3 -m
-gate fast --root ..`); o `--json` imprime `domains[]` com `censos`, `contagens` e `capacidades`.
+O gate que confere os valores com dono fora desta página é `make gate-fast` (`uv run --project wyd-ops wyd-ops gate fast --root .`); o `--json` imprime `domains[]` com `censos`, `contagens` e `capacidades`.
 
 ## 3. Fórmula do percentual
 

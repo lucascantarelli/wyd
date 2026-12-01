@@ -35,7 +35,7 @@ Não use para revisar SQL: isso é `review/revisar-schema`.
 
 ```bash
 make gate-fast          # layout, alvos, caminhos, skills, lacunas, contagens, censos, capacidades, hoje e workflows
-cd wyd-docs && py -3 -m gate fast --details
+uv run --project wyd-ops wyd-ops gate fast --details
 ```
 
 O `--details` aponta arquivo e linha do que reprovou.

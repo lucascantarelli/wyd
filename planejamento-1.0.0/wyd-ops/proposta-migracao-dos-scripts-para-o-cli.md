@@ -43,7 +43,7 @@ Medido na árvore de trabalho, sem alteração durante a medição, Node 26.13.0
 | Comando | Resultado |
 |---|---|
 | `node --test wyd-ops/tests/unitario/*.test.mjs` | exit **0**, 35 testes, **0,38 s** de parede |
-| `uv run --project wyd-ops pytest wyd-ops/tests -q` | exit **0**, 273 testes, **18,2 s** de parede na aprovação; **34,7 s** remedidos em 2026-11-30 com a suíte atual |
+| `uv run --project wyd-ops pytest wyd-ops/tests -q` | exit **0**, 285 testes, **18,2 s** de parede na aprovação; **34,7 s** remedidos em 2026-11-30 com a suíte atual. Quebra por arquivo: `wyd-ops/docs/planos/plano-de-testes.md` §Cobertura |
 | `uv run --project wyd-ops wyd-ops gate fast --root .` | exit **0**, `gate: PASS (fast, 14,0s)` |
 
 Três leituras que decidem o resto:

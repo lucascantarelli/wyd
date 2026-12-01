@@ -17,7 +17,7 @@ Número do GitHub que não tem fonte local (abertas/fechadas, board) não é med
 API e o texto declara a leitura. O que o gate mede é o inventário planejado e sua citação.
 
 Uso:
-    python -m gate check issues --root ..   # a partir de wyd-docs/
+    uv run --project wyd-ops wyd-ops gate check issues --root .
 """
 
 from __future__ import annotations

@@ -40,7 +40,7 @@ frase e marca de registro histórico (`naquele momento`, `medição de`, `era`).
 marca tem de bater com o dono; divergência reprova com `arquivo:linha`.
 
 Uso:
-    python -m gate check hoje --root .. --details   # a partir de wyd-docs/
+    uv run --project wyd-ops wyd-ops gate check hoje --root . --details
 
 Exit 0 quando tudo bate, 1 em divergência e 2 quando o dono não é legível.
 """

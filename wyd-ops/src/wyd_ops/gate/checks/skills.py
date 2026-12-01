@@ -68,7 +68,7 @@ propriedade do bloco de skills.
 Falha (exit 1) listando `arquivo:linha: motivo`; exit 2 quando a pasta de planejamento não existe.
 
 Uso:
-    python -m gate check skills --root ..   # a partir de wyd-docs/
+    uv run --project wyd-ops wyd-ops gate check skills --root .
 """
 
 from __future__ import annotations

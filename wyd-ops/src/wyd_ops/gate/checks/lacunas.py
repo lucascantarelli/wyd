@@ -41,7 +41,7 @@ ou seção datada isenta; data em outra frase do bloco não isenta. Recorte que 
 vizinhos, lacunas de captura, contagem de issues) fica fora.
 
 Uso:
-    python -m gate check lacunas --root ..   # a partir de wyd-docs/
+    uv run --project wyd-ops wyd-ops gate check lacunas --root .
 
 Sai com 0 quando placar e evidências fecham, 1 quando algo diverge (imprime `arquivo:linha` e o
 motivo) e 2 quando não há registro para medir.
@@ -350,6 +350,13 @@ EXTERNAS_LACUNAS = re.compile(r"(\d+)\*{0,2}\s+lacunas\s+externas?", re.IGNORECA
 EXTERNAS_AS = re.compile(r"\b(?:as|os)\s+(\d+)\*{0,2}\s+externas?\b", re.IGNORECASE)
 EXTERNAS_BARE = re.compile(r"(\d+)\*{0,2}\s+externas?\b", re.IGNORECASE)
 SOMA_CURTA = re.compile(r"\b0\s*/\s*0\s*/\s*(\d+)\s*/\s*(\d+)\b")
+# As dez formas conferidas na prosa exigem uma destas palavras (ou a barra do atalho
+# `0/0/F/E`): linha sem nenhuma delas não tem citação possível. Sem esta poda, página que
+# menciona o `wyd-db` pagava dez regexes em cada linha para nada.
+LINHA_DE_CENSO = re.compile(r"lacun|fechad|extern|abert|/", re.IGNORECASE)
+# Toda forma confere um número: o dígito é procurado pelo motor de regex (C), não por um
+# laço `any(c.isdigit())` (Python) sobre cada caractere de 52 mil linhas.
+DIGITO = re.compile(r"\d")
 MARCADOR_HISTORICO = re.compile(
     r"naquele|naquela|na medição|antes|após|continuaram|continuavam|seguiam|\bera\b",
     re.IGNORECASE,
@@ -453,8 +460,7 @@ def _confere_citacoes_wyd_db(root: Path, problemas: list[str]) -> tuple[int, int
                 continue
             if "/wyd-db/" not in rel and "wyd-db" not in linha:
                 continue
-            # Toda regex abaixo captura um número: linha sem dígito não tem citação a conferir.
-            if not any(caractere.isdigit() for caractere in linha):
+            if not LINHA_DE_CENSO.search(linha) or not DIGITO.search(linha):
                 continue
             data_secao = _texto.data_da_secao(pilha)
             for achado in TOTAL_AS.finditer(linha):
@@ -590,7 +596,16 @@ def _confere_somas(
     total = fechadas + bloqueadas
     for caminho in paginas_publicadas(_ws()):
         rel = caminho.relative_to(root).as_posix()
-        for numero, linha in enumerate(_ws().read(caminho, errors="ignore").splitlines(), start=1):
+        texto = _ws().read(caminho, errors="ignore")
+        # As três formas abaixo são tabela (`|`) ou soma (`=`): página sem nenhum dos dois
+        # não tem o que conferir, e `splitlines()` de 656 páginas é custo sem retorno.
+        if "|" not in texto and "=" not in texto:
+            continue
+        for numero, linha in enumerate(texto.splitlines(), start=1):
+            # Mesma razão, linha a linha: `PALAVRAS_SOMA.sub` e `SOMA_QUATRO` em toda a prosa
+            # eram a maior parte da duração do domínio.
+            if "|" not in linha and "=" not in linha:
+                continue
             achado = TABELA_TOTAL.match(linha)
             if achado:
                 t, a, p, f, e = (int(g) for g in achado.groups())
@@ -927,7 +942,12 @@ def verificar(root: Path) -> tuple[int, int, int, list[str], int, list[str]]:
 
     # Placar publicado: toda citação tem de coincidir com a medição.
     for caminho in paginas_publicadas(_ws()):
-        for numero, linha in enumerate(_ws().read(caminho, errors="ignore").splitlines(), start=1):
+        texto = _ws().read(caminho, errors="ignore")
+        # O placar é a frase literal `lacunas medidas:`: página sem ela não tem linha a
+        # conferir, e a varredura linha a linha de toda página publicada não pagava o custo.
+        if "lacunas medidas:" not in texto:
+            continue
+        for numero, linha in enumerate(texto.splitlines(), start=1):
             for achado in PLACAR_CITADO.finditer(linha):
                 total, f, b = (int(g) for g in achado.groups())
                 if (total, f, b) != (fechadas + bloqueadas, fechadas, bloqueadas):

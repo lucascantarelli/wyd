@@ -175,9 +175,11 @@ jobs:
 
       # A prova do domínio `testes` (`make prova-testes`) perturba cada citação real e
       # exige que o check reprove. Ficava só à mão e podia envelhecer calada. Cabe
-      # aqui porque o ambiente já está sincronizado acima e a prova custa segundos
-      # (medido em 2026-11-30: 11,7–13,5 s contra o teto de 5 min do job); no
-      # `gate-code` o custo entraria em todo PR sem motivo novo.
+      # aqui porque o `gate-code` agrega este job (`needs: [... scripts ...]`): o custo
+      # já entra em todo PR de qualquer forma, então o lugar certo é onde o ambiente
+      # está pronto — a prova custa segundos dentro do teto de 5 min do job (medido em
+      # 2026-11-30: 11,7–13,5 s) e reaproveita o `uv sync --frozen` dos passos acima,
+      # sem sincronização própria.
       - name: Prova do domínio `testes`
         shell: bash
         run: uv run --project wyd-ops --frozen wyd-ops gate prova --root .
