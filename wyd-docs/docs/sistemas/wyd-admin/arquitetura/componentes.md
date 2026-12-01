@@ -1,104 +1,141 @@
 > Pergunta: "quais unidades de código o `wyd-admin` tem, qual é a API de cada uma e o que ela não pode violar?"
 > Público: Desenvolvedor do `wyd-admin`
 > Dono: equipe do wyd-admin
-> Base: [contrato C4](contrato-c4.md); `ações` (`planejamento-1.0.0/wyd-admin/docs/specs/acoes.md`); `src/migrate/spec.md` (padrão de módulo do `wyd-db`)
-> Revisado em: 2026-11-21
+> Base: [contrato C4](contrato-c4.md); `ações` (`planejamento-1.0.0/wyd-admin/docs/specs/acoes.md`); `crates/wyd-admin/` (medido em 2026-12-01)
+> Revisado em: 2026-12-01
 
-**Estado:** proposto (2026-11-21). Nenhum arquivo `.rs` existe.
+**Estado:** proposto (2026-11-21; árvore real medida em 2026-12-01). O crate tem 33 arquivos `.rs`,
+107 testes de lib e seis alvos PostgreSQL; as 11 rotas de ação e as três utilitárias são atendidas.
 
 ## `http`
 
-- **Responsabilidade:** rotear, ler cabeçalhos, validar corpo, mapear resultado e erro para HTTP.
-- **API:** `Router` com uma função por rota; `RequestContext { staff_person_id, trace_id, idempotency_key }`.
-- **Invariantes:** nenhuma rota toca o banco antes de validar cabeçalho e corpo; todo erro sai no
-  envelope de §3 do contrato; nenhum `SQLSTATE` cru na resposta.
-- **Depende de:** `auth`, `acoes`.
-- **Testes:** contrato de cada rota (200/4xx), cabeçalho ausente, corpo inválido.
-- **Risco de alteração:** alto — mudar rota ou envelope quebra o BFF.
+- **Responsabilidade:** ler a requisição HTTP/1.1, autenticar, validar cabeçalho e corpo, chamar a ação
+  e serializar [`Resposta`] com status, corpo JSON e cabeçalhos.
+- **API:** `Resposta::{nova, com_cabecalho, repetida, para_wire}`; `avaliar*` para os testes de contrato;
+  `avaliar_com_banco` e `avaliar_com_banco_e_controle` para o caminho de produção; `servir_com_banco_e_controle`
+  para o listener. Os submódulos `canal`, `controle`, `economia` e `mercado` cuidam das rotas da sua
+  responsabilidade, sem um roteador de framework.
+- **Invariantes:** `/health` não toca no banco; `/ready` faz `SELECT` real; rota de mutação não abre
+  transação antes de validar cabeçalho e corpo; todo erro sai no envelope do C4, sem `SQLSTATE` nem PII;
+  `Idempotency-Replayed: true` só aparece em replay.
+- **Depende de:** `auth`, `acoes`, `banco`, `idempotencia` e `server`.
+- **Testes:** unitários de `http`, contrato em memória e os seis alvos PostgreSQL.
+- **Risco de alteração:** alto — mudar rota, envelope ou cabeçalho quebra o BFF.
 
 ## `auth`
 
-- **Responsabilidade:** validar token de serviço e extrair o staff; checar papel mínimo por rota.
-- **API:** `authenticate(headers) -> Staff { person_id, role }`; `require_role(role, mínimo)`.
-- **Invariantes:** `X-Staff-Person-Id` sem token válido é `401`; papel insuficiente é `403`; o papel
-  nunca vem do corpo.
-- **Depende de:** configuração de segredo — `LAC-ADM-04` decidida em 2026-11-22 (token de serviço por
-  ambiente, dois valores aceitos na rotação).
-- **Testes:** token inválido, papel `member`, persona de outro ambiente.
-- **Risco:** alto — é a única barreira entre o portal e a escrita em `game`.
+- **Responsabilidade:** validar o token de serviço, comparar em tempo constante e resolver o papel
+  mínimo; extrair `X-Trace-Id`.
+- **API:** `ConfigAuth::{new, com_token, verificar, verificar_papel}`; `Papel` (`Admin > Moderator >
+  Member`); `extrair_trace_id`.
+- **Invariantes:** sem token ou token inválido é `401`; papel insuficiente é `403`; o papel e o staff
+  nunca vêm do corpo; dois tokens são aceitos durante a rotação.
+- **Depende de:** configuração de ambiente do composition root.
+- **Testes:** token ausente/inválido, `member` em rota de `admin`, rotação com dois tokens e
+  `X-Trace-Id` ausente.
+- **Risco:** alto — é a barreira entre o portal e a escrita em `game`.
 
 ## `idempotencia`
 
-- **Responsabilidade:** registrar a chave, detectar replay/conflito e devolver a resposta gravada.
-- **API:** `begin(key, caller, route, body_hash)`, `complete(status, body)`, `fail(code)`.
+- **Responsabilidade:** validar a chave, canonicalizar o JSON, calcular SHA-256 e manter o registro de
+  referência em memória para os testes de contrato.
+- **API:** `chave_valida`, `ContextoIdempotencia::novo`, `RegistroIdempotencia::{begin, complete, fail,
+  consultar}`, `hash_canonico`/`sha256_hex` e `mapear_erro`.
 - **Invariantes:** a chave é única por `(chamador, método, rota-modelo, chave)`; corpo diferente é
-  `409`; `completed` devolve exatamente o corpo original; registro e ação commitam juntos.
-- **Depende de:** `banco` e do armazenamento de idempotência (`ops.idempotency_record`, `0033`).
-- **Testes:** repetição, concorrência de duas requisições com a mesma chave, corpo divergente.
+  `409`; `completed` devolve o corpo gravado; `failed` pode ser retomado; o registro de produção é o
+  SQL de `banco`, não o mapa em memória.
+- **Depende de:** nenhum módulo de negócio; o adapter SQL usa o contexto e o hash puros.
+- **Testes:** repetição, corpo divergente, consulta por chave, chave malformada e concorrência no alvo
+  PostgreSQL.
 - **Risco:** alto — sem isso, retry do portal duplica lançamento.
 
 ## `acoes`
 
-- **Responsabilidade:** executar as sete ações de staff e as quatro de custódia do mercado (§4 do
-  contrato), cada uma em uma transação.
-- **API:** um executor por ação, todos com `execute(ctx, body) -> Response`.
-- **Invariantes:** conferência otimista obrigatória em carteira, preço e custódia; `account_ledger`
-  sempre que a carteira muda; auditoria na mesma transação; `DELETE` proibido, com a exceção única da
-  custódia — a linha de `character_item` sai e a instância entra em `market_escrow` na mesma transação.
-- **Depende de:** `banco`, `idempotencia` e `server` (kick/broadcast pelo elo de `LAC-ADM-03`,
-  decidido em 2026-11-22).
-- **Testes:** integração por ação, rollback forçado, concorrência.
+- **Responsabilidade:** validar o domínio de cada ação e manter os dublês de referência usados pelos
+  testes de contrato.
+- **API:** um módulo por ação — `moderacao`, `carteira`, `canal`, `economia`, `controle` e `mercado` —,
+  cada um com seu corpo, erro tipado e funções puras de validação.
+- **Invariantes:** nenhum campo `expected_*` é ignorado; faixa, papel, motivo e estado são validados
+  antes do SQL; a custódia move o item em uma única transação; a ação não escreve em `portal`.
+- **Depende de:** `banco` para persistir e `server` para kick/broadcast.
+- **Testes:** casos felizes, entrada inválida, alvo ausente, replay, concorrência e efeitos no banco.
 - **Risco:** alto — é onde a regra de escrita vive.
 
 ## `banco`
 
-- **Responsabilidade:** pool, transação, `search_path` fechado e SQL nomeado.
-- **API:** `tx(|conn| …)`; consultas por nome; nenhum SQL montado por string de entrada.
-- **Invariantes:** uma transação por requisição; papel próprio (`LAC-ADM-01`); sem `USAGE` em
-  `portal`; timeout de 2 s.
-- **Depende de:** `wyd-db` (papel e `GRANT`).
-- **Testes:** papel sem `INSERT` falha; transação não vaza conexão.
-- **Risco:** médio — pool mal dimensionado derruba o portal por timeout.
+- **Responsabilidade:** pool, preflight de papel, transação padrão e repositórios SQL de cada ação.
+- **API:** `Banco::{conectar, com_pool, pool, verificar_papel, pronto, moderar, consultar_acao}`;
+  `abrir_transacao_padrao` (privado do módulo); pedidos e resultados por ação em `banco::{canal,
+  carteira, controle, economia, mercado}`.
+- **Invariantes:** um pool por processo com 10 conexões; `READ COMMITTED`; `statement_timeout` de 2 s;
+  `lock_timeout` de 1,5 s; deadline de 2 s no processo; `current_user = 'wyd_admin'`; toda escrita e
+  `ops.audit_log` commitam juntos; nenhum `DELETE` fora da custódia.
+- **Depende de:** `wyd-db` (série, papel e `GRANT`) e `acoes` (corpo já validado).
+- **Testes:** os seis alvos PostgreSQL, incluindo rollback, privilégio e reinício do processo.
+- **Risco:** médio — pool ou transação mal dimensionados derrubam o portal por timeout.
 
 ## `server`
 
-- **Responsabilidade:** cliente do canal de controle do `wyd-server` (kick, broadcast).
-- **API:** `kick(session_id)`, `broadcast(scope, message)`, com prazo de 1,5 s.
-- **Invariantes:** sem ack não há escrita em `game.session`; timeout não é sucesso.
-- **Depende de:** contrato de controle de `LAC-ADM-03`, decidido em 2026-11-22 (HTTP interno síncrono
-  com ack — [autenticação e controle](autenticacao-e-controle.md) §3).
-- **Testes:** dublê que não responde, ack atrasado, ack duplicado.
-- **Risco:** alto — o endpoint do processo do jogo não está implementado (`wyd-server` tem plano e
-esqueleto desde 2026-11-29); o cliente é escrito contra o contrato decidido e testado com dublê, nunca
-  “aproximado”.
+- **Responsabilidade:** cliente HTTP do canal de controle do `wyd-server` para kick e broadcast.
+- **API:** `ConfigControle::{do_ambiente, de_texto, destino, destinos}`, `ClienteControle::{novo,
+  indisponivel}` e a trait `CanalControle::{kick, broadcast}`; prazo de 1,5 s.
+- **Invariantes:** sem ack `200 {delivered_to}` não há escrita local; `broadcast` para todos soma os
+  processos e falha se qualquer um não responder; token nunca é impresso; URL malformada é fatal no
+  boot.
+- **Depende de:** contrato de `LAC-ADM-03`; o endpoint real é obrigação do plano do `wyd-server`.
+- **Testes:** servidor HTTP local, corpo e `Authorization`, soma de `delivered_to`, timeout e ausência
+  de destino.
+- **Risco:** alto — o processo do jogo ainda não oferece o endpoint; o cliente é provado com dublê.
 
 ## `observabilidade`
 
-- **Responsabilidade:** log estruturado, `trace_id` e métricas de ação.
-- **API:** `log_action(ctx, action, outcome, duration_ms)`.
-- **Invariantes:** sem corpo sensível, sem PII, sem segredo; `trace_id` sempre presente.
+- **Responsabilidade:** emitir uma linha JSON por ação, sem corpo, nota, mensagem, token ou PII.
+- **API:** `Evento::da_resposta`, `Evento::para_linha` e `Evento::emitir`; `Resultado` distingue
+  `success`, `replay` e `error`.
+- **Invariantes:** chaves fixas (`event`, `service`, `trace_id`, `action`, `route`, `outcome`, `status`,
+  `audit_id`); `audit_id` é extraído da resposta, não do corpo da requisição; `/health` e `/ready` não
+  geram evento.
 - **Depende de:** nenhum módulo de negócio.
-- **Testes:** captura de log em teste de contrato.
+- **Testes:** serialização, replay, erro e resposta sem JSON.
 - **Risco:** baixo — mas log com PII é incidente, não bug cosmético.
+
+## `contrato`
+
+- **Responsabilidade:** concentrar testes de contrato em memória por área (`auth`, `idempotencia`,
+  `moderacao`, `saude`). Não é código de produção.
+- **API:** nenhuma exportada em runtime; os módulos existem sob `#[cfg(test)]`.
+- **Invariantes:** os testes usam os mesmos avaliadores e tipos do caminho HTTP, sem duplicar o
+  contrato; não substituem os alvos PostgreSQL.
+- **Depende de:** `http`, `auth`, `idempotencia` e `acoes`.
+- **Testes:** 107 unitários da lib, somando estes e os testes inline dos demais módulos.
+- **Risco:** baixo.
 
 ## Árvore de código e de teste
 
-O crate `crates/wyd-admin` existe como esqueleto (`Cargo.toml` e módulos reservados), mas nenhum dos
-alvos de teste desta árvore (`contrato.rs`, `acoes.rs`, `idempotencia.rs`, `papel.rs` entre outros) tem
-arquivo (medido em 2026-11-29).
+Medida em 2026-12-01: 33 arquivos `.rs` em `src/`, 8.776 linhas; seis arquivos em `tests/`, 4.314
+linhas; 76 cenários PostgreSQL.
 
 ```text
 src/
-├── main.rs          # composition root: config, pool, router
-├── http/            # rotas, validação, erro
-├── auth/            # token de serviço e papel
-├── idempotencia/    # chave, replay, conflito
-├── acoes/           # um executor por ação
-├── banco/           # pool, transação, SQL
-└── server/          # cliente do wyd-server
+├── main.rs              # composition root: DSN, pool, controle, listener
+├── lib.rs               # módulos públicos e documentação da fronteira
+├── http/                # requisição, respostas e rotas; submodulos por ação
+├── auth/                # token de serviço, papel e trace_id
+├── idempotencia/        # chave, hash canônico e registro de referência
+├── acoes/               # validação e dublês por ação
+├── banco/               # pool, transação e SQL por ação
+├── server/              # cliente do canal de controle do wyd-server
+├── observabilidade.rs   # evento JSON por ação
+└── contrato/            # testes de contrato em memória (cfg(test))
 tests/
-├── contrato.rs      # HTTP por rota
-├── acoes.rs         # integração por ação e rollback
-├── idempotencia.rs  # replay e concorrência
-└── papel.rs         # 401/403 e GRANT
+├── integracao_pg.rs     # conta/carteira, idempotência e auditoria (23)
+├── custodia.rs          # mercado e item em um lugar só (11)
+├── canais.rs            # configuração de canal (10)
+├── economia.rs          # imposto e preço (16)
+├── kick_broadcast.rs    # controle e ack (12)
+└── auditoria.rs         # audit_id e replay (4)
 ```
+
+Os alvos `contrato.rs`, `acoes.rs`, `idempotencia.rs` e `papel.rs` que o plano original previa não
+existem como arquivos separados: a cobertura equivalente está nos módulos `src/contrato/*` e nos seis
+alvos acima. Criar arquivo novo só se uma capacidade deixar de ser provada por esses alvos.

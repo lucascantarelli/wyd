@@ -4,9 +4,9 @@
 > Público: Produto, arquitetura, desenvolvimento e agentes
 > Dono: arquitetura (consolidação) — cada item tem dono próprio citado
 > Base: missão "Fechar todo o planejamento do projeto"; `AGENTS.md`; `planejamento-1.0.0/wyd-ops/auditoria-de-organizacao.md`
-> Revisado em: 2026-11-29
+> Revisado em: 2026-12-01
 
-**Estado:** **parcial** (2026-11-26). Relatório consolidado do planejamento; não substitui os documentos donos. O planejamento **não está fechado**: quatro itens da §2 seguem `Parcial`, um segue `Contínuo` e dois são `N/A`; o mapeamento do GitHub e a verificação automatizada de skills fecharam em 2026-11-26 (§14). O que falta deixou de ser pergunta de desenho: é execução, implementação ou terceiro. A lista está na §9.
+**Estado:** **parcial** (2026-11-26; medições de código e GitHub atualizadas em 2026-12-01). Relatório consolidado do planejamento; não substitui os documentos donos. O planejamento **não está fechado**: quatro itens da §2 seguem `Parcial`, um segue `Contínuo` e dois são `N/A`; o mapeamento do GitHub e a verificação automatizada de skills fecharam em 2026-11-26 (§14). O que falta deixou de ser pergunta de desenho: é execução, implementação ou terceiro. A lista está na §9.
 
 ## 1. Legenda
 
@@ -19,17 +19,17 @@
 
 | # | Item da missão | Estado | Evidência |
 |---|---|---|---|
-| 1 | Análise dos achados da revisão anterior | Feito | gate verde (`censos: medidas e citações coincidem`); contagens 277 páginas montadas / 519 páginas de documentação (275 publicadas + 244 de planejamento) / 71 aceito / 447 proposto / 0 sem linha |
+| 1 | Análise dos achados da revisão anterior | Feito | gate verde (`censos: medidas e citações coincidem`); contagens 277 páginas montadas / 519 páginas de documentação (275 publicadas + 244 de planejamento) / 77 aceito / 441 proposto / 0 sem linha |
 | 2 | Planejar todos os gaps | Feito | `lacunas.md` por sistema; `wyd-ops/auditoria-de-organizacao.md` |
 | 3 | Estrutura de pastas com `.gitkeep` (todo o projeto) | Feito | `planejamento-1.0.0/*/src/.gitkeep`, `*/tests/.gitkeep` (12 sistemas); `crates/*/` (`.gitkeep`); `wyd-client/files/` (ignorado); `.agents/prompts/` e `.agents/skills/` (as do `wyd-db` migraram para cá); mapa em `wyd-ops/docs/estrutura-de-pastas-e-modulos.md` |
 | 4 | Documentação detalhada por módulo | Feito | `docs/arquitetura/componentes.md` em 12 sistemas (o `wyd-db` usa `componentes-c4.md`) + `docs/modulos.md` em 6 sistemas; os 7 restantes usam `componentes.md` como documento de módulo, sem duplicar `modulos.md` |
 | 5 | Docs organizados, limpos, padronizados, sem redundância | Feito | gate valida links/âncoras/censos; o gate de links (`wyd-ops/src/wyd_ops/gate/checks/links.py`) confere link, âncora e navegação lateral das **277 páginas montadas**; não publica razão de alcançáveis, então esta célula não afirma percentual; índice local de ADR alinhado ao estado `aceito` |
-| 6 | Projeto organizado e mapeado no GitHub | Feito | `.github/ISSUE_TEMPLATE/*`, `pull_request_template.md`, workflows; **122 issues** no repositório (40 `WYDDB`, 62 fatias — a #230 inclusive —, 10 lacunas e 10 `ADM` #208–#217) e **121 itens** no board `WYD 1.0.0` nº 10 — a #230 ainda não foi importada —, com 5 views e todos os campos `Sistema`/`Status`/`Fase`/`Prioridade`/`Marco`; prova na §14 |
+| 6 | Projeto organizado e mapeado no GitHub | Feito | `.github/ISSUE_TEMPLATE/*`, `pull_request_template.md`, workflows; **122 issues mapeadas** (40 `WYDDB` + 62 fatias + 10 lacunas + 10 `ADM`) e **122 itens** no board `WYD 1.0.0` nº 10 (27 Done, 85 Backlog, 10 Bloqueado); a API conta 96 abertas e 28 fechadas, incluindo as tarefas operacionais #260 e #262, com 5 views e os campos `Sistema`/`Status`/`Fase`/`Prioridade`/`Marco`; as 10 `ADM` #208–#217 estão fechadas; prova na §14 e contagem de 2026-12-01 |
 | 7 | Padronização de issues (incl. skills a carregar) | Feito | `skill_principal` obrigatória em lista fechada de 14 skills nos 4 templates; `skills_complementares` opcional na mesma lista; `executar-issue` unifica a implementação e a entrega; a igualdade entre a §3 do template e os formulários é conferida pelo gate `skills` |
 | 8 | Uso das skills pelo agente | Feito (processo) | `.agents/skills/` (30: 7 comuns + 23 de sistema) é a fonte única; o cloud guarda só as 12 skills genéricas que não existem no repositório (`ia-e-skills.md` §4.6, 2026-11-29); `ia-e-skills.md` §4 documenta carga, memória e registro; `executar-issue` cobre o ciclo completo |
 | 9 | Planejar skills/docs/testes/código/integração/deploy/monitoramento/segurança | Feito | `plano-de-testes.md` nos 13 sistemas e `componentes.md` em 12 (o `wyd-db` usa `componentes-c4.md`); todos os 13 planos declaram CI, cobertura e monitoramento; `wyd-ops` cobre deploy/segurança; `ia-e-skills.md` |
-| 10 | Padrões de qualidade de código/testes/boas práticas/docs/segurança/monitoramento/deploy | Feito | documentado em `plano-de-testes.md` de 13 sistemas e `componentes.md` em 12 sistemas (o `wyd-db` usa `componentes-c4.md`); código inicial em `wyd-db`, `wyd-launcher` e `wyd-ops-signer`, além dos esqueletos com `/health` e `/ready` de `wyd-server` e `wyd-admin` |
-| 11 | Todos os testes implementados, documentados e funcionando | Parcial | `wyd-db`: 36 testes de integração (23 de sistema + 13 de contrato, medidos em 2026-11-29) e 63 na lib (2026-11-27); `wyd-launcher`: 57 testes verdes; `wyd-admin`: 4 e `wyd-server`: 5 unitários; `wyd-ops-signer`: 7 (4 lib + 3 bin); os 5 esqueletos restantes (`protocol`, `net`, `core`, `sim`, `bots`) têm 0. A medição anterior de 19 testes locais (2026-11-25: 13 em `sistema_pg.rs` + 6 em `src/dsn.rs`) fica no histórico |
+| 10 | Padrões de qualidade de código/testes/boas práticas/docs/segurança/monitoramento/deploy | Feito | documentado em `plano-de-testes.md` de 13 sistemas e `componentes.md` em 12 sistemas (o `wyd-db` usa `componentes-c4.md`); código com comportamento em `wyd-db`, `wyd-launcher`, `wyd-ops-signer` e `wyd-admin`; `wyd-server` segue esqueleto com `/health` e `/ready` |
+| 11 | Todos os testes implementados, documentados e funcionando | Parcial | `wyd-db`: 36 testes de integração (23 de sistema + 13 de contrato, medidos em 2026-11-29) e 63 na lib (2026-11-27); `wyd-launcher`: 57 testes verdes; `wyd-admin`: **107 na lib + 76 cenários PostgreSQL** em 6 alvos (2026-12-01, cobertura 87,73%); `wyd-server`: 5 unitários; `wyd-ops-signer`: 7 (4 lib + 3 bin); os 5 esqueletos restantes (`protocol`, `net`, `core`, `sim`, `bots`) têm 0. A medição anterior de 19 testes locais (2026-11-25) fica no histórico |
 | 12 | SOLID, design patterns, clean code, arquitetura | Parcial | documentado (componentes, contratos); há código inicial em `wyd-db`, `wyd-launcher`, `wyd-ops-signer`, `wyd-server` e `wyd-admin`, mas ainda não há código de domínio suficiente para validar os padrões em todos os sistemas |
 | 13 | Padrões de testes, fixtures, mocks, stubs, CI, cobertura | Parcial (F0+F1) | `plano-de-testes.md` de 13 sistemas; CI de código, banco e docs implementado em F0+F1 (2026-11-26), cobertura informativa no `wyd-db` e bloqueante no `wyd-launcher` desde 2026-11-27, com retenção de 7 dias; E2E e observabilidade na F4 |
 | 14 | Boas práticas GitHub Actions, pipelines/workflows complexos, CI/CD, monitoramento | Parcial (F0+F1) | `ci.yml` (matriz por crate, service containers PG17, Buildx/GHCR publicado e actionlint), `pages.yml`, `code-stable.yml` (executado), `images.yml`, `issue-status.yml` e `release.yml`; prova real no PR #205 e runs de 2026-11-26; Slack e métricas na F4; deploy na F3 |
@@ -43,7 +43,7 @@
 | 22 | Decisões documentadas, justificadas e aprovadas | Feito | 12 decisões respondidas em 2026-11-25; O4/O5 formalizadas em `ADR-OPS-0011`, `ADR-OPS-0007` revisado e `ADR-OPS-0012` criada em 2026-11-26 |
 | 23 | Funcionalidades do cliente mapeadas e documentadas | Feito | `wyd-client/docs/specs/mapa-de-funcionalidades.md` + inventário |
 | 24 | Sistemas de jogo funcionando (guerras, mobs, …) | N/A (planejamento) | `wyd-core/docs/specs/catalogo-funcional.md` (mapa de fronteira) |
-| 25 | Documentação de planejamento organizada, números reais, indexada | Feito | gate verde; 277 páginas montadas / 519 páginas de documentação (275 publicadas + 244 de planejamento) / 71 aceito / 447 proposto / 0 sem linha de estado; link, âncora e navegação conferidos em todas as páginas montadas |
+| 25 | Documentação de planejamento organizada, números reais, indexada | Feito | gate verde; 277 páginas montadas / 519 páginas de documentação (275 publicadas + 244 de planejamento) / 77 aceito / 441 proposto / 0 sem linha de estado; link, âncora e navegação conferidos em todas as páginas montadas |
 | 26 | Skills do agente funcionando, documentadas, testadas, aprovadas | Feito | documentadas em `ia-e-skills.md` e no inventário; `test_skill_contract.py` confere a lista do gate, os quatro formulários, o frontmatter de toda skill em disco e a ausência de duplicata; verde em 2026-11-29 |
 | 27 | Documentação atualizada, coerente, sem duplicidade/redundância/erros | Feito (gate) | gate de links/âncoras/censos verde; `componentes.md` é o documento de módulo dos sistemas sem `modulos.md`, sem página duplicada |
 | 28 | Documentação rigorosamente padronizada | Feito (gate) | cabeçalho de 5 linhas, `Estado` com data, links relativos e ADR local `aceito`; gate reprova link, âncora, navegação e sintaxe |
@@ -54,7 +54,7 @@
 | Sistema | D-04 | Roadmap com DoD | RF/RNF | Lacunas abertas |
 |---|---|---|---|---|
 | wyd-db | fechado | sim (40 páginas `WYDDB-nnn`) | (piloto) | várias (ver lacunas.md) |
-| wyd-admin | fechado | sim (10 fatias) | sim | 0 |
+| wyd-admin | fechado | sim (10 fatias entregues, #208–#217) | sim | 0 |
 | wyd-portal | fechado | sim (12 fatias; F0–F11) | 33 RF | 0 (9 fechadas) |
 | wyd-protocol | fechado | sim (10 fatias; fases) | 6 RF | 2 captura |
 | wyd-net | fechado | sim (5 fatias; F0–F4) | 8 RF | 1 medição |
@@ -107,9 +107,12 @@ Skill a carregar em cada item (AGENTS.md §5): `planejar-sistema` (abrir/fechar 
 2026-11-25 mediu 0 manifestos em net/server/bots e 0 listeners), `LCLI-05` (direitos) e as
 perguntas consolidadas em `docs/lacunas.md` §4.
 
-1. **Executar as fatias do GitHub** — o mapeamento está fechado: 122 issues e 121 itens no board
-   `WYD 1.0.0` (a #230, aberta em 2026-11-27, não foi importada), com as 10 `ADM` criadas em 2026-11-26. O que resta é executar as fatias na ordem
-   de D-06, não criar mais estrutura. Skill: `planejar-sistema`; `writing-plans` antes de tocar código.
+1. **Executar as fatias do GitHub** — o mapeamento está fechado: 122 issues mapeadas e 122 itens no board
+   `WYD 1.0.0` (2026-12-01: a API conta 96 abertas e 28 fechadas, incluindo #260 e #262 fora do
+   inventário; 27 Done, 85 Backlog, 10 Bloqueado). As 10 `ADM`
+   foram entregues; a próxima pendência da fase 1 do admin é a consolidação documental #262. O que
+   resta nas demais frentes é executar as fatias na ordem de D-06, não criar mais estrutura. Skill:
+   `planejar-sistema`; `writing-plans` antes de tocar código.
 2. **Segredos e deploy** — valores de DSN/tokens só via secret do GitHub ou `.env` local; nunca em
    chat. Deploy/release/push exigem pedido explícito. Skill: `planejar-sistema`.
 3. **Imagem do site** — o então `docs-image` (hoje o job `imagem-docs` do `ci.yml`) publicou em `develop` em 2026-11-26 (run `45827609542`), com `:SHA`/`:develop`/`:latest`, provenance/SBOM e smoke 200; `make rollback` foi provado com duas tags publicadas. Restam runtime nginx e produção (ver `wyd-ops/plano-imagem-e-compose-do-site.md`). Skill: `planejar-sistema`.
@@ -150,7 +153,7 @@ perguntas consolidadas em `docs/lacunas.md` §4.
 
 **Placar do ledger, medido:** lacunas medidas: 121 = 110 fechadas + 11 bloqueadas — a conta é a das tabelas de `lacunas.md`, deduplicada por id e conferida por `wyd-ops/src/wyd_ops/gate/checks/lacunas.py` no gate; `LCLI-02` fechou em 2026-11-25 com lista medida, manifesto e verificador, e as 11 bloqueadas são `LPRT-03`, `LPRT-06`, `LCLI-03`, `LCLI-05`, `LCLI-06`, `LCLI-07`, `LNET-01`, `LBOT-03`, `A11`, `A20` e `M21` (registro em `wyd-db/lacunas.md` e `wyd-db/pendencias-de-fechamento.md`).
 
-**O que continua aberto:** `LPRT-03`/`LPRT-06` **bloqueadas por artefato inexistente** (sem `ECAP`/`PEER-A1`), `LNET-01`/`LBOT-03` autorizados com execução pendente, `LCLI-05` aguardando o titular, `LCLI-03` aguardando o operador e as capturas, `A11` na mesma janela de captura e `A20`/`M21` externas — o mapa está em `wyd-ops/auditoria-de-organizacao.md` §8; `LCLI-02` fechou em 2026-11-25 com lista, manifesto e verificador. As decisões de dono têm resposta: `OPS-03.1`–`OPS-03.5` aprovadas e formalizadas (`ADR-OPS-0011` e `ADR-OPS-0007` revisado), `D-06` = A, `Q-SERIE-1` = B implementada, `OPS-05` **fechada em 2026-11-26** (o board ficou com 121 itens; hoje são 122 issues, com a #230 fora) e `OPS-04` adiada. `Q-SEP-1` = A′ foi decidida e aplicada; não resta escolha de desenho em aberto. A pauta canônica é `wyd-ops/docs/pauta-de-decisoes-pendentes.md`; o estado fica em `wyd-ops/docs/lacunas.md` §4.
+**O que continua aberto:** `LPRT-03`/`LPRT-06` **bloqueadas por artefato inexistente** (sem `ECAP`/`PEER-A1`), `LNET-01`/`LBOT-03` autorizados com execução pendente, `LCLI-05` aguardando o titular, `LCLI-03` aguardando o operador e as capturas, `A11` na mesma janela de captura e `A20`/`M21` externas — o mapa está em `wyd-ops/auditoria-de-organizacao.md` §8; `LCLI-02` fechou em 2026-11-25 com lista, manifesto e verificador. As decisões de dono têm resposta: `OPS-03.1`–`OPS-03.5` aprovadas e formalizadas (`ADR-OPS-0011` e `ADR-OPS-0007` revisado), `D-06` = A, `Q-SERIE-1` = B implementada, `OPS-05` **fechada em 2026-11-26** (o board ficou com 121 itens em 2026-11-26; em 2026-12-01 são 122 issues mapeadas e 122 itens no board, com 96 abertas e 28 fechadas na API) e `OPS-04` adiada. `Q-SEP-1` = A′ foi decidida e aplicada; não resta escolha de desenho em aberto. A pauta canônica é `wyd-ops/docs/pauta-de-decisoes-pendentes.md`; o estado fica em `wyd-ops/docs/lacunas.md` §4.
 
 ## Issues padronizadas por página (2026-11-25; padrão único em 2026-11-26)
 
@@ -160,12 +163,12 @@ e 10 páginas `ADM-nn` no `wyd-admin` —, cada uma com cabeçalho de 5 linhas, 
 (`skill_principal` + `skills_complementares`) na lista fechada de quatorze skills do
 `template-de-issue.md` §3. O inventário por sistema e a regra de numeração estão em
 `wyd-ops/docs/github-mapping.md` §7; os índices locais são o `docs/roadmap/index.md` de cada sistema
-(no `wyd-portal`, o `roadmap.md`). No GitHub existem **122** issues: as **40** `WYDDB-nnn`, as **62**
-fatias (#129–#189 e a `WYDCLI-F3`,
+(no `wyd-portal`, o `roadmap.md`). O inventário mapeia **122** issues: as **40** `WYDDB-nnn`, as **62** fatias (#129–#189 e a `WYDCLI-F3`,
 [#230](https://github.com/lucascantarelli/wyd/issues/230), criada em 2026-11-27), **10** de lacuna
-(#190–#199) e as **10** `ADM-nn` (#208–#217). O board segue com os
-**121** itens de 2026-11-26 e **não** inclui a #230; a prova do lote está na §14 e a divergência está
-registrada em `wyd-ops/docs/github-mapping.md` §7.
+(#190–#199) e as **10** `ADM-nn` (#208–#217, todas fechadas); as tarefas operacionais #260 (camada de
+banco) e #262 (consolidação documental) ficam fora dessa soma. A API conta 96 abertas e 28 fechadas em
+2026-12-01. O board tem **122** itens (27 Done, 85 Backlog, 10 Bloqueado); a prova do lote está na §14 e
+a divergência de inventário está registrada em `wyd-ops/docs/github-mapping.md` §7.
 
 ## 9. Por que o planejamento ainda não está fechado (2026-11-26)
 

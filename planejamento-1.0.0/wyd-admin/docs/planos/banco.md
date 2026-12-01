@@ -1,14 +1,14 @@
 # Camada de banco do `wyd-admin`
 
-> Pergunta: "como o `wyd-admin` conecta, transaciona em 2 s e persiste moderação e idempotência, e o que continua em memória?"
+> Pergunta: "como o `wyd-admin` conecta, transaciona em 2 s e persiste as 11 ações, a idempotência e a auditoria?"
 > Público: desenvolvimento, QA e operação
 > Dono: equipe do `wyd-admin`
 > Base: `docs/arquitetura/contrato-c4.md`; `docs/specs/acoes.md`; `docs/roadmap/WYDADM-03.md`; `docs/roadmap/WYDADM-04.md`; [`0033_ops_idempotency.md`](../../../wyd-db/migrations/0033_ops_idempotency.md); [`0032_admin_grants.md`](../../../wyd-db/migrations/0032_admin_grants.md)
 > Revisado em: 2026-12-01
 
-**Estado:** aceito (2026-12-01) e executado (2026-12-01, issue #260). O módulo `banco`, os
-repositórios SQL, o roteador assíncrono e o alvo `integracao_pg` existem no crate. O que mudou em
-relação ao planejado está marcado abaixo e resumido em §11.
+**Estado:** aceito (2026-12-01) e executado (2026-12-01, issues #260 e #211–#217). O módulo `banco`,
+os repositórios SQL de todas as ações, o roteador assíncrono e os seis alvos PostgreSQL existem no
+crate. O que mudou em relação ao planejado está marcado abaixo e resumido em §11.
 
 ## 1. O que já está pronto e o que passa a ser durável
 
@@ -21,7 +21,7 @@ relação ao planejado está marcado abaixo e resumido em §11.
 | rota de moderação | `http::avaliar_com_banco` é o caminho de produção; o avaliador em memória fica só para contrato | o binário serve a rota com o repositório SQL | envelope, status e códigos do C4 |
 | `GET /actions/{key}` | consulta o registro em memória | consulta a tabela, sem escrever; `failed` devolve `{"state":"failed"}` | `404` para chave nunca executada ou expurgada |
 | `/ready` | recebe um booleano `pronto` | pool + `SELECT` real na tabela de idempotência | `503 ADM_DB_UNAVAILABLE` quando não responde |
-| testes | **55 testes** unitários verdes | **13** cenários de integração contra PG 17, com paridade | nenhum teste antigo removido |
+| testes | **55 testes** unitários verdes na medição da #260 | **107** testes de lib e **76** cenários PostgreSQL em seis alvos | nenhum teste antigo removido; a cobertura de linha é 87,73% |
 
 O que **permanece em memória** é só o dublê de teste: validação pura, hash canônico e os dois
 repositórios de referência. Nenhum deles é durável, e a implementação não pode ligá-los no
@@ -87,12 +87,22 @@ concedidos (`V`, `0032` e `0033`):
 | Tabela | Privilégio de `wyd_admin` | Uso |
 |---|---|---|
 | `game.account_moderation` | `SELECT`, `INSERT`, `UPDATE` | ler com `FOR UPDATE` e fazer o upsert |
+| `game.account_wallet` | `SELECT`, `UPDATE` | travar a carteira e conferir `expected_coin` |
+| `game.account_ledger` | `SELECT`, `INSERT` | gravar uma linha por ajuste de carteira |
+| `game.server_channel` | `SELECT`, `UPDATE` | configuração de canal |
+| `game.session` | `SELECT`, `UPDATE` | liberar sessão depois do ack do kick |
+| `game.city` | `SELECT`, `UPDATE` | imposto da cidade |
+| `game.item_price` | `SELECT`, `UPDATE` | preço de item por NPC |
+| `game.character_item` | `SELECT`, `INSERT`, `DELETE` | única exceção de `DELETE`: mover o item para a custódia |
+| `game.character` | `SELECT` | provar que o personagem pertence à conta |
+| `game.market_escrow` | `SELECT`, `INSERT`, `UPDATE` | custodiar, entregar, devolver e cancelar |
 | `ops.audit_log` | `INSERT`, `SELECT (id)` | `INSERT … RETURNING id` |
 | `ops.idempotency_record` | `SELECT`, `INSERT`, `UPDATE` | reservar, fechar e consultar a chave |
-| `game.account`, `game.character`, `game.*` restantes | conforme `0032` | outras rotas; esta entrega não amplia |
 
-Não há `DELETE` em `account_moderation` nem em `idempotency_record`, e o admin não tem `USAGE` em
-`portal` nem em `content`. `42501` (privilégio ausente) e `08xxx` (conexão) saem como
+Não há `DELETE` em `account_moderation`, `account_wallet`, `account_ledger`, `server_channel`,
+`session`, `city`, `item_price`, `market_escrow` nem em `idempotency_record`; o único `DELETE` é o de
+`character_item` na custódia, na mesma transação que cria a linha de `market_escrow`. O admin não tem
+`USAGE` em `portal` nem em `content`. `42501` (privilégio ausente) e `08xxx` (conexão) saem como
 `503 ADM_DB_UNAVAILABLE`, sem `SQLSTATE` na resposta.
 
 ## 5. Idempotência durável (`ops.idempotency_record`, `0033`)
@@ -139,7 +149,9 @@ bytes idênticos, a coluna precisa ser `TEXT` — decisão de schema do `wyd-db`
 
 ## 6. Moderação durável
 
-A ordem é a de `acoes.md` §1, com o corpo validado antes de abrir transação:
+A ordem é a de `acoes.md` §1, com o corpo validado antes de abrir transação. As demais ações usam o
+mesmo `abrir_transacao_padrao`, a mesma reserva de chave e o mesmo fechamento de auditoria; o SQL de
+cada uma está em `acoes.md` §2–§8 e nos módulos `banco::{carteira, canal, economia, controle, mercado}`.
 
 1. valida `blocked`/`expected_blocked`/`reason`, papel e cabeçalhos — nada toca o banco;
 2. abre a transação e reserva a chave (§5.1);
@@ -192,18 +204,18 @@ Nenhum `SQLSTATE`, nome de constraint, DSN ou PII sai na resposta (`RN-ADM-005`)
 
 ## 8. Testes
 
-A suíte unitária ficou em **55 testes**, incluindo SHA-256, `hash_canonico`, os 10 contratos em
-memória da moderação e os cabeçalhos de `Resposta`. A camada SQL ganhou o alvo
-`crates/wyd-admin/tests/integracao_pg.rs`, com feature `pg` e `required-features` (o
-`cargo test --locked` comum continua sem banco).
+A suíte medida em 2026-12-01 tem **107 testes de lib** (SHA-256, `hash_canonico`, contratos em memória,
+autenticação, log e cliente de controle) e **76 cenários PostgreSQL** em seis alvos com feature `pg` e
+`required-features` (o `cargo test --locked` comum continua sem banco).
 
 **Mudou na execução:** o teste **não** usa `wyd-db` como `dev-dependency`. O runner de migrations
 do `wyd-db` exige `wyd_migrator` e recusa superusuário, enquanto o cenário precisa truncar
 `portal.person`/`game.account` como `postgres`. A série é aplicada pelo mesmo
-`wyd-ops/scripts/ci/apply-series.sh` do CI, e o alvo recebe dois DSNs:
+`wyd-ops/scripts/ci/apply-series.sh` do CI, e os alvos recebem dois DSNs:
 `WYD_ADMIN_TEST_URL` (superusuário, fixture) e `WYD_DB_URL_ADMIN` (`wyd_admin`, runtime). O job
-`pg` ganhou o modo `admin`, que cria o papel com `db-prepare.sh admin` e roda o alvo com
-`--features pg`.
+`pg` ganhou os modos `admin`, `admin-custodia`, `admin-canais`, `admin-economia`,
+`admin-kick-broadcast` e `admin-auditoria`, que criam o papel com `db-prepare.sh admin` e rodam cada
+alvo com `--features pg`; o job `coverage-admin` mede 87,73% de linha.
 
 | # | Cenário | Prova |
 |---:|---|---|
@@ -221,9 +233,11 @@ do `wyd-db` exige `wyd_migrator` e recusa superusuário, enquanto o cenário pre
 | 12 | replay HTTP | `Idempotency-Replayed: true` no cabeçalho |
 | 13 | reinício do processo | o binário é morto e sobe de novo; a mesma chave devolve o corpo gravado e não duplica auditoria |
 
-`blocked_at` e `audit_id` são comparados por presença/ordem, não por valor fixo (o banco é a
-fonte do instante). Concorrência usa transação aberta e barreira, nunca `sleep` como
-sincronização (`estrategia-de-testes.md` §8).
+Os 23 cenários de `integracao_pg` cobrem conta/carteira, moderação, idempotência e consulta. Os outros
+alvos somam 11 de custódia, 10 de canal, 16 de economia, 12 de kick/broadcast e 4 de auditoria. O
+CI executa os seis na matriz `pg`. `blocked_at` e `audit_id` são comparados por presença/ordem, não
+por valor fixo (o banco é a fonte do instante). Concorrência usa transação aberta e barreira, nunca
+`sleep` como sincronização (`estrategia-de-testes.md` §8).
 
 ## 9. Ordem de implementação e DoD
 
@@ -233,18 +247,22 @@ sincronização (`estrategia-de-testes.md` §8).
 3. `acoes::moderacao`: repositório SQL com upsert e auditoria na transação — **feito** em `banco`,
    que mantém `acoes::moderacao` como domínio e dublê de teste.
 4. `http`: ligar o repositório SQL no roteador de produção; `Resposta` ganha cabeçalhos para o
-   `Idempotency-Replayed` — **feito** (`avaliar_com_banco`, `servir_com_banco`).
+   `Idempotency-Replayed` — **feito** (`avaliar_com_banco_e_controle`, `servir_com_banco_e_controle`).
 5. `main`: composition root com DSN, pool, `/ready` real e recusa de boot sem DSN — **feito**.
 6. testes de integração e paridade; remover o caminho de produção que ainda use memória — **feito**
    para moderação/consulta; os avaliadores em memória continuam só nos testes de contrato.
 7. `make gate-fast` e `make gate`; `cargo test --locked`, `fmt`, `clippy -D warnings`, `doc` —
    **executado no PR da issue #260**.
 
-**DoD da issue de implementação:** os dez cenários de §8 verdes contra PG 17 efêmero; `blocked_at`,
-`blocked_by` e `audit_log` conferidos por consulta; duas chamadas com a mesma chave produzem uma
-linha; a segunda concorrente devolve `409` em menos de 2 s; rollback forçado não deixa moderação
-nem auditoria; `wyd_admin` sem `INSERT` falha tipado; `/ready` responde `503` com o banco parado;
-`make gate-fast` e `make gate` verdes.
+**DoD da issue de implementação:** os **23 cenários de `integracao_pg`** verdes contra PG 17 efêmero,
+mais os outros cinco alvos (76 no total); `blocked_at`, `blocked_by` e `audit_log` conferidos por
+consulta; duas chamadas com a mesma chave produzem uma linha; a segunda concorrente devolve `409` em
+menos de 2 s; rollback forçado não deixa moderação nem auditoria; `wyd_admin` sem `INSERT` falha
+tipado; `/ready` responde `503` com o banco parado; `make gate-fast` e `make gate` verdes.
+
+**Cobertura das demais ações:** `custodia` (11), `canais` (10), `economia` (16), `kick_broadcast`
+(12) e `auditoria` (4) usam os mesmos helpers de transação e idempotência, com fixtures próprias. A
+soma com `integracao_pg` é 76.
 
 ## 10. O que não muda, o que fica fora e o que está aberto
 
@@ -252,9 +270,9 @@ nem auditoria; `wyd_admin` sem `INSERT` falha tipado; `/ready` responde `503` co
 hierarquia de papéis, a proibição de `DELETE` (exceto a custódia) e a fronteira que impede escrita
 em `portal`.
 
-**Fora de escopo:** carteira e ledger (`ADM-05`), canal, imposto, preço, kick/broadcast, custódia,
-expurgo de 7 dias (rotina do `wyd-ops`), migrações (dono `wyd-db`), deploy e produção. Nada disso
-é implementado por esta página.
+**Fora de escopo:** expurgo de 7 dias (rotina do `wyd-ops`), migrações (dono `wyd-db`), deploy e
+produção. As ações de carteira, canal, imposto, preço, kick/broadcast e custódia usam a mesma camada e
+estão implementadas; o efeito de cada uma é de `acoes.md`.
 
 **Pontos abertos, para a issue de implementação:**
 
@@ -280,10 +298,11 @@ plano mais 3 de fechamento (retomada, replay HTTP e reinício do processo).
 **Mudou:** (a) `lock_timeout` 1,5 s, pelos motivos de §3; (b) o harness usa `apply-series.sh` e
 dois DSNs, não `wyd-db` como `dev-dependency` (§8); (c) a sonda de existência para
 `expected_blocked = true` sem linha (§6); (d) `GET /actions/{key}` devolve `failed` como
-`{"state":"failed"}`; (e) o alvo ficou com 13 testes, não 10, porque retomada, cabeçalho de
-replay e reinício real do processo precisavam de prova própria.
+`{"state":"failed"}`; (e) `integracao_pg` ficou com 23 testes, não 10, porque retomada, cabeçalho de
+replay, reinício real do processo e as ações seguintes precisavam de prova própria; os seis alvos
+somam 76 cenários.
 
-**Evidência (2026-12-01):** `cargo test --locked` → 55 testes; `cargo test --locked --features pg
---test integracao_pg -- --test-threads=1` → 13 testes contra PG 17 em container; `cargo fmt --
---check`, `cargo clippy --all-targets -- -D warnings`, `cargo doc --no-deps` e `make gate-fast`
-verdes. O CI do PR roda o modo `admin` do job `pg`.
+**Evidência (2026-12-01):** `cargo test --locked --lib` → 107 testes; os seis alvos PostgreSQL →
+23+11+10+16+12+4 = 76 cenários contra PG 17; cobertura de linha 87,73% no job `coverage-admin`;
+`cargo fmt -- --check`, `cargo clippy --features pg --all-targets -- -D warnings`, `cargo doc
+--no-deps` e `make gate-fast` verdes. O CI do PR roda os seis modos `admin*` do job `pg`.

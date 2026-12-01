@@ -1,44 +1,42 @@
 > Pergunta: "o que o `wyd-admin` é hoje, o que o contrato exige e o que ainda não existe?"
 > Público: Desenvolvedor novo, BFF do portal e operação
 > Dono: equipe do wyd-admin
-> Base: `crates/wyd-admin/` (medido em 2026-11-30); [contrato C4](arquitetura/contrato-c4.md); `wyd-admin-1.0.0.md` §1–§3
-> Revisado em: 2026-11-30
+> Base: `crates/wyd-admin/` (medido em 2026-12-01); [contrato C4](arquitetura/contrato-c4.md); `wyd-admin-1.0.0.md` §1–§3
+> Revisado em: 2026-12-01
 
-**Estado:** proposto (2026-11-21); fronteira e contrato propostos; o crate é **esqueleto** com duas sondas
-(`V`, 2026-11-30).
+**Estado:** proposto (2026-11-21; implementação medida em 2026-12-01). A fronteira e o contrato seguem
+propostos; as 10 fatias `ADM-01`–`ADM-10` foram entregues e o crate atende todas as rotas.
 
 O `wyd-admin` é a **API HTTP/JSON interna, server-to-server**, que o BFF do portal chama para escrever em
 `game`: moderação de conta, carteira, canal, imposto, preço e custódia de item do mercado. É o único
 componente autorizado a escrever em `game` (`LAC-POR-01`, 2026-11-20); não tem tela, não atende navegador
 e não escreve em `portal`.
 
-O contrato tem **14 rotas propostas** — 11 de ação (7 de staff + 4 de custódia) e 3 utilitárias — e
-**nenhuma delas é atendida hoje**. O que existe no crate é o processo com `GET /health` e `GET /ready`.
-A forma exata de cada rota, o envelope de erro e os prazos estão em [contrato C4](arquitetura/contrato-c4.md).
+O contrato tem **14 rotas** — 11 de ação (7 de staff + 4 de custódia) e 3 utilitárias — e **todas são
+atendidas** pelo crate. A forma exata de cada rota, o envelope de erro e os prazos estão em
+[contrato C4](arquitetura/contrato-c4.md); a implementação e os testes medidos estão em
+[componentes](arquitetura/componentes.md) e no [guia de uso e teste](guia/uso-e-teste.md).
 
-## 1. O que existe hoje (`V`, 2026-11-30)
+## 1. O que existe hoje (`V`, 2026-12-01)
 
 | Medida | Valor | Como foi medido |
 |---|---:|---|
-| Arquivos no crate (sem `target/`) | 10 | `find crates/wyd-admin -type f -not -path '*/target/*'` |
-| Arquivos `.rs` | 8 | `find crates/wyd-admin/src -name '*.rs'` |
-| Módulos com comportamento | 1 (`http`) | `crates/wyd-admin/src/http/mod.rs` |
-| Testes unitários no módulo `http` | 4 | `#[cfg(test)] mod testes` no mesmo arquivo |
-| Alvos de integração com arquivo | 0 de 5 | `crates/wyd-admin/tests/` ausente; `Cargo.toml` sem `[[test]]` |
-| Rotas do C4 atendidas | 0 de 14 | nenhum roteamento além das sondas |
+| Arquivos no crate (sem `target/`) | 41 | `find crates/wyd-admin -type f -not -path '*/target*/*'` |
+| Arquivos `.rs` em `src/` | 33 | `find crates/wyd-admin/src -name '*.rs'` |
+| Testes unitários da lib | 107 | `cargo test --locked --lib` |
+| Alvos de integração com arquivo | 6 de 6 | `crates/wyd-admin/tests/` e `[[test]]` no `Cargo.toml` |
+| Cenários PostgreSQL | 76 | soma dos seis alvos (23+11+10+16+12+4) |
+| Rotas do C4 atendidas | 14 de 14 | `src/http/mod.rs` e submódulos |
+| Cobertura de linha | 87,73% | job `coverage-admin` |
 | Requisitos propostos (`RF`/`RN`/`RNF`) | 15 / 8 / 5 | `planejamento-1.0.0/wyd-admin/docs/specs/requisitos.md` |
-| Fatias de roadmap | 10 | `planejamento-1.0.0/wyd-admin/docs/roadmap/index.md` |
+| Fatias de roadmap | 10, entregues | `planejamento-1.0.0/wyd-admin/docs/roadmap/index.md` |
 | Lacunas abertas | 0 | `planejamento-1.0.0/wyd-admin/lacunas.md` §Fechadas |
 
-O processo sobe e responde às duas sondas; o comando, o endereço e as respostas exatas estão no
-[guia de uso e teste](guia/uso-e-teste.md) §1. O binário sobe com `pronto = true`, então `/ready` não
-consulta banco: a resposta `503` existe no código e nos testes unitários, mas não é produzida hoje.
-
-> [!WARNING] As sondas respondem, mas fora da forma do C4
-> Responder não é estar conforme: `/health` devolve `{"ok":true}` e não `{"status":"ok"}`; `/ready`
-> devolve `{"pronto":true}`/`{"pronto":false}` e nunca `ADM_DB_UNAVAILABLE`, porque não consulta banco;
-> `GET /actions/{key}` não existe. O contrato de saúde e reconciliação ([C4](arquitetura/contrato-c4.md)
-> §5) tem **0 de 3** rotas conformes, e as 11 de ação continuam ausentes.
+O processo sobe com `WYD_DB_URL_ADMIN`, confere `current_user = 'wyd_admin'` e responde às sondas com
+consulta real no `/ready`; o comando, o endereço e as respostas exatas estão no
+[guia de uso e teste](guia/uso-e-teste.md) §1. O C4 descreve `/health` como `{"status":"ok"}`, enquanto a
+implementação devolve `{"ok":true}`; é uma diferença de forma do contrato, não uma sonda ausente, e o
+C4 continua `proposto` até a aprovação de quem consome.
 
 ## 2. O que o contrato exige de toda ação
 

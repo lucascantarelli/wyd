@@ -2,9 +2,9 @@
 
 # ⚔️ WYD 1.0.0
 
-**A reimplementação do MMORPG WYD2 em Rust, PostgreSQL e Next.js — planejada sistema por sistema antes do primeiro arquivo de código.**
+**A reimplementação do MMORPG WYD2 em Rust, PostgreSQL e Next.js — planejada sistema por sistema e executada por fatias verificáveis.**
 
-<img src="https://img.shields.io/badge/status-planejamento-f59e0b" alt="Planejamento">
+<img src="https://img.shields.io/badge/status-em%20execu%C3%A7%C3%A3o-2563eb" alt="Em execução">
 <img src="https://img.shields.io/badge/vers%C3%A3o-1.0.0-7c3aed" alt="Versão 1.0.0">
 <img src="https://img.shields.io/badge/Rust-stable-000?logo=rust&logoColor=white" alt="Rust">
 <img src="https://img.shields.io/badge/PostgreSQL-17-4169E1?logo=postgresql&logoColor=white" alt="PostgreSQL 17">
@@ -22,23 +22,26 @@
 O alvo é a **`1.0.0`**: um servidor de WYD2 com o protocolo CPSock do cliente original, motor em
 Rust, persistência em PostgreSQL 17, portal em Next.js, launcher Tauri e documentação publicada.
 
-O repositório está em **planejamento**, com o primeiro slice do `wyd-db` já em código. Não há
-workspace Cargo (`Cargo.toml` na raiz), runner de migrations nem serviço no ar: o que existe é o plano de cada
-sistema, medido e com dono, e o código que nasceu sob páginas `aceitas`. Essa é a decisão do projeto —
-planejar antes de codar — e o `deprecated/` é o contraexemplo que ela evita.
+O repositório está em **execução por fatias**: o planejamento de cada sistema é a fonte de decisão e o
+código nasce sob páginas `aceitas`. A fase 1 do `wyd-admin` foi entregue (`ADM-01`–`ADM-10`, issues
+#208–#217), com 11 rotas de ação, 107 testes de lib, 76 cenários PostgreSQL e cobertura de linha de
+87,73% (`V`, 2026-12-01). Não há workspace Cargo na raiz, runner de migrations como serviço nem
+ambiente de produção no ar. O `deprecated/` é referência legada, nunca fonte.
 
 | Existe | Não existe ainda |
 |---|---|
-| `planejamento-1.0.0/` com o panorama e os sistemas já abertos | workspace Cargo (`Cargo.toml` na raiz); existem `rust-toolchain.toml` e `Makefile` |
-| site MkDocs 2.0 montado em `wyd-docs/` | runner de migrations e serviço no ar |
-| `crates/wyd-db` com `Cargo.toml`, `src/lib.rs`, `src/dsn.rs` e `tests/sistema/sistema_pg.rs`; testes unitários e de schema (contagem no panorama §1) | código de produção fora do slice `dsn`/schema |
+| `planejamento-1.0.0/` com o panorama e os 13 sistemas | workspace Cargo (`Cargo.toml` na raiz); existem `rust-toolchain.toml` e `Makefile` |
+| site MkDocs 2.0 montado em `wyd-docs/` | runner de migrations como serviço e deploy de produção |
+| `crates/` com 10 crates, cada um com `Cargo.toml` próprio: `wyd-db`, `wyd-launcher`, `wyd-admin` e `wyd-ops-signer` com comportamento; os demais com esqueleto | código de domínio nos sistemas de jogo ainda em esqueleto |
+| `crates/wyd-admin` com 33 `.rs`, 107 testes de lib e 6 alvos PostgreSQL; 11 rotas de ação e 3 utilitárias | tela de administração — o admin é API interna, por contrato |
 | série de `.sql` em `crates/wyd-db/migrations/`, aplicada do zero num PG17 em 2026-11-24 (contagem no panorama §1) | os seeds, bloqueados por curadoria de dado |
+| `wyd-portal/` Next.js e o plano do portal | BFF do portal consumindo o admin em produção |
 | plano do `wyd-protocol` com lacunas e teto de páginas registrados | goldens de fio e payloads implementados |
-| planos do `wyd-admin` e do `wyd-portal` e propostas do `wyd-ops` | código de admin, portal e ops |
-| `.github/workflows/ci.yml` roda num run por evento os gates de código, banco, documentação e segurança e constrói a imagem do site, com um aviso único no fim — jobs, matrizes e piso de cobertura têm dono em `wyd-docs/docs/sistemas/wyd-ops/devops/index.md`; `pages.yml` publica o site em `develop`; `code-stable.yml` é o sinal diário e `images.yml` a sentinela semanal do digest das imagens base | empacotamento NSIS do launcher |
+| `.github/workflows/ci.yml` roda num run por evento os gates de código, banco, documentação e segurança, a matriz PostgreSQL dos crates e a cobertura do admin, e constrói a imagem do site — jobs, matrizes e piso de cobertura têm dono em `wyd-docs/docs/sistemas/wyd-ops/devops/index.md`; `pages.yml` publica o site em `develop`; `code-stable.yml` é o sinal diário e `images.yml` a sentinela semanal do digest das imagens base | empacotamento NSIS do launcher |
 
-Números medidos em **2026-11-24** vivem em [`planejamento-1.0.0/wyd-1.0.0.md`](planejamento-1.0.0/wyd-1.0.0.md) §1,
-com comando e data. Este README não replica contagem: aponta o dono.
+Números medidos em **2026-12-01** vivem em [`planejamento-1.0.0/status-planejamento.md`](planejamento-1.0.0/status-planejamento.md)
+e em [`planejamento-1.0.0/wyd-1.0.0.md`](planejamento-1.0.0/wyd-1.0.0.md) §1, com comando e data. Este README não replica
+contagem: aponta o dono.
 
 O site oficial de documentação está publicado em [GitHub Pages](https://lucascantarelli.github.io/wyd/).
 Em **2026-11-19**, o PR #44 corrigiu o carregamento do bundle browser do Highlight.js 11.12.0; o deploy automático terminou com sucesso e a verificação no site público encontrou o bundle HTTP 200, sem `require is not defined` nem o erro em `highlightElement`. Isso valida o site de documentação, não significa que o jogo esteja implementado.
@@ -65,7 +68,8 @@ wyd-portal/              # Next.js: app em src/app, módulos do plano, tests/ e 
 wyd-client/              # cliente real: files/ ignorado; tools/ reservado para a CLI (LCLI-04)
 wyd-ops/                 # 4 Dockerfiles, scripts/ (ci/) e deny.toml
 crates/wyd-db/           # crate com comportamento: Cargo.toml, src/, tests/ e 28 .sql
-crates/                  # 7 crates com esqueleto (Cargo.toml, lock e src/lib.rs); sem workspace
+crates/wyd-admin/        # API interna: 11 rotas de ação, banco, idempotência, log e testes PG
+crates/                  # 10 crates independentes (sem workspace na raiz)
 .vscode/                 # settings, launch, tasks e extensions para a IDE
 docker-compose.yml       # serviço docs: consome a imagem publicada pelo CI
 docker-compose.override.yml  # carregado automaticamente: serviço gate (perfil)
@@ -128,10 +132,18 @@ vira ADR com "como verificar" e a lacuna fecha com data.
 
 Ordem de planejamento e gates conforme [`planejamento-1.0.0/wyd-1.0.0.md` §4](planejamento-1.0.0/wyd-1.0.0.md#4-plano-de-fases):
 
-1. **Concluir a Fase 2 (`wyd-db`):** fechar lacunas com seus donos e avançar o DDL e as páginas de migration sem antecipar implementação.
-2. **Avançar a Fase 3:** completar o planejamento do `wyd-protocol` como segundo piloto e, em seguida, planejar os demais sistemas com fronteiras e contratos explícitos.
-3. **Continuar o plano de `wyd-docs`:** a publicação no GitHub Pages e a validação pública do PR #44 já estão registradas no plano dono. Permanecem pendentes o padrão editorial (Fase 3) e a robustez (Fase 4); `LPDOC-01` continua aberta até aprovação explícita do dono.
-4. **Depois dos gates de planejamento:** iniciar a implementação sob o CI de código que já existe — fmt, clippy, testes, cobertura e os três alvos PostgreSQL.
+1. **Fechar a fase 1 do `wyd-admin`:** executar a consolidação documental da
+   [#262](https://github.com/lucascantarelli/wyd/issues/262) — README, navegação, métricas, componentes,
+   C4, status, panorama, guia, rotas, banco e plano de testes — sem antecipar o aceite formal do C4.
+2. **Concluir a Fase 2 do projeto (`wyd-db`):** fechar lacunas com seus donos e avançar o DDL e as
+   páginas de migration sem antecipar implementação.
+3. **Avançar a Fase 3:** completar o planejamento do `wyd-protocol` como segundo piloto e, em seguida,
+   planejar os demais sistemas com fronteiras e contratos explícitos.
+4. **Continuar o plano de `wyd-docs`:** a publicação no GitHub Pages e a validação pública do PR #44 já
+   estão registradas no plano dono. Permanecem pendentes o padrão editorial (Fase 3) e a robustez
+   (Fase 4); `LPDOC-01` continua aberta até aprovação explícita do dono.
+5. **Depois dos gates de planejamento:** ampliar a implementação sob o CI de código que já existe —
+   fmt, clippy, testes, cobertura e os alvos PostgreSQL por crate.
 
 **CodeQL:** o Default setup analisa actions, JavaScript/TypeScript, Python e Rust. Com dez crates versionados desde 2026-11-26, o job `Analyze (rust)` analisa código real e não há mais motivo para retirá-lo da análise.
 
