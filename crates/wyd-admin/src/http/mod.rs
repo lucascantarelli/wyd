@@ -4,6 +4,7 @@
 //! de serviço (LAC-ADM-04) e o `trace_id` (RN-ADM-002) nas rotas protegidas.
 
 use crate::auth::{ConfigAuth, ErroAuth, Papel};
+use crate::idempotencia::RegistroIdempotencia;
 use std::io::{BufRead, BufReader, Write};
 use std::net::{TcpListener, TcpStream};
 
@@ -13,7 +14,7 @@ pub struct Resposta {
     /// Status HTTP numérico.
     pub status: u16,
     /// Corpo JSON da resposta.
-    pub corpo: &'static str,
+    pub corpo: String,
 }
 
 impl Resposta {
@@ -62,15 +63,20 @@ pub fn avaliar_com_auth(requisicao: &str, pronto: bool, config: &ConfigAuth) -> 
 
 /// Alias: avalia usando uma configuração explícita.
 pub fn avaliar_com_config(requisicao: &str, pronto: bool, config: &ConfigAuth) -> Resposta {
-    avaliar_interno(requisicao, pronto, config)
+    avaliar_interno(requisicao, pronto, config, None)
 }
 
 /// Alias: avalia usando uma configuração explícita.
 pub fn avaliar_auth(requisicao: &str, pronto: bool, config: &ConfigAuth) -> Resposta {
-    avaliar_interno(requisicao, pronto, config)
+    avaliar_interno(requisicao, pronto, config, None)
 }
 
-fn avaliar_interno(requisicao: &str, pronto: bool, config: &ConfigAuth) -> Resposta {
+fn avaliar_interno(
+    requisicao: &str,
+    pronto: bool,
+    config: &ConfigAuth,
+    store: Option<&RegistroIdempotencia>,
+) -> Resposta {
     let primeira_linha = requisicao.lines().next().unwrap_or("").trim();
     let mut partes = primeira_linha.split_whitespace();
     let metodo = partes.next().unwrap_or("");
@@ -79,22 +85,22 @@ fn avaliar_interno(requisicao: &str, pronto: bool, config: &ConfigAuth) -> Respo
     if metodo != "GET" {
         return Resposta {
             status: 405,
-            corpo: "{\"erro\":\"metodo\"}",
+            corpo: "{\"erro\":\"metodo\"}".to_string(),
         };
     }
 
     match caminho {
         "/health" => Resposta {
             status: 200,
-            corpo: "{\"ok\":true}",
+            corpo: "{\"ok\":true}".to_string(),
         },
         "/ready" if pronto => Resposta {
             status: 200,
-            corpo: "{\"pronto\":true}",
+            corpo: "{\"pronto\":true}".to_string(),
         },
         "/ready" => Resposta {
             status: 503,
-            corpo: "{\"erro\":\"ADM_DB_UNAVAILABLE\"}",
+            corpo: "{\"erro\":\"ADM_DB_UNAVAILABLE\"}".to_string(),
         },
         _ => {
             // rotas protegidas: autenticação + trace_id
@@ -104,11 +110,11 @@ fn avaliar_interno(requisicao: &str, pronto: bool, config: &ConfigAuth) -> Respo
             match config.verificar(authorization.as_deref()) {
                 Err(ErroAuth::SemToken | ErroAuth::TokenInvalido) => Resposta {
                     status: 401,
-                    corpo: "{\"erro\":\"ADM_UNAUTHORIZED\"}",
+                    corpo: "{\"erro\":\"ADM_UNAUTHORIZED\"}".to_string(),
                 },
                 Err(ErroAuth::PapelInsuficiente) => Resposta {
                     status: 403,
-                    corpo: "{\"erro\":\"ADM_FORBIDDEN\"}",
+                    corpo: "{\"erro\":\"ADM_FORBIDDEN\"}".to_string(),
                 },
                 Ok(_papel) => {
                     let trace_ok = trace
@@ -119,17 +125,52 @@ fn avaliar_interno(requisicao: &str, pronto: bool, config: &ConfigAuth) -> Respo
                     if !trace_ok {
                         return Resposta {
                             status: 400,
-                            corpo: "{\"erro\":\"ADM_INVALID_HEADER\"}",
+                            corpo: "{\"erro\":\"ADM_INVALID_HEADER\"}".to_string(),
                         };
+                    }
+                    if let Some(resposta) = consultar_acao(caminho, store) {
+                        return resposta;
                     }
                     Resposta {
                         status: 404,
-                        corpo: "{\"erro\":\"rota\"}",
+                        corpo: "{\"erro\":\"rota\"}".to_string(),
                     }
                 }
             }
         }
     }
+}
+
+/// Avalia a requisição consultando o registro de idempotência em memória.
+///
+/// `GET /actions/{key}` devolve status e corpo gravados quando a chave foi
+/// concluída; sem o registro (produção sem banco) a rota é `404`. A persistência
+/// real é `ops.idempotency_record` (`0033`) e está **pendente de banco**.
+pub fn avaliar_com_idempotencia(
+    requisicao: &str,
+    pronto: bool,
+    config: &ConfigAuth,
+    store: &RegistroIdempotencia,
+) -> Resposta {
+    avaliar_interno(requisicao, pronto, config, Some(store))
+}
+
+fn consultar_acao(caminho: &str, store: Option<&RegistroIdempotencia>) -> Option<Resposta> {
+    let chave = caminho.strip_prefix("/actions/")?;
+    if chave.is_empty() || chave.contains('/') {
+        return None;
+    }
+    if !crate::idempotencia::chave_valida(chave) {
+        return Some(Resposta {
+            status: 400,
+            corpo: "{\"erro\":\"ADM_INVALID_HEADER\"}".to_string(),
+        });
+    }
+    let gravada = store?.consultar_por_chave(chave)?;
+    Some(Resposta {
+        status: gravada.status,
+        corpo: gravada.corpo,
+    })
 }
 
 fn obter_header(requisicao: &str, nome: &str) -> Option<String> {
