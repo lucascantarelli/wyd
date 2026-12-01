@@ -1,24 +1,43 @@
-//! Composition root mínimo do `wyd-admin`.
+//! Composition root do `wyd-admin`.
 //!
-//! Sobe apenas as sondas de processo (`http`) para o cenário de desenvolvimento. O
-//! contrato C4, a autenticação de serviço e o acesso ao banco não estão implementados.
-//! Endereço por `WYD_ADMIN_BIND` (padrão de desenvolvimento `127.0.0.1:7600`).
+//! Lê `WYD_DB_URL_ADMIN`, abre o pool como `wyd_admin` e sobe as sondas e as
+//! rotas do contrato. Endereço por `WYD_ADMIN_BIND` (padrão de desenvolvimento
+//! `127.0.0.1:7600`). Sem DSN o processo recusa subir e nomeia a variável.
 
 use std::env;
 use std::process::ExitCode;
+use wyd_admin::banco::Banco;
+use wyd_admin::http::{config_padrao, servir_com_banco, sondar};
 
-fn main() -> ExitCode {
+#[tokio::main]
+async fn main() -> ExitCode {
     let endereco = env::var("WYD_ADMIN_BIND").unwrap_or_else(|_| String::from("127.0.0.1:7600"));
     // `--health` é a sonda do `HEALTHCHECK` do container: consulta o próprio processo
     // e encerra com 0/1, sem depender de `curl` na imagem.
     if env::args().any(|argumento| argumento == "--health") {
-        return match wyd_admin::http::sondar(&endereco) {
+        return match sondar(&endereco) {
             Ok(true) => ExitCode::SUCCESS,
             _ => ExitCode::FAILURE,
         };
     }
-    println!("event=start modo=esqueleto bind={endereco}");
-    if let Err(erro) = wyd_admin::http::servir(&endereco, true) {
+
+    let dsn = match env::var("WYD_DB_URL_ADMIN") {
+        Ok(dsn) if !dsn.trim().is_empty() => dsn,
+        _ => {
+            eprintln!("event=fatal motivo=dsn_ausente variavel=WYD_DB_URL_ADMIN");
+            return ExitCode::FAILURE;
+        }
+    };
+    let banco = match Banco::conectar(&dsn).await {
+        Ok(banco) => banco,
+        Err(erro) => {
+            eprintln!("event=fatal motivo=banco erro={erro}");
+            return ExitCode::FAILURE;
+        }
+    };
+
+    println!("event=start modo=banco bind={endereco}");
+    if let Err(erro) = servir_com_banco(&endereco, banco, config_padrao()).await {
         eprintln!("event=fatal motivo=bind endereco={endereco} erro={erro}");
         return ExitCode::FAILURE;
     }

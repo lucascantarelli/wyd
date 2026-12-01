@@ -1,24 +1,46 @@
-//! Sondas HTTP do processo — módulo `http` do plano do `wyd-admin`.
+//! HTTP do processo — sondas, autenticação de serviço, moderação e banco.
 //!
-//! Escopo: provar que o processo sobe e responde, além de aplicar a autenticação
-//! de serviço (LAC-ADM-04) e o `trace_id` (RN-ADM-002) nas rotas protegidas.
+//! O caminho de produção ([`servir_com_banco`]) lê `WYD_DB_URL_ADMIN` pelo
+//! composition root e atende `/health`, `/ready`, `GET /actions/{key}` e
+//! `POST /accounts/{id}/moderation` usando [`crate::banco::Banco`]. Os
+//! avaliadores em memória continuam existindo para os testes de contrato.
 
-use crate::acoes::moderacao::{CorpoModeracao, RepositorioModeracao};
+use crate::acoes::moderacao::{CorpoModeracao, ErroModeracao, RepositorioModeracao};
 use crate::auth::{ConfigAuth, ErroAuth, Papel};
+use crate::banco::{Banco, EstadoAcao, PedidoModeracao, ResultadoModeracao};
 use crate::idempotencia::{chave_valida, ContextoIdempotencia, Inicio, RegistroIdempotencia};
 use std::io::{BufRead, BufReader, Write};
 use std::net::{TcpListener, TcpStream};
+use tokio::io::{AsyncReadExt, AsyncWriteExt};
+use tokio::net::{TcpListener as TokioTcpListener, TcpStream as TokioTcpStream};
 
-/// Resposta HTTP mínima de uma sonda: estado numérico e corpo JSON fixo.
+/// Resposta HTTP mínima: estado, corpo JSON e cabeçalhos extras.
 #[derive(Debug, PartialEq, Eq)]
 pub struct Resposta {
     /// Status HTTP numérico.
     pub status: u16,
     /// Corpo JSON da resposta.
     pub corpo: String,
+    /// Cabeçalhos adicionais (`Retry-After`, `Idempotency-Replayed`, …).
+    pub cabecalhos: Vec<(String, String)>,
 }
 
 impl Resposta {
+    /// Cria uma resposta sem cabeçalhos extras.
+    pub fn nova(status: u16, corpo: impl Into<String>) -> Self {
+        Self {
+            status,
+            corpo: corpo.into(),
+            cabecalhos: Vec::new(),
+        }
+    }
+
+    /// Acrescenta um cabeçalho à resposta.
+    pub fn com_cabecalho(mut self, nome: impl Into<String>, valor: impl Into<String>) -> Self {
+        self.cabecalhos.push((nome.into(), valor.into()));
+        self
+    }
+
     fn razao(&self) -> &'static str {
         match self.status {
             200 => "OK",
@@ -27,8 +49,10 @@ impl Resposta {
             403 => "Forbidden",
             404 => "Not Found",
             405 => "Method Not Allowed",
+            409 => "Conflict",
             422 => "Unprocessable Entity",
             428 => "Precondition Required",
+            500 => "Internal Server Error",
             503 => "Service Unavailable",
             _ => "Internal Server Error",
         }
@@ -36,13 +60,18 @@ impl Resposta {
 
     /// Serializa a resposta HTTP/1.1 com `Connection: close`.
     pub fn para_wire(&self) -> String {
-        format!(
-            "HTTP/1.1 {} {}\r\nContent-Type: application/json\r\nContent-Length: {}\r\nConnection: close\r\n\r\n{}",
+        let mut saida = format!(
+            "HTTP/1.1 {} {}\r\nContent-Type: application/json\r\nContent-Length: {}\r\n",
             self.status,
             self.razao(),
-            self.corpo.len(),
-            self.corpo
-        )
+            self.corpo.len()
+        );
+        for (nome, valor) in &self.cabecalhos {
+            saida.push_str(&format!("{nome}: {valor}\r\n"));
+        }
+        saida.push_str("Connection: close\r\n\r\n");
+        saida.push_str(&self.corpo);
+        saida
     }
 }
 
@@ -86,39 +115,24 @@ fn avaliar_interno(
     let caminho = partes.next().unwrap_or("");
 
     if metodo != "GET" {
-        return Resposta {
-            status: 405,
-            corpo: "{\"erro\":\"metodo\"}".to_string(),
-        };
+        return Resposta::nova(405, "{\"erro\":\"metodo\"}");
     }
 
     match caminho {
-        "/health" => Resposta {
-            status: 200,
-            corpo: "{\"ok\":true}".to_string(),
-        },
-        "/ready" if pronto => Resposta {
-            status: 200,
-            corpo: "{\"pronto\":true}".to_string(),
-        },
-        "/ready" => Resposta {
-            status: 503,
-            corpo: "{\"erro\":\"ADM_DB_UNAVAILABLE\"}".to_string(),
-        },
+        "/health" => Resposta::nova(200, "{\"ok\":true}"),
+        "/ready" if pronto => Resposta::nova(200, "{\"pronto\":true}"),
+        "/ready" => Resposta::nova(503, "{\"erro\":\"ADM_DB_UNAVAILABLE\"}"),
         _ => {
-            // rotas protegidas: autenticação + trace_id
             let authorization = obter_header(requisicao, "authorization");
             let trace = obter_header(requisicao, "x-trace-id");
 
             match config.verificar(authorization.as_deref()) {
-                Err(ErroAuth::SemToken | ErroAuth::TokenInvalido) => Resposta {
-                    status: 401,
-                    corpo: "{\"erro\":\"ADM_UNAUTHORIZED\"}".to_string(),
-                },
-                Err(ErroAuth::PapelInsuficiente) => Resposta {
-                    status: 403,
-                    corpo: "{\"erro\":\"ADM_FORBIDDEN\"}".to_string(),
-                },
+                Err(ErroAuth::SemToken | ErroAuth::TokenInvalido) => {
+                    Resposta::nova(401, "{\"erro\":\"ADM_UNAUTHORIZED\"}")
+                }
+                Err(ErroAuth::PapelInsuficiente) => {
+                    Resposta::nova(403, "{\"erro\":\"ADM_FORBIDDEN\"}")
+                }
                 Ok(_papel) => {
                     let trace_ok = trace
                         .as_deref()
@@ -126,18 +140,12 @@ fn avaliar_interno(
                         .filter(|s| !s.is_empty())
                         .is_some();
                     if !trace_ok {
-                        return Resposta {
-                            status: 400,
-                            corpo: "{\"erro\":\"ADM_INVALID_HEADER\"}".to_string(),
-                        };
+                        return Resposta::nova(400, "{\"erro\":\"ADM_INVALID_HEADER\"}");
                     }
                     if let Some(resposta) = consultar_acao(caminho, store) {
                         return resposta;
                     }
-                    Resposta {
-                        status: 404,
-                        corpo: "{\"erro\":\"rota\"}".to_string(),
-                    }
+                    Resposta::nova(404, "{\"erro\":\"rota\"}")
                 }
             }
         }
@@ -147,8 +155,7 @@ fn avaliar_interno(
 /// Avalia a requisição consultando o registro de idempotência em memória.
 ///
 /// `GET /actions/{key}` devolve status e corpo gravados quando a chave foi
-/// concluída; sem o registro (produção sem banco) a rota é `404`. A persistência
-/// real é `ops.idempotency_record` (`0033`) e está **pendente de banco**.
+/// concluída; sem o registro (produção sem banco) a rota é `404`.
 pub fn avaliar_com_idempotencia(
     requisicao: &str,
     pronto: bool,
@@ -159,10 +166,6 @@ pub fn avaliar_com_idempotencia(
 }
 
 /// Estado que a rota de moderação precisa para executar sem banco.
-///
-/// A persistência real (`game.account_moderation` + `ops.audit_log` na mesma
-/// transação) está **pendente de banco**; aqui os dois registros são de
-/// referência em memória, para exercitar o contrato e os testes.
 pub struct EstadoModeracao<'a> {
     /// Registro de idempotência da requisição.
     pub idempotencia: &'a mut RegistroIdempotencia,
@@ -170,7 +173,7 @@ pub struct EstadoModeracao<'a> {
     pub moderacao: &'a mut RepositorioModeracao,
 }
 
-/// Avalia a requisição com a rota `POST /accounts/{id}/moderation` ligada.
+/// Avalia a requisição com a rota `POST /accounts/{id}/moderation` em memória.
 pub fn avaliar_com_moderacao(
     requisicao: &str,
     pronto: bool,
@@ -196,23 +199,124 @@ pub fn avaliar_com_moderacao(
     };
 
     if rota_consulta {
-        return consultar_acao(caminho, Some(&*estado.idempotencia)).unwrap_or(Resposta {
-            status: 404,
-            corpo: "{\"erro\":\"rota\"}".to_string(),
-        });
+        return consultar_acao(caminho, Some(&*estado.idempotencia))
+            .unwrap_or_else(|| Resposta::nova(404, "{\"erro\":\"rota\"}"));
     }
     if rota_moderacao {
         return tratar_moderacao(requisicao, caminho, &trace, estado);
     }
     if metodo != "GET" {
-        return Resposta {
-            status: 405,
-            corpo: "{\"erro\":\"metodo\"}".to_string(),
+        return Resposta::nova(405, "{\"erro\":\"metodo\"}");
+    }
+    Resposta::nova(404, "{\"erro\":\"rota\"}")
+}
+
+/// Atende a requisição usando o pool e as transações de [`Banco`].
+///
+/// `GET /health` não toca no banco; `GET /ready` faz um `SELECT` real. As rotas
+/// de ação usam autenticação de serviço (Admin para consulta, Moderator para
+/// moderação) e exigem `X-Trace-Id`.
+pub async fn avaliar_com_banco(requisicao: &str, banco: &Banco, config: &ConfigAuth) -> Resposta {
+    let (metodo, caminho) = primeira_linha(requisicao);
+    if metodo == "GET" && caminho == "/health" {
+        return Resposta::nova(200, "{\"ok\":true}");
+    }
+    if metodo == "GET" && caminho == "/ready" {
+        return if banco.pronto().await {
+            Resposta::nova(200, "{\"pronto\":true}")
+        } else {
+            Resposta::nova(503, "{\"erro\":\"ADM_DB_UNAVAILABLE\"}")
         };
     }
-    Resposta {
-        status: 404,
-        corpo: "{\"erro\":\"rota\"}".to_string(),
+
+    let rota_moderacao = metodo == "POST" && caminho_moderacao(caminho).is_some();
+    let rota_consulta = metodo == "GET" && caminho.starts_with("/actions/");
+    let minimo = if rota_moderacao {
+        Papel::Moderator
+    } else {
+        Papel::Admin
+    };
+
+    let trace = match autenticar(config, requisicao, minimo) {
+        Ok(trace) => trace,
+        Err(resposta) => return resposta,
+    };
+
+    if rota_consulta {
+        return consultar_acao_banco(caminho, banco).await;
+    }
+    if rota_moderacao {
+        return tratar_moderacao_banco(requisicao, caminho, &trace, banco).await;
+    }
+    if metodo != "GET" {
+        return Resposta::nova(405, "{\"erro\":\"metodo\"}");
+    }
+    Resposta::nova(404, "{\"erro\":\"rota\"}")
+}
+
+async fn consultar_acao_banco(caminho: &str, banco: &Banco) -> Resposta {
+    let chave = match caminho.strip_prefix("/actions/") {
+        Some(chave) if !chave.is_empty() && !chave.contains('/') => chave,
+        _ => return Resposta::nova(404, "{\"erro\":\"rota\"}"),
+    };
+    if !chave_valida(chave) {
+        return Resposta::nova(400, "{\"erro\":\"ADM_INVALID_HEADER\"}");
+    }
+    match banco.consultar_acao(chave).await {
+        Ok(Some(EstadoAcao::Concluida { status, corpo })) => Resposta::nova(status, corpo),
+        Ok(Some(EstadoAcao::Falha)) => Resposta::nova(200, "{\"state\":\"failed\"}"),
+        Ok(None) => Resposta::nova(404, "{\"erro\":\"rota\"}"),
+        Err(_) => Resposta::nova(503, "{\"erro\":\"ADM_DB_UNAVAILABLE\"}"),
+    }
+}
+
+async fn tratar_moderacao_banco(
+    requisicao: &str,
+    caminho: &str,
+    trace: &str,
+    banco: &Banco,
+) -> Resposta {
+    let conta_id = match caminho_moderacao(caminho) {
+        Some(id) => id,
+        None => return erro_json(404, "ADM_NOT_FOUND", trace),
+    };
+    let staff = match obter_header(requisicao, "x-staff-person-id")
+        .and_then(|v| v.trim().parse::<i64>().ok())
+    {
+        Some(staff) => staff,
+        None => return erro_json(400, "ADM_INVALID_HEADER", trace),
+    };
+    let chave = match obter_header(requisicao, "idempotency-key") {
+        None => return erro_json(428, "ADM_IDEMPOTENCY_REQUIRED", trace),
+        Some(chave) if !chave_valida(chave.trim()) => {
+            return erro_json(400, "ADM_INVALID_HEADER", trace)
+        }
+        Some(chave) => chave.trim().to_string(),
+    };
+
+    let corpo_json = obter_corpo(requisicao).to_string();
+    let corpo = match CorpoModeracao::de_json(&corpo_json) {
+        Ok(corpo) => corpo,
+        Err(erro) => return erro_json(erro.status(), erro.codigo(), trace),
+    };
+    let pedido = PedidoModeracao {
+        conta_id,
+        staff_person_id: staff,
+        trace_id: trace.to_string(),
+        chave,
+        corpo_json,
+        corpo,
+    };
+
+    match banco.moderar(&pedido).await {
+        Ok(ResultadoModeracao::Executada(resposta)) => Resposta::nova(200, resposta.para_json()),
+        Ok(ResultadoModeracao::Replay { status, corpo }) => {
+            Resposta::nova(status, corpo).com_cabecalho("Idempotency-Replayed", "true")
+        }
+        Err(ErroModeracao::IdempotenciaEmExecucao) => {
+            erro_json(409, "ADM_IDEMPOTENCY_IN_PROGRESS", trace).com_cabecalho("Retry-After", "1")
+        }
+        Err(erro) => erro_json(erro.status(), erro.codigo(), trace),
     }
 }
 
@@ -227,18 +331,9 @@ fn resposta_saude(metodo: &str, caminho: &str, pronto: bool) -> Option<Resposta>
         return None;
     }
     match caminho {
-        "/health" => Some(Resposta {
-            status: 200,
-            corpo: "{\"ok\":true}".to_string(),
-        }),
-        "/ready" if pronto => Some(Resposta {
-            status: 200,
-            corpo: "{\"pronto\":true}".to_string(),
-        }),
-        "/ready" => Some(Resposta {
-            status: 503,
-            corpo: "{\"erro\":\"ADM_DB_UNAVAILABLE\"}".to_string(),
-        }),
+        "/health" => Some(Resposta::nova(200, "{\"ok\":true}")),
+        "/ready" if pronto => Some(Resposta::nova(200, "{\"pronto\":true}")),
+        "/ready" => Some(Resposta::nova(503, "{\"erro\":\"ADM_DB_UNAVAILABLE\"}")),
         _ => None,
     }
 }
@@ -246,23 +341,18 @@ fn resposta_saude(metodo: &str, caminho: &str, pronto: bool) -> Option<Resposta>
 fn autenticar(config: &ConfigAuth, requisicao: &str, minimo: Papel) -> Result<String, Resposta> {
     let authorization = obter_header(requisicao, "authorization");
     match config.verificar_papel(authorization.as_deref(), minimo) {
-        Err(ErroAuth::SemToken | ErroAuth::TokenInvalido) => Err(Resposta {
-            status: 401,
-            corpo: "{\"erro\":\"ADM_UNAUTHORIZED\"}".to_string(),
-        }),
-        Err(ErroAuth::PapelInsuficiente) => Err(Resposta {
-            status: 403,
-            corpo: "{\"erro\":\"ADM_FORBIDDEN\"}".to_string(),
-        }),
+        Err(ErroAuth::SemToken | ErroAuth::TokenInvalido) => {
+            Err(Resposta::nova(401, "{\"erro\":\"ADM_UNAUTHORIZED\"}"))
+        }
+        Err(ErroAuth::PapelInsuficiente) => {
+            Err(Resposta::nova(403, "{\"erro\":\"ADM_FORBIDDEN\"}"))
+        }
         Ok(_) => match obter_header(requisicao, "x-trace-id")
             .map(|v| v.trim().to_string())
             .filter(|v| !v.is_empty())
         {
             Some(trace) => Ok(trace),
-            None => Err(Resposta {
-                status: 400,
-                corpo: "{\"erro\":\"ADM_INVALID_HEADER\"}".to_string(),
-            }),
+            None => Err(Resposta::nova(400, "{\"erro\":\"ADM_INVALID_HEADER\"}")),
         },
     }
 }
@@ -310,7 +400,7 @@ fn tratar_moderacao(
     );
     match estado.idempotencia.begin(&contexto) {
         Ok(Inicio::Replay { status, corpo }) => {
-            return Resposta { status, corpo };
+            return Resposta::nova(status, corpo);
         }
         Ok(Inicio::Executar) => {}
         Err(erro) => return erro_json(erro.status(), erro.codigo(), trace),
@@ -331,7 +421,7 @@ fn tratar_moderacao(
         Ok(resposta) => {
             let corpo = resposta.para_json();
             let _ = estado.idempotencia.complete(&contexto, 200, corpo.clone());
-            Resposta { status: 200, corpo }
+            Resposta::nova(200, corpo)
         }
         Err(erro) => {
             let _ = estado.idempotencia.fail(&contexto);
@@ -346,7 +436,7 @@ fn erro_json(status: u16, codigo: &str, trace: &str) -> Resposta {
         "error": { "code": codigo, "trace_id": trace }
     })
     .to_string();
-    Resposta { status, corpo }
+    Resposta::nova(status, corpo)
 }
 
 fn obter_corpo(requisicao: &str) -> &str {
@@ -359,10 +449,9 @@ fn obter_corpo(requisicao: &str) -> &str {
     }
 }
 
-/// Instante UTC em RFC 3339, sem dependência de relógio de calendário.
+/// Instante UTC em RFC 3339, para o repositório de referência.
 ///
-/// Em produção o instante vem do `now()` do banco; aqui só o registro de
-/// referência precisa de um carimbo estável.
+/// Em produção o instante vem do `now()` do banco.
 fn instante_utc() -> String {
     use std::time::{SystemTime, UNIX_EPOCH};
     let segundos = SystemTime::now()
@@ -395,16 +484,10 @@ fn consultar_acao(caminho: &str, store: Option<&RegistroIdempotencia>) -> Option
         return None;
     }
     if !crate::idempotencia::chave_valida(chave) {
-        return Some(Resposta {
-            status: 400,
-            corpo: "{\"erro\":\"ADM_INVALID_HEADER\"}".to_string(),
-        });
+        return Some(Resposta::nova(400, "{\"erro\":\"ADM_INVALID_HEADER\"}"));
     }
     let gravada = store?.consultar_por_chave(chave)?;
-    Some(Resposta {
-        status: gravada.status,
-        corpo: gravada.corpo,
-    })
+    Some(Resposta::nova(gravada.status, gravada.corpo))
 }
 
 fn obter_header(requisicao: &str, nome: &str) -> Option<String> {
@@ -421,7 +504,8 @@ fn obter_header(requisicao: &str, nome: &str) -> Option<String> {
     None
 }
 
-fn config_padrao() -> ConfigAuth {
+/// Tokens de desenvolvimento e de ambiente (até dois durante a rotação).
+pub fn config_padrao() -> ConfigAuth {
     let mut tokens: Vec<(String, Papel)> = vec![
         ("admin-token".into(), Papel::Admin),
         ("admin-token-next".into(), Papel::Admin),
@@ -470,6 +554,59 @@ fn atender(mut conexao: TcpStream, pronto: bool) -> std::io::Result<()> {
     conexao.flush()
 }
 
+async fn atender_com_banco(
+    mut conexao: TokioTcpStream,
+    banco: Banco,
+    config: ConfigAuth,
+) -> std::io::Result<()> {
+    let requisicao = ler_requisicao(&mut conexao).await?;
+    let resposta = avaliar_com_banco(&requisicao, &banco, &config).await;
+    conexao.write_all(resposta.para_wire().as_bytes()).await?;
+    conexao.flush().await
+}
+
+async fn ler_requisicao(conexao: &mut TokioTcpStream) -> std::io::Result<String> {
+    let mut dados = Vec::new();
+    let mut buffer = [0u8; 4096];
+    loop {
+        let n = conexao.read(&mut buffer).await?;
+        if n == 0 {
+            break;
+        }
+        dados.extend_from_slice(&buffer[..n]);
+        if let Some(fim) = encontrar(&dados, b"\r\n\r\n") {
+            let headers = String::from_utf8_lossy(&dados[..fim + 4]).to_string();
+            let tamanho = content_length(&headers).unwrap_or(0);
+            while dados.len() < fim + 4 + tamanho {
+                let n = conexao.read(&mut buffer).await?;
+                if n == 0 {
+                    break;
+                }
+                dados.extend_from_slice(&buffer[..n]);
+            }
+            break;
+        }
+    }
+    Ok(String::from_utf8_lossy(&dados).to_string())
+}
+
+fn content_length(headers: &str) -> Option<usize> {
+    headers.lines().find_map(|linha| {
+        let (nome, valor) = linha.split_once(':')?;
+        if nome.trim().eq_ignore_ascii_case("content-length") {
+            valor.trim().parse().ok()
+        } else {
+            None
+        }
+    })
+}
+
+fn encontrar(dados: &[u8], agulha: &[u8]) -> Option<usize> {
+    dados
+        .windows(agulha.len())
+        .position(|janela| janela == agulha)
+}
+
 /// Verdadeiro quando a linha de status HTTP é 200.
 pub fn status_ok(linha: &str) -> bool {
     linha.starts_with("HTTP/1.1 200") || linha.starts_with("HTTP/1.0 200")
@@ -485,7 +622,9 @@ pub fn sondar(endereco: &str) -> std::io::Result<bool> {
     Ok(status_ok(&linha))
 }
 
-/// Escuta `endereco` e atende as sondas até o processo ser encerrado.
+/// Escuta `endereco` e atende as sondas em memória até o processo encerrar.
+///
+/// Produção usa [`servir_com_banco`]; esta função existe para os testes de fumaça.
 pub fn servir(endereco: &str, pronto: bool) -> std::io::Result<()> {
     let listener = TcpListener::bind(endereco)?;
     for conexao in listener.incoming() {
@@ -499,6 +638,23 @@ pub fn servir(endereco: &str, pronto: bool) -> std::io::Result<()> {
         }
     }
     Ok(())
+}
+
+/// Escuta `endereco` e atende as rotas do contrato com o pool de [`Banco`].
+pub async fn servir_com_banco(
+    endereco: &str,
+    banco: Banco,
+    config: ConfigAuth,
+) -> std::io::Result<()> {
+    let listener = TokioTcpListener::bind(endereco).await?;
+    loop {
+        let (conexao, _) = listener.accept().await?;
+        let banco = banco.clone();
+        let config = config.clone();
+        tokio::spawn(async move {
+            let _ = atender_com_banco(conexao, banco, config).await;
+        });
+    }
 }
 
 #[cfg(test)]
@@ -555,5 +711,14 @@ mod testes {
             "GET /acoes HTTP/1.1\r\nAuthorization: Bearer admin-token-next\r\nX-Trace-Id: t1";
         assert_eq!(avaliar(req1, true).status, 404);
         assert_eq!(avaliar(req2, true).status, 404);
+    }
+
+    #[test]
+    fn para_wire_inclui_cabecalhos_extras() {
+        let resposta = Resposta::nova(409, "{\"erro\":\"x\"}").com_cabecalho("Retry-After", "1");
+        let wire = resposta.para_wire();
+        assert!(wire.contains("HTTP/1.1 409 Conflict\r\n"));
+        assert!(wire.contains("Retry-After: 1\r\n"));
+        assert!(wire.contains("Content-Length: 12\r\n"));
     }
 }

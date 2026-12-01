@@ -8,10 +8,10 @@
 //! [`RepositorioModeracao`] **de referência em memória** para teste.
 //!
 //! A persistência real é a tabela `game.account_moderation` mais
-//! `ops.audit_log`, escritas na **mesma transação** (ver
-//! `planejamento-1.0.0/wyd-admin/docs/specs/acoes.md` §1). Ela depende do módulo
-//! `banco`, que ainda não existe: **esta camada está pendente de banco** e nada
-//! aqui finge durabilidade ou rollback real.
+//! `ops.audit_log`, escritas na **mesma transação** pelo módulo [`crate::banco`]
+//! (ver `planejamento-1.0.0/wyd-admin/docs/specs/acoes.md` §1). O
+//! [`RepositorioModeracao`] continua sendo só a referência em memória: ele não
+//! substitui a transação e não finge durabilidade.
 
 use serde_json::{json, Value};
 use std::collections::HashMap;
@@ -32,6 +32,14 @@ pub enum ErroModeracao {
     CorpoInvalido,
     /// Falha de banco simulada no nível de referência (`503`).
     BancoIndisponivel,
+    /// O staff de `X-Staff-Person-Id` não existe (`400`).
+    StaffInvalido,
+    /// Mesma chave com corpo diferente (`409`).
+    IdempotenciaReusada,
+    /// Mesma chave ainda em execução (`409`).
+    IdempotenciaEmExecucao,
+    /// Falha inesperada, inclusive deadline da transação (`500`).
+    ErroInterno,
 }
 
 /// Alias em inglês para [`ErroModeracao`].
@@ -44,8 +52,10 @@ impl ErroModeracao {
             ErroModeracao::ContaNaoEncontrada => 404,
             ErroModeracao::EstadoDivergente => 409,
             ErroModeracao::MotivoInvalido => 422,
-            ErroModeracao::CorpoInvalido => 400,
+            ErroModeracao::CorpoInvalido | ErroModeracao::StaffInvalido => 400,
+            ErroModeracao::IdempotenciaReusada | ErroModeracao::IdempotenciaEmExecucao => 409,
             ErroModeracao::BancoIndisponivel => 503,
+            ErroModeracao::ErroInterno => 500,
         }
     }
 
@@ -57,6 +67,10 @@ impl ErroModeracao {
             ErroModeracao::MotivoInvalido => "ADM_RULE_VIOLATION",
             ErroModeracao::CorpoInvalido => "ADM_INVALID_BODY",
             ErroModeracao::BancoIndisponivel => "ADM_DB_UNAVAILABLE",
+            ErroModeracao::StaffInvalido => "ADM_INVALID_HEADER",
+            ErroModeracao::IdempotenciaReusada => "ADM_IDEMPOTENCY_KEY_REUSED",
+            ErroModeracao::IdempotenciaEmExecucao => "ADM_IDEMPOTENCY_IN_PROGRESS",
+            ErroModeracao::ErroInterno => "ADM_INTERNAL",
         }
     }
 }
@@ -95,6 +109,14 @@ impl CorpoModeracao {
             reason,
             expected_blocked,
         })
+    }
+
+    /// Valida a regra do motivo: obrigatório e não vazio ao bloquear.
+    pub fn validar(&self) -> Result<(), ErroModeracao> {
+        if self.blocked && !self.motivo_valido() {
+            return Err(ErroModeracao::MotivoInvalido);
+        }
+        Ok(())
     }
 
     /// Verdadeiro quando o motivo atende a 1–500 caracteres.
@@ -229,9 +251,7 @@ impl RepositorioModeracao {
         if conta.blocked != corpo.expected_blocked {
             return Err(ErroModeracao::EstadoDivergente);
         }
-        if corpo.blocked && !corpo.motivo_valido() {
-            return Err(ErroModeracao::MotivoInvalido);
-        }
+        corpo.validar()?;
 
         let antes = conta.blocked;
         let conta = self

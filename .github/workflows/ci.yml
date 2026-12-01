@@ -254,23 +254,35 @@ jobs:
       matrix:
         include:
           - mode: schema
+            crate: wyd-db
             alvo: sistema_pg
             papeis: nologin
             serie: true
             usuario: postgres
             url: postgres://postgres:test@127.0.0.1:5432/wyd
           - mode: reversibility
+            crate: wyd-db
             alvo: reversibilidade_pg
             papeis: nologin
             serie: false
             usuario: postgres
             url: postgres://postgres:test@127.0.0.1:5432/wyd
           - mode: runner
+            crate: wyd-db
             alvo: runner_pg
             papeis: migrator
             serie: false
             usuario: wyd_migrator
             url: postgres://wyd_migrator:test@127.0.0.1:5432/wyd
+          - mode: admin
+            crate: wyd-admin
+            alvo: integracao_pg
+            features: pg
+            papeis: admin
+            serie: true
+            usuario: wyd_admin
+            url: postgres://wyd_admin:test@127.0.0.1:5432/wyd
+            setup_url: postgres://postgres:test@127.0.0.1:5432/wyd
     services:
       postgres:
         image: postgres:17@sha256:97fb53376be3e4fb1a8a61421daa69dcc3bf2fa39bda3259f5245f9a455af1a9
@@ -290,11 +302,14 @@ jobs:
           persist-credentials: false
       - uses: ./.github/actions/setup-rust
         with:
-          crate: wyd-db
+          crate: ${{ matrix.crate }}
       - uses: ./.github/actions/testes-pg
         with:
+          crate: ${{ matrix.crate }}
           alvo: ${{ matrix.alvo }}
+          features: ${{ matrix.features }}
           url: ${{ matrix.url }}
+          setup_url: ${{ matrix.setup_url }}
           papeis: ${{ matrix.papeis }}
           serie: ${{ matrix.serie }}
           usuario: ${{ matrix.usuario }}

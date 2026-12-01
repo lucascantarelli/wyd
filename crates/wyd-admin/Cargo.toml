@@ -1,7 +1,6 @@
-# Estrutura inicial do `wyd-admin` (2026-11-26): administração por HTTP/JSON interno.
-# O binário desta entrega sobe o composition root com as sondas `/health` e `/ready`; o
-# contrato C4 (kick, broadcast, saldo, custódia) e a autenticação de serviço continuam
-# não implementados. Fronteira em `planejamento-1.0.0/wyd-admin/`.
+# `wyd-admin`: administração por HTTP/JSON interno.
+# O binário sobe o composition root com as sondas e as rotas de moderação, apoiado
+# no pool `sqlx` e nas transações do módulo `banco` (página `docs/planos/banco.md`).
 [package]
 name = "wyd-admin"
 version = "0.0.0"
@@ -13,9 +12,20 @@ publish = false
 name = "wyd-admin"
 path = "src/main.rs"
 
+[features]
+# Liga o alvo de integração que exige PostgreSQL 17 e a série de migrações.
+pg = []
+
+[[test]]
+name = "integracao_pg"
+path = "tests/integracao_pg.rs"
+required-features = ["pg"]
+
 [dependencies]
 serde_json = { version = "1.0.154", features = ["float_roundtrip"] }
 sha2 = "0.11.2"
+sqlx = { version = "0.8.6", default-features = false, features = ["runtime-tokio-rustls", "postgres", "json"] }
+tokio = { version = "1.54.1", features = ["rt-multi-thread", "macros", "net", "io-util", "time"] }
 
 [lints.rust]
 unsafe_code = "forbid"

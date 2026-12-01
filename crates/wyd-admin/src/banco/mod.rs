@@ -1,1 +1,663 @@
-//! pool, transação e SQL. Reserva do plano (`planejamento-1.0.0/wyd-admin/`); sem comportamento (2026-11-26).
+//! Conexão, pool e transações do `wyd-admin` (contrato C4, página `banco.md`).
+//!
+//! O processo usa **um pool por processo** e uma transação por mutação. A
+//! transação roda em `READ COMMITTED`, com `statement_timeout` de 2 s,
+//! `lock_timeout` de 1,5 s (mais restritivo, para o `55P03` da chave chegar
+//! antes do deadline) e deadline de 2 s no processo. O papel de runtime é
+//! `wyd_admin`; o preflight recusa subir com qualquer outro `current_user`.
+//!
+//! A idempotência (`ops.idempotency_record`, `0033`) e a moderação
+//! (`game.account_moderation` + `ops.audit_log`) são escritas na mesma
+//! transação. Nenhuma chamada ao `wyd-server` acontece dentro dela.
+
+use crate::acoes::moderacao::{CorpoModeracao, ErroModeracao, RespostaModeracao};
+use crate::idempotencia::ContextoIdempotencia;
+use serde_json::Value;
+use sqlx::postgres::{PgPool, PgPoolOptions};
+use sqlx::{Postgres, Transaction};
+use std::fmt;
+use std::time::Duration;
+use tokio::time::timeout;
+
+/// Deadline da transação no processo.
+pub const PRAZO_TRANSACAO: Duration = Duration::from_secs(2);
+/// Deadline de aquisição de conexão do pool.
+pub const PRAZO_AQUISICAO: Duration = Duration::from_secs(30);
+/// Conexões máximas do pool por processo.
+pub const MAX_CONEXOES: u32 = 10;
+/// Tempo ocioso antes de o pool fechar uma conexão.
+pub const OCIOSIDADE_MAX: Duration = Duration::from_secs(600);
+/// Vida máxima de uma conexão do pool.
+pub const VIDA_MAX: Duration = Duration::from_secs(1800);
+
+const CHAMADOR: &str = "portal";
+const ACAO_MODERACAO: &str = "admin.account.moderate";
+const ROTA_MODERACAO: &str = "/accounts/{id}/moderation";
+
+/// Erro de conexão ou consulta do pool.
+#[derive(Debug)]
+pub enum ErroBanco {
+    /// O pool não conseguiu abrir conexão.
+    Conexao(sqlx::Error),
+    /// `current_user` não é o papel de runtime esperado.
+    PapelInesperado(String),
+}
+
+impl fmt::Display for ErroBanco {
+    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+        match self {
+            ErroBanco::Conexao(erro) => write!(f, "falha de conexao: {erro}"),
+            ErroBanco::PapelInesperado(papel) => {
+                write!(f, "papel inesperado: {papel} (esperado wyd_admin)")
+            }
+        }
+    }
+}
+
+impl std::error::Error for ErroBanco {
+    fn source(&self) -> Option<&(dyn std::error::Error + 'static)> {
+        match self {
+            ErroBanco::Conexao(erro) => Some(erro),
+            ErroBanco::PapelInesperado(_) => None,
+        }
+    }
+}
+
+impl From<sqlx::Error> for ErroBanco {
+    fn from(erro: sqlx::Error) -> Self {
+        ErroBanco::Conexao(erro)
+    }
+}
+
+/// Pedido de moderação já validado na forma e pronto para a transação.
+#[derive(Debug, Clone)]
+pub struct PedidoModeracao {
+    /// Conta alvo do caminho.
+    pub conta_id: i64,
+    /// Staff autenticado pelo BFF (`X-Staff-Person-Id`).
+    pub staff_person_id: i64,
+    /// `trace_id` da requisição.
+    pub trace_id: String,
+    /// `Idempotency-Key` já validada.
+    pub chave: String,
+    /// Corpo bruto, base do hash canônico.
+    pub corpo_json: String,
+    /// Corpo interpretado.
+    pub corpo: CorpoModeracao,
+}
+
+/// Resultado de uma moderação persistida.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub enum ResultadoModeracao {
+    /// A ação executou e foi auditada.
+    Executada(RespostaModeracao),
+    /// A chave já estava concluída; devolve o corpo gravado.
+    Replay {
+        /// Status HTTP gravado.
+        status: u16,
+        /// Corpo gravado.
+        corpo: String,
+    },
+}
+
+/// Estado de uma ação consultada por `GET /actions/{key}`.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub enum EstadoAcao {
+    /// Ação concluída, com status e corpo gravados.
+    Concluida {
+        /// Status HTTP original.
+        status: u16,
+        /// Corpo original.
+        corpo: String,
+    },
+    /// Ação registrada como falha.
+    Falha,
+}
+
+enum InicioSql {
+    Executar,
+    Replay { status: u16, corpo: String },
+}
+
+/// Pool e transações do `wyd-admin`.
+#[derive(Debug, Clone)]
+pub struct Banco {
+    pool: PgPool,
+}
+
+impl Banco {
+    /// Abre o pool com os defaults documentados e confere `current_user`.
+    ///
+    /// Defaults: 10 conexões, aquisição em até 30 s, ociosidade de 10 min e
+    /// vida máxima de 30 min.
+    pub async fn conectar(dsn: &str) -> Result<Self, ErroBanco> {
+        let pool = PgPoolOptions::new()
+            .max_connections(MAX_CONEXOES)
+            .acquire_timeout(PRAZO_AQUISICAO)
+            .idle_timeout(OCIOSIDADE_MAX)
+            .max_lifetime(VIDA_MAX)
+            .connect(dsn)
+            .await?;
+        Self::com_pool(pool).await
+    }
+
+    /// Usa um pool já aberto e confere `current_user`.
+    pub async fn com_pool(pool: PgPool) -> Result<Self, ErroBanco> {
+        let banco = Self { pool };
+        banco.verificar_papel().await?;
+        Ok(banco)
+    }
+
+    /// Pool subjacente (consulta e testes).
+    pub fn pool(&self) -> &PgPool {
+        &self.pool
+    }
+
+    /// Recusa qualquer `current_user` diferente de `wyd_admin`.
+    pub async fn verificar_papel(&self) -> Result<(), ErroBanco> {
+        let atual: String = sqlx::query_scalar("SELECT current_user")
+            .fetch_one(&self.pool)
+            .await?;
+        if atual != "wyd_admin" {
+            return Err(ErroBanco::PapelInesperado(atual));
+        }
+        Ok(())
+    }
+
+    /// `/ready`: faz um `SELECT` real e devolve `false` se o pool ou o banco falhar.
+    pub async fn pronto(&self) -> bool {
+        let consulta = sqlx::query_scalar::<_, i32>("SELECT 1 FROM ops.idempotency_record LIMIT 0")
+            .fetch_optional(&self.pool);
+        matches!(timeout(PRAZO_TRANSACAO, consulta).await, Ok(Ok(_)))
+    }
+
+    /// Executa a moderação com idempotência, auditoria e rollback.
+    ///
+    /// A linha de `ops.idempotency_record` é reservada com `SAVEPOINT`; o replay
+    /// de uma ação concluída não reexecuta nada. Erros de infraestrutura
+    /// desfazem a transação inteira. `55P03` na chave vira
+    /// [`ErroModeracao::IdempotenciaEmExecucao`].
+    pub async fn moderar(
+        &self,
+        pedido: &PedidoModeracao,
+    ) -> Result<ResultadoModeracao, ErroModeracao> {
+        match timeout(PRAZO_TRANSACAO, self.moderar_interno(pedido)).await {
+            Ok(resultado) => resultado,
+            Err(_) => Err(ErroModeracao::ErroInterno),
+        }
+    }
+
+    async fn moderar_interno(
+        &self,
+        pedido: &PedidoModeracao,
+    ) -> Result<ResultadoModeracao, ErroModeracao> {
+        let mut tx = self.abrir_transacao().await?;
+
+        match iniciar_idempotencia(&mut tx, pedido).await? {
+            InicioSql::Replay { status, corpo } => {
+                let _ = tx.rollback().await;
+                return Ok(ResultadoModeracao::Replay { status, corpo });
+            }
+            InicioSql::Executar => {}
+        }
+
+        match persistir_moderacao(&mut tx, pedido).await {
+            Ok(resposta) => {
+                let corpo = resposta.para_json();
+                if let Err(erro) =
+                    concluir_idempotencia(&mut tx, pedido, 200, &corpo, Some(resposta.audit_id))
+                        .await
+                {
+                    let _ = tx.rollback().await;
+                    return Err(erro);
+                }
+                tx.commit().await.map_err(|_| ErroModeracao::ErroInterno)?;
+                Ok(ResultadoModeracao::Executada(resposta))
+            }
+            Err(erro)
+                if matches!(
+                    erro,
+                    ErroModeracao::ContaNaoEncontrada
+                        | ErroModeracao::EstadoDivergente
+                        | ErroModeracao::MotivoInvalido
+                        | ErroModeracao::StaffInvalido
+                ) =>
+            {
+                falhar_idempotencia(&mut tx, pedido).await?;
+                tx.commit().await.map_err(|_| ErroModeracao::ErroInterno)?;
+                Err(erro)
+            }
+            Err(erro) => {
+                let _ = tx.rollback().await;
+                Err(erro)
+            }
+        }
+    }
+
+    async fn abrir_transacao(&self) -> Result<Transaction<'_, Postgres>, ErroModeracao> {
+        let mut tx = self
+            .pool
+            .begin()
+            .await
+            .map_err(|_| ErroModeracao::BancoIndisponivel)?;
+        sqlx::query("SET TRANSACTION ISOLATION LEVEL READ COMMITTED")
+            .execute(&mut *tx)
+            .await
+            .map_err(|_| ErroModeracao::ErroInterno)?;
+        sqlx::query("SET LOCAL statement_timeout = '2s'")
+            .execute(&mut *tx)
+            .await
+            .map_err(|_| ErroModeracao::ErroInterno)?;
+        // O deadline do processo começa antes do `BEGIN`; um `lock_timeout`
+        // igual a 2 s perderia a corrida e devolveria 500 em vez do 409 de
+        // `ADM_IDEMPOTENCY_IN_PROGRESS`. 1,5 s mantém o teto abaixo do deadline.
+        sqlx::query("SET LOCAL lock_timeout = '1500ms'")
+            .execute(&mut *tx)
+            .await
+            .map_err(|_| ErroModeracao::ErroInterno)?;
+        Ok(tx)
+    }
+
+    /// Consulta uma ação concluída ou falha por `(caller, key)`.
+    ///
+    /// A rota do contrato não carrega método/rota-modelo; a consulta usa o
+    /// chamador fixo `portal` e a chave, pegando a linha mais recente. A
+    /// ambiguidade entre rotas está registrada como ponto aberto na página.
+    pub async fn consultar_acao(&self, chave: &str) -> Result<Option<EstadoAcao>, ErroBanco> {
+        let linha = sqlx::query_as::<_, (String, Option<i16>, Option<Value>)>(
+            r#"
+            SELECT state, status_code, response_body
+              FROM ops.idempotency_record
+             WHERE caller = $1
+               AND key = $2
+               AND state IN ('completed', 'failed')
+             ORDER BY created_at DESC
+             LIMIT 1
+            "#,
+        )
+        .bind(CHAMADOR)
+        .bind(chave)
+        .fetch_optional(&self.pool)
+        .await?;
+
+        match linha {
+            None => Ok(None),
+            Some((estado, _, _)) if estado == "failed" => Ok(Some(EstadoAcao::Falha)),
+            Some((estado, Some(status), corpo)) if estado == "completed" => {
+                Ok(Some(EstadoAcao::Concluida {
+                    status: status as u16,
+                    corpo: corpo
+                        .map(|valor| valor.to_string())
+                        .unwrap_or_else(|| "{}".to_string()),
+                }))
+            }
+            Some(_) => Ok(None),
+        }
+    }
+}
+
+fn contexto(pedido: &PedidoModeracao) -> ContextoIdempotencia {
+    ContextoIdempotencia::novo(
+        CHAMADOR,
+        "POST",
+        ROTA_MODERACAO,
+        pedido.chave.clone(),
+        &pedido.corpo_json,
+    )
+}
+
+async fn iniciar_idempotencia(
+    tx: &mut Transaction<'_, Postgres>,
+    pedido: &PedidoModeracao,
+) -> Result<InicioSql, ErroModeracao> {
+    let ctx = contexto(pedido);
+    sqlx::query("SAVEPOINT idempotencia")
+        .execute(&mut **tx)
+        .await
+        .map_err(|_| ErroModeracao::ErroInterno)?;
+
+    let inserir = sqlx::query(
+        r#"
+        INSERT INTO ops.idempotency_record
+               (caller, method, route, key, body_sha256, state)
+        VALUES ($1, $2, $3, $4, $5, 'in_progress')
+        "#,
+    )
+    .bind(&ctx.chamador)
+    .bind(&ctx.metodo)
+    .bind(&ctx.rota)
+    .bind(&ctx.chave)
+    .bind(&ctx.body_sha256)
+    .execute(&mut **tx)
+    .await;
+
+    match inserir {
+        Ok(_) => {
+            sqlx::query("RELEASE SAVEPOINT idempotencia")
+                .execute(&mut **tx)
+                .await
+                .map_err(|_| ErroModeracao::ErroInterno)?;
+            Ok(InicioSql::Executar)
+        }
+        Err(erro) if codigo_sql(&erro).as_deref() == Some("23505") => {
+            sqlx::query("ROLLBACK TO SAVEPOINT idempotencia")
+                .execute(&mut **tx)
+                .await
+                .map_err(|_| ErroModeracao::ErroInterno)?;
+            let linha = sqlx::query_as::<_, (String, Option<i16>, Option<Value>, String)>(
+                r#"
+                SELECT state, status_code, response_body, body_sha256
+                  FROM ops.idempotency_record
+                 WHERE caller = $1 AND method = $2 AND route = $3 AND key = $4
+                 FOR UPDATE
+                "#,
+            )
+            .bind(&ctx.chamador)
+            .bind(&ctx.metodo)
+            .bind(&ctx.rota)
+            .bind(&ctx.chave)
+            .fetch_one(&mut **tx)
+            .await
+            .map_err(|erro| erro_sql(&erro))?;
+
+            let (estado, status, corpo, hash) = linha;
+            if hash != ctx.body_sha256 {
+                return Err(ErroModeracao::IdempotenciaReusada);
+            }
+            match estado.as_str() {
+                "completed" => Ok(InicioSql::Replay {
+                    status: status.unwrap_or(200) as u16,
+                    corpo: corpo
+                        .map(|valor| valor.to_string())
+                        .unwrap_or_else(|| "{}".to_string()),
+                }),
+                "failed" => {
+                    sqlx::query(
+                        r#"
+                        UPDATE ops.idempotency_record
+                           SET state = 'in_progress',
+                               status_code = NULL,
+                               response_body = NULL,
+                               closed_at = NULL
+                         WHERE caller = $1 AND method = $2 AND route = $3 AND key = $4
+                           AND state = 'failed'
+                        "#,
+                    )
+                    .bind(&ctx.chamador)
+                    .bind(&ctx.metodo)
+                    .bind(&ctx.rota)
+                    .bind(&ctx.chave)
+                    .execute(&mut **tx)
+                    .await
+                    .map_err(|erro| erro_sql(&erro))?;
+                    Ok(InicioSql::Executar)
+                }
+                _ => Err(ErroModeracao::IdempotenciaEmExecucao),
+            }
+        }
+        Err(erro) if codigo_sql(&erro).as_deref() == Some("55P03") => {
+            let _ = sqlx::query("ROLLBACK TO SAVEPOINT idempotencia")
+                .execute(&mut **tx)
+                .await;
+            Err(ErroModeracao::IdempotenciaEmExecucao)
+        }
+        Err(erro) => Err(erro_sql(&erro)),
+    }
+}
+
+async fn persistir_moderacao(
+    tx: &mut Transaction<'_, Postgres>,
+    pedido: &PedidoModeracao,
+) -> Result<RespostaModeracao, ErroModeracao> {
+    let atual: Option<bool> = sqlx::query_scalar(
+        "SELECT blocked FROM game.account_moderation WHERE account_id = $1 FOR UPDATE",
+    )
+    .bind(pedido.conta_id)
+    .fetch_optional(&mut **tx)
+    .await
+    .map_err(|erro| erro_sql(&erro))?;
+
+    if atual.is_none() && pedido.corpo.expected_blocked {
+        // `expected_blocked=true` com linha ausente: distingue conta inexistente
+        // (404 pela FK) de estado divergente (409) sem `SELECT` em `game.account`.
+        if !conta_existe(tx, pedido.conta_id).await? {
+            return Err(ErroModeracao::ContaNaoEncontrada);
+        }
+    }
+
+    let antes = atual.unwrap_or(false);
+    if antes != pedido.corpo.expected_blocked {
+        return Err(ErroModeracao::EstadoDivergente);
+    }
+    pedido.corpo.validar()?;
+
+    sqlx::query("SAVEPOINT moderacao")
+        .execute(&mut **tx)
+        .await
+        .map_err(|_| ErroModeracao::ErroInterno)?;
+
+    let motivo = if pedido.corpo.blocked {
+        pedido.corpo.reason.as_deref()
+    } else {
+        None
+    };
+    let staff_bloqueio = if pedido.corpo.blocked {
+        Some(pedido.staff_person_id)
+    } else {
+        None
+    };
+
+    let gravado = sqlx::query_as::<_, (bool, Option<String>)>(
+        r#"
+        INSERT INTO game.account_moderation
+               (account_id, blocked, reason, blocked_by, blocked_at)
+        VALUES ($1, $2, COALESCE($3, ''), $4,
+                CASE WHEN $2 THEN now() ELSE NULL END)
+        ON CONFLICT (account_id) DO UPDATE
+           SET blocked = EXCLUDED.blocked,
+               blocked_at = CASE WHEN EXCLUDED.blocked THEN now() ELSE NULL END,
+               reason = CASE WHEN EXCLUDED.blocked
+                             THEN EXCLUDED.reason
+                             ELSE game.account_moderation.reason END,
+               blocked_by = CASE WHEN EXCLUDED.blocked
+                                 THEN EXCLUDED.blocked_by
+                                 ELSE game.account_moderation.blocked_by END
+        RETURNING blocked,
+                  to_char(blocked_at AT TIME ZONE 'UTC',
+                          'YYYY-MM-DD"T"HH24:MI:SS"Z"')
+        "#,
+    )
+    .bind(pedido.conta_id)
+    .bind(pedido.corpo.blocked)
+    .bind(motivo)
+    .bind(staff_bloqueio)
+    .fetch_one(&mut **tx)
+    .await;
+
+    let (blocked, blocked_at) = match gravado {
+        Ok(linha) => {
+            sqlx::query("RELEASE SAVEPOINT moderacao")
+                .execute(&mut **tx)
+                .await
+                .map_err(|_| ErroModeracao::ErroInterno)?;
+            linha
+        }
+        Err(erro) => {
+            let _ = sqlx::query("ROLLBACK TO SAVEPOINT moderacao")
+                .execute(&mut **tx)
+                .await;
+            if codigo_sql(&erro).as_deref() == Some("23503") {
+                return Err(match constraint_sql(&erro).as_deref() {
+                    Some("fk_account_moderation_account") => ErroModeracao::ContaNaoEncontrada,
+                    Some("fk_account_moderation_autor") => ErroModeracao::StaffInvalido,
+                    _ => ErroModeracao::ErroInterno,
+                });
+            }
+            return Err(erro_sql(&erro));
+        }
+    };
+
+    let detalhe = serde_json::json!({
+        "before": { "blocked": antes },
+        "after": { "blocked": blocked },
+        "trace_id": pedido.trace_id,
+    })
+    .to_string();
+    let audit_id: i64 = sqlx::query_scalar(
+        r#"
+        INSERT INTO ops.audit_log (actor_kind, actor_id, action, target, detail)
+        VALUES ('person', $1, $2, $3, $4)
+        RETURNING id
+        "#,
+    )
+    .bind(pedido.staff_person_id)
+    .bind(ACAO_MODERACAO)
+    .bind(format!("account:{}", pedido.conta_id))
+    .bind(detalhe)
+    .fetch_one(&mut **tx)
+    .await
+    .map_err(|erro| erro_sql(&erro))?;
+
+    Ok(RespostaModeracao {
+        account_id: pedido.conta_id,
+        blocked,
+        blocked_at,
+        audit_id: audit_id as u64,
+    })
+}
+
+async fn conta_existe(
+    tx: &mut Transaction<'_, Postgres>,
+    conta_id: i64,
+) -> Result<bool, ErroModeracao> {
+    sqlx::query("SAVEPOINT conta")
+        .execute(&mut **tx)
+        .await
+        .map_err(|_| ErroModeracao::ErroInterno)?;
+    let inserir = sqlx::query(
+        "INSERT INTO game.account_moderation (account_id) VALUES ($1)
+         ON CONFLICT (account_id) DO NOTHING",
+    )
+    .bind(conta_id)
+    .execute(&mut **tx)
+    .await;
+    let _ = sqlx::query("ROLLBACK TO SAVEPOINT conta")
+        .execute(&mut **tx)
+        .await;
+    match inserir {
+        Ok(_) => Ok(true),
+        Err(erro) if codigo_sql(&erro).as_deref() == Some("23503") => Ok(false),
+        Err(erro) => Err(erro_sql(&erro)),
+    }
+}
+
+async fn concluir_idempotencia(
+    tx: &mut Transaction<'_, Postgres>,
+    pedido: &PedidoModeracao,
+    status: u16,
+    corpo: &str,
+    audit_id: Option<u64>,
+) -> Result<(), ErroModeracao> {
+    let valor: Value = serde_json::from_str(corpo).map_err(|_| ErroModeracao::ErroInterno)?;
+    let ctx = contexto(pedido);
+    let linhas = sqlx::query(
+        r#"
+        UPDATE ops.idempotency_record
+           SET state = 'completed',
+               status_code = $5,
+               response_body = $6,
+               audit_id = $7,
+               closed_at = now()
+         WHERE caller = $1 AND method = $2 AND route = $3 AND key = $4
+           AND state = 'in_progress'
+        "#,
+    )
+    .bind(&ctx.chamador)
+    .bind(&ctx.metodo)
+    .bind(&ctx.rota)
+    .bind(&ctx.chave)
+    .bind(status as i16)
+    .bind(valor)
+    .bind(audit_id.map(|id| id as i64))
+    .execute(&mut **tx)
+    .await
+    .map_err(|erro| erro_sql(&erro))?
+    .rows_affected();
+    if linhas != 1 {
+        return Err(ErroModeracao::ErroInterno);
+    }
+    Ok(())
+}
+
+async fn falhar_idempotencia(
+    tx: &mut Transaction<'_, Postgres>,
+    pedido: &PedidoModeracao,
+) -> Result<(), ErroModeracao> {
+    let ctx = contexto(pedido);
+    sqlx::query(
+        r#"
+        UPDATE ops.idempotency_record
+           SET state = 'failed',
+               status_code = NULL,
+               response_body = NULL,
+               closed_at = now()
+         WHERE caller = $1 AND method = $2 AND route = $3 AND key = $4
+           AND state = 'in_progress'
+        "#,
+    )
+    .bind(&ctx.chamador)
+    .bind(&ctx.metodo)
+    .bind(&ctx.rota)
+    .bind(&ctx.chave)
+    .execute(&mut **tx)
+    .await
+    .map_err(|erro| erro_sql(&erro))?;
+    Ok(())
+}
+
+fn codigo_sql(erro: &sqlx::Error) -> Option<String> {
+    erro.as_database_error()
+        .and_then(|erro| erro.code())
+        .map(|codigo| codigo.into_owned())
+}
+
+fn constraint_sql(erro: &sqlx::Error) -> Option<String> {
+    erro.as_database_error()
+        .and_then(|erro| erro.constraint())
+        .map(str::to_string)
+}
+
+fn erro_sql(erro: &sqlx::Error) -> ErroModeracao {
+    match codigo_sql(erro).as_deref() {
+        Some("42501") | Some("08000") | Some("08003") | Some("08006") | Some("08001")
+        | Some("57P01") => ErroModeracao::BancoIndisponivel,
+        Some("23503") => ErroModeracao::ContaNaoEncontrada,
+        Some("23514") => ErroModeracao::MotivoInvalido,
+        Some("55P03") => ErroModeracao::IdempotenciaEmExecucao,
+        _ => ErroModeracao::ErroInterno,
+    }
+}
+
+#[cfg(test)]
+mod testes {
+    use super::*;
+    use crate::idempotencia::hash_canonico;
+
+    #[test]
+    fn hash_do_contexto_e_canonico() {
+        let pedido = PedidoModeracao {
+            conta_id: 1,
+            staff_person_id: 2,
+            trace_id: "t".into(),
+            chave: "chave-de-teste-0001".into(),
+            corpo_json: r#"{"b":1,"a":2}"#.into(),
+            corpo: CorpoModeracao {
+                blocked: true,
+                reason: Some("x".into()),
+                expected_blocked: false,
+            },
+        };
+        let ctx = contexto(&pedido);
+        assert_eq!(ctx.body_sha256, hash_canonico(r#"{"a":2,"b":1}"#));
+    }
+}
