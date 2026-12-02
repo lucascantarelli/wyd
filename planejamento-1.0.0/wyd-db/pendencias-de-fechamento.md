@@ -1926,7 +1926,7 @@ aqui: as quatro perguntas de §6.6.22.5 são do dono.
 | páginas de `tests/` | **12 de 12** com `Estado`; **12** `aceito` (2026-11-24) | `find tests -name '*.md'` + `grep -l '^\*\*Estado:\*\* aceito'` |
 | páginas de `src/` | **37** escritas; **37** `aceito` (2026-11-24) | `find src -name '*.md'` + `grep -l '^\*\*Estado:\*\* aceito'` |
 | arquivos de `migrations/` | **29**: 28 páginas + `index`; **28** `aceito` (2026-11-24, §6.6.31) | `find migrations -name '*.md'` |
-| **atos de aceite pendentes** | **136**: **135** em `docs/` + **0** em `src/` + **1** em `migrations/` + **0** em `tests/` (recontado em 2026-11-29) | soma das quatro linhas acima; §10 tem 11 itens por página; migrations aceitas em §6.6.31; o `1` é o rascunho `0020-seed-world.md` |
+| **atos de aceite pendentes** | **134**: **133** em `docs/` + **0** em `src/` + **1** em `migrations/` + **0** em `tests/` (recontado em 2026-12-02) | soma das quatro linhas acima; §10 tem 11 itens por página; migrations aceitas em §6.6.31; o `1` é o rascunho `0020-seed-world.md` |
 | matriz `CAP-nn` | **39** capacidades; **13** cobertas por teste executado; **39** com requisito; **0** só com gate | `tests/specs/capacidades.md` §7; cobertura medida em §6.6.30 |
 | rastreabilidade | **40** linhas (17 `RF` + 7 `RN` + 13 `RNF` + 3 `UC`); **13** com teste executado, **24** em `P` e **3** `—`; **0** com issue | `docs/specs/rastreabilidade.md` §2; §6.6.30 |
 | tabelas com requisito nomeado | **16 de 109** → **93** sem | `grep -oh 'schema.tabela'` em `requisitos-funcionais.md` + `regras-de-negocio.md` |
@@ -2460,7 +2460,7 @@ o total de páginas não mudou, porque nenhuma página nasceu.
 > **Histórico, não contador.** As quatro perguntas desta seção foram aprovadas em **A** e as quatro páginas
 > existem (§6.6.19). Os números abaixo são os de antes daquela execução (139 páginas, 7 de 109 tabelas,
 > 34 atos) e **não** valem hoje: a medição vigente é a de §1 (2026-11-29) — **146** páginas autorais em
-> `docs/`, **16** de **109** tabelas com requisito e **136** atos de aceite; o censo de rastreabilidade vigente é **15 de 34**
+> `docs/`, **16** de **109** tabelas com requisito e **134** atos de aceite; o censo de rastreabilidade vigente é **15 de 34**
 > linhas com cenário (§6.6.24, recontado em §6.6.26 (h)). Onde este texto divergir, vale §6.6.22, §6.6.24 ou a página dona.
 
 **Pergunta:** "das frentes abertas do projeto, qual atacar agora, e o que cada uma espera de quem?" Esta

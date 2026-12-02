@@ -6,7 +6,7 @@
 > Base: `fases.md`; `wyd-db-1.0.0.md` §6.10; `D-7` aprovada em 2026-11-22
 > Revisado em: 2026-11-22
 
-**Estado:** proposto (2026-11-22)
+**Estado:** aceito (2026-12-02)
 
 **Gate de verificação:** comandos do `## DoD` desta página + `make gate` na raiz; o PR só fecha com os dois verdes.
 
@@ -23,10 +23,10 @@ Adicionar teste de redação que percorre `MigrateError` e `ProvisionError`, inc
 
 ## DoD
 
-- [ ] Teste usa uma DSN fictícia com senha e confirma ausência do valor em `Display` e `Debug`.
-- [ ] Erro de SQL não inclui o `up`/`down` inteiro.
-- [ ] Nenhuma mensagem imprime PIN, hash ou token.
-- [ ] O teste roda sem banco e sem variável de ambiente.
+- [x] Teste usa uma DSN fictícia com senha e confirma ausência do valor em `Display` e `Debug`.
+- [x] Erro de SQL não inclui o `up`/`down` inteiro.
+- [x] Nenhuma mensagem imprime PIN, hash ou token.
+- [x] O teste roda sem banco e sem variável de ambiente.
 
 ## Fora de escopo
 
@@ -54,4 +54,7 @@ A lista fechada e a distinção entre skill em disco e cloud estão em
 
 ## Evidência ao fechar
 
-Teste de redação verde e revisão do checklist de PR.
+Testes `nenhuma_saida_imprime_dsn_ou_sql` em `migrate/error.rs` e `provision/error.rs`, mais
+`driver_message_redige_a_dsn` e `invalid_dsn_nao_repete_o_valor`; todos rodam em
+`cargo test --manifest-path crates/wyd-db/Cargo.toml --lib` sem banco e sem variável de
+ambiente (2026-12-02). `ConnectError::driver_message` redige a DSN na fronteira do adapter.

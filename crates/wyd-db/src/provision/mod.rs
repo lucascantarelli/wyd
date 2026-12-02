@@ -12,7 +12,7 @@ pub mod port;
 pub use app::runner::run;
 pub use domain::plan::{Drift, Plan, Step};
 pub use domain::spec::{memberships, render, RoleSpec, MIGRATOR, OWNER, ROLES};
-pub use error::{ProvisionError, Result};
+pub use error::{ProvisionConfigError, ProvisionError, Result};
 
 /// Comando aceito pelo provisionamento.
 #[non_exhaustive]
