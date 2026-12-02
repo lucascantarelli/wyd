@@ -2,13 +2,15 @@
 > Público: QA / testador
 > Dono: equipe do `wyd-db`
 > Base: `../docs/guia-teste/fixtures-e-factories.md` (regra); `../docs/guia-teste/testes-de-sistema.md` §"Isolamento"; `../wyd-db-1.0.0.md` §6.17
-> Revisado em: 2026-11-24
+> Revisado em: 2026-12-02
 
-**Estado:** aceito (2026-11-24) — inventário planejado; nenhum auxiliar implementado.
+**Estado:** aceito (2026-11-24), atualizado em 2026-12-02 — `tests/comum/factory.rs` existe com cinco
+factories, fixture de conteúdo e limpeza por chave; `resgate` segue planejada.
 
 **Quatro níveis de afirmação convivem aqui:**
 
-- **`P`** — tudo o que a página diz sobre `common/`: nenhum dos quatro arquivos foi escrito.
+- **`P`** — tudo o que a página diz sobre `comum/`: `mod.rs` (harness), `pg.rs` (pool) e `factory.rs`
+  existem; `db.rs` e `serie.rs` seguem planejados.
 - **`H`** — dúvida aberta, dita e localizada em §5, com o dono que a fecha.
 - **`V`** — o que foi medido nesta árvore em 2026-11-24, com o arquivo ao lado.
 - **sem marca** — regra de projeto (`../docs/convencoes.md`) e comportamento do PostgreSQL
@@ -22,15 +24,19 @@ outras duplas: o guia diz **como**, esta página diz **o que existe**.
 `sistema_stack_caps` — os cinco que abrem conexão ([index.md](index.md) §2). Nenhum alvo de contrato usa
 `common/`: os dois leem texto e não podem depender de banco (`specs/contrato.md` regra 1).
 
-## 1. Inventário de `tests/common/`
-**Sem arquivo no repositório:** `db.rs`, `factory.rs`, `serie.rs` — caminho planejado (ou nome do legado citado como referência); nenhum desses arquivos está versionado hoje.
+## 1. Inventário de `tests/comum/`
+**Sem arquivo no repositório:** `db.rs` e `serie.rs` — caminho planejado; nenhum dos dois está versionado.
+
+O nome da pasta no repositório é `comum/`, não `common/`; o inventário abaixo é o real, medido em
+2026-12-02.
 
 | Arquivo | Papel | O que expõe | Precisa de banco |
 |---|---|---|---|
-| `mod.rs` | reexport | `db`, `factory` e `serie` em um caminho só | não |
-| `db.rs` | ciclo do banco | `provisionar()`, `aplicar_serie()`, `conectar(papel)`, `descartar()` | sim |
-| `factory.rs` | criação de dado | uma função por agregado da seção 3, cada uma devolvendo o id criado | sim |
-| `serie.rs` | leitura da série | `ler(dir)` devolve arquivos e seções; `fixture(nome)` aponta para `resources/serie/` | não |
+| `mod.rs` | harness `psql` | `psql(sql)` e a DSN do container/CI; falha nomeando a variável | sim |
+| `pg.rs` | harness `sqlx` | `dsn_sqlx()` e `pool_sqlx()` | sim |
+| `factory.rs` | criação de dado | `Chave`, `Limpeza`, `versao_de_conteudo`, `canal_jogavel`, `pessoa`, `conta`, `personagem`, `sessao`, `grant` | sim |
+| `db.rs` | ciclo do banco | `provisionar()`, `aplicar_serie()`, `conectar(papel)`, `descartar()` — **planejado** | sim |
+| `serie.rs` | leitura da série | `ler(dir)` e `fixture(nome)` — **planejado**; hoje quem lê a série é o próprio alvo | não |
 
 **Contrato de `db.rs`:** `provisionar()` roda o provisionamento real (`WYD_PROVISION_DSN`), não um
 `CREATE SCHEMA` caseiro; `aplicar_serie()` roda o runner real (`WYD_DB_URL_MIGRATOR`); `descartar()`
@@ -50,16 +56,23 @@ dois está errado.
 Factory que devolve id é a regra que mata o id mágico: o teste usa o que a função devolveu, nunca
 `1`, `42` ou `7662`.
 
-## 3. As seis factories planejadas
+## 3. As factories, com o consumidor real
 
-| Função | Cria | Chave própria | Usada por |
+| Função | Cria | Chave própria | Consumidor hoje |
 |---|---|---|---|
-| `factory::pessoa` | `portal.person` com e-mail único derivado da chave | `chave` do teste | `CAP-13`, `CAP-14` |
-| `factory::conta` | `game.account` na vaga pedida (1..5), com papel de jogo | `chave` + vaga | `CAP-10`, `CAP-12`, `CAP-14` |
-| `factory::personagem` | `game.character` ligado a uma conta | `chave` | `CAP-11`, `CAP-15` |
-| `factory::sessao` | `game.session` viva ou encerrada, opcionalmente com personagem | `chave` | `CAP-11` |
-| `factory::grant` | linha em `ops.delivery_queue` no estado pedido (`pending`, `applied`) | `chave` | `CAP-15` |
-| `factory::resgate` | `portal.daily_reward_claim` para conta e dia | `chave` + dia | `CAP-16` |
+| `factory::pessoa` | `portal.person` com e-mail único derivado da chave e papel pedido | `chave` | `sistema_sessoes` (`leitura_por_view`, `sessao_viva_unica_por_indice`, `chaves_isoladas_em_paralelo`) |
+| `factory::conta` | `game.account` na vaga pedida (1..5) **e** `game.account_wallet` | `chave` + vaga | os mesmos três cenários |
+| `factory::personagem` | `game.character` ligado a uma conta, na versão de conteúdo da fixture | `chave` | os mesmos três cenários |
+| `factory::sessao` | `game.session` viva ou liberada, opcionalmente com personagem | `chave` | os mesmos três cenários |
+| `factory::grant` | linha em `ops.delivery_queue` no estado pedido (`pending`, `applied`) | `chave` | `chaves_isoladas_em_paralelo` |
+| `factory::resgate` | `portal.daily_reward_claim` para conta e dia | `chave` + dia | **nenhum** — a factory nasce com o primeiro teste que a exigir |
+
+A chave é [`Chave::nova`], derivada de relógio e contador de processo: dois cenários em paralelo nunca
+recebem a mesma, e o sufixo aparece no e-mail, no login e no nome do personagem. A fixture de conteúdo é
+`factory::versao_de_conteudo`, que devolve o id da linha única de `content.content_version`
+(`ck_content_version_linha_unica` fixa `id = 1`, então a "versão própria" é a linha da suíte, criada por
+`ON CONFLICT DO NOTHING` e nunca apagada); `factory::canal_jogavel` garante o canal 0/1 que
+`ck_server_channel_jogavel` exige.
 
 **O que as factories não fazem:** não criam catálogo — o catálogo é da série (`CAP-07`, `CAP-08`); teste
 que precisa de item usa o que o seed aplicado trouxe, ou cria a sua própria linha com chave.
@@ -74,12 +87,11 @@ que precisa de item usa o que o seed aplicado trouxe, ou cria a sua própria lin
 | ordem de limpeza respeita a FK (filho antes do pai) | `DELETE` que falha por FK vira verde falso se for ignorado |
 
 ## 5. Dúvidas abertas
-**Sem arquivo no repositório:** `db.rs` — caminho planejado (ou nome do legado citado como referência); nenhum desses arquivos está versionado hoje.
 
 | Dúvida | O que a resolve | Dono |
 |---|---|---|
-| como dois binários de sistema rodam em paralelo sem colidir no banco descartável? | `db.rs` precisa derivar um nome único por binário; não há regra nem medição | autor do alvo, no PR |
-| a limpeza por chave sobrevive a falha no meio do teste? | a regra existe (§4); o mecanismo (guard que roda no drop) não está escrito | autor do alvo |
+| como dois binários de sistema rodam em paralelo sem colidir no banco descartável? | resolvida para **linhas**: `Chave::nova` isola o dado e `sistema_sessoes` roda em paralelo (medido em 2026-12-02). O **banco descartável por binário** continua dependendo de `db.rs`, que não existe | autor de `db.rs` |
+| a limpeza por chave sobrevive a falha no meio do teste? | resolvida: `Limpeza` é guard de `Drop` e apaga na ordem inversa da criação, em thread própria; durante o unwind ela não entra em pânico, só imprime o erro | dono do alvo |
 
 ## 6. O que esta página não decide
 

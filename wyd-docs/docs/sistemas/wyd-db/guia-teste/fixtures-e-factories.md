@@ -2,14 +2,16 @@
 > Público: Desenvolvedor e QA
 > Dono: equipe do `wyd-db`
 > Base: `AGENTS.md` §8; `pendencias-de-fechamento.md` §6.6.5 (`Q-BLK-05` = A, 2026-11-24); `docs/planos/plano-de-testes.md`; [`piramide-e-alvos.md`](piramide-e-alvos.md)
-> Revisado em: 2026-11-24
+> Revisado em: 2026-12-02
 
-**Estado:** proposto (2026-11-24)
+**Estado:** aceito (2026-12-02) — a regra está escrita e as factories de `tests/comum/factory.rs` a executam.
 
 Factory é código de teste que cria o agregado inteiro e **devolve a chave**; fixture é o dado fixo que o
-teste não cria. A forma está definida aqui; nenhuma factory existe ainda, mas o `Cargo.toml` já declara
-`sistema_pg`, `reversibilidade_pg`, `runner_pg`, `contrato_api_migrate` e `contrato_api_provision`
-(2026-11-27), e o harness compartilhado está em `tests/comum/mod.rs`.
+teste não cria. A forma está definida aqui e as factories existem desde 2026-12-02 em
+`crates/wyd-db/tests/comum/factory.rs` — `pessoa`, `conta`, `personagem`, `sessao` e `grant`; `resgate`
+nasce com o primeiro teste que a exigir. O inventário real é de
+`planejamento-1.0.0/wyd-db/tests/fixtures-e-factories.md` §1, e o harness compartilhado continua em
+`tests/comum/mod.rs`.
 
 ## 1. Factory por agregado
 
@@ -18,7 +20,7 @@ soltos.
 
 | Agregado | Raiz | O que a factory cria | O que fica fixo |
 |---|---|---|---|
-| conta | `portal.person` | `person`, `game.account` e `game.account_wallet` | papel `member` |
+| conta | `portal.person` | `person`, `game.account` e `game.account_wallet` | papel pedido (`member` por padrão no cenário) |
 | personagem | `game.character` | `character` e as linhas `character_*` que o teste usa | conta devolvida pela factory de conta |
 | clã | `game.guild` | `guild` e `guild_member` | cargo de membro comum |
 | conteúdo | `content.content_version` | versão base e as linhas `content_*` do cenário | versão marcada como fixture |

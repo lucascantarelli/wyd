@@ -13,8 +13,8 @@ e `sistema_stack_caps` entraram depois do aceite original; só `contrato_catalog
 - **`P`** — tudo o que a página diz sobre a suíte: `sistema_pg`, `reversibilidade_pg`, `runner_pg`,
   `contrato_migrations`, `sistema_sessoes`, `sistema_stack_caps`, `contrato_api_migrate` e
   `contrato_api_provision` existem em `crates/wyd-db/Cargo.toml`; o único alvo de §2 sem arquivo é
-  `contrato_catalogo`. O harness é `tests/comum/mod.rs` — não existe `common/` —
-  e o dado de apoio está em `tests/resources/fixture/` e `tests/resources/fixture_falha/`.
+  `contrato_catalogo`. O harness é `tests/comum/mod.rs` (com `pg.rs` e `factory.rs`) — não existe
+  `common/` — e o dado de apoio está em `tests/resources/fixture/` e `tests/resources/fixture_falha/`.
 - **`H`** — dúvida aberta, dita e localizada em §5, com o dono que a fecha.
 - **`V`** — o que foi medido nesta árvore em 2026-11-24, com o § ao lado.
 - **sem marca** — regra de projeto (`../docs/convencoes.md`) e comportamento do PostgreSQL
@@ -30,7 +30,9 @@ o que cada alvo prova.
 ```text
 crates/wyd-db/tests/
 ├── comum/
-│   └── mod.rs                # harness: DSN de teste e psql           (existe)
+│   ├── mod.rs                # harness: DSN de teste e psql           (existe)
+│   ├── pg.rs                 # pool sqlx dos alvos de porta           (existe)
+│   └── factory.rs            # factories por agregado e limpeza       (existe)
 ├── contrato/
 │   ├── contrato_api_migrate.rs    # fachada pública de `migrate`     (existe)
 │   ├── contrato_api_provision.rs  # fachada pública de `provision`   (existe)
@@ -47,7 +49,7 @@ crates/wyd-db/tests/
     └── sistema_stack_caps.rs # meta-alvo: a matriz e o anti-skip     (existe)
 ```
 
-`comum/` é o único lugar com helper compartilhado — hoje só `mod.rs`; `db.rs`, `factory.rs` e
+`comum/` é o único lugar com helper compartilhado — hoje `mod.rs`, `pg.rs` e `factory.rs`; `db.rs` e
 `serie.rs` continuam planejados e estão inventariados em
 [fixtures-e-factories.md](fixtures-e-factories.md). Arquivo dentro de `tests/` que não é alvo nem
 recurso vive ali.
