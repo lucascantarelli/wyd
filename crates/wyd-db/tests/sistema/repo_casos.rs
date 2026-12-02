@@ -660,3 +660,44 @@ fn shutdown_nao_fecha_fila_antes_da_gravacao() {
         assert!(fila.is_closed());
     });
 }
+
+/// `CAP-38` — o p95 da leitura de personagem é medido e registrado, **sem limiar**.
+///
+/// Cenário do alvo `sistema_pg` §5: fixture com volume declarado (1 conta, 1 personagem e as
+/// quatro linhas 1:1), 20 leituras de aquecimento e 200 medidas por `repo::characters::load` no
+/// pool real. A prova é a medição completar e o número sair datado; o cenário não afirma teto e não
+/// troca p95 por média (`tests/alvos/sistema-pg.md` §5).
+#[test]
+fn cap38_p95_da_leitura_de_personagem() {
+    run(async {
+        let pool = comum_pool().await;
+        let cenario = novo_personagem(&pool).await;
+        const AQUECIMENTO: usize = 20;
+        const AMOSTRAS: usize = 200;
+        for _ in 0..AQUECIMENTO {
+            let lido = characters::load(&pool, cenario.character_id, cenario.account_id)
+                .await
+                .expect("leitura de aquecimento")
+                .expect("personagem da fixture");
+            assert_eq!(lido.character_id, cenario.character_id);
+        }
+        let mut micros = Vec::with_capacity(AMOSTRAS);
+        for _ in 0..AMOSTRAS {
+            let inicio = std::time::Instant::now();
+            let lido = characters::load(&pool, cenario.character_id, cenario.account_id)
+                .await
+                .expect("leitura medida");
+            micros.push(inicio.elapsed().as_micros() as u64);
+            assert_eq!(lido.expect("personagem da fixture").version, 0);
+        }
+        micros.sort_unstable();
+        let p50 = micros[AMOSTRAS / 2];
+        let p95 = micros[AMOSTRAS * 95 / 100];
+        assert!(p95 > 0, "p95 medido em 0 us: a amostra não mediu nada");
+        assert!(p95 >= p50, "p95 {p95} us abaixo do p50 {p50} us");
+        println!(
+            "CAP-38 p95={p95} us p50={p50} us amostras={AMOSTRAS} aquecimento={AQUECIMENTO} \
+             volume=1_conta_1_personagem ambiente=PG17_container_wyd-repo-pg"
+        );
+    });
+}

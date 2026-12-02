@@ -667,5 +667,5 @@ transação por arquivo e `pg_advisory_lock`, e é ele que fecha `CAP-37` (`Q-AL
 `Q-SEP-1` = A′ foi aplicada: os 28 nomes usam `_` e parseiam. A série real ainda não é contígua —
 faltam `0016`, `0017`, `0018`, `0020`, `0023` e `0027` —, por isso o alvo aplica fixture própria.
 
-A próxima frente canônica continua **A — D-01/`wyd-db`**, com o **ato 4** reduzido a `CAP-38` e
-`CAP-39` (2 células) e depois o **ato 5** (40 issues + 141 atos).
+A próxima frente canônica continua **A — D-01/`wyd-db`**, com o **ato 4** reduzido a `CAP-39`
+(1 célula; `CAP-38` mediu em 2026-12-02) e depois o **ato 5** (40 issues + 141 atos).

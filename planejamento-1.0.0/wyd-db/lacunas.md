@@ -526,8 +526,8 @@ O alvo `runner_pg` (apply/status/down pelo `PgAdapter` real contra PG17) está d
 - **Achado corrigido na implementação:** `PgAdapter::close` fechava o `lock_pool` com a conexão do
   lock ainda presa e travava com `max_connections(1)`; a conexão passa a voltar ao pool antes do
   `close`.
-- **O que continua fora:** `CAP-38` (p95 da leitura de personagem, `RNF-DB-004`) é caminho de
-  consulta; a série real só roda quando as seis versões ausentes fecharem.
+- **O que continua fora:** `CAP-38` (p95 da leitura de personagem, `RNF-DB-004`) foi medido em
+  2026-12-02 (`tests/alvos/sistema-pg.md` §2); a série real só roda quando as seis versões ausentes fecharem.
 - **Alvo documentado:** [`tests/alvos/runner-pg.md`](tests/alvos/runner-pg.md).
 
 **`Q-SEP-1` = A′ (2026-11-25), aplicada:** os 28 arquivos foram renomeados para

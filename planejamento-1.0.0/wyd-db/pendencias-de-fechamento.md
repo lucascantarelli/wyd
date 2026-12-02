@@ -2758,7 +2758,7 @@ recusa `' Bob '` em `ck_account_login_forma` antes de qualquer fold, e o cenári
 | Resultado | Quais |
 |---|---|
 | **verde** | `CAP-24`, `25`, `26`, `27`, `28`, `29`, `30`, `31`, `32`, `33`, `34`, `35`, `36` |
-| **sem código que execute** | `CAP-38` (`RNF-DB-004`: consulta da porta C4) e `CAP-39` (`RNF-DB-005`: boot do binário); `CAP-37` foi fechada por `runner_pg` em 2026-11-25 |
+| **sem código que execute** | `CAP-39` (`RNF-DB-005`: boot do binário); `CAP-37` foi fechada por `runner_pg` em 2026-11-25 e `CAP-38` mediu em 2026-12-02 |
 
 **O que mudou nos censos, medido nesta passada:** cobertas por teste executado **0 → 13 de 39**; células
 pendentes da rastreabilidade **77 → 64** (**24** `Teste` em `P` + **40** `Issue`; **13** `Teste` em `V`, **3**

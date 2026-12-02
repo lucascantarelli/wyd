@@ -197,7 +197,7 @@ migration dona dessa tabela em `plano-migrations.md` §3: `#116` = `0001`; `#117
 `#118` = `0003`–`0007`; `#119` = `0008`–`0012`; `#120` = `0013`–`0029`; `#121` = `0030`–`0034`.
 Quando a regra não é schema, o número é da issue que implementa a porta ou o gate: `#93` (advisory
 lock), `#94` (runner), `#107` (sistema PG com dois processos), `#115` (anti-skip e matriz `CAP`).
-`#190` e `#191` são as lacunas de `CAP-38`/`CAP-39`, ainda abertas.
+`#190` fechou em 2026-12-02 com a medição de `CAP-38`; `#191` é a lacuna de `CAP-39`, ainda aberta.
 
 **Sem número, com motivo:** `RF-DB-015` e `RF-DB-016` são regra do `wyd-server`; `RN-DB-003` é regra de
 cultura; `RNF-DB-001` é gate de CI já implementado, sem issue de roadmap. Nenhuma delas é lacuna fechada
@@ -213,10 +213,10 @@ por documento — a célula diz por que o `wyd-db` não a executa.
 | gate de CI, não alvo Rust | **1** | `RNF-DB-001` | `wyd-ops` (gate de cobertura) |
 | gate de série, não cenário | **6** | `RNF-DB-008`–`RNF-DB-013` | o próprio gate (`../planos/plano-de-qualidade-e-gates.md` §1) |
 
-**Nenhuma linha com `P` fica sem cenário:** as **18** que seguem em `P` têm página, e **14** das **16** que
+**Nenhuma linha com `P` fica sem cenário:** as **18** que seguem em `P` têm página, e **15** das **16** que
 ganharam cenário em 2026-11-24 com `Q-BLK-23` = A (`CAP-24` a `CAP-39`, em
-`tests/alvos/sistema-pg.md` e `tests/alvos/runner-pg.md`) já rodaram e viraram `V` — `CAP-37` inclusive; as
-duas restantes (`CAP-38`–`CAP-39`) dependem de código que não existe. Os três `RNF` que perderam o ponteiro falso para `sistema-pg` em `Q-BLK-24` = A (`RNF-DB-002`,
+`tests/alvos/sistema-pg.md` e `tests/alvos/runner-pg.md`) já rodaram e viraram `V` — `CAP-37` inclusive; a
+restante (`CAP-39`) depende de código que não existe; `CAP-38` virou `V` em 2026-12-02. Os três `RNF` que perderam o ponteiro falso para `sistema-pg` em `Q-BLK-24` = A (`RNF-DB-002`,
 `004`, `005`) voltaram a apontar página na mesma data: o cenário mede e registra, e não fixa limiar que o
 requisito não tem. A coluna `Teste` marca natureza **e** resultado — `V` onde o cenário rodou e passou.
 

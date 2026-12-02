@@ -4,7 +4,7 @@
 > Base: `../specs/capacidades.md` §4; `../specs/sistema.md`; `../../docs/guia-teste/testes-de-sistema.md`
 > Revisado em: 2026-11-25
 
-**Estado:** aceito (2026-11-24) — alvo executado inicialmente em 2026-11-24: **13 de 27** cenários verdes; 3 dependem de código de sistema que ainda não existe (§1.1). Reexecutado contra PG17 em 2026-11-25 e repetido no CI em 2026-11-27: **13/13** dos cenários implementados passaram (job `pg / schema` do run `45994297544`). `CAP-37` saiu deste alvo e está verde em `runner_pg`; `CAP-38` e `CAP-39` continuam sem implementação.
+**Estado:** aceito (2026-11-24) — alvo executado inicialmente em 2026-11-24: **13 de 27** cenários verdes; 3 dependem de código de sistema que ainda não existe (§1.1). Reexecutado contra PG17 em 2026-11-25 e repetido no CI em 2026-11-27: **13/13** dos cenários implementados passaram (job `pg / schema` do run `45994297544`). `CAP-37` saiu deste alvo e está verde em `runner_pg`; `CAP-38` foi medido em 2026-12-02 (§2) e `CAP-39` continua sem implementação.
 
 **Reorganização (2026-11-26):** o arquivo passou a `crates/wyd-db/tests/sistema/sistema_pg.rs`;
 `cargo test --no-run` recompilou o alvo, mas a execução não foi repetida localmente (sem PG17 e
@@ -70,7 +70,7 @@ cenário, não no DDL; rodou de novo e passou.
 | Resultado | Quais | Por quê |
 |---|---|---|
 | **verde no alvo `sistema_pg`** | `CAP-24`–`CAP-36` | o schema recusa e aceita o que a capacidade enuncia; 13/13 cenários implementados passaram em PG17 em 2026-11-25 |
-| **sem execução pelo código de sistema** | `CAP-38`, `CAP-39` | `CAP-38`: falta consulta de personagem no caminho `repo`/`pool`; `CAP-39`: falta binário/boot instrumentado. `CAP-37` foi provado pelo `PgAdapter` real em `runner_pg` (2026-11-25) |
+| **sem execução pelo código de sistema** | `CAP-39` | falta binário/boot instrumentado. `CAP-37` foi provado pelo `PgAdapter` real em `runner_pg` (2026-11-25); `CAP-38` foi medido pela porta em 2026-12-02 (§2) |
 
 O harness chama `psql` no container por `docker exec`; ele prova o **schema**, não a porta do crate.
 A fronteira está decidida em [`../index.md`](../index.md) §5: `psql` é o oráculo de schema e `sqlx` é
@@ -121,6 +121,14 @@ em dez minutos é do código (`RN-DB-007`), e o schema só recusa contador negat
 limiar de latência e de boot não existe
 (`../../docs/specs/requisitos-nao-funcionais.md` §4–§5). As **200** leituras são tamanho de amostra do harness,
 não limiar.
+
+**`p95_leitura_personagem`, medido em 2026-12-02:** fixture de **1 conta e 1 personagem** (mais as quatro
+linhas 1:1), **20** leituras de aquecimento e **200** medidas por `repo::characters::load`, na base migrada
+do container `wyd-repo-pg` (PostgreSQL 17.12, Docker Desktop, Windows 11), com
+`WYD_DB_TEST_DSN='postgres://postgres:test@127.0.0.1:55437/wyd' cargo test --manifest-path
+crates/wyd-db/Cargo.toml --test sistema_pg cap38 -- --nocapture`. Três execuções: **p95 = 8040, 8541 e
+8844 µs** (p50 = 6188–6306 µs). É um ponto da série, **não** um teto: o número varia com o host, e o
+cenário segue sem limiar (`RNF-DB-004`).
 
 ## 3. Pré-requisito de ambiente
 

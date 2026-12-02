@@ -14,22 +14,23 @@ página canônica.
 **Atualização de 2026-11-25:** o ato 2 (`migrations/serie-e-regras.md`) tem os 28 `down` escritos e
 provados por ciclo PG17 via `psql`; o ato 3 (runner em lib/fakes, 63 testes) está concluído. `Q-SERIE-1`
 foi implementada e `Q-SEP-1` = A′ renomeou os 28 arquivos para `_`; a série real segue bloqueada só pelas
-seis versões ausentes. O ato 4 ficou reduzido a `CAP-38` e `CAP-39`: **`CAP-37` foi fechada por
-`runner_pg`** (7/7 em PG17, 2026-11-27). Ver `migrations/serie-e-regras.md` §7–§10.
+seis versões ausentes. O ato 4 ficou reduzido a `CAP-38` e `CAP-39` e hoje só resta `CAP-39`: **`CAP-37` foi fechada por
+`runner_pg`** (7/7 em PG17, 2026-11-27) e **`CAP-38` mediu em 2026-12-02** (p95 registrado em
+`tests/alvos/sistema-pg.md` §2). Ver `migrations/serie-e-regras.md` §7–§10.
 
 **Atualização de 2026-11-29 (medida):** o `Cargo.toml` declara **6** alvos `[[test]]`; a matriz tem **7**
 alvos, dos quais **4 têm arquivo e rodam** (`sistema_pg`, `reversibilidade_pg`, `runner_pg`,
 `contrato_migrations`). Os outros 3 da matriz (`contrato_catalogo`, `sistema_sessoes`,
 `sistema_stack_caps`) não têm arquivo; os 2 alvos de API do `Cargo.toml` (`contrato_api_migrate`,
-`contrato_api_provision`) não são alvos da matriz. A matriz está **24 de 39**
-(`tests/specs/capacidades.md` §7), remedida em 2026-12-02. `CAP-01` segue vermelho, porque faltam seis arquivos na série. As
+`contrato_api_provision`) não são alvos da matriz. A matriz estava abaixo do número de hoje
+(`tests/specs/capacidades.md` §7) nessa medição; a atualização de 2026-12-02 abaixo traz o número atual. `CAP-01` segue vermelho, porque faltam seis arquivos na série. As
 seções abaixo mantêm a medição de 2026-11-24/25 como registro; onde ela citar cobertura, vale o dono
 (`tests/specs/capacidades.md` §7).
 
 **Atualização de 2026-12-02 (medida):** o `Cargo.toml` declara **9** alvos `[[test]]`; a matriz tem **7**
 alvos, dos quais **6 têm arquivo e rodam** — `sistema_sessoes` e `sistema_stack_caps` entraram com
 `WYDDB-031`/`WYDDB-032`, verdes no PG 17 local (4/4 e 6/6). Só `contrato_catalogo` segue sem arquivo. A
-matriz está **24 de 39** (`tests/specs/capacidades.md` §7); `CAP-01` segue vermelho pelas seis versões
+matriz está **25 de 39** (`tests/specs/capacidades.md` §7); `CAP-01` segue vermelho pelas seis versões
 ausentes.
 
 **Atualização de 2026-12-01 (decisão):** a `Q-SEED-5` foi decidida em **A — blocos contíguos,
@@ -366,7 +367,7 @@ dependem só de `B1-0016-C`; `B1-0020-C` depende de `B1-0017-C`. Nenhuma tarefa 
 | Fato | Quando deixa de valer | Onde atualizar |
 |---|---|---|
 | 6 datasets `bloqueada` | a primeira medição chegar | `migrations-checklist.md` §3; §4 deste arquivo |
-| 15 de 39 capacidades sem execução (24 cobertas, 2026-12-02) | os alvos restantes rodarem (ou `CAP-38`–`CAP-39` fecharem) | `tests/specs/capacidades.md`; §1 deste arquivo |
+| 14 de 39 capacidades sem execução (25 cobertas, 2026-12-02) | os alvos restantes rodarem (ou `CAP-39` fechar) | `tests/specs/capacidades.md`; §1 deste arquivo |
 | **104** atos de aceite | qualquer página de `docs/` — ou o rascunho `0020` — virar `aceito` | §1 deste arquivo; `proposta-decisoes-m33.md` §2 |
 | 16 de 109 tabelas | `Q-BLK-15` = A ou B for executada | `rastreabilidade.md` §3.2 |
 | Seis seeds em três blocos, sem aplicação parcial | a primeira medição chegar e o bloco 3 fechar | `Q-SEED-5`; `migrations-checklist.md` §2 |
