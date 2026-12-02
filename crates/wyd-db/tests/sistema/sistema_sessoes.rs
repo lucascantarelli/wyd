@@ -9,37 +9,28 @@
 //! portal não lê `game.v_live_session` e o jogo não lê `portal.v_person_identity`. O cenário prova a
 //! recusa; mudar isso é decisão de fronteira, não ajuste de teste.
 //!
+//! O dado vem das factories de `../comum/factory.rs` (`WYDDB-033`): nenhum cenário escreve id mágico, e
+//! cada um deixa a [`Limpeza`] apagar o que criou. Os cenários rodam **em paralelo** — não há mutex
+//! serializando o alvo — e o cenário `chaves_isoladas_em_paralelo` é a prova de que a chave de um não
+//! enxerga nem apaga a do outro.
+//!
 //! Exige `WYD_DB_TEST_DSN` (ou `WYD_DB_TEST_URL`) para a base já migrada e com os papéis criados.
 
+#[path = "../comum/factory.rs"]
+mod factory;
 #[path = "../comum/pg.rs"]
 mod pg_teste;
 
-use std::sync::atomic::{AtomicU64, Ordering};
-use std::sync::Mutex;
-
-use pg_teste::pool_sqlx;
+use factory::{Chave, Limpeza};
+use pg_teste::{dsn_sqlx, pool_sqlx};
 use sqlx::PgPool;
 
-const HASH: &str = "$argon2id$v=19$m=8,t=1,p=1$c2FsdGQ$Zml4dHVyZQ";
-static SEQ: AtomicU64 = AtomicU64::new(0);
-static SERIAL: Mutex<()> = Mutex::new(());
-
 fn run<F: std::future::Future>(future: F) -> F::Output {
-    let _guard = SERIAL.lock().unwrap_or_else(|erro| erro.into_inner());
     tokio::runtime::Builder::new_current_thread()
         .enable_all()
         .build()
         .expect("runtime de teste")
         .block_on(future)
-}
-
-fn tag() -> String {
-    let n = SEQ.fetch_add(1, Ordering::SeqCst);
-    let nanos = std::time::SystemTime::now()
-        .duration_since(std::time::UNIX_EPOCH)
-        .map_or(0, |d| d.as_nanos()) as u64;
-    let valor = (nanos ^ n.wrapping_mul(0x9E37_79B9_7F4A_7C15)) & 0xffff_ffff_ffff;
-    format!("{valor:012x}")
 }
 
 fn codigo(erro: &sqlx::Error) -> String {
@@ -72,50 +63,13 @@ async fn recusa(pool: &PgPool, papel: &'static str, sql: &'static str) -> String
     codigo
 }
 
-/// Insere a base mínima de uma sessão: pessoa, conta, carteira, personagem e canal 0/0.
-async fn fixture(pool: &PgPool) -> (i64, i64) {
-    let marca = tag();
-    let person_id: i64 = sqlx::query_scalar(
-        "INSERT INTO portal.person (email, password_hash) VALUES ($1, $2) RETURNING id",
-    )
-    .bind(format!("{marca}@test.local"))
-    .bind(HASH)
-    .fetch_one(pool)
-    .await
-    .expect("criar pessoa");
-    let account_id: i64 = sqlx::query_scalar(
-        "INSERT INTO game.account (person_id, slot, login, password_hash)
-         VALUES ($1, 1, $2, $3) RETURNING id",
-    )
-    .bind(person_id)
-    .bind(format!("s{marca}"))
-    .bind(HASH)
-    .fetch_one(pool)
-    .await
-    .expect("criar conta");
-    sqlx::query(
-        "INSERT INTO game.server_channel (group_id, channel, host, max_players, maintenance, role)
-         VALUES (0, 1, '127.0.0.1', 100, false, 'normal') ON CONFLICT DO NOTHING",
-    )
-    .execute(pool)
-    .await
-    .expect("canal 0/0");
-    sqlx::query(
-        "INSERT INTO content.content_version (id, version) VALUES (1, 1) ON CONFLICT DO NOTHING",
-    )
-    .execute(pool)
-    .await
-    .expect("versão de conteúdo");
-    let character_id: i64 = sqlx::query_scalar(
-        "INSERT INTO game.character (account_id, slot, name, content_version)
-         VALUES ($1, 0, $2, 1) RETURNING id",
-    )
-    .bind(account_id)
-    .bind(format!("s{marca}"))
-    .fetch_one(pool)
-    .await
-    .expect("criar personagem");
-    (account_id, character_id)
+/// Conta quantas linhas de `sql` casam com o id, para o cenário provar efeito e limpeza.
+async fn contar(pool: &PgPool, sql: &'static str, id: i64) -> i64 {
+    sqlx::query_scalar(sql)
+        .bind(id)
+        .fetch_one(pool)
+        .await
+        .unwrap_or_else(|erro| panic!("contar `{sql}`: {erro}"))
 }
 
 #[test]
@@ -140,6 +94,7 @@ fn fronteira_por_papel() {
 
 #[test]
 fn leitura_por_view() {
+    let mut limpeza = Limpeza::nova(dsn_sqlx());
     run(async {
         let pool = pool_sqlx().await;
         // CAP-21: as duas views existem, mas a fronteira de 2026-11-21 não concede leitura cruzada.
@@ -161,30 +116,19 @@ fn leitura_por_view() {
         assert_eq!(colunas, ["person_id", "role", "status"]);
 
         // A view de presença projeta só a sessão viva: a liberada não aparece.
-        let (account_id, character_id) = fixture(&pool).await;
-        sqlx::query(
-            "INSERT INTO game.session (account_id, character_id, group_id, channel, client_version)
-             VALUES ($1, $2, 0, 1, 1)",
+        let chave = Chave::nova();
+        let pessoa = factory::pessoa(&pool, &chave, "member", &mut limpeza).await;
+        let conta = factory::conta(&pool, &chave, pessoa, 1, &mut limpeza).await;
+        let personagem = factory::personagem(&pool, &chave, conta, 0, &mut limpeza).await;
+        factory::sessao(&pool, conta, Some(personagem), false, &mut limpeza).await;
+        factory::sessao(&pool, conta, None, true, &mut limpeza).await;
+
+        let vivas = contar(
+            &pool,
+            "SELECT count(*) FROM game.v_live_session WHERE account_id = $1",
+            conta,
         )
-        .bind(account_id)
-        .bind(character_id)
-        .execute(&pool)
-        .await
-        .expect("sessão viva");
-        sqlx::query(
-            "INSERT INTO game.session (account_id, group_id, channel, client_version, released_at, released_reason)
-             VALUES ($1, 0, 1, 1, now(), 'disconnect')",
-        )
-        .bind(account_id)
-        .execute(&pool)
-        .await
-        .expect("sessão liberada");
-        let vivas: i64 =
-            sqlx::query_scalar("SELECT count(*) FROM game.v_live_session WHERE account_id = $1")
-                .bind(account_id)
-                .fetch_one(&pool)
-                .await
-                .expect("contar view");
+        .await;
         assert_eq!(vivas, 1, "a view só mostra sessão viva");
     });
 }
@@ -200,8 +144,8 @@ fn auditoria_append_only() {
             assert_eq!(delete, "42501", "{papel} não pode DELETE em auditoria");
         }
 
-        // Quem tem `INSERT` consegue acrescentar; a linha é limpa pelo superusuário no fim.
-        let marca = tag();
+        // Quem tem `INSERT` consegue acrescentar; a linha é limpa no fim da transação, não por id mágico.
+        let chave = Chave::nova();
         let mut tx = pool.begin().await.expect("transação de insert");
         sqlx::query("SET LOCAL ROLE wyd_game")
             .execute(&mut *tx)
@@ -211,7 +155,7 @@ fn auditoria_append_only() {
             "INSERT INTO ops.audit_log (actor_kind, actor_ref, action, target, detail)
              VALUES ('system', 'teste', $1, 'teste', 'auditoria-append-only')",
         )
-        .bind(format!("audit_{marca}"))
+        .bind(format!("audit_{}", chave.tag()))
         .execute(&mut *tx)
         .await
         .expect("jogo pode inserir auditoria");
@@ -221,25 +165,21 @@ fn auditoria_append_only() {
 
 #[test]
 fn sessao_viva_unica_por_indice() {
+    let mut limpeza = Limpeza::nova(dsn_sqlx());
     run(async {
         let pool = pool_sqlx().await;
-        let (account_id, character_id) = fixture(&pool).await;
-        let primeira: i64 = sqlx::query_scalar(
-            "INSERT INTO game.session (account_id, character_id, group_id, channel, client_version)
-             VALUES ($1, $2, 0, 1, 1) RETURNING id",
-        )
-        .bind(account_id)
-        .bind(character_id)
-        .fetch_one(&pool)
-        .await
-        .expect("primeira sessão");
+        let chave = Chave::nova();
+        let pessoa = factory::pessoa(&pool, &chave, "member", &mut limpeza).await;
+        let conta = factory::conta(&pool, &chave, pessoa, 1, &mut limpeza).await;
+        let personagem = factory::personagem(&pool, &chave, conta, 0, &mut limpeza).await;
+        let primeira = factory::sessao(&pool, conta, Some(personagem), false, &mut limpeza).await;
 
         // A segunda sessão viva da mesma conta é recusada pelo índice parcial, não por SELECT prévio.
         let erro = sqlx::query(
             "INSERT INTO game.session (account_id, group_id, channel, client_version)
              VALUES ($1, 0, 1, 1)",
         )
-        .bind(account_id)
+        .bind(conta)
         .execute(&pool)
         .await
         .expect_err("a segunda sessão viva deveria violar o índice");
@@ -252,13 +192,92 @@ fn sessao_viva_unica_por_indice() {
         .execute(&pool)
         .await
         .expect("liberar a primeira");
-        sqlx::query(
-            "INSERT INTO game.session (account_id, group_id, channel, client_version)
-             VALUES ($1, 0, 1, 1)",
+        factory::sessao(&pool, conta, None, false, &mut limpeza).await;
+        let vivas = contar(
+            &pool,
+            "SELECT count(*) FROM game.v_live_session WHERE account_id = $1",
+            conta,
         )
-        .bind(account_id)
-        .execute(&pool)
-        .await
-        .expect("depois da liberação, a vaga volta");
+        .await;
+        assert_eq!(vivas, 1, "depois da liberação, a vaga volta");
     });
+}
+
+/// CAP-20/21 sob concorrência: quatro chaves criam o mesmo agregado ao mesmo tempo.
+///
+/// Cada thread tem a própria chave e a própria [`Limpeza`]; o cenário prova duas coisas que o mutex
+/// antigo escondia: as linhas de uma chave não aparecem na contagem da outra, e a limpeza de uma não
+/// apaga o dado da outra. Roda em paralelo com os outros cenários do binário.
+#[test]
+fn chaves_isoladas_em_paralelo() {
+    let threads: Vec<_> = (0..4)
+        .map(|indice| {
+            std::thread::spawn(move || {
+                let chave = Chave::nova();
+                let mut limpeza = Limpeza::nova(dsn_sqlx());
+                let (conta, personagem) = run(async {
+                    let pool = pool_sqlx().await;
+                    let pessoa = factory::pessoa(&pool, &chave, "member", &mut limpeza).await;
+                    let conta = factory::conta(&pool, &chave, pessoa, 1, &mut limpeza).await;
+                    let personagem =
+                        factory::personagem(&pool, &chave, conta, 0, &mut limpeza).await;
+                    factory::sessao(&pool, conta, Some(personagem), false, &mut limpeza).await;
+                    factory::grant(&pool, &chave, conta, "pending", &mut limpeza).await;
+
+                    let contas: i64 = sqlx::query_scalar(
+                        "SELECT count(*) FROM game.account WHERE login_fold = lower($1)",
+                    )
+                    .bind(chave.login())
+                    .fetch_one(&pool)
+                    .await
+                    .expect("contar contas da chave");
+                    assert_eq!(contas, 1, "thread {indice}: a conta é da própria chave");
+                    let vivas = contar(
+                        &pool,
+                        "SELECT count(*) FROM game.v_live_session WHERE account_id = $1",
+                        conta,
+                    )
+                    .await;
+                    assert_eq!(vivas, 1, "thread {indice}: uma sessão viva por conta");
+                    (conta, personagem)
+                });
+
+                let apagados = limpeza.desfazer().expect("limpeza da própria chave");
+                assert!(
+                    apagados >= 6,
+                    "thread {indice}: passos de limpeza: {apagados}"
+                );
+
+                run(async {
+                    let pool = pool_sqlx().await;
+                    for (sql, id) in [
+                        (
+                            "SELECT count(*) FROM game.session WHERE account_id = $1",
+                            conta,
+                        ),
+                        (
+                            "SELECT count(*) FROM ops.delivery_queue WHERE account_id = $1",
+                            conta,
+                        ),
+                        (
+                            "SELECT count(*) FROM game.character WHERE id = $1",
+                            personagem,
+                        ),
+                        ("SELECT count(*) FROM game.account WHERE id = $1", conta),
+                    ] {
+                        assert_eq!(
+                            contar(&pool, sql, id).await,
+                            0,
+                            "thread {indice}: a limpeza apagou o que criou ({sql})"
+                        );
+                    }
+                });
+            })
+        })
+        .collect();
+    for (indice, thread) in threads.into_iter().enumerate() {
+        thread
+            .join()
+            .unwrap_or_else(|_| panic!("thread {indice} falhou"));
+    }
 }

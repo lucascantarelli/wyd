@@ -4,7 +4,7 @@ Um domínio novo entra aqui e em `ORDEM`; o CLI, o `--json` e os testes passam a
 enxergá-lo sem nenhuma alteração. O registro é a única tabela de domínios do pacote.
 
 A regra mora em `.checks.<nome>` e é importada **sob demanda**. O worker roda um domínio só,
-então importar os quinze na partida gastava ~0,65 s por processo sem nenhum proveito.
+então importar todos na partida gastava ~0,65 s por processo sem nenhum proveito.
 """
 
 from __future__ import annotations
@@ -37,6 +37,7 @@ class Domain:
 DOMINIOS: dict[str, Domain] = {
     "layout": Domain("layout", "Layout da árvore"),
     "alvos": Domain("alvos", "Alvos do wyd-db"),
+    "antiskip": Domain("antiskip", "Anti-skip do aceite"),
     "skills": Domain("skills", "Skills e integrações"),
     "provas": Domain("provas", "Provas por item das skills"),
     "caminhos": Domain("caminhos", "Caminhos citados"),
@@ -56,6 +57,7 @@ DOMINIOS: dict[str, Domain] = {
 ORDEM: tuple[str, ...] = (
     "layout",
     "alvos",
+    "antiskip",
     "skills",
     "provas",
     "caminhos",
