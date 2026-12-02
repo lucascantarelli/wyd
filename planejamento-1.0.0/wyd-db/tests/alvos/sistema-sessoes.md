@@ -4,12 +4,13 @@
 > Base: `../specs/capacidades.md` §5; `../specs/sistema.md`; `../../docs/arquitetura/seguranca.md`; `../../plano-migrations.md` §7 (gate `fronteira`)
 > Revisado em: 2026-12-02
 
-**Estado:** aceito (2026-11-24) — alvo implementado; **4/4 cenários verdes** no PG 17 em 2026-12-02.
+**Estado:** aceito (2026-11-24) — alvo implementado; **5/5 cenários verdes** no PG 17 em 2026-12-02,
+com o alvo rodando em paralelo desde as factories de `WYDDB-033`.
 
 **Quatro níveis de afirmação convivem aqui:**
 
 - **`P`** — tudo o que a página diz sobre o alvo: `sistema_sessoes` está em `Cargo.toml` e em
-  `tests/sistema/sistema_sessoes.rs`; os quatro cenários rodaram.
+  `tests/sistema/sistema_sessoes.rs`; os cinco cenários rodaram, em paralelo.
 - **`H`** — dúvida aberta, dita e localizada em §6, com o dono que a fecha.
 - **`V`** — o que foi medido nesta árvore em 2026-12-02, com o arquivo ao lado.
 - **sem marca** — regra de projeto (`../../docs/convencoes.md`) e comportamento do PostgreSQL
@@ -39,6 +40,12 @@ de `seguranca.md` em recusa observada.
 | Cenário (cont.) | Entrada | Resultado esperado | Falha esperada |
 |---|---|---|---|
 | `auditoria_append_only` | `WYD_DB_URL_MIGRATOR` e `WYD_DB_URL_ADMIN` → `UPDATE`/`DELETE` em `ops.audit_log` | `UPDATE`/`DELETE` recusados | `permission denied` ou ausência de privilégio |
+| `sessao_viva_unica_por_indice` | duas sessões vivas da mesma conta; depois a primeira é liberada | a segunda é recusada com `23505` (`ux_session_viva`) e, após a liberação, a vaga volta | segunda sessão aceita, ou view com duas linhas |
+| `chaves_isoladas_em_paralelo` | quatro threads, cada uma com a própria `Chave`: pessoa, conta, personagem, sessão e concessão | cada chave enxerga só a própria conta e uma sessão viva; a `Limpeza` de cada uma apaga o que criou | linha de uma chave aparecendo na outra, ou limpeza que falha |
+
+O dado dos cenários vem das factories de `../../tests/comum/factory.rs` — o cenário não escreve id
+mágico e não serializa o alvo: `chaves_isoladas_em_paralelo` é a prova de que o paralelismo não contamina
+(`WYDDB-033`).
 
 A recusa é o **resultado esperado**, não um acidente do teste: quem espera sucesso é o cenário do papel
 que tem o privilégio, e ele existe em `sistema_pg` (`CAP-09`). **Medido em 2026-12-02:** as duas views
@@ -66,7 +73,8 @@ existem (a de identidade expõe exatamente `person_id`, `role` e `status`) e `UP
 
 ## 5. Tempo esperado
 
-**Medido em 2026-12-02:** 4 testes em **2,34 s** no container `wyd-repo-pg` (PostgreSQL 17).
+**Medido em 2026-12-02:** 5 testes em **3,43 s** no container `wyd-repo-pg` (PostgreSQL 17), já em
+paralelo e com a limpeza por chave no fim de cada um.
 
 ## 6. Dúvidas abertas
 
