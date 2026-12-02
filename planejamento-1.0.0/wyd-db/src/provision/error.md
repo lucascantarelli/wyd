@@ -3,9 +3,9 @@
 > Dono: equipe do `wyd-db`
 > Base: `src/provision/spec.md` §6
 > Revisado em: 2026-11-18
-**Arquivo implementado:** `src/provision/error.rs` (`WYDDB-003`).
+**Arquivo implementado:** `crates/wyd-db/src/provision/error.rs` (`WYDDB-003`, `ProvisionConfigError` em `WYDDB-009`).
 
-**Estado:** aceito (2026-11-24); implementado em 2026-11-26 (`WYDDB-003`).
+**Estado:** aceito (2026-11-24); implementado em 2026-11-26 (`WYDDB-003`) e completado em 2026-12-02 (`WYDDB-009`).
 
 # `src/provision/error.rs` — erro do provisionamento
 **Arquivo implementado:** `src/provision/error.rs` (`WYDDB-003`).
@@ -86,8 +86,8 @@ pergunta do binário que não passa pelo módulo (spec §6).
 | `drift_exits_4` | `Drift` → `4` |
 | `config_exits_2` | `MissingEnv` → `2`, texto contém o nome da variável |
 
-`ProvisionConfigError` e a variante `Config` entram com `WYDDB-009`; nesta entrega o erro cobre
-`Catalog`, `Script` e `Drift`, que são os caminhos do runner.
+`ProvisionConfigError` e a variante `Config` entraram com `WYDDB-009` (2026-12-02): `MissingEnv` nomeia
+a variável e `invalid_dsn` guarda só o motivo, sem repetir a DSN.
 | `no_dsn_in_display` | `InvalidDsn` formatado não contém a senha da fixture |
 
 ## 7. Pronto quando

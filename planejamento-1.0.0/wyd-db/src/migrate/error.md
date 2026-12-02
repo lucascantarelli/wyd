@@ -4,7 +4,8 @@
 > Base: `src/migrate/spec.md` §11
 > Revisado em: 2026-11-18
 
-**Estado:** aceito (2026-11-24) — arquivo inexistente; especificação a implementar.
+**Estado:** aceito (2026-11-24); implementado em `crates/wyd-db/src/migrate/error.rs` e provado por
+`WYDDB-008` (2026-12-02) — testes de tabela de códigos, `Display` e redação de DSN.
 
 # `src/migrate/error.rs` — erro único do runner
 

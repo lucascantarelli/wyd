@@ -65,8 +65,8 @@ async fn abrir_pool(config: &MigrateConfig) -> Result<PgPool, ConnectError> {
         .max_connections(1)
         .connect(config.dsn().as_str())
         .await
-        .map_err(|_| ConnectError::Refused {
-            detail: "não foi possível abrir o pool".to_owned(),
+        .map_err(|error| {
+            ConnectError::driver_message(format!("não foi possível abrir o pool: {error}"))
         })
 }
 

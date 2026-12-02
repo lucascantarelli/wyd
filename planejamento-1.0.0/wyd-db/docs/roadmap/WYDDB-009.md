@@ -6,7 +6,7 @@
 > Base: `fases.md`; `wyd-db-1.0.0.md` §6.10; `D-7` aprovada em 2026-11-22
 > Revisado em: 2026-11-22
 
-**Estado:** proposto (2026-11-22)
+**Estado:** aceito (2026-12-02)
 
 **Gate de verificação:** comandos do `## DoD` desta página + `make gate` na raiz; o PR só fecha com os dois verdes.
 
@@ -24,10 +24,10 @@ Implementar `ProvisionError`, a distinção entre erro de configuração/conexã
 ## DoD
 **Sem arquivo no repositório:** `db/roles.sql`, `domain/spec.rs` — caminho planejado (ou nome do legado citado como referência); nenhum desses arquivos está versionado hoje.
 
-- [ ] Teste confere código 2 para configuração/conexão e 4 para drift de `pg_roles`.
-- [ ] Divergência de `db/roles.sql` é 3, decidida pelo subcomando.
-- [ ] `domain/spec.rs` continua sem `Result`.
-- [ ] `provision/error.md` lista cada variante e o código.
+- [x] Teste confere código 2 para configuração/conexão e 4 para drift de `pg_roles`.
+- [x] Divergência de `db/roles.sql` é 3, decidida pelo subcomando.
+- [x] `domain/spec.rs` continua sem `Result`.
+- [x] `provision/error.md` lista cada variante e o código.
 
 ## Fora de escopo
 
@@ -55,4 +55,8 @@ A lista fechada e a distinção entre skill em disco e cloud estão em
 
 ## Evidência ao fechar
 
-Teste de tabela de códigos e página `src/provision/error.md`.
+`ProvisionConfigError` e `ProvisionError::Config` implementados em
+`crates/wyd-db/src/provision/error.rs`; testes `config_exits_2`, `drift_exits_4` e
+`exit_code_covers_every_variant` em `cargo test --manifest-path crates/wyd-db/Cargo.toml --lib`
+(2026-12-02). O código `3` continua no subcomando `render --check`, como a página
+dona `src/provision/error.md` §3 registra.
