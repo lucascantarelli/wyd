@@ -10,15 +10,18 @@
 //!
 //! A canonização RFC 8785 (`LLCH-01`) tem código em [`canon`] e a verificação da assinatura
 //! Ed25519 destacada (`LLCH-03`) em [`signature`]. Assinar e publicar é do `wyd-ops`, com a chave
-//! privada fora do repositório. Fora de escopo aqui: baixar o manifesto e aplicar os arquivos.
+//! privada fora do repositório. A aplicação com rollback (`WYDLCH-F1`) está em [`patch`]; baixar
+//! o manifesto continua fora do crate (porta [`Fonte`] para quem baixa).
 //! Verificar hash detecta corrupção; a assinatura autentica a origem.
 
 pub mod canon;
 pub mod manifest;
+pub mod patch;
 pub mod signature;
 pub mod verify;
 
 pub use canon::{canonicalize, canonicalize_str, CanonError};
 pub use manifest::{FileEntry, Manifest, ManifestError};
+pub use patch::{aplicar, Aplicado, Fonte, FonteDeDiretorio, PatchError};
 pub use signature::{verificar, PublicKey, SignatureError, TrustStore};
-pub use verify::{verify, Divergence, Report};
+pub use verify::{sha256_hex, verify, Divergence, Report};

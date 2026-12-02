@@ -6,7 +6,7 @@
 > Base: `docs/arquitetura/adr/adr-lch-0001-manifesto-canonico-assinado.md`; `lacunas.md` `LLCH-01`/`LLCH-03`; `docs/specs/patch-1.0.0.json`; `crates/wyd-launcher/src/manifest.rs`; `crates/wyd-launcher/src/verify.rs`; `wyd-client/registro-do-cliente.md` §5.1
 > Revisado em: 2026-11-25
 
-**Estado:** proposto (2026-11-25). O formato e a ordem de verificação estão fixados pelo `ADR-LCH-0001`. **Têm código** a leitura de forma, a conferência de hash e a canonização RFC 8785
+**Estado:** proposto (2026-11-25). O formato e a ordem de verificação estão fixados pelo `ADR-LCH-0001`. **Têm código** a leitura de forma, a conferência de hash, a canonização RFC 8785 e, desde 2026-12-02, a aplicação com rollback
 (`crates/wyd-launcher/src/canon.rs`, vetor do RFC em `tests/rfc8785.rs`); a assinatura Ed25519 não
 tem código nem fixture — este descritor diz o que falta, não afirma que existe.
 
@@ -99,7 +99,7 @@ O launcher não aplica nada antes de a origem estar provada. A ordem é parte do
 | 3 | verificar a assinatura contra a pública do `key_id` | `signature` | **implementado** |
 | 4 | desserializar e validar a forma (§1) | `Manifest::from_json` | **implementado** |
 | 5 | conferir `size` e `sha256` de cada arquivo sob a raiz do cliente | `verify` | **implementado** |
-| 6 | aplicar o patch só com relatório sem divergência | `patch` | não implementado |
+| 6 | aplicar o patch só com relatório sem divergência | `patch` | **implementado** (2026-12-02, `src/patch.rs`; `tests/patch.rs` 4/4) |
 
 A validação de forma vem **depois** da assinatura no desenho: um manifesto não autenticado não chega ao passo 4, e nenhuma regra de forma é aplicada antes de a origem estar provada. Hoje o crate expõe os passos 4 e 5 isolados — é o que `LCLI-02` exigia e o que os testes cobrem.
 

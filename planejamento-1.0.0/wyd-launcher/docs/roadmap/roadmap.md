@@ -2,9 +2,10 @@
 > Público: produto, arquitetura e desenvolvedor novo
 > Dono: equipe do `wyd-launcher`
 > Base: `docs/specs/requisitos.md`; `docs/arquitetura/componentes.md`; `wyd-portal/docs/roadmap/roadmap.md` (molde, não conteúdo)
-> Revisado em: 2026-11-25
+> Revisado em: 2026-12-02
 
-**Estado:** proposto (2026-11-25). Nenhuma fatia iniciada.
+**Estado:** proposto (2026-11-25). F0 aceita em 2026-12-01; F1 aceita em 2026-12-02; F2–F3 não
+iniciadas.
 
 ## 1. Regras do fatiamento
 
@@ -19,12 +20,12 @@ Fase, requisitos, dependência, entregável, DoD e fora de escopo de cada fatia 
 página da issue**; esta página cita o link e não repete. A ordem abaixo é a do roadmap, e a prova
 de término é o `## DoD` da página citada.
 
-| Ordem | Fatia | Página (detalhe e §Skills) |
-|---:|---|---|
-| 1 | F0 — Fundação Tauri | [`WYDLCH-F0`](WYDLCH-F0.md) §Skills |
-| 2 | F1 — Manifesto e patch | [`WYDLCH-F1`](WYDLCH-F1.md) §Skills |
-| 3 | F2 — Serverlist e itemlist | [`WYDLCH-F2`](WYDLCH-F2.md) §Skills |
-| 4 | F3 — Suíte, E2E e anti-skip | [`WYDLCH-F3`](WYDLCH-F3.md) §Skills |
+| Ordem | Fatia | Página (detalhe e §Skills) | Estado em 2026-12-02 |
+|---:|---|---|---|
+| 1 | F0 — Fundação Tauri | [`WYDLCH-F0`](WYDLCH-F0.md) §Skills | aceita |
+| 2 | F1 — Manifesto e patch | [`WYDLCH-F1`](WYDLCH-F1.md) §Skills | concluída (`aceito` em 2026-12-02; download HTTPS fora) |
+| 3 | F2 — Serverlist e itemlist | [`WYDLCH-F2`](WYDLCH-F2.md) §Skills | não iniciada |
+| 4 | F3 — Suíte, E2E e anti-skip | [`WYDLCH-F3`](WYDLCH-F3.md) §Skills | não iniciada |
 
 ## 3. Ordem e dependências
 

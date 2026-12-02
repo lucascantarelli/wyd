@@ -69,4 +69,7 @@ Requisito sem critério de aceitação é intenção. Numeração `RF-CORE-nnn` 
 | RNF-CORE-005 | Cobertura mínima de 85% por capacidade | gate de cobertura |
 | RNF-CORE-006 | Sem payload/PII em log | varredura de log |
 
-*Página de planejamento. Nenhum requisito foi implementado.*
+*Página de planejamento. **`RF-CORE-001` e `RF-CORE-002` têm código desde 2026-12-02**
+(`crates/wyd-core/src/tick`, `src/entities`, `src/scene`; 5 testes verdes em
+`crates/wyd-core/tests/tick.rs`). Os demais `RF-CORE` seguem planejados: `RF-CORE-003` depende do
+catálogo de mapas e `RF-CORE-004` da fórmula do `wyd-sim`.*
