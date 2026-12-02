@@ -100,17 +100,21 @@ async fn fixture(pool: &PgPool) -> (i64, i64) {
     .execute(pool)
     .await
     .expect("canal 0/0");
+    sqlx::query(
+        "INSERT INTO content.content_version (id, version) VALUES (1, 1) ON CONFLICT DO NOTHING",
+    )
+    .execute(pool)
+    .await
+    .expect("versão de conteúdo");
     let character_id: i64 = sqlx::query_scalar(
         "INSERT INTO game.character (account_id, slot, name, content_version)
-         SELECT $1, 0, $2, 1
-         WHERE EXISTS (SELECT 1 FROM content.content_version WHERE id = 1)
-         RETURNING id",
+         VALUES ($1, 0, $2, 1) RETURNING id",
     )
     .bind(account_id)
     .bind(format!("s{marca}"))
     .fetch_one(pool)
     .await
-    .expect("criar personagem (a versão de conteúdo precisa existir)");
+    .expect("criar personagem");
     (account_id, character_id)
 }
 

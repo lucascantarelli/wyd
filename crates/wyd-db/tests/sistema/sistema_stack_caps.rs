@@ -315,6 +315,12 @@ fn stack_login_personagem_save_grant_dreno() {
             .execute(&pool)
             .await
             .expect("canal");
+        sqlx::query(
+            "INSERT INTO content.content_version (id, version) VALUES (1, 1) ON CONFLICT DO NOTHING",
+        )
+        .execute(&pool)
+        .await
+        .expect("versão de conteúdo");
         let character_id: i64 = sqlx::query_scalar(
             "INSERT INTO game.character (account_id, slot, name, content_version)
              VALUES ($1, 0, $2, 1) RETURNING id",
