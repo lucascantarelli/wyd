@@ -18,13 +18,13 @@ A página não substitui os donos: a lista de arquivos e a numeração continuam
 sendo de `../src/migrate/spec.md`. Se esta nota divergir de qualquer um dos dois, vale o dono, e a
 divergência é defeito desta página. O runner foi implementado em **2026-11-25** (`crates/wyd-db/src/migrate/`) e o **ato 3** foi fechado
 no escopo de biblioteca/portas falsas; a série completa de 35 arquivos ainda **não foi materializada**
-(há 28 arquivos parciais) e `SCHEMA_VERSION` continua **53**. A verificação contra PostgreSQL 17 real e
+(há 29 arquivos presentes) e `SCHEMA_VERSION` continua **53**. A verificação contra PostgreSQL 17 real e
 o boot ainda são o próximo ato; o registro exato está em §8 e em `../src/migrate/spec.md` §15.
 
 ## 1. Ordem: uma sequência só, crescente e contígua
 
-A série planejada é **34 arquivos**, de `0001` a `0034`, sem buraco e sem duplicata. A ordem abaixo é
-uma projeção da tabela de `../plano-migrations.md` §3 em 2026-11-25; ela existe para o implementador
+A série planejada é **35 arquivos**, de `0001` a `0035`, sem buraco e sem duplicata. A ordem abaixo é
+uma projeção da tabela de `../plano-migrations.md` §3 em 2026-12-02; ela existe para o implementador
 enxergar o fluxo inteiro, não para criar uma segunda autoridade.
 
 ```text
@@ -62,6 +62,7 @@ enxergar o fluxo inteiro, não para criar uma segunda autoridade.
 0032_admin_grants.sql
 0033_ops_idempotency.sql
 0034_portal_market.sql
+0035_game_character_save.sql
 ```
 
 Os seis arquivos de seed (`0016`, `0017`, `0018`, `0020`, `0023` e `0027`) fazem parte da mesma
@@ -96,7 +97,7 @@ A sequência não é alfabética por acaso. Ela segue dependências reais:
 | estado do jogador e entrega | `0008`–`0012` | habilidades, inventário, guilda, economia e fila dependem da conta/personagem já existentes |
 | conteúdo e seeds | `0013`–`0027` | o conteúdo não tem FK de saída para `portal`/`game`; cada seed vem imediatamente depois do DDL que o recebe |
 | estado de jogo que lê conteúdo | `0028` | quests, eventos e arena têm FK para tabelas de `content`, por isso fecham depois dele |
-| views e lotes finais | `0029`–`0034` | as views precisam de tudo que leem; `0030`–`0033` não têm FK de saída e `0034` depende de `0006`/`0009`; entram no fim, sem renumerar os anteriores |
+| views e lotes finais | `0029`–`0035` | as views precisam de tudo que leem; `0030`–`0033` não têm FK de saída, `0034` depende de `0006`/`0009` e `0035` emenda `0006`; entram no fim, sem renumerar os anteriores |
 
 Consequência para quem escreve: não se cria FK para arquivo posterior, não se parte uma tabela entre
 dois arquivos e não se usa `ALTER TABLE` para "completar" um arquivo anterior. A série é de instalação,
@@ -164,7 +165,7 @@ verificado. Quem chama é `apply` ou `down`; `status` e `apply --dry-run` não c
 ### 2.3 Tabela ausente é ledger vazio
 
 `status` e `apply --dry-run` prometem **não escrever**. Num banco virgem, `public.schema_migrations`
-ainda não existe; a porta de leitura devolve `Ok(vec![])`, e o plano lista as 34 versões como
+ainda não existe; a porta de leitura devolve `Ok(vec![])`, e o plano lista as 35 versões como
 pendentes. Isso não é erro de forma e não cria tabela.
 
 A distinção é deliberada:
@@ -222,7 +223,7 @@ Consequências que o implementador não pode "melhorar":
   da versão que falhou, sem "limpar" o schema à mão.
 
 O ciclo de desenvolvimento `up → down → up` é a prova de idempotência do reset: `down --to 0` deixa o
-ledger vazio e os quatro schemas ausentes; o `apply` seguinte reaplica as 34 do zero. O reset não
+ledger vazio e os quatro schemas ausentes; o `apply` seguinte reaplica as 35 do zero. O reset não
 substitui banco descartável em CI e não toca papéis do cluster.
 
 ## 4. Drift: o disco e o ledger não concordam
@@ -327,7 +328,7 @@ O runner está implementado; esta nota só estará cumprida quando os testes de 
 demonstrarem, no mínimo:
 
 1. `0001`, `0002`, `0004` com buraco é `SetInvalid`; versão duplicada e slug duplicado também.
-2. Banco sem ledger: `status` lista as 34 pendentes, não cria `public.schema_migrations`.
+2. Banco sem ledger: `status` lista as 35 pendentes, não cria `public.schema_migrations`.
 3. Ledger completo: `apply` é `UpToDate`, não emite `BEGIN` e não altera o schema.
 4. Ledger parcial: `apply` executa somente as pendentes, em ordem crescente.
 5. Falha no segundo arquivo: o segundo não commita, o terceiro não é tentado e o ledger continua com o
@@ -336,7 +337,7 @@ demonstrarem, no mínimo:
    arquivo produz `Drift(Slug)`; apagar o arquivo produz `Drift(MissingFile)`.
 7. Drift + pendência produz `Drift`, e `apply` falha antes de qualquer `BEGIN`; `status --check` sai `4`.
 8. `down --to 1` desfaz em ordem decrescente e deixa só a versão 1; `down --to 0` deixa os quatro
-   schemas ausentes e o ledger vazio; o `apply` seguinte reaplica as 34.
+   schemas ausentes e o ledger vazio; o `apply` seguinte reaplica as 35.
 9. Duas execuções concorrentes de `apply`: uma aplica; a outra espera o lock e termina sem reaplicar.
 10. `prepare` duas vezes deixa uma tabela; ledger com coluna a mais ou `CHECK` removida é `Shape`.
 
@@ -345,8 +346,8 @@ autoriza alterar o desenho para "facilitar" o teste.
 
 ## 7. O que esta página não decide
 
-- **Não é a 35ª migration** e não entra em `migrations-checklist.md` §2, na contagem de 34 arquivos,
-  nos 109 tabelas ou nos 104 atos.
+- **Não é a 36ª migration** e não entra em `migrations-checklist.md` §2, na contagem de 35 arquivos,
+  nem nas 109 tabelas nem nos 104 atos.
 - **Não é dona da ordem**: a lista canônica, a numeração e o escopo de cada arquivo são de
   `../plano-migrations.md` §3; aqui há uma leitura consolidada para o runner.
 - **Não é dona do contrato do runner**: assinaturas, variantes de erro, forma do ledger, checksum,
@@ -358,10 +359,10 @@ autoriza alterar o desenho para "facilitar" o teste.
 - **Estado da implementação (2026-11-25)**: `src/migrate/` existe com parser, `MigrationSet`, `plan`,
   portas, adapter PostgreSQL, `FsSource` e runner; os testes de unidade e de contrato passaram. Os
   testes de sistema contra PG17, o binário/CLI e a troca de `SCHEMA_VERSION` continuam pendentes. A
-  série materializada em `crates/wyd-db/migrations/` tem 28 arquivos, cada um com `up` e `down`
-  (escritos em 2026-11-25, §9.2). O que ainda a impede de entrar no runner não é o `down`: é a
+  série materializada em `crates/wyd-db/migrations/` tem 29 arquivos, cada um com `up` e `down`
+  (28 escritos em 2026-11-25 e o `0035` em 2026-12-02, §9.2). O que ainda a impede de entrar no runner não é o `down`: é a
   contiguidade — faltam as versões `0016`, `0017`, `0018`, `0020`, `0023` e `0027` — e o nome, porque
-  `Slug` recusa hífen (§9.1). Completar as 34 versões é ato da série, não deste runner.
+  `Slug` recusa hífen (§9.1). Completar as 35 versões é ato da série, não deste runner.
 
 ## 8. Ato 3 — fechamento verificado (2026-11-25)
 

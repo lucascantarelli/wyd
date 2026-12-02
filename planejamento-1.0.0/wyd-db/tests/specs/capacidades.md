@@ -44,13 +44,14 @@ contra a base migrada, `runner_pg` rodou contra PG17 em 2026-11-25, `contrato_mi
 série viva em 2026-11-27, e `sistema_sessoes` e `sistema_stack_caps` rodaram contra PG17 em 2026-12-02 e `CAP-38` rodou em
 `sistema_pg` na mesma data e `CAP-39` mediu em `sistema_pg` em 2026-12-02, esta página declara **26 de 39
 cobertas** — e as outras 13 seguem planejadas, sem trocar "planejado" por "coberto". `CAP-01` está entre
-as 13 apesar de o cenário existir: a série viva reprova (§7).
+as 13 apesar de o cenário existir: a série viva reprova (§7), e a prova de contiguidade fica para depois dos
+seis seeds (`0016`, `0017`, `0018`, `0020`, `0023`, `0027`).
 
 ## 2. Contrato — `contrato_migrations` (7)
 
 | CAP | Capacidade observável | Cenário | Requisito ou gate | Onde é provada |
 |---|---|---|---|---|
-| `CAP-01` | a série tem 34 arquivos, `0001`–`0034`, sem furo nem repetição | `serie_contigua` | `RNF-DB-008` | `alvos/contrato-migrations.md` · `contrato_migrations` |
+| `CAP-01` | a série tem 35 arquivos, `0001`–`0035`, sem furo nem repetição | `serie_contigua` | `RNF-DB-008` | `alvos/contrato-migrations.md` · `contrato_migrations` |
 | `CAP-02` | o `down` de cada arquivo derruba exatamente o que o seu `up` criou | `down_completo` | `RNF-DB-008` | `alvos/contrato-migrations.md` · `contrato_migrations` |
 | `CAP-03` | nenhuma `REFERENCES` aponta para tabela criada em arquivo posterior | `fk_sem_futuro` | `RNF-DB-008` | `alvos/contrato-migrations.md` · `contrato_migrations` |
 | `CAP-04` | `INSERT` de seed só aparece em arquivo posterior ao `CREATE TABLE` da tabela | `seed_depois_da_tabela` | `RNF-DB-008` | `alvos/contrato-migrations.md` · `contrato_migrations` |
