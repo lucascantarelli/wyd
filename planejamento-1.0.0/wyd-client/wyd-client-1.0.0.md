@@ -61,7 +61,7 @@ O que ele **não** é: fonte de verdade. O `deprecated/` e a árvore local do cl
 
 **Organização (D-04 = A): fechada em 2026-11-25.** A auditoria (`wyd-ops/auditoria-de-organizacao.md`) listava para este sistema: árvore de `src/`/`tests/` ausente, `RF-CLI` não numerados, plano de teste próprio ausente, roadmap parcial. Fechado em 2026-11-25 com `src/.gitkeep` + `tests/.gitkeep`, `docs/arquitetura/componentes.md`, `docs/planos/plano-de-testes.md`, `docs/specs/requisitos.md` (7 `RF-CLI` + 5 `RNF-CLI`) e `docs/roadmap/` (index.md + roadmap.md com DoD por fatia). `LCLI-01` fechado; `LCLI-02` fechada em 2026-11-25; `LCLI-03`/`LCLI-05` abertas; A1 autorizada.
 
-## 4. Estado medido (`V`, 2026-11-22; páginas recontadas em 2026-11-23 e em 2026-11-29)
+## 4. Estado medido (`V`, 2026-11-22; páginas recontadas em 2026-11-23, 2026-11-29 e 2026-12-02)
 
 | Medida | Valor | Fonte |
 |---|---:|---|
@@ -70,7 +70,7 @@ O que ele **não** é: fonte de verdade. O `deprecated/` e a árvore local do cl
 | Pacote compactado | 192.652.447 bytes | `ls -l wyd-client/files/client.zip` |
 | Arquivos versionados no git | 1 | `git ls-files wyd-client` (só `tools/.gitkeep`, 2026-11-29) |
 | Capturas registradas | 0 | nenhuma ficha de origem existe |
-| Páginas de planejamento | 19 | `find planejamento-1.0.0/wyd-client -name '*.md'` (2026-11-29: dashboard, `lacunas.md`, `registro-do-cliente.md`, 5 de `specs/`, 4 fatias + 3 de `roadmap/`, `arquitetura/`, plano de testes e proposta de decisões) |
+| Páginas de planejamento | 20 | `find planejamento-1.0.0/wyd-client -name '*.md'` (2026-12-02, após `docs/specs/captura-da-lista-de-servidores.md`: 3 na raiz — dashboard, `lacunas.md`, `registro-do-cliente.md` —, 8 em `specs/`, 6 em `roadmap/`, 2 em `planos/` e 1 em `docs/`) |
 
 O inventário por extensão e os hashes medidos estão em `registro-do-cliente.md`; esta página não os
 repete (um fato, um dono).

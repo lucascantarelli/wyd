@@ -47,11 +47,11 @@ do **manifesto, do patch e da integridade** do lado da máquina do jogador.
 
 **Organização (D-04 = A): fechada em 2026-11-25.** A auditoria (`wyd-ops/auditoria-de-organizacao.md`) listava para este sistema: árvore de `src/`/`tests/` ausente, `RF-LCH` não numerados, plano de teste próprio ausente, roadmap parcial. Fechado em 2026-11-25 com `src/.gitkeep` + `tests/.gitkeep`, `docs/arquitetura/componentes.md`, `docs/planos/plano-de-testes.md`, `docs/specs/requisitos.md` (8 `RF-LCH` + 5 `RNF-LCH`) e `docs/roadmap/` (index.md + roadmap.md com DoD por fatia). `LLCH-01`–`LLCH-04` fechadas; implementação pendente.
 
-## 4. Estado medido (`V`, 2026-11-22; páginas recontadas em 2026-11-29)
+## 4. Estado medido (`V`, 2026-11-22; páginas recontadas em 2026-12-02)
 
 | Medida | Valor | Comando |
 |---|---:|---|
-| Páginas de planejamento | 13 | `find planejamento-1.0.0/wyd-launcher -name '*.md'` (2026-11-29) |
+| Páginas de planejamento | 14 | `find planejamento-1.0.0/wyd-launcher -name '*.md'` (2026-12-02, após `docs/specs/lista-de-canais.md`) |
 | Arquivos de código | 19 | `find crates/wyd-launcher -type f` sem `target/` (2026-11-29): 5 módulos em `src/`, 6 alvos de integração, 6 fixtures e 2 manifests (`Cargo.toml`/`Cargo.lock`) |
 | Manifesto publicado | 0 | nenhum artefato de release existe |
 
