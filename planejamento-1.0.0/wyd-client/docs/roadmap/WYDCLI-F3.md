@@ -6,7 +6,9 @@
 > Base: `docs/roadmap/roadmap.md` fatia F3; `docs/specs/formato-itemlist-e-itemname.md`; `docs/specs/formato-inititem.md`; `LCLI-06`, `LCLI-07`
 > Revisado em: 2026-11-27
 
-**Estado:** proposto (2026-11-27)
+**Estado:** aceito (2026-12-02)
+
+**Aceite:** o dono autorizou a execução e o aceite desta página em 2026-12-02, nesta sessão.
 
 **Gate de verificação:** comandos do `## DoD` desta página + `make gate` na raiz; o PR só fecha com os dois verdes.
 

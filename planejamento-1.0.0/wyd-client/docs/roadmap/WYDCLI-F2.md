@@ -6,7 +6,9 @@
 > Base: `docs/roadmap/roadmap.md` fatia F2; `docs/specs/requisitos.md` (`RF-CLI-005`, `RF-CLI-006`, `RF-CLI-007`); `docs/arquitetura/componentes.md`
 > Revisado em: 2026-11-25
 
-**Estado:** proposto (2026-11-25)
+**Estado:** aceito (2026-12-02)
+
+**Aceite:** o dono autorizou a execução e o aceite desta página em 2026-12-02, nesta sessão.
 
 **Gate de verificação:** comandos do `## DoD` desta página + `make gate` na raiz; o PR só fecha com os dois verdes.
 
