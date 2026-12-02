@@ -149,6 +149,42 @@ em vez de um substituir o outro. Nenhum dos dois é teto: o número varia com ho
 `RNF-DB-005` segue sem limiar. O boot "até a primeira conexão **aceita**" — listener — é de
 `WYDSRV-F1`/`RNF-SRV-002`, fora deste alvo.
 
+**`tempo_de_boot`, decomposto em 2026-12-02 (release, 15 processos por variante, intercalados):** o modo
+`WYD_DB_BOOT_FASES=1` da mesma sonda emite as parcelas do mesmo marco — `runtime_us` (construção do
+runtime), `preparo_us` (leitura da DSN e das opções), `dns_us`, `tcp_us` (TCP cru até o mesmo host:porta,
+que não fala o protocolo do PostgreSQL), `montagem_us` (construção do pool lazy) e `conexao_us` (o
+`acquire()`: TCP de novo, `SSLRequest` e startup/autenticação). Host literal `127.0.0.1`, `sslmode`
+padrão (`prefer`), medianas de 15 processos:
+
+| Parcela | Mediana | Fatia do boot |
+|---|---:|---:|
+| runtime | 432 µs | 0,6% |
+| preparo (DSN/opções) | 5488 µs | 7,9% |
+| DNS (host literal) | 17 µs | ~0 |
+| TCP cru | 9971 µs | 14,3% |
+| montagem do pool | 1310 µs | 1,9% |
+| `acquire()` (TCP + `SSLRequest` + startup/autenticação) | 50739 µs | 72,9% |
+| **boot (`t0`→`t1`)** | **69571 µs** | 100% |
+
+As medianas das parcelas não somam exatamente o boot (~2% de vão); o que o corte diz é onde o tempo está.
+Dentro do `acquire()`, o TCP custa o mesmo que o TCP cru já medido (~10 ms), então **startup e autenticação
+do PostgreSQL** ficam em ~41 ms — é ali que mora o boot: processo e runtime somam menos de 1 ms, e o pool
+monta em ~1,3 ms. **TLS não é fatia própria:** o servidor está com `ssl=off`, então o cliente só paga a ida
+e volta do `SSLRequest` recusado; a diferença pareada entre `prefer` e `sslmode=disable` deu **−1,4 ms**
+(mediana de 15 pares), indistinguível do ruído — não há handshake para medir.
+
+**`localhost` custa segundos, e é o ambiente, não o código:** com `host=localhost` o mesmo marco dá
+**4,18 s** no modo de fases (mediana de 15) — 26 ms de resolução, **2,05 s** de TCP e 2,10 s de `acquire()`.
+A causa é o dual-stack: o nome resolve para `::1` antes de `127.0.0.1`, o container publica a porta só em
+IPv4 e a tentativa IPv6 não recebe RST — espera o timeout (~2 s) e só então cai para o IPv4. No marco
+padrão, sem a sonda crua que repete a tentativa, o custo aparece uma vez: **2,10–2,16 s** (5 processos).
+Host literal evita isso; uma DSN de desenvolvimento com `localhost` neste host mede o timeout, não o boot.
+
+**A série anda com o host:** a primeira medição de 2026-12-02 deu p50 de 40–45 ms para o release; a mesma
+sonda, horas depois e com o host mais carregado, deu mediana de 63 ms no marco padrão e 70 ms no modo de
+fases, com mínimo de 47 ms. O piso de ~47 ms e a atribuição acima valem para a rodada intercalada; o valor
+absoluto não é constante, e continua **não** sendo limiar.
+
 ## 3. Pré-requisito de ambiente
 
 | Item | Regra |
