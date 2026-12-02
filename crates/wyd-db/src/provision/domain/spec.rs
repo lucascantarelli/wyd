@@ -94,3 +94,84 @@ pub fn render() -> String {
     out.push_str("GRANT USAGE, CREATE ON SCHEMA public TO wyd_migrator;\n");
     out
 }
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use std::collections::HashSet;
+
+    fn texto() -> String {
+        render()
+    }
+
+    #[test]
+    fn spec_table_is_consistent() {
+        assert_eq!(ROLES.len(), 6);
+        let mut nomes = HashSet::new();
+        for role in ROLES {
+            assert!(role.name.starts_with("wyd_"), "prefixo: {}", role.name);
+            assert!(nomes.insert(role.name), "nome repetido: {}", role.name);
+            assert!(!role.member_of.contains(&role.name), "auto-membership");
+            assert!(role.member_of.len() <= 1, "membership de um nível");
+            for dono in role.member_of {
+                assert!(
+                    ROLES.iter().any(|outro| outro.name == *dono),
+                    "dono inexistente: {dono}"
+                );
+            }
+        }
+        let nologin = ROLES.iter().filter(|role| !role.login).count();
+        assert_eq!(nologin, 1, "só wyd_owner é NOLOGIN");
+        assert_eq!(OWNER, "wyd_owner");
+    }
+
+    #[test]
+    fn render_is_stable() {
+        assert_eq!(texto(), texto());
+        assert!(!texto().contains('\r'));
+        assert!(texto().ends_with('\n'));
+    }
+
+    #[test]
+    fn render_matches_golden() {
+        let golden = include_str!("../../../tests/golden/roles.sql");
+        assert_eq!(texto(), golden);
+    }
+
+    #[test]
+    fn render_emits_no_forbidden_sql() {
+        let minusculo = texto().to_lowercase();
+        for proibido in [
+            "password",
+            "alter role",
+            "drop role",
+            "drop owned",
+            "insert into",
+            "update ",
+            "delete from",
+            "truncate",
+        ] {
+            assert!(
+                !minusculo.contains(proibido),
+                "render não pode emitir {proibido}"
+            );
+        }
+    }
+
+    #[test]
+    fn every_role_is_guarded_and_created() {
+        let sql = texto();
+        for role in ROLES {
+            let guarda = format!("rolname = '{}'", role.name);
+            let criacao = format!("CREATE ROLE {} ", role.name);
+            assert_eq!(sql.matches(&guarda).count(), 1, "guarda de {}", role.name);
+            assert_eq!(sql.matches(&criacao).count(), 1, "criação de {}", role.name);
+        }
+    }
+
+    #[test]
+    fn migrator_is_member_of_owner() {
+        assert!(memberships().any(|(dono, membro)| dono == OWNER && membro == MIGRATOR));
+        assert!(texto().contains("GRANT wyd_owner TO wyd_migrator;"));
+    }
+}

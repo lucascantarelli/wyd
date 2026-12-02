@@ -1,18 +1,23 @@
 #!/usr/bin/env bash
 # Papéis de `db/roles.sql` para os alvos de sistema do `wyd-db`.
 #
-# Uso: db-prepare.sh <nologin|migrator|admin>
+# Uso: db-prepare.sh <nenhum|nologin|migrator|admin>
 # Espera PGHOST, PGPORT, PGUSER, PGPASSWORD e PGDATABASE no ambiente.
+# `nenhum` deixa o cluster sem papéis: o alvo `provision_pg` os cria sozinho.
 set -euo pipefail
 
-MODO="${1:?uso: db-prepare.sh <nologin|migrator|admin>}"
+MODO="${1:?uso: db-prepare.sh <nenhum|nologin|migrator|admin>}"
 case "$MODO" in
-  nologin | migrator | admin) ;;
+  nenhum | nologin | migrator | admin) ;;
   *)
-    echo "modo inválido: $MODO (esperado nologin, migrator ou admin)" >&2
+    echo "modo inválido: $MODO (esperado nenhum, nologin, migrator ou admin)" >&2
     exit 2
     ;;
 esac
+
+if [ "$MODO" = "nenhum" ]; then
+  exit 0
+fi
 
 PSQL=(psql -v ON_ERROR_STOP=1 -X -q)
 

@@ -3,11 +3,11 @@
 > Dono: equipe do `wyd-db`
 > Base: `ADR-DB-0001` (Contexto e Decisão), `padrao-banco.md` §8, `src/migrate/spec.md` §3
 > Revisado em: 2026-11-18
-**Arquivo implementado:** `crates/wyd-db/src/provision/domain/spec.rs` (`WYDDB-003`); `db/roles.sql` continua artefato gerado, não versionado (`WYDDB-015`).
+**Arquivo implementado:** `crates/wyd-db/src/provision/domain/spec.rs` (`WYDDB-003`); `db/roles.sql` continua artefato gerado, não versionado (`WYDDB-015`), com golden em `crates/wyd-db/tests/golden/roles.sql`.
 
 **Estado:** aceito (2026-11-24); implementado em 2026-11-26 (`WYDDB-003`) no que a fachada cobre:
 `domain/`, `port/`, `error.rs`, `app/runner.rs` e `mod.rs`. O adapter, o golden de `db/roles.sql` e o CLI
-continuam pendentes (`WYDDB-015`).
+entraram em `WYDDB-015` (2026-12-02), com o alvo real `provision_pg` no job `pg / provision`.
 
 # Estado desejado dos papéis e de `public` — desenho
 

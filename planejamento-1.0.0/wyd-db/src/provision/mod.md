@@ -4,7 +4,7 @@
 > Base: `src/provision/spec.md` §2, §5 e §6
 > Revisado em: 2026-11-26
 
-**Estado:** aceito (2026-11-24); implementado em 2026-11-26 (`WYDDB-003`) — fachada, domínio, portas e runner. O adapter entra em `WYDDB-015`; o golden e o CLI ficam fora desta entrega.
+**Estado:** aceito (2026-11-24); implementado em 2026-11-26 (`WYDDB-003`) — fachada, domínio, portas e runner. O adapter, o golden e o CLI entraram em `WYDDB-015` (2026-12-02).
 
 # `src/provision/mod.rs` — fachada do provisionamento
 **Arquivo implementado:** `crates/wyd-db/src/provision/mod.rs` (`WYDDB-003`).
@@ -50,7 +50,7 @@ where
 `crate::provision::MIGRATOR` **precisa** existir como reexport: `src/migrate/config.rs` o consome como
 `EXPECTED_ROLE` (spec §2). É a única razão de o root reexportar constante.
 
-O `pub mod adapter;` do desenho de `spec.md` §5 entra em `WYDDB-015`, junto do `PgProvisionAdapter`;
+O `pub mod adapter;` do desenho de `spec.md` §5 entrou em `WYDDB-015`, junto do `PgProvisionAdapter`;
 esta entrega para em `app`, `domain`, `error` e `port`, que é o que o contrato de 2026-11-26 cobre.
 
 ## 3. Regras
@@ -83,4 +83,4 @@ O alvo externo é `tests/contrato/contrato_api_provision.rs`; a execução está
 
 - o binário escreve `wyd_db::provision::{run, Command, Report}` sem tocar em `app`;
 - nenhum tipo do driver em assinatura pública;
-- `adapter` não existe nesta entrega: entra em `WYDDB-015`.
+- `adapter` entrou em `WYDDB-015` (`crates/wyd-db/src/provision/adapter/`).

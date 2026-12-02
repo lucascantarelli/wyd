@@ -1,0 +1,236 @@
+//! CLI do `wyd-db`: subcomandos de `provision`.
+//!
+//! Contrato em `planejamento-1.0.0/wyd-db/src/provision/spec.md` §5 e §6:
+//! `render` devolve o texto e, com `--check`, compara com `db/roles.sql`
+//! (código 3 na divergência); `plan`/`apply`/`check` leem `WYD_PROVISION_DSN`,
+//! devolvem 4 no drift e 2 em configuração/conexão.
+
+use std::path::{Path, PathBuf};
+use std::process::ExitCode;
+use std::str::FromStr;
+use wyd_db::dsn::Dsn;
+use wyd_db::provision::adapter::PgProvisionAdapter;
+use wyd_db::provision::{render, run, Command, Report};
+
+const USO: &str = "\
+uso:
+  wyd-db provision render [--check] [--file <caminho>]
+  wyd-db provision plan|apply|check
+
+  render        imprime o conteúdo de db/roles.sql
+  --check       compara com --file (padrão: db/roles.sql); divergência sai 3
+  plan|apply|check  exigem WYD_PROVISION_DSN; drift sai 4";
+
+const DSN_ENV: &str = "WYD_PROVISION_DSN";
+
+#[tokio::main(flavor = "current_thread")]
+async fn main() -> ExitCode {
+    let args: Vec<String> = std::env::args().skip(1).collect();
+    match executar(&args).await {
+        Ok(codigo) => ExitCode::from(codigo),
+        Err((mensagem, codigo)) => {
+            eprintln!("{mensagem}");
+            ExitCode::from(codigo)
+        }
+    }
+}
+
+async fn executar(args: &[String]) -> Result<u8, (String, u8)> {
+    if args.len() == 1 && matches!(args[0].as_str(), "help" | "--help" | "-h") {
+        println!("{USO}");
+        return Ok(0);
+    }
+    let (comando, opcoes) = interpretar(args)?;
+    match comando.as_str() {
+        "render" => renderizar(&opcoes),
+        "plan" | "apply" | "check" => provisionar(&comando, &opcoes).await,
+        outro => Err((format!("subcomando desconhecido: {outro}\n{USO}"), 2)),
+    }
+}
+
+#[derive(Debug, Default, PartialEq, Eq)]
+struct Opcoes {
+    check: bool,
+    arquivo: Option<PathBuf>,
+    livres: Vec<String>,
+}
+
+fn interpretar(args: &[String]) -> Result<(String, Opcoes), (String, u8)> {
+    let Some((primeiro, resto)) = args.split_first() else {
+        return Err((USO.to_owned(), 2));
+    };
+    if primeiro != "provision" {
+        return Err((format!("comando desconhecido: {primeiro}\n{USO}"), 2));
+    }
+    let Some((comando, opcoes)) = resto.split_first() else {
+        return Err((USO.to_owned(), 2));
+    };
+
+    let mut lidas = Opcoes::default();
+    let mut indice = 0;
+    while indice < opcoes.len() {
+        match opcoes[indice].as_str() {
+            "--check" => lidas.check = true,
+            "--file" => {
+                indice += 1;
+                let Some(caminho) = opcoes.get(indice) else {
+                    return Err((format!("--file exige um caminho\n{USO}"), 2));
+                };
+                lidas.arquivo = Some(PathBuf::from(caminho));
+            }
+            outro => lidas.livres.push(outro.to_owned()),
+        }
+        indice += 1;
+    }
+    Ok((comando.clone(), lidas))
+}
+
+fn renderizar(opcoes: &Opcoes) -> Result<u8, (String, u8)> {
+    if !opcoes.livres.is_empty() {
+        return Err((
+            format!("argumento inesperado: {}\n{USO}", opcoes.livres[0]),
+            2,
+        ));
+    }
+    let texto = render();
+    if !opcoes.check {
+        print!("{texto}");
+        return Ok(0);
+    }
+    let caminho = opcoes
+        .arquivo
+        .clone()
+        .unwrap_or_else(|| PathBuf::from("db/roles.sql"));
+    comparar(&texto, &caminho)
+}
+
+fn comparar(texto: &str, caminho: &Path) -> Result<u8, (String, u8)> {
+    match std::fs::read_to_string(caminho) {
+        Ok(atual) if atual == texto => Ok(0),
+        Ok(_) => {
+            eprintln!(
+                "{} diverge de render(); rode sem --check para gerar",
+                caminho.display()
+            );
+            Ok(3)
+        }
+        Err(erro) => Err((format!("não leu {}: {erro}", caminho.display()), 2)),
+    }
+}
+
+async fn provisionar(comando: &str, opcoes: &Opcoes) -> Result<u8, (String, u8)> {
+    if opcoes.check || opcoes.arquivo.is_some() || !opcoes.livres.is_empty() {
+        return Err((format!("{comando} não aceita opções\n{USO}"), 2));
+    }
+    let cru = std::env::var(DSN_ENV)
+        .map_err(|_| (format!("variável de ambiente ausente: {DSN_ENV}"), 2))?;
+    let dsn = Dsn::from_str(&cru).map_err(|erro| (format!("DSN inválida: {erro}"), 2))?;
+    let adapter = PgProvisionAdapter::from_dsn(&dsn)
+        .await
+        .map_err(|erro| (format!("{erro}"), 2))?;
+
+    let escolhido = match comando {
+        "plan" => Command::Plan,
+        "apply" => Command::Apply,
+        _ => Command::Check,
+    };
+    let resultado = run(escolhido, &adapter).await;
+    let codigo = match resultado {
+        Ok(Report::Applied { steps }) => {
+            println!("apply: {steps} passo(s) aplicado(s)");
+            0
+        }
+        Ok(Report::Planned(plano)) => {
+            println!(
+                "plan: {} passo(s), {} drift(s)",
+                plano.steps.len(),
+                plano.drifts.len()
+            );
+            for passo in &plano.steps {
+                println!("  {passo:?}");
+            }
+            for drift in &plano.drifts {
+                println!("  drift: {drift:?}");
+            }
+            codigo_do_plano(plano.has_drift())
+        }
+        Ok(Report::Rendered(_)) => 0,
+        Ok(_) => 0,
+        Err(erro) => {
+            eprintln!("{erro}");
+            erro.exit_code()
+        }
+    };
+    adapter.close().await;
+    Ok(codigo)
+}
+
+fn codigo_do_plano(tem_drift: bool) -> u8 {
+    if tem_drift {
+        4
+    } else {
+        0
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use std::io::Write;
+
+    fn args(valores: &[&str]) -> Vec<String> {
+        valores.iter().map(|valor| (*valor).to_owned()).collect()
+    }
+
+    #[test]
+    fn interpreta_render_com_check_e_arquivo() {
+        let (comando, opcoes) = interpretar(&args(&[
+            "provision",
+            "render",
+            "--check",
+            "--file",
+            "saida.sql",
+        ]))
+        .expect("parse");
+        assert_eq!(comando, "render");
+        assert!(opcoes.check);
+        assert_eq!(opcoes.arquivo.as_deref(), Some(Path::new("saida.sql")));
+    }
+
+    #[test]
+    fn recusa_comando_ou_opcao_invalida() {
+        assert!(interpretar(&args(&["migrate", "status"])).is_err());
+        assert!(interpretar(&args(&["provision"])).is_err());
+        assert!(interpretar(&args(&["provision", "render", "--file"])).is_err());
+    }
+
+    #[test]
+    fn render_igual_ao_arquivo_sai_0() {
+        let dir = tempfile::tempdir().expect("tempdir");
+        let caminho = dir.path().join("roles.sql");
+        std::fs::write(&caminho, render()).expect("golden");
+        assert_eq!(comparar(&render(), &caminho).expect("comparação"), 0);
+    }
+
+    #[test]
+    fn render_divergente_sai_3() {
+        let dir = tempfile::tempdir().expect("tempdir");
+        let caminho = dir.path().join("roles.sql");
+        let mut arquivo = std::fs::File::create(&caminho).expect("arquivo");
+        arquivo.write_all(b"outro texto\n").expect("escrita");
+        assert_eq!(comparar(&render(), &caminho).expect("comparação"), 3);
+    }
+
+    #[test]
+    fn arquivo_ausente_sai_2() {
+        let dir = tempfile::tempdir().expect("tempdir");
+        let caminho = dir.path().join("nao-existe.sql");
+        assert_eq!(comparar(&render(), &caminho).expect_err("erro").1, 2);
+    }
+
+    #[test]
+    fn drift_sai_4_e_plano_limpo_sai_0() {
+        assert_eq!(codigo_do_plano(true), 4);
+        assert_eq!(codigo_do_plano(false), 0);
+    }
+}

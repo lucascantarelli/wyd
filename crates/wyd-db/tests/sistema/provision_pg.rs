@@ -1,0 +1,148 @@
+//! Alvo `provision_pg` — provisionamento contra PostgreSQL real.
+//!
+//! O container do CI sobe sem papéis (`db-prepare.sh nenhum`); este alvo cria,
+//! confere e remove os seis papéis do `render()`, sem escrever em `db/roles.sql`.
+
+use std::str::FromStr;
+use wyd_db::dsn::Dsn;
+use wyd_db::provision::adapter::PgProvisionAdapter;
+use wyd_db::provision::domain::plan::Plan;
+use wyd_db::provision::port::{Catalog, Script};
+use wyd_db::provision::{run, Command, Report, ROLES};
+
+fn url() -> String {
+    std::env::var("WYD_DB_TEST_URL").expect("WYD_DB_TEST_URL definido pelo CI")
+}
+
+async fn adapter() -> PgProvisionAdapter {
+    let dsn = Dsn::from_str(&url()).expect("DSN de teste válida");
+    PgProvisionAdapter::from_dsn(&dsn)
+        .await
+        .expect("adapter conecta como superusuário do container")
+}
+
+/// Remove os papéis do provisionamento para o teste começar do zero.
+///
+/// `DROP OWNED` vem antes porque `wyd_migrator` recebe `USAGE, CREATE` em
+/// `public`; sem revogar o privilégio, `DROP ROLE` recusa o papel.
+async fn limpar(adapter: &PgProvisionAdapter) {
+    let revogar = "REVOKE wyd_owner FROM wyd_migrator;";
+    let _ = adapter.apply(revogar).await;
+    for papel in [
+        "wyd_read",
+        "wyd_admin",
+        "wyd_portal",
+        "wyd_game",
+        "wyd_migrator",
+        "wyd_owner",
+    ] {
+        let _ = adapter.apply(&format!("DROP OWNED BY {papel};")).await;
+        let _ = adapter
+            .apply(&format!("DROP ROLE IF EXISTS {papel};"))
+            .await;
+    }
+    let observado = adapter.observed().await.expect("catálogo após limpeza");
+    let restantes: Vec<&str> = observado
+        .iter()
+        .filter(|papel| ROLES.iter().any(|esperado| esperado.name == papel.name))
+        .map(|papel| papel.name.as_str())
+        .collect();
+    assert!(
+        restantes.is_empty(),
+        "limpeza deixou papéis do provisionamento: {restantes:?}"
+    );
+}
+
+async fn planejar(adapter: &PgProvisionAdapter) -> Plan {
+    match run(Command::Plan, adapter).await.expect("plan") {
+        Report::Planned(plano) => plano,
+        outro => panic!("plan devolveu {outro:?}"),
+    }
+}
+
+async fn aplicar(adapter: &PgProvisionAdapter) -> usize {
+    match run(Command::Apply, adapter).await.expect("apply") {
+        Report::Applied { steps } => steps,
+        outro => panic!("apply devolveu {outro:?}"),
+    }
+}
+
+#[tokio::test]
+async fn apply_cria_os_seis_papeis_e_a_segunda_execucao_e_noop() {
+    let adapter = adapter().await;
+    limpar(&adapter).await;
+
+    let plano = planejar(&adapter).await;
+    assert!(plano.drifts.is_empty(), "cluster limpo não tem drift");
+    assert_eq!(
+        plano.steps.len(),
+        ROLES.len() + 1,
+        "seis criações e uma membership"
+    );
+
+    assert_eq!(aplicar(&adapter).await, ROLES.len() + 1);
+
+    let observado = adapter.observed().await.expect("catálogo");
+    for esperado in ROLES {
+        let achado = observado
+            .iter()
+            .find(|papel| papel.name == esperado.name)
+            .unwrap_or_else(|| panic!("papel {} não foi criado", esperado.name));
+        assert_eq!(achado.login, esperado.login, "login de {}", esperado.name);
+        for dono in esperado.member_of {
+            assert!(
+                achado.member_of.iter().any(|membro| membro == dono),
+                "{} sem membership de {dono}",
+                esperado.name
+            );
+        }
+    }
+
+    assert_eq!(aplicar(&adapter).await, 0, "reaplicar é no-op");
+
+    match run(Command::Check, &adapter).await.expect("check") {
+        Report::Planned(plano) => {
+            assert!(plano.is_empty(), "check sem passo pendente");
+            assert!(!plano.has_drift(), "check sem drift");
+        }
+        outro => panic!("check devolveu {outro:?}"),
+    }
+
+    limpar(&adapter).await;
+    adapter.close().await;
+}
+
+#[tokio::test]
+async fn login_divergente_bloqueia_apply_com_codigo_4_sem_alterar_papel() {
+    let adapter = adapter().await;
+    limpar(&adapter).await;
+    assert_eq!(aplicar(&adapter).await, ROLES.len() + 1);
+
+    adapter
+        .apply("ALTER ROLE wyd_game NOLOGIN;")
+        .await
+        .expect("força o drift de login");
+
+    let erro = run(Command::Apply, &adapter)
+        .await
+        .expect_err("apply recusa drift");
+    assert_eq!(erro.exit_code(), 4, "drift é código 4");
+
+    let observado = adapter.observed().await.expect("catálogo");
+    let migrator = observado
+        .iter()
+        .find(|papel| papel.name == "wyd_migrator")
+        .expect("migrator existe");
+    assert!(
+        migrator.member_of.iter().any(|dono| dono == "wyd_owner"),
+        "apply bloqueado não desfaz a membership"
+    );
+    let game = observado
+        .iter()
+        .find(|papel| papel.name == "wyd_game")
+        .expect("game existe");
+    assert!(!game.login, "o papel divergente não é alterado por apply");
+
+    limpar(&adapter).await;
+    adapter.close().await;
+}
