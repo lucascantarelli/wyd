@@ -6,7 +6,7 @@
 > Base: `fases.md`; `wyd-db-1.0.0.md` §6.10; `D-7` aprovada em 2026-11-22
 > Revisado em: 2026-11-22
 
-**Estado:** proposto (2026-11-22)
+**Estado:** aceito (2026-12-02)
 
 **Gate de verificação:** comandos do `## DoD` desta página + `make gate` na raiz; o PR só fecha com os dois verdes.
 
@@ -23,10 +23,10 @@ Implementar `MigrateError` e uma função de código de saída fechada, com `Dis
 
 ## DoD
 
-- [ ] Teste percorre cada variante e confere o código 2, 3, 4 ou 5.
-- [ ] `Drift` deriva do `Plan` já calculado, sem reler disco/ledger.
-- [ ] Mensagem de configuração nomeia a variável ausente.
-- [ ] Nenhuma variante nova entra sem atualização da tabela de código.
+- [x] Teste percorre cada variante e confere o código 2, 3, 4 ou 5.
+- [x] `Drift` deriva do `Plan` já calculado, sem reler disco/ledger.
+- [x] Mensagem de configuração nomeia a variável ausente.
+- [x] Nenhuma variante nova entra sem atualização da tabela de código.
 
 ## Fora de escopo
 
