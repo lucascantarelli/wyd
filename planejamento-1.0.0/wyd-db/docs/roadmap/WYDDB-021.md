@@ -6,7 +6,8 @@
 > Base: `fases.md`; `wyd-db-1.0.0.md` §6.10; `D-7` aprovada em 2026-11-22
 > Revisado em: 2026-11-22
 
-**Estado:** proposto (2026-11-22)
+**Estado:** aceito (2026-12-02) — implementado em `crates/wyd-db/src/transfer/save.rs`; prova em
+`crates/wyd-db/tests/sistema/repo_casos.rs`.
 
 **Gate de verificação:** comandos do `## DoD` desta página + `make gate` na raiz; o PR só fecha com os dois verdes.
 
@@ -23,10 +24,10 @@ Implementar a sequência de shutdown: parar de aceitar trabalho, drenar o lote d
 
 ## DoD
 
-- [ ] Teste com trabalho em voo prova que o lote é gravado ou explicitamente descartado.
-- [ ] A fila não é marcada como concluída antes do efeito.
-- [ ] O shutdown não espera indefinidamente; usa o timeout já configurado, sem inventar número.
-- [ ] O log final diz quantos lotes/entregas ficaram pendentes.
+- [x] `shutdown_grava_lote_em_voo` grava dois lotes; `shutdown_descarta_explicito_e_respeita_timeout` conta os descartados.
+- [x] `shutdown_nao_fecha_fila_antes_da_gravacao` observa `is_accepting() == false` e `is_closed() == false` durante a escrita; o fechamento vem depois.
+- [x] O prazo é parâmetro (`Duration`) do chamador; o crate não fixa número e `timed_out` marca o esgotamento.
+- [x] `ShutdownReport::summary()` devolve `N lote(s) gravado(s), M descartado(s), P entrega(s) pendente(s)`; o teste confere as três contagens.
 
 ## Fora de escopo
 
@@ -53,6 +54,5 @@ A lista fechada e a distinção entre skill em disco e cloud estão em
 **Dono do valor:** esta página. O roadmap cita o link para este bloco e não repete o nome da skill.
 
 ## Evidência ao fechar
-**Sem arquivo no repositório:** `src/transfer-save.md` — caminho planejado (ou nome do legado citado como referência); nenhum desses arquivos está versionado hoje.
-
-Teste de shutdown com trabalho em voo e página `src/transfer-save.md` (a escrever).
+Teste de shutdown com trabalho em voo (`tests/sistema/repo_casos.rs`) e página `src/transfer/save.md`.
+Executado em 2026-12-02.

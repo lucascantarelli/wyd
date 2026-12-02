@@ -18,7 +18,7 @@ o guia proíbe chamar de verde o que não rodou.
 |---|---|---|---|
 | `contrato_catalogo` | documento de catálogo e série descrevem as mesmas tabelas | não | planejado |
 | `contrato_migrations` | forma da série: contiguidade, `down`, FK, seed, constraint e tipo | não | 9 testes em 2026-11-27: `CAP-02`–`CAP-07` verdes na série viva; `CAP-01` vermelho (seis furos) |
-| `sistema_pg` | aplicar schema e cenários `CAP-09`–`CAP-19`, `CAP-24`–`CAP-36` e `CAP-38`–`CAP-39` por `psql` | sim | 13/13 dos cenários de `CAP-24`–`CAP-36` em PG17 (2026-11-25) |
+| `sistema_pg` | aplicar schema e cenários `CAP-09`–`CAP-19`, `CAP-24`–`CAP-36` e `CAP-38`–`CAP-39` por `psql`, mais os casos de repositório/save por `sqlx` | sim | 27/27 em PG17 (2026-12-02): 15 de schema + 12 de `repo_casos` |
 | `runner_pg` | porta `PgAdapter`: ledger, transação por arquivo, drift e advisory lock em duas sessões | sim | executado 7/7 em PG17 (2026-11-27); fecha `CAP-37` |
 | `reversibilidade_pg` | ciclo SQL `up → down → up` por `psql`; não passa pelo runner | sim | 3/3 em 2026-11-25 (1 ciclo em PG17 + 2 conferências textuais) |
 | `sistema_sessoes` | privilégio por papel e leitura cruzada por view | sim | planejado |
@@ -67,8 +67,11 @@ O crate toca o PostgreSQL por dois clientes, e isso é decisão, não duplicaç�
 
 | Cliente | Onde vive | O que prova | O que não prova |
 |---|---|---|---|
-| `psql` por `docker exec` | harness dos alvos com banco (`crates/wyd-db/tests/comum/mod.rs`) | o contrato do **schema**: constraint, índice, privilégio, view e o ciclo `up → down → up` | a porta do runner: transação por arquivo, `search_path = ''`, `record`/`forget` e a espera no advisory lock |
-| `sqlx` | `migrate/adapter/pg.rs`, e só lá (`../guia-desenvolvedor/mapa-do-crate.md` §2) | a **porta**: `Ledger`, `MigrationExecutor`, `AdvisoryLock` e a transação do runner | nada de schema que não passe pelo runner |
+| `psql` por `docker exec` | harness dos alvos com banco (`crates/wyd-db/tests/comum/mod.rs`) | o contrato do **schema**: constraint, índice, privilégio, view e o ciclo `up → down → up` | a porta do runner ou do repositório |
+| `sqlx` | `migrate/adapter/pg.rs`, `provision/adapter/pg.rs`, `repo/pg.rs` e `transfer/save.rs` (`../guia-desenvolvedor/mapa-do-crate.md` §2) | a **porta**: `Ledger`, `MigrationExecutor`, `AdvisoryLock`, leitura C4, save em lote, fila e grants | nada de schema que não passe pelo runner |
+
+O alvo `sistema_pg` concentra os dois clientes: os cenários `CAP-*` falam `psql` e os casos de
+`tests/sistema/repo_casos.rs` falam `sqlx` (a porta), com `WYD_DB_TEST_DSN` ou `WYD_DB_TEST_URL`.
 
 Duas consequências que valem para quem escreve cenário:
 

@@ -4,9 +4,11 @@
 > Base: `wyd-db-1.0.0.md` §6.16; `src/migrate/spec.md` §10; `src/provision/spec.md` §5
 > Revisado em: 2026-11-25
 
-**Estado:** proposto (2026-11-22)
+**Estado:** aceito (2026-12-02)
 
-A árvore abaixo é a **planejada** para `crates/wyd-db/src/`; o crate existe no primeiro slice (`Cargo.toml`, `lib.rs` e `dsn.rs`) e as demais páginas continuam planejadas. Ela separa
+`repo/` (leitura C4, fila, grants) e `transfer/save.rs` (save, flush de shutdown) estão
+**implementados**; `model/` e `pool/` continuam planejados e `error.rs` de topo não existe — cada
+módulo tem o seu erro. A árvore abaixo é a **planejada** para `crates/wyd-db/src/`. Ela separa
 domínio, portas, orquestração e infraestrutura em `migrate` e `provision`, e mantém o restante do
 crate como superfície de repositório e transferência. O objetivo é que `sqlx` e `std::fs` não vazem
 para o domínio.
@@ -47,6 +49,9 @@ a árvore de páginas está em `wyd-db-1.0.0.md` §6.16. O diretório `src/migra
 | `app/` | `migration`, `port`, `error`, `crate::dsn` | `adapter`, `sqlx`, `std::fs`, `std::env` |
 | `adapter/` | `migration`, `port`, `sqlx`, `tokio`, `std::fs` | `app` |
 | `mod.rs` / `error.rs` | `core`/`std`; reexports da fachada | lógica própria, `sqlx`, `std::env` |
+| `repo/*.rs` (fora `pg.rs`) | `repo::pg`, os tipos do próprio módulo e `crate::dsn` | montar SQL, `sqlx::query` |
+| `repo/pg.rs` | `sqlx`, `tokio`, os tipos de `repo/` | regra de negócio, mensagem de erro de domínio |
+| `transfer/save.rs` | `repo` (leitura e escrita C4) e `tokio` | SQL, `sqlx::query`; o crate não abre transação fora de `repo/pg.rs` |
 
 A mesma regra vale para `provision`: `domain/` não conhece banco nem ambiente; `app/` não importa
 `adapter/`; as duas portas são `Catalog` e `Script`. Entre módulos irmãos, só constante ou tipo
@@ -61,6 +66,10 @@ compartilhado (`crate::provision::MIGRATOR` e `crate::dsn::Dsn`).
 | contrato de leitura de arquivo, ledger ou lock | `migrate/port/` |
 | ordem de preflight, lock, prepare e execução | `migrate/app/runner.rs` |
 | SQL e conexão do runner | `migrate/adapter/pg.rs` |
+| leitura de sessão e personagem (`C4`) | `repo/sessions.rs`, `repo/characters.rs`; SQL em `repo/pg.rs` |
+| fila de entrega e dreno | `repo/delivery.rs` |
+| grant idempotente (item, ouro, nível) | `repo/grants.rs` |
+| save em lote e flush de shutdown | `transfer/save.rs` |
 | estado desejado dos papéis | `provision/domain/spec.rs` |
 | leitura de `pg_roles` e aplicação de script | `provision/port/` e `provision/adapter/pg.rs` |
 | tipo que atravessa o crate | `dsn.rs`, `error.rs` ou `model/` |
@@ -68,12 +77,13 @@ compartilhado (`crate::provision::MIGRATOR` e `crate::dsn::Dsn`).
 ## 4. O que esta página não cobre
 
 - **Conteúdo de cada arquivo:** as páginas de `src/` são as donas da API; aqui só há o mapa.
-- **Contrato de `model`, `pool`, `repo` e `transfer`:** ainda não existe; a árvore é planejada.
+- **Contrato de `model` e `pool`:** ainda não existe; esses dois continuam planejados. O contrato de
+  `repo` e `transfer` está nas páginas `src/repo/*.md` e `src/transfer/save.md`.
 - **Build, features e dependências de Cargo:** esta página não decide pacote. O `Cargo.toml` do crate
   fixa `name = "wyd-db"`, `version = "0.0.0"`, `edition = "2021"`, `publish = false` e as dependências
   `sha2`, `sqlx` (`0.9.1`, `default-features = false`, features `runtime-tokio`, `tls-rustls` e `postgres`),
   `thiserror` e `tokio`, com `tempfile` apenas em `dev-dependencies` (`V`, 2026-12-01); `sqlx` fica
-  confinado a `migrate/adapter/` pela regra do §2. Features de `sqlx` além dessas três continuam **não
+  confinado a `migrate/adapter/`, `provision/adapter/` e `repo/pg.rs` pela regra do §2. Features de `sqlx` além dessas três continuam **não
   decididas** e entram quando o módulo que as usar for implementado; `edition` e versão mínima de Rust
   são de `docs/guia-desenvolvedor/index.md` §2. Quem usa `psql` e quem usa `sqlx` em teste é de
   [`../guia-teste/index.md`](../guia-teste/index.md) §5.

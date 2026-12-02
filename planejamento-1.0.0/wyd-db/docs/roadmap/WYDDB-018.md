@@ -6,7 +6,8 @@
 > Base: `fases.md`; `wyd-db-1.0.0.md` §6.10; `D-7` aprovada em 2026-11-22
 > Revisado em: 2026-11-22
 
-**Estado:** proposto (2026-11-22)
+**Estado:** aceito (2026-12-02) — implementado em `crates/wyd-db/src/repo/delivery.rs`; prova em
+`crates/wyd-db/tests/sistema/repo_casos.rs`.
 
 **Gate de verificação:** comandos do `## DoD` desta página + `make gate` na raiz; o PR só fecha com os dois verdes.
 
@@ -23,10 +24,14 @@ Implementar o consumidor de `ops.delivery_queue` com `ops.idempotency_record`, m
 
 ## DoD
 
-- [ ] Teste prova que a mesma chave de idempotência aplica o efeito uma vez.
-- [ ] Falha no meio não marca a entrega como concluída.
-- [ ] O consumidor não escreve em `portal`;
-- [ ] O teste cobre fila vazia, linha pendente e reentrega.
+- [x] `grant_aplica_uma_vez_por_chave`: a segunda aplicação da mesma chave devolve `Duplicate` e a mochila continua com uma linha.
+- [x] `drain_falha_nao_marca_aplicado`: mochila cheia fecha a linha como `failed` e não grava o item.
+- [x] Nenhuma instrução de `repo/delivery.rs` ou `repo/pg.rs` cita o schema `portal`; o dreno escreve `ops` e `game`.
+- [x] `fila_vazia_nao_falha`, `drain_processa_pendente_e_reentrega_nao_duplica` e `drain_falha_nao_marca_aplicado` cobrem os três casos.
+
+**Nota de execução:** o dreno **não** escreve `ops.idempotency_record`, ao contrário do que o texto
+original sugeria: `wyd_game` não tem privilégio nela (`concessao-de-grant.md` §1) e a chave idempotente
+é a da própria `ops.delivery_queue`. A forma mais recente da spec prevaleceu.
 
 ## Fora de escopo
 
@@ -54,4 +59,5 @@ A lista fechada e a distinção entre skill em disco e cloud estão em
 
 ## Evidência ao fechar
 
-Teste de sistema da fila e página do domínio `ponte-web-jogo`.
+Teste de sistema da fila (`tests/sistema/repo_casos.rs`) e página `src/repo/delivery.md`. Executado em
+2026-12-02.

@@ -6,7 +6,8 @@
 > Base: `fases.md`; `wyd-db-1.0.0.md` §6.10; `D-7` aprovada em 2026-11-22
 > Revisado em: 2026-11-22
 
-**Estado:** proposto (2026-11-22)
+**Estado:** aceito (2026-12-02) — implementado em `crates/wyd-db/src/repo/grants.rs`; prova em
+`crates/wyd-db/tests/sistema/repo_casos.rs`.
 
 **Gate de verificação:** comandos do `## DoD` desta página + `make gate` na raiz; o PR só fecha com os dois verdes.
 
@@ -23,10 +24,10 @@ Implementar a aplicação de grants com chave idempotente, validação de conta/
 
 ## DoD
 
-- [ ] Teste aplica o mesmo grant duas vezes e mantém uma única linha de efeito.
-- [ ] Conta inexistente ou bloqueada falha sem escrita parcial.
-- [ ] O grant não copia identidade do portal para `game`.
-- [ ] O código de erro distingue duplicado de inválido.
+- [x] `grant_aplica_uma_vez_por_chave`: uma linha em `game.character_item` e `qty` inalterada na repetição.
+- [x] `grant_invalido_nao_grava_nada`: personagem excluído devolve `Invalid(CharacterDeleted)`, sem linha na fila e sem item; conta bloqueada/fechada é recusada no mesmo caminho.
+- [x] `repo/grants.rs` não cita `portal.person`/`portal.account`; o destino é só `game`.
+- [x] `GrantError::Duplicate` e `GrantError::Invalid(GrantViolation)` são variantes distintas, não texto de mensagem.
 
 ## Fora de escopo
 
@@ -54,4 +55,5 @@ A lista fechada e a distinção entre skill em disco e cloud estão em
 
 ## Evidência ao fechar
 
-Teste de sistema de grant idempotente e página `src/repo/grants.rs`.
+Teste de sistema de grant idempotente (`tests/sistema/repo_casos.rs`) e página `src/repo/grants.md`.
+Executado em 2026-12-02.

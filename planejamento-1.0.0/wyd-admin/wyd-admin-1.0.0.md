@@ -92,7 +92,7 @@ O histórico dos sete bloqueios, para não ser reaberto: `LAC-ADM-01` fechou em 
 deste sistema), `LAC-ADM-02` e `LAC-ADM-06` em 2026-11-22 (`ops.idempotency_record`, `0033`, retenção de
 7 dias), `LAC-ADM-07` em 2026-11-22 (`game.market_escrow` e as dez `portal.market_*`, `0034`) e
 `LAC-ADM-03`/`LAC-ADM-04` em 2026-11-22. Nenhuma tabela nasceu das decisões de transporte: a série segue
-em **34 arquivos e 109 tabelas**.
+em **35 arquivos e 109 tabelas** (eram 34 em 2026-11-22; o `0035` de 2026-12-02 não cria tabela).
 
 **Pendências que não são código deste crate:**
 

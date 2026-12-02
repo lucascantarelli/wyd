@@ -15,6 +15,11 @@
 #[path = "../comum/mod.rs"]
 mod comum;
 
+// Casos da camada de repositório e do save: rodam no mesmo alvo e na mesma base migrada, mas falam
+// `sqlx` (a porta) em vez de `psql` (o schema). Ver `docs/guia-teste/index.md` §5.
+#[path = "repo_casos.rs"]
+mod repo_casos;
+
 use comum::psql;
 
 const HASH: &str = "$argon2id$v=19$m=8,t=1,p=1$c2FsdGQ$Zml4dHVyZQ";

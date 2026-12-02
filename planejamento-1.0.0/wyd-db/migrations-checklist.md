@@ -5,7 +5,7 @@
 > Revisado em: 2026-11-23
 
 Este é o **único controle** do andamento da documentação da série `migrations/`. Ele diz, para
-cada um dos 34 arquivos planejados, qual página deve existir, quantas tabelas o arquivo cria (`—` quando
+cada um dos 35 arquivos planejados, qual página deve existir, quantas tabelas o arquivo cria (`—` quando
 o arquivo é só seed) e se há bloqueio para escrevê-la. O plano (`plano-migrations.md`) é o dono da
 **ordem e do escopo**; o texto DDL fechado é dono de `ddl-confirmado.md`; a **decisão** de cada
 bloqueio é dona de `lacunas.md`. Aqui não se decide nada: aqui se acompanha.
@@ -134,6 +134,7 @@ item por item e com o formato da medição — está em `pedido-de-curadoria-dos
 | 32 | `0032_admin_grants.md` | — | `concluída` | — (`M27` decidida em 2026-11-21: `GRANT`s de §5.32 ao papel `wyd_admin`, sem tabela; página escrita e conferida; emendada em 2026-11-22 com os `GRANT` da custódia) |
 | 33 | `0033_ops_idempotency.md` | 1 | `concluída` | — (`M30` decidida em 2026-11-22: `ops.idempotency_record`, 7 dias de retenção; DDL de §5.33; página escrita e conferida) |
 | 34 | `0034_portal_market.md` | 11 | `concluída` | — (`M31` decidida em 2026-11-22: dez tabelas em `portal` e `game.market_escrow`; DDL de §5.34; página escrita e conferida) |
+| 35 | `0035_game_character_save.md` | — | `concluída` | — (`WYDDB-017`, 2026-12-02: `version`, `pos_x` e `pos_y` com três `CHECK` em `game.character`; página escrita e conferida) |
 
 ## 3. Bloqueios agrupados
 
@@ -162,10 +163,10 @@ o token, que é rota e emissor, não coluna).
 
 | Medida | Valor | Fonte |
 |---|---:|---|
-| Arquivos planejados | 34 | `plano-migrations.md` §3 (29 originais + os adendos `0030`, `0031` e `0032` + os lotes `0033` e `0034`) |
+| Arquivos planejados | 35 | `plano-migrations.md` §3 (29 originais + os adendos `0030`, `0031` e `0032` + os lotes `0033` e `0034` + o `0035` do save) |
 | Tabelas planejadas | 109 | soma da coluna `Tab.` acima |
 | Arquivos de seed | 6 | `plano-migrations.md` §4 |
-| Páginas `concluída` hoje | 28 | `0001` a `0015` + `0019` + `0021` + `0022` + `0024` + `0025` + `0026` + `0028` + `0029` + `0030` + `0031` + `0032` + `0033` + `0034` |
+| Páginas `concluída` hoje | 29 | `0001` a `0015` + `0019` + `0021` + `0022` + `0024` + `0025` + `0026` + `0028` + `0029` + `0030` + `0031` + `0032` + `0033` + `0034` + `0035` |
 | Páginas `pronta` (a escrever) | 0 | — |
 | Arquivos aguardando aprovação | 0 | os cinco lotes de 2026-11-21 foram aprovados |
 | Arquivos com DDL parcial | 0 | — |
