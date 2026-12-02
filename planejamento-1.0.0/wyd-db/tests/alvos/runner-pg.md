@@ -99,7 +99,7 @@ roda o alvo como bloqueante.
   `crates/wyd-db/migrations/` numera 28 arquivos e falta `0016`, `0017`, `0018`, `0020`, `0023` e
   `0027`). Fechar o furo é curadoria de seed, não teste.
 - **A contiguidade da série real:** depende das seis versões de seed.
-- **`CAP-38` e `CAP-39`:** consulta de personagem e boot têm alvos próprios, ainda sem código.
+- **`CAP-39`:** o boot tem alvo próprio, ainda sem código; `CAP-38` mediu em `sistema_pg` (2026-12-02).
 
 ## 6. Dúvidas abertas
 

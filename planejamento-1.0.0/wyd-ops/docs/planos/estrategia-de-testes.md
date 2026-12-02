@@ -29,7 +29,7 @@ Regra: teste de linha não substitui capacidade provada. A matriz de rastreabili
 
 | Sistema | Plano de teste | Estado medido |
 |---|---|---|
-| `wyd-db` | `wyd-db/docs/guia-teste/` e `wyd-db/docs/planos/plano-de-testes.md` | 6 alvos no `Cargo.toml`, **23 testes de sistema** (13 `sistema_pg`, 7 `runner_pg`, 3 `reversibilidade_pg`) e **13 de contrato sem banco** (9 `contrato_migrations`, 1 `contrato_api_migrate`, 3 `contrato_api_provision`); **24 de 39** capacidades cobertas (2026-12-02) |
+| `wyd-db` | `wyd-db/docs/guia-teste/` e `wyd-db/docs/planos/plano-de-testes.md` | 6 alvos no `Cargo.toml`, **23 testes de sistema** (13 `sistema_pg`, 7 `runner_pg`, 3 `reversibilidade_pg`) e **13 de contrato sem banco** (9 `contrato_migrations`, 1 `contrato_api_migrate`, 3 `contrato_api_provision`); **25 de 39** capacidades cobertas (2026-12-02) |
 | `wyd-launcher` | `wyd-launcher/docs/planos/plano-de-testes.md` | **6 alvos e 30 testes** em `crates/wyd-launcher/tests/` (descoberta automática, sem `[[test]]`) |
 | `wyd-ops` | `wyd-ops/docs/planos/plano-de-testes.md` | **25 arquivos e 313 casos Python** e **1 arquivo Node com 35 casos** (`notificacao.test.mjs`), medidos em 2026-12-01; a quebra por arquivo é da página dona; contrato, integração e sistema planejados, sem arquivo |
 | demais 10 sistemas | `docs/planos/plano-de-testes.md` por sistema | `wyd-admin` tem **4** testes unitários e `wyd-server` **5**, ambos em `src/`; os outros 8 seguem planejados, com **0 testes implementados** e nenhum `[[test]]` |
@@ -63,7 +63,7 @@ o estado de suíte é desta medição.
 - `cargo audit` e `cargo deny` são bloqueantes desde já.
 - Para Python do site (`mkdocs==2.0.dev6`), usar `pip-audit`/hash em item separado; não entra em `cargo audit`.
 - Gate de documentação (`docker compose --profile gate run --rm gate`) continua obrigatório e independente de cobertura.
-- Cobertura de linha não substitui capacidade provada: 15 de 39 capacidades do `wyd-db` ainda não têm teste executado (2026-12-02).
+- Cobertura de linha não substitui capacidade provada: 14 de 39 capacidades do `wyd-db` ainda não têm teste executado (2026-12-02).
 
 ## 7. Integração com CI
 

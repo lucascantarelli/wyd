@@ -193,7 +193,7 @@ item se resolve escrevendo outra página**.
 `ADR-OPS-0007` revisado; `Q-SERIE-1` foi implementada e provada como ciclo SQL,
 `Q-SEP-1` = A′ renomeou os 28 arquivos para `_`, **`CAP-37` foi fechada por `runner_pg` (7/7 em PG17, 2026-11-27)** e
 `OPS-05` publicou labels, as 71 issues novas e o board de 121 itens. Das linhas acima, o que resta é
-execução (`LNET-01`/`LBOT-03`), `CAP-38`/`CAP-39`, captura do cliente
+execução (`LNET-01`/`LBOT-03`), `CAP-39`, captura do cliente
 (`LPRT-03`/`LPRT-06`/`A11`), operador/terceiro (`LCLI-03`/`LCLI-05`), telas e rotas do portal
 (`A20`/`M21`) ou adiamento (`OPS-04`).
 
@@ -229,7 +229,7 @@ label ficou em `area/*` (decisão de 2026-11-25), e `OPS-05` criou:
 |---|---|
 | Labels novas | `estado/proposta`, `estado/aceita`, `fase/1`–`fase/6`, além das `area/*` e `estado/bloqueada` existentes |
 | 61 fatias | [#129](https://github.com/lucascantarelli/wyd/issues/129)–[#189](https://github.com/lucascantarelli/wyd/issues/189), uma por página de `docs/roadmap/` |
-| 10 lacunas | [#190](https://github.com/lucascantarelli/wyd/issues/190)–[#199](https://github.com/lucascantarelli/wyd/issues/199): `CAP-38`, `CAP-39`, os seis seeds `0016`/`0017`/`0018`/`0020`/`0023`/`0027`, `OPS-04` e `LCLI-05` |
+| 9 lacunas | [#191](https://github.com/lucascantarelli/wyd/issues/191)–[#199](https://github.com/lucascantarelli/wyd/issues/199): `CAP-39`, os seis seeds `0016`/`0017`/`0018`/`0020`/`0023`/`0027`, `OPS-04` e `LCLI-05` |
 | Board do Project | 121 itens em 2026-11-26, após a importação das 81 pendências; prova na §14 |
 
 Cada issue nova tem documento de origem com link para `develop`, `**Gate de verificação:**`, critérios de
