@@ -443,3 +443,79 @@ fn cap36_abrir_sessao_de_jogo() {
         "fk_session_canal",
     );
 }
+
+/// WYDDB-036: os CHECKs de `ops.audit_log` e `ops.login_attempt` reprovam com o
+/// nome da constraint, e uma linha válida de cada tabela é aceita. Prova o DoD
+/// "o teste de sistema prova um CHECK violado" contra PostgreSQL real.
+#[test]
+fn audit_log_e_login_attempt_reprovam_check_nomeado() {
+    ok("DELETE FROM ops.audit_log WHERE action LIKE 'teste_0002%'");
+    ok(&format!(
+        "DELETE FROM ops.login_attempt WHERE identifier_hash = '{}'",
+        "d".repeat(64)
+    ));
+    erro(
+        "INSERT INTO ops.audit_log (actor_kind, actor_ref, action) VALUES ('game', 'x', 'teste_0002')",
+        "23514",
+        "ck_audit_log_actor_kind",
+    );
+    ok("INSERT INTO ops.audit_log (actor_kind, actor_id, actor_ref, action) VALUES ('system', NULL, 'teste_0002', 'teste_0002_ok')");
+    assert_eq!(
+        valor("SELECT count(*) FROM ops.audit_log WHERE action = 'teste_0002_ok'"),
+        "1"
+    );
+
+    let hash = "d".repeat(64);
+    erro(
+        "INSERT INTO ops.login_attempt (surface, identifier_hash, result) VALUES ('game', 'nao-hex', 'ok')",
+        "23514",
+        "ck_login_attempt_identifier",
+    );
+    ok(&format!(
+        "INSERT INTO ops.login_attempt (surface, identifier_hash, result) VALUES ('game', '{hash}', 'ok')"
+    ));
+    assert_eq!(
+        valor(&format!(
+            "SELECT count(*) FROM ops.login_attempt WHERE identifier_hash = '{hash}'"
+        )),
+        "1"
+    );
+
+    ok("DELETE FROM ops.audit_log WHERE action LIKE 'teste_0002%'");
+    ok(&format!(
+        "DELETE FROM ops.login_attempt WHERE identifier_hash = '{hash}'"
+    ));
+}
+
+/// WYDDB-038: `ops.delivery_queue` existe com a chave de idempotência do DDL;
+/// o segundo pedido com a mesma chave bate em `uq_delivery_queue_idem` (23505)
+/// em vez de enfileirar de novo, contra PostgreSQL real.
+#[test]
+fn delivery_queue_rejeita_chave_de_idempotencia_repetida() {
+    pessoa("cap38");
+    conta("cap38", 1, "cap38");
+    let conta = conta_id("cap38");
+    let chave = "11111111-2222-4333-8444-555555555555";
+    ok(&format!(
+        "DELETE FROM ops.delivery_queue WHERE idempotency_key = '{chave}'"
+    ));
+    ok(&format!(
+        "INSERT INTO ops.delivery_queue (idempotency_key, kind, account_id, gold_amount) VALUES ('{chave}', 'gold', {conta}, 100)"
+    ));
+    erro(
+        &format!(
+            "INSERT INTO ops.delivery_queue (idempotency_key, kind, account_id, gold_amount) VALUES ('{chave}', 'gold', {conta}, 200)"
+        ),
+        "23505",
+        "uq_delivery_queue_idem",
+    );
+    assert_eq!(
+        valor(&format!(
+            "SELECT count(*) FROM ops.delivery_queue WHERE idempotency_key = '{chave}'"
+        )),
+        "1"
+    );
+    ok(&format!(
+        "DELETE FROM ops.delivery_queue WHERE idempotency_key = '{chave}'"
+    ));
+}

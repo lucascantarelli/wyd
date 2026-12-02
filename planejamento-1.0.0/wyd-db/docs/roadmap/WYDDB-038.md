@@ -6,7 +6,7 @@
 > Base: `fases.md`; `wyd-db-1.0.0.md` §6.10; `D-7` aprovada em 2026-11-22
 > Revisado em: 2026-11-22
 
-**Estado:** proposto (2026-11-22)
+**Estado:** aceito (2026-12-02)
 
 **Gate de verificação:** comandos do `## DoD` desta página + `make gate` na raiz; o PR só fecha com os dois verdes.
 
@@ -23,10 +23,10 @@ Escrever `0008`–`0012` conforme `plano-migrations.md` §3, com tabelas, constr
 
 ## DoD
 
-- [ ] Os cinco arquivos aplicam depois do corte vertical.
-- [ ] `ops.delivery_queue` existe com a chave de idempotência definida no DDL.
-- [ ] O contrato não encontra FK para arquivo posterior.
-- [ ] As páginas `migrations/0008`–`0012` existem.
+- [x] Os cinco arquivos aplicam depois do corte vertical.
+- [x] `ops.delivery_queue` existe com a chave de idempotência definida no DDL.
+- [x] O contrato não encontra FK para arquivo posterior.
+- [x] As páginas `migrations/0008`–`0012` existem.
 
 ## Fora de escopo
 
@@ -54,4 +54,15 @@ A lista fechada e a distinção entre skill em disco e cloud estão em
 
 ## Evidência ao fechar
 
-Arquivos, contrato e páginas de migration.
+`V` **`cargo test --test reversibilidade_pg`: 3 passed; 0 failed** (2026-12-02) contra **PostgreSQL
+17.12 real**: `ciclo_up_down_up_em_pg17` aplica os 28 `up` na ordem (0008–0012 inclusive, depois de
+0003–0007) e reverte os 28 `down` sem resíduo. O mesmo alvo grava dado real em tabelas de jogo antes
+da reversão, provando que o `down` não depende de tabela vazia.
+
+`V` **`cargo test --test sistema_pg`: 15 passed; 0 failed** (2026-12-02), com o teste nomeado
+`delivery_queue_rejeita_chave_de_idempotencia_repetida`: a primeira linha `kind = 'gold'` entra e a
+segunda, com o mesmo `idempotency_key`, falha em `uq_delivery_queue_idem` com SQLSTATE `23505`,
+deixando uma única linha. `V` **`cargo test --test contrato_migrations`: 9 passed**, com
+`cap03_fk_futura_reprova` e `serie_viva_respeita_a_forma_com_contiguidade_pendente`. As páginas
+`migrations/0008_game_skills.md` a `0012_ops_delivery.md` existem e citam seus `.sql` em
+`crates/wyd-db/migrations/`.

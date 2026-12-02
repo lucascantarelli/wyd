@@ -6,7 +6,7 @@
 > Base: `fases.md`; `wyd-db-1.0.0.md` §6.10; `D-7` aprovada em 2026-11-22
 > Revisado em: 2026-11-22
 
-**Estado:** proposto (2026-11-22)
+**Estado:** aceito (2026-12-02)
 
 **Gate de verificação:** comandos do `## DoD` desta página + `make gate` na raiz; o PR só fecha com os dois verdes.
 
@@ -23,10 +23,10 @@ Escrever `0002_ops_audit.sql` com `ops.audit_log` e `ops.login_attempt`, incluin
 
 ## DoD
 
-- [ ] `up` cria as duas tabelas com constraints nomeadas; `down` as remove.
-- [ ] Nenhuma FK para tabela criada depois.
-- [ ] O teste de contrato passa e o teste de sistema prova um CHECK violado.
-- [ ] A página `migrations/0002_ops_audit.md` existe.
+- [x] `up` cria as duas tabelas com constraints nomeadas; `down` as remove.
+- [x] Nenhuma FK para tabela criada depois.
+- [x] O teste de contrato passa e o teste de sistema prova um CHECK violado.
+- [x] A página `migrations/0002_ops_audit.md` existe.
 
 ## Fora de escopo
 
@@ -54,4 +54,13 @@ A lista fechada e a distinção entre skill em disco e cloud estão em
 
 ## Evidência ao fechar
 
-Arquivo, teste de contrato e teste de CHECK no sistema.
+`V` **`cargo test --test sistema_pg`: 15 passed; 0 failed** (2026-12-02) contra **PostgreSQL 17.12
+real**; o teste nomeado `audit_log_e_login_attempt_reprovam_check_nomeado` prova
+`ck_audit_log_actor_kind` e `ck_login_attempt_identifier` com SQLSTATE `23514` e o nome da
+constraint, e aceita uma linha válida em cada tabela antes de limpar.
+
+`V` **`cargo test --test contrato_migrations`: 9 passed** (2026-12-02);
+`cap03_fk_futura_reprova` e `serie_viva_respeita_a_forma_com_contiguidade_pendente` cobrem a
+ausência de FK para arquivo posterior. O `down` derruba as quatro tabelas (`down_completo`) e o
+ciclo real `ciclo_up_down_up_em_pg17` (3 passed) reaplica a série inteira. Arquivo:
+`crates/wyd-db/migrations/0002_ops_audit.sql`, citado em `migrations/0002_ops_audit.md` §1.
