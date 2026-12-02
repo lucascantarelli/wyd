@@ -133,13 +133,21 @@ cenário segue sem limiar (`RNF-DB-004`).
 **`tempo_de_boot`, medido em 2026-12-02:** a âncora é a sonda `crates/wyd-db/src/bin/wyd-db-boot.rs` —
 `t0` na primeira instrução de `main` e `t1` no primeiro `acquire()` bem-sucedido de um `PgPool` aberto com
 `connect_lazy`, então TCP, TLS e startup do PostgreSQL acontecem **dentro** da janela medida. Cada execução
-é um processo novo, e o número é do binário de **depuração** (`cargo test`), não de release. Comando:
+é um processo novo. **Dois perfis, o mesmo marco**, na base migrada do container `wyd-repo-pg`
+(PostgreSQL 17.12, Docker Desktop, Windows 11), 5 processos por execução:
+
+| Perfil | Como roda | p50 das 3 execuções | Faixa |
+|---|---|---:|---|
+| depuração (`dev`) | `cargo test --test sistema_pg cap39` | 276442, 308077 e 386689 µs | 247049–505514 µs |
+| release | `cargo build --release --bin wyd-db-boot` e o binário direto | 40428, 43276 e 45092 µs | 38148–52573 µs |
+
+Comando de release: `WYD_DB_BOOT_DSN='postgres://…' ./target/release/wyd-db-boot`; de depuração:
 `WYD_DB_TEST_DSN='postgres://…' cargo test --manifest-path crates/wyd-db/Cargo.toml --test sistema_pg
-cap39 -- --nocapture`, na base migrada do container `wyd-repo-pg` (PostgreSQL 17.12, Docker Desktop,
-Windows 11). Três execuções de 5 processos cada: **p50 = 276442, 308077 e 386689 µs** (faixa
-247049–505514 µs). É um ponto da série, **não** um teto: o número varia com host e rede, e `RNF-DB-005`
-segue sem limiar. O boot "até a primeira conexão **aceita**" — listener — é de `WYDSRV-F1`/`RNF-SRV-002`,
-fora deste alvo.
+cap39 -- --nocapture`. O binário de depuração gasta cerca de **6 a 10×** o tempo do release: a diferença é
+**overhead de compilação sem otimização**, não trabalho de boot, e por isso os dois valores ficam separados
+em vez de um substituir o outro. Nenhum dos dois é teto: o número varia com host, rede e perfil, e
+`RNF-DB-005` segue sem limiar. O boot "até a primeira conexão **aceita**" — listener — é de
+`WYDSRV-F1`/`RNF-SRV-002`, fora deste alvo.
 
 ## 3. Pré-requisito de ambiente
 

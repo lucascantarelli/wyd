@@ -57,18 +57,19 @@ concorrente falha em vez de ficar pendurada. É o único limiar de tempo que o p
 O limiar é zero porque o defeito não é “pouco teste”: é teste que existe e **não roda**, dando a impressão
 de cobertura. A matriz de capacidades (`gates-e-anti-skip.md`) é quem diz o que cada alvo precisa provar.
 
-## 4. `RNF-DB-004` — latência de leitura de personagem (**a medir**)
+## 4. `RNF-DB-004` — latência de leitura de personagem (medido em 2026-12-02, **sem limiar**)
 
 | Campo | Conteúdo |
 |---|---|
 | Métrica | **p95** da consulta de leitura de personagem, na porta C4, em banco com volume de teste conhecido |
 | Limiar | **não aprovado** — nenhum limiar de latência existe no projeto |
-| Como medir | instrumentar a consulta e registrar a série em `planos/metricas.md`, quando ele existir (`M20`) |
+| Como medir | cenário `p95_leitura_personagem` em `tests/alvos/sistema-pg.md` §2: 200 leituras de `repo::characters::load` depois de 20 de aquecimento, com volume declarado; o número vive lá |
 | Reprova | **medir e publicar número como se fosse limiar**, ou trocar a métrica por média sem dizer |
 | Fonte | [`retencao-e-capacidade.md`](../arquitetura/retencao-e-capacidade.md) (“Existe limiar de latência ou capacidade? **não**”) |
 
-A métrica fica declarada para que a medição futura tenha forma: p95, não média; leitura de personagem, não
-“o banco”. O número entra quando `M20` rodar — e entra por decisão, não por esta página.
+**Por que o número não é limiar:** a medição existe desde 2026-12-02 e vive em `tests/alvos/sistema-pg.md`
+§2, porque latência varia com volume, host e índices; publicar teto exigiria decisão do dono, e nenhum
+existe. A forma da métrica continua p95, não média; leitura de personagem, não “o banco”.
 
 ## 5. `RNF-DB-005` — tempo de boot até a primeira conexão do pool (medido em 2026-12-02, **sem limiar**)
 
