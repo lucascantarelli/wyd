@@ -54,8 +54,12 @@ services:
       dockerfile: wyd-ops/wyd-admin.Dockerfile
     environment:
       WYD_ADMIN_BIND: 0.0.0.0:7600
+      WYD_DB_URL_ADMIN: postgres://wyd_admin:test@db:5432/wyd
     ports:
       - "127.0.0.1:${WYD_ADMIN_PORT:-7600}:7600"
+    depends_on:
+      db:
+        condition: service_healthy
     restart: "no"
 
   # Esqueleto do portal Next.js: uma página estática, sem BFF, login ou banco.
