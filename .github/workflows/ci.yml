@@ -341,6 +341,13 @@ jobs:
             serie: false
             usuario: wyd_migrator
             url: postgres://wyd_migrator:test@127.0.0.1:5432/wyd
+          - mode: provision
+            crate: wyd-db
+            alvo: provision_pg
+            papeis: nenhum
+            serie: false
+            usuario: postgres
+            url: postgres://postgres:test@127.0.0.1:5432/wyd
           - mode: admin
             crate: wyd-admin
             alvo: integracao_pg

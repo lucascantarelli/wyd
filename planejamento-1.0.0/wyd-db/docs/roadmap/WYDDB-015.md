@@ -6,7 +6,7 @@
 > Base: `fases.md`; `wyd-db-1.0.0.md` §6.10; `D-7` aprovada em 2026-11-22
 > Revisado em: 2026-11-22
 
-**Estado:** proposto (2026-11-22)
+**Estado:** aceito (2026-12-02)
 
 **Gate de verificação:** comandos do `## DoD` desta página + `make gate` na raiz; o PR só fecha com os dois verdes.
 
@@ -24,15 +24,16 @@ Implementar `provision/port/catalog.rs` e `script.rs` e o `PgProvisionAdapter` q
 
 ## DoD
 
-- [ ] `plan`/`check` usam `Catalog` e nunca `Script`.
-- [ ] `apply` chama `render()` e entrega o texto ao `Script`.
-- [ ] O adapter compartilha o pool, mas não expõe `sqlx` às camadas de cima.
-- [ ] Teste com `FakeCatalog`/`FakeScript` cobre os quatro comandos.
+- [x] `plan`/`check` usam `Catalog` e nunca `Script`.
+- [x] `apply` chama `render()` e entrega o texto ao `Script`.
+- [x] O adapter compartilha o pool, mas não expõe `sqlx` às camadas de cima.
+- [x] Teste com `FakeCatalog`/`FakeScript` cobre os quatro comandos.
 
 ## Fora de escopo
-**Sem arquivo no repositório:** `roles.sql` — caminho planejado (ou nome do legado citado como referência); nenhum desses arquivos está versionado hoje.
 
-Não gerar o golden de `roles.sql`, não executar em cluster e não decidir RLS ou `pg_hba.conf`.
+Não executar em cluster de produção e não decidir RLS ou `pg_hba.conf`. O golden e a CLI, que esta
+página listava como fora de escopo em 2026-11-22, entraram em 2026-12-02 pelo bloco 3, conforme
+`src/provision/spec.md` §5–§8, que já os atribuía a `WYDDB-015`.
 
 ## Risco
 
@@ -56,4 +57,10 @@ A lista fechada e a distinção entre skill em disco e cloud estão em
 
 ## Evidência ao fechar
 
-Teste de contrato do provisionamento e página `src/provision/port/mod.md`.
+- `PgProvisionAdapter` em `crates/wyd-db/src/provision/adapter/pg.rs` (Catalog + Script, pool único).
+- Golden em `crates/wyd-db/tests/golden/roles.sql`, provado por `render_matches_golden` e pelos testes de invariantes em `src/provision/domain/spec.rs`.
+- CLI em `crates/wyd-db/src/bin/wyd-db.rs`, com `interpreta_render_com_check_e_arquivo`, `render_divergente_sai_3`, `arquivo_ausente_sai_2` e `drift_sai_4_e_plano_limpo_sai_0`.
+- Alvo real `provision_pg` (`crates/wyd-db/tests/sistema/provision_pg.rs`, job `pg / provision`):
+  - `apply_cria_os_seis_papeis_e_a_segunda_execucao_e_noop`;
+  - `login_divergente_bloqueia_apply_com_codigo_4_sem_alterar_papel`.
+- Execução manual em PostgreSQL 17.12: `plan` 7 passos, `apply` 7, `check` 0, `render --check` 0/3, drift 4 (2026-12-02).

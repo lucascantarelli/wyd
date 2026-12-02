@@ -21,6 +21,10 @@ name = "runner_pg"
 path = "tests/sistema/runner_pg.rs"
 
 [[test]]
+name = "provision_pg"
+path = "tests/sistema/provision_pg.rs"
+
+[[test]]
 name = "contrato_migrations"
 path = "tests/contrato/contrato_migrations.rs"
 

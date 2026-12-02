@@ -5,7 +5,8 @@
 > Revisado em: 2026-11-18
 **Sem arquivo no repositório:** `src/provision/adapter/pg.rs` — caminho planejado (ou nome do legado citado como referência); nenhum desses arquivos está versionado hoje.
 
-**Estado:** aceito (2026-11-24) — arquivo inexistente; especificação a implementar.
+**Estado:** aceito (2026-11-24); implementado em `crates/wyd-db/src/provision/adapter/pg.rs` em
+2026-12-02 (`WYDDB-015`), exercitado pelo alvo `provision_pg` contra PostgreSQL real no job `pg / provision`.
 
 # `src/provision/adapter/pg.rs` — `PgProvisionAdapter`
 **Sem arquivo no repositório:** `src/provision/adapter/pg.rs` — caminho planejado (ou nome do legado citado como referência); nenhum desses arquivos está versionado hoje.
