@@ -169,7 +169,7 @@ class ContratoDeSkillsTests(unittest.TestCase):
         for nome in (
             "executar-issue",
             "revisar-entrega",
-            "provar-mudanca",
+            "escrever-testes",
             "usar-memoria",
             "pensar-em-etapas",
         ):
@@ -354,7 +354,9 @@ class NomesSoltosTests(unittest.TestCase):
         problemas: list[str] = []
         medidos = skills.nomes_soltos(Workspace(RAIZ), problemas)
         self.assertEqual(problemas, [])
-        self.assertEqual(medidos, (47, 11, 4))
+        # Medido em 2026-12-02: as tabelas de prova acrescentaram três citações de nome solto
+        # (`AGENTS.md` duas vezes e `docker-compose.yml`), todas com alvo único no índice.
+        self.assertEqual(medidos, (58, 12, 4))
 
     def test_nome_unico_no_repositorio_e_conferido(self):
         raiz = _arvore(
@@ -443,7 +445,7 @@ class RecursosInternosTests(unittest.TestCase):
         declaraveis = skills.lista_fechada(Workspace(RAIZ), problemas)
         medidos = skills.recursos_internos(Workspace(RAIZ), problemas, declaraveis)
         self.assertEqual(problemas, [])
-        self.assertEqual(medidos, 23)
+        self.assertEqual(medidos, 28)
         disco = set(_skills_em_disco(PASTA_SKILLS))
         self.assertEqual(medidos, len(disco - declaraveis))
 

@@ -101,7 +101,7 @@ Evidência sem comando e saída não fecha a issue. "Testei localmente" não é 
 | arquitetura | aprovar baseline, escopo e fronteira | `auditar-planejamento` |
 | QA | repetir comandos, verificar evidência e anti-skip | `auditar-planejamento` |
 | frente `wyd-ops` | fornecer ambiente efêmero e gate quando a fatia exigir | `planejar-sistema` |
-| agente de redação | atualizar guia e páginas donas sem duplicar fato | `documentation-writer` |
+| agente de redação | atualizar guia e páginas donas sem duplicar fato | `escrever-documentacao` |
 
 A issue criada no GitHub deve usar o template `tarefa.yml` e preencher o campo "Skills que o agente deve carregar" com os valores acima. A criação da issue, milestone ou board continua sendo ato explícito e não é feita por este artefato.
 

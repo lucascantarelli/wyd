@@ -11,8 +11,8 @@ Decisão estrutural vira proposta de ADR; não a declare aceita.
 
 ## O que pedir
 
-> Carregue `avaliar-arquitetura-e-padroes` e `avaliar-solid-e-acoplamento`; se a decisão for
-> estrutural, carregue `manter-adr`.
+> Carregue `revisar-codigo` e `projetar-arquitetura`; se a decisão for estrutural, carregue
+> `manter-adr`.
 >
 > 1. Declare fronteira: o que o sistema é dono, consome e publica.
 > 2. Liste dependências novas/invertidas e o custo de build, deploy, teste e falha.

@@ -11,7 +11,7 @@ Não crie ADR sem aprovação do dono.
 
 ## O que pedir
 
-> Carregue `manter-adr`; se a decisão ainda estiver aberta, use `revisar-requisitos` e registre a
+> Carregue `manter-adr`; se a decisão ainda estiver aberta, use `planejar-sistema` e registre a
 > pergunta, não uma decisão inventada.
 >
 > 1. Confirme decisão, dono, data e alternativas descartadas.

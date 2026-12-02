@@ -44,7 +44,7 @@ o gate que falha de verdade.
 
 | Medida | Valor | Comando |
 |---|---:|---|
-| Páginas de planejamento | 34 (2026-12-01) | `find planejamento-1.0.0/wyd-ops -name '*.md'` |
+| Páginas de planejamento | 35 (2026-12-01) | `find planejamento-1.0.0/wyd-ops -name '*.md'` |
 | Crate próprio | nenhum | não existe `crates/wyd-ops`; o código de operação são os scripts em `wyd-ops/scripts/` e as actions de `.github/actions/` (2026-11-29) |
 | Requisitos com ID | 7 `RF-OPS` + 5 `RNF-OPS` | `docs/specs/requisitos.md` |
 | Issues no GitHub | 122 no repositório (117 abertas, 5 fechadas); **6 fatias** `WYDOPS-F0`–`F5` + `OPS-04` (#198): **7 issues** com `area/wyd-ops` | `gh issue list --state all`, 2026-11-29; composição em `docs/github-mapping.md` §7; board com 121 itens e a #230 fora |

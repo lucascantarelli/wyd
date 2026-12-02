@@ -6,6 +6,7 @@ em diretório temporário e nenhuma fixture depende do repositório real. Espelh
 """
 
 SKILLS_OK = {
+    ".agents/skills/aposentadas.md": '{"versao": 1, "aposentadas": []}',
     "planejamento-1.0.0/wyd-ops/docs/planos/verificacao-de-skills-e-integracoes.md": """# Verificação — fixture
 
 ### 2.1 Cobertura

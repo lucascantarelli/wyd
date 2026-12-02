@@ -69,7 +69,7 @@ Fonte: `wyd-ops/docs/index.md` (decisão de hospedagem); `wyd-ops/docs/prioridad
 |---|---|---|
 | Planejar sistema, frente ou decisão | `planejar-sistema` | antes de escrever ou alterar planejamento |
 | Auditar página, decisão ou workflow antes de aceitar | `auditar-planejamento` | antes de declarar `aceito` |
-| Redação técnica | `documentation-writer` | ao redigir ou revisar docs |
+| Redação técnica | `escrever-documentacao` | ao redigir ou revisar docs |
 
 Fonte: `wyd-ops/docs/arquitetura/ia-e-skills.md`.
 

@@ -11,8 +11,8 @@ Não explore ambiente real sem autorização.
 
 ## O que pedir
 
-> Carregue `revisar-seguranca` e, se houver dependência nova, `revisar-dependencias`. Produza achados
-> com cenário de exploração, ativo, impacto e controle que falta.
+> Carregue `revisar-codigo` nos eixos de segurança e dependência. Produza achados com cenário de
+> exploração, ativo, impacto e controle que falta.
 >
 > 1. Desenhe o fluxo: quem chama, com qual identidade, qual entrada e qual ativo.
 > 2. Confira autenticação e autorização no servidor.

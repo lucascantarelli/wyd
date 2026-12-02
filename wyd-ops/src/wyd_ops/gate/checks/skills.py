@@ -73,6 +73,7 @@ Uso:
 
 from __future__ import annotations
 
+import json
 import re
 from pathlib import Path
 
@@ -208,6 +209,60 @@ SECOES = (
     "## Evidência ao fechar",
 )
 EXPLICACAO_REPETIDA = "A skill principal é a que o agente carrega"
+# Referência de skill: token em crase com prefixo de verbo de skill. O prefixo é o que separa
+# `revisar-codigo` de jargão técnico (`gate-fast`, `continue-on-error`) sem precisar de lista
+# manual: renomear uma skill mantém o prefixo e passa a não resolver.
+FAMILIAS_SKILL = (
+    "executar-",
+    "entregar-",
+    "avaliar-",
+    "planejar-",
+    "projetar-",
+    "escrever-",
+    "revisar-",
+    "auditar-",
+    "manter-",
+    "implementar-",
+    "provar-",
+    "publicar-",
+    "operar-",
+    "provisionar-",
+    "levantar-",
+    "decodificar-",
+    "medir-",
+    "atualizar-",
+    "usar-",
+    "pensar-",
+)
+CRASE_SKILL = re.compile(r"`([a-z][a-z0-9-]+)`")
+# Artefato único dos nomes aposentados: `nome -> atual` + evidência versionada. Não há isenção
+# textual: o checador só aceita o nome se ele estiver aqui e `atual` existir em disco agora.
+ARTEFATO_APOSENTADAS = ".agents/skills/aposentadas.md"
+# Extensões que carregam instrução, índice, comando ou configuração de skill.
+SUFIXOS_REFERENCIA = {".md", ".yml", ".yaml", ".toml", ".json"}
+PASTAS_REFERENCIA_FORA = {
+    ".git",
+    "deprecated",
+    "node_modules",
+    ".venv",
+    "dist",
+    "build",
+    ".build",
+    "site",
+    "__pycache__",
+}
+# Superfícies onde uma referência de skill é instrução: o agente, o catálogo, a issue e a norma.
+# Varrer o disco inteiro entra em `.git` e em cache; estas raízes são o que o agente lê.
+RAIZES_REFERENCIA = (
+    "AGENTS.md",
+    "README.md",
+    "Makefile",
+    ".agents",
+    ".github",
+    "planejamento-1.0.0",
+    "wyd-docs",
+)
+PLACEHOLDER_SKILL = re.compile(r"[<>*{}]|\.\.\.|\*$")
 
 
 def _linha(texto: str, posicao: int) -> int:
@@ -629,6 +684,164 @@ def nomes_soltos(ws: Workspace, problemas: list[str]) -> tuple[int, int, int]:
     return conferidos, ambiguos, ausentes
 
 
+def clouds(ws: Workspace) -> set[str]:
+    """Nomes cloud declarados na §2.1: existem fora do disco e não podem ser cobrados dele."""
+    caminho = ws.root / VERIFICACAO
+    if not ws.exists(caminho) or not caminho.is_file():
+        return set()
+    for linha in ws.read(caminho).splitlines():
+        if "declarável, cloud" not in linha:
+            continue
+        celulas = [celula.strip() for celula in linha.strip().strip("|").split("|")]
+        return set(CODIGO.findall(celulas[2])) if len(celulas) > 2 else set()
+    return set()
+
+
+def _checar_lista_fechada(nomes: set[str], disco: set[str], na_cloud: set[str], problemas: list[str]) -> None:
+    """Todo nome declarável existe em disco ou é cloud declarada; lista não é inventário."""
+    for nome in sorted(nomes - disco - na_cloud):
+        problemas.append(
+            f"{TEMPLATE}:1: a lista fechada cita `{nome}`, que não existe em {PASTA_SKILLS}/ "
+            "nem na tabela de cloud da §2.1; nome renomeado na lista manda a issue pedir skill morta"
+        )
+
+
+def _linha_json(texto: str, agulha: str) -> int:
+    posicao = texto.find(agulha)
+    return texto.count("\n", 0, posicao) + 1 if posicao >= 0 else 1
+
+
+def mapa_aposentadas(ws: Workspace, problemas: list[str], disco: set[str]) -> dict[str, str]:
+    """Lê o artefato único `nome aposentado -> skill atual` e confere a resolução ao vivo.
+
+    Cada entrada precisa de `nome`, `atual` e `evidencia`; `atual` tem de existir em disco agora e a
+    evidência tem de ser um caminho real do repositório que registra a aposentadoria. Nome aposentado
+    que ainda existe em disco, duplicata ou mapa para skill inexistente reprovam: o artefato não pode
+    ser uma lista de desejos, tem de apontar para o que o agente carrega hoje.
+    """
+    caminho = ws.root / ARTEFATO_APOSENTADAS
+    if not ws.exists(caminho) or not caminho.is_file():
+        problemas.append(
+            f"{ARTEFATO_APOSENTADAS}:1: artefato das skills aposentadas não existe; sem ele, "
+            "referência a nome removido não tem resolução versionada e não pode ser aceita"
+        )
+        return {}
+    texto = ws.read(caminho)
+    try:
+        dados = json.loads(texto)
+    except json.JSONDecodeError as erro:
+        problemas.append(
+            f"{ARTEFATO_APOSENTADAS}:{erro.lineno}: JSON inválido ({erro.msg}); "
+            "o mapa de aposentadas não tem como ser lido"
+        )
+        return {}
+    itens = dados.get("aposentadas") if isinstance(dados, dict) else None
+    if not isinstance(itens, list):
+        problemas.append(
+            f"{ARTEFATO_APOSENTADAS}:1: o artefato precisa da lista `aposentadas`; "
+            "sem ela nenhum nome removido tem mapa"
+        )
+        return {}
+    mapa: dict[str, str] = {}
+    for item in itens:
+        if not isinstance(item, dict):
+            problemas.append(f"{ARTEFATO_APOSENTADAS}:1: entrada de aposentada não é objeto")
+            continue
+        nome = item.get("nome")
+        atual = item.get("atual")
+        evidencia = item.get("evidencia")
+        linha = _linha_json(texto, f'"nome": "{nome}"') if isinstance(nome, str) else 1
+        if not isinstance(nome, str) or not isinstance(atual, str) or not isinstance(evidencia, str):
+            problemas.append(
+                f"{ARTEFATO_APOSENTADAS}:{linha}: entrada sem `nome`, `atual` e `evidencia` "
+                "(três campos de texto obrigatórios)"
+            )
+            continue
+        if nome in mapa:
+            problemas.append(f"{ARTEFATO_APOSENTADAS}:{linha}: `{nome}` aparece mais de uma vez")
+            continue
+        if nome in disco:
+            problemas.append(
+                f"{ARTEFATO_APOSENTADAS}:{linha}: `{nome}` está marcado como aposentado e existe "
+                f"em {PASTA_SKILLS}/; nome atual não é nome aposentado"
+            )
+        if atual not in disco:
+            problemas.append(
+                f"{ARTEFATO_APOSENTADAS}:{linha}: `{nome}` aponta para `{atual}`, que não existe "
+                f"em {PASTA_SKILLS}/; mapa para skill morta não resolve a referência"
+            )
+        caminho_evidencia = evidencia.split()[0] if evidencia.split() else ""
+        if not caminho_evidencia or not ws.exists(ws.root / caminho_evidencia):
+            problemas.append(
+                f"{ARTEFATO_APOSENTADAS}:{linha}: a evidência `{evidencia}` de `{nome}` não é um "
+                "caminho real do repositório; aposentadoria sem registro não é verificável"
+            )
+        mapa[nome] = atual
+    return mapa
+
+
+def referencias(
+    ws: Workspace,
+    problemas: list[str],
+    disco: set[str],
+    na_cloud: set[str],
+    aposentadas: dict[str, str],
+) -> tuple[int, int, int, int]:
+    """Resolve toda referência de skill em documento, índice, comando ou configuração.
+
+    A referência é o token em crase com prefixo de verbo de skill (``revisar-``, ``escrever-``…).
+    Ela tem de ser exatamente o nome de uma skill em disco, de uma cloud declarada ou de um nome
+    aposentado do artefato versionado — e, nesse último caso, o `atual` do mapa tem de existir em
+    disco na hora da leitura. Não há região de isenção: comentário no texto não muda a resolução.
+    """
+    raiz = ws.root
+    medidas = 0
+    vivas = 0
+    mapeadas = 0
+    arquivos: list[Path] = []
+    for nome in RAIZES_REFERENCIA:
+        caminho = raiz / nome
+        if caminho.is_file():
+            arquivos.append(caminho)
+        elif caminho.is_dir():
+            arquivos.extend(caminho.rglob("*"))
+    for arquivo in sorted(arquivos):
+        if not arquivo.is_file() or any(parte in PASTAS_REFERENCIA_FORA for parte in arquivo.parts):
+            continue
+        if arquivo.suffix not in SUFIXOS_REFERENCIA and arquivo.name != "Makefile":
+            continue
+        try:
+            texto = ws.read(arquivo)
+        except UnicodeDecodeError, OSError:
+            continue
+        rel = ws.relative(arquivo)
+        for numero, linha in enumerate(texto.splitlines(), start=1):
+            for achado in CRASE_SKILL.finditer(linha):
+                token = achado.group(1)
+                if not token.startswith(FAMILIAS_SKILL) or PLACEHOLDER_SKILL.search(token):
+                    continue
+                medidas += 1
+                if token in disco or token in na_cloud:
+                    vivas += 1
+                    continue
+                atual = aposentadas.get(token)
+                if atual is None:
+                    problemas.append(
+                        f"{rel}:{numero}: cita a skill `{token}`, que não existe em {PASTA_SKILLS}/, "
+                        "não é cloud declarada e não está no artefato de aposentadas; "
+                        "referência que não resolve manda o agente para skill morta"
+                    )
+                    continue
+                if atual not in disco:
+                    problemas.append(
+                        f"{rel}:{numero}: a skill aposentada `{token}` resolve para `{atual}`, que "
+                        "não existe em disco; o mapa não pode apontar para skill morta"
+                    )
+                    continue
+                mapeadas += 1
+    return medidas, vivas, mapeadas, 0
+
+
 def run(ws: Workspace) -> CheckResult:
     global _WS
     _WS = ws
@@ -641,6 +854,15 @@ def run(ws: Workspace) -> CheckResult:
     arquivos_ia = _checar_arquivos_de_ia(raiz, problemas)
     caminhos = caminhos_citados(ws, problemas)
     nomes = lista_fechada(ws, problemas)
+    disco = (
+        {arquivo.parent.name for arquivo in ws.files(raiz / PASTA_SKILLS, "SKILL.md")}
+        if ws.is_dir(raiz / PASTA_SKILLS)
+        else set()
+    )
+    na_cloud = clouds(ws)
+    _checar_lista_fechada(nomes, disco, na_cloud, problemas)
+    mapa = mapa_aposentadas(ws, problemas, disco)
+    medidas, vivas, mapeadas, isentas = referencias(ws, problemas, disco, na_cloud, mapa)
     internas = recursos_internos(ws, problemas, nomes)
     no_roteador = roteador(ws, problemas)
     soltos, ambiguos, ausentes = nomes_soltos(ws, problemas)
@@ -673,6 +895,9 @@ def run(ws: Workspace) -> CheckResult:
         f"{roadmaps} roadmap(s) e {paginas} página(s) de issue "
         f"({citacoes} citações de §Skills; {len(nomes)} skill(s) na lista fechada; "
         f"{internas} recurso(s) interno(s) com carregador nomeado; {no_roteador} skill(s) no roteador; "
+        f"{medidas} referência(s) de skill medida(s): {vivas} ao vivo, "
+        f"{mapeadas} aposentada(s) mapeada(s), {isentas} isenta(s) por marcador; "
+        f"{len(mapa)} nome(s) aposentado(s) no artefato; "
         f"{arquivos_ia} arquivo(s) de IA; {caminhos} citação(ões) de caminho e {soltos} de nome "
         f"solto conferidas ({ambiguos} homônima(s) e {ausentes} ausente(s) declarada(s) fora da medida)"
     )

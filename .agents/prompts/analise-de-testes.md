@@ -11,7 +11,8 @@ aumente cobertura com teste trivial.
 
 ## O que pedir
 
-> Carregue `revisar-testes` e `provar-mudanca`. Mapeie cada critério para um caso e diga o que falta.
+> Carregue `escrever-testes` e `revisar-codigo` no eixo de teste. Mapeie cada critério para um caso e
+> diga o que falta.
 >
 > 1. Liste caminho feliz, limite, erro e regressão relevante.
 > 2. Escolha o nível mais barato que prova (unidade, contrato, sistema, E2E).

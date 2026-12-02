@@ -38,7 +38,7 @@ description: Atualiza o manifesto de patch do launcher WYD com caminho, papel, t
 | Teste | `crates/wyd-launcher/tests/` | verificação de manifesto e integridade |
 | Gate | `make gate-fast` no ciclo; `make gate` no fechamento | verificação |
 
-Fluxo de issue, prova de teste e revisão vêm de `executar-issue`, `provar-mudanca` e
+Fluxo de issue, prova de teste e revisão vêm de `executar-issue`, `escrever-testes` e
 `revisar-entrega`; esta skill só cobre o que é próprio do manifesto de patch.
 
 ## Como verificar

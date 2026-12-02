@@ -11,12 +11,10 @@ código; ele produz achados priorizados.
 
 ## O que pedir
 
-> Revise a entrega contra o escopo, o DoD e os padrões do WYD. Carregue `revisar-entrega` e
-> `revisar-requisitos`; carregue as skills de revisão especializada que o risco do diff exigir:
-> `revisar-seguranca`, `avaliar-arquitetura-e-padroes`, `avaliar-solid-e-acoplamento`,
-> `avaliar-qualidade-de-codigo`, `revisar-testes`, `revisar-convencoes`, `manter-adr`,
-> `auditar-documentacao`, `revisar-ci-cd`, `revisar-observabilidade`, `revisar-dependencias`,
-> `revisar-performance` e `revisar-linguagem`.
+> Revise a entrega contra o escopo, o DoD e os padrões do WYD. Carregue `revisar-entrega` e a revisão
+> profunda que o diff exigir: `revisar-codigo` para código, `revisar-documentacao` para página e
+> `revisar-infra` para pipeline, imagem ou sinal. Decisão estrutural chama `manter-adr`. Uma profunda
+> por vez, não todas.
 >
 > 1. Confirme escopo: cada arquivo serve à issue? Há mudança de passagem?
 > 2. Confirme evidência: cada afirmação tem comando/saída ou link de run/artefato?

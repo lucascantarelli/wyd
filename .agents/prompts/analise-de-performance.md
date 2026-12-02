@@ -11,8 +11,8 @@ pedido; primeiro meça.
 
 ## O que pedir
 
-> Carregue `revisar-performance` e `revisar-linguagem`. Responda com baseline, gargalo medido e ganho
-> só quando houver antes/depois no mesmo cenário.
+> Carregue `revisar-codigo` no eixo de performance. Responda com baseline, gargalo medido e ganho só
+> quando houver antes/depois no mesmo cenário.
 >
 > 1. Descreva o cenário reproduzível e o que será medido.
 > 2. Registre o baseline com comando, amostra, ambiente e data.

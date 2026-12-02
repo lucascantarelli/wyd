@@ -11,7 +11,7 @@ reescreva o fato em outra página.
 
 ## O que pedir
 
-> Carregue `auditar-documentacao` e, se for redigir, `documentation-writer`. Confira forma, evidência,
+> Carregue `revisar-documentacao` e, se for redigir, `escrever-documentacao`. Confira forma, evidência,
 > links, navegação, contagem, duplicação e página órfã.
 >
 > 1. Leia cabeçalho, estado e pergunta; sem pergunta, não há dono claro.

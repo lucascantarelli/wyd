@@ -67,7 +67,7 @@ Fonte: `AGENTS.md` §4 e §9; `wyd-ops/docs/index.md`.
 |---|---|---|
 | Abrir ou fechar sistema, issue ou frente | `planejar-sistema` | antes de escrever ou alterar planejamento |
 | Revisar página, workflow ou decisão antes de aceitar | `auditar-planejamento` | antes de declarar `aceito` |
-| Redação técnica de documentação | `documentation-writer` | ao redigir ou revisar docs |
+| Redação técnica de documentação | `escrever-documentacao` | ao redigir ou revisar docs |
 | Decisão de arquitetura ou fronteira | `planejar-sistema` + revisão humana | antes de ADR ou mudança de contrato |
 
 Fonte de organização de skills: `wyd-ops/docs/arquitetura/ia-e-skills.md`.

@@ -74,7 +74,7 @@ de metadados de PR.
 
 | Namespace | Uso | Estado hoje |
 |---|---|---|
-| `area/<sistema>` | dono do trabalho | em uso; `area/wyd-ops` é a área destas 14 skills |
+| `area/<sistema>` | dono do trabalho | em uso; `area/wyd-ops` é a área destas skills |
 | `estado/<...>` | uma única label de estado | em uso; issue nova nasce `estado/proposta` |
 | `fase/<n>` | fase do plano | em uso |
 | `risco/<...>` | risco declarado | em uso quando aplicável |
@@ -127,7 +127,7 @@ Fonte: `planejamento-1.0.0/wyd-ops/docs/planos/estrategia-de-testes.md`; cada si
   para esta página.
 - Teste nasce na pasta prevista pelo sistema; teste no root não é aceito.
 - Fixture/factory é centralizada; sem ID mágico, `sleep` como sincronização ou estado global.
-- `revisar-testes` e `provar-mudanca` são as skills de revisão/prova; `make gate` é o fechamento.
+- `escrever-testes` escolhe o nível e escreve a prova; `revisar-codigo` revisa o teste no diff; `make gate` é o fechamento.
 
 ## 10. Documentação
 
@@ -138,7 +138,7 @@ Fonte: `wyd-docs/docs/sistemas/wyd-docs/convencoes.md` (forma), `guia-autor/inde
 - O fato tem um dono; página comum aponta o dono e não copia número/limiar.
 - Página nova precisa ser alcançável pelo mapa/índice; link relativo quebrado e âncora morta
   reprovam.
-- `auditar-documentacao` faz a revisão; `make gate` fecha o site.
+- `revisar-documentacao` faz a revisão; `make gate` fecha o site.
 
 ## 11. Observabilidade
 
@@ -156,14 +156,15 @@ Fonte: `wyd-docs/docs/sistemas/wyd-ops/devops/index.md`; requisitos em
 
 - O CI já tem sinal de duração/falha e notificação; o contrato completo por serviço é do F4.
 - Esta página não fixa limiar, janela nem ferramenta; o padrão técnico continua com o dono do sistema.
-- `revisar-observabilidade` usa a tabela como critério mínimo de revisão.
+- `revisar-infra` usa a tabela como critério mínimo de revisão.
 
 ## 12. Skills e issues
 
-As 14 skills de revisão têm uma issue de rastreabilidade cada uma, criadas em 2026-12-01 com
-`skill_principal` igual à própria skill. O vínculo completo, com número e URL, é de
+A revisão foi consolidada em quatro donos em 2026-12-01 (`Q-SKILL-3`): `revisar-codigo`,
+`revisar-documentacao`, `revisar-infra` e `revisar-entrega`. As issues de rastreabilidade criadas em
+2026-12-01 e o destino de cada uma depois da consolidação são de
 `planejamento-1.0.0/wyd-ops/docs/planos/verificacao-de-skills-e-integracoes.md` §2.2; esta página não
-duplica os 14 links.
+duplica os links das issues.
 
 Cada issue aponta para:
 

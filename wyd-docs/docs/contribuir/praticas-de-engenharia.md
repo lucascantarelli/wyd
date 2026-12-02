@@ -35,20 +35,20 @@ Mapa detalhado e regras de mudança: [mapa da documentação](mapa-da-documentac
 
 | Pergunta | Skill comum | Evidência mínima |
 |---|---|---|
-| complexidade, duplicação, dead code, refatoração | `avaliar-qualidade-de-codigo` | teste preservado e lint verde |
-| fronteira, dependência, pattern e anti-padrão | `avaliar-arquitetura-e-padroes` | contrato/grafo e cenário |
-| SRP, OCP, LSP, ISP, DIP, coesão e acoplamento | `avaliar-solid-e-acoplamento` | cenário de mudança e teste |
-| requisito, rastreabilidade e DoD | `revisar-requisitos` | requisito → issue → teste |
-| linguagem, sintaxe e erro comum | `revisar-linguagem` | compilador/lint e reprodução |
-| ganho de performance | `revisar-performance` | antes/depois no mesmo cenário |
+| complexidade, duplicação, dead code, refatoração | `revisar-codigo` (eixo design) | teste preservado e lint verde |
+| fronteira, dependência, pattern e anti-padrão | `revisar-codigo` (eixo design) | contrato/grafo e cenário |
+| SRP, OCP, LSP, ISP, DIP, coesão e acoplamento | `revisar-codigo` (eixo design) | cenário de mudança e teste |
+| requisito, rastreabilidade e DoD | `revisar-entrega` | requisito → issue → teste |
+| linguagem, sintaxe e erro comum | `revisar-codigo` (eixo linguagem) | compilador/lint e reprodução |
+| ganho de performance | `revisar-codigo` (eixo performance) | antes/depois no mesmo cenário |
 
 Decisão estrutural não se resolve em revisão de código: vira ADR ou issue própria.
 
 ## 4. Segurança e dependências
 
-- Segurança: `revisar-seguranca` cobre identidade, autorização, entrada, segredo, criptografia e
-  superfície de ataque. O achado precisa de cenário e teste de negação.
-- Dependência: `revisar-dependencias` cobre versão, duplicata, licença, CVE e plano de upgrade. Não se
+- Segurança: o eixo de segurança de `revisar-codigo` cobre identidade, autorização, entrada, segredo,
+  criptografia e superfície de ataque. O achado precisa de cenário e teste de negação.
+- Dependência: o eixo de dependência de `revisar-codigo` cobre versão, duplicata, licença, CVE e plano de upgrade. Não se
   atualiza lockfile sem ler o diff e provar o gate. Patch seguro pode entrar no PR; major/minor com
   breaking change vira issue própria, com changelog e rollback.
 - Política, auditoria e permissão de CI: `wyd-docs/docs/sistemas/wyd-ops/devops/index.md`.
@@ -58,7 +58,7 @@ Decisão estrutural não se resolve em revisão de código: vira ADR ou issue pr
 
 - O padrão transversal é `planejamento-1.0.0/wyd-ops/docs/planos/estrategia-de-testes.md`; o plano de
   cada sistema é dono dos alvos, do dado e do comando.
-- `revisar-testes` confere caso, nível, fixture, determinismo e cobertura de capacidade.
+- `escrever-testes` escolhe o nível e confere caso, fixture, determinismo e cobertura de capacidade.
 - Teste que não falha sem a correção não prova a correção. Teste que só compila não conta.
 - Proibido `#[ignore]`, `skip` ou asserção enfraquecida para destravar o gate.
 
@@ -67,14 +67,14 @@ Decisão estrutural não se resolve em revisão de código: vira ADR ou issue pr
 - ADR registra decisão aprovada, com alternativas, consequências e como verificar; o índice e o
   processo são de `wyd-docs/docs/sistemas/wyd-ops/arquitetura/adr/index.md`.
 - `manter-adr` cria, revisa e supersede; não apaga história.
-- `auditar-documentacao` confere cabeçalho, estado, evidência, links, navegação, contagem e órfã.
+- `revisar-documentacao` confere cabeçalho, estado, evidência, links, navegação, contagem e órfã.
 - O fato tem um dono. Página comum que precisa do fato aponta o dono; não o copia.
 
 ## 7. CI/CD, deploy e observabilidade
 
 - Workflows, checks, imagem, deploy e rollback: `wyd-docs/docs/sistemas/wyd-ops/devops/index.md`.
-- `revisar-ci-cd` confere gatilho, permissão, pin, cache, check obrigatório, falha e rollback.
-- `revisar-observabilidade` confere log, métrica, trace, alerta, dashboard e health/ready.
+- `revisar-infra` confere gatilho, permissão, pin, cache, check obrigatório, falha e rollback.
+- `revisar-infra` confere também log, métrica, trace, alerta, dashboard e health/ready.
 - Check verde prova o que o job mede, não o escopo inteiro. Falha se conserta na causa; não se mascara
   com `continue-on-error`, timeout maior ou teste desabilitado.
 

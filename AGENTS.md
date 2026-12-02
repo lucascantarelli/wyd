@@ -221,7 +221,7 @@ escopo.
   e os metadados de PR; o relatório do run é a exceção que ficou em `wyd-ops/scripts/notificacao/*.mjs`,
   com teste em `wyd-ops/tests/unitario/` (`node --test`); verificação de documentação e montagem do site
   também no CLI. Composite não duplica regra: chama o CLI e falha se ele não existir.
-- **Gate em um ponto só.** Use `make gate-fast` no ciclo curto (layout, alvos, caminhos, skills, lacunas, contagens, testes,
+- **Gate em um ponto só.** Use `make gate-fast` no ciclo curto (layout, alvos, skills, provas, caminhos, lacunas, contagens, testes,
   censos, capacidades, hoje, workflows, pinos, rotulos; não precisa de Docker/MkDocs), `make layout` para só a árvore e `make gate` para o
   caminho completo do CI/container (build, links e todos os domínios).
   `uv run --project wyd-ops wyd-ops gate fast --json` é o contrato legível por agente; `--details`

@@ -98,7 +98,7 @@ placeholder explícito). O **nome solto** — arquivo citado em crase sem barra,
 `plano-migrations.md` — passou a ser medido no mesmo dia, fechando a forma que `OPS-06` declarava em
 aberto (`nomes_soltos`): **44** citações resolvidas, **11** homônimas e **4** ausentes declaradas fora
 da medida, nenhum problema (eram **45** antes da normalização de 2026-11-30; a citação do arquivo da
-toolchain em `revisar-workflow` entrou em 2026-11-29). O nome é resolvido no índice por arquivo da árvore; **sem nenhum arquivo
+toolchain em `revisar-infra` entrou em 2026-11-29). O nome é resolvido no índice por arquivo da árvore; **sem nenhum arquivo
 com aquele nome, reprova** — é assim que página renomeada vira erro, em vez de ponteiro morto na prosa.
 
 A medida vale para **AGENTS.md e as páginas de `.agents/skills/`**, não só para `SKILL.md`: é o mesmo
@@ -232,6 +232,21 @@ nome). Roteador ausente também reprova — sem catálogo a exigência não tem 
 
 Medição de 2026-11-29: **30** skills em disco e **30** linhas no roteador, nenhuma divergência nos dois
 sentidos; o resumo do domínio passou a imprimir `30 skill(s) no roteador`.
+
+### Domínio `provas` do gate (2026-12-02)
+
+As tabelas `Critério | Norma dona | Prova` das skills de revisão e de escrita são contrato medido, não
+prosa. O domínio `provas` exige um marcador `<!-- prova-por-item: <eixo> -->` antes de cada tabela,
+confere que o eixo tem dono único (a revisão aponta para o eixo dono em vez de copiar a tabela), resolve
+cada `§` contra os títulos reais do arquivo citado e valida a prova como caminho existente, alvo do
+`Makefile`, subcomando `cargo`, `pytest`/`node --test`/`npm run` com alvo real ou `LAC-SKILL-*`
+declarada. Caminho movido, âncora renomeada, `make` inexistente e placeholder reprovam na linha.
+
+```bash
+uv run --project wyd-ops wyd-ops gate check provas --root .
+```
+
+A contagem de linhas e eixos sai no resumo do gate; não se copia número para página.
 
 ## 3. Como rodar local
 
