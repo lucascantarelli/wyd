@@ -170,6 +170,14 @@ async fn arquivo_que_falha_nao_commita_parcial() {
         "esperava falha na versão 2; veio: {erro}"
     );
     assert_eq!(erro.exit_code(), 5);
+    assert!(
+        matches!(&erro, MigrateError::Sql { slug, .. } if slug.as_str() == "fixture_falha"),
+        "o erro precisa nomear o slug; veio: {erro}"
+    );
+    assert!(
+        erro.to_string().contains("0002_fixture_falha"),
+        "o Display precisa carregar versão e slug: {erro}"
+    );
 
     assert_eq!(contar_ledger().await, 1, "só a versão 1 commitou");
     assert!(
@@ -363,6 +371,11 @@ async fn cap37_segunda_execucao_espera_no_advisory_lock() {
         .expect("liberado o lock, a execução concorrente aplica");
     espera.close().await;
     assert_eq!(relatorio.applied.len(), 4);
+    assert!(
+        relatorio.lock_wait.is_some(),
+        "o resumo do apply precisa carregar o tempo de lock"
+    );
+    assert_eq!(relatorio.drift_counts().total, 0);
 }
 
 /// Nome do teste que reexecuta a si mesmo como segundo processo.

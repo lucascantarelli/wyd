@@ -12,9 +12,10 @@ pub mod migration;
 pub mod port;
 
 use error::MigrateError;
-use migration::plan::Drift;
+use migration::plan::{Drift, DriftKind};
 use migration::version::Version;
 use port::{AdvisoryLock, Ledger, MigrationExecutor, Source};
+use std::time::Duration;
 
 /// Comando aceito pelo runner.
 #[non_exhaustive]
@@ -48,6 +49,9 @@ pub enum DownTo {
 }
 
 /// Resultado de uma execução.
+///
+/// É dado: o runner não formata nem escreve — quem apresenta é o binário, via
+/// [`app::log::Log`].
 #[non_exhaustive]
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct Report {
@@ -59,13 +63,63 @@ pub struct Report {
     pub pending: usize,
     /// Drifts encontrados, em ordem crescente de versão.
     pub findings: Vec<Drift>,
+    /// Tempo total da execução, do carregamento da série ao último commit.
+    pub elapsed: Duration,
+    /// Tempo gasto esperando o advisory lock; `None` quando o comando não o toma.
+    pub lock_wait: Option<Duration>,
 }
 
-/// Fachada do runner; tudo é injetado.
+impl Report {
+    /// Contagem descritiva dos achados, por tipo; não cria limiar nem alerta.
+    #[must_use]
+    pub fn drift_counts(&self) -> DriftCounts {
+        let mut counts = DriftCounts::default();
+        for drift in &self.findings {
+            match drift.kind {
+                DriftKind::Checksum => counts.checksum += 1,
+                DriftKind::Slug => counts.slug += 1,
+                DriftKind::MissingFile => counts.missing_file += 1,
+            }
+        }
+        counts.total = self.findings.len();
+        counts
+    }
+}
+
+/// Achados do `Report`, por tipo de drift.
+#[non_exhaustive]
+#[derive(Debug, Clone, Copy, Default, PartialEq, Eq)]
+pub struct DriftCounts {
+    /// Arquivos cujo conteúdo diverge do ledger.
+    pub checksum: usize,
+    /// Arquivos cujo slug diverge do ledger.
+    pub slug: usize,
+    /// Versões no ledger sem arquivo no disco.
+    pub missing_file: usize,
+    /// Soma dos três tipos.
+    pub total: usize,
+}
+
+/// Fachada do runner; tudo é injetado e nenhum evento é emitido.
 pub async fn run<B, S>(command: Command, backend: &B, source: &S) -> Result<Report, MigrateError>
 where
     B: Ledger + MigrationExecutor + AdvisoryLock,
     S: Source,
 {
     app::runner::run(command, backend, source).await
+}
+
+/// Fachada do runner que emite eventos de log tipados durante a execução.
+pub async fn run_com<B, S, L>(
+    command: Command,
+    backend: &B,
+    source: &S,
+    log: &L,
+) -> Result<Report, MigrateError>
+where
+    B: Ledger + MigrationExecutor + AdvisoryLock,
+    S: Source,
+    L: app::log::Log + ?Sized,
+{
+    app::runner::run_com(command, backend, source, log).await
 }

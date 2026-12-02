@@ -11,7 +11,7 @@ pub mod error;
 pub mod port;
 
 pub use app::runner::run;
-pub use domain::plan::{Drift, Plan, Step};
+pub use domain::plan::{Drift, DriftKind, Plan, Step};
 pub use domain::spec::{memberships, render, RoleSpec, MIGRATOR, OWNER, ROLES};
 pub use error::{ProvisionConfigError, ProvisionError, Result};
 

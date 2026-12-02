@@ -10,7 +10,7 @@ use std::process::ExitCode;
 use std::str::FromStr;
 use wyd_db::dsn::Dsn;
 use wyd_db::provision::adapter::PgProvisionAdapter;
-use wyd_db::provision::{render, run, Command, Report};
+use wyd_db::provision::{render, run, Command, Drift, DriftKind, ProvisionError, Report, Step};
 
 const USO: &str = "\
 uso:
@@ -136,26 +136,16 @@ async fn provisionar(comando: &str, opcoes: &Opcoes) -> Result<u8, (String, u8)>
     };
     let resultado = run(escolhido, &adapter).await;
     let codigo = match resultado {
-        Ok(Report::Applied { steps }) => {
-            println!("apply: {steps} passo(s) aplicado(s)");
-            0
+        Ok(relatorio) => {
+            println!("{}", formatar_relatorio(comando, &relatorio));
+            codigo_do_relatorio(&relatorio)
         }
-        Ok(Report::Planned(plano)) => {
-            println!(
-                "plan: {} passo(s), {} drift(s)",
-                plano.steps.len(),
-                plano.drifts.len()
-            );
-            for passo in &plano.steps {
-                println!("  {passo:?}");
+        Err(erro @ ProvisionError::Drift(_)) => {
+            if let ProvisionError::Drift(drifts) = &erro {
+                println!("{}", formatar_drifts(drifts));
             }
-            for drift in &plano.drifts {
-                println!("  drift: {drift:?}");
-            }
-            codigo_do_plano(plano.has_drift())
+            erro.exit_code()
         }
-        Ok(Report::Rendered(_)) => 0,
-        Ok(_) => 0,
         Err(erro) => {
             eprintln!("{erro}");
             erro.exit_code()
@@ -163,6 +153,75 @@ async fn provisionar(comando: &str, opcoes: &Opcoes) -> Result<u8, (String, u8)>
     };
     adapter.close().await;
     Ok(codigo)
+}
+
+/// Formata o relatório do provisionamento sem carregar DSN, senha ou o script.
+///
+/// `render` não imprime o texto: quem quiser o arquivo roda sem `--check` ou
+/// usa `--file`; o relatório só confirma o que foi feito.
+fn formatar_relatorio(comando: &str, relatorio: &Report) -> String {
+    match relatorio {
+        Report::Rendered(_) => format!("{comando}: texto de db/roles.sql gerado"),
+        Report::Planned(plano) => {
+            let mut linhas = vec![format!(
+                "{comando}: {} passo(s), {} drift(s)",
+                plano.steps.len(),
+                plano.drifts.len()
+            )];
+            linhas.extend(plano.steps.iter().map(descrever_passo));
+            linhas.extend(
+                plano
+                    .drifts
+                    .iter()
+                    .map(|drift| format!("drift: {}", descrever_drift(drift))),
+            );
+            linhas.join("\n")
+        }
+        Report::Applied { steps } => format!("{comando}: {steps} passo(s) aplicado(s)"),
+        _ => format!("{comando}: sem alteração"),
+    }
+}
+
+/// Lista os drifts por papel, sem o `Debug` do vetor e sem mascarar o tipo.
+fn formatar_drifts(drifts: &[Drift]) -> String {
+    let mut linhas: Vec<String> = drifts
+        .iter()
+        .map(|drift| format!("drift: {}", descrever_drift(drift)))
+        .collect();
+    if linhas.is_empty() {
+        linhas.push("drift: nenhum".to_owned());
+    }
+    linhas.join("\n")
+}
+
+fn descrever_passo(passo: &Step) -> String {
+    match passo {
+        Step::CreateRole { name, login } => format!("criar {name} (login: {login})"),
+        Step::GrantMembership { owner, member } => format!("conceder {owner} a {member}"),
+        _ => "passo desconhecido".to_owned(),
+    }
+}
+
+fn descrever_drift(drift: &Drift) -> String {
+    match &drift.kind {
+        DriftKind::Login { expected, found } => {
+            format!(
+                "{} login esperado {expected}, encontrado {found}",
+                drift.role
+            )
+        }
+        DriftKind::MissingMembership { owner } => {
+            format!("{} sem membership de {owner}", drift.role)
+        }
+        _ => format!("{} divergente", drift.role),
+    }
+}
+
+fn codigo_do_relatorio(relatorio: &Report) -> u8 {
+    match relatorio {
+        Report::Planned(plano) => codigo_do_plano(plano.has_drift()),
+        _ => 0,
+    }
 }
 
 fn codigo_do_plano(tem_drift: bool) -> u8 {
@@ -177,6 +236,7 @@ fn codigo_do_plano(tem_drift: bool) -> u8 {
 mod tests {
     use super::*;
     use std::io::Write;
+    use wyd_db::provision::Plan;
 
     fn args(valores: &[&str]) -> Vec<String> {
         valores.iter().map(|valor| (*valor).to_owned()).collect()
@@ -232,5 +292,60 @@ mod tests {
     fn drift_sai_4_e_plano_limpo_sai_0() {
         assert_eq!(codigo_do_plano(true), 4);
         assert_eq!(codigo_do_plano(false), 0);
+    }
+
+    #[test]
+    fn relatorios_do_provisionamento_sao_distintos_e_sem_segredo() {
+        let render = formatar_relatorio(
+            "render",
+            &Report::Rendered("CREATE ROLE wyd_owner NOLOGIN;\n".to_owned()),
+        );
+        let plan = formatar_relatorio(
+            "plan",
+            &Report::Planned(Plan::new(
+                vec![Step::CreateRole {
+                    name: "wyd_game",
+                    login: true,
+                }],
+                Vec::new(),
+            )),
+        );
+        let check = formatar_relatorio(
+            "check",
+            &Report::Planned(Plan::new(
+                Vec::new(),
+                vec![Drift::login("wyd_game", true, false)],
+            )),
+        );
+        let apply = formatar_relatorio("apply", &Report::Applied { steps: 2 });
+
+        let saidas = [&render, &plan, &check, &apply];
+        for (indice, saida) in saidas.iter().enumerate() {
+            assert!(!saida.contains("CREATE ROLE"), "script vazou: {saida}");
+            assert!(!saida.contains("postgres://"), "DSN vazou: {saida}");
+            assert!(!saida.contains("senha"), "senha vazou: {saida}");
+            for (outro, comparada) in saidas.iter().enumerate() {
+                if indice != outro {
+                    assert_ne!(saida, comparada, "saídas {indice} e {outro} iguais");
+                }
+            }
+        }
+        assert!(check.contains("wyd_game"), "{check}");
+        assert!(check.contains("esperado true"), "{check}");
+        assert!(check.contains("encontrado false"), "{check}");
+        assert!(plan.contains("criar wyd_game"), "{plan}");
+        let drifts = formatar_drifts(&[Drift::login("wyd_game", true, false)]);
+        assert_eq!(
+            drifts,
+            "drift: wyd_game login esperado true, encontrado false"
+        );
+        assert!(!drifts.contains("CREATE ROLE"), "{drifts}");
+        assert_eq!(
+            codigo_do_relatorio(&Report::Planned(Plan::new(
+                Vec::new(),
+                vec![Drift::login("wyd_game", true, false)]
+            ))),
+            4
+        );
     }
 }

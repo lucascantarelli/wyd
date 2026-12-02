@@ -13,14 +13,14 @@
 
 Definir a taxonomia **fechada** de falha do runner (`MigrateError`), o alias `Result` do módulo e os
 erros que nascem na configuração, na conexão e na leitura da série. Nenhuma variante carrega `String`
-solta de SQL sem contexto: a versão viaja junto.
+solta de SQL sem contexto: a versão **e o slug** viajam junto, e são o mesmo identificador do log.
 
 ## 2. API pública
 
 ```rust
 use std::time::Duration;
 use crate::migrate::migration::plan::Drift;
-use crate::migrate::migration::version::Version;
+use crate::migrate::migration::version::{Slug, Version};
 use crate::migrate::port::ledger::LedgerError;
 use crate::migrate::port::source::SourceError;
 use crate::migrate::port::unit_of_work::SqlError;
@@ -39,7 +39,7 @@ pub enum MigrateError {
     LockBusy { waited: Duration },
     Drift(Vec<Drift>),
     Ledger(LedgerError),
-    Sql { version: Version, source: SqlError },
+    Sql { version: Version, slug: Slug, source: SqlError },
 }
 
 #[non_exhaustive]
@@ -102,7 +102,7 @@ propósito.
 | `LockBusy` | esperou `<waited>`; sugere conferir `pg_locks` |
 | `Drift` | lista **todas** as divergências, uma por linha, com `version` e `kind` |
 | `Ledger` | forma divergente com o detalhe legível |
-| `Sql` | `arquivo 0012: <sqlstate> — <mensagem>` |
+| `Sql` | `arquivo 0012_game_session: <sqlstate> — <mensagem>` (versão **e** slug; nunca o SQL) |
 
 `#[derive(Debug)]` em todos; `thiserror` para `Display`/`std::error::Error`. Sem `anyhow` no domínio
 (spec §10).
@@ -120,7 +120,8 @@ Permitido: `core`/`std`, `thiserror`, tipos de `migration/` e `port/`. Proibido:
 | `source_error_keeps_path` | `Missing { path }` formatado mostra o caminho e mapeia para `2` |
 | `drift_display_lists_all` | duas divergências aparecem as duas, não só a primeira |
 | `wrong_role_names_both` | texto contém o papel esperado **e** o encontrado |
-| `sql_error_carries_version` | `Display` começa pela versão do arquivo |
+| `sql_error_carries_version_and_slug` | `Display` começa por `arquivo 0012_game_session` e não contém SQL |
+| `nenhuma_saida_imprime_dsn_ou_sql` | todas as variantes, `Display` e `Debug`, sem DSN/senha/SQL |
 
 ## 7. Pronto quando
 

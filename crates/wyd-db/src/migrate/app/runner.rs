@@ -1,19 +1,39 @@
 //! Orquestração do runner: preflight → lock → prepare → plano → execução.
 
+use crate::migrate::app::log::{Log, SemLog};
 use crate::migrate::config::{EXPECTED_ROLE, LOCK_TIMEOUT_DEFAULT, SERVER_MAJOR};
 use crate::migrate::error::{ConnectError, MigrateError};
 use crate::migrate::migration::file::{FileError, NameReason};
 use crate::migrate::migration::plan::{self, Plan};
 use crate::migrate::migration::set::{MigrationSet, SetError};
+use crate::migrate::migration::version::{Slug, Version};
+use crate::migrate::port::unit_of_work::SqlError;
 use crate::migrate::port::{AdvisoryLock, Ledger, MigrationExecutor, MigrationTxn, Source};
 use crate::migrate::{Command, DownTo, Report};
+use std::time::Instant;
 
-/// Executa um comando do runner.
+/// Executa um comando do runner sem emitir eventos.
 pub async fn run<B, S>(command: Command, backend: &B, source: &S) -> Result<Report, MigrateError>
 where
     B: Ledger + MigrationExecutor + AdvisoryLock,
     S: Source,
 {
+    run_com(command, backend, source, &SemLog).await
+}
+
+/// Executa um comando do runner emitindo eventos tipados em `log`.
+pub async fn run_com<B, S, L>(
+    command: Command,
+    backend: &B,
+    source: &S,
+    log: &L,
+) -> Result<Report, MigrateError>
+where
+    B: Ledger + MigrationExecutor + AdvisoryLock,
+    S: Source,
+    L: Log + ?Sized,
+{
+    let inicio = Instant::now();
     let files = source.load().await.map_err(MigrateError::Source)?;
     let pairs = to_pairs(files)?;
     let set = MigrationSet::build(pairs).map_err(MigrateError::SetInvalid)?;
@@ -26,10 +46,22 @@ where
     preflight(backend, &info)?;
 
     match command {
-        Command::Status { check } => status(backend, &set, check).await,
-        Command::Apply { dry_run: true } => status(backend, &set, false).await,
-        Command::Apply { dry_run: false } => apply(backend, &set).await,
-        Command::Down { to } => down(backend, &set, to).await,
+        Command::Status { check } => status(backend, &set, check, log, inicio).await,
+        Command::Apply { dry_run: true } => status(backend, &set, false, log, inicio).await,
+        Command::Apply { dry_run: false } => apply(backend, &set, log, inicio).await,
+        Command::Down { to } => down(backend, &set, to, log, inicio).await,
+    }
+}
+
+fn sql_error<L>(log: &L, version: Version, slug: &Slug, source: SqlError) -> MigrateError
+where
+    L: Log + ?Sized,
+{
+    log.erro(version, slug);
+    MigrateError::Sql {
+        version,
+        slug: slug.clone(),
+        source,
     }
 }
 
@@ -79,9 +111,16 @@ where
     Ok(())
 }
 
-async fn status<B>(backend: &B, set: &MigrationSet, check: bool) -> Result<Report, MigrateError>
+async fn status<B, L>(
+    backend: &B,
+    set: &MigrationSet,
+    check: bool,
+    log: &L,
+    inicio: Instant,
+) -> Result<Report, MigrateError>
 where
     B: Ledger,
+    L: Log + ?Sized,
 {
     let applied = backend.applied().await.map_err(MigrateError::Ledger)?;
     let plano = plan::plan(set, &applied);
@@ -93,18 +132,29 @@ where
     if check && !findings.is_empty() {
         return Err(MigrateError::Drift(findings));
     }
-    Ok(Report {
+    let report = Report {
         applied: Vec::new(),
         skipped: applied.len(),
         pending,
         findings,
-    })
+        elapsed: inicio.elapsed(),
+        lock_wait: None,
+    };
+    log.resumo(&(&report).into());
+    Ok(report)
 }
 
-async fn apply<B>(backend: &B, set: &MigrationSet) -> Result<Report, MigrateError>
+async fn apply<B, L>(
+    backend: &B,
+    set: &MigrationSet,
+    log: &L,
+    inicio: Instant,
+) -> Result<Report, MigrateError>
 where
     B: Ledger + MigrationExecutor + AdvisoryLock,
+    L: Log + ?Sized,
 {
+    let inicio_lock = Instant::now();
     backend
         .acquire(LOCK_TIMEOUT_DEFAULT)
         .await
@@ -114,18 +164,25 @@ where
                 MigrateError::Connect(ConnectError::Pool { detail })
             }
         })?;
+    let lock_wait = inicio_lock.elapsed();
     backend.prepare().await.map_err(MigrateError::Ledger)?;
     let applied = backend.applied().await.map_err(MigrateError::Ledger)?;
 
     let plano = plan::plan(set, &applied);
     match plano {
         Plan::Drift(findings) => Err(MigrateError::Drift(findings)),
-        Plan::UpToDate => Ok(Report {
-            applied: Vec::new(),
-            skipped: applied.len(),
-            pending: 0,
-            findings: Vec::new(),
-        }),
+        Plan::UpToDate => {
+            let report = Report {
+                applied: Vec::new(),
+                skipped: applied.len(),
+                pending: 0,
+                findings: Vec::new(),
+                elapsed: inicio.elapsed(),
+                lock_wait: Some(lock_wait),
+            };
+            log.resumo(&(&report).into());
+            Ok(report)
+        }
         Plan::Apply(versions) => {
             let mut applied_now = Vec::with_capacity(versions.len());
             for version in versions {
@@ -135,35 +192,49 @@ where
                         found: version.get(),
                     })
                 })?;
-                let mut txn = backend
-                    .begin()
-                    .await
-                    .map_err(|source| MigrateError::Sql { version, source })?;
-                txn.run(&entry.raw.up)
-                    .await
-                    .map_err(|source| MigrateError::Sql { version, source })?;
-                txn.record(&entry.raw, entry.checksum)
-                    .await
-                    .map_err(|source| MigrateError::Sql { version, source })?;
-                txn.commit()
-                    .await
-                    .map_err(|source| MigrateError::Sql { version, source })?;
+                let inicio_arquivo = Instant::now();
+                let mut txn = match backend.begin().await {
+                    Ok(txn) => txn,
+                    Err(source) => return Err(sql_error(log, version, &entry.raw.slug, source)),
+                };
+                if let Err(source) = txn.run(&entry.raw.up).await {
+                    return Err(sql_error(log, version, &entry.raw.slug, source));
+                }
+                if let Err(source) = txn.record(&entry.raw, entry.checksum).await {
+                    return Err(sql_error(log, version, &entry.raw.slug, source));
+                }
+                if let Err(source) = txn.commit().await {
+                    return Err(sql_error(log, version, &entry.raw.slug, source));
+                }
+                log.arquivo(version, &entry.raw.slug, inicio_arquivo.elapsed());
                 applied_now.push(version);
             }
-            Ok(Report {
+            let report = Report {
                 applied: applied_now,
                 skipped: applied.len(),
                 pending: 0,
                 findings: Vec::new(),
-            })
+                elapsed: inicio.elapsed(),
+                lock_wait: Some(lock_wait),
+            };
+            log.resumo(&(&report).into());
+            Ok(report)
         }
     }
 }
 
-async fn down<B>(backend: &B, set: &MigrationSet, to: DownTo) -> Result<Report, MigrateError>
+async fn down<B, L>(
+    backend: &B,
+    set: &MigrationSet,
+    to: DownTo,
+    log: &L,
+    inicio: Instant,
+) -> Result<Report, MigrateError>
 where
     B: Ledger + MigrationExecutor + AdvisoryLock,
+    L: Log + ?Sized,
 {
+    let inicio_lock = Instant::now();
     backend
         .acquire(LOCK_TIMEOUT_DEFAULT)
         .await
@@ -173,6 +244,7 @@ where
                 MigrateError::Connect(ConnectError::Pool { detail })
             }
         })?;
+    let lock_wait = inicio_lock.elapsed();
     backend.prepare().await.map_err(MigrateError::Ledger)?;
     let applied = backend.applied().await.map_err(MigrateError::Ledger)?;
     let plano = plan::plan(set, &applied);
@@ -198,29 +270,33 @@ where
                 found: version.get(),
             })
         })?;
-        let mut txn = backend
-            .begin()
-            .await
-            .map_err(|source| MigrateError::Sql { version, source })?;
-        txn.run(&entry.raw.down)
-            .await
-            .map_err(|source| MigrateError::Sql { version, source })?;
-        txn.forget(version)
-            .await
-            .map_err(|source| MigrateError::Sql { version, source })?;
-        txn.commit()
-            .await
-            .map_err(|source| MigrateError::Sql { version, source })?;
+        let mut txn = match backend.begin().await {
+            Ok(txn) => txn,
+            Err(source) => return Err(sql_error(log, version, &entry.raw.slug, source)),
+        };
+        if let Err(source) = txn.run(&entry.raw.down).await {
+            return Err(sql_error(log, version, &entry.raw.slug, source));
+        }
+        if let Err(source) = txn.forget(version).await {
+            return Err(sql_error(log, version, &entry.raw.slug, source));
+        }
+        if let Err(source) = txn.commit().await {
+            return Err(sql_error(log, version, &entry.raw.slug, source));
+        }
         desfeitas.push(version);
     }
 
     let restantes = applied.len().saturating_sub(desfeitas.len());
-    Ok(Report {
+    let report = Report {
         applied: desfeitas,
         skipped: restantes,
         pending: set.len().saturating_sub(restantes),
         findings: Vec::new(),
-    })
+        elapsed: inicio.elapsed(),
+        lock_wait: Some(lock_wait),
+    };
+    log.resumo(&(&report).into());
+    Ok(report)
 }
 
 fn pending_count(
@@ -238,6 +314,7 @@ fn pending_count(
 #[cfg(test)]
 mod tests {
     use super::*;
+    use crate::migrate::app::log::Resumo;
     use crate::migrate::migration::applied::AppliedMigration;
     use crate::migrate::migration::checksum::Checksum;
     use crate::migrate::migration::version::{Slug, Version};
@@ -592,5 +669,149 @@ mod tests {
         assert!(matches!(erro, MigrateError::LockBusy { .. }));
         assert_eq!(erro.exit_code(), 3);
         assert_eq!(backend.estado().await.begins, 0);
+    }
+
+    #[derive(Default)]
+    struct Eventos {
+        arquivos: Vec<(Version, String, std::time::Duration)>,
+        erros: Vec<(Version, String)>,
+        resumos: Vec<Resumo>,
+    }
+
+    struct LogDeTeste {
+        eventos: std::sync::Mutex<Eventos>,
+    }
+
+    impl LogDeTeste {
+        fn new() -> Self {
+            Self {
+                eventos: std::sync::Mutex::new(Eventos::default()),
+            }
+        }
+    }
+
+    impl Log for LogDeTeste {
+        fn arquivo(&self, versao: Version, slug: &Slug, elapsed: std::time::Duration) {
+            self.eventos.lock().expect("log").arquivos.push((
+                versao,
+                slug.as_str().to_owned(),
+                elapsed,
+            ));
+        }
+
+        fn erro(&self, versao: Version, slug: &Slug) {
+            self.eventos
+                .lock()
+                .expect("log")
+                .erros
+                .push((versao, slug.as_str().to_owned()));
+        }
+
+        fn resumo(&self, resumo: &Resumo) {
+            self.eventos.lock().expect("log").resumos.push(*resumo);
+        }
+    }
+
+    #[tokio::test]
+    async fn log_emite_um_evento_por_arquivo_e_um_resumo_final() {
+        let backend = FakeBackend::new();
+        let source = StaticSource {
+            files: vec![arquivo(1, "um"), arquivo(2, "dois")],
+        };
+        let log = LogDeTeste::new();
+        let report = run_com(Command::Apply { dry_run: false }, &backend, &source, &log)
+            .await
+            .expect("apply");
+        let eventos = log.eventos.lock().expect("log");
+        assert_eq!(eventos.arquivos.len(), 2, "um evento por arquivo");
+        assert_eq!(eventos.arquivos[0].0.get(), 1);
+        assert_eq!(eventos.arquivos[0].1, "um");
+        assert_eq!(eventos.arquivos[1].0.get(), 2);
+        assert_eq!(eventos.arquivos[1].1, "dois");
+        assert!(eventos.erros.is_empty());
+        assert_eq!(eventos.resumos.len(), 1, "um resumo final");
+        let resumo = eventos.resumos[0];
+        assert_eq!(resumo.applied, report.applied.len());
+        assert_eq!(resumo.drifts.total, 0);
+        assert!(resumo.lock_wait.is_some(), "apply toma o lock");
+        let evento = format!("{resumo:?}");
+        assert!(!evento.contains("SELECT"), "sem SQL");
+        assert!(!evento.contains("postgres://"), "sem DSN");
+        assert!(!evento.contains("segredo"), "sem senha");
+    }
+
+    #[tokio::test]
+    async fn status_e_apply_calculam_o_mesmo_drift() {
+        let backend = FakeBackend::new();
+        let mut alterada = aplicada(1, "um");
+        alterada.checksum = Checksum::of(b"outro");
+        backend.estado().await.applied = vec![alterada];
+        let source = StaticSource {
+            files: vec![arquivo(1, "um")],
+        };
+        let status = run(Command::Status { check: false }, &backend, &source)
+            .await
+            .expect("status");
+        let erro = run(Command::Apply { dry_run: false }, &backend, &source)
+            .await
+            .expect_err("apply");
+        let MigrateError::Drift(findings) = erro else {
+            panic!("esperava Drift");
+        };
+        assert_eq!(status.findings, findings, "mesmo cálculo nos dois comandos");
+        assert_eq!(status.drift_counts().total, findings.len());
+    }
+
+    #[tokio::test]
+    async fn log_de_erro_usa_o_mesmo_identificador_do_display() {
+        let backend = FakeBackend::new();
+        backend.estado().await.fail_on_run = Some(2);
+        let source = StaticSource {
+            files: vec![arquivo(1, "um"), arquivo(2, "dois")],
+        };
+        let log = LogDeTeste::new();
+        let erro = run_com(Command::Apply { dry_run: false }, &backend, &source, &log)
+            .await
+            .expect_err("falha");
+        let eventos = log.eventos.lock().expect("log");
+        assert_eq!(eventos.erros.len(), 1);
+        assert_eq!(eventos.erros[0].0.get(), 2);
+        assert_eq!(eventos.erros[0].1, "dois");
+        assert!(eventos.resumos.is_empty(), "falha não emite resumo");
+        let texto = erro.to_string();
+        assert!(
+            texto.contains(&format!("{}_dois", eventos.erros[0].0)),
+            "{texto}"
+        );
+        assert!(!texto.contains("SELECT 2"), "sem SQL: {texto}");
+    }
+
+    #[tokio::test]
+    async fn status_nao_espera_lock_e_conta_drift_por_tipo() {
+        let backend = FakeBackend::new();
+        let mut alterada = aplicada(1, "um");
+        alterada.checksum = Checksum::of(b"outro");
+        backend.estado().await.applied = vec![alterada, aplicada(2, "antigo")];
+        let source = StaticSource {
+            files: vec![arquivo(1, "um"), arquivo(2, "dois")],
+        };
+        let log = LogDeTeste::new();
+        let report = run_com(Command::Status { check: false }, &backend, &source, &log)
+            .await
+            .expect("status");
+        let counts = report.drift_counts();
+        assert_eq!(counts.checksum, 1);
+        assert_eq!(counts.slug, 1);
+        assert_eq!(counts.missing_file, 0);
+        assert_eq!(counts.total, 2);
+        assert_eq!(report.lock_wait, None);
+        let eventos = log.eventos.lock().expect("log");
+        assert_eq!(eventos.resumos.len(), 1);
+        assert_eq!(eventos.resumos[0].drifts.total, 2);
+        assert!(eventos.resumos[0].lock_wait.is_none());
+        assert!(
+            !format!("{:?}", eventos.resumos[0]).contains("dois"),
+            "resumo não lista arquivos"
+        );
     }
 }

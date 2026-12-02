@@ -6,7 +6,7 @@
 > Base: `fases.md`; `wyd-db-1.0.0.md` §6.10; `D-7` aprovada em 2026-11-22
 > Revisado em: 2026-11-22
 
-**Estado:** proposto (2026-11-22)
+**Estado:** aceito (2026-12-02)
 
 **Gate de verificação:** comandos do `## DoD` desta página + `make gate` na raiz; o PR só fecha com os dois verdes.
 
@@ -23,10 +23,10 @@ Expor no `Report`/log a contagem de `findings` por `DriftKind` e o tempo de espe
 
 ## DoD
 
-- [ ] Teste confere contagem por tipo de drift e tempo de lock no resumo.
-- [ ] Nenhum limiar ou alerta é inventado; o dado é descritivo.
-- [ ] O sinal não inclui SQL, DSN ou PII.
-- [ ] `status --check` e `apply` usam o mesmo cálculo.
+- [x] Teste confere contagem por tipo de drift e tempo de lock no resumo.
+- [x] Nenhum limiar ou alerta é inventado; o dado é descritivo.
+- [x] O sinal não inclui SQL, DSN ou PII.
+- [x] `status --check` e `apply` usam o mesmo cálculo.
 
 ## Fora de escopo
 
@@ -54,4 +54,10 @@ A lista fechada e a distinção entre skill em disco e cloud estão em
 
 ## Evidência ao fechar
 
-Teste de `Report` e exemplo de saída no PR.
+`V` **testes, sem banco**: `status_nao_espera_lock_e_conta_drift_por_tipo` confere
+`DriftCounts { checksum: 1, slug: 1, missing_file: 0, total: 2 }`, `lock_wait = None` no `status` e
+`Some` no `apply`; `status_e_apply_calculam_o_mesmo_drift` prova o mesmo cálculo nos dois comandos.
+O dado é descritivo: nenhum limiar, alerta ou métrica é criado.
+
+`V` **execução real, PostgreSQL 17.12** (2026-12-02): `cap37_segunda_execucao_espera_no_advisory_lock`
+confere `lock_wait` no relatório após a liberação do lock (`runner_pg`: **7 passed**).

@@ -251,6 +251,20 @@ mod tests {
     }
 
     #[test]
+    fn tabela_de_casos_limite_do_contrato() {
+        assert_eq!(Version::new(0), Err(VersionError::Zero));
+        assert_eq!("".parse::<Version>(), Err(VersionError::NotANumber));
+        assert_eq!(
+            Slug::new("ação"),
+            Err(SlugError::InvalidChar { ch: 'ç', index: 1 })
+        );
+        assert_eq!(
+            Slug::new("ação").expect_err("acento").to_string(),
+            "caractere inválido 'ç' na posição 1"
+        );
+    }
+
+    #[test]
     fn slug_length_boundary() {
         assert!(Slug::new(&"a".repeat(60)).is_ok());
         assert_eq!(
