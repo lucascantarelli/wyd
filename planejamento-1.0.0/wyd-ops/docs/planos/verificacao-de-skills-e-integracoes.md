@@ -214,6 +214,32 @@ manual do PR que altera skill.
 | `unwrap` novo em entrada de biblioteca | `escrever-codigo-rust` | erro tratado e teste de entrada inválida |
 | teste de gate sem fixture real | `escrever-testes` | caso determinístico e falha sem a correção |
 
+### 5.2 Aceite executado — `manter-adr` (#278, 2026-12-02)
+
+O caso da §5.1 é **decisão de persistência sem registro** → proposta com dono, alternativas e como
+verificar. O aceite de 2026-12-02 exercitou a skill e conferiu o vínculo rastreável da issue #278.
+
+| Item do DoD de #278 | Prova medida em 2026-12-02 |
+|---|---|
+| `SKILL.md` existe, está no roteador e tem `description` de gatilho | `.agents/skills/comuns/manter-adr/SKILL.md` abre com `name` e `description` ("Cria, revisa, supersede e mantém ADRs…"); a linha está em `.agents/skills/README.md` §Revisar |
+| Skill na lista fechada e nos quatro formulários | `template-de-issue.md` §3 linha `manter-adr`; `manter-adr` aparece em `bug.yml`, `decisao.yml`, `planejamento.yml` e `tarefa.yml` |
+| Caso de aceitação coberto e executável | §5.1, linha "decisão de persistência sem registro"; saída no formato abaixo |
+| Linha do inventário aponta para a issue | §2.2, linha [#278](https://github.com/lucascantarelli/wyd/issues/278), destino "permanece" |
+| `make gate` verde | `gate check skills` PASS (43 skills no roteador, 1014 referências medidas) e `make gate-fast` PASS |
+
+Saída esperada da skill para o caso, no formato de proposta (amostra de 2026-12-02; nenhuma decisão
+foi tomada por esta amostra):
+
+- **Pergunta:** a versão otimista do save de personagem é `version` na linha ou tabela de histórico?
+- **Dono:** arquitetura + frente `wyd-db`.
+- **Alternativas:** A) coluna `version` com CAS na linha; B) tabela de versões por personagem;
+  C) sem controle otimista, só lock pessimista.
+- **Como verificar:** teste de concorrência que force dois saves com a mesma versão e exija um único
+  `UPDATE` vencedor (`crates/wyd-db/tests/`), mais o DDL conferido no arquivo de migration.
+- **O que não cobre:** política de conflito visível ao jogador, que é de `wyd-server`.
+
+A skill não registra ADR sem o "sim" do dono: a saída acima é proposta, não decisão.
+
 ## 6. Anti-padrões proibidos
 
 - Escrever antes de carregar a skill relevante.
