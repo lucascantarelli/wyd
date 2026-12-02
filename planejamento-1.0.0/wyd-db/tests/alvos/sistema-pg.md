@@ -2,9 +2,9 @@
 > Público: QA / testador
 > Dono: equipe do `wyd-db`
 > Base: `../specs/capacidades.md` §4; `../specs/sistema.md`; `../../docs/guia-teste/testes-de-sistema.md`
-> Revisado em: 2026-11-25
+> Revisado em: 2026-12-02
 
-**Estado:** aceito (2026-11-24) — alvo executado inicialmente em 2026-11-24: **13 de 27** cenários verdes; 3 dependem de código de sistema que ainda não existe (§1.1). Reexecutado contra PG17 em 2026-11-25 e repetido no CI em 2026-11-27: **13/13** dos cenários implementados passaram (job `pg / schema` do run `45994297544`). `CAP-37` saiu deste alvo e está verde em `runner_pg`; `CAP-38` foi medido em 2026-12-02 (§2) e `CAP-39` continua sem implementação.
+**Estado:** aceito (2026-11-24) — alvo executado inicialmente em 2026-11-24: **13 de 27** cenários verdes; 3 dependem de código de sistema que ainda não existe (§1.1). Reexecutado contra PG17 em 2026-11-25 e repetido no CI em 2026-11-27: **13/13** dos cenários implementados passaram (job `pg / schema` do run `45994297544`). `CAP-37` saiu deste alvo e está verde em `runner_pg`; `CAP-38` e `CAP-39` foram medidos em 2026-12-02 (§2).
 
 **Reorganização (2026-11-26):** o arquivo passou a `crates/wyd-db/tests/sistema/sistema_pg.rs`;
 `cargo test --no-run` recompilou o alvo, mas a execução não foi repetida localmente (sem PG17 e
@@ -57,7 +57,7 @@ O alvo de sistema: **27** capacidades que só existem contra PostgreSQL 17 real 
 | `CAP-36` | abrir sessão de jogo grava `character_id` nulo e recusa canal inexistente | `abrir_sessao_de_jogo` |
 | `CAP-37` | a segunda execução da série espera no advisory lock no máximo **10 s** | `espera_de_ddl` — provado em `runner_pg` (`alvos/runner-pg.md`), não por `psql` |
 | `CAP-38` | o p95 da leitura de personagem é medido e registrado, sem limiar | `p95_leitura_personagem` |
-| `CAP-39` | o tempo de boot até a primeira conexão aceita é medido e registrado | `tempo_de_boot` |
+| `CAP-39` | o tempo de boot do processo até a primeira conexão **do pool** é medido e registrado | `tempo_de_boot` |
 
 ### 1.1 Execução de 2026-11-24
 
@@ -70,7 +70,7 @@ cenário, não no DDL; rodou de novo e passou.
 | Resultado | Quais | Por quê |
 |---|---|---|
 | **verde no alvo `sistema_pg`** | `CAP-24`–`CAP-36` | o schema recusa e aceita o que a capacidade enuncia; 13/13 cenários implementados passaram em PG17 em 2026-11-25 |
-| **sem execução pelo código de sistema** | `CAP-39` | falta binário/boot instrumentado. `CAP-37` foi provado pelo `PgAdapter` real em `runner_pg` (2026-11-25); `CAP-38` foi medido pela porta em 2026-12-02 (§2) |
+| **sem execução pelo código de sistema** | **nenhuma** | as capacidades deste alvo rodaram: `CAP-37` pelo `PgAdapter` real em `runner_pg` (2026-11-25) e `CAP-38`/`CAP-39` pela porta e pela sonda de boot em 2026-12-02 (§2) |
 
 O harness chama `psql` no container por `docker exec`; ele prova o **schema**, não a porta do crate.
 A fronteira está decidida em [`../index.md`](../index.md) §5: `psql` é o oráculo de schema e `sqlx` é
@@ -107,7 +107,7 @@ ledger e o advisory lock são provados por `runner_pg` (`alvos/runner-pg.md`), q
 | `abrir_sessao_de_jogo` | `INSERT` em `game.session` com `character_id` nulo; e com canal inexistente | sessão aceita com `character_id` nulo; canal inexistente recusado em `fk_session_canal` | `character_id` obrigatório, ou FK ausente |
 | `espera_de_ddl` | processo A segura o advisory lock da série; processo B aplica | B desiste em até **10 s** com erro nomeado, sem pendurar | espera infinita, ou sucesso silencioso |
 | `p95_leitura_personagem` | fixture com volume declarado e 200 leituras da consulta de personagem | p95 registrado com data, volume e ambiente, **sem** afirmar limiar | publicar o número como limiar, ou trocar p95 por média |
-| `tempo_de_boot` | processo novo, do início até o pool aceitar a primeira conexão | tempo registrado com data e ambiente, **sem** prazo | fixar prazo sem medição |
+| `tempo_de_boot` | processo novo, da primeira instrução de `main` até o pool adquirir a primeira conexão por `acquire` | tempo registrado com data e ambiente, **sem** prazo | fixar prazo sem medição |
 
 **`cinco_contas_sem_barreira` prova uma ausência** — e é o cenário mais fácil de escrever errado: se ele
 falhar, o defeito é uma constraint ou gatilho a mais no banco, não dado de teste.
@@ -130,6 +130,17 @@ crates/wyd-db/Cargo.toml --test sistema_pg cap38 -- --nocapture`. Três execuç�
 8844 µs** (p50 = 6188–6306 µs). É um ponto da série, **não** um teto: o número varia com o host, e o
 cenário segue sem limiar (`RNF-DB-004`).
 
+**`tempo_de_boot`, medido em 2026-12-02:** a âncora é a sonda `crates/wyd-db/src/bin/wyd-db-boot.rs` —
+`t0` na primeira instrução de `main` e `t1` no primeiro `acquire()` bem-sucedido de um `PgPool` aberto com
+`connect_lazy`, então TCP, TLS e startup do PostgreSQL acontecem **dentro** da janela medida. Cada execução
+é um processo novo, e o número é do binário de **depuração** (`cargo test`), não de release. Comando:
+`WYD_DB_TEST_DSN='postgres://…' cargo test --manifest-path crates/wyd-db/Cargo.toml --test sistema_pg
+cap39 -- --nocapture`, na base migrada do container `wyd-repo-pg` (PostgreSQL 17.12, Docker Desktop,
+Windows 11). Três execuções de 5 processos cada: **p50 = 276442, 308077 e 386689 µs** (faixa
+247049–505514 µs). É um ponto da série, **não** um teto: o número varia com host e rede, e `RNF-DB-005`
+segue sem limiar. O boot "até a primeira conexão **aceita**" — listener — é de `WYDSRV-F1`/`RNF-SRV-002`,
+fora deste alvo.
+
 ## 3. Pré-requisito de ambiente
 
 | Item | Regra |
@@ -151,8 +162,10 @@ cenário segue sem limiar (`RNF-DB-004`).
 
 ## 5. Tempo esperado
 
-**Não há tempo medido.** Os **27** cenários contra banco real têm custo dominado pela subida e pela série, e
-esta página não estima: o tempo entra quando houver execução registrada, com data e ambiente.
+**Não há tempo medido para a suíte inteira.** Os **27** cenários contra banco real têm custo dominado pela
+subida e pela série, e esta página não estima o total: ele entra quando houver execução registrada, com
+data e ambiente. A única medição de tempo desta página é o boot da `CAP-39` (§2), que mede o processo, não
+a suíte.
 
 ## 6. Dúvidas abertas
 

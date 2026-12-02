@@ -2,7 +2,7 @@
 > Público: Produto / gestão, QA e quem opera
 > Dono: equipe do `wyd-db`
 > Base: `AGENTS.md` §8; `docs/planos/plano-de-qualidade-e-gates.md` §1; `docs/guia-teste/gates-e-anti-skip.md`; `docs/guia-administrador/configuracao.md` §2–§3; `docs/guia-desenvolvedor/pool-e-transacoes.md` §1 e §3; `docs/arquitetura/retencao-e-capacidade.md`; `docs/arquitetura/seguranca.md`; `docs/roadmap/WYDDB-040.md`; `tests/specs/capacidades.md` §2–§6; `pendencias-de-fechamento.md` §6.6.7 (`Q-BLK-07` = A), §6.6.22.5 (`Q-BLK-19` = A) e §6.6.26 (`Q-BLK-24` = A)
-> Revisado em: 2026-11-24
+> Revisado em: 2026-12-02
 
 **Estado:** proposto (2026-11-24)
 
@@ -70,19 +70,21 @@ de cobertura. A matriz de capacidades (`gates-e-anti-skip.md`) é quem diz o que
 A métrica fica declarada para que a medição futura tenha forma: p95, não média; leitura de personagem, não
 “o banco”. O número entra quando `M20` rodar — e entra por decisão, não por esta página.
 
-## 5. `RNF-DB-005` — tempo de boot (**a medir**)
+## 5. `RNF-DB-005` — tempo de boot até a primeira conexão do pool (medido em 2026-12-02, **sem limiar**)
 
 | Campo | Conteúdo |
 |---|---|
-| Métrica | tempo entre o início do processo e o pool aceitar a primeira conexão |
+| Métrica | tempo entre o início do processo `wyd-db` e a primeira conexão **do pool** (`acquire`), não a primeira conexão aceita por listener |
 | Limiar | **não aprovado** |
-| Como medir | instrumentar o boot e registrar em `planos/metricas.md` (`M20`) |
-| Reprova | fixar prazo de boot sem medição; hoje [`WYDDB-040`](../roadmap/WYDDB-040.md) cita o boot no DoD **sem prazo** |
+| Como medir | sonda `crates/wyd-db/src/bin/wyd-db-boot.rs` (`t0` na primeira instrução de `main`, `t1` no primeiro `acquire()`); marco e registro datado em `tests/alvos/sistema-pg.md` §2 |
+| Reprova | fixar prazo de boot sem medição, ou publicar o número medido como limiar; [`WYDDB-040`](../roadmap/WYDDB-040.md) cita o boot no DoD **sem prazo** |
 | Fonte | `WYDDB-040.md` (boot citado, sem número) |
 
-**Por que não há número:** o único evento de boot que o planejamento menciona é “a série herdada não é lida
-no boot”, que é **critério funcional**, não prazo. Tempo de boot depende de volume e de hardware que ninguém
-mediu; inventar 10 s seria repetir o erro que a decisão A recusou.
+**Por que o número não é limiar:** a medição existe desde 2026-12-02 e vive em `tests/alvos/sistema-pg.md`
+§2, porque tempo de boot depende de volume, host e rede; publicar teto exigiria decisão do dono, e nenhum
+existe. O evento de boot que o planejamento menciona — “a série herdada não é lida no boot” — continua sendo
+**critério funcional**, não prazo. O boot "até a primeira conexão **aceita**" é do listener, e portanto da
+prontidão do `wyd-server` (`WYDSRV-F1`), não desta métrica.
 
 ## 6. `RNF-DB-006` — escrita concorrente sem deadlock
 
@@ -211,7 +213,7 @@ tem dono.
 
 | Dimensão | O que existe | Dono |
 |---|---|---|
-| desempenho | `RNF-DB-004` e `RNF-DB-005`, ambos **a medir** | esta página; número em `planos/metricas.md` |
+| desempenho | `RNF-DB-004` e `RNF-DB-005` medidos em 2026-12-02, **sem limiar** | esta página; números em `tests/alvos/sistema-pg.md` §2 |
 | concorrência | `RNF-DB-006`: escrita concorrente sem `40P01` | esta página; cenário em `tests/alvos/sistema-pg.md` |
 | saturação do pool | `RNF-DB-007`: espera finita de `30 s` e reuso | esta página; número de conexões em `pool-e-transacoes.md` §2 |
 | integridade | `CHECK`, FK, índice único e `RESTRICT` já desenhados | [`integridade-e-constraints.md`](../arquitetura/integridade-e-constraints.md) |

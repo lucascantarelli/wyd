@@ -2,7 +2,7 @@
 > Público: Dono do projeto, curadoria de conteúdo e equipe do `wyd-db`
 > Dono: equipe do `wyd-db`
 > Base: `migrations-checklist.md` §1–§4; `plano-migrations.md` §3–§4; `docs/planos/plano-de-dados-e-seeds.md` §2; `docs/planos/plano-de-testes.md` §5; `docs/specs/rastreabilidade.md`; `pendencias-de-fechamento.md` §1 e §6.6.20; `pedido-de-curadoria-dos-seeds.md`; `../wyd-1.0.0.md` §1
-> Revisado em: 2026-12-01
+> Revisado em: 2026-12-02
 
 **Estado:** proposto (2026-11-24)
 
@@ -30,7 +30,7 @@ seções abaixo mantêm a medição de 2026-11-24/25 como registro; onde ela cit
 **Atualização de 2026-12-02 (medida):** o `Cargo.toml` declara **9** alvos `[[test]]`; a matriz tem **7**
 alvos, dos quais **6 têm arquivo e rodam** — `sistema_sessoes` e `sistema_stack_caps` entraram com
 `WYDDB-031`/`WYDDB-032`, verdes no PG 17 local (4/4 e 6/6). Só `contrato_catalogo` segue sem arquivo. A
-matriz está **25 de 39** (`tests/specs/capacidades.md` §7); `CAP-01` segue vermelho pelas seis versões
+matriz está **26 de 39** (`tests/specs/capacidades.md` §7); `CAP-01` segue vermelho pelas seis versões
 ausentes.
 
 **Atualização de 2026-12-01 (decisão):** a `Q-SEED-5` foi decidida em **A — blocos contíguos,
@@ -367,7 +367,7 @@ dependem só de `B1-0016-C`; `B1-0020-C` depende de `B1-0017-C`. Nenhuma tarefa 
 | Fato | Quando deixa de valer | Onde atualizar |
 |---|---|---|
 | 6 datasets `bloqueada` | a primeira medição chegar | `migrations-checklist.md` §3; §4 deste arquivo |
-| 14 de 39 capacidades sem execução (25 cobertas, 2026-12-02) | os alvos restantes rodarem (ou `CAP-39` fechar) | `tests/specs/capacidades.md`; §1 deste arquivo |
+| 13 de 39 capacidades sem execução (26 cobertas, 2026-12-02) | os alvos restantes rodarem (ou `CAP-39` fechar) | `tests/specs/capacidades.md`; §1 deste arquivo |
 | **104** atos de aceite | qualquer página de `docs/` — ou o rascunho `0020` — virar `aceito` | §1 deste arquivo; `proposta-decisoes-m33.md` §2 |
 | 16 de 109 tabelas | `Q-BLK-15` = A ou B for executada | `rastreabilidade.md` §3.2 |
 | Seis seeds em três blocos, sem aplicação parcial | a primeira medição chegar e o bloco 3 fechar | `Q-SEED-5`; `migrations-checklist.md` §2 |

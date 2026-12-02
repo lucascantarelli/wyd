@@ -2,7 +2,8 @@
 //!
 //! Prova as operações de `repo/` e `transfer/save.rs`: leitura escopada à conta, CAS de versão,
 //! lote tudo-ou-nada, grant idempotente, dreno da fila com falha sem efeito, e o flush de shutdown.
-//! O resto de `sistema_pg` fala `psql` (o schema); estes casos falam `sqlx` (a porta).
+//! O resto de `sistema_pg` fala `psql` (o schema); estes casos falam `sqlx` (a porta). Também mede
+//! `CAP-39` executando o binário `wyd-db-boot` como processo novo.
 //!
 //! Exige `WYD_DB_TEST_DSN` (ou `WYD_DB_TEST_URL`) apontando para a base já migrada. Os testes são
 //! serializados no próprio binário (`SERIAL`), porque o dreno lê a fila inteira e um cenário paralelo
@@ -700,4 +701,63 @@ fn cap38_p95_da_leitura_de_personagem() {
              volume=1_conta_1_personagem ambiente=PG17_container_wyd-repo-pg"
         );
     });
+}
+
+/// Extrai o `boot_us` da linha JSON da sonda, sem depender de crate de JSON no alvo.
+fn boot_us(linha: &str) -> u64 {
+    linha
+        .split("\"boot_us\":")
+        .nth(1)
+        .and_then(|resto| resto.split(|c: char| !c.is_ascii_digit()).next())
+        .and_then(|digitos| digitos.parse().ok())
+        .unwrap_or_else(|| panic!("linha da sonda sem boot_us: {linha}"))
+}
+
+/// `CAP-39` (`RNF-DB-005`): boot do processo `wyd-db` até a primeira conexão **do pool**.
+///
+/// A âncora é a sonda `crates/wyd-db/src/bin/wyd-db-boot.rs`: `t0` na primeira instrução de `main`
+/// e `t1` no primeiro `acquire()` bem-sucedido de um `PgPool` aberto com `connect_lazy` — a conexão
+/// de verdade acontece dentro da janela medida. Cada execução é um processo novo, como o boot real.
+/// A prova é a medição existir, datada e repetida; o cenário **não** afirma prazo (`RNF-DB-005` não
+/// tem teto aprovado).
+#[test]
+fn cap39_tempo_de_boot_ate_a_primeira_conexao_do_pool() {
+    let dsn = pg_teste::dsn_sqlx();
+    const EXECUCOES: usize = 5;
+    let mut micros = Vec::with_capacity(EXECUCOES);
+    let mut servidor = String::new();
+    for _ in 0..EXECUCOES {
+        let saida = std::process::Command::new(env!("CARGO_BIN_EXE_wyd-db-boot"))
+            .env("WYD_DB_BOOT_DSN", &dsn)
+            .output()
+            .expect("a sonda de boot executou");
+        assert!(
+            saida.status.success(),
+            "sonda saiu com {}: {}",
+            saida.status,
+            String::from_utf8_lossy(&saida.stderr)
+        );
+        let linha = String::from_utf8(saida.stdout).expect("saída da sonda em UTF-8");
+        assert!(
+            linha.contains("\"marco\":\"primeira_conexao_do_pool\""),
+            "marco ausente na linha da sonda: {linha}"
+        );
+        let medida = boot_us(&linha);
+        assert!(medida > 0, "boot medido em 0 us: a sonda não mediu nada");
+        if servidor.is_empty() {
+            servidor = linha
+                .split("\"servidor\":\"")
+                .nth(1)
+                .and_then(|resto| resto.split('"').next())
+                .unwrap_or("desconhecido")
+                .to_owned();
+        }
+        micros.push(medida);
+    }
+    micros.sort_unstable();
+    let p50 = micros[EXECUCOES / 2];
+    println!(
+        "CAP-39 boot_us={micros:?} p50={p50} execucoes={EXECUCOES} \
+         marco=primeira_conexao_do_pool servidor={servidor} ambiente=PG17_container_wyd-repo-pg"
+    );
 }
