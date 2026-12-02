@@ -6,7 +6,7 @@
 > Base: `fases.md`; `wyd-db-1.0.0.md` §6.10; `D-7` aprovada em 2026-11-22
 > Revisado em: 2026-11-22
 
-**Estado:** proposto (2026-11-22)
+**Estado:** aceito (2026-12-02)
 
 **Gate de verificação:** comandos do `## DoD` desta página + `make gate` na raiz; o PR só fecha com os dois verdes.
 
@@ -23,10 +23,10 @@ Criar o alvo `contrato_migrations` com fixture boa e ruim, lendo a série como t
 
 ## DoD
 
-- [ ] Fixture boa passa; cada uma das sete invariantes tem uma fixture ruim que falha.
-- [ ] O teste não abre conexão nem usa `sqlx`.
-- [ ] A mensagem de falha nomeia o arquivo e a regra.
-- [ ] O alvo é declarado no `Cargo.toml` e roda com `cargo test -p wyd-db --test contrato_migrations`.
+- [x] Fixture boa passa; cada uma das sete invariantes tem uma fixture ruim que falha.
+- [x] O teste não abre conexão nem usa `sqlx`.
+- [x] A mensagem de falha nomeia o arquivo e a regra.
+- [x] O alvo é declarado no `Cargo.toml` e roda com `cargo test -p wyd-db --test contrato_migrations`.
 
 ## Fora de escopo
 
@@ -54,4 +54,10 @@ A lista fechada e a distinção entre skill em disco e cloud estão em
 
 ## Evidência ao fechar
 
-Saída do alvo e fixtures versionadas.
+`V` **`cargo test -p wyd-db --test contrato_migrations`: 9 passed; 0 failed** (2026-12-02), sem abrir
+conexão e sem `sqlx`. A fixture boa passa em `serie_valida_passa_nos_sete_invariantes`; cada invariante
+tem caso ruim nomeado: `cap01_furo_reprova`, `cap02_down_incompleto_reprova`,
+`cap03_fk_futura_reprova`, `cap04_seed_antes_da_tabela_reprova`,
+`cap05_seed_em_arquivo_de_ddl_reprova`, `cap06_constraint_anonima_reprova` e
+`cap07_tipo_proibido_reprova`. `Defeito` em `tests/contrato/contrato_migrations.rs` carrega arquivo e
+linha, e o alvo está em `Cargo.toml` (`[[test]] name = "contrato_migrations"`).

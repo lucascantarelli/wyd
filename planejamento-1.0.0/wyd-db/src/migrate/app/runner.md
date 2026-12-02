@@ -4,7 +4,8 @@
 > Base: `src/migrate/spec.md` §3, §5, §6, §7, §8 e §11
 > Revisado em: 2026-11-18
 
-**Estado:** aceito (2026-11-24) — arquivo inexistente; especificação a implementar.
+**Estado:** aceito (2026-11-24); implementado em `crates/wyd-db/src/migrate/app/runner.rs` e
+`log.rs` em 2026-12-02 (`WYDDB-022`–`WYDDB-025`), com `runner_pg` real no CI.
 
 # `src/migrate/app/runner.rs` — o fluxo
 
@@ -22,11 +23,19 @@ use crate::migrate::migration::plan::{plan, Drift};
 use crate::migrate::migration::set::MigrationSet;
 use crate::migrate::port::{Ledger, LockError, Source, MigrationExecutor, AdvisoryLock};
 use crate::migrate::{Command, DownTo, Report};
+use crate::migrate::app::log::{Log, SemLog};
 
 pub async fn run<B, S>(cmd: Command, backend: &B, source: &S) -> Result<Report, MigrateError>;
+pub async fn run_com<B, S, L>(
+    cmd: Command,
+    backend: &B,
+    source: &S,
+    log: &L,
+) -> Result<Report, MigrateError>
+where L: Log + ?Sized;
 ```
 
-Assinatura idêntica à da fachada: `migrate::run` só delega.
+`run` delega para `run_com` com [`SemLog`]; a fachada expõe as duas. Nenhuma formatação mora aqui.
 
 ## 3. Sequência (fonte única)
 
@@ -40,7 +49,7 @@ Assinatura idêntica à da fachada: `migrate::run` só delega.
 6. Apply/Down: backend.acquire(cfg_timeout)?     → LockBusy (3)
 7. backend.prepare()?                            → Ledger (2)
 8. p = plan(&set, &backend.applied().await?)     → Plan; Drift bloqueia antes do `begin`
-9. executa conforme o comando                    → Sql { version } (5)
+9. executa conforme o comando                    → Sql { version, slug } (5)
 ```
 
 O código de saída é decisão de `error.rs` (§3 daquela página); o runner só escolhe a variante.
@@ -57,7 +66,8 @@ Detalhes que o implementador não pode improvisar:
 | `down` | cada arquivo: `begin` → `run(down)` → `forget(version)` → `commit` |
 | `down` sem arquivo | versão no ledger sem `.sql` → `Plan::Drift(MissingFile)` e nada é desfeito |
 | `status` | não escreve; `check` acrescenta `Err(Drift)` quando `Plan::Drift`; ledger ausente é lido como vazio, então banco virgem mostra todas pendentes (nunca `Shape` por ausência) |
-| `Report` | `applied` = versões aplicadas/desfeitas nesta execução; `skipped` = já aplicadas; `pending` = restantes após a execução; `findings` = drifts |
+| `Report` | `applied` = versões aplicadas/desfeitas nesta execução; `skipped` = já aplicadas; `pending` = restantes após a execução; `findings` = drifts; `elapsed` = tempo total; `lock_wait` = espera pelo lock (`None` em `status`/`--dry-run`); `drift_counts()` conta por `DriftKind` |
+| `Log` | um evento `arquivo(version, slug, elapsed)` por arquivo commitado, `erro(version, slug)` antes do `return` e um `resumo(Resumo)` no sucesso; nenhum evento carrega SQL, DSN ou PII |
 
 ## 4. Erros
 
@@ -72,28 +82,31 @@ para pendurar em `Sql`:
 
 ## 5. Dependências (camada)
 
-`migration`, `port`, `error`, `config` (constantes). Proibido: `adapter`, `sqlx`, `std::fs`, `std::env`,
-`std::time::Instant` (o tempo do lock vem da config).
+`migration`, `port`, `error`, `config` (constantes). Proibido: `adapter`, `sqlx`, `std::fs`, `std::env`.
+`std::time::Instant` é permitido **só** para medir `elapsed`/`lock_wait`; o runner não formata nem escreve.
 
 ## 6. Testes (contrato, portas falsas)
 
-| Teste | O que prova |
+| Teste (nome real) | O que prova |
 |---|---|
-| `preflight_rejects_wrong_role` | `current_user = "postgres"` → `WrongRole`, sem chamar `prepare` |
-| `allow_superuser_bypasses_role` | porta com `allows_superuser() == true` → segue |
-| `apply_stops_at_first_error` | erro no 2º arquivo: 2º não commitado, 3º não tentado |
-| `apply_is_noop_when_up_to_date` | ledger completo → `applied` vazio, `skipped == 3` |
-| `dry_run_does_not_lock` | `FakeLock` conta chamadas: zero |
-| `status_on_virgin_db_reports_all_pending` | ledger vazio, 3 arquivos → `pending == 3`, `applied` vazio, sem `prepare` |
-| `source_error_is_not_set_invalid` | diretório ausente → `MigrateError::Source`, nunca `SetInvalid` |
-| `dry_run_on_virgin_db_creates_nothing` | `FakeExecutor` conta `prepare`: zero, e o `Report` lista as 3 |
-| `drift_blocks_apply` | `Plan::Drift` → erro, nenhum `begin` |
-| `down_reverse_order` | `down --to 1` chama `2, 3` em ordem decrescente |
-| `down_empty_removes_all` | `DownTo::Empty` desfaz tudo e ledger fica vazio |
-| `status_check_exits_4` | `Drift` → `Err(Drift)` |
+| `wrong_role_and_busy_lock_are_rejected_before_work` | papel errado → `WrongRole` sem `prepare`; lock ocupado → `LockBusy` código 3, sem `begin` |
+| `failure_stops_at_first_error_and_keeps_previous_commit` | erro no 2º arquivo: 1º commitado, 3º não tentado |
+| `apply_is_noop_when_up_to_date` | ledger completo → `applied` vazio, `skipped == 2` |
+| `dry_run_lists_plan_without_lock_or_prepare` | `--dry-run` não pega lock, não prepara, não escreve |
+| `status_on_virgin_db_lists_all_pending_without_prepare` | ledger vazio → `pending == 2`, `applied` vazio, sem `prepare` |
+| `status_check_fails_with_drift_but_does_not_prepare` | drift + `check` → `Drift` código 4, sem `prepare` |
+| `drift_blocks_apply_before_any_begin` | `Plan::Drift` → erro, nenhum `begin` |
+| `apply_executes_only_pending_in_ascending_order` | só as pendentes, em ordem crescente |
+| `down_reverse_order_and_empty` / `down_to_empty_removes_every_applied_row_in_reverse_order` | `down` desce na ordem inversa e zera o ledger |
+| `log_emite_um_evento_por_arquivo_e_um_resumo_final` | um evento por arquivo + um resumo, sem SQL/DSN/senha |
+| `log_de_erro_usa_o_mesmo_identificador_do_display` | erro e log carregam a mesma versão/slug |
+| `status_nao_espera_lock_e_conta_drift_por_tipo` | `DriftCounts` por tipo e `lock_wait` ausente no `status` |
+| `status_e_apply_calculam_o_mesmo_drift` | `status` e `apply` usam o mesmo `plan` |
 
 ## 7. Pronto quando
 
 - a sequência de §3 aparece **só** aqui (nem no `mod.rs`, nem no adapter);
 - `run` é genérico nas portas e não menciona `PgAdapter`;
-- cada ramo de `Command` tem teste de contrato, inclusive `DownTo::Empty`.
+- cada ramo de `Command` tem teste de contrato, inclusive `DownTo::Empty`;
+- todo sucesso emite exatamente um `resumo`, e todo arquivo commitado emite um `arquivo`;
+- `runner_pg` prova o caminho real contra PostgreSQL 17, incluindo `lock_wait` e `slug` no erro.

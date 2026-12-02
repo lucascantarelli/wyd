@@ -303,6 +303,11 @@ recebem `Command` mais as portas e devolvem `Result<Report, MigrateError>`.
 
 `verify` não existe como comando: era `status` com outro código de saída. Uma pergunta, um cálculo.
 
+O `Report` devolvido carrega `applied`, `skipped`, `pending`, `findings`, `elapsed` e `lock_wait`
+(`WYDDB-022`/`WYDDB-025`, 2026-12-02); `drift_counts()` deriva a contagem por `DriftKind` do próprio
+`findings`, e `status` e `apply` usam o mesmo `plan`. Nenhum comando formata: quem observa recebe eventos
+por `app::log::Log` (`run_com`) e o binário decide o texto.
+
 `status` e `apply --dry-run` **não** chamam `prepare`: não criam o ledger e leem a série inteira como
 pendente quando a tabela ainda não existe (§3). Criar tabela em comando que promete "não escreve"
 quebraria a coluna `Escreve` da tabela acima.

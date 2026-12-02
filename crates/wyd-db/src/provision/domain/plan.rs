@@ -53,6 +53,17 @@ pub struct Drift {
     pub kind: DriftKind,
 }
 
+impl Drift {
+    /// Monta o drift de `LOGIN`/`NOLOGIN`; usado pelo binário e pelos testes.
+    #[must_use]
+    pub fn login(role: &'static str, expected: bool, found: bool) -> Self {
+        Self {
+            role,
+            kind: DriftKind::Login { expected, found },
+        }
+    }
+}
+
 /// O que fazer com o cluster observado.
 #[non_exhaustive]
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -64,6 +75,12 @@ pub struct Plan {
 }
 
 impl Plan {
+    /// Monta um plano a partir das partes; usado por testes e pelo binário.
+    #[must_use]
+    pub fn new(steps: Vec<Step>, drifts: Vec<Drift>) -> Self {
+        Self { steps, drifts }
+    }
+
     /// `true` quando não há passo a executar.
     #[must_use]
     pub fn is_empty(&self) -> bool {

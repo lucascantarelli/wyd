@@ -2,7 +2,7 @@
 
 use crate::migrate::migration::plan::{Drift, DriftKind};
 use crate::migrate::migration::set::SetError;
-use crate::migrate::migration::version::Version;
+use crate::migrate::migration::version::{Slug, Version};
 use crate::migrate::port::ledger::LedgerError;
 use crate::migrate::port::source::SourceError;
 use crate::migrate::port::unit_of_work::SqlError;
@@ -52,6 +52,8 @@ pub enum MigrateError {
     Sql {
         /// Versão cujo SQL falhou.
         version: Version,
+        /// Slug do arquivo que falhou; é o mesmo identificador do log.
+        slug: Slug,
         /// Erro devolvido pelo executor.
         source: SqlError,
     },
@@ -109,7 +111,11 @@ impl fmt::Display for MigrateError {
                 Ok(())
             }
             Self::Ledger(source) => write!(f, "ledger: {source}"),
-            Self::Sql { version, source } => write!(f, "arquivo {version}: {source}"),
+            Self::Sql {
+                version,
+                slug,
+                source,
+            } => write!(f, "arquivo {version}_{slug}: {source}"),
         }
     }
 }
@@ -288,6 +294,7 @@ mod tests {
             }),
             MigrateError::Sql {
                 version: versao(3),
+                slug: Slug::new("tres").expect("slug"),
                 source: SqlError::Server {
                     sqlstate: Some("42P01".to_owned()),
                     message: "relation does not exist".to_owned(),
@@ -348,9 +355,10 @@ mod tests {
     }
 
     #[test]
-    fn sql_error_carries_version() {
+    fn sql_error_carries_version_and_slug() {
         let texto = MigrateError::Sql {
             version: versao(12),
+            slug: Slug::new("game_session").expect("slug"),
             source: SqlError::Server {
                 sqlstate: Some("42P01".to_owned()),
                 message: "relation does not exist".to_owned(),
@@ -358,9 +366,10 @@ mod tests {
         }
         .to_string();
         assert!(
-            texto.starts_with(&format!("arquivo {}", versao(12))),
+            texto.starts_with(&format!("arquivo {}_game_session", versao(12))),
             "{texto}"
         );
+        assert!(!texto.contains("CREATE TABLE"), "vazou SQL: {texto}");
     }
 
     #[test]

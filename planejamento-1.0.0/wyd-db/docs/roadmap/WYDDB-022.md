@@ -6,7 +6,7 @@
 > Base: `fases.md`; `wyd-db-1.0.0.md` §6.10; `D-7` aprovada em 2026-11-22
 > Revisado em: 2026-11-22
 
-**Estado:** proposto (2026-11-22)
+**Estado:** aceito (2026-12-02)
 
 **Gate de verificação:** comandos do `## DoD` desta página + `make gate` na raiz; o PR só fecha com os dois verdes.
 
@@ -23,10 +23,10 @@ Instrumentar `migration.apply` com `version`, `slug` e `elapsed_ms` e emitir o r
 
 ## DoD
 
-- [ ] Teste de log captura um span por arquivo e um resumo final.
-- [ ] O log não contém DSN, senha, SQL ou PII.
-- [ ] `Report` continua dado; a formatação é do binário.
-- [ ] O resumo inclui drift sem duplicar a lista.
+- [x] Teste de log captura um span por arquivo e um resumo final.
+- [x] O log não contém DSN, senha, SQL ou PII.
+- [x] `Report` continua dado; a formatação é do binário.
+- [x] O resumo inclui drift sem duplicar a lista.
 
 ## Fora de escopo
 
@@ -54,4 +54,12 @@ A lista fechada e a distinção entre skill em disco e cloud estão em
 
 ## Evidência ao fechar
 
-Teste de captura de log e página `src/migrate/app/runner.md`.
+`V` **testes, sem banco** (`cargo test -p wyd-db --lib`):
+`log_emite_um_evento_por_arquivo_e_um_resumo_final` (um evento por arquivo + um resumo),
+`log_de_erro_usa_o_mesmo_identificador_do_display` e `status_e_apply_calculam_o_mesmo_drift`.
+O resumo é `Resumo`/`DriftCounts` em `crates/wyd-db/src/migrate/app/log.rs`; `Report` continua dado e a
+formatação fica no binário. Página atualizada: `src/migrate/app/runner.md`.
+
+`V` **execução real, PostgreSQL 17.12** (2026-12-02, container descartável): `runner_pg` **7 passed;
+0 failed**, incluindo `cap37_segunda_execucao_espera_no_advisory_lock`, que confere `lock_wait` no
+`Report`.

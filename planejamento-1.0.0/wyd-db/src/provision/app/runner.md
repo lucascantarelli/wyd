@@ -5,7 +5,8 @@
 > Revisado em: 2026-11-18
 **Arquivo implementado:** `src/provision/app/runner.rs` (`WYDDB-003`).
 
-**Estado:** aceito (2026-11-24); implementado em 2026-11-26 (`WYDDB-003`).
+**Estado:** aceito (2026-11-24); implementado em 2026-11-26 (`WYDDB-003`). O relatório do binário
+(`formatar_relatorio`/`formatar_drifts`) entrou em 2026-12-02 (`WYDDB-023`).
 
 # `src/provision/app/runner.rs` — o fluxo
 **Arquivo implementado:** `src/provision/app/runner.rs` (`WYDDB-003`).
@@ -52,6 +53,8 @@ Detalhes que não se improvisam:
 | `Apply` relê o cluster | entre dois `run` o estado mudou; reaproveitar `Plan` é aceitar estado velho |
 | `Apply` não chama a porta com plano vazio | evita `CREATE ROLE` desnecessário e log enganoso |
 | `Check` devolve `Report::Planned` em sucesso | o binário imprime o plano e sai `0` |
+| `Check` com drift devolve `ProvisionError::Drift` | o binário lista `drift: <papel> login esperado …, encontrado …` por papel e sai `4`; nunca imprime o script |
+| `Render` no relatório | confirma que o texto foi gerado, sem imprimir `CREATE ROLE`; o texto vai ao `stdout` só no comando `render` |
 | `Render` não abre conexão | `--check` de arquivo é 100% offline (spec §6) |
 | `steps` conta `Step`, não instrução SQL | 1 `CREATE ROLE` + 1 `GRANT` são 2 passos |
 | erro de porta propaga sem tradução | `ProvisionError::Catalog`/`Script` |
