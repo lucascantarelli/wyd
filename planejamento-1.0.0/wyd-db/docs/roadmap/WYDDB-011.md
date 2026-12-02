@@ -6,7 +6,7 @@
 > Base: `fases.md`; `wyd-db-1.0.0.md` §6.10; `D-7` aprovada em 2026-11-22
 > Revisado em: 2026-11-22
 
-**Estado:** proposto (2026-11-22)
+**Estado:** aceito (2026-12-02)
 
 **Gate de verificação:** comandos do `## DoD` desta página + `make gate` na raiz; o PR só fecha com os dois verdes.
 
@@ -23,10 +23,10 @@ Implementar `port/source.rs` (`Source`, `LoadedFile`) e `adapter/fs.rs` (`FsSour
 
 ## DoD
 
-- [ ] `FsSource` entrega os arquivos em ordem de versão e não monta SQL.
-- [ ] `FakeSource` no teste devolve a mesma forma e permite testar erro de leitura.
-- [ ] `app/` não menciona `std::fs`; `rg` confirma.
-- [ ] Teste cobre diretório ausente/ilegível como `SourceError`, não `MigrateError` genérico.
+- [x] `FsSource` entrega os arquivos em ordem de versão e não monta SQL.
+- [x] `FakeSource` no teste devolve a mesma forma e permite testar erro de leitura.
+- [x] `app/` não menciona `std::fs`; `rg` confirma.
+- [x] Teste cobre diretório ausente/ilegível como `SourceError`, não `MigrateError` genérico.
 
 ## Fora de escopo
 
@@ -54,4 +54,7 @@ A lista fechada e a distinção entre skill em disco e cloud estão em
 
 ## Evidência ao fechar
 
-Teste de `Source` com fixture e saída do `rg` de `std::fs` em `app/`.
+`FsSource` (`crates/wyd-db/src/migrate/adapter/fs.rs`) ordena por nome de arquivo e não monta SQL;
+testes `loads_only_sql_and_does_not_recurse`, `missing_dir_and_file_are_environment_errors` e
+`non_utf8_is_read_error` (2026-12-02). O dublê `StaticSource` fica em `migrate/app/runner.rs` e
+`grep -rn 'std::fs' crates/wyd-db/src/migrate/app crates/wyd-db/src/provision/app` não devolve nada.

@@ -6,7 +6,7 @@
 > Base: `fases.md`; `wyd-db-1.0.0.md` §6.10; `D-7` aprovada em 2026-11-22
 > Revisado em: 2026-11-22
 
-**Estado:** proposto (2026-11-22)
+**Estado:** aceito (2026-12-02)
 
 **Gate de verificação:** comandos do `## DoD` desta página + `make gate` na raiz; o PR só fecha com os dois verdes.
 
@@ -23,10 +23,10 @@ Implementar `Ledger`, `MigrationExecutor` e `MigrationTxn` no adapter PostgreSQL
 
 ## DoD
 
-- [ ] Teste de contrato prova um commit por arquivo e rollback em falha.
-- [ ] `app/runner` só chama as portas; não contém SQL de controle.
-- [ ] Ledger com coluna a menos é recusado por forma, não tratado como vazio.
-- [ ] `record` e `run` usam a mesma transação.
+- [x] Teste de contrato prova um commit por arquivo e rollback em falha.
+- [x] `app/runner` só chama as portas; não contém SQL de controle.
+- [x] Ledger com coluna a menos é recusado por forma, não tratado como vazio.
+- [x] `record` e `run` usam a mesma transação.
 
 ## Fora de escopo
 
@@ -54,4 +54,7 @@ A lista fechada e a distinção entre skill em disco e cloud estão em
 
 ## Evidência ao fechar
 
-Teste de contrato com `FakeExecutor` e teste de integração do adapter quando o banco existir.
+`PgAdapter` implementa `Ledger` e `MigrationExecutor` (`migrate/adapter/pg.rs`); os testes de sistema
+`apply_grava_ledger_real_e_idempotente` e `arquivo_que_falha_nao_commita_parcial` (alvo `runner_pg`)
+provam um commit por arquivo e rollback, e `validate_ledger_shape` recusa ledger com coluna a menos
+(2026-12-02). `grep -rn 'sqlx::' crates/wyd-db/src/migrate/app` não devolve nada.
