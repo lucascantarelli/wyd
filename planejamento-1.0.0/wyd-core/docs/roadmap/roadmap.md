@@ -4,7 +4,8 @@
 > Base: `docs/specs/requisitos.md`; `docs/arquitetura/componentes.md`; `wyd-portal/docs/roadmap/roadmap.md` (molde, não conteúdo)
 > Revisado em: 2026-11-25
 
-**Estado:** proposto (2026-11-25). F0 concluída em 2026-12-01; F1–F4 não iniciadas.
+**Estado:** proposto (2026-11-25). F0 aceita em 2026-12-01 e F1 aceita em 2026-12-02; F2–F4 não
+iniciadas.
 
 ## 1. Regras do fatiamento
 
@@ -19,13 +20,13 @@ Fase, requisitos, dependência, entregável, DoD e fora de escopo de cada fatia 
 página da issue**; esta página cita o link e não repete. A ordem abaixo é a do roadmap, e a prova
 de término é o `## DoD` da página citada.
 
-| Ordem | Fatia | Página (detalhe e §Skills) |
-|---:|---|---|
-| 1 | F0 — Fundação do crate | [`WYDCORE-F0`](WYDCORE-F0.md) §Skills |
-| 2 | F1 — Tick e ECS | [`WYDCORE-F1`](WYDCORE-F1.md) §Skills |
-| 3 | F2 — Combate | [`WYDCORE-F2`](WYDCORE-F2.md) §Skills |
-| 4 | F3 — IA e capacidades | [`WYDCORE-F3`](WYDCORE-F3.md) §Skills |
-| 5 | F4 — Suíte e anti-skip | [`WYDCORE-F4`](WYDCORE-F4.md) §Skills |
+| Ordem | Fatia | Página (detalhe e §Skills) | Estado em 2026-12-02 |
+|---:|---|---|---|
+| 1 | F0 — Fundação do crate | [`WYDCORE-F0`](WYDCORE-F0.md) §Skills | aceita |
+| 2 | F1 — Tick e ECS | [`WYDCORE-F1`](WYDCORE-F1.md) §Skills | concluída (`aceito` em 2026-12-02) |
+| 3 | F2 — Combate | [`WYDCORE-F2`](WYDCORE-F2.md) §Skills | não iniciada (fórmula do `sim`) |
+| 4 | F3 — IA e capacidades | [`WYDCORE-F3`](WYDCORE-F3.md) §Skills | não iniciada |
+| 5 | F4 — Suíte e anti-skip | [`WYDCORE-F4`](WYDCORE-F4.md) §Skills | não iniciada |
 
 ## 3. Ordem e dependências
 

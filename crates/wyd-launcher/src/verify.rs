@@ -116,6 +116,14 @@ fn hex(bytes: &[u8]) -> String {
     saida
 }
 
+/// `sha256` de `bytes` em 64 dígitos hexadecimais minúsculos.
+///
+/// Público porque é o mesmo cálculo que a aplicação do patch (`RF-LCH-003`) confere antes
+/// de escrever, e o consumidor não deve reimplementar o formato.
+pub fn sha256_hex(bytes: &[u8]) -> String {
+    hex(&Sha256::digest(bytes))
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
