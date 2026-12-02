@@ -182,7 +182,10 @@ impl ConnectError {
 }
 
 /// Substitui cada token de DSN por um marcador, preservando o resto do texto.
-fn redigir_dsn(texto: &str) -> String {
+///
+/// É o ponto único de redação do crate: adapters que recebem mensagem de driver
+/// chamam esta função antes de guardar o detalhe.
+pub(crate) fn redigir_dsn(texto: &str) -> String {
     let mut saida = String::with_capacity(texto.len());
     let mut resto = texto;
     while let Some(pos) = resto.find("://") {

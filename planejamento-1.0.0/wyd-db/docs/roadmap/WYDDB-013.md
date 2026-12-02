@@ -6,7 +6,7 @@
 > Base: `fases.md`; `wyd-db-1.0.0.md` §6.10; `D-7` aprovada em 2026-11-22
 > Revisado em: 2026-11-22
 
-**Estado:** proposto (2026-11-22)
+**Estado:** aceito (2026-12-02)
 
 **Gate de verificação:** comandos do `## DoD` desta página + `make gate` na raiz; o PR só fecha com os dois verdes.
 
@@ -23,10 +23,10 @@ Implementar `AdvisoryLock` com `pg_advisory_lock`, chave `MIGRATION_LOCK_KEY`, c
 
 ## DoD
 
-- [ ] Teste com duas conexões prova que a segunda espera e falha com `LockBusy` no timeout.
-- [ ] O lock não é `xact` e não expõe `unlock`.
-- [ ] A conexão do lock é separada da conexão de aplicação.
-- [ ] O código 3 é o único para lock ocupado.
+- [x] Teste com duas conexões prova que a segunda espera e falha com `LockBusy` no timeout.
+- [x] O lock não é `xact` e não expõe `unlock`.
+- [x] A conexão do lock é separada da conexão de aplicação.
+- [x] O código 3 é o único para lock ocupado.
 
 ## Fora de escopo
 
@@ -54,4 +54,8 @@ A lista fechada e a distinção entre skill em disco e cloud estão em
 
 ## Evidência ao fechar
 
-Teste de concorrência contra PG17 e teste unitário de timeout.
+`PgAdapter` usa `lock_pool` dedicado e `pg_advisory_lock` (não `xact`), com `MIGRATION_LOCK_KEY`
+(`migrate/port/lock.rs`). Provas: `cap37_segunda_execucao_espera_no_advisory_lock` e
+`dois_processos_o_segundo_espera_no_lock_e_termina_sem_aplicar` no alvo `runner_pg`, e
+`wrong_role_and_busy_lock_are_rejected_before_work` em `migrate/app/runner.rs`, que confere
+`exit_code() == 3` (2026-12-02).

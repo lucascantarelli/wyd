@@ -4,6 +4,7 @@
 //! O adapter PostgreSQL entra em `WYDDB-015`; o golden e o CLI ficam fora desta
 //! fachada.
 
+pub mod adapter;
 pub mod app;
 pub mod domain;
 pub mod error;

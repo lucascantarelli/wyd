@@ -6,7 +6,7 @@
 > Base: `fases.md`; `wyd-db-1.0.0.md` §6.10; `D-7` aprovada em 2026-11-22
 > Revisado em: 2026-11-22
 
-**Estado:** proposto (2026-11-22)
+**Estado:** aceito (2026-12-02)
 
 **Gate de verificação:** comandos do `## DoD` desta página + `make gate` na raiz; o PR só fecha com os dois verdes.
 
@@ -23,10 +23,10 @@ Implementar `app/runner.rs` com a ordem `preflight → lock → prepare → plan
 
 ## DoD
 
-- [ ] Teste com portas falsas registra a ordem das chamadas.
-- [ ] `status` e `apply --dry-run` não chamam `prepare` nem pegam lock.
-- [ ] `down` executa em ordem inversa e não chama `apply`.
-- [ ] O primeiro erro interrompe a série; nenhum arquivo seguinte é tentado.
+- [x] Teste com portas falsas registra a ordem das chamadas.
+- [x] `status` e `apply --dry-run` não chamam `prepare` nem pegam lock.
+- [x] `down` executa em ordem inversa e não chama `apply`.
+- [x] O primeiro erro interrompe a série; nenhum arquivo seguinte é tentado.
 
 ## Fora de escopo
 
@@ -54,4 +54,7 @@ A lista fechada e a distinção entre skill em disco e cloud estão em
 
 ## Evidência ao fechar
 
-Teste de ordem com portas falsas e página `src/migrate/app/runner.md`.
+Testes com portas falsas em `crates/wyd-db/src/migrate/app/runner.rs`:
+`status_on_virgin_db_lists_all_pending_without_prepare`, `dry_run_lists_plan_without_lock_or_prepare`,
+`down_reverse_order_and_empty` e `failure_stops_at_first_error_and_keeps_previous_commit` (2026-12-02).
+A ordem `preflight → lock → prepare → plan` está no `run` do mesmo arquivo.

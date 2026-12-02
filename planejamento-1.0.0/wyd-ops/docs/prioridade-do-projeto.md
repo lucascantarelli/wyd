@@ -26,19 +26,19 @@ não é decisão desta página: fica na lista de decisões do dono em §0.1 e na
 **Foco aprovado em 2026-11-24 (D-01 = A): frente A — finalizar o `wyd-db`. A leva `migrations/` executou 28 `.sql` do zero, 13 cenários verdes e teve as 27 páginas aceitas (D-03 = A).**
 
 O `wyd-db` tem **24** células pendentes (todas `Teste`; as 40 `Issue` estão vinculadas) em `rastreabilidade.md` §1, **19** das **39**
-capacidades sem execução (`capacidades.md` §7) e **134** atos de aceite, **137** em `docs/` e **1** em `migrations/` (`pendencias` §1):
+capacidades sem execução (`capacidades.md` §7) e **130** atos de aceite, **137** em `docs/` e **1** em `migrations/` (`pendencias` §1):
 as **27** páginas de `migrations/` foram aceitas em 2026-11-24, e a pasta está com **28 de 28**. Já rodaram
 **20** capacidades (`CAP-24`–`CAP-37` em `sistema_pg`/`runner_pg` e `CAP-02`–`CAP-07` em `contrato_migrations`,
 2026-11-27) e a matriz está **20 de 39**.
 
-Por que A: os **134** atos não esperam terceiro — são revisão e aceite; os **7** itens travados por terceiro
+Por que A: os **130** atos não esperam terceiro — são revisão e aceite; os **7** itens travados por terceiro
 (**6** seeds e `CAP-08`) ficam fora deles, e as **2** `Q-BLK` (`20`, `22`) foram respondidas em A em 2026-11-24. B fecha
 **0** bloqueio do piloto e libera **48** `RF` (`admin` 15 + `portal` 33) e **1** plano diretor; C fecha **3**
 células e **0** das **9** linhas sem página; D fecha **1** página e **1** harness, ambos dentro do caminho de A
 (§3). A pergunta de foco está em §0.1 (D-01).
 
 **Recomendação única: manter A.** É a única frente que fecha item do piloto sem terceiro: **24** células pendentes
-e **134** atos, com **40** issues vinculadas. O **ato 2** (`migrations/serie-e-regras.md`) e o **ato 3**
+e **130** atos, com **40** issues vinculadas. O **ato 2** (`migrations/serie-e-regras.md`) e o **ato 3**
 (runner `src/migrate` + `MigrateConfig`, com **D-02** respondida em B) foram **concluídos em 2026-11-25**
 no escopo de lib/fakes; a próxima fatia é o **ato 4** (`CAP-38`–`CAP-39`, cobertura **20 → 22 de 39**),
 depois o **ato 5** (**40** issues + **136** atos de `docs/`); o **ato 6** (seeds/captura) espera terceiro.
@@ -71,7 +71,7 @@ finalizar o `wyd-db`; D-05 permanece aprovada e não é reaberta. **Ato 2 e ato 
 
 **Aprovada em 2026-11-24 (A):** o foco é finalizar o `wyd-db`; a ordem dos atos está em §0.2.
 
-**Bloqueado hoje:** **134** atos de aceite, **24** células `teste` pendentes (as **40** `issue` estão vinculadas), **35**
+**Bloqueado hoje:** **130** atos de aceite, **24** células `teste` pendentes (as **40** `issue` estão vinculadas), **35**
 `WYDDB` abertas (5 fechadas: #82, #83, #84, #86 e #111) e **19** capacidades sem execução (**20 de 39**); as **2**
 `Q-BLK` (`20`, `22`) foram respondidas em A em 2026-11-24. A alternativa B tem **48** `RF` (15 `admin` + 33 `portal`), **10** sistemas sem
 `RF`, **12** planos e **1** plano diretor ausente (`wyd-ops`); a C tem **3** células `teste`, **9** linhas
@@ -260,7 +260,7 @@ turno. Os passos 1–3 estão concluídos (o 3 em lib/fakes); os passos 4–5 s�
 **Por que o passo 1 vem antes do passo 5, que fecha mais itens:** o passo 5 depende de o DDL estar
 assinado e o runner existir; o passo 1 é o primeiro ato de **27** itens que não espera código; os **136** atos de `docs/` são a maior
 carga de revisão e entram depois para não abrir 137 páginas antes do runner. A ordem por
-“resolve mais bloqueios primeiro” é: **1** (27 atos da leva `migrations/`, custo de aceite), **5** (134 atos + 40 issues, custo
+“resolve mais bloqueios primeiro” é: **1** (27 atos da leva `migrations/`, custo de aceite), **5** (130 atos + 40 issues, custo
 de revisão), **4** (3 células, custo de código), **2–3** (1 página + 1 alvo, habilitam o runner). O passo
 0 não fecha item, mas sem ele nenhum dos outros começa. **Os passos 1–4 estão parcialmente feitos** — 1–3
 concluídos e `CAP-37` fechada —; o próximo é concluir o passo 4 com `CAP-38`–`CAP-39`, condicionado à
@@ -278,8 +278,8 @@ pré-requisito e o que **não** resolve.
 
 | Ordem | Frente | Pré-requisito que a destrava | O que resolve | O que não resolve |
 |---:|---|---|---|---|
-| **0** | **D-06** — escolher A/B/C/D | resposta do dono; dossiê §0.1 | **A:** 134 atos/64 células/40 issues; **B:** 9 crates/6 manifestos; **C:** 33 `RF`/10 `RNF`; **D:** 5/131 páginas | não executa nenhuma frente por si só |
-| **1** | **D-01 / `wyd-db`** — ato 2/3 concluídos → prova pelo runner/CAPs → 40 issues + 134 atos | **D-06 = A**; ato 2/3 feitos; `Q-SERIE-1` implementada; `Q-SEP-1` aplicada; série ainda bloqueada por seis versões ausentes | `CAP-37` + 40 issues e 134 atos ao fim | 6 seeds e `CAP-08` dependem de dado/terceiro |
+| **0** | **D-06** — escolher A/B/C/D | resposta do dono; dossiê §0.1 | **A:** 130 atos/64 células/40 issues; **B:** 9 crates/6 manifestos; **C:** 33 `RF`/10 `RNF`; **D:** 5/131 páginas | não executa nenhuma frente por si só |
+| **1** | **D-01 / `wyd-db`** — ato 2/3 concluídos → prova pelo runner/CAPs → 40 issues + 130 atos | **D-06 = A**; ato 2/3 feitos; `Q-SERIE-1` implementada; `Q-SEP-1` aplicada; série ainda bloqueada por seis versões ausentes | `CAP-37` + 40 issues e 130 atos ao fim | 6 seeds e `CAP-08` dependem de dado/terceiro |
 | **2** | **D-05 = A** — executar o plano de migração | **D-06 = B**; D-05 já aprovada | workspace, 1 lock, toolchain, Makefile, 6 comandos e digests; segundo crate destravado | **0** atos/issues; não fecha lacunas de captura |
 | **3** | **D-04 / `wyd-portal`** — árvore `src/`/`tests/` + plano de teste | **D-06 = C**; D-04 aprovada, sem D-05 | fecha o checklist do portal; 33 `RF`/10 `RNF` já existem | **0** atos/issues; não implementa o portal |
 | **4** | **D-04 / `wyd-protocol`** — `RF`, árvore, teste e roadmap | **D-06 = D**; captura `LPRT-03`/`LPRT-06`; código também espera D-05 e página `aceita` | planejamento do codec; depois destrava `net`/`core` | 5/131 páginas; 2 lacunas de captura |
@@ -300,7 +300,7 @@ A ordem abaixo é a de **resposta do dono**, não a de execução; as opções e
 
 | Ordem | Decisão | Recomendação | O que libera | Por que nesta posição |
 |---:|---|---|---|---|
-| **1** | **`D-06`** — frente depois de D-05 | **A** D-01/`wyd-db` | **134 atos**, **64 células** e **40 issues**; o DDL deixa de ser proposta para `portal`/`admin`/`server` | É a única opção que fecha itens já mapeados sem terceiro; B, C e D fecham **0 atos/issues** no curto prazo, então as demais decisões só fazem sentido depois desta. |
+| **1** | **`D-06`** — frente depois de D-05 | **A** D-01/`wyd-db` | **130 atos**, **64 células** e **40 issues**; o DDL deixa de ser proposta para `portal`/`admin`/`server` | É a única opção que fecha itens já mapeados sem terceiro; B, C e D fecham **0 atos/issues** no curto prazo, então as demais decisões só fazem sentido depois desta. |
 | **2** | **`Q-SEP-1`** — nomes das migrations | **A′** renomear os 28 para `_`, **decidida e aplicada em 2026-11-25** | os nomes parseiam; ainda faltam seis versões para a contiguidade | nada pendente: nenhum ledger fora do teste foi observado |
 | **3** | **`CAP-37` pelo `PgAdapter`** — lock e espera real no runner | **implementada em 2026-11-25:** `runner_pg` com fixture contígua, porta em `127.0.0.1` e `wyd_migrator` de teste | `CAP-37` fechada (7/7 em PG17, 2026-11-27) | a série materializada segue bloqueada por seis versões ausentes; a fixture prova o runner, não os checksums reais |
 
@@ -328,7 +328,7 @@ seria inflar o ranking.
 | linhas da matriz de rastreabilidade com página que **nomeia** o requisito | **31 de 40** (29 em `sistema-pg`, 1 em `sistema-sessoes`, 1 em `sistema-stack-caps`); **9** sem página e **4** sem `CAP-nn` na coluna `Teste` (`RF-DB-003`, `006`, `014` e `RNF-DB-001`); **3** células são `—` por regra | `docs/specs/rastreabilidade.md` §1, §1.1 e §3.4 |
 | páginas de `tests/` assinadas pelo dono | **13 de 13** `aceito` (2026-11-29); **0** `proposto` | `wyd-db/revisao-de-q-blk-21.md` §5 |
 | páginas de `migrations/` `aceito` | **29** (28 migrations + `0020-seed-world`), 2026-11-29 | `grep -l '^\*\*Estado:\*\* aceito' planejamento-1.0.0/wyd-db/migrations/*.md`; `pendencias` §6.6.31 |
-| atos de aceite pendentes no `wyd-db` | **134** (133 `docs/` + **0** `src/` + **1** `migrations/` + **0** `tests/`) | `pendencias-de-fechamento.md` §6.6.22.1, §6.6.27 e §6.6.31 |
+| atos de aceite pendentes no `wyd-db` | **130** (129 `docs/` + **0** `src/` + **1** `migrations/` + **0** `tests/`) | `pendencias-de-fechamento.md` §6.6.22.1, §6.6.27 e §6.6.31 |
 
 ## 3. As quatro frentes, com número e fonte
 
@@ -338,7 +338,7 @@ frente que deixa de esperar. Cada número cita a fonte; nenhum é estimado.
 
 | Frente | Bloqueios destravados | Lacunas fechadas | Planejamentos liberados | Disponível hoje | Custo | Fonte |
 |---|---|---|---|---|---|---|
-| **A — Finalizar o `wyd-db`** | **19** capacidades sem execução (**20 de 39** cobertas) + **35** `WYDDB` abertas (5 fechadas: #82, #83, #84, #86 e #111), todas vinculadas + **0** `Q-BLK` abertas | **24** células `Teste` (40 `Issue` vinculadas) e **134** atos (138 `docs/`); **0** lacuna aberta no sistema | o DDL deixa de ser proposta para `portal`/`admin`/`server` (contrato C4); as **40** `WYDDB` viram trabalho autorizado (5 já fechadas); **12** planos de B passam a citar tabela aceita | **sim** — os 134 atos não esperam terceiro | 27 aceites (feitos) + runner + 3 cenários + 40 issues + 134 atos | `rastreabilidade.md` §1; `capacidades.md` §7; `sistema-pg.md` §1.1; `pendencias` §1 e §6.6.31 |
+| **A — Finalizar o `wyd-db`** | **19** capacidades sem execução (**20 de 39** cobertas) + **35** `WYDDB` abertas (5 fechadas: #82, #83, #84, #86 e #111), todas vinculadas + **0** `Q-BLK` abertas | **24** células `Teste` (40 `Issue` vinculadas) e **130** atos (138 `docs/`); **0** lacuna aberta no sistema | o DDL deixa de ser proposta para `portal`/`admin`/`server` (contrato C4); as **40** `WYDDB` viram trabalho autorizado (5 já fechadas); **12** planos de B passam a citar tabela aceita | **sim** — os 130 atos não esperam terceiro | 27 aceites (feitos) + runner + 3 cenários + 40 issues + 130 atos | `rastreabilidade.md` §1; `capacidades.md` §7; `sistema-pg.md` §1.1; `pendencias` §1 e §6.6.31 |
 | **B — Expandir os outros sistemas** | **0** do piloto; **48** `RF` a numerar (`admin` 15 + `portal` 33) e **10** dos 12 sistemas sem `RF` | **0** do piloto — as **7** lacunas do projeto são de captura, não de redação | **12** planos, **1** plano diretor (`wyd-ops`) e **51** páginas publicadas de base | **parcial**: 10 sistemas andam sem terceiro; `protocol` e `client` não | 51 páginas + 10 sistemas + 1 plano diretor | §3 desta página; `grep -rhoE 'RF-[A-Z]+-[0-9]{3}'` por sistema; `lacunas.md` de cada sistema |
 | **C — Fechar a rastreabilidade** (as **4** linhas sem `CAP-nn` e as **9** sem página) | **3** células `Teste` (`RF-DB-003`, `006` e `014`, as três com página e sem `CAP-nn`); `RNF-DB-001` depende do gate de cobertura, não de cenário | **3 de 24** células; **0 das 9** linhas sem página (**2** são de `wyd-server`, **1** é gate de CI e **6** são gate de série) e **3** células `—` são regra | **0** — nenhum outro sistema depende de `CAP-nn` do banco | **sim** — 3 cenários; as páginas de `tests/` ficam fora do teto de 144 | 3 `CAP` + 3 cenários + 1 gate de cobertura | `rastreabilidade.md` §1 e §3.4; `capacidades.md` §7.1; `tests/index.md` |
 | **D — Definir regras e padrões pendentes** | **1** página (`migrations/serie-e-regras.md`, pré-requisito do ledger do runner) + **1** harness (`tests/common/`) para os **3** alvos sem arquivo | **1** página; `planos/metricas.md` fecha (escrita em 2026-11-29; o volume depende de `M20`) e os **3** `RNF` seguem sem limiar por decisão (`Q-BLK-24` = A), então **0** limiar novo | **0** fora do `wyd-db`; dentro, é a etapa 0 do runner de A | **sim** — 1 página + 1 harness | 1 página + `tests/common/` | `pendencias` §1 (seções de `migrations/` e `metricas`); `tests/index.md`; §6.6.29 (`M20`) |
@@ -360,12 +360,12 @@ terceiro só anda quando o terceiro entrega; o resto é execução.
 | **C — rastreabilidade** | **3** células `Teste` + **1** gate de cobertura | **0** | **0** — nada externo depende de `CAP-nn` do banco | **3** cenários + 1 gate |
 | **D — regras e padrões** | **1** página + **1** harness | **0** | **0** — é etapa 0 de A | **2** itens |
 
-Fontes: `pendencias` §6.6.22.1 (134 atos), §6.6.31 (as 2 `Q-BLK`), §6.6.23 e §6.6.28, §6.5.1 (`Q-FOCO-1` = D);
+Fontes: `pendencias` §6.6.22.1 (130 atos), §6.6.31 (as 2 `Q-BLK`), §6.6.23 e §6.6.28, §6.5.1 (`Q-FOCO-1` = D);
 `migrations-checklist.md` §2 (34 linhas: 28 `concluída` + 6 `bloqueada`); `tests/specs/capacidades.md` §3 e §7;
 `lacunas.md` §1 de `wyd-protocol`, `wyd-client`, `wyd-net` e `wyd-bots`; `grep -rhoE 'RF-[A-Z]+-[0-9]{3}'`
 por sistema.
 
-**O que a tabela diz:** os **134** atos do `wyd-db` não esperam terceiro — esperam revisão e aceite; o que
+**O que a tabela diz:** os **130** atos do `wyd-db` não esperam terceiro — esperam revisão e aceite; o que
 falta é a revisão das **137** páginas de `docs/`, porque as 27 de `migrations/` e as **2** `Q-BLK` foram
 fechadas em 2026-11-24. B tem trabalho, mas não fecha item do
 piloto; C tem 3 células executáveis e 7 itens (6 seeds + `CAP-08`) intocáveis; D é pré-requisito de A, não
@@ -392,7 +392,7 @@ hoje”.
 
 | Pos. | Frente | Itens fechados | Desbloqueio | Ganho por ato | Por que nesta posição |
 |---:|---|---:|---|---:|---|
-| **1** | **A — Finalizar o `wyd-db`** | **24** células `teste` (40 `issue` vinculadas) + **134** atos | série, `metricas`, crate, 40 issues | **1** aceite por ato; **1 de 5** alvos já executado | é a única frente cujos fechamentos estão **disponíveis hoje**, e a única que libera artefato executável (teste e migration são código, e código espera página `aceita`) |
+| **1** | **A — Finalizar o `wyd-db`** | **24** células `teste` (40 `issue` vinculadas) + **130** atos | série, `metricas`, crate, 40 issues | **1** aceite por ato; **1 de 5** alvos já executado | é a única frente cujos fechamentos estão **disponíveis hoje**, e a única que libera artefato executável (teste e migration são código, e código espera página `aceita`) |
 | **2** | **B — Expandir os outros sistemas** | **0** do piloto; **48** `RF` e **12** planos | 48 `RF`, 12 planos, 1 plano diretor | ~0 por ato do piloto (51 páginas de base) | não fecha bloqueio nenhum e não é pré-requisito de nada do piloto; anda em paralelo, não antes |
 | **3** | **C — Fechar a rastreabilidade** | **3 de 24** células | 0 outra frente | 1 célula por `CAP` + cenário | fecha pouco e não toca as **9** linhas sem página; o resto depende de gate ou de outro dono |
 | **4** | **D — Definir regras e padrões** | **1** página + **1** harness | 0 outra frente | 1 página + harness | é etapa 0 de A: executada sozinha, deixa A parado no mesmo lugar |
@@ -535,7 +535,7 @@ executada na mesma data — o dono revisou e assinou as 12 páginas, que estão 
 | Fato | Deixa de valer quando | Onde atualizar |
 |---|---|---|
 | **19** capacidades sem execução (20 de 39 cobertas, 2026-11-27) | os alvos restantes rodarem, ou `CAP-38`–`CAP-39` ganharem código | `tests/specs/capacidades.md` §7 e §2–§6 |
-| **134** atos de aceite | qualquer página de `docs/` — ou o rascunho `0020` — virar `aceito` | `pendencias` §6.6.31 |
+| **130** atos de aceite | qualquer página de `docs/` — ou o rascunho `0020` — virar `aceito` | `pendencias` §6.6.31 |
 | **28** páginas de `migrations/` `aceito` | uma página deixar de estar `aceito` | §5; `pendencias` §6.6.31 |
 | **D-02** = B (cobertura informativa; audit/deny bloqueantes) | uma checagem sair do `ci.yml` ou a política mudar | `docs/devops/index.md` §5; `docs/planos/estrategia-de-testes.md` §6; esta página §0.1 |
 | **D-04** = A (organização definida) | a auditoria de 2026-11-25 for revista | `../auditoria-de-organizacao.md`; esta página §0.1 |
