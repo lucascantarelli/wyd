@@ -6,7 +6,7 @@
 > Base: `fases.md`; `wyd-db-1.0.0.md` §6.10; `D-7` aprovada em 2026-11-22
 > Revisado em: 2026-11-22
 
-**Estado:** proposto (2026-11-22)
+**Estado:** aceito (2026-12-02)
 
 **Gate de verificação:** comandos do `## DoD` desta página + `make gate` na raiz; o PR só fecha com os dois verdes.
 
@@ -23,10 +23,10 @@ Implementar `Command`, `Plan`, `Step`, `Drift` e `Report` do provisionamento com
 
 ## DoD
 
-- [ ] `render` é determinístico e não contém senha.
-- [ ] `plan` separa `Apply` de `Drift` de `login`.
-- [ ] `check` não chama `render()` nem `Script`.
-- [ ] `Report::Rendered` carrega texto; o código de saída fica no binário.
+- [x] `render` é determinístico e não contém senha.
+- [x] `plan` separa `Apply` de `Drift` de `login`.
+- [x] `check` não chama `render()` nem `Script`.
+- [x] `Report::Rendered` carrega texto; o código de saída fica no binário.
 
 ## Fora de escopo
 
