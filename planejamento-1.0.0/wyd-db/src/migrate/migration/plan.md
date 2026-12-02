@@ -4,7 +4,7 @@
 > Base: `src/migrate/spec.md` §8 e §11
 > Revisado em: 2026-11-18
 
-**Estado:** aceito (2026-11-24) — arquivo inexistente; especificação a implementar.
+**Estado:** aceito (2026-12-02) — implementado em `crates/wyd-db/src/migrate/migration/plan.rs`; evidência em WYDDB-006.
 
 # `src/migrate/migration/plan.rs` — a decisão pura
 
