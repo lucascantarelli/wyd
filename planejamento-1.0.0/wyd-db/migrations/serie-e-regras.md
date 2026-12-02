@@ -9,15 +9,15 @@
 # Série 1.0.0 — ordem, ledger, idempotência e drift
 
 Esta é a nota transversal do **ato 2** do `wyd-db`. Ela reúne, numa leitura só, as quatro regras que
-amarram a série ao runner: **ordem**, **ledger**, **idempotência** e **drift**. Não é uma 35ª migration,
-não entra na contagem de 34 arquivos/109 tabelas e não é um ato de aceite de página numerada; por isso
+amarram a série ao runner: **ordem**, **ledger**, **idempotência** e **drift**. Não é uma migration numerada,
+não entra na contagem de 35 arquivos/109 tabelas e não é um ato de aceite de página numerada; por isso
 seu nome não começa por `NNNN`.
 
 A página não substitui os donos: a lista de arquivos e a numeração continuam sendo de
 `../plano-migrations.md` §3; o contrato de descoberta, ledger, checksum, transação e comandos continua
 sendo de `../src/migrate/spec.md`. Se esta nota divergir de qualquer um dos dois, vale o dono, e a
 divergência é defeito desta página. O runner foi implementado em **2026-11-25** (`crates/wyd-db/src/migrate/`) e o **ato 3** foi fechado
-no escopo de biblioteca/portas falsas; a série completa de 34 arquivos ainda **não foi materializada**
+no escopo de biblioteca/portas falsas; a série completa de 35 arquivos ainda **não foi materializada**
 (há 28 arquivos parciais) e `SCHEMA_VERSION` continua **53**. A verificação contra PostgreSQL 17 real e
 o boot ainda são o próximo ato; o registro exato está em §8 e em `../src/migrate/spec.md` §15.
 
@@ -346,7 +346,7 @@ autoriza alterar o desenho para "facilitar" o teste.
 ## 7. O que esta página não decide
 
 - **Não é a 35ª migration** e não entra em `migrations-checklist.md` §2, na contagem de 34 arquivos,
-  nos 109 tabelas ou nos 120 atos.
+  nos 109 tabelas ou nos 112 atos.
 - **Não é dona da ordem**: a lista canônica, a numeração e o escopo de cada arquivo são de
   `../plano-migrations.md` §3; aqui há uma leitura consolidada para o runner.
 - **Não é dona do contrato do runner**: assinaturas, variantes de erro, forma do ledger, checksum,
@@ -487,10 +487,10 @@ a série real só não roda no runner enquanto faltarem as seis versões (§7/§
 ## 10. Próxima frente recomendada
 
 O quadro canônico de foco é `../../wyd-ops/docs/prioridade-do-projeto.md` §0.1 (D-06). A recomendação
-única continua **A — D-01/`wyd-db`**: é a frente que fecha **24 células** e **120 atos** e autoriza
+única continua **A — D-01/`wyd-db`**: é a frente que fecha **24 células** e **112 atos** e autoriza
 **40 issues vinculadas**, sem depender de terceiro; B, C e D fecham **0 atos/issues** no curto prazo. Dentro dela,
 a próxima fatia executável é o **ato 4**, agora reduzido a **`CAP-38` e `CAP-39`** (**2 células
-`teste`**, **20 → 22 de 39**), seguida do **ato 5** (**40 issues + 120 atos**). `CAP-37` está fechada por
+`teste`**, **20 → 22 de 39**), seguida do **ato 5** (**40 issues + 112 atos**). `CAP-37` está fechada por
 `runner_pg` (7/7 em PG17, §9.2), e os nomes parseiam desde a renomeação de A′ (§9.1). O que resta para a
 série real rodar no runner é a **contiguidade** das seis versões (§9.1.1).
 

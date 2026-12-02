@@ -40,7 +40,8 @@ path = "tests/contrato/contrato_api_provision.rs"
 sha2 = "0.11.3"
 sqlx = { version = "0.9.1", default-features = false, features = ["runtime-tokio", "tls-rustls", "postgres"] }
 thiserror = "2.0.21"
-tokio = { version = "1.54.1", features = ["rt", "macros", "sync"] }
+# `time` entra com o flush de shutdown (`WYDDB-021`): o prazo do chamador precisa de `timeout`.
+tokio = { version = "1.54.1", features = ["rt", "macros", "sync", "time"] }
 
 [dev-dependencies]
 tempfile = "3.27.0"

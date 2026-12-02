@@ -9,10 +9,11 @@
 > o rascunho foi reduzido a histórico de requisitos.
 > **Medido no dia:** 53 migrations, 87 tabelas, 625 colunas, `SCHEMA_VERSION = 53`.
 
-Números deste plano são **planejados**: **34 arquivos e 109 tabelas** — 92 originais mais as 4 do
+Números deste plano são **planejados**: **35 arquivos e 109 tabelas** — 92 originais mais as 4 do
 adendo `0030`, a do adendo `0031`, a de `ops.idempotency_record` (`M30`) e as 11 do mercado (`M31`),
 ambas decididas em 2026-11-22; o `0032` não cria tabela, só concede `GRANT` ao papel `wyd_admin` (`M27`,
-decidida em 2026-11-21). O número real sai do catálogo
+decidida em 2026-11-21) e o `0035`, que emenda `game.character` com versão e posição
+(`WYDDB-017`, 2026-12-02). O número real sai do catálogo
 depois que a série existir — e **não é meta** (é consequência das decisões).
 
 ---
@@ -201,7 +202,7 @@ ferramenta** e o **critério de pronto** de §1.3, que é o aceite do PR quando 
   `);` sozinho no fim — o parser do catálogo depende disso e quebra alto fora desse estilo.
 - Sem `ALTER TABLE` no `up`; sem tabela partida entre arquivos; sem FK para arquivo posterior.
 - Seed em arquivo próprio, imediatamente depois do DDL do domínio (não no fim da série).
-- `SCHEMA_VERSION` acompanha o total de arquivos da série e muda **só na troca** (§6): **34**.
+- `SCHEMA_VERSION` acompanha o total de arquivos da série e muda **só na troca** (§6): **35**.
   Enquanto a série herdada é a que roda, a constante continua 53. `down` derruba **no mesmo arquivo** o
   que o `up` criou.
 - Arquivo aplicado é imutável: o runner compara arquivo e ledger e acusa drift (`src/migrate/spec.md`
@@ -216,7 +217,7 @@ entrega.
 
 ---
 
-## 3. A série (34 arquivos; 109 tabelas)
+## 3. A série (35 arquivos; 109 tabelas)
 **Sem arquivo no repositório:** `db/roles.sql`, `0016-seed-taxonomy.sql`, `0017-seed-item-catalog.sql`, `0018-seed-skill-catalog.sql`, `0020-seed-world.sql`, `0023-seed-rules.sql`, `0027-seed-quests-events.sql` — caminho planejado (ou nome do legado citado como referência); nenhum desses arquivos está versionado hoje.
 
 A contagem desta seção é **medida** (`M20`, fechada em 2026-11-18): dono único do número, nunca
@@ -266,8 +267,13 @@ pasta de planejamento — e não em `migrations/`, que guarda só página de mig
 | 32 | `0032_admin_grants.sql` | `game` + `ops` | `GRANT`s do papel `wyd_admin` (`M27`, decidida em 2026-11-21): `USAGE` nos dois schemas, `SELECT`/`INSERT`/`UPDATE` nas tabelas do C4, `character_item`/`character` da custódia e `INSERT` em `ops.audit_log` | — |
 | 33 | `0033_ops_idempotency.sql` | `ops` | `idempotency_record` — registro de idempotência do C4 do `wyd-admin` (`M30`, decidida em 2026-11-22) | 1 |
 | 34 | `0034_portal_market.sql` | `portal` + `game` | `market_wallet`, `market_ledger`, `market_fee_rule`, `market_listing`, `market_bid`, `market_transaction`, `market_review`, `market_reputation`, `market_notification`, `market_dispute` (dez em `portal`); `market_escrow` (uma em `game`) — mercado e armaria (`M31`, decidida em 2026-11-22) | 11 |
+| 35 | `0035_game_character_save.sql` | `game` | `version`, `pos_x`, `pos_y` e três `CHECK` em `game.character` — versão otimista e posição durável do save (`WYDDB-017`, 2026-12-02) | — |
 
-**Total: 34 arquivos, 109 tabelas** e 6 arquivos de seed.
+**Total: 35 arquivos, 109 tabelas** e 6 arquivos de seed.
+
+O `0035` é a **exceção registrada** à regra “sem `ALTER TABLE` no `up`” (`docs/specs/fluxos/carregamento-e-save.md`
+§Decisão): o save precisa de CAS na mesma linha do personagem, e editar `0006` depois de checksumado
+seria drift. Ele depende de `0006` e não muda a contagem de tabelas.
 
 O `0030` nasceu da decisão de 2026-11-20 no `wyd-portal` (`LAC-POR-02`/`LAC-POR-03`): quatro tabelas
 em `portal` para notícia, banner, guia e versão de launcher. Ele vem **depois** de `0029` porque não
@@ -279,7 +285,7 @@ O `0031` é o segundo adendo (2026-11-20) e fecha a última peça que o `wyd-por
 FK de saída e nenhuma view o lê, então entra no fim. O número **coincide** com o `0031` da série
 herdada, absorvido por `0001` (`wyd-db-1.0.0.md`): são séries distintas, e a nova é contígua por `B2`.
 
-**DDL já decidido:** **28 dos 34 arquivos** fecham inteiros hoje — 27 deles criam as **109 de 109
+**DDL já decidido:** **29 dos 35 arquivos** fecham inteiros hoje — 27 deles criam as **109 de 109
 tabelas** e o `0032` só concede privilégio —, com o texto
 completo em `ddl-confirmado.md`. Nome de tabela nesta lista **não** é DDL: dos 109 nomes, nenhum fica
 sem coluna desenhada e nenhum aguarda aprovação. Os seis restantes são seeds, bloqueados por dado de

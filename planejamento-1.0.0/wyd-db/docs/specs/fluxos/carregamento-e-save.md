@@ -2,23 +2,25 @@
 > Público: Desenvolvedor novo e arquitetura
 > Dono: equipe do `wyd-db`
 > Base: `guia-desenvolvedor/portas-e-contratos.md` §5; `migrations/0006_game_character.md` §4–§6; `migrations/0007_game_session.md` §6.2; `migrations/0009_game_inventory.md` §4; `docs/roadmap/WYDDB-017.md`; `../../arquitetura/fronteira-hot-cold.md` §3–§4
-> Revisado em: 2026-11-24
+> Revisado em: 2026-12-02
 
-**Estado:** proposto (2026-11-24)
+**Estado:** aceito (2026-12-02) — versão otimista e posição decididas em 2026-12-02 (opção A) e
+implementadas em `crates/wyd-db/src/repo/characters.rs`, `crates/wyd-db/src/transfer/save.rs` e na
+migration `0035_game_character_save.sql`.
 
 Carga e save são operações de **C4**, não de SQL solto: o core lê por `load_session` e
-`load_character`, altera estado em memória e grava somente por `commit(UnitOfWork)`. A parte de save em
-lote, porém, é **planejada** em `WYDDB-017` e pertence à fase 4; a primeira fatia não prova save. A
-posição/cena é durável eventual, mas `game.character` não tem coluna de posição atual: só
-`recall_x`/`recall_y`.
+`load_character`, altera estado em memória e grava somente por `commit(UnitOfWork)`. O save em lote é
+`WYDDB-017` e foi implementado em 2026-12-02. A posição é durável eventual e ganhou colunas próprias
+(`pos_x`/`pos_y`), separadas de `recall_x`/`recall_y`, que continuam sendo a posição da gema estelar.
 
 ## Níveis de afirmação
 
 | Nível | O que cobre nesta página | Fonte local |
 |---|---|---|
 | `V` | DDL, colunas e operações C4 existentes | `0006`, `0007`, `0009`, `portas-e-contratos.md` §5 |
-| `P` | save em lote, flush de shutdown e checkpoint de posição | `WYDDB-017`; `LCORE-02` |
-| `H` | conjunto de campos do snapshot e representação da versão otimista | lacuna declarada nesta página |
+| `P` | flush de shutdown e checkpoint periódico de posição | `WYDDB-021`; `LCORE-02` |
+| `V` | representação da versão otimista (`version` + CAS) e posição atual (`pos_x`/`pos_y`) | `0035`; decisão de 2026-12-02 |
+| `H` | conjunto completo de campos que a regra do primeiro domínio exigir | lacuna declarada nesta página |
 | sem marca | comportamento do PostgreSQL | `padrao-banco.md` §13 |
 
 ## Atores e gatilho
@@ -81,8 +83,8 @@ operação de escrita separada; a leitura do personagem não altera `game.sessio
    `NotFound`, `VersionConflict`, `InvariantViolation`, `Unavailable` ou `CommitUncertain`.
 4. A primeira fatia usa uma operação de escrita por comando, mas a UoW aceita mais de uma quando a
    atomicidade é necessária. O `wyd-db` é dono da transação; o core é dono da ordem e do conteúdo.
-5. O adapter não está implementado: C4 é contrato fechado, não prova de execução. O `repo/pg.rs` que
-   concentra SQL é planejado em `WYDDB-016`; o save é `WYDDB-017`.
+5. O adapter de leitura está implementado em `repo/characters.rs` e `repo/sessions.rs`; o SQL fica
+   concentrado em `repo/pg.rs` (`WYDDB-016`). O save é `transfer/save.rs` (`WYDDB-017`).
 
 ## 4. Save em lote — planejado, não fechado
 
@@ -95,15 +97,15 @@ O que a fonte **não** decide:
 | Assunto | Estado | Consequência |
 |---|---|---|
 | tamanho do lote | fora de escopo por falta de medição | nenhum número é fixado |
-| timeout | fora de escopo | nenhum limiar é fixado |
+| timeout | fora de escopo | o chamador passa o valor já configurado; o crate não fixa limiar |
 | política de retry | fora de escopo | não há retry automático decidido |
-| representação da versão otimista | **não decidida** | `game.character` não tem coluna `version`; `0006` só tem `updated_at`, e a issue não diz que ele é a versão |
-| transação do save | planejada como uma por lote | a implementação não existe |
-| flush no shutdown | planejado no DoD | não há código nem teste executado |
+| representação da versão otimista | **decidida em 2026-12-02** | coluna `version BIGINT` com CAS `WHERE version = $esperada`; `updated_at` continua carimbo de trigger |
+| transação do save | decidida | uma transação por lote em `transfer/save.rs`, provada em `repo_pg` |
+| flush no shutdown | decidido | `transfer/save.rs` para de aceitar, drena e só então fecha; provado em `repo_pg` |
 
-A ausência de coluna de versão é uma lacuna declarada, não uma autorização para usar `updated_at` como
-versão. Se a solução exigir coluna nova, ela muda o schema e precisa de decisão e migration próprias;
-esta página não as cria.
+`updated_at` **não** é versão: duas escritas no mesmo microssegundo não conflitariam. A decisão de
+2026-12-02 acrescentou a coluna em `0035` (`migrations/0035_game_character_save.md` §2), com o
+`down` correspondente, em vez de editar `0006` e mudar o checksum de ambiente já migrado.
 
 ## 5. Classificação do estado e posição
 
@@ -115,10 +117,10 @@ esta página não as cria.
 | durável eventual | posição e cena do personagem | aplicação em memória no passo; checkpoint no release da sessão; sem checkpoint periódico na primeira fatia |
 | memória | buffers, caches, entidades, derivados e `content_version` | não grava; reconstrói ou descarta |
 
-**Posição hoje.** `game.character` não tem mapa nem coordenada atual; só `recall_x` e `recall_y`, que são
-a posição salva pela gema estelar e podem ser nulos (`0006` §6.1). O checkpoint de posição no release é
-durável eventual, mas **não há coluna para gravá-lo**; `LCORE-02` declara que o checkpoint depende de
-schema futuro e não inventa DDL. A primeira fatia não prova save.
+**Posição hoje.** `game.character` tem `pos_x`/`pos_y` desde `0035`, nulos juntos, separados de
+`recall_x`/`recall_y` (posição da gema estelar, `0006` §6.1). O save grava a posição na mesma transação
+do estado e do CAS. O checkpoint no release da sessão é durável eventual; o checkpoint periódico
+continua fora da primeira fatia (`LCORE-02`).
 
 O `CharacterSnapshot` contém `content_version`, mas C4 não define o que fazer quando a versão do
 personagem diverge da versão vigente do catálogo. Essa regra não está nesta página.
@@ -156,7 +158,7 @@ fronteira hot/cold fica em `../../arquitetura/fronteira-hot-cold.md`.
 | constraint de escrita | C4/adapter | `InvariantViolation`; nada é gravado |
 | conexão, timeout ou conflito antes do commit | C4 | `Unavailable` com `retryable`; não há retry automático |
 | commit aplicado sem resposta | C4 | `CommitUncertain`; nova leitura obrigatória, nunca reenvio cego |
-| duas versões concorrentes no save | `WYDDB-017` | a segunda deve receber conflito; a forma depende da versão otimista ainda não decidida |
+| duas versões concorrentes no save | `transfer/save.rs` | a segunda recebe `VersionConflict { expected, actual }` e o banco mantém a primeira (`repo_pg`) |
 | lote grande demais | `WYDDB-017` | risco declarado; não há tamanho medido |
 | shutdown com lote em memória | `WYDDB-017` | DoD exige flush; implementação não existe |
 
@@ -164,10 +166,10 @@ fronteira hot/cold fica em `../../arquitetura/fronteira-hot-cold.md`.
 
 | Item | Tipo | Por que não está fechado | Dono / marco |
 |---|---|---|---|
-| adapter de C4 e `repo/pg.rs` | interna | contrato existe; implementação não | `WYDDB-016`/`WYDDB-017` |
-| conjunto exato de `CharacterSnapshot` | interna | “campos que a regra do primeiro domínio exigir” não enumerado | `wyd-core` + `wyd-db` |
-| versão otimista | schema | não há coluna de versão em `character` | arquitetura, decisão nova |
-| posição e cena atuais | schema | não há coluna; só `recall_x`/`recall_y` | schema futuro, `LCORE-02` |
+| adapter de C4 e `repo/pg.rs` | interna | leitura e save implementados em 2026-12-02 | `WYDDB-016`/`WYDDB-017` |
+| conjunto exato de `CharacterSnapshot` | interna | “campos que a regra do primeiro domínio exigir” não enumerado; o snapshot carrega as colunas de `0006`/`0035` | `wyd-core` + `wyd-db` |
+| versão otimista | schema | resolvida em 2026-12-02: `version` com CAS (`0035`) | fechada |
+| posição e cena atuais | schema | posição resolvida em `0035` (`pos_x`/`pos_y`); **cena** continua sem coluna | schema futuro, `LCORE-02` |
 | carga e save de inventário | contrato | C4 não tem operação de item | `wyd-core` + `wyd-db`, onda 3 |
 | `content_version` divergente | regra de jogo | C4 não define o comportamento | produto + arquitetura |
 | tamanho, timeout e retry do lote | medição | `WYDDB-017` os deixa fora de escopo | `WYDDB-017` |
@@ -182,7 +184,7 @@ fronteira hot/cold fica em `../../arquitetura/fronteira-hot-cold.md`.
 | `0006` §6.1 | ausência de mapa/posição atual e presença de `recall_x`/`recall_y` |
 | `0007` §6.2 | `character_id` anulável e vínculo com a sessão |
 | `0009` §4 | inventário, baú e piedade fora de C4 |
-| `WYDDB-017` | save em lote, transação, versão otimista e flush de shutdown, todos planejados |
+| `WYDDB-017` / `WYDDB-021` | save em lote, transação, versão otimista e flush de shutdown, implementados em 2026-12-02 |
 | `RN-DB-002` | uma sessão viva por conta e por personagem |
 | `A14` | personagem apagado encerra a sessão com `character_deleted` |
 
@@ -190,8 +192,8 @@ Nenhum `RF-DB` cobre carga e save: requisitos de personagem e inventário não f
 
 ## O que esta página não decide
 
-- Não cria `CoreRepository`, adapter, `transfer/save.rs`, versão otimista, posição, tabela ou migration.
 - Não enumera os campos de `CharacterSnapshot` que o contrato deixa para “a regra do primeiro domínio”.
-- Não define tamanho de lote, timeout, política de retry, checkpoint periódico ou flush de shutdown.
-- Não afirma que inventário, mapa ou posição atual são carregados ou salvos.
+- Não define tamanho de lote, timeout de produção, política de retry nem checkpoint periódico.
+- Não decide cena, mapa, spawn ou restauração; a posição atual é só `pos_x`/`pos_y`.
+- Não afirma que inventário é carregado ou salvo por esta porta.
 - Não define spawn, mapa inicial, regra de `content_version` divergente ou restauração de personagem.

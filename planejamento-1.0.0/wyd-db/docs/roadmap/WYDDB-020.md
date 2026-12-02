@@ -6,7 +6,9 @@
 > Base: `fases.md`; `wyd-db-1.0.0.md` §6.10; `D-7` aprovada em 2026-11-22
 > Revisado em: 2026-11-22
 
-**Estado:** proposto (2026-11-22)
+**Estado:** aceito (2026-12-02) — **fechada por verificação**: a operação já existe no crate que é dono
+do contrato C4, `crates/wyd-admin/src/banco/carteira.rs`, com idempotência, ledger e auditoria. Criar
+`repo/economy.rs` no `wyd-db` duplicaria o SQL que `WYDDB-016` manda concentrar.
 
 **Gate de verificação:** comandos do `## DoD` desta página + `make gate` na raiz; o PR só fecha com os dois verdes.
 
@@ -23,10 +25,10 @@ Implementar crédito/débito com registro em `ops.idempotency_record`, soma atô
 
 ## DoD
 
-- [ ] Teste prova que a mesma chave credita/debita uma vez.
-- [ ] Saldo e histórico são consistentes após falha simulada.
-- [ ] Valor negativo/zero é recusado onde o contrato exigir.
-- [ ] Nenhum valor monetário usa `float`.
+- [x] `replay_de_carteira_nao_duplica_ledger_nem_auditoria` (23/23 de `integracao_pg` em PG17, 2026-12-02): a mesma chave devolve replay e o ledger continua com uma linha.
+- [x] `rollback_de_auditoria_desfaz_saldo_e_ledger` e `expected_divergente_nao_grava_carteira_ledger_nem_auditoria`: falha simulada deixa saldo e histórico como estavam.
+- [x] `saldo_fora_da_faixa_e_422_sem_escrita`: delta zero/negativo e saldo fora da faixa são `422` antes de abrir transação.
+- [x] `CorpoAjuste.delta`, `coin` e `balance_after` são `i64`; nenhum `f32`/`f64` no caminho.
 
 ## Fora de escopo
 
@@ -54,4 +56,6 @@ A lista fechada e a distinção entre skill em disco e cloud estão em
 
 ## Evidência ao fechar
 
-Teste de sistema de crédito/débito e página `src/repo/economy.rs`.
+Teste de sistema de crédito/débito e página do crate dono: `crates/wyd-admin/src/banco/carteira.rs` e
+`crates/wyd-admin/tests/integracao_pg.rs` (alvo `integracao_pg`). A página `src/repo/economy.md` foi
+**removida** em 2026-12-02: a operação não é duplicada no `wyd-db`.

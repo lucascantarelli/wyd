@@ -6,7 +6,8 @@
 > Base: `fases.md`; `wyd-db-1.0.0.md` §6.10; `D-7` aprovada em 2026-11-22
 > Revisado em: 2026-11-22
 
-**Estado:** proposto (2026-11-22)
+**Estado:** aceito (2026-12-02) — implementado em `crates/wyd-db/src/repo/pg.rs`, com prova em
+`crates/wyd-db/tests/sistema/repo_casos.rs` (dentro do alvo `sistema_pg`).
 
 **Gate de verificação:** comandos do `## DoD` desta página + `make gate` na raiz; o PR só fecha com os dois verdes.
 
@@ -23,10 +24,10 @@ Definir o contrato de `repo/pg.rs` como ponto de SQL e mover as consultas dos m�
 
 ## DoD
 
-- [ ] `rg` mostra `sqlx::query` apenas em `repo/pg.rs` e no adapter de migrations/provision.
-- [ ] Os módulos `repo/*.rs` chamam funções de `repo/pg.rs`, não montam SQL.
-- [ ] Nenhuma assinatura pública muda sem página de `src/repo-*` atualizada.
-- [ ] O contrato de cada operação continua na página do módulo, não no `pg.rs`.
+- [x] `grep -rn sqlx::query crates/wyd-db/src` mostra só `repo/pg.rs` (23), `migrate/adapter/pg.rs` (10) e `provision/adapter/pg.rs` (1).
+- [x] `repo/*.rs` e `transfer/save.rs` chamam funções de `repo/pg.rs`; nenhum monta SQL (`grep` fora de `pg.rs` volta vazio).
+- [x] As páginas `src/repo/characters.md`, `sessions.md`, `grants.md`, `delivery.md`, `pg.md` e `src/transfer/save.md` foram escritas junto com a API.
+- [x] O contrato de cada operação está na página do módulo; `pg.md` só descreve a regra do arquivo de SQL.
 
 ## Fora de escopo
 
@@ -54,4 +55,5 @@ A lista fechada e a distinção entre skill em disco e cloud estão em
 
 ## Evidência ao fechar
 
-Saída do `rg`, diff dos módulos e páginas de `src/repo-*` sincronizadas.
+Saída do `grep -rn sqlx::query crates/wyd-db/src` (só `repo/pg.rs` e os dois adapters), diff dos
+módulos e páginas de `src/repo-*` sincronizadas. Executado em 2026-12-02.
