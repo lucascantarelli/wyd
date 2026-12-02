@@ -19,3 +19,4 @@ pub mod health;
 pub mod lifecycle;
 pub mod metrics;
 pub mod observability;
+pub mod status;
