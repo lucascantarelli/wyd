@@ -24,7 +24,7 @@ lacuna, não renumera ID e não altera as contagens de `lacunas.md`.
 | migrations por arquivo | **34**: 28 com página conferida e 1 rascunho (`0020`), **6 seeds bloqueados** | `migrations-checklist.md` §2 e §4 |
 | páginas de seção de `migrations/` | `index.md` e `serie-e-regras.md` escritos; `serie-e-regras.md` `aceito` em 2026-11-25 | `migrations/index.md`; `migrations/serie-e-regras.md`; `wyd-db-1.0.0.md` §11 |
 | aceite de página de migration | **28 de 28 escritas** `aceito` (2026-11-24: 27 na leva `migrations/`, `0002` desde 2026-11-20); as 6 de seed seguem por escrever | `proposta-decisoes-m33.md` §2 e §4; §6.6.31 |
-| aceite pendente no sistema | **139 atos**: **139** em `docs/` + **0** em `src/` + **1** em `migrations/` + **0** em `tests/` (12 de `tests/`, 37 de `src/` e 27 de `migrations/` aceitas em 2026-11-24; o `1` restante é o rascunho `0020-seed-world.md`) | §6.6.22.1, §6.6.27 e §6.6.31; censo do gate em 2026-11-29 |
+| aceite pendente no sistema | **138 atos**: **139** em `docs/` + **0** em `src/` + **1** em `migrations/` + **0** em `tests/` (12 de `tests/`, 37 de `src/` e 27 de `migrations/` aceitas em 2026-11-24; o `1` restante é o rascunho `0020-seed-world.md`) | §6.6.22.1, §6.6.27 e §6.6.31; censo do gate em 2026-11-29 |
 | decisões de retenção | **7 propostas, 7 resolvidas**, **0 abertas** (`Q-RET-5` por evidência; `Q-RET-1`, `Q-RET-2` e `Q-RET-4` pelo dono em 2026-11-23; `Q-RET-6` e `Q-RET-7` pelo dono em 2026-11-24; `Q-RET-3` pelo dono em 2026-11-24, opção A) | `proposta-retencao-pendente.md` §4 e §9 |
 | decisões de capacidade | **0 abertas**; `Q-CAP-1`, `Q-CAP-2` e `Q-CAP-3` decididas em 2026-11-23; a matriz de `Q-CAP-2` está aplicada na página | `proposta-decisoes-capacidade.md` §4 e §9 |
 | páginas de migration bloqueadas por dado | **6**: `0016`–`0018`, `0020`, `0023`, `0027` | `migrations-checklist.md` §3 |
@@ -1713,7 +1713,7 @@ imagem nem recurso do host, não mediu carga e não mexeu no censo de citações
 
 > **Números deste lote são de antes do lote H e do lote I.** As medições abaixo (inclusive os **205** atos
 de aceite, sem as 12 páginas de `tests/`) registram o estado de 2026-11-24 **antes** da escrita da suíte;
-a medição daquele dia está registrada em §6.6.22.1, cuja recontagem de 2026-11-27 mede **139** atos; em
+a medição daquele dia está registrada em §6.6.22.1, cuja recontagem de 2026-11-27 mede **137** atos; em
 2026-11-24 eram **141** atos, depois do aceite das 27 páginas de `migrations/` (§6.6.31). A contagem de células da matriz
 foi atualizada para a medição vigente — **77** = **37** `Teste` + **40** `Issue` (`docs/specs/rastreabilidade.md`
 §1, depois de `Q-BLK-19` = A) —, porque era o único número desta tabela que o dono pediu para recontar; o
@@ -1926,7 +1926,7 @@ aqui: as quatro perguntas de §6.6.22.5 são do dono.
 | páginas de `tests/` | **12 de 12** com `Estado`; **12** `aceito` (2026-11-24) | `find tests -name '*.md'` + `grep -l '^\*\*Estado:\*\* aceito'` |
 | páginas de `src/` | **37** escritas; **37** `aceito` (2026-11-24) | `find src -name '*.md'` + `grep -l '^\*\*Estado:\*\* aceito'` |
 | arquivos de `migrations/` | **29**: 28 páginas + `index`; **28** `aceito` (2026-11-24, §6.6.31) | `find migrations -name '*.md'` |
-| **atos de aceite pendentes** | **139**: **139** em `docs/` + **0** em `src/` + **1** em `migrations/` + **0** em `tests/` (recontado em 2026-11-29) | soma das quatro linhas acima; §10 tem 11 itens por página; migrations aceitas em §6.6.31; o `1` é o rascunho `0020-seed-world.md` |
+| **atos de aceite pendentes** | **137**: **136** em `docs/` + **0** em `src/` + **1** em `migrations/` + **0** em `tests/` (recontado em 2026-11-29) | soma das quatro linhas acima; §10 tem 11 itens por página; migrations aceitas em §6.6.31; o `1` é o rascunho `0020-seed-world.md` |
 | matriz `CAP-nn` | **39** capacidades; **13** cobertas por teste executado; **39** com requisito; **0** só com gate | `tests/specs/capacidades.md` §7; cobertura medida em §6.6.30 |
 | rastreabilidade | **40** linhas (17 `RF` + 7 `RN` + 13 `RNF` + 3 `UC`); **13** com teste executado, **24** em `P` e **3** `—`; **0** com issue | `docs/specs/rastreabilidade.md` §2; §6.6.30 |
 | tabelas com requisito nomeado | **16 de 109** → **93** sem | `grep -oh 'schema.tabela'` em `requisitos-funcionais.md` + `regras-de-negocio.md` |
@@ -1966,7 +1966,7 @@ as **10 `ADM`** (#208–#217). O board `WYD 1.0.0` tem **121 itens**, incluindo 
 | **1** | **Aceite das 12 de `tests/`** | código dos **5** alvos, **23** capacidades, **31** células `teste`, **29** DoDs de issue | **88** | **12** atos | **7,3** | **sim** — teste é código |
 | 2 | Aceite da leva `migrations/` | **28** `.sql` de DDL (34 − 6 seeds), série aplicada, `metricas.md` | 29 | 27 atos | 1,1 | **sim** — migration é código |
 | 3 | Aceite da leva `src/` | implementação do crate (**59** páginas planejadas, **22** a escrever) | 1 artefato | 37 atos | 0,03 | sim, depois das frentes 1–2 |
-| 4 | Aceite da leva `docs/` | fechamento editorial (144/144), **0** execução | 0 | 141 atos (2026-11-24; **139** atos no sistema em 2026-11-29) | 0,0 | não |
+| 4 | Aceite da leva `docs/` | fechamento editorial (144/144), **0** execução | 0 | 141 atos (2026-11-24; **137** atos no sistema em 2026-11-29) | 0,0 | não |
 | 5 | Abrir as **40** issues | **34** células `issue`, **29** DoDs verificáveis, vínculo PR ↔ issue | 60 | 3 sessões | 20,0 | **não** — é registro |
 | 6 | Executar as **23** capacidades | as 23 células da matriz | 23 | — | — | **bloqueada** pela frente 1 |
 | 7 | Dicionário `banco-catalogo.md` | `CAP-08` e o gate `catálogo` | 1 | 1 página + PR de ferramentas (externo) | 1,0 | não |
@@ -2460,7 +2460,7 @@ o total de páginas não mudou, porque nenhuma página nasceu.
 > **Histórico, não contador.** As quatro perguntas desta seção foram aprovadas em **A** e as quatro páginas
 > existem (§6.6.19). Os números abaixo são os de antes daquela execução (139 páginas, 7 de 109 tabelas,
 > 34 atos) e **não** valem hoje: a medição vigente é a de §1 (2026-11-29) — **146** páginas autorais em
-> `docs/`, **16** de **109** tabelas com requisito e **139** atos de aceite; o censo de rastreabilidade vigente é **15 de 34**
+> `docs/`, **16** de **109** tabelas com requisito e **137** atos de aceite; o censo de rastreabilidade vigente é **15 de 34**
 > linhas com cenário (§6.6.24, recontado em §6.6.26 (h)). Onde este texto divergir, vale §6.6.22, §6.6.24 ou a página dona.
 
 **Pergunta:** "das frentes abertas do projeto, qual atacar agora, e o que cada uma espera de quem?" Esta
@@ -2803,5 +2803,5 @@ no critério de release de **144**, que segue inalterado.
 **O que este lote não faz:** não escreve `migrations/serie-e-regras.md`, não implementa o runner
 (`RNF-DB-008`, `002`), o pool (`RNF-DB-007`), a porta C4 (`RNF-DB-004`) nem o boot (`RNF-DB-005`), não
 cria as **6** seeds bloqueadas, não abre as **40** issues e não aceita as **141** páginas de `docs/`
-(na medição de 2026-11-24; **139** atos em 2026-11-27, §6.6.22.1).
+(na medição de 2026-11-24; **137** atos em 2026-11-27, §6.6.22.1).
 Nenhum `.sql` novo nasceu: os **28** da série continuam os mesmos.
