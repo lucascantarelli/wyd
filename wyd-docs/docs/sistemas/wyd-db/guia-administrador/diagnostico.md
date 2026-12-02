@@ -2,9 +2,9 @@
 > Público: Operação e DBA de plantão
 > Dono: equipe do `wyd-db` com a operação
 > Base: `src/migrate/spec.md` §3–§7 e §11; `guia-administrador/configuracao.md`; `plano-de-qualidade-e-gates.md`
-> Revisado em: 2026-11-22
+> Revisado em: 2026-12-02
 
-**Estado:** proposto (2026-11-22)
+**Estado:** aceito (2026-12-02) — ensaio de lock e drift registrado em §2.1
 
 O diagnóstico deste recorte cobre **lock de migration e ledger divergente**. Pool saturado, disco,
 conexões e latência não têm medição nem limiar aprovado; a página não inventa um número. O princípio é
@@ -35,8 +35,44 @@ Ao investigar:
 3. espere o término ou peça ao dono para encerrar;
 4. só então rode `apply` de novo.
 
+A chave de 64 bits entra no `pg_locks` como dois inteiros de 32 bits; para `0x5759_4404` o word alto é `0`
+e o baixo é `1465618436`:
+
+```sql
+SELECT l.pid, l.granted, a.usename, a.datname, a.application_name, a.query_start
+FROM pg_locks l
+JOIN pg_stat_activity a USING (pid)
+WHERE l.locktype = 'advisory'
+  AND l.classid = 0
+  AND l.objid = 1465618436;
+```
+
 Não use `pg_terminate_backend` em sessão desconhecida: o lock pode estar protegendo uma aplicação de
 arquivo no meio. O lock não é reentrante e não é “liberado” por `unlock` exposto na porta.
+
+### 2.1 Ensaio registrado (2026-12-02)
+
+**O que foi simulado:** banco descartável `wyd_runner` no container `wyd-repo-pg` (PostgreSQL 17), papel
+`wyd_migrator` com `LOGIN` temporário; nenhuma sessão de produção foi tocada. O binário de teste abriu o
+lock e tentou a segunda execução, como dois runners concorrentes.
+
+```text
+$ WYD_DB_TEST_URL=postgres://wyd_migrator:test@127.0.0.1:55437/wyd_runner \
+    cargo test --test runner_pg -- --nocapture drift cap37
+running 3 tests
+test drift_de_um_byte_no_arquivo_reprova_com_codigo_4 ... ok
+test cap37_segunda_execucao_espera_no_advisory_lock ... ok
+test drift_de_checksum_reprova_status_e_apply ... ok
+
+test result: ok. 3 passed; 0 failed; 0 ignored; 0 measured; 4 filtered out; finished in 16.68s
+```
+
+- **Lock ocupado:** a segunda execução esperou o timeout padrão e terminou como `LockBusy` (código 3), sem
+  matar a sessão dona.
+- **Drift de checksum:** `status --check` e `apply` reprovaram; nada no ledger foi editado.
+- **Drift de um byte:** o código foi **4**, e a mensagem aponta o arquivo divergente.
+- **O que o ensaio não cobre:** a sessão dona real de um processo em produção e a espera de 10 s com
+  carga concorrente; esses números continuam sem medição.
 
 ## 3. Ledger e drift
 

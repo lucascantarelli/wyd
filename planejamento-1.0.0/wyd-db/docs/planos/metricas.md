@@ -50,12 +50,12 @@ repositório, em 2026-11-29. As linhas cujo dono é o gate usam o comando único
 | páginas em `src/` | **37 de 59** | `find planejamento-1.0.0/wyd-db/src -name '*.md' \| wc -l` | esta página |
 | arquivos `.rs` no crate | **34** | `find crates/wyd-db/src -name '*.rs' \| wc -l` | esta página |
 | páginas em `tests/` | **13 de 13** | `find planejamento-1.0.0/wyd-db/tests -name '*.md' \| wc -l` | esta página |
-| alvos de teste declarados | **6** | `grep -c '\[\[test\]\]' crates/wyd-db/Cargo.toml` | `Cargo.toml` |
+| alvos de teste declarados | **9** | `grep -c '\[\[test\]\]' crates/wyd-db/Cargo.toml` | `Cargo.toml` |
 | atos de aceite | **139** (138 `docs/` + 1 `migrations/`) | `uv run --project wyd-ops wyd-ops gate fast --root . --json` (domínio `censos`, 2026-11-29) | `pendencias-de-fechamento.md` §6.6.31 |
 | páginas `aceito` | **86** (`docs` 7, `migrations` 29, `src` 37, `tests` 13) | `uv run --project wyd-ops wyd-ops gate fast --root . --json` (domínio `censos`, 2026-11-29) | esta página |
 | células `Teste` pendentes | **24** | `uv run --project wyd-ops wyd-ops gate fast --root . --json` (domínio `censos`, 2026-11-29) | `specs/rastreabilidade.md` §1 |
 | `Q-BLK` abertas | **0** | `uv run --project wyd-ops wyd-ops gate fast --root . --json` (domínio `censos`, 2026-11-29) | `pendencias-de-fechamento.md` |
-| capacidades cobertas por teste executado | **20 de 39** (2026-11-27) | `uv run --project wyd-ops wyd-ops gate fast --root . --json` (domínio `capacidades`, 2026-11-29); `tests/specs/capacidades.md` §7 | `tests/specs/capacidades.md` |
+| capacidades cobertas por teste executado | **24 de 39** (2026-12-02) | `uv run --project wyd-ops wyd-ops gate fast --root . --json` (domínio `capacidades`, 2026-11-29); `tests/specs/capacidades.md` §7 | `tests/specs/capacidades.md` |
 | lacunas do sistema bloqueadas | **3** (`A11`, `A20`, `M21`) | `grep -cE '^\| \*\*(A11\|A20\|M21)\*\*' planejamento-1.0.0/wyd-db/lacunas.md` (2026-11-29) | `lacunas.md` |
 
 O gate que confere os valores com dono fora desta página é `make gate-fast` (`uv run --project wyd-ops wyd-ops gate fast --root .`); o `--json` imprime `domains[]` com `censos`, `contagens` e `capacidades`.
@@ -70,8 +70,8 @@ Duas ressalvas que impedem ler 100% como "release pronta":
 
 1. o teto é de **páginas**, não de aceite: 86 páginas estão `aceito` e as demais seguem `proposto`, com o
    aceite página a página em `pendencias-de-fechamento.md`;
-2. a **cobertura funcional** é outra matriz e está em **20 de 39** capacidades — 20 cobertas por teste
-   executado, 19 restantes, dono `tests/specs/capacidades.md` §7. Percentual de página não mede capacidade.
+2. a **cobertura funcional** é outra matriz e está em **24 de 39** capacidades — 24 cobertas por teste
+   executado, 15 restantes, dono `tests/specs/capacidades.md` §7. Percentual de página não mede capacidade.
 
 **Não existe percentual único de projeto.** Quem citar "pronto" sem dizer qual das duas frações está
 usando está errado por construção (`wyd-db-1.0.0.md` §3, regra 1).

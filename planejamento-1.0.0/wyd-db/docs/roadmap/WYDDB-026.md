@@ -6,7 +6,7 @@
 > Base: `fases.md`; `wyd-db-1.0.0.md` §6.10; `D-7` aprovada em 2026-11-22
 > Revisado em: 2026-11-22
 
-**Estado:** proposto (2026-11-22)
+**Estado:** aceito (2026-12-02) — ensaio registrado na página de diagnóstico
 
 **Gate de verificação:** comandos do `## DoD` desta página + `make gate` na raiz; o PR só fecha com os dois verdes.
 
@@ -23,10 +23,10 @@ Revisar `guia-administrador/diagnostico.md` contra os códigos 3/4, a chave de l
 
 ## DoD
 
-- [ ] A página cita `pg_locks` e a chave `MIGRATION_LOCK_KEY` corretamente.
-- [ ] Um ensaio local reproduz lock ocupado e drift, com saída registrada.
-- [ ] A ação não recomenda `pg_terminate_backend` às cegas nem editar ledger.
-- [ ] O que não tem medição (pool, disco) continua declarado como lacuna.
+- [x] A página cita `pg_locks` e a chave `MIGRATION_LOCK_KEY` corretamente.
+- [x] Um ensaio local reproduz lock ocupado e drift, com saída registrada.
+- [x] A ação não recomenda `pg_terminate_backend` às cegas nem editar ledger.
+- [x] O que não tem medição (pool, disco) continua declarado como lacuna.
 
 ## Fora de escopo
 
@@ -55,3 +55,9 @@ A lista fechada e a distinção entre skill em disco e cloud estão em
 ## Evidência ao fechar
 
 Ensaio registrado e diff da página de diagnóstico.
+
+**Registrado em 2026-12-02:** `runner_pg` em banco descartável `wyd_runner` (PG 17, container
+`wyd-repo-pg`), 3/3 verdes em 16,68 s — `drift_de_checksum_reprova_status_e_apply`,
+`drift_de_um_byte_no_arquivo_reprova_com_codigo_4` (código 4) e
+`cap37_segunda_execucao_espera_no_advisory_lock` (código 3). Saída copiada em
+`guia-administrador/diagnostico.md` §2.1.

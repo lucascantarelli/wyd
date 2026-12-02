@@ -6,7 +6,7 @@
 > Base: `fases.md`; `wyd-db-1.0.0.md` §6.10; `D-7` aprovada em 2026-11-22
 > Revisado em: 2026-11-29
 
-**Estado:** proposto (2026-11-22)
+**Estado:** aceito (2026-12-02) — alvo implementado, 6/6 verdes no PG 17
 
 **Gate de verificação:** comandos do `## DoD` desta página + `make gate` na raiz; o PR só fecha com os dois verdes.
 
@@ -23,10 +23,10 @@ Criar `sistema_stack_caps` para executar os cenários da matriz `CAP-nn`, um por
 
 ## DoD
 
-- [ ] Cada linha `CAP-nn` tem cenário e alvo declarados.
-- [ ] Uma capacidade sem cenário reprova o alvo, não passa vazio.
-- [ ] O teste usa banco real e dado isolado.
-- [ ] A saída lista capacidade, cenário e resultado.
+- [x] Cada linha `CAP-nn` tem cenário e alvo declarados.
+- [x] Uma capacidade sem cenário reprova o alvo, não passa vazio.
+- [x] O teste usa banco real e dado isolado.
+- [x] A saída lista capacidade, cenário e resultado.
 
 ## Fora de escopo
 
@@ -35,7 +35,7 @@ Não inventar capacidades, não definir cobertura percentual e não substituir o
 ## Risco
 
 A matriz existe desde 2026-11-24 (`tests/specs/capacidades.md`); medido em 2026-11-29, são **39**
-capacidades, **20** cobertas por teste executado (2026-11-27). O risco agora é o inverso: cenário escrito
+capacidades, **24** cobertas por teste executado (2026-12-02). O risco agora é o inverso: cenário escrito
 sem capacidade, ou capacidade declarada coberta sem cenário executado.
 
 ## Depende de
@@ -57,3 +57,8 @@ A lista fechada e a distinção entre skill em disco e cloud estão em
 ## Evidência ao fechar
 
 Matriz versionada e saída do alvo.
+
+**Registrado em 2026-12-02:** `cargo test --test sistema_stack_caps`, 6/6 verdes em 0,77 s contra o
+container `wyd-repo-pg` (PG 17); a matriz imprimiu as 39 linhas `CAP-nn → cenário → alvo`, e a pilha real
+(login → personagem → save → grant → dreno) entregou o item. `CAP-20`–`CAP-23` passam a contar como
+cobertas (total 24/39).
