@@ -156,20 +156,24 @@ que não fala o protocolo do PostgreSQL), `montagem_us` (construção do pool la
 `acquire()`: TCP de novo, `SSLRequest` e startup/autenticação). Host literal `127.0.0.1`, `sslmode`
 padrão (`prefer`), medianas de 15 processos:
 
-| Parcela | Mediana | Fatia do boot |
+| Parcela | Mediana | Fatia da **soma das parcelas** |
 |---|---:|---:|
 | runtime | 432 µs | 0,6% |
-| preparo (DSN/opções) | 5488 µs | 7,9% |
-| DNS (host literal) | 17 µs | ~0 |
-| TCP cru | 9971 µs | 14,3% |
+| preparo (DSN/opções) | 5488 µs | 8,1% |
+| DNS (host literal) | 17 µs | ~0% |
+| TCP cru (sonda) | 9971 µs | 14,7% |
 | montagem do pool | 1310 µs | 1,9% |
-| `acquire()` (TCP + `SSLRequest` + startup/autenticação) | 50739 µs | 72,9% |
-| **boot (`t0`→`t1`)** | **69571 µs** | 100% |
+| `acquire()` (TCP + `SSLRequest` + startup/autenticação) | 50739 µs | 74,7% |
+| **soma das parcelas** | **67957 µs** | 100% |
 
-As medianas das parcelas não somam exatamente o boot (~2% de vão); o que o corte diz é onde o tempo está.
-Dentro do `acquire()`, o TCP custa o mesmo que o TCP cru já medido (~10 ms), então **startup e autenticação
-do PostgreSQL** ficam em ~41 ms — é ali que mora o boot: processo e runtime somam menos de 1 ms, e o pool
-monta em ~1,3 ms. **TLS não é fatia própria:** o servidor está com `ssl=off`, então o cliente só paga a ida
+O denominador é a **soma das seis medianas (67.957 µs)**, inclusive a sonda `TCP cru`; não é o boot do
+modo de fases, que mede **69.571 µs** porque carrega a sonda e ~1,6 ms que as marcas não capturam, nem o
+marco padrão, que sem a sonda mede **63.369 µs**. A linha `TCP cru` mede um instrumento, não um passo do
+boot, e **não soma** com o `acquire()`: o `acquire()` abre outra conexão e paga TCP de novo — é essa linha
+que diz quanto do `acquire()` é rede. Com o denominador explícito, a fatia do
+`acquire()` **sobe** de 72,9% para 74,7% — e sobre o marco padrão seria 80,1%; o número anterior era o mais
+conservador dos três, não uma inflação. Descontado o TCP (~10 ms), **startup e autenticação do PostgreSQL**
+ficam em ~41 ms; processo e runtime somam menos de 1 ms, e o pool monta em ~1,3 ms. **TLS não é fatia própria:** o servidor está com `ssl=off`, então o cliente só paga a ida
 e volta do `SSLRequest` recusado; a diferença pareada entre `prefer` e `sslmode=disable` deu **−1,4 ms**
 (mediana de 15 pares), indistinguível do ruído — não há handshake para medir.
 
