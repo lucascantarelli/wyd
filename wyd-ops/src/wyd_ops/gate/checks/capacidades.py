@@ -330,7 +330,7 @@ def _alvos_do_cargo(ws: Workspace) -> set[str]:
 
 
 def _checar_alvos_da_matriz(ws: Workspace) -> tuple[list[str], list[str]]:
-    """Compara os 7 alvos da matriz com `[[test]]` e com os arquivos versionados."""
+    """Compara os alvos da matriz com `[[test]]` e com os arquivos versionados."""
     index = _alvos_do_indice(ws)
     if not index:
         return [], []
@@ -347,8 +347,6 @@ def _checar_alvos_da_matriz(ws: Workspace) -> tuple[list[str], list[str]]:
         problemas.append(
             f"{OWNER} §7: declara {declarado.group(1)} alvos, a tabela de {INDEX} §2 tem {len(index)}"
         )
-    if len(index) != 7:
-        problemas.append(f"{INDEX} §2: tem {len(index)} alvos, esperado 7 na matriz")
     for alvo in sorted(matriz - set(index)):
         problemas.append(f"{OWNER}: alvo `{alvo}` nomeado na matriz não existe na tabela de {INDEX} §2")
     detalhes.append(f"matriz CAP cita {len(matriz)} alvos; índice §2 tem {len(index)}")

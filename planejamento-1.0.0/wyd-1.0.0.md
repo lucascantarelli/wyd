@@ -60,7 +60,7 @@ com o número que cada sistema declara no próprio dashboard e o que o gate conf
 
 | Sistema | Páginas `.md` | Planejamento | Ledger | Código |
 |---|---:|---|---|---|
-| `wyd-db` | 357 | 40 fatias `WYDDB`, 28 de 34 migrations, 13 de 13 em `tests/`, **20 de 39** capacidades (2026-11-27) | 3 bloqueadas: `A11`, `A20`, `M21` | 90 arquivos, com comportamento |
+| `wyd-db` | 357 | 40 fatias `WYDDB`, 28 de 34 migrations, 13 de 13 em `tests/`, **24 de 39** capacidades (2026-12-02) | 3 bloqueadas: `A11`, `A20`, `M21` | 90 arquivos, com comportamento |
 | `wyd-protocol` | 25 | teto de 131 páginas, 6 `RF-PRT` + 6 `RNF-PRT`, 10 fatias `WYDPRT` | 18 fechadas, 2 bloqueadas: `LPRT-03`, `LPRT-06` | 8 arquivos, esqueleto sem codec |
 | `wyd-docs` | 23 | 7 `RF-DOC` + 5 `RNF-DOC`, 4 fatias; site com 280 páginas montadas e censo de 520 páginas de documentação (275 publicadas + 245 de planejamento; 71 `aceito` / 447 `proposto` / 1 fora) | 14 fechadas, 0 abertas (`LPDOC-12` decidida em 2026-11-19: build Linux/container) | site MkDocs implementado em `wyd-docs/` |
 | `wyd-portal` | 30 | 33 `RF-POR` + 10 `RNF-POR`, 12 fatias `WYDPOR` abertas (`area/wyd-portal`) | 9 fechadas, 0 abertas | site Next.js em `wyd-portal/src` |

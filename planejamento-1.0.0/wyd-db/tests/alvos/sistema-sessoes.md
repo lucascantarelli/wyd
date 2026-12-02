@@ -2,21 +2,21 @@
 > Público: QA / testador
 > Dono: equipe do `wyd-db`
 > Base: `../specs/capacidades.md` §5; `../specs/sistema.md`; `../../docs/arquitetura/seguranca.md`; `../../plano-migrations.md` §7 (gate `fronteira`)
-> Revisado em: 2026-11-24
+> Revisado em: 2026-12-02
 
-**Estado:** aceito (2026-11-24) — alvo planejado; nenhum cenário executado.
+**Estado:** aceito (2026-11-24) — alvo implementado; **4/4 cenários verdes** no PG 17 em 2026-12-02.
 
 **Quatro níveis de afirmação convivem aqui:**
 
-- **`P`** — tudo o que a página diz sobre o alvo: `sistema_sessoes` não existe em `Cargo.toml` nem em
-  `tests/`, e nenhum dos cenários rodou.
+- **`P`** — tudo o que a página diz sobre o alvo: `sistema_sessoes` está em `Cargo.toml` e em
+  `tests/sistema/sistema_sessoes.rs`; os quatro cenários rodaram.
 - **`H`** — dúvida aberta, dita e localizada em §6, com o dono que a fecha.
-- **`V`** — o que foi medido nesta árvore em 2026-11-24, com o arquivo ao lado.
+- **`V`** — o que foi medido nesta árvore em 2026-12-02, com o arquivo ao lado.
 - **sem marca** — regra de projeto (`../../docs/convencoes.md`) e comportamento do PostgreSQL
   (`../../padrao-banco.md` §13).
 
-**Alvo escrito:** `sistema_sessoes` — arquivo `crates/wyd-db/tests/sistema_sessoes.rs`, planejado e ainda fora do
-`Cargo.toml`; o nome do alvo é o de [../index.md](../index.md) §2.
+**Alvo escrito:** `sistema_sessoes` — arquivo `crates/wyd-db/tests/sistema/sistema_sessoes.rs`, com
+entrada `[[test]]` no `Cargo.toml` desde 2026-12-02; o nome do alvo é o de [../index.md](../index.md) §2.
 
 Prova o que depende de **privilégio de papel**: portal não escreve em `game`, jogo não lê `portal.person`
 direto, leitura cruzada só por view e auditoria sem `UPDATE`/`DELETE`. É o alvo que transforma o desenho
@@ -33,15 +33,17 @@ de `seguranca.md` em recusa observada.
 
 | Cenário | Entrada | Resultado esperado | Falha esperada |
 |---|---|---|---|
-| `fronteira_por_papel` | `WYD_DB_URL_PORTAL` → `INSERT` em `game.account`; `WYD_DB_URL_GAME` → `SELECT` em `portal.person` | as duas operações recusadas | `permission denied for table` |
-| `leitura_por_view` | `WYD_DB_URL_GAME` → `SELECT` na view de leitura cruzada | leitura permitida, com as colunas expostas pela view | `permission denied` na view, ou coluna a mais |
+| `fronteira_por_papel` | `SET LOCAL ROLE wyd_portal` → `INSERT` em `game.account`; `SET LOCAL ROLE wyd_game` → `SELECT` em `portal.person` | as duas operações recusadas com `42501` | `permission denied` ausente |
+| `leitura_por_view` | `SET LOCAL ROLE wyd_portal` → `SELECT` em `game.v_live_session`; `SET LOCAL ROLE wyd_game` → `SELECT` em `portal.v_person_identity` | as duas recusadas com `42501` — a fronteira de 2026-11-21 (`0029_views.md` §8) não concede leitura cruzada | `permission denied` ausente |
 
 | Cenário (cont.) | Entrada | Resultado esperado | Falha esperada |
 |---|---|---|---|
 | `auditoria_append_only` | `WYD_DB_URL_MIGRATOR` e `WYD_DB_URL_ADMIN` → `UPDATE`/`DELETE` em `ops.audit_log` | `UPDATE`/`DELETE` recusados | `permission denied` ou ausência de privilégio |
 
 A recusa é o **resultado esperado**, não um acidente do teste: quem espera sucesso é o cenário do papel
-que tem o privilégio, e ele existe em `sistema_pg` (`CAP-09`).
+que tem o privilégio, e ele existe em `sistema_pg` (`CAP-09`). **Medido em 2026-12-02:** as duas views
+existem (a de identidade expõe exatamente `person_id`, `role` e `status`) e `UPDATE`/`DELETE` em
+`ops.audit_log` recebem `42501` para `wyd_game`, `wyd_portal` e `wyd_admin`.
 
 ## 3. Pré-requisito de ambiente
 
@@ -49,7 +51,7 @@ que tem o privilégio, e ele existe em `sistema_pg` (`CAP-09`).
 |---|---|
 | banco | PostgreSQL 17 descartável, provisionado e com a série aplicada |
 | papéis | os **seis** de `../../docs/arquitetura/seguranca.md` §"Papéis do banco" — `wyd_owner`, `wyd_migrator`, `wyd_game`, `wyd_portal`, `wyd_admin`, `wyd_read` — existem; `provision apply` os cria ou ajusta (`../../docs/arquitetura/implantacao.md` §1, passo 2). Sem eles o cenário falha dizendo qual falta |
-| DSN | a do **papel testado** em cada passo — usar `WYD_DB_TEST_URL` aqui esconde a fronteira |
+| DSN | a do superusuário de teste (`WYD_DB_TEST_DSN`/`WYD_DB_TEST_URL`); o papel testado entra por `SET LOCAL ROLE`, que só exige que o papel exista — os seis papéis do container são `NOLOGIN` |
 | view | a de leitura cruzada existe em `0029_views.md`, aplicada sem `GRANT` novo |
 | auditoria | `ops.audit_log` de `0002_ops_audit.md` com os privilégios do provisionamento e de `0032_admin_grants.md` |
 
@@ -64,14 +66,14 @@ que tem o privilégio, e ele existe em `sistema_pg` (`CAP-09`).
 
 ## 5. Tempo esperado
 
-**Não há tempo medido**; o alvo não roda. Tempo entra quando houver execução registrada, com data.
+**Medido em 2026-12-02:** 4 testes em **2,34 s** no container `wyd-repo-pg` (PostgreSQL 17).
 
 ## 6. Dúvidas abertas
 
 | Dúvida | O que a resolve | Dono |
 |---|---|---|
-| quem concede o privilégio de auditoria: o provisionamento ou `0032_admin_grants.md`? | o cenário precisa saber qual concessão revogar para provar a recusa; a página lista os dois | autor do alvo |
-| qual coluna a view de leitura cruzada expõe? | `0029_views.md` fixa a view; a lista de colunas não está copiada aqui | `0029_views.md` |
+| quem concede o privilégio de auditoria: o provisionamento ou `0032_admin_grants.md`? | **Respondida em 2026-12-02:** `0032_admin_grants.md` dá ao admin só `INSERT` e `SELECT (id)`; `UPDATE`/`DELETE` são recusados a todos os papéis de aplicação, e o cenário prova a recusa sem revogar nada | autor do alvo |
+| qual coluna a view de leitura cruzada expõe? | **Respondida em 2026-12-02:** `portal.v_person_identity` expõe `person_id`, `role` e `status`; o cenário confere a lista em `information_schema.columns` | `0029_views.md` |
 
 ## 7. O que este alvo não prova
 

@@ -21,10 +21,16 @@ seis versões ausentes. O ato 4 ficou reduzido a `CAP-38` e `CAP-39`: **`CAP-37`
 alvos, dos quais **4 têm arquivo e rodam** (`sistema_pg`, `reversibilidade_pg`, `runner_pg`,
 `contrato_migrations`). Os outros 3 da matriz (`contrato_catalogo`, `sistema_sessoes`,
 `sistema_stack_caps`) não têm arquivo; os 2 alvos de API do `Cargo.toml` (`contrato_api_migrate`,
-`contrato_api_provision`) não são alvos da matriz. A matriz está **20 de 39**
-(`tests/specs/capacidades.md` §7). `CAP-01` segue vermelho, porque faltam seis arquivos na série. As
+`contrato_api_provision`) não são alvos da matriz. A matriz está **24 de 39**
+(`tests/specs/capacidades.md` §7), remedida em 2026-12-02. `CAP-01` segue vermelho, porque faltam seis arquivos na série. As
 seções abaixo mantêm a medição de 2026-11-24/25 como registro; onde ela citar cobertura, vale o dono
 (`tests/specs/capacidades.md` §7).
+
+**Atualização de 2026-12-02 (medida):** o `Cargo.toml` declara **9** alvos `[[test]]`; a matriz tem **7**
+alvos, dos quais **6 têm arquivo e rodam** — `sistema_sessoes` e `sistema_stack_caps` entraram com
+`WYDDB-031`/`WYDDB-032`, verdes no PG 17 local (4/4 e 6/6). Só `contrato_catalogo` segue sem arquivo. A
+matriz está **24 de 39** (`tests/specs/capacidades.md` §7); `CAP-01` segue vermelho pelas seis versões
+ausentes.
 
 **Atualização de 2026-12-01 (decisão):** a `Q-SEED-5` foi decidida em **A — blocos contíguos,
 ordem da série e aplicação real só no fim**. A decisão está em §5; ela não escreve seed, não muda o
@@ -46,7 +52,7 @@ seção onde vivem.
 |---:|---|---|---|
 | **F1** | **Curadoria e medição do 7662** | **6** datasets parados; **6** linhas `bloqueada` por dado; **0** por decisão; **0** por dependência; **6** páginas de migration faltando (28 de 34) | `migrations-checklist.md` §3 (motivo por arquivo), §4 (soma `28 + 6 = 34`), §1 (o que cada estado significa); `plano-de-dados-e-seeds.md` §2 |
 | **F2** | **Issues + suíte de testes** | **40** issues abertas (#82–#121), todas vinculadas; **13 de 13** páginas de `tests/`, todas `aceito` (a 13ª em 2026-11-25); matriz `CAP-nn` com **39** capacidades e **20** cobertas por teste executado (2026-11-27; eram **14** em 2026-11-25); **24** células pendentes na matriz (todas `teste`; **13** `teste` já em `V` e outras **3** são `—` por regra); **31 de 40** linhas com página que nomeia o requisito (**9** sem página, **0** sem cenário) | `docs/roadmap/` (40 páginas `WYDDB-nnn`); `docs/planos/riscos.md` `R-5`; `wyd-db-1.0.0.md` §6.17; `rastreabilidade.md` §2; `plano-de-testes.md` §5 |
-| **F3** | **Aceite de página** | **112** atos pendentes: **111** em `docs/` e **1** em `migrations/` (**0** em `src/` e `tests/`); **121** páginas `aceito` (**35** em `docs/`, **30** de `migrations/`, **43** de `src/` e **13** de `tests/`); a série de **29** `.sql` já aplica do zero e 13 cenários rodaram; as **27** páginas de `migrations/` foram aceitas em 2026-11-24 | contagem de `**Estado:**`; `wyd-db-1.0.0.md` §10 (11 itens por página); `proposta-decisoes-m33.md` §2; `pendencias-de-fechamento.md` §6.6.31 |
+| **F3** | **Aceite de página** | **108** atos pendentes: **107** em `docs/` e **1** em `migrations/` (**0** em `src/` e `tests/`); **125** páginas `aceito` (**39** em `docs/`, **30** de `migrations/`, **43** de `src/` e **13** de `tests/`); a série de **29** `.sql` já aplica do zero e 13 cenários rodaram; as **27** páginas de `migrations/` foram aceitas em 2026-11-24 | contagem de `**Estado:**`; `wyd-db-1.0.0.md` §10 (11 itens por página); `proposta-decisoes-m33.md` §2; `pendencias-de-fechamento.md` §6.6.31 |
 | **F4** | **Requisito das 109 tabelas** | **16 de 109** tabelas com `RF`/`RN`; o critério de §11.1 exige cobertura de todas | `rastreabilidade.md` §3.2; `wyd-db-1.0.0.md` §11.1 |
 | **F5** | **Expansão para outros sistemas** | **12** sistemas fora do `wyd-db`; **6** lacunas abertas + **1** proposta, todas de captura (protocol 2, client 2+1, net 1, bots 1); `wyd-protocol` com **5 de 131** páginas | `../wyd-1.0.0.md` §1.1; `AGENTS.md` §6 |
 | **F6** | **Perguntas ao dono** | **0** `Q-BLK` abertas (`17` a `24` respondidas em A em 2026-11-24; `20` e `22` na mesma data) + **0** de foco (`Q-FOCO-3` e `Q-FOCO-4` respondidas em A) + **4** de seed (§5 deste documento) = **4**; **0** lacunas abertas no `wyd-db` | `pendencias-de-fechamento.md` §6.6.22.5, §6.6.23, §6.6.24, §6.6.29 e §6.6.31; `../wyd-ops/docs/prioridade-do-projeto.md` §0.1, §7 e §10; `lacunas.md` §1 |
@@ -360,7 +366,7 @@ dependem só de `B1-0016-C`; `B1-0020-C` depende de `B1-0017-C`. Nenhuma tarefa 
 | Fato | Quando deixa de valer | Onde atualizar |
 |---|---|---|
 | 6 datasets `bloqueada` | a primeira medição chegar | `migrations-checklist.md` §3; §4 deste arquivo |
-| 19 de 39 capacidades sem execução (20 cobertas, 2026-11-27) | os alvos restantes rodarem (ou `CAP-38`–`CAP-39` fecharem) | `tests/specs/capacidades.md`; §1 deste arquivo |
-| **112** atos de aceite | qualquer página de `docs/` — ou o rascunho `0020` — virar `aceito` | §1 deste arquivo; `proposta-decisoes-m33.md` §2 |
+| 15 de 39 capacidades sem execução (24 cobertas, 2026-12-02) | os alvos restantes rodarem (ou `CAP-38`–`CAP-39` fecharem) | `tests/specs/capacidades.md`; §1 deste arquivo |
+| **108** atos de aceite | qualquer página de `docs/` — ou o rascunho `0020` — virar `aceito` | §1 deste arquivo; `proposta-decisoes-m33.md` §2 |
 | 16 de 109 tabelas | `Q-BLK-15` = A ou B for executada | `rastreabilidade.md` §3.2 |
 | Seis seeds em três blocos, sem aplicação parcial | a primeira medição chegar e o bloco 3 fechar | `Q-SEED-5`; `migrations-checklist.md` §2 |

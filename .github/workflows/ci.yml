@@ -334,6 +334,20 @@ jobs:
             serie: false
             usuario: postgres
             url: postgres://postgres:test@127.0.0.1:5432/wyd
+          - mode: sessoes
+            crate: wyd-db
+            alvo: sistema_sessoes
+            papeis: nologin
+            serie: true
+            usuario: postgres
+            url: postgres://postgres:test@127.0.0.1:5432/wyd
+          - mode: caps
+            crate: wyd-db
+            alvo: sistema_stack_caps
+            papeis: nologin
+            serie: true
+            usuario: postgres
+            url: postgres://postgres:test@127.0.0.1:5432/wyd
           - mode: runner
             crate: wyd-db
             alvo: runner_pg
