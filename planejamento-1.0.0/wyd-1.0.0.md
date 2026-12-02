@@ -62,7 +62,7 @@ com o número que cada sistema declara no próprio dashboard e o que o gate conf
 |---|---:|---|---|---|
 | `wyd-db` | 357 | 40 fatias `WYDDB`, 28 de 34 migrations, 13 de 13 em `tests/`, **20 de 39** capacidades (2026-11-27) | 3 bloqueadas: `A11`, `A20`, `M21` | 90 arquivos, com comportamento |
 | `wyd-protocol` | 25 | teto de 131 páginas, 6 `RF-PRT` + 6 `RNF-PRT`, 10 fatias `WYDPRT` | 18 fechadas, 2 bloqueadas: `LPRT-03`, `LPRT-06` | 8 arquivos, esqueleto sem codec |
-| `wyd-docs` | 23 | 7 `RF-DOC` + 5 `RNF-DOC`, 4 fatias; site com 277 páginas montadas e censo de 519 páginas de documentação (275 publicadas + 244 de planejamento; 71 `aceito` / 447 `proposto` / 1 fora) | 14 fechadas, 0 abertas (`LPDOC-12` decidida em 2026-11-19: build Linux/container) | site MkDocs implementado em `wyd-docs/` |
+| `wyd-docs` | 23 | 7 `RF-DOC` + 5 `RNF-DOC`, 4 fatias; site com 280 páginas montadas e censo de 520 páginas de documentação (275 publicadas + 245 de planejamento; 71 `aceito` / 447 `proposto` / 1 fora) | 14 fechadas, 0 abertas (`LPDOC-12` decidida em 2026-11-19: build Linux/container) | site MkDocs implementado em `wyd-docs/` |
 | `wyd-portal` | 30 | 33 `RF-POR` + 10 `RNF-POR`, 12 fatias `WYDPOR` abertas (`area/wyd-portal`) | 9 fechadas, 0 abertas | site Next.js em `wyd-portal/src` |
 | `wyd-admin` | 28 (9 publicadas + 19 de planejamento) | 15 `RF-ADM` + 5 `RNF-ADM`, 10 fatias entregues (#208–#217) | 7 fechadas | 33 `.rs`, 108 testes de lib + 76 cenários PG, 87,78%; 11 rotas de ação e 3 utilitárias |
 | `wyd-ops` | 56 | 7 `RF-OPS` + 5 `RNF-OPS`, 6 fatias `WYOPS`; board com 122 itens | `OPS-04` bloqueada; `OPS-05` fechada em 2026-11-26 | nenhum crate próprio; scripts e actions |
@@ -74,8 +74,8 @@ com o número que cada sistema declara no próprio dashboard e o que o gate conf
 | `wyd-client` | 24 | 7 `RF-CLI` + 5 `RNF-CLI`, 4 fatias (`WYDCLI-F0`–`F3`) | 3 fechadas, 4 bloqueadas: `LCLI-03`, `LCLI-05`, `LCLI-06`, `LCLI-07` | sem crate; árvore local ignorada pelo git |
 | `wyd-bots` | 17 | 6 `RF-BOT` + 5 `RNF-BOT`, 4 fatias | 3 fechadas, 1 bloqueada: `LBOT-03` | 10 arquivos, esqueleto |
 
-**Conjunto (`V`, 2026-12-01):** 519 páginas de documentação no censo (275 publicadas + 244 de planejamento; 77 `aceito` + 441 `proposto` + 0 sem linha + 1 fora),
-277 páginas montadas, 112 páginas de issue, **122 issues mapeadas** (96 abertas e 28 fechadas na API,
+**Conjunto (`V`, 2026-12-01):** 520 páginas de documentação no censo (275 publicadas + 245 de planejamento; 77 `aceito` + 442 `proposto` + 0 sem linha + 1 fora),
+280 páginas montadas, 112 páginas de issue, **122 issues mapeadas** (96 abertas e 28 fechadas na API,
 incluindo as tarefas operacionais #260 e #262) e board `WYD 1.0.0` com **122 itens** (27 Done, 85
 Backlog, 10 Bloqueado). Os números vivem em
 `status-planejamento.md`, no `github-mapping.md` §7 e no gate; esta tabela cita, não é dona.
@@ -135,7 +135,7 @@ corpo** em `docs/` (143 arquivos, incluindo os índices que já viraram página)
 | Raiz | sem `Cargo.toml` de workspace; `rust-toolchain.toml` e `Makefile` versionados; cada crate tem `Cargo.toml` próprio | `ls`; `git ls-files rust-toolchain.toml Makefile Cargo.toml`, 2026-11-29 |
 | CI | 6 workflows (2026-11-29): `ci` (um run por evento, com os estágios de código, banco, docs, segurança e imagem, os gates `gate-code`/`gate-db`/`gate-docs`/`gate-security` e um único `notificar resultado` no fim), `pages` (publicação do site), `code-stable` (diário, toolchain `stable`), `images` (frescor de digest), `release` e `issue-status` (labels/Project). Sete actions em `.github/actions/`; estado real em `wyd-ops/docs/devops/index.md` | `.github/workflows/` |
 | Workflows de referência no legado | 3 (`ci`, `bench`, `release`) | `deprecated/.github/workflows/` |
-| Site de documentação | MkDocs 2.0 (`2.0.dev6`) + Python 3.15; **277 páginas montadas de 13 sistemas** e **519 páginas de documentação (275 publicadas + 244 de planejamento)**; build, `gate/checks/links.py` e `gate/checks/contagens.py` verdes | `wyd-docs-1.0.0.md` §9.1; `wyd-docs/`, 2026-11-29 |
+| Site de documentação | MkDocs 2.0 (`2.0.dev6`) + Python 3.15; **280 páginas montadas de 13 sistemas** e **520 páginas de documentação (275 publicadas + 245 de planejamento)**; build, `gate/checks/links.py` e `gate/checks/contagens.py` verdes | `wyd-docs-1.0.0.md` §9.1; `wyd-docs/`, 2026-11-29 |
 | Cliente | 7.147 arquivos e 567 MB em `wyd-client/files/`, ignorado; `WYD.exe` com hash medido | `wyd-client/registro-do-cliente.md`, 2026-11-22 |
 
 ### 1.5 Cobertura funcional da `1.0.0`
@@ -805,7 +805,7 @@ os 5 esqueletos restantes (`protocol`, `net`, `core`, `sim`, `bots`) não têm t
 | `wyd-client` | parsing do registro medido | captura aceita contra ficha | — | Playwright no site que publica o registro | 0 testes |
 | `wyd-bots` | gerador de cenário e perfil | codec real em modo cliente | — | **é o próprio E2E** | 0 cenários; ambiente, conta e política de limiar decididos (`LBOT-01`/`LBOT-02`/`Q-BOT-3` = A), mas `LBOT-03` segue medição e o job/`seeds/dev.sql` não existem |
 | `wyd-docs` | — | — | — | build + `gate/checks/links.py` + contagens | gate ativo (é o teste do sistema) |
-| `wyd-ops` | validação de workflow e compose | build de imagem no CI | `compose up` do site | deploy publicado | suíte Python de 23 arquivos e 285 casos desde 2026-12-01 e 1 teste Node (`notificacao`, 35 casos); contrato, integração e sistema sem arquivo; pipeline escrito, 0 execução |
+| `wyd-ops` | validação de workflow e compose | build de imagem no CI | `compose up` do site | deploy publicado | suíte Python de 24 arquivos e 304 casos desde 2026-12-02 e 1 teste Node (`notificacao`, 35 casos); contrato, integração e sistema sem arquivo; pipeline escrito, 0 execução |
 
 **Gate de teste do projeto:** nenhuma frente fecha issue sem o alvo da sua linha existindo e verde; o
 E2E de `portal` e `client` é Playwright, o resto é Rust. Carga só entra depois do E2E de fio verde.

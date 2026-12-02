@@ -40,7 +40,7 @@ F0–F4; CI real
 
 | Campo | Valor |
 |---|---|
-| `skill_principal` | `github-actions-docs` |
+| `skill_principal` | `escrever-infra` |
 | `skills_complementares` | `writing-plans` |
 
 A lista fechada e a distinção entre skill em disco e cloud estão em

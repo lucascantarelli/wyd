@@ -36,7 +36,7 @@ description: Implementa página ou rota do portal WYD em Next.js com sessão, DT
 | Teste | junto do componente; E2E conforme `docs/planos/plano-de-testes.md` do sistema | prova |
 | Gate | `make gate-fast` no ciclo; `make gate` no fechamento | verificação |
 
-Fluxo de issue, prova de teste e revisão vêm de `executar-issue`, `provar-mudanca` e
+Fluxo de issue, prova de teste e revisão vêm de `executar-issue`, `escrever-testes` e
 `revisar-entrega`; esta skill só cobre o que é próprio da rota do portal.
 
 ## Como verificar

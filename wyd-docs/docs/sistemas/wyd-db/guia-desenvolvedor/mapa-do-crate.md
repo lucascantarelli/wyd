@@ -71,9 +71,9 @@ compartilhado (`crate::provision::MIGRATOR` e `crate::dsn::Dsn`).
 - **Contrato de `model`, `pool`, `repo` e `transfer`:** ainda não existe; a árvore é planejada.
 - **Build, features e dependências de Cargo:** esta página não decide pacote. O `Cargo.toml` do crate
   fixa `name = "wyd-db"`, `version = "0.0.0"`, `edition = "2021"`, `publish = false` e as dependências
-  `sha2`, `sqlx` (`0.8.6`, `default-features = false`, features `runtime-tokio-rustls` e `postgres`),
-  `thiserror` e `tokio`, com `tempfile` apenas em `dev-dependencies` (`V`, 2026-11-25); `sqlx` fica
-  confinado a `migrate/adapter/` pela regra do §2. Features de `sqlx` além dessas duas continuam **não
+  `sha2`, `sqlx` (`0.9.1`, `default-features = false`, features `runtime-tokio`, `tls-rustls` e `postgres`),
+  `thiserror` e `tokio`, com `tempfile` apenas em `dev-dependencies` (`V`, 2026-12-01); `sqlx` fica
+  confinado a `migrate/adapter/` pela regra do §2. Features de `sqlx` além dessas três continuam **não
   decididas** e entram quando o módulo que as usar for implementado; `edition` e versão mínima de Rust
   são de `docs/guia-desenvolvedor/index.md` §2. Quem usa `psql` e quem usa `sqlx` em teste é de
   [`../guia-teste/index.md`](../guia-teste/index.md) §5.

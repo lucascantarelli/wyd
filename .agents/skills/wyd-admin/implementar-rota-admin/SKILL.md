@@ -37,7 +37,7 @@ description: Implementa rota do backoffice WYD com autenticação, autorização
 | Teste | unidade no módulo; `crates/wyd-admin/tests/` quando a página abrir a pasta | prova |
 | Gate | `make gate-fast` no ciclo; `make gate` no fechamento | verificação |
 
-Fluxo de issue, prova de teste e revisão vêm de `executar-issue`, `provar-mudanca` e
+Fluxo de issue, prova de teste e revisão vêm de `executar-issue`, `escrever-testes` e
 `revisar-entrega`; esta skill só cobre o que é próprio da rota administrativa.
 
 ## Como verificar

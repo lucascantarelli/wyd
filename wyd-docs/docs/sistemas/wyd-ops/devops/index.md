@@ -4,7 +4,7 @@
 > Público: Desenvolvimento, operação, arquitetura e agentes
 > Dono: `wyd-ops`
 > Base: `.github/workflows/*`; `Makefile`; `docker-compose*.yml`; `.github/actions/docs-check/action.yml`; ADRs `ADR-OPS-0003`–`0012`
-> Revisado em: 2026-11-29
+> Revisado em: 2026-12-01
 
 **Estado:** aceito (2026-11-26; política de dependências e de pin medida em 2026-11-27; sentinelas agendadas fechadas em 2026-11-27) — F0 + F1 implementados; F2 com imagem publicada, atestados e rollback reproduzido (runtime nginx ainda pendente); F3 pendente; F4 com as duas sentinelas agendadas no ar e métricas/relatório semanal pendentes; F5 com rulesets, allowlist e ADR-OPS-0012 aplicados. Nenhum deploy de produção existe. Esta página absorveu o antigo `plano-ci-real.md`, removido em 2026-11-26; a história não é mantida em paralelo.
 
@@ -98,7 +98,7 @@ placeholder explícito). O **nome solto** — arquivo citado em crase sem barra,
 `plano-migrations.md` — passou a ser medido no mesmo dia, fechando a forma que `OPS-06` declarava em
 aberto (`nomes_soltos`): **44** citações resolvidas, **11** homônimas e **4** ausentes declaradas fora
 da medida, nenhum problema (eram **45** antes da normalização de 2026-11-30; a citação do arquivo da
-toolchain em `revisar-workflow` entrou em 2026-11-29). O nome é resolvido no índice por arquivo da árvore; **sem nenhum arquivo
+toolchain em `revisar-infra` entrou em 2026-11-29). O nome é resolvido no índice por arquivo da árvore; **sem nenhum arquivo
 com aquele nome, reprova** — é assim que página renomeada vira erro, em vez de ponteiro morto na prosa.
 
 A medida vale para **AGENTS.md e as páginas de `.agents/skills/`**, não só para `SKILL.md`: é o mesmo
@@ -232,6 +232,21 @@ nome). Roteador ausente também reprova — sem catálogo a exigência não tem 
 
 Medição de 2026-11-29: **30** skills em disco e **30** linhas no roteador, nenhuma divergência nos dois
 sentidos; o resumo do domínio passou a imprimir `30 skill(s) no roteador`.
+
+### Domínio `provas` do gate (2026-12-02)
+
+As tabelas `Critério | Norma dona | Prova` das skills de revisão e de escrita são contrato medido, não
+prosa. O domínio `provas` exige um marcador `<!-- prova-por-item: <eixo> -->` antes de cada tabela,
+confere que o eixo tem dono único (a revisão aponta para o eixo dono em vez de copiar a tabela), resolve
+cada `§` contra os títulos reais do arquivo citado e valida a prova como caminho existente, alvo do
+`Makefile`, subcomando `cargo`, `pytest`/`node --test`/`npm run` com alvo real ou `LAC-SKILL-*`
+declarada. Caminho movido, âncora renomeada, `make` inexistente e placeholder reprovam na linha.
+
+```bash
+uv run --project wyd-ops wyd-ops gate check provas --root .
+```
+
+A contagem de linhas e eixos sai no resumo do gate; não se copia número para página.
 
 ## 3. Como rodar local
 
@@ -456,7 +471,7 @@ Não há `sccache`, registry pago, runner self-hosted nem action de cobertura pa
 - `SLACK_CI_WEBHOOK` é o secret opcional; os workflows o expõem como `SLACK_WEBHOOK_URL` para a action. Sem ele, o step de aviso é ignorado e o gate continua valendo.
 - Nenhum segredo é impresso; `WYD_LAUNCHER_SIGNING_KEY` continua restrito ao `release.yml`.
 
-### 5.1 Política de dependências e retenções (2026-11-27; remedida em 2026-11-29)
+### 5.1 Política de dependências e retenções (2026-11-27; remedida em 2026-11-29 e corrigida em 2026-12-01)
 
 Medição de 2026-11-27: API pública do crates.io para os crates, `npm view` e `npm audit` para o
 portal, `docker buildx imagetools inspect` para as bases e `rustup check` para a toolchain (que
@@ -472,14 +487,22 @@ inspect` para cada base pinada. Duas linhas estavam erradas: a base do portal é
 2026-11-29. `next` 16.4.6, `react` 19.3.1 e `react-dom` 19.3.1 seguem sendo as últimas, com
 `npm outdated` vazio e 0 vulnerabilidades.
 
+Correção de 2026-12-01 (`V`): API do crates.io e os `Cargo.toml`/`Cargo.lock` dos crates. A linha do
+`sha2` dizia **0.11.1** declarado e **0.11.2** como última stable, mas `crates/wyd-db/Cargo.toml`,
+`crates/wyd-admin/Cargo.toml` e os dois `Cargo.lock` estão em **0.11.3**, e `0.11.3` é a
+`max_stable_version` do crates.io desde 2026-11-30; o `sha2` do `wyd-admin` também não aparecia na
+linha. A retenção do `sha2` do `wyd-launcher` caiu no mesmo dia: o crate subiu para `0.11.3` e os
+alvos do launcher passaram com `sha2::{Digest, Sha256}` na API nova.
+
 | Dependência | Declarado | Última stable | Decisão |
 |---|---|---|---|
 | toolchain Rust | 1.100.1 (`rust-toolchain.toml`) | 1.100.1 | **atualizada** (patch, 2026-11-27); a estação ainda rodava 1.100.0 instalado em 2026-11-29, com 1.100.1 já disponível |
-| `sha2` (`wyd-db`) | 0.11.1 | 0.11.2 | **atualizada** |
+| `sha2` (`wyd-db`, `wyd-admin`) | 0.11.3 | 0.11.3 | **atualizada** (patch, 2026-12-01) |
 | `regex` (`wyd-launcher`, dev) | 1.13.1 | 1.13.2 | **atualizada** |
-| `sqlx` (`wyd-db`) | 0.8.6 | 0.9.1 | retida: `0.9` é breaking e o adapter é a única fronteira com o banco; a troca exige re-provar a série e os três alvos PostgreSQL, então vai em issue própria |
+| `sqlx` (`wyd-db`, `wyd-admin`) | 0.9.1 | 0.9.1 | **atualizada** (major, 2026-12-01, #286): features `runtime-tokio` + `tls-rustls` (a combinação `runtime-tokio-rustls` saiu na 0.9) e SQL dinâmico do adapter envolto em `AssertSqlSafe` |
+| `reqwest` (`wyd-admin`) | 0.13.5 | 0.13.5 | **atualizada** (major, 2026-12-01): a feature de TLS mudou de `rustls-tls` para `rustls` na 0.13 |
 | `ed25519-dalek` (launcher e signer) | 2.2.0 → 3.0.0 | 3.0.0 | **atualizada** (2026-11-29): a retenção caiu por `RUSTSEC-2026-0620`, com a re-prova do manifesto e das fixtures feita no mesmo dia |
-| `sha2` (`wyd-launcher`) | 0.10.9 | 0.11.2 | retida: `0.11` quebra a API de digest usada no hash de integridade; sobe junto com a re-prova das fixtures |
+| `sha2` (`wyd-launcher`) | 0.11.3 | 0.11.3 | **atualizada** (2026-12-01): `sha2::{Digest, Sha256}` em `verify.rs` compila e os alvos do launcher passam |
 | `thiserror`, `tokio`, `tempfile`, `serde`, `serde_json` | — | iguais | nada a fazer |
 | `next`, `react`, `react-dom` (`wyd-portal`) | 16.4.6 / 19.3.1 | iguais | nada a fazer; `npm audit` = 0 vulnerabilidades |
 | `mkdocs` (`wyd-docs`) | 2.0.dev6 | 1.6.1 stable (pré-release mais nova: 2.0.dev6) | retido: o site é construído no 2.0 dev; Dependabot pip acompanha |

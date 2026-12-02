@@ -55,7 +55,7 @@ captura de protocolo (é `wyd-protocol`).
 | Campo | Valor |
 |---|---|
 | `skill_principal` | `auditar-planejamento` |
-| `skills_complementares` | `writing-plans`, `documentation-writer` |
+| `skills_complementares` | `writing-plans`, `escrever-documentacao` |
 
 A lista fechada e a distinção entre skill em disco e cloud estão em
 `planejamento-1.0.0/wyd-ops/docs/planos/template-de-issue.md` §3.

@@ -82,31 +82,40 @@ A lista fechada e a distinção entre skill em disco e cloud estão em
 
 ## 3. Skills — lista fechada
 
-A lista tem quatorze nomes. O agente carrega a `skill_principal` **antes** de começar e só usa uma
-complementar quando a página declarar que ela é necessária. Skill comum mora em
-`.agents/skills/comuns/`, skill de sistema em `.agents/skills/wyd-<sistema>/`, e o roteador que diz
-qual carregar é `.agents/skills/README.md`.
+A lista tem 19 nomes: 15 de disco e 4 cloud. Ela é de **declaração** (`skill_principal` e
+`skills_complementares`), não de existência: o inventário do disco é o roteador
+`.agents/skills/README.md` e a §2 de `verificacao-de-skills-e-integracoes.md`.
 
 | Skill | Onde existe | Quando usar |
 |---|---|---|
-| `auditar-planejamento` | `.agents/skills/comuns/` (disco) | revisar página, contagem, ADR ou afirmação sem evidência |
-| `documentation-writer` | cloud skill do projeto | escrever ou reescrever documentação |
-| `escrever-migration` | `.agents/skills/wyd-db/execution/` (disco) | arquivo da série de migrations e a página dele |
+| `auditar-planejamento` | `.agents/skills/comuns/` (disco) | página, contagem, ADR ou afirmação sem evidência |
+| `escrever-codigo-nextjs` | `.agents/skills/comuns/` (disco) | rota, página, BFF ou server action do portal |
+| `escrever-codigo-python` | `.agents/skills/comuns/` (disco) | CLI, check de gate, script de operação |
+| `escrever-codigo-rust` | `.agents/skills/comuns/` (disco) | módulo, erro, async ou correção em crate |
+| `escrever-documentacao` | `.agents/skills/comuns/` (disco) | página, fluxo, diagrama e explicação técnica |
+| `escrever-infra` | `.agents/skills/comuns/` (disco) | Makefile, Compose, workflow, imagem e sinal |
+| `escrever-testes` | `.agents/skills/comuns/` (disco) | unidade, integração, contrato e ponta a ponta |
+| `executar-issue` | `.agents/skills/comuns/` (disco) | executar uma issue de ponta a ponta |
+| `manter-adr` | `.agents/skills/comuns/` (disco) | criar, revisar, superseder e indexar ADR |
+| `planejar-sistema` | `.agents/skills/comuns/` (disco) | abrir sistema, fronteira, requisito ou fatia |
+| `projetar-arquitetura` | `.agents/skills/comuns/` (disco) | fronteira, fluxo, padrão e diagrama de arquitetura |
+| `revisar-codigo` | `.agents/skills/comuns/` (disco) | diff de código antes do PR |
+| `revisar-documentacao` | `.agents/skills/comuns/` (disco) | página, link, navegação, contagem e site montado |
+| `revisar-entrega` | `.agents/skills/comuns/` (disco) | fechar PR: escopo, DoD, evidência, CI e board |
+| `revisar-infra` | `.agents/skills/comuns/` (disco) | workflow, Compose, imagem, log, métrica e alerta |
 | `finishing-a-development-branch` | cloud skill do projeto | fechar uma branch de implementação |
 | `frontend-design` | cloud skill do projeto | interface, tema ou experiência visual |
-| `github-actions-docs` | cloud skill do projeto | workflow, action, permissão, cache ou OIDC |
-| `executar-issue` | `.agents/skills/comuns/` (disco) | executar uma issue de ponta a ponta |
-| `planejar-sistema` | `.agents/skills/comuns/` (disco) | abrir sistema, fronteira, requisitos ou fatia |
-| `provar-mudanca` | `.agents/skills/comuns/` (disco) | provar mudança com teste no nível certo |
-| `python-testing-patterns` | cloud skill do projeto | teste Python, fixture ou mock |
-| `revisar-documentacao` | `.agents/skills/wyd-db/review/` (disco) | revisar página contra cabeçalho, marcação e o que reprova |
-| `revisar-entrega` | `.agents/skills/comuns/` (disco) | revisar entrega antes do merge |
 | `skill-creator` | cloud skill do projeto | criar, revisar ou medir skill |
 | `writing-plans` | cloud skill do projeto | transformar decisão em plano executável |
 
 As skills em disco moram em `.agents/skills/` e as cloud são carregadas por `cloud_read_skill`;
 nenhuma página precisa repetir essa distinção. O inventário com caminho e verificação é de
 `verificacao-de-skills-e-integracoes.md` §2. Skill fora desta lista reprova o gate.
+
+`escrever-documentacao`, `escrever-infra` e `python-testing-patterns` **saíram da lista** em
+2026-12-01: tinham dono duplicado com `escrever-documentacao`, `escrever-infra` e `escrever-testes`.
+Continuam disponíveis como referência cloud dentro dessas skills, mas a página declara a skill do
+projeto, que é quem carrega a regra do WYD.
 
 **Uma lista, duas fontes.** A dona do valor é esta tabela. O campo `skill_principal` dos quatro
 formulários de `.github/ISSUE_TEMPLATE/` oferece exatamente estes nomes, e o gate `skills` compara as

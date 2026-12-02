@@ -25,6 +25,9 @@ sobrescreve.
 | Que forma a página precisa ter: cabeçalho, estado, evidência, sintaxe, o que reprova? | [convenções](../sistemas/wyd-docs/convencoes.md) |
 | Como escrevo e entrego: teto, gate, PR, pedido de revisão? | [guia do autor](../sistemas/wyd-docs/guia-autor/index.md) |
 | O que o revisor confere e quando a página fica `aceito`? | [revisão](../sistemas/wyd-docs/revisao.md) |
+| Quais práticas valem para todo o projeto e qual é o dono de cada padrão? | [práticas de engenharia](praticas-de-engenharia.md) |
+| Quais padrões de issue, branch, label, milestone, MR, versão, teste e observabilidade valem hoje? | [padrões de engenharia](padroes-de-engenharia.md) |
+| O que é documentação comum e o que é específico de cada sistema? | [mapa da documentação](mapa-da-documentacao.md) |
 
 ## O que esta página não repete
 

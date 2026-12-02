@@ -4,11 +4,12 @@
 > Público: Desenvolvimento, arquitetura e agentes
 > Dono: `wyd-ops` (organização) + arquitetura
 > Base: `AGENTS.md` §5, §7 e §9; `wyd-ops/docs/arquitetura/ia-e-skills.md`; `wyd-ops/docs/github-mapping.md`; `wyd-ops/docs/specs/requisitos.md`; `wyd-ops/auditoria-de-organizacao.md`
-> Revisado em: 2026-11-29
+> Revisado em: 2026-12-01
 
 **Estado:** proposto (2026-11-26; contrato de skills verificado; guia de uso em 2026-11-28; cobertura
-de declaração medida em 2026-11-29). Planejamento; nenhuma skill ou integração de produção foi
-alterada. A verificação automatizada do contrato está em `wyd-ops/tests/test_skill_contract.py`; o
+de declaração medida em 2026-11-29; revisão consolidada em quatro donos e geração por linguagem em
+2026-12-01, `Q-SKILL-3`). Planejamento;
+nenhuma integração de produção foi alterada. A verificação automatizada do contrato está em `wyd-ops/tests/test_skill_contract.py`; o
 passo a passo de carga, uso e registro está em `ia-e-skills.md` §4.
 
 ## 1. Escopo e dono
@@ -17,55 +18,64 @@ Este documento planeja a verificação de skills e integrações. Ele não imple
 
 ## 2. Inventário de skills
 
-As quatorze skills da lista fechada, com a mesma grafia do template:
+As **19 skills da lista fechada**, com a mesma grafia do template: 15 de disco e 4 cloud.
 
 | Skill | Onde vive | Quando carregar | Verificação |
 |---|---|---|---|
 | `auditar-planejamento` | `.agents/skills/comuns/auditar-planejamento/SKILL.md` | antes de marcar `aceito`, depois de lote, número divergente | skill carregada antes de escrever; achados por severidade |
-| `documentation-writer` | conta do usuário (cloud skill) | redação e revisão técnica | carga via `cloud_read_skill` quando aplicável |
-| `escrever-migration` | `.agents/skills/wyd-db/execution/escrever-migration/SKILL.md` | arquivo da série de migrations e a página dele | skill carregada antes de escrever; série aplicada do zero |
+| `escrever-codigo-nextjs` | `.agents/skills/comuns/escrever-codigo-nextjs/SKILL.md` | rota, página, BFF ou server action do portal | skill carregada antes do edit; build e checagem de sessão |
+| `escrever-codigo-python` | `.agents/skills/comuns/escrever-codigo-python/SKILL.md` | CLI, check de gate ou script de operação | skill carregada antes do edit; ruff e pytest |
+| `escrever-codigo-rust` | `.agents/skills/comuns/escrever-codigo-rust/SKILL.md` | módulo, erro, async ou correção em crate | skill carregada antes do edit; build, clippy e teste |
+| `escrever-documentacao` | `.agents/skills/comuns/escrever-documentacao/SKILL.md` | página, fluxo, diagrama e explicação técnica | skill carregada antes de escrever; gate e navegação |
+| `escrever-infra` | `.agents/skills/comuns/escrever-infra/SKILL.md` | Makefile, Compose, workflow, imagem e sinal | skill carregada antes do edit; run e rollback |
+| `escrever-testes` | `.agents/skills/comuns/escrever-testes/SKILL.md` | unidade, integração, contrato e ponta a ponta | skill carregada antes do teste; falha sem a correção |
+| `executar-issue` | `.agents/skills/comuns/executar-issue/SKILL.md` | executar issue com DoD acordado de ponta a ponta | skill carregada antes de escrever; PR com checks verdes |
+| `manter-adr` | `.agents/skills/comuns/manter-adr/SKILL.md` | criar, revisar ou superseder ADR | skill carregada antes de escrever; índice atualizado |
+| `planejar-sistema` | `.agents/skills/comuns/planejar-sistema/SKILL.md` | abrir/fechar sistema, contrato, requisito, roadmap | skill carregada antes de escrever |
+| `projetar-arquitetura` | `.agents/skills/comuns/projetar-arquitetura/SKILL.md` | fronteira, fluxo, padrão e diagrama de arquitetura | skill carregada antes de desenhar; decisão com dono |
+| `revisar-codigo` | `.agents/skills/comuns/revisar-codigo/SKILL.md` | diff de código antes do PR | skill carregada antes da revisão; achado com arquivo:linha |
+| `revisar-documentacao` | `.agents/skills/comuns/revisar-documentacao/SKILL.md` | página, link, nav, contagem e site montado | skill carregada antes da revisão; gate verde |
+| `revisar-entrega` | `.agents/skills/comuns/revisar-entrega/SKILL.md` | fechar PR: escopo, DoD, evidência, CI e board | skill carregada antes do merge; veredito explícito |
+| `revisar-infra` | `.agents/skills/comuns/revisar-infra/SKILL.md` | workflow, Compose, imagem, log, métrica e alerta | skill carregada antes da revisão; run e amostra |
 | `finishing-a-development-branch` | conta do usuário (cloud skill) | fechar branch de implementação | carga via `cloud_read_skill`; checklist de merge |
 | `frontend-design` | conta do usuário (cloud skill) | UI nova ou reformulação visual | carga via `cloud_read_skill` quando aplicável |
-| `github-actions-docs` | conta do usuário (cloud skill) | workflow, action, permissão, cache ou OIDC | carga via `cloud_read_skill`; workflow revisado contra a doc oficial |
-| `executar-issue` | `.agents/skills/comuns/executar-issue/SKILL.md` | executar issue com DoD acordado de ponta a ponta | skill carregada antes de escrever; PR com checks verdes |
-| `planejar-sistema` | `.agents/skills/comuns/planejar-sistema/SKILL.md` | abrir/fechar sistema, contrato, requisito, roadmap | skill carregada antes de escrever |
-| `provar-mudanca` | `.agents/skills/comuns/provar-mudanca/SKILL.md` | provar a mudança no nível de teste certo | teste executado, com saída e determinismo |
-| `revisar-entrega` | `.agents/skills/comuns/revisar-entrega/SKILL.md` | revisar entrega antes do merge | diff, evidência, doc e segredo conferidos |
-| `python-testing-patterns` | conta do usuário (cloud skill) | teste Python, fixture, mock ou cobertura | carga via `cloud_read_skill`; teste e fixture revisados |
-| `revisar-documentacao` | `.agents/skills/wyd-db/review/revisar-documentacao/SKILL.md` | revisar página contra cabeçalho, marcas e o que reprova | skill carregada antes de escrever; página revisada |
-| `skill-creator` | conta do usuário (cloud skill) | criar, revisar ou medir skill | carga via `cloud_read_skill`; skill avaliada antes de entrar na lista; a origem na conta não é pressuposto — a **decisão A de 2026-11-29** de [`ia-e-skills.md`](../arquitetura/ia-e-skills.md) §4.6 fixou a permanência no cloud, com a condição de inversão e a medição da leitura truncada registradas lá |
+| `skill-creator` | conta do usuário (cloud skill) | criar, revisar ou medir skill | carga via `cloud_read_skill`; skill avaliada antes de entrar na lista |
 | `writing-plans` | conta do usuário (cloud skill) | tarefa multi-etapa antes de tocar código | carga via `cloud_read_skill`; plano com tarefas e verificação |
 
 Regra: o agente carrega a skill relevante **antes** de escrever, não depois. Issue templates têm campo
 "Skills que o agente deve carregar". Como carregar cada origem (disco ou cloud) e o que registrar no
 PR: `ia-e-skills.md` §4.1 e §4.4.
 
-### 2.1 Cobertura: 14 nomes declaráveis e 30 `SKILL.md` em disco
+`documentation-writer`, `github-actions-docs` e `python-testing-patterns` saíram da lista em 2026-12-01
+por dono duplicado com `escrever-documentacao`, `escrever-infra` e `escrever-testes`; continuam como
+referência cloud citada dentro dessas skills, não como skill declarável.
 
-Medição de 2026-11-29: `find .agents/skills -name SKILL.md | wc -l` devolve 30 arquivos contra 14 nomes
-na lista fechada — sete em disco e sete cloud. A lista é de **declaração** (`skill_principal` e
-`skills_complementares` na página e no formulário), não de existência: skill fora dela está em disco,
-tem caminho no roteador e não pode ser pedida por nenhum desses dois campos.
+### 2.1 Cobertura: 19 nomes declaráveis e 43 `SKILL.md` em disco
+
+Medição de 2026-12-01, depois da consolidação: `find .agents/skills -name SKILL.md | wc -l` devolve 43
+arquivos contra 19 nomes na lista fechada — 15 em disco e quatro cloud. A lista é de **declaração**
+(`skill_principal` e `skills_complementares` na página e no formulário), não de existência: skill fora
+dela está em disco, tem caminho no roteador e não pode ser pedida por nenhum desses dois campos.
 
 | Situação | Quantas | Quais |
 |---|---|---|
-| declarável, em disco | 7 | as sete com caminho na tabela acima |
-| declarável, cloud | 7 | as sete carregadas por `cloud_read_skill` |
-| não declarável, carregada por outra skill | 5 | `usar-memoria` e `pensar-em-etapas` (por `executar-issue`); `medir-cliente` (por `decodificar-binario`); `provar-schema` (por `provisionar-dados-de-teste`); `revisar-schema` (por `revisar-documentacao`) |
-| não declarável, só roteador e catálogo | 18 | `atualizar-manifesto`, `decodificar-binario`, `escrever-spec-de-pacote`, `implementar-bot`, `implementar-regra-de-dominio`, `implementar-rota-admin`, `implementar-rota-portal`, `implementar-simulacao`, `implementar-tick`, `implementar-transporte`, `levantar-requisito`, `operar-ci-e-imagem`, `planejar-onda`, `provar-contra-cliente`, `provisionar-dados-de-teste`, `publicar-pagina`, `revisar-pagina-publicada`, `revisar-workflow` |
+| declarável, em disco | 15 | as 15 primeiras da tabela acima |
+| declarável, cloud | 4 | `finishing-a-development-branch`, `frontend-design`, `skill-creator`, `writing-plans` |
+| não declarável, apoio carregado pelo ciclo | 3 | `usar-memoria`, `pensar-em-etapas`, `usar-ferramentas` |
+| não declarável, sistema carregado por `executar-issue` | 25 | `atualizar-manifesto`, `decodificar-binario`, `escrever-migration`, `escrever-spec-de-pacote`, `implementar-bot`, `implementar-regra-de-dominio`, `implementar-rota-admin`, `implementar-rota-portal`, `implementar-simulacao`, `implementar-tick`, `implementar-transporte`, `levantar-requisito`, `medir-cliente`, `operar-ci-e-imagem`, `planejar-onda`, `provar-carga`, `provar-contra-cliente`, `provar-regra-de-dominio`, `provar-schema`, `provar-simulacao`, `provar-tick`, `provar-transporte`, `provisionar-dados-de-teste`, `publicar-pagina`, `revisar-schema` |
 
-As 18 da última linha chegam ao agente pelo roteador `.agents/skills/README.md`, dono do catálogo, e
-pela coluna "Dono do critério" da tabela *Checklist por sistema* de `revisar-entrega`, que aponta o
-critério de revisão. Efeito medido: uma página de issue de `wyd-server` não tem como pedir
-`implementar-tick` — o campo `skill_principal` só aceita nome da lista fechada.
+**Decisão de 2026-12-01, `Q-SKILL-3`** (dono: `wyd-ops`): a revisão foi consolidada de 14 skills
+especializadas para **quatro donos** — `revisar-codigo`, `revisar-documentacao`, `revisar-infra` e
+`revisar-entrega` — e a geração por produto entrou como skill de disco (`escrever-codigo-rust`,
+`escrever-codigo-python`, `escrever-codigo-nextjs`, `escrever-testes`, `escrever-infra`,
+`escrever-documentacao`, `projetar-arquitetura`). A lista caiu de 28 para 19 nomes. O motivo: as 14 de
+revisão repetiam o mesmo procedimento com um eixo cada, e nenhuma cobria a tarefa mais frequente, que é
+escrever código com o padrão do projeto. O eixo virou seção da revisão, não skill própria.
 
-**Decisão de 2026-11-29, alternativa B** (dono: `wyd-ops`): a lista fica com os **14 nomes** e as **23**
-restantes são **recurso interno**, cada uma com carregador nomeado. Cadastrada como `Q-SKILL-1` em
-`lacunas.md` §4. Os motivos: o catálogo tem um dono só, o roteador; a lista fechada é o menu do *como
-executar o trabalho*, não o inventário do *que o trabalho precisa*; e ampliar custaria 8 a 23 parágrafos
-novos de "quando usar" que nenhum check compara com a `description` do `SKILL.md` — duplicação com dois
-donos. A alternativa A (ampliar) fica registrada como compatível: se aparecer issue real que precise
-pedir skill de sistema pelo campo, os nomes entram sem desfazer esta classificação.
+**Decisão de 2026-11-29, alternativa B** (dono: `wyd-ops`): a lista da época ficou com 14 nomes e as 23
+restantes como **recurso interno**, cada uma com carregador nomeado (`Q-SKILL-1`). A decisão de
+2026-12-01 preserva o que ela protegia: um dono só para o catálogo, o roteador, e a lista fechada como
+menu do *como executar*, não inventário do *que o trabalho precisa*.
 
 | Skill | Carregador nomeado |
 |---|---|
@@ -77,23 +87,49 @@ pedir skill de sistema pelo campo, os nomes entram sem desfazer esta classifica�
 | `revisar-schema` | `revisar-documentacao` |
 | `usar-memoria` | `executar-issue` |
 | `pensar-em-etapas` | `executar-issue` |
-| `atualizar-manifesto`, `decodificar-binario`, `escrever-spec-de-pacote`, `implementar-bot`, `implementar-regra-de-dominio`, `implementar-rota-admin`, `implementar-rota-portal`, `implementar-simulacao`, `implementar-tick`, `implementar-transporte`, `operar-ci-e-imagem`, `provar-contra-cliente`, `publicar-pagina`, `revisar-pagina-publicada`, `revisar-workflow` | `executar-issue`, que escolhe a skill de sistema no roteador pela área da issue |
+| `usar-ferramentas` | `executar-issue` |
+| `atualizar-manifesto`, `decodificar-binario`, `escrever-migration`, `escrever-spec-de-pacote`, `implementar-bot`, `implementar-regra-de-dominio`, `implementar-rota-admin`, `implementar-rota-portal`, `implementar-simulacao`, `implementar-tick`, `implementar-transporte`, `operar-ci-e-imagem`, `provar-carga`, `provar-contra-cliente`, `provar-regra-de-dominio`, `provar-simulacao`, `provar-tick`, `provar-transporte`, `publicar-pagina` | `executar-issue`, que escolhe a skill de sistema no roteador pela área da issue |
 
-As três que estavam sem carregador (`levantar-requisito`, `planejar-onda` e
-`provisionar-dados-de-teste`) passam a ter dono de carga na tabela acima; nenhuma skill fica sem
-caminho até o agente.
-
-A classificação é conferida pelo gate `skills` desde 2026-11-29 (`wyd-ops/src/wyd_ops/gate/checks/skills.py`,
-`recursos_internos`), contra três direções: a §3 do template igual aos quatro formulários, esta
-tabela igual ao disco — nome classificado existe em `.agents/skills/`, skill de disco fora da lista
-fechada está na tabela — todo carregador nomeado existindo em disco ou na lista fechada, e **o
-carregador citando a skill** que carrega, por nome ou pelo roteador `.agents/skills/README.md`.
-Medição de 2026-11-29: **23** recursos internos conferidos com carregador citado, nenhum problema; os
-18 pares que só existiam no papel foram corrigidos no mesmo dia (15 em `executar-issue`, 2 em
-`planejar-sistema`, 1 em `provar-schema`). A decisão não deixa ponta aberta.
+A tabela tem **28 nomes** (3 de apoio + 25 de sistema) e cada um é citado pelo carregador. A
+classificação é conferida pelo gate `skills` (`wyd-ops/src/wyd_ops/gate/checks/skills.py`,
+`recursos_internos`), contra três direções: a §3 do template igual aos quatro formulários, esta tabela
+igual ao disco — nome classificado existe em `.agents/skills/`, skill de disco fora da lista fechada
+está na tabela — e todo carregador nomeado existindo em disco ou na lista fechada, **citando** a skill
+que carrega.
 
 A checagem não se desliga por ausência: esta página faltando reprova, e faltando a §2.1 ou a tabela
 também; `.agents/skills/` faltando reprova por nome, porque o disco é lido como vazio.
+
+O mesmo domínio resolve toda referência de skill por nome no corpo de documento, prompt, issue e
+configuração: o token em crase com prefixo de verbo (`revisar-…`, `escrever-…`) tem de ser exatamente
+uma skill em disco ou uma cloud desta §2.1. Nome renomeado reprova com `arquivo:linha`. Nome
+aposentado só é aceito quando o mapa versionado `.agents/skills/aposentadas.md` traz `atual`
+existente em disco e evidência real; não há região de isenção por comentário no texto.
+
+### 2.2 Vínculo skill → issue (2026-12-01)
+
+As issues abertas em 2026-12-01 apontavam para as 14 skills de revisão. Depois de `Q-SKILL-3`, cada uma
+tem destino explícito: a issue de `manter-adr` continua válida e as demais foram substituídas pela skill
+que herdou o eixo. O fechamento das substituídas é ato do dono no GitHub, não desta página. Os nomes
+antigos desta tabela estão no artefato `.agents/skills/aposentadas.md` e resolvem ao vivo para a
+skill atual; sem essa linha o gate reprova a referência.
+
+| Issue | Skill da issue | Destino depois da consolidação |
+|---|---|---|
+| [#272](https://github.com/lucascantarelli/wyd/issues/272) | `avaliar-qualidade-de-codigo` | `revisar-codigo` (eixo design e qualidade) |
+| [#273](https://github.com/lucascantarelli/wyd/issues/273) | `avaliar-arquitetura-e-padroes` | `revisar-codigo` + `projetar-arquitetura` |
+| [#274](https://github.com/lucascantarelli/wyd/issues/274) | `avaliar-solid-e-acoplamento` | `revisar-codigo` (eixo design) |
+| [#275](https://github.com/lucascantarelli/wyd/issues/275) | `revisar-seguranca` | `revisar-codigo` (eixo segurança) |
+| [#276](https://github.com/lucascantarelli/wyd/issues/276) | `revisar-testes` | `escrever-testes` + `revisar-codigo` |
+| [#277](https://github.com/lucascantarelli/wyd/issues/277) | `revisar-convencoes` | `revisar-entrega` |
+| [#278](https://github.com/lucascantarelli/wyd/issues/278) | `manter-adr` | **permanece** |
+| [#279](https://github.com/lucascantarelli/wyd/issues/279) | `auditar-documentacao` | `revisar-documentacao` |
+| [#280](https://github.com/lucascantarelli/wyd/issues/280) | `revisar-ci-cd` | `revisar-infra` |
+| [#281](https://github.com/lucascantarelli/wyd/issues/281) | `revisar-observabilidade` | `revisar-infra` |
+| [#282](https://github.com/lucascantarelli/wyd/issues/282) | `revisar-dependencias` | `revisar-codigo` (eixo dependência) |
+| [#283](https://github.com/lucascantarelli/wyd/issues/283) | `revisar-requisitos` | `revisar-entrega` |
+| [#284](https://github.com/lucascantarelli/wyd/issues/284) | `revisar-performance` | `revisar-codigo` (eixo performance) |
+| [#285](https://github.com/lucascantarelli/wyd/issues/285) | `revisar-linguagem` | `escrever-codigo-*` + `revisar-codigo` |
 
 ## 3. Matriz de skill-loading por trabalho
 
@@ -101,21 +137,26 @@ também; `.agents/skills/` faltando reprova por nome, porque o disco é lido com
 |---|---|---|
 | Abrir ou fechar sistema | `planejar-sistema` | antes de escrever ou alterar planejamento |
 | Auditar página ou decisão | `auditar-planejamento` | antes de declarar `aceito` |
-| Redação de documentação | `documentation-writer` | ao redigir ou revisar docs |
-| Decisão de arquitetura ou fronteira | `planejar-sistema` + revisão humana | antes de ADR ou mudança de contrato |
-| Criação ou revisão de skill | `skill-creator` | antes de alterar `.agents/skills/` |
-| Trabalho de UI | `frontend-design` | ao criar ou reformular interface |
-| Workflow ou action | `github-actions-docs` | antes de editar `.github/workflows` ou `.github/actions` |
-| Teste Python, fixture ou gate | `python-testing-patterns` | antes de escrever teste ou fixture |
-| Arquivo da série de migrations | `escrever-migration` | antes de tocar `crates/wyd-db/migrations/` |
+| Fronteira, fluxo e diagrama | `projetar-arquitetura` | antes de contrato ou mudança estrutural |
+| Código Rust | `escrever-codigo-rust` | antes de editar `crates/<crate>/` |
+| Código Python | `escrever-codigo-python` | antes de editar `wyd-ops/src/` |
+| Código Next.js | `escrever-codigo-nextjs` | antes de editar `wyd-portal/` |
+| Documentação técnica | `escrever-documentacao` | ao criar ou reescrever página |
+| Pipeline, imagem e sinal | `escrever-infra` | antes de editar workflow, Compose ou Dockerfile |
+| Teste e prova | `escrever-testes` | ao escrever teste ou fechar DoD |
 | Execução de issue aprovada | `executar-issue` | antes de abrir a branch da issue |
+| Revisão de código | `revisar-codigo` | com o diff pronto, antes do PR |
+| Revisão de página | `revisar-documentacao` | antes de declarar a página revisada |
+| Revisão de pipeline | `revisar-infra` | em PR que mexe em CI, imagem ou alerta |
 | Revisão antes do merge | `revisar-entrega` | com o PR aberto, antes do squash merge |
-| Prova de uma mudança | `provar-mudanca` | ao escrever teste ou fechar DoD |
+| Decisão de arquitetura | `manter-adr` | ao registrar decisão estrutural |
 | Retomada de sessão | `usar-memoria` | no início e no fim de toda execução |
 | Decomposição de tarefa | `pensar-em-etapas` | quando houver três ou mais etapas dependentes |
-| Revisão de página do `wyd-db` | `revisar-documentacao` | antes de declarar a página revisada |
+| Ferramenta, MCP ou integração | `usar-ferramentas` | ao escolher ou registrar a prova |
 | Plano multi-etapa | `writing-plans` | antes de implementação |
 | Fechamento de branch | `finishing-a-development-branch` | antes de merge ou limpeza da branch |
+| Criação ou revisão de skill | `skill-creator` | antes de alterar `.agents/skills/` |
+| Trabalho de UI | `frontend-design` | ao criar ou reformular interface |
 
 ## 4. Integrações (Freebuff)
 
@@ -152,6 +193,27 @@ servidor e formato do registro no PR em `ia-e-skills.md` §4.2–§4.4.
 | cloud skill disponível | `cloud_read_skill` quando aplicável | agente |
 | servidor MCP disponível | `search_mcp_tools` antes de usar; inventário em `ia-e-skills.md` §3 | `wyd-ops` |
 
+### 5.1 Casos de teste das skills de revisão
+
+Cada caso é uma entrada real de revisão e a skill que deve ser carregada; o critério é o que o
+relatório precisa conter. O gate não executa o agente, então estes casos são o roteiro de aceitação
+manual do PR que altera skill.
+
+| Entrada | Skill esperada | Critério de aceitação |
+|---|---|---|
+| PR com função longa, duplicada e sem teste | `revisar-codigo` | achado com arquivo:linha, refatoração mínima e eixo de qualidade |
+| rota que aceita `id` do cliente e consulta o banco | `revisar-codigo` | autorização no servidor e consulta parametrizada provadas |
+| novo módulo que importa adapter concreto | `revisar-codigo` | fronteira, dependência e alternativa mais simples registradas |
+| teste com `sleep` e ordem implícita | `revisar-codigo` | caso determinístico e falha sem a correção |
+| workflow com action sem SHA e permissão ampla | `revisar-infra` | pin, permissão mínima e rollback provados |
+| log com DSN em texto claro | `revisar-infra` | segredo removido, sinal útil preservado e amostra |
+| página publicada com link morto e contagem velha | `revisar-documentacao` | link/contagem corrigidos no dono e gate verde |
+| issue sem requisito ou DoD observável | `revisar-entrega` | requisito → issue → teste e lacuna com dono |
+| PR sem prova de teste e com doc desatualizada | `revisar-entrega` | DoD item a item e página dona alterada no PR |
+| decisão de persistência sem registro | `manter-adr` | proposta com dono, alternativas e como verificar |
+| `unwrap` novo em entrada de biblioteca | `escrever-codigo-rust` | erro tratado e teste de entrada inválida |
+| teste de gate sem fixture real | `escrever-testes` | caso determinístico e falha sem a correção |
+
 ## 6. Anti-padrões proibidos
 
 - Escrever antes de carregar a skill relevante.
@@ -173,18 +235,32 @@ servidor e formato do registro no PR em `ia-e-skills.md` §4.2–§4.4.
 | `AGENTS.md` §5, §7 e §9 | invariantes, segredo e operação |
 | `.github/ISSUE_TEMPLATE/*` | campo "Skills que o agente deve carregar" |
 
-## 8. Decisões abertas
+## 8. Decisões abertas e registro
 
-1. **Skills adicionais do projeto** — a árvore tem 30 skills em disco (7 comuns + 23 de sistema),
-   consolidadas em 2026-11-29; nenhum sistema tem skill de revisão e de teste própria em toda parte.
+1. **Skills de sistema** — a árvore tem 43 skills em disco (18 comuns + 25 de sistema); a consolidação
+   de 2026-12-01 (`Q-SKILL-3`) juntou a revisão em quatro donos e criou a geração por produto.
    - Opções: A) manter as comuns cobrindo a lacuna; B) criar revisão/teste por sistema; C) criar só quando repetir.
    - Recomendação: A + C — skill de sistema nova nasce de repetição real, não para preencher tabela.
 2. **Integração externa no código** — hoje nenhuma é usada.
    - Opções: A) manter nenhuma; B) notificação via GitHub/Slack; C) integração de monitoramento.
    - Recomendação: A até existir necessidade; B/C com decisão registrada.
-3. **Verificação automatizada de skill-loading** — **C implementado em 2026-11-26** para o contrato verificável: o gate `skills` lê a lista da §3 do template, compara com o campo `skill_principal` dos quatro formulários nas duas direções e usa esses nomes para validar as páginas; `wyd-docs/tests/test_skill_contract.py` (hoje `wyd-ops/tests/test_skill_contract.py`) cobre o contrato e as skills em disco; o carregamento em si continua sendo ato do agente e é cobrado pelo checklist do PR.
+3. **Verificação automatizada de skill-loading** — **C implementado em 2026-11-26** para o contrato
+   verificável: o gate `skills` lê a lista da §3 do template, compara com o campo `skill_principal` dos
+   quatro formulários nas duas direções e usa esses nomes para validar as páginas;
+   `wyd-ops/tests/test_skill_contract.py` cobre o contrato e as skills em disco; o carregamento em si
+   continua sendo ato do agente e é cobrado pelo checklist do PR.
    - Opções: A) manter revisão humana; B) checklist no PR; C) teste de template.
    - Recomendação: B + C; C já cobre a lista e os formulários, B cobre a execução.
+4. **Consolidação da revisão** — **`Q-SKILL-3` implementado em 2026-12-01**: 14 skills de revisão
+   viraram quatro (`revisar-codigo`, `revisar-documentacao`, `revisar-infra`, `revisar-entrega`), com os
+   eixos como seção e não como skill. A decisão não fecha eixo: achado de segurança, performance,
+   dependência, teste e design continua obrigatório dentro de `revisar-codigo`.
+   - Opções consideradas: A) manter as 14; B) consolidar em quatro e ampliar a geração; C) criar skill
+     de sistema por área.
+   - Recomendação: B; C fica para quando um sistema tiver critério próprio que a skill comum não cubra.
+5. **Registro de decisão de skill** — `Q-SKILL-1` (2026-11-29), `Q-SKILL-2` (2026-12-01) e `Q-SKILL-3`
+   (2026-12-01) vivem nesta página §2.1; o efeito de cada uma é medido pelo gate `skills`. O fechamento
+   das issues substituídas está na §2.2 e é ato do dono no GitHub.
 
 ## 9. O que esta página não cobre
 

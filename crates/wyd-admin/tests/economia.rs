@@ -135,7 +135,7 @@ async fn alterar_preco(
         .await
 }
 
-async fn contar(pool: &PgPool, consulta: &str) -> i64 {
+async fn contar(pool: &PgPool, consulta: &'static str) -> i64 {
     sqlx::query_scalar(consulta)
         .fetch_one(pool)
         .await

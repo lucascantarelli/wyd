@@ -4,17 +4,18 @@
 > Público: Desenvolvimento e agentes
 > Dono: `wyd-ops` (organização) + arquitetura
 > Base: `AGENTS.md`; `.agents/README.md`; `.agents/skills/*/SKILL.md`; `.freebuff/project-id`
-> Revisado em: 2026-11-30
+> Revisado em: 2026-12-01
 
 **Estado:** proposto (2026-11-25; servidores MCP inventariados em 2026-11-27; guia de uso em
 2026-11-28; árvore única de skills, memória só no MCP, caminho absoluto do grafo e fonte única da skill
-de projeto em 2026-11-29; variável de usuário alinhada ao grafo e reinício provado em 2026-11-30).
+de projeto em 2026-11-29; variável de usuário alinhada ao grafo e reinício provado em 2026-11-30;
+revisão consolidada em quatro donos e geração por linguagem em 2026-12-01).
 
 ## 1. Pastas
 
 | Pasta | Conteúdo | Versionado? |
 |---|---|---|
-| `.agents/skills/` | skills do projeto em duas camadas: `comuns/` (ciclo de issue, revisão, teste, memória, raciocínio, auditoria e abertura de sistema) e `wyd-<sistema>/` (o artefato daquele sistema), cada uma com `SKILL.md`; o roteador é `skills/README.md` | sim |
+| `.agents/skills/` | skills do projeto em duas camadas: `comuns/` (ciclo de issue, geração por linguagem, revisão, teste, memória, raciocínio, auditoria, arquitetura e ferramentas) e `wyd-<sistema>/` (o artefato daquele sistema), cada uma com `SKILL.md`; o roteador é `skills/README.md` | sim |
 | `.agents/prompts/` | prompts de cenário (`auditoria-de-cenario.md`, `README.md`) | sim |
 | `.agents/memory/` | não existe: a memória é o grafo do MCP `server-memory`, fora do repositório | n/a |
 | `.freebuff/` | metadados locais (`project-id`); ignorado pelo git | não |
@@ -27,14 +28,18 @@ lista fechada que uma página de issue pode declarar e o dono do valor são de `
 
 | Camada | Conteúdo | Como carregar |
 |---|---|---|
-| `comuns/` | `executar-issue`, `revisar-entrega`, `provar-mudanca`, `usar-memoria`, `pensar-em-etapas`, `auditar-planejamento`, `planejar-sistema` | ler o `SKILL.md` inteiro antes do primeiro edit |
+| `comuns/` | `executar-issue`, `planejar-sistema`, `projetar-arquitetura`, `escrever-codigo-rust`, `escrever-codigo-python`, `escrever-codigo-nextjs`, `escrever-testes`, `escrever-infra`, `escrever-documentacao`, `auditar-planejamento`, `manter-adr`, `revisar-codigo`, `revisar-documentacao`, `revisar-infra`, `revisar-entrega` e o apoio `usar-memoria`, `pensar-em-etapas`, `usar-ferramentas` | ler o `SKILL.md` inteiro antes do primeiro edit |
 | `wyd-<sistema>/` | o artefato daquele sistema (`escrever-migration`, `revisar-schema`, `implementar-tick`, `publicar-pagina`, `operar-ci-e-imagem`…) | ler o `SKILL.md` inteiro, na pasta do sistema que a issue toca |
-| conta do usuário | skills cloud do projeto (`documentation-writer`, `github-actions-docs`, `writing-plans`…) | `cloud_read_skill` com o nome exato, sem procurar arquivo no disco |
+| conta do usuário | skills cloud declaradas (`frontend-design`, `writing-plans`, `skill-creator`, `finishing-a-development-branch`) | `cloud_read_skill` com o nome exato, sem procurar arquivo no disco |
 
 Regra: o agente carrega a skill relevante **antes** de escrever, não depois. Skill de sistema não
 substitui a comum: `executar-issue` conduz o ciclo (issue, skills, plano, código, teste, doc, PR, CI e
-Slack, revisão, merge, status) e a de sistema diz como fazer o artefato. Issue templates têm campo
-"Skills que o agente deve carregar".
+Slack, revisão, merge, status) e a de sistema diz como fazer o artefato. A revisão tem quatro donos e a
+entrega chama a profunda: `revisar-codigo` para diff de código, `revisar-documentacao` para página,
+`revisar-infra` para pipeline e sinal, `revisar-entrega` para o merge. Issue templates têm campo
+"Skills que o agente deve carregar"; a lista e o inventário são de
+`planejamento-1.0.0/wyd-ops/docs/planos/template-de-issue.md` §3 e
+`planejamento-1.0.0/wyd-ops/docs/planos/verificacao-de-skills-e-integracoes.md` §2.1.
 
 ## 3. Integrações e servidores MCP (Freebuff)
 
@@ -66,7 +71,7 @@ Exemplo real — a fatia `WYDOPS-F5`, em `planejamento-1.0.0/wyd-ops/docs/roadma
 
 | Campo da página | Valor |
 |---|---|
-| `skill_principal` | `github-actions-docs` |
+| `skill_principal` | `escrever-infra` |
 | `skills_complementares` | `writing-plans` |
 
 Ordem de execução:
@@ -77,9 +82,9 @@ Ordem de execução:
    quem executa;
 2. carregar a principal **inteira**, antes do primeiro edit:
    - skill em disco: ler o `SKILL.md` e os recursos que ele cita —
-     `.agents/skills/comuns/planejar-sistema/SKILL.md`,
+     `.agents/skills/comuns/escrever-infra/SKILL.md`,
      `.agents/skills/wyd-db/execution/escrever-migration/SKILL.md`;
-   - skill cloud: `cloud_read_skill` com o nome exato (`github-actions-docs`), sem procurar arquivo no
+   - skill cloud: `cloud_read_skill` com o nome exato (`writing-plans`), sem procurar arquivo no
      disco — ela vive na conta, não no repositório;
 3. só usar complementar quando a página declarar: aqui `writing-plans` entra porque fechar a fatia é
    plano de várias etapas;
@@ -87,7 +92,7 @@ Ordem de execução:
 
 ```bash
 # skill em disco: o arquivo inteiro, não um trecho
-cat .agents/skills/comuns/planejar-sistema/SKILL.md
+cat .agents/skills/comuns/escrever-infra/SKILL.md
 cat .agents/skills/wyd-db/execution/escrever-migration/SKILL.md
 ```
 
@@ -245,7 +250,7 @@ Exemplo — o que a sessão seguinte precisa para retomar `WYDOPS-F5`:
     "name": "WYDOPS-F5",
     "entityType": "fatia",
     "observations": [
-      "skill_principal: github-actions-docs",
+      "skill_principal: escrever-infra",
       "DoD: make gate verde e cobertura onde aplicável",
       "dono do estado: planejamento-1.0.0/wyd-ops/docs/roadmap/WYDOPS-F5.md"
     ]
@@ -264,11 +269,11 @@ O template do PR tem a seção **Skills carregadas (e MCP/integrações)**; pree
 ```markdown
 ## Skills carregadas (e MCP/integrações)
 
-- **Skill obrigatória da issue:** `github-actions-docs`
+- **Skill obrigatória da issue:** `escrever-infra`
 - **Complementares usadas:** `writing-plans` — plano da fatia antes do primeiro edit
 - **MCP usado:** sequential-thinking — quatro passos de escopo, dono e prova; server-memory — nenhum
-- **Integrações usadas:** GitHub (issue #N, PR #N, run do CI)
-- **Como foi verificado:** `cloud_read_skill` antes do primeiro edit; `make gate` verde no run
+- **Integrações usadas:** GitHub (issue #N, PR #N, run do CI) e Slack (mensagem do canal)
+- **Como foi verificado:** `make gate` verde no run e mensagem do canal lida
 ```
 
 Regras do registro:
@@ -296,11 +301,12 @@ continuam no template; o conteúdo é conferido por pessoa na revisão do PR.
 
 A skill de projeto mora em `.agents/skills/` e é lida **do disco**, pelo roteador
 `.agents/skills/README.md`. O cloud guarda só a skill que **não existe no repositório** — hoje as 12
-genéricas, das quais 7 estão na lista fechada: `documentation-writer`,
-`finishing-a-development-branch`, `frontend-design`, `github-actions-docs`,
-`python-testing-patterns`, `skill-creator` e `writing-plans`.
+genéricas, das quais 4 são declaráveis: `finishing-a-development-branch`, `frontend-design`,
+`skill-creator` e `writing-plans`. `documentation-writer`, `github-actions-docs` e
+`python-testing-patterns` continuam no cloud como referência citada dentro de `escrever-documentacao`,
+`escrever-infra` e `escrever-testes`, mas não são declaráveis: tinham dono duplicado.
 
-O motivo é medido: o espelho das 30 skills do repositório no cloud produziu **5 defeitos de
+O motivo é medido: o espelho das 30 skills de então (2026-11-29) no cloud produziu **5 defeitos de
 transcrição em 22 gravações** em 2026-11-29 e **nenhum gate pode conferi-lo** — o cloud está fora do
 repositório, então a cópia divergiu em silêncio (4 divergências corrigidas, 5 nunca comparadas). Com
 duas fontes, o agente pode carregar a cópia velha no lugar do arquivo atual, e a transcrição manual

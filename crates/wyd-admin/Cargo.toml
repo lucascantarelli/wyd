@@ -53,10 +53,10 @@ required-features = ["pg"]
 
 [dependencies]
 async-trait = "0.1"
-reqwest = { version = "0.12.28", default-features = false, features = ["rustls-tls"] }
+reqwest = { version = "0.13.5", default-features = false, features = ["rustls"] }
 serde_json = { version = "1.0.154", features = ["float_roundtrip"] }
-sha2 = "0.11.2"
-sqlx = { version = "0.8.6", default-features = false, features = ["runtime-tokio-rustls", "postgres"] }
+sha2 = "0.11.3"
+sqlx = { version = "0.9.1", default-features = false, features = ["runtime-tokio", "tls-rustls", "postgres"] }
 tokio = { version = "1.54.1", features = ["rt-multi-thread", "macros", "net", "io-util", "time"] }
 
 [lints.rust]

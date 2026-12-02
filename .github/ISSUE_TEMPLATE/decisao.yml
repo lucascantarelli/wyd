@@ -112,17 +112,22 @@ body:
       description: A lista é fechada e conferida contra a §3 de planejamento-1.0.0/wyd-ops/docs/planos/template-de-issue.md.
       options:
         - auditar-planejamento
-        - documentation-writer
-        - escrever-migration
-        - finishing-a-development-branch
-        - frontend-design
-        - github-actions-docs
+        - escrever-codigo-nextjs
+        - escrever-codigo-python
+        - escrever-codigo-rust
+        - escrever-documentacao
+        - escrever-infra
+        - escrever-testes
         - executar-issue
+        - manter-adr
         - planejar-sistema
-        - provar-mudanca
-        - python-testing-patterns
+        - projetar-arquitetura
+        - revisar-codigo
         - revisar-documentacao
         - revisar-entrega
+        - revisar-infra
+        - finishing-a-development-branch
+        - frontend-design
         - skill-creator
         - writing-plans
     validations:

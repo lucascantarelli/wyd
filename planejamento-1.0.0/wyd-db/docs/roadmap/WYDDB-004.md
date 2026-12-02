@@ -45,7 +45,7 @@ WYDDB-001.
 
 | Campo | Valor |
 |---|---|
-| `skill_principal` | `documentation-writer` |
+| `skill_principal` | `escrever-documentacao` |
 | `skills_complementares` | `writing-plans` |
 
 A lista fechada e a distinção entre skill em disco e cloud estão em

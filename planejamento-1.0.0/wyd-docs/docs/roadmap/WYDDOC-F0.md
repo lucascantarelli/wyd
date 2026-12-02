@@ -42,7 +42,7 @@ gate
 | Campo | Valor |
 |---|---|
 | `skill_principal` | `frontend-design` |
-| `skills_complementares` | `documentation-writer` |
+| `skills_complementares` | `escrever-documentacao` |
 
 A lista fechada e a distinção entre skill em disco e cloud estão em
 `planejamento-1.0.0/wyd-ops/docs/planos/template-de-issue.md` §3.

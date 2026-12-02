@@ -94,11 +94,26 @@ async fn preparar() -> Cenario {
     }
 }
 
-async fn contar(pool: &PgPool, consulta: &str) -> i64 {
+async fn contar(pool: &PgPool, consulta: &'static str) -> i64 {
     sqlx::query_scalar(consulta)
         .fetch_one(pool)
         .await
-        .expect("contar linhas")
+        .expect("contar")
+}
+
+async fn contar_itens(pool: &PgPool, character_id: i64, slot: Option<i16>) -> i64 {
+    let mut query = sqlx::QueryBuilder::<sqlx::Postgres>::new(
+        "SELECT count(*) FROM game.character_item WHERE character_id = ",
+    );
+    query.push_bind(character_id);
+    if let Some(slot) = slot {
+        query.push(" AND slot = ").push_bind(slot);
+    }
+    query
+        .build_query_scalar::<i64>()
+        .fetch_one(pool)
+        .await
+        .expect("contar itens")
 }
 
 struct CenarioMercado {
@@ -270,14 +285,7 @@ async fn custodia_move_item_e_audita_na_mesma_transacao() {
     assert_eq!(resposta.audit_id, 1);
 
     assert_eq!(
-        contar(
-            &c.base.setup,
-            &format!(
-                "SELECT count(*) FROM game.character_item WHERE character_id = {} AND slot = 12",
-                c.vendedor_char
-            )
-        )
-        .await,
+        contar_itens(&c.base.setup, c.vendedor_char, Some(12)).await,
         0
     );
     let (state, item_index, qty, refine, listing_ref, chave): (String, i32, i32, i16, i64, String) =
@@ -384,14 +392,7 @@ async fn listing_ref_repetido_e_409_sem_segunda_custodia() {
         .unwrap_err();
     assert_eq!(erro, ErroMercado::ItemJaCustodiado);
     assert_eq!(
-        contar(
-            &c.base.setup,
-            &format!(
-                "SELECT count(*) FROM game.character_item WHERE character_id = {} AND slot = 13",
-                c.vendedor_char
-            )
-        )
-        .await,
+        contar_itens(&c.base.setup, c.vendedor_char, Some(13)).await,
         1
     );
     assert_eq!(
@@ -423,14 +424,7 @@ async fn expected_item_divergente_nao_move_nem_audita() {
         .unwrap_err();
     assert_eq!(erro, ErroMercado::EstadoDivergente);
     assert_eq!(
-        contar(
-            &c.base.setup,
-            &format!(
-                "SELECT count(*) FROM game.character_item WHERE character_id = {} AND slot = 12",
-                c.vendedor_char
-            )
-        )
-        .await,
+        contar_itens(&c.base.setup, c.vendedor_char, Some(12)).await,
         1
     );
     assert_eq!(
@@ -612,14 +606,7 @@ async fn entrega_com_mochila_cheia_mantem_custodia_retida() {
         1
     );
     assert_eq!(
-        contar(
-            &c.base.setup,
-            &format!(
-                "SELECT count(*) FROM game.character_item WHERE character_id = {}",
-                c.comprador_char
-            )
-        )
-        .await,
+        contar_itens(&c.base.setup, c.comprador_char, None).await,
         64
     );
     assert_eq!(
@@ -665,14 +652,7 @@ async fn devolucao_volta_ao_vendedor_e_audita_motivo() {
     assert_eq!(devolucao.state, "devolvido");
     assert_eq!(devolucao.slot, 16);
     assert_eq!(
-        contar(
-            &c.base.setup,
-            &format!(
-                "SELECT count(*) FROM game.character_item WHERE character_id = {} AND slot = 16",
-                c.vendedor_char
-            )
-        )
-        .await,
+        contar_itens(&c.base.setup, c.vendedor_char, Some(16)).await,
         1
     );
     let (action, detail): (String, String) =
