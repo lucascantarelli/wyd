@@ -2,23 +2,23 @@
 > Público: produto/gestão, arquitetura, QA e quem acompanha o fechamento da documentação
 > Dono: equipe do `wyd-db`
 > Base: `wyd-db-1.0.0.md` §6.9 e §10; `lacunas.md` `M20`; `proposta-paginas.md` §2–§6; domínio `censos` e `contagens` de `wyd-ops/src/wyd_ops/gate`
-> Revisado em: 2026-11-29
+> Revisado em: 2026-12-02
 
 **Estado:** proposto (2026-11-29) — primeira escrita com número medido; o aceite é do dono.
 
 # `wyd-db` — métrica do planejamento
 
 Esta página responde uma pergunta só: **quanto do planejamento do `wyd-db` está pronto**, com o número
-medido, o comando que o produz e a data. Ela não mede produção: volume, latência e custo continuam
-**não medidos** e dependem de `M20` (execução da série em ambiente real e uma sessão de medição), não de
-uma decisão pendente. O bloqueio que impedia escrevê-la era a falta de medição das páginas; esse número
+medido, o comando que o produz e a data. Ela não mede produção: volume, latência em volume de produção e
+custo continuam **não medidos** e dependem de `M20` (execução da série em ambiente real e uma sessão de
+medição), não de uma decisão pendente. O bloqueio que impedia escrevê-la era a falta de medição das páginas; esse número
 existe desde 2026-11-29 e está em §2.
 
 ## 1. O que esta página mede e o que ela não mede
 
 | Mede | Não mede |
 |---|---|
-| páginas autorais de `docs/` escritas contra o teto aprovado | volume por tabela, bytes, taxa de crescimento, `vacuum`, latência (`M20`) |
+| páginas autorais de `docs/` escritas contra o teto aprovado | volume por tabela, bytes, taxa de crescimento, `vacuum`, latência em produção (`M20`) |
 | tabelas com DDL e página (109) | cobertura por linha de código ou percentual de teste |
 | migrations escritas contra as planejadas | custo de infraestrutura, RPO/RTO (`OPS-04`) |
 | atos de aceite, páginas `aceito`, células `Teste` pendentes | tráfego, audiência e uso do portal |
@@ -55,7 +55,7 @@ repositório, em 2026-11-29. As linhas cujo dono é o gate usam o comando único
 | páginas `aceito` | **86** (`docs` 7, `migrations` 29, `src` 37, `tests` 13) | `uv run --project wyd-ops wyd-ops gate fast --root . --json` (domínio `censos`, 2026-11-29) | esta página |
 | células `Teste` pendentes | **24** | `uv run --project wyd-ops wyd-ops gate fast --root . --json` (domínio `censos`, 2026-11-29) | `specs/rastreabilidade.md` §1 |
 | `Q-BLK` abertas | **0** | `uv run --project wyd-ops wyd-ops gate fast --root . --json` (domínio `censos`, 2026-11-29) | `pendencias-de-fechamento.md` |
-| capacidades cobertas por teste executado | **25 de 39** (2026-12-02) | `uv run --project wyd-ops wyd-ops gate fast --root . --json` (domínio `capacidades`, 2026-11-29); `tests/specs/capacidades.md` §7 | `tests/specs/capacidades.md` |
+| capacidades cobertas por teste executado | **26 de 39** (2026-12-02) | `uv run --project wyd-ops wyd-ops gate fast --root . --json` (domínio `capacidades`, 2026-11-29); `tests/specs/capacidades.md` §7 | `tests/specs/capacidades.md` |
 | lacunas do sistema bloqueadas | **3** (`A11`, `A20`, `M21`) | `grep -cE '^\| \*\*(A11\|A20\|M21)\*\*' planejamento-1.0.0/wyd-db/lacunas.md` (2026-11-29) | `lacunas.md` |
 
 O gate que confere os valores com dono fora desta página é `make gate-fast` (`uv run --project wyd-ops wyd-ops gate fast --root .`); o `--json` imprime `domains[]` com `censos`, `contagens` e `capacidades`.
@@ -70,17 +70,22 @@ Duas ressalvas que impedem ler 100% como "release pronta":
 
 1. o teto é de **páginas**, não de aceite: 86 páginas estão `aceito` e as demais seguem `proposto`, com o
    aceite página a página em `pendencias-de-fechamento.md`;
-2. a **cobertura funcional** é outra matriz e está em **25 de 39** capacidades — 25 cobertas por teste
-   executado, 14 restantes, dono `tests/specs/capacidades.md` §7. Percentual de página não mede capacidade.
+2. a **cobertura funcional** é outra matriz e está em **26 de 39** capacidades — 26 cobertas por teste
+   executado, 13 restantes, dono `tests/specs/capacidades.md` §7. Percentual de página não mede capacidade.
 
 **Não existe percentual único de projeto.** Quem citar "pronto" sem dizer qual das duas frações está
 usando está errado por construção (`wyd-db-1.0.0.md` §3, regra 1).
 
 ## 4. O que a métrica não mede
 
-- **Produção:** volume por tabela, bytes por linha, taxa de crescimento, `vacuum`, latência e limiar
-  continuam **não medidos** (`M20`); `retencao-e-capacidade.md` declara cada um como não medido e não
-  estima por analogia com o legado.
+- **Latência:** a leitura de personagem **foi medida em volume de teste** em 2026-12-02 (`CAP-38`: 1 conta
+  e 1 personagem, 200 leituras depois de 20 de aquecimento; o p95 e o comando estão em
+  [`tests/alvos/sistema-pg.md`](../../tests/alvos/sistema-pg.md) §2, dono do número). O que continua
+  **não medido** é latência em **volume de produção**: o plano de execução e os índices mudam com o volume,
+  e o número de teste não é estimativa para ele nem teto (`RNF-DB-004` segue sem limiar aprovado).
+- **Produção:** volume por tabela, bytes por linha, taxa de crescimento e `vacuum` continuam **não
+  medidos** (`M20`); `retencao-e-capacidade.md` declara cada um como não medido e não estima por analogia
+  com o legado.
 - **Custo e operação:** RPO/RTO, provedor e backup dependem de `OPS-04`, que é decisão e execução do dono.
 - **Qualidade:** cobertura por linha, tempo de execução e custo por alvo não entram; a regra é por
   capacidade (`plano-de-testes.md` §6).

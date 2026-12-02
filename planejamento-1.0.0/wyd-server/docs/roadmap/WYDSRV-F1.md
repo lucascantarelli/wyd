@@ -4,7 +4,7 @@
 > Público: Desenvolvedor, QA e revisor
 > Dono: equipe do `wyd-server`
 > Base: `docs/roadmap/roadmap.md` fatia F1; `docs/specs/requisitos.md` (`RF-SRV-003`, `RF-SRV-004`); `docs/arquitetura/componentes.md`
-> Revisado em: 2026-11-25
+> Revisado em: 2026-12-02
 
 **Estado:** proposto (2026-11-25)
 
@@ -18,6 +18,10 @@
 
 A fatia F1 do `wyd-server` cobre um processo por canal, bootstrap, graceful shutdown e existe para
 cumprir `RF-SRV-003`, `RF-SRV-004` sem antecipar a fatia seguinte.
+
+**Boot até a primeira conexão aceita:** é medido **aqui**, quando o F1 existir (`RNF-SRV-002`, socket +
+banco alcançável + tick). O `wyd-db` mede só até a primeira conexão **do pool** (`CAP-39`, medido em
+2026-12-02); listener e prontidão não são do banco.
 
 ## Entregável
 

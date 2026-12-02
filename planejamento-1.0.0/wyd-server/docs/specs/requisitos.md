@@ -2,7 +2,7 @@
 > Público: Desenvolvedor novo, produto e QA
 > Dono: produto
 > Base: `wyd-server-1.0.0.md` §1, §3, §6; `wyd-portal/docs/specs/requisitos.md` (molde, não conteúdo)
-> Revisado em: 2026-11-25
+> Revisado em: 2026-12-02
 
 **Estado:** proposto (2026-11-25). Requisitos derivados da abertura; `LSRV-01`–`LSRV-05` fechadas, implementação pendente.
 
@@ -57,7 +57,7 @@ Requisito sem critério de aceitação é intenção. Numeração `RF-SRV-nnn` (
 | ID | Requisito | Critério verificável |
 |---|---|---|
 | RNF-SRV-001 | Isolamento entre canais | teste de dois canais |
-| RNF-SRV-002 | Prontidão correta | ready 503 sem condição |
+| RNF-SRV-002 | Prontidão correta | ready 503 sem condição; o boot até a primeira conexão **aceita** é medido nesta fatia (`WYDSRV-F1`), não no `wyd-db` |
 | RNF-SRV-003 | Segurança do elo | 401 sem token |
 | RNF-SRV-004 | Encerramento sem perda | teste de shutdown |
 | RNF-SRV-005 | Cobertura mínima de 85% por capacidade | gate de cobertura |
