@@ -290,6 +290,13 @@ remove a cópia. O adaptador que conhece o arquivo de servidor do build é escol
 apontar o cliente para o ECAP. O build-alvo deixou de ser bloqueio em 2026-11-23 e `LCLI-01` está
 fechada; o adaptador é trabalho de `LCLI-04`. A captura A1 não começa antes de o adaptador existir.
 
+**Implementação do adaptador e da porta (2026-12-03, `V`):** `--adapter serverlist-7662` grava
+`serverlist.bin`/`sn.bin` no cliente com backup byte-exato em `<sessão>/originais/` e
+`wyd-captura restore` repõe os dois conferindo o `SHA-256` de antes. A árvore medida tem 366 MB em
+7146 arquivos, então copiá-la por captura é inviável; a gravação no lugar é reversível e provada em
+§9.2. Como o cliente disca 8281 fixo, o ECAP aceita `--listen 127.0.0.1:8281` e a CLI valida a porta
+antes de adaptar.
+
 ### 6.3 Saída da CLI
 **Sem arquivo no repositório:** `ficha.md` — caminho planejado (ou nome do legado citado como referência); nenhum desses arquivos está versionado hoje.
 
@@ -444,15 +451,15 @@ para A1 é peer, adaptador do cliente e captura real — não desenho novo.
 
 | Item | Estado | Evidência |
 |---|---|---|
-| ECAP (`wyd-capture-endpoint`) | implementado | `crates/wyd-server/src/bin/ecap.rs`, `crates/wyd-server/src/capture/` (`ecap.rs`, `wydcap.rs`, `hash.rs`) |
-| CLI de captura | implementada, sem adaptador do cliente | `wyd-client/tools/` (`wyd-captura start|mark|status|stop|abort|verify`) |
+| ECAP (`wyd-capture-endpoint`) | implementado, com `--listen` loopback fixo (8281) ou efêmero | `crates/wyd-server/src/bin/ecap.rs`, `crates/wyd-server/src/capture/` (`ecap.rs`, `validar_listen`, `wydcap.rs`, `hash.rs`) |
+| CLI de captura | implementada, com adaptador `serverlist-7662` e `restore` | `wyd-client/tools/` (`wyd-captura start|mark|status|stop|abort|restore|verify`, `src/adapters.rs`) |
 | Formato `capture.wydcap` v1 | implementado | magic, CRC32, `seq`/offset contíguos, `END` e verificação em `capture/wydcap.rs` |
 | Identidade da build (§4.5) | implementada | `start` mede `SHA-256` e tamanho antes; `stop` mede de novo e grava `client_changed` na ficha |
 | `capture.sha256` e `ficha.md` (§6.3) | implementados | `fechar_sessao` e `escrever_ficha` em `wyd-client/tools/src/main.rs` |
-| Prova automatizada | 36 testes no `wyd-server` e 8 na CLI, `clippy -D warnings` e `cargo fmt --check` verdes | `cargo test` nos dois crates; `make gate-fast` PASS em 2026-12-03 |
-| Peer de A1 (opção A) | **não implementado** | §9.1: depende do passo 0 do `wyd-server`; sem ele A1 não completa os dois sentidos |
-| Adaptador do serverlist (`LCLI-04`) | **não implementado** | §6.2: sem ele a CLI não aponta o cliente para o ECAP |
-| Captura real e segunda leitura | **não executadas** | dependem dos dois itens acima |
+| Prova automatizada | 38 testes no `wyd-server` e 11 na CLI, `clippy -D warnings` e `cargo fmt --check` verdes | `cargo test` nos dois crates; `make gate-fast` PASS em 2026-12-03 |
+| Peer de A1 (opção A) | **não implementado** — issue #321 | §9.1: depende do passo 0 do `wyd-server`; sem ele A1 não completa os dois sentidos |
+| Adaptador do serverlist (`LCLI-04`) | implementado com backup e `restore` por `SHA-256` | §6.2; `wyd-client/tools/src/adapters.rs`; prova em §9.2 |
+| Captura real e segunda leitura | **não executadas** | roteiro em `wyd-client/docs/planos/roteiro-manual-de-captura-a1.md`; dependem do peer (#321) |
 
 A prova operacional desta entrega é sintética: um cliente TCP de teste e um peer de eco exercitam o
 binário e a CLI, com `handshake_end`, `END`, `capture.sha256` e `ficha.md`. Ela **não** é captura do

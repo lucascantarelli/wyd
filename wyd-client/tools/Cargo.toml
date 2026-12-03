@@ -10,4 +10,5 @@ name = "wyd-captura"
 path = "src/main.rs"
 
 [dependencies]
+wyd-launcher = { path = "../../crates/wyd-launcher" }
 wyd-server = { path = "../../crates/wyd-server" }

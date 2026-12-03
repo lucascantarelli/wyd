@@ -70,7 +70,7 @@ O que ele **não** é: fonte de verdade. O `deprecated/` e a árvore local do cl
 | Pacote compactado | 192.652.447 bytes | `ls -l wyd-client/files/client.zip` |
 | Arquivos versionados no git | 1 | `git ls-files wyd-client` (só `tools/.gitkeep`, 2026-11-29) |
 | Capturas registradas | 0 | nenhuma ficha de origem existe |
-| Páginas de planejamento | 20 | `find planejamento-1.0.0/wyd-client -name '*.md'` (2026-12-02, após `docs/specs/captura-da-lista-de-servidores.md`: 3 na raiz — dashboard, `lacunas.md`, `registro-do-cliente.md` —, 8 em `specs/`, 6 em `roadmap/`, 2 em `planos/` e 1 em `docs/`) |
+| Páginas de planejamento | 21 | `find planejamento-1.0.0/wyd-client -name '*.md'` (2026-12-03, após `docs/planos/roteiro-manual-de-captura-a1.md`: 3 na raiz — dashboard, `lacunas.md`, `registro-do-cliente.md` —, 8 em `specs/`, 6 em `roadmap/`, 3 em `planos/` e 1 em `docs/`) |
 
 O inventário por extensão e os hashes medidos estão em `registro-do-cliente.md`; esta página não os
 repete (um fato, um dono).

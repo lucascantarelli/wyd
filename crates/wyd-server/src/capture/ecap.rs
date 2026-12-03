@@ -1,8 +1,9 @@
 //! ECAP — endpoint de captura local (`endpoint-de-captura.md` §2–§4).
 //!
-//! Escuta **só** em `127.0.0.1` com porta efêmera, aceita **uma** conexão, conecta ao peer
-//! (também loopback) e retransmite os dois sentidos gravando `capture.wydcap`. Não interpreta
-//! frame, opcode, `KeyWord`, `CheckSum` ou texto: move bytes e registra.
+//! Escuta **só** em `127.0.0.1`, com porta efêmera (`:0`) ou fixa — o cliente 7662 disca **8281**
+//! da célula do canal (`X11`/`H4`), então a captura real usa `127.0.0.1:8281`. Aceita **uma** conexão,
+//! conecta ao peer (também loopback) e retransmite os dois sentidos gravando `capture.wydcap`. Não
+//! interpreta frame, opcode, `KeyWord`, `CheckSum` ou texto: move bytes e registra.
 
 use std::io::{ErrorKind, Read, Write};
 use std::net::{IpAddr, SocketAddr, TcpListener, TcpStream};
@@ -160,6 +161,8 @@ pub struct Config {
     pub operator: String,
     /// Endereço do canal de controle (vazio quando não há).
     pub control: String,
+    /// Endereço literal de escuta, só loopback (`127.0.0.1:0` ou `127.0.0.1:8281`).
+    pub listen: String,
 }
 
 impl Config {
@@ -171,6 +174,17 @@ impl Config {
             Duration::from_secs(20),
         )
     }
+}
+
+/// Parseia e exige escuta loopback; `0.0.0.0`, `::`, hostname e rede são `E_BIND`.
+pub fn validar_listen(listen: &str) -> Result<SocketAddr, Erro> {
+    let addr: SocketAddr = listen
+        .parse()
+        .map_err(|_| Erro::Bind(format!("listen não é IP:porta literal: {listen}")))?;
+    if !addr.ip().is_loopback() {
+        return Err(Erro::Bind(format!("listen fora de loopback: {addr}")));
+    }
+    Ok(addr)
 }
 
 /// Parseia e exige peer loopback; DNS e endereço remoto são `E_PEER`.
@@ -240,8 +254,9 @@ pub fn capturar(
             cfg.capture_root.display()
         )));
     }
-    let listener = TcpListener::bind((IpAddr::from([127, 0, 0, 1]), 0))
-        .map_err(|e| Erro::Bind(format!("127.0.0.1:0: {e}")))?;
+    let listen_addr = validar_listen(&cfg.listen)?;
+    let listener =
+        TcpListener::bind(listen_addr).map_err(|e| Erro::Bind(format!("{listen_addr}: {e}")))?;
     let listen = listener.local_addr()?;
     let sessao = cfg.session_id.clone();
     let caminho = wydcap::caminho_bruto(&cfg.capture_root, &sessao);
