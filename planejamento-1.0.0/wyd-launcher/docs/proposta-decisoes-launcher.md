@@ -233,6 +233,26 @@ arquivos mínimos (`Cargo.toml`, `build.rs`, `tauri.conf.json`, `src/main.rs`, `
 **Não fecha:** a implementação do crate/instalador/updater/feed, `release.yml`, `/download`, o secret,
 Authenticode, `RF-LCH`, a árvore de `src/` e qualquer `LPRT-*`.
 
+### Decisão de estrutura — decodificador `.wyt` (`Q-LCH-WYT`)
+
+**Pergunta:** onde mora o decodificador do `.wyt` (raster da interface do cliente 7662) enquanto o
+crate `wyd-client` não existe?
+
+**Resposta (A, 2026-12-03, instrução do dono na sessão):** em `crates/wyd-launcher/src/wyt.rs`,
+reexportado como `wyd_launcher::wyt`. O `wyd-launcher` já é o dono dos formatos binários do cliente
+que o launcher manipula — `serverlist.bin` e `sn.bin` em `serverlist.rs` — e é o crate coberto pelo
+rótulo de área que já recebe o código desses formatos. Criar `crates/wyd-client` só para um leitor
+seria decidir a fronteira de um crate novo (que `AGENTS.md` §5.10 exige planejada antes do primeiro
+arquivo) sem o `wyd-client` ter crate; quando ele nascer, o módulo migra sem mudar a API pública.
+
+**O que a decisão NÃO muda:** o `.wyt` continua sendo raster puro (§1 de
+`deprecated/docs/cliente/formatos.md`); o decodificador recusa bpp 8/16, não converte cor e não
+interpreta controle — nada disso foi provado pela captura. O leiaute de fio do `wyd-protocol` segue
+bloqueado e não é tocado aqui.
+
+**Entregável:** `wyt::decode` com `Wyt { largura, altura, bpp, pixels }`, erro tipado por fronteira
+e testes sintéticos mais um teste `#[ignore]` contra os `.wyt` reais do cliente 7662.
+
 ## 5. Cobertura das lacunas
 
 | Lacuna | Pergunta | Situação |
