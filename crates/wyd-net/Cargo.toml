@@ -8,5 +8,8 @@ edition = "2021"
 license = "GPL-2.0-only"
 publish = false
 
+[dependencies]
+tokio = { version = "1", features = ["net", "io-util", "sync", "rt", "time", "macros"] }
+
 [lints.rust]
 unsafe_code = "forbid"
