@@ -27,8 +27,13 @@ leitura de serverlist/itemlist, conexão ao canal
 
 ## DoD
 
-- [ ] lista vazia mostra estado vazio.
-- [ ] canal inválido é recusado.
+- [x] lista vazia mostra estado vazio. (`serverlist::canais_do_grid` devolve vetor vazio;
+      `tests/serverlist_integracao.rs::lista_vazia_mostra_estado_vazio`, verde)
+- [x] canal inválido é recusado. (`serverlist::validar_canal` recusa canal 0 e fora de
+      `1..CHANNEL_COUNT`; `tests/serverlist_integracao.rs::canal_invalido_e_recusado`, verde)
+
+A conexão ao canal do entregável continua fora: depende do transporte de `wyd-net`, que o
+leiaute de fio do `wyd-protocol` bloqueia (captura S7). Esta fatia entrega leitura e validação.
 
 ## Fora de escopo
 
