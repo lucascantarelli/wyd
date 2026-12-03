@@ -9,8 +9,9 @@
 //! valida o `capture.wydcap`. Nenhum comando envia bytes ao cliente ou interpreta o protocolo.
 //!
 //! `start` mede `SHA-256` e tamanho do cliente **antes** de abrir a sessão (spec §4.5) e os envia no
-//! cabeçalho do bruto. `stop`/`abort` medem de novo, gravam `capture.sha256` e escrevem a `ficha.md`
-//! da sessão (§4.3 e §6.3); `client_changed=true` fica registrado na ficha.
+//! cabeçalho do bruto. `stop`/`abort` medem de novo, gravam `capture.sha256`, escrevem a `ficha.md`
+//! da sessão (§4.3 e §6.3) e **repõem** `serverlist.bin`/`sn.bin` do backup — o cliente não fica
+//! apontando para `127.0.0.1` se o operador esquecer `restore`. `client_changed=true` fica na ficha.
 
 use std::io::{BufRead, BufReader, Write};
 use std::net::TcpStream;
@@ -352,15 +353,67 @@ fn hash_cliente(caminho: &Path) -> Result<(String, u64), String> {
     Ok((sha, tamanho))
 }
 
-/// Envia `stop`/`abort` e fecha a sessão: `capture.sha256`, `ficha.md` e `client_changed`.
+/// Envia `stop`/`abort` e fecha a sessão: `capture.sha256`, `ficha.md`, `client_changed` e a
+/// restauração do cliente.
+///
+/// O fechamento roda mesmo quando o canal de controle já morreu (`abort` depois de queda do ECAP),
+/// porque é ele quem repõe `serverlist.bin`/`sn.bin`; o erro do envio é devolvido depois.
 fn encerrar_sessao(args: &[String], comando: &str) -> Result<(), String> {
-    enviar(args, comando)?;
-    fechar_sessao(args)
+    let envio = enviar(args, comando);
+    let fechamento = fechar_sessao(args);
+    match (envio, fechamento) {
+        (_, Err(e)) => Err(e),
+        (Err(e), Ok(())) => Err(format!(
+            "sessão fechada e cliente restaurado, mas o ECAP não respondeu ao {comando}: {e}"
+        )),
+        (Ok(()), Ok(())) => Ok(()),
+    }
+}
+
+/// Repõe `serverlist.bin`/`sn.bin` quando a sessão adaptou o cliente.
+///
+/// `None` quando não houve adaptador (nada a repor). O `Err` é devolvido para o chamador falhar
+/// alto: um cliente que continua apontando para `127.0.0.1` não pode passar em silêncio.
+fn restaurar_automatico(
+    dir: &Path,
+    pares: &[(String, String)],
+) -> Option<Result<Vec<(String, String)>, String>> {
+    let cliente_dir = campo(pares, "client_dir")
+        .map(|s| json_unesc(&s))
+        .filter(|s| !s.is_empty())?;
+    let backup = dir.join("originais");
+    if !backup.join("sha256.txt").exists() {
+        return None;
+    }
+    Some(adapters::restaurar(Path::new(&cliente_dir), &backup))
 }
 
 fn fechar_sessao(args: &[String]) -> Result<(), String> {
     let dir = dir_sessao(args)?;
     let pares = estado(&dir.join("cli-state.json"));
+    // Restaura antes de olhar o bruto: `abort` com captura truncada ou ECAP morto também repõe o
+    // cliente, que é o que não pode ficar pendurado no loopback.
+    let restauracao = restaurar_automatico(&dir, &pares);
+    let restauracao_resumo = match &restauracao {
+        None => "não (sessão sem adaptador)".to_string(),
+        Some(Ok(itens)) => {
+            for (nome, sha) in itens {
+                println!("restored={nome} sha256={sha}");
+            }
+            format!(
+                "sim: {}",
+                itens
+                    .iter()
+                    .map(|(nome, _)| nome.as_str())
+                    .collect::<Vec<_>>()
+                    .join(", ")
+            )
+        }
+        Some(Err(e)) => {
+            eprintln!("E_RESTORE: restauração automática falhou: {e}");
+            format!("falhou: {e}")
+        }
+    };
     let v = |c: &str| campo(&pares, c).map(|s| json_unesc(&s)).unwrap_or_default();
     let capturado = PathBuf::from(v("capture"));
     if !capturado.exists() {
@@ -387,11 +440,14 @@ fn fechar_sessao(args: &[String]) -> Result<(), String> {
     escrever_ficha(
         &dir,
         &pares,
-        &resumo,
-        &sha_captura,
-        &sha_depois,
-        tamanho_depois,
-        mudou,
+        &Fechamento {
+            resumo: &resumo,
+            sha_captura: &sha_captura,
+            sha_depois: &sha_depois,
+            tamanho_depois,
+            mudou,
+            restauracao: &restauracao_resumo,
+        },
     )?;
     println!(
         "capture={} complete={} reason={} records={} c2s={} s2c={} client_changed={} sha256={}",
@@ -404,19 +460,31 @@ fn fechar_sessao(args: &[String]) -> Result<(), String> {
         mudou,
         sha_captura
     );
+    if let Some(Err(e)) = &restauracao {
+        return Err(format!(
+            "captura fechada, mas o cliente continua adaptado: {e}"
+        ));
+    }
     Ok(())
+}
+
+/// O que o fecho mediu, para a `ficha.md` (spec §6.3).
+struct Fechamento<'a> {
+    resumo: &'a Resumo,
+    sha_captura: &'a str,
+    sha_depois: &'a str,
+    tamanho_depois: u64,
+    mudou: bool,
+    restauracao: &'a str,
 }
 
 /// Escreve a `ficha.md` da sessão, fora do repositório (spec §6.3).
 fn escrever_ficha(
     dir: &Path,
     pares: &[(String, String)],
-    resumo: &Resumo,
-    sha_captura: &str,
-    sha_depois: &str,
-    tamanho_depois: u64,
-    mudou: bool,
+    fechamento: &Fechamento<'_>,
 ) -> Result<(), String> {
+    let resumo = fechamento.resumo;
     let v = |c: &str| campo(pares, c).map(|s| json_unesc(&s)).unwrap_or_default();
     let marcas = if resumo.marcas.is_empty() {
         "(nenhuma)".to_string()
@@ -438,6 +506,7 @@ fn escrever_ficha(
          | SHA-256 do cliente (depois) | {sha_depois} |\n\
          | Tamanho do cliente (depois) | {tamanho_depois} |\n\
          | `client_changed` | {mudou} |\n\
+         | Restauração automática | {restauracao} |\n\
          | Bruto | {capturado} |\n\
          | SHA-256 do bruto | {sha_captura} |\n\
          | Completa | {completo} |\n\
@@ -451,6 +520,11 @@ fn escrever_ficha(
          - A segunda leitura por QA designado não foi feita; quem capturou não assina a própria captura.\n\
          - O bruto contém bytes de fio e metadados; anonimização e golden são o passo seguinte.\n\
          - Retenção: 30 dias após a segunda leitura, fora do repositório.\n",
+        sha_captura = fechamento.sha_captura,
+        sha_depois = fechamento.sha_depois,
+        tamanho_depois = fechamento.tamanho_depois,
+        mudou = fechamento.mudou,
+        restauracao = fechamento.restauracao,
         sessao = v("session_id"),
         cenario = v("scenario"),
         operador = v("operator"),
@@ -715,6 +789,156 @@ mod testes {
         ] {
             assert!(ficha.contains(esperado), "faltou {esperado:?} em:\n{ficha}");
         }
+        let _ = std::fs::remove_dir_all(&dir);
+    }
+
+    /// Cliente mínimo com `serverlist.bin`/`sn.bin` reais do formato do launcher.
+    fn cliente_para_adaptar(dir: &Path) -> PathBuf {
+        use wyd_launcher::serverlist::{build, build_sn, Entrada};
+        let cliente_dir = dir.join("cliente");
+        std::fs::create_dir_all(&cliente_dir).unwrap();
+        let bin = build(&[
+            Entrada {
+                grupo: 1,
+                canal: 0,
+                endereco: "http://10.0.0.9/serv00.htm".into(),
+            },
+            Entrada {
+                grupo: 1,
+                canal: 1,
+                endereco: "10.0.0.9".into(),
+            },
+            Entrada {
+                grupo: 2,
+                canal: 1,
+                endereco: "10.0.0.8".into(),
+            },
+        ])
+        .unwrap();
+        std::fs::write(cliente_dir.join("serverlist.bin"), bin).unwrap();
+        let mut nomes = std::collections::BTreeMap::new();
+        nomes.insert(1usize, "WYD".to_string());
+        std::fs::write(
+            cliente_dir.join("sn.bin"),
+            build_sn(&[1], None, &nomes).unwrap(),
+        )
+        .unwrap();
+        cliente_dir
+    }
+
+    /// Sessão fechável: `WYD.exe` medido, bruto com `END` e `cli-state.json` com o adaptador.
+    fn sessao_capturada(dir: &Path, cliente_dir: &Path, control: &str) {
+        use wyd_server::capture::{wydcap, Cabecalho, Gravador};
+
+        let cliente = dir.join("WYD.exe");
+        std::fs::write(&cliente, b"build-7662").unwrap();
+        let (sha, tamanho) = hash_cliente(&cliente).unwrap();
+        let caminho = dir.join("capture.wydcap");
+        let cabecalho = Cabecalho {
+            session_id: "s1".into(),
+            scenario: "A1".into(),
+            started_at_utc: "2026-12-03T00:00:00Z".into(),
+            client_path: cliente.display().to_string(),
+            client_sha256: sha.clone(),
+            client_size: tamanho,
+            ecap_version: "0.1.0".into(),
+            peer_kind: "A".into(),
+            peer_endpoint: "127.0.0.1:9000".into(),
+            listen_endpoint: "127.0.0.1:8281".into(),
+            operator: "op".into(),
+            capture_tool_version: "0.1.0".into(),
+        };
+        let mut g = Gravador::criar(&caminho, &cabecalho).unwrap();
+        g.marca("capture_start").unwrap();
+        g.dado(wydcap::DIR_C2S, b"a").unwrap();
+        g.dado(wydcap::DIR_S2C, b"b").unwrap();
+        g.marca("capture_stop").unwrap();
+        g.fim(true, "stop", &sha).unwrap();
+        drop(g);
+        let estado_json = format!(
+            concat!(
+                "{{\"capture\":\"{}\",\"client\":\"{}\",\"client_sha256\":\"{}\",",
+                "\"control\":\"{}\",\"client_dir\":\"{}\",",
+                "\"peer\":\"127.0.0.1:9000\",\"operator\":\"op\",",
+                "\"scenario\":\"A1\",\"session_id\":\"s1\"}}"
+            ),
+            json_str(&caminho.display().to_string()),
+            json_str(&cliente.display().to_string()),
+            sha,
+            json_str(control),
+            json_str(&cliente_dir.display().to_string())
+        );
+        std::fs::write(dir.join("cli-state.json"), estado_json).unwrap();
+    }
+
+    fn args_da_sessao(dir: &Path, comando: &str) -> Vec<String> {
+        vec![
+            "wyd-captura".to_string(),
+            comando.to_string(),
+            "--session-dir".to_string(),
+            dir.display().to_string(),
+        ]
+    }
+
+    #[test]
+    fn stop_restaura_serverlist_e_sn_do_backup() {
+        let dir = std::env::temp_dir().join(format!("wyd-captura-restaura-{}", std::process::id()));
+        let _ = std::fs::remove_dir_all(&dir);
+        std::fs::create_dir_all(&dir).unwrap();
+        let cliente_dir = cliente_para_adaptar(&dir);
+        let original = sha_arquivo(&cliente_dir.join("serverlist.bin")).unwrap();
+        let original_sn = sha_arquivo(&cliente_dir.join("sn.bin")).unwrap();
+
+        let p = adapters::preparar(&cliente_dir, &dir.join("originais"), "127.0.0.1").unwrap();
+        assert_ne!(
+            sha_arquivo(&cliente_dir.join("serverlist.bin")).unwrap(),
+            original,
+            "o adaptador precisa ter mudado o serverlist"
+        );
+        sessao_capturada(&dir, &cliente_dir, "127.0.0.1:1");
+
+        fechar_sessao(&args_da_sessao(&dir, "stop")).unwrap();
+
+        assert_eq!(
+            sha_arquivo(&cliente_dir.join("serverlist.bin")).unwrap(),
+            original
+        );
+        assert_eq!(
+            sha_arquivo(&cliente_dir.join("sn.bin")).unwrap(),
+            original_sn
+        );
+        assert_eq!(p.serverlist_sha256_antes, original);
+        let ficha = std::fs::read_to_string(dir.join("ficha.md")).unwrap();
+        assert!(
+            ficha.contains("| Restauração automática | sim: serverlist.bin, sn.bin |"),
+            "faltou a restauração na ficha:\n{ficha}"
+        );
+        let _ = std::fs::remove_dir_all(&dir);
+    }
+
+    #[test]
+    fn abort_restaura_o_cliente_mesmo_sem_ecap() {
+        let dir = std::env::temp_dir().join(format!("wyd-captura-abort-{}", std::process::id()));
+        let _ = std::fs::remove_dir_all(&dir);
+        std::fs::create_dir_all(&dir).unwrap();
+        let cliente_dir = cliente_para_adaptar(&dir);
+        let original = sha_arquivo(&cliente_dir.join("serverlist.bin")).unwrap();
+        adapters::preparar(&cliente_dir, &dir.join("originais"), "127.0.0.1").unwrap();
+
+        // Porta loopback que ninguém escuta: o canal de controle está morto, como depois de uma queda.
+        let porta = {
+            let l = std::net::TcpListener::bind("127.0.0.1:0").unwrap();
+            l.local_addr().unwrap().port()
+        };
+        sessao_capturada(&dir, &cliente_dir, &format!("127.0.0.1:{porta}"));
+
+        let erro = encerrar_sessao(&args_da_sessao(&dir, "abort"), "abort").unwrap_err();
+        assert!(erro.contains("ECAP"), "erro inesperado: {erro}");
+        assert_eq!(
+            sha_arquivo(&cliente_dir.join("serverlist.bin")).unwrap(),
+            original,
+            "abort sem ECAP ainda precisa repor o serverlist"
+        );
         let _ = std::fs::remove_dir_all(&dir);
     }
 
