@@ -54,6 +54,17 @@ Fixture.
 
 Uma issue, uma página.
 """,
+    ".github/pull_request_template.md": """## Resumo
+
+## Skills carregadas (e MCP/integrações)
+
+- **Skill obrigatória da issue:**
+- **Complementares usadas:**
+- **MCP usado:**
+- **Memória lida/gravada:**
+- **Integrações usadas:**
+- **Como foi verificado:**
+""",
     ".github/ISSUE_TEMPLATE/tarefa.yml": """name: Tarefa
 description: fixture do gate
 title: "[tarefa] "

@@ -85,3 +85,30 @@ class SkillTests(unittest.TestCase):
         self.assertFalse(resultado.ok)
         self.assertTrue(any("skill-inventada" in p for p in resultado.problems))
         self.assertTrue(any("auditar-planejamento" in p for p in resultado.problems))
+
+    def test_pr_template_sem_campo_de_memoria_falha(self):
+        fixture = dict(SKILLS_OK)
+        fixture[".github/pull_request_template.md"] = (
+            "## Skills carregadas (e MCP/integrações)\n\n"
+            "- **Skill obrigatória da issue:**\n"
+            "- **Complementares usadas:**\n"
+            "- **MCP usado:**\n"
+            "- **Integrações usadas:**\n"
+            "- **Como foi verificado:**\n"
+        )
+        resultado = skills.run(Workspace(_repo(fixture)))
+        self.assertFalse(resultado.ok)
+        self.assertTrue(
+            any("Memória lida/gravada" in p for p in resultado.problems),
+            resultado.problems,
+        )
+
+    def test_pr_template_ausente_falha(self):
+        fixture = dict(SKILLS_OK)
+        del fixture[".github/pull_request_template.md"]
+        resultado = skills.run(Workspace(_repo(fixture)))
+        self.assertFalse(resultado.ok)
+        self.assertTrue(
+            any("template de PR não existe" in p for p in resultado.problems),
+            resultado.problems,
+        )
