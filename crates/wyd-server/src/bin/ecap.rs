@@ -244,6 +244,7 @@ fn main() -> ExitCode {
             .unwrap_or(0),
         operator: arg(&args, "--operator").unwrap_or_else(|| "operador".into()),
         control: endereco_controle,
+        listen: arg(&args, "--listen").unwrap_or_else(|| "127.0.0.1:0".into()),
     };
 
     eprintln!("event=start ecap mode=capture peer={}", cfg.peer);

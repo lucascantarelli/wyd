@@ -60,6 +60,44 @@ fn peer_fora_de_loopback_e_recusado() {
 }
 
 #[test]
+fn listen_fora_de_loopback_e_recusado() {
+    use wyd_server::capture::validar_listen;
+
+    assert!(validar_listen("0.0.0.0:8281").is_err());
+    assert!(validar_listen("[::]:8281").is_err());
+    assert!(validar_listen("localhost:8281").is_err());
+    assert_eq!(validar_listen("127.0.0.1:8281").unwrap().port(), 8281);
+}
+
+#[test]
+fn escuta_na_porta_fixa_publicada_no_ready() {
+    // Reserva uma porta livre, solta e manda o ECAP escutar nela: é o caminho da 8281 real.
+    let sonda = TcpListener::bind((IpAddr::from([127, 0, 0, 1]), 0)).unwrap();
+    let porta = sonda.local_addr().unwrap().port();
+    drop(sonda);
+
+    let raiz = raiz_temp("porta-fixa");
+    let mut cfg = config_escuta(&raiz);
+    cfg.listen = format!("127.0.0.1:{porta}");
+    let (tx_ctrl, rx_ctrl) = mpsc::channel();
+    let (tx_ev, rx_ev) = mpsc::channel();
+    let sessao = std::thread::spawn(move || capturar(cfg, rx_ctrl, tx_ev));
+
+    let listen = loop {
+        match rx_ev.recv_timeout(Duration::from_secs(5)).unwrap() {
+            Evento::Ready { listen, .. } => break listen,
+            _ => continue,
+        }
+    };
+    assert_eq!(listen, format!("127.0.0.1:{porta}"));
+
+    let ack = parar(&tx_ctrl);
+    sessao.join().unwrap().unwrap();
+    let _ = ack.recv_timeout(Duration::from_secs(5));
+    let _ = std::fs::remove_dir_all(&raiz);
+}
+
+#[test]
 fn raiz_dentro_do_repositorio_e_detectada() {
     // A raiz do worktree tem `.git`.
     assert!(dentro_de_repositorio(Path::new(".")));
@@ -93,6 +131,7 @@ fn captura_bidirecional_grava_arquivo_completo() {
         client_size: 1,
         operator: "op".into(),
         control: String::new(),
+        listen: "127.0.0.1:0".into(),
     };
     let (tx_ctrl, rx_ctrl) = mpsc::channel();
     let (tx_ev, rx_ev) = mpsc::channel();
@@ -150,6 +189,7 @@ fn raiz_no_repositorio_falha_antes_de_escutar() {
         client_size: 0,
         operator: String::new(),
         control: String::new(),
+        listen: "127.0.0.1:0".into(),
     };
     let (_tx, rx) = mpsc::channel();
     let (tx_ev, _rx_ev) = mpsc::channel();
@@ -183,6 +223,7 @@ fn status_relata_contagens_que_batem_com_o_arquivo() {
         client_size: 1,
         operator: "op".into(),
         control: String::new(),
+        listen: "127.0.0.1:0".into(),
     };
     let (tx_ctrl, rx_ctrl) = mpsc::channel();
     let (tx_ev, rx_ev) = mpsc::channel();
@@ -264,6 +305,7 @@ fn stop_na_escuta_encerra_com_motivo_stop() {
         client_size: 0,
         operator: "op".into(),
         control: String::new(),
+        listen: "127.0.0.1:0".into(),
     };
     let (tx_ctrl, rx_ctrl) = mpsc::channel();
     let (tx_ev, rx_ev) = mpsc::channel();
@@ -321,6 +363,7 @@ fn config_escuta(raiz: &Path) -> Config {
         client_size: 0,
         operator: "op".into(),
         control: String::new(),
+        listen: "127.0.0.1:0".into(),
     }
 }
 

@@ -1,6 +1,9 @@
 //! `wyd-captura` — CLI de captura da Parte B (`endpoint-de-captura.md` §6).
 //!
-//! `start` sobe o binário `wyd-capture-endpoint` (loopback-only) e grava o estado da sessão;
+//! `start` sobe o binário `wyd-capture-endpoint` (loopback-only), opcionalmente adapta o
+//! `serverlist.bin`/`sn.bin` do cliente 7662 para o ECAP em `127.0.0.1:8281` (`--adapter
+//! serverlist-7662`, `LCLI-04`) e grava o estado da sessão; `restore` repõe os originais com
+//! conferência de `SHA-256`;
 //! `mark`, `status`, `stop` e `abort` falam com o canal de controle loopback — `status` imprime o
 //! estado vivo (cliente conectado, bytes por sentido, marcas e tempo decorrido); `verify` lê e
 //! valida o `capture.wydcap`. Nenhum comando envia bytes ao cliente ou interpreta o protocolo.
@@ -16,6 +19,8 @@ use std::process::{Command, ExitCode, Stdio};
 use std::time::Duration;
 
 use wyd_server::capture::{sha256_arquivo, Resumo};
+
+mod adapters;
 
 fn flag(args: &[String], nome: &str) -> Option<String> {
     args.iter()
@@ -185,6 +190,16 @@ fn iniciar(args: &[String]) -> Result<(), String> {
     let (sha_antes, tamanho) = hash_cliente(Path::new(&cliente))?;
     let operador = flag(args, "--operator").unwrap_or_else(|| "operador".into());
     let cenario = flag(args, "--scenario").unwrap_or_else(|| "A1".into());
+    // O cliente 7662 disca 8281 fixo da célula do canal: a escuta do ECAP acompanha.
+    let listen = flag(args, "--listen")
+        .unwrap_or_else(|| format!("127.0.0.1:{}", adapters::PORTA_DO_CLIENTE));
+    let adaptador = flag(args, "--adapter");
+    if let Some(nome) = adaptador.as_deref() {
+        if nome != adapters::ADAPTADOR {
+            return Err(format!("adaptador desconhecido: {nome}"));
+        }
+        adapters::validar_listen(&listen)?;
+    }
     let mut cmd = Command::new(&ecap);
     cmd.arg("--capture-root")
         .arg(&raiz)
@@ -194,6 +209,8 @@ fn iniciar(args: &[String]) -> Result<(), String> {
         .arg(&cenario)
         .arg("--session-id")
         .arg(&sessao)
+        .arg("--listen")
+        .arg(&listen)
         .arg("--control")
         .arg("127.0.0.1:0")
         .arg("--events")
@@ -226,17 +243,37 @@ fn iniciar(args: &[String]) -> Result<(), String> {
     let pares = estado_de_linha(&linha);
     let controle = campo(&pares, "control").unwrap_or_default();
     let captura = json_unesc(&campo(&pares, "capture").unwrap_or_default());
-    let listen = campo(&pares, "listen").unwrap_or_default();
+    let listen_efetivo = campo(&pares, "listen").unwrap_or_default();
     let eventos = dir.join("events.jsonl").display().to_string();
+    let preparo = match adaptador.as_deref() {
+        Some(_) => {
+            let dir_cliente = flag(args, "--client-dir")
+                .map(PathBuf::from)
+                .or_else(|| Path::new(&cliente).parent().map(Path::to_path_buf))
+                .ok_or("--client-dir não pôde ser inferido de --client")?;
+            let host = listen_efetivo.split(':').next().unwrap_or("127.0.0.1");
+            match adapters::preparar(&dir_cliente, &dir.join("originais"), host) {
+                Ok(p) => Some(p),
+                Err(e) => {
+                    let _ = filho.kill();
+                    return Err(e);
+                }
+            }
+        }
+        None => None,
+    };
     let estado_json = format!(
         concat!(
             "{{\"pid\":{},\"listen\":\"{}\",\"control\":\"{}\",\"capture\":\"{}\",",
             "\"events\":\"{}\",\"session_id\":\"{}\",\"client\":\"{}\",",
             "\"client_sha256\":\"{}\",\"client_size\":{},\"peer\":\"{}\",",
-            "\"operator\":\"{}\",\"scenario\":\"{}\"}}"
+            "\"operator\":\"{}\",\"scenario\":\"{}\",\"adapter\":\"{}\",",
+            "\"client_dir\":\"{}\",\"backup\":\"{}\",",
+            "\"serverlist_sha256_antes\":\"{}\",\"serverlist_sha256_depois\":\"{}\",",
+            "\"sn_sha256_antes\":\"{}\",\"sn_sha256_depois\":\"{}\"}}"
         ),
         filho.id(),
-        json_str(&listen),
+        json_str(&listen_efetivo),
         json_str(&controle),
         json_str(&captura),
         json_str(&eventos),
@@ -246,9 +283,52 @@ fn iniciar(args: &[String]) -> Result<(), String> {
         tamanho,
         json_str(&peer),
         json_str(&operador),
-        json_str(&cenario)
+        json_str(&cenario),
+        json_str(adaptador.as_deref().unwrap_or("")),
+        json_str(
+            &preparo
+                .as_ref()
+                .map(|p| p.client_dir.display().to_string())
+                .unwrap_or_default()
+        ),
+        json_str(
+            &preparo
+                .as_ref()
+                .map(|p| p.backup_dir.display().to_string())
+                .unwrap_or_default()
+        ),
+        json_str(
+            &preparo
+                .as_ref()
+                .map(|p| p.serverlist_sha256_antes.clone())
+                .unwrap_or_default()
+        ),
+        json_str(
+            &preparo
+                .as_ref()
+                .map(|p| p.serverlist_sha256_depois.clone())
+                .unwrap_or_default()
+        ),
+        json_str(
+            &preparo
+                .as_ref()
+                .map(|p| p.sn_sha256_antes.clone())
+                .unwrap_or_default()
+        ),
+        json_str(
+            &preparo
+                .as_ref()
+                .map(|p| p.sn_sha256_depois.clone())
+                .unwrap_or_default()
+        )
     );
     std::fs::write(dir.join("cli-state.json"), estado_json).map_err(|e| e.to_string())?;
+    if let Some(p) = &preparo {
+        println!(
+            "{{\"event\":\"adapted\",\"serverlist_sha256\":\"{}\",\"sn_sha256\":\"{}\"}}",
+            p.serverlist_sha256_depois, p.sn_sha256_depois
+        );
+    }
     print!("{linha}");
     println!(
         "{{\"event\":\"started\",\"pid\":{},\"session_dir\":\"{}\"}}",
@@ -388,6 +468,21 @@ fn escrever_ficha(
     std::fs::write(dir.join("ficha.md"), texto).map_err(|e| e.to_string())
 }
 
+/// Repõe `serverlist.bin`/`sn.bin` do backup da sessão e confere o `SHA-256` de antes.
+fn restaurar(args: &[String]) -> Result<(), String> {
+    let dir = dir_sessao(args)?;
+    let pares = estado(&dir.join("cli-state.json"));
+    let cliente_dir = campo(&pares, "client_dir")
+        .map(|s| json_unesc(&s))
+        .filter(|s| !s.is_empty())
+        .ok_or("sessão sem adaptador; nada a restaurar")?;
+    let restaurados = adapters::restaurar(Path::new(&cliente_dir), &dir.join("originais"))?;
+    for (nome, sha) in restaurados {
+        println!("restored={nome} sha256={sha}");
+    }
+    Ok(())
+}
+
 fn verificar(args: &[String]) -> Result<bool, String> {
     let caminho = if let Some(c) = flag(args, "--capture") {
         PathBuf::from(c)
@@ -423,12 +518,13 @@ fn main() -> ExitCode {
     let args: Vec<String> = std::env::args().collect();
     let Some(cmd) = posicional(&args) else {
         eprintln!(
-            "uso: wyd-captura start|mark|stop|status|abort|verify [--capture-root R] [--session-id S]"
+            "uso: wyd-captura start|mark|stop|status|abort|restore|verify [--capture-root R] [--session-id S]"
         );
         return ExitCode::from(2);
     };
     let resultado = match cmd.as_str() {
         "start" => iniciar(&args),
+        "restore" => restaurar(&args),
         "mark" => {
             let nome = args
                 .get(2)
