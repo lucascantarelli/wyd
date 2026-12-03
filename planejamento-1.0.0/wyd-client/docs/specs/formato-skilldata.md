@@ -107,7 +107,7 @@ não é usada em nenhuma conclusão desta página e não foi incluída nos 248 r
 - **Não fecha:** o significado de negócio de `f00`…`f22`, a razão da cauda de 4 B e a relação entre os
   dois `u16` dos pares. Nenhum desses pontos é necessário para copiar o layout para o `wyd-db`; todos
   ficam sem nome de domínio em vez de receberem um nome inventado.
-- **Fora de escopo:** escrever o seed `0017`; a decisão de seed continua em `LCLI-06`/`LCLI-07` e não é
+- **Fora de escopo:** escrever o seed `0017`; a decisão de seed continua em `LCLI-06` e não é
   antecipada por esta página.
 
 ## 6. Reprodução

@@ -1,14 +1,14 @@
 # Pauta de decisões pendentes — registro canônico
 
-> Pergunta: "quais são as 12 pendências abertas que ainda exigem decisão ou evidência externa, o que cada uma bloqueia, quais opções existem e o que a aprovação libera?"
+> Pergunta: "quais são as 11 pendências abertas que ainda exigem decisão ou evidência externa, o que cada uma bloqueia, quais opções existem e o que a aprovação libera?"
 > Público: dono do produto, arquitetura, `wyd-ops`, QA, `wyd-db`, `wyd-client`, `wyd-protocol`, `wyd-net`, `wyd-bots`, `wyd-portal`, revisão jurídica e agentes
 > Dono: equipe do `wyd-ops` (consolidação); cada decisão pertence ao dono listado no item
 > Base: `docs/lacunas.md` §4; `docs/pacote-aprovacao-o1-o5.md` §7; `docs/pacote-aprovacao-decisoes-fora-o1-o5.md` §7; ledgers `lacunas.md` dos sistemas; `docs/github-mapping.md` §7; `docs/arquitetura/adr/index.md` §2
-> Revisado em: 2026-11-29
+> Revisado em: 2026-12-03
 
 **Estado:** proposto (2026-11-26). Esta é a **página canônica** das decisões e pendências abertas. Ela não decide, não aprova e não envia mensagem: reúne o que falta, as opções e o critério de pronto, e aponta para o ledger e o documento dono de cada item. O estado de cada lacuna continua em `docs/lacunas.md` §4 e nos `lacunas.md` dos sistemas; os pacotes O1–O5 guardam os textos de origem. Não existe uma segunda pauta.
 
-**Escopo:** 12 itens abertos. `OPS-05` fechou em 2026-11-26 (121 issues e board de 121 itens) e fica nesta página apenas como histórico. `LCLI-06` e `LCLI-07` entraram em 2026-11-29: o ledger do `wyd-client` as mede como `bloqueada como evidência` desde 2026-11-27 e esta pauta só listava dez itens — a conta agora bate com as 11 bloqueadas do ledger mais `OPS-04`. Decisões já respondidas e formalizadas — `OPS-03.1`–`OPS-03.5`, `D-06`, `Q-SERIE-1`, `Q-SEP-1`, `LCLI-02` — não são reabertas aqui; o histórico está em `docs/lacunas.md` §4 e nos pacotes.
+**Escopo:** 11 itens abertos. `OPS-05` fechou em 2026-11-26 (121 issues e board de 121 itens) e fica nesta página apenas como histórico. `LCLI-06` e `LCLI-07` entraram em 2026-11-29; `LCLI-07` fechou em 2026-12-03 com `STRUCT_INITITEM`/`CreateItem` e saiu do índice. A conta agora bate com as 10 bloqueadas do ledger mais `OPS-04`. Decisões já respondidas e formalizadas — `OPS-03.1`–`OPS-03.5`, `D-06`, `Q-SERIE-1`, `Q-SEP-1`, `LCLI-02` — não são reabertas aqui; o histórico está em `docs/lacunas.md` §4 e nos pacotes.
 
 ## 1. Como usar
 
@@ -36,8 +36,7 @@ Status possíveis: **bloqueada** (sem decisão, evidência ou execução externa
 | 9 | [`A11`](#a11) | Charset do `GameLogin` | runtime | bloqueada como medição |
 | 10 | [`A20`](#a20) | MFA de staff antes do portal público | infra/owner | bloqueada por execução |
 | 11 | [`M21`](#m21) | Telas e rotas do portal | infra/owner | bloqueada por execução |
-| 12 | [`LCLI-06`](#lcli-06) | Semântica dos enums do `ItemList` | runtime + curadoria do `wyd-db` | bloqueada como evidência |
-| 13 | [`LCLI-07`](#lcli-07) | Papel das colunas do `InitItem.bin` | runtime + curadoria do `wyd-db` | bloqueada como evidência |
+| 12 | [`LCLI-06`](#lcli-06) | Semântica residual do `ItemList` | runtime + curadoria do `wyd-db` | bloqueada como evidência |
 
 ## 3. Itens
 
@@ -165,63 +164,51 @@ Status possíveis: **bloqueada** (sem decisão, evidência ou execução externa
 
 ### LCLI-06
 
-**O que é.** O significado dos enums do `ItemList` — id de efeito, bits de `pos`, `unique id`, `extra`, `grade`
-e a ordem dos quatro requisitos — e qual nome vence quando `ItemList` e `Itemname` divergem. O layout e os
-domínios já estão medidos; o que falta é a semântica que o arquivo do cliente não carrega.
+**O que é.** O residual da semântica do `ItemList`: o mapeamento de `grade` para `N/M/A/Le`, a semântica dos
+`unique id` altos e dos blocos de `extra`, e qual nome vence quando `ItemList` e `Itemname` divergem. A
+ordem dos requisitos, o id de efeito (`0`/`1…127`) e os bits de `pos` já estão provados.
 
-**Por que está bloqueado e por quem.** O cliente entrega valor, não significado: só o enum do motor ou do
-servidor nomeia cada efeito e cada bit. Depende de runtime/terceiro (fonte do enum do motor `TMSRV`) e da
-curadoria do seed `0017` no `wyd-db`; não é uma nova escolha de desenho.
+**Por que está bloqueado e por quem.** O que sobrou não está no arquivo do cliente nem em um enum do
+servidor: é política de curadoria do seed `0017` no `wyd-db` (como tratar `grade`, `unique` e `extra` e
+qual nome usar). Depende da curadoria; não é uma nova escolha de desenho.
 
-**Evidência/artefato que falta.** O enum do motor/servidor (ou fonte oficial) com os efeitos e bits nomeados,
-o nome vencedor registrado na spec e a coluna do seed `0017` nomeada a partir dele.
+**Evidência/artefato que falta.** A regra de curadoria registrada em `formato-itemlist-e-itemname.md`, com
+o mapeamento de `grade`, o tratamento de `unique`/`extra` e o nome vencedor, e a coluna do seed `0017`
+nomeada a partir dela.
 
 **Opções.**
 
 | Opção | O que é | Custo/risco/esforço | Recomendação |
 |---|---|---|---|
-| **A** | Obter o enum do motor/servidor, nomear efeitos e bits e só então nomear as colunas do seed `0017` | custo de obter a fonte; risco de o enum não cobrir todos os valores observados; esforço médio | **recomendada** |
-| B | Inferir a semântica do legado ou por correlação do próprio arquivo | custo baixo; risco de semear nome errado, que o `AGENTS.md` §3 proíbe como fato; esforço baixo | não recomendada |
-| C | Semear com nomes neutros (`efeito_1`, `bit_3`) e manter `H` até o loop jogável | custo zero agora; a curadoria entrega dado sem nome e a lacuna continua aberta; esforço baixo | não fecha |
+| **A** | Registrar a regra de curadoria: `grade` mapeado para `N/M/A/Le`, `unique`/`extra` com o tratamento escolhido e `ItemList` como nome vencedor, com a coluna do seed nomeada | custo de decidir a política; risco de o produto não ter uma regra única para `grade`; esforço médio | **recomendada** |
+| B | Inferir `grade`/`unique` por correlação do arquivo | custo baixo; risco de semear nome errado, que o `AGENTS.md` §3 proíbe como fato; esforço baixo | não recomendada |
+| C | Semear só as colunas já provadas e deixar `grade`/`unique` nulos | custo zero agora; a lacuna continua aberta e o seed perde campos; esforço baixo | aceitável como paliativo, não fecha |
 
-**Por que A.** É a única opção que produz nome com `V` em vez de hipótese, e é o insumo que a curadoria do seed
-`0017` já declarou faltar. B repete a contaminação do legado; C adia sem reduzir a lacuna.
+**Por que A.** O que sobrou é política de curadoria, não engenharia reversa; registrar a regra com `V` é
+o único caminho para nomear a coluna sem inventar. B repete a contaminação do legado; C adia sem reduzir
+a lacuna.
 
-**Pronto quando.** O enum estiver documentado com `V` e o nome vencedor registrado em
-`formato-itemlist-e-itemname.md`; a coluna do seed `0017` estiver nomeada; `LCLI-06` fechar no ledger do
-`wyd-client`.
+**Pronto quando.** A regra estiver registrada em `formato-itemlist-e-itemname.md`; a coluna do seed `0017`
+estiver nomeada; `LCLI-06` fechar no ledger do `wyd-client`.
 
 **Origem.** [`wyd-client/lacunas.md` §2](https://github.com/lucascantarelli/wyd/blob/develop/planejamento-1.0.0/wyd-client/lacunas.md); [`formato-itemlist-e-itemname.md`](../wyd-client/specs/formato-itemlist-e-itemname.md) §4; `planejamento-1.0.0/wyd-client/registro-do-cliente.md` §9.
 
-### LCLI-07
+### LCLI-07 (fechada em 2026-12-03)
 
-**O que é.** O papel de cada coluna do `InitItem.bin` e o que o enum de valor `0…3` nomeia. A estrutura, a
-codificação e a correspondência com os outros arquivos do cliente estão provadas; falta o rótulo do lado do
-servidor.
+**O que era.** O papel de cada coluna do `InitItem.bin` e o que o enum de valor `0…3` nomeia. A
+estrutura, a codificação e a correspondência com os outros arquivos do cliente já estavam provadas;
+faltava o rótulo do lado do servidor.
 
-**Por que está bloqueado e por quem.** A medição de 2026-11-27 refutou loja, mapa, classe e as divisões
-`4 × 24`/`6 × 16`, e o arquivo é espelho de `TMSRV/Run/InitItem.csv`; sem esse enum a curadoria não nomeia
-coluna nem liga a linha a personagem, inventário ou mapa. Depende de runtime/terceiro e da curadoria do
-`wyd-db`.
+**Como fechou.** `STRUCT_INITITEM` (`deprecated/tmp/upstream/w2pp/Source/Code/Basedef.h:1188`) declara
+`PosX`, `PosY`, `ItemIndex` e `Rotate`, e `CreateItem(PosX, PosY, &Item, Rotate, 1)`
+(`TMSrv/Server.cpp:7961`) cria item de chão. `c0`/`c1` são coordenadas, não índices (a leitura anterior
+era coincidência de faixa); `c2` é o item; `c3` é a rotação. O ângulo visual de `Rotate` `0…3` segue
+aberto, sem bloquear o seed.
 
-**Evidência/artefato que falta.** O enum `TMSRV` do `InitItem` (ou fonte equivalente) e o registro do rótulo
-residual na spec, com a fatia `WYDCLI-F3` refletindo o DoD de nomenclatura.
+**Evidência.** [`formato-inititem.md`](../wyd-client/specs/formato-inititem.md) §5–§6; ledger
+`LCLI-07` fechada (2026-12-03); DoD da `WYDCLI-F3` atualizado.
 
-**Opções.**
-
-| Opção | O que é | Custo/risco/esforço | Recomendação |
-|---|---|---|---|
-| **A** | Obter o enum do servidor e fechar o rótulo das colunas e do enum `0…3` | custo de obter a fonte; risco de o servidor não expor o enum; esforço médio | **recomendada** |
-| B | Nomear as colunas por correlação com as outras tabelas do cliente | custo baixo; risco de generalizar sem `V`; esforço baixo | não recomendada |
-| C | Manter o rótulo como `H` até o loop jogável | custo zero agora; a fatia F3 fecha a decodificação, não a semântica; esforço zero | não fecha |
-
-**Por que A.** A estrutura já está provada; o que falta é uma fonte com autoridade de nome. B troca prova por
-inferência e C deixa a lacuna aberta com a especificação incompleta.
-
-**Pronto quando.** O rótulo das colunas e do enum `0…3` estiver provado com `V` em `formato-inititem.md` §6;
-a fatia `WYDCLI-F3` registrar o DoD de nomenclatura; `LCLI-07` fechar no ledger do `wyd-client`.
-
-**Origem.** [`wyd-client/lacunas.md` §2](https://github.com/lucascantarelli/wyd/blob/develop/planejamento-1.0.0/wyd-client/lacunas.md); [`formato-inititem.md`](../wyd-client/specs/formato-inititem.md) §5–§6; [`WYDCLI-F3`](../wyd-client/roadmap/WYDCLI-F3.md); issue [#230](https://github.com/lucascantarelli/wyd/issues/230).
+**Origem.** [`wyd-client/lacunas.md` §2](https://github.com/lucascantarelli/wyd/blob/develop/planejamento-1.0.0/wyd-client/lacunas.md); issue [#230](https://github.com/lucascantarelli/wyd/issues/230).
 
 ### LNET-01
 
@@ -335,7 +322,7 @@ a fatia `WYDCLI-F3` registrar o DoD de nomenclatura; `LCLI-07` fechar no ledger 
 
 ## 4. Perguntas numeradas por respondedor
 
-As perguntas abaixo são a forma curta de responder. Cada uma aponta para o item detalhado acima e para o ledger; a resposta só vale depois de registrada. São **12 itens abertos**; `OPS-05` já foi respondida e executada, e o item `LCLI-05` tem **duas respostas separadas** porque a autorização de envio e a evidência do titular pertencem a pessoas diferentes: **6a** (dono) e **6b** (titular).
+As perguntas abaixo são a forma curta de responder. Cada uma aponta para o item detalhado acima e para o ledger; a resposta só vale depois de registrada. São **11 itens abertos**; `OPS-05` já foi respondida e executada, e o item `LCLI-05` tem **duas respostas separadas** porque a autorização de envio e a evidência do titular pertencem a pessoas diferentes: **6a** (dono) e **6b** (titular).
 
 ### Infra/owner
 
@@ -357,8 +344,7 @@ As perguntas abaixo são a forma curta de responder. Cada uma aponta para o item
 9. **`LNET-01`** — Você autoriza executar a escada de carga e congelar os limites absolutos no relatório, sem valor provisório? **Default: A (medir e congelar).**
 10. **`LBOT-03`** — Você autoriza medir o limiar de carga dos bots e transformar o primeiro degrau de saturação no gate? **Default: A (medir e congelar).**
 11. **`A11`** — Você autoriza capturar o `GameLogin` do cliente 7662 e só então restringir o charset, mantendo o fallback permissivo até a prova? **Default: A (capturar e provar).**
-12. **`LCLI-06`** — Você confirma que a semântica dos enums do `ItemList` só fecha com o enum do motor/servidor e autoriza obter essa fonte antes de nomear as colunas do seed `0017`? **Default: A (obter o enum e só então nomear).**
-13. **`LCLI-07`** — Você confirma que o rótulo das colunas do `InitItem.bin` e do enum `0…3` depende do enum do `TMSRV` e autoriza mantê-lo como `H` até essa fonte? **Default: A (obter o enum e fechar o rótulo).**
+12. **`LCLI-06`** — Você confirma a regra de curadoria para `grade` (`N/M/A/Le`), `unique`/`extra` e o nome vencedor (`ItemList`), autorizando nomear a coluna do seed `0017` a partir dela? **Default: A (registrar a regra e nomear).**
 
 ## 5. Manutenção
 
@@ -380,7 +366,7 @@ As perguntas abaixo são a forma curta de responder. Cada uma aponta para o item
 
 ## 7. Decisões do dono fora da pauta de lacunas
 
-Estas duas perguntas **não são lacuna** e não entram na contagem de 12 itens: são atos do dono que mudam
+Estas duas perguntas **não são lacuna** e não entram na contagem de 11 itens: são atos do dono que mudam
 foco ou escrevem no GitHub. Ficam registradas aqui para não se perderem no caminho entre a documentação e
 a execução, e **nenhuma foi decidida** por esta revisão (`V`, 2026-11-29).
 
@@ -389,7 +375,6 @@ a execução, e **nenhuma foi decidida** por esta revisão (`V`, 2026-11-29).
    A como única frente ativa ou antecipa outra (B–D). O quadro está em
    [`prioridade-do-projeto.md`](prioridade-do-projeto.md) §0.1 — esta pauta não reprioriza nada.
 2. **Importar a #230 no board.** `OPS-05` fechou em 2026-11-26 com 121 itens; a issue
-   [#230](https://github.com/lucascantarelli/wyd/issues/230) (`WYDCLI-F3`, aberta em 2026-11-27) é a única
-   aberta fora do board. Importar, comentar ou abrir issue é ato do dono, não desta documentação; a
-   divergência está medida em [`github-mapping.md`](github-mapping.md) §7 e em
-   `planejamento-1.0.0/status-planejamento.md`.
+   [#230](https://github.com/lucascantarelli/wyd/issues/230) (`WYDCLI-F3`) foi entregue em 2026-12-03 e
+   continua fora do board. Importar é ato do dono, não desta documentação; a divergência está medida em
+   [`github-mapping.md`](github-mapping.md) §7 e em `planejamento-1.0.0/status-planejamento.md`.

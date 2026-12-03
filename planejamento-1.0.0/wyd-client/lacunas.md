@@ -1,10 +1,13 @@
 # `wyd-client` — lacunas e decisões pendentes (registro único)
 
-> **Estado: registro vivo (2026-11-25).** Único lugar onde uma lacuna do `wyd-client` tem dono,
+> **Estado: registro vivo (2026-12-03).** Único lugar onde uma lacuna do `wyd-client` tem dono,
 > impacto e estado. `LCLI-04` foi decidida pelo dono em 2026-11-23 e `LCLI-01` fechou com `LPRT-09`
 > (`Q-PRT-1`) na mesma data. Em 2026-11-23 o dono assumiu a segunda leitura (`LCLI-03`) e a
 > responsabilidade nominal por direitos (`LCLI-05`), com distribuição congelada. `LCLI-02`, `LCLI-03` e
 > `LCLI-05` foram **aprovados em 2026-11-25** (decididos, opção A de cada bloco); execução/evidência seguem pendentes.
+> `LCLI-07` fechou em 2026-12-03 com a `STRUCT_INITITEM` e o `CreateItem` do servidor; `LCLI-06` teve a
+> ordem dos requisitos, o id de efeito, os bits de `pos` e o `extra` provados, e mantém só a política de
+> `grade`, `unique`/`extra` e nome vencedor.
 
 ## 0. Como ler
 
@@ -16,10 +19,10 @@ sistema aprova. Lacuna de outro sistema que este consome é citada pelo ID de or
 
 | Grupo | Lacunas | Bloqueadas | Fechadas |
 |---|---:|---:|---:|
-| Medição do cliente | 4 | 3 | 1 |
+| Medição do cliente | 4 | 2 | 2 |
 | Distribuição | 2 | 0 | 2 |
 | Processo | 1 | 1 | 0 |
-| **Total** | **7** | **4** | **3** |
+| **Total** | **7** | **3** | **4** |
 
 ## 2. Lacunas
 
@@ -30,8 +33,8 @@ sistema aprova. Lacuna de outro sistema que este consome é citada pelo ID de or
 | `LCLI-03` | Onde mora o registro de captura — ficha, data e quem aprova a segunda leitura? | o processo de `LPRT-10` e o QA já estão fixados; falta a primeira ficha assinada com o nome do operador | Lucas Cantarelli (dono do produto), QA designado; `wyd-protocol` suplente | **bloqueada como evidência** (2026-11-25, decisão aprovada pelo dono: Lucas Cantarelli assina a segunda leitura e não é o operador; o nome do operador entra na ficha; falta a primeira ficha assinada) |
 | `LCLI-04` | Qual ferramenta faz a captura, onde ela mora, quem responde por ela e como impede gravar dado de jogador? | captura sem ferramenta e fronteira aprovadas vira script solto ou grava dado pessoal; `AGENTS.md` §5, item 6 proíbe executável em `planejamento-1.0.0/` | dono de `wyd-client`; `wyd-protocol` valida o golden; QA revisa | fechada (opção A em 2026-11-23; D3–D6 decididos; CLI, adaptador `serverlist-7662` e `restore` implementados em 2026-12-03 em `wyd-client/tools/src/adapters.rs`) |
 | `LCLI-05` | Que conteúdo do cliente e marcas pode ser copiado, modificado, publicado ou redistribuído, e que evidência autoriza cada uso? | presença de arquivo local não comprova direito; sem escopo e autorização verificáveis, patch/release/site podem incluir material não liberado | Lucas Cantarelli (dono do produto), responsável nominal por direitos, com revisão jurídica; `wyd-client` inventaria; `wyd-launcher`/`wyd-ops` aplicam | **bloqueada como evidência** (2026-11-25, decisão aprovada pelo dono: responsável nominal; distribuição congelada; `Q-IP-1`/`Q-IP-2` aprovados; falta a evidência do titular e a execução de `LCLI-02`) |
-| `LCLI-06` | Qual é o significado dos enums do `ItemList` (id de efeito, bits de `pos`, `unique id`, `extra`, `grade`, ordem dos quatro requisitos) e qual nome vence quando `ItemList` e `Itemname` divergem? | o layout e os domínios estão provados, mas a curadoria do seed `0017` não pode nomear coluna nem escolher nome vencedor sem a semântica | frente `wyd-client` + curadoria do `wyd-db` | **bloqueada como evidência** (2026-11-27: falta o enum do motor/servidor; o cliente carrega valor, não significado — layout em `docs/specs/formato-itemlist-e-itemname.md` §4) |
-| `LCLI-07` | Qual é o papel de cada coluna do `InitItem.bin` e o que o enum de valor 0…3 nomeia? | a estrutura, a codificação e a correspondência com os outros arquivos do cliente estão provadas; sem o rótulo do servidor a curadoria não pode nomear coluna nem ligar a linha a personagem, inventário ou mapa | frente `wyd-client` + curadoria do `wyd-db` | **bloqueada como evidência** (2026-11-27: loja, mapa, classe e as divisões `4 × 24`/`6 × 16` **refutados** por medição; o arquivo é espelho de `TMSRV/Run/InitItem.csv` e só o enum do servidor fecha o rótulo — `docs/specs/formato-inititem.md` §5–§6) |
+| `LCLI-06` | Qual é o significado dos enums do `ItemList` (id de efeito, bits de `pos`, `unique id`, `extra`, `grade`, ordem dos quatro requisitos) e qual nome vence quando `ItemList` e `Itemname` divergem? | o layout e os domínios estão provados, mas a curadoria do seed `0017` não pode escolher `grade`/`unique`/`extra` nem o nome vencedor sem a política | frente `wyd-client` + curadoria do `wyd-db` | **bloqueada como evidência** (2026-12-03: id de efeito `0`/`1…127`, ordem `Lvl/Str/Int/Dex/Con`, bits de `pos` e `extra` como índice provados em `docs/specs/formato-itemlist-e-itemname.md` §2.6–§2.9; restam o mapeamento `grade` → `N/M/A/Le`, os `unique` altos, a semântica completa de `extra` e a política de nome) |
+| `LCLI-07` | Qual é o papel de cada coluna do `InitItem.bin` e o que o enum de valor 0…3 nomeia? | a estrutura, a codificação e a correspondência com os outros arquivos do cliente estão provadas; sem o rótulo do servidor a curadoria não pode nomear coluna nem ligar a linha a personagem, inventário ou mapa | frente `wyd-client` + curadoria do `wyd-db` | **fechada (2026-12-03)** — `STRUCT_INITITEM` (`Basedef.h:1188`) declara `PosX`, `PosY`, `ItemIndex`, `Rotate`; `CreateItem(PosX, PosY, &Item, Rotate, 1)` (`TMSrv/Server.cpp:7961`) cria item de chão. `c0`/`c1` são coordenadas, não índices (a leitura anterior era coincidência de faixa); `c2` é o item; `c3` é a rotação. O ângulo exato de `Rotate` `0…3` fica aberto como detalhe visual, sem bloquear o seed. Evidência em `docs/specs/formato-inititem.md` §5–§6. |
 
 ### 2.1 `LCLI-04` — decisão da ferramenta e pendências de execução (2026-11-23)
 

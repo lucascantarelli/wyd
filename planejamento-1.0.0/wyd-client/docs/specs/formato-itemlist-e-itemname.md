@@ -3,13 +3,15 @@
 > Pergunta: "quais são os campos, os tamanhos, os domínios de valor e as anomalias de `ItemList.bin` e `Itemname.bin`?"
 > Público: pesquisa (RE), arquitetura e curadoria de seed do `wyd-db`
 > Dono: equipe do `wyd-client`
-> Base: `../registro-do-cliente.md` §9 (contagens); `LCLI-06` (semântica em aberto)
-> Revisado em: 2026-11-27
+> Base: `../registro-do-cliente.md` §9 (contagens); `LCLI-06` (semântica residual em aberto)
+> Revisado em: 2026-12-03
 
-**Estado:** proposto (2026-11-27), medido (`V`) sobre o cliente 7662 de `wyd-client/files/client/`. Todos os 140
-bytes do registro do `ItemList` e os 68 do `Itemname` estão atribuídos aqui; nenhum offset fica sem
-dono. Onde a **semântica** do campo não é provável a partir do arquivo, a linha diz isso e aponta
-`LCLI-06` — o valor é conhecido, o significado não.
+**Estado:** proposto (2026-11-27), medido e com a semântica de motor ampliada (`V`, 2026-12-03) sobre
+o cliente 7662 de `wyd-client/files/client/`. Todos os 140 bytes do registro do `ItemList` e os 68 do
+`Itemname` estão atribuídos aqui; nenhum offset fica sem dono. O layout e os enums de estrutura
+(ordem dos requisitos, id de efeito, bits de `pos`, `extra` como índice e nome vencedor do servidor)
+estão provados nas §2.6, §2.7 e §2.9. O que resta em `LCLI-06` é a **política de curadoria** de
+`grade`, `unique` e `extra`, não a existência ou a posição do campo.
 
 ## 1. Como a medição foi feita
 
@@ -105,9 +107,11 @@ curadoria precisa decidir a chave antes de semear — `LCLI-06`.
 | destreza | 76 | 58 | 2.969 | 0 | 348 |
 | constituição | 78 | 106 | 2.831 | 0 | 320 |
 
-A ordem dos quatro atributos é a do bloco contíguo `@72…@79`; qual atributo ocupa qual par **não** é
-provável só pelo arquivo — o que está provado é que são quatro `u16` de requisito, sem sinal e dentro
-de faixa de atributo. Fechar a ordem exige o enum do motor (`LCLI-06`).
+A ordem dos quatro atributos é a do bloco contíguo `@72…@79` e está **provada** pelo servidor: a
+`STRUCT_ITEMLIST` declara `ReqLvl`, `ReqStr`, `ReqInt`, `ReqDex` e `ReqCon` nessa ordem
+(`deprecated/tmp/upstream/w2pp/Source/Code/Basedef.h:1162`), e o parser de `itemlist.csv` lê os cinco
+campos na mesma sequência (`Basedef.cpp:5643`). Logo `@70` é nível, `@72` força, `@74` inteligência,
+`@76` destreza e `@78` constituição — sem hipótese de ordem.
 
 ### 2.7 Efeitos (`@80`…`@127`, 12 pares)
 
@@ -138,8 +142,13 @@ São **53 ids distintos** no bloco inteiro. Observações que fecham a estrutura
   valor 255 em consumíveis e mantos (slots 400…403, `Poção_de_Cura*`). Valor 255 não é magnitude
   pequena: é sentinela.
 
-O que é o id e o que é o valor de cada efeito é `H` (`LCLI-06`): o arquivo entrega a estrutura, não o
-catálogo de efeitos.
+O **id** está fechado: `0` é ausência de efeito (`EF_NONE` comentado em
+`deprecated/tmp/upstream/w2pp/Source/Code/ItemEffect.h:1`), e `1…127` são os códigos `EF_*` do mesmo
+arquivo (`EF_LEVEL=1` … `EF_NOTRADE=127`). O conjunto observado tem 55 ids, todos dentro de `1…127`,
+exceto o outlier **648** do slot 3; o valor é o parâmetro do efeito (`cValue` em `STRUCT_ITEM`,
+`Basedef.h:500`). O que cada efeito faz é do servidor (`Server.cpp:1777` chama `SetItemBonus`), não do
+arquivo; a curadoria de seed não precisa inventar nome de efeito para copiar o par
+`(id, valor)`.
 
 ### 2.8 Preço (`@128`, 4 B)
 
@@ -176,21 +185,26 @@ dois e combinações delas (0, 1, 2, 4, 8, 16, 32, 64, 128, 192, 256, 512, 1.024
 | `Dragão`, `Cavalo` | 16.384 |
 | `Poção`, `Pergaminho`, `Kit`, `Baú`, `Cristal` | 0 |
 
-Ou seja: `pos` é o **conjunto de slots de equipamento** em que o item cabe; 0 é "não equipável". Qual
-bit é qual peça é `H` (`LCLI-06`) — a tabela acima dá a correlação, não o nome do bit.
+Ou seja: `pos` é o **conjunto de slots de equipamento** em que o item cabe; 0 é "não equipável". O
+servidor confirma o papel do campo: `EF_POS` devolve `nPos` (`Basedef.cpp:1580` e `:1741`), o
+`CreateItem` usa `nPos` para decidir o slot, e `nPos == 2` é Elmo (`TMSrv/Server.cpp:2721`). Os bits
+medidos são, portanto, slots de equipamento, não flags de classe; os compostos (192 = arma,
+3.840 = pedra etc.) são uniões de slots.
 
 **`extra` (`@136`)** — 261 valores, zero em 2.546 slots. Estrutura medida: o byte alto (`@137`) só
-assume `0, 8, 9, 10, 11, 13, 14, 15`, e itens equipáveis (os mesmos de `pos ≠ 0`) carregam o bit
-`0x0800`. Os valores vêm em blocos contíguos: `1.221…1.224`, `1.230…1.233`, `1.356…1.359`,
-`1.365…1.368`, `1.506…1.509`, `1.515…1.518`, `1.656…1.659`, `1.665…1.668`, `1.710…1.713`,
-`2.171…2.250`, `2.451…2.955` (passo 4), `3.464`, `3.601…3.865` (passo 5). O papel desse campo não é
-provável pelo arquivo (`LCLI-06`); o que está provado é o domínio e o agrupamento.
+assume `0, 8, 9, 10, 11, 13, 14, 15`, e itens equipáveis (os mesmos de `pos ≠ 0`) carregam o valor
+`0x0800` no byte alto. Os valores vêm em blocos contíguos: `1.221…1.224`, `1.230…1.233`,
+`1.356…1.359`, `1.365…1.368`, `1.506…1.509`, `1.515…1.518`, `1.656…1.659`, `1.665…1.668`,
+`1.710…1.713`, `2.171…2.250`, `2.451…2.955` (passo 4), `3.464`, `3.601…3.865` (passo 5). O servidor
+usa `Extra` como **índice de item** no combinador (`_MSG_CombineItem.cpp:87`), então o campo não é um
+conjunto de flags; a semântica completa dos blocos e do byte alto segue aberta (`LCLI-06`).
 
 **`grade` (`@138`)** — 24 valores: `0` (1.883), `1` (249), `2` (220), `3` (260), `4` (107), `5`
 (114), `6` (114), `7` (122), `8` (114), `9` e `10` e `12` (1 cada), `16`…`26` (3, 3, 7, 3, 1, 1, 5,
-1, 1, 1, 3). Os valores altos concentram-se em itens de evento e de duração (`Fada_Azul(3dias)`,
-`Coroa_Celestial`, `Amuleto_Arcano`), o que sugere classe/raridade do item, não refino — a hipótese
-fica em `LCLI-06`.
+1, 1, 1, 3). `grade` **não** é o mesmo enum de `EF_GRADE0…5` (`ItemEffect.h`: 100…105) nem o refino
+de `EF_GRADE`; o servidor usa `Grade == 5…8` para item ancient (`CMob.cpp`), mas o mapeamento
+`N/M/A/Le` que a curadoria pede não está no arquivo e segue **aberto** em `LCLI-06`. Não invente
+nome de raridade para esses inteiros.
 
 ### 2.10 Cobertura e anomalias
 
@@ -247,20 +261,25 @@ São dado real do cliente, não erro de leitura. Padrões medidos:
 | linhas de skill com nome próprio | 2 | 5003/5013: `Samaritano` × `Possuído` |
 
 O restante (24) é renomeação pontual do mesmo item (`Cosmo_Energia_=_200` × `Moeda_WYD(200)`,
-`Traje_Mont:_Tigre_Branco` × `Tigre_Branco`, `NONAME` × vazio, `Sem_Nome` × vazio). A escolha de qual
-nome vence é da curadoria (`LCLI-06`), não da decodificação.
+`Traje_Mont:_Tigre_Branco` × `Tigre_Branco`, `NONAME` × vazio, `Sem_Nome` × vazio). O **servidor** lê
+o nome do `ItemList` (`STRUCT_ITEMLIST.Name`, `Basedef.h:1162`); o `Itemname` é o nome secundário do
+cliente. A política de qual nome vence no seed é de curadoria e segue aberta (`LCLI-06`), mas a
+precedência técnica do servidor está provada: `ItemList` é a fonte do motor.
 
 ## 4. O que está provado e o que não está
 
-**Provado (`V`, 2026-11-27):** tamanho de registro e conta dos dois arquivos; codificação do arquivo
-(XOR `0x5A`) e máscara do nome (`− p`), ambos com round-trip byte a byte; todos os offsets, tipos,
-tamanhos e domínios de valor das §2.3–§2.9; charset CP-1252; cobertura (6.500 / 3.216 / 3.284 e
-3.163 / 3.109 / 54); anomalia do slot 1.712.
+**Provado (`V`, 2026-11-27; semântica de motor em 2026-12-03):** tamanho de registro e conta dos dois
+arquivos; codificação do arquivo (XOR `0x5A`) e máscara do nome (`− p`), ambos com round-trip byte a
+byte; todos os offsets, tipos, tamanhos e domínios de valor das §2.3–§2.9; charset CP-1252; cobertura
+(6.500 / 3.216 / 3.284 e 3.163 / 3.109 / 54); anomalia do slot 1.712; ordem dos requisitos
+`Lvl/Str/Int/Dex/Con` (`Basedef.h:1162`, `Basedef.cpp:5643`); id `0` sem efeito e `1…127` como códigos
+`EF_*` (`ItemEffect.h:1`); `pos` como máscara de slots (`EF_POS`, `Basedef.cpp:1580`); `extra` como
+índice no combinador (`_MSG_CombineItem.cpp:87`).
 
-**Não provado (`H`, `LCLI-06`):** o significado de cada id de efeito e de cada bit de `pos`; o papel
-de `unique id`, `extra` e `grade`; qual dos quatro pares `@72…@79` é força, inteligência, destreza e
-constituição; o papel dos 4 bytes de cauda do `ItemList`; e qual nome vence quando os dois arquivos
-divergem. Nada disso muda o layout: são enums e políticas do motor, que o cliente não carrega.
+**Não provado (`H`, `LCLI-06` residual):** o mapeamento de `grade` para `N/M/A/Le`; a semântica dos
+`unique id` altos (145…148) e dos blocos de `extra`; o papel dos 4 bytes de cauda do `ItemList`; e a
+política de qual nome vence quando `ItemList` e `Itemname` divergem. Nada disso muda o layout nem os
+campos: é regra de curadoria, e fica aberto em vez de receber valor inventado.
 
 ## 5. Como reproduzir
 
