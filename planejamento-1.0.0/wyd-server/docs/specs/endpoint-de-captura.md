@@ -134,7 +134,8 @@ controle em TCP, não há autenticação de jogador e não há TLS: o limite é 
 6. O operador marca `handshake_end` quando a tela mostra o fim do handshake; a CLI envia o comando de
    controle. O `ECAP` não infere esse fim por bytes.
 7. A CLI envia `stop` quando o operador manda, e o `ECAP` grava `capture_stop` e `END`.
-8. A CLI espera o processo terminar, confere o hash do cliente e escreve/fecha a ficha.
+8. A CLI espera o processo terminar, confere o hash do cliente, **repõe `serverlist.bin`/`sn.bin`
+   do backup** e escreve/fecha a ficha. `abort` faz o mesmo mesmo com o ECAP morto.
 
 ### 3.2 Comandos de controle
 
@@ -275,8 +276,9 @@ JSONL, e não expõe API de controle. O canal de dados do jogo nunca passa pela 
 |---|---|
 | `capture start --scenario A1 --client <WYD.exe> --capture-root <fora-do-repo> --peer 127.0.0.1:<porta> --ecap <binário> [--adapter serverlist-7662 --client-dir <dir> --listen 127.0.0.1:8281]` | valida, calcula hash, inicia o ECAP em 8281, espera `ready` e adapta `serverlist.bin`/`sn.bin` com backup; o operador abre o cliente |
 | `capture mark handshake-end` | envia `mark handshake_end` ao ECAP; não interpreta bytes |
-| `capture stop` | envia `stop`, espera o ack, confere hash e fecha a ficha |
-| `capture restore` | repõe `serverlist.bin`/`sn.bin` do backup da sessão e confere o `SHA-256` de antes |
+| `capture stop` | envia `stop`, espera o ack, confere hash, **restaura o cliente** e fecha a ficha |
+| `capture abort` | encerra sem `handshake_end`, fecha o que houver e **restaura o cliente** mesmo sem ECAP |
+| `capture restore` | repõe `serverlist.bin`/`sn.bin` do backup da sessão sob demanda e confere o `SHA-256` de antes (idempotente) |
 | `capture status` | mostra estado e caminho do bruto |
 | `capture verify <capture.wydcap>` | confere magic, CRC, `seq`, offsets, marcas, `END` e hash; falha se incompleto |
 
@@ -291,7 +293,7 @@ JSONL, e não expõe API de controle. O canal de dados do jogo nunca passa pela 
 | Data | 2026-12-03 |
 | Motivo | a árvore do cliente mede **366 MB em 7146 arquivos** (medido em 2026-12-03); copiá-la a cada captura custa disco e tempo, e o host de referência não tem folga para a cópia |
 | Alternativa recusada | copiar a árvore para pasta temporária (redação anterior desta spec): recusada pelo custo, sem ganho de segurança — o backup e o `restore` já provam reversibilidade |
-| Como verificar | `wyd-captura restore` + `originais/sha256.txt`; `client_changed=false` na ficha; `git status` limpo |
+| Como verificar | `stop`/`abort` restauram e imprimem `restored=<arquivo> sha256=<hash>`; `originais/sha256.txt` confere; `client_changed=false` na ficha; `git status` limpo |
 
 O adaptador é escolhido por `--adapter` (`serverlist-7662`), é implementação de `LCLI-04` e conhece o
 arquivo de servidor do build; o formato é o do launcher (`LLCH-02`/`X11`) e o build-alvo está fixado
@@ -300,8 +302,9 @@ em `LPRT-09` (2026-11-23). Como o cliente 7662 disca **8281 fixa**, a CLI recusa
 célula do canal, preservando a célula de status e o resto da grade.
 
 O cliente é aberto **pelo operador** a partir da própria árvore adaptada; a CLI não executa o
-`WYD.exe`. Sem `--adapter`, `start` não escreve no cliente. O roteiro completo, com o `restore`
-obrigatório, está em `wyd-client/docs/planos/roteiro-manual-de-captura-a1.md`.
+`WYD.exe`. Sem `--adapter`, `start` não escreve no cliente. `stop` e `abort` restauram o cliente
+**automaticamente** ao encerrar a sessão; `restore` continua existindo como conferência e fallback
+idempotente. O roteiro completo está em `wyd-client/docs/planos/roteiro-manual-de-captura-a1.md`.
 
 ### 6.3 Saída da CLI
 **Sem arquivo no repositório:** `ficha.md` — caminho planejado (ou nome do legado citado como referência); nenhum desses arquivos está versionado hoje.
@@ -458,11 +461,11 @@ para A1 é o **peer** e a captura real — não desenho novo.
 | Item | Estado | Evidência |
 |---|---|---|
 | ECAP (`wyd-capture-endpoint`) | implementado, com `--listen` loopback fixo (8281) ou efêmero | `crates/wyd-server/src/bin/ecap.rs`, `crates/wyd-server/src/capture/` (`ecap.rs`, `validar_listen`, `wydcap.rs`, `hash.rs`) |
-| CLI de captura | implementada, com adaptador `serverlist-7662` e `restore` | `wyd-client/tools/` (`wyd-captura start|mark|status|stop|abort|restore|verify`, `src/adapters.rs`) |
+| CLI de captura | implementada, com adaptador `serverlist-7662`, `restore` automático em `stop`/`abort` e `restore` sob demanda | `wyd-client/tools/` (`wyd-captura start|mark|status|stop|abort|restore|verify`, `src/adapters.rs`) |
 | Formato `capture.wydcap` v1 | implementado | magic, CRC32, `seq`/offset contíguos, `END` e verificação em `capture/wydcap.rs` |
 | Identidade da build (§4.5) | implementada | `start` mede `SHA-256` e tamanho antes; `stop` mede de novo e grava `client_changed` na ficha |
 | `capture.sha256` e `ficha.md` (§6.3) | implementados | `fechar_sessao` e `escrever_ficha` em `wyd-client/tools/src/main.rs` |
-| Prova automatizada | 38 testes no `wyd-server` e 11 na CLI, `clippy -D warnings` e `cargo fmt --check` verdes | `cargo test` nos dois crates; `make gate-fast` PASS em 2026-12-03 |
+| Prova automatizada | 38 testes no `wyd-server` e 13 na CLI, `clippy -D warnings` e `cargo fmt --check` verdes | `cargo test` nos dois crates; `make gate-fast` PASS em 2026-12-03; `stop`/`abort` com hash de volta ao original |
 | Peer de A1 (opção A) | **não implementado** — issue #321 | §9.1: depende do passo 0 do `wyd-server`; sem ele A1 não completa os dois sentidos |
 | Adaptador do serverlist (`LCLI-04`) | implementado com backup e `restore` por `SHA-256` | §6.2 (decisão e prova); `wyd-client/tools/src/adapters.rs` |
 | Captura real e segunda leitura | **não executadas** | roteiro em `wyd-client/docs/planos/roteiro-manual-de-captura-a1.md`; dependem do peer (#321) |

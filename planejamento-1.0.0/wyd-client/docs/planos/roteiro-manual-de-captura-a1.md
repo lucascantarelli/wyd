@@ -103,18 +103,25 @@ rode `restore` (§7) e comece de novo.
 & $cli stop   --session-dir "$raiz\$sessao"
 ```
 
-`stop` espera o `END`, grava `capture.sha256` e a `ficha.md`. Se `complete=false`, a captura é
-registro, não prova: leia `reason` na ficha antes de repetir.
+`stop` espera o `END`, grava `capture.sha256`, a `ficha.md` e **restaura `serverlist.bin`/`sn.bin`
+do backup** — o cliente não fica apontando para o loopback se você esquecer o passo seguinte. Se
+`complete=false`, a captura é registro, não prova: leia `reason` na ficha antes de repetir.
 
-## 7. Restaurar o cliente (obrigatório, mesmo em falha)
+## 7. Conferir a restauração do cliente
+
+O `stop` (e o `abort`, inclusive depois de queda do ECAP) já repõe os originais. A saída traz
+`restored=serverlist.bin sha256=<hash>` e `restored=sn.bin sha256=<hash>`, iguais aos de
+`originais\sha256.txt`, e a ficha registra `Restauração automática | sim: ...`.
+
+Se a saída não mostrar `restored=` (sessão antiga, `stop` interrompido) ou o `stop` falhar, rode o
+comando abaixo — ele é idempotente e confere o hash de antes de gravar:
 
 ```powershell
 & $cli restore --session-dir "$raiz\$sessao"
 ```
 
-Esperado: `restored=serverlist.bin sha256=<hash>` e `restored=sn.bin sha256=<hash>`, iguais aos de
-`originais\sha256.txt`. Confira também que o `WYD.exe` não mudou (`client_changed=false` na ficha).
-Sem esse passo o cliente fica apontando para o loopback e o próximo uso falha.
+Confira também que o `WYD.exe` não mudou (`client_changed=false` na ficha). Sem a restauração o
+cliente fica apontando para o loopback e o próximo uso falha.
 
 ## 8. Conferir a captura
 
