@@ -20,6 +20,7 @@ pub mod patch;
 pub mod serverlist;
 pub mod signature;
 pub mod verify;
+pub mod wyt;
 
 pub use canon::{canonicalize, canonicalize_str, CanonError};
 pub use manifest::{FileEntry, Manifest, ManifestError};
@@ -29,3 +30,4 @@ pub use serverlist::{
 };
 pub use signature::{verificar, PublicKey, SignatureError, TrustStore};
 pub use verify::{sha256_hex, verify, Divergence, Report};
+pub use wyt::{decode as decode_wyt, Wyt, WytError};
