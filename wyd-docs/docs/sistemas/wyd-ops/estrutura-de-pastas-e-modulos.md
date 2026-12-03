@@ -45,7 +45,7 @@ está em §2.4 e o verificador em §6.
 │   ├── *.Dockerfile               # wyd-docs, wyd-server, wyd-admin e wyd-portal
 │   ├── deny.toml                  # política do cargo-deny
 │   └── scripts/                   # ci/ (db-prepare, apply-series, db-schema-local) e pre-commit/
-├── wyd-portal/                    # Next.js: src/app + módulos do plano; tests/ e public/
+├── wyd-portal/                    # Next.js: src/app + módulos do plano; tests/ e public/; tsconfig.json e .env.example no topo
 ├── docker-compose.yml             # raiz por descoberta da ferramenta; sem build:
 ├── docker-compose.override.yml    # gate automático
 ├── docker-compose.dev.yml         # build opt-in: docs `:dev` e perfil `stack`
@@ -121,7 +121,7 @@ crate com um binário. Sistema puro (`wyd-protocol`, `wyd-sim`) não cria `adapt
 | Dockerfile de serviço | `wyd-ops/<serviço>.Dockerfile` | Quatro: docs, server, admin e portal; nenhum Dockerfile dentro de `wyd-*` ou crate. Dono: `wyd-ops`. |
 | Compose | raiz (`docker-compose*.yml`) | Base, override automático e dev opt-in; `dockerfile:` sempre aponta para `wyd-ops/`. Dono: `wyd-ops`. |
 | código de crate | `crates/<sistema>/` | `Cargo.toml`, `Cargo.lock`, `src/` e `tests/`; `migrations/` só no `wyd-db`. Dono: o sistema. |
-| código do portal | `wyd-portal/src/app` e `src/<módulo>` | Módulos do plano (`auth`, `banco`, `bff`, `admin`, `cache`, `monitoramento`, `observabilidade`); testes em `tests/`. Dono: `wyd-portal`. |
+| código do portal | `wyd-portal/src/app` e `src/<módulo>` | Módulos do plano (`auth`, `banco`, `bff`, `admin`, `cache`, `monitoramento`, `observabilidade`); testes em `tests/`. No topo, só `next.config.mjs`, `package*.json`, `tsconfig.json` e `.env.example`; `next-env.d.ts` e `*.tsbuildinfo` são gerados e ignorados. Dono: `wyd-portal`. |
 | dados, migration e seed | `crates/wyd-db/migrations/*.sql` | SQL é artefato do `wyd-db`, nunca de `planejamento-1.0.0/`; seed segue a mesma série. Dono: `wyd-db`. |
 | site | `wyd-docs/` | `docs/`, `tema/` e `redirects.tsv`; montagem e gate moram em `wyd-ops/src/wyd_ops/`. Dono: `wyd-docs`. |
 | cliente e ferramenta de captura | `wyd-client/tools/` | CLI/captura; `files/` é ignorado. Dono: `wyd-client`. |
