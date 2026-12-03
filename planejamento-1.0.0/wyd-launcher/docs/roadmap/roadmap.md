@@ -24,7 +24,7 @@ de término é o `## DoD` da página citada.
 |---:|---|---|---|
 | 1 | F0 — Fundação Tauri | [`WYDLCH-F0`](WYDLCH-F0.md) §Skills | aceita |
 | 2 | F1 — Manifesto e patch | [`WYDLCH-F1`](WYDLCH-F1.md) §Skills | concluída (`aceito` em 2026-12-02; download HTTPS fora) |
-| 3 | F2 — Serverlist e itemlist | [`WYDLCH-F2`](WYDLCH-F2.md) §Skills | não iniciada |
+| 3 | F2 — Serverlist e itemlist | [`WYDLCH-F2`](WYDLCH-F2.md) §Skills | concluída (`aceito` em 2026-12-02; leitura e validação; conexão ao canal bloqueada por `wyd-net`/S7) |
 | 4 | F3 — Suíte, E2E e anti-skip | [`WYDLCH-F3`](WYDLCH-F3.md) §Skills | não iniciada |
 
 ## 3. Ordem e dependências

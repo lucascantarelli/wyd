@@ -26,7 +26,8 @@ pub use canon::{canonicalize, canonicalize_str, CanonError};
 pub use manifest::{FileEntry, Manifest, ManifestError};
 pub use patch::{aplicar, Aplicado, Fonte, FonteDeDiretorio, PatchError};
 pub use serverlist::{
-    build, build_sn, channel_row_count, decode, filled, parse_sn, Entrada, ServerlistError, SnInfo,
+    build, build_sn, canais_do_grid, channel_row_count, decode, filled, parse_sn, validar_canal,
+    CanalJogo, Entrada, ListaError, ServerlistError, SnInfo,
 };
 pub use signature::{verificar, PublicKey, SignatureError, TrustStore};
 pub use verify::{sha256_hex, verify, Divergence, Report};

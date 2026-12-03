@@ -141,6 +141,83 @@ pub fn filled(grid: &[Vec<String>]) -> Vec<String> {
     lines
 }
 
+/// Canal de jogo conectável, lido da grade `[grupo][canal]`.
+///
+/// Só as células de canal (1..`CHANNEL_COUNT`) entram: a célula 0 de cada grupo é a URL de
+/// status do `serv00.htm`, não um canal ao qual o launcher se conecte.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct CanalJogo {
+    /// Grupo (0..GROUP_COUNT).
+    pub grupo: usize,
+    /// Canal (1..CHANNEL_COUNT).
+    pub canal: usize,
+    /// Endereço do canal.
+    pub endereco: String,
+}
+
+/// Erro de validação de canal.
+#[derive(Debug, PartialEq, Eq)]
+pub enum ListaError {
+    /// Canal fora de `1..CHANNEL_COUNT`.
+    CanalForaDoIntervalo { canal: usize },
+    /// Grupo fora de `0..GROUP_COUNT`.
+    GrupoForaDoIntervalo { grupo: usize },
+    /// Canal 0 é a URL de status, não um canal conectável.
+    CelulaDeStatus { grupo: usize },
+}
+
+impl std::fmt::Display for ListaError {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        match self {
+            Self::CanalForaDoIntervalo { canal } => write!(f, "canal {canal} fora do intervalo"),
+            Self::GrupoForaDoIntervalo { grupo } => write!(f, "grupo {grupo} fora do intervalo"),
+            Self::CelulaDeStatus { grupo } => {
+                write!(f, "grupo {grupo}: canal 0 é a célula de status")
+            }
+        }
+    }
+}
+
+impl std::error::Error for ListaError {}
+
+/// Recusa grupo/canal inválido antes de qualquer tentativa de conexão.
+///
+/// Regra da fatia `WYDLCH-F2` (DoD "canal inválido é recusado"): canal 0 é a URL de status e
+/// não é conectável; grupo e canal fora da grade também não.
+pub fn validar_canal(grupo: usize, canal: usize) -> Result<(), ListaError> {
+    if grupo >= GROUP_COUNT {
+        return Err(ListaError::GrupoForaDoIntervalo { grupo });
+    }
+    if canal == 0 {
+        return Err(ListaError::CelulaDeStatus { grupo });
+    }
+    if canal >= CHANNEL_COUNT {
+        return Err(ListaError::CanalForaDoIntervalo { canal });
+    }
+    Ok(())
+}
+
+/// Canais preenchidos da grade, prontos para a lista de conexão.
+///
+/// Lista vazia devolve vetor vazio (estado vazio do DoD), não erro: um cliente sem canal
+/// configurado mostra a lista vazia e o launcher não tenta conectar.
+pub fn canais_do_grid(grid: &[Vec<String>]) -> Vec<CanalJogo> {
+    let mut canais = Vec::new();
+    for (grupo, linha) in grid.iter().enumerate() {
+        for (canal, endereco) in linha.iter().enumerate() {
+            if canal == 0 || endereco.is_empty() {
+                continue;
+            }
+            canais.push(CanalJogo {
+                grupo,
+                canal,
+                endereco: endereco.clone(),
+            });
+        }
+    }
+    canais
+}
+
 /// Resultado de `parse_sn`.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct SnInfo {

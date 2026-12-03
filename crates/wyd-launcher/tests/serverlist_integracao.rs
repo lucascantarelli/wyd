@@ -2,7 +2,8 @@
 
 use std::collections::BTreeMap;
 use wyd_launcher::serverlist::{
-    build, build_sn, channel_row_count, decode, filled, parse_sn, Entrada, BIN_SIZE, SN_SIZE,
+    build, build_sn, canais_do_grid, channel_row_count, decode, filled, parse_sn, validar_canal,
+    Entrada, ListaError, BIN_SIZE, SN_SIZE,
 };
 
 #[test]
@@ -62,4 +63,37 @@ fn build_rejeita_endereco_longo() {
         endereco: "a".repeat(64),
     }];
     assert!(build(&entries).is_err());
+}
+
+#[test]
+fn lista_vazia_mostra_estado_vazio() {
+    let grid = vec![vec![String::new(); 11]; 10];
+    assert!(canais_do_grid(&grid).is_empty());
+}
+
+#[test]
+fn celula_de_status_nao_entra_como_canal() {
+    let mut grid = vec![vec![String::new(); 11]; 10];
+    grid[0][0] = "http://127.0.0.1/serv00.htm".to_string();
+    grid[0][1] = "127.0.0.1".to_string();
+    let canais = canais_do_grid(&grid);
+    assert_eq!(canais.len(), 1);
+    assert_eq!((canais[0].grupo, canais[0].canal), (0, 1));
+}
+
+#[test]
+fn canal_invalido_e_recusado() {
+    assert!(matches!(
+        validar_canal(0, 0),
+        Err(ListaError::CelulaDeStatus { .. })
+    ));
+    assert!(matches!(
+        validar_canal(0, 11),
+        Err(ListaError::CanalForaDoIntervalo { .. })
+    ));
+    assert!(matches!(
+        validar_canal(10, 1),
+        Err(ListaError::GrupoForaDoIntervalo { .. })
+    ));
+    assert!(validar_canal(0, 1).is_ok());
 }
