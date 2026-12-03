@@ -36,6 +36,12 @@ class LayoutTests(unittest.TestCase):
         self.assertIsNone(layout.validar_caminho(PurePosixPath("wyd-client/tools/.gitkeep")))
         self.assertIsNotNone(layout.validar_caminho(PurePosixPath("crates/wyd-core/.gitkeep")))
 
+    def test_config_do_portal_no_topo(self):
+        self.assertIsNone(layout.validar_caminho(PurePosixPath("wyd-portal/tsconfig.json")))
+        self.assertIsNone(layout.validar_caminho(PurePosixPath("wyd-portal/.env.example")))
+        self.assertTrue(layout._ignorar(PurePosixPath("wyd-portal/next-env.d.ts")))
+        self.assertTrue(layout._ignorar(PurePosixPath("wyd-portal/tsconfig.tsbuildinfo")))
+
     def test_dockerfile_so_em_wyd_ops(self):
         self.assertIsNone(layout.validar_caminho(PurePosixPath("wyd-ops/wyd-server.Dockerfile")))
         self.assertIsNotNone(layout.validar_caminho(PurePosixPath("wyd-server/Dockerfile")))

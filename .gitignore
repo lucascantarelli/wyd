@@ -41,3 +41,6 @@ __pycache__/
 .ruff_cache/
 
 .tmp/
+
+# Artefatos gerados do portal TypeScript
+/wyd-portal/*.tsbuildinfo

@@ -161,6 +161,9 @@ def _ignorar(rel: PurePosixPath) -> bool:
         return True
     if rel.parts[:2] == (".agents", "memory"):
         return True
+    # Artefatos gerados pelo `next build`/`tsc`: não são versionados nem entram na zona.
+    if rel.name == "next-env.d.ts" or rel.suffix == ".tsbuildinfo":
+        return True
     if rel.name == ".env" or (rel.name.startswith(".env.") and rel.name != ".env.example"):
         return True
     return False
@@ -240,6 +243,8 @@ def validar_caminho(rel: PurePosixPath) -> str | None:
             "next.config.mjs",
             "package.json",
             "package-lock.json",
+            "tsconfig.json",
+            ".env.example",
         }:
             return None
         if rel.parts[1] not in {"src", "tests", "public"}:

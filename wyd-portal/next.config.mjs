@@ -1,9 +1,18 @@
 /** @type {import('next').NextConfig} */
 const nextConfig = {
   // A imagem do `wyd-ops` copia `.next/standalone`; sem isto o runtime precisaria do
-  // `node_modules` inteiro. O contrato do portal (BFF, login, rotas) é do planejamento
-  // em `planejamento-1.0.0/wyd-portal/` e não está implementado nesta estrutura inicial.
+  // `node_modules` inteiro.
   output: "standalone",
+  // `pg` abre sockets e `@node-rs/argon2` é addon nativo: ambos ficam fora do bundle.
+  serverExternalPackages: ["pg", "@node-rs/argon2"],
+  async headers() {
+    return [
+      {
+        source: "/conta",
+        headers: [{ key: "cache-control", value: "private, no-store" }],
+      },
+    ];
+  },
 };
 
 export default nextConfig;

@@ -8,6 +8,7 @@
 
 **Estado:** aceito (2026-12-01)
 **Aceite:** o dono autorizou a execução e o aceite desta página em 2026-12-01, nesta sessão.
+**Execução:** concluída em 2026-12-03 no PR #334; app Next.js com cadastro, verificação, login, recuperação, sessão revogável e os dois temas. O transporte de e-mail não faz parte desta fatia: em desenvolvimento o token volta pela API; fora dele, nunca sai do servidor.
 
 **Gate de verificação:** comandos do `## DoD` desta página + `make gate` na raiz; o PR só fecha com os dois verdes.
 
@@ -26,9 +27,9 @@ app Next.js, login, cadastro, recuperação, middleware de sessão, layout dos d
 
 ## DoD
 
-- [ ] E2E de cadastro → verificação → login → logout verde.
-- [ ] sessão revogada não acessa `/conta`.
-- [ ] `npm run build` e `tsc --noEmit` limpos.
+- [x] E2E de cadastro → verificação → login → logout verde. (`npm run test:e2e`)
+- [x] sessão revogada não acessa `/conta`. (revogação em `portal.person_session` no E2E)
+- [x] `npm run build` e `tsc --noEmit` limpos.
 
 ## Fora de escopo
 

@@ -805,7 +805,7 @@ os 5 esqueletos restantes (`protocol`, `net`, `core`, `sim`, `bots`) não têm t
 | `wyd-client` | parsing do registro medido | captura aceita contra ficha | — | Playwright no site que publica o registro | 0 testes |
 | `wyd-bots` | gerador de cenário e perfil | codec real em modo cliente | — | **é o próprio E2E** | 0 cenários; ambiente, conta e política de limiar decididos (`LBOT-01`/`LBOT-02`/`Q-BOT-3` = A), mas `LBOT-03` segue medição e o job/`seeds/dev.sql` não existem |
 | `wyd-docs` | — | — | — | build + `gate/checks/links.py` + contagens | gate ativo (é o teste do sistema) |
-| `wyd-ops` | validação de workflow e compose | build de imagem no CI | `compose up` do site | deploy publicado | suíte Python de 25 arquivos e 316 casos desde 2026-12-03 e 1 teste Node (`notificacao`, 35 casos); contrato, integração e sistema sem arquivo; pipeline escrito, 0 execução |
+| `wyd-ops` | validação de workflow e compose | build de imagem no CI | `compose up` do site | deploy publicado | suíte Python de 25 arquivos e 317 casos desde 2026-12-03 e 1 teste Node (`notificacao`, 35 casos); contrato, integração e sistema sem arquivo; pipeline escrito, 0 execução |
 
 **Gate de teste do projeto:** nenhuma frente fecha issue sem o alvo da sua linha existindo e verde; o
 E2E de `portal` e `client` é Playwright, o resto é Rust. Carga só entra depois do E2E de fio verde.
