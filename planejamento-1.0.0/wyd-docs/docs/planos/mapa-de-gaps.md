@@ -26,7 +26,7 @@ e “roadmap” são as pastas `docs/planos/` e `docs/roadmap/`.
 | Sistema | Autorais/total `docs` | Planos | Roadmap | Alvos e testes | Fonte medida |
 |---|---:|---:|---:|---|---|
 | `wyd-db` | 145 / 258 | 10 | 42 | 6 alvos, 36 integração (23 sistema + 13 contrato) + 63 lib | `wyd-db/docs/planos/metricas.md` |
-| `wyd-ops` | 48 / 49 | 9 | 8 | 25 arquivos de teste Python (313 casos) e 1 Node (35 casos); 6 scripts `.mjs` | `wyd-ops/docs/planos/metricas.md`; casos em `wyd-ops/docs/planos/plano-de-testes.md` |
+| `wyd-ops` | 48 / 49 | 9 | 8 | 25 arquivos de teste Python (315 casos) e 1 Node (35 casos); 6 scripts `.mjs` | `wyd-ops/docs/planos/metricas.md`; casos em `wyd-ops/docs/planos/plano-de-testes.md` |
 | `wyd-portal` | 25 / 26 | 2 | 13 | 0 testes; 4 pastas de teste vazias | `wyd-portal/docs/planos/metricas.md` |
 | `wyd-admin` | 23 / 23 | 2 | 12 | 0 alvos, 4 unitários inline | `wyd-admin/docs/planos/metricas.md` |
 | `wyd-protocol` | 22 / 23 | 2 | 12 | 0 alvos, 0 arquivos de teste | `wyd-protocol/docs/planos/metricas.md` |
@@ -53,7 +53,7 @@ Classificação por evidência; “esqueleto” = módulo reservado sem função
 |---|---|---|
 | `wyd-db` | implementado | 34 `.rs` em `crates/wyd-db/src`, 28 `.sql` com 109 `CREATE TABLE`, 6 alvos, 36 testes de integração e 63 na lib |
 | `wyd-launcher` | implementado | 5 `.rs` em `crates/wyd-launcher/src`, 12 arquivos de teste, 30 testes de integração e 27 unitários |
-| `wyd-ops` | automação implementada | 6 `.mjs` em `wyd-ops/scripts`, 25 arquivos de teste Python (313 casos) e 1 Node (35 casos), 7 actions, 6 workflows |
+| `wyd-ops` | automação implementada | 6 `.mjs` em `wyd-ops/scripts`, 25 arquivos de teste Python (315 casos) e 1 Node (35 casos), 7 actions, 6 workflows |
 | `wyd-docs` | site implementado | `wyd-ops/src/wyd_ops/docs/build.py`, `wyd-ops/src/wyd_ops/gate/checks/` (16 verificadores), 2 módulos de teste Python |
 | `wyd-server` | esqueleto com saúde | 12 `.rs`; 5 `pub fn`; `/health` e `/ready` em `src/health/mod.rs` |
 | `wyd-admin` | esqueleto com saúde | 8 `.rs`; 5 `pub fn`; `/health` e `/ready` em `src/http/mod.rs` |

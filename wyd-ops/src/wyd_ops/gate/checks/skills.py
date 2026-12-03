@@ -109,6 +109,17 @@ ROTEIROS = {"roadmap.md", "fases.md"}
 # Arquivos de IA: instrução de operação do agente, não cópia do fato normativo.
 ARQUIVOS_DE_IA = ["AGENTS.md"]
 PASTA_SKILLS = ".agents/skills"
+# O PR registra skill/MCP/integração usados; o template é o dono dessa seção (§7 Etapa 2.1).
+TEMPLATE_PR = ".github/pull_request_template.md"
+SECAO_PR = "## Skills carregadas"
+CAMPOS_PR = (
+    "Skill obrigatória da issue",
+    "Complementares usadas",
+    "MCP usado",
+    "Memória lida/gravada",
+    "Integrações usadas",
+    "Como foi verificado",
+)
 # A classificação da decisão B (`Q-SKILL-1`) mora na §2.1; o gate confere a tabela contra o disco.
 VERIFICACAO = "planejamento-1.0.0/wyd-ops/docs/planos/verificacao-de-skills-e-integracoes.md"
 SECAO_COBERTURA = "### 2.1"
@@ -616,6 +627,30 @@ def roteador(ws: Workspace, problemas: list[str]) -> int:
     return len(linhas)
 
 
+def template_de_pr(ws: Workspace, problemas: list[str]) -> int:
+    """Confere que o template de PR pede o registro de skill, MCP e integração.
+
+    A prova de carga de skill é o registro no PR; sem a seção no template, a entrega não tem
+    onde declarar o que foi carregado e a revisão não sabe se a regra foi aplicada.
+    """
+    arquivo = ws.root / TEMPLATE_PR
+    if not arquivo.is_file():
+        problemas.append(
+            f"{TEMPLATE_PR}:1: o template de PR não existe; sem ele a entrega não registra "
+            "skill, MCP e integração usados e a regra da Etapa 2.1 fica sem caminho"
+        )
+        return 0
+    texto = ws.read(arquivo)
+    numero = _linha(texto, texto.find(SECAO_PR)) if SECAO_PR in texto else 1
+    encontrados = 0
+    for campo in CAMPOS_PR:
+        if campo not in texto:
+            problemas.append(f'{TEMPLATE_PR}:{numero}: falta o campo "{campo}" na seção "{SECAO_PR}"')
+        else:
+            encontrados += 1
+    return encontrados
+
+
 def caminhos_citados(ws: Workspace, problemas: list[str]) -> int:
     """Confere que todo caminho de arquivo citado num SKILL.md existe no disco."""
     raiz = ws.root
@@ -865,6 +900,7 @@ def run(ws: Workspace) -> CheckResult:
     medidas, vivas, mapeadas, isentas = referencias(ws, problemas, disco, na_cloud, mapa)
     internas = recursos_internos(ws, problemas, nomes)
     no_roteador = roteador(ws, problemas)
+    campos_pr = template_de_pr(ws, problemas)
     soltos, ambiguos, ausentes = nomes_soltos(ws, problemas)
     roadmaps = 0
     citacoes = 0
@@ -898,7 +934,8 @@ def run(ws: Workspace) -> CheckResult:
         f"{medidas} referência(s) de skill medida(s): {vivas} ao vivo, "
         f"{mapeadas} aposentada(s) mapeada(s), {isentas} isenta(s) por marcador; "
         f"{len(mapa)} nome(s) aposentado(s) no artefato; "
-        f"{arquivos_ia} arquivo(s) de IA; {caminhos} citação(ões) de caminho e {soltos} de nome "
+        f"{arquivos_ia} arquivo(s) de IA; {campos_pr} campo(s) de registro no template de PR; "
+        f"{caminhos} citação(ões) de caminho e {soltos} de nome "
         f"solto conferidas ({ambiguos} homônima(s) e {ausentes} ausente(s) declarada(s) fora da medida)"
     )
     if problemas:
