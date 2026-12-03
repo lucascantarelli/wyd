@@ -1,7 +1,8 @@
 # Estrutura inicial do `wyd-server` (2026-11-26): composição do canal, health,
-# controle e ECAP. O binário desta entrega é um composition root mínimo com as sondas
-# `/health` e `/ready`; o ECAP existe (`wyd-capture-endpoint`), `EPROD` (listener CPSock)
-# continua não implementado.
+# controle, ECAP e peer de captura A1. O binário principal é um composition root mínimo
+# com as sondas `/health` e `/ready`; o ECAP existe (`wyd-capture-endpoint`) e o peer
+# local da opção A existe como harness (`wyd-peer-a1`). `EPROD` (listener CPSock de
+# produção) continua não implementado.
 # Fronteira e critérios em `planejamento-1.0.0/wyd-server/`.
 [package]
 name = "wyd-server"
@@ -17,6 +18,10 @@ path = "src/main.rs"
 [[bin]]
 name = "wyd-capture-endpoint"
 path = "src/bin/ecap.rs"
+
+[[bin]]
+name = "wyd-peer-a1"
+path = "src/bin/peer-a1.rs"
 
 [lints.rust]
 unsafe_code = "forbid"
