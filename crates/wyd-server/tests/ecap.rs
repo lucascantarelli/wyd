@@ -1,0 +1,618 @@
+//! Integração do ECAP: loopback-only, recusa de raiz no repositório e captura bidirecional.
+
+use std::io::{Read, Write};
+use std::net::{IpAddr, TcpListener, TcpStream};
+use std::path::{Path, PathBuf};
+use std::sync::mpsc;
+use std::time::{Duration, SystemTime, UNIX_EPOCH};
+
+use wyd_server::capture::{
+    capturar, dentro_de_repositorio, validar_peer, verificar, Comando, Config, Evento, Resumo,
+};
+
+/// Cabeçalho JSON gravado logo depois do magic, da versão e do tamanho.
+fn cabecalho_do_arquivo(caminho: &Path) -> String {
+    let bytes = std::fs::read(caminho).unwrap();
+    assert_eq!(&bytes[0..8], b"WYDCAP01");
+    let tam = u16::from_le_bytes([bytes[10], bytes[11]]) as usize;
+    String::from_utf8_lossy(&bytes[12..12 + tam]).to_string()
+}
+
+/// `AAAA-MM-DDTHH:MM:SSZ`, sem `unix:` e com campos em faixa.
+fn assert_utc_iso8601(valor: &str) {
+    let b = valor.as_bytes();
+    assert_eq!(b.len(), 20, "timestamp: {valor}");
+    assert!(!valor.starts_with("unix:"), "timestamp: {valor}");
+    for (i, c) in b.iter().enumerate() {
+        match i {
+            4 | 7 => assert_eq!(*c, b'-', "timestamp: {valor}"),
+            10 => assert_eq!(*c, b'T', "timestamp: {valor}"),
+            13 | 16 => assert_eq!(*c, b':', "timestamp: {valor}"),
+            19 => assert_eq!(*c, b'Z', "timestamp: {valor}"),
+            _ => assert!(c.is_ascii_digit(), "timestamp: {valor}"),
+        }
+    }
+    let numero = |de: usize, ate: usize| valor[de..ate].parse::<u32>().unwrap();
+    let (mes, dia) = (numero(5, 7), numero(8, 10));
+    let (hora, minuto, segundo) = (numero(11, 13), numero(14, 16), numero(17, 19));
+    assert!((1..=12).contains(&mes), "timestamp: {valor}");
+    assert!((1..=31).contains(&dia), "timestamp: {valor}");
+    assert!(
+        hora < 24 && minuto < 60 && segundo < 60,
+        "timestamp: {valor}"
+    );
+    assert!(numero(0, 4) >= 2020, "timestamp: {valor}");
+}
+
+fn raiz_temp(nome: &str) -> PathBuf {
+    let n = SystemTime::now()
+        .duration_since(UNIX_EPOCH)
+        .unwrap()
+        .as_nanos();
+    std::env::temp_dir().join(format!("ecap-{nome}-{n}"))
+}
+
+#[test]
+fn peer_fora_de_loopback_e_recusado() {
+    assert!(validar_peer("10.0.0.1:8281").is_err());
+    assert!(validar_peer("example.com:8281").is_err());
+    assert!(validar_peer("127.0.0.1:8281").is_ok());
+}
+
+#[test]
+fn raiz_dentro_do_repositorio_e_detectada() {
+    // A raiz do worktree tem `.git`.
+    assert!(dentro_de_repositorio(Path::new(".")));
+    assert!(!dentro_de_repositorio(&raiz_temp("fora")));
+}
+
+#[test]
+fn captura_bidirecional_grava_arquivo_completo() {
+    // Peer loopback que responde o que recebe.
+    let peer = TcpListener::bind((IpAddr::from([127, 0, 0, 1]), 0)).unwrap();
+    let peer_addr = peer.local_addr().unwrap();
+    std::thread::spawn(move || {
+        if let Ok((mut s, _)) = peer.accept() {
+            let mut buf = [0u8; 16];
+            if let Ok(n) = s.read(&mut buf) {
+                let _ = s.write_all(&buf[..n]);
+                let _ = s.flush();
+            }
+            std::thread::sleep(Duration::from_millis(600));
+        }
+    });
+
+    let raiz = raiz_temp("sessao");
+    let cfg = Config {
+        capture_root: raiz.clone(),
+        peer: peer_addr.to_string(),
+        scenario: "A1".into(),
+        session_id: "s1".into(),
+        client_path: "C:\\WYD.exe".into(),
+        client_sha256: "abc".into(),
+        client_size: 1,
+        operator: "op".into(),
+        control: String::new(),
+    };
+    let (tx_ctrl, rx_ctrl) = mpsc::channel();
+    let (tx_ev, rx_ev) = mpsc::channel();
+
+    let sessao = std::thread::spawn(move || capturar(cfg, rx_ctrl, tx_ev));
+
+    let listen = loop {
+        match rx_ev.recv_timeout(Duration::from_secs(5)).unwrap() {
+            Evento::Ready { listen, .. } => break listen,
+            _ => continue,
+        }
+    };
+
+    let mut cliente = TcpStream::connect(&listen).unwrap();
+    cliente.write_all(b"ping").unwrap();
+    cliente.flush().unwrap();
+    let mut eco = [0u8; 4];
+    cliente.read_exact(&mut eco).unwrap();
+    assert_eq!(&eco, b"ping");
+
+    tx_ctrl.send(Comando::Mark("handshake_end".into())).unwrap();
+    std::thread::sleep(Duration::from_millis(150));
+    let ack = parar(&tx_ctrl);
+
+    let resumo = sessao.join().unwrap().unwrap();
+    let ack = ack.recv_timeout(Duration::from_secs(5)).unwrap();
+    assert_eq!(ack, resumo);
+    assert!(
+        resumo.completo,
+        "motivo={} marcas={:?}",
+        resumo.motivo, resumo.marcas
+    );
+
+    // O cabeçalho gravado tem data ISO-8601, não `unix:<segundos>Z`.
+    let cabecalho = cabecalho_do_arquivo(&raiz.join("s1").join("capture.wydcap"));
+    assert!(cabecalho.contains("\"session_id\":\"s1\""), "{cabecalho}");
+    assert_utc_iso8601(&valor_json(&cabecalho, "started_at_utc"));
+    assert!(resumo.bytes_c2s >= 4);
+    assert!(resumo.bytes_s2c >= 4);
+    assert!(resumo.marcas.iter().any(|m| m == "capture_start"));
+    assert!(resumo.marcas.iter().any(|m| m == "handshake_end"));
+    assert!(resumo.marcas.iter().any(|m| m == "capture_stop"));
+    let _ = std::fs::remove_dir_all(&raiz);
+}
+
+#[test]
+fn raiz_no_repositorio_falha_antes_de_escutar() {
+    let cfg = Config {
+        capture_root: PathBuf::from("."),
+        peer: "127.0.0.1:9".into(),
+        scenario: "A1".into(),
+        session_id: "s".into(),
+        client_path: String::new(),
+        client_sha256: String::new(),
+        client_size: 0,
+        operator: String::new(),
+        control: String::new(),
+    };
+    let (_tx, rx) = mpsc::channel();
+    let (tx_ev, _rx_ev) = mpsc::channel();
+    let erro = capturar(cfg, rx, tx_ev).unwrap_err();
+    assert!(format!("{erro}").contains("E_CONFIG"));
+}
+
+#[test]
+fn status_relata_contagens_que_batem_com_o_arquivo() {
+    let peer = TcpListener::bind((IpAddr::from([127, 0, 0, 1]), 0)).unwrap();
+    let peer_addr = peer.local_addr().unwrap();
+    std::thread::spawn(move || {
+        if let Ok((mut s, _)) = peer.accept() {
+            let mut buf = [0u8; 16];
+            if let Ok(n) = s.read(&mut buf) {
+                let _ = s.write_all(&buf[..n]);
+                let _ = s.flush();
+            }
+            std::thread::sleep(Duration::from_millis(600));
+        }
+    });
+
+    let raiz = raiz_temp("status");
+    let cfg = Config {
+        capture_root: raiz.clone(),
+        peer: peer_addr.to_string(),
+        scenario: "A1".into(),
+        session_id: "s1".into(),
+        client_path: "C:\\WYD.exe".into(),
+        client_sha256: "abc".into(),
+        client_size: 1,
+        operator: "op".into(),
+        control: String::new(),
+    };
+    let (tx_ctrl, rx_ctrl) = mpsc::channel();
+    let (tx_ev, rx_ev) = mpsc::channel();
+    let sessao = std::thread::spawn(move || capturar(cfg, rx_ctrl, tx_ev));
+
+    let listen = loop {
+        match rx_ev.recv_timeout(Duration::from_secs(5)).unwrap() {
+            Evento::Ready { listen, .. } => break listen,
+            _ => continue,
+        }
+    };
+
+    let mut cliente = TcpStream::connect(&listen).unwrap();
+    cliente.write_all(b"ping").unwrap();
+    cliente.flush().unwrap();
+    let mut eco = [0u8; 4];
+    cliente.read_exact(&mut eco).unwrap();
+    assert_eq!(&eco, b"ping");
+
+    // O laço principal grava o que o bombeamento entrega; sem tráfego depois, o
+    // estado consultado aqui é o que o arquivo final tem de bytes.
+    std::thread::sleep(Duration::from_millis(200));
+    let (tx_resp, rx_resp) = mpsc::channel();
+    tx_ctrl
+        .send(Comando::Status { responder: tx_resp })
+        .unwrap();
+    let vivo = rx_resp
+        .recv_timeout(Duration::from_secs(5))
+        .expect("ECAP não respondeu ao status");
+
+    assert_eq!(vivo.fase, "proxying");
+    assert!(vivo.cliente_conectado);
+    assert_eq!(vivo.session_id, "s1");
+    assert!(vivo.registros >= 4, "registros={}", vivo.registros);
+    assert!(vivo.decorrido_ms > 0);
+    assert!(vivo.marcas.iter().any(|m| m == "capture_start"));
+    assert!(vivo.marcas.iter().any(|m| m == "client_connected"));
+
+    tx_ctrl.send(Comando::Mark("handshake_end".into())).unwrap();
+    let ack = parar(&tx_ctrl);
+    let resumo = sessao.join().unwrap().unwrap();
+    assert_eq!(ack.recv_timeout(Duration::from_secs(5)).unwrap(), resumo);
+
+    // O que `status` relatou é exatamente o que o arquivo gravou.
+    assert_eq!(vivo.bytes_c2s, resumo.bytes_c2s);
+    assert_eq!(vivo.bytes_s2c, resumo.bytes_s2c);
+    assert_eq!(vivo.bytes_c2s, 4);
+    assert_eq!(vivo.bytes_s2c, 4);
+    assert!(
+        resumo.registros > vivo.registros,
+        "vivo={} final={}",
+        vivo.registros,
+        resumo.registros
+    );
+    assert!(vivo.registros >= vivo.marcas.len() as u64);
+    assert!(resumo.marcas.starts_with(&vivo.marcas));
+
+    let do_arquivo = verificar(Path::new(&vivo.capture)).unwrap();
+    assert_eq!(do_arquivo.bytes_c2s, vivo.bytes_c2s);
+    assert_eq!(do_arquivo.bytes_s2c, vivo.bytes_s2c);
+    let _ = std::fs::remove_dir_all(&raiz);
+}
+
+#[test]
+fn stop_na_escuta_encerra_com_motivo_stop() {
+    use std::time::Instant;
+
+    // Ninguém conecta: a sessão fica na fase de escuta até o `stop`.
+    let peer = TcpListener::bind((IpAddr::from([127, 0, 0, 1]), 0)).unwrap();
+    let peer_addr = peer.local_addr().unwrap();
+    let raiz = raiz_temp("stop-escuta");
+    let cfg = Config {
+        capture_root: raiz.clone(),
+        peer: peer_addr.to_string(),
+        scenario: "A1".into(),
+        session_id: "s1".into(),
+        client_path: String::new(),
+        client_sha256: String::new(),
+        client_size: 0,
+        operator: "op".into(),
+        control: String::new(),
+    };
+    let (tx_ctrl, rx_ctrl) = mpsc::channel();
+    let (tx_ev, rx_ev) = mpsc::channel();
+    let sessao = std::thread::spawn(move || capturar(cfg, rx_ctrl, tx_ev));
+
+    loop {
+        match rx_ev.recv_timeout(Duration::from_secs(5)).unwrap() {
+            Evento::Ready { .. } => break,
+            _ => continue,
+        }
+    }
+
+    let (tx_resp, rx_resp) = mpsc::channel();
+    tx_ctrl
+        .send(Comando::Status { responder: tx_resp })
+        .unwrap();
+    let ouvindo = rx_resp.recv_timeout(Duration::from_secs(5)).unwrap();
+    assert_eq!(ouvindo.fase, "listening");
+    assert!(!ouvindo.cliente_conectado);
+
+    let inicio = Instant::now();
+    let ack = parar(&tx_ctrl);
+    let resumo = sessao.join().unwrap().unwrap();
+    let ack = ack.recv_timeout(Duration::from_secs(5)).unwrap();
+    assert_eq!(ack.motivo, "stop");
+    // Sem esperar nada além do ack, o arquivo já tem `END`.
+    let na_escuta = verificar(&raiz.join("s1").join("capture.wydcap")).unwrap();
+    assert_eq!(na_escuta, ack);
+
+    assert!(
+        inicio.elapsed() < Duration::from_secs(10),
+        "stop não encerrou na escuta: {:?}",
+        inicio.elapsed()
+    );
+    assert_eq!(resumo.motivo, "stop");
+    assert!(!resumo.completo);
+    assert_eq!(resumo.bytes_c2s, 0);
+    assert_eq!(resumo.bytes_s2c, 0);
+    assert!(resumo.marcas.iter().any(|m| m == "capture_start"));
+    assert!(resumo.marcas.iter().any(|m| m == "capture_stop"));
+
+    assert_eq!(resumo.registros, ack.registros);
+    drop(peer);
+    let _ = std::fs::remove_dir_all(&raiz);
+}
+
+fn config_escuta(raiz: &Path) -> Config {
+    Config {
+        capture_root: raiz.to_path_buf(),
+        peer: "127.0.0.1:9".into(),
+        scenario: "A1".into(),
+        session_id: "s1".into(),
+        client_path: String::new(),
+        client_sha256: String::new(),
+        client_size: 0,
+        operator: "op".into(),
+        control: String::new(),
+    }
+}
+
+#[test]
+fn segunda_sessao_nao_sobrescreve_a_captura() {
+    let raiz = raiz_temp("nao-sobrescreve");
+
+    // Primeira sessão: `stop` na escuta encerra rápido e deixa `capture.wydcap` no disco.
+    let (tx_ctrl, rx_ctrl) = mpsc::channel();
+    let (tx_ev, rx_ev) = mpsc::channel();
+    let raiz_sessao = raiz.clone();
+    let sessao = std::thread::spawn(move || capturar(config_escuta(&raiz_sessao), rx_ctrl, tx_ev));
+    loop {
+        match rx_ev.recv_timeout(Duration::from_secs(5)).unwrap() {
+            Evento::Ready { .. } => break,
+            _ => continue,
+        }
+    }
+    let ack = parar(&tx_ctrl);
+    let primeira = sessao.join().unwrap().unwrap();
+    assert_eq!(ack.recv_timeout(Duration::from_secs(5)).unwrap(), primeira);
+    assert_eq!(primeira.motivo, "stop");
+
+    let caminho = raiz.join("s1").join("capture.wydcap");
+    let antes = std::fs::read(&caminho).unwrap();
+
+    // Segunda sessão no mesmo diretório: falha sem truncar nem reescrever a primeira.
+    let (_tx2, rx2) = mpsc::channel();
+    let (tx_ev2, _rx_ev2) = mpsc::channel();
+    let erro = capturar(config_escuta(&raiz), rx2, tx_ev2).unwrap_err();
+    assert!(
+        format!("{erro}").contains("já existe"),
+        "erro inesperado: {erro}"
+    );
+    assert_eq!(std::fs::read(&caminho).unwrap(), antes);
+    let conferido = verificar(&caminho).unwrap();
+    assert_eq!(conferido.motivo, "stop");
+    assert_eq!(conferido.registros, primeira.registros);
+    let _ = std::fs::remove_dir_all(&raiz);
+}
+
+/// Envia `stop` e devolve o canal do ack, que só chega com a captura finalizada.
+fn parar(tx: &mpsc::Sender<Comando>) -> mpsc::Receiver<Resumo> {
+    let (tx_ack, rx_ack) = mpsc::channel();
+    tx.send(Comando::Stop { responder: tx_ack }).unwrap();
+    rx_ack
+}
+
+/// Conversa com o canal de controle do endpoint, como a CLI: uma conexão por comando.
+fn comando(control: &str, cmd: &str) -> String {
+    let s = TcpStream::connect(control).unwrap();
+    let mut escritor = s.try_clone().unwrap();
+    let mut leitor = std::io::BufReader::new(s);
+    escritor.write_all(cmd.as_bytes()).unwrap();
+    escritor.write_all(b"\n").unwrap();
+    escritor.flush().unwrap();
+    let mut linha = String::new();
+    let _ = std::io::BufRead::read_line(&mut leitor, &mut linha);
+    linha.trim_end().to_string()
+}
+
+#[test]
+fn ack_de_stop_chega_com_o_arquivo_ja_finalizado() {
+    use std::io::{BufRead, BufReader};
+    use std::process::{Command, Stdio};
+
+    // Peer loopback que responde o que recebe.
+    let peer = TcpListener::bind((IpAddr::from([127, 0, 0, 1]), 0)).unwrap();
+    let peer_addr = peer.local_addr().unwrap();
+    std::thread::spawn(move || {
+        if let Ok((mut s, _)) = peer.accept() {
+            let mut buf = [0u8; 16];
+            if let Ok(n) = s.read(&mut buf) {
+                let _ = s.write_all(&buf[..n]);
+                let _ = s.flush();
+            }
+            std::thread::sleep(Duration::from_millis(600));
+        }
+    });
+
+    let raiz = raiz_temp("ack-final");
+    let eventos = raiz.join("s").join("events.jsonl");
+    let captura = raiz.join("s").join("capture.wydcap");
+    let mut filho = Command::new(env!("CARGO_BIN_EXE_wyd-capture-endpoint"))
+        .arg("--capture-root")
+        .arg(&raiz)
+        .arg("--peer")
+        .arg(peer_addr.to_string())
+        .arg("--session-id")
+        .arg("s")
+        .arg("--control")
+        .arg("127.0.0.1:0")
+        .arg("--events")
+        .arg(&eventos)
+        .stdin(Stdio::null())
+        .stdout(Stdio::piped())
+        .stderr(Stdio::inherit())
+        .spawn()
+        .unwrap();
+
+    let mut leitor = BufReader::new(filho.stdout.take().unwrap());
+    let mut pronto = String::new();
+    leitor.read_line(&mut pronto).unwrap();
+    let listen = valor_json(&pronto, "listen");
+    let control = valor_json(&pronto, "control");
+
+    let mut cliente = TcpStream::connect(&listen).unwrap();
+    cliente.write_all(b"ping").unwrap();
+    cliente.flush().unwrap();
+    let mut eco = [0u8; 4];
+    cliente.read_exact(&mut eco).unwrap();
+    assert_eq!(&eco, b"ping");
+
+    let _ = comando(&control, "mark handshake_end");
+    let ack = comando(&control, "stop");
+    assert!(ack.contains("\"ok\""), "ack: {ack}");
+    assert!(ack.contains("\"complete\":true"), "ack: {ack}");
+
+    // Nada de espera: o ack só sai depois de `capture_stop` e do `END`, então o arquivo já fecha.
+    let resumo = verificar(&captura).expect("END já estava escrito quando o ack chegou");
+    assert!(resumo.completo, "{resumo:?}");
+    assert_eq!(resumo.motivo, "stop");
+    assert!(filho.wait().unwrap().success());
+
+    let log = std::fs::read_to_string(&eventos).unwrap();
+    assert!(log.contains("\"event\":\"closed\""), "{log}");
+    let _ = std::fs::remove_dir_all(&raiz);
+}
+
+#[test]
+fn mark_na_escuta_entra_no_arquivo_e_no_ack() {
+    use std::io::{BufRead, BufReader};
+    use std::process::{Command, Stdio};
+
+    let raiz = raiz_temp("mark-escuta");
+    let eventos = raiz.join("s").join("events.jsonl");
+    let captura = raiz.join("s").join("capture.wydcap");
+    let mut filho = Command::new(env!("CARGO_BIN_EXE_wyd-capture-endpoint"))
+        .arg("--capture-root")
+        .arg(&raiz)
+        .arg("--peer")
+        .arg("127.0.0.1:9")
+        .arg("--session-id")
+        .arg("s")
+        .arg("--control")
+        .arg("127.0.0.1:0")
+        .arg("--events")
+        .arg(&eventos)
+        .stdin(Stdio::null())
+        .stdout(Stdio::piped())
+        .stderr(Stdio::inherit())
+        .spawn()
+        .unwrap();
+
+    let mut leitor = BufReader::new(filho.stdout.take().unwrap());
+    let mut pronto = String::new();
+    leitor.read_line(&mut pronto).unwrap();
+    assert!(pronto.contains("\"ready\""), "primeira linha: {pronto}");
+    let control = valor_json(&pronto, "control");
+
+    // Sem cliente, na fase de escuta: a marca tem de ir para o arquivo e o ack é `ok`.
+    let ack = comando(&control, "mark phase_note");
+    assert_eq!(ack, "{\"event\":\"ok\"}", "ack: {ack}");
+
+    let vivo = comando(&control, "status");
+    assert!(vivo.contains("\"phase_note\""), "status: {vivo}");
+
+    let parado = comando(&control, "stop");
+    assert!(
+        parado.is_empty() || parado.contains("\"ok\""),
+        "stop: {parado}"
+    );
+    assert!(filho.wait().unwrap().success());
+
+    // O que o ack prometeu está no arquivo, na posição em que foi marcado.
+    let resumo = verificar(&captura).unwrap();
+    assert_eq!(
+        resumo.marcas,
+        vec!["capture_start", "phase_note", "capture_stop"]
+    );
+    let log = std::fs::read_to_string(&eventos).unwrap();
+    assert!(
+        log.contains("\"event\":\"marked\",\"name\":\"phase_note\""),
+        "eventos:\n{log}"
+    );
+    let _ = std::fs::remove_dir_all(&raiz);
+}
+
+fn valor_json(linha: &str, chave: &str) -> String {
+    let agulha = format!("\"{chave}\":\"");
+    let inicio = linha
+        .find(&agulha)
+        .unwrap_or_else(|| panic!("{chave} em {linha}"))
+        + agulha.len();
+    let resto = &linha[inicio..];
+    resto[..resto.find('"').unwrap()].to_string()
+}
+
+#[test]
+fn binario_grava_eventos_no_arquivo_da_sessao() {
+    use std::io::{BufRead, BufReader};
+    use std::process::{Command, Stdio};
+
+    // Peer loopback que responde o que recebe e fica aberto enquanto durar a sessão.
+    let peer = TcpListener::bind((IpAddr::from([127, 0, 0, 1]), 0)).unwrap();
+    let peer_addr = peer.local_addr().unwrap();
+    std::thread::spawn(move || {
+        if let Ok((mut s, _)) = peer.accept() {
+            let mut buf = [0u8; 16];
+            if let Ok(n) = s.read(&mut buf) {
+                let _ = s.write_all(&buf[..n]);
+                let _ = s.flush();
+            }
+            std::thread::sleep(Duration::from_millis(600));
+        }
+    });
+
+    let raiz = raiz_temp("eventos");
+    let eventos = raiz.join("s").join("events.jsonl");
+    let mut filho = Command::new(env!("CARGO_BIN_EXE_wyd-capture-endpoint"))
+        .arg("--capture-root")
+        .arg(&raiz)
+        .arg("--peer")
+        .arg(peer_addr.to_string())
+        .arg("--session-id")
+        .arg("s")
+        .arg("--control")
+        .arg("127.0.0.1:0")
+        .arg("--events")
+        .arg(&eventos)
+        .stdin(Stdio::null())
+        .stdout(Stdio::piped())
+        .stderr(Stdio::inherit())
+        .spawn()
+        .unwrap();
+
+    let stdout = filho.stdout.take().unwrap();
+    let mut leitor = BufReader::new(stdout);
+    let mut pronto = String::new();
+    leitor.read_line(&mut pronto).unwrap();
+    assert!(pronto.contains("\"ready\""), "primeira linha: {pronto}");
+    let listen = valor_json(&pronto, "listen");
+    let control = valor_json(&pronto, "control");
+
+    let mut cliente = TcpStream::connect(&listen).unwrap();
+    cliente.write_all(b"ping").unwrap();
+    cliente.flush().unwrap();
+    let mut eco = [0u8; 4];
+    cliente.read_exact(&mut eco).unwrap();
+    assert_eq!(&eco, b"ping");
+
+    // Como a CLI: uma conexão por comando.
+    let comandar = |cmd: &str| -> String {
+        let s = TcpStream::connect(&control).unwrap();
+        let mut escritor = s.try_clone().unwrap();
+        let mut leitor = BufReader::new(s);
+        escritor.write_all(cmd.as_bytes()).unwrap();
+        escritor.write_all(b"\n").unwrap();
+        escritor.flush().unwrap();
+        let mut linha = String::new();
+        let _ = leitor.read_line(&mut linha);
+        linha
+    };
+
+    let resposta = comandar("status");
+    assert!(
+        resposta.contains("\"client_connected\":true"),
+        "status: {resposta}"
+    );
+    let ack = comandar("mark handshake_end");
+    assert!(ack.contains("\"ok\""), "mark: {ack}");
+    // O `ok` pode não chegar se a sessão terminar antes; o arquivo de eventos é a prova durável.
+    let parado = comandar("stop");
+    assert!(
+        parado.is_empty() || parado.contains("\"ok\""),
+        "stop: {parado}"
+    );
+
+    assert!(filho.wait().unwrap().success());
+
+    // O arquivo de eventos tem o fluxo inteiro, inclusive o `closed` que antes se perdia no pipe.
+    let log = std::fs::read_to_string(&eventos).expect("events.jsonl criado pelo ECAP");
+    for esperado in [
+        "\"event\":\"ready\"",
+        "\"event\":\"status\"",
+        "\"event\":\"marked\"",
+        "\"name\":\"handshake_end\"",
+        "\"event\":\"stopping\"",
+        "\"event\":\"closed\"",
+    ] {
+        assert!(log.contains(esperado), "faltou {esperado} em:\n{log}");
+    }
+    assert!(log.contains("\"complete\":true"), "{log}");
+    let _ = std::fs::remove_dir_all(&raiz);
+}

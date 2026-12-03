@@ -1,0 +1,13 @@
+[package]
+name = "wyd-captura"
+version = "0.1.0"
+edition = "2021"
+license = "GPL-2.0-only"
+publish = false
+
+[[bin]]
+name = "wyd-captura"
+path = "src/main.rs"
+
+[dependencies]
+wyd-server = { path = "../../crates/wyd-server" }
