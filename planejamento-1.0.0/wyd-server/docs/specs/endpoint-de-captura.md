@@ -467,8 +467,8 @@ para A1 é a **captura real** com o cliente 7662 e a segunda leitura — não de
 | Formato `capture.wydcap` v1 | implementado | magic, CRC32, `seq`/offset contíguos, `END` e verificação em `capture/wydcap.rs` |
 | Identidade da build (§4.5) | implementada | `start` mede `SHA-256` e tamanho antes; `stop` mede de novo e grava `client_changed` na ficha |
 | `capture.sha256` e `ficha.md` (§6.3) | implementados | `fechar_sessao` e `escrever_ficha` em `wyd-client/tools/src/main.rs` |
-| Prova automatizada | 41 testes no `wyd-server` e 18 na CLI, `clippy -D warnings` e `cargo fmt --check` verdes | `cargo test` nos dois crates; `make gate-fast` PASS em 2026-12-03; `stop`/`abort` com hash de volta ao original; ECAP→peer com `complete=true`; `start` sobe o peer e lê a porta |
-| Peer de A1 (opção A) | **implementado** como `wyd-peer-a1`, com resposta `H` ao primeiro `HEADER` | `crates/wyd-server/src/peer/mod.rs`, `src/bin/peer-a1.rs`, `tests/peer_a1.rs`; issue #321 |
+| Prova automatizada | 42 testes no `wyd-server` e 18 na CLI, `clippy -D warnings` e `cargo fmt --check` verdes | `cargo test` nos dois crates; `make gate-fast` PASS em 2026-12-03; `stop`/`abort` com hash de volta ao original; ECAP→peer com `complete=true`; `start` sobe o peer e lê a porta |
+| Peer de A1 (opção A) | **implementado** como `wyd-peer-a1`, com resposta `H` ao primeiro `HEADER`; encerra quando o ECAP fecha o socket, com 120 s de ociosidade só como rede | `crates/wyd-server/src/peer/mod.rs`, `src/bin/peer-a1.rs`, `tests/peer_a1.rs`; issue #321 |
 | Dois sentidos no peer | provados de ponta a ponta no test | cliente sintético 20 B → ECAP → peer; peer → cliente 12 B; `capture verify` `complete=true` |
 | Adaptador do serverlist (`LCLI-04`) | implementado com backup e `restore` por `SHA-256` | §6.2 (decisão e prova); `wyd-client/tools/src/adapters.rs` |
 | Captura real e segunda leitura | **não executadas** | roteiro em `wyd-client/docs/planos/roteiro-manual-de-captura-a1.md`; dependem do operador (`LCLI-03`) |

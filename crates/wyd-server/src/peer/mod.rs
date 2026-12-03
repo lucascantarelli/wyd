@@ -18,7 +18,7 @@
 use std::io::{ErrorKind, Read, Write};
 use std::net::{IpAddr, SocketAddr, TcpListener, TcpStream};
 use std::sync::mpsc::Sender;
-use std::time::Duration;
+use std::time::{Duration, Instant};
 
 /// Tamanho do `HEADER` do CPSock, em bytes (`H`).
 pub const HEADER_SIZE: usize = 12;
@@ -126,7 +126,25 @@ pub fn servir_com_ociosidade(
         listen: local.to_string(),
     });
 
-    let (mut cliente, origem) = listener.accept().map_err(Erro::Io)?;
+    // `accept` também tem prazo: se o ECAP morrer antes de conectar, o peer não fica preso para
+    // sempre esperando um cliente que não vem. É a mesma ociosidade, usada como rede de segurança.
+    listener.set_nonblocking(true).map_err(Erro::Io)?;
+    let limite_aceite = Instant::now() + ocioso;
+    let (mut cliente, origem) = loop {
+        match listener.accept() {
+            Ok(par) => {
+                listener.set_nonblocking(false).map_err(Erro::Io)?;
+                break par;
+            }
+            Err(e) if e.kind() == ErrorKind::WouldBlock => {
+                if Instant::now() >= limite_aceite {
+                    return Ok(ResumoPeer::default());
+                }
+                std::thread::sleep(Duration::from_millis(25));
+            }
+            Err(e) => return Err(Erro::Io(e)),
+        }
+    };
     cliente.set_read_timeout(Some(ocioso)).map_err(Erro::Io)?;
     if !loopback_de(origem) {
         return Err(Erro::Seguranca(format!(
@@ -199,6 +217,17 @@ mod testes {
         assert!(validar_listen("[::]:9000").is_err());
         assert!(validar_listen("localhost:9000").is_err());
         assert!(validar_listen("256.0.0.1:1").is_err());
+    }
+
+    #[test]
+    fn peer_sem_conexao_encerra_na_ociosidade() {
+        let (tx, rx) = std::sync::mpsc::channel();
+        let inicio = Instant::now();
+        let resumo = servir_com_ociosidade("127.0.0.1:0", tx, Duration::from_millis(200))
+            .expect("peer sem conexão não deve falhar");
+        assert!(rx.recv_timeout(Duration::from_secs(1)).is_ok());
+        assert_eq!(resumo, ResumoPeer::default());
+        assert!(inicio.elapsed() < Duration::from_secs(3));
     }
 
     #[test]

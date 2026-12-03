@@ -11,7 +11,7 @@ use std::sync::mpsc;
 use std::time::{Duration, SystemTime, UNIX_EPOCH};
 
 use wyd_server::capture::{capturar, verificar, Comando, Config, Evento};
-use wyd_server::peer::{servir_com_ociosidade, Pronto};
+use wyd_server::peer::{servir, Pronto};
 
 fn raiz_temp(nome: &str) -> PathBuf {
     let n = SystemTime::now()
@@ -35,9 +35,8 @@ fn frame_do_cliente() -> [u8; 20] {
 #[test]
 fn ecap_com_peer_a1_fecha_captura_completa() {
     let (tx_peer, rx_peer) = mpsc::channel::<Pronto>();
-    let peer = std::thread::spawn(move || {
-        servir_com_ociosidade("127.0.0.1:0", tx_peer, Duration::from_millis(500))
-    });
+    // Ociosidade padrão (120 s): o peer só pode sair porque o ECAP fecha o socket, não por timeout.
+    let peer = std::thread::spawn(move || servir("127.0.0.1:0", tx_peer));
     let peer_addr = rx_peer
         .recv_timeout(Duration::from_secs(5))
         .expect("peer não publicou a porta efêmera")
@@ -93,6 +92,7 @@ fn ecap_com_peer_a1_fecha_captura_completa() {
     drop(cliente);
 
     let (tx_ack, rx_ack) = mpsc::channel();
+    let antes_do_stop = std::time::Instant::now();
     tx_ctrl.send(Comando::Stop { responder: tx_ack }).unwrap();
     let resumo = sessao.join().unwrap().unwrap();
     let ack = rx_ack.recv_timeout(Duration::from_secs(5)).unwrap();
@@ -125,10 +125,25 @@ fn ecap_com_peer_a1_fecha_captura_completa() {
     assert_eq!(do_disco.bytes_c2s, 20);
     assert_eq!(do_disco.bytes_s2c, 12);
 
+    // O `join` do peer não pode ser a prova: se ele ficar preso, o teste esperaria 120 s. Espera
+    // curta com `is_finished` e só então colhe o resultado.
+    let limite = std::time::Instant::now() + Duration::from_secs(5);
+    while !peer.is_finished() && std::time::Instant::now() < limite {
+        std::thread::sleep(Duration::from_millis(50));
+    }
+    assert!(
+        peer.is_finished(),
+        "o peer continuou vivo depois de o ECAP fechar o socket"
+    );
     let do_peer = peer.join().unwrap().unwrap();
     assert_eq!(do_peer.c2s, 20, "o peer recebeu o frame inteiro");
     assert_eq!(do_peer.s2c, 12, "o peer respondeu um HEADER");
     assert_eq!(do_peer.frames, 1);
+    assert!(
+        antes_do_stop.elapsed() < Duration::from_secs(5),
+        "o peer só saiu pela ociosidade (120 s), não pelo fechamento do ECAP: {:?}",
+        antes_do_stop.elapsed()
+    );
 
     let _ = std::fs::remove_dir_all(&raiz);
     let _ = Path::new(&peer_addr);
