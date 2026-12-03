@@ -1,0 +1,8 @@
+# Entrada da fixture dourada do decodificador (dados próprios, sem conteúdo do cliente).
+# Gerada por: node deprecated/tools/client/serverlist.mjs --in <este arquivo> --out golden-7662.bin
+0 0 http://status.teste/serv00.htm
+0 1 10.0.0.1
+0 2 10.0.0.2
+1 0 http://status2.teste/serv00.htm
+1 1 10.0.0.3
+2 5 canal-cinco.teste
