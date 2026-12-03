@@ -2,16 +2,16 @@
 > Público: QA / testador
 > Dono: equipe do `wyd-db`
 > Base: `../../docs/planos/plano-de-testes.md` §2–§5; `../../plano-migrations.md` §7; `../../docs/specs/rastreabilidade.md`; `../../docs/guia-teste/gates-e-anti-skip.md` §3
-> Revisado em: 2026-12-02
+> Revisado em: 2026-12-03
 
-**Estado:** aceito (2026-11-24) — matriz escrita; **26 de 39** capacidades cobertas por teste executado (2026-12-02).
+**Estado:** aceito (2026-11-24) — matriz escrita; **27 de 39** capacidades cobertas por teste executado (2026-12-03).
 
 **Quatro níveis de afirmação convivem aqui:**
 
 - **`P`** — tudo o que a página diz sobre a suíte: os 39 `CAP` são matriz, os alvos de sistema
   `sistema_pg`, `reversibilidade_pg`, `runner_pg`, `contrato_migrations`, `sistema_sessoes` e
   `sistema_stack_caps` estão declarados em `crates/wyd-db/Cargo.toml` (ao lado dos contratos de API
-  `contrato_api_migrate` e `contrato_api_provision`) e **26** dos 39 cenários têm teste executado (2026-12-02).
+  `contrato_api_migrate` e `contrato_api_provision`) e **27** dos 39 cenários têm teste executado (2026-12-03).
 - **`H`** — dúvida aberta, dita e localizada em §9, com o dono que a fecha.
 - **`V`** — o que foi medido nesta árvore em 2026-11-24, com a fonte ao lado.
 - **sem marca** — regra de projeto (`../../docs/convencoes.md`) e comportamento do PostgreSQL
@@ -20,7 +20,7 @@
 Esta é a matriz `CAP-nn → alvo → cenário → requisito` que o plano de testes declarava ausente. Ela é o
 **dono único** da capacidade de teste: os alvos de `../alvos/` citam os IDs daqui, e
 `../../docs/specs/rastreabilidade.md` continua dono do requisito. **39 capacidades**, **7 alvos** na matriz,
-**26** cobertas por teste executado (2026-12-02).
+**27** cobertas por teste executado (2026-12-03).
 
 ## 1. Como ler
 
@@ -42,10 +42,9 @@ Esta é a matriz `CAP-nn → alvo → cenário → requisito` que o plano de tes
 **O que "coberto" quer dizer:** capacidade com cenário **executado e verde**. Como `sistema_pg` rodou
 contra a base migrada, `runner_pg` rodou contra PG17 em 2026-11-25, `contrato_migrations` rodou sobre a
 série viva em 2026-11-27, e `sistema_sessoes` e `sistema_stack_caps` rodaram contra PG17 em 2026-12-02 e `CAP-38` rodou em
-`sistema_pg` na mesma data e `CAP-39` mediu em `sistema_pg` em 2026-12-02, esta página declara **26 de 39
-cobertas** — e as outras 13 seguem planejadas, sem trocar "planejado" por "coberto". `CAP-01` está entre
-as 13 apesar de o cenário existir: a série viva reprova (§7), e a prova de contiguidade fica para depois dos
-seis seeds (`0016`, `0017`, `0018`, `0020`, `0023`, `0027`).
+`sistema_pg` na mesma data e `CAP-39` mediu em `sistema_pg` em 2026-12-02, esta página declara **27 de 39
+cobertas** — e as outras 12 seguem planejadas, sem trocar "planejado" por "coberto". `CAP-01` entrou em
+2026-12-03, quando a série viva fechou em 35 arquivos e o contrato passou a medir a contiguidade.
 
 ## 2. Contrato — `contrato_migrations` (7)
 
@@ -63,7 +62,7 @@ seis seeds (`0016`, `0017`, `0018`, `0020`, `0023`, `0027`).
 
 | CAP | Capacidade observável | Cenário | Requisito ou gate | Onde é provada |
 |---|---|---|---|---|
-| `CAP-08` | o documento de catálogo e a série descrevem as mesmas **109** tabelas e **2** views, com schema | `catalogo_igual_a_serie` | `RNF-DB-011` | `alvos/contrato-catalogo.md` · `contrato_catalogo` (bloqueada: catálogo ausente, §7.1) |
+| `CAP-08` | o documento de catálogo e a série descrevem as mesmas **109** tabelas e **2** views, com schema | `catalogo_igual_a_serie` | `RNF-DB-011` | `alvos/contrato-catalogo.md` · `contrato_catalogo` (mede as 109 tabelas; as 2 views ficam em `sistema_sessoes`) |
 
 ## 4. Sistema — `sistema_pg` (27)
 
@@ -132,7 +131,7 @@ e de boot não existe (`../../docs/specs/requisitos-nao-funcionais.md` §4–§5
 | Medida | Número | Fonte |
 |---|---:|---|
 | capacidades na matriz | **39** | §2–§6 |
-| cobertas por teste executado | **26** | `crates/wyd-db/tests/sistema/sistema_pg.rs`: 13 verdes em 2026-11-24 + `CAP-37` em `runner_pg` (verde desde 2026-11-25, no caso `cap37_segunda_execucao_espera_no_advisory_lock`; remedido em 2026-11-27, job `pg / runner` do run `45994297544`) + `CAP-02`–`CAP-07` em `contrato_migrations` (forma aprovada na série viva de 28 arquivos, 9 testes verdes em 2026-11-27; `CAP-01` fica fora, ver abaixo) + `CAP-20`–`CAP-21` em `sistema_sessoes` e `CAP-22`–`CAP-23` em `sistema_stack_caps` (4 e 6 testes verdes em 2026-12-02, PG 17 do container `wyd-repo-pg`) + `CAP-38` em `sistema_pg` (200 leituras de `repo::characters::load` na mesma base, 2026-12-02; p95 8040–8844 µs em três execuções, sem limiar) + `CAP-39` em `sistema_pg` (sonda `wyd-db-boot`, 5 processos por execução, perfis de depuração e release em 2026-12-02; números em `alvos/sistema-pg.md` §2, sem limiar) |
+| cobertas por teste executado | **27** | `crates/wyd-db/tests/sistema/sistema_pg.rs`: 13 verdes em 2026-11-24 + `CAP-37` em `runner_pg` (verde desde 2026-11-25, no caso `cap37_segunda_execucao_espera_no_advisory_lock`; remedido em 2026-11-27, job `pg / runner` do run `45994297544`) + `CAP-01`–`CAP-07` em `contrato_migrations` (série viva de 35 arquivos, 9 testes verdes em 2026-12-03) + `CAP-20`–`CAP-21` em `sistema_sessoes` e `CAP-22`–`CAP-23` em `sistema_stack_caps` (4 e 6 testes verdes em 2026-12-02, PG 17 do container `wyd-repo-pg`) + `CAP-38` em `sistema_pg` (200 leituras de `repo::characters::load` na mesma base, 2026-12-02; p95 8040–8844 µs em três execuções, sem limiar) + `CAP-39` em `sistema_pg` (sonda `wyd-db-boot`, 5 processos por execução, perfis de depuração e release em 2026-12-02; números em `alvos/sistema-pg.md` §2, sem limiar) |
 | com requisito nomeado (`RF`/`RN`/`RNF`) | **39** | `CAP-01`–`CAP-39` |
 | governadas por gate solto | **0** | as 11 que citavam gate passaram a citar `RNF-DB-008`–`013` (`Q-BLK-19` = A) |
 | alvos | **7** | `../index.md` §2 — seis rodam (`sistema_pg`, `reversibilidade_pg`, `runner_pg`, `contrato_migrations`, `sistema_sessoes`, `sistema_stack_caps`); a matriz cita 6 porque `reversibilidade_pg` não tem linha de `CAP` própria (o ciclo SQL dele é `CAP-02` em §2) |
@@ -151,31 +150,30 @@ não silenciado.
 | Situação | Quantas | Quais |
 |---|---:|---|
 | com página e alvo escritos | **39** | todas: `CAP-01`–`CAP-07` em `alvos/contrato-migrations.md`; `CAP-08` em `alvos/contrato-catalogo.md`; `CAP-09`–`CAP-19` e `CAP-24`–`CAP-39` em `alvos/sistema-pg.md`; `CAP-20`–`CAP-21` em `alvos/sistema-sessoes.md`; `CAP-22`–`CAP-23` em `alvos/sistema-stack-caps.md` |
-| com alvo escrito e **sem ambiente hoje** | **1** | `CAP-08`: o documento `docs/dicionario-dados/banco-catalogo.md` não existe e o leitor atual não enxerga `CREATE TABLE esquema.tabela` (`../alvos/contrato-catalogo.md` §3); é **declarada não executável na `1.0.0`** por `Q-BLK-20` = A (2026-11-24) |
-| com cenário executado e verde | **26** | `CAP-24`–`CAP-36` em `sistema_pg` (13 verdes em 2026-11-24), `CAP-37` em `runner_pg` (verde desde 2026-11-25; 7/7 em 2026-11-27), `CAP-02`–`CAP-07` em `contrato_migrations` (verdes em 2026-11-27), `CAP-20`–`CAP-21` em `sistema_sessoes` (4/4 em 2026-12-02), `CAP-22`–`CAP-23` em `sistema_stack_caps` (6/6 em 2026-12-02) e `CAP-38` e `CAP-39` em `sistema_pg` (medidos em 2026-12-02) |
+| com alvo escrito e **sem ambiente hoje** | **0** | nenhum: `CAP-08` passou a ter documento e alvo em 2026-12-03; o alvo mede as 109 tabelas e as 2 views continuam em `sistema_sessoes` |
+| com cenário executado e verde | **27** | `CAP-24`–`CAP-36` em `sistema_pg` (13 verdes em 2026-11-24), `CAP-37` em `runner_pg` (verde desde 2026-11-25; 7/7 em 2026-11-27), `CAP-01`–`CAP-07` em `contrato_migrations` (verdes em 2026-12-03), `CAP-20`–`CAP-21` em `sistema_sessoes` (4/4 em 2026-12-02), `CAP-22`–`CAP-23` em `sistema_stack_caps` (6/6 em 2026-12-02) e `CAP-38` e `CAP-39` em `sistema_pg` (medidos em 2026-12-02) |
 | com cenário escrito e **sem código que o execute** | **0** | nenhuma: `CAP-39` passou a rodar em 2026-12-02 pela sonda `wyd-db-boot` |
 
-**O que isso não muda nas outras 13:** a cobertura é **26 de 39**. Página e alvo escritos são o
+**O que isso não muda nas outras 12:** a cobertura é **27 de 39**. Página e alvo escritos são o
 *onde*, não o *resultado*; declarar uma capacidade coberta sem cenário executado é o defeito que a regra 2
 de §1 existe para impedir. As 13 verdes de `sistema_pg` mediram o **schema** — o harness chama `psql` no
 container (`WYD_DB_TEST_CONTAINER`); `CAP-37` mediu a **porta** pelo `PgAdapter` real em `runner_pg`;
-`CAP-02`–`CAP-07` medem a **forma** da série como texto, sem banco; `CAP-20`–`CAP-21` medem a **fronteira
+`CAP-01`–`CAP-07` medem a **forma** e a contiguidade da série como texto, sem banco; `CAP-20`–`CAP-21` medem a **fronteira
 de papel** por `SET ROLE` e `CAP-22`–`CAP-23` medem a própria suíte (DSN nomeada, anti-skip e matriz).
 
-**`CAP-01` não entra nas 26, e isso é medido, não omissão:** o cenário `serie_contigua` roda e prova a
-regra nas fixtures, mas a série viva tem **28** arquivos e seis furos (`0016`, `0017`, `0018`, `0020`,
-`0023`, `0027`). O alvo declara o vermelho num teste próprio
-(`serie_viva_respeita_a_forma_com_contiguidade_pendente`, V 2026-11-27); a capacidade fica fora até a
-série fechar (`../alvos/contrato-migrations.md` §1). `CAP-38` e `CAP-39` mediram em 2026-12-02 (§7.1).
+**`CAP-01` entrou nas 27 em 2026-12-03:** o cenário `serie_contigua` roda e prova a regra nas fixtures, e a
+série viva tem **35** arquivos, sem furo nem repetição. O teste próprio
+(`serie_viva_respeita_a_forma_e_a_contiguidade`, V 2026-12-03) mede o mesmo estado que a página do alvo
+declara (`../alvos/contrato-migrations.md` §1). `CAP-38` e `CAP-39` mediram em 2026-12-02 (§7.1).
 
 **O aceite é a outra metade:** as 12 páginas foram aceitas em 2026-11-24 (`Q-BLK-21` = A), e o código dos
 cinco alvos foi liberado por `Q-BLK-18` = A (2026-11-24); `crates/wyd-db/` tem `Cargo.toml`, `src/dsn.rs`,
 `tests/sistema/sistema_pg.rs`, `tests/sistema/reversibilidade_pg.rs`, `tests/sistema/runner_pg.rs`,
 `tests/sistema/provision_pg.rs` e `tests/contrato/contrato_migrations.rs`. **Medido em 2026-12-02:** o
-`Cargo.toml` tem **9** alvos `[[test]]` (o `provision_pg` entrou com `WYDDB-015`; `sistema_sessoes` e
-`sistema_stack_caps` entraram com `WYDDB-031`/`WYDDB-032`); **6 dos 7 alvos da matriz** têm arquivo e
-rodam — só `contrato_catalogo` segue sem arquivo, e os outros 2 alvos do `Cargo.toml`
-(`contrato_api_migrate`, `contrato_api_provision`) não são da matriz. A matriz está **26 de 39** cobertas.
+`Cargo.toml` tem **10** alvos `[[test]]` (o `provision_pg` entrou com `WYDDB-015`; `sistema_sessoes` e
+`sistema_stack_caps` entraram com `WYDDB-031`/`WYDDB-032`); **7 dos 7 alvos da matriz** têm arquivo e
+rodam; os outros 3 alvos do `Cargo.toml`
+(`contrato_api_migrate`, `contrato_api_provision`) não são da matriz. A matriz está **27 de 39** cobertas.
 
 ## 8. Como uma capacidade entra ou muda
 
@@ -189,7 +187,7 @@ rodam — só `contrato_catalogo` segue sem arquivo, e os outros 2 alvos do `Car
 
 | Dúvida | O que a resolve | Dono |
 |---|---|---|
-| o dicionário `banco-catalogo.md` entra na `1.0.0`? | **decidida em 2026-11-24 (`A`)**: pós-`1.0.0`; `CAP-08` fica **declarada não executável na `1.0.0`**, com o gate `catálogo` como conferência manual até o PR de ferramentas | dono do `wyd-db` |
+| o dicionário `banco-catalogo.md` entra na `1.0.0`? | **executada em 2026-12-03:** o catálogo existe e o alvo `contrato_catalogo` roda; resta decidir se as views entram no catálogo, sem bloquear as tabelas | dono do `wyd-db` |
 
 **Fechada em 2026-12-02:** a dúvida "quando `CAP-39` roda?" não existe mais — a sonda `wyd-db-boot` mediu
 o boot do processo até a primeira conexão do pool (`../alvos/sistema-pg.md` §2). O que continua ausente é

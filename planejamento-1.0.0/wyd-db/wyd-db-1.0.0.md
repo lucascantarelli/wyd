@@ -350,11 +350,11 @@ por tabela, escritas à mão desde `M26`) e **37 em `migrations/`** (2 páginas 
 desta árvore — escrever uma página **não muda nenhum deles**; muda o estado no cabeçalho e a
 medição de `planos/metricas.md`. **Medido em 2026-11-24 (histórico):** 143 páginas com corpo em `docs/`, 139 com `**Estado:**` e 4
 portas de navegação sem estado editorial — registro daquele lote.
-**Medido agora (gate de contagens, `V`, 2026-11-29):** **259 páginas em `docs/`**, todas com `**Estado:**`, por pasta:
+**Medido agora (gate de contagens, `V`, 2026-11-29):** **260 páginas em `docs/`**, todas com `**Estado:**`, por pasta:
 
 - **7 na raiz**;
 - **18 em `arquitetura/`**;
-- **131 em `dicionario-dados/`**;
+- **132 em `dicionario-dados/`**;
 - **10 em `planos/`**;
 - **11 em `guia-desenvolvedor/`**;
 - **8 em `guia-administrador/`**;

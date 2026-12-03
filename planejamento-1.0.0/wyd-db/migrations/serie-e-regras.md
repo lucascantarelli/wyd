@@ -17,9 +17,10 @@ A página não substitui os donos: a lista de arquivos e a numeração continuam
 `../plano-migrations.md` §3; o contrato de descoberta, ledger, checksum, transação e comandos continua
 sendo de `../src/migrate/spec.md`. Se esta nota divergir de qualquer um dos dois, vale o dono, e a
 divergência é defeito desta página. O runner foi implementado em **2026-11-25** (`crates/wyd-db/src/migrate/`) e o **ato 3** foi fechado
-no escopo de biblioteca/portas falsas; a série completa de 35 arquivos ainda **não foi materializada**
-(há 29 arquivos presentes) e `SCHEMA_VERSION` continua **53**. A verificação contra PostgreSQL 17 real e
-o boot ainda são o próximo ato; o registro exato está em §8 e em `../src/migrate/spec.md` §15.
+no escopo de biblioteca/portas falsas. Em **2026-12-03** a série de 35 arquivos foi materializada e
+aplicada do zero em PostgreSQL 17 (35 aplicadas, 109 tabelas; `down` volta a zero). `SCHEMA_VERSION`
+continua **53** até a troca de série; o boot ainda usa a série herdada. O registro exato está em §8, §9.2
+e em `../src/migrate/spec.md` §15.
 
 ## 1. Ordem: uma sequência só, crescente e contígua
 
@@ -66,9 +67,9 @@ enxergar o fluxo inteiro, não para criar uma segunda autoridade.
 ```
 
 Os seis arquivos de seed (`0016`, `0017`, `0018`, `0020`, `0023` e `0027`) fazem parte da mesma
-sequência; não são uma segunda série nem um passo opcional. Eles continuam bloqueados por dado de
-origem não verificado (`../plano-migrations.md` §4 e `../migrations-checklist.md` §3), mas a posição
-deles na ordem já está fixada.
+sequência; não são uma segunda série nem um passo opcional. Em **2026-12-03** os seis foram
+reconferidos na fonte (hash, comando e contagem no cabeçalho) e aplicados na cadeia limpa; o que
+resta em `../migrations-checklist.md` §2 é página/aceite, não dado ausente.
 
 ### 1.1 Como a ordem é descoberta e validada
 
@@ -347,7 +348,7 @@ autoriza alterar o desenho para "facilitar" o teste.
 ## 7. O que esta página não decide
 
 - **Não é a 36ª migration** e não entra em `migrations-checklist.md` §2, na contagem de 35 arquivos,
-  nem nas 109 tabelas nem nos 104 atos.
+  nem nas 109 tabelas nem nos 103 atos.
 - **Não é dona da ordem**: a lista canônica, a numeração e o escopo de cada arquivo são de
   `../plano-migrations.md` §3; aqui há uma leitura consolidada para o runner.
 - **Não é dona do contrato do runner**: assinaturas, variantes de erro, forma do ledger, checksum,
@@ -356,13 +357,12 @@ autoriza alterar o desenho para "facilitar" o teste.
   continuam donos do texto; os seeds continuam bloqueados por curadoria.
 - **Não decide a troca de série**: `SCHEMA_VERSION` continua `53` até a troca; o runner novo existe no
   código, mas a série 1.0.0 ainda não foi materializada e o boot ainda não o usa.
-- **Estado da implementação (2026-11-25)**: `src/migrate/` existe com parser, `MigrationSet`, `plan`,
-  portas, adapter PostgreSQL, `FsSource` e runner; os testes de unidade e de contrato passaram. Os
-  testes de sistema contra PG17, o binário/CLI e a troca de `SCHEMA_VERSION` continuam pendentes. A
-  série materializada em `crates/wyd-db/migrations/` tem 29 arquivos, cada um com `up` e `down`
-  (28 escritos em 2026-11-25 e o `0035` em 2026-12-02, §9.2). O que ainda a impede de entrar no runner não é o `down`: é a
-  contiguidade — faltam as versões `0016`, `0017`, `0018`, `0020`, `0023` e `0027` — e o nome, porque
-  `Slug` recusa hífen (§9.1). Completar as 35 versões é ato da série, não deste runner.
+- **Estado da implementação (2026-12-03)**: `src/migrate/` existe com parser, `MigrationSet`, `plan`,
+  portas, adapter PostgreSQL, `FsSource` e runner; os testes de unidade e de contrato passaram. A
+  série materializada em `crates/wyd-db/migrations/` tem **35** arquivos, cada um com `up` e `down`;
+  a cadeia aplica do zero e o `down` volta a zero (§9.2). O nome usa `_` desde `Q-SEP-1` e a
+  contiguidade está fechada; `CAP-01` passou em 2026-12-03. A troca de `SCHEMA_VERSION` e o boot da
+  série nova continuam pendentes.
 
 ## 8. Ato 3 — fechamento verificado (2026-11-25)
 
@@ -457,9 +457,9 @@ As páginas de `migrations/` foram renomeadas junto com os arquivos, e as refer�
 
 ## 9.1.1 O que a renomeação não resolve
 
-A contiguidade continua faltando: `MigrationSet` exige versões sem furo, e as seis versões `0016`,
-`0017`, `0018`, `0020`, `0023` e `0027` dependem da curadoria de seed (§7). Por isso `runner_pg` prova a
-porta com uma fixture contígua própria, e não com a série real.
+A contiguidade **fechou em 2026-12-03**: os seis seeds foram escritos e a série tem `0001`–`0035` sem
+furo. `runner_pg` já provava a porta com fixture contígua; o contrato `serie_viva_respeita_a_forma_e_a_contiguidade`
+passou a medir a série real, com `CAP-01` verde.
 
 ## 9.2 O que foi escrito e provado (2026-11-25)
 
@@ -483,17 +483,17 @@ O alvo roda em container **vazio** com os papéis de teste e falha, não se igno
 `45994297544`). O alvo `runner_pg` passou **7/7** contra PG17 em `127.0.0.1` em 2026-11-27 e 5/5 em
 2026-11-25 (job `pg / runner` do mesmo run), exercitando `PgAdapter`, ledger, transação por arquivo, drift e o advisory
 lock em duas sessões: **`CAP-37` está fechada**. `CAP-38` (p95 da leitura de personagem) foi medido em 2026-12-02;
-a série real só não roda no runner enquanto faltarem as seis versões (§7/§9.1.1).
+`CAP-01` foi fechada em 2026-12-03 e a série real aplica 35/35 (§7/§9.1.1).
 
 ## 10. Próxima frente recomendada
 
 O quadro canônico de foco é `../../wyd-ops/docs/prioridade-do-projeto.md` §0.1 (D-06). A recomendação
-única continua **A — D-01/`wyd-db`**: é a frente que fecha **24 células** e **104 atos** e autoriza
+única continua **A — D-01/`wyd-db`**: é a frente que fecha **24 células** e **103 atos** e autoriza
 **40 issues vinculadas**, sem depender de terceiro; B, C e D fecham **0 atos/issues** no curto prazo. Dentro dela,
 a próxima fatia executável era o **ato 4**, reduzido a **`CAP-39`** — medida em 2026-12-02, o que levou a
-matriz a **26 de 39** —, seguida do **ato 5** (**40 issues + 104 atos**). `CAP-37` está fechada por
+matriz a **27 de 39** —, seguida do **ato 5** (**40 issues + 103 atos**). `CAP-37` está fechada por
 `runner_pg` (7/7 em PG17, §9.2), e os nomes parseiam desde a renomeação de A′ (§9.1). O que resta para a
-série real rodar no runner é a **contiguidade** das seis versões (§9.1.1).
+série real rodar no runner é a **troca de série** e o boot; a contiguidade foi fechada (§9.1.1).
 
 **O que A libera de fato:** o DDL aceito deixa de ser proposta para `portal`/`admin`/`server`; as **40
 issues** ganham autorização para virar roadmap e as **141 páginas** de `docs/` fecham o aceite; o
