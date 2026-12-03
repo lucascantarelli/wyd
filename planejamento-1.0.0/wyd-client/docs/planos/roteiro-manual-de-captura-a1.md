@@ -10,9 +10,10 @@
 **Estado:** proposto (2026-12-03) — **roteiro escrito e não executado.** Nenhuma tabela aqui tem
 resultado preenchido: o resultado é a ficha da sessão, assinada pelo operador e relida por QA.
 
-**Bloqueio honesto:** o peer de A1 é a issue **#321** e ainda **não existe**. Sem ele, o ECAP aceita o
-cliente, tenta conectar ao peer e encerra a sessão com `E_PEER`; a captura fica incompleta e não vira
-prova. Os passos abaixo só produzem `complete=true` depois que #321 entregar o listener local.
+**Peer:** o peer de A1 da issue **#321** existe como `wyd-peer-a1`. Ele escuta só em loopback, publica
+a porta efêmera no `ready` e responde ao primeiro `HEADER` com outro `HEADER` de 12 bytes — resposta
+marcada `H`, que não vira golden antes da segunda leitura (`LPRT-10`). Se o peer não estiver no ar, o
+ECAP aceita o cliente, tenta conectar e encerra com `E_PEER`; a captura fica incompleta.
 
 ## 1. Papéis e decisões já fixadas
 
@@ -21,7 +22,7 @@ prova. Os passos abaixo só produzem `complete=true` depois que #321 entregar o 
 | Build-alvo | 7662, `WYD.exe` de 2.347.008 B | `Q-PRT-1`/`LPRT-09`; `registro-do-cliente.md` |
 | Porta do canal | **8281 fixa**; a célula do canal tem só o host | `X11`/`H4`; `serverlist.rs` |
 | Escuta do ECAP | `127.0.0.1:8281` (`--listen`) | `endpoint-de-captura.md` §2/§9.2 |
-| Peer | opção A, loopback (legado reprovado em 2026-11-23) | §9.1; issue #321 |
+| Peer | opção A, `wyd-peer-a1` em loopback, resposta `H` (legado reprovado em 2026-11-23) | §9.1/§9.2; issue #321 |
 | Adaptador | `serverlist-7662`, grava com backup e `restore` por `SHA-256` | §6.2/§9.2; `LCLI-04` |
 | Bruto | fora do repositório, 30 dias após a segunda leitura | D5/§4.4 |
 | Quem assina a segunda leitura | QA designado; **nunca** quem capturou | `LCLI-03`/`LPRT-10` |
@@ -31,7 +32,7 @@ prova. Os passos abaixo só produzem `complete=true` depois que #321 entregar o 
 1. Windows com o cliente 7662 em `wyd-client/files/client/` (árvore ignorada pelo git).
 2. Rust 1.100.1 (o `rust-toolchain.toml` da raiz) e Node 26 para conferir o `.bin` com o gerador de
    referência do `deprecated`.
-3. Peer de A1 da issue #321 implantado e a porta dele anotada (loopback, efêmera).
+3. `wyd-peer-a1` compilado (§3) e a porta efêmera dele anotada do `ready` (§4).
 4. Porta 8281 livre: `netstat -ano | findstr :8281` não pode mostrar `LISTENING`. Fechar qualquer
    processo que a use (o cliente anterior, por exemplo).
 5. `%LOCALAPPDATA%\WYD\capture` (ou outro `--capture-root` **fora** do repositório) com espaço; a CLI
@@ -41,12 +42,12 @@ prova. Os passos abaixo só produzem `complete=true` depois que #321 entregar o 
 ## 3. Compilar as duas ferramentas
 
 ```powershell
-cargo build --manifest-path crates/wyd-server/Cargo.toml --bin wyd-capture-endpoint
+cargo build --manifest-path crates/wyd-server/Cargo.toml --bin wyd-capture-endpoint --bin wyd-peer-a1
 cargo build --manifest-path wyd-client/tools/Cargo.toml
 ```
 
-Binários: `crates/wyd-server/target/debug/wyd-capture-endpoint.exe` e
-`wyd-client/tools/target/debug/wyd-captura.exe`.
+Binários: `crates/wyd-server/target/debug/wyd-capture-endpoint.exe`,
+`crates/wyd-server/target/debug/wyd-peer-a1.exe` e `wyd-client/tools/target/debug/wyd-captura.exe`.
 
 ## 4. Abrir a sessão (backup automático)
 
@@ -54,8 +55,15 @@ Binários: `crates/wyd-server/target/debug/wyd-capture-endpoint.exe` e
 $raiz = "$env:LOCALAPPDATA\WYD\capture"
 $sessao = "a1-7662-2026-12-03"
 $ecap = "crates\wyd-server\target\debug\wyd-capture-endpoint.exe"
+$peerbin = "crates\wyd-server\target\debug\wyd-peer-a1.exe"
 $cli  = "wyd-client\tools\target\debug\wyd-captura.exe"
-$peer = "127.0.0.1:<porta-do-peer-da-#321>"
+
+# 1) Em outra janela, suba o peer e anote o `peer` do `ready` (porta efêmera):
+& $peerbin --listen 127.0.0.1:0
+# {"event":"ready","mode":"capture","peer":"127.0.0.1:<porta>","hypothesis":"H"}
+
+# 2) Com a porta anotada, abra a sessão:
+$peer = "127.0.0.1:<porta-do-peer>"
 
 & $cli start --scenario A1 `
   --client "wyd-client\files\client\WYD.exe" `

@@ -87,7 +87,7 @@ CLI  --stdin/stdout (processo filho)-->  ECAP
 |---|---|---|
 | Quem escuta | `ECAP`, em `127.0.0.1`, TCP, com porta escolhida pelo sistema (`bind` na porta 0) | **FECHADO** |
 | Em que endereço/porta | somente loopback; efêmera (`:0`) por padrão, publicada no evento `ready`, ou fixa **`8281`** com `--listen` (é a porta que o cliente 7662 disca) | **FECHADO** |
-| Quem é o peer | `PEER-A1`, obrigatoriamente loopback: o peer da opção A (servidor do `wyd-server`), porque a condição de C foi reprovada em 2026-11-23 | **C REPROVADA; peer por A** |
+| Quem é o peer | `PEER-A1`, obrigatoriamente loopback: o peer da opção A (`wyd-peer-a1`, do `wyd-server`), porque a condição de C foi reprovada em 2026-11-23 | **C REPROVADA; A implementada em 2026-12-03** |
 | Quem inicia | a CLI inicia o `ECAP` como processo filho; o **operador** abre o `WYD.exe` (a CLI não executa o cliente) | **FECHADO** |
 | Quem encerra | o operador pela CLI; o `ECAP` também encerra em erro fatal, EOF bilateral, timeout ou sinal | **FECHADO** |
 | Conexões aceitas | exatamente uma conexão de cliente por processo; listener fecha após o primeiro `accept` | **FECHADO** |
@@ -456,7 +456,7 @@ de implementação, não nova decisão.
 ## 9.2 Estado da implementação (2026-12-03, `V`)
 
 O desenho desta página continua `proposto`; a implementação abaixo existe e foi medida. O que falta
-para A1 é o **peer** e a captura real — não desenho novo.
+para A1 é a **captura real** com o cliente 7662 e a segunda leitura — não desenho novo.
 
 | Item | Estado | Evidência |
 |---|---|---|
@@ -465,14 +465,16 @@ para A1 é o **peer** e a captura real — não desenho novo.
 | Formato `capture.wydcap` v1 | implementado | magic, CRC32, `seq`/offset contíguos, `END` e verificação em `capture/wydcap.rs` |
 | Identidade da build (§4.5) | implementada | `start` mede `SHA-256` e tamanho antes; `stop` mede de novo e grava `client_changed` na ficha |
 | `capture.sha256` e `ficha.md` (§6.3) | implementados | `fechar_sessao` e `escrever_ficha` em `wyd-client/tools/src/main.rs` |
-| Prova automatizada | 38 testes no `wyd-server` e 13 na CLI, `clippy -D warnings` e `cargo fmt --check` verdes | `cargo test` nos dois crates; `make gate-fast` PASS em 2026-12-03; `stop`/`abort` com hash de volta ao original |
-| Peer de A1 (opção A) | **não implementado** — issue #321 | §9.1: depende do passo 0 do `wyd-server`; sem ele A1 não completa os dois sentidos |
+| Prova automatizada | 41 testes no `wyd-server` e 13 na CLI, `clippy -D warnings` e `cargo fmt --check` verdes | `cargo test` nos dois crates; `make gate-fast` PASS em 2026-12-03; `stop`/`abort` com hash de volta ao original; ECAP→peer com `complete=true` |
+| Peer de A1 (opção A) | **implementado** como `wyd-peer-a1`, com resposta `H` ao primeiro `HEADER` | `crates/wyd-server/src/peer/mod.rs`, `src/bin/peer-a1.rs`, `tests/peer_a1.rs`; issue #321 |
+| Dois sentidos no peer | provados de ponta a ponta no test | cliente sintético 20 B → ECAP → peer; peer → cliente 12 B; `capture verify` `complete=true` |
 | Adaptador do serverlist (`LCLI-04`) | implementado com backup e `restore` por `SHA-256` | §6.2 (decisão e prova); `wyd-client/tools/src/adapters.rs` |
-| Captura real e segunda leitura | **não executadas** | roteiro em `wyd-client/docs/planos/roteiro-manual-de-captura-a1.md`; dependem do peer (#321) |
+| Captura real e segunda leitura | **não executadas** | roteiro em `wyd-client/docs/planos/roteiro-manual-de-captura-a1.md`; dependem do operador (`LCLI-03`) |
 
-A prova operacional desta entrega é sintética: um cliente TCP de teste e um peer de eco exercitam o
-binário e a CLI, com `handshake_end`, `END`, `capture.sha256` e `ficha.md`. Ela **não** é captura do
-cliente 7662 e não fecha `LPRT-03`.
+A prova operacional desta entrega é sintética: um cliente TCP de teste e o `wyd-peer-a1` exercitam o
+binário e a CLI, com `handshake_end`, `END`, `capture.sha256` e `ficha.md`. A resposta do peer é `H`
+(offset do `HEADER` veio da referência legada) e depende da segunda leitura para virar fato; ela
+**não** é captura do cliente 7662 e não fecha `LPRT-03`.
 
 ## 10. O que esta especificação não decide
 
