@@ -1,7 +1,8 @@
 //! `wyd-captura` — CLI de captura da Parte B (`endpoint-de-captura.md` §6).
 //!
-//! `start` sobe o binário `wyd-capture-endpoint` (loopback-only), opcionalmente adapta o
-//! `serverlist.bin`/`sn.bin` do cliente 7662 para o ECAP em `127.0.0.1:8281` (`--adapter
+//! `start` sobe o binário `wyd-capture-endpoint` (loopback-only) e, sem `--peer`, sobe também o
+//! `wyd-peer-a1`, lendo a porta efêmera do `ready` (o `--peer` continua como override). Opcionalmente
+//! adapta o `serverlist.bin`/`sn.bin` do cliente 7662 para o ECAP em `127.0.0.1:8281` (`--adapter
 //! serverlist-7662`, `LCLI-04`) e grava o estado da sessão; `restore` repõe os originais com
 //! conferência de `SHA-256`;
 //! `mark`, `status`, `stop` e `abort` falam com o canal de controle loopback — `status` imprime o
@@ -22,6 +23,7 @@ use std::time::Duration;
 use wyd_server::capture::{sha256_arquivo, Resumo};
 
 mod adapters;
+mod peer_process;
 
 fn flag(args: &[String], nome: &str) -> Option<String> {
     args.iter()
@@ -169,7 +171,6 @@ fn status(args: &[String]) -> Result<(), String> {
 
 fn iniciar(args: &[String]) -> Result<(), String> {
     let raiz = flag(args, "--capture-root").ok_or("--capture-root é obrigatório")?;
-    let peer = flag(args, "--peer").ok_or("--peer é obrigatório")?;
     let sessao = flag(args, "--session-id").unwrap_or_else(|| "sessao".into());
     let ecap = flag(args, "--ecap")
         .or_else(|| std::env::var("WYD_ECAP_BIN").ok())
@@ -201,6 +202,23 @@ fn iniciar(args: &[String]) -> Result<(), String> {
         }
         adapters::validar_listen(&listen)?;
     }
+    // Sem `--peer`, o peer sobe aqui e a porta efêmera vem do `ready`: o operador não abre outra
+    // janela nem copia endereço. `--peer` continua sendo o override para um peer já em execução.
+    let mut peer_filho = None;
+    let peer = match flag(args, "--peer") {
+        Some(p) => p,
+        None => {
+            let programa = flag(args, "--peer-bin")
+                .or_else(|| std::env::var(peer_process::ENV_BIN).ok())
+                .map(PathBuf::from)
+                .unwrap_or_else(|| peer_process::binario_ao_lado(Path::new(&ecap)));
+            let criado = peer_process::subir(&programa)?;
+            let endereco = criado.listen.clone();
+            println!("{{\"event\":\"peer_started\",\"peer\":\"{endereco}\"}}");
+            peer_filho = Some(criado.child);
+            endereco
+        }
+    };
     let mut cmd = Command::new(&ecap);
     cmd.arg("--capture-root")
         .arg(&raiz)
@@ -227,14 +245,31 @@ fn iniciar(args: &[String]) -> Result<(), String> {
         .arg(tamanho.to_string())
         .arg("--operator")
         .arg(&operador);
-    let mut filho = cmd.spawn().map_err(|e| format!("{ecap}: {e}"))?;
-    let stdout = filho.stdout.take().ok_or("sem stdout do ECAP")?;
+    let mut filho = match cmd.spawn() {
+        Ok(f) => f,
+        Err(e) => {
+            if let Some(mut p) = peer_filho.take() {
+                let _ = p.kill();
+            }
+            return Err(format!("{ecap}: {e}"));
+        }
+    };
+    let Some(stdout) = filho.stdout.take() else {
+        let _ = filho.kill();
+        if let Some(mut p) = peer_filho.take() {
+            let _ = p.kill();
+        }
+        return Err("sem stdout do ECAP".into());
+    };
     let mut leitor = BufReader::new(stdout);
     let mut linha = String::new();
     loop {
         linha.clear();
         let n = leitor.read_line(&mut linha).map_err(|e| e.to_string())?;
         if n == 0 {
+            if let Some(mut p) = peer_filho.take() {
+                let _ = p.kill();
+            }
             return Err("ECAP encerrou sem `ready`".into());
         }
         if linha.contains("\"ready\"") {
@@ -257,6 +292,9 @@ fn iniciar(args: &[String]) -> Result<(), String> {
                 Ok(p) => Some(p),
                 Err(e) => {
                     let _ = filho.kill();
+                    if let Some(mut p) = peer_filho.take() {
+                        let _ = p.kill();
+                    }
                     return Err(e);
                 }
             }
@@ -268,6 +306,7 @@ fn iniciar(args: &[String]) -> Result<(), String> {
             "{{\"pid\":{},\"listen\":\"{}\",\"control\":\"{}\",\"capture\":\"{}\",",
             "\"events\":\"{}\",\"session_id\":\"{}\",\"client\":\"{}\",",
             "\"client_sha256\":\"{}\",\"client_size\":{},\"peer\":\"{}\",",
+            "\"peer_pid\":{},\"peer_spawned\":{},",
             "\"operator\":\"{}\",\"scenario\":\"{}\",\"adapter\":\"{}\",",
             "\"client_dir\":\"{}\",\"backup\":\"{}\",",
             "\"serverlist_sha256_antes\":\"{}\",\"serverlist_sha256_depois\":\"{}\",",
@@ -283,6 +322,8 @@ fn iniciar(args: &[String]) -> Result<(), String> {
         json_str(&sha_antes),
         tamanho,
         json_str(&peer),
+        peer_filho.as_ref().map(|p| p.id()).unwrap_or(0),
+        peer_filho.is_some(),
         json_str(&operador),
         json_str(&cenario),
         json_str(adaptador.as_deref().unwrap_or("")),
@@ -415,6 +456,12 @@ fn fechar_sessao(args: &[String]) -> Result<(), String> {
         }
     };
     let v = |c: &str| campo(&pares, c).map(|s| json_unesc(&s)).unwrap_or_default();
+    // Peer iniciado pelo `start` não fica vivo depois da sessão: o PID está no estado.
+    if v("peer_spawned") == "true" {
+        if let Ok(pid) = v("peer_pid").parse() {
+            peer_process::encerrar(pid);
+        }
+    }
     let capturado = PathBuf::from(v("capture"));
     if !capturado.exists() {
         return Err(format!("captura ausente: {}", capturado.display()));
@@ -592,7 +639,8 @@ fn main() -> ExitCode {
     let args: Vec<String> = std::env::args().collect();
     let Some(cmd) = posicional(&args) else {
         eprintln!(
-            "uso: wyd-captura start|mark|stop|status|abort|restore|verify [--capture-root R] [--session-id S]"
+            "uso: wyd-captura start|mark|stop|status|abort|restore|verify [--capture-root R] [--session-id S]\n\
+             start sem --peer sobe wyd-peer-a1 (--peer-bin ou WYD_PEER_BIN; padrão: ao lado do --ecap)"
         );
         return ExitCode::from(2);
     };

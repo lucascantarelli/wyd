@@ -32,7 +32,7 @@ ECAP aceita o cliente, tenta conectar e encerra com `E_PEER`; a captura fica inc
 1. Windows com o cliente 7662 em `wyd-client/files/client/` (árvore ignorada pelo git).
 2. Rust 1.100.1 (o `rust-toolchain.toml` da raiz) e Node 26 para conferir o `.bin` com o gerador de
    referência do `deprecated`.
-3. `wyd-peer-a1` compilado (§3) e a porta efêmera dele anotada do `ready` (§4).
+3. `wyd-peer-a1` compilado (§3) ao lado do `--ecap` — o `start` o sobe sozinho e lê a porta (não é preciso abrir outra janela).
 4. Porta 8281 livre: `netstat -ano | findstr :8281` não pode mostrar `LISTENING`. Fechar qualquer
    processo que a use (o cliente anterior, por exemplo).
 5. `%LOCALAPPDATA%\WYD\capture` (ou outro `--capture-root` **fora** do repositório) com espaço; a CLI
@@ -55,15 +55,7 @@ Binários: `crates/wyd-server/target/debug/wyd-capture-endpoint.exe`,
 $raiz = "$env:LOCALAPPDATA\WYD\capture"
 $sessao = "a1-7662-2026-12-03"
 $ecap = "crates\wyd-server\target\debug\wyd-capture-endpoint.exe"
-$peerbin = "crates\wyd-server\target\debug\wyd-peer-a1.exe"
 $cli  = "wyd-client\tools\target\debug\wyd-captura.exe"
-
-# 1) Em outra janela, suba o peer e anote o `peer` do `ready` (porta efêmera):
-& $peerbin --listen 127.0.0.1:0
-# {"event":"ready","mode":"capture","peer":"127.0.0.1:<porta>","hypothesis":"H"}
-
-# 2) Com a porta anotada, abra a sessão:
-$peer = "127.0.0.1:<porta-do-peer>"
 
 & $cli start --scenario A1 `
   --client "wyd-client\files\client\WYD.exe" `
@@ -71,15 +63,21 @@ $peer = "127.0.0.1:<porta-do-peer>"
   --adapter serverlist-7662 `
   --listen 127.0.0.1:8281 `
   --capture-root $raiz --session-id $sessao `
-  --peer $peer --ecap $ecap --operator "<nome-do-operador>"
+  --ecap $ecap --operator "<nome-do-operador>"
 ```
 
-O comando faz, nesta ordem: mede `SHA-256`/tamanho do `WYD.exe`; sobe o ECAP em `127.0.0.1:8281`;
-grava o backup de `serverlist.bin` e `sn.bin` em `<sessão>\originais\` com `sha256.txt`; reescreve a
-grade para `1 1 127.0.0.1` e o `sn.bin` para o grupo 1; e grava `cli-state.json`.
+Sem `--peer`, o `start` sobe o `wyd-peer-a1` (ao lado do `--ecap`; `--peer-bin` ou `WYD_PEER_BIN`
+sobrepõem o caminho), lê a porta efêmera do `ready` e a repassa ao ECAP. `--peer 127.0.0.1:<porta>`
+continua valendo como override para um peer já em execução — aí nada é iniciado.
 
-Saída esperada: `{"event":"adapted",...}`, `{"event":"ready","listen":"127.0.0.1:8281",...}` e
-`{"event":"started",...}`. Se `ready` não citar 8281, **pare** e não abra o cliente.
+O comando faz, nesta ordem: mede `SHA-256`/tamanho do `WYD.exe`; sobe o peer e lê a porta dele;
+sobe o ECAP em `127.0.0.1:8281`; grava o backup de `serverlist.bin` e `sn.bin` em
+`<sessão>\originais\` com `sha256.txt`; reescreve a grade para `1 1 127.0.0.1` e o `sn.bin` para o
+grupo 1; e grava `cli-state.json` (com `peer`, `peer_pid` e `peer_spawned`).
+
+Saída esperada: `{"event":"peer_started","peer":"127.0.0.1:<porta>"}`, `{"event":"adapted",...}`,
+`{"event":"ready","listen":"127.0.0.1:8281",...}` e `{"event":"started",...}`. Se `ready` não citar
+8281, **pare** e não abra o cliente.
 
 ## 5. Conferir o que o cliente vai ler
 
