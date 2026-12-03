@@ -3,7 +3,7 @@
 > Pergunta: "o que a fatia F3 entrega, do que ela depende e como sei que terminou?"
 > Público: pesquisa (RE), arquitetura, curadoria do `wyd-db` e QA
 > Dono: equipe do `wyd-client`
-> Base: `docs/roadmap/roadmap.md` fatia F3; `docs/specs/formato-itemlist-e-itemname.md`; `docs/specs/formato-inititem.md`; `docs/specs/formato-skilldata.md`; `docs/specs/formato-mixlist.md`; `docs/specs/formato-object.md`; `LCLI-06`
+> Base: `docs/roadmap/roadmap.md` fatia F3; `docs/specs/formato-itemlist-e-itemname.md`; `docs/specs/formato-inititem.md`; `docs/specs/formato-skilldata.md`; `docs/specs/formato-mixlist.md`; `docs/specs/formato-object.md`; `LCLI-06` (fechada em 2026-12-03)
 > Revisado em: 2026-12-03
 
 **Estado:** aceito (2026-12-02)
@@ -42,11 +42,12 @@ em lacuna própria, não em suposição.
 - [x] `Mixlist.bin` com layout e pares medidos; a tabela A (100 × 2.656) está fechada, a tabela B (100 × 64) tem a fronteira de struct declarada em aberto.
 - [x] `object.bin` inspecionado: 512 KiB contínuos, sem charset nem tabela de nomes; a premissa "nomes de mapa" foi refutada e o DoD corrigido, sem inventar nomes.
 - [x] Toda página nova passa em `make gate-fast` e cita `V`/`H` com dono; nenhum valor inventado.
-- [x] `0017` desbloqueado por dado: nome e colunas numéricas com fonte citada, ou bloqueio residual
-      reduzido a `LCLI-06`; a semântica de motor foi ampliada em 2026-12-03 e o residual é só curadoria.
+- [x] `0017` desbloqueado por dado e por política: nome e colunas numéricas com fonte citada; `LCLI-06`
+      fechou em 2026-12-03 com `grade`, `unique` e nome vencedor provados no legado.
 
-Os cinco itens fecham a leitura dos arquivos; o seed continua bloqueado por `LCLI-06` (política de
-`grade`, `unique`/`extra` e nome vencedor), que não é resolvida por suposição nesta fatia.
+Os cinco itens fecham a leitura dos arquivos e o seed não está mais bloqueado: a política de `grade`,
+`unique` e nome vencedor está registrada e aplicada ao `0017`; o resíduo (`unique` 145…148 e blocos de
+`extra`) fica opaco, sem valor semeado.
 
 ## Fora de escopo
 
@@ -55,7 +56,7 @@ captura de protocolo (é `wyd-protocol`).
 
 ## Depende de
 
-`LCLI-06` para a política residual de `grade`, `unique`/`extra` e nome vencedor; `LCLI-07` fechada em 2026-12-03. Cliente 7662 local (já disponível); nada de captura.
+`LCLI-06` fechada em 2026-12-03 (política de `grade`, `unique` e nome vencedor); `LCLI-07` fechada na mesma data. Cliente 7662 local (já disponível); nada de captura.
 
 ## Skills
 

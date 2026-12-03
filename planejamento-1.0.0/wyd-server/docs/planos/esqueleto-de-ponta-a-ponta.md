@@ -151,14 +151,13 @@ Sem provisionar o canal, nenhuma sessão nasce — e o erro aparece como falha d
 | origem da semente do handshake sem captura | `LPRT-03` | pesquisa + arquitetura | sem `KeyWord` provada, nenhum byte de login é afirmável |
 | encoding e terminador de texto | `LPRT-06` | pesquisa + arquitetura | nome de personagem atravessa o fio como texto |
 | build não registrada na ficha | `LPRT-09` decidido em 2026-11-23 (7662 + SHA-256) | `wyd-client` | sem a ficha, o `client_version` não é atribuível ao alvo |
-| implementação do `ECAP` e da CLI | D3–D6 (`LCLI-04`); `docs/specs/endpoint-de-captura.md` | `wyd-server` + `wyd-client` | desenho do `ECAP` proposto; falta código e operação |
-| peer de A1 | condição de `LSRV-05` reprovada em 2026-11-23 (§9.1 da spec) | `wyd-server` | A1 depende da opção A; falta implementar o peer no passo 0 |
+| operação da captura real | D3–D6 (`LCLI-04`); `docs/specs/endpoint-de-captura.md` | `wyd-server` + `wyd-client` | ECAP e CLI implementados em 2026-12-03; falta operar a captura real |
+| peer de A1 | condição de `LSRV-05` reprovada em 2026-11-23 (§9.1 da spec) | `wyd-server` | A1 depende da opção A; peer `wyd-peer-a1` implementado em 2026-12-03 |
 | segundo canal para C7 | `LSRV-02` | produto + `wyd-ops` | a `1.0.0` tem 2 canais; o segundo só entra depois da primeira fatia |
 | conta sintética do seed de desenvolvimento | `seeds/dev.sql` (`M19`) | `wyd-db` | o plano prevê o arquivo; ele não existe (medido em 2026-11-29, independente de `crates/` ter código) |
 | senha do seed sob a política de senha | `B3`, `M19` | produto + arquitetura | conferir que a conta semeada autentica sob 15–128 chars sem reabrir `M19` |
 
-Enquanto `LPRT-03` não fechar, C1 não existe; e sem `ECAP` e sem `PEER-A1` C1 não pode nem ser tentado. É o
-mesmo bloqueio que `wyd-1.0.0.md` §7.5 registra: **a onda jogável não começa antes do handshake provado**.
+Enquanto `LPRT-03` não fechar, C1 não existe; com `ECAP` e `PEER-A1` implementados, o que falta é a captura real e a segunda leitura. É o mesmo bloqueio que `wyd-1.0.0.md` §7.5 registra: **a onda jogável não começa antes do handshake provado**.
 
 ## 8. O que esta proposta não decide
 

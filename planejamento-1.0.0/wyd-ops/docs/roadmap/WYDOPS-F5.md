@@ -56,7 +56,7 @@ Medição de 2026-12-03:
 
 | Prova | Resultado |
 |---|---|
-| `docker compose --profile gate run --rm gate` | `gate: PASS (full, 17 s)`; `build` 281 páginas, `links` 281/281, `contagens` 35/109, `censos` 103 atos/131 aceitas |
+| `docker compose --profile gate run --rm gate` | `gate: PASS (full, 17 s)`; `build` 281 páginas, `links` 281/281, `contagens` 35/109, `censos` 107 atos/132 aceitas |
 | `make gate-fast` | PASS 14,2 s, 21 domínios |
 | Cobertura | não aplicável ao `wyd-ops`: o `pyproject.toml` não habilita cobertura e o CI mede cobertura apenas nos crates Rust (`coverage`/`coverage-admin`) |
 | Falha encontrada e corrigida | o primeiro run reprovou por `issues-open.json` na raiz; o arquivo de trabalho saiu da árvore e o run seguinte fechou verde |

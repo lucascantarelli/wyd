@@ -36,7 +36,7 @@ Duas medições do cliente continuam pendentes e são elas que destravam o fio: 
 (`LPRT-09`, cliente 7662 + SHA-256). **Nenhuma captura existe** (medição de 2026-11-22; confirmada em 2026-11-29).
 
 **A1 autorizada em 2026-11-23 (resposta A):** o dono autorizou implementar o peer da opção A, o `ECAP` e a
-CLI, e executar a captura A1. A CLI e o peer ainda não existem; a captura não foi executada. A segunda
+CLI, e executar a captura A1. A CLI e o peer existem desde 2026-12-03; a captura real não foi executada. A segunda
 leitura será assinada por **Lucas Cantarelli** (dono do produto), que **não é o operador**; o dono do
 `wyd-protocol` é suplente e o nome do operador entra na ficha. `LPRT-03` continua aberta até a segunda
 leitura; `LPRT-06` continua nas capturas B/C.

@@ -51,3 +51,9 @@ A lista fechada e a distinção entre skill em disco e cloud estão em
 ## Evidência ao fechar
 
 Saída de `cargo test` e `goldens/catalogo.md` atualizado no PR.
+
+## Evidência de execução parcial (2026-12-03)
+
+- Código de `wire`, `codec` e payloads portado de `deprecated/crates/wyd-protocol/`; `cargo test --manifest-path crates/wyd-protocol/Cargo.toml` → **60 testes verdes** (46 unitários, 10 golden, 4 integração).
+- Goldens sintéticos em `crates/wyd-protocol/tests/fixtures/cliente/` (account_login, action, character_login, create_character, header_only) congelam bytes exatos e a ida/volta selado → claro → selado.
+- **Pendência de captura:** `deprecated/crates/wyd-protocol/tests/fixtures/cliente/captura-handshake.json` tem `"conexoes": []`; não há handshake real de `LPRT-03` nesta árvore. O DoD de captura real continua aberto, então a issue #172 não fecha por esta evidência sintética.

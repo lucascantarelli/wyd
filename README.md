@@ -32,14 +32,14 @@ ambiente de produção no ar. O `deprecated/` é referência legada, nunca fonte
 |---|---|
 | `planejamento-1.0.0/` com o panorama e os 13 sistemas | workspace Cargo (`Cargo.toml` na raiz); existem `rust-toolchain.toml` e `Makefile` |
 | site MkDocs 2.0 montado em `wyd-docs/` | runner de migrations como serviço e deploy de produção |
-| `crates/` com 10 crates, cada um com `Cargo.toml` próprio: `wyd-db`, `wyd-launcher` (manifesto, verificação, patch, `serverlist.bin`/`sn.bin`), `wyd-admin`, `wyd-ops-signer` e `wyd-server` (sondas HTTP e `/serv00.htm`) com comportamento; os demais com esqueleto | código de domínio nos sistemas de jogo ainda em esqueleto |
+| `crates/` com 10 crates, cada um com `Cargo.toml` próprio: `wyd-db`, `wyd-launcher` (manifesto, verificação, patch, `serverlist.bin`/`sn.bin`), `wyd-admin`, `wyd-ops-signer` e `wyd-server` (sondas HTTP, `/serv00.htm`, sonda UDP, `wyd-capture-endpoint` e `wyd-peer-a1`) com comportamento; `wyd-client/tools` com a CLI `wyd-captura`; os demais com esqueleto | código de domínio nos sistemas de jogo ainda em esqueleto |
 | `crates/wyd-admin` com 33 `.rs`, 108 testes de lib e 6 alvos PostgreSQL; 11 rotas de ação e 3 utilitárias | tela de administração — o admin é API interna, por contrato |
-| série de `.sql` em `crates/wyd-db/migrations/`, aplicada do zero num PG17 em 2026-11-24 (contagem no panorama §1) | os seeds, bloqueados por curadoria de dado |
+| série de **35** `.sql` em `crates/wyd-db/migrations/`, aplicada do zero num PG17; os seis seeds `0016`–`0027` estão aplicados e selam `content_version = 7` (contagem no panorama §1) | captura real do cliente 7662, segunda leitura e golden de fio |
 | `wyd-portal/` Next.js e o plano do portal | BFF do portal consumindo o admin em produção |
 | plano do `wyd-protocol` com lacunas e teto de páginas registrados | goldens de fio e payloads implementados |
 | `.github/workflows/ci.yml` roda num run por evento os gates de código, banco, documentação e segurança, a matriz PostgreSQL dos crates e a cobertura do admin, e constrói a imagem do site — jobs, matrizes e piso de cobertura têm dono em `wyd-docs/docs/sistemas/wyd-ops/devops/index.md`; `pages.yml` publica o site em `develop`; `code-stable.yml` é o sinal diário e `images.yml` a sentinela semanal do digest das imagens base | empacotamento NSIS do launcher |
 
-Números medidos em **2026-12-01** vivem em [`planejamento-1.0.0/status-planejamento.md`](planejamento-1.0.0/status-planejamento.md)
+Números medidos em **2026-12-03** vivem em [`planejamento-1.0.0/status-planejamento.md`](planejamento-1.0.0/status-planejamento.md)
 e em [`planejamento-1.0.0/wyd-1.0.0.md`](planejamento-1.0.0/wyd-1.0.0.md) §1, com comando e data. Este README não replica
 contagem: aponta o dono.
 
@@ -65,11 +65,11 @@ planejamento-1.0.0/      # fonte de verdade nível 1: 13 sistemas, um por pasta
 └── <sistema>/           # por sistema: dashboard, lacunas.md e docs/
 wyd-docs/                # projeto do site MkDocs 2.0 (montagem, tema, gate e verificação)
 wyd-portal/              # Next.js: app em src/app, módulos do plano, tests/ e public/
-wyd-client/              # cliente real: files/ ignorado; tools/ reservado para a CLI (LCLI-04)
+wyd-client/              # cliente real: files/ ignorado; tools/ com a CLI wyd-captura (LCLI-04)
 wyd-ops/                 # 4 Dockerfiles, scripts/ (ci/) e deny.toml
-crates/wyd-db/           # crate com comportamento: Cargo.toml, src/, tests/ e 28 .sql
+crates/wyd-db/           # crate com comportamento: Cargo.toml, src/, tests/ e 35 .sql
 crates/wyd-admin/        # API interna: 11 rotas de ação, banco, idempotência, log e testes PG
-crates/                  # 10 crates independentes (sem workspace na raiz)
+crates/                  # 10 crates independentes (sem workspace na raiz); CLI em wyd-client/tools
 .vscode/                 # settings, launch, tasks e extensions para a IDE
 docker-compose.yml       # serviço docs: consome a imagem publicada pelo CI
 docker-compose.override.yml  # carregado automaticamente: serviço gate (perfil)
@@ -145,7 +145,7 @@ Ordem de planejamento e gates conforme [`planejamento-1.0.0/wyd-1.0.0.md` §4](p
 5. **Depois dos gates de planejamento:** ampliar a implementação sob o CI de código que já existe —
    fmt, clippy, testes, cobertura e os alvos PostgreSQL por crate.
 
-**CodeQL:** o Default setup analisa actions, JavaScript/TypeScript, Python e Rust. Com dez crates versionados desde 2026-11-26, o job `Analyze (rust)` analisa código real e não há mais motivo para retirá-lo da análise.
+**CodeQL:** o Default setup analisa actions, JavaScript/TypeScript, Python e Rust. Com dez crates em `crates/` versionados desde 2026-11-26 e a CLI em `wyd-client/tools`, o job `Analyze (rust)` analisa código real e não há mais motivo para retirá-lo da análise.
 
 `deprecated/` guarda a implementação anterior e **não é versionado**; a contagem está em
 [`planejamento-1.0.0/wyd-1.0.0.md`](planejamento-1.0.0/wyd-1.0.0.md) §1.4. Ele serve

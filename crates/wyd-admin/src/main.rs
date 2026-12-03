@@ -2,7 +2,7 @@
 //!
 //! Lê `WYD_DB_URL_ADMIN`, abre o pool como `wyd_admin`, carrega o mapa de
 //! controle do `wyd-server` e sobe as sondas e as rotas do contrato. Endereço
-//! por `WYD_ADMIN_BIND` (padrão de desenvolvimento `127.0.0.1:7600`). Sem DSN o
+//! por `WYD_GATEWAY_BIND` (padrão de desenvolvimento `127.0.0.1:7600`). Sem DSN o
 //! processo recusa subir e nomeia a variável; `WYD_SERVER_CONTROL_URLS`
 //! malformada também é fatal.
 
@@ -14,7 +14,7 @@ use wyd_admin::server::{ClienteControle, ConfigControle};
 
 #[tokio::main]
 async fn main() -> ExitCode {
-    let endereco = env::var("WYD_ADMIN_BIND").unwrap_or_else(|_| String::from("127.0.0.1:7600"));
+    let endereco = env::var("WYD_GATEWAY_BIND").unwrap_or_else(|_| String::from("127.0.0.1:7600"));
     // `--health` é a sonda do `HEALTHCHECK` do container: consulta o próprio processo
     // e encerra com 0/1, sem depender de `curl` na imagem.
     if env::args().any(|argumento| argumento == "--health") {

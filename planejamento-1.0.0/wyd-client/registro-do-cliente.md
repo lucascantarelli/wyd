@@ -246,8 +246,9 @@ os 68 B do `Itemname` atribuídos, em
 as contagens, os domínios de valor, o charset e as 54 divergências entre os dois arquivos, cada uma com
 `V` e data. Este registro não repete número: cita.
 
-O que continua sem prova é a **semântica** de enums do motor (ids de efeito, bits de `pos`, `unique
-id`, `extra`, `grade`) — `LCLI-06`.
+A semântica de enums do motor está fechada em `LCLI-06` (2026-12-03): ids de efeito, bits de `pos`,
+`unique` como código de comportamento, `grade` N/M/A/Le e nome vencedor `ItemList.Name`. O resíduo
+(`unique` 145…148 e blocos de `extra`) segue opaco e não é semeado.
 
 O `InitItem.bin` tem página própria — [`docs/specs/formato-inititem.md`](docs/specs/formato-inititem.md)
 — com a conta, a codificação e a semântica contra o servidor (2026-11-27; fechada em 2026-12-03). Este

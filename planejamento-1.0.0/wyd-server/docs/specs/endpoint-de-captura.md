@@ -4,19 +4,21 @@
 > Público: arquitetura, `wyd-server`, `wyd-client`, `wyd-protocol`, QA e operação
 > Dono: equipe do `wyd-server` (endpoint); contrato de captura aprovado por `wyd-protocol`; operação pela CLI de `wyd-client`
 > Base: D3–D6 (`wyd-client/lacunas.md`); `LPRT-10` e `goldens/como-capturar.md`; `X7`; `esqueleto-de-ponta-a-ponta.md` A1; `LCLI-04`; `AGENTS.md` §5, itens 1, 4, 6 e 8
-> Revisado em: 2026-11-23
+> Revisado em: 2026-12-03
 
-**Estado:** proposto (`P`, 2026-11-23). Esta página fecha o desenho técnico do endpoint de captura. O peer
-que completa o handshake em A1 foi **decidido** em `Q-SRV-5`/`LSRV-05` como opção **C, com quarentena**
-(servidor legado de `deprecated/` como harness local); a medição de 2026-11-23 **reprovou a condição**
-dessa opção e A1 passa a depender da **opção A** (§9.1). Não há código, crate, binário, servidor, CLI,
-captura ou golden produzido por esta página. A implementação do recorte A1 começa pela autorização de
-2026-11-23; a spec permanece `proposta` como documento até a revisão editorial.
+**Estado:** proposto (`P`, 2026-11-23; implementação `V` em 2026-12-03). Esta página fecha o desenho
+técnico do endpoint de captura. O peer que completa o handshake em A1 foi **decidido** em
+`Q-SRV-5`/`LSRV-05` como opção **C, com quarentena** (servidor legado de `deprecated/` como harness
+local); a medição de 2026-11-23 **reprovou a condição** dessa opção e A1 passa a depender da **opção A**
+(§9.1). A implementação existe no `wyd-server` (`wyd-capture-endpoint`, `wyd-peer-a1`) e no
+`wyd-client/tools` (`wyd-captura`), com testes; **a captura real do cliente 7662, a segunda leitura e o
+golden não foram executados** (§9.2). A spec permanece `proposta` como documento até a revisão editorial.
 
 **A1 autorizada em 2026-11-23 (resposta A):** implementar o peer da opção A com handshake mínimo local, o
-`ECAP` e a CLI, e executar a captura A1. A autorização **não** fecha `LPRT-03` nem `LPRT-06`: `LPRT-03`
-só fecha após captura completa, segunda leitura e golden; `LPRT-06` continua dependente das capturas B/C
-e do seed sintético.
+`ECAP` e a CLI, e executar a captura A1. O peer, o `ECAP` e a CLI foram implementados em 2026-12-03; a
+captura A1 real continua pendente. A autorização **não** fecha `LPRT-03` nem `LPRT-06`: `LPRT-03` só
+fecha após captura completa, segunda leitura e golden; `LPRT-06` continua dependente das capturas B/C e
+do seed sintético.
 
 ## 0. Como ler: FECHADO e ABERTO
 
@@ -34,12 +36,12 @@ não pode ser implementado por suposição.
 |---|---|---|
 | 1. Nomes e fronteira | **FECHADO nesta spec** | nada; `EPROD` e `ECAP` são nomes distintos |
 | 2. Topologia | **FECHADO nesta spec** | peer definido em `Q-SRV-5`, mas a condição de C foi reprovada (§9.1): vale o peer da opção A |
-| 3. Listener e ciclo de vida | **FECHADO nesta spec** | nada de decisão; falta implementação |
-| 4. Gravação | **FECHADO nesta spec** | falta implementar; formato e local estão definidos |
-| 5. Segurança verificável | **FECHADO nesta spec** | falta provar em implementação; o peer é o da opção A, porque a condição da opção C foi reprovada (§9.1) |
-| 6. Controle pela CLI | **FECHADO nesta spec** | adaptador do serverlist é implementação de `LCLI-04`; formato do serverlist em `LLCH-02`/`X11`; build-alvo fixado em `LPRT-09` (2026-11-23) |
+| 3. Listener e ciclo de vida | **FECHADO nesta spec** | nada de decisão; implementado em 2026-12-03; falta a captura real |
+| 4. Gravação | **FECHADO nesta spec** | implementado em 2026-12-03; formato e local definidos; falta a captura real |
+| 5. Segurança verificável | **FECHADO nesta spec** | implementado e provado por testes sintéticos; falta a captura real; o peer é o da opção A, porque a condição da opção C foi reprovada (§9.1) |
+| 6. Controle pela CLI | **FECHADO nesta spec** | adaptador do serverlist implementado (`LCLI-04`); formato do serverlist em `LLCH-02`/`X11`; build-alvo fixado em `LPRT-09` (2026-11-23) |
 | 7. Captura completa | **FECHADO nesta spec** | falta executar A1 depois de 2, 3 e 6 |
-| 8. DoD e issue | **FECHADO nesta spec** | issue não criada; implementação não iniciada |
+| 8. DoD e issue | **FECHADO nesta spec** | implementação feita em 2026-12-03; issue não criada; captura real pendente |
 | 9. Peer de A1 | **DECIDIDO em C, condição reprovada** (medição de 2026-11-23) | §9.1: clone limpo não tem o peer, boot exige `MIGRATIONS_DIR` e o gate espera 12000; A1 passa a depender de A |
 
 ## 1. Nomes e fronteira
@@ -50,8 +52,8 @@ processo, porta, imagem ou configuração.
 | Nome | O que é | Onde vive | Estado |
 |---|---|---|---|
 | **EPROD** | endpoint de produção: listener TCP/CPSock do processo de canal que atende o cliente real; contrato `X7`, passo 0 do esqueleto | processo `wyd-server` de cada canal, no ambiente de jogo | **não implementado**; porta e deploy não são decididos nesta página |
-| **ECAP** | endpoint de captura: listener TCP local que recebe o cliente, encaminha bytes ao peer e grava os dois sentidos; função de proxy gravador | processo local separado, binário de captura do `wyd-server`, nunca no ambiente de jogo | **especificado aqui; não implementado** |
-| **PEER-A1** | peer de destino que completa o handshake do cliente em A1 | peer da opção A: listener local do `wyd-server` no passo 0, em loopback | **C (legado) reprovada na medição** (2026-11-23); vale A (§9.1) |
+| **ECAP** | endpoint de captura: listener TCP local que recebe o cliente, encaminha bytes ao peer e grava os dois sentidos; função de proxy gravador | processo local separado, binário de captura do `wyd-server`, nunca no ambiente de jogo | **implementado** (`wyd-capture-endpoint`; `crates/wyd-server/src/bin/ecap.rs`) |
+| **PEER-A1** | peer de destino que completa o handshake do cliente em A1 | peer da opção A: listener local do `wyd-server` no passo 0, em loopback | **implementado** como `wyd-peer-a1` em 2026-12-03; C (legado) reprovada na medição (2026-11-23); vale A (§9.1) |
 | **CLI** | ferramenta de captura em Rust de `wyd-client/tools/`, decidida em D4 | máquina do operador; inicia e controla o ECAP e adapta o `serverlist` com backup | **implementada** (`wyd-captura`, adaptador `serverlist-7662` e `restore`) |
 
 **Fronteira fechada.**
@@ -101,6 +103,34 @@ diretamente, sem depender de captura de pacote do sistema operacional. Ele conec
 de aceitar o cliente; os bytes que o cliente enviar nesse intervalo ficam no buffer do socket e são
 lidos na ordem. O `ECAP` não usa `pcap`, `tcpdump`, proxy de sistema, redirecionamento de porta ou
 privilégio de administrador.
+
+### 2.1 Sonda UDP e `serv00.htm` local (implementado em 2026-12-03, `V`)
+
+O cliente 7662 só habilita `Conectar` quando o eco UDP de 4 bytes volta da mesma porta do CPSock, e
+só desenha o canal quando o `GET` da célula 0 do `serverlist.bin` responde na porta 80. Além do TCP
+de captura, o `ECAP` publica os dois serviços locais:
+
+| Serviço | Bind | Comportamento | Prova |
+|---|---|---|---|
+| Sonda UDP | mesmo endereço/porta do `--listen` (na captura real, `127.0.0.1:8281`; TCP e UDP convivem) | devolve o datagrama recebido sem alteração, para a origem | `eco_udp_devolve_o_mesmo_datagrama` |
+| Status HTTP | `127.0.0.1:80`, **somente** quando a porta de `--listen` é `8281` | responde `200` com corpo `0\n0\n` (um contador por canal, sem vírgula); portas efêmeras dos testes não disputam a 80 | `serv00_responde_dois_contadores_sem_virgula`, `status_so_e_publicado_na_captura_real` |
+
+O bind da 80 é parte do contrato porque é dela que o cliente busca o `serv00.htm`; se a porta estiver
+ocupada, o `ECAP` falha com `E_BIND` em vez de subir uma captura em que o cliente mostraria `Inexistente`.
+Em Linux sem privilégio a 80 pode ser recusada pelo sistema; a captura manual de referência roda no
+Windows com o cliente elevado.
+
+**Limites por ambiente.** Os três limites da sessão aceitam override por variável de ambiente, lidos
+no início da sessão; valor ausente, vazio, não numérico ou `0` cai no padrão da spec. Isso existe para
+o fluxo manual (UAC, login e clique em `Conectar`), que não cabe nos 30 s de máquina:
+
+| Variável | Padrão | Efeito |
+|---|---|---|
+| `WYD_CAPTURE_SEM_CLIENTE_SECS` | `30` | tempo de espera pelo primeiro cliente antes de encerrar |
+| `WYD_CAPTURE_MAX_SESSAO_SECS` | `120` | duração máxima da sessão, do `ready` ao `END` |
+| `WYD_CAPTURE_OCIOSO_SECS` | `20` | tempo sem tráfego, após o primeiro byte, antes de encerrar |
+
+Prova do parse: `limite_usa_override_valido_ou_padrao`.
 
 **Desconexão e timeout em detalhe.**
 
@@ -350,14 +380,13 @@ nome do QA continua em `LCLI-03`. Só depois da segunda leitura o frame anonimiz
 
 ## 8. DoD, arquivo de saída e issue
 
-**FECHADO nesta spec** como definição; **não executado**. A issue abaixo segue o formato de
-`wyd-db/docs/roadmap/WYDDB-*.md` e não foi criada no GitHub.
+**FECHADO nesta spec** como definição; **implementação executada em 2026-12-03, captura real não executada**. A issue abaixo segue o formato de `wyd-db/docs/roadmap/WYDDB-*.md` e não foi criada no GitHub.
 
 ### Issue proposta — "ECAP e CLI de captura A1"
 **Sem arquivo no repositório:** `ficha.md` — caminho planejado (ou nome do legado citado como referência); nenhum desses arquivos está versionado hoje.
 
 **Fase:** 0 — fio e captura. **Prioridade:** P0, porque A1 destrava `LPRT-03` e a `0.1.0`.
-**Contexto:** o endpoint de captura só existe como decisão de princípio; sem ele não há bruto, ficha,
+**Contexto:** o endpoint e a CLI existem desde 2026-12-03; sem a captura real não há bruto, ficha,
 segunda leitura nem golden do handshake.
 **Entregável:** binário `wyd-capture-endpoint` (ECAP) com listener loopback, peer, gravação
 `capture.wydcap` e verificação; CLI Rust de `wyd-client/tools/` que inicia, marca `handshake_end`,
@@ -448,7 +477,7 @@ aconteceu com a variável apontada manualmente.
 política estrita, sem variável de ambiente que a afrouxe; o log confirma `event=gate
 expected_version=12000`. O cliente medido declara 7640/7662, então o handshake seria recusado e A1 não
 completaria os dois sentidos. É dedução a partir do gate estrito e das versões declaradas, **não** um
-teste com o cliente real — a CLI de captura não existe (`D3`/`D4`).
+teste com o cliente real — a CLI de captura existe desde 2026-12-03, mas a captura com o cliente real não foi executada.
 
 **Consequência registrada.** A condição da opção C não se cumpriu: **A1 passa a depender da opção A** —
 peer do `wyd-server` no passo 0, com o `ECAP` e a CLI. Isso não reabre `LSRV-05`: a decisão continua
@@ -467,7 +496,7 @@ para A1 é a **captura real** com o cliente 7662 e a segunda leitura — não de
 | Formato `capture.wydcap` v1 | implementado | magic, CRC32, `seq`/offset contíguos, `END` e verificação em `capture/wydcap.rs` |
 | Identidade da build (§4.5) | implementada | `start` mede `SHA-256` e tamanho antes; `stop` mede de novo e grava `client_changed` na ficha |
 | `capture.sha256` e `ficha.md` (§6.3) | implementados | `fechar_sessao` e `escrever_ficha` em `wyd-client/tools/src/main.rs` |
-| Prova automatizada | 42 testes no `wyd-server` e 18 na CLI, `clippy -D warnings` e `cargo fmt --check` verdes | `cargo test` nos dois crates; `make gate-fast` PASS em 2026-12-03; `stop`/`abort` com hash de volta ao original; ECAP→peer com `complete=true`; `start` sobe o peer e lê a porta |
+| Prova automatizada | **50 testes** no `wyd-server` e **18** na CLI, `clippy -D warnings` e `cargo fmt --check` verdes | `cargo test` nos dois crates em 2026-12-03; `make gate-fast` PASS; `stop`/`abort` com hash de volta ao original; ECAP→peer com `complete=true`; `start` sobe o peer e lê a porta |
 | Peer de A1 (opção A) | **implementado** como `wyd-peer-a1`, com resposta `H` ao primeiro `HEADER`; encerra quando o ECAP fecha o socket, com 120 s de ociosidade só como rede | `crates/wyd-server/src/peer/mod.rs`, `src/bin/peer-a1.rs`, `tests/peer_a1.rs`; issue #321 |
 | Dois sentidos no peer | provados de ponta a ponta no test | cliente sintético 20 B → ECAP → peer; peer → cliente 12 B; `capture verify` `complete=true` |
 | Adaptador do serverlist (`LCLI-04`) | implementado com backup e `restore` por `SHA-256` | §6.2 (decisão e prova); `wyd-client/tools/src/adapters.rs` |
@@ -481,9 +510,8 @@ binário e a CLI, com `handshake_end`, `END`, `capture.sha256` e `ficha.md`. A r
 ## 10. O que esta especificação não decide
 
 - Não implementa `EPROD`, não define sua porta, seu deploy ou sua exposição.
-- Não implementa `ECAP`, CLI, binário, crate ou teste.
-- Não implementa nem executa o peer de A1; a escolha está registrada em `Q-SRV-5`, com a condição de C
-reprovada em 2026-11-23, e o peer de A1 passa a ser o da opção A.
+- A implementação do `ECAP`, da CLI, do binário e dos testes existe fora desta página; esta especificação não a redefine.
+- O peer de A1 está implementado em `crates/wyd-server/src/peer/` e `src/bin/peer-a1.rs`; a captura real e a segunda leitura não foram executadas. A escolha está registrada em `Q-SRV-5`, com a condição de C reprovada em 2026-11-23, e o peer de A1 passa a ser o da opção A.
 - Não afirma `KeyWord`, encoding, terminador, opcode, frame ou comportamento do servidor.
 - Não define o adaptador do serverlist (implementação de `LCLI-04`) nem o nome do QA (`LCLI-03`); o build-alvo está
   decidido em `LPRT-09` (2026-11-23).

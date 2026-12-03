@@ -1,0 +1,77 @@
+{
+  "id": "character_login",
+  "origin": "generated",
+  "warning": "bytes sintéticos para teste de codec; NÃO são captura de rede",
+  "builtBy": "node tools/client/captura.mjs --gen",
+  "algorithm": "mesmas regras de crates/wyd-protocol/src/obfuscation.rs",
+  "header": {
+    "size": 20,
+    "type": 531,
+    "typeHex": "0x0213",
+    "connId": 1,
+    "tick": 1003,
+    "keyword": 128,
+    "checksum": 178,
+    "checksumHex": "0xb2"
+  },
+  "fields": [
+    {
+      "offset": 12,
+      "name": "slot",
+      "kind": "i32",
+      "len": 4,
+      "value": 0
+    },
+    {
+      "offset": 16,
+      "name": "force",
+      "kind": "i32",
+      "len": 4,
+      "value": 0
+    }
+  ],
+  "wireBytes": [
+    20,
+    0,
+    128,
+    178,
+    13,
+    230,
+    133,
+    253,
+    247,
+    244,
+    116,
+    252,
+    250,
+    241,
+    56,
+    249,
+    252,
+    241,
+    228,
+    249
+  ],
+  "payloadBytes": [
+    20,
+    0,
+    128,
+    0,
+    19,
+    2,
+    1,
+    0,
+    235,
+    3,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0
+  ]
+}

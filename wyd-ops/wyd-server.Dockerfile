@@ -1,8 +1,9 @@
 # Imagem do `wyd-server` (esqueleto de 2026-11-26). Constrói só o binário do crate,
 # sem workspace na raiz: cada crate tem o próprio `Cargo.toml` e `Cargo.lock`.
 #
-# Este binário sobe as sondas `/health` e `/ready`; `EPROD` (CPSock), canal e ECAP ainda
-# não existem. A imagem não publica porta de jogo — `EXPOSE 7100` é só a sonda.
+# Este binário sobe as sondas `/health`, `/ready` e `/serv00.htm` de um processo de canal;
+# a identidade vem de `WYD_SERVER_CHANNEL`/`WYD_SERVER_GROUP_ID`. `EPROD` (CPSock) e ECAP
+# ainda não existem; a imagem não publica porta de jogo — `EXPOSE 7100` é só a sonda.
 #
 #   docker build -f wyd-ops/wyd-server.Dockerfile -t wyd/server:dev .
 

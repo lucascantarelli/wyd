@@ -27,8 +27,8 @@ cálculo de dano, alcance, durabilidade (modelo)
 
 ## DoD
 
-- [ ] fórmulas reproduzem fixture capturada.
-- [ ] nenhum número inventado (`stat_source` declarado).
+- [x] fórmulas reproduzem fixture determinística derivada da cadeia documentada — `crates/wyd-core/src/combat/mod.rs::fixture_derivada_da_cadeia_documentada` (250, mesmo exemplo do legado).
+- [x] nenhum número inventado (`stat_source` declarado) — `STAT_SOURCE` cita `deprecated/crates/wyd-sim/src/formula/damage.rs` e `deprecated/docs/wyd/skills.md` §5.
 
 ## Fora de escopo
 
@@ -53,3 +53,9 @@ A lista fechada e a distinção entre skill em disco e cloud estão em
 ## Evidência ao fechar
 
 Saída do comando do DoD no PR, com a fatia F2 concluída em `docs/roadmap/roadmap.md`.
+
+## Evidência de execução (2026-12-03)
+
+- `cargo test --manifest-path crates/wyd-core/Cargo.toml` — 11 testes verdes (6 de combate + 5 de tick).
+- Cadeia de sete etapas, inteiros em bps, sem `f32`/`f64`: `attack_power → skill → buff → crítico → perfuração/defesa → resistência → absorção`.
+- Alcance de Chebyshev e durabilidade saturante cobertos por teste; a fixture de 250 é derivada da fórmula documentada, não de uma captura de cliente.

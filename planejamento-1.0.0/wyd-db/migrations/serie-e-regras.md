@@ -348,7 +348,7 @@ autoriza alterar o desenho para "facilitar" o teste.
 ## 7. O que esta página não decide
 
 - **Não é a 36ª migration** e não entra em `migrations-checklist.md` §2, na contagem de 35 arquivos,
-  nem nas 109 tabelas nem nos 103 atos.
+  nem nas 109 tabelas nem nos 107 atos.
 - **Não é dona da ordem**: a lista canônica, a numeração e o escopo de cada arquivo são de
   `../plano-migrations.md` §3; aqui há uma leitura consolidada para o runner.
 - **Não é dona do contrato do runner**: assinaturas, variantes de erro, forma do ledger, checksum,
@@ -488,10 +488,10 @@ lock em duas sessões: **`CAP-37` está fechada**. `CAP-38` (p95 da leitura de p
 ## 10. Próxima frente recomendada
 
 O quadro canônico de foco é `../../wyd-ops/docs/prioridade-do-projeto.md` §0.1 (D-06). A recomendação
-única continua **A — D-01/`wyd-db`**: é a frente que fecha **24 células** e **103 atos** e autoriza
+única continua **A — D-01/`wyd-db`**: é a frente que fecha **24 células** e **107 atos** e autoriza
 **40 issues vinculadas**, sem depender de terceiro; B, C e D fecham **0 atos/issues** no curto prazo. Dentro dela,
 a próxima fatia executável era o **ato 4**, reduzido a **`CAP-39`** — medida em 2026-12-02, o que levou a
-matriz a **27 de 39** —, seguida do **ato 5** (**40 issues + 103 atos**). `CAP-37` está fechada por
+matriz a **27 de 39** —, seguida do **ato 5** (**40 issues + 107 atos**). `CAP-37` está fechada por
 `runner_pg` (7/7 em PG17, §9.2), e os nomes parseiam desde a renomeação de A′ (§9.1). O que resta para a
 série real rodar no runner é a **troca de série** e o boot; a contiguidade foi fechada (§9.1.1).
 

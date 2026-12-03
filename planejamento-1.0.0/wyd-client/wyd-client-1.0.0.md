@@ -14,9 +14,10 @@
 **Estado:** proposto (2026-11-22). Abertura inicial: fronteira, contratos e a frente de captura
 nomeada. **Não há crate do cliente** (`crates/wyd-client` não existe): o que existe de cliente é a árvore
 local `wyd-client/files/`, ignorada pelo git, e `wyd-client/tools/.gitkeep`; os **7 `RF-CLI` + 5
-`RNF-CLI`** e o roadmap com DoD existem desde 2026-11-25 (`V`, 2026-11-29). `LCLI-06` e `LCLI-07` estão
-**bloqueadas como evidência** desde 2026-11-27 e são os itens 12 e 13 da
-[`pauta de decisões`](../wyd-ops/docs/pauta-de-decisoes-pendentes.md). A política de uso e distribuição do
+`RNF-CLI`** e o roadmap com DoD existem desde 2026-11-25 (`V`, 2026-11-29). `LCLI-06` e `LCLI-07`
+**fecharam em 2026-12-03**: a política de `grade`, `unique` e nome vencedor está no legado e aplicada
+ao seed `0017`; o resíduo (`unique` 145…148 e blocos de `extra`) fica opaco e não é semeado. A política
+de uso e distribuição do
 cliente está aberta como proposta em `docs/specs/propriedade-intelectual-e-distribuicao.md`
 (`LCLI-05`); nenhum direito é presumido. Em 2026-11-23 o dono assumiu a responsabilidade nominal por
 direitos, congelou a distribuição e decidiu as políticas de `Q-IP-3`–`Q-IP-6`; o pedido de
@@ -70,7 +71,7 @@ O que ele **não** é: fonte de verdade. O `deprecated/` e a árvore local do cl
 | Pacote compactado | 192.652.447 bytes | `ls -l wyd-client/files/client.zip` |
 | Arquivos versionados no git | 1 | `git ls-files wyd-client` (só `tools/.gitkeep`, 2026-11-29) |
 | Capturas registradas | 0 | nenhuma ficha de origem existe |
-| Páginas de planejamento | 24 | `find planejamento-1.0.0/wyd-client -name '*.md'` (2026-12-03, após `formato-skilldata.md`, `formato-mixlist.md` e `formato-object.md`: 3 na raiz — dashboard, `lacunas.md`, `registro-do-cliente.md` —, 11 em `specs/`, 6 em `roadmap/`, 3 em `planos/` e 1 em `docs/`) |
+| Páginas de planejamento | 25 | `find planejamento-1.0.0/wyd-client -name '*.md'` (2026-12-03, após `formato-skilldata.md`, `formato-mixlist.md` e `formato-object.md` e `docs/referencia/tela-01-selecao-de-servidor.md`: 3 na raiz — dashboard, `lacunas.md`, `registro-do-cliente.md` —, 11 em `specs/`, 6 em `roadmap/`, 3 em `planos/` e 2 em `docs/`) |
 
 O inventário por extensão e os hashes medidos estão em `registro-do-cliente.md`; esta página não os
 repete (um fato, um dono).
@@ -84,9 +85,9 @@ e distribuição congelada; `Q-IP-3`–`Q-IP-6` decididas e `Q-IP-1`/`Q-IP-2` co
 sem evidência), mais as duas medições herdadas do protocolo (`LPRT-03`, `LPRT-06`) e a leitura que
 confirma a build do alvo fixado (`LPRT-09`). `LCLI-01` fechou com `LPRT-09` em 2026-11-23.
 
-**Duas lacunas novas desde 2026-11-27:** `LCLI-06` (semântica dos enums do `ItemList`) e `LCLI-07`
-(papel das colunas do `InitItem.bin`), ambas **bloqueadas como evidência** à espera do enum do
-motor/servidor; são os itens 12 e 13 da pauta e o que resta de `WYDCLI-F3` (#230, aberta em 2026-11-27).
+**As duas lacunas abertas em 2026-11-27** — `LCLI-06` (semântica dos enums do `ItemList`) e `LCLI-07`
+(papel das colunas do `InitItem.bin`) — **fecharam em 2026-12-03** com o legado do servidor; eram os
+itens 12 e 13 da pauta e o que restava de `WYDCLI-F3` (#230, fechada).
 
 **Passos executáveis da frente de direitos (não são perguntas):** inventário de metadados por
 classe/item (`wyd-client`) em `docs/specs/inventario-da-arvore.md` e `inventario-arvore-cliente.tsv`;
@@ -96,16 +97,16 @@ lista candidata do patch (`wyd-client` + `wyd-launcher`); usos pretendidos de ma
 limite de cada um estão em `docs/specs/propriedade-intelectual-e-distribuicao.md` §9; nenhum deles fecha
 lacuna ou autoriza distribuição, e a lista do patch continua separada do inventário da árvore.
 `LCLI-04` foi fechada em 2026-11-23: ferramenta específica em
-`wyd-client/tools/`; D3–D6 foram decididos em 2026-11-23 e a implementação está pendente. **A1 foi
+`wyd-client/tools/`; D3–D6 foram decididos em 2026-11-23 e a implementação foi entregue em 2026-12-03 (ECAP, peer A1 e CLI; captura real pendente). **A1 foi
 autorizada na mesma data (resposta A):** implementar peer da opção A, `ECAP` e CLI, e capturar; `LPRT-03`
 só fecha após a segunda leitura, e `LPRT-06` continua nas capturas B/C.
 
 ## 6. Gate para sair do papel
 
 1. Registro medido do cliente (feito em 2026-11-22) e primeira captura datada com ficha.
-2. Ferramenta de captura planejada em `wyd-client/tools/`, com escopo e salvaguardas aprovados;
-   D3–D6 estão decididos, **A1 foi autorizada em 2026-11-23** e a implementação do `ECAP` e da CLI Rust
-   é o próximo trabalho, sem código em `planejamento-1.0.0/` (`AGENTS.md` §5, item 6).
+2. Ferramenta de captura implementada em `wyd-client/tools/`, com escopo e salvaguardas aprovados;
+   D3–D6 estão decididos, **A1 foi autorizada em 2026-11-23** e o `ECAP`, o peer e a CLI Rust foram
+   entregues em 2026-12-03; falta executar a captura real, sem código em `planejamento-1.0.0/` (`AGENTS.md` §5, item 6).
 3. Nenhum conteúdo do cliente é versionado, publicado ou redistribuído sem autorização e escopo
    documentados (`LCLI-05`); ignorar a árvore local é uma salvaguarda, não uma conclusão sobre
    titularidade.

@@ -1,8 +1,9 @@
 # Camada carregada automaticamente pelo `docker compose` na raiz.
 #
 # Ela **não** altera o serviço `docs`: o caminho padrão do Compose consome a imagem publicada
-# pelo CI (`docker-compose.yml`). Aqui moram o `gate` e o `db` de teste, ferramentas locais
-# disponíveis em qualquer `docker compose` da raiz, sem `-f` extra.
+# pelo CI (`docker-compose.yml`). Aqui moram o `gate`, o `db` de desenvolvimento e o
+# `db-test` descartável, ferramentas locais disponíveis em qualquer `docker compose` da raiz,
+# sem `-f` extra.
 #
 # `gate` — o mesmo gate que o CI roda, em um comando:
 #   docker compose --profile gate run --rm gate
@@ -33,22 +34,66 @@ services:
     command:
       ["bash", "-lc", "uv run --frozen pytest -q && uv run --frozen wyd-ops gate full --root /app"]
 
-  # PostgreSQL local para os alvos de integração. `tmpfs` mantém o banco
-  # descartável e a porta fica só em loopback.
+  # PostgreSQL local do desenvolvimento. É 17 (o runner recusa outro major) e usa
+  # volume nomeado: schema e seed sobrevivem ao `down`/`up`; o one-shot `db-init`
+  # reaplica o que faltar de forma idempotente. A porta fica só em loopback.
   db:
-    profiles: ["db"]
-    image: postgres:19@sha256:4ea94de574c17f0372722806c949757050fbb1cd7648410fe45d6bba275cc00e
+    # `stack` inclui o banco: o `gateway` depende dele e o comando de stack deve
+    # validar/rodar sem exigir dois `--profile`.
+    profiles: ["db", "stack"]
+    image: postgres:17-alpine@sha256:f9cf3e1f0066f0eb0c48707d864f0ac5941e9ff454a072077d97a4d278d07d73
     environment:
       POSTGRES_USER: wyd_admin
       POSTGRES_PASSWORD: test
       POSTGRES_DB: wyd
     ports:
       - "127.0.0.1:5432:5432"
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U wyd_admin -d wyd"]
+      interval: 5s
+      timeout: 3s
+      retries: 20
+    restart: "no"
+
+  # Banco descartável dos alvos de sistema. Separado do `db` de desenvolvimento:
+  # `tmpfs` garante schema vazio a cada execução e o volume do dev não é apagado.
+  # A porta 55432 em loopback atende os casos `sqlx`; o `psql` fala por `docker exec`.
+  db-test:
+    profiles: ["test"]
+    image: postgres:17-alpine@sha256:f9cf3e1f0066f0eb0c48707d864f0ac5941e9ff454a072077d97a4d278d07d73
+    environment:
+      POSTGRES_USER: postgres
+      POSTGRES_PASSWORD: test
+      POSTGRES_DB: wyd
+    ports:
+      # Porta própria, em loopback, para os casos `sqlx` do host; não colide com o `db`.
+      - "127.0.0.1:${WYD_DB_TEST_PORT:-55432}:5432"
     tmpfs:
-      - /var/lib/postgresql
+      - /var/lib/postgresql/data
     healthcheck:
       test: ["CMD-SHELL", "pg_isready -U postgres -d wyd"]
       interval: 5s
       timeout: 3s
       retries: 20
     restart: "no"
+
+  # One-shot do banco de desenvolvimento: papéis + migrations + `seeds/dev.sql`.
+  # Sem porta e sem restart; roda depois do `db` saudável e encerra com 0.
+  db-init:
+    profiles: ["db", "stack"]
+    image: wyd/db-init:dev
+    pull_policy: build
+    build:
+      context: .
+      dockerfile: wyd-ops/wyd-db.Dockerfile
+    environment:
+      WYD_DB_URL: postgres://wyd_admin:test@db:5432/wyd
+    depends_on:
+      db:
+        condition: service_healthy
+    restart: "no"
+
+volumes:
+  pgdata:

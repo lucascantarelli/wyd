@@ -81,7 +81,7 @@ aplica a derivação por domínio e cita esta seção, nunca o valor. Aqui ficam
 tabela e o **estado de cada arquivo** (§2). Regra nova de derivação entra só aqui; estado novo (a
 palavra) é decisão de `convencoes` e aparece nas duas na mesma entrega.
 
-## 2. Checklist (34 arquivos; 109 tabelas)
+## 2. Checklist (35 arquivos; 109 tabelas)
 
 O `0012` fechou em 2026-11-20 com o desenho de `ddl-confirmado.md` §5.16 e a decisão `M25` (dreno por
 `SKIP LOCKED`, expurgo de 30 dias), e o `0030` fechou na mesma data, com o desenho de §5.15 aprovado
@@ -97,6 +97,24 @@ seeds seguem `bloqueada`, por dado de origem não verificado (`plano-migrations.
 eles ficam fora da onda A (`Q-M33-6`) e que nenhum valor herdado é tratado como verificado; a série de
 28 pode andar e os seeds continuam `bloqueada` por dado. O pedido de curadoria que fecha esse bloqueio —
 item por item e com o formato da medição — está em `pedido-de-curadoria-dos-seeds.md`, na raiz do sistema.
+
+**Atualização de 2026-12-03:** os seis arquivos `.sql` de seed existem, foram reconferidos na fonte
+(cada cabeçalho registra hash, comando e contagem) e aplicam na cadeia limpa; `content_version` fecha
+em `7`. As seis páginas existem em `migrations/` e conferem as contagens contra o seed aplicado; as
+seis linhas de §2 passam a `concluída`. A aceitação editorial de cada página continua separada, como
+§1.1/§1.2 definem. O `0020` não teve o `.sql` alterado; a página foi atualizada para as contagens
+medidas (6.100 NPCs no `0020`, 6.111 na série com os 11 do `0027`).
+
+**Política de `grade`/`unique`/nome (2026-12-03):** `LCLI-06` fechou; a decisão está no cabeçalho do
+`0017` e em `planejamento-1.0.0/wyd-client/docs/specs/formato-itemlist-e-itemname.md` §2.9, §3.4 e §4,
+com as citações `Basedef.h:1185`, `Basedef.cpp:1548/1701/3254/5741`, `CMob.cpp:831-840`,
+`Server.cpp:1908/2107` e `GetFunc.cpp:94`. `grade 9+` e `unique 145…148` ficam opacos e não recebem
+nome inventado; `0017` não tem coluna `unique`/`extra`. O ciclo `up → down → up` dos seis seeds foi
+provado no runner em 2026-12-03 (35 migrations, 3.220 itens, versão 7; `down` deixa ledger 0).
+
+**Recontagem de `0018` (2026-12-03):** o seed aplicado tem **72** vínculos de linhagem (69 do
+cliente + 3 Kersef), não 63; a página `0018-seed-skill-catalog.md` registra a consulta. O valor antigo
+não foi copiado para a página.
 
 | # | Página | Tab. | Estado | Bloqueio |
 |---|---|---:|---|---|
@@ -115,18 +133,18 @@ item por item e com o formato da medição — está em `pedido-de-curadoria-dos
 | 13 | `0013_content_taxonomy.md` | 5 | `concluída` | — (DDL de §5.17 aprovado em 2026-11-20: `slug` como PK e `item_effect` como look-up; página escrita e conferida) |
 | 14 | `0014_content_item.md` | 1 | `concluída` | — (DDL de §5.18 aprovado em 2026-11-20: colunas com consumidor provado, `kind_slug` anulável e PK `item_index`; página escrita e conferida) |
 | 15 | `0015_content_skill.md` | 1 | `concluída` | — (DDL de §5.19 aprovado em 2026-11-20: tempos brutos, vínculos anuláveis e PK `skill_index`; página escrita e conferida) |
-| 16 | `0016-seed-taxonomy.md` | — | `bloqueada` | O DDL de `0013` fechou em 2026-11-20; falta reconferir na fonte as contagens de taxonomia listadas em `plano-migrations.md` §4. |
-| 17 | `0017-seed-item-catalog.md` | — | `bloqueada` | O DDL de `0014` fechou em 2026-11-20; as contagens são de 2026-11-08/15 e faltam ser recontadas na fonte (`plano-migrations.md` §4). |
-| 18 | `0018-seed-skill-catalog.md` | — | `bloqueada` | O DDL de `0015` fechou em 2026-11-20; falta a curadoria de classe e linhagem das skills, que é dado e não DDL (`plano-migrations.md` §4). |
+| 16 | `0016-seed-taxonomy.md` | — | `concluída` | Página escrita em 2026-12-03 contra o seed aplicado (20/6/13/16). |
+| 17 | `0017-seed-item-catalog.md` | — | `concluída` | Página escrita em 2026-12-03 contra o seed aplicado (3.220 itens, 55 efeitos; política `grade`/`unique`/nome). |
+| 18 | `0018-seed-skill-catalog.md` | — | `concluída` | Página escrita em 2026-12-03 contra o seed aplicado (154 skills, 72 com linhagem: 69 cliente + 3 Kersef). |
 | 19 | `0019_content_world.md` | 13 | `concluída` | — (DDL de §5.21 aprovado em 2026-11-20; página escrita e conferida) |
-| 20 | `0020-seed-world.md` | — | `bloqueada` | O DDL de `0019` fechou em 2026-11-20; faltam as contagens de templates, NPCs, lojas, níveis e regiões verificadas na fonte (`plano-migrations.md` §4). A produção tem exceção datada (2026-11-27, `M34`) e as 4 cidades entram em `game.city` por este seed (`Q-M34-3`). |
+| 20 | `0020-seed-world.md` | — | `concluída` | Página reescrita em 2026-12-03 contra o seed aplicado (1.983 templates, 6.100 NPCs do `0020`, 6.704 lojas, 159 níveis, 52 regiões, 4 cidades). As 49 linhas de `world_item_seed` continuam fora por falta de `map_id` na fonte. |
 | 21 | `0021_content_rules.md` | 5 | `concluída` | — (DDL de §5.22 aprovado em 2026-11-20; página escrita e conferida) |
 | 22 | `0022_content_overrides.md` | 3 | `concluída` | — (DDL de §5.23 aprovado em 2026-11-21; página escrita e conferida) |
-| 23 | `0023-seed-rules.md` | — | `bloqueada` | O DDL de `0021` e o de `0022` fecharam (2026-11-20 e 2026-11-21); faltam os valores de refino, gemas, SANC e composição verificados na fonte (`plano-migrations.md` §4). |
+| 23 | `0023-seed-rules.md` | — | `concluída` | Página escrita em 2026-12-03 contra o seed aplicado (15 refinos, 4 gemas, 36 SANC, 36 composições, 52 acessórios; 15 regras Bahamut fora). |
 | 24 | `0024_content_maps.md` | 2 | `concluída` | — (DDL de §5.24 aprovado em 2026-11-21; página escrita e conferida) |
 | 25 | `0025_content_combat.md` | 4 | `concluída` | — (DDL de §5.25 aprovado em 2026-11-21, com `RESTRICT` no item e teto `1.000.000` em `rate_bps`; página escrita e conferida) |
 | 26 | `0026_content_quests_events.md` | 6 | `concluída` | — (DDL de §5.26 aprovado em 2026-11-21, com `start_minute` e `id` identity na recompensa; página escrita e conferida) |
-| 27 | `0027-seed-quests-events.md` | — | `bloqueada` | O DDL de `0026` fechou em 2026-11-21; faltam a cadeia de quests do 7662 e o calendário de eventos verificados na fonte (`plano-migrations.md` §4). `M19` fechou em 2026-11-19. |
+| 27 | `0027-seed-quests-events.md` | — | `concluída` | Página escrita em 2026-12-03 contra o seed aplicado (1 quest, 4 passos, 3 recompensas, 3 eventos, 3 agendas, 2 arenas, 11 NPCs). Sela `content_version = 7`. |
 | 28 | `0028_game_quests_events.md` | 7 | `concluída` | — (DDL de §5.28 aprovado em 2026-11-21; página escrita e conferida) |
 | 29 | `0029_views.md` | — | `concluída` | — (DDL de §5.29 aprovado em 2026-11-21, sem `GRANT` novo; página escrita e conferida) |
 | 30 | `0030_portal_content.md` | 4 | `concluída` | — (DDL de §5.15 aprovado em 2026-11-20; página escrita e conferida) |
@@ -150,7 +168,7 @@ O detalhe de cada decisão fica em `lacunas.md`; aqui está só o que **impede a
 | `M25` | **Fechada em 2026-11-20:** o dreno reivindica com `SELECT … FOR UPDATE SKIP LOCKED` em transação curta; `applied`/`failed` expurgadas 30 dias após `closed_at`, `pending` nunca. Nenhum arquivo trava por ela. | `0012` (fechada) | arquitetura + frente `wyd-server` |
 | `A19` | Loja e cash existem? Entra em `portal`, fica fora do schema, ou não existe. | `0011` | produto |
 | `A14` | Soft-delete de personagem derruba a sessão viva? | `0006` | arquitetura |
-| Dado de seed não verificado | Os 6 seeds são escritos à mão, com os valores conferidos no cliente 7662; ficam fora da onda A (`Q-M33-6`), não há gerador previsto — **exceto a exceção pontual de 2026-11-27 (`M34`) para `0017`/`0020`, com script descartável** — e valor herdado não é verdade sem reconferência (`plano-migrations.md` §4). O que falta é dado, não código. | `0016`–`0018`, `0020`, `0023`, `0027` | arquitetura + curadoria de conteúdo |
+| Dado de seed | **Fechado em 2026-12-03**: os 6 seeds foram reconferidos no cliente 7662, aplicam na cadeia limpa e têm página com as contagens medidas; as 49 linhas de `world_item_seed`, 15 regras Bahamut e outros recortes estão declarados no próprio seed. Nenhum valor herdado entrou sem reconferência. | `0016`–`0018`, `0020`, `0023`, `0027` | arquitetura + curadoria de conteúdo |
 
 **Bloqueios que não impedem DDL** — citados aqui porque aparecem nas páginas, mas não mudam coluna,
 constraint nem índice: `B1` (provedor de e-mail: quando `0004`/`0005` passam a ser usadas de verdade),
@@ -166,17 +184,18 @@ o token, que é rota e emissor, não coluna).
 | Arquivos planejados | 35 | `plano-migrations.md` §3 (29 originais + os adendos `0030`, `0031` e `0032` + os lotes `0033` e `0034` + o `0035` do save) |
 | Tabelas planejadas | 109 | soma da coluna `Tab.` acima |
 | Arquivos de seed | 6 | `plano-migrations.md` §4 |
-| Páginas `concluída` hoje | 29 | `0001` a `0015` + `0019` + `0021` + `0022` + `0024` + `0025` + `0026` + `0028` + `0029` + `0030` + `0031` + `0032` + `0033` + `0034` + `0035` |
+| Páginas `concluída` hoje | 35 | `0001` a `0035`, incluindo as seis páginas de seed |
 | Páginas `pronta` (a escrever) | 0 | — |
 | Arquivos aguardando aprovação | 0 | os cinco lotes de 2026-11-21 foram aprovados |
 | Arquivos com DDL parcial | 0 | — |
-| Arquivos bloqueados | 6 | `0016`, `0017`, `0018`, `0020`, `0023` e `0027` (dado de seed não verificado) |
-| Soma que fecha | 34 | 28 `concluída` + 0 `pronta` + 0 `aguardando aprovação` + 0 `parcial` + 6 `bloqueada` |
+| Arquivos bloqueados | 0 | — (as seis páginas de seed existem; a aceitação editorial é estado da página, não do arquivo) |
+| Soma que fecha | 35 | 35 `concluída` + 0 `pronta` + 0 `aguardando aprovação` + 0 `parcial` + 0 `bloqueada` |
 | Tabelas com DDL fechado | 109 de 109 | `ddl-confirmado.md` §1 |
 | Tabelas desenhadas e não confirmadas | 0 | — (as 20 de `0022`, `0025`, `0026` e `0028` foram aprovadas em 2026-11-21 e as 12 de `0033`/`0034` em 2026-11-22) |
 
-Número é **planejado**, não medido: a contagem real sai do catálogo depois que a série existir
-(`M20`). Nenhum arquivo `.sql` desta série foi escrito e nenhum Postgres rodou.
+**Medido em 2026-12-03:** a série tem 35 arquivos `.sql`; a cadeia aplica do zero em PostgreSQL 17
+(35 aplicadas, 109 tabelas) e o `down` volta a zero. O número deixou de ser planejado; as seis páginas
+de seed existem e o que resta é a aceitação editorial delas, não a execução da migration.
 
 ## 5. O que toda página de migration precisa ter
 
@@ -220,7 +239,7 @@ página escrita por dedução virar DDL sem decisão.
 - Arquivo novo na série entra aqui com o próximo número livre e passa por `plano-migrations.md`
   antes; este checklist não cria migration.
 - A ordem de escrita não foi a ordem da tabela: os arquivos `pronta` primeiro (`0003`, `0005`, `0007`),
-  depois o lote de `0002`, que destrava o corte vertical, depois o resto. Hoje só restam os 6 seeds.
+  depois o lote de `0002`, que destrava o corte vertical, depois o resto. As seis páginas de seed existem; resta a aceitação editorial.
 - Pré-requisito de ambiente (papel de cluster) **não** mora nesta pasta nem altera a contagem de 30
   arquivos: é artefato gerado por `wyd-db provision render` (hoje 34), especificado em
   `src/provision/spec.md` (**planejamento**). Se um pré-requisito passar a mudar schema, ele vira

@@ -27,8 +27,8 @@ const SN: &str = "sn.bin";
 const HASHES: &str = "sha256.txt";
 /// Grupo (servidor) que a captura usa na tela do cliente.
 const GRUPO: usize = 1;
-/// Canal conectável do grupo.
-const CANAL: usize = 1;
+/// Canais conectáveis do grupo, como no legado (dois canais na mesma instalação).
+const CANAIS: [usize; 2] = [1, 2];
 
 /// Resultado do preparo: o que foi gravado e os hashes antes/depois.
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -68,18 +68,20 @@ fn hash(bytes: &[u8]) -> String {
     sha256_hex(bytes)
 }
 
-/// Grava `serverlist.bin`/`sn.bin` apontando o grupo 1, canal 1, para `host`, guardando os originais.
+/// Grava `serverlist.bin`/`sn.bin` apontando os canais 1 e 2 do grupo 1 para `host`, guardando os
+/// originais.
 pub fn preparar(client_dir: &Path, backup_dir: &Path, host: &str) -> Result<Preparo, String> {
     let bin_path = client_dir.join(SERVERLIST);
     let bin = fs::read(&bin_path).map_err(|e| format!("{}: {e}", bin_path.display()))?;
     let grid = decode(&bin).map_err(|e| format!("{}: {e}", bin_path.display()))?;
 
-    // Preserva o resto da grade (outros grupos/canais e a célula de status) e troca só a célula
-    // conectável do grupo da captura: o cliente disca a porta 8281 do host, não uma porta na célula.
+    // Preserva os outros grupos/canais e troca as duas células do grupo da captura: o host do canal
+    // (o cliente disca 8281 nele) e a URL de status, que precisa responder na porta 80 local —
+    // apontar para o host antigo faz a coluna Canal desenhar `Inexistente`.
     let mut entradas: Vec<Entrada> = Vec::new();
     for (grupo, linha) in grid.iter().enumerate() {
         for (canal, endereco) in linha.iter().enumerate() {
-            if grupo == GRUPO && canal >= CANAL {
+            if grupo == GRUPO {
                 continue;
             }
             if endereco.is_empty() {
@@ -92,18 +94,18 @@ pub fn preparar(client_dir: &Path, backup_dir: &Path, host: &str) -> Result<Prep
             });
         }
     }
-    if !entradas.iter().any(|e| e.grupo == GRUPO && e.canal == 0) {
-        entradas.push(Entrada {
-            grupo: GRUPO,
-            canal: 0,
-            endereco: "http://127.0.0.1/serv00.htm".into(),
-        });
-    }
     entradas.push(Entrada {
         grupo: GRUPO,
-        canal: CANAL,
-        endereco: host.to_string(),
+        canal: 0,
+        endereco: "http://127.0.0.1/serv00.htm".into(),
     });
+    for canal in CANAIS {
+        entradas.push(Entrada {
+            grupo: GRUPO,
+            canal,
+            endereco: host.to_string(),
+        });
+    }
     let novo_bin = build(&entradas).map_err(|e| e.to_string())?;
 
     let sn_path = client_dir.join(SN);
@@ -237,9 +239,13 @@ mod testes {
         assert_ne!(p.serverlist_sha256_antes, p.serverlist_sha256_depois);
 
         let grid = decode(&fs::read(dir.join(SERVERLIST)).unwrap()).unwrap();
-        assert_eq!(grid[1][0], "http://10.0.0.9/serv00.htm");
+        assert_eq!(grid[1][0], "http://127.0.0.1/serv00.htm");
         assert_eq!(grid[1][1], "127.0.0.1");
-        assert_eq!(grid[1][2], "", "o canal 2 antigo não pode disputar a 8281");
+        assert_eq!(
+            grid[1][2], "127.0.0.1",
+            "dois canais no grupo, como o legado"
+        );
+        assert_eq!(grid[1][3], "");
         assert_eq!(grid[0][1], "10.0.0.7");
         assert_eq!(grid[2][1], "10.0.0.8");
 

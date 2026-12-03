@@ -3,15 +3,16 @@
 > Pergunta: "quais são os campos, os tamanhos, os domínios de valor e as anomalias de `ItemList.bin` e `Itemname.bin`?"
 > Público: pesquisa (RE), arquitetura e curadoria de seed do `wyd-db`
 > Dono: equipe do `wyd-client`
-> Base: `../registro-do-cliente.md` §9 (contagens); `LCLI-06` (semântica residual em aberto)
+> Base: `../registro-do-cliente.md` §9 (contagens); `LCLI-06` (política de seed fechada em 2026-12-03; resíduo opaco em §4)
 > Revisado em: 2026-12-03
 
 **Estado:** proposto (2026-11-27), medido e com a semântica de motor ampliada (`V`, 2026-12-03) sobre
 o cliente 7662 de `wyd-client/files/client/`. Todos os 140 bytes do registro do `ItemList` e os 68 do
 `Itemname` estão atribuídos aqui; nenhum offset fica sem dono. O layout e os enums de estrutura
 (ordem dos requisitos, id de efeito, bits de `pos`, `extra` como índice e nome vencedor do servidor)
-estão provados nas §2.6, §2.7 e §2.9. O que resta em `LCLI-06` é a **política de curadoria** de
-`grade`, `unique` e `extra`, não a existência ou a posição do campo.
+estão provados nas §2.6, §2.7 e §2.9. A **política de curadoria** de `grade`, `unique` e nome vencedor
+está fechada em §2.9, §3.4 e §4; `LCLI-06` fecha em 2026-12-03. O resíduo é só o que o legado não lê
+(`unique` 145…148, blocos altos de `extra`, cauda), preservado como `H` e sem valor semeado.
 
 ## 1. Como a medição foi feita
 
@@ -87,7 +88,7 @@ O charset é CP-1252, provado por três sinais: acentos aparecem como **um** byt
 `Guardião_da_Cidade`.
 
 A repetição de nome (888 slots) é dado, não defeito: o mesmo nome aparece em variantes de slot. A
-curadoria precisa decidir a chave antes de semear — `LCLI-06`.
+chave do seed é `item_index`, não o nome: 488 nomes se repetem em 1.367 slots e nenhum é deduplicado.
 
 ### 2.5 Índices de malha, textura e efeito visual (`@64`…`@69`)
 
@@ -197,14 +198,16 @@ assume `0, 8, 9, 10, 11, 13, 14, 15`, e itens equipáveis (os mesmos de `pos ≠
 `1.356…1.359`, `1.365…1.368`, `1.506…1.509`, `1.515…1.518`, `1.656…1.659`, `1.665…1.668`,
 `1.710…1.713`, `2.171…2.250`, `2.451…2.955` (passo 4), `3.464`, `3.601…3.865` (passo 5). O servidor
 usa `Extra` como **índice de item** no combinador (`_MSG_CombineItem.cpp:87`), então o campo não é um
-conjunto de flags; a semântica completa dos blocos e do byte alto segue aberta (`LCLI-06`).
+conjunto de flags; os blocos e o byte alto continuam opacos e não são semeados (`LCLI-06`, resíduo).
 
 **`grade` (`@138`)** — 24 valores: `0` (1.883), `1` (249), `2` (220), `3` (260), `4` (107), `5`
 (114), `6` (114), `7` (122), `8` (114), `9` e `10` e `12` (1 cada), `16`…`26` (3, 3, 7, 3, 1, 1, 5,
 1, 1, 1, 3). `grade` **não** é o mesmo enum de `EF_GRADE0…5` (`ItemEffect.h`: 100…105) nem o refino
-de `EF_GRADE`; o servidor usa `Grade == 5…8` para item ancient (`CMob.cpp`), mas o mapeamento
-`N/M/A/Le` que a curadoria pede não está no arquivo e segue **aberto** em `LCLI-06`. Não invente
-nome de raridade para esses inteiros.
+de `EF_GRADE`; o servidor usa `Grade == 5…8` para os bônus de equipamento (`CMob.cpp:831-840`),
+enquanto `STRUCT_ITEMLIST.Grade` nomeia `1 = Normal`, `2 = Mistico`, `3 = Arcano` e `4 = Le`
+(`Basedef.h:1185`). `0` é sem grau; `9+` (32 linhas no seed) não tem nome nem consumo no legado e fica
+como inteiro opaco, sem rótulo de raridade. O slot 1.712 é anomalia do binário; o catálogo canônico
+traz `0` e o seed grava `0`.
 
 ### 2.10 Cobertura e anomalias
 
@@ -218,7 +221,8 @@ nome de raridade para esses inteiros.
 
 Anomalia única: o slot **1.712** (`Escudo_do_Guardião`) tem `grade = 1.711` (`0x06AF`), valor fora do
 domínio de todos os outros 3.215 itens; é o único registro com `@139 ≠ 0` (`0x06`). Registrado como
-dado do cliente, não corrigido.
+dado do cliente, não corrigido. O catálogo canônico/`itemlist.csv` traz `grade = 0` para 1.712; o seed
+grava o valor do catálogo (`0017`, linha 1.474) e não o 1.711 do binário.
 
 ## 3. `Itemname.bin`
 
@@ -263,8 +267,8 @@ São dado real do cliente, não erro de leitura. Padrões medidos:
 O restante (24) é renomeação pontual do mesmo item (`Cosmo_Energia_=_200` × `Moeda_WYD(200)`,
 `Traje_Mont:_Tigre_Branco` × `Tigre_Branco`, `NONAME` × vazio, `Sem_Nome` × vazio). O **servidor** lê
 o nome do `ItemList` (`STRUCT_ITEMLIST.Name`, `Basedef.h:1162`); o `Itemname` é o nome secundário do
-cliente. A política de qual nome vence no seed é de curadoria e segue aberta (`LCLI-06`), mas a
-precedência técnica do servidor está provada: `ItemList` é a fonte do motor.
+cliente. A política de seed está fechada (`LCLI-06`, 2026-12-03): vence `ItemList.Name`; a chave é
+`item_index`, o nome não é único e `Itemname` não é lido pelo servidor.
 
 ## 4. O que está provado e o que não está
 
@@ -276,10 +280,10 @@ byte; todos os offsets, tipos, tamanhos e domínios de valor das §2.3–§2.9; 
 `EF_*` (`ItemEffect.h:1`); `pos` como máscara de slots (`EF_POS`, `Basedef.cpp:1580`); `extra` como
 índice no combinador (`_MSG_CombineItem.cpp:87`).
 
-**Não provado (`H`, `LCLI-06` residual):** o mapeamento de `grade` para `N/M/A/Le`; a semântica dos
-`unique id` altos (145…148) e dos blocos de `extra`; o papel dos 4 bytes de cauda do `ItemList`; e a
-política de qual nome vence quando `ItemList` e `Itemname` divergem. Nada disso muda o layout nem os
-campos: é regra de curadoria, e fica aberto em vez de receber valor inventado.
+**Não usado no seed (`H`, resíduo de `LCLI-06`):** a semântica dos `unique id` altos (145…148), dos
+blocos de `extra` e o papel dos 4 bytes de cauda do `ItemList`. Nada disso muda o layout nem os campos;
+o seed não grava `unique` nem `extra`, e `grade` segue a política da §2.9. `LCLI-06` fecha em
+2026-12-03 para a decisão de seed, com o resíduo nomeado em vez de receber valor inventado.
 
 ## 5. Como reproduzir
 

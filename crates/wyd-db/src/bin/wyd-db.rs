@@ -9,6 +9,9 @@ use std::path::{Path, PathBuf};
 use std::process::ExitCode;
 use std::str::FromStr;
 use wyd_db::dsn::Dsn;
+use wyd_db::migrate::adapter::fs::FsSource;
+use wyd_db::migrate::adapter::pg::PgAdapter;
+use wyd_db::migrate::config::MigrateConfig;
 use wyd_db::provision::adapter::PgProvisionAdapter;
 use wyd_db::provision::{render, run, Command, Drift, DriftKind, ProvisionError, Report, Step};
 
@@ -16,10 +19,12 @@ const USO: &str = "\
 uso:
   wyd-db provision render [--check] [--file <caminho>]
   wyd-db provision plan|apply|check
+  wyd-db migrate up|down
 
   render        imprime o conteúdo de db/roles.sql
   --check       compara com --file (padrão: db/roles.sql); divergência sai 3
-  plan|apply|check  exigem WYD_PROVISION_DSN; drift sai 4";
+  plan|apply|check  exigem WYD_PROVISION_DSN; drift sai 4
+  migrate up|down  exigem WYD_MIGRATE_DSN e WYD_MIGRATIONS_DIR";
 
 const DSN_ENV: &str = "WYD_PROVISION_DSN";
 
@@ -39,6 +44,9 @@ async fn executar(args: &[String]) -> Result<u8, (String, u8)> {
     if args.len() == 1 && matches!(args[0].as_str(), "help" | "--help" | "-h") {
         println!("{USO}");
         return Ok(0);
+    }
+    if args.first().map(String::as_str) == Some("migrate") {
+        return migrar(&args[1..]).await;
     }
     let (comando, opcoes) = interpretar(args)?;
     match comando.as_str() {
@@ -115,6 +123,54 @@ fn comparar(texto: &str, caminho: &Path) -> Result<u8, (String, u8)> {
             Ok(3)
         }
         Err(erro) => Err((format!("não leu {}: {erro}", caminho.display()), 2)),
+    }
+}
+
+/// Aplica ou reverte a série com o runner real (ledger + advisory lock).
+///
+/// `WYD_MIGRATE_ALLOW_SUPERUSER=1` é o opt-out explícito do preflight de papel, usado só
+/// no bootstrap de dev, em que a DSN é o superusuário do container descartável.
+async fn migrar(args: &[String]) -> Result<u8, (String, u8)> {
+    let acao = match args {
+        [acao] if acao == "up" || acao == "down" => acao.as_str(),
+        _ => return Err((format!("uso: wyd-db migrate up|down\n{USO}"), 2)),
+    };
+    let cru = std::env::var("WYD_MIGRATE_DSN").map_err(|_| {
+        (
+            "variável de ambiente ausente: WYD_MIGRATE_DSN".to_owned(),
+            2,
+        )
+    })?;
+    let dsn = Dsn::from_str(&cru).map_err(|erro| (format!("DSN inválida: {erro}"), 2))?;
+    let dir = std::env::var("WYD_MIGRATIONS_DIR").unwrap_or_else(|_| "migrations".to_owned());
+    let mut config = MigrateConfig::new(dsn, PathBuf::from(dir));
+    if std::env::var("WYD_MIGRATE_ALLOW_SUPERUSER").as_deref() == Ok("1") {
+        config = config.with_allow_superuser(true);
+    }
+    let adapter = PgAdapter::from_config(&config)
+        .await
+        .map_err(|erro| (format!("conexão: {erro}"), 2))?;
+    let fonte = FsSource::new(config.dir().to_path_buf());
+    let comando = if acao == "up" {
+        wyd_db::migrate::Command::Apply { dry_run: false }
+    } else {
+        wyd_db::migrate::Command::Down {
+            to: wyd_db::migrate::DownTo::Empty,
+        }
+    };
+    let resultado = wyd_db::migrate::run(comando, &adapter, &fonte).await;
+    adapter.close().await;
+    match resultado {
+        Ok(relatorio) => {
+            println!(
+                "migrate: {} aplicada(s), {} pulada(s), {} pendente(s)",
+                relatorio.applied.len(),
+                relatorio.skipped,
+                relatorio.pending
+            );
+            Ok(0)
+        }
+        Err(erro) => Err((format!("migrate: {erro}"), 2)),
     }
 }
 

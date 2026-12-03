@@ -1,0 +1,46 @@
+{
+  "id": "header_only",
+  "origin": "generated",
+  "warning": "bytes sintéticos para teste de codec; NÃO são captura de rede",
+  "builtBy": "node tools/client/captura.mjs --gen",
+  "algorithm": "mesmas regras de crates/wyd-protocol/src/obfuscation.rs",
+  "header": {
+    "size": 12,
+    "type": 819,
+    "typeHex": "0x0333",
+    "connId": 1,
+    "tick": 1005,
+    "keyword": 5,
+    "checksum": 204,
+    "checksumHex": "0xcc"
+  },
+  "fields": [],
+  "wireBytes": [
+    12,
+    0,
+    5,
+    204,
+    45,
+    231,
+    133,
+    253,
+    249,
+    244,
+    116,
+    252
+  ],
+  "payloadBytes": [
+    12,
+    0,
+    5,
+    0,
+    51,
+    3,
+    1,
+    0,
+    237,
+    3,
+    0,
+    0
+  ]
+}

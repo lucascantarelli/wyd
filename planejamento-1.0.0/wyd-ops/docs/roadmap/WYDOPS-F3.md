@@ -27,8 +27,8 @@ Prometheus, Loki, métricas, logs de metadados
 
 ## DoD
 
-- [ ] métricas presentes.
-- [ ] log sem payload/PII.
+- [x] métricas presentes — `GET /metrics` responde 200 com `wyd_server_uptime_seconds`, `wyd_server_channels_published`, `wyd_status_requests_total` e `wyd_status_health_failures_total`; teste HTTP em `crates/wyd-server/src/metrics/mod.rs`.
+- [x] log sem payload/PII — `observability::redigir_linha` redige `payload`, `body`, `senha`, `password`, `pin`, `token`, `authorization` e `cookie`; testes unitários no módulo.
 
 ## Fora de escopo
 
@@ -53,3 +53,10 @@ A lista fechada e a distinção entre skill em disco e cloud estão em
 ## Evidência ao fechar
 
 Saída do comando do DoD no PR, com a fatia F3 concluída em `docs/roadmap/roadmap.md`.
+
+## Evidência de execução (2026-12-03)
+
+- `cargo test --manifest-path crates/wyd-server/Cargo.toml` — 10 testes verdes, incluindo HTTP de `/metrics` e redação de log.
+- `GET http://127.0.0.1:19898/metrics` — `HTTP/1.1 200 OK`, `Content-Type: text/plain; version=0.0.4`, quatro métricas do processo.
+- `docker compose --profile stack --profile monitoring -f docker-compose.yml -f docker-compose.override.yml -f docker-compose.dev.yml -f docker-compose.monitoring.yml config` — exit 0; alvos `server-canal-1:9898` e `server-canal-2:9899`.
+- Stack em `docker-compose.monitoring.yml` (Prometheus, Loki, Alloy e Grafana); o contrato em `crates/wyd-server/tests/monitoramento.rs` liga cada regra a uma métrica publicada e cada alvo ao Compose.

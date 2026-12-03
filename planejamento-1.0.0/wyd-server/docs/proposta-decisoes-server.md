@@ -12,8 +12,8 @@
 **Estado:** proposto (2026-11-23). **Cinco perguntas respondidas em 2026-11-23**: `Q-SRV-1`–`Q-SRV-4`
 na opção A e `Q-SRV-5` na opção C, com quarentena do servidor legado. O encerramento já é exigido
 pelo gate (`SIGTERM` drena e persiste) e o sinal/tempo pertence ao ambiente, não a uma pergunta de
-desenho. Nada foi aceito editorialmente. Não há código, endpoint nem teste; qualquer número de canais
-é decisão, não medição.
+desenho. Nada foi aceito editorialmente. O ECAP, o peer de A1 e a CLI existem desde 2026-12-03, com
+testes; a captura real não foi executada. Qualquer número de canais é decisão, não medição.
 
 ## 1. Fronteira
 
@@ -30,9 +30,9 @@ SQL (`wyd-db`), deploy (`wyd-ops`).
 | Fato | Medição | Fonte |
 |---|---|---|
 | lacunas do sistema | **0 abertas, 0 propostas, 5 fechadas** | `lacunas.md` §1 |
-| arquivos de código | **0** em 2026-11-23; **14** em 2026-11-29 (esqueleto com `/health` e `/ready`, sem `EPROD`/`ECAP`) | `wyd-server-1.0.0.md` §4 |
-| endpoints implementados | **0** | idem |
-| endpoint de captura | **especificado, não implementado** | `docs/specs/endpoint-de-captura.md` |
+| arquivos de código | **19 fontes + 4 testes** em 2026-12-03 (ECAP, peer A1, `/health`, `/ready`, `/serv00.htm` e sonda UDP; `EPROD` não implementado) | medido em `crates/wyd-server/`, 2026-12-03 |
+| endpoints implementados | **ECAP (`wyd-capture-endpoint`) e peer A1 (`wyd-peer-a1`)**; `EPROD` não | idem |
+| endpoint de captura | **implementado; captura real pendente** | `docs/specs/endpoint-de-captura.md` §9.2 |
 | peer de A1 | **decidido em C, condição reprovada**: A1 depende de A (`LSRV-05`, 2026-11-23) | §4 `Q-SRV-5`; spec §9.1 |
 | canais abertos | **0** | idem |
 | controle administrativo | **decidido** (`LAC-ADM-03`) | `wyd-server-1.0.0.md` §3 S1/S2 |
@@ -48,9 +48,10 @@ SQL (`wyd-db`), deploy (`wyd-ops`).
 | métricas | `/metrics` Prometheus, coleta `wyd-ops` | `LAC-POR-06`; X10 | idem |
 | mapa canal → URL | `WYD_SERVER_CONTROL_URLS` | `LAC-ADM-03` §3.3 | idem |
 
-**Especificado, não implementado:** o endpoint de captura `ECAP` em loopback, separado de `EPROD`, está
-em [`specs/endpoint-de-captura.md`](specs/endpoint-de-captura.md); o peer de A1 foi decidido em
-`Q-SRV-5`, mas o `ECAP` e a CLI continuam sem código.
+**Implementado em 2026-12-03:** o endpoint de captura `ECAP` em loopback, separado de `EPROD`, está
+em [`specs/endpoint-de-captura.md`](specs/endpoint-de-captura.md) §9.2; o peer de A1 foi decidido em
+`Q-SRV-5` e implementado como `wyd-peer-a1`; o `ECAP` e a CLI existem. A captura real com o cliente 7662
+e a segunda leitura continuam pendentes.
 
 ## 4. Decisões
 

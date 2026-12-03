@@ -642,7 +642,7 @@ fn porta_livre() -> u16 {
 
 fn subir(endereco: &str) -> Processo {
     let filho = Command::new(env!("CARGO_BIN_EXE_wyd-admin"))
-        .env("WYD_ADMIN_BIND", endereco)
+        .env("WYD_GATEWAY_BIND", endereco)
         .env("WYD_DB_URL_ADMIN", url_runtime())
         .stdout(Stdio::null())
         .stderr(Stdio::null())

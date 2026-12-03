@@ -76,6 +76,7 @@ RAIZ_ARQUIVOS = {
     "Makefile",
     "README.md",
     "docker-compose.dev.yml",
+    "docker-compose.monitoring.yml",
     "docker-compose.override.yml",
     "docker-compose.yml",
     "rust-toolchain.toml",
@@ -96,6 +97,7 @@ DOCKERFILES = {
     "wyd-ops/wyd-server.Dockerfile",
     "wyd-ops/wyd-admin.Dockerfile",
     "wyd-ops/wyd-portal.Dockerfile",
+    "wyd-ops/wyd-db.Dockerfile",
 }
 PORTAL_MODULOS = {
     "admin",

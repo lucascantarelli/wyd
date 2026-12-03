@@ -27,8 +27,9 @@ máquina, cliente e artefato anexados.
 
 **Disciplina de captura que vale aqui:** `LCLI-03` (o operador é nomeado na ficha e a segunda
 leitura é de outra pessoa, o QA designado — nunca quem capturou) e `LCLI-04` (a ferramenta nova de
-captura em `wyd-client/tools/` **ainda não existe**; até ela existir, a captura é manual e o harness
-do legado serve só como referência operacional). Esta captura é **pré-login**: não abre conta, não
+captura em `wyd-client/tools/` **existe desde 2026-12-03**: `wyd-captura start|mark|status|stop|abort|restore|verify`;
+o passo a passo manual abaixo continua como procedimento de evidência e o harness do legado serve só
+como referência operacional). Esta captura é **pré-login**: não abre conta, não
 digita senha e não grava sessão de jogador.
 
 ## 2. O que o legado mapeia (hipótese, com a fonte lida)

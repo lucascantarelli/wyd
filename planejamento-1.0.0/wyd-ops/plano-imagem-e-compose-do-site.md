@@ -26,9 +26,8 @@ reproduzível — `docker compose up` não subia nada.
    `develop` e `latest` em `develop`; no release 1.0.0 a política migra para `main`.
 3. **O Compose consome a imagem publicada.** O serviço `docs` no arquivo base não tem `build:`; o
    build da árvore é explícito em `docker-compose.dev.yml`.
-4. **Buildx oficial.** Login e cache usam `docker/setup-buildx-action` e `docker/build-push-action`,
-   oficiais e pinados por commit, com cache `type=gha` e atestados de provenance/SBOM no push; login
-   usa `GITHUB_TOKEN` em `run:`.
+4. **Buildx oficial.** Login e cache usam as actions oficiais de setup do Buildx e de build-push, pinadas por commit, com cache `type=gha` e atestados de provenance/SBOM no push; login usa `GITHUB_TOKEN` em `run:`.
+   (A citação anterior trazia os nomes das actions como se fossem caminhos deste repositório; não são — as actions vivem no GitHub, não na árvore.)
 5. **O servidor é o do Python**, `http.server`, sem nginx: o site é estático e não precisa de mais
    uma peça para manter.
 6. **O caminho padrão consome a imagem publicada; o build da árvore é explícito.** O Compose base
@@ -64,7 +63,7 @@ reproduzível — `docker compose up` não subia nada.
 |---|---|
 | `wyd-ops/wyd-docs.Dockerfile` | estágio `gate` instala dependências e copia fontes; `build` deriva de `gate` e executa `wyd-ops docs build` (montagem em `build.py` + MkDocs); runtime só com `site/` e `python -m http.server` |
 | `docker-compose.yml` | serviço `docs`: porta `${WYD_DOCS_PORT:-8000}`, imagem `${WYD_DOCS_TAG:-latest}` — o que o CI publica —, sem `build:`; porta só em loopback |
-| `docker-compose.override.yml` | carregado automaticamente; traz **só** o `gate` sob perfil `gate`, que roda os três passos uma vez no estágio `gate` do Dockerfile, e o `db` de teste com `postgres:17` por digest. Não toca `docs` |
+| `docker-compose.override.yml` | carregado automaticamente; traz o `gate` sob perfil `gate`, que roda os três passos uma vez no estágio `gate` do Dockerfile, o `db` de desenvolvimento com volume nomeado e o `db-test` descartável (`tmpfs`) para os alvos de sistema. Não toca `docs` |
 | `docker-compose.dev.yml` | **opt-in** (`-f`), não mesclado automaticamente: `docs` com tag `:dev`, `pull_policy: build`, `build:` com contexto/Dockerfile e `restart: "no"`; a porta vem do base |
 | `.dockerignore` | mantém fora do contexto `.git`, `deprecated/`, `wyd-client/` (567 MB), `**/site`, `**/.build`, `.venv`, `.env` |
 | job `imagem-docs` de `.github/workflows/ci.yml` | Buildx com cache GHA, fumaça HTTP 200, push no GHCR (só `develop`) e provenance/SBOM no push |

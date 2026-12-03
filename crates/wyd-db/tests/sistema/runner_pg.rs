@@ -4,10 +4,11 @@
 //! (`Q-ALVO-1` = A1, `Q-ALVO-2` = B1, `Q-ALVO-3` = papel de teste, decididas em 2026-11-25) e
 //! `tests/specs/capacidades.md` (`CAP-37`, `RNF-DB-002`).
 //!
-//! A série real ainda não é contígua (faltam `0016`, `0017`, `0018`, `0020`, `0023` e `0027`), então o
-//! alvo aplica uma **fixture contígua** de quatro arquivos. O que ele prova não depende de qual série
-//! roda: ledger real, transação por arquivo, `search_path = ''`, drift e o advisory lock em duas
-//! sessões. A série materializada continua provada por `tests/sistema/reversibilidade_pg.rs`.
+//! A série real já é contígua desde 2026-12-03 (35 arquivos); o alvo continua aplicando uma
+//! **fixture contígua** de quatro arquivos para isolar a porta do conteúdo da série. O que ele prova
+//! não depende de qual série roda: ledger real, transação por arquivo, `search_path = ''`, drift e o
+//! advisory lock em duas sessões. A série materializada é provada por
+//! `tests/sistema/reversibilidade_pg.rs`.
 //!
 //! O banco vem de `WYD_DB_TEST_URL`, com TCP em loopback e o papel `wyd_migrator` com `LOGIN` — o
 //! preflight do runner recusa outro papel. Sem a variável o alvo **falha**, não se ignora.

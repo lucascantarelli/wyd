@@ -5,9 +5,10 @@
 > (`Q-PRT-1`) na mesma data. Em 2026-11-23 o dono assumiu a segunda leitura (`LCLI-03`) e a
 > responsabilidade nominal por direitos (`LCLI-05`), com distribuição congelada. `LCLI-02`, `LCLI-03` e
 > `LCLI-05` foram **aprovados em 2026-11-25** (decididos, opção A de cada bloco); execução/evidência seguem pendentes.
-> `LCLI-07` fechou em 2026-12-03 com a `STRUCT_INITITEM` e o `CreateItem` do servidor; `LCLI-06` teve a
-> ordem dos requisitos, o id de efeito, os bits de `pos` e o `extra` provados, e mantém só a política de
-> `grade`, `unique`/`extra` e nome vencedor.
+> `LCLI-07` fechou em 2026-12-03 com a `STRUCT_INITITEM` e o `CreateItem` do servidor. `LCLI-06` também
+> fechou em 2026-12-03: a política de `grade`/`unique`/nome vencedor está provada no legado e aplicada
+> ao seed `0017`; o resíduo (`unique` 145…148 e blocos de `extra`) fica nomeado como opaco, sem valor
+> semeado.
 
 ## 0. Como ler
 
@@ -19,10 +20,10 @@ sistema aprova. Lacuna de outro sistema que este consome é citada pelo ID de or
 
 | Grupo | Lacunas | Bloqueadas | Fechadas |
 |---|---:|---:|---:|
-| Medição do cliente | 4 | 2 | 2 |
-| Distribuição | 2 | 0 | 2 |
+| Medição do cliente | 4 | 0 | 4 |
+| Distribuição | 2 | 1 | 1 |
 | Processo | 1 | 1 | 0 |
-| **Total** | **7** | **3** | **4** |
+| **Total** | **7** | **2** | **5** |
 
 ## 2. Lacunas
 
@@ -33,7 +34,7 @@ sistema aprova. Lacuna de outro sistema que este consome é citada pelo ID de or
 | `LCLI-03` | Onde mora o registro de captura — ficha, data e quem aprova a segunda leitura? | o processo de `LPRT-10` e o QA já estão fixados; falta a primeira ficha assinada com o nome do operador | Lucas Cantarelli (dono do produto), QA designado; `wyd-protocol` suplente | **bloqueada como evidência** (2026-11-25, decisão aprovada pelo dono: Lucas Cantarelli assina a segunda leitura e não é o operador; o nome do operador entra na ficha; falta a primeira ficha assinada) |
 | `LCLI-04` | Qual ferramenta faz a captura, onde ela mora, quem responde por ela e como impede gravar dado de jogador? | captura sem ferramenta e fronteira aprovadas vira script solto ou grava dado pessoal; `AGENTS.md` §5, item 6 proíbe executável em `planejamento-1.0.0/` | dono de `wyd-client`; `wyd-protocol` valida o golden; QA revisa | fechada (opção A em 2026-11-23; D3–D6 decididos; CLI, adaptador `serverlist-7662` e `restore` implementados em 2026-12-03 em `wyd-client/tools/src/adapters.rs`) |
 | `LCLI-05` | Que conteúdo do cliente e marcas pode ser copiado, modificado, publicado ou redistribuído, e que evidência autoriza cada uso? | presença de arquivo local não comprova direito; sem escopo e autorização verificáveis, patch/release/site podem incluir material não liberado | Lucas Cantarelli (dono do produto), responsável nominal por direitos, com revisão jurídica; `wyd-client` inventaria; `wyd-launcher`/`wyd-ops` aplicam | **bloqueada como evidência** (2026-11-25, decisão aprovada pelo dono: responsável nominal; distribuição congelada; `Q-IP-1`/`Q-IP-2` aprovados; falta a evidência do titular e a execução de `LCLI-02`) |
-| `LCLI-06` | Qual é o significado dos enums do `ItemList` (id de efeito, bits de `pos`, `unique id`, `extra`, `grade`, ordem dos quatro requisitos) e qual nome vence quando `ItemList` e `Itemname` divergem? | o layout e os domínios estão provados, mas a curadoria do seed `0017` não pode escolher `grade`/`unique`/`extra` nem o nome vencedor sem a política | frente `wyd-client` + curadoria do `wyd-db` | **bloqueada como evidência** (2026-12-03: id de efeito `0`/`1…127`, ordem `Lvl/Str/Int/Dex/Con`, bits de `pos` e `extra` como índice provados em `docs/specs/formato-itemlist-e-itemname.md` §2.6–§2.9; restam o mapeamento `grade` → `N/M/A/Le`, os `unique` altos, a semântica completa de `extra` e a política de nome) |
+| `LCLI-06` | Qual é o significado dos enums do `ItemList` (id de efeito, bits de `pos`, `unique id`, `extra`, `grade`, ordem dos quatro requisitos) e qual nome vence quando `ItemList` e `Itemname` divergem? | o layout e os domínios estão provados; a política residual decidia o seed `0017` | frente `wyd-client` + curadoria do `wyd-db` | **fechada (2026-12-03)** — `grade` copia `STRUCT_ITEMLIST.Grade` (`Basedef.h:1185`): `1=Normal`, `2=Mistico`, `3=Arcano`, `4=Le`; `5..8` são o bloco de bônus de equipamento (`CMob.cpp:831-840`), `0` é sem grau e `9+` não tem nome/consumo no legado (fica inteiro opaco). `unique` é `nUnique`, código de comportamento: `41..50` condiciona `EF_DAMAGEADD`/`EF_MAGICADD` (`Basedef.cpp:1548`, `:1701`), `41..49` com `Extra > 0` é extração (`GetFunc.cpp:94`), `42/43/46/48` são armas (`Basedef.cpp:3254-3267`), `44/47` têm exceção de slot (`Server.cpp:1908`, `:2107`) e `5..40` identificam famílias de armadura (`_MSG_UseItem.cpp:1117`); `145..148` não têm leitura no servidor e ficam opacos. Nome vence por `ItemList.Name` (`Basedef.cpp:5741`), não por `Itemname` (o servidor não lê `Itemname`); nome não é chave (488 nomes repetidos em 1.367 slots). O seed `0017` registra a política no cabeçalho e não inventa coluna `unique`/`extra`. Evidência: `docs/specs/formato-itemlist-e-itemname.md` §2.9, §3.4 e §4. |
 | `LCLI-07` | Qual é o papel de cada coluna do `InitItem.bin` e o que o enum de valor 0…3 nomeia? | a estrutura, a codificação e a correspondência com os outros arquivos do cliente estão provadas; sem o rótulo do servidor a curadoria não pode nomear coluna nem ligar a linha a personagem, inventário ou mapa | frente `wyd-client` + curadoria do `wyd-db` | **fechada (2026-12-03)** — `STRUCT_INITITEM` (`Basedef.h:1188`) declara `PosX`, `PosY`, `ItemIndex`, `Rotate`; `CreateItem(PosX, PosY, &Item, Rotate, 1)` (`TMSrv/Server.cpp:7961`) cria item de chão. `c0`/`c1` são coordenadas, não índices (a leitura anterior era coincidência de faixa); `c2` é o item; `c3` é a rotação. O ângulo exato de `Rotate` `0…3` fica aberto como detalhe visual, sem bloquear o seed. Evidência em `docs/specs/formato-inititem.md` §5–§6. |
 
 ### 2.1 `LCLI-04` — decisão da ferramenta e pendências de execução (2026-11-23)
@@ -66,7 +67,7 @@ segue `LPRT-10` e nunca grava bruto com dados de jogador no repositório.
 | D6 | **decidido em 2026-11-23:** segunda leitura por **QA ou dono do `wyd-protocol`, nunca quem capturou**; a pessoa é nomeada em `LCLI-03` e assina a ficha | QA + arquitetura; registrar junto de `LCLI-03` |
 
 **A1 autorizada em 2026-11-23 (resposta A).** O dono autorizou implementar o peer da opção A com handshake
-mínimo local, o `ECAP` e a CLI, e executar a captura A1. A CLI ainda não existe; a captura não foi
+mínimo local, o `ECAP` e a CLI, e executar a captura A1. A CLI existe desde 2026-12-03; a captura real não foi
 executada. `LPRT-03` continua bloqueada até a segunda leitura; `LPRT-06` continua dependente das capturas
 B/C e do seed sintético. Nenhuma lacuna deste sistema fecha com a autorização.
 

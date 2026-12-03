@@ -1,0 +1,22 @@
+# Regras de alerta da stack de desenvolvimento.
+#
+# `up` é do Prometheus; `wyd_server_uptime_seconds` é publicado pelo processo.
+# Nenhuma regra inventa métrica de motor que ainda não existe.
+
+groups:
+  - name: wyd-server
+    rules:
+      - alert: WydServidorForaDoAr
+        expr: up{job="wyd-server"} == 0
+        for: 5m
+        labels:
+          severity: critical
+        annotations:
+          summary: "scrape do /metrics do wyd-server falhando"
+
+      - alert: WydServidorSemUptime
+        expr: wyd_server_uptime_seconds < 0
+        labels:
+          severity: warning
+        annotations:
+          summary: "uptime do wyd-server voltou negativo (relógio ou processo inconsistente)"

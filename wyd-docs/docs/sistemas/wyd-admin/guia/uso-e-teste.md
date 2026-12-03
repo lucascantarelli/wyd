@@ -2,7 +2,7 @@
 > Público: Desenvolvedor do `wyd-admin`, QA e revisor
 > Dono: equipe do wyd-admin
 > Base: `crates/wyd-admin/` (medido em 2026-12-01); [contrato C4](../arquitetura/contrato-c4.md); `plano-de-testes.md`
-> Revisado em: 2026-12-01
+> Revisado em: 2026-12-03
 
 **Estado:** proposto (2026-11-30; rotas de negócio medidas em 2026-12-01; log e cobertura em
 2026-12-01). O crate já tem pool, transação, autenticação de serviço, idempotência, as oito ações do
@@ -17,7 +17,7 @@ WYD_DB_URL_ADMIN='postgres://wyd_admin:test@127.0.0.1:5432/wyd' \
   WYD_SERVER_CONTROL_TOKEN='segredo-do-elo' \
   cargo run --manifest-path crates/wyd-admin/Cargo.toml            # sobe em 127.0.0.1:7600
 WYD_DB_URL_ADMIN='postgres://wyd_admin:test@127.0.0.1:5432/wyd' \
-  WYD_ADMIN_BIND=127.0.0.1:7610 cargo run --manifest-path crates/wyd-admin/Cargo.toml
+  WYD_GATEWAY_BIND=127.0.0.1:7610 cargo run --manifest-path crates/wyd-admin/Cargo.toml
 cargo run --manifest-path crates/wyd-admin/Cargo.toml -- --health  # sonda e sai com 0/1
 ```
 
@@ -48,6 +48,12 @@ O kick e o broadcast precisam do elo com o `wyd-server`: `WYD_SERVER_CONTROL_URL
 elo. Sem destinos configurados, as duas rotas respondem `503 ADM_SERVER_UNAVAILABLE` sem escrita. A
 URL malformada é fatal na subida; o teste unitário do cliente sobe um servidor HTTP local e prova
 corpo, `Authorization` e soma de `delivered_to`.
+
+No Compose de desenvolvimento o `gateway` recebe
+`WYD_SERVER_CONTROL_URLS=1:1=http://server-canal-1:7101/internal/v1/control,1:2=http://server-canal-2:7102/internal/v1/control`
+e o token local. **Isso ainda não torna kick/broadcast funcionais:** o endpoint de controle do
+`wyd-server` não existe, então a chamada real responde `503`; a lacuna está registrada em
+[`wyd-server` — visão geral](../../wyd-server/index.md) e em `crates/wyd-server/src/control/mod.rs`.
 
 ## 2. Chamar uma rota
 
@@ -112,7 +118,9 @@ O checklist de componentes (quem chama quem, o que não pode violar) está em
 
 - **Kick e broadcast contra um processo real do `wyd-server`:** o endpoint de controle é obrigação do
   plano daquele sistema e ainda não existe; o elo do admin está implementado contra a decisão
-  `LAC-ADM-03` e provado com dublê e com um servidor HTTP local.
+  `LAC-ADM-03` e provado com dublê e com um servidor HTTP local. O Compose dev já tem as URLs e o
+  token, mas um `POST /internal/v1/control` no canal recebe `405`; o gateway devolve `503` e não há
+  prova ponta a ponta de entrega.
 - **Coleta do log por um agregador:** o evento sai no `stdout`; o envio para um coletor externo é
   operação do `wyd-ops` e ainda não tem destino configurado. A cobertura, ao contrário, já é medida no
   CI pelo job `coverage-admin` (87,78% de linha em 2026-12-01).

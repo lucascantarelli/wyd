@@ -1,7 +1,9 @@
 # Plano da série de migrations 1.0.0 — do zero
 
-> **Estado: proposta.** Nenhum arquivo de migration novo foi escrito. A série atual
-> (`crates/wyd-db/migrations/`, 53 arquivos, 87 tabelas) continua intacta e é a que roda hoje.
+> **Estado: série materializada e aplicada.** Os 35 arquivos estão em `crates/wyd-db/migrations/`
+> e a cadeia aplica do zero em PostgreSQL 17 (35 aplicadas, 109 tabelas, `down` volta a zero). A série
+> herdada (`crates/wyd-db/migrations/`, 53 arquivos, 87 tabelas) continua sendo a que roda hoje até a
+> troca; `SCHEMA_VERSION` ainda é `53`.
 >
 > **Assina:** `padrao-banco.md` (schemas, nomes, tipos, constraints, roles, migrations).
 > **Substitui como fonte da série:** `09-banco-novo-serie-0001.md` (31 arquivos, 66 tabelas novas) e a
@@ -9,12 +11,12 @@
 > o rascunho foi reduzido a histórico de requisitos.
 > **Medido no dia:** 53 migrations, 87 tabelas, 625 colunas, `SCHEMA_VERSION = 53`.
 
-Números deste plano são **planejados**: **35 arquivos e 109 tabelas** — 92 originais mais as 4 do
-adendo `0030`, a do adendo `0031`, a de `ops.idempotency_record` (`M30`) e as 11 do mercado (`M31`),
-ambas decididas em 2026-11-22; o `0032` não cria tabela, só concede `GRANT` ao papel `wyd_admin` (`M27`,
-decidida em 2026-11-21) e o `0035`, que emenda `game.character` com versão e posição
-(`WYDDB-017`, 2026-12-02). O número real sai do catálogo
-depois que a série existir — e **não é meta** (é consequência das decisões).
+Números deste plano são **medidos na série materializada**: **35 arquivos e 109 tabelas** — 92
+originais mais as 4 do adendo `0030`, a do adendo `0031`, a de `ops.idempotency_record` (`M30`) e as
+11 do mercado (`M31`), ambas decididas em 2026-11-22; o `0032` não cria tabela, só concede `GRANT` ao
+papel `wyd_admin` (`M27`, decidida em 2026-11-21) e o `0035`, que emenda `game.character` com versão e
+posição (`WYDDB-017`, 2026-12-02). Aplicação limpa de 2026-12-03: 35 aplicadas, 109 tabelas, 0 ao fim
+do `down`.
 
 ---
 
@@ -395,17 +397,16 @@ linhagem das skills; `0020` recontar templates, NPCs, lojas, níveis, regiões e
 conferir valores de refino, gemas, SANC e composição; `0027` fechar a cadeia de quests do 7662 e o
 calendário de eventos. Enquanto o dado não estiver conferido, o arquivo não é escrito.
 
-**Como os 6 seeds nascem (2026-11-21):** à mão, arquivo por arquivo, a partir do DDL fechado e do dado
-conferido na fonte. Cada linha é escrita e revisada como qualquer outra da série — não há gerador, não
-há saída de script e não há dependência de ferramenta para liberar `0016`–`0027`. O bloqueio é de
-**dado**: enquanto a contagem e o valor não estiverem verificados, a página declara `H` e o arquivo não
-é escrito, porque inventar linha de conteúdo seria pior que a lacuna.
+**Como os 6 seeds nasceram (2026-12-03):** à mão, arquivo por arquivo, a partir do DDL fechado e do
+dado conferido na fonte. Cada linha foi escrita e revisada como qualquer outra da série — não há
+gerador, saída de script ou dependência de ferramenta. O bloqueio de dado foi fechado: os cabeçalhos
+registram hash, comando e contagem, a cadeia limpa aplica os seis e `content_version` fecha em 7. O que
+resta em `migrations-checklist.md` §2 é a página/aceite, não a migration.
 
-**Decisão de 2026-11-23 (dono):** a fonte dos seis seeds é o **cliente 7662 medido**, e cada dataset é
-recontado/curado antes de a linha ser escrita; nenhum valor de 2026-11-08/15 vira verdade sem
-reconferência. Os seis ficam **fora da onda A**, como já permite `Q-M33-6`: a série de 28 migrations
-pode andar, e os seeds continuam `bloqueada` por dado até a curadoria. Isso não é gerador nem licença
-para inventar linha; é prioridade e fonte.
+**Decisão de 2026-11-23 (dono), executada em 2026-12-03:** a fonte dos seis seeds é o **cliente 7662
+medido**, e cada dataset foi recontado/curado antes de a linha ser escrita; nenhum valor de
+2026-11-08/15 virou verdade sem reconferência. Os seis estão na série e aplicam; a página/aceite de
+cada um é o que resta. Isso não foi gerador nem licença para inventar linha; foi prioridade e fonte.
 
 ---
 
@@ -453,15 +454,15 @@ banco de desenvolvimento de quem usa a stack.
 
 | Item | Hoje (série herdada) | Na troca |
 |---|---|---|
-| diretório vivo | `migrations/` (53 arquivos, em `develop`) | `migrations/` (34 arquivos, no commit da troca) |
-| `SCHEMA_VERSION` | `53` | `34` |
+| diretório vivo | `migrations/` (53 arquivos, em `develop`) | `migrations/` (35 arquivos, no commit da troca) |
+| `SCHEMA_VERSION` | `53` | `35` |
 | `make migrations-apply` | série herdada | série nova |
 | catálogo/doc | `public`, 87 tabelas | 4 schemas, 109 tabelas + 2 views |
 | imagem/runner | `WYD_MIGRATIONS_DIR=/migrations` | mesmo caminho, conteúdo novo |
 
 Procedimento da troca, **quando `0001`–`0007` estiverem verdes** (não executar antes): (1) `git tag pre-serie-1.0.0` no
 commit atual; (2) commit só da troca: os 53 saem e os 34 entram na mesma pasta `migrations/`, vindos
-da branch; (3) `SCHEMA_VERSION = 34`; (4) `provision render` + `provision apply` antes das migrations e `make stack-config && make
+da branch; (3) `SCHEMA_VERSION = 35`; (4) `provision render` + `provision apply` antes das migrations e `make stack-config && make
 stack-up` com banco recriado (`down -v` só com pedido explícito); (5) `make migrations-apply`
 (up/down/up), `make banco-catalogo && make banco-verify`; (6) docs na mesma entrega (`modelo-banco.md`,
 `banco-catalogo.md`, `03-progresso.md`, issue no `roadmap-rust/`, `changelog.md`).
@@ -476,7 +477,7 @@ troca não pode vir antes de `0001`–`0007` verdes: a série antiga intacta no 
 
 | Gate | Critério |
 |---|---|
-| estrutura | 34 arquivos contíguos; 0 tabela ao fim do `down` (somando os 4 schemas) |
+| estrutura | 35 arquivos contíguos; 0 tabela ao fim do `down` (somando os 4 schemas) |
 | catálogo | 109 tabelas + 2 views no documento gerado, todas com schema, nota e fonte |
 | tipos | nenhum `serial`, `timestamp`, `money`, `varchar`, `enum` na série |
 | constraints | 100% nomeadas; toda constraint tem teste que a viola e recebe o erro esperado |

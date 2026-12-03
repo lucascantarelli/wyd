@@ -80,16 +80,14 @@ local, `ECAP`, CLI e captura; nenhuma lacuna fecha com a autorização. O que fa
 3. `Q-SRV-5` respondida em 2026-11-23 (C, com quarentena) e a condição **reprovada** na medição: A1
    depende da opção A, com o peer do próprio `wyd-server`; versão e hash do peer legado ficam
    registrados em `docs/specs/endpoint-de-captura.md` §9.1 como evidência do descarte.
-4. Spec do `ECAP` aceita e DoD de §8 executável; `EPROD` continua separado e não implementado. A1 foi
-   autorizada em 2026-11-23; a spec ainda é `proposta` como documento, e a implementação segue o recorte
-   autorizado.
+4. Desenho do `ECAP` fechado e implementação do recorte A1 entregue em 2026-12-03 (ECAP, peer e CLI); `EPROD` continua separado e não implementado. A spec ainda é `proposta` como documento; a captura real e a segunda leitura continuam pendentes.
 5. `RF-SRV` numerados com critério verificável, incluindo `503` sem escrita.
 6. Árvore de `src/` e `tests/` planejada; teste de dois canais isolados.
 7. Plano de encerramento: `SIGTERM` drena e persiste, sem perda silenciosa.
 
 ## 7. Próximas páginas
 `docs/arquitetura/fronteira.md`, `docs/arquitetura/topologia-de-canais.md`,
-`docs/specs/endpoint-de-captura.md` (escrita) e `docs/roadmap/` com DoD e a issue do `ECAP`.
+`docs/specs/endpoint-de-captura.md` (implementação `V`; captura real pendente) e `docs/roadmap/` com DoD e a issue do `ECAP` (ainda não criada).
 O peer de A1 vem da opção A (`Q-SRV-5`): a condição de C foi medida e reprovada em 2026-11-23, com
 versão e hash do legado na ficha de §9.1; falta implementar o peer, o `ECAP` e a CLI.
 

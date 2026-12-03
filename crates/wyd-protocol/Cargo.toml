@@ -1,6 +1,6 @@
-# Estrutura inicial do `wyd-protocol` (2026-11-26): pacotes, opcodes e goldens do fio.
-# Módulos e critérios são do plano do sistema; nenhum comportamento de protocolo existe
-# ainda. Fronteira em `planejamento-1.0.0/wyd-protocol/` (AGENTS.md §5, item 1).
+# Contratos de wire do WYD (CPSock): HEADER, enquadramento, opcodes, codec e
+# payloads. O código e os goldens foram reconstruídos da especificação e do
+# legado `deprecated/crates/wyd-protocol/`, com a origem declarada em `src/lib.rs`.
 [package]
 name = "wyd-protocol"
 version = "0.0.0"
@@ -8,5 +8,18 @@ edition = "2021"
 license = "GPL-2.0-only"
 publish = false
 
+[lib]
+name = "wyd_protocol"
+path = "src/lib.rs"
+
 [lints.rust]
 unsafe_code = "forbid"
+
+# O Cargo não descobre testes em subpastas de `tests/`; estes alvos são explícitos.
+[[test]]
+name = "golden_pacotes"
+path = "tests/golden/pacotes.rs"
+
+[[test]]
+name = "integracao_roundtrip"
+path = "tests/integracao/roundtrip.rs"

@@ -1,0 +1,31 @@
+# Prometheus do WYD — stack de desenvolvimento.
+#
+# Os alvos `server-canal-1:9898` e `server-canal-2:9899` são os `/metrics` dos
+# dois processos de `docker-compose.dev.yml` (`WYD_SERVER_METRICS_BIND`).
+# Só nomes publicados por `crates/wyd-server/src/metrics/` entram nas regras.
+
+global:
+  scrape_interval: 15s
+  evaluation_interval: 15s
+  external_labels:
+    stack: wyd
+
+rule_files:
+  - /etc/prometheus/alerts.yml
+
+scrape_configs:
+  - job_name: prometheus
+    static_configs:
+      - targets: ["localhost:9090"]
+
+  - job_name: wyd-server
+    metrics_path: /metrics
+    static_configs:
+      - targets: ["server-canal-1:9898"]
+        labels:
+          service: wyd-server
+          canal: "1"
+      - targets: ["server-canal-2:9899"]
+        labels:
+          service: wyd-server
+          canal: "2"

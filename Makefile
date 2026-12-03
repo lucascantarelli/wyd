@@ -17,7 +17,7 @@ UV ?= uv
 # para Makefile, CI e pre-commit.
 WYD_OPS := $(UV) run --project wyd-ops wyd-ops
 
-.PHONY: gate gate-fast gate-check layout test-gate prova-testes build fmt lint test docs docs-up docs-down db-up db-down rollback
+.PHONY: gate gate-fast gate-check layout test-gate prova-testes build fmt lint test docs docs-up docs-down db-up db-down db-test stack-up stack-down rollback
 
 gate:
 	docker compose --profile gate run --rm gate
@@ -88,6 +88,17 @@ db-up:
 
 db-down:
 	docker compose --profile db down
+
+# Banco descartável (tmpfs) para os alvos de sistema; não toca no volume do `db`.
+db-test:
+	wyd-ops/scripts/ci/db-schema-local.sh
+
+# Stack completo de desenvolvimento: banco, bootstrap, gateway, portal, canais e docs.
+stack-up:
+	docker compose -f docker-compose.yml -f docker-compose.override.yml -f docker-compose.dev.yml --profile stack up -d --build
+
+stack-down:
+	docker compose -f docker-compose.yml -f docker-compose.override.yml -f docker-compose.dev.yml --profile stack down
 
 rollback:
 	@test -n "$(TAG)" || { echo "uso: make rollback TAG=<sha>"; exit 1; }

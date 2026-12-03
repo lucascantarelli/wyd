@@ -1,0 +1,25 @@
+// Alloy envia logs de metadados do servidor ao Loki.
+// O diretório é montado em `docker-compose.monitoring.yml`; se ainda não houver
+// arquivo, o coletor fica ocioso, sem inventar evento.
+
+logging {
+  level  = "warn"
+  format = "logfmt"
+}
+
+loki.write "default" {
+  endpoint {
+    url = "http://loki:3100/loki/api/v1/push"
+  }
+}
+
+loki.source.file "wyd_server" {
+  targets = [
+    {
+      __path__ = "/var/log/wyd/*.log",
+      job      = "wyd-server",
+      service  = "wyd-server",
+    },
+  ]
+  forward_to = [loki.write.default.receiver]
+}
