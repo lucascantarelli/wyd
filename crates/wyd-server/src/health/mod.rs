@@ -78,11 +78,11 @@ pub fn avaliar(requisicao: &str, pronto: bool, contagens: &[usize]) -> Resposta 
     }
 }
 
-fn atender(mut conexao: TcpStream, pronto: bool) -> std::io::Result<()> {
+fn atender(mut conexao: TcpStream, pronto: bool, contagens: &[usize]) -> std::io::Result<()> {
     let mut leitor = BufReader::new(&conexao);
     let mut linha = String::new();
     leitor.read_line(&mut linha)?;
-    let resposta = avaliar(linha.trim_end(), pronto, &[]);
+    let resposta = avaliar(linha.trim_end(), pronto, contagens);
     conexao.write_all(resposta.para_wire().as_bytes())?;
     conexao.flush()
 }
@@ -90,6 +90,18 @@ fn atender(mut conexao: TcpStream, pronto: bool) -> std::io::Result<()> {
 /// Verdadeiro quando a linha de status HTTP é 200.
 pub fn status_ok(linha: &str) -> bool {
     linha.starts_with("HTTP/1.1 200") || linha.starts_with("HTTP/1.0 200")
+}
+
+/// Endereço que a própria sonda deve procurar quando o bind é de qualquer interface.
+///
+/// O container escuta em `0.0.0.0:7101`, mas o `HEALTHCHECK --health` precisa conectar
+/// em um endereço de destino válido; `0.0.0.0` não é destino. O host publicado continua
+/// sendo o do Compose.
+pub fn alvo_sonda(endereco: &str) -> String {
+    match endereco.rsplit_once(':') {
+        Some(("0.0.0.0", porta)) | Some(("[::]", porta)) => format!("127.0.0.1:{porta}"),
+        _ => endereco.to_string(),
+    }
 }
 
 /// Sonda o próprio processo por TCP — usada pelo `HEALTHCHECK` do container.
@@ -104,13 +116,23 @@ pub fn sondar(endereco: &str) -> std::io::Result<bool> {
 
 /// Escuta `endereco` e atende as sondas até o processo ser encerrado.
 pub fn servir(endereco: &str, pronto: bool) -> std::io::Result<()> {
+    servir_com_contagens(endereco, pronto, Vec::new())
+}
+
+/// Escuta `endereco` publicando `/serv00.htm` com um contador por canal.
+pub fn servir_com_contagens(
+    endereco: &str,
+    pronto: bool,
+    contagens: Vec<usize>,
+) -> std::io::Result<()> {
     let listener = TcpListener::bind(endereco)?;
     for conexao in listener.incoming() {
         match conexao {
             Ok(conexao) => {
+                let contagens = contagens.clone();
                 std::thread::spawn(move || {
                     // Sonda é uma linha e fecha: erro de escrita não derruba o processo.
-                    let _ = atender(conexao, pronto);
+                    let _ = atender(conexao, pronto, &contagens);
                 });
             }
             Err(_) => continue,
@@ -155,5 +177,12 @@ mod testes {
         assert!(wire.starts_with("HTTP/1.1 200 OK\r\n"));
         assert!(wire.contains("Content-Length: 11\r\n"));
         assert!(wire.ends_with("{\"ok\":true}"));
+    }
+
+    #[test]
+    fn sonda_local_troca_bind_de_todas_as_interfaces() {
+        assert_eq!(alvo_sonda("0.0.0.0:7101"), "127.0.0.1:7101");
+        assert_eq!(alvo_sonda("[::]:7102"), "127.0.0.1:7102");
+        assert_eq!(alvo_sonda("127.0.0.2:7102"), "127.0.0.2:7102");
     }
 }

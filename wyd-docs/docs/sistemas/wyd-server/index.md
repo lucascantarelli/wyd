@@ -4,7 +4,7 @@
 > Público: Desenvolvedor novo, arquitetura e operação
 > Dono: equipe do wyd-server
 > Base: `wyd-admin/docs/arquitetura/autenticacao-e-controle.md` §3; `LAC-POR-06`; `docs/specs/endpoint-de-captura.md`
-> Revisado em: 2026-11-25
+> Revisado em: 2026-12-03
 
 **Estado:** proposto (2026-11-22)
 
@@ -29,6 +29,14 @@ O canal de controle foi **decidido em 2026-11-22** (`LAC-ADM-03`, opção A): o 
 `released_at`/`audit_log` **depois** do ack `200` com `{delivered_to}`. Processo fora do ar é `503`
 sem escrita. O endpoint nasce no plano deste sistema — ele ainda não existe.
 
+**Lacuna medida em 2026-12-03:** `crates/wyd-server/src/control/mod.rs` é apenas uma reserva, sem
+handler nem rota. O processo publica somente `GET /health`, `GET /ready` e `GET /serv00.htm`; um
+`POST /internal/v1/control` recebe `405` e o `wyd-admin` o traduz em `503 ADM_SERVER_UNAVAILABLE`.
+O Compose de desenvolvimento já configura `WYD_SERVER_CONTROL_URLS` para os dois canais e o
+`WYD_SERVER_CONTROL_TOKEN`, mas **kick e broadcast reais não podem ser provados** enquanto o endpoint
+não existir. O alvo `kick_broadcast` do `wyd-admin` prova o contrato somente com dublê; o cliente HTTP
+tem testes locais com servidor falso, mas não há teste ponta a ponta contra um canal real.
+
 ## Como isso é provado primeiro
 
 A primeira prova deste sistema não é uma feature: é a fatia mínima **login → entrada no mundo → um passo**,
@@ -44,10 +52,11 @@ o endpoint de produção (`EPROD`): a distinção está em
 As cinco lacunas fecharam em 2026-11-23. `Q-SRV-5` foi respondida na **opção C, com quarentena**, mas a
 medição do peer **reprovou a condição**: o binário legado sobe em loopback, porém não existe em clone
 limpo, depende de `MIGRATIONS_DIR` manual e compila gate de versão 12000 contra o cliente 7640/7662.
-**A1 passa a depender da opção A**, com o peer do próprio `wyd-server`. O `ECAP` está especificado e sem
-código; falta implementar o processo, o sinal de prontidão, o shutdown gracioso, o `ECAP` e a CLI, e só
-então executar a captura A1. **A1 foi autorizada em 2026-11-23 (resposta A)** — implementação e captura
-pendentes; `LPRT-03` só fecha após a segunda leitura, e `LPRT-06` continua nas capturas B/C.
+**A1 passa a depender da opção A**, com o peer do próprio `wyd-server`. O `ECAP` e o peer foram
+implementados em 2026-12-03 (`wyd-capture-endpoint`, `wyd-peer-a1`) e a CLI em `wyd-client/tools`
+(`wyd-captura`); a implementação do recorte A1 está entregue e os testes passam. **A1 foi autorizada em
+2026-11-23 (resposta A)** — captura real e segunda leitura pendentes; `LPRT-03` só fecha após a segunda
+leitura, e `LPRT-06` continua nas capturas B/C.
 
 ## Limite desta documentação
 

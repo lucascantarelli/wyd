@@ -145,6 +145,9 @@ pub fn servir_com_ociosidade(
             Err(e) => return Err(Erro::Io(e)),
         }
     };
+    // No Windows o socket aceito pode herdar o modo não-bloqueante do listener; `read` devolveria
+    // `WouldBlock` na primeira leitura e o peer fecharia antes do `HEADER`.
+    cliente.set_nonblocking(false).map_err(Erro::Io)?;
     cliente.set_read_timeout(Some(ocioso)).map_err(Erro::Io)?;
     if !loopback_de(origem) {
         return Err(Erro::Seguranca(format!(

@@ -39,7 +39,7 @@ da página dela; esta página não repete aresta nem grafo.
 | F0 | pedido não respondido | escopo B; responsável nominal |
 | F1 | config quebra cliente | teste de regressão |
 | F2 | lacuna sem dono | `lacunas.md` com owner+prazo |
-| F3 | layout fechado por hipótese do legado | `decodificar-binario`: round-trip e domínio por campo; `SkillData`/`Mixlist`/`object` medidos; `H` de enum em `LCLI-06` (`LCLI-07` fechada) |
+| F3 | layout fechado por hipótese do legado | `decodificar-binario`: round-trip e domínio por campo; `SkillData`/`Mixlist`/`object` medidos; política de enum fechada em `LCLI-06` (2026-12-03; `LCLI-07` fechada) |
 
 ## 5. O que este roadmap não faz
 

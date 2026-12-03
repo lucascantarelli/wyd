@@ -20,11 +20,9 @@
 //! fixture que viola só aquele invariante (`resources/serie/invalida/<defeito>/`). Fixture que viola
 //! dois invariantes prova que o alvo reprova, não qual regra ele confere.
 //!
-//! **Limite medido em 2026-11-27, declarado de propósito:** contra a série viva (`migrations/`, 28
-//! arquivos), os invariantes `CAP-02`–`CAP-07` passam; `CAP-01` **não** — faltam `0016`, `0017`,
-//! `0018`, `0020`, `0023` e `0027`. O alvo confere a regra de contiguidade nas fixtures e fixa o
-//! estado medido da série viva num teste próprio, para a lacuna aparecer em vez de passar calada.
-//! Enquanto os seis arquivos faltarem, `CAP-01` não é capacidade coberta.
+//! **Medido em 2026-12-03:** contra a série viva (`migrations/`, 35 arquivos), os sete invariantes
+//! passam, inclusive `CAP-01` — não falta nenhuma versão entre `0001` e `0035`. O teste próprio da
+//! série viva fixa esse estado para uma mudança de forma ou de contiguidade não passar calada.
 //!
 //! O nome e os marcadores de cada arquivo são validados pelo **parser do runner**
 //! (`wyd_db::migrate::migration::file::parse`), não por um segundo parser; os analisadores daqui só
@@ -677,12 +675,12 @@ fn cap07_tipo_proibido_reprova() {
     );
 }
 
-/// Estado medido da série viva: forma completa, contiguidade pendente.
+/// Estado medido da série viva: forma completa e contiguidade de `0001` a `0035`.
 ///
-/// Este teste **não** declara `CAP-01` coberto: ele fixa o que existe hoje para a lacuna dos seis
-/// arquivos aparecer no dia em que a série mudar, em vez de envelhecer calada.
+/// Este teste declara `CAP-01` coberto: a série tem 35 arquivos, sem furo nem repetição, e os outros
+/// seis invariantes também passam na mesma leitura.
 #[test]
-fn serie_viva_respeita_a_forma_com_contiguidade_pendente() {
+fn serie_viva_respeita_a_forma_e_a_contiguidade() {
     let serie = carregar(Path::new(SERIE_VIVA));
 
     let forma: Vec<String> = [
@@ -699,18 +697,11 @@ fn serie_viva_respeita_a_forma_com_contiguidade_pendente() {
     .collect();
     assert!(forma.is_empty(), "série viva viola invariante: {forma:#?}");
 
-    let ultima = serie.last().map_or(0, |arquivo| arquivo.versao);
-    let faltando: Vec<u32> = (1..=ultima)
-        .filter(|versao| !serie.iter().any(|arquivo| arquivo.versao == *versao))
-        .collect();
     assert_eq!(
-        faltando,
-        vec![16, 17, 18, 20, 23, 27],
-        "a série viva mudou: atualize a lacuna de `CAP-01` na página do alvo"
+        serie.last().map_or(0, |arquivo| arquivo.versao),
+        35,
+        "a série viva deve terminar em 0035"
     );
-    assert_eq!(
-        contiguidade(&serie).len(),
-        faltando.len(),
-        "o número de furos medidos diverge da lacuna declarada"
-    );
+    let furos = contiguidade(&serie);
+    assert!(furos.is_empty(), "a série viva não é contígua: {furos:#?}");
 }

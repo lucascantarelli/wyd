@@ -2,9 +2,9 @@
 > Público: Desenvolvedor do `wyd-server`
 > Dono: equipe do wyd-server
 > Base: `wyd-server-1.0.0.md` §1, §2, §3, §6; `AGENTS.md` §6; `wyd-admin/docs/arquitetura/componentes.md` (molde, não conteúdo)
-> Revisado em: 2026-11-25
+> Revisado em: 2026-12-03
 
-**Estado:** proposto (2026-11-25). Nenhum arquivo de código existe. A árvore abaixo descreve unidades de responsabilidade, não arquivos 1:1.
+**Estado:** proposto (2026-11-25); `control` medido em 2026-12-03. A árvore abaixo descreve unidades de responsabilidade, não arquivos 1:1.
 
 ## `composition`
 
@@ -35,6 +35,9 @@
 
 ## `control`
 
+- **Estado em 2026-12-03:** reserva sem handler nem rota (`crates/wyd-server/src/control/mod.rs`);
+  `POST /internal/v1/control` recebe `405` e o gateway devolve `503`. O Compose já aponta para os dois
+  canais, mas não há prova ponta a ponta de kick/broadcast.
 - **Responsabilidade:** endpoint `POST /internal/v1/control` para kick/broadcast do `wyd-admin`.
 - **API:** `control(req) -> 200 {delivered_to} | 401 | 503`.
 - **Invariantes:** segredo `WYD_SERVER_CONTROL_TOKEN`; 401 sem ele; 503 se o processo caiu; sem ack, sem escrita no admin.

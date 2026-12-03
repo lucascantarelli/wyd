@@ -8,7 +8,7 @@
 
 **Estado:** proposto (2026-11-26). Esta é a **página canônica** das decisões e pendências abertas. Ela não decide, não aprova e não envia mensagem: reúne o que falta, as opções e o critério de pronto, e aponta para o ledger e o documento dono de cada item. O estado de cada lacuna continua em `docs/lacunas.md` §4 e nos `lacunas.md` dos sistemas; os pacotes O1–O5 guardam os textos de origem. Não existe uma segunda pauta.
 
-**Escopo:** 11 itens abertos. `OPS-05` fechou em 2026-11-26 (121 issues e board de 121 itens) e fica nesta página apenas como histórico. `LCLI-06` e `LCLI-07` entraram em 2026-11-29; `LCLI-07` fechou em 2026-12-03 com `STRUCT_INITITEM`/`CreateItem` e saiu do índice. A conta agora bate com as 10 bloqueadas do ledger mais `OPS-04`. Decisões já respondidas e formalizadas — `OPS-03.1`–`OPS-03.5`, `D-06`, `Q-SERIE-1`, `Q-SEP-1`, `LCLI-02` — não são reabertas aqui; o histórico está em `docs/lacunas.md` §4 e nos pacotes.
+**Escopo:** 10 itens abertos (12 registros, 2 fechados). `OPS-05` fechou em 2026-11-26 (121 issues e board de 121 itens) e fica nesta página apenas como histórico. `LCLI-06` e `LCLI-07` entraram em 2026-11-29; `LCLI-07` fechou em 2026-12-03 com `STRUCT_INITITEM`/`CreateItem` e `LCLI-06` fechou na mesma data com a política de `grade`/`unique`/nome; os dois saíram do índice de abertos. A conta agora bate com as 9 bloqueadas do ledger mais `OPS-04`. Decisões já respondidas e formalizadas — `OPS-03.1`–`OPS-03.5`, `D-06`, `Q-SERIE-1`, `Q-SEP-1`, `LCLI-02`, `LCLI-06` — não são reabertas aqui; o histórico está em `docs/lacunas.md` §4 e nos pacotes.
 
 ## 1. Como usar
 
@@ -36,7 +36,7 @@ Status possíveis: **bloqueada** (sem decisão, evidência ou execução externa
 | 9 | [`A11`](#a11) | Charset do `GameLogin` | runtime | bloqueada como medição |
 | 10 | [`A20`](#a20) | MFA de staff antes do portal público | infra/owner | bloqueada por execução |
 | 11 | [`M21`](#m21) | Telas e rotas do portal | infra/owner | bloqueada por execução |
-| 12 | [`LCLI-06`](#lcli-06) | Semântica residual do `ItemList` | runtime + curadoria do `wyd-db` | bloqueada como evidência |
+| 12 | [`LCLI-06`](#lcli-06) | Semântica residual do `ItemList` | runtime + curadoria do `wyd-db` | fechada (2026-12-03) |
 
 ## 3. Itens
 
@@ -162,34 +162,24 @@ Status possíveis: **bloqueada** (sem decisão, evidência ou execução externa
 
 **Origem.** [`wyd-client/lacunas.md` §2](https://github.com/lucascantarelli/wyd/blob/develop/planejamento-1.0.0/wyd-client/lacunas.md); [`pedido-ao-titular.md`](../wyd-client/specs/pedido-ao-titular.md); [`propriedade-intelectual-e-distribuicao.md`](../wyd-client/specs/propriedade-intelectual-e-distribuicao.md); issue [#199](https://github.com/lucascantarelli/wyd/issues/199).
 
-### LCLI-06
+### LCLI-06 — fechada (2026-12-03)
 
-**O que é.** O residual da semântica do `ItemList`: o mapeamento de `grade` para `N/M/A/Le`, a semântica dos
-`unique id` altos e dos blocos de `extra`, e qual nome vence quando `ItemList` e `Itemname` divergem. A
-ordem dos requisitos, o id de efeito (`0`/`1…127`) e os bits de `pos` já estão provados.
+**O que era.** A política residual do `ItemList`: o mapeamento de `grade`, a semântica de `unique`/`extra`
+e qual nome vence quando `ItemList` e `Itemname` divergem. O layout, a ordem dos requisitos, o id de
+efeito (`0`/`1…127`) e os bits de `pos` já estavam provados.
 
-**Por que está bloqueado e por quem.** O que sobrou não está no arquivo do cliente nem em um enum do
-servidor: é política de curadoria do seed `0017` no `wyd-db` (como tratar `grade`, `unique` e `extra` e
-qual nome usar). Depende da curadoria; não é uma nova escolha de desenho.
+**Decisão.** `grade` copia `STRUCT_ITEMLIST.Grade` (`Basedef.h:1185`): `1=Normal`, `2=Mistico`,
+`3=Arcano`, `4=Le`; `5..8` são o bloco de bônus de equipamento (`CMob.cpp:831-840`), `0` é sem grau e
+`9+` fica inteiro opaco. `unique` é `nUnique`, código de comportamento, não raridade: `41..50`
+condiciona `EF_DAMAGEADD`/`EF_MAGICADD` (`Basedef.cpp:1548`, `:1701`), `41..49` com `Extra > 0` é
+extração (`GetFunc.cpp:94`), `42/43/46/48` são armas (`Basedef.cpp:3254-3267`) e `44/47` têm exceção
+de slot (`Server.cpp:1908`, `:2107`). Nome vence por `ItemList.Name` (`Basedef.cpp:5741`); `Itemname`
+não é lido pelo servidor e o nome não é chave (488 nomes repetidos em 1.367 slots). Seed `0017`
+aplicado com essa política, sem coluna `unique`/`extra` inventada.
 
-**Evidência/artefato que falta.** A regra de curadoria registrada em `formato-itemlist-e-itemname.md`, com
-o mapeamento de `grade`, o tratamento de `unique`/`extra` e o nome vencedor, e a coluna do seed `0017`
-nomeada a partir dela.
-
-**Opções.**
-
-| Opção | O que é | Custo/risco/esforço | Recomendação |
-|---|---|---|---|
-| **A** | Registrar a regra de curadoria: `grade` mapeado para `N/M/A/Le`, `unique`/`extra` com o tratamento escolhido e `ItemList` como nome vencedor, com a coluna do seed nomeada | custo de decidir a política; risco de o produto não ter uma regra única para `grade`; esforço médio | **recomendada** |
-| B | Inferir `grade`/`unique` por correlação do arquivo | custo baixo; risco de semear nome errado, que o `AGENTS.md` §3 proíbe como fato; esforço baixo | não recomendada |
-| C | Semear só as colunas já provadas e deixar `grade`/`unique` nulos | custo zero agora; a lacuna continua aberta e o seed perde campos; esforço baixo | aceitável como paliativo, não fecha |
-
-**Por que A.** O que sobrou é política de curadoria, não engenharia reversa; registrar a regra com `V` é
-o único caminho para nomear a coluna sem inventar. B repete a contaminação do legado; C adia sem reduzir
-a lacuna.
-
-**Pronto quando.** A regra estiver registrada em `formato-itemlist-e-itemname.md`; a coluna do seed `0017`
-estiver nomeada; `LCLI-06` fechar no ledger do `wyd-client`.
+**Resíduo.** `unique` 145…148 e os blocos altos de `extra` não têm leitura no servidor; ficam opacos e
+não são semeados. Evidência em `formato-itemlist-e-itemname.md` §2.9, §3.4 e §4; política no cabeçalho
+do `0017`.
 
 **Origem.** [`wyd-client/lacunas.md` §2](https://github.com/lucascantarelli/wyd/blob/develop/planejamento-1.0.0/wyd-client/lacunas.md); [`formato-itemlist-e-itemname.md`](../wyd-client/specs/formato-itemlist-e-itemname.md) §4; `planejamento-1.0.0/wyd-client/registro-do-cliente.md` §9.
 
@@ -322,7 +312,7 @@ aberto, sem bloquear o seed.
 
 ## 4. Perguntas numeradas por respondedor
 
-As perguntas abaixo são a forma curta de responder. Cada uma aponta para o item detalhado acima e para o ledger; a resposta só vale depois de registrada. São **11 itens abertos**; `OPS-05` já foi respondida e executada, e o item `LCLI-05` tem **duas respostas separadas** porque a autorização de envio e a evidência do titular pertencem a pessoas diferentes: **6a** (dono) e **6b** (titular).
+As perguntas abaixo são a forma curta de responder. Cada uma aponta para o item detalhado acima e para o ledger; a resposta só vale depois de registrada. São **10 itens abertos**; `OPS-05` já foi respondida e executada, e o item `LCLI-05` tem **duas respostas separadas** porque a autorização de envio e a evidência do titular pertencem a pessoas diferentes: **6a** (dono) e **6b** (titular).
 
 ### Infra/owner
 
@@ -344,7 +334,6 @@ As perguntas abaixo são a forma curta de responder. Cada uma aponta para o item
 9. **`LNET-01`** — Você autoriza executar a escada de carga e congelar os limites absolutos no relatório, sem valor provisório? **Default: A (medir e congelar).**
 10. **`LBOT-03`** — Você autoriza medir o limiar de carga dos bots e transformar o primeiro degrau de saturação no gate? **Default: A (medir e congelar).**
 11. **`A11`** — Você autoriza capturar o `GameLogin` do cliente 7662 e só então restringir o charset, mantendo o fallback permissivo até a prova? **Default: A (capturar e provar).**
-12. **`LCLI-06`** — Você confirma a regra de curadoria para `grade` (`N/M/A/Le`), `unique`/`extra` e o nome vencedor (`ItemList`), autorizando nomear a coluna do seed `0017` a partir dela? **Default: A (registrar a regra e nomear).**
 
 ## 5. Manutenção
 

@@ -2,7 +2,7 @@
 > Público: QA / testador
 > Dono: equipe do `wyd-db`
 > Base: `../specs/capacidades.md` §2; `../specs/contrato.md`; `../../docs/guia-teste/testes-de-contrato.md`
-> Revisado em: 2026-11-27
+> Revisado em: 2026-12-03
 
 **Estado:** aceito (2026-11-24), implementado em 2026-11-27 — alvo em `Cargo.toml` (`[[test]] name = "contrato_migrations"`),
 código em `crates/wyd-db/tests/contrato/contrato_migrations.rs`, fixtures em
@@ -10,8 +10,8 @@ código em `crates/wyd-db/tests/contrato/contrato_migrations.rs`, fixtures em
 
 **Quatro níveis de afirmação convivem aqui:**
 
-- **`P`** — o que está planejado e ainda não roda: nada nesta página; as sete capacidades rodam, e
-  `CAP-01` roda **contra a série viva com resultado vermelho declarado** (§1 e §5).
+- **`P`** — o que está planejado e ainda não roda: nada nesta página; as sete capacidades rodam
+  contra a série viva e passam (§1 e §5).
 - **`H`** — dúvida aberta, dita e localizada em §6, com o dono que a fecha. Hoje não há nenhuma.
 - **`V`** — o que foi medido nesta árvore em 2026-11-27, com o arquivo ao lado.
 - **sem marca** — regra de projeto (`../../docs/convencoes.md`) e comportamento do PostgreSQL
@@ -22,20 +22,20 @@ comportamento — `CHECK` que dispara ou privilégio que nega são de `sistema_p
 
 ## 1. Capacidades cobertas
 
-**Medido em 2026-11-27** com `cargo test --manifest-path crates/wyd-db/Cargo.toml --test contrato_migrations`
-(9 testes, 0,09 s, sem `WYD_DB_TEST_URL`):
+**Medido em 2026-12-03** com `cargo test --manifest-path crates/wyd-db/Cargo.toml --test contrato_migrations`
+(9 testes, sem `WYD_DB_TEST_URL`):
 
-- a série viva (`crates/wyd-db/migrations/`, **28** arquivos) passa em `CAP-02`–`CAP-07` com **zero**
+- a série viva (`crates/wyd-db/migrations/`, **35** arquivos) passa em `CAP-01`–`CAP-07` com **zero**
   defeito em cada um;
-- a série viva **reprova** em `CAP-01`: faltam `0016`, `0017`, `0018`, `0020`, `0023` e `0027`.
+- não faltam versões entre `0001` e `0035`, e não há número repetido.
 
 A tabela abaixo diz onde cada invariante é provado. `CAP-01` prova a **regra** nas fixtures e fixa o
-estado medido da série viva num teste próprio (`serie_viva_respeita_a_forma_com_contiguidade_pendente`);
-não é capacidade coberta enquanto os seis arquivos faltarem (`../specs/capacidades.md` §7).
+estado medido da série viva no teste próprio
+(`serie_viva_respeita_a_forma_e_a_contiguidade`, V 2026-12-03).
 
 | `CAP` | Capacidade | Cenário | Série viva hoje |
 |---|---|---|---|
-| `CAP-01` | 34 arquivos, `0001`–`0034`, sem furo nem repetição | `serie_contigua` | **reprova**: 28 arquivos, seis furos |
+| `CAP-01` | 35 arquivos, `0001`–`0035`, sem furo nem repetição | `serie_contigua` | passa |
 | `CAP-02` | `down` derruba o que o `up` criou | `down_completo` | passa |
 | `CAP-03` | nenhuma FK aponta para arquivo posterior | `fk_sem_futuro` | passa |
 | `CAP-04` | seed só depois da tabela | `seed_depois_da_tabela` | passa |
@@ -83,8 +83,8 @@ caminhos constantes, para o alvo ser determinístico sem depender de `env` (regr
 - **Fixture boa reprovando:** o invariante está mais estrito que a série real, ou a fixture deixou de ser
   válida — decidir qual dos dois antes de mexer em qualquer um.
 - **Fixture ruim passando:** o teste não cobre o invariante; é falha do alvo, não da série.
-- **`serie_viva_respeita_a_forma_com_contiguidade_pendente` reprovando:** a série viva mudou de forma, ou
-  os seis furos de `CAP-01` foram fechados — atualizar §1 e `../specs/capacidades.md` §7 na mesma rodada.
+- **`serie_viva_respeita_a_forma_e_a_contiguidade` reprovando:** a série viva mudou de forma, ganhou
+  furo ou repetição, ou deixou de terminar em `0035` — corrigir a série, não o teste.
 - **Nenhum erro e zero arquivo lido:** caminho errado; o alvo falha dizendo o diretório.
 
 ## 5. Tempo esperado
@@ -108,5 +108,5 @@ Nenhuma. As duas de 2026-11-24 foram fechadas pelo autor do alvo nesta implement
   `sistema_sessoes`.
 - **Paridade com o catálogo:** é `contrato_catalogo` (`CAP-08`).
 - **Série aplicada:** aqui os arquivos são texto; aplicar é do runner.
-- **Contiguidade da série viva:** medida e declarada vermelha (§1); o alvo não conserta a série.
+- **Contiguidade da série viva:** medida e verde (§1); o alvo não conserta a série.
 - **Cobertura de linha:** a regra é por capacidade (`../specs/capacidades.md` §7).

@@ -273,7 +273,7 @@ No binário, a linha 24 (`if args.is_empty()…`) não recebeu parada neste buil
 
 A task 6 estava quebrada para o `wyd-db`: `cargo test --locked` inclui os três alvos PostgreSQL e, sem banco, termina em exit 101 com `thread 'ciclo_up_down_up_em_pg17' panicked at tests/comum/mod.rs:84`. O comando passou a `--lib --bins`; os alvos PostgreSQL ficam na task 15 e nas configs de launch, e as integrações do launcher na task 16.
 
-A task 15 também não dependia mais de preparo manual: `wyd-ops/scripts/ci/db-schema-local.sh` recria o container (`docker compose --profile db rm -sf db` e `up -d --wait db` — o `tmpfs` garante banco vazio), aplica `db-prepare.sh nologin` e roda `apply-series.sh` dentro do container (o host não tem `psql`), depois executa `sistema_pg` com `WYD_DB_TEST_CONTAINER=wyd-db-1`. O script exporta `MSYS_NO_PATHCONV=1`, porque o Git Bash convertia `/tmp/...` antes de chamar o `docker cp`.
+A task 15 também não dependia mais de preparo manual: `wyd-ops/scripts/ci/db-schema-local.sh` recria o serviço descartável `db-test` (`docker compose --profile test rm -sf db-test` e `up -d --wait db-test` — o `tmpfs` garante banco vazio sem apagar o volume do `db`), aplica `db-prepare.sh nologin` e roda `apply-series.sh` dentro do container (o host não tem `psql`), depois executa `sistema_pg` com o nome do container obtido do próprio Compose. O comando de entrada é `make db-test`. O script exporta `MSYS_NO_PATHCONV=1`, porque o Git Bash convertia `/tmp/...` antes de chamar o `docker cp`.
 
 ### 5.2 Descoberta de testes
 

@@ -1,27 +1,60 @@
 //! Composition root mínimo do `wyd-server`.
 //!
-//! Sobe apenas as sondas de processo (`health`) para o cenário de desenvolvimento.
-//! `EPROD`, canais, protocolo e ECAP não estão implementados: este binário não fala
-//! com o cliente do jogo. Endereço por `WYD_SERVER_HEALTH_BIND` (padrão de
-//! desenvolvimento `127.0.0.1:7100`).
+//! Um processo = um canal (`LSRV-01`/`LSRV-02`). O processo lê
+//! `WYD_SERVER_GROUP_ID` e `WYD_SERVER_CHANNEL` e abre as sondas no bind
+//! `WYD_SERVER_HEALTH_BIND`; o Compose sobe dois containers com a mesma imagem,
+//! cada um com a sua identidade e o seu endereço. `EPROD`, protocolo e ECAP não
+//! estão implementados: este binário ainda não fala com o cliente do jogo.
 
 use std::env;
 use std::process::ExitCode;
+use std::sync::Arc;
+
+use wyd_server::channel::{Canal, CANAIS_DA_INSTALACAO};
 
 fn main() -> ExitCode {
-    let endereco =
-        env::var("WYD_SERVER_HEALTH_BIND").unwrap_or_else(|_| String::from("127.0.0.1:7100"));
+    let canal = match Canal::do_ambiente() {
+        Ok(canal) => canal,
+        Err(erro) => {
+            eprintln!("event=fatal motivo=canal_invalido erro={erro}");
+            return ExitCode::FAILURE;
+        }
+    };
+    let endereco = env::var("WYD_SERVER_HEALTH_BIND").unwrap_or_else(|_| canal.bind_padrao());
     // `--health` é a sonda do `HEALTHCHECK` do container: consulta o próprio processo
-    // e encerra com 0/1, sem depender de `curl` na imagem.
+    // e encerra com 0/1, sem depender de `curl` na imagem. Quando o bind é
+    // `0.0.0.0`, a conexão de destino usa `127.0.0.1` (não se conecta a `0.0.0.0`).
     if env::args().any(|argumento| argumento == "--health") {
-        return match wyd_server::health::sondar(&endereco) {
+        return match wyd_server::health::sondar(&wyd_server::health::alvo_sonda(&endereco)) {
             Ok(true) => ExitCode::SUCCESS,
             _ => ExitCode::FAILURE,
         };
     }
-    println!("event=start modo=esqueleto bind={endereco}");
-    if let Err(erro) = wyd_server::health::servir(&endereco, true) {
-        eprintln!("event=fatal motivo=bind endereco={endereco} erro={erro}");
+    let metrics_endereco =
+        env::var("WYD_SERVER_METRICS_BIND").unwrap_or_else(|_| String::from("127.0.0.1:9898"));
+    let metricas = Arc::new(wyd_server::metrics::ServiceMetrics::new(
+        CANAIS_DA_INSTALACAO,
+    ));
+    let metricas_thread = Arc::clone(&metricas);
+    let metricas_bind = metrics_endereco.clone();
+    std::thread::spawn(move || {
+        if let Err(erro) = wyd_server::metrics::serve(&metricas_bind, metricas_thread) {
+            eprintln!("event=fatal motivo=bind-metrics endereco={metricas_bind} erro={erro}");
+        }
+    });
+    println!(
+        "event=start modo=esqueleto group={} channel={} bind={endereco} metrics={metrics_endereco}",
+        canal.group_id(),
+        canal.channel()
+    );
+    if let Err(erro) =
+        wyd_server::health::servir_com_contagens(&endereco, true, vec![0; CANAIS_DA_INSTALACAO])
+    {
+        eprintln!(
+            "event=fatal motivo=bind group={} channel={} endereco={endereco} erro={erro}",
+            canal.group_id(),
+            canal.channel()
+        );
         return ExitCode::FAILURE;
     }
     ExitCode::SUCCESS

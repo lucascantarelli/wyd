@@ -18,6 +18,8 @@
 # árvore de trabalho, com tag própria e sem se confundir com a publicada, é o arquivo
 # opt-in `docker-compose.dev.yml` — ver o comentário dele.
 
+name: ${COMPOSE_PROJECT_NAME:-wyd}
+
 services:
   docs:
     image: ghcr.io/lucascantarelli/wyd-docs:${WYD_DOCS_TAG:-latest}

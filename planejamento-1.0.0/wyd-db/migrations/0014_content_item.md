@@ -217,9 +217,9 @@ três papéis de leitura.
 | Assunto | Onde fecha |
 |---|---|
 | Os 3.220 itens: nome, categoria, efeitos, preço, grau e requisitos | `0017_seed_item_catalog` (gerado) |
-| Mapeamento grau → letra (N/M/A/Le/Anct/E) | exibição do portal; este lote guarda o número, não traduz |
+| Mapeamento grau → letra (N/M/A/Le) | **fechado em 2026-12-03** (`LCLI-06`): `1=Normal`, `2=Mistico`, `3=Arcano`, `4=Le` (`Basedef.h:1185`); `5..8` é o bloco de bônus (`CMob.cpp:831-840`) e `9+` fica opaco. O `0014.sql` guarda o número; o comentário inline antigo é histórico e a correção do comentário fica na `#319`. |
 | Visual do cliente (`IndexMesh`, `IndexTexture`, `IndexVisualEffect`) | migração aditiva, se um consumidor provar uso |
-| `nUnique`, `nPos`, `Extra` | idem: sem semântica documentada no legado, não viram coluna |
+| `nUnique`, `nPos`, `Extra` | `nUnique`/`nPos` têm semântica provada no legado, mas o catálogo só guarda `grade`; `Extra` segue opaco e não vira coluna. |
 | FK de `character_item`, `vault_item`, `item_price` e `delivery_queue` para cá | migração aditiva; os três arquivos fecharam sem FK por ordem |
 | Sets e bônus de conjunto | sem decisão registrada |
 | Tradução dos nomes | fora da `1.0.0`: o `name` é pt-BR |

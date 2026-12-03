@@ -35,7 +35,7 @@ Comandos executados na raiz do repositório.
 
 ## 3. O que a métrica não mede
 
-- **Captura, `ECAP` e CLI:** sem código e sem alvo de teste
+- **Captura, `ECAP` e CLI:** ECAP e CLI implementados em 2026-12-03 (50 testes no `wyd-server`, 18 na CLI); a captura real do cliente 7662 e a segunda leitura continuam pendentes
   ([`plano-de-testes.md`](plano-de-testes.md)).
 - **Direito de uso:** `LCLI-05` decide o escopo; presença de arquivo local não comprova direito
   (`lacunas.md` — `planejamento-1.0.0/wyd-client/lacunas.md`).

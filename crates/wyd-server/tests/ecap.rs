@@ -71,10 +71,15 @@ fn listen_fora_de_loopback_e_recusado() {
 
 #[test]
 fn escuta_na_porta_fixa_publicada_no_ready() {
-    // Reserva uma porta livre, solta e manda o ECAP escutar nela: é o caminho da 8281 real.
-    let sonda = TcpListener::bind((IpAddr::from([127, 0, 0, 1]), 0)).unwrap();
-    let porta = sonda.local_addr().unwrap().port();
-    drop(sonda);
+    // Reserva uma porta livre nos DOIS protocolos, solta e manda o ECAP escutar nela: o caminho
+    // da 8281 real exige TCP e UDP na mesma porta, e o Windows exclui faixas só do UDP.
+    let porta = loop {
+        let sonda = TcpListener::bind((IpAddr::from([127, 0, 0, 1]), 0)).unwrap();
+        let porta = sonda.local_addr().unwrap().port();
+        if std::net::UdpSocket::bind((IpAddr::from([127, 0, 0, 1]), porta)).is_ok() {
+            break porta;
+        }
+    };
 
     let raiz = raiz_temp("porta-fixa");
     let mut cfg = config_escuta(&raiz);
@@ -414,15 +419,27 @@ fn parar(tx: &mpsc::Sender<Comando>) -> mpsc::Receiver<Resumo> {
 
 /// Conversa com o canal de controle do endpoint, como a CLI: uma conexão por comando.
 fn comando(control: &str, cmd: &str) -> String {
-    let s = TcpStream::connect(control).unwrap();
-    let mut escritor = s.try_clone().unwrap();
-    let mut leitor = std::io::BufReader::new(s);
-    escritor.write_all(cmd.as_bytes()).unwrap();
-    escritor.write_all(b"\n").unwrap();
-    escritor.flush().unwrap();
-    let mut linha = String::new();
-    let _ = std::io::BufRead::read_line(&mut leitor, &mut linha);
-    linha.trim_end().to_string()
+    // No Windows o RST pode chegar entre o `connect` e o `write` quando o endpoint fecha a
+    // conexão de controle logo depois do ack; repetir a conexão não esconde falha de protocolo,
+    // só absorve essa corrida de fechamento.
+    for tentativa in 0..3 {
+        let s = TcpStream::connect(control).unwrap();
+        let mut escritor = s.try_clone().unwrap();
+        let mut leitor = std::io::BufReader::new(s);
+        let escrita = escritor
+            .write_all(cmd.as_bytes())
+            .and_then(|()| escritor.write_all(b"\n"))
+            .and_then(|()| escritor.flush());
+        if escrita.is_err() && tentativa < 2 {
+            std::thread::sleep(Duration::from_millis(20));
+            continue;
+        }
+        escrita.unwrap();
+        let mut linha = String::new();
+        let _ = std::io::BufRead::read_line(&mut leitor, &mut linha);
+        return linha.trim_end().to_string();
+    }
+    unreachable!("três tentativas de comando")
 }
 
 #[test]
@@ -440,10 +457,12 @@ fn ack_de_stop_chega_com_o_arquivo_ja_finalizado() {
                 let _ = s.write_all(&buf[..n]);
                 let _ = s.flush();
             }
-            std::thread::sleep(Duration::from_millis(600));
+            std::thread::sleep(Duration::from_secs(5));
         }
     });
 
+    // O peer fica aberto até a sessão terminar; 600 ms era corrida no Windows
+    // (o processo podia encerrar entre o `connect` e o `write_all` do comando).
     let raiz = raiz_temp("ack-final");
     let eventos = raiz.join("s").join("events.jsonl");
     let captura = raiz.join("s").join("capture.wydcap");

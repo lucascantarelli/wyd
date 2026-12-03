@@ -3,8 +3,9 @@
 Instruções para agentes de IA e para quem entra no repositório sem contexto. Este arquivo vale para
 todo o repositório. Ele **não** repete regra de sistema: aponta o dono.
 
-**Estado:** planejamento da `1.0.0`, sem código de produção. Medido em **2026-11-19**; estado dos
-sistemas e dos ADRs de §4–§5 recontado em **2026-11-25**; CI e imagem comprovados em **2026-11-26**.
+**Estado:** planejamento e execução por fatias; **nada em produção**. Medições de **2026-11-19** e
+**2026-12-03**; estado dos sistemas e dos ADRs de §4–§5 recontado em **2026-11-25**; CI e imagem
+comprovados em **2026-11-26**.
 
 ---
 
@@ -40,7 +41,7 @@ Se o pedido não indicar o sistema, identifique-o antes de escrever qualquer arq
 | 2 | `lacunas.md` do sistema | dono único de lacuna, decisão pendente e marco | fechar lacuna sem o dono |
 | 3 | ADRs aceitos (`docs/arquitetura/adr/`) | decisão estrutural vigente | criar ADR para “documentar” o legado |
 | 4 | `deprecated/`, `deprecated/docs/wyd/`, `w2pp-OpenWYD` | entender comportamento e defeito | copiar texto, número, DDL, regra ou estrutura |
-| 5 | `README.md` da raiz | resumo do repositório, reescrito em 2026-11-19 | usá-lo para contagem ou estado fino |
+| 5 | `README.md` da raiz | resumo do repositório, reescrito em 2026-12-03 | usá-lo para contagem ou estado fino |
 
 Regra de ouro: **o nível 4 inspira, o nível 1 decide.** Material do legado entra como hipótese `H`,
 nunca como fato, e só vira regra depois de reverificado na fonte nova.
@@ -51,13 +52,13 @@ nunca como fato, e só vira regra depois de reverificado na fonte nova.
 
 | Fato | Medição |
 |---|---|
-| Fase | planejamento; **nada em produção** e nenhum serviço no ar |
+| Fase | planejamento e execução por fatias; **nada em produção** e nenhum serviço no ar |
 | Sistemas | a lista está em §6, que cita o dono; o estado de planejamento de cada um e as contagens por sistema estão em `planejamento-1.0.0/wyd-1.0.0.md` §1 e §7 |
 | `wyd-db` | piloto parcial; arquivos, páginas com cabeçalho e migrations documentadas em `planejamento-1.0.0/wyd-1.0.0.md` §1; os ADRs aceitos deste sistema estão no índice de `wyd-docs/docs/sistemas/wyd-ops/arquitetura/adr/index.md` §2 |
 | `wyd-protocol` | 2º piloto aberto; teto de páginas em `planejamento-1.0.0/wyd-protocol/wyd-protocol-1.0.0.md` §4, escritas e lacunas em `planejamento-1.0.0/wyd-1.0.0.md` §1 e `planejamento-1.0.0/wyd-protocol/lacunas.md` §1; nenhum ADR |
 | `wyd-docs` | site MkDocs 2.0 em `wyd-docs/`: páginas montadas e censo por estado em `wyd-docs-1.0.0.md` §9.1 (2026-11-22), build e verificação verdes; lacunas com estado e dono em `planejamento-1.0.0/wyd-docs/lacunas.md` §1 |
 | Lacunas do `wyd-db` | registradas por estado em `planejamento-1.0.0/wyd-db/lacunas.md` §1 |
-| Código Rust | 10 crates com `Cargo.toml` (2026-12-02): `wyd-db` (lib + 9 alvos de teste: `sistema_pg`, `reversibilidade_pg`, `runner_pg`, `provision_pg`, `sistema_sessoes`, `sistema_stack_caps`, `contrato_migrations`, `contrato_api_migrate`, `contrato_api_provision`), `wyd-launcher` (manifesto, verificação, patch, canon, assinatura, formato `serverlist.bin`/`sn.bin`) e `wyd-ops-signer` com comportamento; `wyd-protocol`, `wyd-net`, `wyd-core`, `wyd-sim`, `wyd-admin` e `wyd-bots` como **esqueleto** — módulos reservados do plano, sem comportamento de domínio, com `wyd-admin` expondo só `/health` e `/ready`; `wyd-server` agora também expõe `/serv00.htm` (status por canal) e a sonda UDP, além de `/health` e `/ready`; `deprecated/crates/` segue **ignorado pelo git** (contagem em `planejamento-1.0.0/wyd-1.0.0.md` §1.4) |
+| Código Rust | 11 manifestos `Cargo.toml` (2026-12-03): 10 em `crates/` + `wyd-client/tools`: `wyd-db` (lib + 9 alvos de teste: `sistema_pg`, `reversibilidade_pg`, `runner_pg`, `provision_pg`, `sistema_sessoes`, `sistema_stack_caps`, `contrato_migrations`, `contrato_api_migrate`, `contrato_api_provision`), `wyd-launcher` (manifesto, verificação, patch, canon, assinatura, formato `serverlist.bin`/`sn.bin`) e `wyd-ops-signer` com comportamento; `wyd-protocol`, `wyd-net`, `wyd-core`, `wyd-sim` e `wyd-bots` como **esqueleto** — módulos reservados do plano, sem comportamento de domínio; `wyd-admin` com comportamento (11 rotas de ação, 3 utilitárias; 108 testes de lib e 76 cenários PG); `wyd-server` expõe `/health`, `/ready`, `/serv00.htm` (status por canal), a sonda UDP, o ECAP (`wyd-capture-endpoint`) e o peer de A1 (`wyd-peer-a1`); `wyd-client/tools` traz a CLI `wyd-captura`; `deprecated/crates/` segue **ignorado pelo git** (contagem em `planejamento-1.0.0/wyd-1.0.0.md` §1.4) |
 | Raiz | sem `Cargo.toml` de workspace; `rust-toolchain.toml` (1.100.1) e `Makefile` existem; cada crate tem `Cargo.toml` próprio |
 | GitHub | público, `develop` padrão, Projects habilitado; o inventário de issues, o board `WYD 1.0.0`, as views e os campos medidos estão em `planejamento-1.0.0/wyd-ops/docs/github-mapping.md` §7 |
 | CI | `.github/workflows/ci.yml` roda **um run por evento** com os estágios de código (fmt, clippy, teste, teste dos scripts Node e `gate-code`), banco (`gate-db`), documentação (`gate-docs`), segurança (audit/deny, `npm audit`, dependency-review, actionlint e `gate-security`) e imagem (matriz das quatro imagens, fora da agenda semanal), com um único job `notificar resultado` no fim; `pages.yml` (GitHub Pages, só push de `develop` e dispatch), `code-stable.yml` (sinal diário com `stable`), `images.yml` (frescor de digest), `release.yml` e `issue-status.yml` são runs próprios. Estágios por `needs`, sete actions em `.github/actions/`, check obrigatório no `gate-*` e não na matriz. Estado real e o que falta em `wyd-docs/docs/sistemas/wyd-ops/devops/index.md` |

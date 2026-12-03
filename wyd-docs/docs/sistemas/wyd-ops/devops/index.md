@@ -4,7 +4,7 @@
 > Público: Desenvolvimento, operação, arquitetura e agentes
 > Dono: `wyd-ops`
 > Base: `.github/workflows/*`; `Makefile`; `docker-compose*.yml`; `.github/actions/docs-check/action.yml`; ADRs `ADR-OPS-0003`–`0012`
-> Revisado em: 2026-12-01
+> Revisado em: 2026-12-03
 
 **Estado:** aceito (2026-11-26; política de dependências e de pin medida em 2026-11-27; sentinelas agendadas fechadas em 2026-11-27) — F0 + F1 implementados; F2 com imagem publicada, atestados e rollback reproduzido (runtime nginx ainda pendente); F3 pendente; F4 com as duas sentinelas agendadas no ar e métricas/relatório semanal pendentes; F5 com rulesets, allowlist e ADR-OPS-0012 aplicados. Nenhum deploy de produção existe. Esta página absorveu o antigo `plano-ci-real.md`, removido em 2026-11-26; a história não é mantida em paralelo.
 
@@ -269,6 +269,35 @@ make db-down     # para e descarta o banco local
 make rollback TAG=<sha>   # puxa a tag e sobe com --no-build, sem construir a árvore
 ```
 
+### Nomes de serviço: comparação antes/depois (2026-12-03)
+
+A comparação foi lida em `deprecated/docker-compose*.yml`, `deprecated/Makefile` e
+`deprecated/docs/rust/{05-stack-docker,10-devops-ci}.md`, confrontados com os três Compose atuais,
+o `Makefile` e os scripts de CI. O legado é referência de comportamento, não fonte de nome: a regra
+final é **um nome por papel**, sem alias e sem serviço que só exista para preservar o passado.
+
+| Item | `deprecated/` (antes) | Atual (final) | Decisão e motivo |
+|---|---|---|---|
+| Site | `mkdocs` | `docs` | Nome por papel, não por ferramenta. O gerador continua sendo MkDocs; o serviço e a imagem publicada são `docs`. Não existe serviço nem alias `mkdocs`. |
+| Plano de controle HTTP/JSON | `gateway` | `gateway` | Mantido: é o mesmo papel e o DNS interno `gateway:7600`. O binário e a imagem continuam `wyd-admin`; nome de binário não é nome de serviço. |
+| Canais de jogo | `server-canal-1`, `server-canal-2` | `server-canal-1`, `server-canal-2` | Mantidos: um processo por canal, mesma imagem e bind próprio. |
+| Portal | `portal` | `portal` | Mantido. |
+| Banco de desenvolvimento | `db` | `db` | Mantido. O schema deixou de ser aplicado no boot dos canais e passou ao one-shot `db-init`. |
+| Bootstrap do banco | migrations no boot de `gateway`/canais | `db-init` | Serviço **novo por papel**, não renomeação: roda uma vez, depende de `db` saudável e encerra com 0. |
+| Banco de teste | não existia; testes usavam o `db` | `db-test` | Serviço **novo por papel**, perfil `test`: `tmpfs`, porta `55432` em loopback e sem volume. Isola o teste do banco de desenvolvimento; não é variante do `db`. |
+| Gate de documentação | rodava por `make`/CI, sem serviço | `gate` | Serviço **novo por papel**, perfil `gate`, que executa o mesmo gate do CI. Não sobe em `up` comum. |
+| Observabilidade | `prometheus`, `alertmanager`, `alert-sink`, `blackbox-exporter`, `grafana`, `loki`, `alloy`, `node-exporter` | não migrada nesta entrega | Não foi inventado substituto. A ausência é escopo atual, não promessa de nome futuro; quando entrar, entra por papel e com dono. |
+| Volume do banco | `wyd-pgdata` fixo | `pgdata` no projeto `wyd` → `wyd_pgdata` | Nome derivado do projeto Compose. Evita colisão entre stacks e permite `-p`/stack paralela; não fixar `name:` é o padrão mais eficiente. |
+| Rede | `wyd` fixa | rede padrão do projeto → `wyd_default` | Mesmo motivo do volume: o Compose gerencia o nome e não há rede global compartilhada. |
+| Subir/derrubar | `docker compose up -d --build` e `down`; `stack-up`/`stack-down` sem perfil; produção por overlays | `make docs-up` para o site publicado, `make db-up` para o banco, `make db-test` para o teste e `make stack-up`/`make stack-down` para a stack com `--profile stack` | Separa o caminho padrão (imagem publicada), o banco, o teste descartável e a stack opt-in. O `Makefile` é fachada; não duplica a definição do Compose. |
+| Chave de bind do gateway | `WYD_ADMIN_BIND` / `WYD_ADMIN_PORT` | `WYD_GATEWAY_BIND` / `WYD_GATEWAY_PORT` | A chave de topologia segue o nome do serviço. `WYD_ADMIN_SERVICE_TOKEN` e `WYD_DB_URL_ADMIN` permanecem: são contrato do papel administrativo e DSN do banco, não nome de serviço. |
+| `version:` e `container_name` | ausentes | ausentes | Nenhum Compose usa chave depreciada nem nome de container fixo; o Compose não emite aviso. |
+
+Regra aplicada: `docs` é o único nome do serviço de documentação; `gateway` é o único nome do plano
+de controle; `db`, `db-init` e `db-test` são papéis distintos do PostgreSQL; `gate` é ferramenta de
+verificação. Nenhum desses nomes é alias de outro, e todos os `depends_on`, healthchecks, portas,
+scripts, `Makefile` e páginas usam essa lista.
+
 **Por que o `rotulos` mede 9 pastas nos dois lados.** O domínio mede a árvore que existe sob `--root`, e
 `deprecated/` fica fora dela: é legado local que o `.dockerignore` também exclui do contexto da imagem.
 Por isso ele está em `IGNORAR` (junto de `.git`, `target`), não em `SEM_AREA` — isenção é para pasta que
@@ -393,8 +422,8 @@ duas exigem pedido explícito para sair do papel.
 
 O harness aceita dois modos:
 
-- `WYD_DB_TEST_URL=postgres://user:senha@127.0.0.1:porta/banco` — usado no CI com service container; o `psql` roda no runner.
-- `WYD_DB_TEST_CONTAINER=<nome>` — usado no desenvolvimento; o `psql` roda via `docker exec`.
+- `WYD_DB_TEST_URL=postgres://user:senha@127.0.0.1:porta/banco` — usado no CI com service container; o `psql` roda no runner. `WYD_DB_TEST_DSN` é o alias aceito pelo mesmo harness para os casos `sqlx`.
+- `WYD_DB_TEST_CONTAINER=<nome>` — usado no desenvolvimento; o `psql` roda via `docker exec`. `make db-test` sobe o serviço descartável `db-test` (porta `55432` em loopback), aplica a série e roda `sistema_pg` com container e DSN coerentes.
 
 No CI, `wyd-ops/scripts/ci/db-prepare.sh` cria os papéis e `wyd-ops/scripts/ci/apply-series.sh` aplica só os blocos `up`. O container é descartável; nenhuma senha é de produção.
 
