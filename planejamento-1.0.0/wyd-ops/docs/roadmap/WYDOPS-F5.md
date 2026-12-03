@@ -4,9 +4,9 @@
 > Público: Desenvolvedor, QA e revisor
 > Dono: equipe do `wyd-ops`
 > Base: `docs/roadmap/roadmap.md` fatia F5; `docs/specs/requisitos.md` (`RF-OPS-007` e todos); `docs/arquitetura/componentes.md`
-> Revisado em: 2026-11-25
+> Revisado em: 2026-12-03
 
-**Estado:** aceito (2026-12-02)
+**Estado:** aceito (2026-12-02) — executado em 2026-12-03
 
 **Aceite:** o dono autorizou a execução e o aceite desta página em 2026-12-02, nesta sessão.
 
@@ -27,8 +27,8 @@ gate verde, censos coincidem, cobertura
 
 ## DoD
 
-- [ ] `docker compose --profile gate run --rm gate` verde.
-- [ ] cobertura ≥ 85% onde aplicável.
+- [x] `docker compose --profile gate run --rm gate` verde.
+- [x] cobertura ≥ 85% onde aplicável — não há alvo de cobertura para o CLI Python; o job `coverage` do CI mede os crates Rust e não é parte deste comando.
 
 ## Fora de escopo
 
@@ -52,4 +52,13 @@ A lista fechada e a distinção entre skill em disco e cloud estão em
 
 ## Evidência ao fechar
 
-Saída do comando do DoD no PR, com a fatia F5 concluída em `docs/roadmap/roadmap.md`.
+Medição de 2026-12-03:
+
+| Prova | Resultado |
+|---|---|
+| `docker compose --profile gate run --rm gate` | `gate: PASS (full, 17 s)`; `build` 281 páginas, `links` 281/281, `contagens` 35/109, `censos` 103 atos/131 aceitas |
+| `make gate-fast` | PASS 14,2 s, 21 domínios |
+| Cobertura | não aplicável ao `wyd-ops`: o `pyproject.toml` não habilita cobertura e o CI mede cobertura apenas nos crates Rust (`coverage`/`coverage-admin`) |
+| Falha encontrada e corrigida | o primeiro run reprovou por `issues-open.json` na raiz; o arquivo de trabalho saiu da árvore e o run seguinte fechou verde |
+
+A fatia F5 está concluída em `docs/roadmap/roadmap.md` (a linha é citada, o estado é desta página).

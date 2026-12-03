@@ -25,7 +25,7 @@ continua na página dona, e a coluna, o tipo e o `CHECK` continuam no dicionári
 | `Página` | a página de `tests/` que descreve o cenário que prova a linha; caminho de pasta, porque `tests/` não é publicada no site | a própria página de `tests/`; aqui é só o ponteiro |
 | `Issue` | número da issue remota que materializa a linha; `—` com motivo quando a regra não é do `wyd-db` | `../roadmap/` e GitHub (#82–#121) |
 
-**13 das 37 células de `Teste` têm teste executado** (medido em 2026-11-29): as 13 capacidades
+**13 das 37 células de `Teste` têm teste executado** (medido em 2026-11-29): as 12 capacidades
 `CAP-24`–`CAP-36` rodaram em `crates/wyd-db/tests/sistema/sistema_pg.rs` (13 verdes, §3.1). `CAP-37`
 também rodou em `crates/wyd-db/tests/sistema/runner_pg.rs` (7/7), mas não é célula de requisito desta
 matriz. As outras **24** seguem em `P`; as **3** restantes são `—` por regra, porque não são teste do

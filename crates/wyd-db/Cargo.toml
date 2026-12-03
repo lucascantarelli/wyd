@@ -44,6 +44,10 @@ path = "tests/contrato/contrato_api_migrate.rs"
 name = "contrato_api_provision"
 path = "tests/contrato/contrato_api_provision.rs"
 
+[[test]]
+name = "contrato_catalogo"
+path = "tests/contrato/contrato_catalogo.rs"
+
 [dependencies]
 sha2 = "0.11.3"
 sqlx = { version = "0.9.1", default-features = false, features = ["runtime-tokio", "tls-rustls", "postgres"] }

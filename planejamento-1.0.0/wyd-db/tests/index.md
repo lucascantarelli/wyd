@@ -136,7 +136,7 @@ ambiente de teste: o banco nasce e morre com a execução.
 - **Não substitui o contrato de catálogo do repositório:** o leitor em uso ainda não enxerga
   `CREATE TABLE esquema.tabela` (`../docs/guia-teste/testes-de-contrato.md` §1).
 - **Não declara verde:** só o que rodou conta; a contagem de capacidades cobertas é de
-  [specs/capacidades.md](specs/capacidades.md) §7 — hoje **26 de 39**, 15 em `sistema_pg` (`CAP-38` e `CAP-39` inclusive, medidos em 2026-12-02), `CAP-37` em
+  [specs/capacidades.md](specs/capacidades.md) §7 — hoje **27 de 39**, 15 em `sistema_pg` (`CAP-38` e `CAP-39` inclusive, medidos em 2026-12-02), `CAP-37` em
   `runner_pg`, `CAP-02`–`CAP-07` em `contrato_migrations`, `CAP-20`–`CAP-21` em `sistema_sessoes` e
   `CAP-22`–`CAP-23` em `sistema_stack_caps` (V, 2026-12-02: 4/4 e 6/6 no PG 17 local; `CAP-01` segue fora
   porque a série viva tem seis furos).

@@ -419,7 +419,7 @@ fecha, o que apenas prepara e o que continua dependendo de terceiro.
 
 | Frente | O que fecha ou destrava (quantidade) | Páginas de `docs/` | Dependência removida | Terceiro que continua | Esforço registrado | Veredito |
 |---|---|---|---|---|---|---|
-| **A1 — peer, `ECAP`, CLI e captura** | fecha **1 lacuna** (`LPRT-03`, após a segunda leitura) e **prepara 1** (`LPRT-06`); libera handshake, offsets por `Type`, `X12` e a onda C; **11 arquivos autorais**, **0 migrations** | **0 das 19**; não é página de `wyd-db` | bloqueio de fio e de handshake | segunda leitura interna (Lucas Cantarelli), já nomeada; implementação ainda não existe | 11 arquivos, autorizado em 2026-11-23 | **Recomendada** |
+| **A1 — peer, `ECAP`, CLI e captura** | fecha **1 lacuna** (`LPRT-03`, após a segunda leitura) e **prepara 1** (`LPRT-06`); libera handshake, offsets por `Type`, `X12` e a onda C; **11 arquivos autorais**, **0 migrations** | **0 das 19**; não é página de `wyd-db` | bloqueio de fio e de handshake | segunda leitura interna (Lucas Cantarelli), já nomeada; implementação do peer/ECAP/CLI entregue em 2026-12-03, captura real pendente | 11 arquivos, autorizado em 2026-11-23 | **Recomendada** |
 | **`Q-DP-2/validação` + canal do titular** | **0 lacunas**; **1 tabela** (`person_consent`) e **1 tela** do portal; não libera dado real | **0 das 19** | nenhuma página; apenas a restrição de produção com PII real | parecer jurídico externo e canal do titular; a dispensa de parecer **não** é validação | não medido; contratação/apoio indisponível | **Não recomendada como foco** |
 | **`Q-RET-6/aplicação`** | **0 decisões novas**; aplica **11 tabelas** de mercado, **1 índice** por `read_at` e **1 job**; **0 páginas** ficam escrevíveis só com isto | **0 das 19** | política de mercado deixa de estar “pendente”; a retenção passa a ter execução | preservação legal do mercado e `wyd-ops`; `Q-OPS-2 = A` só escolheu o host | 2–4 h de índice/migration + 1 sessão de `wyd-ops` | **Execução, não foco** |
 | **`Q-RET-7/aplicação`** | **0 decisões novas**; **0 tabelas**; **2 páginas** (`backup-e-restore`, `recuperacao-de-desastre`) saem do bloqueio de política, mas **0 ficam escrevíveis** sem provedor/RPO/RTO; **1 rotina** | **2 das 23, apenas parciais** | política de backup deixa de estar “não decidida” | fornecedor/contrato, RPO/RTO, criptografia, ensaio de restore, jurídico da cópia e `wyd-ops` | 1 sessão + 1–2 sessões de operação; RPO/RTO não medido | **Não fecha sozinha** |
@@ -1926,7 +1926,7 @@ aqui: as quatro perguntas de §6.6.22.5 são do dono.
 | páginas de `tests/` | **12 de 12** com `Estado`; **12** `aceito` (2026-11-24) | `find tests -name '*.md'` + `grep -l '^\*\*Estado:\*\* aceito'` |
 | páginas de `src/` | **37** escritas; **37** `aceito` (2026-11-24) | `find src -name '*.md'` + `grep -l '^\*\*Estado:\*\* aceito'` |
 | arquivos de `migrations/` | **29**: 28 páginas + `index`; **28** `aceito` (2026-11-24, §6.6.31) | `find migrations -name '*.md'` |
-| **atos de aceite pendentes** | **104**: **103** em `docs/` + **0** em `src/` + **1** em `migrations/` + **0** em `tests/` (recontado em 2026-12-02) | soma das quatro linhas acima; §10 tem 11 itens por página; migrations aceitas em §6.6.31; o `1` é o rascunho `0020-seed-world.md` |
+| **atos de aceite pendentes** | **103**: **102** em `docs/` + **0** em `src/` + **1** em `migrations/` + **0** em `tests/` (recontado em 2026-12-03) | soma das quatro linhas acima; §10 tem 11 itens por página; migrations aceitas em §6.6.31; o `1` é o rascunho `0020-seed-world.md` |
 | matriz `CAP-nn` | **39** capacidades; **13** cobertas por teste executado; **39** com requisito; **0** só com gate | `tests/specs/capacidades.md` §7; cobertura medida em §6.6.30 |
 | rastreabilidade | **40** linhas (17 `RF` + 7 `RN` + 13 `RNF` + 3 `UC`); **13** com teste executado, **24** em `P` e **3** `—`; **0** com issue | `docs/specs/rastreabilidade.md` §2; §6.6.30 |
 | tabelas com requisito nomeado | **16 de 109** → **93** sem | `grep -oh 'schema.tabela'` em `requisitos-funcionais.md` + `regras-de-negocio.md` |
@@ -2460,7 +2460,7 @@ o total de páginas não mudou, porque nenhuma página nasceu.
 > **Histórico, não contador.** As quatro perguntas desta seção foram aprovadas em **A** e as quatro páginas
 > existem (§6.6.19). Os números abaixo são os de antes daquela execução (139 páginas, 7 de 109 tabelas,
 > 34 atos) e **não** valem hoje: a medição vigente é a de §1 (2026-11-29) — **146** páginas autorais em
-> `docs/`, **16** de **109** tabelas com requisito e **104** atos de aceite; o censo de rastreabilidade vigente é **15 de 34**
+> `docs/`, **16** de **109** tabelas com requisito e **103** atos de aceite; o censo de rastreabilidade vigente é **15 de 34**
 > linhas com cenário (§6.6.24, recontado em §6.6.26 (h)). Onde este texto divergir, vale §6.6.22, §6.6.24 ou a página dona.
 
 **Pergunta:** "das frentes abertas do projeto, qual atacar agora, e o que cada uma espera de quem?" Esta

@@ -44,6 +44,12 @@ domínio, [conteúdo do portal](dominio-conteudo-portal.md), e as onze do mercad
 idempotência (`0033`) entraram em [economia](dominio-economia.md) e [auditoria](dominio-auditoria.md)
 em 2026-11-22 — a segunda, por não ser tabela de dinheiro nem de conteúdo.
 
+## Catálogo
+
+O [catálogo de banco](banco-catalogo.md) liga cada uma das 109 tabelas ao arquivo da série que a cria
+e à página `gerado/<tabela>.md`. Ele é o texto lido pelo alvo `contrato_catalogo` da `WYDDB-029`; a
+série é a fonte dos `CREATE TABLE` e o catálogo não inventa tabela.
+
 ## Como ler
 
 A anatomia da página, as marcas `V`/`H`/`P` e a regra da divergência estão em
