@@ -89,6 +89,34 @@ Comandos usados na tabela: `find crates/wyd-<s>/src -name '*.rs' | wc -l`,
 | medição de volume e latência | `db` | `M20`; `retencao-e-capacidade.md` sem número | arquitetura |
 | páginas `proposto` esperando aceite | todos fora do `db` | gate `censos`: 86 aceitas, todas no `db` (2026-11-29) | dono de cada sistema |
 
+### 3.1 Entregas de código de 2026-12-02/03 e bloqueios que restam
+
+Registro do que saiu do papel **sem depender de captura do cliente** e do que continua parado. Toda
+linha desta tabela é `V` (PR mergeado em `develop`); o que não fecha, aponta o bloqueio nomeado em
+§3. Fonte: PRs #309–#314.
+
+| PR | Sistema | Entrega | Prova |
+|---|---|---|---|
+| #309 | `wyd-server` | endpoint de status `serv00.htm` (`render_status_body`, `online_por_canal`) e sonda UDP (`eco_udp`, `SONDA_UDP`), conforme `deprecated/docs/cliente/formatos.md` §4.1 | 8 testes (4 lib + 4 contrato) |
+| #310 | `wyd-launcher` | formato `serverlist.bin` (7040 B, ofuscação por célula) e `sn.bin` (143 B): `build`/`decode`/`filled`/`parse_sn`/`build_sn`/`channel_row_count` | 5 testes |
+| #311 | `wyd-server` | rota `/serv00.htm` consome `status::render_status_body`; `Resposta.corpo` vira `String` | 3 testes de integração |
+| #312 | `wyd-launcher` | integração do formato (roundtrip, rejeição) + paridade local contra o `serverlist.bin` capturado | 4 testes + 1 ignorado |
+| #313 | `AGENTS.md` | §4 reflete `/serv00.htm` e o formato do `wyd-launcher` | texto |
+| #314 | `wyd-ops` | gate `skills` exige a seção `## Skills carregadas` no template de PR (6 campos) | 2 testes |
+
+**O que continua bloqueado, e por qual bloqueio:**
+
+| Item | Bloqueio | Evidência |
+|---|---|---|
+| leiaute de fio do `wyd-protocol` e fatias `WYDPRT-0.1.0`–`1.0.0` (#172–#181) | captura de fio S7 inexistente — nenhum byte foi medido | `wyd-protocol/lacunas.md` §2 (`LPRT-03`/`LPRT-06`) |
+| `wyd-net` F1–F4 (#150–#153) e composição de canal do `wyd-server` F1 (#183) | dependem do fio do `wyd-protocol` | `wyd-1.0.0.md` §7 (grafo) |
+| contagens reais por canal no `/serv00.htm` | dependem de sessão/canal (`wyd-net`) | este mapa §3 |
+| `wyd-sim` F1–F3 (#187–#189) e combate do `wyd-core` F2 (#138) | dependem de curadoria/seeds que fixam fórmulas | `wyd-sim/lacunas.md` §2 (`LSIM-01`–`LSIM-03`) |
+| seeds #192–#197 (`wyd-db`) | dado de origem sob curadoria — não inventável | `wyd-db/docs/planos/riscos.md` `R-6` |
+| `LCLI-05` (#199) e evidência de `LCLI-03` | captura manual do cliente 7662 (WYD.exe elevado) | `wyd-client/lacunas.md` §2 |
+| #294 (reconciliar `main` com `develop`) | decisão do dono | `wyd-ops/docs/lacunas.md` §2 |
+| #144 (publicação e redirect do `wyd-docs`) | adiado por decisão do dono (2026-12-02) | página `WYDDOC-F3` |
+
 ## 4. Decisões (d)
 
 ### Já decididas (não reabrir aqui)
