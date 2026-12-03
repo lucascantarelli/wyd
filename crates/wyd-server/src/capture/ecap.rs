@@ -373,6 +373,11 @@ pub fn capturar(
     });
 
     let (tx, rx) = std::sync::mpsc::channel::<Bruto>();
+    // Guardas de fechamento: os pumps seguem donos dos sockets, então o laço principal precisa de
+    // clones para encerrar os dois lados quando a sessão termina. Sem isto, o peer só descobriria o
+    // fim pela ociosidade (120 s) e o teste ficaria pendurado no `join`.
+    let cliente_fim = c.try_clone()?;
+    let peer_fim = p.try_clone()?;
     let c2 = c.try_clone()?;
     let p2 = p.try_clone()?;
     let tx2 = tx.clone();
@@ -446,6 +451,11 @@ pub fn capturar(
             Err(RecvTimeoutError::Disconnected) => break,
         }
     }
+
+    // Fecha os dois lados antes do `END`: o cliente e o peer veem EOF, e um peer local encerra na
+    // hora em vez de esperar a ociosidade.
+    let _ = cliente_fim.shutdown(std::net::Shutdown::Both);
+    let _ = peer_fim.shutdown(std::net::Shutdown::Both);
 
     let (b_c2s, b_s2c) = gravador.bytes_por_sentido();
     let completo = handshake && b_c2s > 0 && b_s2c > 0 && motivo == "stop";
