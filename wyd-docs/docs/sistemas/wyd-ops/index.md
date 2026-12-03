@@ -82,7 +82,7 @@ Este mapa garante que toda página de `docs/` seja alcançável a partir deste �
 - [Módulos do `wyd-ops` — detalhamento](modulos.md)
 - `Pacote de aprovação — contratos O1–O5` (`planejamento-1.0.0/wyd-ops/docs/pacote-aprovacao-o1-o5.md`)
 - `Pacote de aprovação — decisões fora dos contratos O1–O5` (`planejamento-1.0.0/wyd-ops/docs/pacote-aprovacao-decisoes-fora-o1-o5.md`)
-- `Pauta de decisões pendentes — registro canônico das 12 pendências abertas` (`planejamento-1.0.0/wyd-ops/docs/pauta-de-decisoes-pendentes.md`)
+- `Pauta de decisões pendentes — registro canônico das 11 pendências abertas` (`planejamento-1.0.0/wyd-ops/docs/pauta-de-decisoes-pendentes.md`)
 
 ### arquitetura
 

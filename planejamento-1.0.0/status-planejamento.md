@@ -4,7 +4,7 @@
 > Público: Produto, arquitetura, desenvolvimento e agentes
 > Dono: arquitetura (consolidação) — cada item tem dono próprio citado
 > Base: missão "Fechar todo o planejamento do projeto"; `AGENTS.md`; `planejamento-1.0.0/wyd-ops/auditoria-de-organizacao.md`
-> Revisado em: 2026-12-01
+> Revisado em: 2026-12-03
 
 **Estado:** **parcial** (2026-11-26; medições de código e GitHub atualizadas em 2026-12-01). Relatório consolidado do planejamento; não substitui os documentos donos. O planejamento **não está fechado**: quatro itens da §2 seguem `Parcial`, um segue `Contínuo` e dois são `N/A`; o mapeamento do GitHub e a verificação automatizada de skills fecharam em 2026-11-26 (§14). O que falta deixou de ser pergunta de desenho: é execução, implementação ou terceiro. A lista está na §9.
 
@@ -62,7 +62,7 @@
 | wyd-server | fechado | sim (4 fatias; F0–F3) | 7 RF | 0 |
 | wyd-sim | fechado | sim (4 fatias; F0–F3) | 7 RF | 0 |
 | wyd-launcher | fechado | sim (4 fatias; F0–F3) | 8 RF | 0 |
-| wyd-client | fechado | sim (4 fatias; F0–F2) | 7 RF | 4 bloqueadas |
+| wyd-client | fechado | sim (4 fatias; F0–F2) | 7 RF | 3 bloqueadas |
 | wyd-bots | fechado | sim (4 fatias; F0–F3) | 6 RF | 1 medição |
 | wyd-docs | fechado | sim (4 fatias; F0–F3) | 7 RF | 0 (14 fechadas) |
 | wyd-ops | fechado | sim (6 fatias; F0–F5) | 7 RF | 1 bloqueada (`OPS-04`) |
@@ -151,7 +151,7 @@ perguntas consolidadas em `docs/lacunas.md` §4.
 | Planos de teste completos | 13 de 13 `plano-de-testes.md` com `## CI, cobertura e monitoramento`, comando de CI, piso de cobertura e métrica/log por sistema; `LNET-01`/`LBOT-03` sem limiar inventado |
 | Numeração e contagens | naquela passada, `status-planejamento.md`, `wyd-docs-1.0.0.md` e `wyd-portal-1.0.0.md` citavam 400/398/31/366/0; as contagens correntes são as do topo desta página, medidas pelo gate |
 
-**Placar do ledger, medido:** lacunas medidas: 121 = 110 fechadas + 11 bloqueadas — a conta é a das tabelas de `lacunas.md`, deduplicada por id e conferida por `wyd-ops/src/wyd_ops/gate/checks/lacunas.py` no gate; `LCLI-02` fechou em 2026-11-25 com lista medida, manifesto e verificador, e as 11 bloqueadas são `LPRT-03`, `LPRT-06`, `LCLI-03`, `LCLI-05`, `LCLI-06`, `LCLI-07`, `LNET-01`, `LBOT-03`, `A11`, `A20` e `M21` (registro em `wyd-db/lacunas.md` e `wyd-db/pendencias-de-fechamento.md`).
+**Placar do ledger, medido:** lacunas medidas: 121 = 111 fechadas + 10 bloqueadas — a conta é a das tabelas de `lacunas.md`, deduplicada por id e conferida por `wyd-ops/src/wyd_ops/gate/checks/lacunas.py` no gate; `LCLI-02` fechou em 2026-11-25 com lista medida, manifesto e verificador, e as 10 bloqueadas são `LPRT-03`, `LPRT-06`, `LCLI-03`, `LCLI-05`, `LCLI-06`, `LNET-01`, `LBOT-03`, `A11`, `A20` e `M21` (registro em `wyd-db/lacunas.md` e `wyd-db/pendencias-de-fechamento.md`).
 
 **O que continua aberto:** `LPRT-03`/`LPRT-06` **bloqueadas por artefato inexistente** (sem `ECAP`/`PEER-A1`), `LNET-01`/`LBOT-03` autorizados com execução pendente, `LCLI-05` aguardando o titular, `LCLI-03` aguardando o operador e as capturas, `A11` na mesma janela de captura e `A20`/`M21` externas — o mapa está em `wyd-ops/auditoria-de-organizacao.md` §8; `LCLI-02` fechou em 2026-11-25 com lista, manifesto e verificador. As decisões de dono têm resposta: `OPS-03.1`–`OPS-03.5` aprovadas e formalizadas (`ADR-OPS-0011` e `ADR-OPS-0007` revisado), `D-06` = A, `Q-SERIE-1` = B implementada, `OPS-05` **fechada em 2026-11-26** (o board ficou com 121 itens em 2026-11-26; em 2026-12-01 são 122 issues mapeadas e 122 itens no board, com 96 abertas e 28 fechadas na API) e `OPS-04` adiada. `Q-SEP-1` = A′ foi decidida e aplicada; não resta escolha de desenho em aberto. A pauta canônica é `wyd-ops/docs/pauta-de-decisoes-pendentes.md`; o estado fica em `wyd-ops/docs/lacunas.md` §4.
 

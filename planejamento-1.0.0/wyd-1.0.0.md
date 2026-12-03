@@ -50,7 +50,7 @@ a contagem vigente de cada sistema é a de §1.1.1. As duas seções não disput
 | `wyd-server` | aberto em 2026-11-22: fronteira, 7 contratos (6 decididos; `S7` de captura com A1 autorizada em 2026-11-23) e 5 lacunas (**0 abertas, 5 fechadas**; `LSRV-05` fechou em C, com a condição **reprovada** na medição — peer de A1 pela opção A, implementação pendente); **esqueleto de ponta a ponta** e **spec do ECAP** propostos em 2026-11-23 (7 mensagens, 5 cenários/6 capturas, 7 goldens, C1–C7) | `wyd-server/lacunas.md` §1; `wyd-server/docs/specs/endpoint-de-captura.md` §9.1, 2026-11-23 |
 | `wyd-sim` | aberto em 2026-11-22: fronteira, 4 contratos e 4 lacunas (**0 abertas, 0 propostas, 4 fechadas**; `LSIM-02` e `LSIM-03` fecharam por resposta explícita do dono em 2026-11-23); nenhuma fórmula ou fixture escrita | `wyd-sim/lacunas.md` §1, atualizado em 2026-11-23 |
 | `wyd-launcher` | aberto em 2026-11-22: fronteira, 6 contratos e 4 lacunas (**0 abertas, 0 propostas, 4 fechadas**; `LLCH-01`–`LLCH-04` fecharam por decisão do dono em 2026-11-23) | `wyd-launcher/lacunas.md` §1, atualizado em 2026-11-23 |
-| `wyd-client` | aberto em 2026-11-22: fronteira, 5 contratos, **7 lacunas** (3 fechadas, 4 bloqueadas: `LCLI-03`, `LCLI-05`, `LCLI-06`, `LCLI-07`) + as 3 medições herdadas do protocolo; **7 `RF-CLI` + 5 `RNF-CLI`**, 4 fatias, **registro medido** do cliente local | `wyd-client/lacunas.md` §2 e `registro-do-cliente.md`, 2026-11-29 |
+| `wyd-client` | aberto em 2026-11-22: fronteira, 5 contratos, **7 lacunas** (4 fechadas, 3 bloqueadas: `LCLI-03`, `LCLI-05`, `LCLI-06`) + as 3 medições herdadas do protocolo; **7 `RF-CLI` + 5 `RNF-CLI`**, 4 fatias, **registro medido** do cliente local | `wyd-client/lacunas.md` §2 e `registro-do-cliente.md`, 2026-12-03 |
 | `wyd-bots` | aberto em 2026-11-22: fronteira, 5 contratos e 4 lacunas (**1 aberta como medição, 3 fechadas**; `LBOT-01`/`LBOT-02` por decisão do dono, `LBOT-04` por regra vigente e a política de `LBOT-03` por `Q-BOT-3` = A, em 2026-11-23) | `wyd-bots/lacunas.md` §1, atualizado em 2026-11-23 |
 
 ### 1.1.1 Recontagem de 2026-12-01 (`V`; iniciada em 2026-11-29)
@@ -71,7 +71,7 @@ com o número que cada sistema declara no próprio dashboard e o que o gate conf
 | `wyd-server` | 18 | 7 `RF-SRV` + 6 `RNF-SRV`, 4 fatias | 5 fechadas, 0 abertas | 14 arquivos, esqueleto com `/health` e `/ready` |
 | `wyd-sim` | 16 | 7 `RF-SIM` + 6 `RNF-SIM`, 4 fatias | 4 fechadas, 0 abertas | 11 arquivos, esqueleto sem fórmula |
 | `wyd-launcher` | 19 | 8 `RF-LCH` + 5 `RNF-LCH`, 4 fatias | 4 fechadas, 0 abertas | 19 arquivos, núcleo implementado (57 testes) |
-| `wyd-client` | 24 | 7 `RF-CLI` + 5 `RNF-CLI`, 4 fatias (`WYDCLI-F0`–`F3`) | 3 fechadas, 4 bloqueadas: `LCLI-03`, `LCLI-05`, `LCLI-06`, `LCLI-07` | sem crate; árvore local ignorada pelo git |
+| `wyd-client` | 24 | 7 `RF-CLI` + 5 `RNF-CLI`, 4 fatias (`WYDCLI-F0`–`F3`) | 4 fechadas, 3 bloqueadas: `LCLI-03`, `LCLI-05`, `LCLI-06` | sem crate; árvore local ignorada pelo git |
 | `wyd-bots` | 17 | 6 `RF-BOT` + 5 `RNF-BOT`, 4 fatias | 3 fechadas, 1 bloqueada: `LBOT-03` | 10 arquivos, esqueleto |
 
 **Conjunto (`V`, 2026-12-01):** 520 páginas de documentação no censo (275 publicadas + 245 de planejamento; 77 `aceito` + 442 `proposto` + 0 sem linha + 1 fora),
@@ -405,7 +405,7 @@ esta seção** — §7.5 cita, não repete.
 | Sistema | Lacunas | Abertas | Propostas | Fechadas | Externas | Fonte |
 |---|---:|---:|---:|---:|---:|---|
 | `wyd-protocol` | 20 | 2 | 0 | 18 | 0 | `lacunas.md` §1 |
-| `wyd-client` | 7 | 4 | 0 | 3 | 0 | idem |
+| `wyd-client` | 7 | 3 | 0 | 4 | 0 | idem |
 | `wyd-net` | 4 | 1 | 0 | 3 | 0 | idem |
 | `wyd-core` | 4 | 0 | 0 | 4 | 0 | idem |
 | `wyd-sim` | 4 | 0 | 0 | 4 | 0 | idem |
@@ -416,7 +416,7 @@ esta seção** — §7.5 cita, não repete.
 | `wyd-launcher` | 4 | 0 | 0 | 4 | 0 | `lacunas.md` §1 |
 | `wyd-bots` | 4 | 1 | 0 | 3 | 0 | idem |
 | `wyd-docs` | 14 | 0 | 0 | 14 | 0 | idem |
-| **Total** | **121** | **8** | **0** | **110** | **3** | `*/lacunas.md` |
+| **Total** | **121** | **8** | **0** | **111** | **2** | `*/lacunas.md` |
 
 `LAC-POR-09` = A foi o delta `0 abertas / −1 proposta / +1 fechada`; `Q-NET-1` = A não alterou as
 contagens, e a execução de `LCLI-02` em 2026-11-25 fechou a linha com `0 abertas / −1 proposta /
@@ -666,7 +666,7 @@ tem dois donos e é defeito (§3).
 | `wyd-admin` | backoffice de staff, custódia de item, auditoria | regra de jogo, UI pública | 25 páginas | planejado: 15 `RF-ADM` + 5 `RNF-ADM`, 10 fatias; 7 fechadas |
 | `wyd-portal` | site público, conta web, armaria/mercado web, NOC | redirecionar ao admin, custódia | 30 páginas | planejado: 33 `RF-POR` + 10 `RNF-POR`, 12 fatias; 9 fechadas |
 | `wyd-launcher` | manifesto, patch aplicado, integridade local | conteúdo do patch, hospedagem | 19 páginas | proposto: 8 `RF-LCH` + 5 `RNF-LCH`, 4 fatias; 4 fechadas |
-| `wyd-client` | captura e registro do cliente real, artefato de cliente | fio, manifesto, regra | 24 páginas | proposto: 7 `RF-CLI` + 5 `RNF-CLI`, 4 fatias; 4 bloqueadas (`LCLI-03`, `LCLI-05`, `LCLI-06`, `LCLI-07`) |
+| `wyd-client` | captura e registro do cliente real, artefato de cliente | fio, manifesto, regra | 24 páginas | proposto: 7 `RF-CLI` + 5 `RNF-CLI`, 4 fatias; 3 bloqueadas (`LCLI-03`, `LCLI-05`, `LCLI-06`) |
 | `wyd-bots` | cenário de QA de fio, carga e convivência | codec, ambiente, métrica | 17 páginas | proposto: 6 `RF-BOT` + 5 `RNF-BOT`, 4 fatias; 1 bloqueada (`LBOT-03`) |
 | `wyd-docs` | publicação, gate editorial, contagens do site | conteúdo de sistema | 23 páginas + site | implementado: 7 `RF-DOC` + 5 `RNF-DOC`, 4 fatias; 14 lacunas fechadas |
 | `wyd-ops` | CI, imagem, deploy, observabilidade, topologia de ambiente | regra, fio, escrita administrativa | 56 páginas | proposto: 7 `RF-OPS` + 5 `RNF-OPS`, 6 fatias + `OPS-04`; 1 bloqueada |

@@ -5,16 +5,18 @@
 > Dono: equipe do `wyd-client`
 > Base: `lacunas.md` (`LCLI-01`–`LCLI-07`); `registro-do-cliente.md`; `docs/index.md`;
 > `wyd-1.0.0.md` §7.1, §7.3 (X11, X12) e §7.6; `AGENTS.md` §5, itens 6 e 7, e §8
-> Revisado em: 2026-11-29
+> Revisado em: 2026-12-03
 
 **Estado:** proposto (2026-11-23). `Q-CLI-3` foi respondida (= A) e o nome do QA foi definido em
 2026-11-23; `Q-CLI-2` foi respondida em 2026-11-25 (A) e `LCLI-02` **fechou** com lista medida,
 manifesto e verificador. `LCLI-01` é a mesma decisão de `LPRT-09` e não é duplicada; `LCLI-04` já foi
-decidida. `LCLI-03`, `LCLI-05`, `LCLI-06` e `LCLI-07` seguem bloqueadas (as duas últimas desde
-2026-11-27, à espera do enum do motor/servidor, e são os itens 12 e 13 da pauta). As políticas de `Q-IP-3`–`Q-IP-6` e o pedido externo de `Q-IP-1`/`Q-IP-2`
-estão registrados na página própria; o inventário item a item e o pacote do pedido existem, mas o pedido
-não foi enviado; `LCLI-05` continua `proposta`. Nada foi aplicado. O hash e o tamanho citados são
-**medições** do registro e do inventário; nenhum outro número é medição.
+decidida. `LCLI-03`, `LCLI-05` e `LCLI-06` seguem bloqueadas; `LCLI-07` **fechou em 2026-12-03** com
+`STRUCT_INITITEM`/`CreateItem`, e `LCLI-06` teve a ordem dos requisitos, o id de efeito, os bits de
+`pos` e o `extra` provados, restando a política de `grade`, `unique` e nome vencedor. `LCLI-06` é o item
+12 da pauta; `LCLI-07` saiu dela. As políticas de `Q-IP-3`–`Q-IP-6` e o pedido externo de
+`Q-IP-1`/`Q-IP-2` estão registrados na página própria; o inventário item a item e o pacote do pedido
+existem, mas o pedido não foi enviado; `LCLI-05` continua `proposta`. Nada foi aplicado ao seed. O hash
+e o tamanho citados são **medições** do registro e do inventário; nenhum outro número é medição.
 
 ## 1. Fronteira
 
@@ -32,7 +34,7 @@ hospedagem (`wyd-ops`).
 
 | Fato | Medição | Fonte |
 |---|---|---|
-| lacunas do sistema | **7** em 2026-11-29: 3 fechadas (`LCLI-01`, `LCLI-02`, `LCLI-04`) e 4 bloqueadas (`LCLI-03`, `LCLI-05`, `LCLI-06`, `LCLI-07`) | `lacunas.md` §2 |
+| lacunas do sistema | **7** em 2026-12-03: 4 fechadas (`LCLI-01`, `LCLI-02`, `LCLI-04`, `LCLI-07`) e 3 bloqueadas (`LCLI-03`, `LCLI-05`, `LCLI-06`) | `lacunas.md` §2 |
 | build-alvo | **decidido em 2026-11-23** (`Q-PRT-1`/`LPRT-09`): cliente 7662, versão + SHA-256 | `registro-do-cliente.md` §4 |
 | tamanho de `WYD.exe` | **2.347.008 bytes** | `registro-do-cliente.md` |
 | hash de `WYD.exe` | SHA-256 completo medido em 2026-11-22; promovido a identidade do alvo em 2026-11-23 | idem |

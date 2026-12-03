@@ -71,11 +71,14 @@ Os dois catálogos binários de item estão decodificados campo a campo: `ItemLi
 anomalias em ``specs/formato-itemlist-e-itemname.md`` (`planejamento-1.0.0/wyd-client/docs/specs/formato-itemlist-e-itemname.md`). O que
 segue sem prova ali é a semântica dos enums do motor — `LCLI-06`.
 
-O `InitItem.bin` (768 B, 96 unidades de 8 B, valores complementados) tem estrutura **e correspondência**
-fechadas em ``specs/formato-inititem.md`` (`planejamento-1.0.0/wyd-client/docs/specs/formato-inititem.md`): não é loja de NPC, não é mapa, não
-é eixo de classe, e as divisões em grupo `4 × 24` e `6 × 16` estão refutadas. Só o rótulo das colunas e
-do enum de valor `0…3` depende do motor — `LCLI-07` residual. A frente de decodificação é a fatia
-``roadmap/WYDCLI-F3`` (`planejamento-1.0.0/wyd-client/docs/roadmap/WYDCLI-F3.md`).
+O `InitItem.bin` (768 B, 96 unidades de 8 B, valores complementados) tem estrutura **e semântica**
+fechadas em ``specs/formato-inititem.md`` (`planejamento-1.0.0/wyd-client/docs/specs/formato-inititem.md`): `STRUCT_INITITEM`
+(`Basedef.h:1188`) declara `PosX`, `PosY`, `ItemIndex` e `Rotate`, e `CreateItem` (`TMSrv/Server.cpp:7961`)
+cria item de chão. `c0`/`c1` são coordenadas, não índices; `c2` é o item; `c3` é a rotação. Não é loja
+de NPC, não é registro de minimapa, não é eixo de classe, e as divisões `4 × 24` e `6 × 16` estão
+refutadas. `LCLI-07` fechou em 2026-12-03; o ângulo visual de `Rotate` `0…3` fica aberto sem bloquear o
+seed. A frente de decodificação é a fatia ``roadmap/WYDCLI-F3``
+(`planejamento-1.0.0/wyd-client/docs/roadmap/WYDCLI-F3.md`).
 
 ## Limite desta documentação
 
