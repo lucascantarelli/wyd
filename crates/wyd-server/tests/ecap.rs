@@ -71,15 +71,11 @@ fn listen_fora_de_loopback_e_recusado() {
 
 #[test]
 fn escuta_na_porta_fixa_publicada_no_ready() {
-    // Reserva uma porta livre nos DOIS protocolos, solta e manda o ECAP escutar nela: o caminho
-    // da 8281 real exige TCP e UDP na mesma porta, e o Windows exclui faixas só do UDP.
-    let porta = loop {
-        let sonda = TcpListener::bind((IpAddr::from([127, 0, 0, 1]), 0)).unwrap();
-        let porta = sonda.local_addr().unwrap().port();
-        if std::net::UdpSocket::bind((IpAddr::from([127, 0, 0, 1]), porta)).is_ok() {
-            break porta;
-        }
-    };
+    // Porta fixa fora da faixa efêmera: reservar uma porta `:0`, soltar e pedir ao ECAP para
+    // reabrir abria uma corrida com os outros testes (e com o próprio SO) entre o release e o
+    // bind. A porta 18081 não é usada por nenhum outro teste e não dispara o `serv00` da 8281.
+    const PORTA: u16 = 18_081;
+    let porta = PORTA;
 
     let raiz = raiz_temp("porta-fixa");
     let mut cfg = config_escuta(&raiz);
