@@ -32,7 +32,7 @@ ambiente de produção no ar. O `deprecated/` é referência legada, nunca fonte
 |---|---|
 | `planejamento-1.0.0/` com o panorama e os 13 sistemas | workspace Cargo (`Cargo.toml` na raiz); existem `rust-toolchain.toml` e `Makefile` |
 | site MkDocs 2.0 montado em `wyd-docs/` | runner de migrations como serviço e deploy de produção |
-| `crates/` com 10 crates, cada um com `Cargo.toml` próprio: `wyd-db`, `wyd-launcher`, `wyd-admin` e `wyd-ops-signer` com comportamento; os demais com esqueleto | código de domínio nos sistemas de jogo ainda em esqueleto |
+| `crates/` com 10 crates, cada um com `Cargo.toml` próprio: `wyd-db`, `wyd-launcher` (manifesto, verificação, patch, `serverlist.bin`/`sn.bin`), `wyd-admin`, `wyd-ops-signer` e `wyd-server` (sondas HTTP e `/serv00.htm`) com comportamento; os demais com esqueleto | código de domínio nos sistemas de jogo ainda em esqueleto |
 | `crates/wyd-admin` com 33 `.rs`, 108 testes de lib e 6 alvos PostgreSQL; 11 rotas de ação e 3 utilitárias | tela de administração — o admin é API interna, por contrato |
 | série de `.sql` em `crates/wyd-db/migrations/`, aplicada do zero num PG17 em 2026-11-24 (contagem no panorama §1) | os seeds, bloqueados por curadoria de dado |
 | `wyd-portal/` Next.js e o plano do portal | BFF do portal consumindo o admin em produção |
