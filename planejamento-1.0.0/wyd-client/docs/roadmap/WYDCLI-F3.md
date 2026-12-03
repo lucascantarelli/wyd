@@ -3,8 +3,8 @@
 > Pergunta: "o que a fatia F3 entrega, do que ela depende e como sei que terminou?"
 > Público: pesquisa (RE), arquitetura, curadoria do `wyd-db` e QA
 > Dono: equipe do `wyd-client`
-> Base: `docs/roadmap/roadmap.md` fatia F3; `docs/specs/formato-itemlist-e-itemname.md`; `docs/specs/formato-inititem.md`; `LCLI-06`, `LCLI-07`
-> Revisado em: 2026-11-27
+> Base: `docs/roadmap/roadmap.md` fatia F3; `docs/specs/formato-itemlist-e-itemname.md`; `docs/specs/formato-inititem.md`; `docs/specs/formato-skilldata.md`; `docs/specs/formato-mixlist.md`; `docs/specs/formato-object.md`; `LCLI-06`, `LCLI-07`
+> Revisado em: 2026-12-03
 
 **Estado:** aceito (2026-12-02)
 
@@ -23,9 +23,11 @@ O seed `0017` do `wyd-db` está bloqueado por dado, não por DDL: o catálogo de
 do arquivo e cada campo com domínio medido, sem reaproveitar decodificador do `deprecated/`. O procedimento de decodificação é a skill do sistema
 em `../skills/execution/decodificar-binario/SKILL.md`, com `medir-cliente` para a identidade do arquivo.
 
-Duas páginas donas já existem: `ItemList.bin` e `Itemname.bin` estão fechados campo a campo
-(`formato-itemlist-e-itemname.md`), e `InitItem.bin` tem estrutura fechada com a semântica em aberto
-(`formato-inititem.md`).
+As páginas donas de `ItemList.bin` e `Itemname.bin` estão fechadas campo a campo
+(`formato-itemlist-e-itemname.md`); `InitItem.bin` tem estrutura fechada com a semântica em aberto
+(`formato-inititem.md`); `SkillData.bin` tem 248 registros de 96 B e `Mixlist.bin` tem duas tabelas
+medidas (`formato-skilldata.md`, `formato-mixlist.md`). `object.bin` foi medido e a hipótese de tabela
+de nomes foi refutada (`formato-object.md`).
 
 ## Entregável
 
@@ -35,13 +37,16 @@ em lacuna própria, não em suposição.
 
 ## DoD
 
-- [ ] `InitItem.bin` com estrutura, codificação e correspondência fechadas; só o rótulo das colunas e do enum `0…3` em `LCLI-07`, com o que o fecha.
-- [ ] `SkillData.bin` (192 B + 4 B) com página dona e domínio de cada campo medido.
-- [ ] `Mixlist.bin` com layout e pares medidos, ou bloqueio declarado com o que falta.
-- [ ] `object.bin` (nomes de mapa) com codificação e charset provados.
-- [ ] Toda página nova passa em `make gate-fast` e cita `V`/`H` com dono; nenhum valor inventado.
+- [x] `InitItem.bin` com estrutura, codificação e correspondência fechadas; só o rótulo das colunas e do enum `0…3` em `LCLI-07`, com o que o fecha.
+- [x] `SkillData.bin` (192 B + 4 B) com página dona e domínio de cada campo medido; o trailer de 4 B fica sem nome e os campos sem nome de negócio.
+- [x] `Mixlist.bin` com layout e pares medidos; a tabela A (100 × 2.656) está fechada, a tabela B (100 × 64) tem a fronteira de struct declarada em aberto.
+- [x] `object.bin` inspecionado: 512 KiB contínuos, sem charset nem tabela de nomes; a premissa "nomes de mapa" foi refutada e o DoD corrigido, sem inventar nomes.
+- [x] Toda página nova passa em `make gate-fast` e cita `V`/`H` com dono; nenhum valor inventado.
 - [ ] `0017` desbloqueado por dado: nome e colunas numéricas com fonte citada, ou bloqueio residual
       reduzido a `LCLI-06`/`LCLI-07`.
+
+Os quatro primeiros itens fecham a leitura dos arquivos; o seed continua bloqueado por
+`LCLI-06`/`LCLI-07`, que não são resolvidos por suposição nesta fatia.
 
 ## Fora de escopo
 
@@ -50,7 +55,7 @@ captura de protocolo (é `wyd-protocol`).
 
 ## Depende de
 
-`LCLI-06` e `LCLI-07` para a semântica dos enums; cliente 7662 local (já disponível); nada de captura.
+`LCLI-06` e `LCLI-07` para a semântica dos enums e do seed; cliente 7662 local (já disponível); nada de captura.
 
 ## Skills
 
@@ -67,4 +72,5 @@ A lista fechada e a distinção entre skill em disco e cloud estão em
 ## Evidência ao fechar
 
 Saída dos comandos do DoD no PR, com as páginas donas linkadas no índice do sistema e `make gate`
-verde na `develop`.
+verde na `develop`. Para `object.bin`, a evidência é a refutação medida da premissa de nomes de mapa,
+não uma tabela de nomes inventada.
