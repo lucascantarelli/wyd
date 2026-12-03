@@ -13,5 +13,9 @@ publish = false
 name = "wyd-server"
 path = "src/main.rs"
 
+[[bin]]
+name = "wyd-capture-endpoint"
+path = "src/bin/ecap.rs"
+
 [lints.rust]
 unsafe_code = "forbid"

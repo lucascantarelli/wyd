@@ -437,6 +437,27 @@ peer do `wyd-server` no passo 0, com o `ECAP` e a CLI. Isso não reabre `LSRV-05
 registrada em C, com a condição reprovada por medição datada, e B segue recusada. Executar A é trabalho
 de implementação, não nova decisão.
 
+## 9.2 Estado da implementação (2026-12-03, `V`)
+
+O desenho desta página continua `proposto`; a implementação abaixo existe e foi medida. O que falta
+para A1 é peer, adaptador do cliente e captura real — não desenho novo.
+
+| Item | Estado | Evidência |
+|---|---|---|
+| ECAP (`wyd-capture-endpoint`) | implementado | `crates/wyd-server/src/bin/ecap.rs`, `crates/wyd-server/src/capture/` (`ecap.rs`, `wydcap.rs`, `hash.rs`) |
+| CLI de captura | implementada, sem adaptador do cliente | `wyd-client/tools/` (`wyd-captura start|mark|status|stop|abort|verify`) |
+| Formato `capture.wydcap` v1 | implementado | magic, CRC32, `seq`/offset contíguos, `END` e verificação em `capture/wydcap.rs` |
+| Identidade da build (§4.5) | implementada | `start` mede `SHA-256` e tamanho antes; `stop` mede de novo e grava `client_changed` na ficha |
+| `capture.sha256` e `ficha.md` (§6.3) | implementados | `fechar_sessao` e `escrever_ficha` em `wyd-client/tools/src/main.rs` |
+| Prova automatizada | 36 testes no `wyd-server` e 8 na CLI, `clippy -D warnings` e `cargo fmt --check` verdes | `cargo test` nos dois crates; `make gate-fast` PASS em 2026-12-03 |
+| Peer de A1 (opção A) | **não implementado** | §9.1: depende do passo 0 do `wyd-server`; sem ele A1 não completa os dois sentidos |
+| Adaptador do serverlist (`LCLI-04`) | **não implementado** | §6.2: sem ele a CLI não aponta o cliente para o ECAP |
+| Captura real e segunda leitura | **não executadas** | dependem dos dois itens acima |
+
+A prova operacional desta entrega é sintética: um cliente TCP de teste e um peer de eco exercitam o
+binário e a CLI, com `handshake_end`, `END`, `capture.sha256` e `ficha.md`. Ela **não** é captura do
+cliente 7662 e não fecha `LPRT-03`.
+
 ## 10. O que esta especificação não decide
 
 - Não implementa `EPROD`, não define sua porta, seu deploy ou sua exposição.

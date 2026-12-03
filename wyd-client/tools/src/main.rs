@@ -1,0 +1,628 @@
+//! `wyd-captura` — CLI de captura da Parte B (`endpoint-de-captura.md` §6).
+//!
+//! `start` sobe o binário `wyd-capture-endpoint` (loopback-only) e grava o estado da sessão;
+//! `mark`, `status`, `stop` e `abort` falam com o canal de controle loopback — `status` imprime o
+//! estado vivo (cliente conectado, bytes por sentido, marcas e tempo decorrido); `verify` lê e
+//! valida o `capture.wydcap`. Nenhum comando envia bytes ao cliente ou interpreta o protocolo.
+//!
+//! `start` mede `SHA-256` e tamanho do cliente **antes** de abrir a sessão (spec §4.5) e os envia no
+//! cabeçalho do bruto. `stop`/`abort` medem de novo, gravam `capture.sha256` e escrevem a `ficha.md`
+//! da sessão (§4.3 e §6.3); `client_changed=true` fica registrado na ficha.
+
+use std::io::{BufRead, BufReader, Write};
+use std::net::TcpStream;
+use std::path::{Path, PathBuf};
+use std::process::{Command, ExitCode, Stdio};
+use std::time::Duration;
+
+use wyd_server::capture::{sha256_arquivo, Resumo};
+
+fn flag(args: &[String], nome: &str) -> Option<String> {
+    args.iter()
+        .position(|a| a == nome)
+        .and_then(|i| args.get(i + 1))
+        .cloned()
+}
+
+fn posicional(args: &[String]) -> Option<String> {
+    args.get(1).filter(|a| !a.starts_with('-')).cloned()
+}
+
+fn dir_sessao(args: &[String]) -> Result<PathBuf, String> {
+    if let Some(d) = flag(args, "--session-dir") {
+        return Ok(PathBuf::from(d));
+    }
+    let raiz = flag(args, "--capture-root").ok_or("--capture-root ou --session-dir")?;
+    let sessao = flag(args, "--session-id").unwrap_or_else(|| "sessao".into());
+    Ok(Path::new(&raiz).join(sessao))
+}
+
+fn estado(caminho: &Path) -> Vec<(String, String)> {
+    let Ok(texto) = std::fs::read_to_string(caminho) else {
+        return Vec::new();
+    };
+    estado_de_linha(&texto)
+}
+
+fn estado_de_linha(linha: &str) -> Vec<(String, String)> {
+    let mut pares = Vec::new();
+    let mut resto = linha;
+    while let Some(inicio) = resto.find('"') {
+        let depois = &resto[inicio + 1..];
+        let Some(fim) = depois.find('"') else { break };
+        let chave = &depois[..fim];
+        let apos = &depois[fim + 1..];
+        if let Some(v) = apos.strip_prefix(':') {
+            if let Some(v) = v.strip_prefix('"') {
+                if let Some(f) = v.find('"') {
+                    pares.push((chave.to_string(), v[..f].to_string()));
+                    resto = &v[f + 1..];
+                    continue;
+                }
+            } else {
+                let fimv = v.find([',', '}']).unwrap_or(v.len());
+                pares.push((chave.to_string(), v[..fimv].trim().to_string()));
+                resto = &v[fimv..];
+                continue;
+            }
+        }
+        resto = &depois[fim + 1..];
+    }
+    pares
+}
+
+/// Desfaz o escape de uma string JSON lida por `estado_de_linha` (caminhos do Windows).
+fn json_unesc(s: &str) -> String {
+    s.replace("\\\\", "\\").replace("\\\"", "\"")
+}
+
+fn campo(pares: &[(String, String)], chave: &str) -> Option<String> {
+    pares
+        .iter()
+        .find(|(k, _)| k == chave)
+        .map(|(_, v)| v.clone())
+}
+
+fn responder(args: &[String], comando: &str) -> Result<String, String> {
+    let dir = dir_sessao(args)?;
+    let pares = estado(&dir.join("cli-state.json"));
+    let controle = campo(&pares, "control").ok_or("sessão sem canal de controle; rode `start`")?;
+    let mut s = TcpStream::connect(&controle).map_err(|e| format!("{controle}: {e}"))?;
+    // `stop` só responde com a captura finalizada; o limite evita travar se o ECAP sumir.
+    let _ = s.set_read_timeout(Some(Duration::from_secs(15)));
+    writeln!(s, "{comando}").map_err(|e| e.to_string())?;
+    s.flush().map_err(|e| e.to_string())?;
+    let mut resposta = String::new();
+    // O comando já foi entregue: se a sessão terminar antes do ack, a resposta vem vazia e quem
+    // precisa de dado (`status`) reprova por conta própria.
+    let _ = BufReader::new(&s).read_line(&mut resposta);
+    Ok(resposta.trim_end().to_string())
+}
+
+fn enviar(args: &[String], comando: &str) -> Result<(), String> {
+    let resposta = responder(args, comando)?;
+    if !resposta.is_empty() {
+        println!("{resposta}");
+    }
+    Ok(())
+}
+
+fn marcas_de_linha(linha: &str) -> Vec<String> {
+    let Some(inicio) = linha.find("\"marks\":[") else {
+        return Vec::new();
+    };
+    let resto = &linha[inicio + "\"marks\":[".len()..];
+    let Some(fim) = resto.find(']') else {
+        return Vec::new();
+    };
+    resto[..fim]
+        .split(',')
+        .map(|m| m.trim().trim_matches('"').to_string())
+        .filter(|m| !m.is_empty())
+        .collect()
+}
+
+fn resumo_status(linha: &str) -> String {
+    let pares = estado_de_linha(linha);
+    let Some(estado) = campo(&pares, "state") else {
+        return linha.to_string();
+    };
+    if campo(&pares, "client_connected").is_none() {
+        return format!("state={estado}");
+    }
+    let v = |chave: &str| campo(&pares, chave).unwrap_or_else(|| "?".into());
+    format!(
+        "state={} client={} c2s={} s2c={} records={} elapsed_ms={} marks={}",
+        estado,
+        v("client_connected"),
+        v("bytes_c2s"),
+        v("bytes_s2c"),
+        v("records"),
+        v("elapsed_ms"),
+        marcas_de_linha(linha).join(",")
+    )
+}
+
+/// Caminho do `events.jsonl` da sessão, quando já existe.
+fn caminho_eventos(args: &[String]) -> Option<PathBuf> {
+    let caminho = dir_sessao(args).ok()?.join("events.jsonl");
+    caminho.exists().then_some(caminho)
+}
+
+fn status(args: &[String]) -> Result<(), String> {
+    let linha = responder(args, "status")?;
+    if linha.is_empty() {
+        return Err("o canal de controle encerrou sem responder ao status".into());
+    }
+    println!("{}", resumo_status(&linha));
+    if let Some(eventos) = caminho_eventos(args) {
+        println!("events={}", eventos.display());
+    }
+    Ok(())
+}
+
+fn iniciar(args: &[String]) -> Result<(), String> {
+    let raiz = flag(args, "--capture-root").ok_or("--capture-root é obrigatório")?;
+    let peer = flag(args, "--peer").ok_or("--peer é obrigatório")?;
+    let sessao = flag(args, "--session-id").unwrap_or_else(|| "sessao".into());
+    let ecap = flag(args, "--ecap")
+        .or_else(|| std::env::var("WYD_ECAP_BIN").ok())
+        .ok_or("informe --ecap <binário> ou WYD_ECAP_BIN")?;
+    let dir = Path::new(&raiz).join(&sessao);
+    std::fs::create_dir_all(&dir).map_err(|e| e.to_string())?;
+    // Captura existente não é sobrescrita: o ECAP recusa de novo, mas aqui a falha é imediata.
+    let captura_existente = dir.join("capture.wydcap");
+    if captura_existente.exists() {
+        return Err(format!(
+            "já existe captura em {}; não sobrescrevo",
+            captura_existente.display()
+        ));
+    }
+
+    // Identidade da build antes do primeiro byte (§4.5): sem ela, a captura não fica amarrada a
+    // um alvo e não serve de prova.
+    let cliente = flag(args, "--client").ok_or("--client é obrigatório")?;
+    let (sha_antes, tamanho) = hash_cliente(Path::new(&cliente))?;
+    let operador = flag(args, "--operator").unwrap_or_else(|| "operador".into());
+    let cenario = flag(args, "--scenario").unwrap_or_else(|| "A1".into());
+    let mut cmd = Command::new(&ecap);
+    cmd.arg("--capture-root")
+        .arg(&raiz)
+        .arg("--peer")
+        .arg(&peer)
+        .arg("--scenario")
+        .arg(&cenario)
+        .arg("--session-id")
+        .arg(&sessao)
+        .arg("--control")
+        .arg("127.0.0.1:0")
+        .arg("--events")
+        .arg(dir.join("events.jsonl"))
+        .stdin(Stdio::null())
+        .stdout(Stdio::piped())
+        .stderr(Stdio::inherit());
+    cmd.arg("--client")
+        .arg(&cliente)
+        .arg("--client-sha256")
+        .arg(&sha_antes)
+        .arg("--client-size")
+        .arg(tamanho.to_string())
+        .arg("--operator")
+        .arg(&operador);
+    let mut filho = cmd.spawn().map_err(|e| format!("{ecap}: {e}"))?;
+    let stdout = filho.stdout.take().ok_or("sem stdout do ECAP")?;
+    let mut leitor = BufReader::new(stdout);
+    let mut linha = String::new();
+    loop {
+        linha.clear();
+        let n = leitor.read_line(&mut linha).map_err(|e| e.to_string())?;
+        if n == 0 {
+            return Err("ECAP encerrou sem `ready`".into());
+        }
+        if linha.contains("\"ready\"") {
+            break;
+        }
+    }
+    let pares = estado_de_linha(&linha);
+    let controle = campo(&pares, "control").unwrap_or_default();
+    let captura = json_unesc(&campo(&pares, "capture").unwrap_or_default());
+    let listen = campo(&pares, "listen").unwrap_or_default();
+    let eventos = dir.join("events.jsonl").display().to_string();
+    let estado_json = format!(
+        concat!(
+            "{{\"pid\":{},\"listen\":\"{}\",\"control\":\"{}\",\"capture\":\"{}\",",
+            "\"events\":\"{}\",\"session_id\":\"{}\",\"client\":\"{}\",",
+            "\"client_sha256\":\"{}\",\"client_size\":{},\"peer\":\"{}\",",
+            "\"operator\":\"{}\",\"scenario\":\"{}\"}}"
+        ),
+        filho.id(),
+        json_str(&listen),
+        json_str(&controle),
+        json_str(&captura),
+        json_str(&eventos),
+        json_str(&sessao),
+        json_str(&cliente),
+        json_str(&sha_antes),
+        tamanho,
+        json_str(&peer),
+        json_str(&operador),
+        json_str(&cenario)
+    );
+    std::fs::write(dir.join("cli-state.json"), estado_json).map_err(|e| e.to_string())?;
+    print!("{linha}");
+    println!(
+        "{{\"event\":\"started\",\"pid\":{},\"session_dir\":\"{}\"}}",
+        filho.id(),
+        dir.display()
+    );
+    Ok(())
+}
+
+/// Escapa uma string para JSON (caminhos do Windows e aspas).
+fn json_str(s: &str) -> String {
+    s.replace('\\', "\\\\").replace('"', "\\\"")
+}
+
+/// `SHA-256` e tamanho do cliente, medidos no arquivo.
+fn hash_cliente(caminho: &Path) -> Result<(String, u64), String> {
+    let tamanho = std::fs::metadata(caminho)
+        .map_err(|e| format!("{}: {e}", caminho.display()))?
+        .len();
+    let sha = sha256_arquivo(caminho).map_err(|e| format!("{}: {e}", caminho.display()))?;
+    Ok((sha, tamanho))
+}
+
+/// Envia `stop`/`abort` e fecha a sessão: `capture.sha256`, `ficha.md` e `client_changed`.
+fn encerrar_sessao(args: &[String], comando: &str) -> Result<(), String> {
+    enviar(args, comando)?;
+    fechar_sessao(args)
+}
+
+fn fechar_sessao(args: &[String]) -> Result<(), String> {
+    let dir = dir_sessao(args)?;
+    let pares = estado(&dir.join("cli-state.json"));
+    let v = |c: &str| campo(&pares, c).map(|s| json_unesc(&s)).unwrap_or_default();
+    let capturado = PathBuf::from(v("capture"));
+    if !capturado.exists() {
+        return Err(format!("captura ausente: {}", capturado.display()));
+    }
+    // Só fecha sessão com `END` legível: arquivo truncado não vira artefato.
+    let resumo = wyd_server::capture::verificar(&capturado)
+        .map_err(|e| format!("{}: {e}", capturado.display()))?;
+    let sha_captura = sha256_arquivo(&capturado).map_err(|e| e.to_string())?;
+    std::fs::write(
+        dir.join("capture.sha256"),
+        format!("{sha_captura}  capture.wydcap\n"),
+    )
+    .map_err(|e| e.to_string())?;
+
+    let caminho_cliente = v("client");
+    let sha_antes = v("client_sha256");
+    let (sha_depois, tamanho_depois) = if caminho_cliente.is_empty() {
+        (String::new(), 0)
+    } else {
+        hash_cliente(Path::new(&caminho_cliente))?
+    };
+    let mudou = !sha_antes.is_empty() && sha_antes != sha_depois;
+    escrever_ficha(
+        &dir,
+        &pares,
+        &resumo,
+        &sha_captura,
+        &sha_depois,
+        tamanho_depois,
+        mudou,
+    )?;
+    println!(
+        "capture={} complete={} reason={} records={} c2s={} s2c={} client_changed={} sha256={}",
+        capturado.display(),
+        resumo.completo,
+        resumo.motivo,
+        resumo.registros,
+        resumo.bytes_c2s,
+        resumo.bytes_s2c,
+        mudou,
+        sha_captura
+    );
+    Ok(())
+}
+
+/// Escreve a `ficha.md` da sessão, fora do repositório (spec §6.3).
+fn escrever_ficha(
+    dir: &Path,
+    pares: &[(String, String)],
+    resumo: &Resumo,
+    sha_captura: &str,
+    sha_depois: &str,
+    tamanho_depois: u64,
+    mudou: bool,
+) -> Result<(), String> {
+    let v = |c: &str| campo(pares, c).map(|s| json_unesc(&s)).unwrap_or_default();
+    let marcas = if resumo.marcas.is_empty() {
+        "(nenhuma)".to_string()
+    } else {
+        resumo.marcas.join(", ")
+    };
+    let texto = format!(
+        "# Ficha de captura — sessão {sessao}\n\n\
+         > Gerada pela CLI `wyd-captura`. O bruto fica fora do repositório (spec §4.4); nenhum\n\
+         > conteúdo do cliente é copiado para o repositório.\n\n\
+         | Campo | Valor |\n|---|---|\n\
+         | Sessão | {sessao} |\n\
+         | Cenário | {cenario} |\n\
+         | Operador | {operador} |\n\
+         | Peer | {peer} |\n\
+         | Escuta | {listen} |\n\
+         | Cliente | {cliente} |\n\
+         | SHA-256 do cliente (antes) | {sha_antes} |\n\
+         | SHA-256 do cliente (depois) | {sha_depois} |\n\
+         | Tamanho do cliente (depois) | {tamanho_depois} |\n\
+         | `client_changed` | {mudou} |\n\
+         | Bruto | {capturado} |\n\
+         | SHA-256 do bruto | {sha_captura} |\n\
+         | Completa | {completo} |\n\
+         | Motivo | {motivo} |\n\
+         | Registros | {registros} |\n\
+         | Bytes cliente→servidor | {c2s} |\n\
+         | Bytes servidor→cliente | {s2c} |\n\
+         | Marcas | {marcas} |\n\n\
+         ## O que não foi medido\n\n\
+         - Sem `handshake_end`, a captura é registro e não prova do handshake.\n\
+         - A segunda leitura por QA designado não foi feita; quem capturou não assina a própria captura.\n\
+         - O bruto contém bytes de fio e metadados; anonimização e golden são o passo seguinte.\n\
+         - Retenção: 30 dias após a segunda leitura, fora do repositório.\n",
+        sessao = v("session_id"),
+        cenario = v("scenario"),
+        operador = v("operator"),
+        peer = v("peer"),
+        listen = v("listen"),
+        cliente = v("client"),
+        sha_antes = v("client_sha256"),
+        capturado = v("capture"),
+        completo = resumo.completo,
+        motivo = resumo.motivo,
+        registros = resumo.registros,
+        c2s = resumo.bytes_c2s,
+        s2c = resumo.bytes_s2c,
+    );
+    std::fs::write(dir.join("ficha.md"), texto).map_err(|e| e.to_string())
+}
+
+fn verificar(args: &[String]) -> Result<bool, String> {
+    let caminho = if let Some(c) = flag(args, "--capture") {
+        PathBuf::from(c)
+    } else {
+        dir_sessao(args)?.join("capture.wydcap")
+    };
+    match wyd_server::capture::verificar(&caminho) {
+        Ok(r) => {
+            let mut linha = format!(
+                "capture={} complete={} reason={} records={} c2s={} s2c={} marks={}",
+                caminho.display(),
+                r.completo,
+                r.motivo,
+                r.registros,
+                r.bytes_c2s,
+                r.bytes_s2c,
+                r.marcas.join(",")
+            );
+            if let Some(eventos) = caminho_eventos(args) {
+                linha.push_str(&format!(" events={}", eventos.display()));
+            }
+            println!("{linha}");
+            Ok(r.completo)
+        }
+        Err(e) => {
+            eprintln!("E_CAPTURE: {}: {e}", caminho.display());
+            Ok(false)
+        }
+    }
+}
+
+fn main() -> ExitCode {
+    let args: Vec<String> = std::env::args().collect();
+    let Some(cmd) = posicional(&args) else {
+        eprintln!(
+            "uso: wyd-captura start|mark|stop|status|abort|verify [--capture-root R] [--session-id S]"
+        );
+        return ExitCode::from(2);
+    };
+    let resultado = match cmd.as_str() {
+        "start" => iniciar(&args),
+        "mark" => {
+            let nome = args
+                .get(2)
+                .filter(|a| !a.starts_with('-'))
+                .cloned()
+                .ok_or("mark exige o nome do evento");
+            match nome {
+                Ok(n) => enviar(&args, &format!("mark {n}")),
+                Err(e) => Err(e.into()),
+            }
+        }
+        "status" => status(&args),
+        "stop" => encerrar_sessao(&args, "stop"),
+        "abort" => encerrar_sessao(&args, "abort"),
+        "verify" => match verificar(&args) {
+            Ok(true) => return ExitCode::SUCCESS,
+            Ok(false) => return ExitCode::from(3),
+            Err(e) => Err(e),
+        },
+        outro => Err(format!("comando desconhecido: {outro}")),
+    };
+    match resultado {
+        Ok(()) => ExitCode::SUCCESS,
+        Err(e) => {
+            eprintln!("E_CLI: {e}");
+            ExitCode::FAILURE
+        }
+    }
+}
+
+#[cfg(test)]
+mod testes {
+    use super::*;
+
+    #[test]
+    fn le_estado_da_sessao() {
+        let pares = estado_de_linha(
+            "{\"pid\":7,\"listen\":\"127.0.0.1:5555\",\"control\":\"127.0.0.1:5556\",\"capture\":\"C:\\cap\\capture.wydcap\"}",
+        );
+        assert_eq!(campo(&pares, "pid").as_deref(), Some("7"));
+        assert_eq!(campo(&pares, "control").as_deref(), Some("127.0.0.1:5556"));
+        assert!(campo(&pares, "ausente").is_none());
+    }
+
+    #[test]
+    fn le_status_vivo_do_canal_de_controle() {
+        let linha = concat!(
+            "{\"event\":\"status\",\"state\":\"proxying\",\"client_connected\":true,",
+            "\"bytes_c2s\":4,\"bytes_s2c\":9,\"records\":6,",
+            "\"marks\":[\"capture_start\",\"client_connected\"],",
+            "\"elapsed_ms\":1200,\"session_id\":\"s1\",\"capture\":\"C:\\cap\\capture.wydcap\"}"
+        );
+        assert_eq!(
+            resumo_status(linha),
+            "state=proxying client=true c2s=4 s2c=9 records=6 elapsed_ms=1200 \
+             marks=capture_start,client_connected"
+        );
+        assert_eq!(
+            marcas_de_linha("{\"event\":\"status\",\"state\":\"closed\"}"),
+            Vec::<String>::new()
+        );
+    }
+
+    #[test]
+    fn desfaz_escape_de_caminho_do_windows() {
+        assert_eq!(
+            json_unesc(r"C:\\cap\\capture.wydcap"),
+            r"C:\cap\capture.wydcap"
+        );
+        assert_eq!(json_unesc("127.0.0.1:5555"), "127.0.0.1:5555");
+    }
+
+    #[test]
+    fn encontra_o_arquivo_de_eventos_da_sessao() {
+        let dir = std::env::temp_dir().join(format!("wyd-captura-estado-{}", std::process::id()));
+        std::fs::create_dir_all(&dir).unwrap();
+        let args = vec![
+            "wyd-captura".to_string(),
+            "status".to_string(),
+            "--session-dir".to_string(),
+            dir.display().to_string(),
+        ];
+        assert!(caminho_eventos(&args).is_none());
+        std::fs::write(dir.join("events.jsonl"), "").unwrap();
+        let achado = caminho_eventos(&args).unwrap();
+        assert!(achado.ends_with("events.jsonl"));
+        assert!(achado.starts_with(&dir));
+        let _ = std::fs::remove_dir_all(&dir);
+    }
+
+    #[test]
+    fn exige_caminho_de_sessao() {
+        let args = vec!["wyd-captura".to_string(), "stop".to_string()];
+        assert!(dir_sessao(&args).is_err());
+        let args = vec![
+            "wyd-captura".to_string(),
+            "stop".to_string(),
+            "--session-dir".to_string(),
+            r"C:\cap\s1".to_string(),
+        ];
+        let dir = dir_sessao(&args).unwrap();
+        assert!(dir.ends_with("s1"));
+    }
+
+    #[test]
+    fn hash_cliente_mede_tamanho_e_sha() {
+        let dir = std::env::temp_dir().join(format!("wyd-captura-hash-{}", std::process::id()));
+        let _ = std::fs::remove_dir_all(&dir);
+        std::fs::create_dir_all(&dir).unwrap();
+        let caminho = dir.join("WYD.exe");
+        std::fs::write(&caminho, b"build-7662").unwrap();
+
+        let (sha, tamanho) = hash_cliente(&caminho).unwrap();
+        assert_eq!(tamanho, 10);
+        assert_eq!(sha.len(), 64);
+        assert!(sha.chars().all(|c| c.is_ascii_hexdigit()));
+        assert!(hash_cliente(&dir.join("ausente.exe")).is_err());
+        let _ = std::fs::remove_dir_all(&dir);
+    }
+
+    #[test]
+    fn fechar_sessao_grava_sha256_e_ficha() {
+        use wyd_server::capture::{wydcap, Cabecalho, Gravador};
+
+        let dir = std::env::temp_dir().join(format!("wyd-captura-ficha-{}", std::process::id()));
+        let _ = std::fs::remove_dir_all(&dir);
+        std::fs::create_dir_all(&dir).unwrap();
+        let cliente = dir.join("WYD.exe");
+        std::fs::write(&cliente, b"build-7662").unwrap();
+        let (sha, tamanho) = hash_cliente(&cliente).unwrap();
+
+        let caminho = dir.join("capture.wydcap");
+        let cabecalho = Cabecalho {
+            session_id: "s1".into(),
+            scenario: "A1".into(),
+            started_at_utc: "2026-12-03T00:00:00Z".into(),
+            client_path: cliente.display().to_string(),
+            client_sha256: sha.clone(),
+            client_size: tamanho,
+            ecap_version: "0.1.0".into(),
+            peer_kind: "A".into(),
+            peer_endpoint: "127.0.0.1:9000".into(),
+            listen_endpoint: "127.0.0.1:1234".into(),
+            operator: "op".into(),
+            capture_tool_version: "0.1.0".into(),
+        };
+        let mut g = Gravador::criar(&caminho, &cabecalho).unwrap();
+        g.marca("capture_start").unwrap();
+        g.dado(wydcap::DIR_C2S, b"a").unwrap();
+        g.dado(wydcap::DIR_S2C, b"b").unwrap();
+        g.marca("handshake_end").unwrap();
+        g.marca("capture_stop").unwrap();
+        g.fim(true, "stop", &sha).unwrap();
+        drop(g);
+
+        let estado_json = format!(
+            concat!(
+                "{{\"capture\":\"{}\",\"client\":\"{}\",\"client_sha256\":\"{}\",",
+                "\"peer\":\"127.0.0.1:9000\",\"operator\":\"op\",",
+                "\"scenario\":\"A1\",\"session_id\":\"s1\"}}"
+            ),
+            json_str(&caminho.display().to_string()),
+            json_str(&cliente.display().to_string()),
+            sha
+        );
+        std::fs::write(dir.join("cli-state.json"), estado_json).unwrap();
+
+        let args = vec![
+            "wyd-captura".to_string(),
+            "stop".to_string(),
+            "--session-dir".to_string(),
+            dir.display().to_string(),
+        ];
+        fechar_sessao(&args).unwrap();
+
+        let sha_gravado = std::fs::read_to_string(dir.join("capture.sha256")).unwrap();
+        assert!(sha_gravado.starts_with(&sha_arquivo(&caminho).unwrap()));
+        assert!(sha_gravado.contains("capture.wydcap"));
+
+        let ficha = std::fs::read_to_string(dir.join("ficha.md")).unwrap();
+        for esperado in [
+            "sessão s1",
+            &sha[..],
+            "| `client_changed` | false |",
+            "handshake_end",
+            "capture_start, handshake_end, capture_stop",
+            "segunda leitura",
+        ] {
+            assert!(ficha.contains(esperado), "faltou {esperado:?} em:\n{ficha}");
+        }
+        let _ = std::fs::remove_dir_all(&dir);
+    }
+
+    fn sha_arquivo(caminho: &Path) -> Result<String, String> {
+        sha256_arquivo(caminho).map_err(|e| e.to_string())
+    }
+}
