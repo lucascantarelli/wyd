@@ -4,7 +4,7 @@ A regra é de `docs/sistemas/wyd-db/guia-teste/gates-e-anti-skip.md`: **`SKIP` n
 domínio é a versão executável de §2 daquela página e roda sem CI, sem banco e sem `cargo`: ele lê o
 código do aceite como texto, do mesmo jeito que o `alvos` lê a documentação.
 
-Quatro reprovações, todas no caminho de aceite (`crates/wyd-db/tests/**/*.rs`):
+Cinco reprovações, quatro no caminho de aceite (`crates/wyd-db/tests/**/*.rs`):
 
 1. **marcador de pulo** — `#[ignore]`, `SKIP` ou `skip!` no fonte do alvo. O teste existe e não roda;
 2. **pulo silencioso por ambiente** — guarda `if env::var(...).is_err() { return; }` (ou `Ok(())`,
@@ -14,7 +14,11 @@ Quatro reprovações, todas no caminho de aceite (`crates/wyd-db/tests/**/*.rs`)
    ambiente faltou; citar o nome em comentário ou em mensagem de `assert` não é ler a variável;
 4. **matriz quebrada** — linha `CAP-nn` sem cenário ou sem alvo, e alvo da tabela de `tests/index.md`
    §2 que a matriz não cita. A isenção é da página dona: `reversibilidade_pg` só fica fora porque a
-   matriz escreve que ele **não tem linha de `CAP` própria**; a frase é lida da matriz, não fixada aqui.
+   matriz escreve que ele **não tem linha de `CAP` própria**; a frase é lida da matriz, não fixada aqui;
+5. **marcador de pulo fora do aceite** — `#[ignore]` em qualquer `.rs` de `crates/` fora de
+   `crates/wyd-db/tests`. O teste que não roda não pode passar em crate nenhum; paridade que
+   depende de dado local é ferramenta executável, não `#[ignore]`. Só a linha que **começa** com o
+   atributo conta: comentário que cita o marcador para explicá-lo não é pulo.
 
 O que o gate **não** faz: não executa teste, não mede cobertura e não decide limiar — isso é do alvo.
 Ele também não conta marcador em documentação: a página pode citar `#[ignore]` para explicar a regra, e
@@ -36,6 +40,7 @@ from ..model import CheckResult
 from ..workspace import Workspace
 
 ACEITE = "crates/wyd-db/tests"
+CRATES = "crates"
 CARGO = "crates/wyd-db/Cargo.toml"
 MATRIZ = "planejamento-1.0.0/wyd-db/tests/specs/capacidades.md"
 INDICE = "planejamento-1.0.0/wyd-db/tests/index.md"
@@ -43,6 +48,8 @@ DSN = "WYD_DB_TEST_URL"
 
 # Marcadores de pulo. `#[ignore]` aparece em duas grafias no Rust (`#[ignore]` e `#[ignore = "..."]`).
 IGNORE_RE = re.compile(r"#\[ignore\b")
+# Fora do aceite o atributo só conta no começo da linha: a documentação pode citá-lo sem pular nada.
+IGNORE_INICIO_RE = re.compile(r"^\s*#\[ignore\b")
 SKIP_RE = re.compile(r"\b(?:SKIP|skip!)\b")
 # A leitura, não a menção: comentário e mensagem de assert podem citar o nome proibido para explicá-lo.
 PROIBIDA_RE = re.compile(r"env::var(?:_os)?\(\s*\"DATABASE_URL\"\s*\)")
@@ -83,6 +90,24 @@ def fontes(ws: Workspace) -> list[tuple[str, str]]:
         for caminho in ws.files(base, "*.rs")
         if caminho.is_file()
     ]
+
+
+def ignores_fora_do_aceite(ws: Workspace) -> list[tuple[str, int]]:
+    """(arquivo, linha) de cada `#[ignore]` em `crates/` fora do caminho de aceite."""
+    base = ws.root / CRATES
+    if not ws.is_dir(base):
+        raise Erro(f"pasta ausente: {CRATES}")
+    achados: list[tuple[str, int]] = []
+    for caminho in ws.files(base, "*.rs"):
+        if not caminho.is_file():
+            continue
+        relativo = caminho.relative_to(ws.root).as_posix()
+        if relativo.startswith(ACEITE + "/"):
+            continue
+        for numero, linha in enumerate(ws.read(caminho).splitlines(), start=1):
+            if IGNORE_INICIO_RE.match(linha):
+                achados.append((relativo, numero))
+    return achados
 
 
 def marcadores(texto: str) -> list[tuple[int, str]]:
@@ -155,6 +180,7 @@ def run(ws: Workspace) -> CheckResult:
             return CheckResult("antiskip", False, f"arquivo ausente: {caminho}")
     try:
         fontes_lidas = fontes(ws)
+        ignores = ignores_fora_do_aceite(ws)
     except Erro as erro:
         return CheckResult("antiskip", False, str(erro))
     matrix = ws.read(ws.root / MATRIZ)
@@ -168,6 +194,12 @@ def run(ws: Workspace) -> CheckResult:
         for linha, motivo in marcadores(texto):
             problemas.append(f"{caminho}:{linha}: {motivo}")
         detalhes.append(f"lido {caminho} ({len(texto.splitlines())} linha(s))")
+
+    for caminho, linha in ignores:
+        problemas.append(
+            f"{caminho}:{linha}: `#[ignore]` fora do aceite; o teste que não roda não pode passar"
+        )
+    detalhes.append(f"{CRATES}/: {len(ignores)} `#[ignore]` fora do aceite")
 
     linhas = linhas_da_matriz(matrix)
     if not linhas:

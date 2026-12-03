@@ -4,7 +4,9 @@
 > Base: `AGENTS.md` §8; `wyd-launcher-1.0.0.md` §6; `wyd-protocol/docs/planos/plano-de-testes.md` (molde, não conteúdo)
 > Revisado em: 2026-11-27
 
-**Estado:** proposto (2026-11-25). Nenhum teste escrito.
+**Estado:** proposto (2026-11-25).
+
+**Suíte:** implementada em 2026-12-03, sem `#[ignore]`; cobertura 89,70% de linha.
 
 ## Pirâmide e alvos
 
@@ -17,7 +19,11 @@
 | E2E | (n/a) | app nativo | — |
 | Propriedade | `tests/propriedade/` | fuzz de manifesto | corpus gerado |
 
-**Medido em 2026-11-29:** os alvos existentes são **6 arquivos** em `crates/wyd-launcher/tests/` — `manifesto.rs`, `assinatura.rs`, `ciclo-assinatura.rs`, `patch_1_0_0.rs`, `schema.rs` e `rfc8785.rs` —, com **30** testes `#[test]`; o `Cargo.toml` não usa `[[test]]` (descoberta automática). As pastas `tests/contrato/`, `tests/integracao/` e `tests/propriedade/` da tabela são planejadas e não existem.
+**Medido em 2026-12-03:** os alvos executáveis são os módulos de teste de `src/` e **10 arquivos** em `crates/wyd-launcher/tests/` — `manifesto.rs`, `assinatura.rs`, `ciclo-assinatura.rs`, `patch.rs`, `patch_1_0_0.rs`, `schema.rs`, `rfc8785.rs`, `serverlist_golden.rs`, `serverlist_integracao.rs` e `wyt.rs` —, com **86** testes `#[test]` e **0** `#[ignore]`; o `Cargo.toml` não usa `[[test]]` (descoberta automática). As pastas `tests/contrato/`, `tests/integracao/` e `tests/propriedade/` da tabela seguem como organização planejada: cada comportamento das linhas acima tem prova em alvo existente (manifesto em `manifesto.rs`/`schema.rs`/`rfc8785.rs`, assinatura em `assinatura.rs`/`ciclo-assinatura.rs`, patch em `patch.rs`/`patch_1_0_0.rs`, integridade e canais em `serverlist_integracao.rs`), sem alvo com `SKIP`.
+
+`tests/fixtures/serverlist/golden-7662.bin` (7040 B) é a **fixture dourada** do `serverlist.bin`: gerada por `deprecated/tools/client/serverlist.mjs` a partir de `tests/fixtures/serverlist/servers.txt`, com endereços de teste próprios e nenhum conteúdo do cliente, e verificada por `tests/serverlist_golden.rs` no CI. Ela dá um oráculo independente do encoder Rust sem versionar a árvore ignorada `wyd-client/files/`, que a `LCLI-05` mantém fora da distribuição. Para regerar: `node deprecated/tools/client/serverlist.mjs --in crates/wyd-launcher/tests/fixtures/serverlist/servers.txt --out crates/wyd-launcher/tests/fixtures/serverlist/golden-7662.bin`.
+
+A paridade com os arquivos reais do cliente 7662 — inclusive os `.wyt` de `wyd-client/files/client/`, arte do cliente em megabytes — é a ferramenta `cargo run --example paridade_cliente`, não um teste `#[ignore]`: ela falha nomeando o caminho quando o cliente está ausente. Copiar arquivos do cliente para `tests/` não é opção: a `LCLI-05` congela a distribuição e só dados e peças próprias entram no repositório. O domínio `antiskip` do gate reprova `#[ignore]` em qualquer crate.
 
 ## O que cada teste precisa provar
 
@@ -67,7 +73,7 @@ cargo llvm-cov --manifest-path crates/wyd-launcher/Cargo.toml --fail-under-lines
 ## CI, cobertura e monitoramento
 
 - **CI:** o job `clippy+unit` de `.github/workflows/ci.yml` roda `cargo fmt --manifest-path crates/wyd-launcher/Cargo.toml -- --check`, `cargo clippy --manifest-path crates/wyd-launcher/Cargo.toml --all-targets -- -D warnings` e `cargo test --manifest-path crates/wyd-launcher/Cargo.toml --locked --all-targets` em `ubuntu-latest`; `cargo deny` cobre o crate no job `audit e deny` do mesmo workflow. O núcleo é Rust puro (sem Tauri nem `cfg(windows)`), então fmt, clippy e teste rodam em Linux; só o empacotamento NSIS do instalador, quando existir, exige Windows.
-- **Cobertura:** `cargo llvm-cov --fail-under-lines 85` é o piso, aplicado pelo job `cobertura` do `ci.yml` em `ubuntu-latest` desde 2026-11-27; medição de 2026-11-27: 92,48% de linha (545 linhas, 41 não cobertas). A cobertura de linha não substitui os comportamentos listados acima e `#[ignore]` exige issue dona e prazo. `wyd-db` continua informativo (`D-02 = B`).
+- **Cobertura:** `cargo llvm-cov --fail-under-lines 85` é o piso, aplicado pelo job `cobertura` do `ci.yml` em `ubuntu-latest` desde 2026-11-27; medição de 2026-12-03: 89,70% de linha (981 linhas, 101 não cobertas). A cobertura de linha não substitui os comportamentos listados acima e `#[ignore]` exige issue dona e prazo. `wyd-db` continua informativo (`D-02 = B`).
 - **Monitoramento:** Resultado da verificação de manifesto, hash divergente, falha de assinatura e update aplicado. Log local sem token nem conteúdo do jogador; não há telemetria remota por desenho.
 - **Critério verificável:** o comando de teste e o gate de documentação exit 0; nenhuma falha é mascarada por `| tail`, `--no-fail-fast` ou `SKIP` silencioso.
 

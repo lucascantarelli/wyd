@@ -90,6 +90,12 @@ ANTISKIP_IGNORE = {
 
 ANTISKIP_SKIP = {**_ANTISKIP_BASE, "crates/wyd-db/tests/sistema/sistema_sessoes.rs": ANTISKIP_FONTE_SKIP}
 
+# `#[ignore]` em crate fora do aceite: a regra vale para o workspace inteiro.
+ANTISKIP_IGNORE_FORA = {
+    **_ANTISKIP_BASE,
+    "crates/wyd-launcher/tests/paridade_local.rs": ANTISKIP_FONTE_IGNORE,
+}
+
 ANTISKIP_SILENCIO = {
     **_ANTISKIP_BASE,
     "crates/wyd-db/tests/sistema/sistema_sessoes.rs": ANTISKIP_FONTE_SILENCIO,

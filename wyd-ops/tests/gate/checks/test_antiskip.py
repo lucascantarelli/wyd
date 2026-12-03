@@ -18,6 +18,7 @@ from ..fixtures_antiskip import (
     ANTISKIP_CAP_SEM_ALVO,
     ANTISKIP_DATABASE_URL,
     ANTISKIP_IGNORE,
+    ANTISKIP_IGNORE_FORA,
     ANTISKIP_OK,
     ANTISKIP_SEM_MATRIZ,
     ANTISKIP_SILENCIO,
@@ -42,6 +43,17 @@ class AntiSkipTests(unittest.TestCase):
         self.assertTrue(
             any(
                 "contrato_migrations.rs:2" in problema and "#[ignore]" in problema
+                for problema in resultado.problems
+            ),
+            resultado.problems,
+        )
+
+    def test_ignore_fora_do_aceite_reprova(self):
+        resultado = antiskip.run(Workspace(_repo(ANTISKIP_IGNORE_FORA)))
+        self.assertFalse(resultado.ok)
+        self.assertTrue(
+            any(
+                "crates/wyd-launcher/tests/paridade_local.rs:2" in problema and "fora do aceite" in problema
                 for problema in resultado.problems
             ),
             resultado.problems,
