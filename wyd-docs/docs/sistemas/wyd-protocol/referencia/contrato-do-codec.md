@@ -2,10 +2,11 @@
 > Público: Desenvolvedor do `wyd-protocol`, `wyd-net` e `wyd-core`
 > Dono: equipe do wyd-protocol
 > Base: [componentes](../arquitetura/componentes.md); `requisitos.md` `RF-PRT`/`RNF-PRT`; `lacunas.md` §2; plano diretor §1.4
-> Revisado em: 2026-11-30
+> Revisado em: 2026-12-04
 
-**Estado:** proposto (2026-11-30). Nenhuma unidade está implementada: o crate tem 6 arquivos `.rs` e
-**0 funções públicas de domínio** (`V`, 2026-11-30). A tabela descreve a API planejada, não comportamento.
+**Estado:** proposto (2026-11-30); **unidades implementadas em 2026-12-04** (`V`, 23 `.rs` e 20 funções
+públicas). A tabela descreve a API realizada; o que falta é o golden de captura que prova os offsets do
+handshake (`LPRT-03`/`LPRT-06`).
 
 Esta página é a **consulta rápida** do contrato do crate. Ela não é dona de offset, largura ou terminador:
 esses fatos pertencem às páginas de `wire/` e `payloads/` e só valem com golden — nenhuma delas existe

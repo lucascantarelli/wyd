@@ -2,13 +2,13 @@
 > Público: produto, arquitetura e desenvolvedor novo
 > Dono: produto
 > Base: `docs/specs/requisitos.md`; `docs/arquitetura/rotas-e-permissoes.md`; `M21`
-> Revisado em: 2026-11-22
+> Revisado em: 2026-12-04
 
-**Estado:** aceito (2026-11-20); F7 e F9 alinhadas às decisões de 2026-11-22
+**Estado:** aceito (2026-11-20); F7 e F9 alinhadas às decisões de 2026-11-22; **12 fatias entregues em
+2026-12-04** (`V`, PR #336, #161–#171)
 
-Fatias de entrega; o DoD executável de cada uma está na página citada em §2. As **12 fatias** já foram
-publicadas como issues e estão no board `WYD 1.0.0` (`wyd-ops/docs/github-mapping.md` §7); o roadmap
-planeja ordem e prova.
+Fatias de entrega; o DoD executável de cada uma está na página citada em §2. As **12 fatias** foram
+publicadas como issues e entregues; o roadmap planeja ordem e prova.
 
 ## 1. Regras do fatiamento
 
@@ -23,20 +23,20 @@ Fase, requisitos, dependência, entregável, DoD e fora de escopo de cada fatia 
 página da issue**; esta página cita o link e não repete. A ordem abaixo é a do roadmap, e a prova
 de término é o `## DoD` da página citada.
 
-| Ordem | Fatia | Página (detalhe e §Skills) |
-|---:|---|---|
-| 1 | F0 — Fundação do portal (auth e sessão) | [`WYDPOR-F0`](WYDPOR-F0.md) §Skills |
-| 2 | F1 — Conta e personagens | [`WYDPOR-F1`](WYDPOR-F1.md) §Skills |
-| 3 | F2 — Portal público: home, notícias e rankings | [`WYDPOR-F2`](WYDPOR-F2.md) §Skills |
-| 4 | F3 — WYDpedia e atlas | [`WYDPOR-F3`](WYDPOR-F3.md) §Skills |
-| 5 | F4 — Admin: NOC, canais, logs e configuração | [`WYDPOR-F4`](WYDPOR-F4.md) §Skills |
-| 6 | F5 — Admin: jogadores, contas e economia | [`WYDPOR-F5`](WYDPOR-F5.md) §Skills |
-| 7 | F6 — CMS e launcher | [`WYDPOR-F6`](WYDPOR-F6.md) §Skills |
-| 8 | F7 — Armaria read-only | [`WYDPOR-F7`](WYDPOR-F7.md) §Skills |
-| 9 | F8 — Mercado: carteira e venda direta | [`WYDPOR-F8`](WYDPOR-F8.md) §Skills |
-| 10 | F9 — Mercado: leilão | [`WYDPOR-F9`](WYDPOR-F9.md) §Skills |
-| 11 | F10 — Mercado: reputação e notificação | [`WYDPOR-F10`](WYDPOR-F10.md) §Skills |
-| 12 | F11 — Mercado: disputa, antifraude e fechamento | [`WYDPOR-F11`](WYDPOR-F11.md) §Skills |
+| Ordem | Fatia | Página (detalhe e §Skills) | Estado |
+|---:|---|---|---|
+| 1 | F0 — Fundação do portal (auth e sessão) | [`WYDPOR-F0`](WYDPOR-F0.md) §Skills | entregue (#160) |
+| 2 | F1 — Conta e personagens | [`WYDPOR-F1`](WYDPOR-F1.md) §Skills | entregue (#161) |
+| 3 | F2 — Portal público: home, notícias e rankings | [`WYDPOR-F2`](WYDPOR-F2.md) §Skills | entregue (#162) |
+| 4 | F3 — WYDpedia e atlas | [`WYDPOR-F3`](WYDPOR-F3.md) §Skills | entregue (#163) |
+| 5 | F4 — Admin: NOC, canais, logs e configuração | [`WYDPOR-F4`](WYDPOR-F4.md) §Skills | entregue (#164) |
+| 6 | F5 — Admin: jogadores, contas e economia | [`WYDPOR-F5`](WYDPOR-F5.md) §Skills | entregue (#165) |
+| 7 | F6 — CMS e launcher | [`WYDPOR-F6`](WYDPOR-F6.md) §Skills | entregue (#166) |
+| 8 | F7 — Armaria read-only | [`WYDPOR-F7`](WYDPOR-F7.md) §Skills | entregue (#167) |
+| 9 | F8 — Mercado: carteira e venda direta | [`WYDPOR-F8`](WYDPOR-F8.md) §Skills | entregue (#168) |
+| 10 | F9 — Mercado: leilão | [`WYDPOR-F9`](WYDPOR-F9.md) §Skills | entregue (#169) |
+| 11 | F10 — Mercado: reputação e notificação | [`WYDPOR-F10`](WYDPOR-F10.md) §Skills | entregue (#170) |
+| 12 | F11 — Mercado: disputa, antifraude e fechamento | [`WYDPOR-F11`](WYDPOR-F11.md) §Skills | entregue (#171) |
 
 ## 3. Ordem e dependências
 
@@ -71,7 +71,8 @@ da página dela; esta página não repete aresta nem grafo.
 - Não cria issue, milestone ou board.
 - Não fixa biblioteca de UI: isso é da fatia, com registro de decisão se mudar fronteira.
 
-*Página de planejamento. Nenhuma fatia foi iniciada.*
+*Página de planejamento. As 12 fatias foram entregues pelo PR #336; o DoD de cada página e as
+pendências medidas (custódia real, carga e paridade de monitoramento) continuam donos do estado real.*
 
 ## Páginas de issue por fatia
 

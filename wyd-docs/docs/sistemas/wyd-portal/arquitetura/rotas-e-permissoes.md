@@ -2,9 +2,10 @@
 > Público: Desenvolvedor novo, produto e staff
 > Dono: produto + arquitetura
 > Base: `M21`; `0003`/`0004` (papéis e sessão); `wyd-portal-prompt.md` §5/§6; `consumo-do-banco.md`
-> Revisado em: 2026-11-22
+> Revisado em: 2026-12-04
 
-**Estado:** aceito (2026-11-20); rotas 44–50 de armaria e mercado em 2026-11-22
+**Estado:** aceito (2026-11-20); rotas 44–50 de armaria e mercado em 2026-11-22; implementação
+medida em 2026-12-04 (`V`, PR #336)
 
 Lista de telas da `1.0.0` com rota, dono do dado e nível de acesso. Rota que não está aqui não entra
 sem passar por esta página; tela sem permissão escrita é tela sem contrato.
@@ -120,7 +121,7 @@ decidida em 2026-11-20).
 | `/admin/jogadores/[id]` | kick/ban por SQL | ação vai pelo `wyd-admin`; o portal não tem `USAGE` em `game` |
 | `/admin/canais` | reiniciar processo | o portal altera configuração; reinício é ação do `wyd-admin` |
 | `/admin/launcher` | publicar patch ou binário | o portal publica versão, notas e URL do manifesto; arquivo é `wyd-ops` |
-| `/admin/conteudo/*` | publicar antes do lote | `news`/`banner`/`guide` estão no lote `0030`, aprovado em 2026-11-20 (série 34/109) |
+| `/admin/conteudo/*` | publicar antes do lote | `news`/`banner`/`guide` estão no lote `0030`, aprovado em 2026-11-20 (série 35/109) |
 | `/rankings` | ranking em tempo real garantido | cache/`ISR`; o número é “última medição”, não promessa de instante |
 | `/admin` | guardar série ou substituir o Grafana | telemetria histórica, retenção e alerta são do `wyd-ops`; o portal consulta a API e mostra “não medido” quando ela falha (`LAC-POR-06`) |
 | `/admin/monitoramento/grafana` | redesenhar os gráficos no portal | os dashboards são provisionados por arquivo no `wyd-ops`; o portal embute o painel |
@@ -136,4 +137,37 @@ decidida em 2026-11-20).
 | Contrato de métricas, logs e painéis (URL, credencial, intervalo, retenção) | `monitoramento.md` §4/§6 fixa as fontes e os nomes de variável; o valor e a retenção definitiva são do `wyd-ops` |
 | Rotas do launcher e do cliente | planejamento do `wyd-launcher` |
 
-*Página de planejamento. Nenhuma rota foi implementada e nenhum componente foi criado.*
+## 7. Rotas implementadas (2026-12-04, `V`)
+
+O contrato acima continua sendo o alvo de 50 rotas. A implementação usa rotas catch-all para reduzir
+arquivos; o que existe de fato em `wyd-portal/src/app/` é:
+
+| Área | Rotas de página | Cobertura do contrato |
+|---|---|---|
+| Público | `/`, `/noticias`, `/noticias/[slug]`, `/rankings`, `/wydpedia`, `/wydpedia/[slug]`, `/wydpedia/item/[id]`, `/atlas`, `/busca`, `/download` | home, notícias, rankings, WYDpedia, atlas e download |
+| Conta | `/login`, `/cadastro`, `/recuperar`, `/redefinir`, `/verificar`, `/conta`, `/conta/[secao]` | `/conta/personagens`, `/conta/seguranca` e `/conta/consentimentos` são resolvidos por `[secao]` |
+| Personagem | `/personagem/[id]` | armaria pública (F7) |
+| Mercado | `/mercado`, `/mercado/[[...secao]]` | índice, `/[id]`, `/minhas`, `/carteira` e `/notificacoes` são resolvidos por `[[...secao]]` |
+| Admin | `/admin`, `/admin/[[...secao]]` | painel, canais, logs, config, jogadores, contas, economia, segurança, conteúdo (notícias/WYDpedia), launcher, mercado/disputas e monitoramento |
+
+Rotas de API implementadas (22):
+
+| Grupo | Rotas |
+|---|---|
+| Auth | `/api/auth/{login,logout,recover,register,reset,verify}` |
+| Conta | `/api/conta/{consentimentos,personagens,seguranca}` |
+| Admin | `/api/admin/{acoes,canais,conteudo}` |
+| Mercado | `/api/mercado/anuncios`, `/api/mercado/anuncios/[id]/{comprar,lance}`, `/api/mercado/avaliacoes`, `/api/mercado/avaliacoes/[id]/ocultar`, `/api/mercado/disputas`, `/api/mercado/disputas/[id]/decidir`, `/api/mercado/fechar`, `/api/mercado/notificacoes` |
+| Saúde | `/api/health` |
+
+**Divergências medidas, não escondidas:**
+
+- As seis telas de monitoramento do §1 não têm rotas próprias. `/admin/[[...secao]]` atende
+  `monitoramento/{jogadores,economia,logs,eventos,launcher,alertas}` com a consulta externa
+  `externalMetrics`; `/admin/monitoramento` sem sufixo e as rotas `servidor`, `prometheus` e `grafana`
+  não existem. A página `monitoramento.md` descreve o alvo, não o implementado.
+- O plano numera 50 rotas; a implementação tem 19 páginas e 22 rotas de API, com catch-all no lugar das
+  rotas 23–43 e 44–50. Rota nova continua entrando neste contrato antes de virar código.
+
+*Página de planejamento e contrato. A implementação existe em `wyd-portal/src/app/`; as divergências
+acima são o estado medido em 2026-12-04.*

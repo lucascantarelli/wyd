@@ -209,7 +209,7 @@ rota pública nem permissão de banco: acrescentou seis rotas de staff (38–43)
 novas** em `portal`, que não existem nas 92 de `plano-migrations.md` §3. O lote
 `0030_portal_content.sql` foi desenhado e aprovado em 2026-11-20 — texto em
 `planejamento-1.0.0/wyd-db/migrations/0030_portal_content.md` e `ddl-confirmado.md` §5.15 —, e a série
-passou a **31 arquivos / 97 tabelas** naquela data — hoje **34 arquivos / 109 tabelas**, com os lotes
+passou a **31 arquivos / 97 tabelas** naquela data — hoje **35 arquivos / 109 tabelas**, com os lotes
 `0033` e `0034` de 2026-11-22 —, e as cinco tabelas dos dois adendos estão entre as de DDL fechado. As
 duas contagens citadas aqui concordam com as do `wyd-db`.
 `LAC-POR-06` **não** acrescenta tabela: a telemetria vem do `wyd-ops` e o `wyd-db` não ganha schema de

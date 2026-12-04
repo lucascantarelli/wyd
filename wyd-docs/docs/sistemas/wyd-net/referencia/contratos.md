@@ -2,10 +2,11 @@
 > Público: Desenvolvedor do `wyd-net` e dos sistemas vizinhos
 > Dono: equipe do wyd-net
 > Base: `wyd-net-1.0.0.md` §3 (N1–N7); `lacunas.md`; `ADR-NET-0001`; `requisitos.md`
-> Revisado em: 2026-11-30
+> Revisado em: 2026-12-04
 
-**Estado:** proposto (2026-11-30). Nenhum contrato está implementado: o crate tem 10 arquivos `.rs` e
-**0 funções públicas** (`V`, 2026-11-30). A tabela descreve a fronteira acordada, não comportamento.
+**Estado:** proposto (2026-11-30); contratos N1–N7 implementados no crate em 2026-12-04 (`V`, PR #335).
+O crate tem 11 arquivos `.rs` e **41 funções públicas**; o handshake real continua bloqueado por
+`LPRT-03`/`LPRT-06`. A tabela descreve a fronteira acordada e o ponto onde o código a realiza.
 
 Esta página é a **consulta rápida** dos contratos entre sistemas. O detalhe de unidade de código é de
 [componentes](../arquitetura/componentes.md); o que o `wyd-protocol` garante do fio é do contrato do codec

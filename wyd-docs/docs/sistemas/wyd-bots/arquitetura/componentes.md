@@ -2,9 +2,9 @@
 > Público: Desenvolvedor do `wyd-bots`
 > Dono: equipe do wyd-bots
 > Base: `wyd-bots-1.0.0.md` §1, §2, §3, §6; `AGENTS.md` §6; `wyd-admin/docs/arquitetura/componentes.md` (molde, não conteúdo)
-> Revisado em: 2026-11-25
+> Revisado em: 2026-12-04
 
-**Estado:** proposto (2026-11-25). Nenhum arquivo de código existe. A árvore abaixo descreve unidades de responsabilidade, não arquivos 1:1.
+**Estado:** proposto (2026-11-25); **implementado em 2026-12-04** (`V`, PR #335). A árvore abaixo descreve as unidades realizadas; os arquivos estão em `crates/wyd-bots/src/`.
 
 ## `qa-bot`
 
@@ -89,4 +89,5 @@ tests/
 └── propriedade/         # fuzz de cenário
 ```
 
-*Página de planejamento. Nenhuma unidade foi implementada.*
+*Página de arquitetura. As unidades existem em `crates/wyd-bots/src/` (9 `.rs`, 15 funções públicas,
+2 alvos e 20 blocos `#[test]`); carga de fio continua bloqueada por `LPRT-03`/EPROD.*

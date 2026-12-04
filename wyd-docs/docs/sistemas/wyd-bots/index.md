@@ -4,9 +4,9 @@
 > Público: QA, arquitetura e operação
 > Dono: equipe do wyd-bots
 > Base: `wyd-protocol-1.0.0.md` §1.4; `AGENTS.md` §8
-> Revisado em: 2026-11-25
+> Revisado em: 2026-12-04
 
-**Estado:** proposto (2026-11-22)
+**Estado:** proposto (2026-11-22); **F1–F3 implementadas** em 2026-12-04 (`V`, PR #335)
 
 O `wyd-bots` usa o mesmo codec do servidor em modo cliente para três papéis: **QA de fio** (fluxo
 ponta a ponta), **carga** (N conexões com perfil declarado) e **convivência** (presença sintética
@@ -31,8 +31,11 @@ continua **bloqueada como medição**, porque ainda não há número, conexão n
 com servidor descartável por execução. A conta e o personagem sintéticos (`LBOT-02`) fecharam na mesma
 data (`Q-BOT-2` = A): seed declarativo em `crates/wyd-db/seeds/dev.sql`, aplicado no banco recriado por
 execução. O artefato de falha (`LBOT-04`) fechou na mesma data por regra vigente, porque o gate já exigia
-log + captura e `AGENTS.md` §5, item 7/`P-22` fixam a higiene. Nenhum cenário existe e nenhuma carga foi
-medida: esta página não afirma conexões simultâneas, latência nem taxa de sucesso.
+log + captura e `AGENTS.md` §5, item 7/`P-22` fixam a higiene. F1–F3 entregaram QA de processo, carga
+concorrente e convivência em 9 `.rs`, com 2 alvos (`contrato`, `sistema`) e 20 blocos `#[test]`; o job
+`bots / carga de processo` roda no CI. **Não há carga de fio**: ela depende de `LPRT-03`/EPROD, e
+`LBOT-03` segue bloqueada como medição. Esta página não afirma conexões simultâneas, latência nem taxa
+de sucesso do jogo.
 
 ## Limite desta documentação
 

@@ -2,9 +2,9 @@
 > Público: Desenvolvedor do `wyd-launcher`
 > Dono: equipe do wyd-launcher
 > Base: `wyd-launcher-1.0.0.md` §1, §2, §3, §6; `AGENTS.md` §6; `wyd-admin/docs/arquitetura/componentes.md` (molde, não conteúdo)
-> Revisado em: 2026-11-25
+> Revisado em: 2026-12-04
 
-**Estado:** proposto (2026-11-25). Nenhum arquivo de código existe. A árvore abaixo descreve unidades de responsabilidade, não arquivos 1:1.
+**Estado:** proposto (2026-11-25); **núcleo implementado** (`V`, 8 `.rs`, 10 arquivos de teste). A árvore abaixo descreve as unidades realizadas; o empacotamento NSIS continua pendente.
 
 ## `manifest`
 
@@ -133,4 +133,6 @@ tests/
 └── propriedade/         # fuzz de manifesto
 ```
 
-*Página de planejamento. Nenhuma unidade foi implementada.*
+*Página de arquitetura. O núcleo existe em `crates/wyd-launcher/` (manifesto, verificação, patch,
+canon, assinatura e formato `serverlist.bin`/`sn.bin`) com 10 arquivos de teste; o empacotamento NSIS
+e a distribuição do cliente não existem.*

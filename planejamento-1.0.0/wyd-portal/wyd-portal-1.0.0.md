@@ -8,7 +8,9 @@
 >
 > Base medida em 2026-11-20: `planejamento-1.0.0/wyd-portal/` tinha **2 arquivos** (`.gitkeep` e
 > `wyd-portal-prompt.md`, 148 linhas) e nenhuma página de planejamento. Nada de código existia em
-> `wyd-portal/` naquela data; em 2026-11-29 o portal é um site Next.js (`src/`, `next.config.mjs`).
+> `wyd-portal/` naquela data. Em **2026-12-04** o portal é um site Next.js com as 12 fatias F0–F11
+> entregues (PR #336; F0 `#160` e F1–F11 `#161`–`#171`): 19 páginas, 22 rotas de API, domínio em `src/bff/dominio/`,
+> E2E em `tests/e2e/planejamento.mjs` e job `portal / F1–F11` no CI.
 >
 > Referência, nunca fonte: o prompt do portal (`wyd-portal-prompt.md`) é **orientação de produto**
 > (`H`); o que vale é o que está decidido no planejamento novo e no `wyd-db`. A última lacuna,
@@ -17,7 +19,8 @@
 > Estado do conjunto (`V`, 2026-11-29): [`status-planejamento.md`](../status-planejamento.md) ·
 > decisões do dono: [`pauta-de-decisoes-pendentes.md`](../wyd-ops/docs/pauta-de-decisoes-pendentes.md) ·
 > inventário de issues: [`github-mapping.md`](../wyd-ops/docs/github-mapping.md) · lacunas:
-> [`lacunas.md`](lacunas.md). As 12 fatias `WYDPOR` estão abertas no GitHub (`gh issue list --label area/wyd-portal --state all`, 2026-11-29: 12 abertas, 0 fechadas).
+> [`lacunas.md`](lacunas.md). As 12 fatias `WYDPOR` foram entregues (`V`, 2026-12-04): F0 `#160` e
+> F1–F11 `#161`–`#171` fechadas antes ou pelo PR #336.
 
 ---
 
@@ -62,18 +65,20 @@ taxas, eventos, canais e manutenção, com trilha de auditoria. Isso não é mon
 
 ## 4. Números deste planejamento
 
-Medido em 2026-11-20, neste diretório; a contagem de páginas foi recontada em 2026-11-29 (antes, 13 em 2026-11-22):
+Medido em 2026-12-04, neste diretório:
 
 | Medida | Valor | Fonte |
 |---|---:|---|
-| Páginas de planejamento escritas | 22 | `find planejamento-1.0.0/wyd-portal -name '*.md'` (2026-11-29) |
-| Páginas em `docs/` | 26 | `find docs -name '*.md'` (2026-11-29) |
+| Páginas de planejamento escritas | 22 | `find planejamento-1.0.0/wyd-portal -name '*.md'` (2026-12-04) |
+| Páginas em `docs/` (planejamento + publicadas) | 26 | 18 em `planejamento-1.0.0/wyd-portal/docs` + 8 em `wyd-docs/docs/sistemas/wyd-portal` (2026-12-04) |
+| Páginas publicadas do sistema | 8 | `find wyd-docs/docs/sistemas/wyd-portal -name '*.md'` (2026-12-04) |
 | Requisitos funcionais | 33 | `docs/specs/requisitos.md` (18 de 2026-11-20 + 15 de armaria e mercado) |
 | Requisitos não funcionais | 10 | `docs/specs/requisitos.md` §5 (7 de 2026-11-20 + 3 de armaria e mercado) |
 | Lacunas abertas | 0 | `lacunas.md` §1 (9 fechadas, `LAC-POR-01` a `LAC-POR-09`; `LAC-POR-09` fechada em 2026-11-23) |
 | Rotas mapeadas | 50 | `docs/arquitetura/rotas-e-permissoes.md` §2–§3 (43 até 2026-11-22 + 7 de armaria/mercado) |
-| Tabelas do `wyd-db` citadas | 52 (51 com DDL) + 2 views; as 11 do mercado têm DDL no lote `0034`; quatro views seguem em §7.1 | `docs/arquitetura/consumo-do-banco.md` §7 e §7.1 |
-| Issues criadas | **12 abertas** | `gh issue list --label area/wyd-portal --state all`, 2026-11-29 (12 abertas, 0 fechadas); `github-mapping.md` §7; nenhuma foi criada nesta rodada de planejamento |
+| Rotas implementadas | 19 páginas + 22 rotas de API | `find wyd-portal/src/app -name 'page.tsx'` e `-name 'route.ts'` (2026-12-04) |
+| Tabelas do `wyd-db` citadas | 52 (51 com DDL) + views; as 11 do mercado têm DDL no lote `0034`; as quatro views têm DDL no `0029` desde o PR #336 | `docs/arquitetura/consumo-do-banco.md` §7 e §7.1 |
+| Issues | **0 abertas, 12 entregues** | `gh issue list --label area/wyd-portal --state all` (2026-12-04); F0 #160 e F1–F11 #161–#171 fechadas |
 
 Número sem fonte e data não entra: os valores acima saem dos arquivos citados, não de memória.
 
@@ -139,7 +144,15 @@ make gate        # CLI `wyd-ops`: monta o site, roda links e todos os domínios
 ```
 
 O `wyd-portal` **já está** na montagem do site (`wyd-ops/src/wyd_ops/docs/build.py`): o gate publicou
-  `sistemas/wyd-portal/` e, na última medição (2026-11-26), passou com o total e o censo medidos,
-  declarados pelo dono em `planejamento-1.0.0/wyd-docs/wyd-docs-1.0.0.md` §9.1. As páginas de
-  `docs/` são publicadas; o dashboard e `lacunas.md` ficam na raiz do sistema e são citados por
-  nome, não por link.
+  `sistemas/wyd-portal/` e passou em 2026-12-04 com o total e o censo medidos, declarados pelo dono em
+  `planejamento-1.0.0/wyd-docs/wyd-docs-1.0.0.md` §9.1. As páginas de `docs/` são publicadas; o
+  dashboard e `lacunas.md` ficam na raiz do sistema e são citados por nome, não por link.
+
+## 8. Estado da implementação (2026-12-04, `V`)
+
+As 12 fatias F0–F11 estão entregues no PR #336. O CI roda `portal / F1–F11` com `npm ci`, typecheck,
+build, criação de papéis, série de migrations e E2E contra PostgreSQL 17. O E2E cobre o domínio de
+conta/conteúdo/armaria/mercado com servidor HTTP falso do `wyd-admin` e TOTP real; a custódia real do
+binário administrativo, a carga de 10 mil anúncios e a paridade das seis telas de monitoramento não
+foram exercitadas. As rotas realizadas e as divergências estão em
+`wyd-docs/docs/sistemas/wyd-portal/arquitetura/rotas-e-permissoes.md` §7.

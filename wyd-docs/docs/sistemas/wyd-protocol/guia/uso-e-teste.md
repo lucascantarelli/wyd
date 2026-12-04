@@ -1,22 +1,23 @@
 > Pergunta: "como executo o `wyd-protocol` hoje, como uso o codec quando existir e como provo uma família de bytes?"
 > Público: Desenvolvedor do `wyd-protocol`, QA e pesquisa do cliente
 > Dono: equipe do wyd-protocol
-> Base: `crates/wyd-protocol/` (medido em 2026-11-30); `plano-de-testes.md`; `goldens/como-capturar.md`; `lacunas.md` §2
-> Revisado em: 2026-11-30
+> Base: `crates/wyd-protocol/` (medido em 2026-12-04); `plano-de-testes.md`; `goldens/como-capturar.md`; `lacunas.md` §2
+> Revisado em: 2026-12-04
 
-**Estado:** proposto (2026-11-30). O crate é esqueleto: a seção 1 descreve o que roda hoje; as demais
-descrevem o contrato e o processo, não comportamento medido.
+**Estado:** proposto (2026-11-30); **codec, wire e payloads implementados em 2026-12-04** (`V`). A seção 1
+descreve o que roda hoje; as seções 2–3 descrevem o contrato e a prova que ainda falta.
 
-## 1. Rodar e testar hoje (`V`, 2026-11-30)
+## 1. Rodar e testar hoje (`V`, 2026-12-04)
 
 ```bash
 cargo test --manifest-path crates/wyd-protocol/Cargo.toml --all-targets
 cargo clippy --manifest-path crates/wyd-protocol/Cargo.toml --all-targets -- -D warnings
 ```
 
-O crate tem 6 arquivos `.rs` (`codec`, `error`, `generated`, `lib`, `payload`, `wire`) e **0 funções
-públicas de domínio**: a suíte roda **0 testes** e não há `[[test]]` no `Cargo.toml`. Não há binário,
-servidor nem comando de captura: o crate é biblioteca pura.
+O crate tem 23 arquivos `.rs` (`codec`, `error`, `wire`, `payload` e tabelas geradas) e 20 funções
+públicas. Há 2 arquivos de teste (`pacotes` e `roundtrip`) que exercitam o codec gerado; eles
+não são golden de captura e não provam o handshake. O crate é biblioteca pura: sem binário, servidor ou
+comando de captura — a CLI fica em `wyd-client/tools`.
 
 Não existe `Cargo.toml` de workspace na raiz — por isso todo comando usa `--manifest-path` ou é rodado
 dentro de `crates/wyd-protocol/`.

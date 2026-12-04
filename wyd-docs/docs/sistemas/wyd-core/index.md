@@ -4,9 +4,9 @@
 > Público: Desenvolvedor novo, arquitetura e QA
 > Dono: equipe do wyd-core
 > Base: `wyd-protocol-1.0.0.md` §1.4; `LPRT-18`; `wyd-ops/proposta-versoes-e-cobertura-funcional.md` §7.2
-> Revisado em: 2026-11-25
+> Revisado em: 2026-12-04
 
-**Estado:** proposto (2026-11-22)
+**Estado:** proposto (2026-11-22); **F1–F4 implementadas** em 2026-12-04 (`V`, PR #335)
 
 O `wyd-core` é a simulação do mundo em memória: tick, entidades, cena, combate e IA. Recebe a
 mensagem já tipada do `wyd-net`, aplica a regra do jogo, chama o cálculo do `wyd-sim` e pede ao
@@ -34,9 +34,11 @@ combate, guerra, guilda e estados — e não do cálculo nem do fio.
 ## O que falta
 
 As quatro lacunas fecharam em 2026-11-23: escopo (`LCORE-01`), estado em memória × durável
-(`LCORE-02`), fronteira `core` × `sim` (`LCORE-03`) e porta de persistência (`LCORE-04`). O que falta é
-implementação, catálogo funcional (`wyd-1.0.0.md` §1.5) e prova; não há pergunta aberta. O estado de
-cada lacuna continua em `lacunas.md`.
+(`LCORE-02`), fronteira `core` × `sim` (`LCORE-03`) e porta de persistência (`LCORE-04`). A
+implementação avançou em F1–F4: tick/ECS, cena, combate, classes, IA, skills e quests, em 13 `.rs`
+com 52 funções públicas e 3 alvos de teste (`tick`, `classes`, `skills_quests`). O que falta é catálogo
+funcional completo (`wyd-1.0.0.md` §1.5) e prova de fluxo com o fio real; `LPRT-03` continua bloqueando
+o handshake. Nenhum número de conteúdo foi inventado.
 
 ## Limite desta documentação
 
