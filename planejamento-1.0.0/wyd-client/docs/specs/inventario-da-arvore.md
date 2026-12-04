@@ -8,8 +8,8 @@
 
 **Estado:** proposto (2026-11-23) — inventário medido (`V`, 2026-11-23). Só metadados: caminho relativo, tamanho e `sha256`. Nenhum
 conteúdo, screenshot, logo ou binário do cliente é copiado, embutido ou publicado. A distribuição segue
-**congelada**; `LCLI-05` continua `proposta` e `LCLI-02` fechou em 2026-11-25 como decisão de conteúdo,
-sem liberar distribuição até a evidência do titular.
+**congelada**; `LCLI-05` fechou em 2026-12-04 por decisão de uso, sem evidência documental do titular, e
+`LCLI-02` fechou em 2026-11-25 como decisão de conteúdo, sem liberar distribuição.
 
 ## 1. Totais
 
@@ -98,7 +98,8 @@ extraída; ambos são itens do escopo, não uma duplicação a ser distribuída.
 | que o pacote `client.zip` e sua extração estão no escopo | que `client.zip` e a extração são idênticos |
 
 A presença local não é evidência de direito. A classificação de uso e distribuição continua em
-`docs/specs/propriedade-intelectual-e-distribuicao.md` (`LCLI-05`, `proposta`). A lista do patch é outro
+`docs/specs/propriedade-intelectual-e-distribuicao.md` (`LCLI-05`, fechada por decisão de uso em
+2026-12-04; distribuição congelada). A lista do patch é outro
 artefato: ela foi montada item a item e medida em `registro-do-cliente.md` §5.1 (2026-11-25) e não é
 inferida deste inventário.
 
@@ -125,7 +126,8 @@ técnico do pedido, não autorização: o destinatário, o objeto, o que se pede
 naquele pacote. A resposta será registrada por item, com origem, autorização, escopo, prazo, aprovador e
 destino, e passará pelo gate de release (`Q-IP-6`).
 
-Até a resposta e o registro, **nada** deste inventário autoriza patch, release, captura, publicação ou
-evidência de direitos. `LCLI-05` continua `proposta`; `LCLI-02` fechou em 2026-11-25 como decisão de
-conteúdo (`registro-do-cliente.md` §5.1), sem liberar distribuição. Nenhuma linha deste inventário
-altera as contagens de lacunas.
+O uso técnico foi autorizado por decisão do dono em 2026-12-04; **nada** deste inventário autoriza
+patch, release, publicação ou redistribuição, e a distribuição de conteúdo continua congelada.
+`LCLI-05` fechou por decisão de uso, sem evidência documental; `LCLI-02` fechou em 2026-11-25 como
+decisão de conteúdo (`registro-do-cliente.md` §5.1), sem liberar distribuição. Nenhuma linha deste
+inventário altera as contagens de lacunas.

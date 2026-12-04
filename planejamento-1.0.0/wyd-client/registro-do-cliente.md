@@ -16,8 +16,9 @@ contagem ou build. **Não** é captura de protocolo: não há um byte de tráfeg
    lidos nem gravados.
 3. **Nenhum conteúdo do cliente no git**: a árvore é ignorada e este registro guarda metadados
    (contagem, tamanho, hash), não arquivo. Ignorar é salvaguarda, não conclusão sobre titularidade:
-   o que pode ser publicado ou redistribuído está em proposta na `LCLI-05`
-   (`docs/specs/propriedade-intelectual-e-distribuicao.md`).
+   o que pode ser publicado ou redistribuído foi decidido na `LCLI-05`
+   (`docs/specs/propriedade-intelectual-e-distribuicao.md`): uso técnico autorizado em 2026-12-04,
+   distribuição de conteúdo congelada.
 4. Não se afirma comportamento do jogo a partir de nome de arquivo. Extensão e pasta são indício,
    não prova (`AGENTS.md` §3).
 
@@ -108,9 +109,10 @@ arquivo e por quê. Os testes estão em `tests/manifesto.rs` (fixtures centraliz
 com hash divergente, tamanho divergente e arquivo ausente) e `tests/patch_1_0_0.rs`, que verifica este
 manifesto contra a árvore local quando ela existe.
 
-**O que isso não libera.** A lista é metadado; a distribuição segue congelada por `LCLI-05`, que espera
-a evidência do titular para `Q-IP-1`/`Q-IP-2`. Fechar `LCLI-02` decide **o que** o patch entrega e como
-verifica; não autoriza publicá-lo.
+**O que isso não libera.** A lista é metadado; a distribuição de conteúdo segue congelada. `LCLI-05`
+fechou em **2026-12-04** por decisão de uso do dono, sem pedido formal e sem evidência documental do
+titular; a decisão não autoriza publicar o patch. Fechar `LCLI-02` decide **o que** o patch entrega e
+como verifica; não autoriza publicá-lo.
 
 ## 6. O que esta medição prova — e o que não prova
 
