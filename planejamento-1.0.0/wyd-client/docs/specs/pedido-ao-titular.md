@@ -6,7 +6,7 @@
 > Base: `Q-IP-1`/`Q-IP-2`/`Q-IP-6`; `docs/specs/inventario-da-arvore.md`; `docs/specs/propriedade-intelectual-e-distribuicao.md` §4 e §8
 > Revisado em: 2026-11-23
 
-**Estado:** proposto (2026-11-23) — pacote em `P`, pronto para revisão e envio pelo dono, **não enviado** em 2026-11-23. Nenhuma
+**Estado:** proposto (2026-11-23) — pacote em `P`, pronto para revisão e envio pelo dono, **não enviado** em 2026-11-23. O pacote de decisão que liga este pedido à captura A1 está em [`pacote-de-decisao-captura-a1.md`](pacote-de-decisao-captura-a1.md); ele não substitui esta minuta nem autoriza envio. Nenhuma
 resposta foi recebida ou presumida. A distribuição segue **congelada**; `LCLI-05` continua `proposta`;
 `LCLI-02` fechou em 2026-11-25 (lista, manifesto e verificador), mas a distribuição do conteúdo espera a
 evidência do titular, e nada aqui autoriza patch, release, captura ou evidência de direitos.
