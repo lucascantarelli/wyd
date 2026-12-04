@@ -31,7 +31,9 @@ distribuição congelada até aprovação final.
 
 ## Como verificar
 
-Pedido ao titular protocolado + `LCLI-02`/`LCLI-03`/`LCLI-05` fechadas.
+`LCLI-02` fechada; `LCLI-05` fechada em 2026-12-04 por decisão de uso do dono (sem pedido formal);
+`LCLI-03` fechada com a primeira ficha e a segunda leitura. A distribuição de conteúdo continua
+congelada até decisão específica.
 
 ## Referências
 

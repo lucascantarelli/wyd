@@ -4,12 +4,16 @@
 > Público: dono do produto, revisão jurídica, `wyd-client` e `wyd-ops`
 > Dono: equipe do `wyd-client`; aprovação de direitos por Lucas Cantarelli (dono do produto)
 > Base: `Q-IP-1`/`Q-IP-2`/`Q-IP-6`; `docs/specs/inventario-da-arvore.md`; `docs/specs/propriedade-intelectual-e-distribuicao.md` §4 e §8
-> Revisado em: 2026-11-23
+> Revisado em: 2026-12-04
 
-**Estado:** proposto (2026-11-23) — pacote em `P`, pronto para revisão e envio pelo dono, **não enviado** em 2026-11-23. O pacote de decisão que liga este pedido à captura A1 está em [`pacote-de-decisao-captura-a1.md`](pacote-de-decisao-captura-a1.md); ele não substitui esta minuta nem autoriza envio. Nenhuma
-resposta foi recebida ou presumida. A distribuição segue **congelada**; `LCLI-05` continua `proposta`;
-`LCLI-02` fechou em 2026-11-25 (lista, manifesto e verificador), mas a distribuição do conteúdo espera a
-evidência do titular, e nada aqui autoriza patch, release, captura ou evidência de direitos.
+**Estado:** proposto (2026-11-23; arquivado em 2026-12-04) — pacote em `P`, **não enviado**. Em 2026-12-04 o dono declarou o uso
+técnico do cliente 7662 autorizado e encerrou o pedido formal; esta minuta fica como registro histórico
+e **não deve ser enviada**. O pacote de decisão que liga este pedido à captura A1 está em
+[`pacote-de-decisao-captura-a1.md`](pacote-de-decisao-captura-a1.md); ele registra a decisão, não
+substitui esta minuta e não autoriza distribuição. Nenhuma resposta foi recebida ou presumida. A
+distribuição de conteúdo segue **congelada**; `LCLI-05` fechou por decisão de uso, sem evidência
+documental do titular; `LCLI-02` fechou em 2026-11-25 (lista, manifesto e verificador), mas a
+distribuição do conteúdo não está liberada.
 
 ## 1. Destinatário
 
@@ -134,11 +138,10 @@ o agente não envia, não abre ticket e não registra resposta presumida.
 
 - **Decisão de canal (2026-11-23):** **A — enviar pelo suporte da Raid Hut**, com pedido explícito de
   encaminhamento ao jurídico. O **dono** envia; o agente não abre ticket nem envia mensagem.
-- **Pronto para envio:** sim; falta o dono confirmar signatário/dados e abrir o ticket.
-- **Enviado:** não.
-- **Resposta:** nenhuma.
-- **Paralelo:** enquanto aguarda, priorizar `wyd-db` (decisão do dono; não altera escopo nem contagens).
-- **Anexo técnico:** inventário de metadados; nenhum conteúdo do cliente.
-- **Efeito:** nenhum. A distribuição segue congelada; `LCLI-05` continua `proposta`; `LCLI-02` fechou em
-  2026-11-25 como decisão de conteúdo, sem liberar distribuição; nenhuma decisão autoriza patch, release,
-  captura ou evidência de direitos.
+- **Enviado:** não; **arquivado em 2026-12-04**.
+- **Resposta:** nenhuma; não houve pedido.
+- **Decisão de 2026-12-04:** o dono declarou o uso técnico do cliente 7662 autorizado, sem pedido formal.
+  `LCLI-05` fechou por **decisão de uso**, não por evidência documental do titular.
+- **Efeito:** captura e uso técnico autorizados por decisão do dono; distribuição de conteúdo segue
+  congelada; nenhum documento, ticket ou resposta do titular existe. `LCLI-02` fechou em 2026-11-25 como
+  decisão de conteúdo, sem liberar distribuição.

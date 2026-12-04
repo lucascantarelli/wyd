@@ -6,28 +6,32 @@
 > Base: [`pedido-ao-titular.md`](pedido-ao-titular.md); [`roteiro-manual-de-captura-a1.md`](../planos/roteiro-manual-de-captura-a1.md); [`endpoint-de-captura.md`](../../../wyd-server/docs/specs/endpoint-de-captura.md); [`como-capturar.md`](../../../wyd-protocol/goldens/como-capturar.md); `wyd-client/lacunas.md` `LCLI-03`/`LCLI-04`/`LCLI-05`
 > Revisado em: 2026-12-04
 
-**Estado:** proposto (2026-12-04) — **pacote escrito; pedido não enviado; captura não executada.**
-Este documento não substitui o pedido completo nem o roteiro: ele amarra a decisão de direitos à
-sequência operacional e define o que conta como evidência antes de qualquer execução.
+**Estado:** proposto (2026-12-04) — **pacote escrito; pedido encerrado; captura não executada.**
+Este documento não substitui o roteiro: ele amarra a decisão de uso à sequência operacional e define o
+que conta como evidência antes de qualquer execução.
 
-**Recomendação:** **não iniciar a captura até a revisão jurídica e o envio do pedido.** A primeira
-decisão é do dono: confirmar signatário, canal e texto; a segunda é do titular: responder de forma
-itemizada. Sem isso, `LPRT-03`/`LPRT-06` continuam bloqueadas e `LCLI-05` continua `proposta`.
+**Atualização de 2026-12-04:** o dono declarou o uso técnico do cliente 7662 **autorizado**, sem pedido
+formal, e a #199 foi fechada como decisão de uso — **não** como evidência documental do titular. A minuta
+abaixo fica arquivada e **não deve ser enviada**. A captura pode ser agendada, mas ainda não foi
+executada; a distribuição de conteúdo do cliente continua congelada.
+
+**Recomendação:** **agendar a captura A1** com operador nomeado e QA independente, usando o runbook §4.
+Não há mais pedido a enviar; a autorização registrada é a decisão do dono. `LPRT-03`/`LPRT-06` só
+fecham com captura completa, segunda leitura e golden.
 
 ## 1. Sequência recomendada
 
 ```text
-1. Dono + revisão jurídica fecham a minuta (§2) e o canal (§3).
-2. Dono envia o pedido e guarda o protocolo/ticket.
-3. Titular responde autorizando, negando, condicionando ou se declarando não titular.
-4. Revisão jurídica classifica a resposta por item; só o que estiver autorizado entra no escopo.
-5. Dono autoriza o operador a executar A1 (§4) **somente** depois do passo 4.
-6. Operador executa a captura, o `stop`/`verify` e entrega os artefatos.
-7. QA designado faz a segunda leitura; só então o frame anonimizado pode virar golden.
+1. Dono autoriza o uso técnico e encerra o pedido formal (feito em 2026-12-04).
+2. Minuta e pacote do pedido ficam arquivados; nenhum ticket é aberto.
+3. Dono agenda operador e QA designado; o QA não pode ser quem captura.
+4. Operador executa A1 (§4), o `stop`/`verify` e entrega os artefatos.
+5. QA faz a segunda leitura; só então o frame anonimizado pode virar golden.
+6. Distribuição de conteúdo continua congelada e exige decisão separada.
 ```
 
-A captura **não começa** se qualquer um destes faltar: resposta/autorização aplicável, operador
-nomeado, host isolado, cliente 7662 autorizado, e QA que não seja o operador.
+A captura **não começa** se qualquer um destes faltar: decisão de uso registrada, operador nomeado,
+host isolado, cliente 7662 disponível e QA que não seja o operador.
 
 ## 2. Minuta do pedido formal — cliente 7662
 
@@ -98,7 +102,10 @@ considera silêncio como autorização.
 | Evidência | documento ou ticket integral, com protocolo, data e identificação do signatário |
 | Condições | qualquer obrigação de atribuição, aviso ou restrição que o projeto deva cumprir |
 
-## 3. Decisões do dono antes do envio
+## 3. Decisões do dono antes do envio (histórico — superado em 2026-12-04)
+
+> **Não execute esta seção:** o pedido foi encerrado e o uso técnico foi autorizado em 2026-12-04. A
+tabela fica como registro da cadeia que levou à decisão.
 
 | ID | Decisão | Recomendação | O que destrava |
 |---|---|---|---|
@@ -110,8 +117,8 @@ considera silêncio como autorização.
 | `D-A1-6` | O que fazer se a resposta for condicional? | **Revisão jurídica decide**; captura só começa se a condição estiver satisfeita e registrada | Escopo claro para captura sem violar condição |
 | `D-A1-7` | O que fazer se a resposta negar? | **Registrar a negativa e não capturar**; nenhum golden do cliente 7662 é produzido | Mantém os bloqueios e evita uso não autorizado |
 
-**Enquanto `D-A1-1`–`D-A1-4` não estiverem fechadas:** o pedido não é enviado, a captura não
-começa e `LCLI-05` continua `proposta`.
+**Estado:** `D-A1-1`–`D-A1-4` foram superadas pela decisão de 2026-12-04; `LCLI-05` fechou por decisão
+de uso e a captura pode ser agendada.
 
 ## 4. Runbook do operador — captura A1 e segunda leitura
 
