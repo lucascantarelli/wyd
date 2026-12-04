@@ -8,8 +8,8 @@ pub mod hash;
 pub mod wydcap;
 
 pub use ecap::{
-    capturar, dentro_de_repositorio, sha256_arquivo, validar_listen, validar_peer, Comando, Config,
-    Erro, Estado, Evento,
+    agora_utc, capturar, dentro_de_repositorio, sha256_arquivo, validar_listen, validar_peer,
+    Comando, Config, Erro, Estado, Evento,
 };
 pub use hash::{crc32, sha256_hex};
 pub use wydcap::{verificar, Cabecalho, Gravador, Resumo};

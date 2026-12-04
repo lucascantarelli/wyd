@@ -48,10 +48,15 @@ fn main() -> ExitCode {
 
     match sessao.join() {
         Ok(Ok(resumo)) => {
-            println!(
+            // O `start` lê o `ready` e fecha o pipe; escrever o `closed` num stdout sem leitor
+            // não pode derrubar o peer com panic — o resumo é informativo e o sucesso é o ack do ECAP.
+            let mut saida = std::io::stdout();
+            let _ = writeln!(
+                saida,
                 "{{\"event\":\"closed\",\"c2s\":{},\"s2c\":{},\"frames\":{},\"hypothesis\":\"{}\"}}",
                 resumo.c2s, resumo.s2c, resumo.frames, PROCEDENCIA
             );
+            let _ = saida.flush();
             ExitCode::SUCCESS
         }
         Ok(Err(e)) => {

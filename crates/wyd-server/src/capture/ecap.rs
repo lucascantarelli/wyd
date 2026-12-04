@@ -597,7 +597,8 @@ fn bombear(mut origem: TcpStream, mut destino: TcpStream, dir: u8, tx: Sender<Br
     }
 }
 
-fn agora_utc() -> String {
+/// Instante atual em UTC no formato `AAAA-MM-DDTHH:MM:SSZ`, sem dependência de data.
+pub fn agora_utc() -> String {
     let s = std::time::SystemTime::now()
         .duration_since(std::time::UNIX_EPOCH)
         .map(|d| d.as_secs())

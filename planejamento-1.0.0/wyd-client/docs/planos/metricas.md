@@ -36,9 +36,10 @@ Comandos executados na raiz do repositório.
 ### 2.1 Recontagem de 2026-12-04 (`V`)
 
 O painel de §2 é o retrato de 2026-11-29 e não foi reescrito. Desde então entraram
-`roteiro-manual-de-captura-a1.md` e `programa-de-captura.md`, e a linha de `docs/planos/` passou de 2
-para **4** páginas, medido com `find planejamento-1.0.0/wyd-client/docs/planos -name '*.md' | wc -l`.
-As demais linhas de §2 não foram remedidas nesta data.
+`roteiro-manual-de-captura-a1.md`, `programa-de-captura.md` e `guias-de-captura.md`; a linha de
+`docs/planos/` passou de 2 para **5** páginas, medido com
+`find planejamento-1.0.0/wyd-client/docs/planos -name '*.md' | wc -l`. As demais linhas de §2 não
+foram remedidas nesta data.
 
 ## 3. O que a métrica não mede
 
