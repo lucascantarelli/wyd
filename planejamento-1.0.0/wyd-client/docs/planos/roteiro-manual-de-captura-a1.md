@@ -5,9 +5,12 @@
 > Público: operador da captura e QA que assina a segunda leitura
 > Dono: equipe do `wyd-client` (procedimento); endpoint e peer são do `wyd-server`; segunda leitura é de `wyd-protocol`/QA
 > Base: `planejamento-1.0.0/wyd-server/docs/specs/endpoint-de-captura.md` §2–§7 e §9.2; `lacunas.md` `LCLI-03`/`LCLI-04`/`LCLI-05`; `docs/specs/captura-da-lista-de-servidores.md`; issue #321 (peer de A1)
-> Revisado em: 2026-12-03
+> Revisado em: 2026-12-04
 
-**Estado:** proposto (2026-12-03) — **roteiro escrito e não executado.** Nenhuma tabela aqui tem
+**Estado:** proposto (2026-12-03) — **roteiro escrito e não executado.** O checklist de decisão,
+> direitos e evidência que antecede este roteiro está em
+> [`pacote-de-decisao-captura-a1.md`](../specs/pacote-de-decisao-captura-a1.md); sem a autorização
+> aplicável, este roteiro não começa. Nenhuma tabela aqui tem
 resultado preenchido: o resultado é a ficha da sessão, assinada pelo operador e relida por QA.
 
 **Peer:** o peer de A1 da issue **#321** existe como `wyd-peer-a1`. Ele escuta só em loopback, publica

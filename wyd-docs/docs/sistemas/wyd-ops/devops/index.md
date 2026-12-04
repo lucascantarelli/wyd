@@ -825,7 +825,8 @@ Windows (53 s) e `cobertura` (41 s), não da estrutura. Em 2026-11-28 o pipeline
   registro). O primeiro run (commit `2ae25e3`) encontrou CVE-2025-6020 (`libpam`, HIGH, correção em
   `1.5.2-6+deb12u3`) em `wyd-server`/`wyd-admin` e CVE-2026-124851 (`libzstd1`) no site: o digest
   pinado de `debian:bookworm-slim` não trazia o pacote já publicado no arquivo. O runtime das três
-  imagens aplica `apt-get update && apt-get upgrade` antes de copiar o binário, e `wyd-server` e
+  imagens aplica `apt-get update && apt-get upgrade` antes de copiar o binário (`wyd-docs` usa
+  `dist-upgrade` para trazer dependências novas e invalidar o cache de layer), e `wyd-server` e
   `wyd-docs` foram reconstruídos e escaneados à mão: `0` HIGH/CRITICAL. Run de fecho: `46095134592`
   (33 jobs, ✅ sucesso, artefato `resultado-ci`).
 - **Aviso rico, no nível do `deprecated`.** O relatório traz veredito, ref/commit/ator, **parede** do
