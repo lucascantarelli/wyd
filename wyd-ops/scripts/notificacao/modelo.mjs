@@ -35,7 +35,16 @@ export const DOMINIOS = [
     nome: "Código",
     // `stable /` é o `code-stable.yml` (suíte do crate na toolchain stable), outro run
     // que publica o aviso.
-    prefixos: ["fmt /", "clippy+unit /", "esqueleto /", "testes /", "stable /", "cobertura", "gate-code"],
+    prefixos: [
+      "fmt /",
+      "clippy+unit /",
+      "esqueleto /",
+      "testes /",
+      "stable /",
+      "bots /",
+      "cobertura",
+      "gate-code",
+    ],
   },
   { nome: "Banco de dados", prefixos: ["pg /", "gate-db"] },
   { nome: "Documentação", prefixos: ["gate-docs"] },

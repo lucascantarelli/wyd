@@ -24,7 +24,7 @@ name = "wyd-peer-a1"
 path = "src/bin/peer-a1.rs"
 
 [dependencies]
-wyd-net = { path = "../wyd-net" }
+wyd-net = { path = "../wyd-net", version = "0.0.0" }
 tokio = { version = "1", features = ["rt-multi-thread", "macros", "net", "io-util", "sync", "time", "signal"] }
 
 [lints.rust]
