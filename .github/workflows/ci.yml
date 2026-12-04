@@ -129,6 +129,23 @@ jobs:
           args: --locked
           fmt: "true"
 
+  # A CLI de captura vive em `wyd-client/tools`, fora de `crates/`; sem este job o
+  # `Cargo.lock` dela podia envelhecer e o `make test` não a cobria.
+  cli:
+    name: cli / wyd-client / ubuntu-latest
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: ./.github/actions/testes-rust
+        with:
+          crate: wyd-captura
+          path: wyd-client/tools
+          args: --locked
+          fmt: "true"
+
   # Os scripts de `wyd-ops/` são lógica de verdade — coleta, modelo e render do aviso —
   # e o teste deles lê os workflows que publicam o aviso (`ci.yml`, `images.yml`,
   # `code-stable.yml`) para provar que todo job cai num domínio. Sem este
@@ -373,7 +390,7 @@ jobs:
   gate-code:
     name: gate-code
     if: always()
-    needs: [fmt, verify, esqueleto, scripts, coverage, coverage-admin, bots_carga]
+    needs: [fmt, verify, esqueleto, cli, scripts, coverage, coverage-admin, bots_carga]
     runs-on: ubuntu-latest
     timeout-minutes: 5
     steps:
@@ -382,7 +399,7 @@ jobs:
           persist-credentials: false
       - uses: ./.github/actions/gate-agregado
         with:
-          jobs: fmt=${{ needs.fmt.result }} verify=${{ needs.verify.result }} esqueleto=${{ needs.esqueleto.result }} scripts=${{ needs.scripts.result }} coverage=${{ needs.coverage.result }} coverage-admin=${{ needs.coverage-admin.result }} bots-carga=${{ needs.bots_carga.result }}
+          jobs: fmt=${{ needs.fmt.result }} verify=${{ needs.verify.result }} esqueleto=${{ needs.esqueleto.result }} cli=${{ needs.cli.result }} scripts=${{ needs.scripts.result }} coverage=${{ needs.coverage.result }} coverage-admin=${{ needs.coverage-admin.result }} bots-carga=${{ needs.bots_carga.result }}
 
   pg:
     name: pg / ${{ matrix.mode }}

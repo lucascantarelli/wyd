@@ -7,6 +7,8 @@
 # Tauri nem `cfg(windows)`); o empacotamento NSIS, quando existir, é que exige
 # Windows e terá alvo próprio. Aqui o launcher entra como qualquer outro crate.
 CRATES := wyd-db wyd-ops-signer wyd-launcher wyd-protocol wyd-net wyd-core wyd-sim wyd-server wyd-admin wyd-bots
+# A CLI de captura não está em `crates/`; entra nos mesmos alvos com caminho próprio.
+CLI_TOOLS := wyd-client/tools
 # Crates com teste que entram no `make test`; o `wyd-db` roda a `lib` e os
 # contratos `contrato_migrations`/`contrato_api_migrate`/`contrato_api_provision`
 # (os alvos PostgreSQL têm o job `pg` do `ci.yml`).
@@ -53,16 +55,19 @@ build:
 	@for c in $(CRATES); do \
 		cargo build --manifest-path crates/$$c/Cargo.toml || exit 1; \
 	done
+	cargo build --manifest-path $(CLI_TOOLS)/Cargo.toml --locked
 
 fmt:
 	@for c in $(CRATES); do \
 		cargo fmt --manifest-path crates/$$c/Cargo.toml -- --check || exit 1; \
 	done
+	cargo fmt --manifest-path $(CLI_TOOLS)/Cargo.toml -- --check
 
 lint:
 	@for c in $(CRATES); do \
 		cargo clippy --manifest-path crates/$$c/Cargo.toml --all-targets -- -D warnings || exit 1; \
 	done
+	cargo clippy --manifest-path $(CLI_TOOLS)/Cargo.toml --all-targets -- -D warnings
 
 test:
 	cargo test --manifest-path crates/wyd-db/Cargo.toml --lib
@@ -72,6 +77,7 @@ test:
 	@for c in $(TEST_CRATES); do \
 		cargo test --manifest-path crates/$$c/Cargo.toml --locked || exit 1; \
 	done
+	cargo test --manifest-path $(CLI_TOOLS)/Cargo.toml --locked
 
 docs:
 	docker compose -f docker-compose.yml -f docker-compose.dev.yml up -d docs --build
