@@ -3,14 +3,21 @@
 //! Um processo = um canal (`LSRV-01`/`LSRV-02`). O processo lê
 //! `WYD_SERVER_GROUP_ID` e `WYD_SERVER_CHANNEL` e abre as sondas no bind
 //! `WYD_SERVER_HEALTH_BIND`; o Compose sobe dois containers com a mesma imagem,
-//! cada um com a sua identidade e o seu endereço. `EPROD`, protocolo e ECAP não
-//! estão implementados: este binário ainda não fala com o cliente do jogo.
+//! cada um com a sua identidade e o seu endereço.
+//!
+//! O login CPSock da etapa 0 do `EPROD` sobe no bind `WYD_SERVER_CPSOCK_BIND`
+//! (padrão `127.0.0.1:8281`, a porta que o cliente 7662 disca) e autentica contra
+//! `WYD_SERVER_ACCOUNTS` (arquivo `login:hash-argon2id`; padrão
+//! `crates/wyd-server/contas.dev`, relativo à raiz do repositório).
+//! `--hash-senha <senha>` imprime o hash para esse arquivo e encerra.
 
 use std::env;
+use std::path::PathBuf;
 use std::process::ExitCode;
 use std::sync::Arc;
 
 use wyd_server::channel::{Canal, CANAIS_DA_INSTALACAO};
+use wyd_server::login::contas::Contas;
 
 fn main() -> ExitCode {
     let canal = match Canal::do_ambiente() {
@@ -29,6 +36,37 @@ fn main() -> ExitCode {
             Ok(true) => ExitCode::SUCCESS,
             _ => ExitCode::FAILURE,
         };
+    }
+    if let Some(senha) = argumento("--hash-senha") {
+        return match wyd_server::login::contas::hash_de_senha(&senha) {
+            Ok(hash) => {
+                println!("{hash}");
+                ExitCode::SUCCESS
+            }
+            Err(erro) => {
+                eprintln!("event=fatal motivo=hash erro={erro}");
+                ExitCode::FAILURE
+            }
+        };
+    }
+    let cpsock =
+        env::var("WYD_SERVER_CPSOCK_BIND").unwrap_or_else(|_| String::from("127.0.0.1:8281"));
+    let contas = env::var("WYD_SERVER_ACCOUNTS")
+        .unwrap_or_else(|_| String::from("crates/wyd-server/contas.dev"));
+    match Contas::de_arquivo(&PathBuf::from(&contas)) {
+        Ok(fonte) => {
+            let fonte = Arc::new(fonte);
+            let bind = cpsock.clone();
+            std::thread::spawn(move || {
+                if let Err(erro) = wyd_server::login::servir(&bind, fonte) {
+                    eprintln!("event=fatal motivo=bind-login endereco={bind} erro={erro}");
+                }
+            });
+        }
+        // Sem fonte de contas o login não sobe: recusar todo mundo seria pior que o erro claro.
+        Err(erro) => {
+            eprintln!("event=fatal motivo=contas arquivo={contas} erro={erro}; login nao publicado")
+        }
     }
     let metrics_endereco =
         env::var("WYD_SERVER_METRICS_BIND").unwrap_or_else(|_| String::from("127.0.0.1:9898"));
@@ -84,7 +122,7 @@ fn main() -> ExitCode {
         }
     });
     println!(
-        "event=start modo=esqueleto group={} channel={} bind={endereco} metrics={metrics_endereco}",
+        "event=start modo=eprod-passo0 group={} channel={} bind={endereco} metrics={metrics_endereco} login={cpsock} contas={contas}",
         canal.group_id(),
         canal.channel()
     );
@@ -102,4 +140,15 @@ fn main() -> ExitCode {
         return ExitCode::FAILURE;
     }
     ExitCode::SUCCESS
+}
+
+/// Valor de `--flag <valor>` nos argumentos do processo.
+fn argumento(flag: &str) -> Option<String> {
+    let mut args = env::args().skip(1);
+    while let Some(argumento) = args.next() {
+        if argumento == flag {
+            return args.next();
+        }
+    }
+    None
 }
