@@ -73,14 +73,33 @@ runs:
         provenance: ${{ inputs.publicar == 'true' }}
         sbom: ${{ inputs.publicar == 'true' }}
 
-    # Quando publica, a imagem foi para o registro e não ficou no runner; o pull deixa
-    # o Trivy e a fumaça usarem o daemon local, sem credencial de registro.
+    # Publicar tira a imagem do runner; o pull a devolve ao daemon local para Trivy e
+    # fumaça. A referência é o `digest` do build, não a tag recém-empurrada: re-resolver
+    # a tag logo após o push pode responder "not found" enquanto o registro propaga o
+    # manifesto. As tentativas cobrem essa janela; a tag local só renomeia a imagem.
     - name: Carregar a imagem no runner
       if: inputs.publicar == 'true'
       shell: bash
       env:
         NOME: ${{ inputs.nome }}
-      run: docker pull "${NOME}:${GITHUB_SHA}"
+        DIGEST: ${{ steps.build.outputs.digest }}
+      run: |
+        set -eu
+        if [ -z "${DIGEST}" ]; then
+          echo "o build publicou sem digest; não há referência exata para consumir" >&2
+          exit 1
+        fi
+        referencia="${NOME}@${DIGEST}"
+        for tentativa in $(seq 1 12); do
+          if docker pull "${referencia}"; then
+            docker tag "${referencia}" "${NOME}:${GITHUB_SHA}"
+            exit 0
+          fi
+          echo "tentativa ${tentativa}/12: ${referencia} ainda não está servindo; aguardando 5 s" >&2
+          sleep 5
+        done
+        echo "não foi possível puxar ${referencia} após 12 tentativas" >&2
+        exit 1
 
     # CVE da base (debian/node). O advisory das dependências já é coberto por
     # cargo-audit, cargo-deny e npm audit; aqui é o sistema operacional da imagem, e só
