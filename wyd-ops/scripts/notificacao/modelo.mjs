@@ -42,6 +42,7 @@ export const DOMINIOS = [
       "testes /",
       "stable /",
       "bots /",
+      "portal /",
       "cobertura",
       "gate-code",
     ],

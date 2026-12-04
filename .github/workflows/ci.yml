@@ -580,7 +580,7 @@ jobs:
   # O portal é Next.js com lockfile versionado e não passava por nenhum job: uma
   # dependência vulnerável ali só apareceria na máquina de quem rodasse `npm audit`.
   portal:
-    name: portal
+    name: portal / F1–F11
     runs-on: ubuntu-latest
     timeout-minutes: 20
     defaults:
