@@ -44,5 +44,3 @@ __pycache__/
 
 # Artefatos gerados do portal TypeScript
 /wyd-portal/*.tsbuildinfo
-
-# Contas locais do login (hash argon2id do seed de dev); gerar com --hash-senha

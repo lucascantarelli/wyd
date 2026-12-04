@@ -17,6 +17,7 @@
 //! e `WYD_SEED_PIN` (opcional) — mesmo padrão de ambiente do seed do legado.
 
 use std::env;
+use std::path::PathBuf;
 use std::process::ExitCode;
 use std::sync::Arc;
 
