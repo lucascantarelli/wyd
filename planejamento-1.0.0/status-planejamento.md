@@ -24,7 +24,7 @@
 | 3 | Estrutura de pastas com `.gitkeep` (todo o projeto) | Feito | `planejamento-1.0.0/*/src/.gitkeep`, `*/tests/.gitkeep` (12 sistemas); `crates/*/` (`.gitkeep`); `wyd-client/files/` (ignorado); `.agents/prompts/` e `.agents/skills/` (as do `wyd-db` migraram para cá); mapa em `wyd-ops/docs/estrutura-de-pastas-e-modulos.md` |
 | 4 | Documentação detalhada por módulo | Feito | `docs/arquitetura/componentes.md` em 12 sistemas (o `wyd-db` usa `componentes-c4.md`) + `docs/modulos.md` em 6 sistemas; os 7 restantes usam `componentes.md` como documento de módulo, sem duplicar `modulos.md` |
 | 5 | Docs organizados, limpos, padronizados, sem redundância | Feito | gate valida links/âncoras/censos; o gate de links (`wyd-ops/src/wyd_ops/gate/checks/links.py`) confere link, âncora e navegação lateral das **281 páginas montadas**; não publica razão de alcançáveis, então esta célula não afirma percentual; índice local de ADR alinhado ao estado `aceito` |
-| 6 | Projeto organizado e mapeado no GitHub | Feito | `.github/ISSUE_TEMPLATE/*`, `pull_request_template.md`, workflows; **122 issues mapeadas** (40 `WYDDB` + 62 fatias + 10 lacunas + 10 `ADM`) e **122 itens** no board `WYD 1.0.0` nº 10 (27 Done, 85 Backlog, 10 Bloqueado); em **2026-12-04** a API conta **20 abertas**, todas bloqueadas, depois dos PRs #335 e #336; as 10 `ADM` #208–#217, as fatias de jogo do #335 e as 11 do portal do #336 estão fechadas; prova na §14; o board é a medição de 2026-12-01, não reconferida |
+| 6 | Projeto organizado e mapeado no GitHub | Feito | `.github/ISSUE_TEMPLATE/*`, `pull_request_template.md`, workflows; **122 issues mapeadas** (40 `WYDDB` + 62 fatias + 10 lacunas + 10 `ADM`) e **122 itens** no board `WYD 1.0.0` nº 10 (27 Done, 85 Backlog, 10 Bloqueado); em **2026-12-04** a API conta **18 abertas**, todas bloqueadas, depois dos PRs #335 e #336 e do fecho da #199; as 10 `ADM` #208–#217, as fatias de jogo do #335 e as 11 do portal do #336 estão fechadas; prova na §14; o board é a medição de 2026-12-01, não reconferida |
 | 7 | Padronização de issues (incl. skills a carregar) | Feito | `skill_principal` obrigatória em lista fechada de 19 skills nos 4 templates; `skills_complementares` opcional na mesma lista; `executar-issue` unifica a implementação e a entrega; a igualdade entre a §3 do template e os formulários é conferida pelo gate `skills` |
 | 8 | Uso das skills pelo agente | Feito (processo) | `.agents/skills/` (38: 18 comuns + 20 de sistema) é a fonte única; o cloud guarda só as 12 skills genéricas que não existem no repositório (`ia-e-skills.md` §4.6, 2026-11-29); `ia-e-skills.md` §4 documenta carga, memória e registro; `executar-issue` cobre o ciclo completo |
 | 9 | Planejar skills/docs/testes/código/integração/deploy/monitoramento/segurança | Feito | `plano-de-testes.md` nos 13 sistemas e `componentes.md` em 12 (o `wyd-db` usa `componentes-c4.md`); todos os 13 planos declaram CI, cobertura e monitoramento; `wyd-ops` cobre deploy/segurança; `ia-e-skills.md` |
@@ -62,7 +62,7 @@
 | wyd-server | fechado | sim (4 fatias; F0–F3) | 7 RF | 0 |
 | wyd-sim | fechado | sim (4 fatias; F0–F3) | 7 RF | 0 |
 | wyd-launcher | fechado | sim (4 fatias; F0–F3) | 8 RF | 0 |
-| wyd-client | fechado | sim (4 fatias; F0–F2) | 7 RF | 2 bloqueadas |
+| wyd-client | fechado | sim (4 fatias; F0–F2) | 7 RF | 1 bloqueada (`LCLI-03`) |
 | wyd-bots | fechado | sim (4 fatias; F0–F3) | 6 RF | 0 |
 | wyd-docs | fechado | sim (4 fatias; F0–F3) | 7 RF | 0 (14 fechadas) |
 | wyd-ops | fechado | sim (6 fatias; F0–F5) | 7 RF | 1 bloqueada (`OPS-04`) |
@@ -103,17 +103,18 @@ Skill a carregar em cada item (AGENTS.md §5): `planejar-sistema` (abrir/fechar 
 **Formalizados em 2026-11-25 por aprovação do dono:** 9 ADRs (`ADR-NET-0001`, `ADR-CORE-0001`,
 `ADR-SRV-0001`, `ADR-ADM-0001`, `ADR-POR-0001`, `ADR-DOC-0001`, `ADR-CLI-0001`, `ADR-OPS-0001`,
 `ADR-OPS-0002`) → `aceito`; esta lista é o registro do lote de 2026-11-25, e o total aceito é o do índice global de ADR; as decisões de sistema aprovadas estão em `decisoes-registradas.md` §2.
-**Não estão fechadas:** `LNET-01` (medição de fio bloqueada pela captura), `LCLI-05` (direitos) e as
-perguntas consolidadas em `docs/lacunas.md` §4.
+**Não estão fechadas:** `LNET-01` (medição de fio bloqueada pela captura), `LCLI-03` (segunda leitura da
+captura A1) e as perguntas consolidadas em `docs/lacunas.md` §4. A decisão de uso do cliente 7662 foi
+registrada em 2026-12-04, sem evidência documental do titular.
 
 **Fechada nesta rodada:** `LBOT-03`, em 2026-12-04 no escopo de processo, com execução datada e job
 `bots-carga`; a escada de jogo continua dependente de `LPRT-03`/EPROD.
 
-1. **Destravar as fatias restantes** — o mapeamento está fechado e, em 2026-12-04, restam **20 issues
+1. **Destravar as fatias restantes** — o mapeamento está fechado e, em 2026-12-04, restam **18 issues
    abertas**, todas bloqueadas. As 10 `ADM`, as fatias de jogo do PR #335 e as 11 do portal do PR #336
    foram entregues. O que resta não é criar estrutura: é captura/segunda leitura (`LPRT-03`/`LPRT-06`),
-   direitos do cliente 7662 (`LCLI-05`), série/corte do banco (#118/#121), staging (#158), rollback do
-   Pages (#144), release (#294) e peer A1 dependente de ECAP operado (#321). Skill: `planejar-sistema`;
+   captura A1 e segunda leitura (`LCLI-03`), série/corte do banco (#118/#121), staging (#158), rollback
+   do Pages (#144), release (#294) e peer A1 dependente de ECAP operado (#321). Skill: `planejar-sistema`;
    `writing-plans` antes de tocar código.
 2. **Segredos e deploy** — valores de DSN/tokens só via secret do GitHub ou `.env` local; nunca em
    chat. Deploy/release/push exigem pedido explícito. Skill: `planejar-sistema`.
@@ -134,7 +135,7 @@ perguntas consolidadas em `docs/lacunas.md` §4.
   `wyd-docs` já tinha o seu.
 - Manter o backlog de candidatos a ADR em `docs/arquitetura/adr/candidatos.md`; não criar ADR sem decisão aprovada.
 - Rodar `auditar-planejamento` em cada sistema antes de aceitar (skill disponível).
-- Padronizar a fronteira/contratos do `wyd-client`, que ainda tem direitos parciais.
+- Concluir a segunda leitura e a captura A1 do `wyd-client`; o uso do cliente está autorizado por decisão do dono.
 
 ## 7. Verificação da terceira passada (2026-11-25)
 
@@ -153,9 +154,9 @@ perguntas consolidadas em `docs/lacunas.md` §4.
 | Planos de teste completos | 13 de 13 `plano-de-testes.md` com `## CI, cobertura e monitoramento`, comando de CI, piso de cobertura e métrica/log por sistema; `LNET-01` sem limiar inventado e `LBOT-03` medido no escopo de processo |
 | Numeração e contagens | naquela passada, `status-planejamento.md`, `wyd-docs-1.0.0.md` e `wyd-portal-1.0.0.md` citavam 400/398/31/366/0; as contagens correntes são as do topo desta página, medidas pelo gate |
 
-**Placar do ledger, medido:** lacunas medidas: 121 = 113 fechadas + 8 bloqueadas — a conta é a das tabelas de `lacunas.md`, deduplicada por id e conferida por `wyd-ops/src/wyd_ops/gate/checks/lacunas.py` no gate; `LCLI-02` fechou em 2026-11-25 com lista medida, manifesto e verificador, `LCLI-06` fechou em 2026-12-03 com a política de `grade`/`unique`/nome, `LBOT-03` fechou em 2026-12-04 no escopo de processo (64 conexões, P50 46 ms, P95 63 ms, P99 65 ms, 0 erros; job `bots-carga`), e as 8 bloqueadas são `LPRT-03`, `LPRT-06`, `LCLI-03`, `LCLI-05`, `LNET-01`, `A11`, `A20` e `M21` (registro em `wyd-db/lacunas.md` e `wyd-db/pendencias-de-fechamento.md`).
+**Placar do ledger, medido:** lacunas medidas: 121 = 114 fechadas + 7 bloqueadas — a conta é a das tabelas de `lacunas.md`, deduplicada por id e conferida por `wyd-ops/src/wyd_ops/gate/checks/lacunas.py` no gate; `LCLI-02` fechou em 2026-11-25 com lista medida, manifesto e verificador, `LCLI-06` fechou em 2026-12-03 com a política de `grade`/`unique`/nome, `LBOT-03` fechou em 2026-12-04 no escopo de processo (64 conexões, P50 46 ms, P95 63 ms, P99 65 ms, 0 erros; job `bots-carga`), `LCLI-05` fechou em 2026-12-04 por decisão de uso, e as 7 bloqueadas são `LPRT-03`, `LPRT-06`, `LCLI-03`, `LNET-01`, `A11`, `A20` e `M21` (registro em `wyd-db/lacunas.md` e `wyd-db/pendencias-de-fechamento.md`).
 
-**O que continua aberto:** `LPRT-03`/`LPRT-06` **bloqueadas por captura não executada** (`ECAP`/`PEER-A1` implementados em 2026-12-03; faltam captura real e segunda leitura), `LNET-01` autorizada com execução pendente; `LBOT-03` fechou no escopo de processo em 2026-12-04, `LCLI-05` aguardando o titular, `LCLI-03` aguardando o operador e as capturas, `A11` na mesma janela de captura e `A20`/`M21` externas — o mapa está em `wyd-ops/auditoria-de-organizacao.md` §8; `LCLI-02` fechou em 2026-11-25 com lista, manifesto e verificador. As decisões de dono têm resposta: `OPS-03.1`–`OPS-03.5` aprovadas e formalizadas (`ADR-OPS-0011` e `ADR-OPS-0007` revisado), `D-06` = A, `Q-SERIE-1` = B implementada, `OPS-05` **fechada em 2026-11-26** (o board ficou com 121 itens em 2026-11-26; em 2026-12-03 a API conta **50 abertas + 93 fechadas = 143**; o board tem 122 itens na medição de 2026-12-01, não reconferida) e `OPS-04` adiada. `Q-SEP-1` = A′ foi decidida e aplicada; não resta escolha de desenho em aberto. A pauta canônica é `wyd-ops/docs/pauta-de-decisoes-pendentes.md`; o estado fica em `wyd-ops/docs/lacunas.md` §4.
+**O que continua aberto:** `LPRT-03`/`LPRT-06` **bloqueadas por captura não executada** (`ECAP`/`PEER-A1` implementados em 2026-12-03; faltam captura real e segunda leitura), `LNET-01` autorizada com execução pendente; `LBOT-03` fechou no escopo de processo em 2026-12-04, `LCLI-05` fechou em 2026-12-04 por decisão de uso, `LCLI-03` aguardando o operador e as capturas, `A11` na mesma janela de captura e `A20`/`M21` externas — o mapa está em `wyd-ops/auditoria-de-organizacao.md` §8; `LCLI-02` fechou em 2026-11-25 com lista, manifesto e verificador. As decisões de dono têm resposta: `OPS-03.1`–`OPS-03.5` aprovadas e formalizadas (`ADR-OPS-0011` e `ADR-OPS-0007` revisado), `D-06` = A, `Q-SERIE-1` = B implementada, `OPS-05` **fechada em 2026-11-26** (o board ficou com 121 itens em 2026-11-26; em 2026-12-03 a API conta **50 abertas + 93 fechadas = 143**; o board tem 122 itens na medição de 2026-12-01, não reconferida) e `OPS-04` adiada. `Q-SEP-1` = A′ foi decidida e aplicada; não resta escolha de desenho em aberto. A pauta canônica é `wyd-ops/docs/pauta-de-decisoes-pendentes.md`; o estado fica em `wyd-ops/docs/lacunas.md` §4.
 
 ## Issues padronizadas por página (2026-11-25; padrão único em 2026-11-26)
 
@@ -186,7 +187,7 @@ item se resolve escrevendo outra página**.
 | `CAP-38`/`CAP-39` | p95 da leitura de personagem e boot medidos; falta código | `wyd-db` | `wyd-db/tests/specs/capacidades.md` §7 |
 | `LPRT-03`, `LPRT-06`, `A11` | captura do cliente 7662 sobre `ECAP` | `wyd-server` + `wyd-client` | `wyd-protocol/lacunas.md` §1 |
 | `LNET-01` | executar a medição já autorizada | QA + `wyd-ops` | `wyd-ops/docs/planos/medicoes-lnet-01-lbot-03.md` |
-| `LCLI-03`, `LCLI-05` | operador da ficha e resposta do titular | produto + revisão jurídica | `wyd-client/lacunas.md` §2 |
+| `LCLI-03` | operador da ficha e segunda leitura da captura A1 | produto + QA | `wyd-client/lacunas.md` §2 |
 | `A20`, `M21` | telas e rotas do portal nas fatias | `wyd-portal` | `wyd-db/lacunas.md` §1 |
 | catálogo funcional | medir total e cobertura | `wyd-core` + `wyd-sim` + `wyd-db` | `wyd-1.0.0.md` §1.5 |
 | placar do `wyd-ops` | o ledger vive em `wyd-ops/docs/lacunas.md` e `wyd-ops/src/wyd_ops/gate/checks/lacunas.py` lê `<sistema>/lacunas.md`; as decisões OPS ficam fora do placar impresso pelo gate | `wyd-ops` | `wyd-ops/src/wyd_ops/gate/checks/lacunas.py` |
@@ -197,7 +198,7 @@ item se resolve escrevendo outra página**.
 `Q-SEP-1` = A′ renomeou os 28 arquivos para `_`, **`CAP-37` foi fechada por `runner_pg` (7/7 em PG17, 2026-11-27)** e
 `OPS-05` publicou labels, as 71 issues novas e o board de 121 itens. Das linhas acima, o que resta é
 execução (`LNET-01`/`LBOT-03`), `CAP-39`, captura do cliente
-(`LPRT-03`/`LPRT-06`/`A11`), operador/terceiro (`LCLI-03`/`LCLI-05`), telas e rotas do portal
+(`LPRT-03`/`LPRT-06`/`A11`), operador/segunda leitura (`LCLI-03`), telas e rotas do portal
 (`A20`/`M21`) ou adiamento (`OPS-04`).
 
 ## 10. Correções desta revisão (2026-11-25)

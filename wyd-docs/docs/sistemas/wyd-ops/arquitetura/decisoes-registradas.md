@@ -52,7 +52,7 @@ estado que o ledger já é dono.
 | `LNET-01` | wyd-net | limites (medição) | **aberta como medição** (política decidida) | wyd-net | proposta-decisoes-net.md |
 | `LSRV-05` | wyd-server | captura (peer de A1) | decidido (2026-11-25) | wyd-server | wyd-server-1.0.0.md |
 | `LPRT-03`,`LPRT-06` | wyd-protocol | captura do cliente 7662 | **bloqueados como prova** (política decidida em 2026-11-25) | wyd-protocol | lacunas.md |
-| `LCLI-02`,`LCLI-03`,`LCLI-05` | wyd-client | uso/distribuição | `LCLI-02` fechada; `LCLI-03`/`LCLI-05` bloqueadas como evidência (2026-11-25) | wyd-client | lacunas.md |
+| `LCLI-02`,`LCLI-03`,`LCLI-05` | wyd-client | uso/distribuição | `LCLI-02` fechada; `LCLI-03` bloqueada (segunda leitura); `LCLI-05` fechada por decisão de uso (2026-12-04), sem evidência documental | wyd-client | lacunas.md |
 | `LBOT-03` | wyd-bots | carga (medição) | **aberta como medição** (política decidida) | wyd-bots | lacunas.md |
 | `LPDOC-12` | wyd-docs | Windows | decidido em 2026-11-19; ADR em 2026-11-25 | wyd-docs | lacunas.md |
 | `Q-IP-1`,`Q-IP-2` | wyd-client | pedido externo iniciado | decididos (2026-11-25) | wyd-client | lacunas.md |
@@ -81,7 +81,7 @@ estado que o ledger já é dono.
 As respostas às decisões registradas em 2026-11-25 ficam indexadas na §2. `Q-SERIE-1` = B foi
 implementada e provada como ciclo SQL em PG17; `Q-SEP-1` = A′ foi aplicada (28 nomes com `_`) e
 `Q-ALVO-1`–`03` fecharam `CAP-37` com o alvo `runner_pg`; `OPS-05` foi executada em 2026-11-26
-(121 issues e board de 121 itens). O restante é execução (`LNET-01`/`LBOT-03`), terceiro (`LCLI-05`)
+(121 issues e board de 121 itens). O restante é execução (`LNET-01`/`LBOT-03`), segunda leitura (`LCLI-03`)
 ou adiamento declarado (`OPS-04`); O4/O5 foram formalizados em `ADR-OPS-0011` e no `ADR-OPS-0007`
 revisado.
 Pauta canônica: `pauta-de-decisoes-pendentes.md`; estado e dono: `lacunas.md` §4. Esta página não

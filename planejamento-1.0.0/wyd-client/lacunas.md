@@ -1,10 +1,13 @@
 # `wyd-client` — lacunas e decisões pendentes (registro único)
 
-> **Estado: registro vivo (2026-12-03).** Único lugar onde uma lacuna do `wyd-client` tem dono,
+> **Estado: registro vivo (2026-12-04).** Único lugar onde uma lacuna do `wyd-client` tem dono,
 > impacto e estado. `LCLI-04` foi decidida pelo dono em 2026-11-23 e `LCLI-01` fechou com `LPRT-09`
 > (`Q-PRT-1`) na mesma data. Em 2026-11-23 o dono assumiu a segunda leitura (`LCLI-03`) e a
 > responsabilidade nominal por direitos (`LCLI-05`), com distribuição congelada. `LCLI-02`, `LCLI-03` e
 > `LCLI-05` foram **aprovados em 2026-11-25** (decididos, opção A de cada bloco); execução/evidência seguem pendentes.
+> Em **2026-12-04** o dono declarou o uso do cliente 7662 autorizado, sem pedido formal; `LCLI-05`
+> fechou como decisão de uso, **não** como evidência documental do titular, e a distribuição de
+> conteúdo continua congelada.
 > `LCLI-07` fechou em 2026-12-03 com a `STRUCT_INITITEM` e o `CreateItem` do servidor. `LCLI-06` também
 > fechou em 2026-12-03: a política de `grade`/`unique`/nome vencedor está provada no legado e aplicada
 > ao seed `0017`; o resíduo (`unique` 145…148 e blocos de `extra`) fica nomeado como opaco, sem valor
@@ -21,19 +24,19 @@ sistema aprova. Lacuna de outro sistema que este consome é citada pelo ID de or
 | Grupo | Lacunas | Bloqueadas | Fechadas |
 |---|---:|---:|---:|
 | Medição do cliente | 4 | 0 | 4 |
-| Distribuição | 2 | 1 | 1 |
+| Distribuição | 2 | 0 | 2 |
 | Processo | 1 | 1 | 0 |
-| **Total** | **7** | **2** | **5** |
+| **Total** | **7** | **1** | **6** |
 
 ## 2. Lacunas
 
 | ID | Pergunta | Por que importa | Dono | Estado |
 |---|---|---|---|---|
 | `LCLI-01` | Qual build do cliente é o alvo, e qual é a identidade verificável dele (versão declarada e hash do binário)? | é `LPRT-09` vista do lado do cliente: sem build-alvo, offset e opcode ficam ambíguos | frente `wyd-client` + pesquisa | fechada (2026-11-23: `Q-PRT-1`/`LPRT-09` fixou o cliente 7662 com versão e SHA-256 completos; identidade em `registro-do-cliente.md` §4) |
-| `LCLI-02` | O que exatamente o patch entrega (`strdef.bin`, assets, executável) e com que versionamento? | é a entrada do manifesto do `wyd-launcher`; sem lista, o patch vira cópia da árvore inteira | `wyd-client` + `wyd-launcher` | **fechada** (2026-11-25: opção A executada — três arquivos de tabela com hash medido em `registro-do-cliente.md` §5.1, entrada em `planejamento-1.0.0/wyd-launcher/docs/specs/patch-1.0.0.json` e verificador com testes em `crates/wyd-launcher/tests/manifesto.rs`; distribuição continua congelada por `LCLI-05`) |
+| `LCLI-02` | O que exatamente o patch entrega (`strdef.bin`, assets, executável) e com que versionamento? | é a entrada do manifesto do `wyd-launcher`; sem lista, o patch vira cópia da árvore inteira | `wyd-client` + `wyd-launcher` | **fechada** (2026-11-25: opção A executada — três arquivos de tabela com hash medido em `registro-do-cliente.md` §5.1, entrada em `planejamento-1.0.0/wyd-launcher/docs/specs/patch-1.0.0.json` e verificador com testes em `crates/wyd-launcher/tests/manifesto.rs`; distribuição de conteúdo continua congelada por decisão do dono) |
 | `LCLI-03` | Onde mora o registro de captura — ficha, data e quem aprova a segunda leitura? | o processo de `LPRT-10` e o QA já estão fixados; falta a primeira ficha assinada com o nome do operador | Lucas Cantarelli (dono do produto), QA designado; `wyd-protocol` suplente | **bloqueada como evidência** (2026-11-25, decisão aprovada pelo dono: Lucas Cantarelli assina a segunda leitura e não é o operador; o nome do operador entra na ficha; falta a primeira ficha assinada) |
 | `LCLI-04` | Qual ferramenta faz a captura, onde ela mora, quem responde por ela e como impede gravar dado de jogador? | captura sem ferramenta e fronteira aprovadas vira script solto ou grava dado pessoal; `AGENTS.md` §5, item 6 proíbe executável em `planejamento-1.0.0/` | dono de `wyd-client`; `wyd-protocol` valida o golden; QA revisa | fechada (opção A em 2026-11-23; D3–D6 decididos; CLI, adaptador `serverlist-7662` e `restore` implementados em 2026-12-03 em `wyd-client/tools/src/adapters.rs`) |
-| `LCLI-05` | Que conteúdo do cliente e marcas pode ser copiado, modificado, publicado ou redistribuído, e que evidência autoriza cada uso? | presença de arquivo local não comprova direito; sem escopo e autorização verificáveis, patch/release/site podem incluir material não liberado | Lucas Cantarelli (dono do produto), responsável nominal por direitos, com revisão jurídica; `wyd-client` inventaria; `wyd-launcher`/`wyd-ops` aplicam | **bloqueada como evidência** (2026-11-25, decisão aprovada pelo dono: responsável nominal; distribuição congelada; `Q-IP-1`/`Q-IP-2` aprovados; falta a evidência do titular e a execução de `LCLI-02`) |
+| `LCLI-05` | Que conteúdo do cliente e marcas pode ser copiado, modificado, publicado ou redistribuído, e que evidência autoriza cada uso? | presença de arquivo local não comprova direito; sem escopo e autorização verificáveis, patch/release/site podem incluir material não liberado | Lucas Cantarelli (dono do produto), responsável nominal por direitos, com revisão jurídica; `wyd-client` inventaria; `wyd-launcher`/`wyd-ops` aplicam | **fechada por decisão do dono (2026-12-04)** — uso técnico do cliente 7662 autorizado, sem pedido formal; **não há evidência documental do titular**; publicação/redistribuição de conteúdo não são cobertas e seguem congeladas. Decisão e pacote em [`docs/specs/pacote-de-decisao-captura-a1.md`](docs/specs/pacote-de-decisao-captura-a1.md) e issue #199 |
 | `LCLI-06` | Qual é o significado dos enums do `ItemList` (id de efeito, bits de `pos`, `unique id`, `extra`, `grade`, ordem dos quatro requisitos) e qual nome vence quando `ItemList` e `Itemname` divergem? | o layout e os domínios estão provados; a política residual decidia o seed `0017` | frente `wyd-client` + curadoria do `wyd-db` | **fechada (2026-12-03)** — `grade` copia `STRUCT_ITEMLIST.Grade` (`Basedef.h:1185`): `1=Normal`, `2=Mistico`, `3=Arcano`, `4=Le`; `5..8` são o bloco de bônus de equipamento (`CMob.cpp:831-840`), `0` é sem grau e `9+` não tem nome/consumo no legado (fica inteiro opaco). `unique` é `nUnique`, código de comportamento: `41..50` condiciona `EF_DAMAGEADD`/`EF_MAGICADD` (`Basedef.cpp:1548`, `:1701`), `41..49` com `Extra > 0` é extração (`GetFunc.cpp:94`), `42/43/46/48` são armas (`Basedef.cpp:3254-3267`), `44/47` têm exceção de slot (`Server.cpp:1908`, `:2107`) e `5..40` identificam famílias de armadura (`_MSG_UseItem.cpp:1117`); `145..148` não têm leitura no servidor e ficam opacos. Nome vence por `ItemList.Name` (`Basedef.cpp:5741`), não por `Itemname` (o servidor não lê `Itemname`); nome não é chave (488 nomes repetidos em 1.367 slots). O seed `0017` registra a política no cabeçalho e não inventa coluna `unique`/`extra`. Evidência: `docs/specs/formato-itemlist-e-itemname.md` §2.9, §3.4 e §4. |
 | `LCLI-07` | Qual é o papel de cada coluna do `InitItem.bin` e o que o enum de valor 0…3 nomeia? | a estrutura, a codificação e a correspondência com os outros arquivos do cliente estão provadas; sem o rótulo do servidor a curadoria não pode nomear coluna nem ligar a linha a personagem, inventário ou mapa | frente `wyd-client` + curadoria do `wyd-db` | **fechada (2026-12-03)** — `STRUCT_INITITEM` (`Basedef.h:1188`) declara `PosX`, `PosY`, `ItemIndex`, `Rotate`; `CreateItem(PosX, PosY, &Item, Rotate, 1)` (`TMSrv/Server.cpp:7961`) cria item de chão. `c0`/`c1` são coordenadas, não índices (a leitura anterior era coincidência de faixa); `c2` é o item; `c3` é a rotação. O ângulo exato de `Rotate` `0…3` fica aberto como detalhe visual, sem bloquear o seed. Evidência em `docs/specs/formato-inititem.md` §5–§6. |
 
@@ -101,11 +104,11 @@ captura de sessão real nem autoriza tráfego de produção.
 | Item | Decisão do dono | Efeito imediato | O que ainda falta |
 |---|---|---|---|
 | `LCLI-03` | **Lucas Cantarelli** (dono do produto) assina a segunda leitura e **não é o operador**; dono do `wyd-protocol` é suplente; nunca quem capturou (D6) | a cadeia de aceite de A1 tem assinante; a lacuna não muda de estado | o nome do operador na ficha, com a captura A1; o nome do QA já está definido |
-| `LCLI-05` | **Lucas Cantarelli** assume a responsabilidade nominal por direitos e mantém a **distribuição congelada**; `Q-IP-3`–`Q-IP-6` decididas e pedido de `Q-IP-1`/`Q-IP-2` iniciado | frente de direitos aberta; inventário técnico pode começar sem publicar conteúdo | evidência do titular para `Q-IP-1`/`Q-IP-2`; `LCLI-02` depende disso |
+| `LCLI-05` | **Lucas Cantarelli** assume a responsabilidade nominal por direitos e mantém a **distribuição congelada**; `Q-IP-3`–`Q-IP-6` decididas; em **2026-12-04** declarou o uso do cliente 7662 autorizado e encerrou o pedido formal | uso técnico e captura autorizados por decisão do dono; inventário pode seguir sem publicar conteúdo | nada para o uso técnico; publicação/redistribuição de conteúdo continua exigindo decisão específica por artefato; não há evidência documental de terceiro |
 
-Nenhuma das duas nomeações altera as contagens: `LCLI-03` só fecha com a ficha e `LCLI-05` só fecha com
-as respostas e a evidência. A distribuição congelada vale para patch, release, site e qualquer artefato
-público.
+A nomeação de `LCLI-03` não altera as contagens: ela só fecha com a ficha. `LCLI-05` fechou em
+2026-12-04 por decisão de uso do dono, sem evidência documental de terceiro; a distribuição de conteúdo
+continua congelada e vale para patch, release, site e qualquer artefato público.
 
 ### 2.3 Passos executáveis da frente de direitos (não são lacunas)
 
@@ -114,8 +117,9 @@ Os passos técnicos, com dono e limite, estão em
 do pedido ao titular (`wyd-client`), lista candidata do patch (`wyd-client` + `wyd-launcher`), usos de
 marca/screenshot (`wyd-portal` + `wyd-launcher`) e template do registro de evidência (`wyd-client` +
 `wyd-ops`). O inventário item a item está em `docs/specs/inventario-da-arvore.md` e o pacote em
-`docs/specs/pedido-ao-titular.md`; ambos existem, o pedido não foi enviado, e nenhum deles fecha lacuna
-ou autoriza distribuição.
+`docs/specs/pedido-ao-titular.md`; ambos existem, o pedido não foi enviado e foi encerrado pela decisão
+de 2026-12-04. O pacote fica como registro histórico, não como evidência do titular, e não autoriza
+distribuição.
 
 ## 3. Medições herdadas (não são lacunas deste registro)
 
@@ -131,8 +135,9 @@ por decisão de alvo. Duplicar o registro aqui criaria dois donos para a mesma l
 
 ## 4. Bloco de decisão das lacunas bloqueadas
 
-As linhas `LCLI-02`, `LCLI-03` e `LCLI-05` em §2 não mudam de estado até o artefato de fechamento
-existir; o que segue é a proposta da arquitetura, **aceita pelo dono em 2026-11-25 na opção A de cada bloco** (`AGENTS.md` §5, item 8).
+As linhas `LCLI-02` e `LCLI-03` em §2 não mudam de estado até o artefato de fechamento existir; `LCLI-05`
+fechou em 2026-12-04 por decisão de uso do dono, sem evidência documental. O que segue é a proposta da
+arquitetura, **aceita pelo dono em 2026-11-25 na opção A de cada bloco** (`AGENTS.md` §5, item 8).
 
 **LCLI-02 — o que o patch entrega.**
 - **Dono da decisão:** `wyd-client` + `wyd-launcher`; o formato do pacote é do ADR
@@ -177,5 +182,9 @@ existir; o que segue é a proposta da arquitetura, **aceita pelo dono em 2026-11
 - **Recomendação:** A, porque é a única forma que não depende de licença de terceiro (`H` com `LCLI-05`) e mantém
   `wyd-client/files/` fora do git.
 - **Aceite do dono (2026-11-25):** opção **A** aprovada — só dados e peças próprias, distribuição congelada, pedido `Q-IP-1`/`Q-IP-2` aprovado para envio.
-- **Artefato que falta (o que fecha):** parecer datado em `planejamento-1.0.0/wyd-client/registro-do-cliente.md` §6, lista de
-  arquivos permitidos e pacote sem marca; a linha `LCLI-05` cita o parecer.
+- **Decisão do dono (2026-12-04):** o uso técnico do cliente 7662 está autorizado; o pedido formal não
+  será enviado. A linha fecha por **decisão de uso**, sem parecer ou evidência documental do titular.
+  A distribuição de conteúdo do cliente continua congelada.
+- **O que fechou:** decisão registrada na issue #199 e nesta linha; não há parecer, ticket ou resposta do
+  titular. A lista de arquivos permitidos e o pacote sem marca continuam sendo requisitos de uma
+  distribuição futura, não desta captura.

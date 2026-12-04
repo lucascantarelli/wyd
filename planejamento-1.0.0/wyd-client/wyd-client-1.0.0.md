@@ -4,7 +4,7 @@
 > Público: Produto, arquitetura, pesquisa (RE) e equipe do `wyd-client`
 > Dono: equipe do `wyd-client`
 > Base: `wyd-protocol/lacunas.md` `LPRT-10`; `wyd-protocol/docs/goldens/como-capturar.md`; `LPRT-03`, `LPRT-06`, `LPRT-09`; `AGENTS.md` §3/§6
-> Revisado em: 2026-11-29
+> Revisado em: 2026-12-04
 >
 > Estado do conjunto: [`status-planejamento.md`](../status-planejamento.md) · decisões do dono:
 > [`pauta-de-decisoes-pendentes.md`](../wyd-ops/docs/pauta-de-decisoes-pendentes.md) · inventário de
@@ -18,12 +18,12 @@ local `wyd-client/files/`, ignorada pelo git, e `wyd-client/tools/.gitkeep`; os 
 **fecharam em 2026-12-03**: a política de `grade`, `unique` e nome vencedor está no legado e aplicada
 ao seed `0017`; o resíduo (`unique` 145…148 e blocos de `extra`) fica opaco e não é semeado. A política
 de uso e distribuição do
-cliente está aberta como proposta em `docs/specs/propriedade-intelectual-e-distribuicao.md`
-(`LCLI-05`); nenhum direito é presumido. Em 2026-11-23 o dono assumiu a responsabilidade nominal por
-direitos, congelou a distribuição e decidiu as políticas de `Q-IP-3`–`Q-IP-6`; o pedido de
-`Q-IP-1`/`Q-IP-2` foi iniciado; o inventário item a item e o pacote do pedido existem, mas o pedido não
-foi enviado. **`LCLI-05` continua proposta** e nenhuma decisão autoriza patch, release ou conteúdo do
-cliente. **Lucas Cantarelli** (dono do produto) é o QA da segunda leitura e **não é o operador**; o nome
+cliente está registrada em `docs/specs/propriedade-intelectual-e-distribuicao.md`
+(`LCLI-05`). Em 2026-11-23 o dono assumiu a responsabilidade nominal por direitos, congelou a
+distribuição e decidiu as políticas de `Q-IP-3`–`Q-IP-6`; em **2026-12-04** declarou o uso técnico do
+cliente 7662 autorizado e encerrou o pedido formal, que não foi enviado. **`LCLI-05` fechou por decisão
+de uso, não por evidência documental do titular**: captura e uso técnico ficam autorizados, mas
+publicação e redistribuição de conteúdo continuam congeladas. **Lucas Cantarelli** (dono do produto) é o QA da segunda leitura e **não é o operador**; o nome
 do operador entra na ficha. O registro do que já foi medido no cliente local está em
 `registro-do-cliente.md` e **não** afirma comportamento do jogo.
 
@@ -80,9 +80,9 @@ repete (um fato, um dono).
 
 `lacunas.md`: `LCLI-02` (conteúdo do patch e `strdef.bin`; **fechada em 2026-11-25** com lista medida, manifesto e verificador), `LCLI-03` (QA definido: **Lucas
 Cantarelli**, dono do produto, que não é o operador; falta a primeira ficha assinada com o nome do
-operador; registro fixado em `tests/golden/` por `LPRT-10`), `LCLI-05` (**proposta**; responsável nominal
-e distribuição congelada; `Q-IP-3`–`Q-IP-6` decididas e `Q-IP-1`/`Q-IP-2` com pedido externo iniciado,
-sem evidência), mais as duas medições herdadas do protocolo (`LPRT-03`, `LPRT-06`) e a leitura que
+operador; registro fixado em `tests/golden/` por `LPRT-10`), `LCLI-05` (**fechada em 2026-12-04 por decisão de uso**; sem pedido formal e sem evidência documental
+do titular; distribuição de conteúdo congelada), mais as duas medições herdadas do protocolo
+(`LPRT-03`, `LPRT-06`) e a leitura que
 confirma a build do alvo fixado (`LPRT-09`). `LCLI-01` fechou com `LPRT-09` em 2026-11-23.
 
 **As duas lacunas abertas em 2026-11-27** — `LCLI-06` (semântica dos enums do `ItemList`) e `LCLI-07`
@@ -91,7 +91,8 @@ itens 12 e 13 da pauta e o que restava de `WYDCLI-F3` (#230, fechada).
 
 **Passos executáveis da frente de direitos (não são perguntas):** inventário de metadados por
 classe/item (`wyd-client`) em `docs/specs/inventario-da-arvore.md` e `inventario-arvore-cliente.tsv`;
-pacote do pedido ao titular (`wyd-client`) em `docs/specs/pedido-ao-titular.md`, pronto e **não enviado**;
+pacote do pedido ao titular (`wyd-client`) em `docs/specs/pedido-ao-titular.md`, **não enviado e
+encerrado pela decisão de 2026-12-04**;
 lista candidata do patch (`wyd-client` + `wyd-launcher`); usos pretendidos de marca/screenshot
 (`wyd-portal` + `wyd-launcher`); e template do registro de evidência (`wyd-client` + `wyd-ops`). Dono e
 limite de cada um estão em `docs/specs/propriedade-intelectual-e-distribuicao.md` §9; nenhum deles fecha
@@ -107,9 +108,9 @@ só fecha após a segunda leitura, e `LPRT-06` continua nas capturas B/C.
 2. Ferramenta de captura implementada em `wyd-client/tools/`, com escopo e salvaguardas aprovados;
    D3–D6 estão decididos, **A1 foi autorizada em 2026-11-23** e o `ECAP`, o peer e a CLI Rust foram
    entregues em 2026-12-03; falta executar a captura real, sem código em `planejamento-1.0.0/` (`AGENTS.md` §5, item 6).
-3. Nenhum conteúdo do cliente é versionado, publicado ou redistribuído sem autorização e escopo
-   documentados (`LCLI-05`); ignorar a árvore local é uma salvaguarda, não uma conclusão sobre
-   titularidade.
+3. O uso técnico do cliente foi autorizado pelo dono em 2026-12-04 (`LCLI-05` fechada por decisão);
+   nenhum conteúdo do cliente é versionado, publicado ou redistribuído, e a distribuição de conteúdo
+   segue congelada. Ignorar a árvore local é uma salvaguarda, não uma conclusão sobre titularidade.
 4. ~~`RF-CLI` numerados com critério verificável~~ — **feito em 2026-11-25** (`docs/specs/requisitos.md`,
    7 `RF-CLI` + 5 `RNF-CLI`).
 5. Anonimização conferida antes de qualquer captura ser aceita.
@@ -118,4 +119,5 @@ só fecha após a segunda leitura, e `LPRT-06` continua nas capturas B/C.
 `docs/arquitetura/fronteira.md` e `docs/specs/captura-e-registro.md`. `docs/planos/plano-de-testes.md`
 (E2E do cliente é Playwright, `AGENTS.md` §8) e `docs/roadmap/` (índice, `roadmap.md` e as 4 fatias)
 já existem desde 2026-11-25 (`V`, 2026-11-29).
-`docs/specs/propriedade-intelectual-e-distribuicao.md` já existe como proposta (`LCLI-05`).
+`docs/specs/propriedade-intelectual-e-distribuicao.md` já existe como registro; `LCLI-05` fechou por
+decisão de uso em 2026-12-04.

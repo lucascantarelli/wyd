@@ -43,20 +43,17 @@ leitura; `LPRT-06` continua nas capturas B/C.
 
 ## Uso e distribuição
 
-Nenhum direito de redistribuição é inferido da cópia local. A proposta em
-``specs/propriedade-intelectual-e-distribuicao.md`` (`planejamento-1.0.0/wyd-client/docs/specs/propriedade-intelectual-e-distribuicao.md`)
-(`LCLI-05`) lista as perguntas, aprovações e bloqueios. Em 2026-11-23 o dono assumiu a responsabilidade
-nominal por direitos (**Lucas Cantarelli**), congelou a distribuição e decidiu as políticas de
-`Q-IP-3`–`Q-IP-6`; o pedido de proveniência/autorização (`Q-IP-1`/`Q-IP-2`) foi iniciado, com `Q-IP-2`
-no escopo B (árvore inteira), e segue sem resposta do titular. **`LCLI-05` continua proposta**: nenhuma dessas decisões autoriza patch, release ou
-conteúdo do cliente. Os passos técnicos com dono estão em
-``specs/propriedade-intelectual-e-distribuicao.md`` (`planejamento-1.0.0/wyd-client/docs/specs/propriedade-intelectual-e-distribuicao.md`) §9;
-o inventário item a item está em ``specs/inventario-da-arvore.md`` (`planejamento-1.0.0/wyd-client/docs/specs/inventario-da-arvore.md`) e o
-pacote do pedido em ``specs/pedido-ao-titular.md`` (`planejamento-1.0.0/wyd-client/docs/specs/pedido-ao-titular.md`). O pedido **não foi
-enviado** e nenhum dos dois artefatos libera uso. `LCLI-05` continua `proposta`; `LCLI-02` fechou
-em 2026-11-25 como decisão de conteúdo e verificação (`../registro-do-cliente.md` §5.1), sem liberar uso. Até lá, conteúdo do cliente não deve ser incluído em patch, release,
-site ou outro artefato publicado. A árvore local ignorada pelo Git é uma salvaguarda; não prova
-titularidade nem concede licença.
+Nenhum direito de redistribuição é inferido da cópia local. Em **2026-12-04** o dono declarou o uso
+técnico do cliente 7662 **autorizado**, sem pedido formal, e a #199 foi fechada como decisão de uso —
+**não** como evidência documental do titular. A distribuição de conteúdo do cliente continua
+**congelada**: o pacote de decisão e o runbook estão em
+``specs/pacote-de-decisao-captura-a1.md`` (`planejamento-1.0.0/wyd-client/docs/specs/pacote-de-decisao-captura-a1.md`).
+O pedido em ``specs/pedido-ao-titular.md`` foi arquivado e **não será enviado**; o inventário item a item
+está em ``specs/inventario-da-arvore.md``. `LCLI-05` fechou por decisão de uso; `LCLI-02` fechou em
+2026-11-25 como decisão de conteúdo e verificação (`../registro-do-cliente.md` §5.1), sem liberar
+distribuição. Conteúdo do cliente não deve ser incluído em patch público, release, site ou outro
+artefato publicado. A árvore local ignorada pelo Git é uma salvaguarda; não prova titularidade nem
+concede licença.
 
 ## O que já foi medido
 
@@ -65,6 +62,8 @@ disso está versionado no git e nada disso é prova de protocolo. O inventário 
 caminhos e hashes, está em ``specs/inventario-da-arvore.md`` (`planejamento-1.0.0/wyd-client/docs/specs/inventario-da-arvore.md`); o pacote do
 pedido ao titular está em ``specs/pedido-ao-titular.md`` (`planejamento-1.0.0/wyd-client/docs/specs/pedido-ao-titular.md`) e **não foi enviado**.
 O registro de identidade e totais permanece em `registro-do-cliente.md` — esta página não repete os números.
+O pacote do pedido foi arquivado em 2026-12-04; o uso técnico está autorizado por decisão do dono e a
+distribuição de conteúdo segue congelada.
 
 Os dois catálogos binários de item estão decodificados campo a campo: `ItemList.bin` (6.500 slots de
 140 B) e `Itemname.bin` (3.163 registros de 68 B) têm layout, codificação, domínio de valor e

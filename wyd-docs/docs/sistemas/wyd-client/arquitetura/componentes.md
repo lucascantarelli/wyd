@@ -100,4 +100,5 @@ tests/
 ```
 
 *Página de arquitetura. A CLI `wyd-captura` existe em `wyd-client/tools` (3 `.rs` e 1 alvo de teste);
-o binário do cliente 7662 continua fora do git e a captura real depende do titular (`LCLI-05`).*
+o binário do cliente 7662 continua fora do git; o uso técnico foi autorizado por decisão do dono em
+2026-12-04 e a captura real depende de operador e segunda leitura (`LCLI-03`).*

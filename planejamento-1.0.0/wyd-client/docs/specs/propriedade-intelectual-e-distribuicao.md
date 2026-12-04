@@ -2,9 +2,9 @@
 > Público: dono do produto, `wyd-client`, `wyd-launcher`, `wyd-ops` e revisão jurídica
 > Dono: equipe do `wyd-client` (inventário); aprovação de direitos por Lucas Cantarelli (dono do produto), responsável nominal desde 2026-11-23
 > Base: `wyd-client/lacunas.md` (`LCLI-02`); `wyd-launcher/lacunas.md` (`LLCH-01`, `LLCH-03`, `LLCH-04`); `wyd-client/registro-do-cliente.md`; `docs/specs/inventario-da-arvore.md`; `docs/specs/pedido-ao-titular.md`; `AGENTS.md` §§1, 3, 5.7–5.9
-> Revisado em: 2026-11-23
+> Revisado em: 2026-12-04
 
-**Estado:** proposto (2026-11-23) — proposta (`P`, 2026-11-23). Em 2026-11-23 o dono decidiu as políticas de `Q-IP-3`–`Q-IP-6` e iniciou o pedido externo de `Q-IP-1`/`Q-IP-2`; o inventário item a item e o pacote do pedido foram preparados, mas o pedido **não foi enviado**. A proposta **continua aberta**, a distribuição segue **congelada** e nenhuma decisão aqui autoriza patch, release, captura ou evidência de direitos. Esta página não conclui titularidade, licença, permissão ou legalidade de uso, modificação, publicação ou redistribuição. Não é parecer jurídico nem autorização para distribuir arquivo.
+**Estado:** proposto (2026-11-23; atualizado em 2026-12-04) — proposta (`P`, 2026-11-23). Em 2026-11-23 o dono decidiu as políticas de `Q-IP-3`–`Q-IP-6` e iniciou o pedido externo de `Q-IP-1`/`Q-IP-2`; o inventário item a item e o pacote do pedido foram preparados, mas o pedido **não foi enviado**. Em **2026-12-04** o dono declarou o uso técnico do cliente 7662 **autorizado**, sem pedido formal, e encerrou essa frente; a proposta **continua aberta apenas para a política de distribuição**, que segue **congelada**. Esta página não conclui titularidade, licença, permissão ou legalidade de uso, modificação, publicação ou redistribuição. Não é parecer jurídico nem autorização para distribuir arquivo; a decisão de uso é do dono e não foi acompanhada de evidência documental do titular.
 
 ## 1. Objetivo e limite
 
@@ -52,11 +52,11 @@ A lista de itens e o detalhe da evidência deverão ter acesso e armazenamento a
 
 ## 6. Como esta proposta pode fechar
 
-O responsável por direitos está nomeado; as políticas de `Q-IP-3`–`Q-IP-6` estão decididas; falta **concluir** o pedido externo de `Q-IP-1`/`Q-IP-2`, a evidência por classe e a validação jurídica. `wyd-client`, `wyd-launcher` e `wyd-ops` refletem a decisão nos respectivos artefatos e lacunas, sem duplicar o registro de direitos. Até lá, esta página permanece `proposta`, `LCLI-05` continua `proposta`, a distribuição segue congelada e nada autoriza redistribuição; `LCLI-02` fechou em 2026-11-25 como decisão de conteúdo e verificação, não como liberação.
+O responsável por direitos está nomeado; as políticas de `Q-IP-3`–`Q-IP-6` estão decididas; em 2026-12-04 o dono encerrou o pedido externo e autorizou o uso técnico, sem evidência documental do titular. `wyd-client`, `wyd-launcher` e `wyd-ops` refletem a decisão nos respectivos artefatos e lacunas, sem duplicar o registro de direitos. A página permanece `proposta` apenas pela política de distribuição, que segue congelada; `LCLI-05` fechou por decisão de uso, não por evidência, e nada autoriza redistribuição. `LCLI-02` fechou em 2026-11-25 como decisão de conteúdo e verificação, não como liberação.
 
 ## 7. Nomeação de 2026-11-23
 
-**Decisão do dono:** Lucas Cantarelli (dono do produto) assume a responsabilidade nominal por direitos e mantém a **distribuição congelada**. A nomeação não responde `Q-IP-1`/`Q-IP-2`, não aprova esta proposta e não autoriza publicação; o inventário técnico pode começar sem expor conteúdo. Quem assina a revisão jurídica segue em aberto.
+**Decisão do dono:** Lucas Cantarelli (dono do produto) assume a responsabilidade nominal por direitos e mantém a **distribuição congelada**. A nomeação de 2026-11-23 não respondia `Q-IP-1`/`Q-IP-2` nem autorizava publicação; em **2026-12-04** o dono encerrou o pedido e autorizou o uso técnico, sem evidência documental. A proposta de distribuição segue aberta e o inventário técnico pode seguir sem expor conteúdo. Quem assina a revisão jurídica segue em aberto.
 
 ## 8. Decisões do dono em 2026-11-23
 
@@ -64,8 +64,8 @@ O responsável por direitos está nomeado; as políticas de `Q-IP-3`–`Q-IP-6` 
 
 | ID | Decisão | O que autoriza | O que não autoriza |
 |---|---|---|---|
-| `Q-IP-1` | Pedido de proveniência ao titular/representante **iniciado**; inventário técnico em paralelo | inventariar classes/itens com caminho, tamanho e `sha256`, sem expor conteúdo; formular o pedido | classificar item como distribuível; publicar conteúdo; fechar `LCLI-02` |
-| `Q-IP-2` | Pedido de autorização escrita ao titular **iniciado**; escopo **B = árvore inteira** (7.147 arquivos/567 MB, incluindo assets e screenshots) decidido em 2026-11-23; inventário e pacote preparados, pedido não enviado | manter o pacote pronto para envio e responder ao titular com a lista item a item | incluir, copiar, modificar ou redistribuir qualquer item; liberar patch ou release; tratar a resposta como evidência sem registro por item |
+| `Q-IP-1` | Pedido de proveniência **encerrado em 2026-12-04** por decisão do dono; uso técnico autorizado, sem evidência documental | inventariar classes/itens com caminho, tamanho e `sha256`, sem expor conteúdo; usar o cliente para captura técnica | classificar item como distribuível; publicar conteúdo; afirmar titularidade |
+| `Q-IP-2` | Pedido de autorização escrita **encerrado em 2026-12-04**: o dono declarou o uso técnico autorizado, sem pedido formal e sem evidência documental; escopo B (árvore inteira) permanece como referência histórica | captura técnica e uso do cliente 7662 conforme a decisão do dono | incluir, copiar, modificar ou redistribuir conteúdo; liberar patch ou release; tratar a decisão como evidência de titularidade |
 | `Q-IP-3` | No repositório público, **só hash, metadado e referência externa** | registrar metadados e referências; avançar o inventário documentado | conteúdo, trecho, screenshot, logo ou binário do cliente no git |
 | `Q-IP-4` | **GPL v2** para código original; binários, assets e configurações do cliente **explicitamente excluídos**; exclusões registradas no release | licenciar o código original sob GPL v2; declarar a exclusão | aplicar a GPL a material de terceiros; distribuir ativo do cliente |
 | `Q-IP-5` | **Nenhum logo, arte ou screenshot do cliente** até autorização escrita; identidade original e referência nominativa | identidade visual original; citar o nome de forma nominativa | usar marca, arte ou screenshot do cliente |
@@ -77,16 +77,16 @@ O responsável por direitos está nomeado; as políticas de `Q-IP-3`–`Q-IP-6` 
 
 **Canal de envio (2026-11-23):** suporte da Raid Hut, com pedido explícito de encaminhamento ao jurídico; o dono envia, o agente não. O envio ainda não ocorreu e o pacote está pronto.
 
-**Efeito:** apenas o **escopo do pedido** muda; nada é liberado até a resposta do titular e o registro por item de `Q-IP-6`. `Q-IP-3` continua proibindo conteúdo no repositório público, `Q-IP-5` continua proibindo marca/arte/screenshot até autorização escrita, `LCLI-05` continua `proposta`; `LCLI-02` fechou em 2026-11-25 como decisão de conteúdo, sem liberar distribuição. Patch, release, captura e evidência de direitos não estão autorizados; nenhuma linha acima altera as contagens.
+**Efeito:** o **escopo do pedido** não muda; em **2026-12-04** o dono encerrou o pedido formal e autorizou o uso técnico, sem evidência documental. `Q-IP-3` continua proibindo conteúdo no repositório público, `Q-IP-5` continua proibindo marca/arte/screenshot até autorização escrita, e a distribuição de conteúdo segue congelada; `LCLI-05` fechou por decisão de uso. `LCLI-02` fechou em 2026-11-25 como decisão de conteúdo, sem liberar distribuição. Release e redistribuição não estão autorizados; nenhuma linha acima altera as contagens.
 
 ## 9. Trabalho técnico preparatório (não é pergunta)
 
 | Passo | Dono | Saída | Limite |
 |---|---|---|---|
 | Inventário item a item com caminho, tamanho e `sha256` | `wyd-client` | [`inventario-da-arvore.md`](inventario-da-arvore.md) + `inventario-arvore-cliente.tsv`; 7.147 itens, 576.124.039 bytes, 30 classes; **feito em 2026-11-23** | não expõe arquivo nem publica material do cliente |
-| Pacote do pedido ao titular no escopo B | `wyd-client` | [`pedido-ao-titular.md`](pedido-ao-titular.md), pronto para envio, **não enviado** | não envia, não presume resposta e não anexa conteúdo do cliente |
+| Pacote do pedido ao titular no escopo B | `wyd-client` | [`pedido-ao-titular.md`](pedido-ao-titular.md), **arquivado e não enviado**; decisão de uso de 2026-12-04 | não envia, não presume resposta e não anexa conteúdo do cliente |
 | Lista do patch com caminhos, hashes e versão | `wyd-client` + `wyd-launcher` | lista fechada em `registro-do-cliente.md` §5.1, manifesto `patch-1.0.0.json` e verificador em `crates/wyd-launcher`; **feita em 2026-11-25** | inclusão e publicação só depois de `Q-IP-1`/`Q-IP-2` com evidência; o inventário da árvore não é esta lista |
 | Lista de usos pretendidos de marca/screenshot no portal, launcher e docs | `wyd-portal` + `wyd-launcher` | inventário de usos, sem publicar | nenhum logo/arte/screenshot até `Q-IP-5` |
 | Template do registro de evidência ligado ao gate de release | `wyd-client` + `wyd-ops` | campos de §4 + bloqueio de release | revisão jurídica valida a forma; sem registro não há release |
 
-Esses passos não são lacunas nem perguntas; não fecham `LCLI-05` e não autorizam distribuição. O inventário e o pacote do pedido existem desde 2026-11-23; os demais passos seguem pendentes.
+Esses passos não são lacunas nem perguntas; `LCLI-05` fechou por decisão de uso, não por eles, e eles não autorizam distribuição. O inventário e o pacote do pedido existem desde 2026-11-23; o pedido foi encerrado em 2026-12-04 e os demais passos seguem pendentes para uma distribuição futura.

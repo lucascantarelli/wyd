@@ -140,7 +140,8 @@ ordem das dependências estão em [`planejamento-1.0.0/wyd-1.0.0.md` §4 e §7](
 1. **Captura e segunda leitura do cliente 7662** — sem elas não fecham `LPRT-03`/`LPRT-06`, nem o
    handshake do `wyd-net`, nem o recorte A1 do `wyd-server`; `wyd-captura`, ECAP e peer A1 já existem
    para receber a captura (`V`, 2026-12-04).
-2. **Direitos do cliente 7662 (`LCLI-05`)** — bloqueia a distribuição e o uso do binário/ativos.
+2. **Uso do cliente 7662** — autorizado por decisão do dono em 2026-12-04, sem pedido formal; a
+distribuição de conteúdo segue congelada e a captura A1 aguarda operador e segunda leitura (`LCLI-03`).
 3. **Série e corte do banco (`#118`, `#121`)** — escrever o corte vertical e fechar `0030`–`0034`
    antes de trocar a série.
 4. **Operação** — `#158` (staging), `#294` (reconciliar `main` com `develop` antes do release) e o

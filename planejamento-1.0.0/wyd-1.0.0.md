@@ -50,7 +50,7 @@ a contagem vigente de cada sistema é a de §1.1.1. As duas seções não disput
 | `wyd-server` | aberto em 2026-11-22: fronteira, 7 contratos (6 decididos; `S7` de captura com A1 autorizada em 2026-11-23) e 5 lacunas (**0 abertas, 5 fechadas**; `LSRV-05` fechou em C, com a condição **reprovada** na medição — peer de A1 pela opção A, implementação pendente); **esqueleto de ponta a ponta** e **spec do ECAP** propostos em 2026-11-23 (7 mensagens, 5 cenários/6 capturas, 7 goldens, C1–C7) | `wyd-server/lacunas.md` §1; `wyd-server/docs/specs/endpoint-de-captura.md` §9.1, 2026-11-23 |
 | `wyd-sim` | aberto em 2026-11-22: fronteira, 4 contratos e 4 lacunas (**0 abertas, 0 propostas, 4 fechadas**; `LSIM-02` e `LSIM-03` fecharam por resposta explícita do dono em 2026-11-23); nenhuma fórmula ou fixture escrita | `wyd-sim/lacunas.md` §1, atualizado em 2026-11-23 |
 | `wyd-launcher` | aberto em 2026-11-22: fronteira, 6 contratos e 4 lacunas (**0 abertas, 0 propostas, 4 fechadas**; `LLCH-01`–`LLCH-04` fecharam por decisão do dono em 2026-11-23) | `wyd-launcher/lacunas.md` §1, atualizado em 2026-11-23 |
-| `wyd-client` | aberto em 2026-11-22: fronteira, 5 contratos, **7 lacunas** (5 fechadas, 2 bloqueadas: `LCLI-03`, `LCLI-05`) + as 3 medições herdadas do protocolo; **7 `RF-CLI` + 5 `RNF-CLI`**, 4 fatias, **registro medido** do cliente local | `wyd-client/lacunas.md` §2 e `registro-do-cliente.md`, 2026-12-03 |
+| `wyd-client` | aberto em 2026-11-22: fronteira, 5 contratos, **7 lacunas** (6 fechadas, 1 bloqueada: `LCLI-03`) + as 3 medições herdadas do protocolo; **7 `RF-CLI` + 5 `RNF-CLI`**, 4 fatias, **registro medido** do cliente local | `wyd-client/lacunas.md` §2 e `registro-do-cliente.md`, 2026-12-03 |
 | `wyd-bots` | aberto em 2026-11-22: fronteira, 5 contratos e 4 lacunas (**1 aberta como medição, 3 fechadas**; `LBOT-01`/`LBOT-02` por decisão do dono, `LBOT-04` por regra vigente e a política de `LBOT-03` por `Q-BOT-3` = A, em 2026-11-23) | `wyd-bots/lacunas.md` §1, atualizado em 2026-11-23 |
 
 ### 1.1.1 Recontagem de 2026-12-01, atualizada em 2026-12-03 (`V`; iniciada em 2026-11-29)
@@ -71,14 +71,14 @@ com o número que cada sistema declara no próprio dashboard e o que o gate conf
 | `wyd-server` | 18 | 7 `RF-SRV` + 6 `RNF-SRV`, F1–F3 entregues (PR #335) | 5 fechadas, 0 abertas | **19 fontes + 8 arquivos de teste**; ECAP, peer A1, `/health`, `/ready`, `/serv00.htm`, sonda UDP e `POST /internal/v1/control` (kick/broadcast com token e auditoria); `EPROD` não implementado |
 | `wyd-sim` | 16 | 7 `RF-SIM` + 6 `RNF-SIM`, F1–F3 entregues (PR #335) | 4 fechadas, 0 abertas | 12 `.rs` (dano, acerto, drop, economia, movimento, regeneração, xp e cenário), 2 alvos e 24 blocos `#[test]`; sem coeficiente inventado |
 | `wyd-launcher` | 19 | 8 `RF-LCH` + 5 `RNF-LCH`, 4 fatias | 4 fechadas, 0 abertas | 19 arquivos, núcleo implementado (57 testes) |
-| `wyd-client` | 24 | 7 `RF-CLI` + 5 `RNF-CLI`, 4 fatias (`WYDCLI-F0`–`F3`) | 5 fechadas, 2 bloqueadas: `LCLI-03`, `LCLI-05` | crate `wyd-client/tools` (CLI, 18 testes); árvore local ignorada pelo git |
+| `wyd-client` | 26 | 7 `RF-CLI` + 5 `RNF-CLI`, 4 fatias (`WYDCLI-F0`–`F3`) | 6 fechadas, 1 bloqueada: `LCLI-03` | crate `wyd-client/tools` (CLI, 18 testes); árvore local ignorada pelo git |
 | `wyd-bots` | 17 | 6 `RF-BOT` + 5 `RNF-BOT`, F1–F3 entregues (PR #335) | 3 fechadas, 1 bloqueada: `LBOT-03` | 9 `.rs` (QA de processo, carga e convivência), 2 alvos e 20 blocos `#[test]`; fio de jogo continua bloqueado por `LPRT-03`/EPROD |
 
 **Conjunto (`V`, 2026-12-03):** **528** páginas de documentação no censo (276 publicadas + **252** de planejamento; **156** `aceito` + **371** `proposto` + 0 sem linha + 1 fora),
 281 páginas montadas, 112 páginas de issue, **122 issues mapeadas** e **143 issues na API em 2026-12-03**
 (50 abertas + 93 fechadas, incluindo as tarefas operacionais #260 e #262), além do board `WYD 1.0.0`
 com **122 itens** na medição de 2026-12-01 (27 Done, 85 Backlog, 10 Bloqueado, não reconferido). Em
-2026-12-04, depois dos PRs #335 e #336, a API conta **20 issues abertas** — todas bloqueadas por
+2026-12-04, depois dos PRs #335 e #336 e do fecho da #199, a API conta **18 issues abertas** — todas bloqueadas por
 captura, direitos, série do banco, staging, release ou decisão de dono. Os números vivem em
 `status-planejamento.md`, no `github-mapping.md` §7 e no gate; esta tabela cita, não é dona.
 
@@ -407,7 +407,7 @@ esta seção** — §7.5 cita, não repete.
 | Sistema | Lacunas | Abertas | Propostas | Fechadas | Externas | Fonte |
 |---|---:|---:|---:|---:|---:|---|
 | `wyd-protocol` | 20 | 2 | 0 | 18 | 0 | `lacunas.md` §1 |
-| `wyd-client` | 7 | 2 | 0 | 5 | 0 | idem |
+| `wyd-client` | 7 | 1 | 0 | 6 | 0 | idem |
 | `wyd-net` | 4 | 1 | 0 | 3 | 0 | idem |
 | `wyd-core` | 4 | 0 | 0 | 4 | 0 | idem |
 | `wyd-sim` | 4 | 0 | 0 | 4 | 0 | idem |
@@ -418,7 +418,7 @@ esta seção** — §7.5 cita, não repete.
 | `wyd-launcher` | 4 | 0 | 0 | 4 | 0 | `lacunas.md` §1 |
 | `wyd-bots` | 4 | 0 | 0 | 4 | 0 | idem |
 | `wyd-docs` | 14 | 0 | 0 | 14 | 0 | idem |
-| **Total** | **121** | **7** | **0** | **113** | **1** | `*/lacunas.md` |
+| **Total** | **121** | **6** | **0** | **114** | **1** | `*/lacunas.md` |
 
 `LAC-POR-09` = A foi o delta `0 abertas / −1 proposta / +1 fechada`; `Q-NET-1` = A não alterou as
 contagens, e a execução de `LCLI-02` em 2026-11-25 fechou a linha com `0 abertas / −1 proposta /
@@ -428,14 +428,13 @@ decididas, mas dependentes de frente fora do banco. O total de 121 é a soma das
 não uma estimativa; cada linha vem do registro do sistema. O `wyd-admin` registra ainda 2 decisões sem
 ID, fora da soma de lacunas.
 
-**Leitura.** 6 itens ainda não fechados, todos abertos e nenhum em proposta. Desses, **0 têm pergunta
+**Leitura.** 5 itens ainda não fechados, todos abertos e nenhum em proposta. Desses, **0 têm pergunta
 de desenho isolada aguardando resposta**; **2 são medições com política decidida** (`LNET-01`,
 `Q-NET-1` = A; `LBOT-03`, `Q-BOT-3` = A), ambas com execução autorizada e artefato pendente; **3 não
 entram numa rodada de decisão técnica** (`LPRT-03` e `LPRT-06` são medição de fio e dependem do `ECAP`
 operado; `LCLI-03` tem QA definido (Lucas Cantarelli, que não é o operador) e espera a primeira ficha
-assinada); e **1 é jurídico sem recomendação** (`LCLI-05`, com
-responsável nominal, `Q-IP-3`–`Q-IP-6` decididas, `Q-IP-1`/`Q-IP-2` com pedido externo iniciado e sem
-evidência, distribuição congelada). Das 16 perguntas originalmente registradas sem resposta,
+assinada). O item jurídico `LCLI-05` saiu da fila em 2026-12-04 por decisão de uso do dono, sem
+evidência documental do titular. Das 16 perguntas originalmente registradas sem resposta,
 **quatorze foram respondidas pelo dono** — `Q-NET-2` = A (`LNET-02`), `Q-SIM-1` = A (`LSIM-01`),
 `Q-SIM-4` = A (`LSIM-04`), `Q-SIM-3` = A (`LSIM-03`), `Q-SIM-2` = A (`LSIM-02`), `Q-BOT-1` = A
 (`LBOT-01`), `Q-BOT-2` = A (`LBOT-02`), `Q-BOT-3` = A (política de `LBOT-03`), `Q-NET-1` = A (política de
@@ -530,9 +529,11 @@ suplente) e a responsabilidade nominal por direitos (`LCLI-05`), mantendo a dist
 Também decidiu as políticas de `Q-IP-3`–`Q-IP-6`, iniciou o pedido externo de `Q-IP-1`/`Q-IP-2` e fixou
 `Q-IP-2` no escopo B (árvore inteira); o inventário item a item
 (`wyd-client/docs/specs/inventario-da-arvore.md`) e o pacote do pedido
-(`wyd-client/docs/specs/pedido-ao-titular.md`) existem, mas o pedido não foi enviado. Nenhuma dessas decisões fecha lacuna: `LCLI-03` depende da ficha assinada e `LCLI-05`, de evidência do
-titular; `LCLI-05` segue proposta, e `LCLI-02` foi executada e fechada em 2026-11-25 com a lista medida,
-o manifesto e o verificador.
+(`wyd-client/docs/specs/pedido-ao-titular.md`) existem, mas o pedido não foi enviado. Em **2026-12-04**
+o dono declarou o uso técnico autorizado e encerrou o pedido. `LCLI-03` continua dependendo da ficha
+assinada; `LCLI-05` fechou por decisão de uso, sem evidência documental do titular; `LCLI-02` foi
+executada e fechada em 2026-11-25 com a lista medida, o manifesto e o verificador. A distribuição de
+conteúdo segue congelada.
 
 `Q-NET-2` saiu desta fila: o dono respondeu **A** em 2026-11-23 — impor o build-alvo 7662 no handshake,
 com erro tipado para build não suportado — e `LNET-02` fechou no registro, com a decisão em
@@ -605,11 +606,11 @@ dono com data e evidência, como manda `AGENTS.md` §5, item 8.
 | `LPRT-03`, `LPRT-06` | são medição de fio, não escolha; a parte decidível já foi decidida em 2026-11-20 | B (captura A1) |
 | `LCLI-02` | depende de `Q-IP-1`/`Q-IP-2` (direitos) e da lista do patch; não é escolha isolada | `LCLI-05`/direitos |
 | `LCLI-03` | QA definido em 2026-11-23 (**Lucas Cantarelli**, dono do produto, que não é o operador); falta a primeira ficha assinada com o nome do operador | execução de B |
-| `LCLI-05` | `Q-IP-1`–`Q-IP-6` são jurídicas; `Q-IP-3`–`Q-IP-6` decididas em 2026-11-23, `Q-IP-1`/`Q-IP-2` com pedido externo iniciado (Q-IP-2 no escopo B, árvore inteira), inventário e pacote prontos, pedido não enviado e sem evidência; distribuição congelada; **segue proposta**; `LCLI-02` fechada em 2026-11-25 | frente de direitos, fora desta rodada |
+| `LCLI-05` | fechada em **2026-12-04** por decisão de uso do dono, sem pedido formal e sem evidência documental do titular; distribuição de conteúdo congelada; `LCLI-02` fechada em 2026-11-25 | fora desta rodada |
 
-`LCLI-05` bloqueia a distribuição do conteúdo que a lista de `LCLI-02` descreve; nenhuma resposta
-técnica a fecha. `LCLI-02` fechou em 2026-11-25 como decisão de conteúdo e verificação, mas o patch não
-é publicado enquanto `LCLI-05` estiver aberta.
+A distribuição do conteúdo que a lista de `LCLI-02` descreve continua congelada por decisão do dono;
+`LCLI-05` fechou em 2026-12-04 por decisão de uso, não por evidência documental. `LCLI-02` fechou em
+2026-11-25 como decisão de conteúdo e verificação, mas o patch não é publicado.
 
 ### 6.5 Depois da rodada
 
@@ -635,8 +636,8 @@ são a consequência da rodada, não a fila de perguntas.
    e o primeiro domínio é a entrada na cena.
 
 Nenhuma posição é cronograma: é dependência declarada nas fontes citadas. O que continua aberto
-depois da rodada e da captura é a primeira ficha assinada de `LCLI-03`, as respostas de `LCLI-05` no
-cliente e as medições de `LNET-01` e `LBOT-03`; `LCLI-02` fechou em 2026-11-25.
+depois da rodada e da captura é a primeira ficha assinada de `LCLI-03` e as medições de `LNET-01` e
+`LBOT-03`; `LCLI-02` fechou em 2026-11-25 e `LCLI-05` fechou em 2026-12-04 por decisão de uso.
 
 ---
 
@@ -668,7 +669,7 @@ tem dois donos e é defeito (§3).
 | `wyd-admin` | backoffice de staff, custódia de item, auditoria | regra de jogo, UI pública | 25 páginas | planejado: 15 `RF-ADM` + 5 `RNF-ADM`, 10 fatias; 7 fechadas |
 | `wyd-portal` | site público, conta web, armaria/mercado web, NOC | redirecionar ao admin, custódia | 30 páginas | planejado: 33 `RF-POR` + 10 `RNF-POR`, 12 fatias; 9 fechadas |
 | `wyd-launcher` | manifesto, patch aplicado, integridade local | conteúdo do patch, hospedagem | 19 páginas | proposto: 8 `RF-LCH` + 5 `RNF-LCH`, 4 fatias; 4 fechadas |
-| `wyd-client` | captura e registro do cliente real, artefato de cliente | fio, manifesto, regra | 24 páginas | proposto: 7 `RF-CLI` + 5 `RNF-CLI`, 4 fatias; 2 bloqueadas (`LCLI-03`, `LCLI-05`) |
+| `wyd-client` | captura e registro do cliente real, artefato de cliente | fio, manifesto, regra | 26 páginas | proposto: 7 `RF-CLI` + 5 `RNF-CLI`, 4 fatias; 1 bloqueada (`LCLI-03`) |
 | `wyd-bots` | cenário de QA de fio, carga e convivência | codec, ambiente, métrica | 17 páginas | proposto: 6 `RF-BOT` + 5 `RNF-BOT`, 4 fatias; 1 bloqueada (`LBOT-03`) |
 | `wyd-docs` | publicação, gate editorial, contagens do site | conteúdo de sistema | 23 páginas + site | implementado: 7 `RF-DOC` + 5 `RNF-DOC`, 4 fatias; 14 lacunas fechadas |
 | `wyd-ops` | CI, imagem, deploy, observabilidade, topologia de ambiente | regra, fio, escrita administrativa | 56 páginas | proposto: 7 `RF-OPS` + 5 `RNF-OPS`, 6 fatias + `OPS-04`; 1 bloqueada |
@@ -804,7 +805,7 @@ executados é o do CI; a contagem estática acima não é relatório de execuç�
 | `wyd-server` | configuração, ciclo de vida e controle | HTTP do controle: `200` com ack, `401`/`403` sem escrita | dois canais isolados | `bots` por canal | `/internal/v1/control` com kick/broadcast, token, limite de corpo e auditoria; ECAP e peer A1 com testes; alvo de integração de dois canais ainda não existe |
 | `wyd-admin` | regra de custódia e permissão | HTTP de C4, 14 rotas | fluxo de staff | Playwright (obrigatório, `AGENTS.md` §8) | **108 testes de lib + 76 cenários PG** em 6 alvos (2026-12-01), cobertura 87,78%; as 11 rotas de ação e as 3 utilitárias são atendidas |
 | `wyd-portal` | cálculo de preço/filtro e regras de conta | HTTP das 22 rotas de API e leitura por view | fluxo de armaria e mercado | E2E Node contra PostgreSQL real (não Playwright) | `tests/e2e/planejamento.mjs` cobre F1–F11 com servidor falso do `wyd-admin`; custódia real e carga de 10 mil anúncios não medidas |
-| `wyd-launcher` | verificação de hash/assinatura e lista de canais | manifesto assinado + lista contra fixture | patch aplicado em árvore de teste | nativo, script de fumaça | **6 alvos, 30 testes de integração e 27 unitários** (2026-11-29); formato, assinatura, fonte da lista e distribuição decididos (`LLCH-01`–`LLCH-04`); a distribuição segue congelada por `LCLI-05` |
+| `wyd-launcher` | verificação de hash/assinatura e lista de canais | manifesto assinado + lista contra fixture | patch aplicado em árvore de teste | nativo, script de fumaça | **6 alvos, 30 testes de integração e 27 unitários** (2026-11-29); formato, assinatura, fonte da lista e distribuição decididos (`LLCH-01`–`LLCH-04`); a distribuição de conteúdo segue congelada por decisão do dono |
 | `wyd-client` | parsing do registro medido | captura aceita contra ficha | — | Playwright no site que publica o registro | 0 testes |
 | `wyd-bots` | gerador de cenário e perfil | codec real em modo cliente | — | **é o próprio E2E** | 2 alvos (`contrato`, `sistema`) e 20 blocos `#[test]`; o job `bots / carga de processo` roda no CI, mas `LBOT-03` segue bloqueada para carga de fio e `seeds/dev.sql` não existe |
 | `wyd-docs` | — | — | — | build + `gate/checks/links.py` + contagens | gate ativo (é o teste do sistema) |
