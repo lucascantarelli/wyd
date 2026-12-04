@@ -29,7 +29,7 @@ Regra: teste de linha não substitui capacidade provada. A matriz de rastreabili
 
 | Sistema | Plano de teste | Estado medido |
 |---|---|---|
-| `wyd-db` | `wyd-db/docs/guia-teste/` e `wyd-db/docs/planos/plano-de-testes.md` | 6 alvos no `Cargo.toml`, **23 testes de sistema** (13 `sistema_pg`, 7 `runner_pg`, 3 `reversibilidade_pg`) e **13 de contrato sem banco** (9 `contrato_migrations`, 1 `contrato_api_migrate`, 3 `contrato_api_provision`); **27 de 39** capacidades cobertas (2026-12-02) |
+| `wyd-db` | `wyd-db/docs/guia-teste/` e `wyd-db/docs/planos/plano-de-testes.md` | 10 alvos no `Cargo.toml`, **23 testes de sistema** (13 `sistema_pg`, 7 `runner_pg`, 3 `reversibilidade_pg`) e **13 de contrato sem banco** (9 `contrato_migrations`, 1 `contrato_api_migrate`, 3 `contrato_api_provision`); **27 de 39** capacidades cobertas (2026-12-02) |
 | `wyd-launcher` | `wyd-launcher/docs/planos/plano-de-testes.md` | **6 alvos e 30 testes** em `crates/wyd-launcher/tests/` (descoberta automática, sem `[[test]]`) |
 | `wyd-ops` | `wyd-ops/docs/planos/plano-de-testes.md` | **25 arquivos e 317 casos Python** e **1 arquivo Node com 35 casos** (`notificacao.test.mjs`), medidos em 2026-12-03; a quebra por arquivo é da página dona; contrato, integração e sistema planejados, sem arquivo |
 | demais 10 sistemas | `docs/planos/plano-de-testes.md` por sistema | `wyd-admin` tem **4** testes unitários e `wyd-server` **5**, ambos em `src/`; os outros 8 seguem planejados, com **0 testes implementados** e nenhum `[[test]]` |

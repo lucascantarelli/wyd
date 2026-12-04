@@ -2,7 +2,7 @@
 > Público: produto/gestão, arquitetura, `wyd-launcher` e quem acompanha o fechamento
 > Dono: equipe do `wyd-launcher`
 > Base: `docs/planos/plano-de-testes.md`; `lacunas.md`
-> Revisado em: 2026-11-29
+> Revisado em: 2026-11-29; números remedidos em 2026-12-04
 
 **Estado:** proposto (2026-11-29) — primeira escrita com número medido; o aceite é do dono.
 
@@ -30,8 +30,9 @@ Comandos executados na raiz do repositório.
 | páginas em `docs/planos/` | **2** | `find planejamento-1.0.0/wyd-launcher/docs/planos -name '*.md' \| wc -l` |
 | páginas em `docs/roadmap/` | **6** | `find planejamento-1.0.0/wyd-launcher/docs/roadmap -name '*.md' \| wc -l` |
 | arquivos `.rs` em `crates/wyd-launcher/src` | **5** | `find crates/wyd-launcher/src -name '*.rs' \| wc -l` |
-| arquivos em `crates/wyd-launcher/tests/` | **12** | `find crates/wyd-launcher/tests -type f \| wc -l` |
-| testes `#[test]` nos alvos | **30** | `grep -rho '#\[test\]' crates/wyd-launcher/tests \| wc -l` |
+| arquivos `.rs` em `crates/wyd-launcher/tests/` | **10** (2026-12-04) | `find crates/wyd-launcher/tests -name '*.rs' \| wc -l` |
+| testes `#[test]` nos alvos | **47** (2026-12-04) | `grep -rho '#\[test\]' crates/wyd-launcher/tests \| wc -l` |
+| testes `#[test]` em `src/` | **40** (2026-12-04) | `grep -rho '#\[test\]' crates/wyd-launcher/src \| wc -l` |
 | alvos `[[test]]` no `Cargo.toml` | **0** (descoberta automática) | `grep -c '\[\[test\]\]' crates/wyd-launcher/Cargo.toml` |
 
 ## 3. O que a métrica não mede

@@ -21,23 +21,24 @@ não são repetidos aqui.
 ## 1. O que o planejamento cobre (a)
 
 Cada linha cita a página que mediu o número; “autorais/total” é a árvore `docs/` do sistema e “planos”
-e “roadmap” são as pastas `docs/planos/` e `docs/roadmap/`.
+e “roadmap” são as pastas `docs/planos/` e `docs/roadmap/`. No `wyd-db`, o dono soma a essa árvore
+`planejamento-1.0.0/wyd-db/docs/` (comando em `metricas.md`).
 
 | Sistema | Autorais/total `docs` | Planos | Roadmap | Alvos e testes | Fonte medida |
 |---|---:|---:|---:|---|---|
-| `wyd-db` | 145 / 258 | 10 | 42 | 6 alvos, 36 integração (23 sistema + 13 contrato) + 63 lib | `wyd-db/docs/planos/metricas.md` |
+| `wyd-db` | 147 / 260 | 10 | 42 | 10 alvos `[[test]]`; 97 na lib e 13 de contrato sem banco (2026-12-04); alvos PG exigem banco | `wyd-db/docs/planos/metricas.md` |
 | `wyd-ops` | 48 / 49 | 9 | 8 | 25 arquivos de teste Python (317 casos) e 1 Node (35 casos); 6 scripts `.mjs` | `wyd-ops/docs/planos/metricas.md`; casos em `wyd-ops/docs/planos/plano-de-testes.md` |
-| `wyd-portal` | 25 / 26 | 2 | 13 | 0 testes; 4 pastas de teste vazias | `wyd-portal/docs/planos/metricas.md` |
-| `wyd-admin` | 23 / 23 | 2 | 12 | 0 alvos, 4 unitários inline | `wyd-admin/docs/planos/metricas.md` |
+| `wyd-portal` | 8 / 8 | 2 | 13 | 2 arquivos de E2E (`F1–F11` verde em 2026-12-04); `acessibilidade/`, `contrato/` e `integracao/` vazias | `wyd-portal/docs/planos/metricas.md` |
+| `wyd-admin` | 9 / 9 | 3 | 12 | 6 alvos PostgreSQL (76 cenários) + 108 testes inline | `wyd-admin/docs/planos/metricas.md` |
 | `wyd-protocol` | 9 / 9 | 2 | 12 | 3 alvos, 79 testes (57 lib + 10 golden + 8 hardening + 4 integração) | `wyd-protocol/docs/planos/metricas.md` |
 | `wyd-client` | 20 / 21 | 2 | 6 | sem crate; 1 arquivo versionado | `wyd-client/docs/planos/metricas.md` |
-| `wyd-core` | 17 / 18 | 2 | 7 | 0 alvos, 0 arquivos de teste | `wyd-core/docs/planos/metricas.md` |
-| `wyd-server` | 15 / 16 | 3 | 6 | 0 alvos, 5 unitários inline | `wyd-server/docs/planos/metricas.md` |
-| `wyd-bots` | 14 / 15 | 2 | 6 | 0 alvos, 0 arquivos de teste | `wyd-bots/docs/planos/metricas.md` |
-| `wyd-launcher` | 14 / 15 | 2 | 6 | 6 alvos, 30 integração + 27 unitários | `wyd-launcher/docs/planos/metricas.md` |
-| `wyd-net` | 14 / 15 | 2 | 7 | 0 alvos, 0 arquivos de teste | `wyd-net/docs/planos/metricas.md` |
-| `wyd-sim` | 13 / 14 | 2 | 6 | 0 alvos, 0 arquivos de teste | `wyd-sim/docs/planos/metricas.md` |
-| `wyd-docs` | 18 / 18 | 3 | 6 | 2 módulos de teste Python | `find wyd-docs/docs/sistemas/wyd-docs -name '*.md'`; [`metricas.md`](metricas.md) |
+| `wyd-core` | 17 / 18 | 2 | 7 | 0 `[[test]]`, 3 arquivos de teste (20 blocos inline) | `wyd-core/docs/planos/metricas.md` |
+| `wyd-server` | 15 / 16 | 3 | 6 | 0 `[[test]]`, 8 arquivos de teste (42 blocos inline) | `wyd-server/docs/planos/metricas.md` |
+| `wyd-bots` | 14 / 15 | 2 | 6 | 0 `[[test]]`, 2 arquivos de teste (14 blocos inline) | `wyd-bots/docs/planos/metricas.md` |
+| `wyd-launcher` | 14 / 15 | 2 | 6 | 0 `[[test]]`, 10 arquivos (47 integração + 40 unitários) | `wyd-launcher/docs/planos/metricas.md` |
+| `wyd-net` | 6 / 6 | 2 | 7 | 0 `[[test]]`, 2 arquivos de teste (19 blocos inline) | `wyd-net/docs/planos/metricas.md` |
+| `wyd-sim` | 13 / 14 | 2 | 6 | 0 `[[test]]`, 2 arquivos de teste (18 blocos inline) | `wyd-sim/docs/planos/metricas.md` |
+| `wyd-docs` | 8 / 8 | 3 | 6 | 2 módulos de teste Python | `find wyd-docs/docs/sistemas/wyd-docs -name '*.md'`; [`metricas.md`](metricas.md) |
 
 **O que ainda não está planejado ou está em execução:** os 13 sistemas têm dashboard, `docs/` e
 `lacunas.md`; o aceite página a página continua pendente fora do `wyd-db`. O censo por estado, com as
@@ -49,21 +50,21 @@ execução: `wyd-db` (aceite página a página; cobertura de capacidade em **20*
 
 Classificação por evidência; “esqueleto” = módulo reservado sem função pública de domínio.
 
-| Sistema | Classe | Evidência medida (`V`, 2026-11-29) |
+| Sistema | Classe | Evidência medida nos `metricas.md` de cada sistema (`V`, 2026-12-04) |
 |---|---|---|
-| `wyd-db` | implementado | 34 `.rs` em `crates/wyd-db/src`, 28 `.sql` com 109 `CREATE TABLE`, 6 alvos, 36 testes de integração e 63 na lib |
-| `wyd-launcher` | implementado | 5 `.rs` em `crates/wyd-launcher/src`, 12 arquivos de teste, 30 testes de integração e 27 unitários |
-| `wyd-ops` | automação implementada | 6 `.mjs` em `wyd-ops/scripts`, 25 arquivos de teste Python (317 casos) e 1 Node (35 casos), 7 actions, 6 workflows |
+| `wyd-db` | implementado | 48 `.rs` em `crates/wyd-db/src`, 35 `.sql` com 109 `CREATE TABLE`, 10 alvos, 97 na lib e 13 de contrato sem banco (2026-12-04) |
+| `wyd-launcher` | implementado | 5 `.rs` em `crates/wyd-launcher/src`, 10 arquivos de teste, 47 testes de integração e 40 unitários |
+| `wyd-ops` | automação implementada | 6 `.mjs` em `wyd-ops/scripts`, 25 arquivos de teste Python (317 casos) e 1 Node (35 casos), 7 actions, 7 workflows |
 | `wyd-docs` | site implementado | `wyd-ops/src/wyd_ops/docs/build.py`, `wyd-ops/src/wyd_ops/gate/checks/` (16 verificadores), 2 módulos de teste Python |
-| `wyd-server` | esqueleto com saúde | 12 `.rs`; 5 `pub fn`; `/health` e `/ready` em `src/health/mod.rs` |
-| `wyd-admin` | esqueleto com saúde | 8 `.rs`; 5 `pub fn`; `/health` e `/ready` em `src/http/mod.rs` |
+| `wyd-server` | esqueleto operacional com harness de captura | 19 `.rs`; 60 `pub fn`; 8 arquivos de teste (42 blocos inline); `/health`, `/ready`, `POST /internal/v1/control`, `ECAP` e peer A1; **sem login de jogo** (`V`, 2026-12-04) |
+| `wyd-admin` | implementado | 33 `.rs`; 108 testes na lib; 6 alvos e 76 cenários PostgreSQL (`V`, 2026-12-04) |
 | `wyd-protocol` | codec implementado, sem prova de captura | 24 `.rs` em `src`; 35 `pub fn`; 3 alvos `[[test]]`; 79 testes; 198 opcodes e 23 layouts |
-| `wyd-net` | esqueleto puro | 10 `.rs`; 0 `pub fn`; 0 alvos |
-| `wyd-core` | esqueleto puro | 10 `.rs`; 0 `pub fn`; 0 alvos |
-| `wyd-sim` | esqueleto puro | 9 `.rs`; 0 `pub fn`; 0 alvos |
-| `wyd-bots` | esqueleto puro | 8 `.rs`; 0 `pub fn`; 0 alvos |
-| `wyd-portal` | esqueleto de site | 10 arquivos em `wyd-portal/src` (1 página Next + pastas `.gitkeep`); sem `npm test` |
-| `wyd-client` | sem crate | `crates/wyd-client` ausente; 1 arquivo versionado (`wyd-client/tools/.gitkeep`) |
+| `wyd-net` | transporte implementado, sem fio real | 11 `.rs`; 41 `pub fn`; 2 arquivos de teste (19 blocos inline) (`V`, 2026-12-04) |
+| `wyd-core` | regras puras parciais | 13 `.rs`; 52 `pub fn`; 3 arquivos (20 blocos inline); sem guilda, guerra, inventário, loja ou NPC, e `events`/`persistence` são reservas de 1 linha (`V`, 2026-12-04) |
+| `wyd-sim` | fórmulas puras implementadas | 12 `.rs`; 21 `pub fn`; 2 arquivos (18 blocos inline) (`V`, 2026-12-04) |
+| `wyd-bots` | QA de processo | 9 `.rs`; 15 `pub fn`; 2 arquivos (14 blocos inline); sonda HTTP `/health`, **não** cliente de jogo (`V`, 2026-12-04) |
+| `wyd-portal` | site implementado | 76 arquivos em `wyd-portal/src`; 19 páginas; 22 rotas; E2E F1–F11 verde contra PostgreSQL em 2026-12-04, sem navegador (`V`) |
+| `wyd-client` | sem crate próprio | `crates/wyd-client` ausente; CLI `wyd-captura` em `wyd-client/tools` com 32 testes; binário do cliente fora do git (`V`, 2026-12-04) |
 
 Fora dos 13 sistemas de planejamento, `crates/wyd-ops-signer` tem comportamento (2 `.rs`, 7 testes:
 4 na lib e 3 no bin) e é a dependência de assinatura do launcher; é um componente do `wyd-ops`, não um
@@ -72,6 +73,7 @@ Fora dos 13 sistemas de planejamento, `crates/wyd-ops-signer` tem comportamento 
 Comandos usados na tabela: `find crates/wyd-<s>/src -name '*.rs' | wc -l`,
 `grep -rho 'pub fn ' crates/wyd-<s>/src | wc -l`,
 `find crates/wyd-<s>/tests -type f | wc -l`,
+`grep -rn '#\[test\]\|#\[tokio::test\]' crates/wyd-<s>/src | wc -l`,
 `grep -c '\[\[test\]\]' crates/wyd-<s>/Cargo.toml`,
 `find wyd-portal/src -type f | wc -l` e `git ls-files wyd-client | wc -l`.
 
@@ -79,9 +81,9 @@ Comandos usados na tabela: `find crates/wyd-<s>/src -name '*.rs' | wc -l`,
 
 | Bloqueio | Sistemas | Evidência | Dono |
 |---|---|---|---|
-| crate ou alvo de teste inexistente | `admin`, `bots`, `core`, `net`, `server`, `sim` | `crates/wyd-<s>/tests/` vazio; 0 `[[test]]` (medido em 2026-11-29) | equipe de cada sistema |
-| suíte de site sem `npm test` nem cobertura | `portal` | `wyd-portal/package.json` só tem `dev`, `build`, `start` | equipe do `wyd-portal` |
-| cliente sem crate, `ECAP` e CLI | `client` | `test -d crates/wyd-client` falha; `lacunas.md` §2 | produto + arquitetura |
+| nenhum teste atravessa o fio do cliente | `protocol`, `net`, `server`, `bots` | `LPRT-03`/EPROD; sem login, nenhum teste de jogo é possível (2026-12-04) | equipe de cada sistema |
+| suíte de site sem navegador e sem cobertura de linha | `portal` | `package.json` tem `test:e2e`/`test:e2e:planejamento`, mas não há Playwright nem `npm test` com cobertura | equipe do `wyd-portal` |
+| cliente sem crate próprio e captura A1 não executada | `client` | `test -d crates/wyd-client` falha; CLI e ECAP existem; `LCLI-03` aguarda operador | produto + arquitetura |
 | captura de fio inexistente | `protocol`, `server`, `client` | `LPRT-03`/`LPRT-06` bloqueadas como prova | pesquisa + arquitetura |
 | seed de desenvolvimento ausente | `db`, `server` | `seeds/dev.sql` não existe; 6 seeds bloqueados | arquitetura + curadoria |
 | dependência entre sistemas | `net` → `core` → `server`; `db` serve `server`/`portal`/`admin` | grafo em `wyd-1.0.0.md` §7 | arquitetura |

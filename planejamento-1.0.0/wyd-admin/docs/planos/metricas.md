@@ -2,7 +2,7 @@
 > Público: produto/gestão, arquitetura, `wyd-admin` e quem acompanha o fechamento
 > Dono: equipe do `wyd-admin`
 > Base: [`plano-de-testes.md`](plano-de-testes.md); [`banco.md`](banco.md); `crates/wyd-admin/`; `lacunas.md`
-> Revisado em: 2026-12-01
+> Revisado em: 2026-12-01; linhas de `src/` e `tests/` remedidas em 2026-12-04
 
 **Estado:** proposto (2026-11-29; recontado em 2026-12-01) — a medição abaixo é do código entregue; o
 aceite é do dono.
@@ -34,8 +34,8 @@ Comandos executados na raiz do repositório.
 | páginas em `docs/roadmap/` | **12** | `find planejamento-1.0.0/wyd-admin/docs/roadmap -name '*.md' \| wc -l` |
 | arquivos `.rs` em `crates/wyd-admin/src` | **33** | `find crates/wyd-admin/src -name '*.rs' \| wc -l` |
 | arquivos do crate fora de `target/` | **41** | `find crates/wyd-admin -type f -not -path '*/target*/*' \| wc -l` |
-| linhas em `src/` | **8.776** | `wc -l crates/wyd-admin/src/*.rs crates/wyd-admin/src/*/*.rs crates/wyd-admin/src/*/*/*.rs \| tail -n 1` |
-| linhas em `tests/` | **4.314** | `wc -l crates/wyd-admin/tests/*.rs \| tail -n 1` |
+| linhas em `src/` | **8.797** | `find crates/wyd-admin/src -name '*.rs' -exec cat {} + \| wc -l` |
+| linhas em `tests/` | **4.294** | `wc -l crates/wyd-admin/tests/*.rs \| tail -n 1` |
 | alvos `[[test]]` no `Cargo.toml` | **6** | `grep -c '\[\[test\]\]' crates/wyd-admin/Cargo.toml` |
 | arquivos em `crates/wyd-admin/tests/` | **6** | `find crates/wyd-admin/tests -type f \| wc -l` |
 | testes unitários da lib | **108** | `cargo test --locked --lib` |

@@ -2,7 +2,7 @@
 > Público: produto/gestão, arquitetura, `wyd-net` e quem acompanha o fechamento
 > Dono: equipe do `wyd-net`
 > Base: `docs/planos/plano-de-testes.md`; `lacunas.md`
-> Revisado em: 2026-11-29
+> Revisado em: 2026-11-29; números remedidos em 2026-12-04
 
 **Estado:** proposto (2026-11-29) — primeira escrita com número medido; o aceite é do dono.
 
@@ -29,18 +29,19 @@ Comandos executados na raiz do repositório.
 | páginas totais (site + planejamento) | **17** | `find wyd-docs/docs/sistemas/wyd-net planejamento-1.0.0/wyd-net/docs -name '*.md' \| wc -l` |
 | páginas em `docs/planos/` | **2** | `find planejamento-1.0.0/wyd-net/docs/planos -name '*.md' \| wc -l` |
 | páginas em `docs/roadmap/` | **7** | `find planejamento-1.0.0/wyd-net/docs/roadmap -name '*.md' \| wc -l` |
-| arquivos `.rs` em `crates/wyd-net/src` | **10** | `find crates/wyd-net/src -name '*.rs' \| wc -l` |
-| funções públicas de domínio | **0** | `grep -rho 'pub fn ' crates/wyd-net/src \| wc -l` |
+| arquivos `.rs` em `crates/wyd-net/src` | **11** | `find crates/wyd-net/src -name '*.rs' \| wc -l` |
+| funções públicas de domínio | **41** | `grep -rho 'pub fn ' crates/wyd-net/src \| wc -l` |
 | alvos `[[test]]` no `Cargo.toml` | **0** | `grep -c '\[\[test\]\]' crates/wyd-net/Cargo.toml` |
-| arquivos em `crates/wyd-net/tests/` | **0** | `find crates/wyd-net/tests -type f \| wc -l` |
+| arquivos em `crates/wyd-net/tests/` | **2** | `find crates/wyd-net/tests -type f \| wc -l` |
+| blocos `#[test]`/`#[tokio::test]` em `src/` | **19** | `grep -rn '#\[test\]\|#\[tokio::test\]' crates/wyd-net/src \| wc -l` |
 
 ## 3. O que a métrica não mede
 
-- **Transporte, sessão e backpressure:** sem comportamento e sem alvo
-  ([`plano-de-testes.md`](plano-de-testes.md)).
-- **Limites:** `LNET-01` segue bloqueada como medição
+- **Transporte, sessão e backpressure:** implementados e provados pelos alvos `integracao` e `carga`
+  (2 arquivos) e por 19 blocos inline (`V`, 2026-12-04); nenhum deles usa o fio real do cliente.
+- **Limites:** `LNET-01` segue bloqueada como medição de fio
   (`lacunas.md` — `planejamento-1.0.0/wyd-net/lacunas.md`).
-- **Cobertura:** nenhum job mede cobertura deste crate.
+- **Cobertura:** medida no lote do PR #335 (2026-12-04); não há piso bloqueante próprio deste crate.
 
 ## 4. Quando atualizar
 

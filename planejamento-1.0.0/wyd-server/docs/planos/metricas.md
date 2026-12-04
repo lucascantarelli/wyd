@@ -2,7 +2,7 @@
 > Público: produto/gestão, arquitetura, `wyd-server` e quem acompanha o fechamento
 > Dono: equipe do `wyd-server`
 > Base: `docs/planos/plano-de-testes.md`; `docs/planos/esqueleto-de-ponta-a-ponta.md`; `lacunas.md`
-> Revisado em: 2026-11-29
+> Revisado em: 2026-11-29; números remedidos em 2026-12-04
 
 **Estado:** proposto (2026-11-29) — primeira escrita com número medido; o aceite é do dono.
 
@@ -29,19 +29,26 @@ Comandos executados na raiz do repositório.
 | páginas totais em `docs/` | **16** | `find wyd-docs/docs/sistemas/wyd-server -name '*.md' \| wc -l` |
 | páginas em `docs/planos/` | **3** | `find planejamento-1.0.0/wyd-server/docs/planos -name '*.md' \| wc -l` |
 | páginas em `docs/roadmap/` | **6** | `find planejamento-1.0.0/wyd-server/docs/roadmap -name '*.md' \| wc -l` |
-| arquivos `.rs` em `crates/wyd-server/src` | **12** | `find crates/wyd-server/src -name '*.rs' \| wc -l` |
-| funções públicas | **5** | `grep -rho 'pub fn ' crates/wyd-server/src \| wc -l` |
+| arquivos `.rs` em `crates/wyd-server/src` | **19** | `find crates/wyd-server/src -name '*.rs' \| wc -l` |
+| funções públicas | **60** | `grep -rho 'pub fn ' crates/wyd-server/src \| wc -l` |
 | alvos `[[test]]` no `Cargo.toml` | **0** | `grep -c '\[\[test\]\]' crates/wyd-server/Cargo.toml` |
-| arquivos em `crates/wyd-server/tests/` | **0** | `find crates/wyd-server/tests -type f \| wc -l` |
+| arquivos em `crates/wyd-server/tests/` | **8** | `find crates/wyd-server/tests -type f \| wc -l` |
+| blocos `#[test]`/`#[tokio::test]` em `src/` | **42** | `grep -rn '#\[test\]\|#\[tokio::test\]' crates/wyd-server/src \| wc -l` |
 
-O que existe é o binário de composição e `/health` + `/ready` em `src/health/mod.rs` (`V`).
+Existem o binário de composição e `/health` + `/ready` em `src/health/mod.rs`, `POST /internal/v1/control`,
+`wyd-capture-endpoint`, `wyd-peer-a1`, a sonda UDP e o harness de composição (`V`, 2026-12-04). O harness
+lê até 4096 bytes, descarta e fecha: **não há login nem conversa de jogo**, e o processo sobe com
+`modo=esqueleto`.
 
 ## 3. O que a métrica não mede
 
-- **Login, seleção, movimento e captura:** sem implementação e sem alvo
-  ([`esqueleto-de-ponta-a-ponta.md`](esqueleto-de-ponta-a-ponta.md) §7).
-- **`ECAP` e peer A1:** inexistentes; dependem de captura.
-- **Cobertura:** nenhum job mede cobertura deste crate.
+- **Login, seleção, movimento e conversa de jogo:** sem implementação; a porta de jogo aceita TCP e
+  fecha sem resposta (`V`, 2026-12-04). O roteiro continua em
+  [`esqueleto-de-ponta-a-ponta.md`](esqueleto-de-ponta-a-ponta.md) §7.
+- **`ECAP` e peer A1:** existem como harness de captura (`V`, 2026-12-04); a captura real não foi
+  executada e `LPRT-03`/`LPRT-06` seguem bloqueadas como prova.
+- **Cobertura:** medida no lote do PR #335 (2026-12-04, 87,52 % com `bin`/`main` ignorados); não há piso
+  bloqueante próprio deste crate.
 
 ## 4. Quando atualizar
 

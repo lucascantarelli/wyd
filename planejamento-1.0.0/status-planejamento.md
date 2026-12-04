@@ -24,12 +24,12 @@
 | 3 | Estrutura de pastas com `.gitkeep` (todo o projeto) | Feito | `planejamento-1.0.0/*/src/.gitkeep`, `*/tests/.gitkeep` (12 sistemas); `crates/*/` (`.gitkeep`); `wyd-client/files/` (ignorado); `.agents/prompts/` e `.agents/skills/` (as do `wyd-db` migraram para cá); mapa em `wyd-ops/docs/estrutura-de-pastas-e-modulos.md` |
 | 4 | Documentação detalhada por módulo | Feito | `docs/arquitetura/componentes.md` em 12 sistemas (o `wyd-db` usa `componentes-c4.md`) + `docs/modulos.md` em 6 sistemas; os 7 restantes usam `componentes.md` como documento de módulo, sem duplicar `modulos.md` |
 | 5 | Docs organizados, limpos, padronizados, sem redundância | Feito | gate valida links/âncoras/censos; o gate de links (`wyd-ops/src/wyd_ops/gate/checks/links.py`) confere link, âncora e navegação lateral das **281 páginas montadas**; não publica razão de alcançáveis, então esta célula não afirma percentual; índice local de ADR alinhado ao estado `aceito` |
-| 6 | Projeto organizado e mapeado no GitHub | Feito | `.github/ISSUE_TEMPLATE/*`, `pull_request_template.md`, workflows; **122 issues mapeadas** (40 `WYDDB` + 62 fatias + 10 lacunas + 10 `ADM`) e **122 itens** no board `WYD 1.0.0` nº 10 (27 Done, 85 Backlog, 10 Bloqueado); em **2026-12-04** a API conta **16 abertas**, todas bloqueadas, depois dos PRs #335, #336, #341 e #361 e do fecho da #199; as 10 `ADM` #208–#217, as fatias de jogo do #335 e as 11 do portal do #336 estão fechadas; prova na §14; o board é a medição de 2026-12-01, não reconferida |
+| 6 | Projeto organizado e mapeado no GitHub | Feito | `.github/ISSUE_TEMPLATE/*`, `pull_request_template.md`, workflows; **122 issues mapeadas** (40 `WYDDB` + 62 fatias + 10 lacunas + 10 `ADM`) e **122 itens** no board `WYD 1.0.0` nº 10 (27 Done, 85 Backlog, 10 Bloqueado); em **2026-12-04** a API conta **16 abertas** — 3 com `estado/bloqueada`, 11 com `estado/aceita` e 2 com `estado/proposta` (`gh issue list`, 2026-12-04) —, depois dos PRs #335, #336, #341 e #361 e do fecho da #199; as 10 `ADM` #208–#217, as fatias de jogo do #335 e as 11 do portal do #336 estão fechadas; prova na §14; o board é a medição de 2026-12-01, não reconferida |
 | 7 | Padronização de issues (incl. skills a carregar) | Feito | `skill_principal` obrigatória em lista fechada de 19 skills nos 4 templates; `skills_complementares` opcional na mesma lista; `executar-issue` unifica a implementação e a entrega; a igualdade entre a §3 do template e os formulários é conferida pelo gate `skills` |
 | 8 | Uso das skills pelo agente | Feito (processo) | `.agents/skills/` (38: 18 comuns + 20 de sistema) é a fonte única; o cloud guarda só as 12 skills genéricas que não existem no repositório (`ia-e-skills.md` §4.6, 2026-11-29); `ia-e-skills.md` §4 documenta carga, memória e registro; `executar-issue` cobre o ciclo completo |
 | 9 | Planejar skills/docs/testes/código/integração/deploy/monitoramento/segurança | Feito | `plano-de-testes.md` nos 13 sistemas e `componentes.md` em 12 (o `wyd-db` usa `componentes-c4.md`); todos os 13 planos declaram CI, cobertura e monitoramento; `wyd-ops` cobre deploy/segurança; `ia-e-skills.md` |
 | 10 | Padrões de qualidade de código/testes/boas práticas/docs/segurança/monitoramento/deploy | Feito | documentado em `plano-de-testes.md` de 13 sistemas e `componentes.md` em 12 sistemas (o `wyd-db` usa `componentes-c4.md`); código com comportamento em `wyd-db`, `wyd-launcher`, `wyd-ops-signer`, `wyd-admin`, `wyd-server` (ECAP, peer A1, controle, saúde e sonda UDP), `wyd-net`, `wyd-core`, `wyd-sim`, `wyd-bots` e `wyd-portal` |
-| 11 | Todos os testes implementados, documentados e funcionando | Parcial | `wyd-db`: 9 alvos e 63 testes na lib; `wyd-launcher`: 10 arquivos de teste; `wyd-admin`: **108 na lib + 76 cenários PostgreSQL** em 6 alvos (2026-12-01, cobertura 87,78%); `wyd-server`: 8 arquivos de teste, incluindo controle, ECAP e peer A1; `wyd-net`: 2 alvos e 25 blocos `#[test]`; `wyd-core`: 3 alvos e 31 blocos; `wyd-sim`: 2 alvos e 24 blocos; `wyd-bots`: 2 alvos e 20 blocos; `wyd-portal`: E2E F1–F11 contra PostgreSQL real; `wyd-ops-signer`: 7 (4 lib + 3 bin); `wyd-client/tools`: 32 testes (31 de unidade + 1 de integração) e 86,41% de linha, no `make` e no CI desde o #341; `wyd-protocol`: 3 alvos e 79 testes (57 lib + 10 golden + 8 hardening + 4 integração), sem handshake provado. Os números são contagem estática de blocos, não relatório de execução; o CI é a prova por crate |
+| 11 | Todos os testes implementados, documentados e funcionando | Parcial | `wyd-db`: 10 alvos e 97 testes na lib (2026-12-04); `wyd-launcher`: 10 arquivos de teste; `wyd-admin`: **108 na lib + 76 cenários PostgreSQL** em 6 alvos (2026-12-01, cobertura 87,78%); `wyd-server`: 8 arquivos de teste, incluindo controle, ECAP e peer A1; `wyd-net`: 2 arquivos de teste e 19 blocos em `src/`; `wyd-core`: 3 arquivos e 20 blocos; `wyd-sim`: 2 arquivos e 18 blocos; `wyd-bots`: 2 arquivos e 14 blocos; `wyd-portal`: E2E F1–F11 contra PostgreSQL real; `wyd-ops-signer`: 7 (4 lib + 3 bin); `wyd-client/tools`: 32 testes (31 de unidade + 1 de integração) e 86,41% de linha, no `make` e no CI desde o #341; `wyd-protocol`: 3 alvos e 79 testes (57 lib + 10 golden + 8 hardening + 4 integração), sem handshake provado. Os números são contagem estática de blocos, não relatório de execução; o CI é a prova por crate |
 | 12 | SOLID, design patterns, clean code, arquitetura | Parcial | documentado (componentes, contratos); há código com comportamento em `wyd-db`, `wyd-launcher`, `wyd-ops-signer`, `wyd-server`, `wyd-admin`, `wyd-net`, `wyd-core`, `wyd-sim`, `wyd-bots` e `wyd-portal`; `wyd-protocol` tem codec e payloads, mas o fio não foi provado e `EPROD`/produção continuam fora do escopo |
 | 13 | Padrões de testes, fixtures, mocks, stubs, CI, cobertura | Parcial (F0+F1) | `plano-de-testes.md` de 13 sistemas; CI de código, banco, docs, portal e imagem implementado, cobertura informativa no `wyd-db` e bloqueante no `wyd-launcher` desde 2026-11-27, com retenção de 7 dias; E2E do portal roda no `portal / F1–F11`, mas E2E de fio e observabilidade de produção continuam na F4 |
 | 14 | Boas práticas GitHub Actions, pipelines/workflows complexos, CI/CD, monitoramento | Parcial (F0+F1) | `ci.yml` (matriz por crate, service containers PG17, job `portal / F1–F11`, Buildx/GHCR publicado e actionlint), `pages.yml`, `code-stable.yml` (executado), `images.yml`, `issue-status.yml` e `release.yml`; prova real no PR #205, #335 e #336; Slack e métricas na F4; deploy na F3 |
@@ -111,8 +111,8 @@ registrada em 2026-12-04, sem evidência documental do titular.
 `bots-carga`; a escada de jogo continua dependente de `LPRT-03`/EPROD.
 
 1. **Destravar as fatias restantes** — o mapeamento está fechado e, em 2026-12-04, restam **16 issues
-   abertas**, todas bloqueadas. As 10 `ADM`, as fatias de jogo do PR #335 e as 11 do portal do PR #336
-   foram entregues. O que resta não é criar estrutura: é captura/segunda leitura (`LPRT-03`/`LPRT-06`),
+   abertas** (3 `estado/bloqueada`, 11 `estado/aceita`, 2 `estado/proposta`; `gh`, 2026-12-04). As 10
+   `ADM`, as fatias de jogo do PR #335 e as 11 do portal do PR #336 foram entregues. O que resta não é criar estrutura: é captura/segunda leitura (`LPRT-03`/`LPRT-06`),
    captura A1 e segunda leitura (`LCLI-03`), série/corte do banco (#118/#121), staging (#158), rollback
    do Pages (#144), release (#294) e peer A1 dependente de ECAP operado (#321). Skill: `planejar-sistema`;
    `writing-plans` antes de tocar código.
@@ -271,3 +271,36 @@ A importação usou as labels `area/*` como fonte de `Sistema`, `estado/bloquead
 `estado/aguardando-decisao` como `Bloqueado`, e os marcos por sistema (`wyd-db` M2, `wyd-ops` M5, os
 demais M3). Nenhum segredo foi impresso. O board não substitui as páginas donas: ele é o espelho de
 estado; a página da fatia continua dona do DoD e da evidência.
+
+## 15. Onda 0 da auditoria de estado real (2026-12-04)
+
+A auditoria de 2026-12-04 (`Estado real do WYD 1.0.0 — auditoria de 2026-12-04`) mediu a distância
+entre planejamento e árvore. Esta seção registra só a **Onda 0**: CI sem falha conhecida e números
+de estado batendo com o disco. O fio do protocolo não foi tocado.
+
+| Item | Antes | Depois |
+|---|---|---|
+| Job `wyd-admin` do CI | falhava no run 47366861284: `docker pull :SHA` respondia `not found` logo após o push, e Trivy/fumaça eram pulados | `.github/actions/imagem/action.yml` consome `steps.build.outputs.digest`: `docker pull NOME@sha256:…`, com 12 tentativas de 5 s para a propagação, e `docker tag` local para Trivy/fumaça |
+| `metricas.md` de `core`, `net`, `sim`, `bots`, `server` e `portal` | descreviam crates vazios (0 arquivos de teste, 0 `pub fn`) | remedidos em 2026-12-04: cada painel é o dono dos próprios números e esta seção não os repete |
+| `mapa-de-gaps.md` §1–§3 | “0 alvos, 0 arquivos”, “esqueleto puro”, “sem `npm test`” | passa a citar os `metricas.md` donos: `admin` implementado, `portal` com E2E F1–F11 verde, `server` operacional com ECAP/peer A1 e **sem login de jogo**, `bots` como sonda de processo |
+| `status-planejamento.md` §2 item 6 e §5 item 1 | “16 abertas, todas bloqueadas” | 16 abertas = 3 `estado/bloqueada` + 11 `estado/aceita` + 2 `estado/proposta` (`gh`, 2026-12-04) |
+| `ADR-OPS-0001` | “execução ainda não ocorreu” | mesma decisão, com a medição de 2026-12-04: sem `Cargo.toml` na raiz e 11 `Cargo.lock` |
+
+**Prova local da action.** A imagem real do `wyd-admin` foi construída com buildx (mesmo Dockerfile),
+publicada em registry local com as duas tags do CI, o daemon perdeu a cópia local (`docker rmi`) e o
+bloco literal da action puxou `NOME@sha256:3f8ac27…`, criou a tag `:bfc05175…` e o container
+respondeu `/health` 200 (`{"status":"ok"}`) e `/ready` 200 contra o PostgreSQL de teste; log
+`event=start modo=banco bind=0.0.0.0:7600`.
+
+**Resíduo que só o runner prova.** O registry local resolve o manifesto no mesmo instante, então ele
+não reproduz a janela de propagação do GHCR; o que fica provado fora do runner é a referência exata
+(digest), o retry, a tag e a fumaça. A autenticação `packages:write` do GHCR e o comportamento real
+do registro no instante seguinte ao push só o próximo run de `develop` demonstra.
+
+**Q1 e Q3 continuam em aberto** (fio do protocolo × ampliar domínio; Playwright nas 19 páginas). Nada
+foi decidido por conta própria, e não houve push, PR, merge, deploy nem refatoração em massa: código
+novo exige página aceita (`AGENTS.md` §5.1, §5.8) e arquitetura não é decisão do agente (§5.9).
+
+**Verificação da onda (2026-12-04).** `make test`: exit 0 com **591 testes passados, 0 falharam, 0
+ignorados** em 60 blocos `test result`. `make gate-fast`: PASS nos 16 domínios. `make gate` (container,
+caminho do CI): exit 0, com `build` PASS (281 páginas montadas) e `links` PASS (281 páginas, 281 fontes).

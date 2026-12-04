@@ -2,7 +2,7 @@
 > Público: produto/gestão, arquitetura, `wyd-ops` e quem acompanha o fechamento
 > Dono: equipe do `wyd-ops`
 > Base: `docs/planos/plano-de-testes.md`; `docs/planos/pipeline-ci-cd.md`; `lacunas.md`
-> Revisado em: 2026-11-30
+> Revisado em: 2026-11-30; workflows e suíte Python remedidos em 2026-12-04
 
 **Estado:** proposto (2026-11-29) — primeira escrita com número medido; o aceite é do dono.
 
@@ -19,7 +19,7 @@ roadmap e o que existe em `scripts/`, `.github/` e testes. Não mede produção,
 | scripts, actions, workflows e testes existentes | cobertura de linha dos scripts |
 | estado das lacunas do sistema | RPO/RTO, provedor e backup (`OPS-04`) |
 
-## 2. Painel medido em 2026-11-29 (`V`)
+## 2. Painel medido em 2026-11-29, remedido em 2026-12-04 (`V`)
 
 Comandos executados na raiz do repositório.
 
@@ -31,15 +31,14 @@ Comandos executados na raiz do repositório.
 | páginas em `docs/roadmap/` | **8** | `find planejamento-1.0.0/wyd-ops/docs/roadmap -name '*.md' \| wc -l` |
 | scripts `.mjs` em `scripts/` | **6** | `find wyd-ops/scripts -name '*.mjs' \| wc -l` |
 | testes Node | **1** | `find wyd-ops/tests/unitario -name '*.mjs' \| wc -l` |
-| arquivos de teste Python | **5** | `find wyd-ops/tests -maxdepth 1 -name 'test_*.py' \| wc -l` |
+| testes Python na raiz de `tests/` | **3** | `find wyd-ops/tests -maxdepth 1 -name 'test_*.py' \| wc -l` |
 | actions compostas | **7** | `find .github/actions -mindepth 1 -maxdepth 1 -type d \| wc -l` |
-| workflows | **6** | `ls .github/workflows/*.yml \| wc -l` |
+| workflows | **7** | `ls .github/workflows/*.yml \| wc -l` |
 
 O teste Node que resta é o `notificacao.test.mjs`, executado pelo job `scripts` de
 `.github/workflows/ci.yml`; a regra da transição de estado virou `wyd-ops/tests/issue/test_status.py`
-(`pytest`) na fase 2, em 2026-11-30 (`V`). Os 23 arquivos Python (2026-11-30) moram em pastas que espelham o
-pacote: `tests/gate/checks/test_<domínio>.py` (um por `gate/checks/`, inclusive `test_issues.py`),
-`tests/gate/test_comum.py`, `tests/pr/test_metadata.py`, `tests/issue/test_status.py`, `tests/docs/test_build.py` e, na raiz de
+(`pytest`) na fase 2, em 2026-11-30 (`V`). Os 25 arquivos Python (2026-12-04) moram em pastas que espelham o pacote: `tests/gate/checks/test_<domínio>.py` (um por `gate/checks/`, inclusive `test_issues.py`),
+`tests/gate/test_comum.py`, `tests/pr/test_metadata.py`, `tests/issue/test_status.py`, `tests/labels/test_drift.py`, `tests/docs/test_build.py` e, na raiz de
 `tests/`, `test_config.py`, `test_github.py` e `test_skill_contract.py`; as fixtures moram em `tests/gate/fixtures_<domínio>.py` e a árvore temporária em
 `tests/gate/arvore.py`. Os casos de cada um são
 contados em `plano-de-testes.md`.
