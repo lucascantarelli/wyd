@@ -8,7 +8,7 @@
 >
 > Estado do conjunto: [`status-planejamento.md`](../status-planejamento.md) · decisões do dono:
 > [`pauta-de-decisoes-pendentes.md`](docs/pauta-de-decisoes-pendentes.md) · inventário de issues:
-> [`github-mapping.md`](docs/github-mapping.md) · lacunas: [`lacunas.md`](docs/lacunas.md) (`V`, 2026-11-29).
+> [`github-mapping.md`](docs/github-mapping.md) · lacunas: [`lacunas.md`](docs/lacunas.md) (`V`, 2026-11-29) · plano de execução do projeto: [`planejamento-do-projeto.md`](docs/planos/planejamento-do-projeto.md).
 
 **Estado:** proposto (2026-11-25). Abertura inicial: fronteira, contratos e lacunas nomeadas.
 **Nenhum crate Rust próprio**; a automação vive em `wyd-ops/scripts/` e `.github/actions/`; requisitos, plano de teste e roadmap foram abertos em 2026-11-25 e o registro de lacunas vive em `docs/lacunas.md`.
@@ -44,7 +44,7 @@ o gate que falha de verdade.
 
 | Medida | Valor | Comando |
 |---|---:|---|
-| Páginas de planejamento | 35 (2026-12-01) | `find planejamento-1.0.0/wyd-ops -name '*.md'` |
+| Páginas de planejamento | 36 (2026-12-04) | `find planejamento-1.0.0/wyd-ops -name '*.md'` |
 | Crate próprio | nenhum | não existe `crates/wyd-ops`; o código de operação são os scripts em `wyd-ops/scripts/` e as actions de `.github/actions/` (2026-11-29) |
 | Requisitos com ID | 7 `RF-OPS` + 5 `RNF-OPS` | `docs/specs/requisitos.md` |
 | Issues no GitHub | 122 no repositório (117 abertas, 5 fechadas); **6 fatias** `WYDOPS-F0`–`F5` + `OPS-04` (#198): **7 issues** com `area/wyd-ops` | `gh issue list --state all`, 2026-11-29; composição em `docs/github-mapping.md` §7; board com 121 itens e a #230 fora |

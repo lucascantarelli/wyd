@@ -25,6 +25,7 @@
 | saber a ordem de execução e o gate de cada fase | §4 |
 | saber o que este plano não decide | §5 |
 | saber o que fazer em seguida, por ganho ÷ esforço | §6 |
+| saber a ordem de execução, os bloqueios e o mapa da captura | [`wyd-ops/docs/planos/planejamento-do-projeto.md`](wyd-ops/docs/planos/planejamento-do-projeto.md) |
 | saber quem decide o quê, o que já pode ser ligado e em que ordem | §7 |
 | saber onde cada artefato mora e qual sistema é dono dele | §8 |
 
