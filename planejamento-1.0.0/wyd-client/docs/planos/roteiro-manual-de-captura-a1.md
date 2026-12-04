@@ -157,7 +157,8 @@ Na pasta da sessão, fora do repositório:
 
 Para o repositório e para o golden, só segue o frame **anonimizado** e a ficha resumida, conforme
 `como-capturar.md` §6 e D5. QA designado refaz a leitura a partir do bruto e assina; quem capturou não
-assina a própria captura.
+assina a própria captura. O modelo copiável de `segunda-leitura.md` e o checklist de evidências do QA
+estão em [`pacote-de-decisao-captura-a1.md`](../specs/pacote-de-decisao-captura-a1.md) §4.8 e §4.9.
 
 ## 10. Falhas comuns
 

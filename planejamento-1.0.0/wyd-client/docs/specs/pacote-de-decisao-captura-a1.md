@@ -283,6 +283,191 @@ vivo para "combinar" o resultado. Ele:
 Discordância ou dúvida mantém a captura **inconclusiva**. Não se "corrige" a ficha para fazer a
 segunda leitura concordar; repete-se a captura com uma sessão nova.
 
+### 4.8 Modelo copiável de `segunda-leitura.md`
+
+O bloco abaixo é o conteúdo mínimo do parecer do QA. Copie-o para a pasta da sessão, fora do
+repositório, com o nome `segunda-leitura.md`; não altere o `.wydcap` nem os arquivos de `originais/`.
+Na `ficha.md`, o QA só preenche o bloco de segunda leitura, sem reescrever os campos gerados pelo
+operador. Nenhum campo está preenchido: a captura não foi executada.
+
+````markdown
+# Segunda leitura — captura A1
+
+> Parecer do QA designado. O arquivo fica na pasta da sessão, fora do repositório.
+> A leitura usa uma cópia de trabalho: bruto e originais somente leitura; o QA só preenche o bloco de
+> segunda leitura da ficha.
+
+## 1. Identificação
+
+| Campo | Valor |
+|---|---|
+| Sessão (`session_id`) | `<session_id>` |
+| Cenário | `A1` |
+| Data e hora da captura (UTC) | `<AAAA-MM-DDTHH:MM:SSZ>` |
+| Operador que capturou | `<nome do operador>` |
+| QA que faz a segunda leitura | `<nome do QA>` |
+| QA é diferente do operador? | `sim` |
+| Build | `7662` |
+| `WYD.exe` SHA-256 (ficha, antes) | `<64 hex>` |
+| `WYD.exe` SHA-256 (ficha, depois) | `<64 hex>` |
+| `client_changed` | `false` |
+| Cópia de trabalho (bruto/originais somente leitura) | `<caminho fora do repositório>` |
+
+## 2. Hashes conferidos
+
+| Evidência | SHA-256 medido pelo QA | Hash declarado | Confere? |
+|---|---|---|---|
+| `capture.wydcap` | `<64 hex>` | `capture.sha256`: `<64 hex>` | `sim` |
+| `originais/serverlist.bin` (backup) | `<64 hex>` | `originais/sha256.txt`: `<64 hex>` | `sim` |
+| `originais/sn.bin` (backup) | `<64 hex>` | `originais/sha256.txt`: `<64 hex>` | `sim` |
+| `WYD.exe` (se acessível) | `<64 hex ou não auditável>` | `ficha.md` (antes/depois): `<64 hex antes> / <64 hex depois>` | `sim / não auditável` |
+
+## 3. `verify` e marcas
+
+| Item | Valor observado |
+|---|---|
+| `complete` | `true` |
+| `reason` | `<motivo registrado no END>` |
+| `records` | `<n>` |
+| `c2s` | `<n>` |
+| `s2c` | `<n>` |
+| `marks` | `capture_start, client_connected, peer_connected, handshake_end, capture_stop` |
+| `timeout` / `error` / `E_SECURITY` | `ausente` |
+| Saída de `verify` | exit `0` |
+
+## 4. O que o QA refez
+
+- [ ] Recomputou o SHA-256 do `capture.wydcap` e comparou com `capture.sha256`.
+- [ ] Executou `verify` na cópia e confirmou `complete=true`, `c2s>0`, `s2c>0` e as marcas acima.
+- [ ] Conferiu `events.jsonl` (`ready`, `marked`, `closed`) e a ordem das marcas.
+- [ ] Comparou `ficha.md` com build, operador, peer, escuta `127.0.0.1:8281`, bruto e restauração.
+- [ ] Conferiu os backups `originais/serverlist.bin` e `originais/sn.bin` contra `originais/sha256.txt`
+      e a linha `restored=` da ficha; se o cliente estiver acessível, conferiu também os arquivos atuais.
+- [ ] Assistiu ao vídeo/screenshot e registrou o estado visível no `handshake_end`, sem completar o que
+      não aparece.
+- [ ] Registrou abaixo o que foi medido e o que **não** foi medido.
+
+## 5. Divergências e limites
+
+| Item | Declarado na ficha | Medido pelo QA | Efeito |
+|---|---|---|---|
+| `<item>` | `<valor>` | `<valor>` | `<nenhum / inconclusivo / discorda>` |
+
+Se não houver divergência, escreva `nenhuma` e explique o que foi conferido.
+
+O que **não** foi medido (liste sem inferir):
+
+- `<item>`: `<por que não foi possível medir>`
+- `<item>`: `<...>`
+
+## 6. Veredito
+
+- [ ] **concorda** — a captura e a ficha são coerentes e a evidência está íntegra.
+- [ ] **discorda** — há divergência reproduzível; a captura não vira golden.
+- [ ] **inconclusivo** — falta artefato, leitura ambígua ou impossibilidade de conferir.
+
+Justificativa objetiva:
+
+```text
+<o que sustenta o veredito, em uma ou duas frases; não escrever conclusão de protocolo>
+```
+
+Consequência: `LPRT-03` continua aberta até o golden anonimizado ser aceito no catálogo. O veredito
+**concorda** é pré-condição para o golden, não fecha a lacuna sozinho.
+
+## 7. Independência e assinatura
+
+Declaro que não participei da captura, não combinei o resultado com o operador e trabalhei sobre a
+cópia indicada acima, com bruto e originais somente leitura.
+
+| Campo | Valor |
+|---|---|
+| Nome completo do QA | `<nome>` |
+| Papel | QA designado (não operador) |
+| Data e hora da assinatura (UTC) | `<AAAA-MM-DDTHH:MM:SSZ>` |
+| Assinatura nominal | `__________________________` |
+
+A assinatura é nominal, com nome, papel e data; o projeto não usa assinatura criptográfica neste
+artefato. Depois de assinar, calcule o SHA-256 deste arquivo e registre-o na ficha, no campo da
+segunda leitura, fora do próprio parecer.
+````
+
+### 4.9 Checklist de evidências da A1 — QA
+
+O checklist é executado **depois** de a captura terminar e **antes** de qualquer golden. Se um item
+falhar, o parecer é `discorda` ou `inconclusivo`; não se corrige a ficha para acompanhar o resultado.
+
+#### A. Pré-condições
+
+- [ ] O QA é uma pessoa diferente do operador e não assistiu à captura ao vivo para combinar o
+      resultado (`LCLI-03`/`LPRT-10`).
+- [ ] A sessão foi copiada para uma pasta de trabalho; bruto e originais são somente leitura; o QA só
+      grava `segunda-leitura.md` e o bloco de segunda leitura da ficha.
+- [ ] Existem `ficha.md`, `capture.wydcap`, `capture.sha256`, `events.jsonl`, `cli-state.json`,
+      `originais/sha256.txt`, `verify.txt`, screenshot e vídeo. Se `verify.txt` faltar, o QA executa
+      `verify` na cópia e anexa a saída ao parecer, sem alterar o bruto.
+- [ ] A ficha identifica a build 7662 e o hash do `WYD.exe` é o mesmo antes e depois;
+      `client_changed=false`. Se o executável estiver acessível, o QA recomputa o hash; se não, registra
+      a conferência documental e a fonte do hash-alvo (`registro-do-cliente.md`/`LPRT-09`).
+- [ ] O `ready` registrado aponta para `127.0.0.1:8281`; o `cli-state.json` registra o peer local e,
+      quando o `start` o iniciou, `peer_spawned`/`peer_pid`. Se o peer foi passado por override, o QA
+      confirma que o endereço é loopback e que ele foi iniciado fora da sessão.
+
+#### B. Integridade dos arquivos
+
+- [ ] O SHA-256 de `capture.wydcap` é igual ao conteúdo de `capture.sha256`.
+- [ ] Os SHA-256 dos backups `originais/serverlist.bin` e `originais/sn.bin` são iguais aos de
+      `originais/sha256.txt`, e a ficha registra `restored=` com os mesmos valores. Se o cliente estiver
+      acessível, os arquivos atuais também foram conferidos.
+- [ ] O SHA-256 de `WYD.exe` (antes e depois) é igual ao da ficha e não mudou durante a sessão. Se o
+      executável não estiver na cópia, registre a conferência documental e a fonte do alvo; não invente
+      um recálculo.
+- [ ] `events.jsonl` contém `ready`, `marked` e `closed`, e a ordem é compatível com `ficha.md`.
+- [ ] `verify.txt` é a saída literal de `verify`, não uma reconstrução manual.
+- [ ] O hash de `segunda-leitura.md` foi calculado **depois** da assinatura e registrado na ficha, no
+      campo da segunda leitura.
+
+#### C. Captura completa
+
+- [ ] `complete=true` no `END` e na saída de `verify`.
+- [ ] `c2s>0` e `s2c>0`; os valores batem com `ficha.md`.
+- [ ] `records>0`; `seq` e offsets foram validados pelo `verify` (CRC, `END` e `sha256_prefix`).
+- [ ] As marcas contêm `capture_start`, `client_connected`, `peer_connected`, `handshake_end` e
+      `capture_stop`, nesta ordem relativa.
+- [ ] Não há `timeout`, `error` nem `E_SECURITY` não tratado que invalide a sessão.
+- [ ] `verify` retornou exit `0` na cópia somente leitura.
+
+#### D. Coerência com a ficha e a tela
+
+- [ ] Sessão, cenário `A1`, operador, build, peer e escuta conferem com `ficha.md`.
+- [ ] `records`, `c2s`, `s2c`, `reason` e marcas conferem com a ficha.
+- [ ] A restauração automática está registrada e os originais voltaram; o cliente não ficou no loopback.
+- [ ] O vídeo/screenshot mostra o fim do handshake no mesmo intervalo do `handshake_end`.
+- [ ] O que não aparece na tela ou no bruto foi registrado como **não medido**, sem inferência.
+
+#### E. Veredito e assinatura
+
+- [ ] O veredito é exatamente `concorda`, `discorda` ou `inconclusivo`; não existe “concorda com
+      ressalva” que vire golden.
+- [ ] `concorda` só foi marcado com todos os itens de A–D verdes; qualquer falha levou a `discorda` ou
+      `inconclusivo`.
+- [ ] A justificativa descreve o que foi refeito e as divergências, sem afirmar byte ou conclusão de
+      protocolo que o QA não conseguiu provar.
+- [ ] Nome do QA, papel, data UTC e assinatura nominal estão preenchidos; quem capturou não assinou.
+- [ ] O SHA-256 do parecer assinado foi registrado na ficha, no campo da segunda leitura.
+- [ ] Nenhum golden, ID `G-<familia>-<nn>` ou frame anonimizado foi criado antes do veredito.
+
+#### F. Reprovação imediata
+
+O QA para e registra o motivo, sem tentar “consertar” a captura, se:
+
+- o hash do bruto não confere com `capture.sha256`;
+- falta `handshake_end`, um dos sentidos está vazio ou `complete=false`;
+- o cliente mudou de hash ou a restauração não voltou aos originais;
+- o operador e o QA são a mesma pessoa;
+- o bruto ou a ficha contém credencial, dado de terceiro ou conteúdo de produção;
+- o parecer precisaria de um byte que não está no bruto ou na tela.
+
 ## 5. O que cada resposta do titular destrava
 
 | Resposta | Captura A1 | Distribuição | Efeito nos bloqueios |
