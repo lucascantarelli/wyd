@@ -23,6 +23,10 @@ path = "src/bin/ecap.rs"
 name = "wyd-peer-a1"
 path = "src/bin/peer-a1.rs"
 
+[features]
+# Só o alvo `login_do_binario` exige PostgreSQL; nos jobs sem banco ele compila vazio.
+pg = []
+
 [dependencies]
 wyd-net = { path = "../wyd-net", version = "0.0.0" }
 wyd-protocol = { path = "../wyd-protocol", version = "0.0.0" }
@@ -31,6 +35,8 @@ argon2 = "0.5.3"
 # `getrandom` habilita `OsRng` para o sal do hash gerado por `--hash-senha`.
 password-hash = { version = "0.5", features = ["getrandom"] }
 tokio = { version = "1", features = ["rt-multi-thread", "macros", "net", "io-util", "sync", "time", "signal"] }
+# Fonte de contas do login: `game.account` no PostgreSQL, mesma DSN e mesmo cliente do `wyd-db`.
+sqlx = { version = "0.9.1", default-features = false, features = ["runtime-tokio", "tls-rustls", "postgres"] }
 
 [lints.rust]
 unsafe_code = "forbid"

@@ -142,6 +142,28 @@ pub(crate) fn responder_recusa(stream: &mut TcpStream, key_word: u8) -> Result<(
     )
 }
 
+/// `_MSG_AccountSecure` header-only (`0x0FDE`): PIN aceito.
+pub(crate) fn responder_pin(stream: &mut TcpStream, key_word: u8) -> Result<(), Erro> {
+    responder(
+        stream,
+        key_word,
+        Opcode::AccountSecure,
+        ID_RESPOSTA_SIMPLES,
+        &[],
+    )
+}
+
+/// `_MSG_AccountSecureFail` header-only (`0x0FDF`): PIN recusado (o cliente desenha a recusa).
+pub(crate) fn responder_pin_falha(stream: &mut TcpStream, key_word: u8) -> Result<(), Erro> {
+    responder(
+        stream,
+        key_word,
+        Opcode::AccountSecureFail,
+        ID_RESPOSTA_SIMPLES,
+        &[],
+    )
+}
+
 /// `_MSG_CNFAccountLogin` com o corpo de 1996 B.
 pub(crate) fn responder_cnf(
     stream: &mut TcpStream,

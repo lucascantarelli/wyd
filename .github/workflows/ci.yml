@@ -462,6 +462,17 @@ jobs:
             serie: false
             usuario: postgres
             url: postgres://postgres:test@127.0.0.1:5432/wyd
+          # Login CPSock do binário real contra `game.account` (série aplicada + conta semeada
+          # pelo próprio `--seed-conta`). O crate lê `WYD_SERVER_TEST_DSN`, por isso o `env` no
+          # passo; sem a feature `pg` o alvo compila vazio nos jobs sem banco.
+          - mode: login
+            crate: wyd-server
+            alvo: login_do_binario
+            features: pg
+            papeis: migrator
+            serie: true
+            usuario: postgres
+            url: postgres://postgres:test@127.0.0.1:5432/wyd
           - mode: admin
             crate: wyd-admin
             alvo: integracao_pg
@@ -537,6 +548,8 @@ jobs:
         with:
           crate: ${{ matrix.crate }}
       - uses: ./.github/actions/testes-pg
+        env:
+          WYD_SERVER_TEST_DSN: ${{ matrix.url }}
         with:
           crate: ${{ matrix.crate }}
           alvo: ${{ matrix.alvo }}

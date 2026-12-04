@@ -7,12 +7,16 @@
 //!
 //! O login CPSock da etapa 0 do `EPROD` sobe no bind `WYD_SERVER_CPSOCK_BIND`
 //! (padrão `127.0.0.1:8281`, a porta que o cliente 7662 disca) e autentica contra
-//! `WYD_SERVER_ACCOUNTS` (arquivo `login:hash-argon2id`; padrão
-//! `crates/wyd-server/contas.dev`, relativo à raiz do repositório).
-//! `--hash-senha <senha>` imprime o hash para esse arquivo e encerra.
+//! `game.account` no PostgreSQL, pela DSN de `WYD_SERVER_DSN`. **Não há fonte
+//! alternativa**: sem DSN, ou com banco inacessível, o login não é publicado
+//! (recusar todo mundo com uma lista vazia esconderia o defeito).
+//!
+//! `--hash-senha <senha>` imprime um hash `argon2id` e encerra.
+//! `--seed-conta` cria/rotaciona a conta de desenvolvimento a partir de
+//! `WYD_SEED_EMAIL`, `WYD_SEED_SENHA` (portal), `WYD_SEED_LOGIN`, `WYD_SEED_SENHA_JOGO`
+//! e `WYD_SEED_PIN` (opcional) — mesmo padrão de ambiente do seed do legado.
 
 use std::env;
-use std::path::PathBuf;
 use std::process::ExitCode;
 use std::sync::Arc;
 
@@ -49,24 +53,65 @@ fn main() -> ExitCode {
             }
         };
     }
+    let pedido_de_seed = env::args().any(|argumento| argumento == "--seed-conta");
+    let dsn = env::var("WYD_SERVER_DSN")
+        .ok()
+        .filter(|dsn| !dsn.trim().is_empty());
+    if dsn.is_none() && pedido_de_seed {
+        eprintln!("event=fatal motivo=dsn WYD_SERVER_DSN ausente; seed nao executado");
+        return ExitCode::FAILURE;
+    }
+    // Sem banco o processo continua de pé (sondas e controle), mas **não publica login**: a fonte
+    // é única e uma lista vazia esconderia o defeito.
+    let fonte = match dsn.as_deref().map(Contas::conectar) {
+        Some(Ok(fonte)) => Some(Arc::new(fonte)),
+        Some(Err(erro)) => {
+            eprintln!("event=fatal motivo=banco erro={erro}; login nao publicado");
+            None
+        }
+        None => {
+            eprintln!(
+                "event=fatal motivo=dsn WYD_SERVER_DSN ausente; login nao publicado (fonte unica: game.account)"
+            );
+            None
+        }
+    };
+    if pedido_de_seed {
+        let dados = match wyd_server::login::contas::DadosDev::do_ambiente() {
+            Ok(dados) => dados,
+            Err(erro) => {
+                eprintln!("event=fatal motivo=seed_config erro={erro}");
+                return ExitCode::FAILURE;
+            }
+        };
+        let Some(fonte) = fonte.as_ref() else {
+            eprintln!("event=fatal motivo=banco sem conexao; seed nao executado");
+            return ExitCode::FAILURE;
+        };
+        return match fonte.semear_dev(&dados) {
+            Ok(()) => {
+                println!(
+                    "event=seed result=ok login={} pin={}",
+                    dados.login,
+                    dados.pin.is_some()
+                );
+                ExitCode::SUCCESS
+            }
+            Err(erro) => {
+                eprintln!("event=fatal motivo=seed erro={erro}");
+                ExitCode::FAILURE
+            }
+        };
+    }
     let cpsock =
         env::var("WYD_SERVER_CPSOCK_BIND").unwrap_or_else(|_| String::from("127.0.0.1:8281"));
-    let contas = env::var("WYD_SERVER_ACCOUNTS")
-        .unwrap_or_else(|_| String::from("crates/wyd-server/contas.dev"));
-    match Contas::de_arquivo(&PathBuf::from(&contas)) {
-        Ok(fonte) => {
-            let fonte = Arc::new(fonte);
-            let bind = cpsock.clone();
-            std::thread::spawn(move || {
-                if let Err(erro) = wyd_server::login::servir(&bind, fonte) {
-                    eprintln!("event=fatal motivo=bind-login endereco={bind} erro={erro}");
-                }
-            });
-        }
-        // Sem fonte de contas o login não sobe: recusar todo mundo seria pior que o erro claro.
-        Err(erro) => {
-            eprintln!("event=fatal motivo=contas arquivo={contas} erro={erro}; login nao publicado")
-        }
+    if let Some(fonte) = fonte {
+        let bind = cpsock.clone();
+        std::thread::spawn(move || {
+            if let Err(erro) = wyd_server::login::servir(&bind, fonte) {
+                eprintln!("event=fatal motivo=bind-login endereco={bind} erro={erro}");
+            }
+        });
     }
     let metrics_endereco =
         env::var("WYD_SERVER_METRICS_BIND").unwrap_or_else(|_| String::from("127.0.0.1:9898"));
@@ -122,7 +167,7 @@ fn main() -> ExitCode {
         }
     });
     println!(
-        "event=start modo=eprod-passo0 group={} channel={} bind={endereco} metrics={metrics_endereco} login={cpsock} contas={contas}",
+        "event=start modo=eprod-passo0 group={} channel={} bind={endereco} metrics={metrics_endereco} login={cpsock} fonte=game.account",
         canal.group_id(),
         canal.channel()
     );

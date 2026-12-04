@@ -40,12 +40,13 @@ use std::net::{TcpListener, TcpStream};
 use std::sync::Arc;
 use std::time::{Duration, Instant};
 
-use wyd_protocol::payload::auth::AccountLogin;
+use wyd_protocol::payload::auth::{AccountLogin, AccountSecure};
 use wyd_protocol::payload::WirePayload;
 use wyd_protocol::wire::frame::INITCODE;
+use wyd_protocol::wire::opcode::Opcode;
 use wyd_protocol::PROTOCOL_VERSION;
 
-use contas::Contas;
+use contas::{Conta, Contas};
 
 /// Prazo do handshake: conexão muda não segura thread.
 pub const PRAZO_HANDSHAKE: Duration = Duration::from_secs(10);
@@ -103,6 +104,8 @@ pub enum Desfecho {
     Aceita {
         /// Login normalizado da conta.
         login: String,
+        /// O PIN foi conferido nesta sessão.
+        pin: bool,
     },
     /// Credencial recusada: `_MSG_AlreadyPlaying` enviado e conexão mantida na janela de erro.
     Recusada {
@@ -122,10 +125,7 @@ pub fn servir(bind: &str, contas: Arc<Contas>) -> Result<(), Erro> {
     log(
         "info",
         "login",
-        &format!(
-            "result=listening bind={bind} contas={} versao={PROTOCOL_VERSION}",
-            contas.len()
-        ),
+        &format!("result=listening bind={bind} fonte=game.account versao={PROTOCOL_VERSION}"),
     );
     for conexao in listener.incoming() {
         match conexao {
@@ -181,11 +181,26 @@ pub fn atender(mut stream: TcpStream, contas: &Contas) -> Result<Desfecho, Erro>
         Ok(registro) => {
             let corpo = wire::corpo_cnf(&registro.login);
             wire::responder_cnf(&mut stream, pedido.key_word, &corpo)?;
-            let desfecho = Desfecho::Aceita {
-                login: registro.login.clone(),
-            };
+            contas.marcar_login(&registro.login);
+            log(
+                "info",
+                "login",
+                &format!(
+                    "result=aceito account={} pin={}",
+                    registro.login,
+                    if registro.pin_hash.is_some() {
+                        "exigido"
+                    } else {
+                        "ausente"
+                    }
+                ),
+            );
+            let pin_ok = exigir_pin(&mut stream, contas, &registro)?;
             manter_sessao(stream);
-            Ok(desfecho)
+            Ok(Desfecho::Aceita {
+                login: registro.login.clone(),
+                pin: pin_ok,
+            })
         }
         Err(recusa) => {
             wire::responder_recusa(&mut stream, pedido.key_word)?;
@@ -194,6 +209,66 @@ pub fn atender(mut stream: TcpStream, contas: &Contas) -> Result<Desfecho, Erro>
                 login: conta,
                 motivo: recusa.como_str(),
             })
+        }
+    }
+}
+
+/// Depois do `CNF`, a conta com PIN espera `_MSG_AccountSecure` antes de qualquer pacote de
+/// personagem.
+///
+/// Aceita devolve `true`; recusa manda `_MSG_AccountSecureFail` (o cliente desenha a mensagem) e
+/// encerra. Conta sem PIN segue direto: o cliente 7662 vai para a seleção sem segunda senha.
+/// Pacote de personagem antes do PIN é recusado quando a conta exige PIN (nunca aceito em
+/// silêncio).
+fn exigir_pin(stream: &mut TcpStream, contas: &Contas, conta: &Conta) -> Result<bool, Erro> {
+    if conta.pin_hash.is_none() {
+        return Ok(false);
+    }
+    stream.set_read_timeout(Some(PRAZO_HANDSHAKE))?;
+    loop {
+        let pedido = wire::ler_frame(stream)?;
+        match pedido.opcode {
+            Some(Opcode::AccountSecure) => {
+                let seguro = AccountSecure::decode_checked(&pedido.pacote)
+                    .map_err(|erro| Erro::Frame(format!("AccountSecure: {erro}")))?;
+                if seguro.change_numeric == 0 {
+                    return match contas.conferir_pin(conta, &seguro.numeric_token) {
+                        Ok(()) => {
+                            wire::responder_pin(stream, pedido.key_word)?;
+                            log("info", "login", "result=pin_ok");
+                            Ok(true)
+                        }
+                        Err(falha) => {
+                            wire::responder_pin_falha(stream, pedido.key_word)?;
+                            log(
+                                "info",
+                                "login",
+                                &format!(
+                                    "result=recusado account={} reason={}",
+                                    conta.login,
+                                    falha.como_str()
+                                ),
+                            );
+                            Ok(false)
+                        }
+                    };
+                }
+                // Troca de PIN (change_numeric 1/2) ainda não é servida nesta etapa.
+                wire::responder_pin_falha(stream, pedido.key_word)?;
+                return Ok(false);
+            }
+            Some(Opcode::CharacterLogin | Opcode::CreateCharacter | Opcode::DeleteCharacter) => {
+                wire::responder_pin_falha(stream, pedido.key_word)?;
+                log(
+                    "info",
+                    "login",
+                    &format!("result=recusado account={} reason=pin_ausente", conta.login),
+                );
+                return Ok(false);
+            }
+            _ => {
+                log("info", "login", "result=tolerado camada=pin");
+            }
         }
     }
 }
@@ -245,7 +320,9 @@ fn manter_sessao(mut stream: TcpStream) {
 
 fn resumo(desfecho: &Desfecho) -> String {
     match desfecho {
-        Desfecho::Aceita { login } => format!("result=aceito account={login}"),
+        Desfecho::Aceita { login, pin } => {
+            format!("result=aceito account={login} pin_conferido={pin}")
+        }
         // O texto que o jogador vê é do cliente (registro do `strdef.bin`), não do servidor: o log
         // registra qual é, para não parecer que a frase veio daqui.
         Desfecho::Recusada { login, motivo } => format!(
@@ -258,145 +335,4 @@ fn resumo(desfecho: &Desfecho) -> String {
 /// Log estruturado de uma linha, mesmo formato do resto do processo.
 fn log(nivel: &str, evento: &str, campos: &str) {
     println!("level={nivel} event={evento} {campos}");
-}
-
-#[cfg(test)]
-mod testes {
-    use super::*;
-    use std::io::Write;
-    use std::net::TcpListener;
-
-    use wyd_protocol::codec::keyword::encode_in_place;
-    use wyd_protocol::wire::header::{Header, HEADER_SIZE};
-
-    fn contas_de_teste() -> Arc<Contas> {
-        let hash = contas::hash_de_senha("teste1234").expect("hash");
-        Arc::new(Contas::de_texto(&format!("teste01:{hash}\n")).expect("fonte"))
-    }
-
-    /// Frame de `_MSG_AccountLogin` como o cliente manda: ofuscado com a `KeyWord` 0.
-    fn frame_login(conta: &str, senha: &str) -> Vec<u8> {
-        let mut nome = [0u8; 16];
-        let n = conta.len().min(16);
-        nome[..n].copy_from_slice(&conta.as_bytes()[..n]);
-        let mut senha_bytes = [0u8; 12];
-        let s = senha.len().min(12);
-        senha_bytes[..s].copy_from_slice(&senha.as_bytes()[..s]);
-        let login = AccountLogin {
-            account_password: senha_bytes,
-            account_name: nome,
-            zero: [0u8; 52],
-            client_version: i32::from(PROTOCOL_VERSION),
-            db_need_save: 1,
-            adapter_name: [0; 4],
-        };
-        let mut frame = vec![0u8; AccountLogin::WIRE_LEN];
-        login.encode_into(&mut frame).expect("corpo");
-        let cabecalho = Header {
-            size: AccountLogin::WIRE_LEN as u16,
-            key_word: 0,
-            checksum: 0,
-            message_type: AccountLogin::OPCODE.wire(),
-            id: 1,
-            client_tick: 0,
-        };
-        cabecalho.encode(&mut frame).expect("cabeçalho");
-        encode_in_place(&mut frame, 0).expect("ofuscação");
-        frame
-    }
-
-    /// Sobe o listener numa porta efêmera e devolve o endereço.
-    fn subir(contas: Arc<Contas>) -> String {
-        let sonda = TcpListener::bind("127.0.0.1:0").expect("porta");
-        let endereco = sonda.local_addr().expect("endereço");
-        drop(sonda);
-        let bind = endereco.to_string();
-        let alvo = bind.clone();
-        std::thread::spawn(move || {
-            let _ = servir(&alvo, contas);
-        });
-        // Espera o bind: o front do listener já está aceitando quando a porta abre.
-        let inicio = Instant::now();
-        while TcpStream::connect(&bind).is_err() {
-            assert!(
-                inicio.elapsed() < Duration::from_secs(5),
-                "listener não subiu"
-            );
-            std::thread::sleep(Duration::from_millis(20));
-        }
-        bind
-    }
-
-    /// Manda INITCODE + frame e lê a resposta já desofuscada.
-    fn trocar(bind: &str, frame: Vec<u8>) -> (u8, u16, Vec<u8>) {
-        let mut stream = TcpStream::connect(bind).expect("conecta");
-        stream
-            .set_read_timeout(Some(Duration::from_secs(5)))
-            .expect("timeout");
-        stream.write_all(&INITCODE.to_le_bytes()).expect("initcode");
-        stream.write_all(&frame).expect("login");
-        let mut head = [0u8; HEADER_SIZE];
-        stream.read_exact(&mut head).expect("cabeçalho da resposta");
-        let size = usize::from(u16::from_le_bytes([head[0], head[1]]));
-        let mut pacote = vec![0u8; size];
-        pacote[..HEADER_SIZE].copy_from_slice(&head);
-        if size > HEADER_SIZE {
-            stream
-                .read_exact(&mut pacote[HEADER_SIZE..])
-                .expect("corpo da resposta");
-        }
-        wyd_protocol::codec::keyword::decode_in_place(&mut pacote).expect("desofusca");
-        (
-            pacote[2],
-            u16::from_le_bytes([pacote[4], pacote[5]]),
-            pacote,
-        )
-    }
-
-    #[test]
-    fn senha_errada_recebe_already_playing_header_only() {
-        let bind = subir(contas_de_teste());
-        let (_, opcode, pacote) = trocar(&bind, frame_login("teste01", "errada1234"));
-        assert_eq!(
-            opcode,
-            wyd_protocol::wire::opcode::Opcode::AlreadyPlaying.wire()
-        );
-        assert_eq!(opcode, 0x011c);
-        assert_eq!(pacote.len(), HEADER_SIZE, "header-only, 12 B");
-    }
-
-    #[test]
-    fn conta_inexistente_recebe_already_playing_header_only() {
-        let bind = subir(contas_de_teste());
-        let (_, opcode, pacote) = trocar(&bind, frame_login("naoexiste", "teste1234"));
-        assert_eq!(opcode, 0x011c);
-        assert_eq!(pacote.len(), HEADER_SIZE);
-    }
-
-    #[test]
-    fn credencial_certa_recebe_cnf_com_o_corpo_medido() {
-        let bind = subir(contas_de_teste());
-        let (_, opcode, pacote) = trocar(&bind, frame_login("teste01", "teste1234"));
-        assert_eq!(
-            opcode,
-            wyd_protocol::wire::opcode::Opcode::CNFAccountLogin.wire()
-        );
-        assert_eq!(opcode, 0x010a);
-        assert_eq!(pacote.len(), HEADER_SIZE + wire::CORPO_CNF);
-        assert_eq!(u16::from_le_bytes([pacote[6], pacote[7]]), wire::ID_SELCHAR);
-        assert_eq!(&pacote[HEADER_SIZE + 1888..HEADER_SIZE + 1895], b"teste01");
-    }
-
-    #[test]
-    fn initcode_errado_fecha_sem_resposta() {
-        let bind = subir(contas_de_teste());
-        let mut stream = TcpStream::connect(&bind).expect("conecta");
-        stream
-            .set_read_timeout(Some(Duration::from_secs(5)))
-            .expect("timeout");
-        stream.write_all(&[0, 0, 0, 0]).expect("initcode errado");
-        let mut resposta = [0u8; 1];
-        let lidos = stream.read(&mut resposta).expect("leitura");
-        assert_eq!(lidos, 0, "socket fechado sem nenhum byte de resposta");
-    }
 }
