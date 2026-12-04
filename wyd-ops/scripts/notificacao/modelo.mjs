@@ -39,6 +39,7 @@ export const DOMINIOS = [
       "fmt /",
       "clippy+unit /",
       "esqueleto /",
+      "cli /",
       "testes /",
       "stable /",
       "bots /",

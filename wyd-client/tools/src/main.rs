@@ -786,11 +786,12 @@ mod testes {
     fn exige_caminho_de_sessao() {
         let args = vec!["wyd-captura".to_string(), "stop".to_string()];
         assert!(dir_sessao(&args).is_err());
+        let sessao = std::env::temp_dir().join("wyd-captura-sessao").join("s1");
         let args = vec![
             "wyd-captura".to_string(),
             "stop".to_string(),
             "--session-dir".to_string(),
-            r"C:\cap\s1".to_string(),
+            sessao.display().to_string(),
         ];
         let dir = dir_sessao(&args).unwrap();
         assert!(dir.ends_with("s1"));
