@@ -10,6 +10,7 @@ use std::fs;
 use std::path::{Path, PathBuf};
 
 use wyd_launcher::manifest::Manifest;
+use wyd_launcher::patch::{aplicar, FonteDeDiretorio};
 use wyd_launcher::verify;
 
 fn raiz_do_repositorio() -> PathBuf {
@@ -32,6 +33,55 @@ fn manifesto_do_patch_e_valido() {
     assert_eq!(manifesto.version, "1.0.0");
     assert_eq!(manifesto.channel, "stable");
     assert_eq!(manifesto.files.len(), 3);
+}
+
+#[test]
+fn patch_do_1_0_0_aplica_na_copia_sem_quebrar_o_cliente() {
+    // `WYDCLI-F1`: o DoD pede "patch aplica sem quebrar cliente". A árvore do cliente é
+    // ignorada pelo git, então o teste é condicional: onde ela não existe, a aplicação é
+    // medida só pela conferência sintética de `patch.rs`.
+    let arvore = arvore_do_cliente();
+    if !arvore.is_dir() {
+        eprintln!("wyd-client/files ausente: aplicação do patch real não medida nesta máquina");
+        return;
+    }
+
+    let texto = fs::read_to_string(manifesto_do_patch()).expect("ler manifesto do patch");
+    let manifesto = Manifest::from_json(&texto).expect("manifesto do patch válido");
+
+    let destino = std::env::temp_dir().join(format!("wyd-patch-1.0.0-{}", std::process::id()));
+    let _ = fs::remove_dir_all(&destino);
+    fs::create_dir_all(&destino).expect("criar destino temporário");
+
+    let mut fonte = FonteDeDiretorio::new(arvore.clone());
+    let aplicado = aplicar(&manifesto, &mut fonte, &destino).expect("aplicar patch real");
+    assert_eq!(aplicado.caminhos.len(), manifesto.files.len());
+    assert!(!aplicado.is_empty());
+
+    // O arquivo aplicado tem de ser byte a byte o que o manifesto declara: nenhum truncamento,
+    // nenhum `.wyd-bak` sobrando na raiz do cliente.
+    for arquivo in &manifesto.files {
+        let escrito = fs::read(destino.join(&arquivo.path)).expect("ler arquivo aplicado");
+        let original = fs::read(arvore.join(&arquivo.path)).expect("ler arquivo do cliente");
+        assert_eq!(escrito, original, "conteúdo divergente em {}", arquivo.path);
+        assert_eq!(escrito.len() as u64, arquivo.size);
+        assert!(
+            !destino.join(format!("{}.wyd-bak", arquivo.path)).exists(),
+            "backup sobrando para {}",
+            arquivo.path
+        );
+    }
+
+    // A conferência do consumidor (o launcher) também precisa aceitar a árvore resultante.
+    let relatorio = verify(&manifesto, &destino).expect("verificar árvore aplicada");
+    assert!(
+        relatorio.is_ok(),
+        "divergências: {:?}",
+        relatorio.divergences
+    );
+    assert_eq!(relatorio.checked, manifesto.files.len());
+
+    let _ = fs::remove_dir_all(&destino);
 }
 
 #[test]

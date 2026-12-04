@@ -169,6 +169,109 @@ fn status(args: &[String]) -> Result<(), String> {
     Ok(())
 }
 
+/// Argumentos com que o `start` sobe o ECAP (spec §4.5): a identidade do cliente vai no
+/// cabeçalho e não há caminho que suba a captura sem ela.
+struct SessaoEcap<'a> {
+    ecap: &'a Path,
+    raiz: &'a str,
+    peer: &'a str,
+    cenario: &'a str,
+    sessao: &'a str,
+    listen: &'a str,
+    dir: &'a Path,
+    cliente: &'a str,
+    sha_antes: &'a str,
+    tamanho: u64,
+    operador: &'a str,
+}
+
+fn comando_do_ecap(s: &SessaoEcap<'_>) -> Command {
+    let mut cmd = Command::new(s.ecap);
+    cmd.arg("--capture-root")
+        .arg(s.raiz)
+        .arg("--peer")
+        .arg(s.peer)
+        .arg("--scenario")
+        .arg(s.cenario)
+        .arg("--session-id")
+        .arg(s.sessao)
+        .arg("--listen")
+        .arg(s.listen)
+        .arg("--control")
+        .arg("127.0.0.1:0")
+        .arg("--events")
+        .arg(s.dir.join("events.jsonl"))
+        .stdin(Stdio::null())
+        .stdout(Stdio::piped())
+        .stderr(Stdio::inherit());
+    cmd.arg("--client")
+        .arg(s.cliente)
+        .arg("--client-sha256")
+        .arg(s.sha_antes)
+        .arg("--client-size")
+        .arg(s.tamanho.to_string())
+        .arg("--operator")
+        .arg(s.operador);
+    cmd
+}
+
+/// Campos que o `cli-state.json` da sessão publica para os comandos seguintes lerem.
+struct EstadoDaSessao<'a> {
+    pid: u32,
+    listen: &'a str,
+    controle: &'a str,
+    captura: &'a str,
+    eventos: &'a str,
+    sessao: &'a str,
+    cliente: &'a str,
+    sha_antes: &'a str,
+    tamanho: u64,
+    peer: &'a str,
+    peer_pid: u32,
+    peer_spawned: bool,
+    operador: &'a str,
+    cenario: &'a str,
+    adaptador: &'a str,
+    preparo: Option<&'a adapters::Preparo>,
+}
+
+fn estado_da_sessao(e: &EstadoDaSessao<'_>) -> String {
+    let texto = |f: fn(&adapters::Preparo) -> String| e.preparo.map(f).unwrap_or_default();
+    format!(
+        concat!(
+            "{{\"pid\":{},\"listen\":\"{}\",\"control\":\"{}\",\"capture\":\"{}\",",
+            "\"events\":\"{}\",\"session_id\":\"{}\",\"client\":\"{}\",",
+            "\"client_sha256\":\"{}\",\"client_size\":{},\"peer\":\"{}\",",
+            "\"peer_pid\":{},\"peer_spawned\":{},",
+            "\"operator\":\"{}\",\"scenario\":\"{}\",\"adapter\":\"{}\",",
+            "\"client_dir\":\"{}\",\"backup\":\"{}\",",
+            "\"serverlist_sha256_antes\":\"{}\",\"serverlist_sha256_depois\":\"{}\",",
+            "\"sn_sha256_antes\":\"{}\",\"sn_sha256_depois\":\"{}\"}}"
+        ),
+        e.pid,
+        json_str(e.listen),
+        json_str(e.controle),
+        json_str(e.captura),
+        json_str(e.eventos),
+        json_str(e.sessao),
+        json_str(e.cliente),
+        json_str(e.sha_antes),
+        e.tamanho,
+        json_str(e.peer),
+        e.peer_pid,
+        e.peer_spawned,
+        json_str(e.operador),
+        json_str(e.cenario),
+        json_str(e.adaptador),
+        texto(|p| p.client_dir.display().to_string()),
+        texto(|p| p.backup_dir.display().to_string()),
+        texto(|p| p.serverlist_sha256_antes.clone()),
+        texto(|p| p.serverlist_sha256_depois.clone()),
+        texto(|p| p.sn_sha256_antes.clone()),
+        texto(|p| p.sn_sha256_depois.clone())
+    )
+}
+
 fn iniciar(args: &[String]) -> Result<(), String> {
     let raiz = flag(args, "--capture-root").ok_or("--capture-root é obrigatório")?;
     let sessao = flag(args, "--session-id").unwrap_or_else(|| "sessao".into());
@@ -219,32 +322,19 @@ fn iniciar(args: &[String]) -> Result<(), String> {
             endereco
         }
     };
-    let mut cmd = Command::new(&ecap);
-    cmd.arg("--capture-root")
-        .arg(&raiz)
-        .arg("--peer")
-        .arg(&peer)
-        .arg("--scenario")
-        .arg(&cenario)
-        .arg("--session-id")
-        .arg(&sessao)
-        .arg("--listen")
-        .arg(&listen)
-        .arg("--control")
-        .arg("127.0.0.1:0")
-        .arg("--events")
-        .arg(dir.join("events.jsonl"))
-        .stdin(Stdio::null())
-        .stdout(Stdio::piped())
-        .stderr(Stdio::inherit());
-    cmd.arg("--client")
-        .arg(&cliente)
-        .arg("--client-sha256")
-        .arg(&sha_antes)
-        .arg("--client-size")
-        .arg(tamanho.to_string())
-        .arg("--operator")
-        .arg(&operador);
+    let mut cmd = comando_do_ecap(&SessaoEcap {
+        ecap: Path::new(&ecap),
+        raiz: &raiz,
+        peer: &peer,
+        cenario: &cenario,
+        sessao: &sessao,
+        listen: &listen,
+        dir: &dir,
+        cliente: &cliente,
+        sha_antes: &sha_antes,
+        tamanho,
+        operador: &operador,
+    });
     let mut filho = match cmd.spawn() {
         Ok(f) => f,
         Err(e) => {
@@ -301,69 +391,24 @@ fn iniciar(args: &[String]) -> Result<(), String> {
         }
         None => None,
     };
-    let estado_json = format!(
-        concat!(
-            "{{\"pid\":{},\"listen\":\"{}\",\"control\":\"{}\",\"capture\":\"{}\",",
-            "\"events\":\"{}\",\"session_id\":\"{}\",\"client\":\"{}\",",
-            "\"client_sha256\":\"{}\",\"client_size\":{},\"peer\":\"{}\",",
-            "\"peer_pid\":{},\"peer_spawned\":{},",
-            "\"operator\":\"{}\",\"scenario\":\"{}\",\"adapter\":\"{}\",",
-            "\"client_dir\":\"{}\",\"backup\":\"{}\",",
-            "\"serverlist_sha256_antes\":\"{}\",\"serverlist_sha256_depois\":\"{}\",",
-            "\"sn_sha256_antes\":\"{}\",\"sn_sha256_depois\":\"{}\"}}"
-        ),
-        filho.id(),
-        json_str(&listen_efetivo),
-        json_str(&controle),
-        json_str(&captura),
-        json_str(&eventos),
-        json_str(&sessao),
-        json_str(&cliente),
-        json_str(&sha_antes),
+    let estado_json = estado_da_sessao(&EstadoDaSessao {
+        pid: filho.id(),
+        listen: &listen_efetivo,
+        controle: &controle,
+        captura: &captura,
+        eventos: &eventos,
+        sessao: &sessao,
+        cliente: &cliente,
+        sha_antes: &sha_antes,
         tamanho,
-        json_str(&peer),
-        peer_filho.as_ref().map(|p| p.id()).unwrap_or(0),
-        peer_filho.is_some(),
-        json_str(&operador),
-        json_str(&cenario),
-        json_str(adaptador.as_deref().unwrap_or("")),
-        json_str(
-            &preparo
-                .as_ref()
-                .map(|p| p.client_dir.display().to_string())
-                .unwrap_or_default()
-        ),
-        json_str(
-            &preparo
-                .as_ref()
-                .map(|p| p.backup_dir.display().to_string())
-                .unwrap_or_default()
-        ),
-        json_str(
-            &preparo
-                .as_ref()
-                .map(|p| p.serverlist_sha256_antes.clone())
-                .unwrap_or_default()
-        ),
-        json_str(
-            &preparo
-                .as_ref()
-                .map(|p| p.serverlist_sha256_depois.clone())
-                .unwrap_or_default()
-        ),
-        json_str(
-            &preparo
-                .as_ref()
-                .map(|p| p.sn_sha256_antes.clone())
-                .unwrap_or_default()
-        ),
-        json_str(
-            &preparo
-                .as_ref()
-                .map(|p| p.sn_sha256_depois.clone())
-                .unwrap_or_default()
-        )
-    );
+        peer: &peer,
+        peer_pid: peer_filho.as_ref().map(|p| p.id()).unwrap_or(0),
+        peer_spawned: peer_filho.is_some(),
+        operador: &operador,
+        cenario: &cenario,
+        adaptador: adaptador.as_deref().unwrap_or(""),
+        preparo: preparo.as_ref(),
+    });
     std::fs::write(dir.join("cli-state.json"), estado_json).map_err(|e| e.to_string())?;
     if let Some(p) = &preparo {
         println!(
@@ -917,6 +962,392 @@ mod testes {
             json_str(&cliente_dir.display().to_string())
         );
         std::fs::write(dir.join("cli-state.json"), estado_json).unwrap();
+    }
+
+    #[test]
+    fn restore_repoe_o_cliente_da_sessao() {
+        let dir =
+            std::env::temp_dir().join(format!("wyd-captura-restore-ok-{}", std::process::id()));
+        let _ = std::fs::remove_dir_all(&dir);
+        std::fs::create_dir_all(&dir).unwrap();
+        let cliente_dir = cliente_para_adaptar(&dir);
+        let original = sha_arquivo(&cliente_dir.join("serverlist.bin")).unwrap();
+        adapters::preparar(&cliente_dir, &dir.join("originais"), "127.0.0.1").unwrap();
+        std::fs::write(
+            dir.join("cli-state.json"),
+            format!(
+                "{{\"client_dir\":\"{}\"}}",
+                json_str(&cliente_dir.display().to_string())
+            ),
+        )
+        .unwrap();
+
+        restaurar(&args_da_sessao(&dir, "restore")).unwrap();
+        assert_eq!(
+            sha_arquivo(&cliente_dir.join("serverlist.bin")).unwrap(),
+            original
+        );
+        let _ = std::fs::remove_dir_all(&dir);
+    }
+
+    #[test]
+    fn mark_imprime_o_ack_do_canal_de_controle() {
+        let listener = std::net::TcpListener::bind("127.0.0.1:0").unwrap();
+        let control = listener.local_addr().unwrap().to_string();
+        let servidor = std::thread::spawn(move || {
+            let (mut s, _) = listener.accept().unwrap();
+            let mut pedido = String::new();
+            let _ = BufReader::new(&s).read_line(&mut pedido);
+            s.write_all(b"ok\n").unwrap();
+            pedido
+        });
+
+        let dir = std::env::temp_dir().join(format!("wyd-captura-mark-{}", std::process::id()));
+        let _ = std::fs::remove_dir_all(&dir);
+        std::fs::create_dir_all(&dir).unwrap();
+        std::fs::write(
+            dir.join("cli-state.json"),
+            format!("{{\"control\":\"{control}\"}}"),
+        )
+        .unwrap();
+
+        enviar(&args_da_sessao(&dir, "mark"), "mark capture_start").unwrap();
+        assert_eq!(servidor.join().unwrap().trim_end(), "mark capture_start");
+        let _ = std::fs::remove_dir_all(&dir);
+    }
+
+    #[test]
+    fn responder_reprova_canal_de_controle_morto() {
+        let porta = {
+            let l = std::net::TcpListener::bind("127.0.0.1:0").unwrap();
+            l.local_addr().unwrap().port()
+        };
+        let dir = std::env::temp_dir().join(format!("wyd-captura-morto-{}", std::process::id()));
+        let _ = std::fs::remove_dir_all(&dir);
+        std::fs::create_dir_all(&dir).unwrap();
+        std::fs::write(
+            dir.join("cli-state.json"),
+            format!("{{\"control\":\"127.0.0.1:{porta}\"}}"),
+        )
+        .unwrap();
+
+        let erro = responder(&args_da_sessao(&dir, "status"), "status").unwrap_err();
+        assert!(erro.contains(&porta.to_string()), "erro: {erro}");
+        let _ = std::fs::remove_dir_all(&dir);
+    }
+
+    fn argumentos(cmd: &Command) -> Vec<String> {
+        cmd.get_args()
+            .map(|a| a.to_string_lossy().into_owned())
+            .collect()
+    }
+
+    fn valor_de(args: &[String], nome: &str) -> Option<String> {
+        let i = args.iter().position(|a| a == nome)?;
+        args.get(i + 1).cloned()
+    }
+
+    #[test]
+    fn comando_do_ecap_leva_identidade_e_enderecos() {
+        let dir = PathBuf::from("/cap/s1");
+        let cmd = comando_do_ecap(&SessaoEcap {
+            ecap: Path::new("/bin/wyd-capture-endpoint"),
+            raiz: "/cap",
+            peer: "127.0.0.1:9000",
+            cenario: "A1",
+            sessao: "s1",
+            listen: "127.0.0.1:8281",
+            dir: &dir,
+            cliente: "/cliente/WYD.exe",
+            sha_antes: "abc123",
+            tamanho: 42,
+            operador: "op",
+        });
+
+        let args = argumentos(&cmd);
+        assert_eq!(valor_de(&args, "--capture-root").as_deref(), Some("/cap"));
+        assert_eq!(valor_de(&args, "--peer").as_deref(), Some("127.0.0.1:9000"));
+        assert_eq!(valor_de(&args, "--scenario").as_deref(), Some("A1"));
+        assert_eq!(valor_de(&args, "--session-id").as_deref(), Some("s1"));
+        assert_eq!(
+            valor_de(&args, "--listen").as_deref(),
+            Some("127.0.0.1:8281")
+        );
+        assert_eq!(valor_de(&args, "--control").as_deref(), Some("127.0.0.1:0"));
+        assert_eq!(
+            valor_de(&args, "--client").as_deref(),
+            Some("/cliente/WYD.exe")
+        );
+        assert_eq!(
+            valor_de(&args, "--client-sha256").as_deref(),
+            Some("abc123")
+        );
+        assert_eq!(valor_de(&args, "--client-size").as_deref(), Some("42"));
+        assert_eq!(valor_de(&args, "--operator").as_deref(), Some("op"));
+        let eventos = valor_de(&args, "--events").expect("events");
+        assert!(eventos.ends_with("events.jsonl"), "events: {eventos}");
+    }
+
+    #[test]
+    fn estado_da_sessao_publica_os_campos_do_contrato() {
+        let preparo = adapters::Preparo {
+            client_dir: PathBuf::from("/cliente"),
+            backup_dir: PathBuf::from("/cap/s1/originais"),
+            serverlist_sha256_antes: "a1".into(),
+            serverlist_sha256_depois: "d1".into(),
+            sn_sha256_antes: "a2".into(),
+            sn_sha256_depois: "d2".into(),
+        };
+        let json = estado_da_sessao(&EstadoDaSessao {
+            pid: 7,
+            listen: "127.0.0.1:8281",
+            controle: "127.0.0.1:5556",
+            captura: "/cap/s1/capture.wydcap",
+            eventos: "/cap/s1/events.jsonl",
+            sessao: "s1",
+            cliente: "/cliente/WYD.exe",
+            sha_antes: "abc123",
+            tamanho: 42,
+            peer: "127.0.0.1:9000",
+            peer_pid: 99,
+            peer_spawned: true,
+            operador: "op",
+            cenario: "A1",
+            adaptador: adapters::ADAPTADOR,
+            preparo: Some(&preparo),
+        });
+
+        let pares = estado_de_linha(&json);
+        assert_eq!(campo(&pares, "pid").as_deref(), Some("7"));
+        assert_eq!(campo(&pares, "control").as_deref(), Some("127.0.0.1:5556"));
+        assert_eq!(
+            campo(&pares, "capture").as_deref(),
+            Some("/cap/s1/capture.wydcap")
+        );
+        assert_eq!(campo(&pares, "peer_pid").as_deref(), Some("99"));
+        assert_eq!(campo(&pares, "peer_spawned").as_deref(), Some("true"));
+        assert_eq!(
+            campo(&pares, "adapter").as_deref(),
+            Some(adapters::ADAPTADOR)
+        );
+        assert_eq!(campo(&pares, "client_dir").as_deref(), Some("/cliente"));
+        assert_eq!(
+            campo(&pares, "backup").as_deref(),
+            Some("/cap/s1/originais")
+        );
+        assert_eq!(
+            campo(&pares, "serverlist_sha256_depois").as_deref(),
+            Some("d1")
+        );
+        assert_eq!(campo(&pares, "sn_sha256_antes").as_deref(), Some("a2"));
+        // O caminho gravado passa por `json_str` e volta por `json_unesc`.
+        assert_eq!(
+            json_unesc(&campo(&pares, "client").unwrap()),
+            "/cliente/WYD.exe"
+        );
+    }
+
+    #[test]
+    fn estado_da_sessao_sem_adaptador_deixa_campos_vazios() {
+        let json = estado_da_sessao(&EstadoDaSessao {
+            pid: 1,
+            listen: "127.0.0.1:8281",
+            controle: "127.0.0.1:5556",
+            captura: "/cap/capture.wydcap",
+            eventos: "/cap/events.jsonl",
+            sessao: "sessao",
+            cliente: "",
+            sha_antes: "",
+            tamanho: 0,
+            peer: "127.0.0.1:9000",
+            peer_pid: 0,
+            peer_spawned: false,
+            operador: "operador",
+            cenario: "A1",
+            adaptador: "",
+            preparo: None,
+        });
+        let pares = estado_de_linha(&json);
+        assert_eq!(campo(&pares, "peer_spawned").as_deref(), Some("false"));
+        assert_eq!(campo(&pares, "adapter").as_deref(), Some(""));
+        assert_eq!(campo(&pares, "client_dir").as_deref(), Some(""));
+        assert_eq!(campo(&pares, "sn_sha256_depois").as_deref(), Some(""));
+    }
+
+    #[test]
+    fn start_exige_raiz_e_ecap_antes_de_tocar_em_processo() {
+        let sem_raiz = vec!["wyd-captura".to_string(), "start".to_string()];
+        let erro = iniciar(&sem_raiz).unwrap_err();
+        assert!(erro.contains("--capture-root"), "erro: {erro}");
+
+        let sem_ecap = vec![
+            "wyd-captura".to_string(),
+            "start".to_string(),
+            "--capture-root".to_string(),
+            std::env::temp_dir().display().to_string(),
+        ];
+        let erro = iniciar(&sem_ecap).unwrap_err();
+        assert!(erro.contains("--ecap"), "erro: {erro}");
+    }
+
+    #[test]
+    fn start_recusa_captura_existente_e_cliente_ausente() {
+        let raiz = std::env::temp_dir().join(format!("wyd-captura-start-{}", std::process::id()));
+        let _ = std::fs::remove_dir_all(&raiz);
+        std::fs::create_dir_all(raiz.join("sessao")).unwrap();
+
+        let args = vec![
+            "wyd-captura".to_string(),
+            "start".to_string(),
+            "--capture-root".to_string(),
+            raiz.display().to_string(),
+            "--ecap".to_string(),
+            "/bin/ecap".to_string(),
+        ];
+        let erro = iniciar(&args).unwrap_err();
+        assert!(erro.contains("--client é obrigatório"), "erro: {erro}");
+
+        std::fs::write(raiz.join("sessao/capture.wydcap"), b"antigo").unwrap();
+        let erro = iniciar(&args).unwrap_err();
+        assert!(erro.contains("já existe captura"), "erro: {erro}");
+        let _ = std::fs::remove_dir_all(&raiz);
+    }
+
+    #[test]
+    fn start_recusa_adaptador_desconhecido_e_listen_fora_do_padrao() {
+        let raiz = std::env::temp_dir().join(format!("wyd-captura-adapter-{}", std::process::id()));
+        let _ = std::fs::remove_dir_all(&raiz);
+        std::fs::create_dir_all(&raiz).unwrap();
+        let cliente = raiz.join("WYD.exe");
+        std::fs::write(&cliente, b"build-7662").unwrap();
+        let base = vec![
+            "wyd-captura".to_string(),
+            "start".to_string(),
+            "--capture-root".to_string(),
+            raiz.display().to_string(),
+            "--ecap".to_string(),
+            "/bin/ecap".to_string(),
+            "--client".to_string(),
+            cliente.display().to_string(),
+        ];
+
+        let mut desconhecido = base.clone();
+        desconhecido.push("--adapter".to_string());
+        desconhecido.push("outro".to_string());
+        let erro = iniciar(&desconhecido).unwrap_err();
+        assert!(erro.contains("adaptador desconhecido"), "erro: {erro}");
+
+        let mut porta_errada = base.clone();
+        porta_errada.push("--adapter".to_string());
+        porta_errada.push(adapters::ADAPTADOR.to_string());
+        porta_errada.push("--listen".to_string());
+        porta_errada.push("127.0.0.1:9999".to_string());
+        let erro = iniciar(&porta_errada).unwrap_err();
+        assert!(erro.contains("8281"), "erro: {erro}");
+        let _ = std::fs::remove_dir_all(&raiz);
+    }
+
+    #[test]
+    fn verify_aceita_bruto_completo_e_reprova_arquivo_ausente() {
+        let dir = std::env::temp_dir().join(format!("wyd-captura-verify-{}", std::process::id()));
+        let _ = std::fs::remove_dir_all(&dir);
+        std::fs::create_dir_all(&dir).unwrap();
+        let cliente = dir.join("WYD.exe");
+        std::fs::write(&cliente, b"build-7662").unwrap();
+        let (sha, tamanho) = hash_cliente(&cliente).unwrap();
+        let caminho = dir.join("capture.wydcap");
+        {
+            use wyd_server::capture::{Cabecalho, Gravador};
+            let cabecalho = Cabecalho {
+                session_id: "s1".into(),
+                scenario: "A1".into(),
+                started_at_utc: "2026-12-03T00:00:00Z".into(),
+                client_path: cliente.display().to_string(),
+                client_sha256: sha.clone(),
+                client_size: tamanho,
+                ecap_version: "0.1.0".into(),
+                peer_kind: "A".into(),
+                peer_endpoint: "127.0.0.1:9000".into(),
+                listen_endpoint: "127.0.0.1:8281".into(),
+                operator: "op".into(),
+                capture_tool_version: "0.1.0".into(),
+            };
+            let mut g = Gravador::criar(&caminho, &cabecalho).unwrap();
+            g.marca("capture_start").unwrap();
+            g.marca("capture_stop").unwrap();
+            g.fim(true, "stop", &sha).unwrap();
+        }
+
+        let args = vec![
+            "wyd-captura".to_string(),
+            "verify".to_string(),
+            "--capture".to_string(),
+            caminho.display().to_string(),
+        ];
+        assert!(verificar(&args).unwrap());
+
+        let ausente = vec![
+            "wyd-captura".to_string(),
+            "verify".to_string(),
+            "--capture".to_string(),
+            dir.join("nao-existe.wydcap").display().to_string(),
+        ];
+        assert!(!verificar(&ausente).unwrap());
+        let _ = std::fs::remove_dir_all(&dir);
+    }
+
+    #[test]
+    fn restore_recusa_sessao_sem_adaptador() {
+        let dir = std::env::temp_dir().join(format!("wyd-captura-restore-{}", std::process::id()));
+        let _ = std::fs::remove_dir_all(&dir);
+        std::fs::create_dir_all(&dir).unwrap();
+        std::fs::write(
+            dir.join("cli-state.json"),
+            "{\"session_id\":\"s1\",\"capture\":\"/cap/capture.wydcap\"}",
+        )
+        .unwrap();
+
+        let erro = restaurar(&args_da_sessao(&dir, "restore")).unwrap_err();
+        assert!(erro.contains("sem adaptador"), "erro: {erro}");
+        let _ = std::fs::remove_dir_all(&dir);
+    }
+
+    #[test]
+    fn status_le_a_linha_do_canal_de_controle() {
+        let listener = std::net::TcpListener::bind("127.0.0.1:0").unwrap();
+        let control = listener.local_addr().unwrap().to_string();
+        let servidor = std::thread::spawn(move || {
+            let (mut s, _) = listener.accept().unwrap();
+            let mut pedido = String::new();
+            let _ = BufReader::new(&s).read_line(&mut pedido);
+            s.write_all(b"{\"event\":\"status\",\"state\":\"closed\"}\n")
+                .unwrap();
+            pedido
+        });
+
+        let dir = std::env::temp_dir().join(format!("wyd-captura-status-{}", std::process::id()));
+        let _ = std::fs::remove_dir_all(&dir);
+        std::fs::create_dir_all(&dir).unwrap();
+        std::fs::write(
+            dir.join("cli-state.json"),
+            format!("{{\"control\":\"{control}\"}}"),
+        )
+        .unwrap();
+
+        status(&args_da_sessao(&dir, "status")).unwrap();
+        let pedido = servidor.join().unwrap();
+        assert_eq!(pedido.trim_end(), "status");
+        let _ = std::fs::remove_dir_all(&dir);
+    }
+
+    #[test]
+    fn status_reprova_sessao_sem_canal_de_controle() {
+        let dir = std::env::temp_dir().join(format!("wyd-captura-semcanal-{}", std::process::id()));
+        let _ = std::fs::remove_dir_all(&dir);
+        std::fs::create_dir_all(&dir).unwrap();
+        let erro = status(&args_da_sessao(&dir, "status")).unwrap_err();
+        assert!(erro.contains("canal de controle"), "erro: {erro}");
+        let _ = std::fs::remove_dir_all(&dir);
     }
 
     fn args_da_sessao(dir: &Path, comando: &str) -> Vec<String> {
