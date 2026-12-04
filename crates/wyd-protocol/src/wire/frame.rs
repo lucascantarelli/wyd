@@ -24,6 +24,8 @@ pub enum FrameError {
     FrameIncomplete { declared: usize, available: usize },
     /// `Type` sem constante conhecida em `Basedef.h`.
     UnknownOpcode { value: u16 },
+    /// Buffer contém o frame declarado e mais bytes depois dele.
+    TrailingBytes { declared: usize, got: usize },
 }
 
 impl fmt::Display for FrameError {
@@ -47,6 +49,12 @@ impl fmt::Display for FrameError {
             ),
             Self::UnknownOpcode { value } => {
                 write!(f, "opcode desconhecido: {value:#06x}")
+            }
+            Self::TrailingBytes { declared, got } => {
+                write!(
+                    f,
+                    "bytes excedentes: frame declara {declared}, buffer tem {got}"
+                )
             }
         }
     }
@@ -92,6 +100,18 @@ pub fn inspect(buf: &[u8]) -> Result<ValidFrame, ProtocolError> {
     Ok(ValidFrame { header, opcode })
 }
 
+/// Como [`inspect`], mas exige que `buf` seja **exatamente** um frame.
+///
+/// Use em consumidores de frame único; o caminho de stream deve continuar com
+/// [`inspect`] e [`split_frame`], que aceitam bytes coalescidos.
+pub fn inspect_exact(buf: &[u8]) -> Result<ValidFrame, ProtocolError> {
+    let (header, _) = split_frame_exact(buf)?;
+    let opcode = Opcode::from_wire(header.message_type).ok_or(FrameError::UnknownOpcode {
+        value: header.message_type,
+    })?;
+    Ok(ValidFrame { header, opcode })
+}
+
 /// Lê o cabeçalho e devolve também o tamanho do frame a consumir do stream.
 pub fn split_frame(buf: &[u8]) -> Result<(Header, usize), FrameError> {
     if buf.len() < HEADER_SIZE {
@@ -109,6 +129,21 @@ pub fn split_frame(buf: &[u8]) -> Result<(Header, usize), FrameError> {
         return Err(FrameError::FrameIncomplete {
             declared,
             available: buf.len(),
+        });
+    }
+    Ok((header, declared))
+}
+
+/// Lê o cabeçalho e exige que `buf` tenha exatamente o `Size` declarado.
+///
+/// Diferente de [`split_frame`], bytes depois do frame são erro
+/// ([`FrameError::TrailingBytes`]) em vez de serem devolvidos ao stream.
+pub fn split_frame_exact(buf: &[u8]) -> Result<(Header, usize), FrameError> {
+    let (header, declared) = split_frame(buf)?;
+    if buf.len() != declared {
+        return Err(FrameError::TrailingBytes {
+            declared,
+            got: buf.len(),
         });
     }
     Ok((header, declared))
@@ -200,6 +235,52 @@ mod tests {
                 needed: HEADER_SIZE,
                 got: 11
             })
+        );
+    }
+
+    #[test]
+    fn split_frame_exact_accepts_only_the_declared_frame() {
+        let mut exact = [0u8; 20];
+        sample().encode(&mut exact).expect("cabeçalho");
+        assert_eq!(split_frame_exact(&exact), Ok((sample(), 20)));
+
+        let mut trailing = vec![0u8; 21];
+        sample().encode(&mut trailing).expect("cabeçalho");
+        assert_eq!(
+            split_frame_exact(&trailing),
+            Err(FrameError::TrailingBytes {
+                declared: 20,
+                got: 21
+            })
+        );
+    }
+
+    #[test]
+    fn inspect_exact_rejects_trailing_bytes_before_opcode() {
+        let mut buf = [0u8; 20];
+        Header {
+            size: 20,
+            key_word: 0,
+            checksum: 0,
+            message_type: Opcode::AccountLogin.wire(),
+            id: 1,
+            client_tick: 7,
+        }
+        .encode(&mut buf)
+        .expect("cabeçalho");
+        assert_eq!(
+            inspect_exact(&buf).map(|frame| frame.opcode),
+            Ok(Opcode::AccountLogin)
+        );
+
+        let mut trailing = buf.to_vec();
+        trailing.push(0);
+        assert_eq!(
+            inspect_exact(&trailing),
+            Err(crate::ProtocolError::Frame(FrameError::TrailingBytes {
+                declared: 20,
+                got: 21
+            }))
         );
     }
 }

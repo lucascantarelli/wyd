@@ -23,3 +23,7 @@ path = "tests/golden/pacotes.rs"
 [[test]]
 name = "integracao_roundtrip"
 path = "tests/integracao/roundtrip.rs"
+
+[[test]]
+name = "hardening_codec"
+path = "tests/hardening.rs"

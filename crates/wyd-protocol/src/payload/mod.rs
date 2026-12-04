@@ -17,7 +17,9 @@
 
 use core::fmt;
 
+use crate::wire::header::Header;
 use crate::wire::opcode::Opcode;
+use crate::ProtocolError;
 
 /// Erros de payload — nenhum caminho de parse causa panic.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -26,6 +28,10 @@ pub enum PayloadError {
     BadLength { expected: usize, got: usize },
     /// Opcode conhecido mas sem layout documentado (UNVERIFIED, CLIENT-02).
     Unported { opcode: Opcode },
+    /// Cabeçalho de um opcode diferente do tipo que está sendo decodificado.
+    WrongOpcode { expected: Opcode, got: u16 },
+    /// String maior que o campo `char[N]` de destino.
+    StringTooLong { max: usize, got: usize },
 }
 
 impl fmt::Display for PayloadError {
@@ -39,6 +45,16 @@ impl fmt::Display for PayloadError {
             }
             Self::Unported { opcode } => {
                 write!(f, "opcode sem layout documentado: {}", opcode.const_name())
+            }
+            Self::WrongOpcode { expected, got } => {
+                write!(
+                    f,
+                    "opcode divergente: esperado {}, recebido {got:#06x}",
+                    expected.const_name()
+                )
+            }
+            Self::StringTooLong { max, got } => {
+                write!(f, "string de {got} bytes não cabe no campo de {max}")
             }
         }
     }
@@ -66,6 +82,30 @@ pub trait WirePayload: Sized {
 
     /// Escreve apenas o corpo em `packet` (o `HEADER` já deve estar lá).
     fn encode_into(&self, packet: &mut [u8]) -> Result<(), PayloadError>;
+
+    /// Decodifica exigindo que o `HEADER` seja do opcode e do tamanho de `Self`.
+    ///
+    /// `Self::decode` valida apenas o tamanho do buffer; um chamador que recebe
+    /// o frame de outro opcode precisa deste gate para não interpretar o corpo
+    /// errado. O cabeçalho deve estar claro (já desofuscado).
+    fn decode_checked(packet: &[u8]) -> Result<Self, ProtocolError> {
+        let header = Header::decode_checked(packet)?;
+        if header.message_type != Self::OPCODE.wire() {
+            return Err(PayloadError::WrongOpcode {
+                expected: Self::OPCODE,
+                got: header.message_type,
+            }
+            .into());
+        }
+        if usize::from(header.size) != Self::WIRE_LEN {
+            return Err(PayloadError::BadLength {
+                expected: Self::WIRE_LEN,
+                got: usize::from(header.size),
+            }
+            .into());
+        }
+        Self::decode(packet).map_err(ProtocolError::from)
+    }
 }
 
 /// Leitura/escrita little-endian de um campo do pacote.
@@ -165,6 +205,29 @@ pub fn nul_trimmed(bytes: &[u8]) -> &[u8] {
     }
 }
 
+/// Escreve uma string de tamanho fixo, com padding NUL, sem cópia parcial.
+///
+/// O destino é zerado somente depois de a string caber; em erro ele fica
+/// intacto. O protocolo é byte cru: nenhum UTF-8 é assumido ou validado.
+pub fn write_fixed_string(out: &mut [u8], value: &[u8]) -> Result<(), PayloadError> {
+    if value.len() > out.len() {
+        return Err(PayloadError::StringTooLong {
+            max: out.len(),
+            got: value.len(),
+        });
+    }
+    out.fill(0);
+    out[..value.len()].copy_from_slice(value);
+    Ok(())
+}
+
+/// Monta um `char[N]` já com padding NUL.
+pub fn fixed_string<const N: usize>(value: &[u8]) -> Result<[u8; N], PayloadError> {
+    let mut out = [0u8; N];
+    write_fixed_string(&mut out, value)?;
+    Ok(out)
+}
+
 /// Declara um payload de tamanho fixo com offsets explícitos do protocolo.
 macro_rules! wire_payload {
     ($name:ident, $opcode:ident, $len:expr, [$(($off:expr, $field:ident, $ty:ty)),* $(,)?]) => {
@@ -218,6 +281,20 @@ pub use ui::{MessageChat, MessagePanel, UpdateWeather};
 /// `Unported` nunca vira parse: é o gate contra layout UNVERIFIED.
 pub fn require_ported(opcode: Opcode) -> Result<usize, PayloadError> {
     declared_len(opcode).ok_or(PayloadError::Unported { opcode })
+}
+
+/// `true` quando o opcode já tem um tipo de payload implementado.
+#[must_use]
+pub fn is_ported(opcode: Opcode) -> bool {
+    declared_len(opcode).is_some()
+}
+
+/// Itera os opcodes com layout portado, derivados de [`declared_len`].
+pub fn ported_opcodes() -> impl Iterator<Item = Opcode> + 'static {
+    Opcode::ALL
+        .iter()
+        .copied()
+        .filter(|opcode| declared_len(*opcode).is_some())
 }
 
 /// Tamanho documentado do pacote, quando o layout já foi portado para um tipo.
