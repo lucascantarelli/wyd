@@ -9,7 +9,7 @@ license = "GPL-2.0-only"
 publish = false
 
 [dependencies]
-tokio = { version = "1", features = ["net", "io-util", "sync", "rt", "time", "macros"] }
+tokio = { version = "1", features = ["net", "io-util", "sync", "rt", "rt-multi-thread", "time", "macros"] }
 
 [lints.rust]
 unsafe_code = "forbid"

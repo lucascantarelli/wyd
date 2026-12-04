@@ -414,9 +414,9 @@ esta seção** — §7.5 cita, não repete.
 | `wyd-admin` | 7 | 0 | 0 | 7 | 0 | `lacunas.md` (Fechadas; 7 `LAC-ADM` + 2 decisões sem ID) |
 | `wyd-portal` | 9 | 0 | 0 | 9 | 0 | `lacunas.md` §1 |
 | `wyd-launcher` | 4 | 0 | 0 | 4 | 0 | `lacunas.md` §1 |
-| `wyd-bots` | 4 | 1 | 0 | 3 | 0 | idem |
+| `wyd-bots` | 4 | 0 | 0 | 4 | 0 | idem |
 | `wyd-docs` | 14 | 0 | 0 | 14 | 0 | idem |
-| **Total** | **121** | **7** | **0** | **112** | **2** | `*/lacunas.md` |
+| **Total** | **121** | **7** | **0** | **113** | **1** | `*/lacunas.md` |
 
 `LAC-POR-09` = A foi o delta `0 abertas / −1 proposta / +1 fechada`; `Q-NET-1` = A não alterou as
 contagens, e a execução de `LCLI-02` em 2026-11-25 fechou a linha com `0 abertas / −1 proposta /

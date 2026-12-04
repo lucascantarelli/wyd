@@ -204,6 +204,23 @@ jobs:
           - crate: wyd-launcher
             args: ""
             piso: --fail-under-lines 85
+          - crate: wyd-net
+            args: --all-targets
+            piso: --fail-under-lines 85
+          - crate: wyd-sim
+            args: --all-targets
+            piso: --fail-under-lines 85
+          - crate: wyd-core
+            args: --all-targets
+            piso: --fail-under-lines 85
+          # O binário é composition root testado por processo; a cobertura de
+          # linha mede a biblioteca e os alvos de integração.
+          - crate: wyd-bots
+            args: --all-targets --ignore-filename-regex 'bin|main\.rs'
+            piso: --fail-under-lines 85
+          - crate: wyd-server
+            args: --all-targets --ignore-filename-regex 'bin|main\.rs'
+            piso: --fail-under-lines 85
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -298,10 +315,65 @@ jobs:
           retention-days: 7
           if-no-files-found: error
 
+  # Medição de processo dos bots: sobe o `wyd-server` real e roda QA, carga de
+  # 64 conexões e convivência. O piso de P95 é o guarda de CI; o número da
+  # execução fica no artefato e no resumo do job.
+  bots-carga:
+    name: bots / carga de processo
+    needs: esqueleto
+    if: needs.esqueleto.result == 'success'
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: ./.github/actions/setup-rust
+        with:
+          crate: wyd-server
+      - name: Construir servidor e bots
+        run: |
+          cargo build --manifest-path crates/wyd-server/Cargo.toml --locked
+          cargo build --manifest-path crates/wyd-bots/Cargo.toml --locked
+      - name: Medir QA, carga e convivência
+        env:
+          WYD_SERVER_GROUP_ID: "1"
+          WYD_SERVER_CHANNEL: "1"
+          WYD_SERVER_HEALTH_BIND: 127.0.0.1:7410
+          WYD_SERVER_METRICS_BIND: 127.0.0.1:7411
+          WYD_SERVER_GAME_BIND: 127.0.0.1:7412
+          WYD_SERVER_CONTROL_TOKEN: dev-control-token
+          WYD_BOTS_ALVO: 127.0.0.1:7410
+          WYD_BOTS_CONEXOES: "64"
+          WYD_BOTS_P95_MS: "500"
+        run: |
+          set -euo pipefail
+          crates/wyd-server/target/debug/wyd-server > server.log 2>&1 &
+          servidor=$!
+          trap 'kill $servidor 2>/dev/null || true' EXIT
+          for _ in $(seq 1 50); do
+            if crates/wyd-bots/target/debug/wyd-bots qa; then break; fi
+            sleep 0.2
+          done
+          crates/wyd-bots/target/debug/wyd-bots carga | tee bots-carga.json
+          crates/wyd-bots/target/debug/wyd-bots convivencia | tee bots-convivencia.json
+          { echo '### Bots de processo'; echo; echo '```json'; cat bots-carga.json; echo '```'; } >> "$GITHUB_STEP_SUMMARY"
+      - name: Publicar relatório
+        if: always()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: bots-carga
+          path: |
+            bots-carga.json
+            bots-convivencia.json
+            server.log
+          retention-days: 7
+          if-no-files-found: warn
+
   gate-code:
     name: gate-code
     if: always()
-    needs: [fmt, verify, esqueleto, scripts, coverage, coverage-admin]
+    needs: [fmt, verify, esqueleto, scripts, coverage, coverage-admin, bots-carga]
     runs-on: ubuntu-latest
     timeout-minutes: 5
     steps:
@@ -310,7 +382,7 @@ jobs:
           persist-credentials: false
       - uses: ./.github/actions/gate-agregado
         with:
-          jobs: fmt=${{ needs.fmt.result }} verify=${{ needs.verify.result }} esqueleto=${{ needs.esqueleto.result }} scripts=${{ needs.scripts.result }} coverage=${{ needs.coverage.result }} coverage-admin=${{ needs.coverage-admin.result }}
+          jobs: fmt=${{ needs.fmt.result }} verify=${{ needs.verify.result }} esqueleto=${{ needs.esqueleto.result }} scripts=${{ needs.scripts.result }} coverage=${{ needs.coverage.result }} coverage-admin=${{ needs.coverage-admin.result }} bots-carga=${{ needs.bots-carga.result }}
 
   pg:
     name: pg / ${{ matrix.mode }}

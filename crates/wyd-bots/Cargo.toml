@@ -9,5 +9,9 @@ edition = "2021"
 license = "GPL-2.0-only"
 publish = false
 
+[[bin]]
+name = "wyd-bots"
+path = "src/main.rs"
+
 [lints.rust]
 unsafe_code = "forbid"

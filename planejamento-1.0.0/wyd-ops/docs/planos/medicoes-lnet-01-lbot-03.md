@@ -115,6 +115,28 @@ latência nem conexões; produz a evidência de que o runtime necessário não e
 inventado. A execução fica bloqueada até a fatia do `wyd-server` e o job de `Q-BOT-1` existirem; a
 pergunta está consolidada em `../lacunas.md` §4, item 7.
 
+### 4.6.1 Execução de processo (2026-12-04)
+
+O runtime de processo já existe: `wyd-server` sobe health/ready/controle e o runtime Tokio, e o
+`wyd-bots` tem QA, carga e convivência. A medição abaixo é **de processo**, não do fio de jogo; o
+alcance é declarado para não transformar prontidão em login.
+
+| Campo | Valor medido |
+|---|---|
+| Data | 2026-12-04 |
+| Base | `develop` `4b820123` + branch `feat/runtime-tokio-lote-2026-12-04` |
+| Ambiente | Windows local, build `debug`, listener `127.0.0.1:7510` |
+| Comando | `wyd-bots carga` com `WYD_BOTS_CONEXOES=64` |
+| Conexões / sucesso / erros | 64 / 64 / 0 |
+| P50 / P95 / P99 / máximo | 46 / 63 / 65 / 65 ms |
+| QA | `/health` 200 e `/ready` 200 |
+| Convivência | 8 saudáveis, 0 falhos |
+| Guarda de CI | job `bots-carga` repete o perfil com piso `P95 <= 500 ms` e publica o JSON |
+
+**Limite:** a escada de 1–200 conexões por 60 s, o P99 de jogo e as recusas por motivo continuam
+sem medição porque dependem do CPSock/`EPROD`. `LNET-01` continua aberta; `LBOT-03` fecha apenas no
+escopo de processo (conexões, duração curta, latência e taxa de sucesso), com o job de CI como gate.
+
 ## 5. Critérios de aceite
 
 A tarefa só é aceita quando todos os itens forem verdadeiros:

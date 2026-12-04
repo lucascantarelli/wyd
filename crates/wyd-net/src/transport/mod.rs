@@ -5,6 +5,7 @@
 //! cabeçalho malicioso não faça o processo alocar o tamanho anunciado.
 
 use std::net::SocketAddr;
+use std::time::Duration;
 
 use tokio::io::{AsyncReadExt, AsyncWriteExt};
 use tokio::net::{TcpListener, TcpStream};
@@ -61,6 +62,19 @@ impl Conexao {
             });
         }
         Ok(self.stream.read(destino).await?)
+    }
+
+    /// Lê com prazo explícito; estouro vira `Erro::Timeout`, nunca laço infinito.
+    pub async fn ler_com_timeout(
+        &mut self,
+        destino: &mut [u8],
+        prazo: Duration,
+    ) -> Result<usize, Erro> {
+        tokio::time::timeout(prazo, self.ler(destino))
+            .await
+            .map_err(|_| Erro::Timeout {
+                operacao: "leitura",
+            })?
     }
 
     /// Escreve todos os bytes, sem aceitar bloco acima do limite.

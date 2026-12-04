@@ -23,5 +23,9 @@ path = "src/bin/ecap.rs"
 name = "wyd-peer-a1"
 path = "src/bin/peer-a1.rs"
 
+[dependencies]
+wyd-net = { path = "../wyd-net" }
+tokio = { version = "1", features = ["rt-multi-thread", "macros", "net", "io-util", "sync", "time", "signal"] }
+
 [lints.rust]
 unsafe_code = "forbid"

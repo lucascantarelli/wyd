@@ -28,6 +28,28 @@ pub enum Erro {
         /// Tamanho máximo.
         maximo: usize,
     },
+    /// Limite de conexões, sessões ou taxa excedido.
+    LimiteExcedido {
+        /// Escopo do limite (`conexoes_por_ip`, `taxa_por_sessao`).
+        escopo: &'static str,
+        /// Valor máximo permitido.
+        maximo: u32,
+    },
+    /// Quadro com cabeçalho inválido; o payload não é interpretado.
+    PacoteMalformado {
+        /// Motivo estável, sem conteúdo do pacote.
+        motivo: &'static str,
+    },
+    /// Operação excedeu o prazo.
+    Timeout {
+        /// Nome da operação.
+        operacao: &'static str,
+    },
+    /// Fila de saída cheia: backpressure explícito.
+    FilaCheia {
+        /// Capacidade da fila.
+        maximo: usize,
+    },
 }
 
 impl fmt::Display for Erro {
@@ -44,6 +66,12 @@ impl fmt::Display for Erro {
             Self::AcimaDoLimite { recebido, maximo } => {
                 write!(f, "E_FRAME: {recebido} bytes acima do limite {maximo}")
             }
+            Self::LimiteExcedido { escopo, maximo } => {
+                write!(f, "E_LIMIT: {escopo} acima de {maximo}")
+            }
+            Self::PacoteMalformado { motivo } => write!(f, "E_FRAME: malformado ({motivo})"),
+            Self::Timeout { operacao } => write!(f, "E_TIMEOUT: {operacao}"),
+            Self::FilaCheia { maximo } => write!(f, "E_BACKPRESSURE: fila cheia ({maximo})"),
         }
     }
 }
@@ -73,5 +101,16 @@ mod testes {
         }
         .to_string()
         .contains("10 bytes"));
+        assert_eq!(
+            Erro::LimiteExcedido {
+                escopo: "taxa",
+                maximo: 10
+            }
+            .to_string(),
+            "E_LIMIT: taxa acima de 10"
+        );
+        assert!(!Erro::PacoteMalformado { motivo: "tamanho" }
+            .to_string()
+            .contains("payload"));
     }
 }

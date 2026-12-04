@@ -4,8 +4,11 @@
 //! encerrável. Não é o `EPROD`: não abre o CPSock, não fala com o cliente do jogo e
 //! não conhece conta, canal ou protocolo.
 
-use std::io::{BufRead, BufReader, Write};
+use std::io::{BufRead, BufReader, Read, Write};
 use std::net::{TcpListener, TcpStream};
+use std::sync::Arc;
+
+use crate::control::Controle;
 
 /// Resposta HTTP mínima de uma sonda: estado numérico e corpo JSON fixo.
 #[derive(Debug, PartialEq, Eq)]
@@ -20,8 +23,12 @@ impl Resposta {
     fn razao(&self) -> &'static str {
         match self.status {
             200 => "OK",
+            400 => "Bad Request",
+            401 => "Unauthorized",
+            403 => "Forbidden",
             404 => "Not Found",
             405 => "Method Not Allowed",
+            413 => "Payload Too Large",
             503 => "Service Unavailable",
             _ => "Internal Server Error",
         }
@@ -78,11 +85,46 @@ pub fn avaliar(requisicao: &str, pronto: bool, contagens: &[usize]) -> Resposta 
     }
 }
 
-fn atender(mut conexao: TcpStream, pronto: bool, contagens: &[usize]) -> std::io::Result<()> {
+fn atender(
+    mut conexao: TcpStream,
+    pronto: bool,
+    contagens: &[usize],
+    controle: Option<&Controle>,
+) -> std::io::Result<()> {
     let mut leitor = BufReader::new(&conexao);
     let mut linha = String::new();
     leitor.read_line(&mut linha)?;
-    let resposta = avaliar(linha.trim_end(), pronto, contagens);
+    let mut bruto = linha.clone();
+    let mut tamanho_corpo = 0usize;
+    loop {
+        let mut cabecalho = String::new();
+        if leitor.read_line(&mut cabecalho)? == 0 {
+            break;
+        }
+        bruto.push_str(&cabecalho);
+        if cabecalho == "\r\n" || cabecalho == "\n" {
+            break;
+        }
+        if let Some((nome, valor)) = cabecalho.split_once(':') {
+            if nome.eq_ignore_ascii_case("content-length") {
+                tamanho_corpo = valor.trim().parse().unwrap_or(0);
+            }
+        }
+    }
+    if tamanho_corpo > 0 {
+        let mut corpo = vec![0u8; tamanho_corpo];
+        leitor.read_exact(&mut corpo)?;
+        bruto.push_str(&String::from_utf8_lossy(&corpo));
+    }
+    let caminho = linha.split_whitespace().nth(1).unwrap_or("");
+    let resposta = if caminho == "/internal/v1/control" {
+        controle.map_or_else(
+            || avaliar(linha.trim_end(), pronto, contagens),
+            |controle| controle.atender(&bruto),
+        )
+    } else {
+        avaliar(linha.trim_end(), pronto, contagens)
+    };
     conexao.write_all(resposta.para_wire().as_bytes())?;
     conexao.flush()
 }
@@ -125,14 +167,30 @@ pub fn servir_com_contagens(
     pronto: bool,
     contagens: Vec<usize>,
 ) -> std::io::Result<()> {
+    servir_com_controle(
+        endereco,
+        pronto,
+        contagens,
+        Arc::new(Controle::desabilitado()),
+    )
+}
+
+/// Escuta `endereco` publicando sondas e o controle administrativo no mesmo listener.
+pub fn servir_com_controle(
+    endereco: &str,
+    pronto: bool,
+    contagens: Vec<usize>,
+    controle: Arc<Controle>,
+) -> std::io::Result<()> {
     let listener = TcpListener::bind(endereco)?;
     for conexao in listener.incoming() {
         match conexao {
             Ok(conexao) => {
                 let contagens = contagens.clone();
+                let controle = Arc::clone(&controle);
                 std::thread::spawn(move || {
                     // Sonda é uma linha e fecha: erro de escrita não derruba o processo.
-                    let _ = atender(conexao, pronto, &contagens);
+                    let _ = atender(conexao, pronto, &contagens, Some(&controle));
                 });
             }
             Err(_) => continue,
