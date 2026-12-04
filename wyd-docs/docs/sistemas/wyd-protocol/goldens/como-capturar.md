@@ -223,11 +223,40 @@ página de `wire/`, `payloads/` ou no catálogo — valor parcial em página é 
 Se o observado contrariar uma decisão de 2026-11-20, o caminho não é ajustar a página: a discussão
 reabre em `lacunas.md`, com a evidência nova, e o dono decide de novo.
 
-## 10. O que esta página não faz
+## 10. Cenários por família
+
+A matriz completa, a ordem e o critério de aceite de cada captura são do programa de captura do
+`wyd-client` (`planejamento-1.0.0/wyd-client/docs/planos/programa-de-captura.md`). Esta página fica
+com o procedimento; o programa fica com o recorte. Os cenários são:
+
+| Cenário | Família ou lacuna | Versão que destrava |
+|---|---|---|
+| `build` | `LPRT-09` (leitura do binário) | amarra todas |
+| `A1` | `LPRT-03` (handshake) | `0.1.0` |
+| `A2` | confirma `LPRT-03` no fluxo | `0.1.0`/`0.2.0` |
+| `B` / `C` | `LPRT-06` (texto) | `0.2.0` |
+| `F-login` | `autenticacao` | `0.2.0` |
+| `F-personagem` | `personagem` | `0.2.0` |
+| `F-cena` | `cena-e-mundo` | `0.3.0` |
+| `F-movimento` | `movimento` | `0.3.0` |
+| `F-combate` | `combate` | `0.4.0` |
+| `F-habilidades` | `habilidades` | `0.4.0` |
+| `F-inventario` | `inventario` | `0.5.0` |
+| `F-comercio` | `comercio` | `0.5.0` |
+| `F-quest` | `quest-e-eventos` | `0.6.0` |
+| `F-guilda` | `guilda-e-guerra` | `0.6.0` |
+| `F-chat` | `ui-e-chat` | `0.7.0` |
+
+Cada cenário segue o processo de §2 e a ficha de §7; nenhum deles cria regra nova de captura. As
+famílias `habilidades` e `guilda-e-guerra` foram decididas em 2026-12-04 (`D-CAP-3` = A) e entram no
+catálogo com golden próprio.
+
+## 11. O que esta página não faz
 
 - não mede, não conclui e não afirma byte: descreve o procedimento;
 - não está `aceita`: o estado é `proposto` até a revisão de quem não escreveu;
 - não aloca golden nem ID: o catálogo é o dono;
 - não substitui o processo de `LPRT-10`: é a aplicação dele às duas lacunas abertas e à leitura de build;
 - não decide encoding, origem da semente nem build-alvo;
-- não descreve captura em produção (`EPROD`), que é de `wyd-ops`; o endpoint de captura é o `ECAP`.
+- não descreve captura em produção (`EPROD`), que é de `wyd-ops`; o endpoint de captura é o `ECAP`;
+- não lista família nem versão: o recorte é do programa de captura do `wyd-client` (§10).

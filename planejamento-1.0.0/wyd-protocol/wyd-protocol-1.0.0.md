@@ -592,9 +592,9 @@ Regras da série:
 | **0.1.0** | fio sem payload: `HEADER`, enquadramento, ofuscação e checksum, limites, flags; páginas de método; **captura do handshake (`LPRT-03`) e goldens do fio como pré-requisito** | captura datada do handshake com a origem da `KeyWord` registrada, mais goldens de header, enquadramento e transformação aceitos; nenhum opcode de payload |
 | **0.2.0** | catálogo base: famílias `autenticacao` e `personagem`, só depois de `LPRT-06` fechar | golden por família; login e seleção de personagem com nome acentuado provados ponta a ponta |
 | **0.3.0** | `cena-e-mundo` e `movimento` | golden por família; entrada na cena e movimento provados |
-| **0.4.0** | `combate` | golden por família; ataque e dano provados no fio, sem regra de jogo |
+| **0.4.0** | `combate` e `habilidades` | golden por família; ataque, dano e uso de habilidade provados no fio, sem regra de jogo |
 | **0.5.0** | `inventario` e `comercio` | golden por família; item e troca provados |
-| **0.6.0** | `quest-e-eventos` | golden por família; quest e evento provados |
+| **0.6.0** | `quest-e-eventos` e `guilda-e-guerra` | golden por família; quest, evento, guilda e guerra provados |
 | **0.7.0** | `ui-e-chat` | golden com texto acentuado em chat e em campo de nome; encoding já fechado antes de `personagem` |
 | **0.8.0** | fluxos internos `game ↔ db`, `db ↔ np` e `np` (`LPRT-19`) | golden de cada fluxo, sem consumidor novo na arquitetura |
 | **0.9.0** | fechamento: matriz de capacidade por variante (`LPRT-15`), fuzz agendado (`LPRT-14`), páginas `aceitas` | cobertura de capacidade de todas as variantes; nenhuma página de `wire/` ou `payloads/` reprovada |
@@ -605,6 +605,12 @@ fatia como pré-requisito, do mesmo modo que a onda 2 de §9 — o fio sem paylo
 medido e o byte provado. Não é decisão nova: é a exigência de `LPRT-10` aplicada à primeira fatia.
 **A1 autorizada em 2026-11-23 (resposta A):** peer da opção A, `ECAP` e CLI existem no código; captura
 não executada; `LPRT-03` só fecha após a segunda leitura e `LPRT-06` continua nas capturas B/C.
+
+**Famílias decididas em 2026-12-04 (`D-CAP-3` = A).** `habilidades` entra na `0.4.0` e
+`guilda-e-guerra` na `0.6.0`, com golden próprio: o inventário do legado tem opcodes de guilda
+(`GuildBoard`, `InviteGuild`, `GuildReport`, `GuildZoneReport`) que nenhuma família nomeada cobria. Não
+é ADR: a decisão não muda schema, fronteira nem operação, e o registro fica aqui e no programa de
+captura do `wyd-client`.
 
 **Onde o fatiamento vira issue:** `docs/roadmap/fases.md` liga cada issue `WYDPRT-nnn` à versão cujo
 gate ela serve e registra as regras dessa ligação. Ele cita esta seção como dona do escopo e do gate,
