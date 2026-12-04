@@ -12,7 +12,7 @@
 
 | Workflow | Gatilho | Jobs | Check obrigatório |
 |---|---|---|---|
-| `ci.yml` | todo push/PR + agenda semanal (segunda, 06:00 UTC) | `fmt` (matriz 3 crates), `clippy+unit` (db e launcher em Ubuntu, signer em Ubuntu e Windows), `cobertura` (matriz: `wyd-db` informativa; `wyd-launcher`, `wyd-net`, `wyd-sim`, `wyd-core`, `wyd-bots` e `wyd-server` com piso de 85% de linha), `esqueleto`, `cli` (CLI de captura em Ubuntu: fmt, clippy e teste `--locked`), `scripts` (`node --test wyd-ops/tests/unitario/*.test.mjs`, `ruff check`/`ruff format --check` no CLI e `gate prova` — a prova do domínio `testes`), `gate-code`, `pg` (matriz `schema`, `reversibility`, `runner` com `postgres:17` por digest), `gate-db`, `verificar` (`gate-docs`), `analise` (audit/deny em cada crate), `portal / F1–F11` (`npm ci`, typecheck, build Next.js, `db-prepare.sh nologin`, série de migrations e E2E em PostgreSQL 17), `dependency-review` (PR), `workflow-lint` (actionlint), `gate-security`, `imagem-docs`, `imagem` (matriz `wyd-server`, `wyd-admin`, `wyd-portal`), `notificar resultado` | `gate-code`, `gate-db`, `gate-docs`, `gate-security`; o `portal` é job de teste, não gate de merge |
+| `ci.yml` | todo push/PR + agenda semanal (segunda, 06:00 UTC) | `fmt` (matriz 10 crates), `clippy+unit` (mesma matriz, signer em Ubuntu e Windows), `cobertura` (matriz: `wyd-db` informativa; `wyd-launcher`, `wyd-net`, `wyd-sim`, `wyd-core`, `wyd-bots` e `wyd-server` com piso de 85% de linha), `cli` (CLI de captura em Ubuntu: fmt, clippy e teste `--locked`), `scripts` (`node --test wyd-ops/tests/unitario/*.test.mjs`, `ruff check`/`ruff format --check` no CLI e `gate prova` — a prova do domínio `testes`), `gate-code`, `pg` (matriz `schema`, `reversibility`, `runner` com `postgres:17` por digest), `gate-db`, `verificar` (`gate-docs`), `analise` (audit/deny em cada crate), `portal / F1–F11` (`npm ci`, typecheck, build Next.js, `db-prepare.sh nologin`, série de migrations e E2E em PostgreSQL 17), `dependency-review` (PR), `workflow-lint` (actionlint), `gate-security`, `imagem-docs`, `imagem` (matriz `wyd-server`, `wyd-admin`, `wyd-portal`), `notificar resultado` | `gate-code`, `gate-db`, `gate-docs`, `gate-security`; o `portal` é job de teste, não gate de merge |
 | `pages.yml` | push em `develop` + dispatch | `publicar`: `docs-check`, artefato do Pages e `deploy-pages` no ambiente `github-pages` | não (publicação, não gate) |
 | `code-stable.yml` | schedule diário + dispatch | testes de `wyd-db`, `wyd-ops-signer` e `wyd-launcher` com Rust `stable`; sinal não bloqueante | não |
 | `issue-status.yml` | issue aberta/rotulada/fechada/reaberta; PR aberto/ready/reaberto/sincronizado/editado/fechado; dispatch com `issue` ou `pr` | `sincronizar`: label `estado/*` + espelho no Project (exceção de `pull_request_target` escopada, ADR-OPS-0009/0012); `metadados`: `area/*` por caminho, `size/*` pelo diff e milestone herdado da issue fechada | não (automação, não gate) |
@@ -632,7 +632,7 @@ O título aparece **uma vez**: no Markdown é o `#`, no Slack é o `text`, que o
 anexo. Por isso não existe bloco `header` com o mesmo texto nem resumo de fallback com os mesmos números —
 antes a mensagem abria com quatro linhas de resumo e logo abaixo vinha o dashboard com os mesmos números,
 o que parecia notificação duplicada no `#wyd-ci`. O bloco de jobs é dividido pelo limite de 3000
-caracteres, não pelo domínio: a matriz `esqueleto` cresce e um domínio sozinho já chegou a 2.051
+caracteres, não pelo domínio: a matriz de `clippy+unit` cresce e um domínio sozinho já chegou a 2.051
 caracteres.
 
 A regra **um job por canal** é testada: antes o mesmo job aparecia em "mais lentos", em "falhas" e em
@@ -806,8 +806,9 @@ Windows (53 s) e `cobertura` (41 s), não da estrutura. Em 2026-11-28 o pipeline
   `dependency-review` fora de `pull_request` — o job que só existe em PR não reprova push nem agenda.
   O check obrigatório continua sendo o `gate-*`, nunca os jobs da matriz.
 - **`testes-rust`.** `.github/actions/testes-rust` (setup + `fmt` opcional + clippy com `-D warnings` +
-  test) atende `verify` e `esqueleto`; `args` e `fmt` vêm da matriz, então crate novo ou alvo novo não
-  copiam passos.
+  test) atende `verify`; `args` e `fmt` vêm da matriz, então crate novo ou alvo novo não copiam
+  passos. O job `esqueleto`, que existia só para os sistemas ainda sem comportamento, saiu em
+  2026-12-04: os sete crates entraram nas matrizes de `fmt` e `verify`.
 - **`testes-pg`.** `.github/actions/testes-pg` prepara o `psql`, cria os papéis, aplica a série quando
   pedida e roda o alvo. O service container `postgres:17` por digest continua no workflow, o único
   lugar que pode declará-lo.

@@ -16,7 +16,7 @@ Este documento mantém o desenho e as decisões da esteira de CI/CD. O estado ap
 
 | Workflow | Gatilho medido | Status | O que prova hoje |
 |---|---|---|---|
-| `.github/workflows/ci.yml` | todo push/PR + agenda semanal + dispatch | implementado | `fmt` em matriz de 3 crates, `clippy+unit` por crate (Windows só para `wyd-ops-signer`), cobertura (`wyd-db` informativa, `wyd-launcher` com o piso do plano do crate), `esqueleto`, `scripts` (`node --test wyd-ops/tests/unitario/*.test.mjs`), `gate-code`, matriz `pg` e `gate-db`, `gate-docs`, `audit e deny`, `portal`, `dependency-review`, `workflow-lint`, `gate-security`, `imagem-docs` e `imagem` (fora da agenda) |
+| `.github/workflows/ci.yml` | todo push/PR + agenda semanal + dispatch | implementado | `fmt` em matriz de 10 crates, `clippy+unit` por crate (Windows só para `wyd-ops-signer`), cobertura (`wyd-db` informativa, `wyd-launcher` com o piso do plano do crate; o job `esqueleto` saiu em 2026-12-04), `scripts` (`node --test wyd-ops/tests/unitario/*.test.mjs`), `gate-code`, matriz `pg` e `gate-db`, `gate-docs`, `audit e deny`, `portal`, `dependency-review`, `workflow-lint`, `gate-security`, `imagem-docs` e `imagem` (fora da agenda) |
 | `.github/workflows/pages.yml` | push em `develop` + dispatch | implementado | build do site e publicação no GitHub Pages |
 | `.github/workflows/code-stable.yml` | schedule diário + dispatch | implementado | testes com Rust `stable` em `wyd-db`/`wyd-ops-signer`/`wyd-launcher`; não é check obrigatório |
 | `.github/workflows/images.yml` | schedule semanal + dispatch | implementado | frescor do digest das imagens base (`check-image-freshness.sh`); não é check obrigatório |
