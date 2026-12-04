@@ -82,6 +82,11 @@ Saída esperada: `{"event":"peer_started","peer":"127.0.0.1:<porta>"}`, `{"event
 `{"event":"ready","listen":"127.0.0.1:8281",...}` e `{"event":"started",...}`. Se `ready` não citar
 8281, **pare** e não abra o cliente.
 
+O `start` acompanha o ECAP até ele encerrar e só retorna no fim da sessão: ele faz o mesmo
+fechamento do `stop` (restauração de `serverlist.bin`/`sn.bin`, `capture.sha256` e `ficha.md`)
+também quando o ECAP fecha sozinho por timeout `sem_cliente` ou por queda. Rode-o em uma janela e
+os comandos de `status`/`mark`/`stop` em outra.
+
 ## 5. Conferir o que o cliente vai ler
 
 ```powershell

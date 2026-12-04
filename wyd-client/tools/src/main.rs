@@ -13,6 +13,8 @@
 //! cabeçalho do bruto. `stop`/`abort` medem de novo, gravam `capture.sha256`, escrevem a `ficha.md`
 //! da sessão (§4.3 e §6.3) e **repõem** `serverlist.bin`/`sn.bin` do backup — o cliente não fica
 //! apontando para `127.0.0.1` se o operador esquecer `restore`. `client_changed=true` fica na ficha.
+//! `start` acompanha o ECAP até ele encerrar e faz esse mesmo fechamento: timeout `sem_cliente`,
+//! `E_PEER` ou queda do ECAP também restauram o cliente, sem depender do `stop`.
 
 use std::io::{BufRead, BufReader, Write};
 use std::net::TcpStream;
@@ -427,7 +429,21 @@ fn iniciar(args: &[String]) -> Result<(), String> {
         filho.id(),
         dir.display()
     );
-    Ok(())
+    // O ECAP é filho desta CLI. Se ele encerrar sozinho — timeout `sem_cliente`, `E_PEER` ou
+    // queda — ninguém fecharia a sessão, e `serverlist.bin`/`sn.bin` ficariam apontando para o
+    // loopback, envenenando o backup da sessão seguinte. Esperar aqui garante o mesmo
+    // fechamento do `stop`, com a restauração.
+    fechar_quando_o_ecap_sair(&mut filho, args)
+}
+
+/// Espera o ECAP encerrar e fecha a sessão pelo caminho do `stop` (restauração incluída).
+fn fechar_quando_o_ecap_sair(
+    filho: &mut std::process::Child,
+    args: &[String],
+) -> Result<(), String> {
+    let status = filho.wait().map_err(|e| format!("ECAP: {e}"))?;
+    eprintln!("event=end ecap_exit={status}");
+    fechar_sessao(args)
 }
 
 /// Escapa uma string para JSON (caminhos do Windows e aspas).
@@ -1437,6 +1453,64 @@ mod testes {
             ficha.contains("| Restauração automática | sim: serverlist.bin, sn.bin |"),
             "faltou a restauração na ficha:\n{ficha}"
         );
+        let _ = std::fs::remove_dir_all(&dir);
+    }
+
+    /// Filho que termina sozinho: é o que o `start` vê quando o ECAP fecha por timeout.
+    fn filho_que_encerra() -> std::process::Child {
+        #[cfg(windows)]
+        {
+            std::process::Command::new("cmd")
+                .args(["/C", "exit 0"])
+                .spawn()
+                .unwrap()
+        }
+        #[cfg(not(windows))]
+        {
+            std::process::Command::new("sh")
+                .args(["-c", "exit 0"])
+                .spawn()
+                .unwrap()
+        }
+    }
+
+    #[test]
+    fn timeout_do_ecap_fecha_e_restaura_o_cliente() {
+        // Timeout (`sem_cliente`) = ECAP encerra sozinho, sem `stop`: o `start` tem de fechar a
+        // sessão e repor os originais, senão o backup da sessão seguinte nasce do arquivo adaptado.
+        let dir = std::env::temp_dir().join(format!("wyd-captura-timeout-{}", std::process::id()));
+        let _ = std::fs::remove_dir_all(&dir);
+        std::fs::create_dir_all(&dir).unwrap();
+        let cliente_dir = cliente_para_adaptar(&dir);
+        let original = sha_arquivo(&cliente_dir.join("serverlist.bin")).unwrap();
+        let original_sn = sha_arquivo(&cliente_dir.join("sn.bin")).unwrap();
+
+        adapters::preparar(&cliente_dir, &dir.join("originais"), "127.0.0.1").unwrap();
+        assert_ne!(
+            sha_arquivo(&cliente_dir.join("serverlist.bin")).unwrap(),
+            original,
+            "o adaptador precisa ter mudado o serverlist"
+        );
+        sessao_capturada(&dir, &cliente_dir, "127.0.0.1:1");
+
+        let mut filho = filho_que_encerra();
+        fechar_quando_o_ecap_sair(&mut filho, &args_da_sessao(&dir, "start")).unwrap();
+
+        assert_eq!(
+            sha_arquivo(&cliente_dir.join("serverlist.bin")).unwrap(),
+            original,
+            "o fechamento por timeout tem de repor o hash de antes"
+        );
+        assert_eq!(
+            sha_arquivo(&cliente_dir.join("sn.bin")).unwrap(),
+            original_sn
+        );
+        let ficha = std::fs::read_to_string(dir.join("ficha.md")).unwrap();
+        assert!(
+            ficha.contains("| Restauração automática | sim: serverlist.bin, sn.bin |"),
+            "faltou a restauração na ficha:\n{ficha}"
+        );
+        assert!(dir.join("capture.sha256").exists());
         let _ = std::fs::remove_dir_all(&dir);
     }
 

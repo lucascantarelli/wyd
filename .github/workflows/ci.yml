@@ -57,6 +57,22 @@ jobs:
           # Núcleo portátil: formatação do launcher roda em Linux como os demais.
           - crate: wyd-launcher
             os: ubuntu-latest
+          # Os sete sistemas que nasceram como esqueleto já têm comportamento; entram
+          # aqui em vez de num job próprio (o antigo `esqueleto` saiu em 2026-12-04).
+          - crate: wyd-protocol
+            os: ubuntu-latest
+          - crate: wyd-net
+            os: ubuntu-latest
+          - crate: wyd-core
+            os: ubuntu-latest
+          - crate: wyd-sim
+            os: ubuntu-latest
+          - crate: wyd-bots
+            os: ubuntu-latest
+          - crate: wyd-admin
+            os: ubuntu-latest
+          - crate: wyd-server
+            os: ubuntu-latest
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -93,6 +109,28 @@ jobs:
           - crate: wyd-launcher
             os: ubuntu-latest
             args: --locked
+          # Sistemas com comportamento: mesma matriz do `fmt`, sem duplicar formatação.
+          - crate: wyd-protocol
+            os: ubuntu-latest
+            args: --locked
+          - crate: wyd-net
+            os: ubuntu-latest
+            args: --locked
+          - crate: wyd-core
+            os: ubuntu-latest
+            args: --locked
+          - crate: wyd-sim
+            os: ubuntu-latest
+            args: --locked
+          - crate: wyd-bots
+            os: ubuntu-latest
+            args: --locked
+          - crate: wyd-admin
+            os: ubuntu-latest
+            args: --locked
+          - crate: wyd-server
+            os: ubuntu-latest
+            args: --locked
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -101,33 +139,6 @@ jobs:
         with:
           crate: ${{ matrix.crate }}
           args: ${{ matrix.args }}
-
-  # Esqueleto dos sistemas que ainda não têm comportamento. `fmt: true` porque este
-  # job é o único que cobre formatação desses crates.
-  esqueleto:
-    name: esqueleto / ${{ matrix.crate }}
-    runs-on: ubuntu-latest
-    timeout-minutes: 15
-    strategy:
-      fail-fast: false
-      matrix:
-        crate:
-          - wyd-protocol
-          - wyd-net
-          - wyd-core
-          - wyd-sim
-          - wyd-server
-          - wyd-admin
-          - wyd-bots
-    steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-        with:
-          persist-credentials: false
-      - uses: ./.github/actions/testes-rust
-        with:
-          crate: ${{ matrix.crate }}
-          args: --locked
-          fmt: "true"
 
   # A CLI de captura vive em `wyd-client/tools`, fora de `crates/`; sem este job o
   # `Cargo.lock` dela podia envelhecer e o `make test` não a cobria.
@@ -270,8 +281,8 @@ jobs:
   # integração. O job tem service próprio porque a matriz `verify` não tem banco.
   coverage-admin:
     name: cobertura / wyd-admin
-    needs: [verify, esqueleto]
-    if: needs.verify.result == 'success' && needs.esqueleto.result == 'success'
+    needs: verify
+    if: needs.verify.result == 'success'
     runs-on: ubuntu-latest
     timeout-minutes: 25
     services:
@@ -337,8 +348,8 @@ jobs:
   # execução fica no artefato e no resumo do job.
   bots_carga:
     name: bots / carga de processo
-    needs: esqueleto
-    if: needs.esqueleto.result == 'success'
+    needs: verify
+    if: needs.verify.result == 'success'
     runs-on: ubuntu-latest
     timeout-minutes: 10
     steps:
@@ -390,7 +401,7 @@ jobs:
   gate-code:
     name: gate-code
     if: always()
-    needs: [fmt, verify, esqueleto, cli, scripts, coverage, coverage-admin, bots_carga]
+    needs: [fmt, verify, cli, scripts, coverage, coverage-admin, bots_carga]
     runs-on: ubuntu-latest
     timeout-minutes: 5
     steps:
@@ -399,7 +410,7 @@ jobs:
           persist-credentials: false
       - uses: ./.github/actions/gate-agregado
         with:
-          jobs: fmt=${{ needs.fmt.result }} verify=${{ needs.verify.result }} esqueleto=${{ needs.esqueleto.result }} cli=${{ needs.cli.result }} scripts=${{ needs.scripts.result }} coverage=${{ needs.coverage.result }} coverage-admin=${{ needs.coverage-admin.result }} bots-carga=${{ needs.bots_carga.result }}
+          jobs: fmt=${{ needs.fmt.result }} verify=${{ needs.verify.result }} cli=${{ needs.cli.result }} scripts=${{ needs.scripts.result }} coverage=${{ needs.coverage.result }} coverage-admin=${{ needs.coverage-admin.result }} bots-carga=${{ needs.bots_carga.result }}
 
   pg:
     name: pg / ${{ matrix.mode }}
