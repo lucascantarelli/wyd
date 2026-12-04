@@ -318,7 +318,7 @@ jobs:
   # Medição de processo dos bots: sobe o `wyd-server` real e roda QA, carga de
   # 64 conexões e convivência. O piso de P95 é o guarda de CI; o número da
   # execução fica no artefato e no resumo do job.
-  bots-carga:
+  bots_carga:
     name: bots / carga de processo
     needs: esqueleto
     if: needs.esqueleto.result == 'success'
@@ -373,7 +373,7 @@ jobs:
   gate-code:
     name: gate-code
     if: always()
-    needs: [fmt, verify, esqueleto, scripts, coverage, coverage-admin, bots-carga]
+    needs: [fmt, verify, esqueleto, scripts, coverage, coverage-admin, bots_carga]
     runs-on: ubuntu-latest
     timeout-minutes: 5
     steps:
@@ -382,7 +382,7 @@ jobs:
           persist-credentials: false
       - uses: ./.github/actions/gate-agregado
         with:
-          jobs: fmt=${{ needs.fmt.result }} verify=${{ needs.verify.result }} esqueleto=${{ needs.esqueleto.result }} scripts=${{ needs.scripts.result }} coverage=${{ needs.coverage.result }} coverage-admin=${{ needs.coverage-admin.result }} bots-carga=${{ needs.bots-carga.result }}
+          jobs: fmt=${{ needs.fmt.result }} verify=${{ needs.verify.result }} esqueleto=${{ needs.esqueleto.result }} scripts=${{ needs.scripts.result }} coverage=${{ needs.coverage.result }} coverage-admin=${{ needs.coverage-admin.result }} bots-carga=${{ needs.bots_carga.result }}
 
   pg:
     name: pg / ${{ matrix.mode }}
