@@ -48,6 +48,12 @@ A lista fechada e a distinção entre skill em disco e cloud estão em
 
 **Dono do valor:** esta página. O roadmap cita o link para este bloco e não repete o nome da skill.
 
+**Pendência de skill (2026-12-04).** O corpo da issue #180 pede `github-actions-docs`; esta página
+declara `escrever-infra`. O fuzz agendado (`LPRT-14`) é job de CI e a matriz por variante (`LPRT-15`) é
+spec de pacote, então cada skill cobre metade. **Candidata:** `escrever-spec-de-pacote` para a matriz,
+com `escrever-infra` só para o agendamento. **Pergunta ao dono:** manter a `skill_principal` atual ou
+trocar pela candidata? A decisão é do produto e nada foi alterado no campo até a resposta.
+
 ## Evidência ao fechar
 
 Saída de `cargo test` e `goldens/catalogo.md` atualizado no PR.

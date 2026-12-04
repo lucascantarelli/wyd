@@ -63,7 +63,9 @@ A lista fechada e a distinção entre skill em disco e cloud estão em
 `develop`, o último em 2026-12-02. `cat wyd-docs/redirects.tsv` devolve só as três linhas de contrato,
 e `pytest wyd-ops/tests/gate/checks/test_links.py` → 19 casos verdes, incluindo a classe
 `RedirectTests`. O único item que falta é o rollback do Pages: enquanto ele não for medido, esta
-fatia continua `proposto`.
+fatia continua **não concluída** — o estado editorial desta página é `aceito` desde 2026-12-02, e o da
+fatia, no `roadmap.md`, é `pendente` (issue #144). Os dois estados são coisas diferentes: `aceito` é da
+página, `pendente` é da entrega.
 
 ## Evidência ao fechar
 

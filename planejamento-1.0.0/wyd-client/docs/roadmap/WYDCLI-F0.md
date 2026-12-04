@@ -29,6 +29,20 @@ inventário item a item (`docs/specs/inventario-da-arvore.md`), pacote do pedido
 - [ ] inventário com hash/tamanho por arquivo.
 - [ ] pedido enviado e protocolado.
 
+## Prova e pendência (2026-12-04)
+
+- [x] inventário com hash/tamanho por arquivo — `registro-do-cliente.md` §3, §4 e §5 mede a árvore e a
+  identidade de `WYD.exe`, e `docs/specs/inventario-da-arvore.md` é o inventário item a item (`V`,
+  2026-11-22).
+- [ ] pedido enviado e protocolado — **substituído por decisão do dono**: `LCLI-05` fechou em
+  2026-12-04 declarando o uso técnico do cliente 7662 autorizado **sem pedido formal**, e
+  `pedido-ao-titular.md` permanece como registro do que seria pedido. Não há protocolo de terceiro a
+  exibir, então a célula fica aberta com o motivo em vez de marcada por suposição.
+
+O `aceito` do cabeçalho é o estado editorial da página, autorizado pelo dono em 2026-12-01; a fatia
+aparece como `aceita` com a captura pendente no `roadmap.md`. A captura A1 e a segunda leitura
+(`LCLI-03`) não pertencem a esta fatia.
+
 ## Fora de escopo
 
 patches

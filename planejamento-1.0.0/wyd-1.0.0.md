@@ -50,7 +50,7 @@ a contagem vigente de cada sistema é a de §1.1.1. As duas seções não disput
 | `wyd-server` | aberto em 2026-11-22: fronteira, 7 contratos (6 decididos; `S7` de captura com A1 autorizada em 2026-11-23) e 5 lacunas (**0 abertas, 5 fechadas**; `LSRV-05` fechou em C, com a condição **reprovada** na medição — peer de A1 pela opção A, implementação pendente); **esqueleto de ponta a ponta** e **spec do ECAP** propostos em 2026-11-23 (7 mensagens, 5 cenários/6 capturas, 7 goldens, C1–C7) | `wyd-server/lacunas.md` §1; `wyd-server/docs/specs/endpoint-de-captura.md` §9.1, 2026-11-23 |
 | `wyd-sim` | aberto em 2026-11-22: fronteira, 4 contratos e 4 lacunas (**0 abertas, 0 propostas, 4 fechadas**; `LSIM-02` e `LSIM-03` fecharam por resposta explícita do dono em 2026-11-23); nenhuma fórmula ou fixture escrita | `wyd-sim/lacunas.md` §1, atualizado em 2026-11-23 |
 | `wyd-launcher` | aberto em 2026-11-22: fronteira, 6 contratos e 4 lacunas (**0 abertas, 0 propostas, 4 fechadas**; `LLCH-01`–`LLCH-04` fecharam por decisão do dono em 2026-11-23) | `wyd-launcher/lacunas.md` §1, atualizado em 2026-11-23 |
-| `wyd-client` | aberto em 2026-11-22: fronteira, 5 contratos, **7 lacunas** (6 fechadas, 1 bloqueada: `LCLI-03`) + as 3 medições herdadas do protocolo; **7 `RF-CLI` + 5 `RNF-CLI`**, 4 fatias, **registro medido** do cliente local | `wyd-client/lacunas.md` §2 e `registro-do-cliente.md`, 2026-12-03 |
+| `wyd-client` | aberto em 2026-11-22: fronteira, 5 contratos, **7 lacunas** (6 fechadas, 1 bloqueada: `LCLI-03`) + as 3 medições herdadas do protocolo; **7 `RF-CLI` + 5 `RNF-CLI`**, 4 fatias, **registro medido** do cliente local | `wyd-client/lacunas.md` §2 e `registro-do-cliente.md`, 2026-12-04 |
 | `wyd-bots` | aberto em 2026-11-22: fronteira, 5 contratos e 4 lacunas (**1 aberta como medição, 3 fechadas**; `LBOT-01`/`LBOT-02` por decisão do dono, `LBOT-04` por regra vigente e a política de `LBOT-03` por `Q-BOT-3` = A, em 2026-11-23) | `wyd-bots/lacunas.md` §1, atualizado em 2026-11-23 |
 
 ### 1.1.1 Recontagem de 2026-12-01, atualizada em 2026-12-03 (`V`; iniciada em 2026-11-29)
@@ -71,14 +71,14 @@ com o número que cada sistema declara no próprio dashboard e o que o gate conf
 | `wyd-server` | 18 | 7 `RF-SRV` + 6 `RNF-SRV`, F1–F3 entregues (PR #335) | 5 fechadas, 0 abertas | **19 fontes + 8 arquivos de teste**; ECAP, peer A1, `/health`, `/ready`, `/serv00.htm`, sonda UDP e `POST /internal/v1/control` (kick/broadcast com token e auditoria); `EPROD` não implementado |
 | `wyd-sim` | 16 | 7 `RF-SIM` + 6 `RNF-SIM`, F1–F3 entregues (PR #335) | 4 fechadas, 0 abertas | 12 `.rs` (dano, acerto, drop, economia, movimento, regeneração, xp e cenário), 2 alvos e 24 blocos `#[test]`; sem coeficiente inventado |
 | `wyd-launcher` | 19 | 8 `RF-LCH` + 5 `RNF-LCH`, 4 fatias | 4 fechadas, 0 abertas | 19 arquivos, núcleo implementado (57 testes) |
-| `wyd-client` | 26 | 7 `RF-CLI` + 5 `RNF-CLI`, 4 fatias (`WYDCLI-F0`–`F3`) | 6 fechadas, 1 bloqueada: `LCLI-03` | crate `wyd-client/tools` (CLI, 18 testes); árvore local ignorada pelo git |
+| `wyd-client` | 26 | 7 `RF-CLI` + 5 `RNF-CLI`, 4 fatias (`WYDCLI-F0`–`F3`); F1 e F2 concluídas em 2026-12-04 | 6 fechadas, 1 bloqueada: `LCLI-03` (dono e prazo registrados) | crate `wyd-client/tools` (CLI, 31 testes de unidade + 1 de integração, cobertura de 86,41% de linha, no `make` e no CI desde o #341); árvore local ignorada pelo git |
 | `wyd-bots` | 17 | 6 `RF-BOT` + 5 `RNF-BOT`, F1–F3 entregues (PR #335) | 3 fechadas, 1 bloqueada: `LBOT-03` | 9 `.rs` (QA de processo, carga e convivência), 2 alvos e 20 blocos `#[test]`; fio de jogo continua bloqueado por `LPRT-03`/EPROD |
 
-**Conjunto (`V`, 2026-12-03):** **528** páginas de documentação no censo (276 publicadas + **252** de planejamento; **156** `aceito` + **371** `proposto` + 0 sem linha + 1 fora),
-281 páginas montadas, 112 páginas de issue, **122 issues mapeadas** e **143 issues na API em 2026-12-03**
-(50 abertas + 93 fechadas, incluindo as tarefas operacionais #260 e #262), além do board `WYD 1.0.0`
+**Conjunto (`V`, 2026-12-04):** **531** páginas de documentação no censo (276 publicadas + **255** de planejamento; **164** `aceito` + **366** `proposto` + 0 sem linha + 1 fora),
+281 páginas montadas, 112 páginas de issue, **122 issues mapeadas** e **159 issues na API em 2026-12-04**
+(16 abertas + 143 fechadas, incluindo as tarefas operacionais #260 e #262), além do board `WYD 1.0.0`
 com **122 itens** na medição de 2026-12-01 (27 Done, 85 Backlog, 10 Bloqueado, não reconferido). Em
-2026-12-04, depois dos PRs #335 e #336 e do fecho da #199, a API conta **18 issues abertas** — todas bloqueadas por
+2026-12-04, depois dos PRs #335, #336, #341 e #361 e do fecho da #199, a API conta **16 issues abertas** — todas bloqueadas por
 captura, direitos, série do banco, staging, release ou decisão de dono. Os números vivem em
 `status-planejamento.md`, no `github-mapping.md` §7 e no gate; esta tabela cita, não é dona.
 
@@ -129,7 +129,7 @@ corpo** em `docs/` (143 arquivos, incluindo os índices que já viraram página)
 | Fato | Valor | Fonte |
 |---|---|---|
 | Visibilidade / branch padrão | público / `develop` | API do GitHub, 2026-11-19 |
-| Issues / milestones / Projects | **122 issues mapeadas**; **143 issues na API em 2026-12-03** (50 abertas + 93 fechadas) / 13 milestones (M0–M5 + F1–F7) / habilitado, project `WYD 1.0.0` nº 10 ligado ao repositório, **122 itens** (27 Done, 85 Backlog, 10 Bloqueado) com `Sistema`, `Fase`, `Prioridade`, `Marco` e `Status` preenchidos, medição de 2026-12-01 | API do GitHub, 2026-12-03; board de 2026-12-01; detalhe em `wyd-ops` §10.3 |
+| Issues / milestones / Projects | **122 issues mapeadas**; **159 issues na API em 2026-12-04** (16 abertas + 143 fechadas) / 13 milestones (M0–M5 + F1–F7) / habilitado, project `WYD 1.0.0` nº 10 ligado ao repositório, **122 itens** (27 Done, 85 Backlog, 10 Bloqueado) com `Sistema`, `Fase`, `Prioridade`, `Marco` e `Status` preenchidos, medição de 2026-12-01 | API do GitHub, 2026-12-03; board de 2026-12-01; detalhe em `wyd-ops` §10.3 |
 | Merge permitido | squash, branch apagada no merge | API do GitHub |
 | Secret scanning / Dependabot | ativos | API do GitHub |
 | `crates/*` | 10 pastas; 5 com comportamento (`wyd-db`, `wyd-launcher`, `wyd-admin`, `wyd-ops-signer`, `wyd-server`) e 5 com esqueleto desde 2026-12-01, nenhuma vazia | `find crates` |
