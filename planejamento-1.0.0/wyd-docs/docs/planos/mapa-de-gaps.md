@@ -93,7 +93,7 @@ Comandos usados na tabela: `find crates/wyd-<s>/src -name '*.rs' | wc -l`,
 
 Registro do que saiu do papel **sem depender de captura do cliente** e do que continua parado. Toda
 linha desta tabela é `V` (PR mergeado em `develop`); o que não fecha, aponta o bloqueio nomeado em
-§3. Fonte: PRs #309–#314, #358 e #357.
+§3. Fonte: PRs #309–#314, #358, #357 e #360.
 
 | PR | Sistema | Entrega | Prova |
 |---|---|---|---|
@@ -105,13 +105,14 @@ linha desta tabela é `V` (PR mergeado em `develop`); o que não fecha, aponta o
 | #314 | `wyd-ops` | gate `skills` exige a seção `## Skills carregadas` no template de PR (6 campos) | 2 testes |
 | #358 | `wyd-protocol` | lote #342–#356: `FrameBuffer`, `split_frame_exact`, `inspect_exact`, `Header::decode_checked`, `ChecksumOutcome`, `WirePayload::decode_checked`, `Opcode::accepts`, `ported_opcodes` e `ErrorClass` | 79 testes; alvo `hardening_codec` |
 | #357 | `wyd-protocol` | documentação do codec, da fila e das contagens alinhada ao estado de 2026-12-04 | `make gate-fast` |
+| #360 | `wyd-client` | modelo de segunda leitura de QA e checklist da A1, em `docs/specs/pacote-de-decisao-captura-a1.md` e `docs/planos/roteiro-manual-de-captura-a1.md`; nenhuma captura foi executada | squash `88de6768`, 2026-12-04 |
 
 **O que continua bloqueado, e por qual bloqueio:**
 
 | Item | Bloqueio | Evidência |
 |---|---|---|
 | leiaute de fio do `wyd-protocol` e fatias `WYDPRT-0.1.0`–`1.0.0` (#172–#181) | captura de fio S7 inexistente — nenhum byte de cliente foi medido | `wyd-protocol/lacunas.md` §2 (`LPRT-03`/`LPRT-06`) |
-| peer A1 (#321) | ECAP, CLI e peer existem; falta operação com o cliente 7662 e segunda leitura de QA | `LCLI-03`; `capture.wydcap` com `complete=true` |
+| peer A1 (#321, `estado/bloqueada` na API, 2026-12-04) | ECAP, CLI e peer existem; falta operar com o cliente 7662 e a segunda leitura de QA. O modelo de segunda leitura e o checklist da A1 saíram no PR #360 (squash `88de6768`, 2026-12-04), que é documentação: **a captura A1 continua pendente** | `LCLI-03`; `capture.wydcap` com `complete=true` |
 | `wyd-net` F1–F4 (#150–#153) e composição de canal do `wyd-server` F1 (#183) | dependem do fio do `wyd-protocol` | `wyd-1.0.0.md` §7 (grafo) |
 | contagens reais por canal no `/serv00.htm` | dependem de sessão/canal (`wyd-net`) | este mapa §3 |
 | `wyd-sim` F1–F3 (#187–#189) e combate do `wyd-core` F2 (#138) | dependem de curadoria/seeds que fixam fórmulas | `wyd-sim/lacunas.md` §2 (`LSIM-01`–`LSIM-03`) |
