@@ -4,7 +4,7 @@
 > Base: `docs/specs/requisitos.md`; `docs/arquitetura/componentes.md`; `wyd-portal/docs/roadmap/roadmap.md` (molde, não conteúdo)
 > Revisado em: 2026-11-25
 
-**Estado:** proposto (2026-11-25). Nenhuma fatia iniciada.
+**Estado:** aceito (2026-12-04; F1–F3 concluídas em 2026-12-04 no escopo de processo (`/health`, `/ready`, carga e convivência); a medição de jogo continua bloqueada por `LPRT-03`/EPROD.)
 
 ## 1. Regras do fatiamento
 

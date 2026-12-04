@@ -4,8 +4,7 @@
 > Base: `docs/specs/requisitos.md`; `docs/arquitetura/componentes.md`; `wyd-portal/docs/roadmap/roadmap.md` (molde, não conteúdo)
 > Revisado em: 2026-11-25
 
-**Estado:** proposto (2026-11-25). F0 aceita em 2026-12-01 e F1 aceita em 2026-12-02; F2–F4 não
-iniciadas.
+**Estado:** aceito (2026-12-04; F0–F1 aceitas; F3–F4 concluídas em 2026-12-04 (IA, classes, skills, quests e suíte; 96,28% de linha). F2 (combate) continua fora deste lote.)
 
 ## 1. Regras do fatiamento
 

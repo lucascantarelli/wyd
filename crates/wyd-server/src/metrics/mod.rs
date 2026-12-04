@@ -19,6 +19,7 @@ pub struct ServiceMetrics {
     channels: u64,
     status_requests: AtomicU64,
     health_failures: AtomicU64,
+    net: wyd_net::observability::Metricas,
 }
 
 impl ServiceMetrics {
@@ -30,7 +31,14 @@ impl ServiceMetrics {
             channels: channels as u64,
             status_requests: AtomicU64::new(0),
             health_failures: AtomicU64::new(0),
+            net: wyd_net::observability::Metricas::novas(),
         }
+    }
+
+    /// Métricas do transporte, publicadas no mesmo `/metrics`.
+    #[must_use]
+    pub fn net(&self) -> &wyd_net::observability::Metricas {
+        &self.net
     }
 
     /// Conta uma leitura de `serv00.htm`.
@@ -77,6 +85,7 @@ impl ServiceMetrics {
             "wyd_status_health_failures_total {}\n",
             self.health_failures.load(Ordering::Relaxed)
         ));
+        out.push_str(&self.net.render());
         out
     }
 }
@@ -147,6 +156,8 @@ mod testes {
         assert!(texto.contains("wyd_status_health_failures_total 1"));
         assert!(texto.contains("# TYPE wyd_server_uptime_seconds gauge"));
         assert!(texto.contains("wyd_server_uptime_seconds 0"));
+        assert!(texto.contains("wyd_net_connections_open"));
+        assert!(texto.contains("wyd_net_malformed_frames_total"));
     }
 
     #[test]

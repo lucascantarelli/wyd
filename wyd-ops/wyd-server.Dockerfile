@@ -9,6 +9,8 @@
 
 FROM rust:1.100-slim-bookworm@sha256:bb875b0f8ce726053e259034848c471840e96bfe591fd52556178ae9a05e6126 AS build
 WORKDIR /src
+COPY crates/wyd-net/Cargo.toml crates/wyd-net/Cargo.lock ./crates/wyd-net/
+COPY crates/wyd-net/src ./crates/wyd-net/src
 COPY crates/wyd-server/Cargo.toml crates/wyd-server/Cargo.lock ./crates/wyd-server/
 COPY crates/wyd-server/src ./crates/wyd-server/src
 RUN cargo build --release --locked --manifest-path crates/wyd-server/Cargo.toml

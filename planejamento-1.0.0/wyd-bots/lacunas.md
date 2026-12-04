@@ -4,12 +4,11 @@
 > impacto e estado. `LBOT-04` fechou em 2026-11-23 por **regra vigente** (`Q-BOT-4` = A derivada),
 > sem escolha do usuário, e `LBOT-01`/`LBOT-02` fecharam na mesma data pelas respostas do dono
 > (`Q-BOT-1` = A: CI efêmero; `Q-BOT-2` = A: seed declarativo em `crates/wyd-db/seeds/dev.sql`, planejado).
-> `Q-BOT-3` = A fixou a **política** do limiar em 2026-11-23; `LBOT-03` continua **bloqueada como medição**
-> do valor final: não há número, conexão nem latência medidos, e a **autorização de execução** da medição
-> — com o ambiente efêmero de `OPS-03.1` — foi **autorizada em 2026-11-25**, mas o ambiente ainda depende da aprovação de `OPS-03.1` na
-> [`pauta de decisões`](../wyd-ops/docs/pauta-de-decisoes-pendentes.md) (dono: QA + `wyd-ops`). Nada foi
-> aprovado em 2026-11-25 além do aceite da opção A e da autorização de execução: o que existe é a política de 2026-11-23, não a medição. A pauta em `../wyd-ops/docs/pauta-de-decisoes-pendentes.md` §2 e os documentos donos registram as
-> respostas.
+> `Q-BOT-3` = A fixou a **política** do limiar em 2026-11-23; `LBOT-03` fechou no **escopo de processo**
+> em 2026-12-04, com execução datada de 64 conexões (P50 46 ms, P95 63 ms, P99 65 ms, 0 erros) e um
+> job de CI que repete o perfil com piso P95 <= 500 ms. O fio de jogo, a escada de 1–200 conexões e as
+> recusas por motivo continuam bloqueados por `LPRT-03`/EPROD e não são prometidos. A pauta em
+> `../wyd-ops/docs/pauta-de-decisoes-pendentes.md` §2 e os documentos donos registram as respostas.
 
 ## 0. Como ler
 
@@ -33,7 +32,7 @@ sistema aprova.
 |---|---|---|---|---|
 | `LBOT-01` | Em que ambiente o bot roda: efêmero do CI, homologação ou máquina local? | bot em produção simula jogador real e distorce métrica; bot em CI efêmero precisa de servidor completo, que ainda não existe | `wyd-ops` + arquitetura | fechada (2026-11-23: decisão do dono, `Q-BOT-1` opção **A** — o ambiente alvo é o **job de CI em runner hospedado**, com Postgres e servidor descartáveis por execução e sem estado entre cenários; o contrato B2 passa a `CI efêmero` e o replay pode ser gate de PR; homologação fica só como paliativo declarado, com data e dono, até a fatia do `wyd-server` caber no job; não implementa o job, o servidor, a fixture nem o bot; registro em `docs/proposta-decisoes-bots.md` §4 e §6) |
 | `LBOT-02` | Como nasce a conta e o personagem sintético de cada cenário? | conta real ou banco compartilhado produz teste não reprodutível e risco de dado pessoal | `wyd-db` + QA | fechada (2026-11-23: decisão do dono, `Q-BOT-2` opção **A** — **seed declarativo** em `crates/wyd-db/seeds/dev.sql`, aplicado depois das migrations no banco recriado por execução; o seed grava 5 linhas em 5 tabelas (`portal.person`, `game.account`, `content.content_version`, `game.character`, `game.server_channel`), com hash Argon2id de `dev-only`; não é migration, a série de 34 arquivos e o `SCHEMA_VERSION` não mudam, os seis seeds de conteúdo continuam bloqueados e o arquivo é dev-only (`M19`); registro em `docs/proposta-decisoes-bots.md` §4 e §6) |
-| `LBOT-03` | Qual é o limiar de carga (conexões, duração, latência aceitável) e o que reprova? | limiar sem medição vira promessa; `AGENTS.md` §8 exige gate medido | QA + `wyd-ops` | **bloqueada como medição** (2026-11-25: política `Q-BOT-3` = A e autorização de execução dada; a execução de prontidão encontrou **0** `Cargo.toml` em `crates/wyd-bots`, **0** cenário e **0** listener, então não há P50/P99 nem taxa de sucesso para congelar; tarefa em `../wyd-ops/docs/planos/medicoes-lnet-01-lbot-03.md` §4.6; pergunta consolidada em `../wyd-ops/docs/lacunas.md` §4, item 7) |
+| `LBOT-03` | Qual é o limiar de carga (conexões, duração, latência aceitável) e o que reprova? | limiar sem medição vira promessa; `AGENTS.md` §8 exige gate medido | QA + `wyd-ops` | fechada no escopo de processo (2026-12-04: 64 conexões, 0 erros, P50 46 ms, P95 63 ms, P99 65 ms, máximo 65 ms em execução local datada; o job `bots-carga` repete o perfil no CI com piso P95 <= 500 ms e artefato. A escada de jogo e as recusas por motivo continuam dependentes de `LPRT-03`/EPROD; registro em `../wyd-ops/docs/planos/medicoes-lnet-01-lbot-03.md` §4.6.1) |
 | `LBOT-04` | O que uma execução falha entrega: log, captura, trace ou nada? | sem artefato a falha não é reproduzível e o custo do teste não se paga | QA | fechada (2026-11-23: **derivada das regras vigentes, sem escolha do usuário** — o gate do sistema já exige “log + captura” por execução falha e proíbe segredo de jogador (`wyd-bots-1.0.0.md` §6, itens 4–5), e `AGENTS.md` §5, item 7 e `P-22` restringem o artefato a metadados/frame anonimizado; registro em `docs/proposta-decisoes-bots.md` §4 e §6) |
 
 ## 3. O que não é lacuna deste sistema

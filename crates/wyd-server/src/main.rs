@@ -32,6 +32,47 @@ fn main() -> ExitCode {
     }
     let metrics_endereco =
         env::var("WYD_SERVER_METRICS_BIND").unwrap_or_else(|_| String::from("127.0.0.1:9898"));
+    let controle = Arc::new(wyd_server::control::Controle::do_ambiente());
+    let game_bind =
+        env::var("WYD_SERVER_GAME_BIND").unwrap_or_else(|_| String::from("127.0.0.1:7200"));
+    let game_para_log = game_bind.clone();
+    std::thread::spawn(move || {
+        let runtime = match tokio::runtime::Builder::new_multi_thread()
+            .enable_all()
+            .build()
+        {
+            Ok(runtime) => runtime,
+            Err(erro) => {
+                eprintln!("event=fatal motivo=runtime erro={erro}");
+                return;
+            }
+        };
+        runtime.block_on(async move {
+            let listener = match tokio::net::TcpListener::bind(&game_para_log).await {
+                Ok(listener) => listener,
+                Err(erro) => {
+                    eprintln!("event=fatal motivo=bind-game endereco={game_para_log} erro={erro}");
+                    return;
+                }
+            };
+            let fila = match wyd_server::composition::FilaEntrega::nova(1024) {
+                Ok(fila) => Arc::new(fila),
+                Err(erro) => {
+                    eprintln!("event=fatal motivo=fila erro={erro}");
+                    return;
+                }
+            };
+            let (parar, receptor) = tokio::sync::watch::channel(false);
+            tokio::spawn(wyd_server::lifecycle::aguardar_ctrl_c(parar));
+            match wyd_server::composition::executar_em(listener, fila, receptor).await {
+                Ok(resumo) => println!(
+                    "event=shutdown conexoes={} drenados={}",
+                    resumo.conexoes, resumo.drenados
+                ),
+                Err(erro) => eprintln!("event=fatal motivo=composicao erro={erro}"),
+            }
+        });
+    });
     let metricas = Arc::new(wyd_server::metrics::ServiceMetrics::new(
         CANAIS_DA_INSTALACAO,
     ));
@@ -47,9 +88,12 @@ fn main() -> ExitCode {
         canal.group_id(),
         canal.channel()
     );
-    if let Err(erro) =
-        wyd_server::health::servir_com_contagens(&endereco, true, vec![0; CANAIS_DA_INSTALACAO])
-    {
+    if let Err(erro) = wyd_server::health::servir_com_controle(
+        &endereco,
+        true,
+        vec![0; CANAIS_DA_INSTALACAO],
+        controle,
+    ) {
         eprintln!(
             "event=fatal motivo=bind group={} channel={} endereco={endereco} erro={erro}",
             canal.group_id(),

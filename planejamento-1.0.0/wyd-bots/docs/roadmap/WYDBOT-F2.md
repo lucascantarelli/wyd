@@ -8,6 +8,8 @@
 
 **Estado:** aceito (2026-12-02)
 
+**Concluída:** 2026-12-04, no escopo de processo, com a prova do DoD no PR do lote.
+
 **Aceite:** o dono autorizou a execução e o aceite desta página em 2026-12-02, nesta sessão.
 
 **Gate de verificação:** comandos do `## DoD` desta página + `make gate` na raiz; o PR só fecha com os dois verdes.

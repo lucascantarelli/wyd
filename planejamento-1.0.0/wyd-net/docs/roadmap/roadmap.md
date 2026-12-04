@@ -4,7 +4,7 @@
 > Base: `docs/specs/requisitos.md`; `docs/arquitetura/componentes.md`; `wyd-portal/docs/roadmap/roadmap.md` (molde, não conteúdo)
 > Revisado em: 2026-11-25
 
-**Estado:** proposto (2026-11-25). F1 iniciada em 2026-12-03 com transporte/sessão; handshake de fio pendente de `LPRT-03`.
+**Estado:** aceito (2026-12-04; F1–F4 concluídas em 2026-12-04 (transporte, limites, métricas e suíte; 90,57% de linha). O handshake de fio continua pendente de `LPRT-03`/`LPRT-06` e não foi inventado.)
 
 Fatias de entrega; o DoD executável de cada uma está na página citada em §2. As **5 fatias** já foram
 publicadas como issues e estão no board `WYD 1.0.0` (`wyd-ops/docs/github-mapping.md` §7); o roadmap

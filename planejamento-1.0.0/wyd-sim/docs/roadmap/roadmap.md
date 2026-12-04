@@ -4,7 +4,7 @@
 > Base: `docs/specs/requisitos.md`; `docs/arquitetura/componentes.md`; `wyd-portal/docs/roadmap/roadmap.md` (molde, não conteúdo)
 > Revisado em: 2026-11-25
 
-**Estado:** proposto (2026-11-25). Nenhuma fatia iniciada.
+**Estado:** aceito (2026-12-04; F1–F3 concluídas em 2026-12-04 (fórmulas sobre fixture legada, cenário determinístico e suíte; 98,70% de linha).)
 
 ## 1. Regras do fatiamento
 

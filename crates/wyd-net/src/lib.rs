@@ -1,10 +1,9 @@
-//! `wyd-net` — transporte, sessão, roteamento, validação e backpressure.
+//! `wyd-net` — transporte TCP async, sessão única, limites, framing local e métricas.
 //!
-//! Estrutura aberta em 2026-11-26. A fronteira é do plano em
-//! `planejamento-1.0.0/wyd-net/`. A fatia F1 (2026-12-03) entrega transporte TCP async
-//! com Tokio, sessão única por conta, revogação e validação do build 7662; o handshake
-//! de fio continua bloqueado por `LPRT-03` e não é inventado. Os demais módulos seguem
-//! como reservas do plano até a fatia dona ser aceita (`AGENTS.md` §5, item 1).
+//! A fatia F1 (2026-12-03) entregou o transporte Tokio, a sessão única e a revogação.
+//! F2 adiciona limite por IP/sessão, backpressure e descarte de quadro malformado; F3
+//! publica métricas; F4 fecha a suíte. O handshake real continua bloqueado por
+//! `LPRT-03`/`LPRT-06` e **não** é inventado: o enquadramento daqui é harness local.
 
 #![deny(missing_docs)]
 #![forbid(unsafe_code)]
@@ -13,6 +12,7 @@ pub mod backpressure;
 pub mod error;
 pub mod observability;
 pub mod protocol_bridge;
+pub mod rate_limit;
 pub mod reconnect;
 pub mod routing;
 pub mod session;

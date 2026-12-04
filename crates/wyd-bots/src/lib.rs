@@ -1,11 +1,11 @@
-//! `wyd-bots` — bots de QA de fio, carga e convivência.
+//! `wyd-bots` — QA de processo, carga concorrente e convivência sintética.
 //!
-//! Estrutura inicial criada em 2026-11-26. A fronteira é do plano em
-//! `planejamento-1.0.0/wyd-bots/`; nenhum bot ou cenário está implementado, e não há
-//! binário enquanto o protocolo do cliente não existir. Os módulos são reservas do plano
-//! e ganham código com a página dona aceita (`AGENTS.md` §5, item 1).
+//! O fio de jogo (login/entrada em cena) continua bloqueado por `LPRT-03` e pelo EPROD;
+//! esta fatia mede o que o `wyd-server` publica hoje (`/health`, `/ready`) e não inventa
+//! handshake. O relatório é estável, sem payload e sem PII.
 
 #![forbid(unsafe_code)]
+#![deny(missing_docs)]
 
 pub mod coexistence_bot;
 pub mod config;
