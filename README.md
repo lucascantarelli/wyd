@@ -29,7 +29,10 @@ código nasce sob páginas `aceitas`. A fase 1 do `wyd-admin` foi entregue (`ADM
 crates de jogo avançaram em fatias verificáveis: `wyd-net` F1–F4, `wyd-core` F1–F4, `wyd-server` F1–F3,
 `wyd-sim` F1–F3 e `wyd-bots` F1–F3 (PR #335). O `wyd-protocol` recebeu o lote de hardening #342–#356
 (PR #358): `FrameBuffer`, enquadramento exato, checksum observável, `decode_checked` e classificação de
-erro, com **79 testes verdes** (`V`, 2026-12-04). O que continua bloqueado é o **handshake real do fio**:
+erro, com **79 testes verdes** (`V`, 2026-12-04). O `wyd-client` fechou F1 e F2 no #361: o patch da
+`1.0.0` passou a ser aplicado sobre uma cópia da árvore 7662 e conferido byte a byte, e a CLI de captura
+saiu de 72,21% para **86,41%** de linha, acima do piso de 85% do sistema — o #341 trouxe a crate para o
+`make` e para o CI. O que continua bloqueado é o **handshake real do fio**:
 `LPRT-03`/`LPRT-06` exigem captura e segunda leitura do cliente 7662 (`V`, 2026-12-04). Não há workspace
 Cargo na raiz, runner de migrations como serviço nem ambiente de produção no ar. O `deprecated/` é
 referência legada, nunca fonte.
@@ -38,7 +41,7 @@ referência legada, nunca fonte.
 |---|---|
 | `planejamento-1.0.0/` com o panorama e os 13 sistemas | workspace Cargo (`Cargo.toml` na raiz); existem `rust-toolchain.toml` e `Makefile` |
 | site MkDocs 2.0 montado em `wyd-docs/` | runner de migrations como serviço e deploy de produção |
-| `crates/` com 10 crates, cada um com `Cargo.toml` próprio: `wyd-db`, `wyd-launcher` (manifesto, verificação, patch, `serverlist.bin`/`sn.bin`), `wyd-admin`, `wyd-ops-signer`, `wyd-server` (sondas HTTP, `/serv00.htm`, sonda UDP, controle `POST /internal/v1/control`, `wyd-capture-endpoint` e `wyd-peer-a1`), `wyd-net` (transporte, sessão única, limites, backpressure e métricas), `wyd-core` (tick/ECS, combate, classes, IA, skills e quests), `wyd-sim` (fórmulas puras de dano, acerto, drop, economia e progressão) e `wyd-bots` (QA de processo, carga e convivência); `wyd-client/tools` com a CLI `wyd-captura`; `wyd-protocol` com codec, 198 opcodes, 23 layouts tipados, 3 alvos e 79 testes, mas nenhum handshake provado por captura | handshake de fio provado (`LPRT-03`/`LPRT-06`), EPROD e produção |
+| `crates/` com 10 crates, cada um com `Cargo.toml` próprio: `wyd-db`, `wyd-launcher` (manifesto, verificação, patch, `serverlist.bin`/`sn.bin`), `wyd-admin`, `wyd-ops-signer`, `wyd-server` (sondas HTTP, `/serv00.htm`, sonda UDP, controle `POST /internal/v1/control`, `wyd-capture-endpoint` e `wyd-peer-a1`), `wyd-net` (transporte, sessão única, limites, backpressure e métricas), `wyd-core` (tick/ECS, combate, classes, IA, skills e quests), `wyd-sim` (fórmulas puras de dano, acerto, drop, economia e progressão) e `wyd-bots` (QA de processo, carga e convivência); `wyd-client/tools` com a CLI `wyd-captura` (32 testes e 86,41% de linha, no `make` e no CI desde o #341); `wyd-protocol` com codec, 198 opcodes, 23 layouts tipados, 3 alvos e 79 testes, mas nenhum handshake provado por captura | handshake de fio provado (`LPRT-03`/`LPRT-06`), EPROD e produção |
 | `crates/wyd-admin` com 33 `.rs`, 108 testes de lib e 6 alvos PostgreSQL; 11 rotas de ação e 3 utilitárias | tela de administração — o admin é API interna, por contrato |
 | série de **35** `.sql` em `crates/wyd-db/migrations/`, aplicada do zero num PG17; `0029` cria as views de presença, armaria, equipamento, skills e ficha de item; os seis seeds `0016`–`0027` estão aplicados e selam `content_version = 7` (contagem no panorama §1) | captura real do cliente 7662, segunda leitura e golden de fio |
 | `wyd-portal/` Next.js com as fatias F1–F11: 19 páginas (`/`, conta, notícias, rankings, WYDpedia, atlas, busca, download, personagem, mercado, admin) e 22 rotas de API; domínio em `src/bff/dominio/`, sessão/argon2/TOTP em `src/auth/` e cliente HTTP do `wyd-admin` em `src/admin/client.ts` | BFF do portal consumindo o `wyd-admin` real em produção (o E2E usa servidor HTTP falso) |
