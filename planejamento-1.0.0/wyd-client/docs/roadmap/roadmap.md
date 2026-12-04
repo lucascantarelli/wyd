@@ -2,9 +2,9 @@
 > Público: produto, arquitetura e desenvolvedor novo
 > Dono: equipe do `wyd-client`
 > Base: `docs/specs/requisitos.md`; `docs/arquitetura/componentes.md`; `wyd-portal/docs/roadmap/roadmap.md` (molde, não conteúdo)
-> Revisado em: 2026-11-25
+> Revisado em: 2026-12-04
 
-**Estado:** proposto (2026-11-25). Nenhuma fatia iniciada.
+**Estado:** aceito (2026-12-04; F1 e F2 concluídas em 2026-12-04 dentro do escopo de patch, configuração e cobertura; F3 (decodificação dos binários) e a perna de captura seguem pendentes de `LCLI-03`/A1).
 
 ## 1. Regras do fatiamento
 
@@ -19,12 +19,12 @@ Fase, requisitos, dependência, entregável, DoD e fora de escopo de cada fatia 
 página da issue**; esta página cita o link e não repete. A ordem abaixo é a do roadmap, e a prova
 de término é o `## DoD` da página citada.
 
-| Ordem | Fatia | Página (detalhe e §Skills) |
-|---:|---|---|
-| 1 | F0 — Inventário e captura | [`WYDCLI-F0`](WYDCLI-F0.md) §Skills |
-| 2 | F1 — Patches e configuração do cliente | [`WYDCLI-F1`](WYDCLI-F1.md) §Skills |
-| 3 | F2 — Fechamento | [`WYDCLI-F2`](WYDCLI-F2.md) §Skills |
-| 4 | F3 — Decodificação dos binários | [`WYDCLI-F3`](WYDCLI-F3.md) §Skills |
+| Ordem | Fatia | Página (detalhe e §Skills) | Estado |
+|---:|---|---|---|
+| 1 | F0 — Inventário e captura | [`WYDCLI-F0`](WYDCLI-F0.md) §Skills | aceita (`aceito` em 2026-12-01; captura A1 pendente em `LCLI-03`) |
+| 2 | F1 — Patches e configuração do cliente | [`WYDCLI-F1`](WYDCLI-F1.md) §Skills | concluída (`aceito` em 2026-12-02; patch real aplicado em cópia, 3 casos verdes) |
+| 3 | F2 — Fechamento | [`WYDCLI-F2`](WYDCLI-F2.md) §Skills | concluída (`aceito` em 2026-12-02; cobertura 86,09%) |
+| 4 | F3 — Decodificação dos binários | [`WYDCLI-F3`](WYDCLI-F3.md) §Skills | pendente (depende de `LCLI-03`/A1) |
 
 ## 3. Ordem e dependências
 
