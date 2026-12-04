@@ -3,8 +3,8 @@
 > **Estado: registro vivo (2026-12-04).** Único lugar onde uma lacuna do `wyd-client` tem dono,
 > impacto e estado. `LCLI-04` foi decidida pelo dono em 2026-11-23 e `LCLI-01` fechou com `LPRT-09`
 > (`Q-PRT-1`) na mesma data. Em 2026-11-23 o dono assumiu a segunda leitura (`LCLI-03`) e a
-> responsabilidade nominal por direitos (`LCLI-05`), com distribuição congelada. `LCLI-02`, `LCLI-03` e
-> `LCLI-05` foram **aprovados em 2026-11-25** (decididos, opção A de cada bloco); execução/evidência seguem pendentes.
+> responsabilidade nominal por direitos (`LCLI-05`), com distribuição congelada. `LCLI-02` foi aprovada
+> e executada em 2026-11-25; `LCLI-03` segue pendente de execução/evidência.
 > Em **2026-12-04** o dono declarou o uso do cliente 7662 autorizado, sem pedido formal; `LCLI-05`
 > fechou como decisão de uso, **não** como evidência documental do titular, e a distribuição de
 > conteúdo continua congelada.

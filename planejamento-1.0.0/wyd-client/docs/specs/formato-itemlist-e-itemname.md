@@ -297,4 +297,4 @@ procedimento mínimo, em uma linha de `node` sobre `wyd-client/files/client/`:
 3. Conferir: `6.500 × 140 + 4 = 910.004` e `3.163 × 68 = 215.084`.
 
 Nenhum conteúdo do cliente é copiado para o repositório (só contagem, domínio e exemplo pontual),
-porque a distribuição segue congelada por `LCLI-05`.
+porque a distribuição segue congelada desde a decisão de uso de 2026-12-04 (`LCLI-05`).

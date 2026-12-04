@@ -86,7 +86,7 @@ seed. A frente de decodificação é a fatia ``roadmap/WYDCLI-F3``
   permanecem perguntas de `LCLI-05`.
 ## Decisões em aberto
 
-`LCLI-02` fechou em 2026-11-25 — `Q-CLI-2` = A executada com lista medida, manifesto e verificador (`registro-do-cliente.md` §5.1); `LCLI-03` tem QA definido (**Lucas Cantarelli**, que não é o operador) e espera a primeira ficha assinada com o nome do operador; `LCLI-05` segue **proposta**, com responsável nominal, distribuição congelada, `Q-IP-3`–`Q-IP-6` decididas e `Q-IP-1`/`Q-IP-2` aguardando evidência do titular, com `Q-IP-2` no escopo B (árvore inteira). As perguntas estão em `Decisões do `wyd-client`` (`planejamento-1.0.0/wyd-client/docs/proposta-decisoes-client.md`); `LCLI-01` fechou com `LPRT-09` em 2026-11-23 e não é duplicada. O estado de cada lacuna continua em `lacunas.md`.
+`LCLI-02` fechou em 2026-11-25 — `Q-CLI-2` = A executada com lista medida, manifesto e verificador (`registro-do-cliente.md` §5.1); `LCLI-03` tem QA definido (**Lucas Cantarelli**, que não é o operador) e espera a primeira ficha assinada com o nome do operador; `LCLI-05` fechou em **2026-12-04 por decisão de uso**, sem pedido formal e sem evidência documental do titular, com `Q-IP-3`–`Q-IP-6` decididas e o pedido de `Q-IP-1`/`Q-IP-2` arquivado; a distribuição de conteúdo segue congelada. As perguntas estão em `Decisões do `wyd-client`` (`planejamento-1.0.0/wyd-client/docs/proposta-decisoes-client.md`); `LCLI-01` fechou com `LPRT-09` em 2026-11-23 e não é duplicada. O estado de cada lacuna continua em `lacunas.md`.
 
 ## Mapa de páginas
 

@@ -105,8 +105,9 @@ Cada linha autorizada, negada ou condicionada terá registro próprio, com os ca
 
 O registro fica ligado ao gate de release (`Q-IP-6`): **sem registro completo, não há release**. Uma
 resposta favorável para uma classe não libera outra. Uma resposta negativa ou parcial mantém os itens
-não cobertos fora do patch e da distribuição, com `LCLI-05` ainda `proposta`; `LCLI-02` fechada em
-2026-11-25.
+não cobertos fora do patch e da distribuição. O pedido foi **arquivado em 2026-12-04** e `LCLI-05`
+fechou por decisão de uso, sem evidência documental; a distribuição de conteúdo segue congelada.
+`LCLI-02` fechou em 2026-11-25.
 
 ## 6. Minuta para revisão e envio
 

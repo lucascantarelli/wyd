@@ -52,4 +52,4 @@ cargo llvm-cov -p wyd-client --fail-under-lines 85
 
 ## Critério de saída da `1.0.0`
 
-Todos os testes de captura, anonimização e golden verdes; `LCLI-01` fechado; `LCLI-02` fechada em 2026-11-25 com teste de hash divergente no verificador do launcher; `LCLI-03`/`LCLI-05` abertas até captura/evidência; nenhuma lacuna de prova aberta. `LCLI-04` fechada; implementação pendente. A1 autorizada.
+Todos os testes de captura, anonimização e golden verdes; `LCLI-01` fechado; `LCLI-02` fechada em 2026-11-25 com teste de hash divergente no verificador do launcher; `LCLI-05` fechada por decisão de uso em 2026-12-04; `LCLI-03` aberta até a ficha assinada; nenhuma lacuna de prova aberta. `LCLI-04` fechada; implementação pendente. A1 autorizada.
