@@ -2,9 +2,11 @@
 > Público: Desenvolvedor do `wyd-portal`
 > Dono: equipe do wyd-portal
 > Base: [fronteira.md](fronteira.md); [rotas-e-permissoes.md](rotas-e-permissoes.md); [consumo-do-banco.md](consumo-do-banco.md); [monitoramento.md](monitoramento.md); `wyd-admin/docs/arquitetura/componentes.md` (molde, não conteúdo)
-> Revisado em: 2026-11-25
+> Revisado em: 2026-12-04
 
-**Estado:** proposto (2026-11-25). Nenhum arquivo de código existe. O portal é Next.js (TypeScript); a árvore abaixo descreve unidades de responsabilidade, não arquivos 1:1.
+**Estado:** proposto (2026-11-25); implementado em 2026-12-04 (`V`, PR #336). O portal é Next.js
+(TypeScript) e a árvore abaixo descreve unidades de responsabilidade; os arquivos reais estão em
+`wyd-portal/src/`.
 
 ## `auth`
 
@@ -69,22 +71,27 @@
 - **Testes:** captura de log em teste de contrato; varredura de segredo.
 - **Risco:** baixo — mas log com PII é incidente, não bug cosmético.
 
-## Árvore de código e de teste
+## Implementação em 2026-12-04 (`V`)
+
+| Unidade | Arquivo real | O que existe |
+|---|---|---|
+| `auth` | `wyd-portal/src/auth/{auth,password,session,staff,totp,validation}.ts` | login/logout, Argon2id, sessão JWT, staff e TOTP |
+| `bff` | `wyd-portal/src/bff/{api,http,env}.ts` e `src/bff/dominio/*.ts` | validação, envelope, erros e regras de conta, conteúdo, armaria, mercado, CMS e admin |
+| `admin` | `wyd-portal/src/admin/client.ts` | cliente HTTP do `wyd-admin` com timeout e idempotência |
+| `monitoramento` | `src/bff/dominio/admin.ts` (`externalMetrics`) | consulta externa server-side e estado “não medido” quando a fonte falha |
+| `observabilidade` | log estruturado no BFF | `trace_id` por ação e ausência de PII/segredo |
+
+O adapter de banco é `src/banco/db.ts` (pool `pg`); `cache` usa `force-dynamic` e `revalidate` do
+Next.js. Não há módulo `monitoramento` próprio: a consulta externa vive no domínio `admin`.
 
 ```text
-src/                      # planejamento; código real mora em wyd-portal/ (raiz)
-├── auth/                 # autenticação de portal e MFA
-├── banco/                # adapter do wyd-db
-├── bff/                  # rotas de servidor (BFF)
-├── admin/                # cliente do wyd-admin (C4)
-├── cache/                # ISR e cache de consulta
-├── monitoramento/        # clientes Prometheus/Loki/Grafana
-└── observabilidade/      # log estruturado e trace_id
-tests/
-├── contrato/            # HTTP por rota (Jest/Vitest)
-├── integracao/          # banco efêmero + adapter
-├── e2e/                 # Playwright (portal e client)
-└── acessibilidade/      # contraste e foco (AA)
+wyd-portal/
+├── src/app/              # 19 páginas e 22 rotas de API
+├── src/auth/             # sessão, senha, staff e TOTP
+├── src/banco/            # pool e consultas nomeadas
+├── src/bff/dominio/      # conta, conteúdo, armaria, mercado, CMS e admin
+├── src/admin/client.ts   # cliente do wyd-admin
+└── tests/e2e/            # planejamento.mjs (PostgreSQL real + admin falso)
 ```
 
-*Página de planejamento. Nenhuma unidade foi implementada.*
+*Página de arquitetura. O código existe em `wyd-portal/`; a árvore acima é a realizada, não a planejada.*

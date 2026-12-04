@@ -2,9 +2,9 @@
 > Público: Desenvolvedor novo, produto, QA e operação
 > Dono: arquitetura
 > Base: `wyd-portal-1.0.0.md`; `lacunas.md`; `docs/arquitetura/`; `docs/specs/`; `docs/roadmap/`
-> Revisado em: 2026-11-29
+> Revisado em: 2026-12-04
 
-**Estado:** aceito (2026-11-20)
+**Estado:** aceito (2026-11-20); fatias F1–F11 implementadas em 2026-12-04 (`V`, PR #336)
 
 O `wyd-portal` é a aplicação Next.js que serve o portal público e a área administrativa do WYD
 `1.0.0`. Este índice é a porta de entrada do planejamento; o plano diretor mede o estado, e as
@@ -28,7 +28,7 @@ páginas abaixo respondem perguntas específicas.
 
 - O escopo foi decidido em 2026-11-20 (`M21`): portal público **e** área administrativa, com o
   administrador configurando o servidor pelo portal.
-- O banco é o do `wyd-db` (`1.0.0`, 34 arquivos e 109 tabelas planejadas); este plano **não** cria
+- O banco é o do `wyd-db` (`1.0.0`, 35 arquivos e 109 tabelas planejadas); este plano **não** cria
   tabela.
 - O monitoramento (seis telas de staff) lê Prometheus, Loki e Grafana do `wyd-ops` por HTTP e a
   presença em `game.v_live_session`; nada de série, log ou evento vira tabela no banco.
@@ -41,8 +41,8 @@ páginas abaixo respondem perguntas específicas.
 | Fora | Onde está |
 |---|---|
 | DDL, migrations e permissões de banco | `planejamento-1.0.0/wyd-db/` |
-| regra de jogo (dano, drop, progressão) | `wyd-core`/`wyd-sim` (planejados; código é esqueleto, 2026-11-29) |
-| API interna de staff | `wyd-admin` (planejado; fatias #208–#217) |
+| regra de jogo (dano, drop, progressão) | `wyd-core`/`wyd-sim` (fatias implementadas; o portal só lê estado, 2026-12-04) |
+| API interna de staff | `wyd-admin` (fase 1 entregue; 11 rotas de ação e 3 utilitárias) |
 | patch e manifesto do cliente | `wyd-launcher`/`wyd-ops` |
 | site de documentação | `wyd-docs` |
 
@@ -54,7 +54,9 @@ páginas abaixo respondem perguntas específicas.
 - Lacuna só existe em `lacunas.md`, com ID e dono.
 - Número sem fonte e data não entra.
 
-*Página de planejamento. O código do portal vive em `wyd-portal/` (`src/`, site Next.js), fora de `planejamento-1.0.0/` (`V`, 2026-11-29).*
+*Página de planejamento. O código do portal vive em `wyd-portal/` (`src/`, site Next.js), fora de
+`planejamento-1.0.0/` (`V`, 2026-12-04). As 19 páginas e 22 rotas de API da implementação estão em
+`arquitetura/rotas-e-permissoes.md` §7.*
 ## Decisão registrada
 
 `LAC-POR-09` foi fechada em 2026-11-23: o BFF do portal fecha o leilão vencido e o `wyd-ops` agenda e

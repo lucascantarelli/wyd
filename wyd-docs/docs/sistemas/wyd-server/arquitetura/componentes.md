@@ -4,7 +4,7 @@
 > Base: `wyd-server-1.0.0.md` §1, §2, §3, §6; `AGENTS.md` §6; `wyd-admin/docs/arquitetura/componentes.md` (molde, não conteúdo)
 > Revisado em: 2026-12-03
 
-**Estado:** proposto (2026-11-25); `control` medido em 2026-12-03. A árvore abaixo descreve unidades de responsabilidade, não arquivos 1:1.
+**Estado:** proposto (2026-11-25); `control`, ECAP e peer implementados e medidos em 2026-12-04 (`V`, PR #335). A árvore abaixo descreve as unidades realizadas; os arquivos estão em `crates/wyd-server/src/`.
 
 ## `composition`
 
@@ -122,4 +122,6 @@ tests/
 └── propriedade/         # fuzz de config
 ```
 
-*Página de planejamento. Nenhuma unidade foi implementada.*
+*Página de arquitetura. As unidades existem em `crates/wyd-server/src/` (19 `.rs`, 60 funções públicas,
+8 arquivos de teste); `/internal/v1/control` aceita kick/broadcast, mas o comando ainda não é aplicado à
+sessão de jogo.*

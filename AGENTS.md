@@ -4,8 +4,8 @@ Instruções para agentes de IA e para quem entra no repositório sem contexto. 
 todo o repositório. Ele **não** repete regra de sistema: aponta o dono.
 
 **Estado:** planejamento e execução por fatias; **nada em produção**. Medições de **2026-11-19** e
-**2026-12-03**; estado dos sistemas e dos ADRs de §4–§5 recontado em **2026-11-25**; CI e imagem
-comprovados em **2026-11-26**.
+**2026-12-04**; estado dos sistemas recontado em **2026-12-04**; CI, imagem e job do portal
+comprovados em **2026-12-04** (PR #336).
 
 ---
 
@@ -48,7 +48,7 @@ nunca como fato, e só vira regra depois de reverificado na fonte nova.
 
 ---
 
-## 4. Estado medido (2026-11-19; CI/imagem 2026-11-26)
+## 4. Estado medido (2026-12-04)
 
 | Fato | Medição |
 |---|---|
@@ -58,10 +58,11 @@ nunca como fato, e só vira regra depois de reverificado na fonte nova.
 | `wyd-protocol` | 2º piloto aberto; teto de páginas em `planejamento-1.0.0/wyd-protocol/wyd-protocol-1.0.0.md` §4, escritas e lacunas em `planejamento-1.0.0/wyd-1.0.0.md` §1 e `planejamento-1.0.0/wyd-protocol/lacunas.md` §1; nenhum ADR |
 | `wyd-docs` | site MkDocs 2.0 em `wyd-docs/`: páginas montadas e censo por estado em `wyd-docs-1.0.0.md` §9.1 (2026-11-22), build e verificação verdes; lacunas com estado e dono em `planejamento-1.0.0/wyd-docs/lacunas.md` §1 |
 | Lacunas do `wyd-db` | registradas por estado em `planejamento-1.0.0/wyd-db/lacunas.md` §1 |
-| Código Rust | 11 manifestos `Cargo.toml` (2026-12-03): 10 em `crates/` + `wyd-client/tools`: `wyd-db` (lib + 9 alvos de teste: `sistema_pg`, `reversibilidade_pg`, `runner_pg`, `provision_pg`, `sistema_sessoes`, `sistema_stack_caps`, `contrato_migrations`, `contrato_api_migrate`, `contrato_api_provision`), `wyd-launcher` (manifesto, verificação, patch, canon, assinatura, formato `serverlist.bin`/`sn.bin`) e `wyd-ops-signer` com comportamento; `wyd-protocol`, `wyd-net`, `wyd-core`, `wyd-sim` e `wyd-bots` como **esqueleto** — módulos reservados do plano, sem comportamento de domínio; `wyd-admin` com comportamento (11 rotas de ação, 3 utilitárias; 108 testes de lib e 76 cenários PG); `wyd-server` expõe `/health`, `/ready`, `/serv00.htm` (status por canal), a sonda UDP, o ECAP (`wyd-capture-endpoint`) e o peer de A1 (`wyd-peer-a1`); `wyd-client/tools` traz a CLI `wyd-captura`; `deprecated/crates/` segue **ignorado pelo git** (contagem em `planejamento-1.0.0/wyd-1.0.0.md` §1.4) |
+| Código Rust | 11 manifestos `Cargo.toml` (2026-12-04): 10 em `crates/` + `wyd-client/tools`: `wyd-db` (lib + 9 alvos de teste: `sistema_pg`, `reversibilidade_pg`, `runner_pg`, `provision_pg`, `sistema_sessoes`, `sistema_stack_caps`, `contrato_migrations`, `contrato_api_migrate`, `contrato_api_provision`), `wyd-launcher` (manifesto, verificação, patch, canon, assinatura, formato `serverlist.bin`/`sn.bin`) e `wyd-ops-signer` com comportamento; `wyd-admin` com comportamento (11 rotas de ação, 3 utilitárias; 108 testes de lib e 76 cenários PG); `wyd-server` expõe `/health`, `/ready`, `/serv00.htm`, a sonda UDP, `POST /internal/v1/control` (kick/broadcast com token, ack e auditoria), o ECAP (`wyd-capture-endpoint`) e o peer de A1 (`wyd-peer-a1`); `wyd-net` (F1–F4) tem transporte Tokio, sessão única, limites, backpressure, reconexão e métricas; `wyd-core` (F1–F4) tem tick/ECS, cena, combate, classes, IA, skills e quests; `wyd-sim` (F1–F3) tem fórmulas puras de dano, acerto, drop, economia, movimento, regeneração e progressão; `wyd-bots` (F1–F3) tem QA de processo, carga e convivência; `wyd-protocol` tem codec, opcodes e payloads gerados, mas **nenhum handshake provado por captura** (`LPRT-03`/`LPRT-06`); `wyd-client/tools` traz a CLI `wyd-captura`; `deprecated/crates/` segue **ignorado pelo git** (contagem em `planejamento-1.0.0/wyd-1.0.0.md` §1.4) |
+| `wyd-portal` | Next.js com as fatias F0–F11 entregues (F0 `#160`; F1–F11 `#161`–`#171`; PR #336): 19 páginas e 22 rotas de API; domínio em `wyd-portal/src/bff/dominio/`, sessão/argon2/TOTP em `src/auth/`, cliente do `wyd-admin` em `src/admin/client.ts`; E2E em `tests/e2e/planejamento.mjs` contra PostgreSQL real, com servidor HTTP falso do `wyd-admin`; custódia real do binário administrativo e carga de 10 mil anúncios **não** exercitadas |
 | Raiz | sem `Cargo.toml` de workspace; `rust-toolchain.toml` (1.100.1) e `Makefile` existem; cada crate tem `Cargo.toml` próprio |
 | GitHub | público, `develop` padrão, Projects habilitado; o inventário de issues, o board `WYD 1.0.0`, as views e os campos medidos estão em `planejamento-1.0.0/wyd-ops/docs/github-mapping.md` §7 |
-| CI | `.github/workflows/ci.yml` roda **um run por evento** com os estágios de código (fmt, clippy, teste, teste dos scripts Node e `gate-code`), banco (`gate-db`), documentação (`gate-docs`), segurança (audit/deny, `npm audit`, dependency-review, actionlint e `gate-security`) e imagem (matriz das quatro imagens, fora da agenda semanal), com um único job `notificar resultado` no fim; `pages.yml` (GitHub Pages, só push de `develop` e dispatch), `code-stable.yml` (sinal diário com `stable`), `images.yml` (frescor de digest), `release.yml` e `issue-status.yml` são runs próprios. Estágios por `needs`, sete actions em `.github/actions/`, check obrigatório no `gate-*` e não na matriz. Estado real e o que falta em `wyd-docs/docs/sistemas/wyd-ops/devops/index.md` |
+| CI | `.github/workflows/ci.yml` roda **um run por evento** com os estágios de código (fmt, clippy, teste, teste dos scripts Node e `gate-code`), banco (`gate-db`), documentação (`gate-docs`), segurança (audit/deny, `npm audit`, dependency-review, actionlint e `gate-security`), portal (`portal / F1–F11`: `npm ci`, typecheck, build Next.js, `db-prepare.sh nologin`, série de migrations e E2E contra PostgreSQL 17) e imagem (matriz das quatro imagens, fora da agenda semanal), com um único job `notificar resultado` no fim; `pages.yml` (GitHub Pages, só push de `develop` e dispatch), `code-stable.yml` (sinal diário com `stable`), `images.yml` (frescor de digest), `release.yml` e `issue-status.yml` são runs próprios. Estágios por `needs`, sete actions em `.github/actions/`, check obrigatório no `gate-*` e não na matriz. O smoke da imagem do portal bate em `/api/health` com `DATABASE_URL`/`SESSION_SECRET`; a home consulta o banco. Estado real e o que falta em `wyd-docs/docs/sistemas/wyd-ops/devops/index.md` |
 | Imagem e Compose | Primeira publicação real em **2026-11-26** pelo run `45827609542` (commit `0c4a612`): GHCR público `ghcr.io/lucascantarelli/wyd-docs` com `:SHA`, `:develop` e `:latest`, provenance SLSA v1 e SBOM SPDX; smoke HTTP 200 no CI. O Compose base **não** tem `build:`; `docker-compose.override.yml` traz `gate`/`db` e `docker-compose.dev.yml` é opt-in com `:dev`. `make rollback TAG=<sha>` foi exercitado contra `f271caa` e `0c4a612`, servindo HTTP 200 sem build. Runtime nginx definitivo e produção continuam pendentes; decisão e medição em `planejamento-1.0.0/wyd-ops/plano-imagem-e-compose-do-site.md` |
 | Cliente | `wyd-client/files/`, ignorado pelo git; contagem, tamanho e hash do binário medidos em `planejamento-1.0.0/wyd-client/registro-do-cliente.md` (2026-11-22) |
 
@@ -109,9 +110,11 @@ responsabilidade de cada um e as contagens por pasta têm dono**:
 `wyd-docs/docs/sistemas/wyd-ops/estrutura-de-pastas-e-modulos.md` §3 (fronteira e mapa por módulo),
 `planejamento-1.0.0/wyd-1.0.0.md` §1 e §7 (contagens e estado) e `<sistema>/lacunas.md` §1 (lacunas).
 Esta seção não repete a tabela; a árvore reservada de cada pasta é §2 do documento de estrutura, e
-onde mora cada artefato é §8 do panorama. **Abertura inicial** (2026-11-22) significa fronteira,
-contratos e lacunas nomeadas — sem requisito numerado, sem roadmap com DoD e sem código. Nenhum
-sistema está vazio; nenhum está `aceito`.
+onde mora cada artefato é §8 do panorama. **Abertura inicial** (2026-11-22) significou fronteira,
+contratos e lacunas nomeadas; hoje há páginas `aceitas` em todos os sistemas, o `wyd-admin` entregou a
+fase 1 e `wyd-net`, `wyd-core`, `wyd-sim`, `wyd-bots`, `wyd-server` e `wyd-portal` têm fatias
+implementadas. Isso **não** significa sistema completo: handshake de fio, produção e release continuam
+fora (`V`, 2026-12-04).
 
 Publicação no site é ato à parte: **arquitetura aprova** o sistema novo (nome, fronteira e pasta em
 `planejamento-1.0.0/`); **documentação publica**. Decisão de 2026-11-19

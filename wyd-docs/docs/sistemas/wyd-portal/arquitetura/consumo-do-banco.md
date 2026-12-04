@@ -2,9 +2,10 @@
 > Público: Desenvolvedor novo e arquitetura
 > Dono: arquitetura + `wyd-db`
 > Base: `wyd-db/ddl-confirmado.md` §1/§2/§5.2/§5.5/§5.9–§5.14; `0001` (permissões); `0029` (views)
-> Revisado em: 2026-11-22
+> Revisado em: 2026-12-04
 
-**Estado:** aceito (2026-11-20); §3 corrigida em 2026-11-21 (`LAC-ADM-05`); §7.1 proposta em 2026-11-22
+**Estado:** aceito (2026-11-20); §3 corrigida em 2026-11-21 (`LAC-ADM-05`); §7.1 implementada em
+2026-12-04 (`V`, PR #336)
 
 O que a área administrativa consome do `wyd-db`, tela por tela. Tabela citada sem arquivo é dívida:
 as contagens confirmada/proposta estão em `plano-migrations.md` §3 e as que já têm DDL, em
@@ -97,7 +98,7 @@ Ajuste manual de saldo (`account_wallet.coin`) **não** é escrita direta de tel
 `0030_portal_content.sql` foi desenhado e aprovado em 2026-11-20 e está em
 `planejamento-1.0.0/wyd-db/migrations/0030_portal_content.md` (texto DDL em `ddl-confirmado.md` §5.15),
 com colunas, `PK`/`FK`, `DEFAULT`, índices e constraints. Com a aprovação, a série ficou em **30
-arquivos / 96 tabelas** naquela data; com os lotes `0031` a `0034`, são **34 arquivos / 109 tabelas**, e as cinco tabelas dos dois adendos têm DDL fechado. É o número que este planejamento cita.
+arquivos / 96 tabelas** naquela data; com os lotes `0031` a `0035`, são **35 arquivos / 109 tabelas**, e as cinco tabelas dos dois adendos têm DDL fechado. É o número que este planejamento cita.
 
 ## 6. Configuração do servidor
 
@@ -126,15 +127,15 @@ entrou com a armaria e as 11 do mercado com o lote `0034`).
 
 O monitoramento **não acrescenta tabela**: presença vem da view `game.v_live_session`, e métrica, log,
 painel e telemetria do launcher vêm de API externa ou de log estruturado (`monitoramento.md` §3/§6).
-O lote `0031` acrescentou `portal.person_authenticator`, o `0032` só concede `GRANT` e o `0034` trouxe o
-mercado: a série está em **34 arquivos / 109 tabelas**, e o catálogo subiu de 39 para **52 citadas** (51
-com DDL).
+O lote `0031` acrescentou `portal.person_authenticator`, o `0032` só concede `GRANT`, o `0034` trouxe o
+mercado e o `0035` alterou `game.character`: a série está em **35 arquivos / 109 tabelas**, e o catálogo
+subiu de 39 para **52 citadas** (51 com DDL).
 
-### 7.1 Views propostas pela armaria (F7–F11)
+### 7.1 Views da armaria (F7–F11)
 
-Quatro views que ainda **não têm DDL** e por isso ficam fora da contagem acima: a forma é de
-`wyd-db/armaria-e-mercado.md` §2 e a reserva de lote é decisão de `wyd-db`. As onze **tabelas** da armaria
-e do mercado entraram na tabela principal em 2026-11-22, com o lote `0034` (`M31`).
+As quatro views **têm DDL** desde o PR #336, no próprio `0029_views.sql` (sem migration nova); por isso
+continuam fora da contagem de tabelas, mas não são mais proposta. As onze **tabelas** da armaria e do
+mercado entraram na tabela principal em 2026-11-22, com o lote `0034` (`M31`).
 
 | Schema | Objetos |
 |---|---|
@@ -151,4 +152,6 @@ e do mercado entraram na tabela principal em 2026-11-22, com o lote `0034` (`M31
 | Contrato do adapter de leitura de `game` para ranking, sem `USAGE` SQL no portal | `wyd-db`/`wyd-admin`; decisão e TTL em `LAC-POR-04` |
 | Fontes, variáveis e degradação do monitoramento | `monitoramento.md` §4/§8; intervalo, credencial e retenção definitiva no `wyd-ops` |
 
-*Página de planejamento. Nenhuma consulta foi escrita ou executada.*
+*Página de planejamento. As consultas existem em `wyd-portal/src/bff/dominio/` e o E2E as executa
+contra PostgreSQL real; a carga de 10 mil anúncios no fechamento do mercado não foi medida (`V`,
+2026-12-04).*

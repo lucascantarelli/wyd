@@ -2,9 +2,9 @@
 > Público: Desenvolvedor do `wyd-ops`
 > Dono: equipe do wyd-ops
 > Base: `wyd-ops/docs/index.md`; `AGENTS.md` §6; `wyd-admin/docs/arquitetura/componentes.md` (molde, não conteúdo)
-> Revisado em: 2026-11-25
+> Revisado em: 2026-12-04
 
-**Estado:** proposto (2026-11-25). Nenhum crate Rust próprio existe; a automação é composta de workflows, configs e scripts em `wyd-ops/scripts/` e `.github/actions/`. A árvore abaixo descreve unidades de responsabilidade, não arquivos 1:1.
+**Estado:** proposto (2026-11-25); **automação implementada** (`V`). Não há crate Rust próprio; o CLI Python em `wyd-ops/src/wyd_ops/`, os workflows e as actions compostas executam o gate, a documentação, o estado de issue/PR e a notificação. A árvore abaixo descreve as unidades realizadas.
 
 ## `ci`
 
@@ -99,4 +99,5 @@ tests/
 └── propriedade/         # (n/a)
 ```
 
-*Página de planejamento. Nenhuma unidade foi implementada.*
+*Página de arquitetura. As unidades existem em `wyd-ops/src/wyd_ops/`, `.github/workflows/` e
+`.github/actions/`; o que falta é deploy de produção, não a automação de CI.*

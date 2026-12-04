@@ -1,11 +1,11 @@
 > Pergunta: "o que o `wyd-net` é hoje, o que a conexão decide e o que ainda falta medir?"
 > Público: Desenvolvedor novo, arquitetura e operação
 > Dono: equipe do wyd-net
-> Base: `crates/wyd-net/` (medido em 2026-11-30); `wyd-net-1.0.0.md` §3; `lacunas.md` §1
-> Revisado em: 2026-11-30
+> Base: `crates/wyd-net/` (medido em 2026-12-04); `wyd-net-1.0.0.md` §3; `lacunas.md` §1
+> Revisado em: 2026-12-04
 
-**Estado:** proposto (2026-11-22); o crate é **esqueleto** (10 arquivos `.rs`, nenhuma função pública) e
-`LNET-01` segue **bloqueada como medição** (`V`, 2026-11-30).
+**Estado:** proposto (2026-11-22); **F1–F4 implementadas** em 2026-12-04 (`V`, PR #335) e `LNET-01`
+segue **bloqueada como medição** de fio.
 
 O `wyd-net` é o **transporte TCP do CPSock**: aceita a conexão, mantém o socket, entrega ao codec do
 `wyd-protocol` o buffer daquela conexão e devolve ao `wyd-core` a mensagem já tipada. Ele decide o que
@@ -18,17 +18,19 @@ significa.
 |---|---:|---|
 | Páginas de documentação (site + planejamento) | 17 | `find wyd-docs/docs/sistemas/wyd-net planejamento-1.0.0/wyd-net/docs -name '*.md'` |
 | Páginas com cabeçalho de 5 campos | 17 | `grep -rl '^> Pergunta:'` nas duas árvores |
-| Arquivos no crate (sem `target/`) | 12 | `find crates/wyd-net -type f -not -path '*/target/*'` |
-| Arquivos `.rs` | 10 | `find crates/wyd-net/src -name '*.rs'` |
-| Funções públicas | 0 | `grep -rho 'pub fn ' crates/wyd-net/src \| wc -l` |
-| Alvos de teste com arquivo | 0 | pasta `crates/wyd-net/tests/` ausente; `Cargo.toml` sem `[[test]]` |
+| Arquivos `.rs` | 11 | `find crates/wyd-net/src -name '*.rs'` |
+| Funções públicas | 41 | `grep -rho 'pub fn ' crates/wyd-net/src \| wc -l` |
+| Alvos de teste com arquivo | 2 (`integracao`, `carga`) | `find crates/wyd-net/tests -name '*.rs'` |
+| Blocos `#[test]` | 25 | `grep -rhoE '#\[(tokio::)?test\]' crates/wyd-net` |
 | Requisitos propostos (`RF`/`RNF`) | 8 / 6 | `planejamento-1.0.0/wyd-net/docs/specs/requisitos.md` |
 | Fatias de roadmap | 5 (`F0`–`F4`) | `planejamento-1.0.0/wyd-net/docs/roadmap/index.md` |
 | Lacunas | 4: 3 fechadas, 1 bloqueada como medição | `planejamento-1.0.0/wyd-net/lacunas.md` §1 |
 
-Os 10 módulos (`transport`, `session`, `protocol_bridge`, `routing`, `validation`, `backpressure`,
-`reconnect`, `error`, `observability` e `lib`) existem como reserva de uma linha, sem comportamento e sem
-binário. Não há listener, conexão aceita nem bytes trafegados.
+Os 11 módulos têm comportamento: `transport` (Tokio), `session` (sessão única e revogação),
+`protocol_bridge`, `routing`, `validation`, `backpressure`, `rate_limit`, `reconnect`, `error`,
+`observability` e `lib`, além de `src/metrics`. F1 entregou o transporte e a sessão; F2 os limites,
+backpressure e descarte de quadro malformado; F3 as métricas; F4 fechou a suíte. Não há listener de
+produção ligado ao codec real: o handshake continua bloqueado por `LPRT-03`/`LPRT-06`.
 
 ## 2. Decidido × aberto
 

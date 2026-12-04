@@ -4,9 +4,9 @@
 > Público: Desenvolvedor novo, arquitetura e operação
 > Dono: equipe do wyd-server
 > Base: `wyd-admin/docs/arquitetura/autenticacao-e-controle.md` §3; `LAC-POR-06`; `docs/specs/endpoint-de-captura.md`
-> Revisado em: 2026-12-03
+> Revisado em: 2026-12-04
 
-**Estado:** proposto (2026-11-22)
+**Estado:** proposto (2026-11-22); **F1–F3 implementadas** em 2026-12-04 (`V`, PR #335)
 
 O `wyd-server` compõe o processo do servidor e roda **um processo por canal**: abre o bind do CPSock,
 monta o `wyd-net` sobre o `wyd-core`, publica saúde e prontidão e recebe comando administrativo. É
@@ -27,15 +27,16 @@ o dono da topologia e do ciclo de vida do processo; a regra de jogo é do `wyd-c
 O canal de controle foi **decidido em 2026-11-22** (`LAC-ADM-03`, opção A): o `wyd-admin` chama
 `POST /internal/v1/control` no processo do canal, autentica com segredo próprio e só grava
 `released_at`/`audit_log` **depois** do ack `200` com `{delivered_to}`. Processo fora do ar é `503`
-sem escrita. O endpoint nasce no plano deste sistema — ele ainda não existe.
+sem escrita.
 
-**Lacuna medida em 2026-12-03:** `crates/wyd-server/src/control/mod.rs` é apenas uma reserva, sem
-handler nem rota. O processo publica somente `GET /health`, `GET /ready` e `GET /serv00.htm`; um
-`POST /internal/v1/control` recebe `405` e o `wyd-admin` o traduz em `503 ADM_SERVER_UNAVAILABLE`.
-O Compose de desenvolvimento já configura `WYD_SERVER_CONTROL_URLS` para os dois canais e o
-`WYD_SERVER_CONTROL_TOKEN`, mas **kick e broadcast reais não podem ser provados** enquanto o endpoint
-não existir. O alvo `kick_broadcast` do `wyd-admin` prova o contrato somente com dublê; o cliente HTTP
-tem testes locais com servidor falso, mas não há teste ponta a ponta contra um canal real.
+**Implementado em 2026-12-04 (`V`):** `crates/wyd-server/src/control/mod.rs` atende
+`POST /internal/v1/control` no mesmo listener das sondas, com `Authorization: Bearer`, recusa `401`
+sem token, `403` para papel `member`, `405` para método errado, `413` acima de 8 KiB e corpo JSON
+inválido `400`; o comando entra numa fila local e só então o `200 {"delivered_to":1}` é devolvido, com
+ação e `x-trace-id` na auditoria (5 testes no módulo). O **comando ainda não é aplicado à sessão de
+jogo**: a fila é drenável, mas não há consumo pelo loop de sessão. O Compose configura
+`WYD_SERVER_CONTROL_URLS`/`WYD_SERVER_CONTROL_TOKEN`, e o alvo `kick_broadcast` do `wyd-admin` prova o
+contrato com dublê; não há teste ponta a ponta contra um canal com jogador real.
 
 ## Como isso é provado primeiro
 

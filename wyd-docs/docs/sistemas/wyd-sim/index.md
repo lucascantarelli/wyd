@@ -4,9 +4,9 @@
 > Público: Desenvolvedor novo, QA e produto
 > Dono: equipe do wyd-sim
 > Base: `wyd-ops/proposta-versoes-e-cobertura-funcional.md` §7.2; `wyd-protocol-1.0.0.md` §1.2
-> Revisado em: 2026-11-25
+> Revisado em: 2026-12-04
 
-**Estado:** proposto (2026-11-22)
+**Estado:** proposto (2026-11-22); **F1–F3 implementadas** em 2026-12-04 (`V`, PR #335)
 
 O `wyd-sim` concentra o **cálculo** do jogo em funções puras e determinísticas: dano, chance, curva
 de nível, experiência, drop e cooldown. Foi separado do `wyd-core` para que a regra (quando aplicar)
@@ -36,8 +36,11 @@ vetores (`LSIM-03`) foi decidida por `Q-SIM-3` = A: fixtures JSON versionadas em
 `tests/fixtures/sim/<formula>.json`, com entrada, saída esperada e identificador da versão de fórmula; os
 arquivos ainda não foram implementados. A lista de fórmulas (`LSIM-01`, fatia vertical com vetor por
 fórmula, incluindo o deslocamento puro) e a política aritmética (`LSIM-04`: aritmética inteira, percentual
-em bps, sem escala global, `f64` só em exibição) fecharam na mesma data. Resta implementar fórmulas,
-vetores e fixtures. Nenhuma fórmula está escrita: esta página não afirma coeficiente, curva nem faixa de dano.
+em bps, sem escala global, `f64` só em exibição) fecharam na mesma data. As fórmulas puras de dano,
+acerto, drop, economia, movimento, regeneração e xp existem em 12 `.rs`, com 2 alvos (`contrato`,
+`propriedade`) e 24 blocos `#[test]`; a tabela de EXP vem do conteúdo, não é inventada. O que falta é a
+fixture JSON por fórmula e o vetor dourado de balanceamento. Esta página não afirma coeficiente, curva
+nem faixa de dano.
 
 ## Limite desta documentação
 

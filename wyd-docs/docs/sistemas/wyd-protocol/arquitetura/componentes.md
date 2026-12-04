@@ -2,9 +2,9 @@
 > Público: Desenvolvedor do `wyd-protocol`
 > Dono: equipe do wyd-protocol
 > Base: `wyd-protocol-1.0.0.md` §1.4, §5.2, §6.2; `wyd-admin/docs/arquitetura/componentes.md` (molde, não conteúdo)
-> Revisado em: 2026-11-25
+> Revisado em: 2026-12-04
 
-**Estado:** proposto (2026-11-25). Nenhum arquivo de código existe. O crate é Rust; a árvore abaixo descreve unidades de responsabilidade, não arquivos 1:1.
+**Estado:** proposto (2026-11-25); **codec, wire e payloads implementados em 2026-12-04** (`V`, 23 `.rs`, 20 funções públicas, 2 arquivos de teste: `pacotes` e `roundtrip`). A árvore abaixo descreve as unidades realizadas; o handshake real continua sem golden.
 
 ## `wire`
 
@@ -67,4 +67,5 @@ tests/
 └── golden/              # bytes de prova (G-<familia>-<nn>)
 ```
 
-*Página de planejamento. Nenhuma unidade foi implementada.*
+*Página de arquitetura. As unidades existem em `crates/wyd-protocol/src/`; nenhum golden de captura
+foi aceito e `LPRT-03`/`LPRT-06` continuam bloqueando a prova de fio.*

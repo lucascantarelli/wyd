@@ -25,21 +25,25 @@ Rust, persistência em PostgreSQL 17, portal em Next.js, launcher Tauri e docume
 O repositório está em **execução por fatias**: o planejamento de cada sistema é a fonte de decisão e o
 código nasce sob páginas `aceitas`. A fase 1 do `wyd-admin` foi entregue (`ADM-01`–`ADM-10`, issues
 #208–#217), com 11 rotas de ação, 108 testes de lib, 76 cenários PostgreSQL e cobertura de linha de
-87,78% (`V`, 2026-12-01). Não há workspace Cargo na raiz, runner de migrations como serviço nem
-ambiente de produção no ar. O `deprecated/` é referência legada, nunca fonte.
+87,78% (`V`, 2026-12-01). O portal entregou as 12 fatias `WYDPOR-F0`–`F11` (F0 `#160`; F1–F11 `#161`–`#171`; PR #336) e os
+crates de jogo avançaram em fatias verificáveis: `wyd-net` F1–F4, `wyd-core` F1–F4, `wyd-server` F1–F3,
+`wyd-sim` F1–F3 e `wyd-bots` F1–F3 (PR #335). O que continua bloqueado é o **handshake real do fio**:
+`LPRT-03`/`LPRT-06` exigem captura e segunda leitura do cliente 7662 (`V`, 2026-12-04). Não há workspace
+Cargo na raiz, runner de migrations como serviço nem ambiente de produção no ar. O `deprecated/` é
+referência legada, nunca fonte.
 
 | Existe | Não existe ainda |
 |---|---|
 | `planejamento-1.0.0/` com o panorama e os 13 sistemas | workspace Cargo (`Cargo.toml` na raiz); existem `rust-toolchain.toml` e `Makefile` |
 | site MkDocs 2.0 montado em `wyd-docs/` | runner de migrations como serviço e deploy de produção |
-| `crates/` com 10 crates, cada um com `Cargo.toml` próprio: `wyd-db`, `wyd-launcher` (manifesto, verificação, patch, `serverlist.bin`/`sn.bin`), `wyd-admin`, `wyd-ops-signer` e `wyd-server` (sondas HTTP, `/serv00.htm`, sonda UDP, `wyd-capture-endpoint` e `wyd-peer-a1`) com comportamento; `wyd-client/tools` com a CLI `wyd-captura`; os demais com esqueleto | código de domínio nos sistemas de jogo ainda em esqueleto |
+| `crates/` com 10 crates, cada um com `Cargo.toml` próprio: `wyd-db`, `wyd-launcher` (manifesto, verificação, patch, `serverlist.bin`/`sn.bin`), `wyd-admin`, `wyd-ops-signer`, `wyd-server` (sondas HTTP, `/serv00.htm`, sonda UDP, controle `POST /internal/v1/control`, `wyd-capture-endpoint` e `wyd-peer-a1`), `wyd-net` (transporte, sessão única, limites, backpressure e métricas), `wyd-core` (tick/ECS, combate, classes, IA, skills e quests), `wyd-sim` (fórmulas puras de dano, acerto, drop, economia e progressão) e `wyd-bots` (QA de processo, carga e convivência); `wyd-client/tools` com a CLI `wyd-captura`; `wyd-protocol` tem codec, opcodes e payloads gerados, mas nenhum handshake provado por captura | handshake de fio provado (`LPRT-03`/`LPRT-06`), EPROD e produção |
 | `crates/wyd-admin` com 33 `.rs`, 108 testes de lib e 6 alvos PostgreSQL; 11 rotas de ação e 3 utilitárias | tela de administração — o admin é API interna, por contrato |
-| série de **35** `.sql` em `crates/wyd-db/migrations/`, aplicada do zero num PG17; os seis seeds `0016`–`0027` estão aplicados e selam `content_version = 7` (contagem no panorama §1) | captura real do cliente 7662, segunda leitura e golden de fio |
-| `wyd-portal/` Next.js e o plano do portal | BFF do portal consumindo o admin em produção |
-| plano do `wyd-protocol` com lacunas e teto de páginas registrados | goldens de fio e payloads implementados |
-| `.github/workflows/ci.yml` roda num run por evento os gates de código, banco, documentação e segurança, a matriz PostgreSQL dos crates e a cobertura do admin, e constrói a imagem do site — jobs, matrizes e piso de cobertura têm dono em `wyd-docs/docs/sistemas/wyd-ops/devops/index.md`; `pages.yml` publica o site em `develop`; `code-stable.yml` é o sinal diário e `images.yml` a sentinela semanal do digest das imagens base | empacotamento NSIS do launcher |
+| série de **35** `.sql` em `crates/wyd-db/migrations/`, aplicada do zero num PG17; `0029` cria as views de presença, armaria, equipamento, skills e ficha de item; os seis seeds `0016`–`0027` estão aplicados e selam `content_version = 7` (contagem no panorama §1) | captura real do cliente 7662, segunda leitura e golden de fio |
+| `wyd-portal/` Next.js com as fatias F1–F11: 19 páginas (`/`, conta, notícias, rankings, WYDpedia, atlas, busca, download, personagem, mercado, admin) e 22 rotas de API; domínio em `src/bff/dominio/`, sessão/argon2/TOTP em `src/auth/` e cliente HTTP do `wyd-admin` em `src/admin/client.ts` | BFF do portal consumindo o `wyd-admin` real em produção (o E2E usa servidor HTTP falso) |
+| `wyd-protocol` com codec, opcodes e payloads gerados | handshake provado por captura (goldens de fio) |
+| `.github/workflows/ci.yml` roda num run por evento os gates de código, banco, documentação e segurança, a matriz PostgreSQL dos crates, a cobertura do admin, o job `portal / F1–F11` (npm ci, typecheck, build, migrations e E2E em PostgreSQL 17) e a imagem do site — jobs, matrizes e piso de cobertura têm dono em `wyd-docs/docs/sistemas/wyd-ops/devops/index.md`; `pages.yml` publica o site em `develop`; `code-stable.yml` é o sinal diário e `images.yml` a sentinela semanal do digest das imagens base | empacotamento NSIS do launcher |
 
-Números medidos em **2026-12-03** vivem em [`planejamento-1.0.0/status-planejamento.md`](planejamento-1.0.0/status-planejamento.md)
+Números medidos em **2026-12-04** vivem em [`planejamento-1.0.0/status-planejamento.md`](planejamento-1.0.0/status-planejamento.md)
 e em [`planejamento-1.0.0/wyd-1.0.0.md`](planejamento-1.0.0/wyd-1.0.0.md) §1, com comando e data. Este README não replica
 contagem: aponta o dono.
 
@@ -130,20 +134,20 @@ vira ADR com "como verificar" e a lacuna fecha com data.
 
 ## Próximos passos
 
-Ordem de planejamento e gates conforme [`planejamento-1.0.0/wyd-1.0.0.md` §4](planejamento-1.0.0/wyd-1.0.0.md#4-plano-de-fases):
+O que resta não é criar estrutura: é **destravar prova externa e decisão de dono**. O estado medido e a
+ordem das dependências estão em [`planejamento-1.0.0/wyd-1.0.0.md` §4 e §7](planejamento-1.0.0/wyd-1.0.0.md#4-plano-de-fases).
 
-1. **Fechar a fase 1 do `wyd-admin`:** executar a consolidação documental da
-   [#262](https://github.com/lucascantarelli/wyd/issues/262) — README, navegação, métricas, componentes,
-   C4, status, panorama, guia, rotas, banco e plano de testes — sem antecipar o aceite formal do C4.
-2. **Concluir a Fase 2 do projeto (`wyd-db`):** fechar lacunas com seus donos e avançar o DDL e as
-   páginas de migration sem antecipar implementação.
-3. **Avançar a Fase 3:** completar o planejamento do `wyd-protocol` como segundo piloto e, em seguida,
-   planejar os demais sistemas com fronteiras e contratos explícitos.
-4. **Continuar o plano de `wyd-docs`:** a publicação no GitHub Pages e a validação pública do PR #44 já
-   estão registradas no plano dono. Permanecem pendentes o padrão editorial (Fase 3) e a robustez
-   (Fase 4); `LPDOC-01` continua aberta até aprovação explícita do dono.
-5. **Depois dos gates de planejamento:** ampliar a implementação sob o CI de código que já existe —
-   fmt, clippy, testes, cobertura e os alvos PostgreSQL por crate.
+1. **Captura e segunda leitura do cliente 7662** — sem elas não fecham `LPRT-03`/`LPRT-06`, nem o
+   handshake do `wyd-net`, nem o recorte A1 do `wyd-server`; `wyd-captura`, ECAP e peer A1 já existem
+   para receber a captura (`V`, 2026-12-04).
+2. **Direitos do cliente 7662 (`LCLI-05`)** — bloqueia a distribuição e o uso do binário/ativos.
+3. **Série e corte do banco (`#118`, `#121`)** — escrever o corte vertical e fechar `0030`–`0034`
+   antes de trocar a série.
+4. **Operação** — `#158` (staging), `#294` (reconciliar `main` com `develop` antes do release) e o
+   rollback do Pages (`#144`) dependem de acesso e decisão de dono.
+5. **Documentação e CI** — a atualização documental em lote é a
+   [#319](https://github.com/lucascantarelli/wyd/issues/319); o CI executa os gates e o job do portal,
+   mas não substitui a prova de fio.
 
 **CodeQL:** o Default setup analisa actions, JavaScript/TypeScript, Python e Rust. Com dez crates em `crates/` versionados desde 2026-11-26 e a CLI em `wyd-client/tools`, o job `Analyze (rust)` analisa código real e não há mais motivo para retirá-lo da análise.
 

@@ -2,9 +2,9 @@
 > Público: Desenvolvedor do `wyd-sim`
 > Dono: equipe do wyd-sim
 > Base: `wyd-sim-1.0.0.md` §1, §2, §3, §6; `AGENTS.md` §6; `wyd-admin/docs/arquitetura/componentes.md` (molde, não conteúdo)
-> Revisado em: 2026-11-25
+> Revisado em: 2026-12-04
 
-**Estado:** proposto (2026-11-25). Nenhum arquivo de código existe. A árvore abaixo descreve unidades de responsabilidade, não arquivos 1:1.
+**Estado:** proposto (2026-11-25); **implementado em 2026-12-04** (`V`, PR #335). A árvore abaixo descreve as unidades realizadas; os arquivos estão em `crates/wyd-sim/src/`.
 
 ## `damage`
 
@@ -100,4 +100,5 @@ tests/
 tests/fixtures/sim/       # fixtures JSON versionadas
 ```
 
-*Página de planejamento. Nenhuma unidade foi implementada.*
+*Página de arquitetura. As unidades existem em `crates/wyd-sim/src/` (12 `.rs`, 21 funções públicas,
+2 alvos e 24 blocos `#[test]`); sem coeficiente inventado e sem fixture dourada de balanceamento.*

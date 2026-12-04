@@ -2,9 +2,9 @@
 > Público: Desenvolvedor do `wyd-client`
 > Dono: equipe do wyd-client
 > Base: `wyd-client-1.0.0.md` §1, §2, §3, §6; `AGENTS.md` §6; `wyd-admin/docs/arquitetura/componentes.md` (molde, não conteúdo)
-> Revisado em: 2026-11-25
+> Revisado em: 2026-12-04
 
-**Estado:** proposto (2026-11-25). Nenhum arquivo de código existe. A árvore abaixo descreve unidades de responsabilidade, não arquivos 1:1.
+**Estado:** proposto (2026-11-25); **CLI de captura implementada em 2026-12-04** (`V`, `wyd-client/tools`). A árvore abaixo descreve unidades de responsabilidade; a captura real do cliente 7662 continua pendente.
 
 ## `build-identity`
 
@@ -99,4 +99,5 @@ tests/
 └── propriedade/         # fuzz de manifesto
 ```
 
-*Página de planejamento. Nenhuma unidade foi implementada.*
+*Página de arquitetura. A CLI `wyd-captura` existe em `wyd-client/tools` (3 `.rs` e 1 alvo de teste);
+o binário do cliente 7662 continua fora do git e a captura real depende do titular (`LCLI-05`).*

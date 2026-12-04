@@ -2,9 +2,9 @@
 > Público: Desenvolvedor novo, operação e arquitetura
 > Dono: arquitetura + `wyd-ops`
 > Base: `LAC-POR-06` (2026-11-20); `deprecated/wyd-portal/src/server/monitoring.ts` (referência); `deprecated/docs/rust/06-observabilidade-runbooks.md` (referência); `docs/arquitetura/consumo-do-banco.md`
-> Revisado em: 2026-11-20
+> Revisado em: 2026-12-04
 
-**Estado:** aceito (2026-11-20)
+**Estado:** aceito (2026-11-20); parcialmente implementado em 2026-12-04 (`V`, PR #336)
 
 O portal legado já operava um conjunto de telas de monitoramento e o planejamento da `1.0.0` **não pode
 entregar menos**: cada tela, número e ação do legado tem rota, fonte e degradação declaradas aqui. O que
@@ -151,4 +151,21 @@ Regra única: **falha de uma fonte nunca zera número de outra, e ausência de m
 4. `POST /api/launcher/telemetria` com campo extra ou corpo acima do limite → `400`/`413`, sem gravar.
 5. Nenhuma resposta contém URL interna de Prometheus/Loki/Grafana nem credencial.
 
-*Página de planejamento. Nenhuma tela, consulta ou integração foi implementada.*
+## 11. O que foi implementado em 2026-12-04 (`V`)
+
+O BFF tem **uma** consulta externa (`externalMetrics`, em `wyd-portal/src/bff/dominio/admin.ts`) e a
+tela `/admin/[[...secao]]` a apresenta em `monitoramento/{jogadores,economia,logs,eventos,launcher,alertas}`.
+Quando a fonte falha, a tela escreve “Não medido: …” e não inventa número.
+
+O que **não** foi implementado e continua sendo alvo desta página:
+
+- as rotas 38–43 como caminhos próprios (`/admin/monitoramento`, `/servidor`, `/prometheus`,
+  `/grafana`, `/logs`, `/launcher`);
+- as consultas PromQL, LogQL, catálogo do Grafana, export NDJSON e ingestão `POST /api/launcher/telemetria`;
+- os cartões de CPU/RAM/latência por canal e a presença viva por `game.v_live_session` na forma descrita
+  na §2.
+
+A implementação atual é um resumo genérico de uma fonte externa, não a paridade de seis telas descrita
+acima. Esta página não deve ser lida como prova de que a paridade existe.
+
+*Página de planejamento. A consulta externa e a tela de resumo existem; a paridade de seis telas não.*

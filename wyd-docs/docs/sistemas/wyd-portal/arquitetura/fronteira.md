@@ -2,9 +2,10 @@
 > Público: Desenvolvedor novo e arquitetura
 > Dono: arquitetura
 > Base: `M21` (`wyd-db/lacunas.md` §2.3); `wyd-db/ddl-confirmado.md` §1/§2; `AGENTS.md` §5/§6; `wyd-portal-prompt.md` §5/§6
-> Revisado em: 2026-11-22
+> Revisado em: 2026-12-04
 
-**Estado:** aceito (2026-11-20); armaria e mercado no escopo em 2026-11-22
+**Estado:** aceito (2026-11-20); armaria e mercado no escopo em 2026-11-22; implementação conferida
+em 2026-12-04 (`V`)
 
 O portal é a única superfície onde pessoa e staff tocam o sistema fora do cliente 7662. Ele **não**
 decide regra de jogo: lê estado e pede operação. Este texto fixa a fronteira, e o contrato de escrita
@@ -45,11 +46,12 @@ de estado de jogo foi decidido em 2026-11-20 (`LAC-POR-01`): **quem escreve em `
 | C5 | Conteúdo de catálogo (`content.*`) | portal → banco | leitura; escrita só via CMS, com revisão | — | portal + `wyd-db` |
 
 **C4 foi decidido em 2026-11-20 (`LAC-POR-01`).** O `wyd-admin` é o **único executor** de escrita em
-`game`; o BFF do portal chama a API interna e não recebe `USAGE` no schema. O contrato HTTP está
-proposto no C4 do `wyd-admin` (`contrato-c4.md`) e ainda não implementado; o portal depende dele para as
-ações, mas não pode substituí-lo por escrita direta. `P-17` continua valendo: o portal lê `game` pela
-view de `0029`, quando ela existir. O fechamento de leilão vencido (`LAC-POR-09`, fechada em 2026-11-23) usa
-esse mesmo C4: o BFF executa o lote e o `wyd-ops` agenda/alerta, sem escrita direta em `game`.
+`game`; o BFF do portal chama a API interna e não recebe `USAGE` no schema. O `wyd-admin` entregou a
+fase 1 (11 rotas de ação e 3 utilitárias) e o portal tem o cliente em `src/admin/client.ts`; o E2E usa
+um servidor HTTP falso, então a custódia real do binário administrativo **não** foi exercitada. O
+fechamento de leilão vencido (`LAC-POR-09`, fechada em 2026-11-23) usa esse mesmo C4: o BFF executa o
+lote e o `wyd-ops` agenda/alerta, sem escrita direta em `game`. `P-17` continua valendo: o portal lê
+`game` pelas views de `0029`, que existem desde o PR #336.
 
 ## 4. Consumo por superfície
 
@@ -92,9 +94,10 @@ esse mesmo C4: o BFF executa o lote e o `wyd-ops` agenda/alerta, sem escrita dir
 | Assunto | Onde fecha |
 |---|---|
 | Forma do contrato HTTP do `wyd-admin` (rotas, payload, códigos) | planejamento do `wyd-admin`, ainda inexistente |
-| Tabelas de CMS e de launcher no `wyd-db` | lote `0030` aprovado em 2026-11-20: 4 tabelas em `portal`; série 34 arquivos / 109 tabelas (`lacunas.md` §3) |
+| Tabelas de CMS e de launcher no `wyd-db` | lote `0030` aprovado em 2026-11-20: 4 tabelas em `portal`; série **35 arquivos / 109 tabelas** (`lacunas.md` §3) |
 | Autenticação de staff com segundo fator | decidido em `LAC-POR-05` (TOTP em `portal.person_authenticator`), com DDL no lote `0031` (`ddl-confirmado.md` §5.20) |
 | Telemetria de CPU/RAM/latência, logs e painéis | decidido em `LAC-POR-06` (reconfirmada em 2026-11-20): Prometheus, Loki e Grafana do `wyd-ops`; portal consulta a API — fonte e degradação em `monitoramento.md` |
 | Forma do contrato de métricas (URL, credencial, intervalo, retenção) | `monitoramento.md` §4/§6 fixa nomes e fontes; o valor e a retenção definitiva são do `wyd-ops` |
 
-*Página de planejamento. Nenhuma rota, componente ou consulta foi implementado.*
+*Página de planejamento. As rotas, os componentes e as consultas existem em `wyd-portal/`; a custódia
+real do `wyd-admin` e a produção continuam fora do que foi exercitado (`V`, 2026-12-04).*
