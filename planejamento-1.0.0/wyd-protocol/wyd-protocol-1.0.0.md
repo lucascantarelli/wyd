@@ -13,7 +13,8 @@
 > Estado do conjunto (`V`, 2026-11-29): [`status-planejamento.md`](../status-planejamento.md) ·
 > decisões do dono: [`pauta-de-decisoes-pendentes.md`](../wyd-ops/docs/pauta-de-decisoes-pendentes.md) ·
 > inventário de issues: [`github-mapping.md`](../wyd-ops/docs/github-mapping.md) · lacunas:
-> [`lacunas.md`](lacunas.md). Código: esqueleto, sem codec implementado.
+> [`lacunas.md`](lacunas.md). Código: codec, wire e payloads implementados; 79 testes verdes; handshake
+> real ainda sem captura (`LPRT-03`/`LPRT-06`).
 >
 > **Organização (D-04 = A): fechada em 2026-11-25.** A auditoria (`wyd-ops/auditoria-de-organizacao.md`) listava para este sistema: árvore de `src/`/`tests/` ausente, `RF-PRT`/`RNF-PRT` não numerados, plano de teste próprio ausente, roadmap parcial. Fechado em 2026-11-25 com `src/.gitkeep` + `tests/.gitkeep`, `docs/arquitetura/componentes.md`, `docs/planos/plano-de-testes.md` e `docs/specs/requisitos.md` (6 `RF-PRT` + 6 `RNF-PRT`). Os 2 lacunas de captura (`LPRT-03`, `LPRT-06`) permanecem abertas e não bloqueiam o checklist de organização.
 
@@ -294,12 +295,12 @@ fatiadas em §9. As duas páginas de seção são `roadmap/index.md` (porta de e
 issue) e `roadmap/fases.md` (recorte das issues por versão, ligado a §9.1). O total autoral é **131
 páginas** em `docs/`, e o número **medido** é de `planos/metricas.md`, escrito depois que as páginas
 existirem — nenhum total desta seção é medição.
-**Escrito (`V`, 2026-11-29):** **22 páginas** em `docs/` — raiz (`index`, `convencoes`),
-`arquitetura/componentes.md`, `arquitetura/adr/index.md` e `ADR-PRT-0001`, `goldens/como-capturar.md` e
-`goldens/catalogo.md`, `planos/plano-de-testes.md`, `specs/requisitos.md`, `roadmap/{index,fases}` e as
-10 `WYDPRT-0.1.0`–`1.0.0`, mais `proposta-decisoes-protocol.md`; os demais são teto. O teto de **131**
-páginas continua planejado e as **32 issues** `WYDPRT-nnn` de §4 são a numeração planejada do roadmap —
-o que existe no GitHub são as **10 fatias** do roadmap escrito (`github-mapping.md` §7).
+**Escrito (`V`, 2026-12-04):** **25 páginas** de documentação do sistema — **9** no site
+(`wyd-docs/docs/sistemas/wyd-protocol/`) e **16** em `planejamento-1.0.0/wyd-protocol/docs/`. A lista e o
+comando estão em [`docs/planos/metricas.md`](docs/planos/metricas.md) §2; esta seção não repete a
+decomposição. O teto de **131** páginas continua planejado e as **32 issues** `WYDPRT-nnn` de §4 são a
+numeração planejada do roadmap — o que existe no GitHub são as **10 fatias** do roadmap escrito
+(`github-mapping.md` §7), publicadas como #172–#181.
 
 **O que dá para escrever sem fechar lacuna:** as páginas de **método** (`guia-desenvolvedor/`,
 `guia-teste/`, `planos/`, `prompts/`, `skills/`) descrevem procedimento e não dependem de byte; as de
@@ -563,11 +564,12 @@ requisitos com ID, plano de teste e roadmap com DoD; nenhum byte afirmado sem pr
 
 ### 9.1 Fatias de versão — `0.1.0` → `1.0.0`
 
-**Estado: `P` (planejado).** Nenhuma versão foi entregue, nenhum opcode foi gerado e a série abaixo é
-ordem de execução, não estado medido. As ondas de §9 ordenam a **produção da documentação**; esta
-seção ordena a **entrega do crate e do catálogo**. O dono declarou em 2026-11-20 que a série está
-aberta na `0.1.0` e que o catálogo novo é completo: nada do inventário do legado fica de fora e nada é
-descartado por não caber numa fatia — fatiar é entregar em partes, não reduzir o escopo (`LPRT-01`).
+**Estado: `P` (planejado).** Nenhuma versão foi fechada por captura; a `0.1.0` tem o fio, o codec e
+23 layouts implementados, 79 testes verdes e a tabela congelada de 198 opcodes. A série abaixo é ordem
+de execução, não estado medido. As ondas de §9 ordenam a **produção da documentação**; esta seção ordena
+a **entrega do crate e do catálogo**. O dono declarou em 2026-11-20 que a série está aberta na `0.1.0` e
+que o catálogo novo é completo: nada do inventário do legado fica de fora e nada é descartado por não
+caber numa fatia — fatiar é entregar em partes, não reduzir o escopo (`LPRT-01`).
 
 Regras da série:
 
@@ -601,8 +603,8 @@ Regras da série:
 **Pré-requisito de prova no `0.1.0`:** a captura de `LPRT-03` e os goldens do fio entram na primeira
 fatia como pré-requisito, do mesmo modo que a onda 2 de §9 — o fio sem payload só fecha com o handshake
 medido e o byte provado. Não é decisão nova: é a exigência de `LPRT-10` aplicada à primeira fatia.
-**A1 autorizada em 2026-11-23 (resposta A):** peer da opção A, `ECAP` e CLI autorizados; captura não
-executada; `LPRT-03` só fecha após a segunda leitura e `LPRT-06` continua nas capturas B/C.
+**A1 autorizada em 2026-11-23 (resposta A):** peer da opção A, `ECAP` e CLI existem no código; captura
+não executada; `LPRT-03` só fecha após a segunda leitura e `LPRT-06` continua nas capturas B/C.
 
 **Onde o fatiamento vira issue:** `docs/roadmap/fases.md` liga cada issue `WYDPRT-nnn` à versão cujo
 gate ela serve e registra as regras dessa ligação. Ele cita esta seção como dona do escopo e do gate,
@@ -649,4 +651,4 @@ dono e do prazo; aqui fica o texto da decisão que o restante da árvore precisa
 - Não decide arquitetura de `wyd-net` nem reação a pacote inválido na conexão.
 - Não decide regra de jogo nem balanceamento.
 - Não cria ADR: decisão registrada nasce com \"como verificar\", depois do \"sim\" do dono.
-- Não mede qualidade de código: não existe código de produção na `1.0.0`.
+- Não mede qualidade de código: há codec e testes no crate, mas nenhum serviço em produção.

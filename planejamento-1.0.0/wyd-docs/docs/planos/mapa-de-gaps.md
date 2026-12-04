@@ -1,10 +1,10 @@
 > Pergunta: "para cada sistema `wyd-*`, o que o plano cobre, o que o código entrega, o que bloqueia e o que ainda depende do dono?"
 > Público: dono do produto, arquitetura, `wyd-ops` e equipes dos sistemas
 > Dono: `wyd-docs` (mapa); cada sistema é dono das métricas e do estado que esta página cita
-> Base: `docs/planos/metricas.md` de cada sistema; `docs/planos/plano-de-testes.md`; `lacunas.md`; árvore viva do repositório em 2026-11-29
-> Revisado em: 2026-11-29
+> Base: `docs/planos/metricas.md` de cada sistema; `docs/planos/plano-de-testes.md`; `lacunas.md`; árvore viva do repositório em 2026-12-04
+> Revisado em: 2026-12-04
 
-**Estado:** proposto (2026-11-29)
+**Estado:** proposto (2026-11-29); revisão de 2026-12-04
 
 # Mapa de gaps — planejamento × código dos sistemas `wyd-*`
 
@@ -13,8 +13,8 @@ Esta página cruza quatro coisas por sistema: (a) o que o planejamento cobre e o
 das já tomadas. Ela **não decide** nada, não abre frente nem fatia e não substitui `metricas.md`,
 `plano-de-testes.md` ou `lacunas.md` de cada sistema.
 
-**Marcas:** `V` = medido em 2026-11-29 com o comando citado; `(inferência)` = leitura desta revisão.
-Os números de páginas vêm das páginas `metricas.md` de cada sistema, medidas em 2026-11-29; esta página
+**Marcas:** `V` = medido em 2026-12-04 com o comando citado; `(inferência)` = leitura desta revisão.
+Os números de páginas vêm das páginas `metricas.md` de cada sistema, remedidas em 2026-12-04; esta página
 não refaz censo. Totais de site e censo editorial têm dono único em `wyd-docs/wyd-docs-1.0.0.md` §9.1 e
 não são repetidos aqui.
 
@@ -29,7 +29,7 @@ e “roadmap” são as pastas `docs/planos/` e `docs/roadmap/`.
 | `wyd-ops` | 48 / 49 | 9 | 8 | 25 arquivos de teste Python (317 casos) e 1 Node (35 casos); 6 scripts `.mjs` | `wyd-ops/docs/planos/metricas.md`; casos em `wyd-ops/docs/planos/plano-de-testes.md` |
 | `wyd-portal` | 25 / 26 | 2 | 13 | 0 testes; 4 pastas de teste vazias | `wyd-portal/docs/planos/metricas.md` |
 | `wyd-admin` | 23 / 23 | 2 | 12 | 0 alvos, 4 unitários inline | `wyd-admin/docs/planos/metricas.md` |
-| `wyd-protocol` | 22 / 23 | 2 | 12 | 0 alvos, 0 arquivos de teste | `wyd-protocol/docs/planos/metricas.md` |
+| `wyd-protocol` | 9 / 9 | 2 | 12 | 3 alvos, 79 testes (57 lib + 10 golden + 8 hardening + 4 integração) | `wyd-protocol/docs/planos/metricas.md` |
 | `wyd-client` | 20 / 21 | 2 | 6 | sem crate; 1 arquivo versionado | `wyd-client/docs/planos/metricas.md` |
 | `wyd-core` | 17 / 18 | 2 | 7 | 0 alvos, 0 arquivos de teste | `wyd-core/docs/planos/metricas.md` |
 | `wyd-server` | 15 / 16 | 3 | 6 | 0 alvos, 5 unitários inline | `wyd-server/docs/planos/metricas.md` |
@@ -40,10 +40,10 @@ e “roadmap” são as pastas `docs/planos/` e `docs/roadmap/`.
 | `wyd-docs` | 18 / 18 | 3 | 6 | 2 módulos de teste Python | `find wyd-docs/docs/sistemas/wyd-docs -name '*.md'`; [`metricas.md`](metricas.md) |
 
 **O que ainda não está planejado ou está em execução:** os 13 sistemas têm dashboard, `docs/` e
-`lacunas.md`; nenhum tem página de planejamento `aceita` fora do `wyd-db` — o censo do gate conta
-**86 páginas aceitas, todas no `wyd-db`** (`V`, domínio `censos`, 2026-11-29). Fora dele, o que existe
-é `proposto`, à espera do aceite do dono. Planejamento em execução: `wyd-db` (aceite página a página; cobertura de capacidade em **20**
-cobertas, medida em 2026-11-27) e `wyd-launcher` (distribuição congelada).
+`lacunas.md`; o aceite página a página continua pendente fora do `wyd-db`. O censo por estado, com as
+exceções editoriais, é o de `wyd-docs/wyd-docs-1.0.0.md` §9.1 e não é repetido aqui. Planejamento em
+execução: `wyd-db` (aceite página a página; cobertura de capacidade em **20** cobertas, medida em
+2026-11-27) e `wyd-launcher` (distribuição congelada).
 
 ## 2. Distância entre plano e código (b)
 
@@ -57,7 +57,7 @@ Classificação por evidência; “esqueleto” = módulo reservado sem função
 | `wyd-docs` | site implementado | `wyd-ops/src/wyd_ops/docs/build.py`, `wyd-ops/src/wyd_ops/gate/checks/` (16 verificadores), 2 módulos de teste Python |
 | `wyd-server` | esqueleto com saúde | 12 `.rs`; 5 `pub fn`; `/health` e `/ready` em `src/health/mod.rs` |
 | `wyd-admin` | esqueleto com saúde | 8 `.rs`; 5 `pub fn`; `/health` e `/ready` em `src/http/mod.rs` |
-| `wyd-protocol` | esqueleto puro | 6 `.rs`; 0 `pub fn`; 0 alvos |
+| `wyd-protocol` | codec implementado, sem prova de captura | 24 `.rs` em `src`; 35 `pub fn`; 3 alvos `[[test]]`; 79 testes; 198 opcodes e 23 layouts |
 | `wyd-net` | esqueleto puro | 10 `.rs`; 0 `pub fn`; 0 alvos |
 | `wyd-core` | esqueleto puro | 10 `.rs`; 0 `pub fn`; 0 alvos |
 | `wyd-sim` | esqueleto puro | 9 `.rs`; 0 `pub fn`; 0 alvos |
@@ -79,7 +79,7 @@ Comandos usados na tabela: `find crates/wyd-<s>/src -name '*.rs' | wc -l`,
 
 | Bloqueio | Sistemas | Evidência | Dono |
 |---|---|---|---|
-| crate ou alvo de teste inexistente | `admin`, `bots`, `core`, `net`, `protocol`, `server`, `sim` | `crates/wyd-<s>/tests/` vazio; 0 `[[test]]` (medido em 2026-11-29) | equipe de cada sistema |
+| crate ou alvo de teste inexistente | `admin`, `bots`, `core`, `net`, `server`, `sim` | `crates/wyd-<s>/tests/` vazio; 0 `[[test]]` (medido em 2026-11-29) | equipe de cada sistema |
 | suíte de site sem `npm test` nem cobertura | `portal` | `wyd-portal/package.json` só tem `dev`, `build`, `start` | equipe do `wyd-portal` |
 | cliente sem crate, `ECAP` e CLI | `client` | `test -d crates/wyd-client` falha; `lacunas.md` §2 | produto + arquitetura |
 | captura de fio inexistente | `protocol`, `server`, `client` | `LPRT-03`/`LPRT-06` bloqueadas como prova | pesquisa + arquitetura |
@@ -87,13 +87,13 @@ Comandos usados na tabela: `find crates/wyd-<s>/src -name '*.rs' | wc -l`,
 | dependência entre sistemas | `net` → `core` → `server`; `db` serve `server`/`portal`/`admin` | grafo em `wyd-1.0.0.md` §7 | arquitetura |
 | hospedagem de produção não provisionada | `ops` | `OPS-04` bloqueada em `wyd-ops/docs/lacunas.md` §2 | produto + `wyd-ops` |
 | medição de volume e latência | `db` | `M20`; `retencao-e-capacidade.md` sem número | arquitetura |
-| páginas `proposto` esperando aceite | todos fora do `db` | gate `censos`: 86 aceitas, todas no `db` (2026-11-29) | dono de cada sistema |
+| páginas `proposto` esperando aceite | todos fora do `db` | censo por estado em `wyd-docs/wyd-docs-1.0.0.md` §9.1; aceite página a página pendente | dono de cada sistema |
 
-### 3.1 Entregas de código de 2026-12-02/03 e bloqueios que restam
+### 3.1 Entregas de 2026-12-02/04 e bloqueios que restam
 
 Registro do que saiu do papel **sem depender de captura do cliente** e do que continua parado. Toda
 linha desta tabela é `V` (PR mergeado em `develop`); o que não fecha, aponta o bloqueio nomeado em
-§3. Fonte: PRs #309–#314.
+§3. Fonte: PRs #309–#314, #358 e #357.
 
 | PR | Sistema | Entrega | Prova |
 |---|---|---|---|
@@ -103,12 +103,15 @@ linha desta tabela é `V` (PR mergeado em `develop`); o que não fecha, aponta o
 | #312 | `wyd-launcher` | integração do formato (roundtrip, rejeição) + paridade local contra o `serverlist.bin` capturado | 4 testes + 1 ignorado |
 | #313 | `AGENTS.md` | §4 reflete `/serv00.htm` e o formato do `wyd-launcher` | texto |
 | #314 | `wyd-ops` | gate `skills` exige a seção `## Skills carregadas` no template de PR (6 campos) | 2 testes |
+| #358 | `wyd-protocol` | lote #342–#356: `FrameBuffer`, `split_frame_exact`, `inspect_exact`, `Header::decode_checked`, `ChecksumOutcome`, `WirePayload::decode_checked`, `Opcode::accepts`, `ported_opcodes` e `ErrorClass` | 79 testes; alvo `hardening_codec` |
+| #357 | `wyd-protocol` | documentação do codec, da fila e das contagens alinhada ao estado de 2026-12-04 | `make gate-fast` |
 
 **O que continua bloqueado, e por qual bloqueio:**
 
 | Item | Bloqueio | Evidência |
 |---|---|---|
-| leiaute de fio do `wyd-protocol` e fatias `WYDPRT-0.1.0`–`1.0.0` (#172–#181) | captura de fio S7 inexistente — nenhum byte foi medido | `wyd-protocol/lacunas.md` §2 (`LPRT-03`/`LPRT-06`) |
+| leiaute de fio do `wyd-protocol` e fatias `WYDPRT-0.1.0`–`1.0.0` (#172–#181) | captura de fio S7 inexistente — nenhum byte de cliente foi medido | `wyd-protocol/lacunas.md` §2 (`LPRT-03`/`LPRT-06`) |
+| peer A1 (#321) | ECAP, CLI e peer existem; falta operação com o cliente 7662 e segunda leitura de QA | `LCLI-03`; `capture.wydcap` com `complete=true` |
 | `wyd-net` F1–F4 (#150–#153) e composição de canal do `wyd-server` F1 (#183) | dependem do fio do `wyd-protocol` | `wyd-1.0.0.md` §7 (grafo) |
 | contagens reais por canal no `/serv00.htm` | dependem de sessão/canal (`wyd-net`) | este mapa §3 |
 | `wyd-sim` F1–F3 (#187–#189) e combate do `wyd-core` F2 (#138) | dependem de curadoria/seeds que fixam fórmulas | `wyd-sim/lacunas.md` §2 (`LSIM-01`–`LSIM-03`) |

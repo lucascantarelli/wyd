@@ -57,4 +57,4 @@ Requisito sem critério de aceitação é intenção. Numeração `RF-PRT-nnn` (
 | RNF-PRT-005 | Cobertura mínima de 85% por capacidade | gate de cobertura com código gerado fora da métrica de linha |
 | RNF-PRT-006 | Robustez contra input malicioso | limites de tamanho e profundidade aplicados |
 
-*Página de planejamento. Nenhum requisito foi implementado.*
+*Página de planejamento. O codec implementa RF-PRT-001 a RF-PRT-006 no código; a aceitação por byte de cliente continua pendente de captura (`LPRT-03`/`LPRT-06`).*

@@ -1,7 +1,8 @@
 //! Catálogo de `Type` do protocolo CPSock — GERADO, não editar à mão.
 //!
-//! Fonte canônica: `docs/arquitetura/protocolo.md` §4 (198 constantes `_MSG_*`, tabelas congeladas; fonte histórica Basedef.h v7662).
-//! Gerador arquivado: `tools/protocol/gen-protocol.mjs` (congelado; não regenerar sem ADR).
+//! Fonte canônica: 198 constantes `_MSG_*`, tabelas congeladas; fonte histórica Basedef.h v7662.
+//! O gerador histórico está em `deprecated/tools/protocol/gen-protocol.mjs`;
+//! a tabela é congelada e não se regenera sem ADR.
 //!
 //! O valor de fio inclui os bits de direção (`FLAG_*`); `Opcode::wire()` devolve o
 //! valor exato que trafega no `HEADER.Type`.

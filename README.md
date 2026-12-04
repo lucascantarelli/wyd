@@ -27,7 +27,9 @@ código nasce sob páginas `aceitas`. A fase 1 do `wyd-admin` foi entregue (`ADM
 #208–#217), com 11 rotas de ação, 108 testes de lib, 76 cenários PostgreSQL e cobertura de linha de
 87,78% (`V`, 2026-12-01). O portal entregou as 12 fatias `WYDPOR-F0`–`F11` (F0 `#160`; F1–F11 `#161`–`#171`; PR #336) e os
 crates de jogo avançaram em fatias verificáveis: `wyd-net` F1–F4, `wyd-core` F1–F4, `wyd-server` F1–F3,
-`wyd-sim` F1–F3 e `wyd-bots` F1–F3 (PR #335). O que continua bloqueado é o **handshake real do fio**:
+`wyd-sim` F1–F3 e `wyd-bots` F1–F3 (PR #335). O `wyd-protocol` recebeu o lote de hardening #342–#356
+(PR #358): `FrameBuffer`, enquadramento exato, checksum observável, `decode_checked` e classificação de
+erro, com **79 testes verdes** (`V`, 2026-12-04). O que continua bloqueado é o **handshake real do fio**:
 `LPRT-03`/`LPRT-06` exigem captura e segunda leitura do cliente 7662 (`V`, 2026-12-04). Não há workspace
 Cargo na raiz, runner de migrations como serviço nem ambiente de produção no ar. O `deprecated/` é
 referência legada, nunca fonte.
@@ -36,7 +38,7 @@ referência legada, nunca fonte.
 |---|---|
 | `planejamento-1.0.0/` com o panorama e os 13 sistemas | workspace Cargo (`Cargo.toml` na raiz); existem `rust-toolchain.toml` e `Makefile` |
 | site MkDocs 2.0 montado em `wyd-docs/` | runner de migrations como serviço e deploy de produção |
-| `crates/` com 10 crates, cada um com `Cargo.toml` próprio: `wyd-db`, `wyd-launcher` (manifesto, verificação, patch, `serverlist.bin`/`sn.bin`), `wyd-admin`, `wyd-ops-signer`, `wyd-server` (sondas HTTP, `/serv00.htm`, sonda UDP, controle `POST /internal/v1/control`, `wyd-capture-endpoint` e `wyd-peer-a1`), `wyd-net` (transporte, sessão única, limites, backpressure e métricas), `wyd-core` (tick/ECS, combate, classes, IA, skills e quests), `wyd-sim` (fórmulas puras de dano, acerto, drop, economia e progressão) e `wyd-bots` (QA de processo, carga e convivência); `wyd-client/tools` com a CLI `wyd-captura`; `wyd-protocol` tem codec, opcodes e payloads gerados, mas nenhum handshake provado por captura | handshake de fio provado (`LPRT-03`/`LPRT-06`), EPROD e produção |
+| `crates/` com 10 crates, cada um com `Cargo.toml` próprio: `wyd-db`, `wyd-launcher` (manifesto, verificação, patch, `serverlist.bin`/`sn.bin`), `wyd-admin`, `wyd-ops-signer`, `wyd-server` (sondas HTTP, `/serv00.htm`, sonda UDP, controle `POST /internal/v1/control`, `wyd-capture-endpoint` e `wyd-peer-a1`), `wyd-net` (transporte, sessão única, limites, backpressure e métricas), `wyd-core` (tick/ECS, combate, classes, IA, skills e quests), `wyd-sim` (fórmulas puras de dano, acerto, drop, economia e progressão) e `wyd-bots` (QA de processo, carga e convivência); `wyd-client/tools` com a CLI `wyd-captura`; `wyd-protocol` com codec, 198 opcodes, 23 layouts tipados, 3 alvos e 79 testes, mas nenhum handshake provado por captura | handshake de fio provado (`LPRT-03`/`LPRT-06`), EPROD e produção |
 | `crates/wyd-admin` com 33 `.rs`, 108 testes de lib e 6 alvos PostgreSQL; 11 rotas de ação e 3 utilitárias | tela de administração — o admin é API interna, por contrato |
 | série de **35** `.sql` em `crates/wyd-db/migrations/`, aplicada do zero num PG17; `0029` cria as views de presença, armaria, equipamento, skills e ficha de item; os seis seeds `0016`–`0027` estão aplicados e selam `content_version = 7` (contagem no panorama §1) | captura real do cliente 7662, segunda leitura e golden de fio |
 | `wyd-portal/` Next.js com as fatias F1–F11: 19 páginas (`/`, conta, notícias, rankings, WYDpedia, atlas, busca, download, personagem, mercado, admin) e 22 rotas de API; domínio em `src/bff/dominio/`, sessão/argon2/TOTP em `src/auth/` e cliente HTTP do `wyd-admin` em `src/admin/client.ts` | BFF do portal consumindo o `wyd-admin` real em produção (o E2E usa servidor HTTP falso) |
@@ -139,15 +141,15 @@ ordem das dependências estão em [`planejamento-1.0.0/wyd-1.0.0.md` §4 e §7](
 
 1. **Captura e segunda leitura do cliente 7662** — sem elas não fecham `LPRT-03`/`LPRT-06`, nem o
    handshake do `wyd-net`, nem o recorte A1 do `wyd-server`; `wyd-captura`, ECAP e peer A1 já existem
-   para receber a captura (`V`, 2026-12-04).
+   para receber a captura (`V`, 2026-12-04), e a #321 aguarda o operador e a segunda leitura.
 2. **Uso do cliente 7662** — autorizado por decisão do dono em 2026-12-04, sem pedido formal; a
 distribuição de conteúdo segue congelada e a captura A1 aguarda operador e segunda leitura (`LCLI-03`).
 3. **Série e corte do banco (`#118`, `#121`)** — escrever o corte vertical e fechar `0030`–`0034`
    antes de trocar a série.
 4. **Operação** — `#158` (staging), `#294` (reconciliar `main` com `develop` antes do release) e o
    rollback do Pages (`#144`) dependem de acesso e decisão de dono.
-5. **Documentação e CI** — a atualização documental em lote é a
-   [#319](https://github.com/lucascantarelli/wyd/issues/319); o CI executa os gates e o job do portal,
+5. **Documentação e CI** — a documentação do `wyd-protocol` foi alinhada ao código na
+   [#357](https://github.com/lucascantarelli/wyd/issues/357); o CI executa os gates e o job do portal,
    mas não substitui a prova de fio.
 
 **CodeQL:** o Default setup analisa actions, JavaScript/TypeScript, Python e Rust. Com dez crates em `crates/` versionados desde 2026-11-26 e a CLI em `wyd-client/tools`, o job `Analyze (rust)` analisa código real e não há mais motivo para retirá-lo da análise.

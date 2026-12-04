@@ -2,24 +2,37 @@
 > Público: QA e desenvolvedor do `wyd-protocol`
 > Dono: equipe do wyd-protocol
 > Base: `AGENTS.md` §8; `wyd-protocol-1.0.0.md` §6.8, §8, §9; `wyd-admin/docs/planos/plano-de-testes.md` (molde, não conteúdo)
-> Revisado em: 2026-11-25
+> Revisado em: 2026-12-04
 
-**Estado:** proposto (2026-11-25). Nenhum teste escrito.
+**Estado:** proposto (2026-11-25); alvos executáveis medidos em 2026-12-04 (`V`). A captura real
+continua pendente.
 
-## Pirâmide e alvos
+## Pirâmide e alvos planejados
 
-| Nível | Alvo | O que prova | Dado |
+| Nível | Alvo planejado | O que prova | Dado |
 |---|---|---|---|
 | Unitário | `wire`, `codec`, `error` | offsets, limites, checksum, transformação, taxonomia | funções puras, sem I/O |
 | Contrato | `tests/contrato/` | catálogo de opcodes e golden por família | gerador + fixtures |
-| Integração | `tests/propriedade/` | roundtrip encode/decode, faixa, fuzz | bytes gerados |
+| Integração | `tests/integracao/` | composição do pacote, roundtrip e rejeição de borda | bytes sintéticos |
 | Sistema | `tests/golden/` | bytes provam layout com origem declarada | golden `G-<familia>-<nn>` |
 | E2E | `wyd-net`/`wyd-bots` | fio ponta a ponta com o codec real | ambiente efêmero |
 | Propriedade | `tests/propriedade/` | fuzz de decode sem panic | corpus gerado |
 
 E2E do protocolo é Rust, coerente com `AGENTS.md` §8: quem tem navegador é o portal.
 
-**Sem arquivo no repositório (medido em 2026-11-29):** nenhum dos alvos da tabela existe — `crates/wyd-protocol/tests/` está vazio e o `Cargo.toml` não declara `[[test]]`; nenhum alvo tem arquivo.
+## Alvos implementados (`V`, 2026-12-04)
+
+| Alvo | Arquivo | Testes | O que prova hoje |
+|---|---|---:|---|
+| lib | `src/**/*.rs` (`#[cfg(test)]`) | 57 | header, enquadramento, transformação, payloads, taxonomia e catálogo |
+| `golden_pacotes` | `tests/golden/pacotes.rs` | 10 | fixtures sintéticas de login, ação, personagem e header; checksum e truncamento recusados |
+| `hardening_codec` | `tests/hardening.rs` | 8 | sem panic em prefixo/tamanho, `FrameBuffer`, `split_frame_exact`, `decode_checked`, string fixa, política de checksum e 256 `KeyWord` |
+| `integracao_roundtrip` | `tests/integracao/roundtrip.rs` | 4 | composição do pacote, 23 payloads no fio, checksum estrito e opcode/tamanho inválidos |
+| **Total** |  | **79** | `cargo test --manifest-path crates/wyd-protocol/Cargo.toml --locked` |
+
+Os fixtures de `tests/fixtures/cliente/` são sintéticos e versionados; `captura-handshake.json` está
+vazio (`"conexoes": []`) e não é prova de `LPRT-03`. O catálogo de captura continua em 0 de 5 famílias
+(`goldens/catalogo.md` §1).
 
 ## O que cada teste precisa provar
 
@@ -42,8 +55,9 @@ E2E do protocolo é Rust, coerente com `AGENTS.md` §8: quem tem navegador é o 
 ## Comandos
 
 ```bash
-cargo test -p wyd-protocol --all-targets
-cargo llvm-cov -p wyd-protocol --fail-under-lines 85
+cargo test --manifest-path crates/wyd-protocol/Cargo.toml --locked
+cargo clippy --manifest-path crates/wyd-protocol/Cargo.toml --all-targets -- -D warnings
+cargo llvm-cov --manifest-path crates/wyd-protocol/Cargo.toml --fail-under-lines 85
 ```
 
 O alvo de 85% vem de `estrategia-de-testes.md` §6 e é medido no gate do sistema; cobertura de linha não substitui os sete comportamentos acima.
@@ -52,7 +66,7 @@ O alvo de 85% vem de `estrategia-de-testes.md` §6 e é medido no gate do sistem
 
 - **CI:** o job `esqueleto` de `.github/workflows/ci.yml` roda, para cada crate da matriz, `cargo fmt --check`, `clippy --all-targets -- -D warnings` e `cargo test --locked` (action `testes-rust`); o `cargo deny check` roda no job `audit e deny`.
 - **Cobertura:** o alvo é 85% por capacidade, medido no gate do sistema; nenhum job mede cobertura deste crate — o `cobertura` cobre `wyd-db` de forma informativa e `wyd-launcher` com piso de 85% de linha (medido em 2026-11-29). Cobertura de linha não substitui os comportamentos listados acima; `#[ignore]` exige issue dona e prazo.
-- **Monitoramento:** Diff de golden, diff do gerador e falha de roundtrip. O crate é puro e não expõe runtime; a prova é o job de CI e o catálogo de goldens, não uma métrica de servidor.
+- **Monitoramento:** Diff de golden, diff da tabela congelada e falha de roundtrip. O crate é puro e não expõe runtime; a prova é o job de CI e o catálogo de goldens, não uma métrica de servidor.
 - **Critério verificável:** o comando de teste e o gate de documentação exit 0; nenhuma falha é mascarada por `| tail`, `--no-fail-fast` ou `SKIP` silencioso.
 
 ## Critério de saída da `1.0.0`

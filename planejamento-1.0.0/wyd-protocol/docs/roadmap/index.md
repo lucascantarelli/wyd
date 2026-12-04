@@ -2,7 +2,7 @@
 > Público: quem mantém o roadmap, escreve issue e opera o board
 > Dono: equipe do wyd-protocol
 > Base: `wyd-protocol-1.0.0.md` §4, §5.8, §7 e §9; `lacunas.md` §1
-> Revisado em: 2026-11-20
+> Revisado em: 2026-12-04
 
 **Estado:** proposto (2026-11-20)
 
@@ -29,7 +29,9 @@ diretor. Faixa de número de issue continua não reservada aqui.
 - a regra de numeração `WYDPRT-nnn`, em §7 do plano, aplicada quando a página é escrita.
 
 Também existe uma página por fatia (`WYDPRT-<versão>.md`), com o detalhe que `fases.md` cita e não
-repete. Não existe: issue criada no GitHub, número `WYDPRT-nnn` alocado e data de entrega.
+repete. As 10 fatias foram publicadas como issues **#172–#181** em 2026-12-02, todas abertas com label
+`estado/aceita`; a página editorial continua `proposto` até o aceite de conteúdo. Não existe número
+`WYDPRT-nnn` alocado nem data de entrega.
 
 ## 3. O que ainda é teto
 

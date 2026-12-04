@@ -1,8 +1,9 @@
 //! Tabela de ofuscação `pKeyWord[512]` — GERADO, não editar à mão.
 //!
-//! Fonte canônica: `docs/arquitetura/protocolo.md` §3 (tabela `pKeyWord[512]` congelada; fonte histórica CPSock.cpp v7662).
-//! Gerador: `tools/protocol/gen-protocol.mjs`. Bytes pares = semente (`KeyWord`),
-//! ímpares = byte de transformação (`Trans`), como em `docs/arquitetura/protocolo.md`.
+//! Fonte canônica: tabela `pKeyWord[512]` congelada; fonte histórica CPSock.cpp v7662.
+//! O gerador histórico está em `deprecated/tools/protocol/gen-protocol.mjs`, fora do
+//! que é versionado. Bytes pares = semente (`KeyWord`), ímpares = byte de
+//! transformação (`Trans`).
 
 pub const KEY_TABLE: [u8; 512] = [
     0x84, 0x87, 0x37, 0xd7, 0xea, 0x79, 0x91, 0x7d, 0x4b, 0x4b, 0x85, 0x7d, 0x87, 0x81, 0x91, 0x7c,
