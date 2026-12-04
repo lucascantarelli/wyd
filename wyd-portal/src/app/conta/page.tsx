@@ -50,6 +50,11 @@ export default async function AccountPage() {
           </div>
         </dl>
 
+        <p className="actions">
+          <a className="button" href="/conta/personagens">Personagens</a>
+          <a className="button button-ghost" href="/conta/seguranca">Segurança</a>
+          <a className="button button-ghost" href="/conta/consentimentos">Consentimentos</a>
+        </p>
         <p className="hint">
           A sessão é única por navegador. Sair revoga este registro no banco; redefinir a senha
           revoga todos.

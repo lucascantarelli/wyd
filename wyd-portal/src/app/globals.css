@@ -546,3 +546,15 @@ h2 {
     transition: none;
   }
 }
+
+/* Tabelas e blocos das fatias F1–F11 */
+.table-wrap { width: 100%; overflow-x: auto; margin: 1rem 0; }
+.table { width: 100%; border-collapse: collapse; font-size: 0.95rem; }
+.table th, .table td { text-align: left; padding: 0.55rem 0.65rem; border-bottom: 1px solid var(--line, #2a3342); vertical-align: top; }
+.table th { color: var(--muted, #9aa7b8); font-weight: 600; }
+.grid-two { display: grid; gap: 1rem; grid-template-columns: repeat(auto-fit, minmax(280px, 1fr)); }
+.compact { gap: 0.65rem; }
+.chip { display: inline-block; border: 1px solid var(--line, #2a3342); border-radius: 999px; padding: 0.1rem 0.55rem; font-size: 0.8rem; margin: 0 0.25rem 0.25rem 0; }
+.notice { border-left: 3px solid var(--accent, #e0a64b); padding: 0.6rem 0.9rem; margin: 1rem 0; background: rgba(224,166,75,0.08); }
+select { width: 100%; padding: 0.7rem 0.8rem; border-radius: 10px; border: 1px solid var(--line, #2a3342); background: var(--surface, #111827); color: inherit; }
+.slot-empty { opacity: 0.55; }

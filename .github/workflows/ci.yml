@@ -580,18 +580,67 @@ jobs:
   # O portal é Next.js com lockfile versionado e não passava por nenhum job: uma
   # dependência vulnerável ali só apareceria na máquina de quem rodasse `npm audit`.
   portal:
-    name: dependências do portal
+    name: portal / F1–F11
     runs-on: ubuntu-latest
-    timeout-minutes: 10
+    timeout-minutes: 20
     defaults:
       run:
         working-directory: wyd-portal
+    services:
+      postgres:
+        image: postgres:17@sha256:97fb53376be3e4fb1a8a61421daa69dcc3bf2fa39bda3259f5245f9a455af1a9
+        env:
+          POSTGRES_PASSWORD: test
+          POSTGRES_DB: wyd
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U postgres -d wyd"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 20
+    env:
+      DATABASE_URL: postgres://postgres:test@127.0.0.1:5432/wyd
+      SESSION_SECRET: ci-only-portal-session-secret-32-chars
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
       - name: Node do runner
         run: node --version
+      - name: Instalar psql
+        working-directory: .
+        run: |
+          if ! command -v psql >/dev/null 2>&1; then
+            sudo apt-get update
+            sudo apt-get install --yes --no-install-recommends postgresql-client
+          fi
+      - name: Instalar dependências
+        run: npm ci
+      - name: Typecheck
+        run: npm run typecheck
+      - name: Build Next.js
+        run: npm run build
+      - name: Criar papéis do banco
+        working-directory: .
+        env:
+          PGHOST: 127.0.0.1
+          PGPORT: "5432"
+          PGUSER: postgres
+          PGPASSWORD: test
+          PGDATABASE: wyd
+        run: bash wyd-ops/scripts/ci/db-prepare.sh nologin
+      - name: Aplicar a série de migrations
+        working-directory: .
+        env:
+          PGHOST: 127.0.0.1
+          PGPORT: "5432"
+          PGUSER: postgres
+          PGPASSWORD: test
+          PGDATABASE: wyd
+        run: bash wyd-ops/scripts/ci/apply-series.sh "$GITHUB_WORKSPACE"
+      - name: E2E das fatias F1–F11
+        run: npm run test:e2e:planejamento
       - name: npm audit (produção)
         run: npm audit --omit=dev --audit-level=high
       - name: npm audit (completo, informativo)
@@ -704,8 +753,12 @@ jobs:
           - nome: wyd-portal
             dockerfile: wyd-ops/wyd-portal.Dockerfile
             porta: "3000"
-            caminho: /
+            caminho: /api/health
             escopo: wyd-portal
+            smoke-env: |
+              DATABASE_URL=postgres://postgres:test@host.docker.internal:5432/wyd
+              SESSION_SECRET=smoke-only-portal-session-secret-32-chars
+            smoke-args: --add-host=host.docker.internal:host-gateway
     services:
       postgres:
         image: postgres:17@sha256:97fb53376be3e4fb1a8a61421daa69dcc3bf2fa39bda3259f5245f9a455af1a9
