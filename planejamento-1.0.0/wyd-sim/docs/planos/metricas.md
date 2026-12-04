@@ -2,7 +2,7 @@
 > Público: produto/gestão, arquitetura, `wyd-sim` e quem acompanha o fechamento
 > Dono: equipe do `wyd-sim`
 > Base: `docs/planos/plano-de-testes.md`; `lacunas.md`
-> Revisado em: 2026-11-29
+> Revisado em: 2026-11-29; números remedidos em 2026-12-04
 
 **Estado:** proposto (2026-11-29) — primeira escrita com número medido; o aceite é do dono.
 
@@ -29,18 +29,19 @@ Comandos executados na raiz do repositório.
 | páginas totais em `docs/` | **14** | `find wyd-docs/docs/sistemas/wyd-sim -name '*.md' \| wc -l` |
 | páginas em `docs/planos/` | **2** | `find planejamento-1.0.0/wyd-sim/docs/planos -name '*.md' \| wc -l` |
 | páginas em `docs/roadmap/` | **6** | `find planejamento-1.0.0/wyd-sim/docs/roadmap -name '*.md' \| wc -l` |
-| arquivos `.rs` em `crates/wyd-sim/src` | **9** | `find crates/wyd-sim/src -name '*.rs' \| wc -l` |
-| funções públicas de domínio | **0** | `grep -rho 'pub fn ' crates/wyd-sim/src \| wc -l` |
+| arquivos `.rs` em `crates/wyd-sim/src` | **12** | `find crates/wyd-sim/src -name '*.rs' \| wc -l` |
+| funções públicas de domínio | **21** | `grep -rho 'pub fn ' crates/wyd-sim/src \| wc -l` |
 | alvos `[[test]]` no `Cargo.toml` | **0** | `grep -c '\[\[test\]\]' crates/wyd-sim/Cargo.toml` |
-| arquivos em `crates/wyd-sim/tests/` | **0** | `find crates/wyd-sim/tests -type f \| wc -l` |
+| arquivos em `crates/wyd-sim/tests/` | **2** | `find crates/wyd-sim/tests -type f \| wc -l` |
+| blocos `#[test]`/`#[tokio::test]` em `src/` | **18** | `grep -rn '#\[test\]\|#\[tokio::test\]' crates/wyd-sim/src \| wc -l` |
 
 ## 3. O que a métrica não mede
 
-- **Fórmulas e vetores:** sem implementação e sem teste
-  ([`plano-de-testes.md`](plano-de-testes.md)).
-- **Determinismo:** a prova por vetor não existe; `LSIM-01`–`LSIM-03` estão decididas
+- **Fórmulas:** dano, acerto, drop, economia, movimento, regeneração e progressão são puras e provadas
+  pelos alvos `contrato` e `propriedade` (2 arquivos) e por 18 blocos inline (`V`, 2026-12-04).
+- **Determinismo:** a prova por vetor é parcial; `LSIM-01`–`LSIM-03` estão decididas
   (`lacunas.md` — `planejamento-1.0.0/wyd-sim/lacunas.md`).
-- **Cobertura:** nenhum job mede cobertura deste crate.
+- **Cobertura:** medida no lote do PR #335 (2026-12-04); não há piso bloqueante próprio deste crate.
 
 ## 4. Quando atualizar
 

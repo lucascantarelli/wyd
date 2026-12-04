@@ -2,7 +2,7 @@
 > Público: produto/gestão, arquitetura, `wyd-bots` e quem acompanha o fechamento
 > Dono: equipe do `wyd-bots`
 > Base: `docs/planos/plano-de-testes.md`; `lacunas.md`
-> Revisado em: 2026-11-29
+> Revisado em: 2026-11-29; números remedidos em 2026-12-04
 
 **Estado:** proposto (2026-11-29) — primeira escrita com número medido; o aceite é do dono.
 
@@ -29,18 +29,20 @@ Comandos executados na raiz do repositório.
 | páginas totais em `docs/` | **15** | `find wyd-docs/docs/sistemas/wyd-bots -name '*.md' \| wc -l` |
 | páginas em `docs/planos/` | **2** | `find planejamento-1.0.0/wyd-bots/docs/planos -name '*.md' \| wc -l` |
 | páginas em `docs/roadmap/` | **6** | `find planejamento-1.0.0/wyd-bots/docs/roadmap -name '*.md' \| wc -l` |
-| arquivos `.rs` em `crates/wyd-bots/src` | **8** | `find crates/wyd-bots/src -name '*.rs' \| wc -l` |
-| funções públicas de domínio | **0** | `grep -rho 'pub fn ' crates/wyd-bots/src \| wc -l` |
+| arquivos `.rs` em `crates/wyd-bots/src` | **9** | `find crates/wyd-bots/src -name '*.rs' \| wc -l` |
+| funções públicas de domínio | **15** | `grep -rho 'pub fn ' crates/wyd-bots/src \| wc -l` |
 | alvos `[[test]]` no `Cargo.toml` | **0** | `grep -c '\[\[test\]\]' crates/wyd-bots/Cargo.toml` |
-| arquivos em `crates/wyd-bots/tests/` | **0** | `find crates/wyd-bots/tests -type f \| wc -l` |
+| arquivos em `crates/wyd-bots/tests/` | **2** | `find crates/wyd-bots/tests -type f \| wc -l` |
+| blocos `#[test]`/`#[tokio::test]` em `src/` | **14** | `grep -rn '#\[test\]\|#\[tokio::test\]' crates/wyd-bots/src \| wc -l` |
 
 ## 3. O que a métrica não mede
 
-- **Cenários, runner e relatório:** sem implementação e sem alvo
-  ([`plano-de-testes.md`](plano-de-testes.md)).
-- **Limiar de carga:** `LBOT-03` segue bloqueada como medição
-  (`lacunas.md` — `planejamento-1.0.0/wyd-bots/lacunas.md`).
-- **Cobertura:** nenhum job mede cobertura deste crate.
+- **Cenários, runner e relatório:** implementados e provados pelos alvos `contrato` e `sistema`
+  (2 arquivos) e por 14 blocos inline (`V`, 2026-12-04). O bot é **sonda de processo** (`GET /health`,
+  `/ready`); não é cliente de jogo, porque o fio continua bloqueado (`LPRT-03`/EPROD).
+- **Limiar de carga:** `LBOT-03` foi medida no escopo de processo em 2026-12-04 (64 conexões, P50 46 ms,
+  P95 63 ms, 99 % 65 ms, 0 erros); a escada de jogo continua dependente do fio.
+- **Cobertura:** medida no lote do PR #335 (2026-12-04); não há piso bloqueante próprio deste crate.
 
 ## 4. Quando atualizar
 

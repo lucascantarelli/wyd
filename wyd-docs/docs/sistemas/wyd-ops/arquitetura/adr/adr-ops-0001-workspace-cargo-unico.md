@@ -4,9 +4,9 @@
 > Público: Arquitetura e desenvolvimento
 > Dono: `wyd-ops` (com aprovação do dono do produto)
 > Base: `dossie-d-05.md`; `plano-migracao-d-05.md`; `docs/arquitetura/adr/index.md`; `auditoria-de-organizacao.md` §3; `AGENTS.md` §5 e §8
-> Revisado em: 2026-11-25
+> Revisado em: 2026-11-25; medido em 2026-12-04
 
-**Estado:** aceito (2026-11-25). Decisão D-05 = A aprovada pelo dono do produto em 2026-11-25; a execução do plano ainda não ocorreu.
+**Estado:** aceito (2026-11-25). Decisão D-05 = A aprovada pelo dono do produto em 2026-11-25; a execução do plano ainda não ocorreu. **Medição de 2026-12-04:** `test -f Cargo.toml` na raiz devolve falso e `find crates wyd-client/tools -name Cargo.lock | wc -l` devolve **11** — a decisão segue aceita e não executada, sem reescrita de histórico.
 
 ## Contexto
 

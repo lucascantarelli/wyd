@@ -33,8 +33,13 @@ Comandos executados na raiz do repositório.
 | arquivos em `wyd-portal/src/` | **76** | `find wyd-portal/src -type f \| wc -l` |
 | arquivos versionados do portal | **87** | `git ls-files wyd-portal \| wc -l` |
 | arquivos em `wyd-portal/tests/` | **5** | `find wyd-portal/tests -type f \| wc -l` |
+| arquivos de E2E em `tests/e2e/` | **2** | `find wyd-portal/tests/e2e -type f \| wc -l` |
 | páginas Next.js | **19** | `find wyd-portal/src/app -name 'page.tsx' \| wc -l` |
 | rotas de API | **22** | `find wyd-portal/src/app/api -name 'route.ts' \| wc -l` |
+
+`tests/e2e/planejamento.mjs` cobre F1–F11 e passou contra PostgreSQL real em 2026-12-04 (`V`; sobe
+`next start` e um `wyd-admin` HTTP falso). Não há teste de navegador: as pastas `acessibilidade/`,
+`contrato/` e `integracao/` seguem vazias.
 
 As rotas realizadas e as divergências com o contrato de 50 rotas estão em
 `wyd-docs/docs/sistemas/wyd-portal/arquitetura/rotas-e-permissoes.md` §7. O `package.json` declara

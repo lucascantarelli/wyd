@@ -789,9 +789,9 @@ bloqueios.
 Nível mais alto que cada sistema precisa provar. “Contrato” = fronteira com outro sistema;
 “sistema” = o sistema inteiro em processo; “E2E” = fluxo de usuário ou de fio. Regra de cobertura
 mínima de 85% e proibição de `SKIP` silencioso são de `AGENTS.md` §8; a pirâmide detalhada é de
-`wyd-db/docs/guia-teste/piramide-e-alvos.md`. **Medido em 2026-12-04:** `wyd-db` (9 alvos declarados), `wyd-launcher` (10 arquivos de teste),
+`wyd-db/docs/guia-teste/piramide-e-alvos.md`. **Medido em 2026-12-04:** `wyd-db` (10 alvos declarados), `wyd-launcher` (10 arquivos de teste),
 `wyd-admin` (6 alvos), `wyd-server` (8 arquivos), `wyd-net` (2), `wyd-core` (3), `wyd-sim` (2) e
-`wyd-bots` (2) têm suíte em `crates/`; `wyd-protocol` tem 2 arquivos de teste (`pacotes` e `roundtrip`), sem golden de captura. Blocos
+`wyd-bots` (2) têm suíte em `crates/`; `wyd-protocol` tem 3 alvos declarados (`pacotes`, `hardening` e `roundtrip`), sem golden de captura. Blocos
 `#[test]` contados por arquivo: 25 (`net`), 31 (`core`), 24 (`sim`), 20 (`bots`). O número de casos
 executados é o do CI; a contagem estática acima não é relatório de execução.
 
@@ -801,11 +801,11 @@ executados é o do CI; a contagem estática acima não é relatório de execuç�
 | `wyd-net` | buffer por conexão, classificação de erro e limites | codec falso + porta falsa | duas conexões sem vazamento de estado; flood contido | `bots` conectando | 2 alvos (`integracao`, `carga`) e 25 blocos `#[test]`; política de limites decidida (`Q-NET-1` = A), handshake real pendente de `LPRT-03` |
 | `wyd-core` | regra isolada com semente fixa | repositório falso, sem banco | tick completo determinístico | `bots` em fluxo | 3 alvos (`tick`, `classes`, `skills_quests`) e 31 blocos `#[test]` |
 | `wyd-sim` | vetor de entrada e saída por fórmula | — | — | — | 2 alvos (`contrato`, `propriedade`) e 24 blocos `#[test]`; fórmulas puras, sem coeficiente inventado |
-| `wyd-db` | função de migration, provision | Postgres real, não mock | aplicar do zero e reverter | `admin`/`portal` contra banco migrado | 23 testes de sistema verdes (13 `sistema_pg` + 7 `runner_pg` + 3 `reversibilidade_pg`, 2026-11-29), 13 de contrato sem banco (9 `contrato_migrations` + 1 `contrato_api_migrate` + 3 `contrato_api_provision`) e **63 na lib**; `tests/` escrito (13 páginas, matriz `CAP-nn`), **27 de 39** capacidades cobertas (2026-12-03) |
+| `wyd-db` | função de migration, provision | Postgres real, não mock | aplicar do zero e reverter | `admin`/`portal` contra banco migrado | 23 testes de sistema verdes (13 `sistema_pg` + 7 `runner_pg` + 3 `reversibilidade_pg`, 2026-11-29), 13 de contrato sem banco (9 `contrato_migrations` + 1 `contrato_api_migrate` + 3 `contrato_api_provision`) e **97 na lib** (2026-12-04); `tests/` escrito (13 páginas, matriz `CAP-nn`), **27 de 39** capacidades cobertas (2026-12-03) |
 | `wyd-server` | configuração, ciclo de vida e controle | HTTP do controle: `200` com ack, `401`/`403` sem escrita | dois canais isolados | `bots` por canal | `/internal/v1/control` com kick/broadcast, token, limite de corpo e auditoria; ECAP e peer A1 com testes; alvo de integração de dois canais ainda não existe |
 | `wyd-admin` | regra de custódia e permissão | HTTP de C4, 14 rotas | fluxo de staff | Playwright (obrigatório, `AGENTS.md` §8) | **108 testes de lib + 76 cenários PG** em 6 alvos (2026-12-01), cobertura 87,78%; as 11 rotas de ação e as 3 utilitárias são atendidas |
 | `wyd-portal` | cálculo de preço/filtro e regras de conta | HTTP das 22 rotas de API e leitura por view | fluxo de armaria e mercado | E2E Node contra PostgreSQL real (não Playwright) | `tests/e2e/planejamento.mjs` cobre F1–F11 com servidor falso do `wyd-admin`; custódia real e carga de 10 mil anúncios não medidas |
-| `wyd-launcher` | verificação de hash/assinatura e lista de canais | manifesto assinado + lista contra fixture | patch aplicado em árvore de teste | nativo, script de fumaça | **6 alvos, 30 testes de integração e 27 unitários** (2026-11-29); formato, assinatura, fonte da lista e distribuição decididos (`LLCH-01`–`LLCH-04`); a distribuição de conteúdo segue congelada por decisão do dono |
+| `wyd-launcher` | verificação de hash/assinatura e lista de canais | manifesto assinado + lista contra fixture | patch aplicado em árvore de teste | nativo, script de fumaça | **0 `[[test]]`, 10 arquivos, 47 testes de integração e 40 unitários** (2026-12-04); formato, assinatura, fonte da lista e distribuição decididos (`LLCH-01`–`LLCH-04`); a distribuição de conteúdo segue congelada por decisão do dono |
 | `wyd-client` | parsing do registro medido | captura aceita contra ficha | — | Playwright no site que publica o registro | 0 testes |
 | `wyd-bots` | gerador de cenário e perfil | codec real em modo cliente | — | **é o próprio E2E** | 2 alvos (`contrato`, `sistema`) e 20 blocos `#[test]`; o job `bots / carga de processo` roda no CI, mas `LBOT-03` segue bloqueada para carga de fio e `seeds/dev.sql` não existe |
 | `wyd-docs` | — | — | — | build + `gate/checks/links.py` + contagens | gate ativo (é o teste do sistema) |

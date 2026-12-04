@@ -18,7 +18,7 @@ escrito aqui é pedido, não resultado.
 
 A fonte dos seis é o **cliente 7662 medido** (decisão do dono, 2026-11-23), e nenhuma contagem de
 2026-11-08/15 vira verdade sem reconferência (`plano-migrations.md` §4). Enquanto a medição não voltar,
-o arquivo não é escrito: os seis estão fora da onda A por `Q-M33-6`, a série de 28 migrations anda sem
+o arquivo não é escrito: os seis estão fora da onda A por `Q-M33-6`, a série de 35 migrations anda sem
 eles, e o risco é `R-6` (`docs/planos/riscos.md`).
 
 | # | Arquivo | Dataset | Contagem declarada | Contagem medida (`V`, 2026-11-27) | Divergência |

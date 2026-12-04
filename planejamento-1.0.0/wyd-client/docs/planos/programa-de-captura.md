@@ -55,15 +55,17 @@ de servidor e ficam no `wyd-server`/`wyd-protocol`.
 
 ## 4. Guias
 
-O preparo, os comandos e o encerramento de `A1` são do
-[`roteiro-manual-de-captura-a1.md`](roteiro-manual-de-captura-a1.md) §2–§4 e não são copiados aqui. Os
-demais cenários usam o mesmo preparo e o mesmo encerramento (`start`, `mark`, `stop`, `verify`,
+O passo a passo executável de cada cenário — comando exato, o que conferir na tela, saída esperada e
+critério de aceite, separando passos automáticos de passos do operador — está em
+[`guias-de-captura.md`](guias-de-captura.md), junto com o ensaio a seco e a saída real (§19). O preparo
+e o encerramento de `A1` continuam no [`roteiro-manual-de-captura-a1.md`](roteiro-manual-de-captura-a1.md)
+§2–§4. Os demais cenários usam o mesmo preparo e o mesmo encerramento (`start`, `mark`, `stop`, `verify`,
 `restore`), trocando `--scenario` e o `--session-id`.
 
 | Cenário | Ação na tela | Marcas | O que a ficha registra | Aceite |
 |---|---|---|---|---|
 | `build` | abrir as propriedades do `WYD.exe` | — | caminho, tamanho, SHA-256 e onde a versão aparece | registro datado citado pelo catálogo |
-| `A1` | abrir o cliente e deixar conectar | `tela-conexao` | build, instante e estado da tela | `verify complete=true` + 2ª leitura + golden `G-wire-01` |
+| `A1` | abrir o cliente e deixar conectar; marcar quando a tela sair da seleção de servidor | `handshake_end` | build, instante e estado da tela | `verify complete=true` + 2ª leitura + golden `G-wire-01` |
 | `A2` | conectar, entrar e chegar ao mundo | `login`, `tela-personagens`, `mundo-carregado` | que o handshake se repete no fluxo | golden do fio com o fluxo completo |
 | `B` | criar personagem com nome acentuado | `nome-digitado`, `nome-aceito` | texto literal, slot e instante | golden `G-text-01` |
 | `C` | enviar chat com acento e campo cheio | `chat-enviado`, `chat-exibido` | texto literal, limite observado e instante | golden `G-text-01` |

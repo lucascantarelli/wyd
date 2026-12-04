@@ -2,7 +2,7 @@
 > Público: produto/gestão, arquitetura, QA e quem acompanha o fechamento da documentação
 > Dono: equipe do `wyd-db`
 > Base: `wyd-db-1.0.0.md` §6.9 e §10; `lacunas.md` `M20`; `proposta-paginas.md` §2–§6; domínio `censos` e `contagens` de `wyd-ops/src/wyd_ops/gate`
-> Revisado em: 2026-12-02
+> Revisado em: 2026-12-02; testes e migrations remedidos em 2026-12-04
 
 **Estado:** proposto (2026-11-29) — primeira escrita com número medido; o aceite é do dono.
 
@@ -38,19 +38,21 @@ repositório, em 2026-11-29. As linhas cujo dono é o gate usam o comando único
 
 | Área | Número | Comando | Dono do valor |
 |---|---:|---|---|
-| páginas autorais de `docs/` com corpo | **146** | `find wyd-docs/docs/sistemas/wyd-db -name '*.md' -not -path '*/gerado/*' \| grep -v '/proposta-' \| wc -l` | esta página |
-| páginas totais em `docs/` (com propostas e `gerado/`) | **259** | `find wyd-docs/docs/sistemas/wyd-db -name '*.md' \| wc -l` | esta página |
+| páginas autorais de `docs/` com corpo (site + planejamento) | **147** (2026-12-04) | `find wyd-docs/docs/sistemas/wyd-db planejamento-1.0.0/wyd-db/docs -name '*.md' -not -path '*/gerado/*' \| grep -v '/proposta-' \| wc -l` | esta página |
+| páginas totais em `docs/` (com propostas e `gerado/`) | **260** (2026-12-04) | `find wyd-docs/docs/sistemas/wyd-db planejamento-1.0.0/wyd-db/docs -name '*.md' \| wc -l` | esta página |
 | teto autoral aprovado | **144** | `wyd-db-1.0.0.md` §4 (teto; não é medição) | plano diretor |
 | páginas do teto escritas | **144 de 144** | §3 desta página | esta página |
 | páginas em `docs/planos/` | **10 de 10** | `find planejamento-1.0.0/wyd-db/docs/planos -name '*.md' \| wc -l` | esta página |
-| páginas de `dicionario-dados/` (autorais) | **21** | `find wyd-docs/docs/sistemas/wyd-db/dicionario-dados -maxdepth 1 -name '*.md' \| wc -l` | esta página |
+| páginas de `dicionario-dados/` (autorais) | **22** | `find wyd-docs/docs/sistemas/wyd-db/dicionario-dados -maxdepth 1 -name '*.md' \| wc -l` | esta página |
 | tabelas com DDL e página | **109** | domínio `contagens` do gate: `Tab.` 109, `DDL` 109 | `plano-migrations.md` §3 |
-| migrations escritas | **28 `.sql` de 34 planejadas** | `find crates/wyd-db/migrations -name '*.sql' \| wc -l` | `plano-migrations.md` §3 |
-| páginas em `migrations/` | **31** (28 migrations + `0020-seed-world` + `index` + `serie-e-regras`) | `find planejamento-1.0.0/wyd-db/migrations -name '*.md' \| wc -l` | esta página |
-| páginas em `src/` | **37 de 59** | `find planejamento-1.0.0/wyd-db/src -name '*.md' \| wc -l` | esta página |
-| arquivos `.rs` no crate | **34** | `find crates/wyd-db/src -name '*.rs' \| wc -l` | esta página |
+| migrations escritas | **35 `.sql` de 35 planejadas** | `find crates/wyd-db/migrations -name '*.sql' \| wc -l` | `plano-migrations.md` §3 |
+| páginas em `migrations/` | **37** (35 migrations + `index` + `serie-e-regras`) | `find planejamento-1.0.0/wyd-db/migrations -maxdepth 1 -name '*.md' \| wc -l` | esta página |
+| páginas em `src/` | **43 de 59** | `find planejamento-1.0.0/wyd-db/src -name '*.md' \| wc -l` | esta página |
+| arquivos `.rs` no crate | **48** (2026-12-04) | `find crates/wyd-db/src -name '*.rs' \| wc -l` | esta página |
 | páginas em `tests/` | **13 de 13** | `find planejamento-1.0.0/wyd-db/tests -name '*.md' \| wc -l` | esta página |
-| alvos de teste declarados | **9** | `grep -c '\[\[test\]\]' crates/wyd-db/Cargo.toml` | `Cargo.toml` |
+| alvos de teste declarados | **10** (2026-12-04) | `grep -c '\[\[test\]\]' crates/wyd-db/Cargo.toml` | `Cargo.toml` |
+| testes na lib | **97** (2026-12-04) | `cargo test --manifest-path crates/wyd-db/Cargo.toml --lib` | esta página |
+| testes de contrato sem banco | **13** (2026-12-04) | `cargo test --manifest-path crates/wyd-db/Cargo.toml --test contrato_migrations --test contrato_api_migrate --test contrato_api_provision` | esta página |
 | atos de aceite | **139** (138 `docs/` + 1 `migrations/`) | `uv run --project wyd-ops wyd-ops gate fast --root . --json` (domínio `censos`, 2026-11-29) | `pendencias-de-fechamento.md` §6.6.31 |
 | páginas `aceito` | **86** (`docs` 7, `migrations` 29, `src` 37, `tests` 13) | `uv run --project wyd-ops wyd-ops gate fast --root . --json` (domínio `censos`, 2026-11-29) | esta página |
 | células `Teste` pendentes | **24** | `uv run --project wyd-ops wyd-ops gate fast --root . --json` (domínio `censos`, 2026-11-29) | `specs/rastreabilidade.md` §1 |

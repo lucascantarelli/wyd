@@ -231,6 +231,7 @@ struct EstadoDaSessao<'a> {
     peer_spawned: bool,
     operador: &'a str,
     cenario: &'a str,
+    inicio_utc: &'a str,
     adaptador: &'a str,
     preparo: Option<&'a adapters::Preparo>,
 }
@@ -243,7 +244,8 @@ fn estado_da_sessao(e: &EstadoDaSessao<'_>) -> String {
             "\"events\":\"{}\",\"session_id\":\"{}\",\"client\":\"{}\",",
             "\"client_sha256\":\"{}\",\"client_size\":{},\"peer\":\"{}\",",
             "\"peer_pid\":{},\"peer_spawned\":{},",
-            "\"operator\":\"{}\",\"scenario\":\"{}\",\"adapter\":\"{}\",",
+            "\"operator\":\"{}\",\"scenario\":\"{}\",\"started_at_utc\":\"{}\",",
+            "\"adapter\":\"{}\",",
             "\"client_dir\":\"{}\",\"backup\":\"{}\",",
             "\"serverlist_sha256_antes\":\"{}\",\"serverlist_sha256_depois\":\"{}\",",
             "\"sn_sha256_antes\":\"{}\",\"sn_sha256_depois\":\"{}\"}}"
@@ -262,6 +264,7 @@ fn estado_da_sessao(e: &EstadoDaSessao<'_>) -> String {
         e.peer_spawned,
         json_str(e.operador),
         json_str(e.cenario),
+        json_str(e.inicio_utc),
         json_str(e.adaptador),
         texto(|p| p.client_dir.display().to_string()),
         texto(|p| p.backup_dir.display().to_string()),
@@ -391,6 +394,7 @@ fn iniciar(args: &[String]) -> Result<(), String> {
         }
         None => None,
     };
+    let inicio_utc = wyd_server::capture::agora_utc();
     let estado_json = estado_da_sessao(&EstadoDaSessao {
         pid: filho.id(),
         listen: &listen_efetivo,
@@ -406,6 +410,7 @@ fn iniciar(args: &[String]) -> Result<(), String> {
         peer_spawned: peer_filho.is_some(),
         operador: &operador,
         cenario: &cenario,
+        inicio_utc: &inicio_utc,
         adaptador: adaptador.as_deref().unwrap_or(""),
         preparo: preparo.as_ref(),
     });
@@ -583,12 +588,30 @@ fn escrever_ficha(
     } else {
         resumo.marcas.join(", ")
     };
+    // Linha por marca para o operador preencher o que a tela mostrava; a CLI não sabe o que
+    // apareceu no cliente e não inventa.
+    let tabela_marcas = if resumo.marcas.is_empty() {
+        "| (nenhuma) |  |  |".to_string()
+    } else {
+        resumo
+            .marcas
+            .iter()
+            .map(|m| format!("| `{m}` |  |  |"))
+            .collect::<Vec<_>>()
+            .join("\n")
+    };
+    let medido = if resumo.completo {
+        "- `handshake_end` e byte nos dois sentidos registrados: a captura é completa; falta a segunda leitura.\n"
+    } else {
+        "- Sem `handshake_end` ou sem byte nos dois sentidos, a captura é registro e não prova do handshake.\n"
+    };
     let texto = format!(
         "# Ficha de captura — sessão {sessao}\n\n\
          > Gerada pela CLI `wyd-captura`. O bruto fica fora do repositório (spec §4.4); nenhum\n\
          > conteúdo do cliente é copiado para o repositório.\n\n\
          | Campo | Valor |\n|---|---|\n\
          | Sessão | {sessao} |\n\
+         | Início (UTC) | {inicio} |\n\
          | Cenário | {cenario} |\n\
          | Operador | {operador} |\n\
          | Peer | {peer} |\n\
@@ -606,18 +629,30 @@ fn escrever_ficha(
          | Registros | {registros} |\n\
          | Bytes cliente→servidor | {c2s} |\n\
          | Bytes servidor→cliente | {s2c} |\n\
-         | Marcas | {marcas} |\n\n\
+         | Marcas | {marcas} |\n\
+         | Descarte do bruto | 30 dias após a segunda leitura (data: ________) |\n\
+         | Frame anonimizado | ________ (o destino em `tests/golden/` é planejamento) |\n\n\
+         ## Passos do operador (preencher)\n\n\
+         | Marca | O que a tela mostrava | Texto literal (quando houver) |\n\
+         |---|---|---|\n\
+         {tabela_marcas}\n\n\
          ## O que não foi medido\n\n\
-         - Sem `handshake_end`, a captura é registro e não prova do handshake.\n\
+         {medido}\
          - A segunda leitura por QA designado não foi feita; quem capturou não assina a própria captura.\n\
-         - O bruto contém bytes de fio e metadados; anonimização e golden são o passo seguinte.\n\
-         - Retenção: 30 dias após a segunda leitura, fora do repositório.\n",
+         - O bruto contém bytes de fio e metadados; anonimização e golden são o passo seguinte.\n\n\
+         ## Segunda leitura\n\n\
+         | Campo | Valor |\n|---|---|\n\
+         | Quem conferiu (QA) | ________ |\n\
+         | Quando (UTC) | ________ |\n\
+         | O que refez | ________ |\n\
+         | ID do golden | ________ (só na aceitação) |\n",
         sha_captura = fechamento.sha_captura,
         sha_depois = fechamento.sha_depois,
         tamanho_depois = fechamento.tamanho_depois,
         mudou = fechamento.mudou,
         restauracao = fechamento.restauracao,
         sessao = v("session_id"),
+        inicio = v("started_at_utc"),
         cenario = v("scenario"),
         operador = v("operator"),
         peer = v("peer"),
@@ -630,6 +665,8 @@ fn escrever_ficha(
         registros = resumo.registros,
         c2s = resumo.bytes_c2s,
         s2c = resumo.bytes_s2c,
+        tabela_marcas = tabela_marcas,
+        medido = medido,
     );
     std::fs::write(dir.join("ficha.md"), texto).map_err(|e| e.to_string())
 }
@@ -852,7 +889,8 @@ mod testes {
             concat!(
                 "{{\"capture\":\"{}\",\"client\":\"{}\",\"client_sha256\":\"{}\",",
                 "\"peer\":\"127.0.0.1:9000\",\"operator\":\"op\",",
-                "\"scenario\":\"A1\",\"session_id\":\"s1\"}}"
+                "\"scenario\":\"A1\",\"started_at_utc\":\"2026-12-04T15:00:00Z\",",
+                "\"session_id\":\"s1\"}}"
             ),
             json_str(&caminho.display().to_string()),
             json_str(&cliente.display().to_string()),
@@ -879,6 +917,9 @@ mod testes {
             "| `client_changed` | false |",
             "handshake_end",
             "capture_start, handshake_end, capture_stop",
+            "| Início (UTC) | 2026-12-04T15:00:00Z |",
+            "## Passos do operador (preencher)",
+            "| `handshake_end` |  |  |",
             "segunda leitura",
         ] {
             assert!(ficha.contains(esperado), "faltou {esperado:?} em:\n{ficha}");
@@ -954,7 +995,8 @@ mod testes {
                 "{{\"capture\":\"{}\",\"client\":\"{}\",\"client_sha256\":\"{}\",",
                 "\"control\":\"{}\",\"client_dir\":\"{}\",",
                 "\"peer\":\"127.0.0.1:9000\",\"operator\":\"op\",",
-                "\"scenario\":\"A1\",\"session_id\":\"s1\"}}"
+                "\"scenario\":\"A1\",\"started_at_utc\":\"2026-12-04T15:00:00Z\",",
+                "\"session_id\":\"s1\"}}"
             ),
             json_str(&caminho.display().to_string()),
             json_str(&cliente.display().to_string()),
@@ -1114,6 +1156,7 @@ mod testes {
             peer_spawned: true,
             operador: "op",
             cenario: "A1",
+            inicio_utc: "2026-12-04T15:00:00Z",
             adaptador: adapters::ADAPTADOR,
             preparo: Some(&preparo),
         });
@@ -1165,6 +1208,7 @@ mod testes {
             peer_spawned: false,
             operador: "operador",
             cenario: "A1",
+            inicio_utc: "2026-12-04T15:00:00Z",
             adaptador: "",
             preparo: None,
         });
