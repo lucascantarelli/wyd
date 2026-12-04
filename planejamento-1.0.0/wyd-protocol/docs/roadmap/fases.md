@@ -2,7 +2,7 @@
 > Público: quem mantém o roadmap e quem opera o board
 > Dono: equipe do wyd-protocol
 > Base: `wyd-protocol-1.0.0.md` §4, §7 e §9.1; `lacunas.md` §1
-> Revisado em: 2026-11-20
+> Revisado em: 2026-12-04
 
 **Estado:** proposto (2026-11-20)
 
@@ -20,8 +20,10 @@ liga uma issue `WYDPRT-nnn` à versão que ela serve.
 | numeração `WYDPRT-nnn` | §7 do plano diretor | aplica, não antecipa número |
 | estado de lacuna e de prova | `lacunas.md` e `goldens/catalogo.md` | não fecha lacuna |
 
-**Estado da série: `P`.** Nenhuma versão foi entregue, nenhum opcode foi gerado, nenhuma issue foi
-escrita e as 10 fatias foram publicadas como issues no GitHub em 2026-11-26. Não há data em nenhuma fatia.
+**Estado da série: `P`.** Nenhuma versão foi fechada por captura; o código da `0.1.0` (fio, codec e 23
+layouts) está implementado e tem 79 testes verdes, e a tabela congelada cobre 198 opcodes. As 10 fatias
+foram publicadas como issues #172–#181 e seguem abertas com label `estado/aceita`. Não há data em
+nenhuma fatia.
 
 ## 2. Regras do fatiamento
 

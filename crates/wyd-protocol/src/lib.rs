@@ -2,11 +2,12 @@
 //! a ofuscação do legado.
 //!
 //! Tudo aqui é derivado de fonte canônica verificável:
-//! - `docs/arquitetura/protocolo.md` (especificação de fio, §§1–5);
+//! - `wyd-docs/docs/sistemas/wyd-protocol/referencia/contrato-do-codec.md`
+//!   (superfície, limites e o que ainda não é fato);
 //! - `crates/wyd-protocol/src/wire/generated/opcode_table.rs` (198 constantes `_MSG_*`, tabelas congeladas; fonte histórica Basedef.h v7662);
-//! - `crates/wyd-protocol/src/codec/generated/keyword_table.rs` (tabela `pKeyWord[512]`; ver protocolo.md §3).
+//! - `crates/wyd-protocol/src/codec/generated/keyword_table.rs` (tabela `pKeyWord[512]`).
 //!
-//! Árvore normativa em `docs/arquitetura/estrutura-e-padroes.md` §3.
+//! Árvore normativa em `wyd-docs/docs/sistemas/wyd-protocol/arquitetura/componentes.md`.
 //!
 //! Regras do crate (Hot Path):
 //! - nenhum `panic`/`unwrap` em bytes vindos da rede — erros tipados;

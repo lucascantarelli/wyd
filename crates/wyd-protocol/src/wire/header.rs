@@ -1,7 +1,8 @@
 //! `HEADER` de 12 bytes do CPSock e o enquadramento por `Size`.
 //!
-//! Layout canônico (little-endian, sem padding), de
-//! `docs/arquitetura/protocolo.md` §1:
+//! Layout canônico (little-endian, sem padding), medido do CPSock. Os offsets
+//! são provados por teste de `repr(C)`; o golden de captura do handshake ainda
+//! não existe (`LPRT-03`).
 //!
 //! | offset | campo | tipo |
 //! |---:|---|---|

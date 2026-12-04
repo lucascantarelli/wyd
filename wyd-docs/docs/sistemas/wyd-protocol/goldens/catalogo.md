@@ -4,9 +4,9 @@
 > Público: QA, pesquisa do cliente, desenvolvimento do `wyd-protocol`
 > Dono: equipe do `wyd-protocol`
 > Base: `wyd-protocol-1.0.0.md` §6.7 e §7; `docs/goldens/como-capturar.md` §7; `lacunas.md` `LPRT-03`/`LPRT-06`; contrato `X7` em `wyd-1.0.0.md`
-> Revisado em: 2026-11-25
+> Revisado em: 2026-12-04
 
-**Estado:** proposto (2026-11-25). Página criada em 2026-11-25 e **vazia por medição**: não existe golden aceito, nenhum arquivo em `tests/golden/` e nenhum código em `crates/wyd-protocol/`. Este é o **dono único** do total e da cobertura por família; nenhuma outra página repete o número.
+**Estado:** proposto (2026-11-25); catálogo **vazio por medição em 2026-12-04**: não existe golden de captura aceito. O crate e a suíte existem (`tests/golden/pacotes.rs` tem 10 testes **sintéticos**), mas nenhum byte de cliente foi aceito neste catálogo. Este é o **dono único** do total e da cobertura por família; nenhuma outra página repete o número.
 
 ## 1. Regra do total
 
@@ -16,7 +16,7 @@ O total é a contagem de linhas da tabela de §3, e só isso: um golden entra aq
 |---|---:|---|
 | goldens aceitos | **0** | nenhuma linha em §3 |
 | famílias com prova | **0** de 5 | §2, coluna "provas" |
-| arquivos em `tests/golden/` | **0** | pasta inexistente no repositório |
+| goldens de captura em `tests/golden/` | **0** | nenhuma ficha aceita; `pacotes.rs` é teste sintético, não golden de catálogo |
 | capturas executadas | **0** | `LPRT-03` e `LPRT-06` seguem `bloqueada` em `lacunas.md` §2 |
 
 ## 2. Cobertura por família
@@ -61,7 +61,7 @@ O ID `G-<familia>-<nn>` nasce na aceitação, não na captura: é o catálogo qu
 | captura A1 (handshake e enquadramento) | autorizada em 2026-11-23, **não executada** | operador e segunda leitura; sem eles nenhum ID é alocado |
 | captura B/C (payloads e texto) | **não executada** | mesma janela de captura; `LPRT-06` |
 | `tests/golden/` com frame anonimizado | não existe | primeira captura aceita |
-| teste que consome golden | não existe | `crates/wyd-protocol/` ainda sem código |
+| teste que consome golden de captura | não existe | a suíte cobre fixtures sintéticas; falta o frame anonimizado com segunda leitura |
 
 Nenhuma linha desta página afirma byte, opcode ou offset: enquanto a tabela de §3 estiver vazia, o layout do fio continua `H` e o dono da hipótese é a lacuna citada em `lacunas.md`.
 

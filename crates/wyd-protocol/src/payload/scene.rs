@@ -1,7 +1,7 @@
 //! Entidades na cena: `_MSG_CreateMob` (0x0364) e `_MSG_RemoveMob` (0x0165).
 //!
 //! Layout de `MSG_CreateMob` (232 B) levantado nas duas fontes que este repositório já usa
-//! para os demais pacotes S→C (`docs/arquitetura/protocolo.md` §5.1):
+//! para os demais pacotes S→C (layout portado; golden de captura pendente):
 //!
 //! - `Basedef.h` (o mesmo cabeçalho do porte dos structs de login), `struct MSG_CreateMob`:
 //!   `_MSG` (12 B) + `short PosX, PosY` + `unsigned short MobID` + `char MobName[16]` +
