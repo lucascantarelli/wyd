@@ -131,6 +131,25 @@ impl Header {
             size: self.size as usize,
         })
     }
+
+    /// Lê o cabeçalho e valida o `Size` contra o buffer disponível.
+    ///
+    /// O `Size` precisa estar em `[HEADER_SIZE, MAX_MESSAGE_SIZE]` e o buffer
+    /// precisa cobrir o frame declarado; caso contrário devolve
+    /// [`HeaderError::SizeOutOfRange`] ou [`HeaderError::FrameIncomplete`].
+    /// Bytes excedentes continuam permitidos — use `split_frame_exact` quando
+    /// o consumidor exigir um frame único.
+    pub fn decode_checked(buf: &[u8]) -> Result<Self, HeaderError> {
+        let header = Self::decode(buf)?;
+        let declared = header.frame_len()?;
+        if buf.len() < declared {
+            return Err(HeaderError::FrameIncomplete {
+                declared,
+                available: buf.len(),
+            });
+        }
+        Ok(header)
+    }
 }
 
 #[cfg(test)]
@@ -196,6 +215,32 @@ mod tests {
                 ..sample()
             }
             .frame_len(),
+            Err(HeaderError::SizeOutOfRange { size: 11 })
+        );
+    }
+
+    #[test]
+    fn decode_checked_rejects_incomplete_frame_and_bad_size() {
+        let mut full = vec![0u8; 116];
+        sample().encode(&mut full).expect("cabeçalho");
+        assert_eq!(Header::decode_checked(&full), Ok(sample()));
+        assert_eq!(
+            Header::decode_checked(&full[..12]),
+            Err(HeaderError::FrameIncomplete {
+                declared: 116,
+                available: 12
+            })
+        );
+
+        let mut bad = [0u8; 12];
+        Header {
+            size: 11,
+            ..sample()
+        }
+        .encode(&mut bad)
+        .expect("cabeçalho");
+        assert_eq!(
+            Header::decode_checked(&bad),
             Err(HeaderError::SizeOutOfRange { size: 11 })
         );
     }

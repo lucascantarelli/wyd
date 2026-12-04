@@ -36,6 +36,7 @@ where
 ///
 /// A ordem importa: o `Type` trafega ofuscado (o loop do CPSock vai de 4 até
 /// `Size`), então o enquadramento só vale depois do `decode`.
+#[allow(dead_code)] // o alvo `hardening_codec` usa só `sealed_packet`
 pub fn open_packet<T>(wire: &mut [u8]) -> (Header, T)
 where
     T: WirePayload,

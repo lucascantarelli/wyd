@@ -23,6 +23,37 @@ pub enum ProtocolError {
     Payload(PayloadError),
 }
 
+/// O que o chamador pode fazer depois de um [`ProtocolError`].
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum ErrorClass {
+    /// Ainda faltam bytes ou o layout não é suportado; o stream pode continuar.
+    Recoverable,
+    /// O frame viola o contrato; continuar a leitura não é seguro.
+    Fatal,
+}
+
+impl ProtocolError {
+    /// Classifica o erro para a política de leitura do chamador.
+    ///
+    /// Buffer curto/incompleto e layout não portado são recuperáveis. Tamanho
+    /// fora da faixa, opcode desconhecido, bytes excedentes, checksum divergente
+    /// e corpo com tamanho/opcode errado são fatais para o frame corrente.
+    #[must_use]
+    pub const fn class(&self) -> ErrorClass {
+        match self {
+            Self::Header(
+                HeaderError::BufferTooShort { .. } | HeaderError::FrameIncomplete { .. },
+            ) => ErrorClass::Recoverable,
+            Self::Frame(FrameError::BufferTooShort { .. } | FrameError::FrameIncomplete { .. }) => {
+                ErrorClass::Recoverable
+            }
+            Self::Transform(TransformError::BufferTooShort { .. }) => ErrorClass::Recoverable,
+            Self::Payload(PayloadError::Unported { .. }) => ErrorClass::Recoverable,
+            _ => ErrorClass::Fatal,
+        }
+    }
+}
+
 impl fmt::Display for ProtocolError {
     fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
         match self {
@@ -88,5 +119,44 @@ mod tests {
         .into();
         assert!(matches!(p, ProtocolError::Payload(_)));
         assert!(format!("{h}").contains("cabeçalho"));
+    }
+
+    #[test]
+    fn class_separates_incomplete_from_contract_violations() {
+        assert_eq!(
+            ProtocolError::Header(HeaderError::BufferTooShort { needed: 12, got: 5 }).class(),
+            ErrorClass::Recoverable
+        );
+        assert_eq!(
+            ProtocolError::Frame(FrameError::FrameIncomplete {
+                declared: 20,
+                available: 12
+            })
+            .class(),
+            ErrorClass::Recoverable
+        );
+        assert_eq!(
+            ProtocolError::Payload(PayloadError::Unported {
+                opcode: crate::Opcode::Trade
+            })
+            .class(),
+            ErrorClass::Recoverable
+        );
+        assert_eq!(
+            ProtocolError::Frame(FrameError::UnknownOpcode { value: 0xFFFF }).class(),
+            ErrorClass::Fatal
+        );
+        assert_eq!(
+            ProtocolError::Frame(FrameError::TrailingBytes {
+                declared: 20,
+                got: 21
+            })
+            .class(),
+            ErrorClass::Fatal
+        );
+        assert_eq!(
+            ProtocolError::Payload(PayloadError::StringTooLong { max: 16, got: 17 }).class(),
+            ErrorClass::Fatal
+        );
     }
 }

@@ -18,14 +18,40 @@ pub enum ChecksumPolicy {
     Tolerant,
 }
 
-/// Verifica o checksum calculado contra o declarado, conforme a política.
-pub fn verify(computed: u8, declared: u8, policy: ChecksumPolicy) -> Result<(), TransformError> {
-    match policy {
-        ChecksumPolicy::Strict if computed != declared => {
+/// Resultado observável de um checksum, independente da política.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum ChecksumOutcome {
+    /// Os dois valores conferem.
+    Match,
+    /// Os valores divergem; `Tolerant` devolve este resultado em vez de erro.
+    Mismatch { computed: u8, declared: u8 },
+}
+
+/// Confere o checksum e preserva a divergência no resultado.
+///
+/// `Strict` transforma `Mismatch` em [`TransformError::ChecksumMismatch`];
+/// `Tolerant` devolve `Mismatch` para diagnóstico e captura.
+pub fn check(
+    computed: u8,
+    declared: u8,
+    policy: ChecksumPolicy,
+) -> Result<ChecksumOutcome, TransformError> {
+    let outcome = if computed == declared {
+        ChecksumOutcome::Match
+    } else {
+        ChecksumOutcome::Mismatch { computed, declared }
+    };
+    match (policy, outcome) {
+        (ChecksumPolicy::Strict, ChecksumOutcome::Mismatch { computed, declared }) => {
             Err(TransformError::ChecksumMismatch { computed, declared })
         }
-        _ => Ok(()),
+        _ => Ok(outcome),
     }
+}
+
+/// Verifica o checksum calculado contra o declarado, conforme a política.
+pub fn verify(computed: u8, declared: u8, policy: ChecksumPolicy) -> Result<(), TransformError> {
+    check(computed, declared, policy).map(|_| ())
 }
 
 #[cfg(test)]
@@ -43,5 +69,27 @@ mod tests {
             })
         );
         assert_eq!(verify(0xAB, 0xAC, ChecksumPolicy::Tolerant), Ok(()));
+    }
+
+    #[test]
+    fn detailed_check_preserves_mismatch_for_tolerant_policy() {
+        assert_eq!(
+            check(0xAB, 0xAB, ChecksumPolicy::Strict),
+            Ok(ChecksumOutcome::Match)
+        );
+        assert_eq!(
+            check(0xAB, 0xAC, ChecksumPolicy::Strict),
+            Err(TransformError::ChecksumMismatch {
+                computed: 0xAB,
+                declared: 0xAC
+            })
+        );
+        assert_eq!(
+            check(0xAB, 0xAC, ChecksumPolicy::Tolerant),
+            Ok(ChecksumOutcome::Mismatch {
+                computed: 0xAB,
+                declared: 0xAC
+            })
+        );
     }
 }
