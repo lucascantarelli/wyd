@@ -284,4 +284,49 @@ mod testes {
         assert!(validar_listen("0.0.0.0:8281").is_err());
         assert!(validar_listen("localhost:8281").is_err());
     }
+
+    /// Regressão sobre os bytes reais do cliente 7662, quando a árvore local existe.
+    ///
+    /// A árvore é ignorada pelo git; no CI o teste declara a ausência e não finge
+    /// ter medido. Na máquina do operador ele copia só os dois arquivos de
+    /// configuração para um diretório temporário, aplica o adaptador e exige a
+    /// restauração byte-exata. O cliente original não é tocado.
+    #[test]
+    fn adapta_e_restaura_uma_copia_dos_bytes_reais_do_cliente() {
+        let origem = Path::new(env!("CARGO_MANIFEST_DIR")).join("../../wyd-client/files/client");
+        let bin = origem.join(SERVERLIST);
+        let sn = origem.join(SN);
+        if !bin.is_file() || !sn.is_file() {
+            eprintln!("wyd-client/files/client ausente: regressão real não medida");
+            return;
+        }
+
+        let dir = temp("real");
+        fs::create_dir_all(&dir).unwrap();
+        fs::copy(&bin, dir.join(SERVERLIST)).unwrap();
+        fs::copy(&sn, dir.join(SN)).unwrap();
+        let original_bin = fs::read(dir.join(SERVERLIST)).unwrap();
+        let original_sn = fs::read(dir.join(SN)).unwrap();
+        let grade_original = decode(&original_bin).unwrap();
+
+        let p = preparar(&dir, &dir.join("originais"), "127.0.0.1").unwrap();
+        let grade = decode(&fs::read(dir.join(SERVERLIST)).unwrap()).unwrap();
+        assert_eq!(grade[GRUPO][0], "http://127.0.0.1/serv00.htm");
+        assert_eq!(grade[GRUPO][1], "127.0.0.1");
+        assert_eq!(grade[GRUPO][2], "127.0.0.1");
+        for grupo in 0..grade.len() {
+            if grupo != GRUPO {
+                assert_eq!(grade[grupo], grade_original[grupo], "grupo {grupo}");
+            }
+        }
+        assert_eq!(p.serverlist_sha256_antes, hash(&original_bin));
+        assert_eq!(p.sn_sha256_antes, hash(&original_sn));
+
+        let restaurados = restaurar(&dir, &p.backup_dir).unwrap();
+        assert_eq!(restaurados.len(), 2);
+        assert_eq!(fs::read(dir.join(SERVERLIST)).unwrap(), original_bin);
+        assert_eq!(fs::read(dir.join(SN)).unwrap(), original_sn);
+
+        let _ = fs::remove_dir_all(&dir);
+    }
 }

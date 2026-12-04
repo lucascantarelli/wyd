@@ -5,6 +5,10 @@ inputs:
   crate:
     description: Crate cujo target será cacheado (wyd-db, wyd-ops-signer ou wyd-launcher).
     required: true
+  path:
+    description: Caminho do crate quando não está em crates/<crate> (ex. wyd-client/tools).
+    required: false
+    default: ""
   toolchain:
     description: Toolchain Rust; o padrão acompanha rust-toolchain.toml.
     required: false
@@ -24,5 +28,5 @@ runs:
     # O SHA é o commit da tag v2.9.3 (não o objeto da tag anotada).
     - uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2.9.3
       with:
-        workspaces: crates/${{ inputs.crate }} -> target
+        workspaces: ${{ inputs.path != '' && inputs.path || format('crates/{0}', inputs.crate) }} -> target
         cache-on-failure: false

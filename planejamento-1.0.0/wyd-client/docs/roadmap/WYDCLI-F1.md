@@ -34,27 +34,23 @@ patches de configuração, arquivos de cliente, validação
   consumidor. Onde `wyd-client/files` não existe — CI, máquina limpa — o caso imprime o motivo e passa
   sem medir; a conferência sintética do caminho de escrita continua em
   `crates/wyd-launcher/tests/patch.rs`.
-- [x] configuração documentada — `## Configuração do cliente` desta página, com a lista fechada de
-  `registro-do-cliente.md` §5.1 e o manifesto `patch-1.0.0.json`.
-- [x] teste de regressão verde — os 3 casos de `patch_1_0_0` e a suíte de `patch.rs`, todos verdes em
-  2026-12-04 (`V`).
+- [x] configuração documentada — o dono do detalhe é
+  [`configuracao-do-cliente.md`](../specs/configuracao-do-cliente.md): quais arquivos o adaptador grava,
+  o backup e a restauração. Esta página fixa só o que o patch declara — as três tabelas de `client/UI/`
+  com tamanho e `SHA-256` de `registro-do-cliente.md` §5.1 e do `patch-1.0.0.json`.
+- [x] teste de regressão verde — os 3 casos de `patch_1_0_0`, a suíte de `patch.rs` e
+  `cargo test --manifest-path wyd-client/tools/Cargo.toml --locked`, todos verdes em 2026-12-04 (`V`).
 
 ## Configuração do cliente
 
-O patch da `1.0.0` não substitui executável nem asset: entrega as três tabelas de strings que o
-cliente 7662 lê de `client/UI/` — `strdef.bin`, `strdef.txt` e `UI_strdef.bin` —, com tamanho e
-`SHA-256` medidos em `registro-do-cliente.md` §5.1 e declarados em
-`planejamento-1.0.0/wyd-launcher/docs/specs/patch-1.0.0.json` (`V`, 2026-11-25; `LCLI-02`).
+O que o patch entrega e o que a adaptação da captura grava são coisas diferentes, e cada uma tem dono:
 
-O que a configuração fixa:
-
-| Item | Onde | Efeito |
+| Assunto | Dono | Efeito |
 |---|---|---|
-| lista fechada de arquivos | `files` do manifesto | o patch escreve esses três caminhos e nenhum outro |
-| identidade do alvo | `client_build` do manifesto | amarra o patch ao build medido em `LCLI-01` |
-| conferência antes da escrita | `patch.rs` fase 1 | `size`/`sha256` divergente recusa o patch inteiro sem tocar na raiz |
-| rollback | `patch.rs` fase 2 (`.wyd-bak`) | falha de I/O restaura o arquivo anterior |
-| endereço do servidor | `serverlist.bin`/`sn.bin` (`LCLI-04`) | fora do patch: a captura adapta e repõe, não distribui |
+| arquivos do patch | `patch-1.0.0.json` + `registro-do-cliente.md` §5.1 | as três tabelas de `client/UI/` e nenhum outro caminho |
+| conferência antes da escrita | `crates/wyd-launcher/src/patch.rs` fase 1 | `size`/`sha256` divergente recusa o patch inteiro |
+| rollback do patch | `patch.rs` fase 2 (`.wyd-bak`) | falha de I/O restaura o arquivo anterior |
+| adaptação do endereço | [`configuracao-do-cliente.md`](../specs/configuracao-do-cliente.md) (`LCLI-04`) | `serverlist.bin`/`sn.bin` da captura, com backup e restauração |
 
 Distribuição de conteúdo continua congelada (`LCLI-05`): esta seção documenta configuração técnica e
 não autoriza publicar arquivo do cliente.

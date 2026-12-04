@@ -209,13 +209,16 @@ fn main() {
 
     #[test]
     fn binario_ao_lado_acompanha_o_ecap() {
+        // Caminho construído pela própria plataforma: o teste mede a troca do nome,
+        // não a sintaxe de drive/barra de um SO específico.
+        let base = std::env::temp_dir().join("wyd-captura-peer");
         assert_eq!(
-            binario_ao_lado(Path::new("C:\\b\\wyd-capture-endpoint.exe")),
-            PathBuf::from("C:\\b\\wyd-peer-a1.exe")
+            binario_ao_lado(&base.join("wyd-capture-endpoint.exe")),
+            base.join("wyd-peer-a1.exe")
         );
         assert_eq!(
-            binario_ao_lado(Path::new("/usr/bin/wyd-capture-endpoint")),
-            PathBuf::from("/usr/bin/wyd-peer-a1")
+            binario_ao_lado(&base.join("wyd-capture-endpoint")),
+            base.join("wyd-peer-a1")
         );
     }
 
