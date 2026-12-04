@@ -1,6 +1,15 @@
 import Link from "next/link";
 
-export default function Home() {
+import { homeStats, listPublicNews } from "@/bff/dominio/conteudo";
+
+export const dynamic = "force-dynamic";
+
+export default async function Home() {
+  const [stats, news] = await Promise.all([homeStats(), listPublicNews(3)]);
+  const measured = new Intl.DateTimeFormat("pt-BR", { dateStyle: "short", timeStyle: "medium" }).format(
+    stats.measuredAt,
+  );
+
   return (
     <main className="page">
       <section className="hero">
@@ -8,57 +17,49 @@ export default function Home() {
           <p className="eyebrow">Servidor privado · build 7662</p>
           <h1>Sua conta, seu personagem, uma sessão revogável.</h1>
           <p className="lead">
-            O portal concentra o acesso à conta do WYD 1.0.0. Cadastre-se, confirme o e-mail e
-            entre com uma sessão que o servidor pode revogar a qualquer momento.
+            O portal concentra o acesso à conta do WYD 1.0.0: notícias, rankings, WYDpedia, armaria e
+            mercado entre jogadores.
           </p>
           <div className="actions">
-            <Link className="button" href="/cadastro">
-              Criar conta
-            </Link>
-            <Link className="button button-ghost" href="/login">
-              Já tenho conta
-            </Link>
+            <Link className="button" href="/cadastro">Criar conta</Link>
+            <Link className="button button-ghost" href="/download">Baixar o jogo</Link>
           </div>
         </div>
-        <aside className="hero-panel" aria-label="Estado da fundação do portal">
-          <p className="panel-title">Fundação F0</p>
+        <aside className="hero-panel" aria-label="Estado do servidor">
+          <p className="panel-title">Medido agora</p>
           <ul className="checklist">
-            <li>Cadastro com Argon2id</li>
-            <li>Confirmação de e-mail</li>
-            <li>Sessão httpOnly revogável</li>
-            <li>Recuperação de senha</li>
-            <li>Temas claro e escuro</li>
+            <li>{stats.characters} personagens</li>
+            <li>{stats.accounts} contas de jogo</li>
+            <li>{stats.online} sessões online</li>
           </ul>
-          <p className="panel-note">
-            A área administrativa, a armaria e o mercado entram nas fatias seguintes.
-          </p>
+          <p className="panel-note">Leitura em {measured}. O número é a consulta desta página, não estimativa.</p>
         </aside>
       </section>
 
-      <section className="feature-grid" aria-label="Como o acesso funciona">
+      <section className="feature-grid" aria-label="Atalhos do portal">
         <article className="feature">
           <p className="feature-index">01</p>
-          <h2>Cadastro verificável</h2>
-          <p>
-            A conta nasce pendente, com consentimentos registrados e um token de confirmação que
-            expira em 24 horas.
-          </p>
+          <h2>Notícias</h2>
+          {news.length === 0 ? <p>Nenhuma notícia publicada.</p> : (
+            <ul>
+              {news.map((item) => (
+                <li key={item.slug}><Link href={`/noticias/${item.slug}`}>{item.title}</Link></li>
+              ))}
+            </ul>
+          )}
+          <Link href="/noticias">Todas as notícias</Link>
         </article>
         <article className="feature">
           <p className="feature-index">02</p>
-          <h2>Senha fora do alcance</h2>
-          <p>
-            A senha é guardada como hash Argon2id. O cookie de sessão é httpOnly e não carrega
-            senha, hash nem token de jogo.
-          </p>
+          <h2>Rankings</h2>
+          <p>Os maiores personagens vivos, sem contar personagens apagados.</p>
+          <Link href="/rankings">Ver ranking</Link>
         </article>
         <article className="feature">
           <p className="feature-index">03</p>
-          <h2>Revogação real</h2>
-          <p>
-            Sair ou redefinir a senha marca a sessão no banco. Um cookie antigo deixa de abrir a
-            área da conta.
-          </p>
+          <h2>WYDpedia e atlas</h2>
+          <p>Itens, guias e mapas com a mesma fonte do jogo.</p>
+          <Link href="/wydpedia">Abrir a WYDpedia</Link>
         </article>
       </section>
     </main>

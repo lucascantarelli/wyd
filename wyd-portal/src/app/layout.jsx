@@ -9,7 +9,7 @@ export const metadata = {
     default: "WYD 1.0.0 — Portal",
     template: "%s · WYD 1.0.0",
   },
-  description: "Portal de conta do WYD 1.0.0: cadastro, acesso e sessão revogável.",
+  description: "Portal do WYD 1.0.0: conta, notícias, rankings, WYDpedia, armaria e mercado.",
 };
 
 export default function RootLayout({ children }) {
@@ -26,6 +26,12 @@ export default function RootLayout({ children }) {
             </span>
           </Link>
           <nav className="site-nav" aria-label="Navegação principal">
+            <Link href="/noticias">Notícias</Link>
+            <Link href="/rankings">Rankings</Link>
+            <Link href="/wydpedia">WYDpedia</Link>
+            <Link href="/atlas">Atlas</Link>
+            <Link href="/mercado">Mercado</Link>
+            <Link href="/download">Download</Link>
             <Link href="/login">Entrar</Link>
             <Link href="/cadastro">Criar conta</Link>
           </nav>

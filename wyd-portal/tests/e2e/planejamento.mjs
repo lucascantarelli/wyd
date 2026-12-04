@@ -1,0 +1,470 @@
+/**
+ * E2E das fatias F1–F11. Sobe o `next start` já compilado, usa o Postgres real e um
+ * `wyd-admin` HTTP local que registra custódia/entrega. Nenhum mock de banco.
+ *
+ *   DATABASE_URL=... SESSION_SECRET=... node tests/e2e/planejamento.mjs
+ */
+import assert from "node:assert/strict";
+import { createCipheriv, createHmac, randomBytes, randomUUID } from "node:crypto";
+import { createServer } from "node:http";
+import { spawn } from "node:child_process";
+import { once } from "node:events";
+
+import { Pool } from "pg";
+
+const databaseUrl = process.env.DATABASE_URL;
+if (!databaseUrl) {
+  console.error("DATABASE_URL é obrigatória");
+  process.exit(1);
+}
+
+const secret = "JBSWY3DPEHPK3PXP";
+const mfaKey = randomBytes(32);
+const jobToken = `job-${randomBytes(12).toString("hex")}`;
+const adminPort = 38000 + Math.floor(Math.random() * 1000);
+const port = 3200 + Math.floor(Math.random() * 100);
+const base = `http://127.0.0.1:${port}`;
+const db = new Pool({ connectionString: databaseUrl });
+const stamp = `${Date.now()}-${randomBytes(2).toString("hex")}`;
+const emails = [`plan-a-${stamp}@example.test`, `plan-b-${stamp}@example.test`, `plan-c-${stamp}@example.test`];
+const password = "Senha-forte-2026!";
+const adminCalls = [];
+const escrows = new Map();
+let adminSequence = 1;
+
+function base32Decode(value) {
+  const alphabet = "ABCDEFGHIJKLMNOPQRSTUVWXYZ234567";
+  let bits = 0;
+  let buffer = 0;
+  const out = [];
+  for (const char of value.toUpperCase().replace(/=+$/, "")) {
+    buffer = (buffer << 5) | alphabet.indexOf(char);
+    bits += 5;
+    if (bits >= 8) {
+      out.push((buffer >>> (bits - 8)) & 0xff);
+      bits -= 8;
+    }
+  }
+  return Buffer.from(out);
+}
+
+function totp(step = Math.floor(Date.now() / 30_000)) {
+  const counter = Buffer.alloc(8);
+  counter.writeBigUInt64BE(BigInt(step));
+  const digest = createHmac("sha1", base32Decode(secret)).update(counter).digest();
+  const offset = digest[digest.length - 1] & 0x0f;
+  const code =
+    ((digest[offset] & 0x7f) << 24) |
+    ((digest[offset + 1] & 0xff) << 16) |
+    ((digest[offset + 2] & 0xff) << 8) |
+    (digest[offset + 3] & 0xff);
+  return String(code % 1_000_000).padStart(6, "0");
+}
+
+function seal(value) {
+  const iv = randomBytes(12);
+  const cipher = createCipheriv("aes-256-gcm", mfaKey, iv);
+  const ciphertext = Buffer.concat([cipher.update(value, "utf8"), cipher.final()]);
+  return Buffer.concat([iv, cipher.getAuthTag(), ciphertext]);
+}
+
+const admin = createServer((request, response) => {
+  let body = "";
+  request.on("data", (chunk) => (body += chunk));
+  request.on("end", () => {
+    const key = request.headers["idempotency-key"] ?? "";
+    adminCalls.push({ path: request.url, key, body: body ? JSON.parse(body) : {}, at: Date.now() });
+    response.setHeader("content-type", "application/json");
+    if (request.url.includes("/escrow")) {
+      if (!escrows.has(key)) escrows.set(key, String(adminSequence++));
+      response.end(JSON.stringify({ id: Number(escrows.get(key)) }));
+      return;
+    }
+    response.end(JSON.stringify({ ok: true }));
+  });
+});
+admin.listen(adminPort, "127.0.0.1");
+await once(admin, "listening");
+
+const child = spawn(
+  process.execPath,
+  ["node_modules/next/dist/bin/next", "start", "-p", String(port), "-H", "127.0.0.1"],
+  {
+    env: {
+      ...process.env,
+      NODE_ENV: "production",
+      WYD_ADMIN_URL: `http://127.0.0.1:${adminPort}`,
+      MFA_KEY: mfaKey.toString("hex"),
+      MARKET_JOB_TOKEN: jobToken,
+    },
+    stdio: ["ignore", "pipe", "pipe"],
+  },
+);
+let serverLog = "";
+child.stdout.on("data", (chunk) => (serverLog += chunk));
+child.stderr.on("data", (chunk) => (serverLog += chunk));
+
+async function waitForServer() {
+  for (let i = 0; i < 80; i += 1) {
+    try {
+      const response = await fetch(`${base}/api/health`);
+      if (response.ok) return;
+    } catch {
+      // ainda subindo
+    }
+    await new Promise((resolve) => setTimeout(resolve, 250));
+  }
+  throw new Error(`servidor não respondeu:\n${serverLog}`);
+}
+
+function cookieOf(response) {
+  const raw = response.headers.getSetCookie?.() ?? [response.headers.get("set-cookie")].filter(Boolean);
+  for (const line of raw) {
+    const pair = line.split(";")[0];
+    if (pair.startsWith("wyd_session=") && pair.length > 13) return pair;
+  }
+  return "";
+}
+
+async function request(path, { cookie, ...options } = {}) {
+  const response = await fetch(`${base}${path}`, {
+    redirect: "manual",
+    ...options,
+    headers: { ...(cookie ? { cookie } : {}), ...(options.headers ?? {}) },
+  });
+  const text = await response.text();
+  let data = {};
+  try {
+    data = text ? JSON.parse(text) : {};
+  } catch {
+    data = { text };
+  }
+  return { response, data, text };
+}
+
+async function post(path, body, { cookie, key, mfa, headers = {} } = {}) {
+  return request(path, {
+    method: "POST",
+    cookie,
+    headers: {
+      "content-type": "application/json",
+      ...(key ? { "idempotency-key": key } : {}),
+      ...(mfa ? { "x-mfa-code": mfa } : {}),
+      ...headers,
+    },
+    body: JSON.stringify(body),
+  });
+}
+
+async function signup(email) {
+  const registration = await post("/api/auth/register", {
+    email, password, displayName: email.split("@")[0],
+    acceptTerms: true, acceptPrivacy: true,
+  });
+  assert.equal(registration.response.status, 201, `cadastro ${email}: ${registration.text}`);
+  // Em produção o token de verificação não volta; ativa a pessoa direto para o E2E das fatias.
+  await db.query("UPDATE portal.person SET status = 'active', email_verified_at = now() WHERE email_fold = lower($1)", [email]);
+  const login = await post("/api/auth/login", { email, password });
+  assert.equal(login.response.status, 200, `login ${email}: ${login.text}`);
+  return cookieOf(login.response);
+}
+
+async function resetMfa() {
+  await db.query("UPDATE portal.person_authenticator SET last_used_step = NULL WHERE person_id = (SELECT id FROM portal.person WHERE email_fold = lower($1))", [emails[0]]);
+}
+
+async function staffMfa() {
+  await resetMfa();
+  return totp();
+}
+
+async function accountIdFor(email) {
+  return (await db.query("SELECT id FROM game.account WHERE person_id = (SELECT id FROM portal.person WHERE email_fold = lower($1)) ORDER BY slot LIMIT 1", [email])).rows[0].id;
+}
+
+const ids = { accounts: [], characters: [], listings: [], transactions: [] };
+
+try {
+  await waitForServer();
+  const cookieA = await signup(emails[0]);
+  const cookieB = await signup(emails[1]);
+  const cookieC = await signup(emails[2]);
+  const personA = (await db.query("SELECT id FROM portal.person WHERE email_fold = lower($1)", [emails[0]])).rows[0].id;
+
+  // F1 — cinco contas, sexta recusada; personagem apagado; revogação.
+  for (let i = 1; i <= 5; i += 1) {
+    const created = await post("/api/conta/personagens", { login: `plan${i}${stamp.slice(-4)}`, password: "senha-do-jogo", pin: "1234" }, { cookie: cookieA });
+    assert.equal(created.response.status, 201, `conta ${i}: ${created.text}`);
+    ids.accounts.push(created.data.account.id);
+  }
+  const sixth = await post("/api/conta/personagens", { login: `plan6${stamp.slice(-4)}`, password: "senha-do-jogo", pin: "1234" }, { cookie: cookieA });
+  assert.equal(sixth.response.status, 409);
+  assert.match(sixth.data.error, /vagas/i);
+
+  const accountA = ids.accounts[0];
+  const accountB = (await post("/api/conta/personagens", { login: `buyer${stamp.slice(-4)}`, password: "senha-do-jogo", pin: "1234" }, { cookie: cookieB })).data.account.id;
+  ids.accounts.push(accountB);
+  const accountC = (await post("/api/conta/personagens", { login: `rival${stamp.slice(-4)}`, password: "senha-do-jogo", pin: "1234" }, { cookie: cookieC })).data.account.id;
+  ids.accounts.push(accountC);
+
+  async function makeCharacter(accountId, name, slot = 1) {
+    const row = (await db.query(
+      `INSERT INTO game.character (account_id, slot, name, class, level, content_version)
+       VALUES ($1, $2, $3, 1, 10, 1) RETURNING id`,
+      [accountId, slot, name],
+    )).rows[0];
+    ids.characters.push(row.id);
+    return row.id;
+  }
+  const sellerChar = await makeCharacter(accountA, `Vendedor${stamp.slice(-4)}`, 1);
+  const buyerChar = await makeCharacter(accountB, `Comprador${stamp.slice(-4)}`, 1);
+  const rivalChar = await makeCharacter(accountC, `Rival${stamp.slice(-4)}`, 1);
+  const deletedChar = await makeCharacter(accountA, `Apagado${stamp.slice(-4)}`, 2);
+  await db.query("UPDATE game.character SET deleted_at = now() WHERE id = $1", [deletedChar]);
+
+  const accountsList = await request("/api/conta/personagens", { cookie: cookieA });
+  assert.equal(accountsList.response.status, 200);
+  assert.equal(accountsList.data.accounts.length, 5);
+  assert.ok(!JSON.stringify(accountsList.data).includes(`Apagado${stamp.slice(-4)}`), "personagem apagado não aparece");
+
+  const sessions = await request("/api/conta/seguranca", { cookie: cookieA });
+  assert.ok(sessions.data.sessions.length >= 1);
+  const all = await post("/api/conta/seguranca", { action: "revogar-todas" }, { cookie: cookieA });
+  assert.equal(all.response.status, 200);
+  const afterRevoke = await request("/conta", { cookie: cookieA });
+  assert.equal(afterRevoke.response.status, 307);
+  const cookieA2 = await signup2(emails[0]);
+
+  async function signup2(email) {
+    const login = await post("/api/auth/login", { email, password });
+    assert.equal(login.response.status, 200);
+    return cookieOf(login.response);
+  }
+
+  // F2 — notícia publicada vs rascunho, ranking sem apagado, home medida.
+  await db.query(
+    `INSERT INTO portal.news (slug, title, summary, body_md, status, published_at, author_person_id)
+     VALUES ($1, $2, 'resumo', 'corpo', 'published', now(), $5), ($3, $4, 'resumo', 'corpo', 'draft', NULL, $5)`,
+    [`publicada-${stamp}`, `Publicada ${stamp}`, `rascunho-${stamp}`, `Rascunho ${stamp}`, personA],
+  );
+  const home = await request("/");
+  assert.equal(home.response.status, 200);
+  assert.match(home.text, /Medido agora/);
+  assert.ok(home.text.includes(`Publicada ${stamp}`));
+  assert.ok(!home.text.includes(`Rascunho ${stamp}`), "rascunho não aparece na home");
+  const ranking = await request("/rankings");
+  assert.ok(ranking.text.includes(`Vendedor${stamp.slice(-4)}`));
+  assert.ok(!ranking.text.includes(`Apagado${stamp.slice(-4)}`), "ranking exclui deleted_at");
+
+  // F3 — item, guia, mapa, busca sem caixa e 404.
+  await db.query("INSERT INTO content.item_effect (slug, name) VALUES ('ef_ataque', 'Ataque'), ('ef_defesa', 'Defesa') ON CONFLICT DO NOTHING");
+  await db.query(
+    `INSERT INTO content.item_catalog (item_index, name, kind_slug, grade, effect_names)
+     VALUES (9001, $1, NULL, 2, ARRAY['ef_ataque']), (9002, $2, NULL, 2, ARRAY['ef_defesa'])`,
+    [`Espada Teste ${stamp}`, `Escudo Teste ${stamp}`],
+  );
+  await db.query(
+    `INSERT INTO portal.guide (slug, category, title, body_md, status, published_at, author_person_id)
+     VALUES ($1, 'combate', $2, 'guia', 'published', now(), $3)`,
+    [`guia-${stamp}`, `Guia ${stamp}`, personA],
+  );
+  await db.query(
+    `INSERT INTO content.map_definition (map_id, name) VALUES (900, $1)`,
+    [`Mapa ${stamp}`],
+  );
+  const item = await request("/wydpedia/item/9001");
+  assert.equal(item.response.status, 200);
+  assert.ok(item.text.includes("effect_names"));
+  assert.ok(!item.text.includes("durabilidade</dt>"));
+  const missingItem = await request("/wydpedia/item/999999");
+  assert.equal(missingItem.response.status, 404);
+  const search = await request(`/busca?q=${encodeURIComponent(`espada teste ${stamp}`.toUpperCase())}`);
+  assert.ok(search.text.includes(`Espada Teste ${stamp}`), "busca ignora caixa");
+  const atlasPage = await request("/atlas");
+  assert.ok(atlasPage.text.includes(`Mapa ${stamp}`));
+
+  // F4 — member 403; staff grava revisão e auditoria; revisão sem mudança recusada.
+  const memberAdmin = await request("/admin", { cookie: cookieA2 });
+  assert.equal(memberAdmin.response.status, 403);
+  await db.query("UPDATE portal.person SET role = 'admin' WHERE email_fold = lower($1)", [emails[0]]);
+  await db.query(
+    `INSERT INTO portal.person_authenticator (person_id, secret_encrypted, confirmed_at)
+     SELECT id, $2, now() FROM portal.person WHERE email_fold = lower($1)`,
+    [emails[0], seal(secret)],
+  );
+  await db.query(
+    `INSERT INTO game.server_channel (group_id, channel, host, max_players, maintenance, role)
+     VALUES (1, 1, '127.0.0.1', 100, false, 'normal')
+     ON CONFLICT (group_id, channel) DO UPDATE SET enabled = true, maintenance = false`,
+  );
+  const adminPage = await request("/admin", { cookie: cookieA2 });
+  assert.equal(adminPage.response.status, 200);
+  const channelChange = await post("/api/admin/canais", { groupId: 1, channel: 1, enabled: false, maintenance: true, note: "teste E2E" }, { cookie: cookieA2, mfa: await staffMfa() });
+  assert.equal(channelChange.response.status, 200, channelChange.text);
+  const sameChange = await post("/api/admin/canais", { groupId: 1, channel: 1, enabled: false, maintenance: true, note: "sem mudança" }, { cookie: cookieA2, mfa: await staffMfa() });
+  assert.equal(sameChange.response.status, 409);
+  const audit = await db.query("SELECT 1 FROM ops.audit_log WHERE action = 'channel.update' AND target = 'g1:c1'");
+  assert.equal(audit.rowCount, 1);
+
+  // F5 — ficha sem hash; bloqueio sem motivo; ajuste passa pelo admin.
+  const detail = await request(`/admin/contas/${accountA}`, { cookie: cookieA2 });
+  assert.equal(detail.response.status, 200);
+  assert.ok(!detail.text.includes("$argon2"), "ficha administrativa não devolve hash");
+  const blockNoReason = await post("/api/admin/acoes", { action: "moderacao", accountId: accountA, blocked: true, reason: "" }, { cookie: cookieA2, mfa: await staffMfa() });
+  assert.equal(blockNoReason.response.status, 400);
+  const economyAction = await post("/api/admin/acoes", { action: "economia", accountId: accountA, delta: 10, reason: "teste" }, { cookie: cookieA2, mfa: await staffMfa() });
+  assert.equal(economyAction.response.status, 200, economyAction.text);
+  assert.ok(adminCalls.some((call) => call.path === `/accounts/${accountA}/wallet-adjustments`));
+
+  // F6 — publicar reflete no público; launcher só com SHA íntegro.
+  const newsId = (await db.query("SELECT id FROM portal.news WHERE slug = $1", [`rascunho-${stamp}`])).rows[0].id;
+  const published = await post("/api/admin/conteudo", { action: "noticia", id: newsId, publish: true }, { cookie: cookieA2, mfa: await staffMfa() });
+  assert.equal(published.response.status, 200, published.text);
+  assert.ok((await request("/noticias")).text.includes(`Rascunho ${stamp}`));
+  const badLauncher = await post("/api/admin/conteudo", { action: "launcher", channel: "stable", version: "1.0.0", manifestUrl: "https://example.test/manifest.json", manifestSha256: "abc" }, { cookie: cookieA2, mfa: await staffMfa() });
+  assert.equal(badLauncher.response.status, 400);
+  const goodLauncher = await post("/api/admin/conteudo", { action: "launcher", channel: "stable", version: "1.0.0", manifestUrl: "https://example.test/manifest.json", manifestSha256: "a".repeat(64) }, { cookie: cookieA2, mfa: await staffMfa() });
+  assert.equal(goodLauncher.response.status, 201);
+  assert.ok((await request("/download")).text.includes("a".repeat(64)));
+
+  // F7 — perfil público sem PII, slot vazio e item não catalogado.
+  await db.query(
+    `INSERT INTO game.character_item (character_id, slot, item_index, qty)
+     VALUES ($1, 5, 9001, 1), ($1, 6, 77777, 1)`,
+    [sellerChar],
+  );
+  const profile = await request(`/personagem/${sellerChar}`);
+  assert.equal(profile.response.status, 200);
+  assert.ok(profile.text.includes("effect_names"));
+  assert.ok(!profile.text.includes(emails[0]), "perfil não expõe e-mail");
+  assert.ok(!profile.text.includes("coin"), "perfil não expõe a coluna de moeda");
+  assert.ok(profile.text.includes("vazio"));
+  assert.ok(profile.text.includes("não catalogado"));
+  assert.equal((await request(`/personagem/${deletedChar}`)).response.status, 404);
+
+  // Saldo inicial do comprador e do rival pelo ledger.
+  for (const [account, amount, tag] of [[accountB, 100000, "b"], [accountC, 100000, "c"]]) {
+    await db.query("INSERT INTO portal.market_wallet (account_id, balance) VALUES ($1, $2) ON CONFLICT (account_id) DO UPDATE SET balance = $2", [account, amount]);
+    await db.query(
+      `INSERT INTO portal.market_ledger (account_id, kind, amount, balance_after, idempotency_key)
+       VALUES ($1, 'recarga', $2, $2, $3)`,
+      [account, amount, `seed-${tag}-${stamp}`],
+    );
+  }
+
+  // F8 — custódia, anúncio idempotente, compra sem auto-compra e taxa.
+  const listingKey = randomUUID();
+  const listing = await post("/api/mercado/anuncios", { accountId: accountA, characterId: sellerChar, slot: 5, itemIndex: 9001, qty: 1, price: 1000, kind: "venda" }, { cookie: cookieA2, key: listingKey });
+  assert.equal(listing.response.status, 201, listing.text);
+  ids.listings.push(listing.data.id);
+  const repeated = await post("/api/mercado/anuncios", { accountId: accountA, characterId: sellerChar, slot: 5, itemIndex: 9001, qty: 1, price: 1000, kind: "venda" }, { cookie: cookieA2, key: listingKey });
+  assert.equal(repeated.response.status, 200);
+  assert.equal(repeated.data.id, listing.data.id);
+  const escrowCalls = adminCalls.filter((call) => call.path === `/characters/${sellerChar}/escrow`);
+  assert.ok(escrowCalls.length >= 1);
+  assert.equal(new Set(escrowCalls.map((call) => call.key)).size, 1, "custódia usa a mesma chave idempotente");
+
+  const selfBuy = await post(`/api/mercado/anuncios/${listing.data.id}/comprar`, { accountId: accountA, characterId: sellerChar }, { cookie: cookieA2, key: randomUUID() });
+  assert.equal(selfBuy.response.status, 409);
+  const buyKey = randomUUID();
+  const purchase = await post(`/api/mercado/anuncios/${listing.data.id}/comprar`, { accountId: accountB, characterId: buyerChar }, { cookie: cookieB, key: buyKey });
+  assert.equal(purchase.response.status, 200, purchase.text);
+  ids.transactions.push(purchase.data.transactionId);
+  assert.equal(purchase.data.gross, 1000);
+  assert.equal(purchase.data.fee + purchase.data.net, purchase.data.gross, "taxa + líquido = bruto");
+  const repeatedBuy = await post(`/api/mercado/anuncios/${listing.data.id}/comprar`, { accountId: accountB, characterId: buyerChar }, { cookie: cookieB, key: buyKey });
+  assert.equal(repeatedBuy.response.status, 200);
+  assert.equal(repeatedBuy.data.reused, true);
+  const buyerWallet = await request("/mercado/carteira", { cookie: cookieB });
+  assert.ok(buyerWallet.text.includes("99.000"));
+  const sellerWallet = await request("/mercado/carteira", { cookie: cookieA2 });
+  assert.ok(sellerWallet.text.includes("950"));
+
+  // F9 — lance, superação com devolução, fechamento idempotente e leilão sem lance.
+  await db.query(
+    `INSERT INTO game.character_item (character_id, slot, item_index, qty)
+     VALUES ($1, 7, 9002, 1), ($1, 8, 9002, 1)`,
+    [sellerChar],
+  );
+  const auction = await post("/api/mercado/anuncios", { accountId: accountA, characterId: sellerChar, slot: 7, itemIndex: 9002, qty: 1, price: 2000, kind: "leilao", endsAt: new Date(Date.now() + 60_000).toISOString() }, { cookie: cookieA2, key: randomUUID() });
+  assert.equal(auction.response.status, 201, auction.text);
+  ids.listings.push(auction.data.id);
+  const bid1 = await post(`/api/mercado/anuncios/${auction.data.id}/lance`, { accountId: accountB, amount: 2100 }, { cookie: cookieB, key: randomUUID() });
+  assert.equal(bid1.response.status, 201, bid1.text);
+  const lowBid = await post(`/api/mercado/anuncios/${auction.data.id}/lance`, { accountId: accountC, amount: 2100 }, { cookie: cookieC, key: randomUUID() });
+  assert.equal(lowBid.response.status, 409);
+  const bid2 = await post(`/api/mercado/anuncios/${auction.data.id}/lance`, { accountId: accountC, amount: 2500 }, { cookie: cookieC, key: randomUUID() });
+  assert.equal(bid2.response.status, 201, bid2.text);
+  const refunded = await request("/mercado/carteira", { cookie: cookieB });
+  assert.ok(refunded.text.includes("99.000"), "perdedor recebe a reserva de volta");
+
+  const noBid = await post("/api/mercado/anuncios", { accountId: accountA, characterId: sellerChar, slot: 8, itemIndex: 9002, qty: 1, price: 3000, kind: "leilao", endsAt: new Date(Date.now() + 60_000).toISOString() }, { cookie: cookieA2, key: randomUUID() });
+  assert.equal(noBid.response.status, 201, noBid.text);
+  ids.listings.push(noBid.data.id);
+
+  await db.query("UPDATE portal.market_listing SET ends_at = now() - interval '1 second' WHERE id = ANY($1::bigint[]) AND kind = 'leilao'", [ids.listings]);
+  const close1 = await post("/api/mercado/fechar", {}, { headers: { authorization: `Bearer ${jobToken}` } });
+  assert.equal(close1.response.status, 200, close1.text);
+  const close2 = await post("/api/mercado/fechar", {}, { headers: { authorization: `Bearer ${jobToken}` } });
+  assert.equal(close2.response.status, 200);
+  const closedTx = await db.query("SELECT count(*)::int AS n FROM portal.market_transaction WHERE listing_id = $1", [auction.data.id]);
+  assert.equal(closedTx.rows[0].n, 1, "fechar duas vezes não cobra duas vezes");
+  assert.ok(adminCalls.some((call) => call.path.includes("/return")), "leilão sem lance devolve a custódia");
+
+  // F10 — uma avaliação, agregado, ocultação e aviso lido.
+  const review = await post("/api/mercado/avaliacoes", { transactionId: ids.transactions[0], rating: 5, comment: "ok" }, { cookie: cookieB });
+  assert.equal(review.response.status, 201, review.text);
+  const duplicateReview = await post("/api/mercado/avaliacoes", { transactionId: ids.transactions[0], rating: 4 }, { cookie: cookieB });
+  assert.equal(duplicateReview.response.status, 409);
+  const hidden = await post(`/api/mercado/avaliacoes/${review.data.id}/ocultar`, { hidden: true }, { cookie: cookieA2, mfa: await staffMfa() });
+  assert.equal(hidden.response.status, 200, hidden.text);
+  const reputation = await db.query("SELECT rating_count FROM portal.market_reputation WHERE account_id = $1", [accountA]);
+  assert.equal(reputation.rows[0].rating_count, 0, "avaliação oculta não soma");
+  const notices = await request("/api/mercado/notificacoes", { cookie: cookieB });
+  assert.ok(notices.data.unread >= 1);
+  await post("/api/mercado/notificacoes", {}, { cookie: cookieB });
+  assert.equal((await request("/api/mercado/notificacoes", { cookie: cookieB })).data.unread, 0);
+
+  // F11 — disputa só pelas partes, uma aberta, staff decide e audita.
+  const outsider = await post("/api/mercado/disputas", { transactionId: ids.transactions[0], reasonCode: "outro", description: "não sou parte" }, { cookie: cookieC });
+  assert.equal(outsider.response.status, 403);
+  const dispute = await post("/api/mercado/disputas", { transactionId: ids.transactions[0], reasonCode: "divergente", description: "item divergente do anúncio" }, { cookie: cookieB });
+  assert.equal(dispute.response.status, 201, dispute.text);
+  const duplicateDispute = await post("/api/mercado/disputas", { transactionId: ids.transactions[0], reasonCode: "outro", description: "repetida, deve recusar" }, { cookie: cookieB });
+  assert.equal(duplicateDispute.response.status, 409);
+  const memberMarket = await request("/admin/mercado", { cookie: cookieC });
+  assert.equal(memberMarket.response.status, 403);
+  const decided = await post(`/api/mercado/disputas/${dispute.data.id}/decidir`, { resolution: "resolvida_vendedor" }, { cookie: cookieA2, mfa: await staffMfa() });
+  assert.equal(decided.response.status, 200, decided.text);
+  const decisionAudit = await db.query("SELECT 1 FROM ops.audit_log WHERE action = 'market.dispute.decide' AND target = $1", [`dispute:${dispute.data.id}`]);
+  assert.equal(decisionAudit.rowCount, 1);
+  const noMfa = await post(`/api/mercado/disputas/${dispute.data.id}/decidir`, { resolution: "resolvida_vendedor" }, { cookie: cookieA2 });
+  assert.equal(noMfa.response.status, 401);
+
+  console.log("e2e planejamento: F1–F11 OK (Postgres real + admin HTTP + MFA TOTP)");
+} catch (error) {
+  console.error(error);
+  console.error(serverLog.slice(-4000));
+  process.exitCode = 1;
+} finally {
+  child.kill("SIGTERM");
+  admin.close();
+  const accountIds = ids.accounts.map(String);
+  await db.query("DELETE FROM ops.audit_log WHERE actor_id IN (SELECT id FROM portal.person WHERE email_fold = ANY($1::text[]))", [emails]).catch(() => undefined);
+  await db.query("DELETE FROM portal.market_dispute WHERE transaction_id IN (SELECT id FROM portal.market_transaction WHERE seller_account_id = ANY($1::bigint[]) OR buyer_account_id = ANY($1::bigint[]))", [accountIds, accountIds]).catch(() => undefined);
+  await db.query("DELETE FROM portal.market_review WHERE reviewer_account_id = ANY($1::bigint[]) OR seller_account_id = ANY($1::bigint[])", [accountIds, accountIds]).catch(() => undefined);
+  await db.query("DELETE FROM portal.market_bid WHERE bidder_account_id = ANY($1::bigint[])", [accountIds]).catch(() => undefined);
+  await db.query("DELETE FROM portal.market_transaction WHERE buyer_account_id = ANY($1::bigint[]) OR seller_account_id = ANY($1::bigint[])", [accountIds, accountIds]).catch(() => undefined);
+  await db.query("DELETE FROM portal.market_listing WHERE seller_account_id = ANY($1::bigint[])", [accountIds]).catch(() => undefined);
+  await db.query("DELETE FROM portal.market_ledger WHERE account_id = ANY($1::bigint[])", [accountIds]).catch(() => undefined);
+  await db.query("DELETE FROM portal.market_notification WHERE account_id = ANY($1::bigint[])", [accountIds]).catch(() => undefined);
+  await db.query("DELETE FROM portal.market_reputation WHERE account_id = ANY($1::bigint[])", [accountIds]).catch(() => undefined);
+  await db.query("DELETE FROM portal.market_wallet WHERE account_id = ANY($1::bigint[])", [accountIds]).catch(() => undefined);
+  await db.query("DELETE FROM portal.person WHERE email_fold = ANY($1::text[])", [emails]).catch(() => undefined);
+  await db.query("DELETE FROM portal.news WHERE slug = ANY($1::text[])", [[`publicada-${stamp}`, `rascunho-${stamp}`]]).catch(() => undefined);
+  await db.query("DELETE FROM portal.guide WHERE slug = $1", [`guia-${stamp}`]).catch(() => undefined);
+  await db.query("DELETE FROM content.item_catalog WHERE item_index IN (9001, 9002)").catch(() => undefined);
+  await db.query("DELETE FROM content.map_definition WHERE map_id = 900").catch(() => undefined);
+  await db.query("DELETE FROM portal.launcher_release WHERE manifest_sha256 = $1", ["a".repeat(64)]).catch(() => undefined);
+  await db.end();
+}

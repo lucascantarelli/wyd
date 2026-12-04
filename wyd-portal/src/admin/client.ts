@@ -1,0 +1,73 @@
+import { DomainError } from "@/bff/dominio/erros";
+
+export interface AdminEscrow {
+  id: string;
+}
+
+function adminConfig() {
+  const base = process.env.WYD_ADMIN_URL?.trim();
+  if (!base) throw new DomainError("admin_indisponivel", "serviço de custódia não configurado", 503);
+  return { base: base.replace(/\/$/, ""), token: process.env.WYD_ADMIN_TOKEN?.trim() };
+}
+
+/**
+ * O portal não escreve estado de jogo: custódia, entrega e devolução passam pelo `wyd-admin`
+ * (C4 §4.9–§4.13). A chave de idempotência é repassada sem tradução.
+ */
+export async function adminPost(
+  path: string,
+  actorAccountId: string,
+  idempotencyKey: string,
+  body: Record<string, unknown> = {},
+  staffPersonId?: string,
+): Promise<Record<string, unknown>> {
+  const { base, token } = adminConfig();
+  let response: Response;
+  try {
+    response = await fetch(`${base}${path}`, {
+      method: "POST",
+      headers: {
+        "content-type": "application/json",
+        "idempotency-key": idempotencyKey,
+        "x-actor-account-id": actorAccountId,
+        ...(staffPersonId ? { "x-staff-person-id": staffPersonId } : {}),
+        ...(token ? { authorization: `Bearer ${token}` } : {}),
+      },
+      body: JSON.stringify(body),
+      signal: AbortSignal.timeout(5_000),
+    });
+  } catch {
+    throw new DomainError("admin_indisponivel", "serviço de custódia indisponível", 503);
+  }
+  const data = (await response.json().catch(() => ({}))) as Record<string, unknown>;
+  if (!response.ok) {
+    throw new DomainError(
+      typeof data.code === "string" ? data.code : "admin_recusou",
+      typeof data.error === "string" ? data.error : "custódia recusada pelo wyd-admin",
+      response.status >= 500 ? 502 : 409,
+    );
+  }
+  return data;
+}
+
+export async function escrowItem(
+  actorAccountId: string,
+  characterId: string,
+  item: { slot: number; item_index: number; qty: number; refine: number; ancient: boolean; gem_effect: number; gem_value: number; flags: number },
+  idempotencyKey: string,
+): Promise<string> {
+  const data = await adminPost(`/characters/${characterId}/escrow`, actorAccountId, idempotencyKey, item);
+  const id = data.id ?? data.escrow_id;
+  if (typeof id !== "string" && typeof id !== "number") {
+    throw new DomainError("admin_resposta_invalida", "custódia sem identificador", 502);
+  }
+  return String(id);
+}
+
+export async function deliverEscrow(actorAccountId: string, escrowId: string, characterId: string, idempotencyKey: string) {
+  return adminPost(`/escrows/${escrowId}/deliver`, actorAccountId, idempotencyKey, { character_id: characterId });
+}
+
+export async function returnEscrow(actorAccountId: string, escrowId: string, idempotencyKey: string) {
+  return adminPost(`/escrows/${escrowId}/return`, actorAccountId, idempotencyKey, {});
+}
