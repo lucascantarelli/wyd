@@ -17,6 +17,7 @@ path = "src/main.rs"
 wyd-launcher = { path = "../wyd-launcher" }
 serde.workspace = true
 tauri.workspace = true
+tauri-plugin-dialog = { workspace = true }
 
 [build-dependencies]
 tauri-build.workspace = true

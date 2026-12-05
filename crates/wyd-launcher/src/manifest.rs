@@ -29,6 +29,13 @@ pub struct Manifest {
     pub min_version: String,
     #[serde(default)]
     pub files: Vec<FileEntry>,
+    /// Identificador da chave que assinou o manifesto (rotação sem migration).
+    /// Ausente em manifests legados ou não assinados.
+    #[serde(default)]
+    pub key_id: Option<String>,
+    /// Data/hora de publicação (informativo, não validado).
+    #[serde(default)]
+    pub published_at: Option<String>,
 }
 
 /// Um arquivo entregue pelo patch.
