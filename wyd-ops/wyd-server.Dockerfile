@@ -1,5 +1,5 @@
-# Imagem do `wyd-server` (esqueleto de 2026-11-26). Constrói só o binário do crate,
-# sem workspace na raiz: cada crate tem o próprio `Cargo.toml` e `Cargo.lock`.
+# Imagem do `wyd-server` (esqueleto de 2026-11-26). Constrói só o binário do crate, a partir do
+# workspace único da raiz (`ADR-OPS-0001`): um `Cargo.toml` e um `Cargo.lock` para todos os crates.
 #
 # Este binário sobe as sondas `/health`, `/ready` e `/serv00.htm` de um processo de canal;
 # a identidade vem de `WYD_SERVER_CHANNEL`/`WYD_SERVER_GROUP_ID`. O login CPSock da etapa 0 do
@@ -11,15 +11,11 @@
 
 FROM rust:1.100-slim-bookworm@sha256:bb875b0f8ce726053e259034848c471840e96bfe591fd52556178ae9a05e6126 AS build
 WORKDIR /src
-COPY crates/wyd-net/Cargo.toml crates/wyd-net/Cargo.lock ./crates/wyd-net/
-COPY crates/wyd-net/src ./crates/wyd-net/src
-# Dependências de caminho do login CPSock: o `Cargo.toml` do servidor aponta para
-# `../wyd-protocol`, e sem o diretório o `cargo build --locked` não resolve o pacote.
-COPY crates/wyd-protocol/Cargo.toml crates/wyd-protocol/Cargo.lock ./crates/wyd-protocol/
-COPY crates/wyd-protocol/src ./crates/wyd-protocol/src
-COPY crates/wyd-server/Cargo.toml crates/wyd-server/Cargo.lock ./crates/wyd-server/
-COPY crates/wyd-server/src ./crates/wyd-server/src
-RUN cargo build --release --locked --manifest-path crates/wyd-server/Cargo.toml
+# O workspace da raiz lista todos os membros: o build precisa do `Cargo.toml`/`Cargo.lock`
+# da raiz e do manifesto de cada membro, então o contexto inteiro entra (o `.dockerignore`
+# mantém `target/`, `node_modules`, o cliente e o legado fora).
+COPY . .
+RUN cargo build --release --locked -p wyd-server
 
 FROM debian:bookworm-slim@sha256:e67eeead736ff7bbe258ef088bff683635c561b1fcfefad0806c1df4ab49ce0e
 
@@ -31,7 +27,7 @@ RUN apt-get update \
     && rm -rf /var/lib/apt/lists/*
 
 RUN useradd --system --uid 10001 --no-create-home wyd
-COPY --from=build /src/crates/wyd-server/target/release/wyd-server /usr/local/bin/wyd-server
+COPY --from=build /src/target/release/wyd-server /usr/local/bin/wyd-server
 USER wyd
 ENV WYD_SERVER_HEALTH_BIND=0.0.0.0:7100
 EXPOSE 7100

@@ -7,9 +7,9 @@
 
 FROM rust:1.100-slim-bookworm@sha256:bb875b0f8ce726053e259034848c471840e96bfe591fd52556178ae9a05e6126 AS build
 WORKDIR /src
-COPY crates/wyd-db/Cargo.toml crates/wyd-db/Cargo.lock ./crates/wyd-db/
-COPY crates/wyd-db/src ./crates/wyd-db/src
-RUN cargo build --release --locked --manifest-path crates/wyd-db/Cargo.toml --bin wyd-db
+# Workspace único da raiz (`ADR-OPS-0001`): contexto inteiro, um `Cargo.lock` só.
+COPY . .
+RUN cargo build --release --locked -p wyd-db --bin wyd-db
 
 FROM debian:bookworm-slim@sha256:e67eeead736ff7bbe258ef088bff683635c561b1fcfefad0806c1df4ab49ce0e
 
@@ -19,7 +19,7 @@ RUN apt-get update \
     && apt-get install --yes --no-install-recommends postgresql-client ca-certificates \
     && rm -rf /var/lib/apt/lists/*
 
-COPY --from=build /src/crates/wyd-db/target/release/wyd-db /usr/local/bin/wyd-db
+COPY --from=build /src/target/release/wyd-db /usr/local/bin/wyd-db
 COPY crates/wyd-db/migrations /migrations
 COPY crates/wyd-db/seeds/dev.sql /seeds/dev.sql
 COPY wyd-ops/scripts/db-init.sh /usr/local/bin/db-init.sh
