@@ -11,6 +11,13 @@
 
 fn main() {
     println!("cargo:rerun-if-changed=launcher.manifest");
+    // O compilador de recursos embute o manifesto em Latin-1. Byte acima de 0x7F vira XML
+    // inválido para o Windows, que recusa o processo com "configuração lado a lado incorreta"
+    // (foi o que aconteceu com o release de 2026-12-05). O manifesto fica ASCII puro.
+    assert!(
+        include_str!("launcher.manifest").is_ascii(),
+        "launcher.manifest precisa ser ASCII: acento vira Latin-1 no recurso e o Windows recusa o XML"
+    );
     let release = std::env::var("PROFILE").is_ok_and(|perfil| perfil == "release");
     let mut attributes = tauri_build::Attributes::new();
     if release {
