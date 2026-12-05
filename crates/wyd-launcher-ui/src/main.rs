@@ -91,7 +91,13 @@ struct EstadoDto {
 /// Só os campos que o cliente realmente aplica: `Config[1]` (qualidade dos efeitos)
 /// é lido e sobrescrito para 1 por `WYD.exe`, e `Config[9]`/`Config[13]` são
 /// forçados; expor esses três seria prometer o que o jogo ignora.
-#[derive(Deserialize)]
+///
+/// `deny_unknown_fields` é o que impede controle morto: campo que a página passe a
+/// enviar sem posição correspondente no cliente falha com erro legível em vez de ser
+/// descartado em silêncio (era o padrão do `serde`, e um `<select>` a mais na página
+/// pareceria funcionar sem gravar nada).
+#[derive(Debug, Deserialize)]
+#[serde(deny_unknown_fields)]
 struct EntradaConfig {
     modo_video: u8,
     som: u8,
@@ -732,6 +738,38 @@ mod tests {
     }
 
     #[test]
+    fn salvar_e_reler_devolve_exatamente_o_que_a_tela_escolheu() {
+        // O ciclo do jogador: o formulário escolhe, `salvar_em` grava e a leitura de volta —
+        // pelos getters que espelham o que `WYD.exe` aplica — devolve o mesmo escolhido.
+        let dir = tmpdir("ida-volta");
+        let entrada = EntradaConfig {
+            modo_video: 10,
+            som: 7,
+            musica: 88,
+            brilho: 100,
+            janela: true,
+            dxt: false,
+        };
+        salvar_em(&dir, &entrada).expect("salvar");
+
+        let (cfg, aviso) = config_jogo::ler_ou_padrao(&dir);
+        assert!(
+            aviso.is_none(),
+            "gravado não pode cair no padrão: {aviso:?}"
+        );
+        assert_eq!(cfg.modo_video_index(), 10);
+        assert_eq!(cfg.resolucao(), (1600, 1200, 32), "modo 10 da tabela");
+        assert_eq!((cfg.som(), cfg.musica(), cfg.brilho()), (7, 88, 100));
+        assert!(cfg.janela());
+        assert!(!cfg.dxt(), "desmarcado grava 1, que é DXT desligado");
+
+        // Salvar de novo com a mesma tela não reescreve o arquivo nem mexe no backup.
+        let segundo = salvar_em(&dir, &entrada).expect("salvar de novo");
+        assert!(segundo.contains("nada foi reescrito"), "{segundo}");
+        fs::remove_dir_all(&dir).ok();
+    }
+
+    #[test]
     fn jogar_recusa_cliente_ausente_sem_criar_config() {
         let dir = tmpdir("jogar-sem-exe");
         let erro = jogar_em(&dir, jogo::EXE_PADRAO, Some(&entrada_teste())).expect_err("sem exe");
@@ -801,6 +839,106 @@ mod tests {
             "integridade reprovada não grava configuração"
         );
         fs::remove_dir_all(&dir).ok();
+    }
+
+    /// A página é estática (`web/index.html`, sem bundler): sem este teste, um campo
+    /// acrescentado ao formulário não teria nenhuma ligação verificada com o comando que
+    /// grava o `Config.bin`, e um controle sem efeito passaria despercebido.
+    const PAGINA: &str = include_str!("../web/index.html");
+
+    /// Chaves do objeto que `entradaDaTela()` devolve, na ordem em que aparecem.
+    fn chaves_do_formulario(html: &str) -> Vec<String> {
+        let inicio = html.find("function entradaDaTela()").expect("função");
+        let corpo_inicio = inicio + html[inicio..].find('{').expect("chave") + 1;
+        let corpo_fim = corpo_inicio + html[corpo_inicio..].find("\n  }").expect("fim");
+        let mut chaves: Vec<String> = html[corpo_inicio..corpo_fim]
+            .lines()
+            .filter_map(|linha| {
+                let linha = linha.trim();
+                let (chave, _) = linha.split_once(':')?;
+                let chave = chave.trim();
+                // A última propriedade do objeto não tem vírgula final.
+                let valida = !chave.is_empty()
+                    && chave.chars().all(|c| c.is_ascii_alphanumeric() || c == '_');
+                valida.then(|| chave.to_string())
+            })
+            .collect();
+        chaves.sort();
+        chaves
+    }
+
+    #[test]
+    fn pagina_envia_exatamente_os_seis_campos_do_comando() {
+        // O conjunto da tela e o do `EntradaConfig` são o mesmo, campo a campo: o que a
+        // página não manda fica como está no `Config.bin` e o que ela mandar a mais é recusado.
+        let mut esperado = vec![
+            "brilho".to_string(),
+            "dxt".to_string(),
+            "janela".to_string(),
+            "modo_video".to_string(),
+            "musica".to_string(),
+            "som".to_string(),
+        ];
+        esperado.sort();
+        assert_eq!(chaves_do_formulario(PAGINA), esperado);
+
+        // Cada chave tem um controle na página (ids diferentes dos nomes do DTO: `modo_video`
+        // é o `<select id="modo">`).
+        for id in ["modo", "som", "musica", "brilho", "janela", "dxt"] {
+            assert!(
+                PAGINA.contains(&format!("id=\"{id}\"")),
+                "a página não tem o controle {id}"
+            );
+        }
+    }
+
+    #[test]
+    fn pagina_nao_oferece_campo_que_o_cliente_forca_ou_ignora() {
+        // `Config[1]`, `[9]` e `[13]` o cliente sobrescreve; `[4]`, `[6]`, `[7]`, `[10]` e
+        // `[12]` não são oferecidos nesta versão. Nenhum deles pode virar controle.
+        for id in [
+            "suavizacao",
+            "interface",
+            "camera",
+            "cursor",
+            "teclado",
+            "demo",
+            "efeitos",
+        ] {
+            assert!(
+                !PAGINA.contains(&format!("id=\"{id}\"")),
+                "a página oferece {id}, que o cliente não aceita como escolha"
+            );
+        }
+    }
+
+    #[test]
+    fn faixa_dos_controles_bate_com_a_faixa_que_o_comando_aceita() {
+        // Slider fora da faixa do cliente faria o `definir_*` recusar no clique de Salvar.
+        for id in ["som", "musica", "brilho"] {
+            assert!(
+                PAGINA.contains(&format!("id=\"{id}\" type=\"range\" min=\"0\" max=\"100\"")),
+                "o slider {id} não declara a faixa 0..100 do cliente"
+            );
+        }
+        // A lista de resolução é a tabela do cliente, entregue pelo `estado` — não uma lista
+        // fixa na página.
+        assert!(PAGINA.contains("(estado.modos || [])"));
+    }
+
+    #[test]
+    fn campo_a_mais_no_formulario_e_recusado() {
+        let extra = serde_json::json!({
+            "modo_video": 3,
+            "som": 10,
+            "musica": 20,
+            "brilho": 30,
+            "janela": true,
+            "dxt": false,
+            "cursor": 1
+        });
+        let erro = serde_json::from_value::<EntradaConfig>(extra).expect_err("campo a mais");
+        assert!(erro.to_string().contains("cursor"), "{erro}");
     }
 
     #[test]

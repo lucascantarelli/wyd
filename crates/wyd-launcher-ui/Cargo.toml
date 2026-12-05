@@ -22,5 +22,9 @@ tauri-plugin-dialog = { workspace = true }
 [build-dependencies]
 tauri-build.workspace = true
 
+[dev-dependencies]
+# Só nos testes: recusar campo a mais no formulário exige desserializar JSON.
+serde_json.workspace = true
+
 [lints.rust]
 unsafe_code = "forbid"
