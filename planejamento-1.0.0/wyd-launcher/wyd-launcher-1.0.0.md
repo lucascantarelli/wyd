@@ -202,6 +202,17 @@ desktop".
   Config[3] = 0` e foi regravado depois da medição de 2026-12-04; o snapshot dessa medição é o que o
   teste `config_jogo::tests::le_o_arquivo_real_do_cliente_7662` usa.
 
+**Validação em campo (`V`, 2026-12-05: arquivo e log medidos; efeito em jogo relatado pelo dono).**
+Três ciclos pelo botão Jogar, com a janela real: resolução trocada, cliente aberto e som dos efeitos
+reduzido. O dono relata que os três efeitos apareceram no cliente como esperado. O que os arquivos
+provam: `WYDLauncher.log` registra três `jogar: cliente iniciado` (16:23:50, 16:24:49, 16:25:05) e o
+`Config.bin` da pasta do jogo ficou `[7649, 11, 2, 0, 0, -1, 49, 2, 1, 1, 1, 1, 0, 0, 1]` (mtime
+16:25) — modo 11 (3200×2400), som 0, música 0, brilho 49, cursor 2 (do jogo), janela 1, DXT 0 (ligado)
+e câmera giratória 1. Resposta à pergunta do dono: a tela cobre **todos** os campos que o cliente
+aplica com significado provado — os oito da tabela acima — e o que ela não oferece (suavização,
+interface, câmera, teclado, demo, reservado) o cliente força, ignora ou não trata como escolha; a
+restrição é do formato, não da tela.
+
 **O que a entrega reproduz e o que falta (2026-12-04):**
 
 | Original | Entrega | Estado |
