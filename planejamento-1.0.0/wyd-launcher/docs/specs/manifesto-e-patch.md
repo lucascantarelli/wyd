@@ -193,23 +193,54 @@ Divergência é **resultado**, não erro de execução: o launcher recusa o patc
 | assinatura válida, inválida e chave errada | `crates/wyd-launcher/tests/assinatura.rs` | verde (7 testes) |
 | ciclo completo: assinatura de teste → `TrustStore` do launcher | `crates/wyd-launcher/tests/ciclo-assinatura.rs` | verde (4 testes) |
 | schema publicado, validado contra a fixture e contra o manifesto medido | `docs/specs/manifest.schema.json` + `crates/wyd-launcher/tests/schema.rs` | verde (9 testes) |
-| release assina e publica manifesto + `.sig` | job `manifesto-assinado` em `.github/workflows/release.yml` | **executado em 2026-12-05, run [`47534976855`](https://github.com/lucascantarelli/wyd/actions/runs/47534976855) (`workflow_dispatch` em `develop`, `3bbfd389`): success.** Artefato `manifesto-e-launcher` com `manifest.json` (556 B, `"key_id":"launcher-prova"`), `manifest.json.sig` (128 hex minúsculos) e `WYDLauncher.exe` (13 957 632 B, com os bytes da chave que assinou embutidos — passo 6 do job). A chave do par era **descartável**: o secret e a variable foram removidos depois da prova (`gh secret list` e `gh variable list`, 2026-12-05), então a primeira release real exige que o dono provisione a própria chave |
+| release assina e publica manifesto + `.sig` | job `manifesto-assinado` em `.github/workflows/release.yml` | **executado em 2026-12-05 sem secret nem variable de teste, run [`47546618055`](https://github.com/lucascantarelli/wyd/actions/runs/47546618055) (`workflow_dispatch` no branch `ci/wyd-launcher-prova-sem-secret` com `-f chave_de_prova=true`): success, os 10 passos do job.** O par nasceu **dentro do run** (`openssl rand -hex 32`, `key_id=launcher-prova`), a pública impressa pelo `sign` entrou no ambiente antes do build, e o `WYDLauncher.exe` (13 957 632 B) embute os bytes dela. Artefato `manifesto-e-launcher` com `manifest.json` (556 B, `"key_id":"launcher-prova"`), `manifest.json.sig` (128 hex minúsculos), `WYDLauncher.exe` e `chave-de-prova.txt` (426 B). O caminho de **produção** (secret + variable) foi provado antes, no run `47534976855` |
 | assinatura reprovada antes de qualquer escrita | teste de ordem | **falta** (depende do passo 6, aplicar patch) |
 
-**O que o run de prova provou** (`V`, 2026-12-05, run `47534976855`):
+**Como o modo de prova funciona hoje** (`V`, 2026-12-05). O input `chave_de_prova` do
+`workflow_dispatch` troca os dois insumos de produção por um par **gerado no próprio job**:
 
-1. **os dois insumos chegam ao job** — com o secret e a variable definidos, o `sign` assinou e o
-   `verify` aprovou contra a variable, sem tocar no ramo `::error::`;
+1. o assinador é construído primeiro, porque é o `sign` que imprime a pública;
+2. o passo `Resolver a chave que assina` roda `openssl rand -hex 32`, confere que saíram 64 hex e
+   exporta `WYD_LAUNCHER_SIGNING_KEY=launcher-prova=<semente>` para o ambiente (a semente é mascarada
+   nos logs). O secret `WYD_LAUNCHER_SIGNING_KEY` **não é lido** nesse ramo — marcar o input nunca
+   publica chave de produção;
+3. o `sign` grava o manifesto canônico e o `.sig` e imprime `public_key=launcher-prova=<hex>`; essa
+   pública vai para o ambiente do job, e é o passo seguinte que constrói o `WYDLauncher.exe`, então
+   o `option_env!` embute exatamente a chave que assinou;
+4. a trava de `key_id` continua no passo de anexo: qualquer outra chave que chegue ali é recusada,
+   mesmo com o input marcado.
+
+Sem o input, o caminho é o de produção: secret para assinar, variable para o `verify` e para o
+executável, e `::error::` nomeando o que faltar. Em nenhum dos dois modos existe chave de teste
+criada à mão no repositório.
+
+**O que o run de prova provou** (`V`, 2026-12-05, run `47546618055`):
+
+1. **o par é gerado no job, sem insumo de teste** — `gh secret list` e `gh variable list` não têm
+   chave do launcher (só os webhooks de Slack e `WYD_ENV_FILE`), então o run não podia ler secret
+   nenhum: a privada existiu apenas no ambiente do job e no `chave-de-prova.txt` do artefato;
 2. **o assinador grava o formato que o verificador lê** — `.sig` de 128 hex minúsculos sobre o
    manifesto canônico, com `key_id` no documento;
 3. **o executável publicado confere o manifesto publicado** — o job procura no `WYDLauncher.exe` os
    bytes da chave que assinou e reprova se faltarem; no run a chave `launcher-prova` estava no
    binário, então assinante, verificador e executável falam da mesma chave;
-4. **o par e o executável saem do mesmo run, no mesmo artefato** — `manifesto-e-launcher` com os três
-   arquivos.
+4. **o par e o executável saem do mesmo run, no mesmo artefato** — `manifesto-e-launcher` com os
+   quatro arquivos.
+
+Revalidado a partir do artefato baixado, sem tocar em secret (2026-12-05):
+
+```text
+$ WYD_MANIFEST_PUBLIC_KEY=<pública do chave-de-prova.txt> wyd-manifest-sign verify --dir <artefato>
+assinatura confere: key_id=launcher-prova, 1 chave(s) confiada(s), 556 byte(s) de manifesto
+$ WYD_LAUNCHER_SIGNING_KEY=<privada do chave-de-prova.txt> wyd-manifest-sign sign --manifest manifest.json --out re
+$ cmp <artefato>/manifest.json.sig re/manifest.json.sig   # idênticas (Ed25519 é determinístico)
+$ cmp <artefato>/manifest.json re/manifest.json           # idênticos
+$ grep -a <hex da pública> WYDLauncher.exe                # 1 ocorrência
+```
 
 **O run que provou a tag** (`V`, 2026-12-05, run [`47538642251`](https://github.com/lucascantarelli/wyd/actions/runs/47538642251), disparado
-com `gh workflow run release.yml --ref v0.0.0-rc.1 -f chave_de_prova=true`): **todos os passos do job
+com `gh workflow run release.yml --ref v0.0.0-rc.1 -f chave_de_prova=true`; na época o par de prova
+ainda vinha do secret, rota substituída pela geração no job no run `47546618055`): **todos os passos do job
 executaram, nenhum `skipped`** — inclusive `Anexar ao release` (success) e o novo `Anexar o par
 descartável à evidência` (success). O release `v0.0.0-rc.1` recebeu `manifest.json` (556 B),
 `manifest.json.sig` (128 hex) e `WYDLauncher.exe` (13 957 632 B), **byte a byte iguais** aos do artefato
