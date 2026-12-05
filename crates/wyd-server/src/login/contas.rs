@@ -12,7 +12,7 @@
 use std::fmt;
 use std::path::{Path, PathBuf};
 
-use argon2::password_hash::{PasswordHash, PasswordVerifier, SaltString};
+use argon2::password_hash::{phc::PasswordHash, PasswordVerifier};
 use argon2::{Argon2, PasswordHasher};
 
 /// Uma conta conhecida.
@@ -164,9 +164,9 @@ impl Contas {
 
 /// Gera o hash `argon2id` de uma senha (usado por `--hash-senha`).
 pub fn hash_de_senha(senha: &str) -> Result<String, ErroContas> {
-    let salt = SaltString::generate(&mut argon2::password_hash::rand_core::OsRng);
+    // O `password-hash` 0.6 escolhe o sal aleatório dentro de `hash_password`.
     Argon2::default()
-        .hash_password(senha.as_bytes(), &salt)
+        .hash_password(senha.as_bytes())
         .map(|hash| hash.to_string())
         .map_err(|erro| ErroContas::Hash {
             login: "(novo)".to_string(),
