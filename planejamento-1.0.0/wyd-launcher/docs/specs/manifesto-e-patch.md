@@ -108,7 +108,10 @@ GitHub Release em tag).
 público) usam `key_id=hex`; sem `key_id` a chave vale como `default`. A pública aceita **lista**
 separada por `,`/`;` — `key_id=hex,key_id=hex` —, e é essa lista que torna a rotação segura. O
 executável lê a variable em compile-time (`option_env!("WYD_MANIFEST_PUBLIC_KEY")`), no job
-`launcher /` do `.github/workflows/ci.yml`.
+`launcher /` do `.github/workflows/ci.yml`. Esse job procura os bytes de cada chave dentro do
+`WYDLauncher.exe` e reprova quando a variable está definida e a chave não está no binário: ecoar a
+variable não prova que o `rustc` a recebeu, e um executável sem chave sai com o selo "não assinado"
+sem ninguém notar.
 
 ### 3.2 Rotação de chave
 
