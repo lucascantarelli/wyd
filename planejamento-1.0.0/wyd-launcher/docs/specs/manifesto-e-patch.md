@@ -238,6 +238,23 @@ $ cmp <artefato>/manifest.json re/manifest.json           # idênticos
 $ grep -a <hex da pública> WYDLauncher.exe                # 1 ocorrência
 ```
 
+O caminho inteiro é reproduzível por qualquer pessoa, sem secret, com
+`bash wyd-ops/scripts/ci/revalidar-manifesto.sh --run 47546618055` (sem `--run`, ele usa o último
+release bem-sucedido): o script baixa o artefato `manifesto-e-launcher`, pega a pública de
+`WYD_MANIFEST_PUBLIC_KEY` — ou do `chave-de-prova.txt` do modo prova —, chama `verify` e procura a
+chave dentro do `WYDLauncher.exe`, que são as mesmas duas conferências do job. Saída do run de prova
+(`V`, 2026-12-05):
+
+```text
+$ bash wyd-ops/scripts/ci/revalidar-manifesto.sh --run 47546618055
+baixando o artefato manifesto-e-launcher do run 47546618055
+construindo o verificador (cargo build -p wyd-launcher --bin wyd-manifest-sign)
+chave pública: chave-de-prova.txt do artefato
+assinatura confere: key_id=launcher-prova, 1 chave(s) confiada(s), 556 byte(s) de manifesto
+chave embutida em WYDLauncher.exe (13957632 bytes)
+revalidação concluída sem secret (chave de chave-de-prova.txt do artefato)
+```
+
 **O run que provou a tag** (`V`, 2026-12-05, run [`47538642251`](https://github.com/lucascantarelli/wyd/actions/runs/47538642251), disparado
 com `gh workflow run release.yml --ref v0.0.0-rc.1 -f chave_de_prova=true`; na época o par de prova
 ainda vinha do secret, rota substituída pela geração no job no run `47546618055`): **todos os passos do job
