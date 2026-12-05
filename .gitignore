@@ -31,6 +31,9 @@ wyd-client/files/*
 **/target/
 **/*.rs.bk
 
+# Tauri: esquemas de ACL gerados pelo build da janela
+/crates/wyd-launcher-ui/gen/
+
 # Memória do agente
 .agents/memory/
 # Site de documentação: ambiente local e fonte montada (artefato em site/)

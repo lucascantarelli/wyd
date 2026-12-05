@@ -1,12 +1,12 @@
-# Primeiro slice do crate (Q-BLK-18 = A, 2026-11-24), agora com o runner de migrations.
+# `wyd-db`: schema, migrations e provisionamento.
 # `sqlx` fica confinado ao adapter de `migrate/`; as demais camadas usam apenas std, sha2 e thiserror.
 # A decisão de features continua documentada em docs/guia-desenvolvedor/mapa-do-crate.md §"o que não decide".
 [package]
 name = "wyd-db"
-version = "0.0.0"
-edition = "2021"
-license = "GPL-2.0-only"
-publish = false
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+publish.workspace = true
 
 [[test]]
 name = "sistema_pg"
@@ -49,14 +49,14 @@ name = "contrato_catalogo"
 path = "tests/contrato/contrato_catalogo.rs"
 
 [dependencies]
-sha2 = "0.11.3"
-sqlx = { version = "0.9.1", default-features = false, features = ["runtime-tokio", "tls-rustls", "postgres"] }
-thiserror = "2.0.21"
+sha2.workspace = true
+sqlx.workspace = true
+thiserror.workspace = true
 # `time` entra com o flush de shutdown (`WYDDB-021`): o prazo do chamador precisa de `timeout`.
-tokio = { version = "1.54.1", features = ["rt", "macros", "sync", "time"] }
+tokio = { workspace = true, features = ["rt", "macros", "sync", "time"] }
 
 [dev-dependencies]
-tempfile = "3.27.0"
+tempfile.workspace = true
 
 [lints.rust]
 unsafe_code = "forbid"

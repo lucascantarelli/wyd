@@ -23,9 +23,11 @@
 - **Invariantes:** chave pública + `key_id` no launcher; chave privada só no `wyd-ops`; verificação antes de aplicar.
 - **Depende de:** config.
 - **Testes:** assinatura válida/inválida; chave errada; ciclo completo no
-  `crates/wyd-launcher/tests/ciclo-assinatura.rs`, assinado pelo `crates/wyd-ops-signer`.
-- **Outro lado:** o assinador vive no `wyd-ops` (`crates/wyd-ops-signer`, binário `wyd-ops-sign`),
-  lê a chave do secret `WYD_LAUNCHER_SIGNING_KEY` e não tem canonização própria.
+  `crates/wyd-launcher/tests/ciclo-assinatura.rs`, que assina a forma canônica com a `SigningKey` de
+  teste e verifica com o `TrustStore`.
+- **Outro lado:** o assinador de release (`crates/wyd-ops-signer`, binário `wyd-ops-sign`) foi
+  **removido em 2026-12-04**; a chave privada sempre foi da operação e nunca esteve no repositório.
+  Onde a assinatura é produzida agora é a lacuna `LLCH-05`.
 - **Risco:** alto — segurança do patch.
 
 ## `patch`

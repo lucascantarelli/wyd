@@ -354,9 +354,10 @@ class NomesSoltosTests(unittest.TestCase):
         problemas: list[str] = []
         medidos = skills.nomes_soltos(Workspace(RAIZ), problemas)
         self.assertEqual(problemas, [])
-        # Medido em 2026-12-02: as tabelas de prova acrescentaram três citações de nome solto
-        # (`AGENTS.md` duas vezes e `docker-compose.yml`), todas com alvo único no índice.
-        self.assertEqual(medidos, (58, 12, 4))
+        # Medido em 2026-12-05: o `wyd-ops-signer` saiu do workspace e com ele duas citações
+        # homônimas de `lacunas.md`/`README.md` nas páginas do `.agents/skills/`; sobram as tabelas
+        # de prova (`AGENTS.md` duas vezes, `docker-compose.yml`) e o homônimo de `SKILL.md`.
+        self.assertEqual(medidos, (58, 10, 4))
 
     def test_nome_unico_no_repositorio_e_conferido(self):
         raiz = _arvore(

@@ -31,10 +31,8 @@ jobs:
         include:
           - crate: wyd-db
             args: --lib --test contrato_api_migrate --test contrato_api_provision
-          - crate: wyd-ops-signer
-            args: --locked
-          # O launcher tem comportamento e roda em Linux no `clippy+unit` do `ci.yml`; faltava no
-          # sinal diário, que só olhava os dois crates do banco e do assinador.
+          # O launcher tem comportamento e roda em Linux no `clippy+unit` do `ci.yml`; o sinal
+          # diário existe para descobrir cedo o que a próxima toolchain quebra.
           - crate: wyd-launcher
             args: --locked
     steps:
@@ -46,7 +44,7 @@ jobs:
           crate: ${{ matrix.crate }}
           toolchain: stable
       - name: Testes com stable
-        run: cargo test --manifest-path crates/${{ matrix.crate }}/Cargo.toml ${{ matrix.args }}
+        run: cargo test -p ${{ matrix.crate }} ${{ matrix.args }}
 
   # O sinal diário só serve se alguém ficar sabendo: sem este job, a quebra
   # antecipada da próxima toolchain morre no run agendado.

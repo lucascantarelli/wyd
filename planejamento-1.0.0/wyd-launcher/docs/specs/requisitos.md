@@ -4,7 +4,7 @@
 > Base: `wyd-launcher-1.0.0.md` §1, §3, §6; `wyd-portal/docs/specs/requisitos.md` (molde, não conteúdo)
 > Revisado em: 2026-11-25
 
-**Estado:** proposto (2026-11-25). Requisitos derivados da abertura; `LLCH-01`–`LLCH-04` fechadas, implementação pendente.
+**Estado:** proposto (2026-11-25); `RF-LCH-009` e `RF-LCH-010` acrescentados em 2026-12-04. `LLCH-01`–`LLCH-04` fechadas; núcleo e janela implementados, instalador pendente.
 
 Requisito sem critério de aceitação é intenção. Numeração `RF-LCH-nnn` (funcional) e `RNF-LCH-nnn` (não funcional).
 
@@ -58,6 +58,26 @@ Requisito sem critério de aceitação é intenção. Numeração `RF-LCH-nnn` (
 - **Aceitação:** só após integridade ok; passa canal.
 - **Contrato:** L4.
 
+### RF-LCH-009 — Editar a configuração do jogo
+- **Entrada:** `Config.bin` da pasta do jogo (ou ausência dele).
+- **Saída:** `Config.bin` de 30 bytes gravado, com `.bak` do anterior.
+- **Aceitação:** resolução, som, música, brilho, janela e DXT dentro da faixa que o cliente lê;
+  arquivo de tamanho errado é recusado; posição desconhecida é preservada; conteúdo idêntico não é
+  reescrito. **A janela não oferece o que o cliente ignora:** `Config[1]` (qualidade dos efeitos) é
+  sobrescrito para 1 por `WYD.exe` (`0x54a513`), `Config[9]` vai para 2 (`0x54a4af`) e `Config[13]`
+  para 1 (`0x54a4a5`); `Config[4]` é reservado e `Config[7]` é modo demo, não opção de jogador.
+  Esses campos são preservados como estão no arquivo, nunca expostos como escolha.
+- **Contrato:** layout `SaveUpdatAndConfig` (`short Version; short Config[14]`), medido no cliente 7662.
+- **Código:** `crates/wyd-launcher/src/config_jogo.rs` (`V`, 2026-12-04).
+
+### RF-LCH-010 — Janela com página inicial, configuração e Jogar
+- **Entrada:** pasta do jogo resolvida (`--dir`, `WYD_LAUNCHER_DIR` ou a pasta do executável).
+- **Saída:** janela Tauri com estado do cliente, menu de configuração e botão Jogar.
+- **Aceitação:** o botão só abre o cliente quando o executável existe e o manifesto não diverge;
+  salvar configuração mostra o resultado; a página abre estática sem bundler.
+- **Contrato:** RF-LCH-008 e RF-LCH-009; nada de regra nova na janela.
+- **Código:** `crates/wyd-launcher-ui` (`V`, 2026-12-04; build no job `launcher /`).
+
 ## Requisitos não funcionais
 
 | ID | Requisito | Critério verificável |
@@ -68,4 +88,4 @@ Requisito sem critério de aceitação é intenção. Numeração `RF-LCH-nnn` (
 | RNF-LCH-004 | Cobertura mínima de 85% por capacidade | gate de cobertura |
 | RNF-LCH-005 | Sem PII em log | varredura de log |
 
-*Página de planejamento. Nenhum requisito foi implementado.*
+*Página de planejamento. `RF-LCH-001`–`RF-LCH-004`, `RF-LCH-008`–`RF-LCH-010` têm código; `RF-LCH-005`–`RF-LCH-007` (canais remotos, notícias e atualização do próprio launcher) seguem sem implementação.*

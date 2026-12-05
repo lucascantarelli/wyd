@@ -53,8 +53,8 @@ SISTEMAS = {
 # são todos crates. A lista de crates é a que existe em `crates/`.
 CRATES = {
     "wyd-db",
-    "wyd-ops-signer",
     "wyd-launcher",
+    "wyd-launcher-ui",
     "wyd-protocol",
     "wyd-net",
     "wyd-core",
@@ -63,7 +63,10 @@ CRATES = {
     "wyd-admin",
     "wyd-bots",
 }
-CRATES_COM_MAIN = {"wyd-ops-signer", "wyd-server", "wyd-admin"}
+CRATES_COM_MAIN = {"wyd-server", "wyd-admin"}
+# `wyd-launcher-ui` é só aplicativo Tauri (bin + página estática), sem biblioteca
+# pública: exigir `src/lib.rs` ali seria pedir API que não existe.
+CRATES_SO_BINARIO = {"wyd-launcher-ui"}
 
 RAIZ_ARQUIVOS = {
     ".dockerignore",
@@ -72,6 +75,9 @@ RAIZ_ARQUIVOS = {
     ".gitignore",
     ".pre-commit-config.yaml",
     "AGENTS.md",
+    # Workspace Cargo único (ADR-OPS-0001): manifesto e lock moram na raiz.
+    "Cargo.toml",
+    "Cargo.lock",
     "LICENSE",
     "Makefile",
     "README.md",
@@ -332,12 +338,16 @@ def _checar_estruturas(root: Path, problemas: list[str]) -> None:
             problemas,
             "dashboard do sistema",
         )
+    _exigir(root, "Cargo.toml", problemas, "workspace Cargo")
+    _exigir(root, "Cargo.lock", problemas, "lock do workspace")
     for crate in sorted(CRATES):
         base = f"crates/{crate}"
         _exigir(root, f"{base}/Cargo.toml", problemas, "manifesto do crate")
-        _exigir(root, f"{base}/Cargo.lock", problemas, "lock do crate")
-        _exigir(root, f"{base}/src/lib.rs", problemas, "API pública do crate")
-        if crate in CRATES_COM_MAIN:
+        # Um lock por crate não existe mais: o do workspace é a fonte única
+        # (ADR-OPS-0001). A exigência virou `Cargo.lock` na raiz, acima.
+        if crate not in CRATES_SO_BINARIO:
+            _exigir(root, f"{base}/src/lib.rs", problemas, "API pública do crate")
+        if crate in CRATES_COM_MAIN or crate in CRATES_SO_BINARIO:
             _exigir(root, f"{base}/src/main.rs", problemas, "binário do crate")
     _exigir(root, "crates/wyd-db/migrations", problemas, "série SQL do wyd-db")
 

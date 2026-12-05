@@ -3,16 +3,12 @@
 # `wyd-ops/scripts/ci/*.sh` e o Compose é a definição do ambiente. `make` só evita
 # decorar caminhos.
 
-# Todos os crates são Rust portátil, inclusive o núcleo do `wyd-launcher` (sem
-# Tauri nem `cfg(windows)`); o empacotamento NSIS, quando existir, é que exige
-# Windows e terá alvo próprio. Aqui o launcher entra como qualquer outro crate.
-CRATES := wyd-db wyd-ops-signer wyd-launcher wyd-protocol wyd-net wyd-core wyd-sim wyd-server wyd-admin wyd-bots
-# A CLI de captura não está em `crates/`; entra nos mesmos alvos com caminho próprio.
-CLI_TOOLS := wyd-client/tools
-# Crates com teste que entram no `make test`; o `wyd-db` roda a `lib` e os
-# contratos `contrato_migrations`/`contrato_api_migrate`/`contrato_api_provision`
-# (os alvos PostgreSQL têm o job `pg` do `ci.yml`).
-TEST_CRATES := wyd-ops-signer wyd-launcher wyd-protocol wyd-net wyd-core wyd-sim wyd-server wyd-admin wyd-bots
+# Workspace Cargo único na raiz (ADR-OPS-0001): um `Cargo.toml`, um `Cargo.lock` e
+# uma toolchain. Os crates são membros; a CLI de captura entra como qualquer outro.
+# `crates/wyd-launcher-ui` é membro, mas só compila no Windows (WebView2 + MSVC) e
+# por isso fica fora dos alvos portáteis: `cargo build -p wyd-launcher-ui` é job do
+# CI em `windows-latest`.
+UI_EXCLUIDA := --exclude wyd-launcher-ui
 
 UV ?= uv
 # `uv run --project` usa o ambiente de `wyd-ops/` sem exigir `cd`: um comando só
@@ -52,32 +48,18 @@ prova-testes:
 	$(WYD_OPS) gate prova --root .
 
 build:
-	@for c in $(CRATES); do \
-		cargo build --manifest-path crates/$$c/Cargo.toml || exit 1; \
-	done
-	cargo build --manifest-path $(CLI_TOOLS)/Cargo.toml --locked
+	cargo build --workspace $(UI_EXCLUIDA) --locked
 
 fmt:
-	@for c in $(CRATES); do \
-		cargo fmt --manifest-path crates/$$c/Cargo.toml -- --check || exit 1; \
-	done
-	cargo fmt --manifest-path $(CLI_TOOLS)/Cargo.toml -- --check
+	cargo fmt --all -- --check
 
 lint:
-	@for c in $(CRATES); do \
-		cargo clippy --manifest-path crates/$$c/Cargo.toml --all-targets -- -D warnings || exit 1; \
-	done
-	cargo clippy --manifest-path $(CLI_TOOLS)/Cargo.toml --all-targets -- -D warnings
+	cargo clippy --workspace $(UI_EXCLUIDA) --all-targets --locked -- -D warnings
 
 test:
-	cargo test --manifest-path crates/wyd-db/Cargo.toml --lib
-	cargo test --manifest-path crates/wyd-db/Cargo.toml --test contrato_migrations --locked
-	cargo test --manifest-path crates/wyd-db/Cargo.toml --test contrato_api_migrate --locked
-	cargo test --manifest-path crates/wyd-db/Cargo.toml --test contrato_api_provision --locked
-	@for c in $(TEST_CRATES); do \
-		cargo test --manifest-path crates/$$c/Cargo.toml --locked || exit 1; \
-	done
-	cargo test --manifest-path $(CLI_TOOLS)/Cargo.toml --locked
+	cargo test -p wyd-db --lib --locked
+	cargo test -p wyd-db --test contrato_migrations --test contrato_api_migrate --test contrato_api_provision --locked
+	cargo test --workspace $(UI_EXCLUIDA) --locked
 
 docs:
 	docker compose -f docker-compose.yml -f docker-compose.dev.yml up -d docs --build

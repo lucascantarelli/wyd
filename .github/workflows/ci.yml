@@ -52,8 +52,6 @@ jobs:
         include:
           - crate: wyd-db
             os: ubuntu-latest
-          - crate: wyd-ops-signer
-            os: ubuntu-latest
           # Núcleo portátil: formatação do launcher roda em Linux como os demais.
           - crate: wyd-launcher
             os: ubuntu-latest
@@ -81,7 +79,7 @@ jobs:
         with:
           crate: ${{ matrix.crate }}
       - name: Formatação
-        run: cargo fmt --manifest-path crates/${{ matrix.crate }}/Cargo.toml -- --check
+        run: cargo fmt -p ${{ matrix.crate }} -- --check
 
   # Lint e teste no mesmo job: o `target/` de um crate vale para os dois passos,
   # então as dependências são compiladas uma vez.
@@ -98,14 +96,8 @@ jobs:
             # A lib e os contratos públicos de `migrate`/`provision`; os alvos
             # PostgreSQL ficam no job `pg` e não rodam aqui.
             args: --lib --test contrato_migrations --test contrato_api_migrate --test contrato_api_provision
-          - crate: wyd-ops-signer
-            os: ubuntu-latest
-            args: --locked
-          - crate: wyd-ops-signer
-            os: windows-latest
-            args: --locked
-          # Núcleo portátil: lint e teste do launcher rodam em Linux. O bundle
-          # NSIS (Tauri) será job próprio em Windows, quando existir.
+          # Núcleo portátil: lint e teste do launcher rodam em Linux; a janela Tauri
+          # de `wyd-launcher-ui` é compilada e publicada no job `launcher /`.
           - crate: wyd-launcher
             os: ubuntu-latest
             args: --locked
@@ -264,8 +256,8 @@ jobs:
         run: |
           set -o pipefail
           rustup component add llvm-tools-preview
-          cargo llvm-cov --manifest-path crates/${{ matrix.crate }}/Cargo.toml ${{ matrix.args }} --summary-only ${{ matrix.piso }} | tee coverage-summary.txt
-          cargo llvm-cov --manifest-path crates/${{ matrix.crate }}/Cargo.toml ${{ matrix.args }} --lcov --output-path lcov.info
+          cargo llvm-cov -p ${{ matrix.crate }} ${{ matrix.args }} --summary-only ${{ matrix.piso }} | tee coverage-summary.txt
+          cargo llvm-cov -p ${{ matrix.crate }} ${{ matrix.args }} --lcov --output-path lcov.info
       - name: Publicar resumo e LCOV
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
@@ -331,8 +323,8 @@ jobs:
         run: |
           set -o pipefail
           rustup component add llvm-tools-preview
-          cargo llvm-cov --manifest-path crates/wyd-admin/Cargo.toml --features pg --all-targets --summary-only --fail-under-lines 85 | tee coverage-summary.txt
-          cargo llvm-cov --manifest-path crates/wyd-admin/Cargo.toml --features pg --all-targets --lcov --output-path lcov.info
+          cargo llvm-cov -p wyd-admin --features pg --all-targets --summary-only --fail-under-lines 85 | tee coverage-summary.txt
+          cargo llvm-cov -p wyd-admin --features pg --all-targets --lcov --output-path lcov.info
       - name: Publicar resumo e LCOV
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
@@ -361,8 +353,7 @@ jobs:
           crate: wyd-server
       - name: Construir servidor e bots
         run: |
-          cargo build --manifest-path crates/wyd-server/Cargo.toml --locked
-          cargo build --manifest-path crates/wyd-bots/Cargo.toml --locked
+          cargo build -p wyd-server -p wyd-bots --locked
       - name: Medir QA, carga e convivência
         env:
           WYD_SERVER_GROUP_ID: "1"
@@ -376,15 +367,15 @@ jobs:
           WYD_BOTS_P95_MS: "500"
         run: |
           set -euo pipefail
-          crates/wyd-server/target/debug/wyd-server > server.log 2>&1 &
+          target/debug/wyd-server > server.log 2>&1 &
           servidor=$!
           trap 'kill $servidor 2>/dev/null || true' EXIT
           for _ in $(seq 1 50); do
-            if crates/wyd-bots/target/debug/wyd-bots qa; then break; fi
+            if target/debug/wyd-bots qa; then break; fi
             sleep 0.2
           done
-          crates/wyd-bots/target/debug/wyd-bots carga | tee bots-carga.json
-          crates/wyd-bots/target/debug/wyd-bots convivencia | tee bots-convivencia.json
+          target/debug/wyd-bots carga | tee bots-carga.json
+          target/debug/wyd-bots convivencia | tee bots-convivencia.json
           { echo '### Bots de processo'; echo; echo '```json'; cat bots-carga.json; echo '```'; } >> "$GITHUB_STEP_SUMMARY"
       - name: Publicar relatório
         if: always()
@@ -398,10 +389,53 @@ jobs:
           retention-days: 7
           if-no-files-found: warn
 
+  # O launcher é o único produto Windows-only do repositório: a janela Tauri
+  # (WebView2 + MSVC) só compila aqui. O job roda os testes do núcleo na mesma
+  # plataforma do produto e termina publicando o executável que o jogador usa — é o
+  # fim do CI do launcher, e o artefato é o que entra no cliente.
+  launcher:
+    name: launcher / windows-latest
+    needs: verify
+    if: needs.verify.result == 'success'
+    runs-on: windows-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: ./.github/actions/setup-rust
+
+      # O núcleo portátil já roda em Linux no `clippy+unit`; aqui ele roda no alvo do
+      # produto, onde `jogo::abrir` e o sistema de arquivos reais são exercitados.
+      - name: Testes do núcleo no Windows
+        run: cargo test -p wyd-launcher --locked
+
+      - name: Construir a janela (release)
+        run: cargo build -p wyd-launcher-ui --release --locked
+
+      - name: Conferir o executável gerado
+        shell: pwsh
+        run: |
+          $exe = "target/release/WYDLauncher.exe"
+          if (!(Test-Path $exe)) { Write-Error "WYDLauncher.exe não foi gerado"; exit 1 }
+          $tamanho = (Get-Item $exe).Length
+          if ($tamanho -lt 100000) { Write-Error "executável suspeito: $tamanho bytes"; exit 1 }
+          Write-Host "WYDLauncher.exe: $tamanho bytes"
+          "### Launcher" >> $env:GITHUB_STEP_SUMMARY
+          "``WYDLauncher.exe`` construído: $tamanho bytes." >> $env:GITHUB_STEP_SUMMARY
+
+      - name: Publicar o executável
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: wyd-launcher-windows
+          path: target/release/WYDLauncher.exe
+          retention-days: 7
+          if-no-files-found: error
+
   gate-code:
     name: gate-code
     if: always()
-    needs: [fmt, verify, cli, scripts, coverage, coverage-admin, bots_carga]
+    needs: [fmt, verify, cli, scripts, coverage, coverage-admin, bots_carga, launcher]
     runs-on: ubuntu-latest
     timeout-minutes: 5
     steps:
@@ -410,7 +444,7 @@ jobs:
           persist-credentials: false
       - uses: ./.github/actions/gate-agregado
         with:
-          jobs: fmt=${{ needs.fmt.result }} verify=${{ needs.verify.result }} cli=${{ needs.cli.result }} scripts=${{ needs.scripts.result }} coverage=${{ needs.coverage.result }} coverage-admin=${{ needs.coverage-admin.result }} bots-carga=${{ needs.bots_carga.result }}
+          jobs: fmt=${{ needs.fmt.result }} verify=${{ needs.verify.result }} cli=${{ needs.cli.result }} scripts=${{ needs.scripts.result }} coverage=${{ needs.coverage.result }} coverage-admin=${{ needs.coverage-admin.result }} bots-carga=${{ needs.bots_carga.result }} launcher=${{ needs.launcher.result }}
 
   pg:
     name: pg / ${{ matrix.mode }}
@@ -590,20 +624,13 @@ jobs:
         uses: taiki-e/install-action@073e1fd0bc889c9aee68dbaaa927cde1b5653a83 # v2.90.11
         with:
           tool: cargo-audit,cargo-deny
-      - name: cargo audit (cada lockfile)
-        run: |
-          set -euo pipefail
-          for lock in crates/*/Cargo.lock; do
-            echo "== $lock"
-            cargo audit --file "$lock"
-          done
-      - name: cargo deny (cada crate)
-        run: |
-          set -euo pipefail
-          for manifest in crates/*/Cargo.toml; do
-            echo "== $manifest"
-            cargo deny --config wyd-ops/deny.toml --manifest-path "$manifest" check advisories bans licenses sources
-          done
+      # Workspace único (ADR-OPS-0001): um `Cargo.lock` e um grafo, então a auditoria
+      # deixa de escolher:
+      # lock arbitrário como fazia quando havia 11.
+      - name: cargo audit (lockfile do workspace)
+        run: cargo audit --file Cargo.lock
+      - name: cargo deny (workspace)
+        run: cargo deny --config wyd-ops/deny.toml check advisories bans licenses sources
 
   # O portal é Next.js com lockfile versionado e não passava por nenhum job: uma
   # dependência vulnerável ali só apareceria na máquina de quem rodasse `npm audit`.

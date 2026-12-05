@@ -13,11 +13,11 @@
     {
       "id": "crate",
       "type": "pickString",
-      "description": "Crate do workspace (um manifesto por pasta; não há workspace na raiz)",
+      "description": "Pacote do workspace único da raiz (ADR-OPS-0001)",
       "options": [
         "wyd-db",
         "wyd-launcher",
-        "wyd-ops-signer",
+        "wyd-launcher-ui",
         "wyd-protocol",
         "wyd-net",
         "wyd-core",
@@ -39,19 +39,6 @@
       },
       "args": ["--test-threads=1", "--nocapture"],
       "cwd": "${workspaceFolder}/crates/${input:crate}",
-      "sourceLanguages": ["rust"],
-      "terminal": "integrated"
-    },
-    {
-      "name": "Debug: wyd-ops-sign (bin)",
-      "type": "lldb",
-      "request": "launch",
-      "cargo": {
-        "args": ["build", "--bin", "wyd-ops-sign"],
-        "cwd": "${workspaceFolder}/crates/wyd-ops-signer"
-      },
-      "args": [],
-      "cwd": "${workspaceFolder}/crates/wyd-ops-signer",
       "sourceLanguages": ["rust"],
       "terminal": "integrated"
     },
@@ -120,19 +107,6 @@
         // já migrado e fala por `psql` via `docker exec` (usuário/banco default).
         "WYD_DB_TEST_CONTAINER": "wyd-db-1"
       },
-      "sourceLanguages": ["rust"],
-      "terminal": "integrated"
-    },
-    {
-      "name": "Debug: teste wyd-ops-signer (lib)",
-      "type": "lldb",
-      "request": "launch",
-      "cargo": {
-        "args": ["test", "--lib", "--no-run"],
-        "cwd": "${workspaceFolder}/crates/wyd-ops-signer"
-      },
-      "args": ["--test-threads=1", "--nocapture"],
-      "cwd": "${workspaceFolder}/crates/wyd-ops-signer",
       "sourceLanguages": ["rust"],
       "terminal": "integrated"
     },

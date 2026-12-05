@@ -1,0 +1,25 @@
+# Janela do launcher (Tauri v2). Só existe no Windows: WebView2 + MSVC.
+# Toda regra (configuração, integridade, abertura do cliente) mora em
+# `crates/wyd-launcher`; aqui só há comandos finos e a página estática.
+[package]
+name = "wyd-launcher-ui"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+publish.workspace = true
+build = "build.rs"
+
+[[bin]]
+name = "WYDLauncher"
+path = "src/main.rs"
+
+[dependencies]
+wyd-launcher = { path = "../wyd-launcher" }
+serde.workspace = true
+tauri.workspace = true
+
+[build-dependencies]
+tauri-build.workspace = true
+
+[lints.rust]
+unsafe_code = "forbid"

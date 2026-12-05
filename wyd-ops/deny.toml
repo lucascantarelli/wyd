@@ -23,14 +23,18 @@ allow = [
     # Dados de raiz de CA do `webpki-roots` (usado pelo rustls do sqlx): licença permissiva
     # sobre o bundle de certificados, não sobre código do projeto.
     "CDLA-Permissive-2.0",
+    # Crates do Servo que o Tauri usa (`cssparser`, `selectors`, `servo_arc`): copyleft fraco,
+    # no nível do arquivo, compatível com GPL-2.0-or-later pela licença secundária da MPL 2.0.
+    # Entrou com a janela `wyd-launcher-ui` em 2026-12-04; revisar se o Tauri trocar de motor.
+    "MPL-2.0",
 ]
 confidence-threshold = 0.8
 
 # Os crates do projeto são GPL-2.0; a exceção vale só para eles, não para dependências.
 exceptions = [
     { allow = ["GPL-2.0-only"], crate = "wyd-db" },
-    { allow = ["GPL-2.0-only"], crate = "wyd-ops-signer" },
     { allow = ["GPL-2.0-only"], crate = "wyd-launcher" },
+    { allow = ["GPL-2.0-only"], crate = "wyd-launcher-ui" },
     { allow = ["GPL-2.0-only"], crate = "wyd-protocol" },
     { allow = ["GPL-2.0-only"], crate = "wyd-net" },
     { allow = ["GPL-2.0-only"], crate = "wyd-core" },
@@ -38,6 +42,8 @@ exceptions = [
     { allow = ["GPL-2.0-only"], crate = "wyd-server" },
     { allow = ["GPL-2.0-only"], crate = "wyd-admin" },
     { allow = ["GPL-2.0-only"], crate = "wyd-bots" },
+    # CLI de captura: membro do workspace, fora de `crates/`.
+    { allow = ["GPL-2.0-only"], crate = "wyd-captura" },
 ]
 
 [licenses.private]
@@ -47,6 +53,9 @@ ignore = false
 [bans]
 multiple-versions = "warn"
 wildcards = "deny"
+# Dependência entre pacotes do próprio workspace não leva versão (`path` só): o`wildcards`
+# continua valendo para crates.io, mas não para os membros do workspace.
+allow-wildcard-paths = true
 
 [sources]
 unknown-registry = "deny"

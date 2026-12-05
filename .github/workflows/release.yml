@@ -1,11 +1,13 @@
 name: release
 
-# Publica o manifesto do patch assinado. A chave privada vem do secret
-# `WYD_LAUNCHER_SIGNING_KEY` (64 hex minúsculos) e nunca é impressa; sem o secret, o job falha antes
-# de assinar qualquer coisa. O launcher verifica com a pública embutida (`LLCH-03`, ADR-LCH-0001).
+# Fecha o marco da versão e abre o seguinte.
 #
-# A toolchain entra pelo `setup-rust` como nos demais workflows: sem ele o job dependia do Rust
-# pré-instalado no runner e baixava a 1.100.1 do `rust-toolchain.toml` a cada execução, sem cache.
+# O antigo job `manifesto-assinado` publicava `manifest.json.sig` com
+# `crates/wyd-ops-signer`. O crate saiu do repositório em 2026-12-04: o assinador
+# duplicava a canonização do launcher e a chave privada é da operação, não do código
+# versionado. Enquanto a decisão de onde a assinatura do manifesto é produzida não for
+# registrada (lacuna `LLCH-05` em `planejamento-1.0.0/wyd-launcher/lacunas.md`), esta
+# release **não** publica manifesto: publicar sem assinatura violaria `LLCH-03`.
 
 on:
   push:
@@ -21,66 +23,6 @@ concurrency:
   cancel-in-progress: false
 
 jobs:
-  manifesto-assinado:
-    name: assinar e publicar manifesto
-    runs-on: ubuntu-latest
-    timeout-minutes: 15
-    steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-        with:
-          persist-credentials: false
-
-      - uses: ./.github/actions/setup-rust
-        with:
-          crate: wyd-ops-signer
-
-      - name: Conferir o secret da chave
-        env:
-          CHAVE: ${{ secrets.WYD_LAUNCHER_SIGNING_KEY }}
-        run: |
-          if [ -z "${CHAVE}" ]; then
-            echo "::error::secret WYD_LAUNCHER_SIGNING_KEY ausente: release cancelado antes de assinar"
-            exit 1
-          fi
-
-      # A tag é a fonte da versão (devops/index.md §13): nome fora do padrão é recusado
-      # antes de assinar qualquer coisa.
-      - name: Conferir a tag contra a política de versionamento
-        if: startsWith(github.ref, 'refs/tags/')
-        run: |
-          set -eu
-          alvo="${GITHUB_REF_NAME}"
-          if ! printf '%s' "$alvo" | grep -Eq '^v[0-9]+\.[0-9]+\.[0-9]+(-rc\.[0-9]+)?$'; then
-            echo "::error::tag '$alvo' fora da política: vX.Y.Z ou vX.Y.Z-rc.N (devops/index.md §13)"
-            exit 1
-          fi
-
-      - name: Assinar o manifesto
-        env:
-          WYD_LAUNCHER_SIGNING_KEY: ${{ secrets.WYD_LAUNCHER_SIGNING_KEY }}
-        run: |
-          cp planejamento-1.0.0/wyd-launcher/docs/specs/patch-1.0.0.json manifest.json
-          cargo run --manifest-path crates/wyd-ops-signer/Cargo.toml -- sign \
-            --manifest manifest.json --out manifest.json.sig
-          tamanho="$(wc -c < manifest.json.sig)"
-          if [ "${tamanho}" -ne 128 ]; then
-            echo "::error::manifest.json.sig tem ${tamanho} bytes; esperado 128 hex sem quebra de linha"
-            exit 1
-          fi
-
-      - name: Publicar manifesto e assinatura
-        if: startsWith(github.ref, 'refs/tags/')
-        env:
-          GH_TOKEN: ${{ github.token }}
-        run: |
-          gh release view "${GITHUB_REF_NAME}" >/dev/null 2>&1 || \
-            gh release create "${GITHUB_REF_NAME}" --generate-notes
-          gh release upload "${GITHUB_REF_NAME}" manifest.json manifest.json.sig --clobber
-
-      - name: Guardar os artefatos da execução manual
-        if: ${{ !startsWith(github.ref, 'refs/tags/') }}
-        run: ls -l manifest.json manifest.json.sig
-
   # Fecha o marco da versão e abre o seguinte. Candidato (`-rc.N`) não fecha nada: a
   # release final é que encerra o marco (política em devops/index.md §13).
   marco:

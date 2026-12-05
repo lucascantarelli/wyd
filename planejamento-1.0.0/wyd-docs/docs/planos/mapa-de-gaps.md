@@ -66,9 +66,9 @@ Classificação por evidência; “esqueleto” = módulo reservado sem função
 | `wyd-portal` | site implementado | 76 arquivos em `wyd-portal/src`; 19 páginas; 22 rotas; E2E F1–F11 verde contra PostgreSQL em 2026-12-04, sem navegador (`V`) |
 | `wyd-client` | sem crate próprio | `crates/wyd-client` ausente; CLI `wyd-captura` em `wyd-client/tools` com 32 testes; binário do cliente fora do git (`V`, 2026-12-04) |
 
-Fora dos 13 sistemas de planejamento, `crates/wyd-ops-signer` tem comportamento (2 `.rs`, 7 testes:
-4 na lib e 3 no bin) e é a dependência de assinatura do launcher; é um componente do `wyd-ops`, não um
-14º sistema com inventário próprio.
+O crate `crates/wyd-ops-signer` foi **removido em 2026-12-04** com a execução do workspace único: era a
+dependência de assinatura do launcher num segundo manifesto e num segundo lock, sem canonização própria.
+Onde a assinatura é produzida agora é a lacuna `LLCH-05`, em `planejamento-1.0.0/wyd-launcher/lacunas.md`.
 
 Comandos usados na tabela: `find crates/wyd-<s>/src -name '*.rs' | wc -l`,
 `grep -rho 'pub fn ' crates/wyd-<s>/src | wc -l`,

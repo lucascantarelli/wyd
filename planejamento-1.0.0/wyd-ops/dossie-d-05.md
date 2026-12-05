@@ -34,7 +34,7 @@ O legado foi medido à parte e não é fonte de decisão (`AGENTS.md` §3).
 | crates só com `.gitkeep` | **8** (`admin`, `bots`, `core`, `launcher`, `net`, `protocol`, `server`, `sim`) | conteúdo de cada diretório |
 | `Cargo.toml` na raiz | **0** | `ls Cargo.toml`; `git ls-files` |
 | `Cargo.lock` na raiz | **0** | `ls Cargo.lock`; `git ls-files` |
-| `Cargo.lock` no crate real | **1** (`crates/wyd-db/Cargo.lock`, versão 4) | cabeçalho do arquivo |
+| `Cargo.lock` no crate real | **1** (`crates/wyd-db/Cargo.lock`, versão 4; removido em 2026-12-04 com o lock único da raiz) | cabeçalho do arquivo |
 | `rust-toolchain.toml` na árvore viva | **0** | `git ls-files` e busca na árvore viva |
 | `Makefile` na árvore viva | **0** | `git ls-files` e busca na árvore viva |
 | toolchain Rust fixada no repositório | **0 versões** | nenhum `rust-toolchain.toml`; `Cargo.toml` não declara `rust-version` |

@@ -77,4 +77,4 @@ runs:
         if [ -n "${{ inputs.features }}" ]; then
           EXTRA+=(--features "${{ inputs.features }}")
         fi
-        cargo test --manifest-path "crates/${{ inputs.crate }}/Cargo.toml" "${EXTRA[@]}" --test "${{ inputs.alvo }}" -- --test-threads=1
+        cargo test -p "${{ inputs.crate }}" "${EXTRA[@]}" --test "${{ inputs.alvo }}" -- --test-threads=1

@@ -1,15 +1,13 @@
-# Estrutura inicial do `wyd-server` (2026-11-26): composição do canal, health,
-# controle, ECAP e peer de captura A1. O binário principal é um composition root mínimo
-# com as sondas `/health` e `/ready`; o ECAP existe (`wyd-capture-endpoint`) e o peer
-# local da opção A existe como harness (`wyd-peer-a1`). `EPROD` (listener CPSock de
-# produção) continua não implementado.
-# Fronteira e critérios em `planejamento-1.0.0/wyd-server/`.
+# `wyd-server`: composição do canal, health, controle, ECAP e peer de captura A1.
+# O binário principal é um composition root com as sondas `/health` e `/ready`; o
+# ECAP existe (`wyd-capture-endpoint`) e o peer local da opção A existe como harness
+# (`wyd-peer-a1`). Fronteira e critérios em `planejamento-1.0.0/wyd-server/`.
 [package]
 name = "wyd-server"
-version = "0.0.0"
-edition = "2021"
-license = "GPL-2.0-only"
-publish = false
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+publish.workspace = true
 
 [[bin]]
 name = "wyd-server"
@@ -24,13 +22,13 @@ name = "wyd-peer-a1"
 path = "src/bin/peer-a1.rs"
 
 [dependencies]
-wyd-net = { path = "../wyd-net", version = "0.0.0" }
-wyd-protocol = { path = "../wyd-protocol", version = "0.0.0" }
+wyd-net = { path = "../wyd-net" }
+wyd-protocol = { path = "../wyd-protocol" }
 # Senha do jogo só com hash resistente (`argon2id`), igual ao banco (`game.account`).
-argon2 = "0.5.3"
+argon2.workspace = true
 # `getrandom` habilita `OsRng` para o sal do hash gerado por `--hash-senha`.
-password-hash = { version = "0.5", features = ["getrandom"] }
-tokio = { version = "1", features = ["rt-multi-thread", "macros", "net", "io-util", "sync", "time", "signal"] }
+password-hash.workspace = true
+tokio = { workspace = true, features = ["rt-multi-thread", "macros", "net", "io-util", "sync", "time", "signal"] }
 
 [lints.rust]
 unsafe_code = "forbid"

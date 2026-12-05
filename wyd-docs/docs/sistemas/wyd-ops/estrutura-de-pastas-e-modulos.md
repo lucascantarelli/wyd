@@ -154,7 +154,7 @@ para `wyd-portal/`; o Dockerfile continua em `wyd-ops/`, não no portal.
 | `wyd-server` | composição, ECAP, peer de captura | `docs/arquitetura/componentes.md`, `docs/specs/requisitos.md` | 7 RF + 6 RNF |
 | `wyd-sim` | fórmulas, curvas, simulações | `docs/arquitetura/componentes.md`, `docs/specs/requisitos.md` | 7 RF + 6 RNF |
 | `wyd-protocol` | pacotes, opcodes, offsets, goldens | `docs/arquitetura/componentes.md`, `docs/specs/requisitos.md` | 6 RF + 6 RNF |
-| `wyd-launcher` | patch, manifesto, updater | `docs/arquitetura/componentes.md`, `docs/specs/requisitos.md` | 8 RF + 5 RNF |
+| `wyd-launcher` | patch, manifesto, configuração do jogo e updater | `docs/arquitetura/componentes.md`, `docs/specs/requisitos.md` | 10 RF + 5 RNF |
 | `wyd-admin` | administração, controle HTTP, custódia | `docs/arquitetura/componentes.md`, `docs/specs/requisitos.md` | 15 RF + 5 RNF |
 | `wyd-portal` | BFF, login, cadastro, armaria, mercado | `docs/arquitetura/componentes.md`, `docs/specs/requisitos.md` | 33 RF + 10 RNF |
 
