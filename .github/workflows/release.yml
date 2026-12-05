@@ -108,10 +108,12 @@ jobs:
             echo "::error::o sign não imprimiu public_key; nada a conferir no executável"
             exit 1
           fi
-          echo "key_id=$key_id" >> "$GITHUB_OUTPUT"
-          echo "par=$par" >> "$GITHUB_OUTPUT"
-          # `key_id=hex` → hexadecimal puro, que é o procurado dentro do executável.
-          echo "publica=${par#*=}" >> "$GITHUB_OUTPUT"
+          {
+            echo "key_id=$key_id"
+            echo "par=$par"
+            # `key_id=hex` → hexadecimal puro, que é o procurado dentro do executável.
+            echo "publica=${par#*=}"
+          } >> "$GITHUB_OUTPUT"
 
       - name: Conferir o par com a variable e a chave dentro do executável
         shell: bash
