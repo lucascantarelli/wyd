@@ -140,10 +140,11 @@ em INI para as opções do jogo; `Config.txt` é lido (não escrito) para a conf
 | 12 | teclado | aplicado em `0x277c068` (`0x54a473`) | sim |
 | 13 | câmera | **sobrescrito para 1** em `0x54a4a5` | **não** |
 
-**Consequência para o menu:** o formulário expõe modo, som, música, brilho, janela e DXT — só o que o
-cliente aplica. Suavização, interface e câmera ficam fora porque o binário as força, o campo reservado
-nunca é oferecido, e cursor, teclado, demo e câmera giratória são lidos pelo cliente mas **não** são
-oferecidos nesta versão: ficam com o valor que já está no arquivo. `WYD.exe` **não escreve**
+**Consequência para o menu:** o formulário expõe modo, som, música, brilho, janela, DXT, cursor e
+câmera giratória — só o que o cliente aplica com significado provado. Suavização, interface e câmera
+(`Config[13]`) ficam fora porque o binário as força; o campo reservado nunca é oferecido; teclado e
+demo não são escolha oferecida (o teclado é aplicado, mas os valores 0–2 não têm significado provado;
+demo não é escolha do jogador), e ficam com o valor que já está no arquivo. `WYD.exe` **não escreve**
 `Config.bin` (o único literal do arquivo é lido em `0x54a20b`, sem chamada de escrita): quem grava é o
 launcher, como no original.
 
@@ -161,7 +162,9 @@ endereço que prova cada uma:
 | Abrir em janela | 8 | `sete` sobre `== 0` (`0x54a3dd`) e seleção de estilo em `0x54a7a3`–`0x54a7bb` | **fiel** (0 = tela cheia) |
 | Aceleração DXT | 11 | `sete` sobre `== 0` → `0x6103fc` (`0x54a4b9`–`0x54a4c5`) | **fiel** (0 = ligado) |
 | Suavização / interface / câmera | 1, 9, 13 | forçadas em 1, 2 e 1 (`0x54a513`, `0x54a4af`, `0x54a4a5`) | **removidas da tela**, valor preservado no arquivo |
-| Cursor / teclado / demo / câmera giratória | 6, 12, 7, 10 | aplicados (`0x54a52c`, `0x54a473`, `0x54a3b2`, `0x54a43d`) | **não oferecidas** (fora do escopo desta versão), valor preservado |
+| Cursor | 6 | `1` sistema, qualquer outro jogo (`0x54a52c`) | **oferecido**: `select` com os dois valores que o cliente distingue (2026-12-05) |
+| Câmera giratória | 10 | `>0` vira 1 (`0x54a43d` → `0x6130f0`) | **oferecida**: liga/desliga (2026-12-05) |
+| Teclado / demo | 12, 7 | teclado aplicado (`0x54a473`) sem significado provado de 0–2; demo é `0x54a3b2` | **não oferecidos**, valor preservado |
 | Qualquer outra opção | — | não há leitura correspondente no binário | **não existe na tela** |
 
 **Tabela de modos do cliente (`V`, `0x54a062`–`0x54a1a2`, 12 bytes por entrada):**
@@ -204,7 +207,7 @@ desktop".
 | Original | Entrega | Estado |
 |---|---|---|
 | janela com página inicial | `crates/wyd-launcher-ui/web/index.html` (estática, sem bundler) | implementado |
-| Mode, Volumn, Cursor, janela/cheia | `config_jogo.rs` + formulário: modo, som, música, brilho, janela e DXT | implementado; brilho e DXT vão além do diálogo original, mas o cliente os aplica. A paridade tela↔comando é provada por teste sobre `web/index.html` (`pagina_envia_exatamente_os_seis_campos_do_comando`, `pagina_nao_oferece_campo_que_o_cliente_forca_ou_ignora`, `faixa_dos_controles_bate_com_a_faixa_que_o_comando_aceita`), e campo a mais no formulário é recusado por `deny_unknown_fields` (`V`, 2026-12-05) |
+| Mode, Volumn, Cursor, janela/cheia | `config_jogo.rs` + formulário: modo, som, música, brilho, janela, DXT, cursor e câmera giratória | implementado; brilho, DXT e câmera giratória vão além do diálogo original, mas o cliente os aplica. A paridade tela↔comando é provada por teste sobre `web/index.html` (`pagina_envia_exatamente_os_oito_campos_do_comando`, `pagina_nao_oferece_campo_que_o_cliente_forca_ou_ignora`, `faixa_dos_controles_bate_com_a_faixa_que_o_comando_aceita`), e campo a mais no formulário é recusado por `deny_unknown_fields` (`V`, 2026-12-05) |
 | Music/Sound por arquivo, Image, System | são arte e mídia do cliente; `RF-LCH-009` cobre as opções do `Config.bin`, não arquivos de mídia | fora do escopo da 1.0.0 |
 | Start → `WYD.exe` | `crates/wyd-launcher/src/jogo.rs` + botão Jogar (`jogar_em`) | implementado: a janela grava o `Config.bin` dela antes de abrir; pasta sem o executável, nome fora da pasta ou arquivo não executável viram erro legível, sem abrir processo (`V`, 2026-12-05; testes `jogar_*`) |
 | cliente aberto, aceite, atalho | nenhum contrato | fora (`LLCH-06`) |

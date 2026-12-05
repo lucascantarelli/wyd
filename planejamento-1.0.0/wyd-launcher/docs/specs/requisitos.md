@@ -78,9 +78,11 @@ Requisito sem critério de aceitação é intenção. Numeração `RF-LCH-nnn` (
   `0x54a3dd` → `0x54a7a9`), `≠0` = janela (`0x54a7b5`). **A janela não oferece o que o cliente
   ignora:** `Config[1]` (suavização da malha) é sobrescrito para 1 (`0x54a513`), `Config[9]` vai para
   2 (`0x54a4af`) e `Config[13]` para 1 (`0x54a4a5`); `Config[4]` é reservado e `Config[7]` é modo demo,
-  não opção de jogador; `Config[6]` (cursor), `Config[10]` (câmera giratória) e `Config[12]` (teclado)
-  são aplicados pelo cliente mas não são oferecidos nesta versão. Todos esses campos são preservados
-  como estão no arquivo, nunca expostos como escolha.
+  não opção de jogador. **Cursor e câmera giratória são oferecidos:** `Config[6]` com os dois valores
+  que o cliente distingue (`1` = cursor do sistema, `2` = cursor do jogo, `0x54a52c`) e `Config[10]`
+  como liga/desliga (`>0` = ligada, `0x54a43d`). `Config[12]` (teclado) é aplicado (`0x54a473`), mas
+  os valores 0–2 não têm significado provado nesta versão: não é oferecido e fica preservado como
+  está no arquivo, como os demais campos fora da tela.
 - **Contrato:** layout `SaveUpdatAndConfig` (`short Version; short Config[14]`), medido no cliente
   7662; default sem arquivo `[7,2,100,100,-1,57,2,1,1,1,0,0,0,1]` (`0x54a22b`–`0x54a2b2`).
 - **Código:** `crates/wyd-launcher/src/config_jogo.rs` (`V`, 2026-12-05).
