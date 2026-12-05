@@ -23,6 +23,14 @@ on:
     tags:
       - "v*"
   workflow_dispatch:
+    inputs:
+      # Prova de ponta a ponta do job: publica o par **descartável** no artefato para que a
+      # assinatura possa ser revalidada por terceiros. Só vale com `key_id` de prova (ver o passo
+      # de anexo); chave de produção nunca sai por aqui.
+      chave_de_prova:
+        description: "Anexa o par descartavel launcher-prova ao artefato (NUNCA use com chave de producao)"
+        type: boolean
+        default: false
 
 permissions:
   contents: write
@@ -94,12 +102,16 @@ jobs:
           printf '%s\n' "$saida"
           # `public_key=<key_id>=<hex>`: é o valor que vai para a variable e o hexadecimal que o
           # executável precisa ter embutido.
-          publica="$(printf '%s\n' "$saida" | sed -n 's/^public_key=\([^=]*=\)\?//p')"
-          if [ -z "$publica" ]; then
+          key_id="$(printf '%s\n' "$saida" | sed -n 's/^key_id=//p')"
+          par="$(printf '%s\n' "$saida" | sed -n 's/^public_key=//p')"
+          if [ -z "$par" ]; then
             echo "::error::o sign não imprimiu public_key; nada a conferir no executável"
             exit 1
           fi
-          echo "publica=$publica" >> "$GITHUB_OUTPUT"
+          echo "key_id=$key_id" >> "$GITHUB_OUTPUT"
+          echo "par=$par" >> "$GITHUB_OUTPUT"
+          # `key_id=hex` → hexadecimal puro, que é o procurado dentro do executável.
+          echo "publica=${par#*=}" >> "$GITHUB_OUTPUT"
 
       - name: Conferir o par com a variable e a chave dentro do executável
         shell: bash
@@ -125,14 +137,35 @@ jobs:
           echo "chave que assinou embutida em $exe"
           cp "$exe" dist/manifesto/
 
+      # Duas travas para a chave privada nunca vazar por acidente: só em `workflow_dispatch` com o
+      # input explícito, e só quando o `key_id` é o do par de prova. Uma chave de produção é
+      # recusada aqui, mesmo que alguém marque o input.
+      - name: Anexar o par descartável à evidência
+        if: github.event_name == 'workflow_dispatch' && github.event.inputs.chave_de_prova == 'true'
+        shell: bash
+        env:
+          WYD_LAUNCHER_SIGNING_KEY: ${{ secrets.WYD_LAUNCHER_SIGNING_KEY }}
+        run: |
+          set -euo pipefail
+          if [ "${{ steps.assinatura.outputs.key_id }}" != "launcher-prova" ]; then
+            echo "::error::o par de prova só pode ser publicado com key_id launcher-prova; recusado: ${{ steps.assinatura.outputs.key_id }}"
+            exit 1
+          fi
+          {
+            echo "# PAR DE CHAVES DESCARTÁVEL — NÃO É PRODUÇÃO"
+            echo "# Prova do job manifesto-assinado; descartado depois do run."
+            echo "# Revalidar: WYD_MANIFEST_PUBLIC_KEY abaixo + wyd-manifest-sign verify --dir <pasta>."
+            echo "WYD_LAUNCHER_SIGNING_KEY=$(printf '%s' "${WYD_LAUNCHER_SIGNING_KEY}" | tr -d '\r\n')"
+            echo "WYD_MANIFEST_PUBLIC_KEY=${{ steps.assinatura.outputs.par }}"
+          } > dist/manifesto/chave-de-prova.txt
+          echo "par de prova anexado (key_id=launcher-prova)"
+
       - name: Publicar o par e o executável num artefato só
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: manifesto-e-launcher
-          path: |
-            dist/manifesto/manifest.json
-            dist/manifesto/manifest.json.sig
-            dist/manifesto/WYDLauncher.exe
+          # O diretório inteiro: o `chave-de-prova.txt` entra quando o passo acima gravou.
+          path: dist/manifesto/
           retention-days: 7
           if-no-files-found: error
 
