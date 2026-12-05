@@ -120,30 +120,84 @@ em INI para as opções do jogo; `Config.txt` é lido (não escrito) para a conf
 `serverlist.bin` traz a lista.
 
 **O que o cliente faz com cada campo (`V`, `WYD.exe` 7.xx, leitura em `0x54a20b` e aplicação em
-`0x54a2e7`):**
+`0x54a2e7`; reauditado instrução por instrução em 2026-12-05):**
 
 | `Config[i]` | Para que serve | O que o cliente faz | Editável? |
 |---:|---|---|---|
-| — (versão) | versão do patch | padrão 7000 quando o arquivo não abre; não é opção | não |
-| 0 | modo de vídeo | índice 1..11 na tabela fixa; se a resolução falhar, volta ao padrão | sim |
-| 1 | qualidade dos efeitos | **sobrescrito para 1** em `0x54a513` | **não** |
-| 2 | volume dos efeitos | aplicado ao objeto de som (`+0x184`) | sim |
-| 3 | volume da música | aplicado ao objeto de som (`+0x188`) | sim |
-| 4 | reservado (-1) | copiado para local e não usado | não |
-| 5 | brilho | clampado em 0..100 e usado na aritmética de cor do render (`0x6130dc`) | sim |
-| 6 | cursor | 1 = cursor do sistema; qualquer outro = cursor do jogo | sim |
-| 7 | demo | vai para o modo demo (`0x622c00`); não é escolha do jogador | não |
-| 8 | janela | 0 = abre em janela | sim |
+| — (versão) | versão do patch | padrão 7000 quando o arquivo não abre (`0x54a22b`); não é opção | não |
+| 0 | modo de vídeo | índice 1..11 na tabela local (`0x54a59e`–`0x54a616`); se o modo não existe no sistema, volta ao padrão (`0x54a61f`) | sim |
+| 1 | suavização da malha | vai para `0x616d18`; 3 ou mais cai para 2 (`0x54a30b`) e depois é **sobrescrito para 1** (`0x54a513`–`0x54a522`) | **não** |
+| 2 | volume dos efeitos | aplicado ao objeto de som (`+0x184`, `0x54a365`), **sem recorte** | sim |
+| 3 | volume da música | aplicado ao objeto de som (`+0x188`, `0x54a378`), **sem recorte** | sim |
+| 4 | reservado (-1) | copiado para local e não usado (`0x54a38b`) | não |
+| 5 | brilho | recortado para 0..100 (`0x54a4e2`–`0x54a50e`) e usado na aritmética de cor do render (`0x6130dc`) | sim |
+| 6 | cursor | 1 = cursor do sistema; qualquer outro = cursor do jogo (`0x54a52c`) | sim |
+| 7 | demo | vai para o modo demo (`0x622c00`, `0x54a3b2`); não é escolha do jogador | não |
+| 8 | janela | **`0` = tela cheia e `≠0` = janela**: `sete` sobre `== 0` (`0x54a3dd`) escolhe `WS_POPUP` (`0x54a7a9`) ou `0x00CA0000` com moldura (`0x54a7b5`) | sim |
 | 9 | interface | **sobrescrito para 2** em `0x54a4af` | **não** |
-| 10 | câmera giratória | maior que 0 vira 1 (`0x6130f0`) | sim |
-| 11 | DXT | 0 = ligado (`0x6103fc`) | sim |
-| 12 | teclado | aplicado (`0x277c068`) | sim |
+| 10 | câmera giratória | maior que 0 vira 1 (`0x54a43d` → `0x6130f0`) | sim |
+| 11 | DXT | 0 = ligado (`0x54a4b9`, `sete` sobre `== 0` → `0x6103fc`) | sim |
+| 12 | teclado | aplicado em `0x277c068` (`0x54a473`) | sim |
 | 13 | câmera | **sobrescrito para 1** em `0x54a4a5` | **não** |
 
 **Consequência para o menu:** o formulário expõe modo, som, música, brilho, janela e DXT — só o que o
-cliente aplica. Qualidade dos efeitos, interface e câmera ficam fora porque o binário as força, e o
-campo reservado nunca é oferecido. `WYD.exe` **não escreve** `Config.bin` (o único literal do arquivo é
-lido em `0x54a20b`, sem chamada de escrita): quem grava é o launcher, como no original.
+cliente aplica. Suavização, interface e câmera ficam fora porque o binário as força, o campo reservado
+nunca é oferecido, e cursor, teclado, demo e câmera giratória são lidos pelo cliente mas **não** são
+oferecidos nesta versão: ficam com o valor que já está no arquivo. `WYD.exe` **não escreve**
+`Config.bin` (o único literal do arquivo é lido em `0x54a20b`, sem chamada de escrita): quem grava é o
+launcher, como no original.
+
+### 5.2.1 Auditoria da tela de configuração (2026-12-05)
+
+Pergunta do dono: a tela oferece só o que o cliente lê e aplica? A resposta, campo por campo, com o
+endereço que prova cada uma:
+
+| Ajuste da tela | `Config[i]` | Prova de que o cliente aplica | Veredito |
+|---|---:|---|---|
+| Resolução | 0 | tabela local de 11 entradas `(largura, altura, bpp)` em `0x54a062`–`0x54a1a2`, copiada para o app em `0x54a59e`–`0x54a616`; o modo do sistema é procurado comparando os três campos com `DEVMODE` (`0x54d9cf`–`0x54d9e5`) | **fiel**, com a lista corrigida (§ tabela abaixo) |
+| Som dos efeitos | 2 | `+0x184` do objeto de som (`0x54a365`) | **fiel** |
+| Música | 3 | `+0x188` (`0x54a378`) | **fiel** |
+| Brilho | 5 | recorte 0..100 e uso no render (`0x54a4e2`–`0x54a50e`) | **fiel** |
+| Abrir em janela | 8 | `sete` sobre `== 0` (`0x54a3dd`) e seleção de estilo em `0x54a7a3`–`0x54a7bb` | **fiel** (0 = tela cheia) |
+| Aceleração DXT | 11 | `sete` sobre `== 0` → `0x6103fc` (`0x54a4b9`–`0x54a4c5`) | **fiel** (0 = ligado) |
+| Suavização / interface / câmera | 1, 9, 13 | forçadas em 1, 2 e 1 (`0x54a513`, `0x54a4af`, `0x54a4a5`) | **removidas da tela**, valor preservado no arquivo |
+| Cursor / teclado / demo / câmera giratória | 6, 12, 7, 10 | aplicados (`0x54a52c`, `0x54a473`, `0x54a3b2`, `0x54a43d`) | **não oferecidas** (fora do escopo desta versão), valor preservado |
+| Qualquer outra opção | — | não há leitura correspondente no binário | **não existe na tela** |
+
+**Tabela de modos do cliente (`V`, `0x54a062`–`0x54a1a2`, 12 bytes por entrada):**
+
+| `Config[0]` | Largura × altura | Bits | Observação |
+|---:|---|---:|---|
+| 1 | 640×480 | 16 | |
+| 2 | 1600×900 | 255 | 255 não existe em `DEVMODE`: a procura não casa e o cliente segue com o modo do desktop (`H` para o efeito exato) |
+| 3 | 1024×768 | 16 | |
+| 4 | 1280×1024 | 16 | |
+| 5 | 1600×1200 | 16 | |
+| 6 | 640×480 | 32 | |
+| 7 | 800×600 | 32 | |
+| 8 | 1024×768 | 32 | |
+| 9 | 1280×1024 | 32 | |
+| 10 | 1600×1200 | 32 | |
+| 11 | 3200×2400 | 32 | |
+
+A lista anterior do launcher (`800×600` no índice 2 e 32 bits em todos) **estava errada** e foi
+substituída por esta; a janela agora mostra a profundidade de cor e chama o índice 2 de "padrão do
+desktop".
+
+**Formatos e faixas que a auditoria corrigiu:**
+
+- **Leitura tolerante.** O cliente aplica o `i16` que veio (só o brilho é recortado). A leitura passou a
+  conferir apenas o tamanho do arquivo: antes, um `Config[2]` acima de 100 vindo do cliente fazia o
+  launcher **descartar a configuração inteira** e cair no padrão.
+- **Gravação.** Continua 30 bytes (`short Version; short Config[14]`), `.tmp` + `.bak`, sem reescrever
+  conteúdo idêntico; os setters continuam recusando valor fora da faixa que a tela oferece.
+- **Defaults.** Quando o arquivo não existe, o launcher grava o bloco do cliente
+  (`0x54a22b`–`0x54a2b2`): `[7,2,100,100,-1,57,2,1,1,1,0,0,0,1]`. Antes usava som e música em 0, o que
+  não é o padrão do cliente. A versão gravada é 7649 (a do `Config.bin` medido), não 7000 (o fallback
+  interno do cliente quando o arquivo falta).
+- **Estado do arquivo de referência.** O `Config.bin` no disco de trabalho hoje tem `Config[2] =
+  Config[3] = 0` e foi regravado depois da medição de 2026-12-04; o snapshot dessa medição é o que o
+  teste `config_jogo::tests::le_o_arquivo_real_do_cliente_7662` usa.
 
 **O que a entrega reproduz e o que falta (2026-12-04):**
 

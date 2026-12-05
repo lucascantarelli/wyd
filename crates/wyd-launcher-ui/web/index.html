@@ -180,8 +180,9 @@
     </div>
 
     <p class="aviso" style="margin-top:14px;">
-      O cliente fixa a qualidade dos efeitos, o conjunto de interface e a câmera; essas opções
-      não aparecem aqui porque o jogo as ignora.
+      O cliente força a suavização, o conjunto de interface e a câmera, então essas opções não
+      aparecem aqui. Cursor, teclado, demo e câmera giratória são lidos pelo cliente, mas esta
+      versão do launcher não os oferece: eles ficam com o valor que já está no <code>Config.bin</code>.
     </p>
 
     <div class="acoes">
@@ -206,17 +207,17 @@
     config: { modo_video: 7, resolucao: "800×600", som: 20, musica: 20, brilho: 49,
               janela: true, dxt: true },
     modos: [
-      { indice: 1, rotulo: "640×480", largura: 640, altura: 480 },
-      { indice: 2, rotulo: "800×600", largura: 800, altura: 600 },
-      { indice: 3, rotulo: "1024×768", largura: 1024, altura: 768 },
-      { indice: 4, rotulo: "1280×1024", largura: 1280, altura: 1024 },
-      { indice: 5, rotulo: "1600×1200", largura: 1600, altura: 1200 },
-      { indice: 6, rotulo: "640×480", largura: 640, altura: 480 },
-      { indice: 7, rotulo: "800×600", largura: 800, altura: 600 },
-      { indice: 8, rotulo: "1024×768", largura: 1024, altura: 768 },
-      { indice: 9, rotulo: "1280×1024", largura: 1280, altura: 1024 },
-      { indice: 10, rotulo: "1600×1200", largura: 1600, altura: 1200 },
-      { indice: 11, rotulo: "3200×2400", largura: 3200, altura: 2400 }
+      { indice: 1, rotulo: "640×480", descricao: "640×480 · 16 bits", largura: 640, altura: 480 },
+      { indice: 2, rotulo: "1600×900", descricao: "1600×900 · padrão do desktop", largura: 1600, altura: 900 },
+      { indice: 3, rotulo: "1024×768", descricao: "1024×768 · 16 bits", largura: 1024, altura: 768 },
+      { indice: 4, rotulo: "1280×1024", descricao: "1280×1024 · 16 bits", largura: 1280, altura: 1024 },
+      { indice: 5, rotulo: "1600×1200", descricao: "1600×1200 · 16 bits", largura: 1600, altura: 1200 },
+      { indice: 6, rotulo: "640×480", descricao: "640×480 · 32 bits", largura: 640, altura: 480 },
+      { indice: 7, rotulo: "800×600", descricao: "800×600 · 32 bits", largura: 800, altura: 600 },
+      { indice: 8, rotulo: "1024×768", descricao: "1024×768 · 32 bits", largura: 1024, altura: 768 },
+      { indice: 9, rotulo: "1280×1024", descricao: "1280×1024 · 32 bits", largura: 1280, altura: 1024 },
+      { indice: 10, rotulo: "1600×1200", descricao: "1600×1200 · 32 bits", largura: 1600, altura: 1200 },
+      { indice: 11, rotulo: "3200×2400", descricao: "3200×2400 · 32 bits", largura: 3200, altura: 2400 }
     ],
     integridade: { estado: "ausente", detalhe: "sem manifesto local: nada a conferir", arquivos: 0 },
     avisos: ["Config.bin ainda não existe; usando o padrão"]
@@ -262,7 +263,7 @@
     (estado.modos || []).forEach((modo) => {
       const opcao = document.createElement("option");
       opcao.value = String(modo.indice);
-      opcao.textContent = modo.rotulo + (modo.indice <= 5 ? "" : " (alternativa)");
+      opcao.textContent = modo.descricao || modo.rotulo;
       seletor.appendChild(opcao);
     });
     seletor.value = String(cfg.modo_video);
