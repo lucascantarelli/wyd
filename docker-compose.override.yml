@@ -41,7 +41,7 @@ services:
     # `stack` inclui o banco: o `gateway` depende dele e o comando de stack deve
     # validar/rodar sem exigir dois `--profile`.
     profiles: ["db", "stack"]
-    image: postgres:17-alpine@sha256:f9cf3e1f0066f0eb0c48707d864f0ac5941e9ff454a072077d97a4d278d07d73
+    image: postgres:19-alpine@sha256:cac45fb483caee3668946088a1c0532db89d5285c28dbfeac889b4068296e06f
     environment:
       POSTGRES_USER: wyd_admin
       POSTGRES_PASSWORD: test
@@ -62,7 +62,7 @@ services:
   # A porta 55432 em loopback atende os casos `sqlx`; o `psql` fala por `docker exec`.
   db-test:
     profiles: ["test"]
-    image: postgres:17-alpine@sha256:f9cf3e1f0066f0eb0c48707d864f0ac5941e9ff454a072077d97a4d278d07d73
+    image: postgres:19-alpine@sha256:cac45fb483caee3668946088a1c0532db89d5285c28dbfeac889b4068296e06f
     environment:
       POSTGRES_USER: postgres
       POSTGRES_PASSWORD: test

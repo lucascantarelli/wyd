@@ -25,7 +25,7 @@ services:
 
   loki:
     profiles: ["monitoring"]
-    image: grafana/loki:3.5.5@sha256:31628519045e7f28692a7ae73b4a3fd293dccb425585ed5d16ceea3b5c9592e6
+    image: grafana/loki:3.7.11@sha256:4c86f2ad5003304c8da84d29da2279b04eb999d716f8089c88e4fa4a44b0781e
     command: ["-config.file=/etc/loki/loki.yml"]
     volumes:
       - ./wyd-ops/scripts/monitoring/loki:/etc/loki:ro
@@ -36,7 +36,7 @@ services:
 
   alloy:
     profiles: ["monitoring"]
-    image: grafana/alloy:v1.9.2@sha256:5039cc7a3cbde07120e757decc40f8f55f82c9bd0db45892a8b0e0c9a3371f4b
+    image: grafana/alloy:v1.22.0@sha256:9acc2529bc1edb7f5b2bd801dd8334ebc80c158e3a9e5526ecd7c9a273d43189
     command:
       - run
       - /etc/alloy/config.alloy
@@ -52,7 +52,7 @@ services:
 
   grafana:
     profiles: ["monitoring"]
-    image: grafana/grafana:12.2.0@sha256:74144189b38447facf737dfd0f3906e42e0776212bf575dc3334c3609183adf7
+    image: grafana/grafana:13.3.2@sha256:81556409ba48b2b922e0adb69a2511337d8ba7578f11962eefa6149a2d815101
     environment:
       GF_SECURITY_ADMIN_USER: admin
       # Painel local, somente leitura: sem senha padrão no arquivo. O admin do
