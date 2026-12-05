@@ -143,6 +143,8 @@ fn caminho_fora_da_raiz_e_recusado() {
             sha256: sha256_hex(b"x"),
             url: None,
         }],
+        key_id: None,
+        published_at: None,
     };
 
     let mut fonte = FonteDeDiretorio::new(&pacote);

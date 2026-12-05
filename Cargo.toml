@@ -60,6 +60,7 @@ sha2 = "0.11.3"
 sqlx = { version = "0.9.1", default-features = false, features = ["runtime-tokio", "tls-rustls", "postgres"] }
 tauri = "2"
 tauri-build = "2"
+tauri-plugin-dialog = "2"
 tempfile = "3.27.0"
 thiserror = "2.0.21"
 tokio = "1.54.1"

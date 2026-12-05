@@ -1,0 +1,31 @@
+<assembly xmlns="urn:schemas-microsoft-com:asm.v1" manifestVersion="1.0">
+  <!-- Common Controls v6: dependência que o manifesto padrão do Tauri traz e o WebView2 usa. -->
+  <dependency>
+    <dependentAssembly>
+      <assemblyIdentity
+        type="win32"
+        name="Microsoft.Windows.Common-Controls"
+        version="6.0.0.0"
+        processorArchitecture="*"
+        publicKeyToken="6595b64144ccf1df"
+        language="*"
+      />
+    </dependentAssembly>
+  </dependency>
+
+  <!--
+    O `WYD.exe` declara `requireAdministrator` no próprio manifesto. Criar o processo a
+    partir de um launcher **não elevado** falha com `ERROR_ELEVATION_REQUIRED` (740) — foi
+    exatamente o que aconteceu com o artefato de 2026-12-05: o botão Jogar devolvia erro e
+    o cliente nunca abria. O launcher sobe elevado para que o processo do jogo herde a
+    elevação (sem um segundo UAC) e para gravar `Config.bin` quando o cliente está em
+    `Program Files`.
+  -->
+  <trustInfo xmlns="urn:schemas-microsoft-com:asm.v3">
+    <security>
+      <requestedPrivileges>
+        <requestedExecutionLevel level="requireAdministrator" uiAccess="false" />
+      </requestedPrivileges>
+    </security>
+  </trustInfo>
+</assembly>

@@ -129,6 +129,7 @@
       <button class="jogar" id="jogar" type="button">JOGAR</button>
     </div>
     <p class="pasta" id="pasta">—</p>
+    <button class="salvar" id="escolher-pasta" type="button" style="margin-top:8px;">Escolher pasta do jogo</button>
   </section>
 
   <section class="cartao">
@@ -340,6 +341,16 @@
   );
   $("salvar").addEventListener("click", salvar);
   $("jogar").addEventListener("click", jogar);
+  $("escolher-pasta").addEventListener("click", async () => {
+    if (!IPC) { mensagem("indisponível fora do aplicativo", "erro"); return; }
+    try {
+      const estado = await IPC("escolher_pasta");
+      pintar(estado);
+      mensagem("pasta do jogo atualizada", "ok");
+    } catch (erro) {
+      mensagem("falha ao escolher pasta: " + erro, "erro");
+    }
+  });
 
   carregar();
 </script>

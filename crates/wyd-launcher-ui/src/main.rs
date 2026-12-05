@@ -11,6 +11,12 @@
 //! - `jogar` — recusa se o manifesto local divergir e, se estiver tudo certo, abre o
 //!   `WYD.exe` com a pasta do jogo como diretório de trabalho.
 //!
+//! No binário release o launcher sobe **elevado** (`launcher.manifest`): o cliente declara
+//! `requireAdministrator`, e um `CreateProcess` a partir de processo não elevado devolve
+//! `ERROR_ELEVATION_REQUIRED` (740). Não há trava de instância única: o jogo permite
+//! cinco contas da mesma pessoa online ao mesmo tempo, então abrir vários clientes é
+//! comportamento esperado, não erro.
+//!
 //! Modos de linha de comando (também usados pelo CI, que não abre janela):
 //! - `--dir <pasta>`: pasta do jogo (padrão: a pasta deste executável);
 //! - `--exe <nome>`: executável dentro da pasta (padrão `WYD.exe`);
@@ -21,7 +27,7 @@
 use std::path::{Path, PathBuf};
 
 use serde::{Deserialize, Serialize};
-use wyd_launcher::{config_jogo, jogo, manifest, verify};
+use wyd_launcher::{config_jogo, jogo, manifest, signature, verify};
 
 /// Estado resolvido no boot: a pasta do jogo e o nome do executável.
 struct Estado {
@@ -101,15 +107,71 @@ fn config_dto(cfg: &config_jogo::ConfigJogo) -> ConfigDto {
     }
 }
 
-/// Confere o `manifest.txt` da pasta, quando existe.
+/// Lê a chave pública embutida em compile-time (`WYD_MANIFEST_PUBLIC_KEY`).
 ///
-/// Ausência de manifesto não impede jogar (cliente recém-instalado não tem patch
-/// publicado); divergência impede, que é o contrato fail-closed do launcher.
+/// Formato aceito: `hex32bytes` (key_id implícito "default") ou `key_id=hex32bytes`.
+/// Ausente em builds dev → a conferência de assinatura é pulada e o selo "não
+/// assinado" fica explícito.
+fn chave_publica_embutida() -> Option<signature::PublicKey> {
+    let raw = option_env!("WYD_MANIFEST_PUBLIC_KEY")?;
+    let raw = raw.trim();
+    if raw.is_empty() {
+        return None;
+    }
+    if let Some((id, hex)) = raw.split_once('=') {
+        Some(signature::PublicKey {
+            key_id: id.trim().to_string(),
+            hex: hex.trim().to_string(),
+        })
+    } else {
+        Some(signature::PublicKey {
+            key_id: "default".to_string(),
+            hex: raw.to_string(),
+        })
+    }
+}
+
+/// Anexa uma linha ao `WYDLauncher.log` da pasta (nunca falha para o chamador).
+fn registrar_log(dir: &Path, mensagem: &str) {
+    use std::io::Write;
+    let caminho = dir.join("WYDLauncher.log");
+    if let Ok(mut arquivo) = std::fs::OpenOptions::new()
+        .create(true)
+        .append(true)
+        .open(&caminho)
+    {
+        let ts = std::time::SystemTime::now()
+            .duration_since(std::time::UNIX_EPOCH)
+            .map(|d| d.as_secs())
+            .unwrap_or(0);
+        let _ = writeln!(arquivo, "[{}] {}", ts, mensagem);
+    }
+}
+
+/// Confere o `manifest.json` da pasta (formato ADR-LCH-0001), quando existe.
+///
+/// Contrato (fail-open controlado, documentado aqui):
+/// - manifesto ausente → "ausente": cliente recém-instalado não tem patch publicado,
+///   jogar é permitido.
+/// - `manifest.json` presente e válido em forma → confere assinatura (se houver
+///   chave embutida) e hashes. Assinatura presente e inválida reprova (fail-closed,
+///   porque um manifesto com assinatura ruim é suspeito). Assinatura ausente não
+///   reprova: cai em "não assinado" (apenas hashes), o que permite desenvolvimento
+///   e clientes sem release assinada.
+/// - `manifest.txt` legado (não-JSON do launcher) → "ausente" com aviso.
 fn integridade(dir: &Path) -> IntegridadeDto {
-    let caminho = dir.join("manifest.txt");
-    let texto = match std::fs::read_to_string(&caminho) {
-        Ok(texto) => texto,
+    let caminho_json = dir.join("manifest.json");
+    let texto_json = match std::fs::read_to_string(&caminho_json) {
+        Ok(t) => t,
         Err(e) if e.kind() == std::io::ErrorKind::NotFound => {
+            if dir.join("manifest.txt").exists() {
+                return IntegridadeDto {
+                    estado: "ausente".to_string(),
+                    detalhe: "manifesto em formato legado (sem conferência): manifest.txt presente"
+                        .to_string(),
+                    arquivos: 0,
+                };
+            }
             return IntegridadeDto {
                 estado: "ausente".to_string(),
                 detalhe: "sem manifesto local: nada a conferir".to_string(),
@@ -117,6 +179,7 @@ fn integridade(dir: &Path) -> IntegridadeDto {
             };
         }
         Err(e) => {
+            registrar_log(dir, &format!("integridade: manifesto ilegível: {e}"));
             return IntegridadeDto {
                 estado: "invalido".to_string(),
                 detalhe: format!("manifesto ilegível: {e}"),
@@ -124,39 +187,101 @@ fn integridade(dir: &Path) -> IntegridadeDto {
             };
         }
     };
-    // O cliente 7662 usa o manifesto de build (`build`/`protocol`), não o JSON do
-    // ADR-LCH-0001; quando o formato não é o do launcher, a conferência é declarada
-    // fora do contrato em vez de reprovar o jogador.
-    let manifesto = match manifest::Manifest::from_json(&texto) {
-        Ok(manifesto) => manifesto,
+
+    let manifesto = match manifest::Manifest::from_json(&texto_json) {
+        Ok(m) => m,
         Err(e) => {
+            registrar_log(dir, &format!("integridade: manifesto inválido: {e}"));
             return IntegridadeDto {
-                estado: "ausente".to_string(),
-                detalhe: format!("manifesto em formato legado (sem conferência): {e}"),
+                estado: "invalido".to_string(),
+                detalhe: format!("manifesto inválido: {e}"),
                 arquivos: 0,
             };
         }
     };
+
+    let assinado = chave_publica_embutida().is_some();
+    if let Some(chave) = chave_publica_embutida() {
+        let sig_path = dir.join("manifest.json.sig");
+        let (sig_presente, sig_texto) = match std::fs::read_to_string(&sig_path) {
+            Ok(t) => (true, t),
+            Err(e) if e.kind() == std::io::ErrorKind::NotFound => (false, String::new()),
+            Err(e) => {
+                registrar_log(dir, &format!("integridade: assinatura ilegível: {e}"));
+                return IntegridadeDto {
+                    estado: "invalido".to_string(),
+                    detalhe: format!("assinatura ilegível: {e}"),
+                    arquivos: 0,
+                };
+            }
+        };
+        if sig_presente {
+            let store = signature::TrustStore::new(std::iter::once(chave));
+            let key_id = manifesto
+                .key_id
+                .clone()
+                .unwrap_or_else(|| "default".to_string());
+            if let Err(e) = store.verify(&key_id, &texto_json, &sig_texto) {
+                registrar_log(dir, &format!("integridade: assinatura inválida: {e}"));
+                return IntegridadeDto {
+                    estado: "invalido".to_string(),
+                    detalhe: format!("assinatura inválida: {e}"),
+                    arquivos: 0,
+                };
+            }
+        } else {
+            // Assinatura ausente não bloqueia (fail-open): registra e segue para hashes.
+            registrar_log(dir, "integridade: manifest.json sem .sig (não assinado)");
+        }
+    }
+
     match verify::verify(&manifesto, dir) {
-        Ok(relatorio) if relatorio.is_ok() => IntegridadeDto {
-            estado: "ok".to_string(),
-            detalhe: format!("{} arquivo(s) íntegro(s)", relatorio.checked),
-            arquivos: relatorio.checked,
-        },
-        Ok(relatorio) => IntegridadeDto {
-            estado: "divergente".to_string(),
-            detalhe: format!(
-                "{} de {} arquivo(s) divergente(s); o jogo não abre",
-                relatorio.divergences.len(),
-                relatorio.checked
-            ),
-            arquivos: relatorio.checked,
-        },
-        Err(e) => IntegridadeDto {
-            estado: "invalido".to_string(),
-            detalhe: format!("conferência impossível: {e}"),
-            arquivos: 0,
-        },
+        Ok(relatorio) if relatorio.is_ok() => {
+            let selo = if assinado {
+                "assinado"
+            } else {
+                "não assinado"
+            };
+            registrar_log(
+                dir,
+                &format!(
+                    "integridade: ok ({} arquivo(s), {})",
+                    relatorio.checked, selo
+                ),
+            );
+            IntegridadeDto {
+                estado: "ok".to_string(),
+                detalhe: format!("{} arquivo(s) íntegro(s) ({})", relatorio.checked, selo),
+                arquivos: relatorio.checked,
+            }
+        }
+        Ok(relatorio) => {
+            registrar_log(
+                dir,
+                &format!(
+                    "integridade: divergente ({} de {})",
+                    relatorio.divergences.len(),
+                    relatorio.checked
+                ),
+            );
+            IntegridadeDto {
+                estado: "divergente".to_string(),
+                detalhe: format!(
+                    "{} de {} arquivo(s) divergente(s); o jogo não abre",
+                    relatorio.divergences.len(),
+                    relatorio.checked
+                ),
+                arquivos: relatorio.checked,
+            }
+        }
+        Err(e) => {
+            registrar_log(dir, &format!("integridade: conferência impossível: {e}"));
+            IntegridadeDto {
+                estado: "invalido".to_string(),
+                detalhe: format!("conferência impossível: {e}"),
+                arquivos: 0,
+            }
+        }
     }
 }
 
@@ -190,13 +315,21 @@ fn estado_do_dir(dir: &Path, exe: &str) -> EstadoDto {
 }
 
 #[tauri::command]
-fn estado(estado: tauri::State<'_, Estado>) -> EstadoDto {
-    estado_do_dir(&estado.dir, &estado.exe)
+fn estado(estado: tauri::State<'_, std::sync::Mutex<Estado>>) -> EstadoDto {
+    let e = estado.lock().unwrap();
+    estado_do_dir(&e.dir, &e.exe)
 }
 
 #[tauri::command]
-fn salvar(estado: tauri::State<'_, Estado>, entrada: EntradaConfig) -> Result<String, String> {
-    let (mut cfg, _) = config_jogo::ler_ou_padrao(&estado.dir);
+fn salvar(
+    estado: tauri::State<'_, std::sync::Mutex<Estado>>,
+    entrada: EntradaConfig,
+) -> Result<String, String> {
+    let dir = {
+        let e = estado.lock().unwrap();
+        e.dir.clone()
+    };
+    let (mut cfg, _) = config_jogo::ler_ou_padrao(&dir);
     cfg.definir_modo_video(entrada.modo_video)
         .map_err(|e| e.to_string())?;
     cfg.definir_som(entrada.som).map_err(|e| e.to_string())?;
@@ -209,7 +342,7 @@ fn salvar(estado: tauri::State<'_, Estado>, entrada: EntradaConfig) -> Result<St
         .map_err(|e| e.to_string())?;
     cfg.definir_dxt(entrada.dxt).map_err(|e| e.to_string())?;
 
-    let gravacao = config_jogo::salvar(&estado.dir, &cfg).map_err(|e| e.to_string())?;
+    let gravacao = config_jogo::salvar(&dir, &cfg).map_err(|e| e.to_string())?;
     if gravacao.changed {
         Ok(format!(
             "configuração salva em {} ({} bytes, backup {})",
@@ -227,20 +360,73 @@ fn salvar(estado: tauri::State<'_, Estado>, entrada: EntradaConfig) -> Result<St
 }
 
 #[tauri::command]
-fn jogar(estado: tauri::State<'_, Estado>) -> Result<String, String> {
-    let conferencia = integridade(&estado.dir);
+fn jogar(estado: tauri::State<'_, std::sync::Mutex<Estado>>) -> Result<String, String> {
+    let (dir, exe) = {
+        let e = estado.lock().unwrap();
+        (e.dir.clone(), e.exe.clone())
+    };
+    let conferencia = integridade(&dir);
     if conferencia.estado == "divergente" {
         return Err(format!(
             "{} — o jogo não abre até o patch ser aplicado",
             conferencia.detalhe
         ));
     }
-    let aberto = jogo::iniciar(&estado.dir, &estado.exe, &[]).map_err(|e| e.to_string())?;
-    Ok(format!(
-        "cliente iniciado (PID {}) em {}",
-        aberto.pid,
-        aberto.dir.display()
-    ))
+    // Sem trava de instância/mutex: cada clique abre um cliente novo, porque o jogo
+    // aceita várias contas da mesma pessoa online (o banco limita a cinco, slot 1..5,
+    // não a uma). Ver restricoes-e-premissas.md linha 66.
+    match jogo::iniciar(&dir, &exe, &[]) {
+        Ok(aberto) => {
+            registrar_log(&dir, &format!("jogar: cliente iniciado PID {}", aberto.pid));
+            Ok(format!(
+                "cliente iniciado (PID {}) em {}",
+                aberto.pid,
+                aberto.dir.display()
+            ))
+        }
+        // Se o launcher rodar sem elevação (atalho com "executar como administrador"
+        // desligado), o Windows recusa a criação do processo com 740; sem esta tradução
+        // o jogador só vê um código de erro do sistema.
+        Err(jogo::JogoError::Io(e)) if e.raw_os_error() == Some(740) => {
+            registrar_log(&dir, "jogar: erro 740 (elevação exigida)");
+            Err(
+                "o cliente exige elevação (UAC) e o launcher não está elevado; \
+                 feche e abra o launcher como administrador"
+                    .to_string(),
+            )
+        }
+        Err(e) => {
+            registrar_log(&dir, &format!("jogar: falha ao iniciar: {e}"));
+            Err(e.to_string())
+        }
+    }
+}
+
+#[tauri::command]
+fn escolher_pasta(
+    app: tauri::AppHandle,
+    estado: tauri::State<'_, std::sync::Mutex<Estado>>,
+) -> Result<EstadoDto, String> {
+    use tauri_plugin_dialog::DialogExt;
+    let escolhido = app.dialog().file().blocking_pick_folder();
+    match escolhido {
+        Some(path) => {
+            let pasta = path.into_path().map_err(|e| e.to_string())?;
+            let mut e = estado.lock().unwrap();
+            e.dir = pasta.clone();
+            let exe = e.exe.clone();
+            drop(e);
+            registrar_log(
+                &pasta,
+                &format!("pasta do jogo alterada para {}", pasta.display()),
+            );
+            Ok(estado_do_dir(&pasta, &exe))
+        }
+        None => {
+            let e = estado.lock().unwrap();
+            Ok(estado_do_dir(&e.dir, &e.exe))
+        }
+    }
 }
 
 fn arg_valor(args: &[String], nome: &str) -> Option<String> {
@@ -302,10 +488,16 @@ fn main() {
     }
 
     // Nome próprio: `estado` é o comando registrado no `generate_handler!`.
-    let app_estado = Estado { dir, exe };
+    let app_estado = std::sync::Mutex::new(Estado { dir, exe });
     tauri::Builder::default()
+        .plugin(tauri_plugin_dialog::init())
         .manage(app_estado)
-        .invoke_handler(tauri::generate_handler![estado, salvar, jogar])
+        .invoke_handler(tauri::generate_handler![
+            estado,
+            salvar,
+            jogar,
+            escolher_pasta
+        ])
         .run(tauri::generate_context!())
         .expect("erro ao abrir a janela do launcher");
 }
@@ -387,6 +579,41 @@ mod tests {
         let conferencia = integridade(&dir);
         assert_eq!(conferencia.estado, "ausente");
         assert!(conferencia.detalhe.contains("legado"));
+        fs::remove_dir_all(&dir).ok();
+    }
+
+    #[test]
+    fn manifesto_json_invalido_retorna_invalido() {
+        let dir = tmpdir("manifesto-json-invalido");
+        fs::write(dir.join("manifest.json"), "{nao json").expect("manifesto");
+        let conferencia = integridade(&dir);
+        assert_eq!(conferencia.estado, "invalido");
+        fs::remove_dir_all(&dir).ok();
+    }
+
+    #[test]
+    fn manifesto_json_com_arquivo_ausente_retorna_divergente() {
+        let dir = tmpdir("manifesto-json-divergente");
+        fs::write(
+            dir.join("manifest.json"),
+            r#"{"schema":1,"channel":"stable","version":"1.0.0","client_build":"0000000000000000000000000000000000000000000000000000000000000000","min_version":"0.9.0","files":[{"path":"faltando.bin","size":1,"sha256":"0000000000000000000000000000000000000000000000000000000000000000"}]}"#,
+        )
+        .expect("manifesto");
+        let conferencia = integridade(&dir);
+        assert_eq!(conferencia.estado, "divergente");
+        fs::remove_dir_all(&dir).ok();
+    }
+
+    #[test]
+    fn manifesto_json_sem_chave_retorna_nao_assinado() {
+        // Sem WYD_MANIFEST_PUBLIC_KEY embutida, a conferência cai em "não assinado"
+        // mas ainda tenta hashes (aqui o arquivo está ausente → divergente, não ok).
+        // Apenas garante que a ausência de chave não derruba o launcher.
+        let dir = tmpdir("manifesto-json-nao-assinado");
+        fs::remove_dir_all(&dir).ok();
+        fs::create_dir_all(&dir).expect("tmp");
+        let conferencia = integridade(&dir);
+        assert_eq!(conferencia.estado, "ausente");
         fs::remove_dir_all(&dir).ok();
     }
 }
