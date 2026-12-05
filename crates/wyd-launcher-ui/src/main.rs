@@ -86,7 +86,8 @@ struct EstadoDto {
     config: ConfigDto,
     modos: Vec<ModoDto>,
     integridade: IntegridadeDto,
-    /// Avisos de fallback (config ausente ou recusada, manifesto ilegível).
+    /// Avisos de fallback da configuração (arquivo ausente ou recusado). O estado da
+    /// integridade já vai em [`IntegridadeDto::detalhe`] e não é repetido aqui.
     avisos: Vec<String>,
 }
 
@@ -324,13 +325,9 @@ fn integridade(dir: &Path) -> IntegridadeDto {
 fn estado_do_dir(dir: &Path, exe: &str) -> EstadoDto {
     let (cfg, aviso) = config_jogo::ler_ou_padrao(dir);
     let integridade = integridade(dir);
-    let mut avisos = Vec::new();
-    if let Some(aviso) = aviso {
-        avisos.push(aviso);
-    }
-    if !integridade.detalhe.is_empty() && integridade.estado != "ok" {
-        avisos.push(integridade.detalhe.clone());
-    }
+    // Só o aviso da configuração: o detalhe da integridade já tem campo próprio e, repetido
+    // aqui, a página desenhava a mesma frase duas vezes.
+    let avisos: Vec<String> = aviso.into_iter().collect();
     EstadoDto {
         pasta: dir.display().to_string(),
         executavel: exe.to_string(),
@@ -1039,6 +1036,26 @@ mod tests {
         assert!(estado.executavel_presente);
         assert_eq!(estado.config.resolucao, "1024×768");
         assert_eq!(estado.config.som, 90);
+        fs::remove_dir_all(&dir).ok();
+    }
+
+    #[test]
+    fn integridade_legada_nao_duplica_o_aviso_na_pagina() {
+        // O detalhe da integridade tem etiqueta própria; repeti-lo em `avisos` fazia a página
+        // desenhar a mesma frase duas vezes (visto na captura de 2026-12-05).
+        let dir = tmpdir("aviso-sem-duplicata");
+        fs::write(dir.join("manifest.txt"), b"legado").expect("manifest.txt");
+        let estado = estado_do_dir(&dir, jogo::EXE_PADRAO);
+        assert!(
+            estado.integridade.detalhe.contains("formato legado"),
+            "detalhe: {}",
+            estado.integridade.detalhe
+        );
+        assert!(
+            !estado.avisos.iter().any(|a| a.contains("formato legado")),
+            "avisos repetem a integridade: {:?}",
+            estado.avisos
+        );
         fs::remove_dir_all(&dir).ok();
     }
 
