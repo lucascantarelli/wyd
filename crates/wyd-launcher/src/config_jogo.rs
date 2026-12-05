@@ -7,31 +7,37 @@
 //! do cliente 7662 que está em `wyd-client/files/client/Config.bin` (`V`, 2026-12-04:
 //! `Version = 7649`, `Config = [7, 2, 20, 20, -1, 49, 2, 1, 1, 1, 0, 0, 0, 1]`).
 //!
-//! Posições conhecidas:
+//! Posições conhecidas — faixa que o launcher oferece e o que o cliente faz com o valor, com o
+//! endereço em `WYD.exe` (`V`, desmontado em 2026-12-05):
 //!
-//! | Posição | Campo | Faixa | Efeito no cliente |
+//! | Posição | Campo | Faixa do launcher | O que o cliente faz |
 //! |---:|---|---|---|
-//! | 0 | modo de vídeo | 1..=11 | índice da tabela [`MODOS`] |
-//! | 1 | suavização | 0..=2 | `TMSkinMesh::m_nSmooth` (3 ou mais cai para 2) |
-//! | 2 | som | 0..=100 | 0 desliga o áudio de efeitos |
-//! | 3 | música | 0..=100 | 0 desliga a música de fundo |
-//! | 4 | reservado | — | preservado como veio (`-1` no cliente real) |
-//! | 5 | brilho | 0..=100 | recortado para 0..100 pelo cliente |
-//! | 6 | cursor | 1..=2 | cursor do jogo |
-//! | 7 | demo | 0..=1 | `g_nPlayDemo` |
-//! | 8 | janela | 0..=1 | `0` = tela cheia, `1` = janela |
-//! | 9 | versão de UI | 0..=2 | `g_UIVer` |
-//! | 10 | câmera giratória | 0..=1 | `m_bCameraRot` |
-//! | 11 | DXT | 0..=1 | `D3DDevice::m_bDxt` (`0` liga) |
-//! | 12 | tipo de teclado | 0..=2 | `g_nKeyType` |
-//! | 13 | câmera | 0..=2 | `m_nCameraView` |
+//! | 0 | modo de vídeo | 1..=11 | índice da tabela [`MODOS`], aplicado em `0x54a59e`–`0x54a616`; se o modo não existe no sistema, volta ao padrão (`0x54a61f`) |
+//! | 1 | suavização da malha | 0..=2 | vai para `0x616d18`; 3 ou mais cai para 2 (`0x54a30b`) e depois é **forçado em 1** (`0x54a522`) — não é opção |
+//! | 2 | som dos efeitos | 0..=100 | aplicado em `+0x184` do objeto de som (`0x54a365`), **sem recorte** |
+//! | 3 | música | 0..=100 | aplicado em `+0x188` (`0x54a378`), **sem recorte** |
+//! | 4 | reservado | — | copiado e não usado (`0x54a38b`); preservado (`-1` no cliente real) |
+//! | 5 | brilho | 0..=100 | recortado para 0..100 (`0x54a4e2`–`0x54a50e`) e usado no render |
+//! | 6 | cursor | 1..=2 | `1` vira cursor do sistema; qualquer outro vira cursor do jogo (`0x54a52c`) |
+//! | 7 | demo | 0..=1 | `ds:0x622c00` (`0x54a3b2`); não é escolha do jogador |
+//! | 8 | janela | 0..=1 | **`0` = tela cheia, `≠0` = janela**: `sete` sobre `== 0` (`0x54a3dd`) escolhe `WS_POPUP` (`0x54a7a9`) ou a janela com moldura (`0x54a7b5`) |
+//! | 9 | interface | 0..=2 | **forçado em 2** (`0x54a4af`) — não é opção |
+//! | 10 | câmera giratória | 0..=1 | maior que 0 vira 1 (`0x54a43d`) |
+//! | 11 | DXT | 0..=1 | `0` **liga** (`sete` em `0x54a4b9` → `ds:0x6103fc`) |
+//! | 12 | teclado | 0..=2 | `ds:0x277c068` (`0x54a473`) |
+//! | 13 | câmera | 0..=2 | **forçado em 1** (`0x54a4a5`) — não é opção |
+//!
+//! A faixa é a do **setter** — o que a janela oferece. Na **leitura** não há recorte: o cliente
+//! aplica o `i16` que veio, e recusar o arquivo por causa de um valor fora dessa faixa jogaria
+//! fora a configuração do jogador. [`ConfigJogo::parse`] só confere o tamanho.
 //!
 //! Regras do módulo:
 //!
 //! 1. **Nada é adivinhado.** Arquivo com tamanho diferente de 30 bytes (ou 30 + 2 de
-//!    trailer legado) é recusado, e posição desconhecida é preservada byte a byte.
-//! 2. **Fora da faixa não grava.** Cada `definir_*` valida antes de mudar; configurar
-//!    valor que o cliente recortaria silenciosamente é [`ConfigError::Valor`].
+//!    trailer legado) é recusado; o que está dentro é lido e devolvido byte a byte.
+//! 2. **Fora da faixa não grava.** Cada `definir_*` valida antes de mudar; configurar valor
+//!    que o cliente recortaria silenciosamente é [`ConfigError::Valor`]. O valor que já estava
+//!    no arquivo não passa por essa checagem: só quem chama um `definir_*` é cobrado.
 //! 3. **Gravação atômica com backup.** `Config.bin` meio escrito é pior que config
 //!    velha: escreve `.tmp` ao lado, guarda `.bak` e troca por rename.
 
@@ -49,7 +55,9 @@ pub const TAMANHO: usize = 30;
 /// Tamanho aceito do arquivo quando o cliente oficial anexa o trailer de 2 bytes.
 const TAMANHO_COM_TRAILER: usize = 32;
 
-/// Versão escrita quando o arquivo não existe: a do cliente 7662 medido.
+/// Versão escrita quando o arquivo não existe: a do `Config.bin` do cliente 7662 medido
+/// (`V`, 2026-12-04). O fallback interno do cliente usa 7000 (`0x54a22b`), que é o estado
+/// "arquivo ausente"; o launcher grava a versão do cliente instalado, não a do fallback.
 pub const VERSAO_PADRAO: i16 = 7649;
 
 /// Um modo de vídeo da tabela do cliente; `indice` é o valor gravado em `Config[0]`.
@@ -71,42 +79,62 @@ impl ModoVideo {
     pub fn rotulo(&self) -> String {
         format!("{}×{}", self.largura, self.altura)
     }
+
+    /// Descrição para a lista da janela: resolução e profundidade de cor que o cliente pede.
+    #[must_use]
+    pub fn descricao(&self) -> String {
+        match self.bits {
+            16 => format!("{} · 16 bits", self.rotulo()),
+            32 => format!("{} · 32 bits", self.rotulo()),
+            // `255` não existe em `DEVMODE`: a procura do cliente falha e ele fica no modo do
+            // desktop (ver a nota da tabela abaixo).
+            _ => format!("{} · padrão do desktop", self.rotulo()),
+        }
+    }
 }
 
 /// Tabela de resoluções do cliente, na ordem de `Config[0]`.
 ///
-/// As cinco primeiras e as cinco seguintes repetem as mesmas resoluções; as posições
-/// `1` e `6` são as entradas de 640 que o cliente trata como interface clássica.
+/// `V`, 2026-12-05: o cliente inicializa uma tabela local de 11 entradas de 12 bytes
+/// `(largura, altura, bpp)` em `0x54a062`–`0x54a1a2` e, para o índice escolhido, procura o modo
+/// do sistema comparando exatamente esses três campos com o `DEVMODE` de cada modo enumerado
+/// (`0x54d9cf`–`0x54d9e5`, campos `+0x6c`/`+0x70`/`+0x68`). Se não acha, volta ao modo padrão
+/// (`0x54a61f`).
+///
+/// Os índices 1–5 pedem **16 bits** e 6–11 pedem 32. O índice 2 declara 255 bits, que não existe
+/// em `DEVMODE`: a procura nunca casa e o cliente segue com a resolução do desktop (`H` — o
+/// valor 255 é `V`; o efeito exato de `ChangeDisplaySettingsA` recusar a profundidade não foi
+/// exercitado).
 pub const MODOS: [ModoVideo; 11] = [
     ModoVideo {
         indice: 1,
         largura: 640,
         altura: 480,
-        bits: 32,
+        bits: 16,
     },
     ModoVideo {
         indice: 2,
-        largura: 800,
-        altura: 600,
-        bits: 32,
+        largura: 1600,
+        altura: 900,
+        bits: 255,
     },
     ModoVideo {
         indice: 3,
         largura: 1024,
         altura: 768,
-        bits: 32,
+        bits: 16,
     },
     ModoVideo {
         indice: 4,
         largura: 1280,
         altura: 1024,
-        bits: 32,
+        bits: 16,
     },
     ModoVideo {
         indice: 5,
         largura: 1600,
         altura: 1200,
-        bits: 32,
+        bits: 16,
     },
     ModoVideo {
         indice: 6,
@@ -216,8 +244,9 @@ pub struct ConfigJogo {
     tem_trailer: bool,
 }
 
-/// Defaults do cliente quando `Config.bin` não existe (mesmos do `NewApp`).
-const PADRAO: [i16; 14] = [7, 2, 0, 0, -1, 57, 2, 1, 1, 1, 0, 0, 0, 1];
+/// Defaults do cliente quando `Config.bin` não existe: o bloco que `WYD.exe` grava em
+/// `0x54a22b`–`0x54a2b2` (`V`, 2026-12-05), com som e música em 100 e brilho 57.
+const PADRAO: [i16; 14] = [7, 2, 100, 100, -1, 57, 2, 1, 1, 1, 0, 0, 0, 1];
 
 impl Default for ConfigJogo {
     fn default() -> Self {
@@ -226,7 +255,7 @@ impl Default for ConfigJogo {
 }
 
 impl ConfigJogo {
-    /// Configuração padrão do cliente (800×600, som e música desligados, brilho 57).
+    /// Configuração padrão do cliente (800×600, som e música em 100, brilho 57).
     #[must_use]
     pub fn padrao() -> Self {
         Self {
@@ -253,14 +282,14 @@ impl ConfigJogo {
         if tem_trailer {
             trailer.copy_from_slice(&bytes[TAMANHO..TAMANHO_COM_TRAILER]);
         }
-        let cfg = Self {
+        // Sem `validar()`: o cliente aplica o `i16` que veio (recorta só o brilho) e um
+        // arquivo do jogador com valor fora da faixa da janela não pode ser descartado.
+        Ok(Self {
             versao,
             bruto,
             trailer,
             tem_trailer,
-        };
-        cfg.validar()?;
-        Ok(cfg)
+        })
     }
 
     /// Serializa na forma exata que o cliente lê, mantendo o trailer quando existia.
@@ -460,8 +489,9 @@ impl Faixa {
 
 /// Nome e faixa de cada posição de `Config`, na ordem do arquivo.
 ///
-/// A posição 4 é reservada no cliente (`-1`) e só é preservada; as demais são
-/// editáveis dentro da faixa que o cliente aceita sem recortar.
+/// A faixa é a que o **launcher** oferece (a mesma do formulário da janela); o cliente aplica o
+/// valor sem validar, com exceção do brilho, que ele mesmo recorta em 0..100. A posição 4 é
+/// reservada no cliente (`-1`) e só é preservada.
 const CAMPOS: [(&str, Faixa); 14] = [
     ("modo de vídeo", Faixa::nova(1, 11)),
     ("suavização", Faixa::nova(0, 2)),
@@ -517,8 +547,11 @@ pub fn ler_ou_padrao(dir: &Path) -> (ConfigJogo, Option<String>) {
 ///
 /// Conteúdo idêntico não é reescrito (`changed = false`); troca de valor guarda o
 /// arquivo anterior em `Config.bin.bak`, como o resto do launcher faz.
+///
+/// Não revalida faixas: quem protege a gravação são os `definir_*` (a janela não escolhe valor
+/// fora da faixa), e revalidar aqui recusaria salvar a configuração de um jogador que veio do
+/// cliente com valor que o cliente aplica.
 pub fn salvar(dir: &Path, cfg: &ConfigJogo) -> Result<Gravacao, ConfigError> {
-    cfg.validar()?;
     let destino = dir.join(FILE_NAME);
     let bytes = cfg.to_bytes();
     let anterior = fs::read(&destino).ok();
@@ -568,7 +601,9 @@ mod tests {
     use super::*;
     use std::sync::atomic::{AtomicU64, Ordering};
 
-    /// Bytes reais do cliente 7662 (`V`, 2026-12-04).
+    /// Snapshot do `Config.bin` do cliente 7662 medido em 2026-12-04 (`V`). O arquivo no disco de
+    /// trabalho hoje tem `Config[2] = Config[3] = 0` (regravado depois da medição); o snapshot é
+    /// a referência do formato, não o estado atual da pasta.
     const REAL: [u8; 30] = [
         0xe1, 0x1d, 0x07, 0x00, 0x02, 0x00, 0x14, 0x00, 0x14, 0x00, 0xff, 0xff, 0x31, 0x00, 0x02,
         0x00, 0x01, 0x00, 0x01, 0x00, 0x01, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x01, 0x00,
@@ -641,7 +676,11 @@ mod tests {
                 valor: 101
             })
         ));
-        assert_eq!(cfg.som(), 0, "valor recusado não muda a config");
+        assert_eq!(
+            cfg.som(),
+            100,
+            "valor recusado não muda o padrão do cliente"
+        );
     }
 
     #[test]
@@ -655,7 +694,7 @@ mod tests {
         cfg.definir_janela(false).expect("tela cheia");
         cfg.definir_dxt(true).expect("dxt");
 
-        assert_eq!(cfg.resolucao(), (1024, 768, 32));
+        assert_eq!(cfg.resolucao(), (1024, 768, 16));
         assert_eq!((cfg.som(), cfg.musica(), cfg.brilho()), (80, 40, 65));
         assert_eq!(cfg.suavizacao(), 2);
         assert!(!cfg.janela());
@@ -745,15 +784,88 @@ mod tests {
     }
 
     #[test]
-    fn todos_os_modos_tem_rotulo_e_resolucao() {
-        for modo in MODOS {
-            assert!(modo.indice >= 1 && modo.indice <= 11);
-            assert!(modo.largura >= 640 && modo.altura >= 480);
-            assert_eq!(modo.bits, 32);
-            assert!(modo.rotulo().contains('×'));
+    fn modos_batem_com_a_tabela_do_cliente() {
+        // `(largura, altura, bpp)` na ordem de `Config[0]`, lida da inicialização em
+        // `0x54a062`–`0x54a1a2` (`V`, 2026-12-05).
+        let esperado = [
+            (640, 480, 16),
+            (1600, 900, 255),
+            (1024, 768, 16),
+            (1280, 1024, 16),
+            (1600, 1200, 16),
+            (640, 480, 32),
+            (800, 600, 32),
+            (1024, 768, 32),
+            (1280, 1024, 32),
+            (1600, 1200, 32),
+            (3200, 2400, 32),
+        ];
+        assert_eq!(MODOS.len(), esperado.len());
+        for (posicao, (largura, altura, bits)) in esperado.iter().enumerate() {
+            let modo = MODOS[posicao];
+            assert_eq!(modo.indice as usize, posicao + 1);
+            assert_eq!(
+                (modo.largura, modo.altura, modo.bits),
+                (*largura, *altura, *bits),
+                "modo {}",
+                posicao + 1
+            );
+            assert!(modo.descricao().contains('×'));
         }
+        // O índice 2 declara 255 bits, que não existe em `DEVMODE`: a descrição avisa.
+        assert!(MODOS[1].descricao().contains("padrão do desktop"));
+        assert!(MODOS[0].descricao().contains("16 bits"));
+
         let mut cfg = ConfigJogo::padrao();
         cfg.definir_modo_video(11).expect("modo 11");
         assert_eq!(cfg.resolucao(), (3200, 2400, 32));
+    }
+
+    #[test]
+    fn defaults_batem_com_o_bloco_do_cliente_sem_arquivo() {
+        // `WYD.exe` em `0x54a22b`–`0x54a2b2`: versão 7000 (o launcher grava 7649, a do cliente
+        // instalado) e `Config = [7,2,100,100,-1,57,2,1,1,1,0,0,0,1]`.
+        assert_eq!(PADRAO, [7, 2, 100, 100, -1, 57, 2, 1, 1, 1, 0, 0, 0, 1]);
+        let padrao = ConfigJogo::padrao();
+        assert_eq!(padrao.valores(), PADRAO);
+        assert_eq!(padrao.versao(), VERSAO_PADRAO);
+        assert_eq!((padrao.som(), padrao.musica()), (100, 100));
+        assert!(padrao.janela(), "Config[8] = 1 é janela");
+    }
+
+    #[test]
+    fn tela_cheia_e_o_zero_do_config8() {
+        // `Config[8] == 0` → flag 1 → `WS_POPUP` (`0x54a3dd`/`0x54a7a9`); `!= 0` →
+        // `0x00CA0000` (`0x54a7b5`). Zero é tela cheia, não janela.
+        let mut cfg = ConfigJogo::padrao();
+        assert!(cfg.janela());
+        cfg.definir_janela(false).expect("tela cheia");
+        assert_eq!(cfg.valores()[8], 0);
+        assert!(!cfg.janela());
+        cfg.definir_janela(true).expect("janela");
+        assert_eq!(cfg.valores()[8], 1);
+        assert!(cfg.janela());
+    }
+
+    #[test]
+    fn config_fora_da_faixa_da_ui_e_lida_e_preservada() {
+        // O cliente aplica som e música sem recorte (`0x54a365`/`0x54a378`) e só recorta o
+        // brilho; um arquivo com 150/255 não pode ser recusado nem reescrito com outro valor.
+        let mut bytes = REAL;
+        bytes[6] = 0x96; // Config[2] = 150
+        bytes[7] = 0x00;
+        bytes[12] = 0xff; // Config[5] = 255
+        bytes[13] = 0x00;
+        let cfg = ConfigJogo::parse(&bytes).expect("arquivo do cliente é aceito");
+        assert_eq!(cfg.valores()[2], 150);
+        assert_eq!(cfg.som(), 100, "a janela mostra a faixa que ela oferece");
+        assert_eq!(cfg.brilho(), 100);
+        assert_eq!(cfg.to_bytes(), bytes.to_vec(), "byte a byte preservado");
+
+        let dir = tmpdir("fora-da-faixa");
+        let gravacao = salvar(&dir, &cfg).expect("salva o que veio do cliente");
+        assert!(gravacao.changed);
+        assert_eq!(fs::read(dir.join(FILE_NAME)).expect("lê"), bytes.to_vec());
+        fs::remove_dir_all(&dir).ok();
     }
 }

@@ -43,6 +43,8 @@ struct Estado {
 struct ModoDto {
     indice: u8,
     rotulo: String,
+    /// Resolução e profundidade de cor que o cliente pede para este índice.
+    descricao: String,
     largura: u32,
     altura: u32,
 }
@@ -324,6 +326,7 @@ fn estado_do_dir(dir: &Path, exe: &str) -> EstadoDto {
             .map(|modo| ModoDto {
                 indice: modo.indice,
                 rotulo: modo.rotulo(),
+                descricao: modo.descricao(),
                 largura: modo.largura,
                 altura: modo.altura,
             })
@@ -659,6 +662,19 @@ mod tests {
             "--check".to_string(),
         ];
         assert_eq!(arg_valor(&args, "--exe"), None);
+    }
+
+    #[test]
+    fn modos_do_dto_seguem_a_tabela_do_cliente() {
+        // A lista da janela é a tabela do `WYD.exe` (`0x54a062`–`0x54a1a2`): o índice 2 pede
+        // 1600×900 com 255 bits (a descrição avisa) e o 6 é o primeiro de 32 bits.
+        let dir = tmpdir("modos");
+        let estado = estado_do_dir(&dir, jogo::EXE_PADRAO);
+        assert_eq!(estado.modos.len(), 11);
+        assert_eq!(estado.modos[1].descricao, "1600×900 · padrão do desktop");
+        assert_eq!(estado.modos[5].descricao, "640×480 · 32 bits");
+        assert_eq!(estado.modos[0].descricao, "640×480 · 16 bits");
+        fs::remove_dir_all(&dir).ok();
     }
 
     #[test]
