@@ -107,28 +107,17 @@ fn config_dto(cfg: &config_jogo::ConfigJogo) -> ConfigDto {
     }
 }
 
-/// Lê a chave pública embutida em compile-time (`WYD_MANIFEST_PUBLIC_KEY`).
+/// Lê as chaves públicas embutidas em compile-time (`WYD_MANIFEST_PUBLIC_KEY`).
 ///
-/// Formato aceito: `hex32bytes` (key_id implícito "default") ou `key_id=hex32bytes`.
-/// Ausente em builds dev → a conferência de assinatura é pulada e o selo "não
-/// assinado" fica explícito.
-fn chave_publica_embutida() -> Option<signature::PublicKey> {
-    let raw = option_env!("WYD_MANIFEST_PUBLIC_KEY")?;
-    let raw = raw.trim();
-    if raw.is_empty() {
-        return None;
-    }
-    if let Some((id, hex)) = raw.split_once('=') {
-        Some(signature::PublicKey {
-            key_id: id.trim().to_string(),
-            hex: hex.trim().to_string(),
-        })
-    } else {
-        Some(signature::PublicKey {
-            key_id: "default".to_string(),
-            hex: raw.to_string(),
-        })
-    }
+/// Formato aceito: `hex32bytes` (key_id implícito "default") ou `key_id=hex32bytes`, com
+/// `,`/`;` separando mais de uma chave. A lista é o que permite rotação com sobreposição: o
+/// executável publicado na troca aceita o manifesto assinado pela chave antiga e o assinado
+/// pela nova (`ADR-LCH-0001` §3). Ausente em builds dev → a conferência de assinatura é
+/// pulada e o selo "não assinado" fica explícito.
+fn chaves_publicas_embutidas() -> Vec<signature::PublicKey> {
+    option_env!("WYD_MANIFEST_PUBLIC_KEY")
+        .map(signature::ler_chaves)
+        .unwrap_or_default()
 }
 
 /// Anexa uma linha ao `WYDLauncher.log` da pasta (nunca falha para o chamador).
@@ -200,8 +189,9 @@ fn integridade(dir: &Path) -> IntegridadeDto {
         }
     };
 
-    let assinado = chave_publica_embutida().is_some();
-    if let Some(chave) = chave_publica_embutida() {
+    let chaves = chaves_publicas_embutidas();
+    let assinado = !chaves.is_empty();
+    if !chaves.is_empty() {
         let sig_path = dir.join("manifest.json.sig");
         let (sig_presente, sig_texto) = match std::fs::read_to_string(&sig_path) {
             Ok(t) => (true, t),
@@ -216,7 +206,7 @@ fn integridade(dir: &Path) -> IntegridadeDto {
             }
         };
         if sig_presente {
-            let store = signature::TrustStore::new(std::iter::once(chave));
+            let store = signature::TrustStore::new(chaves);
             let key_id = manifesto
                 .key_id
                 .clone()

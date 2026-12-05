@@ -403,7 +403,7 @@ pode ser declarada completa, por mais páginas que o planejamento feche. Executa
 **Foco revisto em 2026-11-23, depois de `Q-SRV-5` e `Q-PRT-1`. A ordem de execução daqui para frente é
 esta seção** — §7.5 cita, não repete.
 
-### 6.1 Estado medido das lacunas (2026-11-23, atualizado em 2026-11-25)
+### 6.1 Estado medido das lacunas (2026-11-23, atualizado em 2026-12-05)
 
 | Sistema | Lacunas | Abertas | Propostas | Fechadas | Externas | Fonte |
 |---|---:|---:|---:|---:|---:|---|
@@ -416,10 +416,10 @@ esta seção** — §7.5 cita, não repete.
 | `wyd-db` | 39 | 0 | 0 | 36 | 3 | idem |
 | `wyd-admin` | 7 | 0 | 0 | 7 | 0 | `lacunas.md` (Fechadas; 7 `LAC-ADM` + 2 decisões sem ID) |
 | `wyd-portal` | 9 | 0 | 0 | 9 | 0 | `lacunas.md` §1 |
-| `wyd-launcher` | 6 | 2 | 0 | 4 | 0 | `lacunas.md` §1 |
+| `wyd-launcher` | 6 | 1 | 0 | 5 | 0 | `lacunas.md` §1 |
 | `wyd-bots` | 4 | 0 | 0 | 4 | 0 | idem |
 | `wyd-docs` | 14 | 0 | 0 | 14 | 0 | idem |
-| **Total** | **123** | **8** | **0** | **114** | **1** | `*/lacunas.md` |
+| **Total** | **123** | **8** | **0** | **115** | **0** | `*/lacunas.md` |
 
 `LAC-POR-09` = A foi o delta `0 abertas / −1 proposta / +1 fechada`; `Q-NET-1` = A não alterou as
 contagens, e a execução de `LCLI-02` em 2026-11-25 fechou a linha com `0 abertas / −1 proposta /

@@ -68,7 +68,7 @@ Classificação por evidência; “esqueleto” = módulo reservado sem função
 
 O crate `crates/wyd-ops-signer` foi **removido em 2026-12-04** com a execução do workspace único: era a
 dependência de assinatura do launcher num segundo manifesto e num segundo lock, sem canonização própria.
-Onde a assinatura é produzida agora é a lacuna `LLCH-05`, em `planejamento-1.0.0/wyd-launcher/lacunas.md`.
+A assinatura do manifesto é produzida pelo binário `crates/wyd-launcher/src/bin/wyd-manifest-sign.rs`, chamado pelo job `manifesto-assinado` do `.github/workflows/release.yml`; a lacuna `LLCH-05` fechou em 2026-12-05, com a rotação em `planejamento-1.0.0/wyd-launcher/docs/specs/manifesto-e-patch.md` §3.2.
 
 Comandos usados na tabela: `find crates/wyd-<s>/src -name '*.rs' | wc -l`,
 `grep -rho 'pub fn ' crates/wyd-<s>/src | wc -l`,
