@@ -204,7 +204,7 @@ desktop".
 | Original | Entrega | Estado |
 |---|---|---|
 | janela com página inicial | `crates/wyd-launcher-ui/web/index.html` (estática, sem bundler) | implementado |
-| Mode, Volumn, Cursor, janela/cheia | `config_jogo.rs` + formulário: modo, som, música, brilho, janela e DXT | implementado; brilho e DXT vão além do diálogo original, mas o cliente os aplica |
+| Mode, Volumn, Cursor, janela/cheia | `config_jogo.rs` + formulário: modo, som, música, brilho, janela e DXT | implementado; brilho e DXT vão além do diálogo original, mas o cliente os aplica. A paridade tela↔comando é provada por teste sobre `web/index.html` (`pagina_envia_exatamente_os_seis_campos_do_comando`, `pagina_nao_oferece_campo_que_o_cliente_forca_ou_ignora`, `faixa_dos_controles_bate_com_a_faixa_que_o_comando_aceita`), e campo a mais no formulário é recusado por `deny_unknown_fields` (`V`, 2026-12-05) |
 | Music/Sound por arquivo, Image, System | são arte e mídia do cliente; `RF-LCH-009` cobre as opções do `Config.bin`, não arquivos de mídia | fora do escopo da 1.0.0 |
 | Start → `WYD.exe` | `crates/wyd-launcher/src/jogo.rs` + botão Jogar (`jogar_em`) | implementado: a janela grava o `Config.bin` dela antes de abrir; pasta sem o executável, nome fora da pasta ou arquivo não executável viram erro legível, sem abrir processo (`V`, 2026-12-05; testes `jogar_*`) |
 | cliente aberto, aceite, atalho | nenhum contrato | fora (`LLCH-06`) |
