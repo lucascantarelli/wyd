@@ -8,6 +8,11 @@
 //! os 64 bytes da assinatura em **hexadecimal minúsculo** (128 caracteres), com espaço ou quebra de
 //! linha nas pontas tolerados e nada mais. A chave pública embutida no launcher usa a mesma forma,
 //! 64 caracteres hexadecimais minúsculos para 32 bytes. Forma diferente é recusada, não adivinhada.
+//!
+//! A chave pública pode ser **lista** (`key_id=hex,key_id=hex`): é o que permite rotação com
+//! sobreposição — o executável publicado na troca aceita o manifesto assinado pela chave antiga e o
+//! assinado pela nova, sem bloquear quem ainda não atualizou. Procedimento em
+//! `planejamento-1.0.0/wyd-launcher/docs/specs/manifesto-e-patch.md` §3.2.
 
 use ed25519_dalek::{Signature, VerifyingKey};
 
@@ -55,6 +60,33 @@ impl TrustStore {
             .ok_or_else(|| SignatureError::UnknownKey(key_id.to_string()))?;
         verificar(manifest_json, signature_file, chave)
     }
+}
+
+/// Lê a chave pública — ou a lista de chaves — embutida em compile-time.
+///
+/// Formato: `key_id=hex`; sem `key_id`, a chave vale como `default`. Itens são separados por `,`
+/// ou `;`, e item vazio é ignorado. O formato de cada item não é validado aqui: chave fora do
+/// formato reprova na verificação (`SignatureError::KeyEncoding`), sem desligar a conferência.
+pub fn ler_chaves(texto: &str) -> Vec<PublicKey> {
+    texto
+        .split([',', ';'])
+        .filter_map(|item| {
+            let item = item.trim();
+            if item.is_empty() {
+                return None;
+            }
+            Some(match item.rsplit_once('=') {
+                Some((key_id, hex)) => PublicKey {
+                    key_id: key_id.trim().to_string(),
+                    hex: hex.trim().to_string(),
+                },
+                None => PublicKey {
+                    key_id: "default".to_string(),
+                    hex: item.to_string(),
+                },
+            })
+        })
+        .collect()
 }
 
 /// Verifica uma assinatura destacada contra uma chave conhecida.
@@ -227,6 +259,26 @@ mod tests {
             Err(SignatureError::UnknownKey("nao-existe".to_string()))
         );
         assert_eq!(store.keys().len(), 1);
+    }
+
+    #[test]
+    fn le_chave_unica_sem_key_id() {
+        assert_eq!(
+            ler_chaves("  abc  "),
+            vec![PublicKey {
+                key_id: "default".to_string(),
+                hex: "abc".to_string(),
+            }]
+        );
+    }
+
+    #[test]
+    fn le_lista_de_rotacao_e_ignora_vazio() {
+        let chaves = ler_chaves("antiga=aa, ; nova=bb;");
+        assert_eq!(chaves.len(), 2);
+        assert_eq!(chaves[0].key_id, "antiga");
+        assert_eq!(chaves[1].key_id, "nova");
+        assert!(ler_chaves("   ").is_empty());
     }
 
     #[test]

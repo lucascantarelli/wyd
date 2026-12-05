@@ -4,11 +4,13 @@
 > Público: desenvolvimento do launcher, `wyd-client` (produz o patch), `wyd-ops` (assina e publica), segurança
 > Dono: equipe do `wyd-launcher`
 > Base: `docs/arquitetura/adr/adr-lch-0001-manifesto-canonico-assinado.md`; `lacunas.md` `LLCH-01`/`LLCH-03`; `docs/specs/patch-1.0.0.json`; `crates/wyd-launcher/src/manifest.rs`; `crates/wyd-launcher/src/verify.rs`; `wyd-client/registro-do-cliente.md` §5.1
-> Revisado em: 2026-11-25
+> Revisado em: 2026-12-05
 
 **Estado:** proposto (2026-11-25). O formato e a ordem de verificação estão fixados pelo `ADR-LCH-0001`. **Têm código** a leitura de forma, a conferência de hash, a canonização RFC 8785 e, desde 2026-12-02, a aplicação com rollback
-(`crates/wyd-launcher/src/canon.rs`, vetor do RFC em `tests/rfc8785.rs`); a assinatura Ed25519 não
-tem código nem fixture — este descritor diz o que falta, não afirma que existe.
+(`crates/wyd-launcher/src/canon.rs`, vetor do RFC em `tests/rfc8785.rs`); a assinatura Ed25519 tem
+verificação (`crates/wyd-launcher/src/signature.rs`), assinador de release
+(`crates/wyd-launcher/src/bin/wyd-manifest-sign.rs`) e passo no `.github/workflows/release.yml` — a
+chave e a rotação estão em §3.1 e §3.2.
 
 Este é o descritor que o `ADR-LCH-0001` nomeia. Ele descreve o **envelope**: como o manifesto é escrito, o que é assinado, em que ordem o launcher verifica e onde cada regra mora no código. **O conteúdo do patch não é deste dono:** quais arquivos a `1.0.0` entrega está fechado por `LCLI-02` (opção A, 2026-11-25) em `wyd-client/registro-do-cliente.md` §5.1, e o manifesto medido apenas o transcreve.
 
@@ -72,7 +74,7 @@ do crate.
 - **Cobertura:** os bytes canônicos do §2, nada mais; nome do arquivo, data e canal fora do JSON não são assinados.
 - **Chave pública e `key_id`:** embutidos no launcher, em `config` (`docs/arquitetura/componentes.md`).
 - **Chave privada:** só no secret do `wyd-ops`; nunca no binário, no repositório nem no manifesto.
-- **Rotação:** exige launcher novo com a nova pública (ou lista de chaves) e não exige migration; `portal.launcher_release.manifest_sha256` continua sendo o registro de publicação.
+- **Rotação:** exige executável novo que confie na chave nova — a pública aceita **lista**, e é a sobreposição que evita bloquear quem ainda não atualizou; não exige migration, e `portal.launcher_release.manifest_sha256` continua sendo o registro de publicação. Procedimento em §3.2.
 
 **Verificação implementada em 2026-11-25** em `crates/wyd-launcher/src/signature.rs`
 (`TrustStore::verify` e `verificar`): canonicaliza o manifesto, decodifica o `.sig`, confere com a
@@ -82,12 +84,58 @@ chave pública Ed25519 do `key_id` e falha em `SignatureError` (`UnknownKey`, `S
 a primeira implementação, ficou fixado: **hexadecimal minúsculo** com 128 caracteres, espaço ou
 quebra de linha nas pontas tolerados; a chave pública usa a mesma forma, 64 caracteres.
 
-**Assinador:** o crate `crates/wyd-ops-signer` foi **removido em 2026-12-04** (decisão D-05, workspace
-único): duplicava a canonização de `wyd-launcher` e virava um segundo manifesto e um segundo lock. A
-assinatura continua sendo da operação — a chave privada nunca esteve no repositório — e o `release.yml`
-deixou de publicar manifesto até que o lugar onde se assina seja decidido (`LLCH-05`, bloqueada). O
-contrato que o launcher garante não mudou: `TrustStore` verifica Ed25519 sobre os bytes canônicos, e o
-teste `tests/ciclo-assinatura.rs` assina com a `SigningKey` de teste e verifica com o `TrustStore`.
+### 3.1 Onde a assinatura é produzida
+
+**Fechada em 2026-12-05 (`LLCH-05`).** O assinador é o binário
+`crates/wyd-launcher/src/bin/wyd-manifest-sign.rs`, do próprio crate que verifica: ele canoniza com
+`canonicalize`, o mesmo código que o `TrustStore` usa, então não existe segunda implementação de
+RFC 8785 para divergir — foi por duplicar isso que o crate `crates/wyd-ops-signer` foi **removido em
+2026-12-04** (decisão D-05, workspace único). A chave privada continua sendo da operação e chega por
+`WYD_LAUNCHER_SIGNING_KEY`; ela nunca entra no repositório nem no binário.
+
+| Comando | Lê | Escreve ou imprime |
+|---|---|---|
+| `cargo run -p wyd-launcher --bin wyd-manifest-sign -- sign --manifest <json> --out <dir>` | `WYD_LAUNCHER_SIGNING_KEY` | `<dir>/manifest.json` (forma canônica, com `key_id`) e `<dir>/manifest.json.sig` |
+| `cargo run -p wyd-launcher --bin wyd-manifest-sign -- pubkey` | `WYD_LAUNCHER_SIGNING_KEY` | `key_id=hex` da chave pública do par |
+| `cargo run -p wyd-launcher --bin wyd-manifest-sign -- verify --dir <dir>` | `WYD_MANIFEST_PUBLIC_KEY` | confere o par com a chave que o executável embute |
+
+`sign` valida a forma com `Manifest::from_json` **antes** de assinar: manifesto que o launcher
+recusaria não vira release. O job `manifesto-assinado` do `.github/workflows/release.yml` roda os três
+passos — assina, confere contra a variable e publica o par (artefato em `workflow_dispatch`, anexo ao
+GitHub Release em tag).
+
+**Formatos.** `WYD_LAUNCHER_SIGNING_KEY` (secret) e `WYD_MANIFEST_PUBLIC_KEY` (variable, material
+público) usam `key_id=hex`; sem `key_id` a chave vale como `default`. A pública aceita **lista**
+separada por `,`/`;` — `key_id=hex,key_id=hex` —, e é essa lista que torna a rotação segura. O
+executável lê a variable em compile-time (`option_env!("WYD_MANIFEST_PUBLIC_KEY")`), no job
+`launcher /` do `.github/workflows/ci.yml`.
+
+### 3.2 Rotação de chave
+
+Um executável já instalado **recusa** manifesto assinado por chave que ele não conhece
+(`SignatureError::UnknownKey` → estado `invalido` na janela). Por isso a troca é com sobreposição,
+nunca em um passo:
+
+1. **Gerar o par novo** fora do repositório: `openssl rand -hex 32` para os 32 bytes da semente, e um
+   `key_id` novo e estável (`wyd-launcher-2`). A pública sai de `pubkey` com a semente em
+   `WYD_LAUNCHER_SIGNING_KEY`.
+2. **Publicar executável que confia nas duas chaves.** A variable `WYD_MANIFEST_PUBLIC_KEY` passa a
+   `wyd-launcher-1=<hex antiga>,wyd-launcher-2=<hex nova>` e o job `launcher /` reconstrói o
+   `WYDLauncher.exe`. Enquanto os jogadores não atualizam, os dois `key_id` são aceitos.
+3. **Trocar o secret** `WYD_LAUNCHER_SIGNING_KEY` para `wyd-launcher-2=<semente nova>`. O próximo
+   manifesto publicado sai com o `key_id` novo, e o executável do passo 2 o aceita.
+4. **Confirmar** que o par publicado verifica: o job `manifesto-assinado` roda `verify` com a
+   variable; num cliente já instalado, o selo do manifesto deve dizer "assinado".
+5. **Retirar a chave antiga** da variable na release seguinte do launcher, quando a base instalada já
+   tiver o executável do passo 2. Daí em diante o `key_id` antigo reprova — que é o efeito desejado
+   quando a chave foi trocada por suspeita.
+
+**Se a chave privada vazar**, os passos 1–3 sem esperar o passo 5: publicar o executável com as duas
+chaves, trocar o secret e tratar todo manifesto assinado com a chave antiga como suspeito. Nada disso
+exige migration: `portal.launcher_release.manifest_sha256` continua sendo o registro de publicação.
+
+**O que a rotação não resolve:** executável que confia só na chave antiga recusa o manifesto novo. É
+por isso que o executável do passo 2 sai **antes** da troca do secret.
 
 ## 4. Ordem de verificação
 
@@ -125,7 +173,7 @@ Divergência é **resultado**, não erro de execução: o launcher recusa o patc
 | assinatura válida, inválida e chave errada | `crates/wyd-launcher/tests/assinatura.rs` | verde (7 testes) |
 | ciclo completo: assinatura de teste → `TrustStore` do launcher | `crates/wyd-launcher/tests/ciclo-assinatura.rs` | verde (4 testes) |
 | schema publicado, validado contra a fixture e contra o manifesto medido | `docs/specs/manifest.schema.json` + `crates/wyd-launcher/tests/schema.rs` | verde (9 testes) |
-| release assina e publica manifesto + `.sig` | `.github/workflows/release.yml` | **bloqueado** por `LLCH-05`: sem assinador, nenhum manifesto é publicado |
+| release assina e publica manifesto + `.sig` | job `manifesto-assinado` em `.github/workflows/release.yml` | verde desde 2026-12-05: assina com `WYD_LAUNCHER_SIGNING_KEY`, confere com `WYD_MANIFEST_PUBLIC_KEY` e anexa o par ao release |
 | assinatura reprovada antes de qualquer escrita | teste de ordem | **falta** (depende do passo 6, aplicar patch) |
 
 `LLCH-01` e `LLCH-03` seguem fechadas **como decisão** e implementadas nos dois lados — schema,

@@ -221,8 +221,11 @@ jobs:
           - crate: wyd-db
             args: --lib
             piso: ""
+          # O binário `wyd-manifest-sign` é ferramenta da operação de release e roda por
+          # processo nos testes de `tests/assinador.rs`; a cobertura de linha mede o núcleo
+          # que o produto usa, como nos jobs de `wyd-bots`/`wyd-server`.
           - crate: wyd-launcher
-            args: ""
+            args: --ignore-filename-regex 'src/bin/'
             piso: --fail-under-lines 85
           - crate: wyd-net
             args: --all-targets
@@ -399,6 +402,14 @@ jobs:
     if: needs.verify.result == 'success'
     runs-on: windows-latest
     timeout-minutes: 30
+    # A chave pública do manifesto é embutida em compile-time (`option_env!`), como manda o
+    # `ADR-LCH-0001` §3. É material público: mora em *variable*, nunca em secret. O job
+    # `manifesto-assinado` do `.github/workflows/release.yml` lê o mesmo valor para conferir a
+    # assinatura publicada — um executável que não confere o que a release assina não serve.
+    # Ausente (PR de fork, ambiente sem a variável) o executável não embute chave e o selo do
+    # manifesto fica "não assinado", em vez de a build falhar.
+    env:
+      WYD_MANIFEST_PUBLIC_KEY: ${{ vars.WYD_MANIFEST_PUBLIC_KEY }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -423,6 +434,22 @@ jobs:
           Write-Host "WYDLauncher.exe: $tamanho bytes"
           "### Launcher" >> $env:GITHUB_STEP_SUMMARY
           "``WYDLauncher.exe`` construído: $tamanho bytes." >> $env:GITHUB_STEP_SUMMARY
+
+      # Não prova que o binário embutiu a chave (isso é `option_env!` em compile-time), mas
+      # denuncia o ambiente em que a build saiu sem ela: sem esta linha, um artefato sem chave
+      # pareceria igual a um assinado.
+      - name: Conferir a chave pública embutida
+        shell: bash
+        run: |
+          chave="${WYD_MANIFEST_PUBLIC_KEY:-}"
+          if [ -z "$chave" ]; then
+            echo "sem WYD_MANIFEST_PUBLIC_KEY: o executável não confere assinatura de manifesto"
+            echo "Sem WYD_MANIFEST_PUBLIC_KEY: executável sem chave, manifesto fica **não assinado**." >> "$GITHUB_STEP_SUMMARY"
+            exit 0
+          fi
+          ids=$(printf '%s' "$chave" | tr ',;' '\n' | sed '/^$/d' | sed 's/=.*//')
+          echo "chaves confiadas: $(echo "$ids" | tr '\n' ' ')"
+          echo "WYD_MANIFEST_PUBLIC_KEY embutida: $(echo "$ids" | tr '\n' ' ')" >> "$GITHUB_STEP_SUMMARY"
 
       - name: Publicar o executável
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2

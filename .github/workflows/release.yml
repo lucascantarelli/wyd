@@ -1,13 +1,16 @@
 name: release
 
-# Fecha o marco da versão e abre o seguinte.
+# Fecha o marco da versão, abre o seguinte e assina o manifesto do patch.
 #
-# O antigo job `manifesto-assinado` publicava `manifest.json.sig` com
-# `crates/wyd-ops-signer`. O crate saiu do repositório em 2026-12-04: o assinador
-# duplicava a canonização do launcher e a chave privada é da operação, não do código
-# versionado. Enquanto a decisão de onde a assinatura do manifesto é produzida não for
-# registrada (lacuna `LLCH-05` em `planejamento-1.0.0/wyd-launcher/lacunas.md`), esta
-# release **não** publica manifesto: publicar sem assinatura violaria `LLCH-03`.
+# O job `manifesto-assinado` fecha a lacuna `LLCH-05` (lacuna registrada em
+# `planejamento-1.0.0/wyd-launcher/lacunas.md`): a assinatura do manifesto é produzida **aqui**,
+# pelo binário `crates/wyd-launcher/src/bin/wyd-manifest-sign.rs` — do próprio crate que verifica,
+# para não existir uma segunda implementação de RFC 8785 para divergir (foi por duplicar a
+# canonização que o `crates/wyd-ops-signer` saiu em 2026-12-04). A chave privada vem do secret
+# `WYD_LAUNCHER_SIGNING_KEY` e nunca entra no repositório; a pública mora na variable
+# `WYD_MANIFEST_PUBLIC_KEY`, o mesmo valor que o job `launcher /` do `ci.yml` embute no
+# `WYDLauncher.exe`. Sem os dois a release falha: publicar manifesto sem assinatura violaria
+# `LLCH-03`, e publicar um que o executável não confere não protege ninguém.
 
 on:
   push:
@@ -41,3 +44,70 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
         run: bash wyd-ops/scripts/ci/fechar-milestone.sh "${GITHUB_REF_NAME}"
+
+  # Produz e confere o par `manifest.json` + `manifest.json.sig` do patch medido. `sign` grava o
+  # manifesto na forma canônica (os bytes que a assinatura cobre) com o `key_id` da chave usada;
+  # `verify` confere o par com `WYD_MANIFEST_PUBLIC_KEY`, exatamente o que o executável embute.
+  # Em tag o par é anexado ao GitHub Release; em `workflow_dispatch` fica só como artefato.
+  manifesto-assinado:
+    name: assinar o manifesto do patch
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: ./.github/actions/setup-rust
+        with:
+          crate: wyd-launcher
+
+      - name: Construir o assinador
+        run: cargo build -p wyd-launcher --locked --bin wyd-manifest-sign
+
+      - name: Assinar o manifesto medido
+        env:
+          WYD_LAUNCHER_SIGNING_KEY: ${{ secrets.WYD_LAUNCHER_SIGNING_KEY }}
+        run: |
+          set -euo pipefail
+          if [ -z "${WYD_LAUNCHER_SIGNING_KEY:-}" ]; then
+            echo "::error::secret WYD_LAUNCHER_SIGNING_KEY ausente; sem assinatura o manifesto não pode ser publicado (LLCH-03)"
+            exit 1
+          fi
+          target/debug/wyd-manifest-sign sign \
+            --manifest planejamento-1.0.0/wyd-launcher/docs/specs/patch-1.0.0.json \
+            --out dist/manifesto
+
+      - name: Conferir com a chave pública embutida no executável
+        env:
+          WYD_MANIFEST_PUBLIC_KEY: ${{ vars.WYD_MANIFEST_PUBLIC_KEY }}
+        run: |
+          set -euo pipefail
+          if [ -z "${WYD_MANIFEST_PUBLIC_KEY:-}" ]; then
+            echo "::error::variable WYD_MANIFEST_PUBLIC_KEY ausente; o executável do ci.yml não confere assinatura sem ela"
+            exit 1
+          fi
+          target/debug/wyd-manifest-sign verify --dir dist/manifesto
+
+      - name: Publicar o par como artefato
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: manifesto-assinado
+          path: |
+            dist/manifesto/manifest.json
+            dist/manifesto/manifest.json.sig
+          retention-days: 7
+          if-no-files-found: error
+
+      - name: Anexar ao release
+        if: startsWith(github.ref, 'refs/tags/')
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          tag="${GITHUB_REF_NAME}"
+          if gh release view "$tag" >/dev/null 2>&1; then
+            gh release upload "$tag" dist/manifesto/manifest.json dist/manifesto/manifest.json.sig --clobber
+          else
+            gh release create "$tag" --title "$tag" --generate-notes \
+              dist/manifesto/manifest.json dist/manifesto/manifest.json.sig
+          fi

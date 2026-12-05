@@ -56,16 +56,17 @@ do **manifesto, do patch e da integridade** do lado da máquina do jogador.
 |---|---:|---|
 | Páginas de planejamento | 14 | `find planejamento-1.0.0/wyd-launcher -name '*.md'` (2026-12-04) |
 | Arquivos de código | 38 | `find crates/wyd-launcher crates/wyd-launcher-ui -type f` sem `target/` nem `gen/` (2026-12-04): 30 no núcleo e 8 na janela (manifesto, build, config Tauri, permissões, `main.rs`, página e os dois ícones) |
-| Manifesto publicado | 0 | nenhum artefato de release existe; a assinatura está bloqueada por `LLCH-05` |
+| Manifesto publicado | 0 | o job `manifesto-assinado` assina e confere o par desde 2026-12-05; nenhuma tag de release foi publicada |
 
 ## 5. O que falta
 
 `lacunas.md`: as quatro lacunas de abertura fecharam em 2026-11-23 pelas respostas do dono
 (`Q-LCH-1` = A: JSON versionado e canônico; `Q-LCH-2` = A: portal/publicação com cache local;
 `Q-LCH-3` = A: Ed25519 destacado; `Q-LCH-4` = A: instalador NSIS + updater pelo `wyd-ops`).
-`LLCH-05` está **bloqueada** desde 2026-12-04: sem o assinador (crate `crates/wyd-ops-signer`,
-**removido em 2026-12-04**), falta registrar onde a assinatura do manifesto é produzida e reativar o
-passo no `release.yml`. `LLCH-06` está **bloqueada** desde o mesmo dia: a engenharia reversa (§5.2)
+`LLCH-05` **fechou em 2026-12-05**: o assinador é o binário
+`crates/wyd-launcher/src/bin/wyd-manifest-sign.rs`, do próprio crate que verifica (reusa a
+canonização; o crate `crates/wyd-ops-signer` foi **removido em 2026-12-04**), chamado pelo job
+`manifesto-assinado` do `.github/workflows/release.yml`. `LLCH-06` está **bloqueada** desde o mesmo dia: a engenharia reversa (§5.2)
 encontrou três comportamentos do original (aceite de termos, bloqueio com o cliente aberto e atalho na
 área de trabalho) que não têm contrato e dependem do dono decidir se entram.
 
@@ -78,7 +79,8 @@ encontrou três comportamentos do original (aceite de termos, bloqueio com o cli
 | Abertura do cliente | `crates/wyd-launcher/src/jogo.rs` | `planejar` recusa nome fora da pasta e exe ausente; `abrir` testado no Windows |
 | Janela e página inicial | `crates/wyd-launcher-ui` | `cargo build -p wyd-launcher-ui --release` no job `launcher /` |
 | Executável no CI | job `launcher /` em `ci.yml` | artefato `wyd-launcher-windows` (`WYDLauncher.exe`) |
-| Remoção do assinador | crate `wyd-ops-signer` **removido em 2026-12-04** (pasta apagada) | `find crates -name 'wyd-ops-signer'` vazio; `LLCH-05` aberta |
+| Remoção do assinador | crate `wyd-ops-signer` **removido em 2026-12-04** (pasta apagada) | `find crates -name 'wyd-ops-signer'` vazio |
+| Assinador do release | `crates/wyd-launcher/src/bin/wyd-manifest-sign.rs` e o job `manifesto-assinado` | `cargo test -p wyd-launcher --test assinador`; `sign`/`pubkey`/`verify` cobertos |
 
 ## 5.2 Engenharia reversa do launcher original (2026-12-04)
 
@@ -146,7 +148,7 @@ lido em `0x54a20b`, sem chamada de escrita): quem grava é o launcher, como no o
 | Music/Sound por arquivo, Image, System | são arte e mídia do cliente; `RF-LCH-009` cobre as opções do `Config.bin`, não arquivos de mídia | fora do escopo da 1.0.0 |
 | Start → `WYD.exe` | `crates/wyd-launcher/src/jogo.rs` | implementado |
 | cliente aberto, aceite, atalho | nenhum contrato | fora (`LLCH-06`) |
-| versão, `update.dat`, download e descompactação | `RF-LCH-005`–`RF-LCH-007`, dependem da assinatura (`LLCH-05`) | pendente |
+| versão, `update.dat`, download e descompactação | `RF-LCH-005`–`RF-LCH-007`, dependem do updater (`LLCH-04`) | pendente |
 
 ## 6. Gate para sair do papel
 
