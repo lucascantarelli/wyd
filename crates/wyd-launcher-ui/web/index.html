@@ -295,8 +295,9 @@
     }
   }
 
-  async function salvar() {
-    const entrada = {
+  // Os seis campos que o WYD.exe lê e aplica; o resto do Config.bin é preservado.
+  function entradaDaTela() {
+    return {
       modo_video: Number($("modo").value),
       som: Number($("som").value),
       musica: Number($("musica").value),
@@ -304,6 +305,10 @@
       janela: $("janela").checked,
       dxt: $("dxt").checked
     };
+  }
+
+  async function salvar() {
+    const entrada = entradaDaTela();
     try {
       if (IPC) {
         mensagem(await IPC("salvar", { entrada }), "ok");
@@ -322,11 +327,12 @@
   }
 
   async function jogar() {
+    const entrada = entradaDaTela();
     $("jogar").disabled = true;
-    mensagem("conferindo o cliente e abrindo o jogo…");
+    mensagem("aplicando a configuração e abrindo o jogo…");
     try {
       if (IPC) {
-        mensagem(await IPC("jogar"), "ok");
+        mensagem(await IPC("jogar", { entrada }), "ok");
       } else {
         mensagem("em demonstração: o WYD.exe só abre dentro da janela do launcher", "ok");
       }

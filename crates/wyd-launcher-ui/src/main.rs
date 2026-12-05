@@ -10,8 +10,9 @@
 //!   `Config.bin` do cliente (atômico, com `.bak`);
 //! - `atualizar` — baixa os arquivos declarados no manifesto confiável e aplica o patch
 //!   com rollback (`http::FonteHttp` + `patch::aplicar`), relatando progresso à página;
-//! - `jogar` — recusa se o manifesto local divergir e, se estiver tudo certo, abre o
-//!   `WYD.exe` com a pasta do jogo como diretório de trabalho.
+//! - `jogar` — recusa se o manifesto local divergir; fora isso grava o formulário no
+//!   `Config.bin` (o cliente lê a configuração no boot) e abre o `WYD.exe` com a pasta do
+//!   jogo como diretório de trabalho, devolvendo erro legível quando o caminho não serve.
 //!
 //! No binário release o launcher sobe **elevado** (`launcher.manifest`): o cliente declara
 //! `requireAdministrator`, e um `CreateProcess` a partir de processo não elevado devolve
@@ -342,16 +343,12 @@ fn estado(estado: tauri::State<'_, std::sync::Mutex<Estado>>) -> EstadoDto {
     estado_do_dir(&e.dir, &e.exe)
 }
 
-#[tauri::command]
-fn salvar(
-    estado: tauri::State<'_, std::sync::Mutex<Estado>>,
-    entrada: EntradaConfig,
-) -> Result<String, String> {
-    let dir = {
-        let e = estado.lock().unwrap();
-        e.dir.clone()
-    };
-    let (mut cfg, _) = config_jogo::ler_ou_padrao(&dir);
+/// Aplica a entrada da janela no `Config.bin` da pasta (atômico, com `.bak`).
+///
+/// Separado do comando para ser exercitado nos testes sem `tauri::State`: é a prova de que
+/// cada campo do formulário cai na posição que o cliente lê.
+fn salvar_em(dir: &Path, entrada: &EntradaConfig) -> Result<String, String> {
+    let (mut cfg, _) = config_jogo::ler_ou_padrao(dir);
     cfg.definir_modo_video(entrada.modo_video)
         .map_err(|e| e.to_string())?;
     cfg.definir_som(entrada.som).map_err(|e| e.to_string())?;
@@ -364,7 +361,7 @@ fn salvar(
         .map_err(|e| e.to_string())?;
     cfg.definir_dxt(entrada.dxt).map_err(|e| e.to_string())?;
 
-    let gravacao = config_jogo::salvar(&dir, &cfg).map_err(|e| e.to_string())?;
+    let gravacao = config_jogo::salvar(dir, &cfg).map_err(|e| e.to_string())?;
     if gravacao.changed {
         Ok(format!(
             "configuração salva em {} ({} bytes, backup {})",
@@ -382,35 +379,62 @@ fn salvar(
 }
 
 #[tauri::command]
-fn jogar(estado: tauri::State<'_, std::sync::Mutex<Estado>>) -> Result<String, String> {
-    let (dir, exe) = {
+fn salvar(
+    estado: tauri::State<'_, std::sync::Mutex<Estado>>,
+    entrada: EntradaConfig,
+) -> Result<String, String> {
+    let dir = {
         let e = estado.lock().unwrap();
-        (e.dir.clone(), e.exe.clone())
+        e.dir.clone()
     };
-    let conferencia = integridade(&dir);
+    salvar_em(&dir, &entrada)
+}
+
+/// Caminho do botão Jogar: aplica a configuração da janela e abre o cliente.
+///
+/// Ordem deliberada — **integridade → plano → configuração → processo** —, para que uma pasta
+/// errada não deixe `Config.bin` para trás e para que o cliente, que lê a configuração no boot,
+/// já suba com o que está no formulário (sem depender de o jogador ter clicado em Salvar).
+fn jogar_em(dir: &Path, exe: &str, entrada: Option<&EntradaConfig>) -> Result<String, String> {
+    let conferencia = integridade(dir);
     if conferencia.estado == "divergente" {
         return Err(format!(
             "{} — o jogo não abre até o patch ser aplicado",
             conferencia.detalhe
         ));
     }
+    // Planejar antes de escrever: executável ausente ou nome fora da pasta não cria arquivo
+    // nenhum e devolve a recusa legível de `jogo::JogoError`.
+    let plano = jogo::planejar(dir, exe, &[]).map_err(|e| {
+        registrar_log(dir, &format!("jogar: {e}"));
+        e.to_string()
+    })?;
+    let aplicada = match entrada {
+        Some(entrada) => Some(salvar_em(dir, entrada)?),
+        None => None,
+    };
     // Sem trava de instância/mutex: cada clique abre um cliente novo, porque o jogo
     // aceita várias contas da mesma pessoa online (o banco limita a cinco, slot 1..5,
     // não a uma). Ver restricoes-e-premissas.md linha 66.
-    match jogo::iniciar(&dir, &exe, &[]) {
+    match jogo::abrir(&plano) {
         Ok(aberto) => {
-            registrar_log(&dir, &format!("jogar: cliente iniciado PID {}", aberto.pid));
+            registrar_log(dir, &format!("jogar: cliente iniciado PID {}", aberto.pid));
             Ok(format!(
-                "cliente iniciado (PID {}) em {}",
+                "cliente iniciado (PID {}) em {}{}",
                 aberto.pid,
-                aberto.dir.display()
+                aberto.dir.display(),
+                if aplicada.is_some() {
+                    " — configuração da janela aplicada"
+                } else {
+                    ""
+                }
             ))
         }
         // Se o launcher rodar sem elevação (atalho com "executar como administrador"
         // desligado), o Windows recusa a criação do processo com 740; sem esta tradução
         // o jogador só vê um código de erro do sistema.
         Err(jogo::JogoError::Io(e)) if e.raw_os_error() == Some(740) => {
-            registrar_log(&dir, "jogar: erro 740 (elevação exigida)");
+            registrar_log(dir, "jogar: erro 740 (elevação exigida)");
             Err(
                 "o cliente exige elevação (UAC) e o launcher não está elevado; \
                  feche e abra o launcher como administrador"
@@ -418,10 +442,24 @@ fn jogar(estado: tauri::State<'_, std::sync::Mutex<Estado>>) -> Result<String, S
             )
         }
         Err(e) => {
-            registrar_log(&dir, &format!("jogar: falha ao iniciar: {e}"));
+            registrar_log(dir, &format!("jogar: falha ao iniciar: {e}"));
             Err(e.to_string())
         }
     }
+}
+
+/// `entrada` é o formulário como está na tela: o Jogar grava antes de abrir, para que a
+/// configuração escolhida valha sem um segundo clique em Salvar.
+#[tauri::command]
+fn jogar(
+    estado: tauri::State<'_, std::sync::Mutex<Estado>>,
+    entrada: Option<EntradaConfig>,
+) -> Result<String, String> {
+    let (dir, exe) = {
+        let e = estado.lock().unwrap();
+        (e.dir.clone(), e.exe.clone())
+    };
+    jogar_em(&dir, &exe, entrada.as_ref())
 }
 
 /// Progresso do download enviado à página pelo evento `patch-progresso`.
@@ -641,6 +679,128 @@ mod tests {
         let _ = fs::remove_dir_all(&dir);
         fs::create_dir_all(&dir).expect("tmp");
         dir
+    }
+
+    /// Lê `Config[i]` do `Config.bin` (`short Version; short Config[14]`, 30 bytes).
+    fn valores(dir: &Path) -> Vec<i16> {
+        let bytes = fs::read(dir.join("Config.bin")).expect("config");
+        assert_eq!(bytes.len(), 30, "o cliente lê exatamente 30 bytes");
+        (0..14)
+            .map(|i| i16::from_le_bytes([bytes[2 + i * 2], bytes[3 + i * 2]]))
+            .collect()
+    }
+
+    fn entrada_teste() -> EntradaConfig {
+        EntradaConfig {
+            modo_video: 9,
+            som: 10,
+            musica: 20,
+            brilho: 30,
+            janela: false,
+            dxt: true,
+        }
+    }
+
+    #[test]
+    fn salvar_grava_cada_campo_na_posicao_que_o_cliente_le() {
+        // `WYD.exe` lê: [0] modo (`0x54a59e`), [2] som (`0x54a365`), [3] música (`0x54a378`),
+        // [5] brilho (`0x54a4e2`), [8] janela (`0x54a3dd`), [11] DXT (`0x54a4b9`, 0 liga).
+        // O que a janela não oferece fica como está no arquivo — inclusive [1], [9] e [13],
+        // que o cliente sobrescreve por conta própria.
+        let dir = tmpdir("salvar-posicoes");
+        let mut base = [0u8; 30];
+        base[0] = 0xe1;
+        base[1] = 0x1d; // versão 7649, a do cliente medido
+        for (indice, valor) in [(1usize, 2i16), (6, 2), (9, 1), (12, 2), (13, 1)] {
+            base[2 + indice * 2..4 + indice * 2].copy_from_slice(&valor.to_le_bytes());
+        }
+        fs::write(dir.join("Config.bin"), base).expect("base");
+
+        salvar_em(&dir, &entrada_teste()).expect("salvar");
+        let v = valores(&dir);
+        assert_eq!(v[0], 9, "resolução é o índice da tabela do cliente");
+        assert_eq!((v[2], v[3]), (10, 20), "som e música");
+        assert_eq!(v[5], 30, "brilho");
+        assert_eq!(v[8], 0, "tela cheia (o cliente escolhe WS_POPUP com 0)");
+        assert_eq!(v[11], 0, "DXT ligado: o cliente liga com 0");
+        assert_eq!(
+            (v[1], v[6], v[9], v[12], v[13]),
+            (2, 2, 1, 2, 1),
+            "preservados"
+        );
+        fs::remove_dir_all(&dir).ok();
+    }
+
+    #[test]
+    fn jogar_recusa_cliente_ausente_sem_criar_config() {
+        let dir = tmpdir("jogar-sem-exe");
+        let erro = jogar_em(&dir, jogo::EXE_PADRAO, Some(&entrada_teste())).expect_err("sem exe");
+        assert!(erro.contains("cliente não encontrado"), "{erro}");
+        assert!(erro.contains(jogo::EXE_PADRAO), "{erro}");
+        assert!(
+            !dir.join("Config.bin").exists(),
+            "plano recusado não pode deixar Config.bin na pasta errada"
+        );
+        fs::remove_dir_all(&dir).ok();
+    }
+
+    #[test]
+    fn jogar_recusa_nome_fora_da_pasta() {
+        let dir = tmpdir("jogar-nome");
+        fs::write(dir.join(jogo::EXE_PADRAO), b"exe falso").expect("exe");
+        let erro = jogar_em(&dir, "../WYD.exe", None).expect_err("nome fora");
+        assert!(erro.contains("recusado"), "{erro}");
+        assert!(!dir.join("Config.bin").exists());
+        fs::remove_dir_all(&dir).ok();
+    }
+
+    #[test]
+    fn jogar_aplica_a_configuracao_antes_de_abrir() {
+        // O arquivo existe mas não é executável: o plano passa, a configuração é gravada e a
+        // abertura falha com erro legível — sem panic e sem silêncio.
+        let dir = tmpdir("jogar-aplica");
+        fs::write(dir.join(jogo::EXE_PADRAO), b"exe falso").expect("exe");
+        let entrada = EntradaConfig {
+            modo_video: 8,
+            som: 30,
+            musica: 40,
+            brilho: 55,
+            janela: false,
+            dxt: false,
+        };
+        let erro = jogar_em(&dir, jogo::EXE_PADRAO, Some(&entrada)).expect_err("não é executável");
+        assert!(erro.contains("não foi possível abrir o cliente"), "{erro}");
+
+        let v = valores(&dir);
+        assert_eq!(
+            (v[0], v[2], v[3], v[5]),
+            (8, 30, 40, 55),
+            "formulário aplicado"
+        );
+        assert_eq!(v[8], 0, "janela desmarcada = tela cheia");
+        assert_eq!(v[11], 1, "DXT desmarcado = 1 (0 é ligado)");
+        let log = fs::read_to_string(dir.join("WYDLauncher.log")).expect("log");
+        assert!(log.contains("jogar:"), "a falha fica registrada: {log}");
+        fs::remove_dir_all(&dir).ok();
+    }
+
+    #[test]
+    fn jogar_nao_abre_com_integridade_divergente() {
+        let dir = tmpdir("jogar-divergente");
+        fs::write(dir.join(jogo::EXE_PADRAO), b"exe falso").expect("exe");
+        fs::write(
+            dir.join("manifest.json"),
+            r#"{"schema":1,"channel":"stable","version":"1.0.0","client_build":"0000000000000000000000000000000000000000000000000000000000000000","min_version":"0.9.0","files":[{"path":"faltando.bin","size":1,"sha256":"0000000000000000000000000000000000000000000000000000000000000000"}]}"#,
+        )
+        .expect("manifesto");
+        let erro =
+            jogar_em(&dir, jogo::EXE_PADRAO, Some(&entrada_teste())).expect_err("divergente");
+        assert!(erro.contains("não abre"), "{erro}");
+        assert!(
+            !dir.join("Config.bin").exists(),
+            "integridade reprovada não grava configuração"
+        );
+        fs::remove_dir_all(&dir).ok();
     }
 
     #[test]
