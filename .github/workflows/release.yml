@@ -6,11 +6,16 @@ name: release
 # `planejamento-1.0.0/wyd-launcher/lacunas.md`): a assinatura é produzida aqui pelo binário
 # `crates/wyd-launcher/src/bin/wyd-manifest-sign.rs` — do próprio crate que verifica, para não
 # existir uma segunda implementação de RFC 8785 para divergir (foi por duplicar a canonização que o
-# `crates/wyd-ops-signer` saiu em 2026-12-04). A chave privada vem do secret
+# `crates/wyd-ops-signer` saiu em 2026-12-04). Em produção a chave privada vem do secret
 # `WYD_LAUNCHER_SIGNING_KEY` e nunca entra no repositório; a pública mora na variable
 # `WYD_MANIFEST_PUBLIC_KEY`, o mesmo valor que o executável embute em compile-time. Sem os dois a
 # release falha: publicar manifesto sem assinatura violaria `LLCH-03`, e publicar um que o
 # executável não confere não protege ninguém.
+#
+# **Prova sem secret.** Com o input `chave_de_prova`, o par nasce dentro do run (`openssl rand -hex
+# 32`, `key_id=launcher-prova`) e o secret não é lido: provar o job não exige criar secret nem
+# variable de teste. A privada gerada vai só para o artefato do run, que é descartável, e o
+# executável da prova embute a pública gerada aqui — o mesmo par que o artefato publica.
 #
 # **Um job, um artefato.** `manifest.json`, `manifest.json.sig` e `WYDLauncher.exe` saem juntos do
 # mesmo run, e o passo de conferência procura no executável os bytes da chave que assinou: separar
@@ -24,11 +29,11 @@ on:
       - "v*"
   workflow_dispatch:
     inputs:
-      # Prova de ponta a ponta do job: publica o par **descartável** no artefato para que a
-      # assinatura possa ser revalidada por terceiros. Só vale com `key_id` de prova (ver o passo
-      # de anexo); chave de produção nunca sai por aqui.
+      # Prova de ponta a ponta do job: gera o par **descartável** dentro do run e o anexa ao
+      # artefato, para que a assinatura possa ser revalidada por terceiros. O secret e a variable
+      # de produção não são lidos neste modo; nenhum insumo de teste precisa existir no repositório.
       chave_de_prova:
-        description: "Anexa o par descartavel launcher-prova ao artefato (NUNCA use com chave de producao)"
+        description: "Gera o par descartavel launcher-prova no run e o anexa ao artefato"
         type: boolean
         default: false
 
@@ -68,8 +73,6 @@ jobs:
     name: assinar o manifesto do patch
     runs-on: windows-latest
     timeout-minutes: 30
-    env:
-      WYD_MANIFEST_PUBLIC_KEY: ${{ vars.WYD_MANIFEST_PUBLIC_KEY }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -78,30 +81,65 @@ jobs:
         with:
           crate: wyd-launcher
 
-      - name: Construir o assinador e o executável do launcher
-        run: |
-          cargo build -p wyd-launcher --release --locked --bin wyd-manifest-sign
-          cargo build -p wyd-launcher-ui --release --locked
+      # O assinador vem antes da chave porque o `sign` é quem imprime a pública: na prova o par
+      # nasce no run, e o executável só pode ser compilado depois de a pública existir.
+      - name: Construir o assinador
+        run: cargo build -p wyd-launcher --release --locked --bin wyd-manifest-sign
 
-      # A guarda do secret é explícita: sem chave privada o job não pode assinar nada, e um
-      # `::error::` nomeia o que falta em vez de deixar o `sign` falhar depois da build inteira.
-      - name: Assinar o manifesto medido
-        id: assinatura
+      # Produção: a privada vem do secret e a pública da variable, como sempre. Prova: o par é
+      # gerado aqui, descartável por construção, e o secret **não é lido** — marcar o input nunca
+      # publica uma chave de produção. As duas guardas nomeiam o que falta em vez de deixar o
+      # `sign` falhar depois da build inteira.
+      - name: Resolver a chave que assina
         shell: bash
         env:
-          WYD_LAUNCHER_SIGNING_KEY: ${{ secrets.WYD_LAUNCHER_SIGNING_KEY }}
+          SEGREDO: ${{ secrets.WYD_LAUNCHER_SIGNING_KEY }}
+          PUBLICA: ${{ vars.WYD_MANIFEST_PUBLIC_KEY }}
         run: |
           set -euo pipefail
-          if [ -z "${WYD_LAUNCHER_SIGNING_KEY:-}" ]; then
+          if [ "${{ github.event.inputs.chave_de_prova }}" = "true" ]; then
+            if ! command -v openssl >/dev/null; then
+              echo "::error::openssl ausente no runner; sem ele o par de prova não pode ser gerado"
+              exit 1
+            fi
+            semente="$(openssl rand -hex 32 | tr -d '\r\n')"
+            if ! printf '%s' "$semente" | grep -Eq '^[0-9a-f]{64}$'; then
+              echo "::error::openssl não devolveu 32 bytes em hexadecimal; par de prova inválido"
+              exit 1
+            fi
+            # A semente fica mascarada nos logs; ela só é escrita no arquivo do artefato.
+            echo "::add-mask::$semente"
+            {
+              echo "PROVA=1"
+              echo "WYD_LAUNCHER_SIGNING_KEY=launcher-prova=$semente"
+            } >> "$GITHUB_ENV"
+            echo "par descartável gerado neste run (key_id=launcher-prova); o secret não foi lido"
+            exit 0
+          fi
+          if [ -z "${SEGREDO:-}" ]; then
             echo "::error::secret WYD_LAUNCHER_SIGNING_KEY ausente; sem assinatura o manifesto não pode ser publicado (LLCH-03)"
             exit 1
           fi
+          if [ -z "${PUBLICA:-}" ]; then
+            echo "::error::variable WYD_MANIFEST_PUBLIC_KEY ausente; o executável não embute chave sem ela"
+            exit 1
+          fi
+          echo "::add-mask::$SEGREDO"
+          {
+            echo "WYD_LAUNCHER_SIGNING_KEY=$SEGREDO"
+            echo "WYD_MANIFEST_PUBLIC_KEY=$PUBLICA"
+          } >> "$GITHUB_ENV"
+
+      - name: Assinar o manifesto medido
+        id: assinatura
+        shell: bash
+        run: |
+          set -euo pipefail
           saida="$(target/release/wyd-manifest-sign.exe sign \
             --manifest planejamento-1.0.0/wyd-launcher/docs/specs/patch-1.0.0.json \
             --out dist/manifesto)"
           printf '%s\n' "$saida"
-          # `public_key=<key_id>=<hex>`: é o valor que vai para a variable e o hexadecimal que o
-          # executável precisa ter embutido.
+          # `public_key=<key_id>=<hex>`: é o valor que o executável precisa ter embutido.
           key_id="$(printf '%s\n' "$saida" | sed -n 's/^key_id=//p')"
           par="$(printf '%s\n' "$saida" | sed -n 's/^public_key=//p')"
           if [ -z "$par" ]; then
@@ -114,13 +152,27 @@ jobs:
             # `key_id=hex` → hexadecimal puro, que é o procurado dentro do executável.
             echo "publica=${par#*=}"
           } >> "$GITHUB_OUTPUT"
+          # Na prova a pública só nasce aqui, e é ela que o executável embute: o build vem depois.
+          # Em produção a variable já escreveu o mesmo valor no ambiente, no passo anterior.
+          if [ -n "${PROVA:-}" ]; then
+            if [ "$key_id" != "launcher-prova" ]; then
+              echo "::error::o par gerado no run saiu com key_id $key_id, não launcher-prova"
+              exit 1
+            fi
+            echo "WYD_MANIFEST_PUBLIC_KEY=$par" >> "$GITHUB_ENV"
+          fi
 
-      - name: Conferir o par com a variable e a chave dentro do executável
+      # Depois da assinatura, e não antes: `option_env!("WYD_MANIFEST_PUBLIC_KEY")` embute em
+      # compile-time a pública que assinou, então o build tem de ver o mesmo par do manifesto.
+      - name: Construir o executável do launcher
+        run: cargo build -p wyd-launcher-ui --release --locked
+
+      - name: Conferir o par com a pública e a chave dentro do executável
         shell: bash
         run: |
           set -euo pipefail
           if [ -z "${WYD_MANIFEST_PUBLIC_KEY:-}" ]; then
-            echo "::error::variable WYD_MANIFEST_PUBLIC_KEY ausente; o executável não embute chave sem ela"
+            echo "::error::nenhuma chave pública no ambiente; o executável não embute chave sem ela"
             exit 1
           fi
           target/release/wyd-manifest-sign.exe verify --dir dist/manifesto
@@ -139,14 +191,12 @@ jobs:
           echo "chave que assinou embutida em $exe"
           cp "$exe" dist/manifesto/
 
-      # Duas travas para a chave privada nunca vazar por acidente: só em `workflow_dispatch` com o
-      # input explícito, e só quando o `key_id` é o do par de prova. Uma chave de produção é
-      # recusada aqui, mesmo que alguém marque o input.
+      # Duas travas: só em `workflow_dispatch` com o input explícito, e só quando o `key_id` é o do
+      # par de prova. Como a chave é gerada neste run, não há segredo de produção em jogo; a trava
+      # do `key_id` segue barrando qualquer troca futura que traga outra chave para este arquivo.
       - name: Anexar o par descartável à evidência
         if: github.event_name == 'workflow_dispatch' && github.event.inputs.chave_de_prova == 'true'
         shell: bash
-        env:
-          WYD_LAUNCHER_SIGNING_KEY: ${{ secrets.WYD_LAUNCHER_SIGNING_KEY }}
         run: |
           set -euo pipefail
           if [ "${{ steps.assinatura.outputs.key_id }}" != "launcher-prova" ]; then
@@ -155,12 +205,12 @@ jobs:
           fi
           {
             echo "# PAR DE CHAVES DESCARTÁVEL — NÃO É PRODUÇÃO"
-            echo "# Prova do job manifesto-assinado; descartado depois do run."
+            echo "# Gerado dentro do run de prova (${{ github.run_id }}); a privada nunca veio de secret."
             echo "# Revalidar: WYD_MANIFEST_PUBLIC_KEY abaixo + wyd-manifest-sign verify --dir <pasta>."
-            echo "WYD_LAUNCHER_SIGNING_KEY=$(printf '%s' "${WYD_LAUNCHER_SIGNING_KEY}" | tr -d '\r\n')"
+            echo "WYD_LAUNCHER_SIGNING_KEY=$(printf '%s' "${WYD_LAUNCHER_SIGNING_KEY:?par de prova ausente no ambiente}" | tr -d '\r\n')"
             echo "WYD_MANIFEST_PUBLIC_KEY=${{ steps.assinatura.outputs.par }}"
           } > dist/manifesto/chave-de-prova.txt
-          echo "par de prova anexado (key_id=launcher-prova)"
+          echo "par de prova anexado (key_id=launcher-prova, gerado no run)"
 
       - name: Publicar o par e o executável num artefato só
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
