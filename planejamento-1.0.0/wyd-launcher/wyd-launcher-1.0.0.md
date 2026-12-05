@@ -80,7 +80,7 @@ encontrou três comportamentos do original (aceite de termos, bloqueio com o cli
 | Janela e página inicial | `crates/wyd-launcher-ui` | `cargo build -p wyd-launcher-ui --release` no job `launcher /` |
 | Executável no CI | job `launcher /` em `ci.yml` | artefato `wyd-launcher-windows` (`WYDLauncher.exe`) |
 | Remoção do assinador | crate `wyd-ops-signer` **removido em 2026-12-04** (pasta apagada) | `find crates -name 'wyd-ops-signer'` vazio |
-| Assinador do release | `crates/wyd-launcher/src/bin/wyd-manifest-sign.rs` e o job `manifesto-assinado` | `cargo test -p wyd-launcher --test assinador`; `sign`/`pubkey`/`verify` cobertos |
+| Assinador do release | `crates/wyd-launcher/src/bin/wyd-manifest-sign.rs` e o job `manifesto-assinado` | `cargo test -p wyd-launcher --test assinador`; `sign`/`verify` cobertos (o `pubkey` foi cortado em 2026-12-05: `sign` já imprime `public_key=`) |
 
 ### 5.1.1 Atualização (2026-12-05)
 
