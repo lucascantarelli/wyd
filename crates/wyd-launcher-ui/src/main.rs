@@ -2,12 +2,14 @@
 //!
 //! A janela não tem regra própria: ela lê o estado pela biblioteca
 //! (`wyd_launcher::config_jogo`, `verify`, `jogo`), mostra a página estática de
-//! `web/index.html` e devolve três comandos finos:
+//! `web/index.html` e devolve quatro comandos finos:
 //!
 //! - `estado` — pasta do jogo, executável, configuração efetiva, tabela de modos de
 //!   vídeo e o resultado da conferência do manifesto;
 //! - `salvar` — aplica resolução, som, música, brilho, janela e DXT no
 //!   `Config.bin` do cliente (atômico, com `.bak`);
+//! - `atualizar` — baixa os arquivos declarados no manifesto confiável e aplica o patch
+//!   com rollback (`http::FonteHttp` + `patch::aplicar`), relatando progresso à página;
 //! - `jogar` — recusa se o manifesto local divergir e, se estiver tudo certo, abre o
 //!   `WYD.exe` com a pasta do jogo como diretório de trabalho.
 //!
@@ -27,7 +29,8 @@
 use std::path::{Path, PathBuf};
 
 use serde::{Deserialize, Serialize};
-use wyd_launcher::{config_jogo, jogo, manifest, signature, verify};
+use tauri::{Emitter, Manager};
+use wyd_launcher::{config_jogo, http, jogo, manifest, patch, signature, verify};
 
 /// Estado resolvido no boot: a pasta do jogo e o nome do executável.
 struct Estado {
@@ -137,43 +140,49 @@ fn registrar_log(dir: &Path, mensagem: &str) {
     }
 }
 
-/// Confere o `manifest.json` da pasta (formato ADR-LCH-0001), quando existe.
+/// Manifesto local já passado pela confiança do launcher.
+///
+/// É o mesmo julgamento para o selo de integridade e para o botão Atualizar: manifesto cuja
+/// assinatura reprova não serve nem para conferir hash nem para baixar patch.
+enum ManifestoLocal {
+    /// Ausente (ou só o `manifest.txt` legado): nada a conferir nem a atualizar.
+    Ausente(String),
+    /// Presente e recusado na forma ou na assinatura.
+    Invalido(String),
+    /// Presente e confiável; `assinado` diz se havia chave embutida e `.sig` conferido.
+    Confiavel {
+        manifesto: manifest::Manifest,
+        assinado: bool,
+    },
+}
+
+/// Lê o `manifest.json`, valida a forma e confere a assinatura (se houver chave embutida).
 ///
 /// Contrato (fail-open controlado, documentado aqui):
-/// - manifesto ausente → "ausente": cliente recém-instalado não tem patch publicado,
+/// - manifesto ausente → `Ausente`: cliente recém-instalado não tem patch publicado,
 ///   jogar é permitido.
 /// - `manifest.json` presente e válido em forma → confere assinatura (se houver
-///   chave embutida) e hashes. Assinatura presente e inválida reprova (fail-closed,
-///   porque um manifesto com assinatura ruim é suspeito). Assinatura ausente não
-///   reprova: cai em "não assinado" (apenas hashes), o que permite desenvolvimento
-///   e clientes sem release assinada.
-/// - `manifest.txt` legado (não-JSON do launcher) → "ausente" com aviso.
-fn integridade(dir: &Path) -> IntegridadeDto {
+///   chave embutida) e devolve `Confiavel`. Assinatura presente e inválida reprova
+///   (fail-closed, porque um manifesto com assinatura ruim é suspeito). Assinatura
+///   ausente não reprova: cai em "não assinado" (apenas hashes), o que permite
+///   desenvolvimento e clientes sem release assinada.
+/// - `manifest.txt` legado (não-JSON do launcher) → `Ausente` com aviso.
+fn ler_manifesto(dir: &Path) -> ManifestoLocal {
     let caminho_json = dir.join("manifest.json");
     let texto_json = match std::fs::read_to_string(&caminho_json) {
         Ok(t) => t,
         Err(e) if e.kind() == std::io::ErrorKind::NotFound => {
             if dir.join("manifest.txt").exists() {
-                return IntegridadeDto {
-                    estado: "ausente".to_string(),
-                    detalhe: "manifesto em formato legado (sem conferência): manifest.txt presente"
+                return ManifestoLocal::Ausente(
+                    "manifesto em formato legado (sem conferência): manifest.txt presente"
                         .to_string(),
-                    arquivos: 0,
-                };
+                );
             }
-            return IntegridadeDto {
-                estado: "ausente".to_string(),
-                detalhe: "sem manifesto local: nada a conferir".to_string(),
-                arquivos: 0,
-            };
+            return ManifestoLocal::Ausente("sem manifesto local: nada a conferir".to_string());
         }
         Err(e) => {
             registrar_log(dir, &format!("integridade: manifesto ilegível: {e}"));
-            return IntegridadeDto {
-                estado: "invalido".to_string(),
-                detalhe: format!("manifesto ilegível: {e}"),
-                arquivos: 0,
-            };
+            return ManifestoLocal::Invalido(format!("manifesto ilegível: {e}"));
         }
     };
 
@@ -181,11 +190,7 @@ fn integridade(dir: &Path) -> IntegridadeDto {
         Ok(m) => m,
         Err(e) => {
             registrar_log(dir, &format!("integridade: manifesto inválido: {e}"));
-            return IntegridadeDto {
-                estado: "invalido".to_string(),
-                detalhe: format!("manifesto inválido: {e}"),
-                arquivos: 0,
-            };
+            return ManifestoLocal::Invalido(format!("manifesto inválido: {e}"));
         }
     };
 
@@ -198,11 +203,7 @@ fn integridade(dir: &Path) -> IntegridadeDto {
             Err(e) if e.kind() == std::io::ErrorKind::NotFound => (false, String::new()),
             Err(e) => {
                 registrar_log(dir, &format!("integridade: assinatura ilegível: {e}"));
-                return IntegridadeDto {
-                    estado: "invalido".to_string(),
-                    detalhe: format!("assinatura ilegível: {e}"),
-                    arquivos: 0,
-                };
+                return ManifestoLocal::Invalido(format!("assinatura ilegível: {e}"));
             }
         };
         if sig_presente {
@@ -213,17 +214,45 @@ fn integridade(dir: &Path) -> IntegridadeDto {
                 .unwrap_or_else(|| "default".to_string());
             if let Err(e) = store.verify(&key_id, &texto_json, &sig_texto) {
                 registrar_log(dir, &format!("integridade: assinatura inválida: {e}"));
-                return IntegridadeDto {
-                    estado: "invalido".to_string(),
-                    detalhe: format!("assinatura inválida: {e}"),
-                    arquivos: 0,
-                };
+                return ManifestoLocal::Invalido(format!("assinatura inválida: {e}"));
             }
         } else {
             // Assinatura ausente não bloqueia (fail-open): registra e segue para hashes.
             registrar_log(dir, "integridade: manifest.json sem .sig (não assinado)");
         }
     }
+
+    ManifestoLocal::Confiavel {
+        manifesto,
+        assinado,
+    }
+}
+
+/// Confere o `manifest.json` da pasta (formato ADR-LCH-0001) contra os arquivos no disco.
+///
+/// Divergência é resultado (`divergente`), não erro: o jogador vê o que falta e o botão
+/// Atualizar usa o mesmo manifesto confiável para baixar o patch.
+fn integridade(dir: &Path) -> IntegridadeDto {
+    let (manifesto, assinado) = match ler_manifesto(dir) {
+        ManifestoLocal::Ausente(detalhe) => {
+            return IntegridadeDto {
+                estado: "ausente".to_string(),
+                detalhe,
+                arquivos: 0,
+            };
+        }
+        ManifestoLocal::Invalido(detalhe) => {
+            return IntegridadeDto {
+                estado: "invalido".to_string(),
+                detalhe,
+                arquivos: 0,
+            };
+        }
+        ManifestoLocal::Confiavel {
+            manifesto,
+            assinado,
+        } => (manifesto, assinado),
+    };
 
     match verify::verify(&manifesto, dir) {
         Ok(relatorio) if relatorio.is_ok() => {
@@ -392,6 +421,106 @@ fn jogar(estado: tauri::State<'_, std::sync::Mutex<Estado>>) -> Result<String, S
     }
 }
 
+/// Progresso do download enviado à página pelo evento `patch-progresso`.
+#[derive(Serialize, Clone)]
+struct ProgressoDto {
+    indice: usize,
+    total: usize,
+    arquivo: String,
+    recebidos: u64,
+    bytes: u64,
+}
+
+/// Baixa os arquivos do manifesto confiável e aplica o patch (`RF-LCH-003`).
+///
+/// Comando `async` de propósito: o download leva segundos, e comando síncrono no Tauri roda na
+/// thread principal — a janela congelaria e os próprios eventos de progresso ficariam presos na
+/// fila. O trabalho vai para `spawn_blocking`; a página continua desenhando enquanto baixa.
+#[tauri::command]
+async fn atualizar(app: tauri::AppHandle) -> Result<String, String> {
+    let janela = app.clone();
+    match tauri::async_runtime::spawn_blocking(move || atualizar_em(&janela)).await {
+        Ok(resultado) => resultado,
+        Err(erro) => Err(format!("atualização interrompida: {erro}")),
+    }
+}
+
+/// O trabalho do Atualizar, fora da thread principal.
+///
+/// A confiança é a mesma do selo de integridade (forma do manifesto + assinatura). O download e
+/// a escrita ficam no núcleo: `http::FonteHttp` entrega os bytes e `patch::aplicar` confere
+/// tamanho e `sha256` de todos os arquivos **antes** de escrever, desfazendo o que já aplicou se
+/// uma escrita falhar no meio (`.wyd-bak`). Manifesto com assinatura reprovada não atualiza.
+fn atualizar_em(app: &tauri::AppHandle) -> Result<String, String> {
+    let dir = {
+        let estado = app.state::<std::sync::Mutex<Estado>>();
+        let e = estado.lock().unwrap();
+        e.dir.clone()
+    };
+    let (manifesto, assinado) = match ler_manifesto(&dir) {
+        ManifestoLocal::Confiavel {
+            manifesto,
+            assinado,
+        } => (manifesto, assinado),
+        ManifestoLocal::Ausente(detalhe) => {
+            return Err(format!("sem manifesto para atualizar: {detalhe}"));
+        }
+        ManifestoLocal::Invalido(detalhe) => {
+            return Err(format!("manifesto reprovado: {detalhe}"));
+        }
+    };
+    let total = manifesto.files.len();
+    registrar_log(
+        &dir,
+        &format!(
+            "atualizar: {} arquivo(s) declarados ({})",
+            total,
+            if assinado {
+                "assinado"
+            } else {
+                "não assinado"
+            }
+        ),
+    );
+
+    let janela = app.clone();
+    let mut fonte = http::FonteHttp::new(total)
+        .map_err(|erro| {
+            registrar_log(&dir, &format!("atualizar: {erro}"));
+            erro.to_string()
+        })?
+        .com_progresso(move |progresso| {
+            // A página pode estar fechando; falha de emissão não interrompe o patch.
+            let _ = janela.emit(
+                "patch-progresso",
+                ProgressoDto {
+                    indice: progresso.indice,
+                    total: progresso.total,
+                    arquivo: progresso.path,
+                    recebidos: progresso.recebidos,
+                    bytes: progresso.bytes,
+                },
+            );
+        });
+
+    let aplicado = patch::aplicar(&manifesto, &mut fonte, &dir).map_err(|erro| {
+        registrar_log(&dir, &format!("atualizar: {erro}"));
+        erro.to_string()
+    })?;
+    registrar_log(
+        &dir,
+        &format!(
+            "atualizar: {} arquivo(s) aplicado(s)",
+            aplicado.caminhos.len()
+        ),
+    );
+    Ok(format!(
+        "patch aplicado: {} arquivo(s) — {}",
+        aplicado.caminhos.len(),
+        aplicado.caminhos.join(", ")
+    ))
+}
+
 #[tauri::command]
 fn escolher_pasta(
     app: tauri::AppHandle,
@@ -485,6 +614,7 @@ fn main() {
         .invoke_handler(tauri::generate_handler![
             estado,
             salvar,
+            atualizar,
             jogar,
             escolher_pasta
         ])
@@ -591,6 +721,36 @@ mod tests {
         .expect("manifesto");
         let conferencia = integridade(&dir);
         assert_eq!(conferencia.estado, "divergente");
+        fs::remove_dir_all(&dir).ok();
+    }
+
+    #[test]
+    fn manifesto_valido_vira_confiavel_para_atualizar() {
+        // O botão Atualizar depende deste contrato: só manifesto aprovado na forma (e, quando
+        // há chave embutida, na assinatura) chega ao `patch::aplicar`.
+        let dir = tmpdir("manifesto-confiavel");
+        let bytes = b"conteudo";
+        fs::write(dir.join("tabela.bin"), bytes).expect("arquivo");
+        let json = format!(
+            r#"{{"schema":1,"channel":"stable","version":"1.0.0","client_build":"0000000000000000000000000000000000000000000000000000000000000000","min_version":"0.9.0","files":[{{"path":"tabela.bin","size":{},"sha256":"{}","url":"https://exemplo.invalid/tabela.bin"}}]}}"#,
+            bytes.len(),
+            wyd_launcher::sha256_hex(bytes)
+        );
+        fs::write(dir.join("manifest.json"), &json).expect("manifesto");
+
+        match ler_manifesto(&dir) {
+            ManifestoLocal::Confiavel {
+                manifesto,
+                assinado,
+            } => {
+                assert!(!assinado, "build dev não embute chave pública");
+                assert_eq!(manifesto.files.len(), 1);
+                assert_eq!(manifesto.files[0].path, "tabela.bin");
+                assert!(manifesto.files[0].url.is_some(), "o patch precisa da url");
+            }
+            _ => panic!("manifesto válido deveria ser confiável"),
+        }
+        assert_eq!(integridade(&dir).estado, "ok");
         fs::remove_dir_all(&dir).ok();
     }
 

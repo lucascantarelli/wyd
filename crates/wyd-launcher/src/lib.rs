@@ -20,6 +20,7 @@
 
 pub mod canon;
 pub mod config_jogo;
+pub mod http;
 pub mod jogo;
 pub mod manifest;
 pub mod patch;
@@ -30,6 +31,7 @@ pub mod wyt;
 
 pub use canon::{canonicalize, canonicalize_str, CanonError};
 pub use config_jogo::{ConfigJogo, Gravacao, ModoVideo};
+pub use http::{FonteHttp, HttpError, Progresso as ProgressoDownload};
 pub use jogo::{Aberto, JogoError, Plano};
 pub use manifest::{FileEntry, Manifest, ManifestError};
 pub use patch::{aplicar, Aplicado, Fonte, FonteDeDiretorio, PatchError};

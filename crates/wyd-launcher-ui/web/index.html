@@ -98,6 +98,9 @@
   #status.erro { color: var(--erro); }
 
   .integridade { display: flex; gap: 8px; flex-wrap: wrap; margin-top: 10px; font-size: 12px; }
+  .atualizacao { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; margin-top: 12px; }
+  .atualizacao progress { flex: 1; min-width: 160px; height: 8px; accent-color: var(--ouro); }
+  .atualizacao .pasta { flex-basis: 100%; }
   .etiqueta { border-radius: 999px; padding: 3px 10px; border: 1px solid var(--linha); color: var(--fraco); }
   .etiqueta.ok { color: var(--ok); border-color: rgba(76, 175, 125, .45); }
   .etiqueta.erro { color: var(--erro); border-color: rgba(217, 83, 79, .45); }
@@ -125,6 +128,11 @@
       configuração que você escolher.
     </p>
     <div class="integridade" id="integridade"></div>
+    <div class="atualizacao">
+      <button class="salvar" id="atualizar" type="button">Atualizar</button>
+      <progress id="progresso" max="1" value="0" hidden></progress>
+      <span class="pasta" id="progresso-texto"></span>
+    </div>
     <div class="linha-jogar">
       <button class="jogar" id="jogar" type="button">JOGAR</button>
     </div>
@@ -328,6 +336,44 @@
     }
   }
 
+  function mostrarProgresso(ativo) {
+    $("progresso").hidden = !ativo;
+    if (!ativo) {
+      $("progresso").value = 0;
+      $("progresso-texto").textContent = "";
+    }
+  }
+
+  function pintarProgresso(p) {
+    const barra = $("progresso");
+    barra.max = Math.max(p.total, 1);
+    // A barra conta arquivos concluídos; o texto mostra os bytes do arquivo atual.
+    barra.value = Math.max(p.indice - 1, 0);
+    $("progresso-texto").textContent =
+      p.arquivo + " (" + p.indice + "/" + p.total + ") — " +
+      p.recebidos + " de " + p.bytes + " bytes";
+  }
+
+  async function atualizar() {
+    if (!IPC) {
+      mensagem("o download do patch só acontece dentro do aplicativo", "erro");
+      return;
+    }
+    $("atualizar").disabled = true;
+    $("jogar").disabled = true;
+    mostrarProgresso(true);
+    mensagem("baixando e aplicando o patch…");
+    try {
+      mensagem(await IPC("atualizar"), "ok");
+    } catch (erro) {
+      mensagem("falha ao atualizar: " + erro, "erro");
+    } finally {
+      $("atualizar").disabled = false;
+      mostrarProgresso(false);
+      await carregar();
+    }
+  }
+
   $("modo").addEventListener("change", () => {
     const escolhido = (estadoAtual && estadoAtual.modos || []).find(
       (m) => String(m.indice) === $("modo").value
@@ -341,6 +387,10 @@
   );
   $("salvar").addEventListener("click", salvar);
   $("jogar").addEventListener("click", jogar);
+  $("atualizar").addEventListener("click", atualizar);
+  if (IPC && window.__TAURI__.event) {
+    window.__TAURI__.event.listen("patch-progresso", (evento) => pintarProgresso(evento.payload));
+  }
   $("escolher-pasta").addEventListener("click", async () => {
     if (!IPC) { mensagem("indisponível fora do aplicativo", "erro"); return; }
     try {
