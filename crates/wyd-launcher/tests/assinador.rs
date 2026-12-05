@@ -129,9 +129,9 @@ fn sign_imprime_a_publica_e_nao_ha_modo_pubkey() {
     let resultado = assinar(&entrada, &saida);
     assert!(resultado.status.success());
     let stdout = String::from_utf8_lossy(&resultado.stdout);
-    // A pública sai do próprio `sign` — é o valor que vai para `WYD_MANIFEST_PUBLIC_KEY`.
+    // A pública sai do próprio `sign` no formato que a variable usa: `key_id=hex`.
     assert!(
-        stdout.contains(&format!("public_key={}", publica())),
+        stdout.contains(&format!("public_key={KEY_ID}={}", publica())),
         "stdout: {stdout}"
     );
     assert_eq!(

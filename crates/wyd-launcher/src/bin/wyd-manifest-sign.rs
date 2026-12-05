@@ -131,8 +131,10 @@ fn assinar(args: &[String]) -> Result<(), String> {
     std::fs::write(&sig, &assinatura).map_err(|erro| format!("{}: {erro}", sig.display()))?;
 
     println!("key_id={key_id}");
+    // `key_id=hex`: é exatamente o valor que vai para `WYD_MANIFEST_PUBLIC_KEY`, e a release
+    // compara o hexadecimal com o que o executável embute.
     println!(
-        "public_key={}",
+        "public_key={key_id}={}",
         hexadecimal(chave.verifying_key().as_bytes())
     );
     println!("manifest={}", manifesto.display());

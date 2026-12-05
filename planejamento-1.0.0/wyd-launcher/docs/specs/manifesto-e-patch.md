@@ -101,9 +101,13 @@ RFC 8785 para divergir — foi por duplicar isso que o crate `crates/wyd-ops-sig
 | `cargo run -p wyd-launcher --bin wyd-manifest-sign -- verify --dir <dir>` | `WYD_MANIFEST_PUBLIC_KEY` | confere o par com a chave que o executável embute |
 
 `sign` valida a forma com `Manifest::from_json` **antes** de assinar: manifesto que o launcher
-recusaria não vira release. O job `manifesto-assinado` do `.github/workflows/release.yml` roda os três
-passos — assina, confere contra a variable e publica o par (artefato em `workflow_dispatch`, anexo ao
-GitHub Release em tag).
+recusaria não vira release. O job `manifesto-assinado` do `.github/workflows/release.yml` roda em
+`windows-latest` e faz tudo num job só: constrói o assinador e o `WYDLauncher.exe`, assina, confere o
+par contra a variable, procura **no executável** os bytes da chave que assinou e publica um artefato
+único, `manifesto-e-launcher`, com `manifest.json`, `manifest.json.sig` e `WYDLauncher.exe` — em tag
+os três vão também para o GitHub Release. Job único de propósito: separar permitiria publicar par e
+executável que não se conhecem, e o passo da chave dentro do `.exe` é o que prova que o manifesto
+publicado é conferido pelo executável publicado.
 
 **Formatos.** `WYD_LAUNCHER_SIGNING_KEY` (secret) e `WYD_MANIFEST_PUBLIC_KEY` (variable, material
 público) usam `key_id=hex`; sem `key_id` a chave vale como `default`. A pública aceita **lista**
