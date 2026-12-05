@@ -11,6 +11,12 @@
 //! - `jogar` — recusa se o manifesto local divergir e, se estiver tudo certo, abre o
 //!   `WYD.exe` com a pasta do jogo como diretório de trabalho.
 //!
+//! No binário release o launcher sobe **elevado** (`launcher.manifest`): o cliente declara
+//! `requireAdministrator`, e um `CreateProcess` a partir de processo não elevado devolve
+//! `ERROR_ELEVATION_REQUIRED` (740). Não há trava de instância única: o jogo permite
+//! cinco contas da mesma pessoa online ao mesmo tempo, então abrir vários clientes é
+//! comportamento esperado, não erro.
+//!
 //! Modos de linha de comando (também usados pelo CI, que não abre janela):
 //! - `--dir <pasta>`: pasta do jogo (padrão: a pasta deste executável);
 //! - `--exe <nome>`: executável dentro da pasta (padrão `WYD.exe`);
@@ -21,7 +27,7 @@
 use std::path::{Path, PathBuf};
 
 use serde::{Deserialize, Serialize};
-use wyd_launcher::{config_jogo, jogo, manifest, verify};
+use wyd_launcher::{config_jogo, jogo, manifest, signature, verify};
 
 /// Estado resolvido no boot: a pasta do jogo e o nome do executável.
 struct Estado {
@@ -235,12 +241,24 @@ fn jogar(estado: tauri::State<'_, Estado>) -> Result<String, String> {
             conferencia.detalhe
         ));
     }
-    let aberto = jogo::iniciar(&estado.dir, &estado.exe, &[]).map_err(|e| e.to_string())?;
-    Ok(format!(
-        "cliente iniciado (PID {}) em {}",
-        aberto.pid,
-        aberto.dir.display()
-    ))
+    // Sem trava de instância: cada clique abre um cliente novo, porque o jogo aceita
+    // várias contas da mesma pessoa online (o banco limita a cinco, não a uma).
+    match jogo::iniciar(&estado.dir, &estado.exe, &[]) {
+        Ok(aberto) => Ok(format!(
+            "cliente iniciado (PID {}) em {}",
+            aberto.pid,
+            aberto.dir.display()
+        )),
+        // Se o launcher rodar sem elevação (atalho com "executar como administrador"
+        // desligado), o Windows recusa a criação do processo com 740; sem esta tradução
+        // o jogador só vê um código de erro do sistema.
+        Err(jogo::JogoError::Io(e)) if e.raw_os_error() == Some(740) => Err(
+            "o cliente exige elevação (UAC) e o launcher não está elevado; \
+             feche e abra o launcher como administrador"
+                .to_string(),
+        ),
+        Err(e) => Err(e.to_string()),
+    }
 }
 
 fn arg_valor(args: &[String], nome: &str) -> Option<String> {
