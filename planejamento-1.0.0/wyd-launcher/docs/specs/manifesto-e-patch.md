@@ -193,26 +193,30 @@ Divergência é **resultado**, não erro de execução: o launcher recusa o patc
 | assinatura válida, inválida e chave errada | `crates/wyd-launcher/tests/assinatura.rs` | verde (7 testes) |
 | ciclo completo: assinatura de teste → `TrustStore` do launcher | `crates/wyd-launcher/tests/ciclo-assinatura.rs` | verde (4 testes) |
 | schema publicado, validado contra a fixture e contra o manifesto medido | `docs/specs/manifest.schema.json` + `crates/wyd-launcher/tests/schema.rs` | verde (9 testes) |
-| release assina e publica manifesto + `.sig` | job `manifesto-assinado` em `.github/workflows/release.yml` | **implementado em 2026-12-05 (PR #378), nunca executado:** `release.yml` só tem runs de 2026-11-13, anteriores ao job (`V`, `gh run list --workflow=release.yml`), e faltam os dois insumos — a variable `WYD_MANIFEST_PUBLIC_KEY` e o secret `WYD_LAUNCHER_SIGNING_KEY` não existem no repositório (`V`, `gh variable list` e `gh secret list`, 2026-12-05) |
+| release assina e publica manifesto + `.sig` | job `manifesto-assinado` em `.github/workflows/release.yml` | **executado em 2026-12-05, run [`47534976855`](https://github.com/lucascantarelli/wyd/actions/runs/47534976855) (`workflow_dispatch` em `develop`, `3bbfd389`): success.** Artefato `manifesto-e-launcher` com `manifest.json` (556 B, `"key_id":"launcher-prova"`), `manifest.json.sig` (128 hex minúsculos) e `WYDLauncher.exe` (13 957 632 B, com os bytes da chave que assinou embutidos — passo 6 do job). A chave do par era **descartável**: o secret e a variable foram removidos depois da prova (`gh secret list` e `gh variable list`, 2026-12-05), então a primeira release real exige que o dono provisione a própria chave |
 | assinatura reprovada antes de qualquer escrita | teste de ordem | **falta** (depende do passo 6, aplicar patch) |
 
-**O que a primeira execução do job vai provar** (`P`; ele dispara em tag `v*` ou `workflow_dispatch`):
+**O que o run de prova provou** (`V`, 2026-12-05, run `47534976855`):
 
-1. que os dois insumos existem no repositório — o job reprova com `::error::` antes de assinar se o
-   secret `WYD_LAUNCHER_SIGNING_KEY` faltar, e antes de verificar se a variable
-   `WYD_MANIFEST_PUBLIC_KEY` faltar;
-2. que `wyd-manifest-sign` assina o manifesto medido e grava o `.sig` em hex minúsculo com a chave de
-   release — os testes de `assinatura.rs` e `ciclo-assinatura.rs` provam o mesmo caminho com chave de
-   teste, não com a chave privada de release;
-3. que o `verify` do mesmo binário aprova o par contra a **mesma** chave pública que o
-   `WYDLauncher.exe` embute no job `launcher /` do `ci.yml`, provando que assinante e verificador não
-   divergem na canonização;
-4. que, em tag, o par `manifest.json` + `manifest.json.sig` é anexado ao GitHub Release e sai por
-   `gh release download` — o canal de onde o launcher lê o manifesto; em `workflow_dispatch` fica só
-   como artefato do run.
+1. **os dois insumos chegam ao job** — com o secret e a variable definidos, o `sign` assinou e o
+   `verify` aprovou contra a variable, sem tocar no ramo `::error::`;
+2. **o assinador grava o formato que o verificador lê** — `.sig` de 128 hex minúsculos sobre o
+   manifesto canônico, com `key_id` no documento;
+3. **o executável publicado confere o manifesto publicado** — o job procura no `WYDLauncher.exe` os
+   bytes da chave que assinou e reprova se faltarem; no run a chave `launcher-prova` estava no
+   binário, então assinante, verificador e executável falam da mesma chave;
+4. **o par e o executável saem do mesmo run, no mesmo artefato** — `manifesto-e-launcher` com os três
+   arquivos.
 
-Até essa execução existir, o estado honesto é o de §6: **nenhum manifesto assinado foi publicado**, e
-a linha acima mede implementação, não operação.
+**O que o run de prova não provou:** o passo `Anexar ao release` ficou `skipped`, porque
+`workflow_dispatch` não tem tag; anexar ao GitHub Release em tag (`gh release create/upload` com os três
+arquivos) continua sem execução — é o que a primeira tag real exercita. E a chave usada era descartável:
+**nenhum manifesto assinado foi publicado**, como §6 diz. Para provisionar a chave de produção:
+
+```bash
+gh secret set WYD_LAUNCHER_SIGNING_KEY < arquivo-com-key_id=hex   # semente de 32 bytes
+gh variable set WYD_MANIFEST_PUBLIC_KEY --body "key_id=hex"       # a pública, que o exe embute
+```
 
 `LLCH-01` e `LLCH-03` seguem fechadas **como decisão** e implementadas nos dois lados — schema,
 canonização, verificação, assinador e passo de release. Fica aberto **apenas** o teste de ordem
