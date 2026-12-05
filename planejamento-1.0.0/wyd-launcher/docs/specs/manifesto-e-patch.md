@@ -208,10 +208,28 @@ Divergência é **resultado**, não erro de execução: o launcher recusa o patc
 4. **o par e o executável saem do mesmo run, no mesmo artefato** — `manifesto-e-launcher` com os três
    arquivos.
 
-**O que o run de prova não provou:** o passo `Anexar ao release` ficou `skipped`, porque
-`workflow_dispatch` não tem tag; anexar ao GitHub Release em tag (`gh release create/upload` com os três
-arquivos) continua sem execução — é o que a primeira tag real exercita. E a chave usada era descartável:
-**nenhum manifesto assinado foi publicado**, como §6 diz. Para provisionar a chave de produção:
+**O run que provou a tag** (`V`, 2026-12-05, run [`47538642251`](https://github.com/lucascantarelli/wyd/actions/runs/47538642251), disparado
+com `gh workflow run release.yml --ref v0.0.0-rc.1 -f chave_de_prova=true`): **todos os passos do job
+executaram, nenhum `skipped`** — inclusive `Anexar ao release` (success) e o novo `Anexar o par
+descartável à evidência` (success). O release `v0.0.0-rc.1` recebeu `manifest.json` (556 B),
+`manifest.json.sig` (128 hex) e `WYDLauncher.exe` (13 957 632 B), **byte a byte iguais** aos do artefato
+`manifesto-e-launcher` (4 889 079 B), que levou também `chave-de-prova.txt` (408 B) com o par
+**descartável e marcado como não-produção** (`key_id=launcher-prova`). A assinatura foi revalidada a
+partir dos arquivos baixados, sem tocar no secret:
+
+```text
+$ wyd-manifest-sign verify --dir <artefato>
+assinatura confere: key_id=launcher-prova, 1 chave(s) confiada(s), 556 byte(s) de manifesto
+$ WYD_LAUNCHER_SIGNING_KEY=<privada do arquivo> wyd-manifest-sign sign --manifest manifest.json --out re
+public_key=launcher-prova=18afc0463ea96e56c9825e38e300f5f37e311369e626e57c468fe473a1141fa9
+$ cmp <artefato>/manifest.json.sig re/manifest.json.sig   # idênticas (Ed25519 é determinístico)
+$ grep -a 18afc046…fa9 WYDLauncher.exe                   # 1 ocorrência
+```
+
+Depois da prova, a tag e o release descartáveis foram apagados (`gh release delete --cleanup-tag`), e o
+secret e a variable removidos: tags e releases voltaram a `client-7662-r1` e `v0.1.0` (Latest), e
+`gh secret list`/`gh variable list` ao estado anterior. A chave usada era descartável: **nenhum manifesto
+assinado foi publicado**, como §6 diz. Para provisionar a chave de produção:
 
 ```bash
 gh secret set WYD_LAUNCHER_SIGNING_KEY < arquivo-com-key_id=hex   # semente de 32 bytes
