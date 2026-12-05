@@ -9,6 +9,10 @@ ignore = []
 
 [licenses]
 # Lista permissiva mínima; licença fora dela derruba o job.
+#
+# `MPL-2.0` **não** mora aqui: ela é copyleft de arquivo, não permissiva, e só entra por
+# nome de crate nas exceções abaixo. Lista global aprovaria qualquer crate MPL-2.0 em
+# qualquer membro (inclusive servidor e banco), que é o que a política não quer.
 allow = [
     "MIT",
     "Apache-2.0",
@@ -23,14 +27,10 @@ allow = [
     # Dados de raiz de CA do `webpki-roots` (usado pelo rustls do sqlx): licença permissiva
     # sobre o bundle de certificados, não sobre código do projeto.
     "CDLA-Permissive-2.0",
-    # Crates do Servo que o Tauri usa (`cssparser`, `selectors`, `servo_arc`): copyleft fraco,
-    # no nível do arquivo, compatível com GPL-2.0-or-later pela licença secundária da MPL 2.0.
-    # Entrou com a janela `wyd-launcher-ui` em 2026-12-04; revisar se o Tauri trocar de motor.
-    "MPL-2.0",
 ]
 confidence-threshold = 0.8
 
-# Os crates do projeto são GPL-2.0; a exceção vale só para eles, não para dependências.
+# Os crates do projeto são GPL-2.0-only; a exceção vale só para eles, não para dependências.
 exceptions = [
     { allow = ["GPL-2.0-only"], crate = "wyd-db" },
     { allow = ["GPL-2.0-only"], crate = "wyd-launcher" },
@@ -44,6 +44,25 @@ exceptions = [
     { allow = ["GPL-2.0-only"], crate = "wyd-bots" },
     # CLI de captura: membro do workspace, fora de `crates/`.
     { allow = ["GPL-2.0-only"], crate = "wyd-captura" },
+
+    # --- MPL-2.0: cinco crates, medidos no `Cargo.lock` em 2026-12-05 ---
+    #
+    # Copyleft no nível do arquivo, compatível com GPLv2 pela licença secundária da MPL 2.0
+    # (§3.3), sem relicenciar o projeto e sem linking exception. Aprovação por nome de
+    # propósito: crate MPL-2.0 novo **reprova** o check e exige linha + motivo aqui.
+    #
+    # Gatilho de revisão: bump de `tauri-utils` (parser HTML/CSP da janela) ou de
+    # `tauri-build`, não troca de motor — no Windows o Tauri usa WebView2, não Servo.
+    # (`servo_arc`, que o comentário anterior citava, é `MIT OR Apache-2.0` e por isso não
+    # aparece nesta lista; não reintroduzir como se fosse MPL-2.0.)
+    #
+    # Entram no `.exe` via `tauri-utils` → `dom_query` → `cssparser`/`selectors`:
+    { allow = ["MPL-2.0"], crate = "cssparser" },
+    { allow = ["MPL-2.0"], crate = "cssparser-macros" },
+    { allow = ["MPL-2.0"], crate = "dtoa-short" },
+    { allow = ["MPL-2.0"], crate = "selectors" },
+    # Só build script: `tauri-build` → `dirs` → `dirs-sys`; não entra no `.exe`.
+    { allow = ["MPL-2.0"], crate = "option-ext" },
 ]
 
 [licenses.private]
