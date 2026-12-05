@@ -152,6 +152,17 @@ O launcher não aplica nada antes de a origem estar provada. A ordem é parte do
 
 A validação de forma vem **depois** da assinatura no desenho: um manifesto não autenticado não chega ao passo 4, e nenhuma regra de forma é aplicada antes de a origem estar provada. Hoje o crate expõe os passos 4 e 5 isolados — é o que `LCLI-02` exigia e o que os testes cobrem.
 
+**Download dos arquivos do patch (2026-12-05).** O passo 6 recebe os bytes por uma `Fonte`; o
+launcher usa `http::FonteHttp` (`crates/wyd-launcher/src/http.rs`), que baixa a `url` declarada em
+cada arquivo do manifesto por HTTPS — tempo limite de 30 s cobrindo conexão, cabeçalho e corpo,
+corpo lido em blocos de 64 KiB com progresso por arquivo e por bytes. `http://` é aceito apenas em
+loopback (`127.0.0.1`, `localhost`, `::1`), para teste e espelho local; o manifesto publicado passa
+por `Manifest::validate`, que exige `https`. O botão **Atualizar** da janela só chama
+`patch::aplicar` com o manifesto aprovado pela forma e pela assinatura — o mesmo julgamento do selo
+de integridade (`ler_manifesto` em `crates/wyd-launcher-ui/src/main.rs`) —, e o progresso chega à
+página pelo evento `patch-progresso`. `crates/wyd-launcher/tests/atualizacao.rs` cobre sucesso,
+hash divergente, arquivo sem `url`, `http` fora de loopback, `404` e tempo limite.
+
 ### Relatório de integridade
 
 `verify(manifest, root)` devolve `Report { checked, divergences }` e nunca escreve. Cada arquivo declarado cai em um de quatro resultados:
@@ -169,6 +180,7 @@ Divergência é **resultado**, não erro de execução: o launcher recusa o patc
 |---|---|---|
 | forma do manifesto aceita e recusada nos dez casos | `cargo test -p wyd-launcher --all-targets` | verde (27 testes de unidade) |
 | patch real sem divergência contra `wyd-client/files` | `crates/wyd-launcher/tests/patch_1_0_0.rs` | verde |
+| download por URL (servidor local) e aplicação com rollback | `crates/wyd-launcher/tests/atualizacao.rs` | verde (6 testes) |
 | canonização estável e igual ao vetor RFC 8785 | `crates/wyd-launcher/tests/rfc8785.rs` | verde (3 testes) |
 | assinatura válida, inválida e chave errada | `crates/wyd-launcher/tests/assinatura.rs` | verde (7 testes) |
 | ciclo completo: assinatura de teste → `TrustStore` do launcher | `crates/wyd-launcher/tests/ciclo-assinatura.rs` | verde (4 testes) |
@@ -178,8 +190,9 @@ Divergência é **resultado**, não erro de execução: o launcher recusa o patc
 
 `LLCH-01` e `LLCH-03` seguem fechadas **como decisão** e implementadas nos dois lados — schema,
 canonização, verificação, assinador e passo de release. Fica aberto **apenas** o teste de ordem
-"assinatura reprovada antes de qualquer escrita": ele precisa do passo 6 (aplicar patch), que ainda
-não tem código; nenhuma release é publicada com este manifesto antes disso.
+"assinatura reprovada antes de qualquer escrita": o julgamento existe na janela (`ler_manifesto`
+reprova antes de `patch::aplicar` ser chamado), mas nenhum teste se dedica a ele —
+`tests/atualizacao.rs` cobre o download, não a ordem assinatura→escrita.
 
 ## 6. Limites deste descritor
 

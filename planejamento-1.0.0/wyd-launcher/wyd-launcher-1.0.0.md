@@ -55,7 +55,7 @@ do **manifesto, do patch e da integridade** do lado da máquina do jogador.
 | Medida | Valor | Comando |
 |---|---:|---|
 | Páginas de planejamento | 14 | `find planejamento-1.0.0/wyd-launcher -name '*.md'` (2026-12-04) |
-| Arquivos de código | 38 | `find crates/wyd-launcher crates/wyd-launcher-ui -type f` sem `target/` nem `gen/` (2026-12-04): 30 no núcleo e 8 na janela (manifesto, build, config Tauri, permissões, `main.rs`, página e os dois ícones) |
+| Arquivos de código | 43 | `find crates/wyd-launcher crates/wyd-launcher-ui -type f` sem `target/` nem `gen/` (2026-12-05): 34 no núcleo e 9 na janela (manifesto, build, config Tauri, permissões, `launcher.manifest`, `main.rs`, página e os dois ícones) |
 | Manifesto publicado | 0 | o job `manifesto-assinado` assina e confere o par desde 2026-12-05; nenhuma tag de release foi publicada |
 
 ## 5. O que falta
@@ -81,6 +81,12 @@ encontrou três comportamentos do original (aceite de termos, bloqueio com o cli
 | Executável no CI | job `launcher /` em `ci.yml` | artefato `wyd-launcher-windows` (`WYDLauncher.exe`) |
 | Remoção do assinador | crate `wyd-ops-signer` **removido em 2026-12-04** (pasta apagada) | `find crates -name 'wyd-ops-signer'` vazio |
 | Assinador do release | `crates/wyd-launcher/src/bin/wyd-manifest-sign.rs` e o job `manifesto-assinado` | `cargo test -p wyd-launcher --test assinador`; `sign`/`pubkey`/`verify` cobertos |
+
+### 5.1.1 Atualização (2026-12-05)
+
+| Entregue | Onde | Como conferir |
+|---|---|---|
+| Botão **Atualizar**: baixa os arquivos declarados no manifesto por HTTPS e aplica o patch com progresso e rollback | `crates/wyd-launcher/src/http.rs` (`FonteHttp`) e o comando `atualizar` de `crates/wyd-launcher-ui` | `cargo test -p wyd-launcher --test atualizacao` (6 testes com servidor HTTP local); a janela só chama `patch::aplicar` com manifesto aprovado por `ler_manifesto` |
 
 ## 5.2 Engenharia reversa do launcher original (2026-12-04)
 

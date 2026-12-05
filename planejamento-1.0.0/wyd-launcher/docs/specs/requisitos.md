@@ -23,9 +23,9 @@ Requisito sem critério de aceitação é intenção. Numeração `RF-LCH-nnn` (
 - **Contrato:** `LLCH-03`, L5.
 
 ### RF-LCH-003 — Aplicar patch
-- **Entrada:** manifesto válido.
+- **Entrada:** manifesto confiável (forma e assinatura) e `url` por arquivo.
 - **Saída:** arquivos atualizados.
-- **Aceitação:** hash conferido; falha de hash aborta.
+- **Aceitação:** hash conferido; falha de hash aborta antes de qualquer escrita; falha de escrita no meio desfaz o que já foi aplicado.
 - **Contrato:** `LLCH-01`, L4.
 
 ### RF-LCH-004 — Conferir integridade local

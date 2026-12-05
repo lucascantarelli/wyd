@@ -12,6 +12,9 @@ publish.workspace = true
 
 [dependencies]
 ed25519-dalek.workspace = true
+# Fonte HTTP do patch (`http::FonteHttp`): o manifesto publicado declara `https` por arquivo.
+# `blocking` porque o comando da janela é síncrono e a aplicação do patch também é.
+reqwest = { workspace = true, features = ["blocking"] }
 serde.workspace = true
 serde_json.workspace = true
 sha2.workspace = true
