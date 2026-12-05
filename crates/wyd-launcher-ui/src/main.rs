@@ -60,6 +60,10 @@ struct ConfigDto {
     brilho: u8,
     janela: bool,
     dxt: bool,
+    /// Cursor: `1` sistema, `2` jogo (`0x54a52c`).
+    cursor: u8,
+    /// Câmera giratória (`0x54a43d`).
+    camera_giratoria: bool,
 }
 
 /// Resultado da conferência do manifesto local.
@@ -105,6 +109,8 @@ struct EntradaConfig {
     brilho: u8,
     janela: bool,
     dxt: bool,
+    cursor: u8,
+    camera_giratoria: bool,
 }
 
 fn config_dto(cfg: &config_jogo::ConfigJogo) -> ConfigDto {
@@ -116,6 +122,8 @@ fn config_dto(cfg: &config_jogo::ConfigJogo) -> ConfigDto {
         brilho: cfg.brilho(),
         janela: cfg.janela(),
         dxt: cfg.dxt(),
+        cursor: cfg.cursor(),
+        camera_giratoria: cfg.camera_giratoria(),
     }
 }
 
@@ -366,6 +374,10 @@ fn salvar_em(dir: &Path, entrada: &EntradaConfig) -> Result<String, String> {
     cfg.definir_janela(entrada.janela)
         .map_err(|e| e.to_string())?;
     cfg.definir_dxt(entrada.dxt).map_err(|e| e.to_string())?;
+    cfg.definir_cursor(entrada.cursor)
+        .map_err(|e| e.to_string())?;
+    cfg.definir_camera_giratoria(entrada.camera_giratoria)
+        .map_err(|e| e.to_string())?;
 
     let gravacao = config_jogo::salvar(dir, &cfg).map_err(|e| e.to_string())?;
     if gravacao.changed {
@@ -704,13 +716,16 @@ mod tests {
             brilho: 30,
             janela: false,
             dxt: true,
+            cursor: 1,
+            camera_giratoria: true,
         }
     }
 
     #[test]
     fn salvar_grava_cada_campo_na_posicao_que_o_cliente_le() {
         // `WYD.exe` lê: [0] modo (`0x54a59e`), [2] som (`0x54a365`), [3] música (`0x54a378`),
-        // [5] brilho (`0x54a4e2`), [8] janela (`0x54a3dd`), [11] DXT (`0x54a4b9`, 0 liga).
+        // [5] brilho (`0x54a4e2`), [6] cursor (`0x54a52c`), [8] janela (`0x54a3dd`),
+        // [10] câmera giratória (`0x54a43d`), [11] DXT (`0x54a4b9`, 0 liga).
         // O que a janela não oferece fica como está no arquivo — inclusive [1], [9] e [13],
         // que o cliente sobrescreve por conta própria.
         let dir = tmpdir("salvar-posicoes");
@@ -729,11 +744,9 @@ mod tests {
         assert_eq!(v[5], 30, "brilho");
         assert_eq!(v[8], 0, "tela cheia (o cliente escolhe WS_POPUP com 0)");
         assert_eq!(v[11], 0, "DXT ligado: o cliente liga com 0");
-        assert_eq!(
-            (v[1], v[6], v[9], v[12], v[13]),
-            (2, 2, 1, 2, 1),
-            "preservados"
-        );
+        assert_eq!(v[6], 1, "cursor do sistema");
+        assert_eq!(v[10], 1, "câmera giratória ligada");
+        assert_eq!((v[1], v[9], v[12], v[13]), (2, 1, 2, 1), "preservados");
         fs::remove_dir_all(&dir).ok();
     }
 
@@ -749,6 +762,8 @@ mod tests {
             brilho: 100,
             janela: true,
             dxt: false,
+            cursor: 1,
+            camera_giratoria: true,
         };
         salvar_em(&dir, &entrada).expect("salvar");
 
@@ -762,6 +777,8 @@ mod tests {
         assert_eq!((cfg.som(), cfg.musica(), cfg.brilho()), (7, 88, 100));
         assert!(cfg.janela());
         assert!(!cfg.dxt(), "desmarcado grava 1, que é DXT desligado");
+        assert_eq!(cfg.cursor(), 1, "cursor do sistema");
+        assert!(cfg.camera_giratoria(), "câmera giratória ligada");
 
         // Salvar de novo com a mesma tela não reescreve o arquivo nem mexe no backup.
         let segundo = salvar_em(&dir, &entrada).expect("salvar de novo");
@@ -805,6 +822,8 @@ mod tests {
             brilho: 55,
             janela: false,
             dxt: false,
+            cursor: 2,
+            camera_giratoria: false,
         };
         let erro = jogar_em(&dir, jogo::EXE_PADRAO, Some(&entrada)).expect_err("não é executável");
         assert!(erro.contains("não foi possível abrir o cliente"), "{erro}");
@@ -817,6 +836,8 @@ mod tests {
         );
         assert_eq!(v[8], 0, "janela desmarcada = tela cheia");
         assert_eq!(v[11], 1, "DXT desmarcado = 1 (0 é ligado)");
+        assert_eq!(v[6], 2, "cursor do jogo");
+        assert_eq!(v[10], 0, "câmera giratória desligada");
         let log = fs::read_to_string(dir.join("WYDLauncher.log")).expect("log");
         assert!(log.contains("jogar:"), "a falha fica registrada: {log}");
         fs::remove_dir_all(&dir).ok();
@@ -868,11 +889,13 @@ mod tests {
     }
 
     #[test]
-    fn pagina_envia_exatamente_os_seis_campos_do_comando() {
+    fn pagina_envia_exatamente_os_oito_campos_do_comando() {
         // O conjunto da tela e o do `EntradaConfig` são o mesmo, campo a campo: o que a
         // página não manda fica como está no `Config.bin` e o que ela mandar a mais é recusado.
         let mut esperado = vec![
             "brilho".to_string(),
+            "camera_giratoria".to_string(),
+            "cursor".to_string(),
             "dxt".to_string(),
             "janela".to_string(),
             "modo_video".to_string(),
@@ -884,7 +907,16 @@ mod tests {
 
         // Cada chave tem um controle na página (ids diferentes dos nomes do DTO: `modo_video`
         // é o `<select id="modo">`).
-        for id in ["modo", "som", "musica", "brilho", "janela", "dxt"] {
+        for id in [
+            "modo",
+            "som",
+            "musica",
+            "brilho",
+            "janela",
+            "dxt",
+            "cursor",
+            "camera-giratoria",
+        ] {
             assert!(
                 PAGINA.contains(&format!("id=\"{id}\"")),
                 "a página não tem o controle {id}"
@@ -894,13 +926,12 @@ mod tests {
 
     #[test]
     fn pagina_nao_oferece_campo_que_o_cliente_forca_ou_ignora() {
-        // `Config[1]`, `[9]` e `[13]` o cliente sobrescreve; `[4]`, `[6]`, `[7]`, `[10]` e
-        // `[12]` não são oferecidos nesta versão. Nenhum deles pode virar controle.
+        // `Config[1]`, `[9]` e `[13]` o cliente sobrescreve; `[4]`, `[7]` e `[12]` não são
+        // oferecidos (`[12]`, teclado, tem faixa provada mas não significado). Nenhum vira controle.
         for id in [
             "suavizacao",
             "interface",
             "camera",
-            "cursor",
             "teclado",
             "demo",
             "efeitos",
@@ -924,6 +955,11 @@ mod tests {
         // A lista de resolução é a tabela do cliente, entregue pelo `estado` — não uma lista
         // fixa na página.
         assert!(PAGINA.contains("(estado.modos || [])"));
+        // O cursor só tem os dois valores que o cliente distingue (`1` sistema, `2` jogo).
+        assert!(
+            PAGINA.contains("Cursor do sistema") && PAGINA.contains("Cursor do jogo"),
+            "o select de cursor não oferece as duas opções que o cliente distingue"
+        );
     }
 
     #[test]
@@ -935,10 +971,10 @@ mod tests {
             "brilho": 30,
             "janela": true,
             "dxt": false,
-            "cursor": 1
+            "teclado": 1
         });
         let erro = serde_json::from_value::<EntradaConfig>(extra).expect_err("campo a mais");
-        assert!(erro.to_string().contains("cursor"), "{erro}");
+        assert!(erro.to_string().contains("teclado"), "{erro}");
     }
 
     #[test]

@@ -394,6 +394,18 @@ impl ConfigJogo {
         self.bruto[5].clamp(0, 100) as u8
     }
 
+    /// Cursor: `1` é o do sistema, `2` o do jogo (`0x54a52c`).
+    #[must_use]
+    pub fn cursor(&self) -> u8 {
+        self.bruto[6].clamp(1, 2) as u8
+    }
+
+    /// `true` quando o cliente gira a câmera sozinho (`0x54a43d`).
+    #[must_use]
+    pub fn camera_giratoria(&self) -> bool {
+        self.bruto[10] > 0
+    }
+
     /// `true` quando o cliente abre em janela.
     #[must_use]
     pub fn janela(&self) -> bool {
@@ -450,6 +462,16 @@ impl ConfigJogo {
     /// Troca o brilho (`0..=100`).
     pub fn definir_brilho(&mut self, valor: u8) -> Result<(), ConfigError> {
         self.definir(5, "brilho", i64::from(valor))
+    }
+
+    /// Escolhe o cursor: `1` sistema, `2` jogo (`0x54a52c`).
+    pub fn definir_cursor(&mut self, valor: u8) -> Result<(), ConfigError> {
+        self.definir(6, "cursor", i64::from(valor))
+    }
+
+    /// Liga/desliga a câmera giratória (`0`/`1`; o cliente trata `>0` como ligada).
+    pub fn definir_camera_giratoria(&mut self, ligada: bool) -> Result<(), ConfigError> {
+        self.definir(10, "câmera giratória", i64::from(u8::from(ligada)))
     }
 
     /// Escolhe janela (`true`) ou tela cheia (`false`).
@@ -681,6 +703,26 @@ mod tests {
             100,
             "valor recusado não muda o padrão do cliente"
         );
+    }
+
+    #[test]
+    fn cursor_e_camera_giratoria_gravam_na_posicao_do_cliente() {
+        let mut cfg = ConfigJogo::padrao();
+        cfg.definir_cursor(1).expect("cursor do sistema");
+        cfg.definir_camera_giratoria(true).expect("câmera");
+        assert_eq!(cfg.cursor(), 1);
+        assert!(cfg.camera_giratoria());
+        assert_eq!(cfg.valores()[6], 1, "posição 6 do Config.bin");
+        assert_eq!(cfg.valores()[10], 1, "posição 10 do Config.bin");
+
+        cfg.definir_cursor(2).expect("cursor do jogo");
+        cfg.definir_camera_giratoria(false).expect("sem câmera");
+        assert_eq!((cfg.cursor(), cfg.camera_giratoria()), (2, false));
+        assert_eq!((cfg.valores()[6], cfg.valores()[10]), (2, 0));
+
+        // Fora de 1..=2 o cliente não distingue: o setter recusa em vez de gravar.
+        assert!(cfg.definir_cursor(0).is_err());
+        assert!(cfg.definir_cursor(3).is_err());
     }
 
     #[test]

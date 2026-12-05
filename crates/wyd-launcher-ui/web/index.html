@@ -167,6 +167,14 @@
         <input id="brilho" type="range" min="0" max="100" step="1">
       </div>
 
+      <div class="campo">
+        <label for="cursor">Cursor</label>
+        <select id="cursor">
+          <option value="1">Cursor do sistema</option>
+          <option value="2">Cursor do jogo</option>
+        </select>
+      </div>
+
       <div class="campo" style="justify-content:flex-end; gap:12px;">
         <div class="interruptor">
           <input id="janela" type="checkbox">
@@ -176,13 +184,19 @@
           <input id="dxt" type="checkbox">
           <label for="dxt" style="margin:0;">Aceleração DXT</label>
         </div>
+        <div class="interruptor">
+          <input id="camera-giratoria" type="checkbox">
+          <label for="camera-giratoria" style="margin:0;">Câmera giratória</label>
+        </div>
       </div>
     </div>
 
     <p class="aviso" style="margin-top:14px;">
-      O cliente força a suavização, o conjunto de interface e a câmera, então essas opções não
-      aparecem aqui. Cursor, teclado, demo e câmera giratória são lidos pelo cliente, mas esta
-      versão do launcher não os oferece: eles ficam com o valor que já está no <code>Config.bin</code>.
+      O cliente força a suavização, o conjunto de interface e o tipo de câmera
+      (<code>Config[13]</code>), então essas opções não aparecem aqui. O teclado
+      (<code>Config[12]</code>) é aplicado pelo cliente, mas os valores 0–2 não têm significado
+      provado: ele fica com o que já está no <code>Config.bin</code>, assim como o modo demo, que
+      não é escolha do jogador.
     </p>
 
     <div class="acoes">
@@ -205,7 +219,7 @@
     executavel: "WYD.exe",
     executavel_presente: true,
     config: { modo_video: 7, resolucao: "800×600", som: 20, musica: 20, brilho: 49,
-              janela: true, dxt: true },
+              janela: true, dxt: true, cursor: 2, camera_giratoria: false },
     modos: [
       { indice: 1, rotulo: "640×480", descricao: "640×480 · 16 bits", largura: 640, altura: 480 },
       { indice: 2, rotulo: "1600×900", descricao: "1600×900 · padrão do desktop", largura: 1600, altura: 900 },
@@ -278,6 +292,8 @@
 
     $("janela").checked = !!cfg.janela;
     $("dxt").checked = !!cfg.dxt;
+    $("cursor").value = String(cfg.cursor);
+    $("camera-giratoria").checked = !!cfg.camera_giratoria;
 
     $("jogar").disabled = !estado.executavel_presente || integridade.estado === "divergente";
     if (!estado.executavel_presente) {
@@ -295,7 +311,7 @@
     }
   }
 
-  // Os seis campos que o WYD.exe lê e aplica; o resto do Config.bin é preservado.
+  // Os oito campos que o WYD.exe lê e aplica; o resto do Config.bin é preservado.
   function entradaDaTela() {
     return {
       modo_video: Number($("modo").value),
@@ -303,7 +319,9 @@
       musica: Number($("musica").value),
       brilho: Number($("brilho").value),
       janela: $("janela").checked,
-      dxt: $("dxt").checked
+      dxt: $("dxt").checked,
+      cursor: Number($("cursor").value),
+      camera_giratoria: $("camera-giratoria").checked
     };
   }
 
