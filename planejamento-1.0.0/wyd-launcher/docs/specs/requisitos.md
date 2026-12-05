@@ -53,10 +53,17 @@ Requisito sem critério de aceitação é intenção. Numeração `RF-LCH-nnn` (
 - **Contrato:** `LLCH-04`, L6.
 
 ### RF-LCH-008 — Iniciar o cliente
-- **Entrada:** integridade ok.
-- **Saída:** cliente iniciado.
-- **Aceitação:** só após integridade ok; passa canal.
-- **Contrato:** L4.
+- **Entrada:** integridade ok e o formulário da janela.
+- **Saída:** cliente iniciado, com a configuração daquele formulário no `Config.bin`.
+- **Aceitação:** só após integridade ok; grava a configuração da janela antes de abrir (o cliente
+  lê o `Config.bin` no boot, então Jogar sem salvar não pode perder o que está na tela); pasta sem
+  o executável, nome fora da pasta ou binário não executável é erro legível, sem abrir processo e
+  sem deixar `Config.bin` na pasta errada. Passar o canal como argumento segue `P`: a janela abre
+  o cliente sem argumentos (`jogo::iniciar(dir, exe, &[])`) e o formato que o `WYD.exe` esperaria
+  não foi medido.
+- **Contrato:** L4; ordem integridade → plano → configuração → processo em `jogar_em`
+  (`crates/wyd-launcher-ui/src/main.rs`).
+- **Código:** `crates/wyd-launcher/src/jogo.rs` e `crates/wyd-launcher-ui` (`V`, 2026-12-05).
 
 ### RF-LCH-009 — Editar a configuração do jogo
 - **Entrada:** `Config.bin` da pasta do jogo (ou ausência dele).

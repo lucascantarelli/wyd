@@ -206,9 +206,23 @@ desktop".
 | janela com página inicial | `crates/wyd-launcher-ui/web/index.html` (estática, sem bundler) | implementado |
 | Mode, Volumn, Cursor, janela/cheia | `config_jogo.rs` + formulário: modo, som, música, brilho, janela e DXT | implementado; brilho e DXT vão além do diálogo original, mas o cliente os aplica |
 | Music/Sound por arquivo, Image, System | são arte e mídia do cliente; `RF-LCH-009` cobre as opções do `Config.bin`, não arquivos de mídia | fora do escopo da 1.0.0 |
-| Start → `WYD.exe` | `crates/wyd-launcher/src/jogo.rs` | implementado |
+| Start → `WYD.exe` | `crates/wyd-launcher/src/jogo.rs` + botão Jogar (`jogar_em`) | implementado: a janela grava o `Config.bin` dela antes de abrir; pasta sem o executável, nome fora da pasta ou arquivo não executável viram erro legível, sem abrir processo (`V`, 2026-12-05; testes `jogar_*`) |
 | cliente aberto, aceite, atalho | nenhum contrato | fora (`LLCH-06`) |
 | versão, `update.dat`, download e descompactação | `RF-LCH-005`–`RF-LCH-007`, dependem do updater (`LLCH-04`) | pendente |
+
+**Caminho do botão Jogar, ponta a ponta (`V`, 2026-12-05):** `jogar_em`
+(`crates/wyd-launcher-ui/src/main.rs`) roda na ordem **integridade → plano → configuração →
+processo**: a conferência recusa manifesto divergente; `jogo::planejar` confere que o executável
+existe dentro da pasta e que o nome é simples; `salvar_em` grava o formulário no `Config.bin`; e
+`jogo::abrir` cria o processo com `current_dir` na pasta do jogo, onde o cliente acha `Config.bin`,
+`serverlist.bin` e `sn.bin`. Recusa é texto para o jogador, não panic: `cliente não encontrado:
+<caminho>`, `executável <nome> recusado: …`, `não foi possível abrir o cliente: <erro do sistema>` e
+o caso 740 traduzido para "abra o launcher como administrador"; toda falha vai para
+`WYDLauncher.log`. Os testes `jogar_recusa_cliente_ausente_sem_criar_config`,
+`jogar_recusa_nome_fora_da_pasta`, `jogar_aplica_a_configuracao_antes_de_abrir`,
+`jogar_nao_abre_com_integridade_divergente` e `salvar_grava_cada_campo_na_posicao_que_o_cliente_le`
+provam com binário stub; o `WYD.exe` real não é executado no runner, que compila a janela no job
+`launcher / windows-latest`.
 
 ## 6. Gate para sair do papel
 
