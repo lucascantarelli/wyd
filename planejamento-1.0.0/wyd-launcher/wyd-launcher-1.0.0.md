@@ -238,6 +238,36 @@ o caso 740 traduzido para "abra o launcher como administrador"; toda falha vai p
 provam com binário stub; o `WYD.exe` real não é executado no runner, que compila a janela no job
 `launcher / windows-latest`.
 
+### 5.2.2 Prova do artefato do CI (2026-12-05)
+
+A prova pedida pelo dono não é "o job passou", e sim o executável publicado abrindo e funcionando.
+O que foi medido, tudo `V` em 2026-12-05:
+
+- **Run e commit.** Run `47565876116`, branch `develop`, commit `0c3554db`, job
+  `launcher / windows-latest` (id `145817802168`) com conclusão `success`. O workflow publica o
+  artefato `wyd-launcher-windows` (`.github/workflows/ci.yml`, passo `Publicar o executável`), com
+  `if-no-files-found: error`.
+- **Artefato.** `WYDLauncher.exe` de **13 982 208 bytes**, `sha256
+  ca1401e37e1d179a53c5fe7ac3964a4d5acacd44e2763b06ab5774af17dd42d4`, baixado com
+  `gh run download 47565876116 -n wyd-launcher-windows` a partir de um clone raso de `develop` no
+  mesmo commit (`git rev-parse HEAD` = `0c3554dbe328f684dc40dc1b04bcb28fd1267c31`).
+- **Binário executa.** `WYDLauncher.exe --check --dir …\wyd-client\files\client` saiu com código
+  **0**. O release é subsistema GUI, então não imprime no console — o código de saída é a prova.
+- **Tela e campos.** A janela abriu e as duas páginas foram capturadas com `PrintWindow` (página
+  inicial e menu inteiro). A árvore de acessibilidade do WebView2, lida por UI Automation, expôs
+  exatamente os oito ajustes e nenhum a mais: **ComboBox (2)** `Resolução 3200×2400`, `Cursor`;
+  **Slider (3)** `Som dos efeitos 0`, `Música 0`, `Brilho 49`; **CheckBox (3)** `Abrir em janela`,
+  `Aceleração DXT`, `Câmera giratória`. Os quatro botões são `Atualizar`, `JOGAR`, `Escolher pasta
+  do jogo` e `Salvar configuração`.
+- **JOGAR abre o cliente real.** O botão foi acionado pelo `InvokePattern` do UI Automation (não é
+  clique sintético no desktop): o `WYD.exe` subiu com PID `8012` e caminho
+  `…\wyd-client\files\client\WYD.exe`, e o `WYDLauncher.log` ganhou `jogar: cliente iniciado PID
+  8012` (uma linha nova). Cliente e launcher foram encerrados ao fim do teste, sem processo restante.
+
+Nenhuma mudança de código ou de workflow foi necessária para o artefato funcionar; o que faltava era
+a prova, agora medidas acima. O que continua fora: Authenticode (decisão `LLCH-04`, fora do gate) e a
+execução do `WYD.exe` real **no runner** — o teste acima é local, contra o cliente do dono.
+
 ## 6. Gate para sair do papel
 
 1. Formato do manifesto definido e versionado, com hash por arquivo — **cumprido em 2026-11-23**
