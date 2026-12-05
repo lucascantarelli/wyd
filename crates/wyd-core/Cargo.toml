@@ -1,12 +1,11 @@
-# Estrutura inicial do `wyd-core` (2026-11-26): tick, ECS, cena, combate e IA.
-# Nenhuma regra de jogo existe ainda; módulos e critérios são do plano em
-# `planejamento-1.0.0/wyd-core/`.
+# Tick, ECS, cena, combate, classes, IA, skills e quests (`wyd-core`).
+# Fronteira e critérios em `planejamento-1.0.0/wyd-core/`.
 [package]
 name = "wyd-core"
-version = "0.0.0"
-edition = "2021"
-license = "GPL-2.0-only"
-publish = false
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+publish.workspace = true
 
 [lints.rust]
 unsafe_code = "forbid"

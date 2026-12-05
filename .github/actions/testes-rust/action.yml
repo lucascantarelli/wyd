@@ -1,12 +1,12 @@
 name: testes-rust
-description: Toolchain pinada, clippy com -D warnings e testes de um crate; fmt opcional para o job que já cobre formatação.
+description: Toolchain pinada, clippy com -D warnings e testes de um pacote do workspace; fmt opcional.
 
 inputs:
   crate:
-    description: Crate sob crates/ (wyd-db, wyd-launcher, ...).
+    description: Pacote do workspace pelo nome (`wyd-db`, `wyd-launcher`, `wyd-captura`, ...).
     required: true
   path:
-    description: Caminho do crate quando não está em crates/<crate> (ex. wyd-client/tools).
+    description: Mantido por compatibilidade; com o workspace único o comando usa `-p`.
     required: false
     default: ""
   args:
@@ -27,19 +27,17 @@ runs:
   steps:
     - uses: ./.github/actions/setup-rust
       with:
-        crate: ${{ inputs.crate }}
-        path: ${{ inputs.path }}
         toolchain: ${{ inputs.toolchain }}
 
     - name: Formatação
       if: inputs.fmt == 'true'
       shell: bash
-      run: cargo fmt --manifest-path ${{ inputs.path != '' && inputs.path || format('crates/{0}', inputs.crate) }}/Cargo.toml -- --check
+      run: cargo fmt -p ${{ inputs.crate }} -- --check
 
     - name: Lint
       shell: bash
-      run: cargo clippy --manifest-path ${{ inputs.path != '' && inputs.path || format('crates/{0}', inputs.crate) }}/Cargo.toml --all-targets -- -D warnings
+      run: cargo clippy -p ${{ inputs.crate }} --all-targets --locked -- -D warnings
 
     - name: Testes
       shell: bash
-      run: cargo test --manifest-path ${{ inputs.path != '' && inputs.path || format('crates/{0}', inputs.crate) }}/Cargo.toml ${{ inputs.args }}
+      run: cargo test -p ${{ inputs.crate }} ${{ inputs.args }}

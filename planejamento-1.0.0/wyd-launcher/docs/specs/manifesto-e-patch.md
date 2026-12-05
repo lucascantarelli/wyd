@@ -82,11 +82,12 @@ chave pública Ed25519 do `key_id` e falha em `SignatureError` (`UnknownKey`, `S
 a primeira implementação, ficou fixado: **hexadecimal minúsculo** com 128 caracteres, espaço ou
 quebra de linha nas pontas tolerados; a chave pública usa a mesma forma, 64 caracteres.
 
-**Assinador:** `crates/wyd-ops-signer` (`wyd-ops-sign sign --manifest <arq> --out <arq.sig>`), com
-`WYD_LAUNCHER_SIGNING_KEY` ou `--key-file`; reaproveita `wyd_launcher::canonicalize_str`, não tem
-canonização própria. O passo de release que o executa está em `.github/workflows/release.yml` e falha
-antes de assinar quando o secret `WYD_LAUNCHER_SIGNING_KEY` não existe. **A chave privada continua fora
-do repositório:** o que existe aqui é o código que a lê do secret e o teste com semente de teste.
+**Assinador:** o crate `crates/wyd-ops-signer` foi **removido em 2026-12-04** (decisão D-05, workspace
+único): duplicava a canonização de `wyd-launcher` e virava um segundo manifesto e um segundo lock. A
+assinatura continua sendo da operação — a chave privada nunca esteve no repositório — e o `release.yml`
+deixou de publicar manifesto até que o lugar onde se assina seja decidido (`LLCH-05`, bloqueada). O
+contrato que o launcher garante não mudou: `TrustStore` verifica Ed25519 sobre os bytes canônicos, e o
+teste `tests/ciclo-assinatura.rs` assina com a `SigningKey` de teste e verifica com o `TrustStore`.
 
 ## 4. Ordem de verificação
 
@@ -122,9 +123,9 @@ Divergência é **resultado**, não erro de execução: o launcher recusa o patc
 | patch real sem divergência contra `wyd-client/files` | `crates/wyd-launcher/tests/patch_1_0_0.rs` | verde |
 | canonização estável e igual ao vetor RFC 8785 | `crates/wyd-launcher/tests/rfc8785.rs` | verde (3 testes) |
 | assinatura válida, inválida e chave errada | `crates/wyd-launcher/tests/assinatura.rs` | verde (7 testes) |
-| ciclo completo: assinador do `wyd-ops` → `TrustStore` do launcher | `crates/wyd-launcher/tests/ciclo-assinatura.rs` | verde (4 testes) |
+| ciclo completo: assinatura de teste → `TrustStore` do launcher | `crates/wyd-launcher/tests/ciclo-assinatura.rs` | verde (4 testes) |
 | schema publicado, validado contra a fixture e contra o manifesto medido | `docs/specs/manifest.schema.json` + `crates/wyd-launcher/tests/schema.rs` | verde (9 testes) |
-| release assina e publica manifesto + `.sig` | `crates/wyd-ops-signer` + `.github/workflows/release.yml` (secret `WYD_LAUNCHER_SIGNING_KEY`) | **existe**; falha sem o secret |
+| release assina e publica manifesto + `.sig` | `.github/workflows/release.yml` | **bloqueado** por `LLCH-05`: sem assinador, nenhum manifesto é publicado |
 | assinatura reprovada antes de qualquer escrita | teste de ordem | **falta** (depende do passo 6, aplicar patch) |
 
 `LLCH-01` e `LLCH-03` seguem fechadas **como decisão** e implementadas nos dois lados — schema,

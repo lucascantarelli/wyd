@@ -1,0 +1,347 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>WYD</title>
+<style>
+  :root {
+    --bg: #0a0c10;
+    --painel: #12151c;
+    --painel-2: #171c25;
+    --linha: #262d3a;
+    --texto: #e9ecf2;
+    --fraco: #97a1b3;
+    --ouro: #c8a24a;
+    --ouro-claro: #e8c877;
+    --ok: #4caf7d;
+    --erro: #d9534f;
+  }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; min-height: 100%; }
+  body {
+    background:
+      radial-gradient(1100px 520px at 50% -180px, rgba(200, 162, 74, .16), transparent 70%),
+      linear-gradient(180deg, #0a0c10 0%, #0a0c10 45%, #07080b 100%);
+    color: var(--texto);
+    font: 14px/1.5 system-ui, -apple-system, "Segoe UI", sans-serif;
+    display: flex;
+    justify-content: center;
+  }
+  .app { width: min(880px, 100%); padding: 26px 26px 40px; }
+
+  header { display: flex; align-items: center; gap: 14px; }
+  .marca {
+    width: 46px; height: 46px; border-radius: 12px;
+    background: linear-gradient(160deg, var(--ouro-claro), #8c6a25);
+    color: #1a1408; font-weight: 800; font-size: 18px;
+    display: grid; place-items: center; letter-spacing: .5px;
+  }
+  .titulo { font-size: 20px; font-weight: 700; letter-spacing: .3px; }
+  .subtitulo { color: var(--fraco); font-size: 12px; }
+  .selo {
+    margin-left: auto; font-size: 11px; letter-spacing: .08em; text-transform: uppercase;
+    border: 1px solid var(--linha); border-radius: 999px; padding: 5px 11px; color: var(--fraco);
+    background: rgba(255, 255, 255, .02);
+  }
+
+  .cartao {
+    margin-top: 20px; background: var(--painel); border: 1px solid var(--linha);
+    border-radius: 16px; padding: 18px 20px;
+  }
+  .cartao h2 {
+    margin: 0 0 4px; font-size: 12px; letter-spacing: .12em; text-transform: uppercase;
+    color: var(--ouro); font-weight: 700;
+  }
+  .aviso { color: var(--fraco); font-size: 13px; }
+  .aviso strong { color: var(--texto); }
+
+  .linha-jogar { display: flex; align-items: center; gap: 16px; margin-top: 18px; }
+  .jogar {
+    flex: 1; appearance: none; border: 0; cursor: pointer;
+    padding: 16px 24px; border-radius: 12px;
+    background: linear-gradient(180deg, var(--ouro-claro), var(--ouro));
+    color: #1a1408; font-size: 16px; font-weight: 800; letter-spacing: .14em;
+    transition: filter .15s ease, transform .05s ease;
+  }
+  .jogar:hover:not(:disabled) { filter: brightness(1.07); }
+  .jogar:active:not(:disabled) { transform: translateY(1px); }
+  .jogar:disabled { opacity: .5; cursor: not-allowed; }
+  .pasta { color: var(--fraco); font: 11px/1.45 ui-monospace, "Cascadia Mono", monospace; word-break: break-all; }
+
+  .grade { display: grid; grid-template-columns: 1fr 1fr; gap: 14px 22px; margin-top: 14px; }
+  .campo { display: flex; flex-direction: column; gap: 6px; }
+  .campo.largo { grid-column: 1 / -1; }
+  label { font-size: 12px; color: var(--fraco); display: flex; justify-content: space-between; gap: 10px; }
+  label b { color: var(--texto); font-variant-numeric: tabular-nums; font-weight: 600; }
+
+  select, input[type="range"] { width: 100%; }
+  select {
+    background: var(--painel-2); color: var(--texto); border: 1px solid var(--linha);
+    border-radius: 9px; padding: 9px 11px; font-size: 13px;
+  }
+  select:focus, input[type="range"]:focus { outline: 2px solid rgba(200, 162, 74, .45); outline-offset: 1px; }
+  input[type="range"] { accent-color: var(--ouro); }
+
+  .interruptor { display: flex; align-items: center; gap: 10px; color: var(--texto); font-size: 13px; }
+  .interruptor input { width: 16px; height: 16px; accent-color: var(--ouro); }
+
+  .acoes { display: flex; align-items: center; gap: 14px; margin-top: 18px; }
+  .salvar {
+    appearance: none; cursor: pointer; border-radius: 10px; padding: 10px 18px;
+    background: var(--painel-2); color: var(--texto); border: 1px solid var(--linha);
+    font-weight: 600; font-size: 13px;
+  }
+  .salvar:hover { border-color: var(--ouro); }
+  #status { font-size: 12px; color: var(--fraco); }
+  #status.ok { color: var(--ok); }
+  #status.erro { color: var(--erro); }
+
+  .integridade { display: flex; gap: 8px; flex-wrap: wrap; margin-top: 10px; font-size: 12px; }
+  .etiqueta { border-radius: 999px; padding: 3px 10px; border: 1px solid var(--linha); color: var(--fraco); }
+  .etiqueta.ok { color: var(--ok); border-color: rgba(76, 175, 125, .45); }
+  .etiqueta.erro { color: var(--erro); border-color: rgba(217, 83, 79, .45); }
+
+  footer { margin-top: 18px; color: #5e6878; font-size: 11px; text-align: center; }
+
+  @media (max-width: 640px) { .grade { grid-template-columns: 1fr; } }
+</style>
+</head>
+<body>
+<div class="app">
+  <header>
+    <div class="marca">WYD</div>
+    <div>
+      <div class="titulo">With Your Destiny</div>
+      <div class="subtitulo">Launcher 1.0.0</div>
+    </div>
+    <div class="selo" id="selo">verificando…</div>
+  </header>
+
+  <section class="cartao">
+    <h2>Bem-vindo</h2>
+    <p class="aviso" id="boas-vindas">
+      <strong>Entre no mundo.</strong> O launcher confere o cliente e abre o jogo com a
+      configuração que você escolher.
+    </p>
+    <div class="integridade" id="integridade"></div>
+    <div class="linha-jogar">
+      <button class="jogar" id="jogar" type="button">JOGAR</button>
+    </div>
+    <p class="pasta" id="pasta">—</p>
+  </section>
+
+  <section class="cartao">
+    <h2>Configurações do jogo</h2>
+    <p class="aviso">
+      Gravadas no <code>Config.bin</code> do cliente. Vale na próxima vez que o jogo abrir.
+    </p>
+
+    <div class="grade">
+      <div class="campo largo">
+        <label for="modo">Resolução <b id="modo-rotulo">—</b></label>
+        <select id="modo"></select>
+      </div>
+
+      <div class="campo largo">
+        <label for="som">Som dos efeitos <b id="som-valor">0</b></label>
+        <input id="som" type="range" min="0" max="100" step="1">
+      </div>
+
+      <div class="campo largo">
+        <label for="musica">Música <b id="musica-valor">0</b></label>
+        <input id="musica" type="range" min="0" max="100" step="1">
+      </div>
+
+      <div class="campo largo">
+        <label for="brilho">Brilho <b id="brilho-valor">0</b></label>
+        <input id="brilho" type="range" min="0" max="100" step="1">
+      </div>
+
+      <div class="campo" style="justify-content:flex-end; gap:12px;">
+        <div class="interruptor">
+          <input id="janela" type="checkbox">
+          <label for="janela" style="margin:0;">Abrir em janela</label>
+        </div>
+        <div class="interruptor">
+          <input id="dxt" type="checkbox">
+          <label for="dxt" style="margin:0;">Aceleração DXT</label>
+        </div>
+      </div>
+    </div>
+
+    <p class="aviso" style="margin-top:14px;">
+      O cliente fixa a qualidade dos efeitos, o conjunto de interface e a câmera; essas opções
+      não aparecem aqui porque o jogo as ignora.
+    </p>
+
+    <div class="acoes">
+      <button class="salvar" id="salvar" type="button">Salvar configuração</button>
+      <span id="status"></span>
+    </div>
+  </section>
+
+  <footer>WYD 1.0.0 · o jogo inicia só com o cliente íntegro</footer>
+</div>
+
+<script>
+  // A página funciona de dois jeitos: na janela Tauri (IPC real) e aberta sozinha no
+  // navegador (estado de demonstração). Assim a página inicial é estática e verificável
+  // sem empacotar o aplicativo.
+  const IPC = window.__TAURI__ && window.__TAURI__.core ? window.__TAURI__.core.invoke : null;
+
+  const DEMO = {
+    pasta: "C:\\WYD\\client (demonstração)",
+    executavel: "WYD.exe",
+    executavel_presente: true,
+    config: { modo_video: 7, resolucao: "800×600", som: 20, musica: 20, brilho: 49,
+              janela: true, dxt: true },
+    modos: [
+      { indice: 1, rotulo: "640×480", largura: 640, altura: 480 },
+      { indice: 2, rotulo: "800×600", largura: 800, altura: 600 },
+      { indice: 3, rotulo: "1024×768", largura: 1024, altura: 768 },
+      { indice: 4, rotulo: "1280×1024", largura: 1280, altura: 1024 },
+      { indice: 5, rotulo: "1600×1200", largura: 1600, altura: 1200 },
+      { indice: 6, rotulo: "640×480", largura: 640, altura: 480 },
+      { indice: 7, rotulo: "800×600", largura: 800, altura: 600 },
+      { indice: 8, rotulo: "1024×768", largura: 1024, altura: 768 },
+      { indice: 9, rotulo: "1280×1024", largura: 1280, altura: 1024 },
+      { indice: 10, rotulo: "1600×1200", largura: 1600, altura: 1200 },
+      { indice: 11, rotulo: "3200×2400", largura: 3200, altura: 2400 }
+    ],
+    integridade: { estado: "ausente", detalhe: "sem manifesto local: nada a conferir", arquivos: 0 },
+    avisos: ["Config.bin ainda não existe; usando o padrão"]
+  };
+
+  const $ = (id) => document.getElementById(id);
+  let estadoAtual = null;
+
+  function mensagem(texto, tipo) {
+    const alvo = $("status");
+    alvo.textContent = texto || "";
+    alvo.className = tipo || "";
+  }
+
+  function pintar(estado) {
+    estadoAtual = estado;
+    const cfg = estado.config;
+
+    $("pasta").textContent = estado.pasta + "  ·  " + estado.executavel;
+    $("selo").textContent = estado.executavel_presente ? "cliente encontrado" : "cliente ausente";
+
+    const integridade = estado.integridade || { estado: "ausente", detalhe: "—" };
+    const classe = integridade.estado === "ok" ? "ok"
+      : (integridade.estado === "divergente" || integridade.estado === "invalido") ? "erro" : "";
+    $("integridade").innerHTML = "";
+    const etiqueta = document.createElement("span");
+    etiqueta.className = "etiqueta " + classe;
+    etiqueta.textContent = "integridade: " + integridade.estado;
+    $("integridade").appendChild(etiqueta);
+    const detalhe = document.createElement("span");
+    detalhe.className = "etiqueta";
+    detalhe.textContent = integridade.detalhe;
+    $("integridade").appendChild(detalhe);
+    if (estado.avisos && estado.avisos.length) {
+      const aviso = document.createElement("span");
+      aviso.className = "etiqueta";
+      aviso.textContent = estado.avisos[0];
+      $("integridade").appendChild(aviso);
+    }
+
+    const seletor = $("modo");
+    seletor.innerHTML = "";
+    (estado.modos || []).forEach((modo) => {
+      const opcao = document.createElement("option");
+      opcao.value = String(modo.indice);
+      opcao.textContent = modo.rotulo + (modo.indice <= 5 ? "" : " (alternativa)");
+      seletor.appendChild(opcao);
+    });
+    seletor.value = String(cfg.modo_video);
+    $("modo-rotulo").textContent = cfg.resolucao;
+
+    $("som").value = cfg.som;
+    $("musica").value = cfg.musica;
+    $("brilho").value = cfg.brilho;
+    $("som-valor").textContent = cfg.som;
+    $("musica-valor").textContent = cfg.musica;
+    $("brilho-valor").textContent = cfg.brilho;
+
+    $("janela").checked = !!cfg.janela;
+    $("dxt").checked = !!cfg.dxt;
+
+    $("jogar").disabled = !estado.executavel_presente || integridade.estado === "divergente";
+    if (!estado.executavel_presente) {
+      $("boas-vindas").innerHTML =
+        "<strong>Cliente não encontrado.</strong> Coloque os arquivos do WYD nesta pasta para jogar.";
+    }
+  }
+
+  async function carregar() {
+    try {
+      const estado = IPC ? await IPC("estado") : DEMO;
+      pintar(estado);
+    } catch (erro) {
+      mensagem("não foi possível ler o estado: " + erro, "erro");
+    }
+  }
+
+  async function salvar() {
+    const entrada = {
+      modo_video: Number($("modo").value),
+      som: Number($("som").value),
+      musica: Number($("musica").value),
+      brilho: Number($("brilho").value),
+      janela: $("janela").checked,
+      dxt: $("dxt").checked
+    };
+    try {
+      if (IPC) {
+        mensagem(await IPC("salvar", { entrada }), "ok");
+        await carregar();
+      } else {
+        DEMO.config = Object.assign({}, DEMO.config, entrada, {
+          resolucao: (DEMO.modos.find((m) => m.indice === entrada.modo_video) || {}).rotulo || ""
+        });
+        DEMO.avisos = [];
+        pintar(DEMO);
+        mensagem("configuração salva (demonstração)", "ok");
+      }
+    } catch (erro) {
+      mensagem(String(erro), "erro");
+    }
+  }
+
+  async function jogar() {
+    $("jogar").disabled = true;
+    mensagem("conferindo o cliente e abrindo o jogo…");
+    try {
+      if (IPC) {
+        mensagem(await IPC("jogar"), "ok");
+      } else {
+        mensagem("em demonstração: o WYD.exe só abre dentro da janela do launcher", "ok");
+      }
+    } catch (erro) {
+      mensagem(String(erro), "erro");
+    } finally {
+      $("jogar").disabled = false;
+    }
+  }
+
+  $("modo").addEventListener("change", () => {
+    const escolhido = (estadoAtual && estadoAtual.modos || []).find(
+      (m) => String(m.indice) === $("modo").value
+    );
+    if (escolhido) $("modo-rotulo").textContent = escolhido.rotulo;
+  });
+  [["som", "som-valor"], ["musica", "musica-valor"], ["brilho", "brilho-valor"]].forEach(
+    ([campo, alvo]) => {
+      $(campo).addEventListener("input", () => { $(alvo).textContent = $(campo).value; });
+    }
+  );
+  $("salvar").addEventListener("click", salvar);
+  $("jogar").addEventListener("click", jogar);
+
+  carregar();
+</script>
+</body>
+</html>

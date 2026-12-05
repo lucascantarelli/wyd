@@ -1,0 +1,65 @@
+# Workspace Cargo único da raiz (ADR-OPS-0001, decisão D-05 = A, aceita em 2026-11-25 e
+# executada em 2026-12-04). Um `Cargo.toml`, um `Cargo.lock`, uma toolchain
+# (`rust-toolchain.toml`) e um lugar único para a versão e para as versões das
+# dependências: crate novo nasce herdando, não repetindo.
+#
+# A janela Tauri (`wyd-launcher-ui`) só compila no Windows (WebView2 + MSVC). Ela é
+# membro do workspace, mas fica fora de `default-members`: `cargo build`/`cargo test`
+# sem `-p` não a constroem em Linux, e o job `launcher /` do CI a compila em
+# `windows-latest` e publica o executável como artefato.
+[workspace]
+resolver = "2"
+members = [
+  "crates/wyd-admin",
+  "crates/wyd-bots",
+  "crates/wyd-core",
+  "crates/wyd-db",
+  "crates/wyd-launcher",
+  "crates/wyd-launcher-ui",
+  "crates/wyd-net",
+  "crates/wyd-protocol",
+  "crates/wyd-server",
+  "crates/wyd-sim",
+  "wyd-client/tools",
+]
+default-members = [
+  "crates/wyd-admin",
+  "crates/wyd-bots",
+  "crates/wyd-core",
+  "crates/wyd-db",
+  "crates/wyd-launcher",
+  "crates/wyd-net",
+  "crates/wyd-protocol",
+  "crates/wyd-server",
+  "crates/wyd-sim",
+  "wyd-client/tools",
+]
+
+# Fonte única de versão: os crates herdam com `version.workspace = true` e as
+# dependências internas apontam só para o caminho, sem repetir número.
+[workspace.package]
+version = "0.1.0"
+edition = "2021"
+license = "GPL-2.0-only"
+publish = false
+
+# Versão de cada dependência externa mora aqui; o crate escolhe só as features que
+# usa (`tokio = { workspace = true, features = [...] }`) e elas somam.
+[workspace.dependencies]
+argon2 = "0.6.0"
+async-trait = "0.1"
+ed25519-dalek = "3"
+password-hash = { version = "0.6.1", features = ["getrandom"] }
+regex = "1.13.2"
+reqwest = { version = "0.13.5", default-features = false, features = ["rustls"] }
+serde = { version = "1.0.229", features = ["derive"] }
+# `float_roundtrip`: sem ele o `serde_json` devolve f64 com 1 ulp de erro em entradas
+# como `333333333.33333329`, e a canonização RFC 8785 sairia diferente do vetor do RFC.
+serde_json = { version = "1.0.154", features = ["float_roundtrip"] }
+sha2 = "0.11.3"
+sqlx = { version = "0.9.1", default-features = false, features = ["runtime-tokio", "tls-rustls", "postgres"] }
+tauri = "2"
+tauri-build = "2"
+tempfile = "3.27.0"
+thiserror = "2.0.21"
+tokio = "1.54.1"

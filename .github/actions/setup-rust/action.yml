@@ -1,12 +1,15 @@
 name: setup-rust
-description: Instala a toolchain padrão (ou a informada) e restaura o cache do crate.
+description: Instala a toolchain padrão (ou a informada) e restaura o cache do workspace.
 
 inputs:
   crate:
-    description: Crate cujo target será cacheado (wyd-db, wyd-ops-signer ou wyd-launcher).
-    required: true
+    description: >-
+      Mantido para os chamadores antigos; com o workspace único (ADR-OPS-0001) o cache é
+      sempre o `target/` da raiz. Ignorado pelo cache.
+    required: false
+    default: ""
   path:
-    description: Caminho do crate quando não está em crates/<crate> (ex. wyd-client/tools).
+    description: Mantido por compatibilidade; ignorado pelo cache.
     required: false
     default: ""
   toolchain:
@@ -25,8 +28,9 @@ runs:
         toolchain: ${{ inputs.toolchain }}
         components: rustfmt, clippy
 
+    # Workspace único: um `target/` na raiz, compartilhado por fmt, clippy e teste.
     # O SHA é o commit da tag v2.9.3 (não o objeto da tag anotada).
     - uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2.9.3
       with:
-        workspaces: ${{ inputs.path != '' && inputs.path || format('crates/{0}', inputs.crate) }} -> target
+        workspaces: . -> target
         cache-on-failure: false

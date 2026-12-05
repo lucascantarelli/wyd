@@ -29,8 +29,8 @@ confidence-threshold = 0.8
 # Os crates do projeto são GPL-2.0; a exceção vale só para eles, não para dependências.
 exceptions = [
     { allow = ["GPL-2.0-only"], crate = "wyd-db" },
-    { allow = ["GPL-2.0-only"], crate = "wyd-ops-signer" },
     { allow = ["GPL-2.0-only"], crate = "wyd-launcher" },
+    { allow = ["GPL-2.0-only"], crate = "wyd-launcher-ui" },
     { allow = ["GPL-2.0-only"], crate = "wyd-protocol" },
     { allow = ["GPL-2.0-only"], crate = "wyd-net" },
     { allow = ["GPL-2.0-only"], crate = "wyd-core" },
@@ -38,6 +38,8 @@ exceptions = [
     { allow = ["GPL-2.0-only"], crate = "wyd-server" },
     { allow = ["GPL-2.0-only"], crate = "wyd-admin" },
     { allow = ["GPL-2.0-only"], crate = "wyd-bots" },
+    # CLI de captura: membro do workspace, fora de `crates/`.
+    { allow = ["GPL-2.0-only"], crate = "wyd-captura" },
 ]
 
 [licenses.private]

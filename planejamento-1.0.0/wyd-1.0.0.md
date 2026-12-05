@@ -133,9 +133,9 @@ corpo** em `docs/` (143 arquivos, incluindo os índices que já viraram página)
 | Issues / milestones / Projects | **122 issues mapeadas**; **159 issues na API em 2026-12-04** (16 abertas + 143 fechadas) / 13 milestones (M0–M5 + F1–F7) / habilitado, project `WYD 1.0.0` nº 10 ligado ao repositório, **122 itens** (27 Done, 85 Backlog, 10 Bloqueado) com `Sistema`, `Fase`, `Prioridade`, `Marco` e `Status` preenchidos, medição de 2026-12-01 | API do GitHub, 2026-12-03; board de 2026-12-01; detalhe em `wyd-ops` §10.3 |
 | Merge permitido | squash, branch apagada no merge | API do GitHub |
 | Secret scanning / Dependabot | ativos | API do GitHub |
-| `crates/*` | 10 pastas; 5 com comportamento (`wyd-db`, `wyd-launcher`, `wyd-admin`, `wyd-ops-signer`, `wyd-server`) e 5 com esqueleto desde 2026-12-01, nenhuma vazia | `find crates` |
+| `crates/*` | 10 pastas, todas membros do workspace único: 6 com comportamento (`wyd-db`, `wyd-launcher`, `wyd-launcher-ui`, `wyd-admin`, `wyd-server`, `wyd-protocol`) e 4 com esqueleto desde 2026-12-01, nenhuma vazia; `wyd-ops-signer` saiu em 2026-12-04 | `find crates` |
 | Código Rust real | `deprecated/` com 375 arquivos, **0 versionados** | `git ls-files deprecated` |
-| Raiz | sem `Cargo.toml` de workspace; `rust-toolchain.toml` e `Makefile` versionados; cada crate tem `Cargo.toml` próprio | `ls`; `git ls-files rust-toolchain.toml Makefile Cargo.toml`, 2026-11-29 |
+| Raiz | `Cargo.toml` de workspace (ADR-OPS-0001) com 11 membros e **um** `Cargo.lock`; `rust-toolchain.toml` e `Makefile` versionados | `git ls-files Cargo.toml Cargo.lock rust-toolchain.toml Makefile`, 2026-12-04 |
 | CI | 6 workflows (2026-11-29): `ci` (um run por evento, com os estágios de código, banco, docs, segurança e imagem, os gates `gate-code`/`gate-db`/`gate-docs`/`gate-security` e um único `notificar resultado` no fim), `pages` (publicação do site), `code-stable` (diário, toolchain `stable`), `images` (frescor de digest), `release` e `issue-status` (labels/Project). Sete actions em `.github/actions/`; estado real em `wyd-ops/docs/devops/index.md` | `.github/workflows/` |
 | Workflows de referência no legado | 3 (`ci`, `bench`, `release`) | `deprecated/.github/workflows/` |
 | Site de documentação | MkDocs 2.0 (`2.0.dev6`) + Python 3.15; **281 páginas montadas de 13 sistemas** e **528 páginas de documentação (276 publicadas + 252 de planejamento)**; build, `gate/checks/links.py` e `gate/checks/contagens.py` verdes | `wyd-docs-1.0.0.md` §9.1; `wyd-docs/`, 2026-12-03 |
@@ -416,10 +416,10 @@ esta seção** — §7.5 cita, não repete.
 | `wyd-db` | 39 | 0 | 0 | 36 | 3 | idem |
 | `wyd-admin` | 7 | 0 | 0 | 7 | 0 | `lacunas.md` (Fechadas; 7 `LAC-ADM` + 2 decisões sem ID) |
 | `wyd-portal` | 9 | 0 | 0 | 9 | 0 | `lacunas.md` §1 |
-| `wyd-launcher` | 4 | 0 | 0 | 4 | 0 | `lacunas.md` §1 |
+| `wyd-launcher` | 6 | 2 | 0 | 4 | 0 | `lacunas.md` §1 |
 | `wyd-bots` | 4 | 0 | 0 | 4 | 0 | idem |
 | `wyd-docs` | 14 | 0 | 0 | 14 | 0 | idem |
-| **Total** | **121** | **6** | **0** | **114** | **1** | `*/lacunas.md` |
+| **Total** | **123** | **8** | **0** | **114** | **1** | `*/lacunas.md` |
 
 `LAC-POR-09` = A foi o delta `0 abertas / −1 proposta / +1 fechada`; `Q-NET-1` = A não alterou as
 contagens, e a execução de `LCLI-02` em 2026-11-25 fechou a linha com `0 abertas / −1 proposta /
@@ -647,8 +647,9 @@ depois da rodada e da captura é a primeira ficha assinada de `LCLI-03` e as med
 > Esta seção é o **mapa**: quem decide o quê, o que cada sistema entrega a quem, o que já pode ser
 > ligado e em que ordem. Ela **cita** o documento dono de cada contrato e de cada lacuna em vez de
 > repetir o conteúdo — um fato, um dono. Medido em 2026-11-22: nenhum sistema tinha código de
-> produção (`crates/*` com 9 pastas contendo apenas `.gitkeep`). Em 2026-12-01 são 10 crates: 4 com comportamento
-> (`wyd-db`, `wyd-launcher`, `wyd-admin`, `wyd-ops-signer`) e 6 com esqueleto (§1.1.1).
+> produção (`crates/*` com 9 pastas contendo apenas `.gitkeep`). Em 2026-12-04 são 10 pacotes em
+> `crates/` num workspace único: `wyd-db`, `wyd-launcher`, `wyd-launcher-ui`, `wyd-admin`, `wyd-server` e
+> `wyd-protocol` com comportamento, os demais com esqueleto (§1.1.1).
 
 O **cruzamento plano × código** — o que está implementado, o que é esqueleto e o que ainda não tem crate —
 está em [`mapa-de-gaps.md`](wyd-docs/docs/planos/mapa-de-gaps.md), por sistema. Esta seção fica com o
@@ -873,7 +874,7 @@ procura ali estão em §8.3 e na página autoritativa (`wyd-ops/docs/estrutura-d
 | `.dockerignore` | raiz | `wyd-ops` | escrito; tira `wyd-client/` (567 MB), `deprecated/` e artefatos de build (`target`, `.next` e `node_modules` do portal) do contexto |
 | workflow de CI | `.github/workflows/` | `wyd-ops` | 6: `ci.yml` (gates por estágio), `pages.yml`, `code-stable.yml`, `images.yml`, `release.yml` e `issue-status.yml` (2026-11-28) |
 | action composta | `.github/actions/<nome>/action.yml` | `wyd-ops` | 7: `docs-check`, `gate-agregado`, `imagem`, `resultado`, `setup-rust`, `testes-pg` e `testes-rust` (2026-11-28) |
-| crate Rust | `crates/<sistema>/` | o sistema | `wyd-db`, `wyd-launcher`, `wyd-admin` e `wyd-ops-signer` com comportamento; 6 esqueletos com `Cargo.toml` e módulos reservados (2026-12-01); sem workspace na raiz |
+| crate Rust | `crates/<sistema>/` | o sistema | membros do workspace único da raiz (`ADR-OPS-0001`, 2026-12-04); `wyd-db`, `wyd-launcher`, `wyd-launcher-ui`, `wyd-admin`, `wyd-server` e `wyd-protocol` com comportamento; os demais com `Cargo.toml` e módulos reservados |
 | site MkDocs: montagem, tema, gate | `wyd-docs/` | `wyd-docs` | implementado, build e gate verdes |
 | portal Next.js | `wyd-portal/` | `wyd-portal` | app Next.js 16 mínimo em `src/app`, imagem em `wyd-ops/wyd-portal.Dockerfile`; BFF, login e rotas não implementados (2026-11-26) |
 | binários do cliente real | `wyd-client/files/` | `wyd-client` | existem, ignorados pelo git; patch versionado ainda não existe |

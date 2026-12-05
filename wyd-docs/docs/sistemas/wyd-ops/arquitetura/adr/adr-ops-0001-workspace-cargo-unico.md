@@ -6,7 +6,7 @@
 > Base: `dossie-d-05.md`; `plano-migracao-d-05.md`; `docs/arquitetura/adr/index.md`; `auditoria-de-organizacao.md` §3; `AGENTS.md` §5 e §8
 > Revisado em: 2026-11-25; medido em 2026-12-04
 
-**Estado:** aceito (2026-11-25). Decisão D-05 = A aprovada pelo dono do produto em 2026-11-25; a execução do plano ainda não ocorreu. **Medição de 2026-12-04:** `test -f Cargo.toml` na raiz devolve falso e `find crates wyd-client/tools -name Cargo.lock | wc -l` devolve **11** — a decisão segue aceita e não executada, sem reescrita de histórico.
+**Estado:** aceito (2026-11-25) e **executado em 2026-12-04**. A decisão D-05 = A foi aprovada pelo dono do produto em 2026-11-25 e o workspace entrou no mesmo dia da entrega do launcher. **Medição de 2026-12-04:** `test -f Cargo.toml` na raiz devolve verdadeiro, `find crates wyd-client/tools -name Cargo.lock` não devolve nada e `cargo metadata --no-deps` lista **11** pacotes (10 em `crates/` + a CLI `wyd-captura`). O `ci.yml` deixou de usar `--manifest-path` por crate: `fmt`, `clippy+unit`, `cobertura` e os alvos PostgreSQL usam `-p <pacote>`, e `audit`/`deny` leem o único lock da raiz.
 
 ## Contexto
 
@@ -36,11 +36,23 @@ Adotar **um workspace Cargo único na raiz**, com membros explícitos, **um** `C
 ```bash
 cargo metadata --no-deps --format-version 1
 test -f Cargo.toml && test -f Cargo.lock && test -f rust-toolchain.toml && test -f Makefile
-find crates -name Cargo.lock
+find crates wyd-client/tools -name Cargo.lock   # não deve imprimir nada
 docker compose --profile gate run --rm gate
 ```
 
-A decisão só está em vigor quando os comandos acima passam e o `ci.yml` usa o workspace; hoje o plano está aprovado, mas **não executado**.
+A decisão está em vigor: os comandos acima passam, o `ci.yml` usa `-p <pacote>` e um único lock, e o gate de layout exige `Cargo.toml`/`Cargo.lock` na raiz em vez de um lock por crate (`V`, 2026-12-04).
+
+## Execução e consequências medidas (2026-12-04)
+
+| O que | Antes | Depois |
+|---|---|---|
+| Manifestos Cargo | 11 soltos, cada um com sua versão | 1 workspace + 11 membros herdando `version.workspace` |
+| `Cargo.lock` | 11 | 1 |
+| Versão das dependências | repetida por crate, podendo divergir | `[workspace.dependencies]` na raiz |
+| `cargo-deny`/`cargo-audit` | um manifesto/lock por vez | um grafo |
+| Dependabot | 3 entradas Cargo | 1 entrada na raiz |
+
+O crate `crates/wyd-ops-signer` foi **removido em 2026-12-04** junto: era um segundo lock e um segundo manifesto só para duplicar a canonização do launcher. A janela Tauri (`crates/wyd-launcher-ui`) entrou como membro, mas fica fora de `default-members` porque só compila no Windows; o job `launcher /` a constrói em `windows-latest`.
 
 ## Referências
 

@@ -67,7 +67,13 @@ AREAS: tuple[Area, ...] = (
     _area("area/wyd-ops", "wyd-ops/", "docker-compose"),
     _area("area/ci", ".github/", descricao="workflows, actions e scripts de CI"),
     _area("area/wyd-portal", "wyd-portal/"),
-    _area("area/wyd-launcher", "crates/wyd-launcher/", "planejamento-1.0.0/wyd-launcher/"),
+    # A janela Tauri (`crates/wyd-launcher-ui/`) é do mesmo sistema: o rótulo é um só.
+    _area(
+        "area/wyd-launcher",
+        "crates/wyd-launcher/",
+        "crates/wyd-launcher-ui/",
+        "planejamento-1.0.0/wyd-launcher/",
+    ),
     _area("area/wyd-client", "wyd-client/", "planejamento-1.0.0/wyd-client/"),
     _area("area/wyd-core", "crates/wyd-core/", "planejamento-1.0.0/wyd-core/"),
     _area("area/wyd-net", "crates/wyd-net/", "planejamento-1.0.0/wyd-net/"),
@@ -76,7 +82,6 @@ AREAS: tuple[Area, ...] = (
     _area("area/wyd-sim", "crates/wyd-sim/", "planejamento-1.0.0/wyd-sim/"),
     _area("area/wyd-bots", "crates/wyd-bots/", "planejamento-1.0.0/wyd-bots/"),
     _area("area/wyd-admin", "crates/wyd-admin/", "planejamento-1.0.0/wyd-admin/"),
-    _area("area/wyd-ops-signer", "crates/wyd-ops-signer/"),
 )
 
 TAMANHOS: tuple[Tamanho, ...] = (

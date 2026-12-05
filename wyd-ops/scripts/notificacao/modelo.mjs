@@ -38,6 +38,9 @@ export const DOMINIOS = [
     prefixos: [
       "fmt /",
       "clippy+unit /",
+      // `launcher /` é o job Windows que compila a janela Tauri e publica o
+      // executável do jogador; entrou com o launcher em 2026-12-04.
+      "launcher /",
       "esqueleto /",
       "cli /",
       "testes /",

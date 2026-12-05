@@ -1,29 +1,26 @@
-# Primeiro módulo do launcher: verificação do manifesto do patch.
-# Escopo de `LCLI-02` (decidida em conteúdo em 2026-11-25, opção A) e do ADR-LCH-0001.
-# Canonização RFC 8785 (`LLCH-01`) em `src/canon.rs` (vetor do RFC em `tests/rfc8785.rs`) e
-# verificação Ed25519 destacada (`LLCH-03`) em `src/signature.rs` (fixture em
-# `tests/fixtures/assinatura/`). Assinar e publicar segue sendo do `wyd-ops`.
+# Núcleo portátil do launcher: manifesto, canonização, assinatura, patch,
+# `serverlist.bin`/`sn.bin`, configuração do jogo (`Config.bin`) e abertura do `WYD.exe`.
+# Escopo de `LCLI-02` (opção A, 2026-11-25) e do ADR-LCH-0001.
+# A janela Tauri mora em `crates/wyd-launcher-ui` e chama este crate; ela não
+# reimplementa verificação, patch, serverlist nem configuração.
 [package]
 name = "wyd-launcher"
-version = "0.0.0"
-edition = "2021"
-license = "GPL-2.0-only"
-publish = false
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+publish.workspace = true
 
 [dependencies]
-ed25519-dalek = "3"
-serde = { version = "1.0.229", features = ["derive"] }
-# `float_roundtrip`: sem ele o `serde_json` devolve f64 com 1 ulp de erro em entradas como
-# `333333333.33333329`, e a canonização RFC 8785 sairia diferente do vetor do RFC.
-serde_json = { version = "1.0.154", features = ["float_roundtrip"] }
-sha2 = "0.11.3"
-thiserror = "2.0.21"
+ed25519-dalek.workspace = true
+serde.workspace = true
+serde_json.workspace = true
+sha2.workspace = true
+thiserror.workspace = true
 
 [dev-dependencies]
 # Validação do schema publicado e ciclo completo de assinatura.
-regex = "1.13.2"
-wyd-ops-signer = { path = "../wyd-ops-signer", version = "0.0.0" }
-tempfile = "3.27.0"
+regex.workspace = true
+tempfile.workspace = true
 
 [lints.rust]
 unsafe_code = "forbid"

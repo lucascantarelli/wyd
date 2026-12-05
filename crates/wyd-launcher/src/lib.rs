@@ -9,12 +9,18 @@
 //! lista medida fica em `planejamento-1.0.0/wyd-client/registro-do-cliente.md` §5.1.
 //!
 //! A canonização RFC 8785 (`LLCH-01`) tem código em [`canon`] e a verificação da assinatura
-//! Ed25519 destacada (`LLCH-03`) em [`signature`]. Assinar e publicar é do `wyd-ops`, com a chave
-//! privada fora do repositório. A aplicação com rollback (`WYDLCH-F1`) está em [`patch`]; baixar
-//! o manifesto continua fora do crate (porta [`Fonte`] para quem baixa).
+//! Ed25519 destacada (`LLCH-03`) em [`signature`]. Assinar e publicar é da operação de release,
+//! com a chave privada fora do repositório. A aplicação com rollback (`WYDLCH-F1`) está em
+//! [`patch`]; baixar o manifesto continua fora do crate (porta [`Fonte`] para quem baixa).
 //! Verificar hash detecta corrupção; a assinatura autentica a origem.
+//!
+//! O lado do jogador fica em dois módulos: [`config_jogo`] lê e grava o `Config.bin`
+//! (resolução, som, música, brilho e efeitos) e [`jogo`] abre o `WYD.exe` com a pasta do
+//! jogo como diretório de trabalho. A janela (`crates/wyd-launcher-ui`) só chama os dois.
 
 pub mod canon;
+pub mod config_jogo;
+pub mod jogo;
 pub mod manifest;
 pub mod patch;
 pub mod serverlist;
@@ -23,6 +29,8 @@ pub mod verify;
 pub mod wyt;
 
 pub use canon::{canonicalize, canonicalize_str, CanonError};
+pub use config_jogo::{ConfigJogo, Gravacao, ModoVideo};
+pub use jogo::{Aberto, JogoError, Plano};
 pub use manifest::{FileEntry, Manifest, ManifestError};
 pub use patch::{aplicar, Aplicado, Fonte, FonteDeDiretorio, PatchError};
 pub use serverlist::{

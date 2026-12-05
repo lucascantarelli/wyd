@@ -1,13 +1,11 @@
-# Estrutura inicial do `wyd-bots` (2026-11-26): bots de QA, carga e convivência.
-# Nenhum bot, cenário ou relatório existe ainda; módulos e critérios são do plano em
-# `planejamento-1.0.0/wyd-bots/`. Sem binário: o protocolo do cliente ainda não está
-# implementado.
+# Bots de QA, carga e convivência (`wyd-bots`).
+# Fronteira e critérios em `planejamento-1.0.0/wyd-bots/`.
 [package]
 name = "wyd-bots"
-version = "0.0.0"
-edition = "2021"
-license = "GPL-2.0-only"
-publish = false
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+publish.workspace = true
 
 [[bin]]
 name = "wyd-bots"

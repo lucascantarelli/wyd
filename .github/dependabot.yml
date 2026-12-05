@@ -33,34 +33,16 @@ updates:
       docker-compose:
         patterns: ["*"]
 
+  # Workspace Cargo único (ADR-OPS-0001): um lockfile e um grafo, então uma entrada
+  # só. Antes eram três diretórios e três PRs para a mesma dependência.
   - package-ecosystem: cargo
-    directory: /crates/wyd-db
+    directory: /
     schedule:
       interval: weekly
       day: monday
     open-pull-requests-limit: 5
     groups:
-      cargo-wyd-db:
-        patterns: ["*"]
-
-  - package-ecosystem: cargo
-    directory: /crates/wyd-ops-signer
-    schedule:
-      interval: weekly
-      day: monday
-    open-pull-requests-limit: 5
-    groups:
-      cargo-wyd-ops-signer:
-        patterns: ["*"]
-
-  - package-ecosystem: cargo
-    directory: /crates/wyd-launcher
-    schedule:
-      interval: weekly
-      day: monday
-    open-pull-requests-limit: 5
-    groups:
-      cargo-wyd-launcher:
+      cargo-workspace:
         patterns: ["*"]
 
   - package-ecosystem: npm
