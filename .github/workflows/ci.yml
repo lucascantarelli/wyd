@@ -435,21 +435,54 @@ jobs:
           "### Launcher" >> $env:GITHUB_STEP_SUMMARY
           "``WYDLauncher.exe`` construído: $tamanho bytes." >> $env:GITHUB_STEP_SUMMARY
 
-      # Não prova que o binário embutiu a chave (isso é `option_env!` em compile-time), mas
-      # denuncia o ambiente em que a build saiu sem ela: sem esta linha, um artefato sem chave
-      # pareceria igual a um assinado.
+      # `option_env!` lê a variável em compile-time, então definir o `env` do job não garante que
+      # o `rustc` a recebeu (cache de `target/` sem invalidação, por exemplo). Aqui os bytes da
+      # chave são procurados dentro do executável — o literal entra no `.rdata` como UTF-8 — e o
+      # passo reprova quando a variável está definida e a chave não está no binário. Sem isso, um
+      # artefato sem chave pareceria igual a um assinado e o CI diria "embutida" só por ecoar o env.
       - name: Conferir a chave pública embutida
         shell: bash
         run: |
+          exe="target/release/WYDLauncher.exe"
           chave="${WYD_MANIFEST_PUBLIC_KEY:-}"
           if [ -z "$chave" ]; then
             echo "sem WYD_MANIFEST_PUBLIC_KEY: o executável não confere assinatura de manifesto"
             echo "Sem WYD_MANIFEST_PUBLIC_KEY: executável sem chave, manifesto fica **não assinado**." >> "$GITHUB_STEP_SUMMARY"
             exit 0
           fi
-          ids=$(printf '%s' "$chave" | tr ',;' '\n' | sed '/^$/d' | sed 's/=.*//')
-          echo "chaves confiadas: $(echo "$ids" | tr '\n' ' ')"
-          echo "WYD_MANIFEST_PUBLIC_KEY embutida: $(echo "$ids" | tr '\n' ' ')" >> "$GITHUB_STEP_SUMMARY"
+          if [ ! -f "$exe" ]; then
+            echo "::error::WYDLauncher.exe ausente em $exe: nada a conferir"
+            exit 1
+          fi
+          confiadas=""
+          faltando=""
+          # O `\n` final faz o `read` devolver 0 na única linha: sem ele, uma chave só sairia do
+          # laço sem ser conferida e o passo passaria sem provar nada.
+          while IFS= read -r item; do
+            item=$(printf '%s' "$item" | tr -d '[:space:]')
+            [ -n "$item" ] || continue
+            case "$item" in
+              *=*) id="${item%%=*}"; hex="${item#*=}" ;;
+              *)   id="default";     hex="$item" ;;
+            esac
+            # `grep -F` com padrão vazio casa com qualquer byte: chave sem hex é erro, não passe.
+            if [ -z "$hex" ]; then
+              faltando="$faltando ${id}(sem hex)"
+              continue
+            fi
+            if grep -a -F -q -- "$hex" "$exe"; then
+              confiadas="$confiadas $id"
+            else
+              faltando="$faltando $id"
+            fi
+          done < <(printf '%s\n' "$chave" | tr ',;' '\n')
+          if [ -n "$faltando" ]; then
+            echo "::error::WYD_MANIFEST_PUBLIC_KEY definida e chave não embutida no binário:$faltando"
+            echo "Chave **não** embutida no executável:$faltando — a variável do job não chegou ao rustc." >> "$GITHUB_STEP_SUMMARY"
+            exit 1
+          fi
+          echo "chave(s) embutida(s) no binário:$confiadas"
+          echo "WYD_MANIFEST_PUBLIC_KEY embutida no exe:$confiadas." >> "$GITHUB_STEP_SUMMARY"
 
       - name: Publicar o executável
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
