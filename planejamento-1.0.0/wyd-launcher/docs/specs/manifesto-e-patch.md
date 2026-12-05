@@ -188,8 +188,26 @@ Divergência é **resultado**, não erro de execução: o launcher recusa o patc
 | assinatura válida, inválida e chave errada | `crates/wyd-launcher/tests/assinatura.rs` | verde (7 testes) |
 | ciclo completo: assinatura de teste → `TrustStore` do launcher | `crates/wyd-launcher/tests/ciclo-assinatura.rs` | verde (4 testes) |
 | schema publicado, validado contra a fixture e contra o manifesto medido | `docs/specs/manifest.schema.json` + `crates/wyd-launcher/tests/schema.rs` | verde (9 testes) |
-| release assina e publica manifesto + `.sig` | job `manifesto-assinado` em `.github/workflows/release.yml` | verde desde 2026-12-05: assina com `WYD_LAUNCHER_SIGNING_KEY`, confere com `WYD_MANIFEST_PUBLIC_KEY` e anexa o par ao release |
+| release assina e publica manifesto + `.sig` | job `manifesto-assinado` em `.github/workflows/release.yml` | **implementado em 2026-12-05 (PR #378), nunca executado:** `release.yml` só tem runs de 2026-11-13, anteriores ao job (`V`, `gh run list --workflow=release.yml`), e faltam os dois insumos — a variable `WYD_MANIFEST_PUBLIC_KEY` e o secret `WYD_LAUNCHER_SIGNING_KEY` não existem no repositório (`V`, `gh variable list` e `gh secret list`, 2026-12-05) |
 | assinatura reprovada antes de qualquer escrita | teste de ordem | **falta** (depende do passo 6, aplicar patch) |
+
+**O que a primeira execução do job vai provar** (`P`; ele dispara em tag `v*` ou `workflow_dispatch`):
+
+1. que os dois insumos existem no repositório — o job reprova com `::error::` antes de assinar se o
+   secret `WYD_LAUNCHER_SIGNING_KEY` faltar, e antes de verificar se a variable
+   `WYD_MANIFEST_PUBLIC_KEY` faltar;
+2. que `wyd-manifest-sign` assina o manifesto medido e grava o `.sig` em hex minúsculo com a chave de
+   release — os testes de `assinatura.rs` e `ciclo-assinatura.rs` provam o mesmo caminho com chave de
+   teste, não com a chave privada de release;
+3. que o `verify` do mesmo binário aprova o par contra a **mesma** chave pública que o
+   `WYDLauncher.exe` embute no job `launcher /` do `ci.yml`, provando que assinante e verificador não
+   divergem na canonização;
+4. que, em tag, o par `manifest.json` + `manifest.json.sig` é anexado ao GitHub Release e sai por
+   `gh release download` — o canal de onde o launcher lê o manifesto; em `workflow_dispatch` fica só
+   como artefato do run.
+
+Até essa execução existir, o estado honesto é o de §6: **nenhum manifesto assinado foi publicado**, e
+a linha acima mede implementação, não operação.
 
 `LLCH-01` e `LLCH-03` seguem fechadas **como decisão** e implementadas nos dois lados — schema,
 canonização, verificação, assinador e passo de release. Fica aberto **apenas** o teste de ordem
