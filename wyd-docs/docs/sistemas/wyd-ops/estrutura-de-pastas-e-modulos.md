@@ -44,7 +44,7 @@ está em §2.4 e o verificador em §6.
 ├── wyd-ops/                       # dono de imagem, scripts, política e smoke tests
 │   ├── *.Dockerfile               # wyd-docs, wyd-server, wyd-admin e wyd-portal
 │   ├── deny.toml                  # política do cargo-deny
-│   └── scripts/                   # ci/ (db-prepare, apply-series, db-schema-local) e pre-commit/
+│   └── scripts/                   # ci/ (db-prepare, apply-series, db-schema-local, revalidar-manifesto) e pre-commit/
 ├── wyd-portal/                    # Next.js: src/app + módulos do plano; tests/ e public/; tsconfig.json e .env.example no topo
 ├── docker-compose.yml             # raiz por descoberta da ferramenta; sem build:
 ├── docker-compose.override.yml    # gate automático
