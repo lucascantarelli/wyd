@@ -2,21 +2,19 @@
 //!
 //! Por que um binário no crate que verifica, e não um crate novo: a assinatura só vale se os dois
 //! lados canonizarem igual. Este binário usa [`wyd_launcher::canonicalize`], o mesmo código que o
-//! `TrustStore` do launcher usa para verificar — não existe segunda implementação de RFC 8785 para
-//! divergir, que foi o motivo de o `crates/wyd-ops-signer` sair do repositório em 2026-12-04.
+//! `TrustStore` do launcher usa para verificar, e grava o hexadecimal com
+//! [`wyd_launcher::hexadecimal`] — não existe segunda implementação de RFC 8785 nem de encoding
+//! para divergir, que foi o motivo de o `crates/wyd-ops-signer` sair do repositório em 2026-12-04.
 //!
 //! A chave privada nunca mora no repositório nem no binário: vem da variável de ambiente
 //! `WYD_LAUNCHER_SIGNING_KEY` (secret da operação), no formato `hex` de 32 bytes ou `key_id=hex`.
-//! A pública, que o executável embute em compile-time, vem de `WYD_MANIFEST_PUBLIC_KEY` no mesmo
-//! formato — e aceita lista separada por `,`/`;`, o que permite rotação com sobreposição
-//! (`planejamento-1.0.0/wyd-launcher/docs/specs/manifesto-e-patch.md` §3.2).
 //!
 //! Modos:
 //!
 //! - `sign --manifest <json> --out <dir>` — grava `<dir>/manifest.json` na forma canônica (os bytes
 //!   que a assinatura cobre, com o `key_id` da chave usada) e `<dir>/manifest.json.sig` com 128
-//!   dígitos hexadecimais minúsculos, exatamente como o verificador exige;
-//! - `pubkey` — imprime `key_id=hex` da chave pública do par, para preencher a variable;
+//!   dígitos hexadecimais minúsculos, exatamente como o verificador exige. Imprime `key_id` e
+//!   `public_key` para preencher `WYD_MANIFEST_PUBLIC_KEY` — não há modo separado só para isso.
 //! - `verify --dir <dir>` — confere o par publicado com a chave embutida no executável, antes de a
 //!   release anexar o manifesto.
 
@@ -24,7 +22,9 @@ use std::path::PathBuf;
 use std::process::ExitCode;
 
 use ed25519_dalek::{Signer, SigningKey};
-use wyd_launcher::{canonicalize, ler_chaves, Manifest, TrustStore};
+use wyd_launcher::{
+    canonicalize, hex_fixo, hexadecimal, ler_chave, ler_chaves, Manifest, TrustStore,
+};
 
 /// Secret com a chave privada. Só a operação de release a define.
 const VARIAVEL_CHAVE: &str = "WYD_LAUNCHER_SIGNING_KEY";
@@ -34,11 +34,10 @@ const VARIAVEL_PUBLICA: &str = "WYD_MANIFEST_PUBLIC_KEY";
 const USO: &str = "\
 uso:
   wyd-manifest-sign sign --manifest <manifest.json> --out <dir>
-  wyd-manifest-sign pubkey
   wyd-manifest-sign verify --dir <dir>
 
-sign e pubkey leem WYD_LAUNCHER_SIGNING_KEY (hex de 32 bytes ou key_id=hex).
-verify le WYD_MANIFEST_PUBLIC_KEY (key_id=hex, ou lista separada por virgula/ponto e virgula).";
+sign lê WYD_LAUNCHER_SIGNING_KEY (hex de 32 bytes ou key_id=hex).
+verify lê WYD_MANIFEST_PUBLIC_KEY (key_id=hex, ou lista separada por virgula/ponto e virgula).";
 
 fn main() -> ExitCode {
     let args: Vec<String> = std::env::args().skip(1).collect();
@@ -57,7 +56,6 @@ fn executar(args: &[String]) -> Result<(), String> {
     };
     match comando.as_str() {
         "sign" => assinar(resto),
-        "pubkey" => publicar_chave(),
         "verify" => conferir(resto),
         "help" | "--help" | "-h" => {
             println!("{USO}");
@@ -81,7 +79,8 @@ fn opcao(args: &[String], nome: &str) -> Result<String, String> {
     Err(format!("falta `{nome}`\n{USO}"))
 }
 
-/// Lê o par da chave privada do ambiente. O valor nunca é impresso.
+/// Lê o par da chave privada do ambiente, com o mesmo parser da chave pública.
+/// O valor nunca é impresso.
 fn ler_chave_privada() -> Result<(String, SigningKey), String> {
     let bruto = std::env::var(VARIAVEL_CHAVE).map_err(|_| {
         format!(
@@ -89,23 +88,14 @@ fn ler_chave_privada() -> Result<(String, SigningKey), String> {
              nunca do repositório nem do binário"
         )
     })?;
-    let bruto = bruto.trim();
-    if bruto.is_empty() {
-        return Err(format!("`{VARIAVEL_CHAVE}` está vazia"));
-    }
-    let (key_id, hex) = match bruto.rsplit_once('=') {
-        Some((id, hex)) => (id.trim().to_string(), hex.trim().to_string()),
-        None => ("default".to_string(), bruto.to_string()),
-    };
+    let (key_id, hex) =
+        ler_chave(&bruto).ok_or_else(|| format!("`{VARIAVEL_CHAVE}` está vazia"))?;
     if key_id.is_empty() {
         return Err(format!("`{VARIAVEL_CHAVE}` tem `key_id` vazio"));
     }
-    let semente: [u8; 32] = decodificar_hex(&hex, 32)
-        .map_err(|tamanho| {
-            format!("`{VARIAVEL_CHAVE}`: chave privada com {tamanho} caracteres; esperado 64 hex")
-        })?
-        .try_into()
-        .map_err(|_| "chave privada precisa de 32 bytes".to_string())?;
+    let semente = hex_fixo::<32>(&hex).map_err(|tamanho| {
+        format!("`{VARIAVEL_CHAVE}`: chave privada com {tamanho} caracteres; esperado 64 hex")
+    })?;
     Ok((key_id, SigningKey::from_bytes(&semente)))
 }
 
@@ -150,13 +140,6 @@ fn assinar(args: &[String]) -> Result<(), String> {
     Ok(())
 }
 
-/// `pubkey`: imprime `key_id=hex` para preencher `WYD_MANIFEST_PUBLIC_KEY`.
-fn publicar_chave() -> Result<(), String> {
-    let (key_id, chave) = ler_chave_privada()?;
-    println!("{key_id}={}", hexadecimal(chave.verifying_key().as_bytes()));
-    Ok(())
-}
-
 /// `verify`: confere o par publicado com a chave que o executável embute.
 fn conferir(args: &[String]) -> Result<(), String> {
     let dir = PathBuf::from(opcao(args, "--dir")?);
@@ -191,38 +174,4 @@ fn conferir(args: &[String]) -> Result<(), String> {
         texto.len()
     );
     Ok(())
-}
-
-/// Hexadecimal minúsculo, a forma fixada para a chave e para a assinatura.
-fn hexadecimal(bytes: &[u8]) -> String {
-    use std::fmt::Write as _;
-    let mut saida = String::with_capacity(bytes.len() * 2);
-    for byte in bytes {
-        let _ = write!(saida, "{byte:02x}");
-    }
-    saida
-}
-
-/// `Ok(bytes)` só para hexadecimal do tamanho exato; devolve o tamanho lido no erro.
-fn decodificar_hex(texto: &str, bytes_esperados: usize) -> Result<Vec<u8>, usize> {
-    if texto.len() != bytes_esperados * 2 {
-        return Err(texto.len());
-    }
-    let mut saida = Vec::with_capacity(bytes_esperados);
-    for par in texto.as_bytes().chunks(2) {
-        let (alto, baixo) = (valor_hex(par[0]), valor_hex(par[1]));
-        match (alto, baixo) {
-            (Some(alto), Some(baixo)) => saida.push(alto << 4 | baixo),
-            _ => return Err(texto.len()),
-        }
-    }
-    Ok(saida)
-}
-
-fn valor_hex(byte: u8) -> Option<u8> {
-    match byte {
-        b'0'..=b'9' => Some(byte - b'0'),
-        b'a'..=b'f' => Some(byte - b'a' + 10),
-        _ => None,
-    }
 }

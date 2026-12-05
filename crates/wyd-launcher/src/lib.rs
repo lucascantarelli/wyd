@@ -39,6 +39,8 @@ pub use serverlist::{
     build, build_sn, canais_do_grid, channel_row_count, decode, filled, parse_sn, validar_canal,
     CanalJogo, Entrada, ListaError, ServerlistError, SnInfo,
 };
-pub use signature::{ler_chaves, verificar, PublicKey, SignatureError, TrustStore};
+pub use signature::{
+    hex_fixo, hexadecimal, ler_chave, ler_chaves, verificar, PublicKey, SignatureError, TrustStore,
+};
 pub use verify::{sha256_hex, verify, Divergence, Report};
 pub use wyt::{decode as decode_wyt, Wyt, WytError};

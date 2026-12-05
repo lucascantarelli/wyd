@@ -77,9 +77,11 @@ do crate.
 - **Rotação:** exige executável novo que confie na chave nova — a pública aceita **lista**, e é a sobreposição que evita bloquear quem ainda não atualizou; não exige migration, e `portal.launcher_release.manifest_sha256` continua sendo o registro de publicação. Procedimento em §3.2.
 
 **Verificação implementada em 2026-11-25** em `crates/wyd-launcher/src/signature.rs`
-(`TrustStore::verify` e `verificar`): canonicaliza o manifesto, decodifica o `.sig`, confere com a
-chave pública Ed25519 do `key_id` e falha em `SignatureError` (`UnknownKey`, `SignatureEncoding`,
-`KeyEncoding`, `PublicKey`, `Invalid`, `Canon`). Fixture real em `tests/fixtures/assinatura/`
+(`TrustStore::verify` e `verificar`): canonicaliza o manifesto, decodifica o `.sig` com
+`hex_fixo::<64>`, confere com a chave pública Ed25519 do `key_id` e falha em `SignatureError`
+(`UnknownKey`, `SignatureEncoding`, `KeyEncoding`, `PublicKey`, `Invalid`, `Canon`). O mesmo
+`hex_fixo`, `hexadecimal` e `ler_chave` servem ao assinador (§3.1), então o formato tem um dono
+só. Fixture real em `tests/fixtures/assinatura/`
 (manifesto, `.sig`, chave pública e chave errada). O **encoding** dos 64 bytes, que o ADR deixou para
 a primeira implementação, ficou fixado: **hexadecimal minúsculo** com 128 caracteres, espaço ou
 quebra de linha nas pontas tolerados; a chave pública usa a mesma forma, 64 caracteres.
@@ -95,8 +97,7 @@ RFC 8785 para divergir — foi por duplicar isso que o crate `crates/wyd-ops-sig
 
 | Comando | Lê | Escreve ou imprime |
 |---|---|---|
-| `cargo run -p wyd-launcher --bin wyd-manifest-sign -- sign --manifest <json> --out <dir>` | `WYD_LAUNCHER_SIGNING_KEY` | `<dir>/manifest.json` (forma canônica, com `key_id`) e `<dir>/manifest.json.sig` |
-| `cargo run -p wyd-launcher --bin wyd-manifest-sign -- pubkey` | `WYD_LAUNCHER_SIGNING_KEY` | `key_id=hex` da chave pública do par |
+| `cargo run -p wyd-launcher --bin wyd-manifest-sign -- sign --manifest <json> --out <dir>` | `WYD_LAUNCHER_SIGNING_KEY` | `<dir>/manifest.json` (forma canônica, com `key_id`) e `<dir>/manifest.json.sig`; imprime `key_id=` e `public_key=<key_id>=<hex>` para preencher a variable |
 | `cargo run -p wyd-launcher --bin wyd-manifest-sign -- verify --dir <dir>` | `WYD_MANIFEST_PUBLIC_KEY` | confere o par com a chave que o executável embute |
 
 `sign` valida a forma com `Manifest::from_json` **antes** de assinar: manifesto que o launcher
@@ -120,8 +121,8 @@ Um executável já instalado **recusa** manifesto assinado por chave que ele nã
 nunca em um passo:
 
 1. **Gerar o par novo** fora do repositório: `openssl rand -hex 32` para os 32 bytes da semente, e um
-   `key_id` novo e estável (`wyd-launcher-2`). A pública sai de `pubkey` com a semente em
-   `WYD_LAUNCHER_SIGNING_KEY`.
+   `key_id` novo e estável (`wyd-launcher-2`). A pública sai do próprio `sign`, que imprime
+   `public_key=`, com a semente em `WYD_LAUNCHER_SIGNING_KEY`.
 2. **Publicar executável que confia nas duas chaves.** A variable `WYD_MANIFEST_PUBLIC_KEY` passa a
    `wyd-launcher-1=<hex antiga>,wyd-launcher-2=<hex nova>` e o job `launcher /` reconstrói o
    `WYDLauncher.exe`. Enquanto os jogadores não atualizam, os dois `key_id` são aceitos.

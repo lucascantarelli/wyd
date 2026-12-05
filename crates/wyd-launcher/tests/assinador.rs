@@ -124,15 +124,28 @@ fn manifesto_publicado_nao_passa_por_alteracao() {
 }
 
 #[test]
-fn pubkey_imprime_o_par_da_chave_privada() {
-    let resultado = rodar(
-        &["pubkey"],
-        Some(&format!("{KEY_ID}={}", hex(&SEMENTE))),
-        None,
-    );
+fn sign_imprime_a_publica_e_nao_ha_modo_pubkey() {
+    let (_dir, entrada, saida) = preparar("publica");
+    let resultado = assinar(&entrada, &saida);
     assert!(resultado.status.success());
-    let saida = String::from_utf8_lossy(&resultado.stdout);
-    assert_eq!(saida.trim(), format!("{KEY_ID}={}", publica()));
+    let stdout = String::from_utf8_lossy(&resultado.stdout);
+    // A pública sai do próprio `sign` — é o valor que vai para `WYD_MANIFEST_PUBLIC_KEY`.
+    assert!(
+        stdout.contains(&format!("public_key={}", publica())),
+        "stdout: {stdout}"
+    );
+    assert_eq!(
+        stdout
+            .lines()
+            .filter(|linha| linha.starts_with("public_key="))
+            .count(),
+        1
+    );
+
+    // O modo `pubkey` foi cortado: um terceiro caminho para ler a mesma chave não se pagava.
+    let removido = rodar(&["pubkey"], None, None);
+    assert!(!removido.status.success());
+    assert!(String::from_utf8_lossy(&removido.stderr).contains("comando desconhecido"));
 }
 
 #[test]
