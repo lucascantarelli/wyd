@@ -55,7 +55,7 @@ reqwest = { version = "0.13.5", default-features = false, features = ["rustls"] 
 serde = { version = "1.0.229", features = ["derive"] }
 # `float_roundtrip`: sem ele o `serde_json` devolve f64 com 1 ulp de erro em entradas
 # como `333333333.33333329`, e a canonização RFC 8785 sairia diferente do vetor do RFC.
-serde_json = { version = "1.0.154", features = ["float_roundtrip"] }
+serde_json = { version = "1.0.157", features = ["float_roundtrip"] }
 sha2 = "0.11.3"
 sqlx = { version = "0.9.1", default-features = false, features = ["runtime-tokio", "tls-rustls", "postgres"] }
 tauri = "2"
