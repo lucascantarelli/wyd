@@ -1,10 +1,12 @@
-> Pergunta: "como a série 1.0.0 é descoberta, validada e aplicada, e o que impede duas versões do binário de escreverem juntas?"
+> Pergunta: "como a série 0.1.0 é descoberta, validada e aplicada, e o que impede duas versões do binário de escreverem juntas?"
 > Público: Desenvolvedor que for implementar `crates/wyd-db/src/migrate/`
 > Dono: equipe do `wyd-db`
-> Base: `planejamento-1.0.0/wyd-db/src/migrate/spec.md` §3–§11, `plano-migrations.md` §2 e §7
+> Base: `planejamento-0.1.0/wyd-db/src/migrate/spec.md` §3–§11, `plano-migrations.md` §2 e §7
 > Revisado em: 2026-11-18
 
 **Estado:** aceito (2026-11-18)
+
+**Implementação:** [#432](https://github.com/lucascantarelli/wyd/issues/432)
 
 # ADR-DB-0002 — Runner de migrations próprio, com ledger por versão
 
@@ -19,7 +21,7 @@
 
 Quatro níveis de afirmação convivem aqui:
 
-- **`P`** — o que a série 1.0.0 projeta: os 29 arquivos, os quatro schemas, as 92 tabelas e o runner
+- **`P`** — o que a série 0.1.0 projeta: os 29 arquivos, os quatro schemas, as 92 tabelas e o runner
   novo.
 - **`H`** — leitura da intenção do desenho herdado, dita com o que a fecharia.
 - **`V`** — o que foi medido no runner herdado, com caminho e data: `crates/wyd-db/src/migrate.rs`,
@@ -29,13 +31,13 @@ Quatro níveis de afirmação convivem aqui:
 
 ## Contexto
 
-A série 1.0.0 não é a herdada com outro conteúdo: são 29 arquivos escritos do zero que trocam 87
+A série 0.1.0 não é a herdada com outro conteúdo: são 29 arquivos escritos do zero que trocam 87
 tabelas em `public` (o legado não cria schema nenhum) por quatro schemas (`content`, `game`,
 `portal`, `ops`) e 92 tabelas. O runner herdado já tem checksum e advisory lock de sessão; o que ele
 não tem é o **contrato** que a série nova exige — e é isso, não um defeito, que motiva a decisão
 (`V`, `crates/wyd-db/src/migrate.rs`, 2026-11-17):
 
-| Hoje | O que a série 1.0.0 precisa |
+| Hoje | O que a série 0.1.0 precisa |
 |---|---|
 | ledger `schema_migrations(version TEXT, checksum, applied_at)`, criado com `CREATE TABLE IF NOT EXISTS` | coluna `slug`, `version` inteira e **forma validada**: `IF NOT EXISTS` aceitaria o ledger antigo calado, e a coluna nova não existiria |
 | checksum do bloco `up` apenas | checksum do arquivo inteiro com EOL normalizado: hoje alterar o `down` de um arquivo aplicado passa despercebido |
@@ -46,7 +48,7 @@ não tem é o **contrato** que a série nova exige — e é isso, não um defeit
 
 Nada disso é "defeito" do herdado: ele foi desenhado para **uma** série em `public`, já aplicada num
 volume existente — a baseline marca tudo como aplicado em vez de executar (`V`); que esse fosse o
-desenho pretendido é leitura da intenção (`H`). A 1.0.0 troca o contrato de schema (quatro schemas,
+desenho pretendido é leitura da intenção (`H`). A 0.1.0 troca o contrato de schema (quatro schemas,
 92 tabelas) e por isso redefine o registro — o herdado fica como baseline medido, não como desenho a
 imitar (preâmbulo de `src/migrate/spec.md`). As linhas de `migrate.rs` que provam cada linha da
 tabela estão em `Rastreabilidade`: elas valem enquanto o arquivo existir, e o arquivo é substituído
@@ -57,7 +59,7 @@ trait sem `Box<dyn>`, e nada de I/O fora do adapter.
 
 ## Decisão
 
-A série 1.0.0 tem **runner próprio**, em `crates/wyd-db/src/migrate/`, com seis pontos congelados. Cada
+A série 0.1.0 tem **runner próprio**, em `crates/wyd-db/src/migrate/`, com seis pontos congelados. Cada
 um nomeia onde a regra mora; esta ADR não a repete.
 
 1. **Ledger por versão, em `public`.** `public.schema_migrations (version, slug, checksum, applied_at)`
@@ -168,7 +170,7 @@ Cada prova é um teste do módulo (`src/migrate/spec.md` §13), não uma confer�
   lugar ao módulo `migrate/`, e a série herdada só deixa de rodar na troca (`plano-migrations.md`
   §6) — até lá é ela que o produto executa, e é por isso que ela aparece aqui. Depois da troca, leia
   como registro do que era, não como caminho vivo.
-- Evidência que falta para o aceite (`P`: nenhum teste rodado — não há `.sql` nem código da 1.0.0):
+- Evidência que falta para o aceite (`P`: nenhum teste rodado — não há `.sql` nem código da 0.1.0):
   (a) ciclo up/down/up em PG17 efêmero com os 29 arquivos; (b) dois processos concorrentes; (c) drift
   de um byte; (d) ledger com forma divergente recusado.
 - Páginas desta árvore a atualizar na implementação: `docs/arquitetura/migracoes.md`,

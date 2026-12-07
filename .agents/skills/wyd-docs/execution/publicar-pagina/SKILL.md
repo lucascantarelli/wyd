@@ -1,6 +1,6 @@
 ---
 name: publicar-pagina
-description: Publica ou move uma página do planejamento no site MkDocs do WYD, registrando-a no mapa da pasta, no índice e na navegação gerada. Use ao criar página em docs/, mover pasta de sistema ou corrigir página órfã apontada pelo gate.
+description: Publica ou move uma página do planejamento no site Zensical do WYD, registrando-a no mapa da pasta, no índice e na navegação gerada. Use ao criar página em docs/, mover pasta de sistema ou corrigir página órfã apontada pelo gate.
 ---
 
 # Publicar página
@@ -19,7 +19,7 @@ description: Publica ou move uma página do planejamento no site MkDocs do WYD, 
 ## Passos
 
 1. Confirme que a página é de **`docs/`**: `migrations/`, `skills/`, `tests/`, `prompts/` e `src/`
-   não são publicados (`D-6`, decidida em `wyd-db-1.0.0.md`; a regra está em
+   não são publicados (`D-6`, decidida em `wyd-db-0.1.0.md`; a regra está em
    `wyd-docs/docs/sistemas/wyd-docs/convencoes.md` §1).
 2. Inclua a página no **Mapa de páginas** de `docs/index.md` do sistema (ou da pasta) — página fora do
    mapa não é alcançável pela navegação, e **o gate não acusa isso**: ele verifica link, estado,
@@ -45,7 +45,7 @@ Gate verde prova build e link; ele **não** prova que o texto está correto.
 
 ## Armadilhas
 
-- **Link relativo que só funciona no GitHub** e quebra no MkDocs.
+- **Link relativo que só funciona no GitHub** e quebra no site.
 - **Página em `docs/` sem entrada no mapa** — fica fora da navegação e nenhum check reprova: o gate
   não detecta órfã, só link quebrado.
 - **Copiar página para dois sistemas**: um fato, um dono.

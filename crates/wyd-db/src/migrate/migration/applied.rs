@@ -1,6 +1,6 @@
 //! Linha aplicada do ledger, sem banco e sem data.
 //!
-//! Página dona: `planejamento-1.0.0/wyd-db/src/migrate/migration/applied.md`.
+//! Página dona: `planejamento-0.1.0/wyd-db/src/migrate/migration/applied.md`.
 
 use crate::migrate::migration::checksum::Checksum;
 use crate::migrate::migration::version::{Slug, Version};

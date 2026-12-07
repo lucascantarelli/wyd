@@ -15,9 +15,11 @@ from wyd_ops.gate.workspace import Workspace
 from ..arvore import _repo
 from ..fixtures_pinos import (
     PINOS_ACTION_POR_TAG,
+    PINOS_DIGEST_DIVERGENTE,
     PINOS_IMAGEM_COM_PORTA,
     PINOS_IMAGEM_INLINE,
     PINOS_IMAGEM_SEM_DIGEST,
+    PINOS_MESMO_DIGEST,
     PINOS_OK,
     PINOS_RUN_QUE_NAO_PUXA,
     PINOS_WORKFLOW_SEM_DIGEST,
@@ -69,6 +71,20 @@ class PinoTests(unittest.TestCase):
         resultado = pinos.run(Workspace(_repo(PINOS_RUN_QUE_NAO_PUXA)))
         self.assertTrue(resultado.ok, resultado.problems)
         self.assertEqual(resultado.problems, [])
+
+    def test_mesma_imagem_com_digest_diferente_entre_compose_e_workflow_reprova(self):
+        resultado = pinos.run(Workspace(_repo(PINOS_DIGEST_DIVERGENTE)))
+        self.assertFalse(resultado.ok)
+        self.assertEqual(len(resultado.problems), 1, resultado.problems)
+        self.assertIn("docker-compose.yml:", resultado.problems[0])
+        self.assertIn("imagem postgres com digest divergente", resultado.problems[0])
+        # Os dois digests aparecem na mensagem: o do uso e o do primeiro uso do repositório.
+        self.assertIn("postgres:17@sha256:97fb", resultado.problems[0])
+        self.assertIn("esperado postgres:19-alpine@sha256:cac45fb", resultado.problems[0])
+
+    def test_mesma_imagem_com_o_mesmo_digest_nos_dois_lados_passa(self):
+        resultado = pinos.run(Workspace(_repo(PINOS_MESMO_DIGEST)))
+        self.assertTrue(resultado.ok, resultado.problems)
 
     def test_imagem_do_repositorio_nao_e_pin_de_terceiro(self):
         # O fixture usa a imagem do próprio projeto sem digest: se ela fosse

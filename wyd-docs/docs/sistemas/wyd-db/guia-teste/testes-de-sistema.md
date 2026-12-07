@@ -58,7 +58,7 @@ que uma trava de advisory lock apareça como falha, e não como execução pendu
 ## Como evitar flaky
 
 - **Sem `sleep`.** Sincronize por evento, `pg_stat_activity`, `NOTIFY` ou chamada que retorna estado —
-  a proibição é do plano diretor (`wyd-db-1.0.0.md` §5.9), junto com o `SKIP`; aqui fica como se
+  a proibição é do plano diretor (`wyd-db-0.1.0.md` §5.9), junto com o `SKIP`; aqui fica como se
   escreve o teste que não precisa dela.
 - **Sem dependência de relógio de parede** para ordem: `timestamptz` grava o instante, o teste compara
   o que foi gravado, não "quantos milissegundos passaram".

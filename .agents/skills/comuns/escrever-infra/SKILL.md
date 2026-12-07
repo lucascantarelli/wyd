@@ -25,7 +25,7 @@ pronto, mesmo que o YAML esteja verde.
 ## Pré-requisitos
 
 - `wyd-docs/docs/sistemas/wyd-ops/devops/index.md` lido: estado real de CI, imagem e deploy.
-- `ADR-OPS-0010` e `planejamento-1.0.0/wyd-ops/docs/planos/pipeline-ci-cd.md` abertos.
+- `ADR-OPS-0010` e `planejamento-0.1.0/wyd-ops/docs/planos/pipeline-ci-cd.md` abertos.
 - Baseline de observabilidade do sistema (sinal, limiar, dono) na página, não inventado no YAML.
 
 ## Passos

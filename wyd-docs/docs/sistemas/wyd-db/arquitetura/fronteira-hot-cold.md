@@ -50,7 +50,7 @@ usa as duas views de `0029_views.sql`; nenhum dos lados recebe `SELECT` na tabel
 
 ## 4. O que esta página não decide
 
-- **Cache, réplica ou event bus:** não existem no desenho da `1.0.0`; não há cache a invalidar.
+- **Cache, réplica ou event bus:** não existem no desenho da `0.1.0`; não há cache a invalidar.
 - **TTL, tamanho de lote e frequência de drenagem:** não foram medidos nem aprovados. O consumidor
   deve tratar a fila como durável, sem inventar um número nesta página.
 - **Consistência entre banco e memória do servidor:** é do `wyd-server`; o banco só garante a

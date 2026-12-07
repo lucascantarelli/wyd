@@ -10,7 +10,7 @@ Factory é código de teste que cria o agregado inteiro e **devolve a chave**; f
 teste não cria. A forma está definida aqui e as factories existem desde 2026-12-02 em
 `crates/wyd-db/tests/comum/factory.rs` — `pessoa`, `conta`, `personagem`, `sessao` e `grant`; `resgate`
 nasce com o primeiro teste que a exigir. O inventário real é de
-`planejamento-1.0.0/wyd-db/tests/fixtures-e-factories.md` §1, e o harness compartilhado continua em
+`planejamento-0.1.0/wyd-db/specs/fixtures-e-factories.md` §1, e o harness compartilhado continua em
 `tests/comum/mod.rs`.
 
 ## 1. Factory por agregado

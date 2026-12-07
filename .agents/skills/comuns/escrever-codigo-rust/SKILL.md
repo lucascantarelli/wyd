@@ -72,7 +72,7 @@ Contrato completo em `usar-ferramentas`.
 |---|---|---|
 | compila | `wyd-docs/docs/sistemas/wyd-ops/estrutura-de-pastas-e-modulos.md` §2.3 | `cargo build --manifest-path crates/wyd-db/Cargo.toml` |
 | sem lint | `wyd-docs/docs/contribuir/praticas-de-engenharia.md` §3 | `make lint` |
-| testado | `planejamento-1.0.0/wyd-ops/docs/planos/estrategia-de-testes.md` §2 | `make test` |
+| testado | `planejamento-0.1.0/wyd-ops/docs/planos/estrategia-de-testes.md` §2 | `make test` |
 | sem panic novo | `wyd-docs/docs/contribuir/praticas-de-engenharia.md` §3 | `cargo clippy --manifest-path crates/wyd-db/Cargo.toml --all-targets` |
 | SQL seguro | `wyd-docs/docs/sistemas/wyd-db/arquitetura/seguranca.md` §Ameaça considerada × controle | `git grep -n "format!" -- crates/wyd-db/src/` |
 | fronteira respeitada | `wyd-docs/docs/contribuir/praticas-de-engenharia.md` §3 | `cargo tree --manifest-path crates/wyd-core/Cargo.toml` |

@@ -94,6 +94,37 @@ PINOS_IMAGEM_COM_PORTA = {
 }
 
 
+PINOS_DIGEST_DIVERGENTE = {
+    **PINOS_OK,
+    "docker-compose.yml": """services:
+  docs:
+    image: ghcr.io/exemplo/wyd-docs:latest
+  db:
+    image: postgres:19-alpine@sha256:cac45fb483caee3668946088a1c0532db89d5285c28dbfeac889b4068296e06f
+""",
+    # O CI roda `postgres:17` como serviço e o Compose fixa `postgres:19-alpine`: mesmo
+    # repositório, digests diferentes — o desvio que trocou o binário sob o volume.
+    ".github/workflows/ci.yml": PINOS_OK[".github/workflows/ci.yml"].replace(
+        "    steps:",
+        "    services:\n      db:\n        image: postgres:17@sha256:97fb53376be3e4fb1a8a61421daa69dcc3bf2fa39bda3259f5245f9a455af1a9\n    steps:",
+    ),
+}
+
+
+PINOS_MESMO_DIGEST = {
+    **PINOS_OK,
+    # Mesma imagem e mesmo digest nos dois lados: o par workflow/Compose concorda.
+    "docker-compose.yml": """services:
+  docs:
+    image: ghcr.io/exemplo/wyd-docs:latest
+  db:
+    image: postgres:17@sha256:b1934ee5f1c509618f2508e6eb47ee0d3520686341fec936f3b79331f9315667
+  lint:
+    image: rhysd/actionlint:1.7.12@sha256:b1934ee5f1c509618f2508e6eb47ee0d3520686341fec936f3b79331f9315667
+""",
+}
+
+
 PINOS_RUN_QUE_NAO_PUXA = {
     **PINOS_OK,
     ".github/workflows/ci.yml": """name: CI

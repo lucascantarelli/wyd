@@ -8,7 +8,7 @@
 
 O contrato de ambiente do `wyd-db` tem uma regra que vale mais que a lista: **cada processo lê só a
 DSN do seu papel**, e DSN ausente é erro que **nomeia a variável** — nunca um `localhost` silencioso.
-Não existe `DATABASE_URL` na `1.0.0`: um nome único para todos os papéis é como um superusuário entra
+Não existe `DATABASE_URL` na `0.1.0`: um nome único para todos os papéis é como um superusuário entra
 em runtime sem ninguém notar (`src/provision/spec.md` §3). Esta página lista os nomes e o efeito; os
 **valores** são do ambiente e nunca aparecem aqui.
 
@@ -108,6 +108,6 @@ não mudam por ambiente.
   [`pool-e-transacoes.md`](../guia-desenvolvedor/pool-e-transacoes.md), não aqui.
 - **A linha `WYD_DB_URL_ADMIN` no contrato:** está na decisão `M27`, não na tabela de §3; a
   divergência está declarada acima e não é corrigida por esta página.
-- **Instalação e ordem:** são de ``plano-de-implantacao.md`` (`planejamento-1.0.0/wyd-db/docs/planos/plano-de-implantacao.md`).
+- **Instalação e ordem:** são de ``plano-de-implantacao.md`` (`planejamento-0.1.0/wyd-db/docs/planos/plano-de-implantacao.md`).
 - **Prova de conexão:** `WYD_DB_TEST_URL` e o roteiro de teste são de
   [`testes-de-sistema.md`](../guia-teste/testes-de-sistema.md).

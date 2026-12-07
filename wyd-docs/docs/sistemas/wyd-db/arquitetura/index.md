@@ -1,7 +1,7 @@
 > Pergunta: "qual página de arquitetura eu leio para a minha dúvida?"
 > Público: Arquiteto de schema, desenvolvedor e revisor
 > Dono: equipe do `wyd-db`
-> Base: `wyd-db-1.0.0.md` §4 e §6.2; `docs/convencoes.md`; `proposta-paginas.md` §5–§6
+> Base: `wyd-db-0.1.0.md` §4 e §6.2; `docs/convencoes.md`; `proposta-paginas.md` §5–§6
 > Revisado em: 2026-11-24
 
 **Estado:** proposto (2026-11-22)
@@ -63,7 +63,7 @@ flowchart TB
 
 As duas ADRs aceitas ficam em [`adr/index.md`](adr/index.md): uma por decisão estrutural, com contexto,
 decisão, consequências, alternativas e como verificar. Não existe catálogo prévio de ADR; a lista
-cresce quando uma decisão é tomada (`wyd-db-1.0.0.md` §6.4).
+cresce quando uma decisão é tomada (`wyd-db-0.1.0.md` §6.4).
 
 ## 4. O que esta página não cobre
 
@@ -71,6 +71,6 @@ cresce quando uma decisão é tomada (`wyd-db-1.0.0.md` §6.4).
 - **O passo a passo de uma migration:** é do
   [`guia do desenvolvedor`](../guia-desenvolvedor/index.md).
 - **O que já foi entregue e o que falta:** é de
-  ``planos/registro-de-execucao.md`` (`planejamento-1.0.0/wyd-db/docs/planos/registro-de-execucao.md`) e de
-  ``planos/metricas.md`` (`planejamento-1.0.0/wyd-db/docs/planos/metricas.md`).
+  ``planos/registro-de-execucao.md`` (`planejamento-0.1.0/wyd-db/docs/planos/registro-de-execucao.md`) e de
+  ``planos/metricas.md`` (`planejamento-0.1.0/wyd-db/docs/planos/metricas.md`).
 - **A fila de escrita:** é de `proposta-paginas.md` §8 (planejamento), não desta pasta.

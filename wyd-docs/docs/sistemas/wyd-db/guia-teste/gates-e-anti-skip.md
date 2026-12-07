@@ -1,7 +1,7 @@
 > Pergunta: "como impeço um teste de passar sem rodar e como sei que a capacidade foi coberta?"
 > Público: Desenvolvedor, QA e revisor de PR
 > Dono: equipe do `wyd-db`
-> Base: `wyd-db-1.0.0.md` §5.9 e §6.13; `plano-de-testes.md`; `plano-de-qualidade-e-gates.md`
+> Base: `wyd-db-0.1.0.md` §5.9 e §6.13; `plano-de-testes.md`; `plano-de-qualidade-e-gates.md`
 > Revisado em: 2026-12-02
 
 **Estado:** aceito (2026-12-02) — o gate de §2 existe como domínio `antiskip` do `wyd-ops gate`.
@@ -9,7 +9,7 @@
 A regra é curta: **`SKIP` não é resultado**. Teste que não roda por variável ausente deve falhar
 nomeando a variável; teste que não roda por falta de banco não entra no aceite. O gate de capacidade é
 por `CAP-nn`, não por percentual de linha. A matriz de capacidades está escrita em
-`tests/specs/capacidades.md` — **39** capacidades, **24** cobertas por teste executado (2026-12-02) —;
+`specs/regras/capacidades.md` — **39** capacidades, **24** cobertas por teste executado (2026-12-02) —;
 esta página não a repete nem inventa cobertura.
 
 ## 1. O que reprova
@@ -62,7 +62,7 @@ exceções no código. Cada uma das nove formas de violação tem fixture em
 | cenário | um caso nomeado dentro do alvo | prova a capacidade com entrada e resultado |
 | requisito | `RF-DB`/`RN-DB`/`RNF-DB` | aponta para a capacidade, não para “teste genérico” |
 
-A matriz `CAP-nn → alvo → cenário → requisito` existe em `tests/specs/capacidades.md` e é o único lugar
+A matriz `CAP-nn → alvo → cenário → requisito` existe em `specs/regras/capacidades.md` e é o único lugar
 onde uma capacidade pode ser declarada coberta. Coberta quer dizer **cenário executado e verde** — linha
 escrita na matriz é planejamento, não cobertura; e nenhuma capacidade se declara coberta por intuição.
 
@@ -82,6 +82,6 @@ escrita na matriz é planejamento, não cobertura; e nenhuma capacidade se decla
 - **CI real:** o pipeline roda desde 2026-11-26 (`../../../wyd-ops/docs/devops/index.md`); o gate de §2
   roda no `gate fast` local e no job documental, mas **não** foi amarrado a um job de CI próprio — não há
   workflow novo por decisão de escopo de `WYDDB-034`.
-- **A matriz `CAP-nn` em si:** é de `tests/specs/capacidades.md`; esta página só diz quando uma
+- **A matriz `CAP-nn` em si:** é de `specs/regras/capacidades.md`; esta página só diz quando uma
   capacidade pode ser chamada de coberta.
 - **Teste de carga e caos:** não há volume nem ambiente medido.

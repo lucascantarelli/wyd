@@ -8,6 +8,8 @@
 
 **Estado:** aceito (2026-11-25) — aprovado pelo dono.
 
+**Implementação:** [#433](https://github.com/lucascantarelli/wyd/issues/433)
+
 ## Contexto
 
 `LAC-POR-09` fechou em 2026-11-23: o BFF do portal fecha o leilão; o `wyd-ops` agenda e alerta.

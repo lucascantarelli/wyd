@@ -14,7 +14,7 @@
 //! A chave pública pode ser **lista** (`key_id=hex,key_id=hex`): é o que permite rotação com
 //! sobreposição — o executável publicado na troca aceita o manifesto assinado pela chave antiga e o
 //! assinado pela nova, sem bloquear quem ainda não atualizou. Procedimento em
-//! `planejamento-1.0.0/wyd-launcher/docs/specs/manifesto-e-patch.md` §3.2.
+//! `planejamento-0.1.0/wyd-launcher/docs/specs/manifesto-e-patch.md` §3.2.
 
 use ed25519_dalek::{Signature, VerifyingKey};
 

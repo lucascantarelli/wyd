@@ -1,7 +1,7 @@
 //! Operações de repositório: leitura C4, save, fila de entrega, grants e economia.
 //!
 //! O SQL de todo o módulo mora em [`pg`]; cada submódulo é dono do contrato da operação e da
-//! tradução de erro. A página de cada unidade está em `planejamento-1.0.0/wyd-db/src/repo/`.
+//! tradução de erro. A página de cada unidade está em `planejamento-0.1.0/wyd-db/src/repo/`.
 //! `sqlx` entra aqui porque o repositório é a borda de banco; a regra de dependência do crate
 //! continua valendo para `migrate` e `provision`.
 

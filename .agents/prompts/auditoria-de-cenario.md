@@ -14,12 +14,12 @@ Use para atualizar o panorama do projeto sem alterar código, documento de siste
 > nada** além do panorama e da memória. Não crie issue, label, milestone, commit ou deploy.
 >
 > 1. Rode os comandos de medição abaixo e guarde a saída.
-> 2. Compare cada número declarado em `planejamento-1.0.0/wyd-1.0.0.md` §1 e no dashboard do
+> 2. Compare cada número declarado em `planejamento-0.1.0/wyd-0.1.0.md` §1 e no dashboard do
 >    sistema com a medição.
 > 3. Liste divergências entre documento e realidade, e entre dois documentos.
 > 4. Verifique quantos ADRs existem e se cada um tem decisão, estado, data e “como verificar”.
 > 5. Verifique se há afirmação de comportamento sem `V`/`H`/`P`.
-> 6. Atualize **somente** `planejamento-1.0.0/wyd-1.0.0.md` §1 e a memória do MCP (`usar-memoria`),
+> 6. Atualize **somente** `planejamento-0.1.0/wyd-0.1.0.md` §1 e a memória do MCP (`usar-memoria`),
 >    com a data nova.
 > 7. Entregue a tabela de divergências e diga o que não conseguiu medir.
 
@@ -30,14 +30,14 @@ git status --short --branch
 git log -1 --format='%h %ad %s' --date=short
 
 # planejamento por sistema
-for d in planejamento-1.0.0/*/; do printf '%-45s %s\n' "$d" "$(find "$d" -type f | wc -l)"; done
+for d in planejamento-0.1.0/*/; do printf '%-45s %s\n' "$d" "$(find "$d" -type f | wc -l)"; done
 
 # páginas com cabeçalho, por sistema
-grep -rl '^> Pergunta:' planejamento-1.0.0 --include='*.md' | sed 's#/[^/]*$##' | sort | uniq -c
+grep -rl '^> Pergunta:' planejamento-0.1.0 --include='*.md' | sed 's#/[^/]*$##' | sort | uniq -c
 
 # ADRs e estados
-find planejamento-1.0.0 -path '*/adr/*.md' -type f | sort
-grep -rlE '^\*\*Estado:\*\*' planejamento-1.0.0 --include='*.md' | wc -l
+find planejamento-0.1.0 -path '*/adr/*.md' -type f | sort
+grep -rlE '^\*\*Estado:\*\*' planejamento-0.1.0 --include='*.md' | wc -l
 
 # código e workspace
 find crates -maxdepth 2 -type f | sort

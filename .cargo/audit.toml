@@ -1,0 +1,23 @@
+# Riscos aceitos do `cargo audit` — um `ignore` por **ID de advisory**, nunca por crate.
+#
+# O `wyd-ops/deny.toml` do `cargo deny` continua com `ignore = []`: esta config só cobre o que
+# o `cargo audit` reprova e a decisão registrada tolera, cada entrada com o motivo e o gatilho
+# de revisão no comentário. Advisory novo do mesmo crate **volta a reprovar** e exige linha
+# própria aqui.
+#
+# Dono da política: `wyd-docs/docs/sistemas/wyd-ops/devops/index.md` §dependências.
+
+[advisories]
+ignore = [
+  # 2026-12-07 — `chrono` 0.4.45 não mantido, sem upgrade disponível.
+  #
+  # Chega só por `tauri-utils` 2.11.0 → `serde_with` 3.25.0 (janela Tauri do launcher) e **não
+  # é compilado** em alvo nenhum do workspace: `cargo tree --workspace | grep chrono` = 0,
+  # `cargo tree -p wyd-launcher-ui | grep chrono` = 0 e não existe artefato `chrono-*` em
+  # `target/`. Ele aparece no relatório porque o `cargo audit` varre o `Cargo.lock` inteiro.
+  #
+  # Gatilho de revisão: bump de `tauri-utils`/`serde_with` (o `serde_with` já lista `jiff` e
+  # `time` ao lado do `chrono`), ou o crate passar a ser compilado — nesse caso o risco deixa
+  # de ser teórico e a retenção é reavaliada.
+  "RUSTSEC-2026-0543",
+]

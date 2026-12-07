@@ -17,7 +17,7 @@ Um prompt diz **o que pedir** a um agente: entrada, passos, saída e critério d
 ## Onde cada prompt mora
 
 - **Repositório:** `.agents/prompts/` — vale para qualquer sistema, como auditoria de cenário.
-- **Sistema:** `planejamento-1.0.0/<sistema>/prompts/` — procedimento exclusivo daquele sistema.
+- **Sistema:** `planejamento-0.1.0/<sistema>/prompts/` — procedimento exclusivo daquele sistema.
   Não crie prompt genérico lá.
 
 ## Regras
@@ -32,4 +32,4 @@ Um prompt diz **o que pedir** a um agente: entrada, passos, saída e critério d
 ## Fronteira com o legado
 
 `.agents/prompts/análises` no projeto antigo é **referência**, não planejamento novo. Não copie
-prompt de lá; reescreva para a `1.0.0`.
+prompt de lá; reescreva para a `0.1.0`.

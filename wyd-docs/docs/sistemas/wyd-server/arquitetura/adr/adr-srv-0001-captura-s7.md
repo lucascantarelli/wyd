@@ -3,10 +3,12 @@
 > Pergunta: "qual o estado da captura S7 do `wyd-server` e como verificá-la?"
 > Público: Arquitetura e desenvolvimento
 > Dono: `wyd-server`
-> Base: `planejamento-1.0.0/wyd-server/wyd-server-1.0.0.md`
+> Base: `planejamento-0.1.0/wyd-server/wyd-server-0.1.0.md`
 > Revisado em: 2026-11-25
 
 **Estado:** aceito (2026-11-25) — aprovado pelo dono.
+
+**Implementação:** [#440](https://github.com/lucascantarelli/wyd/issues/440)
 
 ## Contexto
 

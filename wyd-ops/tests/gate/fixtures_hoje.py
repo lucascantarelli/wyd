@@ -20,9 +20,9 @@ from .fixtures_lacunas import (
 HOJE_BASE = {
     **CENSO_ATOS,
     **LACUNA_WYD_DB,
-    "planejamento-1.0.0/wyd-db/tests/specs/capacidades.md": CAPACIDADES_DONO,
+    "planejamento-0.1.0/wyd-db/specs/regras/capacidades.md": CAPACIDADES_DONO,
     # Medidas da `contagens`: a série (2 arquivos, 9 `Tab.`), o censo de fontes e as páginas do site.
-    "planejamento-1.0.0/wyd-db/migrations-checklist.md": """# Checklist
+    "planejamento-0.1.0/wyd-db/migrations-checklist.md": """# Checklist
 
 ## 2. Arquivos
 

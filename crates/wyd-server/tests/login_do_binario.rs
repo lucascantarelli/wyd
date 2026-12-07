@@ -1,4 +1,4 @@
-//! Login do binário real: sobe `wyd-server` do zero e manda os três casos de `_MSG_AccountLogin`
+//! Login do binário real: sobe `wyd-server` do zero e manda os quatro casos de `_MSG_AccountLogin`
 //! pelo socket que o cliente 7662 disca (`127.0.0.1:8281`, o padrão do processo).
 //!
 //! Isto exercita o processo inteiro (binário + `contas.dev` + listener), não só a biblioteca: é a
@@ -81,6 +81,11 @@ struct Resposta {
 
 /// Manda INITCODE + login, lê a resposta e sonda se o servidor fechou a conexão.
 fn trocar(endereco: &str, conta: &str, senha: &str) -> Resposta {
+    trocar_e_manter(endereco, conta, senha).0
+}
+
+/// Como [`trocar`], mas devolve o soquete aberto para medir o que vem depois do `CNF`.
+fn trocar_e_manter(endereco: &str, conta: &str, senha: &str) -> (Resposta, TcpStream) {
     let frame = frame_login(conta, senha);
     let mut stream = TcpStream::connect(endereco).expect("conecta no login");
     stream
@@ -110,11 +115,14 @@ fn trocar(endereco: &str, conta: &str, senha: &str) -> Resposta {
         Ok(_) => true,
         Err(_) => true,
     };
-    Resposta {
-        conexao_aberta,
-        opcode: u16::from_le_bytes([pacote[4], pacote[5]]),
-        pacote,
-    }
+    (
+        Resposta {
+            conexao_aberta,
+            opcode: u16::from_le_bytes([pacote[4], pacote[5]]),
+            pacote,
+        },
+        stream,
+    )
 }
 
 /// Sobe o binário do zero, como um usuário faria (sem fixar a porta do login por env).
@@ -144,7 +152,7 @@ fn subir_binario(contas: &std::path::Path, endereco: &str) -> std::process::Chil
 }
 
 #[test]
-fn os_tres_casos_de_login_no_binario_real() {
+fn os_quatro_casos_de_login_no_binario_real() {
     let endereco = endereco_do_login();
     let anexar = std::env::var("WYD_E2E_ANEXAR").is_ok();
     // Instância de fora: não cria arquivo, não sobe filho e não mata nada.
@@ -207,6 +215,28 @@ fn os_tres_casos_de_login_no_binario_real() {
         &aceito.pacote[HEADER_SIZE + 1888..HEADER_SIZE + 1895],
         b"teste01"
     );
+
+    // 4. depois do `CNF`, a seleção é tolerada e NÃO respondida: o passo 0 termina no login.
+    let (aceito2, mut sessao) = trocar_e_manter(&endereco, CONTA, SENHA);
+    assert_eq!(aceito2.opcode, 0x010a);
+    sessao
+        .set_read_timeout(Some(Duration::from_secs(2)))
+        .expect("timeout da seleção");
+    // `HEADER` de 12 B com `Size = 12`: o formato que `manter_sessao` consome (não decodifica opcode).
+    sessao
+        .write_all(&[12, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0])
+        .expect("frame de seleção");
+    let mut sonda = [0u8; 1];
+    match sessao.read(&mut sonda) {
+        Ok(0) => panic!("o servidor fechou a sessão depois do login"),
+        Ok(n) => panic!("o passo 0 respondeu {n} byte(s) à seleção; ele não serve seleção"),
+        Err(erro)
+            if matches!(
+                erro.kind(),
+                std::io::ErrorKind::WouldBlock | std::io::ErrorKind::TimedOut
+            ) => {}
+        Err(erro) => panic!("erro inesperado depois do login: {erro}"),
+    }
 
     if let Some(filho) = filho.as_mut() {
         let _ = filho.kill();

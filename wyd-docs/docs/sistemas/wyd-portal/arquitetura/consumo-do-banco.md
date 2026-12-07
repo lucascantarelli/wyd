@@ -64,7 +64,7 @@ correção é de documento: nenhuma coluna, constraint, índice ou `GRANT` mudou
 
 **Segundo fator:** `admin`/`moderator` autentica com senha **e** TOTP (`LAC-POR-05`, `A20`); o
 segredo do autenticador nunca é exibido nem logado, e a recuperação é ato de staff. `member` não tem
-segundo fator na `1.0.0`.
+segundo fator na `0.1.0`.
 
 **Nunca exposto na tela:** `password_hash`, `pin_hash`, `token_hash`, segredo TOTP e o valor de token em claro. O
 admin vê metadados (existe? quando? expira?), não o segredo. Reset de PIN é pedido por token, não por
@@ -96,7 +96,7 @@ Ajuste manual de saldo (`account_wallet.coin`) **não** é escrita direta de tel
 (`launcher_release`) com versão, notas e URL do manifesto assinado — o binário e a assinatura ficam no
 `wyd-ops`. Essas **4 tabelas não existem nas 92 originais** de `plano-migrations.md` §3: o lote
 `0030_portal_content.sql` foi desenhado e aprovado em 2026-11-20 e está em
-`planejamento-1.0.0/wyd-db/migrations/0030_portal_content.md` (texto DDL em `ddl-confirmado.md` §5.15),
+`planejamento-0.1.0/wyd-db/migrations/0030_portal_content.md` (texto DDL em `ddl-confirmado.md` §5.15),
 com colunas, `PK`/`FK`, `DEFAULT`, índices e constraints. Com a aprovação, a série ficou em **30
 arquivos / 96 tabelas** naquela data; com os lotes `0031` a `0035`, são **35 arquivos / 109 tabelas**, e as cinco tabelas dos dois adendos têm DDL fechado. É o número que este planejamento cita.
 

@@ -8,9 +8,11 @@
 
 **Estado:** aceito (2026-11-26).
 
+**Implementação:** [#425](https://github.com/lucascantarelli/wyd/issues/425)
+
 ## Contexto
 
-As issues usavam labels `estado/*` e o Project `WYD 1.0.0` tem um campo `Status` com `Backlog`, `Pronto`, `Em andamento`, `Bloqueado`, `Em revisão`, `Em teste` e `Done`. Não havia automação: abrir uma issue, aceitar, abrir PR, entrar em revisão, mergear e fechar eram atos manuais e divergiam entre label e board.
+As issues usavam labels `estado/*` e o Project `WYD 0.1.0` tem um campo `Status` com `Backlog`, `Pronto`, `Em andamento`, `Bloqueado`, `Em revisão`, `Em teste` e `Done`. Não havia automação: abrir uma issue, aceitar, abrir PR, entrar em revisão, mergear e fechar eram atos manuais e divergiam entre label e board.
 
 ## Decisão
 
@@ -68,4 +70,4 @@ Abrir uma issue de teste, aceitar, abrir PR com `Closes #N`, marcar ready, merge
 
 - Decisão do dono: pedido de 2026-11-26
 - Documentos donos: `docs/github-mapping.md` §2.2, `docs/devops/index.md`
-- Project: `WYD 1.0.0` nº 10, campo `Status`
+- Project: `WYD 0.1.0` nº 10, campo `Status`

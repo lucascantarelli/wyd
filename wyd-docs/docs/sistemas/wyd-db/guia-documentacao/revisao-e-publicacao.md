@@ -1,7 +1,7 @@
 > Pergunta: "como uma página é revisada, aprovada e publicada sem quebrar link ou ID?"
 > Público: Autor, revisor e mantenedor do site
 > Dono: equipe do `wyd-db`
-> Base: `wyd-db-1.0.0.md` §7 e §10; `convencoes.md`; `wyd-ops/src/wyd_ops/docs/build.py`; `wyd-ops/src/wyd_ops/gate/checks/links.py`
+> Base: `wyd-db-0.1.0.md` §7 e §10; `convencoes.md`; `wyd-ops/src/wyd_ops/docs/build.py`; `wyd-ops/src/wyd_ops/gate/checks/links.py`
 > Revisado em: 2026-11-22
 
 **Estado:** proposto (2026-11-22)

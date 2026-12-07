@@ -6,10 +6,10 @@ import "./globals.css";
 
 export const metadata = {
   title: {
-    default: "WYD 1.0.0 — Portal",
-    template: "%s · WYD 1.0.0",
+    default: "WYD 0.1.0 — Portal",
+    template: "%s · WYD 0.1.0",
   },
-  description: "Portal do WYD 1.0.0: conta, notícias, rankings, WYDpedia, armaria e mercado.",
+  description: "Portal do WYD 0.1.0: conta, notícias, rankings, WYDpedia, armaria e mercado.",
 };
 
 export default function RootLayout({ children }) {
@@ -22,7 +22,7 @@ export default function RootLayout({ children }) {
               W
             </span>
             <span className="brand-text">
-              WYD <small>1.0.0</small>
+              WYD <small>0.1.0</small>
             </span>
           </Link>
           <nav className="site-nav" aria-label="Navegação principal">
@@ -39,7 +39,7 @@ export default function RootLayout({ children }) {
         </header>
         {children}
         <footer className="site-footer">
-          <span>WYD 1.0.0 · portal de conta</span>
+          <span>WYD 0.1.0 · portal de conta</span>
           <span>sessão httpOnly · revogável no servidor</span>
         </footer>
       </body>

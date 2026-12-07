@@ -1,7 +1,7 @@
 //! Sonda de boot do `wyd-db` — `CAP-39` / `RNF-DB-005`.
 //!
 //! Marco declarado no registro da medição
-//! (`planejamento-1.0.0/wyd-db/tests/alvos/sistema-pg.md` §2):
+//! (`planejamento-0.1.0/wyd-db/specs/alvos/sistema-pg.md` §2):
 //!
 //! - **`t0`** — primeira instrução de `main` (carregador e runtime antes de `main` ficam fora);
 //! - **`t1`** — primeiro `acquire()` bem-sucedido do `PgPool`.

@@ -51,7 +51,12 @@ export const DOMINIOS = [
       "gate-code",
     ],
   },
-  { nome: "Banco de dados", prefixos: ["pg /", "gate-db"] },
+  {
+    nome: "Banco de dados",
+    // `dr /` é o drill de backup/restore (`drill-backup-restore.sh`): sobe um Postgres efêmero,
+    // faz `pg_dump`, restaura e confere a contagem. É prova de banco, não de código.
+    prefixos: ["pg /", "dr /", "gate-db"],
+  },
   { nome: "Documentação", prefixos: ["gate-docs"] },
   {
     nome: "Segurança",

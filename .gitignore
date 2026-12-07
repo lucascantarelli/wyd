@@ -22,7 +22,7 @@ wyd-client/files/*
 .env.*
 !.env.example
 
-# Saídas de build (mkdocs e logs de teste local)
+# Saídas de build (Zensical e logs de teste local)
 **/site/
 **/tmp/
 
@@ -36,9 +36,10 @@ wyd-client/files/*
 
 # Memória do agente
 .agents/memory/
-# Site de documentação: ambiente local e fonte montada (artefato em site/)
+# Site de documentação: ambiente local, fonte montada e cache do Zensical
 /wyd-docs/.venv/
 /wyd-docs/.build/
+/wyd-docs/.cache/
 __pycache__/
 .pytest_cache/
 .ruff_cache/

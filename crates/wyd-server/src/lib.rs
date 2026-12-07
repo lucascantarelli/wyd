@@ -1,7 +1,7 @@
 //! `wyd-server` — composição de canal, health, controle, captura (ECAP) e peer de A1.
 //!
 //! Estrutura inicial criada em 2026-11-26. A fronteira é do plano em
-//! `planejamento-1.0.0/wyd-server/` e da spec do endpoint de captura. O binário principal sobe as
+//! `planejamento-0.1.0/wyd-server/` e da spec do endpoint de captura. O binário principal sobe as
 //! sondas de processo e o login CPSock da etapa 0 do `EPROD` (`_MSG_AccountLogin` → recusa
 //! `0x011C` ou `_MSG_CNFAccountLogin`); mundo, personagem e sessão continuam fora. O `ECAP`
 //! (`wyd-capture-endpoint`) e o peer local de captura (`wyd-peer-a1`, opção A de §9) existem como
@@ -17,6 +17,8 @@ pub mod channel;
 pub mod composition;
 pub mod config;
 pub mod control;
+pub mod delivery;
+pub mod feature_flags;
 pub mod health;
 pub mod lifecycle;
 pub mod login;

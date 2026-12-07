@@ -3,10 +3,12 @@
 > Pergunta: "qual a política de uso e distribuição do cliente WYD?"
 > Público: Arquitetura e desenvolvimento
 > Dono: `wyd-client`
-> Base: `planejamento-1.0.0/wyd-client/docs/specs/propriedade-intelectual-e-distribuicao.md`
+> Base: `planejamento-0.1.0/wyd-client/docs/specs/propriedade-intelectual-e-distribuicao.md`
 > Revisado em: 2026-11-25
 
 **Estado:** aceito (2026-11-25) — aprovado pelo dono.
+
+**Implementação:** [#431](https://github.com/lucascantarelli/wyd/issues/431)
 
 ## Contexto
 

@@ -82,6 +82,8 @@ pub struct CorpoCanal {
     pub role: String,
     /// Canal habilitado para conexão.
     pub enabled: bool,
+    /// Nota operacional da revisão; vai para o `detail` do `ops.audit_log`.
+    pub note: Option<String>,
 }
 
 impl CorpoCanal {
@@ -106,11 +108,16 @@ impl CorpoCanal {
             .get("enabled")
             .and_then(Value::as_bool)
             .ok_or(ErroCanal::CorpoInvalido)?;
+        let note = objeto
+            .get("note")
+            .and_then(Value::as_str)
+            .map(str::to_string);
         Ok(Self {
             max_players,
             maintenance,
             role,
             enabled,
+            note,
         })
     }
 
@@ -223,6 +230,7 @@ mod testes {
             maintenance: false,
             role: "normal".into(),
             enabled: true,
+            note: None,
         };
         assert_eq!(corpo.validar(), Err(ErroCanal::RegraViolacao));
 

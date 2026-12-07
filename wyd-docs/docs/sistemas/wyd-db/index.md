@@ -13,7 +13,7 @@ pool, filas de transferência e carga de conteúdo — documentados para quem va
 operar o banco.
 
 [Começar pelo guia do desenvolvedor](guia-desenvolvedor/index.md)
-`Ver os requisitos` (`planejamento-1.0.0/wyd-db/docs/specs/index.md`)
+`Ver os requisitos` (`planejamento-0.1.0/wyd-db/docs/specs/index.md`)
 
 > [!TIP] ⏱️ Trilha de 10 minutos
 > 1. [🏛️ Arquitetura](arquitetura/index.md) — o que o `wyd-db` é e onde ficam as fronteiras.
@@ -22,7 +22,7 @@ operar o banco.
 
 ## 🧭 Seções
 
-<div class="cartoes"></div>
+<div class="grid cards" markdown>
 
 -   **🏛️ Arquitetura**
 
@@ -40,7 +40,7 @@ padrões de PostgreSQL e decisões registradas.
 Requisitos funcionais, regras de negócio, requisitos não funcionais, casos de uso, fluxos,
 estados e a matriz de rastreabilidade.
 
-`Abrir especificações →` (`planejamento-1.0.0/wyd-db/docs/specs/index.md`)
+`Abrir especificações →` (`planejamento-0.1.0/wyd-db/docs/specs/index.md`)
 
 -   **🗂️ Dicionário de dados**
 
@@ -58,7 +58,7 @@ migrations.
 Plano de documentação, testes, implantação, manutenção, qualidade, dados e seeds, métricas, riscos e
 registro de execução.
 
-`Abrir planos →` (`planejamento-1.0.0/wyd-db/docs/planos/index.md`)
+`Abrir planos →` (`planejamento-0.1.0/wyd-db/docs/planos/index.md`)
 
 -   **🚀 Roadmap**
 
@@ -66,7 +66,7 @@ registro de execução.
 
 Fases, prioridades e a página de cada issue `WYDDB-nnn` com o seu critério de pronto.
 
-`Abrir roadmap →` (`planejamento-1.0.0/wyd-db/docs/roadmap/index.md`)
+`Abrir roadmap →` (`planejamento-0.1.0/wyd-db/docs/roadmap/index.md`)
 
 -   **👩‍💻 Guia do desenvolvedor**
 
@@ -103,6 +103,7 @@ usar, como diagramar, linkar e publicar.
 
 [Abrir guia de documentação →](guia-documentacao/index.md)
 
+</div>
 
 ## 🎯 Por onde começar
 
@@ -112,8 +113,8 @@ usar, como diagramar, linkar e publicar.
 | 🧩 **Desenvolvedor de outro crate** | [Guia do desenvolvedor](guia-desenvolvedor/index.md) — `portas-e-contratos.md` | [Arquitetura](arquitetura/index.md) |
 | 🏛️ **Arquiteto ou revisor de schema** | [Arquitetura](arquitetura/index.md) | [Decisões (ADR-DB)](arquitetura/adr/index.md) |
 | 🛠️ **DBA e operação** | [Guia do administrador](guia-administrador/index.md) | [Arquitetura](arquitetura/index.md) |
-| 🧪 **QA e testador** | [Guia de teste](guia-teste/index.md) | `Especificações` (`planejamento-1.0.0/wyd-db/docs/specs/index.md`) |
-| 📋 **Produto e gestão** | `Especificações` (`planejamento-1.0.0/wyd-db/docs/specs/index.md`) | `Roadmap` (`planejamento-1.0.0/wyd-db/docs/roadmap/index.md`) |
+| 🧪 **QA e testador** | [Guia de teste](guia-teste/index.md) | `Especificações` (`planejamento-0.1.0/wyd-db/docs/specs/index.md`) |
+| 📋 **Produto e gestão** | `Especificações` (`planejamento-0.1.0/wyd-db/docs/specs/index.md`) | `Roadmap` (`planejamento-0.1.0/wyd-db/docs/roadmap/index.md`) |
 
 ## 🛤️ Trilhas de leitura
 
@@ -122,7 +123,7 @@ usar, como diagramar, linkar e publicar.
 
 1. [Arquitetura](arquitetura/index.md) — `visao-geral.md`, `modelo-conceitual.md`.
 2. [Dicionário de dados](dicionario-dados/index.md) — começa em `como-ler.md`.
-3. `Especificações` (`planejamento-1.0.0/wyd-db/docs/specs/index.md`) — as regras que o banco precisa cumprir.
+3. `Especificações` (`planejamento-0.1.0/wyd-db/docs/specs/index.md`) — as regras que o banco precisa cumprir.
 
 #### 🔧 Alterar o schema
 
@@ -135,7 +136,7 @@ usar, como diagramar, linkar e publicar.
 
 
 1. [Guia do administrador](guia-administrador/index.md) — `backup-e-restore.md`, `diagnostico.md`.
-2. `Planos` (`planejamento-1.0.0/wyd-db/docs/planos/index.md`) — `plano-de-implantacao.md`.
+2. `Planos` (`planejamento-0.1.0/wyd-db/docs/planos/index.md`) — `plano-de-implantacao.md`.
 ## ⚠️ Antes de alterar o schema
 
 > [!WARNING] Três regras que evitam retrabalho
@@ -152,14 +153,14 @@ usar, como diagramar, linkar e publicar.
 ## 🧾 Decisões em aberto
 
 As perguntas da rodada `M33` — estado de página e aceite da onda A — estão em
-`Decisões da M33` (`planejamento-1.0.0/wyd-db/docs/proposta-decisoes-m33.md`). O estado da lacuna é de `lacunas.md` §2.3.
+`Decisões da M33` (`planejamento-0.1.0/wyd-db/docs/proposta-decisoes-m33.md`). O estado da lacuna é de `lacunas.md` §2.3.
 
 As decisões de retenção que a `M32` deixou pendentes estão em
-`Retenção — decisões e prazos` (`planejamento-1.0.0/wyd-db/docs/proposta-retencao-pendente.md`), com a medição do que o repositório já permite saber.
+`Retenção — decisões e prazos` (`planejamento-0.1.0/wyd-db/docs/proposta-retencao-pendente.md`), com a medição do que o repositório já permite saber.
 
 A página [Retenção e capacidade](arquitetura/retencao-e-capacidade.md) existe como `proposto`, com
 volume pendente de medição, a matriz de `Q-CAP-2` aplicada e o sinal de `Q-CAP-3` registrado sem
-limiar; o histórico das decisões está em `Capacidade — decisões` (`planejamento-1.0.0/wyd-db/docs/proposta-decisoes-capacidade.md`).
+limiar; o histórico das decisões está em `Capacidade — decisões` (`planejamento-0.1.0/wyd-db/docs/proposta-decisoes-capacidade.md`).
 
 O artefato que deve encerrar a validação jurídica de `Q-DP-2` foi escolhido em **2026-11-24** —
 **A: parecer jurídico escrito, por finalidade** — e está registrado em
@@ -174,7 +175,7 @@ são 7 resolvidas.
 
 O quadro completo de fechamento — 0 decisões de retenção abertas, 6 seeds bloqueados, 1 ato de aceite e 0
 páginas de `docs/` bloqueadas — está em `pendencias-de-fechamento.md`, na raiz de
-`planejamento-1.0.0/wyd-db/`. Ele nomeia dono, custo estimado e o que cada item desbloqueia, sem
+`planejamento-0.1.0/wyd-db/`. Ele nomeia dono, custo estimado e o que cada item desbloqueia, sem
 criar lacuna nova.
 
 O **foco do projeto em 2026-11-24** era a fila das páginas bloqueadas (`Q-FOCO-1 = D`): com o **lote F**, as
@@ -209,7 +210,7 @@ rastreabilidade a **40** linhas (`pendencias` §6.6.28).
 O censo de **2026-11-24** (`docs/specs/rastreabilidade.md` §3.4) mediu **25** linhas sem página e **16** sem
 cenário — **13** de requisito e **3** `RNF` —, o que abriu `Q-BLK-23` (`pendencias-de-fechamento.md` §6.6.24).
 Com `Q-BLK-23` = **A**, o dono mandou escrever os **16** cenários antes da leva de `migrations/`: são as
-**16** `CAP-24` a `CAP-39` de `tests/specs/capacidades.md`, em `tests/alvos/sistema-pg.md` (§6.6.29), e o
+**16** `CAP-24` a `CAP-39` de `specs/regras/capacidades.md`, em `specs/alvos/sistema-pg.md` (§6.6.29), e o
 censo vigente é **9** linhas sem página e **0** sem cenário. `Q-BLK-24` foi aprovada em **A** na mesma data e deu requisito próprio às três capacidades que
 apontavam `RNF` alheio: `RNF-DB-006`, `RNF-DB-007` e `RF-DB-017` (§6.6.26 daquele arquivo). A folha de
 revisão de `Q-BLK-21` está na raiz do sistema (`revisao-de-q-blk-21.md`, arquivo não publicado): o dono
@@ -217,7 +218,7 @@ aprovou **A**, as correções de redação foram aplicadas e as **12** páginas 
 (2026-11-24)`. O aceite não cobre capacidade por si — mas em 2026-11-24 a leva de `migrations/` aplicou os
 **28** `.sql` do zero, 13 cenários de `sistema_pg` e 7 casos de `runner_pg` rodaram verdes; a cobertura
 daquele dia está registrada em `pendencias-de-fechamento.md` §6.6.30 e a de hoje, em
-`tests/specs/capacidades.md` §7 — e o código dos 6 alvos já tem permissão: `Q-BLK-18` = A.
+`specs/regras/capacidades.md` §7 — e o código dos 6 alvos já tem permissão: `Q-BLK-18` = A.
 
 **A medição do foco do sistema é `foco-e-sequencia.md`**, na raiz deste sistema — arquivo de raiz não é
 publicado no site, e por isso é citado aqui como código: ele mantém as seis frentes, a cadeia de
@@ -229,7 +230,7 @@ para a medição do sistema.
 ## 📦 Escopo desta edição
 
 > [!NOTE] O que está documentado e o que fica fora
-> **Dentro:** o schema da série 1.0.0 (`0001_bootstrap.sql` … `0029_views.sql` — contagem de
+> **Dentro:** o schema da série 0.1.0 (`0001_bootstrap.sql` … `0029_views.sql` — contagem de
 > arquivos, tabelas e `SCHEMA_VERSION` em `plano-migrations.md` §3), o crate `wyd-db`
 > (portas, adapter, pool, migrations, filas), o seed de desenvolvimento, a operação do banco e os
 > requisitos que ele precisa cumprir.
@@ -264,60 +265,60 @@ Este mapa garante que toda página de `docs/` seja alcançável a partir deste �
 
 ### roadmap
 
-- `WYDDB-001 — fixar lint e documentação pública do crate` (`planejamento-1.0.0/wyd-db/docs/roadmap/WYDDB-001.md`)
-- `WYDDB-002 — congelar contrato público de migrate` (`planejamento-1.0.0/wyd-db/docs/roadmap/WYDDB-002.md`)
-- `WYDDB-003 — congelar contrato público de provision` (`planejamento-1.0.0/wyd-db/docs/roadmap/WYDDB-003.md`)
-- `WYDDB-004 — documentar invariantes dos modelos de identidade` (`planejamento-1.0.0/wyd-db/docs/roadmap/WYDDB-004.md`)
-- `WYDDB-005 — implementar Dsn com Debug redigido` (`planejamento-1.0.0/wyd-db/docs/roadmap/WYDDB-005.md`)
-- `WYDDB-006 — fechar Command e Report do runner` (`planejamento-1.0.0/wyd-db/docs/roadmap/WYDDB-006.md`)
-- `WYDDB-007 — fechar Command e Report do provisionamento` (`planejamento-1.0.0/wyd-db/docs/roadmap/WYDDB-007.md`)
-- `WYDDB-008 — mapear MigrateError para códigos de saída` (`planejamento-1.0.0/wyd-db/docs/roadmap/WYDDB-008.md`)
-- `WYDDB-009 — mapear ProvisionError para códigos de saída` (`planejamento-1.0.0/wyd-db/docs/roadmap/WYDDB-009.md`)
-- `WYDDB-010 — provar cadeia de erro sem segredo` (`planejamento-1.0.0/wyd-db/docs/roadmap/WYDDB-010.md`)
-- `WYDDB-011 — implementar Source e FsSource` (`planejamento-1.0.0/wyd-db/docs/roadmap/WYDDB-011.md`)
-- `WYDDB-012 — implementar Ledger e MigrationExecutor` (`planejamento-1.0.0/wyd-db/docs/roadmap/WYDDB-012.md`)
-- `WYDDB-013 — implementar AdvisoryLock e timeout` (`planejamento-1.0.0/wyd-db/docs/roadmap/WYDDB-013.md`)
-- `WYDDB-014 — ordenar preflight, lock e apply no runner` (`planejamento-1.0.0/wyd-db/docs/roadmap/WYDDB-014.md`)
-- `WYDDB-015 — separar Catalog e Script no provisionamento` (`planejamento-1.0.0/wyd-db/docs/roadmap/WYDDB-015.md`)
-- `WYDDB-016 — concentrar SQL de repositório em repo/pg.rs` (`planejamento-1.0.0/wyd-db/docs/roadmap/WYDDB-016.md`)
-- `WYDDB-017 — implementar save em lote do personagem` (`planejamento-1.0.0/wyd-db/docs/roadmap/WYDDB-017.md`)
-- `WYDDB-018 — drenar ops.delivery_queue com idempotência` (`planejamento-1.0.0/wyd-db/docs/roadmap/WYDDB-018.md`)
-- `WYDDB-019 — aplicar grants de portal sem duplicar` (`planejamento-1.0.0/wyd-db/docs/roadmap/WYDDB-019.md`)
-- `WYDDB-020 — registrar crédito e débito idempotentes` (`planejamento-1.0.0/wyd-db/docs/roadmap/WYDDB-020.md`)
-- `WYDDB-022 — instrumentar spans e resumo do runner` (`planejamento-1.0.0/wyd-db/docs/roadmap/WYDDB-022.md`)
-- `WYDDB-023 — emitir relatório do provisionamento sem segredo` (`planejamento-1.0.0/wyd-db/docs/roadmap/WYDDB-023.md`)
-- `WYDDB-024 — correlacionar erro por versão e arquivo` (`planejamento-1.0.0/wyd-db/docs/roadmap/WYDDB-024.md`)
-- `WYDDB-025 — expor sinais de lock e drift` (`planejamento-1.0.0/wyd-db/docs/roadmap/WYDDB-025.md`)
-- `WYDDB-026 — documentar diagnóstico de lock e ledger` (`planejamento-1.0.0/wyd-db/docs/roadmap/WYDDB-026.md`)
-- `WYDDB-027 — testar tipos puros de migration` (`planejamento-1.0.0/wyd-db/docs/roadmap/WYDDB-027.md`)
-- `WYDDB-028 — testar contrato da série` (`planejamento-1.0.0/wyd-db/docs/roadmap/WYDDB-028.md`)
-- `WYDDB-029 — testar contrato catálogo ↔ série` (`planejamento-1.0.0/wyd-db/docs/roadmap/WYDDB-029.md`)
-- `WYDDB-030 — testar sistema PostgreSQL e ciclo` (`planejamento-1.0.0/wyd-db/docs/roadmap/WYDDB-030.md`)
-- `WYDDB-031 — testar fronteira de papéis e views` (`planejamento-1.0.0/wyd-db/docs/roadmap/WYDDB-031.md`)
-- `WYDDB-032 — testar stack de capacidades` (`planejamento-1.0.0/wyd-db/docs/roadmap/WYDDB-032.md`)
-- `WYDDB-033 — criar fixtures e factories isoladas` (`planejamento-1.0.0/wyd-db/docs/roadmap/WYDDB-033.md`)
-- `WYDDB-034 — fechar gate anti-skip e matriz CAP` (`planejamento-1.0.0/wyd-db/docs/roadmap/WYDDB-034.md`)
-- `WYDDB-035 — escrever 0001_bootstrap.sql` (`planejamento-1.0.0/wyd-db/docs/roadmap/WYDDB-035.md`)
-- `WYDDB-036 — escrever 0002_ops_audit.sql` (`planejamento-1.0.0/wyd-db/docs/roadmap/WYDDB-036.md`)
-- `WYDDB-037 — escrever 0003 a 0007 do corte vertical` (`planejamento-1.0.0/wyd-db/docs/roadmap/WYDDB-037.md`)
-- `WYDDB-038 — escrever 0008 a 0012 do estado de jogo` (`planejamento-1.0.0/wyd-db/docs/roadmap/WYDDB-038.md`)
-- `WYDDB-039 — escrever 0013 a 0029 de conteúdo e views` (`planejamento-1.0.0/wyd-db/docs/roadmap/WYDDB-039.md`)
+- `WYDDB-001 — fixar lint e documentação pública do crate` (`planejamento-0.1.0/wyd-db/docs/roadmap/WYDDB-001.md`)
+- `WYDDB-002 — congelar contrato público de migrate` (`planejamento-0.1.0/wyd-db/docs/roadmap/WYDDB-002.md`)
+- `WYDDB-003 — congelar contrato público de provision` (`planejamento-0.1.0/wyd-db/docs/roadmap/WYDDB-003.md`)
+- `WYDDB-004 — documentar invariantes dos modelos de identidade` (`planejamento-0.1.0/wyd-db/docs/roadmap/WYDDB-004.md`)
+- `WYDDB-005 — implementar Dsn com Debug redigido` (`planejamento-0.1.0/wyd-db/docs/roadmap/WYDDB-005.md`)
+- `WYDDB-006 — fechar Command e Report do runner` (`planejamento-0.1.0/wyd-db/docs/roadmap/WYDDB-006.md`)
+- `WYDDB-007 — fechar Command e Report do provisionamento` (`planejamento-0.1.0/wyd-db/docs/roadmap/WYDDB-007.md`)
+- `WYDDB-008 — mapear MigrateError para códigos de saída` (`planejamento-0.1.0/wyd-db/docs/roadmap/WYDDB-008.md`)
+- `WYDDB-009 — mapear ProvisionError para códigos de saída` (`planejamento-0.1.0/wyd-db/docs/roadmap/WYDDB-009.md`)
+- `WYDDB-010 — provar cadeia de erro sem segredo` (`planejamento-0.1.0/wyd-db/docs/roadmap/WYDDB-010.md`)
+- `WYDDB-011 — implementar Source e FsSource` (`planejamento-0.1.0/wyd-db/docs/roadmap/WYDDB-011.md`)
+- `WYDDB-012 — implementar Ledger e MigrationExecutor` (`planejamento-0.1.0/wyd-db/docs/roadmap/WYDDB-012.md`)
+- `WYDDB-013 — implementar AdvisoryLock e timeout` (`planejamento-0.1.0/wyd-db/docs/roadmap/WYDDB-013.md`)
+- `WYDDB-014 — ordenar preflight, lock e apply no runner` (`planejamento-0.1.0/wyd-db/docs/roadmap/WYDDB-014.md`)
+- `WYDDB-015 — separar Catalog e Script no provisionamento` (`planejamento-0.1.0/wyd-db/docs/roadmap/WYDDB-015.md`)
+- `WYDDB-016 — concentrar SQL de repositório em repo/pg.rs` (`planejamento-0.1.0/wyd-db/docs/roadmap/WYDDB-016.md`)
+- `WYDDB-017 — implementar save em lote do personagem` (`planejamento-0.1.0/wyd-db/docs/roadmap/WYDDB-017.md`)
+- `WYDDB-018 — drenar ops.delivery_queue com idempotência` (`planejamento-0.1.0/wyd-db/docs/roadmap/WYDDB-018.md`)
+- `WYDDB-019 — aplicar grants de portal sem duplicar` (`planejamento-0.1.0/wyd-db/docs/roadmap/WYDDB-019.md`)
+- `WYDDB-020 — registrar crédito e débito idempotentes` (`planejamento-0.1.0/wyd-db/docs/roadmap/WYDDB-020.md`)
+- `WYDDB-022 — instrumentar spans e resumo do runner` (`planejamento-0.1.0/wyd-db/docs/roadmap/WYDDB-022.md`)
+- `WYDDB-023 — emitir relatório do provisionamento sem segredo` (`planejamento-0.1.0/wyd-db/docs/roadmap/WYDDB-023.md`)
+- `WYDDB-024 — correlacionar erro por versão e arquivo` (`planejamento-0.1.0/wyd-db/docs/roadmap/WYDDB-024.md`)
+- `WYDDB-025 — expor sinais de lock e drift` (`planejamento-0.1.0/wyd-db/docs/roadmap/WYDDB-025.md`)
+- `WYDDB-026 — documentar diagnóstico de lock e ledger` (`planejamento-0.1.0/wyd-db/docs/roadmap/WYDDB-026.md`)
+- `WYDDB-027 — testar tipos puros de migration` (`planejamento-0.1.0/wyd-db/docs/roadmap/WYDDB-027.md`)
+- `WYDDB-028 — testar contrato da série` (`planejamento-0.1.0/wyd-db/docs/roadmap/WYDDB-028.md`)
+- `WYDDB-029 — testar contrato catálogo ↔ série` (`planejamento-0.1.0/wyd-db/docs/roadmap/WYDDB-029.md`)
+- `WYDDB-030 — testar sistema PostgreSQL e ciclo` (`planejamento-0.1.0/wyd-db/docs/roadmap/WYDDB-030.md`)
+- `WYDDB-031 — testar fronteira de papéis e views` (`planejamento-0.1.0/wyd-db/docs/roadmap/WYDDB-031.md`)
+- `WYDDB-032 — testar stack de capacidades` (`planejamento-0.1.0/wyd-db/docs/roadmap/WYDDB-032.md`)
+- `WYDDB-033 — criar fixtures e factories isoladas` (`planejamento-0.1.0/wyd-db/docs/roadmap/WYDDB-033.md`)
+- `WYDDB-034 — fechar gate anti-skip e matriz CAP` (`planejamento-0.1.0/wyd-db/docs/roadmap/WYDDB-034.md`)
+- `WYDDB-035 — escrever 0001_bootstrap.sql` (`planejamento-0.1.0/wyd-db/docs/roadmap/WYDDB-035.md`)
+- `WYDDB-036 — escrever 0002_ops_audit.sql` (`planejamento-0.1.0/wyd-db/docs/roadmap/WYDDB-036.md`)
+- `WYDDB-037 — escrever 0003 a 0007 do corte vertical` (`planejamento-0.1.0/wyd-db/docs/roadmap/WYDDB-037.md`)
+- `WYDDB-038 — escrever 0008 a 0012 do estado de jogo` (`planejamento-0.1.0/wyd-db/docs/roadmap/WYDDB-038.md`)
+- `WYDDB-039 — escrever 0013 a 0029 de conteúdo e views` (`planejamento-0.1.0/wyd-db/docs/roadmap/WYDDB-039.md`)
 
 ### specs
 
-- `visao-e-escolpo` (`planejamento-1.0.0/wyd-db/docs/specs/visao-e-escolpo.md`)
+- `visao-e-escolpo` (`planejamento-0.1.0/wyd-db/docs/specs/visao-e-escolpo.md`)
 
 ### specs/estados
 
-- `grant` (`planejamento-1.0.0/wyd-db/docs/specs/estados/grant.md`)
-- `item-e-refino` (`planejamento-1.0.0/wyd-db/docs/specs/estados/item-e-refino.md`)
-- `personagem` (`planejamento-1.0.0/wyd-db/docs/specs/estados/personagem.md`)
-- `sessao` (`planejamento-1.0.0/wyd-db/docs/specs/estados/sessao.md`)
+- `grant` (`planejamento-0.1.0/wyd-db/docs/specs/estados/grant.md`)
+- `item-e-refino` (`planejamento-0.1.0/wyd-db/docs/specs/estados/item-e-refino.md`)
+- `personagem` (`planejamento-0.1.0/wyd-db/docs/specs/estados/personagem.md`)
+- `sessao` (`planejamento-0.1.0/wyd-db/docs/specs/estados/sessao.md`)
 
 ### specs/fluxos
 
-- `carga-de-conteudo` (`planejamento-1.0.0/wyd-db/docs/specs/fluxos/carga-de-conteudo.md`)
-- `carregamento-e-save` (`planejamento-1.0.0/wyd-db/docs/specs/fluxos/carregamento-e-save.md`)
-- `compra-e-credito` (`planejamento-1.0.0/wyd-db/docs/specs/fluxos/compra-e-credito.md`)
-- `concessao-de-grant` (`planejamento-1.0.0/wyd-db/docs/specs/fluxos/concessao-de-grant.md`)
-- `criacao-e-selecao-de-personagem` (`planejamento-1.0.0/wyd-db/docs/specs/fluxos/criacao-e-selecao-de-personagem.md`)
+- `carga-de-conteudo` (`planejamento-0.1.0/wyd-db/docs/specs/fluxos/carga-de-conteudo.md`)
+- `carregamento-e-save` (`planejamento-0.1.0/wyd-db/docs/specs/fluxos/carregamento-e-save.md`)
+- `compra-e-credito` (`planejamento-0.1.0/wyd-db/docs/specs/fluxos/compra-e-credito.md`)
+- `concessao-de-grant` (`planejamento-0.1.0/wyd-db/docs/specs/fluxos/concessao-de-grant.md`)
+- `criacao-e-selecao-de-personagem` (`planejamento-0.1.0/wyd-db/docs/specs/fluxos/criacao-e-selecao-de-personagem.md`)

@@ -35,7 +35,7 @@ body:
     id: arquivo
     attributes:
       label: Arquivo previsto
-      description: Caminho relativo em `planejamento-1.0.0/<sistema>/docs/`.
+      description: Caminho relativo em `planejamento-0.1.0/<sistema>/docs/`.
       placeholder: docs/arquitetura/visao-geral.md
     validations:
       required: true
@@ -111,7 +111,7 @@ body:
     id: skill_principal
     attributes:
       label: Skill obrigatória para executar
-      description: A lista é fechada e conferida contra a §3 de planejamento-1.0.0/wyd-ops/docs/planos/template-de-issue.md.
+      description: A lista é fechada e conferida contra a §3 de planejamento-0.1.0/wyd-ops/docs/planos/template-de-issue.md.
       options:
         - auditar-planejamento
         - escrever-codigo-nextjs
@@ -162,7 +162,7 @@ body:
       label: Integrações tocadas
       options:
         - label: GitHub (issue, PR, milestone)
-        - label: Site publicado (MkDocs / Pages)
+        - label: Site publicado (Zensical / Pages)
         - label: Slack (`SLACK_CI_WEBHOOK`)
         - label: Nenhuma
 

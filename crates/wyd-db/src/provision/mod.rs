@@ -1,6 +1,6 @@
 //! Provisionamento de papéis do cluster e do schema `public` — fachada.
 //!
-//! Contrato completo em `planejamento-1.0.0/wyd-db/src/provision/spec.md`.
+//! Contrato completo em `planejamento-0.1.0/wyd-db/src/provision/spec.md`.
 //! O adapter PostgreSQL entra em `WYDDB-015`; o golden e o CLI ficam fora desta
 //! fachada.
 

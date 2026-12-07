@@ -34,11 +34,11 @@ class ContagemTests(unittest.TestCase):
             "> **Estado:** V · gate verde; o censo das 512 fontes segue em §9.1.\n",
         ):
             dados = dict(CONTAGEM_OK)
-            dados["planejamento-1.0.0/status-planejamento.md"] = linha
+            dados["planejamento-0.1.0/status-planejamento.md"] = linha
             root = _repo(dados)
             contagens._WS = Workspace(root)
             problemas, _ = contagens._checar_arquivo(
-                root, "planejamento-1.0.0/status-planejamento.md", None, 512, 271, 269, 243
+                root, "planejamento-0.1.0/status-planejamento.md", None, 512, 271, 269, 243
             )
             self.assertTrue(any("unidade antiga" in p for p in problemas), (linha, problemas))
 

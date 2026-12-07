@@ -114,6 +114,7 @@ resultante.
 | 9 | `POST /escrows/{escrow_id}/deliver` | titular da conta compradora |
 | 10 | `POST /escrows/{escrow_id}/return` | titular da conta vendedora |
 | 11 | `POST /escrows/{escrow_id}/cancel` | titular da conta vendedora |
+| 12 | `POST /accounts` | serviço do portal |
 
 As rotas 1–7 são de staff e usam `X-Staff-Person-Id`. As rotas 8–11 são do **mercado**: o ator é a
 conta do jogador (`X-Actor-Account-Id`), a única autoridade sobre o item é o banco e nenhuma delas
@@ -269,12 +270,30 @@ auditoria do admin.
 - `200`: `{ "escrow_id": 91, "state": "devolvido", "slot": 16, "audit_id": 9104 }`.
 - Erros: `404`, `409 ADM_ESCROW_STATE`, `409 ADM_INVENTORY_FULL`.
 
+### 4.14 `POST /accounts` — provisionar conta de jogo
+
+```json
+{ "person_id": 42, "login": "jogador.1", "password_hash": "$argon2id$...", "pin_hash": "$argon2id$..." }
+```
+
+- Ator: o **serviço do portal** (token de `Authorization`), que envia `X-Person-Id`; o corpo precisa
+  declarar a mesma pessoa. Não aceita staff nem conta de jogador.
+- `login`: 4–16 caracteres, `[A-Za-z0-9_.-]`; `password_hash`/`pin_hash`: Argon2id já calculado no
+  portal — o admin não recebe texto claro.
+- Efeito: `game.account` + `game.account_wallet` com `coin = 0` + `ops.audit_log`, na mesma transação,
+  sob trava por pessoa; teto de cinco contas com `status <> 'closed'`.
+- `201`: `{ "id": 7, "slot": 1, "coin": 0, "audit_id": 9004 }`; replay devolve o mesmo corpo com
+  `Idempotency-Replayed: true`.
+- Erros: `409 ADM_ACCOUNT_LIMIT` (sexta conta), `409 ADM_LOGIN_TAKEN`, `409 ADM_IDEMPOTENCY_IN_PROGRESS`,
+  `404 ADM_NOT_FOUND` (pessoa), `422 ADM_RULE_VIOLATION` (login ou hash inválido).
+- Fonte da decisão: `ADR-POR-0002`; a conta nasce sem sessão, item, personagem ou saldo.
+
 ### 4.13 Invariantes das rotas de custódia
 
 1. O item existe em **um** lugar: `character_item`, `market_escrow` em `retido`, ou já entregue. As duas
    escritas de cada operação acontecem na mesma transação; não há passo intermediário visível.
 2. Custódia não é apagada: `retido → entregue` ou `retido → devolvido`; estado terminal não volta.
-3. A pilha é custodiada inteira (`qty` copiado). Dividir pilha fica fora da `1.0.0`.
+3. A pilha é custodiada inteira (`qty` copiado). Dividir pilha fica fora da `0.1.0`.
 4. Falha por mochila cheia não perde item: a custódia permanece `retido` e a operação pode ser repetida
    com a mesma chave depois de liberar espaço.
 

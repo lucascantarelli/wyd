@@ -1,7 +1,7 @@
 > Pergunta: "quais peças internas do `wyd-db` executam migrations e provisionamento, e como elas se ligam?"
 > Público: Arquiteto, desenvolvedor do crate e revisor de PR
 > Dono: equipe do `wyd-db`
-> Base: `src/migrate/spec.md` §10; `src/provision/spec.md` §5; `wyd-db-1.0.0.md` §6.16
+> Base: `src/migrate/spec.md` §10; `src/provision/spec.md` §5; `wyd-db-0.1.0.md` §6.16
 > Revisado em: 2026-11-23
 
 **Estado:** proposto (2026-11-22)
@@ -94,9 +94,9 @@ com portas falsas, sem PostgreSQL e sem disco.
 ## 4. O que esta página não cobre
 
 - **Componentes de `model`, `pool`, `repo` e `transfer`:** só têm nome de página em
-  `wyd-db-1.0.0.md` §6.16; não há desenho de componente aprovado.
+  `wyd-db-0.1.0.md` §6.16; não há desenho de componente aprovado.
 - **Portas de repositório:** a C4 do core tem contrato em [`portas-e-contratos.md`](../guia-desenvolvedor/portas-e-contratos.md)
-  §5 e em `wyd-core-1.0.0.md` §3.2; pessoa, item e economia continuam sem contrato.
-- **Implantação, porta de rede e volume:** são de ``../planos/plano-de-implantacao.md`` (`planejamento-1.0.0/wyd-db/docs/planos/plano-de-implantacao.md`)
+  §5 e em `wyd-core-0.1.0.md` §3.2; pessoa, item e economia continuam sem contrato.
+- **Implantação, porta de rede e volume:** são de ``../planos/plano-de-implantacao.md`` (`planejamento-0.1.0/wyd-db/docs/planos/plano-de-implantacao.md`)
   e não foram medidos.
 - **Fluxo de dados do jogo:** é de [`fronteira-hot-cold.md`](fronteira-hot-cold.md), não do runner.

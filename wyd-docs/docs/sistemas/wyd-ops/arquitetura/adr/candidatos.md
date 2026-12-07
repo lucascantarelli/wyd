@@ -38,7 +38,7 @@ e no `ADR-OPS-0007` revisado; não são mais candidatos. A lista vigente de acei
 
 1. A decisão aparece como `proposta` em `lacunas.md` ou documento dono.
 2. O dono do sistema e a arquitetura aprovam ou rejeitam.
-3. Se aprovada, criar `planejamento-1.0.0/<sistema>/docs/arquitetura/adr/adr-<sistema>-NNNN-<slug>.md` usando `template.md`.
+3. Se aprovada, criar `planejamento-0.1.0/<sistema>/docs/arquitetura/adr/adr-<sistema>-NNNN-<slug>.md` usando `template.md`.
 4. Atualizar `adr/index.md` e `decisoes-registradas.md`.
 5. Fechar a lacuna correspondente em `lacunas.md` com data e evidência.
 6. Registrar no gate que o ADR existe e tem decisão aprovada.

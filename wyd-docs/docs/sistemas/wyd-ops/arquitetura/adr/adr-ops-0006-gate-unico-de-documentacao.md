@@ -8,6 +8,8 @@
 
 **Estado:** aceito (2026-11-26); a porta de entrada mudou em 2026-11-30 — o script foi removido e hoje é `make gate`/CLI `wyd-ops`.
 
+**Implementação:** [#422](https://github.com/lucascantarelli/wyd/issues/422)
+
 ## Contexto
 
 O gate tinha duas implementações: os sete steps do composite `docs-check` e o `command` do serviço `gate` no Compose. Elas podiam divergir — CI verde e gate local vermelho, ou o contrário — sem nenhum teste detectar.

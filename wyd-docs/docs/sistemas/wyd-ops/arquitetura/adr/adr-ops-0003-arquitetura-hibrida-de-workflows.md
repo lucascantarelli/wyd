@@ -3,10 +3,12 @@
 > Pergunta: "como o CI se organiza para ter paralelismo sem multiplicar checks e sem acoplar docs a código?"
 > Público: Arquitetura, desenvolvimento e operação
 > Dono: `wyd-ops` (aprovado pelo dono em 2026-11-26)
-> Base: `planejamento-1.0.0/wyd-ops/docs/planos/pipeline-ci-cd.md`; `auditoria-de-organizacao.md` §2–§3
+> Base: `planejamento-0.1.0/wyd-ops/docs/planos/pipeline-ci-cd.md`; `auditoria-de-organizacao.md` §2–§3
 > Revisado em: 2026-11-28
 
 **Estado:** aceito (2026-11-26).
+
+**Implementação:** [#419](https://github.com/lucascantarelli/wyd/issues/419)
 
 ## Contexto
 

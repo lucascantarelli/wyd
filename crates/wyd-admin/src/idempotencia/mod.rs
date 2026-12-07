@@ -1,7 +1,7 @@
 //! Idempotência do contrato C4: chave, replay, conflito e consulta.
 //!
 //! A forma é a de [contrato C4](../../../../wyd-docs/docs/sistemas/wyd-admin/arquitetura/contrato-c4.md)
-//! §2 e a da página `planejamento-1.0.0/wyd-admin/docs/roadmap/WYDADM-03.md`.
+//! §2 e a da página `planejamento-0.1.0/wyd-admin/docs/roadmap/WYDADM-03.md`.
 //!
 //! ## Escopo desta entrega
 //!

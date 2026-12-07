@@ -6,7 +6,7 @@ Medidas:
 1. **Inventário §7** — linhas `| \`wyd-<sistema>\` | ... | N |` da tabela; a soma é o total de
    páginas de issue (112 em 2026-11-29, com `wyd-db` 40 e `wyd-admin` 10).
 2. **Dashboards** — `N fatias`, `N issues do sistema` e `N páginas de issue` de cada
-   `wyd-<sistema>-1.0.0.md` são comparados com a linha do sistema no inventário. O `wyd-ops`
+   `wyd-<sistema>-0.1.0.md` são comparados com a linha do sistema no inventário. O `wyd-ops`
    declara as 6 fatias e as 7 issues com `area/wyd-ops` (6 + a lacuna `OPS-04`) separadamente.
 3. **Status** — a tabela de sistemas da §3 (`sim (N fatias)`, `sim (N páginas \`WYDDB-nnn\`)`), o
    total de páginas de issue, qualquer `**N issues**` do status e a composição `N WYDDB + N fatias +
@@ -29,8 +29,8 @@ from ..documentacao import PLANEJAMENTO
 from ..model import CheckResult
 from ..workspace import Workspace
 
-MAPPING = "planejamento-1.0.0/wyd-ops/docs/github-mapping.md"
-STATUS = "planejamento-1.0.0/status-planejamento.md"
+MAPPING = "planejamento-0.1.0/wyd-ops/docs/github-mapping.md"
+STATUS = "planejamento-0.1.0/status-planejamento.md"
 NAO_PUBLICA_RE = re.compile(
     r"não publica(?: a)? contagem(?: de issues)?|sem contagem publicada",
     re.IGNORECASE,
@@ -80,7 +80,7 @@ def _checar_dashboards(
     problemas: list[str] = []
     ok: list[str] = []
     citacoes = 0
-    for caminho in sorted((raiz / PLANEJAMENTO).glob("*/wyd-*-1.0.0.md")):
+    for caminho in sorted((raiz / PLANEJAMENTO).glob("*/wyd-*-0.1.0.md")):
         sistema = caminho.parent.name
         esperado = mapa.get(sistema)
         if esperado is None:

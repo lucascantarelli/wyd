@@ -1,6 +1,6 @@
 //! Alvo `reversibilidade_pg` — o ciclo `up → down → up` da série, em PostgreSQL 17.
 //!
-//! Contrato: `planejamento-1.0.0/wyd-db/migrations/serie-e-regras.md` §1.3, §6 critério 8 e §9
+//! Contrato: `planejamento-0.1.0/wyd-db/migrations/serie-e-regras.md` §1.3, §6 critério 8 e §9
 //! (`Q-SERIE-1 = B`, decidida em 2026-11-25), com `ADR-DB-0002` mantida. Este alvo é a prova que
 //! faltava: nenhuma migration da série depende de reversão manual não executada.
 //!
@@ -9,8 +9,8 @@
 //! provada por `runner_pg`. Separação textual também mantém este alvo independente de `Slug`.
 //!
 //! O container vem de `WYD_DB_TEST_CONTAINER` e precisa estar **vazio**, com os papéis de
-//! `db/roles.sql` criados. O ciclo é: aplica os 35 `up`; grava dado real em duas tabelas; aplica os
-//! 35 `down` em ordem decrescente; confere que os quatro schemas sumiram; reaplica os 35 `up` e
+//! `db/roles.sql` criados. O ciclo é: aplica os 36 `up`; grava dado real em duas tabelas; aplica os
+//! 36 `down` em ordem decrescente; confere que os quatro schemas sumiram; reaplica os 36 `up` e
 //! compara o inventário de objetos com o do primeiro `up`, que tem de ser idêntico.
 
 #[path = "../comum/mod.rs"]

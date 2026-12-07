@@ -3,7 +3,7 @@
 > Pergunta: "para que servem os bots e o que cada um prova?"
 > Público: QA, arquitetura e operação
 > Dono: equipe do wyd-bots
-> Base: `wyd-protocol-1.0.0.md` §1.4; `AGENTS.md` §8
+> Base: `wyd-protocol-0.1.0.md` §1.4; `AGENTS.md` §8
 > Revisado em: 2026-12-04
 
 **Estado:** proposto (2026-11-22); **F1–F3 implementadas** em 2026-12-04 (`V`, PR #335)
@@ -55,7 +55,7 @@ Este mapa garante que toda página de `docs/` seja alcançável a partir deste �
 ### raiz
 
 - [Módulos do `wyd-bots` — detalhamento](modulos.md)
-- `Decisões do `wyd-bots` — ambiente, dado, limiar e artefato` (`planejamento-1.0.0/wyd-bots/docs/proposta-decisoes-bots.md`)
+- `Decisões do `wyd-bots` — ambiente, dado, limiar e artefato` (`planejamento-0.1.0/wyd-bots/docs/proposta-decisoes-bots.md`)
 
 ### arquitetura
 
@@ -64,13 +64,13 @@ Este mapa garante que toda página de `docs/` seja alcançável a partir deste �
 
 ### planos
 
-- `plano-de-testes` (`planejamento-1.0.0/wyd-bots/docs/planos/plano-de-testes.md`)
+- `plano-de-testes` (`planejamento-0.1.0/wyd-bots/docs/planos/plano-de-testes.md`)
 
 ### roadmap
 
-- `index` (`planejamento-1.0.0/wyd-bots/docs/roadmap/index.md`)
-- `roadmap` (`planejamento-1.0.0/wyd-bots/docs/roadmap/roadmap.md`)
+- `index` (`planejamento-0.1.0/wyd-bots/docs/roadmap/index.md`)
+- `roadmap` (`planejamento-0.1.0/wyd-bots/docs/roadmap/roadmap.md`)
 
 ### specs
 
-- `requisitos` (`planejamento-1.0.0/wyd-bots/docs/specs/requisitos.md`)
+- `requisitos` (`planejamento-0.1.0/wyd-bots/docs/specs/requisitos.md`)

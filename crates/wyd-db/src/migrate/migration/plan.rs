@@ -1,6 +1,6 @@
 //! Decisão pura entre aplicar, nada fazer ou parar por drift.
 //!
-//! Página dona: `planejamento-1.0.0/wyd-db/src/migrate/migration/plan.md`.
+//! Página dona: `planejamento-0.1.0/wyd-db/src/migrate/migration/plan.md`.
 
 use crate::migrate::migration::applied::AppliedMigration;
 use crate::migrate::migration::set::MigrationSet;

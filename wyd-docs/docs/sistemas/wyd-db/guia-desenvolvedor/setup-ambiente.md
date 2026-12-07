@@ -39,14 +39,14 @@ Nenhuma DSN tem default; ausência deve falhar **nomeando a variável**. A fonte
 | `WYD_MIGRATIONS_DIR` | diretório da série; único com default `/migrations` | binário e runner |
 | `WYD_MIGRATE_ALLOW_SUPERUSER` | opt-out do preflight, só desenvolvimento e logado | binário |
 
-**Não existe `DATABASE_URL` na `1.0.0`.** Um nome único para todos os papéis permitiria um superusuário
+**Não existe `DATABASE_URL` na `0.1.0`.** Um nome único para todos os papéis permitiria um superusuário
 em runtime; o preflight recusa conexão que não seja `wyd_migrator`. O arquivo de ambiente é lido pelo
 binário, nunca pela biblioteca; não há valor de DSN nesta página.
 
 ## 3. Banco local
 
 O mínimo é um PostgreSQL 17 descartável com quatro schemas e os papéis provisionados. A ordem é a de
-``../planos/plano-de-implantacao.md`` (`planejamento-1.0.0/wyd-db/docs/planos/plano-de-implantacao.md`): provisionar papéis, aplicar a
+``../planos/plano-de-implantacao.md`` (`planejamento-0.1.0/wyd-db/docs/planos/plano-de-implantacao.md`): provisionar papéis, aplicar a
 série, semear e só então apontar o serviço. O banco de desenvolvimento pode usar a DSN administrativa
 do container; isso satisfaz `CREATEROLE` e posse do banco, mas **não** é o papel de runtime.
 

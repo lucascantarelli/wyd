@@ -8,6 +8,8 @@
 
 **Estado:** aceito (2026-11-26).
 
+**Implementação:** [#427](https://github.com/lucascantarelli/wyd/issues/427)
+
 ## Contexto
 
 O contrato O4 foi aprovado na forma em 2026-11-25: inventário, emissor, consumidor, armazenamento e
@@ -79,9 +81,9 @@ rotação.
 
 ## Referências
 
-- Lacuna fechada: `OPS-03.4` (`planejamento-1.0.0/wyd-ops/docs/lacunas.md` §4)
+- Lacuna fechada: `OPS-03.4` (`planejamento-0.1.0/wyd-ops/docs/lacunas.md` §4)
 - Decisão do dono: aprovação de O4 na forma em 2026-11-25
 - ADRs relacionadas: `ADR-OPS-0007` (deploy), `ADR-LCH-0001` (assinatura do launcher)
 - Documentos donos: `wyd-docs/docs/sistemas/wyd-admin/arquitetura/autenticacao-e-controle.md` §2 e §3.3;
   `wyd-docs/docs/sistemas/wyd-launcher/arquitetura/adr/adr-lch-0001-manifesto-canonico-assinado.md`;
-  `planejamento-1.0.0/wyd-ops/docs/planos/baseline-seguranca-monitoramento-deploy.md`
+  `planejamento-0.1.0/wyd-ops/docs/planos/baseline-seguranca-monitoramento-deploy.md`

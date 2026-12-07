@@ -1,7 +1,7 @@
 > Pergunta: "quais contratos o `wyd-net` tem com `wyd-protocol`, `wyd-core`, `wyd-server` e banco, e o que cada um garante?"
 > Público: Desenvolvedor do `wyd-net` e dos sistemas vizinhos
 > Dono: equipe do wyd-net
-> Base: `wyd-net-1.0.0.md` §3 (N1–N7); `lacunas.md`; `ADR-NET-0001`; `requisitos.md`
+> Base: `wyd-net-0.1.0.md` §3 (N1–N7); `lacunas.md`; `ADR-NET-0001`; `requisitos.md`
 > Revisado em: 2026-12-04
 
 **Estado:** proposto (2026-11-30); contratos N1–N7 implementados no crate em 2026-12-04 (`V`, PR #335).

@@ -70,4 +70,4 @@ forem escritos. A confirmação é a lista real do ledger, não o número desta 
 - **Backup, restore e recuperação:** são de `backup-e-restore.md` e `recuperacao-de-desastre.md`,
   ainda bloqueados por política de operação.
 - **Rotação de senha e `pg_hba.conf`:** são do ambiente; `render` não toca credencial.
-- **Carga da base legada:** não decidida na `1.0.0`.
+- **Carga da base legada:** não decidida na `0.1.0`.

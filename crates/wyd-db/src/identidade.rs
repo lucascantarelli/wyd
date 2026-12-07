@@ -1,6 +1,6 @@
 //! `GameLogin`, `GamePassword` e `NumericPin` — tipos de identidade do cliente 7662.
 //!
-//! Página dona: `planejamento-1.0.0/wyd-db/docs/roadmap/WYDDB-004.md` (aceita em 2026-12-01).
+//! Página dona: `planejamento-0.1.0/wyd-db/docs/roadmap/WYDDB-004.md` (aceita em 2026-12-01).
 //! Referência: `wyd-docs/docs/sistemas/wyd-db/guia-desenvolvedor/modelos-e-invariantes.md` §1 e §3.
 
 use std::fmt;

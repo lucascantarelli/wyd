@@ -8,7 +8,7 @@
 
 A política já estava decidida (`Q-RET-7 = A`); faltavam **onde** a cópia mora e **qual prazo** ela promete.
 As duas coisas foram respondidas em 2026-11-24 (`Q-BLK-03`). Esta página é a dona do procedimento de
-cópia e restauração; a rotina que a agenda é de ``plano-de-manutencao.md`` (`planejamento-1.0.0/wyd-db/docs/planos/plano-de-manutencao.md`)
+cópia e restauração; a rotina que a agenda é de ``plano-de-manutencao.md`` (`planejamento-0.1.0/wyd-db/docs/planos/plano-de-manutencao.md`)
 e o cenário de perda total é de
 [`recuperacao-de-desastre.md`](recuperacao-de-desastre.md).
 
@@ -72,7 +72,7 @@ de `configuracao.md`; a credencial de backup continua **não fixada** (§1).
 3. Restaurar o banco: `pg_restore --exit-on-error --dbname="$DSN_ADMIN" backup-AAAA-MM-DD.dump`.
 4. Validar com a tabela de §5.
 5. Registrar o **RTO real** no log do ensaio; se passar de 4 h, o desvio vira item de
-   ``riscos.md`` (`planejamento-1.0.0/wyd-db/docs/planos/riscos.md`), não um número novo.
+   ``riscos.md`` (`planejamento-0.1.0/wyd-db/docs/planos/riscos.md`), não um número novo.
 
 ## 5. Como medir sucesso
 
@@ -99,7 +99,7 @@ na origem e no restaurado, no mesmo momento.
 
 ## 7. O que esta página não decide
 
-- **O agendamento:** é de ``plano-de-manutencao.md`` (`planejamento-1.0.0/wyd-db/docs/planos/plano-de-manutencao.md`) (`cron` do host,
+- **O agendamento:** é de ``plano-de-manutencao.md`` (`planejamento-0.1.0/wyd-db/docs/planos/plano-de-manutencao.md`) (`cron` do host,
   `Q-BLK-02`).
 - **O cenário de perda total, corrupção e migration destrutiva:** é de
   [`recuperacao-de-desastre.md`](recuperacao-de-desastre.md).

@@ -3,10 +3,12 @@
 > Pergunta: "qual política de limites o `wyd-net` adota e como verificá-la?"
 > Público: Arquitetura e desenvolvimento
 > Dono: `wyd-net`
-> Base: `planejamento-1.0.0/wyd-net/docs/proposta-decisoes-net.md`; `wyd-net-1.0.0.md`
+> Base: `planejamento-0.1.0/wyd-net/docs/proposta-decisoes-net.md`; `wyd-net-0.1.0.md`
 > Revisado em: 2026-11-25
 
 **Estado:** aceito (2026-11-25) — aprovado pelo dono.
+
+**Implementação:** [#437](https://github.com/lucascantarelli/wyd/issues/437)
 
 ## Contexto
 

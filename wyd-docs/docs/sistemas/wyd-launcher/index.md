@@ -37,7 +37,7 @@ publicada nem artefato implementado.
 - Não promete atualização automática implementada: `LLCH-04` decidiu o desenho, mas o updater não existe.
 ## Decisões registradas
 
-As quatro decisões — `LLCH-01`–`LLCH-04` — estão em `Decisões do `wyd-launcher`` (`planejamento-1.0.0/wyd-launcher/docs/proposta-decisoes-launcher.md`); todas fecharam por resposta do dono (`Q-LCH-1`–`Q-LCH-4` = A) e o estado de cada lacuna continua em `lacunas.md`.
+As quatro decisões — `LLCH-01`–`LLCH-04` — estão em `Decisões do `wyd-launcher`` (`planejamento-0.1.0/wyd-launcher/docs/proposta-decisoes-launcher.md`); todas fecharam por resposta do dono (`Q-LCH-1`–`Q-LCH-4` = A) e o estado de cada lacuna continua em `lacunas.md`.
 
 ## Mapa de páginas
 
@@ -50,14 +50,14 @@ Este mapa garante que toda página de `docs/` seja alcançável a partir deste �
 
 ### planos
 
-- `plano-de-testes` (`planejamento-1.0.0/wyd-launcher/docs/planos/plano-de-testes.md`)
+- `plano-de-testes` (`planejamento-0.1.0/wyd-launcher/docs/planos/plano-de-testes.md`)
 
 ### roadmap
 
-- `index` (`planejamento-1.0.0/wyd-launcher/docs/roadmap/index.md`)
-- `roadmap` (`planejamento-1.0.0/wyd-launcher/docs/roadmap/roadmap.md`)
+- `index` (`planejamento-0.1.0/wyd-launcher/docs/roadmap/index.md`)
+- `roadmap` (`planejamento-0.1.0/wyd-launcher/docs/roadmap/roadmap.md`)
 
 ### specs
 
-- `manifesto-e-patch` (`planejamento-1.0.0/wyd-launcher/docs/specs/manifesto-e-patch.md`)
-- `requisitos` (`planejamento-1.0.0/wyd-launcher/docs/specs/requisitos.md`)
+- `manifesto-e-patch` (`planejamento-0.1.0/wyd-launcher/docs/specs/manifesto-e-patch.md`)
+- `requisitos` (`planejamento-0.1.0/wyd-launcher/docs/specs/requisitos.md`)

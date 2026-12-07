@@ -1,6 +1,7 @@
-import { db, withTransaction } from "@/banco/db";
+import { adminPostServico } from "@/admin/client";
+import { db } from "@/banco/db";
 import { hashPassword } from "@/auth/password";
-import { assert } from "./erros";
+import { assert, DomainError } from "./erros";
 
 export interface GameAccount {
   id: string;
@@ -11,8 +12,6 @@ export interface GameAccount {
   createdAt: Date;
   characters: { id: string; name: string; level: number; class: number }[];
 }
-
-const MAX_ACCOUNTS = 5;
 
 /** Conta de jogo da pessoa; sem `requested`, usa a de menor slot. */
 export async function accountForPerson(personId: string, requested?: string): Promise<string> {
@@ -56,6 +55,7 @@ export async function createGameAccount(input: {
   login: string;
   password: string;
   pin: string;
+  idempotencyKey?: string;
 }): Promise<{ id: string; slot: number }> {
   const login = input.login.trim();
   assert(/^[A-Za-z0-9_.-]{4,16}$/.test(login), "login_invalido", "login deve ter de 4 a 16 caracteres");
@@ -67,28 +67,28 @@ export async function createGameAccount(input: {
     hashPassword(input.pin),
   ]);
 
-  return withTransaction(async (client) => {
-    // Serializa a criação por pessoa: duas requisições simultâneas não passam da quinta conta.
-    await client.query("SELECT pg_advisory_xact_lock(hashtext($1))", [`game-account:${input.personId}`]);
-    const existing = await client.query<{ slot: number }>(
-      "SELECT slot FROM game.account WHERE person_id = $1 ORDER BY slot",
-      [input.personId],
-    );
-    assert(existing.rowCount! < MAX_ACCOUNTS, "sem_vaga", "as cinco vagas de conta de jogo já estão ocupadas", 409);
-    const used = new Set(existing.rows.map((row) => row.slot));
-    let slot = 1;
-    while (used.has(slot)) slot += 1;
-
-    const inserted = await client.query<{ id: string }>(
-      `INSERT INTO game.account (person_id, slot, login, password_hash, pin_hash)
-       VALUES ($1, $2, $3, $4, $5)
-       RETURNING id`,
-      [input.personId, slot, login, passwordHash, pinHash],
-    );
-    const id = inserted.rows[0].id;
-    await client.query("INSERT INTO game.account_wallet (account_id, coin) VALUES ($1, 0)", [id]);
-    return { id, slot };
-  });
+  // A escrita é do `wyd-admin` (`ADR-POR-0002`): o portal autentica a pessoa e envia o comando,
+  // sem tocar em `game.account`. O papel `wyd_portal` não tem `USAGE` em `game` (`0001`).
+  try {
+    const chave = input.idempotencyKey ?? crypto.randomUUID();
+    const data = await adminPostServico("/accounts", input.personId, chave, {
+      person_id: Number(input.personId),
+      login,
+      password_hash: passwordHash,
+      pin_hash: pinHash,
+    });
+    return { id: String(data.id), slot: Number(data.slot) };
+  } catch (error) {
+    if (error instanceof DomainError) {
+      if (error.code === "ADM_ACCOUNT_LIMIT") {
+        throw new DomainError("sem_vaga", "as cinco vagas de conta de jogo já estão ocupadas", 409);
+      }
+      if (error.code === "ADM_LOGIN_TAKEN") {
+        throw new DomainError("login_em_uso", "este login de jogo já está em uso", 409);
+      }
+    }
+    throw error;
+  }
 }
 
 export async function listSessions(personId: string) {

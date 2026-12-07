@@ -13,7 +13,7 @@ description: Atualiza o manifesto de patch do launcher WYD com caminho, papel, t
 ## Pré-requisitos
 
 - Arquivo medido na máquina: `stat -c '%s'` e `sha256sum`.
-- `planejamento-1.0.0/wyd-client/registro-do-cliente.md` e a página do manifesto do launcher.
+- `planejamento-0.1.0/wyd-client/registro-do-cliente.md` e a página do manifesto do launcher.
 
 ## Passos
 
@@ -30,10 +30,10 @@ description: Atualiza o manifesto de patch do launcher WYD com caminho, papel, t
 
 | Recurso | Caminho | Papel |
 |---|---|---|
-| Dashboard | `planejamento-1.0.0/wyd-launcher/wyd-launcher-1.0.0.md` | estado e checklist do sistema |
+| Dashboard | `planejamento-0.1.0/wyd-launcher/wyd-launcher-0.1.0.md` | estado e checklist do sistema |
 | Páginas | `wyd-docs/docs/sistemas/wyd-launcher/` | contrato, manifesto e requisitos |
-| Issues | `planejamento-1.0.0/wyd-launcher/docs/roadmap/` | fatia, DoD e dependência |
-| Lacunas | `planejamento-1.0.0/wyd-launcher/lacunas.md` §1 | o que bloqueia a execução |
+| Issues | `planejamento-0.1.0/wyd-launcher/docs/roadmap/` | fatia, DoD e dependência |
+| Lacunas | `planejamento-0.1.0/wyd-launcher/lacunas.md` §1 | o que bloqueia a execução |
 | Código | `crates/wyd-launcher/` | crate do launcher |
 | Teste | `crates/wyd-launcher/tests/` | verificação de manifesto e integridade |
 | Gate | `make gate-fast` no ciclo; `make gate` no fechamento | verificação |

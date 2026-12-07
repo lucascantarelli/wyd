@@ -8,6 +8,8 @@
 
 **Estado:** aceito (2026-11-26). A configuração do repositório foi aplicada na mesma data: `sha_pinning_required=true`, `allowed_actions=selected` e allowlist com GitHub + `Swatinem/rust-cache`, `taiki-e/install-action`, `dtolnay/rust-toolchain` e `docker/*`.
 
+**Implementação:** [#424](https://github.com/lucascantarelli/wyd/issues/424)
+
 ## Contexto
 
 O repositório já usava `taiki-e/install-action` e passou a usar `Swatinem/rust-cache` e `dtolnay/rust-toolchain`; `sha_pinning_required` estava desligado e não havia Dependabot. Pin por SHA protege contra tag móvel, mas congela o runtime (foi a causa do warning de Node 20) e esconde atualizações de ações compostas.

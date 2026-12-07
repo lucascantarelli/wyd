@@ -8,6 +8,8 @@
 
 **Estado:** aceito (2026-11-26).
 
+**Implementação:** [#428](https://github.com/lucascantarelli/wyd/issues/428)
+
 ## Contexto
 
 O diagnóstico de 2026-11-26 encontrou quatro lacunas de governança, não de código:
@@ -22,7 +24,7 @@ O repositório é público, usa runners padrão do GitHub e não tem provedor de
 ## Decisão
 
 1. **Quatro checks obrigatórios**, iguais nos dois rulesets: `gate-code`, `gate-db`, `gate-docs` e `gate-security`. Em `develop`, `strict_required_status_checks_policy=false` para não exigir rebase a cada merge; em `main`, `true` porque a branch é de release. Os nomes são dos jobs agregadores; jobs internos podem mudar sem alterar a regra.
-2. **`main` fica arquivada** enquanto não houver release 1.0.0 com história reconciliada. O `pages.yml` e o job `imagem-docs` do `ci.yml` publicam somente `develop`; o ambiente `github-pages` continua aceitando somente `develop`; `latest` acompanha `develop`. A migração para `main` é uma decisão separada, no release.
+2. **`main` fica arquivada** enquanto não houver release 0.1.0 com história reconciliada. O `pages.yml` e o job `imagem-docs` do `ci.yml` publicam somente `develop`; o ambiente `github-pages` continua aceitando somente `develop`; `latest` acompanha `develop`. A migração para `main` é uma decisão separada, no release.
 3. **Exceção de evento escopada** para `.github/workflows/issue-status.yml`, permitindo `issues`, `pull_request_target` e `workflow_dispatch`. O workflow continua sem checkout do head do PR; a exceção não autoriza executar código não confiável.
 4. **Imagem do site**: Buildx com cache `type=gha`, tags `SHA` sempre, `develop` em `develop` e `latest` em `develop`; PR constrói e carrega localmente, sem push; push publica com `provenance` e `sbom`; smoke HTTP 200 antes de considerar a entrega válida. Bases `python` e `postgres` ficam por digest e o Dependabot cobre Docker/Docker Compose.
 5. **Compose base não constrói**: `docs` consome a imagem publicada; o build da árvore fica somente em `docker-compose.dev.yml`. `make docs-up` e `make rollback TAG=<sha>` fazem `pull` e `up --no-build`; `container_name` foi removido para não colidir entre checkouts.
@@ -43,7 +45,7 @@ O repositório é público, usa runners padrão do GitHub e não tem provedor de
 | Alternativa | Por que não |
 |---|---|
 | Monolito por estágios | docs-only bloquearia código; tempo de parede maior; ADR-OPS-0003 já rejeitou |
-| Reconstruir `main` agora com force push | história sem ancestral comum; operação destrutiva e sem release 1.0.0 para justificar |
+| Reconstruir `main` agora com force push | história sem ancestral comum; operação destrutiva e sem release 0.1.0 para justificar |
 | Publicar `latest` em `develop` e `main` | corrida entre branches e site servindo commit divergente |
 | Manter `build:` no Compose base | rollback podia construir a árvore atual sob a tag antiga |
 | Dockerfile universal de CI | DinD, perda de cache do runner e launcher Windows fora do alcance |

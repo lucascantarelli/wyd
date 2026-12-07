@@ -1,7 +1,7 @@
 > Pergunta: "por onde começo como desenvolvedor do `wyd-db` e o que já posso executar?"
 > Público: Desenvolvedor novo, revisor e autor de migration
 > Dono: equipe do `wyd-db`
-> Base: `wyd-db-1.0.0.md` §6.11; `src/migrate/spec.md`; `src/provision/spec.md`; `plano-migrations.md` §9
+> Base: `wyd-db-0.1.0.md` §6.11; `src/migrate/spec.md`; `src/provision/spec.md`; `plano-migrations.md` §9
 > Revisado em: 2026-11-22
 
 **Estado:** proposto (2026-11-22)
@@ -29,7 +29,7 @@ certa e provar com teste. Ele é para quem mexe no crate; instalação do banco 
 | PostgreSQL 17 para o alvo de sistema | planejado; a versão é a de `padrao-banco.md` §1 |
 | Rust e Cargo | planejado; versão mínima não foi decidida em documento |
 | DSNs por papel | nomes em `src/provision/spec.md` §3; valores são do ambiente |
-| crate `crates/wyd-db` | existe desde 2026-11-24 com `Cargo.toml`, `src/lib.rs` e `src/dsn.rs`; o resto da árvore é a de `wyd-db-1.0.0.md` §6.16 |
+| crate `crates/wyd-db` | existe desde 2026-11-24 com `Cargo.toml`, `src/lib.rs` e `src/dsn.rs`; o resto da árvore é a de `wyd-db-0.1.0.md` §6.16 |
 | suíte de testes | o `Cargo.toml` declara **6** alvos (`sistema_pg`, `reversibilidade_pg`, `runner_pg`, `contrato_migrations`, `contrato_api_migrate`, `contrato_api_provision`) e a suíte soma **36** testes (medido em 2026-11-29) |
 
 ## 3. Os três comandos que provam o ambiente

@@ -24,7 +24,7 @@ Cabeçalho de uma revisão de configuração: quem mudou, quando passou a valer 
 
 ## Chave primária
 
-`pk_config_revision (id)` — o `id` identity é o número da revisão; não há rascunho na `1.0.0`.
+`pk_config_revision (id)` — o `id` identity é o número da revisão; não há rascunho na `0.1.0`.
 
 ## FKs de saída e de entrada
 

@@ -1,6 +1,6 @@
 //! Parser dos marcadores `-- migrate:up` / `-- migrate:down`.
 //!
-//! Página dona: `planejamento-1.0.0/wyd-db/src/migrate/migration/file.md`.
+//! Página dona: `planejamento-0.1.0/wyd-db/src/migrate/migration/file.md`.
 
 use crate::migrate::migration::sql::{Sql, SqlTextError};
 use crate::migrate::migration::version::{Slug, SlugError, Version, VersionError};

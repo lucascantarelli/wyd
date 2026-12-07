@@ -1,135 +1,17 @@
 //! Modelo puro de combate da fatia `WYDCORE-F2`.
 //!
-//! A cadeia de dano é a mesma do legado
-//! `deprecated/crates/wyd-sim/src/formula/damage.rs` (sete etapas, inteiros em
-//! basis points, piso na divisão): `attack_power → skill → buff → crítico →
-//! perfuração/defesa → resistência → absorção`. O `core` não inventa números:
-//! a fórmula e a fixture de 250 vêm desse arquivo e de
-//! `deprecated/docs/wyd/skills.md` §5.
+//! A cadeia de dano de sete etapas **não mora aqui**: ela é do [`wyd_sim::damage`]
+//! (`RF-CORE-004`, `LCORE-03`, contrato C3) e este módulo apenas a reexporta, junto da
+//! aritmética em basis points de [`wyd_sim::arithmetic`]. O `core` decide alvo e momento,
+//! aplica o resultado e persiste; não recalcula a fórmula.
 //!
-//! Alcance é distância de Chebyshev em tiles; durabilidade é um modelo de
-//! desgaste saturante. Nenhuma função usa `f32`/`f64`, relógio ou aleatório.
+//! O que este módulo possui é comportamento com estado: alcance (Chebyshev em tiles) e o
+//! modelo de desgaste. Nenhuma função usa `f32`/`f64`, relógio ou aleatório.
 
-/// Origem declarada dos números da fórmula.
-pub const STAT_SOURCE: &str =
-    "deprecated/crates/wyd-sim/src/formula/damage.rs §3.2.1; deprecated/docs/wyd/skills.md §5";
-
-/// Basis point: `10_000` = 100%.
-#[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Hash)]
-pub struct Bps(u32);
-
-impl Bps {
-    /// Zero por cento.
-    pub const ZERO: Self = Self(0);
-    /// Cem por cento (identidade).
-    pub const FULL: Self = Self(10_000);
-
-    /// Valor cru em basis points.
-    pub const fn new(raw: u32) -> Self {
-        Self(raw)
-    }
-
-    /// Converte pontos percentuais (`150` = 150%).
-    pub const fn from_percent(points: u32) -> Self {
-        Self(points.saturating_mul(100))
-    }
-
-    /// Aplica o percentual com truncamento.
-    pub fn apply(self, value: u32) -> u32 {
-        mul_bps(value, self.0)
-    }
-
-    /// Limita a faixa fechada.
-    pub fn clamp(self, min: Self, max: Self) -> Self {
-        Self(self.0.clamp(min.0, max.0))
-    }
-
-    /// Valor cru.
-    pub const fn raw(self) -> u32 {
-        self.0
-    }
-}
-
-/// Multiplica por basis points, truncando e saturando em `u32::MAX`.
-pub fn mul_bps(value: u32, bps: u32) -> u32 {
-    let produto = u64::from(value) * u64::from(bps);
-    let saida = produto / 10_000;
-    if saida > u64::from(u32::MAX) {
-        u32::MAX
-    } else {
-        saida as u32
-    }
-}
-
-/// Entrada de um golpe.
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
-pub struct DamageInput {
-    /// Dano base da arma/skill.
-    pub base: u32,
-    /// Parcela de atributo.
-    pub attribute: u32,
-    /// Parcela de equipamento.
-    pub gear_attack: u32,
-    /// Poder da skill em bps.
-    pub skill_bps: Bps,
-    /// Buffs percentuais em bps.
-    pub buff_bps: Bps,
-    /// Multiplicador de crítico em bps.
-    pub crit_multiplier_bps: Bps,
-    /// Perfuração de defesa.
-    pub pierce: u32,
-    /// Defesa do alvo.
-    pub defense: u32,
-    /// Resistência elemental em bps.
-    pub resist_bps: Bps,
-    /// Absorção do alvo.
-    pub absorb: u32,
-}
-
-impl DamageInput {
-    /// Entrada neutra: só o dano base.
-    pub fn new(base: u32) -> Self {
-        Self {
-            base,
-            attribute: 0,
-            gear_attack: 0,
-            skill_bps: Bps::FULL,
-            buff_bps: Bps::FULL,
-            crit_multiplier_bps: Bps::FULL,
-            pierce: 0,
-            defense: 0,
-            resist_bps: Bps::ZERO,
-            absorb: 0,
-        }
-    }
-}
-
-/// Poder de ataque antes dos percentuais.
-pub fn attack_power(base: u32, attribute: u32, gear_attack: u32) -> u32 {
-    base.saturating_add(attribute).saturating_add(gear_attack)
-}
-
-/// Defesa efetiva depois da perfuração, nunca negativa.
-pub fn effective_defense(defense: u32, pierce: u32) -> u32 {
-    defense.saturating_sub(pierce)
-}
-
-/// Dano depois da absorção, saturando em zero.
-pub fn damage_after_absorb(base: u32, absorb: u32) -> u32 {
-    base.saturating_sub(absorb)
-}
-
-/// Executa a cadeia de dano inteira.
-pub fn damage_chain(input: &DamageInput) -> u32 {
-    let bruto = attack_power(input.base, input.attribute, input.gear_attack);
-    let com_skill = input.skill_bps.apply(bruto);
-    let com_buff = input.buff_bps.apply(com_skill);
-    let com_critico = input.crit_multiplier_bps.apply(com_buff);
-    let apos_defesa = com_critico.saturating_sub(effective_defense(input.defense, input.pierce));
-    let resist = input.resist_bps.clamp(Bps::ZERO, Bps::FULL);
-    let apos_resistencia = apos_defesa.saturating_sub(mul_bps(apos_defesa, resist.raw()));
-    damage_after_absorb(apos_resistencia, input.absorb)
-}
+pub use wyd_sim::arithmetic::{mul_bps, Bps};
+pub use wyd_sim::damage::{
+    attack_power, damage_after_absorb, damage_chain, effective_defense, DamageInput, STAT_SOURCE,
+};
 
 /// Regras de alcance e cooldown de um ataque corpo a corpo.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -199,50 +81,23 @@ impl Durability {
 mod tests {
     use super::*;
 
+    /// Prova que o `core` usa a fórmula do `sim`: mudar o `sim` derruba este teste.
     #[test]
-    fn fonte_dos_numeros_esta_declarada() {
-        assert!(STAT_SOURCE.contains("deprecated/crates/wyd-sim"));
-        assert!(STAT_SOURCE.contains("skills.md"));
-    }
-
-    #[test]
-    fn fixture_derivada_da_cadeia_documentada() {
+    fn formula_reexportada_e_a_do_sim() {
         // Mesma entrada e mesmo resultado do golden do legado
-        // (`deprecated/crates/wyd-sim/src/formula/damage.rs`,
-        // `worked_example_matches_documented_chain`).
-        let entrada = DamageInput {
-            base: 100,
-            attribute: 20,
-            gear_attack: 10,
-            skill_bps: Bps::from_percent(150),
-            buff_bps: Bps::from_percent(110),
-            crit_multiplier_bps: Bps::from_percent(200),
-            pierce: 30,
-            defense: 100,
-            resist_bps: Bps::from_percent(25),
-            absorb: 19,
-        };
-        assert_eq!(damage_chain(&entrada), 250);
+        // (`deprecated/crates/wyd-sim/src/formula/damage.rs`).
+        assert_eq!(damage_chain(&wyd_sim::damage::fixture_250()), 250);
+        assert_eq!(attack_power(100, 20, 10), 130);
+        assert_eq!(effective_defense(90, 1_000), 0);
+        assert_eq!(damage_after_absorb(41, 40), 1);
+        assert_eq!(Bps::from_percent(150).apply(100), 150);
+        assert!(STAT_SOURCE.contains("deprecated/crates/wyd-sim"));
     }
 
     #[test]
-    fn neutral_input_e_absorcao_saturam() {
+    fn entrada_neutra_e_absorcao_saturam() {
         assert_eq!(damage_chain(&DamageInput::new(123)), 123);
         assert_eq!(damage_after_absorb(10, 30), 0);
-        assert_eq!(damage_after_absorb(41, 40), 1);
-    }
-
-    #[test]
-    fn perfuracao_consome_defesa_antes_do_dano() {
-        let sem = DamageInput {
-            base: 100,
-            defense: 90,
-            ..DamageInput::new(0)
-        };
-        assert_eq!(damage_chain(&sem), 10);
-        let com = DamageInput { pierce: 40, ..sem };
-        assert_eq!(damage_chain(&com), 50);
-        assert_eq!(effective_defense(90, 1_000), 0);
     }
 
     #[test]

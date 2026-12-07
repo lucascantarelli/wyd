@@ -8,7 +8,7 @@
 
 ## Propósito do domínio
 
-Moderação, no schema da `1.0.0`, é **o bloqueio de conta**: uma linha 1:1 que diz se a conta está
+Moderação, no schema da `0.1.0`, é **o bloqueio de conta**: uma linha 1:1 que diz se a conta está
 bloqueada, por quê, por quem e desde quando. Não há tabela de punição, histórico de advertência nem fila
 de recurso — se existirem, serão decisão nova.
 

@@ -1,7 +1,7 @@
 > Pergunta: "quais unidades de código o `wyd-admin` tem, qual é a API de cada uma e o que ela não pode violar?"
 > Público: Desenvolvedor do `wyd-admin`
 > Dono: equipe do wyd-admin
-> Base: [contrato C4](contrato-c4.md); `ações` (`planejamento-1.0.0/wyd-admin/docs/specs/acoes.md`); `crates/wyd-admin/` (medido em 2026-12-01)
+> Base: [contrato C4](contrato-c4.md); `ações` (`planejamento-0.1.0/wyd-admin/docs/specs/acoes.md`); `crates/wyd-admin/` (medido em 2026-12-01)
 > Revisado em: 2026-12-01
 
 **Estado:** proposto (2026-11-21; árvore real medida em 2026-12-01). O crate tem 33 arquivos `.rs`,

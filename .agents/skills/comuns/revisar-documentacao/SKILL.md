@@ -11,7 +11,7 @@ valor e a correção.
 
 ## Quando usar
 
-- Página nova ou alterada em `wyd-docs/docs/` ou `planejamento-1.0.0/`.
+- Página nova ou alterada em `wyd-docs/docs/` ou `planejamento-0.1.0/`.
 - Link quebrado, página órfã, contagem divergente ou duplicação de fato.
 - Site montado: navegação, título, censo e página publicada.
 - Antes de declarar uma página revisada.

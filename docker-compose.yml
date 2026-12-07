@@ -1,13 +1,13 @@
 # Serviços do projeto WYD.
 #
-# `docs`: site de planejamento (MkDocs 2.0). A imagem é construída e publicada pelo CI
+# `docs`: site de documentação (Zensical). A imagem é construída e publicada pelo CI
 # (job `imagem-docs` de .github/workflows/ci.yml) no GHCR. Este arquivo **não** constrói nada por padrão:
 # ele consome a imagem publicada na tag que o CI empurra (`latest` e o SHA do commit).
 #
 # O Dockerfile pertence ao `wyd-ops/`, dono das imagens; este arquivo fica na raiz porque
 # `docker compose` o procura no diretório de trabalho.
 #
-# Dono da decisão: planejamento-1.0.0/wyd-ops/plano-imagem-e-compose-do-site.md
+# Dono da decisão: planejamento-0.1.0/wyd-ops/plano-imagem-e-compose-do-site.md
 #
 #   docker compose pull docs              # baixa a imagem publicada
 #   docker compose up -d docs             # sobe o site a partir dela

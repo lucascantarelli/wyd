@@ -68,11 +68,11 @@ Número sem fonte e data é hipótese. Formato:
 12 bytes de HEADER (deprecated/crates/wyd-protocol/src/wire/header.rs:18, 2026-11-19)
 ```
 
-Números do legado descrevem o que a reescrita substitui; não são meta da `1.0.0`. Os **198 são o
+Números do legado descrevem o que a reescrita substitui; não são meta da `0.1.0`. Os **198 são o
 baseline do legado**, piso de cobertura do catálogo novo — não o total alvo nem o total publicado. O
 escopo foi decidido em `LPRT-01` (cobertura integral do inventário, entregue em versões menores até a
-`1.0.0`); o total publicado é o que `docs/wire/tabela-de-opcodes.md` (a escrever) medir do catálogo gerado, com
-versão e data — a página **ainda não existe** e é teto de `wyd-protocol-1.0.0.md` §4.
+`0.1.0`); o total publicado é o que `docs/wire/tabela-de-opcodes.md` (a escrever) medir do catálogo gerado, com
+versão e data — a página **ainda não existe** e é teto de `wyd-protocol-0.1.0.md` §4.
 
 ## Links e citações
 
@@ -87,10 +87,14 @@ Link relativo para fora de `docs/` reprova: o site publica só `docs/`.
 
 ## Sintaxe da página
 
-A página publicada usa só o que a 2.0 renderiza: GFM (parágrafo, lista, tabela, cerca de código com
-linguagem, nota de rodapé) mais o que o tema injeta — citação `[!TIPO]` vira aviso e
-`<div class="cartoes"></div>` antes de uma lista vira grade. O conjunto completo e a lista de
-proibidos são de `wyd-docs-1.0.0.md` §6.
+A página publicada usa o conjunto do **Zensical** (`V`: `zensical 0.1.5`, 2026-12-06), configurado
+em `wyd-docs/zensical.toml`: GFM (parágrafo, lista, tabela, cerca de código com linguagem, nota de
+rodapé), citação `[!TIPO]` como aviso, aba, cartões da grade nativa e ícones. O catálogo com exemplo
+de cada recurso é [exemplos](../../contribuir/exemplos.md).
+
+**Superado em 2026-12-06:** a regra de 2026-11-19 limitava a página ao que o MkDocs 2.0 sem plugin
+renderizava e mandava reprovar `!!!`, aba, `attr_list`, grade e ícone; aquela lista era da ferramenta
+antiga.
 
 | Recurso | Sintaxe | Quando usar |
 |---|---|---|
@@ -98,12 +102,13 @@ proibidos são de `wyd-docs-1.0.0.md` §6.
 | Tabela | pipes | comparar 2+ itens por atributo; tabela de campo traz as colunas obrigatórias |
 | Nota de rodapé | `[^1]` no texto e `[^1]: fonte` no fim | fonte externa citada no texto |
 | Código | cerca com linguagem | trecho que o leitor vai reproduzir |
-| Lista de cartões | `<div class="cartoes"></div>` na linha anterior à lista | índice com 4+ páginas |
-| Emoji | `🗄️` Unicode direto no texto | sinalizar tipo; um por título |
+| Aba | `=== "Rótulo"` | alternativas do mesmo passo |
+| Cartões | `<div class="grid cards" markdown>` em volta da lista | índice com 4+ páginas |
+| Ícone e emoji | `:material-…:`, `🗄️` | sinalizar tipo; um por título |
 | Diagrama | cerca `mermaid` | relação que a tabela não mostra (seção abaixo) |
 
-Admonition `!!!`, aba `=== "…"`, detalhe `???`, attr-list `{ … }`, grade de cartões e ícone
-`:material-…:` **não renderizam** na 2.0: página que os usa reprova.
+O cartão do tema antigo (`<div class="cartoes">`) reprova no gate; a grade nativa ocupa o lugar
+dele desde 2026-12-06.
 
 ## Diagramas
 

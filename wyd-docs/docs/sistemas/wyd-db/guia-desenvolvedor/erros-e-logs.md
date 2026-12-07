@@ -1,7 +1,7 @@
 > Pergunta: "como o erro do `migrate`/`provision` aparece, qual código sai e o que nunca vai para o log?"
 > Público: Desenvolvedor, operador e revisor de segurança
 > Dono: equipe do `wyd-db`
-> Base: `src/migrate/spec.md` §11–§12; `src/provision/spec.md` §6; `wyd-db-1.0.0.md` §6.11
+> Base: `src/migrate/spec.md` §11–§12; `src/provision/spec.md` §6; `wyd-db-0.1.0.md` §6.11
 > Revisado em: 2026-11-23
 
 **Estado:** proposto (2026-11-22)

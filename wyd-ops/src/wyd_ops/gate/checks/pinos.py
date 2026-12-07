@@ -9,12 +9,18 @@ O que mede, sem rede e sem `git`:
 
 1. **actions** — todo `uses:` dos YAML de `.github/` precisa terminar em `@` + 40 hex. A action local
    (`./.github/actions/...`) fica fora: é deste commit, não de um terceiro.
-2. **imagens** — `FROM` de `*Dockerfile` e `image:` de `docker-compose*.yml` precisa terminar em
-   `@sha256:` + 64 hex. Alias de estágio (`FROM build`) não é imagem de registro.
+2. **imagens** — `FROM` de `*Dockerfile` e `image:` de `docker-compose*.yml` e de workflow (o
+   `services: <nome>: image:` do CI) precisa terminar em `@sha256:` + 64 hex. Alias de estágio
+   (`FROM build`) não é imagem de registro.
 3. **imagem puxada** — a referência que aparece num comando `docker run`/`docker pull` de workflow, na
    mesma linha ou nas continuações com `\`, inclusive com porta no registro
    (`registro:5000/repo:tag`). Linha de `run:` que só cita o formato, sem puxar imagem, não entra na
    medida.
+4. **digest consistente** — a mesma imagem (repositório, sem tag nem digest) não pode aparecer com
+   dois digests diferentes entre `.github/workflows/` e `docker-compose*.yml`. Foi assim que o Compose
+   ficou em `postgres:19-alpine` enquanto o CI rodava `postgres:17`, e o cluster do volume não subiu no
+   binário novo. Os `FROM` de Dockerfile ficam fora desta comparação: estágios de build podem usar
+   majors diferentes do mesmo repositório de propósito.
 
 Ficam fora, e por isso não reprovam: a imagem deste repositório (`wyd/<nome>` e
 `ghcr.io/<dono>/wyd-docs`), cuja tag é o contrato de publicação; e as árvores que não são código deste
@@ -131,8 +137,47 @@ def _imagens(ws: Workspace) -> list[Referencia]:
         elif nome.startswith("docker-compose") and nome.endswith(YAML):
             referencias += _referencias(ws, caminho, IMAGEM_DE_COMPOSE, "imagem")
     for caminho in _arquivos(ws.root, WORKFLOWS, YAML):
+        # `services: postgres: image:` é onde o job declara o container de serviço; sem esta
+        # leitura o `postgres:17` do CI ficava invisível para a regra de digest consistente.
+        referencias += [
+            referencia
+            for referencia in _referencias(ws, caminho, IMAGEM_DE_COMPOSE, "imagem")
+            if "$" not in referencia.valor and "{{" not in referencia.valor
+        ]
         referencias += _imagens_puxadas(ws, caminho)
     return referencias
+
+
+def _repositorio(valor: str) -> str:
+    """Nome do repositório da imagem: sem tag e sem digest (`postgres:17@sha256:…` → `postgres`)."""
+    sem_digest = valor.split("@", 1)[0]
+    caminho, separador, tag = sem_digest.rpartition(":")
+    # `tag` só é tag quando não carrega `/`; em `registro:5000/repo` o `:` é porta.
+    return caminho if separador and "/" not in tag else sem_digest
+
+
+def _divergencias(referencias: list[Referencia]) -> list[str]:
+    """Mesma imagem com digests diferentes entre workflow e Compose, apontando o primeiro uso."""
+    por_repositorio: dict[str, list[Referencia]] = {}
+    for referencia in referencias:
+        externo = referencia.arquivo.startswith(f"{WORKFLOWS}/")
+        compose = referencia.arquivo.split("/")[-1].startswith("docker-compose")
+        if referencia.tipo == "imagem" and (externo or compose) and DIGEST.search(referencia.valor):
+            por_repositorio.setdefault(_repositorio(referencia.valor), []).append(referencia)
+
+    problemas: list[str] = []
+    for repositorio, usos in por_repositorio.items():
+        primeiro = usos[0]
+        esperado = DIGEST.search(primeiro.valor)
+        assert esperado is not None
+        for uso in usos[1:]:
+            achado = DIGEST.search(uso.valor)
+            if achado and achado.group(0) != esperado.group(0):
+                problemas.append(
+                    f"{uso.arquivo}:{uso.linha}: imagem {repositorio} com digest divergente: "
+                    f"{uso.valor} (esperado {primeiro.valor} em {primeiro.arquivo}:{primeiro.linha})"
+                )
+    return problemas
 
 
 def _motivo(referencia: Referencia) -> str | None:
@@ -157,9 +202,12 @@ def run(ws: Workspace) -> CheckResult:
 
     referencias = _acoes(ws) + _imagens(ws)
     problemas = sorted(
-        f"{referencia.arquivo}:{referencia.linha}: {motivo}"
-        for referencia in referencias
-        if (motivo := _motivo(referencia))
+        [
+            f"{referencia.arquivo}:{referencia.linha}: {motivo}"
+            for referencia in referencias
+            if (motivo := _motivo(referencia))
+        ]
+        + _divergencias(referencias)
     )
     acoes = sum(1 for referencia in referencias if referencia.tipo == "action")
     resumo = (

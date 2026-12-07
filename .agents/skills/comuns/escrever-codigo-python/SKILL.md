@@ -70,9 +70,9 @@ Contrato completo em `usar-ferramentas`.
 | Critério | Norma dona | Prova |
 |---|---|---|
 | lint e formato | `wyd-docs/docs/contribuir/praticas-de-engenharia.md` §3 | `uv run --project wyd-ops ruff check wyd-ops` |
-| teste | `planejamento-1.0.0/wyd-ops/docs/planos/estrategia-de-testes.md` §2 | `make test-gate` |
+| teste | `planejamento-0.1.0/wyd-ops/docs/planos/estrategia-de-testes.md` §2 | `make test-gate` |
 | check funciona no repo | `wyd-docs/docs/sistemas/wyd-ops/devops/index.md` §2 | `make gate-fast` |
-| reprova o caso ruim | `planejamento-1.0.0/wyd-ops/docs/planos/estrategia-de-testes.md` §8 | `uv run --project wyd-ops pytest wyd-ops/tests` |
+| reprova o caso ruim | `planejamento-0.1.0/wyd-ops/docs/planos/estrategia-de-testes.md` §8 | `uv run --project wyd-ops pytest wyd-ops/tests` |
 | sem estado global | `wyd-docs/docs/contribuir/praticas-de-engenharia.md` §3 | `git grep -n "_WS" -- wyd-ops/src/` |
 | sem segredo | `wyd-docs/docs/sistemas/wyd-db/arquitetura/seguranca.md` §O que nunca é gravado | `git grep -n "DATABASE_URL" -- wyd-ops/src/` |
 

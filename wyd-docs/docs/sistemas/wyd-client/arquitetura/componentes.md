@@ -1,7 +1,7 @@
 > Pergunta: "quais unidades de código o `wyd-client` tem, qual é a API de cada uma e o que ela não pode violar?"
 > Público: Desenvolvedor do `wyd-client`
 > Dono: equipe do wyd-client
-> Base: `wyd-client-1.0.0.md` §1, §2, §3, §6; `AGENTS.md` §6; `wyd-admin/docs/arquitetura/componentes.md` (molde, não conteúdo)
+> Base: `wyd-client-0.1.0.md` §1, §2, §3, §6; `AGENTS.md` §6; `wyd-admin/docs/arquitetura/componentes.md` (molde, não conteúdo)
 > Revisado em: 2026-12-04
 
 **Estado:** proposto (2026-11-25); **CLI de captura implementada em 2026-12-04** (`V`, `wyd-client/tools`). A árvore abaixo descreve unidades de responsabilidade; a captura real do cliente 7662 continua pendente.

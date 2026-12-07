@@ -1,7 +1,7 @@
 > Pergunta: "o que o `wyd-protocol` é hoje, o que está decidido sobre o fio e o que ainda falta provar?"
 > Público: Desenvolvedor novo, QA e pesquisa do cliente
 > Dono: equipe do wyd-protocol
-> Base: `crates/wyd-protocol/` (medido em 2026-12-04); `wyd-protocol-1.0.0.md` §1; `lacunas.md` §1
+> Base: `crates/wyd-protocol/` (medido em 2026-12-04); `wyd-protocol-0.1.0.md` §1; `lacunas.md` §1
 > Revisado em: 2026-12-04
 
 **Estado:** proposto (2026-11-19); **codec, wire e payloads implementados em 2026-12-04** (`V`, 24
@@ -21,7 +21,7 @@ offset, largura ou terminador sem golden continua `H`, com o `LPRT-nn` que a fec
 
 | Medida | Valor | Como foi medido |
 |---|---:|---|
-| Páginas de documentação (site + planejamento) | 25 | `find wyd-docs/docs/sistemas/wyd-protocol planejamento-1.0.0/wyd-protocol/docs -name '*.md'` |
+| Páginas de documentação (site + planejamento) | 25 | `find wyd-docs/docs/sistemas/wyd-protocol planejamento-0.1.0/wyd-protocol/docs -name '*.md'` |
 | Páginas com cabeçalho de 5 campos | 25 | `grep -rl '^> Pergunta:'` nas duas árvores |
 | Arquivos versionados no crate (sem `target/`) | 36 | `find crates/wyd-protocol -type f -not -path '*/target/*'` |
 | Arquivos `.rs` em `src/` | 24 | `find crates/wyd-protocol/src -name '*.rs'` |
@@ -31,9 +31,9 @@ offset, largura ou terminador sem golden continua `H`, com o `LPRT-nn` que a fec
 | Opcodes no catálogo | 198 | `Opcode::ALL.len()` |
 | Layouts de payload portados | 23 | `ported_opcodes().count()` |
 | Goldens de captura aceitos | 0 de 5 famílias | `goldens/catalogo.md` §1 |
-| Requisitos propostos (`RF`/`RNF`) | 6 / 6 | `planejamento-1.0.0/wyd-protocol/docs/specs/requisitos.md` |
-| Fatias de roadmap | 10 (`0.1.0`–`1.0.0`) | `planejamento-1.0.0/wyd-protocol/docs/roadmap/index.md` |
-| Lacunas | 20: 18 fechadas, 2 bloqueadas como prova | `planejamento-1.0.0/wyd-protocol/lacunas.md` §1 |
+| Requisitos propostos (`RF`/`RNF`) | 6 / 6 | `planejamento-0.1.0/wyd-protocol/docs/specs/requisitos.md` |
+| Fatias de roadmap | 10 (`0.1.0`–`0.1.0`) | `planejamento-0.1.0/wyd-protocol/docs/roadmap/index.md` |
+| Lacunas | 20: 18 fechadas, 2 bloqueadas como prova | `planejamento-0.1.0/wyd-protocol/lacunas.md` §1 |
 
 ## 2. Decidido × provado
 
@@ -62,12 +62,12 @@ O [catálogo](goldens/catalogo.md) é o dono do que já foi provado — hoje, na
 
 ## 4. Planejamento (fora do site)
 
-O plano diretor é `planejamento-1.0.0/wyd-protocol/wyd-protocol-1.0.0.md`; requisitos em
-`planejamento-1.0.0/wyd-protocol/docs/specs/requisitos.md`; plano de testes em
-`planejamento-1.0.0/wyd-protocol/docs/planos/plano-de-testes.md`; métrica em
-`planejamento-1.0.0/wyd-protocol/docs/planos/metricas.md`; roadmap em
-`planejamento-1.0.0/wyd-protocol/docs/roadmap/index.md`; lacunas em
-`planejamento-1.0.0/wyd-protocol/lacunas.md`.
+O plano diretor é `planejamento-0.1.0/wyd-protocol/wyd-protocol-0.1.0.md`; requisitos em
+`planejamento-0.1.0/wyd-protocol/docs/specs/requisitos.md`; plano de testes em
+`planejamento-0.1.0/wyd-protocol/docs/planos/plano-de-testes.md`; métrica em
+`planejamento-0.1.0/wyd-protocol/docs/planos/metricas.md`; roadmap em
+`planejamento-0.1.0/wyd-protocol/docs/roadmap/index.md`; lacunas em
+`planejamento-0.1.0/wyd-protocol/lacunas.md`.
 
 ## 5. Mapa de páginas
 

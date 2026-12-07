@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 r"""Gate de skills: a página de issue é dona do valor e o roadmap só cita o bloco §Skills.
 
-Medida (fonte: os arquivos de `planejamento-1.0.0/<sistema>/docs/roadmap/`, lidos como texto):
+Medida (fonte: os arquivos de `planejamento-0.1.0/<sistema>/docs/roadmap/`, lidos como texto):
 
 1. **roadmap não declara skill por nome** — nenhuma linha de roadmap pode ter a célula
    `Skill principal` / `Skills complementares` (ou o cabeçalho com essas colunas). O roadmap cita o
@@ -28,7 +28,7 @@ Medida (fonte: os arquivos de `planejamento-1.0.0/<sistema>/docs/roadmap/`, lido
    `WYD*-F<numero>.md` da pasta aparece nessa citação. `index.md` é catálogo: não repete fila, fase,
    prioridade, bloqueio nem estado — aponta o campo da página.
 7. **caminho citado existe** — todo caminho de arquivo citado em crase num `SKILL.md` e ancorado numa
-   pasta de topo do repositório (`.agents/`, `planejamento-1.0.0/`, `crates/`, `wyd-docs/`…) tem de
+   pasta de topo do repositório (`.agents/`, `planejamento-0.1.0/`, `crates/`, `wyd-docs/`…) tem de
    existir no disco; skill que aponta para arquivo movido mente para o agente. Ficam fora da medida:
    caminho com placeholder (`<crate>`, `NNNN_slug`, `*`, `...`), pasta (termina em `/`, que o
    planejamento prevê antes de existir) e token relativo à pasta do sistema (`docs/convencoes.md`),
@@ -121,7 +121,7 @@ CAMPOS_PR = (
     "Como foi verificado",
 )
 # A classificação da decisão B (`Q-SKILL-1`) mora na §2.1; o gate confere a tabela contra o disco.
-VERIFICACAO = "planejamento-1.0.0/wyd-ops/docs/planos/verificacao-de-skills-e-integracoes.md"
+VERIFICACAO = "planejamento-0.1.0/wyd-ops/docs/planos/verificacao-de-skills-e-integracoes.md"
 SECAO_COBERTURA = "### 2.1"
 COLUNA_CARREGADOR = re.compile(r"^\|\s*Skill\s*\|\s*Carregador nomeado\s*\|$", re.IGNORECASE)
 LINHA_DE_TABELA = re.compile(r"^\s*\|")
@@ -130,7 +130,7 @@ CITA_ROTEADOR = re.compile(r"\.agents/skills/README\.md|\broteador\b", re.IGNORE
 # Linha do roteador: `nome` como texto do link e o SKILL.md como destino.
 LINK_ROTEADOR = re.compile(r"\[`([^`]+)`\]\(([^)]+SKILL\.md)\)")
 # A lista fechada tem um dono: a §3 do template. Os formulários a oferecem e o gate confere a igualdade.
-TEMPLATE = "planejamento-1.0.0/wyd-ops/docs/planos/template-de-issue.md"
+TEMPLATE = "planejamento-0.1.0/wyd-ops/docs/planos/template-de-issue.md"
 PASTA_FORMULARIOS = ".github/ISSUE_TEMPLATE"
 SECAO_LISTA = "## 3. Skills"
 FIM_LISTA = "## 4."
@@ -154,17 +154,17 @@ FATOS_COM_DONO = [
     ),
     (
         re.compile(r"\b13\s+sistemas\b"),
-        "planejamento-1.0.0/wyd-1.0.0.md \u00a71",
+        "planejamento-0.1.0/wyd-0.1.0.md \u00a71",
         "lista/contagem de sistemas",
     ),
     (
         re.compile(r"\b\d+\s+(?:migrations?|tabelas?|seeds?)\b"),
-        "planejamento-1.0.0/wyd-db/plano-migrations.md \u00a73",
+        "planejamento-0.1.0/wyd-db/plano-migrations.md \u00a73",
         "contagem de migration/tabela/seed",
     ),
     (
         re.compile(r"\b85\s*%"),
-        "planejamento-1.0.0/wyd-ops/docs/planos/estrategia-de-testes.md \u00a76",
+        "planejamento-0.1.0/wyd-ops/docs/planos/estrategia-de-testes.md \u00a76",
         "limiar de cobertura",
     ),
     (
@@ -270,7 +270,7 @@ RAIZES_REFERENCIA = (
     "Makefile",
     ".agents",
     ".github",
-    "planejamento-1.0.0",
+    "planejamento-0.1.0",
     "wyd-docs",
 )
 PLACEHOLDER_SKILL = re.compile(r"[<>*{}]|\.\.\.|\*$")

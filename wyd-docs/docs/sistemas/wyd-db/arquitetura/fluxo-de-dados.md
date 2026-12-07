@@ -129,4 +129,4 @@ inventa número.
 - **Retenção por tabela e capacidade:** é de
   [`retencao-e-capacidade.md`](retencao-e-capacidade.md).
 - **Conteúdo inicial e sua proveniência:** é de
-  ``plano-de-dados-e-seeds.md`` (`planejamento-1.0.0/wyd-db/docs/planos/plano-de-dados-e-seeds.md`).
+  ``plano-de-dados-e-seeds.md`` (`planejamento-0.1.0/wyd-db/docs/planos/plano-de-dados-e-seeds.md`).

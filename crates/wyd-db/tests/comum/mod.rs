@@ -10,7 +10,7 @@
 //!
 //! Sem nenhum dos dois o alvo **falha**, não se ignora: um teste que se
 //! auto-ignora não prova nada na CI. O `psql` daqui é o **oráculo do schema**; o
-//! `sqlx` é a porta do runner (`planejamento-1.0.0/wyd-db/docs/guia-teste/index.md` §5).
+//! `sqlx` é a porta do runner (`planejamento-0.1.0/wyd-db/docs/guia-teste/index.md` §5).
 
 use std::env;
 use std::io::Write;

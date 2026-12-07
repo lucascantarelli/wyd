@@ -42,11 +42,11 @@ contrato com dublê; não há teste ponta a ponta contra um canal com jogador re
 
 A primeira prova deste sistema não é uma feature: é a fatia mínima **login → entrada no mundo → um passo**,
 com as mensagens, os goldens e os critérios de ponta a ponta registrados em
-``planos/esqueleto-de-ponta-a-ponta.md`` (`planejamento-1.0.0/wyd-server/docs/planos/esqueleto-de-ponta-a-ponta.md`) (proposta, 2026-11-23). Ela
+``planos/esqueleto-de-ponta-a-ponta.md`` (`planejamento-0.1.0/wyd-server/docs/planos/esqueleto-de-ponta-a-ponta.md`) (proposta, 2026-11-23). Ela
 depende do handshake provado por captura; a topologia mínima já está decidida (`LSRV-01`, `LSRV-02`),
 mas enquanto `LPRT-03` não fechar, nenhum byte desta fatia é afirmável. A captura local é o `ECAP`, não
 o endpoint de produção (`EPROD`): a distinção está em
-``specs/endpoint-de-captura.md`` (`planejamento-1.0.0/wyd-server/docs/specs/endpoint-de-captura.md`).
+``specs/endpoint-de-captura.md`` (`planejamento-0.1.0/wyd-server/docs/specs/endpoint-de-captura.md`).
 
 ## O que falta
 
@@ -69,7 +69,7 @@ As cinco lacunas fecharam em 2026-11-23: `LSRV-01` e `LSRV-02` (composição e c
 (`ready` com socket + banco + tick), `LSRV-04` (shutdown como execução; `WYDDB-021` dona da sequência) e
 `LSRV-05` (peer de A1: C com quarentena, condição reprovada em 2026-11-23; A1 depende de A e foi
 autorizada na mesma data). O registro está em
-`Decisões do `wyd-server`` (`planejamento-1.0.0/wyd-server/docs/proposta-decisoes-server.md`); o estado de cada lacuna continua em `lacunas.md`.
+`Decisões do `wyd-server`` (`planejamento-0.1.0/wyd-server/docs/proposta-decisoes-server.md`); o estado de cada lacuna continua em `lacunas.md`.
 
 ## Mapa de páginas
 
@@ -86,13 +86,13 @@ Este mapa garante que toda página de `docs/` seja alcançável a partir deste �
 
 ### planos
 
-- `plano-de-testes` (`planejamento-1.0.0/wyd-server/docs/planos/plano-de-testes.md`)
+- `plano-de-testes` (`planejamento-0.1.0/wyd-server/docs/planos/plano-de-testes.md`)
 
 ### roadmap
 
-- `index` (`planejamento-1.0.0/wyd-server/docs/roadmap/index.md`)
-- `roadmap` (`planejamento-1.0.0/wyd-server/docs/roadmap/roadmap.md`)
+- `index` (`planejamento-0.1.0/wyd-server/docs/roadmap/index.md`)
+- `roadmap` (`planejamento-0.1.0/wyd-server/docs/roadmap/roadmap.md`)
 
 ### specs
 
-- `requisitos` (`planejamento-1.0.0/wyd-server/docs/specs/requisitos.md`)
+- `requisitos` (`planejamento-0.1.0/wyd-server/docs/specs/requisitos.md`)

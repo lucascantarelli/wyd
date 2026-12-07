@@ -5,51 +5,54 @@ em diretório temporário e nenhuma fixture depende do repositório real. Espelh
 `wyd_ops/gate/checks/links.py`.
 """
 
+# Navegação lateral que o gate reconhece (a marca do Zensical).
+NAV = '<div class="md-sidebar md-sidebar--primary"></div>'
+
+
 SITE_OK = {
-    "index.html": """<html><body><aside class="barra"></aside><h1>Home</h1>
-<a href="alvo.html">alvo</a></body></html>""",
-    "alvo.html": """<html><body><aside class="barra"></aside><h1>Alvo</h1></body></html>""",
+    "index.html": f'<html><body>{NAV}<h1>Home</h1><a href="alvo.html">alvo</a></body></html>',
+    "alvo.html": f"<html><body>{NAV}<h1>Alvo</h1></body></html>",
 }
 
 
 SITE_QUEBRADO = {
     **SITE_OK,
-    "index.html": """<html><body><aside class="barra"></aside><h1>Home</h1>
-<a href="falta.html">quebrado</a></body></html>""",
+    "index.html": f'<html><body>{NAV}<h1>Home</h1><a href="falta.html">quebrado</a></body></html>',
 }
 
 
 SITE_DIRETORIO = {
-    "index.html": """<html><body><aside class="barra"></aside><h1>Home</h1>
-<a href="pasta/">pasta</a></body></html>""",
-    "pasta/index.html": """<html><body><aside class="barra"></aside><h1>Pasta</h1></body></html>""",
+    "index.html": f'<html><body>{NAV}<h1>Home</h1><a href="pasta/">pasta</a></body></html>',
+    "pasta/index.html": f"<html><body>{NAV}<h1>Pasta</h1></body></html>",
 }
 
 
 SITE_RELATIVO = {
-    "index.html": """<html><body><aside class="barra"></aside><h1>Home</h1>
-<a href="sub/pagina.html">sub</a></body></html>""",
-    "alvo.html": """<html><body><aside class="barra"></aside><h1>Alvo</h1></body></html>""",
-    "sub/pagina.html": """<html><body><aside class="barra"></aside><h1>Sub</h1>
-<a href="../alvo.html">alvo</a></body></html>""",
+    "index.html": f'<html><body>{NAV}<h1>Home</h1><a href="sub/pagina.html">sub</a></body></html>',
+    "alvo.html": f"<html><body>{NAV}<h1>Alvo</h1></body></html>",
+    "sub/pagina.html": f'<html><body>{NAV}<h1>Sub</h1><a href="../alvo.html">alvo</a></body></html>',
 }
 
 
-SINTAXE_1X_CITADA = {
-    "wyd-docs/docs/sistemas/wyd-teste/pagina.md": """# Página
+CABECALHO = """> Pergunta: "o que esta página responde?"
+> Público: teste
+> Dono: equipe do wyd-teste
+> Base: —
+> Revisado em: 2026-12-06
 
-O bloco `!!! nota` é citado como exemplo.
-""",
-}
+**Estado:** proposto (2026-12-06)
+
+# Página
+
+Texto.
+"""
 
 
-SINTAXE_1X_USADA = {
-    "wyd-docs/docs/sistemas/wyd-teste/pagina.md": """# Página
+PAGINA_COM_CABECALHO = {"wyd-docs/docs/sistemas/wyd-teste/pagina.md": CABECALHO}
 
-!!! nota
 
-Conteúdo.
-""",
+PAGINA_SEM_CABECALHO = {
+    "wyd-docs/docs/sistemas/wyd-teste/pagina.md": "# Página sem cabeçalho\n\nTexto.\n",
 }
 
 
@@ -57,8 +60,7 @@ def site_repetido(paginas: int) -> dict[str, str]:
     """Site válido com N páginas e link cruzado; volume força o parse em processos."""
     return {
         f"p{indice:02d}.html": (
-            '<html><body><aside class="barra"></aside>'
-            f"<h1>Página {indice}</h1>"
+            f"<html><body>{NAV}<h1>Página {indice}</h1>"
             f'<a href="p{(indice + 1) % paginas:02d}.html">próxima</a>'
             "</body></html>"
         )
@@ -75,8 +77,7 @@ def site_com_falhas(paginas: int) -> dict[str, str]:
     """
     return {
         f"p{indice:02d}.html": (
-            '<html><body><aside class="barra"></aside>'
-            f"<h1>Página {indice}</h1>"
+            f"<html><body>{NAV}<h1>Página {indice}</h1>"
             f'<a href="falta-{indice:02d}.html">quebrado</a>'
             '<a href="#nao-existe">âncora local</a>'
             f'<a href="p{(indice + 1) % paginas:02d}.html#sumiu">âncora remota</a>'

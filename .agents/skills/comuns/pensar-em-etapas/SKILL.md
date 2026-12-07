@@ -35,7 +35,7 @@ Não use para tarefa de um passo: chamada de MCP sem revisão real é cerimônia
 5. **Feche com prova.** O último passo diz qual comando ou arquivo prova a decisão;
    `nextThoughtNeeded: false` só quando isso existir.
 6. **Escreva o resultado fora do MCP.** Plano aprovado vai para o comentário da issue, o PR ou a página
-   dona. Nada em `planejamento-1.0.0/` cita "pensamento 3" como evidência.
+   dona. Nada em `planejamento-0.1.0/` cita "pensamento 3" como evidência.
 
 ## Sequência típica de uma issue
 

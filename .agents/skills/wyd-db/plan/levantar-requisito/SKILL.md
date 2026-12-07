@@ -14,8 +14,8 @@ Não use para requisito já numerado em `specs/`: ali o trabalho é implementar.
 
 ## Pré-requisitos
 
-- `planejamento-1.0.0/wyd-db/docs/specs/casos-de-uso.md` e
-  `planejamento-1.0.0/wyd-db/docs/specs/rastreabilidade.md` abertos: é ali que `RF-DB`/`RN-DB`
+- `planejamento-0.1.0/wyd-db/docs/specs/casos-de-uso.md` e
+  `planejamento-0.1.0/wyd-db/docs/specs/rastreabilidade.md` abertos: é ali que `RF-DB`/`RN-DB`
   aparecem e são numerados.
 - A página de domínio de `wyd-docs/docs/sistemas/wyd-db/dicionario-dados/` que o requisito toca.
 
@@ -39,7 +39,7 @@ antes da implementação (senão ele não prova nada).
 ## Quando parar e perguntar
 
 - O requisito muda fronteira entre sistemas ou schema: é decisão do dono, registrada em ADR.
-- Não há dado para o critério (conteúdo não medido): registre a lacuna em `planejamento-1.0.0/wyd-db/lacunas.md`.
+- Não há dado para o critério (conteúdo não medido): registre a lacuna em `planejamento-0.1.0/wyd-db/lacunas.md`.
 
 ## Armadilhas
 

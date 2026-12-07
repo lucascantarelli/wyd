@@ -15,7 +15,7 @@ Não use para regra de jogo (`implementar-regra-de-dominio`) nem para DDL (`prov
 ## Pré-requisitos
 
 - Layout de opcode e campo em `wyd-protocol/docs/`; pacote é contrato, não byte inventado.
-- `planejamento-1.0.0/wyd-net/docs/planos/plano-de-testes.md` §2–§4 lido.
+- `planejamento-0.1.0/wyd-net/docs/planos/plano-de-testes.md` §2–§4 lido.
 
 ## Passos
 
@@ -30,7 +30,7 @@ Não use para regra de jogo (`implementar-regra-de-dominio`) nem para DDL (`prov
 
 | Recurso | Caminho | Papel |
 |---|---|---|
-| Plano | `planejamento-1.0.0/wyd-net/docs/planos/plano-de-testes.md` | alvos e casos |
+| Plano | `planejamento-0.1.0/wyd-net/docs/planos/plano-de-testes.md` | alvos e casos |
 | Código | `crates/wyd-net/` | transporte |
 | Testes | `crates/wyd-net/tests/` | prova, hoje vazia |
 | Protocolo | `wyd-protocol/docs/` | golden e layout |

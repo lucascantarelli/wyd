@@ -1,20 +1,20 @@
 > Pergunta: "por onde começo a ler o planejamento do portal e o que cada página responde?"
 > Público: Desenvolvedor novo, produto, QA e operação
 > Dono: arquitetura
-> Base: `wyd-portal-1.0.0.md`; `lacunas.md`; `docs/arquitetura/`; `docs/specs/`; `docs/roadmap/`
+> Base: `wyd-portal-0.1.0.md`; `lacunas.md`; `docs/arquitetura/`; `docs/specs/`; `docs/roadmap/`
 > Revisado em: 2026-12-04
 
 **Estado:** aceito (2026-11-20); fatias F1–F11 implementadas em 2026-12-04 (`V`, PR #336)
 
 O `wyd-portal` é a aplicação Next.js que serve o portal público e a área administrativa do WYD
-`1.0.0`. Este índice é a porta de entrada do planejamento; o plano diretor mede o estado, e as
+`0.1.0`. Este índice é a porta de entrada do planejamento; o plano diretor mede o estado, e as
 páginas abaixo respondem perguntas específicas.
 
 ## 1. Ordem de leitura
 
 | Se você quer… | Leia |
 |---|---|
-| saber o escopo e o estado medido | `wyd-portal-1.0.0.md` (na raiz do sistema, fora deste site) |
+| saber o escopo e o estado medido | `wyd-portal-0.1.0.md` (na raiz do sistema, fora deste site) |
 | entender o limite com `wyd-db` e `wyd-admin` | `arquitetura/fronteira.md` |
 | ver telas, rotas e quem pode abrir | `arquitetura/rotas-e-permissoes.md` |
 | saber o que cada tela lê e escreve | `arquitetura/consumo-do-banco.md` |
@@ -28,7 +28,7 @@ páginas abaixo respondem perguntas específicas.
 
 - O escopo foi decidido em 2026-11-20 (`M21`): portal público **e** área administrativa, com o
   administrador configurando o servidor pelo portal.
-- O banco é o do `wyd-db` (`1.0.0`, 35 arquivos e 109 tabelas planejadas); este plano **não** cria
+- O banco é o do `wyd-db` (`0.1.0`, 35 arquivos e 109 tabelas planejadas); este plano **não** cria
   tabela.
 - O monitoramento (seis telas de staff) lê Prometheus, Loki e Grafana do `wyd-ops` por HTTP e a
   presença em `game.v_live_session`; nada de série, log ou evento vira tabela no banco.
@@ -40,7 +40,7 @@ páginas abaixo respondem perguntas específicas.
 
 | Fora | Onde está |
 |---|---|
-| DDL, migrations e permissões de banco | `planejamento-1.0.0/wyd-db/` |
+| DDL, migrations e permissões de banco | `planejamento-0.1.0/wyd-db/` |
 | regra de jogo (dano, drop, progressão) | `wyd-core`/`wyd-sim` (fatias implementadas; o portal só lê estado, 2026-12-04) |
 | API interna de staff | `wyd-admin` (fase 1 entregue; 11 rotas de ação e 3 utilitárias) |
 | patch e manifesto do cliente | `wyd-launcher`/`wyd-ops` |
@@ -55,13 +55,13 @@ páginas abaixo respondem perguntas específicas.
 - Número sem fonte e data não entra.
 
 *Página de planejamento. O código do portal vive em `wyd-portal/` (`src/`, site Next.js), fora de
-`planejamento-1.0.0/` (`V`, 2026-12-04). As 19 páginas e 22 rotas de API da implementação estão em
+`planejamento-0.1.0/` (`V`, 2026-12-04). As 19 páginas e 22 rotas de API da implementação estão em
 `arquitetura/rotas-e-permissoes.md` §7.*
 ## Decisão registrada
 
 `LAC-POR-09` foi fechada em 2026-11-23: o BFF do portal fecha o leilão vencido e o `wyd-ops` agenda e
 alerta. A comparação das alternativas e o comportamento em falha estão em
-`Cobertura do `wyd-portal`` (`planejamento-1.0.0/wyd-portal/docs/proposta-decisoes-portal.md`); o estado da lacuna continua em `lacunas.md`.
+`Cobertura do `wyd-portal`` (`planejamento-0.1.0/wyd-portal/docs/proposta-decisoes-portal.md`); o estado da lacuna continua em `lacunas.md`.
 O portal está em **0 abertas, 0 propostas e 9 fechadas**.
 
 ## Mapa de páginas
@@ -83,13 +83,13 @@ Este mapa garante que toda página de `docs/` seja alcançável a partir deste �
 
 ### planos
 
-- `unitário + contrato + integração` (`planejamento-1.0.0/wyd-portal/docs/planos/plano-de-testes.md`)
+- `unitário + contrato + integração` (`planejamento-0.1.0/wyd-portal/docs/planos/plano-de-testes.md`)
 
 ### roadmap
 
-- `roadmap` (`planejamento-1.0.0/wyd-portal/docs/roadmap/roadmap.md`)
+- `roadmap` (`planejamento-0.1.0/wyd-portal/docs/roadmap/roadmap.md`)
 
 ### specs
 
-- `analise-do-prompt` (`planejamento-1.0.0/wyd-portal/docs/specs/analise-do-prompt.md`)
-- `requisitos` (`planejamento-1.0.0/wyd-portal/docs/specs/requisitos.md`)
+- `analise-do-prompt` (`planejamento-0.1.0/wyd-portal/docs/specs/analise-do-prompt.md`)
+- `requisitos` (`planejamento-0.1.0/wyd-portal/docs/specs/requisitos.md`)

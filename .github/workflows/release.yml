@@ -3,7 +3,7 @@ name: release
 # Fecha o marco da versão e publica o manifesto assinado do patch **junto** do executável do launcher.
 #
 # O job `manifesto-assinado` fecha a lacuna `LLCH-05` (registro em
-# `planejamento-1.0.0/wyd-launcher/lacunas.md`): a assinatura é produzida aqui pelo binário
+# `planejamento-0.1.0/wyd-launcher/lacunas.md`): a assinatura é produzida aqui pelo binário
 # `crates/wyd-launcher/src/bin/wyd-manifest-sign.rs` — do próprio crate que verifica, para não
 # existir uma segunda implementação de RFC 8785 para divergir (foi por duplicar a canonização que o
 # `crates/wyd-ops-signer` saiu em 2026-12-04). Em produção a chave privada vem do secret
@@ -136,7 +136,7 @@ jobs:
         run: |
           set -euo pipefail
           saida="$(target/release/wyd-manifest-sign.exe sign \
-            --manifest planejamento-1.0.0/wyd-launcher/docs/specs/patch-1.0.0.json \
+            --manifest planejamento-0.1.0/wyd-launcher/docs/specs/patch-1.0.0.json \
             --out dist/manifesto)"
           printf '%s\n' "$saida"
           # `public_key=<key_id>=<hex>`: é o valor que o executável precisa ter embutido.

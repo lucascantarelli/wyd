@@ -6,8 +6,8 @@ dona da forma. Este índice lista as páginas de `plano-migrations.md` §3, toda
 
 **Páginas de migration não publicadas (`V`, 2026-11-22):** as 28 páginas escritas (de 34 em
 `migrations-checklist.md` §2; as outras 6 seguem `bloqueada`) ficam em
-`planejamento-1.0.0/wyd-db/migrations/`, o lugar que `convencoes.md` lhes dá. O site monta só
-`planejamento-1.0.0/<sistema>/docs/`, então essas páginas ficam de fora — falta publicação, não árvore.
+`planejamento-0.1.0/wyd-db/migrations/`, o lugar que `convencoes.md` lhes dá. O site monta só
+`planejamento-0.1.0/<sistema>/docs/`, então essas páginas ficam de fora — falta publicação, não árvore.
 Por isso as páginas de tabela citam a migration dona pelo caminho, em `code`, sem link: a convenção
 (*Links e citações*) pede caminho em `code` para alvo fora de `docs/`, e link relativo para lá reprova
 no build.

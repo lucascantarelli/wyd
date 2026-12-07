@@ -1,6 +1,6 @@
 //! `load_character`: fotografia do personagem escopada à conta.
 //!
-//! Página dona: `planejamento-1.0.0/wyd-db/src/repo/characters.md`. Personagem de outra conta ou
+//! Página dona: `planejamento-0.1.0/wyd-db/src/repo/characters.md`. Personagem de outra conta ou
 //! excluído é `None`, nunca erro; o core decide o significado. O SQL mora em [`super::pg`].
 
 use super::pg;

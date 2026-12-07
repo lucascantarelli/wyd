@@ -1,4 +1,4 @@
-//! Crate do `wyd-db`: runner de migrations e provisionamento de papéis do WYD 1.0.0.
+//! Crate do `wyd-db`: runner de migrations e provisionamento de papéis do WYD 0.1.0.
 //!
 //! Só existe aqui o que tem página `aceita` no planejamento — invariante §5.1 de
 //! `AGENTS.md`. Hoje: `dsn` (página `src/dsn.md`, aceita em 2026-11-24),

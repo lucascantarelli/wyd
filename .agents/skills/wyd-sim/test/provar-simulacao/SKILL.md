@@ -15,7 +15,7 @@ Não use para regra de jogo (`provar-regra-de-dominio`) nem para banco (`provar-
 ## Pré-requisitos
 
 - Regra em `wyd-core`; o sim importa a fórmula, não reimplementa.
-- `planejamento-1.0.0/wyd-sim/docs/planos/plano-de-testes.md` §2–§4 lido.
+- `planejamento-0.1.0/wyd-sim/docs/planos/plano-de-testes.md` §2–§4 lido.
 
 ## Passos
 
@@ -30,7 +30,7 @@ Não use para regra de jogo (`provar-regra-de-dominio`) nem para banco (`provar-
 
 | Recurso | Caminho | Papel |
 |---|---|---|
-| Plano | `planejamento-1.0.0/wyd-sim/docs/planos/plano-de-testes.md` | alvos e casos |
+| Plano | `planejamento-0.1.0/wyd-sim/docs/planos/plano-de-testes.md` | alvos e casos |
 | Código | `crates/wyd-sim/` | simulação |
 | Testes | `crates/wyd-sim/tests/` | prova, hoje vazia |
 | Regra | `crates/wyd-core/` | dono da fórmula |

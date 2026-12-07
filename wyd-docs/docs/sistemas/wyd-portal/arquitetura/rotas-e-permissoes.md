@@ -7,7 +7,7 @@
 **Estado:** aceito (2026-11-20); rotas 44–50 de armaria e mercado em 2026-11-22; implementação
 medida em 2026-12-04 (`V`, PR #336)
 
-Lista de telas da `1.0.0` com rota, dono do dado e nível de acesso. Rota que não está aqui não entra
+Lista de telas da `0.1.0` com rota, dono do dado e nível de acesso. Rota que não está aqui não entra
 sem passar por esta página; tela sem permissão escrita é tela sem contrato.
 
 ## 1. Níveis de acesso
@@ -105,7 +105,7 @@ e a fonte de cada número estão em `monitoramento.md` §1/§7.
 | Configuração do servidor | — | — | — | lê/escreve |
 
 **Regra de segundo fator:** `moderator`/`admin` só recebem sessão depois de senha + TOTP; `member`
-continua só com senha na `1.0.0` (`LAC-POR-05`, `A20`). A tabela do autenticador é de `portal` e o
+continua só com senha na `0.1.0` (`LAC-POR-05`, `A20`). A tabela do autenticador é de `portal` e o
 DDL está no lote `0031` do `wyd-db`.
 
 **Regra de escrita administrativa:** toda mutação passa pelo BFF, grava o autor

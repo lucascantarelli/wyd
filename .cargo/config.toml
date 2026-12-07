@@ -1,0 +1,6 @@
+# Flags determinísticas para builds reproduzíveis.
+[build]
+rustflags = ["--remap-path-prefix", "/=/"]
+
+[env]
+SOURCE_DATE_EPOCH = "0"

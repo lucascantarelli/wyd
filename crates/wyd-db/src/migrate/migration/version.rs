@@ -1,6 +1,6 @@
 //! `Version` e `Slug` — os dois nomes de uma migration.
 //!
-//! Página dona: `planejamento-1.0.0/wyd-db/src/migrate/migration/version.md`.
+//! Página dona: `planejamento-0.1.0/wyd-db/src/migrate/migration/version.md`.
 
 use std::fmt;
 use std::num::NonZeroU32;

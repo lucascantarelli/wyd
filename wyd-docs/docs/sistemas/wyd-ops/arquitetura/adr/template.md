@@ -3,10 +3,14 @@
 > Pergunta: "qual decisão estrutural esta ADR registra e como verificá-la?"
 > Público: Arquitetura e desenvolvimento
 > Dono: <sistema dono> (com aprovação do dono)
-> Base: issue `decisao.yml` aprovada; `wyd-docs/docs/sistemas/wyd-ops/arquitetura/adr/index.md`; `planejamento-1.0.0/wyd-ops/auditoria-de-organizacao.md`; `planejamento-1.0.0/wyd-1.0.0.md` §8
+> Base: issue `decisao.yml` aprovada; `wyd-docs/docs/sistemas/wyd-ops/arquitetura/adr/index.md`; `planejamento-0.1.0/wyd-ops/auditoria-de-organizacao.md`; `planejamento-0.1.0/wyd-0.1.0.md` §8
 > Revisado em: <data>
 
 **Estado:** proposto (<data>) — mude para aceito somente após aprovação do dono.
+
+**Implementação:** [#<issue>](https://github.com/lucascantarelli/wyd/issues/<issue>) — issue que coloca a
+decisão em vigor; só depois de aceito. Decisão já no código fecha a issue como concluída; decisão pendente
+a mantém aberta, com o trabalho concreto e a prova.
 
 ## Contexto
 
@@ -36,5 +40,5 @@ Comando, arquivo ou teste que prova que a decisão está em vigor.
 - Issue: #
 - Lacuna fechada: `LAC-...`
 - Achado da auditoria: `wyd-ops/auditoria-de-organizacao.md` §...
-- Seção de especificação: `wyd-1.0.0.md` §...
+- Seção de especificação: `wyd-0.1.0.md` §...
 - Documentos donos: ...

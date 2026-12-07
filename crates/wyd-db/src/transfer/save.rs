@@ -1,6 +1,6 @@
 //! Save em lote do personagem e flush de shutdown.
 //!
-//! Página dona: `planejamento-1.0.0/wyd-db/src/transfer/save.md`. Uma transação por lote, CAS na
+//! Página dona: `planejamento-0.1.0/wyd-db/src/transfer/save.md`. Uma transação por lote, CAS na
 //! coluna `version` e erro que nomeia o personagem pelo identificador. O lote não inclui campo sem
 //! decisão de modelo: `content_version`, `updated_at`, `deleted_at` e inventário ficam de fora.
 

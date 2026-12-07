@@ -8,6 +8,8 @@
 
 **Estado:** aceito (2026-11-25) — aprovado pelo dono.
 
+**Implementação:** [#429](https://github.com/lucascantarelli/wyd/issues/429)
+
 ## Contexto
 
 `LAC-ADM-03` decidiu (2026-11-22) o canal de controle do `wyd-server`: HTTP síncrono com ack.

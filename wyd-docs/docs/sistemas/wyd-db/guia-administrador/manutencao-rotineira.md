@@ -52,7 +52,7 @@ rotina, é obra.
 
 ## 4. Revisão de crescimento
 
-- O número de volume pertence a ``planos/metricas.md`` (`planejamento-1.0.0/wyd-db/docs/planos/metricas.md`), que já existe; volume e
+- O número de volume pertence a ``planos/metricas.md`` (`planejamento-0.1.0/wyd-db/docs/planos/metricas.md`), que já existe; volume e
   latência seguem não medidos (`M20`). Esta página não antecipa volume, taxa nem bytes.
 - Até lá, a revisão mensal **conta** por tabela e registra (§7); não compara com limiar inexistente.
 - Crescimento sem expurgo por decisão: `ops.audit_log` (730 dias, `M22`), o bloco financeiro do mercado

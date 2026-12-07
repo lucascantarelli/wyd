@@ -57,31 +57,31 @@ def _area(nome: str, *prefixos: str, descricao: str | None = None) -> Area:
 
 
 AREAS: tuple[Area, ...] = (
-    _area("area/wyd-db", "crates/wyd-db/", "planejamento-1.0.0/wyd-db/"),
+    _area("area/wyd-db", "crates/wyd-db/", "planejamento-0.1.0/wyd-db/"),
     _area(
         "area/docs",
         "wyd-docs/",
-        "planejamento-1.0.0/",
-        descricao="site MkDocs e a raiz de planejamento-1.0.0/",
+        "planejamento-0.1.0/",
+        descricao="site MkDocs e a raiz de planejamento-0.1.0/",
     ),
     _area("area/wyd-ops", "wyd-ops/", "docker-compose"),
-    _area("area/ci", ".github/", descricao="workflows, actions e scripts de CI"),
+    _area("area/ci", ".github/", ".cargo/", descricao="workflows, actions e scripts de CI"),
     _area("area/wyd-portal", "wyd-portal/"),
     # A janela Tauri (`crates/wyd-launcher-ui/`) é do mesmo sistema: o rótulo é um só.
     _area(
         "area/wyd-launcher",
         "crates/wyd-launcher/",
         "crates/wyd-launcher-ui/",
-        "planejamento-1.0.0/wyd-launcher/",
+        "planejamento-0.1.0/wyd-launcher/",
     ),
-    _area("area/wyd-client", "wyd-client/", "planejamento-1.0.0/wyd-client/"),
-    _area("area/wyd-core", "crates/wyd-core/", "planejamento-1.0.0/wyd-core/"),
-    _area("area/wyd-net", "crates/wyd-net/", "planejamento-1.0.0/wyd-net/"),
-    _area("area/wyd-protocol", "crates/wyd-protocol/", "planejamento-1.0.0/wyd-protocol/"),
-    _area("area/wyd-server", "crates/wyd-server/", "planejamento-1.0.0/wyd-server/"),
-    _area("area/wyd-sim", "crates/wyd-sim/", "planejamento-1.0.0/wyd-sim/"),
-    _area("area/wyd-bots", "crates/wyd-bots/", "planejamento-1.0.0/wyd-bots/"),
-    _area("area/wyd-admin", "crates/wyd-admin/", "planejamento-1.0.0/wyd-admin/"),
+    _area("area/wyd-client", "wyd-client/", "planejamento-0.1.0/wyd-client/"),
+    _area("area/wyd-core", "crates/wyd-core/", "planejamento-0.1.0/wyd-core/"),
+    _area("area/wyd-net", "crates/wyd-net/", "planejamento-0.1.0/wyd-net/"),
+    _area("area/wyd-protocol", "crates/wyd-protocol/", "planejamento-0.1.0/wyd-protocol/"),
+    _area("area/wyd-server", "crates/wyd-server/", "planejamento-0.1.0/wyd-server/"),
+    _area("area/wyd-sim", "crates/wyd-sim/", "planejamento-0.1.0/wyd-sim/"),
+    _area("area/wyd-bots", "crates/wyd-bots/", "planejamento-0.1.0/wyd-bots/"),
+    _area("area/wyd-admin", "crates/wyd-admin/", "planejamento-0.1.0/wyd-admin/"),
 )
 
 TAMANHOS: tuple[Tamanho, ...] = (

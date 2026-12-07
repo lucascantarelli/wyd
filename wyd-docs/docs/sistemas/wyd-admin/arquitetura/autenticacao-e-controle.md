@@ -40,11 +40,11 @@ justifica a rotação em dois passos de §2.3.
 
 ### 2.2 Opções
 
-| # | Forma | Custo de 1.0.0 | Impede | Não impede | Veredito |
+| # | Forma | Custo de 0.1.0 | Impede | Não impede | Veredito |
 |---|---|---|---|---|---|
 | **A** | **Token de serviço estático por ambiente** em `Authorization: Bearer`, sobre TLS interno, com **dois valores aceitos** durante a rotação | um segredo por ambiente no `wyd-ops`; nenhuma infra nova; ~20 linhas no componente `auth` | chamada sem token; chamada de outro ambiente (token diferente); token de banco usado como API | nada contra token vazado, exceto a rotação; não amarra o corpo ao chamador | **decidida em 2026-11-22** |
-| B | mTLS: o BFF apresenta certificado de cliente emitido por CA interna | PKI interna (emissão, distribuição, expiração e revogação) + validação no admin | tudo o que A impede, **e** não depende de segredo copiável | o mesmo: vazamento do certificado continua sendo "ser o BFF" | não escolhida: melhor tecnicamente, caro demais para o único chamador de 1.0.0 |
-| C | HMAC por requisição (`X-Signature` sobre método + rota + `sha256(corpo)` + `X-Staff-Person-Id` + timestamp) | código nos dois lados + janela de relógio; para anti-replay de `GET`, cache com estado | token vazado sozinho não basta (falta a chave de assinatura); corpo e ator amarrados | ainda é um segredo compartilhado; acrescenta o cache de nonce que a 1.0.0 não tem | não escolhida: evolução de A, não substituto |
+| B | mTLS: o BFF apresenta certificado de cliente emitido por CA interna | PKI interna (emissão, distribuição, expiração e revogação) + validação no admin | tudo o que A impede, **e** não depende de segredo copiável | o mesmo: vazamento do certificado continua sendo "ser o BFF" | não escolhida: melhor tecnicamente, caro demais para o único chamador de 0.1.0 |
+| C | HMAC por requisição (`X-Signature` sobre método + rota + `sha256(corpo)` + `X-Staff-Person-Id` + timestamp) | código nos dois lados + janela de relógio; para anti-replay de `GET`, cache com estado | token vazado sozinho não basta (falta a chave de assinatura); corpo e ator amarrados | ainda é um segredo compartilhado; acrescenta o cache de nonce que a 0.1.0 não tem | não escolhida: evolução de A, não substituto |
 | D | OIDC client credentials com JWT verificado por JWKS | um provedor de identidade de serviço (novo componente e novo custo) | tudo de B, com rotação automática | — | recusada: fora de escopo — o stack é Postgres + 1 serviço por canal |
 
 ### 2.3 Decisão (opção A), com o que a torna defensável
@@ -79,7 +79,7 @@ rotacionar `WYD_ADMIN_SERVICE_TOKEN` + `WYD_ADMIN_SERVICE_TOKEN_NEXT` por ambien
    `GET /actions/{key}` (§6).
 4. O destinatário é o **processo de um canal**, que pode estar fora do ar enquanto o resto do servidor
    responde.
-5. O lado de lá não tem plano: `planejamento-1.0.0/wyd-server/` e `wyd-net/` estão **vazios** (verificado
+5. O lado de lá não tem plano: `planejamento-0.1.0/wyd-server/` e `wyd-net/` estão **vazios** (verificado
    em 2026-11-22). Quem fecha a forma do endpoint é o plano do `wyd-server`; esta decisão define só o
    **modelo de transporte** que ele terá de cumprir.
 

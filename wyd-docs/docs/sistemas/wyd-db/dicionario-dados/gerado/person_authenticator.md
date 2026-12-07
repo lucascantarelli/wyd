@@ -10,7 +10,7 @@
 
 Segundo fator TOTP do staff (`admin`/`moderator`), em credencial separada de `portal.person`. Guarda o
 segredo **cifrado**, o estado de confirmação, o último passo aceito e a revogação. O jogo não lê esta
-tabela, e `member` fica fora da `1.0.0` (`A20`).
+tabela, e `member` fica fora da `0.1.0` (`A20`).
 
 ## Colunas
 
@@ -18,7 +18,7 @@ tabela, e `member` fica fora da `1.0.0` (`A20`).
 |---|---|---|---|---|
 | `id` | `BIGINT` identity | não | gerado | identidade (`P-03`) |
 | `person_id` | `BIGINT` | não | — | pessoa dona; FK `CASCADE` |
-| `kind` | `TEXT` | não | `'totp'` | mecanismo; só `totp` na `1.0.0` |
+| `kind` | `TEXT` | não | `'totp'` | mecanismo; só `totp` na `0.1.0` |
 | `secret_encrypted` | `BYTEA` | sim | — | segredo cifrado, 32–512 bytes; `NULL` só em revogado |
 | `confirmed_at` | `TIMESTAMPTZ` | sim | — | `NULL` = inscrição pendente |
 | `last_used_step` | `BIGINT` | sim | — | último passo de 30 s aceito; só depois de confirmado |

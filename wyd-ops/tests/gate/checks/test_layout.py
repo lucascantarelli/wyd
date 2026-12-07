@@ -24,12 +24,12 @@ class LayoutTests(unittest.TestCase):
 
     def test_planejamento_nao_aceita_artefato_solto_nem_executavel(self):
         self.assertIsNotNone(
-            layout.validar_caminho(PurePosixPath("planejamento-1.0.0/slice-wyd-db-001-wyd-net-001.md"))
+            layout.validar_caminho(PurePosixPath("planejamento-0.1.0/slice-wyd-db-001-wyd-net-001.md"))
         )
         self.assertIsNotNone(
-            layout.validar_caminho(PurePosixPath("planejamento-1.0.0/wyd-db/scripts/schema.py"))
+            layout.validar_caminho(PurePosixPath("planejamento-0.1.0/wyd-db/scripts/schema.py"))
         )
-        self.assertIsNone(layout.validar_caminho(PurePosixPath("planejamento-1.0.0/wyd-db/lacunas.md")))
+        self.assertIsNone(layout.validar_caminho(PurePosixPath("planejamento-0.1.0/wyd-db/lacunas.md")))
 
     def test_gitkeep_so_em_pasta_reservada(self):
         self.assertIsNone(layout.validar_caminho(PurePosixPath("wyd-portal/src/auth/.gitkeep")))

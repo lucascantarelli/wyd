@@ -4,7 +4,7 @@
 //! catálogo usado. Um relatório sem as duas não é citável.
 
 /// Versão da implementação das fórmulas desta árvore.
-pub const FORMULA_VERSION: &str = "1.0.0";
+pub const FORMULA_VERSION: &str = "0.1.0";
 
 /// Versão do conteúdo usada quando o chamador não fornece catálogo.
 pub const CONTENT_VERSION: &str = "7662";
@@ -46,7 +46,7 @@ mod tests {
     fn cabecalho_declara_as_duas_versoes() {
         assert_eq!(
             Versoes::default().cabecalho(),
-            "formula_version=1.0.0;content_version=7662"
+            "formula_version=0.1.0;content_version=7662"
         );
     }
 }

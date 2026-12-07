@@ -11,5 +11,6 @@
 | ID | Título | Status |
 |---|---|---|
 | [`ADR-ADM-0001`](adr-adm-0001-canal-controle.md) | Canal de controle HTTP síncrono com ack | aceito (2026-11-25) |
+| [`ADR-ADM-0002`](adr-adm-0002-sancrate-e-painel.md) | Sancrate e painel do jogador (adoção da decisão `0019`) | proposto (2026-12-07) |
 
 Índice global: `wyd-docs/docs/sistemas/wyd-ops/arquitetura/adr/index.md`.

@@ -460,7 +460,7 @@ As tasks de gate (§7.6) fecham a rodada. As configs de launch PostgreSQL e o la
 | `make gate-fast` | PASS |
 | `make gate` | PASS |
 
-Nenhuma linha do `planejamento-1.0.0/wyd-ops/inventario-depreciacao.tsv` mudou por esta rodada: a configuração de IDE não altera deprecated, dependência nem captura. `CAP-01` e `CAP-02` continuam bloqueadas pelos insumos de `wyd-client/registro-do-cliente.md` §7.1 — conta de teste em peer que responda ao CPSock ou aprovação escrita para sessão com credencial sintética, mais o nome do operador. Não há lacuna de IDE em `planejamento-1.0.0/wyd-ops/docs/lacunas.md` para fechar.
+Nenhuma linha do `planejamento-0.1.0/wyd-ops/inventario-depreciacao.tsv` mudou por esta rodada: a configuração de IDE não altera deprecated, dependência nem captura. `CAP-01` e `CAP-02` continuam bloqueadas pelos insumos de `wyd-client/registro-do-cliente.md` §7.1 — conta de teste em peer que responda ao CPSock ou aprovação escrita para sessão com credencial sintética, mais o nome do operador. Não há lacuna de IDE em `planejamento-0.1.0/wyd-ops/docs/lacunas.md` para fechar.
 
 ### 7.7 Limites desta revalidação
 

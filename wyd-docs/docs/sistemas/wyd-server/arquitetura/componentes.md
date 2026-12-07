@@ -1,7 +1,7 @@
 > Pergunta: "quais unidades de código o `wyd-server` tem, qual é a API de cada uma e o que ela não pode violar?"
 > Público: Desenvolvedor do `wyd-server`
 > Dono: equipe do wyd-server
-> Base: `wyd-server-1.0.0.md` §1, §2, §3, §6; `AGENTS.md` §6; `wyd-admin/docs/arquitetura/componentes.md` (molde, não conteúdo)
+> Base: `wyd-server-0.1.0.md` §1, §2, §3, §6; `AGENTS.md` §6; `wyd-admin/docs/arquitetura/componentes.md` (molde, não conteúdo)
 > Revisado em: 2026-12-03
 
 **Estado:** proposto (2026-11-25); `control`, ECAP e peer implementados e medidos em 2026-12-04 (`V`, PR #335). A árvore abaixo descreve as unidades realizadas; os arquivos estão em `crates/wyd-server/src/`.

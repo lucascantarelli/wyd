@@ -10,7 +10,7 @@ handshake (`LPRT-03`/`LPRT-06`).
 
 Esta página é a **consulta rápida** do contrato do crate. Ela não é dona de offset, largura ou terminador:
 esses fatos pertencem às páginas de `wire/` e `payloads/` e só valem com golden — nenhuma delas existe
-ainda (`wyd-protocol-1.0.0.md` §4 é teto). O que falta provar está em §3; quando a falta é decisão, o
+ainda (`wyd-protocol-0.1.0.md` §4 é teto). O que falta provar está em §3; quando a falta é decisão, o
 `LPRT-nn` está nomeado; quando é byte, o que falta é golden.
 
 ## 1. Superfície implementada (`V`, 2026-12-04)

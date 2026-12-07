@@ -1,7 +1,7 @@
 > Pergunta: "como capturo a prova que fecha `LPRT-03` e `LPRT-06` e registra a build de `LPRT-09`?"
 > Público: frente `wyd-client`, pesquisa (RE) e QA
 > Dono: equipe do wyd-protocol
-> Base: `lacunas.md` §0.4, §2 e §3; `wyd-protocol-1.0.0.md` §6.7 e §9.1; processo de `LPRT-10`; `ECAP` (`planejamento-1.0.0/wyd-server/docs/specs/endpoint-de-captura.md`)
+> Base: `lacunas.md` §0.4, §2 e §3; `wyd-protocol-0.1.0.md` §6.7 e §9.1; processo de `LPRT-10`; `ECAP` (`planejamento-0.1.0/wyd-server/docs/specs/endpoint-de-captura.md`)
 > Revisado em: 2026-11-23
 
 **Estado:** proposto (2026-11-20)
@@ -62,7 +62,7 @@ Falta uma das quatro: a captura é registro, não prova, e a lacuna continua abe
    na página dona, depois da segunda leitura, com o ID do golden.
 8. **Ambiente controlado.** A captura é feita contra o `ECAP` (endpoint local, loopback), com um
    `PEER-A1` local; `EPROD` não é usado. A distinção e o contrato estão em
-   `endpoint-de-captura.md` (`planejamento-1.0.0/wyd-server/docs/specs/endpoint-de-captura.md`). Captura de tráfego
+   `endpoint-de-captura.md` (`planejamento-0.1.0/wyd-server/docs/specs/endpoint-de-captura.md`). Captura de tráfego
    de produção é frente de `wyd-ops` e não está descrita aqui.
 
 **Onde cada uma entra na série.** A ordem e o gate são de §9.1 do plano diretor, que é o dono deles;
@@ -226,7 +226,7 @@ reabre em `lacunas.md`, com a evidência nova, e o dono decide de novo.
 ## 10. Cenários por família
 
 A matriz completa, a ordem e o critério de aceite de cada captura são do programa de captura do
-`wyd-client` (`planejamento-1.0.0/wyd-client/docs/planos/programa-de-captura.md`). Esta página fica
+`wyd-client` (`planejamento-0.1.0/wyd-client/docs/planos/programa-de-captura.md`). Esta página fica
 com o procedimento; o programa fica com o recorte. Os cenários são:
 
 | Cenário | Família ou lacuna | Versão que destrava |

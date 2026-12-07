@@ -1,6 +1,6 @@
-//! Verificação do manifesto real do patch da `1.0.0` — `LCLI-02` (2026-11-25, opção A).
+//! Verificação do manifesto real do patch da `0.1.0` — `LCLI-02` (2026-11-25, opção A).
 //!
-//! O manifesto medido fica em `planejamento-1.0.0/wyd-launcher/docs/specs/patch-1.0.0.json`
+//! O manifesto medido fica em `planejamento-0.1.0/wyd-launcher/docs/specs/patch-1.0.0.json`
 //! e aponta para os três arquivos de tabela de strings do cliente. A árvore do cliente é
 //! ignorada pelo git (`wyd-client/files/`), então o teste é **condicional**: onde a árvore
 //! não existe — CI, máquina limpa — ele imprime o motivo e passa sem medir; onde existe,
@@ -18,7 +18,7 @@ fn raiz_do_repositorio() -> PathBuf {
 }
 
 fn manifesto_do_patch() -> PathBuf {
-    raiz_do_repositorio().join("planejamento-1.0.0/wyd-launcher/docs/specs/patch-1.0.0.json")
+    raiz_do_repositorio().join("planejamento-0.1.0/wyd-launcher/docs/specs/patch-1.0.0.json")
 }
 
 fn arvore_do_cliente() -> PathBuf {

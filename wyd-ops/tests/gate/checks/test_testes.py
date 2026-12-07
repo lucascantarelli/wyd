@@ -3,7 +3,7 @@
 Quatro grupos, cada um preso a um comportamento real do domínio:
 
 - **coleta** — o que o `pytest` coleta de verdade (classe `Test*` sem base, método e função `async`) e o
-  que o `node --test` conta (`test(` na coluna zero, só em `tests/unitario/`);
+  que o `node --test` conta (`test(` na coluna zero, só em `tests/node/`);
 - **citação** — número divergente, quebra por arquivo ausente ou errada, frase repetida conferida em
   todas as ocorrências, frase reescrita que reprova em vez de passar calada e arquivo citado que não
   existe;
@@ -73,13 +73,13 @@ PANORAMA_OK = (
 )
 
 PROPOSTA_OK = (
-    "| `node --test wyd-ops/tests/unitario/um.test.mjs` | exit **0**, 2 testes |\n"
+    "| `node --test wyd-ops/tests/node/um.test.mjs` | exit **0**, 2 testes |\n"
     "| `uv run --project wyd-ops pytest wyd-ops/tests -q` | exit **0**, 3 testes |\n"
 )
 
 ARVORE = {
     "wyd-ops/tests/test_um.py": MODULO_PY,
-    "wyd-ops/tests/unitario/um.test.mjs": MODULO_NODE,
+    "wyd-ops/tests/node/um.test.mjs": MODULO_NODE,
 }
 
 #: A única árvore que passa inteira: as dez citações e a quebra por arquivo, todas certas.
@@ -123,17 +123,17 @@ class ColetaTests(unittest.TestCase):
         # `TestSolto` é coletada pelo nome (sem herdar de `TestCase`) e o `async` não muda a regra.
         self.assertEqual(medida.por_arquivo, {"tests/test_coleta.py": 2})
 
-    def test_node_conta_so_test_na_coluna_zero_e_so_na_pasta_unitario(self) -> None:
+    def test_node_conta_so_test_na_coluna_zero_e_so_na_pasta_node(self) -> None:
         modulo = 'test("a", () => {});\n  test("indentado", () => {});\nit("b", () => {});\n'
         arvore = {
-            "wyd-ops/tests/unitario/um.test.mjs": modulo,
-            "wyd-ops/tests/unitario/sub/fora.test.mjs": 'test("x", () => {});\n',
+            "wyd-ops/tests/node/um.test.mjs": modulo,
+            "wyd-ops/tests/node/sub/fora.test.mjs": 'test("x", () => {});\n',
         }
 
         medida = testes.medir(Workspace(_repo(arvore)))
 
         # `node --test` conta `test(` no começo da linha; `it(` e o indentado ficam fora, e a
-        # varredura de `tests/unitario/` não desce para subpastas.
+        # varredura de `tests/node/` não desce para subpastas.
         self.assertEqual((medida.arquivos_node, medida.casos_node), (1, 1))
 
 

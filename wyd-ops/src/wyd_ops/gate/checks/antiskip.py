@@ -25,7 +25,7 @@ Ele também não conta marcador em documentação: a página pode citar `#[ignor
 por isso o scan fica restrito ao fonte Rust do aceite.
 
 O que ele deixa de contar vai para `--details`: arquivo lido, alvo isento com a frase que o isenta.
-Vive em `wyd-docs/` porque `planejamento-1.0.0/` é documentação e não aceita executável (AGENTS §5.6).
+Vive em `wyd-docs/` porque `planejamento-0.1.0/` é documentação e não aceita executável (AGENTS §5.6).
 
 Uso:
     uv run --project wyd-ops wyd-ops gate check antiskip --root .
@@ -42,8 +42,8 @@ from ..workspace import Workspace
 ACEITE = "crates/wyd-db/tests"
 CRATES = "crates"
 CARGO = "crates/wyd-db/Cargo.toml"
-MATRIZ = "planejamento-1.0.0/wyd-db/tests/specs/capacidades.md"
-INDICE = "planejamento-1.0.0/wyd-db/tests/index.md"
+MATRIZ = "planejamento-0.1.0/wyd-db/specs/regras/capacidades.md"
+INDICE = "planejamento-0.1.0/wyd-db/specs/index.md"
 DSN = "WYD_DB_TEST_URL"
 
 # Marcadores de pulo. `#[ignore]` aparece em duas grafias no Rust (`#[ignore]` e `#[ignore = "..."]`).

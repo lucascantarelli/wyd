@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Gate de contagens da série 1.0.0: mede dos arquivos e confere o que os dashboards citam.
+"""Gate de contagens da série 0.1.0: mede dos arquivos e confere o que os dashboards citam.
 
 Medidas (fontes independentes):
 
@@ -7,8 +7,8 @@ Medidas (fontes independentes):
 2. arquivos da série: linhas de §2 e nomes `NNNN-*.sql` distintos em `plano-migrations.md`;
 3. tabelas: `CREATE TABLE` em `ddl-confirmado.md`;
 4. páginas do site: todo `.md` de `wyd-docs/docs/`, a árvore que o build publica.
-5. censo por estado: `aceito`, `proposto` e sem linha de estado nas duas árvores da
-   documentação — site publicado e `planejamento-1.0.0/<sistema>/docs/` —, com o total,
+5. censo por estado: `aceito`, `proposto`, `rejeitado` e sem linha de estado nas duas árvores da
+   documentação — site publicado e `planejamento-0.1.0/<sistema>/docs/` —, com o total,
    a separação entre páginas publicadas e de planejamento e as exceções declaradas.
 6. **páginas de issue** — arquivos `WYD*.md` de cada `docs/roadmap/`, sem `roadmap.md`, `fases.md`
    nem `index.md`; `status-planejamento.md` cita o total, um dashboard cita o do próprio sistema.
@@ -38,7 +38,8 @@ Medidas (fontes independentes):
     `docs/dicionario-dados/dominio-*.md`; `N páginas `NNNN-`` exige o marcador `planejadas`, porque
     `docs/migrations/` não existe no repositório.
 18. **inventário de páginas/arquivos** — `alvos/*.md (N páginas)` confere com os arquivos de
-    `<sistema>/tests/alvos/` e `specs/*.md (N páginas)` com os de `<sistema>/tests/specs/`; `N páginas,
+    `<sistema>/specs/alvos/` e `specs/regras/*.md (N páginas)` com os de
+    `<sistema>/specs/regras/`; `N páginas,
     uma por arquivo|alvo` e `N arquivos em `src/migrate/`` exigem `planejadas`/`previsto`, porque essas
     pastas ainda não existem (`N páginas, uma por alvo` na linha de `alvos/*.md` é medida, não
     planejada). Linha de árvore (com `▲`) fica fora.
@@ -59,13 +60,13 @@ sem marcador **reprova** em vez de passar calado, e número alheio só passa por
 `N páginas` só conta quando a frase é do gate do site (`site passa com` / `passou com`): a mesma linha
 pode citar páginas do dicionário, e medida histórica (“34 páginas montadas”) não é contagem atual.
 
-O censo por estado é lido de `wyd-docs-1.0.0.md` §9.1 — o dono único do número — e reprova quando
-qualquer uma das quatro grandezas (`aceito`, `proposto`, sem linha, fontes) diverge da montagem. Fonte
-cujo estado não é editorial é exceção declarada em `CENSO_ESPECIAL`, impressa com o motivo; estado
-fora de `aceito`/`proposto` sem exceção reprova.
+O censo por estado é lido de `wyd-docs-0.1.0.md` §9.1 — o dono único do número — e reprova quando
+qualquer uma das cinco grandezas (`aceito`, `proposto`, `rejeitado`, sem linha, fontes) diverge da
+montagem. Fonte cujo estado não é editorial é exceção declarada em `CENSO_ESPECIAL`, impressa com o
+motivo; estado fora de `aceito`/`proposto`/`rejeitado` sem exceção reprova.
 
 Falha (exit 1) em divergência; exit 2 quando não dá para medir (arquivo ou pasta ausente).
-Vive em `wyd-docs/` porque `planejamento-1.0.0/` é documentação e não aceita executável (AGENTS §5.6).
+Vive em `wyd-docs/` porque `planejamento-0.1.0/` é documentação e não aceita executável (AGENTS §5.6).
 
 Uso:
     uv run --project wyd-ops wyd-ops gate check contagens --root .
@@ -100,13 +101,13 @@ def _ws() -> Workspace:
     return _WS
 
 
-STATUS = "planejamento-1.0.0/status-planejamento.md"
-CHECKLIST = "planejamento-1.0.0/wyd-db/migrations-checklist.md"
-DDL = "planejamento-1.0.0/wyd-db/ddl-confirmado.md"
-PLAN = "planejamento-1.0.0/wyd-db/plano-migrations.md"
+STATUS = "planejamento-0.1.0/status-planejamento.md"
+CHECKLIST = "planejamento-0.1.0/wyd-db/migrations-checklist.md"
+DDL = "planejamento-0.1.0/wyd-db/ddl-confirmado.md"
+PLAN = "planejamento-0.1.0/wyd-db/plano-migrations.md"
 ESTRUTURA = "wyd-docs/docs/sistemas/wyd-ops/estrutura-de-pastas-e-modulos.md"
 RASTREABILIDADE = RASTREABILIDADE_DB
-CENSO = "planejamento-1.0.0/wyd-docs/wyd-docs-1.0.0.md"
+CENSO = "planejamento-0.1.0/wyd-docs/wyd-docs-0.1.0.md"
 RF_ID_RE = re.compile(r"\bRF-[A-Z][A-Z0-9]*-[0-9]{3}\b")
 RNF_ID_RE = re.compile(r"\bRNF-[A-Z][A-Z0-9]*-[0-9]{3}\b")
 
@@ -127,7 +128,7 @@ SISTEMAS_GITKEEP_RE = re.compile(r"\(([0-9]+) sistemas\)")
 COMPONENTES_RE = re.compile(r"componentes.md`? em ([0-9]+) sistemas")
 INV_ARQUIVO_RE = re.compile(r"[0-9]+ páginas(?: planejadas)?, uma por (?:arquivo|alvo)")
 INV_ALVOS_RE = re.compile(r"alvos/[*][.]md`[*][*] [(]([0-9]+) páginas")
-INV_SPECS_RE = re.compile(r"specs/[*][.]md`[*][*] [(]([0-9]+) páginas")
+INV_SPECS_RE = re.compile(r"specs/regras/[*][.]md`[*][*] [(]([0-9]+) páginas")
 INV_SRC_RE = re.compile(r"[0-9]+ arquivos em `src/migrate/`")
 PREVISTO_RE = re.compile(r"previst|planejad", re.IGNORECASE)
 DOMINIO_RE = re.compile(r"([0-9]+) páginas (?:de|por) domínio")
@@ -172,6 +173,7 @@ HISTORICO_DATA_RE = re.compile(r"\(20\d\d-\d\d-\d\d\)")
 CENSO_ESTADOS = (
     ("aceito", re.compile(r"([0-9]+)[ ]*`aceito`")),
     ("proposto", re.compile(r"([0-9]+)[ ]*`proposto`")),
+    ("rejeitado", re.compile(r"([0-9]+)[ ]*`rejeitado`")),
     ("sem linha", re.compile(r"([0-9]+)[ ]+sem linha de estado")),
 )
 
@@ -342,7 +344,7 @@ def medir_fatias(raiz: Path, sistema: str) -> int:
 
 
 def medir_paginas_projeto(raiz: Path, sistema: str) -> int:
-    """Páginas do sistema no `planejamento-1.0.0/` — a documentação saiu para o site."""
+    """Páginas do sistema no `planejamento-0.1.0/` — a documentação saiu para o site."""
     return len(_ws().files(raiz / PLANEJAMENTO / sistema, "*.md"))
 
 
@@ -376,10 +378,10 @@ def _checar_inventario_dashboards(raiz: Path) -> tuple[list[str], list[str]]:
 def _dashboards(raiz: Path) -> list[tuple[str, str]]:
     alvos: list[tuple[str, str]] = []
     for pasta in sorted((raiz / PLANEJAMENTO).glob("*/")):
-        for arq in sorted(pasta.glob("*-1.0.0.md")):
+        for arq in sorted(pasta.glob("*-0.1.0.md")):
             alvos.append((arq.relative_to(raiz).as_posix(), pasta.name))
     if not alvos:
-        raise Erro("nenhum dashboard `<sistema>-1.0.0.md`")
+        raise Erro("nenhum dashboard `<sistema>-0.1.0.md`")
     return alvos
 
 
@@ -404,7 +406,7 @@ def medir_censo(raiz: Path) -> tuple[dict[str, int], list[tuple[str, str]]]:
     """Censo por estado das fontes de sistema publicadas, mais as exceções declaradas.
 
     A pasta é a mesma que o build publica em `sistemas/<sistema>/`; as duas páginas próprias do
-    site (`wyd-docs/docs/`) ficam fora, como declara `wyd-docs-1.0.0.md` §9.1.
+    site (`wyd-docs/docs/`) ficam fora, como declara `wyd-docs-0.1.0.md` §9.1.
     """
     bases = sorted((raiz / DOCS).glob("*/")) + sorted((raiz / PLANEJAMENTO).glob("*/docs"))
     bases = [base for base in bases if base.is_dir()]
@@ -413,6 +415,7 @@ def medir_censo(raiz: Path) -> tuple[dict[str, int], list[tuple[str, str]]]:
     contagem = {
         "aceito": 0,
         "proposto": 0,
+        "rejeitado": 0,
         "sem linha": 0,
         "fontes": 0,
         "publicadas": 0,
@@ -426,17 +429,17 @@ def medir_censo(raiz: Path) -> tuple[dict[str, int], list[tuple[str, str]]]:
             contagem["fontes"] += 1
             contagem["publicadas" if eh_publicada(raiz, arquivo) else "planejamento"] += 1
             if relativo in CENSO_ESPECIAL:
-                if estado in ("aceito", "proposto"):
+                if estado in ("aceito", "proposto", "rejeitado"):
                     raise Erro(f"{relativo}: exceção de censo com estado editorial `{estado}`")
                 especiais.append((relativo, CENSO_ESPECIAL[relativo]))
             elif estado is None:
                 contagem["sem linha"] += 1
-            elif estado in ("aceito", "proposto"):
+            elif estado in ("aceito", "proposto", "rejeitado"):
                 contagem[estado] += 1
             else:
                 raise Erro(
-                    f"{relativo}: estado `{estado}` fora de `aceito`/`proposto` e sem exceção em "
-                    "CENSO_ESPECIAL"
+                    f"{relativo}: estado `{estado}` fora de `aceito`/`proposto`/`rejeitado` e sem "
+                    "exceção em CENSO_ESPECIAL"
                 )
     return contagem, especiais
 
@@ -459,7 +462,7 @@ def _linhas_de_secao(raiz: Path, titulo: str) -> list[tuple[int, str]]:
 
 
 def censo_declarado(raiz: Path) -> list[Citacao]:
-    """As quatro grandezas declaradas em `wyd-docs-1.0.0.md` §9.1."""
+    """As quatro grandezas declaradas em `wyd-docs-0.1.0.md` §9.1."""
     linhas = _linhas_de_secao(raiz, "### 9.1")
     declaradas: list[Citacao] = []
     unidades = CENSO_ESTADOS + (
@@ -659,11 +662,11 @@ def _checar_arquivo(
             )
         achado = INV_ALVOS_RE.search(linha)
         if achado and sistema:
-            medido = len(list((raiz / PLANEJAMENTO / sistema / "tests/alvos").glob("*.md")))
+            medido = len(list((raiz / PLANEJAMENTO / sistema / "specs/alvos").glob("*.md")))
             citacoes.append((int(achado.group(1)), medido, "páginas de alvo"))
         achado = INV_SPECS_RE.search(linha)
         if achado and sistema:
-            medido = len(list((raiz / PLANEJAMENTO / sistema / "tests/specs").glob("*.md")))
+            medido = len(list((raiz / PLANEJAMENTO / sistema / "specs/regras").glob("*.md")))
             citacoes.append((int(achado.group(1)), medido, "páginas de spec"))
         if (
             INV_ARQUIVO_RE.search(linha)
@@ -850,20 +853,20 @@ def _checar_rastreabilidade(raiz: Path) -> tuple[list[str], list[str]]:
                     )
                 else:
                     ok.append(f"{RASTREABILIDADE}:{numero}: {com_numero} issues e {com_motivo} motivos")
-        if "tests/alvos/sistema-" in linha or "não têm página" in linha:
+        if "specs/alvos/sistema-" in linha or "não têm página" in linha:
             for alvo, rotulo in (
                 ("sistema-pg", "sistema-pg"),
                 ("sistema-sessoes", "sistema-sessoes"),
                 ("sistema-stack-caps", "sistema-stack-caps"),
             ):
                 padrao = re.search(
-                    rf"\*\*(\d+)\*\*\s+(?:linhas apontam|aponta)\s+`tests/alvos/{alvo}\.md`",
+                    rf"\*\*(\d+)\*\*\s+(?:linhas apontam|aponta)\s+`specs/alvos/{alvo}\.md`",
                     linha,
                 )
                 if padrao:
                     vistos["pagina"] = True
                     citado = int(padrao.group(1))
-                    medido = paginas.get(f"tests/alvos/{alvo}.md", 0)
+                    medido = paginas.get(f"specs/alvos/{alvo}.md", 0)
                     if citado != medido:
                         problemas.append(
                             f"{RASTREABILIDADE}:{numero}: cita {citado} páginas {rotulo}, medido {medido}"
@@ -997,6 +1000,7 @@ def run(ws: Workspace) -> CheckResult:
         f"censo {censo['fontes']} páginas de documentação = {censo['publicadas']} publicadas + "
         f"{censo['planejamento']} de planejamento; "
         f"{censo['aceito']} aceito + {censo['proposto']} proposto + "
+        f"{censo['rejeitado']} rejeitado + "
         f"{censo['sem linha']} sem linha + {len(especiais)} fora do censo; "
         f"{len(da_serie) + len(declaradas)} citação(ões) da série, {len(ignoradas)} de outro dono, "
         f"{len(de_paginas)} de páginas/fatias"

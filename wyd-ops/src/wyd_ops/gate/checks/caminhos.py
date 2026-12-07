@@ -9,12 +9,12 @@ caminho em crase não é link: quebrava a instrução de quem ia executar o coma
 Uma citação entra quando:
 
 1. está em crase, em página publicada (`wyd-docs/docs/**`), em página do planejamento
-   (`planejamento-1.0.0/**/*.md`) ou no `AGENTS.md`;
+   (`planejamento-0.1.0/**/*.md`) ou no `AGENTS.md`;
 2. tem cara de caminho — duas ou mais partes separadas por barra (`CARA_DE_CAMINHO`) —, sem
    placeholder (`<x>`, `{x}`, `...`);
 3. não termina em `/`: pasta não é arquivo, e o planejamento cita pasta reservada que ainda não
    existe;
-4. o primeiro segmento é pasta do topo do repositório (`crates`, `wyd-ops`, `planejamento-1.0.0`…);
+4. o primeiro segmento é pasta do topo do repositório (`crates`, `wyd-ops`, `planejamento-0.1.0`…);
    o que começa por outra coisa (`foo/bar` de exemplo, `https://…`) não é caminho deste repositório;
 5. o caminho é versionado. `target/` é artefato de build, `deprecated/` é a árvore legada e
    `wyd-client/files/` é payload local: os três são ignorados pelo git, existem na máquina de quem
@@ -24,7 +24,7 @@ Uma citação entra quando:
 Resolução em quatro raízes, porque a citação é escrita da página, não da raiz:
 
 1. a raiz do repositório — `crates/wyd-db/src/lib.rs`, `Makefile`;
-2. `planejamento-1.0.0/` — `wyd-db/lacunas.md`, `wyd-ops/src/wyd_ops/docs/build.py`;
+2. `planejamento-0.1.0/` — `wyd-db/lacunas.md`, `wyd-ops/src/wyd_ops/docs/build.py`;
 3. `wyd-docs/` — `redirects.tsv`, `mkdocs.yml`;
 4. `wyd-docs/docs/sistemas/<primeiro>/<resto>` — a página publicada cita `wyd-db/convencoes.md` e
    quer dizer a convenção do próprio sistema; a forma `wyd-db/docs/convencoes.md` também resolve,

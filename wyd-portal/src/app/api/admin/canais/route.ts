@@ -11,6 +11,10 @@ export async function POST(request: Request) {
   try {
     await requireStaff(session.role);
     await confirmStaffMfa(session.personId, request.headers.get("x-mfa-code"));
+    const idempotencyKey = request.headers.get("idempotency-key");
+    if (!idempotencyKey) {
+      return NextResponse.json({ error: "Idempotency-Key é obrigatório" }, { status: 400 });
+    }
     const data = await body(request);
     return NextResponse.json(await updateChannel({
       personId: session.personId,
@@ -19,6 +23,7 @@ export async function POST(request: Request) {
       enabled: Boolean(data.enabled),
       maintenance: Boolean(data.maintenance),
       note: str(data.note),
+      idempotencyKey,
     }));
   } catch (error) {
     return fail(error);

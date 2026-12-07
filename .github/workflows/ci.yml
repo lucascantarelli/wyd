@@ -165,10 +165,10 @@ jobs:
       # Arquivos por glob, não o diretório: desde `ubuntu-26.04` (build 20261122.9) a
       # imagem do runner traz Node 24.22.3, e ali `node --test <diretório>` trata o
       # diretório como arquivo de teste e falha com `Cannot find module
-      # .../wyd-ops/tests/unitario`. O glob é expandido pelo shell, então a mesma
+      # .../wyd-ops/tests/node`. O glob é expandido pelo shell, então a mesma
       # linha roda no Node 20, 24 e 26 (medido em 2026-11-28).
       - name: Testes dos scripts
-        run: node --test wyd-ops/tests/unitario/*.test.mjs
+        run: node --test wyd-ops/tests/node/*.test.mjs
 
       # O `requires-python` do CLI é `>=3.15`, e o uv 0.11.26 não traz build 3.15
       # na lista embutida de downloads: sem um interpretador no PATH, o `uv sync`
@@ -192,6 +192,12 @@ jobs:
           uv sync --project wyd-ops --frozen
           uv run --project wyd-ops --frozen ruff check wyd-ops
           uv run --project wyd-ops --frozen ruff format --check wyd-ops
+
+      # `bash -n` só vê sintaxe: estes scripts criam papéis, aplicam a série e
+      # orquestram o E2E. O script é o dono da imagem (por digest) e o mesmo que o
+      # hook `shellcheck-ci` roda no host.
+      - name: Shellcheck dos scripts de CI
+        run: bash wyd-ops/scripts/ci/shellcheck.sh
 
       # A prova do domínio `testes` (`make prova-testes`) perturba cada citação real e
       # exige que o check reprove. Ficava só à mão e podia envelhecer calada. Cabe
@@ -484,6 +490,10 @@ jobs:
           echo "chave(s) embutida(s) no binário:$confiadas"
           echo "WYD_MANIFEST_PUBLIC_KEY embutida no exe:$confiadas." >> "$GITHUB_STEP_SUMMARY"
 
+      - name: Verificar build reproduzível
+        shell: bash
+        run: bash wyd-ops/scripts/reproducible/build-launcher-twice.sh
+
       - name: Publicar o executável
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
@@ -641,6 +651,17 @@ jobs:
           serie: ${{ matrix.serie }}
           usuario: ${{ matrix.usuario }}
 
+  dr:
+    name: dr / backup-restore
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Drill de backup/restore
+        run: bash wyd-ops/scripts/dr/drill-backup-restore.sh
+
   gate-db:
     name: gate-db
     if: always()
@@ -697,7 +718,7 @@ jobs:
   portal:
     name: portal / F1–F11
     runs-on: ubuntu-latest
-    timeout-minutes: 20
+    timeout-minutes: 25
     defaults:
       run:
         working-directory: wyd-portal
@@ -734,9 +755,11 @@ jobs:
         run: npm ci
       - name: Typecheck
         run: npm run typecheck
+      - name: Casos de abuso (auth/portal)
+        run: npm run test:contrato:abuso
       - name: Build Next.js
         run: npm run build
-      - name: Criar papéis do banco
+      - name: Criar papéis do banco (LOGIN para migrator, portal e admin)
         working-directory: .
         env:
           PGHOST: 127.0.0.1
@@ -744,18 +767,57 @@ jobs:
           PGUSER: postgres
           PGPASSWORD: test
           PGDATABASE: wyd
-        run: bash wyd-ops/scripts/ci/db-prepare.sh nologin
-      - name: Aplicar a série de migrations
+        run: bash wyd-ops/scripts/ci/db-prepare.sh e2e
+      # Como superusuário, os `ALTER DEFAULT PRIVILEGES FOR ROLE wyd_migrator` de `0001` não
+      # valem: as tabelas nascem com outro dono e o `wyd_portal` fica sem `INSERT` em `portal`
+      # (cadastro morre em 42501, medido em 2026-12-07). A série roda como `wyd_migrator`.
+      - name: Aplicar a série de migrations como wyd_migrator
         working-directory: .
         env:
           PGHOST: 127.0.0.1
           PGPORT: "5432"
-          PGUSER: postgres
+          PGUSER: wyd_migrator
           PGPASSWORD: test
           PGDATABASE: wyd
         run: bash wyd-ops/scripts/ci/apply-series.sh "$GITHUB_WORKSPACE"
+      # Prova direta do contrato de `0001`: o portal escreve em `portal` e não tem `USAGE` em
+      # `game`. Se a série voltar a rodar como superusuário, a falha aparece aqui, nomeando
+      # papel, schema e tabela — e não como 42501 no meio do E2E.
+      - name: Conferir grants do wyd_portal (INSERT em portal, sem USAGE em game)
+        working-directory: .
+        env:
+          PGHOST: 127.0.0.1
+          PGPORT: "5432"
+          PGUSER: postgres
+          PGPASSWORD: test
+          PGDATABASE: wyd
+        run: |
+          psql -v ON_ERROR_STOP=1 -X -q <<'SQL'
+          DO $$
+          BEGIN
+            IF NOT has_schema_privilege('wyd_portal', 'portal', 'USAGE')
+               OR NOT has_table_privilege('wyd_portal', 'portal.person', 'INSERT') THEN
+              RAISE EXCEPTION 'wyd_portal deveria escrever em portal (USAGE no schema e INSERT em portal.person)';
+            END IF;
+            IF has_schema_privilege('wyd_portal', 'game', 'USAGE')
+               OR has_table_privilege('wyd_portal', 'game.account', 'INSERT') THEN
+              RAISE EXCEPTION 'wyd_portal não deveria alcançar game (sem USAGE no schema nem INSERT em game.account)';
+            END IF;
+          END
+          $$;
+          SQL
       - name: E2E das fatias F1–F11
         run: npm run test:e2e:planejamento
+      - name: Toolchain Rust (para o wyd-admin do E2E)
+        uses: ./.github/actions/setup-rust
+      # Portal e `wyd-admin` reais contra o PostgreSQL do job, já migrado como `wyd_migrator`.
+      - name: E2E da fronteira de papel (201, coin 0 e 42501)
+        working-directory: .
+        env:
+          DATABASE_URL: postgres://wyd_portal:test@127.0.0.1:5432/wyd
+          WYD_ADMIN_DB_URL: postgres://wyd_admin:test@127.0.0.1:5432/wyd
+          WYD_TEST_ADMIN_URL: postgres://postgres:test@127.0.0.1:5432/wyd
+        run: make e2e-fronteira
       - name: npm audit (produção)
         run: npm audit --omit=dev --audit-level=high
       - name: npm audit (completo, informativo)
@@ -921,7 +983,7 @@ jobs:
   notificar:
     name: notificar resultado
     if: always()
-    needs: [gate-code, gate-db, verificar, gate-security, imagem-docs, imagem]
+    needs: [gate-code, gate-db, verificar, gate-security, imagem-docs, imagem, dr]
     permissions:
       actions: read
       contents: read

@@ -3,7 +3,7 @@
 //!
 //! O caminho de produção ([`servir_com_banco`]) lê `WYD_DB_URL_ADMIN` pelo
 //! composition root e atende `/health`, `/ready`, `GET /actions/{key}`,
-//! `POST /accounts/{id}/moderation`, `POST /accounts/{id}/wallet-adjustments`,
+//! `POST /accounts`, `POST /accounts/{id}/moderation`, `POST /accounts/{id}/wallet-adjustments`,
 //! `PUT /channels/{group_id}/{channel}`, `PUT /cities/{code}/tax`,
 //! `PUT /items/{item_index}/prices/{npc_id}`, `POST /characters/{id}/escrow` e
 //! `POST /escrows/{id}/{deliver|return|cancel}` usando [`crate::banco::Banco`].
@@ -24,6 +24,7 @@ use tokio::io::{AsyncReadExt, AsyncWriteExt};
 use tokio::net::{TcpListener as TokioTcpListener, TcpStream as TokioTcpStream};
 
 mod canal;
+mod conta;
 mod controle;
 mod economia;
 mod mercado;
@@ -297,6 +298,7 @@ struct Rota {
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 enum TipoRota {
+    Conta,
     Moderacao,
     Carteira,
     Kick,
@@ -312,6 +314,11 @@ enum TipoRota {
 impl Rota {
     fn reconhecer(metodo: &str, caminho: &str) -> Option<Self> {
         match metodo {
+            "POST" if conta::eh_conta(caminho) => Some(Self {
+                tipo: TipoRota::Conta,
+                acao: "admin.account.create",
+                modelo: "/accounts",
+            }),
             "POST" if caminho_moderacao(caminho).is_some() => Some(Self {
                 tipo: TipoRota::Moderacao,
                 acao: "admin.account.moderate",
@@ -410,6 +417,7 @@ async fn despachar_rota(
         };
     };
     match rota.tipo {
+        TipoRota::Conta => conta::tratar_conta(requisicao, &trace, banco).await,
         TipoRota::Consulta => consultar_acao_banco(caminho, banco).await,
         TipoRota::Kick => controle::tratar_kick(requisicao, caminho, &trace, banco, canal).await,
         TipoRota::Broadcast => {

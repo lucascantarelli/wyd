@@ -8,8 +8,8 @@ description: Escreve ou corrige um arquivo da série de migrations do wyd-db, co
 ## Quando usar
 
 - A issue é de um arquivo da série (`0001`–`0034`) e a página dele em
-  `planejamento-1.0.0/wyd-db/migrations/` está `aceita`.
-- O DDL já fechado em `planejamento-1.0.0/wyd-db/ddl-confirmado.md` precisa virar arquivo.
+  `planejamento-0.1.0/wyd-db/migrations/` está `aceita`.
+- O DDL já fechado em `planejamento-0.1.0/wyd-db/ddl-confirmado.md` precisa virar arquivo.
 - O runner recusa a série porque falta arquivo ou porque um marcador está fora do lugar.
 
 Não use para inventar DDL novo, mudar constraint para caber dado, nem para seed: seed tem regra
@@ -17,7 +17,7 @@ própria (§4 de `plano-migrations.md`) e o arquivo não nasce sem medição.
 
 ## Pré-requisitos
 
-- `planejamento-1.0.0/wyd-db/plano-migrations.md` §2 (formato), §3 (arquivo por arquivo) e §4 (seeds).
+- `planejamento-0.1.0/wyd-db/plano-migrations.md` §2 (formato), §3 (arquivo por arquivo) e §4 (seeds).
 - `wyd-docs/docs/sistemas/wyd-db/arquitetura/padroes-postgres.md` (o DDL nasce dele);
   `ddl-confirmado.md` §5.x é a fonte literal do bloco.
 - Docker disponível: `make db-up` sobe o serviço `db` (PostgreSQL 17, base `wyd`, em
@@ -40,7 +40,7 @@ própria (§4 de `plano-migrations.md`) e o arquivo não nasce sem medição.
    consolidado no arquivo dono; depois da publicação, correção é arquivo novo.
 6. **Atualize o dicionário** quando tabela ou coluna muda:
    `wyd-docs/docs/sistemas/wyd-db/dicionario-dados/gerado/<tabela>.md` e o censo do dashboard.
-7. **Escreva/atualize a página** `planejamento-1.0.0/wyd-db/migrations/NNNN_slug.md` com as seções
+7. **Escreva/atualize a página** `planejamento-0.1.0/wyd-db/migrations/NNNN_slug.md` com as seções
    obrigatórias (§1 identificação a §10 o que não decide), incluindo a prova de execução.
 8. **Prove na série real**, do zero:
 
@@ -98,4 +98,4 @@ própria (§4 de `plano-migrations.md`) e o arquivo não nasce sem medição.
   arquivo aplica vazio sem erro.
 - **`down` invertendo o `up` na mesma ordem** — `DROP TABLE` antes do `DROP TRIGGER` falha.
 - **Teste novo no root**: teste do crate vai em `crates/wyd-db/tests/` (`sistema/`, `contrato/`,
-  `comum/`, `resources/`); teste de série/CI/script vai em `wyd-ops/tests/unitario/`.
+  `comum/`, `resources/`); teste de série/CI/script vai em `wyd-ops/tests/node/`.

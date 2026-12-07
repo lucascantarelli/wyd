@@ -3,10 +3,12 @@
 > Pergunta: "qual é o formato do manifesto e como o launcher prova que ele veio de quem diz vir?"
 > Público: Arquitetura, desenvolvimento do launcher e operação de release
 > Dono: equipe do `wyd-launcher` (decisão do dono em 2026-11-23)
-> Base: `docs/proposta-decisoes-launcher.md` §4 (`Q-LCH-1`, `Q-LCH-3`); `lacunas.md` `LLCH-01`, `LLCH-03`; `wyd-launcher-1.0.0.md` §3 e §6; contrato `X11` em `wyd-1.0.0.md` §7.3
+> Base: `docs/proposta-decisoes-launcher.md` §4 (`Q-LCH-1`, `Q-LCH-3`); `lacunas.md` `LLCH-01`, `LLCH-03`; `wyd-launcher-0.1.0.md` §3 e §6; contrato `X11` em `wyd-0.1.0.md` §7.3
 > Revisado em: 2026-12-05
 
 **Estado:** aceito (2026-11-23) — aprovado pelo dono em `Q-LCH-1` = A e `Q-LCH-3` = A.
+
+**Implementação:** [#436](https://github.com/lucascantarelli/wyd/issues/436)
 
 ## Contexto
 
@@ -55,7 +57,7 @@ existem o descritor (`docs/specs/manifesto-e-patch.md`), o manifesto medido
 `crates/wyd-launcher/tests/fixtures/`; existem também a canonização (`src/canon.rs`, vetor do RFC em
 `tests/rfc8785.rs`) e a **verificação** da assinatura Ed25519 (`src/signature.rs`, fixture em
 `tests/fixtures/assinatura/`). O JSON Schema está publicado e validado por teste
-(`planejamento-1.0.0/wyd-launcher/docs/specs/manifest.schema.json`, `tests/schema.rs`); o assinador é
+(`planejamento-0.1.0/wyd-launcher/docs/specs/manifest.schema.json`, `tests/schema.rs`); o assinador é
 binário do próprio crate que verifica (`crates/wyd-launcher/src/bin/wyd-manifest-sign.rs`, que reusa a
 canonização — o crate `crates/wyd-ops-signer` foi **removido** em 2026-12-04), chamado pelo job
 `manifesto-assinado` em `.github/workflows/release.yml` com `WYD_LAUNCHER_SIGNING_KEY` e
@@ -68,5 +70,5 @@ antes de qualquer escrita", que depende do passo 6 (aplicar patch), ainda sem c�
 
 - Decisões: `Q-LCH-1` = A e `Q-LCH-3` = A (2026-11-23), em `docs/proposta-decisoes-launcher.md` §4.
 - Lacunas fechadas: `LLCH-01`, `LLCH-03`.
-- Contrato: `X11` em `wyd-1.0.0.md` §7.3; itens 1 e 2 do gate em `wyd-launcher-1.0.0.md` §6.
+- Contrato: `X11` em `wyd-0.1.0.md` §7.3; itens 1 e 2 do gate em `wyd-launcher-0.1.0.md` §6.
 - Registro de publicação: `wyd-db/migrations/0030_portal_content.md:172–203`.

@@ -3,7 +3,7 @@
 > Pergunta: "quais padrões de processo e engenharia o projeto aplica hoje, qual arquivo é dono de cada um e o que ainda está em decisão?"
 > Público: Desenvolvimento, operação, arquitetura, QA e agentes
 > Dono: `wyd-ops` (processo); cada sistema é dono do critério técnico
-> Base: `AGENTS.md` §7 e §9; `planejamento-1.0.0/wyd-ops/docs/github-mapping.md`; `planejamento-1.0.0/wyd-ops/docs/planos/template-de-issue.md`; `.github/pull_request_template.md`; `wyd-docs/docs/sistemas/wyd-ops/devops/index.md`; `wyd-docs/docs/sistemas/wyd-docs/convencoes.md`; `wyd-docs/docs/sistemas/wyd-docs/guia-autor/index.md`; `wyd-docs/docs/sistemas/wyd-docs/revisao.md`
+> Base: `AGENTS.md` §7 e §9; `planejamento-0.1.0/wyd-ops/docs/github-mapping.md`; `planejamento-0.1.0/wyd-ops/docs/planos/template-de-issue.md`; `.github/pull_request_template.md`; `wyd-docs/docs/sistemas/wyd-ops/devops/index.md`; `wyd-docs/docs/sistemas/wyd-docs/convencoes.md`; `wyd-docs/docs/sistemas/wyd-docs/guia-autor/index.md`; `wyd-docs/docs/sistemas/wyd-docs/revisao.md`
 > Revisado em: 2026-12-01
 
 **Estado:** proposto (2026-12-01)
@@ -11,20 +11,20 @@
 Este é o documento único dos padrões de processo. Ele **aponta o dono** de cada regra; não copia
 contagem, limiar, lista de label ou comando de gate. Onde o projeto ainda não decidiu, o item está
 marcado como decisão aberta e ligado ao questionário
-`planejamento-1.0.0/wyd-ops/docs/planos/organizacao-da-documentacao.md`.
+`planejamento-0.1.0/wyd-ops/docs/planos/organizacao-da-documentacao.md`.
 
 ## 1. Como ler
 
 | Padrão | Fonte que aplica hoje | Observação |
 |---|---|---|
-| forma da issue/fatia, DoD, skills e evidência | `planejamento-1.0.0/wyd-ops/docs/planos/template-de-issue.md` | dono da lista fechada de skills |
-| título, labels, branch, PR e milestone | `planejamento-1.0.0/wyd-ops/docs/github-mapping.md` | convenção de nomes e transição de estado |
+| forma da issue/fatia, DoD, skills e evidência | `planejamento-0.1.0/wyd-ops/docs/planos/template-de-issue.md` | dono da lista fechada de skills |
+| título, labels, branch, PR e milestone | `planejamento-0.1.0/wyd-ops/docs/github-mapping.md` | convenção de nomes e transição de estado |
 | corpo e checklist do PR/MR | `.github/pull_request_template.md` | um PR por issue |
 | versionamento e release | `wyd-docs/docs/sistemas/wyd-ops/devops/index.md` §13 | SemVer e tag |
-| testes | `planejamento-1.0.0/wyd-ops/docs/planos/estrategia-de-testes.md` | cada sistema tem seu plano |
+| testes | `planejamento-0.1.0/wyd-ops/docs/planos/estrategia-de-testes.md` | cada sistema tem seu plano |
 | documentação | `wyd-docs/docs/sistemas/wyd-docs/convencoes.md`, `guia-autor/index.md` e `revisao.md` | forma, processo e veredito |
 | observabilidade | `wyd-docs/docs/sistemas/wyd-ops/devops/index.md` | F4 ainda pendente |
-| vínculo skill → issue | `planejamento-1.0.0/wyd-ops/docs/planos/verificacao-de-skills-e-integracoes.md` §2.2 | 14 issues de revisão |
+| vínculo skill → issue | `planejamento-0.1.0/wyd-ops/docs/planos/verificacao-de-skills-e-integracoes.md` §2.2 | 14 issues de revisão |
 
 ## 2. Issue
 
@@ -44,7 +44,7 @@ Regras que valem para qualquer issue:
 
 ## 3. Branch
 
-Fonte: `planejamento-1.0.0/wyd-ops/docs/github-mapping.md` §3.
+Fonte: `planejamento-0.1.0/wyd-ops/docs/github-mapping.md` §3.
 
 | Tipo | Formato |
 |---|---|
@@ -97,7 +97,7 @@ Fonte: `github-mapping.md` §5; milestones reais consultados em 2026-12-01.
 
 ## 7. Épico e subtarefa
 
-Fonte: `planejamento-1.0.0/wyd-ops/docs/github-mapping.md` §5; `.github/ISSUE_TEMPLATE/planejamento.yml`
+Fonte: `planejamento-0.1.0/wyd-ops/docs/github-mapping.md` §5; `.github/ISSUE_TEMPLATE/planejamento.yml`
 e `tarefa.yml`. Decidido pelo dono em 2026-12-01 (`Q-PROC-1` = A).
 
 - O épico entra pelo formulário de planejamento (`planejamento.yml`); não há quinto formulário.
@@ -111,7 +111,7 @@ e `tarefa.yml`. Decidido pelo dono em 2026-12-01 (`Q-PROC-1` = A).
 
 Fonte: `wyd-docs/docs/sistemas/wyd-ops/devops/index.md` §13.
 
-- SemVer: `vX.Y.Z` para release e `vX.Y.Z-rc.N` para candidato; `0.y.z` até `1.0.0`.
+- SemVer: `vX.Y.Z` para release e `vX.Y.Z-rc.N` para candidato; `0.y.z` até `0.1.0`.
 - A tag é anotada, nasce em `main` e é a fonte da versão; não há `VERSION` nem workspace.
 - `release.yml` valida a tag, gera notas com `gh release create --generate-notes`, assina o manifesto
   e fecha o milestone da versão; `-rc.N` não fecha marco.
@@ -120,7 +120,7 @@ Fonte: `wyd-docs/docs/sistemas/wyd-ops/devops/index.md` §13.
 
 ## 9. Testes
 
-Fonte: `planejamento-1.0.0/wyd-ops/docs/planos/estrategia-de-testes.md`; cada sistema tem
+Fonte: `planejamento-0.1.0/wyd-ops/docs/planos/estrategia-de-testes.md`; cada sistema tem
 `plano-de-testes.md` como dono dos alvos, do dado, do isolamento e do comando.
 
 - Pirâmide e níveis, cobertura, E2E e anti-padrões são do plano transversal; não se copia o limiar
@@ -143,7 +143,7 @@ Fonte: `wyd-docs/docs/sistemas/wyd-docs/convencoes.md` (forma), `guia-autor/inde
 ## 11. Observabilidade
 
 Fonte: `wyd-docs/docs/sistemas/wyd-ops/devops/index.md`; requisitos em
-`planejamento-1.0.0/wyd-ops/docs/specs/requisitos.md`. Decidido pelo dono em 2026-12-01
+`planejamento-0.1.0/wyd-ops/docs/specs/requisitos.md`. Decidido pelo dono em 2026-12-01
 (`Q-PROC-2` = A): baseline transversal mínimo, com o detalhe técnico no F4 e no plano de cada sistema.
 
 | Elemento | O que a página comum exige | Onde fica o detalhe |
@@ -152,7 +152,7 @@ Fonte: `wyd-docs/docs/sistemas/wyd-ops/devops/index.md`; requisitos em
 | métrica | série com nome e unidade estáveis, exposta pelo serviço | `LAC-POR-06` e F4 |
 | trace | identificador que liga entrada, efeito e saída | plano do sistema |
 | alerta | todo alerta declara dono e ação | F4 de `wyd-ops` |
-| dono | cada serviço nomeia quem responde pelo sinal | `planejamento-1.0.0/wyd-ops/docs/specs/requisitos.md` |
+| dono | cada serviço nomeia quem responde pelo sinal | `planejamento-0.1.0/wyd-ops/docs/specs/requisitos.md` |
 
 - O CI já tem sinal de duração/falha e notificação; o contrato completo por serviço é do F4.
 - Esta página não fixa limiar, janela nem ferramenta; o padrão técnico continua com o dono do sistema.
@@ -163,7 +163,7 @@ Fonte: `wyd-docs/docs/sistemas/wyd-ops/devops/index.md`; requisitos em
 A revisão foi consolidada em quatro donos em 2026-12-01 (`Q-SKILL-3`): `revisar-codigo`,
 `revisar-documentacao`, `revisar-infra` e `revisar-entrega`. As issues de rastreabilidade criadas em
 2026-12-01 e o destino de cada uma depois da consolidação são de
-`planejamento-1.0.0/wyd-ops/docs/planos/verificacao-de-skills-e-integracoes.md` §2.2; esta página não
+`planejamento-0.1.0/wyd-ops/docs/planos/verificacao-de-skills-e-integracoes.md` §2.2; esta página não
 duplica os links das issues.
 
 Cada issue aponta para:
@@ -181,5 +181,5 @@ Cada issue aponta para:
 | `Q-PROC-3` | issue de processo entra em `M4` ou fica sem milestone? | **A, 2026-12-01:** mantém `M4 — 1.0.0` | §6 |
 
 Nenhuma decisão de processo desta página está aberta. Pergunta nova continua no questionário
-`planejamento-1.0.0/wyd-ops/docs/planos/organizacao-da-documentacao.md` §3, que guarda as opções e o
+`planejamento-0.1.0/wyd-ops/docs/planos/organizacao-da-documentacao.md` §3, que guarda as opções e o
 registro da escolha.

@@ -28,10 +28,10 @@ description: Implementa robô de carga do WYD contra ambiente de teste, com cont
 
 | Recurso | Caminho | Papel |
 |---|---|---|
-| Dashboard | `planejamento-1.0.0/wyd-bots/wyd-bots-1.0.0.md` | estado, carga e checklist do sistema |
+| Dashboard | `planejamento-0.1.0/wyd-bots/wyd-bots-0.1.0.md` | estado, carga e checklist do sistema |
 | Páginas | `wyd-docs/docs/sistemas/wyd-bots/` | contrato, cenários e requisitos |
-| Issues | `planejamento-1.0.0/wyd-bots/docs/roadmap/` | fatia, DoD e dependência |
-| Lacunas | `planejamento-1.0.0/wyd-bots/lacunas.md` §1 | o que bloqueia a execução |
+| Issues | `planejamento-0.1.0/wyd-bots/docs/roadmap/` | fatia, DoD e dependência |
+| Lacunas | `planejamento-0.1.0/wyd-bots/lacunas.md` §1 | o que bloqueia a execução |
 | Código | `crates/wyd-bots/` | crate dos robôs de carga |
 | Teste | unidade no módulo; `crates/wyd-bots/tests/` quando a página abrir a pasta | prova |
 | Gate | `make gate-fast` no ciclo; `make gate` no fechamento | verificação |

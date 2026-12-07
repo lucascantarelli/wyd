@@ -18,8 +18,8 @@ conferidas=0
 propria='^ghcr\.io/[A-Za-z0-9_.-]+/wyd-docs(:|$)|^wyd/[a-z0-9-]+(:|$)'
 
 resolver() {
-  local repo_tag="$1" tentativa digest
-  for tentativa in 1 2 3; do
+  local repo_tag="$1" digest
+  for _ in 1 2 3; do
     digest=$(docker buildx imagetools inspect "$repo_tag" 2>/dev/null | awk '/^Digest:/{print $2; exit}')
     if [ -n "$digest" ]; then
       printf '%s\n' "$digest"

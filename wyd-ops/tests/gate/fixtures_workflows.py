@@ -40,7 +40,7 @@ jobs:
 WORKFLOWS_OK = {
     ".github/workflows/ci.yml": WORKFLOWS_CI,
     ".github/workflows/pages.yml": WORKFLOWS_PAGINAS,
-    "planejamento-1.0.0/wyd-teste/pagina.md": """# Página
+    "planejamento-0.1.0/wyd-teste/pagina.md": """# Página
 
 O workflow `.github/workflows/ci.yml` roda o job `gate-code` e o check `gate-docs`.
 
@@ -51,7 +51,7 @@ O workflow `pages.yml` publica o site.
 
 WORKFLOWS_ARQUIVO_INEXISTENTE = {
     ".github/workflows/ci.yml": WORKFLOWS_CI,
-    "planejamento-1.0.0/wyd-teste/pagina.md": """# Página
+    "planejamento-0.1.0/wyd-teste/pagina.md": """# Página
 
 O workflow `.github/workflows/security.yml` roda o audit.
 """,
@@ -60,7 +60,7 @@ O workflow `.github/workflows/security.yml` roda o audit.
 
 WORKFLOWS_NOME_INEXISTENTE = {
     ".github/workflows/ci.yml": WORKFLOWS_CI,
-    "planejamento-1.0.0/wyd-teste/pagina.md": """# Página
+    "planejamento-0.1.0/wyd-teste/pagina.md": """# Página
 
 O workflow `code.yml` concentrava fmt, clippy e teste.
 """,
@@ -69,7 +69,7 @@ O workflow `code.yml` concentrava fmt, clippy e teste.
 
 WORKFLOWS_NOME_SEM_CONTEXTO = {
     ".github/workflows/ci.yml": WORKFLOWS_CI,
-    "planejamento-1.0.0/wyd-teste/pagina.md": """# Página
+    "planejamento-0.1.0/wyd-teste/pagina.md": """# Página
 
 A cobertura sai do `ci.yml` e o `fmt` também roda no `ci.yml`.
 """,
@@ -78,7 +78,7 @@ A cobertura sai do `ci.yml` e o `fmt` também roda no `ci.yml`.
 
 WORKFLOWS_REMOVIDO_SEM_CONTEXTO = {
     ".github/workflows/ci.yml": WORKFLOWS_CI,
-    "planejamento-1.0.0/wyd-teste/pagina.md": """# Página
+    "planejamento-0.1.0/wyd-teste/pagina.md": """# Página
 
 O antigo `code.yml` usava `rustup component add`.
 """,
@@ -87,7 +87,7 @@ O antigo `code.yml` usava `rustup component add`.
 
 WORKFLOWS_HISTORICO = {
     ".github/workflows/ci.yml": WORKFLOWS_CI,
-    "planejamento-1.0.0/wyd-teste/pagina.md": """# Página
+    "planejamento-0.1.0/wyd-teste/pagina.md": """# Página
 
 ## 2. Decisão (2026-11-26)
 
@@ -98,7 +98,7 @@ O workflow `security.yml` foi removido na centralização.
 
 WORKFLOWS_SECAO_DATADA = {
     ".github/workflows/ci.yml": WORKFLOWS_CI,
-    "planejamento-1.0.0/wyd-teste/pagina.md": """# Página
+    "planejamento-0.1.0/wyd-teste/pagina.md": """# Página
 
 ## 2. Decisão (2026-11-26)
 
@@ -109,7 +109,7 @@ O workflow `security.yml` roda o audit.
 
 WORKFLOWS_JOB_INEXISTENTE = {
     ".github/workflows/ci.yml": WORKFLOWS_CI,
-    "planejamento-1.0.0/wyd-teste/pagina.md": """# Página
+    "planejamento-0.1.0/wyd-teste/pagina.md": """# Página
 
 O job `gate-imagens` publica a imagem do site.
 """,
@@ -120,7 +120,7 @@ WORKFLOWS_FORA_DE_ESCOPO = {
     ".github/workflows/ci.yml": WORKFLOWS_CI,
     ".github/dependabot.yml": "version: 2\n",
     "docker-compose.yml": "services: {}\n",
-    "planejamento-1.0.0/wyd-teste/pagina.md": """# Página
+    "planejamento-0.1.0/wyd-teste/pagina.md": """# Página
 
 O site não tem `mkdocs.yml` nem `.pre-commit-config.yaml`.
 
@@ -184,7 +184,7 @@ WORKFLOWS_TOOLCHAIN_IGUAL = {
     ".github/actions/setup-rust/action.yml": SETUP_RUST_IGUAL,
     ".github/actions/testes-rust/action.yml": TESTES_RUST_IGUAL,
     "rust-toolchain.toml": TOOLCHAIN_CANAL,
-    "planejamento-1.0.0/wyd-teste/pagina.md": "# Página\n\nSem citação de workflow.\n",
+    "planejamento-0.1.0/wyd-teste/pagina.md": "# Página\n\nSem citação de workflow.\n",
 }
 
 
@@ -193,5 +193,5 @@ WORKFLOWS_TOOLCHAIN_DIVERGENTE = {
     ".github/actions/setup-rust/action.yml": SETUP_RUST_DIVERGENTE,
     ".github/actions/testes-rust/action.yml": TESTES_RUST_IGUAL,
     "rust-toolchain.toml": TOOLCHAIN_CANAL,
-    "planejamento-1.0.0/wyd-teste/pagina.md": "# Página\n\nSem citação de workflow.\n",
+    "planejamento-0.1.0/wyd-teste/pagina.md": "# Página\n\nSem citação de workflow.\n",
 }

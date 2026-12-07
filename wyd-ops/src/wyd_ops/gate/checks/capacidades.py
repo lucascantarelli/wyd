@@ -1,12 +1,12 @@
 #!/usr/bin/env python3
 r"""Gate de capacidades: confere toda citação de censo contra `capacidades.md` §7.
 
-O dono do número é `planejamento-1.0.0/wyd-db/tests/specs/capacidades.md` §7. De lá saem duas
+O dono do número é `planejamento-0.1.0/wyd-db/specs/regras/capacidades.md` §7. De lá saem duas
 medidas: **capacidades na matriz** (o `N` da citação) e **cobertas por teste executado** (o `X`
 esperado quando a citação fala de cobertura). A citação de "sem execução" espera o complemento
 `N - cobertas`, que não é um número independente: é a mesma medida lida do outro lado.
 
-Regra das citações: todo `X de N` em `planejamento-1.0.0/**/*.md` é comparado com a medida, e o
+Regra das citações: todo `X de N` em `planejamento-0.1.0/**/*.md` é comparado com a medida, e o
 mesmo censo confere as formas que não usam `de N`:
 
 - `N capacidades sem execução` (ou `sem teste`, `ainda não têm teste`) → `N - cobertas`;
@@ -28,7 +28,7 @@ Ficam fora da reprovação, e são impressos como `histórico/planejado`:
   porque ali o número é destino, não medição.
 
 Falha (exit 1) quando a citação atual diverge; erro de leitura do dono reprova o check em vez de
-inventar medida. Vive em `wyd-docs/` porque `planejamento-1.0.0/` é documentação e não aceita
+inventar medida. Vive em `wyd-docs/` porque `planejamento-0.1.0/` é documentação e não aceita
 executável (AGENTS §5.6).
 
 Uso:
@@ -45,8 +45,8 @@ from ..model import CheckResult
 from ..workspace import Workspace
 from . import _texto
 
-OWNER = "planejamento-1.0.0/wyd-db/tests/specs/capacidades.md"
-INDEX = "planejamento-1.0.0/wyd-db/tests/index.md"
+OWNER = "planejamento-0.1.0/wyd-db/specs/regras/capacidades.md"
+INDEX = "planejamento-0.1.0/wyd-db/specs/index.md"
 CARGO = "crates/wyd-db/Cargo.toml"
 TESTES = "crates/wyd-db/tests"
 SECAO = "## 7."

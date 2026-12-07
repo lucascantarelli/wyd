@@ -667,7 +667,7 @@ fn shutdown_nao_fecha_fila_antes_da_gravacao() {
 /// Cenário do alvo `sistema_pg` §5: fixture com volume declarado (1 conta, 1 personagem e as
 /// quatro linhas 1:1), 20 leituras de aquecimento e 200 medidas por `repo::characters::load` no
 /// pool real. A prova é a medição completar e o número sair datado; o cenário não afirma teto e não
-/// troca p95 por média (`tests/alvos/sistema-pg.md` §5).
+/// troca p95 por média (`specs/alvos/sistema-pg.md` §5).
 #[test]
 fn cap38_p95_da_leitura_de_personagem() {
     run(async {

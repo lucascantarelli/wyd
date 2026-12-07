@@ -40,7 +40,7 @@ from ..model import CheckResult
 from ..workspace import Workspace
 
 PASTA_SKILLS = ".agents/skills"
-AUDITORIA = "planejamento-1.0.0/wyd-ops/docs/planos/reorganizacao-de-skills.md"
+AUDITORIA = "planejamento-0.1.0/wyd-ops/docs/planos/reorganizacao-de-skills.md"
 SECAO_LACUNAS = "### 7.6"
 MARCADOR = re.compile(r"<!--\s*prova-por-item:\s*([a-z0-9-]+)\s*-->")
 CABECALHO = re.compile(r"^\|\s*Critério\s*\|\s*Norma dona\s*\|\s*Prova\s*\|$", re.IGNORECASE)

@@ -5,7 +5,7 @@ O defeito que esta regra impede é o de instrução quebrada: página manda roda
 segue a documentação. O gate conferia link, âncora e contagem, mas não o nome do alvo.
 
 **Só o comando de teste reprova.** Três formas de citação são lidas em
-`planejamento-1.0.0/wyd-db/**/*.md`, e apenas a primeira é asserção dura:
+`planejamento-0.1.0/wyd-db/**/*.md`, e apenas a primeira é asserção dura:
 
 1. **comando** — uma invocação `cargo test` com `--test <nome>`, em qualquer das grafias que
    apontam o crate: sem seletor, com `-p wyd-db` ou com
@@ -38,7 +38,7 @@ Fica fora do escopo, sem reprovar: `--manifest-path` de outro crate ou com trech
 `-p <outro crate>`. `--test <alvo>` com o nome entre sinais de maior e menor é exemplo genérico, não
 citação: fica fora.
 
-Vive em `wyd-docs/` porque `planejamento-1.0.0/` é documentação e não aceita executável (AGENTS §5.6).
+Vive em `wyd-docs/` porque `planejamento-0.1.0/` é documentação e não aceita executável (AGENTS §5.6).
 
 Uso:
     uv run --project wyd-ops wyd-ops gate check alvos --root .
@@ -55,7 +55,7 @@ from ..workspace import Workspace
 
 CARGO = "crates/wyd-db/Cargo.toml"
 CRATE = "wyd-db"
-BASE = "planejamento-1.0.0/wyd-db"
+BASE = "planejamento-0.1.0/wyd-db"
 DOCS = docs_sistema("wyd-db")
 GUIA = f"{DOCS}/guia-teste/index.md"
 

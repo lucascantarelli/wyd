@@ -1,7 +1,7 @@
 # `wyd-server`: composição do canal, health, controle, ECAP e peer de captura A1.
 # O binário principal é um composition root com as sondas `/health` e `/ready`; o
 # ECAP existe (`wyd-capture-endpoint`) e o peer local da opção A existe como harness
-# (`wyd-peer-a1`). Fronteira e critérios em `planejamento-1.0.0/wyd-server/`.
+# (`wyd-peer-a1`). Fronteira e critérios em `planejamento-0.1.0/wyd-server/`.
 [package]
 name = "wyd-server"
 version.workspace = true
@@ -24,11 +24,18 @@ path = "src/bin/peer-a1.rs"
 [dependencies]
 wyd-net = { path = "../wyd-net" }
 wyd-protocol = { path = "../wyd-protocol" }
+# O dreno de `ops.delivery_queue` reutiliza o repositório do `wyd-db`; nenhum SQL novo aqui.
+wyd-db = { path = "../wyd-db" }
 # Senha do jogo só com hash resistente (`argon2id`), igual ao banco (`game.account`).
 argon2.workspace = true
 # `getrandom` habilita `OsRng` para o sal do hash gerado por `--hash-senha`.
 password-hash.workspace = true
+sqlx.workspace = true
 tokio = { workspace = true, features = ["rt-multi-thread", "macros", "net", "io-util", "sync", "time", "signal"] }
+
+[features]
+# Liga o alvo de integração do dreno contra PostgreSQL 17 já migrado.
+pg = []
 
 [lints.rust]
 unsafe_code = "forbid"

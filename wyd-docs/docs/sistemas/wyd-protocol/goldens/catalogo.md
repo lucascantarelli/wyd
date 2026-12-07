@@ -3,14 +3,14 @@
 > Pergunta: "que prova de fio existe hoje, quantos goldens são e o que cada um prova?"
 > Público: QA, pesquisa do cliente, desenvolvimento do `wyd-protocol`
 > Dono: equipe do `wyd-protocol`
-> Base: `wyd-protocol-1.0.0.md` §6.7 e §7; `docs/goldens/como-capturar.md` §7; `lacunas.md` `LPRT-03`/`LPRT-06`; contrato `X7` em `wyd-1.0.0.md`
+> Base: `wyd-protocol-0.1.0.md` §6.7 e §7; `docs/goldens/como-capturar.md` §7; `lacunas.md` `LPRT-03`/`LPRT-06`; contrato `X7` em `wyd-0.1.0.md`
 > Revisado em: 2026-12-04
 
 **Estado:** proposto (2026-11-25); catálogo **vazio por medição em 2026-12-04**: não existe golden de captura aceito. O crate e a suíte existem (`tests/golden/pacotes.rs` tem 10 testes **sintéticos**), mas nenhum byte de cliente foi aceito neste catálogo. Este é o **dono único** do total e da cobertura por família; nenhuma outra página repete o número.
 
 ## 1. Regra do total
 
-O total é a contagem de linhas da tabela de §3, e só isso: um golden entra aqui quando a captura foi aceita e o ID `G-<familia>-<nn>` foi alocado (`wyd-protocol-1.0.0.md` §7). Captura em andamento **não** conta; ficha sem aceite fica em `lacunas.md`, não nesta tabela.
+O total é a contagem de linhas da tabela de §3, e só isso: um golden entra aqui quando a captura foi aceita e o ID `G-<familia>-<nn>` foi alocado (`wyd-protocol-0.1.0.md` §7). Captura em andamento **não** conta; ficha sem aceite fica em `lacunas.md`, não nesta tabela.
 
 | Grandeza | Valor (2026-11-25) | Como foi medido |
 |---|---:|---|
@@ -21,7 +21,7 @@ O total é a contagem de linhas da tabela de §3, e só isso: um golden entra aq
 
 ## 2. Cobertura por família
 
-As cinco famílias são as do plano (`wyd-protocol-1.0.0.md` §3). Nenhuma tem prova hoje; a coluna "o que falta" nomeia a lacuna que destrava o primeiro golden de cada uma, e não promete data.
+As cinco famílias são as do plano (`wyd-protocol-0.1.0.md` §3). Nenhuma tem prova hoje; a coluna "o que falta" nomeia a lacuna que destrava o primeiro golden de cada uma, e não promete data.
 
 | Família | Provas | O que falta | Lacuna |
 |---|---:|---|---|
@@ -43,7 +43,7 @@ O ID `G-<familia>-<nn>` nasce na aceitação, não na captura: é o catálogo qu
 
 - **Não é o procedimento de captura:** como produzir um golden é de [`como-capturar.md`](como-capturar.md).
 - **Não é a lista de lacunas:** o estado de cada prova pendente é de `lacunas.md` §2; aqui só entra o que já foi aceito.
-- **Não é dono de opcode nem de offset:** o total de `Type` é de `tabela-de-opcodes.md` e os offsets do `HEADER` são de `header.md` — as duas páginas ainda **não existem** (`wyd-protocol-1.0.0.md` §4 é teto declarado).
+- **Não é dono de opcode nem de offset:** o total de `Type` é de `tabela-de-opcodes.md` e os offsets do `HEADER` são de `header.md` — as duas páginas ainda **não existem** (`wyd-protocol-0.1.0.md` §4 é teto declarado).
 - **Não guarda bytes:** o frame anonimizado e a ficha resumida vão para `tests/golden/` quando houver captura aceita; o bruto fica em acesso restrito, fora do repositório (D5).
 
 ## 5. Como um golden entra
@@ -67,7 +67,7 @@ Nenhuma linha desta página afirma byte, opcode ou offset: enquanto a tabela de 
 
 ## Referências
 
-- Plano e teto de páginas: `wyd-protocol-1.0.0.md` §4, §6.7 e §7.
+- Plano e teto de páginas: `wyd-protocol-0.1.0.md` §4, §6.7 e §7.
 - Procedimento de captura: [`como-capturar.md`](como-capturar.md) §7.
 - Lacunas: `lacunas.md` §2 (`LPRT-03`–`LPRT-06`).
 - Decisão de build-alvo: `Q-PRT-1` = A (cliente 7662), em `docs/proposta-decisoes-protocol.md`.

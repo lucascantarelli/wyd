@@ -6,7 +6,7 @@
 
 **Estado:** aceito (2026-11-20); parcialmente implementado em 2026-12-04 (`V`, PR #336)
 
-O portal legado já operava um conjunto de telas de monitoramento e o planejamento da `1.0.0` **não pode
+O portal legado já operava um conjunto de telas de monitoramento e o planejamento da `0.1.0` **não pode
 entregar menos**: cada tela, número e ação do legado tem rota, fonte e degradação declaradas aqui. O que
 muda é a fronteira — o BFF do portal consulta as fontes por HTTP, e **nenhuma série de métrica, log ou
 evento de launcher vira tabela** (`LAC-POR-06`, reconfirmada em 2026-11-20).
@@ -45,7 +45,7 @@ aplicado, como manda `RF-POR-010`.
 
 `V` (medido em 2026-11-20): as consultas e os nomes de métrica acima são os do portal legado, em
 `deprecated/wyd-portal/src/server/monitoring.ts`, `loki.ts` e `grafana.ts`, e batem com o contrato de
-`deprecated/docs/arquitetura/adr/0018-telemetria-tracing.md`. `P`: na `1.0.0` eles são reimplementados
+`deprecated/docs/arquitetura/adr/0018-telemetria-tracing.md`. `P`: na `0.1.0` eles são reimplementados
 no BFF novo, sem copiar código.
 
 ## 3. Telemetria do launcher (pública, anônima)
@@ -104,9 +104,9 @@ retenção definitiva é contrato do `wyd-ops`.
 
 ## 7. Paridade com o legado
 
-Toda função do legado tem destino na `1.0.0`; nada foi descartado por conveniência.
+Toda função do legado tem destino na `0.1.0`; nada foi descartado por conveniência.
 
-| Função do legado (`V`, 2026-11-20) | Na `1.0.0` |
+| Função do legado (`V`, 2026-11-20) | Na `0.1.0` |
 |---|---|
 | Resumo com estado das quatro fontes e motor por canal | rota 38 |
 | Detalhe por canal com handshakes, sessões, RSS e orçamento | rota 39 |
@@ -117,7 +117,7 @@ Toda função do legado tem destino na `1.0.0`; nada foi descartado por conveni�
 | Telemetria anônima do launcher por versão e operação | rotas 43 e `POST /api/launcher/telemetria` |
 | Serviços do resumo do painel (`/painel`) | rotas 38 e 43; o NOC (23) mantém os cartões |
 
-**O que a `1.0.0` acrescenta** (`P`): janela de série por cartão (`query_range`), cartão de pacotes
+**O que a `0.1.0` acrescenta** (`P`): janela de série por cartão (`query_range`), cartão de pacotes
 recusados por motivo, estado “não medido” explícito em cada fonte e o mesmo `trace_id` ligando a ação do
 staff ao log do `wyd-admin`.
 

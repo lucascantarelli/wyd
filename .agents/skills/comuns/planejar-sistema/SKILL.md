@@ -1,13 +1,13 @@
 ---
 name: planejar-sistema
-description: Abre o planejamento de um sistema do WYD que ainda está vazio, definindo fronteira, contrato com outros sistemas, requisitos, arquitetura, plano de teste e roadmap antes de qualquer código. Use quando a pasta em `planejamento-1.0.0/` só tiver `.gitkeep`, quando o time pedir para iniciar um sistema novo ou quando for preciso decidir o que cada sistema consome e fornece.
+description: Abre o planejamento de um sistema do WYD que ainda está vazio, definindo fronteira, contrato com outros sistemas, requisitos, arquitetura, plano de teste e roadmap antes de qualquer código. Use quando a pasta em `planejamento-0.1.0/` só tiver `.gitkeep`, quando o time pedir para iniciar um sistema novo ou quando for preciso decidir o que cada sistema consome e fornece.
 ---
 
 # Planejar sistema
 
 ## Quando usar
 
-- O sistema tem pasta em `planejamento-1.0.0/` mas nenhum documento.
+- O sistema tem pasta em `planejamento-0.1.0/` mas nenhum documento.
 - O time pediu para iniciar `wyd-protocol`, `wyd-core`, `wyd-launcher` etc.
 - É preciso definir o contrato entre dois sistemas antes de planejar o interior deles.
 
@@ -20,7 +20,7 @@ pedido vago que precisa de RF/RN numerado, `levantar-requisito`; para várias is
 - `AGENTS.md` lido, em especial §5 e §6.
 - Escopo e dono aprovados pelo time. Sem “sim”, o máximo que se produz é **proposta**.
 - Sistema consumidor e fornecedor identificados. Se não estiver claro, pare aqui.
-- Molde de referência: `planejamento-1.0.0/wyd-db/` (estrutura, não conteúdo).
+- Molde de referência: `planejamento-0.1.0/wyd-db/` (estrutura, não conteúdo).
 
 ## Passos
 
@@ -77,34 +77,35 @@ Os prefixos de requisito e a numeração são convenção do sistema dono, regis
 
 Defina alvos, o que cada um prova, dado necessário, isolamento e comando. A pirâmide, o limiar de
 cobertura, o alvo E2E por sistema e os anti-padrões proibidos têm dono em
-`planejamento-1.0.0/wyd-ops/docs/planos/estrategia-de-testes.md` §2, §6 e §8; esta skill cita, não
+`planejamento-0.1.0/wyd-ops/docs/planos/estrategia-de-testes.md` §2, §6 e §8; esta skill cita, não
 recria o critério.
 
 ### 7. Fatiar o roadmap
 
 Uma página por issue, com os campos e o critério de aceite do molde do projeto: modelo de página em
-`planejamento-1.0.0/wyd-db/docs/roadmap/` e campos obrigatórios em `.github/ISSUE_TEMPLATE/` (dono do
+`planejamento-0.1.0/wyd-db/docs/roadmap/` e campos obrigatórios em `.github/ISSUE_TEMPLATE/` (dono do
 padrão). Issue sem DoD verificável — comando ou arquivo — não entra.
 
 ### 8. Fechar o dashboard
 
-`<sistema>-1.0.0.md` mede, não narra: quantas páginas por pasta, quantas escritas, quantos requisitos,
+`<sistema>-0.1.0.md` mede, não narra: quantas páginas por pasta, quantas escritas, quantos requisitos,
 quantas issues, qual gate. Número com fonte e data.
 
 ## Como verificar
 
 ```bash
 # toda página tem cabeçalho
-grep -rL '^> Pergunta:' planejamento-1.0.0/<sistema>/docs --include='*.md'
+grep -rL '^> Pergunta:' planejamento-0.1.0/<sistema>/docs --include='*.md'
 
 # não há código dentro do planejamento
-find planejamento-1.0.0/<sistema> -type f \( -name '*.rs' -o -name '*.sql' -o -name '*.ts' \)
+find planejamento-0.1.0/<sistema> -type f \( -name '*.rs' -o -name '*.sql' -o -name '*.ts' \)
 
 # não há ADR sem decisão
-ls planejamento-1.0.0/<sistema>/docs/arquitetura/adr/ 2>/dev/null
+ls planejamento-0.1.0/<sistema>/docs/arquitetura/adr/ 2>/dev/null
 ```
 
-Depois, se o sistema publica no MkDocs, `mkdocs build --strict` sem link quebrado.
+Depois, se o sistema publica no site, `uv run --project wyd-ops wyd-ops docs build` sem link quebrado
+(o Zensical roda com `strict`).
 
 ## Quando parar e perguntar
 

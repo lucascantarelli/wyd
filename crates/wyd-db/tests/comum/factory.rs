@@ -1,6 +1,6 @@
 //! Factories por agregado e limpeza por chave (`WYDDB-033`).
 //!
-//! A regra é de `planejamento-1.0.0/wyd-db/tests/fixtures-e-factories.md`: o teste pede o agregado e
+//! A regra é de `planejamento-0.1.0/wyd-db/specs/fixtures-e-factories.md`: o teste pede o agregado e
 //! recebe o **id**, nunca escreve `1`, `42` ou `7662`. Cada factory cria o agregado inteiro — a conta
 //! nasce com carteira, o personagem nasce com a versão de conteúdo que ele precisa — e registra a
 //! limpeza no [`Limpeza`] que o cenário declarou.

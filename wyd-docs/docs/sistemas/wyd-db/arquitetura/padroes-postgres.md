@@ -9,7 +9,7 @@
 Três níveis de afirmação convivem aqui, e cada um se reconhece:
 
 - **`P`** — tudo o que a página diz sobre o schema, a série ou o crate: nenhuma tabela existe, nenhum
-  índice foi criado e o `crates/wyd-db/migrations/` da `1.0.0` ainda não foi escrito.
+  índice foi criado e o `crates/wyd-db/migrations/` da `0.1.0` ainda não foi escrito.
 - **`H`** — ausência de decisão, dita e localizada com o ID que a reabre; não é uma escolha diferente.
 - **sem marca** — comportamento do PostgreSQL em si: constraint não tem `WHERE`, o índice não cobre o
   lado filho da FK, remover valor de `ENUM` exige recriar o tipo. É plataforma, não planejamento, e as

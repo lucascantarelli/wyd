@@ -65,13 +65,13 @@ skill própria, e esta as chama em vez de repetir o conteúdo delas.
 | Critério | Norma dona | Prova |
 |---|---|---|
 | nome e pasta do arquivo | `wyd-docs/docs/sistemas/wyd-ops/estrutura-de-pastas-e-modulos.md` §2.4 | `make layout` |
-| nada executável em `planejamento-1.0.0/` | `AGENTS.md` §5 | `make layout` |
+| nada executável em `planejamento-0.1.0/` | `AGENTS.md` §5 | `make layout` |
 | página com cabeçalho e estado | `wyd-docs/docs/sistemas/wyd-db/convencoes.md` §Cabeçalho de página | `make gate` |
-| título e corpo da issue | `planejamento-1.0.0/wyd-ops/docs/github-mapping.md` §1 | `gh issue view` |
-| título e corpo do PR | `planejamento-1.0.0/wyd-ops/docs/github-mapping.md` §4 | `.github/pull_request_template.md` |
-| branch | `planejamento-1.0.0/wyd-ops/docs/github-mapping.md` §3 | `git branch --show-current` |
+| título e corpo da issue | `planejamento-0.1.0/wyd-ops/docs/github-mapping.md` §1 | `gh issue view` |
+| título e corpo do PR | `planejamento-0.1.0/wyd-ops/docs/github-mapping.md` §4 | `.github/pull_request_template.md` |
+| branch | `planejamento-0.1.0/wyd-ops/docs/github-mapping.md` §3 | `git branch --show-current` |
 | commit | `.agents/skills/comuns/executar-issue/SKILL.md` §Passos | `git log --oneline develop..HEAD` e `LAC-SKILL-02` |
-| label e milestone | `planejamento-1.0.0/wyd-ops/docs/github-mapping.md` §2 | `gh issue view` |
+| label e milestone | `planejamento-0.1.0/wyd-ops/docs/github-mapping.md` §2 | `gh issue view` |
 | o gate concorda | `wyd-docs/docs/sistemas/wyd-ops/devops/index.md` §2 | `make gate-fast` |
 
 Convenção sem norma escrita é observação, não bloqueio. Onde a norma e o gate divergem, o achado é a
@@ -83,13 +83,13 @@ divergência: conserte a causa, não o gate.
 <!-- prova-por-item: requisitos -->
 | Critério | Norma dona | Prova |
 |---|---|---|
-| requisito existe | `planejamento-1.0.0/wyd-ops/docs/planos/template-de-issue.md` §2 | `gh issue view` |
-| comportamento observável | `planejamento-1.0.0/wyd-ops/docs/planos/template-de-issue.md` §2 | `gh issue view` |
-| rastreabilidade | `planejamento-1.0.0/wyd-ops/docs/planos/template-de-issue.md` §2 | `planejamento-1.0.0/wyd-db/docs/specs/rastreabilidade.md` |
-| dependência e bloqueio | `planejamento-1.0.0/wyd-ops/docs/github-mapping.md` §4 | `gh issue view` |
-| escopo e fora de escopo | `planejamento-1.0.0/wyd-ops/docs/planos/template-de-issue.md` §2 | `git diff --stat` |
-| DoD cobre o requisito | `planejamento-1.0.0/wyd-ops/docs/planos/template-de-issue.md` §2 | `gh pr view` |
-| sem critério testável | `planejamento-1.0.0/wyd-db/lacunas.md` §1 | `planejamento-1.0.0/wyd-db/lacunas.md` |
+| requisito existe | `planejamento-0.1.0/wyd-ops/docs/planos/template-de-issue.md` §2 | `gh issue view` |
+| comportamento observável | `planejamento-0.1.0/wyd-ops/docs/planos/template-de-issue.md` §2 | `gh issue view` |
+| rastreabilidade | `planejamento-0.1.0/wyd-ops/docs/planos/template-de-issue.md` §2 | `planejamento-0.1.0/wyd-db/docs/specs/rastreabilidade.md` |
+| dependência e bloqueio | `planejamento-0.1.0/wyd-ops/docs/github-mapping.md` §4 | `gh issue view` |
+| escopo e fora de escopo | `planejamento-0.1.0/wyd-ops/docs/planos/template-de-issue.md` §2 | `git diff --stat` |
+| DoD cobre o requisito | `planejamento-0.1.0/wyd-ops/docs/planos/template-de-issue.md` §2 | `gh pr view` |
+| sem critério testável | `planejamento-0.1.0/wyd-db/lacunas.md` §1 | `planejamento-0.1.0/wyd-db/lacunas.md` |
 
 ## Checklist por sistema
 

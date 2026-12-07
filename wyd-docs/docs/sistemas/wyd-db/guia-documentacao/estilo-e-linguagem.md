@@ -1,7 +1,7 @@
 > Pergunta: "como escrevo uma página desta documentação?"
 > Público: Quem escreve ou revisa página do `wyd-db`
 > Dono: equipe do `wyd-db`
-> Base: `wyd-db-1.0.0.md` §3; `docs/convencoes.md`; `docs/glossario.md`; `wyd-docs-1.0.0.md` §6
+> Base: `wyd-db-0.1.0.md` §3; `docs/convencoes.md`; `docs/glossario.md`; `wyd-docs-0.1.0.md` §6
 > Revisado em: 2026-11-22
 
 **Estado:** proposto (2026-11-22)
@@ -43,7 +43,7 @@ que responde a duas também.
 
 | # | Regra | Como aplicar | Reprova quando | Regra em |
 |---:|---|---|---|---|
-| 1 | uma informação, um dono | o fato mora em um arquivo; os outros linkam | duas páginas podem divergir sobre o mesmo número | `wyd-db-1.0.0.md` §3, item 1 |
+| 1 | uma informação, um dono | o fato mora em um arquivo; os outros linkam | duas páginas podem divergir sobre o mesmo número | `wyd-db-0.1.0.md` §3, item 1 |
 | 2 | número com fonte e data | toda contagem cita o comando/arquivo e a data | número solto ou sem data | §3, item 2 |
 | 3 | schema não se escreve duas vezes | coluna, tipo e constraint ficam no DDL e na página da migration | página de domínio copia o DDL | §3, item 3 |
 | 4 | evidência em toda afirmação | `V`, `H` ou `P` colado na afirmação | presente do indicativo sem `V` | §3, item 4 |
@@ -51,7 +51,7 @@ que responde a duas também.
 | 6 | português do Brasil e Mermaid | identificador em `snake_case`; diagrama em cerca `mermaid` | diagrama em bloco `text` ou que não renderiza | §3, item 6 |
 | 7 | sem espelho do código | página por responsabilidade, com contrato e invariantes | um arquivo `.rs` por página sem contrato | §3, item 7 |
 | 8 | sem conteúdo de enfeite | nada de “Introdução” que repete o título, TOC manual, `TODO`, “em construção” | placeholder ou adjetivo sem medida | §3, item 8 |
-| 9 | nada executável na árvore | script, `.sql`, `.rs` e teste nascem fora de `planejamento-1.0.0/` | arquivo executável dentro da árvore | §3, item 9 |
+| 9 | nada executável na árvore | script, `.sql`, `.rs` e teste nascem fora de `planejamento-0.1.0/` | arquivo executável dentro da árvore | §3, item 9 |
 | 10 | segredo nunca aparece | DSN, token e hash pelo tipo e lugar | valor, mesmo em exemplo ou log | §3, item 10 |
 | 11 | legado é contexto, não fonte | toda frase do legado é reverificada antes de entrar | cópia ou paráfrase do `deprecated/` | §3, item 11 |
 
@@ -91,7 +91,7 @@ glossário é o dono do significado; esta página só decide a preferência de e
 ## 7. O que esta página não decide
 
 - **O significado das marcas e dos estados:** é de [`convencoes.md`](../convencoes.md).
-- **O molde de cada tipo de página:** é de `wyd-db-1.0.0.md` §6.
+- **O molde de cada tipo de página:** é de `wyd-db-0.1.0.md` §6.
 - **O gate de link, build e contagem:** é de
-  ``plano-de-qualidade-e-gates.md`` (`planejamento-1.0.0/wyd-db/docs/planos/plano-de-qualidade-e-gates.md`) e do `wyd-docs`.
+  ``plano-de-qualidade-e-gates.md`` (`planejamento-0.1.0/wyd-db/docs/planos/plano-de-qualidade-e-gates.md`) e do `wyd-docs`.
 - **A decisão de publicar:** é de arquitetura e documentação (`AGENTS.md` §6).

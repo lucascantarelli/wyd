@@ -3,7 +3,7 @@
 use std::time::Duration;
 use thiserror::Error;
 
-/// Chave estável do lock da série 1.0.0; não reutiliza a chave herdada.
+/// Chave estável do lock da série 0.1.0; não reutiliza a chave herdada.
 pub const MIGRATION_LOCK_KEY: i64 = 0x5759_4404;
 
 /// Serializa a aplicação entre processos.

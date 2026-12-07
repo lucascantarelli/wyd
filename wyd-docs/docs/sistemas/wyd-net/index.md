@@ -1,7 +1,7 @@
 > Pergunta: "o que o `wyd-net` é hoje, o que a conexão decide e o que ainda falta medir?"
 > Público: Desenvolvedor novo, arquitetura e operação
 > Dono: equipe do wyd-net
-> Base: `crates/wyd-net/` (medido em 2026-12-04); `wyd-net-1.0.0.md` §3; `lacunas.md` §1
+> Base: `crates/wyd-net/` (medido em 2026-12-04); `wyd-net-0.1.0.md` §3; `lacunas.md` §1
 > Revisado em: 2026-12-04
 
 **Estado:** proposto (2026-11-22); **F1–F4 implementadas** em 2026-12-04 (`V`, PR #335) e `LNET-01`
@@ -16,15 +16,15 @@ significa.
 
 | Medida | Valor | Como foi medido |
 |---|---:|---|
-| Páginas de documentação (site + planejamento) | 17 | `find wyd-docs/docs/sistemas/wyd-net planejamento-1.0.0/wyd-net/docs -name '*.md'` |
+| Páginas de documentação (site + planejamento) | 17 | `find wyd-docs/docs/sistemas/wyd-net planejamento-0.1.0/wyd-net/docs -name '*.md'` |
 | Páginas com cabeçalho de 5 campos | 17 | `grep -rl '^> Pergunta:'` nas duas árvores |
 | Arquivos `.rs` | 11 | `find crates/wyd-net/src -name '*.rs'` |
 | Funções públicas | 41 | `grep -rho 'pub fn ' crates/wyd-net/src \| wc -l` |
 | Alvos de teste com arquivo | 2 (`integracao`, `carga`) | `find crates/wyd-net/tests -name '*.rs'` |
 | Blocos `#[test]` | 25 | `grep -rhoE '#\[(tokio::)?test\]' crates/wyd-net` |
-| Requisitos propostos (`RF`/`RNF`) | 8 / 6 | `planejamento-1.0.0/wyd-net/docs/specs/requisitos.md` |
-| Fatias de roadmap | 5 (`F0`–`F4`) | `planejamento-1.0.0/wyd-net/docs/roadmap/index.md` |
-| Lacunas | 4: 3 fechadas, 1 bloqueada como medição | `planejamento-1.0.0/wyd-net/lacunas.md` §1 |
+| Requisitos propostos (`RF`/`RNF`) | 8 / 6 | `planejamento-0.1.0/wyd-net/docs/specs/requisitos.md` |
+| Fatias de roadmap | 5 (`F0`–`F4`) | `planejamento-0.1.0/wyd-net/docs/roadmap/index.md` |
+| Lacunas | 4: 3 fechadas, 1 bloqueada como medição | `planejamento-0.1.0/wyd-net/lacunas.md` §1 |
 
 Os 11 módulos têm comportamento: `transport` (Tokio), `session` (sessão única e revogação),
 `protocol_bridge`, `routing`, `validation`, `backpressure`, `rate_limit`, `reconnect`, `error`,
@@ -58,12 +58,12 @@ N1–N7, com direção, garantia e dono, está na [referência de contratos](ref
 
 ## 4. Planejamento (fora do site)
 
-O dashboard é `planejamento-1.0.0/wyd-net/wyd-net-1.0.0.md`; requisitos em
-`planejamento-1.0.0/wyd-net/docs/specs/requisitos.md`; plano de testes em
-`planejamento-1.0.0/wyd-net/docs/planos/plano-de-testes.md`; métrica em
-`planejamento-1.0.0/wyd-net/docs/planos/metricas.md`; roadmap em
-`planejamento-1.0.0/wyd-net/docs/roadmap/index.md`; lacunas em `planejamento-1.0.0/wyd-net/lacunas.md`;
-decisões em `planejamento-1.0.0/wyd-net/docs/proposta-decisoes-net.md`.
+O dashboard é `planejamento-0.1.0/wyd-net/wyd-net-0.1.0.md`; requisitos em
+`planejamento-0.1.0/wyd-net/docs/specs/requisitos.md`; plano de testes em
+`planejamento-0.1.0/wyd-net/docs/planos/plano-de-testes.md`; métrica em
+`planejamento-0.1.0/wyd-net/docs/planos/metricas.md`; roadmap em
+`planejamento-0.1.0/wyd-net/docs/roadmap/index.md`; lacunas em `planejamento-0.1.0/wyd-net/lacunas.md`;
+decisões em `planejamento-0.1.0/wyd-net/docs/proposta-decisoes-net.md`.
 
 ## 5. Mapa de páginas
 
