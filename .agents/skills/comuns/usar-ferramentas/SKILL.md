@@ -49,7 +49,7 @@ corrigir quando a ferramenta muda, e nenhuma skill carrega uma cópia vencida.
 3. **Slack confirma o que o run prometeu.** Verde no `gh` não é mensagem entregue: leia o canal quando a
    issue fecha o ciclo. Enviar mensagem só quando o pedido autorizar.
 4. **MCP não é documento.** `sequential-thinking` organiza o plano e `server-memory` guarda retomada; o
-   fato aprovado vai para a página dona. Nada em `planejamento-1.0.0/` cita número de pensamento.
+   fato aprovado vai para a página dona. Nada em `planejamento-0.1.0/` cita número de pensamento.
 5. **Memória: ler antes, gravar depois.** `search_nodes` no início e `add_observations` no fim, com data e
    dono. Fato vencido é corrigido, não acumulado; segredo nunca entra como observação.
 6. **Navegador só quando o pedido é visual.** Render, console e rede para conferir tela; autorização e

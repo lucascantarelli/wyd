@@ -15,13 +15,13 @@ UV ?= uv
 # para Makefile, CI e pre-commit.
 WYD_OPS := $(UV) run --project wyd-ops wyd-ops
 
-.PHONY: gate gate-fast gate-check layout test-gate prova-testes build fmt lint test docs docs-up docs-down db-up db-down db-test stack-up stack-down rollback
+.PHONY: gate gate-fast gate-check layout test-gate prova-testes build fmt lint test docs docs-build docs-up docs-down db-up db-down db-test stack-up stack-down rollback
 
 gate:
 	docker compose --profile gate run --rm gate
 
-# Checks nativos: não precisa de Docker nem de MkDocs; o build e os links ficam
-# no `make gate`/CI. Use no ciclo curto do agente.
+# Checks nativos: não precisa de Docker nem do build do site; o build e os links
+# ficam no `make gate`/CI. Use no ciclo curto do agente.
 gate-fast:
 	$(WYD_OPS) gate fast --root .
 
@@ -63,6 +63,10 @@ test:
 
 docs:
 	docker compose -f docker-compose.yml -f docker-compose.dev.yml up -d docs --build
+
+# Monta o site no host, sem Docker: `zensical build` estrito e publicação em `wyd-docs/site`.
+docs-build:
+	$(WYD_OPS) docs build
 
 docs-up:
 	docker compose pull docs

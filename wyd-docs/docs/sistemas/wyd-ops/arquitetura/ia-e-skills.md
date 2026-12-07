@@ -38,8 +38,8 @@ Slack, revisão, merge, status) e a de sistema diz como fazer o artefato. A revi
 entrega chama a profunda: `revisar-codigo` para diff de código, `revisar-documentacao` para página,
 `revisar-infra` para pipeline e sinal, `revisar-entrega` para o merge. Issue templates têm campo
 "Skills que o agente deve carregar"; a lista e o inventário são de
-`planejamento-1.0.0/wyd-ops/docs/planos/template-de-issue.md` §3 e
-`planejamento-1.0.0/wyd-ops/docs/planos/verificacao-de-skills-e-integracoes.md` §2.1.
+`planejamento-0.1.0/wyd-ops/docs/planos/template-de-issue.md` §3 e
+`planejamento-0.1.0/wyd-ops/docs/planos/verificacao-de-skills-e-integracoes.md` §2.1.
 
 ## 3. Integrações e servidores MCP (Freebuff)
 
@@ -54,7 +54,7 @@ repositório, não entra no CI e não recebe segredo. O cliente tem dois servido
 | Servidor | Ferramenta | Quando usar | Limite |
 |---|---|---|---|
 | `sequential-thinking` | `sequentialthinking` | decompor tarefa grande em passos revisáveis antes de decidir | a decisão aprovada vai para o documento dono, não para o histórico de pensamento |
-| `server-memory` | grafo (`create_entities`, `add_observations`, `create_relations`, `search_nodes`, `open_nodes`, `read_graph`, `delete_*`) | memória de trabalho entre sessões: ler no início, gravar no fim (`usar-memoria`) | não é fonte de verdade: o fato vai para o dono em `planejamento-1.0.0/`; segredo nunca entra |
+| `server-memory` | grafo (`create_entities`, `add_observations`, `create_relations`, `search_nodes`, `open_nodes`, `read_graph`, `delete_*`) | memória de trabalho entre sessões: ler no início, gravar no fim (`usar-memoria`) | não é fonte de verdade: o fato vai para o dono em `planejamento-0.1.0/`; segredo nunca entra |
 
 Regra: MCP acelera o trabalho e não substitui evidência. Conclusão obtida com MCP entra no
 planejamento pela mesma porta de qualquer outra — documento dono, marca `V`/`H`/`P` e gate
@@ -67,7 +67,7 @@ a lista de skills, `.github/pull_request_template.md` para o registro); aqui est
 
 ### 4.1 Carregar a skill da issue
 
-Exemplo real — a fatia `WYDOPS-F5`, em `planejamento-1.0.0/wyd-ops/docs/roadmap/WYDOPS-F5.md`:
+Exemplo real — a fatia `WYDOPS-F5`, em `planejamento-0.1.0/wyd-ops/docs/roadmap/WYDOPS-F5.md`:
 
 | Campo da página | Valor |
 |---|---|
@@ -133,12 +133,12 @@ workflow. Sequência típica para `WYDOPS-F5`:
 4. revisão: o passo 2 apontou o dono errado → `isRevision: true`, `revisesThought: 2`.
 
 Limite: o histórico de pensamento é rascunho da sessão. O plano aprovado vai para a página ou o PR;
-nada em `planejamento-1.0.0/` cita "pensamento 3" como evidência.
+nada em `planejamento-0.1.0/` cita "pensamento 3" como evidência.
 
 ### 4.3 `server-memory` — memória entre sessões
 
 Também é configuração do cliente. O grafo é um arquivo `.jsonl` local, **fora do repositório** — nunca
-em `planejamento-1.0.0/` nem em `.agents/`. Não existe mais arquivo de memória no repositório: a
+em `planejamento-0.1.0/` nem em `.agents/`. Não existe mais arquivo de memória no repositório: a
 memória é o grafo.
 
 Caminho em uso na máquina do mantenedor (V, 2026-11-29):
@@ -252,7 +252,7 @@ Exemplo — o que a sessão seguinte precisa para retomar `WYDOPS-F5`:
     "observations": [
       "skill_principal: escrever-infra",
       "DoD: make gate verde e cobertura onde aplicável",
-      "dono do estado: planejamento-1.0.0/wyd-ops/docs/roadmap/WYDOPS-F5.md"
+      "dono do estado: planejamento-0.1.0/wyd-ops/docs/roadmap/WYDOPS-F5.md"
     ]
   }]
 }
@@ -323,7 +323,7 @@ O que decorre da regra:
   **0 restantes**; o cloud ficou só com as 12 genéricas, conferidas por `list` a cada rodada;
 - **skill nova de sistema entra na tabela dos carregadores no mesmo PR**: toda skill de disco fora da
   lista fechada é recurso interno e precisa de linha em `Skill | Carregador nomeado` na §2.1 de
-  ``verificacao-de-skills-e-integracoes.md`` (`planejamento-1.0.0/wyd-ops/docs/planos/verificacao-de-skills-e-integracoes.md`), senão
+  ``verificacao-de-skills-e-integracoes.md`` (`planejamento-0.1.0/wyd-ops/docs/planos/verificacao-de-skills-e-integracoes.md`), senão
   o gate `skills` reprova (`recursos_internos`, 2026-11-29). Sem carregador nomeado a skill existe no
   disco e não chega a agente nenhum;
 - **skill cloud com recurso empacotado não se edita por `save`** (V, 2026-11-29, sonda em skill

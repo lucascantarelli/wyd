@@ -10,7 +10,7 @@ publicado é do documento dono, não repetido de memória. Diagrama acompanha o 
 
 ## Quando usar
 
-- Página nova ou reescrita em `wyd-docs/docs/` ou em `planejamento-1.0.0/<sistema>/`.
+- Página nova ou reescrita em `wyd-docs/docs/` ou em `planejamento-0.1.0/<sistema>/`.
 - Explicar componente, fluxo, contrato ou decisão que outra pessoa precisa executar.
 - Diagrama de arquitetura, sequência ou entidade no documento dono.
 - Corrigir página sem dono, duplicada, órfã ou com afirmação sem evidência.
@@ -31,7 +31,7 @@ publicado é do documento dono, não repetido de memória. Diagrama acompanha o 
 ## Passos
 
 1. **Decida o dono antes de escrever.** Página de sistema em `wyd-docs/docs/sistemas/<sistema>/`;
-   planejamento, requisito e fatia em `planejamento-1.0.0/<sistema>/`; regra de contribuição em
+   planejamento, requisito e fatia em `planejamento-0.1.0/<sistema>/`; regra de contribuição em
    `wyd-docs/docs/contribuir/`.
 2. **Abra com o cabeçalho completo.** Pergunta, público, dono, base e data de revisão; `**Estado:**`
    logo abaixo. Página sem esses campos não entra.
@@ -42,7 +42,7 @@ publicado é do documento dono, não repetido de memória. Diagrama acompanha o 
 5. **Diagrama em Mermaid no corpo.** `flowchart` para fluxo, `sequenceDiagram` para chamada entre
    sistemas, `erDiagram` para dado. Legenda diz o que está fora da fronteira; o texto continua sendo a
    fonte.
-6. **Link relativo que funciona nos dois lugares.** GitHub e MkDocs leem o mesmo caminho; link para
+6. **Link relativo que funciona nos dois lugares.** GitHub e Zensical leem o mesmo caminho; link para
    pasta não substitui link para página. Página nova entra no mapa da pasta no mesmo commit.
 7. **Não republique valor de outro dono.** Contagem de migration, limiar de cobertura, número de sistema
    e lista de ADR são citados com link e §, não copiados.

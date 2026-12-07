@@ -5,8 +5,8 @@
 //! manifesto, recusa o que não é verificável e compara cada arquivo com o `sha256`
 //! declarado antes de qualquer aplicação.
 //!
-//! O conteúdo do patch da `1.0.0` está fechado por `LCLI-02` (2026-11-25, opção A) e a
-//! lista medida fica em `planejamento-1.0.0/wyd-client/registro-do-cliente.md` §5.1.
+//! O conteúdo do patch da `0.1.0` está fechado por `LCLI-02` (2026-11-25, opção A) e a
+//! lista medida fica em `planejamento-0.1.0/wyd-client/registro-do-cliente.md` §5.1.
 //!
 //! A canonização RFC 8785 (`LLCH-01`) tem código em [`canon`] e a verificação da assinatura
 //! Ed25519 destacada (`LLCH-03`) em [`signature`]. Assinar e publicar é da operação de release,

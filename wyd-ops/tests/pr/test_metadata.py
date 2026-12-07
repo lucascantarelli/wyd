@@ -70,7 +70,7 @@ class ConvencaoDoGitHubTests(unittest.TestCase):
     """
 
     EXCECOES = {
-        "area/docs": "site MkDocs e a raiz de planejamento-1.0.0/",
+        "area/docs": "site MkDocs e a raiz de planejamento-0.1.0/",
         "area/ci": "workflows, actions e scripts de CI",
     }
 

@@ -1,7 +1,7 @@
 > Pergunta: "o que é o `wyd-db` em 10 minutos?"
 > Público: todos os públicos de §2 do plano diretor — é a visão de conjunto
 > Dono: equipe do `wyd-db`
-> Base: `wyd-db-1.0.0.md` §1.2 e §6.17; `plano-migrations.md` §2–§4; `padrao-banco.md` §0–§2; `src/migrate/adapter/mod.md`
+> Base: `wyd-db-0.1.0.md` §1.2 e §6.17; `plano-migrations.md` §2–§4; `padrao-banco.md` §0–§2; `src/migrate/adapter/mod.md`
 > Revisado em: 2026-11-22
 
 **Estado:** proposto (2026-11-22)
@@ -25,18 +25,18 @@ schema por domínio, com escrita separada e leitura cruzada só por view.
 |---|---|
 | o estado vivo do jogo: conta, personagem, item, clã, economia, quests, arena | a regra de jogo executada no tick — ela é do servidor |
 | identidade e PII em `portal`: pessoa, perfil, consentimento, sessão, token | e-mail ou hash de senha fora de `portal`; `game` referencia `person_id`, não copia |
-| conteúdo versionado: catálogo, mundo, regras, mapas, quests e eventos | dado de jogador real; a `1.0.0` não tem carga de base legada decidida |
+| conteúdo versionado: catálogo, mundo, regras, mapas, quests e eventos | dado de jogador real; a `0.1.0` não tem carga de base legada decidida |
 | operação: auditoria, tentativa de login, configuração, fila de entrega, idempotência | segredo de assinatura ou token em claro; só hash (`sha256`) |
 | o ledger da série e o `content_version` | backup, retenção executada ou topologia de canal — são do ambiente |
 
-O recorte oficial de dentro/fora é `wyd-db-1.0.0.md` §1.2; esta tabela é a leitura dele em uma tela.
+O recorte oficial de dentro/fora é `wyd-db-0.1.0.md` §1.2; esta tabela é a leitura dele em uma tela.
 
 ## 3. Tecnologias
 
 | Peça | Escolha | Onde está decidido |
 |---|---|---|
 | banco | PostgreSQL **17** | `padrao-banco.md` §1; `plano-migrations.md` §1 |
-| linguagem do crate | Rust | `wyd-db-1.0.0.md` §1.2 e §6.16 |
+| linguagem do crate | Rust | `wyd-db-0.1.0.md` §1.2 e §6.16 |
 | acesso a SQL | `sqlx`, confinado ao `adapter` | `src/migrate/adapter/mod.md`; `src/migrate/adapter/pg.md` |
 | assíncrono | Tokio; `spawn_blocking` para I/O de arquivo no adapter | `src/migrate/adapter/fs.md` |
 | schemas | `content`, `game`, `portal`, `ops`; `public` vazio | `padrao-banco.md` `P-01` e §2 |
@@ -49,11 +49,11 @@ página não promete modelo de executor, número de workers nem política de poo
 
 | Número | O que conta | Fonte | Data | Estado |
 |---:|---|---|---|---|
-| **34** | arquivos da série da `1.0.0` | `plano-migrations.md` §3 | 2026-11-22 | `P` |
+| **34** | arquivos da série da `0.1.0` | `plano-migrations.md` §3 | 2026-11-22 | `P` |
 | **109** | tabelas criadas pela série | `plano-migrations.md` §3 | 2026-11-22 | `P` |
 | **34** | `SCHEMA_VERSION` na troca (hoje a série herdada mantém **53**) | `plano-migrations.md` §2 e §6 | 2026-11-22 | `P` |
 | **2** | views de leitura cruzada | `plano-migrations.md` §3 | 2026-11-22 | `P` |
-| **5** | alvos de teste do crate | `wyd-db-1.0.0.md` §6.17 | 2026-11-22 | `P` |
+| **5** | alvos de teste do crate | `wyd-db-0.1.0.md` §6.17 | 2026-11-22 | `P` |
 
 Nenhum desses números foi medido em catálogo: a série nova ainda **não foi aplicada**, e o número
 real sai do catálogo depois que ela existir. Quem é dono da contagem é `plano-migrations.md` §3; esta
@@ -80,8 +80,8 @@ O recorte de atores, credenciais e do que o banco **não** decide é
 - **Runtime assíncrono do crate:** o uso de Tokio no adapter está descrito; o modelo do resto do
   crate não está em documento.
 - **Números medidos:** os cinco da §4 são `P` até a série ser aplicada e o catálogo lido.
-- **Carga de base legada:** a `1.0.0` não decidiu ETL nem janela para dado antigo; a página de
+- **Carga de base legada:** a `0.1.0` não decidiu ETL nem janela para dado antigo; a página de
   implantação declara a pendência.
 - **Seis seeds:** os arquivos `0016`–`0018`, `0020`, `0023` e `0027` esperam dado de origem
   verificado; o plano deles é
-  ``plano-de-dados-e-seeds.md`` (`planejamento-1.0.0/wyd-db/docs/planos/plano-de-dados-e-seeds.md`).
+  ``plano-de-dados-e-seeds.md`` (`planejamento-0.1.0/wyd-db/docs/planos/plano-de-dados-e-seeds.md`).

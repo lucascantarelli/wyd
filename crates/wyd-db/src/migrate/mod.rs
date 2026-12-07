@@ -1,6 +1,6 @@
-//! Runner de migrations da 1.0.0 — fachada pública.
+//! Runner de migrations da 0.1.0 — fachada pública.
 //!
-//! O contrato completo está em `planejamento-1.0.0/wyd-db/src/migrate/spec.md`.
+//! O contrato completo está em `planejamento-0.1.0/wyd-db/src/migrate/spec.md`.
 //! Nenhuma leitura de ambiente ou construção de adapter mora aqui: o binário
 //! monta [`config::MigrateConfig`] e injeta as portas.
 

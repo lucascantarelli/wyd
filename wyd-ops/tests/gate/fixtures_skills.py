@@ -7,7 +7,7 @@ em diretório temporário e nenhuma fixture depende do repositório real. Espelh
 
 SKILLS_OK = {
     ".agents/skills/aposentadas.md": '{"versao": 1, "aposentadas": []}',
-    "planejamento-1.0.0/wyd-ops/docs/planos/verificacao-de-skills-e-integracoes.md": """# Verificação — fixture
+    "planejamento-0.1.0/wyd-ops/docs/planos/verificacao-de-skills-e-integracoes.md": """# Verificação — fixture
 
 ### 2.1 Cobertura
 
@@ -41,7 +41,7 @@ description: fixture do gate
 
 Fixture.
 """,
-    "planejamento-1.0.0/wyd-ops/docs/planos/template-de-issue.md": """# Template
+    "planejamento-0.1.0/wyd-ops/docs/planos/template-de-issue.md": """# Template
 
 ## 3. Skills — lista fechada
 
@@ -93,13 +93,13 @@ body:
     attributes:
       label: Evidência de verificação
 """,
-    "planejamento-1.0.0/wyd-teste/docs/roadmap/roadmap.md": """# Roadmap
+    "planejamento-0.1.0/wyd-teste/docs/roadmap/roadmap.md": """# Roadmap
 
 | Página |
 |---|
 | [`WYDX-F1`](WYDX-F1.md) §Skills |
 """,
-    "planejamento-1.0.0/wyd-teste/docs/roadmap/WYDX-F1.md": """# WYDX-F1 — fatia de teste
+    "planejamento-0.1.0/wyd-teste/docs/roadmap/WYDX-F1.md": """# WYDX-F1 — fatia de teste
 
 > Pergunta: "a fatia de teste entrega o contrato mínimo?"
 > Público: Desenvolvimento e agentes
@@ -148,7 +148,7 @@ Saída verde do gate `skills`.
 
 SKILLS_REPETE_FASE = {
     **SKILLS_OK,
-    "planejamento-1.0.0/wyd-teste/docs/roadmap/roadmap.md": """# Roadmap
+    "planejamento-0.1.0/wyd-teste/docs/roadmap/roadmap.md": """# Roadmap
 
 | Página |
 |---|

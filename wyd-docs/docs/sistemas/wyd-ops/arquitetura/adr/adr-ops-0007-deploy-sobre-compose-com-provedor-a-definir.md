@@ -8,9 +8,11 @@
 
 **Estado:** aceito (2026-11-26).
 
+**Implementação:** [#423](https://github.com/lucascantarelli/wyd/issues/423)
+
 ## Contexto
 
-`ADR-OPS-0002` já decidiu que a produção será uma VPS paga com Docker Compose — não Kubernetes. O **fornecedor** da VPS, a conta, o domínio e os segredos de deploy continuam indefinidos. Criar workflow de deploy agora produziria um job que falha de propósito ou um deploy fictício.
+`ADR-OPS-0002` já decidiu que a produção será uma VPS paga com Docker Compose — não Kubernetes, válida a partir da `1.1.0`. O **fornecedor** da VPS, a conta, o domínio e os segredos de deploy continuam indefinidos. Criar workflow de deploy agora produziria um job que falha de propósito ou um deploy fictício.
 
 ## Decisão
 
@@ -51,6 +53,6 @@ Não existe workflow de deploy com `environment: production`; `release.yml` só 
 ## Referências
 
 - Decisão do dono: Q13 do plano de DevOps (2026-11-26); O5 aprovado na forma em 2026-11-25
-- Lacuna fechada: `OPS-03.5` (`planejamento-1.0.0/wyd-ops/docs/lacunas.md` §4)
+- Lacuna fechada: `OPS-03.5` (`planejamento-0.1.0/wyd-ops/docs/lacunas.md` §4)
 - ADRs relacionadas: `adr-ops-0002-hospedagem-producao.md`, `adr-lch-0001-manifesto-canonico-assinado.md`
 - Página: `docs/devops/index.md` §"F3 — deploy" e §"F4 — segredos e deploy"

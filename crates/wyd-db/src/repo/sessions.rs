@@ -1,6 +1,6 @@
 //! `load_session`: fotografia da sessão de jogo.
 //!
-//! Página dona: `planejamento-1.0.0/wyd-db/src/repo/sessions.md`. É leitura pura: não abre transação
+//! Página dona: `planejamento-0.1.0/wyd-db/src/repo/sessions.md`. É leitura pura: não abre transação
 //! longa, não faz join com o personagem e não altera `game.session`.
 
 use super::pg;

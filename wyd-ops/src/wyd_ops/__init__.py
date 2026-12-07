@@ -1,4 +1,4 @@
-"""CLI de operação do WYD 1.0.0.
+"""CLI de operação do WYD 0.1.0.
 
 O pacote concentra duas responsabilidades que antes viviam em scripts separados:
 

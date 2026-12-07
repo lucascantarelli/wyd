@@ -3,7 +3,7 @@ e cada lacuna fechada cita um artefato que existe **e trata do item**?
 
 Três medidas na mesma passada:
 
-1. **Placar.** Lê `planejamento-1.0.0/*/lacunas.md`, conta as linhas da seção dona do registro
+1. **Placar.** Lê `planejamento-0.1.0/*/lacunas.md`, conta as linhas da seção dona do registro
    (a seção 2 ou, no `wyd-admin`, a tabela `## Fechadas`), descarta seções de resumo/lista
    (`Situação`, `Resumo`, `Medições herdadas`, `O que não é lacuna`, `Divergências`, `Achados`,
    `Lacunas fechadas`) e deduplica por id entre ledgers — o mesmo id em dois registros é uma
@@ -94,7 +94,7 @@ PERGUNTA = re.compile(r"`(Q-[A-Z]+-\d+|WYDDB-\d{3})`")
 ANCORA = re.compile(r"`([A-Za-z_][A-Za-z0-9_.:#$/<>{}\[\]-]{3,})`")
 NUMERO_CODIGO = re.compile(r"^[\d.]+$")
 PLACAR_CITADO = re.compile(r"lacunas medidas:\s*(\d+)\s*=\s*(\d+)\s*fechadas?\s*\+\s*(\d+)\s*bloqueadas?")
-STATUS = "planejamento-1.0.0/status-planejamento.md"
+STATUS = "planejamento-0.1.0/status-planejamento.md"
 # Células da tabela "Lacunas abertas" do status: `N (M fechadas)`, `N bloqueadas`, `N captura`…
 ABERTAS_PAREN = re.compile(r"^(\d+)\s*\((\d+)\s*fechadas?\)$")
 ABERTAS_NUM = re.compile(r"^(\d+)(?:\s+(?:bloqueadas?|captura|medição|decisão)(?:\s*\(.*\))?)?$")
@@ -752,7 +752,7 @@ def _conferir_bloqueios_decisoes(
                     conferidas += 1
 
     for sistema, medida in medidas.items():
-        caminho = root / PLANEJAMENTO / sistema / f"{sistema}-1.0.0.md"
+        caminho = root / PLANEJAMENTO / sistema / f"{sistema}-0.1.0.md"
         if not _ws().exists(caminho):
             continue
         texto = _ws().read(caminho)

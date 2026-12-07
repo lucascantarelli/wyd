@@ -1,6 +1,6 @@
 //! `Dsn` — o tipo único de string de conexão do crate.
 //!
-//! Página dona: `planejamento-1.0.0/wyd-db/src/dsn.md` (aceita em 2026-11-24).
+//! Página dona: `planejamento-0.1.0/wyd-db/src/dsn.md` (aceita em 2026-11-24).
 //! `migrate` e `provision` usam este tipo e nenhum dos dois define o seu.
 
 use std::fmt;

@@ -20,7 +20,7 @@ São dois desenhos com donos diferentes:
 | Pergunta | Dono |
 |---|---|
 | que arquivos existem, em que ordem, e o que cada um cria? | `plano-migrations.md` §2–§3 |
-| o que este arquivo faz e como eu reverto? | páginas `migrations/NNNN-<slug>.md` (`wyd-db-1.0.0.md` §6.15) |
+| o que este arquivo faz e como eu reverto? | páginas `migrations/NNNN-<slug>.md` (`wyd-db-0.1.0.md` §6.15) |
 | como o binário descobre, valida, aplica e registra? | `src/migrate/spec.md` + as páginas de `src/migrate/` |
 | por que a decisão estrutural foi esta? | [`ADR-DB-0002`](adr/adr-db-0002-runner-de-migrations-proprio.md) e esta página |
 
@@ -156,7 +156,7 @@ As três primeiras linhas são contrato do runner (`src/migrate/spec.md` §3–�
 6. **Boot falha alto** — papel errado, servidor errado, ledger de forma diferente ou drift param o
    boot com mensagem acionável, em vez de subir com schema divergente.
 
-São `P`, como o resto da página: nenhum deles foi exercitado contra um PostgreSQL da 1.0.0. A forma
+São `P`, como o resto da página: nenhum deles foi exercitado contra um PostgreSQL da 0.1.0. A forma
 curta é esta; a regra é da série (`plano-migrations.md` §2) e o contrato de ledger, checksum, lock e
 transação é de `src/migrate/spec.md` §3–§6 — esta lista não é dona de nenhum dos dois.
 

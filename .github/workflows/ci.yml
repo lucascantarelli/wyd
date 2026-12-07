@@ -165,10 +165,10 @@ jobs:
       # Arquivos por glob, não o diretório: desde `ubuntu-26.04` (build 20261122.9) a
       # imagem do runner traz Node 24.22.3, e ali `node --test <diretório>` trata o
       # diretório como arquivo de teste e falha com `Cannot find module
-      # .../wyd-ops/tests/unitario`. O glob é expandido pelo shell, então a mesma
+      # .../wyd-ops/tests/node`. O glob é expandido pelo shell, então a mesma
       # linha roda no Node 20, 24 e 26 (medido em 2026-11-28).
       - name: Testes dos scripts
-        run: node --test wyd-ops/tests/unitario/*.test.mjs
+        run: node --test wyd-ops/tests/node/*.test.mjs
 
       # O `requires-python` do CLI é `>=3.15`, e o uv 0.11.26 não traz build 3.15
       # na lista embutida de downloads: sem um interpretador no PATH, o `uv sync`
@@ -484,6 +484,10 @@ jobs:
           echo "chave(s) embutida(s) no binário:$confiadas"
           echo "WYD_MANIFEST_PUBLIC_KEY embutida no exe:$confiadas." >> "$GITHUB_STEP_SUMMARY"
 
+      - name: Verificar build reproduzível
+        shell: bash
+        run: bash wyd-ops/scripts/reproducible/build-launcher-twice.sh
+
       - name: Publicar o executável
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
@@ -641,6 +645,17 @@ jobs:
           serie: ${{ matrix.serie }}
           usuario: ${{ matrix.usuario }}
 
+  dr:
+    name: dr / backup-restore
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Drill de backup/restore
+        run: bash wyd-ops/scripts/dr/drill-backup-restore.sh
+
   gate-db:
     name: gate-db
     if: always()
@@ -734,6 +749,8 @@ jobs:
         run: npm ci
       - name: Typecheck
         run: npm run typecheck
+      - name: Casos de abuso (auth/portal)
+        run: npm run test:contrato:abuso
       - name: Build Next.js
         run: npm run build
       - name: Criar papéis do banco
@@ -921,7 +938,7 @@ jobs:
   notificar:
     name: notificar resultado
     if: always()
-    needs: [gate-code, gate-db, verificar, gate-security, imagem-docs, imagem]
+    needs: [gate-code, gate-db, verificar, gate-security, imagem-docs, imagem, dr]
     permissions:
       actions: read
       contents: read

@@ -45,7 +45,7 @@ class SkillTests(unittest.TestCase):
         fixture[".agents/skills/aposentadas.md"] = (
             '{"versao": 1, "aposentadas": [{"nome": "planejar-sistema-antigo", '
             '"atual": "planejar-sistema", '
-            '"evidencia": "planejamento-1.0.0/wyd-ops/docs/planos/template-de-issue.md"}]}'
+            '"evidencia": "planejamento-0.1.0/wyd-ops/docs/planos/template-de-issue.md"}]}'
         )
         fixture[".agents/prompts/revisao.md"] = "A skill antiga `planejar-sistema-antigo` virou a atual.\n"
         resultado = skills.run(Workspace(_repo(fixture)))
@@ -56,7 +56,7 @@ class SkillTests(unittest.TestCase):
         fixture[".agents/skills/aposentadas.md"] = (
             '{"versao": 1, "aposentadas": [{"nome": "planejar-sistema-antigo", '
             '"atual": "planejar-sumiu", '
-            '"evidencia": "planejamento-1.0.0/wyd-ops/docs/planos/template-de-issue.md"}]}'
+            '"evidencia": "planejamento-0.1.0/wyd-ops/docs/planos/template-de-issue.md"}]}'
         )
         fixture[".agents/prompts/revisao.md"] = "A skill antiga `planejar-sistema-antigo` virou a atual.\n"
         resultado = skills.run(Workspace(_repo(fixture)))

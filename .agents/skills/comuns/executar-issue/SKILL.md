@@ -48,7 +48,7 @@ não código.
 - Memória lida (`usar-memoria`): o que já se sabe da issue, do sistema e do último PR.
 - `AGENTS.md` §5 e §7 lidos; página da issue e página do arquivo/tabela abertas.
 - `develop` atualizado e árvore limpa (`git status --short --branch`).
-- `gh` autenticado; issue com **uma** label `estado/*` e cartão no Project `WYD 1.0.0`.
+- `gh` autenticado; issue com **uma** label `estado/*` e cartão no Project `WYD 0.1.0`.
 
 ## Passos
 
@@ -56,7 +56,7 @@ não código.
    com os nomes exatos que voltarem. `read_graph` só quando o grafo estiver vazio ou você precisar
    dele inteiro — é caro. Memória é pista, não fonte: o que divergir da página, a página vence.
 1. **Identifique a issue e o dono.** `gh issue view --json number,title,body,labels,state,milestone`
-   e siga o link da página dona em `planejamento-1.0.0/<sistema>/docs/roadmap/`. Se a página não
+   e siga o link da página dona em `planejamento-0.1.0/<sistema>/docs/roadmap/`. Se a página não
    existe ou não está `aceita`, pare: planejar vem antes de codar.
 2. **Carregue as skills da issue.** Leia o bloco `## Skills` da página (não a memória de quem
    executa). Carregue a `skill_principal` inteira antes do primeiro edit — em disco, o `<skill>/SKILL.md`
@@ -74,7 +74,7 @@ não código.
 5. **Crie a branch** a partir de `develop`: `feat/<issue>-<slug>` ou `fix/...`. Nunca commit direto
    em `develop`; um assunto por commit.
 6. **Implemente só o escopo.** Melhoria vista de passagem vira issue nova. Teste nasce na pasta
-   prevista pelo sistema (`crates/<crate>/tests/`, `wyd-ops/tests/unitario/`, `wyd-ops/tests/`),
+   prevista pelo sistema (`crates/<crate>/tests/`, `wyd-ops/tests/node/`, `wyd-ops/tests/`),
    nunca no root. Use `escrever-testes` para escolher o nível e escrever a prova.
 7. **Atualize a documentação dona na mesma entrega** — página do item, dicionário gerado, censo do
    dashboard, `<sistema>/lacunas.md`. "Atualizo depois" é página divergente.
@@ -103,17 +103,17 @@ não código.
 | Critério | Norma dona | Prova |
 |---|---|---|
 | memória lida e atualizada | `AGENTS.md` §7 | `.agents/skills/comuns/usar-memoria/SKILL.md` |
-| skills certas carregadas | `planejamento-1.0.0/wyd-ops/docs/planos/template-de-issue.md` §3 | `.agents/skills/README.md` |
+| skills certas carregadas | `planejamento-0.1.0/wyd-ops/docs/planos/template-de-issue.md` §3 | `.agents/skills/README.md` |
 | revisão profunda feita | `.agents/skills/comuns/revisar-codigo/SKILL.md` §Eixo de segurança — prova por item | `.agents/skills/comuns/revisar-codigo/SKILL.md` |
 | código compila e passa | `wyd-docs/docs/contribuir/praticas-de-engenharia.md` §5 | `make gate-fast` |
 | teste no lugar certo | `wyd-docs/docs/sistemas/wyd-ops/estrutura-de-pastas-e-modulos.md` §2.3 | `wyd-ops/tests/` |
 | checks verdes | `wyd-docs/docs/sistemas/wyd-ops/devops/index.md` §7 | `gh pr checks` |
-| merge feito | `planejamento-1.0.0/wyd-ops/docs/github-mapping.md` §4 | `git log --oneline -1` |
+| merge feito | `planejamento-0.1.0/wyd-ops/docs/github-mapping.md` §4 | `git log --oneline -1` |
 | gate completo | `wyd-docs/docs/sistemas/wyd-ops/devops/index.md` §2 | `make gate` |
-| issue coerente | `planejamento-1.0.0/wyd-ops/docs/github-mapping.md` §2 | `gh issue view` |
-| branch e commits no padrão | `planejamento-1.0.0/wyd-ops/docs/github-mapping.md` §3 | `git log --oneline develop..HEAD` |
-| issue classificada | `planejamento-1.0.0/wyd-ops/docs/planos/template-de-issue.md` §2 | `gh issue view` |
-| série de migration íntegra | `planejamento-1.0.0/wyd-ops/docs/planos/estrategia-de-testes.md` §3 | `crates/wyd-db/tests/contrato/` |
+| issue coerente | `planejamento-0.1.0/wyd-ops/docs/github-mapping.md` §2 | `gh issue view` |
+| branch e commits no padrão | `planejamento-0.1.0/wyd-ops/docs/github-mapping.md` §3 | `git log --oneline develop..HEAD` |
+| issue classificada | `planejamento-0.1.0/wyd-ops/docs/planos/template-de-issue.md` §2 | `gh issue view` |
+| série de migration íntegra | `planejamento-0.1.0/wyd-ops/docs/planos/estrategia-de-testes.md` §3 | `crates/wyd-db/tests/contrato/` |
 | árvore limpa | `AGENTS.md` §7 | `git status --short --branch` |
 
 ## Quando parar e perguntar

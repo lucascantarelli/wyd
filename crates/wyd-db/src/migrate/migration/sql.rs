@@ -1,6 +1,6 @@
 //! Texto SQL validado: não vazio, sem marcador e sem controle de transação.
 //!
-//! Página dona: `planejamento-1.0.0/wyd-db/src/migrate/migration/sql.md`.
+//! Página dona: `planejamento-0.1.0/wyd-db/src/migrate/migration/sql.md`.
 
 use std::fmt;
 use std::str::FromStr;

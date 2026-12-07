@@ -14,8 +14,9 @@ from wyd_ops.gate.workspace import Workspace
 
 from ..arvore import _repo
 from ..fixtures_links import (
-    SINTAXE_1X_CITADA,
-    SINTAXE_1X_USADA,
+    NAV,
+    PAGINA_COM_CABECALHO,
+    PAGINA_SEM_CABECALHO,
     SITE_DIRETORIO,
     SITE_OK,
     SITE_QUEBRADO,
@@ -63,10 +64,8 @@ class LinkTests(unittest.TestCase):
 
     def test_ancora_inexistente_falha(self):
         dados = {
-            "index.html": '<html><body><aside class="barra"></aside><h1>Home</h1>'
-            '<a href="alvo.html#sumiu">alvo</a></body></html>',
-            "alvo.html": '<html><body><aside class="barra"></aside><h1>Alvo</h1>'
-            '<h2 id="existe">Existe</h2></body></html>',
+            "index.html": f'<html><body>{NAV}<h1>Home</h1><a href="alvo.html#sumiu">alvo</a></body></html>',
+            "alvo.html": f'<html><body>{NAV}<h1>Alvo</h1><h2 id="existe">Existe</h2></body></html>',
         }
         resultado = self._rodar(dados)
         self.assertFalse(resultado.ok)
@@ -74,11 +73,10 @@ class LinkTests(unittest.TestCase):
 
     def test_ancora_existente_passa(self):
         dados = {
-            "index.html": '<html><body><aside class="barra"></aside><h1>Home</h1>'
+            "index.html": f"<html><body>{NAV}<h1>Home</h1>"
             '<a href="alvo.html#existe">alvo</a><a href="#existe">própria</a>'
             '<h2 id="existe">Existe</h2></body></html>',
-            "alvo.html": '<html><body><aside class="barra"></aside><h1>Alvo</h1>'
-            '<h2 id="existe">Existe</h2></body></html>',
+            "alvo.html": f'<html><body>{NAV}<h1>Alvo</h1><h2 id="existe">Existe</h2></body></html>',
         }
         resultado = self._rodar(dados)
         self.assertTrue(resultado.ok, resultado.problems)
@@ -90,7 +88,7 @@ class LinkTests(unittest.TestCase):
         self.assertTrue(any("sem navegação lateral" in p for p in resultado.problems))
 
     def test_pagina_sem_titulo_reprova(self):
-        dados = {"index.html": '<html><body><aside class="barra"></aside></body></html>'}
+        dados = {"index.html": f"<html><body>{NAV}</body></html>"}
         resultado = self._rodar(dados)
         self.assertFalse(resultado.ok)
         self.assertTrue(any("sem título" in p for p in resultado.problems))
@@ -99,7 +97,7 @@ class LinkTests(unittest.TestCase):
 class RedirectTests(unittest.TestCase):
     """Contrato do `redirects.tsv`: origem vira stub, destino existe e não é outro stub."""
 
-    PAGINA = '<html><body><aside class="barra"></aside><h1>Novo</h1></body></html>'
+    PAGINA = f"<html><body>{NAV}<h1>Novo</h1></body></html>"
 
     def _stub(self, url: str) -> str:
         return (
@@ -183,16 +181,16 @@ class RedirectTests(unittest.TestCase):
         self.assertTrue(any("destino e outro stub meio" in p for p in resultado.problems))
 
 
-class SintaxeTests(unittest.TestCase):
+class CabecalhoTests(unittest.TestCase):
     def _rodar(self, dados: dict[str, str]):
         root = _repo(dados)
         links._WS = Workspace(root)
-        return links._checar_sintaxe(root / "wyd-docs/docs")
+        return links._checar_cabecalho(root / "wyd-docs/docs")
 
-    def test_sintaxe_citada_em_code_span_passa(self):
-        problemas, arquivos = self._rodar(SINTAXE_1X_CITADA)
+    def test_pagina_de_sistema_com_cabecalho_passa(self):
+        problemas, arquivos = self._rodar(PAGINA_COM_CABECALHO)
         self.assertEqual((problemas, arquivos), ([], 1))
 
-    def test_sintaxe_fora_de_code_span_reprova(self):
-        problemas, _ = self._rodar(SINTAXE_1X_USADA)
-        self.assertTrue(any("sintaxe MkDocs 1.x (admonition)" in p for p in problemas))
+    def test_pagina_de_sistema_sem_cabecalho_reprova(self):
+        problemas, _ = self._rodar(PAGINA_SEM_CABECALHO)
+        self.assertTrue(any("falta `> Pergunta:`" in p for p in problemas))

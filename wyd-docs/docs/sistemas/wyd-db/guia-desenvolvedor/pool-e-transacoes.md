@@ -53,7 +53,7 @@ O teto não é meta: é o default do PostgreSQL 17 (`max_connections` **100** me
 
 **A espera é finita e é de 30 s.** Esgotado o pool, quem pede conexão espera até `acquire_timeout` e
 recebe erro de aquisição — não fica pendurado. Esse é o número que o DoD de
-``WYDDB-021`` (`planejamento-1.0.0/wyd-db/docs/roadmap/WYDDB-021.md`) passa a ler no shutdown: o processo tem 30 s para devolver o que
+``WYDDB-021`` (`planejamento-0.1.0/wyd-db/docs/roadmap/WYDDB-021.md`) passa a ler no shutdown: o processo tem 30 s para devolver o que
 tem, em vez de “o timeout já configurado, sem número”.
 
 **O que não tem limite é a consulta.** `statement_timeout` em **0** é o default do servidor e o projeto

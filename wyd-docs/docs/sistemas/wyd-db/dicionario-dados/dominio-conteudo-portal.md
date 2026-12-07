@@ -77,7 +77,7 @@ canal, então publicar a próxima exige revogar a vigente na mesma transação.
   reversível da série, e a chave mora no ambiente do BFF, nunca no banco.
 - revogar o fator é `UPDATE` com `revoked_at` e `secret_encrypted = NULL`, **nunca** `DELETE`; o
   histórico de que o fator existiu é o que responde a incidente.
-- `kind` só aceita `totp` na `1.0.0`; WebAuthn exigiria decisão nova, não linha nova de `CHECK`.
+- `kind` só aceita `totp` na `0.1.0`; WebAuthn exigiria decisão nova, não linha nova de `CHECK`.
 - `last_used_step` guarda o passo de 30 s já aceito; repetir o passo é replay, e quem recusa é o BFF.
 - `launcher_release.min_version` é **texto semver**, não número: comparação de versão é do launcher.
 - `banner.featured_character_id` não tem FK e `> 0` é só o piso; validar personagem é do BFF.
@@ -90,6 +90,6 @@ canal, então publicar a próxima exige revogar a vigente na mesma transação.
 | significado de `stable` × `beta` na operação | regra de distribuição é do `wyd-ops`, sem medição |
 | efeito real de `min_version` | contrato do launcher não reverificado no planejamento novo |
 | quem publica (papel exigido) | o schema não restringe papel de `portal.person`; é regra do BFF |
-| retenção de linha revogada do fator | sem prazo na `1.0.0`; política é do `wyd-ops` |
-| i18n de notícia/guia | não há coluna de idioma; se a `1.0.0` é só pt-BR, é decisão de produto |
+| retenção de linha revogada do fator | sem prazo na `0.1.0`; política é do `wyd-ops` |
+| i18n de notícia/guia | não há coluna de idioma; se a `0.1.0` é só pt-BR, é decisão de produto |
 | algoritmo e custódia da chave de cifra | implementação do BFF; o schema fixa só o tipo e o tamanho |

@@ -80,7 +80,7 @@ O caminho é o de `goldens/como-capturar.md`, e a prova só existe depois da seg
 | `tests/golden/` de captura | bytes com origem de cliente | 0 |
 
 O que cada teste precisa provar (sete comportamentos, do checksum recusado ao gerador reprodutível) está
-em `planejamento-1.0.0/wyd-protocol/docs/planos/plano-de-testes.md` §"O que cada teste precisa provar".
+em `planejamento-0.1.0/wyd-protocol/docs/planos/plano-de-testes.md` §"O que cada teste precisa provar".
 Cobertura mínima: 85% por capacidade, com código gerado fora da métrica de linha (`LPRT-15`).
 
 A ordem de implementação segue a prova: confirmar que a página de `wire/`/`payloads/` da família já é

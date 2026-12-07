@@ -3,10 +3,12 @@
 > Pergunta: "com que números o `wyd-sim` calcula, e como o resultado é reproduzível entre plataformas?"
 > Público: Arquitetura, desenvolvimento do sim e do core, QA
 > Dono: equipe do `wyd-sim` (decisão do dono em 2026-11-23)
-> Base: `docs/proposta-decisoes-sim.md` §4 (`Q-SIM-4`); `lacunas.md` `LSIM-04`; `wyd-db/padrao-banco.md` `P-07`; `wyd-sim-1.0.0.md` §2
+> Base: `docs/proposta-decisoes-sim.md` §4 (`Q-SIM-4`); `lacunas.md` `LSIM-04`; `wyd-db/padrao-banco.md` `P-07`; `wyd-sim-0.1.0.md` §2
 > Revisado em: 2026-11-23
 
 **Estado:** aceito (2026-11-23) — aprovado pelo dono em `Q-SIM-4` = A.
+
+**Implementação:** [#434](https://github.com/lucascantarelli/wyd/issues/434)
 
 ## Contexto
 
@@ -67,5 +69,5 @@ aritmética, não o cálculo.
 
 - Decisão: `Q-SIM-4` = A (2026-11-23), em `docs/proposta-decisoes-sim.md` §4.
 - Lacuna fechada: `LSIM-04`.
-- Especificação: `wyd-sim-1.0.0.md` §2 e §6 (itens 2 e 3 do gate).
+- Especificação: `wyd-sim-0.1.0.md` §2 e §6 (itens 2 e 3 do gate).
 - Fonte do dinheiro inteiro: `wyd-db/padrao-banco.md` `P-07`.

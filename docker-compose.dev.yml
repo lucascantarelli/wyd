@@ -20,7 +20,7 @@
 # como no `deprecated`; o binário ainda é `wyd-admin`.
 #
 # Dono: `wyd-ops` (imagem e Compose); decisão em
-# `planejamento-1.0.0/wyd-ops/plano-imagem-e-compose-do-site.md` §2.6.
+# `planejamento-0.1.0/wyd-ops/plano-imagem-e-compose-do-site.md` §2.6.
 
 services:
   docs:

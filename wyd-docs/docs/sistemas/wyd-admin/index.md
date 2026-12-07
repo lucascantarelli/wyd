@@ -1,7 +1,7 @@
 > Pergunta: "o que o `wyd-admin` é hoje, o que o contrato exige e o que ainda não existe?"
 > Público: Desenvolvedor novo, BFF do portal e operação
 > Dono: equipe do wyd-admin
-> Base: `crates/wyd-admin/` (medido em 2026-12-01); [contrato C4](arquitetura/contrato-c4.md); `wyd-admin-1.0.0.md` §1–§3
+> Base: `crates/wyd-admin/` (medido em 2026-12-01); [contrato C4](arquitetura/contrato-c4.md); `wyd-admin-0.1.0.md` §1–§3
 > Revisado em: 2026-12-01
 
 **Estado:** proposto (2026-11-21; implementação medida em 2026-12-01). A fronteira e o contrato seguem
@@ -28,9 +28,9 @@ atendidas** pelo crate. A forma exata de cada rota, o envelope de erro e os praz
 | Cenários PostgreSQL | 76 | soma dos seis alvos (23+11+10+16+12+4) |
 | Rotas do C4 atendidas | 14 de 14 | `src/http/mod.rs` e submódulos |
 | Cobertura de linha | 87,78% | job `coverage-admin` |
-| Requisitos propostos (`RF`/`RN`/`RNF`) | 15 / 8 / 5 | `planejamento-1.0.0/wyd-admin/docs/specs/requisitos.md` |
-| Fatias de roadmap | 10, entregues | `planejamento-1.0.0/wyd-admin/docs/roadmap/index.md` |
-| Lacunas abertas | 0 | `planejamento-1.0.0/wyd-admin/lacunas.md` §Fechadas |
+| Requisitos propostos (`RF`/`RN`/`RNF`) | 15 / 8 / 5 | `planejamento-0.1.0/wyd-admin/docs/specs/requisitos.md` |
+| Fatias de roadmap | 10, entregues | `planejamento-0.1.0/wyd-admin/docs/roadmap/index.md` |
+| Lacunas abertas | 0 | `planejamento-0.1.0/wyd-admin/lacunas.md` §Fechadas |
 
 O processo sobe com `WYD_DB_URL_ADMIN`, confere `current_user = 'wyd_admin'` e responde às sondas com
 consulta real no `/ready`; o comando, o endereço e as respostas exatas estão no
@@ -43,7 +43,7 @@ Toda mutação roda em uma transação com auditoria, é idempotente pela chave 
 `expected_*`, exige papel do cabeçalho e não escreve em `portal`. As promessas e o dono de cada regra
 estão na [referência de rotas](referencia/rotas.md) §4; a forma normativa é do
 [contrato C4](arquitetura/contrato-c4.md) e o efeito por tabela é de
-`planejamento-1.0.0/wyd-admin/docs/specs/acoes.md`.
+`planejamento-0.1.0/wyd-admin/docs/specs/acoes.md`.
 
 ## 3. Como ler
 
@@ -60,12 +60,12 @@ estão na [referência de rotas](referencia/rotas.md) §4; a forma normativa é 
 ## 4. Planejamento (fora do site)
 
 O planejamento não é publicado e continua sendo a fonte de decisão: dashboard
-`planejamento-1.0.0/wyd-admin/wyd-admin-1.0.0.md`; requisitos em
-`planejamento-1.0.0/wyd-admin/docs/specs/requisitos.md`; efeito no banco em
-`planejamento-1.0.0/wyd-admin/docs/specs/acoes.md`; fatias em
-`planejamento-1.0.0/wyd-admin/docs/roadmap/roadmap.md`; lacunas em
-`planejamento-1.0.0/wyd-admin/lacunas.md`; plano de testes em
-`planejamento-1.0.0/wyd-admin/docs/planos/plano-de-testes.md`.
+`planejamento-0.1.0/wyd-admin/wyd-admin-0.1.0.md`; requisitos em
+`planejamento-0.1.0/wyd-admin/docs/specs/requisitos.md`; efeito no banco em
+`planejamento-0.1.0/wyd-admin/docs/specs/acoes.md`; fatias em
+`planejamento-0.1.0/wyd-admin/docs/roadmap/roadmap.md`; lacunas em
+`planejamento-0.1.0/wyd-admin/lacunas.md`; plano de testes em
+`planejamento-0.1.0/wyd-admin/docs/planos/plano-de-testes.md`.
 
 ## 5. Mapa de páginas
 

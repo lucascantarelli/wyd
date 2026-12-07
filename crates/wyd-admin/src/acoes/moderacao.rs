@@ -9,7 +9,7 @@
 //!
 //! A persistência real é a tabela `game.account_moderation` mais
 //! `ops.audit_log`, escritas na **mesma transação** pelo módulo [`crate::banco`]
-//! (ver `planejamento-1.0.0/wyd-admin/docs/specs/acoes.md` §1). O
+//! (ver `planejamento-0.1.0/wyd-admin/docs/specs/acoes.md` §1). O
 //! [`RepositorioModeracao`] continua sendo só a referência em memória: ele não
 //! substitui a transação e não finge durabilidade.
 

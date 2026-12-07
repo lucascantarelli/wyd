@@ -13,7 +13,7 @@ description: Inventaria e mede um arquivo do cliente 7662 do WYD — tamanho, sh
 ## Pré-requisitos
 
 - Cliente presente em `wyd-client/files/client/` (ignorado pelo git).
-- `planejamento-1.0.0/wyd-client/registro-do-cliente.md` aberto.
+- `planejamento-0.1.0/wyd-client/registro-do-cliente.md` aberto.
 
 ## Passos
 

@@ -8,6 +8,8 @@
 
 **Estado:** aceito (2026-11-25) e **executado em 2026-12-04**. A decisão D-05 = A foi aprovada pelo dono do produto em 2026-11-25 e o workspace entrou no mesmo dia da entrega do launcher. **Medição de 2026-12-04:** `test -f Cargo.toml` na raiz devolve verdadeiro, `find crates wyd-client/tools -name Cargo.lock` não devolve nada e `cargo metadata --no-deps` lista **11** pacotes (10 em `crates/` + a CLI `wyd-captura`). O `ci.yml` deixou de usar `--manifest-path` por crate: `fmt`, `clippy+unit`, `cobertura` e os alvos PostgreSQL usam `-p <pacote>`, e `audit`/`deny` leem o único lock da raiz.
 
+**Implementação:** [#418](https://github.com/lucascantarelli/wyd/issues/418)
+
 ## Contexto
 
 Quando esta decisão foi tomada, o repositório tinha **9** diretórios em `crates/`, mas só **1** `Cargo.toml` real (`crates/wyd-db`) e **8** diretórios com `.gitkeep`. Não havia `Cargo.toml` de workspace nem `Cargo.lock` na raiz; `rust-toolchain.toml` e `Makefile` foram criados depois como fachada de toolchain/comandos, sem workspace Cargo. O então `code.yml` (hoje `ci.yml`) usava **6** comandos `--manifest-path crates/wyd-db/Cargo.toml`, e o job de segurança escolhia o primeiro manifesto/lock com `find ... -print -quit` — hoje o `analise` percorre todos os locks de `crates/*`. Duas imagens externas (`python:3.15-slim`, `postgres:17`) e três tags GHCR não estão fixadas por digest.
@@ -59,5 +61,5 @@ O crate `crates/wyd-ops-signer` foi **removido em 2026-12-04** junto: era um seg
 - Issue: não criada.
 - Lacuna fechada: D-05 (decisão de foco, não lacuna de sistema).
 - Achado da auditoria: `wyd-ops/auditoria-de-organizacao.md` §3.
-- Seção de especificação: `wyd-1.0.0.md` §8.7.
+- Seção de especificação: `wyd-0.1.0.md` §8.7.
 - Documentos donos: `dossie-d-05.md`; `plano-migracao-d-05.md`; `docs/prioridade-do-projeto.md` §0.1.

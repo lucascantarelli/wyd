@@ -6,15 +6,15 @@ em diretório temporário e nenhuma fixture depende do repositório real. Espelh
 """
 
 LACUNA_OK = {
-    "planejamento-1.0.0/wyd-teste/lacunas.md": """# Lacunas de teste
+    "planejamento-0.1.0/wyd-teste/lacunas.md": """# Lacunas de teste
 
 ## 2. Lacunas
 
 | ID | Pergunta | Evidência |
 |---|---|---|
-| `LT-01` | o item foi decidido? | **fechada** (2026-01-01: decidido); evidência em `planejamento-1.0.0/wyd-teste/evidencia.md` |
+| `LT-01` | o item foi decidido? | **fechada** (2026-01-01: decidido); evidência em `planejamento-0.1.0/wyd-teste/evidencia.md` |
 """,
-    "planejamento-1.0.0/wyd-teste/evidencia.md": """# Evidência
+    "planejamento-0.1.0/wyd-teste/evidencia.md": """# Evidência
 
 `LT-01` decidido: o artefato existe e trata do item.
 """,
@@ -22,12 +22,12 @@ LACUNA_OK = {
 
 
 LACUNA_SEM_EVIDENCIA = {
-    "planejamento-1.0.0/wyd-teste/lacunas.md": LACUNA_OK["planejamento-1.0.0/wyd-teste/lacunas.md"],
+    "planejamento-0.1.0/wyd-teste/lacunas.md": LACUNA_OK["planejamento-0.1.0/wyd-teste/lacunas.md"],
 }
 
 
 LACUNA_WYD_DB = {
-    "planejamento-1.0.0/wyd-db/lacunas.md": """# Lacunas de teste
+    "planejamento-0.1.0/wyd-db/lacunas.md": """# Lacunas de teste
 
 Medido em 2026-11-27.
 
@@ -41,9 +41,9 @@ Medido em 2026-11-27.
 
 | ID | Pergunta | Evidência |
 |---|---|---|
-| `B1` | o item foi decidido? | **fechada** (2026-01-01: decidido); evidência em `planejamento-1.0.0/wyd-db/evidencia.md` |
+| `B1` | o item foi decidido? | **fechada** (2026-01-01: decidido); evidência em `planejamento-0.1.0/wyd-db/evidencia.md` |
 """,
-    "planejamento-1.0.0/wyd-db/evidencia.md": """# Evidência
+    "planejamento-0.1.0/wyd-db/evidencia.md": """# Evidência
 
 `B1` decidido: o artefato existe e trata do item.
 """,
@@ -92,7 +92,7 @@ As 35 lacunas fechadas subiram de 35 para 36 no lote seguinte.
 
 OPS_LEDGER_PROPRIO = {
     **LACUNA_OK,
-    "planejamento-1.0.0/wyd-ops/docs/lacunas.md": """# Lacunas do wyd-ops
+    "planejamento-0.1.0/wyd-ops/docs/lacunas.md": """# Lacunas do wyd-ops
 
 ## 2. Lacunas
 
@@ -107,11 +107,11 @@ OPS_LEDGER_PROPRIO = {
 
 OPS_LEDGER_PROPRIO_OK = {
     **OPS_LEDGER_PROPRIO,
-    "planejamento-1.0.0/wyd-ops/wyd-ops-1.0.0.md": """# wyd-ops
+    "planejamento-0.1.0/wyd-ops/wyd-ops-0.1.0.md": """# wyd-ops
 
 Duas lacunas fecharam neste ciclo.
 """,
-    "planejamento-1.0.0/status-planejamento.md": """# Status
+    "planejamento-0.1.0/status-planejamento.md": """# Status
 
 ## 3. Lacunas abertas
 
@@ -124,7 +124,7 @@ Duas lacunas fecharam neste ciclo.
 
 OPS_LEDGER_STATUS_NAO_FECHADA = {
     **OPS_LEDGER_PROPRIO,
-    "planejamento-1.0.0/status-planejamento.md": """# Status
+    "planejamento-0.1.0/status-planejamento.md": """# Status
 
 **Não estão fechadas:** `OPS-01`
 
@@ -134,7 +134,7 @@ OPS_LEDGER_STATUS_NAO_FECHADA = {
 
 OPS_LEDGER_STATUS_APROVADA = {
     **OPS_LEDGER_PROPRIO,
-    "planejamento-1.0.0/status-planejamento.md": """# Status
+    "planejamento-0.1.0/status-planejamento.md": """# Status
 
 | Decisão | Item | Estado |
 |---|---|---|
@@ -145,7 +145,7 @@ OPS_LEDGER_STATUS_APROVADA = {
 
 OPS_LEDGER_DASHBOARD_DIVERGENTE = {
     **OPS_LEDGER_PROPRIO,
-    "planejamento-1.0.0/wyd-ops/wyd-ops-1.0.0.md": """# wyd-ops
+    "planejamento-0.1.0/wyd-ops/wyd-ops-0.1.0.md": """# wyd-ops
 
 Três lacunas fecharam neste ciclo.
 """,

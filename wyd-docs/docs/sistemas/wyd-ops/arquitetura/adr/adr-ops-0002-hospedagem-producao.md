@@ -4,9 +4,12 @@
 > Público: Arquitetura, `wyd-ops` e dono do produto
 > Dono: `wyd-ops` (com aprovação do dono do produto)
 > Base: `docs/proposta-decisoes-ops.md` §4 e §6; `proposta-gestao-github-e-ambientes.md` §7.3; `docs/devops/index.md`; `AGENTS.md` §9
-> Revisado em: 2026-11-25
+> Revisado em: 2026-12-06
 
 **Estado:** aceito (2026-11-25). `Q-OPS-2` = A aprovada pelo dono em 2026-11-24; provedor, contrato, VPS e backup ainda não aplicados.
+
+**Implementação:** [#438](https://github.com/lucascantarelli/wyd/issues/438)
+**Escopo do marco (2026-12-06):** produção fica **fora** da `0.1.0`; este ADR vale a partir da `1.1.0`.
 
 ## Contexto
 
@@ -45,5 +48,5 @@ A decisão está em vigor quando existe host provisionado, Compose ativo, health
 - Issue: não criada.
 - Lacuna fechada: `Q-OPS-2` (decisão), aplicação em `OPS-04`.
 - Achado da auditoria: `wyd-ops/auditoria-de-organizacao.md` §3.
-- Seção de especificação: `AGENTS.md` §9; `wyd-1.0.0.md` §8.
+- Seção de especificação: `AGENTS.md` §9; `wyd-0.1.0.md` §8.
 - Documentos donos: `docs/proposta-decisoes-ops.md`; `proposta-gestao-github-e-ambientes.md`; `docs/devops/index.md`.

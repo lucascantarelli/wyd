@@ -1,0 +1,40 @@
+# `wyd-launcher` — lacunas e decisões pendentes (registro único)
+
+> **Estado: registro vivo (2026-12-04).** Único lugar onde uma lacuna do `wyd-launcher` tem dono,
+> impacto e estado. As quatro lacunas de abertura fecharam em 2026-11-23 pelas respostas do dono
+> (`Q-LCH-1`–`Q-LCH-4` = A). `LLCH-05` nasceu em 2026-12-04 com a remoção do `wyd-ops-signer` e
+> fechou em 2026-12-05 com o assinador no CI; `LLCH-06` nasceu no mesmo dia, da engenharia reversa do
+> `WYDLauncher-original.exe`.
+
+## 0. Como ler
+
+Estados: **fechada** (com evidência citada) e **bloqueada** (falta decisão, execução ou evidência; a
+linha nomeia o desbloqueio — dono e documento). `arquitetura` propõe; o dono do
+sistema aprova.
+
+## 1. Situação em uma linha
+
+| Grupo | Lacunas | Bloqueadas | Fechadas |
+|---|---:|---:|---:|
+| Patch e manifesto | 3 | 0 | 3 |
+| Servidor e conteúdo | 1 | 0 | 1 |
+| Distribuição | 1 | 0 | 1 |
+| Comportamento do launcher | 1 | 0 | 1 |
+| **Total** | **6** | **0** | **6** |
+
+## 2. Lacunas
+
+| ID | Pergunta | Por que importa | Dono | Estado |
+|---|---|---|---|---|
+| `LLCH-01` | Qual é o formato do manifesto: campos, hash por arquivo, versão e compatibilidade? | é o contrato do patch; sem ele, launcher e `wyd-client` divergem silenciosamente | arquitetura + `wyd-client` | fechada (2026-11-23: decisão do dono, `Q-LCH-1` opção **A** — **JSON versionado e canônico**, UTF-8, campos `schema`, `channel`, `version`, `client_build`, `min_version` e `files[{path, size, sha256, url}]`, canonização RFC 8785; casa com `portal.launcher_release` (`0030`); não é migration nem código; registro em `docs/proposta-decisoes-launcher.md` §4 e §6) |
+| `LLCH-02` | De onde vem a lista de canais e o estado de cada um: portal, arquivo publicado ou o próprio servidor? | lista errada manda o jogador para canal morto; o portal já publica a página de canais no planejamento | arquitetura + `wyd-server` | fechada (2026-11-23: decisão do dono, `Q-LCH-2` opção **A** — **portal/publicação com cache local**, lendo `game.server_channel` (capacidade, manutenção, papel, `status_url`) e a presença de `v_live_session`; assinatura não entra na lista; 0 migration; registro em `docs/proposta-decisoes-launcher.md` §4 e §6) |
+| `LLCH-03` | O manifesto é assinado, e o launcher verifica a assinatura? | patch adulterado é execução de código arbitrário na máquina do jogador | arquitetura + segurança | fechada (2026-11-23: decisão do dono, `Q-LCH-3` opção **A** — **Ed25519 destacado** sobre os bytes canônicos do manifesto, verificado antes de aplicar; chave pública + `key_id` no launcher, chave privada só no secret do `wyd-ops`, assinatura publicada como irmã `manifest.json.sig`; 0 migration, 0 coluna; registro em `docs/proposta-decisoes-launcher.md` §4 e §6) |
+| `LLCH-04` | Como o aplicativo é empacotado e distribuído (instalador, atualização do próprio launcher)? | `wyd-ops` publica release; sem formato, a release não tem artefato | `wyd-ops` | fechada (2026-11-23: decisão do dono, `Q-LCH-4` opção **A** — **instalador Tauri (NSIS) + updater Ed25519**, publicado em GitHub Releases pelo `wyd-ops`; `portal.launcher_release` alimenta o `/download`; Authenticode fica fora do gate; 0 migration; registro em `docs/proposta-decisoes-launcher.md` §4 e §6) |
+| `LLCH-05` | Onde a assinatura do manifesto é produzida depois da remoção do assinador (crate `wyd-ops-signer`, **removido em 2026-12-04**)? | sem assinatura, `release.yml` não publica manifesto (publicar sem assinar violaria `LLCH-03`); o launcher verifica, mas ninguém assina no CI | `wyd-ops` + arquitetura | fechada (2026-12-05: a assinatura é produzida no CI pelo binário `crates/wyd-launcher/src/bin/wyd-manifest-sign.rs`, do crate que verifica — reusa `canonicalize`, sem segunda implementação de RFC 8785 —, chamado pelo job `manifesto-assinado` do `.github/workflows/release.yml`, que lê `WYD_LAUNCHER_SIGNING_KEY` e confere o par contra `WYD_MANIFEST_PUBLIC_KEY`; a rotação com sobreposição está em `planejamento-0.1.0/wyd-launcher/docs/specs/manifesto-e-patch.md` §3.2) |
+
+| `LLCH-06` | Quais comportamentos do launcher original entram na 0.1.0 além dos que a entrega de 2026-12-04 cobriu: aceite de termos, bloqueio com o cliente já aberto e atalho na área de trabalho? | os três existem no binário de 2002 e nenhum tem contrato hoje; sem decisão, a janela fica com uma parte das funções do original e ninguém sabe se a falta é dívida ou escolha | produto + arquitetura | **fechada** (2026-12-06: decisão do dono — (1) aceite de termos entra na 0.1.0, texto do termo a ser fornecido pelo dono antes da implementação; (2) bloqueio com cliente já aberto NÃO entra (múltiplas instâncias permitidas); (3) atalho na área de trabalho entra. Evidência: `planejamento-0.1.0/wyd-ops/docs/planos/decisoes-abertas.md`) |
+
+## 3. O que não é lacuna deste sistema
+
+- Conteúdo do patch: dono é `wyd-client`.
+- Hospedagem e imagem: dono é `wyd-ops`.

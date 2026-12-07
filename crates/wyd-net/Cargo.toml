@@ -1,5 +1,5 @@
 # Transporte, sessão única, roteamento, backpressure e métricas (`wyd-net`).
-# Fronteira e critérios em `planejamento-1.0.0/wyd-net/`.
+# Fronteira e critérios em `planejamento-0.1.0/wyd-net/`.
 [package]
 name = "wyd-net"
 version.workspace = true

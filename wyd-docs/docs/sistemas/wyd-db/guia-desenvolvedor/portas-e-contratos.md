@@ -1,8 +1,8 @@
 > Pergunta: "que porta eu uso para ler a série, gravar ledger, pegar lock ou aplicar um script?"
 > Público: Desenvolvedor do runner e do provisionamento
 > Dono: equipe do `wyd-db`
-> Base: `src/migrate/spec.md` §10; `src/provision/spec.md` §5; `wyd-db-1.0.0.md` §6.16.1–§6.16.2;
-> `wyd-core-1.0.0.md` §3.2
+> Base: `src/migrate/spec.md` §10; `src/provision/spec.md` §5; `wyd-db-0.1.0.md` §6.16.1–§6.16.2;
+> `wyd-core-0.1.0.md` §3.2
 > Revisado em: 2026-11-23
 
 **Estado:** proposto (2026-11-22)
@@ -52,7 +52,7 @@ texto. Um único adapter implementa as duas portas com o mesmo pool.
 
 ## 4. Contratos que ainda não existem
 
-- **Portas de `repo/`:** a exceção é C4, que tem contrato em §5 e em `wyd-core-1.0.0.md` §3.2;
+- **Portas de `repo/`:** a exceção é C4, que tem contrato em §5 e em `wyd-core-0.1.0.md` §3.2;
   pessoa, conta, item e economia continuam sem trait, assinatura ou erro.
 - **Porta de transferência/save:** `transfer/save.rs` é página planejada; não há contrato de lote.
 - **Porta de configuração:** `repo/config.rs` não tem contrato de leitura/escrita.
@@ -88,7 +88,7 @@ conexão/timeout/concorrência antes do commit vira `Unavailable`; commit cujo r
 `CommitUncertain`, que exige nova leitura do core, nunca retry cego.
 
 **Proibições.** O core não contém SQL, nome de tabela, conexão, transação ou tipo de linha; o `sim` não
-importa a porta. O adapter é o único ponto de SQL. A prova é o grep em `wyd-core-1.0.0.md` §3.2 e o
+importa a porta. O adapter é o único ponto de SQL. A prova é o grep em `wyd-core-0.1.0.md` §3.2 e o
 teste de contrato com repositório falso, além do teste de integração que prova commit/rollback.
 
 **Limite.** C4 cobre sessão, seleção de personagem e liberação; não cobre pessoa, item, economia,

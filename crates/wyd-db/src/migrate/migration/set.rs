@@ -1,6 +1,6 @@
 //! `MigrationSet` — a série inteira, ordenada e validada.
 //!
-//! Página dona: `planejamento-1.0.0/wyd-db/src/migrate/migration/set.md`.
+//! Página dona: `planejamento-0.1.0/wyd-db/src/migrate/migration/set.md`.
 
 use crate::migrate::migration::checksum::Checksum;
 use crate::migrate::migration::file::{self, FileError, RawMigration};

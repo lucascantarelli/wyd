@@ -1,7 +1,7 @@
 > Pergunta: "como leio uma página do dicionário, o que cada marca significa e quem manda quando o texto e o DDL divergem?"
 > Público: Desenvolvedor novo e revisor de documentação do `wyd-db`
 > Dono: equipe do wyd-db
-> Base: `wyd-db-1.0.0.md` §6.8, §10; `docs/convencoes.md`; `lacunas.md` §2.3 (`M26`)
+> Base: `wyd-db-0.1.0.md` §6.8, §10; `docs/convencoes.md`; `lacunas.md` §2.3 (`M26`)
 > Revisado em: 2026-11-21
 
 **Estado:** proposto (2026-11-21) — as páginas por tabela são escritas à mão; quantas das 109 existem diz

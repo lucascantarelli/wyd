@@ -17,7 +17,7 @@ export default async function Home() {
           <p className="eyebrow">Servidor privado · build 7662</p>
           <h1>Sua conta, seu personagem, uma sessão revogável.</h1>
           <p className="lead">
-            O portal concentra o acesso à conta do WYD 1.0.0: notícias, rankings, WYDpedia, armaria e
+            O portal concentra o acesso à conta do WYD 0.1.0: notícias, rankings, WYDpedia, armaria e
             mercado entre jogadores.
           </p>
           <div className="actions">

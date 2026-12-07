@@ -14,7 +14,7 @@ Não use para schema (`provar-schema`) nem para rede (`provar-transporte`).
 
 ## Pré-requisitos
 
-- `planejamento-1.0.0/wyd-core/docs/planos/plano-de-testes.md` §2–§4 lido.
+- `planejamento-0.1.0/wyd-core/docs/planos/plano-de-testes.md` §2–§4 lido.
 - Fórmula ou requisito numerado que fixe o valor esperado.
 
 ## Passos
@@ -30,7 +30,7 @@ Não use para schema (`provar-schema`) nem para rede (`provar-transporte`).
 
 | Recurso | Caminho | Papel |
 |---|---|---|
-| Plano | `planejamento-1.0.0/wyd-core/docs/planos/plano-de-testes.md` | alvos e casos |
+| Plano | `planejamento-0.1.0/wyd-core/docs/planos/plano-de-testes.md` | alvos e casos |
 | Código | `crates/wyd-core/` | regra pura |
 | Testes | `crates/wyd-core/tests/` | prova, hoje vazia |
 | Sim | `crates/wyd-sim/` | comparação, não dono da regra |

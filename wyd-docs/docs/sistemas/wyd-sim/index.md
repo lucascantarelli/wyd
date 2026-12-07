@@ -3,7 +3,7 @@
 > Pergunta: "o que o `wyd-sim` calcula e por que ele é separado do `wyd-core`?"
 > Público: Desenvolvedor novo, QA e produto
 > Dono: equipe do wyd-sim
-> Base: `wyd-ops/proposta-versoes-e-cobertura-funcional.md` §7.2; `wyd-protocol-1.0.0.md` §1.2
+> Base: `wyd-ops/proposta-versoes-e-cobertura-funcional.md` §7.2; `wyd-protocol-0.1.0.md` §1.2
 > Revisado em: 2026-12-04
 
 **Estado:** proposto (2026-11-22); **F1–F3 implementadas** em 2026-12-04 (`V`, PR #335)
@@ -50,7 +50,7 @@ nem faixa de dano.
 ## Decisões em aberto
 
 Nenhuma: `LSIM-01`–`LSIM-04` foram decididas pelo dono em 2026-11-23, com o registro em
-`Decisões do `wyd-sim`` (`planejamento-1.0.0/wyd-sim/docs/proposta-decisoes-sim.md`), e não são reabertas. A decisão de `LSIM-03` não
+`Decisões do `wyd-sim`` (`planejamento-0.1.0/wyd-sim/docs/proposta-decisoes-sim.md`), e não são reabertas. A decisão de `LSIM-03` não
 significa que fixtures já existam, e `LSIM-02` não escreve fórmula. O estado de cada lacuna continua em
 `lacunas.md`.
 
@@ -65,13 +65,13 @@ Este mapa garante que toda página de `docs/` seja alcançável a partir deste �
 
 ### planos
 
-- `plano-de-testes` (`planejamento-1.0.0/wyd-sim/docs/planos/plano-de-testes.md`)
+- `plano-de-testes` (`planejamento-0.1.0/wyd-sim/docs/planos/plano-de-testes.md`)
 
 ### roadmap
 
-- `index` (`planejamento-1.0.0/wyd-sim/docs/roadmap/index.md`)
-- `roadmap` (`planejamento-1.0.0/wyd-sim/docs/roadmap/roadmap.md`)
+- `index` (`planejamento-0.1.0/wyd-sim/docs/roadmap/index.md`)
+- `roadmap` (`planejamento-0.1.0/wyd-sim/docs/roadmap/roadmap.md`)
 
 ### specs
 
-- `requisitos` (`planejamento-1.0.0/wyd-sim/docs/specs/requisitos.md`)
+- `requisitos` (`planejamento-0.1.0/wyd-sim/docs/specs/requisitos.md`)

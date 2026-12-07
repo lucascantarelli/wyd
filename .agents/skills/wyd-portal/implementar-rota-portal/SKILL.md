@@ -28,10 +28,10 @@ description: Implementa página ou rota do portal WYD em Next.js com sessão, DT
 
 | Recurso | Caminho | Papel |
 |---|---|---|
-| Dashboard | `planejamento-1.0.0/wyd-portal/wyd-portal-1.0.0.md` | estado e checklist do sistema |
+| Dashboard | `planejamento-0.1.0/wyd-portal/wyd-portal-0.1.0.md` | estado e checklist do sistema |
 | Páginas | `wyd-docs/docs/sistemas/wyd-portal/` | contrato, telas, requisitos e `wyd-portal-prompt.md` |
-| Issues | `planejamento-1.0.0/wyd-portal/docs/roadmap/` | fatia, DoD e dependência |
-| Lacunas | `planejamento-1.0.0/wyd-portal/lacunas.md` §1 | o que bloqueia a execução |
+| Issues | `planejamento-0.1.0/wyd-portal/docs/roadmap/` | fatia, DoD e dependência |
+| Lacunas | `planejamento-0.1.0/wyd-portal/lacunas.md` §1 | o que bloqueia a execução |
 | Código | `wyd-portal/` (Next.js) | aplicação do portal |
 | Teste | junto do componente; E2E conforme `docs/planos/plano-de-testes.md` do sistema | prova |
 | Gate | `make gate-fast` no ciclo; `make gate` no fechamento | verificação |

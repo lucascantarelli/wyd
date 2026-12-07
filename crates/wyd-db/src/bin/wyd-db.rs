@@ -1,6 +1,6 @@
 //! CLI do `wyd-db`: subcomandos de `provision`.
 //!
-//! Contrato em `planejamento-1.0.0/wyd-db/src/provision/spec.md` §5 e §6:
+//! Contrato em `planejamento-0.1.0/wyd-db/src/provision/spec.md` §5 e §6:
 //! `render` devolve o texto e, com `--check`, compara com `db/roles.sql`
 //! (código 3 na divergência); `plan`/`apply`/`check` leem `WYD_PROVISION_DSN`,
 //! devolvem 4 no drift e 2 em configuração/conexão.

@@ -1,7 +1,7 @@
 > Pergunta: "como assumo este projeto sem o dono anterior e sem descobrir tudo por leitura?"
 > Público: Operação, quem entra no projeto e revisor
 > Dono: equipe do `wyd-db` com a operação
-> Base: `wyd-db-1.0.0.md` §6.12; `pendencias-de-fechamento.md` §6.6.4 (`Q-BLK-04` = A, 2026-11-24); `lacunas.md` `M32`; `../../../wyd-client/lacunas.md` `LCLI-03`
+> Base: `wyd-db-0.1.0.md` §6.12; `pendencias-de-fechamento.md` §6.6.4 (`Q-BLK-04` = A, 2026-11-24); `lacunas.md` `M32`; `../../../wyd-client/lacunas.md` `LCLI-03`
 > Revisado em: 2026-11-29
 
 **Estado:** proposto (2026-11-24)
@@ -15,7 +15,7 @@ para ler.
 
 | Bloco | Onde | O que responde |
 |---|---|---|
-| plano diretor | `wyd-db-1.0.0.md` | escopo, censo e critério de aceite de página |
+| plano diretor | `wyd-db-0.1.0.md` | escopo, censo e critério de aceite de página |
 | lacunas | `lacunas.md` | dono, estado e prazo de cada lacuna |
 | fila de páginas | `proposta-paginas.md` | quantas páginas autorais existem, escritas e bloqueadas |
 | fechamento | `pendencias-de-fechamento.md` | o que falta, quem decide e o pacote `Q-BLK` |
@@ -23,10 +23,10 @@ para ler.
 | série e seeds | code `migrations/` e code `migrations-checklist.md` | 34 arquivos, 28 com página e 6 seeds bloqueados |
 | arquitetura | [`arquitetura/`](../arquitetura/index.md) | fronteira, modelo, fluxo do dado, retenção e segurança |
 | guias | [`guia-desenvolvedor/`](../guia-desenvolvedor/index.md), [`guia-teste/`](../guia-teste/index.md), [`guia-administrador/`](index.md) | como fazer, por público |
-| roadmap | ``roadmap/`` (`planejamento-1.0.0/wyd-db/docs/roadmap/index.md`) | as 40 `WYDDB-nnn`, uma por issue, com DoD |
+| roadmap | ``roadmap/`` (`planejamento-0.1.0/wyd-db/docs/roadmap/index.md`) | as 40 `WYDDB-nnn`, uma por issue, com DoD |
 | código | code `crates/wyd-db/` | `Cargo.toml`, `src/dsn.rs`, runner e alvos de teste; a migration é aplicada em Postgres de teste, não em ambiente operado (2026-11-29) |
 
-Contagens não se repetem aqui: o censo e a data de cada número são de `wyd-db-1.0.0.md` §4, e o estado
+Contagens não se repetem aqui: o censo e a data de cada número são de `wyd-db-0.1.0.md` §4, e o estado
 de cada página é de `docs/convencoes.md` §Estados.
 
 ## 2. Onde está cada fato (e o dono dele)
@@ -59,7 +59,7 @@ banco nomeado: as três funções sem nome continuam sem nome até alguém assum
 | Item | Por que não se descobre lendo | Onde está a prova |
 |---|---|---|
 | por que 6 seeds estão presos | dependem de valor medido no cliente 7662, não de decisão de schema | `pendencias-de-fechamento.md` §4.2 |
-| por que A1 não vira `cargo test` | o cliente não é automatizável na `1.0.0` | [`piramide-e-alvos.md`](../guia-teste/piramide-e-alvos.md) §1 |
+| por que A1 não vira `cargo test` | o cliente não é automatizável na `0.1.0` | [`piramide-e-alvos.md`](../guia-teste/piramide-e-alvos.md) §1 |
 | por que a credencial administrativa não tem nome | falta decisão de operação | [`index.md`](index.md) §3 |
 | por que `ops.audit_log` guarda 730 dias e não é expurgada | retenção decidida e `DELETE` fora do runtime | [`retencao-e-capacidade.md`](../arquitetura/retencao-e-capacidade.md) |
 | por que `ops.delivery_queue` com `pending` nunca é expurgada | fila parada é entrega não perdida | [`fluxo-de-dados.md`](../arquitetura/fluxo-de-dados.md) §3, linha 6 |

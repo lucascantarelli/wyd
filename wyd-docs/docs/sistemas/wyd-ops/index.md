@@ -24,7 +24,7 @@ ele garante que o que existe seja construível, publicável, observável e repro
 | CI híbrido por domínio, com um gate agregador por domínio | 2026-11-26 | `docs/arquitetura/adr/adr-ops-0003-arquitetura-hibrida-de-workflows.md` |
 | gate de documentação com fonte única no CLI `wyd-ops` (`make gate`) | 2026-11-26 | `docs/arquitetura/adr/adr-ops-0006-gate-unico-de-documentacao.md` |
 | deploy sobre Compose, fornecedor de VPS ainda a definir | 2026-11-26 | `docs/arquitetura/adr/adr-ops-0007-deploy-sobre-compose-com-provedor-a-definir.md` |
-| layout do repositório: artefato executável na pasta real do projeto; Compose, `.dockerignore` e workflows na raiz | 2026-11-22 | `planejamento-1.0.0/wyd-1.0.0.md` §8 |
+| layout do repositório: artefato executável na pasta real do projeto; Compose, `.dockerignore` e workflows na raiz | 2026-11-22 | `planejamento-0.1.0/wyd-0.1.0.md` §8 |
 | hospedagem de produção: VPS paga com processo persistente e Compose (A); contrato e backup pendentes | decidida em 2026-11-24 | `proposta-decisoes-ops.md` §4 e §6 |
 
 ## O que ele não faz
@@ -40,24 +40,24 @@ ele garante que o que existe seja construível, publicável, observável e repro
 ## Onde os artefatos dele moram
 
 O layout do repositório — qual pasta, qual sistema é dono e por que Compose, `.dockerignore` e
-`.github/workflows/` ficam na raiz — tem um dono único: `planejamento-1.0.0/wyd-1.0.0.md` §8 (no
+`.github/workflows/` ficam na raiz — tem um dono único: `planejamento-0.1.0/wyd-0.1.0.md` §8 (no
 repositório; o panorama não é publicado no site). O Dockerfile da imagem do site está em
 `wyd-ops/wyd-docs.Dockerfile`; a decisão e o DoD, em `plano-imagem-e-compose-do-site.md`.
 
 ## Qual frente vem agora
 
 O ranking publicado das frentes do projeto — finalizar o `wyd-db`, expandir os outros sistemas e resolver
-as lacunas abertas — e a trajetória recomendada estão em `Prioridade do projeto` (`planejamento-1.0.0/wyd-ops/docs/prioridade-do-projeto.md`).
+as lacunas abertas — e a trajetória recomendada estão em `Prioridade do projeto` (`planejamento-0.1.0/wyd-ops/docs/prioridade-do-projeto.md`).
 É o único lugar publicado que ranqueia as frentes com número e fonte; a decisão continua do dono do produto.
 
 ## O que falta
 
-O planejamento de organização está fechado: dashboard (`wyd-ops-1.0.0.md`), `RF-OPS`/`RNF-OPS`, plano de
+O planejamento de organização está fechado: dashboard (`wyd-ops-0.1.0.md`), `RF-OPS`/`RNF-OPS`, plano de
 teste e roadmap com DoD existem. O CI, o gate único, o cache e a matriz PostgreSQL foram implementados
 em F0+F1 (2026-11-26); o estado real e o que falta (imagem, deploy, observabilidade e governança) estão
 em [DevOps](devops/index.md). Os contratos O1–O5 estão aprovados (O4 em `ADR-OPS-0011`, O5 no
 `ADR-OPS-0007` revisado); restam a aplicação de `OPS-04` e a escolha do fornecedor de VPS. O registro
-único é `lacunas.md` (`planejamento-1.0.0/wyd-ops/docs/lacunas.md`).
+único é `lacunas.md` (`planejamento-0.1.0/wyd-ops/docs/lacunas.md`).
 
 ## Limite desta documentação
 
@@ -67,7 +67,7 @@ em [DevOps](devops/index.md). Os contratos O1–O5 estão aprovados (O4 em `ADR-
 
 A hospedagem de produção — `Q-OPS-2` — foi respondida em **A** em 2026-11-24: VPS paga com processo
 persistente e Compose. Contrato, VPS, backup e operação continuam **não executados**. O registro e a
-divergência de §3.2 estão em `Decisões do `wyd-ops`` (`planejamento-1.0.0/wyd-ops/docs/proposta-decisoes-ops.md`); §8 registra a ação 2
+divergência de §3.2 estão em `Decisões do `wyd-ops`` (`planejamento-0.1.0/wyd-ops/docs/proposta-decisoes-ops.md`); §8 registra a ação 2
 dos tipos/campos como executada em 2026-11-19.
 
 ## Mapa de páginas
@@ -77,17 +77,17 @@ Este mapa garante que toda página de `docs/` seja alcançável a partir deste �
 ### raiz
 
 - [Estrutura de pastas e mapa de documentação por módulo](estrutura-de-pastas-e-modulos.md)
-- `Mapeamento GitHub — labels, nomes e convenções` (`planejamento-1.0.0/wyd-ops/docs/github-mapping.md`)
-- `Lacunas e decisões pendentes — registro único` (`planejamento-1.0.0/wyd-ops/docs/lacunas.md`)
+- `Mapeamento GitHub — labels, nomes e convenções` (`planejamento-0.1.0/wyd-ops/docs/github-mapping.md`)
+- `Lacunas e decisões pendentes — registro único` (`planejamento-0.1.0/wyd-ops/docs/lacunas.md`)
 - [Módulos do `wyd-ops` — detalhamento](modulos.md)
-- `Pacote de aprovação — contratos O1–O5` (`planejamento-1.0.0/wyd-ops/docs/pacote-aprovacao-o1-o5.md`)
-- `Pacote de aprovação — decisões fora dos contratos O1–O5` (`planejamento-1.0.0/wyd-ops/docs/pacote-aprovacao-decisoes-fora-o1-o5.md`)
-- `Pauta de decisões pendentes — registro canônico das 11 pendências abertas` (`planejamento-1.0.0/wyd-ops/docs/pauta-de-decisoes-pendentes.md`)
+- `Pacote de aprovação — contratos O1–O5` (`planejamento-0.1.0/wyd-ops/docs/pacote-aprovacao-o1-o5.md`)
+- `Pacote de aprovação — decisões fora dos contratos O1–O5` (`planejamento-0.1.0/wyd-ops/docs/pacote-aprovacao-decisoes-fora-o1-o5.md`)
+- `Pauta de decisões pendentes — registro canônico das 11 pendências abertas` (`planejamento-0.1.0/wyd-ops/docs/pauta-de-decisoes-pendentes.md`)
 
 ### arquitetura
 
 - [componentes](arquitetura/componentes.md)
-- [Decisões registradas — projeto WYD 1.0.0](arquitetura/decisoes-registradas.md)
+- [Decisões registradas — projeto WYD 0.1.0](arquitetura/decisoes-registradas.md)
 - [IA, skills e integrações — organização](arquitetura/ia-e-skills.md)
 
 ### arquitetura/adr
@@ -95,7 +95,7 @@ Este mapa garante que toda página de `docs/` seja alcançável a partir deste �
 - [ADR-OPS-0001 — Workspace Cargo único, toolchain e versões](arquitetura/adr/adr-ops-0001-workspace-cargo-unico.md)
 - [ADR-OPS-0002 — Hospedagem de produção em VPS paga com Compose](arquitetura/adr/adr-ops-0002-hospedagem-producao.md)
 - [Candidatos a ADR — backlog de decisões](arquitetura/adr/candidatos.md)
-- [Índice de ADRs — projeto WYD 1.0.0](arquitetura/adr/index.md)
+- [Índice de ADRs — projeto WYD 0.1.0](arquitetura/adr/index.md)
 - [ADR-<SISTEMA>-NNNN — <título curto>](arquitetura/adr/template.md)
 
 ### devops
@@ -105,19 +105,19 @@ Este mapa garante que toda página de `docs/` seja alcançável a partir deste �
 
 ### planos
 
-- `Baseline de segurança, monitoramento e deploy — planejamento` (`planejamento-1.0.0/wyd-ops/docs/planos/baseline-seguranca-monitoramento-deploy.md`)
-- `Estratégia de testes — planejamento transversal` (`planejamento-1.0.0/wyd-ops/docs/planos/estrategia-de-testes.md`)
-- `Tarefa de medição — `LNET-01` e `LBOT-03`` (`planejamento-1.0.0/wyd-ops/docs/planos/medicoes-lnet-01-lbot-03.md`)
-- `Pipeline de CI/CD — planejamento` (`planejamento-1.0.0/wyd-ops/docs/planos/pipeline-ci-cd.md`)
-- `plano-de-testes` (`planejamento-1.0.0/wyd-ops/docs/planos/plano-de-testes.md`)
-- `Template de issue/fatia — padrão único` (`planejamento-1.0.0/wyd-ops/docs/planos/template-de-issue.md`)
-- `Verificação de skills e integrações — planejamento` (`planejamento-1.0.0/wyd-ops/docs/planos/verificacao-de-skills-e-integracoes.md`)
+- `Baseline de segurança, monitoramento e deploy — planejamento` (`planejamento-0.1.0/wyd-ops/docs/planos/baseline-seguranca-monitoramento-deploy.md`)
+- `Estratégia de testes — planejamento transversal` (`planejamento-0.1.0/wyd-ops/docs/planos/estrategia-de-testes.md`)
+- `Tarefa de medição — `LNET-01` e `LBOT-03`` (`planejamento-0.1.0/wyd-ops/docs/planos/medicoes-lnet-01-lbot-03.md`)
+- `Pipeline de CI/CD — planejamento` (`planejamento-0.1.0/wyd-ops/docs/planos/pipeline-ci-cd.md`)
+- `plano-de-testes` (`planejamento-0.1.0/wyd-ops/docs/planos/plano-de-testes.md`)
+- `Template de issue/fatia — padrão único` (`planejamento-0.1.0/wyd-ops/docs/planos/template-de-issue.md`)
+- `Verificação de skills e integrações — planejamento` (`planejamento-0.1.0/wyd-ops/docs/planos/verificacao-de-skills-e-integracoes.md`)
 
 ### roadmap
 
-- `index` (`planejamento-1.0.0/wyd-ops/docs/roadmap/index.md`)
-- `roadmap` (`planejamento-1.0.0/wyd-ops/docs/roadmap/roadmap.md`)
+- `index` (`planejamento-0.1.0/wyd-ops/docs/roadmap/index.md`)
+- `roadmap` (`planejamento-0.1.0/wyd-ops/docs/roadmap/roadmap.md`)
 
 ### specs
 
-- `requisitos` (`planejamento-1.0.0/wyd-ops/docs/specs/requisitos.md`)
+- `requisitos` (`planejamento-0.1.0/wyd-ops/docs/specs/requisitos.md`)

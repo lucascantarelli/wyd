@@ -1,6 +1,6 @@
 //! Estado desejado dos papéis e do schema `public`.
 //!
-//! Página dona: `planejamento-1.0.0/wyd-db/src/provision/spec.md` §2 e §4.
+//! Página dona: `planejamento-0.1.0/wyd-db/src/provision/spec.md` §2 e §4.
 //! Nada aqui lê ambiente, arquivo ou relógio.
 
 use std::fmt::Write as _;
@@ -16,7 +16,7 @@ pub struct RoleSpec {
     pub member_of: &'static [&'static str],
 }
 
-/// Os seis papéis da série 1.0.0, na ordem de emissão do SQL.
+/// Os seis papéis da série 0.1.0, na ordem de emissão do SQL.
 pub const ROLES: &[RoleSpec] = &[
     RoleSpec {
         name: "wyd_owner",

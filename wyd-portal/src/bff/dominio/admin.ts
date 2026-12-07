@@ -1,4 +1,5 @@
-import { db, withTransaction } from "@/banco/db";
+import { adminPut } from "@/admin/client";
+import { db } from "@/banco/db";
 import { assert } from "./erros";
 
 export async function channels() {
@@ -38,7 +39,7 @@ export async function configRevisions(limit = 50): Promise<RevisionRow[]> {
   )).rows;
 }
 
-/** Alteração de canal grava revisão e auditoria na mesma transação; sem mudança é recusada. */
+/** Alteração de canal é uma solicitação ao `wyd-admin`, dono da escrita (ADR-POR-0002). */
 export async function updateChannel(input: {
   personId: string;
   groupId: number;
@@ -46,49 +47,33 @@ export async function updateChannel(input: {
   enabled: boolean;
   maintenance: boolean;
   note: string;
+  idempotencyKey: string;
 }) {
   assert(input.note.trim().length >= 3, "nota_obrigatoria", "nota da revisão é obrigatória");
-  return withTransaction(async (client) => {
-    const found = await client.query<{ enabled: boolean; maintenance: boolean; max_players: number }>(
-      "SELECT enabled, maintenance, max_players FROM game.server_channel WHERE group_id = $1 AND channel = $2 FOR UPDATE",
-      [input.groupId, input.channel],
-    );
-    const current = found.rows[0];
-    assert(current, "canal_ausente", "canal não encontrado", 404);
-    if (current.enabled === input.enabled && current.maintenance === input.maintenance) {
-      assert(false, "sem_mudanca", "revisão sem mudança é recusada", 409);
-    }
-
-    const revision = await client.query<{ id: string }>(
-      `INSERT INTO ops.config_revision (author_kind, author_id, note, applied_at)
-       VALUES ('person', $1, $2, now()) RETURNING id`,
-      [input.personId, input.note.trim()],
-    );
-    const revisionId = revision.rows[0].id;
-    const changes: [string, string, string][] = [
-      ["enabled", String(current.enabled), String(input.enabled)],
-      ["maintenance", String(current.maintenance), String(input.maintenance)],
-    ];
-    for (const [key, oldValue, newValue] of changes) {
-      if (oldValue === newValue) continue;
-      await client.query(
-        `INSERT INTO ops.config_change (revision_id, target_schema, target_table, target_key, old_value, new_value)
-         VALUES ($1, 'game', 'server_channel', $2, $3, $4)`,
-        [revisionId, `g${input.groupId}:c${input.channel}:${key}`, oldValue, newValue],
-      );
-    }
-    await client.query(
-      `UPDATE game.server_channel SET enabled = $3, maintenance = $4, updated_at = now()
-        WHERE group_id = $1 AND channel = $2`,
-      [input.groupId, input.channel, input.enabled, input.maintenance],
-    );
-    await client.query(
-      `INSERT INTO ops.audit_log (actor_kind, actor_id, actor_ref, action, target, detail)
-       VALUES ('person', $1::bigint, NULL, 'channel.update', $2, $3)`,
-      [input.personId, `g${input.groupId}:c${input.channel}`, input.note.trim().slice(0, 500)],
-    );
-    return { revisionId };
-  });
+  assert(input.idempotencyKey.trim().length > 0, "idempotencia_obrigatoria", "Idempotency-Key é obrigatório");
+  const found = await db().query<{ enabled: boolean; maintenance: boolean; max_players: number; role: string }>(
+    "SELECT enabled, maintenance, max_players, role FROM game.server_channel WHERE group_id = $1 AND channel = $2",
+    [input.groupId, input.channel],
+  );
+  const current = found.rows[0];
+  assert(current, "canal_ausente", "canal não encontrado", 404);
+  if (current.enabled === input.enabled && current.maintenance === input.maintenance) {
+    assert(false, "sem_mudanca", "revisão sem mudança é recusada", 409);
+  }
+  const data = await adminPut(
+    `/channels/${input.groupId}/${input.channel}`,
+    input.personId,
+    input.idempotencyKey,
+    {
+      max_players: current.max_players,
+      maintenance: input.maintenance,
+      role: current.role,
+      enabled: input.enabled,
+      note: input.note.trim().slice(0, 500),
+    },
+    input.personId,
+  );
+  return { revisionId: String(data.audit_id ?? "") };
 }
 
 export async function accounts() {

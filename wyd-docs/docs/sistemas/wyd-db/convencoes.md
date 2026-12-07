@@ -125,7 +125,7 @@ defeito registrado, não interpretação: corrija a origem, nunca o número no t
 O plano (§5.1) permite link para fora de `docs/` (`migrations/`, `src/`, `tests/`, `prompts/`,
 `skills/`) **com a marca "planejamento"**, porque o site publica só `docs/` e o alvo não é
 publicado. Na prática isso é caminho em `code` precedido da marca, nunca link relativo — link
-relativo para fora de `docs/` reprova (`mkdocs build --strict`), e link para `.agents/` é proibido
+relativo para fora de `docs/` reprova (build estrito do Zensical), e link para `.agents/` é proibido
 em qualquer forma (§8.4).
 
 > [!WARNING] Link que não resolve é defeito
@@ -211,6 +211,28 @@ Regras:
 
 Todo arquivo começa com cinco linhas. O plano (§7) dizia "bloco de cabeçalho de 4 linhas" e listava
 cinco campos; `P1` decidiu, em 2026-11-19, que valem os cinco campos, e o plano já usa esse número.
+
+A convenção pede as cinco linhas; o gate prova duas. O `#` título pode preceder o bloco — é o padrão
+dos ADRs —, mas o bloco não pode faltar. `_checar_cabecalho` (`links.py`) varre
+`wyd-docs/docs/sistemas/`, exceto `index.md` e o que está em `gerado/`, e aceita o `> Pergunta:` só
+nas **5 primeiras linhas** e o `**Estado:**` nas **15 primeiras**; cabeçalho abaixo disso — inclusive
+no fim do arquivo — reprova. `Público`, `Dono`, `Base` e `Revisado em` não são verificados por ele.
+
+Medição de 2026-12-07 sobre esse conjunto (155 páginas): 94 abrem com o bloco, 61 com o `#` título
+antes dele, nenhuma sem cabeçalho. Reprodução:
+
+```bash
+cd wyd-docs/docs && for f in $(find sistemas -name '*.md' -not -path '*/gerado/*' ! -name 'index.md'); do
+  if head -1 "$f" | grep -q '^> Pergunta:'; then echo bloco
+  elif head -5 "$f" | grep -q '^> Pergunta:'; then echo titulo-antes
+  else echo sem-cabecalho; fi
+done | sort | uniq -c | awk '{n[$2]=$1; t+=$1}
+  END {print (n["bloco"]+0) " bloco"; print (n["titulo-antes"]+0) " titulo-antes";
+       print (n["sem-cabecalho"]+0) " sem-cabecalho"; print "total=" t}'
+```
+
+A linha `total=` fecha a conta: `sem-cabecalho 0` e `total=155` são o mesmo fato, sem soma mental.
+
 Cada campo promete uma coisa:
 
 | Campo | O que promete |
@@ -291,15 +313,15 @@ Regra para o próximo diagrama:
 
 - Um tipo por diagrama; nada de fluxograma dentro de diagrama de estado.
 - Rótulos em português; identificador técnico pode ficar em `snake_case`.
-- Bloco `mermaid` que não renderiza no build é **defeito bloqueante** (`wyd-db-1.0.0.md` §10, item 6), não estilo.
+- Bloco `mermaid` que não renderiza no build é **defeito bloqueante** (`wyd-db-0.1.0.md` §10, item 6), não estilo.
 - Diagrama que só repete a tabela ao lado não entra: escolhe-se um dos dois.
 
-## Recursos do site (só o que a 2.0 renderiza)
+## Recursos do site (o conjunto do Zensical)
 
-A montagem (`wyd-ops/src/wyd_ops/docs/build.py`) copia a página como está; o MkDocs 2.0 renderiza `fenced_code`, `footnotes`, `tables`,
-`toc`, link relativo, riscado e emoji curto, e o tema transforma citação `[!TIPO]` em aviso e
-`<div class="cartoes"></div>` em grade. Usar o recurso certo é parte da página, não enfeite: regra
-escrita em parágrafo onde cabia um aviso está escondida do leitor.
+**Superado em 2026-12-06.** Até 2026-11-19 a página só podia usar o que o MkDocs 2.0 renderizava sem
+plugin. O site agora roda em **Zensical** (`V`: `zensical 0.1.5`, 2026-12-06), e o conjunto vigente é
+o de `wyd-docs/zensical.toml`. Usar o recurso certo é parte da página, não enfeite: regra escrita em
+parágrafo onde cabia um aviso está escondida do leitor.
 
 | Recurso | Sintaxe | Uso obrigatório quando |
 |---|---|---|
@@ -307,15 +329,18 @@ escrita em parágrafo onde cabia um aviso está escondida do leitor.
 | Tabela | pipes | comparar 2+ itens por atributo; nunca lista disfarçada de tabela |
 | Nota de rodapé | `[^1]` no texto e `[^1]: fonte` no fim | fonte externa citada no texto |
 | Código com cópia | cerca com linguagem | todo comando que o leitor vai executar |
-| Lista de cartões | `<div class="cartoes"></div>` na linha anterior à lista | índice de pasta com 4+ páginas |
+| Aba | `=== "Rótulo"` | alternativas do mesmo passo (SO, ferramenta) |
+| Cartões | `<div class="grid cards" markdown>` em volta da lista | índice de pasta com 4+ páginas |
+| Ícone | `:material-…:`, `:octicons-…:` | marcar tipo de conteúdo em título ou cartão |
 | Emoji | `🗄️` Unicode direto no texto | sinalizar tipo de conteúdo; um por título, nunca no meio da frase |
 | Mermaid | cerca `mermaid` | qualquer diagrama (seção acima) |
 | Link interno | caminho relativo `page.md` | outra página publicada de `docs/` |
 
-Admonition `!!!`, aba `=== "…"`, detalhe `???`, attr-list `{ … }` (incluindo `.md-button`), grade
-`<div class="grid cards" markdown>` e ícone `:material-…:` **não existem** na 2.0: a lista de
-proibidos é a de `wyd-docs-1.0.0.md` §6 e a página que os usa reprova. O material antigo foi
-convertido uma vez em 2026-11-19 (`LPDOC-14`); página nova nasce em GFM.
+Admonition `!!!`, aba `=== "…"`, detalhe `???`, attr-list `{ … }`, grade de cartões e ícone
+`:material-…:` **voltaram a valer** em 2026-12-06 com o Zensical; a proibição de 2026-11-19 era do
+MkDocs 2.0 sem plugin. O material antigo tinha sido convertido em GFM em 2026-11-19 (`LPDOC-14`) e
+não precisa voltar. O cartão do tema antigo (`<div class="cartoes">`) saiu de uso: a grade nativa
+ocupa o lugar dele.
 
 Página que desenha diagrama em bloco `text`, ou que lista em parágrafo o que deveria ser
 tabela/aviso, volta para rascunho na revisão.
@@ -343,7 +368,7 @@ Use esta lista para julgar o que está lendo:
 - ☐ `Base:` vazio, `Base:` que nomeia arquivo sem a seção quando a página enuncia seção de raiz, ou
   afirmação que só se sustenta em material fora da árvore.
 
-Falha nos quatro primeiros critérios de `wyd-db-1.0.0.md` §10 devolve a página a rascunho; falta de link, diagrama
+Falha nos quatro primeiros critérios de `wyd-db-0.1.0.md` §10 devolve a página a rascunho; falta de link, diagrama
 quebrado, segredo ou placeholder é defeito bloqueante; revisão, índice, métrica e `Base:` são
 pendência de fechamento.
 

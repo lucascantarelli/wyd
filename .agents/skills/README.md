@@ -7,7 +7,7 @@ Regra de carga: **uma principal por tarefa** e no máximo uma complementar, esco
 Carregar três skills de revisão "por garantia" é o defeito que este roteador existe para evitar.
 
 O inventário de quem existe, onde vive e como é verificado é de
-`planejamento-1.0.0/wyd-ops/docs/planos/verificacao-de-skills-e-integracoes.md`; a regra de uso e o
+`planejamento-0.1.0/wyd-ops/docs/planos/verificacao-de-skills-e-integracoes.md`; a regra de uso e o
 registro no PR são de `wyd-docs/docs/sistemas/wyd-ops/arquitetura/ia-e-skills.md` §4.
 
 ## Escrever e entregar (`comuns/`)
@@ -101,7 +101,7 @@ Contrato do arquivo, cobrado por `wyd-ops/tests/test_skill_contract.py`:
 - pasta nova entra neste roteador no mesmo commit;
 - **skill de sistema nova entra na tabela dos carregadores** no mesmo commit: toda skill fora da lista
   fechada é recurso interno e precisa de linha `Skill | Carregador nomeado` na §2.1 de
-  `planejamento-1.0.0/wyd-ops/docs/planos/verificacao-de-skills-e-integracoes.md`; sem ela o gate
+  `planejamento-0.1.0/wyd-ops/docs/planos/verificacao-de-skills-e-integracoes.md`; sem ela o gate
   `skills` reprova (`recursos_internos`), e skill sem carregador existe no disco sem chegar a agente
   nenhum;
 - **o carregador cita a skill que carrega**, por nome ou por este roteador (`.agents/skills/README.md`):
@@ -123,4 +123,4 @@ lista depois de reabrir; o índice acima é a conferência que não depende diss
 - **Prompt** (`.agents/prompts/`) = o que pedir a um agente, com entrada e saída.
 - **Ferramenta** (`usar-ferramentas`) = qual MCP, integração ou medição prova o resultado.
 - **Memória** = grafo do MCP `server-memory` (`usar-memoria`); não há mais arquivo local.
-- **Planejamento** (`planejamento-1.0.0/<sistema>/`) = conteúdo oficial do sistema.
+- **Planejamento** (`planejamento-0.1.0/<sistema>/`) = conteúdo oficial do sistema.

@@ -60,7 +60,7 @@ tabelas de `ops`.
 - versão única e monotônica no piso: `ck_content_version_linha_unica` e `version >= 1`.
 - revisão com autor: `ck_config_revision_autor` exige pessoa com `author_id` ou processo com
   `author_ref`, nunca os dois nem nenhum.
-- revisão aplicada não antecede a criação: `applied_at >= created_at`; não há rascunho na `1.0.0`.
+- revisão aplicada não antecede a criação: `applied_at >= created_at`; não há rascunho na `0.1.0`.
 - mudança muda alguma coisa: `old_value IS DISTINCT FROM new_value`, e pelo menos um dos dois não é nulo
   (nulo significa "a chave não existia" ou "deixou de existir").
 - uma chave muda uma vez por revisão: `uq_config_change_alvo`.
@@ -83,4 +83,4 @@ tabelas de `ops`.
 |---|---|
 | catálogo de chaves de `game_setting` | cada chave só vira regra quando o runtime a consome; hoje não há lista fechada |
 | semântica de `game_matrix` por seção | blocos posicionais do legado, sem trace que prove o significado de cada índice |
-| o que o staff edita na `1.0.0` | escopo da tela administrativa; o schema aceita qualquer alvo nomeado |
+| o que o staff edita na `0.1.0` | escopo da tela administrativa; o schema aceita qualquer alvo nomeado |

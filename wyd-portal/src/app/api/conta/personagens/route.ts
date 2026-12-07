@@ -24,6 +24,7 @@ export async function POST(request: Request) {
       login: str(data.login),
       password: str(data.password),
       pin: str(data.pin),
+      idempotencyKey: request.headers.get("idempotency-key") ?? crypto.randomUUID(),
     });
     return NextResponse.json({ account }, { status: 201 });
   } catch (error) {

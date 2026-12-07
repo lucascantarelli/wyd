@@ -36,9 +36,9 @@ class WorkspaceTests(unittest.TestCase):
     def test_indice_e_cache_compartilham_a_mesma_leitura(self):
         root = _repo(LACUNA_OK)
         ws = Workspace(root)
-        caminho = root / "planejamento-1.0.0/wyd-teste/evidencia.md"
+        caminho = root / "planejamento-0.1.0/wyd-teste/evidencia.md"
         self.assertIs(ws.read(caminho), ws.read(caminho))
-        self.assertEqual(ws.find("planejamento-1.0.0/wyd-teste/evidencia.md"), caminho)
+        self.assertEqual(ws.find("planejamento-0.1.0/wyd-teste/evidencia.md"), caminho)
         self.assertEqual(ws.find("evidencia.md"), caminho)
 
 

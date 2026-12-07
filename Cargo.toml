@@ -64,3 +64,11 @@ tauri-plugin-dialog = "2"
 tempfile = "3.27.0"
 thiserror = "2.0.21"
 tokio = "1.54.1"
+
+# Build reproduzível: uma unidade de codegen, LTO e binário sem símbolos de debug.
+# O launcher depende disso para que duas builds do mesmo commit gerem o mesmo hash.
+[profile.release]
+strip = true
+panic = "abort"
+codegen-units = 1
+lto = true

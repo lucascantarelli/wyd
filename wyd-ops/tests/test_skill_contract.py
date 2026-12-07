@@ -12,8 +12,8 @@ from wyd_ops.gate.workspace import Workspace
 from .gate.arvore import _repo as _arvore
 
 RAIZ = Path(__file__).resolve().parents[2]
-TEMPLATE = RAIZ / "planejamento-1.0.0/wyd-ops/docs/planos/template-de-issue.md"
-INVENTARIO = RAIZ / "planejamento-1.0.0/wyd-ops/docs/planos/verificacao-de-skills-e-integracoes.md"
+TEMPLATE = RAIZ / "planejamento-0.1.0/wyd-ops/docs/planos/template-de-issue.md"
+INVENTARIO = RAIZ / "planejamento-0.1.0/wyd-ops/docs/planos/verificacao-de-skills-e-integracoes.md"
 PASTA_SKILLS = RAIZ / ".agents/skills"
 FORMULARIOS = RAIZ / ".github/ISSUE_TEMPLATE"
 
@@ -85,7 +85,7 @@ class ContratoDeSkillsTests(unittest.TestCase):
     def test_formulario_que_oferece_a_mais_reprova(self):
         raiz = _arvore(
             {
-                "planejamento-1.0.0/wyd-ops/docs/planos/template-de-issue.md": _template("planejar-sistema"),
+                "planejamento-0.1.0/wyd-ops/docs/planos/template-de-issue.md": _template("planejar-sistema"),
                 ".github/ISSUE_TEMPLATE/tarefa.yml": _formulario("planejar-sistema", "skill-inventada"),
             }
         )
@@ -96,7 +96,7 @@ class ContratoDeSkillsTests(unittest.TestCase):
     def test_formulario_que_omite_a_skill_do_template_reprova(self):
         raiz = _arvore(
             {
-                "planejamento-1.0.0/wyd-ops/docs/planos/template-de-issue.md": _template(
+                "planejamento-0.1.0/wyd-ops/docs/planos/template-de-issue.md": _template(
                     "planejar-sistema", "auditar-planejamento"
                 ),
                 ".github/ISSUE_TEMPLATE/tarefa.yml": _formulario("planejar-sistema"),
@@ -109,7 +109,7 @@ class ContratoDeSkillsTests(unittest.TestCase):
     def test_formulario_sem_o_campo_skill_principal_reprova(self):
         raiz = _arvore(
             {
-                "planejamento-1.0.0/wyd-ops/docs/planos/template-de-issue.md": _template("planejar-sistema"),
+                "planejamento-0.1.0/wyd-ops/docs/planos/template-de-issue.md": _template("planejar-sistema"),
                 ".github/ISSUE_TEMPLATE/tarefa.yml": (
                     "name: Tarefa\nbody:\n  - type: input\n    id: contexto\n"
                     "    attributes:\n      label: Contexto\n"
@@ -126,7 +126,7 @@ class ContratoDeSkillsTests(unittest.TestCase):
     def test_secao_de_skills_vazia_reprova(self):
         raiz = _arvore(
             {
-                "planejamento-1.0.0/wyd-ops/docs/planos/template-de-issue.md": (
+                "planejamento-0.1.0/wyd-ops/docs/planos/template-de-issue.md": (
                     "# Template\n\n## 3. Skills — lista fechada\n\n"
                     "Nenhuma skill cadastrada ainda.\n\n## 4. Regras\n"
                 ),
@@ -203,7 +203,7 @@ class ContratoDeSkillsTests(unittest.TestCase):
     def test_formulario_sem_campo_acionavel_reprova(self):
         raiz = _arvore(
             {
-                "planejamento-1.0.0/wyd-ops/docs/planos/template-de-issue.md": _template("planejar-sistema"),
+                "planejamento-0.1.0/wyd-ops/docs/planos/template-de-issue.md": _template("planejar-sistema"),
                 ".github/ISSUE_TEMPLATE/tarefa.yml": _formulario("planejar-sistema"),
             }
         )
@@ -218,7 +218,7 @@ class ContratoDeSkillsTests(unittest.TestCase):
     def test_formulario_sem_labels_reprova(self):
         raiz = _arvore(
             {
-                "planejamento-1.0.0/wyd-ops/docs/planos/template-de-issue.md": _template("planejar-sistema"),
+                "planejamento-0.1.0/wyd-ops/docs/planos/template-de-issue.md": _template("planejar-sistema"),
                 ".github/ISSUE_TEMPLATE/tarefa.yml": _formulario("planejar-sistema"),
             }
         )
@@ -328,18 +328,18 @@ class CaminhosCitadosTests(unittest.TestCase):
                 ".agents/skills/comuns/exemplo/SKILL.md": (
                     "# Exemplo\n\n"
                     "- bom: `.agents/skills/comuns/exemplo/SKILL.md`\n"
-                    "- podre: `planejamento-1.0.0/sumiu.md`\n"
-                    "- placeholder: `planejamento-1.0.0/wyd-db/migrations/NNNN_slug.md`\n"
+                    "- podre: `planejamento-0.1.0/sumiu.md`\n"
+                    "- placeholder: `planejamento-0.1.0/wyd-db/migrations/NNNN_slug.md`\n"
                     "- pasta prevista: `crates/wyd-db/tests/`\n"
                 ),
-                "planejamento-1.0.0/leiame.md": "# Leiame\n",
+                "planejamento-0.1.0/leiame.md": "# Leiame\n",
             }
         )
         problemas: list[str] = []
         medidos = skills.caminhos_citados(Workspace(raiz), problemas)
         self.assertEqual(medidos, 2, problemas)
         self.assertEqual(len(problemas), 1, problemas)
-        self.assertIn("planejamento-1.0.0/sumiu.md", problemas[0])
+        self.assertIn("planejamento-0.1.0/sumiu.md", problemas[0])
 
     def test_dominio_skills_conta_caminho_conferido(self):
         resultado = skills.run(Workspace(RAIZ))
@@ -354,16 +354,16 @@ class NomesSoltosTests(unittest.TestCase):
         problemas: list[str] = []
         medidos = skills.nomes_soltos(Workspace(RAIZ), problemas)
         self.assertEqual(problemas, [])
-        # Medido em 2026-12-05: o `wyd-ops-signer` saiu do workspace e com ele duas citações
-        # homônimas de `lacunas.md`/`README.md` nas páginas do `.agents/skills/`; sobram as tabelas
-        # de prova (`AGENTS.md` duas vezes, `docker-compose.yml`) e o homônimo de `SKILL.md`.
-        self.assertEqual(medidos, (58, 10, 4))
+        # Medido em 2026-12-06: com a saída do tema próprio (`base.html`, `estilo.css`, `site.js`,
+        # `mermaid.js`) e do `mkdocs.yml`, sobrou um nome solto com alvo único no repositório;
+        # as tabelas de prova e o homônimo de `SKILL.md` continuam fora da medida.
+        self.assertEqual(medidos, (58, 10, 1))
 
     def test_nome_unico_no_repositorio_e_conferido(self):
         raiz = _arvore(
             {
                 ".agents/skills/comuns/x/SKILL.md": "# X\n\nVeja `plano.md` §2.\n",
-                "planejamento-1.0.0/plano.md": "# Plano\n",
+                "planejamento-0.1.0/plano.md": "# Plano\n",
             }
         )
         problemas: list[str] = []
@@ -381,8 +381,8 @@ class NomesSoltosTests(unittest.TestCase):
         raiz = _arvore(
             {
                 ".agents/skills/comuns/x/SKILL.md": "# X\n\nVeja `lacunas.md`.\n",
-                "planejamento-1.0.0/wyd-a/lacunas.md": "# A\n",
-                "planejamento-1.0.0/wyd-b/lacunas.md": "# B\n",
+                "planejamento-0.1.0/wyd-a/lacunas.md": "# A\n",
+                "planejamento-0.1.0/wyd-b/lacunas.md": "# B\n",
             }
         )
         problemas: list[str] = []
@@ -435,7 +435,7 @@ def _verificacao(*linhas: str) -> str:
     )
 
 
-DOC_VERIFICACAO = "planejamento-1.0.0/wyd-ops/docs/planos/verificacao-de-skills-e-integracoes.md"
+DOC_VERIFICACAO = "planejamento-0.1.0/wyd-ops/docs/planos/verificacao-de-skills-e-integracoes.md"
 
 
 class RecursosInternosTests(unittest.TestCase):

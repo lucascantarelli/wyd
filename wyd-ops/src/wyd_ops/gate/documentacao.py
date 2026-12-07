@@ -1,7 +1,7 @@
 """Onde mora a documentação publicável.
 
 A documentação de cada sistema vive na árvore real do site: `wyd-docs/docs/sistemas/<sistema>/`.
-O `planejamento-1.0.0/` guarda o que não é publicado (dashboard, `lacunas.md`, migrations, `src/`,
+O `planejamento-0.1.0/` guarda o que não é publicado (dashboard, `lacunas.md`, migrations, `src/`,
 `tests/`). Os checks leem as duas árvores quando procuram citações: a página mudou de lugar, a
 citação continua sendo conferida.
 """
@@ -15,7 +15,7 @@ from .workspace import Workspace
 
 SITE = "wyd-docs/docs"
 DOCS = f"{SITE}/sistemas"
-PLANEJAMENTO = "planejamento-1.0.0"
+PLANEJAMENTO = "planejamento-0.1.0"
 RASTREABILIDADE = f"{PLANEJAMENTO}/wyd-db/docs/specs/rastreabilidade.md"
 
 

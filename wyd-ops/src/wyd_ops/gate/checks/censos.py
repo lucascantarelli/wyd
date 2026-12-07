@@ -5,8 +5,8 @@ Medidas (fontes independentes, cada uma com a regra ao lado):
 
 1. **atos de aceite** — páginas que ainda não estão `aceito` nas quatro pastas do `wyd-db`:
    `docs/` (autorais: fora de `dicionario-dados/gerado/` e de `proposta-*`), `src/`, `migrations/`
-   (só `NNNN-*.md`; `index.md` não é ato) e `tests/`. Mede a soma, não a citação.
-2. **páginas aceitas** — arquivos `.md` de `planejamento-1.0.0/` cuja linha `**Estado:**` diz
+   (só `NNNN-*.md`; `index.md` não é ato) e `specs/`. Mede a soma, não a citação.
+2. **páginas aceitas** — arquivos `.md` de `planejamento-0.1.0/` cuja linha `**Estado:**` diz
    `aceito`, contados por pasta.
 3. **células pendentes** — linhas de requisito de `docs/specs/rastreabilidade.md` §2: célula `Teste`
    com `P` e célula `Issue` ainda em `onda N` (sem número de issue). Mede `teste`, `issue` e o total.
@@ -17,12 +17,12 @@ Medidas (fontes independentes, cada uma com a regra ao lado):
 Regra das citações: todo `N atos` — `**N** atos de aceite`, `**N** atos`, `**N atos**` ou texto
 corrido (`141 atos`) —, `**N** páginas \`aceito\``, `**N** células pendentes` (ou `**N** células
 (X \`teste\` + Y \`issue\`)`), `**N** \`Q-BLK\` abertas` e `**N** células \`Teste\` seguem
-\`P\`` encontrado em `planejamento-1.0.0/**/*.md` é comparado com a medida. O negrito não muda a
+\`P\`` encontrado em `planejamento-0.1.0/**/*.md` é comparado com a medida. O negrito não muda a
 regra: o que importa é a citação estar em texto corrente do planejamento. Citação colada a uma pasta
-(`141 atos de \`docs/\``, `src/`, `migrations/` ou `tests/`) é contagem daquela pasta, não do total,
+(`141 atos de \`docs/\``, `src/`, `migrations/` ou `specs/`) é contagem daquela pasta, não do total,
 e fica fora; o mesmo parágrafo pode citar o total e a pasta, e cada citação é julgada sozinha. Só
 `12`, `27` e `37` — os tamanhos de leva conhecidos — ficam fora do censo, e só quando a `leva`
-**qualifica o próprio número**, colada a ele (`12 atos da leva`, `leva `tests/` — 12 atos`); `leva`
+**qualifica o próprio número**, colada a ele (`12 atos da leva`, `leva `specs/` — 12 atos`); `leva`
 em outra oração da mesma frase não isenta, e pelo valor sozinho eles são totais como qualquer
 outro. `34 atos` citado na linha que fala de `M33` é o aceite da série de migrations, dono
 próprio, e sai como `escopo \`M33\``. Não há corte relativo ao total: qualquer
@@ -34,7 +34,7 @@ citação, ou na seção que a herda, também isenta a citação de `N atos`, co
 baseline de dossiê/plano entra assim, datada.
 
 Falha (exit 1) em divergência; exit 2 quando não dá para medir (arquivo ou pasta ausente).
-Vive em `wyd-docs/` porque `planejamento-1.0.0/` é documentação e não aceita executável (AGENTS §5.6).
+Vive em `wyd-docs/` porque `planejamento-0.1.0/` é documentação e não aceita executável (AGENTS §5.6).
 
 Uso:
     uv run --project wyd-ops wyd-ops gate check censos --root .
@@ -60,8 +60,8 @@ def _ws() -> Workspace:
     return _WS
 
 
-SISTEMA = "planejamento-1.0.0/wyd-db"
-PENDENCIAS = "planejamento-1.0.0/wyd-db/pendencias-de-fechamento.md"
+SISTEMA = "planejamento-0.1.0/wyd-db"
+PENDENCIAS = "planejamento-0.1.0/wyd-db/pendencias-de-fechamento.md"
 
 ESTADO_RE = re.compile(r"^[\s>]*\*\*Estado:\*\*[ ]*([^\s(]+)", re.IGNORECASE)
 REQUISITO_RE = re.compile(r"^\|\s*`((?:RF|RN|RNF|UC)-DB-[0-9]{3})`\s*\|")
@@ -74,7 +74,7 @@ ATOS_RE = re.compile(r"\*\*(\d+)\*\*\s+atos de aceite")
 ATOS_ANY_RE = re.compile(r"\*{0,2}\b(\d+)\*{0,2}\s+atos\b(?!\s*/\s*issues)")
 ATOS_TABELA_RE = re.compile(r"atos de aceite pendentes[^|]*\|\s*\*{0,2}(\d+)\*{0,2}")
 # Colado na própria citação (`141 atos de `docs/``), não na linha: o mesmo parágrafo costuma citar o total.
-ATOS_DE_PASTA_RE = re.compile(r"\s+de\s+`(?:docs|src|migrations|tests)/`")
+ATOS_DE_PASTA_RE = re.compile(r"\s+de\s+`(?:docs|src|migrations|specs)/`")
 # Tamanhos de leva conhecidos. Só ficam fora do censo quando a frase que contém o número diz que ele é
 # de uma leva; pelo valor sozinho, `12`, `27` e `37` são totais como qualquer outro e reprovam se não
 # baterem com a medição. Totais de outro tamanho nunca usam esta isenção.
@@ -166,12 +166,12 @@ def medir_atos(raiz: Path) -> dict[str, int]:
     ]
     src = _paginas(base / "src")
     migrations = [pagina for pagina in _paginas(base / "migrations") if MIGRATION_RE.search(pagina.name)]
-    tests = _paginas(base / "tests")
+    specs = _paginas(base / "specs")
     partes = {
         "docs": sum(1 for pagina in docs if _estado(pagina) != "aceito"),
         "src": sum(1 for pagina in src if _estado(pagina) != "aceito"),
         "migrations": sum(1 for pagina in migrations if _estado(pagina) != "aceito"),
-        "tests": sum(1 for pagina in tests if _estado(pagina) != "aceito"),
+        "specs": sum(1 for pagina in specs if _estado(pagina) != "aceito"),
     }
     partes["total"] = sum(partes.values())
     return partes
@@ -234,7 +234,7 @@ def _historico(linha: str) -> str | None:
 
 
 def _leva_qualifica(linha: str, inicio: int, fim: int) -> bool:
-    """`leva` colada ao número: `12 atos da leva`, `leva `tests/` — 12 atos`, `leva 1 (12 atos)`."""
+    """`leva` colada ao número: `12 atos da leva`, `leva `specs/` — 12 atos`, `leva 1 (12 atos)`."""
     for achado in LEVA_RE.finditer(linha):
         if achado.end() <= inicio:
             trecho = linha[achado.end() : inicio]
@@ -389,7 +389,7 @@ def run(ws: Workspace) -> CheckResult:
     resumo = (
         f"{atos['total']} atos de aceite "
         f"({atos['docs']} docs + {atos['src']} src + {atos['migrations']} migrations + "
-        f"{atos['tests']} tests); {aceitas} páginas aceitas "
+        f"{atos['specs']} specs); {aceitas} páginas aceitas "
         f"({', '.join(f'{pasta} {numero}' for pasta, numero in sorted(aceitas_por_pasta.items()))}); "
         f"{teste + issue} células pendentes ({teste} teste + {issue} issue); "
         f"{len(qblk)} Q-BLK abertas ({', '.join(qblk) or 'nenhuma'}); "

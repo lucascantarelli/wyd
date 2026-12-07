@@ -65,7 +65,7 @@ privilégios; aqui fica só o recorte de quem é ator.
 | serviços consumidores | jogo, portal e staff; cada um com a sua conexão e o seu papel | `wyd-server`, `wyd-portal`, `wyd-admin` | a DSN do próprio papel |
 
 O desenho do crate que hospeda runner e provisionamento é de `componentes-c4.md`; a ordem de
-instalação é de ``plano-de-implantacao.md`` (`planejamento-1.0.0/wyd-db/docs/planos/plano-de-implantacao.md`).
+instalação é de ``plano-de-implantacao.md`` (`planejamento-0.1.0/wyd-db/docs/planos/plano-de-implantacao.md`).
 
 ## 4. O que o banco não decide
 
@@ -85,5 +85,5 @@ instalação é de ``plano-de-implantacao.md`` (`planejamento-1.0.0/wyd-db/docs/
   [`seguranca.md`](seguranca.md).
 - **Significado de cada tabela:** é do [`dicionário de dados`](../dicionario-dados/index.md).
 - **Dado inicial e proveniência:** é de
-  ``plano-de-dados-e-seeds.md`` (`planejamento-1.0.0/wyd-db/docs/planos/plano-de-dados-e-seeds.md`).
+  ``plano-de-dados-e-seeds.md`` (`planejamento-0.1.0/wyd-db/docs/planos/plano-de-dados-e-seeds.md`).
 - **Peças internas do crate:** é de `componentes-c4.md` (recorte, ainda não escrito).

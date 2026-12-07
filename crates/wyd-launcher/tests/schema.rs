@@ -1,6 +1,6 @@
 //! O JSON Schema publicado descreve o manifesto que o launcher aceita.
 //!
-//! O teste lê o schema de `planejamento-1.0.0/wyd-launcher/docs/specs/manifest.schema.json`,
+//! O teste lê o schema de `planejamento-0.1.0/wyd-launcher/docs/specs/manifest.schema.json`,
 //! valida com ele os manifestos reais/fixture e prova que uma divergência reprova. O validador é
 //! mínimo de propósito: cobre só as palavras-chave que o schema usa (`type`, `const`, `enum`,
 //! `pattern`, `minLength`, `minItems`, `minimum`, `maximum`, `required`, `properties`,
@@ -149,9 +149,9 @@ fn erros(schema: &Value, doc: &Value) -> Vec<String> {
     saida
 }
 
-const SCHEMA: &str = "planejamento-1.0.0/wyd-launcher/docs/specs/manifest.schema.json";
+const SCHEMA: &str = "planejamento-0.1.0/wyd-launcher/docs/specs/manifest.schema.json";
 const FIXTURE: &str = "crates/wyd-launcher/tests/fixtures/assinatura/manifest.json";
-const MEDIDO: &str = "planejamento-1.0.0/wyd-launcher/docs/specs/patch-1.0.0.json";
+const MEDIDO: &str = "planejamento-0.1.0/wyd-launcher/docs/specs/patch-1.0.0.json";
 
 #[test]
 fn schema_aceita_manifesto_da_fixture_de_assinatura() {

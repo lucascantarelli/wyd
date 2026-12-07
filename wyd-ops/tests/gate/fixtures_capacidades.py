@@ -22,7 +22,7 @@ CAPACIDADES_DONO = """# Matriz de capacidades
 
 
 CAPACIDADES_OK = {
-    "planejamento-1.0.0/wyd-db/tests/specs/capacidades.md": CAPACIDADES_DONO,
+    "planejamento-0.1.0/wyd-db/specs/regras/capacidades.md": CAPACIDADES_DONO,
     "wyd-docs/docs/sistemas/wyd-ops/pagina.md": """# Página
 
 A matriz está **20 de 39** capacidades cobertas.
@@ -62,7 +62,7 @@ A cobertura vai de **20 a 22 de 39** se os dois passarem.
 
 
 CAPACIDADES_MEDIDA_NOVA = {
-    "planejamento-1.0.0/wyd-db/tests/specs/capacidades.md": CAPACIDADES_DONO.replace(
+    "planejamento-0.1.0/wyd-db/specs/regras/capacidades.md": CAPACIDADES_DONO.replace(
         "| **20** | `sistema_pg`", "| **21** | `sistema_pg`"
     ),
     "wyd-docs/docs/sistemas/wyd-ops/pagina.md": """# Página

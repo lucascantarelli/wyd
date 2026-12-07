@@ -2,7 +2,7 @@
 --
 -- Decisão do dono em 2026-12-02 (opção A do questionário de save): a versão otimista é coluna própria
 -- (`version`) com CAS na escrita, e a posição atual chega como `pos_x`/`pos_y` nesta mesma migration.
--- Ver `planejamento-1.0.0/wyd-db/migrations/0035_game_character_save.md` §2.
+-- Ver `planejamento-0.1.0/wyd-db/migrations/0035_game_character_save.md` §2.
 
 -- migrate:up
 ALTER TABLE game.character

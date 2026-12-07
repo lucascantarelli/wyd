@@ -5275,6 +5275,9 @@ dependencies = [
 [[package]]
 name = "wyd-core"
 version = "0.1.0"
+dependencies = [
+ "wyd-sim",
+]
 
 [[package]]
 name = "wyd-db"

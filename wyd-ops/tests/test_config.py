@@ -26,7 +26,7 @@ class ConfigTests(unittest.TestCase):
 
         self.assertEqual(settings.root, self.raiz)
         esperado = {
-            "planning": "planejamento-1.0.0",
+            "planning": "planejamento-0.1.0",
             "docs": "wyd-docs",
             "content": "wyd-docs/docs",
             "staging": "wyd-docs/.build/docs",
@@ -50,7 +50,7 @@ class ConfigTests(unittest.TestCase):
         self.assertEqual(resultado.exit_code, 2)
 
     def test_descobrir_raiz_sobe_ate_a_arvore_do_repositorio(self) -> None:
-        for pasta in ("planejamento-1.0.0", "wyd-docs"):
+        for pasta in ("planejamento-0.1.0", "wyd-docs"):
             (self.raiz / pasta).mkdir()
         fundo = self.raiz / "wyd-ops" / "src"
         fundo.mkdir(parents=True)
@@ -59,7 +59,7 @@ class ConfigTests(unittest.TestCase):
 
     def test_sem_as_duas_pastas_devolve_o_ponto_de_partida(self) -> None:
         # As duas pastas são obrigatórias: uma só não é raiz, e sem nenhuma o retorno é a partida.
-        (self.raiz / "com-plano" / "planejamento-1.0.0").mkdir(parents=True)
+        (self.raiz / "com-plano" / "planejamento-0.1.0").mkdir(parents=True)
         casos = {
             "meia árvore": self.raiz / "com-plano" / "fundo",
             "nenhuma pasta": self.raiz / "limpo" / "fundo",

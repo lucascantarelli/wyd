@@ -43,7 +43,7 @@ gh api --method PATCH "repos/${repo}/milestones/${numero}" \
   --field state=closed --field due_on="$(date --utc +%Y-%m-%dT%H:%M:%SZ)" >/dev/null
 echo "milestone ${versao} fechado (nº ${numero})"
 
-# Próximo marco: a política é `0.y.z` até o 1.0.0, então o próximo é o minor seguinte.
+# Próximo marco: a política é `0.y.z` até o 0.1.0, então o próximo é o minor seguinte.
 proximo="${maior}.$((menor + 1)).0"
 existe=$(gh api --paginate "repos/${repo}/milestones?state=open&per_page=100" \
   --jq "[.[] | select(.title == \"${proximo}\")] | length")

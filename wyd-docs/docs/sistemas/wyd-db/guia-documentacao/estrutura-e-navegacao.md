@@ -1,7 +1,7 @@
 > Pergunta: "onde este assunto mora, como o arquivo se chama e como a pasta vira navegação?"
 > Público: Autor e revisor de documentação
 > Dono: equipe do `wyd-db`
-> Base: `wyd-db-1.0.0.md` §4, §6.14 e `P8`; `convencoes.md`; `wyd-ops/src/wyd_ops/docs/build.py`
+> Base: `wyd-db-0.1.0.md` §4, §6.14 e `P8`; `convencoes.md`; `wyd-ops/src/wyd_ops/docs/build.py`
 > Revisado em: 2026-11-22
 
 **Estado:** proposto (2026-11-22)
@@ -26,7 +26,7 @@ escreveu.
 | `guia-documentacao/` | como escrevo e publico? | conteúdo de domínio |
 
 Uma página que responde a duas perguntas está no lugar errado ou é duas páginas. O dono da fronteira é
-`wyd-db-1.0.0.md` §5; esta página só a aplica.
+`wyd-db-0.1.0.md` §5; esta página só a aplica.
 
 ## 2. Nome e índice
 
@@ -41,8 +41,8 @@ Uma página que responde a duas perguntas está no lugar errado ou é duas pági
 ## 3. Como a árvore vira navegação
 
 `wyd-ops/src/wyd_ops/docs/build.py` copia a árvore publicada de `wyd-docs/docs/` para
-`.build/docs/` e monta a navegação com o primeiro `# ` de cada arquivo. A ordem é:
-`index.md` primeiro, depois páginas por nome e subpastas. Não há `nav:` manual no MkDocs 2.0.
+`.build/docs/` e roda o Zensical. A navegação é gerada da própria árvore, com o título de cada
+página: `index.md` primeiro, depois páginas por nome e subpastas. Não há `nav:` escrito à mão.
 
 Consequências:
 
@@ -52,10 +52,10 @@ Consequências:
 | renomeia um arquivo | quebra o link antigo; não há redirect automático |
 | usa acento no nome | gera URL inconsistente; o padrão proíbe |
 | cria link para fora de `docs/` | o verificador acusa destino inexistente no site |
-| adiciona sintaxe 1.x | o verificador reprova antes do build |
+| usa sintaxe fora do `zensical.toml` | pode não renderizar; o conjunto permitido é o da configuração |
 
-Não existe `mkdocs.yml`/`nav` aprovado nesta árvore; a configuração é do `wyd-docs`. O que o autor
-controla é o nome, o `index.md` e o link relativo.
+Não existe `nav` escrito à mão nesta árvore; a configuração (tema, Markdown, validação) é de
+`wyd-docs/zensical.toml`. O que o autor controla é o nome, o `index.md` e o link relativo.
 
 ## 4. Checklist rápido
 

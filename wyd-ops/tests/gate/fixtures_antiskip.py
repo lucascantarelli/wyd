@@ -74,8 +74,8 @@ fn sessao_viva() {
 """
 
 _ANTISKIP_BASE = {
-    "planejamento-1.0.0/wyd-db/tests/specs/capacidades.md": ANTISKIP_MATRIZ,
-    "planejamento-1.0.0/wyd-db/tests/index.md": ANTISKIP_INDICE,
+    "planejamento-0.1.0/wyd-db/specs/regras/capacidades.md": ANTISKIP_MATRIZ,
+    "planejamento-0.1.0/wyd-db/specs/index.md": ANTISKIP_INDICE,
     "crates/wyd-db/Cargo.toml": ANTISKIP_CARGO,
     "crates/wyd-db/tests/contrato/contrato_migrations.rs": ANTISKIP_FONTE,
     "crates/wyd-db/tests/sistema/sistema_sessoes.rs": ANTISKIP_FONTE,
@@ -109,7 +109,7 @@ ANTISKIP_DATABASE_URL = {
 # Linha sem alvo: a capacidade não diz quem a prova.
 ANTISKIP_CAP_SEM_ALVO = {
     **_ANTISKIP_BASE,
-    "planejamento-1.0.0/wyd-db/tests/specs/capacidades.md": """| `CAP-01` | a série é contígua | `serie_contigua` | `RNF-DB-008` | `alvos/contrato-migrations.md` |
+    "planejamento-0.1.0/wyd-db/specs/regras/capacidades.md": """| `CAP-01` | a série é contígua | `serie_contigua` | `RNF-DB-008` | `alvos/contrato-migrations.md` |
 | `CAP-02` | a sessão viva é única | `sessao_unica` | `RN-DB-001` | `alvos/sistema-sessoes.md` · `sistema_sessoes` |
 """,
 }
@@ -117,7 +117,7 @@ ANTISKIP_CAP_SEM_ALVO = {
 # Alvo da tabela sem nenhuma linha de `CAP`: é o defeito que a matriz tem de pegar.
 ANTISKIP_ALVO_SEM_CAP = {
     **_ANTISKIP_BASE,
-    "planejamento-1.0.0/wyd-db/tests/index.md": """| Alvo (`Cargo.toml`) | Arquivo | Tipo |
+    "planejamento-0.1.0/wyd-db/specs/index.md": """| Alvo (`Cargo.toml`) | Arquivo | Tipo |
 |---|---|---|
 | `contrato_migrations` | `contrato/contrato_migrations.rs` | contrato |
 | `sistema_sessoes` | `sistema/sistema_sessoes.rs` | sistema |
@@ -128,13 +128,13 @@ ANTISKIP_ALVO_SEM_CAP = {
 # A mesma tabela, com a frase de isenção escrita na página dona.
 ANTISKIP_ALVO_ISENTO = {
     **_ANTISKIP_BASE,
-    "planejamento-1.0.0/wyd-db/tests/index.md": """| Alvo (`Cargo.toml`) | Arquivo | Tipo |
+    "planejamento-0.1.0/wyd-db/specs/index.md": """| Alvo (`Cargo.toml`) | Arquivo | Tipo |
 |---|---|---|
 | `contrato_migrations` | `contrato/contrato_migrations.rs` | contrato |
 | `sistema_sessoes` | `sistema/sistema_sessoes.rs` | sistema |
 | `reversibilidade_pg` | `sistema/reversibilidade_pg.rs` | sistema |
 """,
-    "planejamento-1.0.0/wyd-db/tests/specs/capacidades.md": ANTISKIP_MATRIZ
+    "planejamento-0.1.0/wyd-db/specs/regras/capacidades.md": ANTISKIP_MATRIZ
     + """
 ## 7. Censo
 
@@ -146,6 +146,6 @@ ANTISKIP_ALVO_ISENTO = {
 
 ANTISKIP_SEM_MATRIZ = {
     "crates/wyd-db/Cargo.toml": ANTISKIP_CARGO,
-    "planejamento-1.0.0/wyd-db/tests/index.md": ANTISKIP_INDICE,
+    "planejamento-0.1.0/wyd-db/specs/index.md": ANTISKIP_INDICE,
     "crates/wyd-db/tests/sistema/sistema_sessoes.rs": ANTISKIP_FONTE,
 }

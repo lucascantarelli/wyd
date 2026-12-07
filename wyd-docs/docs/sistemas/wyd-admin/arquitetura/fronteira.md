@@ -59,7 +59,7 @@ O portal é a autoridade de **quem** é o staff; o admin é a autoridade de **o 
 | Registro de idempotência | `ops.idempotency_record` (`0033`, `ddl-confirmado.md` §5.33), decidido em 2026-11-22 (`M30`) | `wyd-db` |
 
 Efêmero: pool de conexões, cache de configuração lida, `trace_id` e o corpo da requisição em memória.
-O admin **não** mantém fila durável própria na `1.0.0`; ação que não concluiu não é “depois”.
+O admin **não** mantém fila durável própria na `0.1.0`; ação que não concluiu não é “depois”.
 
 ## 6. O que quebra se ele cair
 

@@ -6,11 +6,13 @@
 
 **Estado:** aceito (2026-11-17)
 
+**Implementação:** [#435](https://github.com/lucascantarelli/wyd/issues/435)
+
 # ADR-DB-0001 — Provisionamento de papel é fase própria, fora da série versionada
 
 Quatro níveis de afirmação convivem aqui:
 
-- **`P`** — o que a 1.0.0 projeta e ainda não existe no banco: os cinco papéis, os `GRANT`, o
+- **`P`** — o que a 0.1.0 projeta e ainda não existe no banco: os cinco papéis, os `GRANT`, o
   `db/roles.sql` gerado e a fase de provisionamento.
 - **`H`** — leitura de intenção, dita com o que a fecha: a ordem do DDL que exigiria os papéis foi
   deduzida do arquivo, não executada.
@@ -21,7 +23,7 @@ Quatro níveis de afirmação convivem aqui:
 
 ## Contexto
 
-A série 1.0.0 nasce com quatro schemas de domínio e cinco papéis — `wyd_owner`, `wyd_migrator`,
+A série 0.1.0 nasce com quatro schemas de domínio e cinco papéis — `wyd_owner`, `wyd_migrator`,
 `wyd_game`, `wyd_portal` e `wyd_read` —, definidos em `padrao-banco.md` §8 (`P`: nada disto existe
 no banco). O `0001_bootstrap` cria schemas, `GRANT` e default privileges e **pressupõe** os papéis
 existentes: sem eles falha no primeiro `AUTHORIZATION` com `role "wyd_owner" does not exist`
@@ -30,7 +32,7 @@ existentes: sem eles falha no primeiro `AUTHORIZATION` com `role "wyd_owner" doe
 O runner atual é de **schema por banco** (`V`, `crates/wyd-db/src/migrate.rs`, 2026-11-17), e são
 estas as propriedades que importam aqui:
 
-- série lida de uma variável de ambiente — nome **herdado** `MIGRATIONS_DIR`; a 1.0.0 usa
+- série lida de uma variável de ambiente — nome **herdado** `MIGRATIONS_DIR`; a 0.1.0 usa
   `WYD_MIGRATIONS_DIR` (`M24`) —, ordenada por nome;
 - ledger `schema_migrations(version, checksum, applied_at)` **no banco**;
 - advisory lock de sessão, uma transação por arquivo;
@@ -45,7 +47,7 @@ Papel é outra coisa: `CREATE ROLE` escreve em `pg_authid`, vale para o **cluste
 viaja em `pg_dump`. Hoje a série herdada não tem uma única linha de papel ou de `GRANT` (`V`,
 `grep -rn "CREATE ROLE\|ALTER ROLE\|GRANT" crates/wyd-db/migrations/` sem resultado, 2026-11-17) e
 o `db/roles.sql` que `padrao-banco.md` §8 menciona **não existe** (`V`, `ls db/` vazio, 2026-11-17).
-A questão só aparece agora, porque é a 1.0.0 que introduz a fronteira por papel.
+A questão só aparece agora, porque é a 0.1.0 que introduz a fronteira por papel.
 
 O problema concreto: **o ledger é por banco, o papel é por cluster**, e todo processo que migra —
 inclusive o servidor de jogo — passaria a precisar de `CREATEROLE` para que o `0001` rodasse.
@@ -88,7 +90,8 @@ Regras que a decisão implica (`P`, nada implementado):
    superusuário — e devolve erro próprio com a instrução de correção. Opt-out explícito
    `WYD_MIGRATE_ALLOW_SUPERUSER=1`, só em desenvolvimento e logado.
 7. **Boot não provisiona.** Gateway e canais continuam chamando apenas `migrate::run`; só o passo de
-   operação tem privilégio de cluster.
+   operação tem privilégio de cluster. **Superado pelo `ADR-DB-0003` (aceito em 2026-12-06):** nenhum
+   boot aplica migration; o caminho é `wyd-db migrate up|down` (`V`, 2026-12-06).
 8. **O estado de `public` é do provisionamento, não do `0001`** (revisto em 2026-11-18; a versão
    anterior deste item mantinha as duas instruções no `0001`). `provision render` emite, em
    `db/roles.sql`, a revogação do `CREATE` de `PUBLIC` e a concessão de `USAGE` e `CREATE` a
@@ -127,7 +130,7 @@ Regras que a decisão implica (`P`, nada implementado):
 
 | Alternativa | Por que foi descartada |
 |---|---|
-| **`CREATE ROLE` dentro do `0001`** (com `DO … IF NOT EXISTS`) | O ledger é por **banco** e o papel é por **cluster**: no segundo banco do mesmo cluster o `0001` encontraria o papel já criado, e o `DO` esconderia a associação em vez de aplicá-la. Pior: `CREATE ROLE` exige `CREATEROLE`/superusuário em **toda** conexão que migra, incluindo o boot do servidor de jogo e dos canais (ADR-0024 do repositório), o que anula `P-18` e mantém privilégio de cluster no processo mais exposto. Some-se que `CREATE ROLE` não é idempotente, então `--reset` (que derruba schema e preserva papel) e baseline perdem semântica clara: "algo que roda uma vez por cluster" dentro de um ledger por banco é o acoplamento que a série 1.0.0 existe para eliminar. |
+| **`CREATE ROLE` dentro do `0001`** (com `DO … IF NOT EXISTS`) | O ledger é por **banco** e o papel é por **cluster**: no segundo banco do mesmo cluster o `0001` encontraria o papel já criado, e o `DO` esconderia a associação em vez de aplicá-la. Pior: `CREATE ROLE` exige `CREATEROLE`/superusuário em **toda** conexão que migra, incluindo o boot do servidor de jogo e dos canais (ADR-0024 do repositório), o que anula `P-18` e mantém privilégio de cluster no processo mais exposto. Some-se que `CREATE ROLE` não é idempotente, então `--reset` (que derruba schema e preserva papel) e baseline perdem semântica clara: "algo que roda uma vez por cluster" dentro de um ledger por banco é o acoplamento que a série 0.1.0 existe para eliminar. |
 | `db/roles.sql` escrito à mão e aplicado via `psql` (o caminho da série herdada; `padrao-banco.md` §8 hoje exige `provision render` e chama a edição manual de divergência) | Funciona uma vez e nunca mais é verificado: sem detecção de drift, sem prova em CI e cinco nomes digitados à mão por ambiente. Não responde como o boot sabe que pode migrar. |
 | Só `docker-entrypoint-initdb.d` | O entrypoint oficial só roda com `PGDATA` vazio — já é a razão pela qual a ADR-0024 do repositório rejeitou esse caminho para schema, e vale igual para papel. Volume existente com papel novo não recebe nada. Fica como conveniência do compose de dev, não como provisionamento. |
 | Binário ou crate próprio (`wyd-provision`) | `crates/wyd-db` já é dono do assunto e publica a própria CLI (`wyd-db`), que já tem `migrate` e é quem conhece `ROLES` e o preflight do runner; um crate ou binário a mais paga `Cargo.toml`, dependência e árvore nova por um subcomando de `provision`, sem separar nada que hoje precise ser separado. |
@@ -142,13 +145,13 @@ Regras que a decisão implica (`P`, nada implementado):
   `:316` (gate final), `:239` (`--reset`) —, `crates/wyd-server/src/boot/mod.rs:119`,
   `crates/wyd-admin/src/main.rs:1086` e `:1429`, `grep` sem papel/`GRANT` na série herdada e `ls db/`
   vazio. **Essas referências expiram:** o runner herdado dá lugar ao módulo `migrate/` na implementação
-  da 1.0.0, e a série herdada só deixa de rodar na troca (`plano-migrations.md` §6) — até lá é ela que
+  da 0.1.0, e a série herdada só deixa de rodar na troca (`plano-migrations.md` §6) — até lá é ela que
   o produto executa. Depois da troca, leia como registro do que era, não como caminho vivo.
 - Planejamento que esta ADR consome (marca **planejamento**, fora de `docs/`):
-  `planejamento-1.0.0/wyd-db/padrao-banco.md` §8,
-  `planejamento-1.0.0/wyd-db/src/provision/spec.md`,
-  `planejamento-1.0.0/wyd-db/migrations/0001_bootstrap.md`.
-- Controle de andamento que esta ADR afeta: `planejamento-1.0.0/wyd-db/migrations-checklist.md` (na raiz
+  `planejamento-0.1.0/wyd-db/padrao-banco.md` §8,
+  `planejamento-0.1.0/wyd-db/src/provision/spec.md`,
+  `planejamento-0.1.0/wyd-db/migrations/0001_bootstrap.md`.
+- Controle de andamento que esta ADR afeta: `planejamento-0.1.0/wyd-db/migrations-checklist.md` (na raiz
   da pasta de planejamento) — a fase de provisionamento não entra nas 29 linhas nem na soma de tabelas.
 - Páginas desta árvore a atualizar na implementação: `docs/guia-administrador/index.md` (passo de
   provisionamento no ambiente), `docs/guia-desenvolvedor/index.md` (como aplicar antes de migrar).

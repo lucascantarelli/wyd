@@ -10,19 +10,19 @@ CENSO_OK = {
 
 **Estado:** proposto
 """,
-    "planejamento-1.0.0/wyd-db/src/b.md": """# B
+    "planejamento-0.1.0/wyd-db/src/b.md": """# B
 
 **Estado:** aceito
 """,
-    "planejamento-1.0.0/wyd-db/migrations/0001_bootstrap.md": """# Migration
+    "planejamento-0.1.0/wyd-db/migrations/0001_bootstrap.md": """# Migration
 
 **Estado:** proposto
 """,
-    "planejamento-1.0.0/wyd-db/tests/t.md": """# Teste
+    "planejamento-0.1.0/wyd-db/specs/t.md": """# Teste
 
 **Estado:** aceito
 """,
-    "planejamento-1.0.0/wyd-db/docs/specs/rastreabilidade.md": """# Rastreabilidade
+    "planejamento-0.1.0/wyd-db/docs/specs/rastreabilidade.md": """# Rastreabilidade
 
 ## 2. Requisitos
 
@@ -30,7 +30,7 @@ CENSO_OK = {
 |---|---|---|---|---|---|---|---|
 | `RF-DB-001` | login | ator | ok | `P` | — | onda 1 | nota |
 """,
-    "planejamento-1.0.0/wyd-db/pendencias-de-fechamento.md": """# Pendências
+    "planejamento-0.1.0/wyd-db/pendencias-de-fechamento.md": """# Pendências
 
 | ID | Situação |
 |---|---|
@@ -41,7 +41,7 @@ CENSO_OK = {
 
 CENSO_ATOS = {
     **CENSO_OK,
-    "planejamento-1.0.0/wyd-db/pendencias-de-fechamento.md": """# Pendências
+    "planejamento-0.1.0/wyd-db/pendencias-de-fechamento.md": """# Pendências
 
 | ID | Situação |
 |---|---|

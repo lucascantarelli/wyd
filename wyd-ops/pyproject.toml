@@ -1,13 +1,13 @@
 [project]
 name = "wyd-ops"
 version = "1.0.0.dev0"
-description = "CLI de operação do WYD 1.0.0: gate de documentação e montagem do site."
+description = "CLI de operação do WYD 0.1.0: gate de documentação e montagem do site."
 readme = "README.md"
 requires-python = ">=3.15"
 license = "GPL-2.0-only"
-authors = [{ name = "WYD 1.0.0" }]
+authors = [{ name = "WYD 0.1.0" }]
 dependencies = [
-    "mkdocs==2.0.dev6",
+    "zensical==0.1.5",
     "pydantic>=2.12",
     "rich>=14.2",
     "typer>=0.20",
@@ -29,9 +29,8 @@ build-backend = "hatchling.build"
 [tool.hatch.build.targets.wheel]
 packages = ["src/wyd_ops"]
 
-# O site roda MkDocs 2.0, que ainda é pré-release e depende de `httpx` 1.0 dev.
-# A pré-release é liberada só para resolver essa cadeia; toda versão direta segue
-# fixada no `uv.lock`.
+# Toda versão direta segue fixada no `uv.lock`; o Zensical é 0.1.x (pré-1.0), mas o
+# `uv` não precisa mais liberar pré-release, porque o pacote publicado é estável.
 [tool.uv]
 prerelease = "allow"
 

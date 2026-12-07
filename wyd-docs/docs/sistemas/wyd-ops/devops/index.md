@@ -12,7 +12,7 @@
 
 | Workflow | Gatilho | Jobs | Check obrigatório |
 |---|---|---|---|
-| `ci.yml` | todo push/PR + agenda semanal (segunda, 06:00 UTC) | `fmt` (matriz 10 crates), `clippy+unit` (mesma matriz, signer em Ubuntu e Windows), `cobertura` (matriz: `wyd-db` informativa; `wyd-launcher`, `wyd-net`, `wyd-sim`, `wyd-core`, `wyd-bots` e `wyd-server` com piso de 85% de linha), `cli` (CLI de captura em Ubuntu: fmt, clippy e teste `--locked`), `scripts` (`node --test wyd-ops/tests/unitario/*.test.mjs`, `ruff check`/`ruff format --check` no CLI e `gate prova` — a prova do domínio `testes`), `gate-code`, `pg` (matriz `schema`, `reversibility`, `runner` com `postgres:17` por digest), `gate-db`, `verificar` (`gate-docs`), `analise` (audit/deny em cada crate), `portal / F1–F11` (`npm ci`, typecheck, build Next.js, `db-prepare.sh nologin`, série de migrations e E2E em PostgreSQL 17), `dependency-review` (PR), `workflow-lint` (actionlint), `gate-security`, `imagem-docs`, `imagem` (matriz `wyd-server`, `wyd-admin`, `wyd-portal`), `notificar resultado` | `gate-code`, `gate-db`, `gate-docs`, `gate-security`; o `portal` é job de teste, não gate de merge |
+| `ci.yml` | todo push/PR + agenda semanal (segunda, 06:00 UTC) | `fmt` (matriz 10 crates), `clippy+unit` (mesma matriz, signer em Ubuntu e Windows), `cobertura` (matriz: `wyd-db` informativa; `wyd-launcher`, `wyd-net`, `wyd-sim`, `wyd-core`, `wyd-bots` e `wyd-server` com piso de 85% de linha), `cli` (CLI de captura em Ubuntu: fmt, clippy e teste `--locked`), `scripts` (`node --test wyd-ops/tests/node/*.test.mjs`, `ruff check`/`ruff format --check` no CLI e `gate prova` — a prova do domínio `testes`), `gate-code`, `pg` (matriz `schema`, `reversibility`, `runner` com `postgres:17` por digest), `gate-db`, `verificar` (`gate-docs`), `analise` (audit/deny em cada crate), `portal / F1–F11` (`npm ci`, typecheck, build Next.js, `db-prepare.sh nologin`, série de migrations e E2E em PostgreSQL 17), `dependency-review` (PR), `workflow-lint` (actionlint), `gate-security`, `imagem-docs`, `imagem` (matriz `wyd-server`, `wyd-admin`, `wyd-portal`), `notificar resultado` | `gate-code`, `gate-db`, `gate-docs`, `gate-security`; o `portal` é job de teste, não gate de merge |
 | `pages.yml` | push em `develop` + dispatch | `publicar`: `docs-check`, artefato do Pages e `deploy-pages` no ambiente `github-pages` | não (publicação, não gate) |
 | `code-stable.yml` | schedule diário + dispatch | testes de `wyd-db` e `wyd-launcher` com Rust `stable`; sinal não bloqueante | não |
 | `issue-status.yml` | issue aberta/rotulada/fechada/reaberta; PR aberto/ready/reaberto/sincronizado/editado/fechado; dispatch com `issue` ou `pr` | `sincronizar`: label `estado/*` + espelho no Project (exceção de `pull_request_target` escopada, ADR-OPS-0009/0012); `metadados`: `area/*` por caminho, `size/*` pelo diff e milestone herdado da issue fechada | não (automação, não gate) |
@@ -38,7 +38,7 @@ Os gates moram num arquivo só — `.github/workflows/ci.yml` — e nenhum usa `
 
 ## 2. O que cada gate prova
 
-- **`gate-code`**: formatação, lint `-D warnings`, testes unitários dos três crates e os contratos públicos de `migrate`/`provision` (`wyd-db --test contrato_api_migrate --test contrato_api_provision`), mais a suíte dos scripts Node (`node --test wyd-ops/tests/unitario/*.test.mjs`, que reprova job deste workflow sem domínio), o job `cli` da captura e o `ruff check`/`ruff format --check` do CLI Python no job `scripts` (regras em `wyd-ops/pyproject.toml`, largura 110); os três crates são portáveis — o núcleo do `wyd-launcher` é Rust puro, sem Tauri nem `cfg(windows)` —, e só o empacotamento NSIS futuro do launcher exigirá `windows-latest`. Cobertura é informativa em `wyd-db` (`D-02 = B`) e bloqueante em `wyd-launcher`, `wyd-net`, `wyd-sim`, `wyd-core`, `wyd-bots` e `wyd-server` pelo piso de 85% de linha; cada crate sobe `coverage-summary.txt` + `lcov.info` por 7 dias.
+- **`gate-code`**: formatação, lint `-D warnings`, testes unitários dos três crates e os contratos públicos de `migrate`/`provision` (`wyd-db --test contrato_api_migrate --test contrato_api_provision`), mais a suíte dos scripts Node (`node --test wyd-ops/tests/node/*.test.mjs`, que reprova job deste workflow sem domínio), o job `cli` da captura e o `ruff check`/`ruff format --check` do CLI Python no job `scripts` (regras em `wyd-ops/pyproject.toml`, largura 110); os três crates são portáveis — o núcleo do `wyd-launcher` é Rust puro, sem Tauri nem `cfg(windows)` —, e só o empacotamento NSIS futuro do launcher exigirá `windows-latest`. Cobertura é informativa em `wyd-db` (`D-02 = B`) e bloqueante em `wyd-launcher`, `wyd-net`, `wyd-sim`, `wyd-core`, `wyd-bots` e `wyd-server` pelo piso de 85% de linha; cada crate sobe `coverage-summary.txt` + `lcov.info` por 7 dias.
 - **`gate-db`**: os três alvos PostgreSQL. `schema` aplica a série e roda `sistema_pg`; `reversibility` prova `up → down → up`; `runner` prova a porta `PgAdapter` e o advisory lock com `wyd_migrator` LOGIN.
 - **`gate-docs`**: `make gate` — o composite `docs-check` roda primeiro os testes unitários dos verificadores (`uv run --frozen pytest -q`) e depois o CLI `wyd-ops gate full` (skills, evidência de lacunas, montagem, build MkDocs, links/âncoras/navegação, contagens, testes e censos). A saída é um resumo por domínio; `--json` é o contrato do agente (ADR-OPS-0010).
 - **`gate-security`**: `cargo audit` e `cargo deny` em cada crate; `npm audit --omit=dev --audit-level=high` no lockfile do `wyd-portal` (o audit completo roda informativo); `pinos` roda o domínio `pinos` do gate — action sem SHA de 40 hex ou imagem de terceiro sem `@sha256:` reprova; em PR, `dependency-review` falha em severidade `high`; `workflow-lint` roda actionlint 1.7.12 em imagem por digest.
@@ -55,9 +55,9 @@ Os gates moram num arquivo só — `.github/workflows/ci.yml` — e nenhum usa `
 
 O job `scripts` não fixa versão: usa o Node da imagem do runner, **24.22.3** em `ubuntu-26.04`
 (build `20261122.9`). Foi isso que derrubou o job do PR #243 — em 24.22.3 `node --test <diretório>`
-trata o diretório como arquivo de teste e falha com `Cannot find module .../wyd-ops/tests/unitario` sem
+trata o diretório como arquivo de teste e falha com `Cannot find module .../wyd-ops/tests/node` sem
 rodar a suíte inteira — **44** casos em 2026-11-28 —, enquanto 20.20.2 e 26.13.0 aceitam a mesma forma. A invocação passou a ser **por
-arquivo, com o glob expandido pelo shell** (`node --test wyd-ops/tests/unitario/*.test.mjs`), que rodou
+arquivo, com o glob expandido pelo shell** (`node --test wyd-ops/tests/node/*.test.mjs`), que rodou
 44/44 em 20.20.2, 24.22.3 e 26.13.0 e roda **35/35** no Node 26.13.0 medido em 2026-11-30, depois da
 migração do `sync-issue-status.test.mjs` para `pytest`. O glob entre aspas — o do próprio Node — não serve de contrato:
 passa em 24 e 26 e falha em 20.20.2 com `Could not find '...*.test.mjs'`. O contrato é o **Node 24 LTS
@@ -67,7 +67,7 @@ do `ubuntu-latest`**: a suíte não usa nada além de `node:test` e nenhum job i
 
 O `gate-docs` lê `.github/workflows/*.yml` no domínio `workflows`: mede o diretório — nome de cada
 arquivo, id de cada job e o `name:` exibido, sem expressão de matriz — e confere contra ele toda citação
-da documentação (`planejamento-1.0.0/`, `AGENTS.md` e `README.md`). Arquivo (`.github/workflows/<nome>`) e
+da documentação (`planejamento-0.1.0/`, `AGENTS.md` e `README.md`). Arquivo (`.github/workflows/<nome>`) e
 job agregador (`gate-*` citado como job, check ou ruleset) que não existem reprovam com `arquivo:linha`.
 Nome solto de arquivo que existe no diretório conta em qualquer frase (`o job `cobertura` do `ci.yml``),
 sem exigir a palavra `workflow`; nome que já saiu dele (`code.yml`, `full-workflow.yml`) entra quando a
@@ -117,7 +117,7 @@ aviso seja escrito: citar arquivo que não existe é aceitável; citar sem dizer
 
 Entra na medida a crase cujo conteúdo tem cara de caminho — duas ou mais partes separadas por `/`, com
 letra, número, `_`, `-` e `.` — e cujo primeiro segmento é uma pasta de topo do repositório
-(`.agents/`, `planejamento-1.0.0/`, `crates/`, `wyd-docs/`…); o caminho é conferido como
+(`.agents/`, `planejamento-0.1.0/`, `crates/`, `wyd-docs/`…); o caminho é conferido como
 `raiz/<citado>` e a falha sai em `arquivo:linha`. Skill que cita caminho morto mente para o agente.
 
 Ficam fora da medida, e por isso não reprovam nem contam:
@@ -135,7 +135,7 @@ Ficam fora da medida, e por isso não reprovam nem contam:
   demais `.md` das pastas de skill o domínio não lê.
 
 **Seis formas ficam fora de escopo, por decisão de 2026-11-29 registrada em `OPS-06`**
-(``lacunas.md`` (`planejamento-1.0.0/wyd-ops/docs/lacunas.md`) §2), cada uma por um motivo que o arquivo não resolve:
+(``lacunas.md`` (`planejamento-0.1.0/wyd-ops/docs/lacunas.md`) §2), cada uma por um motivo que o arquivo não resolve:
 
 - **pasta** (`crates/`): o planejamento prevê pasta antes de existir, então não há arquivo para conferir;
 - **placeholder** (`NNNN_slug`, `<crate>`): é molde de nome, não caminho;
@@ -155,7 +155,7 @@ O `skills` confere caminho em crase dentro de `SKILL.md`; as páginas publicadas
 **18** caminhos mortos (17 no planejamento, 1 em ADR publicado) e **21** `crates/**` que o texto dava
 como existentes. O domínio `caminhos` (`wyd-ops/src/wyd_ops/gate/checks/caminhos.py`) fecha a forma:
 citação em crase com cara de caminho, resolvida na árvore real por quatro raízes — raiz do
-repositório, `planejamento-1.0.0/`, `wyd-docs/` e `wyd-docs/docs/sistemas/<sistema>/`. Caminho
+repositório, `planejamento-0.1.0/`, `wyd-docs/` e `wyd-docs/docs/sistemas/<sistema>/`. Caminho
 ausente só passa com **ausência declarada** no próprio trecho (`planejado`, `previsto`, `não existe`,
 `removido`, `ausente`) ou com **data** anterior à medição do censo, na frase ou na seção; as duas
 saem em `--details` com o motivo. Não há isenção por prefixo: `crates/**` planejado precisa do texto.
@@ -171,7 +171,7 @@ corrigido, passou a **bloquear** no `gate fast` e no `gate full`.
 
 A contagem de casos era copiada à mão em cinco páginas e divergia sem aviso. O domínio
 (`wyd-ops/src/wyd_ops/gate/checks/testes.py`) mede `wyd-ops/tests/test_*.py` por AST e
-`tests/unitario/*.test.mjs` por `^test(`, confere as citações dos cinco documentos e exige a quebra por
+`tests/node/*.test.mjs` por `^test(`, confere as citações dos cinco documentos e exige a quebra por
 arquivo em `plano-de-testes.md`, a dona do número. A medição é estática porque `pytest --collect-only`
 custa ~3 s, um quarto do `gate fast`; a igualdade com o coletor real é provada por
 `wyd-ops/tests/gate/checks/test_testes.py`, que roda o coletor e compara com a contagem estática. O alvo
@@ -209,7 +209,7 @@ sem SHA de 40 hex` ou `imagem sem digest`), então a correção aponta a linha e
 
 A alternativa B de `Q-SKILL-1` classificou as skills de disco fora da lista fechada como **recurso
 interno**, cada uma com carregador nomeado, e a tabela `Skill | Carregador nomeado` da §2.1 de
-``verificacao-de-skills-e-integracoes.md`` (`planejamento-1.0.0/wyd-ops/docs/planos/verificacao-de-skills-e-integracoes.md`) é a dona
+``verificacao-de-skills-e-integracoes.md`` (`planejamento-0.1.0/wyd-ops/docs/planos/verificacao-de-skills-e-integracoes.md`) é a dona
 da classificação. O domínio confere essa tabela contra o disco em três direções
 (`wyd-ops/src/wyd_ops/gate/checks/skills.py`, `recursos_internos`): nome classificado que não existe em
 `.agents/skills/` reprova; skill de disco fora da lista fechada e ausente da tabela reprova; linha
@@ -473,7 +473,7 @@ No CI, `wyd-ops/scripts/ci/db-prepare.sh` cria os papéis e `wyd-ops/scripts/ci/
 | `wyd-ops/scripts/notificacao/texto.mjs` | Node | Markdown do resumo e da linha do log | puro |
 | `wyd-ops/scripts/notificacao/slack.mjs` | Node | Block Kit, escape, fallback em Unicode e limites | puro; lança em payload inválido |
 | `wyd-ops/scripts/notificacao/workflow.mjs` | Node | motivo do job pulado, lido do `if:` do workflow | puro |
-| `wyd-ops/tests/unitario/notificacao.test.mjs` | Node | modelo, render, escape, limites do Slack e domínio de cada job do `ci.yml` | `node --test wyd-ops/tests/unitario/*.test.mjs` |
+| `wyd-ops/tests/node/notificacao.test.mjs` | Node | modelo, render, escape, limites do Slack e domínio de cada job do `ci.yml` | `node --test wyd-ops/tests/node/*.test.mjs` |
 
 Os composites de `.github/actions/` só instalam ferramentas e chamam esses arquivos; não duplicam regra. Um script novo fora deste mapa precisa de issue e dono.
 
@@ -481,7 +481,7 @@ Os composites de `.github/actions/` só instalam ferramentas e chamam esses arqu
 `.github/workflows/` e `.github/actions/*/action.yml` (shell). Lógica, coleta de API e formato ficam em
 `wyd-ops/src/wyd_ops/` (Python), com teste em `wyd-ops/tests/` (`pytest`): é o caso do estado da issue e
 dos metadados do PR. O relatório do run é a exceção que ficou em `wyd-ops/scripts/notificacao/\*.mjs`, com
-teste em `wyd-ops/tests/unitario/` (`node --test`). A regra existe porque só o que é puro dá para provar
+teste em `wyd-ops/tests/node/` (`node --test`). A regra existe porque só o que é puro dá para provar
 sem rede: o aviso antigo tinha 150 linhas de bash que só passavam por `bash -n`, e foi assim que um
 `\n` literal e um `|` dentro de link chegaram ao canal.
 
@@ -576,7 +576,7 @@ A proteção de `develop` e `main` está aplicada e exige:
 - histórico linear; force push bloqueado;
 - bypass apenas para admin, auditado.
 
-`develop` usa `strict=false` para não exigir rebase a cada merge; `main` usa `strict=true`. Os nomes são os jobs agregadores, não os jobs internos da matriz. `main` está arquivada e não é publicada enquanto o release 1.0.0 não reconciliar a história (ADR-OPS-0012).
+`develop` usa `strict=false` para não exigir rebase a cada merge; `main` usa `strict=true`. Os nomes são os jobs agregadores, não os jobs internos da matriz. `main` está arquivada e não é publicada enquanto o release 0.1.0 não reconciliar a história (ADR-OPS-0012).
 
 ## 7. Notificação de falha
 
@@ -640,7 +640,7 @@ A regra **um job por canal** é testada: antes o mesmo job aparecia em "mais len
 quando aparece duas vezes.
 
 São dois guardas, um para cada momento. Antes do merge, o job `scripts` roda
-`node --test wyd-ops/tests/unitario/*.test.mjs`, e o teste lê os nomes de **todo workflow que publica o aviso**
+`node --test wyd-ops/tests/node/*.test.mjs`, e o teste lê os nomes de **todo workflow que publica o aviso**
 (`ci.yml`, `images.yml` e `code-stable.yml` — a lista sai do diretório, não de uma constante) e reprova o
 prefixo que não casaria com domínio nenhum. Não é só o `ci.yml`: `frescor das imagens base` e
 `stable / <crate>` reprovariam os runs semanal e diário deles. Depois do merge, o próprio relatório mostra o
@@ -687,7 +687,7 @@ head e ficou marcado como proxy (a execução local às 11:25 UTC mediu `15m 44s
 merge — o valor cresce a cada minuto depois do run, e é isso que “proxy” avisa); a amostra foi de
 `2 de 16` para `2 de 17` e os verdes de `14` para `15` porque um run entrou na janela de 7 dias;
 `Cobertura` usa vírgula decimal; `Sem veredito na coleta` saiu da tabela e virou a coluna "o que
-conta" de `Jobs`; e o job pulado passou a dizer o `if:` que o pulou. `node --test wyd-ops/tests/unitario/*.test.mjs`
+conta" de `Jobs`; e o job pulado passou a dizer o `if:` que o pulou. `node --test wyd-ops/tests/node/*.test.mjs`
 cobre modelo, render e limites do Slack com dado em memória.
 
 O job lê o secret `SLACK_CI_WEBHOOK` e o expõe como `SLACK_WEBHOOK_URL`. O secret é configurado em **Settings → Secrets and variables → Actions**. Sem ele, não há Slack, mas o run continua vermelho e o check bloqueia.
@@ -700,7 +700,7 @@ label `estado/*` em **uma** requisição `PUT /labels` — a troca é atômica d
 evento de label que ele mesmo gerou (autor `github-actions[bot]`) e espelha no campo `Status` do Project
 quando `PROJECT_TOKEN` existe. A tabela de eventos, as regras de não regressão e o que fazer sem o PAT
 estão em `github-mapping.md` §2.2 e `ADR-OPS-0009`; a regressão unitária roda com
-`node --test wyd-ops/tests/unitario/*.test.mjs`.
+`node --test wyd-ops/tests/node/*.test.mjs`.
 
 **Por que o job `metadados` não aplicou nada no PR #243 (2026-11-28).** Não foi permissão nem filtro de
 caminho, e o script não tinha defeito: desde 2025-12-08 o GitHub lê o **workflow de
@@ -927,7 +927,7 @@ correção disponível, falha o job). F5 fecha com isso.
 
 Decisão do dono: SemVer, com a tag como fonte da versão. Vale para tag, release e imagem.
 
-- **Formato.** `vX.Y.Z` para release e `vX.Y.Z-rc.N` para candidato; `0.y.z` até o `1.0.0`. A tag é
+- **Formato.** `vX.Y.Z` para release e `vX.Y.Z-rc.N` para candidato; `0.y.z` até o `0.1.0`. A tag é
   anotada e nasce em `main`, a branch de release (ADR-OPS-0012).
 - **Validação.** O job `release` confere o nome da tag contra `^v[0-9]+\.[0-9]+\.[0-9]+(-rc\.[0-9]+)?$`
   antes de assinar o manifesto: tag fora do padrão é recusada, não vira release.

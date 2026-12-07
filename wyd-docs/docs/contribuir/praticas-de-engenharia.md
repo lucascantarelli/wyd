@@ -3,7 +3,7 @@
 > Pergunta: "quais práticas valem para todo o projeto e onde está o dono de cada padrão?"
 > Público: Desenvolvimento, operação, arquitetura, QA e agentes
 > Dono: `wyd-ops` (visão comum); cada sistema é dono do artefato e do critério específico
-> Base: `AGENTS.md`; `wyd-docs/docs/sistemas/wyd-ops/estrutura-de-pastas-e-modulos.md`; `wyd-docs/docs/sistemas/wyd-ops/devops/index.md`; `wyd-docs/docs/sistemas/wyd-ops/arquitetura/adr/index.md`; `planejamento-1.0.0/wyd-ops/docs/github-mapping.md`; `planejamento-1.0.0/wyd-ops/docs/planos/template-de-issue.md`
+> Base: `AGENTS.md`; `wyd-docs/docs/sistemas/wyd-ops/estrutura-de-pastas-e-modulos.md`; `wyd-docs/docs/sistemas/wyd-ops/devops/index.md`; `wyd-docs/docs/sistemas/wyd-ops/arquitetura/adr/index.md`; `planejamento-0.1.0/wyd-ops/docs/github-mapping.md`; `planejamento-0.1.0/wyd-ops/docs/planos/template-de-issue.md`
 > Revisado em: 2026-12-01
 
 **Estado:** proposto (2026-12-01)
@@ -17,15 +17,15 @@ valor.
 | Camada | O que cobre | Onde mora |
 |---|---|---|
 | comum | como o trabalho circula, como se revisa, como se prova, padrões que valem para todos | `wyd-docs/docs/contribuir/`, `wyd-docs/docs/sistemas/wyd-ops/`, `.agents/skills/comuns/` |
-| específico | regra, schema, protocolo, componente, teste e risco de um sistema | `wyd-docs/docs/sistemas/<sistema>/`, `planejamento-1.0.0/<sistema>/` |
+| específico | regra, schema, protocolo, componente, teste e risco de um sistema | `wyd-docs/docs/sistemas/<sistema>/`, `planejamento-0.1.0/<sistema>/` |
 
 Mapa detalhado e regras de mudança: [mapa da documentação](mapa-da-documentacao.md).
 
 ## 2. Estrutura, nomes e arquivos
 
 - Pasta e artefato seguem `wyd-docs/docs/sistemas/wyd-ops/estrutura-de-pastas-e-modulos.md`; código
-  executável não entra em `planejamento-1.0.0/`.
-- Nome de página, arquivo, crate, branch e issue segue `planejamento-1.0.0/wyd-ops/docs/github-mapping.md`
+  executável não entra em `planejamento-0.1.0/`.
+- Nome de página, arquivo, crate, branch e issue segue `planejamento-0.1.0/wyd-ops/docs/github-mapping.md`
   e o template da issue.
 - Página publicada segue a forma do sistema dono; no `wyd-db`, o contrato de leitura é
   `wyd-docs/docs/sistemas/wyd-db/convencoes.md`.
@@ -56,7 +56,7 @@ Decisão estrutural não se resolve em revisão de código: vira ADR ou issue pr
 
 ## 5. Testes
 
-- O padrão transversal é `planejamento-1.0.0/wyd-ops/docs/planos/estrategia-de-testes.md`; o plano de
+- O padrão transversal é `planejamento-0.1.0/wyd-ops/docs/planos/estrategia-de-testes.md`; o plano de
   cada sistema é dono dos alvos, do dado e do comando.
 - `escrever-testes` escolhe o nível e confere caso, fixture, determinismo e cobertura de capacidade.
 - Teste que não falha sem a correção não prova a correção. Teste que só compila não conta.
@@ -82,8 +82,8 @@ Decisão estrutural não se resolve em revisão de código: vira ADR ou issue pr
 
 | Pergunta | Dono |
 |---|---|
-| forma da issue/fatia, DoD, skills e evidência | `planejamento-1.0.0/wyd-ops/docs/planos/template-de-issue.md` |
-| título, label, milestone, branch e transição de estado | `planejamento-1.0.0/wyd-ops/docs/github-mapping.md` |
+| forma da issue/fatia, DoD, skills e evidência | `planejamento-0.1.0/wyd-ops/docs/planos/template-de-issue.md` |
+| título, label, milestone, branch e transição de estado | `planejamento-0.1.0/wyd-ops/docs/github-mapping.md` |
 | corpo do PR, impacto, segurança, rollback e métricas | `.github/pull_request_template.md` |
 | release, imagem, tag e rollback | `wyd-docs/docs/sistemas/wyd-ops/devops/index.md` |
 

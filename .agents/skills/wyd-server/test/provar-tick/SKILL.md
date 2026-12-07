@@ -15,7 +15,7 @@ Não use para contrato HTTP (`revisar-codigo`) nem para schema (`provar-schema`)
 ## Pré-requisitos
 
 - `wyd-db/docs/arquitetura/fronteira-hot-cold.md`: sem I/O dentro do tick.
-- `planejamento-1.0.0/wyd-server/docs/planos/plano-de-testes.md` §2–§4 lido.
+- `planejamento-0.1.0/wyd-server/docs/planos/plano-de-testes.md` §2–§4 lido.
 
 ## Passos
 
@@ -30,7 +30,7 @@ Não use para contrato HTTP (`revisar-codigo`) nem para schema (`provar-schema`)
 
 | Recurso | Caminho | Papel |
 |---|---|---|
-| Plano | `planejamento-1.0.0/wyd-server/docs/planos/plano-de-testes.md` | alvos e casos |
+| Plano | `planejamento-0.1.0/wyd-server/docs/planos/plano-de-testes.md` | alvos e casos |
 | Código | `crates/wyd-server/` | laço e prontidão |
 | Testes | `crates/wyd-server/tests/` | prova, hoje vazia |
 | Fronteira | `wyd-db/docs/arquitetura/fronteira-hot-cold.md` | regra sem I/O |

@@ -11,12 +11,12 @@ from pathlib import Path
 
 from pydantic import BaseModel, ConfigDict, field_validator, model_validator
 
-PLANEJAMENTO = "planejamento-1.0.0"
+PLANEJAMENTO = "planejamento-0.1.0"
 SITE = "wyd-docs"
 
 
 def descobrir_raiz(inicio: Path | None = None) -> Path:
-    """Sobe a partir de `inicio` até a raiz que tem `planejamento-1.0.0/` e `wyd-docs/`."""
+    """Sobe a partir de `inicio` até a raiz que tem `planejamento-0.1.0/` e `wyd-docs/`."""
     atual = (inicio or Path.cwd()).resolve()
     for candidato in (atual, *atual.parents):
         if (candidato / PLANEJAMENTO).is_dir() and (candidato / SITE).is_dir():
@@ -60,9 +60,19 @@ class Settings(BaseModel):
         return self.docs / "docs"
 
     @property
+    def build(self) -> Path:
+        """Área de trabalho do Zensical: `zensical.toml`, fonte copiada e saída do build."""
+        return self.docs / ".build"
+
+    @property
     def staging(self) -> Path:
-        """Cópia de trabalho que o MkDocs 2.0 consome (tema, navegação e stubs)."""
-        return self.docs / ".build" / "docs"
+        """Cópia da fonte publicada que o Zensical consome (páginas e stubs de redirect)."""
+        return self.build / "docs"
+
+    @property
+    def config(self) -> Path:
+        """`zensical.toml`: fonte única de configuração do site."""
+        return self.docs / "zensical.toml"
 
     @property
     def site(self) -> Path:

@@ -2,7 +2,7 @@
 
 Contrato:
 
-- `gate fast` — checks nativos, sem MkDocs (ciclo curto do agente e do pre-push);
+- `gate fast` — checks nativos, sem build do site (ciclo curto do agente e do pre-push);
 - `gate full` — monta o site, confere links e roda todos os domínios (CI e container);
 - `gate check <domínio>...` — roda um ou mais domínios isolados;
 - `docs build` — monta o site em `wyd-docs/site`;
@@ -44,13 +44,13 @@ from .pr import metadata as pr_metadata
 
 app = typer.Typer(
     name="wyd-ops",
-    help="Operação do WYD 1.0.0: gate de documentação e montagem do site.",
+    help="Operação do WYD 0.1.0: gate de documentação e montagem do site.",
     no_args_is_help=True,
     add_completion=False,
     rich_markup_mode="rich",
 )
 gate_app = typer.Typer(help="Gate único de documentação.", no_args_is_help=True)
-docs_app = typer.Typer(help="Montagem do site MkDocs 2.0.", no_args_is_help=True)
+docs_app = typer.Typer(help="Montagem do site Zensical.", no_args_is_help=True)
 pr_app = typer.Typer(help="Metadados de pull request.", no_args_is_help=True)
 issue_app = typer.Typer(help="Estado das issues.", no_args_is_help=True)
 labels_app = typer.Typer(help="Catálogo de rótulos × GitHub.", no_args_is_help=True)
@@ -196,7 +196,7 @@ def gate_fast(
     detalhes: Detalhes = False,
     jobs: Jobs = None,
 ) -> None:
-    """Roda os checks nativos, sem MkDocs e sem Docker."""
+    """Roda os checks nativos, sem build do site e sem Docker."""
     resultados, parede = _rodar("fast", RAPIDO, root, jobs)
     _final(resultados, "fast", json_saida, detalhes, parede)
 

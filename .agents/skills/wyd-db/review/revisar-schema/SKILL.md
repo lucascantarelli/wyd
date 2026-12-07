@@ -18,7 +18,7 @@ Não use para revisar texto de planejamento: isso é `review/revisar-documentaca
   armadilha).
 - `wyd-docs/docs/sistemas/wyd-db/arquitetura/integridade-e-constraints.md` (política de FK, CHECK e
   unicidade).
-- O bloco `planejamento-1.0.0/wyd-db/ddl-confirmado.md` §5.x do arquivo em revisão.
+- O bloco `planejamento-0.1.0/wyd-db/ddl-confirmado.md` §5.x do arquivo em revisão.
 
 ## Passos
 

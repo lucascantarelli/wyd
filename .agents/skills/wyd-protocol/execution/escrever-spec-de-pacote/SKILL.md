@@ -13,7 +13,7 @@ description: Escreve a spec de um pacote do protocolo WYD com opcode, layout de 
 ## Pré-requisitos
 
 - Captura de tráfego do cliente 7662 (arquivo e `sha256` registrados).
-- `wyd-protocol-1.0.0.md` §4 (teto) e `planejamento-1.0.0/wyd-protocol/lacunas.md` (ID `LPRT-*`).
+- `wyd-protocol-0.1.0.md` §4 (teto) e `planejamento-0.1.0/wyd-protocol/lacunas.md` (ID `LPRT-*`).
 
 ## Passos
 

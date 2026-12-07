@@ -24,7 +24,7 @@ o autor ao lado. Decisão que muda contrato vira ADR (`manter-adr`), não coment
 
 ## Pré-requisitos
 
-- Página do sistema e `planejamento-1.0.0/wyd-1.0.0.md` abertos: a fronteira já aceita é ponto de partida.
+- Página do sistema e `planejamento-0.1.0/wyd-0.1.0.md` abertos: a fronteira já aceita é ponto de partida.
 - `wyd-docs/docs/sistemas/wyd-ops/arquitetura/adr/index.md` lido: decisão anterior não se contradiz em silêncio.
 - Consumidor e produtor do contrato nomeados (quem lê, quem escreve, com que frequência).
 

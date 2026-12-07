@@ -15,7 +15,7 @@
 # `docker-compose.dev.yml`.
 #
 # Dono: `wyd-ops` (imagem e Compose); layout e exceções de raiz em
-# `planejamento-1.0.0/wyd-1.0.0.md` §8.
+# `planejamento-0.1.0/wyd-0.1.0.md` §8.
 
 services:
   gate:

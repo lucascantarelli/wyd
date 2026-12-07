@@ -49,24 +49,31 @@ fn main() -> ExitCode {
             }
         };
     }
+    let flags = wyd_server::feature_flags::FeatureFlags::from_env();
     let cpsock =
         env::var("WYD_SERVER_CPSOCK_BIND").unwrap_or_else(|_| String::from("127.0.0.1:8281"));
     let contas = env::var("WYD_SERVER_ACCOUNTS")
         .unwrap_or_else(|_| String::from("crates/wyd-server/contas.dev"));
-    match Contas::de_arquivo(&PathBuf::from(&contas)) {
-        Ok(fonte) => {
-            let fonte = Arc::new(fonte);
-            let bind = cpsock.clone();
-            std::thread::spawn(move || {
-                if let Err(erro) = wyd_server::login::servir(&bind, fonte) {
-                    eprintln!("event=fatal motivo=bind-login endereco={bind} erro={erro}");
-                }
-            });
+    if flags.is_enabled(wyd_server::feature_flags::FEATURE_LOGIN) {
+        match Contas::de_arquivo(&PathBuf::from(&contas)) {
+            Ok(fonte) => {
+                let fonte = Arc::new(fonte);
+                let bind = cpsock.clone();
+                std::thread::spawn(move || {
+                    if let Err(erro) = wyd_server::login::servir(&bind, fonte) {
+                        eprintln!("event=fatal motivo=bind-login endereco={bind} erro={erro}");
+                    }
+                });
+            }
+            // Sem fonte de contas o login não sobe: recusar todo mundo seria pior que o erro claro.
+            Err(erro) => {
+                eprintln!(
+                    "event=fatal motivo=contas arquivo={contas} erro={erro}; login nao publicado"
+                )
+            }
         }
-        // Sem fonte de contas o login não sobe: recusar todo mundo seria pior que o erro claro.
-        Err(erro) => {
-            eprintln!("event=fatal motivo=contas arquivo={contas} erro={erro}; login nao publicado")
-        }
+    } else {
+        eprintln!("event=info motivo=feature_desligada flag=login")
     }
     let metrics_endereco =
         env::var("WYD_SERVER_METRICS_BIND").unwrap_or_else(|_| String::from("127.0.0.1:9898"));
@@ -74,53 +81,63 @@ fn main() -> ExitCode {
     let game_bind =
         env::var("WYD_SERVER_GAME_BIND").unwrap_or_else(|_| String::from("127.0.0.1:7200"));
     let game_para_log = game_bind.clone();
-    std::thread::spawn(move || {
-        let runtime = match tokio::runtime::Builder::new_multi_thread()
-            .enable_all()
-            .build()
-        {
-            Ok(runtime) => runtime,
-            Err(erro) => {
-                eprintln!("event=fatal motivo=runtime erro={erro}");
-                return;
-            }
-        };
-        runtime.block_on(async move {
-            let listener = match tokio::net::TcpListener::bind(&game_para_log).await {
-                Ok(listener) => listener,
+    if flags.is_enabled(wyd_server::feature_flags::FEATURE_GAME) {
+        std::thread::spawn(move || {
+            let runtime = match tokio::runtime::Builder::new_multi_thread()
+                .enable_all()
+                .build()
+            {
+                Ok(runtime) => runtime,
                 Err(erro) => {
-                    eprintln!("event=fatal motivo=bind-game endereco={game_para_log} erro={erro}");
+                    eprintln!("event=fatal motivo=runtime erro={erro}");
                     return;
                 }
             };
-            let fila = match wyd_server::composition::FilaEntrega::nova(1024) {
-                Ok(fila) => Arc::new(fila),
-                Err(erro) => {
-                    eprintln!("event=fatal motivo=fila erro={erro}");
-                    return;
+            runtime.block_on(async move {
+                let listener = match tokio::net::TcpListener::bind(&game_para_log).await {
+                    Ok(listener) => listener,
+                    Err(erro) => {
+                        eprintln!(
+                            "event=fatal motivo=bind-game endereco={game_para_log} erro={erro}"
+                        );
+                        return;
+                    }
+                };
+                let fila = match wyd_server::composition::FilaEntrega::nova(1024) {
+                    Ok(fila) => Arc::new(fila),
+                    Err(erro) => {
+                        eprintln!("event=fatal motivo=fila erro={erro}");
+                        return;
+                    }
+                };
+                let (parar, receptor) = tokio::sync::watch::channel(false);
+                tokio::spawn(wyd_server::lifecycle::aguardar_ctrl_c(parar));
+                match wyd_server::composition::executar_em(listener, fila, receptor).await {
+                    Ok(resumo) => println!(
+                        "event=shutdown conexoes={} drenados={}",
+                        resumo.conexoes, resumo.drenados
+                    ),
+                    Err(erro) => eprintln!("event=fatal motivo=composicao erro={erro}"),
                 }
-            };
-            let (parar, receptor) = tokio::sync::watch::channel(false);
-            tokio::spawn(wyd_server::lifecycle::aguardar_ctrl_c(parar));
-            match wyd_server::composition::executar_em(listener, fila, receptor).await {
-                Ok(resumo) => println!(
-                    "event=shutdown conexoes={} drenados={}",
-                    resumo.conexoes, resumo.drenados
-                ),
-                Err(erro) => eprintln!("event=fatal motivo=composicao erro={erro}"),
-            }
+            });
         });
-    });
+    } else {
+        eprintln!("event=info motivo=feature_desligada flag=game")
+    }
     let metricas = Arc::new(wyd_server::metrics::ServiceMetrics::new(
         CANAIS_DA_INSTALACAO,
     ));
     let metricas_thread = Arc::clone(&metricas);
     let metricas_bind = metrics_endereco.clone();
-    std::thread::spawn(move || {
-        if let Err(erro) = wyd_server::metrics::serve(&metricas_bind, metricas_thread) {
-            eprintln!("event=fatal motivo=bind-metrics endereco={metricas_bind} erro={erro}");
-        }
-    });
+    if flags.is_enabled(wyd_server::feature_flags::FEATURE_METRICS) {
+        std::thread::spawn(move || {
+            if let Err(erro) = wyd_server::metrics::serve(&metricas_bind, metricas_thread) {
+                eprintln!("event=fatal motivo=bind-metrics endereco={metricas_bind} erro={erro}");
+            }
+        });
+    } else {
+        eprintln!("event=info motivo=feature_desligada flag=metrics")
+    }
     println!(
         "event=start modo=eprod-passo0 group={} channel={} bind={endereco} metrics={metrics_endereco} login={cpsock} contas={contas}",
         canal.group_id(),

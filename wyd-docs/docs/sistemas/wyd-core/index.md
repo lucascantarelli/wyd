@@ -3,7 +3,7 @@
 > Pergunta: "o que o `wyd-core` é e por onde começo a ler?"
 > Público: Desenvolvedor novo, arquitetura e QA
 > Dono: equipe do wyd-core
-> Base: `wyd-protocol-1.0.0.md` §1.4; `LPRT-18`; `wyd-ops/proposta-versoes-e-cobertura-funcional.md` §7.2
+> Base: `wyd-protocol-0.1.0.md` §1.4; `LPRT-18`; `wyd-ops/proposta-versoes-e-cobertura-funcional.md` §7.2
 > Revisado em: 2026-12-04
 
 **Estado:** proposto (2026-11-22); **F1–F4 implementadas** em 2026-12-04 (`V`, PR #335)
@@ -37,7 +37,7 @@ As quatro lacunas fecharam em 2026-11-23: escopo (`LCORE-01`), estado em memóri
 (`LCORE-02`), fronteira `core` × `sim` (`LCORE-03`) e porta de persistência (`LCORE-04`). A
 implementação avançou em F1–F4: tick/ECS, cena, combate, classes, IA, skills e quests, em 13 `.rs`
 com 52 funções públicas e 3 alvos de teste (`tick`, `classes`, `skills_quests`). O que falta é catálogo
-funcional completo (`wyd-1.0.0.md` §1.5) e prova de fluxo com o fio real; `LPRT-03` continua bloqueando
+funcional completo (`wyd-0.1.0.md` §1.5) e prova de fluxo com o fio real; `LPRT-03` continua bloqueando
 o handshake. Nenhum número de conteúdo foi inventado.
 
 ## Limite desta documentação
@@ -46,9 +46,9 @@ o handshake. Nenhum número de conteúdo foi inventado.
 - Não afirma capacidade, latência ou quantas entidades cabem em memória: nada foi medido.
 ## Decisões registradas
 
-As quatro perguntas estão em `Decisões do `wyd-core`` (`planejamento-1.0.0/wyd-core/docs/proposta-decisoes-core.md`); `LCORE-01`–`LCORE-04`
-fecharam em 2026-11-23. A fronteira `core` × `sim` tem regra em `wyd-core-1.0.0.md` §3.1; a
-classificação de estado e a porta C4 estão em `wyd-core-1.0.0.md` §3.2.
+As quatro perguntas estão em `Decisões do `wyd-core`` (`planejamento-0.1.0/wyd-core/docs/proposta-decisoes-core.md`); `LCORE-01`–`LCORE-04`
+fecharam em 2026-11-23. A fronteira `core` × `sim` tem regra em `wyd-core-0.1.0.md` §3.1; a
+classificação de estado e a porta C4 estão em `wyd-core-0.1.0.md` §3.2.
 
 ## Mapa de páginas
 
@@ -69,15 +69,15 @@ Este mapa garante que toda página de `docs/` seja alcançável a partir deste �
 
 ### planos
 
-- `plano-de-testes` (`planejamento-1.0.0/wyd-core/docs/planos/plano-de-testes.md`)
+- `plano-de-testes` (`planejamento-0.1.0/wyd-core/docs/planos/plano-de-testes.md`)
 
 ### roadmap
 
-- `index` (`planejamento-1.0.0/wyd-core/docs/roadmap/index.md`)
-- `roadmap` (`planejamento-1.0.0/wyd-core/docs/roadmap/roadmap.md`)
+- `index` (`planejamento-0.1.0/wyd-core/docs/roadmap/index.md`)
+- `roadmap` (`planejamento-0.1.0/wyd-core/docs/roadmap/roadmap.md`)
 
 ### specs
 
-- `Catálogo funcional — sistemas de jogo` (`planejamento-1.0.0/wyd-core/docs/specs/catalogo-funcional.md`)
-- `requisitos` (`planejamento-1.0.0/wyd-core/docs/specs/requisitos.md`)
-- `Sistemas de jogo — mapa de planejamento` (`planejamento-1.0.0/wyd-core/docs/specs/sistemas-de-jogo.md`)
+- `Catálogo funcional — sistemas de jogo` (`planejamento-0.1.0/wyd-core/docs/specs/catalogo-funcional.md`)
+- `requisitos` (`planejamento-0.1.0/wyd-core/docs/specs/requisitos.md`)
+- `Sistemas de jogo — mapa de planejamento` (`planejamento-0.1.0/wyd-core/docs/specs/sistemas-de-jogo.md`)

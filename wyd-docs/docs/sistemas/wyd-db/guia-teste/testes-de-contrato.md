@@ -19,14 +19,14 @@ O alvo percorre o diretório da série **como texto**, sem abrir conexão: nome 
 sozinho no fim. A leitura é a mesma que o runner faz; o teste não inventa um segundo parser
 (`src/migrate/spec.md` §2). O alvo lê dois caminhos **constantes**: `migrations/` (série viva) e
 `tests/resources/serie/` (fixtures), sem `SERIE` nem `--dir` — parâmetro por ambiente tornaria o
-resultado dependente de quem executa (`tests/specs/contrato.md` regra 7).
+resultado dependente de quem executa (`specs/regras/contrato.md` regra 7).
 
 **Limite atual, declarado:** o leitor de catálogo em uso (`banco-parse`) ancora `CREATE TABLE` em
 nome simples e **não enxerga** `CREATE TABLE game.account (`; por isso o contrato da série nova ainda
 não roda nesse leitor e é conferência manual até o PR de ferramentas
 (`plano-migrations.md` §1.1 e §1.3) — esse limite é do leitor de catálogo, que é `contrato_catalogo`.
 O alvo `contrato_migrations` roda desde 2026-11-27 e não usa esse leitor: nove testes em 0,09 s, sem
-banco (`tests/alvos/contrato-migrations.md` §1).
+banco (`specs/alvos/contrato-migrations.md` §1).
 
 ## 2. O que ele reprova
 
@@ -52,7 +52,7 @@ de cada nome está em [`padroes-postgres.md`](../arquitetura/padroes-postgres.md
    de contagem na mesma entrega; nomear constraint exige a página de migration e o dicionário.
 3. **Rode de novo o alvo** e o de sistema quando a correção tocar privilégio, `CHECK` ou `down`.
 4. **Não silencie**: `#[ignore]`, filtro de arquivo ou exceção no leitor é reprovação, não correção
-   (`SKIP` proibido, `wyd-db-1.0.0.md` §5.9).
+   (`SKIP` proibido, `wyd-db-0.1.0.md` §5.9).
 
 ## 4. O que o contrato não prova
 
@@ -71,10 +71,10 @@ O contrato é a primeira barreira, não a prova final: um schema pode passar nel
 
 - **Alvo:** `contrato_migrations` está declarado no `Cargo.toml` desde 2026-11-27 e roda em
   `tests/contrato/contrato_migrations.rs`; `CAP-02`–`CAP-07` passam na série viva, `CAP-01` não —
-  faltam `0016`, `0017`, `0018`, `0020`, `0023` e `0027` (`tests/alvos/contrato-migrations.md` §1).
+  faltam `0016`, `0017`, `0018`, `0020`, `0023` e `0027` (`specs/alvos/contrato-migrations.md` §1).
 - **Leitor:** o parser atual não entende schema qualificado, view nem `INET`; até o PR de
   ferramentas, a conferência é manual (`plano-migrations.md` §1.3).
 - **Fixture:** `tests/resources/serie/valida/` tem **4** arquivos e cada uma das **7** pastas
   `invalida/<defeito>/` tem a série que viola **um** invariante (`tests/resources/README.md` §3).
 - **Cobertura:** este teste não mede cobertura de capacidade; a matriz está em
-  `tests/specs/capacidades.md`, e os contratos cobrem `CAP-01`–`CAP-08`.
+  `specs/regras/capacidades.md`, e os contratos cobrem `CAP-01`–`CAP-08`.

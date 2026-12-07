@@ -1,0 +1,60 @@
+> Pergunta: "quanto do planejamento do `wyd-portal` está escrito e o que existe do site hoje?"
+> Público: produto/gestão, arquitetura, `wyd-portal` e quem acompanha o fechamento
+> Dono: equipe do `wyd-portal`
+> Base: `docs/planos/plano-de-testes.md`; `lacunas.md`; `wyd-portal/package.json`; `wyd-portal/src/`
+> Revisado em: 2026-12-04
+
+**Estado:** proposto (2026-11-29); números medidos em 2026-12-04 (`V`, PR #336).
+
+# `wyd-portal` — métrica do planejamento
+
+Esta página mede **planejamento e implementação** do portal: páginas da árvore `docs/`, planos,
+roadmap e o que existe em `wyd-portal/`. Não mede tráfego, audiência nem qualidade das telas.
+
+## 1. O que mede e o que não mede
+
+| Mede | Não mede |
+|---|---|
+| páginas de `docs/` e por pasta | cobertura de linha das telas e das rotas |
+| arquivos de `src/` e do pacote versionado | latência, acessibilidade e usabilidade |
+| rotas de página e de API realizadas | custódia real do `wyd-admin` e carga de 10 mil anúncios |
+| estado das lacunas do sistema | tráfego, audiência e uso |
+
+## 2. Painel medido em 2026-12-04 (`V`)
+
+Comandos executados na raiz do repositório.
+
+| Área | Número | Comando |
+|---|---:|---|
+| páginas publicadas do sistema | **8** | `find wyd-docs/docs/sistemas/wyd-portal -name '*.md' \| wc -l` |
+| páginas em `docs/` (planejamento + publicadas) | **26** | 18 em `planejamento-0.1.0/wyd-portal/docs` + 8 em `wyd-docs/docs/sistemas/wyd-portal` |
+| páginas em `docs/planos/` | **2** | `find planejamento-0.1.0/wyd-portal/docs/planos -name '*.md' \| wc -l` |
+| páginas em `docs/roadmap/` | **13** (12 fatias + roadmap) | `find planejamento-0.1.0/wyd-portal/docs/roadmap -name '*.md' \| wc -l` |
+| arquivos em `wyd-portal/src/` | **76** | `find wyd-portal/src -type f \| wc -l` |
+| arquivos versionados do portal | **87** | `git ls-files wyd-portal \| wc -l` |
+| arquivos em `wyd-portal/tests/` | **5** | `find wyd-portal/tests -type f \| wc -l` |
+| arquivos de E2E em `tests/e2e/` | **2** | `find wyd-portal/tests/e2e -type f \| wc -l` |
+| páginas Next.js | **19** | `find wyd-portal/src/app -name 'page.tsx' \| wc -l` |
+| rotas de API | **22** | `find wyd-portal/src/app/api -name 'route.ts' \| wc -l` |
+
+`tests/e2e/planejamento.mjs` cobre F1–F11 e passou contra PostgreSQL real em 2026-12-04 (`V`; sobe
+`next start` e um `wyd-admin` HTTP falso). Não há teste de navegador: as pastas `acessibilidade/`,
+`contrato/` e `integracao/` seguem vazias.
+
+As rotas realizadas e as divergências com o contrato de 50 rotas estão em
+`wyd-docs/docs/sistemas/wyd-portal/arquitetura/rotas-e-permissoes.md` §7. O `package.json` declara
+`dev`, `build`, `start`, `typecheck`, `test:e2e` e `test:e2e:planejamento` (`V`).
+
+## 3. O que a métrica não mede
+
+- **Cobertura de linha do portal:** não há `npm test` com cobertura; o E2E de `tests/e2e/planejamento.mjs`
+  prova fluxo, não percentual. A meta de 85% (`RNF-POR-006`) continua não medida no portal.
+- **Custódia real do `wyd-admin`:** o E2E usa servidor HTTP falso; a prova contra o binário real não existe.
+- **Carga de 10 mil anúncios:** o fechamento do mercado e suas métricas/alerta não foram medidos.
+- **Paridade de monitoramento:** a implementação tem um resumo de fonte externa, não as seis telas do plano
+  (`wyd-docs/docs/sistemas/wyd-portal/arquitetura/monitoramento.md` §11).
+
+## 4. Quando atualizar
+
+O número muda por medição: rode o comando da linha, atualize o valor e a data na mesma entrega que
+mudou a árvore. Contagem de site e censo editorial não são desta página.

@@ -1,7 +1,7 @@
 > Pergunta: "quais unidades de código o `wyd-core` tem, qual é a API de cada uma e o que ela não pode violar?"
 > Público: Desenvolvedor do `wyd-core`
 > Dono: equipe do wyd-core
-> Base: `wyd-core-1.0.0.md` §1, §2, §3, §6; `AGENTS.md` §6; `wyd-admin/docs/arquitetura/componentes.md` (molde, não conteúdo)
+> Base: `wyd-core-0.1.0.md` §1, §2, §3, §6; `AGENTS.md` §6; `wyd-admin/docs/arquitetura/componentes.md` (molde, não conteúdo)
 > Revisado em: 2026-12-04
 
 **Estado:** proposto (2026-11-25); **implementado em 2026-12-04** (`V`, PR #335). A árvore abaixo descreve as unidades realizadas; os arquivos estão em `crates/wyd-core/src/`.

@@ -3,12 +3,12 @@
 > Pergunta: "o que é documentação comum do projeto, o que é específico de cada sistema e onde procurar?"
 > Público: Desenvolvimento, operação, arquitetura, QA e agentes
 > Dono: `wyd-ops` (organização); cada sistema é dono da própria pasta
-> Base: `wyd-docs/docs/sistemas/wyd-ops/estrutura-de-pastas-e-modulos.md`; `AGENTS.md`; `planejamento-1.0.0/wyd-ops/docs/planos/template-de-issue.md`
+> Base: `wyd-docs/docs/sistemas/wyd-ops/estrutura-de-pastas-e-modulos.md`; `AGENTS.md`; `planejamento-0.1.0/wyd-ops/docs/planos/template-de-issue.md`
 > Revisado em: 2026-12-01
 
 **Estado:** proposto (2026-12-01)
 
-O site publica `wyd-docs/docs/`. O planejamento vive em `planejamento-1.0.0/`. O mapa abaixo separa o
+O site publica `wyd-docs/docs/`. O planejamento vive em `planejamento-0.1.0/`. O mapa abaixo separa o
 que serve a qualquer sistema do que só faz sentido no sistema dono; ele não move página nem cria uma
 segunda fonte para o mesmo fato.
 
@@ -29,8 +29,8 @@ contrato ou do teste daquele sistema para agir.
 | CI/CD, imagem, deploy e rollback | `wyd-docs/docs/sistemas/wyd-ops/devops/index.md` | `wyd-ops` |
 | ADR: índice, template e processo | `wyd-docs/docs/sistemas/wyd-ops/arquitetura/adr/index.md` | arquitetura + sistema afetado |
 | IA, skills, MCP e integrações | `wyd-docs/docs/sistemas/wyd-ops/arquitetura/ia-e-skills.md` | `wyd-ops` + arquitetura |
-| issue, branch, label e milestone | `planejamento-1.0.0/wyd-ops/docs/github-mapping.md` | `wyd-ops` |
-| forma da issue/fatia e skills | `planejamento-1.0.0/wyd-ops/docs/planos/template-de-issue.md` | `wyd-ops` |
+| issue, branch, label e milestone | `planejamento-0.1.0/wyd-ops/docs/github-mapping.md` | `wyd-ops` |
+| forma da issue/fatia e skills | `planejamento-0.1.0/wyd-ops/docs/planos/template-de-issue.md` | `wyd-ops` |
 | corpo e impacto do PR | `.github/pull_request_template.md` | `wyd-ops` |
 
 ## 3. Específico
@@ -65,5 +65,5 @@ inventa pasta.
 ## 5. Questões abertas
 
 As alternativas de organização, com recomendação e descrição, estão em
-`planejamento-1.0.0/wyd-ops/docs/planos/organizacao-da-documentacao.md`. Nenhuma pasta foi movida por
+`planejamento-0.1.0/wyd-ops/docs/planos/organizacao-da-documentacao.md`. Nenhuma pasta foi movida por
 esta página.

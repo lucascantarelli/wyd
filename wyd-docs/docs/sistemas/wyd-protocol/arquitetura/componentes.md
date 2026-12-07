@@ -1,7 +1,7 @@
 > Pergunta: "quais unidades de código o `wyd-protocol` tem, qual é a API de cada uma e o que ela não pode violar?"
 > Público: Desenvolvedor do `wyd-protocol`
 > Dono: equipe do wyd-protocol
-> Base: `wyd-protocol-1.0.0.md` §1.4, §5.2, §6.2; `crates/wyd-protocol/src` (medido em 2026-12-04)
+> Base: `wyd-protocol-0.1.0.md` §1.4, §5.2, §6.2; `crates/wyd-protocol/src` (medido em 2026-12-04)
 > Revisado em: 2026-12-04
 
 **Estado:** proposto (2026-11-25); **codec, wire, payloads, erros e hardening implementados em

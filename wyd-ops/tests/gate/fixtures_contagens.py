@@ -12,8 +12,8 @@ REQUISITOS_TABELA_OK = {
 |---|---|---|---|
 | `wyd-db` | banco | `docs/specs/requisitos.md` | 1 RF + 1 RNF |
 """,
-    "planejamento-1.0.0/wyd-db/docs/specs/requisitos-funcionais.md": "`RF-DB-001` login.\n",
-    "planejamento-1.0.0/wyd-db/docs/specs/requisitos-nao-funcionais.md": "`RNF-DB-001` cobertura.\n",
+    "planejamento-0.1.0/wyd-db/docs/specs/requisitos-funcionais.md": "`RF-DB-001` login.\n",
+    "planejamento-0.1.0/wyd-db/docs/specs/requisitos-nao-funcionais.md": "`RNF-DB-001` cobertura.\n",
 }
 
 
@@ -29,7 +29,7 @@ REQUISITOS_TABELA_DIVERGENTE = {
 
 
 CONTAGEM_OK = {
-    "planejamento-1.0.0/wyd-db/migrations-checklist.md": """# Checklist
+    "planejamento-0.1.0/wyd-db/migrations-checklist.md": """# Checklist
 
 ## 2. Arquivos
 
@@ -37,11 +37,11 @@ CONTAGEM_OK = {
 |---|---|---|
 | 0001 | `0001_bootstrap.md` | 2 |
 """,
-    "planejamento-1.0.0/wyd-db/ddl-confirmado.md": """# DDL
+    "planejamento-0.1.0/wyd-db/ddl-confirmado.md": """# DDL
 
 CREATE TABLE exemplo (id integer);
 """,
-    "planejamento-1.0.0/wyd-db/plano-migrations.md": """# Plano
+    "planejamento-0.1.0/wyd-db/plano-migrations.md": """# Plano
 
 0001_bootstrap.sql
 """,

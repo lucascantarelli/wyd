@@ -2,7 +2,7 @@
 CREATE TABLE portal.person_authenticator (
     id               BIGINT GENERATED ALWAYS AS IDENTITY,
     person_id        BIGINT NOT NULL,
-    -- Mecanismo do segundo fator: `totp` é o único da 1.0.0 (A20); outro `kind` exige decisão nova.
+    -- Mecanismo do segundo fator: `totp` é o único da 0.1.0 (A20); outro `kind` exige decisão nova.
     kind             TEXT NOT NULL DEFAULT 'totp',
     -- Segredo TOTP CIFRADO: o BFF precisa decifrar para validar o código, então hash não serve.
     -- A chave fica no ambiente do BFF, nunca no banco. NULL só existe em linha revogada (ver CHECK).

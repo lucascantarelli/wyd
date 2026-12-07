@@ -10,7 +10,7 @@
 
 Identidade do corpo do NPC por `template_name`, com a prova do arquivo de origem: nome do arquivo,
 tamanho declarado, hash e codificação do nome. Não guarda o `STRUCT_MOB` binário de 816 B — nenhum
-consumidor da 1.0.0 lê o blob, e `sha256` mais `source_size` preservam a prova do insumo.
+consumidor da 0.1.0 lê o blob, e `sha256` mais `source_size` preservam a prova do insumo.
 
 ## Colunas
 

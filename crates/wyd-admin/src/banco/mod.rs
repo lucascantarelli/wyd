@@ -11,7 +11,8 @@
 //! canal (`game.server_channel` + `ops.audit_log`), o imposto de cidade e o preço
 //! de item (`game.city`/`game.item_price` + `ops.audit_log`), a custódia de item
 //! (`game.character_item` + `game.market_escrow`) e o kick/broadcast
-//! (`game.session`/`ops.audit_log`) são escritas na mesma transação da ação.
+//! (`game.session`/`ops.audit_log`) e o provisionamento de conta (`game.account`/`game.account_wallet`
+//! + `ops.audit_log`, `RF-POR-004`) são escritas na mesma transação da ação.
 //!
 //! O kick e o broadcast mantêm a transação aberta enquanto esperam o ack do
 //! `wyd-server` (prazo de 1,5 s). Isso reserva a chave antes do efeito externo e
@@ -35,12 +36,14 @@ use tokio::time::timeout;
 
 mod canal;
 mod carteira;
+mod conta;
 mod controle;
 mod economia;
 mod mercado;
 mod resultado;
 pub use canal::{PedidoCanal, ResultadoCanal};
 pub use carteira::{PedidoAjuste, ResultadoAjuste};
+pub use conta::{PedidoConta, ResultadoConta};
 pub use controle::{PedidoBroadcast, PedidoKick, ResultadoBroadcast, ResultadoKick};
 pub use economia::{PedidoImposto, PedidoPreco, ResultadoImposto, ResultadoPreco};
 pub use mercado::{

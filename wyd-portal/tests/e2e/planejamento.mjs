@@ -71,16 +71,82 @@ function seal(value) {
 const admin = createServer((request, response) => {
   let body = "";
   request.on("data", (chunk) => (body += chunk));
-  request.on("end", () => {
+  request.on("end", async () => {
     const key = request.headers["idempotency-key"] ?? "";
     adminCalls.push({ path: request.url, key, body: body ? JSON.parse(body) : {}, at: Date.now() });
     response.setHeader("content-type", "application/json");
-    if (request.url.includes("/escrow")) {
-      if (!escrows.has(key)) escrows.set(key, String(adminSequence++));
-      response.end(JSON.stringify({ id: Number(escrows.get(key)) }));
-      return;
+    try {
+      if (request.url.includes("/escrow")) {
+        if (!escrows.has(key)) escrows.set(key, String(adminSequence++));
+        response.end(JSON.stringify({ id: Number(escrows.get(key)) }));
+        return;
+      }
+      if (request.url === "/accounts") {
+        // Provisionamento: o admin real grava como `wyd_admin`; aqui o dublê usa a conexão do teste.
+        if (!request.headers["x-person-id"]) {
+          response.statusCode = 400;
+          response.end(JSON.stringify({ code: "ADM_INVALID_HEADER", error: "x-person-id ausente" }));
+          return;
+        }
+        const corpo = body ? JSON.parse(body) : {};
+        const pessoa = Number(request.headers["x-person-id"]);
+        const jaCriada = await db.query(
+          "SELECT id, slot FROM game.account WHERE person_id = $1 AND login_fold = lower(btrim($2)) LIMIT 1",
+          [pessoa, corpo.login],
+        );
+        if (jaCriada.rows[0]) {
+          response.end(JSON.stringify(jaCriada.rows[0]));
+          return;
+        }
+        const usadas = await db.query(
+          "SELECT slot FROM game.account WHERE person_id = $1 AND status <> 'closed'",
+          [pessoa],
+        );
+        if (usadas.rowCount >= 5) {
+          response.statusCode = 409;
+          response.end(JSON.stringify({ code: "ADM_ACCOUNT_LIMIT", error: "sem vaga" }));
+          return;
+        }
+        const ocupadas = new Set(usadas.rows.map((row) => row.slot));
+        let slot = 1;
+        while (ocupadas.has(slot)) slot += 1;
+        const criada = await db.query(
+          `INSERT INTO game.account (person_id, slot, login, password_hash, pin_hash)
+           VALUES ($1, $2, $3, $4, $5) RETURNING id, slot`,
+          [pessoa, slot, corpo.login, corpo.password_hash, corpo.pin_hash],
+        );
+        await db.query("INSERT INTO game.account_wallet (account_id, coin) VALUES ($1, 0)", [criada.rows[0].id]);
+        response.statusCode = 201;
+        response.end(JSON.stringify(criada.rows[0]));
+        return;
+      }
+      const canal = request.url.match(/^\/channels\/(\d+)\/(\d+)$/);
+      if (canal) {
+        const corpo = body ? JSON.parse(body) : {};
+        const atualizado = await db.query(
+          `UPDATE game.server_channel
+              SET enabled = $3, maintenance = $4, max_players = $5, role = $6, updated_at = now()
+            WHERE group_id = $1 AND channel = $2
+            RETURNING group_id, channel, enabled, max_players, maintenance, role`,
+          [Number(canal[1]), Number(canal[2]), corpo.enabled, corpo.maintenance, corpo.max_players, corpo.role],
+        );
+        const auditoria = await db.query(
+          `INSERT INTO ops.audit_log (actor_kind, actor_id, action, target, detail)
+           VALUES ('person', $1, 'admin.channel.update', $2, $3) RETURNING id`,
+          [
+            Number(request.headers["x-staff-person-id"] ?? 0),
+            `channel:${canal[1]}:${canal[2]}`,
+            JSON.stringify({ note: corpo.note ?? null }),
+          ],
+        );
+        response.end(JSON.stringify({ ...atualizado.rows[0], audit_id: auditoria.rows[0].id }));
+        return;
+      }
+      response.end(JSON.stringify({ ok: true }));
+    } catch (error) {
+      response.statusCode = 500;
+      response.end(JSON.stringify({ error: String(error) }));
     }
-    response.end(JSON.stringify({ ok: true }));
   });
 });
 admin.listen(adminPort, "127.0.0.1");
@@ -299,11 +365,11 @@ try {
   );
   const adminPage = await request("/admin", { cookie: cookieA2 });
   assert.equal(adminPage.response.status, 200);
-  const channelChange = await post("/api/admin/canais", { groupId: 1, channel: 1, enabled: false, maintenance: true, note: "teste E2E" }, { cookie: cookieA2, mfa: await staffMfa() });
+  const channelChange = await post("/api/admin/canais", { groupId: 1, channel: 1, enabled: false, maintenance: true, note: "teste E2E" }, { cookie: cookieA2, key: randomUUID(), mfa: await staffMfa() });
   assert.equal(channelChange.response.status, 200, channelChange.text);
-  const sameChange = await post("/api/admin/canais", { groupId: 1, channel: 1, enabled: false, maintenance: true, note: "sem mudança" }, { cookie: cookieA2, mfa: await staffMfa() });
+  const sameChange = await post("/api/admin/canais", { groupId: 1, channel: 1, enabled: false, maintenance: true, note: "sem mudança" }, { cookie: cookieA2, key: randomUUID(), mfa: await staffMfa() });
   assert.equal(sameChange.response.status, 409);
-  const audit = await db.query("SELECT 1 FROM ops.audit_log WHERE action = 'channel.update' AND target = 'g1:c1'");
+  const audit = await db.query("SELECT 1 FROM ops.audit_log WHERE action = 'admin.channel.update' AND target = 'channel:1:1'");
   assert.equal(audit.rowCount, 1);
 
   // F5 — ficha sem hash; bloqueio sem motivo; ajuste passa pelo admin.

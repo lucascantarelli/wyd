@@ -71,7 +71,7 @@
 
 ## `dashboard`
 
-- **Responsabilidade:** dashboard do sistema (`wyd-ops-1.0.0.md`).
+- **Responsabilidade:** dashboard do sistema (`wyd-ops-0.1.0.md`).
 - **API:** documento dono.
 - **Invariantes:** mede páginas, requisitos, issues, gate.
 - **Depende de:** todos.
@@ -89,9 +89,9 @@ src/                      # planejamento; código real mora em wyd-ops/ (raiz)
 ├── segredos/             # secret store
 ├── deploy/               # deploy contínuo
 ├── gate/                 # comando de gate
-└── dashboard/            # wyd-ops-1.0.0.md
+└── dashboard/            # wyd-ops-0.1.0.md
 tests/
-├── unitario/            # notificacao (relatório do run); as demais regras rodam em pytest
+├── node/                # notificacao (relatório do run); as demais regras rodam em pytest
 ├── contrato/            # (n/a)
 ├── integracao/          # smoke de ambiente
 ├── sistema/             # deploy/rollback

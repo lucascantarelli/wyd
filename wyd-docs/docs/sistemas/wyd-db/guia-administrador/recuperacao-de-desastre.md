@@ -1,7 +1,7 @@
 > Pergunta: "perdi o banco ou o dado saiu errado — o que faço, em que ordem e em quanto tempo?"
 > Público: Operação e DBA do `wyd-db`
 > Dono: equipe do `wyd-db` com a operação
-> Base: `backup-e-restore.md`; `proposta-retencao-pendente.md` §9; `pendencias-de-fechamento.md` §6.6 (`Q-BLK-03`); `ADR-DB-0001`; `docs/arquitetura/migracoes.md`; `wyd-db-1.0.0.md` §6.15
+> Base: `backup-e-restore.md`; `proposta-retencao-pendente.md` §9; `pendencias-de-fechamento.md` §6.6 (`Q-BLK-03`); `ADR-DB-0001`; `docs/arquitetura/migracoes.md`; `wyd-db-0.1.0.md` §6.15
 > Revisado em: 2026-11-24
 
 **Estado:** proposto (2026-11-24)
@@ -19,7 +19,7 @@ corrige, e em quanto tempo. O procedimento de cópia e de restore não se repete
 
 Os dois números vêm de `Q-BLK-03` (2026-11-24) e são os mesmos de `backup-e-restore.md` §1 — esta página
 não recalcula. Ultrapassar 4 h no ensaio trimestral é desvio a registrar em
-``riscos.md`` (`planejamento-1.0.0/wyd-db/docs/planos/riscos.md`), não um número novo.
+``riscos.md`` (`planejamento-0.1.0/wyd-db/docs/planos/riscos.md`), não um número novo.
 
 ## 2. Cenários
 
@@ -75,9 +75,9 @@ não o diagnóstico interno (`AGENTS.md` §5, item 7).
 - **O que fazer quando uma migration já rodou em produção:** a regra é da
   `migrations/serie-e-regras.md`, que **não existe** no worktree (é página da 5ª onda,
   `pendencias-de-fechamento.md` §4.3). Até ela existir, migration destrutiva em produção é decisão do dono,
-  caso a caso, com o `down` do próprio arquivo como insumo (`wyd-db-1.0.0.md` §6.15).
+  caso a caso, com o `down` do próprio arquivo como insumo (`wyd-db-0.1.0.md` §6.15).
 - **A cópia, a retenção e o ensaio:** são de [`backup-e-restore.md`](backup-e-restore.md).
-- **O agendamento da cópia:** é de ``plano-de-manutencao.md`` (`planejamento-1.0.0/wyd-db/docs/planos/plano-de-manutencao.md`).
+- **O agendamento da cópia:** é de ``plano-de-manutencao.md`` (`planejamento-0.1.0/wyd-db/docs/planos/plano-de-manutencao.md`).
 - **Fornecedor, contrato e região do destino:** `Q-BLK-03` fixou “mesmo provedor da VPS”; contrato e região
   são de `wyd-ops`.
 - **A credencial nominal:** `guia-administrador/index.md` §3.

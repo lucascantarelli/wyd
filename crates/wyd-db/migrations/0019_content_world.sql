@@ -25,7 +25,7 @@ CREATE TABLE content.content_source (
     CONSTRAINT ck_content_source_autor CHECK (char_length(btrim(loaded_by)) BETWEEN 1 AND 64)
 );
 
--- `blob` do STRUCT_MOB (816 B) fica fora: nenhum consumidor da 1.0.0 lê o binário, e o `sha256`
+-- `blob` do STRUCT_MOB (816 B) fica fora: nenhum consumidor da 0.1.0 lê o binário, e o `sha256`
 -- mais `source_size` preservam a prova do insumo. `source_size` mantém 756/920 porque 222 linhas do
 -- legado declaram tamanho errado (H) — o CHECK registra o defeito em vez de escondê-lo.
 CREATE TABLE content.npc_template (

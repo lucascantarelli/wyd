@@ -17,7 +17,7 @@ const CHANNELS: [&str; 2] = ["stable", "beta"];
 /// Manifesto do patch, como declarado no `ADR-LCH-0001`.
 ///
 /// Campo desconhecido reprova: o schema publicado
-/// (`planejamento-1.0.0/wyd-launcher/docs/specs/manifest.schema.json`) também fecha o objeto, e os
+/// (`planejamento-0.1.0/wyd-launcher/docs/specs/manifest.schema.json`) também fecha o objeto, e os
 /// dois não podem divergir.
 #[derive(Debug, Clone, PartialEq, Eq, Deserialize)]
 #[serde(deny_unknown_fields)]

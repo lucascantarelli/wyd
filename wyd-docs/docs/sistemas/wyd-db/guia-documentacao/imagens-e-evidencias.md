@@ -1,7 +1,7 @@
 > Pergunta: "quando uma imagem é necessária e como ela prova algo sem vazar dado?"
 > Público: Quem escreve ou revisa página do `wyd-db`
 > Dono: equipe do `wyd-db`
-> Base: `docs/convencoes.md` §Recursos do site; `wyd-ops/src/wyd_ops/docs/build.py`; `AGENTS.md` §5, item 7 e §7; `wyd-db-1.0.0.md` §6.14; `lacunas.md` `M32`
+> Base: `docs/convencoes.md` §Recursos do site; `wyd-ops/src/wyd_ops/docs/build.py`; `AGENTS.md` §5, item 7 e §7; `wyd-db-0.1.0.md` §6.14; `lacunas.md` `M32`
 > Revisado em: 2026-11-24
 
 **Estado:** proposto (2026-11-24)

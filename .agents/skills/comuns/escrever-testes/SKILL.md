@@ -27,7 +27,7 @@ mocka o banco não prova migration, e E2E que repete a unidade só deixa o CI le
 
 - Critério de aceite escrito, com entrada e saída esperada.
 - Nível de teste previsto na página do sistema e em
-  `planejamento-1.0.0/wyd-ops/docs/planos/estrategia-de-testes.md` (limiar e pirâmide são do documento).
+  `planejamento-0.1.0/wyd-ops/docs/planos/estrategia-de-testes.md` (limiar e pirâmide são do documento).
 - Ferramenta disponível: `cargo test`, `pytest` ou `npm run build`; runner de Next.js não existe hoje.
 
 ## Passos
@@ -63,19 +63,19 @@ mocka o banco não prova migration, e E2E que repete a unidade só deixa o CI le
 <!-- prova-por-item: testes -->
 | Critério | Norma dona | Prova |
 |---|---|---|
-| unidade Rust | `planejamento-1.0.0/wyd-ops/docs/planos/estrategia-de-testes.md` §2 | `cargo test --manifest-path crates/wyd-db/Cargo.toml` |
-| integração Rust | `planejamento-1.0.0/wyd-ops/docs/planos/estrategia-de-testes.md` §2 | `crates/wyd-db/tests/sistema/` |
-| contrato | `planejamento-1.0.0/wyd-ops/docs/planos/estrategia-de-testes.md` §3 | `crates/wyd-db/tests/contrato/` |
-| unidade Python | `planejamento-1.0.0/wyd-ops/docs/planos/estrategia-de-testes.md` §2 | `make test-gate` |
-| integração Python | `planejamento-1.0.0/wyd-ops/docs/planos/estrategia-de-testes.md` §7 | `wyd-ops/tests/` |
-| script de CI (Node) | `planejamento-1.0.0/wyd-ops/docs/planos/estrategia-de-testes.md` §3 | `node --test wyd-ops/tests/unitario/` |
-| Next.js | `planejamento-1.0.0/wyd-ops/docs/planos/estrategia-de-testes.md` §3 | `npm run build` e `LAC-SKILL-05` |
-| determinismo | `planejamento-1.0.0/wyd-ops/docs/planos/estrategia-de-testes.md` §8 | `make test-gate` |
-| fixture e factory | `planejamento-1.0.0/wyd-ops/docs/planos/estrategia-de-testes.md` §4 | `wyd-ops/tests/gate/arvore.py` |
-| falha sem a correção | `planejamento-1.0.0/wyd-ops/docs/planos/estrategia-de-testes.md` §8 | `make test-gate` |
-| rastreabilidade do DoD | `planejamento-1.0.0/wyd-ops/docs/planos/template-de-issue.md` §2 | `gh issue view` |
-| cobertura | `planejamento-1.0.0/wyd-ops/docs/planos/estrategia-de-testes.md` §6 | `make test-gate` |
-| não executado | `planejamento-1.0.0/wyd-ops/docs/planos/estrategia-de-testes.md` §11 | `make test-gate` |
+| unidade Rust | `planejamento-0.1.0/wyd-ops/docs/planos/estrategia-de-testes.md` §2 | `cargo test --manifest-path crates/wyd-db/Cargo.toml` |
+| integração Rust | `planejamento-0.1.0/wyd-ops/docs/planos/estrategia-de-testes.md` §2 | `crates/wyd-db/tests/sistema/` |
+| contrato | `planejamento-0.1.0/wyd-ops/docs/planos/estrategia-de-testes.md` §3 | `crates/wyd-db/tests/contrato/` |
+| unidade Python | `planejamento-0.1.0/wyd-ops/docs/planos/estrategia-de-testes.md` §2 | `make test-gate` |
+| integração Python | `planejamento-0.1.0/wyd-ops/docs/planos/estrategia-de-testes.md` §7 | `wyd-ops/tests/` |
+| script de CI (Node) | `planejamento-0.1.0/wyd-ops/docs/planos/estrategia-de-testes.md` §3 | `node --test wyd-ops/tests/node/` |
+| Next.js | `planejamento-0.1.0/wyd-ops/docs/planos/estrategia-de-testes.md` §3 | `npm run build` e `LAC-SKILL-05` |
+| determinismo | `planejamento-0.1.0/wyd-ops/docs/planos/estrategia-de-testes.md` §8 | `make test-gate` |
+| fixture e factory | `planejamento-0.1.0/wyd-ops/docs/planos/estrategia-de-testes.md` §4 | `wyd-ops/tests/gate/arvore.py` |
+| falha sem a correção | `planejamento-0.1.0/wyd-ops/docs/planos/estrategia-de-testes.md` §8 | `make test-gate` |
+| rastreabilidade do DoD | `planejamento-0.1.0/wyd-ops/docs/planos/template-de-issue.md` §2 | `gh issue view` |
+| cobertura | `planejamento-0.1.0/wyd-ops/docs/planos/estrategia-de-testes.md` §6 | `make test-gate` |
+| não executado | `planejamento-0.1.0/wyd-ops/docs/planos/estrategia-de-testes.md` §11 | `make test-gate` |
 
 ## Ferramentas
 

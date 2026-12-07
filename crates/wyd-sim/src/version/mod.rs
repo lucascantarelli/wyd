@@ -46,7 +46,7 @@ mod tests {
     fn cabecalho_declara_as_duas_versoes() {
         assert_eq!(
             Versoes::default().cabecalho(),
-            "formula_version=1.0.0;content_version=7662"
+            "formula_version=0.1.0;content_version=7662"
         );
     }
 }

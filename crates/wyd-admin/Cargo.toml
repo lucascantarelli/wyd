@@ -37,6 +37,11 @@ path = "tests/canais.rs"
 required-features = ["pg"]
 
 [[test]]
+name = "conta"
+path = "tests/conta.rs"
+required-features = ["pg"]
+
+[[test]]
 name = "economia"
 path = "tests/economia.rs"
 required-features = ["pg"]

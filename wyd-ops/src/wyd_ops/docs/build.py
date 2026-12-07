@@ -1,18 +1,21 @@
-"""Monta o site MkDocs 2.0.
+"""Monta o site Zensical.
 
-O MkDocs 2.0 não tem plugin, hook nem configuração de Markdown: só existe um diretório de entrada
-com Markdown, `templates/` e `assets/`. Este módulo monta esse diretório em `wyd-docs/.build/docs`
-e chama o MkDocs.
+O Zensical lê um `zensical.toml` e um diretório de Markdown. A configuração é única e versionada em
+`wyd-docs/zensical.toml`; este módulo só prepara uma área de trabalho isolada em `wyd-docs/.build`
+com uma cópia da fonte e os stubs de redirect, roda o build e publica o resultado em
+`wyd-docs/site`.
 
 Regra de fonte única: o site publica apenas `wyd-docs/docs/`, onde as páginas de cada sistema já
-moram em `sistemas/<sistema>/`. O `planejamento-1.0.0/` não entra no build — é fonte de planejamento,
+moram em `sistemas/<sistema>/`. O `planejamento-0.1.0/` não entra no build — é fonte de planejamento,
 preservada no repositório.
+
+Por que a cópia: os stubs de redirect (`redirects.tsv`) são páginas geradas e não podem sujar a
+fonte; e o build precisa de um diretório de projeto próprio para que `docs_dir` e `site_dir`
+continuem relativos à raiz do site, como no `zensical serve` local.
 """
 
 from __future__ import annotations
 
-import asyncio
-import html
 import os
 import shutil
 import subprocess
@@ -24,40 +27,14 @@ from pathlib import Path
 from ..config import Settings
 from ..console import log
 
-IGNORAR = shutil.ignore_patterns("__pycache__", "*.pyc", "navegacao.html")
-PASTAS_DE_APOIO = {"templates", "assets"}
-TEMA = "tema"
+IGNORAR = shutil.ignore_patterns("__pycache__", "*.pyc")
+PASTAS_DE_APOIO = {"assets"}
+CONFIG = "zensical.toml"
 
-ROTULOS = {
-    "sistemas": "Sistemas",
-    "contribuir": "Contribuir",
-    "arquitetura": "Arquitetura",
-    "specs": "Requisitos e especificações",
-    "wire": "Fio",
-    "payloads": "Payloads",
-    "goldens": "Goldens",
-    "referencia": "Referência",
-    "guia": "Guia",
-    "dicionario-dados": "Dicionário de dados",
-    "migrations": "Migrations",
-    "src": "Código",
-    "tests": "Testes",
-    "planos": "Planos",
-    "devops": "DevOps",
-    "roadmap": "Roadmap",
-    "guia-desenvolvedor": "Guia do desenvolvedor",
-    "guia-administrador": "Guia do administrador",
-    "guia-teste": "Guia de teste",
-    "guia-documentacao": "Guia de documentação",
-    "guia-autor": "Guia do autor",
-    "guia-operador": "Guia do operador",
-    "adr": "Decisões (ADR)",
-    "fluxos": "Fluxos",
-    "estados": "Estados",
-    "opcodes": "Opcodes",
-    "alvos": "Alvos",
-    "golden": "Goldens",
-}
+# Decisões que este módulo materializa, com o id em `planejamento-0.1.0/wyd-docs/lacunas.md`:
+# - `LPDOC-05`: uma árvore única, sem versão na URL — a cópia não gera `/1.0.0/`;
+# - `LPDOC-10`: nenhum catálogo é gerado no build; a fonte é copiada como está;
+# - `LPDOC-14`: não existe ponte de sintaxe; a página chega ao Zensical no formato em que foi escrita.
 
 
 @dataclass
@@ -70,105 +47,15 @@ class BuildResult:
     duration_ms: int = 0
 
 
-def _bonito(nome: str) -> str:
-    return nome.replace("-", " ").replace("_", " ").strip().capitalize()
-
-
-def _titulo(caminho: Path, padrao: str) -> str:
-    try:
-        for linha in caminho.read_text(encoding="utf-8").splitlines():
-            if linha.startswith("# "):
-                return linha[2:].strip()
-    except OSError:
-        pass
-    return padrao
-
-
-def url_da_pagina(rel: str) -> str:
-    """URL que o MkDocs 2.0 gera para o caminho relativo dentro da fonte."""
-    partes = rel.split("/")
-    nome = partes[-1]
-    if nome.lower() in ("index.md", "readme.md"):
-        pasta = "/".join(partes[:-1])
-        return f"/{pasta}/" if pasta else "/"
-    return "/" + "/".join(partes[:-1] + [Path(nome).stem.lower()]) + "/"
-
-
-def _fontes(settings: Settings) -> list[tuple[Path, str]]:
-    """`(origem, prefixo)` de cada fonte publicada, na ordem do site."""
-    return [(settings.content, "")]
-
-
-def _copiar_fonte(origem: Path, destino: Path, prefixo: str) -> None:
-    alvo = destino / prefixo if prefixo else destino
-    alvo.mkdir(parents=True, exist_ok=True)
-    shutil.copytree(origem, alvo, dirs_exist_ok=True, ignore=IGNORAR)
-
-
-def _copiar_tema(settings: Settings, destino: Path) -> None:
-    """O tema vive fora da fonte e entra na montagem: `templates/` e `assets/`."""
-    tema = settings.docs / TEMA
-    if not tema.is_dir():
-        raise ValueError(f"tema ausente: {tema}")
-    templates = destino / "templates"
-    templates.mkdir(parents=True, exist_ok=True)
-    shutil.copyfile(tema / "base.html", templates / "base.html")
-    assets = destino / "assets"
-    assets.mkdir(parents=True, exist_ok=True)
-    for nome in ("estilo.css", "site.js", "mermaid.js"):
-        shutil.copyfile(tema / nome, assets / nome)
-
-
-def _paginas(base: Path) -> dict[str, str]:
-    """`caminho relativo -> título` de cada página, fora das pastas de apoio."""
-    paginas: dict[str, str] = {}
-    for arquivo in sorted(base.rglob("*.md")):
+def _paginas(base: Path) -> int:
+    """Total de páginas publicadas: todo `.md` da fonte, fora das pastas de apoio."""
+    total = 0
+    for arquivo in base.rglob("*.md"):
         rel = arquivo.relative_to(base)
         if rel.parts and rel.parts[0] in PASTAS_DE_APOIO:
             continue
-        padrao = "Visão geral" if rel.name == "index.md" else _bonito(rel.stem)
-        paginas[rel.as_posix()] = _titulo(arquivo, padrao)
-    return paginas
-
-
-def _arvore(paginas: dict[str, str]) -> dict:
-    raiz: dict = {}
-    for rel, titulo in paginas.items():
-        partes = rel.split("/")
-        no = raiz
-        for parte in partes[:-1]:
-            no = no.setdefault(parte, {})
-        no[partes[-1]] = {"url": url_da_pagina(rel), "titulo": titulo}
-    return raiz
-
-
-def _render(no: dict, raiz: bool = False) -> str:
-    paginas = [(chave, valor) for chave, valor in no.items() if "url" in valor]
-    pastas = [(chave, valor) for chave, valor in no.items() if "url" not in valor]
-    paginas.sort(key=lambda par: (par[0] != "index.md", par[0].lower()))
-
-    itens: list[str] = []
-    for nome, pagina in paginas:
-        if raiz and nome == "index.md":
-            continue
-        itens.append(
-            f"<li><a href=\"{{{{ '{pagina['url']}' | url }}}}\">{html.escape(pagina['titulo'])}</a></li>"
-        )
-    for nome, sub in sorted(pastas, key=lambda par: par[0].lower()):
-        rotulo = html.escape(ROTULOS.get(nome, _bonito(nome)))
-        itens.append(f'<li class="grupo"><span>{rotulo}</span><ul>{_render(sub)}</ul></li>')
-    return "".join(itens)
-
-
-def renderizar_navegacao(base: Path) -> int:
-    """Escreve `templates/navegacao.html` a partir da árvore e devolve o total de páginas."""
-    paginas = _paginas(base)
-    corpo = _render(_arvore(paginas), raiz=True)
-    inicio = "<li><a href=\"{{ '/' | url }}\">Início</a></li>"
-    destino = base / "templates" / "navegacao.html"
-    destino.parent.mkdir(parents=True, exist_ok=True)
-    destino.write_text(f'<ul class="lista">{inicio}{corpo}</ul>\n', encoding="utf-8")
-    return len(paginas)
+        total += 1
+    return total
 
 
 def _redirects(arquivo: Path) -> list[tuple[str, str]]:
@@ -208,33 +95,74 @@ def criar_stubs(base: Path, redirects: list[tuple[str, str]]) -> int:
     return len(redirects)
 
 
-def _comando_mkdocs(settings: Settings) -> list[str]:
-    executavel = shutil.which("mkdocs")
-    base = [executavel] if executavel else [sys.executable, "-m", "mkdocs"]
-    return base + [
-        "build",
-        "--dir",
-        str(settings.staging),
-        "--output",
-        str(settings.site),
-    ]
+def _comando_zensical() -> list[str]:
+    """O binário do ambiente; cai para `python -m zensical` quando ele não está no PATH."""
+    executavel = shutil.which("zensical")
+    base = [executavel] if executavel else [sys.executable, "-m", "zensical"]
+    return base + ["build"]
+
+
+def _preparar(settings: Settings) -> None:
+    """Copia a fonte e o `zensical.toml` para `.build/`; nunca edita `docs/`."""
+    if not settings.content.is_dir():
+        raise ValueError(f"fonte publicada ausente: {settings.content}")
+    if not settings.config.is_file():
+        raise ValueError(f"configuração ausente: {settings.config}")
+    if settings.build.exists():
+        shutil.rmtree(settings.build)
+    settings.build.mkdir(parents=True)
+    shutil.copytree(settings.content, settings.staging, ignore=IGNORAR)
+    shutil.copyfile(settings.config, settings.build / CONFIG)
+
+
+def _chave(caminho: Path) -> str:
+    """Chave de comparação de caminho: o Windows não distingue caixa."""
+    return os.path.normcase(caminho.as_posix())
+
+
+def _publicar(settings: Settings) -> list[str]:
+    """Publica por sobrescrita e devolve os arquivos antigos que não puderam sair.
+
+    Apagar `site/` antes de copiar quebra no Windows quando um servidor de prévia está com a pasta
+    aberta (o diretório fica em uso e o `rmtree` falha). Sobrescrever mantém o diretório e só os
+    arquivos que sobraram do build anterior são removidos; um deles preso por outro processo não
+    derruba a publicação — sai no resumo.
+    """
+    origem = settings.build / "site"
+    destino = settings.site
+    if not destino.is_dir():
+        shutil.copytree(origem, destino)
+        return []
+
+    novos = {_chave(arquivo.relative_to(origem)) for arquivo in origem.rglob("*") if arquivo.is_file()}
+    for arquivo in origem.rglob("*"):
+        rel = arquivo.relative_to(origem)
+        alvo = destino / rel
+        if arquivo.is_dir():
+            alvo.mkdir(parents=True, exist_ok=True)
+            continue
+        alvo.parent.mkdir(parents=True, exist_ok=True)
+        shutil.copyfile(arquivo, alvo)
+
+    restantes: list[str] = []
+    # Do mais fundo para o mais raso: arquivo novo mantido, arquivo obsoleto removido.
+    for arquivo in sorted(destino.rglob("*"), key=lambda p: len(p.parts), reverse=True):
+        if arquivo.is_dir() or _chave(arquivo.relative_to(destino)) in novos:
+            continue
+        try:
+            arquivo.unlink()
+        except OSError:
+            # Windows: arquivo aberto por um servidor de prévia. O site novo já está no lugar.
+            restantes.append(arquivo.relative_to(destino).as_posix())
+    return restantes
 
 
 def montar(settings: Settings) -> BuildResult:
-    """Monta a área de trabalho e roda o MkDocs; devolve o resultado sem levantar exceção."""
+    """Prepara a área de trabalho e roda o Zensical; devolve o resultado sem levantar exceção."""
     inicio = time.perf_counter()
     try:
-        if not settings.content.is_dir():
-            raise ValueError(f"fonte publicada ausente: {settings.content}")
-        if settings.staging.exists():
-            shutil.rmtree(settings.staging)
-        settings.staging.mkdir(parents=True)
-        for origem, prefixo in _fontes(settings):
-            if not origem.is_dir():
-                raise ValueError(f"fonte ausente: {origem}")
-            _copiar_fonte(origem, settings.staging, prefixo)
-        _copiar_tema(settings, settings.staging)
-        paginas = renderizar_navegacao(settings.staging)
+        _preparar(settings)
+        paginas = _paginas(settings.staging)
         stubs = criar_stubs(settings.staging, _redirects(settings.redirects))
     except (OSError, ValueError) as erro:
         return BuildResult(
@@ -244,11 +172,11 @@ def montar(settings: Settings) -> BuildResult:
             duration_ms=int((time.perf_counter() - inicio) * 1000),
         )
 
-    log().debug("🧭 navegação gerada para %d páginas; %d redirect(s)", paginas, stubs)
+    log().debug("🧭 fonte preparada: %d páginas; %d redirect(s)", paginas, stubs)
     try:
         processo = subprocess.run(
-            _comando_mkdocs(settings),
-            cwd=settings.docs,
+            _comando_zensical(),
+            cwd=settings.build,
             capture_output=True,
             text=True,
             check=False,
@@ -256,29 +184,41 @@ def montar(settings: Settings) -> BuildResult:
     except FileNotFoundError:
         return BuildResult(
             False,
-            "MkDocs não encontrado",
+            "Zensical não encontrado",
             pages=paginas,
             redirects=stubs,
-            problems=["MkDocs não encontrado: rode `uv sync` em wyd-ops"],
+            problems=["Zensical não encontrado: rode `uv sync` em wyd-ops"],
             duration_ms=int((time.perf_counter() - inicio) * 1000),
         )
     if processo.returncode != 0:
         detalhe = (processo.stderr or processo.stdout or "").strip()
-        resumo = "MkDocs reprovou o build"
-        if "PosixPath" in detalhe:
-            # Limitação conhecida do 2.0.dev6: o build só roda em Linux/container.
-            resumo = "MkDocs 2.0 exige Linux/container (PosixPath); use `make gate`"
         return BuildResult(
             False,
-            resumo,
+            "Zensical reprovou o build",
             pages=paginas,
             redirects=stubs,
             problems=[detalhe] if detalhe else [],
             duration_ms=int((time.perf_counter() - inicio) * 1000),
         )
+
+    try:
+        restantes = _publicar(settings)
+    except OSError as erro:
+        return BuildResult(
+            False,
+            f"publicação falhou: {erro}",
+            pages=paginas,
+            redirects=stubs,
+            problems=[str(erro)],
+            duration_ms=int((time.perf_counter() - inicio) * 1000),
+        )
+
     resumo = f"{paginas} páginas montadas"
     if stubs:
         resumo += f", {stubs} redirect(s)"
+    if restantes:
+        log().debug("🧹 %d arquivo(s) antigo(s) em uso: %s", len(restantes), ", ".join(restantes[:5]))
+        resumo += f"; {len(restantes)} arquivo(s) antigo(s) em uso"
     return BuildResult(
         True,
         resumo,
@@ -286,8 +226,3 @@ def montar(settings: Settings) -> BuildResult:
         redirects=stubs,
         duration_ms=int((time.perf_counter() - inicio) * 1000),
     )
-
-
-async def montar_async(settings: Settings) -> BuildResult:
-    """O `subprocess` do MkDocs libera a thread: o gate espera sem bloquear o laço."""
-    return await asyncio.to_thread(montar, settings)

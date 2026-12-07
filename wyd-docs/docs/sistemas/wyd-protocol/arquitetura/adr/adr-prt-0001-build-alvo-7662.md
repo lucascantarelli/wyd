@@ -8,6 +8,8 @@
 
 **Estado:** aceito (2026-11-23) — aprovado pelo dono em `Q-PRT-1` = A.
 
+**Implementação:** [#439](https://github.com/lucascantarelli/wyd/issues/439)
+
 ## Contexto
 
 Sem build fixo, offset e opcode ficam ambíguos e "o build mais recente" não tem prova de layout.
@@ -49,5 +51,5 @@ recusar layout de outro build. **Hoje nenhum byte foi capturado:** `LPRT-03` (or
 
 - Decisão: `Q-PRT-1` = A (2026-11-23), em `docs/proposta-decisoes-protocol.md` §4.
 - Lacuna fechada: `LPRT-09`.
-- Especificação: `wyd-protocol-1.0.0.md` §3 e §8; `goldens/como-capturar.md` §5.
+- Especificação: `wyd-protocol-0.1.0.md` §3 e §8; `goldens/como-capturar.md` §5.
 - Medição do binário: `wyd-client/registro-do-cliente.md` §4.

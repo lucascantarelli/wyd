@@ -1,6 +1,6 @@
 //! `wyd-admin` — administração por HTTP/JSON interno (contrato C4).
 //!
-//! A fronteira é do plano em `planejamento-1.0.0/wyd-admin/`. A autenticação de
+//! A fronteira é do plano em `planejamento-0.1.0/wyd-admin/`. A autenticação de
 //! serviço (ADM-02), a idempotência (ADM-03), a moderação de conta (ADM-04), o
 //! ajuste de carteira (ADM-05), a configuração de canal (ADM-06), o imposto de
 //! cidade e o preço de item (ADM-07), o kick e o broadcast (ADM-08), a custódia

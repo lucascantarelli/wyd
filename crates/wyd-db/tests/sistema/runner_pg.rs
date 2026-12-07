@@ -1,8 +1,8 @@
 //! Alvo `runner_pg` — a porta `PgAdapter` real contra PostgreSQL 17 (`CAP-37`).
 //!
-//! Contrato: `planejamento-1.0.0/wyd-db/src/migrate/spec.md` §13, `proposta-alvo-pgadapter.md`
+//! Contrato: `planejamento-0.1.0/wyd-db/src/migrate/spec.md` §13, `proposta-alvo-pgadapter.md`
 //! (`Q-ALVO-1` = A1, `Q-ALVO-2` = B1, `Q-ALVO-3` = papel de teste, decididas em 2026-11-25) e
-//! `tests/specs/capacidades.md` (`CAP-37`, `RNF-DB-002`).
+//! `specs/regras/capacidades.md` (`CAP-37`, `RNF-DB-002`).
 //!
 //! A série real já é contígua desde 2026-12-03 (35 arquivos); o alvo continua aplicando uma
 //! **fixture contígua** de quatro arquivos para isolar a porta do conteúdo da série. O que ele prova

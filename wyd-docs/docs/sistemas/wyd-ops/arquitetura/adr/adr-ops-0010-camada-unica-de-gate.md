@@ -8,6 +8,8 @@
 
 **Estado:** aceito (2026-11-26).
 
+**Implementação:** [#426](https://github.com/lucascantarelli/wyd/issues/426)
+
 ## Contexto
 
 O gate funcionava, mas era caro de operar e de ler: seis scripts Python independentes

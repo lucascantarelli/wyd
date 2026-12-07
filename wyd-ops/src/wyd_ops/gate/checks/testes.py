@@ -10,7 +10,7 @@ Mede:
 - **arquivos** e **casos** Python em `wyd-ops/tests/**/test_*.py`: função `test_*` no topo do módulo e
   método `test_*` de classe que o pytest coleta (derivada de `TestCase` ou com nome começando em `Test`);
   o arquivo é citado pelo caminho a partir de `wyd-ops/`, que é a pasta espelhada pelo teste;
-- **arquivos** e **casos** Node em `wyd-ops/tests/unitario/*.test.mjs`: `test(` no começo da linha, que
+- **arquivos** e **casos** Node em `wyd-ops/tests/node/*.test.mjs`: `test(` no começo da linha, que
   é a forma que o `node --test` conta.
 
 Cada citação de `CITACOES` é conferida; frase reescrita a ponto de o padrão não casar também reprova,
@@ -28,12 +28,12 @@ from ..model import CheckResult
 from ..workspace import Workspace
 
 TESTS = "wyd-ops/tests"
-NODE = "wyd-ops/tests/unitario"
-PLANO = "planejamento-1.0.0/wyd-ops/docs/planos/plano-de-testes.md"
-ESTRATEGIA = "planejamento-1.0.0/wyd-ops/docs/planos/estrategia-de-testes.md"
-MAPA = "planejamento-1.0.0/wyd-docs/docs/planos/mapa-de-gaps.md"
-PANORAMA = "planejamento-1.0.0/wyd-1.0.0.md"
-PROPOSTA = "planejamento-1.0.0/wyd-ops/proposta-migracao-dos-scripts-para-o-cli.md"
+NODE = "wyd-ops/tests/node"
+PLANO = "planejamento-0.1.0/wyd-ops/docs/planos/plano-de-testes.md"
+ESTRATEGIA = "planejamento-0.1.0/wyd-ops/docs/planos/estrategia-de-testes.md"
+MAPA = "planejamento-0.1.0/wyd-docs/docs/planos/mapa-de-gaps.md"
+PANORAMA = "planejamento-0.1.0/wyd-0.1.0.md"
+PROPOSTA = "planejamento-0.1.0/wyd-ops/proposta-migracao-dos-scripts-para-o-cli.md"
 
 
 @dataclass(frozen=True)

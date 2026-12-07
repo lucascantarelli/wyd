@@ -17,7 +17,7 @@ Saldo de **crédito do mercado** (`portal_credit`), uma linha por conta, separad
 | Coluna | Tipo | Nulo | Default | Observação |
 |---|---|---|---|---|
 | `account_id` | `BIGINT` | não | — | conta dona; PK e sem FK |
-| `currency` | `TEXT` | não | `'portal_credit'` | uma moeda só no `1.0.0` |
+| `currency` | `TEXT` | não | `'portal_credit'` | uma moeda só no `0.1.0` |
 | `balance` | `BIGINT` | não | `0` | saldo corrente; nunca negativo |
 | `created_at` | `TIMESTAMPTZ` | não | `now()` | carimbo de criação |
 | `updated_at` | `TIMESTAMPTZ` | não | `now()` | carimbado pelo trigger |

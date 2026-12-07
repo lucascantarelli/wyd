@@ -5,8 +5,8 @@
 //! pilha real (login → personagem → save → grant → dreno) contra PostgreSQL 17, para que a conferência
 //! não seja só leitura de texto.
 //!
-//! A matriz é de `planejamento-1.0.0/wyd-db/tests/specs/capacidades.md`; os alvos, de
-//! `planejamento-1.0.0/wyd-db/tests/index.md` §2.
+//! A matriz é de `planejamento-0.1.0/wyd-db/specs/regras/capacidades.md`; os alvos, de
+//! `planejamento-0.1.0/wyd-db/specs/index.md` §2.
 
 #[path = "../comum/pg.rs"]
 mod pg_teste;
@@ -52,12 +52,12 @@ fn raiz() -> PathBuf {
 }
 
 fn matriz() -> String {
-    std::fs::read_to_string(raiz().join("planejamento-1.0.0/wyd-db/tests/specs/capacidades.md"))
+    std::fs::read_to_string(raiz().join("planejamento-0.1.0/wyd-db/specs/regras/capacidades.md"))
         .expect("ler a matriz de capacidades")
 }
 
 fn indice() -> String {
-    std::fs::read_to_string(raiz().join("planejamento-1.0.0/wyd-db/tests/index.md"))
+    std::fs::read_to_string(raiz().join("planejamento-0.1.0/wyd-db/specs/index.md"))
         .expect("ler o índice de testes")
 }
 

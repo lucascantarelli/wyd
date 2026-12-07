@@ -1,7 +1,7 @@
 > Pergunta: "o que é cada pasta do crate e quem pode importar quem?"
 > Público: Desenvolvedor novo e revisor de PR
 > Dono: equipe do `wyd-db`
-> Base: `wyd-db-1.0.0.md` §6.16; `src/migrate/spec.md` §10; `src/provision/spec.md` §5
+> Base: `wyd-db-0.1.0.md` §6.16; `src/migrate/spec.md` §10; `src/provision/spec.md` §5
 > Revisado em: 2026-11-25
 
 **Estado:** aceito (2026-12-02)
@@ -37,7 +37,7 @@ crates/wyd-db/src/
 ```
 
 `model/mod.rs`, `pool/mod.rs`, `repo/mod.rs` e `transfer/mod.rs` são reexport, não páginas próprias;
-a árvore de páginas está em `wyd-db-1.0.0.md` §6.16. O diretório `src/migrate/` tem 21 arquivos e
+a árvore de páginas está em `wyd-db-0.1.0.md` §6.16. O diretório `src/migrate/` tem 21 arquivos e
 `src/provision/`, 13; não são espelhos do restante do crate.
 
 ## 2. Regra de dependência

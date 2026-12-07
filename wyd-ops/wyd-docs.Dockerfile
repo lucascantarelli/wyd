@@ -1,12 +1,12 @@
-# Imagem do site (MkDocs 2.0).
+# Imagem do site (Zensical 0.1).
 #
 # Mora no `wyd-ops/` porque o `wyd-ops` é o dono das imagens (CI, imagem, deploy).
 # Construída pelo CI no job `imagem-docs` de .github/workflows/ci.yml e consumida por docker-compose.yml.
-# Dono da decisão: planejamento-1.0.0/wyd-ops/plano-imagem-e-compose-do-site.md
+# Dono da decisão: planejamento-0.1.0/wyd-ops/plano-imagem-e-compose-do-site.md
 #
 # Contexto de build é a raiz do repositório: o gate confere evidência em `AGENTS.md`,
-# `crates/`, `.github/`, `.agents/` e scripts, e a montagem publica as páginas de
-# `wyd-docs/docs/` e de `planejamento-1.0.0/<sistema>/docs/`.
+# `crates/`, `.github/`, `.agents/` e scripts, e a montagem publica apenas as páginas de
+# `wyd-docs/docs/`; `planejamento-0.1.0/` é fonte de evidência, não é publicado.
 # Use a raiz como diretório de trabalho, não o diretório deste arquivo.
 #
 # Uso local (mesmo comando do CI):
@@ -48,7 +48,7 @@ RUN uv sync --frozen
 # Reusa exatamente as dependências e fontes do alvo gate; montagem e build só ocorrem aqui.
 FROM gate AS build
 
-# Se o MkDocs reprovar o build, a imagem não é produzida.
+# Se o Zensical reprovar o build (strict: link ou âncora), a imagem não é produzida.
 RUN uv run --frozen wyd-ops docs build --root /app \
  && rm -rf /app/wyd-docs/.build
 

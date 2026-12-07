@@ -1,7 +1,7 @@
 > Pergunta: "quais unidades de código o `wyd-docs` tem, qual é a API de cada uma e o que ela não pode violar?"
 > Público: Desenvolvedor do `wyd-docs`
 > Dono: equipe do wyd-docs
-> Base: `wyd-docs-1.0.0.md` §1, §2, §5, §7; `AGENTS.md` §6; `wyd-admin/docs/arquitetura/componentes.md` (molde, não conteúdo)
+> Base: `wyd-docs-0.1.0.md` §1, §2, §5, §7; `AGENTS.md` §6; `wyd-admin/docs/arquitetura/componentes.md` (molde, não conteúdo)
 > Revisado em: 2026-11-25
 
 **Estado:** proposto (2026-11-25). O site está implementado em `wyd-docs/` (raiz); a árvore abaixo descreve unidades de responsabilidade, não arquivos 1:1.
@@ -10,7 +10,7 @@
 
 - **Responsabilidade:** montar `.build/docs/` a partir de `wyd-docs/docs/` e gerar a navegação.
 - **API:** `wyd-ops/src/wyd_ops/docs/build.py` (`montar`).
-- **Invariantes:** caminho relativo preservado; nenhum conteúdo interno publicado; publica só `wyd-docs/docs/` — `planejamento-1.0.0/` não entra no build.
+- **Invariantes:** caminho relativo preservado; nenhum conteúdo interno publicado; publica só `wyd-docs/docs/` — `planejamento-0.1.0/` não entra no build.
 - **Depende de:** `wyd-docs/docs/`, sistemas.
 - **Testes:** montagem de N páginas; navegação gerada.
 - **Risco:** alto — é a fonte do site.

@@ -1,0 +1,58 @@
+/* Identidade visual do site do WYD 0.1.0 sobre o tema do Zensical.
+ *
+ * O tema já entrega navegação, busca, sumário, tema claro/escuro, código e avisos.
+ * Este arquivo só carrega o que é do projeto: a paleta de terracota, o realce dos
+ * cartões de seção e alguns rótulos de estado. Nada aqui é obrigatório para o
+ * conteúdo renderizar — se este arquivo sumir, o site continua legível.
+ */
+
+:root {
+  --wyd-terra: #a8431b;
+  --wyd-terra-clara: #e2764a;
+  --wyd-areia: #f6e5da;
+  --wyd-tinta: #221f1b;
+}
+
+/* A paleta do projeto substitui a cor primária do tema. O `primary = "deep orange"`
+ * do `zensical.toml` é a aproximação; aqui ela vira o tom exato da marca. */
+[data-md-color-scheme="default"] {
+  --md-primary-fg-color: var(--wyd-terra);
+  --md-primary-fg-color--light: #c25a2d;
+  --md-primary-fg-color--dark: #7f3112;
+  --md-accent-fg-color: #b3541f;
+}
+
+[data-md-color-scheme="slate"] {
+  --md-hue: 24;
+  --md-primary-fg-color: var(--wyd-terra-clara);
+  --md-primary-fg-color--light: #f0a077;
+  --md-primary-fg-color--dark: #b3541f;
+  --md-accent-fg-color: var(--wyd-terra-clara);
+}
+
+/* Cartões de seção (`<div class="grid cards" markdown>`): usados nos índices de
+ * sistema para levar a uma pasta em um clique. O tema já desenha a grade; aqui
+ * só ganham a borda e o realce da marca. */
+.md-typeset .grid.cards > ul > li,
+.md-typeset .grid > .card {
+  border-color: color-mix(in srgb, var(--md-default-fg-color) 12%, transparent);
+}
+
+.md-typeset .grid.cards > ul > li:hover,
+.md-typeset .grid > .card:hover {
+  border-color: var(--md-primary-fg-color);
+}
+
+/* Rótulo de estado editorial (`**Estado:** aceito`). Fica no topo da página e
+ * não é link: só marca o que o leitor pode esperar do texto. */
+.md-typeset p:has(> strong:first-child) {
+  scroll-margin-top: 4rem;
+}
+
+/* Emoji no título de seção não deve herdar o peso do título. */
+.md-typeset h1 .twemoji,
+.md-typeset h2 .twemoji,
+.md-typeset h3 .twemoji {
+  height: 0.9em;
+  vertical-align: -0.08em;
+}

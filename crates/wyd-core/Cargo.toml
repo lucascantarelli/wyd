@@ -1,11 +1,16 @@
 # Tick, ECS, cena, combate, classes, IA, skills e quests (`wyd-core`).
-# Fronteira e critérios em `planejamento-1.0.0/wyd-core/`.
+# Fronteira e critérios em `planejamento-0.1.0/wyd-core/`.
 [package]
 name = "wyd-core"
 version.workspace = true
 edition.workspace = true
 license.workspace = true
 publish.workspace = true
+
+[dependencies]
+# A fórmula e a aritmética em basis points são do `wyd-sim` (`RF-CORE-004`, `LCORE-03`);
+# o `core` as consome e não mantém cópia.
+wyd-sim = { path = "../wyd-sim" }
 
 [lints.rust]
 unsafe_code = "forbid"

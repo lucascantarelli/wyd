@@ -25,9 +25,9 @@ Não use para revisar código Rust: ainda não há código de produção.
 ### 1. Inventariar o que existe
 
 ```bash
-find planejamento-1.0.0 -type f | sort
-grep -rl '^> Pergunta:' planejamento-1.0.0 --include='*.md'
-grep -rlE '\*\*Estado:\*\*' planejamento-1.0.0 --include='*.md'
+find planejamento-0.1.0 -type f | sort
+grep -rl '^> Pergunta:' planejamento-0.1.0 --include='*.md'
+grep -rlE '\*\*Estado:\*\*' planejamento-0.1.0 --include='*.md'
 ```
 
 Conte por pasta e compare com o que o dashboard do sistema declara. Divergência entre dashboard e
@@ -36,9 +36,9 @@ arquivo é achado, não detalhe.
 ### 2. Conferir ADR e decisão
 
 ```bash
-ls planejamento-1.0.0/*/docs/arquitetura/adr/ 2>/dev/null
-grep -rhoE 'ADR-[A-Z]+-[0-9]{4}' planejamento-1.0.0 --include='*.md' | sort -u
-grep -rhoE '^\| \*\*[A-Z][0-9]+\*\*' planejamento-1.0.0/wyd-db/lacunas.md | sort -u
+ls planejamento-0.1.0/*/docs/arquitetura/adr/ 2>/dev/null
+grep -rhoE 'ADR-[A-Z]+-[0-9]{4}' planejamento-0.1.0 --include='*.md' | sort -u
+grep -rhoE '^\| \*\*[A-Z][0-9]+\*\*' planejamento-0.1.0/wyd-db/lacunas.md | sort -u
 ```
 
 Regra: ADR só existe se houver decisão tomada, com estado, data e “como verificar”. A lista e a
@@ -60,11 +60,11 @@ sem ID é omissão, não hipótese.
 ### 4. Conferir dono único do número
 
 ```bash
-grep -rnE '\b(34|109|144|53|87|40)\b' planejamento-1.0.0 --include='*.md' | grep -v 'plano-migrations.md'
+grep -rnE '\b(34|109|144|53|87|40)\b' planejamento-0.1.0 --include='*.md' | grep -v 'plano-migrations.md'
 ```
 
-Número repetido em duas páginas sem citação do dono é achado. As contagens planejadas da 1.0.0 e as
-medidas do legado têm dono em `planejamento-1.0.0/wyd-db/plano-migrations.md` §3 e no cabeçalho
+Número repetido em duas páginas sem citação do dono é achado. As contagens planejadas da 0.1.0 e as
+medidas do legado têm dono em `planejamento-0.1.0/wyd-db/plano-migrations.md` §3 e no cabeçalho
 “Medido no dia” do mesmo arquivo; a skill não repete os valores, e contagem do legado nunca é
 apresentada como estado atual.
 
@@ -80,15 +80,15 @@ Sinais típicos:
 - texto que descreve “como funciona hoje” sem `V` no código novo.
 
 ```bash
-grep -rniE 'serial|timestamp[^t]|\bmoney\b|\benum\b' planejamento-1.0.0/wyd-db --include='*.md'
+grep -rniE 'serial|timestamp[^t]|\bmoney\b|\benum\b' planejamento-0.1.0/wyd-db --include='*.md'
 ```
 
-O achado não é a palavra: é a palavra usada como decisão da 1.0.0 sem decisão registrada.
+O achado não é a palavra: é a palavra usada como decisão da 0.1.0 sem decisão registrada.
 
 ### 6. Procurar placeholder e enfeite
 
 ```bash
-grep -rniE 'TODO|TBD|em constru|a preencher|robusto|escal[aá]vel|r[aá]pido' planejamento-1.0.0 --include='*.md'
+grep -rniE 'TODO|TBD|em constru|a preencher|robusto|escal[aá]vel|r[aá]pido' planejamento-0.1.0 --include='*.md'
 ```
 
 A lista do que reprova uma página é de `wyd-docs/docs/sistemas/wyd-db/convencoes.md` §O que reprova

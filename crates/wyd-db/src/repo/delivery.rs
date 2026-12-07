@@ -1,6 +1,6 @@
 //! Dreno de `ops.delivery_queue` em transações curtas.
 //!
-//! Página dona: `planejamento-1.0.0/wyd-db/src/repo/delivery.md`. A linha é reivindicada antes do
+//! Página dona: `planejamento-0.1.0/wyd-db/src/repo/delivery.md`. A linha é reivindicada antes do
 //! efeito (`M25`) e fechada depois dele; falha de regra fecha como `failed` sem deixar efeito parcial.
 //! O dreno não escreve `portal` nem `ops.idempotency_record`.
 

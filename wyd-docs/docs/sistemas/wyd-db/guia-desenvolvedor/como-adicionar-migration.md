@@ -6,7 +6,7 @@
 
 **Estado:** proposto (2026-11-18)
 
-A série da `1.0.0` é escrita do zero e o arquivo novo é sempre o **próximo número livre**. Nada
+A série da `0.1.0` é escrita do zero e o arquivo novo é sempre o **próximo número livre**. Nada
 entra no schema por fora dela — nem `ALTER` manual, nem script de operação, nem "ajuste rápido" no
 banco de desenvolvimento (regras da série em `plano-migrations.md` §2; a invariante "nada por fora da
 série" é de [`migracoes.md`](../arquitetura/migracoes.md) §4). Um arquivo, um número, uma tabela ou um
@@ -36,7 +36,7 @@ grupo coeso de tabelas.
    catálogo) e `make check` quando o `Makefile` da série existir.
 5. **Catálogo e dicionário.** Não são pré-requisito: as 109 páginas por tabela são escritas à mão em
    lotes (`M26`, `lacunas.md` §2.3) e não há gerador aprovado.
-6. **Página.** Abra a página da migration no molde de `wyd-db-1.0.0.md` §7.2 e registre linha em
+6. **Página.** Abra a página da migration no molde de `wyd-db-0.1.0.md` §7.2 e registre linha em
    `migrations-checklist.md`.
 
 O runner conecta com `WYD_DB_URL_MIGRATOR` e lê o diretório da série em `WYD_MIGRATIONS_DIR`; nomes,

@@ -1,7 +1,7 @@
 # `wyd-server`: composição do canal, health, controle, ECAP e peer de captura A1.
 # O binário principal é um composition root com as sondas `/health` e `/ready`; o
 # ECAP existe (`wyd-capture-endpoint`) e o peer local da opção A existe como harness
-# (`wyd-peer-a1`). Fronteira e critérios em `planejamento-1.0.0/wyd-server/`.
+# (`wyd-peer-a1`). Fronteira e critérios em `planejamento-0.1.0/wyd-server/`.
 [package]
 name = "wyd-server"
 version.workspace = true

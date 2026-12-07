@@ -8,6 +8,8 @@
 
 **Estado:** aceito (2026-11-26).
 
+**Implementação:** [#420](https://github.com/lucascantarelli/wyd/issues/420)
+
 ## Contexto
 
 Repositório público tem runners padrão gratuitos, mas cache de 10 GB por repositório (retenção padrão de 7 dias), artefatos de 500 MB compartilhados com Packages e retenção padrão de 90 dias. O CI não tinha cache de Rust e publicava HTML de cobertura por 90 dias.
@@ -17,7 +19,7 @@ Repositório público tem runners padrão gratuitos, mas cache de 10 GB por repo
 - Rust: `Swatinem/rust-cache` com chave por crate (poda automática), SHA pinado.
 - Cobertura: somente `coverage-summary.txt` e `lcov.info`, `retention-days: 7`; o HTML é gerado sob demanda.
 - Python: **sem cache de `uv` hoje** — o `gate-docs` instala `uv==0.11.26` por `pip` e roda `uv sync --frozen` sobre `wyd-ops/uv.lock`, o manifesto do CLI, a cada execução; não há `actions/cache` nem `cache:` no `setup-python` guardando essa resolução. O que se decide cachear, quando houver cache, é o `uv` chaveado por `wyd-ops/uv.lock`.
-- Imagem: GHCR com `SHA` sempre, `develop` e `latest` em `develop`; Buildx com cache `type=gha`, `provenance` e `sbom`; bases por digest e Dependabot Docker/Docker Compose. Enquanto `main` estiver arquivada, `latest` acompanha `develop`; no release 1.0.0 a política migra para `main`. Imagem pública é gratuita; se virar privada, a cota de Packages se aplica.
+- Imagem: GHCR com `SHA` sempre, `develop` e `latest` em `develop`; Buildx com cache `type=gha`, `provenance` e `sbom`; bases por digest e Dependabot Docker/Docker Compose. Enquanto `main` estiver arquivada, `latest` acompanha `develop`; no release 0.1.0 a política migra para `main`. Imagem pública é gratuita; se virar privada, a cota de Packages se aplica.
 - Nenhum cache/artefato guarda segredo.
 
 ## Consequências

@@ -11,7 +11,7 @@ from wyd_ops.gate.workspace import Workspace
 from ..arvore import _repo
 
 RAIZ = Path(__file__).resolve().parents[4]
-AUDITORIA = "planejamento-1.0.0/wyd-ops/docs/planos/reorganizacao-de-skills.md"
+AUDITORIA = "planejamento-0.1.0/wyd-ops/docs/planos/reorganizacao-de-skills.md"
 NORMA = "docs/norma.md"
 DOC_NORMA = "# Norma\n\n## 1. Regra\n\n## 2. Outra\n\n## Cabeçalho de página\n"
 

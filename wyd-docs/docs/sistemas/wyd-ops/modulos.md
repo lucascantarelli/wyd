@@ -81,7 +81,7 @@
 - **DoD:** `censos: medidas e citações coincidem`.
 
 ### dashboard
-- **Objetivo:** dashboard do sistema (`wyd-ops-1.0.0.md`).
+- **Objetivo:** dashboard do sistema (`wyd-ops-0.1.0.md`).
 - **Escopo:** documento dono.
 - **Interfaces:** leitura humana.
 - **Dependências:** todos.

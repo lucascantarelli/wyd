@@ -3,7 +3,7 @@
 > Pergunta: "onde mora cada artefato do projeto, qual sistema é dono dele e qual documento detalha cada módulo?"
 > Público: Arquitetura, desenvolvimento e agentes
 > Dono: `wyd-ops` (layout físico); cada sistema é dono de sua pasta e de seus módulos
-> Base: `planejamento-1.0.0/wyd-1.0.0.md` §8 (origem); `planejamento-1.0.0/wyd-ops/auditoria-de-organizacao.md` §2-§5; `AGENTS.md` §5-§6
+> Base: `planejamento-0.1.0/wyd-0.1.0.md` §8 (origem); `planejamento-0.1.0/wyd-ops/auditoria-de-organizacao.md` §2-§5; `AGENTS.md` §5-§6
 > Revisado em: 2026-11-26
 
 **Estado:** proposto (2026-11-26); consolidado e verificável. Esta é a **página autoritativa operacional** do
@@ -12,18 +12,18 @@ porque é a que o `make layout` executa. Ela não cria pasta, código, issue ou 
 
 ## 1. Regra de ouro
 
-`planejamento-1.0.0/` é só documentação (`AGENTS.md` §5, item 6). Artefato executável mora na pasta real
+`planejamento-0.1.0/` é só documentação (`AGENTS.md` §5, item 6). Artefato executável mora na pasta real
 do projeto, na raiz. A árvore de §2 é a **árvore medida** em 2026-11-26; a regra por tipo de artefato
 está em §2.4 e o verificador em §6.
 
 - Pasta com `.gitkeep` é **reservada**, não implementada; `.gitkeep` só é aceito nas pastas de §2.4.
-- `src/`, `tests/` e `prompts/` só nascem onde o dono abriu uma pergunta própria.
+- `src/`, `specs/` e `prompts/` só nascem onde o dono abriu uma pergunta própria.
 - `skills/` existe em **todo** sistema desde 2026-11-27 (decisão do dono): cada pasta tem
   `skills/README.md` como roteador e as skills daquele sistema, no molde de `wyd-db`
   (`§5.14`/`§6.19` do plano diretor). Skill de sistema não é cloud skill por definição: ela é lida pelo
   caminho e só entra na lista fechada de `skill_principal` quando também for registrada como cloud
   skill.
-- Nenhum `.rs`, `.sql`, `.ts`, `.py`, `.sh` ou script executável entra em `planejamento-1.0.0/`.
+- Nenhum `.rs`, `.sql`, `.ts`, `.py`, `.sh` ou script executável entra em `planejamento-0.1.0/`.
 - Script de CI, imagem e política de dependência moram em `wyd-ops/`, não na raiz: `wyd-ops/scripts/`
   (incluindo `ci/`), `wyd-ops/*.Dockerfile` e `wyd-ops/deny.toml`.
 - Mudança de fronteira entre sistemas exige decisão registrada (`AGENTS.md` §5, item 10).
@@ -38,7 +38,7 @@ está em §2.4 e o verificador em §6.
 ├── .github/                       # workflows/, actions/, ISSUE_TEMPLATE/, CODEOWNERS (caminho fixo)
 ├── .vscode/                       # settings, launch, tasks e extensions (descoberta da IDE)
 ├── crates/<sistema>/              # crate Rust por sistema; 10 crates em 2026-11-26
-├── planejamento-1.0.0/            # só documentação (panorama, status e 13 sistemas)
+├── planejamento-0.1.0/            # só documentação (panorama, status e 13 sistemas)
 ├── wyd-client/                    # tools/ (CLI de captura); files/ existe e é ignorado
 ├── wyd-docs/                      # site MkDocs: páginas publicadas e tema
 ├── wyd-ops/                       # dono de imagem, scripts, política e smoke tests
@@ -61,11 +61,11 @@ nasce quando o primeiro teste de fumaça for escrito; não é `.gitkeep` de proj
 ### 2.2 Planejamento por sistema
 
 ```text
-planejamento-1.0.0/
-├── wyd-1.0.0.md                   # panorama; §8 registra a origem do layout
+planejamento-0.1.0/
+├── wyd-0.1.0.md                   # panorama; §8 registra a origem do layout
 ├── status-planejamento.md         # relatório consolidado e índice de artefatos
 ├── <sistema>/                     # 13 pastas de sistema
-│   ├── <sistema>-1.0.0.md         # dashboard e plano diretor
+│   ├── <sistema>-0.1.0.md         # dashboard e plano diretor
 │   ├── lacunas.md                 # dono único de lacuna (exceto wyd-ops)
 │   ├── inventario-*.tsv           # evidência de captura/inventário (hoje: wyd-client)
 │   ├── docs/
@@ -75,15 +75,14 @@ planejamento-1.0.0/
 │   │   ├── roadmap/               # fases, DoD e fatias por issue
 │   │   └── modulos.md             # índice de módulos (onde existe)
 │   ├── src/.gitkeep               # reservado; nasce com a página aceita
-│   ├── tests/.gitkeep             # reservado; nasce com o plano de teste
 │   ├── prompts/.gitkeep           # só wyd-db, onde a pergunta própria já foi aberta
 │   └── skills/README.md           # roteador de skills do sistema (todo sistema, 2026-11-27)
 └── wyd-ops/
     ├── docs/                      # propostas, prioridade, imagem/Compose, ADR global e planos
-    └── src/.gitkeep, tests/.gitkeep
+    └── src/.gitkeep
 ```
 
-Não há `.gitkeep` na raiz de um sistema: o dashboard já mantém a pasta. `planejamento-1.0.0/` não
+Não há `.gitkeep` na raiz de um sistema: o dashboard já mantém a pasta. `planejamento-0.1.0/` não
 recebe `.sql`, `.rs`, `.ts`, `.py`, `.sh`, manifesto, Dockerfile nem Compose; um plano novo nasce em
 `<sistema>/docs/planos/` e uma fatia de produção em `<sistema>/docs/planos/fatia-*.md`.
 
@@ -92,7 +91,7 @@ recebe `.sql`, `.rs`, `.ts`, `.py`, `.sh`, manifesto, Dockerfile nem Compose; um
 ```text
 crates/<sistema>/
 ├── Cargo.toml                     # manifesto próprio; não há workspace na raiz (D-05 aprovada)
-├── Cargo.lock                     # lock próprio, versionado
+├── Cargo.lock                     # lock único do workspace, versionado
 ├── src/
 │   ├── lib.rs                     # API pública
 │   ├── main.rs                    # composição, quando o crate tem binário
@@ -101,7 +100,7 @@ crates/<sistema>/
 └── migrations/                    # somente wyd-db
 ```
 
-**Medido em 2026-11-26:** os 10 crates têm `Cargo.toml`, `Cargo.lock` e `src/lib.rs`; `wyd-server`,
+**Medido em 2026-11-26:** os 10 crates têm `Cargo.toml` e `src/lib.rs`; o `Cargo.lock` é único na raiz; `wyd-server`,
 `wyd-admin` e `wyd-ops-signer` têm `src/main.rs`; `wyd-db` tem `migrations/` e `tests/`. O alvo
 `domain/`/`application/`/`adapter/` de §8.7 continua valendo para código com I/O, mas **não** se
 move um binário para `src/bin/` só por simetria: `src/main.rs` é o caminho padrão do Cargo para um
@@ -112,18 +111,18 @@ crate com um binário. Sistema puro (`wyd-protocol`, `wyd-sim`) não cria `adapt
 
 | Artefato | Lugar previsto | Regra e dono |
 |---|---|---|
-| plano, dashboard, lacuna, ADR, fatia | `planejamento-1.0.0/<sistema>/` | Markdown/TSV de planejamento; a raiz do planejamento só tem o panorama e o status. Dono: o sistema. |
-| evidência e captura | `planejamento-1.0.0/<sistema>/` (`inventario-*.tsv`, `docs/`); binário em `wyd-client/files/` | Evidência versionada é texto/tabela; binário capturado é ignorado e descrito por hash. Não vira script. Dono: o sistema que mede; captura do cliente em `wyd-client/`, análise de build/dependência em `wyd-ops/`. |
-| script de CI, banco ou issues | `wyd-ops/scripts/` (CI em `ci/`, relatório do run em `notificacao/`) | Só `wyd-ops`; a raiz não tem `scripts/`. Lógica e formato em `.mjs` com teste em `wyd-ops/tests/unitario/`; shell só orquestra. Dono: `wyd-ops`. |
-| teste do CLI | `wyd-ops/tests/<pacote>/` | Espelha `wyd_ops/<pacote>/`: `tests/gate/checks/test_<domínio>.py` ao lado de `tests/gate/checks/fixtures_<domínio>.py`, a árvore temporária em `tests/gate/arvore.py` e os testes de módulo solto na raiz de `tests/` (`test_config.py`, `test_skill_contract.py`); Node em `tests/unitario/`. Nenhum teste novo na raiz sem pacote correspondente. Dono: `wyd-ops`. |
+| plano, dashboard, lacuna, ADR, fatia | `planejamento-0.1.0/<sistema>/` | Markdown/TSV de planejamento; a raiz do planejamento só tem o panorama e o status. Dono: o sistema. |
+| evidência e captura | `planejamento-0.1.0/<sistema>/` (`inventario-*.tsv`, `docs/`); binário em `wyd-client/files/` | Evidência versionada é texto/tabela; binário capturado é ignorado e descrito por hash. Não vira script. Dono: o sistema que mede; captura do cliente em `wyd-client/`, análise de build/dependência em `wyd-ops/`. |
+| script de CI, banco ou issues | `wyd-ops/scripts/` (CI em `ci/`, relatório do run em `notificacao/`) | Só `wyd-ops`; a raiz não tem `scripts/`. Lógica e formato em `.mjs` com teste em `wyd-ops/tests/node/`; shell só orquestra. Dono: `wyd-ops`. |
+| teste do CLI | `wyd-ops/tests/<pacote>/` | Espelha `wyd_ops/<pacote>/`: `tests/gate/checks/test_<domínio>.py` ao lado de `tests/gate/checks/fixtures_<domínio>.py`, a árvore temporária em `tests/gate/arvore.py` e os testes de módulo solto na raiz de `tests/` (`test_config.py`, `test_skill_contract.py`); Node em `tests/node/`. Nenhum teste novo na raiz sem pacote correspondente. Dono: `wyd-ops`. |
 | política de dependência | `wyd-ops/deny.toml` | `cargo deny --config wyd-ops/deny.toml`; não fica na raiz. Dono: `wyd-ops`. |
 | config de IDE | `.vscode/` na raiz | `settings.json`, `launch.json`, `tasks.json` e `extensions.json`; descoberta da IDE. Dono: `wyd-ops` (experiência de desenvolvimento). |
 | Dockerfile de serviço | `wyd-ops/<serviço>.Dockerfile` | Quatro: docs, server, admin e portal; nenhum Dockerfile dentro de `wyd-*` ou crate. Dono: `wyd-ops`. |
 | Compose | raiz (`docker-compose*.yml`) | Base, override automático e dev opt-in; `dockerfile:` sempre aponta para `wyd-ops/`. Dono: `wyd-ops`. |
-| código de crate | `crates/<sistema>/` | `Cargo.toml`, `Cargo.lock`, `src/` e `tests/`; `migrations/` só no `wyd-db`. Dono: o sistema. |
+| código de crate | `crates/<sistema>/` | `Cargo.toml`, `src/` e `tests/`; `migrations/` só no `wyd-db`; o `Cargo.lock` é o da raiz. Dono: o sistema. |
 | código do portal | `wyd-portal/src/app` e `src/<módulo>` | Módulos do plano (`auth`, `banco`, `bff`, `admin`, `cache`, `monitoramento`, `observabilidade`); testes em `tests/`. No topo, só `next.config.mjs`, `package*.json`, `tsconfig.json` e `.env.example`; `next-env.d.ts` e `*.tsbuildinfo` são gerados e ignorados. Dono: `wyd-portal`. |
-| dados, migration e seed | `crates/wyd-db/migrations/*.sql` | SQL é artefato do `wyd-db`, nunca de `planejamento-1.0.0/`; seed segue a mesma série. Dono: `wyd-db`. |
-| site | `wyd-docs/` | `docs/`, `tema/` e `redirects.tsv`; montagem e gate moram em `wyd-ops/src/wyd_ops/`. Dono: `wyd-docs`. |
+| dados, migration e seed | `crates/wyd-db/migrations/*.sql` | SQL é artefato do `wyd-db`, nunca de `planejamento-0.1.0/`; seed segue a mesma série. Dono: `wyd-db`. |
+| site | `wyd-docs/` | `docs/`, `zensical.toml` e `redirects.tsv`; montagem e gate moram em `wyd-ops/src/wyd_ops/`. Dono: `wyd-docs`. |
 | cliente e ferramenta de captura | `wyd-client/tools/` | CLI/captura; `files/` é ignorado. Dono: `wyd-client`. |
 
 **Exceções de raiz** são só as que a ferramenta descobre: `.github/`, `.vscode/`, `.agents/`,
@@ -133,7 +132,7 @@ repositório (`README`, `AGENTS`, `LICENSE`, `.gitignore`, `.gitattributes`, `.e
 
 ### 2.5 Portal: por que `src/app`
 
-O plano genérico de D-04 em `wyd-1.0.0.md` §8.7 desenhou `app/` na raiz do portal; a árvore real do
+O plano genérico de D-04 em `wyd-0.1.0.md` §8.7 desenhou `app/` na raiz do portal; a árvore real do
 Next.js 16 e o plano de componentes do `wyd-portal` usam `src/app` e `src/<módulo>`. Esta página
 resolve o conflito em favor da árvore real: **`wyd-portal/src/app`**, com os módulos de §2.4, e
 `tests/` na raiz do portal. O `docker-compose.dev.yml` e `wyd-ops/wyd-portal.Dockerfile` já apontam
@@ -210,8 +209,8 @@ alcançabilidade não são medidos por gate nenhum, então afirmá-los reprova.
 `WYDDB-nnn`` (páginas de issue do `wyd-db`), `N por fatia` (total menos as do `wyd-db`) e `nos N
 sistemas` na linha de fatia (sistemas com página de fatia), `N páginas de domínio`
 (`dicionario-dados/dominio-*.md`) e `N páginas `NNNN-`` só com o marcador `planejadas`.
-- Inventário de docs: `alvos/*.md (N páginas)` confere com `tests/alvos/` e `specs/*.md (N páginas)`
-com `tests/specs/` do sistema; `N páginas, uma por arquivo|alvo` e `N arquivos em `src/migrate/``
+- Inventário de docs: `alvos/*.md (N páginas)` confere com `specs/alvos/` e `specs/*.md (N páginas)`
+com `specs/` do sistema; `N páginas, uma por arquivo|alvo` e `N arquivos em `src/migrate/``
 exigem `planejadas`/`previsto`, porque essas pastas não existem. Linha de árvore (com `▲`) e a tabela
 de ondas (coluna **Arquivos**, declarada composição planejada) ficam fora.
 - O gate também cobra a prova do ledger: `wyd-ops/src/wyd_ops/gate/checks/lacunas.py` reprova toda lacuna marcada
@@ -224,7 +223,7 @@ de ondas (coluna **Arquivos**, declarada composição planejada) ficam fora.
 - **Arquivo de IA cita o fato normativo, não o publica.** `AGENTS.md` e as skills de
   `.agents/skills/` não repetem o comando do gate, a lista/contagem de sistemas, contagem de ADR, de
   migration/tabela/seed, o limiar de cobertura nem o formato do cabeçalho: cada um tem dono aqui (§2,
-  §6), em `wyd-1.0.0.md` §1, no índice de ADRs, em `plano-migrations.md` §3, em
+  §6), em `wyd-0.1.0.md` §1, no índice de ADRs, em `plano-migrations.md` §3, em
   `estrategia-de-testes.md` §6 e em `wyd-db/docs/convencoes.md` §Cabeçalho de página. O mesmo gate
   (`wyd-ops/src/wyd_ops/gate/checks/skills.py`) reprova a linha que republicar o valor, com arquivo e linha.
 - `docs/planos/plano-de-testes.md` de cada sistema declara CI, cobertura e monitoramento com comando
@@ -239,18 +238,18 @@ de ondas (coluna **Arquivos**, declarada composição planejada) ficam fora.
 | 11 sistemas não tinham RF/RNF antes da segunda passada | `auditoria-de-organizacao.md` §3 | §3 lista RF/RNF medidos por sistema |
 | `wyd-db` e `wyd-admin` são a referência | `auditoria-de-organizacao.md` §2 | usar como molde, não como cópia |
 | 10 sistemas não têm RF numerado (estado histórico) | `auditoria-de-organizacao.md` §3 | resolvido na segunda passada; manter medição |
-| `wyd-ops` abriu dashboard, requisitos, teste e roadmap em 2026-11-25 | `wyd-ops-1.0.0.md`; `docs/lacunas.md` | contratos O1–O5 aprovados; aplicação de `Q-OPS-2` continua pendente |
+| `wyd-ops` abriu dashboard, requisitos, teste e roadmap em 2026-11-25 | `wyd-ops-0.1.0.md`; `docs/lacunas.md` | contratos O1–O5 aprovados; aplicação de `Q-OPS-2` continua pendente |
 
 ## 5. Cruzamento com a especificação
 
 | Seção de especificação | O que define | Onde refletir |
 |---|---|---|
-| `wyd-1.0.0.md` §8.1 | `planejamento-1.0.0/` é só documentação | §1 |
-| `wyd-1.0.0.md` §8.2 | artefato, lugar e dono | §2.1-§2.3 |
-| `wyd-1.0.0.md` §8.3 | arquivos de raiz exigidos pela ferramenta | §2.1 |
-| `wyd-1.0.0.md` §8.4 | pastas reservadas | §2.2-§2.3 |
-| `wyd-1.0.0.md` §8.5 | o que não criar por analogia | §1 e §2.3 |
-| `wyd-1.0.0.md` §8.7 | organização de código, testes e operação | §2.3 e §3 |
+| `wyd-0.1.0.md` §8.1 | `planejamento-0.1.0/` é só documentação | §1 |
+| `wyd-0.1.0.md` §8.2 | artefato, lugar e dono | §2.1-§2.3 |
+| `wyd-0.1.0.md` §8.3 | arquivos de raiz exigidos pela ferramenta | §2.1 |
+| `wyd-0.1.0.md` §8.4 | pastas reservadas | §2.2-§2.3 |
+| `wyd-0.1.0.md` §8.5 | o que não criar por analogia | §1 e §2.3 |
+| `wyd-0.1.0.md` §8.7 | organização de código, testes e operação | §2.3 e §3 |
 | `AGENTS.md` §5 | invariantes, ADR, segredo, estrutura antes de código | §1 e §6 |
 | `AGENTS.md` §6 | sistemas e estado de planejamento | §3 |
 | `AGENTS.md` §8-§9 | testes, CI e operação | §2.3 e §6 |
@@ -274,7 +273,7 @@ O que o check exige, além da zona de cada arquivo:
 - os 10 crates com `Cargo.toml`, `Cargo.lock` e `src/lib.rs`; `main.rs` em server/admin/signer;
   `migrations/` no `wyd-db`;
 - portal com `package.json`, lock, `src/app/page.jsx` e `layout.jsx`; site com `docs/` e
-  `tema/`;
+  `zensical.toml`;
 - os quatro `wyd-ops/*.Dockerfile`, os scripts `wyd-ops/scripts/ci/`, `deny.toml` e
   `wyd-client/tools/.gitkeep`;
 - todo `dockerfile:` do Compose aponta para arquivo existente e o Compose base não tem `build:`;
@@ -284,7 +283,7 @@ Conferências manuais complementares (não substituem o `make layout`):
 
 ```bash
 # 1. nenhum artefato executável dentro do planejamento (saída vazia)
-find planejamento-1.0.0 -type f \( -name '*.rs' -o -name '*.sql' -o -name '*.ts' \
+find planejamento-0.1.0 -type f \( -name '*.rs' -o -name '*.sql' -o -name '*.ts' \
   -o -name '*.py' -o -name '*.sh' \)
 
 # 2. Dockerfiles do projeto novo, todos em wyd-ops/
@@ -320,7 +319,7 @@ ls .agents/skills
   não é declarado pleno.
 - Criar issue, milestone, board, commit, push ou deploy continua sendo ato explícito do usuário.
 - Nenhum número de censo ou contagem foi alterado por esta página.
-- A implementação da árvore de `src/`/`tests/` continua subordinada à página `aceita` e ao gate do
+- A implementação da árvore de `src/` e das specs de teste continua subordinada à página `aceita` e ao gate do
   sistema (`AGENTS.md` §5, item 1).
 
 ## 8. Definition of Done

@@ -8,7 +8,7 @@ em diretório temporário e nenhuma fixture depende do repositório real. Espelh
 CAMINHOS_OK = {
     "AGENTS.md": ("# Regras\n\nO crate é `crates/wyd-teste/src/lib.rs`; o plano é `wyd-teste/lacunas.md`.\n"),
     "crates/wyd-teste/src/lib.rs": "",
-    "planejamento-1.0.0/wyd-teste/lacunas.md": "**Estado:** aceito\n",
+    "planejamento-0.1.0/wyd-teste/lacunas.md": "**Estado:** aceito\n",
     "wyd-docs/docs/sistemas/wyd-teste/convencoes.md": "# Convenções\n",
     "wyd-docs/docs/sistemas/wyd-teste/pagina.md": (
         "# Página\n\n"
@@ -52,7 +52,7 @@ CAMINHOS_DECLARADO = {
 
 CAMINHOS_DATA_FRASE = {
     "crates/wyd-teste/src/.gitkeep": "",
-    "planejamento-1.0.0/wyd-db/pendencias-de-fechamento.md": "Medido em 2026-11-27.\n",
+    "planejamento-0.1.0/wyd-db/pendencias-de-fechamento.md": "Medido em 2026-11-27.\n",
     "wyd-docs/docs/sistemas/wyd-teste/pagina.md": (
         "# Página\n\nEm 2026-11-20 o seed era `crates/wyd-teste/src/antigo.rs`.\n"
     ),
@@ -61,7 +61,7 @@ CAMINHOS_DATA_FRASE = {
 
 CAMINHOS_ISENTO = {
     **CAMINHOS_OK,
-    "planejamento-1.0.0/wyd-db/pendencias-de-fechamento.md": "Medido em 2026-11-27.\n",
+    "planejamento-0.1.0/wyd-db/pendencias-de-fechamento.md": "Medido em 2026-11-27.\n",
     "wyd-docs/docs/sistemas/wyd-teste/pagina.md": (
         "# Página\n\n"
         "O arquivo `crates/wyd-teste/src/futuro.rs` está planejado para a próxima leva.\n\n"

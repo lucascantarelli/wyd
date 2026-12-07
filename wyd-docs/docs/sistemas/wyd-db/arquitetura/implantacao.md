@@ -14,7 +14,7 @@ declarava ("instalação de serviço, porta, volume, imagem e tempo: não há de
 
 ## 1. A ordem de instalação
 
-A ordem é a de ``../planos/plano-de-implantacao.md`` (`planejamento-1.0.0/wyd-db/docs/planos/plano-de-implantacao.md`) §"Ordem", e cada
+A ordem é a de ``../planos/plano-de-implantacao.md`` (`planejamento-0.1.0/wyd-db/docs/planos/plano-de-implantacao.md`) §"Ordem", e cada
 passo tem verificador próprio:
 
 | # | Passo | Quem executa | Como se confirma |
@@ -124,7 +124,7 @@ repositório existir, ela é o dono da imagem e do `build`; esta continua dona d
 | conexão por papel | conectar com cada DSN | um papel conseguir o que não é dele |
 
 O detalhe do procedimento e o rollback ficam em
-``../planos/plano-de-implantacao.md`` (`planejamento-1.0.0/wyd-db/docs/planos/plano-de-implantacao.md`) §"Verificação pós-implantação" e
+``../planos/plano-de-implantacao.md`` (`planejamento-0.1.0/wyd-db/docs/planos/plano-de-implantacao.md`) §"Verificação pós-implantação" e
 §"Rollback".
 
 ## 8. O que esta página não decide
@@ -134,7 +134,7 @@ O detalhe do procedimento e o rollback ficam em
 - **Não fixa CPU, memória, disco nem IOPS:** não há medição; a forma (1 host, 1 container) é o que esta
   página decide.
 - **Não decide backup nem retenção:** `Q-BLK-03` é o backup; retenção e partição continuam bloqueadas em
-  ``../planos/`` (`planejamento-1.0.0/wyd-db/docs/planos/index.md`).
+  ``../planos/`` (`planejamento-0.1.0/wyd-db/docs/planos/index.md`).
 - **Não decide a janela:** data e duração são do plano de implantação, com o cliente 7662.
 - **Não desenha a imagem do serviço Rust:** é de `docs/rust/05-stack-docker.md`, que ainda não existe.
 - **Não publica porta:** 5432 fica na rede interna; abrir porta é decisão nova, não consequência desta.

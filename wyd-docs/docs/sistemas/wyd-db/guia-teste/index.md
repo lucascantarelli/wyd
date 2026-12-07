@@ -1,7 +1,7 @@
 > Pergunta: "como testo este crate, quais alvos existem e o que cada um prova?"
 > Público: Desenvolvedor, QA e revisor
 > Dono: equipe do `wyd-db`
-> Base: `wyd-db-1.0.0.md` §6.17; `plano-de-testes.md`; `tests/` planejado
+> Base: `wyd-db-0.1.0.md` §6.17; `plano-de-testes.md`; `tests/` planejado
 > Revisado em: 2026-11-27
 
 **Estado:** proposto (2026-11-22)
@@ -22,7 +22,7 @@ o guia proíbe chamar de verde o que não rodou.
 | `runner_pg` | porta `PgAdapter`: ledger, transação por arquivo, drift e advisory lock em duas sessões | sim | executado 7/7 em PG17 (2026-11-27); fecha `CAP-37` |
 | `reversibilidade_pg` | ciclo SQL `up → down → up` por `psql`; não passa pelo runner | sim | 3/3 em 2026-11-25 (1 ciclo em PG17 + 2 conferências textuais) |
 | `sistema_sessoes` | privilégio por papel e leitura cruzada por view | sim | planejado |
-| `sistema_stack_caps` | matriz de capacidades `CAP-nn` | sim | planejado; a cobertura é medida por `tests/specs/capacidades.md` |
+| `sistema_stack_caps` | matriz de capacidades `CAP-nn` | sim | planejado; a cobertura é medida por `specs/regras/capacidades.md` |
 
 Além destes sete alvos da matriz, o `Cargo.toml` declara mais dois alvos de contrato de API já
 implementados: `contrato_api_migrate` (1 teste) e `contrato_api_provision` (3 testes). Medido em
@@ -30,7 +30,7 @@ implementados: `contrato_api_migrate` (1 teste) e `contrato_api_provision` (3 te
 suíte planejada tem **9 alvos — 6 com arquivo e 3 sem** (`contrato_catalogo`, `sistema_sessoes` e
 `sistema_stack_caps`); a matriz `CAP-nn` referencia 7 deles.
 
-O detalhe de cada alvo está em `tests/alvos/` e a matriz em `tests/specs/capacidades.md` — fora do site,
+O detalhe de cada alvo está em `specs/alvos/` e a matriz em `specs/regras/capacidades.md` — fora do site,
 porque `tests/` não é publicado. A página
 [`piramide-e-alvos.md`](piramide-e-alvos.md) diz como escolher o nível; a página
 [`gates-e-anti-skip.md`](gates-e-anti-skip.md) diz como impedir teste que não roda.
@@ -82,6 +82,6 @@ Duas consequências que valem para quem escreve cenário:
 
 ## 6. O que esta página não cobre
 
-- **Cenários detalhados:** são de `tests/alvos/`, com seis páginas de alvo desde 2026-11-27.
+- **Cenários detalhados:** são de `specs/alvos/`, com seis páginas de alvo desde 2026-11-27.
 - **Cobertura percentual e tempo:** não medidos; a regra é por capacidade.
 - **CI:** `.github/workflows/ci.yml` declara os jobs de schema e reversibilidade em PG17 (matriz `pg`); a execução local deles está registrada em `migrations/serie-e-regras.md` §9.2. Isso não substitui uma execução remota do GitHub Actions.

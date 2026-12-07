@@ -15,7 +15,7 @@ Não use para semear conteúdo de release: isso é seed da série, com dado medi
 ## Pré-requisitos
 
 - `wyd-docs/docs/sistemas/wyd-db/guia-teste/` e
-  `planejamento-1.0.0/wyd-db/tests/dados-de-teste.md` (dono das fixtures).
+  `planejamento-0.1.0/wyd-db/specs/dados-de-teste.md` (dono das fixtures).
 - PostgreSQL 17 de teste (`make db-up`) e a série aplicada (`provar-schema`, passo 1).
 
 ## Passos

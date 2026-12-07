@@ -1,6 +1,6 @@
 //! SHA-256 do arquivo inteiro, com EOL normalizado.
 //!
-//! Página dona: `planejamento-1.0.0/wyd-db/src/migrate/migration/checksum.md`.
+//! Página dona: `planejamento-0.1.0/wyd-db/src/migrate/migration/checksum.md`.
 
 use sha2::{Digest, Sha256};
 use std::fmt;

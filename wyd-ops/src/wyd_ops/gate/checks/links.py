@@ -1,12 +1,11 @@
 """Verifica o site gerado: link interno, âncora, tema e navegação.
 
-O MkDocs 2.0 não tem modo estrito nem validação de link — link relativo para página
-inexistente é copiado como está e vira 404 em produção. Este script é o gate do site:
+O Zensical valida link e âncora no build (`strict = true`); este script continua sendo o gate do site:
 varre `site/**/*.html`, resolve cada `href`/`src` local e falha quando o destino, a
 âncora ou a navegação não existem. Também confere `redirects.tsv`: a origem vira
 página-stub com `meta refresh`/`canonical`, o destino existe e não é outro stub. Também varre as
-fontes publicadas (`planejamento-1.0.0/*/docs`) e falha na sintaxe do MkDocs 1.x que a 2.0 não
-renderiza — o build copia a página como está, então o defeito tem de ser barrado na origem.
+fontes publicadas (`wyd-docs/docs`): página de sistema sem o cabeçalho `> Pergunta:` + `**Estado:**`
+reprova na origem.
 """
 
 from __future__ import annotations
@@ -14,6 +13,7 @@ from __future__ import annotations
 import multiprocessing
 import os
 import re
+import tomllib
 from concurrent.futures import ProcessPoolExecutor
 from html.parser import HTMLParser
 from pathlib import Path
@@ -25,6 +25,9 @@ from ..workspace import Workspace
 
 _WS: Workspace | None = None
 _ARVORE: _Arvore | None = None
+# Prefixo de URL do site publicado (`/wyd/` no GitHub Pages). O Zensical emite link
+# absoluto a partir dele; o gate precisa descartá-lo para achar o arquivo em `site/`.
+_BASE = ""
 
 
 def _ws() -> Workspace:
@@ -56,15 +59,13 @@ class _Arvore:
                 self.arquivos.add(chave)
 
 
-# Construções do MkDocs 1.x que a 2.0 não renderiza. A varredura ignora bloco e code span, para que
-# a documentação possa citar a sintaxe proibida como exemplo.
-_SINTAXE_1X = (
-    ("admonition", re.compile(r"^\s*!!!(?:\s|$)")),
-    ("aba", re.compile(r'^\s*===\s+"')),
-    ("detalhe", re.compile(r"^\s*\?\?\?(?:\s|$)")),
-    ("atributo de link", re.compile(r"\]\([^)]*\)\{[^}]*\}")),
-    ("grid cards", re.compile(r'<div class="grid cards" markdown>')),
-)
+# Cabeçalho editorial: toda página de sistema abre com a pergunta e declara o estado.
+# As duas páginas de entrada (`index.md` e `contribuir/`) e a referência gerada em
+# `dicionario-dados/gerado/` ficam fora — não são página de sistema.
+PERGUNTA = re.compile(r"^> Pergunta:")
+ESTADO = re.compile(r"^\*\*Estado:\*\*")
+SEM_CABECALHO = ("index.md",)
+PASTA_GERADA = "gerado"
 
 
 class Coletor(HTMLParser):
@@ -96,8 +97,10 @@ class Coletor(HTMLParser):
             self.links.append(href)
         if src:
             self.links.append(src)
-        if tag == "aside" and "barra" in (dict(attrs).get("class") or ""):
-            self.tem_navegacao = True
+        if tag in {"aside", "div"}:
+            classes = dict(attrs).get("class") or ""
+            if "md-sidebar--primary" in classes:
+                self.tem_navegacao = True
         if tag == "meta":
             dados = dict(attrs)
             if (dados.get("http-equiv") or "").lower() == "refresh":
@@ -198,12 +201,27 @@ def _e_diretorio(caminho: Path | str) -> bool:
     return _ws().is_dir(Path(caminho))
 
 
+def _base_do_site(raiz: Path) -> str:
+    """Caminho de `site_url` (sem barra): o prefixo dos links absolutos do build."""
+    config = raiz.parent / "zensical.toml"
+    if not config.is_file():
+        return ""
+    try:
+        dados = tomllib.loads(config.read_text(encoding="utf-8"))
+    except OSError, tomllib.TOMLDecodeError:
+        return ""
+    return urlsplit(str(dados.get("project", {}).get("site_url", ""))).path.strip("/")
+
+
 def _destino_str(pagina: Path, raiz: Path, caminho: str) -> str:
     """Destino absoluto normalizado, como string, sem consultar o disco."""
     if not caminho:
         return str(pagina)
     if caminho.startswith("/"):
-        alvo = os.path.normpath(os.path.join(str(raiz), caminho.lstrip("/")))
+        resto = caminho.lstrip("/")
+        if _BASE and (resto == _BASE or resto.startswith(_BASE + "/")):
+            resto = resto[len(_BASE) :].lstrip("/")
+        alvo = os.path.normpath(os.path.join(str(raiz), resto or "."))
     else:
         alvo = os.path.normpath(os.path.join(str(pagina.parent), caminho))
     if _e_diretorio(alvo):
@@ -215,34 +233,24 @@ def _destino(pagina: Path, raiz: Path, caminho: str) -> Path | None:
     return Path(_destino_str(pagina, raiz, caminho))
 
 
-def _sem_code_span(linha: str) -> str:
-    """Remove `code` da linha: sintaxe citada como exemplo não é uso."""
-    return re.sub(r"`[^`]*`", "", linha)
-
-
-def _checar_sintaxe(raiz: Path) -> tuple[list[str], int]:
-    """Varre as fontes publicadas e aponta sintaxe 1.x fora de bloco de código."""
+def _checar_cabecalho(raiz: Path) -> tuple[list[str], int]:
+    """Varre as fontes publicadas: toda página de sistema abre com pergunta e estado."""
     problemas: list[str] = []
     arquivos = 0
     if not raiz.is_dir():
         return problemas, arquivos
     for arquivo in _ws().files(raiz, "*.md"):
         arquivos += 1
-        em_codigo = False
-        for numero, linha in enumerate(_ws().read(arquivo).splitlines(), 1):
-            if linha.lstrip().startswith("```"):
-                em_codigo = not em_codigo
-                continue
-            if em_codigo:
-                continue
-            # A limpeza é por linha, não por padrão: sem backtick nada muda, e
-            # a linha é a mesma para os cinco padrões.
-            if "`" in linha:
-                linha = _sem_code_span(linha)
-            for nome, padrao in _SINTAXE_1X:
-                if padrao.search(linha):
-                    relativo = arquivo.relative_to(raiz.parent).as_posix()
-                    problemas.append(f"{relativo}:{numero}: sintaxe MkDocs 1.x ({nome})")
+        rel = arquivo.relative_to(raiz)
+        if rel.parts[0] != "sistemas" or PASTA_GERADA in rel.parts or rel.name in SEM_CABECALHO:
+            continue
+        relativo = arquivo.relative_to(raiz.parent).as_posix()
+        linhas = _ws().read(arquivo).splitlines()
+        # O cabeçalho pode vir depois do `#` título (padrão dos ADRs), mas não pode faltar.
+        if not any(PERGUNTA.match(linha) for linha in linhas[:5]):
+            problemas.append(f"{relativo}: forma (falta `> Pergunta:` no cabeçalho)")
+        elif not any(ESTADO.match(linha) for linha in linhas[:15]):
+            problemas.append(f"{relativo}: forma (falta `**Estado:**` no cabeçalho)")
     return problemas, arquivos
 
 
@@ -296,12 +304,13 @@ def _checar_redirects(raiz: Path, ws: Workspace, analisados: dict[Path, Coletor]
 
 
 def run(ws: Workspace, site: Path | None = None) -> CheckResult:
-    global _WS, _ARVORE
+    global _WS, _ARVORE, _BASE
     _WS = ws
     raiz = site.resolve() if site is not None else ws.root / "wyd-docs" / "site"
     if not raiz.is_dir():
         return CheckResult("links", False, f"saída não encontrada em {raiz}")
     _ARVORE = _Arvore(raiz)
+    _BASE = _base_do_site(raiz)
 
     paginas = sorted(raiz.rglob("*.html"))
     problemas: list[str] = []
@@ -337,8 +346,8 @@ def run(ws: Workspace, site: Path | None = None) -> CheckResult:
                 if partes.fragment not in analisados[pagina_alvo].ids:
                     problemas.append(f"{relativo}: âncora inexistente {partes.path}#{partes.fragment}")
 
-    sintaxe, fontes = _checar_sintaxe(ws.root / SITE)
-    problemas.extend(sintaxe)
+    cabecalho, fontes = _checar_cabecalho(ws.root / SITE)
+    problemas.extend(cabecalho)
 
     problemas.extend(_checar_redirects(raiz, ws, analisados))
 

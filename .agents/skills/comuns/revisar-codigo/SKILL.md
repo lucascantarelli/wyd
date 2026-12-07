@@ -97,10 +97,10 @@ a tabela da página de segurança do banco, com custo decidido na instalação.
 <!-- prova-por-item: seguranca -->
 | Critério | Norma dona | Prova |
 |---|---|---|
-| caso e nível | `planejamento-1.0.0/wyd-ops/docs/planos/estrategia-de-testes.md` §2 | `make test` |
-| falha sem correção | `planejamento-1.0.0/wyd-ops/docs/planos/estrategia-de-testes.md` §8 | `make test` |
-| determinismo | `planejamento-1.0.0/wyd-ops/docs/planos/estrategia-de-testes.md` §4 | `make test-gate` |
-| cobertura vs capacidade | `planejamento-1.0.0/wyd-ops/docs/planos/estrategia-de-testes.md` §6 | `make test-gate` |
+| caso e nível | `planejamento-0.1.0/wyd-ops/docs/planos/estrategia-de-testes.md` §2 | `make test` |
+| falha sem correção | `planejamento-0.1.0/wyd-ops/docs/planos/estrategia-de-testes.md` §8 | `make test` |
+| determinismo | `planejamento-0.1.0/wyd-ops/docs/planos/estrategia-de-testes.md` §4 | `make test-gate` |
+| cobertura vs capacidade | `planejamento-0.1.0/wyd-ops/docs/planos/estrategia-de-testes.md` §6 | `make test-gate` |
 | baseline de performance | `wyd-docs/docs/contribuir/praticas-de-engenharia.md` §7 | `git diff --stat` e `LAC-SKILL-04` |
 | ganho medido | `wyd-docs/docs/contribuir/praticas-de-engenharia.md` §7 | `git diff --stat` |
 | versão e CVE | `wyd-docs/docs/sistemas/wyd-ops/devops/index.md` §5.1 | `cargo audit` |

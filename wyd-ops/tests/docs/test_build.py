@@ -1,13 +1,12 @@
-"""Testes de `docs.build`: a montagem do site, a navegação, os stubs e o comando do MkDocs.
+"""Testes de `docs.build`: preparação da área de trabalho, stubs, comando e publicação.
 
-A árvore é temporária e o `subprocess` do MkDocs é um dublê: o que se prova aqui é a montagem
-(`staging`, cópia das fontes e do tema, navegação, redirects e a tradução do resultado), não o
-binário do MkDocs — esse roda no `gate-docs` do CI e no `make gate`.
+A árvore é temporária e o `subprocess` do Zensical é um dublê: o que se prova aqui é a montagem
+(`.build` com a fonte, o `zensical.toml` e os stubs de redirect), a tradução do resultado e a troca
+de `site/`, não o binário do Zensical — esse roda no `gate-docs` do CI e no `make gate`.
 """
 
 from __future__ import annotations
 
-import asyncio
 import shutil
 import subprocess
 import sys
@@ -27,9 +26,8 @@ def _escrever(caminho: Path, texto: str) -> None:
 
 
 def _site(raiz: Path, paginas: dict[str, str] | None = None, redirects: str | None = None) -> Settings:
-    """Árvore mínima de `wyd-docs/`: tema completo, fonte publicada e `redirects.tsv` opcional."""
-    for nome in ("base.html", "estilo.css", "site.js", "mermaid.js"):
-        _escrever(raiz / "wyd-docs" / "tema" / nome, f"<!-- {nome} -->\n")
+    """Árvore mínima de `wyd-docs/`: configuração, fonte publicada e `redirects.tsv` opcional."""
+    _escrever(raiz / "wyd-docs" / "zensical.toml", '[project]\nsite_name = "Teste"\n')
     for relativo, texto in ({"index.md": "# Início\n"} if paginas is None else paginas).items():
         _escrever(raiz / "wyd-docs" / "docs" / relativo, texto)
     if redirects is not None:
@@ -37,101 +35,18 @@ def _site(raiz: Path, paginas: dict[str, str] | None = None, redirects: str | No
     return Settings.de(raiz)
 
 
-class UrlTests(unittest.TestCase):
-    """A URL publicada é derivada do caminho relativo, não digitada em cada página."""
-
-    def test_index_e_readme_apontam_para_a_pasta(self) -> None:
-        self.assertEqual(build.url_da_pagina("index.md"), "/")
-        self.assertEqual(build.url_da_pagina("guia/index.md"), "/guia/")
-        self.assertEqual(build.url_da_pagina("guia/README.md"), "/guia/")
-
-    def test_pagina_usa_o_nome_em_minusculo(self) -> None:
-        self.assertEqual(build.url_da_pagina("guia/Instalar.md"), "/guia/instalar/")
-        self.assertEqual(build.url_da_pagina("adr/adr-0001-Nome.md"), "/adr/adr-0001-nome/")
-
-
-class BonitoTests(unittest.TestCase):
-    """O rótulo de pasta e de página que não tem título vem do nome do arquivo."""
-
-    def test_troca_separadores_e_capitaliza(self) -> None:
-        self.assertEqual(build._bonito("guia-do-autor"), "Guia do autor")
-        self.assertEqual(build._bonito("dicionario_dados"), "Dicionario dados")
-        self.assertEqual(build._bonito("golden"), "Golden")
-
-
 class PaginasTests(unittest.TestCase):
-    """`_paginas` lê o `# ` de cada arquivo e ignora as pastas de apoio do MkDocs."""
+    """`_paginas` conta Markdown da fonte e ignora a pasta de apoio `assets/`."""
 
     def setUp(self) -> None:
         self.base = Path(self.enterContext(tempfile.TemporaryDirectory())).resolve()
 
-    def test_usa_o_titulo_h1_e_ignora_apoio(self) -> None:
-        _escrever(self.base / "index.md", "# WYD\n\nTexto.\n")
+    def test_conta_paginas_e_ignora_apoio(self) -> None:
+        _escrever(self.base / "index.md", "# WYD\n")
         _escrever(self.base / "guia" / "instalar.md", "# Como instalar\n")
-        _escrever(self.base / "templates" / "base.md", "# Não é página\n")
-        _escrever(self.base / "assets" / "exemplo.md", "# Também não\n")
+        _escrever(self.base / "assets" / "exemplo.md", "# Não é página\n")
 
-        paginas = build._paginas(self.base)
-
-        self.assertEqual(
-            paginas,
-            {"index.md": "WYD", "guia/instalar.md": "Como instalar"},
-        )
-
-    def test_sem_h1_usa_visao_geral_no_index_e_nome_bonito_no_resto(self) -> None:
-        _escrever(self.base / "index.md", "Sem título.\n")
-        _escrever(self.base / "perguntas-frequentes.md", "## Subtítulo\n")
-
-        paginas = build._paginas(self.base)
-
-        self.assertEqual(paginas["index.md"], "Visão geral")
-        self.assertEqual(paginas["perguntas-frequentes.md"], "Perguntas frequentes")
-
-
-class NavegacaoTests(unittest.TestCase):
-    """A navegação é gerada da árvore de páginas, com grupo por pasta e URL vinda do caminho."""
-
-    def setUp(self) -> None:
-        self.base = Path(self.enterContext(tempfile.TemporaryDirectory())).resolve()
-
-    def _render(self) -> tuple[int, str]:
-        paginas = build.renderizar_navegacao(self.base)
-        return paginas, (self.base / "templates" / "navegacao.html").read_text(encoding="utf-8")
-
-    def test_monta_grupos_na_ordem_e_com_os_rotulos_de_pasta(self) -> None:
-        _escrever(self.base / "index.md", "# Início\n")
-        _escrever(self.base / "guia" / "index.md", "Sem título.\n")
-        _escrever(self.base / "guia" / "instalar.md", "# Instalar\n")
-        _escrever(self.base / "adr" / "adr-0001.md", "# ADR 0001\n")
-
-        total, conteudo = self._render()
-
-        self.assertEqual(total, 4)
-        inicio = '<ul class="lista"><li><a href="{{ \'/\' | url }}">Início</a></li>'
-        self.assertTrue(conteudo.startswith(inicio))
-        self.assertIn("<span>Decisões (ADR)</span>", conteudo)
-        self.assertIn("<a href=\"{{ '/guia/instalar/' | url }}\">Instalar</a>", conteudo)
-        # O index da raiz não se repete no corpo: o primeiro item já é o "Início" fixo.
-        self.assertEqual(conteudo.count("Visão geral"), 1)
-        self.assertLess(conteudo.index("Decisões (ADR)"), conteudo.index("<span>Guia</span>"))
-        self.assertLess(conteudo.index("Visão geral"), conteudo.index(">Instalar<"))
-
-    def test_escapa_html_do_titulo(self) -> None:
-        _escrever(self.base / "fio.md", "# Fio & Nós <b>\n")
-
-        _, conteudo = self._render()
-
-        self.assertIn("Fio &amp; Nós &lt;b&gt;", conteudo)
-        self.assertNotIn("<b>", conteudo)
-
-    def test_sem_paginas_publica_so_o_inicio(self) -> None:
-        total, conteudo = self._render()
-
-        self.assertEqual(total, 0)
-        self.assertEqual(
-            conteudo,
-            '<ul class="lista"><li><a href="{{ \'/\' | url }}">Início</a></li></ul>\n',
-        )
+        self.assertEqual(build._paginas(self.base), 2)
 
 
 class RedirectsTests(unittest.TestCase):
@@ -187,40 +102,42 @@ class StubsTests(unittest.TestCase):
 
 
 class ComandoTests(unittest.TestCase):
-    """O comando usa o `mkdocs` do ambiente e cai para `python -m mkdocs` quando ele falta."""
-
-    def setUp(self) -> None:
-        self.raiz = Path(self.enterContext(tempfile.TemporaryDirectory())).resolve()
-        self.settings = _site(self.raiz)
+    """O comando usa o `zensical` do ambiente e cai para `python -m zensical` quando ele falta."""
 
     def test_usa_o_executavel_do_path(self) -> None:
-        with mock.patch.object(shutil, "which", return_value="/usr/local/bin/mkdocs"):
-            comando = build._comando_mkdocs(self.settings)
+        with mock.patch.object(shutil, "which", return_value="/usr/local/bin/zensical"):
+            comando = build._comando_zensical()
 
-        self.assertEqual(comando[0], "/usr/local/bin/mkdocs")
-        self.assertEqual(
-            comando[1:],
-            ["build", "--dir", str(self.settings.staging), "--output", str(self.settings.site)],
-        )
+        self.assertEqual(comando, ["/usr/local/bin/zensical", "build"])
 
     def test_cai_para_o_modulo_quando_o_executavel_falta(self) -> None:
         with mock.patch.object(shutil, "which", return_value=None):
-            comando = build._comando_mkdocs(self.settings)
+            comando = build._comando_zensical()
 
-        self.assertEqual(comando[:3], [sys.executable, "-m", "mkdocs"])
+        self.assertEqual(comando, [sys.executable, "-m", "zensical", "build"])
 
 
 class MontarTests(unittest.TestCase):
-    """`montar` copia as fontes e o tema, gera navegação e stubs e traduz o resultado do MkDocs."""
+    """`montar` prepara `.build`, roda o Zensical e publica em `site/`."""
 
     def setUp(self) -> None:
         self.raiz = Path(self.enterContext(tempfile.TemporaryDirectory())).resolve()
 
     def _montar(self, settings: Settings, processo: SimpleNamespace | None = None) -> build.BuildResult:
         resultado = processo or SimpleNamespace(returncode=0, stdout="", stderr="")
-        with mock.patch.object(subprocess, "run", return_value=resultado) as executado:
+
+        # A saída nasce no momento da chamada: `_preparar` limpa `.build` antes de rodar o build.
+        def executar(*_args, **_kwargs):
+            if resultado.returncode == 0:
+                self._criar_saida(settings)
+            return resultado
+
+        with mock.patch.object(subprocess, "run", side_effect=executar) as executado:
             self.executado = executado
             return build.montar(settings)
+
+    def _criar_saida(self, settings: Settings) -> None:
+        _escrever(settings.build / "site" / "index.html", "<html><body>ok</body></html>")
 
     def test_reprova_fonte_ausente(self) -> None:
         settings = _site(self.raiz)
@@ -233,17 +150,17 @@ class MontarTests(unittest.TestCase):
         self.assertEqual(resultado.problems, [f"fonte publicada ausente: {settings.content}"])
         self.assertFalse(self.executado.called)
 
-    def test_reprova_tema_ausente(self) -> None:
+    def test_reprova_configuracao_ausente(self) -> None:
         settings = _site(self.raiz)
-        shutil.rmtree(settings.docs / "tema")
+        settings.config.unlink()
 
         resultado = self._montar(settings)
 
         self.assertFalse(resultado.ok)
-        self.assertIn("montagem falhou: tema ausente", resultado.summary)
+        self.assertIn("montagem falhou: configuração ausente", resultado.summary)
         self.assertFalse(self.executado.called)
 
-    def test_copia_fonte_e_tema_ignorando_cache(self) -> None:
+    def test_copia_fonte_e_configuracao_ignorando_cache(self) -> None:
         settings = _site(
             self.raiz,
             {
@@ -262,12 +179,69 @@ class MontarTests(unittest.TestCase):
         staging = settings.staging
         self.assertTrue((staging / "index.md").is_file())
         self.assertTrue((staging / "guia" / "instalar.md").is_file())
-        self.assertTrue((staging / "templates" / "base.html").is_file())
-        self.assertTrue((staging / "templates" / "navegacao.html").is_file())
-        self.assertTrue((staging / "assets" / "estilo.css").is_file())
+        self.assertTrue((settings.build / "zensical.toml").is_file())
         self.assertFalse((staging / "guia" / "__pycache__").exists())
         self.assertFalse((staging / "guia" / "velho.pyc").exists())
-        self.assertEqual(self.executado.call_args.kwargs["cwd"], settings.docs)
+
+    def test_roda_o_zensical_na_area_de_trabalho(self) -> None:
+        settings = _site(self.raiz)
+
+        self._montar(settings)
+
+        self.assertEqual(self.executado.call_args.kwargs["cwd"], settings.build)
+
+    def test_publica_a_saida_em_site(self) -> None:
+        settings = _site(self.raiz)
+        _escrever(settings.site / "antigo.html", "velho")
+
+        resultado = self._montar(settings)
+
+        self.assertTrue(resultado.ok, resultado.problems)
+        self.assertTrue((settings.site / "index.html").is_file())
+        self.assertFalse((settings.site / "antigo.html").exists())
+
+    def test_publica_por_sobrescrita_sem_apagar_o_site(self) -> None:
+        # No Windows, apagar `site/` com um servidor de prévia aberto falha: a pasta está em uso.
+        settings = _site(self.raiz)
+        _escrever(settings.site / "index.html", "versão anterior")
+
+        with mock.patch.object(shutil, "rmtree", wraps=shutil.rmtree) as rmtree:
+            resultado = self._montar(settings)
+
+        self.assertTrue(resultado.ok, resultado.problems)
+        removidos = [Path(chamada.args[0]) for chamada in rmtree.call_args_list]
+        self.assertNotIn(settings.site, removidos)
+        self.assertIn("ok", (settings.site / "index.html").read_text(encoding="utf-8"))
+
+    def test_remove_so_o_arquivo_que_sobrou(self) -> None:
+        settings = _site(self.raiz)
+        _escrever(settings.site / "antiga" / "pagina.html", "página removida")
+        _escrever(settings.site / "index.html", "página mantida")
+
+        resultado = self._montar(settings)
+
+        self.assertTrue(resultado.ok, resultado.problems)
+        self.assertFalse((settings.site / "antiga" / "pagina.html").exists())
+        self.assertIn("ok", (settings.site / "index.html").read_text(encoding="utf-8"))
+
+    def test_arquivo_em_uso_nao_derruba_a_publicacao(self) -> None:
+        settings = _site(self.raiz)
+        preso = settings.site / "antigo.html"
+        _escrever(preso, "aberto por outro processo")
+        desvincular = Path.unlink
+
+        def unlink(arquivo: Path, *args, **kwargs) -> None:
+            if arquivo == preso:
+                raise PermissionError(32, "em uso", str(arquivo))
+            desvincular(arquivo, *args, **kwargs)
+
+        with mock.patch.object(Path, "unlink", unlink):
+            resultado = self._montar(settings)
+
+        self.assertTrue(resultado.ok, resultado.problems)
+        self.assertEqual(resultado.summary, "1 páginas montadas; 1 arquivo(s) antigo(s) em uso")
+        self.assertTrue(preso.is_file())
+        self.assertTrue((settings.site / "index.html").is_file())
 
     def test_limpa_o_staging_anterior(self) -> None:
         settings = _site(self.raiz)
@@ -288,7 +262,7 @@ class MontarTests(unittest.TestCase):
         self.assertEqual(resultado.summary, "1 páginas montadas, 1 redirect(s)")
         self.assertTrue((settings.staging / "velho.md").is_file())
 
-    def test_reprova_mkdocs_com_o_detalhe(self) -> None:
+    def test_reprova_build_com_o_detalhe(self) -> None:
         settings = _site(self.raiz)
 
         processo = SimpleNamespace(returncode=1, stdout="", stderr="  erro do build\n")
@@ -296,38 +270,18 @@ class MontarTests(unittest.TestCase):
         resultado = self._montar(settings, processo)
 
         self.assertFalse(resultado.ok)
-        self.assertEqual(resultado.summary, "MkDocs reprovou o build")
+        self.assertEqual(resultado.summary, "Zensical reprovou o build")
         self.assertEqual(resultado.problems, ["erro do build"])
         self.assertEqual(resultado.pages, 1)
+        self.assertFalse(settings.site.exists())
 
-    def test_traduz_a_limitacao_de_posixpath(self) -> None:
-        settings = _site(self.raiz)
-        detalhe = "TypeError: expected PosixPath, got WindowsPath\n"
-
-        resultado = self._montar(settings, SimpleNamespace(returncode=1, stdout="", stderr=detalhe))
-
-        self.assertFalse(resultado.ok)
-        self.assertEqual(resultado.summary, "MkDocs 2.0 exige Linux/container (PosixPath); use `make gate`")
-        self.assertEqual(resultado.problems, [detalhe.strip()])
-
-    def test_reprova_sem_mkdocs_instalado(self) -> None:
+    def test_reprova_sem_zensical_instalado(self) -> None:
         settings = _site(self.raiz)
 
         with mock.patch.object(subprocess, "run", side_effect=FileNotFoundError):
             resultado = build.montar(settings)
 
         self.assertFalse(resultado.ok)
-        self.assertEqual(resultado.summary, "MkDocs não encontrado")
+        self.assertEqual(resultado.summary, "Zensical não encontrado")
         self.assertEqual(resultado.pages, 1)
         self.assertIn("uv sync", resultado.problems[0])
-
-    def test_async_devolve_o_mesmo_resultado(self) -> None:
-        settings = _site(self.raiz)
-
-        with mock.patch.object(
-            subprocess, "run", return_value=SimpleNamespace(returncode=0, stdout="", stderr="")
-        ):
-            resultado = asyncio.run(build.montar_async(settings))
-
-        self.assertTrue(resultado.ok, resultado.problems)
-        self.assertEqual(resultado.summary, "1 páginas montadas")

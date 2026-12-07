@@ -3,10 +3,12 @@
 > Pergunta: "onde o bot roda e de onde vem a conta e o personagem sintéticos?"
 > Público: Arquitetura, QA e operação
 > Dono: equipe do `wyd-bots` (decisão do dono em 2026-11-23)
-> Base: `docs/proposta-decisoes-bots.md` §4 (`Q-BOT-1`, `Q-BOT-2`); `lacunas.md` `LBOT-01`, `LBOT-02`; `wyd-bots-1.0.0.md` §3 (B2) e §6; `AGENTS.md` §9
+> Base: `docs/proposta-decisoes-bots.md` §4 (`Q-BOT-1`, `Q-BOT-2`); `lacunas.md` `LBOT-01`, `LBOT-02`; `wyd-bots-0.1.0.md` §3 (B2) e §6; `AGENTS.md` §9
 > Revisado em: 2026-11-23
 
 **Estado:** aceito (2026-11-23) — aprovado pelo dono em `Q-BOT-1` = A e `Q-BOT-2` = A.
+
+**Implementação:** [#441](https://github.com/lucascantarelli/wyd/issues/441)
 
 ## Contexto
 
@@ -55,4 +57,4 @@ medição e não é fechada por esta ADR.
 
 - Decisões: `Q-BOT-1` = A e `Q-BOT-2` = A (2026-11-23), em `docs/proposta-decisoes-bots.md` §4.
 - Lacunas fechadas: `LBOT-01`, `LBOT-02`; bloqueada: `LBOT-03`.
-- Especificação: `wyd-bots-1.0.0.md` §3 (B2) e §6; `AGENTS.md` §9 (runner hospedado, sem self-hosted em PR).
+- Especificação: `wyd-bots-0.1.0.md` §3 (B2) e §6; `AGENTS.md` §9 (runner hospedado, sem self-hosted em PR).

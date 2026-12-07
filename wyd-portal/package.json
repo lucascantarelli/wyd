@@ -2,14 +2,15 @@
   "name": "wyd-portal",
   "version": "0.0.0",
   "private": true,
-  "description": "Portal de conta do WYD 1.0.0: cadastro, verificação, login, recuperação e sessão revogável.",
+  "description": "Portal de conta do WYD 0.1.0: cadastro, verificação, login, recuperação e sessão revogável.",
   "scripts": {
     "dev": "next dev",
     "build": "next build",
     "start": "next start",
     "typecheck": "tsc --noEmit",
     "test:e2e": "node tests/e2e/run.mjs",
-    "test:e2e:planejamento": "node tests/e2e/planejamento.mjs"
+    "test:e2e:planejamento": "node tests/e2e/planejamento.mjs",
+    "test:contrato:abuso": "node tests/contrato/abuso-auth-portal.test.mjs"
   },
   "dependencies": {
     "@node-rs/argon2": "^2.2.2",

@@ -2,7 +2,7 @@
 r"""Gate de layout: cada artefato no lugar que o planejamento determina.
 
 A página autoritativa é `wyd-docs/docs/sistemas/wyd-ops/estrutura-de-pastas-e-modulos.md`
-(derivada de `planejamento-1.0.0/wyd-1.0.0.md` §8). Este check transforma a regra em
+(derivada de `planejamento-0.1.0/wyd-0.1.0.md` §8). Este check transforma a regra em
 verificação executável: varre a árvore de trabalho, ignora só o que é gerado/legado e
 reprova qualquer caminho fora das zonas previstas.
 
@@ -17,7 +17,7 @@ O que ele mede:
    operação em `wyd-ops/`, cliente em `wyd-client/`; Dockerfile só em `wyd-ops/`;
 4. estruturas obrigatórias: manifesto/lock/lib de cada crate, bins de server/admin/signer,
    migrations do db, página do portal, gate do site e os quatro Dockerfiles;
-5. `.gitkeep` só em pasta reservada de verdade (planejamento `src|tests`, módulos ainda
+5. `.gitkeep` só em pasta reservada de verdade (planejamento `src|specs`, módulos ainda
    vazios do portal e `wyd-client/tools/`);
 6. Compose: todo `dockerfile:` aponta para arquivo existente e o base não tem `build:`.
 
@@ -90,9 +90,10 @@ RAIZ_ARQUIVOS = {
 RAIZ_DIRS = {
     ".agents",
     ".github",
+    ".cargo",
     ".vscode",
     "crates",
-    "planejamento-1.0.0",
+    "planejamento-0.1.0",
     "wyd-client",
     "wyd-docs",
     "wyd-ops",
@@ -122,6 +123,7 @@ IGNORAR_DIRS = {
     "node_modules",
     "site",
     ".build",
+    ".cache",
     ".venv",
     ".pytest_cache",
     ".ruff_cache",
@@ -151,8 +153,7 @@ EXECUTAVEIS = {
 }
 # Exceções de `.gitkeep`: pasta reservada, não implementada.
 RESERVADOS = (
-    {f"planejamento-1.0.0/{s}/src/.gitkeep" for s in SISTEMAS}
-    | {f"planejamento-1.0.0/{s}/tests/.gitkeep" for s in SISTEMAS}
+    {f"planejamento-0.1.0/{s}/src/.gitkeep" for s in SISTEMAS}
     | {"wyd-client/tools/.gitkeep", "wyd-portal/public/.gitkeep"}
     | {f"wyd-portal/src/{m}/.gitkeep" for m in PORTAL_MODULOS}
     | {f"wyd-portal/tests/{t}/.gitkeep" for t in PORTAL_TESTES}
@@ -204,9 +205,9 @@ def _erro_top(rel: PurePosixPath) -> str | None:
 def _gitkeep_reservado(rel: PurePosixPath) -> bool:
     if str(rel) in RESERVADOS:
         return True
-    if rel.parts[0] != "planejamento-1.0.0":
+    if rel.parts[0] != "planejamento-0.1.0":
         return False
-    if len(rel.parts) == 4 and rel.parts[2] in {"src", "tests", "prompts", "skills"}:
+    if len(rel.parts) == 4 and rel.parts[2] in {"src", "prompts", "skills"}:
         return True
     if len(rel.parts) >= 6 and rel.parts[2:4] == ("docs", "specs") and rel.parts[4] in {"estados", "fluxos"}:
         return True
@@ -222,19 +223,19 @@ def validar_caminho(rel: PurePosixPath) -> str | None:
     if top not in RAIZ_ARQUIVOS and top not in RAIZ_DIRS:
         return "topo fora da árvore prevista"
 
-    if top == "planejamento-1.0.0":
+    if top == "planejamento-0.1.0":
         if len(rel.parts) == 2:
-            if rel.name in {"wyd-1.0.0.md", "status-planejamento.md"}:
+            if rel.name in {"wyd-0.1.0.md", "status-planejamento.md"}:
                 return None
             return "arquivo solto na raiz do planejamento; use `<sistema>/`"
         if rel.parts[1] not in SISTEMAS:
             return "sistema de planejamento não previsto"
         if rel.suffix.lower() in EXECUTAVEIS:
-            return "artefato executável dentro de planejamento-1.0.0/"
+            return "artefato executável dentro de planejamento-0.1.0/"
         if rel.name in {"Cargo.toml", "Cargo.lock", "package.json", "docker-compose.yml"}:
-            return "manifesto/Compose dentro de planejamento-1.0.0/"
+            return "manifesto/Compose dentro de planejamento-0.1.0/"
         if "Dockerfile" in rel.name:
-            return "Dockerfile dentro de planejamento-1.0.0/"
+            return "Dockerfile dentro de planejamento-0.1.0/"
         return None
 
     if top == "crates":
@@ -267,8 +268,8 @@ def validar_caminho(rel: PurePosixPath) -> str | None:
         return None
 
     if top == "wyd-docs":
-        if rel.parts[1] not in {"docs", "tema"} and rel.name not in {"redirects.tsv"}:
-            return "arquivo do site fora de docs/, tema/ ou redirects.tsv"
+        if rel.parts[1] not in {"docs"} and rel.name not in {"redirects.tsv", "zensical.toml"}:
+            return "arquivo do site fora de docs/, zensical.toml ou redirects.tsv"
         if rel.suffix.lower() in {".md"} and rel.parts[1] != "docs":
             return "Markdown de site fora de wyd-docs/docs/"
         return None
@@ -329,12 +330,12 @@ def _exigir(root: Path, rel: str, problemas: list[str], motivo: str) -> None:
 
 
 def _checar_estruturas(root: Path, problemas: list[str]) -> None:
-    _exigir(root, "planejamento-1.0.0/wyd-1.0.0.md", problemas, "panorama")
-    _exigir(root, "planejamento-1.0.0/status-planejamento.md", problemas, "status")
+    _exigir(root, "planejamento-0.1.0/wyd-0.1.0.md", problemas, "panorama")
+    _exigir(root, "planejamento-0.1.0/status-planejamento.md", problemas, "status")
     for sistema in sorted(SISTEMAS):
         _exigir(
             root,
-            f"planejamento-1.0.0/{sistema}/{sistema}-1.0.0.md",
+            f"planejamento-0.1.0/{sistema}/{sistema}-0.1.0.md",
             problemas,
             "dashboard do sistema",
         )
@@ -361,6 +362,7 @@ def _checar_estruturas(root: Path, problemas: list[str]) -> None:
     _exigir(root, "wyd-ops/src/wyd_ops/cli.py", problemas, "entrada do gate e do site")
     _exigir(root, "wyd-ops/src/wyd_ops/gate/checks", problemas, "checks do gate")
     _exigir(root, "wyd-ops/src/wyd_ops/docs/build.py", problemas, "montagem do site")
+    _exigir(root, "wyd-docs/zensical.toml", problemas, "configuração do site")
     _exigir(root, "wyd-ops/tests", problemas, "testes do CLI")
 
     for dockerfile in sorted(DOCKERFILES):
@@ -427,8 +429,8 @@ def _checar_referencias(root: Path, problemas: list[str]) -> None:
 
 def run(ws: Workspace) -> CheckResult:
     root = ws.root
-    if not (root / "planejamento-1.0.0").is_dir():
-        return CheckResult("layout", False, f"não encontrei planejamento-1.0.0/ em {root}")
+    if not (root / "planejamento-0.1.0").is_dir():
+        return CheckResult("layout", False, f"não encontrei planejamento-0.1.0/ em {root}")
 
     problemas: list[str] = []
     arquivos = _arquivos(root)

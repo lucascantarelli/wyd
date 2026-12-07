@@ -1,5 +1,5 @@
 # Bots de QA, carga e convivência (`wyd-bots`).
-# Fronteira e critérios em `planejamento-1.0.0/wyd-bots/`.
+# Fronteira e critérios em `planejamento-0.1.0/wyd-bots/`.
 [package]
 name = "wyd-bots"
 version.workspace = true

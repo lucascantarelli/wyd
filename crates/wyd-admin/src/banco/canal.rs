@@ -206,6 +206,7 @@ async fn persistir_canal(
             "enabled": enabled,
         },
         "trace_id": pedido.trace_id,
+        "note": pedido.corpo.note,
     })
     .to_string();
     let audit_id: i64 = sqlx::query_scalar(
@@ -268,6 +269,7 @@ mod testes {
                 maintenance: false,
                 role: "normal".into(),
                 enabled: true,
+                note: None,
             },
         };
         let ctx = contexto_canal(&pedido);

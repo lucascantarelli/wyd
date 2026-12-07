@@ -34,7 +34,7 @@ ALVOS_GUIA = """# Guia de teste
 ALVOS_OK = {
     "crates/wyd-db/Cargo.toml": ALVOS_CARGO,
     "wyd-docs/docs/sistemas/wyd-db/guia-teste/index.md": ALVOS_GUIA,
-    "planejamento-1.0.0/wyd-db/tests/index.md": """# Índice da suíte
+    "planejamento-0.1.0/wyd-db/specs/index.md": """# Índice da suíte
 
 | Alvo (`Cargo.toml`) | Arquivo |
 |---|---|
@@ -48,7 +48,7 @@ ALVOS_OK = {
 
 ALVOS_COMANDO_INEXISTENTE = {
     **ALVOS_OK,
-    "planejamento-1.0.0/wyd-db/tests/index.md": """# Índice da suíte
+    "planejamento-0.1.0/wyd-db/specs/index.md": """# Índice da suíte
 
 | Alvo (`Cargo.toml`) | Arquivo |
 |---|---|
@@ -61,7 +61,7 @@ ALVOS_COMANDO_INEXISTENTE = {
 
 ALVOS_TABELA_INEXISTENTE = {
     **ALVOS_OK,
-    "planejamento-1.0.0/wyd-db/tests/index.md": """# Índice da suíte
+    "planejamento-0.1.0/wyd-db/specs/index.md": """# Índice da suíte
 
 | Alvo (`Cargo.toml`) | Arquivo |
 |---|---|
@@ -103,7 +103,7 @@ O nome do alvo não mudou na reorganização (`--test sistema_pg`, `--test contr
 
 ALVOS_COMANDO_PLANEJADO = {
     **ALVOS_OK,
-    "planejamento-1.0.0/wyd-db/docs/roadmap/WYDDB-028.md": """# WYDDB-028
+    "planejamento-0.1.0/wyd-db/docs/roadmap/WYDDB-028.md": """# WYDDB-028
 
 ## DoD
 
@@ -114,7 +114,7 @@ ALVOS_COMANDO_PLANEJADO = {
 
 ALVOS_COMANDO_PLANEJADO_SEM_MARCA = {
     **ALVOS_OK,
-    "planejamento-1.0.0/wyd-db/docs/roadmap/WYDDB-028.md": """# WYDDB-028
+    "planejamento-0.1.0/wyd-db/docs/roadmap/WYDDB-028.md": """# WYDDB-028
 
 Rode `cargo test -p wyd-db --test contrato_catalogo` antes do corte.
 """,
@@ -127,7 +127,7 @@ ALVOS_PLANEJADO_JA_EXECUTADO = {
         "| `contrato_catalogo` | catálogo × série | não | planejado |",
         "| `contrato_catalogo` | catálogo × série | não | 12/12 em 2026-11-27 |",
     ),
-    "planejamento-1.0.0/wyd-db/docs/roadmap/WYDDB-028.md": """# WYDDB-028
+    "planejamento-0.1.0/wyd-db/docs/roadmap/WYDDB-028.md": """# WYDDB-028
 
 ## DoD
 
@@ -138,7 +138,7 @@ ALVOS_PLANEJADO_JA_EXECUTADO = {
 
 ALVOS_MANIFESTO_QUEBRADO = {
     **ALVOS_OK,
-    "planejamento-1.0.0/wyd-db/skills/test/provar/SKILL.md": """# Provar
+    "planejamento-0.1.0/wyd-db/skills/test/provar/SKILL.md": """# Provar
 
 ```bash
 cargo test --manifest-path crates/wyd-db/Cargo.toml \\
@@ -150,7 +150,7 @@ cargo test --manifest-path crates/wyd-db/Cargo.toml \\
 
 ALVOS_OUTRO_CRATE = {
     **ALVOS_OK,
-    "planejamento-1.0.0/wyd-db/skills/test/provar/SKILL.md": """# Provar
+    "planejamento-0.1.0/wyd-db/skills/test/provar/SKILL.md": """# Provar
 
 ```bash
 cargo test -p wyd-protocol --test sistema_pg

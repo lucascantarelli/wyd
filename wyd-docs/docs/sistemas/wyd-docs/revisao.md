@@ -1,14 +1,14 @@
 > Pergunta: "o que o revisor confere, o que bloqueia e como o veredito fica registrado?"
 > Público: Revisor de documentação e autor que vai receber a revisão
 > Dono: equipe do wyd-docs
-> Base: `wyd-docs-1.0.0.md` §9; `wyd-ops/proposta-gestao-github-e-ambientes.md` §3.7; `lacunas.md` §1
+> Base: `wyd-docs-0.1.0.md` §9; `wyd-ops/proposta-gestao-github-e-ambientes.md` §3.7; `lacunas.md` §1
 > Revisado em: 2026-11-19
 
 **Estado:** aceito (2026-11-19)
 
 # wyd-docs — critério de revisão
 
-**Norma aceita pelo dono de `documentação` em 2026-11-19 (`V`; fase 3 em `wyd-docs-1.0.0.md`
+**Norma aceita pelo dono de `documentação` em 2026-11-19 (`V`; fase 3 em `wyd-docs-0.1.0.md`
 §9).** Este é o critério de revisão do site; o critério de cada sistema dono continua valendo
 para o conteúdo dele — por exemplo `wyd-docs/docs/sistemas/wyd-db/convencoes.md` e `wyd-docs/docs/sistemas/wyd-protocol/convencoes.md`.
 

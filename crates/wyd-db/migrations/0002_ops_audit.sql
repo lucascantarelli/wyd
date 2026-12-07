@@ -59,7 +59,7 @@ CREATE TABLE ops.config_revision (
     -- Por que a configuração mudou. Texto curto de operação, nunca dado de jogo.
     note             TEXT NOT NULL DEFAULT '',
     created_at       TIMESTAMPTZ NOT NULL DEFAULT now(),
-    -- Instante em que a revisão passou a valer. Uma revisão nasce aplicada: não há rascunho na 1.0.0.
+    -- Instante em que a revisão passou a valer. Uma revisão nasce aplicada: não há rascunho na 0.1.0.
     applied_at       TIMESTAMPTZ NOT NULL DEFAULT now(),
     CONSTRAINT pk_config_revision PRIMARY KEY (id),
     CONSTRAINT ck_config_revision_autor CHECK (

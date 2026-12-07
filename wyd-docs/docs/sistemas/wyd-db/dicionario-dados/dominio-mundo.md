@@ -80,7 +80,7 @@ têm `enabled`/`updated_at` porque são aposentados ou editados sem `DELETE`.
 
 - `content.region` é **dono único do retângulo**; `map_definition` só aponta, sem repetir coordenada.
 - `coin` de `teleport_route` é o ouro **do personagem**, não a carteira da conta.
-- `npc_template` guarda o arquivo, **não** o `STRUCT_MOB` de 816 B: o blob não tem consumidor na `1.0.0`.
+- `npc_template` guarda o arquivo, **não** o `STRUCT_MOB` de 816 B: o blob não tem consumidor na `0.1.0`.
 - `game_matrix.row_values` e `guard_spawn_reward.req_values` são arrays posicionais, não JSON.
 - `guild_zone` é só **definição**; estado de guerra fica em `game` ([social](dominio-social.md)).
 - **quase todo campo deste lote é `H`**: a forma veio das fichas do legado, e aprovar o desenho não

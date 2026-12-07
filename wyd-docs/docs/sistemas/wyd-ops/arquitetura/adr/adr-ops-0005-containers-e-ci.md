@@ -8,6 +8,8 @@
 
 **Estado:** aceito (2026-11-26).
 
+**Implementação:** [#421](https://github.com/lucascantarelli/wyd/issues/421)
+
 ## Contexto
 
 O Compose serve o site e o gate local; o CI de Rust roda direto no runner. Criar um "Dockerfile padrão de CI" adicionaria Docker-in-Docker e perderia o toolcache, sem ganho de reprodutibilidade se a toolchain estiver pinada. Ao mesmo tempo, o Compose publicava `0.0.0.0:8000`.

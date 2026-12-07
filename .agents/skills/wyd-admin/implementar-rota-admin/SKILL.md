@@ -29,10 +29,10 @@ description: Implementa rota do backoffice WYD com autenticação, autorização
 
 | Recurso | Caminho | Papel |
 |---|---|---|
-| Dashboard | `planejamento-1.0.0/wyd-admin/wyd-admin-1.0.0.md` | estado, contagem e checklist do sistema |
+| Dashboard | `planejamento-0.1.0/wyd-admin/wyd-admin-0.1.0.md` | estado, contagem e checklist do sistema |
 | Páginas | `wyd-docs/docs/sistemas/wyd-admin/` | contrato, componentes e requisitos |
-| Issues | `planejamento-1.0.0/wyd-admin/docs/roadmap/` | fatia, DoD e dependência |
-| Lacunas | `planejamento-1.0.0/wyd-admin/lacunas.md` §1 | o que bloqueia a execução |
+| Issues | `planejamento-0.1.0/wyd-admin/docs/roadmap/` | fatia, DoD e dependência |
+| Lacunas | `planejamento-0.1.0/wyd-admin/lacunas.md` §1 | o que bloqueia a execução |
 | Código | `crates/wyd-admin/` | crate do backoffice |
 | Teste | unidade no módulo; `crates/wyd-admin/tests/` quando a página abrir a pasta | prova |
 | Gate | `make gate-fast` no ciclo; `make gate` no fechamento | verificação |
