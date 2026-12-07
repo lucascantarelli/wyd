@@ -56,7 +56,7 @@ CITACOES: tuple[Citacao, ...] = (
     Citacao(
         PLANO,
         "suíte Node (arquivos e casos)",
-        re.compile(r"Node tem \*\*(\d+) arquivo\*\* com \*\*(\d+) casos\*\*"),
+        re.compile(r"Node tem \*\*(\d+) arquivos?\*\* com \*\*(\d+) casos\*\*"),
         ("arquivos_node", "casos_node"),
     ),
     Citacao(
@@ -68,7 +68,7 @@ CITACOES: tuple[Citacao, ...] = (
     Citacao(
         ESTRATEGIA,
         "suíte Node (arquivos e casos)",
-        re.compile(r"\*\*(\d+) arquivo Node com (\d+) casos\*\*"),
+        re.compile(r"\*\*(\d+) arquivos? Node com (\d+) casos\*\*"),
         ("arquivos_node", "casos_node"),
     ),
     Citacao(

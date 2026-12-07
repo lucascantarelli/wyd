@@ -10,6 +10,7 @@
     "typecheck": "tsc --noEmit",
     "test:e2e": "node tests/e2e/run.mjs",
     "test:e2e:planejamento": "node tests/e2e/planejamento.mjs",
+    "test:e2e:fronteira": "node tests/e2e/fronteira-papel.mjs",
     "test:contrato:abuso": "node tests/contrato/abuso-auth-portal.test.mjs"
   },
   "dependencies": {

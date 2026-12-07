@@ -12,7 +12,7 @@
 
 | Workflow | Gatilho | Jobs | Check obrigatório |
 |---|---|---|---|
-| `ci.yml` | todo push/PR + agenda semanal (segunda, 06:00 UTC) | `fmt` (matriz 10 crates), `clippy+unit` (mesma matriz, signer em Ubuntu e Windows), `cobertura` (matriz: `wyd-db` informativa; `wyd-launcher`, `wyd-net`, `wyd-sim`, `wyd-core`, `wyd-bots` e `wyd-server` com piso de 85% de linha), `cli` (CLI de captura em Ubuntu: fmt, clippy e teste `--locked`), `scripts` (`node --test wyd-ops/tests/node/*.test.mjs`, `ruff check`/`ruff format --check` no CLI e `gate prova` — a prova do domínio `testes`), `gate-code`, `pg` (matriz `schema`, `reversibility`, `runner` com `postgres:17` por digest), `gate-db`, `verificar` (`gate-docs`), `analise` (audit/deny em cada crate), `portal / F1–F11` (`npm ci`, typecheck, build Next.js, `db-prepare.sh nologin`, série de migrations e E2E em PostgreSQL 17), `dependency-review` (PR), `workflow-lint` (actionlint), `gate-security`, `imagem-docs`, `imagem` (matriz `wyd-server`, `wyd-admin`, `wyd-portal`), `notificar resultado` | `gate-code`, `gate-db`, `gate-docs`, `gate-security`; o `portal` é job de teste, não gate de merge |
+| `ci.yml` | todo push/PR + agenda semanal (segunda, 06:00 UTC) | `fmt` (matriz 10 crates), `clippy+unit` (mesma matriz, signer em Ubuntu e Windows), `cobertura` (matriz: `wyd-db` informativa; `wyd-launcher`, `wyd-net`, `wyd-sim`, `wyd-core`, `wyd-bots` e `wyd-server` com piso de 85% de linha), `cli` (CLI de captura em Ubuntu: fmt, clippy e teste `--locked`), `scripts` (`node --test wyd-ops/tests/node/*.test.mjs`, `ruff check`/`ruff format --check` no CLI, `shellcheck` nos scripts de `wyd-ops/scripts/ci/` e `gate prova` — a prova do domínio `testes`), `gate-code`, `pg` (matriz `schema`, `reversibility`, `runner` com `postgres:17` por digest), `gate-db`, `verificar` (`gate-docs`), `analise` (audit/deny em cada crate), `portal / F1–F11` (`npm ci`, typecheck, build Next.js, `db-prepare.sh e2e`, série aplicada como `wyd_migrator`, conferência dos grants de `wyd_portal` e dois E2E em PostgreSQL 17 (`planejamento.mjs` e `make e2e-fronteira`)), `dependency-review` (PR), `workflow-lint` (actionlint), `gate-security`, `imagem-docs`, `imagem` (matriz `wyd-server`, `wyd-admin`, `wyd-portal`), `notificar resultado` | `gate-code`, `gate-db`, `gate-docs`, `gate-security`; o `portal` é job de teste, não gate de merge |
 | `pages.yml` | push em `develop` + dispatch | `publicar`: `docs-check`, artefato do Pages e `deploy-pages` no ambiente `github-pages` | não (publicação, não gate) |
 | `code-stable.yml` | schedule diário + dispatch | testes de `wyd-db` e `wyd-launcher` com Rust `stable`; sinal não bloqueante | não |
 | `issue-status.yml` | issue aberta/rotulada/fechada/reaberta; PR aberto/ready/reaberto/sincronizado/editado/fechado; dispatch com `issue` ou `pr` | `sincronizar`: label `estado/*` + espelho no Project (exceção de `pull_request_target` escopada, ADR-OPS-0009/0012); `metadados`: `area/*` por caminho, `size/*` pelo diff e milestone herdado da issue fechada | não (automação, não gate) |
@@ -41,14 +41,15 @@ Os gates moram num arquivo só — `.github/workflows/ci.yml` — e nenhum usa `
 - **`gate-code`**: formatação, lint `-D warnings`, testes unitários dos três crates e os contratos públicos de `migrate`/`provision` (`wyd-db --test contrato_api_migrate --test contrato_api_provision`), mais a suíte dos scripts Node (`node --test wyd-ops/tests/node/*.test.mjs`, que reprova job deste workflow sem domínio), o job `cli` da captura e o `ruff check`/`ruff format --check` do CLI Python no job `scripts` (regras em `wyd-ops/pyproject.toml`, largura 110); os três crates são portáveis — o núcleo do `wyd-launcher` é Rust puro, sem Tauri nem `cfg(windows)` —, e só o empacotamento NSIS futuro do launcher exigirá `windows-latest`. Cobertura é informativa em `wyd-db` (`D-02 = B`) e bloqueante em `wyd-launcher`, `wyd-net`, `wyd-sim`, `wyd-core`, `wyd-bots` e `wyd-server` pelo piso de 85% de linha; cada crate sobe `coverage-summary.txt` + `lcov.info` por 7 dias.
 - **`gate-db`**: os três alvos PostgreSQL. `schema` aplica a série e roda `sistema_pg`; `reversibility` prova `up → down → up`; `runner` prova a porta `PgAdapter` e o advisory lock com `wyd_migrator` LOGIN.
 - **`gate-docs`**: `make gate` — o composite `docs-check` roda primeiro os testes unitários dos verificadores (`uv run --frozen pytest -q`) e depois o CLI `wyd-ops gate full` (skills, evidência de lacunas, montagem, build MkDocs, links/âncoras/navegação, contagens, testes e censos). A saída é um resumo por domínio; `--json` é o contrato do agente (ADR-OPS-0010).
-- **`gate-security`**: `cargo audit` e `cargo deny` em cada crate; `npm audit --omit=dev --audit-level=high` no lockfile do `wyd-portal` (o audit completo roda informativo); `pinos` roda o domínio `pinos` do gate — action sem SHA de 40 hex ou imagem de terceiro sem `@sha256:` reprova; em PR, `dependency-review` falha em severidade `high`; `workflow-lint` roda actionlint 1.7.12 em imagem por digest.
-- **`portal / F1–F11`**: o único job que executa o portal. Sobe PostgreSQL 17, roda `npm ci`, `npm run typecheck`, `npm run build`, cria os papéis com `db-prepare.sh nologin`, aplica a série com `apply-series.sh` e roda o E2E `tests/e2e/planejamento.mjs`. O build do Next.js tem 18 páginas estáticas e 27 rotas; o E2E usa TOTP real e um servidor HTTP falso no lugar do `wyd-admin`. O job entra no agregado `gate-security` (o `gate-security` depende de `analise`, `portal`, `dependency-review` e `workflow-lint`).
+- **`gate-security`**: `cargo audit` e `cargo deny` em cada crate; `npm audit --omit=dev --audit-level=high` no lockfile do `wyd-portal` (o audit completo roda informativo); `pinos` roda o domínio `pinos` do gate — action sem SHA de 40 hex, imagem de terceiro sem `@sha256:` ou a mesma imagem com digests diferentes entre workflow e Compose reprova; em PR, `dependency-review` falha em severidade `high`; `workflow-lint` roda actionlint 1.7.12 em imagem por digest.
+- **`portal / F1–F11`**: o único job que executa o portal. Sobe PostgreSQL 17, roda `npm ci`, `npm run typecheck`, `npm run build`, cria os papéis com `db-prepare.sh e2e` (que já libera `LOGIN` de `wyd_migrator`, `wyd_portal` e `wyd_admin` no banco descartável), aplica a série com `apply-series.sh` como `wyd_migrator`, confere os grants de `wyd_portal` num bloco `DO` com `has_schema_privilege`/`has_table_privilege` (`INSERT` em `portal.person`, sem `USAGE` em `game`) e roda o E2E `tests/e2e/planejamento.mjs` e o `make e2e-fronteira` (portal e `wyd-admin` reais). O build do Next.js tem 18 páginas estáticas e 27 rotas; o E2E `planejamento.mjs` usa TOTP real e um servidor HTTP falso no lugar do `wyd-admin`, e o `make e2e-fronteira` usa o binário real do `wyd-admin`. O job entra no agregado `gate-security` (o `gate-security` depende de `analise`, `portal`, `dependency-review` e `workflow-lint`).
 
-### Armadilhas medidas do job do portal (2026-12-04)
+### Armadilhas medidas do job do portal (2026-12-04; grant de papel medido em 2026-12-07)
 
-1. **Papéis antes das migrations.** A série referencia `wyd_owner`; sem `db-prepare.sh nologin`, o job para no primeiro arquivo com `role "wyd_owner" does not exist` (exit 3).
+1. **Papéis antes das migrations.** A série referencia `wyd_owner`; sem os papéis de `db-prepare.sh`, o job para no primeiro arquivo com `role "wyd_owner" does not exist` (exit 3).
 2. **Domínio no relatório.** O job precisa de prefixo em `DOMINIOS` do relatório do Slack; sem `portal /`, o `testes / wyd-ops` reprova o job como “sem domínio”.
 3. **Smoke da imagem com banco.** A home consulta o Postgres; o smoke de `/` sem DSN morre com “variável de ambiente ausente: DATABASE_URL”. O smoke usa `/api/health` com `DATABASE_URL`/`SESSION_SECRET` e `--add-host=host.docker.internal:host-gateway`.
+4. **Série como superusuário não concede ao portal.** `0001` usa `ALTER DEFAULT PRIVILEGES FOR ROLE wyd_migrator`; aplicada como `postgres`, o `wyd_portal` fica sem `INSERT` em `portal` e o cadastro morre em `42501` (medido em 2026-12-07). O job aplica a série como `wyd_migrator`.
 - CodeQL continua em **default setup** do GitHub (actions, JS/TS, Python, Rust); não há workflow CodeQL duplicado.
 
 ### Contrato de Node do job `scripts` (medido em 2026-11-28)
@@ -195,8 +196,17 @@ dois donos da regra. O job próprio também saiu: o `gate-docs` roda `gate full`
 domínio, e o CI deixou de instalar Python duas vezes para a mesma checagem.
 
 O que entra na medida, sem rede e sem `git`: todo `uses:` de `.github/`, com a action local
-(`./.github/actions/...`) fora; todo `FROM` de `*Dockerfile`; todo `image:` de `docker-compose*.yml`;
-e a linha de `docker run`/`docker pull` do workflow que traz imagem. Ficam fora a imagem deste
+(`./.github/actions/...`) fora; todo `FROM` de `*Dockerfile`; todo `image:` de `docker-compose*.yml` e
+do workflow (o `services: <nome>: image:` do CI); e a linha de `docker run`/`docker pull` do workflow
+que traz imagem.
+
+Desde 2026-12-07 o domínio também compara o digest entre os dois lados: a mesma imagem (repositório,
+sem tag nem digest) com dois digests diferentes em `.github/workflows/` e no Compose reprova, e a
+mensagem nomeia os dois usos. Foi o desvio real — Compose em `postgres:19-alpine`, CI em
+`postgres:17` — que pôs o binário novo sobre o `PGDATA` antigo e derrubou o cluster. O `services:
+<nome>: image:` do workflow passou a ser lido nessa mesma passagem: antes o `postgres:17` do CI era
+invisível para o domínio. `FROM` de Dockerfile fica fora da comparação, porque estágios de build usam
+majors diferentes do mesmo repositório de propósito. Ficam fora a imagem deste
 repositório (`wyd/<nome>` e `ghcr.io/<dono>/wyd-docs`, cuja tag é contrato de publicação) e o alias de
 estágio (`FROM build`). Frescor de digest continua em `images.yml`: depende de rede e de
 `docker buildx`, e o gate de PR é offline de propósito.
@@ -430,7 +440,7 @@ duas exigem pedido explícito para sair do papel.
 O harness aceita dois modos:
 
 - `WYD_DB_TEST_URL=postgres://user:senha@127.0.0.1:porta/banco` — usado no CI com service container; o `psql` roda no runner. `WYD_DB_TEST_DSN` é o alias aceito pelo mesmo harness para os casos `sqlx`.
-- `WYD_DB_TEST_CONTAINER=<nome>` — usado no desenvolvimento; o `psql` roda via `docker exec`. `make db-test` sobe o serviço descartável `db-test` (porta `55432` em loopback), aplica a série e roda `sistema_pg` com container e DSN coerentes.
+- `WYD_DB_TEST_CONTAINER=<nome>` — usado no desenvolvimento; o `psql` roda via `docker exec`. `make db-test` sobe o serviço descartável `db-test` em porta livre quando `WYD_DB_TEST_PORT` não vem definida (o serviço sozinho usa `55432`), aplica a série e roda `sistema_pg` com container e DSN coerentes.
 
 No CI, `wyd-ops/scripts/ci/db-prepare.sh` cria os papéis e `wyd-ops/scripts/ci/apply-series.sh` aplica só os blocos `up`. O container é descartável; nenhuma senha é de produção.
 
@@ -458,9 +468,13 @@ No CI, `wyd-ops/scripts/ci/db-prepare.sh` cria os papéis e `wyd-ops/scripts/ci/
 | `wyd-ops/tests/issue/test_status.py` | Python | sequência de estado, eco do bot, `--dry-run` sem chamada e a transição com `502`/`429` transitório na fronteira HTTP | `make test-gate` |
 | `wyd-ops/tests/test_config.py` | Python | `Settings.de`: raiz absoluta, `planning`/`site` derivados e exit 2 na raiz inexistente | `make test-gate` |
 | `wyd-ops/src/wyd_ops/docs/build.py` | Python | monta `.build/docs` e a navegação | `wyd-docs/docs/` |
-| `wyd-ops/scripts/ci/db-prepare.sh` | bash | cria papéis do PostgreSQL de teste | URL/psql |
+| `wyd-ops/scripts/ci/db-prepare.sh` | bash | cria os papéis do PostgreSQL de teste; modos `nenhum`, `nologin`, `migrator`, `admin` e `e2e` (o `e2e` libera `LOGIN` dos três papéis de runtime) | URL/psql |
 | `wyd-ops/scripts/ci/apply-series.sh` | bash | aplica só os blocos `up` da série | URL/psql |
-| `wyd-ops/src/wyd_ops/gate/checks/pinos.py` | Python | política de pin: action por SHA de 40 hex, imagem de terceiro por digest | raiz; exit 0/1 |
+| `wyd-ops/scripts/ci/e2e-fronteira-papel.sh` | bash | E2E da fronteira de papel: `db-test` no host ou banco do job, `wyd-admin` real e `tests/e2e/fronteira-papel.mjs` | raiz; três DSNs no CI; exit 0/1/2 |
+| `wyd-ops/scripts/ci/db-test-prepare.sh` | bash | sobe o `db-test` em `tmpfs` (porta livre), cria os papéis e aplica a série | raiz; `<modo> <usuário-da-série>`; imprime `<container> <porta>` |
+| `wyd-ops/scripts/ci/db-schema-local.sh` | bash | prepara o `db-test` (`nologin`/`postgres`) e roda o alvo `sistema_pg` da matriz `pg / schema` | `make db-test`; exit 0/1 |
+| `wyd-ops/scripts/ci/shellcheck.sh` | bash | `shellcheck` dos scripts de `ci/`, com a imagem fixa por digest quando o host não tem o binário; dono da versão para o hook e o CI | raiz; exit 0/1 |
+| `wyd-ops/src/wyd_ops/gate/checks/pinos.py` | Python | política de pin: action por SHA de 40 hex, imagem de terceiro por digest e digest consistente da mesma imagem entre workflow e Compose | raiz; exit 0/1 |
 | `wyd-ops/scripts/ci/check-image-freshness.sh` | bash | frescor da base pinada: digest do arquivo contra o digest da tag no registro | raiz; exit 0/1 |
 | `wyd-ops/src/wyd_ops/pr/metadata.py` | Python | rótulo `area/*` por caminho, `size/*` pelo diff e marco herdado da issue fechada | job `metadados`; `--dry-run`; exit 0/1 |
 | `wyd-ops/src/wyd_ops/labels/drift.py` | Python | catálogo de `AREAS` × labels do GitHub: cor, descrição, presença e uso; só `GET`, nunca escreve | `wyd-ops labels drift`; exit 0/1 |
@@ -501,7 +515,7 @@ Não há `sccache`, registry pago, runner self-hosted nem action de cobertura pa
 
 - Toda action é pinada por SHA; `sha_pinning_required=true` e `allowed_actions=selected` estão aplicados no repositório. A allowlist cobre GitHub, `Swatinem/rust-cache`, `taiki-e/install-action`, `dtolnay/rust-toolchain` e `docker/*`.
 - Dependabot semanal cobre `github-actions`, `cargo` (três crates), `npm` (`/wyd-portal`), `pip`, `docker` (Dockerfile do site) e `docker-compose`; sem ele, o SHA congela o runtime (foi a causa do warning de Node 20).
-- Imagem de terceiro entra por tag **e** digest em Dockerfile, Compose e workflow; o domínio `pinos` do gate reprova tag móvel. As imagens do próprio repositório (`wyd/*` e `ghcr.io/<dono>/wyd-docs`) ficam fora: a tag delas é contrato de publicação.
+- Imagem de terceiro entra por tag **e** digest em Dockerfile, Compose e workflow; o domínio `pinos` do gate reprova tag móvel e reprova a mesma imagem com digests diferentes entre workflow e Compose (o caso `postgres:19-alpine` × `postgres:17`). As imagens do próprio repositório (`wyd/*` e `ghcr.io/<dono>/wyd-docs`) ficam fora: a tag delas é contrato de publicação.
 - `GITHUB_TOKEN` começa em `contents: read`; `pages: write`, `packages: write` e `pull-requests: write` são concedidos só no job que precisa.
 - `checkout` usa `persist-credentials: false` onde o job não publica.
 - `SLACK_CI_WEBHOOK` é o secret opcional; os workflows o expõem como `SLACK_WEBHOOK_URL` para a action. Sem ele, o step de aviso é ignorado e o gate continua valendo.
@@ -542,7 +556,7 @@ alvos do launcher passaram com `sha2::{Digest, Sha256}` na API nova.
 | `thiserror`, `tokio`, `tempfile`, `serde`, `serde_json` | — | iguais | nada a fazer |
 | `next`, `react`, `react-dom` (`wyd-portal`) | 16.4.6 / 19.3.1 | iguais | nada a fazer; `npm audit` = 0 vulnerabilidades |
 | `mkdocs` (`wyd-docs`) | 2.0.dev6 | 1.6.1 stable (pré-release mais nova: 2.0.dev6) | retido: o site é construído no 2.0 dev; Dependabot pip acompanha |
-| `postgres:17` | digest pinado | mesmo digest da tag | **pinado**; digest igual ao da tag em 2026-11-29, provado nos alvos `pg/*` |
+| `postgres:17` | digest pinado | mesmo digest da tag | **pinado**; um digest só nos `services:` de `pg/*` e `portal` do `ci.yml` e no Compose (`docker-compose.override.yml`: `db` e `db-test`, desde 2026-12-07); igual ao da tag em 2026-11-29 |
 | `python:3.15-slim` | digest pinado | mesmo digest da tag | **pinado**; digest igual ao da tag em 2026-11-29, provado pelo `make gate` completo |
 | `rust:1.100-slim-bookworm` | digest pinado | mesmo digest da tag | **pinado**; a tag `1.100` acompanha a toolchain 1.100.1 |
 | `debian:bookworm-slim` | digest pinado | mesmo digest da tag | **pinado**; digest igual ao da tag em 2026-11-29 |

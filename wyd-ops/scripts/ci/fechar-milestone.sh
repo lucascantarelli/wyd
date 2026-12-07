@@ -22,7 +22,6 @@ versao="${tag#v}"
 maior="${versao%%.*}"
 resto="${versao#*.}"
 menor="${resto%%.*}"
-patch="${versao##*.}"
 
 # O marco pode estar nomeado com ou sem o `v`.
 numero=$(gh api --paginate "repos/${repo}/milestones?state=open&per_page=100" \

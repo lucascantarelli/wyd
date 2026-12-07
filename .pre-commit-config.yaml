@@ -59,6 +59,16 @@ repos:
         language: system
         files: ^crates/[^/]+/.*\.rs$
 
+      # `bash -n` só vê sintaxe; estes scripts criam papéis, aplicam a série e
+      # orquestram o E2E. O dono da imagem e da invocação é `shellcheck.sh`, o
+      # mesmo que o job `scripts` roda — sem versão divergente entre host e CI.
+      - id: shellcheck-ci
+        name: shellcheck (scripts de CI)
+        entry: bash wyd-ops/scripts/ci/shellcheck.sh
+        language: system
+        files: ^wyd-ops/scripts/ci/.*\.sh$
+        pass_filenames: false
+
       # O gate rápido nativo (~13 s) no push, não a cada commit. O pre-commit
       # guarda (stash) o que não está commitado antes de rodar: o gate vê a
       # árvore do commit, não o rascunho — push de trabalho pela metade falha.

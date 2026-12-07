@@ -15,7 +15,7 @@ UV ?= uv
 # para Makefile, CI e pre-commit.
 WYD_OPS := $(UV) run --project wyd-ops wyd-ops
 
-.PHONY: gate gate-fast gate-check layout test-gate prova-testes build fmt lint test docs docs-build docs-up docs-down db-up db-down db-test stack-up stack-down rollback
+.PHONY: gate gate-fast gate-check layout test-gate prova-testes build fmt lint test docs docs-build docs-up docs-down db-up db-down db-test e2e-fronteira stack-up stack-down rollback
 
 gate:
 	docker compose --profile gate run --rm gate
@@ -84,6 +84,12 @@ db-down:
 # Banco descartável (tmpfs) para os alvos de sistema; não toca no volume do `db`.
 db-test:
 	wyd-ops/scripts/ci/db-schema-local.sh
+
+# Fronteira de papel ponta a ponta: `wyd-admin` e portal reais contra um banco preparado —
+# `db-test` descartável no host, PostgreSQL do job no CI (sem montar container).
+# Prova 201 no cadastro de conta, `coin` 0 e `42501` no INSERT direto do `wyd_portal`.
+e2e-fronteira:
+	wyd-ops/scripts/ci/e2e-fronteira-papel.sh
 
 # Stack completo de desenvolvimento: banco, bootstrap, gateway, portal, canais e docs.
 stack-up:

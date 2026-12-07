@@ -41,7 +41,7 @@ services:
     # `stack` inclui o banco: o `gateway` depende dele e o comando de stack deve
     # validar/rodar sem exigir dois `--profile`.
     profiles: ["db", "stack"]
-    image: postgres:19-alpine@sha256:cac45fb483caee3668946088a1c0532db89d5285c28dbfeac889b4068296e06f
+    image: postgres:17@sha256:97fb53376be3e4fb1a8a61421daa69dcc3bf2fa39bda3259f5245f9a455af1a9
     environment:
       POSTGRES_USER: wyd_admin
       POSTGRES_PASSWORD: test
@@ -62,7 +62,7 @@ services:
   # A porta 55432 em loopback atende os casos `sqlx`; o `psql` fala por `docker exec`.
   db-test:
     profiles: ["test"]
-    image: postgres:19-alpine@sha256:cac45fb483caee3668946088a1c0532db89d5285c28dbfeac889b4068296e06f
+    image: postgres:17@sha256:97fb53376be3e4fb1a8a61421daa69dcc3bf2fa39bda3259f5245f9a455af1a9
     environment:
       POSTGRES_USER: postgres
       POSTGRES_PASSWORD: test
@@ -70,8 +70,10 @@ services:
     ports:
       # Porta própria, em loopback, para os casos `sqlx` do host; não colide com o `db`.
       - "127.0.0.1:${WYD_DB_TEST_PORT:-55432}:5432"
+    # `tmpfs` no pai do PGDATA (`/var/lib/postgresql/data` no 17): o mount do pai também
+    # cobre o filho, sem depender de o caminho exato ser o da imagem.
     tmpfs:
-      - /var/lib/postgresql/data
+      - /var/lib/postgresql
     healthcheck:
       test: ["CMD-SHELL", "pg_isready -U postgres -d wyd"]
       interval: 5s
