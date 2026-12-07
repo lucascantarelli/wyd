@@ -145,7 +145,8 @@ const admin = createServer((request, response) => {
       response.end(JSON.stringify({ ok: true }));
     } catch (error) {
       response.statusCode = 500;
-      response.end(JSON.stringify({ error: String(error) }));
+      // Só a mensagem: `String(error)` carrega a stack e o CodeQL reprova a exposição.
+      response.end(JSON.stringify({ error: String(error?.message ?? "erro") }));
     }
   });
 });
