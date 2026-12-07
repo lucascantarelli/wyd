@@ -153,6 +153,7 @@ pub fn hash_hex(hash: u64) -> String {
 #[cfg(test)]
 mod tests {
     use super::*;
+    use crate::version::FORMULA_VERSION;
 
     #[test]
     fn mesmo_seed_produz_mesmo_texto_e_hash() {
@@ -176,7 +177,11 @@ mod tests {
     #[test]
     fn relatorio_declara_versoes_e_hash() {
         let relatorio = executar(&Cenario::referencia());
-        assert!(relatorio.texto.contains("formula_version=1.0.0"));
+        // Da constante, não de um literal: a renomeação 1.0.0→0.1.0 deixou esta linha
+        // para trás uma vez e o teste passou a verde sobre um cabeçalho errado.
+        assert!(relatorio
+            .texto
+            .contains(&format!("formula_version={FORMULA_VERSION}")));
         assert!(relatorio.texto.contains("content_version=7662"));
         assert_eq!(hash_hex(relatorio.hash).len(), 16);
         assert_eq!(relatorio.rounds.len(), 12);
