@@ -112,7 +112,7 @@ Todas fechadas em 2026-12-06; nenhuma página de requisito, tabela ou código fo
 
 ## 7. Resumo de contagem de decisões abertas
 
-- Arquitetura (ADRs): **7** decisões de governança e aceite abertas (`GOV-01`–`GOV-07` na pauta canônica); 44 aceitos e 1 rejeitado, nenhum proposto
+- Arquitetura (ADRs): **0** decisões de governança abertas — `GOV-01`–`GOV-07` foram decididas em 2026-12-06 na pauta canônica; o índice tem **30 aceitos, 17 propostos e 1 rejeitado** (2026-12-07), porque os aceitos de 2026-12-06 sem implementação concluída voltaram a `proposto` com a issue de implementação aberta
 - Paridade de comportamento (OW): **0** abertas (OW-1..OW-7 fechados em 2026-12-06)
 - Funcionalidade de jogo (G): **0** abertas (G-01..G-20 fechadas em 2026-12-06)
 - Qualidade/SOLID/teste (Q): **0** abertas (Q-2..Q-7 fechadas)
@@ -183,7 +183,7 @@ Todas fechadas em 2026-12-06; nenhuma página de requisito, tabela ou código fo
 - D-4 → fechado por `ADR-SIM-0002` (aceito 2026-12-06): lvdif 2/3.
 - D-5 → fechado por `ADR-LCH-0002` (aceito 2026-12-06): launcher como dois crates irmãos (registrado).
 
-**Total aberto neste consolidado:** **14 itens** no índice da pauta canônica — **7 bloqueios de execução + 7 decisões/autorizações do dono (`GOV-01`–`GOV-07`)**; G-01..G-20 estão fechadas. OW, Q, L e captura fechados/autorizados em 2026-12-06 (terceira rodada). **0 ADRs em `proposto`** (44 aceitos e 1 rejeitado) — nenhuma decisão de arquitetura escondida atrás desse zero. Nenhuma pode ser fechada por agente sem "sim" do dono (`AGENTS.md` §5.8).
+**Total aberto neste consolidado:** **8 itens** no índice da pauta canônica — **7 bloqueios de execução + `ORG-Q5`** (higiene); as 7 decisões `GOV-01`–`GOV-07` foram decididas em 2026-12-06 e `ORG-Q1`–`ORG-Q8` estão decididas ou executadas em 2026-12-07. G-01..G-20 estão fechadas e OW, Q, L e captura fechados/autorizados em 2026-12-06 (terceira rodada). **O índice tem 30 aceitos, 17 propostos e 1 rejeitado** (2026-12-07): os aceitos de 2026-12-06 sem implementação concluída voltaram a `proposto` com issue aberta — proposta de ADR não é decisão nova escondida, é a mesma decisão com a implementação pendente. Nenhuma pode ser fechada por agente sem "sim" do dono (`AGENTS.md` §5.8).
 
 ## Pauta de frescor — `ADR-POR-0002` (2026-12-06)
 

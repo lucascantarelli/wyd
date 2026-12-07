@@ -17,6 +17,7 @@ pub mod channel;
 pub mod composition;
 pub mod config;
 pub mod control;
+pub mod delivery;
 pub mod feature_flags;
 pub mod health;
 pub mod lifecycle;

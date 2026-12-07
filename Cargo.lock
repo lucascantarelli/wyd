@@ -5333,7 +5333,9 @@ version = "0.1.0"
 dependencies = [
  "argon2",
  "password-hash",
+ "sqlx",
  "tokio",
+ "wyd-db",
  "wyd-net",
  "wyd-protocol",
 ]

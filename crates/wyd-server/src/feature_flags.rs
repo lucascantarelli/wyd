@@ -4,6 +4,7 @@
 //! As flags são lidas de `WYD_SERVER_FEATURES` (lista separada por vírgula):
 //!
 //! - `login`, `game`, `metrics` e `control` vêm **ligadas** por padrão;
+//! - `delivery` também nasce ligada: sem `WYD_DB_URL_GAME` o worker apenas não sobe;
 //! - um token com prefixo `!` ou `-` desliga a flag nomeada (ex.: `-login`);
 //! - um token sem prefixo liga a flag nomeada (útil para funcionalidades novas,
 //!   que nascem desligadas);
@@ -23,6 +24,8 @@ pub const FEATURE_GAME: &str = "game";
 pub const FEATURE_METRICS: &str = "metrics";
 /// Flag da funcionalidade de controle HTTP interno.
 pub const FEATURE_CONTROL: &str = "control";
+/// Flag do dreno de `ops.delivery_queue`.
+pub const FEATURE_DELIVERY: &str = "delivery";
 
 /// Flags ligadas por padrão.
 const DEFAULT_ENABLED: &[&str] = &[
@@ -30,6 +33,7 @@ const DEFAULT_ENABLED: &[&str] = &[
     FEATURE_GAME,
     FEATURE_METRICS,
     FEATURE_CONTROL,
+    FEATURE_DELIVERY,
 ];
 
 /// Conjunto de feature flags efetivas do processo.
@@ -108,6 +112,7 @@ mod tests {
         assert!(flags.is_enabled(FEATURE_GAME));
         assert!(flags.is_enabled(FEATURE_METRICS));
         assert!(flags.is_enabled(FEATURE_CONTROL));
+        assert!(flags.is_enabled(FEATURE_DELIVERY));
     }
 
     #[test]

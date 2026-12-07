@@ -50,6 +50,47 @@ fn main() -> ExitCode {
         };
     }
     let flags = wyd_server::feature_flags::FeatureFlags::from_env();
+    if flags.is_enabled(wyd_server::feature_flags::FEATURE_DELIVERY) {
+        match wyd_server::delivery::Config::do_ambiente() {
+            Some(config) => {
+                std::thread::spawn(move || {
+                    let runtime = match tokio::runtime::Builder::new_current_thread()
+                        .enable_all()
+                        .build()
+                    {
+                        Ok(runtime) => runtime,
+                        Err(erro) => {
+                            eprintln!("event=fatal motivo=runtime-delivery erro={erro}");
+                            return;
+                        }
+                    };
+                    runtime.block_on(async move {
+                        match wyd_server::delivery::Dreno::conectar(&config).await {
+                            Ok(dreno) => {
+                                let (parar, receptor) = tokio::sync::watch::channel(false);
+                                tokio::spawn(wyd_server::lifecycle::aguardar_ctrl_c(parar));
+                                eprintln!(
+                                    "event=delivery_inicio intervalo_ms={} lote={}",
+                                    config.intervalo.as_millis(),
+                                    config.lote
+                                );
+                                dreno.servir(config.intervalo, receptor).await;
+                            }
+                            Err(erro) => {
+                                eprintln!("event=fatal motivo=delivery_conexao erro={erro}")
+                            }
+                        }
+                    });
+                });
+            }
+            None => eprintln!(
+                "event=info motivo=delivery_sem_dsn variavel={}",
+                wyd_server::delivery::DSN_ENV
+            ),
+        }
+    } else {
+        eprintln!("event=info motivo=feature_desligada flag=delivery")
+    }
     let cpsock =
         env::var("WYD_SERVER_CPSOCK_BIND").unwrap_or_else(|_| String::from("127.0.0.1:8281"));
     let contas = env::var("WYD_SERVER_ACCOUNTS")
