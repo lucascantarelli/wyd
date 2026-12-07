@@ -252,7 +252,7 @@ jobs:
         with:
           crate: ${{ matrix.crate }}
       - name: Instalar cargo-llvm-cov
-        uses: taiki-e/install-action@43dc658ea8a4fa76c68a84c0acd17c34169b6e2a # v2.90.12
+        uses: taiki-e/install-action@b581dad4aab2de49d9f6c9a8dfadeeef765c8960 # v2.90.13
         with:
           tool: cargo-llvm-cov
       - name: Cobertura
@@ -315,7 +315,7 @@ jobs:
           bash wyd-ops/scripts/ci/db-prepare.sh admin
           bash wyd-ops/scripts/ci/apply-series.sh "$GITHUB_WORKSPACE"
       - name: Instalar cargo-llvm-cov
-        uses: taiki-e/install-action@43dc658ea8a4fa76c68a84c0acd17c34169b6e2a # v2.90.12
+        uses: taiki-e/install-action@b581dad4aab2de49d9f6c9a8dfadeeef765c8960 # v2.90.13
         with:
           tool: cargo-llvm-cov
       - name: Cobertura com PostgreSQL
@@ -681,7 +681,7 @@ jobs:
         with:
           crate: wyd-db
       - name: Instalar cargo-audit e cargo-deny
-        uses: taiki-e/install-action@43dc658ea8a4fa76c68a84c0acd17c34169b6e2a # v2.90.12
+        uses: taiki-e/install-action@b581dad4aab2de49d9f6c9a8dfadeeef765c8960 # v2.90.13
         with:
           tool: cargo-audit,cargo-deny
       # Workspace único (ADR-OPS-0001): um `Cargo.lock` e um grafo, então a auditoria
