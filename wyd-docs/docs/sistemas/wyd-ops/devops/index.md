@@ -553,6 +553,7 @@ alvos do launcher passaram com `sha2::{Digest, Sha256}` na API nova.
 | `reqwest` (`wyd-admin`) | 0.13.5 | 0.13.5 | **atualizada** (major, 2026-12-01): a feature de TLS mudou de `rustls-tls` para `rustls` na 0.13 |
 | `ed25519-dalek` (launcher e signer) | 2.2.0 → 3.0.0 | 3.0.0 | **atualizada** (2026-11-29): a retenção caiu por `RUSTSEC-2026-0620`, com a re-prova do manifesto e das fixtures feita no mesmo dia |
 | `sha2` (`wyd-launcher`) | 0.11.3 | 0.11.3 | **atualizada** (2026-12-01): `sha2::{Digest, Sha256}` em `verify.rs` compila e os alvos do launcher passam |
+| `chrono` (transitivo: `tauri-utils` → `serde_with`) | 0.4.45 | 0.4.45 | **risco aceito** (2026-12-07): não mantido (`RUSTSEC-2026-0543`), sem upgrade disponível; não é compilado, só existe no `Cargo.lock` |
 | `thiserror`, `tokio`, `tempfile`, `serde`, `serde_json` | — | iguais | nada a fazer |
 | `next`, `react`, `react-dom` (`wyd-portal`) | 16.4.6 / 19.3.1 | iguais | nada a fazer; `npm audit` = 0 vulnerabilidades |
 | `mkdocs` (`wyd-docs`) | 2.0.dev6 | 1.6.1 stable (pré-release mais nova: 2.0.dev6) | retido: o site é construído no 2.0 dev; Dependabot pip acompanha |
@@ -573,6 +574,19 @@ no mesmo dia — fixtures byte-exatas, manifesto assinado e ciclo `wyd-ops-sign`
 `cargo audit` limpo nos 10 lockfiles, `cargo deny` exit 0 e `gate-fast` verde (PR #244, squash
 `78e84722` em `develop`). A regra de retenção continua valendo para os outros majors: aqui subiu porque
 havia advisory ativo contra a versão retida, não porque existia versão mais nova.
+
+**Exceção de 2026-12-07 — `RUSTSEC-2026-0543`.** `V` (2026-12-07): `cargo audit` passou a acusar o
+`chrono` 0.4.45 como **não mantido**, sem upgrade disponível. A cadeia é única e de terceiro:
+`wyd-launcher-ui` → `tauri` 2.13.0 → `tauri-utils` 2.11.0 → `serde_with` 3.25.0 → `chrono` — nenhum
+`Cargo.toml` do workspace declara o crate, e ele **não é compilado** (`cargo tree --workspace | grep
+chrono` = 0, `cargo tree -p wyd-launcher-ui | grep chrono` = 0, nenhum artefato `chrono-*` no
+`target/`): aparece no relatório só porque o `cargo audit` varre o `Cargo.lock` inteiro. O risco ficou
+**aceito** em `.cargo/audit.toml`, com `ignore` por **ID** de advisory (nunca por crate) e o motivo no
+comentário; `wyd-ops/deny.toml` continua com `ignore = []`. Gatilho de revisão: bump de
+`tauri-utils`/`serde_with` (o `serde_with` já lista `jiff` e `time` ao lado do `chrono`) ou o crate
+voltar a ser compilado — aí o risco deixa de ser teórico. Substituir a crate não está ao alcance deste
+repositório: a escolha é do `serde_with`, e um fork de terceiro por um advisory de manutenção custa mais
+que o risco.
 
 O digest pinado não se mantém atual sozinho: o domínio `pinos` do gate prova que existe pin, e o
 `check-image-freshness.sh` prova que o pin ainda é o da tag. O primeiro é determinístico e roda em todo PR;
