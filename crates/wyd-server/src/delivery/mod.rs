@@ -128,3 +128,118 @@ impl Dreno {
         }
     }
 }
+
+#[cfg(test)]
+mod tests {
+    use std::sync::Mutex;
+
+    use super::*;
+
+    /// As variáveis são do processo inteiro: os testes deste módulo rodam em série.
+    static AMBIENTE: Mutex<()> = Mutex::new(());
+
+    fn com_ambiente<T>(
+        dsn: Option<&str>,
+        intervalo: Option<&str>,
+        lote: Option<&str>,
+        f: impl FnOnce() -> T,
+    ) -> T {
+        let _guarda = AMBIENTE.lock().unwrap_or_else(|erro| erro.into_inner());
+        let pares = [(DSN_ENV, dsn), (INTERVALO_ENV, intervalo), (LOTE_ENV, lote)];
+        for (chave, valor) in pares {
+            match valor {
+                Some(valor) => env::set_var(chave, valor),
+                None => env::remove_var(chave),
+            }
+        }
+        let saida = f();
+        for (chave, _) in pares {
+            env::remove_var(chave);
+        }
+        saida
+    }
+
+    #[test]
+    fn sem_dsn_o_worker_nao_sobe() {
+        assert!(com_ambiente(None, None, None, Config::do_ambiente).is_none());
+    }
+
+    #[test]
+    fn dsn_vazia_ou_so_espaco_nao_sobe() {
+        assert!(com_ambiente(Some(""), None, None, Config::do_ambiente).is_none());
+        assert!(com_ambiente(Some("   "), None, None, Config::do_ambiente).is_none());
+    }
+
+    #[test]
+    fn sem_ajuste_usa_intervalo_e_lote_padrao() {
+        let config = com_ambiente(
+            Some(" postgres://wyd_game@localhost:55432/wyd "),
+            None,
+            None,
+            Config::do_ambiente,
+        )
+        .expect("config");
+        assert_eq!(config.url, "postgres://wyd_game@localhost:55432/wyd");
+        assert_eq!(config.intervalo, Duration::from_millis(INTERVALO_PADRAO_MS));
+        assert_eq!(config.lote, LOTE_PADRAO);
+    }
+
+    #[test]
+    fn ajuste_valido_sobrepoe_os_padroes() {
+        let config = com_ambiente(
+            Some("postgres://x/y"),
+            Some(" 250 "),
+            Some("8"),
+            Config::do_ambiente,
+        )
+        .expect("config");
+        assert_eq!(config.intervalo, Duration::from_millis(250));
+        assert_eq!(config.lote, 8);
+    }
+
+    #[test]
+    fn ajuste_invalido_cai_no_padrao_sem_derrubar() {
+        let config = com_ambiente(
+            Some("postgres://x/y"),
+            Some("0"),
+            Some("abc"),
+            Config::do_ambiente,
+        )
+        .expect("config");
+        assert_eq!(config.intervalo, Duration::from_millis(INTERVALO_PADRAO_MS));
+        assert_eq!(config.lote, LOTE_PADRAO);
+    }
+
+    // Sem banco: só a recusa do driver.
+    #[tokio::test]
+    async fn conectar_sem_servidor_devolve_erro() {
+        let config = Config {
+            url: "postgres://127.0.0.1:1/wyd".to_owned(),
+            intervalo: Duration::from_millis(1),
+            lote: 1,
+        };
+        assert!(Dreno::conectar(&config).await.is_err());
+    }
+
+    // Pool preguiçoso inalcançável: cada passagem falha, e o laço só para pelo `watch`.
+    #[tokio::test]
+    async fn servir_drena_ate_o_sinal_de_parada() {
+        // `acquire_timeout` curto: sem ele a passagem fica 30 s esperando conexão e o
+        // laço não chega ao sinal de parada dentro do teste.
+        let pool = PgPoolOptions::new()
+            .max_connections(1)
+            .acquire_timeout(Duration::from_millis(100))
+            .connect_lazy("postgres://127.0.0.1:1/wyd")
+            .expect("pool");
+        let dreno = Dreno { pool, lote: 4 };
+        let (parar, receptor) = watch::channel(false);
+        let tarefa =
+            tokio::spawn(async move { dreno.servir(Duration::from_millis(5), receptor).await });
+        tokio::time::sleep(Duration::from_millis(30)).await;
+        parar.send(true).expect("sinal");
+        tokio::time::timeout(Duration::from_secs(5), tarefa)
+            .await
+            .expect("parada")
+            .expect("tarefa");
+    }
+}
