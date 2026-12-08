@@ -241,12 +241,14 @@ jobs:
             args: --all-targets
             piso: --fail-under-lines 85
           # O binário é composition root testado por processo; a cobertura de
-          # linha mede a biblioteca e os alvos de integração.
+          # linha mede a biblioteca e os alvos de integração. Em `wyd-server` o
+          # bootstrap do binário mora em `src/bootstrap/` (2026-12-08), fora da
+          # lib, então ele entra no mesmo recorte de `main.rs`.
           - crate: wyd-bots
             args: --all-targets --ignore-filename-regex 'bin|main\.rs'
             piso: --fail-under-lines 85
           - crate: wyd-server
-            args: --all-targets --ignore-filename-regex 'bin|main\.rs'
+            args: --all-targets --ignore-filename-regex 'bin|main\.rs|bootstrap'
             piso: --fail-under-lines 85
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
