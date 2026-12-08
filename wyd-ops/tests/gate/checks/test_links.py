@@ -38,6 +38,12 @@ class LinkTests(unittest.TestCase):
         redirects.write_text("", encoding="utf-8")
         return links.run(Workspace(root), site)
 
+    def test_site_sem_pagina_reprova(self):
+        resultado = self._rodar({})
+        self.assertFalse(resultado.ok)
+        self.assertIn("0 páginas", resultado.summary)
+        self.assertTrue(any("nenhuma página" in p for p in resultado.problems))
+
     def test_link_interno_existente_passa(self):
         resultado = self._rodar(SITE_OK)
         self.assertTrue(resultado.ok, resultado.problems)

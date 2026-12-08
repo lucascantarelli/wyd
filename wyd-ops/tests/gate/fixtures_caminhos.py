@@ -34,7 +34,8 @@ CAMINHOS_IGNORADO = {
         "# Página\n\n"
         "Placeholder: `crates/wyd-teste/src/<nome>.rs`. Pasta: `crates/wyd-teste/src/`.\n\n"
         "Fora do repositório: `target/debug/wyd`, `deprecated/crates/velho/src/lib.rs`,\n"
-        "`wyd-client/files/client/Item.bin` e `site/index.html`. Prosa: `foo/bar.md`.\n"
+        "`wyd-client/files/client/Item.bin`, `site/index.html` e `wyd-docs/.build/site/index.html`\n"
+        "(diretório gerado pelo `docs build`, ignorado no git). Prosa: `foo/bar.md`.\n"
     ),
 }
 
