@@ -142,17 +142,38 @@ async fn persistir_conta(
     tx: &mut Transaction<'_, Postgres>,
     pedido: &PedidoConta,
 ) -> Result<RespostaConta, ErroConta> {
-    // Serializa por pessoa: o teto de cinco contas e a escolha da vaga não podem correr em paralelo.
+    travar_por_pessoa(tx, pedido.person_id).await?;
+    let slot = vaga_livre(tx, pedido.person_id).await?;
+    let id = inserir_conta(tx, pedido, slot).await?;
+    abrir_carteira(tx, id).await?;
+    let audit_id = auditar_conta(tx, pedido, id, slot).await?;
+    Ok(RespostaConta {
+        id,
+        slot,
+        coin: 0,
+        audit_id,
+    })
+}
+
+/// Serializa a criação por pessoa: o teto de cinco contas e a escolha da vaga não correm em paralelo.
+async fn travar_por_pessoa(
+    tx: &mut Transaction<'_, Postgres>,
+    person_id: i64,
+) -> Result<(), ErroConta> {
     sqlx::query("SELECT pg_advisory_xact_lock(hashtext($1))")
-        .bind(format!("game-account:{}", pedido.person_id))
+        .bind(format!("game-account:{person_id}"))
         .execute(&mut **tx)
         .await
         .map_err(erro_sql_conta)?;
+    Ok(())
+}
 
+/// Confere o teto de contas e escolhe a primeira vaga livre da pessoa.
+async fn vaga_livre(tx: &mut Transaction<'_, Postgres>, person_id: i64) -> Result<i16, ErroConta> {
     let usadas: i64 = sqlx::query_scalar(
         "SELECT count(*) FROM game.account WHERE person_id = $1 AND status <> 'closed'",
     )
-    .bind(pedido.person_id)
+    .bind(person_id)
     .fetch_one(&mut **tx)
     .await
     .map_err(erro_sql_conta)?;
@@ -163,16 +184,21 @@ async fn persistir_conta(
     let ocupadas: Vec<i16> = sqlx::query_scalar(
         "SELECT slot FROM game.account WHERE person_id = $1 AND status <> 'closed'",
     )
-    .bind(pedido.person_id)
+    .bind(person_id)
     .fetch_all(&mut **tx)
     .await
     .map_err(erro_sql_conta)?;
-    let slot = (1..=MAX_CONTAS as i16)
+    (1..=MAX_CONTAS as i16)
         .find(|vaga| !ocupadas.contains(vaga))
-        .ok_or(ErroConta::SemVaga)?;
+        .ok_or(ErroConta::SemVaga)
+}
 
-    // A violação de login único aborta a transação; o savepoint permite traduzir o erro e ainda
-    // gravar o `failed` da idempotência, em vez de devolver `ADM_INTERNAL`.
+/// Insere a conta sob savepoint, para traduzir a violação de login único sem abortar a transação.
+async fn inserir_conta(
+    tx: &mut Transaction<'_, Postgres>,
+    pedido: &PedidoConta,
+    slot: i16,
+) -> Result<i64, ErroConta> {
     sqlx::query("SAVEPOINT provisionar_conta")
         .execute(&mut **tx)
         .await
@@ -205,20 +231,36 @@ async fn persistir_conta(
         .execute(&mut **tx)
         .await
         .map_err(erro_sql_conta)?;
+    Ok(id)
+}
 
+/// Abre a carteira zerada da conta nova.
+async fn abrir_carteira(
+    tx: &mut Transaction<'_, Postgres>,
+    account_id: i64,
+) -> Result<(), ErroConta> {
     sqlx::query("INSERT INTO game.account_wallet (account_id, coin) VALUES ($1, 0)")
-        .bind(id)
+        .bind(account_id)
         .execute(&mut **tx)
         .await
         .map_err(erro_sql_conta)?;
+    Ok(())
+}
 
+/// Registra a criação da conta na trilha de auditoria e devolve o `audit_id`.
+async fn auditar_conta(
+    tx: &mut Transaction<'_, Postgres>,
+    pedido: &PedidoConta,
+    id: i64,
+    slot: i16,
+) -> Result<i64, ErroConta> {
     let detalhe = serde_json::json!({
         "login": pedido.corpo.login,
         "slot": slot,
         "trace_id": pedido.trace_id,
     })
     .to_string();
-    let audit_id: i64 = sqlx::query_scalar(
+    sqlx::query_scalar::<_, i64>(
         r#"
         INSERT INTO ops.audit_log (actor_kind, actor_id, action, target, detail)
         VALUES ('person', $1, $2, $3, $4)
@@ -231,14 +273,7 @@ async fn persistir_conta(
     .bind(detalhe)
     .fetch_one(&mut **tx)
     .await
-    .map_err(erro_sql_conta)?;
-
-    Ok(RespostaConta {
-        id,
-        slot,
-        coin: 0,
-        audit_id,
-    })
+    .map_err(erro_sql_conta)
 }
 
 fn erro_sql_conta(erro: sqlx::Error) -> ErroConta {

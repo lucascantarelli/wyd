@@ -322,99 +322,196 @@ pub struct Resumo {
 
 /// Lê e valida o arquivo: magic, versão, CRC, `seq` contíguo, offsets e presença de `END`.
 pub fn verificar(caminho: &Path) -> Result<Resumo, ErroCap> {
+    let bytes = ler_arquivo(caminho)?;
+    let mut leitura = Leitura::novo(&bytes)?;
+    let mut acumulador = Acumulador::novo();
+    while let Some(registro) = leitura.registro()? {
+        acumulador.aplicar(registro)?;
+    }
+    acumulador.concluir()
+}
+
+/// Carrega o arquivo inteiro: a verificação percorre os registros em memória.
+fn ler_arquivo(caminho: &Path) -> Result<Vec<u8>, ErroCap> {
     let mut bytes = Vec::new();
     File::open(caminho)?.read_to_end(&mut bytes)?;
-    if bytes.len() < 12 || bytes[0..8] != MAGIC {
-        return Err(ErroCap::Magic);
+    Ok(bytes)
+}
+
+/// Um registro do arquivo, com o payload emprestado dos bytes lidos.
+struct Registro<'a> {
+    /// Sentido do tráfego (`DIR_*`).
+    direcao: u8,
+    /// Tipo do registro (`TIPO_*`).
+    tipo: u8,
+    /// Número de sequência declarado.
+    seq: u64,
+    /// Offset declarado dentro do sentido.
+    offset: u64,
+    /// Tamanho do payload em bytes.
+    tamanho: usize,
+    /// Payload do registro.
+    payload: &'a [u8],
+}
+
+/// Cursor de leitura: confere cabeçalho e entrega um registro por vez.
+struct Leitura<'a> {
+    /// Arquivo inteiro em memória.
+    bytes: &'a [u8],
+    /// Posição do próximo registro.
+    pos: usize,
+}
+
+impl<'a> Leitura<'a> {
+    /// Confere magic e versão e posiciona no primeiro registro.
+    fn novo(bytes: &'a [u8]) -> Result<Self, ErroCap> {
+        if bytes.len() < 12 || bytes[0..8] != MAGIC {
+            return Err(ErroCap::Magic);
+        }
+        let versao = u16::from_le_bytes([bytes[8], bytes[9]]);
+        if versao != VERSAO {
+            return Err(ErroCap::Versao(versao));
+        }
+        let cabecalho = u16::from_le_bytes([bytes[10], bytes[11]]) as usize;
+        Ok(Self {
+            bytes,
+            pos: 12 + cabecalho,
+        })
     }
-    let versao = u16::from_le_bytes([bytes[8], bytes[9]]);
-    if versao != VERSAO {
-        return Err(ErroCap::Versao(versao));
-    }
-    let cab = u16::from_le_bytes([bytes[10], bytes[11]]) as usize;
-    let mut pos = 12 + cab;
-    let mut seq_esperado = 0u64;
-    let mut off_c2s = 0u64;
-    let mut off_s2c = 0u64;
-    let mut marcas = Vec::new();
-    let mut resumo = Resumo {
-        completo: false,
-        motivo: String::new(),
-        registros: 0,
-        bytes_c2s: 0,
-        bytes_s2c: 0,
-        marcas: Vec::new(),
-    };
-    let mut achou_fim = false;
-    while pos < bytes.len() {
-        if bytes.len() - pos < 8 + 4 + 4 {
+
+    /// Lê o próximo registro; `None` quando o arquivo acabou.
+    ///
+    /// Recusa registro truncado e CRC divergente antes de devolver o registro.
+    fn registro(&mut self) -> Result<Option<Registro<'a>>, ErroCap> {
+        if self.pos >= self.bytes.len() {
+            return Ok(None);
+        }
+        if self.bytes.len() - self.pos < 8 + 4 + 4 {
             return Err(ErroCap::Truncado);
         }
-        let inicio = pos;
-        let direcao = bytes[pos];
-        let tipo = bytes[pos + 1];
-        let seq = u64::from_le_bytes(bytes[pos + 4..pos + 12].try_into().unwrap());
-        let offset = u64::from_le_bytes(bytes[pos + 20..pos + 28].try_into().unwrap());
-        let tam = u32::from_le_bytes(bytes[pos + 28..pos + 32].try_into().unwrap()) as usize;
-        pos += 32;
-        if bytes.len() < pos + tam + 4 {
+        let inicio = self.pos;
+        let direcao = self.bytes[self.pos];
+        let tipo = self.bytes[self.pos + 1];
+        let seq = u64::from_le_bytes(self.bytes[self.pos + 4..self.pos + 12].try_into().unwrap());
+        let offset =
+            u64::from_le_bytes(self.bytes[self.pos + 20..self.pos + 28].try_into().unwrap());
+        let tamanho =
+            u32::from_le_bytes(self.bytes[self.pos + 28..self.pos + 32].try_into().unwrap())
+                as usize;
+        self.pos += 32;
+        if self.bytes.len() < self.pos + tamanho + 4 {
             return Err(ErroCap::Truncado);
         }
-        let payload = &bytes[pos..pos + tam];
-        pos += tam;
-        let crc_lido = u32::from_le_bytes(bytes[pos..pos + 4].try_into().unwrap());
-        pos += 4;
-        if crc32(&bytes[inicio..pos - 4]) != crc_lido {
+        let payload = &self.bytes[self.pos..self.pos + tamanho];
+        self.pos += tamanho;
+        let crc_lido = u32::from_le_bytes(self.bytes[self.pos..self.pos + 4].try_into().unwrap());
+        self.pos += 4;
+        if crc32(&self.bytes[inicio..self.pos - 4]) != crc_lido {
             return Err(ErroCap::Crc { seq });
         }
-        if seq != seq_esperado {
+        Ok(Some(Registro {
+            direcao,
+            tipo,
+            seq,
+            offset,
+            tamanho,
+            payload,
+        }))
+    }
+}
+
+/// Estado acumulado enquanto os registros são aplicados no resumo.
+struct Acumulador {
+    /// Sequência que o próximo registro deve declarar.
+    seq_esperado: u64,
+    /// Offset contínuo do sentido cliente → servidor.
+    off_c2s: u64,
+    /// Offset contínuo do sentido servidor → cliente.
+    off_s2c: u64,
+    /// Marcas encontradas, em ordem.
+    marcas: Vec<String>,
+    /// Resumo em construção (sem as marcas até o `END`).
+    resumo: Resumo,
+    /// O `END` já apareceu.
+    achou_fim: bool,
+}
+
+impl Acumulador {
+    /// Acumulador vazio, pronto para o primeiro registro.
+    fn novo() -> Self {
+        Self {
+            seq_esperado: 0,
+            off_c2s: 0,
+            off_s2c: 0,
+            marcas: Vec::new(),
+            resumo: Resumo {
+                completo: false,
+                motivo: String::new(),
+                registros: 0,
+                bytes_c2s: 0,
+                bytes_s2c: 0,
+                marcas: Vec::new(),
+            },
+            achou_fim: false,
+        }
+    }
+
+    /// Confere `seq`, soma o registro no resumo e trata cada tipo.
+    fn aplicar(&mut self, registro: Registro<'_>) -> Result<(), ErroCap> {
+        if registro.seq != self.seq_esperado {
             return Err(ErroCap::Seq {
-                esperado: seq_esperado,
-                obtido: seq,
+                esperado: self.seq_esperado,
+                obtido: registro.seq,
             });
         }
-        seq_esperado += 1;
-        resumo.registros += 1;
-        match tipo {
-            TIPO_DATA => {
-                if direcao == DIR_C2S {
-                    if offset != off_c2s {
-                        return Err(ErroCap::Seq {
-                            esperado: off_c2s,
-                            obtido: offset,
-                        });
-                    }
-                    off_c2s += tam as u64;
-                    resumo.bytes_c2s += tam as u64;
-                } else {
-                    if offset != off_s2c {
-                        return Err(ErroCap::Seq {
-                            esperado: off_s2c,
-                            obtido: offset,
-                        });
-                    }
-                    off_s2c += tam as u64;
-                    resumo.bytes_s2c += tam as u64;
-                }
-            }
+        self.seq_esperado += 1;
+        self.resumo.registros += 1;
+        match registro.tipo {
+            TIPO_DATA => self.contar_bytes(&registro)?,
             TIPO_MARK => {
-                if let Some(ev) = extrair_campo(payload, "event") {
-                    marcas.push(ev);
+                if let Some(evento) = extrair_campo(registro.payload, "event") {
+                    self.marcas.push(evento);
                 }
             }
             TIPO_END => {
-                achou_fim = true;
-                resumo.completo = payload.windows(15).any(|w| w == b"\"complete\":true");
-                resumo.motivo = extrair_campo(payload, "reason").unwrap_or_default();
+                self.achou_fim = true;
+                self.resumo.completo = registro
+                    .payload
+                    .windows(15)
+                    .any(|janela| janela == b"\"complete\":true");
+                self.resumo.motivo = extrair_campo(registro.payload, "reason").unwrap_or_default();
             }
             _ => {}
         }
+        Ok(())
     }
-    if !achou_fim {
-        return Err(ErroCap::SemFim);
+
+    /// Soma os bytes no sentido do registro, exigindo offset contínuo.
+    fn contar_bytes(&mut self, registro: &Registro<'_>) -> Result<(), ErroCap> {
+        let (esperado, somado) = if registro.direcao == DIR_C2S {
+            (&mut self.off_c2s, &mut self.resumo.bytes_c2s)
+        } else {
+            (&mut self.off_s2c, &mut self.resumo.bytes_s2c)
+        };
+        if registro.offset != *esperado {
+            return Err(ErroCap::Seq {
+                esperado: *esperado,
+                obtido: registro.offset,
+            });
+        }
+        *esperado += registro.tamanho as u64;
+        *somado += registro.tamanho as u64;
+        Ok(())
     }
-    resumo.marcas = marcas;
-    Ok(resumo)
+
+    /// Fecha o resumo, exigindo que o arquivo tenha terminado com `END`.
+    fn concluir(mut self) -> Result<Resumo, ErroCap> {
+        if !self.achou_fim {
+            return Err(ErroCap::SemFim);
+        }
+        self.resumo.marcas = self.marcas;
+        Ok(self.resumo)
+    }
 }
 
 fn extrair_campo(json: &[u8], campo: &str) -> Option<String> {
