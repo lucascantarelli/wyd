@@ -84,7 +84,7 @@ def _settings(root: Path | None) -> Settings:
     try:
         return Settings.de(root)
     except ValueError as erro:
-        erros.print(f"❌  [falha]{erro}[/]")
+        erros.print(f"❌  [falha]{escape(str(erro))}[/]")
         raise typer.Exit(2) from erro
 
 
@@ -226,7 +226,7 @@ def gate_check(
     try:
         nomes = selecionar(domains)
     except ValueError as erro:
-        erros.print(f"❌  [falha]{erro}[/]")
+        erros.print(f"❌  [falha]{escape(str(erro))}[/]")
         raise typer.Exit(2) from erro
     resultados, parede = _rodar("check", nomes, root, jobs, site)
     _final(resultados, "check", json_saida, detalhes, parede)
@@ -302,7 +302,7 @@ def docs_pages(root: Raiz = None) -> None:
     for base in sorted(p for p in settings.planning.glob("*/docs") if p.is_dir()):
         quantidade = sum(1 for _ in base.rglob("*.md"))
         total += quantidade
-        saida.print(f"  📄 [titulo]{base.parent.name:<14}[/] {quantidade:>4}")
+        saida.print(f"  📄 [titulo]{escape(base.parent.name):<14}[/] {quantidade:>4}")
     proprias = sum(1 for _ in settings.content.rglob("*.md"))
     total += proprias
     saida.print(f"  🏠 [titulo]{'páginas do site':<14}[/] {proprias:>4}")
@@ -327,9 +327,9 @@ def pr_metadata_command(
     try:
         plano = pr_metadata.executar(alvo, pull, token, dry_run=dry_run)
     except RuntimeError as erro:
-        erros.print(f"❌  [falha]{erro}[/]")
+        erros.print(f"❌  [falha]{escape(str(erro))}[/]")
         raise typer.Exit(1) from erro
-    saida.print(plano.resumo(pull))
+    saida.print(escape(plano.resumo(pull)))
 
 
 @issue_app.command("status")
@@ -368,7 +368,7 @@ def issue_status_command(
     try:
         issue_status.executar(ambiente, issue_status.carregar_evento(caminho))
     except RuntimeError as erro:
-        erros.print(f"❌  [falha]{erro}[/]")
+        erros.print(f"❌  [falha]{escape(str(erro))}[/]")
         raise typer.Exit(1) from erro
 
 
@@ -386,7 +386,7 @@ def labels_drift_command(
     try:
         relatorio = labels_drift.executar(alvo, token)
     except GitHubErro as erro:
-        erros.print(f"❌  [falha]{erro}[/]")
+        erros.print(f"❌  [falha]{escape(str(erro))}[/]")
         raise typer.Exit(1) from erro
     if json_saida:
         print(json.dumps(relatorio.como_dicionario(), ensure_ascii=False, indent=2))
@@ -394,7 +394,9 @@ def labels_drift_command(
         icone = "✅" if relatorio.ok else "❌"
         cor = "ok" if relatorio.ok else "falha"
         estado = "PASS" if relatorio.ok else "FAIL"
-        saida.print(f"{icone}  labels: [{cor}]{estado}[/] [fraco](só leitura)[/] {relatorio.resumo()}")
+        saida.print(
+            f"{icone}  labels: [{cor}]{estado}[/] [fraco](só leitura)[/] {escape(relatorio.resumo())}"
+        )
         for divergencia in relatorio.divergencias:
             # Escapado: o tipo vem entre colchetes e a descrição é texto do repositório, não marcação.
             saida.print(f"   - {escape(divergencia.linha())}")
