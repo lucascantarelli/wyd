@@ -87,6 +87,7 @@ Next.js. Não há módulo `monitoramento` próprio: a consulta externa vive no d
 ```text
 wyd-portal/
 ├── src/app/              # 19 páginas e 22 rotas de API
+├── src/app/admin/_components/  # uma seção administrativa por arquivo; a rota só despacha
 ├── src/auth/             # sessão, senha, staff e TOTP
 ├── src/banco/            # pool e consultas nomeadas
 ├── src/bff/dominio/      # conta, conteúdo, armaria, mercado, CMS e admin

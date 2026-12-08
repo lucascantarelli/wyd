@@ -301,7 +301,7 @@ aberto, sem bloquear o seed.
 
 **Evidência/artefato que falta.** `/admin/seguranca` e o fluxo TOTP de staff implementados, recuperação de staff testada, testes de admissão/recusa e a condição de “portal público” ligada a esse gate.
 
-**Frescor (2026-12-07):** `grep -n 'confirmStaffMfa' wyd-portal/src/auth/staff.ts` = 15; `grep -n 'path === "seguranca"' 'wyd-portal/src/app/admin/[[...secao]]/page.tsx'` = 40; `grep -R -nE 'inscrever|confirmar|recuperar' wyd-portal/src/app/api/conta` = 0.
+**Frescor (2026-12-07):** `grep -n 'confirmStaffMfa' wyd-portal/src/auth/staff.ts` = 15; `grep -n 'path === "seguranca"' 'wyd-portal/src/app/admin/[[...secao]]/page.tsx'` = 42 (era 40 antes da divisão da rota em componentes, 2026-12-08); `grep -R -nE 'inscrever|confirmar|recuperar' wyd-portal/src/app/api/conta` = 0.
 
 **Opções.**
 
@@ -539,7 +539,7 @@ As perguntas abaixo são a forma curta de responder. Cada uma aponta para o item
 | `LCLI-03` | “operador não nomeado” | (2026-12-07) `find . -iname '*captura*' -o -iname '*ficha*'` | sem ficha assinada | Bloqueio de processo, não de código. |
 | `LNET-01` | “0 Cargo.toml, 0 listeners” | (2026-12-07) `test -f crates/wyd-net/Cargo.toml`; `grep -R -l 'TcpListener' crates/wyd-net/src` | `Cargo.toml=sim`; `transport/mod.rs` | O transporte existe; falta a escada de carga e os valores. |
 | `A11` | “capturar o `GameLogin`” | (2026-12-07) `grep -R -n 'AccountLogin' crates/wyd-server/src/login` = 24 ocorrências | decode existe; charset permissivo | Falta a captura do charset, não o decoder. |
-| `A20` | “falta implementar as telas/rotas” | (2026-12-07) `grep -n 'confirmStaffMfa' wyd-portal/src/auth/staff.ts`; `grep -n 'path === "seguranca"' 'wyd-portal/src/app/admin/[[...secao]]/page.tsx'`; `grep -R -nE 'inscrever|confirmar|recuperar' wyd-portal/src/app/api/conta` | `staff.ts:15`; `page.tsx:40`; `0` inscrição/recuperação | Enforcement e rota existem; falta inscrição, recuperação e testes. |
+| `A20` | “falta implementar as telas/rotas” | (2026-12-07) `grep -n 'confirmStaffMfa' wyd-portal/src/auth/staff.ts`; `grep -n 'path === "seguranca"' 'wyd-portal/src/app/admin/[[...secao]]/page.tsx'`; `grep -R -nE 'inscrever|confirmar|recuperar' wyd-portal/src/app/api/conta` | `staff.ts:15`; `page.tsx:42`; `0` inscrição/recuperação | Enforcement e rota existem; falta inscrição, recuperação e testes. |
 | `M21` | “F0–F11 pendentes” | (2026-12-07) `grep -c 'path ===' 'wyd-portal/src/app/admin/[[...secao]]/page.tsx'` | 12 rotas | As telas existem; falta aceite/E2E, não implementação do zero. |
 | `ADR-POR-0002` | “a web não escreve estado vivo” | (2026-12-07) `grep -n 'UPDATE game.server_channel' wyd-portal/src/bff/dominio/admin.ts` = 0; `grep -rn 'INSERT INTO game\.\|UPDATE game\.' wyd-portal/src --include='*.ts'` = 0 | `0` escritas do portal | Resolvido em 2026-12-07 no próprio ADR: o BFF chama `POST /accounts`/`PUT /channels/...`; a escrita é do `wyd-admin`. |
 | `ADR-DB-0005` | “pool real e save fora do tick” | (2026-12-07) `grep -R -nE 'sqlx|PgPool|DATABASE_URL' crates/wyd-server/src`; `grep -n 'WYD_SERVER_ACCOUNTS' crates/wyd-server/src/main.rs` | `0`; `main.rs:55` | O servidor não tem DB; login lê arquivo texto. |
