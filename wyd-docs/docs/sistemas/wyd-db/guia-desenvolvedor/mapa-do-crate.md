@@ -6,7 +6,7 @@
 
 **Estado:** aceito (2026-12-02)
 
-`repo/` (leitura C4, fila, grants) e `transfer/save.rs` (save, flush de shutdown) estão
+`repo/` (leitura C4, fila, grants) e `transfer/save/` (save, flush de shutdown) estão
 **implementados**; `model/` e `pool/` continuam planejados e `error.rs` de topo não existe — cada
 módulo tem o seu erro. A árvore abaixo é a **planejada** para `crates/wyd-db/src/`. Ela separa
 domínio, portas, orquestração e infraestrutura em `migrate` e `provision`, e mantém o restante do
@@ -51,7 +51,7 @@ a árvore de páginas está em `wyd-db-0.1.0.md` §6.16. O diretório `src/migra
 | `mod.rs` / `error.rs` | `core`/`std`; reexports da fachada | lógica própria, `sqlx`, `std::env` |
 | `repo/*.rs` (fora `pg.rs`) | `repo::pg`, os tipos do próprio módulo e `crate::dsn` | montar SQL, `sqlx::query` |
 | `repo/pg.rs` | `sqlx`, `tokio`, os tipos de `repo/` | regra de negócio, mensagem de erro de domínio |
-| `transfer/save.rs` | `repo` (leitura e escrita C4) e `tokio` | SQL, `sqlx::query`; o crate não abre transação fora de `repo/pg.rs` |
+| `transfer/save/` | `repo` (leitura e escrita C4) e `tokio` | SQL, `sqlx::query`; o crate não abre transação fora de `repo/pg.rs` |
 
 A mesma regra vale para `provision`: `domain/` não conhece banco nem ambiente; `app/` não importa
 `adapter/`; as duas portas são `Catalog` e `Script`. Entre módulos irmãos, só constante ou tipo
@@ -69,7 +69,7 @@ compartilhado (`crate::provision::MIGRATOR` e `crate::dsn::Dsn`).
 | leitura de sessão e personagem (`C4`) | `repo/sessions.rs`, `repo/characters.rs`; SQL em `repo/pg.rs` |
 | fila de entrega e dreno | `repo/delivery.rs` |
 | grant idempotente (item, ouro, nível) | `repo/grants.rs` |
-| save em lote e flush de shutdown | `transfer/save.rs` |
+| save em lote e flush de shutdown | `transfer/save/` |
 | estado desejado dos papéis | `provision/domain/spec.rs` |
 | leitura de `pg_roles` e aplicação de script | `provision/port/` e `provision/adapter/pg.rs` |
 | tipo que atravessa o crate | `dsn.rs`, `error.rs` ou `model/` |

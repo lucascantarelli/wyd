@@ -897,7 +897,7 @@ implementar arquivo nenhum.
 | `repo-content.md` | `src/repo/content.rs` | "como o catálogo é lido no boot?" |
 | `repo-pin-reset.md` | `src/repo/pin_reset.rs` | "como o reset de PIN é emitido e consumido?" |
 | `repo-pg.md` | `src/repo/pg.rs` | "onde mora o SQL e como ele está organizado?" |
-| `transfer-save.md` | `src/transfer/save.rs` | "como o estado do personagem chega ao banco?" |
+| `transfer-save.md` | `src/transfer/save/` | "como o estado do personagem chega ao banco?" |
 
 Cada página tem, obrigatoriamente: **responsabilidade** (1 parágrafo), **API pública** (tabela
 `item → assinatura → garantia`), **invariantes** (o que nunca pode acontecer), **quem depende**,

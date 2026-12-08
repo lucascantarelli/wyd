@@ -21,8 +21,8 @@ Medição (`V`, 2026-12-05):
 
 | Fato | Medição |
 |---|---|
-| Runtime async na borda | `crates/wyd-db/src/repo/pg.rs`, `crates/wyd-db/src/transfer/save.rs` |
-| Fila de save | `crates/wyd-db/src/transfer/save.rs` |
+| Runtime async na borda | `crates/wyd-db/src/repo/pg.rs`, `crates/wyd-db/src/transfer/save/` |
+| Fila de save | `crates/wyd-db/src/transfer/save/` |
 | `wyd-core` sem runtime | `crates/wyd-core/Cargo.toml` sem `tokio`/`sqlx` |
 | ADR de Tokio + sqlx na `0.1.0` | **nenhum** |
 | Teste de integração real | `crates/wyd-db/tests/` (Postgres descartável) |
@@ -55,7 +55,7 @@ o save fora do tick.
 
 ```bash
 # 1. pool e fila existem
-ls crates/wyd-db/src/repo/pg.rs crates/wyd-db/src/transfer/save.rs
+ls crates/wyd-db/src/repo/pg.rs crates/wyd-db/src/transfer/save/
 
 # 2. core sem runtime async
 grep -n 'tokio\|sqlx' crates/wyd-core/Cargo.toml || echo "sem tokio/sqlx no core"

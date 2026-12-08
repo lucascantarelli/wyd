@@ -3,8 +3,13 @@
 //! Página dona: `planejamento-0.1.0/wyd-db/src/transfer/save.md`. Uma transação por lote, CAS na
 //! coluna `version` e erro que nomeia o personagem pelo identificador. O lote não inclui campo sem
 //! decisão de modelo: `content_version`, `updated_at`, `deleted_at` e inventário ficam de fora.
+//!
+//! `save_batch` só encadeia as fases: `linhas` traduz o lote para as linhas do repo e `escrita`
+//! executa o CAS e as quatro atualizações 1:1 dentro da mesma transação.
 
-use crate::repo::pg;
+mod escrita;
+mod linhas;
+
 use sqlx::postgres::PgDatabaseError;
 use sqlx::PgPool;
 use std::future::Future;
@@ -243,133 +248,13 @@ fn missing_child(character_id: i64, tabela: &str) -> SaveError {
 /// [`SaveError::NotFound`], [`SaveError::VersionConflict`], [`SaveError::Invariant`] e
 /// [`SaveError::Unavailable`]; nenhuma variante carrega nome, login ou outro dado pessoal.
 pub async fn save_batch(pool: &PgPool, save: &CharacterSave) -> Result<SaveReceipt, SaveError> {
-    let row = pg::CharacterSaveRow {
-        character_id: save.character_id,
-        account_id: save.account_id,
-        expected_version: save.expected_version,
-        level: save.character.level,
-        exp: save.character.exp,
-        coin: save.character.coin,
-        magic: save.character.magic,
-        learned_skill_mask: save.character.learned_skill_mask,
-        score_bonus: save.character.score_bonus,
-        special_bonus: save.character.special_bonus,
-        skill_bonus: save.character.skill_bonus,
-        critical: save.character.critical,
-        save_mana: save.character.save_mana,
-        position: save.position,
-    };
-
     let mut tx = pool.begin().await.map_err(unavailable)?;
-    let versao = pg::character_apply_save(&mut tx, &row)
-        .await
-        .map_err(|error| invariant(save.character_id, error))?;
-    let Some(versao) = versao else {
-        let atual = pg::character_version(&mut tx, save.character_id, save.account_id)
-            .await
-            .map_err(unavailable)?;
-        return match atual {
-            Some(actual) => Err(SaveError::VersionConflict {
-                character_id: save.character_id,
-                expected: save.expected_version,
-                actual,
-            }),
-            None => Err(SaveError::NotFound {
-                character_id: save.character_id,
-                account_id: save.account_id,
-            }),
-        };
-    };
-
-    let status = pg::character_status_update(
-        &mut tx,
-        save.character_id,
-        &pg::StatusSaveRow {
-            hp: save.status.hp,
-            mp: save.status.mp,
-            hp_max: save.status.hp_max,
-            mp_max: save.status.mp_max,
-            pvp_points: save.status.pvp_points,
-            regen_hp: save.status.regen_hp,
-            regen_mp: save.status.regen_mp,
-            resist_fire: save.status.resist_fire,
-            resist_ice: save.status.resist_ice,
-            resist_thunder: save.status.resist_thunder,
-            resist_magic: save.status.resist_magic,
-        },
-    )
-    .await
-    .map_err(|error| invariant(save.character_id, error))?;
-    if status == 0 {
-        return Err(missing_child(save.character_id, "game.character_status"));
-    }
-    let scores = pg::character_scores_update(
-        &mut tx,
-        save.character_id,
-        &pg::ScoresSaveRow {
-            base_ac: save.scores.base_ac,
-            base_damage: save.scores.base_damage,
-            base_attack_run: save.scores.base_attack_run,
-            base_direction: save.scores.base_direction,
-            base_chaos_rate: save.scores.base_chaos_rate,
-            base_str: save.scores.base_str,
-            base_int: save.scores.base_int,
-            base_dex: save.scores.base_dex,
-            base_con: save.scores.base_con,
-            current_ac: save.scores.current_ac,
-            current_damage: save.scores.current_damage,
-            current_attack_run: save.scores.current_attack_run,
-            current_direction: save.scores.current_direction,
-            current_chaos_rate: save.scores.current_chaos_rate,
-            current_str: save.scores.current_str,
-            current_int: save.scores.current_int,
-            current_dex: save.scores.current_dex,
-            current_con: save.scores.current_con,
-        },
-    )
-    .await
-    .map_err(|error| invariant(save.character_id, error))?;
-    if scores == 0 {
-        return Err(missing_child(save.character_id, "game.character_scores"));
-    }
-    let special = pg::character_special_update(
-        &mut tx,
-        save.character_id,
-        &pg::SpecialSaveRow {
-            special_1: save.special.special_1,
-            special_2: save.special.special_2,
-            special_3: save.special.special_3,
-            special_4: save.special.special_4,
-        },
-    )
-    .await
-    .map_err(|error| invariant(save.character_id, error))?;
-    if special == 0 {
-        return Err(missing_child(save.character_id, "game.character_special"));
-    }
-    let atalhos = pg::character_short_skill_update(
-        &mut tx,
-        save.character_id,
-        &pg::ShortSkillSaveRow {
-            slot_1: save.short_skill.slot_1,
-            slot_2: save.short_skill.slot_2,
-            slot_3: save.short_skill.slot_3,
-            slot_4: save.short_skill.slot_4,
-        },
-    )
-    .await
-    .map_err(|error| invariant(save.character_id, error))?;
-    if atalhos == 0 {
-        return Err(missing_child(
-            save.character_id,
-            "game.character_short_skill",
-        ));
-    }
-
+    let version = escrita::aplicar_principal(&mut tx, save).await?;
+    escrita::gravar_filhas(&mut tx, save).await?;
     tx.commit().await.map_err(unavailable)?;
     Ok(SaveReceipt {
         character_id: save.character_id,
-        version: versao,
+        version,
     })
 }
 

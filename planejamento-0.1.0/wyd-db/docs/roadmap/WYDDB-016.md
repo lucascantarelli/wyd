@@ -25,7 +25,7 @@ Definir o contrato de `repo/pg.rs` como ponto de SQL e mover as consultas dos m�
 ## DoD
 
 - [x] `grep -rn sqlx::query crates/wyd-db/src` mostra só `repo/pg.rs` (23), `migrate/adapter/pg.rs` (10) e `provision/adapter/pg.rs` (1).
-- [x] `repo/*.rs` e `transfer/save.rs` chamam funções de `repo/pg.rs`; nenhum monta SQL (`grep` fora de `pg.rs` volta vazio).
+- [x] `repo/*.rs` e `transfer/save/` chamam funções de `repo/pg.rs`; nenhum monta SQL (`grep` fora de `pg.rs` volta vazio).
 - [x] As páginas `src/repo/characters.md`, `sessions.md`, `grants.md`, `delivery.md`, `pg.md` e `src/transfer/save.md` foram escritas junto com a API.
 - [x] O contrato de cada operação está na página do módulo; `pg.md` só descreve a regra do arquivo de SQL.
 

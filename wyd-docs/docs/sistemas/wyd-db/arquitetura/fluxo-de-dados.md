@@ -74,7 +74,7 @@ cada uma. O destino cita o schema ou o grupo, e a coluna de classe usa a defini�
 |---:|---|---|---|---|---|
 | 1 | cliente 7662, no login | protocolo → `wyd-server` → `INSERT` | `game.session`; `game.account` lido | persistente + efêmero (estado em memória) | sessão aberta sem `released_at` se o processo cai antes do encerramento; o reaper é de `wyd-ops` e não tem número |
 | 2 | `wyd-server`, na seleção | leitura C4 → memória do core | `game.character` e tabelas `character_*` | persistente lido, efêmero em memória | o que mudou em memória e não entrou no lote de save |
-| 3 | `wyd-server`, no save | `transfer/save.rs` — **planejado**, uma transação por lote (`WYDDB-017`) | `game.character*` | persistente | lote em memória no shutdown: o DoD de `WYDDB-017` exige flush, a implementação não existe |
+| 3 | `wyd-server`, no save | `transfer/save/` — **planejado**, uma transação por lote (`WYDDB-017`) | `game.character*` | persistente | lote em memória no shutdown: o DoD de `WYDDB-017` exige flush, a implementação não existe |
 | 4 | `wyd-server`, no inventário | escrita direta no quente | `game.character_item`, `game.vault_item` | persistente | item movido em memória e não salvo; não há outra tabela que reconstrua o item |
 | 5 | `wyd-server`, no movimento de moeda | escrita no quente de saldo e razão | `game.account_wallet` + `game.account_ledger` | persistente + derivado (`balance_after`) | lote não salvo; o `CHECK` garante cada linha, e a atomicidade entre saldo e lançamento não tem regra decidida (`H`) |
 | 6 | staff, na área da web | BFF `INSERT` → fila → dreno do `wyd-server` | `ops.delivery_queue` → `game` | persistente (fila) | `pending` **não** é expurgada: a entrega não se perde, fica parada; `attempt_count` registra a tentativa |

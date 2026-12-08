@@ -1,6 +1,6 @@
 //! Casos de repositório e save do alvo `sistema_pg`, contra PostgreSQL 17 real.
 //!
-//! Prova as operações de `repo/` e `transfer/save.rs`: leitura escopada à conta, CAS de versão,
+//! Prova as operações de `repo/` e `transfer/save/`: leitura escopada à conta, CAS de versão,
 //! lote tudo-ou-nada, grant idempotente, dreno da fila com falha sem efeito, e o flush de shutdown.
 //! O resto de `sistema_pg` fala `psql` (o schema); estes casos falam `sqlx` (a porta). Também mede
 //! `CAP-39` executando o binário `wyd-db-boot` como processo novo.

@@ -6,7 +6,7 @@
 > Base: `fases.md`; `wyd-db-0.1.0.md` §6.10; `D-7` aprovada em 2026-11-22
 > Revisado em: 2026-11-22
 
-**Estado:** aceito (2026-12-02) — implementado em `crates/wyd-db/src/transfer/save.rs` e na migration
+**Estado:** aceito (2026-12-02) — implementado em `crates/wyd-db/src/transfer/save/` e na migration
 `0035_game_character_save.sql`; prova em `crates/wyd-db/tests/sistema/repo_casos.rs`.
 
 **Gate de verificação:** comandos do `## DoD` desta página + `make gate` na raiz; o PR só fecha com os dois verdes.
@@ -20,7 +20,7 @@ O save do personagem chega ao banco pelo caminho de transferência; gravar campo
 
 ## Entregável
 
-Definir e implementar o lote de save em `transfer/save.rs`, com uma transação por lote, versão otimista e erro que nomeia o personagem sem expor PII.
+Definir e implementar o lote de save em `transfer/save/`, com uma transação por lote, versão otimista e erro que nomeia o personagem sem expor PII.
 
 ## DoD
 

@@ -4,9 +4,9 @@
 > Base: `docs/specs/fluxos/carregamento-e-save.md` §4–§5 e §8; `migrations/0035_game_character_save.md`; `docs/roadmap/WYDDB-017.md` e `WYDDB-021.md`
 > Revisado em: 2026-12-02
 
-**Estado:** aceito (2026-12-02); implementado em `crates/wyd-db/src/transfer/save.rs`.
+**Estado:** aceito (2026-12-02); implementado em `crates/wyd-db/src/transfer/save/`.
 
-# `src/transfer/save.rs` — lote de save e fechamento
+# `src/transfer/save/` — lote de save e fechamento
 
 ## 1. Responsabilidade
 
