@@ -3,6 +3,9 @@
 //! A linha sai de `game.character_item` com `DELETE ... RETURNING` porque o
 //! papel `wyd_admin` não tem `UPDATE` nessa tabela; a mesma transação insere em
 //! `game.market_escrow` e grava a auditoria.
+//!
+//! `persistir_custodia` só encadeia as fases: dono, item no slot, custódia repetida, retirada,
+//! escrow e auditoria. Cada fase recusa com o erro de contrato que a rota já devolve.
 
 use super::super::{
     concluir_idempotencia, falhar_idempotencia, iniciar_idempotencia, Banco, InicioSql,
@@ -95,10 +98,27 @@ impl Banco {
     }
 }
 
+/// Retira o item da mochila e o registra como custódia, devolvendo a resposta da rota.
 async fn persistir_custodia(
     tx: &mut Transaction<'_, Postgres>,
     pedido: &PedidoCustodia,
 ) -> Result<RespostaCustodia, ErroMercado> {
+    conferir_dono(tx, pedido).await?;
+    let item = item_do_slot(tx, pedido).await?;
+    recusar_custodia_repetida(tx, pedido).await?;
+    let retirado = retirar_item(tx, pedido, item.0).await?;
+    let (escrow_id, state) = registrar_escrow(tx, pedido, &retirado).await?;
+    let audit_id = auditar(tx, pedido, &retirado, escrow_id).await?;
+    Ok(montar_resposta(
+        pedido, &retirado, escrow_id, state, audit_id,
+    ))
+}
+
+/// O personagem precisa existir e pertencer à conta do ator.
+async fn conferir_dono(
+    tx: &mut Transaction<'_, Postgres>,
+    pedido: &PedidoCustodia,
+) -> Result<(), ErroMercado> {
     let conta: Option<i64> =
         sqlx::query_scalar("SELECT account_id FROM game.character WHERE id = $1")
             .bind(pedido.character_id)
@@ -109,7 +129,14 @@ async fn persistir_custodia(
     if conta != pedido.ator_conta_id {
         return Err(ErroMercado::ContaDivergente);
     }
+    Ok(())
+}
 
+/// Item do slot, conferido contra o `expected_item_index` do corpo.
+async fn item_do_slot(
+    tx: &mut Transaction<'_, Postgres>,
+    pedido: &PedidoCustodia,
+) -> Result<RetratoItem, ErroMercado> {
     let item: Option<RetratoItem> = sqlx::query_as(
         "SELECT item_index, qty, refine, ancient, gem_effect, gem_value, flags
            FROM game.character_item
@@ -124,7 +151,14 @@ async fn persistir_custodia(
     if i64::from(item.0) != pedido.corpo.expected_item_index {
         return Err(ErroMercado::EstadoDivergente);
     }
+    Ok(item)
+}
 
+/// O mesmo `listing_ref` não pode estar retido duas vezes.
+async fn recusar_custodia_repetida(
+    tx: &mut Transaction<'_, Postgres>,
+    pedido: &PedidoCustodia,
+) -> Result<(), ErroMercado> {
     let ja_retido: Option<i32> = sqlx::query_scalar(
         "SELECT 1 FROM game.market_escrow
           WHERE listing_ref = $1 AND state = 'retido'
@@ -137,7 +171,15 @@ async fn persistir_custodia(
     if ja_retido.is_some() {
         return Err(ErroMercado::ItemJaCustodiado);
     }
+    Ok(())
+}
 
+/// `DELETE ... RETURNING` porque o papel de runtime não tem `UPDATE` na tabela.
+async fn retirar_item(
+    tx: &mut Transaction<'_, Postgres>,
+    pedido: &PedidoCustodia,
+    item_index: i32,
+) -> Result<RetratoItem, ErroMercado> {
     let removido: Option<RetratoItem> = sqlx::query_as(
         "DELETE FROM game.character_item
           WHERE character_id = $1 AND slot = $2 AND item_index = $3
@@ -145,14 +187,20 @@ async fn persistir_custodia(
     )
     .bind(pedido.character_id)
     .bind(pedido.corpo.slot as i16)
-    .bind(item.0)
+    .bind(item_index)
     .fetch_optional(&mut **tx)
     .await
     .map_err(erro_sql_mercado)?;
-    let (item_index, qty, refine, ancient, gem_effect, gem_value, flags) =
-        removido.ok_or(ErroMercado::SlotVazio)?;
+    removido.ok_or(ErroMercado::SlotVazio)
+}
 
-    let (escrow_id, state): (i64, String) = sqlx::query_as(
+/// Linha de `game.market_escrow` no estado `retido`, com a chave da idempotência.
+async fn registrar_escrow(
+    tx: &mut Transaction<'_, Postgres>,
+    pedido: &PedidoCustodia,
+    item: &RetratoItem,
+) -> Result<(i64, String), ErroMercado> {
+    sqlx::query_as(
         r#"
         INSERT INTO game.market_escrow
                (character_id, item_index, qty, refine, ancient, gem_effect,
@@ -162,28 +210,36 @@ async fn persistir_custodia(
         "#,
     )
     .bind(pedido.character_id)
-    .bind(item_index)
-    .bind(qty)
-    .bind(refine)
-    .bind(ancient)
-    .bind(gem_effect)
-    .bind(gem_value)
-    .bind(flags)
+    .bind(item.0)
+    .bind(item.1)
+    .bind(item.2)
+    .bind(item.3)
+    .bind(item.4)
+    .bind(item.5)
+    .bind(item.6)
     .bind(pedido.corpo.listing_ref)
     .bind(&pedido.chave)
     .fetch_one(&mut **tx)
     .await
-    .map_err(erro_sql_mercado)?;
+    .map_err(erro_sql_mercado)
+}
 
+/// Auditoria da custódia, com o item retirado e o `listing_ref`.
+async fn auditar(
+    tx: &mut Transaction<'_, Postgres>,
+    pedido: &PedidoCustodia,
+    item: &RetratoItem,
+    escrow_id: i64,
+) -> Result<i64, ErroMercado> {
     let detalhe = serde_json::json!({
-        "item_index": item_index,
-        "qty": qty,
+        "item_index": item.0,
+        "qty": item.1,
         "listing_ref": pedido.corpo.listing_ref,
         "escrow_id": escrow_id,
         "trace_id": pedido.trace_id,
     })
     .to_string();
-    let audit_id: i64 = sqlx::query_scalar(
+    sqlx::query_scalar(
         r#"
         INSERT INTO ops.audit_log (actor_kind, actor_id, action, target, detail)
         VALUES ('account', $1, $2, $3, $4)
@@ -199,20 +255,29 @@ async fn persistir_custodia(
     .bind(detalhe)
     .fetch_one(&mut **tx)
     .await
-    .map_err(erro_sql_mercado)?;
+    .map_err(erro_sql_mercado)
+}
 
-    Ok(RespostaCustodia {
+/// Resposta da rota com os campos do item retirado.
+fn montar_resposta(
+    pedido: &PedidoCustodia,
+    item: &RetratoItem,
+    escrow_id: i64,
+    state: String,
+    audit_id: i64,
+) -> RespostaCustodia {
+    RespostaCustodia {
         escrow_id,
         state,
         character_id: pedido.character_id,
-        item_index: i64::from(item_index),
-        qty: i64::from(qty),
-        refine: i64::from(refine),
-        ancient,
-        gem_effect: i64::from(gem_effect),
-        gem_value: i64::from(gem_value),
+        item_index: i64::from(item.0),
+        qty: i64::from(item.1),
+        refine: i64::from(item.2),
+        ancient: item.3,
+        gem_effect: i64::from(item.4),
+        gem_value: i64::from(item.5),
         audit_id,
-    })
+    }
 }
 
 #[cfg(test)]
