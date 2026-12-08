@@ -92,6 +92,10 @@ services:
       dockerfile: wyd-ops/wyd-db.Dockerfile
     environment:
       WYD_DB_URL: postgres://wyd_admin:test@db:5432/wyd
+      # A série roda como `wyd_migrator`, e não como o superusuário: só assim os
+      # `ALTER DEFAULT PRIVILEGES FOR ROLE wyd_migrator` de `0001` dão ao
+      # `wyd_portal` o `INSERT` em `portal` que o portal do `make env` usa.
+      WYD_MIGRATE_DSN: postgres://wyd_migrator:test@db:5432/wyd
     depends_on:
       db:
         condition: service_healthy

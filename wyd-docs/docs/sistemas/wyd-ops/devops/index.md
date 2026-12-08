@@ -282,6 +282,7 @@ make docs        # constrói da árvore de trabalho (dev, tag :dev)
 make docs-down   # para o site
 
 make db-up       # PostgreSQL 17 local em 127.0.0.1:5432, tmpfs
+make db-init     # papéis com senha `test`, série como wyd_migrator e seed DEV-ONLY
 make db-down     # para e descarta o banco local
 make rollback TAG=<sha>   # puxa a tag e sobe com --no-build, sem construir a árvore
 ```
@@ -443,6 +444,12 @@ O harness aceita dois modos:
 - `WYD_DB_TEST_CONTAINER=<nome>` — usado no desenvolvimento; o `psql` roda via `docker exec`. `make db-test` sobe o serviço descartável `db-test` em porta livre quando `WYD_DB_TEST_PORT` não vem definida (o serviço sozinho usa `55432`), aplica a série e roda `sistema_pg` com container e DSN coerentes.
 
 No CI, `wyd-ops/scripts/ci/db-prepare.sh` cria os papéis e `wyd-ops/scripts/ci/apply-series.sh` aplica só os blocos `up`. O container é descartável; nenhuma senha é de produção.
+
+No desenvolvimento, `make db-init` faz o papel do `db-prepare.sh e2e` mais a série: dá `LOGIN` e senha
+`test` a `wyd_migrator`, `wyd_portal`, `wyd_game` e `wyd_admin`, aplica a série **como
+`wyd_migrator`** (os `ALTER DEFAULT PRIVILEGES FOR ROLE wyd_migrator` de `0001` só valem quando é ele
+quem cria as tabelas) e carrega o seed. Sem esse passo, o `DATABASE_URL` do portal autentica mas
+recebe `42501` em `portal`.
 
 Os nomes das variáveis de ambiente (dos testes, do Compose, dos binários e dos segredos de CI) têm
 um dono único: o `.env.example` da raiz, documentado no `README.md` e verificado pelo domínio

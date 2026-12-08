@@ -15,7 +15,7 @@ UV ?= uv
 # para Makefile, CI e pre-commit.
 WYD_OPS := $(UV) run --project wyd-ops wyd-ops
 
-.PHONY: env gate gate-fast gate-check layout test-gate prova-testes build fmt lint test docs docs-build docs-up docs-down db-up db-down db-test e2e-fronteira stack-up stack-down rollback
+.PHONY: env gate gate-fast gate-check layout test-gate prova-testes build fmt lint test docs docs-build docs-up docs-down db-up db-init db-down db-test e2e-fronteira stack-up stack-down rollback
 
 # O modelo de ambiente é um só (`.env.example` da raiz); o Next.js só lê `.env*` dentro
 # de `wyd-portal/`, então este alvo deriva o `.env.local` do portal a partir do `.env`.
@@ -103,6 +103,13 @@ docs-down:
 
 db-up:
 	docker compose --profile db up -d --wait db
+
+# Bootstrap do banco de desenvolvimento, depois do `db-up`: papéis com senha `test`
+# (o portal do `make env` conecta como `wyd_portal`), série aplicada como
+# `wyd_migrator` e seed DEV-ONLY. Idempotente; `build` pega mudança em `db-init.sh`.
+db-init:
+	docker compose --profile db build db-init
+	docker compose --profile db run --rm db-init
 
 db-down:
 	docker compose --profile db down
