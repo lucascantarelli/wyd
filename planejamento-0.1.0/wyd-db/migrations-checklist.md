@@ -2,7 +2,7 @@
 > Público: Desenvolvedor novo
 > Dono: equipe do `wyd-db`
 > Base: `plano-migrations.md` §3, `ddl-confirmado.md` §2, `lacunas.md` §2
-> Revisado em: 2026-11-23
+> Revisado em: 2026-12-08
 
 Este é o **único controle** do andamento da documentação da série `migrations/`. Ele diz, para
 cada um dos 36 arquivos planejados, qual página deve existir, quantas tabelas o arquivo cria (`—` quando
@@ -210,6 +210,34 @@ segunda aplicação: idênticas, **18.756 linhas** (`item_catalog` 3.220, `npc_d
 As mesmas linhas são provadas pelo alvo `sistema_pg`, módulo `seeds_pg`: 6 testes por contagem de
 tabela (taxonomia, catálogo, mundo, regras, quests/eventos e `content_version`), `6 passed` em
 2026-12-07 com `WYD_DB_TEST_CONTAINER` do `make db-up`.
+
+**Medido em 2026-12-08, pelo CLI num PostgreSQL 17 descartável:** ciclo `up → down → up` da série
+inteira, com os seis seeds dentro. Container `db-test` (tmpfs) vazio, papéis criados por
+`wyd-ops/scripts/ci/db-prepare.sh migrator`, `WYD_MIGRATIONS_DIR=crates/wyd-db/migrations` e
+`WYD_MIGRATE_DSN=postgres://wyd_migrator:test@127.0.0.1:<porta>/wyd`:
+
+| Passo | Comando | Resultado medido |
+|---|---|---|
+| `up` inicial | `./target/debug/wyd-db migrate up` | `36 aplicada(s), 0 pulada(s), 0 pendente(s)`; ledger `(36, 36)`; `content_version = 7` |
+| `down` até o vazio | `./target/debug/wyd-db migrate down` | `36 aplicada(s), 0 pulada(s), 36 pendente(s)`; ledger `0`; `0` tabela em `content`/`game`; nenhum dos schemas `content`, `game`, `portal`, `ops` |
+| `up` de volta | `./target/debug/wyd-db migrate up` | `36 aplicada(s)`; ledger `(36, 36)`; `content_version = 7` |
+
+A prova das contagens é a comparação das duas subidas: 77 tabelas de `content`/`game` contadas
+tabela por tabela (`information_schema.tables` + `count(*)`), `diff` vazio entre as duas medições e
+**18.756 linhas** nas duas. Por seed, medido hoje: `item_kind` 16, `item_catalog` 3.220,
+`item_effect` 59, `skill_catalog` 154, `npc_template` 1.983, `npc_definition` 6.111,
+`npc_shop_item` 6.704, `level_item` 159, `region` 52, `city` 4, `game_class` 6, `refine_rate` 15,
+`refine_gem_effect` 4, `sanc_rate` 36, `combine_value` 36, `accessory_refine_rule` 52, `quest` 1,
+`quest_step` 4, `quest_reward` 3, `world_event` 3, `event_schedule` 3, `arena` 2. O container foi
+removido ao fim (`docker compose --profile test rm -sf db-test`) e nenhum banco de desenvolvimento foi
+tocado; o registro da entrega fica em `docs/planos/registro-de-execucao.md` §3.
+
+**O que ainda falta para a Onda A fechar** — dois itens, nenhum deles de execução da série:
+
+| Item | Estado medido em 2026-12-08 | O que falta | Dono |
+|---|---|---|---|
+| aceitação editorial | 31 páginas de `migrations/` `aceito` e **6 `proposto`** (`0016`, `0017`, `0018`, `0020`, `0023`, `0027`) | o ato de aceite das seis páginas de seed, contra os 10 itens de §5 | dono do `wyd-db` |
+| divergência de `SCHEMA_VERSION` | `plano-migrations.md` §3 e §6 dizem **36**; o passo 3 do procedimento de troca, no mesmo §6, diz **35**; `ddl-confirmado.md` §5.34 registra **34** (registro datado de 2026-11-22); `grep -rn SCHEMA_VERSION crates/wyd-db` não devolve nada, e o número que o banco declara hoje é `max(version)` do ledger, **36** | fixar **um** número para a troca e o lugar onde ele é declarado | arquitetura (`db`) |
 
 ## 5. O que toda página de migration precisa ter
 
