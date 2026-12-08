@@ -295,10 +295,7 @@ fn stack_login_personagem_save_grant_dreno() {
             .await
             .expect("ler personagem")
             .expect("personagem existe");
-        println!(
-            "pilha: personagem {} lido na versão {} ok",
-            lido.character_id, lido.version
-        );
+        println!("pilha: personagem lido na versão {} ok", lido.version);
 
         let save = save_de_teste(character_id, account_id, lido.version);
         let recibo = save::save_batch(&pool, &save).await.expect("save em lote");
@@ -384,7 +381,7 @@ async fn abrir_sessao(pool: &sqlx::PgPool, account_id: i64, character_id: i64) -
         .await
         .expect("ler sessão")
         .expect("sessão existe");
-    println!("pilha: sessão {session_id} da conta {account_id} carregada ok");
+    println!("pilha: sessão da conta carregada ok");
     assert_eq!(sessao.account_id, account_id);
 
     session_id
@@ -462,10 +459,7 @@ async fn aplica_grant_e_drena(pool: &sqlx::PgPool, character_id: i64, marca: &st
     let chave = format!("00000000-0000-4000-8000-{marca}");
     let grant = GrantRequest::item(chave.clone(), character_id, 1101, 1);
     let aplicado = grants::apply(pool, &grant).await.expect("grant");
-    println!(
-        "pilha: grant na fila {} (replay={}) ok",
-        aplicado.delivery_id, aplicado.replayed
-    );
+    println!("pilha: grant na fila (replay={}) ok", aplicado.replayed);
     let dreno = delivery::drain(pool, 10).await.expect("dreno");
     println!(
         "pilha: dreno applied={} failed={} ok",
