@@ -16,7 +16,7 @@ ausência.
 
 | Gate | O que prova | Comando ou prova | Reprova quando |
 |---|---|---|---|
-| estrutura | 34 arquivos contíguos; **0 tabela** ao fim do `down`, somando os 4 schemas | `psql` no PG17 efêmero: aplicar, `down` de todos, contar `pg_tables`/views | falta arquivo, há lacuna, sobra tabela ou view |
+| estrutura | 36 arquivos contíguos; **0 tabela** ao fim do `down`, somando os 4 schemas | `psql` no PG17 efêmero: aplicar, `down` de todos, contar `pg_tables`/views | falta arquivo, há lacuna, sobra tabela ou view |
 | catálogo | 109 tabelas + 2 views no documento gerado, com schema, nota e fonte | `node tools/content/check-migrations.mjs` (previsto) e `contrato_catalogo` | tabela ausente, sem schema ou sem nota |
 | tipos | nenhum `serial`, `timestamp` sem fuso, `money`, `varchar` ou `enum` | conferência manual hoje; o gate automático é do PR de ferramentas | qualquer tipo proibido em coluna |
 | constraints | 100% nomeadas; toda constraint tem teste que a viola e recebe o erro esperado | `contrato_migrations` + `sistema_pg` | constraint anônima ou invariante sem teste |

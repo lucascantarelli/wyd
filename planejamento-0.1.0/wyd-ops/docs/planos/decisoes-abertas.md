@@ -23,7 +23,7 @@ As tabelas §1–§6 registram as perguntas como estavam abertas; o fechamento d
 | ADR-DB-0005 | Tokio + sqlx, pool real, save fora do tick? | Adota Tokio + sqlx com pool real; save fora do tick. | (a) adotar; (b) async diferido como legado `0006` | A | `wyd-db` | ADR aceito + sem save no tick |
 | ADR-OPS-0013 | Ferramentas em `apps/` ou em `wyd-client/tools`? | Sem `apps/`; CLI `wyd-captura` em `wyd-client/tools`. | (a) manter `tools`; (b) mover para `apps/` | A (manter) | `wyd-ops` | ADR aceito |
 | ADR-OPS-0014 | Telemetria e tracing com contrato O2? | `metrics`/`observability` existem; contrato O2 só na forma. | (a) contrato formal; (b) métricas ad hoc | A | `wyd-ops` | job de telemetria no CI |
-| ADR-OPS-0015 | mTLS/gRPC no link interno (vs. HTTP+token)? | `wyd-ops` usa HTTP interno com token (`ADR-ADM-0001`). | (a) mTLS/gRPC; (b) HTTP interno com token | decidida (aceito 2026-12-06; superada por `ADR-OPS-0019`) | `wyd-ops` + `wyd-admin` | ADR aceito + medição de latência/segurança |
+| ADR-OPS-0015 | mTLS/gRPC no link interno (vs. HTTP+token)? | `wyd-ops` usa HTTP interno com token (`ADR-ADM-0001`). | (a) mTLS/gRPC; (b) HTTP interno com token | decidida e superada (aceito 2026-12-06; substituída no mesmo dia por `ADR-OPS-0019` — o censo mantém `aceito`, a vigência é do substituto) | `wyd-ops` + `wyd-admin` | decisão superada: vale o critério do `ADR-OPS-0019` — codec binário custom no link interno, sem uso de `grpc`/`tonic` e com framing no codec (issue #415); mTLS do transporte do controle é o `ADR-OPS-0022`, sem flag |
 | ADR-OPS-0016 | Estrutura de módulos e padrões por crate? | Adota árvore por domínio e padrões por crate. | (a) adotar; (b) manter atual | A | `wyd-ops` | ADR aceito |
 | ADR-LCH-0002 | Grupo `wyd-launcher/{core,ui}` ou dois crates irmãos? | Dois crates irmãos, janela Tauri fora de `default-members`. | (a) manter dois crates; (b) agrupar | A (manter) | `wyd-launcher` | ADR aceito |
 | ADR-LCH-0003 | GUI do launcher em Tauri v2? | Janela Tauri já em uso. | (a) Tauri v2; (b) outro | A | `wyd-launcher` | ADR aceito |
@@ -35,13 +35,15 @@ As tabelas §1–§6 registram as perguntas como estavam abertas; o fechamento d
 | ADR-SIM-0002 | Compatibilidade `lvdif` 2/3? | `lvdif` ainda não tem regra no planejamento novo. | (a) ruleset legado isolado com fallback; (b) fora de escopo; (c) ler memória adjacente (recusado) | A ou B, nunca C | `wyd-sim` + `wyd-db` | ADR aceito |
 | ADR-SIM-0003 | RNG de paridade (`rand()` MSVC)? | `wyd-sim` sem RNG de paridade. | (a) implementar; (b) RNG padrão | A | `wyd-sim` | módulo + teste de paridade |
 
-### 1.1 Propostas abertas (sem "sim" do dono)
+### 1.1 Aceites posteriores a 2026-12-06 (decididos pelo dono)
 
-| ID | Pergunta | Premissa medida (2026-12-07) | Alternativas | Recomendação proposta | Dono | Critério de pronto |
+Não restam propostas de arquitetura abertas: a última, `ADR-OPS-0022`, foi aceita em 2026-12-07.
+
+| ID | Pergunta | Premissa medida (2026-12-07) | Alternativas | Decisão | Dono | Critério de pronto |
 |---|---|---|---|---|---|---|
-| ADR-OPS-0022 | O elo `admin → server` sobe sobre mTLS? | `grep -rln 'TlsAcceptor\|rustls\|ServerConfig' crates/*/src` = **0**; `grep -rln 'rustls\|Tls' crates/wyd-admin/src crates/wyd-server/src` = **0**; `grep -rn '\.pem\|certificad\|openssl\|rcgen' docker-compose*.yml wyd-ops/scripts` = **0**; elo em `http://server-canal-*:7101` (mesma porta das sondas) | (a) mTLS só no `admin → server`; (b) incluir `portal → admin`; (c) manter HTTP+token | (a), com sondas em HTTP em porta separada; flag `off` até o primeiro deploy fora de loopback | `wyd-ops` + `wyd-admin` (aprovação de `wyd-server`) | ADR aceito + fatia `FATIA-002` + 1 handshake positivo e 3 negativos + `make gate-fast` |
+| ADR-OPS-0022 | O elo `admin → server` sobe sobre mTLS? | `grep -rln 'TlsAcceptor\|rustls\|ServerConfig' crates/*/src` = **0**; `grep -rln 'rustls\|Tls' crates/wyd-admin/src crates/wyd-server/src` = **0**; `grep -rn '\.pem\|certificad\|openssl\|rcgen' docker-compose*.yml wyd-ops/scripts` = **0**; elo em `http://server-canal-*:7101` (mesma porta das sondas) | (a) mTLS só no `admin → server`; (b) incluir `portal → admin`; (c) manter HTTP+token | **(a) aceita em 2026-12-07**, com sondas em HTTP em porta separada e **mTLS obrigatório sem flag** (o dono recusou a flag `off`) | `wyd-ops` + `wyd-admin` (aprovação de `wyd-server`) | ADR aceito + fatia `FATIA-002` + 1 handshake positivo e 3 negativos + `make gate-fast` |
 
-A fatia que executa a proposta é `planejamento-0.1.0/wyd-ops/docs/planos/fatia-002-mtls-admin-server.md`; a issue de rastreamento é a [#443](https://github.com/lucascantarelli/wyd/issues/443). Fora do caminho wire-first `#416`; entra antes do primeiro deploy fora de loopback.
+A fatia que executa a decisão é `planejamento-0.1.0/wyd-ops/docs/planos/fatia-002-mtls-admin-server.md`; a issue de execução é a [#443](https://github.com/lucascantarelli/wyd/issues/443). Fora do caminho wire-first `#416`; entra antes do primeiro deploy fora de loopback.
 
 ## 2. Decisões de paridade de comportamento (OpenWYD)
 
@@ -51,7 +53,7 @@ A fatia que executa a proposta é `planejamento-0.1.0/wyd-ops/docs/planos/fatia-
 | OW-2 | RNG de paridade preservando ordem de chamadas? | Reimplementar `rand()` do MSVC. | A | `wyd-sim` | módulo de RNG + golden |
 | OW-3 | Layout por offset explícito e alinhamento natural nos saves? | `STRUCT_MOB` = 816 B ainda não provado. | A | `wyd-protocol` | `STRUCT_MOB` provado por captura |
 | OW-4 | Checksum não rejeitante por padrão? | Política de rejeição não registrada. | A com override | `wyd-protocol` | ADR + teste de recusa |
-| OW-5 | mTLS/gRPC no link interno? | Topologia decidida em 2026-12-06 (`ADR-OPS-0019`). | decidida (`ADR-OPS-0019`) | `wyd-ops` + `wyd-admin` | ADR + medição |
+| OW-5 | mTLS/gRPC no link interno? | Topologia decidida em 2026-12-06 (`ADR-OPS-0019`); `ADR-OPS-0015` superado. | decidida (`ADR-OPS-0019`) | `wyd-ops` + `wyd-admin` | `ADR-OPS-0019` em vigor: codec binário custom e nenhum `grpc`/`tonic` (#415) |
 | OW-6 | Web nunca escreve estado vivo; `delivery_queue` drenada pelo jogo? | Portal lê banco direto; escrita de estado vivo não proibida em documento novo. | A | `wyd-portal` + `wyd-server` | BFF sem `UPDATE` em tabela de jogo |
 | OW-7 | Migrations embutidas aplicadas no primeiro boot? | Runner próprio (`ADR-DB-0002`). | decidida (`ADR-DB-0003`) | `wyd-db` | ADR de adoção |
 
@@ -81,6 +83,15 @@ Todas fechadas em 2026-12-06; nenhuma página de requisito, tabela ou código fo
 | G-18 | Ranking e cash shop | Portal tem páginas; sem requisito de cash/ranking. | `wyd-portal` | LAC-POR-10 | **fechada (2026-12-06)** — cinco decisões respondidas (ranking top N por recorte com cache 60s; moeda premium via provedor externo; entrega por pedido drenado com idempotência; estorno devolve saldo; tabelas portal.shop_catalog/order/premium_balance) |
 | G-19 | Aceite de termos, atalho, bloqueio com cliente aberto | Fechada em 2026-12-06. | `wyd-launcher` | LLCH-06 | **fechada (2026-12-06)** — três decisões respondidas (aceite de termos entra, texto fornecido pelo dono; bloqueio com cliente aberto NÃO entra; atalho na área de trabalho entra) |
 | G-20 | RNG de paridade (`rand()` MSVC) | `wyd-sim` sem RNG de paridade. | `wyd-sim` | LSIM-07 | **fechada (2026-12-06)** — cinco decisões respondidas (reimplementar byte a byte; ordem preservada; módulo no wyd-sim com exceção a LCORE-03; vetor de seeds; consumo via interface tipada) |
+
+**Specs escritas e aceitas em 2026-12-07 (`V`).** As 20 páginas de funcionalidade existem no
+repositório e estão `aceito`: `G-01`–`G-17` em
+`planejamento-0.1.0/wyd-core/docs/specs/funcionalidades/` (um arquivo por grupo), `G-18` em
+`planejamento-0.1.0/wyd-portal/docs/specs/g-18-ranking-e-cash-shop.md`, `G-19` em
+`planejamento-0.1.0/wyd-launcher/docs/specs/g-19-aceite-de-termos-e-atalho.md` e `G-20` em
+`planejamento-0.1.0/wyd-sim/docs/specs/g-20-rng-de-paridade.md`. O que as linhas acima chamam de
+"desbloqueio restante = spec `aceita`" está cumprido: falta captura/payload do cliente 7662 e o teste
+de cada regra, não a página.
 
 ## 4. Decisões de qualidade, SOLID e teste
 
@@ -112,7 +123,7 @@ Todas fechadas em 2026-12-06; nenhuma página de requisito, tabela ou código fo
 
 ## 7. Resumo de contagem de decisões abertas
 
-- Arquitetura (ADRs): **0** decisões de governança abertas — `GOV-01`–`GOV-07` foram decididas em 2026-12-06 na pauta canônica; o índice tem **30 aceitos, 17 propostos e 1 rejeitado** (2026-12-07), porque os aceitos de 2026-12-06 sem implementação concluída voltaram a `proposto` com a issue de implementação aberta
+- Arquitetura (ADRs): **0** decisões de governança abertas — `GOV-01`–`GOV-07` foram decididas em 2026-12-06 na pauta canônica; o índice tem **31 aceitos, 16 propostos e 1 rejeitado** (2026-12-07), e **um dos aceitos está superado**, porque os aceitos de 2026-12-06 sem implementação concluída voltaram a `proposto` com a issue de implementação aberta e o `ADR-OPS-0022` foi aceito em 2026-12-07
 - Paridade de comportamento (OW): **0** abertas (OW-1..OW-7 fechados em 2026-12-06)
 - Funcionalidade de jogo (G): **0** abertas (G-01..G-20 fechadas em 2026-12-06)
 - Qualidade/SOLID/teste (Q): **0** abertas (Q-2..Q-7 fechadas)
@@ -120,11 +131,12 @@ Todas fechadas em 2026-12-06; nenhuma página de requisito, tabela ou código fo
 - Captura/cliente: **0** decisões abertas (LPRT-03/06 autorizadas; prova de captura pendente)
 
 **Materializados em 2026-12-06 (aprovados pelo dono):**
+- ADR-OPS-0022 (mTLS no `admin → server`) → `aceito (2026-12-07)` em `wyd-docs/docs/sistemas/wyd-ops/arquitetura/adr/adr-ops-0022-mtls-no-transporte-do-controle.md` + índice; mTLS obrigatório sem flag, executado pela `FATIA-002` (#443).
 - ADR-SRV-0003 → `aceito (2026-12-06)` em `wyd-docs/docs/sistemas/wyd-server/arquitetura/adr/adr-srv-0003-...md` + índice.
 - ADR-POR-0002 → `aceito (2026-12-06)` em `wyd-docs/docs/sistemas/wyd-portal/arquitetura/adr/adr-por-0002-...md` + índice.
 - ADR-PRT-0002 (OW-3/OW-4) → `aceito (2026-12-06)` em `wyd-docs/docs/sistemas/wyd-protocol/arquitetura/adr/adr-prt-0002-...md` + índice.
 - ADR-SIM-0003 (OW-2/OW-7) → `aceito (2026-12-06)` em `wyd-docs/docs/sistemas/wyd-sim/arquitetura/adr/adr-sim-0003-rng-de-paridade.md` + índice.
-- ADR-OPS-0015 (OW-5) → `aceito (2026-12-06)` em `wyd-docs/docs/sistemas/wyd-ops/arquitetura/adr/adr-ops-0015-mtls-grpc-no-link-interno.md` + índice.
+- ADR-OPS-0015 (OW-5) → `aceito (2026-12-06)` e **superado no mesmo dia pelo `ADR-OPS-0019`** em `wyd-docs/docs/sistemas/wyd-ops/arquitetura/adr/adr-ops-0015-mtls-grpc-no-link-interno.md` + índice; a issue #413 foi fechada como `not planned` em 2026-12-06T20:25:23Z para registrar a superação.
 - LCORE-06 (G-01 Guilda) → `fechada (2026-12-06)` em `planejamento-0.1.0/wyd-core/lacunas.md` — seis decisões de escopo respondidas pelo dono (operações, cargos, fama, inatividade, payloads, tabelas).
 - LCORE-07 (G-02 Guerra e castelo) → `fechada (2026-12-06)` em `planejamento-0.1.0/wyd-core/lacunas.md` — seis decisões de escopo respondidas pelo dono (entra na 0.1.0; agenda fixa semanal; maior pontuação captura castelo; imposto em ouro; canal global; persistência durável).
 - LCORE-08 (G-03 PK, chaos e penalidade de morte) → `fechada (2026-12-06)` em `planejamento-0.1.0/wyd-core/lacunas.md` — cinco decisões respondidas pelo dono (flag PK manual/timeout; 3 faixas chaos; perda % EXP + drop item; chaos auto por disparidade, alvo pelo PK; valores H até captura).
@@ -183,7 +195,7 @@ Todas fechadas em 2026-12-06; nenhuma página de requisito, tabela ou código fo
 - D-4 → fechado por `ADR-SIM-0002` (aceito 2026-12-06): lvdif 2/3.
 - D-5 → fechado por `ADR-LCH-0002` (aceito 2026-12-06): launcher como dois crates irmãos (registrado).
 
-**Total aberto neste consolidado:** **8 itens** no índice da pauta canônica — **7 bloqueios de execução + `ORG-Q5`** (higiene); as 7 decisões `GOV-01`–`GOV-07` foram decididas em 2026-12-06 e `ORG-Q1`–`ORG-Q8` estão decididas ou executadas em 2026-12-07. G-01..G-20 estão fechadas e OW, Q, L e captura fechados/autorizados em 2026-12-06 (terceira rodada). **O índice tem 30 aceitos, 17 propostos e 1 rejeitado** (2026-12-07): os aceitos de 2026-12-06 sem implementação concluída voltaram a `proposto` com issue aberta — proposta de ADR não é decisão nova escondida, é a mesma decisão com a implementação pendente. Nenhuma pode ser fechada por agente sem "sim" do dono (`AGENTS.md` §5.8).
+**Total aberto neste consolidado:** **8 itens** no índice da pauta canônica — **7 bloqueios de execução + `ORG-Q5`** (higiene); as 7 decisões `GOV-01`–`GOV-07` foram decididas em 2026-12-06 e `ORG-Q1`–`ORG-Q8` estão decididas ou executadas em 2026-12-07. G-01..G-20 estão fechadas e OW, Q, L e captura fechados/autorizados em 2026-12-06 (terceira rodada). **O índice tem 31 aceitos, 16 propostos e 1 rejeitado** (2026-12-07): os aceitos de 2026-12-06 sem implementação concluída voltaram a `proposto` com issue aberta — proposta de ADR não é decisão nova escondida, é a mesma decisão com a implementação pendente. Nenhuma pode ser fechada por agente sem "sim" do dono (`AGENTS.md` §5.8).
 
 ## Pauta de frescor — `ADR-POR-0002` (2026-12-06)
 

@@ -4,7 +4,9 @@
 > Base: `wyd-sim-0.1.0.md` §1, §3, §6; `wyd-portal/docs/specs/requisitos.md` (molde, não conteúdo)
 > Revisado em: 2026-11-25
 
-**Estado:** proposto (2026-11-25). Requisitos derivados da abertura; `LSIM-01`–`LSIM-04` fechadas, implementação pendente.
+**Estado:** proposto (2026-11-25). Requisitos derivados da abertura; `LSIM-01`–`LSIM-04` fechadas e
+implementadas para dano, acerto e drop (2026-12-07, com fixture). Economia e deslocamento esperam a
+forma numérica de `LSIM-08`/`LSIM-09` — a lacuna é de decisão, não de requisito.
 
 Requisito sem critério de aceitação é intenção. Numeração `RF-SIM-nnn` (funcional) e `RNF-SIM-nnn` (não funcional).
 
@@ -63,4 +65,6 @@ Requisito sem critério de aceitação é intenção. Numeração `RF-SIM-nnn` (
 | RNF-SIM-005 | Cobertura mínima de 85% por capacidade | gate de cobertura |
 | RNF-SIM-006 | Sem número inventado | valor sem fonte é `H` |
 
-*Página de planejamento. Nenhum requisito foi implementado.*
+*Página de planejamento. `RF-SIM-001`–`003` e `RF-SIM-006`–`007` têm implementação e vetor em
+`crates/wyd-sim/tests/fixtures_sim.rs`; `RF-SIM-004` e `RF-SIM-005` seguem sem fórmula porque a forma
+numérica não foi decidida (`LSIM-08`/`LSIM-09`).*

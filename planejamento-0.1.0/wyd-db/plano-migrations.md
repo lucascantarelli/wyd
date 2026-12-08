@@ -158,10 +158,10 @@ mesmo resultado de antes do PR.
 | 0.1.0 | `crates/wyd-db/migrations/`, na branch `serie-0.1.0` | nasce agora | PG17 efêmero do `migrate-cycle` e o corte vertical de §3.2 |
 
 A 0.1.0 **não** ganha diretório próprio: a pasta é `crates/wyd-db/migrations/` antes e depois da
-troca — o que muda é o conteúdo. Enquanto a troca não acontecer, os 34 arquivos vivem na branch
+troca — o que muda é o conteúdo. Enquanto a troca não acontecer, os 36 arquivos vivem na branch
 `serie-0.1.0` e `develop` segue com os 53 herdados. O que isso custa: uma branch, e o gate que crava
 contagem (`tools/content/check-migrations.mjs`, `{ migrations: 53, tables: 87 }`) reprovando na branch
-com 34 arquivos — consequência aceita em §1.3. Nada renomeado, nada apagado, `SCHEMA_VERSION`
+com 36 arquivos — consequência aceita em §1.3. Nada renomeado, nada apagado, `SCHEMA_VERSION`
 continua 53 em `develop`.
 
 ### 1.3 Critério de pronto do PR de ferramentas
@@ -231,7 +231,7 @@ artefato gerado por `wyd-db provision render`, especificado em `src/provision/sp
 (**planejamento**) e decidido em ADR-DB-0001. Ela não entra nesta tabela nem na contagem, porque papel
 não é objeto do banco e não tem `up`/`down`.
 
-O andamento de cada uma destas 34 páginas é controlado em `migrations-checklist.md`, na raiz desta
+O andamento de cada uma destas 36 páginas é controlado em `migrations-checklist.md`, na raiz desta
 pasta de planejamento — e não em `migrations/`, que guarda só página de migration.
 
 | # | Arquivo | Schema | Cria | Tab. |
@@ -448,7 +448,7 @@ diria de qual pasta veio. Coexistir com
 a herdada é problema de árvore, não de nome de pasta: resolve-se por **branch e tag**, como §1.2
 descreve, e o rollback é `git revert`, não variável de ambiente.
 
-**O que a execução pendente não impede:** escrever as 34 migrations na branch, aplicá-las num
+**O que a execução pendente não impede:** escrever as 36 migrations na branch, aplicá-las num
 PG17 efêmero, provar o corte vertical de §3.2 e medir o catálogo. Nada disso toca a série viva nem o
 banco de desenvolvimento de quem usa a stack.
 
@@ -463,7 +463,7 @@ banco de desenvolvimento de quem usa a stack.
 | imagem/runner | `WYD_MIGRATIONS_DIR=/migrations` | mesmo caminho, conteúdo novo |
 
 Procedimento da troca, **quando `0001`–`0007` estiverem verdes** (não executar antes): (1) `git tag pre-serie-0.1.0` no
-commit atual; (2) commit só da troca: os 53 saem e os 34 entram na mesma pasta `migrations/`, vindos
+commit atual; (2) commit só da troca: os 53 saem e os 36 entram na mesma pasta `migrations/`, vindos
 da branch; (3) `SCHEMA_VERSION = 35`; (4) `provision render` + `provision apply` antes das migrations e `make stack-config && make
 stack-up` com banco recriado (`down -v` só com pedido explícito); (5) `make migrations-apply`
 (up/down/up), `make banco-catalogo && make banco-verify`; (6) docs na mesma entrega (`modelo-banco.md`,
@@ -479,7 +479,7 @@ troca não pode vir antes de `0001`–`0007` verdes: a série antiga intacta no 
 
 | Gate | Critério |
 |---|---|
-| estrutura | 35 arquivos contíguos; 0 tabela ao fim do `down` (somando os 4 schemas) |
+| estrutura | 36 arquivos contíguos; 0 tabela ao fim do `down` (somando os 4 schemas) |
 | catálogo | 109 tabelas + 2 views no documento gerado, todas com schema, nota e fonte |
 | tipos | nenhum `serial`, `timestamp`, `money`, `varchar`, `enum` na série |
 | constraints | 100% nomeadas; toda constraint tem teste que a viola e recebe o erro esperado |

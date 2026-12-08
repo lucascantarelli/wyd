@@ -27,7 +27,7 @@ ambiente.
 | Dentro da `0.1.0` | Fora da `0.1.0` |
 |---|---|
 | PostgreSQL 17, quatro schemas e `public` vazio | topologia de réplica, cache ou event bus |
-| 34 arquivos de migration e `SCHEMA_VERSION = 34` | carga/ETL da base legada |
+| 36 arquivos de migration e `SCHEMA_VERSION = 36` | carga/ETL da base legada |
 | 109 tabelas e 2 views de leitura cruzada | relatório de BI, dashboard e tela de operação |
 | runner `status`/`apply`/`down`, ledger, checksum e lock | interface de linha de comando além dos subcomandos documentados |
 | provisionamento de seis papéis e `public` | rotação de senha e `pg_hba.conf` do ambiente |
@@ -53,7 +53,7 @@ As premissas de produto ainda abertas ficam em
 
 ## 4. O que a `0.1.0` entrega
 
-1. **Schema instalável:** a série contígua de 34 arquivos, com `down` por arquivo e ledger.
+1. **Schema instalável:** a série contígua de 36 arquivos, com `down` por arquivo e ledger.
 2. **Papéis provisionáveis:** seis papéis, `public` sem escrita pública e uma DSN por papel.
 3. **Fronteira aplicada:** escrita separada por schema e leitura cruzada por duas views.
 4. **Runner verificável:** `status`, `apply`, `down` e `--check`, com drift e lock explícitos.

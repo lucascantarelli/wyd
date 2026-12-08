@@ -145,13 +145,13 @@ para `wyd-portal/`; o Dockerfile continua em `wyd-ops/`, não no portal.
 | Todos | fronteira e componentes | `docs/arquitetura/componentes.md` | auditoria §2: 13 organizados |
 | `wyd-db` | provisionamento, repositórios, filas, observabilidade, segurança, baseline | `docs/modulos.md` + `docs/arquitetura/*` | 17 RF + 13 RNF; 12 testes |
 | `wyd-ops` | ci, imagem, ambiente, monitoramento, segredos, deploy, gate, dashboard | `docs/modulos.md` | 7 RF + 5 RNF; contratos O1–O5 aprovados |
-| `wyd-core` | tick, ECS, combate, cena, IA | `docs/modulos.md` | 8 RF + 6 RNF |
+| `wyd-core` | tick, ECS, combate, cena, IA | `docs/modulos.md` | 88 RF + 23 RNF |
 | `wyd-client` | captura, direitos, inventário, patch | `docs/modulos.md` | 7 RF + 5 RNF |
 | `wyd-bots` | bots de QA, carga e convivência | `docs/modulos.md` | 6 RF + 5 RNF |
 | `wyd-docs` | site, tema, gate, publicação | `docs/modulos.md` | 7 RF + 5 RNF |
 | `wyd-net` | transporte, sessão, rate-limit, hardening | `docs/arquitetura/componentes.md`, `docs/specs/requisitos.md` | 8 RF + 6 RNF |
 | `wyd-server` | composição, ECAP, peer de captura | `docs/arquitetura/componentes.md`, `docs/specs/requisitos.md` | 7 RF + 6 RNF |
-| `wyd-sim` | fórmulas, curvas, simulações | `docs/arquitetura/componentes.md`, `docs/specs/requisitos.md` | 7 RF + 6 RNF |
+| `wyd-sim` | fórmulas, curvas, simulações | `docs/arquitetura/componentes.md`, `docs/specs/requisitos.md` | 11 RF + 7 RNF |
 | `wyd-protocol` | pacotes, opcodes, offsets, goldens | `docs/arquitetura/componentes.md`, `docs/specs/requisitos.md` | 6 RF + 6 RNF |
 | `wyd-launcher` | patch, manifesto, configuração do jogo e updater | `docs/arquitetura/componentes.md`, `docs/specs/requisitos.md` | 10 RF + 5 RNF |
 | `wyd-admin` | administração, controle HTTP, custódia | `docs/arquitetura/componentes.md`, `docs/specs/requisitos.md` | 15 RF + 5 RNF |

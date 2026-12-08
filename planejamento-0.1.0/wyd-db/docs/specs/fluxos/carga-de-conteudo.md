@@ -77,7 +77,8 @@ do `wyd_migrator` e acontece antes de o serviço atender.
 
 - **Depende de** `content.*` (arquivos `0013`–`0027`) e de `repo/content.rs`; nenhum dos dois tem
   implementação publicada.
-- **Depende de** contagens de seed conferidas em `plano-migrations.md` §4; os seis seeds bloqueados
-  (`0016`–`0018`, `0020`, `0023`, `0027`) não podem ser tratados como dados reais.
+- **Depende de** contagens de seed conferidas em `plano-migrations.md` §4; os seis seeds
+  (`0016`–`0018`, `0020`, `0023`, `0027`) foram aplicados em 2026-12-03 e as contagens são provadas por
+  consulta no alvo `sistema_pg` (`seeds_pg`).
 - **Fora do recorte:** recarga a quente, cache distribuído, ETL da base legada e formato do catálogo
   legado. Não há número de itens, tempo de boot ou TTL a inventar.

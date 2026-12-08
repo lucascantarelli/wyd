@@ -17,7 +17,7 @@ sendo o registro de lacuna.
 |---|---|---|
 | PostgreSQL 17, quatro schemas (`content`, `game`, `portal`, `ops`) | nenhuma página promete outro SGBD, schema `public` de domínio ou tabela sem schema | `padrao-banco.md` §1 (`P-01`, `P-02`) |
 | seis papéis de cluster, criados **fora** da série | página de migration não cria papel nem senha; o `GRANT` de objeto é da série, o papel é do provisionamento | `ADR-DB-0001`; `src/provision/spec.md` §2 |
-| a série da `0.1.0` ainda **não foi aplicada** | todo DDL é `P`; a contagem que vale é a planejada (34 arquivos, 109 tabelas, `SCHEMA_VERSION = 34` na troca), e o número medido só entra depois da medição | `plano-migrations.md` §2–§3; `lacunas.md` `M20` (fechada) |
+| a série da `0.1.0` **aplica do zero** (medida em 2026-12-07) | o medido é 36 arquivos, 109 tabelas e ledger em 36; `SCHEMA_VERSION` só passa a 36 na troca de série | `plano-migrations.md` §2–§3; `runner_pg` (`serie_viva_aplica_do_zero_declara_versao_e_volta_pela_reversao`) |
 | enquanto a série herdada roda, `SCHEMA_VERSION` continua `53` | nenhuma página afirma que a troca já aconteceu | `plano-migrations.md` §6 |
 | catálogo de banco não existe | cobertura e contagem de coluna não são medidas por catálogo; o que há é o DDL confirmado | `wyd-db-0.1.0.md` §1.2; `lacunas.md` `M20` |
 | `planejamento-0.1.0/` é documentação | nenhum `.sql`, `.py`, `.rs` ou artefato executável nasce nesta árvore; script de conferência mora em `wyd-docs/` ou `tools/` | `AGENTS.md` §5, item 6 |
@@ -50,7 +50,7 @@ sendo o registro de lacuna.
 |---|---|---|
 | nada está em produção e nenhum serviço está no ar | nenhuma página descreve incidente, backup executado ou medição de carga | `AGENTS.md` §4 |
 | free tier não serve para produção de jogo | capacidade e disponibilidade não são prometidas com base em plano gratuito | `AGENTS.md` §9 |
-| seis seeds esperam dado de origem verificado | `0016`, `0017`, `0018`, `0020`, `0023` e `0027` seguem `bloqueada`; o dado não é inventado para destravar | `plano-migrations.md` §4; `migrations-checklist.md` §3 |
+| os seis seeds têm dado de origem conferido | `0016`, `0017`, `0018`, `0020`, `0023` e `0027` foram escritos em 2026-12-03 a partir de `wyd_legacy`, com a diferença de cada contagem nomeada no cabeçalho do arquivo; nenhum valor foi inventado | `plano-migrations.md` §4; `sistema_pg` (`seeds_pg`) |
 | o site publica apenas `docs/` | link para `migrations/`, `src/`, `tests/` é caminho em `code` com a marca "planejamento", nunca link relativo | `docs/convencoes.md` §Links e citações |
 
 ## 4. Premissas (`H`)

@@ -188,7 +188,7 @@ servidor e formato do registro no PR em `ia-e-skills.md` §4.2–§4.4.
 | skill carregada antes de escrever | revisão de fluxo e issue template; passo a passo em `ia-e-skills.md` §4.1 | `wyd-ops` |
 | skill documentada | `ia-e-skills.md` e este documento | `wyd-ops` |
 | campo de skill-loading nos templates | gate `skills`: igualdade entre `template-de-issue.md` §3 e o campo `skill_principal` dos 4 formulários de `.github/ISSUE_TEMPLATE/` | `wyd-ops` |
-| integração registrada quando usada | `decisoes-registradas.md` | arquitetura |
+| integração registrada quando usada | `wyd-docs/docs/sistemas/wyd-ops/arquitetura/decisoes-registradas.md` | arquitetura |
 | segredo fora do repositório | varredura de segredo | `wyd-ops` |
 | cloud skill disponível | `cloud_read_skill` quando aplicável | agente |
 | servidor MCP disponível | `search_mcp_tools` antes de usar; inventário em `ia-e-skills.md` §3 | `wyd-ops` |
@@ -254,10 +254,10 @@ A skill não registra ADR sem o "sim" do dono: a saída acima é proposta, não 
 
 | Referência | Relação |
 |---|---|
-| `wyd-ops/auditoria-de-organizacao.md` §2–§3 | 13 sistemas organizados; `wyd-ops` tem os contratos O1–O5 aprovados; este documento não fecha organização por si só |
-| `wyd-ops/docs/arquitetura/ia-e-skills.md` | organização de pastas, skills e integrações |
-| `wyd-ops/docs/github-mapping.md` | convenções de issue, branch, PR e label |
-| `wyd-ops/docs/specs/requisitos.md` | requisitos de CI, monitoramento, segredos e deploy |
+| `planejamento-0.1.0/wyd-ops/auditoria-de-organizacao.md` §2–§3 | 13 sistemas organizados; `wyd-ops` tem os contratos O1–O5 aprovados; este documento não fecha organização por si só |
+| `wyd-docs/docs/sistemas/wyd-ops/arquitetura/ia-e-skills.md` | organização de pastas, skills e integrações |
+| `planejamento-0.1.0/wyd-ops/docs/github-mapping.md` | convenções de issue, branch, PR e label |
+| `planejamento-0.1.0/wyd-ops/docs/specs/requisitos.md` | requisitos de CI, monitoramento, segredos e deploy |
 | `AGENTS.md` §5, §7 e §9 | invariantes, segredo e operação |
 | `.github/ISSUE_TEMPLATE/*` | campo "Skills que o agente deve carregar" |
 
@@ -294,3 +294,29 @@ A skill não registra ADR sem o "sim" do dono: a saída acima é proposta, não 
 - Skills cloud gerenciadas na conta do usuário.
 - Implementação de integração.
 - Pipeline de CI/CD detalhado: ver `pipeline-ci-cd.md`.
+
+## 10. Verificação executada em 2026-12-07
+
+Execução no repositório real, antes das issues: cada área abaixo tem comando do turno e saída medida.
+Nada fechou por "o arquivo existe".
+
+| Área | Comando executado | Saída medida | Veredito |
+|---|---|---|---|
+| MCP `sequential-thinking` | `call_mcp_tool` `sequentialthinking` | `thoughtHistoryLength: 1`, `isError: false` | FUNCIONANDO |
+| MCP `server-memory` | `read_graph` com `observationLimit: 0`, `open_nodes`, `add_observations` | grafo lido com `projeto:WYD` em 251 observações; a primeira chamada devolveu `Connection cancelled` e a repetição respondeu | FUNCIONANDO — falha transitória de primeira chamada, já catalogada em `mcp:falha-leitura` |
+| GitHub | `GITHUB_GET_A_REPOSITORY` owner `lucascantarelli` repo `wyd`, conta `github_jess-hone` | `private: false`, `default_branch: develop`, `permissions.admin: true`, 39 issues abertas | FUNCIONANDO |
+| Slack | `SLACK_SEARCH_MESSAGES` query `on:2026-12-07`, conta `slack_quite-fub` | mensagens do canal `#wyd-ci` dos runs 47917366031, 47909833221, 47888868672 e 47860904035 | FUNCIONANDO |
+| Skills de disco | `uv run --project wyd-ops wyd-ops gate check skills` | PASS em 2,8 s: 19 skills na lista fechada, 43 no roteador, 1035 referências (944 ao vivo, 91 aposentadas mapeadas, 0 isenta), 226 citações de caminho e 58 de nome | FUNCIONANDO |
+| Skills cloud | `cloud_read_skill` `writing-plans` e `documentation-writer` | instruções completas devolvidas, com `resources` | FUNCIONANDO |
+| Memória | `read_graph` + `open_nodes` + correção de observação vencida | grafo lido, `skills:arvore` corrigida (43 `SKILL.md`, 19 nomes) e entidade `auditoria:ferramentas-2026-12-07` gravada | FUNCIONANDO |
+
+Correções feitas neste turno, por defeito do próprio repositório:
+
+- §5 citava `decisoes-registradas.md` sem caminho; o arquivo real é `wyd-docs/docs/sistemas/wyd-ops/arquitetura/decisoes-registradas.md`.
+- §7 citava `wyd-ops/auditoria-de-organizacao.md`, `wyd-ops/docs/arquitetura/ia-e-skills.md`, `wyd-ops/docs/github-mapping.md` e `wyd-ops/docs/specs/requisitos.md`; os caminhos não resolvem e foram trocados pelos reais (raiz-relativos, com `planejamento-0.1.0/` e `wyd-docs/`).
+- `gate check caminhos` reprovava `wyd-docs/.build` no `ADR-OPS-0021` quando o build ainda não tinha rodado: o diretório é gerado pelo `docs build` e está no `.gitignore` (linha 41), mas `_fora_do_repositorio` não o isentava. Corrigido em `wyd-ops/src/wyd_ops/gate/checks/caminhos.py`, com a citação incluída na fixture `CAMINHOS_IGNORADO`.
+- A memória estava vencida: `skills:arvore` dizia 30 `SKILL.md`, 14 nomes e caminhos `planejamento-1.0.0`; a medição de 2026-12-07 é 43 arquivos (18 comuns + 25 de sistema) e 19 nomes declaráveis.
+
+Aberto: `ADR-OPS-0022` aguarda o dono; captura A1 é trabalho humano com o cliente 7662; `Q-4`
+(módulos reserva) e `LSIM-08`–`LSIM-10` (economia, deslocamento, taxa efetiva de drop) seguem em
+questionário.

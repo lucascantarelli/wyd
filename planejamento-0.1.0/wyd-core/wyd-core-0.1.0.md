@@ -175,7 +175,7 @@ C4; ambas foram decididas em 2026-11-23.
 
 | Medida | Valor | Comando |
 |---|---:|---|
-| Páginas de planejamento | 16 | `find planejamento-0.1.0/wyd-core -name '*.md'` (2026-12-05) |
+| Páginas de planejamento | 33 | `find planejamento-0.1.0/wyd-core -name '*.md'` (2026-12-07) |
 | Arquivos de código | 12 | `find crates/wyd-core -type f` sem `target/` (2026-11-29): `Cargo.toml`, `Cargo.lock`, `src/lib.rs` e 10 módulos reservados |
 | Funcionalidades catalogadas | 0 | `wyd-0.1.0.md` §1.5: catálogo não existe |
 | Issues no GitHub | 5 abertas | `gh issue list --label area/wyd-core --state all`, 2026-11-29 (5 abertas, 0 fechadas) |

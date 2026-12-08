@@ -51,7 +51,7 @@ página não promete modelo de executor, número de workers nem política de poo
 |---:|---|---|---|---|
 | **34** | arquivos da série da `0.1.0` | `plano-migrations.md` §3 | 2026-11-22 | `P` |
 | **109** | tabelas criadas pela série | `plano-migrations.md` §3 | 2026-11-22 | `P` |
-| **34** | `SCHEMA_VERSION` na troca (hoje a série herdada mantém **53**) | `plano-migrations.md` §2 e §6 | 2026-11-22 | `P` |
+| **36** | `SCHEMA_VERSION` na troca (hoje a série herdada mantém **53**) | `plano-migrations.md` §2 e §6 | 2026-12-06 | `P` |
 | **2** | views de leitura cruzada | `plano-migrations.md` §3 | 2026-11-22 | `P` |
 | **5** | alvos de teste do crate | `wyd-db-0.1.0.md` §6.17 | 2026-11-22 | `P` |
 

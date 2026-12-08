@@ -38,6 +38,7 @@ estado que o ledger já é dono.
 | `ADR-SRV-0001` | wyd-server | captura S7 (peer de A1) | aceito (2026-11-25) | wyd-server | adr/ |
 | `ADR-ADM-0001` | wyd-admin | canal de controle HTTP síncrono com ack | aceito (2026-11-25) | wyd-admin | adr/ |
 | `ADR-POR-0001` | wyd-portal | leilão: BFF fecha, wyd-ops agenda/alerta | aceito (2026-11-25) | wyd-portal | adr/ |
+| `ADR-OPS-0022` | wyd-ops | mTLS no controle `admin → server`, obrigatório sem flag | aceito (2026-12-07) | wyd-ops | adr/ |
 | `ADR-DOC-0001` | wyd-docs | publicação é ato à parte | aceito (2026-11-25) | wyd-docs | adr/ |
 | `ADR-CLI-0001` | wyd-client | uso e distribuição (Q-IP-3..Q-IP-6) | aceito (2026-11-25) | wyd-client | adr/ |
 | `ADR-OPS-0001` | wyd-ops | workspace Cargo único, toolchain e versões (D-05 = A) | aceito (2026-11-25) | wyd-ops | adr/ |

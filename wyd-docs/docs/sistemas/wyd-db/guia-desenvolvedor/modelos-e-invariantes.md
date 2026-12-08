@@ -47,7 +47,7 @@ mesma de `Dsn`.
 | `MIGRATION_LOCK_KEY` | `0x5759_4404` | `src/migrate/spec.md` §5; chave estável do lock |
 | `SERVER_MAJOR` | 17 | `src/migrate/spec.md` §9; não é configurável |
 | `lock_timeout` padrão | 10 s | `src/migrate/spec.md` §5; faixa 1 s..=10 min |
-| `SCHEMA_VERSION` | 34 | `plano-migrations.md` §2; valor da troca, não da série herdada |
+| `SCHEMA_VERSION` | 36 | `plano-migrations.md` §2; valor da troca, não da série herdada |
 
 Nenhum desses números é uma decisão desta página: cada linha cita o dono. Um valor novo exige
 alteração na fonte e, quando for contrato, revisão de ADR.

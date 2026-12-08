@@ -2,7 +2,7 @@
 > Público: produto/gestão, arquitetura, `wyd-sim` e quem acompanha o fechamento
 > Dono: equipe do `wyd-sim`
 > Base: `docs/planos/plano-de-testes.md`; `lacunas.md`
-> Revisado em: 2026-11-29; números remedidos em 2026-12-04
+> Revisado em: 2026-11-29; números remedidos em 2026-12-07
 
 **Estado:** proposto (2026-11-29) — primeira escrita com número medido; o aceite é do dono.
 
@@ -32,15 +32,18 @@ Comandos executados na raiz do repositório.
 | arquivos `.rs` em `crates/wyd-sim/src` | **12** | `find crates/wyd-sim/src -name '*.rs' \| wc -l` |
 | funções públicas de domínio | **21** | `grep -rho 'pub fn ' crates/wyd-sim/src \| wc -l` |
 | alvos `[[test]]` no `Cargo.toml` | **0** | `grep -c '\[\[test\]\]' crates/wyd-sim/Cargo.toml` |
-| arquivos em `crates/wyd-sim/tests/` | **2** | `find crates/wyd-sim/tests -type f \| wc -l` |
-| blocos `#[test]`/`#[tokio::test]` em `src/` | **18** | `grep -rn '#\[test\]\|#\[tokio::test\]' crates/wyd-sim/src \| wc -l` |
+| alvos de teste `.rs` em `crates/wyd-sim/tests/` | **3** | `find crates/wyd-sim/tests -maxdepth 1 -name '*.rs' \| wc -l` |
+| fixture(s) JSON em `crates/wyd-sim/tests/fixtures/sim/` | **3** | `find crates/wyd-sim/tests/fixtures/sim -name '*.json' \| wc -l` |
+| blocos `#[test]`/`#[tokio::test]` em `src/` | **21** | `grep -rn '#\[test\]\|#\[tokio::test\]' crates/wyd-sim/src \| wc -l` |
 
 ## 3. O que a métrica não mede
 
-- **Fórmulas:** dano, acerto, drop, economia, movimento, regeneração e progressão são puras e provadas
-  pelos alvos `contrato` e `propriedade` (2 arquivos) e por 18 blocos inline (`V`, 2026-12-04).
-- **Determinismo:** a prova por vetor é parcial; `LSIM-01`–`LSIM-03` estão decididas
-  (`lacunas.md` — `planejamento-0.1.0/wyd-sim/lacunas.md`).
+- **Fórmulas:** dano, acerto e drop são puras e provadas por vetor golden no alvo `fixtures_sim`
+  (8 + 7 + 9 vetores, `V`, 2026-12-07); regeneração, progressão, aritmética e cenário são provadas
+  pelos alvos `contrato` e `propriedade` e por 21 blocos inline. Economia e movimento seguem sem
+  fórmula porque `LSIM-08`/`LSIM-09` aguardam decisão do dono (`[questionario-formulas-em-aberto.md](../questionario-formulas-em-aberto.md)`).
+- **Determinismo:** a prova por vetor cobre as três fórmulas decididas; `LSIM-01`–`LSIM-04` estão
+  fechadas e implementadas para elas (`lacunas.md` — `planejamento-0.1.0/wyd-sim/lacunas.md`).
 - **Cobertura:** medida no lote do PR #335 (2026-12-04); não há piso bloqueante próprio deste crate.
 
 ## 4. Quando atualizar

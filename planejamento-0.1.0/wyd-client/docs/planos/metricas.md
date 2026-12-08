@@ -29,7 +29,7 @@ Comandos executados na raiz do repositório.
 | páginas totais em `docs/` | **21** | `find wyd-docs/docs/sistemas/wyd-client -name '*.md' \| wc -l` |
 | páginas em `docs/planos/` | **2** | `find planejamento-0.1.0/wyd-client/docs/planos -name '*.md' \| wc -l` |
 | páginas em `docs/roadmap/` | **6** | `find planejamento-0.1.0/wyd-client/docs/roadmap -name '*.md' \| wc -l` |
-| arquivos versionados de `wyd-client/` | **1** (`tools/.gitkeep`) | `git ls-files wyd-client \| wc -l` |
+| arquivos versionados de `wyd-client/` | **6** (`tools/`: `Cargo.toml`, 3 em `src/`, 1 em `tests/` e `.gitkeep`) | `git ls-files wyd-client \| wc -l` |
 | arquivos na árvore local | **7147** | `find wyd-client/files -type f \| wc -l` |
 | crate `crates/wyd-client` | **não existe** | `test -d crates/wyd-client` |
 

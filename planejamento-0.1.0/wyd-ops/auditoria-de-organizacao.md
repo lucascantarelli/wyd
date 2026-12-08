@@ -55,7 +55,7 @@ A tabela abaixo não repete o checklist fechado em §2. Ela lista o que ainda fa
 
 | Sistema | O que já existe | O que ainda falta (não é organização) |
 |---|---|---|
-| `wyd-db` | fronteira, contratos, 18 `RF` + 14 `RNF`, 37 páginas de `src/`, 12 de `tests/`, 42 de roadmap, gate | **141** atos de `docs/` pendentes de aceite editorial; seis seeds de conteúdo bloqueados; código limitado às páginas `aceitas`. |
+| `wyd-db` | fronteira, contratos, 18 `RF` + 14 `RNF`, 37 páginas de `src/`, 12 de `tests/`, 42 de roadmap, gate | **141** atos de `docs/` pendentes de aceite editorial; seis seeds de conteúdo escritos e aplicados desde 2026-12-03; código limitado às páginas `aceitas`. |
 | `wyd-admin` | fronteira, contrato C4, 15 `RF` + 5 `RNF`, árvore de `src/`/`tests/` em `componentes.md`, plano de testes, 10 fatias com DoD, gate | Revisão do contrato pelo BFF do portal; implementação do canal de controle. |
 | `wyd-portal` | fronteira, contratos, 33 `RF` + 10 `RNF`, roadmap com fatias, gate, 9 páginas de `docs/`, árvore e plano de teste na segunda passada | BFF, agendador, alerta e schema de leilão/armaria não implementados. |
 | `wyd-protocol` | fronteira, 6 contratos de fio, 6 páginas de `docs/`, roadmap de fases, gate, `RF-PRT`/`RNF-PRT` e árvore na segunda passada | `LPRT-03` e `LPRT-06` dependem de captura A1; 5 de 131 páginas escritas. |
@@ -240,3 +240,42 @@ acusações** — todas resolvem (`LICENSE` na raiz; `Makefile` e `Dockerfile.*`
 não-ASCII citado: **0**. Nome sem extensão **fora da lista** não é extraído: medido **0 caso** hoje,
 e é o limite conhecido desta decisão — acrescentar nome novo à lista é uma linha no classificador,
 não muda documento.
+
+## 10. Nova medição de organização (2026-12-07)
+
+**Medido por execução, depois da última edição do turno.** `make layout` classifica **1434 arquivos**
+com **0 desvio**; `make gate-fast` exit 0; `cargo fmt --all -- --check` limpo; `gate check caminhos`
+confere **2515 citações** (2454 resolvidas, 49 declaradas ausentes, 12 isentas por data, 0
+reprovada); `gate check links` sobre o site montado por `make docs-build` (305 páginas) confere **306
+páginas** e **305 fontes**, exit 0.
+
+**Passe de organização seguinte (mesmo dia).** `make layout` passa a classificar **1432 arquivos**,
+ainda com **0 desvio**: saíram dois `.gitkeep` que só reservavam pasta e cuja pasta já tinha conteúdo —
+`planejamento-0.1.0/wyd-db/docs/specs/estados/` (5 páginas) e `.../fluxos/` (6 páginas). O
+`wyd-client/tools/.gitkeep` **não** saiu: o `layout` o reserva e `ORG-Q5` continua aberta na pauta para
+decidir a remoção. Citação de `git ls-files wyd-client` corrigida de 1 para **6** arquivos da CLI em
+quatro páginas do `wyd-client` (a CLI existe desde `#341`; a contagem era de 2026-11-29).
+
+**Artefatos removidos (saída de build dentro da árvore de código).** Nove `target/` de crate e o de
+`deprecated/` existiam fora do `target/` do workspace, com `llvm-cov-target/*.profraw`, `ci.log`,
+`gate-full.log`, `disk-map.txt` e capturas de tela. A regra que os proíbe é o `.gitignore`
+(`**/target/`) e `wyd-docs/docs/sistemas/wyd-ops/estrutura-de-pastas-e-modulos.md` §2.4: saída de build
+não mora na pasta de código. Também saíram `.tmp/` (vazio) e `.ruff_cache/`.
+
+**Cobertura dos links.** `planejamento-0.1.0/` **não é publicado** (decisão `LPDOC-08`), então
+`gate check links`, que varre `site/**/*.html`, não alcança página de planejamento; quem as mede é
+`gate check caminhos`. Os 20 grupos `G-01`–`G-20` do catálogo passaram a ser citados como caminho em
+crase — o formato que `caminhos` confere. Prova negativa e positiva: com 17 caminhos errados de
+propósito, `caminhos` reprovou as 17 citações do catálogo (exit 1); corrigidos, exit 0 com as 20
+resolvidas.
+
+**Defeito do verificador corrigido.** `links.run` devolvia PASS com zero páginas (site ausente),
+medindo nada. A guarda em `wyd-ops/src/wyd_ops/gate/checks/links.py` reprova com "0 páginas: site não
+montado", e o caso está em `wyd-ops/tests/gate/checks/test_links.py` (suíte Python: 26 arquivos e 319
+casos).
+
+**Aberto (decisão do dono).** `Q-4` de
+`planejamento-0.1.0/wyd-ops/docs/planos/decisoes-abertas.md` §4: 12 módulos reserva de uma linha nos
+crates (`events`, `persistence`, `observability` e `validation` no `wyd-core`; `economy`, `movement` e
+`fixtures` no `wyd-sim`; `reconnect`/`routing`, `auth`/`config` e `environment` nos demais) —
+implementar ou remover com registro.

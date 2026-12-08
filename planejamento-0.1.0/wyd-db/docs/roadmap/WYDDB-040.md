@@ -6,7 +6,9 @@
 > Base: `fases.md`; `wyd-db-0.1.0.md` §6.10; `D-7` aprovada em 2026-11-22
 > Revisado em: 2026-11-22
 
-**Estado:** proposto (2026-11-22)
+**Estado:** proposto (2026-11-22) — **registro histórico do lote `0030`–`0034`**. O head vigente da
+série é **36** (`planejamento-0.1.0/wyd-db/plano-migrations.md` §3 e §6); esta página não é
+expectativa de versão para teste nem para o gate.
 
 **Gate de verificação:** comandos do `## DoD` desta página + `make gate` na raiz; o PR só fecha com os dois verdes.
 

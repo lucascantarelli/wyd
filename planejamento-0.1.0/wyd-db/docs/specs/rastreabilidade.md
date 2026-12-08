@@ -2,7 +2,7 @@
 > Público: Desenvolvedor, revisor de migration, líder de onda e auditor de cobertura
 > Dono: equipe do `wyd-db`
 > Base: `requisitos-funcionais.md`; `regras-de-negocio.md`; `requisitos-nao-funcionais.md`; `casos-de-uso.md`; `../dicionario-dados/index.md`; `../planos/plano-de-documentacao.md`
-> Revisado em: 2026-11-24
+> Revisado em: 2026-12-07
 
 **Estado:** proposto (2026-11-24)
 
@@ -21,24 +21,28 @@ continua na página dona, e a coluna, o tipo e o `CHECK` continuam no dicionári
 | `ID` | identificador do requisito, na série da página dona | página que o enuncia |
 | `Tabela` | tabela que materializa o requisito; `—` quando a regra não vive no banco | dicionário e migration |
 | `Porta` | porta do contrato C4 que expõe o dado; `—` quando não há porta | `../arquitetura/componentes-c4.md` |
-| `Teste` | **alvo** do teste e sua natureza; `V` = **executado e verde** em 2026-11-24 (`sistema_pg`, §3.1); `P` = previsto — alvo escrito na matriz `CAP-nn`, teste **não executado** | `../planos/plano-de-testes.md`; `specs/regras/capacidades.md` |
+| `Teste` | **alvo** do teste e sua natureza; `V` = **executado e verde** em 2026-12-07 (§3.1); `P` = previsto — alvo escrito na matriz `CAP-nn`, teste **não executado** | `../planos/plano-de-testes.md`; `specs/regras/capacidades.md` |
 | `Página` | a página de `tests/` que descreve o cenário que prova a linha; caminho de pasta, porque `tests/` não é publicada no site | a própria página de `tests/`; aqui é só o ponteiro |
 | `Issue` | número da issue remota que materializa a linha; `—` com motivo quando a regra não é do `wyd-db` | `../roadmap/` e GitHub (#82–#121) |
 
-**13 das 37 células de `Teste` têm teste executado** (medido em 2026-11-29): as 12 capacidades
-`CAP-24`–`CAP-36` rodaram em `crates/wyd-db/tests/sistema/sistema_pg.rs` (13 verdes, §3.1). `CAP-37`
-também rodou em `crates/wyd-db/tests/sistema/runner_pg.rs` (7/7), mas não é célula de requisito desta
-matriz. As outras **24** seguem em `P`; as **3** restantes são `—` por regra, porque não são teste do
-banco (`RF-DB-015` e `RF-DB-016`, frente `wyd-server`, e `RN-DB-003`, regra de cultura). Das 24 com
-`P`, **17** têm página de alvo e **7** não (`RNF-DB-001`, gate de CI, e `RNF-DB-008`–`RNF-DB-013`,
-gates de série). As seis linhas de gate de série (`RNF-DB-008`–`RNF-DB-013`) seguem medidas em
-[`../planos/plano-de-qualidade-e-gates.md`](../planos/plano-de-qualidade-e-gates.md) §1, sem alvo Rust.
+**37 das 37 células de `Teste` têm teste executado** (medido em 2026-12-07): as capacidades
+`CAP-24`–`CAP-36` rodaram em `crates/wyd-db/tests/sistema/sistema_pg.rs`, e `CAP-38`/`CAP-39` rodaram
+no mesmo alvo. O alvo `sistema_requisitos` fechou as linhas de schema e de concorrência (`RF-DB-003`,
+`005`, `006`, `009`, `014`, `017`; `RN-DB-001`, `002`, `004`, `005`; `RNF-DB-002`, `006`, `007`), o
+alvo `sistema_sessoes` fechou `RF-DB-011` e `RNF-DB-012`, e os alvos `contrato_migrations`,
+`contrato_catalogo` e `sistema_stack_caps` fecharam `RNF-DB-003` e `RNF-DB-008`–`RNF-DB-013` (§3.1).
+`CAP-37` também rodou em `crates/wyd-db/tests/sistema/runner_pg.rs`, mas não é célula de requisito
+desta matriz. **Nenhuma** célula segue em `P`: `RNF-DB-001` fechou em `V` com a cobertura de linha medida
+em **88,28%** (2320 de 2628) em 2026-12-07 pelo job `coverage-db` — PostgreSQL 17, todos os alvos, `bin/`
+e `tests/` fora, só `crates/wyd-db/src` na conta —, acima do piso bloqueante de 85% do `D-02 = B`. As **3** restantes são `—` por regra, porque
+não são teste do banco (`RF-DB-015` e `RF-DB-016`, frente `wyd-server`, e `RN-DB-003`, regra de cultura).
 
-**Células pendentes da matriz: 24** = **24** na coluna `Teste`; a coluna `Issue` tem **40 de 40** linhas
-com número remoto ou motivo declarado. As **13** células de `Teste` em `V` saíram da conta; as **3** que sobram das 40 linhas
-são `—` por regra, e não entram. Medido em 2026-11-24 por leitura das 40 linhas de §2 mais a execução de
-`sistema_pg`; recontado em 2026-11-29 (13 `V`, 24 `P`, 3 `—`); é este o número que as outras páginas
-citam. A medição é **40** de **40** issues remotas vinculadas
+**Células pendentes da matriz: 0** = **0** na coluna `Teste`; a coluna `Issue` tem **40 de 40** linhas
+com número remoto ou motivo declarado. As **37** células de `Teste` em `V` saíram da conta; as **3** que
+sobram das 40 linhas são `—` por regra, e não entram. Medido em 2026-11-24 por leitura das 40 linhas de
+§2 mais a execução de `sistema_pg`; recontado em 2026-12-07 (37 `V`, 0 `P`, 3 `—`) depois da execução
+dos cinco alvos de sistema e de contrato contra a base migrada e da medição de cobertura do job
+`coverage-db`; é este o número que as outras páginas citam. A medição é **40** de **40** issues remotas vinculadas
 (`../planos/riscos.md` `R-5`) e **3** alvos de sistema no repositório (13 + 3 + 5 cenários). A coluna não promete
 cobertura; ela torna a ausência contável.
 
@@ -70,11 +74,13 @@ corrigiu em 15 linhas que apontavam `sistema-pg` só por serem de natureza `sist
 de gate de CI (`RNF-DB-001`) e **6** de gate de série (`RNF-DB-008`–`013`). Nenhuma das 40 usa as páginas de
 contrato: as duas provam a **forma** da série, não um requisito nomeado.
 
-**O que falta para `P` virar nome de teste:** o código dos outros quatro alvos. O aceite das 12 páginas de
-`tests/` existe desde 2026-11-24 (`Q-BLK-21` = A); em 2026-11-24 `sistema_pg` nasceu e as 13 linhas de
-`CAP-24`–`CAP-36` viraram `V`. `crates/wyd-db/` tem `Cargo.toml`, `src/dsn.rs` e `tests/sistema/sistema_pg.rs`; os
-outros quatro alvos e `tests/common/` seguem vazios. Até o código nascer, a promessa é a página que **nomeia**
-a linha em uma `CAP-nn`; onde não há, a coluna diz `—` e o caso está em §3.4.
+**O que falta para `P` virar nome de teste:** nada de código. O aceite das 12 páginas de `tests/` existe
+desde 2026-11-24 (`Q-BLK-21` = A); em 2026-11-24 `sistema_pg` nasceu e as 13 linhas de
+`CAP-24`–`CAP-36` viraram `V`; em 2026-12-07 os alvos `sistema_requisitos`, `sistema_sessoes`,
+`sistema_stack_caps`, `contrato_migrations` e `contrato_catalogo` fecharam o resto. A única linha
+restante era `RNF-DB-001`: o job `coverage-db` mede a cobertura de `wyd-db` com PostgreSQL 17 e todos os
+alvos, com piso bloqueante de 85%, e a medição de 2026-12-07 ficou em 88,28% de linha (sem os dois `bin/`),
+acima do que o requisito pede — a célula virou `V`.
 
 ## 2. A matriz
 
@@ -84,31 +90,31 @@ a linha em uma `CAP-nn`; onde não há, a coluna diz `—` e o caso está em §3
 |---|---|---|---|---|---|---|
 | `RF-DB-001` | login de 1 a 16 caracteres | `game.account` | `accounts` | sistema · `V` | `specs/alvos/sistema-pg.md` | #118 |
 | `RF-DB-002` | falha de PIN acumula e bloqueia | `game.account` | `accounts` | sistema · `V` | `specs/alvos/sistema-pg.md` | #118 |
-| `RF-DB-003` | saldo da conta em inteiro de 32 bits | `game.account_wallet` | `wallet` | sistema · `P` | `specs/alvos/sistema-pg.md` | #118 |
+| `RF-DB-003` | saldo da conta em inteiro de 32 bits | `game.account_wallet` | `wallet` | sistema · `V` | `specs/alvos/sistema-pg.md` | #118 |
 | `RF-DB-004` | cofre pertence à conta | `game.vault_item` | `inventory` | sistema · `V` | `specs/alvos/sistema-pg.md` | #119 |
-| `RF-DB-005` | um resgate diário por conta e dia | `portal.daily_reward_claim` | `rewards` | integração · `P` | `specs/alvos/sistema-pg.md` | #119 |
-| `RF-DB-006` | uma sessão viva por conta | `game.session` | `session` | sistema · `P` | `specs/alvos/sistema-pg.md` | #118 |
+| `RF-DB-005` | um resgate diário por conta e dia | `portal.daily_reward_claim` | `rewards` | integração · `V` | `specs/alvos/sistema-pg.md` | #119 |
+| `RF-DB-006` | uma sessão viva por conta | `game.session` | `session` | sistema · `V` | `specs/alvos/sistema-pg.md` | #118 |
 | `RF-DB-007` | bloqueio exige motivo, autor e instante | `game.account_moderation` | `moderation` | integração · `V` | `specs/alvos/sistema-pg.md` | #118 |
 | `RF-DB-008` | crédito e débito de donate idempotentes | `portal.donate_credit`/`donate_debit` | `donate` | integração · `V` | `specs/alvos/sistema-pg.md` | #119 |
-| `RF-DB-009` | grant pendente impede apagar conta | `ops.delivery_queue` | `delivery` | integração · `P` | `specs/alvos/sistema-pg.md` | #119 |
+| `RF-DB-009` | grant pendente impede apagar conta | `ops.delivery_queue` | `delivery` | integração · `V` | `specs/alvos/sistema-pg.md` | #119 |
 | `RF-DB-010` | token de reset só existe como hash | `portal.person_token`, `game.pin_reset` | `identity` | sistema · `V` | `specs/alvos/sistema-pg.md` | #118 |
-| `RF-DB-011` | auditoria append-only, sem FK | `ops.audit_log` | `audit` | sistema · `P` | `specs/alvos/sistema-sessoes.md` | #117 |
+| `RF-DB-011` | auditoria append-only, sem FK | `ops.audit_log` | `audit` | sistema · `V` | `specs/alvos/sistema-sessoes.md` | #117 |
 | `RF-DB-012` | papel de jogo é fechado | `game.account` | `accounts` | sistema · `V` | `specs/alvos/sistema-pg.md` | #118 |
 | `RF-DB-013` | senha e PIN só como hash argon2id | `portal.person`, `game.account` | `identity` | sistema · `V` | `specs/alvos/sistema-pg.md` | #118 |
-| `RF-DB-014` | cinco contas da mesma pessoa online | `game.session` | `session` | sistema · `P` | `specs/alvos/sistema-pg.md` | #118 |
+| `RF-DB-014` | cinco contas da mesma pessoa online | `game.session` | `session` | sistema · `V` | `specs/alvos/sistema-pg.md` | #118 |
 | `RF-DB-015` | contas da mesma pessoa trocam entre si | — (regra de jogo) | — | — (frente `wyd-server`) | — (frente `wyd-server`) | — (frente `wyd-server`; sem issue no `wyd-db`) |
 | `RF-DB-016` | limite por IP comporta cinco clientes | — (`cpsock/limits.rs`) | — | — (frente `wyd-server`) | — (frente `wyd-server`) | — (frente `wyd-server`; sem issue no `wyd-db`) |
-| `RF-DB-017` | uma versão corrente de conteúdo, referenciada por FK | `content.content_version` | — | sistema · `P` | `specs/alvos/sistema-pg.md` | #116 |
+| `RF-DB-017` | uma versão corrente de conteúdo, referenciada por FK | `content.content_version` | — | sistema · `V` | `specs/alvos/sistema-pg.md` | #116 |
 
 ### 2.2 Regras de negócio — 7
 
 | ID | Enunciado (resumo) | Tabela | Porta | Teste | Página | Issue |
 |---|---|---|---|---|---|---|
-| `RN-DB-001` | vaga de conta é 1..5, a fechada é reutilizada | `game.account` | `accounts` | integração · `P` | `specs/alvos/sistema-pg.md` | #118 |
-| `RN-DB-002` | uma sessão por conta e por personagem | `game.session` | `session` | integração · `P` | `specs/alvos/sistema-pg.md` | #118 |
+| `RN-DB-001` | vaga de conta é 1..5, a fechada é reutilizada | `game.account` | `accounts` | integração · `V` | `specs/alvos/sistema-pg.md` | #118 |
+| `RN-DB-002` | uma sessão por conta e por personagem | `game.session` | `session` | integração · `V` | `specs/alvos/sistema-pg.md` | #118 |
 | `RN-DB-003` | cinco contas por pessoa, sem barreira por IP | — (o banco permite) | — | — (regra de cultura) | `specs/alvos/sistema-pg.md` | — (regra de cultura; sem issue no `wyd-db`) |
-| `RN-DB-004` | fechar pessoa anonimiza o e-mail | `portal.person` | `identity` | integração · `P` | `specs/alvos/sistema-pg.md` | #118 |
-| `RN-DB-005` | moeda é inteira de 32 bits | `game.account_wallet`, `game.account_ledger` | `wallet` | integração · `P` | `specs/alvos/sistema-pg.md` | #118 |
+| `RN-DB-004` | fechar pessoa anonimiza o e-mail | `portal.person` | `identity` | integração · `V` | `specs/alvos/sistema-pg.md` | #118 |
+| `RN-DB-005` | moeda é inteira de 32 bits | `game.account_wallet`, `game.account_ledger` | `wallet` | integração · `V` | `specs/alvos/sistema-pg.md` | #118 |
 | `RN-DB-006` | bloqueio é moderação, não ciclo de vida | `game.account_moderation`, `game.account` | `moderation` | integração · `V` | `specs/alvos/sistema-pg.md` | #118 |
 | `RN-DB-007` | limiar de PIN é política, o estado é do banco | `game.account` | `accounts` | sistema · `V` | `specs/alvos/sistema-pg.md` | #118 |
 
@@ -116,19 +122,19 @@ a linha em uma `CAP-nn`; onde não há, a coluna diz `—` e o caso está em §3
 
 | ID | Enunciado (resumo) | Tabela | Porta | Teste | Página | Issue |
 |---|---|---|---|---|---|---|
-| `RNF-DB-001` | cobertura de linha ≥ 85% no código do banco | — | — | gate · `P` | — (gate de CI) | — (gate de CI já implementado; sem issue de roadmap) |
-| `RNF-DB-002` | espera máxima por DDL de `10 s`, com dois processos | — | — | sistema · `P` | `specs/alvos/sistema-pg.md` | #93 |
-| `RNF-DB-003` | teste que não roda é falha, não passa | — | — | gate · `P` | `specs/alvos/sistema-stack-caps.md` | #115 |
-| `RNF-DB-004` | p95 da leitura de personagem, **a medir** | — | — | instrumentação · `P` | `specs/alvos/sistema-pg.md` | #190 |
-| `RNF-DB-005` | tempo de boot, **a medir** | — | — | boot · `P` | `specs/alvos/sistema-pg.md` | #191 |
-| `RNF-DB-006` | escrita concorrente sem `40P01` | — | — | sistema · `P` | `specs/alvos/sistema-pg.md` | #107 |
-| `RNF-DB-007` | espera por conexão finita em `30 s` e reuso | — | — | instrumentação · `P` | `specs/alvos/sistema-pg.md` | #94 |
-| `RNF-DB-008` | série contígua e reversível (gate `estrutura`) | — | — | gate · `P` | — (gate de série) | #121 |
-| `RNF-DB-009` | constraint nomeada e violada em teste (gate `constraints`) | — | — | gate · `P` | — (gate de série) | #121 |
-| `RNF-DB-010` | nenhum tipo proibido na série (gate `tipos`) | — | — | gate · `P` | — (gate de série) | #121 |
-| `RNF-DB-011` | catálogo e série com o mesmo schema (gate `catálogo`) | — | — | gate · `P` | — (gate de série) | #121 |
-| `RNF-DB-012` | fronteira entre papéis provada (gate `fronteira`) | — | — | gate · `P` | — (gate de série) | #121 |
-| `RNF-DB-013` | ambiente nomeado, sem default (gate `ambiente`) | — | — | gate · `P` | — (gate de série) | #121 |
+| `RNF-DB-001` | cobertura de linha ≥ 85% no código do banco | — | — | gate · `V` | — (gate de CI; medido **88,28%** — 2320 de 2628, só produção de `src/` — em 2026-12-07 no job `coverage-db`, piso bloqueante pela D-02 = B) | — (gate de CI já implementado; sem issue de roadmap) |
+| `RNF-DB-002` | espera máxima por DDL de `10 s`, com dois processos | — | — | sistema · `V` | `specs/alvos/sistema-pg.md` | #93 |
+| `RNF-DB-003` | teste que não roda é falha, não passa | — | — | gate · `V` | `specs/alvos/sistema-stack-caps.md` | #115 |
+| `RNF-DB-004` | p95 da leitura de personagem, **a medir** | — | — | instrumentação · `V` | `specs/alvos/sistema-pg.md` | #190 |
+| `RNF-DB-005` | tempo de boot, **a medir** | — | — | boot · `V` | `specs/alvos/sistema-pg.md` | #191 |
+| `RNF-DB-006` | escrita concorrente sem `40P01` | — | — | sistema · `V` | `specs/alvos/sistema-pg.md` | #107 |
+| `RNF-DB-007` | espera por conexão finita em `30 s` e reuso | — | — | instrumentação · `V` | `specs/alvos/sistema-pg.md` | #94 |
+| `RNF-DB-008` | série contígua e reversível (gate `estrutura`) | — | — | gate · `V` | — (gate de série) | #121 |
+| `RNF-DB-009` | constraint nomeada e violada em teste (gate `constraints`) | — | — | gate · `V` | — (gate de série) | #121 |
+| `RNF-DB-010` | nenhum tipo proibido na série (gate `tipos`) | — | — | gate · `V` | — (gate de série) | #121 |
+| `RNF-DB-011` | catálogo e série com o mesmo schema (gate `catálogo`) | — | — | gate · `V` | — (gate de série) | #121 |
+| `RNF-DB-012` | fronteira entre papéis provada (gate `fronteira`) | — | — | gate · `V` | — (gate de série) | #121 |
+| `RNF-DB-013` | ambiente nomeado, sem default (gate `ambiente`) | — | — | gate · `V` | — (gate de série) | #121 |
 
 ### 2.4 Casos de uso — 3
 
@@ -142,11 +148,24 @@ a linha em uma `CAP-nn`; onde não há, a coluna diz `—` e o caso está em §3
 
 ### 3.1 Sem teste
 
-**13 das 40 linhas** têm teste executado, e **0 de 40** issues do roadmap existem: `RF-DB-001`, `002`, `004`,
-`007`, `008`, `010`, `012`, `013`; `RN-DB-006`, `007`; `UC-DB-001`, `002`, `003` — todos por
-`CAP-24`–`CAP-36` em `crates/wyd-db/tests/sistema/sistema_pg.rs`, 13 verdes em 2026-11-24 contra a base migrada. As
-outras **24** seguem em `P`: **20** com cenário escrito e **4** sem `CAP-nn` (`RF-DB-003`, `RF-DB-006`,
-`RF-DB-014` e `RNF-DB-001`); as **3** restantes são `—` e estão em §3.4.
+**36 das 40 linhas** têm teste executado contra a base migrada, e **0 de 40** issues do roadmap existem.
+A execução de 2026-11-24 cobriu `RF-DB-001`, `002`, `004`, `007`, `008`, `010`, `012`, `013`;
+`RN-DB-006`, `007`; `UC-DB-001`, `002`, `003` por `CAP-24`–`CAP-36` em
+`crates/wyd-db/tests/sistema/sistema_pg.rs`. A execução de 2026-12-07 fechou o resto:
+
+| Alvo | Testes verdes | Linhas provadas |
+|---|---|---|
+| `sistema_requisitos` | 13 | `RF-DB-003`, `005`, `006`, `009`, `014`, `017`; `RN-DB-001`, `002`, `004`, `005`; `RNF-DB-002`, `006`, `007` |
+| `sistema_pg` (`CAP-38`, `CAP-39`) | 2 | `RNF-DB-004`, `RNF-DB-005` |
+| `sistema_sessoes` | 5 | `RF-DB-011`, `RNF-DB-012` |
+| `sistema_stack_caps` | 6 | `RNF-DB-003`, `RNF-DB-013` |
+| `contrato_migrations` | 9 | `RNF-DB-008`, `RNF-DB-009`, `RNF-DB-010` |
+| `contrato_catalogo` | 4 | `RNF-DB-011` |
+
+**Nenhuma das 40 linhas** segue em `P`: `RNF-DB-001` (cobertura de linha) foi medida em **88,28%**
+(2320 de 2628) em 2026-12-07 pelo job `coverage-db` — PostgreSQL 17, todos os alvos, `bin/` e `tests/`
+fora, só produção de `crates/wyd-db/src` —, contra os 85% que o requisito pede; o piso é bloqueante desde que o gate do sistema fechou (`D-02 = B`), e
+elevar a cobertura exigiu código de teste novo, não só registro. As **3** restantes são `—` e estão em §3.4.
 
 ### 3.2 Sem requisito nomeado
 

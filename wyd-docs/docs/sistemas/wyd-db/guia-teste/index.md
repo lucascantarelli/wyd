@@ -6,9 +6,10 @@
 
 **Estado:** proposto (2026-11-22)
 
-O guia de teste lista os alvos do crate: quatro dos sete da tabela já estão declarados no `Cargo.toml`
-(`sistema_pg`, `reversibilidade_pg`, `runner_pg` e `contrato_migrations`), e os dois contratos de API também
-(`contrato_api_migrate` e `contrato_api_provision`); os três restantes seguem planejados. O comando
+O guia de teste lista os alvos do crate: os oito da tabela estão declarados no `Cargo.toml`
+(`sistema_pg`, `reversibilidade_pg`, `runner_pg`, `contrato_migrations`, `contrato_catalogo`,
+`sistema_sessoes`, `sistema_requisitos` e `sistema_stack_caps`), e os alvos sem página de matriz também
+(`contrato_api_migrate`, `contrato_api_provision`, `provision_pg` e `unidade`). O comando
 único da suíte é `cargo test -p wyd-db` (§3), e a coluna “Estado” de §1 diz o que já rodou, com data;
 o guia proíbe chamar de verde o que não rodou.
 
@@ -18,17 +19,23 @@ o guia proíbe chamar de verde o que não rodou.
 |---|---|---|---|
 | `contrato_catalogo` | documento de catálogo e série descrevem as mesmas tabelas | não | planejado |
 | `contrato_migrations` | forma da série: contiguidade, `down`, FK, seed, constraint e tipo | não | 9 testes em 2026-11-27: `CAP-02`–`CAP-07` verdes na série viva; `CAP-01` vermelho (seis furos) |
-| `sistema_pg` | aplicar schema e cenários `CAP-09`–`CAP-19`, `CAP-24`–`CAP-36` e `CAP-38`–`CAP-39` por `psql`, mais os casos de repositório/save por `sqlx` | sim | 27/27 em PG17 (2026-12-02): 15 de schema + 12 de `repo_casos` |
-| `runner_pg` | porta `PgAdapter`: ledger, transação por arquivo, drift e advisory lock em duas sessões | sim | executado 7/7 em PG17 (2026-11-27); fecha `CAP-37` |
+| `sistema_pg` | aplicar schema e cenários `CAP-09`–`CAP-19`, `CAP-24`–`CAP-36` e `CAP-38`–`CAP-39` por `psql`, mais os casos de repositório/save por `sqlx` e as linhas das seis seeds de conteúdo | sim | 36/36 em PG17 (2026-12-07): 15 de schema + 15 de `repo_casos` (inclui `grant_cobre_cada_regra_de_recusa`) + 6 de `seeds_pg` (contagens e `content_version = 7`) |
+| `runner_pg` | porta `PgAdapter`: ledger, transação por arquivo, drift e advisory lock em duas sessões, e a série viva do zero até a reversão para 35 e volta | sim | executado 8/8 em PG17 (2026-12-07); fecha `CAP-37` e declara a versão 36 lida do ledger |
 | `reversibilidade_pg` | ciclo SQL `up → down → up` por `psql`; não passa pelo runner | sim | 3/3 em 2026-11-25 (1 ciclo em PG17 + 2 conferências textuais) |
-| `sistema_sessoes` | privilégio por papel e leitura cruzada por view | sim | planejado |
-| `sistema_stack_caps` | matriz de capacidades `CAP-nn` | sim | planejado; a cobertura é medida por `specs/regras/capacidades.md` |
+| `sistema_sessoes` | privilégio por papel e leitura cruzada por view | sim | 5/5 em PG17 (2026-12-07): `fronteira_por_papel`, `auditoria_append_only` |
+| `sistema_requisitos` | células `P` da matriz de rastreabilidade: schema por `psql` e concorrência por `sqlx` | sim | 13/13 em PG17 (2026-12-07) |
+| `sistema_stack_caps` | matriz de capacidades `CAP-nn` | sim | 6/6 em PG17 (2026-12-02); a cobertura é medida por `specs/regras/capacidades.md` |
+| `unidade` | camadas sem SQL: versão, slug, checksum, parser de arquivo, série, DSN, configuração, erros, fonte de disco, fila de save, validação de grant e tipos de identidade | não | 34 testes em 2026-12-07 |
 
-Além destes sete alvos da matriz, o `Cargo.toml` declara mais dois alvos de contrato de API já
-implementados: `contrato_api_migrate` (1 teste) e `contrato_api_provision` (3 testes). Medido em
-2026-11-29 (`grep '\[\[test\]\]' crates/wyd-db/Cargo.toml` e `find crates/wyd-db/tests -name '*.rs'`): a
-suíte planejada tem **9 alvos — 6 com arquivo e 3 sem** (`contrato_catalogo`, `sistema_sessoes` e
-`sistema_stack_caps`); a matriz `CAP-nn` referencia 7 deles.
+Além dos nove alvos da tabela, o `Cargo.toml` declara mais três já implementados: `contrato_api_migrate`
+(1 teste), `contrato_api_provision` (3 testes) e `provision_pg` (2 testes). Medido em 2026-12-07
+(`grep '\[\[test\]\]' crates/wyd-db/Cargo.toml`): são **12 alvos, todos com arquivo**; a matriz `CAP-nn`
+referencia 7 deles.
+
+O piso de cobertura de linha (`RNF-DB-001`, **85%**) é medido pelo job `coverage-db` só sobre o código de
+produção de `crates/wyd-db/src`: os dois `bin/` e os arquivos de `tests/` ficam fora da conta. Medição de
+2026-12-07: **88,28%** (2320 de 2628). A coluna `Estado` desta tabela não mede cobertura — verde aqui é
+cenário que rodou, não percentual.
 
 O detalhe de cada alvo está em `specs/alvos/` e a matriz em `specs/regras/capacidades.md` — fora do site,
 porque `tests/` não é publicado. A página
@@ -78,7 +85,7 @@ Duas consequências que valem para quem escreve cenário:
 - `psql -f` roda em autocommit por instrução e o runner roda um arquivo por transação; cenário que
   dependa de rollback de arquivo inteiro só vale pelo runner.
 - o container da CI publica porta TCP **só em loopback** para `runner_pg` (`127.0.0.1`), porque a porta precisa de uma conexão `sqlx` real; o alvo de schema continua por `docker exec`.
-- a série real ainda não é contígua: `runner_pg` aplica uma fixture em `tests/resources/` até as seis versões ausentes fecharem.
+- a série real é contígua desde 2026-12-03: além das fixtures, `runner_pg` aplica a série de `migrations/` pelo runner num banco vazio, confere a versão 36 no ledger, a reaplicação idempotente, a reversão para 35 e a volta, e o `down` até o vazio.
 
 ## 6. O que esta página não cobre
 

@@ -1,4 +1,4 @@
-# ADR-OPS-0022 — mTLS no transporte do controle `admin → server` (proposta)
+# ADR-OPS-0022 — mTLS no transporte do controle `admin → server`
 
 > Pergunta: "o elo interno `wyd-admin` → `wyd-server` sobe sobre mTLS, e como isso se verifica?"
 > Público: Arquitetura, `wyd-ops`, `wyd-admin` e `wyd-server`
@@ -6,9 +6,9 @@
 > Base: `ADR-OPS-0019`; `ADR-ADM-0001`; `LAC-ADM-04`; `wyd-docs/docs/sistemas/wyd-admin/arquitetura/contrato-c4.md` §4.4/§4.5; `wyd-docs/docs/sistemas/wyd-admin/arquitetura/autenticacao-e-controle.md` §3; `ADR-OPS-0011`
 > Revisado em: 2026-12-07
 
-**Estado:** proposto (2026-12-07) — **não aceito**. Nenhuma linha desta proposta está em vigor e nenhum código foi escrito.
-**Implementação:** [#443](https://github.com/lucascantarelli/wyd/issues/443) — issue de rastreamento aberta com a proposta; a execução só começa com o "sim" do dono (`AGENTS.md` §5.3).
-**Fatia:** `planejamento-0.1.0/wyd-ops/docs/planos/fatia-002-mtls-admin-server.md` (proposta; fora do caminho wire-first `#416`).
+**Estado:** aceito (2026-12-07) — decisão do dono, com uma divergência da recomendação: o mTLS é obrigatório desde a primeira entrega, **sem** a flag `WYD_SERVER_CONTROL_TLS=off` (pergunta 5). Nenhum código foi escrito ainda; a execução é a fatia `FATIA-002`.
+**Implementação:** [#443](https://github.com/lucascantarelli/wyd/issues/443) — issue de execução da fatia; o aceite de 2026-12-07 está registrado nela.
+**Fatia:** `planejamento-0.1.0/wyd-ops/docs/planos/fatia-002-mtls-admin-server.md` (aceita; fora do caminho wire-first `#416`).
 
 ## Contexto
 
@@ -58,10 +58,10 @@ Estado das promessas:
 - O controle usa `std::net::TcpListener` no mesmo listener das sondas (`/health`, `/ready`), o que
   torna sondas e controle inseparáveis hoje.
 
-## Decisão proposta (não decidida)
+## Decisão (aceita em 2026-12-07)
 
-Quando aprovada, o elo `wyd-admin` → `wyd-server` passa a exigir **mTLS no transporte**, sem mudar o
-contrato HTTP/JSON:
+O elo `wyd-admin` → `wyd-server` passa a exigir **mTLS no transporte desde a primeira entrega** — sem
+flag de desligamento —, sem mudar o contrato HTTP/JSON:
 
 1. O `wyd-server` sobe o controle em listener TLS 1.3 com **verificação obrigatória de certificado de
    cliente**; sem certificado válido não há HTTP, logo não há `401` — o handshake falha antes.
@@ -76,8 +76,10 @@ contrato HTTP/JSON:
 6. Fora de escopo: o fio do jogo (o cliente original CPSock não fala TLS), o elo portal→admin
    (`LAC-ADM-04` segue valendo) e o TLS do PostgreSQL.
 
-Enquanto o dono não aprovar, esta seção é **proposta**: nenhum item pode ser executado, e a issue de
-implementação existe para rastrear a proposta e o aceite, não para autorizar o trabalho.
+O dono aprovou esta seção em 2026-12-07 com uma divergência explícita da recomendação: a pergunta 5
+ficou em (a), mTLS já, e **não** na flag de desligamento. A issue #443 cita este ADR e conduz a
+`FATIA-002`; o material de CA e os testes de handshake são pré-requisito da primeira entrega, não de
+um passo posterior.
 
 ## Consequências
 
@@ -90,18 +92,18 @@ implementação existe para rastrear a proposta e o aceite, não para autorizar 
   CI, segredos); `wyd-portal`, `wyd-db`, `wyd-protocol`, `wyd-net`, `wyd-bots` e launcher não mudam.
   Detalhe por sistema e custo medido na fatia, §4 e §5.
 
-## Perguntas abertas (decisão do dono)
+## Decisões do dono (2026-12-07)
 
-Nenhuma destas está decidida. A coluna "Recomendação proposta" é do agente e **não** substitui o "sim"
-do dono (`AGENTS.md` §5.8).
+Todas decididas na aprovação. A coluna "Decisão" é o que vale; o dono recusou a recomendação apenas
+na pergunta 5.
 
-| # | Pergunta | Alternativas | Recomendação proposta (não aprovada) |
+| # | Pergunta | Alternativas | Decisão |
 |---|---|---|---|
 | 1 | Escopo do mTLS | (a) só `admin → server`; (b) também `portal → admin`, reabrindo `LAC-ADM-04` | (a) — o portal é um chamador só, e o `LAC-ADM-04` já recusou PKI para ele |
 | 2 | Sondas | (a) porta separada em HTTP; (b) TLS também nas sondas; (c) mesmo listener, TLS opcional | (a) — healthcheck de container não deve carregar certificado |
 | 3 | Rotação | (a) restart (material no start); (b) hot reload por SIGHUP; (c) recarga por conexão | (a) — menor superfície; rotação a quente só com necessidade medida |
 | 4 | CA | (a) script de CA interna (dev/CI, self-signed); (b) `step-ca`/CFSSL (dependência nova) | (a) — sem serviço novo; a CA é material de operação, não código |
-| 5 | Obrigatoriedade | (a) mTLS já; (b) atrás de flag `WYD_SERVER_CONTROL_TLS=off` até o primeiro deploy não-loopback | (b) — hoje o compose escuta só em `127.0.0.x`; o gate de entrada é o primeiro deploy fora de loopback |
+| 5 | Obrigatoriedade | (a) mTLS já; (b) atrás de flag `WYD_SERVER_CONTROL_TLS=off` até o primeiro deploy não-loopback | **(a)** — divergência do dono em 2026-12-07: a flag de desligamento **não** existe; o controle só sobe com TLS e a CA entra junto com a primeira entrega |
 | 6 | Dono da ADR | (a) `wyd-ops` com aprovação de `wyd-admin`/`wyd-server`; (b) `wyd-server` como dono | (a) — é transporte e operação; o contrato é do `wyd-admin` |
 
 ## Alternativas consideradas
@@ -114,9 +116,9 @@ do dono (`AGENTS.md` §5.8).
 | mTLS também no fio do jogo | o cliente original 7662 não fala TLS; quebraria o loop jogável |
 | Service mesh (sidecar) | dependência de infraestrutura sem medição; o stage 0 é local |
 
-## Como verificar (quando a proposta for aceita)
+## Como verificar (aceite de 2026-12-07)
 
-A linha de base é a medição de 2026-12-07 desta página. O aceite exige, no mínimo:
+A linha de base é a medição de 2026-12-07 desta página. A entrega da `FATIA-002` exige, no mínimo:
 
 ```bash
 # 1. o listener do controle passa a ter TLS (antes: 0)

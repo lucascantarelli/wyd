@@ -69,7 +69,7 @@ Medido em 2026-12-04, neste diretório:
 
 | Medida | Valor | Fonte |
 |---|---:|---|
-| Páginas de planejamento escritas | 23 | `find planejamento-0.1.0/wyd-portal -name '*.md'` (2026-12-04) |
+| Páginas de planejamento escritas | 24 | `find planejamento-0.1.0/wyd-portal -name '*.md'` (2026-12-07) |
 | Páginas em `docs/` (planejamento + publicadas) | 27 | 19 em `planejamento-0.1.0/wyd-portal/docs` + 8 em `wyd-docs/docs/sistemas/wyd-portal` (2026-12-04) |
 | Páginas publicadas do sistema | 8 | `find wyd-docs/docs/sistemas/wyd-portal -name '*.md'` (2026-12-04) |
 | Requisitos funcionais | 33 | `docs/specs/requisitos.md` (18 de 2026-11-20 + 15 de armaria e mercado) |

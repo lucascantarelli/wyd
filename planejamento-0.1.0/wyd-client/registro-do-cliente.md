@@ -28,7 +28,7 @@ contagem ou build. **Não** é captura de protocolo: não há um byte de tráfeg
 |---|---|
 | Sistema | Windows, estação de desenvolvimento do dono |
 | Raiz local | `wyd-client/files/` (ignorada pelo git) |
-| Versionado no git | 0 arquivo — `git ls-files wyd-client` devolve só `wyd-client/tools/.gitkeep` |
+| Versionado no git | 6 arquivos, todos da CLI em `wyd-client/tools/` (`Cargo.toml`, 3 em `src/`, 1 em `tests/` e `.gitkeep`); nenhum arquivo do cliente (`V`, 2026-12-07) |
 | Data da medição | 2026-11-22 |
 
 ## 3. Totais

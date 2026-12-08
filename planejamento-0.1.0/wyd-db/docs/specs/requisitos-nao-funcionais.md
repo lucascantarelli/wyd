@@ -24,12 +24,40 @@ p95 ou tempo de boot com teto traz a medição para aprovação — não fixa o 
 |---|---|
 | Métrica | percentual de cobertura por sistema, medida no gate |
 | Limiar | **≥ 85 %** por sistema |
-| Como medir | gate do sistema (comando ainda não existe: o crate tem `Cargo.toml` e o alvo `sistema_pg`, mas nenhuma medição de cobertura de linha) |
+| Como medir | job `coverage-db` do `ci.yml`: PostgreSQL 17, todos os alvos de `wyd-db` no estado de banco que cada um exige e `cargo llvm-cov report --fail-under-lines 85` sobre o código de produção de `crates/wyd-db/src` — `bin/` e `tests/` fora (2026-12-07) |
 | Reprova | cobertura abaixo de 85 %, ou cobertura de linha apresentada como prova de capacidade |
 | Fonte | `AGENTS.md` §8 |
 
 Cobertura de linha **não** substitui capacidade provada (`AGENTS.md` §8): o limiar é piso, não critério de
-pronto. Estado do número: `V` (regra vigente); estado da medição: `P`.
+pronto. Estado do número: `V` (regra vigente); estado da medição: `V`. Medição de **2026-12-07** com o
+comando do job, executado do zero na configuração final (com a série de 36 e as seis seeds provadas
+por consulta): **88,28%** de linha (**2320 de 2628**) sem os
+dois `bin/` e **80,20%** (2353 de 2934) contando-os; os dois `bin/` são composition root, provados por
+processo, como nos jobs de `wyd-bots`/`wyd-server`. O piso de 85% é atingido com **86 linhas** de folga, e a
+célula virou `V` em `rastreabilidade.md`: é o `D-02 = B` cumprido — o gate do sistema fechou e a cobertura
+que ele exige passou a ser medida e publicada, não reescrita.
+
+**Recorte medido, não declarado:** `cargo llvm-cov` descarta `--ignore-filename-regex` quando acompanhado
+de `--no-report` (só emite aviso), então o filtro vive no passo de relatório do job, que é quem aplica o
+`--fail-under-lines 85`; a regex é `(^|/)(bin|tests)/`. Sem isso o número publicado seria o do crate
+inteiro (80,20%) e o piso reprovaria composition root que não é provado por teste de unidade.
+
+**Decomposição do número (2026-12-07, job `coverage-db` executado do zero: clusters recriados, perfil
+limpo, nenhum relatório reaproveitado):** as **2628** linhas contadas são todas de `crates/wyd-db/src`;
+**nenhum** arquivo de `tests/` entra no relatório — o LCOV que o próprio job publica tem **0** registros
+de teste e **2253 de 2533** linhas de produção cobertas (**88,95%** pela contagem do LCOV; **88,28%** pela
+coluna `Lines` do resumo, que deduplica instanciação de código genérico). Os dois `bin/` somam **306**
+linhas e **273** perdidas fora da conta: o resumo cru mede **2934/581** e o filtrado **2628/308**, e a
+diferença é exatamente `bin/`. Não há linha de teste engordando o percentual — `seeds_pg` e o caso da
+série viva em `runner_pg` entram por `tests/`, fora do recorte, e exercitam produção que já estava nele.
+
+**`src/identidade.rs` — mecanismo certo para um arquivo fora do recorte:** os tipos `GameLogin`,
+`GamePassword` e `NumericPin` tinham só `#[cfg(test)]` inline, que o recorte de integração não compila,
+então o arquivo aparecia com 0%. A cobertura passou a vir de `crates/wyd-db/tests/unidade/identidade.rs`,
+que prova os mesmos contratos pelo API pública no alvo `unidade` (34 testes no total); nenhuma linha de
+produção saiu do relatório e nenhum teste foi suprimido. As 63 linhas desse arquivo entraram no
+denominador como produção real, junto com código que o alvo novo passou a instanciar (`transfer/save.rs`,
+`repo/grants.rs`).
 
 ## 2. `RNF-DB-002` — espera máxima por DDL
 

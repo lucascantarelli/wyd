@@ -13,7 +13,7 @@
 
 **Estado:** proposto (2026-11-22). Abertura inicial: fronteira, contratos e a frente de captura
 nomeada. **Não há crate do cliente** (`crates/wyd-client` não existe): o que existe de cliente é a árvore
-local `wyd-client/files/`, ignorada pelo git, e `wyd-client/tools/.gitkeep`; os **7 `RF-CLI` + 5
+local `wyd-client/files/`, ignorada pelo git, e a CLI versionada em `wyd-client/tools/` (`Cargo.toml`, `src/` e `tests/`); os **7 `RF-CLI` + 5
 `RNF-CLI`** e o roadmap com DoD existem desde 2026-11-25 (`V`, 2026-11-29). `LCLI-06` e `LCLI-07`
 **fecharam em 2026-12-03**: a política de `grade`, `unique` e nome vencedor está no legado e aplicada
 ao seed `0017`; o resíduo (`unique` 145…148 e blocos de `extra`) fica opaco e não é semeado. A política
@@ -70,7 +70,7 @@ O que ele **não** é: fonte de verdade. O `deprecated/` e a árvore local do cl
 | Arquivos do cliente na máquina | 7.147 | `find wyd-client/files -type f` |
 | Tamanho da árvore local | 567 MB | `du -sh wyd-client/files` |
 | Pacote compactado | 192.652.447 bytes | `ls -l wyd-client/files/client.zip` |
-| Arquivos versionados no git | 1 | `git ls-files wyd-client` (só `tools/.gitkeep`, 2026-11-29) |
+| Arquivos versionados no git | 6 | `git ls-files wyd-client` (CLI em `tools/`, 2026-12-07) |
 | Capturas registradas | 0 | nenhuma ficha de origem existe |
 | Páginas de planejamento | 29 | `find planejamento-0.1.0/wyd-client -name '*.md'` (2026-12-04, após `pacote-de-decisao-captura-a1.md`, `configuracao-do-cliente.md`, `programa-de-captura.md` e `guias-de-captura.md`: 3 na raiz — dashboard, `lacunas.md`, `registro-do-cliente.md` —, 13 em `specs/`, 6 em `roadmap/`, 5 em `planos/` e 2 em `docs/`) |
 
