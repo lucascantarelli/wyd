@@ -19,13 +19,28 @@ WYD_OPS := $(UV) run --project wyd-ops wyd-ops
 
 # O modelo de ambiente é um só (`.env.example` da raiz); o Next.js só lê `.env*` dentro
 # de `wyd-portal/`, então este alvo deriva o `.env.local` do portal a partir do `.env`.
+# Nada é sobrescrito por acidente: se o `.env.local` já existe, o alvo recusa; com
+# `make env FORCE=1` o arquivo anterior vira `.env.local.bak-<data>` antes da escrita.
 # Nenhum valor é impresso: segredo não aparece em log.
 env:
 	@test -f .env || { echo "falta .env: cp .env.example .env"; exit 1; }
-	@for nome in DATABASE_URL SESSION_SECRET TERMS_VERSION MFA_KEY MARKET_JOB_TOKEN WYD_ADMIN_URL WYD_ADMIN_TOKEN WYD_OPS_METRICS_URL; do \
+	@if [ -e wyd-portal/.env.local ] && [ "$(FORCE)" != "1" ]; then \
+	  echo "wyd-portal/.env.local já existe: nada foi escrito."; \
+	  echo "  compare o atual com o modelo e, se quiser regerar, rode 'make env FORCE=1'"; \
+	  echo "  (o arquivo atual vira wyd-portal/.env.local.bak-<data>)."; \
+	  exit 1; \
+	fi
+	@tmp=wyd-portal/.env.local.novo; \
+	for nome in DATABASE_URL SESSION_SECRET TERMS_VERSION MFA_KEY MARKET_JOB_TOKEN WYD_ADMIN_URL WYD_ADMIN_TOKEN WYD_OPS_METRICS_URL; do \
 	  valor=$$(grep -E "^$$nome=" .env | head -1 | cut -d= -f2-); \
 	  if [ -n "$$valor" ]; then printf '%s=%s\n' "$$nome" "$$valor"; fi; \
-	done > wyd-portal/.env.local; test -s wyd-portal/.env.local
+	done > "$$tmp"; \
+	test -s "$$tmp" || { echo "falta valor no .env para as chaves do portal: nada foi escrito"; rm -f "$$tmp"; exit 1; }; \
+	if [ -e wyd-portal/.env.local ]; then \
+	  destino=wyd-portal/.env.local.bak-$$(date +%Y%m%d-%H%M%S); \
+	  cp -p wyd-portal/.env.local "$$destino" && echo "backup: $$destino"; \
+	fi; \
+	mv "$$tmp" wyd-portal/.env.local
 	@echo "wyd-portal/.env.local gerado a partir do .env ($(shell grep -cE '^[A-Za-z0-9_]+=' .env) variável(is) no modelo local)"
 
 gate:
