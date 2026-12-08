@@ -20,6 +20,8 @@ import hashlib
 from dataclasses import dataclass
 from pathlib import Path
 
+from rich.markup import escape
+
 from ..console import erros, saida
 from .checks import testes
 from .workspace import Workspace
@@ -167,7 +169,7 @@ def executar(root: Path) -> int:
     if not em_repouso.ok:
         erros.print("[falha]❌  a árvore não passa antes da prova; conserte o gate primeiro[/]")
         for problema in em_repouso.problems:
-            erros.print(f"   - {problema}")
+            erros.print(f"   - {escape(problema)}")
         return max(len(em_repouso.problems), 1)
 
     medida = testes.medir(Workspace(raiz))
@@ -182,11 +184,11 @@ def executar(root: Path) -> int:
         problemas = _conferir(raiz, caso)
         falhas += problemas
         marca = "❌" if problemas else "✅"
-        saida.print(f"   {marca} {caso.rotulo} — cita {caso.citado}, medido {caso.medido}")
+        saida.print(f"   {marca} {escape(caso.rotulo)} — cita {caso.citado}, medido {caso.medido}")
     novas = _caso_novo(raiz, medida)
     falhas += novas
     saida.print(f"   {'❌' if novas else '✅'} caso novo em `tests/{TEMPORARIO}`")
 
     for problema in falhas:
-        erros.print(f"   [falha]- {problema}[/]")
+        erros.print(f"   [falha]- {escape(problema)}[/]")
     return len(falhas)
