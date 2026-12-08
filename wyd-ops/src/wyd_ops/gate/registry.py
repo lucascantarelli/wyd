@@ -36,6 +36,7 @@ class Domain:
 
 DOMINIOS: dict[str, Domain] = {
     "layout": Domain("layout", "Layout da árvore"),
+    "ambiente": Domain("ambiente", "Variáveis de ambiente"),
     "alvos": Domain("alvos", "Alvos do wyd-db"),
     "antiskip": Domain("antiskip", "Anti-skip do aceite"),
     "skills": Domain("skills", "Skills e integrações"),
@@ -57,6 +58,7 @@ DOMINIOS: dict[str, Domain] = {
 
 ORDEM: tuple[str, ...] = (
     "layout",
+    "ambiente",
     "alvos",
     "antiskip",
     "skills",

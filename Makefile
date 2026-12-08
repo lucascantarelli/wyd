@@ -15,7 +15,18 @@ UV ?= uv
 # para Makefile, CI e pre-commit.
 WYD_OPS := $(UV) run --project wyd-ops wyd-ops
 
-.PHONY: gate gate-fast gate-check layout test-gate prova-testes build fmt lint test docs docs-build docs-up docs-down db-up db-down db-test e2e-fronteira stack-up stack-down rollback
+.PHONY: env gate gate-fast gate-check layout test-gate prova-testes build fmt lint test docs docs-build docs-up docs-down db-up db-down db-test e2e-fronteira stack-up stack-down rollback
+
+# O modelo de ambiente é um só (`.env.example` da raiz); o Next.js só lê `.env*` dentro
+# de `wyd-portal/`, então este alvo deriva o `.env.local` do portal a partir do `.env`.
+# Nenhum valor é impresso: segredo não aparece em log.
+env:
+	@test -f .env || { echo "falta .env: cp .env.example .env"; exit 1; }
+	@for nome in DATABASE_URL SESSION_SECRET TERMS_VERSION MFA_KEY MARKET_JOB_TOKEN WYD_ADMIN_URL WYD_ADMIN_TOKEN WYD_OPS_METRICS_URL; do \
+	  valor=$$(grep -E "^$$nome=" .env | head -1 | cut -d= -f2-); \
+	  if [ -n "$$valor" ]; then printf '%s=%s\n' "$$nome" "$$valor"; fi; \
+	done > wyd-portal/.env.local; test -s wyd-portal/.env.local
+	@echo "wyd-portal/.env.local gerado a partir do .env ($(shell grep -cE '^[A-Za-z0-9_]+=' .env) variável(is) no modelo local)"
 
 gate:
 	docker compose --profile gate run --rm gate
