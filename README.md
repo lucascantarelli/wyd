@@ -99,7 +99,9 @@ O modelo versionado é o [`.env.example`](.env.example) da raiz; o `.env` real (
 sai dele com `cp .env.example .env`. Nenhum binário Rust carrega `.env`: fora do container as
 variáveis vêm do shell, dentro dele do Compose/Dockerfile. O Next.js só lê `.env*` dentro de
 `wyd-portal/`, então `make env` gera `wyd-portal/.env.local` a partir do `.env` da raiz — a fonte
-continua sendo uma só.
+continua sendo uma só. O alvo não sobrescreve o que existe: se o `.env.local` já estiver lá ele
+recusa e não escreve nada; `make env FORCE=1` copia o atual para
+`wyd-portal/.env.local.bak-<data>` antes de gravar o novo.
 
 | Grupo | Variável | Quem lê | Padrão / modelo | Quando é obrigatória |
 |---|---|---|---|---|
