@@ -6,7 +6,7 @@
 > Base: `fases.md`; `wyd-db-0.1.0.md` §6.10; `D-7` aprovada em 2026-11-22
 > Revisado em: 2026-11-22
 
-**Estado:** aceito (2026-12-02) — implementado em `crates/wyd-db/src/transfer/save.rs`; prova em
+**Estado:** aceito (2026-12-02) — implementado em `crates/wyd-db/src/transfer/save/`; prova em
 `crates/wyd-db/tests/sistema/repo_casos.rs`.
 
 **Gate de verificação:** comandos do `## DoD` desta página + `make gate` na raiz; o PR só fecha com os dois verdes.

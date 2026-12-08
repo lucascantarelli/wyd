@@ -75,7 +75,7 @@ O crate toca o PostgreSQL por dois clientes, e isso é decisão, não duplicaç�
 | Cliente | Onde vive | O que prova | O que não prova |
 |---|---|---|---|
 | `psql` por `docker exec` | harness dos alvos com banco (`crates/wyd-db/tests/comum/mod.rs`) | o contrato do **schema**: constraint, índice, privilégio, view e o ciclo `up → down → up` | a porta do runner ou do repositório |
-| `sqlx` | `migrate/adapter/pg.rs`, `provision/adapter/pg.rs`, `repo/pg.rs` e `transfer/save.rs` (`../guia-desenvolvedor/mapa-do-crate.md` §2) | a **porta**: `Ledger`, `MigrationExecutor`, `AdvisoryLock`, leitura C4, save em lote, fila e grants | nada de schema que não passe pelo runner |
+| `sqlx` | `migrate/adapter/pg.rs`, `provision/adapter/pg.rs`, `repo/pg.rs` e `transfer/save/` (`../guia-desenvolvedor/mapa-do-crate.md` §2) | a **porta**: `Ledger`, `MigrationExecutor`, `AdvisoryLock`, leitura C4, save em lote, fila e grants | nada de schema que não passe pelo runner |
 
 O alvo `sistema_pg` concentra os dois clientes: os cenários `CAP-*` falam `psql` e os casos de
 `tests/sistema/repo_casos.rs` falam `sqlx` (a porta), com `WYD_DB_TEST_DSN` ou `WYD_DB_TEST_URL`.

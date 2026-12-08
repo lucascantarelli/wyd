@@ -56,7 +56,7 @@ série viva em `runner_pg` entram por `tests/`, fora do recorte, e exercitam pro
 então o arquivo aparecia com 0%. A cobertura passou a vir de `crates/wyd-db/tests/unidade/identidade.rs`,
 que prova os mesmos contratos pelo API pública no alvo `unidade` (34 testes no total); nenhuma linha de
 produção saiu do relatório e nenhum teste foi suprimido. As 63 linhas desse arquivo entraram no
-denominador como produção real, junto com código que o alvo novo passou a instanciar (`transfer/save.rs`,
+denominador como produção real, junto com código que o alvo novo passou a instanciar (`transfer/save/`,
 `repo/grants.rs`).
 
 ## 2. `RNF-DB-002` — espera máxima por DDL

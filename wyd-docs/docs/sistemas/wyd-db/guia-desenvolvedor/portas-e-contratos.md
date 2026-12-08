@@ -54,7 +54,7 @@ texto. Um único adapter implementa as duas portas com o mesmo pool.
 
 - **Portas de `repo/`:** a exceção é C4, que tem contrato em §5 e em `wyd-core-0.1.0.md` §3.2;
   pessoa, conta, item e economia continuam sem trait, assinatura ou erro.
-- **Porta de transferência/save:** `transfer/save.rs` é página planejada; não há contrato de lote.
+- **Porta de transferência/save:** `transfer/save/` é página planejada; não há contrato de lote.
 - **Porta de configuração:** `repo/config.rs` não tem contrato de leitura/escrita.
 - **Erros de porta:** `SourceError`, `LedgerError`, `SqlError`, `LockError`, `CatalogError` e
   `ScriptError` são tipos do módulo; a página de erro de cada módulo é a dona da variante e do código.

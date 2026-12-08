@@ -5,7 +5,7 @@
 > Revisado em: 2026-12-02
 
 **Estado:** aceito (2026-12-02) — versão otimista e posição decididas em 2026-12-02 (opção A) e
-implementadas em `crates/wyd-db/src/repo/characters.rs`, `crates/wyd-db/src/transfer/save.rs` e na
+implementadas em `crates/wyd-db/src/repo/characters.rs`, `crates/wyd-db/src/transfer/save/` e na
 migration `0035_game_character_save.sql`.
 
 Carga e save são operações de **C4**, não de SQL solto: o core lê por `load_session` e
@@ -84,11 +84,11 @@ operação de escrita separada; a leitura do personagem não altera `game.sessio
 4. A primeira fatia usa uma operação de escrita por comando, mas a UoW aceita mais de uma quando a
    atomicidade é necessária. O `wyd-db` é dono da transação; o core é dono da ordem e do conteúdo.
 5. O adapter de leitura está implementado em `repo/characters.rs` e `repo/sessions.rs`; o SQL fica
-   concentrado em `repo/pg.rs` (`WYDDB-016`). O save é `transfer/save.rs` (`WYDDB-017`).
+   concentrado em `repo/pg.rs` (`WYDDB-016`). O save é `transfer/save/` (`WYDDB-017`).
 
 ## 4. Save em lote — planejado, não fechado
 
-`WYDDB-017` planeja `transfer/save.rs` com **uma transação por lote**, **versão otimista** e erro que
+`WYDDB-017` planeja `transfer/save/` com **uma transação por lote**, **versão otimista** e erro que
 nomeia o personagem sem expor PII. O DoD planejado inclui provar que um lote grava todos os campos ou
 nenhum, que duas versões concorrentes não se sobrescrevem em silêncio e que o shutdown chama o flush.
 
@@ -100,8 +100,8 @@ O que a fonte **não** decide:
 | timeout | fora de escopo | o chamador passa o valor já configurado; o crate não fixa limiar |
 | política de retry | fora de escopo | não há retry automático decidido |
 | representação da versão otimista | **decidida em 2026-12-02** | coluna `version BIGINT` com CAS `WHERE version = $esperada`; `updated_at` continua carimbo de trigger |
-| transação do save | decidida | uma transação por lote em `transfer/save.rs`, provada em `repo_pg` |
-| flush no shutdown | decidido | `transfer/save.rs` para de aceitar, drena e só então fecha; provado em `repo_pg` |
+| transação do save | decidida | uma transação por lote em `transfer/save/`, provada em `repo_pg` |
+| flush no shutdown | decidido | `transfer/save/` para de aceitar, drena e só então fecha; provado em `repo_pg` |
 
 `updated_at` **não** é versão: duas escritas no mesmo microssegundo não conflitariam. A decisão de
 2026-12-02 acrescentou a coluna em `0035` (`migrations/0035_game_character_save.md` §2), com o
@@ -158,7 +158,7 @@ fronteira hot/cold fica em `../../arquitetura/fronteira-hot-cold.md`.
 | constraint de escrita | C4/adapter | `InvariantViolation`; nada é gravado |
 | conexão, timeout ou conflito antes do commit | C4 | `Unavailable` com `retryable`; não há retry automático |
 | commit aplicado sem resposta | C4 | `CommitUncertain`; nova leitura obrigatória, nunca reenvio cego |
-| duas versões concorrentes no save | `transfer/save.rs` | a segunda recebe `VersionConflict { expected, actual }` e o banco mantém a primeira (`repo_pg`) |
+| duas versões concorrentes no save | `transfer/save/` | a segunda recebe `VersionConflict { expected, actual }` e o banco mantém a primeira (`repo_pg`) |
 | lote grande demais | `WYDDB-017` | risco declarado; não há tamanho medido |
 | shutdown com lote em memória | `WYDDB-017` | DoD exige flush; implementação não existe |
 
