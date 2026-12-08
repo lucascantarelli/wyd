@@ -125,10 +125,53 @@ fn contexto_canal(pedido: &PedidoCanal) -> ContextoIdempotencia {
     )
 }
 
+/// Linha de `game.server_channel` antes da atualização.
+struct CanalAntes {
+    /// `enabled` atual.
+    enabled: bool,
+    /// Capacidade atual.
+    max_players: i32,
+    /// Manutenção atual.
+    maintenance: bool,
+    /// Papel atual.
+    role: String,
+}
+
+/// Linha de `game.server_channel` depois da atualização.
+struct CanalDepois {
+    /// Host anunciado.
+    host: String,
+    /// URL de status.
+    status_url: String,
+    /// `enabled` gravado.
+    enabled: bool,
+    /// Capacidade gravada.
+    max_players: i32,
+    /// Manutenção gravada.
+    maintenance: bool,
+    /// Papel gravado.
+    role: String,
+    /// Nota da instalação.
+    note: String,
+    /// Instante da atualização, em ISO-8601 UTC.
+    updated_at: String,
+}
+
 async fn persistir_canal(
     tx: &mut Transaction<'_, Postgres>,
     pedido: &PedidoCanal,
 ) -> Result<RespostaCanal, ErroCanal> {
+    let antes = ler_canal_antes(tx, pedido).await?;
+    let depois = atualizar_canal(tx, pedido).await?;
+    let audit_id = auditar_canal(tx, pedido, &antes, &depois).await?;
+    Ok(montar_resposta(pedido, depois, audit_id))
+}
+
+/// Trava a linha do canal e devolve o estado anterior auditável.
+async fn ler_canal_antes(
+    tx: &mut Transaction<'_, Postgres>,
+    pedido: &PedidoCanal,
+) -> Result<CanalAntes, ErroCanal> {
     let antes = sqlx::query_as::<_, (bool, Option<i32>, Option<bool>, Option<String>)>(
         r#"
         SELECT enabled, max_players, maintenance, role
@@ -144,12 +187,20 @@ async fn persistir_canal(
     .map_err(|erro| erro_sql_canal(&erro))?
     .ok_or(ErroCanal::CanalNaoEncontrado)?;
 
-    let (enabled_antes, max_antes, maint_antes, role_antes) = antes;
-    let max_antes = max_antes.ok_or(ErroCanal::RegraViolacao)?;
-    let maint_antes = maint_antes.ok_or(ErroCanal::RegraViolacao)?;
-    let role_antes = role_antes.ok_or(ErroCanal::RegraViolacao)?;
-    let max_novo = pedido.corpo.max_players as i32;
+    let (enabled, max_players, maintenance, role) = antes;
+    Ok(CanalAntes {
+        enabled,
+        max_players: max_players.ok_or(ErroCanal::RegraViolacao)?,
+        maintenance: maintenance.ok_or(ErroCanal::RegraViolacao)?,
+        role: role.ok_or(ErroCanal::RegraViolacao)?,
+    })
+}
 
+/// Aplica capacidade, manutenção, papel e `enabled`, devolvendo a linha gravada.
+async fn atualizar_canal(
+    tx: &mut Transaction<'_, Postgres>,
+    pedido: &PedidoCanal,
+) -> Result<CanalDepois, ErroCanal> {
     let depois = sqlx::query_as::<
         _,
         (
@@ -177,7 +228,7 @@ async fn persistir_canal(
     )
     .bind(pedido.group_id)
     .bind(pedido.channel)
-    .bind(max_novo)
+    .bind(pedido.corpo.max_players as i32)
     .bind(pedido.corpo.maintenance)
     .bind(&pedido.corpo.role)
     .bind(pedido.corpo.enabled)
@@ -186,30 +237,45 @@ async fn persistir_canal(
     .map_err(|erro| erro_sql_canal(&erro))?
     .ok_or(ErroCanal::CanalNaoEncontrado)?;
 
-    let (host, status_url, enabled, max_depois, maint_depois, role_depois, note, updated_at) =
-        depois;
-    let max_depois = max_depois.ok_or(ErroCanal::RegraViolacao)?;
-    let maint_depois = maint_depois.ok_or(ErroCanal::RegraViolacao)?;
-    let role_depois = role_depois.ok_or(ErroCanal::RegraViolacao)?;
+    let (host, status_url, enabled, max_players, maintenance, role, note, updated_at) = depois;
+    Ok(CanalDepois {
+        host,
+        status_url,
+        enabled,
+        max_players: max_players.ok_or(ErroCanal::RegraViolacao)?,
+        maintenance: maintenance.ok_or(ErroCanal::RegraViolacao)?,
+        role: role.ok_or(ErroCanal::RegraViolacao)?,
+        note,
+        updated_at,
+    })
+}
 
+/// Grava a trilha `before`/`after` do canal e devolve o `audit_id`.
+async fn auditar_canal(
+    tx: &mut Transaction<'_, Postgres>,
+    pedido: &PedidoCanal,
+    antes: &CanalAntes,
+    depois: &CanalDepois,
+) -> Result<i64, ErroCanal> {
     let detalhe = serde_json::json!({
         "before": {
-            "max_players": max_antes,
-            "maintenance": maint_antes,
-            "role": role_antes,
-            "enabled": enabled_antes,
+            "max_players": antes.max_players,
+            "maintenance": antes.maintenance,
+            "role": antes.role,
+            "enabled": antes.enabled,
         },
         "after": {
-            "max_players": max_depois,
-            "maintenance": maint_depois,
-            "role": role_depois,
-            "enabled": enabled,
+            "max_players": depois.max_players,
+            "maintenance": depois.maintenance,
+            "role": depois.role,
+            "enabled": depois.enabled,
         },
         "trace_id": pedido.trace_id,
         "note": pedido.corpo.note,
     })
     .to_string();
-    let audit_id: i64 = sqlx::query_scalar(
+
+    sqlx::query_scalar::<_, i64>(
         r#"
         INSERT INTO ops.audit_log (actor_kind, actor_id, action, target, detail)
         VALUES ('person', $1, $2, $3, $4)
@@ -222,21 +288,24 @@ async fn persistir_canal(
     .bind(detalhe)
     .fetch_one(&mut **tx)
     .await
-    .map_err(|erro| erro_sql_canal(&erro))?;
+    .map_err(|erro| erro_sql_canal(&erro))
+}
 
-    Ok(RespostaCanal {
+/// Monta a resposta pública a partir da linha gravada.
+fn montar_resposta(pedido: &PedidoCanal, depois: CanalDepois, audit_id: i64) -> RespostaCanal {
+    RespostaCanal {
         group_id: pedido.group_id,
         channel: pedido.channel,
-        host,
-        status_url,
-        enabled,
-        max_players: max_depois,
-        maintenance: maint_depois,
-        role: role_depois,
-        note,
-        updated_at,
+        host: depois.host,
+        status_url: depois.status_url,
+        enabled: depois.enabled,
+        max_players: depois.max_players,
+        maintenance: depois.maintenance,
+        role: depois.role,
+        note: depois.note,
+        updated_at: depois.updated_at,
         audit_id,
-    })
+    }
 }
 
 fn erro_sql_canal(erro: &sqlx::Error) -> ErroCanal {
