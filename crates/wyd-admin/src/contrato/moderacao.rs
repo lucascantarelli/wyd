@@ -4,7 +4,7 @@
 mod testes {
     use crate::acoes::moderacao::RepositorioModeracao;
     use crate::auth::ConfigAuth;
-    use crate::http::{avaliar_com_moderacao, EstadoModeracao};
+    use crate::http::{avaliar_com_estado, EstadoMemoria};
     use crate::idempotencia::RegistroIdempotencia;
 
     const TOKEN_MOD: &str = "Authorization: Bearer moderator-token";
@@ -41,11 +41,12 @@ mod testes {
         estado: &mut (RegistroIdempotencia, RepositorioModeracao),
         req: &str,
     ) -> crate::http::Resposta {
-        let mut contexto = EstadoModeracao {
-            idempotencia: &mut estado.0,
-            moderacao: &mut estado.1,
-        };
-        avaliar_com_moderacao(req, true, &config(), &mut contexto)
+        avaliar_com_estado(
+            req,
+            true,
+            &config(),
+            EstadoMemoria::com_moderacao(&mut estado.0, &mut estado.1),
+        )
     }
 
     fn estado_com_conta(conta: i64) -> (RegistroIdempotencia, RepositorioModeracao) {
