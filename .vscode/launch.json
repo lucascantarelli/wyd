@@ -7,8 +7,8 @@
   // A config "teste da lib (escolher)" usa `crates/${input:crate}` e serve aos 10
   // crates; as demais são atalhos fixos para alvos de integração específicos.
   //
-  // Os alvos PostgreSQL exigem um container já migrado (papéis + série, como em
-  // `.github/workflows/ci-db.yml`); `make db-up` sobe o banco vazio.
+  // Os alvos PostgreSQL exigem um container já migrado (papéis + série, como no
+  // job `pg` de `.github/workflows/ci.yml`); `make db-up` sobe o banco vazio.
   "inputs": [
     {
       "id": "crate",
