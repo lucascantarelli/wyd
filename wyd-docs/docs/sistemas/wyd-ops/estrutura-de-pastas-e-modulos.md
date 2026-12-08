@@ -45,14 +45,14 @@ está em §2.4 e o verificador em §6.
 │   ├── *.Dockerfile               # wyd-docs, wyd-server, wyd-admin e wyd-portal
 │   ├── deny.toml                  # política do cargo-deny
 │   └── scripts/                   # ci/ (db-prepare, apply-series, db-schema-local, revalidar-manifesto) e pre-commit/
-├── wyd-portal/                    # Next.js: src/app + módulos do plano; tests/ e public/; tsconfig.json e .env.example no topo
+├── wyd-portal/                    # Next.js: src/app + módulos do plano; tests/ e public/; tsconfig.json e next.config.mjs no topo
 ├── docker-compose.yml             # raiz por descoberta da ferramenta; sem build:
 ├── docker-compose.override.yml    # gate automático
 ├── docker-compose.dev.yml         # build opt-in: docs `:dev` e perfil `stack`
 ├── .dockerignore                  # raiz por contexto do Docker
 ├── Makefile                       # fachada de comandos (make gate, gate-fast, layout)
 ├── rust-toolchain.toml            # descoberta do cargo/rustc
-└── AGENTS.md, README.md, LICENSE, .env.example, .gitignore, .gitattributes, .pre-commit-config.yaml
+└── AGENTS.md, README.md, LICENSE, .env.example (modelo único de ambiente), .gitignore, .gitattributes, .pre-commit-config.yaml
 ```
 
 A raiz **não** tem `scripts/`, `deny.toml` nem Dockerfile. `wyd-ops/tests/smoke/` é reservado e só
@@ -120,7 +120,7 @@ crate com um binário. Sistema puro (`wyd-protocol`, `wyd-sim`) não cria `adapt
 | Dockerfile de serviço | `wyd-ops/<serviço>.Dockerfile` | Quatro: docs, server, admin e portal; nenhum Dockerfile dentro de `wyd-*` ou crate. Dono: `wyd-ops`. |
 | Compose | raiz (`docker-compose*.yml`) | Base, override automático e dev opt-in; `dockerfile:` sempre aponta para `wyd-ops/`. Dono: `wyd-ops`. |
 | código de crate | `crates/<sistema>/` | `Cargo.toml`, `src/` e `tests/`; `migrations/` só no `wyd-db`; o `Cargo.lock` é o da raiz. Dono: o sistema. |
-| código do portal | `wyd-portal/src/app` e `src/<módulo>` | Módulos do plano (`auth`, `banco`, `bff`, `admin`, `cache`, `monitoramento`, `observabilidade`); testes em `tests/`. No topo, só `next.config.mjs`, `package*.json`, `tsconfig.json` e `.env.example`; `next-env.d.ts` e `*.tsbuildinfo` são gerados e ignorados. Dono: `wyd-portal`. |
+| código do portal | `wyd-portal/src/app` e `src/<módulo>` | Módulos do plano (`auth`, `banco`, `bff`, `admin`, `cache`, `monitoramento`, `observabilidade`); testes em `tests/`. No topo, só `next.config.mjs`, `package*.json` e `tsconfig.json`; `next-env.d.ts`, `*.tsbuildinfo` e `.env.local` são gerados e ignorados — o modelo de ambiente é o `.env.example` da raiz e o `make env` deriva o `.env.local` do portal. Dono: `wyd-portal`. |
 | dados, migration e seed | `crates/wyd-db/migrations/*.sql` | SQL é artefato do `wyd-db`, nunca de `planejamento-0.1.0/`; seed segue a mesma série. Dono: `wyd-db`. |
 | site | `wyd-docs/` | `docs/`, `zensical.toml` e `redirects.tsv`; montagem e gate moram em `wyd-ops/src/wyd_ops/`. Dono: `wyd-docs`. |
 | cliente e ferramenta de captura | `wyd-client/tools/` | CLI/captura; `files/` é ignorado. Dono: `wyd-client`. |
@@ -282,6 +282,11 @@ O que o check exige, além da zona de cada arquivo:
   origem (nativa do VS Code ou contribuída por extensão de `extensions.json`) e cada task/launch
   aponta para alvo vivo (`make <alvo>` do `Makefile`, `crates/<crate>`, `[[test]]` do crate, e o
   `pickString` de crate igual aos crates portáteis, sem o `UI_EXCLUIDA`).
+
+O modelo de ambiente é verificado pelo domínio `ambiente`: todo nome que o código lê (`env::var`,
+constantes `*_ENV`, `process.env`, `os.environ`) está no `.env.example` da raiz e entre crases no
+`README.md`; todo nome do modelo é lido por código, Compose, workflow ou script; e não existe
+segundo `.env.example` em subpasta.
 
 Conferências manuais complementares (não substituem o `make layout`):
 

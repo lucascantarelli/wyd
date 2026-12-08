@@ -444,6 +444,10 @@ O harness aceita dois modos:
 
 No CI, `wyd-ops/scripts/ci/db-prepare.sh` cria os papéis e `wyd-ops/scripts/ci/apply-series.sh` aplica só os blocos `up`. O container é descartável; nenhuma senha é de produção.
 
+Os nomes das variáveis de ambiente (dos testes, do Compose, dos binários e dos segredos de CI) têm
+um dono único: o `.env.example` da raiz, documentado no `README.md` e verificado pelo domínio
+`ambiente` do gate (`make gate-fast`).
+
 ### Mapa dos scripts
 
 | Arquivo | Linguagem | Papel | Entrada / saída |
