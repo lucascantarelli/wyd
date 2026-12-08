@@ -3,8 +3,10 @@
   // Espelha o Makefile; nenhuma lógica nova mora aqui. Os alvos canônicos e o
   // que cada um cobre estão em AGENTS.md §9.
   //
-  // `crates/${input:crate}` vale para os 10 crates: nenhuma task aponta para um
-  // crate fixo. O mesmo `input` alimenta a config de debug em `launch.json`.
+  // `crates/${input:crate}` vale para os 9 crates portáteis: nenhuma task aponta para
+  // um crate fixo. O `wyd-launcher-ui` fica fora porque só compila no Windows
+  // (WebView2 + MSVC) e o `Makefile` o exclui (`UI_EXCLUIDA`); o job
+  // `launcher / windows-latest` é quem o compila. O mesmo `input` alimenta o debug.
   "inputs": [
     {
       "id": "crate",
@@ -13,7 +15,6 @@
       "options": [
         "wyd-db",
         "wyd-launcher",
-        "wyd-ops-signer",
         "wyd-protocol",
         "wyd-net",
         "wyd-core",
@@ -49,7 +50,7 @@
     },
     {
       "label": "gate: testes do gate (Python)",
-      "detail": "make test-gate — unittest do wyd-docs",
+      "detail": "make test-gate — pytest de wyd-ops/tests (o CLI do gate)",
       "type": "shell",
       "command": "make test-gate",
       "problemMatcher": []

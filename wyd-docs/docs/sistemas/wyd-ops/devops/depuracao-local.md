@@ -3,26 +3,32 @@
 > Pergunta: "como depurar um teste de qualquer crate do workspace sem depender da UI do VS Code, e o que já foi executado?"
 > Público: desenvolvimento e agentes
 > Dono: `wyd-ops` (ferramental local)
-> Base: `.vscode/tasks.json`; `.vscode/launch.json`; `AGENTS.md` §9; `.github/workflows/ci.yml` (job `pg`)
-> Revisado em: 2026-11-26
+> Base: `.vscode/tasks.json`; `.vscode/launch.json`; `.vscode/settings.json`; `.vscode/extensions.json`; `AGENTS.md` §9; `.github/workflows/ci.yml` (job `pg`)
+> Revisado em: 2026-12-08
 
 **Estado:** proposto (2026-11-26); a medição abaixo é `V` e foi executada nesta data. O depurador foi exercitado por linha de comando em **quatro crates** (oito configs), com breakpoint de linha atingido na thread do teste e teste concluído verde. A UI do VS Code **não** foi usada: a configuração foi exercitada com o mesmo programa, os mesmos argumentos, o mesmo `cwd` e o mesmo ambiente herdado do launch. A §7 repete a prova com `CARGO_TARGET_DIR` novo e vazio e registra a descoberta dos 10 crates pelo servidor LSP.
 
+**Correção de 2026-12-08 (`V`):** o workspace Cargo único na raiz (`ADR-OPS-0001`, executado em 2026-12-04) e a remoção do crate `wyd-ops-signer` desatualizaram esta página; o que ela afirma sobre a configuração **vigente** foi medido de novo e vale como segue (as seções datadas de 2026-11-26 continuam como registro do que foi medido então):
+
+- não há mais `linkedProjects` em `settings.json` — com um `Cargo.toml` na raiz o rust-analyzer descobre os 11 membros sozinho; declarar a lista duplicava os crates no grafo;
+- `[rust]` ganhou `editor.defaultFormatter: "rust-lang.rust-analyzer"` (o formatador era implícito);
+- as configs de launch e as tasks do `wyd-ops-signer` saíram junto com o crate: hoje são **6 configs** e **17 tasks**, e o `pickString` de crate lista os **9 crates portáteis** (o `Makefile` exclui o `wyd-launcher-ui` em `UI_EXCLUIDA`);
+- `sistema_pg` e `reversibilidade_pg` exportam `WYD_DB_TEST_USER=wyd_admin`: o serviço `db` do Compose cria superusuário `wyd_admin` (`POSTGRES_USER`), não `postgres`, e o harness cai em `postgres` sem a variável;
+- o que este arquivo declara sobre files, chave e alvo agora é verificado pelo domínio `layout` do gate (`wyd-ops/src/wyd_ops/gate/checks/ide.py`, §8).
+
 ## 1. Configuração que localiza testes em todos os crates
 
-Não há `Cargo.toml` na raiz: cada crate tem manifesto e `target/` próprios. Por isso o caminho do crate faz parte do comando, e nenhuma entrada vale para um crate só.
+O workspace Cargo é único na raiz (`ADR-OPS-0001`) e o `target/` também; o `cwd` continua sendo o do crate porque, sem `-p`, o Cargo resolve o pacote pelo diretório corrente. Nenhuma entrada vale para um crate só.
 
 | Arquivo | Entrada | Como localiza o crate |
 |---|---|---|
-| `.vscode/tasks.json` | `rust: testes do crate (escolher)` | `input:crate` (lista fechada com os 10 crates) → `cargo test --manifest-path crates/${input:crate}/Cargo.toml --locked --lib --bins` |
+| `.vscode/tasks.json` | `rust: testes do crate (escolher)` | `input:crate` (lista fechada com os 9 crates portáteis) → `cargo test --manifest-path crates/${input:crate}/Cargo.toml --locked --lib --bins` |
 | `.vscode/tasks.json` | `rust: check do crate (escolher)` | mesmo `input:crate` → `cargo check --manifest-path crates/${input:crate}/Cargo.toml --all-targets` |
 | `.vscode/launch.json` | `Debug: teste da lib (escolher crate)` | `cargo.cwd = ${workspaceFolder}/crates/${input:crate}`, `cargo.args = ["test","--lib","--no-run"]`, `args = ["--test-threads=1","--nocapture"]` |
-| `.vscode/launch.json` | `Debug: teste wyd-db sistema_pg` | `cargo.cwd = …/crates/wyd-db`, `--test sistema_pg`, `env.WYD_DB_TEST_CONTAINER=wyd-db-1` |
-| `.vscode/launch.json` | `Debug: teste wyd-db runner_pg` | `--test runner_pg`, `env` com `WYD_DB_TEST_URL`, `WYD_DB_TEST_CONTAINER`, `WYD_DB_TEST_USER` e `WYD_DB_TEST_DB` |
-| `.vscode/launch.json` | `Debug: teste wyd-db reversibilidade_pg` | `--test reversibilidade_pg`, `env` só com `WYD_DB_TEST_CONTAINER` (usuário/banco default do harness) |
-| `.vscode/launch.json` | `Debug: wyd-ops-sign (bin)` | `cargo build --bin wyd-ops-sign` no crate, `program = target/debug/wyd-ops-sign.exe`, `args = []` → imprime o uso e sai 0 |
 | `.vscode/launch.json` | `Debug: teste wyd-db (lib)` | `--lib`, `cwd` no crate, `args = ["--test-threads=1","--nocapture"]` |
-| `.vscode/launch.json` | `Debug: teste wyd-ops-signer (lib)` | `--lib`, `cwd` no crate, mesmos args |
+| `.vscode/launch.json` | `Debug: teste wyd-db sistema_pg` | `cargo.cwd = …/crates/wyd-db`, `--test sistema_pg`, `env` com `WYD_DB_TEST_CONTAINER=wyd-db-1` e `WYD_DB_TEST_USER=wyd_admin` |
+| `.vscode/launch.json` | `Debug: teste wyd-db runner_pg` | `--test runner_pg`, `env` com `WYD_DB_TEST_URL`, `WYD_DB_TEST_CONTAINER`, `WYD_DB_TEST_USER` e `WYD_DB_TEST_DB` |
+| `.vscode/launch.json` | `Debug: teste wyd-db reversibilidade_pg` | `--test reversibilidade_pg`, `env` com `WYD_DB_TEST_CONTAINER` e `WYD_DB_TEST_USER` (o banco default do harness é `wyd`) |
 | `.vscode/launch.json` | `Debug: teste wyd-launcher (assinatura)` | `--test assinatura`, `cwd` no crate, `args = ["--nocapture"]` |
 
 ## 2. Depurador exercitado
@@ -477,3 +483,42 @@ A aba Testing mostrava testes de `deprecated/wyd-portal` por duas fontes instala
 - `swellaby.vscode-rust-test-adapter` aceita um único `rustTestExplorer.rootCargoManifestFilePath` (não há workspace Cargo na raiz) e, sem ele, varria os manifestos de `deprecated/`.
 
 Correção versionada: `vitest.configSearchPatternExclude` ganhou `**/deprecated/**`, `deprecated` entrou em `search.exclude`, e `swellaby.vscode-rust-test-adapter`, `hbenl.vscode-test-explorer` e `1yib.rust-bundle` entraram em `unwantedRecommendations`. O controller que enumera os 10 crates é o `rust-analyzer` com a aba Testing nativa. Extensão já instalada não é removida por configuração: o usuário precisa desabilitá-la no workspace (ou desinstalá-la) para o ruído sumir de vez.
+
+## 8. Configuração do editor verificada pelo gate (2026-12-08)
+
+A configuração de `.vscode/` deixou de depender de leitura manual. O domínio `layout` do gate
+executa `wyd-ops/src/wyd_ops/gate/checks/ide.py`, que reprova chave de `settings.json` sem origem
+(nativa do VS Code ou contribuída por extensão declarada em `extensions.json`), extensão que
+formata sem `editor.defaultFormatter`, JSONC inválido ou com chave repetida e task/launch apontando
+para alvo morto (`make <alvo>` ausente do `Makefile`, `crates/<crate>` inexistente, `[[test]]` que
+o crate não declara, `${input:id}` sem definição, `dependsOn` sem `label`). O `pickString` de crate
+tem de ser exatamente o conjunto de crates portáteis do `Makefile` — os de `crates/` menos o
+`UI_EXCLUIDA`.
+
+Medição desta rodada (`V`, 2026-12-08): os quatro JSONC do `HEAD` de `develop` (`07119b30`) foram
+lidos numa árvore temporária com o `Makefile`, `crates/*/Cargo.toml`, `crates/*/tests` e
+`wyd-ops/scripts/` copiados; o mesmo check rodou depois contra a árvore corrigida.
+
+| Estado anterior | Problema apontado | Correção |
+|---|---|---|
+| `[rust]` com `formatOnSave` e sem formatador | `[rust]` sem `editor.defaultFormatter: "rust-lang.rust-analyzer"`; com mais de uma extensão de Rust recomendada, quem formata dependia da máquina | `editor.defaultFormatter` explícito, o mesmo binário do `cargo fmt --check` do CI |
+| `tasks.json` com `wyd-ops-signer` no `pickString` | `sobra: wyd-ops-signer` — o crate foi removido e a task falhava em `cargo check --manifest-path crates/wyd-ops-signer/Cargo.toml` | lista com os 9 crates portáteis |
+| `launch.json` com `wyd-launcher-ui` no `pickString` | `sobra: wyd-launcher-ui` — só compila no Windows (`WebView2`/`MSVC`) e o `Makefile` o exclui | lista com os 9 crates portáteis |
+
+Duas correções não apareceram no check porque dependem do ambiente de execução, não do arquivo, e
+foram medidas à parte:
+
+- `sistema_pg` e `reversibilidade_pg` herdavam o usuário default do harness (`postgres`), que não
+  existe no serviço `db` do Compose (`POSTGRES_USER: wyd_admin`); as duas configs passaram a
+  exportar `WYD_DB_TEST_USER=wyd_admin`;
+- `vitest.configSearchPatternExclude` (string, glob) voltou ao `settings.json` somando
+  `**/deprecated/**` ao default da extensão, e `vitest.explorer` entrou em
+  `unwantedRecommendations` — o repositório não tem suíte Vitest e a extensão só gerava ruído da
+  aba Testing com o portal do `deprecated/`.
+
+Prova: `make layout` → `0 desvio(s)`; `pytest wyd-ops/tests/gate/checks/test_ide.py` → 18 casos,
+um por defeito (crate morto no picker, chave sem origem, chave de extensão não declarada,
+formatador implícito, alvo de `make` inexistente, script inexistente, `dependsOn` sem `label`,
+`--test` inexistente, `cwd` inexistente, `${input}` sem definição, chave repetida, JSONC inválido)
+mais o caso feliz. A UI do VS Code **não** foi aberta: o que está provado é o arquivo contra o
+repositório, não a renderização dos avisos na máquina de cada um.

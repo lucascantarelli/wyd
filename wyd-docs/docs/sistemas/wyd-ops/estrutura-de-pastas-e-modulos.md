@@ -277,7 +277,11 @@ O que o check exige, além da zona de cada arquivo:
 - os quatro `wyd-ops/*.Dockerfile`, os scripts `wyd-ops/scripts/ci/`, `deny.toml` e
   `wyd-client/tools/.gitkeep`;
 - todo `dockerfile:` do Compose aponta para arquivo existente e o Compose base não tem `build:`;
-- nenhuma referência a `scripts/ci/` da raiz em `Makefile`, `.vscode/` ou workflows.
+- nenhuma referência a `scripts/ci/` da raiz em `Makefile`, `.vscode/` ou workflows;
+- `.vscode/`: os quatro JSONC parseiam sem chave repetida, cada chave de `settings.json` tem
+  origem (nativa do VS Code ou contribuída por extensão de `extensions.json`) e cada task/launch
+  aponta para alvo vivo (`make <alvo>` do `Makefile`, `crates/<crate>`, `[[test]]` do crate, e o
+  `pickString` de crate igual aos crates portáteis, sem o `UI_EXCLUIDA`).
 
 Conferências manuais complementares (não substituem o `make layout`):
 

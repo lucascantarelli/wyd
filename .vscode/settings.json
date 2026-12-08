@@ -16,7 +16,10 @@
   "lldb.launch.sourceLanguages": ["rust"],
 
   // Formatação ao salvar só em Rust: `cargo fmt --check` roda no CI (`ci.yml`).
+  // O formatador é explícito porque recomendamos mais de uma extensão de Rust; sem
+  // `defaultFormatter` quem formata passa a depender da máquina.
   "[rust]": {
+    "editor.defaultFormatter": "rust-lang.rust-analyzer",
     "editor.formatOnSave": true
   },
 
@@ -25,6 +28,12 @@
     "editor.defaultFormatter": "charliermarsh.ruff",
     "editor.formatOnSave": true
   },
+
+  // O `vitest.explorer` está em `unwantedRecommendations` (o repositório não tem suíte
+  // Vitest), mas se estiver instalado ele procura config no workspace inteiro e achava as
+  // do `deprecated/wyd-portal`. O glob soma `**/deprecated/**` ao default da extensão
+  // (`{**/node_modules/**,**/vendor/**,**/.*/**,**/*.d.ts}`).
+  "vitest.configSearchPatternExclude": "{**/node_modules/**,**/vendor/**,**/.*/**,**/*.d.ts,**/deprecated/**}",
 
   // Diretórios grandes ou gerados que não precisam de watcher. `deprecated/` e
   // `wyd-client/files/` ficam fora do watcher apenas por tamanho; continuam

@@ -78,7 +78,7 @@ e “roadmap” são as pastas `docs/planos/` e `docs/roadmap/`. No `wyd-db`, o 
 | Sistema | Autorais/total `docs` | Planos | Roadmap | Alvos e testes | Fonte medida |
 |---|---:|---:|---:|---|---|
 | `wyd-db` | 147 / 260 | 10 | 42 | 10 alvos `[[test]]`; 97 na lib e 13 de contrato sem banco (2026-12-04); alvos PG exigem banco | `wyd-db/docs/planos/metricas.md` |
-| `wyd-ops` | 48 / 49 | 9 | 8 | 26 arquivos de teste Python (319 casos) e 2 Node (40 casos); 6 scripts `.mjs` | `wyd-ops/docs/planos/metricas.md`; casos em `wyd-ops/docs/planos/plano-de-testes.md` |
+| `wyd-ops` | 48 / 49 | 9 | 8 | 27 arquivos de teste Python (337 casos) e 2 Node (40 casos); 6 scripts `.mjs` | `wyd-ops/docs/planos/metricas.md`; casos em `wyd-ops/docs/planos/plano-de-testes.md` |
 | `wyd-portal` | 8 / 8 | 2 | 13 | 2 arquivos de E2E (`F1–F11` verde em 2026-12-04); `acessibilidade/`, `contrato/` e `integracao/` vazias | `wyd-portal/docs/planos/metricas.md` |
 | `wyd-admin` | 9 / 9 | 3 | 12 | 6 alvos PostgreSQL (76 cenários) + 108 testes inline | `wyd-admin/docs/planos/metricas.md` |
 | `wyd-protocol` | 9 / 9 | 2 | 12 | 3 alvos, 79 testes (57 lib + 10 golden + 8 hardening + 4 integração) | `wyd-protocol/docs/planos/metricas.md` |
@@ -105,7 +105,7 @@ Classificação por evidência; “esqueleto” = módulo reservado sem função
 |---|---|---|
 | `wyd-db` | implementado | 48 `.rs` em `crates/wyd-db/src`, 35 `.sql` com 109 `CREATE TABLE`, 10 alvos, 97 na lib e 13 de contrato sem banco (2026-12-04) |
 | `wyd-launcher` | implementado | 12 `.rs` em `crates/wyd-launcher/src` (medido em 2026-12-05), 10 arquivos de teste, 47 testes de integração e 40 unitários |
-| `wyd-ops` | automação implementada | 6 `.mjs` em `wyd-ops/scripts`, 26 arquivos de teste Python (319 casos) e 2 Node (40 casos), 7 actions, 7 workflows |
+| `wyd-ops` | automação implementada | 6 `.mjs` em `wyd-ops/scripts`, 27 arquivos de teste Python (337 casos) e 2 Node (40 casos), 7 actions, 7 workflows |
 | `wyd-docs` | site implementado | `wyd-ops/src/wyd_ops/docs/build.py`, `wyd-ops/src/wyd_ops/gate/checks/` (16 verificadores), 2 módulos de teste Python |
 | `wyd-server` | esqueleto operacional com harness de captura | 19 `.rs`; 60 `pub fn`; 8 arquivos de teste (42 blocos inline); `/health`, `/ready`, `POST /internal/v1/control`, `ECAP` e peer A1; **sem login de jogo** (`V`, 2026-12-04) |
 | `wyd-admin` | implementado | 33 `.rs`; 108 testes na lib; 6 alvos e 76 cenários PostgreSQL (`V`, 2026-12-04) |

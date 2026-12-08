@@ -1,11 +1,12 @@
 {
   "version": "0.2.0",
-  // CodeLLDB (`vadimcn.vscode-lldb`). Cada crate tem seu próprio `target/`, então
-  // `cargo.cwd` aponta para o crate: sem workspace na raiz, rodar Cargo na raiz
-  // falharia com "could not find Cargo.toml".
+  // CodeLLDB (`vadimcn.vscode-lldb`). O workspace Cargo é único na raiz
+  // (ADR-OPS-0001), mas `cargo.cwd` aponta para o crate: sem `-p`, o Cargo resolve o
+  // pacote pelo diretório corrente, e `target/` continua sendo o da raiz.
   //
-  // A config "teste da lib (escolher)" usa `crates/${input:crate}` e serve aos 10
-  // crates; as demais são atalhos fixos para alvos de integração específicos.
+  // A config "teste da lib (escolher)" usa `crates/${input:crate}` e serve aos 9
+  // crates portáteis (o `wyd-launcher-ui` fica fora: só compila no Windows); as demais
+  // são atalhos fixos para alvos de integração específicos.
   //
   // Os alvos PostgreSQL exigem um container já migrado (papéis + série, como no
   // job `pg` de `.github/workflows/ci.yml`); `make db-up` sobe o banco vazio.
@@ -17,7 +18,6 @@
       "options": [
         "wyd-db",
         "wyd-launcher",
-        "wyd-launcher-ui",
         "wyd-protocol",
         "wyd-net",
         "wyd-core",
@@ -67,7 +67,10 @@
       "cwd": "${workspaceFolder}/crates/wyd-db",
       "env": {
         // Container do serviço `db` (`make db-up`); o alvo usa `docker exec psql`.
-        "WYD_DB_TEST_CONTAINER": "wyd-db-1"
+        // O usuário é o do Compose (`POSTGRES_USER: wyd_admin`), não o default
+        // `postgres` do harness — e o banco já precisa ter papéis e série (§2.3).
+        "WYD_DB_TEST_CONTAINER": "wyd-db-1",
+        "WYD_DB_TEST_USER": "wyd_admin"
       },
       "sourceLanguages": ["rust"],
       "terminal": "integrated"
@@ -104,8 +107,10 @@
       "cwd": "${workspaceFolder}/crates/wyd-db",
       "env": {
         // Container vazio, só com os papéis de `db/roles.sql`; o alvo recusa banco
-        // já migrado e fala por `psql` via `docker exec` (usuário/banco default).
-        "WYD_DB_TEST_CONTAINER": "wyd-db-1"
+        // já migrado e fala por `psql` via `docker exec`. Usuário do Compose
+        // (`wyd_admin`); o banco default `wyd` é o mesmo serviço.
+        "WYD_DB_TEST_CONTAINER": "wyd-db-1",
+        "WYD_DB_TEST_USER": "wyd_admin"
       },
       "sourceLanguages": ["rust"],
       "terminal": "integrated"
