@@ -16,11 +16,14 @@
     "charliermarsh.ruff"
   ],
   // O adapter swellaby mantém um único `rootCargoManifestFilePath` e varre
-  // `deprecated/`; o rust-analyzer é o controller que enxerga os 10 crates.
+  // `deprecated/`; o rust-analyzer é o controller que enxerga os crates.
   // O bundle `1yib` traz um rust-analyzer antigo e disputa o mesmo espaço.
+  // O `vitest.explorer` varre o workspace atrás de config de Vitest e achava as do
+  // `deprecated/wyd-portal`; o repositório não tem suíte Vitest.
   "unwantedRecommendations": [
     "swellaby.vscode-rust-test-adapter",
     "hbenl.vscode-test-explorer",
-    "1yib.rust-bundle"
+    "1yib.rust-bundle",
+    "vitest.explorer"
   ]
 }

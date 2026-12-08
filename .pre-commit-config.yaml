@@ -50,9 +50,9 @@ repos:
 
   - repo: local
     hooks:
-      # `cargo fmt` por crate, não `--all`: a raiz não tem workspace e cada
-      # `Cargo.toml` tem edition própria. O script recebe os arquivos alterados
-      # e formata só os crates donos deles.
+      # `cargo fmt` só nos crates alterados, não `--all`: o workspace é único na raiz
+      # (ADR-OPS-0001) e formatar os 11 membros a cada commit custaria caro. O script
+      # recebe os arquivos alterados e formata só os crates donos deles.
       - id: cargo-fmt
         name: cargo fmt (crates alterados)
         entry: bash wyd-ops/scripts/pre-commit/cargo-fmt-crates.sh

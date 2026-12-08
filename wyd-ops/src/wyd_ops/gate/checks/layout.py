@@ -19,7 +19,9 @@ O que ele mede:
    migrations do db, página do portal, gate do site e os quatro Dockerfiles;
 5. `.gitkeep` só em pasta reservada de verdade (planejamento `src|specs`, módulos ainda
    vazios do portal e `wyd-client/tools/`);
-6. Compose: todo `dockerfile:` aponta para arquivo existente e o base não tem `build:`.
+6. Compose: todo `dockerfile:` aponta para arquivo existente e o base não tem `build:`;
+7. `.vscode/`: os quatro JSONC parseiam, cada chave de `settings.json` tem origem declarada
+   e cada task/launch aponta para alvo vivo (regra em `checks/ide.py`).
 
 O check não lê `.env`, não segue `deprecated/`, `target/`, `node_modules/`, `site/`,
 `.build/` nem `wyd-client/files/`. Falha lista `caminho: motivo`; exit 1.
@@ -33,6 +35,7 @@ from pathlib import Path, PurePosixPath
 
 from ..model import CheckResult
 from ..workspace import Workspace
+from . import ide
 
 SISTEMAS = {
     "wyd-db",
@@ -445,6 +448,10 @@ def run(ws: Workspace) -> CheckResult:
     _checar_dockerfiles(root, problemas)
     _checar_compose(root, problemas)
     _checar_referencias(root, problemas)
+    try:
+        problemas += ide.conferir(root)
+    except ide.Erro as erro:
+        problemas.append(str(erro))
 
     resumo = f"{len(arquivos)} arquivo(s) classificado(s); {len(problemas)} desvio(s)"
     if problemas:
