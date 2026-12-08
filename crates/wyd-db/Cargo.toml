@@ -29,8 +29,16 @@ name = "sistema_sessoes"
 path = "tests/sistema/sistema_sessoes.rs"
 
 [[test]]
+name = "sistema_requisitos"
+path = "tests/sistema/sistema_requisitos.rs"
+
+[[test]]
 name = "sistema_stack_caps"
 path = "tests/sistema/sistema_stack_caps.rs"
+
+[[test]]
+name = "unidade"
+path = "tests/unidade/unidade.rs"
 
 [[test]]
 name = "contrato_migrations"

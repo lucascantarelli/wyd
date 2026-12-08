@@ -435,6 +435,140 @@ fn grant_invalido_nao_grava_nada() {
 }
 
 #[test]
+fn grant_cobre_cada_regra_de_recusa() {
+    run(async {
+        let pool = comum_pool().await;
+        // `CharacterMissing`/`AccountMissing` não são alcançáveis por `apply`: a FK de
+        // `ops.delivery_queue` recusa a linha `pending` antes de qualquer efeito, e o
+        // `RESTRICT` impede que o destino suma depois de enfileirado. O ramo fica para o
+        // dreno, que só o vê com dado que o schema não deixa gravar.
+
+        // Mochila cheia: os 80 slots ocupados recusam o item.
+        let cheio = novo_personagem(&pool).await;
+        sqlx::query(
+            "INSERT INTO game.character_item (character_id, slot, item_index, qty)
+             SELECT $1, s, 1, 1 FROM generate_series(0, 79) AS s",
+        )
+        .bind(cheio.character_id)
+        .execute(&pool)
+        .await
+        .expect("ocupar a mochila");
+        let pedido = grants::GrantRequest::item(uuid_key(), cheio.character_id, 2, 1);
+        assert_eq!(
+            grants::apply(&pool, &pedido)
+                .await
+                .expect_err("mochila cheia"),
+            GrantError::Invalid(GrantViolation::InventoryFull)
+        );
+
+        // Conta bloqueada recusa item, ouro e nível.
+        let bloqueado = novo_personagem(&pool).await;
+        sqlx::query(
+            "INSERT INTO game.account_moderation (account_id, blocked, reason, blocked_by, blocked_at)
+             SELECT id, true, 'teste', person_id, now() FROM game.account WHERE id = $1",
+        )
+        .bind(bloqueado.account_id)
+        .execute(&pool)
+        .await
+        .expect("bloquear conta");
+        for pedido in [
+            grants::GrantRequest::item(uuid_key(), bloqueado.character_id, 3, 1),
+            grants::GrantRequest::level(uuid_key(), bloqueado.character_id, 1),
+            grants::GrantRequest::gold(uuid_key(), bloqueado.account_id, 5),
+        ] {
+            assert_eq!(
+                grants::apply(&pool, &pedido).await.expect_err("bloqueado"),
+                GrantError::Invalid(GrantViolation::AccountBlocked),
+                "{pedido:?}"
+            );
+        }
+
+        // Conta fechada recusa ouro; o fechamento exige a data coerente.
+        let fechado = novo_personagem(&pool).await;
+        sqlx::query("UPDATE game.account SET status = 'closed', closed_at = now() WHERE id = $1")
+            .bind(fechado.account_id)
+            .execute(&pool)
+            .await
+            .expect("fechar conta");
+        let pedido = grants::GrantRequest::gold(uuid_key(), fechado.account_id, 5);
+        assert_eq!(
+            grants::apply(&pool, &pedido).await.expect_err("fechada"),
+            GrantError::Invalid(GrantViolation::AccountClosed)
+        );
+
+        // Teto da carteira: 32 bits não estouram em silêncio.
+        let rico = novo_personagem(&pool).await;
+        sqlx::query("UPDATE game.account_wallet SET coin = 2147483647 WHERE account_id = $1")
+            .bind(rico.account_id)
+            .execute(&pool)
+            .await
+            .expect("encher a carteira");
+        let pedido = grants::GrantRequest::gold(uuid_key(), rico.account_id, 1);
+        assert_eq!(
+            grants::apply(&pool, &pedido).await.expect_err("teto"),
+            GrantError::Invalid(GrantViolation::BalanceOverflow)
+        );
+
+        // Caminho feliz do ouro: saldo e histórico na mesma transação.
+        let pago = novo_personagem(&pool).await;
+        let recibo = grants::apply(
+            &pool,
+            &grants::GrantRequest::gold(uuid_key(), pago.account_id, 50),
+        )
+        .await
+        .expect("creditar ouro");
+        assert!(!recibo.replayed);
+        let saldo: i64 =
+            sqlx::query_scalar("SELECT coin FROM game.account_wallet WHERE account_id = $1")
+                .bind(pago.account_id)
+                .fetch_one(&pool)
+                .await
+                .expect("saldo");
+        assert_eq!(saldo, 50);
+        let motivo: String = sqlx::query_scalar(
+            "SELECT reason FROM game.account_ledger WHERE account_id = $1 ORDER BY id DESC LIMIT 1",
+        )
+        .bind(pago.account_id)
+        .fetch_one(&pool)
+        .await
+        .expect("histórico");
+        assert_eq!(motivo, "grant");
+
+        // Caminho feliz do nível e o teto de 400 do schema.
+        let sobe = novo_personagem(&pool).await;
+        sqlx::query("UPDATE game.character SET level = 10 WHERE id = $1")
+            .bind(sobe.character_id)
+            .execute(&pool)
+            .await
+            .expect("nivelar");
+        grants::apply(
+            &pool,
+            &grants::GrantRequest::level(uuid_key(), sobe.character_id, 5),
+        )
+        .await
+        .expect("somar nível");
+        let nivel: i32 = sqlx::query_scalar("SELECT level FROM game.character WHERE id = $1")
+            .bind(sobe.character_id)
+            .fetch_one(&pool)
+            .await
+            .expect("nível");
+        assert_eq!(nivel, 15);
+        sqlx::query("UPDATE game.character SET level = 399 WHERE id = $1")
+            .bind(sobe.character_id)
+            .execute(&pool)
+            .await
+            .expect("nível 399");
+        let pedido = grants::GrantRequest::level(uuid_key(), sobe.character_id, 5);
+        assert_eq!(
+            grants::apply(&pool, &pedido)
+                .await
+                .expect_err("teto de nível"),
+            GrantError::Invalid(GrantViolation::LevelOverflow)
+        );
+    });
+}
+
+#[test]
 fn fila_vazia_nao_falha() {
     run(async {
         let pool = comum_pool().await;

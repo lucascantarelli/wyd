@@ -20,6 +20,10 @@ mod comum;
 #[path = "repo_casos.rs"]
 mod repo_casos;
 
+// Linhas das seis seeds de conteúdo (`0016`–`0027`), provadas por consulta na base migrada.
+#[path = "seeds_pg.rs"]
+mod seeds_pg;
+
 use comum::psql;
 
 const HASH: &str = "$argon2id$v=19$m=8,t=1,p=1$c2FsdGQ$Zml4dHVyZQ";
