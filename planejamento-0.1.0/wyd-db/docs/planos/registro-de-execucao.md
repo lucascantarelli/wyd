@@ -2,7 +2,7 @@
 > Público: equipe do `wyd-db`, operação e quem assume o projeto
 > Dono: equipe do `wyd-db`
 > Base: `wyd-db-0.1.0.md` §6.9; `plano-migrations.md` §9; `docs/planos/plano-de-implantacao.md`
-> Revisado em: 2026-11-22
+> Revisado em: 2026-12-08
 
 **Estado:** proposto (2026-11-22)
 
@@ -37,7 +37,12 @@ plano de implantação.
 **Nenhuma entrega do `wyd-db` até 2026-11-22.** A série da `0.1.0` é planejada, não aplicada; nenhum
 arquivo `.sql` novo foi escrito e o crate ainda é desenho (`plano-migrations.md`, cabeçalho e §9).
 Por isso a tabela de §2 está vazia: registrar uma linha aqui sem comando executado seria inventar
-entrega.
+entrega. A frase fica como registro do estado naquela data; as linhas abaixo começam quando o runner e
+o CLI passaram a ser exercitados de verdade.
+
+| Data | Item | Comando ou arquivo | Resultado | Prova |
+|---|---|---|---|---|
+| 2026-12-08 | ciclo `up → down → up` da série de 36 arquivos, com os seis seeds dentro | `./target/debug/wyd-db migrate up`, `migrate down` e `migrate up` contra `db-test` (PostgreSQL 17, tmpfs), `WYD_MIGRATIONS_DIR=crates/wyd-db/migrations` e `WYD_MIGRATE_DSN` com o papel `wyd_migrator` | `36 aplicada(s), 0 pulada(s)`; o `down` deixa ledger `0`, 0 tabela em `content`/`game` e nenhum dos quatro schemas; o segundo `up` aplica `36` e devolve as mesmas **18.756 linhas** em 77 tabelas, `content_version = 7` | `migrations-checklist.md` §4 (medição de 2026-12-08) |
 
 ## 4. O que entra e o que não entra
 
