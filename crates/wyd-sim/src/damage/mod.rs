@@ -9,6 +9,9 @@
 
 use crate::arithmetic::{mul_bps, Bps};
 
+/// Versão desta fórmula (`LSIM-02`): muda quando o código altera o resultado.
+pub const FORMULA_VERSION: u32 = 1;
+
 /// Origem declarada dos números e da ordem.
 pub const STAT_SOURCE: &str =
     "deprecated/crates/wyd-sim/src/formula/damage.rs §3.2.1; deprecated/docs/wyd/skills.md §5";

@@ -5,6 +5,9 @@
 
 use crate::arithmetic::Bps;
 
+/// Versão desta fórmula (`LSIM-02`): muda quando o código altera o resultado.
+pub const FORMULA_VERSION: u32 = 1;
+
 /// Escala da chance em basis points.
 pub const HIT_SCALE: u32 = 10_000;
 

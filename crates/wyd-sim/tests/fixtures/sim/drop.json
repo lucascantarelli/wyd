@@ -1,0 +1,63 @@
+{
+  "formula": "drops",
+  "formula_version": 1,
+  "content_version": 7,
+  "origem": "deprecated/docs/wyd/sistemas/drops.md §1 itens 3–4, confirmado em TMSrv/MobKilled.cpp:2759-2887 e Basedef.cpp:222-239: o slot tem um divisor (g_pDropRate), o item cai quando rand() % rate == 0, rate = 1 é 100% e rate = 0 também cai. Os divisores usados aqui são os da tabela de slots do próprio §1 (900 para 0–7; 4 para 8–10; 20 000 para 16–23).",
+  "casos_de_erro": "Nenhum: divisor 0 e 1 são queda garantida pela regra do legado, sem divisão por zero; o roll é inteiro sem faixa validada porque a paridade do rand() é G-20.",
+  "vetores": [
+    {
+      "id": "divisor-900-multiplo",
+      "descricao": "Slot 0–7 (divisor 900): resto zero cai em 0, 900 e 1 800.",
+      "entrada": { "divisor": 900, "roll": 900 },
+      "saida": true
+    },
+    {
+      "id": "divisor-900-nao-multiplo",
+      "descricao": "Slot 0–7: roll 1 não é múltiplo de 900, não cai.",
+      "entrada": { "divisor": 900, "roll": 1 },
+      "saida": false
+    },
+    {
+      "id": "divisor-900-roll-zero",
+      "descricao": "0 % 900 == 0: o roll zero cai, como no legado.",
+      "entrada": { "divisor": 900, "roll": 0 },
+      "saida": true
+    },
+    {
+      "id": "divisor-4-grupo",
+      "descricao": "Slots 8–10 (divisor 4): roll 8 cai.",
+      "entrada": { "divisor": 4, "roll": 8 },
+      "saida": true
+    },
+    {
+      "id": "divisor-4-nao-multiplo",
+      "descricao": "Slots 8–10: roll 9 não cai.",
+      "entrada": { "divisor": 4, "roll": 9 },
+      "saida": false
+    },
+    {
+      "id": "divisor-1-sempre",
+      "descricao": "Slot 11 (fallback, divisor 1): sempre cai.",
+      "entrada": { "divisor": 1, "roll": 12345 },
+      "saida": true
+    },
+    {
+      "id": "divisor-0-sempre",
+      "descricao": "Divisor 0 também cai, sem divisão por zero (regra do legado).",
+      "entrada": { "divisor": 0, "roll": 7 },
+      "saida": true
+    },
+    {
+      "id": "divisor-20000-multiplo",
+      "descricao": "Slots 16–23 (divisor 20 000): roll 20 000 cai.",
+      "entrada": { "divisor": 20000, "roll": 20000 },
+      "saida": true
+    },
+    {
+      "id": "divisor-20000-nao-multiplo",
+      "descricao": "Slots 16–23: roll 20 001 não cai.",
+      "entrada": { "divisor": 20000, "roll": 20001 },
+      "saida": false
+    }
+  ]
+}

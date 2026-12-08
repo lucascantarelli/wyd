@@ -3,19 +3,24 @@
 //! `formula_version` identifica a implementação da fórmula; `content_version` identifica o
 //! catálogo usado. Um relatório sem as duas não é citável.
 
-/// Versão da implementação das fórmulas desta árvore.
-pub const FORMULA_VERSION: &str = "0.1.0";
+/// Versão do conjunto de fórmulas que o cenário exercita.
+///
+/// Mudança de código que altere o resultado de qualquer fórmula do cenário incrementa este
+/// número; mudança de conteúdo não (`LSIM-02`). A versão de cada fórmula isolada vive no
+/// módulo dela (`damage::FORMULA_VERSION`, `accuracy::FORMULA_VERSION`, `drop::FORMULA_VERSION`).
+pub const FORMULA_VERSION: u32 = 1;
 
-/// Versão do conteúdo usada quando o chamador não fornece catálogo.
-pub const CONTENT_VERSION: &str = "7662";
+/// Número de `content.content_version.version` usado no cálculo (`LSIM-02`): é o inteiro da
+/// linha única, não o `id` nem o nome do build. A série sela a versão em 7 (`0027`).
+pub const CONTENT_VERSION: u32 = 7;
 
 /// Par de versões que acompanha todo relatório.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub struct Versoes {
     /// Implementação da fórmula.
-    pub formula: &'static str,
+    pub formula: u32,
     /// Catálogo de conteúdo.
-    pub content: &'static str,
+    pub content: u32,
 }
 
 impl Default for Versoes {
@@ -46,7 +51,7 @@ mod tests {
     fn cabecalho_declara_as_duas_versoes() {
         assert_eq!(
             Versoes::default().cabecalho(),
-            "formula_version=0.1.0;content_version=7662"
+            "formula_version=1;content_version=7"
         );
     }
 }
