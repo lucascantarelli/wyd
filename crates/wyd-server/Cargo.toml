@@ -15,7 +15,7 @@ path = "src/main.rs"
 
 [[bin]]
 name = "wyd-capture-endpoint"
-path = "src/bin/ecap.rs"
+path = "src/bin/ecap/main.rs"
 
 [[bin]]
 name = "wyd-peer-a1"

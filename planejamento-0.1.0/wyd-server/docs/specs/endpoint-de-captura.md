@@ -52,7 +52,7 @@ processo, porta, imagem ou configuração.
 | Nome | O que é | Onde vive | Estado |
 |---|---|---|---|
 | **EPROD** | endpoint de produção: listener TCP/CPSock do processo de canal que atende o cliente real; contrato `X7`, passo 0 do esqueleto | processo `wyd-server` de cada canal, no ambiente de jogo | **não implementado**; porta e deploy não são decididos nesta página |
-| **ECAP** | endpoint de captura: listener TCP local que recebe o cliente, encaminha bytes ao peer e grava os dois sentidos; função de proxy gravador | processo local separado, binário de captura do `wyd-server`, nunca no ambiente de jogo | **implementado** (`wyd-capture-endpoint`; `crates/wyd-server/src/bin/ecap.rs`) |
+| **ECAP** | endpoint de captura: listener TCP local que recebe o cliente, encaminha bytes ao peer e grava os dois sentidos; função de proxy gravador | processo local separado, binário de captura do `wyd-server`, nunca no ambiente de jogo | **implementado** (`wyd-capture-endpoint`; `crates/wyd-server/src/bin/ecap/main.rs`) |
 | **PEER-A1** | peer de destino que completa o handshake do cliente em A1 | peer da opção A: listener local do `wyd-server` no passo 0, em loopback | **implementado** como `wyd-peer-a1` em 2026-12-03; C (legado) reprovada na medição (2026-11-23); vale A (§9.1) |
 | **CLI** | ferramenta de captura em Rust de `wyd-client/tools/`, decidida em D4 | máquina do operador; inicia e controla o ECAP e adapta o `serverlist` com backup | **implementada** (`wyd-captura`, adaptador `serverlist-7662` e `restore`) |
 
@@ -491,7 +491,7 @@ para A1 é a **captura real** com o cliente 7662 e a segunda leitura — não de
 
 | Item | Estado | Evidência |
 |---|---|---|
-| ECAP (`wyd-capture-endpoint`) | implementado, com `--listen` loopback fixo (8281) ou efêmero | `crates/wyd-server/src/bin/ecap.rs`, `crates/wyd-server/src/capture/` (`ecap/mod.rs`, `ecap/sessao.rs`, `validar_listen`, `wydcap.rs`, `hash.rs`) |
+| ECAP (`wyd-capture-endpoint`) | implementado, com `--listen` loopback fixo (8281) ou efêmero | `crates/wyd-server/src/bin/ecap/main.rs`, `crates/wyd-server/src/capture/` (`ecap/mod.rs`, `ecap/sessao.rs`, `validar_listen`, `wydcap.rs`, `hash.rs`) |
 | CLI de captura | implementada, com adaptador `serverlist-7662`, `restore` automático em `stop`/`abort` e `restore` sob demanda | `wyd-client/tools/` (`wyd-captura start|mark|status|stop|abort|restore|verify`, `src/adapters.rs`) |
 | Formato `capture.wydcap` v1 | implementado | magic, CRC32, `seq`/offset contíguos, `END` e verificação em `capture/wydcap.rs` |
 | Identidade da build (§4.5) | implementada | `start` mede `SHA-256` e tamanho antes; `stop` mede de novo e grava `client_changed` na ficha |
