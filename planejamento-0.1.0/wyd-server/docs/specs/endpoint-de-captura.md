@@ -491,7 +491,7 @@ para A1 é a **captura real** com o cliente 7662 e a segunda leitura — não de
 
 | Item | Estado | Evidência |
 |---|---|---|
-| ECAP (`wyd-capture-endpoint`) | implementado, com `--listen` loopback fixo (8281) ou efêmero | `crates/wyd-server/src/bin/ecap.rs`, `crates/wyd-server/src/capture/` (`ecap.rs`, `validar_listen`, `wydcap.rs`, `hash.rs`) |
+| ECAP (`wyd-capture-endpoint`) | implementado, com `--listen` loopback fixo (8281) ou efêmero | `crates/wyd-server/src/bin/ecap.rs`, `crates/wyd-server/src/capture/` (`ecap/mod.rs`, `ecap/sessao.rs`, `validar_listen`, `wydcap.rs`, `hash.rs`) |
 | CLI de captura | implementada, com adaptador `serverlist-7662`, `restore` automático em `stop`/`abort` e `restore` sob demanda | `wyd-client/tools/` (`wyd-captura start|mark|status|stop|abort|restore|verify`, `src/adapters.rs`) |
 | Formato `capture.wydcap` v1 | implementado | magic, CRC32, `seq`/offset contíguos, `END` e verificação em `capture/wydcap.rs` |
 | Identidade da build (§4.5) | implementada | `start` mede `SHA-256` e tamanho antes; `stop` mede de novo e grava `client_changed` na ficha |
