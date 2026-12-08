@@ -718,6 +718,13 @@ async fn carteira_grava_saldo_ledger_e_auditoria() {
     let _serial = SERIAL.lock().await;
     let c = preparar().await;
 
+    aplica_primeiro_ajuste(&c).await;
+    confere_saldo_ledger_e_auditoria(&c).await;
+    aplica_segundo_ajuste(&c).await;
+}
+
+/// Primeiro ajuste (-1500): resposta com saldo, lançamento e auditoria próprios.
+async fn aplica_primeiro_ajuste(c: &Cenario) {
     let resposta = ajustar(
         &c.banco,
         c.conta,
@@ -734,7 +741,10 @@ async fn carteira_grava_saldo_ledger_e_auditoria() {
     assert_eq!(resposta.coin, 2500);
     assert_eq!(resposta.ledger_id, 1);
     assert_eq!(resposta.audit_id, 1);
+}
 
+/// Prova de persistência: carteira, ledger e `ops.audit_log` batem com a resposta.
+async fn confere_saldo_ledger_e_auditoria(c: &Cenario) {
     let saldo: i64 =
         sqlx::query_scalar("SELECT coin FROM game.account_wallet WHERE account_id = $1")
             .bind(c.conta)
@@ -781,7 +791,10 @@ async fn carteira_grava_saldo_ledger_e_auditoria() {
         !detail.contains("estorno manual"),
         "motivo não entra na auditoria"
     );
+}
 
+/// Segundo ajuste (+500) com chave nova e as contagens finais.
+async fn aplica_segundo_ajuste(c: &Cenario) {
     let resposta = ajustar(
         &c.banco,
         c.conta,

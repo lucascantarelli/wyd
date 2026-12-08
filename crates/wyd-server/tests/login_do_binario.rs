@@ -151,6 +151,31 @@ fn subir_binario(contas: &std::path::Path, endereco: &str) -> std::process::Chil
     filho
 }
 
+/// A seleção pós-`CNF` não é respondida: o passo 0 termina no login.
+fn selecao_nao_e_respondida(endereco: &str) {
+    // 4. depois do `CNF`, a seleção é tolerada e NÃO respondida: o passo 0 termina no login.
+    let (aceito2, mut sessao) = trocar_e_manter(endereco, CONTA, SENHA);
+    assert_eq!(aceito2.opcode, 0x010a);
+    sessao
+        .set_read_timeout(Some(Duration::from_secs(2)))
+        .expect("timeout da seleção");
+    // `HEADER` de 12 B com `Size = 12`: o formato que `manter_sessao` consome (não decodifica opcode).
+    sessao
+        .write_all(&[12, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0])
+        .expect("frame de seleção");
+    let mut sonda = [0u8; 1];
+    match sessao.read(&mut sonda) {
+        Ok(0) => panic!("o servidor fechou a sessão depois do login"),
+        Ok(n) => panic!("o passo 0 respondeu {n} byte(s) à seleção; ele não serve seleção"),
+        Err(erro)
+            if matches!(
+                erro.kind(),
+                std::io::ErrorKind::WouldBlock | std::io::ErrorKind::TimedOut
+            ) => {}
+        Err(erro) => panic!("erro inesperado depois do login: {erro}"),
+    }
+}
+
 #[test]
 fn os_quatro_casos_de_login_no_binario_real() {
     let endereco = endereco_do_login();
@@ -217,26 +242,7 @@ fn os_quatro_casos_de_login_no_binario_real() {
     );
 
     // 4. depois do `CNF`, a seleção é tolerada e NÃO respondida: o passo 0 termina no login.
-    let (aceito2, mut sessao) = trocar_e_manter(&endereco, CONTA, SENHA);
-    assert_eq!(aceito2.opcode, 0x010a);
-    sessao
-        .set_read_timeout(Some(Duration::from_secs(2)))
-        .expect("timeout da seleção");
-    // `HEADER` de 12 B com `Size = 12`: o formato que `manter_sessao` consome (não decodifica opcode).
-    sessao
-        .write_all(&[12, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0])
-        .expect("frame de seleção");
-    let mut sonda = [0u8; 1];
-    match sessao.read(&mut sonda) {
-        Ok(0) => panic!("o servidor fechou a sessão depois do login"),
-        Ok(n) => panic!("o passo 0 respondeu {n} byte(s) à seleção; ele não serve seleção"),
-        Err(erro)
-            if matches!(
-                erro.kind(),
-                std::io::ErrorKind::WouldBlock | std::io::ErrorKind::TimedOut
-            ) => {}
-        Err(erro) => panic!("erro inesperado depois do login: {erro}"),
-    }
+    selecao_nao_e_respondida(&endereco);
 
     if let Some(filho) = filho.as_mut() {
         let _ = filho.kill();

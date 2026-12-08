@@ -957,7 +957,36 @@ mod testes {
 
     #[test]
     fn rota_reconhecida_leva_acao_modelo_e_papel() {
-        let casos = [
+        for (metodo, caminho, acao, modelo, papel) in casos_de_rota() {
+            let rota = Rota::reconhecer(metodo, caminho).expect(caminho);
+            assert_eq!(rota.acao, acao, "{caminho}");
+            assert_eq!(rota.modelo, modelo, "{caminho}");
+            assert_eq!(rota.papel(), papel, "{caminho}");
+        }
+    }
+
+    /// Contrato de roteamento na íntegra: conta/canal e depois comércio/escrow.
+    fn casos_de_rota() -> Vec<(
+        &'static str,
+        &'static str,
+        &'static str,
+        &'static str,
+        Papel,
+    )> {
+        let mut casos = rotas_de_conta_e_canal();
+        casos.extend(rotas_de_comercio_e_escrow());
+        casos
+    }
+
+    /// Moderação, carteira, kick, broadcast, canal e imposto.
+    fn rotas_de_conta_e_canal() -> Vec<(
+        &'static str,
+        &'static str,
+        &'static str,
+        &'static str,
+        Papel,
+    )> {
+        vec![
             (
                 "POST",
                 "/accounts/7/moderation",
@@ -1000,6 +1029,18 @@ mod testes {
                 "/cities/{code}/tax",
                 Papel::Admin,
             ),
+        ]
+    }
+
+    /// Preço de item, escrow (segurar, entregar, devolver, cancelar) e leitura de ação.
+    fn rotas_de_comercio_e_escrow() -> Vec<(
+        &'static str,
+        &'static str,
+        &'static str,
+        &'static str,
+        Papel,
+    )> {
+        vec![
             (
                 "PUT",
                 "/items/100/prices/7",
@@ -1042,13 +1083,7 @@ mod testes {
                 "/actions/{key}",
                 Papel::Admin,
             ),
-        ];
-        for (metodo, caminho, acao, modelo, papel) in casos {
-            let rota = Rota::reconhecer(metodo, caminho).expect(caminho);
-            assert_eq!(rota.acao, acao, "{caminho}");
-            assert_eq!(rota.modelo, modelo, "{caminho}");
-            assert_eq!(rota.papel(), papel, "{caminho}");
-        }
+        ]
     }
 
     #[test]

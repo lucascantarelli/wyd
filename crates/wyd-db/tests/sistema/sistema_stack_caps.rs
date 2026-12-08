@@ -288,174 +288,191 @@ fn stack_login_personagem_save_grant_dreno() {
     run(async {
         let pool = pool_sqlx().await;
         let marca = tag();
-        let person_id: i64 = sqlx::query_scalar(
-            "INSERT INTO portal.person (email, password_hash) VALUES ($1, $2) RETURNING id",
-        )
-        .bind(format!("{marca}@test.local"))
-        .bind(HASH)
-        .fetch_one(&pool)
-        .await
-        .expect("pessoa");
-        let account_id: i64 = sqlx::query_scalar(
-            "INSERT INTO game.account (person_id, slot, login, password_hash)
-             VALUES ($1, 1, $2, $3) RETURNING id",
-        )
-        .bind(person_id)
-        .bind(format!("c{marca}"))
-        .bind(HASH)
-        .fetch_one(&pool)
-        .await
-        .expect("conta");
-        sqlx::query("INSERT INTO game.account_wallet (account_id, coin) VALUES ($1, 0)")
-            .bind(account_id)
-            .execute(&pool)
-            .await
-            .expect("carteira");
-        sqlx::query("INSERT INTO game.server_channel (group_id, channel, host, max_players, maintenance, role) VALUES (0, 1, '127.0.0.1', 100, false, 'normal') ON CONFLICT DO NOTHING")
-            .execute(&pool)
-            .await
-            .expect("canal");
-        sqlx::query(
-            "INSERT INTO content.content_version (id, version) VALUES (1, 1) ON CONFLICT DO NOTHING",
-        )
-        .execute(&pool)
-        .await
-        .expect("versão de conteúdo");
-        let character_id: i64 = sqlx::query_scalar(
-            "INSERT INTO game.character (account_id, slot, name, content_version)
-             VALUES ($1, 0, $2, 1) RETURNING id",
-        )
-        .bind(account_id)
-        .bind(format!("c{marca}"))
-        .fetch_one(&pool)
-        .await
-        .expect("personagem");
-        for sql in [
-            "INSERT INTO game.character_status (character_id) VALUES ($1)",
-            "INSERT INTO game.character_scores (character_id) VALUES ($1)",
-            "INSERT INTO game.character_special (character_id) VALUES ($1)",
-            "INSERT INTO game.character_short_skill (character_id) VALUES ($1)",
-        ] {
-            sqlx::query(sql)
-                .bind(character_id)
-                .execute(&pool)
-                .await
-                .expect("linha 1:1");
-        }
-
-        let session_id: i64 = sqlx::query_scalar(
-            "INSERT INTO game.session (account_id, character_id, group_id, channel, client_version)
-             VALUES ($1, $2, 0, 1, 1) RETURNING id",
-        )
-        .bind(account_id)
-        .bind(character_id)
-        .fetch_one(&pool)
-        .await
-        .expect("sessão");
-        let sessao = sessions::load(&pool, session_id)
-            .await
-            .expect("ler sessão")
-            .expect("sessão existe");
-        println!("pilha: sessão {session_id} da conta {account_id} carregada ok");
-        assert_eq!(sessao.account_id, account_id);
+        let (account_id, character_id) = semear_conta(&pool, &marca).await;
+        abrir_sessao(&pool, account_id, character_id).await;
 
         let lido = characters::load(&pool, character_id, account_id)
             .await
             .expect("ler personagem")
             .expect("personagem existe");
-        println!(
-            "pilha: personagem {} lido na versão {} ok",
-            lido.character_id, lido.version
-        );
+        println!("pilha: personagem lido na versão {} ok", lido.version);
 
-        let save = CharacterSave {
-            character_id,
-            account_id,
-            expected_version: lido.version,
-            character: CharacterFields {
-                level: 2,
-                exp: 10,
-                coin: 5,
-                magic: 1,
-                learned_skill_mask: 0,
-                score_bonus: 0,
-                special_bonus: 0,
-                skill_bonus: 0,
-                critical: 0,
-                save_mana: 0,
-            },
-            position: Some((10, 20)),
-            status: StatusFields {
-                hp: 10,
-                mp: 10,
-                hp_max: 10,
-                mp_max: 10,
-                pvp_points: 0,
-                regen_hp: 0,
-                regen_mp: 0,
-                resist_fire: 0,
-                resist_ice: 0,
-                resist_thunder: 0,
-                resist_magic: 0,
-            },
-            scores: ScoresFields {
-                base_ac: 0,
-                base_damage: 0,
-                base_attack_run: 0,
-                base_direction: 0,
-                base_chaos_rate: 0,
-                base_str: 0,
-                base_int: 0,
-                base_dex: 0,
-                base_con: 0,
-                current_ac: 0,
-                current_damage: 0,
-                current_attack_run: 0,
-                current_direction: 0,
-                current_chaos_rate: 0,
-                current_str: 0,
-                current_int: 0,
-                current_dex: 0,
-                current_con: 0,
-            },
-            special: SpecialFields {
-                special_1: 0,
-                special_2: 0,
-                special_3: 0,
-                special_4: 0,
-            },
-            short_skill: ShortSkillFields {
-                slot_1: 0,
-                slot_2: 0,
-                slot_3: 0,
-                slot_4: 0,
-            },
-        };
+        let save = save_de_teste(character_id, account_id, lido.version);
         let recibo = save::save_batch(&pool, &save).await.expect("save em lote");
         println!("pilha: save em lote gravou a versão {} ok", recibo.version);
         assert_eq!(recibo.version, lido.version + 1);
 
-        let chave = format!("00000000-0000-4000-8000-{marca}");
-        let grant = GrantRequest::item(chave.clone(), character_id, 1101, 1);
-        let aplicado = grants::apply(&pool, &grant).await.expect("grant");
-        println!(
-            "pilha: grant na fila {} (replay={}) ok",
-            aplicado.delivery_id, aplicado.replayed
-        );
-        let dreno = delivery::drain(&pool, 10).await.expect("dreno");
-        println!(
-            "pilha: dreno applied={} failed={} ok",
-            dreno.applied, dreno.failed
-        );
-        assert_eq!(dreno.failed, 0);
-
-        let itens: i64 =
-            sqlx::query_scalar("SELECT count(*) FROM game.character_item WHERE character_id = $1")
-                .bind(character_id)
-                .fetch_one(&pool)
-                .await
-                .expect("contar itens");
-        assert_eq!(itens, 1, "o grant virou item depois do dreno");
-        println!("pilha: item entregue e visível ok");
+        aplica_grant_e_drena(&pool, character_id, &marca).await;
     });
+}
+
+/// Pessoa, conta, carteira, canal, versão de conteúdo e personagem com as linhas 1:1.
+async fn semear_conta(pool: &sqlx::PgPool, marca: &str) -> (i64, i64) {
+    let person_id: i64 = sqlx::query_scalar(
+        "INSERT INTO portal.person (email, password_hash) VALUES ($1, $2) RETURNING id",
+    )
+    .bind(format!("{marca}@test.local"))
+    .bind(HASH)
+    .fetch_one(pool)
+    .await
+    .expect("pessoa");
+    let account_id: i64 = sqlx::query_scalar(
+        "INSERT INTO game.account (person_id, slot, login, password_hash)
+             VALUES ($1, 1, $2, $3) RETURNING id",
+    )
+    .bind(person_id)
+    .bind(format!("c{marca}"))
+    .bind(HASH)
+    .fetch_one(pool)
+    .await
+    .expect("conta");
+    sqlx::query("INSERT INTO game.account_wallet (account_id, coin) VALUES ($1, 0)")
+        .bind(account_id)
+        .execute(pool)
+        .await
+        .expect("carteira");
+    sqlx::query("INSERT INTO game.server_channel (group_id, channel, host, max_players, maintenance, role) VALUES (0, 1, '127.0.0.1', 100, false, 'normal') ON CONFLICT DO NOTHING")
+            .execute(pool)
+            .await
+            .expect("canal");
+    sqlx::query(
+        "INSERT INTO content.content_version (id, version) VALUES (1, 1) ON CONFLICT DO NOTHING",
+    )
+    .execute(pool)
+    .await
+    .expect("versão de conteúdo");
+    let character_id: i64 = sqlx::query_scalar(
+        "INSERT INTO game.character (account_id, slot, name, content_version)
+             VALUES ($1, 0, $2, 1) RETURNING id",
+    )
+    .bind(account_id)
+    .bind(format!("c{marca}"))
+    .fetch_one(pool)
+    .await
+    .expect("personagem");
+    for sql in [
+        "INSERT INTO game.character_status (character_id) VALUES ($1)",
+        "INSERT INTO game.character_scores (character_id) VALUES ($1)",
+        "INSERT INTO game.character_special (character_id) VALUES ($1)",
+        "INSERT INTO game.character_short_skill (character_id) VALUES ($1)",
+    ] {
+        sqlx::query(sql)
+            .bind(character_id)
+            .execute(pool)
+            .await
+            .expect("linha 1:1");
+    }
+
+    (account_id, character_id)
+}
+
+/// Abre a sessão do personagem e confere que ela lê de volta.
+async fn abrir_sessao(pool: &sqlx::PgPool, account_id: i64, character_id: i64) -> i64 {
+    let session_id: i64 = sqlx::query_scalar(
+        "INSERT INTO game.session (account_id, character_id, group_id, channel, client_version)
+             VALUES ($1, $2, 0, 1, 1) RETURNING id",
+    )
+    .bind(account_id)
+    .bind(character_id)
+    .fetch_one(pool)
+    .await
+    .expect("sessão");
+    let sessao = sessions::load(pool, session_id)
+        .await
+        .expect("ler sessão")
+        .expect("sessão existe");
+    println!("pilha: sessão da conta carregada ok");
+    assert_eq!(sessao.account_id, account_id);
+
+    session_id
+}
+
+/// Save em lote com os campos mínimos que o schema aceita.
+fn save_de_teste(character_id: i64, account_id: i64, expected_version: i64) -> CharacterSave {
+    CharacterSave {
+        character_id,
+        account_id,
+        expected_version,
+        character: CharacterFields {
+            level: 2,
+            exp: 10,
+            coin: 5,
+            magic: 1,
+            learned_skill_mask: 0,
+            score_bonus: 0,
+            special_bonus: 0,
+            skill_bonus: 0,
+            critical: 0,
+            save_mana: 0,
+        },
+        position: Some((10, 20)),
+        status: StatusFields {
+            hp: 10,
+            mp: 10,
+            hp_max: 10,
+            mp_max: 10,
+            pvp_points: 0,
+            regen_hp: 0,
+            regen_mp: 0,
+            resist_fire: 0,
+            resist_ice: 0,
+            resist_thunder: 0,
+            resist_magic: 0,
+        },
+        scores: ScoresFields {
+            base_ac: 0,
+            base_damage: 0,
+            base_attack_run: 0,
+            base_direction: 0,
+            base_chaos_rate: 0,
+            base_str: 0,
+            base_int: 0,
+            base_dex: 0,
+            base_con: 0,
+            current_ac: 0,
+            current_damage: 0,
+            current_attack_run: 0,
+            current_direction: 0,
+            current_chaos_rate: 0,
+            current_str: 0,
+            current_int: 0,
+            current_dex: 0,
+            current_con: 0,
+        },
+        special: SpecialFields {
+            special_1: 0,
+            special_2: 0,
+            special_3: 0,
+            special_4: 0,
+        },
+        short_skill: ShortSkillFields {
+            slot_1: 0,
+            slot_2: 0,
+            slot_3: 0,
+            slot_4: 0,
+        },
+    }
+}
+
+/// Grant de item na fila e dreno: o item aparece uma vez na mochila.
+async fn aplica_grant_e_drena(pool: &sqlx::PgPool, character_id: i64, marca: &str) {
+    let chave = format!("00000000-0000-4000-8000-{marca}");
+    let grant = GrantRequest::item(chave.clone(), character_id, 1101, 1);
+    let aplicado = grants::apply(pool, &grant).await.expect("grant");
+    println!("pilha: grant na fila (replay={}) ok", aplicado.replayed);
+    let dreno = delivery::drain(pool, 10).await.expect("dreno");
+    println!(
+        "pilha: dreno applied={} failed={} ok",
+        dreno.applied, dreno.failed
+    );
+    assert_eq!(dreno.failed, 0);
+
+    let itens: i64 =
+        sqlx::query_scalar("SELECT count(*) FROM game.character_item WHERE character_id = $1")
+            .bind(character_id)
+            .fetch_one(pool)
+            .await
+            .expect("contar itens");
+    assert_eq!(itens, 1, "o grant virou item depois do dreno");
+    println!("pilha: item entregue e visível ok");
 }
