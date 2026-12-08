@@ -28,8 +28,8 @@ Regra que vale para todos: **quem captura não assina** a segunda leitura (`D6`)
 `restore` é o comando idempotente de conferência.
 
 `complete=true` não é consequência de `stop`: o ECAP só fecha completo com a marca `handshake_end`
-registrada, byte nos dois sentidos e `motivo=stop` (`crates/wyd-server/src/capture/ecap.rs`, cálculo de
-`completo`). Por isso **todo** cenário registra `mark handshake_end` no instante em que a tela sai da
+registrada, byte nos dois sentidos e `motivo=stop` (`crates/wyd-server/src/capture/ecap/mod.rs`, cálculo de
+`completo` em `capturar`). Por isso **todo** cenário registra `mark handshake_end` no instante em que a tela sai da
 seleção de servidor, antes de `stop`; sem ela, o aceite de `complete=true` é impossível.
 
 ## 2. Preparo comum
@@ -375,7 +375,7 @@ que a tela mostrar, mesmo que divirja — o texto do cliente é a evidência, n�
 
 **Limite provado:** guilda, party e duelo não estão implementados
 (`deprecated/docs/cliente/roteiro-teste-manual.md` §4) e uma sessão do ECAP aceita **um** cliente
-(`capturar`, `crates/wyd-server/src/capture/ecap.rs`): o adaptador grava o canal em `127.0.0.1` e
+(`capturar`, `crates/wyd-server/src/capture/ecap/mod.rs`): o adaptador grava o canal em `127.0.0.1` e
 `--listen` só aceita a porta fixa 8281
 (`wyd-client/tools/src/adapters.rs`), então duas sessões simultâneas colidem na mesma porta e no mesmo
 `serverlist.bin`. Não existe `--listen` diferente por sessão.
@@ -402,7 +402,7 @@ texto literal.
 **Limite provado:** o servidor trata `MessageChat` (`0x0333`) e `MessageWhisper` (`0x0334`), segundo a
 tabela de `deprecated/docs/cliente/mensagens-cliente-7662.md`, mas sussurro exige um segundo cliente e
 party não está implementada (`roteiro-teste-manual.md` §4); a sessão captura um cliente na porta fixa
-8281 (`crates/wyd-server/src/capture/ecap.rs`, `capturar`; `wyd-client/tools/src/adapters.rs`).
+8281 (`crates/wyd-server/src/capture/ecap/mod.rs`, `capturar`; `wyd-client/tools/src/adapters.rs`).
 `sussurro` e `party` ficam sem execução até existir suporte a dois clientes — não abrir segunda sessão
 com `--adapter`: a CLI recusa outra porta.
 
