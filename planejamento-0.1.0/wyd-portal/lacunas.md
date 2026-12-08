@@ -236,7 +236,8 @@ métrica. O monitoramento inteiro (métrica, log, painel e evento de launcher) s
 presença vem da view `game.v_live_session` de `0029`. Por isso o catálogo de tabelas citadas por este
 planejamento está em **52 (51 com DDL) + 2 views** (`docs/arquitetura/consumo-do-banco.md` §7), sem
 contradizer as 109 tabelas da série; as onze tabelas de armaria e mercado entraram nele em 2026-11-22, com
-o lote `0034` (`M31`, que fechou `LAC-ADM-07`), e só as quatro views seguem em §7.1.
+o lote `0034` (`M31`, que fechou `LAC-ADM-07`), e só as views seguem em §7.1 — as quatro de armaria (`0029`) e as
+duas da home e do ranking (`0037`, 2026-12-08).
 
 ## 4. O que **não** é lacuna
 

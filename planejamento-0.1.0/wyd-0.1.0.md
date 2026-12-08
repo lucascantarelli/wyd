@@ -46,7 +46,7 @@ a contagem vigente de cada sistema é a de §1.1.1. As duas seções não disput
 
 | Sistema | Estado | Evidência |
 |---|---|---|
-| `wyd-db` | piloto parcial: 347 páginas com cabeçalho, **36 de 36** migrations escritas (os seis seeds incluídos) e **36** `.sql` aplicados do zero pelo runner em 2026-12-07, com o ledger em 36, `content_version = 7` e 109 tabelas, 37 páginas de `src/`, **13 de 13** em `specs/` (matriz `CAP-nn` de **39** capacidades, **20** cobertas em 2026-11-27), crate inicial `crates/wyd-db` com `dsn` e os alvos `sistema_pg` (13 cenários), `reversibilidade_pg`, `runner_pg` (8 casos, um deles a série viva do zero) e `contrato_migrations` (9 testes), 0 em `prompts/` e `skills/`; dicionário **completo**, **109 das 109** páginas de tabela | `find planejamento-0.1.0/wyd-db -name '*.md'` e `grep -rl '^> Pergunta:'`, 2026-11-29 |
+| `wyd-db` | piloto parcial: 347 páginas com cabeçalho, **37 de 37** migrations escritas (os seis seeds incluídos) e **37** `.sql` aplicados do zero pelo runner em 2026-12-08, com o ledger em 37, `content_version = 7` e 109 tabelas, 37 páginas de `src/`, **13 de 13** em `specs/` (matriz `CAP-nn` de **39** capacidades, **20** cobertas em 2026-11-27), crate inicial `crates/wyd-db` com `dsn` e os alvos `sistema_pg` (13 cenários), `reversibilidade_pg`, `runner_pg` (8 casos, um deles a série viva do zero) e `contrato_migrations` (9 testes), 0 em `prompts/` e `skills/`; dicionário **completo**, **109 das 109** páginas de tabela | `find planejamento-0.1.0/wyd-db -name '*.md'` e `grep -rl '^> Pergunta:'`, 2026-11-29 |
 | `wyd-protocol` | 2º piloto aberto: plano diretor com teto de 131 páginas, 5 escritas, 20 lacunas (**18 decididas** — 17 em 2026-11-20 e `LPRT-09` em 2026-11-23; **2 abertas** por captura: `LPRT-03` e `LPRT-06`), nenhum ADR; série de entrega do crate `0.1.0` → `1.0.0` (§4.1) | `wyd-protocol-0.1.0.md` e `lacunas.md`, 2026-11-23 |
 | `wyd-docs` | plano diretor e lacunas + site implementado (Zensical desde 2026-12-06); 5 páginas em `docs/`; proposta do gate de aceite em 2026-11-23 | `find planejamento-0.1.0/wyd-docs -name '*.md'`, 2026-11-23 |
 | `wyd-portal` | planejado: dashboard, `lacunas.md`, plano de armaria e mercado e 8 páginas em `docs/` (11 de planejamento + o prompt); **33 `RF-POR`**, 10 `RNF-POR`, **0 lacunas abertas, 0 propostas e 9 fechadas** (`LAC-POR-09` fechou em 2026-11-23) | `wyd-portal/`; `lacunas.md` §1, 2026-11-23 |
@@ -108,7 +108,7 @@ das frentes ou importar a #230 no board é pergunta da `pauta-de-decisoes-penden
 | `docs/guia-administrador/` | 8 | 8 | `index`, `configuracao`, `instalacao`, `diagnostico`, `backup-e-restore`, `recuperacao-de-desastre`, `sustentacao` e `manutencao-rotineira` (os dois últimos do lote D; pasta no teto) |
 | `docs/guia-teste/` | 7 | 7 | `index`, contrato, sistema, `piramide-e-alvos`, `gates-e-anti-skip`, `fixtures-e-factories` e `dados-de-teste` (os dois últimos do lote D; pasta no teto) |
 | `docs/guia-documentacao/` | 5 | **5** | `index`, `estilo-e-linguagem`, `estrutura-e-navegacao`, `revisao-e-publicacao` e `imagens-e-evidencias` (lote C); o teto da pasta caiu de 8 para 5 em 2026-11-24 (`Q-BLK-01`) |
-| `migrations/` | 28 | 36 | `index` escrito em 2026-11-23 (`Q-M33-4`) + **1** página de seção por escrever (`serie-e-regras`) + 36 arquivos, 36 escritos (os seis seeds em 2026-12-03) |
+| `migrations/` | 28 | 37 | `index` escrito em 2026-11-23 (`Q-M33-4`) + **1** página de seção por escrever (`serie-e-regras`) + 37 arquivos, 37 escritos (os seis seeds em 2026-12-03; o `0037` em 2026-12-08) |
 | `src/` | 37 | 59 | `migrate/` e `provision/` têm página por arquivo |
 | `specs/` | **13** | 12 (+1) | 2026-11-29: `index`, `fixtures-e-factories`, `dados-de-teste`, `resources/README`, 6 `alvos/*` (com `runner-pg`) e `capacidades`, `contrato` e `sistema`, com a matriz `CAP-nn` |
 | `prompts/` | 0 | 9 | |
@@ -200,7 +200,7 @@ São **dois** ADRs. Não existe catálogo prévio; ADR nasce de decisão tomada,
 | Lacunas `B`/`A`/`M` | 0 | `M27` e `M28` fecharam em 2026-11-21, `M29`, `M30` e `M31` em 2026-11-22, e `M32` e `M33` em 2026-11-23; 35 fecharam; 0 propostas; 3 seguem `externa` (`A11`, `A20`, `M21`); a lista completa está em `wyd-db/lacunas.md` §1 |
 | Externas | 3 | `A11`, `A20`, `M21` |
 | Divergências do plano diretor | 0 | `P1`–`P11` fechadas (`wyd-db/lacunas.md` §1 e §3) |
-| DDL não desenhado | 0 tabelas | todas as 109 têm coluna desenhada; 36 arquivos de migration para 109 tabelas (36/109, `plano-migrations.md` §3, 2026-12-06); os lotes `0022`, `0025`, `0026`, `0028` e `0029` foram aprovados em 2026-11-21, os `0033` e `0034` em 2026-11-22, e os seis seeds são escritos à mão (`plano-migrations.md` §4) |
+| DDL não desenhado | 0 tabelas | todas as 109 têm coluna desenhada; 37 arquivos de migration para 109 tabelas (37/109, `plano-migrations.md` §3, 2026-12-06); os lotes `0022`, `0025`, `0026`, `0028` e `0029` foram aprovados em 2026-11-21, os `0033` e `0034` em 2026-11-22, e os seis seeds são escritos à mão (`plano-migrations.md` §4) |
 | ADR de fronteira pessoa × conta | sem número | citada em `lacunas.md` §0.2 e `rascunho-accounts.md` |
 
 ---
@@ -745,7 +745,7 @@ Isto não é previsão de entrega; é leitura de estado.
 | Ligação | Por que já pode | O que ainda falta |
 |---|---|---|
 | `protocol` ↔ `net` (camada de quadro) | `LPRT-08`, `12`, `13` e `18` decididas; o codec não faz I/O | offsets de payload por `Type` — depende de captura |
-| `db` ↔ dados (schema) | 109 de 109 tabelas com DDL fechado; 36 de 36 migrations aplicadas pelo runner | `SCHEMA_VERSION` 36 na troca e o aceite da série |
+| `db` ↔ dados (schema) | 109 de 109 tabelas com DDL fechado; 37 de 37 migrations aplicadas pelo runner | `SCHEMA_VERSION` 36 na troca e o aceite da série |
 | `core` ↔ `db` (C4) | C4 decidida em 2026-11-23: uma porta, UoW por comando, transação no `db` | adapter, teste de contrato e schema de posição (fora desta decisão) |
 | `sim` ↔ `core` (X4) | `LSIM-01`, `LSIM-02`, `LSIM-03` e `LSIM-04` decididas em 2026-11-23: lista com vetor por fórmula, versão própria da fórmula, local/formato dos vetores e aritmética fixa | escrever as fórmulas e fixtures nos vetores JSON decididos; falta `RF-SIM`; coeficiente sem fonte continua `H` |
 | `admin` ↔ `db` | 14 rotas de C4, 15 `RF-ADM`, zero lacuna aberta | `server` para o elo de controle |

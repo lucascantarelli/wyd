@@ -77,7 +77,7 @@ Medido em 2026-12-04, neste diretório:
 | Lacunas abertas | 0 | `lacunas.md` §1 (9 fechadas, `LAC-POR-01` a `LAC-POR-09`; `LAC-POR-09` fechada em 2026-11-23) |
 | Rotas mapeadas | 50 | `docs/arquitetura/rotas-e-permissoes.md` §2–§3 (43 até 2026-11-22 + 7 de armaria/mercado) |
 | Rotas implementadas | 19 páginas + 22 rotas de API | `find wyd-portal/src/app -name 'page.tsx'` e `-name 'route.ts'` (2026-12-04) |
-| Tabelas do `wyd-db` citadas | 52 (51 com DDL) + views; as 11 do mercado têm DDL no lote `0034`; as quatro views têm DDL no `0029` desde o PR #336 | `docs/arquitetura/consumo-do-banco.md` §7 e §7.1 |
+| Tabelas do `wyd-db` citadas | 52 (51 com DDL) + views; as 11 do mercado têm DDL no lote `0034`; as quatro views de armaria têm DDL no `0029` desde o PR #336 e as duas da home/ranking no `0037` (2026-12-08) | `docs/arquitetura/consumo-do-banco.md` §7 e §7.1 |
 | Issues | **0 abertas, 12 entregues** | `gh issue list --label area/wyd-portal --state all` (2026-12-04); F0 #160 e F1–F11 #161–#171 fechadas |
 
 Número sem fonte e data não entra: os valores acima saem dos arquivos citados, não de memória.
@@ -120,7 +120,7 @@ aqui são planejamento, não implementação.
 |---|---|---|
 | ~~Aprovar o plano diretor e as páginas~~ — **aprovado em 2026-11-20** | dono do produto | páginas em `aceito` |
 | ~~`LAC-POR-01`~~ — **decidida:** escrita e ação no jogo só pelo `wyd-admin` | arquitetura | BFF não tem `USAGE` em `game`; contrato HTTP ainda sem forma |
-| ~~`LAC-POR-02`/`03`~~ — **decididas:** `news`, `banner`, `guide` e `launcher_release` em `portal` | arquitetura + produto | lotes `0030`/`0031` aprovados no `wyd-db` em 2026-11-20, mais o `0032` (só `GRANT`, 2026-11-21); série 36 arquivos / 109 tabelas (o `0035` de 2026-12-02 e o `0036` de 2026-12-06 não criam tabela) |
+| ~~`LAC-POR-02`/`03`~~ — **decididas:** `news`, `banner`, `guide` e `launcher_release` em `portal` | arquitetura + produto | lotes `0030`/`0031` aprovados no `wyd-db` em 2026-11-20, mais o `0032` (só `GRANT`, 2026-11-21); série 37 arquivos / 109 tabelas (o `0035` de 2026-12-02 e o `0036` de 2026-12-06 não criam tabela) |
 | ~~`LAC-POR-04`~~ — **decidida:** ranking direto de `game` com `LIMIT` e cache BFF de 60 s | arquitetura | sem tabela/view materializada nova |
 | ~~`LAC-POR-05`~~ — **decidida:** TOTP em `portal.person_authenticator`, só staff | produto + segurança | `RF-POR-013`; DDL no lote `0031` do `wyd-db` |
 | ~~`LAC-POR-06`~~ — **decidida:** telemetria vem do `/metrics` Prometheus do `wyd-server`, coletado pelo `wyd-ops`; o portal consulta a API | `wyd-ops` + arquitetura | NOC mostra CPU/RAM/latência com instante da amostra; sem tabela nova no `wyd-db` |
