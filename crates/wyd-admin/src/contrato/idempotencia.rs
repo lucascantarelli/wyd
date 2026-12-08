@@ -3,7 +3,7 @@
 #[cfg(test)]
 mod testes {
     use crate::auth::ConfigAuth;
-    use crate::http::avaliar_com_idempotencia;
+    use crate::http::{avaliar_com_estado, EstadoMemoria};
     use crate::idempotencia::{
         mapear_erro, ContextoIdempotencia, ErroIdempotencia, Inicio, RegistroIdempotencia,
     };
@@ -52,7 +52,12 @@ mod testes {
         registro.complete(&c, 200, r#"{"audit_id":9001}"#).unwrap();
 
         let requisicao = format!("GET /actions/chave-de-contrato-03 HTTP/1.1\r\n{AUTORIZADO}");
-        let resposta = avaliar_com_idempotencia(&requisicao, true, &config, &registro);
+        let resposta = avaliar_com_estado(
+            &requisicao,
+            true,
+            &config,
+            EstadoMemoria::com_idempotencia(&mut registro),
+        );
         assert_eq!(resposta.status, 200);
         assert_eq!(resposta.corpo, r#"{"audit_id":9001}"#);
     }
@@ -60,18 +65,28 @@ mod testes {
     #[test]
     fn consulta_de_chave_inexistente_e_404() {
         let config = ConfigAuth::com_token("admin-token", crate::auth::Papel::Admin);
-        let registro = RegistroIdempotencia::novo();
+        let mut registro = RegistroIdempotencia::novo();
         let requisicao = format!("GET /actions/chave-de-contrato-04 HTTP/1.1\r\n{AUTORIZADO}");
-        let resposta = avaliar_com_idempotencia(&requisicao, true, &config, &registro);
+        let resposta = avaliar_com_estado(
+            &requisicao,
+            true,
+            &config,
+            EstadoMemoria::com_idempotencia(&mut registro),
+        );
         assert_eq!(resposta.status, 404);
     }
 
     #[test]
     fn consulta_de_chave_malformada_e_400() {
         let config = ConfigAuth::com_token("admin-token", crate::auth::Papel::Admin);
-        let registro = RegistroIdempotencia::novo();
+        let mut registro = RegistroIdempotencia::novo();
         let requisicao = format!("GET /actions/curta HTTP/1.1\r\n{AUTORIZADO}");
-        let resposta = avaliar_com_idempotencia(&requisicao, true, &config, &registro);
+        let resposta = avaliar_com_estado(
+            &requisicao,
+            true,
+            &config,
+            EstadoMemoria::com_idempotencia(&mut registro),
+        );
         assert_eq!(resposta.status, 400);
         assert_eq!(resposta.corpo, r#"{"erro":"ADM_INVALID_HEADER"}"#);
     }

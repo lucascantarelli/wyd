@@ -104,138 +104,112 @@ impl Resposta {
     }
 }
 
-/// Interpreta a requisição e devolve a resposta da sonda.
+/// Estado opcional do avaliador em memória.
 ///
-/// `/health` responde sempre 200; `/ready` responde 200 só quando `pronto`; as
-/// demais rotas exigem autenticação de serviço e `X-Trace-Id`.
-pub fn avaliar(requisicao: &str, pronto: bool) -> Resposta {
-    avaliar_autenticado(requisicao, pronto, &config_padrao())
+/// Cada rota fora das sondas só existe com o estado que ela consome: sem
+/// `idempotencia` não há `GET /actions/{key}`, sem `moderacao` não há
+/// `POST /accounts/{id}/moderation`. É o que separa a sonda de fumaça
+/// ([`avaliar`]) do contrato completo.
+pub struct EstadoMemoria<'a> {
+    idempotencia: Option<&'a mut RegistroIdempotencia>,
+    moderacao: Option<&'a mut RepositorioModeracao>,
 }
 
-/// Alias: avalia usando uma configuração explícita.
-pub fn avaliar_autenticado(requisicao: &str, pronto: bool, config: &ConfigAuth) -> Resposta {
-    avaliar_com_auth(requisicao, pronto, config)
-}
-
-/// Alias: avalia usando uma configuração explícita.
-pub fn avaliar_com_auth(requisicao: &str, pronto: bool, config: &ConfigAuth) -> Resposta {
-    avaliar_com_config(requisicao, pronto, config)
-}
-
-/// Alias: avalia usando uma configuração explícita.
-pub fn avaliar_com_config(requisicao: &str, pronto: bool, config: &ConfigAuth) -> Resposta {
-    avaliar_interno(requisicao, pronto, config, None)
-}
-
-/// Alias: avalia usando uma configuração explícita.
-pub fn avaliar_auth(requisicao: &str, pronto: bool, config: &ConfigAuth) -> Resposta {
-    avaliar_interno(requisicao, pronto, config, None)
-}
-
-fn avaliar_interno(
-    requisicao: &str,
-    pronto: bool,
-    config: &ConfigAuth,
-    store: Option<&RegistroIdempotencia>,
-) -> Resposta {
-    let primeira_linha = requisicao.lines().next().unwrap_or("").trim();
-    let mut partes = primeira_linha.split_whitespace();
-    let metodo = partes.next().unwrap_or("");
-    let caminho = partes.next().unwrap_or("");
-
-    if metodo != "GET" {
-        return Resposta::nova(405, "{\"erro\":\"metodo\"}");
+impl<'a> EstadoMemoria<'a> {
+    /// Só as sondas: nenhuma rota de ação em memória.
+    pub fn sondas() -> Self {
+        Self {
+            idempotencia: None,
+            moderacao: None,
+        }
     }
 
-    match caminho {
-        "/health" => resposta_health(),
-        "/ready" if pronto => Resposta::nova(200, "{\"pronto\":true}"),
-        "/ready" => Resposta::nova(503, "{\"erro\":\"ADM_DB_UNAVAILABLE\"}"),
-        _ => {
-            let authorization = obter_header(requisicao, "authorization");
-            let trace = obter_header(requisicao, "x-trace-id");
+    /// Consulta de ação por chave, sem moderação.
+    pub fn com_idempotencia(registro: &'a mut RegistroIdempotencia) -> Self {
+        Self {
+            idempotencia: Some(registro),
+            moderacao: None,
+        }
+    }
 
-            match config.verificar(authorization.as_deref()) {
-                Err(ErroAuth::SemToken | ErroAuth::TokenInvalido) => {
-                    Resposta::nova(401, "{\"erro\":\"ADM_UNAUTHORIZED\"}")
-                }
-                Err(ErroAuth::PapelInsuficiente) => {
-                    Resposta::nova(403, "{\"erro\":\"ADM_FORBIDDEN\"}")
-                }
-                Ok(_papel) => {
-                    let trace_ok = trace
-                        .as_deref()
-                        .map(str::trim)
-                        .filter(|s| !s.is_empty())
-                        .is_some();
-                    if !trace_ok {
-                        return Resposta::nova(400, "{\"erro\":\"ADM_INVALID_HEADER\"}");
-                    }
-                    if let Some(resposta) = consultar_acao(caminho, store) {
-                        return resposta;
-                    }
-                    Resposta::nova(404, "{\"erro\":\"rota\"}")
-                }
-            }
+    /// Consulta de ação e `POST /accounts/{id}/moderation`.
+    pub fn com_moderacao(
+        idempotencia: &'a mut RegistroIdempotencia,
+        moderacao: &'a mut RepositorioModeracao,
+    ) -> Self {
+        Self {
+            idempotencia: Some(idempotencia),
+            moderacao: Some(moderacao),
+        }
+    }
+
+    fn completa(&self) -> bool {
+        self.idempotencia.is_some() && self.moderacao.is_some()
+    }
+
+    fn par_moderacao(&mut self) -> Option<(&mut RegistroIdempotencia, &mut RepositorioModeracao)> {
+        match (&mut self.idempotencia, &mut self.moderacao) {
+            (Some(idempotencia), Some(moderacao)) => Some((*idempotencia, *moderacao)),
+            _ => None,
         }
     }
 }
 
-/// Avalia a requisição consultando o registro de idempotência em memória.
+/// Interpreta a requisição e devolve a resposta da sonda.
 ///
-/// `GET /actions/{key}` devolve status e corpo gravados quando a chave foi
-/// concluída; sem o registro (produção sem banco) a rota é `404`.
-pub fn avaliar_com_idempotencia(
+/// `/health` responde sempre 200; `/ready` responde 200 só quando `pronto`; as
+/// demais rotas exigem autenticação de serviço (Admin) e `X-Trace-Id`.
+pub fn avaliar(requisicao: &str, pronto: bool) -> Resposta {
+    avaliar_com_estado(
+        requisicao,
+        pronto,
+        &config_padrao(),
+        EstadoMemoria::sondas(),
+    )
+}
+
+/// O avaliador único do caminho em memória.
+///
+/// Mesma ordem do caminho de produção ([`avaliar_com_banco_e_controle`]):
+/// sondas, rota (que decide o papel mínimo, `Moderator` só na moderação),
+/// autenticação `401`/`403`/`400` e só então o efeito. `GET /actions/{key}`
+/// devolve status e corpo gravados quando a chave foi concluída; sem o registro
+/// (produção sem banco) a rota é `404`. Método fora das rotas de ação responde
+/// `405` sem consumir token, como a sonda sempre respondeu.
+pub fn avaliar_com_estado(
     requisicao: &str,
     pronto: bool,
     config: &ConfigAuth,
-    store: &RegistroIdempotencia,
-) -> Resposta {
-    avaliar_interno(requisicao, pronto, config, Some(store))
-}
-
-/// Estado que a rota de moderação precisa para executar sem banco.
-pub struct EstadoModeracao<'a> {
-    /// Registro de idempotência da requisição.
-    pub idempotencia: &'a mut RegistroIdempotencia,
-    /// Estado de moderação das contas.
-    pub moderacao: &'a mut RepositorioModeracao,
-}
-
-/// Avalia a requisição com a rota `POST /accounts/{id}/moderation` em memória.
-pub fn avaliar_com_moderacao(
-    requisicao: &str,
-    pronto: bool,
-    config: &ConfigAuth,
-    estado: &mut EstadoModeracao<'_>,
+    mut estado: EstadoMemoria<'_>,
 ) -> Resposta {
     let (metodo, caminho) = primeira_linha(requisicao);
     if let Some(resposta) = resposta_saude(metodo, caminho, pronto) {
         return resposta;
     }
 
-    let rota_moderacao = metodo == "POST" && caminho_moderacao(caminho).is_some();
+    let rota_moderacao =
+        estado.completa() && metodo == "POST" && caminho_moderacao(caminho).is_some();
     let rota_consulta = metodo == "GET" && caminho.starts_with("/actions/");
+    if !rota_moderacao && !rota_consulta && metodo != "GET" {
+        return Resposta::nova(405, "{\"erro\":\"metodo\"}");
+    }
+
     let minimo = if rota_moderacao {
         Papel::Moderator
     } else {
         Papel::Admin
     };
-
     let trace = match autenticar(config, requisicao, minimo) {
         Ok(trace) => trace,
         Err(resposta) => return resposta,
     };
 
     if rota_consulta {
-        return consultar_acao(caminho, Some(&*estado.idempotencia))
+        return consultar_acao(caminho, estado.idempotencia.as_deref())
             .unwrap_or_else(|| Resposta::nova(404, "{\"erro\":\"rota\"}"));
     }
-    if rota_moderacao {
-        return tratar_moderacao(requisicao, caminho, &trace, estado);
-    }
-    if metodo != "GET" {
-        return Resposta::nova(405, "{\"erro\":\"metodo\"}");
+    if let Some((idempotencia, moderacao)) = estado.par_moderacao().filter(|_| rota_moderacao) {
+        return tratar_moderacao(requisicao, caminho, &trace, idempotencia, moderacao);
     }
     Resposta::nova(404, "{\"erro\":\"rota\"}")
 }
@@ -609,7 +583,8 @@ fn tratar_moderacao(
     requisicao: &str,
     caminho: &str,
     trace: &str,
-    estado: &mut EstadoModeracao<'_>,
+    idempotencia: &mut RegistroIdempotencia,
+    moderacao: &mut RepositorioModeracao,
 ) -> Resposta {
     let conta_id = match caminho_moderacao(caminho) {
         Some(id) => id,
@@ -628,7 +603,7 @@ fn tratar_moderacao(
         chave,
         corpo_texto,
     );
-    match estado.idempotencia.begin(&contexto) {
+    match idempotencia.begin(&contexto) {
         Ok(Inicio::Replay { status, corpo }) => {
             return Resposta::nova(status, corpo);
         }
@@ -639,22 +614,19 @@ fn tratar_moderacao(
     let corpo = match CorpoModeracao::de_json(corpo_texto) {
         Ok(corpo) => corpo,
         Err(erro) => {
-            let _ = estado.idempotencia.fail(&contexto);
+            let _ = idempotencia.fail(&contexto);
             return erro_json(erro.status(), erro.codigo(), trace);
         }
     };
 
-    match estado
-        .moderacao
-        .moderar(conta_id, staff, &corpo, trace, &instante_utc())
-    {
+    match moderacao.moderar(conta_id, staff, &corpo, trace, &instante_utc()) {
         Ok(resposta) => {
             let corpo = resposta.para_json();
-            let _ = estado.idempotencia.complete(&contexto, 200, corpo.clone());
+            let _ = idempotencia.complete(&contexto, 200, corpo.clone());
             Resposta::nova(200, corpo)
         }
         Err(erro) => {
-            let _ = estado.idempotencia.fail(&contexto);
+            let _ = idempotencia.fail(&contexto);
             erro_json(erro.status(), erro.codigo(), trace)
         }
     }
