@@ -10,7 +10,10 @@
     "github.vscode-github-actions",
     "ms-azuretools.vscode-containers",
     "ms-vscode-remote.remote-containers",
-    "cweijan.vscode-postgresql-client2"
+    "cweijan.vscode-postgresql-client2",
+    // `wyd-ops/` é Python: o ruff roda no hook local e no CI (`scripts`).
+    "ms-python.python",
+    "charliermarsh.ruff"
   ],
   // O adapter swellaby mantém um único `rootCargoManifestFilePath` e varre
   // `deprecated/`; o rust-analyzer é o controller que enxerga os 10 crates.

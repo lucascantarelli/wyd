@@ -9,7 +9,7 @@
     {
       "id": "crate",
       "type": "pickString",
-      "description": "Crate do workspace (um manifesto por pasta; não há workspace na raiz)",
+      "description": "Pacote do workspace único da raiz (ADR-OPS-0001)",
       "options": [
         "wyd-db",
         "wyd-launcher",
@@ -71,22 +71,15 @@
     },
     {
       "label": "rust: check dos crates com comportamento",
-      "detail": "cargo check por crate (não há workspace na raiz); os 10 crates são cobertos pela task 'escolher'",
+      "detail": "cargo check nos crates que mais mudam; o workspace único cobre os 11 membros pela task 'escolher'",
       "dependsOrder": "sequence",
-      "dependsOn": ["rust: check wyd-db", "rust: check wyd-ops-signer", "rust: check wyd-launcher"],
+      "dependsOn": ["rust: check wyd-db", "rust: check wyd-launcher"],
       "problemMatcher": []
     },
     {
       "label": "rust: check wyd-db",
       "type": "shell",
       "command": "cargo check --manifest-path crates/wyd-db/Cargo.toml --all-targets",
-      "problemMatcher": ["$rustc"],
-      "presentation": { "reveal": "silent" }
-    },
-    {
-      "label": "rust: check wyd-ops-signer",
-      "type": "shell",
-      "command": "cargo check --manifest-path crates/wyd-ops-signer/Cargo.toml --all-targets",
       "problemMatcher": ["$rustc"],
       "presentation": { "reveal": "silent" }
     },
@@ -128,7 +121,7 @@
     },
     {
       "label": "rust: testes wyd-db PostgreSQL (sistema_pg)",
-      "detail": "Prepara o banco sozinha (recria o container vazio, papéis `nologin` e série, como a matriz `schema` do ci-db.yml) e roda `sistema_pg` contra `wyd-db-1` via wyd-ops/scripts/ci/db-schema-local.sh.",
+      "detail": "Prepara o banco sozinha (recria o container vazio, papéis `nologin` e série, como a matriz `schema` do job `pg` do ci.yml) e roda `sistema_pg` contra `wyd-db-1` via wyd-ops/scripts/ci/db-schema-local.sh.",
       "type": "shell",
       "command": "bash wyd-ops/scripts/ci/db-schema-local.sh",
       "group": "test",
@@ -138,13 +131,6 @@
       "label": "rust: testes wyd-launcher",
       "type": "shell",
       "command": "cargo test --manifest-path crates/wyd-launcher/Cargo.toml --locked",
-      "group": "test",
-      "problemMatcher": ["$rustc"]
-    },
-    {
-      "label": "rust: testes wyd-ops-signer",
-      "type": "shell",
-      "command": "cargo test --manifest-path crates/wyd-ops-signer/Cargo.toml --locked",
       "group": "test",
       "problemMatcher": ["$rustc"]
     },

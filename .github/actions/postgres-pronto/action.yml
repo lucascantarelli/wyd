@@ -1,0 +1,41 @@
+name: postgres-pronto
+description: Garante o psql, cria os papéis de `db/roles.sql` e aplica a série quando pedida. O service container fica no workflow chamador.
+
+inputs:
+  papeis:
+    description: Papéis a criar (nenhum, nologin, migrator, admin, e2e).
+    required: false
+    default: "nologin"
+  serie:
+    description: Aplica a série de migrations depois dos papéis.
+    required: false
+    default: "false"
+
+runs:
+  using: composite
+  steps:
+    # O runner do Ubuntu nem sempre traz o cliente; `db-prepare.sh` e
+    # `apply-series.sh` falam psql.
+    - name: Garantir o psql no runner
+      shell: bash
+      run: |
+        if ! command -v psql >/dev/null 2>&1; then
+          sudo apt-get update
+          sudo apt-get install --yes --no-install-recommends postgresql-client
+        fi
+
+    # A criação sempre conecta como `postgres`; o papel de teste só existe depois.
+    - name: Criar papéis
+      shell: bash
+      env:
+        PGUSER: postgres
+      run: bash wyd-ops/scripts/ci/db-prepare.sh "${{ inputs.papeis }}"
+
+    # Como superusuário os `ALTER DEFAULT PRIVILEGES FOR ROLE wyd_migrator` de `0001`
+    # não valem, então a série roda como o papel dono das migrations.
+    - name: Aplicar a série
+      if: inputs.serie == 'true'
+      shell: bash
+      env:
+        PGUSER: postgres
+      run: bash wyd-ops/scripts/ci/apply-series.sh "${{ github.workspace }}"
