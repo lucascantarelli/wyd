@@ -40,6 +40,7 @@ mod conta;
 mod controle;
 mod economia;
 mod mercado;
+mod moderacao;
 mod resultado;
 pub use canal::{PedidoCanal, ResultadoCanal};
 pub use carteira::{PedidoAjuste, ResultadoAjuste};
@@ -51,6 +52,8 @@ pub use mercado::{
     ResultadoCustodia, ResultadoMovimento,
 };
 pub use resultado::ResultadoAcao;
+
+use moderacao::persistir as persistir_moderacao;
 
 /// Deadline da transação no processo.
 pub const PRAZO_TRANSACAO: Duration = Duration::from_secs(2);
@@ -64,7 +67,6 @@ pub const OCIOSIDADE_MAX: Duration = Duration::from_secs(600);
 pub const VIDA_MAX: Duration = Duration::from_secs(1800);
 
 const CHAMADOR: &str = "portal";
-const ACAO_MODERACAO: &str = "admin.account.moderate";
 const ROTA_MODERACAO: &str = "/accounts/{id}/moderation";
 const ROTA_CARTEIRA: &str = "/accounts/{id}/wallet-adjustments";
 
@@ -545,152 +547,6 @@ async fn iniciar_idempotencia(
     }
 }
 
-async fn persistir_moderacao(
-    tx: &mut Transaction<'_, Postgres>,
-    pedido: &PedidoModeracao,
-) -> Result<RespostaModeracao, ErroModeracao> {
-    let atual: Option<bool> = sqlx::query_scalar(
-        "SELECT blocked FROM game.account_moderation WHERE account_id = $1 FOR UPDATE",
-    )
-    .bind(pedido.conta_id)
-    .fetch_optional(&mut **tx)
-    .await
-    .map_err(|erro| erro_sql(&erro))?;
-
-    if atual.is_none() && pedido.corpo.expected_blocked {
-        // `expected_blocked=true` com linha ausente: distingue conta inexistente
-        // (404 pela FK) de estado divergente (409) sem `SELECT` em `game.account`.
-        if !conta_existe(tx, pedido.conta_id).await? {
-            return Err(ErroModeracao::ContaNaoEncontrada);
-        }
-    }
-
-    let antes = atual.unwrap_or(false);
-    if antes != pedido.corpo.expected_blocked {
-        return Err(ErroModeracao::EstadoDivergente);
-    }
-    pedido.corpo.validar()?;
-
-    sqlx::query("SAVEPOINT moderacao")
-        .execute(&mut **tx)
-        .await
-        .map_err(|_| ErroModeracao::ErroInterno)?;
-
-    let motivo = if pedido.corpo.blocked {
-        pedido.corpo.reason.as_deref()
-    } else {
-        None
-    };
-    let staff_bloqueio = if pedido.corpo.blocked {
-        Some(pedido.staff_person_id)
-    } else {
-        None
-    };
-
-    let gravado = sqlx::query_as::<_, (bool, Option<String>)>(
-        r#"
-        INSERT INTO game.account_moderation
-               (account_id, blocked, reason, blocked_by, blocked_at)
-        VALUES ($1, $2, COALESCE($3, ''), $4,
-                CASE WHEN $2 THEN now() ELSE NULL END)
-        ON CONFLICT (account_id) DO UPDATE
-           SET blocked = EXCLUDED.blocked,
-               blocked_at = CASE WHEN EXCLUDED.blocked THEN now() ELSE NULL END,
-               reason = CASE WHEN EXCLUDED.blocked
-                             THEN EXCLUDED.reason
-                             ELSE game.account_moderation.reason END,
-               blocked_by = CASE WHEN EXCLUDED.blocked
-                                 THEN EXCLUDED.blocked_by
-                                 ELSE game.account_moderation.blocked_by END
-        RETURNING blocked,
-                  to_char(blocked_at AT TIME ZONE 'UTC',
-                          'YYYY-MM-DD"T"HH24:MI:SS"Z"')
-        "#,
-    )
-    .bind(pedido.conta_id)
-    .bind(pedido.corpo.blocked)
-    .bind(motivo)
-    .bind(staff_bloqueio)
-    .fetch_one(&mut **tx)
-    .await;
-
-    let (blocked, blocked_at) = match gravado {
-        Ok(linha) => {
-            sqlx::query("RELEASE SAVEPOINT moderacao")
-                .execute(&mut **tx)
-                .await
-                .map_err(|_| ErroModeracao::ErroInterno)?;
-            linha
-        }
-        Err(erro) => {
-            let _ = sqlx::query("ROLLBACK TO SAVEPOINT moderacao")
-                .execute(&mut **tx)
-                .await;
-            if codigo_sql(&erro).as_deref() == Some("23503") {
-                return Err(match constraint_sql(&erro).as_deref() {
-                    Some("fk_account_moderation_account") => ErroModeracao::ContaNaoEncontrada,
-                    Some("fk_account_moderation_autor") => ErroModeracao::StaffInvalido,
-                    _ => ErroModeracao::ErroInterno,
-                });
-            }
-            return Err(erro_sql(&erro));
-        }
-    };
-
-    let detalhe = serde_json::json!({
-        "before": { "blocked": antes },
-        "after": { "blocked": blocked },
-        "trace_id": pedido.trace_id,
-    })
-    .to_string();
-    let audit_id: i64 = sqlx::query_scalar(
-        r#"
-        INSERT INTO ops.audit_log (actor_kind, actor_id, action, target, detail)
-        VALUES ('person', $1, $2, $3, $4)
-        RETURNING id
-        "#,
-    )
-    .bind(pedido.staff_person_id)
-    .bind(ACAO_MODERACAO)
-    .bind(format!("account:{}", pedido.conta_id))
-    .bind(detalhe)
-    .fetch_one(&mut **tx)
-    .await
-    .map_err(|erro| erro_sql(&erro))?;
-
-    Ok(RespostaModeracao {
-        account_id: pedido.conta_id,
-        blocked,
-        blocked_at,
-        audit_id: audit_id as u64,
-    })
-}
-
-async fn conta_existe(
-    tx: &mut Transaction<'_, Postgres>,
-    conta_id: i64,
-) -> Result<bool, ErroModeracao> {
-    sqlx::query("SAVEPOINT conta")
-        .execute(&mut **tx)
-        .await
-        .map_err(|_| ErroModeracao::ErroInterno)?;
-    let inserir = sqlx::query(
-        "INSERT INTO game.account_moderation (account_id) VALUES ($1)
-         ON CONFLICT (account_id) DO NOTHING",
-    )
-    .bind(conta_id)
-    .execute(&mut **tx)
-    .await;
-    let _ = sqlx::query("ROLLBACK TO SAVEPOINT conta")
-        .execute(&mut **tx)
-        .await;
-    match inserir {
-        Ok(_) => Ok(true),
-        Err(erro) if codigo_sql(&erro).as_deref() == Some("23503") => Ok(false),
-        Err(erro) => Err(erro_sql(&erro)),
-    }
-}
-
 async fn concluir_idempotencia(
     tx: &mut Transaction<'_, Postgres>,
     ctx: &ContextoIdempotencia,
@@ -770,17 +626,6 @@ fn erro_sql_idempotencia(erro: &sqlx::Error) -> ErroIdempotenciaSql {
         Some("42501") | Some("08000") | Some("08003") | Some("08006") | Some("08001")
         | Some("57P01") => ErroIdempotenciaSql::BancoIndisponivel,
         _ => ErroIdempotenciaSql::Interno,
-    }
-}
-
-fn erro_sql(erro: &sqlx::Error) -> ErroModeracao {
-    match codigo_sql(erro).as_deref() {
-        Some("42501") | Some("08000") | Some("08003") | Some("08006") | Some("08001")
-        | Some("57P01") => ErroModeracao::BancoIndisponivel,
-        Some("23503") => ErroModeracao::ContaNaoEncontrada,
-        Some("23514") => ErroModeracao::MotivoInvalido,
-        Some("55P03") => ErroModeracao::IdempotenciaEmExecucao,
-        _ => ErroModeracao::ErroInterno,
     }
 }
 
