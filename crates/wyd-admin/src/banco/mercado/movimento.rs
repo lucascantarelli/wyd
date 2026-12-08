@@ -293,11 +293,35 @@ async fn persistir_entrega(
     })
 }
 
+/// Custódia travada pela saída: dono, item e estado declarado.
+struct EscrowSaida {
+    /// Personagem dono do item.
+    origem_id: i64,
+    /// Item guardado no escrow.
+    retrato: RetratoItem,
+}
+
 async fn persistir_saida(
     tx: &mut Transaction<'_, Postgres>,
     dados: &DadosSaida<'_>,
     acao: AcaoSaida,
 ) -> Result<RespostaMovimento, ErroMercado> {
+    let escrow = bloquear_escrow(tx, dados).await?;
+    let slot = devolver_ao_inventario(tx, dados, &escrow).await?;
+    let audit_id = auditar_saida(tx, dados, acao, escrow.origem_id, slot).await?;
+    Ok(RespostaMovimento {
+        escrow_id: dados.escrow_id,
+        state: "devolvido".to_string(),
+        slot,
+        audit_id,
+    })
+}
+
+/// Trava a custódia e confere estado esperado e `retido`.
+async fn bloquear_escrow(
+    tx: &mut Transaction<'_, Postgres>,
+    dados: &DadosSaida<'_>,
+) -> Result<EscrowSaida, ErroMercado> {
     let escrow: Option<LinhaEscrow> = sqlx::query_as(
         "SELECT character_id, item_index, qty, refine, ancient, gem_effect, gem_value, flags, state
            FROM game.market_escrow
@@ -310,9 +334,6 @@ async fn persistir_saida(
     .map_err(erro_sql_mercado)?;
     let (origem_id, item_index, qty, refine, ancient, gem_effect, gem_value, flags, state) =
         escrow.ok_or(ErroMercado::CustodiaNaoEncontrada)?;
-    let retrato = (
-        item_index, qty, refine, ancient, gem_effect, gem_value, flags,
-    );
 
     if state != dados.expected_state {
         return Err(ErroMercado::EstadoDivergente);
@@ -320,10 +341,23 @@ async fn persistir_saida(
     if state != "retido" {
         return Err(ErroMercado::EstadoCustodia);
     }
+    Ok(EscrowSaida {
+        origem_id,
+        retrato: (
+            item_index, qty, refine, ancient, gem_effect, gem_value, flags,
+        ),
+    })
+}
 
+/// Confere o dono, insere no primeiro slot livre e fecha a custódia como `devolvido`.
+async fn devolver_ao_inventario(
+    tx: &mut Transaction<'_, Postgres>,
+    dados: &DadosSaida<'_>,
+    escrow: &EscrowSaida,
+) -> Result<i64, ErroMercado> {
     let conta: Option<i64> =
         sqlx::query_scalar("SELECT account_id FROM game.character WHERE id = $1")
-            .bind(origem_id)
+            .bind(escrow.origem_id)
             .fetch_optional(&mut **tx)
             .await
             .map_err(erro_sql_mercado)?;
@@ -332,7 +366,7 @@ async fn persistir_saida(
         return Err(ErroMercado::ContaDivergente);
     }
 
-    let slot = inserir_no_primeiro_slot_livre(tx, origem_id, retrato).await?;
+    let slot = inserir_no_primeiro_slot_livre(tx, escrow.origem_id, escrow.retrato).await?;
     let atualizadas = sqlx::query(
         "UPDATE game.market_escrow
             SET state = 'devolvido', closed_at = now()
@@ -346,7 +380,17 @@ async fn persistir_saida(
     if atualizadas != 1 {
         return Err(ErroMercado::EstadoCustodia);
     }
+    Ok(slot)
+}
 
+/// Auditoria da saída: devolução carrega o motivo, cancelamento não.
+async fn auditar_saida(
+    tx: &mut Transaction<'_, Postgres>,
+    dados: &DadosSaida<'_>,
+    acao: AcaoSaida,
+    origem_id: i64,
+    slot: i64,
+) -> Result<i64, ErroMercado> {
     let (action, detalhe) = match acao {
         AcaoSaida::Devolver => (
             ACAO_DEVOLUCAO,
@@ -366,7 +410,7 @@ async fn persistir_saida(
             }),
         ),
     };
-    let audit_id: i64 = sqlx::query_scalar(
+    sqlx::query_scalar::<_, i64>(
         r#"
         INSERT INTO ops.audit_log (actor_kind, actor_id, action, target, detail)
         VALUES ('account', $1, $2, $3, $4)
@@ -379,14 +423,7 @@ async fn persistir_saida(
     .bind(detalhe.to_string())
     .fetch_one(&mut **tx)
     .await
-    .map_err(erro_sql_mercado)?;
-
-    Ok(RespostaMovimento {
-        escrow_id: dados.escrow_id,
-        state: "devolvido".to_string(),
-        slot,
-        audit_id,
-    })
+    .map_err(erro_sql_mercado)
 }
 
 async fn inserir_no_primeiro_slot_livre(
