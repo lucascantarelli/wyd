@@ -460,6 +460,35 @@ async fn iniciar_idempotencia(
         .await
         .map_err(|_| ErroIdempotenciaSql::Interno)?;
 
+    match reservar_chave(tx, ctx).await {
+        Ok(()) => {
+            soltar_savepoint(tx).await?;
+            Ok(InicioSql::Executar)
+        }
+        Err(ReservaFalhou::ChaveRepetida) => reabrir_ou_replay(tx, ctx).await,
+        Err(ReservaFalhou::Bloqueio) => {
+            reverter_savepoint(tx).await?;
+            Err(ErroIdempotenciaSql::EmExecucao)
+        }
+        Err(ReservaFalhou::Sql(erro)) => Err(erro),
+    }
+}
+
+/// Por que a reserva da chave não gravou a linha.
+enum ReservaFalhou {
+    /// A chave já existe (`23505`): cabe replay ou reabertura.
+    ChaveRepetida,
+    /// A transação não pôde travar a linha (`55P03`).
+    Bloqueio,
+    /// Qualquer outro erro de banco, já traduzido.
+    Sql(ErroIdempotenciaSql),
+}
+
+/// Insere a chave como `in_progress`; a `SAVEPOINT idempotencia` é do chamador.
+async fn reservar_chave(
+    tx: &mut Transaction<'_, Postgres>,
+    ctx: &ContextoIdempotencia,
+) -> Result<(), ReservaFalhou> {
     let inserir = sqlx::query(
         r#"
         INSERT INTO ops.idempotency_record
@@ -476,75 +505,105 @@ async fn iniciar_idempotencia(
     .await;
 
     match inserir {
-        Ok(_) => {
-            sqlx::query("RELEASE SAVEPOINT idempotencia")
-                .execute(&mut **tx)
-                .await
-                .map_err(|_| ErroIdempotenciaSql::Interno)?;
+        Ok(_) => Ok(()),
+        Err(erro) if codigo_sql(&erro).as_deref() == Some("23505") => {
+            Err(ReservaFalhou::ChaveRepetida)
+        }
+        Err(erro) if codigo_sql(&erro).as_deref() == Some("55P03") => Err(ReservaFalhou::Bloqueio),
+        Err(erro) => Err(ReservaFalhou::Sql(erro_sql_idempotencia(&erro))),
+    }
+}
+
+/// Linha da chave já existente: `(estado, status, corpo, hash do corpo)`.
+type LinhaIdempotencia = (String, Option<i16>, Option<String>, String);
+
+/// Chave repetida: devolve replay quando concluída, reabre quando falhou, `409` em execução.
+async fn reabrir_ou_replay(
+    tx: &mut Transaction<'_, Postgres>,
+    ctx: &ContextoIdempotencia,
+) -> Result<InicioSql, ErroIdempotenciaSql> {
+    reverter_savepoint(tx).await?;
+    let (estado, status, corpo, hash) = travar_registro(tx, ctx).await?;
+    if hash != ctx.body_sha256 {
+        return Err(ErroIdempotenciaSql::Reusada);
+    }
+    match estado.as_str() {
+        "completed" => Ok(InicioSql::Replay {
+            status: status.unwrap_or(200) as u16,
+            corpo: corpo.unwrap_or_else(|| "{}".to_string()),
+        }),
+        "failed" => {
+            reabrir_chave(tx, ctx).await?;
             Ok(InicioSql::Executar)
         }
-        Err(erro) if codigo_sql(&erro).as_deref() == Some("23505") => {
-            sqlx::query("ROLLBACK TO SAVEPOINT idempotencia")
-                .execute(&mut **tx)
-                .await
-                .map_err(|_| ErroIdempotenciaSql::Interno)?;
-            let linha = sqlx::query_as::<_, (String, Option<i16>, Option<String>, String)>(
-                r#"
-                SELECT state, status_code, response_body::text, body_sha256
-                  FROM ops.idempotency_record
-                 WHERE caller = $1 AND method = $2 AND route = $3 AND key = $4
-                 FOR UPDATE
-                "#,
-            )
-            .bind(&ctx.chamador)
-            .bind(&ctx.metodo)
-            .bind(&ctx.rota)
-            .bind(&ctx.chave)
-            .fetch_one(&mut **tx)
-            .await
-            .map_err(|erro| erro_sql_idempotencia(&erro))?;
-
-            let (estado, status, corpo, hash) = linha;
-            if hash != ctx.body_sha256 {
-                return Err(ErroIdempotenciaSql::Reusada);
-            }
-            match estado.as_str() {
-                "completed" => Ok(InicioSql::Replay {
-                    status: status.unwrap_or(200) as u16,
-                    corpo: corpo.unwrap_or_else(|| "{}".to_string()),
-                }),
-                "failed" => {
-                    sqlx::query(
-                        r#"
-                        UPDATE ops.idempotency_record
-                           SET state = 'in_progress',
-                               status_code = NULL,
-                               response_body = NULL,
-                               closed_at = NULL
-                         WHERE caller = $1 AND method = $2 AND route = $3 AND key = $4
-                           AND state = 'failed'
-                        "#,
-                    )
-                    .bind(&ctx.chamador)
-                    .bind(&ctx.metodo)
-                    .bind(&ctx.rota)
-                    .bind(&ctx.chave)
-                    .execute(&mut **tx)
-                    .await
-                    .map_err(|erro| erro_sql_idempotencia(&erro))?;
-                    Ok(InicioSql::Executar)
-                }
-                _ => Err(ErroIdempotenciaSql::EmExecucao),
-            }
-        }
-        Err(erro) if codigo_sql(&erro).as_deref() == Some("55P03") => {
-            let _ = sqlx::query("ROLLBACK TO SAVEPOINT idempotencia")
-                .execute(&mut **tx)
-                .await;
-            Err(ErroIdempotenciaSql::EmExecucao)
-        }
-        Err(erro) => Err(erro_sql_idempotencia(&erro)),
+        _ => Err(ErroIdempotenciaSql::EmExecucao),
     }
+}
+
+/// Lê a linha da chave` FOR UPDATE`; quem chama já reverteu o savepoint da tentativa.
+async fn travar_registro(
+    tx: &mut Transaction<'_, Postgres>,
+    ctx: &ContextoIdempotencia,
+) -> Result<LinhaIdempotencia, ErroIdempotenciaSql> {
+    sqlx::query_as::<_, LinhaIdempotencia>(
+        r#"
+        SELECT state, status_code, response_body::text, body_sha256
+          FROM ops.idempotency_record
+         WHERE caller = $1 AND method = $2 AND route = $3 AND key = $4
+         FOR UPDATE
+        "#,
+    )
+    .bind(&ctx.chamador)
+    .bind(&ctx.metodo)
+    .bind(&ctx.rota)
+    .bind(&ctx.chave)
+    .fetch_one(&mut **tx)
+    .await
+    .map_err(|erro| erro_sql_idempotencia(&erro))
+}
+
+/// Reabre uma chave gravada como `failed` para nova execução.
+async fn reabrir_chave(
+    tx: &mut Transaction<'_, Postgres>,
+    ctx: &ContextoIdempotencia,
+) -> Result<(), ErroIdempotenciaSql> {
+    sqlx::query(
+        r#"
+        UPDATE ops.idempotency_record
+           SET state = 'in_progress',
+               status_code = NULL,
+               response_body = NULL,
+               closed_at = NULL
+         WHERE caller = $1 AND method = $2 AND route = $3 AND key = $4
+           AND state = 'failed'
+        "#,
+    )
+    .bind(&ctx.chamador)
+    .bind(&ctx.metodo)
+    .bind(&ctx.rota)
+    .bind(&ctx.chave)
+    .execute(&mut **tx)
+    .await
+    .map_err(|erro| erro_sql_idempotencia(&erro))?;
+    Ok(())
+}
+
+/// Solta a `SAVEPOINT idempotencia` mantendo o efeito da reserva.
+async fn soltar_savepoint(tx: &mut Transaction<'_, Postgres>) -> Result<(), ErroIdempotenciaSql> {
+    sqlx::query("RELEASE SAVEPOINT idempotencia")
+        .execute(&mut **tx)
+        .await
+        .map_err(|_| ErroIdempotenciaSql::Interno)?;
+    Ok(())
+}
+
+/// Desfaz a inserção falha mantendo a transação viva.
+async fn reverter_savepoint(tx: &mut Transaction<'_, Postgres>) -> Result<(), ErroIdempotenciaSql> {
+    sqlx::query("ROLLBACK TO SAVEPOINT idempotencia")
+        .execute(&mut **tx)
+        .await
+        .map_err(|_| ErroIdempotenciaSql::Interno)?;
+    Ok(())
 }
 
 async fn concluir_idempotencia(
