@@ -188,7 +188,7 @@ reescrever a decisão original: contagens e menções anteriores refletem o dese
 de 2026-11-18.
 
 **Revisão de estado — 2026-11-22 (`M30`/`M31`).** A série fechou em **34 arquivos e 109 tabelas**:
-`0033` (idempotência) e `0034` (mercado) acrescentaram 12 tabelas, e `SCHEMA_VERSION` acompanha em 34 na
+`0033` (idempotência) e `0034` (mercado) acrescentaram 12 tabelas; `0035` (save) e `0036` (conta do admin) levaram a série a 36 arquivos, e `SCHEMA_VERSION` acompanha em 36 na
 troca (`plano-migrations.md` §3 e §6). O runner, o ledger e o lock não mudaram — nenhum dos dois lotes
 pede recurso além de `CREATE TABLE`/`CREATE INDEX`/`GRANT`.
 

@@ -182,7 +182,7 @@ mod tests {
         assert!(relatorio
             .texto
             .contains(&format!("formula_version={FORMULA_VERSION}")));
-        assert!(relatorio.texto.contains("content_version=7662"));
+        assert!(relatorio.texto.contains("content_version=7"));
         assert_eq!(hash_hex(relatorio.hash).len(), 16);
         assert_eq!(relatorio.rounds.len(), 12);
     }

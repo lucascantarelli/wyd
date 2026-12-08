@@ -1,14 +1,14 @@
-# Fatia `FATIA-002` — transporte mTLS do controle `admin → server` (proposta)
+# Fatia `FATIA-002` — transporte mTLS do controle `admin → server`
 
 > Pergunta: "o que a fase de mTLS do link interno entrega, o que ela custa, em que ordem entra e como provamos que terminou?"
 > Público: Produto, arquitetura, desenvolvimento e QA
 > Dono: arquitetura (coordenação cross-sistema); `wyd-ops` coordena, `wyd-server` e `wyd-admin` executam
-> Base: `ADR-OPS-0022` (proposta); `ADR-ADM-0001`; `ADR-OPS-0019`; `ADR-OPS-0011`; `wyd-admin/docs/arquitetura/contrato-c4.md` §4.4/§4.5; `wyd-server/docs/roadmap/roadmap.md`; `wyd-admin/docs/roadmap/index.md`
+> Base: `ADR-OPS-0022` (aceito em 2026-12-07); `ADR-ADM-0001`; `ADR-OPS-0019`; `ADR-OPS-0011`; `wyd-admin/docs/arquitetura/contrato-c4.md` §4.4/§4.5; `wyd-server/docs/roadmap/roadmap.md`; `wyd-admin/docs/roadmap/index.md`
 > Revisado em: 2026-12-07
 
-**Estado:** proposto (2026-12-07) — nenhuma linha está implementada; a ADR está `proposta`, não `aceita`, e a issue existe para rastrear a proposta.
-**Aceite:** **não há**. A execução só começa depois do "sim" do dono à ADR e às seis perguntas da §7.
-**Issue:** [#443](https://github.com/lucascantarelli/wyd/issues/443) — rastreia a proposta e o aceite; não autoriza execução.
+**Estado:** aceito (2026-12-07) — nenhuma linha está implementada; a ADR foi aceita pelo dono e as seis perguntas da §7 estão decididas, com mTLS obrigatório desde a primeira entrega (sem flag).
+**Aceite:** **há**, em 2026-12-07 (ADR-OPS-0022 e §7 desta fatia).
+**Issue:** [#443](https://github.com/lucascantarelli/wyd/issues/443) — executa a fatia.
 
 ## 1. Objetivo da fatia
 
@@ -103,17 +103,17 @@ O token `WYD_SERVER_CONTROL_TOKEN` **permanece**: mTLS autentica o processo, o t
 - **Posição proposta:** depois do `EPROD` mínimo e antes de qualquer ambiente publicado. Não é
   pré-requisito de captura, de schema nem de `EPROD`.
 
-## 7. Perguntas abertas (nenhuma decidida)
+## 7. Decisões do dono (2026-12-07)
 
-A recomendação é do agente e está marcada como **proposta**; o "sim" é do dono.
+Todas decididas junto com o aceite da ADR; a recomendação do agente foi seguida, exceto na pergunta 5.
 
-| # | Pergunta | Alternativas | Recomendação proposta |
+| # | Pergunta | Alternativas | Decisão |
 |---|---|---|---|
 | 1 | Escopo | (a) só `admin → server`; (b) também `portal → admin` | (a), mantendo `LAC-ADM-04` |
 | 2 | Sondas | (a) porta separada em HTTP; (b) TLS nas sondas; (c) listener único com TLS opcional | (a) |
 | 3 | Rotação | (a) restart; (b) hot reload (SIGHUP); (c) recarga por conexão | (a) |
 | 4 | CA | (a) script self-signed para dev/CI; (b) `step-ca`/CFSSL | (a) |
-| 5 | Obrigatoriedade | (a) mTLS já; (b) flag `WYD_SERVER_CONTROL_TLS=off` até o primeiro deploy não-loopback | (b) |
+| 5 | Obrigatoriedade | (a) mTLS já; (b) flag `WYD_SERVER_CONTROL_TLS=off` até o primeiro deploy não-loopback | **(a)** — sem flag de desligamento; a CA e o material entram com a primeira entrega |
 | 6 | Dono da ADR | (a) `wyd-ops` com aprovação de admin/server; (b) `wyd-server` | (a) |
 
 ## 8. DoD (quando aprovada)
@@ -160,7 +160,15 @@ A recomendação é do agente e está marcada como **proposta**; o "sim" é do d
 
 ## 12. O que permanece aberto
 
-- As seis perguntas da §7, sem "sim" do dono.
-- A ADR está `proposta`: nada pode ser executado antes do aceite.
-- Certificado, CA e rotação são material de operação: sem decisão, não há valor em código.
-- O elo portal→admin segue no token (`LAC-ADM-04`) e o fio do jogo segue sem TLS por desenho.
+O **aceite está fechado**: a ADR foi aceita pelo dono em 2026-12-07 e as seis perguntas da §7 estão
+decididas — inclusive a pergunta 5, em **(a) mTLS já, sem flag de desligamento**. O que resta é
+**execução**, não decisão:
+
+- Nenhuma linha da fatia está implementada; é o que a issue [#443](https://github.com/lucascantarelli/wyd/issues/443)
+  conduz, com o `## DoD` da §8 como critério de pronto.
+- O material de CA, certificado e chave entra junto com a primeira entrega (decisão 4 da §7: script
+  self-signed, sem `step-ca`); rotação é restart (decisão 3), então não há recarga a quente a projetar.
+- Handshake positivo e os três negativos (sem certificado, CA errada, hostname errado) são
+  pré-requisito do primeiro deploy fora de loopback, não de um passo posterior.
+- O elo portal→admin segue no token (`LAC-ADM-04`) e o fio do jogo segue sem TLS por desenho — fora de
+  escopo pela decisão 1 da §7.

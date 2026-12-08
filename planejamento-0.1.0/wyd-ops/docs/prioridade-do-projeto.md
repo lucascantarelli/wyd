@@ -4,7 +4,7 @@
 > Base: `planejamento-0.1.0/wyd-0.1.0.md` §1 e §6; `planejamento-0.1.0/wyd-db/pendencias-de-fechamento.md` §6.6.22–§6.6.24; `planejamento-0.1.0/wyd-db/specs/regras/capacidades.md`; `planejamento-0.1.0/wyd-db/docs/specs/rastreabilidade.md` §1.1–§3.4; `AGENTS.md` §8 e §9; `docs/devops/index.md`; `proposta-versoes-e-cobertura-funcional.md`
 > Revisado em: 2026-12-02
 
-**Estado:** proposto (2026-11-24) — **quadro canônico de foco e decisões**; recomendação publicada. **Nota do dono (2026-12-06):** o caminho executivo passa a ser **wire-first** (GOV-06 = B); o quadro §0.1 permanece como histórico da decisão D-01, e a execução ativa é a épica #416 (wire-first) com as issues #397–#415. A frente A foi iniciada em 2026-11-26, com `WYDDB-001` e `WYDNET-F0` aceitas; esta página continua `proposto`. A fase de mTLS do controle (`ADR-OPS-0022`, proposta) fica **fora** do #416, na fatia `planejamento-0.1.0/wyd-ops/docs/planos/fatia-002-mtls-admin-server.md`, e entra antes do primeiro deploy fora de loopback — não desbloqueia captura, schema ou `EPROD`.
+**Estado:** proposto (2026-11-24) — **quadro canônico de foco e decisões**; recomendação publicada. **Nota do dono (2026-12-06):** o caminho executivo passa a ser **wire-first** (GOV-06 = B); o quadro §0.1 permanece como histórico da decisão D-01, e a execução ativa é a épica #416 (wire-first) com as issues #397–#415. A frente A foi iniciada em 2026-11-26, com `WYDDB-001` e `WYDNET-F0` aceitas; esta página continua `proposto`. A fase de mTLS do controle (`ADR-OPS-0022`, **aceito em 2026-12-07**, obrigatório sem flag) fica **fora** do #416, na fatia `planejamento-0.1.0/wyd-ops/docs/planos/fatia-002-mtls-admin-server.md`, e entra antes do primeiro deploy fora de loopback — não desbloqueia captura, schema ou `EPROD`.
 
 **Atualização de 2026-11-29 (`V`) — decisões tomadas depois da revisão de 2026-11-24.** `D-05` foi
 aprovada em 2026-11-25: a toolchain e o pin por digest das cinco bases estão aplicados, e o workspace
@@ -29,7 +29,7 @@ não é decisão desta página: fica na lista de decisões do dono em §0.1 e na
 
 **Foco aprovado em 2026-11-24 (D-01 = A): frente A — finalizar o `wyd-db`. A leva `migrations/` executou 28 `.sql` do zero, 13 cenários verdes e teve as 27 páginas aceitas (D-03 = A).**
 
-O `wyd-db` tem **24** células pendentes (todas `Teste`; as 40 `Issue` estão vinculadas) em `rastreabilidade.md` §1, **12** das **39**
+O `wyd-db` tem **1** célula pendente (`Teste`; as 40 `Issue` estão vinculadas) em `rastreabilidade.md` §1, **12** das **39**
 capacidades sem execução (`capacidades.md` §7) e **108** atos de aceite, **102** em `docs/` e **6** em `migrations/` (`pendencias` §1):
 as **27** páginas de `migrations/` foram aceitas em 2026-11-24, e a pasta está com **28 de 28**. Já rodaram
 **27** capacidades (`CAP-24`–`CAP-39` em `sistema_pg`/`runner_pg`, `CAP-01`–`CAP-07` em `contrato_migrations`,
@@ -42,7 +42,7 @@ Por que A: os **108** atos não esperam terceiro — são revisão e aceite; os 
 células e **0** das **9** linhas sem página; D fecha **1** página e **1** harness, ambos dentro do caminho de A
 (§3). A pergunta de foco está em §0.1 (D-01).
 
-**Recomendação única: manter A.** É a única frente que fecha item do piloto sem terceiro: **24** células pendentes
+**Recomendação única: manter A.** É a única frente que fecha item do piloto sem terceiro: **1** célula pendente
 e **108** atos, com **40** issues vinculadas. O **ato 2** (`migrations/serie-e-regras.md`) e o **ato 3**
 (runner `src/migrate` + `MigrateConfig`, com **D-02** respondida em B) foram **concluídos em 2026-11-25**
 no escopo de lib/fakes; a próxima fatia é o **ato 4**, hoje só `CAP-39` (cobertura **26 de 39**),
@@ -117,7 +117,7 @@ dependência. O **ato 2** (`serie-e-regras`) nunca dependeu dela.
 | **C — tudo informativo até a 0.1.0** | sem bloqueio até a release | sem bloqueio até a release | adia a dívida e deixa vulnerabilidade entrar; não recomendado |
 
 **Recomendação: B.** O invariante é **85% por sistema no gate**, não “85% de qualquer linha no PR”;
-os **19** testes atuais não cobrem as **24** células pendentes, então um bloqueio agora mediria o `dsn`,
+os testes atuais não cobriam as células pendentes de então, então um bloqueio agora mediria o `dsn`,
 não a capacidade. `cargo audit`/`deny` são baratos hoje (o crate não tem dependência) e devem ser
 obrigatórios; a dependência Python do site (`mkdocs==2.0.dev6`) fica fora do `cargo audit` e exige
 `pip-audit`/hash em item separado.
@@ -126,6 +126,8 @@ obrigatórios; a dependência Python do site (`mkdocs==2.0.dev6`) fica fora do `
 escrever teste de linha em vez de teste de contrato. **Se C:** vulnerabilidade e regressão de cobertura
 entram sem barreira. **B** preserva a barreira onde ela é exigível e não finge que o slice atual já é o
 gate do sistema.
+
+**Executado em 2026-12-07:** com o gate do sistema fechado, o job `coverage-db` passou a medir `wyd-db` com PostgreSQL 17 e todos os alvos por estado de banco, com `--fail-under-lines 85`; a medição ficou em **61,90%** de linha (1535 de 2480, sem os dois `bin/`) e o check ficaria vermelho até a cobertura subir — o piso é real, não reescrito. **Fechado no mesmo dia:** com o alvo `unidade` e o caso de recusa de grant em `sistema_pg`, a cobertura do mesmo recorte subiu para **88,28%** (2320 de 2628, remedido com as seeds aplicadas) e o piso passou; `RNF-DB-001` está `V` em `rastreabilidade.md`.
 
 **O que a aprovação em B vale a partir de agora:** a cobertura de **85%** continua **bloqueante no gate do
 sistema**, não no PR — no `ci.yml` ela é **informativa** até o sistema declarar o gate fechado; `cargo audit`

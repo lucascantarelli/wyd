@@ -20,7 +20,7 @@ abaixo é a de `D-7`: **40 issues**, 4+6+6+5+5+8+6, e cada uma tem página `WYDD
 | 4 | filas, save e shutdown: lote de save, drenagem, idempotência e fechamento | fase 3 | cenários de fila e save passam com efeito único | `WYDDB-017`–`021` |
 | 5 | observabilidade e diagnóstico: spans, resumo, correlação e consultas de lock | fase 3 | um incidente simulado é diagnosticado sem ler DSN ou SQL | `WYDDB-022`–`026` |
 | 6 | testes de lacuna e harness: unitário, contrato, sistema, fixtures e anti-skip | fases 1–5 | os alvos de `plano-de-testes.md` §2 passam sem `SKIP` | `WYDDB-027`–`034` |
-| 7 | migrations e evolução de schema: primeira série, contrato, ciclo e troca | fase 6 e DDL confirmado | `0001`–`0034` aplicam e desfazem; `SCHEMA_VERSION = 34` | `WYDDB-035`–`040` |
+| 7 | migrations e evolução de schema: primeira série, contrato, ciclo e troca | fase 6 e DDL confirmado | `0001`–`0036` aplicam e desfazem; `SCHEMA_VERSION = 36` | `WYDDB-035`–`040` |
 
 As fases 3 e 5 podem andar em paralelo depois da fase 2; a fase 4 depende da 3; a 6 depende das
 portas e do save; a 7 é a última porque a série viva só troca depois do corte vertical.

@@ -95,6 +95,7 @@ def _fora_do_repositorio(citado: str) -> bool:
         or partes[0] == "deprecated"
         or partes[:2] == ["wyd-client", "files"]
         or partes[0] == "site"
+        or partes[:2] == ["wyd-docs", ".build"]
     )
 
 

@@ -1,0 +1,145 @@
+{
+  "formula": "damage_chain",
+  "formula_version": 1,
+  "content_version": 7,
+  "origem": "Cadeia e aritmética de deprecated/crates/wyd-sim/src/formula/damage.rs (tests::worked_example_matches_documented_chain, tests::chain_applies_percentages_before_defense, tests::pierce_reduces_defense_not_damage, tests::absorb_and_resist_cannot_go_below_zero). Os valores esperados foram conferidos à mão sobre essa ordem: base+atributo+equipamento, skill, buff, crítico, defesa menos perfuração, resistência, absorção, saturação em zero — truncamento de cada bps (LSIM-04).",
+  "casos_de_erro": "Nenhum: a cadeia satura em zero e não tem divisor variável; entrada neutra é identidade.",
+  "vetores": [
+    {
+      "id": "neutro",
+      "descricao": "Só dano base, todo modificador na identidade.",
+      "entrada": {
+        "base": 123,
+        "attribute": 0,
+        "gear_attack": 0,
+        "skill_bps": 10000,
+        "buff_bps": 10000,
+        "crit_multiplier_bps": 10000,
+        "pierce": 0,
+        "defense": 0,
+        "resist_bps": 0,
+        "absorb": 0
+      },
+      "saida": 123
+    },
+    {
+      "id": "golden-250",
+      "descricao": "Exemplo numérico do legado: 130 → 195 → 214 (110% trunca 214,5) → 428 → 358 (defesa 100−30) → 269 (resistência 25% = 89,5 truncado) → 250.",
+      "entrada": {
+        "base": 100,
+        "attribute": 20,
+        "gear_attack": 10,
+        "skill_bps": 15000,
+        "buff_bps": 11000,
+        "crit_multiplier_bps": 20000,
+        "pierce": 30,
+        "defense": 100,
+        "resist_bps": 2500,
+        "absorb": 19
+      },
+      "saida": 250
+    },
+    {
+      "id": "percentual-antes-da-defesa",
+      "descricao": "100 × 150% = 150; 150 − 50 de defesa = 100.",
+      "entrada": {
+        "base": 100,
+        "attribute": 0,
+        "gear_attack": 0,
+        "skill_bps": 15000,
+        "buff_bps": 10000,
+        "crit_multiplier_bps": 10000,
+        "pierce": 0,
+        "defense": 50,
+        "resist_bps": 0,
+        "absorb": 0
+      },
+      "saida": 100
+    },
+    {
+      "id": "defesa-sem-perfuracao",
+      "descricao": "100 de ataque contra 90 de defesa: 10 de dano.",
+      "entrada": {
+        "base": 100,
+        "attribute": 0,
+        "gear_attack": 0,
+        "skill_bps": 10000,
+        "buff_bps": 10000,
+        "crit_multiplier_bps": 10000,
+        "pierce": 0,
+        "defense": 90,
+        "resist_bps": 0,
+        "absorb": 0
+      },
+      "saida": 10
+    },
+    {
+      "id": "perfuracao-consome-defesa",
+      "descricao": "Mesma entrada com 40 de perfuração: defesa efetiva 50, dano 50.",
+      "entrada": {
+        "base": 100,
+        "attribute": 0,
+        "gear_attack": 0,
+        "skill_bps": 10000,
+        "buff_bps": 10000,
+        "crit_multiplier_bps": 10000,
+        "pierce": 40,
+        "defense": 90,
+        "resist_bps": 0,
+        "absorb": 0
+      },
+      "saida": 50
+    },
+    {
+      "id": "critico",
+      "descricao": "Crítico de 200% sobre 100 aplicado antes da defesa (defesa 0).",
+      "entrada": {
+        "base": 100,
+        "attribute": 0,
+        "gear_attack": 0,
+        "skill_bps": 10000,
+        "buff_bps": 10000,
+        "crit_multiplier_bps": 20000,
+        "pierce": 0,
+        "defense": 0,
+        "resist_bps": 0,
+        "absorb": 0
+      },
+      "saida": 200
+    },
+    {
+      "id": "resistencia-total-e-absorcao-saturam",
+      "descricao": "Resistência de 100% zera o dano antes da absorção; absorção não deixa negativo.",
+      "entrada": {
+        "base": 50,
+        "attribute": 0,
+        "gear_attack": 0,
+        "skill_bps": 10000,
+        "buff_bps": 10000,
+        "crit_multiplier_bps": 10000,
+        "pierce": 0,
+        "defense": 0,
+        "resist_bps": 10000,
+        "absorb": 500
+      },
+      "saida": 0
+    },
+    {
+      "id": "defesa-maior-que-o-ataque",
+      "descricao": "Defesa acima do ataque satura em zero (dano negativo não existe).",
+      "entrada": {
+        "base": 10,
+        "attribute": 0,
+        "gear_attack": 0,
+        "skill_bps": 10000,
+        "buff_bps": 10000,
+        "crit_multiplier_bps": 10000,
+        "pierce": 0,
+        "defense": 30,
+        "resist_bps": 0,
+        "absorb": 0
+      },
+      "saida": 0
+    }
+  ]
+}

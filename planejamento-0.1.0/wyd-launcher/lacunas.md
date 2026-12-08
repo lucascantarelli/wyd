@@ -34,6 +34,10 @@ sistema aprova.
 
 | `LLCH-06` | Quais comportamentos do launcher original entram na 0.1.0 além dos que a entrega de 2026-12-04 cobriu: aceite de termos, bloqueio com o cliente já aberto e atalho na área de trabalho? | os três existem no binário de 2002 e nenhum tem contrato hoje; sem decisão, a janela fica com uma parte das funções do original e ninguém sabe se a falta é dívida ou escolha | produto + arquitetura | **fechada** (2026-12-06: decisão do dono — (1) aceite de termos entra na 0.1.0, texto do termo a ser fornecido pelo dono antes da implementação; (2) bloqueio com cliente já aberto NÃO entra (múltiplas instâncias permitidas); (3) atalho na área de trabalho entra. Evidência: `planejamento-0.1.0/wyd-ops/docs/planos/decisoes-abertas.md`) |
 
+**Spec aceita (`V`, 2026-12-07).** A página
+`planejamento-0.1.0/wyd-launcher/docs/specs/g-19-aceite-de-termos-e-atalho.md` está `aceito`; faltam o
+texto do termo (dono) e o código com teste.
+
 ## 3. O que não é lacuna deste sistema
 
 - Conteúdo do patch: dono é `wyd-client`.

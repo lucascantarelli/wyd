@@ -80,8 +80,8 @@ da onda porque é o próprio plano que define a timeline. Escrevê-la **não fec
 critério de saída da onda continua sendo os 40 issues com DoD e as outras páginas de planejamento.
 Essa antecipação é de **uma página de plano**, não de uma entrega de roadmap.
 
-**O que ainda bloqueia a fila:** os seis seeds `bloqueada` (`0016`–`0018`, `0020`, `0023`, `0027`)
-esperam dado de origem; as páginas de `§6` esperam medição da série, suíte, issues ou decisão de
+**O que ainda bloqueia a fila:** os seis seeds (`0016`–`0018`, `0020`, `0023`, `0027`) foram
+escritos e aplicados em 2026-12-03, e as páginas deles esperam o aceite editorial; as páginas de `§6` esperam medição da série, suíte, issues ou decisão de
 operação. Nenhuma delas é escrita por dedução; a fila e o motivo de cada grupo ficam em
 `proposta-paginas.md` §6.
 

@@ -169,11 +169,13 @@ declara (`../alvos/contrato-migrations.md` §1). `CAP-38` e `CAP-39` mediram em 
 **O aceite é a outra metade:** as 12 páginas foram aceitas em 2026-11-24 (`Q-BLK-21` = A), e o código dos
 cinco alvos foi liberado por `Q-BLK-18` = A (2026-11-24); `crates/wyd-db/` tem `Cargo.toml`, `src/dsn.rs`,
 `tests/sistema/sistema_pg.rs`, `tests/sistema/reversibilidade_pg.rs`, `tests/sistema/runner_pg.rs`,
-`tests/sistema/provision_pg.rs` e `tests/contrato/contrato_migrations.rs`. **Medido em 2026-12-02:** o
-`Cargo.toml` tem **10** alvos `[[test]]` (o `provision_pg` entrou com `WYDDB-015`; `sistema_sessoes` e
-`sistema_stack_caps` entraram com `WYDDB-031`/`WYDDB-032`); **7 dos 7 alvos da matriz** têm arquivo e
-rodam; os outros 3 alvos do `Cargo.toml`
-(`contrato_api_migrate`, `contrato_api_provision`) não são da matriz. A matriz está **27 de 39** cobertas.
+`tests/sistema/provision_pg.rs` e `tests/contrato/contrato_migrations.rs`. **Medido em 2026-12-07:** o
+`Cargo.toml` tem **12** alvos `[[test]]` (o `provision_pg` entrou com `WYDDB-015`; `sistema_sessoes` e
+`sistema_stack_caps` entraram com `WYDDB-031`/`WYDDB-032`; `sistema_requisitos` entrou em 2026-12-07
+com as células de rastreabilidade; `unidade` entrou no mesmo dia com as camadas puras de `migrate`,
+`dsn` e `transfer/save`); **7 dos 7 alvos da matriz** têm arquivo e
+rodam; os outros 5 alvos do `Cargo.toml`
+(`contrato_api_migrate`, `contrato_api_provision`, `provision_pg`, `sistema_requisitos`, `unidade`) não são da matriz. A matriz está **27 de 39** cobertas.
 
 ## 8. Como uma capacidade entra ou muda
 

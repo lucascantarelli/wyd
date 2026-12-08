@@ -198,6 +198,19 @@ o token, que é rota e emissor, não coluna).
 (36 aplicadas, 109 tabelas) e o `down` volta a zero. O número deixou de ser planejado; as seis páginas
 de seed existem e o que resta é a aceitação editorial delas, não a execução da migration.
 
+**Medido em 2026-12-07, pelo runner no banco real:** banco `wyd` recriado do zero, papéis de
+`db-prepare.sh migrator`, `WYD_DB_TEST_URL=postgres://wyd_migrator:test@127.0.0.1:5432/wyd` e
+`cargo test -p wyd-db --test runner_pg -- --test-threads=1` → **8 passed**, incluindo
+`serie_viva_aplica_do_zero_declara_versao_e_volta_pela_reversao` com `ledger (36, 36)`,
+`content_version = 7`, reaplicação pulando as 36, `down` até 35 e de volta e `down` até o vazio.
+Aplicação pelo CLI (`wyd-db migrate up`): `36 aplicada(s), 0 pulada(s)`; segunda execução:
+`0 aplicada(s), 36 pulada(s)`. Contagem das 32 tabelas com linha em `content`/`game` antes e depois da
+segunda aplicação: idênticas, **18.756 linhas** (`item_catalog` 3.220, `npc_definition` 6.111,
+`skill_catalog` 154, `region` 52, `game_class` 6, `game.city` 4, `quest` 1, `arena` 2, `world_event` 3).
+As mesmas linhas são provadas pelo alvo `sistema_pg`, módulo `seeds_pg`: 6 testes por contagem de
+tabela (taxonomia, catálogo, mundo, regras, quests/eventos e `content_version`), `6 passed` em
+2026-12-07 com `WYD_DB_TEST_CONTAINER` do `make db-up`.
+
 ## 5. O que toda página de migration precisa ter
 
 O critério é o do pedido original: **o desenvolvedor executa a migration só com a página**, sem abrir

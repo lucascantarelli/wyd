@@ -46,10 +46,10 @@ cargo llvm-cov -p wyd-sim --fail-under-lines 85
 ## CI, cobertura e monitoramento
 
 - **CI:** o job `esqueleto` de `.github/workflows/ci.yml` roda, para cada crate da matriz, `cargo fmt --check`, `clippy --all-targets -- -D warnings` e `cargo test --locked` (action `testes-rust`); o `cargo deny check` roda no job `audit e deny`.
-- **Cobertura:** o alvo é 85% por capacidade, medido no gate do sistema; nenhum job mede cobertura deste crate — o `cobertura` cobre `wyd-db` de forma informativa e `wyd-launcher` com piso de 85% de linha (medido em 2026-11-29). Cobertura de linha não substitui os comportamentos listados acima; `#[ignore]` exige issue dona e prazo.
+- **Cobertura:** o alvo é 85% por capacidade, medido no gate do sistema; nenhum job mede cobertura deste crate — o job `coverage-db` cobre `wyd-db` com PostgreSQL 17 e piso de 85% de linha (desde 2026-12-07) e o `cobertura` cobre `wyd-launcher` com o mesmo piso (medido em 2026-11-29). Cobertura de linha não substitui os comportamentos listados acima; `#[ignore]` exige issue dona e prazo.
 - **Monitoramento:** Deriva de fixture, `formula_version` e `content_version` usados, além da cobertura por fórmula. O crate é puro e não tem runtime; a prova é o job de CI com vetores determinísticos.
 - **Critério verificável:** o comando de teste e o gate de documentação exit 0; nenhuma falha é mascarada por `| tail`, `--no-fail-fast` ou `SKIP` silencioso.
 
 ## Critério de saída da `0.1.0`
 
-Todos os testes de fórmula e fixture verdes; `LSIM-01`–`LSIM-04` implementados; nenhuma lacuna de prova aberta; nenhum número de balanceamento inventado. `LSIM-01`–`LSIM-04` fechadas; implementação pendente.
+Todos os testes de fórmula e fixture verdes; `LSIM-01`–`LSIM-04` implementados; nenhuma lacuna de prova aberta; nenhum número de balanceamento inventado. `LSIM-01`–`LSIM-04` fechadas; **implementadas em 2026-12-07** para dano, acerto e drop, com vetores golden carregados de `tests/fixtures/sim/` (`damage` 8, `accuracy` 7, `drop` 9), `formula_version = 1` e `content_version = 7`. Economia e deslocamento continuam sem fórmula porque `LSIM-08`/`LSIM-09` aguardam decisão do dono — a lacuna é de decisão, não de teste (`cargo test -p wyd-sim`: 21 lib + 5 contrato + 6 fixtures + 1 propriedade = 33 verdes).

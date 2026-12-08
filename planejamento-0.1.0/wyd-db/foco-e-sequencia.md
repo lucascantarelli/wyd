@@ -51,8 +51,8 @@ seção onde vivem.
 
 | # | Frente | Número | Fonte |
 |---:|---|---|---|
-| **F1** | **Curadoria e medição do 7662** | **6** datasets parados; **6** linhas `bloqueada` por dado; **0** por decisão; **0** por dependência; **6** páginas de migration faltando (28 de 34) | `migrations-checklist.md` §3 (motivo por arquivo), §4 (soma `28 + 6 = 34`), §1 (o que cada estado significa); `plano-de-dados-e-seeds.md` §2 |
-| **F2** | **Issues + suíte de testes** | **40** issues abertas (#82–#121), todas vinculadas; **13 de 13** páginas de `tests/`, todas `aceito` (a 13ª em 2026-11-25); matriz `CAP-nn` com **39** capacidades e **20** cobertas por teste executado (2026-11-27; eram **14** em 2026-11-25); **24** células pendentes na matriz (todas `teste`; **13** `teste` já em `V` e outras **3** são `—` por regra); **31 de 40** linhas com página que nomeia o requisito (**9** sem página, **0** sem cenário) | `docs/roadmap/` (40 páginas `WYDDB-nnn`); `docs/planos/riscos.md` `R-5`; `wyd-db-0.1.0.md` §6.17; `rastreabilidade.md` §2; `plano-de-testes.md` §5 |
+| **F1** | **Curadoria e medição do 7662** | **0** datasets parados: os seis seeds foram escritos em 2026-12-03 e aplicam na série (36 de 36 no ledger); **0** linhas `bloqueada` por dado; **0** por decisão; **0** por dependência; **0** páginas de migration faltando | `migrations-checklist.md` §3 e §4; `plano-de-dados-e-seeds.md` §2; `plano-migrations.md` §3–§4 |
+| **F2** | **Issues + suíte de testes** | **40** issues abertas (#82–#121), todas vinculadas; **13 de 13** páginas de `tests/`, todas `aceito` (a 13ª em 2026-11-25); matriz `CAP-nn` com **39** capacidades e **20** cobertas por teste executado (2026-11-27; eram **14** em 2026-11-25); **1** célula pendente na matriz (de `teste`; **36** `teste` já em `V` e outras **3** são `—` por regra); **31 de 40** linhas com página que nomeia o requisito (**9** sem página, **0** sem cenário) | `docs/roadmap/` (40 páginas `WYDDB-nnn`); `docs/planos/riscos.md` `R-5`; `wyd-db-0.1.0.md` §6.17; `rastreabilidade.md` §2; `plano-de-testes.md` §5 |
 | **F3** | **Aceite de página** | **108** atos pendentes: **102** em `docs/` e **6** em `migrations/` (**0** em `src/` e `tests/`); **135** páginas `aceito` (**48** em `docs/`, **31** de `migrations/`, **43** de `src/` e **13** de `tests/`); a série de **36** `.sql` já aplica do zero e 13 cenários rodaram; as **31** páginas de `migrations/` foram aceitas em 2026-11-24 (a 31ª em 2026-12-06) | contagem de `**Estado:**`; `wyd-db-0.1.0.md` §10 (11 itens por página); `proposta-decisoes-m33.md` §2; `pendencias-de-fechamento.md` §6.6.31 |
 | **F4** | **Requisito das 109 tabelas** | **16 de 109** tabelas com `RF`/`RN`; o critério de §11.1 exige cobertura de todas | `rastreabilidade.md` §3.2; `wyd-db-0.1.0.md` §11.1 |
 | **F5** | **Expansão para outros sistemas** | **12** sistemas fora do `wyd-db`; **6** lacunas abertas + **1** proposta, todas de captura (protocol 2, client 2+1, net 1, bots 1); `wyd-protocol` com **5 de 131** páginas | `../wyd-0.1.0.md` §1.1; `AGENTS.md` §6 |
@@ -124,7 +124,7 @@ pelo custo por item (não é a frente do projeto; D-01 = A):
 |---|---|---:|---|
 | 1 | **1 entrega por dataset**: `.tsv` + `source.txt` (`path`, `sha256`, `size_bytes`, `row_count`) + `ausentes.tsv` | as **6** linhas `bloqueada` saem de §3 | `pedido-de-curadoria-dos-seeds.md` §4 |
 | 2 | a **página** da migration do seed, escrita e revisada | **6** páginas (28 → 34) | `migrations-checklist.md` §4; `plano-migrations.md` §3 |
-| 3 | o **`.sql`** escrito à mão e aplicado depois do DDL do domínio | **6** arquivos; série fecha **34 de 34** | `plano-migrations.md` §2 e §4 |
+| 3 | o **`.sql`** escrito à mão e aplicado depois do DDL do domínio | **6** arquivos; série fecha **36 de 36** (medido 2026-12-07) | `plano-migrations.md` §2 e §4 |
 | 4 | `content_version` incrementa **uma vez por seed aplicado** | a versão fecha em **7** | `plano-migrations.md` §4 e §7 |
 | 5 | a página de fluxo deixa de declarar dependência | **1** página (`docs/specs/fluxos/carga-de-conteudo.md` §"Depende de") e o risco **`R-6`** | `riscos.md` |
 
@@ -198,7 +198,8 @@ registra "origem posterior ao 7662; sem regra oficial".
 
 **Medido.** Os seis seeds somam **31 `INSERT`** e **18.800 linhas**; **98%** das linhas estão em
 `0017`/`0020` (`proposta-decisoes-seeds.md` §2, `V`, 2026-11-27). O DDL das 31 tabelas alvo já existe
-e o bloqueio é de dado, não de schema. A série materializada tem **28 de 34** arquivos, e o
+e o bloqueio é de dado, não de schema. A série materializada tem **36 de 36** arquivos (os seis seeds
+entraram em 2026-12-03), e o
 `MigrationSet::build` valida a pasta inteira: qualquer versão ausente devolve `NotContiguous` antes de
 qualquer `status` ou `apply` (`crates/wyd-db/src/migrate/migration/set.rs` e
 `crates/wyd-db/src/migrate/app/runner.rs`).
@@ -210,7 +211,7 @@ qualquer `status` ou `apply` (`crates/wyd-db/src/migrate/migration/set.rs` e
 2. A ordem de produção é a da série: `0016 → 0017 → 0018 → 0020 → 0023 → 0027`. `0017` depende da
    taxonomia de `0016`; `0020` depende do catálogo de `0017`; a ordem numérica mantém a contiguidade.
 3. **Não há aplicação parcial da série real.** O runner só aplica quando os seis arquivos existirem e a
-   série fechar em 34/34. Não se usa fixture reduzida como se fosse a série real nem se muda o runner
+   série fechar em 36/36. Não se usa fixture reduzida como se fosse a série real nem se muda o runner
    para aceitar alvo/versão nesta rodada.
 4. Nenhum seed é escrito, alterado ou preenchido por placeholder nesta decisão. `0017` e `0020` seguem a
    exceção datada `M34`; os outros quatro seguem à mão. As 4 cidades continuam no `0020` (`Q-M34-3`).
@@ -367,6 +368,7 @@ dependem só de `B1-0016-C`; `B1-0020-C` depende de `B1-0017-C`. Nenhuma tarefa 
 | Fato | Quando deixa de valer | Onde atualizar |
 |---|---|---|
 | 6 seeds com SQL aplicado e página/aceite pendente | a página e o aceite de cada seed fecharem | `migrations-checklist.md` §2; §4 deste arquivo |
+| série de 36 aplicada do zero pelo runner, com as seeds provadas por consulta | o recorte mudar (`0037`+) ou um seed sair da série | `runner_pg` (`serie_viva_aplica_do_zero_declara_versao_e_volta_pela_reversao`), `sistema_pg` (`seeds_pg`) |
 | 12 de 39 capacidades sem execução (27 cobertas, 2026-12-03) | os alvos restantes rodarem (ou `CAP-39` fechar) | `specs/regras/capacidades.md`; §1 deste arquivo |
 | **108** atos de aceite | qualquer página de `docs/` — ou o rascunho `0020` — virar `aceito` | §1 deste arquivo; `proposta-decisoes-m33.md` §2 |
 | 16 de 109 tabelas | `Q-BLK-15` = A ou B for executada | `rastreabilidade.md` §3.2 |

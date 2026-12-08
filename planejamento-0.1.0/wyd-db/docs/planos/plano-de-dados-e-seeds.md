@@ -111,7 +111,7 @@ O `down` de seed é de **desenvolvimento**; em produção o plano A é restore, 
 
 ## 8. O que não está decidido
 
-- **Os seis seeds:** bloqueados por dado de origem, não por desenho; nenhum é escrito por dedução. O
+- **Os seis seeds:** escritos em 2026-12-03 com o dado de origem reconferido em `wyd_legacy`; nenhum valor foi inventado e cada diferença de contagem está nomeada no cabeçalho do arquivo. O
   pedido de curadoria — o que reconferir em cada um e o formato da medição — está em
   `pedido-de-curadoria-dos-seeds.md`, na raiz do sistema.
 - **Atualização pós-`apply`:** o formato do lote de atualização de conteúdo não está decidido.

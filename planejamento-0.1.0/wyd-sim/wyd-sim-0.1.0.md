@@ -11,11 +11,13 @@
 > issues: [`github-mapping.md`](../wyd-ops/docs/github-mapping.md) · lacunas: [`lacunas.md`](lacunas.md)
 > (`V`, 2026-11-29).
 
-**Estado:** proposto (2026-11-22). Abertura inicial: fronteira, contratos e lacunas nomeadas.
-**Nenhum código de domínio**: o crate é esqueleto (`Cargo.toml`, `src/lib.rs` e nove módulos reservados).
-Nenhuma fórmula escrita; os **7 `RF-SIM` + 6 `RNF-SIM`** estão em `docs/specs/requisitos.md` e o roadmap tem
-DoD por fatia desde 2026-11-25 (`V`, 2026-11-29), com as 4 issues do sistema abertas (`gh issue list --label area/wyd-sim --state all`, 2026-11-29: 4 abertas, 0 fechadas). Este sistema
-existe para que a regra de jogo não seja inventada por estimativa.
+**Estado:** em implementação (2026-12-07). Abertura em 2026-11-22; **três fórmulas escritas e
+provadas por fixture executada** (dano, chance de acerto e drop), com `formula_version` por fórmula e
+número de `content_version` no cabeçalho (`V`, 2026-12-07, `cargo test -p wyd-sim`: 33 testes). Os
+módulos `economy`, `movement` e `fixtures` continuam reservados: a expressão numérica deles não está
+decidida nem provada e virou questionário (`LSIM-08`–`LSIM-10`). Os **7 `RF-SIM` + 6 `RNF-SIM`** estão em
+`docs/specs/requisitos.md` e o roadmap tem DoD por fatia desde 2026-11-25. Este sistema existe para que a
+regra de jogo não seja inventada por estimativa.
 
 ## 1. O que ele faz
 
@@ -41,7 +43,7 @@ chamadas: a mesma entrada produz a mesma saída.
 | M1 | função de cálculo | sim ← `wyd-core` | função pura, sem I/O | determinística; mesma entrada, mesma saída | `wyd-sim` | **proposto** |
 | M2 | origem dos coeficientes | sim ← `content` | valor tipado lido pelo chamador | nenhum coeficiente dentro do código sem fonte | `wyd-db` | **proposto** |
 | M3 | versão do cálculo | sim declara | `formula_version` próprio + `content_version` usado, na resposta | mudança de fórmula é rastreável | `wyd-sim` + `wyd-db` | **decidido** `LSIM-02` (`Q-SIM-2` = A, 2026-11-23) |
-| M4 | prova de determinismo | sim → QA | fixtures JSON versionadas com entrada, saída esperada e identificador da versão de fórmula | reprova quando diverge | QA + `wyd-sim` | **decidido** `LSIM-03` (`Q-SIM-3` = A, 2026-11-23); fixture não implementada |
+| M4 | prova de determinismo | sim → QA | fixtures JSON versionadas com entrada, saída esperada e identificador da versão de fórmula | reprova quando diverge | QA + `wyd-sim` | **implementado** `LSIM-03` (`Q-SIM-3` = A) para dano, acerto e drop (`V`, 2026-12-07); economia e deslocamento em `LSIM-08`/`LSIM-09` |
 
 **Organização (D-04 = A): fechada em 2026-11-25.** A auditoria (`wyd-ops/auditoria-de-organizacao.md`) listava para este sistema: árvore de `src/`/`tests/` ausente, `RF-SIM` não numerados, plano de teste próprio ausente, roadmap parcial. Fechado em 2026-11-25 com `src/.gitkeep` + `tests/.gitkeep`, `docs/arquitetura/componentes.md`, `docs/planos/plano-de-testes.md`, `docs/specs/requisitos.md` (7 `RF-SIM` + 6 `RNF-SIM`) e `docs/roadmap/` (index.md + roadmap.md com DoD por fatia). `LSIM-01`–`LSIM-04` fechadas; implementação e fixtures pendentes.
 
@@ -49,9 +51,9 @@ chamadas: a mesma entrada produz a mesma saída.
 
 | Medida | Valor | Comando |
 |---|---:|---|
-| Páginas de planejamento | 12 | `find planejamento-0.1.0/wyd-sim -name '*.md'` (2026-11-29) |
-| Arquivos de código | 11 | `find crates/wyd-sim -type f` sem `target/` (2026-11-29): `Cargo.toml`, `Cargo.lock`, `src/lib.rs` e 9 módulos reservados |
-| Fórmulas documentadas com exemplo | 0 | esta abertura não escreve fórmula |
+| Páginas de planejamento | 14 | `find planejamento-0.1.0/wyd-sim -name '*.md'` (2026-12-07) |
+| Arquivos de código e prova | 19 | `find crates/wyd-sim -type f` sem `target/` (2026-12-07): `Cargo.toml`, 12 módulos em `src/`, 2 alvos de teste existentes, `tests/fixtures_sim.rs` e 3 fixtures JSON |
+| Fórmulas com fixture executada | 3 | dano, acerto e drop em `cargo test -p wyd-sim` (2026-12-07); economia e deslocamento sem expressão decidida |
 | Issues no GitHub | 4 abertas | `gh issue list --label area/wyd-sim --state all`, 2026-11-29 (4 abertas, 0 fechadas) |
 
 ## 5. O que falta
@@ -67,12 +69,19 @@ inteira na unidade do domínio, percentual em bps, sem escala global (a 1/1000 f
 de consumidor no schema) e arredondamento meio-para-longe-do-zero uma vez por fórmula, `f64` só em
 exibição. As decisões estão em `docs/proposta-decisoes-sim.md` §4.
 
+**Implementação de 2026-12-07 (`V`).** `damage`, `accuracy` e `drop` têm fórmula de produção,
+`FORMULA_VERSION: u32` próprio e fixture em `crates/wyd-sim/tests/fixtures/sim/`, carregada pelo alvo
+`tests/fixtures_sim.rs` (6 testes) — `cargo test -p wyd-sim` soma 33 testes. O drop implementado é a
+regra do **7662** (divisor, `roll % divisor == 0`), não a variante de 1..1.000.000 por item que o módulo
+do `deprecated` adotava citando a mesma seção. `economy`, `movement` e a taxa efetiva de drop não têm
+forma numérica em fonte alguma: viraram `LSIM-08`–`LSIM-10`, com recomendação em
+`docs/questionario-formulas-em-aberto.md`, e **não** foram inventados.
+
 ## 6. Gate para sair do papel
 
-1. Primeira fórmula escrita **com exemplo numérico** e origem do coeficiente citada — a lista está
-decidida (`LSIM-01`), o formato/local do vetor está decidido (`LSIM-03`, `Q-SIM-3` = A) e a versão do
-cabeçalho também (`LSIM-02`, `Q-SIM-2` = A); faltam escrever a fórmula, os valores do vetor e a fixture
-versionada.
+1. ~~Primeira fórmula escrita com exemplo numérico e origem citada~~ — **cumprido em 2026-12-07** para
+dano, acerto e drop, com vetor em `tests/fixtures/sim/` e fixture carregada pelo alvo de teste. As duas
+fórmulas restantes da lista (`LSIM-01`) não têm expressão decidida: `LSIM-08`/`LSIM-09`.
 2. `LSIM-04` decidida em 2026-11-23: aritmética inteira, percentual em bps, sem escala global, e
    `f64` só em exibição (`docs/proposta-decisoes-sim.md` §4).
 3. `RF-SIM` numerados com vetor de prova por requisito.

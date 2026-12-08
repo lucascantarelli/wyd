@@ -31,7 +31,7 @@ Regra: teste de linha não substitui capacidade provada. A matriz de rastreabili
 |---|---|---|
 | `wyd-db` | `wyd-db/docs/guia-teste/` e `wyd-db/docs/planos/plano-de-testes.md` | 10 alvos no `Cargo.toml`, **23 testes de sistema** (13 `sistema_pg`, 7 `runner_pg`, 3 `reversibilidade_pg`) e **13 de contrato sem banco** (9 `contrato_migrations`, 1 `contrato_api_migrate`, 3 `contrato_api_provision`); **27 de 39** capacidades cobertas (2026-12-02) |
 | `wyd-launcher` | `wyd-launcher/docs/planos/plano-de-testes.md` | **6 alvos e 30 testes** em `crates/wyd-launcher/tests/` (descoberta automática, sem `[[test]]`) |
-| `wyd-ops` | `wyd-ops/docs/planos/plano-de-testes.md` | **26 arquivos e 318 casos Python** e **2 arquivos Node com 40 casos** (`notificacao.test.mjs` e `e2e-fronteira.test.mjs`), medidos em 2026-12-07; a quebra por arquivo é da página dona; contrato, integração e sistema planejados, sem arquivo |
+| `wyd-ops` | `wyd-ops/docs/planos/plano-de-testes.md` | **26 arquivos e 319 casos Python** e **2 arquivos Node com 40 casos** (`notificacao.test.mjs` e `e2e-fronteira.test.mjs`), medidos em 2026-12-07; a quebra por arquivo é da página dona; contrato, integração e sistema planejados, sem arquivo |
 | demais 10 sistemas | `docs/planos/plano-de-testes.md` por sistema | `wyd-admin` tem **4** testes unitários e `wyd-server` **5**, ambos em `src/`; os outros 8 seguem planejados, com **0 testes implementados** e nenhum `[[test]]` |
 
 Medido em 2026-11-29: `grep -c '^\[\[test\]\]' crates/<sistema>/Cargo.toml`, `find crates/<sistema>/tests -name '*.rs'` e
@@ -59,7 +59,7 @@ o estado de suíte é desta medição.
 ## 6. Cobertura e gates
 
 - Cobertura mínima de 85% por sistema, medida no gate do sistema.
-- No `ci.yml`, a cobertura de `wyd-db` é informativa até o sistema declarar o gate fechado (`D-02 = B`); o `wyd-launcher` já aplica o piso de 85% de linha do plano dele (`wyd-launcher/docs/planos/plano-de-testes.md` §Cobertura) desde 2026-11-27.
+- No `ci.yml`, a cobertura de `wyd-db` passou a ser **bloqueante** no job `coverage-db` em 2026-12-07 (PostgreSQL 17, todos os alvos por estado de banco, piso de 85% de linha), com o gate do sistema fechado — `D-02 = B` executada; a medição de então ficou em 61,90% sem os dois `bin/`, e o job reprovava até a cobertura subir. A lacuna fechou em 2026-12-07 com o alvo `unidade` e o caso de recusa de grant em `sistema_pg`: **88,28%** (2320 de 2628, remedido depois das seeds) no mesmo recorte, com `bin/` e `tests/` fora e o filtro aplicado no relatório do job — o recorte é só código de produção de `crates/wyd-db/src`. O arquivo `src/identidade.rs`, que só tinha `#[cfg(test)]` inline (fora do recorte de integração), passou a ser coberto por `tests/unidade/identidade.rs`. O `wyd-launcher` aplica o mesmo piso desde 2026-11-27 (`wyd-launcher/docs/planos/plano-de-testes.md` §Cobertura).
 - `cargo audit` e `cargo deny` são bloqueantes desde já.
 - Para Python do site (`mkdocs==2.0.dev6`), usar `pip-audit`/hash em item separado; não entra em `cargo audit`.
 - Gate de documentação (`docker compose --profile gate run --rm gate`) continua obrigatório e independente de cobertura.
@@ -69,7 +69,7 @@ o estado de suíte é desta medição.
 
 | Etapa | Onde | O que roda |
 |---|---|---|
-| PR | `ci.yml` | gate editorial e censos (`gate-docs`); fmt e `clippy+unit` por crate, cobertura (`wyd-db` informativa, `wyd-launcher` com o piso do plano do crate) e audit/deny; build e fumaça da imagem do site (`imagem-docs`) |
+| PR | `ci.yml` | gate editorial e censos (`gate-docs`); fmt e `clippy+unit` por crate, cobertura (`wyd-db` e `wyd-launcher` com piso de 85% de linha) e audit/deny; build e fumaça da imagem do site (`imagem-docs`) |
 | sistema | gate do sistema (a fechar) | cobertura bloqueante, capacidades e rastreabilidade |
 | release | a definir | deploy em staging, rollback e smoke |
 
@@ -109,9 +109,7 @@ Fonte: `wyd-ops/docs/arquitetura/ia-e-skills.md`.
 
 ## 11. Decisões abertas (não decididas por este documento)
 
-1. **Escopo da cobertura bloqueante** — quando o `ci.yml` deixa de ser informativo.
-   - Opções: A) por sistema, quando declarar gate fechado; B) global, quando todos os sistemas tiverem gate; C) por crate, no primeiro crate.
-   - Recomendação: A, conforme `D-02 = B`; exceção já em vigor: `wyd-launcher` fecha o piso no próprio crate desde 2026-11-27.
+1. **Escopo da cobertura bloqueante** — respondida em 2026-12-07: `D-02 = B` executada no job `coverage-db` (por sistema, ao declarar o gate fechado), com o `wyd-launcher` já fechando o piso no próprio crate desde 2026-11-27.
 2. **Dono da fixture central** — quem mantém `tests/common/`.
    - Opções: A) sistema dono do domínio; B) `wyd-ops` como padrão transversal; C) biblioteca compartilhada em crate comum.
    - Recomendação: A para dado de domínio; B para padrão e convenção.

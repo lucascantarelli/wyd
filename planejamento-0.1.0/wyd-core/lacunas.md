@@ -63,6 +63,11 @@ estado e não faz I/O; o mesmo vetor produz o mesmo vetor. `wyd-core` é dono de
 escolher alvo e momento, consumir o sorteio, aplicar o resultado, emitir evento e persistir. A regra
 completa e a prova estão em `wyd-core-0.1.0.md` §3.1.
 
+**Specs aceitas (`V`, 2026-12-07).** `G-01`–`G-17` têm página `aceito` em
+`planejamento-0.1.0/wyd-core/docs/specs/funcionalidades/`. O "desbloqueio restante = spec `aceita`"
+das linhas `LCORE-06`–`LCORE-20` passa a ser só payload/captura do cliente 7662 e o teste de cada
+regra.
+
 ## 3. O que não é lacuna deste sistema
 
 - Payload tipado na fronteira: **decidido** (`LPRT-18`).

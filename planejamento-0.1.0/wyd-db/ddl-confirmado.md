@@ -53,7 +53,8 @@ O adendo `0030` (§5.15) existe porque o `wyd-portal` decidiu, em 2026-11-20, qu
 launcher precisam. O **conjunto** é decisão de 2026-11-20; o **desenho de coluna** foi aprovado pelo
 dono na mesma data, e por isso a série passou a 30 arquivos / 96 tabelas naquela data e as quatro tabelas contam; com o adendo `0031` (§5.20) ela foi a 31 arquivos e 97 tabelas, e o `0032` (§5.32, `M27`) a levou a **32 arquivos e 97 tabelas**. Em 2026-11-22, `M30` acrescentou
 `ops.idempotency_record` (§5.33) e `M31` as onze tabelas do mercado (§5.34), e a série passou a **34
-arquivos e 109 tabelas**, com `SCHEMA_VERSION = 34` na troca.
+arquivos e 109 tabelas**, com `SCHEMA_VERSION = 34` na troca — **registro datado de 2026-11-22**;
+o head vigente da série é **36** (`plano-migrations.md` §3).
 
 Os lotes de `0009`, `0010` e `0011` fecharam em 2026-11-20 (§5.12, §5.13 e §5.14), e o `0012`
 (`ops.delivery_queue`) fechou na mesma data (§5.16), junto com `M25` — dreno com `SKIP LOCKED` e
@@ -4445,7 +4446,8 @@ operação, com papel de manutenção, como o da fila de entrega (`M25`).
 **Decidido em 2026-11-22 (`M31`), fechando `LAC-ADM-07` do `wyd-admin`.** Onze tabelas: dez em `portal`
 (o mercado do portal) e uma em `game` (a custódia do item). É o schema que a armaria e o mercado já
 descrevem em `armaria-e-mercado.md` §3; aqui ele vira texto. A série passa a **34 arquivos e 109
-tabelas**, e `SCHEMA_VERSION` acompanha em **34**.
+tabelas**, e `SCHEMA_VERSION` acompanha em **34** — **registro datado de 2026-11-22**; o head vigente
+é **36**, com `0035` e `0036` (§6 do `plano-migrations.md`).
 
 Alternativas recusadas: **a)** adiar o lote — `ADM-10` (C4 §4.9–§4.13) ficaria sem forma e a armaria do
 portal sem schema, com a página de forma descrevendo tabela que não existe; **b)** duas migrations, uma

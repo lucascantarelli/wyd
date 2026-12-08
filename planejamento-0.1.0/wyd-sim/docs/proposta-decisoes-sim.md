@@ -195,7 +195,7 @@ registrada acima, `Q-SIM-3` deixou de estar pendente; `Q-SIM-2`, a seguinte, foi
 
 | Se a resposta for | `LSIM-03` | `LSIM-02` |
 |---|---|---|
-| A (escolhida pelo dono) | **fechada**: local/formato de fixtures JSON versionadas em `tests/fixtures/sim/<formula>.json`, com entrada, saída esperada e identificador da versão de fórmula; implementação pendente | **fechada depois** em 2026-11-23 por `Q-SIM-2` = A: `formula_version` próprio no cabeçalho, junto do `content_version` usado |
+| A (escolhida pelo dono) | **fechada**: local/formato de fixtures JSON versionadas em `tests/fixtures/sim/<formula>.json`, com entrada, saída esperada e identificador da versão de fórmula; **implementada em 2026-12-07** para `damage`, `accuracy` e `drop` | **fechada depois** em 2026-11-23 por `Q-SIM-2` = A: `formula_version` próprio no cabeçalho, junto do `content_version` usado |
 | B (não escolhida) | não se aplica | continua aberta, sem campo de versão versionado por fórmula |
 | C (não escolhida) | não se aplica | continua aberta e sem registro de qual versão gerou a saída esperada |
 
@@ -273,8 +273,13 @@ quanto à localização/formato; escrever as fixtures continua pendente de imple
 |---|---|---|
 | `LSIM-01` | `Q-SIM-1` | fechada em 2026-11-23 (A): fatia vertical com vetor por fórmula — dano físico, chance de acerto, drop, uma fórmula de economia e o deslocamento puro do passo 6; coeficiente e exemplo nascem com o vetor (`LSIM-03`). |
 | `LSIM-02` | `Q-SIM-2` | fechada em 2026-11-23 (A): `formula_version` próprio por fórmula, declarado na spec e registrado no cabeçalho do fixture junto do número de `content_version` usado; mudança de código incrementa a versão, mudança de conteúdo mantém e é registrada pelo `content_version`. |
-| `LSIM-03` | `Q-SIM-3` | fechada em 2026-11-23 (A, resposta explícita do dono): fixtures JSON versionadas em `tests/fixtures/sim/<formula>.json`, com entrada, saída esperada e identificador da versão de fórmula; implementação pendente. |
+| `LSIM-03` | `Q-SIM-3` | fechada em 2026-11-23 (A, resposta explícita do dono): fixtures JSON versionadas em `tests/fixtures/sim/<formula>.json`, com entrada, saída esperada e identificador da versão de fórmula; **implementada em 2026-12-07** para `damage`, `accuracy` e `drop`, carregada por `tests/fixtures_sim.rs`. |
 | `LSIM-04` | `Q-SIM-4` | fechada em 2026-11-23 (A): aritmética inteira em estado e economia, percentual em bps, sem escala global (1/1000 dispensada por falta de consumidor no schema), arredondamento meio-para-longe-do-zero uma vez por fórmula e overflow verificado; `f64` só em exibição. |
+| `LSIM-08` | `Q-SIM-5` | aberta em 2026-12-07: a economia da lista de `LSIM-01` não tem expressão decidida nem provada; única regra confirmada é o repasse de 40% do imposto ao dono do castelo. Recomendação A no questionário. |
+| `LSIM-09` | `Q-SIM-6` | aberta em 2026-12-07: o deslocamento puro tem contrato (`esqueleto` §2) e não tem expressão publicada em fonte alguma. Recomendação A no questionário. |
+| `LSIM-10` | `Q-SIM-7` | aberta em 2026-12-07: escala por nível e bônus da taxa de drop não têm fórmula publicada; a resolução do divisor está implementada. Recomendação A no questionário. |
+
+As três abertas estão em [`questionario-formulas-em-aberto.md`](questionario-formulas-em-aberto.md), com opções, recomendação e o que já está decidido.
 
 ## 6. Registro da decisão
 

@@ -313,6 +313,16 @@ def run(ws: Workspace, site: Path | None = None) -> CheckResult:
     _BASE = _base_do_site(raiz)
 
     paginas = sorted(raiz.rglob("*.html"))
+    if not paginas:
+        # Um site vazio passa em toda varredura: sem esta guarda, apagar `site/` fazia o
+        # domínio devolver PASS medindo zero link — o mesmo defeito que o `censos` evita
+        # quando não consegue medir.
+        return CheckResult(
+            "links",
+            False,
+            "0 páginas: site não montado",
+            problems=[f"nenhuma página em {raiz}"],
+        )
     problemas: list[str] = []
     analisados = _analisar_todas(paginas)
 

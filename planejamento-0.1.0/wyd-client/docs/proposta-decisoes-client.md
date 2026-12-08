@@ -41,7 +41,7 @@ hospedagem (`wyd-ops`).
 | build-alvo | **decidido em 2026-11-23** (`Q-PRT-1`/`LPRT-09`): cliente 7662, versão + SHA-256 | `registro-do-cliente.md` §4 |
 | tamanho de `WYD.exe` | **2.347.008 bytes** | `registro-do-cliente.md` |
 | hash de `WYD.exe` | SHA-256 completo medido em 2026-11-22; promovido a identidade do alvo em 2026-11-23 | idem |
-| arquivos do cliente versionados no git | **0** de conteúdo — `tools/.gitkeep` é o único arquivo (1 em `git ls-files`, 2026-11-29) | `registro-do-cliente.md` §3 |
+| arquivos do cliente versionados no git | **0** de conteúdo do cliente; a CLI versionada tem **6** arquivos em `git ls-files wyd-client` (2026-12-07) | `registro-do-cliente.md` §3 |
 | capturas existentes | **0** (2026-11-29; a tentativa de 2026-11-26 não conectou) | `docs/index.md` |
 | código do cliente | **0** — não há crate nem `tools/` implementado (2026-11-29) | `lacunas.md`; `AGENTS.md` §5, item 6 |
 

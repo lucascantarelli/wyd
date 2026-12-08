@@ -11,7 +11,7 @@
 
 ## Contexto
 
-ADR-OPS-0015 adotou gRPC + mTLS no link interno. Na revisão de engenharia de 2026-12-06 o dono
+ADR-OPS-0015 registrou o candidato OW-5 (gRPC + mTLS) e manteve HTTP interno com token. Na revisão de engenharia de 2026-12-06 o dono
 decidiu **remover o gRPC** e usar um **codec binário custom** em todo o link interno (controle e
 jogo de alta frequência), mantendo mTLS na camada de transporte.
 

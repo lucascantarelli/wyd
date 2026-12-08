@@ -71,7 +71,7 @@ linha** (5.495 linhas).
 ## CI, cobertura e monitoramento
 
 - **CI:** o job `esqueleto` de `.github/workflows/ci.yml` roda, para cada crate da matriz, `cargo fmt --check`, `clippy --all-targets -- -D warnings` e `cargo test --locked` (action `testes-rust`); o `cargo deny check` roda no job `audit e deny`.
-- **Cobertura:** o alvo é 85% por capacidade, medido no gate do sistema; o job `coverage-admin` de `.github/workflows/ci.yml` sobe PostgreSQL 17, aplica a série e roda `cargo llvm-cov --features pg --all-targets --fail-under-lines 85`, publicando resumo e LCOV. O job `cobertura` continua cobrindo `wyd-db` de forma informativa e `wyd-launcher` com piso de 85% de linha (medido em 2026-11-29). Cobertura de linha não substitui os comportamentos listados acima; `#[ignore]` exige issue dona e prazo.
+- **Cobertura:** o alvo é 85% por capacidade, medido no gate do sistema; o job `coverage-admin` de `.github/workflows/ci.yml` sobe PostgreSQL 17, aplica a série e roda `cargo llvm-cov --features pg --all-targets --fail-under-lines 85`, publicando resumo e LCOV. O job `coverage-db` cobre `wyd-db` com PostgreSQL 17 e piso de 85% de linha desde 2026-12-07, e o `cobertura` cobre `wyd-launcher` com o mesmo piso (medido em 2026-11-29). Cobertura de linha não substitui os comportamentos listados acima; `#[ignore]` exige issue dona e prazo.
 - **Monitoramento:** Log estruturado por ação com `trace_id`, contadores por rota/status e latência por ação. O painel do `wyd-ops` alerta em `5xx`, `504` e falha de escrita; o limiar numérico é medido no ambiente efêmero e não é inventado aqui.
 - **Critério verificável:** o comando de teste e o gate de documentação exit 0; nenhuma falha é mascarada por `| tail`, `--no-fail-fast` ou `SKIP` silencioso.
 

@@ -54,7 +54,7 @@ do **manifesto, do patch e da integridade** do lado da máquina do jogador.
 
 | Medida | Valor | Comando |
 |---|---:|---|
-| Páginas de planejamento | 14 | `find planejamento-0.1.0/wyd-launcher -name '*.md'` (2026-12-04) |
+| Páginas de planejamento | 15 | `find planejamento-0.1.0/wyd-launcher -name '*.md'` (2026-12-07) |
 | Arquivos de código | 43 | `find crates/wyd-launcher crates/wyd-launcher-ui -type f` sem `target/` nem `gen/` (2026-12-05): 34 no núcleo e 9 na janela (manifesto, build, config Tauri, permissões, `launcher.manifest`, `main.rs`, página e os dois ícones) |
 | Manifesto publicado | 0 | o job `manifesto-assinado` assina e confere o par desde 2026-12-05; nenhuma tag de release foi publicada |
 

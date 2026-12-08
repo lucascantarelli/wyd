@@ -4,10 +4,16 @@
 > Público: Arquitetura, `wyd-ops` e `wyd-admin`
 > Dono: equipe do `wyd-ops` (com aprovação de arquitetura e `wyd-admin`)
 > Base: OpenWYD OW-5; `deprecated/docs/arquitetura/adr/0014-autoridade-server-side.md`; `planejamento-0.1.0/wyd-ops/docs/planos/revisao-de-decisoes-e-adrs-0.1.0.md` §5, §9 (D-7); `wyd-docs/docs/sistemas/wyd-ops/arquitetura/adr/index.md`
-> Revisado em: 2026-12-05
+> Revisado em: 2026-12-07
 
-**Estado:** aceito (2026-12-06) — **adota** o candidato OW-5 do OpenWYD; **superado no mesmo dia por `ADR-OPS-0019`**, que remove gRPC e adota codec binário custom no link interno.
-**Implementação:** [#413](https://github.com/lucascantarelli/wyd/issues/413)
+**Estado:** aceito (2026-12-06), **superado no mesmo dia por `ADR-OPS-0019`** — **registra** o candidato OW-5 do OpenWYD como opção e decide **manter HTTP interno com token**; o `ADR-OPS-0019` remove o gRPC e adota codec binário custom no link interno. O estado do censo é `aceito` (decisão tomada); a vigência é `superado` (ver abaixo).
+**Implementação:** [#413](https://github.com/lucascantarelli/wyd/issues/413) — fechada como `not planned` em 2026-12-06T20:25:23Z para registrar a superação.
+
+**Aceito e superado não são rótulos alternativos.** A decisão foi tomada e aprovada pelo dono em
+2026-12-06 (por isso o aceite está registrado); no mesmo dia o `ADR-OPS-0019` a substituiu (por isso o
+estado vigente é `superado`). Quem conta para vigência é `superado`: esta página fica como registro
+histórico do candidato OW-5, e o substituto é quem governa — hoje `proposto` porque a implementação
+([#415](https://github.com/lucascantarelli/wyd/issues/415)) segue aberta.
 
 ## Contexto
 
@@ -59,7 +65,8 @@ grep -rn 'mTLS\|gRPC\|topologia interna' wyd-docs/docs/sistemas/wyd-ops/arquitet
 grep -rn 'OW-5\|mTLS\|gRPC' planejamento-0.1.0/wyd-ops/docs/planos/revisao-de-decisoes-e-adrs-0.1.0.md | head
 ```
 
-A decisão entra em vigor quando existir ADR aceito e medição de latência/segurança do link interno.
+Esta decisão **não** entra em vigor: foi superada pelo `ADR-OPS-0019` no mesmo dia. A verificação
+útil é a do substituto; aqui resta a prova de que o gRPC não foi adotado.
 
 ## Referências
 

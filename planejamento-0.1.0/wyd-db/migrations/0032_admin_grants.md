@@ -30,7 +30,7 @@ os outros cinco.
 | Número | `0032` (decidido em 2026-11-21; próximo livre depois de `0031`) |
 | Arquivo | `crates/wyd-db/migrations/0032_admin_grants.sql` |
 | Schema | `game` + `ops` (sem tabela) |
-| Posição | 32 de 34 (privilégio do papel de staff; os lotes `0033` e `0034` vêm depois) |
+| Posição | 32 de 36 (privilégio do papel de staff; os lotes `0033` e `0034` vieram depois, seguidos de `0035` e `0036`) |
 | Depende de | `0001` (schemas e default privileges), `0002` (`ops.audit_log`), `0005` (`account_moderation`, `account_wallet`, `account_ledger`), `0007` (`session`, `server_channel`), `0011` (`city`, `item_price`) e do papel `wyd_admin` já criado por `db/roles.sql` |
 | É dependência de | nada na série: nenhuma view de `0029` e nenhuma tabela o leem |
 | Tabelas criadas | 0 |

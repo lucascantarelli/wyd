@@ -41,6 +41,9 @@ de dano/alcance, sem bloquear a F7.
   decisão registrada de quem entrega o item (fila drenada ou comando com idempotência) e teste de
   compra recusada/entregue. **Desbloqueio:** decisão do dono sobre (1)–(3).
 - **Estado:** fechada (2026-12-06). Decisões respondidas pelo dono: (1) ranking top N (100) por recorte (nível, fama, guilda, PvP), janela 'sempre' com cache 60s; (2) moeda premium comprada via provedor externo, saldo em portal, auditoria por pedido; (3) entrega via pedido drenado pelo wyd-admin com idempotência (consistente com LAC-POR-01/OW-6); (4) estorno devolve saldo, item não entregue reabre o pedido com alerta; (5) portal ganha portal.shop_catalog, portal.shop_order, portal.premium_balance; wyd-db fornece game.character. Nada foi implementado e nenhuma tabela foi criada ainda. Evidência: `planejamento-0.1.0/wyd-ops/docs/planos/decisoes-abertas.md`.
+- **Spec (`V`, 2026-12-07):** a página `planejamento-0.1.0/wyd-portal/docs/specs/g-18-ranking-e-cash-shop.md`
+  está `aceito`; a parte "especificação `aceita`" do critério de pronto está cumprida e resta o teste
+  de compra recusada/entregue.
 
 ### LAC-POR-04 — Fonte e cache dos rankings (`fechada`)
 

@@ -21,12 +21,12 @@ processo. Uma tabela: `ops.idempotency_record`.
 | Número | `0033` (decidido em 2026-11-22; próximo livre depois de `0032`) |
 | Arquivo | `crates/wyd-db/migrations/0033_ops_idempotency.sql` |
 | Schema | `ops` |
-| Posição | 33 de 34 |
+| Posição | 33 de 36 |
 | Depende de | `0001` (schema `ops` e default privileges), `0032` (`USAGE` de `ops` para `wyd_admin`) |
 | É dependência de | `0034` não a lê; as rotas do C4 dependem dela em runtime |
 | Tabelas criadas | 1 |
 | Objetos criados | 1 tabela, 1 índice |
-| `SCHEMA_VERSION` | **não muda**: continua `53` até a troca de série (`plano-migrations.md` §6); na troca, vale 34 |
+| `SCHEMA_VERSION` | **não muda**: continua `53` até a troca de série (`plano-migrations.md` §6); na troca, vale 36 |
 
 **Por que depois do `0032`:** o `GRANT` desta tabela pressupõe o `USAGE` de `ops` que o `0032` concede ao
 papel. Fora isso, nada a ordena — ela não tem FK e nenhuma view a lê.

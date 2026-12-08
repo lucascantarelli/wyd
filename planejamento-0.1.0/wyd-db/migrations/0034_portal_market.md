@@ -21,12 +21,12 @@ custódia exige.
 | Número | `0034` (decidido em 2026-11-22; próximo livre depois de `0033`) |
 | Arquivo | `crates/wyd-db/migrations/0034_portal_market.sql` |
 | Schema | `portal` (10 tabelas) + `game` (1 tabela) |
-| Posição | 34 de 34 |
+| Posição | 34 de 36 |
 | Depende de | `0001` (schemas, `ops.fn_set_updated_at`, default privileges), `0006` (`game.character`), `0009` (`game.character_item`) e `0032` (emendado nesta rodada) |
 | É dependência de | nada na série; as views de `0029` não a leem |
 | Tabelas criadas | 11 |
 | Objetos criados | 11 tabelas, 1 trigger por tabela com `updated_at` (4), 15 índices, 2 `REVOKE` e 1 `GRANT` |
-| `SCHEMA_VERSION` | **não muda**: continua `53` até a troca; na troca, vale 34 |
+| `SCHEMA_VERSION` | **não muda**: continua `53` até a troca; na troca, vale 36 |
 
 **Por que um arquivo e não dois.** A custódia (`game.market_escrow`) e a liquidação (`portal.market_*`)
 são a mesma transação: o item sai de `game.character_item`, nasce na custódia e o crédito se move. Dois
