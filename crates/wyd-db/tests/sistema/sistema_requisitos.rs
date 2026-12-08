@@ -281,7 +281,7 @@ fn rn002_sessao_por_conta_e_por_personagem() {
         "INSERT INTO game.character (account_id, slot, name, content_version) \
          VALUES ({a}, 0, 'rn002char', 1)"
     ));
-    let c = format!("(SELECT id FROM game.character WHERE name = 'rn002char')");
+    let c = "(SELECT id FROM game.character WHERE name = 'rn002char')".to_string();
     ok(&format!(
         "INSERT INTO game.session (account_id, character_id, group_id, channel, client_version) VALUES ({a}, {c}, 1, 1, 1)"
     ));
