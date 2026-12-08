@@ -99,7 +99,7 @@ Status possíveis: **bloqueada** (sem decisão, evidência ou execução externa
 
 **Evidência/artefato que falta.** `ECAP` e CLI implementados, captura A1 datada, frame anonimizado, golden com origem e segunda leitura assinada. Até lá a afirmação de byte fica `H`.
 
-**Frescor (2026-12-07):** `test -f crates/wyd-server/src/bin/ecap.rs`, `peer-a1.rs` e `wyd-client/tools` = sim; o bloqueio é operador, captura A1 e segunda leitura.
+**Frescor (2026-12-07):** `test -f crates/wyd-server/src/bin/ecap/main.rs`, `peer-a1.rs` e `wyd-client/tools` = sim; o bloqueio é operador, captura A1 e segunda leitura.
 
 **Opções.**
 
@@ -534,7 +534,7 @@ As perguntas abaixo são a forma curta de responder. Cada uma aponta para o item
 
 | Item | Premissa na pauta | Grep datado | Resultado | O que muda |
 |---|---|---|---|---|
-| `LPRT-03` | “ECAP/PEER-A1/CLI não existem” | (2026-12-07) `test -f crates/wyd-server/src/bin/ecap.rs`; `test -f crates/wyd-server/src/bin/peer-a1.rs`; `test -d wyd-client/tools` | `ecap=sim`, `peer=sim`, `cli=sim` | O código existe; o bloqueio é operador, captura A1 e segunda leitura. |
+| `LPRT-03` | “ECAP/PEER-A1/CLI não existem” | (2026-12-07) `test -f crates/wyd-server/src/bin/ecap/main.rs`; `test -f crates/wyd-server/src/bin/peer-a1.rs`; `test -d wyd-client/tools` | `ecap=sim`, `peer=sim`, `cli=sim` | O código existe; o bloqueio é operador, captura A1 e segunda leitura. |
 | `LPRT-06` | “depende de captura B/C” | (2026-12-07) `grep -R -n 'AccountLogin' crates/wyd-protocol/src crates/wyd-server/src/login` = 98 ocorrências | codec/login existem; golden de string não registrado | Falta captura B/C e golden, não codec. |
 | `LCLI-03` | “operador não nomeado” | (2026-12-07) `find . -iname '*captura*' -o -iname '*ficha*'` | sem ficha assinada | Bloqueio de processo, não de código. |
 | `LNET-01` | “0 Cargo.toml, 0 listeners” | (2026-12-07) `test -f crates/wyd-net/Cargo.toml`; `grep -R -l 'TcpListener' crates/wyd-net/src` | `Cargo.toml=sim`; `transport/mod.rs` | O transporte existe; falta a escada de carga e os valores. |
