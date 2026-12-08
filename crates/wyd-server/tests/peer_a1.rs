@@ -10,7 +10,7 @@ use std::path::{Path, PathBuf};
 use std::sync::mpsc;
 use std::time::{Duration, SystemTime, UNIX_EPOCH};
 
-use wyd_server::capture::{capturar, verificar, Comando, Config, Evento};
+use wyd_server::capture::{capturar, verificar, Comando, Config, Evento, Resumo};
 use wyd_server::peer::{servir, Pronto};
 
 fn raiz_temp(nome: &str) -> PathBuf {
@@ -44,48 +44,13 @@ fn ecap_com_peer_a1_fecha_captura_completa() {
     assert!(peer_addr.starts_with("127.0.0.1:"), "{peer_addr}");
 
     let raiz = raiz_temp("completa");
-    let cfg = Config {
-        capture_root: raiz.clone(),
-        peer: peer_addr.clone(),
-        scenario: "A1".into(),
-        session_id: "s1".into(),
-        client_path: "C:\\WYD.exe".into(),
-        client_sha256: "abc".into(),
-        client_size: 1,
-        operator: "op".into(),
-        control: String::new(),
-        listen: "127.0.0.1:0".into(),
-    };
+    let cfg = configurar(&raiz, &peer_addr);
     let (tx_ctrl, rx_ctrl) = mpsc::channel();
     let (tx_ev, rx_ev) = mpsc::channel();
     let sessao = std::thread::spawn(move || capturar(cfg, rx_ctrl, tx_ev));
 
-    let listen = loop {
-        match rx_ev.recv_timeout(Duration::from_secs(5)).unwrap() {
-            Evento::Ready { listen, .. } => break listen,
-            _ => continue,
-        }
-    };
-
-    let frame = frame_do_cliente();
-    let mut cliente = TcpStream::connect(&listen).unwrap();
-    cliente.write_all(&frame).unwrap();
-    cliente.flush().unwrap();
-
-    let mut resposta = [0u8; 12];
-    cliente.read_exact(&mut resposta).unwrap();
-    assert_eq!(
-        u16::from_le_bytes([resposta[0], resposta[1]]),
-        12,
-        "o peer responde um HEADER puro"
-    );
-    assert_eq!(resposta[2], 7, "KeyWord ecoado do cliente");
-    assert_eq!(
-        u16::from_le_bytes([resposta[6], resposta[7]]),
-        0x0102,
-        "ID ecoado do cliente"
-    );
-    assert_eq!(resposta[3], 0, "CheckSum é H e não se inventa");
+    let listen = esperar_listen(&rx_ev);
+    let cliente = abrir_frame(&listen);
 
     tx_ctrl.send(Comando::Mark("handshake_end".into())).unwrap();
     std::thread::sleep(Duration::from_millis(150));
@@ -103,27 +68,15 @@ fn ecap_com_peer_a1_fecha_captura_completa() {
         "motivo={} marcas={:?}",
         resumo.motivo, resumo.marcas
     );
-    assert_eq!(resumo.bytes_c2s, frame.len() as u64);
+    assert_eq!(resumo.bytes_c2s, 20);
     assert_eq!(resumo.bytes_s2c, 12);
-    for marca in [
-        "capture_start",
-        "client_connected",
-        "handshake_end",
-        "capture_stop",
-    ] {
-        assert!(
-            resumo.marcas.iter().any(|m| m == marca),
-            "faltou {marca}: {:?}",
-            resumo.marcas
-        );
-    }
+    conferir_marcas(&resumo);
 
     // O `capture verify` que a CLI chama lê o mesmo arquivo e concorda com o ack.
     let caminho = raiz.join("s1").join("capture.wydcap");
     let do_disco = verificar(&caminho).unwrap();
     assert_eq!(do_disco, resumo);
     assert_eq!(do_disco.bytes_c2s, 20);
-    assert_eq!(do_disco.bytes_s2c, 12);
 
     // O `join` do peer não pode ser a prova: se ele ficar preso, o teste esperaria 120 s. Espera
     // curta com `is_finished` e só então colhe o resultado.
@@ -146,5 +99,70 @@ fn ecap_com_peer_a1_fecha_captura_completa() {
     );
 
     let _ = std::fs::remove_dir_all(&raiz);
-    let _ = Path::new(&peer_addr);
+}
+
+/// `Config` da sessão de captura, com o peer já publicado.
+fn configurar(raiz: &Path, peer: &str) -> Config {
+    Config {
+        capture_root: raiz.to_path_buf(),
+        peer: peer.to_string(),
+        scenario: "A1".into(),
+        session_id: "s1".into(),
+        client_path: "C:\\WYD.exe".into(),
+        client_sha256: "abc".into(),
+        client_size: 1,
+        operator: "op".into(),
+        control: String::new(),
+        listen: "127.0.0.1:0".into(),
+    }
+}
+
+/// Espera o evento `Ready` e devolve o endereço de captura.
+fn esperar_listen(rx_ev: &mpsc::Receiver<Evento>) -> String {
+    loop {
+        match rx_ev.recv_timeout(Duration::from_secs(5)).unwrap() {
+            Evento::Ready { listen, .. } => break listen,
+            _ => continue,
+        }
+    }
+}
+
+/// Conecta o cliente sintético, manda o frame e confere o `HEADER` de resposta.
+fn abrir_frame(listen: &str) -> TcpStream {
+    let frame = frame_do_cliente();
+    let mut cliente = TcpStream::connect(listen).unwrap();
+    cliente.write_all(&frame).unwrap();
+    cliente.flush().unwrap();
+
+    let mut resposta = [0u8; 12];
+    cliente.read_exact(&mut resposta).unwrap();
+    assert_eq!(
+        u16::from_le_bytes([resposta[0], resposta[1]]),
+        12,
+        "o peer responde um HEADER puro"
+    );
+    assert_eq!(resposta[2], 7, "KeyWord ecoado do cliente");
+    assert_eq!(
+        u16::from_le_bytes([resposta[6], resposta[7]]),
+        0x0102,
+        "ID ecoado do cliente"
+    );
+    assert_eq!(resposta[3], 0, "CheckSum é H e não se inventa");
+    cliente
+}
+
+/// As quatro marcas do fluxo precisam estar no resumo.
+fn conferir_marcas(resumo: &Resumo) {
+    for marca in [
+        "capture_start",
+        "client_connected",
+        "handshake_end",
+        "capture_stop",
+    ] {
+        assert!(
+            resumo.marcas.iter().any(|m| m == marca),
+            "faltou {marca}: {:?}",
+            resumo.marcas
+        );
+    }
 }

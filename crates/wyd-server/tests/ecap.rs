@@ -579,69 +579,15 @@ fn valor_json(linha: &str, chave: &str) -> String {
 
 #[test]
 fn binario_grava_eventos_no_arquivo_da_sessao() {
-    use std::io::{BufRead, BufReader};
-    use std::process::{Command, Stdio};
-
-    // Peer loopback que responde o que recebe e fica aberto enquanto durar a sessão.
-    let peer = TcpListener::bind((IpAddr::from([127, 0, 0, 1]), 0)).unwrap();
-    let peer_addr = peer.local_addr().unwrap();
-    std::thread::spawn(move || {
-        if let Ok((mut s, _)) = peer.accept() {
-            let mut buf = [0u8; 16];
-            if let Ok(n) = s.read(&mut buf) {
-                let _ = s.write_all(&buf[..n]);
-                let _ = s.flush();
-            }
-            std::thread::sleep(Duration::from_millis(600));
-        }
-    });
-
+    let peer_addr = subir_peer_eco();
     let raiz = raiz_temp("eventos");
     let eventos = raiz.join("s").join("events.jsonl");
-    let mut filho = Command::new(env!("CARGO_BIN_EXE_wyd-capture-endpoint"))
-        .arg("--capture-root")
-        .arg(&raiz)
-        .arg("--peer")
-        .arg(peer_addr.to_string())
-        .arg("--session-id")
-        .arg("s")
-        .arg("--control")
-        .arg("127.0.0.1:0")
-        .arg("--events")
-        .arg(&eventos)
-        .stdin(Stdio::null())
-        .stdout(Stdio::piped())
-        .stderr(Stdio::inherit())
-        .spawn()
-        .unwrap();
-
-    let stdout = filho.stdout.take().unwrap();
-    let mut leitor = BufReader::new(stdout);
-    let mut pronto = String::new();
-    leitor.read_line(&mut pronto).unwrap();
-    assert!(pronto.contains("\"ready\""), "primeira linha: {pronto}");
-    let listen = valor_json(&pronto, "listen");
-    let control = valor_json(&pronto, "control");
-
-    let mut cliente = TcpStream::connect(&listen).unwrap();
-    cliente.write_all(b"ping").unwrap();
-    cliente.flush().unwrap();
-    let mut eco = [0u8; 4];
-    cliente.read_exact(&mut eco).unwrap();
-    assert_eq!(&eco, b"ping");
+    let mut filho = subir_ecap(&raiz, peer_addr, &eventos);
+    let (listen, control) = ler_pronto(&mut filho);
+    conectar_e_ecoar(&listen);
 
     // Como a CLI: uma conexão por comando.
-    let comandar = |cmd: &str| -> String {
-        let s = TcpStream::connect(&control).unwrap();
-        let mut escritor = s.try_clone().unwrap();
-        let mut leitor = BufReader::new(s);
-        escritor.write_all(cmd.as_bytes()).unwrap();
-        escritor.write_all(b"\n").unwrap();
-        escritor.flush().unwrap();
-        let mut linha = String::new();
-        let _ = leitor.read_line(&mut linha);
-        linha
-    };
+    let comandar = |cmd: &str| -> String { comandar_no_controle(&control, cmd) };
 
     let resposta = comandar("status");
     assert!(
@@ -673,4 +619,91 @@ fn binario_grava_eventos_no_arquivo_da_sessao() {
     }
     assert!(log.contains("\"complete\":true"), "{log}");
     let _ = std::fs::remove_dir_all(&raiz);
+}
+
+/// Peer loopback que devolve o que recebe e fica aberto enquanto durar a sessão.
+fn subir_peer_eco() -> std::net::SocketAddr {
+    use std::io::{Read, Write};
+
+    let peer = TcpListener::bind((IpAddr::from([127, 0, 0, 1]), 0)).unwrap();
+    let peer_addr = peer.local_addr().unwrap();
+    std::thread::spawn(move || {
+        if let Ok((mut s, _)) = peer.accept() {
+            let mut buf = [0u8; 16];
+            if let Ok(n) = s.read(&mut buf) {
+                let _ = s.write_all(&buf[..n]);
+                let _ = s.flush();
+            }
+            std::thread::sleep(Duration::from_millis(600));
+        }
+    });
+    peer_addr
+}
+
+/// Sobe o binário do ECAP com a raiz, o peer e o arquivo de eventos da sessão.
+fn subir_ecap(
+    raiz: &std::path::Path,
+    peer_addr: std::net::SocketAddr,
+    eventos: &std::path::Path,
+) -> std::process::Child {
+    use std::process::{Command, Stdio};
+
+    Command::new(env!("CARGO_BIN_EXE_wyd-capture-endpoint"))
+        .arg("--capture-root")
+        .arg(raiz)
+        .arg("--peer")
+        .arg(peer_addr.to_string())
+        .arg("--session-id")
+        .arg("s")
+        .arg("--control")
+        .arg("127.0.0.1:0")
+        .arg("--events")
+        .arg(eventos)
+        .stdin(Stdio::null())
+        .stdout(Stdio::piped())
+        .stderr(Stdio::inherit())
+        .spawn()
+        .unwrap()
+}
+
+/// Lê a primeira linha do ECAP e devolve `listen` e `control`.
+fn ler_pronto(filho: &mut std::process::Child) -> (String, String) {
+    use std::io::{BufRead, BufReader};
+
+    let stdout = filho.stdout.take().unwrap();
+    let mut leitor = BufReader::new(stdout);
+    let mut pronto = String::new();
+    leitor.read_line(&mut pronto).unwrap();
+    assert!(pronto.contains("\"ready\""), "primeira linha: {pronto}");
+    (
+        valor_json(&pronto, "listen"),
+        valor_json(&pronto, "control"),
+    )
+}
+
+/// Conecta um cliente no `listen` e confere o eco de 4 bytes.
+fn conectar_e_ecoar(listen: &str) {
+    use std::io::{Read, Write};
+
+    let mut cliente = TcpStream::connect(listen).unwrap();
+    cliente.write_all(b"ping").unwrap();
+    cliente.flush().unwrap();
+    let mut eco = [0u8; 4];
+    cliente.read_exact(&mut eco).unwrap();
+    assert_eq!(&eco, b"ping");
+}
+
+/// Um comando por conexão no canal de controle, como a CLI faz.
+fn comandar_no_controle(control: &str, cmd: &str) -> String {
+    use std::io::{BufRead, BufReader, Write};
+
+    let s = TcpStream::connect(control).unwrap();
+    let mut escritor = s.try_clone().unwrap();
+    let mut leitor = BufReader::new(s);
+    escritor.write_all(cmd.as_bytes()).unwrap();
+    escritor.write_all(b"\n").unwrap();
+    escritor.flush().unwrap();
+    let mut linha = String::new();
+    let _ = leitor.read_line(&mut linha);
+    linha
 }

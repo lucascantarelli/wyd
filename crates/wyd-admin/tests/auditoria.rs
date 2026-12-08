@@ -167,7 +167,24 @@ async fn cada_acao_liga_resposta_a_uma_linha_de_auditoria() {
     let _serial = SERIAL.lock().await;
     let c = preparar().await;
 
-    let moderacao = moderar(&c, "chave-auditoria-0001").await.unwrap();
+    confere_moderacao(&c).await;
+    confere_carteira(&c).await;
+    confere_canal(&c).await;
+    confere_imposto(&c).await;
+    confere_preco(&c).await;
+    assert_eq!(
+        contar(&c.setup, "SELECT count(*) FROM ops.audit_log").await,
+        5
+    );
+    assert_eq!(
+        contar(&c.setup, "SELECT count(*) FROM game.account_ledger").await,
+        1
+    );
+}
+
+/// Moderação: a resposta carrega o `audit_id` da linha `admin.account.moderate`.
+async fn confere_moderacao(c: &Cenario) {
+    let moderacao = moderar(c, "chave-auditoria-0001").await.unwrap();
     let ResultadoModeracao::Executada(moderacao) = moderacao else {
         panic!("moderacao deve executar");
     };
@@ -178,8 +195,11 @@ async fn cada_acao_liga_resposta_a_uma_linha_de_auditoria() {
             format!("account:{}", c.conta)
         )
     );
+}
 
-    let carteira = ajustar(&c, "chave-auditoria-0002", CORPO_CARTEIRA)
+/// Carteira: um ajuste audita `admin.wallet.adjust` no alvo da conta.
+async fn confere_carteira(c: &Cenario) {
+    let carteira = ajustar(c, "chave-auditoria-0002", CORPO_CARTEIRA)
         .await
         .unwrap();
     let ResultadoAjuste::Executada(carteira) = carteira else {
@@ -192,7 +212,10 @@ async fn cada_acao_liga_resposta_a_uma_linha_de_auditoria() {
             format!("account:{}", c.conta)
         )
     );
+}
 
+/// Canal: a resposta carrega o `audit_id` da linha `admin.channel.update`.
+async fn confere_canal(c: &Cenario) {
     let canal = c
         .banco
         .alterar_canal(&PedidoCanal {
@@ -216,7 +239,10 @@ async fn cada_acao_liga_resposta_a_uma_linha_de_auditoria() {
             "channel:1:1".to_string()
         )
     );
+}
 
+/// Imposto: a resposta carrega o `audit_id` da linha `admin.city.tax`.
+async fn confere_imposto(c: &Cenario) {
     let imposto = c
         .banco
         .alterar_imposto(&PedidoImposto {
@@ -236,7 +262,10 @@ async fn cada_acao_liga_resposta_a_uma_linha_de_auditoria() {
         linha_audit(&c.setup, imposto.audit_id).await,
         ("admin.city.tax".to_string(), "city:armia".to_string())
     );
+}
 
+/// Preço: a resposta carrega o `audit_id` da linha `admin.item.price`.
+async fn confere_preco(c: &Cenario) {
     let preco = c
         .banco
         .alterar_preco(&PedidoPreco {
@@ -257,17 +286,7 @@ async fn cada_acao_liga_resposta_a_uma_linha_de_auditoria() {
         linha_audit(&c.setup, preco.audit_id).await,
         ("admin.item.price".to_string(), "item:100:7".to_string())
     );
-
-    assert_eq!(
-        contar(&c.setup, "SELECT count(*) FROM ops.audit_log").await,
-        5
-    );
-    assert_eq!(
-        contar(&c.setup, "SELECT count(*) FROM game.account_ledger").await,
-        1
-    );
 }
-
 #[tokio::test]
 async fn replay_reusa_o_audit_id_sem_segunda_linha() {
     let _serial = SERIAL.lock().await;

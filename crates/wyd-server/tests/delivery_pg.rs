@@ -47,6 +47,14 @@ async fn limpar(pool: &PgPool) {
 
 #[tokio::test]
 async fn drena_como_wyd_game_e_reentrega_nao_duplica() {
+    let (setup, ativa) = semear_fila().await;
+    let dreno = confere_primeira_passagem(&setup, ativa).await;
+    confere_segunda_passagem(&setup, ativa, &dreno).await;
+    limpar(&setup).await;
+}
+
+/// Prepara pessoa, conta ativa, conta fechada e as duas entregas na fila.
+async fn semear_fila() -> (PgPool, i64) {
     let setup = PgPoolOptions::new()
         .max_connections(2)
         .connect(&url_setup())
@@ -93,6 +101,11 @@ async fn drena_como_wyd_game_e_reentrega_nao_duplica() {
     .await
     .expect("enfileirar entregas");
 
+    (setup, ativa)
+}
+
+/// Uma passagem aplica o ouro e fecha a entrega inválida como `failed`.
+async fn confere_primeira_passagem(setup: &PgPool, ativa: i64) -> Dreno {
     let dreno = Dreno::conectar(&Config {
         url: url_wyd_game(),
         intervalo: Duration::from_millis(10),
@@ -107,7 +120,7 @@ async fn drena_como_wyd_game_e_reentrega_nao_duplica() {
     let saldo: i64 =
         sqlx::query_scalar("SELECT coin FROM game.account_wallet WHERE account_id = $1")
             .bind(ativa)
-            .fetch_one(&setup)
+            .fetch_one(setup)
             .await
             .expect("carteira creditada");
     assert_eq!(saldo, 500);
@@ -116,7 +129,7 @@ async fn drena_como_wyd_game_e_reentrega_nao_duplica() {
         "SELECT delta, balance_after, reason FROM game.account_ledger WHERE account_id = $1",
     )
     .bind(ativa)
-    .fetch_one(&setup)
+    .fetch_one(setup)
     .await
     .expect("lançamento do grant");
     assert_eq!((delta, saldo_ledger, motivo.as_str()), (500, 500, "grant"));
@@ -128,29 +141,32 @@ async fn drena_como_wyd_game_e_reentrega_nao_duplica() {
     )
     .bind(CHAVE_OK)
     .bind(CHAVE_FALHA)
-    .fetch_one(&setup)
+    .fetch_one(setup)
     .await
     .expect("estado da fila");
     assert_eq!(status_ok, "applied");
     assert_eq!(status_falha, "failed");
     assert!(falha.is_some_and(|texto| texto.contains("fechada")));
 
+    dreno
+}
+
+/// A segunda passagem não credita de novo nem cria lançamento.
+async fn confere_segunda_passagem(setup: &PgPool, ativa: i64, dreno: &Dreno) {
     let vazio = dreno.uma_passagem().await.expect("segunda passagem");
     assert_eq!((vazio.applied, vazio.failed), (0, 0));
     let saldo: i64 =
         sqlx::query_scalar("SELECT coin FROM game.account_wallet WHERE account_id = $1")
             .bind(ativa)
-            .fetch_one(&setup)
+            .fetch_one(setup)
             .await
             .expect("saldo estável");
     assert_eq!(saldo, 500, "reentrega não credita de novo");
     let lancamentos: i64 =
         sqlx::query_scalar("SELECT count(*) FROM game.account_ledger WHERE account_id = $1")
             .bind(ativa)
-            .fetch_one(&setup)
+            .fetch_one(setup)
             .await
             .expect("ledger estável");
     assert_eq!(lancamentos, 1);
-
-    limpar(&setup).await;
 }

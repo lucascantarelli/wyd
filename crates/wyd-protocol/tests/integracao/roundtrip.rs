@@ -57,7 +57,15 @@ fn full_packet_compose_matches_wire_layout() {
 
 #[test]
 fn every_ported_payload_survives_the_wire() {
-    let cases: Vec<(&str, Vec<u8>)> = vec![
+    confere_checksums_dos_portados();
+    confere_paineis_e_clima();
+    confere_ataques();
+}
+
+/// Um pacote selado por payload portado, com `id`/`seq`/chave distintos.
+/// Pacotes de conta e personagem, na ordem do contrato.
+fn portados_de_conta() -> Vec<(&'static str, Vec<u8>)> {
+    vec![
         ("login", sealed_packet(&account_login_sample(), 1, 1, 7)),
         (
             "create",
@@ -123,6 +131,12 @@ fn every_ported_payload_survives_the_wire() {
                 0,
             ),
         ),
+    ]
+}
+
+/// Pacotes de comércio, economia e segundo fator.
+fn portados_de_jogo() -> Vec<(&'static str, Vec<u8>)> {
+    vec![
         (
             "trading",
             sealed_packet(
@@ -191,7 +205,19 @@ fn every_ported_payload_survives_the_wire() {
                 45,
             ),
         ),
-    ];
+    ]
+}
+
+/// Um pacote selado por payload portado: conta/personagem e depois jogo.
+fn portados_selados() -> Vec<(&'static str, Vec<u8>)> {
+    let mut casos = portados_de_conta();
+    casos.extend(portados_de_jogo());
+    casos
+}
+
+/// Desofusca cada pacote portado e confere o checksum com a política estrita.
+fn confere_checksums_dos_portados() {
+    let cases = portados_selados();
     assert_eq!(cases.len(), 11);
     for (name, mut wire) in cases {
         let computed = decode_in_place(&mut wire).expect("desofuscação válida");
@@ -199,7 +225,10 @@ fn every_ported_payload_survives_the_wire() {
         verify_checksum(computed, header.checksum, ChecksumPolicy::Strict)
             .unwrap_or_else(|_| panic!("checksum íntegro de {name}"));
     }
+}
 
+/// Pacotes de texto e de clima: abertura tipada devolve o corpo original.
+fn confere_paineis_e_clima() {
     let mut panel_text = [0u8; 128];
     panel_text[..5].copy_from_slice(b"hello");
     let mut panel = sealed_packet(&MessagePanel { text: panel_text }, 12, 12, 46);
@@ -210,7 +239,17 @@ fn every_ported_payload_survives_the_wire() {
     let (header, body): (Header, UpdateWeather) = open_packet(&mut weather);
     assert_eq!(header.id, 13);
     assert_eq!(body.current_weather, 3);
+}
 
+/// Ataques: um caso por variante, do pacote completo ao de dois alvos.
+fn confere_ataques() {
+    confere_attack_full();
+    confere_attack_one();
+    confere_attack_two();
+}
+
+/// `AttackFull` com quatro alvos volta idêntico.
+fn confere_attack_full() {
     let full = AttackFull {
         unk_1: [1, 2, 3, 4],
         current_hp: 500,
@@ -239,7 +278,10 @@ fn every_ported_payload_survives_the_wire() {
     let mut wire = sealed_packet(&full, 14, 14, 48);
     let (_, back): (Header, AttackFull) = open_packet(&mut wire);
     assert_eq!(back, full);
+}
 
+/// `AttackOne` com um alvo preserva o dano.
+fn confere_attack_one() {
     let one = AttackOne {
         unk_1: [0; 4],
         current_hp: 0,
@@ -268,7 +310,10 @@ fn every_ported_payload_survives_the_wire() {
     let mut wire = sealed_packet(&one, 15, 15, 49);
     let (_, back): (Header, AttackOne) = open_packet(&mut wire);
     assert_eq!(back.dam[0].damage, 77);
+}
 
+/// `AttackTwo` com dois alvos preserva o dano do segundo.
+fn confere_attack_two() {
     let two = AttackTwo {
         unk_1: [0; 4],
         current_hp: 0,

@@ -37,22 +37,53 @@ fn tipo_ok(tipo: &str, valor: &Value) -> bool {
 }
 
 fn validar(schema: &Value, doc: &Value, caminho: &str, erros: &mut Vec<String>) {
+    if !conferir_tipo(schema, doc, caminho, erros) {
+        return;
+    }
+    conferir_constante(schema, doc, caminho, erros);
+    conferir_enum(schema, doc, caminho, erros);
+    conferir_padrao(schema, doc, caminho, erros);
+    conferir_min_length(schema, doc, caminho, erros);
+    conferir_minimo(schema, doc, caminho, erros);
+    conferir_maximo(schema, doc, caminho, erros);
+    conferir_itens(schema, doc, caminho, erros);
+    conferir_min_itens(schema, doc, caminho, erros);
+    conferir_objeto(schema, doc, caminho, erros);
+    conferir_all_of(schema, doc, caminho, erros);
+    conferir_not(schema, doc, caminho, erros);
+}
+
+/// `type`: tipo divergente encerra a validação daquele nó.
+fn conferir_tipo(schema: &Value, doc: &Value, caminho: &str, erros: &mut Vec<String>) -> bool {
     if let Some(tipo) = schema.get("type").and_then(Value::as_str) {
         if !tipo_ok(tipo, doc) {
             erros.push(format!("{caminho}: esperado {tipo}, veio {}", tipo_de(doc)));
-            return;
+            return false;
         }
     }
+    true
+}
+
+/// `const`: valor precisa ser idêntico.
+fn conferir_constante(schema: &Value, doc: &Value, caminho: &str, erros: &mut Vec<String>) {
     if let Some(constante) = schema.get("const") {
         if constante != doc {
             erros.push(format!("{caminho}: esperado const {constante}"));
         }
     }
+}
+
+/// `enum`: valor precisa estar na lista.
+fn conferir_enum(schema: &Value, doc: &Value, caminho: &str, erros: &mut Vec<String>) {
     if let Some(enumero) = schema.get("enum").and_then(Value::as_array) {
         if !enumero.contains(doc) {
             erros.push(format!("{caminho}: fora do enum"));
         }
     }
+}
+
+/// `pattern`: texto precisa casar com a regex.
+fn conferir_padrao(schema: &Value, doc: &Value, caminho: &str, erros: &mut Vec<String>) {
     if let (Some(padrao), Some(texto)) =
         (schema.get("pattern").and_then(Value::as_str), doc.as_str())
     {
@@ -60,6 +91,10 @@ fn validar(schema: &Value, doc: &Value, caminho: &str, erros: &mut Vec<String>) 
             erros.push(format!("{caminho}: não casa com {padrao}"));
         }
     }
+}
+
+/// `minLength`: contagem de caracteres, não de bytes.
+fn conferir_min_length(schema: &Value, doc: &Value, caminho: &str, erros: &mut Vec<String>) {
     if let (Some(minimo), Some(texto)) = (
         schema.get("minLength").and_then(Value::as_u64),
         doc.as_str(),
@@ -68,6 +103,10 @@ fn validar(schema: &Value, doc: &Value, caminho: &str, erros: &mut Vec<String>) 
             erros.push(format!("{caminho}: menor que minLength {minimo}"));
         }
     }
+}
+
+/// `minimum`: piso numérico.
+fn conferir_minimo(schema: &Value, doc: &Value, caminho: &str, erros: &mut Vec<String>) {
     if let (Some(numero), Some(schema_minimo)) =
         (doc.as_f64(), schema.get("minimum").and_then(Value::as_f64))
     {
@@ -75,6 +114,10 @@ fn validar(schema: &Value, doc: &Value, caminho: &str, erros: &mut Vec<String>) 
             erros.push(format!("{caminho}: abaixo de minimum {schema_minimo}"));
         }
     }
+}
+
+/// `maximum`: teto numérico.
+fn conferir_maximo(schema: &Value, doc: &Value, caminho: &str, erros: &mut Vec<String>) {
     if let (Some(numero), Some(schema_maximo)) =
         (doc.as_f64(), schema.get("maximum").and_then(Value::as_f64))
     {
@@ -82,11 +125,19 @@ fn validar(schema: &Value, doc: &Value, caminho: &str, erros: &mut Vec<String>) 
             erros.push(format!("{caminho}: acima de maximum {schema_maximo}"));
         }
     }
+}
+
+/// `items`: cada elemento validado contra o mesmo schema.
+fn conferir_itens(schema: &Value, doc: &Value, caminho: &str, erros: &mut Vec<String>) {
     if let (Some(itens), Some(lista)) = (schema.get("items"), doc.as_array()) {
         for (indice, item) in lista.iter().enumerate() {
             validar(itens, item, &format!("{caminho}[{indice}]"), erros);
         }
     }
+}
+
+/// `minItems`: cardinalidade mínima da lista.
+fn conferir_min_itens(schema: &Value, doc: &Value, caminho: &str, erros: &mut Vec<String>) {
     if let (Some(minimo), Some(lista)) = (
         schema.get("minItems").and_then(Value::as_u64),
         doc.as_array(),
@@ -95,34 +146,47 @@ fn validar(schema: &Value, doc: &Value, caminho: &str, erros: &mut Vec<String>) 
             erros.push(format!("{caminho}: menos itens que minItems {minimo}"));
         }
     }
-    if let Some(objeto) = doc.as_object() {
-        if let Some(propriedades) = schema.get("properties").and_then(Value::as_object) {
-            if let Some(obrigatorios) = schema.get("required").and_then(Value::as_array) {
-                for nome in obrigatorios.iter().filter_map(Value::as_str) {
-                    if !objeto.contains_key(nome) {
-                        erros.push(format!("{caminho}: falta `{nome}`"));
-                    }
+}
+
+/// `properties`/`required`/`additionalProperties`: recursão no objeto.
+fn conferir_objeto(schema: &Value, doc: &Value, caminho: &str, erros: &mut Vec<String>) {
+    let Some(objeto) = doc.as_object() else {
+        return;
+    };
+    if let Some(propriedades) = schema.get("properties").and_then(Value::as_object) {
+        if let Some(obrigatorios) = schema.get("required").and_then(Value::as_array) {
+            for nome in obrigatorios.iter().filter_map(Value::as_str) {
+                if !objeto.contains_key(nome) {
+                    erros.push(format!("{caminho}: falta `{nome}`"));
                 }
             }
-            for (nome, valor) in objeto {
-                match propriedades.get(nome) {
-                    Some(schema_filho) => {
-                        validar(schema_filho, valor, &format!("{caminho}.{nome}"), erros)
-                    }
-                    None => {
-                        if schema.get("additionalProperties") == Some(&Value::Bool(false)) {
-                            erros.push(format!("{caminho}: campo extra `{nome}`"));
-                        }
+        }
+        for (nome, valor) in objeto {
+            match propriedades.get(nome) {
+                Some(schema_filho) => {
+                    validar(schema_filho, valor, &format!("{caminho}.{nome}"), erros)
+                }
+                None => {
+                    if schema.get("additionalProperties") == Some(&Value::Bool(false)) {
+                        erros.push(format!("{caminho}: campo extra `{nome}`"));
                     }
                 }
             }
         }
     }
+}
+
+/// `allOf`: todos os filhos precisam valer.
+fn conferir_all_of(schema: &Value, doc: &Value, caminho: &str, erros: &mut Vec<String>) {
     if let Some(lista) = schema.get("allOf").and_then(Value::as_array) {
         for (indice, filho) in lista.iter().enumerate() {
             validar(filho, doc, &format!("{caminho}<allOf:{indice}>"), erros);
         }
     }
+}
+
+/// `not`: o filho não pode valer.
+fn conferir_not(schema: &Value, doc: &Value, caminho: &str, erros: &mut Vec<String>) {
     if let Some(negado) = schema.get("not") {
         let mut internos = Vec::new();
         validar(negado, doc, caminho, &mut internos);

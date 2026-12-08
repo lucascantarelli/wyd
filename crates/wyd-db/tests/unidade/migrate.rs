@@ -564,7 +564,48 @@ fn config_preserva_o_padrao_e_recusa_timeout_fora_da_faixa() {
 
 #[test]
 fn mapa_de_codigos_e_mensagens_do_erro_do_runner() {
-    let erros = vec![
+    let erros = erros_do_runner();
+    let codigos = [2, 2, 2, 2, 2, 2, 4, 3, 4, 2, 5];
+    let trechos = [
+        "configuração: variável de ambiente ausente: WYD_DB_URL_MIGRATOR",
+        "lock_timeout fora da faixa",
+        "conexão: não conectou",
+        "série: diretório da série não existe",
+        "esperado wyd_migrator, encontrado postgres",
+        "esperado PostgreSQL 17, encontrado 160009",
+        "série inválida: série de migrations vazia",
+        "outro processo está migrando",
+        "drift entre disco e ledger",
+        "ledger: falha ao consultar o ledger: sem ledger",
+        "arquivo 0003_tres: 42P01: relation does not exist (posição 12)",
+    ];
+    assert_eq!(erros.len(), codigos.len());
+    assert_eq!(erros.len(), trechos.len());
+    for ((erro, codigo), trecho) in erros.iter().zip(codigos).zip(trechos) {
+        assert_eq!(erro.exit_code(), codigo, "{erro:?}");
+        let texto = erro.to_string();
+        assert!(texto.contains(trecho), "{texto:?} não contém {trecho:?}");
+        assert!(!texto.contains("segredo"), "vazou a senha: {texto}");
+    }
+
+    for erro in &erros_sem_causa() {
+        assert!(
+            std::error::Error::source(erro).is_none(),
+            "{erro:?} não deveria ter causa"
+        );
+    }
+    for indice in [0_usize, 1, 2, 3, 6, 9, 10] {
+        assert!(
+            std::error::Error::source(&erros[indice]).is_some(),
+            "{:?} deveria ter causa",
+            erros[indice]
+        );
+    }
+}
+
+/// Um erro de cada variante, na ordem de `codigos`/`trechos`.
+fn erros_do_runner() -> Vec<MigrateError> {
+    vec![
         MigrateError::Config(ConfigError::MissingEnv {
             name: "WYD_DB_URL_MIGRATOR",
         }),
@@ -602,31 +643,12 @@ fn mapa_de_codigos_e_mensagens_do_erro_do_runner() {
                 position: Some(12),
             },
         },
-    ];
-    let codigos = [2, 2, 2, 2, 2, 2, 4, 3, 4, 2, 5];
-    let trechos = [
-        "configuração: variável de ambiente ausente: WYD_DB_URL_MIGRATOR",
-        "lock_timeout fora da faixa",
-        "conexão: não conectou",
-        "série: diretório da série não existe",
-        "esperado wyd_migrator, encontrado postgres",
-        "esperado PostgreSQL 17, encontrado 160009",
-        "série inválida: série de migrations vazia",
-        "outro processo está migrando",
-        "drift entre disco e ledger",
-        "ledger: falha ao consultar o ledger: sem ledger",
-        "arquivo 0003_tres: 42P01: relation does not exist (posição 12)",
-    ];
-    assert_eq!(erros.len(), codigos.len());
-    assert_eq!(erros.len(), trechos.len());
-    for ((erro, codigo), trecho) in erros.iter().zip(codigos).zip(trechos) {
-        assert_eq!(erro.exit_code(), codigo, "{erro:?}");
-        let texto = erro.to_string();
-        assert!(texto.contains(trecho), "{texto:?} não contém {trecho:?}");
-        assert!(!texto.contains("segredo"), "vazou a senha: {texto}");
-    }
+    ]
+}
 
-    let sem_causa = [
+/// Variantes que não carregam causa na cadeia de `source`.
+fn erros_sem_causa() -> [MigrateError; 4] {
+    [
         MigrateError::WrongRole {
             found: "postgres".to_owned(),
             expected: "wyd_migrator",
@@ -639,22 +661,8 @@ fn mapa_de_codigos_e_mensagens_do_erro_do_runner() {
             waited: Duration::ZERO,
         },
         MigrateError::Drift(Vec::new()),
-    ];
-    for erro in &sem_causa {
-        assert!(
-            std::error::Error::source(erro).is_none(),
-            "{erro:?} não deveria ter causa"
-        );
-    }
-    for indice in [0_usize, 1, 2, 3, 6, 9, 10] {
-        assert!(
-            std::error::Error::source(&erros[indice]).is_some(),
-            "{:?} deveria ter causa",
-            erros[indice]
-        );
-    }
+    ]
 }
-
 #[test]
 fn conversoes_para_o_erro_do_runner_preservam_a_variante() {
     let casos = [
