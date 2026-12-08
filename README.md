@@ -135,11 +135,11 @@ recusa e não escreve nada; `make env FORCE=1` copia o atual para
 | Servidor (`wyd-server`) | `WYD_CAPTURE_SEM_CLIENTE_SECS` | `crates/wyd-server/src/capture/ecap/mod.rs` | `30` | Prazo do ECAP até o primeiro cliente. |
 | Servidor (`wyd-server`) | `WYD_CAPTURE_OCIOSO_SECS` | `crates/wyd-server/src/capture/ecap/mod.rs` | `20` | Prazo sem tráfego antes de o ECAP encerrar a sessão. |
 | Servidor (`wyd-server`) | `WYD_CAPTURE_MAX_SESSAO_SECS` | `crates/wyd-server/src/capture/ecap/mod.rs` | `120` | Teto de duração de uma sessão de captura. |
-| Banco e migrations | `WYD_DB_URL` | `wyd-ops/scripts/db-init.sh` | — | DSN do bootstrap do desenvolvimento: provisionamento, série e seed DEV-ONLY. |
+| Banco e migrations | `WYD_DB_URL` | `wyd-ops/scripts/db-init.sh` | — | DSN do bootstrap do desenvolvimento: provisionamento, senha `test` dos papéis de runtime (`wyd_portal` incluso), série e seed DEV-ONLY. |
 | Banco e migrations | `WYD_PROVISION_DSN` | `crates/wyd-db/src/bin/wyd-db.rs` | — | Exigida por `wyd-db provision plan|apply|check`. |
-| Banco e migrations | `WYD_MIGRATE_DSN` | `crates/wyd-db/src/bin/wyd-db.rs` | — | Exigida por `wyd-db migrate up|down`. |
+| Banco e migrations | `WYD_MIGRATE_DSN` | `crates/wyd-db/src/bin/wyd-db.rs` | — | Exigida por `wyd-db migrate up|down`; o `db-init` do Compose aponta para `wyd_migrator`, para os `ALTER DEFAULT PRIVILEGES` de `0001` valerem. |
 | Banco e migrations | `WYD_MIGRATIONS_DIR` | `crates/wyd-db/src/bin/wyd-db.rs` | `crates/wyd-db/migrations` | Pasta da série `.sql` aplicada pelo runner. |
-| Banco e migrations | `WYD_MIGRATE_ALLOW_SUPERUSER` | `crates/wyd-db/src/bin/wyd-db.rs` | `0` | `1` autoriza migrations por superusuário; o `db-init` usa, o CI não. |
+| Banco e migrations | `WYD_MIGRATE_ALLOW_SUPERUSER` | `crates/wyd-db/src/bin/wyd-db.rs` | `0` | `1` autoriza migrations por superusuário. O `db-init` do Compose não precisa: aplica a série como `wyd_migrator`; o CI também não. |
 | Banco e migrations | `WYD_DB_BOOT_DSN` | `crates/wyd-db/src/bin/wyd-db-boot.rs` | — | DSN do boot do banco (`wyd-db-boot`). |
 | Banco e migrations | `WYD_DB_BOOT_FASES` | `crates/wyd-db/src/bin/wyd-db-boot.rs` | `0` | `1` liga o modo de fases do boot. |
 | Testes PostgreSQL | `WYD_DB_TEST_URL` | `crates/wyd-db/tests/comum/mod.rs` | — | DSN do `db-test` lido pelo `psql` do host (modo CI). |
