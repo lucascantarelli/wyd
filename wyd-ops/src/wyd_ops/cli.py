@@ -101,19 +101,19 @@ def _imprimir(resultados: list[CheckResult], modo: str, detalhes: bool, parede_m
         cor_linha = "ok" if resultado.ok else ("aviso" if resultado.aviso else "falha")
         saida.print(
             f"   {resultado.domain:<11} [{cor_linha}]{estado:<4}[/] "
-            f"{resultado.duration_ms / 1000:>6.1f}s  {resultado.summary}"
+            f"{resultado.duration_ms / 1000:>6.1f}s  {escape(resultado.summary)}"
         )
         if resultado.problems:
             total = len(resultado.problems)
             saida.print(f"      [aviso]{total} problema(s)[/]; use --details para a lista")
             limite = None if detalhes else 5
             for problema in resultado.problems[:limite]:
-                saida.print(f"      - {problema}")
+                saida.print(f"      - {escape(problema)}")
             if limite is not None and total > limite:
                 saida.print(f"      ... {total - limite} omitido(s)")
         if detalhes:
             for linha in resultado.details:
-                saida.print(f"      {linha}")
+                saida.print(f"      {escape(linha)}")
 
 
 def _json(resultados: list[CheckResult], modo: str, detalhes: bool, parede_ms: int) -> str:
@@ -273,10 +273,10 @@ def _mostrar_build(resultado: BuildResult, json_saida: bool, detalhes: bool) -> 
         cor = "ok" if resultado.ok else "falha"
         saida.print(
             f"{icone}  docs: [{cor}]{'PASS' if resultado.ok else 'FAIL'}[/] "
-            f"[fraco]({resultado.duration_ms / 1000:.1f}s)[/] {resultado.summary}"
+            f"[fraco]({resultado.duration_ms / 1000:.1f}s)[/] {escape(resultado.summary)}"
         )
         for problema in resultado.problems if detalhes else resultado.problems[:5]:
-            saida.print(f"   - {problema}")
+            saida.print(f"   - {escape(problema)}")
 
 
 @docs_app.command("build")
