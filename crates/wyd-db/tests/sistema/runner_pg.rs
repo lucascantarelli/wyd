@@ -535,7 +535,7 @@ async fn serie_viva_aplica_do_zero_declara_versao_e_volta_pela_reversao() {
     let vazio = rodar(&cfg, Command::Down { to: DownTo::Empty })
         .await
         .expect("down até o vazio");
-    assert_eq!(vazio.applied.len(), 36, "os 36 arquivos são desfeitos");
+    assert_eq!(vazio.applied.len(), 37, "os 37 arquivos são desfeitos");
     assert_eq!(ledger().await, (0, 0), "o ledger esquece a série");
     assert_eq!(
         content_version().await,
