@@ -5,6 +5,8 @@
 
 use std::fmt::Write as _;
 
+use wyd_sim::hash::fnv1a;
+
 /// Resultado agregado de uma carga.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct RelatorioCarga {
@@ -131,15 +133,6 @@ fn percentil(ordenadas: &[u64], p: usize) -> u64 {
     }
     let indice = (ordenadas.len() * p).div_ceil(100).saturating_sub(1);
     ordenadas[indice.min(ordenadas.len() - 1)]
-}
-
-fn fnv1a(bytes: &[u8]) -> u64 {
-    let mut hash = 0xcbf2_9ce4_8422_2325_u64;
-    for byte in bytes {
-        hash ^= u64::from(*byte);
-        hash = hash.wrapping_mul(0x0000_0100_0000_01b3);
-    }
-    hash
 }
 
 #[cfg(test)]

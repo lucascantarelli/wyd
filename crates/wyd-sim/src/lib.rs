@@ -13,6 +13,7 @@ pub mod damage;
 pub mod drop;
 pub mod economy;
 pub mod fixtures;
+pub mod hash;
 pub mod movement;
 pub mod regen;
 pub mod scenario;

@@ -9,6 +9,9 @@ use std::net::{TcpListener, TcpStream};
 use std::sync::Arc;
 
 use crate::control::Controle;
+// A sonda de saúde é do `wyd-net` (`probe`), o mesmo dono que o `wyd-admin` usa
+// (`ORG-03`); o `pub use` mantém `health::sondar` e `health::status_ok` no mesmo caminho.
+pub use wyd_net::probe::{sondar, status_ok};
 
 /// Resposta HTTP mínima de uma sonda: estado numérico e corpo JSON fixo.
 #[derive(Debug, PartialEq, Eq)]
@@ -129,11 +132,6 @@ fn atender(
     conexao.flush()
 }
 
-/// Verdadeiro quando a linha de status HTTP é 200.
-pub fn status_ok(linha: &str) -> bool {
-    linha.starts_with("HTTP/1.1 200") || linha.starts_with("HTTP/1.0 200")
-}
-
 /// Endereço que a própria sonda deve procurar quando o bind é de qualquer interface.
 ///
 /// O container escuta em `0.0.0.0:7101`, mas o `HEALTHCHECK --health` precisa conectar
@@ -144,16 +142,6 @@ pub fn alvo_sonda(endereco: &str) -> String {
         Some(("0.0.0.0", porta)) | Some(("[::]", porta)) => format!("127.0.0.1:{porta}"),
         _ => endereco.to_string(),
     }
-}
-
-/// Sonda o próprio processo por TCP — usada pelo `HEALTHCHECK` do container.
-pub fn sondar(endereco: &str) -> std::io::Result<bool> {
-    let mut conexao = TcpStream::connect(endereco)?;
-    conexao.write_all(b"GET /health HTTP/1.1\r\nHost: localhost\r\nConnection: close\r\n\r\n")?;
-    let mut leitor = BufReader::new(conexao);
-    let mut linha = String::new();
-    leitor.read_line(&mut linha)?;
-    Ok(status_ok(&linha))
 }
 
 /// Escuta `endereco` e atende as sondas até o processo ser encerrado.

@@ -5258,11 +5258,15 @@ dependencies = [
  "sha2",
  "sqlx",
  "tokio",
+ "wyd-net",
 ]
 
 [[package]]
 name = "wyd-bots"
 version = "0.1.0"
+dependencies = [
+ "wyd-sim",
+]
 
 [[package]]
 name = "wyd-captura"

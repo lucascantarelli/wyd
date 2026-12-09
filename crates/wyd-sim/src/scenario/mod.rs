@@ -10,6 +10,7 @@ use std::fmt::Write as _;
 use crate::accuracy::hits;
 use crate::arithmetic::Bps;
 use crate::damage::{damage_chain, DamageInput};
+use crate::hash::fnv1a;
 use crate::version::Versoes;
 
 /// Entrada de um duelo simulado.
@@ -133,15 +134,6 @@ fn proximo(mut x: u64) -> u64 {
     x ^= x << 25;
     x ^= x >> 27;
     x.wrapping_mul(0x2545_F491_4F6C_DD1D)
-}
-
-fn fnv1a(bytes: &[u8]) -> u64 {
-    let mut hash = 0xcbf2_9ce4_8422_2325_u64;
-    for byte in bytes {
-        hash ^= u64::from(*byte);
-        hash = hash.wrapping_mul(0x0000_0100_0000_01b3);
-    }
-    hash
 }
 
 /// Hash hexadecimal de 16 dígitos, para citação.
