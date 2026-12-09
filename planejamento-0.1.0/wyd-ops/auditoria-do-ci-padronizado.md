@@ -131,7 +131,7 @@ Sem desvio, medido: `persist-credentials: false` nos 33 checkouts; `actions/chec
 
 ## 4. Propostas
 
-Tipo é **reusable** (workflow com `workflow_call`, um job por chamada, isolamento e permissão próprios) ou **composite** (passos dentro do job chamador). Ganho é a linha medida que sai ou o dono que passa a ser único. **P1 a P4 foram aplicadas em 2026-12-09**; P5, P7 e P8 esperam decisão e P6 recebeu "não fazer".
+Tipo é **reusable** (workflow com `workflow_call`, um job por chamada, isolamento e permissão próprios) ou **composite** (passos dentro do job chamador). Ganho é a linha medida que sai ou o dono que passa a ser único. **P1 a P4 foram aplicadas em 2026-12-09**; P5, P7 e P8 foram decididas pelo dono na mesma data (não fazer) e P6 recebeu "não fazer" na auditoria.
 
 | # | Proposta | Tipo | Ganho medido | Risco | Veredito |
 |---|---|---|---|---|---|
@@ -139,10 +139,10 @@ Tipo é **reusable** (workflow com `workflow_call`, um job por chamada, isolamen
 | P2 | Grants do portal em composite, previsto `.github/actions/grants-portal/action.yml` | composite | D6: 22 linhas de `DO $$` viram 1 chamada; o contrato passa a ter um dono só | baixo: o SQL é o mesmo, muda o lugar; falha continua nomeando papel, schema e tabela | **feito em 2026-12-09** |
 | P3 | Instalação do cliente em composite, previsto `.github/actions/psql-pronto/action.yml` | composite | D4: 3 cópias viram 1; `postgres-pronto` e `testes-pg` passam a chamar o mesmo passo | baixo: 1 passo de `apt-get`; precisa `if: command -v psql` preservado | **feito em 2026-12-09** |
 | P4 | Cobertura em reusable, previsto `.github/workflows/_cobertura.yml` | reusable | D5: três jobs (`coverage`, `coverage-db`, `coverage-admin`) com instalação e publicação iguais; 1 matriz e 1 publicação | médio: piso, `--ignore-filename-regex` e nome de artefato diferem por crate; matriz precisa de `include` | **feito em 2026-12-09** |
-| P5 | Banco em reusable, previsto `.github/workflows/_banco.yml` | reusable | D2: o serviço, o papel e a série passam a ter um dono para `pg` e `coverage-db` | médio-alto: serviço é por job, `coverage-db` usa dois bancos e o job `pg` tem matriz de 3 modos | **decisão sua** |
+| P5 | Banco em reusable, previsto `.github/workflows/_banco.yml` | reusable | D2: o serviço, o papel e a série passam a ter um dono para `pg` e `coverage-db` | médio-alto: serviço é por job, o banco da cobertura usa dois e o job `pg` tem matriz de 12 entradas | **não fazer — decisão do dono em 2026-12-09** |
 | P6 | Lista de crates por `fromJSON` | — | D3: 26 entradas de enumeração viram um bloco só | o `include` já carrega `os` e `args` por crate; a economia é pequena e o YAML fica menos legível | **não fazer** |
-| P7 | Filtro por caminho com grafo de dependências | — | D8: menos jobs por PR | contraria decisão registrada: `pipeline-ci-cd.md` §5 proíbe filtrar check obrigatório por caminho | **decisão sua** |
-| P8 | Imagem multi-arquitetura | composite | D9: `linux/amd64` + `linux/arm64` | QEMU dobra o tempo de build sem alvo ARM declarado | **decisão sua** |
+| P7 | Filtro por caminho com grafo de dependências | — | D8: menos jobs por PR | contraria decisão registrada: `pipeline-ci-cd.md` §5 proíbe filtrar check obrigatório por caminho | **não fazer — decisão do dono em 2026-12-09** |
+| P8 | Imagem multi-arquitetura | composite | D9: `linux/amd64` + `linux/arm64` | QEMU dobra o tempo de build sem alvo ARM declarado | **não fazer agora — decisão do dono em 2026-12-09** |
 
 ### 4.1 O que cada veredito quer dizer
 
@@ -221,6 +221,12 @@ volta **0**; a action é chamada por `postgres-pronto`, `testes-pg` e pelo job `
 `coverage`. `make gate-fast` mediu 9 workflows e 33 jobs, com `pinos` em 86 referências de action e 32
 de imagem — uma imagem a menos, porque o service `postgres` passou de três blocos para dois.
 
+O run de `develop` `48319009659` (head `0e3e88c8`) fechou com **57 jobs, 56 em sucesso, 0 falha e 1
+pulado** (`dependency-review`, que só existe em PR); os oito checks `cobertura / …`, o `gate-code` e o
+aviso saíram em sucesso. A primeira execução do reusable falhou nas duas entradas de `banco` porque
+`workflow_call` **não herda** o `env:` de topo do chamador: `PGHOST`, `PGPASSWORD` e `PGDATABASE`
+passaram a ser declarados dentro de `_cobertura.yml`.
+
 **Não conta como prova:** apagar a matriz de `wyd-db` e deixar o piso de 85% só no `--summary-only`; o
 recorte de `bin/` e `tests/` tem de continuar no passo do relatório.
 
@@ -247,6 +253,8 @@ Veredito: **viável em parte**. O desenho de reusable é o que falta aqui, mas o
 
 1. **`pipeline-ci-cd.md` §3 desatualizado:** a linha de `gate-code` diz "matriz de 3 crates" e o §2.4 mede 9 em `fmt` e 9 em `verify`. Quem corrige é o dono do plano; esta auditoria não editou a página.
 2. **Sem notificação em `release`, `pages` e `issue-status` (D10):** se o canal deve receber tag e publicação, é decisão do dono.
-3. **P5, P7 e P8:** esperam escolha do dono. As três mudam custo de runner ou contrato de gate.
+3. **P5, P7 e P8: decididas em 2026-12-09 — não fazer.** O dono manteve os cinco blocos de `services:`
+   onde estão (P5), todo job em todo PR (P7; a regra de `pipeline-ci-cd.md` §5 continua valendo) e uma
+   arquitetura por imagem (P8; sem alvo ARM declarado, QEMU só dobraria o tempo).
 4. **Stash:** `wip: job db-init no CI` continua na lista, sem toque; o trabalho interrompido não foi refeito nem descartado.
-5. **P1 a P4 aplicadas, o resto intacto:** desde 2026-12-09 o aviso é o reusable `_notificar.yml`, chamado pelos quatro workflows; os grants do portal e a instalação do `psql` moram em `.github/actions/grants-portal` e `.github/actions/psql-pronto`; a cobertura é o reusable `_cobertura.yml`, com matriz `crates` (6) e matriz `banco` (`wyd-db` e `wyd-admin`). Os gates e os nomes de check obrigatório continuam como medidos aqui; P5, P7 e P8 seguem abertas e P6 está recusada.
+5. **P1 a P4 aplicadas, o resto intacto:** desde 2026-12-09 o aviso é o reusable `_notificar.yml`, chamado pelos quatro workflows; os grants do portal e a instalação do `psql` moram em `.github/actions/grants-portal` e `.github/actions/psql-pronto`; a cobertura é o reusable `_cobertura.yml`, com matriz `crates` (6) e matriz `banco` (`wyd-db` e `wyd-admin`). Os gates e os nomes de check obrigatório continuam como medidos aqui; P5, P7 e P8 foram decididas em 2026-12-09 e P6 está recusada.
