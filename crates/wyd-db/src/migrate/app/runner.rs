@@ -3,14 +3,17 @@
 use crate::migrate::app::log::{Log, SemLog};
 use crate::migrate::config::{EXPECTED_ROLE, LOCK_TIMEOUT_DEFAULT, SERVER_MAJOR};
 use crate::migrate::error::{ConnectError, MigrateError};
+use crate::migrate::migration::applied::AppliedMigration;
 use crate::migrate::migration::file::{FileError, NameReason};
 use crate::migrate::migration::plan::{self, Plan};
-use crate::migrate::migration::set::{MigrationSet, SetError};
+use crate::migrate::migration::set::{Entry, MigrationSet, SetError};
 use crate::migrate::migration::version::{Slug, Version};
 use crate::migrate::port::unit_of_work::SqlError;
-use crate::migrate::port::{AdvisoryLock, Ledger, MigrationExecutor, MigrationTxn, Source};
+use crate::migrate::port::{
+    AdvisoryLock, Ledger, LockError, MigrationExecutor, MigrationTxn, Source,
+};
 use crate::migrate::{Command, DownTo, Report};
-use std::time::Instant;
+use std::time::{Duration, Instant};
 
 /// Executa um comando do runner sem emitir eventos.
 pub async fn run<B, S>(command: Command, backend: &B, source: &S) -> Result<Report, MigrateError>
@@ -62,6 +65,158 @@ where
         version,
         slug: slug.clone(),
         source,
+    }
+}
+
+/// Lock de sessão tomado, com o tempo que ele esperou.
+struct Locked {
+    wait: Duration,
+}
+
+fn lock_error(source: LockError) -> MigrateError {
+    match source {
+        LockError::Busy { waited } => MigrateError::LockBusy { waited },
+        LockError::Query { detail } => MigrateError::Connect(ConnectError::Pool { detail }),
+    }
+}
+
+/// Toma o lock de sessão e devolve quanto ele esperou.
+async fn take_lock<B>(backend: &B) -> Result<Locked, MigrateError>
+where
+    B: AdvisoryLock,
+{
+    let inicio = Instant::now();
+    backend
+        .acquire(LOCK_TIMEOUT_DEFAULT)
+        .await
+        .map_err(lock_error)?;
+    Ok(Locked {
+        wait: inicio.elapsed(),
+    })
+}
+
+/// Prepara o ledger, lê o que está aplicado e calcula o plano, já com o lock na mão.
+async fn inspect<B>(
+    backend: &B,
+    set: &MigrationSet,
+) -> Result<(Vec<AppliedMigration>, Plan), MigrateError>
+where
+    B: Ledger + MigrationExecutor,
+{
+    backend.prepare().await.map_err(MigrateError::Ledger)?;
+    let applied = backend.applied().await.map_err(MigrateError::Ledger)?;
+    let plano = plan::plan(set, &applied);
+    Ok((applied, plano))
+}
+
+/// Entrada da série para uma versão; ausência é erro de contiguidade.
+fn entry_of(set: &MigrationSet, version: Version) -> Result<&Entry, MigrateError> {
+    set.get(version).ok_or_else(|| {
+        MigrateError::SetInvalid(SetError::NotContiguous {
+            expected: version.get(),
+            found: version.get(),
+        })
+    })
+}
+
+/// Abre a transação de uma migração; a falha vira `Sql` com o log do arquivo.
+async fn begin<B, L>(
+    backend: &B,
+    version: Version,
+    slug: &Slug,
+    log: &L,
+) -> Result<B::Txn, MigrateError>
+where
+    B: MigrationExecutor,
+    L: Log + ?Sized,
+{
+    backend
+        .begin()
+        .await
+        .map_err(|source| sql_error(log, version, slug, source))
+}
+
+/// Aplica uma migração em transação própria: `up`, registro e commit.
+async fn apply_one<B, L>(
+    backend: &B,
+    set: &MigrationSet,
+    version: Version,
+    log: &L,
+) -> Result<(), MigrateError>
+where
+    B: MigrationExecutor,
+    L: Log + ?Sized,
+{
+    let entry = entry_of(set, version)?;
+    let inicio = Instant::now();
+    let mut txn = begin(backend, version, &entry.raw.slug, log).await?;
+    txn.run(&entry.raw.up)
+        .await
+        .map_err(|source| sql_error(log, version, &entry.raw.slug, source))?;
+    txn.record(&entry.raw, entry.checksum)
+        .await
+        .map_err(|source| sql_error(log, version, &entry.raw.slug, source))?;
+    txn.commit()
+        .await
+        .map_err(|source| sql_error(log, version, &entry.raw.slug, source))?;
+    log.arquivo(version, &entry.raw.slug, inicio.elapsed());
+    Ok(())
+}
+
+/// Desfaz uma migração em transação própria: `down`, remoção do registro e commit.
+async fn undo_one<B, L>(
+    backend: &B,
+    set: &MigrationSet,
+    version: Version,
+    log: &L,
+) -> Result<(), MigrateError>
+where
+    B: MigrationExecutor,
+    L: Log + ?Sized,
+{
+    let entry = entry_of(set, version)?;
+    let mut txn = begin(backend, version, &entry.raw.slug, log).await?;
+    txn.run(&entry.raw.down)
+        .await
+        .map_err(|source| sql_error(log, version, &entry.raw.slug, source))?;
+    txn.forget(version)
+        .await
+        .map_err(|source| sql_error(log, version, &entry.raw.slug, source))?;
+    txn.commit()
+        .await
+        .map_err(|source| sql_error(log, version, &entry.raw.slug, source))?;
+    Ok(())
+}
+
+/// Versões a desfazer, da maior para a menor, conforme o alvo do comando.
+fn down_targets(applied: &[AppliedMigration], to: DownTo) -> Vec<Version> {
+    let mut alvos: Vec<_> = applied
+        .iter()
+        .filter(|migration| match to {
+            DownTo::Empty => true,
+            DownTo::Version(version) => migration.version > version,
+        })
+        .map(|migration| migration.version)
+        .collect();
+    alvos.sort_unstable_by(|a, b| b.cmp(a));
+    alvos
+}
+
+/// Relatório de um comando que tomou o lock; esses comandos não devolvem achado.
+fn report(
+    applied: Vec<Version>,
+    skipped: usize,
+    pending: usize,
+    lock_wait: Duration,
+    inicio: Instant,
+) -> Report {
+    Report {
+        applied,
+        skipped,
+        pending,
+        findings: Vec::new(),
+        elapsed: inicio.elapsed(),
+        lock_wait: Some(lock_wait),
     }
 }
 
@@ -154,73 +309,23 @@ where
     B: Ledger + MigrationExecutor + AdvisoryLock,
     L: Log + ?Sized,
 {
-    let inicio_lock = Instant::now();
-    backend
-        .acquire(LOCK_TIMEOUT_DEFAULT)
-        .await
-        .map_err(|source| match source {
-            crate::migrate::port::LockError::Busy { waited } => MigrateError::LockBusy { waited },
-            crate::migrate::port::LockError::Query { detail } => {
-                MigrateError::Connect(ConnectError::Pool { detail })
-            }
-        })?;
-    let lock_wait = inicio_lock.elapsed();
-    backend.prepare().await.map_err(MigrateError::Ledger)?;
-    let applied = backend.applied().await.map_err(MigrateError::Ledger)?;
+    let lock = take_lock(backend).await?;
+    let (applied, plano) = inspect(backend, set).await?;
+    let versions = match plano {
+        Plan::Drift(findings) => return Err(MigrateError::Drift(findings)),
+        Plan::UpToDate => Vec::new(),
+        Plan::Apply(versions) => versions,
+    };
 
-    let plano = plan::plan(set, &applied);
-    match plano {
-        Plan::Drift(findings) => Err(MigrateError::Drift(findings)),
-        Plan::UpToDate => {
-            let report = Report {
-                applied: Vec::new(),
-                skipped: applied.len(),
-                pending: 0,
-                findings: Vec::new(),
-                elapsed: inicio.elapsed(),
-                lock_wait: Some(lock_wait),
-            };
-            log.resumo(&(&report).into());
-            Ok(report)
-        }
-        Plan::Apply(versions) => {
-            let mut applied_now = Vec::with_capacity(versions.len());
-            for version in versions {
-                let entry = set.get(version).ok_or_else(|| {
-                    MigrateError::SetInvalid(SetError::NotContiguous {
-                        expected: version.get(),
-                        found: version.get(),
-                    })
-                })?;
-                let inicio_arquivo = Instant::now();
-                let mut txn = match backend.begin().await {
-                    Ok(txn) => txn,
-                    Err(source) => return Err(sql_error(log, version, &entry.raw.slug, source)),
-                };
-                if let Err(source) = txn.run(&entry.raw.up).await {
-                    return Err(sql_error(log, version, &entry.raw.slug, source));
-                }
-                if let Err(source) = txn.record(&entry.raw, entry.checksum).await {
-                    return Err(sql_error(log, version, &entry.raw.slug, source));
-                }
-                if let Err(source) = txn.commit().await {
-                    return Err(sql_error(log, version, &entry.raw.slug, source));
-                }
-                log.arquivo(version, &entry.raw.slug, inicio_arquivo.elapsed());
-                applied_now.push(version);
-            }
-            let report = Report {
-                applied: applied_now,
-                skipped: applied.len(),
-                pending: 0,
-                findings: Vec::new(),
-                elapsed: inicio.elapsed(),
-                lock_wait: Some(lock_wait),
-            };
-            log.resumo(&(&report).into());
-            Ok(report)
-        }
+    let mut applied_now = Vec::with_capacity(versions.len());
+    for version in versions {
+        apply_one(backend, set, version, log).await?;
+        applied_now.push(version);
     }
+
+    let report = report(applied_now, applied.len(), 0, lock.wait, inicio);
+    log.resumo(&(&report).into());
+    Ok(report)
 }
 
 async fn down<B, L>(
@@ -234,67 +339,27 @@ where
     B: Ledger + MigrationExecutor + AdvisoryLock,
     L: Log + ?Sized,
 {
-    let inicio_lock = Instant::now();
-    backend
-        .acquire(LOCK_TIMEOUT_DEFAULT)
-        .await
-        .map_err(|source| match source {
-            crate::migrate::port::LockError::Busy { waited } => MigrateError::LockBusy { waited },
-            crate::migrate::port::LockError::Query { detail } => {
-                MigrateError::Connect(ConnectError::Pool { detail })
-            }
-        })?;
-    let lock_wait = inicio_lock.elapsed();
-    backend.prepare().await.map_err(MigrateError::Ledger)?;
-    let applied = backend.applied().await.map_err(MigrateError::Ledger)?;
-    let plano = plan::plan(set, &applied);
+    let lock = take_lock(backend).await?;
+    let (applied, plano) = inspect(backend, set).await?;
     if let Plan::Drift(findings) = plano {
         return Err(MigrateError::Drift(findings));
     }
 
-    let mut alvos: Vec<_> = applied
-        .iter()
-        .filter(|migration| match to {
-            DownTo::Empty => true,
-            DownTo::Version(version) => migration.version > version,
-        })
-        .map(|migration| migration.version)
-        .collect();
-    alvos.sort_unstable_by(|a, b| b.cmp(a));
-
+    let alvos = down_targets(&applied, to);
     let mut desfeitas = Vec::with_capacity(alvos.len());
     for version in alvos {
-        let entry = set.get(version).ok_or_else(|| {
-            MigrateError::SetInvalid(SetError::NotContiguous {
-                expected: version.get(),
-                found: version.get(),
-            })
-        })?;
-        let mut txn = match backend.begin().await {
-            Ok(txn) => txn,
-            Err(source) => return Err(sql_error(log, version, &entry.raw.slug, source)),
-        };
-        if let Err(source) = txn.run(&entry.raw.down).await {
-            return Err(sql_error(log, version, &entry.raw.slug, source));
-        }
-        if let Err(source) = txn.forget(version).await {
-            return Err(sql_error(log, version, &entry.raw.slug, source));
-        }
-        if let Err(source) = txn.commit().await {
-            return Err(sql_error(log, version, &entry.raw.slug, source));
-        }
+        undo_one(backend, set, version, log).await?;
         desfeitas.push(version);
     }
 
     let restantes = applied.len().saturating_sub(desfeitas.len());
-    let report = Report {
-        applied: desfeitas,
-        skipped: restantes,
-        pending: set.len().saturating_sub(restantes),
-        findings: Vec::new(),
-        elapsed: inicio.elapsed(),
-        lock_wait: Some(lock_wait),
-    };
+    let report = report(
+        desfeitas,
+        restantes,
+        set.len().saturating_sub(restantes),
+        lock.wait,
+        inicio,
+    );
     log.resumo(&(&report).into());
     Ok(report)
 }
@@ -315,7 +380,6 @@ fn pending_count(
 mod tests {
     use super::*;
     use crate::migrate::app::log::Resumo;
-    use crate::migrate::migration::applied::AppliedMigration;
     use crate::migrate::migration::checksum::Checksum;
     use crate::migrate::migration::version::{Slug, Version};
     use crate::migrate::port::source::LoadedFile;
