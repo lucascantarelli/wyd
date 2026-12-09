@@ -15,7 +15,7 @@ UV ?= uv
 # para Makefile, CI e pre-commit.
 WYD_OPS := $(UV) run --project wyd-ops wyd-ops
 
-.PHONY: env gate gate-fast gate-check layout test-gate prova-testes build fmt lint test docs docs-build docs-up docs-down db-up db-init db-down db-test e2e-fronteira stack-up stack-down rollback
+.PHONY: env checa-sessao gate gate-fast gate-check layout test-gate prova-testes build fmt lint test docs docs-build docs-up docs-down db-up db-init db-down db-test e2e-fronteira stack-up stack-down rollback
 
 # O modelo de ambiente é um só (`.env.example` da raiz); o Next.js só lê `.env*` dentro
 # de `wyd-portal/`, então este alvo deriva o `.env.local` do portal a partir do `.env`.
@@ -42,6 +42,24 @@ env:
 	fi; \
 	mv "$$tmp" wyd-portal/.env.local
 	@echo "wyd-portal/.env.local gerado a partir do .env ($(shell grep -cE '^[A-Za-z0-9_]+=' .env) variável(is) no modelo local)"
+	@$(MAKE) --no-print-directory checa-sessao 2>/dev/null || \
+	  echo "(aviso) o portal sobe, mas a sessão falha na primeira rota até SESSION_SECRET ser preenchido."
+
+# O Compose aceita `SESSION_SECRET` vazia de propósito: ele interpola todo serviço, e
+# exigir a variável ali quebraria `docker compose --profile db`, que não usa o portal.
+# Quem exige é o caminho de dev. Vazio ou com menos de 32 caracteres conta como falta,
+# o mesmo mínimo de `sessionSecret()` em `wyd-portal/src/bff/env.ts`. O valor vem do
+# ambiente, se exportado, e do `.env` caso contrário — nunca é impresso.
+MIN_CARACTERES_SESSAO := 32
+checa-sessao:
+	@valor="$${SESSION_SECRET:-$$(grep -E '^SESSION_SECRET=' .env 2>/dev/null | head -1 | cut -d= -f2- | tr -d '\r')}"; \
+	if [ "$${#valor}" -lt "$(MIN_CARACTERES_SESSAO)" ]; then \
+	  echo "SESSION_SECRET ausente ou com menos de $(MIN_CARACTERES_SESSAO) caracteres no .env."; \
+	  echo "  Com ela vazia o portal sobe, mas a primeira rota de sessão falha."; \
+	  echo "  Gere um valor:   openssl rand -hex 32"; \
+	  echo "  E ponha no .env: SESSION_SECRET=<valor gerado>"; \
+	  exit 1; \
+	fi
 
 gate:
 	docker compose --profile gate run --rm gate
@@ -127,7 +145,7 @@ e2e-fronteira:
 	wyd-ops/scripts/ci/e2e-fronteira-papel.sh
 
 # Stack completo de desenvolvimento: banco, bootstrap, gateway, portal, canais e docs.
-stack-up:
+stack-up: checa-sessao
 	docker compose --profile stack up -d --build
 
 stack-down:
