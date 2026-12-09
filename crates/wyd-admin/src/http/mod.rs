@@ -22,6 +22,9 @@ use std::io::{BufRead, BufReader, Write};
 use std::net::{TcpListener, TcpStream};
 use tokio::io::{AsyncReadExt, AsyncWriteExt};
 use tokio::net::{TcpListener as TokioTcpListener, TcpStream as TokioTcpStream};
+// A sonda de saúde é do `wyd-net` (`probe`), o mesmo dono que o `wyd-server` usa
+// (`ORG-03`); o `pub use` mantém `http::sondar` e `http::status_ok` no mesmo caminho.
+pub use wyd_net::probe::{sondar, status_ok};
 
 mod canal;
 mod conta;
@@ -808,21 +811,6 @@ fn encontrar(dados: &[u8], agulha: &[u8]) -> Option<usize> {
     dados
         .windows(agulha.len())
         .position(|janela| janela == agulha)
-}
-
-/// Verdadeiro quando a linha de status HTTP é 200.
-pub fn status_ok(linha: &str) -> bool {
-    linha.starts_with("HTTP/1.1 200") || linha.starts_with("HTTP/1.0 200")
-}
-
-/// Sonda o próprio processo por TCP — usada pelo `HEALTHCHECK` do container.
-pub fn sondar(endereco: &str) -> std::io::Result<bool> {
-    let mut conexao = TcpStream::connect(endereco)?;
-    conexao.write_all(b"GET /health HTTP/1.1\r\nHost: localhost\r\nConnection: close\r\n\r\n")?;
-    let mut leitor = BufReader::new(conexao);
-    let mut linha = String::new();
-    leitor.read_line(&mut linha)?;
-    Ok(status_ok(&linha))
 }
 
 /// Escuta `endereco` e atende as sondas em memória até o processo encerrar.

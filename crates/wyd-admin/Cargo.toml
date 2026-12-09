@@ -57,6 +57,9 @@ path = "tests/auditoria.rs"
 required-features = ["pg"]
 
 [dependencies]
+# A sonda TCP de `/health` é do `wyd-net` (`probe`); o `wyd-admin` não mantém cópia
+# (`ORG-03`). Só esse módulo é usado: nenhum tipo do transporte de jogo entra aqui.
+wyd-net = { path = "../wyd-net" }
 async-trait.workspace = true
 reqwest.workspace = true
 serde_json.workspace = true

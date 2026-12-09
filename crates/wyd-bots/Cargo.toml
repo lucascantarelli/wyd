@@ -11,5 +11,10 @@ publish.workspace = true
 name = "wyd-bots"
 path = "src/main.rs"
 
+[dependencies]
+# O hash FNV-1a do relatório é do `wyd-sim` (`hash`); o `wyd-bots` não mantém cópia
+# (`ORG-03`).
+wyd-sim = { path = "../wyd-sim" }
+
 [lints.rust]
 unsafe_code = "forbid"

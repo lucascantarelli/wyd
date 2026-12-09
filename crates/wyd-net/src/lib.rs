@@ -11,6 +11,7 @@
 pub mod backpressure;
 pub mod error;
 pub mod observability;
+pub mod probe;
 pub mod protocol_bridge;
 pub mod rate_limit;
 pub mod reconnect;
