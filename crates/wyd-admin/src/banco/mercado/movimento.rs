@@ -211,33 +211,28 @@ impl Banco {
     }
 }
 
+/// Entrega ao comprador: trava a custódia, entrega no inventário e audita.
 async fn persistir_entrega(
     tx: &mut Transaction<'_, Postgres>,
     pedido: &PedidoEntrega,
 ) -> Result<RespostaMovimento, ErroMercado> {
-    let escrow: Option<LinhaEscrow> = sqlx::query_as(
-        "SELECT character_id, item_index, qty, refine, ancient, gem_effect, gem_value, flags, state
-           FROM game.market_escrow
-          WHERE id = $1
-          FOR UPDATE",
-    )
-    .bind(pedido.escrow_id)
-    .fetch_optional(&mut **tx)
-    .await
-    .map_err(erro_sql_mercado)?;
-    let (_origem_id, item_index, qty, refine, ancient, gem_effect, gem_value, flags, state) =
-        escrow.ok_or(ErroMercado::CustodiaNaoEncontrada)?;
-    let retrato = (
-        item_index, qty, refine, ancient, gem_effect, gem_value, flags,
-    );
+    let escrow = bloquear_escrow(tx, pedido.escrow_id, &pedido.corpo.expected_state).await?;
+    let slot = entregar_ao_inventario(tx, pedido, &escrow).await?;
+    let audit_id = auditar_entrega(tx, pedido, slot).await?;
+    Ok(RespostaMovimento {
+        escrow_id: pedido.escrow_id,
+        state: "entregue".to_string(),
+        slot,
+        audit_id,
+    })
+}
 
-    if state != pedido.corpo.expected_state {
-        return Err(ErroMercado::EstadoDivergente);
-    }
-    if state != "retido" {
-        return Err(ErroMercado::EstadoCustodia);
-    }
-
+/// Confere o dono do personagem de destino, insere no primeiro slot livre e fecha a custódia como `entregue`.
+async fn entregar_ao_inventario(
+    tx: &mut Transaction<'_, Postgres>,
+    pedido: &PedidoEntrega,
+    escrow: &EscrowSaida,
+) -> Result<i64, ErroMercado> {
     let conta: Option<i64> =
         sqlx::query_scalar("SELECT account_id FROM game.character WHERE id = $1")
             .bind(pedido.corpo.character_id)
@@ -249,7 +244,8 @@ async fn persistir_entrega(
         return Err(ErroMercado::ContaDivergente);
     }
 
-    let slot = inserir_no_primeiro_slot_livre(tx, pedido.corpo.character_id, retrato).await?;
+    let slot =
+        inserir_no_primeiro_slot_livre(tx, pedido.corpo.character_id, escrow.retrato).await?;
     let atualizadas = sqlx::query(
         "UPDATE game.market_escrow
             SET state = 'entregue', closed_at = now()
@@ -263,14 +259,22 @@ async fn persistir_entrega(
     if atualizadas != 1 {
         return Err(ErroMercado::EstadoCustodia);
     }
+    Ok(slot)
+}
 
+/// Auditoria da entrega: personagem de destino, slot e `trace_id`.
+async fn auditar_entrega(
+    tx: &mut Transaction<'_, Postgres>,
+    pedido: &PedidoEntrega,
+    slot: i64,
+) -> Result<i64, ErroMercado> {
     let detalhe = serde_json::json!({
         "character_id": pedido.corpo.character_id,
         "slot": slot,
         "trace_id": pedido.trace_id,
     })
     .to_string();
-    let audit_id: i64 = sqlx::query_scalar(
+    sqlx::query_scalar::<_, i64>(
         r#"
         INSERT INTO ops.audit_log (actor_kind, actor_id, action, target, detail)
         VALUES ('account', $1, $2, $3, $4)
@@ -283,14 +287,7 @@ async fn persistir_entrega(
     .bind(detalhe)
     .fetch_one(&mut **tx)
     .await
-    .map_err(erro_sql_mercado)?;
-
-    Ok(RespostaMovimento {
-        escrow_id: pedido.escrow_id,
-        state: "entregue".to_string(),
-        slot,
-        audit_id,
-    })
+    .map_err(erro_sql_mercado)
 }
 
 /// Custódia travada pela saída: dono, item e estado declarado.
@@ -306,7 +303,7 @@ async fn persistir_saida(
     dados: &DadosSaida<'_>,
     acao: AcaoSaida,
 ) -> Result<RespostaMovimento, ErroMercado> {
-    let escrow = bloquear_escrow(tx, dados).await?;
+    let escrow = bloquear_escrow(tx, dados.escrow_id, dados.expected_state).await?;
     let slot = devolver_ao_inventario(tx, dados, &escrow).await?;
     let audit_id = auditar_saida(tx, dados, acao, escrow.origem_id, slot).await?;
     Ok(RespostaMovimento {
@@ -317,10 +314,11 @@ async fn persistir_saida(
     })
 }
 
-/// Trava a custódia e confere estado esperado e `retido`.
+/// Trava a custódia e confere estado esperado e `retido`; serve à entrega e à saída.
 async fn bloquear_escrow(
     tx: &mut Transaction<'_, Postgres>,
-    dados: &DadosSaida<'_>,
+    escrow_id: i64,
+    expected_state: &str,
 ) -> Result<EscrowSaida, ErroMercado> {
     let escrow: Option<LinhaEscrow> = sqlx::query_as(
         "SELECT character_id, item_index, qty, refine, ancient, gem_effect, gem_value, flags, state
@@ -328,14 +326,14 @@ async fn bloquear_escrow(
           WHERE id = $1
           FOR UPDATE",
     )
-    .bind(dados.escrow_id)
+    .bind(escrow_id)
     .fetch_optional(&mut **tx)
     .await
     .map_err(erro_sql_mercado)?;
     let (origem_id, item_index, qty, refine, ancient, gem_effect, gem_value, flags, state) =
         escrow.ok_or(ErroMercado::CustodiaNaoEncontrada)?;
 
-    if state != dados.expected_state {
+    if state != expected_state {
         return Err(ErroMercado::EstadoDivergente);
     }
     if state != "retido" {
