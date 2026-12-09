@@ -16,6 +16,26 @@
 export const JOB_DE_AVISO = "notificar resultado";
 
 /**
+ * Nome do job dentro do reusable `_notificar.yml`. O check do GitHub sai
+ * `<chamador> / <este nome>`, então o prefixo — e não a igualdade — identifica o aviso.
+ */
+export const JOB_DE_AVISO_REUSABLE = "relatorio do run";
+
+/**
+ * O nome do check de aviso muda quando o corpo é chamado por `workflow_call`
+ * (`notificar resultado / relatorio do run`) e quando ele é lido do próprio reusable
+ * (`relatorio do run`). Os três casos são o mesmo job: nenhum entra no veredito.
+ */
+export function ehJobDeAviso(nome, jobDeAviso = JOB_DE_AVISO) {
+  const alvo = String(nome ?? "");
+  return (
+    alvo === jobDeAviso ||
+    alvo === JOB_DE_AVISO_REUSABLE ||
+    alvo.startsWith(`${jobDeAviso} / `)
+  );
+}
+
+/**
  * Nome do bloco dos jobs que não casaram com prefixo nenhum.
  *
  * Não é domínio: existe para o relatório **mostrar** esses jobs — sumir do dashboard
@@ -161,7 +181,7 @@ function arredondar(valor, casas = 1) {
 export function montarModelo(dados, { agora = new Date(), jobDeAviso = JOB_DE_AVISO } = {}) {
   const run = dados.run ?? {};
   const todos = dados.jobs ?? [];
-  const executados = todos.filter((job) => job.nome !== jobDeAviso);
+  const executados = todos.filter((job) => !ehJobDeAviso(job.nome, jobDeAviso));
   const comTempo = executados
     .map((job) => ({ ...job, segundos: duracaoSegundos(job.inicio, job.fim) }))
     .filter((job) => job.segundos !== null);

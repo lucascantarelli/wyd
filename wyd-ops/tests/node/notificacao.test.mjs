@@ -12,7 +12,13 @@ import { test } from "node:test";
 
 import { executar } from "../../scripts/notificacao/cli.mjs";
 import { pastaDeCobertura } from "../../scripts/notificacao/coleta.mjs";
-import { JOB_DE_AVISO, dominioDoJob, duracaoSegundos, montarModelo } from "../../scripts/notificacao/modelo.mjs";
+import {
+  JOB_DE_AVISO,
+  dominioDoJob,
+  duracaoSegundos,
+  ehJobDeAviso,
+  montarModelo,
+} from "../../scripts/notificacao/modelo.mjs";
 import { anotacaoDeDominio, formatarDuracao, linhaDoAviso, markdown } from "../../scripts/notificacao/texto.mjs";
 import { LIMITES, escapar, payloadSlack, textoDoAviso, validarPayload } from "../../scripts/notificacao/slack.mjs";
 import { motivoDoJob, motivosPulados } from "../../scripts/notificacao/workflow.mjs";
@@ -613,7 +619,7 @@ test("todo job do `ci.yml` cai num domínio: prefixo novo reprova em vez de fica
   );
 
   // O job de aviso é o único que pode ficar fora dos domínios: ele não entra no relatório.
-  const executados = nomes.filter((nome) => nome !== JOB_DE_AVISO);
+  const executados = nomes.filter((nome) => !ehJobDeAviso(nome));
   const semDominio = executados.filter((nome) => dominioDoJob(nome) === null);
   assert.deepEqual(
     semDominio,
@@ -636,7 +642,7 @@ test("todo job dos workflows que publicam o aviso cai num domínio", () => {
     })
     // A action é a âncora mais estável: se o job de aviso for renomeado, o workflow
     // não pode sair do guarda em silêncio.
-    .filter(({ yaml, nomes }) => yaml.includes("actions/resultado") || nomes.includes(JOB_DE_AVISO));
+    .filter(({ yaml, nomes }) => yaml.includes("actions/resultado") || nomes.some((n) => ehJobDeAviso(n)));
 
   const arquivos = workflows.map(({ arquivo }) => arquivo);
   for (const esperado of ["ci.yml", "code-stable.yml", "images.yml"]) {
@@ -648,8 +654,12 @@ test("todo job dos workflows que publicam o aviso cai num domínio", () => {
   assert.equal(dominioDoJob("deriva de rótulo"), "Rótulos");
 
   for (const { arquivo, nomes } of workflows) {
-    const executados = nomes.filter((nome) => nome !== JOB_DE_AVISO);
-    assert.ok(executados.length > 0, `${arquivo}: nenhum job executado foi lido do YAML`);
+    const executados = nomes.filter((nome) => !ehJobDeAviso(nome));
+    // `_notificar.yml` é só o job de aviso: não há job executado para classificar.
+    if (!executados.length) {
+      assert.ok(nomes.length > 0, `${arquivo}: nenhum job foi lido do YAML`);
+      continue;
+    }
     const semDominio = executados.filter((nome) => dominioDoJob(nome) === null);
     assert.deepEqual(
       semDominio,

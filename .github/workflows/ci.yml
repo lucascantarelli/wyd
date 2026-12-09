@@ -3,10 +3,11 @@ name: ci
 # Um run por evento, um aviso no fim.
 #
 # Todo o pipeline de PR/push fica neste arquivo, com estágios ligados por `needs`. Os
-# jobs são planos de propósito: reusable workflow renomeia o check para
+# jobs de gate são planos de propósito: reusable workflow renomeia o check para
 # `code / gate-code`, e o ruleset de `develop` exige os nomes exatos `gate-code`,
 # `gate-db`, `gate-docs` e `gate-security`. Só existe um job de aviso por run, e ele é o
-# último estágio: lê a lista inteira de jobs pela API e publica uma notificação só.
+# último estágio: lê a lista inteira de jobs pela API e publica uma notificação só. Esse
+# aviso é a única chamada de reusable, porque não é check obrigatório (P1 da auditoria).
 #
 # A agenda semanal roda o mesmo arquivo: o advisory envelhece sem commit, e o run
 # agendado reaproveita os mesmos gates em vez de duplicar jobs num segundo workflow.
@@ -1142,7 +1143,10 @@ jobs:
           run-env: ${{ matrix.smoke-env }}
           run-args: ${{ matrix.smoke-args }}
 
-  # Último estágio do run: um aviso por run, agregando todos os jobs.
+  # Último estágio do run: um aviso por run, agregando todos os jobs. O corpo mora no
+  # reusable `_notificar.yml`; aqui ficam só a ordem, o `if: always()` e as permissões.
+  # `closingIssuesReferences` é GraphQL: sem `issues` e `pull-requests` o script cai no
+  # corpo do PR.
   notificar:
     name: notificar resultado
     if: always()
@@ -1150,17 +1154,10 @@ jobs:
     permissions:
       actions: read
       contents: read
-      # `closingIssuesReferences` é GraphQL: sem estas duas o script cai no corpo do PR.
       issues: read
       pull-requests: read
-    runs-on: ubuntu-latest
-    timeout-minutes: 5
-    env:
-      SLACK_WEBHOOK_URL: ${{ secrets.SLACK_CI_WEBHOOK }}
-    steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-        with:
-          persist-credentials: false
-      - uses: ./.github/actions/resultado
-        with:
-          workflow: ci
+    uses: ./.github/workflows/_notificar.yml
+    with:
+      workflow: ci
+    secrets:
+      SLACK_CI_WEBHOOK: ${{ secrets.SLACK_CI_WEBHOOK }}

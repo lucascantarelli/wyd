@@ -1,0 +1,46 @@
+name: notificar
+
+# Aviso do run em reusable (P1 da auditoria do CI padronizado).
+#
+# O mesmo job existia copiado em `ci.yml`, `code-stable.yml`, `images.yml` e `labels.yml`,
+# com 18 a 21 linhas idênticas em cada um. Aqui ficam as permissões, o `if: always()` do
+# chamador, o checkout e a chamada da action `resultado`; quem chama declara só `needs`,
+# `with.workflow` e o secret.
+#
+# O nome do check passa a ser `notificar resultado / relatorio do run`. Isso é aceitável
+# porque o aviso não é gate: o ruleset exige `gate-code`, `gate-db`, `gate-docs` e
+# `gate-security`, e esses continuam planos em `ci.yml` (decisão em `devops/index.md` §12.1).
+#
+# O secret entra por nome, não por `secrets: inherit`: o chamador decide o que expõe.
+
+on:
+  workflow_call:
+    inputs:
+      workflow:
+        description: Nome do workflow que gerou o run; vira o nome do artefato `resultado-<nome>`.
+        required: true
+        type: string
+    secrets:
+      SLACK_CI_WEBHOOK:
+        required: false
+
+permissions:
+  actions: read
+  contents: read
+  issues: read
+  pull-requests: read
+
+jobs:
+  relatorio:
+    name: relatorio do run
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    env:
+      SLACK_WEBHOOK_URL: ${{ secrets.SLACK_CI_WEBHOOK }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: ./.github/actions/resultado
+        with:
+          workflow: ${{ inputs.workflow }}
