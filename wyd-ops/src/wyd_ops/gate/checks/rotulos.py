@@ -35,6 +35,8 @@ CRATES = "crates"
 IGNORAR = {
     ".git",
     ".freebuff",
+    # Metadados locais do cliente (anexos do workspace), como `.freebuff`: não é árvore do projeto.
+    ".cloud-attachments",
     ".tmp",
     # Legado local: fora do contexto da imagem (`.dockerignore`) e fora da árvore do projeto.
     "deprecated",

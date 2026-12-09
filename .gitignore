@@ -12,8 +12,9 @@ wyd-client/files/*
 /wyd-portal/next-env.d.ts
 /wyd-portal/node_modules/
 
-# Metadados locais do Freebuff (project-id do workspace).
+# Metadados locais do Freebuff (project-id do workspace) e anexos do cliente.
 /.freebuff/
+/.cloud-attachments/
 
 # --- Variáveis de ambiente ---------------------------------------------------
 # `.env` guarda segredo local (senha do banco, SESSION_SECRET) e o docker compose

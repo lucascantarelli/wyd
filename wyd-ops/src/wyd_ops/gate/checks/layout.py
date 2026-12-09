@@ -133,6 +133,8 @@ IGNORAR_DIRS = {
     ".next",
     ".tmp",
     ".freebuff",
+    # Anexos do cliente, como `.freebuff`: metadado local, não arquivo do projeto.
+    ".cloud-attachments",
     "coverage",
     "dist",
     "out",
