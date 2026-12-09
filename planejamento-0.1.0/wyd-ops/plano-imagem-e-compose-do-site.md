@@ -117,27 +117,32 @@ onde há processo de longa duração.
 | one-shot sem privilégio | `COMPOSE_PROJECT_NAME=wydprova WYD_DB_PORT=55433 docker compose --profile db up -d --wait db` e `run --rm db-init` | banco **healthy**; `apply: 6 passo(s)`, `migrate: 37 aplicada(s)`; `psql` contou 37 linhas no `schema_migrations`; `down -v` saiu 0 |
 | cache do BuildKit | rebuild de `docs`, `portal`, `gateway` e `server` no mesmo dia | 26 camadas `CACHED` no log; nenhum erro de `--mount`, o que confirma BuildKit no Compose e no build do CI (build-push-action) |
 
-**Tempo antes/depois do cache mount (`V`, 2026-12-09):** mesma árvore, Docker Desktop no Windows, uma execução por caso, `docker build --no-cache`. Antes = Dockerfile sem nenhum mount; depois = Dockerfile da árvore.
+**Tempo de rebuild com e sem cache mount (`V`, 2026-12-09):** as cinco imagens do
+projeto, uma execução por caso, `docker build --no-cache`, Docker Desktop no Windows.
+"Quente" = Dockerfile da árvore, com o mount; "frio" = cópia em `/tmp` sem nenhum
+mount (a árvore não foi alterada para medir).
 
-| Caso | Sem mount | Com mount |
-|---|---:|---:|
-| `wyd-server` (Rust release) | 257 s | 318 s |
-| `wyd-server` (só `registry`+`git`, sem `target`) | 257 s | 250 s |
-| `wyd-portal` (Node + Next) | 163 s | 179 s |
+| Imagem (`V`) | Quente (s) | Frio (s) | Diferença |
+|---|---:|---:|---:|
+| `db` (`db-init`) | 371 | 281 | +90 (+32%) |
+| `admin` | 350 | 358 | −8 (−2%) |
+| `server` | 243 | 241 | +2 (+1%) |
+| `docs` | 133 | 135 | −2 (−2%) |
+| `portal` | 197 | 183 | +14 (+8%) |
 
-O mount do `target` **piorou** o build: 318 s contra 257 s sem mount. O `COPY . .`
-renova o mtime de todo o código, então o `cargo` recompila o workspace de qualquer
-forma; o mount só pagou o custo de escrever milhares de objetos num disco virtual
-do Docker Desktop. Tirar o `target` e manter só `registry`/`git` voltou ao patamar
-sem mount (250 s) e ainda evita o download.
+Nenhuma imagem mostrou ganho de tempo. Duas ficaram no ruído, `db` e `portal`
+pioraram. O motivo já apareceu no teste anterior: o download que o mount evita é
+curto (o registro e o npm já estavam em cache de rede) e o mount em si custa I/O no
+disco virtual do Docker Desktop. O `COPY . .` também renova o mtime de todo o
+código, então o `cargo` recompila o workspace mesmo com cache quente.
 
-O mesmo vale para `.next/cache` no portal: 179 s com mount contra 163 s sem.
-Ficou só o mount do `.npm`, que é de leitura durante `npm ci`.
+O mount do `target` (removido nesta mesma entrega) custava +61 s no `server`; o
+`.next/cache` custava +16 s no `portal`. Ficaram só `cargo registry`, `cargo git`
+e `~/.npm`, que não escrevem no mount durante a compilação.
 
-Decisão: nos três Dockerfiles Rust ficam só `cargo registry` e `cargo git`; o
-portal fica só com `~/.npm`. `target` e `.next/cache` voltam para a camada.
-**Nenhum ganho de tempo é reivindicado**; o ganho medido é não baixar de novo as
-dependências. Uma execução por caso, então diferenças abaixo de ~10% são ruído.
+Conclusão: o mount é **neutro a ligeiramente negativo** no tempo total desta
+máquina. Ele continua porque o objetivo é não baixar dependência de novo (build sem
+rede), não ganhar tempo. Diferenças abaixo de ~10% são ruído: uma execução por caso.
 
 O **dono do layout** é `planejamento-0.1.0/wyd-0.1.0.md` §8: ele diz, para cada tipo de artefato,
 onde mora, qual sistema responde e por que esses arquivos ficam na raiz (Compose, override,
