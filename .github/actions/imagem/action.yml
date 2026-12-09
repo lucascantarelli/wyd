@@ -77,7 +77,12 @@ runs:
         # depois nunca entra na imagem (medido em 2026-12-09).
         no-cache-filters: ${{ inputs.sem-cache-estagio }}
         cache-from: type=gha,scope=${{ inputs.cache-scope }}
-        cache-to: ${{ inputs.publicar == 'true' && format('type=gha,mode=max,scope={0}', inputs.cache-scope) || '' }}
+        # Escrita também em PR (2026-12-09). Antes, só o push na `develop` gravava o cache e
+        # todo PR pagava a construção inteira: `wyd-admin` 204 s e `wyd-server` 142 s no run
+        # `48356142405`, com 1 camada `CACHED`. O GitHub isola o cache por ref, então a
+        # escrita de PR não lê nem contamina a entrada da `develop`; o PR ganha cache entre
+        # as próprias execuções. (Medição de 2026-12-09: 1º run grava, 2º run lê.)
+        cache-to: type=gha,mode=max,scope=${{ inputs.cache-scope }}
         provenance: ${{ inputs.publicar == 'true' }}
         sbom: ${{ inputs.publicar == 'true' }}
 
