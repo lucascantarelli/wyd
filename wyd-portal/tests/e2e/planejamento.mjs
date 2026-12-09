@@ -10,7 +10,7 @@ import { createServer } from "node:http";
 import { spawn } from "node:child_process";
 import { once } from "node:events";
 
-import { Pool } from "pg";
+import { Client, Pool } from "pg";
 
 const databaseUrl = process.env.DATABASE_URL;
 if (!databaseUrl) {
@@ -184,6 +184,29 @@ async function waitForServer() {
   throw new Error(`servidor não respondeu:\n${serverLog}`);
 }
 
+/**
+ * Home e `/rankings` leem só as views de `portal` (`0037`). O papel `wyd_portal` não tem
+ * `USAGE` em `game`, mas este E2E conecta como superusuário para preparar dados; sem a prova
+ * abaixo, uma consulta que voltasse para `game` passaria aqui e daria 500 (42501) em produção.
+ * `SET ROLE` aplica os direitos do papel de runtime e o `42501` aparece antes de a página cair.
+ */
+async function provePortalReadsPublicViews() {
+  const semGame = await db.query("SELECT has_schema_privilege('wyd_portal', 'game', 'USAGE') AS uso");
+  assert.equal(semGame.rows[0].uso, false, "wyd_portal não pode ter USAGE em game");
+
+  const cliente = new Client({ connectionString: databaseUrl });
+  await cliente.connect();
+  try {
+    await cliente.query("SET ROLE wyd_portal");
+    await cliente.query("SELECT characters, accounts, online FROM portal.v_home_stats");
+    await cliente.query(
+      "SELECT id, name, class, level, exp, guild_name FROM portal.v_ranking ORDER BY level DESC, exp DESC, name LIMIT 50",
+    );
+  } finally {
+    await cliente.end();
+  }
+}
+
 function cookieOf(response) {
   const raw = response.headers.getSetCookie?.() ?? [response.headers.get("set-cookie")].filter(Boolean);
   for (const line of raw) {
@@ -253,6 +276,8 @@ const ids = { accounts: [], characters: [], listings: [], transactions: [] };
 
 try {
   await waitForServer();
+  // Pressuposto do resto: as duas páginas públicas leem `portal`, nunca `game`.
+  await provePortalReadsPublicViews();
   const cookieA = await signup(emails[0]);
   const cookieB = await signup(emails[1]);
   const cookieC = await signup(emails[2]);
@@ -320,6 +345,7 @@ try {
   assert.ok(home.text.includes(`Publicada ${stamp}`));
   assert.ok(!home.text.includes(`Rascunho ${stamp}`), "rascunho não aparece na home");
   const ranking = await request("/rankings");
+  assert.equal(ranking.response.status, 200, `rankings: ${ranking.text.slice(0, 200)}`);
   assert.ok(ranking.text.includes(`Vendedor${stamp.slice(-4)}`));
   assert.ok(!ranking.text.includes(`Apagado${stamp.slice(-4)}`), "ranking exclui deleted_at");
 
@@ -394,10 +420,15 @@ try {
   assert.equal(goodLauncher.response.status, 201);
   assert.ok((await request("/download")).text.includes("a".repeat(64)));
 
-  // F7 — perfil público sem PII, slot vazio e item não catalogado.
+  // F7 — perfil público sem PII, slot vazio, item não catalogado e ordem dos três critérios.
   await db.query(
-    `INSERT INTO game.character_item (character_id, slot, item_index, qty)
-     VALUES ($1, 5, 9001, 1), ($1, 6, 77777, 1)`,
+    `INSERT INTO content.item_catalog (item_index, name, kind_slug, grade, effect_names)
+     VALUES (9003, $1, NULL, 2, ARRAY['ef_defesa'])`,
+    [`Armadura Teste ${stamp}`],
+  );
+  await db.query(
+    `INSERT INTO game.character_item (character_id, slot, item_index, qty, refine)
+     VALUES ($1, 1, 9003, 1, 2), ($1, 5, 9001, 1, 3), ($1, 6, 77777, 1, 0)`,
     [sellerChar],
   );
   const profile = await request(`/personagem/${sellerChar}`);
@@ -407,7 +438,42 @@ try {
   assert.ok(!profile.text.includes("coin"), "perfil não expõe a coluna de moeda");
   assert.ok(profile.text.includes("vazio"));
   assert.ok(profile.text.includes("não catalogado"));
+  // O aviso do rodapé cita a palavra; o que não pode existir é coluna de durabilidade na tabela.
+  assert.ok(!/durabilidade<\/th>/i.test(profile.text), "perfil não publica durabilidade como número");
   assert.equal((await request(`/personagem/${deletedChar}`)).response.status, 404);
+
+  // Os três critérios de `?ordem=` mudam a ordem de verdade: sem este teste os links
+  // podiam voltar a não fazer nada sem ninguém notar (`RF-POR-022`).
+  const armadura = `Armadura Teste ${stamp}`;
+  const espada = `Espada Teste ${stamp}`;
+  const naoCatalogado = "não catalogado";
+  function ordemDe(html, alvos) {
+    return alvos.map((alvo) => {
+      const onde = html.indexOf(alvo);
+      assert.notEqual(onde, -1, `linha ausente na tabela: ${alvo}`);
+      return onde;
+    });
+  }
+  function vazios(html) {
+    return (html.match(/class="slot-empty"/g) ?? []).length;
+  }
+  const porSlot = await request(`/personagem/${sellerChar}?ordem=slot`);
+  assert.equal(porSlot.response.status, 200);
+  assert.equal(vazios(porSlot.text), 13, "sem critério os 16 slots continuam na tabela");
+  const [slotArmadura, slotEspada, slotItem] = ordemDe(porSlot.text, [armadura, espada, naoCatalogado]);
+  assert.ok(slotArmadura < slotEspada && slotEspada < slotItem, "?ordem=slot ordena por slot (1, 5, 6)");
+
+  const porNome = await request(`/personagem/${sellerChar}?ordem=nome`);
+  assert.equal(porNome.response.status, 200);
+  assert.equal(vazios(porNome.text), 13, "por nome os 16 slots continuam na tabela");
+  const [nomeArmadura, nomeEspada] = ordemDe(porNome.text, [armadura, espada]);
+  assert.ok(nomeArmadura < nomeEspada, "?ordem=nome põe Armadura antes de Espada");
+
+  const porRefino = await request(`/personagem/${sellerChar}?ordem=refino`);
+  assert.equal(porRefino.response.status, 200);
+  assert.equal(vazios(porRefino.text), 13, "por refino os 16 slots continuam na tabela");
+  const [refinoEspada, refinoArmadura] = ordemDe(porRefino.text, [espada, armadura]);
+  assert.ok(refinoEspada < refinoArmadura, "?ordem=refino põe +3 antes de +2");
 
   // Saldo inicial do comprador e do rival pelo ledger.
   for (const [account, amount, tag] of [[accountB, 100000, "b"], [accountC, 100000, "c"]]) {
@@ -530,7 +596,7 @@ try {
   await db.query("DELETE FROM portal.person WHERE email_fold = ANY($1::text[])", [emails]).catch(() => undefined);
   await db.query("DELETE FROM portal.news WHERE slug = ANY($1::text[])", [[`publicada-${stamp}`, `rascunho-${stamp}`]]).catch(() => undefined);
   await db.query("DELETE FROM portal.guide WHERE slug = $1", [`guia-${stamp}`]).catch(() => undefined);
-  await db.query("DELETE FROM content.item_catalog WHERE item_index IN (9001, 9002)").catch(() => undefined);
+  await db.query("DELETE FROM content.item_catalog WHERE item_index IN (9001, 9002, 9003)").catch(() => undefined);
   await db.query("DELETE FROM content.map_definition WHERE map_id = 900").catch(() => undefined);
   await db.query("DELETE FROM portal.launcher_release WHERE manifest_sha256 = $1", ["a".repeat(64)]).catch(() => undefined);
   await db.end();
