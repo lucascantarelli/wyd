@@ -13,13 +13,36 @@ type Skill = CharacterProfile["skills"][number];
 const SLOT_NAME = ["Capacete", "Armadura", "Calça", "Luva", "Bota", "Arma", "Escudo", "Capa",
   "Anel", "Colar", "Brinco", "Cinto", "Orbe", "Asa", "Montaria", "Item especial"];
 
-/** Ordena o equipamento pelo critério de `?ordem=`; sem critério, por slot. */
+/** Ordena o equipamento pelo critério de `?ordem=`; sem critério, por slot. O desempate é o
+ *  slot, como pede `RF-POR-022`, para a ordem ser estável. */
 function sortEquipment(equipment: EquipmentItem[], ordem?: string): EquipmentItem[] {
   const lista = [...equipment];
-  if (ordem === "nome") lista.sort((a, b) => (a.name ?? "").localeCompare(b.name ?? ""));
-  else if (ordem === "refino") lista.sort((a, b) => b.refine - a.refine);
-  else lista.sort((a, b) => a.slot - b.slot);
+  if (ordem === "nome") {
+    lista.sort((a, b) => (a.name ?? "").localeCompare(b.name ?? "") || a.slot - b.slot);
+  } else if (ordem === "refino") {
+    lista.sort((a, b) => b.refine - a.refine || a.slot - b.slot);
+  } else {
+    lista.sort((a, b) => a.slot - b.slot);
+  }
   return lista;
+}
+
+type SlotRowData = { slot: number; item?: EquipmentItem };
+
+/** Linhas da tabela na ordem pedida. Sem critério, os 16 slots aparecem em ordem de slot;
+ *  por nome ou refino, os slots preenchidos vêm na ordem pedida e os vazios fecham a lista em
+ *  ordem de slot. Nenhum slot some e nenhum campo novo entra na tela. */
+function equipmentRows(equipment: EquipmentItem[], ordem?: string): SlotRowData[] {
+  if (ordem !== "nome" && ordem !== "refino") {
+    const bySlot = new Map(equipment.map((item) => [item.slot, item]));
+    return SLOT_NAME.map((_, slot) => ({ slot, item: bySlot.get(slot) }));
+  }
+  const preenchidos: SlotRowData[] = equipment.map((item) => ({ slot: item.slot, item }));
+  const ocupados = new Set(equipment.map((item) => item.slot));
+  const vazios: SlotRowData[] = SLOT_NAME.map((_, slot) => slot)
+    .filter((slot) => !ocupados.has(slot))
+    .map((slot) => ({ slot }));
+  return [...preenchidos, ...vazios];
 }
 
 export default async function CharacterPage({
@@ -34,12 +57,11 @@ export default async function CharacterPage({
   const profile = await characterProfile(id);
   if (!profile) notFound();
   const { character, equipment } = profile;
-  const bySlot = new Map(sortEquipment(equipment, ordem).map((item) => [item.slot, item]));
 
   return (
     <main className="page">
       <CharacterHeading character={character} />
-      <EquipmentCard bySlot={bySlot} />
+      <EquipmentCard equipment={sortEquipment(equipment, ordem)} ordem={ordem} />
       <SkillsCard skills={profile.skills} />
     </main>
   );
@@ -61,7 +83,8 @@ function CharacterHeading({ character }: { character: Character }) {
 }
 
 /** Tabela dos dezesseis slots, com os links de ordenação. */
-function EquipmentCard({ bySlot }: { bySlot: Map<number, EquipmentItem> }) {
+function EquipmentCard({ equipment, ordem }: { equipment: EquipmentItem[]; ordem?: string }) {
+  const linhas = equipmentRows(equipment, ordem);
   return (
     <section className="card">
       <div className="account-head">
@@ -76,8 +99,8 @@ function EquipmentCard({ bySlot }: { bySlot: Map<number, EquipmentItem> }) {
         <table className="table">
           <thead><tr><th>Slot</th><th>Item</th><th>Refino</th><th>Efeitos</th></tr></thead>
           <tbody>
-            {SLOT_NAME.map((name, slot) => (
-              <SlotRow key={slot} slot={slot} name={name} item={bySlot.get(slot)} />
+            {linhas.map(({ slot, item }) => (
+              <SlotRow key={slot} slot={slot} name={SLOT_NAME[slot]} item={item} />
             ))}
           </tbody>
         </table>
