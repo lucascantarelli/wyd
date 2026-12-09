@@ -2,11 +2,25 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 
 import { characterProfile } from "@/bff/dominio/armaria";
+import type { CharacterProfile } from "@/bff/dominio/armaria";
 
 export const dynamic = "force-dynamic";
 
+type Character = CharacterProfile["character"];
+type EquipmentItem = CharacterProfile["equipment"][number];
+type Skill = CharacterProfile["skills"][number];
+
 const SLOT_NAME = ["Capacete", "Armadura", "Calça", "Luva", "Bota", "Arma", "Escudo", "Capa",
   "Anel", "Colar", "Brinco", "Cinto", "Orbe", "Asa", "Montaria", "Item especial"];
+
+/** Ordena o equipamento pelo critério de `?ordem=`; sem critério, por slot. */
+function sortEquipment(equipment: EquipmentItem[], ordem?: string): EquipmentItem[] {
+  const lista = [...equipment];
+  if (ordem === "nome") lista.sort((a, b) => (a.name ?? "").localeCompare(b.name ?? ""));
+  else if (ordem === "refino") lista.sort((a, b) => b.refine - a.refine);
+  else lista.sort((a, b) => a.slot - b.slot);
+  return lista;
+}
 
 export default async function CharacterPage({
   params,
@@ -20,13 +34,21 @@ export default async function CharacterPage({
   const profile = await characterProfile(id);
   if (!profile) notFound();
   const { character, equipment } = profile;
-  if (ordem === "nome") equipment.sort((a, b) => (a.name ?? "").localeCompare(b.name ?? ""));
-  else if (ordem === "refino") equipment.sort((a, b) => b.refine - a.refine);
-  else equipment.sort((a, b) => a.slot - b.slot);
-  const bySlot = new Map(equipment.map((item) => [item.slot, item]));
+  const bySlot = new Map(sortEquipment(equipment, ordem).map((item) => [item.slot, item]));
 
   return (
     <main className="page">
+      <CharacterHeading character={character} />
+      <EquipmentCard bySlot={bySlot} />
+      <SkillsCard skills={profile.skills} />
+    </main>
+  );
+}
+
+/** Cabeçalho público: identidade do personagem e o que a view nunca expõe. */
+function CharacterHeading({ character }: { character: Character }) {
+  return (
+    <>
       <p className="eyebrow">Perfil público · sem sessão</p>
       <h1>{character.name}</h1>
       <p className="lead">
@@ -34,57 +56,73 @@ export default async function CharacterPage({
         {character.guild_name ? ` · guilda ${character.guild_name} (${character.guild_role})` : " · sem guilda"}
       </p>
       <p className="hint">Content version {character.content_version}. Nenhum dado de conta, e-mail, IP, sessão ou ouro é exposto.</p>
+    </>
+  );
+}
 
-      <section className="card">
-        <div className="account-head">
-          <h2>Equipamento</h2>
-          <div>
-            <Link className="button button-ghost" href="?ordem=slot">Slot</Link>{" "}
-            <Link className="button button-ghost" href="?ordem=nome">Nome</Link>{" "}
-            <Link className="button button-ghost" href="?ordem=refino">Refino</Link>
-          </div>
+/** Tabela dos dezesseis slots, com os links de ordenação. */
+function EquipmentCard({ bySlot }: { bySlot: Map<number, EquipmentItem> }) {
+  return (
+    <section className="card">
+      <div className="account-head">
+        <h2>Equipamento</h2>
+        <div>
+          <Link className="button button-ghost" href="?ordem=slot">Slot</Link>{" "}
+          <Link className="button button-ghost" href="?ordem=nome">Nome</Link>{" "}
+          <Link className="button button-ghost" href="?ordem=refino">Refino</Link>
         </div>
-        <div className="table-wrap">
-          <table className="table">
-            <thead><tr><th>Slot</th><th>Item</th><th>Refino</th><th>Efeitos</th></tr></thead>
-            <tbody>
-              {SLOT_NAME.map((name, slot) => {
-                const item = bySlot.get(slot);
-                if (!item) return <tr className="slot-empty" key={slot}><td>{slot}</td><td>{name} — vazio</td><td>—</td><td>—</td></tr>;
-                return (
-                  <tr key={slot}>
-                    <td>{slot}</td>
-                    <td>
-                      {item.name ? <Link href={`/wydpedia/item/${item.item_index}`}>{item.name}</Link> : <span>Item #{item.item_index} não catalogado</span>}
-                      {item.ancient ? <span className="chip">ancient</span> : null}
-                    </td>
-                    <td>+{item.refine}</td>
-                    <td>{item.effect_names?.length ? item.effect_names.join(", ") : "—"}</td>
-                  </tr>
-                );
-              })}
-            </tbody>
-          </table>
-        </div>
-      </section>
-
-      <section className="card">
-        <h2>Habilidades</h2>
-        {profile.skills.length === 0 ? <p>Nenhuma habilidade aprendida.</p> : (
-          <ul>
-            {profile.skills.map((skill) => (
-              <li key={`${skill.category}-${skill.skill_index}`}>
-                {skill.name ?? `Skill #${skill.skill_index}`} <span className="chip">categoria {skill.category}</span>{" "}
-                <span className="hint">maestria {skill.mastery}</span>
-              </li>
+      </div>
+      <div className="table-wrap">
+        <table className="table">
+          <thead><tr><th>Slot</th><th>Item</th><th>Refino</th><th>Efeitos</th></tr></thead>
+          <tbody>
+            {SLOT_NAME.map((name, slot) => (
+              <SlotRow key={slot} slot={slot} name={name} item={bySlot.get(slot)} />
             ))}
-          </ul>
-        )}
-        <p className="notice">
-          A ficha publica o efeito provado e declara a origem (<code>effect_names</code>). Dano, alcance e
-          durabilidade não viram número enquanto não houver captura.
-        </p>
-      </section>
-    </main>
+          </tbody>
+        </table>
+      </div>
+    </section>
+  );
+}
+
+/** Uma linha da tabela: slot vazio mostra o nome do slot e travessões. */
+function SlotRow({ slot, name, item }: { slot: number; name: string; item?: EquipmentItem }) {
+  if (!item) {
+    return <tr className="slot-empty"><td>{slot}</td><td>{name} — vazio</td><td>—</td><td>—</td></tr>;
+  }
+  return (
+    <tr>
+      <td>{slot}</td>
+      <td>
+        {item.name ? <Link href={`/wydpedia/item/${item.item_index}`}>{item.name}</Link> : <span>Item #{item.item_index} não catalogado</span>}
+        {item.ancient ? <span className="chip">ancient</span> : null}
+      </td>
+      <td>+{item.refine}</td>
+      <td>{item.effect_names?.length ? item.effect_names.join(", ") : "—"}</td>
+    </tr>
+  );
+}
+
+/** Habilidades aprendidas e o aviso do que a ficha não publica. */
+function SkillsCard({ skills }: { skills: Skill[] }) {
+  return (
+    <section className="card">
+      <h2>Habilidades</h2>
+      {skills.length === 0 ? <p>Nenhuma habilidade aprendida.</p> : (
+        <ul>
+          {skills.map((skill) => (
+            <li key={`${skill.category}-${skill.skill_index}`}>
+              {skill.name ?? `Skill #${skill.skill_index}`} <span className="chip">categoria {skill.category}</span>{" "}
+              <span className="hint">maestria {skill.mastery}</span>
+            </li>
+          ))}
+        </ul>
+      )}
+      <p className="notice">
+        A ficha publica o efeito provado e declara a origem (<code>effect_names</code>). Dano, alcance e
+        durabilidade não viram número enquanto não houver captura.
+      </p>
+    </section>
   );
 }
