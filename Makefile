@@ -15,7 +15,7 @@ UV ?= uv
 # para Makefile, CI e pre-commit.
 WYD_OPS := $(UV) run --project wyd-ops wyd-ops
 
-.PHONY: env checa-sessao gate gate-fast gate-check layout test-gate prova-testes build fmt lint test docs docs-build docs-up docs-down db-up db-init db-down db-test e2e-fronteira stack-up stack-down rollback
+.PHONY: env checa-sessao contas-dev gate gate-fast gate-check layout test-gate prova-testes build fmt lint test docs docs-build docs-up docs-down db-up db-init db-down db-test e2e-fronteira stack-up stack-down rollback
 
 # O modelo de ambiente é um só (`.env.example` da raiz); o Next.js só lê `.env*` dentro
 # de `wyd-portal/`, então este alvo deriva o `.env.local` do portal a partir do `.env`.
@@ -50,6 +50,23 @@ env:
 # Quem exige é o caminho de dev. Vazio ou com menos de 32 caracteres conta como falta,
 # o mesmo mínimo de `sessionSecret()` em `wyd-portal/src/bff/env.ts`. O valor vem do
 # ambiente, se exportado, e do `.env` caso contrário — nunca é impresso.
+# O login CPSock autentica contra `login:hash-argon2id` (`WYD_SERVER_ACCOUNTS`). O arquivo é
+# gitignored, então numa árvore nova ele não existe e o canal loga `event=fatal motivo=contas …;
+# login nao publicado`. Este alvo cria `crates/wyd-server/contas.dev` com a conta de dev, usando
+# o `--hash-senha` da própria imagem: nenhum hash entra no repositório. Se o arquivo já existe,
+# nada é sobrescrito — quem quiser outra conta edita o arquivo.
+CONTA_DEV := teste01
+SENHA_DEV := test
+contas-dev:
+	@if [ ! -s crates/wyd-server/contas.dev ]; then \
+	  docker compose --profile stack build server-canal-1 || exit 1; \
+	  hash=$$(docker run --rm wyd/server:dev --hash-senha '$(SENHA_DEV)') || exit 1; \
+	  [ -n "$$hash" ] || { echo "o binário não devolveu hash: contas.dev não foi escrito"; exit 1; }; \
+	  { echo "# dev: conta $(CONTA_DEV), senha $(SENHA_DEV); arquivo gitignored"; \
+	    printf '%s:%s\n' '$(CONTA_DEV)' "$$hash"; } > crates/wyd-server/contas.dev; \
+	  echo "crates/wyd-server/contas.dev criado (conta $(CONTA_DEV))"; \
+	fi
+
 MIN_CARACTERES_SESSAO := 32
 checa-sessao:
 	@valor="$${SESSION_SECRET:-$$(grep -E '^SESSION_SECRET=' .env 2>/dev/null | head -1 | cut -d= -f2- | tr -d '\r')}"; \
@@ -145,7 +162,7 @@ e2e-fronteira:
 	wyd-ops/scripts/ci/e2e-fronteira-papel.sh
 
 # Stack completo de desenvolvimento: banco, bootstrap, gateway, portal, canais e docs.
-stack-up: checa-sessao
+stack-up: checa-sessao contas-dev
 	docker compose --profile stack up -d --build
 
 stack-down:
