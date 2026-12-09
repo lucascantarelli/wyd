@@ -35,6 +35,8 @@ COPY --from=build --chown=wyd:wyd /app/.next/static ./.next/static
 COPY --from=build --chown=wyd:wyd /app/public ./public
 USER wyd
 EXPOSE 3000
+# `/api/health` responde 200 quando o banco responde e 503 quando não; a home devolve 500
+# se o DSN faltar, e um healthcheck nela confundiria ambiente faltando com aplicação quebrada.
 HEALTHCHECK --interval=10s --timeout=3s --start-period=15s --retries=3 \
-    CMD ["node", "-e", "fetch('http://127.0.0.1:3000/').then(r=>process.exit(r.ok?0:1)).catch(()=>process.exit(1))"]
+    CMD ["node", "-e", "fetch('http://127.0.0.1:3000/api/health').then(r=>process.exit(r.ok?0:1)).catch(()=>process.exit(1))"]
 CMD ["node", "server.js"]

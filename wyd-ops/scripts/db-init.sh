@@ -18,11 +18,20 @@ set -eu
 export WYD_PROVISION_DSN="$WYD_DB_URL"
 wyd-db provision apply
 
-# Senha `test` nos papéis de runtime, como o modo `e2e` do `db-prepare.sh` faz: o
-# `.env` de desenvolvimento aponta o portal para `wyd_portal:test`. Só vale aqui —
-# a imagem é `:dev` e o banco é o container descartável do compose.
+# Senha dos papéis de runtime vem de `POSTGRES_PASSWORD`, a mesma variável que o
+# `WYD_MIGRATE_DSN` usa para logar como `wyd_migrator`: uma fonte só, e nenhum literal
+# neste arquivo. O `.env` de desenvolvimento usa `test`. Só vale aqui — a imagem é `:dev`
+# e o banco é o container descartável do compose. A senha entra como parâmetro do `psql`,
+# não concatenada no texto do comando.
+: "${POSTGRES_PASSWORD:?defina POSTGRES_PASSWORD no ambiente do db-init}"
+# O SQL vai por `stdin`, e não por `-c`: o `psql` só interpola `:'senha'` no texto lido do
+# `stdin`. `:"papel"` escapa o nome como identificador, então nem senha nem papel viram
+# texto de comando montado à mão.
 for papel in wyd_migrator wyd_portal wyd_game wyd_admin; do
-    psql "$WYD_DB_URL" -v ON_ERROR_STOP=1 -q -c "ALTER ROLE $papel LOGIN PASSWORD 'test'"
+    psql "$WYD_DB_URL" -v ON_ERROR_STOP=1 -q \
+        -v papel="$papel" -v senha="$POSTGRES_PASSWORD" <<'SQL'
+ALTER ROLE :"papel" LOGIN PASSWORD :'senha';
+SQL
 done
 # `roles.sql` não dá `CREATE`/`CONNECT` no banco nem em `public` a ninguém: sem estes
 # dois grants o runner morre em `42501: permission denied for database`. É o que o
