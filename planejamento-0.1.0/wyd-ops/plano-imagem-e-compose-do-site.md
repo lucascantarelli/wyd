@@ -248,16 +248,22 @@ três linhas, e as três montam o DSN de `${POSTGRES_USER}`, `${POSTGRES_PASSWOR
 | `gateway` | `GET 127.0.0.1:7600/health` **200** `{"status":"ok"}`; `GET /ready` **200** `{"pronto":true}`; healthcheck do Compose **healthy** |
 | `server-canal-1` | `GET 127.0.0.1:7101/serv00.htm` **200** (`00`); `GET 127.0.0.2:7101/health` **200** `{"ok":true}`; `GET /ready` **200** `{"pronto":true}`; **healthy** |
 | `server-canal-2` | `GET 127.0.0.3:7102/health` **200** `{"ok":true}`; `GET /ready` **200** `{"pronto":true}`; **healthy** |
-| `portal` no Compose | `GET 127.0.0.1:3000/` **500** e `GET /api/health` **503** `{"error":"banco indisponível"}`; o log repete `Error: variável de ambiente ausente: DATABASE_URL`; status **unhealthy**. O serviço declara só `NODE_ENV`, então o contrato de ambiente da imagem não chega ao container |
-| a mesma imagem com o contrato do CI (container avulso na rede `wyd_wyd`, `DATABASE_URL` do papel `wyd_portal` e `SESSION_SECRET`) | `GET /api/health` **200** `{"ok":true,"service":"wyd-portal"}`; `GET /` **200**, `<title>WYD 0.1.0 — Portal</title>` |
+| `portal` antes da correção | `GET 127.0.0.1:3000/` **500** e `GET /api/health` **503** `{"error":"banco indisponível"}`; o log repetia `Error: variável de ambiente ausente: DATABASE_URL`; status **unhealthy**. O serviço declarava só `NODE_ENV`, então o contrato da imagem não chegava ao container |
+| `portal` depois da correção (`DATABASE_URL` e `SESSION_SECRET` no serviço, healthcheck em `/api/health`) | `GET /api/health` **200** `{"ok":true,"service":"wyd-portal"}`; `GET /` **200**; healthcheck **healthy** |
 | `prometheus` | `GET 127.0.0.1:9090/-/healthy` **200** `Prometheus Server is Healthy.`; `/api/v1/targets` com três alvos `up`: `prometheus localhost:9090`, `wyd-server server-canal-1:9898`, `wyd-server server-canal-2:9899` |
 | `docs` no mesmo `up` | **healthy** |
 
-Fica aberto: o serviço `portal` do `docker-compose.yml` precisa receber `DATABASE_URL` e
-`SESSION_SECRET` para passar do próprio healthcheck, e o healthcheck aponta para `/` em vez de
-`/api/health`. Quais valores e de qual variável do `.env` é decisão pendente — a receita de dev dá a
-senha `test` ao papel `wyd_portal` em `wyd-ops/scripts/db-init.sh`, e não há variável de ambiente que
-carregue essa senha do container até aqui.
+**Correção do `portal` (`V`, 2026-12-09):** o serviço no `docker-compose.yml` passou a declarar
+`DATABASE_URL` e `SESSION_SECRET`, com `depends_on` no `db` saudável, e o `HEALTHCHECK` da imagem
+`wyd-portal.Dockerfile` passou a bater em `/api/health` — a home devolve `500` quando o DSN falta, e
+um healthcheck nela confundiria ambiente faltando com aplicação quebrada.
+
+A senha do papel `wyd_portal` tem uma fonte só: `POSTGRES_PASSWORD`. O `db-init.sh` trocou o literal
+`test` por essa variável, e é a mesma que o `WYD_MIGRATE_DSN` já usava para logar como `wyd_migrator`;
+no `.env` de desenvolvimento o valor continua `test`, então nada muda para quem segue a receita. O
+`ALTER ROLE` recebe o nome do papel e a senha por `-v` do `psql`, com o SQL lido do `stdin` — `-c`
+não interpola `:'senha'`, e a primeira tentativa reprovou em `syntax error at or near ":"`. Depois da
+correção, `db-init` saiu **0** (`apply: 0 passo(s)`, `migrate: 0 aplicada(s), 37 pulada(s)`).
 
 ## 6. Risco
 

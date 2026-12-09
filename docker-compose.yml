@@ -109,7 +109,9 @@ services:
       - wyd
 
   # One-shot do banco de desenvolvimento: papéis + migrations + `seeds/dev.sql`. Sem porta e
-  # sem restart; roda depois do `db` saudável e encerra com 0.
+  # sem restart; roda depois do `db` saudável e encerra com 0. `POSTGRES_PASSWORD` entra no
+  # ambiente porque é a senha que o script dá aos papéis de runtime, a mesma que o DSN do
+  # `wyd_migrator` e o do `portal` usam.
   #
   # A série roda como `wyd_migrator`, e não como o superusuário: só assim os
   # `ALTER DEFAULT PRIVILEGES FOR ROLE wyd_migrator` de `0001` dão ao `wyd_portal` o `INSERT`
@@ -118,6 +120,7 @@ services:
     profiles: ["db", "stack"]
     image: wyd/db-init:dev
     environment:
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?defina POSTGRES_PASSWORD no .env}
       WYD_DB_URL: postgres://${POSTGRES_USER:?defina POSTGRES_USER no .env}:${POSTGRES_PASSWORD}@db:5432/${POSTGRES_DB:?defina POSTGRES_DB no .env}
       WYD_MIGRATE_DSN: postgres://wyd_migrator:${POSTGRES_PASSWORD}@db:5432/${POSTGRES_DB:?defina POSTGRES_DB no .env}
     depends_on:
@@ -198,14 +201,23 @@ services:
     networks:
       - wyd
 
-  # Esqueleto do portal Next.js: uma página estática, sem BFF, login ou banco.
+  # Portal Next.js: a home e `/api/health` consultam o banco, então o serviço recebe o
+  # contrato de ambiente da imagem. O DSN do container aponta para `db`, e não para o
+  # loopback do host como o `DATABASE_URL` do `.env`: o papel é `wyd_portal` e a senha é a
+  # que o `db-init` dá a ele (`POSTGRES_PASSWORD`, `test` nas receitas de dev). O
+  # healthcheck vem da imagem e bate em `/api/health`.
   portal:
     profiles: ["stack"]
     image: wyd/portal:dev
     environment:
       NODE_ENV: production
+      DATABASE_URL: postgres://wyd_portal:${POSTGRES_PASSWORD:?defina POSTGRES_PASSWORD no .env}@db:5432/${POSTGRES_DB:?defina POSTGRES_DB no .env}
+      SESSION_SECRET: ${SESSION_SECRET:?defina SESSION_SECRET no .env}
     ports:
       - "127.0.0.1:${WYD_PORTAL_PORT:-3000}:3000"
+    depends_on:
+      db:
+        condition: service_healthy
     restart: unless-stopped
     networks:
       - wyd
