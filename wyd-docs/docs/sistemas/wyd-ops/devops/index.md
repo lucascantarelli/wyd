@@ -828,6 +828,12 @@ Windows (53 s) e `cobertura` (41 s), não da estrutura. Em 2026-11-28 o pipeline
   `code / gate-code`, e o ruleset de `develop` exige `gate-code`, `gate-db`, `gate-docs` e
   `gate-security` com o nome exato. Reusable serve para reaproveitar **passos** (as actions); para
   preservar o nome do check obrigatório, os jobs moram no mesmo arquivo.
+- **O aviso é reusable; o gate não.** Desde 2026-12-09 o job `notificar resultado` chama
+  `.github/workflows/_notificar.yml` (`workflow_call`) nos quatro workflows que avisam (`ci`,
+  `code-stable`, `images` e `labels`), e o check passa a ser `notificar resultado / relatorio do run`.
+  Isso não contraria a decisão acima porque o aviso não é check obrigatório: os quatro `gate-*`
+  continuam planos no `ci.yml`. O secret entra por nome nas quatro chamadas, não por `secrets:
+  inherit`, e o `if: always()` fica no chamador, para o aviso sair em sucesso e em falha.
 - **Um relatório por run, para sucesso e falha.** A action `.github/actions/resultado` lê os jobs pela
   API (`actions: read`) e monta uma vez o texto com veredito, run/commit/ref/evento, contagem de jobs,
   soma das durações e a tabela por job (maior primeiro). O texto vai para `$GITHUB_STEP_SUMMARY`, para

@@ -6,7 +6,7 @@
 > Base: `AGENTS.md` §7 e §9; `pipeline-ci-cd.md` §2–§5; `wyd-ops/src/wyd_ops/gate/checks/workflows.py`; os 7 workflows e as 8 actions compostas do `.github/`
 > Revisado em: 2026-12-09
 
-**Estado:** auditoria medida em **2026-12-09**. Nenhum workflow, action, job, matriz ou YAML foi movido, criado ou alterado por esta página; as propostas e os vereditos de §4 não estão aplicados. Medição feita com a árvore limpa e o stash `wip: job db-init no CI` intacto.
+**Estado:** auditoria medida em **2026-12-09**. A proposta P1 (aviso em reusable) foi aplicada em **2026-12-09**; as demais propostas e vereditos de §4 continuam sem aplicação. Nenhum outro workflow, action, job ou matriz foi alterado por esta página.
 
 ---
 
@@ -24,16 +24,19 @@ Ela fica em `planejamento-0.1.0/wyd-ops/` e não em `docs/`, como a [auditoria d
 
 | Workflow | Linhas | Jobs |
 |---|---|---|
-| `.github/workflows/ci.yml` | 1.110 | 22 |
+| `.github/workflows/ci.yml` | 1.163 | 23 |
+| `.github/workflows/_notificar.yml` | 46 | 1 |
 | `.github/workflows/release.yml` | 237 | 2 |
 | `.github/workflows/issue-status.yml` | 117 | 2 |
-| `.github/workflows/labels.yml` | 73 | 2 |
-| `.github/workflows/code-stable.yml` | 68 | 2 |
-| `.github/workflows/images.yml` | 54 | 2 |
+| `.github/workflows/labels.yml` | 67 | 2 |
+| `.github/workflows/code-stable.yml` | 63 | 2 |
+| `.github/workflows/images.yml` | 48 | 2 |
 | `.github/workflows/pages.yml` | 52 | 1 |
-| **Total** | **1.711** | **33** |
+| **Total** | **1.793** | **35** |
 
-`ci.yml` concentra 65% das linhas e 67% dos jobs da camada.
+`ci.yml` concentra 65% das linhas e 66% dos jobs da camada. Números refeitos em 2026-12-09 com
+`wc -l .github/workflows/*.yml` e a contagem de chave de job de 2 espaços depois de `jobs:`; a linha de
+`_notificar.yml` e o job novo de `ci.yml` entraram com P1.
 
 ### 2.2 Reuso existente
 
@@ -54,7 +57,9 @@ Ela fica em `planejamento-0.1.0/wyd-ops/` e não em `docs/`, como a [auditoria d
 
 As 8 actions compostas somam 473 linhas: `./.github/actions/imagem` 160, `./.github/actions/testes-pg` 80, `./.github/actions/gate-agregado` 43, `./.github/actions/testes-rust` 43, `./.github/actions/postgres-pronto` 41, `./.github/actions/resultado` 37, `./.github/actions/setup-rust` 36, `./.github/actions/docs-check` 33.
 
-**Não existe reusable workflow:** `workflow_call` aparece 0 vez em `.github/`. Todo o reuso é de action composta, que roda dentro do chamador.
+**Reusable workflow:** um só, `.github/workflows/_notificar.yml` (`workflow_call`), aplicado em 2026-12-09
+por P1 e chamado pelos quatro workflows que notificam. O resto do reuso continua em action composta,
+que roda dentro do chamador.
 
 ### 2.3 Como reproduzir
 
@@ -98,7 +103,7 @@ Cada desvio traz o caminho, a linha e o que medir para vê-lo. "Impacto" diz o q
 
 | # | Desvio | Evidência | Impacto |
 |---|---|---|---|
-| D1 | Job de notificação copiado em 4 workflows | `ci.yml:1090` (21 linhas), `code-stable.yml:50`, `images.yml:36`, `labels.yml:55` (18 linhas cada) — mesmo `permissions`, mesmo `SLACK_WEBHOOK_URL`, mesmo checkout, mesma chamada a `resultado`, mesmo `if: always()` | 75 linhas idênticas; corrigir o caminho de notificação exige 4 edições, e uma pode ficar para trás |
+| D1 | Job de notificação copiado em 4 workflows — **resolvido por P1 em 2026-12-09** | `ci.yml:1090` (21 linhas), `code-stable.yml:50`, `images.yml:36`, `labels.yml:55` (18 linhas cada) — mesmo `permissions`, mesmo `SLACK_WEBHOOK_URL`, mesmo checkout, mesma chamada a `resultado`, mesmo `if: always()` | 75 linhas idênticas; corrigir o caminho de notificação exige 4 edições, e uma pode ficar para trás |
 | D2 | Serviço PostgreSQL declarado 6 vezes | `ci.yml:299, 311, 415, 739, 841, 1055` — mesmo `postgres:17@sha256:97fb…`, mesmo `env`, mesmas `ports`, mesmo healthcheck; `coverage-db` usa dois no mesmo job | 5 blocos `services:`; subir a versão do PG exige 6 edições no mesmo arquivo |
 | D3 | Lista de crates repetida nas matrizes | `ci.yml:53–72` e `ci.yml:94–123` idênticas nas 9 entradas; `ci.yml:231–250` com 6; `code-stable.yml:30–37` com 2 | crate novo entra em uma matriz e falta na outra; o job `verify` passaria sem compilar o crate |
 | D4 | Cliente do PostgreSQL instalado em 3 lugares | `ci.yml:866` (job `portal`), `postgres-pronto/action.yml:24`, `testes-pg/action.yml:48` | a mesma decisão "o runner não traz `psql`" em três cópias; uma delas pode perder o `apt-get update` |
@@ -114,11 +119,11 @@ Sem desvio, medido: `persist-credentials: false` nos 33 checkouts; `actions/chec
 
 ## 4. Propostas
 
-Tipo é **reusable** (workflow com `workflow_call`, um job por chamada, isolamento e permissão próprios) ou **composite** (passos dentro do job chamador). Ganho é a linha medida que sai ou o dono que passa a ser único. Nenhuma proposta foi aplicada.
+Tipo é **reusable** (workflow com `workflow_call`, um job por chamada, isolamento e permissão próprios) ou **composite** (passos dentro do job chamador). Ganho é a linha medida que sai ou o dono que passa a ser único. **P1 foi aplicada em 2026-12-09**; as demais continuam sem aplicação.
 
 | # | Proposta | Tipo | Ganho medido | Risco | Veredito |
 |---|---|---|---|---|---|
-| P1 | Notificação em reusable, previsto `.github/workflows/_notificar.yml` | reusable | D1: 75 linhas em 4 cópias viram 1 workflow e 4 chamadas de 6 linhas; 1 dono do texto e das permissões | baixo: `secrets: inherit`, job `if: always()` e `permissions` do chamador precisam de teste nos 4 gatilhos | **fazer primeiro** |
+| P1 | Notificação em reusable, previsto `.github/workflows/_notificar.yml` | reusable | D1: 75 linhas em 4 cópias viram 1 workflow e 4 chamadas; 1 dono do texto e das permissões | baixo: `secrets: inherit`, job `if: always()` e `permissions` do chamador precisam de teste nos 4 gatilhos | **feito em 2026-12-09** |
 | P2 | Grants do portal em composite, previsto `.github/actions/grants-portal/action.yml` | composite | D6: 22 linhas de `DO $$` viram 1 chamada; o contrato passa a ter um dono só | baixo: o SQL é o mesmo, muda o lugar; falha continua nomeando papel, schema e tabela | **fazer** |
 | P3 | Instalação do cliente em composite, previsto `.github/actions/psql-pronto/action.yml` | composite | D4: 3 cópias viram 1; `postgres-pronto` e `testes-pg` passam a chamar o mesmo passo | baixo: 1 passo de `apt-get`; precisa `if: command -v psql` preservado | **fazer** |
 | P4 | Cobertura em reusable, previsto `.github/workflows/_cobertura.yml` | reusable | D5: três jobs (`coverage`, `coverage-db`, `coverage-admin`) com instalação e publicação iguais; 1 matriz e 1 publicação | médio: piso, `--ignore-filename-regex` e nome de artefato diferem por crate; matriz precisa de `include` | **fazer** (depois de P1) |
@@ -146,6 +151,12 @@ O critério é objetivo: o mesmo comando, na mesma árvore, antes e depois; e o 
 | workflows que notificam | `grep -rln "SLACK_WEBHOOK_URL" .github/workflows` | 4 | 4 (nenhum perde o aviso) |
 | chamadas ao reusable | `grep -rn _notificar .github/workflows` | 0 | 4 |
 | mensagem por execução | log do job `notificar`/`notify` no run de PR e de agenda | 1 por workflow | 1 por workflow, sem duplicata |
+
+**Medido depois (V, 2026-12-09):** 4 chamadas ao reusable; 14 linhas no job do `ci.yml` e 12 em cada um
+dos três agendados, mais 14 no job do reusable: **64 linhas**, contra 75 antes, com **um** dono das
+permissões e do texto. As **30** previstas não foram alcançadas: cada chamador precisa de `needs`,
+`if: always()`, `permissions`, `with` e `secrets`, então a chamada tem 12 linhas e não 6. O aviso por
+execução continua 1 por workflow, e o nome do check passa a ser `notificar resultado / relatorio do run`.
 
 **Não conta como prova:** YAML mais curto com o secret faltando (`secrets: inherit` esquecido) ou job que não roda em `workflow_dispatch`.
 
@@ -194,4 +205,4 @@ Veredito: **viável em parte**. O desenho de reusable é o que falta aqui, mas o
 2. **Sem notificação em `release`, `pages` e `issue-status` (D10):** se o canal deve receber tag e publicação, é decisão do dono.
 3. **P5, P7 e P8:** esperam escolha do dono. As três mudam custo de runner ou contrato de gate.
 4. **Stash:** `wip: job db-init no CI` continua na lista, sem toque; o trabalho interrompido não foi refeito nem descartado.
-5. **Nada em `.github/` foi alterado:** a árvore de workflows, actions, matrizes e pinos é a mesma de antes desta medição.
+5. **P1 aplicada, o resto intacto:** desde 2026-12-09 o aviso é o reusable `_notificar.yml`, chamado pelos quatro workflows; as matrizes, os gates e os pinos continuam como medidos aqui.
