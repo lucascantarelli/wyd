@@ -30,7 +30,8 @@ COPY crates/wyd-sim/Cargo.toml crates/wyd-sim/Cargo.toml
 COPY wyd-client/tools/Cargo.toml wyd-client/tools/Cargo.toml
 # Esqueleto de alvos: o Cargo carrega todos os membros antes de compilar, então cada um
 # precisa de um arquivo de lib, bin ou build. São vazios de propósito — nenhum código do
-# projeto entra nesta camada.
+# projeto entra nesta camada. O `wyd-db` também declara doze `[[test]]` com `path`
+# explícito: sem o arquivo, o Cargo recusa o manifesto (medido no PR #505).
 RUN set -eux; \
     for lib in crates/wyd-admin crates/wyd-bots crates/wyd-core crates/wyd-db \
                crates/wyd-launcher crates/wyd-net crates/wyd-protocol \
@@ -44,7 +45,21 @@ RUN set -eux; \
     mkdir -p crates/wyd-server/src/bin/ecap; \
     printf 'fn main() {}\n' > crates/wyd-server/src/bin/ecap/main.rs; \
     printf 'fn main() {}\n' > crates/wyd-server/src/bin/peer-a1.rs; \
-    printf 'fn main() {}\n' > crates/wyd-launcher-ui/build.rs
+    printf 'fn main() {}\n' > crates/wyd-launcher-ui/build.rs; \
+    for teste in crates/wyd-db/tests/sistema/sistema_pg.rs \
+                 crates/wyd-db/tests/sistema/reversibilidade_pg.rs \
+                 crates/wyd-db/tests/sistema/runner_pg.rs \
+                 crates/wyd-db/tests/sistema/provision_pg.rs \
+                 crates/wyd-db/tests/sistema/sistema_sessoes.rs \
+                 crates/wyd-db/tests/sistema/sistema_requisitos.rs \
+                 crates/wyd-db/tests/sistema/sistema_stack_caps.rs \
+                 crates/wyd-db/tests/unidade/unidade.rs \
+                 crates/wyd-db/tests/contrato/contrato_migrations.rs \
+                 crates/wyd-db/tests/contrato/contrato_api_migrate.rs \
+                 crates/wyd-db/tests/contrato/contrato_api_provision.rs \
+                 crates/wyd-db/tests/contrato/contrato_catalogo.rs; do \
+      mkdir -p "$(dirname "$teste")"; printf '\n' > "$teste"; \
+    done
 # Cache do BuildKit só para download: `registry` e `git` sobrevivem ao rebuild; o
 # `target` fica na camada, porque escrever o build nele custou +61 s na medição de
 # 2026-12-09. O binário é copiado dentro do RUN antes do estágio terminar.
