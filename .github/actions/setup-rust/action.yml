@@ -16,6 +16,12 @@ inputs:
     description: Toolchain Rust; o padrão acompanha rust-toolchain.toml.
     required: false
     default: "1.100.1"
+  chave-compartilhada:
+    description: >-
+      Segmento da chave de cache que substitui o id do job. Use um valor por entrada de matriz; sem
+      valor, a chave continua a do job, como antes.
+    required: false
+    default: ""
 
 runs:
   using: composite
@@ -34,3 +40,8 @@ runs:
       with:
         workspaces: . -> target
         cache-on-failure: false
+        # Vazio o action usa o id do job, como antes desta mudança (o `shared-key` substitui
+        # esse segmento, não o acompanha). Preenchido, cada entrada de matriz ganha a própria
+        # chave — sem isso, seis jobs salvam na mesma chave e a primeira gravação decide o
+        # conteúdo que todos restauram.
+        shared-key: ${{ inputs.chave-compartilhada }}
