@@ -20,6 +20,17 @@ on:
 permissions:
   contents: read
 
+# Reusable não herda o `env:` de topo do chamador. `postgres-pronto` (`db-prepare.sh`) e os
+# passos de banco leem `PG*` daqui, como liam do `ci.yml` — foi o que faltou na primeira
+# execução do P4: o passo «Criar papéis» falhou por falta de host e senha.
+env:
+  CARGO_TERM_COLOR: always
+  RUST_BACKTRACE: "1"
+  PGHOST: 127.0.0.1
+  PGPORT: "5432"
+  PGPASSWORD: test
+  PGDATABASE: wyd
+
 jobs:
   crates:
     name: ${{ matrix.crate }}
