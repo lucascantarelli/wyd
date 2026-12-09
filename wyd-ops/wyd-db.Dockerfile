@@ -37,7 +37,7 @@ RUN set -eux; \
                crates/wyd-server crates/wyd-sim; do \
       mkdir -p "$lib/src"; printf '\n' > "$lib/src/lib.rs"; \
     done; \
-    for bin in crates/wyd-admin crates/wyd-bots crates/wyd-launcher-ui \
+    for bin in crates/wyd-admin crates/wyd-bots crates/wyd-db crates/wyd-launcher-ui \
                crates/wyd-server wyd-client/tools; do \
       mkdir -p "$bin/src"; printf 'fn main() {}\n' > "$bin/src/main.rs"; \
     done; \
