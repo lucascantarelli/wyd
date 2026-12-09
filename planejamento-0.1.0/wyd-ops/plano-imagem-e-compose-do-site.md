@@ -115,7 +115,29 @@ onde há processo de longa duração.
 | build das cinco imagens do projeto | `docker compose --profile gate build gate`; `docker compose --profile stack build docs gateway portal server-canal-1`; `docker compose --profile db build db-init` | exit 0 nas três chamadas |
 | usuário de runtime | `docker inspect <imagem> --format '{{.Config.User}}'` | `wyd` em `server`, `gateway`, `portal` e `db-init`; `site` em `wyd-docs:dev`; vazio (root) em `wyd-docs:gate`, como justificado acima |
 | one-shot sem privilégio | `COMPOSE_PROJECT_NAME=wydprova WYD_DB_PORT=55433 docker compose --profile db up -d --wait db` e `run --rm db-init` | banco **healthy**; `apply: 6 passo(s)`, `migrate: 37 aplicada(s)`; `psql` contou 37 linhas no `schema_migrations`; `down -v` saiu 0 |
-| cache do BuildKit | rebuild de `docs`, `portal`, `gateway` e `server` no mesmo dia | 26 camadas `CACHED` no log; nenhum erro de `--mount`, o que confirma BuildKit no Compose e no build do CI (build-push-action). Ganho de tempo não medido antes/depois |
+| cache do BuildKit | rebuild de `docs`, `portal`, `gateway` e `server` no mesmo dia | 26 camadas `CACHED` no log; nenhum erro de `--mount`, o que confirma BuildKit no Compose e no build do CI (build-push-action) |
+
+**Tempo antes/depois do cache mount (`V`, 2026-12-09):** mesma árvore, Docker Desktop no Windows, uma execução por caso, `docker build --no-cache`. Antes = Dockerfile sem nenhum mount; depois = Dockerfile da árvore.
+
+| Caso | Sem mount | Com mount |
+|---|---:|---:|
+| `wyd-server` (Rust release) | 257 s | 318 s |
+| `wyd-server` (só `registry`+`git`, sem `target`) | 257 s | 250 s |
+| `wyd-portal` (Node + Next) | 163 s | 179 s |
+
+O mount do `target` **piorou** o build: 318 s contra 257 s sem mount. O `COPY . .`
+renova o mtime de todo o código, então o `cargo` recompila o workspace de qualquer
+forma; o mount só pagou o custo de escrever milhares de objetos num disco virtual
+do Docker Desktop. Tirar o `target` e manter só `registry`/`git` voltou ao patamar
+sem mount (250 s) e ainda evita o download.
+
+O mesmo vale para `.next/cache` no portal: 179 s com mount contra 163 s sem.
+Ficou só o mount do `.npm`, que é de leitura durante `npm ci`.
+
+Decisão: nos três Dockerfiles Rust ficam só `cargo registry` e `cargo git`; o
+portal fica só com `~/.npm`. `target` e `.next/cache` voltam para a camada.
+**Nenhum ganho de tempo é reivindicado**; o ganho medido é não baixar de novo as
+dependências. Uma execução por caso, então diferenças abaixo de ~10% são ruído.
 
 O **dono do layout** é `planejamento-0.1.0/wyd-0.1.0.md` §8: ele diz, para cada tipo de artefato,
 onde mora, qual sistema responde e por que esses arquivos ficam na raiz (Compose, override,
