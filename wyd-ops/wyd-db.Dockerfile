@@ -30,18 +30,21 @@ COPY crates/wyd-sim/Cargo.toml crates/wyd-sim/Cargo.toml
 COPY wyd-client/tools/Cargo.toml wyd-client/tools/Cargo.toml
 # Esqueleto de alvos: o Cargo carrega todos os membros antes de compilar, então cada um
 # precisa de um arquivo de lib, bin ou build. São vazios de propósito — nenhum código do
-# projeto entra nesta camada. O `wyd-db` também declara doze `[[test]]` com `path`
-# explícito: sem o arquivo, o Cargo recusa o manifesto (medido no PR #505).
+# projeto entra nesta camada. O `wyd-db` declara doze `[[test]]` com `path` explícito e o
+# binário mora em `src/bin/wyd-db.rs`; um `src/main.rs` ali colide com o binário
+# descoberto (`found duplicate binary name wyd-db`, medido no PR #505).
 RUN set -eux; \
     for lib in crates/wyd-admin crates/wyd-bots crates/wyd-core crates/wyd-db \
                crates/wyd-launcher crates/wyd-net crates/wyd-protocol \
                crates/wyd-server crates/wyd-sim; do \
       mkdir -p "$lib/src"; printf '\n' > "$lib/src/lib.rs"; \
     done; \
-    for bin in crates/wyd-admin crates/wyd-bots crates/wyd-db crates/wyd-launcher-ui \
+    for bin in crates/wyd-admin crates/wyd-bots crates/wyd-launcher-ui \
                crates/wyd-server wyd-client/tools; do \
       mkdir -p "$bin/src"; printf 'fn main() {}\n' > "$bin/src/main.rs"; \
     done; \
+    mkdir -p crates/wyd-db/src/bin; \
+    printf 'fn main() {}\n' > crates/wyd-db/src/bin/wyd-db.rs; \
     mkdir -p crates/wyd-server/src/bin/ecap; \
     printf 'fn main() {}\n' > crates/wyd-server/src/bin/ecap/main.rs; \
     printf 'fn main() {}\n' > crates/wyd-server/src/bin/peer-a1.rs; \
