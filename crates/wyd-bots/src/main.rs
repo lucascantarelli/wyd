@@ -10,13 +10,17 @@ use wyd_bots::coexistence_bot;
 use wyd_bots::config::{Alvo, PerfilCarga};
 use wyd_bots::load_bot;
 use wyd_bots::qa_bot::{self, CENARIO_PROCESSO};
+use wyd_bots::reporting::RelatorioCarga;
+
+const CENARIO_PADRAO: &str = "qa";
+const ALVO_PADRAO: &str = "127.0.0.1:7100";
+const CONEXOES_CONVIVENCIA: usize = 8;
+const PRAZO: Duration = Duration::from_secs(1);
 
 fn main() -> ExitCode {
     let mut args = std::env::args().skip(1);
-    let cenario = args.next().unwrap_or_else(|| String::from("qa"));
-    let alvo = match Alvo::parse(
-        &std::env::var("WYD_BOTS_ALVO").unwrap_or_else(|_| String::from("127.0.0.1:7100")),
-    ) {
+    let cenario = args.next().unwrap_or_else(|| String::from(CENARIO_PADRAO));
+    let alvo = match ler_alvo() {
         Ok(alvo) => alvo,
         Err(erro) => {
             eprintln!("evento=erro motivo=alvo erro={erro}");
@@ -24,70 +28,94 @@ fn main() -> ExitCode {
         }
     };
     match cenario.as_str() {
-        "qa" => {
-            let relatorio = qa_bot::executar(alvo, &CENARIO_PROCESSO, Duration::from_secs(1));
-            println!("{}", relatorio.texto());
-            if relatorio.passou() {
-                ExitCode::SUCCESS
-            } else {
-                ExitCode::FAILURE
-            }
+        "qa" => cenario_qa(alvo),
+        "carga" => cenario_carga(alvo),
+        "convivencia" => cenario_convivencia(alvo),
+        outro => cenario_desconhecido(outro),
+    }
+}
+
+/// Alvo do `WYD_BOTS_ALVO`, ou o padrão do processo quando a variável falta.
+fn ler_alvo() -> Result<Alvo, String> {
+    let valor = std::env::var("WYD_BOTS_ALVO").unwrap_or_else(|_| String::from(ALVO_PADRAO));
+    Alvo::parse(&valor)
+}
+
+/// Conexões do `WYD_BOTS_CONEXOES`; o padrão é de quem chama.
+fn ler_conexoes(padrao: usize) -> usize {
+    std::env::var("WYD_BOTS_CONEXOES")
+        .ok()
+        .and_then(|valor| valor.parse().ok())
+        .unwrap_or(padrao)
+}
+
+/// `qa`: um passo por rota de processo, com relatório em texto.
+fn cenario_qa(alvo: Alvo) -> ExitCode {
+    let relatorio = qa_bot::executar(alvo, &CENARIO_PROCESSO, PRAZO);
+    println!("{}", relatorio.texto());
+    if relatorio.passou() {
+        ExitCode::SUCCESS
+    } else {
+        ExitCode::FAILURE
+    }
+}
+
+/// `carga`: rodada de conexões com limite opcional de p95.
+fn cenario_carga(alvo: Alvo) -> ExitCode {
+    let perfil = PerfilCarga {
+        conexoes: ler_conexoes(PerfilCarga::referencia().conexoes),
+        ..PerfilCarga::referencia()
+    };
+    match load_bot::executar(alvo, perfil) {
+        Ok(relatorio) => {
+            println!("{}", relatorio.json());
+            avaliar_carga(&relatorio)
         }
-        "carga" => {
-            let conexoes = std::env::var("WYD_BOTS_CONEXOES")
-                .ok()
-                .and_then(|valor| valor.parse().ok())
-                .unwrap_or(PerfilCarga::referencia().conexoes);
-            let perfil = PerfilCarga {
-                conexoes,
-                ..PerfilCarga::referencia()
-            };
-            match load_bot::executar(alvo, perfil) {
-                Ok(relatorio) => {
-                    println!("{}", relatorio.json());
-                    let limite = std::env::var("WYD_BOTS_P95_MS")
-                        .ok()
-                        .and_then(|valor| valor.parse::<u64>().ok());
-                    if let Some(limite) = limite {
-                        if relatorio.p95_ms > limite {
-                            eprintln!(
-                                "evento=reprovado motivo=p95 p95_ms={} limite_ms={limite}",
-                                relatorio.p95_ms
-                            );
-                            return ExitCode::FAILURE;
-                        }
-                    }
-                    if relatorio.erros == 0 {
-                        ExitCode::SUCCESS
-                    } else {
-                        ExitCode::FAILURE
-                    }
-                }
-                Err(erro) => {
-                    eprintln!("evento=erro motivo=carga erro={erro}");
-                    ExitCode::FAILURE
-                }
-            }
-        }
-        "convivencia" => {
-            let clientes = std::env::var("WYD_BOTS_CONEXOES")
-                .ok()
-                .and_then(|valor| valor.parse().ok())
-                .unwrap_or(8);
-            let presenca = coexistence_bot::executar(alvo, clientes, Duration::from_secs(1));
-            println!(
-                "{{\"saudaveis\":{},\"falhos\":{}}}",
-                presenca.saudaveis, presenca.falhos
-            );
-            if presenca.falhos == 0 {
-                ExitCode::SUCCESS
-            } else {
-                ExitCode::FAILURE
-            }
-        }
-        outro => {
-            eprintln!("evento=erro motivo=cenario desconhecido={outro}");
+        Err(erro) => {
+            eprintln!("evento=erro motivo=carga erro={erro}");
             ExitCode::FAILURE
         }
     }
+}
+
+/// Reprova por p95 acima do `WYD_BOTS_P95_MS` ou por qualquer erro na amostra.
+fn avaliar_carga(relatorio: &RelatorioCarga) -> ExitCode {
+    let limite = std::env::var("WYD_BOTS_P95_MS")
+        .ok()
+        .and_then(|valor| valor.parse::<u64>().ok());
+    if let Some(limite) = limite {
+        if relatorio.p95_ms > limite {
+            eprintln!(
+                "evento=reprovado motivo=p95 p95_ms={} limite_ms={limite}",
+                relatorio.p95_ms
+            );
+            return ExitCode::FAILURE;
+        }
+    }
+    if relatorio.erros == 0 {
+        ExitCode::SUCCESS
+    } else {
+        ExitCode::FAILURE
+    }
+}
+
+/// `convivencia`: presença de clientes simultâneos contra o alvo.
+fn cenario_convivencia(alvo: Alvo) -> ExitCode {
+    let clientes = ler_conexoes(CONEXOES_CONVIVENCIA);
+    let presenca = coexistence_bot::executar(alvo, clientes, PRAZO);
+    println!(
+        "{{\"saudaveis\":{},\"falhos\":{}}}",
+        presenca.saudaveis, presenca.falhos
+    );
+    if presenca.falhos == 0 {
+        ExitCode::SUCCESS
+    } else {
+        ExitCode::FAILURE
+    }
+}
+
+/// Cenário fora do contrato da CLI.
+fn cenario_desconhecido(cenario: &str) -> ExitCode {
+    eprintln!("evento=erro motivo=cenario desconhecido={cenario}");
+    ExitCode::FAILURE
 }
