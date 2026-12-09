@@ -1,6 +1,13 @@
-// Alloy envia logs de metadados do servidor ao Loki.
-// O diretório é montado em `docker-compose.monitoring.yml`; se ainda não houver
-// arquivo, o coletor fica ocioso, sem inventar evento.
+// Alloy envia logs do servidor ao Loki, por dois caminhos.
+//
+// 1. Arquivo: `/var/log/wyd/*.log`, montado em `docker-compose.monitoring.yml`. O
+//    `loki.source.file` não expande glob — recebe o caminho literal e falha com
+//    `stat /var/log/wyd/*.log: no such file or directory`. Quem expande é o
+//    `local.file_match`, e o `loki.source.file` consome os alvos dele.
+// 2. `stdout` dos containers `wyd-server-canal-*`, pelo socket do Docker. O servidor
+//    escreve só em `stdout`/`stderr` (`println!`/`eprintln!`), então este é o caminho
+//    que carrega a linha do canal. O socket é montado somente leitura e só existe no
+//    perfil `monitoring`, que é local.
 
 logging {
   level  = "warn"
@@ -13,13 +20,58 @@ loki.write "default" {
   }
 }
 
-loki.source.file "wyd_server" {
-  targets = [
+local.file_match "wyd_arquivos" {
+  path_targets = [
     {
       __path__ = "/var/log/wyd/*.log",
       job      = "wyd-server",
       service  = "wyd-server",
     },
   ]
+}
+
+loki.source.file "wyd_arquivos" {
+  targets    = local.file_match.wyd_arquivos.targets
+  forward_to = [loki.write.default.receiver]
+}
+
+discovery.docker "wyd" {
+  host = "unix:///var/run/docker.sock"
+}
+
+discovery.relabel "wyd_canais" {
+  targets = discovery.docker.wyd.targets
+
+  rule {
+    source_labels = ["__meta_docker_container_name"]
+    regex         = "/wyd-server-canal-.*"
+    action        = "keep"
+  }
+
+  rule {
+    source_labels = ["__meta_docker_container_name"]
+    regex         = "/(wyd-server-canal-.*)"
+    target_label  = "container"
+  }
+
+  rule {
+    source_labels = ["__meta_docker_container_log_stream"]
+    target_label  = "stream"
+  }
+
+  rule {
+    target_label = "job"
+    replacement  = "wyd-server"
+  }
+
+  rule {
+    target_label = "service"
+    replacement  = "wyd-server"
+  }
+}
+
+loki.source.docker "wyd_canais" {
+  host       = "unix:///var/run/docker.sock"
+  targets    = discovery.relabel.wyd_canais.output
   forward_to = [loki.write.default.receiver]
 }

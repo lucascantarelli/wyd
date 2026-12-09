@@ -258,21 +258,33 @@ três linhas, e as três montam o DSN de `${POSTGRES_USER}`, `${POSTGRES_PASSWOR
 | canal → Loki | **não fecha**: `docker logs wyd-server-canal-1-1` tem `event=start modo=eprod-passo0 …`, mas nenhum serviço do `stack` escreve em `/var/log/wyd`; um `prova-alloy.log` criado no diretório montado não apareceu em `{job="wyd-server"}`, nem depois de recriar o `alloy` com o arquivo já presente |
 
 **Observabilidade (`V`, 2026-12-09):** o `grafana` serve o painel para o usuário anônimo como
-`Viewer`, e o `loki` fica `ready` com o anel do ingester `ACTIVE`. A perna `canal → alloy → loki`
-não fecha, por dois motivos medidos:
+`Viewer`, e o `loki` fica `ready` com o anel do ingester `ACTIVE`.
 
-1. Nenhum serviço do perfil `stack` escreve em `/var/log/wyd`; o `server-canal-1` loga só no
-   `stdout` (`event=start modo=eprod-passo0 …`), e o diretório montado no `alloy` tem só o
-   `.gitignore`.
-2. Mesmo com um arquivo casando o glob, o `loki.source.file` falha com `stat /var/log/wyd/*.log: no
-   such file or directory`: o `__path__` vai literal para o `stat`, e o componente é pulado sem nova
-   tentativa. O `--volumes-from wyd-alloy-1` mostra o arquivo dentro do container, então o problema é
-   do componente, não da montagem.
+**Decisão: o log do canal chega ao `alloy` pelo socket do Docker.** O `server-canal-1` escreve só em
+`stdout` (`event=start modo=eprod-passo0 …`), e o serviço não tem opção de log em arquivo — criar uma
+seria código novo, fora desta fatia. O `alloy` lê o `stdout` dos containers `wyd-server-canal-*` com
+`loki.source.docker`, pelo socket montado somente leitura em `docker-compose.monitoring.yml`. O custo
+existe e fica registrado: o socket dá poder de root ao container, e por isso ele só aparece no perfil
+`monitoring`, que é local e não sobe por padrão. As alternativas descartadas foram o arquivo escrito
+pelo serviço (mudança de código) e o driver de log `loki` do Docker (plugin instalado no host, não
+portátil).
 
-Fica aberto: escolher como o log do canal chega ao `alloy` — arquivo escrito pelo serviço (hoje não há
-opção de log em arquivo) ou `loki.source.docker` lendo o `stdout` pelo socket do Docker, que dá ao
-container poder de root no host — e trocar o `loki.source.file` por `local.file_match` +
-`loki.source.file`, que é a forma que expande glob no Alloy.
+**Correção do `loki.source.file`:** o componente recebia `__path__` literal e falhava com `stat
+/var/log/wyd/*.log: no such file or directory`, mesmo com arquivo casando o glob — ele não expande
+glob. Agora `local.file_match` faz a expansão e o `loki.source.file` consome
+`local.file_match.wyd_arquivos.targets`, então o caminho de arquivo continua válido para quando um log
+for escrito ali.
+
+**Prova das duas pernas:**
+
+| Passo | Resultado medido |
+|---|---|
+| `docker restart wyd-server-canal-1-1`; `GET 127.0.0.2:7101/health` | **200** `{"ok":true}` |
+| `{container="wyd-server-canal-1-1"} |= "event=start"` no Loki | linha nova `2026-12-09T22:10:11.395Z`, `event=start modo=eprod-passo0 group=1 channel=1 …`, com `job="wyd-server"` e `service="wyd-server"` |
+| `prova-glob.log` criado em `wyd-ops/scripts/monitoring/logs` e consultado em `{job="wyd-server"} |= "prova-glob"` | **1 stream**, `filename="/var/log/wyd/prova-glob.log"`, linha `prova-glob 2026-12-09T22:11:00Z`; o arquivo foi apagado depois |
+
+O reinício do canal fecha o tailer antigo e o `alloy` registra uma vez `could not transfer logs … use
+of closed network connection`; o tailer novo entrega a linha seguinte, e é ela que aparece no Loki.
 
 **Correção do `portal` (`V`, 2026-12-09):** o serviço no `docker-compose.yml` passou a declarar
 `DATABASE_URL` e `SESSION_SECRET`, com `depends_on` no `db` saudável, e o `HEALTHCHECK` da imagem
