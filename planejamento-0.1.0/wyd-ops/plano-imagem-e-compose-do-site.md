@@ -252,6 +252,27 @@ três linhas, e as três montam o DSN de `${POSTGRES_USER}`, `${POSTGRES_PASSWOR
 | `portal` depois da correção (`DATABASE_URL` e `SESSION_SECRET` no serviço, healthcheck em `/api/health`) | `GET /api/health` **200** `{"ok":true,"service":"wyd-portal"}`; `GET /` **200**; healthcheck **healthy** |
 | `prometheus` | `GET 127.0.0.1:9090/-/healthy` **200** `Prometheus Server is Healthy.`; `/api/v1/targets` com três alvos `up`: `prometheus localhost:9090`, `wyd-server server-canal-1:9898`, `wyd-server server-canal-2:9899` |
 | `docs` no mesmo `up` | **healthy** |
+| `grafana` | `GET 127.0.0.1:3001/api/health` **200** (`13.3.2`); `/api/frontend/settings` com `anonymousEnabled: true`; `/api/search?type=dash-db` **200** `[]` e `/api/datasources` **200** (Prometheus e Loki) sem credencial; `/api/user` **401** é o esperado do usuário anônimo, que não tem ID |
+| `loki` | primeira sonda `/ready` **503** `Ingester not ready: waiting for 15s after being ready`; as três seguintes `ready`; `loki_ring_members{name="ingester",state="ACTIVE"} 1`; `/loki/api/v1/status/buildinfo` `3.7.11` |
+| `alloy` | `failed to create source, skipping … stat /var/log/wyd/*.log: no such file or directory`; o diretório montado tem só `.gitignore` |
+| canal → Loki | **não fecha**: `docker logs wyd-server-canal-1-1` tem `event=start modo=eprod-passo0 …`, mas nenhum serviço do `stack` escreve em `/var/log/wyd`; um `prova-alloy.log` criado no diretório montado não apareceu em `{job="wyd-server"}`, nem depois de recriar o `alloy` com o arquivo já presente |
+
+**Observabilidade (`V`, 2026-12-09):** o `grafana` serve o painel para o usuário anônimo como
+`Viewer`, e o `loki` fica `ready` com o anel do ingester `ACTIVE`. A perna `canal → alloy → loki`
+não fecha, por dois motivos medidos:
+
+1. Nenhum serviço do perfil `stack` escreve em `/var/log/wyd`; o `server-canal-1` loga só no
+   `stdout` (`event=start modo=eprod-passo0 …`), e o diretório montado no `alloy` tem só o
+   `.gitignore`.
+2. Mesmo com um arquivo casando o glob, o `loki.source.file` falha com `stat /var/log/wyd/*.log: no
+   such file or directory`: o `__path__` vai literal para o `stat`, e o componente é pulado sem nova
+   tentativa. O `--volumes-from wyd-alloy-1` mostra o arquivo dentro do container, então o problema é
+   do componente, não da montagem.
+
+Fica aberto: escolher como o log do canal chega ao `alloy` — arquivo escrito pelo serviço (hoje não há
+opção de log em arquivo) ou `loki.source.docker` lendo o `stdout` pelo socket do Docker, que dá ao
+container poder de root no host — e trocar o `loki.source.file` por `local.file_match` +
+`loki.source.file`, que é a forma que expande glob no Alloy.
 
 **Correção do `portal` (`V`, 2026-12-09):** o serviço no `docker-compose.yml` passou a declarar
 `DATABASE_URL` e `SESSION_SECRET`, com `depends_on` no `db` saudável, e o `HEALTHCHECK` da imagem
