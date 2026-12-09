@@ -8,7 +8,13 @@ FROM rust:1.100-slim-bookworm@sha256:e7e97f5b70b6b2ddad4aa07a235d2cf56863618ea25
 WORKDIR /src
 # Workspace único da raiz (`ADR-OPS-0001`): contexto inteiro, um `Cargo.lock` só.
 COPY . .
-RUN cargo build --release --locked -p wyd-admin
+# Cache do BuildKit: registro, git e `target` sobrevivem ao rebuild; só o crate alterado
+# recompila. O binário final é copiado do próprio mount no estágio de runtime.
+RUN --mount=type=cache,target=/usr/local/cargo/registry \
+    --mount=type=cache,target=/usr/local/cargo/git \
+    --mount=type=cache,target=/src/target \
+    cargo build --release --locked -p wyd-admin \
+ && cp /src/target/release/wyd-admin /usr/local/bin/wyd-admin
 
 FROM debian:bookworm-slim@sha256:e67eeead736ff7bbe258ef088bff683635c561b1fcfefad0806c1df4ab49ce0e
 
@@ -23,7 +29,7 @@ RUN apt-get update \
     && rm -rf /var/lib/apt/lists/*
 
 RUN useradd --system --uid 10001 --no-create-home wyd
-COPY --from=build /src/target/release/wyd-admin /usr/local/bin/wyd-admin
+COPY --from=build /usr/local/bin/wyd-admin /usr/local/bin/wyd-admin
 USER wyd
 ENV WYD_GATEWAY_BIND=0.0.0.0:7600
 EXPOSE 7600

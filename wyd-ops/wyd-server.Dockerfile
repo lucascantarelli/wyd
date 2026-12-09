@@ -15,7 +15,13 @@ WORKDIR /src
 # da raiz e do manifesto de cada membro, então o contexto inteiro entra (o `.dockerignore`
 # mantém `target/`, `node_modules`, o cliente e o legado fora).
 COPY . .
-RUN cargo build --release --locked -p wyd-server
+# Cache do BuildKit: registro, git e `target` sobrevivem ao rebuild; só o crate alterado
+# recompila. O binário final é copiado do próprio mount no estágio de runtime.
+RUN --mount=type=cache,target=/usr/local/cargo/registry \
+    --mount=type=cache,target=/usr/local/cargo/git \
+    --mount=type=cache,target=/src/target \
+    cargo build --release --locked -p wyd-server \
+ && cp /src/target/release/wyd-server /usr/local/bin/wyd-server
 
 FROM debian:bookworm-slim@sha256:e67eeead736ff7bbe258ef088bff683635c561b1fcfefad0806c1df4ab49ce0e
 
@@ -27,7 +33,7 @@ RUN apt-get update \
     && rm -rf /var/lib/apt/lists/*
 
 RUN useradd --system --uid 10001 --no-create-home wyd
-COPY --from=build /src/target/release/wyd-server /usr/local/bin/wyd-server
+COPY --from=build /usr/local/bin/wyd-server /usr/local/bin/wyd-server
 USER wyd
 ENV WYD_SERVER_HEALTH_BIND=0.0.0.0:7100
 EXPOSE 7100

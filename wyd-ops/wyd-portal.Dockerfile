@@ -8,13 +8,15 @@
 FROM node:26-alpine@sha256:6bd9ab43c0ec0190ca7b2d193906cb8b7edf6e7f4afa43ddeccd6452710bffb5 AS deps
 WORKDIR /app
 COPY wyd-portal/package.json wyd-portal/package-lock.json ./
-RUN npm ci
+# Cache do BuildKit: o tarball do npm não se baixa de novo quando só o código muda.
+RUN --mount=type=cache,target=/root/.npm npm ci
 
 FROM node:26-alpine@sha256:6bd9ab43c0ec0190ca7b2d193906cb8b7edf6e7f4afa43ddeccd6452710bffb5 AS build
 WORKDIR /app
 COPY --from=deps /app/node_modules ./node_modules
 COPY wyd-portal/ ./
-RUN npm run build
+# Cache da compilação do Next: `.next/cache` acelera o rebuild quando só página muda.
+RUN --mount=type=cache,target=/app/.next/cache npm run build
 
 FROM node:26-alpine@sha256:6bd9ab43c0ec0190ca7b2d193906cb8b7edf6e7f4afa43ddeccd6452710bffb5 AS runtime
 WORKDIR /app
