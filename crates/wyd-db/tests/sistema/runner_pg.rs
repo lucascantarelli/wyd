@@ -481,12 +481,12 @@ async fn serie_viva_aplica_do_zero_declara_versao_e_volta_pela_reversao() {
     let primeiro = aplicar(&cfg).await.expect("apply da série viva");
     assert_eq!(
         primeiro.applied.len(),
-        36,
-        "a série viva tem 36 arquivos; aplicadas: {:?}",
+        37,
+        "a série viva tem 37 arquivos; aplicadas: {:?}",
         primeiro.applied
     );
     assert_eq!(primeiro.pending, 0);
-    assert_eq!(ledger().await, (36, 36), "o ledger declara a versão 36");
+    assert_eq!(ledger().await, (37, 37), "o ledger declara a versão 37");
     assert_eq!(
         content_version().await,
         Some(7),
@@ -496,46 +496,46 @@ async fn serie_viva_aplica_do_zero_declara_versao_e_volta_pela_reversao() {
     // Idempotência no ponto em que o projeto a exige: arquivo aplicado é pulado, ledger não duplica.
     let segundo = aplicar(&cfg).await.expect("reaplicação da série viva");
     assert!(segundo.applied.is_empty(), "nada a reaplicar");
-    assert_eq!(segundo.skipped, 36, "os 36 arquivos são pulados");
-    assert_eq!(ledger().await, (36, 36), "reaplicar não duplica o ledger");
+    assert_eq!(segundo.skipped, 37, "os 37 arquivos são pulados");
+    assert_eq!(ledger().await, (37, 37), "reaplicar não duplica o ledger");
 
-    // Reversão para a versão anterior e de volta: `0036` sai, o seed de `0027` continua dentro.
+    // Reversão para a versão anterior e de volta: `0037` sai, o seed de `0027` continua dentro.
     // Cada comando usa um adapter próprio: o `PgAdapter` segura o advisory lock até ser fechado,
     // e o pool do lock tem uma conexão só.
     let voltar = rodar(
         &cfg,
         Command::Down {
-            to: DownTo::Version(Version::new(35).expect("versão 35")),
+            to: DownTo::Version(Version::new(36).expect("versão 36")),
         },
     )
     .await
-    .expect("down até 35");
-    assert_eq!(voltar.applied.len(), 1, "só a 0036 é desfeita");
-    assert_eq!(ledger().await, (35, 35), "o ledger para em 35");
+    .expect("down até 36");
+    assert_eq!(voltar.applied.len(), 1, "só a 0037 é desfeita");
+    assert_eq!(ledger().await, (36, 36), "o ledger para em 36");
     assert_eq!(
         content_version().await,
         Some(7),
-        "a reversão para 35 não pode desfazer o seed de 0027"
+        "a reversão para 36 não pode desfazer o seed de 0027"
     );
 
     let volta = rodar(&cfg, Command::Apply { dry_run: false })
         .await
-        .expect("apply de 0036 de volta");
+        .expect("apply de 0037 de volta");
     assert_eq!(
         volta
             .applied
             .iter()
             .map(|versao| versao.get())
             .collect::<Vec<_>>(),
-        vec![36],
-        "só a 0036 volta"
+        vec![37],
+        "só a 0037 volta"
     );
-    assert_eq!(ledger().await, (36, 36));
+    assert_eq!(ledger().await, (37, 37));
 
     let vazio = rodar(&cfg, Command::Down { to: DownTo::Empty })
         .await
         .expect("down até o vazio");
-    assert_eq!(vazio.applied.len(), 36, "os 36 arquivos são desfeitos");
+    assert_eq!(vazio.applied.len(), 37, "os 37 arquivos são desfeitos");
     assert_eq!(ledger().await, (0, 0), "o ledger esquece a série");
     assert_eq!(
         content_version().await,

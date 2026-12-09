@@ -81,7 +81,7 @@ aplica a derivação por domínio e cita esta seção, nunca o valor. Aqui ficam
 tabela e o **estado de cada arquivo** (§2). Regra nova de derivação entra só aqui; estado novo (a
 palavra) é decisão de `convencoes` e aparece nas duas na mesma entrega.
 
-## 2. Checklist (36 arquivos; 109 tabelas)
+## 2. Checklist (37 arquivos; 109 tabelas)
 
 O `0012` fechou em 2026-11-20 com o desenho de `ddl-confirmado.md` §5.16 e a decisão `M25` (dreno por
 `SKIP LOCKED`, expurgo de 30 dias), e o `0030` fechou na mesma data, com o desenho de §5.15 aprovado
@@ -154,6 +154,7 @@ não foi copiado para a página.
 | 34 | `0034_portal_market.md` | 11 | `concluída` | — (`M31` decidida em 2026-11-22: dez tabelas em `portal` e `game.market_escrow`; DDL de §5.34; página escrita e conferida) |
 | 35 | `0035_game_character_save.md` | — | `concluída` | — (`WYDDB-017`, 2026-12-02: `version`, `pos_x` e `pos_y` com três `CHECK` em `game.character`; página escrita e conferida) |
 | 36 | `0036_admin_conta.md` | — | `concluída` | — (`ADR-POR-0002`, 2026-12-06: `GRANT` de `SELECT`/`INSERT` em `game.account` e `INSERT` em `game.account_wallet` ao `wyd_admin`; página escrita e conferida) |
+| 37 | `0037_portal_read_views.md` | — | `concluída` | — (`P-17`, 2026-12-08: `portal.v_home_stats` e `portal.v_ranking`, duas views de leitura com `GRANT` a `wyd_portal`/`wyd_read`, sem `USAGE` em `game`; página escrita e conferida) |
 
 ## 3. Bloqueios agrupados
 
@@ -182,10 +183,10 @@ o token, que é rota e emissor, não coluna).
 
 | Medida | Valor | Fonte |
 |---|---:|---|
-| Arquivos planejados | 36 | `plano-migrations.md` §3 (29 originais + os adendos `0030`, `0031` e `0032` + os lotes `0033` e `0034` + o `0035` do save + o `0036` do provisionamento) |
+| Arquivos planejados | 37 | `plano-migrations.md` §3 (29 originais + os adendos `0030`, `0031` e `0032` + os lotes `0033` e `0034` + o `0035` do save + o `0036` do provisionamento + o `0037` das views do portal) |
 | Tabelas planejadas | 109 | soma da coluna `Tab.` acima |
 | Arquivos de seed | 6 | `plano-migrations.md` §4 |
-| Páginas `concluída` hoje | 36 | `0001` a `0036`, incluindo as seis páginas de seed |
+| Páginas `concluída` hoje | 37 | `0001` a `0037`, incluindo as seis páginas de seed |
 | Páginas `pronta` (a escrever) | 0 | — |
 | Arquivos aguardando aprovação | 0 | os cinco lotes de 2026-11-21 foram aprovados |
 | Arquivos com DDL parcial | 0 | — |

@@ -1,10 +1,12 @@
 import { db } from "@/banco/db";
 
+/**
+ * Contagem da home. Lê a view de `portal`, nunca `game`: o papel `wyd_portal` não tem `USAGE`
+ * no schema de jogo (`P-17`); a view `0037` corre com os direitos do dono e dá forma à leitura.
+ */
 export async function homeStats() {
   const result = await db().query<{ characters: number; accounts: number; online: number }>(
-    `SELECT (SELECT count(*) FROM game.character WHERE deleted_at IS NULL)::int AS characters,
-            (SELECT count(*) FROM game.account WHERE status = 'active')::int AS accounts,
-            (SELECT count(*) FROM game.v_live_session)::int AS online`,
+    `SELECT characters, accounts, online FROM portal.v_home_stats`,
   );
   return { ...result.rows[0], measuredAt: new Date() };
 }
@@ -53,12 +55,9 @@ export async function rankings(limit = 20) {
     exp: string;
     guild_name: string | null;
   }>(
-    `SELECT c.id, c.name, c.class, c.level, c.exp, g.name AS guild_name
-       FROM game.character c
-       LEFT JOIN game.guild_member gm ON gm.character_id = c.id
-       LEFT JOIN game.guild g ON g.id = gm.guild_id
-      WHERE c.deleted_at IS NULL
-      ORDER BY c.level DESC, c.exp DESC, c.name
+    `SELECT id, name, class, level, exp, guild_name
+       FROM portal.v_ranking
+      ORDER BY level DESC, exp DESC, name
       LIMIT $1`,
     [limit],
   );
