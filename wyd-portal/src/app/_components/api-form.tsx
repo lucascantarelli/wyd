@@ -12,6 +12,76 @@ export interface ApiField {
   options?: { value: string; label: string }[];
 }
 
+/** Monta o corpo: `extra` primeiro, cada campo da forma por cima, número quando `type` pede. */
+function montarPayload(
+  fields: ApiField[],
+  data: FormData,
+  extra?: Record<string, string | number | boolean>,
+): Record<string, unknown> {
+  const payload: Record<string, unknown> = { ...extra };
+  for (const field of fields) {
+    const value = data.get(field.name);
+    payload[field.name] = field.type === "number" ? Number(value) : String(value ?? "");
+  }
+  return payload;
+}
+
+/** Envia o corpo e devolve a mensagem de erro, ou `null` quando a operação concluiu. */
+async function enviarFormulario(
+  endpoint: string,
+  payload: Record<string, unknown>,
+  mfa: FormDataEntryValue | null,
+): Promise<string | null> {
+  try {
+    const response = await fetch(endpoint, {
+      method: "POST",
+      headers: {
+        "content-type": "application/json",
+        "idempotency-key": crypto.randomUUID(),
+        ...(mfa ? { "x-mfa-code": String(mfa) } : {}),
+      },
+      body: JSON.stringify(payload),
+    });
+    const result = (await response.json().catch(() => ({}))) as { error?: string };
+    if (!response.ok) {
+      return result.error ?? "operação recusada";
+    }
+    return null;
+  } catch {
+    return "serviço indisponível";
+  }
+}
+
+/** Um campo do formulário: `select` quando há opções, `input` em todos os outros casos. */
+function CampoFormulario({ field }: { field: ApiField }) {
+  if (field.options) {
+    return (
+      <label className="field">
+        <span>{field.label}</span>
+        <select name={field.name} defaultValue={field.defaultValue} required={field.required}>
+          {field.options.map((option) => (
+            <option key={option.value} value={option.value}>
+              {option.label}
+            </option>
+          ))}
+        </select>
+      </label>
+    );
+  }
+  return (
+    <label className="field">
+      <span>{field.label}</span>
+      <input
+        name={field.name}
+        type={field.type ?? "text"}
+        required={field.required}
+        placeholder={field.placeholder}
+        defaultValue={field.defaultValue}
+      />
+    </label>
+  );
+}
+
 export function ApiForm({
   endpoint,
   fields,
@@ -35,62 +105,26 @@ export function ApiForm({
     setMessage(null);
     setError(null);
     const data = new FormData(event.currentTarget);
-    const payload: Record<string, unknown> = { ...extra };
-    for (const field of fields) {
-      const value = data.get(field.name);
-      payload[field.name] = field.type === "number" ? Number(value) : String(value ?? "");
-    }
-    try {
-      const response = await fetch(endpoint, {
-        method: "POST",
-        headers: {
-          "content-type": "application/json",
-          "idempotency-key": crypto.randomUUID(),
-          ...(data.get("mfa") ? { "x-mfa-code": String(data.get("mfa")) } : {}),
-        },
-        body: JSON.stringify(payload),
-      });
-      const result = (await response.json().catch(() => ({}))) as { error?: string };
-      if (!response.ok) {
-        setError(result.error ?? "operação recusada");
-        return;
-      }
-      setMessage(success);
-      setTimeout(() => window.location.reload(), 400);
-    } catch {
-      setError("serviço indisponível");
-    } finally {
+    const recusa = await enviarFormulario(
+      endpoint,
+      montarPayload(fields, data, extra),
+      data.get("mfa"),
+    );
+    if (recusa) {
+      setError(recusa);
       setPending(false);
+      return;
     }
+    setMessage(success);
+    setTimeout(() => window.location.reload(), 400);
+    setPending(false);
   }
 
   return (
     <form className="form compact" onSubmit={onSubmit}>
-      {fields.map((field) =>
-        field.options ? (
-          <label className="field" key={field.name}>
-            <span>{field.label}</span>
-            <select name={field.name} defaultValue={field.defaultValue} required={field.required}>
-              {field.options.map((option) => (
-                <option key={option.value} value={option.value}>
-                  {option.label}
-                </option>
-              ))}
-            </select>
-          </label>
-        ) : (
-          <label className="field" key={field.name}>
-            <span>{field.label}</span>
-            <input
-              name={field.name}
-              type={field.type ?? "text"}
-              required={field.required}
-              placeholder={field.placeholder}
-              defaultValue={field.defaultValue}
-            />
-          </label>
-        ),
-      )}
+      {fields.map((field) => (
+        <CampoFormulario key={field.name} field={field} />
+      ))}
       {error ? <p className="status status-error">{error}</p> : null}
       {message ? <p className="status status-ok">{message}</p> : null}
       <button className="button" type="submit" disabled={pending}>

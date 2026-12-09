@@ -116,37 +116,71 @@ pub fn servir_com_ociosidade(
     aviso: Sender<Pronto>,
     ocioso: Duration,
 ) -> Result<ResumoPeer, Erro> {
+    let (listener, local) = abrir_listener(listen)?;
+    let _ = aviso.send(Pronto {
+        listen: local.to_string(),
+    });
+
+    let Some((mut cliente, origem)) = aceitar_cliente(&listener, ocioso)? else {
+        return Ok(ResumoPeer::default());
+    };
+    preparar_cliente(&mut cliente, origem, ocioso)?;
+
+    let mut resumo = ResumoPeer::default();
+    if !responder_primeiro_frame(&mut cliente, &mut resumo)? {
+        return Ok(resumo);
+    }
+    drenar_ate_fechar(&mut cliente, &mut resumo)?;
+    Ok(resumo)
+}
+
+/// Faz o bind, exige loopback e devolve o endereço efetivo publicado.
+fn abrir_listener(listen: &str) -> Result<(TcpListener, SocketAddr), Erro> {
     let addr = validar_listen(listen)?;
     let listener = TcpListener::bind(addr).map_err(|e| Erro::Bind(format!("{addr}: {e}")))?;
     let local = listener.local_addr().map_err(Erro::Io)?;
     if !local.ip().is_loopback() {
         return Err(Erro::Bind(format!("bind não-loopback: {local}")));
     }
-    let _ = aviso.send(Pronto {
-        listen: local.to_string(),
-    });
+    Ok((listener, local))
+}
 
-    // `accept` também tem prazo: se o ECAP morrer antes de conectar, o peer não fica preso para
-    // sempre esperando um cliente que não vem. É a mesma ociosidade, usada como rede de segurança.
+/// Espera a conexão do cliente até a ociosidade; `None` quando ninguém conectou.
+///
+/// `accept` também tem prazo: se o ECAP morrer antes de conectar, o peer não fica preso para
+/// sempre esperando um cliente que não vem. É a mesma ociosidade, usada como rede de segurança.
+fn aceitar_cliente(
+    listener: &TcpListener,
+    ocioso: Duration,
+) -> Result<Option<(TcpStream, SocketAddr)>, Erro> {
     listener.set_nonblocking(true).map_err(Erro::Io)?;
     let limite_aceite = Instant::now() + ocioso;
-    let (mut cliente, origem) = loop {
+    loop {
         match listener.accept() {
             Ok(par) => {
                 listener.set_nonblocking(false).map_err(Erro::Io)?;
-                break par;
+                return Ok(Some(par));
             }
             Err(e) if e.kind() == ErrorKind::WouldBlock => {
                 if Instant::now() >= limite_aceite {
-                    return Ok(ResumoPeer::default());
+                    return Ok(None);
                 }
                 std::thread::sleep(Duration::from_millis(25));
             }
             Err(e) => return Err(Erro::Io(e)),
         }
-    };
-    // No Windows o socket aceito pode herdar o modo não-bloqueante do listener; `read` devolveria
-    // `WouldBlock` na primeira leitura e o peer fecharia antes do `HEADER`.
+    }
+}
+
+/// Devolve o socket ao modo bloqueante, arma a leitura e recusa origem fora de loopback.
+///
+/// No Windows o socket aceito pode herdar o modo não-bloqueante do listener; `read` devolveria
+/// `WouldBlock` na primeira leitura e o peer fecharia antes do `HEADER`.
+fn preparar_cliente(
+    cliente: &mut TcpStream,
+    origem: SocketAddr,
+    ocioso: Duration,
+) -> Result<(), Erro> {
     cliente.set_nonblocking(false).map_err(Erro::Io)?;
     cliente.set_read_timeout(Some(ocioso)).map_err(Erro::Io)?;
     if !loopback_de(origem) {
@@ -154,42 +188,53 @@ pub fn servir_com_ociosidade(
             "conexão fora de loopback: {origem}"
         )));
     }
+    Ok(())
+}
 
-    let mut resumo = ResumoPeer::default();
+/// Lê o primeiro `HEADER`, consome o corpo declarado e responde; `false` se o cliente fechar antes.
+fn responder_primeiro_frame(
+    cliente: &mut TcpStream,
+    resumo: &mut ResumoPeer,
+) -> Result<bool, Erro> {
     let mut header = [0u8; HEADER_SIZE];
-    if !ler_ate(&mut cliente, &mut header, &mut resumo.c2s)? {
-        return Ok(resumo);
+    if !ler_ate(cliente, &mut header, &mut resumo.c2s)? {
+        return Ok(false);
     }
     let size = u16::from_le_bytes([header[0], header[1]]) as usize;
-    if (HEADER_SIZE..=MAX_MESSAGE_SIZE).contains(&size) {
-        let mut corpo = vec![0u8; size - HEADER_SIZE];
-        if !corpo.is_empty() && !ler_ate(&mut cliente, &mut corpo, &mut resumo.c2s)? {
-            return Ok(resumo);
-        }
-        let resposta = responder(&header);
-        cliente.write_all(&resposta).map_err(Erro::Io)?;
-        cliente.flush().map_err(Erro::Io)?;
-        resumo.s2c = resposta.len() as u64;
-        resumo.frames = 1;
+    if !(HEADER_SIZE..=MAX_MESSAGE_SIZE).contains(&size) {
+        return Ok(true);
     }
+    let mut corpo = vec![0u8; size - HEADER_SIZE];
+    if !corpo.is_empty() && !ler_ate(cliente, &mut corpo, &mut resumo.c2s)? {
+        return Ok(false);
+    }
+    let resposta = responder(&header);
+    cliente.write_all(&resposta).map_err(Erro::Io)?;
+    cliente.flush().map_err(Erro::Io)?;
+    resumo.s2c = resposta.len() as u64;
+    resumo.frames = 1;
+    Ok(true)
+}
 
-    // Continua drenando até o cliente fechar: o ECAP precisa do EOF para encerrar o bombeamento
-    // e o `stop` da CLI precisa da sessão viva enquanto o operador marca o handshake.
-    // Sem tráfego por mais de `ocioso`, o harness encerra: uma captura não fica pendurada num
-    // cliente que sumiu, e o `ECAP` já fecha a sessão antes de [`OCIOSIDADE_PADRAO`].
+/// Drena até o cliente fechar ou ficar ocioso, somando o que chegou em `c2s`.
+///
+/// O ECAP precisa do EOF para encerrar o bombeamento e o `stop` da CLI precisa da sessão viva
+/// enquanto o operador marca o handshake. Sem tráfego por mais de `ocioso`, o harness encerra:
+/// uma captura não fica pendurada num cliente que sumiu, e o `ECAP` já fecha a sessão antes de
+/// [`OCIOSIDADE_PADRAO`].
+fn drenar_ate_fechar(cliente: &mut TcpStream, resumo: &mut ResumoPeer) -> Result<(), Erro> {
     let mut resto = [0u8; 4096];
     loop {
         match cliente.read(&mut resto) {
-            Ok(0) => break,
+            Ok(0) => return Ok(()),
             Ok(n) => resumo.c2s += n as u64,
             Err(e) if e.kind() == ErrorKind::Interrupted => continue,
             Err(e) if matches!(e.kind(), ErrorKind::WouldBlock | ErrorKind::TimedOut) => {
-                break;
+                return Ok(());
             }
             Err(e) => return Err(Erro::Io(e)),
         }
     }
-    Ok(resumo)
 }
 
 /// Lê até encher `destino`; devolve `false` se o cliente fechar antes.
