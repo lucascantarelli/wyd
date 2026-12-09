@@ -38,6 +38,8 @@ runs:
     # O SHA é o commit da tag v2.9.3 (não o objeto da tag anotada).
     - uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2.9.3
       with:
+        # Temporário: prefixo novo para medir um run com cache frio (2026-12-09).
+        prefix-key: v0-rust-frio-20261209
         workspaces: . -> target
         cache-on-failure: false
         # Vazio o action usa o id do job, como antes desta mudança (o `shared-key` substitui
