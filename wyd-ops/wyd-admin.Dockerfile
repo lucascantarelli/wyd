@@ -8,11 +8,11 @@ FROM rust:1.100-slim-bookworm@sha256:e7e97f5b70b6b2ddad4aa07a235d2cf56863618ea25
 WORKDIR /src
 # Workspace único da raiz (`ADR-OPS-0001`): contexto inteiro, um `Cargo.lock` só.
 COPY . .
-# Cache do BuildKit: registro, git e `target` sobrevivem ao rebuild; só o crate alterado
-# recompila. O binário final é copiado do próprio mount no estágio de runtime.
+# Cache do BuildKit só para download: `registry` e `git` sobrevivem ao rebuild; o
+# `target` fica na camada, porque escrever o build nele custou +61 s na medição de
+# 2026-12-09. O binário é copiado dentro do RUN antes do estágio de runtime.
 RUN --mount=type=cache,target=/usr/local/cargo/registry \
     --mount=type=cache,target=/usr/local/cargo/git \
-    --mount=type=cache,target=/src/target \
     cargo build --release --locked -p wyd-admin \
  && cp /src/target/release/wyd-admin /usr/local/bin/wyd-admin
 

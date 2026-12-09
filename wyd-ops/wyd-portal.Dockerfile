@@ -15,8 +15,9 @@ FROM node:26-alpine@sha256:6bd9ab43c0ec0190ca7b2d193906cb8b7edf6e7f4afa43ddeccd6
 WORKDIR /app
 COPY --from=deps /app/node_modules ./node_modules
 COPY wyd-portal/ ./
-# Cache da compilação do Next: `.next/cache` acelera o rebuild quando só página muda.
-RUN --mount=type=cache,target=/app/.next/cache npm run build
+# Sem mount em `.next/cache`: o build escreve muitos arquivos e o mount custou +16 s
+# na medição de 2026-12-09; o cache do npm acima já evita o download.
+RUN npm run build
 
 FROM node:26-alpine@sha256:6bd9ab43c0ec0190ca7b2d193906cb8b7edf6e7f4afa43ddeccd6452710bffb5 AS runtime
 WORKDIR /app
