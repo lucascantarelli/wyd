@@ -14,7 +14,7 @@
 |---|---|---|---|
 | `ci.yml` | todo push/PR + agenda semanal (segunda, 06:00 UTC) | `fmt` (matriz 10 crates), `clippy+unit` (mesma matriz, signer em Ubuntu e Windows), `cobertura` (matriz: `wyd-db` informativa; `wyd-launcher`, `wyd-net`, `wyd-sim`, `wyd-core`, `wyd-bots` e `wyd-server` com piso de 85% de linha), `cli` (CLI de captura em Ubuntu: fmt, clippy e teste `--locked`), `scripts` (`node --test wyd-ops/tests/node/*.test.mjs`, `ruff check`/`ruff format --check` no CLI, `shellcheck` nos scripts de `wyd-ops/scripts/ci/` e `gate prova` — a prova do domínio `testes`), `gate-code`, `pg` (matriz `schema`, `reversibility`, `runner` com `postgres:17` por digest), `gate-db`, `verificar` (`gate-docs`), `analise` (audit/deny em cada crate), `portal / F1–F11` (`npm ci`, typecheck, build Next.js, `db-prepare.sh e2e`, série aplicada como `wyd_migrator`, conferência dos grants de `wyd_portal` e dois E2E em PostgreSQL 17 (`planejamento.mjs` e `make e2e-fronteira`)), `dependency-review` (PR), `workflow-lint` (actionlint), `gate-security`, `imagem-docs`, `imagem` (matriz `wyd-server`, `wyd-admin`, `wyd-portal`), `notificar resultado` | `gate-code`, `gate-db`, `gate-docs`, `gate-security`; o `portal` é job de teste, não gate de merge |
 | `pages.yml` | push em `develop` + dispatch | `publicar`: `docs-check`, artefato do Pages e `deploy-pages` no ambiente `github-pages` | não (publicação, não gate) |
-| `code-stable.yml` | schedule diário + dispatch | testes de `wyd-db` e `wyd-launcher` com Rust `stable`; sinal não bloqueante | não |
+| `code-stable.yml` | schedule diário + dispatch | testes de `wyd-db` e `wyd-launcher` com Rust `stable`, mais `repro / launcher` (duas builds em Windows e comparação do SHA-256); sinal não bloqueante | não |
 | `issue-status.yml` | issue aberta/rotulada/fechada/reaberta; PR aberto/ready/reaberto/sincronizado/editado/fechado; dispatch com `issue` ou `pr` | `sincronizar`: label `estado/*` + espelho no Project (exceção de `pull_request_target` escopada, ADR-OPS-0009/0012); `metadados`: `area/*` por caminho, `size/*` pelo diff e milestone herdado da issue fechada | não (automação, não gate) |
 | `release.yml` | tag `v*` + dispatch | assina e publica manifesto; fecha o marco da versão | não |
 | `images.yml` | schedule semanal (quarta) + dispatch | `frescor`: compara o digest pinado de cada base com o digest atual da tag via `check-image-freshness.sh`; `notificar resultado` | não (sinal agendado, não check de PR) |
@@ -834,6 +834,16 @@ Windows (53 s) e `cobertura` (41 s), não da estrutura. Em 2026-11-28 o pipeline
   Isso não contraria a decisão acima porque o aviso não é check obrigatório: os quatro `gate-*`
   continuam planos no `ci.yml`. O secret entra por nome nas quatro chamadas, não por `secrets:
   inherit`, e o `if: always()` fica no chamador, para o aviso sair em sucesso e em falha.
+- **Launcher em dois jobs Windows; a prova de reprodutibilidade é do noturno.** Desde 2026-12-09 o
+  antigo `launcher / windows-latest` virou `launcher / teste` (testes do núcleo no Windows) e
+  `launcher / release` (build da janela, conferência do executável e da chave embutida, artefato).
+  Os dois rodam em paralelo e têm cache próprio: medido em 2026-12-09, o job único somava **11 min 16 s**
+  (setup 67 s, teste 29 s, release 4 min 42 s, “build reproduzível” 4 min 44 s, publicação 1 s) e a
+  parede passa a ser a do job maior. O passo “Verificar build reproduzível” saiu do PR: ele custava uma
+  segunda build inteira e provava pouco — `cargo clean -p wyd-launcher-ui` sem `--release` limpa só
+  `target/debug`, e a segunda build terminava em **0,41 s** sem recompilar nada, com os dois hashes
+  sempre iguais no run `48319009659`. A prova agora é `repro / launcher` no `code-stable.yml`, com
+  `cargo clean -p --release` e uma trava que reprova o script quando o executável não é removido.
 - **A cobertura é reusable; o gate não.** Desde 2026-12-09 os três jobs de cobertura viraram
   `.github/workflows/_cobertura.yml` (`workflow_call`, P4), chamado por um job `coverage` do `ci.yml`.
   Dentro dele há dois jobs com matriz: `crates` (seis crates sem banco) e `banco` (`wyd-db` e

@@ -279,11 +279,37 @@ jobs:
           if-no-files-found: warn
 
   # O launcher é o único produto Windows-only do repositório: a janela Tauri
-  # (WebView2 + MSVC) só compila aqui. O job roda os testes do núcleo na mesma
-  # plataforma do produto e termina publicando o executável que o jogador usa — é o
-  # fim do CI do launcher, e o artefato é o que entra no cliente.
-  launcher:
-    name: launcher / windows-latest
+  # (WebView2 + MSVC) só compila aqui. Dois jobs, e não um: teste e release têm caches
+  # próprios e rodam em paralelo, então a parede é a do job maior (~5 min) e não a soma
+  # (~11 min, medido em 2026-12-09). Mudar teste não invalida mais o cache da release, e
+  # vice-versa.
+  launcher_teste:
+    name: launcher / teste
+    needs: verify
+    if: needs.verify.result == 'success'
+    runs-on: windows-latest
+    timeout-minutes: 15
+    # Os testes do núcleo também leem a chave pública em alguns caminhos; o valor é o
+    # mesmo do job de release e vem de *variable*, nunca de secret.
+    env:
+      WYD_MANIFEST_PUBLIC_KEY: ${{ vars.WYD_MANIFEST_PUBLIC_KEY }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: ./.github/actions/setup-rust
+
+      # O núcleo portátil já roda em Linux no `clippy+unit`; aqui ele roda no alvo do
+      # produto, onde `jogo::abrir` e o sistema de arquivos reais são exercitados.
+      - name: Testes do núcleo no Windows
+        run: cargo test -p wyd-launcher --locked
+
+  # A janela Tauri (WebView2 + MSVC) só compila no Windows, e é o único job que publica o
+  # executável do jogador. A prova de build reproduzível saiu daqui: ela mora no noturno
+  # `code-stable.yml`, porque custa uma segunda build inteira e não muda com o código do PR
+  # (ver `devops/index.md` §12.1).
+  launcher_release:
+    name: launcher / release
     needs: verify
     if: needs.verify.result == 'success'
     runs-on: windows-latest
@@ -302,11 +328,8 @@ jobs:
           persist-credentials: false
       - uses: ./.github/actions/setup-rust
 
-      # O núcleo portátil já roda em Linux no `clippy+unit`; aqui ele roda no alvo do
-      # produto, onde `jogo::abrir` e o sistema de arquivos reais são exercitados.
-      - name: Testes do núcleo no Windows
-        run: cargo test -p wyd-launcher --locked
-
+      # As flags determinísticas vêm de `.cargo/config.toml`; nenhum passo exporta
+      # `RUSTFLAGS`, senão o cargo recompila o grafo inteiro por causa da impressão digital.
       - name: Construir a janela (release)
         run: cargo build -p wyd-launcher-ui --release --locked
 
@@ -370,10 +393,6 @@ jobs:
           echo "chave(s) embutida(s) no binário:$confiadas"
           echo "WYD_MANIFEST_PUBLIC_KEY embutida no exe:$confiadas." >> "$GITHUB_STEP_SUMMARY"
 
-      - name: Verificar build reproduzível
-        shell: bash
-        run: bash wyd-ops/scripts/reproducible/build-launcher-twice.sh
-
       - name: Publicar o executável
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
@@ -385,7 +404,7 @@ jobs:
   gate-code:
     name: gate-code
     if: always()
-    needs: [fmt, verify, cli, scripts, coverage, bots_carga, launcher]
+    needs: [fmt, verify, cli, scripts, coverage, bots_carga, launcher_teste, launcher_release]
     runs-on: ubuntu-latest
     timeout-minutes: 5
     steps:
@@ -394,7 +413,7 @@ jobs:
           persist-credentials: false
       - uses: ./.github/actions/gate-agregado
         with:
-          jobs: fmt=${{ needs.fmt.result }} verify=${{ needs.verify.result }} cli=${{ needs.cli.result }} scripts=${{ needs.scripts.result }} coverage=${{ needs.coverage.result }} bots-carga=${{ needs.bots_carga.result }} launcher=${{ needs.launcher.result }}
+          jobs: fmt=${{ needs.fmt.result }} verify=${{ needs.verify.result }} cli=${{ needs.cli.result }} scripts=${{ needs.scripts.result }} coverage=${{ needs.coverage.result }} bots-carga=${{ needs.bots_carga.result }} launcher-teste=${{ needs.launcher_teste.result }} launcher-release=${{ needs.launcher_release.result }}
 
   pg:
     name: pg / ${{ matrix.mode }}
