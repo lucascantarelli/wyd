@@ -776,10 +776,62 @@ jobs:
       - name: Drill de backup/restore
         run: bash wyd-ops/scripts/dr/drill-backup-restore.sh
 
+  # A receita de dev junta o que os outros jobs provam em pedaços: banco do Compose (perfil
+  # `db`), bootstrap one-shot não-root e o grant de `0001` que o job `portal` confere. Aqui ela
+  # roda inteira, como `make env` + `docker compose --profile db up -d --wait db` documentam, para
+  # a quebra aparecer antes de alguém subir a máquina local.
+  compose-db:
+    name: pg / compose-db
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    env:
+      POSTGRES_USER: wyd_admin
+      POSTGRES_PASSWORD: test
+      POSTGRES_DB: wyd
+      COMPOSE_PROJECT_NAME: wyd-ci
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: .env do Compose
+        run: |
+          printf 'POSTGRES_USER=%s\nPOSTGRES_PASSWORD=%s\nPOSTGRES_DB=%s\n' \
+            "$POSTGRES_USER" "$POSTGRES_PASSWORD" "$POSTGRES_DB" > .env
+      - name: Construir o db-init
+        run: docker compose --profile db build db-init
+      - name: Subir o banco
+        run: docker compose --profile db up -d --wait db
+      - name: Bootstrap como uid 10001
+        run: |
+          docker compose --profile db run --rm --no-deps --entrypoint /bin/sh db-init \
+            -c 'test "$(id -u)" = 10001 && echo "db-init roda como uid 10001"'
+          docker compose --profile db run --rm --no-deps db-init
+      # Mesma prova do job `portal`, com o banco que o Compose subiu: `0001` roda como
+      # `wyd_migrator` e dá ao `wyd_portal` escrita em `portal` e nada em `game`.
+      - name: Grants do wyd_portal
+        run: |
+          docker compose exec -T db psql -v ON_ERROR_STOP=1 -X -q -U "$POSTGRES_USER" -d "$POSTGRES_DB" <<'SQL'
+          DO $$
+          BEGIN
+            IF NOT has_schema_privilege('wyd_portal', 'portal', 'USAGE')
+               OR NOT has_table_privilege('wyd_portal', 'portal.person', 'INSERT') THEN
+              RAISE EXCEPTION 'wyd_portal deveria escrever em portal (USAGE no schema e INSERT em portal.person)';
+            END IF;
+            IF has_schema_privilege('wyd_portal', 'game', 'USAGE')
+               OR has_table_privilege('wyd_portal', 'game.account', 'INSERT') THEN
+              RAISE EXCEPTION 'wyd_portal não deveria alcançar game (sem USAGE no schema nem INSERT em game.account)';
+            END IF;
+          END
+          $$;
+          SQL
+      - name: Derrubar
+        if: always()
+        run: docker compose --profile db down -v
+
   gate-db:
     name: gate-db
     if: always()
-    needs: [pg]
+    needs: [pg, compose-db]
     runs-on: ubuntu-latest
     timeout-minutes: 5
     steps:
@@ -788,7 +840,7 @@ jobs:
           persist-credentials: false
       - uses: ./.github/actions/gate-agregado
         with:
-          jobs: pg=${{ needs.pg.result }}
+          jobs: pg=${{ needs.pg.result }} compose-db=${{ needs.compose-db.result }}
 
   verificar:
     name: gate-docs
