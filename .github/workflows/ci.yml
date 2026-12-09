@@ -808,23 +808,13 @@ jobs:
             -c 'test "$(id -u)" = 10001 && echo "db-init roda como uid 10001"'
           docker compose --profile db run --rm --no-deps db-init
       # Mesma prova do job `portal`, com o banco que o Compose subiu: `0001` roda como
-      # `wyd_migrator` e dá ao `wyd_portal` escrita em `portal` e nada em `game`.
-      - name: Grants do wyd_portal
-        run: |
-          docker compose exec -T db psql -v ON_ERROR_STOP=1 -X -q -U "$POSTGRES_USER" -d "$POSTGRES_DB" <<'SQL'
-          DO $$
-          BEGIN
-            IF NOT has_schema_privilege('wyd_portal', 'portal', 'USAGE')
-               OR NOT has_table_privilege('wyd_portal', 'portal.person', 'INSERT') THEN
-              RAISE EXCEPTION 'wyd_portal deveria escrever em portal (USAGE no schema e INSERT em portal.person)';
-            END IF;
-            IF has_schema_privilege('wyd_portal', 'game', 'USAGE')
-               OR has_table_privilege('wyd_portal', 'game.account', 'INSERT') THEN
-              RAISE EXCEPTION 'wyd_portal não deveria alcançar game (sem USAGE no schema nem INSERT em game.account)';
-            END IF;
-          END
-          $$;
-          SQL
+      # `wyd_migrator` e dá ao `wyd_portal` escrita em `portal` e nada em `game`. O SQL é o
+      # da action; aqui ele roda dentro do container `db`.
+      - uses: ./.github/actions/grants-portal
+        with:
+          usuario: ${{ env.POSTGRES_USER }}
+          banco: ${{ env.POSTGRES_DB }}
+          servico: db
       - name: Derrubar
         if: always()
         run: docker compose --profile db down -v
@@ -911,13 +901,9 @@ jobs:
           persist-credentials: false
       - name: Node do runner
         run: node --version
-      - name: Instalar psql
-        working-directory: .
-        run: |
-          if ! command -v psql >/dev/null 2>&1; then
-            sudo apt-get update
-            sudo apt-get install --yes --no-install-recommends postgresql-client
-          fi
+      # O `psql` e o contrato de grants vêm de action composta: a mesma instalação que o job
+      # `pg` usa e o mesmo SQL que o `compose-db` confere (P2 e P3 da auditoria do CI).
+      - uses: ./.github/actions/psql-pronto
       - name: Instalar dependências
         run: npm ci
       - name: Typecheck
@@ -950,29 +936,11 @@ jobs:
       # Prova direta do contrato de `0001`: o portal escreve em `portal` e não tem `USAGE` em
       # `game`. Se a série voltar a rodar como superusuário, a falha aparece aqui, nomeando
       # papel, schema e tabela — e não como 42501 no meio do E2E.
-      - name: Conferir grants do wyd_portal (INSERT em portal, sem USAGE em game)
-        working-directory: .
+      - uses: ./.github/actions/grants-portal
         env:
           PGHOST: 127.0.0.1
           PGPORT: "5432"
-          PGUSER: postgres
           PGPASSWORD: test
-          PGDATABASE: wyd
-        run: |
-          psql -v ON_ERROR_STOP=1 -X -q <<'SQL'
-          DO $$
-          BEGIN
-            IF NOT has_schema_privilege('wyd_portal', 'portal', 'USAGE')
-               OR NOT has_table_privilege('wyd_portal', 'portal.person', 'INSERT') THEN
-              RAISE EXCEPTION 'wyd_portal deveria escrever em portal (USAGE no schema e INSERT em portal.person)';
-            END IF;
-            IF has_schema_privilege('wyd_portal', 'game', 'USAGE')
-               OR has_table_privilege('wyd_portal', 'game.account', 'INSERT') THEN
-              RAISE EXCEPTION 'wyd_portal não deveria alcançar game (sem USAGE no schema nem INSERT em game.account)';
-            END IF;
-          END
-          $$;
-          SQL
       - name: E2E das fatias F1–F11
         run: npm run test:e2e:planejamento
       - name: Toolchain Rust (para o wyd-admin do E2E)

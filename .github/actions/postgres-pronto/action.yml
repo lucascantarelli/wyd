@@ -14,15 +14,8 @@ inputs:
 runs:
   using: composite
   steps:
-    # O runner do Ubuntu nem sempre traz o cliente; `db-prepare.sh` e
-    # `apply-series.sh` falam psql.
-    - name: Garantir o psql no runner
-      shell: bash
-      run: |
-        if ! command -v psql >/dev/null 2>&1; then
-          sudo apt-get update
-          sudo apt-get install --yes --no-install-recommends postgresql-client
-        fi
+    # O cliente vem da action `psql-pronto`: `db-prepare.sh` e `apply-series.sh` falam psql.
+    - uses: ./.github/actions/psql-pronto
 
     # A criação sempre conecta como `postgres`; o papel de teste só existe depois.
     - name: Criar papéis

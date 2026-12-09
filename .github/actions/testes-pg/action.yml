@@ -40,13 +40,8 @@ inputs:
 runs:
   using: composite
   steps:
-    - name: Garantir o psql no runner
-      shell: bash
-      run: |
-        if ! command -v psql >/dev/null 2>&1; then
-          sudo apt-get update
-          sudo apt-get install --yes --no-install-recommends postgresql-client
-        fi
+    # O cliente vem da action `psql-pronto`, como em `postgres-pronto`.
+    - uses: ./.github/actions/psql-pronto
 
     # A criação sempre conecta como `postgres`; o papel de teste só é usado
     # depois que existe.

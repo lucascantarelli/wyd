@@ -1,0 +1,16 @@
+name: psql-pronto
+description: Garante o cliente `psql` no runner do Ubuntu, que nem sempre o traz. Um lugar só para as três chamadas que falam `psql`.
+
+runs:
+  using: composite
+  steps:
+    # O runner do Ubuntu nem sempre traz o cliente; `db-prepare.sh`, `apply-series.sh`,
+    # a série de migrations e os grants falam `psql`. `postgres-pronto`, `testes-pg` e o
+    # job `portal` chamam esta action em vez de repetir o `apt-get` (P3 da auditoria).
+    - name: Garantir o psql no runner
+      shell: bash
+      run: |
+        if ! command -v psql >/dev/null 2>&1; then
+          sudo apt-get update
+          sudo apt-get install --yes --no-install-recommends postgresql-client
+        fi
