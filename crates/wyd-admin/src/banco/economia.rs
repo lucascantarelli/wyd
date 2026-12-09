@@ -299,10 +299,29 @@ async fn persistir_imposto(
     })
 }
 
+/// Alteração de preço: trava o par, grava o novo preço e audita.
 async fn persistir_preco(
     tx: &mut Transaction<'_, Postgres>,
     pedido: &PedidoPreco,
 ) -> Result<RespostaPreco, ErroEconomia> {
+    let antes = travar_preco(tx, pedido).await?;
+    let (buy_price, sell_price, updated_at) = gravar_preco(tx, pedido).await?;
+    let audit_id = auditar_preco(tx, pedido, antes, (buy_price, sell_price)).await?;
+    Ok(RespostaPreco {
+        item_index: pedido.item_index,
+        npc_id: pedido.npc_id,
+        buy_price,
+        sell_price,
+        updated_at,
+        audit_id,
+    })
+}
+
+/// Trava o par `(item_index, npc_id)` e confere os dois `expected_*`.
+async fn travar_preco(
+    tx: &mut Transaction<'_, Postgres>,
+    pedido: &PedidoPreco,
+) -> Result<(i64, i64), ErroEconomia> {
     let antes: Option<(i64, i64)> = sqlx::query_as(
         r#"
         SELECT buy_price, sell_price
@@ -323,8 +342,15 @@ async fn persistir_preco(
     {
         return Err(ErroEconomia::EstadoDivergente);
     }
+    Ok((buy_antes, sell_antes))
+}
 
-    let (buy_price, sell_price, updated_at): (i64, i64, String) = sqlx::query_as(
+/// Grava o novo preço e devolve o valor publicado com o `updated_at` em texto.
+async fn gravar_preco(
+    tx: &mut Transaction<'_, Postgres>,
+    pedido: &PedidoPreco,
+) -> Result<(i64, i64, String), ErroEconomia> {
+    sqlx::query_as(
         r#"
         UPDATE game.item_price
            SET buy_price = $3, sell_price = $4
@@ -341,8 +367,18 @@ async fn persistir_preco(
     .fetch_optional(&mut **tx)
     .await
     .map_err(|erro| erro_sql_economia(&erro))?
-    .ok_or(ErroEconomia::ItemNaoEncontrado)?;
+    .ok_or(ErroEconomia::ItemNaoEncontrado)
+}
 
+/// Linha de auditoria do preço, com o antes/depois e o `trace_id`.
+async fn auditar_preco(
+    tx: &mut Transaction<'_, Postgres>,
+    pedido: &PedidoPreco,
+    antes: (i64, i64),
+    depois: (i64, i64),
+) -> Result<i64, ErroEconomia> {
+    let (buy_antes, sell_antes) = antes;
+    let (buy_price, sell_price) = depois;
     let detalhe = serde_json::json!({
         "before": {
             "buy_price": buy_antes,
@@ -355,7 +391,7 @@ async fn persistir_preco(
         "trace_id": pedido.trace_id,
     })
     .to_string();
-    let audit_id: i64 = sqlx::query_scalar(
+    sqlx::query_scalar::<_, i64>(
         r#"
         INSERT INTO ops.audit_log (actor_kind, actor_id, action, target, detail)
         VALUES ('person', $1, $2, $3, $4)
@@ -368,16 +404,7 @@ async fn persistir_preco(
     .bind(detalhe)
     .fetch_one(&mut **tx)
     .await
-    .map_err(|erro| erro_sql_economia(&erro))?;
-
-    Ok(RespostaPreco {
-        item_index: pedido.item_index,
-        npc_id: pedido.npc_id,
-        buy_price,
-        sell_price,
-        updated_at,
-        audit_id,
-    })
+    .map_err(|erro| erro_sql_economia(&erro))
 }
 
 fn erro_sql_economia(erro: &sqlx::Error) -> ErroEconomia {
