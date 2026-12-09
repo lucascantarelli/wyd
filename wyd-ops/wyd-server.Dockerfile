@@ -17,6 +17,9 @@ WORKDIR /src
 #   2. código real.
 # A camada 1 compila o grafo externo uma vez; um commit novo só recompila os crates do
 # workspace. Sem ela, `COPY . .` invalidava a compilação inteira a cada commit.
+#
+# Medição de 2026-12-09 (job `wyd-server`): 142 s antes; 92 s no primeiro run com a camada
+# nova, 105 s num commit sem mudança de fonte e 104 s num commit que mexe em `wyd-core`.
 COPY Cargo.toml Cargo.lock rust-toolchain.toml ./
 # As flags de `.cargo/config.toml` entram na impressão digital do rustc: sem o arquivo
 # aqui, a camada 2 recompilaria tudo com outras flags.
