@@ -36,6 +36,15 @@ services:
     ports:
       - "127.0.0.1:${WYD_LOKI_PORT:-3100}:3100"
     restart: "no"
+    # A imagem do Loki 3.x é distroless: não tem shell nem cliente HTTP, então a sonda não
+    # pode ser `wget`/`curl`. A prova possível é o próprio binário lendo a configuração
+    # montada (exit 0). Não prova a porta; a coleta ponta a ponta é provada pelo painel.
+    healthcheck:
+      test: ["CMD", "/usr/bin/loki", "-config.file=/etc/loki/loki.yml", "-verify-config"]
+      interval: 10s
+      timeout: 5s
+      retries: 3
+      start_period: 10s
     networks:
       - wyd
 
@@ -57,6 +66,18 @@ services:
     depends_on:
       - loki
     restart: "no"
+    # A imagem tem `bash` e não tem `wget`/`curl`: a sonda abre a porta do servidor HTTP
+    # (`--server.http.listen-addr=0.0.0.0:12345`) e exige `200` em `/-/ready`.
+    healthcheck:
+      test:
+        - CMD
+        - bash
+        - -c
+        - exec 3<>/dev/tcp/127.0.0.1/12345 && printf 'GET /-/ready HTTP/1.0\r\n\r\n' >&3 && head -n 1 <&3 | grep -q ' 200 '
+      interval: 10s
+      timeout: 5s
+      retries: 3
+      start_period: 15s
     networks:
       - wyd
 
@@ -82,6 +103,12 @@ services:
       - prometheus
       - loki
     restart: "no"
+    healthcheck:
+      test: ["CMD", "/usr/bin/wget", "--spider", "-q", "http://127.0.0.1:3000/api/health"]
+      interval: 10s
+      timeout: 5s
+      retries: 3
+      start_period: 20s
     networks:
       - wyd
 

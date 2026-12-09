@@ -330,13 +330,17 @@ jobs:
 
       # As flags determinísticas vêm de `.cargo/config.toml`; nenhum passo exporta
       # `RUSTFLAGS`, senão o cargo recompila o grafo inteiro por causa da impressão digital.
-      - name: Construir a janela (release)
-        run: cargo build -p wyd-launcher-ui --release --locked
+      #
+      # Perfil `ci` (`Cargo.toml`): sem LTO e com 16 unidades de codegen. Este job prova que a
+      # janela compila e publica o executável, não que o binário de produto é o final; o
+      # artefato de produto sai do `release.yml`, que usa `[profile.release]`.
+      - name: Construir a janela (perfil ci)
+        run: cargo build -p wyd-launcher-ui --profile ci --locked
 
       - name: Conferir o executável gerado
         shell: pwsh
         run: |
-          $exe = "target/release/WYDLauncher.exe"
+          $exe = "target/ci/WYDLauncher.exe"
           if (!(Test-Path $exe)) { Write-Error "WYDLauncher.exe não foi gerado"; exit 1 }
           $tamanho = (Get-Item $exe).Length
           if ($tamanho -lt 100000) { Write-Error "executável suspeito: $tamanho bytes"; exit 1 }
@@ -352,7 +356,7 @@ jobs:
       - name: Conferir a chave pública embutida
         shell: bash
         run: |
-          exe="target/release/WYDLauncher.exe"
+          exe="target/ci/WYDLauncher.exe"
           chave="${WYD_MANIFEST_PUBLIC_KEY:-}"
           if [ -z "$chave" ]; then
             echo "sem WYD_MANIFEST_PUBLIC_KEY: o executável não confere assinatura de manifesto"
@@ -397,7 +401,7 @@ jobs:
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: wyd-launcher-windows
-          path: target/release/WYDLauncher.exe
+          path: target/ci/WYDLauncher.exe
           retention-days: 7
           if-no-files-found: error
 

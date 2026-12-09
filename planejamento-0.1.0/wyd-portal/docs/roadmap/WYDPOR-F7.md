@@ -5,6 +5,7 @@
 > Dono: equipe do `wyd-portal`
 > Base: `docs/roadmap/roadmap.md` fatia F7; `docs/specs/requisitos.md` (`RF-POR-019` a `RF-POR-022`, `RNF-POR-008`); `docs/arquitetura/componentes.md`
 > Revisado em: 2026-11-25
+> DoD remedido em: 2026-12-09
 
 **Estado:** aceito (2026-12-02)
 
@@ -27,14 +28,16 @@ cumprir `RF-POR-019` a `RF-POR-022`, `RNF-POR-008` sem antecipar a fatia seguint
 
 ## DoD
 
-- [ ] rota responde sem sessão.
-- [ ] personagem apagado devolve `404`.
-- [ ] resposta sem `account_id`, e-mail, IP ou ouro.
-- [ ] slot vazio e item não catalogado não quebram a página.
-- [ ] a ficha exibe habilidades especiais pelo símbolo e, quando houver origem provada, dano e alcance.
-- [ ] durabilidade não aparece como número.
-- [ ] `stat_source` declara o que não foi medido e nenhum número é inventado.
-- [ ] nenhuma escrita do portal em `game`.
+Cada caixa marcada nomeia a prova; caixa sem prova continua aberta (`V`, 2026-12-09).
+
+- [x] rota responde sem sessão. — `wyd-portal/tests/e2e/planejamento.mjs` F7: `GET /personagem/{id}` sem cookie devolve `200`.
+- [x] personagem apagado devolve `404`. — mesmo bloco: `deletedChar` (`deleted_at` preenchido) devolve `404`.
+- [x] resposta sem `account_id`, e-mail, IP ou ouro. — `wyd-portal/src/bff/dominio/armaria.ts` lê só as views do perfil; o E2E reprova quando o e-mail da conta ou `coin` aparecem na resposta.
+- [x] slot vazio e item não catalogado não quebram a página. — E2E F7: a resposta traz `vazio` e `não catalogado`.
+- [ ] a ficha exibe habilidades especiais pelo símbolo e, quando houver origem provada, dano e alcance. — **falta**: a ficha lista nome, categoria e maestria; símbolo, dano e alcance não existem no código.
+- [x] durabilidade não aparece como número. — E2E F7 reprova `/durabilidade/i` no perfil; F3 já reprovava a ficha do item em `/wydpedia/item/[id]`.
+- [x] `stat_source` declara o que não foi medido e nenhum número é inventado. — `/wydpedia/item/[id]` publica `stat_source` e o aviso de que dano, alcance e durabilidade não são medidos; o E2E F3 confere `effect_names`.
+- [x] nenhuma escrita do portal em `game`. — `crates/wyd-db/migrations/0001_bootstrap.sql` dá só `SELECT` de `game` a `wyd_portal`; o E2E F7 confere `has_schema_privilege('wyd_portal','game','USAGE') = false` e repete as consultas públicas de home e ranking sob `SET ROLE wyd_portal`.
 
 ## Fora de escopo
 

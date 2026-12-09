@@ -145,8 +145,14 @@ services:
       WYD_SERVER_CHANNEL: "1"
       WYD_SERVER_HEALTH_BIND: 0.0.0.0:7101
       WYD_SERVER_METRICS_BIND: 0.0.0.0:9898
+      # O login CPSock autentica contra um arquivo `login:hash-argon2id`. O arquivo é
+      # gitignored e quem o cria é `make contas-dev` (chamado pelo `stack-up`). Monta o
+      # diretório, não o arquivo: um bind de arquivo inexistente vira diretório no host.
+      WYD_SERVER_ACCOUNTS: /etc/wyd/contas.dev
       # O endpoint ainda é uma reserva do plano; o token local fica no `.env`.
       WYD_SERVER_CONTROL_TOKEN: ${WYD_SERVER_CONTROL_TOKEN:-dev-control-token}
+    volumes:
+      - ./crates/wyd-server:/etc/wyd:ro
     ports:
       # IP do canal 1 persistido em `game.server_channel` (`127.0.0.2`).
       - "127.0.0.2:${WYD_SERVER_CANAL1_PORT:-7101}:7101"
@@ -166,7 +172,11 @@ services:
       WYD_SERVER_CHANNEL: "2"
       WYD_SERVER_HEALTH_BIND: 0.0.0.0:7102
       WYD_SERVER_METRICS_BIND: 0.0.0.0:9899
+      # Mesmo arquivo de contas do canal 1: uma fonte só no host, montada somente leitura.
+      WYD_SERVER_ACCOUNTS: /etc/wyd/contas.dev
       WYD_SERVER_CONTROL_TOKEN: ${WYD_SERVER_CONTROL_TOKEN:-dev-control-token}
+    volumes:
+      - ./crates/wyd-server:/etc/wyd:ro
     ports:
       # IP do canal 2 persistido em `game.server_channel` (`127.0.0.3`).
       - "127.0.0.3:${WYD_SERVER_CANAL2_PORT:-7102}:7102"

@@ -139,42 +139,70 @@ export type LoginResult =
   | { ok: true; person: AuthenticatedPerson }
   | { ok: false; reason: "invalid" | "pending" | "blocked" | "locked" };
 
-export async function authenticate(
-  email: string,
-  password: string,
-  ip: string | null,
-): Promise<LoginResult> {
+/** Pessoa pelo e-mail normalizado; `undefined` quando o identificador não existe. */
+async function findPersonByEmail(email: string): Promise<PersonRow | undefined> {
   const found = await db().query<PersonRow>(
     `SELECT id, email, password_hash, role, status, failed_login_count, locked_until
        FROM portal.person
       WHERE email_fold = lower(btrim($1))`,
     [email],
   );
-  const person = found.rows[0];
+  return found.rows[0];
+}
 
+/** Bloqueio vigente: `locked_until` no futuro, medido no relógio do portal. */
+function stillLocked(person: PersonRow): boolean {
+  return person.locked_until !== null && person.locked_until.getTime() > Date.now();
+}
+
+/** Soma a falha e aplica o bloqueio no limite; a auditoria da recusa vem depois. */
+async function registerBadSecret(person: PersonRow): Promise<void> {
+  await db().query(
+    `UPDATE portal.person
+        SET failed_login_count = failed_login_count + 1,
+            locked_until = CASE
+              WHEN failed_login_count + 1 >= $2 THEN now() + make_interval(mins => $3)
+              ELSE locked_until
+            END
+      WHERE id = $1`,
+    [person.id, MAX_FAILED_LOGINS, LOCK_MINUTES],
+  );
+}
+
+/** Marca o login aceito: último acesso agora, falhas e bloqueio zerados. */
+async function markLoginAccepted(person: PersonRow): Promise<void> {
+  await db().query(
+    `UPDATE portal.person
+        SET last_login_at = now(), failed_login_count = 0, locked_until = NULL
+      WHERE id = $1`,
+    [person.id],
+  );
+}
+
+/** Sessão mínima publicada ao cliente: sem hash, contador de falha nem bloqueio. */
+function authenticatedPerson(person: PersonRow): AuthenticatedPerson {
+  return { id: person.id, email: person.email, role: person.role, displayName: person.email };
+}
+
+export async function authenticate(
+  email: string,
+  password: string,
+  ip: string | null,
+): Promise<LoginResult> {
+  const person = await findPersonByEmail(email);
   if (!person) {
     await burnPasswordCheck(password);
     await recordLoginAttempt(email, ip, "unknown_identifier");
     return { ok: false, reason: "invalid" };
   }
 
-  if (person.locked_until && person.locked_until.getTime() > Date.now()) {
+  if (stillLocked(person)) {
     await recordLoginAttempt(email, ip, "locked");
     return { ok: false, reason: "locked" };
   }
 
-  const valid = await verifyPassword(person.password_hash, password);
-  if (!valid) {
-    await db().query(
-      `UPDATE portal.person
-          SET failed_login_count = failed_login_count + 1,
-              locked_until = CASE
-                WHEN failed_login_count + 1 >= $2 THEN now() + make_interval(mins => $3)
-                ELSE locked_until
-              END
-        WHERE id = $1`,
-      [person.id, MAX_FAILED_LOGINS, LOCK_MINUTES],
-    );
+  if (!(await verifyPassword(person.password_hash, password))) {
+    await registerBadSecret(person);
     await recordLoginAttempt(email, ip, "bad_secret");
     return { ok: false, reason: "invalid" };
   }
@@ -184,23 +212,9 @@ export async function authenticate(
     return { ok: false, reason: person.status === "pending" ? "pending" : "blocked" };
   }
 
-  await db().query(
-    `UPDATE portal.person
-        SET last_login_at = now(), failed_login_count = 0, locked_until = NULL
-      WHERE id = $1`,
-    [person.id],
-  );
+  await markLoginAccepted(person);
   await recordLoginAttempt(email, ip, "ok");
-
-  return {
-    ok: true,
-    person: {
-      id: person.id,
-      email: person.email,
-      role: person.role,
-      displayName: person.email,
-    },
-  };
+  return { ok: true, person: authenticatedPerson(person) };
 }
 
 export async function requestPasswordReset(email: string): Promise<string | null> {
