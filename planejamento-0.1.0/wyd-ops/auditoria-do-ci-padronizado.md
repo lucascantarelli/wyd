@@ -18,6 +18,10 @@ Ela fica em `planejamento-0.1.0/wyd-ops/` e não em `docs/`, como a [auditoria d
 
 **O que esta página não faz:** não muda gate, não muda `paths`, não muda piso de cobertura, não muda permissão e não decide reaproveitamento. Cada proposta de §4 espera o dono.
 
+**Efeito colateral medido da abertura:** esta página mudou a linha `Páginas de planejamento` do dashboard do `wyd-ops` (`wyd-ops-0.1.0.md` §4) de **42** para **43** (`V`, 2026-12-09). A linha é medida por `find planejamento-0.1.0/wyd-ops -name '*.md'`: 43 na árvore com esta página e 42 no commit anterior (`8c689723`), conferido com `git ls-tree -r --name-only 8c689723^ planejamento-0.1.0/wyd-ops | grep -c '\.md$'`. Todo `.md` do sistema entra, inclusive os da raiz, que não são página de censo.
+
+**Por que a linha e o censo divergem:** são duas medidas de donos e recortes diferentes. A linha do dashboard conta **arquivo por caminho** — qualquer `.md` sob a pasta do sistema, com ou sem cabeçalho, inclusive auditoria e proposta da raiz. O censo por estado, impresso pelo `make gate-fast`, conta **página por árvore e por estado**: só as duas árvores de documentação (`wyd-docs/docs/` e `planejamento-0.1.0/<sistema>/docs/`), classificadas pelo cabeçalho (`aceito`, `proposto`, `rejeitado` ou sem linha). Esta página mora na raiz do sistema e tem `**Estado:**` de auditoria, fora das três classes de censo. Por isso a abertura somou 1 na linha do dashboard e 0 no censo: **43 na linha e 33 `.md` em `planejamento-0.1.0/wyd-ops/docs/`** (`find planejamento-0.1.0/wyd-ops/docs -name '*.md'`, 2026-12-09), sem nenhuma citação do censo mudar.
+
 ## 2. Medidas
 
 ### 2.1 Tamanho e jobs por workflow
@@ -90,7 +94,7 @@ Estado medido, sem desvio: os 33 jobs declaram `timeout-minutes`; o domínio `pi
 | `ci.yml` job `coverage` | 231–250 | 6: `wyd-launcher`, `wyd-net`, `wyd-sim`, `wyd-core`, `wyd-bots`, `wyd-server` |
 | `.github/workflows/code-stable.yml` | 30–37 | 2: `wyd-db`, `wyd-launcher` |
 
-A lista de 9 aparece duas vezes, com os mesmos nomes e ordem; a terceira lista é subconjunto declarado (cobertura de `wyd-db` e `wyd-admin` tem job próprio). São 26 linhas de enumeração que só mudam juntas.
+A lista de 9 aparece duas vezes, com os mesmos nomes e ordem; a terceira lista é subconjunto declarado (cobertura de `wyd-db` e `wyd-admin` tem job próprio). São **26 entradas** de enumeração que só mudam juntas — 9 em `fmt`, 9 em `verify`, 6 em `coverage` e 2 em `code-stable.yml`, contadas por `- crate:`, não por linha: cada entrada ocupa 2 ou 3 linhas, e a linha do intervalo (§2.4) não mede a entrada.
 
 ## 3. Desvios
 
@@ -123,7 +127,7 @@ Tipo é **reusable** (workflow com `workflow_call`, um job por chamada, isolamen
 | P3 | Instalação do cliente em composite, previsto `.github/actions/psql-pronto/action.yml` | composite | D4: 3 cópias viram 1; `postgres-pronto` e `testes-pg` passam a chamar o mesmo passo | baixo: 1 passo de `apt-get`; precisa `if: command -v psql` preservado | **fazer** |
 | P4 | Cobertura em reusable, previsto `.github/workflows/_cobertura.yml` | reusable | D5: três jobs (`coverage`, `coverage-db`, `coverage-admin`) com instalação e publicação iguais; 1 matriz e 1 publicação | médio: piso, `--ignore-filename-regex` e nome de artefato diferem por crate; matriz precisa de `include` | **fazer** (depois de P1) |
 | P5 | Banco em reusable, previsto `.github/workflows/_banco.yml` | reusable | D2: o serviço, o papel e a série passam a ter um dono para `pg` e `coverage-db` | médio-alto: serviço é por job, `coverage-db` usa dois bancos e o job `pg` tem matriz de 3 modos | **decisão sua** |
-| P6 | Lista de crates por `fromJSON` | — | D3: 26 linhas de enumeração viram um bloco só | o `include` já carrega `os` e `args` por crate; a economia é pequena e o YAML fica menos legível | **não fazer** |
+| P6 | Lista de crates por `fromJSON` | — | D3: 26 entradas de enumeração viram um bloco só | o `include` já carrega `os` e `args` por crate; a economia é pequena e o YAML fica menos legível | **não fazer** |
 | P7 | Filtro por caminho com grafo de dependências | — | D8: menos jobs por PR | contraria decisão registrada: `pipeline-ci-cd.md` §5 proíbe filtrar check obrigatório por caminho | **decisão sua** |
 | P8 | Imagem multi-arquitetura | composite | D9: `linux/amd64` + `linux/arm64` | QEMU dobra o tempo de build sem alvo ARM declarado | **decisão sua** |
 
