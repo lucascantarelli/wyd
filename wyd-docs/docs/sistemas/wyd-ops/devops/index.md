@@ -844,6 +844,9 @@ Windows (53 s) e `cobertura` (41 s), não da estrutura. Em 2026-11-28 o pipeline
   `target/debug`, e a segunda build terminava em **0,41 s** sem recompilar nada, com os dois hashes
   sempre iguais no run `48319009659`. A prova agora é `launcher / repro` no `code-stable.yml`, com
   `cargo clean -p --release` e uma trava que reprova o script quando o executável não é removido.
+  Medido depois, no run `48328381326`: `launcher / teste` **1 min 13 s** e `launcher / release`
+  **2 min 26 s** — os dois começam juntos, então a parede do launcher caiu de 11 min 16 s para 2 min 26 s
+  (−78%), e o cache do release passou a ser restaurado (`Cache restored successfully`).
 - **A cobertura é reusable; o gate não.** Desde 2026-12-09 os três jobs de cobertura viraram
   `.github/workflows/_cobertura.yml` (`workflow_call`, P4), chamado por um job `coverage` do `ci.yml`.
   Dentro dele há dois jobs com matriz: `crates` (seis crates sem banco) e `banco` (`wyd-db` e

@@ -288,6 +288,12 @@ reprodutibilidade saiu do PR e virou o job noturno `launcher / repro` (`code-sta
 `cargo clean -p --release` e reprova quando o executável não é removido. O perfil `release` continua com
 `lto = true` e `codegen-units = 1`: o link lento é escolha de produto, não desperdício.
 
+Depois, medido no run `48328381326` (2026-12-09): `launcher / teste` **1 min 13 s** e
+`launcher / release` **2 min 26 s**, com o cache do release restaurado (`Cache restored successfully`).
+Os dois começam no mesmo instante, então a parede do launcher caiu de 11 min 16 s para 2 min 26 s
+(**−78%**). O primeiro run depois da divisão ainda pagou a compilação fria (3 min 01 s + 5 min 09 s),
+porque a chave de cache nova não tinha artefatos de release.
+
 ## 6. Gate para sair do papel
 
 1. Formato do manifesto definido e versionado, com hash por arquivo — **cumprido em 2026-11-23**
