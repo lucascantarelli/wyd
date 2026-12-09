@@ -7,7 +7,9 @@ name: ci
 # `code / gate-code`, e o ruleset de `develop` exige os nomes exatos `gate-code`,
 # `gate-db`, `gate-docs` e `gate-security`. Só existe um job de aviso por run, e ele é o
 # último estágio: lê a lista inteira de jobs pela API e publica uma notificação só. Esse
-# aviso é a única chamada de reusable, porque não é check obrigatório (P1 da auditoria).
+# aviso é reusable porque não é check obrigatório (P1 da auditoria). A cobertura também
+# virou reusable, `_cobertura.yml` (P4), com matriz por crate: o `gate-code` agrega o job
+# chamador `coverage` e os checks `cobertura / <crate>` continuam com o mesmo nome.
 #
 # A agenda semanal roda o mesmo arquivo: o advisory envelhece sem commit, e o run
 # agendado reaproveita os mesmos gates em vez de duplicar jobs num segundo workflow.
@@ -211,253 +213,16 @@ jobs:
         shell: bash
         run: uv run --project wyd-ops --frozen wyd-ops gate prova --root .
 
-  # Cobertura dos crates cujo código roda sem banco. O `wyd-db` saiu desta matriz: o
-  # crate só é medido de verdade com os alvos de integração, e eles vivem no job
-  # `coverage-db`, com PostgreSQL. O `wyd-launcher` aplica o piso de 85% de linha que o
-  # plano dele promete (wyd-launcher/docs/planos/plano-de-testes.md §Cobertura). O
-  # `--fail-under-lines` vale só no passo de resumo; o LCOV é sempre gerado para o artefato.
+  # Cobertura em reusable (P4 da auditoria do CI): os três jobs antigos (`coverage`,
+  # `coverage-db` e `coverage-admin`) moram em `_cobertura.yml`, com matriz por crate e
+  # uma publicação de artefato por job. O nome do check continua `cobertura / <crate>`
+  # porque o chamador se chama `cobertura`. Este job é o único nome que o `gate-code`
+  # agrega: se qualquer entrada da matriz falhar, `needs.coverage.result` falha.
   coverage:
-    name: cobertura / ${{ matrix.crate }}
+    name: cobertura
     needs: verify
     if: needs.verify.result == 'success'
-    runs-on: ubuntu-latest
-    timeout-minutes: 25
-    strategy:
-      fail-fast: false
-      matrix:
-        include:
-          # O binário `wyd-manifest-sign` é ferramenta da operação de release e roda por
-          # processo nos testes de `tests/assinador.rs`; a cobertura de linha mede o núcleo
-          # que o produto usa, como nos jobs de `wyd-bots`/`wyd-server`.
-          - crate: wyd-launcher
-            args: --ignore-filename-regex 'src/bin/'
-            piso: --fail-under-lines 85
-          - crate: wyd-net
-            args: --all-targets
-            piso: --fail-under-lines 85
-          - crate: wyd-sim
-            args: --all-targets
-            piso: --fail-under-lines 85
-          - crate: wyd-core
-            args: --all-targets
-            piso: --fail-under-lines 85
-          # O binário é composition root testado por processo; a cobertura de
-          # linha mede a biblioteca e os alvos de integração. Em `wyd-server` o
-          # bootstrap do binário mora em `src/bootstrap/` (2026-12-08), fora da
-          # lib, então ele entra no mesmo recorte de `main.rs`.
-          - crate: wyd-bots
-            args: --all-targets --ignore-filename-regex 'bin|main\.rs'
-            piso: --fail-under-lines 85
-          - crate: wyd-server
-            args: --all-targets --ignore-filename-regex 'bin|main\.rs|bootstrap'
-            piso: --fail-under-lines 85
-    steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-        with:
-          persist-credentials: false
-      - uses: ./.github/actions/setup-rust
-        with:
-          crate: ${{ matrix.crate }}
-      - name: Instalar cargo-llvm-cov
-        uses: taiki-e/install-action@b5eb9569a29786d1a546d194cfecdb4cb75a3814 # v2.90.14
-        with:
-          tool: cargo-llvm-cov
-      - name: Cobertura
-        run: |
-          set -o pipefail
-          rustup component add llvm-tools-preview
-          cargo llvm-cov -p ${{ matrix.crate }} ${{ matrix.args }} --summary-only ${{ matrix.piso }} | tee coverage-summary.txt
-          cargo llvm-cov -p ${{ matrix.crate }} ${{ matrix.args }} --lcov --output-path lcov.info
-      - name: Publicar resumo e LCOV
-        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
-        with:
-          name: cobertura-${{ matrix.crate }}
-          path: |
-            coverage-summary.txt
-            lcov.info
-          retention-days: 7
-          if-no-files-found: error
-
-  # A cobertura do banco mede o crate inteiro: a maior parte de `crates/wyd-db/src` só
-  # é exercitada pelos alvos de integração (porta `sqlx`, grants, transferência e
-  # provisionamento), e `--lib` sozinho media 54,09% em 2026-12-07. Por isso o job sobe
-  # PostgreSQL 17, roda cada alvo no estado de banco que ele exige e soma tudo num
-  # relatório só, com o piso de 85% de linha que `RNF-DB-001` exige.
-  #
-  # São dois services porque `provision_pg` exige cluster **sem** papéis — estado de
-  # cluster, não de banco — enquanto os demais exigem os papéis de `db/roles.sql` e a
-  # série aplicada. `runner_pg` e a reversão usam banco próprio para não herdarem a
-  # série nem deixá-la pela metade. Os dois `bin/` ficam fora, como nos jobs de
-  # `wyd-bots`/`wyd-server`: são composition root, provados por processo.
-  coverage-db:
-    name: cobertura / wyd-db (PostgreSQL)
-    needs: verify
-    if: needs.verify.result == 'success'
-    runs-on: ubuntu-latest
-    timeout-minutes: 30
-    services:
-      postgres:
-        image: postgres:17@sha256:97fb53376be3e4fb1a8a61421daa69dcc3bf2fa39bda3259f5245f9a455af1a9
-        env:
-          POSTGRES_PASSWORD: test
-          POSTGRES_DB: wyd
-        ports:
-          - 5432:5432
-        options: >-
-          --health-cmd "pg_isready -U postgres -d wyd"
-          --health-interval 5s
-          --health-timeout 5s
-          --health-retries 20
-      postgres-limpo:
-        image: postgres:17@sha256:97fb53376be3e4fb1a8a61421daa69dcc3bf2fa39bda3259f5245f9a455af1a9
-        env:
-          POSTGRES_PASSWORD: test
-          POSTGRES_DB: wyd
-        ports:
-          - 5433:5432
-        options: >-
-          --health-cmd "pg_isready -U postgres -d wyd"
-          --health-interval 5s
-          --health-timeout 5s
-          --health-retries 20
-    steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-        with:
-          persist-credentials: false
-      - uses: ./.github/actions/setup-rust
-        with:
-          crate: wyd-db
-      - uses: ./.github/actions/postgres-pronto
-        with:
-          papeis: nologin
-          serie: "true"
-      - name: Instalar cargo-llvm-cov
-        uses: taiki-e/install-action@b5eb9569a29786d1a546d194cfecdb4cb75a3814 # v2.90.14
-        with:
-          tool: cargo-llvm-cov
-      - name: Cobertura dos contratos e da unidade (sem banco)
-        run: |
-          rustup component add llvm-tools-preview
-          cargo llvm-cov -p wyd-db --no-report \
-            --test unidade --test contrato_migrations --test contrato_api_migrate \
-            --test contrato_api_provision --test contrato_catalogo
-      - name: Cobertura do provisionamento (cluster sem papéis)
-        env:
-          WYD_DB_TEST_URL: postgres://postgres:test@127.0.0.1:5433/wyd
-        run: cargo llvm-cov -p wyd-db --no-report --test provision_pg -- --test-threads=1
-      - name: Bancos do runner e da reversão
-        env:
-          PGHOST: 127.0.0.1
-          PGPORT: "5432"
-          PGUSER: postgres
-          PGPASSWORD: test
-          PGDATABASE: wyd
-        run: |
-          set -euo pipefail
-          psql -X -q -v ON_ERROR_STOP=1 -c "CREATE DATABASE runner"
-          psql -X -q -v ON_ERROR_STOP=1 -c "CREATE DATABASE reversao"
-          PGDATABASE=runner bash wyd-ops/scripts/ci/db-prepare.sh migrator
-      - name: Cobertura dos alvos de sistema (série aplicada)
-        env:
-          WYD_DB_TEST_URL: postgres://postgres:test@127.0.0.1:5432/wyd
-          WYD_DB_TEST_DSN: postgres://postgres:test@127.0.0.1:5432/wyd
-        run: |
-          cargo llvm-cov -p wyd-db --no-report \
-            --test sistema_pg --test sistema_requisitos \
-            --test sistema_sessoes --test sistema_stack_caps -- --test-threads=1
-      - name: Cobertura do runner (papel migrator)
-        env:
-          WYD_DB_TEST_URL: postgres://wyd_migrator:test@127.0.0.1:5432/runner
-        run: cargo llvm-cov -p wyd-db --no-report --test runner_pg -- --test-threads=1
-      - name: Cobertura da reversão (banco vazio)
-        env:
-          WYD_DB_TEST_URL: postgres://postgres:test@127.0.0.1:5432/reversao
-        run: cargo llvm-cov -p wyd-db --no-report --test reversibilidade_pg -- --test-threads=1
-      - name: Resumo, piso de 85% e LCOV
-        # O recorte é código de produção de `crates/wyd-db/src`: os dois `bin/`
-        # (composition root, provado por processo) e os arquivos de `tests/` (o próprio
-        # instrumento) ficam fora da conta — `tests/` não entra hoje em nenhum relatório
-        # do `cargo llvm-cov`, e a regex o exclui explicitamente para que o denominador
-        # continue só de produção se a ferramenta mudar.
-        #
-        # O filtro mora **aqui**, não nas execuções: `cargo llvm-cov` descarta
-        # `--ignore-filename-regex` junto de `--no-report` (só avisa), então filtrar na
-        # coleta não acontece. É neste passo, onde o `--fail-under-lines` é aplicado, que
-        # `bin/` e `tests/` saem do número publicado. A classe `[\\/]` casa o separador
-        # dos dois hosts (Linux do CI e quem roda o job no Windows), para o recorte ser
-        # o mesmo onde quer que o comando rode.
-        run: |
-          set -o pipefail
-          cargo llvm-cov report --summary-only --ignore-filename-regex '(^|[\\/])(bin|tests)[\\/]' \
-            --fail-under-lines 85 | tee coverage-summary.txt
-          cargo llvm-cov report --lcov --ignore-filename-regex '(^|[\\/])(bin|tests)[\\/]' \
-            --output-path lcov.info
-      - name: Publicar resumo e LCOV
-        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
-        with:
-          name: cobertura-wyd-db
-          path: |
-            coverage-summary.txt
-            lcov.info
-          retention-days: 7
-          if-no-files-found: error
-
-  # O piso de ADM-09 é medido com os alvos PostgreSQL, não só com `--lib`: o
-  # módulo `banco` e os handlers HTTP são exercitados de verdade pelos testes de
-  # integração. O job tem service próprio porque a matriz `verify` não tem banco.
-  coverage-admin:
-    name: cobertura / wyd-admin
-    needs: verify
-    if: needs.verify.result == 'success'
-    runs-on: ubuntu-latest
-    timeout-minutes: 25
-    services:
-      postgres:
-        image: postgres:17@sha256:97fb53376be3e4fb1a8a61421daa69dcc3bf2fa39bda3259f5245f9a455af1a9
-        env:
-          POSTGRES_PASSWORD: test
-          POSTGRES_DB: wyd
-        ports:
-          - 5432:5432
-        options: >-
-          --health-cmd "pg_isready -U postgres -d wyd"
-          --health-interval 5s
-          --health-timeout 5s
-          --health-retries 20
-    steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-        with:
-          persist-credentials: false
-      - uses: ./.github/actions/setup-rust
-        with:
-          crate: wyd-admin
-      - uses: ./.github/actions/postgres-pronto
-        with:
-          papeis: admin
-          serie: "true"
-      - name: Instalar cargo-llvm-cov
-        uses: taiki-e/install-action@b5eb9569a29786d1a546d194cfecdb4cb75a3814 # v2.90.14
-        with:
-          tool: cargo-llvm-cov
-      - name: Cobertura com PostgreSQL
-        env:
-          WYD_ADMIN_TEST_URL: postgres://postgres:test@127.0.0.1:5432/wyd
-          WYD_DB_URL_ADMIN: postgres://wyd_admin:test@127.0.0.1:5432/wyd
-          RUST_TEST_THREADS: "1"
-        run: |
-          set -o pipefail
-          rustup component add llvm-tools-preview
-          cargo llvm-cov -p wyd-admin --features pg --all-targets --summary-only --fail-under-lines 85 | tee coverage-summary.txt
-          cargo llvm-cov -p wyd-admin --features pg --all-targets --lcov --output-path lcov.info
-      - name: Publicar resumo e LCOV
-        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
-        with:
-          name: cobertura-wyd-admin
-          path: |
-            coverage-summary.txt
-            lcov.info
-          retention-days: 7
-          if-no-files-found: error
+    uses: ./.github/workflows/_cobertura.yml
 
   # Medição de processo dos bots: sobe o `wyd-server` real e roda QA, carga de
   # 64 conexões e convivência. O piso de P95 é o guarda de CI; o número da
@@ -620,7 +385,7 @@ jobs:
   gate-code:
     name: gate-code
     if: always()
-    needs: [fmt, verify, cli, scripts, coverage, coverage-db, coverage-admin, bots_carga, launcher]
+    needs: [fmt, verify, cli, scripts, coverage, bots_carga, launcher]
     runs-on: ubuntu-latest
     timeout-minutes: 5
     steps:
@@ -629,7 +394,7 @@ jobs:
           persist-credentials: false
       - uses: ./.github/actions/gate-agregado
         with:
-          jobs: fmt=${{ needs.fmt.result }} verify=${{ needs.verify.result }} cli=${{ needs.cli.result }} scripts=${{ needs.scripts.result }} coverage=${{ needs.coverage.result }} coverage-db=${{ needs.coverage-db.result }} coverage-admin=${{ needs.coverage-admin.result }} bots-carga=${{ needs.bots_carga.result }} launcher=${{ needs.launcher.result }}
+          jobs: fmt=${{ needs.fmt.result }} verify=${{ needs.verify.result }} cli=${{ needs.cli.result }} scripts=${{ needs.scripts.result }} coverage=${{ needs.coverage.result }} bots-carga=${{ needs.bots_carga.result }} launcher=${{ needs.launcher.result }}
 
   pg:
     name: pg / ${{ matrix.mode }}
