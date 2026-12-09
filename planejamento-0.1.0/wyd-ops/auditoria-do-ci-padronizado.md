@@ -3,10 +3,10 @@
 > Pergunta: "onde o `.github/` repete regra, matriz ou job, e qual reusable ou action composta remove a repetição sem mudar o desenho do pipeline?"
 > Público: dono do produto, arquitetura, `wyd-ops` e agentes
 > Dono: frente `wyd-ops` (medição); o desenho do pipeline é de [`docs/planos/pipeline-ci-cd.md`](docs/planos/pipeline-ci-cd.md)
-> Base: `AGENTS.md` §7 e §9; `pipeline-ci-cd.md` §2–§5; `wyd-ops/src/wyd_ops/gate/checks/workflows.py`; os 7 workflows e as 8 actions compostas do `.github/`
+> Base: `AGENTS.md` §7 e §9; `pipeline-ci-cd.md` §2–§5; `wyd-ops/src/wyd_ops/gate/checks/workflows.py`; os 8 workflows e as 10 actions compostas do `.github/`
 > Revisado em: 2026-12-09
 
-**Estado:** auditoria medida em **2026-12-09**. A proposta P1 (aviso em reusable) foi aplicada em **2026-12-09**; as demais propostas e vereditos de §4 continuam sem aplicação. Nenhum outro workflow, action, job ou matriz foi alterado por esta página.
+**Estado:** auditoria medida em **2026-12-09**. As propostas P1 (aviso em reusable), P2 (grants do portal) e P3 (cliente do PostgreSQL) foram aplicadas em **2026-12-09**; as demais propostas e vereditos de §4 continuam sem aplicação. Nenhum gate, gatilho, matriz ou piso mudou com elas.
 
 ---
 
@@ -28,7 +28,7 @@ Ela fica em `planejamento-0.1.0/wyd-ops/` e não em `docs/`, como a [auditoria d
 
 | Workflow | Linhas | Jobs |
 |---|---|---|
-| `.github/workflows/ci.yml` | 1.163 | 23 |
+| `.github/workflows/ci.yml` | 1.131 | 23 |
 | `.github/workflows/_notificar.yml` | 46 | 1 |
 | `.github/workflows/release.yml` | 237 | 2 |
 | `.github/workflows/issue-status.yml` | 117 | 2 |
@@ -36,30 +36,33 @@ Ela fica em `planejamento-0.1.0/wyd-ops/` e não em `docs/`, como a [auditoria d
 | `.github/workflows/code-stable.yml` | 63 | 2 |
 | `.github/workflows/images.yml` | 48 | 2 |
 | `.github/workflows/pages.yml` | 52 | 1 |
-| **Total** | **1.793** | **35** |
+| **Total** | **1.761** | **35** |
 
-`ci.yml` concentra 65% das linhas e 66% dos jobs da camada. Números refeitos em 2026-12-09 com
+`ci.yml` concentra 64% das linhas e 66% dos jobs da camada. Números refeitos em 2026-12-09 com
 `wc -l .github/workflows/*.yml` e a contagem de chave de job de 2 espaços depois de `jobs:`; a linha de
-`_notificar.yml` e o job novo de `ci.yml` entraram com P1.
+`_notificar.yml` e o job novo de `ci.yml` entraram com P1, e P2/P3 tiraram 32 linhas de `ci.yml`
+(1.163 → 1.131) sem mudar job nenhum.
 
 ### 2.2 Reuso existente
 
 | Referência | Usos |
 |---|---|
-| `actions/checkout` | 33 |
+| `actions/checkout` | 31 |
 | `./.github/actions/setup-rust` | 12 |
 | `actions/upload-artifact` | 7 |
 | `actions/setup-python` | 6 |
 | `taiki-e/install-action` | 4 |
 | `./.github/actions/resultado` | 4 |
 | `./.github/actions/postgres-pronto` | 3 |
+| `./.github/actions/psql-pronto` | 3 |
 | `./.github/actions/gate-agregado` | 3 |
 | `./.github/actions/testes-rust` | 2 |
 | `./.github/actions/imagem` | 2 |
+| `./.github/actions/grants-portal` | 2 |
 | `./.github/actions/docs-check` | 2 |
 | `./.github/actions/testes-pg` | 1 |
 
-As 8 actions compostas somam 473 linhas: `./.github/actions/imagem` 160, `./.github/actions/testes-pg` 80, `./.github/actions/gate-agregado` 43, `./.github/actions/testes-rust` 43, `./.github/actions/postgres-pronto` 41, `./.github/actions/resultado` 37, `./.github/actions/setup-rust` 36, `./.github/actions/docs-check` 33.
+As 10 actions compostas somam 539 linhas: `./.github/actions/imagem` 168, `./.github/actions/testes-pg` 75, `./.github/actions/grants-portal` 54, `./.github/actions/testes-rust` 43, `./.github/actions/gate-agregado` 43, `./.github/actions/resultado` 37, `./.github/actions/setup-rust` 36, `./.github/actions/postgres-pronto` 34, `./.github/actions/docs-check` 33 e `./.github/actions/psql-pronto` 16 (`wc -l .github/actions/*/action.yml`, 2026-12-09).
 
 **Reusable workflow:** um só, `.github/workflows/_notificar.yml` (`workflow_call`), aplicado em 2026-12-09
 por P1 e chamado pelos quatro workflows que notificam. O resto do reuso continua em action composta,
@@ -88,7 +91,7 @@ grep -rn "name: notificar resultado" .github/workflows
 grep -c "timeout-minutes" .github/workflows/*.yml
 ```
 
-Estado medido, sem desvio: os 33 jobs declaram `timeout-minutes`; o domínio `pinos` confere 86 referências de action e 33 de imagem, todas com SHA; os 7 workflows declaram `permissions` no topo; `concurrency` existe em todos os que podem sobrepor execução.
+Estado medido, sem desvio: os 33 jobs declaram `timeout-minutes`; o domínio `pinos` confere 90 referências de action e 33 de imagem, todas com SHA; os 8 workflows declaram `permissions` no topo; `concurrency` existe em todos os que podem sobrepor execução.
 
 ### 2.4 Matrizes de crate
 
@@ -110,9 +113,9 @@ Cada desvio traz o caminho, a linha e o que medir para vê-lo. "Impacto" diz o q
 | D1 | Job de notificação copiado em 4 workflows — **resolvido por P1 em 2026-12-09** | `ci.yml:1090` (21 linhas), `code-stable.yml:50`, `images.yml:36`, `labels.yml:55` (18 linhas cada) — mesmo `permissions`, mesmo `SLACK_WEBHOOK_URL`, mesmo checkout, mesma chamada a `resultado`, mesmo `if: always()` | 75 linhas idênticas; corrigir o caminho de notificação exige 4 edições, e uma pode ficar para trás |
 | D2 | Serviço PostgreSQL declarado 6 vezes | `ci.yml:299, 311, 415, 739, 841, 1055` — mesmo `postgres:17@sha256:97fb…`, mesmo `env`, mesmas `ports`, mesmo healthcheck; `coverage-db` usa dois no mesmo job | 5 blocos `services:`; subir a versão do PG exige 6 edições no mesmo arquivo |
 | D3 | Lista de crates repetida nas matrizes | `ci.yml:53–72` e `ci.yml:94–123` idênticas nas 9 entradas; `ci.yml:231–250` com 6; `code-stable.yml:30–37` com 2 | crate novo entra em uma matriz e falta na outra; o job `verify` passaria sem compilar o crate |
-| D4 | Cliente do PostgreSQL instalado em 3 lugares | `ci.yml:866` (job `portal`), `postgres-pronto/action.yml:24`, `testes-pg/action.yml:48` | a mesma decisão "o runner não traz `psql`" em três cópias; uma delas pode perder o `apt-get update` |
+| D4 | Cliente do PostgreSQL instalado em 3 lugares — **resolvido por P3 em 2026-12-09** | eram `ci.yml:866` (job `portal`), `postgres-pronto/action.yml:24` e `testes-pg/action.yml:48`; hoje há **um** `postgresql-client` em `.github/actions/psql-pronto/action.yml:14` | a mesma decisão "o runner não traz `psql`" em três cópias; uma delas podia perder o `apt-get update` |
 | D5 | Bloco de cobertura em 3 jobs | `Instalar cargo-llvm-cov` em `ci.yml:260, 333, 437`; `Publicar resumo e LCOV` em `ci.yml:270, 394, 451` | três cópias de instalação e publicação; nome de artefato e formato do resumo podem divergir |
-| D6 | Job `portal` refaz papel, série e grants | `ci.yml:861–868` (psql), `:884` (`db-prepare.sh e2e`), `:896` (`apply-series.sh`), `:902–923` (bloco `DO $$` de grants) | o contrato `wyd_portal` × `game` tem dois donos: a série de migrations e o YAML |
+| D6 | Job `portal` refaz papel, série e grants — **grants resolvidos por P2 em 2026-12-09** | `ci.yml:906` (psql por `psql-pronto`), `:923` (`db-prepare.sh e2e`), `:935` (`apply-series.sh`), `:939` (chamada a `grants-portal`; o `DO $$` saiu do YAML) | o contrato `wyd_portal` × `game` tinha dois donos: a série de migrations e o YAML |
 | D7 | A action `./.github/actions/gate-agregado` recebe lista livre de `nome=resultado` | `ci.yml:631, 791, 987`; validação em `.github/actions/gate-agregado/action.yml:26–43` | erro de digitação vira `job '' terminou com ''`; entrada nova fora da lista não reprova nada |
 | D8 | Todo PR roda os 22 jobs do `ci.yml` | nenhum `paths:` em `.github/workflows`; decisão registrada em `pipeline-ci-cd.md` §5 | PR de documentação paga `launcher` e `bots_carga`; o tempo de parede vira o gargalo, não o custo |
 | D9 | Imagem construída em uma arquitetura | `imagem/action.yml` sem input de `platforms` e sem QEMU | não há imagem `linux/arm64`; o plano do PDF pede multi-arch |
@@ -123,13 +126,13 @@ Sem desvio, medido: `persist-credentials: false` nos 33 checkouts; `actions/chec
 
 ## 4. Propostas
 
-Tipo é **reusable** (workflow com `workflow_call`, um job por chamada, isolamento e permissão próprios) ou **composite** (passos dentro do job chamador). Ganho é a linha medida que sai ou o dono que passa a ser único. **P1 foi aplicada em 2026-12-09**; as demais continuam sem aplicação.
+Tipo é **reusable** (workflow com `workflow_call`, um job por chamada, isolamento e permissão próprios) ou **composite** (passos dentro do job chamador). Ganho é a linha medida que sai ou o dono que passa a ser único. **P1, P2 e P3 foram aplicadas em 2026-12-09**; as demais continuam sem aplicação.
 
 | # | Proposta | Tipo | Ganho medido | Risco | Veredito |
 |---|---|---|---|---|---|
 | P1 | Notificação em reusable, previsto `.github/workflows/_notificar.yml` | reusable | D1: 75 linhas em 4 cópias viram 1 workflow e 4 chamadas; 1 dono do texto e das permissões | baixo: `secrets: inherit`, job `if: always()` e `permissions` do chamador precisam de teste nos 4 gatilhos | **feito em 2026-12-09** |
-| P2 | Grants do portal em composite, previsto `.github/actions/grants-portal/action.yml` | composite | D6: 22 linhas de `DO $$` viram 1 chamada; o contrato passa a ter um dono só | baixo: o SQL é o mesmo, muda o lugar; falha continua nomeando papel, schema e tabela | **fazer** |
-| P3 | Instalação do cliente em composite, previsto `.github/actions/psql-pronto/action.yml` | composite | D4: 3 cópias viram 1; `postgres-pronto` e `testes-pg` passam a chamar o mesmo passo | baixo: 1 passo de `apt-get`; precisa `if: command -v psql` preservado | **fazer** |
+| P2 | Grants do portal em composite, previsto `.github/actions/grants-portal/action.yml` | composite | D6: 22 linhas de `DO $$` viram 1 chamada; o contrato passa a ter um dono só | baixo: o SQL é o mesmo, muda o lugar; falha continua nomeando papel, schema e tabela | **feito em 2026-12-09** |
+| P3 | Instalação do cliente em composite, previsto `.github/actions/psql-pronto/action.yml` | composite | D4: 3 cópias viram 1; `postgres-pronto` e `testes-pg` passam a chamar o mesmo passo | baixo: 1 passo de `apt-get`; precisa `if: command -v psql` preservado | **feito em 2026-12-09** |
 | P4 | Cobertura em reusable, previsto `.github/workflows/_cobertura.yml` | reusable | D5: três jobs (`coverage`, `coverage-db`, `coverage-admin`) com instalação e publicação iguais; 1 matriz e 1 publicação | médio: piso, `--ignore-filename-regex` e nome de artefato diferem por crate; matriz precisa de `include` | **fazer** (depois de P1) |
 | P5 | Banco em reusable, previsto `.github/workflows/_banco.yml` | reusable | D2: o serviço, o papel e a série passam a ter um dono para `pg` e `coverage-db` | médio-alto: serviço é por job, `coverage-db` usa dois bancos e o job `pg` tem matriz de 3 modos | **decisão sua** |
 | P6 | Lista de crates por `fromJSON` | — | D3: 26 entradas de enumeração viram um bloco só | o `include` já carrega `os` e `args` por crate; a economia é pequena e o YAML fica menos legível | **não fazer** |
@@ -174,6 +177,14 @@ execução continua 1 por workflow, e o nome do check passa a ser `notificar res
 
 **Não conta como prova:** mover o SQL sem rodar o job; o `psql` do job tem de executar o bloco da action.
 
+**Medido depois (V, 2026-12-09):** o `DO $$` saiu do YAML — `grep -c "DO \$\$" .github/workflows/ci.yml`
+agora é **0**, e o único arquivo de `.github/` com `has_schema_privilege('wyd_portal'` é
+`.github/actions/grants-portal/action.yml`. As **duas** chamadas usam o mesmo SQL: o job `portal`
+(`ci.yml:939`, `psql` do runner) e o job `compose-db` (`ci.yml:813`, `servico: db`, `psql` dentro do
+container) — o segundo nasceu depois da auditoria e herdou o bloco copiado. As **22 linhas** de uma
+cópia viraram **1 chamada de 5 linhas**; a action soma 54 linhas, porque carrega o SQL, os dois modos
+de execução e a documentação do contrato.
+
 ### 5.3 P3 — cliente do PostgreSQL
 
 | O que contar | Onde | Antes | Depois aceito |
@@ -183,6 +194,11 @@ execução continua 1 por workflow, e o nome do check passa a ser `notificar res
 | jobs verdes que usam banco | `pg`, `portal`, `coverage-db` no run de PR | verdes | verdes |
 
 **Não conta como prova:** remover o `apt-get update` e deixar o passo depender da sorte do runner.
+
+**Medido depois (V, 2026-12-09):** `postgresql-client` aparece em **1** arquivo de `.github/`
+(`.github/actions/psql-pronto/action.yml`), contra 3; `grep -rn "apt-get install" .github/workflows`
+volta **0**; a action é chamada por `postgres-pronto`, `testes-pg` e pelo job `portal` (3 usos). O
+`if: command -v psql` foi preservado, com o `apt-get update` dentro do mesmo passo.
 
 ## 6. O PDF de planejamento: o que é adotável e o que é rejeitado
 
@@ -199,7 +215,7 @@ O documento recebido descreve um pipeline poliglota com entrypoints por branch, 
 | `portal/` em Vue.js | portal em Next.js + TypeScript, job `portal` roda `npm run build` | **rejeitar o caminho e a stack** | o job `portal` já prova a stack real |
 | Python em `ops/` | Python em `wyd-ops/`, com `uv run --project wyd-ops` | **adaptar o caminho** | — |
 | crate `ops-signer` | não existe crate com esse nome; a assinatura é `wyd-manifest-sign`, no `wyd-launcher` | **rejeitar** | `AGENTS.md` §4 |
-| SHA completo, `contents: read`, `concurrency`, Dependabot | já aplicados: `pinos` confere 86 referências e 33 imagens; Dependabot versionado | **já cumprido** | — |
+| SHA completo, `contents: read`, `concurrency`, Dependabot | já aplicados: `pinos` confere 90 referências e 33 imagens; Dependabot versionado | **já cumprido** | — |
 
 Veredito: **viável em parte**. O desenho de reusable é o que falta aqui, mas o recorte que paga é pequeno e conhecido (P1, P4, P5); a estrutura de entrypoints, o grafo de dependências e o layout de build por crate contradizem decisões registradas e não entram sem decisão explícita do dono.
 
@@ -209,4 +225,4 @@ Veredito: **viável em parte**. O desenho de reusable é o que falta aqui, mas o
 2. **Sem notificação em `release`, `pages` e `issue-status` (D10):** se o canal deve receber tag e publicação, é decisão do dono.
 3. **P5, P7 e P8:** esperam escolha do dono. As três mudam custo de runner ou contrato de gate.
 4. **Stash:** `wip: job db-init no CI` continua na lista, sem toque; o trabalho interrompido não foi refeito nem descartado.
-5. **P1 aplicada, o resto intacto:** desde 2026-12-09 o aviso é o reusable `_notificar.yml`, chamado pelos quatro workflows; as matrizes, os gates e os pinos continuam como medidos aqui.
+5. **P1, P2 e P3 aplicadas, o resto intacto:** desde 2026-12-09 o aviso é o reusable `_notificar.yml`, chamado pelos quatro workflows; os grants do portal e a instalação do `psql` moram em `.github/actions/grants-portal` e `.github/actions/psql-pronto`. As matrizes, os gates e os nomes de check continuam como medidos aqui; P4, P5, P7 e P8 seguem abertas.

@@ -1,0 +1,54 @@
+name: grants-portal
+description: Confere o contrato de grants que `0001` dá ao `wyd_portal` — USAGE em `portal` e INSERT em `portal.person`, nenhum acesso a `game`. O banco vem do chamador (service container ou Compose).
+
+inputs:
+  usuario:
+    description: Papel que executa o bloco (precisa ler os privilégios do `wyd_portal`).
+    required: false
+    default: "postgres"
+  banco:
+    description: Nome do banco onde o contrato é conferido.
+    required: false
+    default: "wyd"
+  servico:
+    description: Serviço do Compose que roda o `psql` (vazio usa o `psql` do runner).
+    required: false
+    default: ""
+
+runs:
+  using: composite
+  steps:
+    # Prova direta do contrato de `0001`: o portal escreve em `portal` e não tem `USAGE`
+    # em `game`. Se a série voltar a rodar como superusuário, a falha aparece aqui,
+    # nomeando papel, schema e tabela — e não como 42501 no meio do E2E. O SQL mora em um
+    # lugar só (P2 da auditoria); o chamador escolhe onde ele roda.
+    - name: Conferir grants do wyd_portal (INSERT em portal, sem USAGE em game)
+      shell: bash
+      working-directory: ${{ github.workspace }}
+      env:
+        USUARIO: ${{ inputs.usuario }}
+        BANCO: ${{ inputs.banco }}
+        SERVICO: ${{ inputs.servico }}
+      run: |
+        set -euo pipefail
+        sql="$(mktemp)"
+        trap 'rm -f "$sql"' EXIT
+        cat > "$sql" <<'SQL'
+        DO $$
+        BEGIN
+          IF NOT has_schema_privilege('wyd_portal', 'portal', 'USAGE')
+             OR NOT has_table_privilege('wyd_portal', 'portal.person', 'INSERT') THEN
+            RAISE EXCEPTION 'wyd_portal deveria escrever em portal (USAGE no schema e INSERT em portal.person)';
+          END IF;
+          IF has_schema_privilege('wyd_portal', 'game', 'USAGE')
+             OR has_table_privilege('wyd_portal', 'game.account', 'INSERT') THEN
+            RAISE EXCEPTION 'wyd_portal não deveria alcançar game (sem USAGE no schema nem INSERT em game.account)';
+          END IF;
+        END
+        $$;
+        SQL
+        if [ -n "$SERVICO" ]; then
+          docker compose exec -T "$SERVICO" psql -v ON_ERROR_STOP=1 -X -q -U "$USUARIO" -d "$BANCO" < "$sql"
+        else
+          psql -v ON_ERROR_STOP=1 -X -q -U "$USUARIO" -d "$BANCO" < "$sql"
+        fi

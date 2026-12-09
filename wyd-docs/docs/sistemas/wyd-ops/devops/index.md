@@ -854,9 +854,15 @@ Windows (53 s) e `cobertura` (41 s), não da estrutura. Em 2026-11-28 o pipeline
   test) atende `verify`; `args` e `fmt` vêm da matriz, então crate novo ou alvo novo não copiam
   passos. O job `esqueleto`, que existia só para os sistemas ainda sem comportamento, saiu em
   2026-12-04: os sete crates entraram nas matrizes de `fmt` e `verify`.
-- **`testes-pg`.** `.github/actions/testes-pg` prepara o `psql`, cria os papéis, aplica a série quando
-  pedida e roda o alvo. O service container `postgres:17` por digest continua no workflow, o único
-  lugar que pode declará-lo.
+- **`testes-pg`.** `.github/actions/testes-pg` instala o `psql` pela `psql-pronto`, cria os papéis,
+  aplica a série quando pedida e roda o alvo. O service container `postgres:17` por digest continua no
+  workflow, o único lugar que pode declará-lo.
+- **`psql-pronto` e `grants-portal`.** `.github/actions/psql-pronto` garante o cliente `psql` no
+  runner; `postgres-pronto`, `testes-pg` e o job `portal` chamam a mesma action, então o `apt-get
+  install postgresql-client` existe em um lugar só. `.github/actions/grants-portal` é o dono do
+  `DO $$` que prova o grant de `0001`: `USAGE` em `portal`, `INSERT` em `portal.person` e nenhum
+  acesso a `game`. O job `portal` roda o bloco pelo `psql` do runner; o `compose-db` roda o mesmo SQL
+  dentro do container, com `servico: db`, e a falha continua nomeando papel, schema e tabela.
 - **`imagem`.** `.github/actions/imagem` é buildx + cache GHA por escopo + login/push com
   `GITHUB_TOKEN` + fumaça HTTP. Os jobs `imagem-docs` e `imagem` (matriz `wyd-server`, `wyd-admin`,
   `wyd-portal`) usam a mesma action; os três serviços tinham Dockerfile e nenhum workflow, então o
