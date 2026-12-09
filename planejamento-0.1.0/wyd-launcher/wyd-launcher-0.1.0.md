@@ -283,12 +283,20 @@ e publicação do artefato (1 s). Dois defeitos explicavam o custo:
    recompilar — os dois hashes batiam por construção.
 
 Correção de 2026-12-09: o job virou `launcher / teste` e `launcher / release`, que rodam em paralelo com
-cache próprio, e o release é construído uma vez com as flags de `.cargo/config.toml`. A prova de
-reprodutibilidade saiu do PR e virou o job noturno `launcher / repro` (`code-stable.yml`), que usa
-`cargo clean -p --release` e reprova quando o executável não é removido. O perfil `release` continua com
-`lto = true` e `codegen-units = 1`: o link lento é escolha de produto, não desperdício.
+cache próprio, e o release é construído uma vez com as flags de `.cargo/config.toml`. O perfil `release`
+continua com `lto = true` e `codegen-units = 1`: o link lento é escolha de produto, não desperdício.
 
-Depois, medido no run `48328381326` (2026-12-09): `launcher / teste` **1 min 13 s** e
+**A prova de reprodutibilidade foi removida no mesmo dia, e o motivo é uma reprovação.** Corrigido o
+script (`cargo clean -p --release`, porque sem `--release` o clean limpa só `target/debug`), a segunda
+build passou a recompilar de verdade — 4 min 50 s — e o resultado foi **dois executáveis diferentes**:
+7 438 336 bytes cada, **24 bytes** de diferença, no `TimeDateStamp` do COFF (`0x108`, derivado do
+conteúdo) e em ~22 bytes perto de `0x6CDB35`, com passo de 28 bytes entre os grupos, o padrão da tabela
+de assets que o `tauri-build` embute. Não existe build reproduzível do launcher hoje. Por decisão do
+dono em 2026-12-09, a prova saiu do CI: o job noturno `launcher / repro` foi removido e o script fica em
+`wyd-ops/scripts/reproducible/` como medição, não como gate. A afirmação "build reproduzível" sai desta
+página até haver build determinística.
+
+Depois, medido no run `48328381326` (2026-12-09) — a entrega de tempo ficou de pé, só a prova saiu: `launcher / teste` **1 min 13 s** e
 `launcher / release` **2 min 26 s**, com o cache do release restaurado (`Cache restored successfully`).
 Os dois começam no mesmo instante, então a parede do launcher caiu de 11 min 16 s para 2 min 26 s
 (**−78%**). O primeiro run depois da divisão ainda pagou a compilação fria (3 min 01 s + 5 min 09 s),

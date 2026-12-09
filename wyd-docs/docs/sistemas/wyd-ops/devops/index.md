@@ -14,7 +14,7 @@
 |---|---|---|---|
 | `ci.yml` | todo push/PR + agenda semanal (segunda, 06:00 UTC) | `fmt` (matriz 10 crates), `clippy+unit` (mesma matriz, signer em Ubuntu e Windows), `cobertura` (matriz: `wyd-db` informativa; `wyd-launcher`, `wyd-net`, `wyd-sim`, `wyd-core`, `wyd-bots` e `wyd-server` com piso de 85% de linha), `cli` (CLI de captura em Ubuntu: fmt, clippy e teste `--locked`), `scripts` (`node --test wyd-ops/tests/node/*.test.mjs`, `ruff check`/`ruff format --check` no CLI, `shellcheck` nos scripts de `wyd-ops/scripts/ci/` e `gate prova` — a prova do domínio `testes`), `gate-code`, `pg` (matriz `schema`, `reversibility`, `runner` com `postgres:17` por digest), `gate-db`, `verificar` (`gate-docs`), `analise` (audit/deny em cada crate), `portal / F1–F11` (`npm ci`, typecheck, build Next.js, `db-prepare.sh e2e`, série aplicada como `wyd_migrator`, conferência dos grants de `wyd_portal` e dois E2E em PostgreSQL 17 (`planejamento.mjs` e `make e2e-fronteira`)), `dependency-review` (PR), `workflow-lint` (actionlint), `gate-security`, `imagem-docs`, `imagem` (matriz `wyd-server`, `wyd-admin`, `wyd-portal`), `notificar resultado` | `gate-code`, `gate-db`, `gate-docs`, `gate-security`; o `portal` é job de teste, não gate de merge |
 | `pages.yml` | push em `develop` + dispatch | `publicar`: `docs-check`, artefato do Pages e `deploy-pages` no ambiente `github-pages` | não (publicação, não gate) |
-| `code-stable.yml` | schedule diário + dispatch | testes de `wyd-db` e `wyd-launcher` com Rust `stable`, mais `launcher / repro` (duas builds em Windows e comparação do SHA-256); sinal não bloqueante | não |
+| `code-stable.yml` | schedule diário + dispatch | testes de `wyd-db` e `wyd-launcher` com Rust `stable`; sinal não bloqueante | não |
 | `issue-status.yml` | issue aberta/rotulada/fechada/reaberta; PR aberto/ready/reaberto/sincronizado/editado/fechado; dispatch com `issue` ou `pr` | `sincronizar`: label `estado/*` + espelho no Project (exceção de `pull_request_target` escopada, ADR-OPS-0009/0012); `metadados`: `area/*` por caminho, `size/*` pelo diff e milestone herdado da issue fechada | não (automação, não gate) |
 | `release.yml` | tag `v*` + dispatch | assina e publica manifesto; fecha o marco da versão | não |
 | `images.yml` | schedule semanal (quarta) + dispatch | `frescor`: compara o digest pinado de cada base com o digest atual da tag via `check-image-freshness.sh`; `notificar resultado` | não (sinal agendado, não check de PR) |
@@ -842,8 +842,14 @@ Windows (53 s) e `cobertura` (41 s), não da estrutura. Em 2026-11-28 o pipeline
   parede passa a ser a do job maior. O passo “Verificar build reproduzível” saiu do PR: ele custava uma
   segunda build inteira e provava pouco — `cargo clean -p wyd-launcher-ui` sem `--release` limpa só
   `target/debug`, e a segunda build terminava em **0,41 s** sem recompilar nada, com os dois hashes
-  sempre iguais no run `48319009659`. A prova agora é `launcher / repro` no `code-stable.yml`, com
-  `cargo clean -p --release` e uma trava que reprova o script quando o executável não é removido.
+  sempre iguais no run `48319009659`. O script foi corrigido (`cargo clean -p --release`, mais uma
+  trava que reprova quando o executável não é removido) e, já honesto, **reprovou**: duas builds locais
+  em 2026-12-09, de 4 min 50 s cada, geram executáveis de 7 438 336 bytes que diferem em **24 bytes** —
+  o `TimeDateStamp` do COFF em `0x108` e ~22 bytes perto de `0x6CDB35`, com passo de 28 bytes, o padrão
+  da tabela de assets que o `tauri-build` embute. Não há build reproduzível do launcher hoje, então a
+  prova foi **removida** do CI no mesmo dia por decisão do dono: o job noturno `launcher / repro` não
+  existe mais e o script `wyd-ops/scripts/reproducible/build-launcher-twice.sh` fica como ferramenta de
+  medição, fora do gate. A afirmação de build reproduzível sai das docs até haver build determinística.
   Medido depois, no run `48328381326`: `launcher / teste` **1 min 13 s** e `launcher / release`
   **2 min 26 s** — os dois começam juntos, então a parede do launcher caiu de 11 min 16 s para 2 min 26 s
   (−78%), e o cache do release passou a ser restaurado (`Cache restored successfully`).
