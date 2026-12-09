@@ -305,9 +305,9 @@ jobs:
         run: cargo test -p wyd-launcher --locked
 
   # A janela Tauri (WebView2 + MSVC) só compila no Windows, e é o único job que publica o
-  # executável do jogador. A prova de build reproduzível saiu daqui: ela mora no noturno
-  # `code-stable.yml`, porque custa uma segunda build inteira e não muda com o código do PR
-  # (ver `devops/index.md` §12.1).
+  # executável do jogador. A prova de build reproduzível saiu daqui em 2026-12-09: corrigida,
+  # ela reprovou — dois builds diferem em 24 bytes — e a prova deixou de existir por decisão
+  # do dono. O script fica em `wyd-ops/scripts/reproducible/` como medição, não como gate.
   launcher_release:
     name: launcher / release
     needs: verify
