@@ -79,15 +79,43 @@ reproduzível — `docker compose up` não subia nada.
 | Dockerfile | Estágios | Runtime | Usuário | Sonda | Veredito |
 |---|---|---|---|---|---|
 | `wyd-ops/wyd-docs.Dockerfile` | 3 (`gate` → `build` → runtime) | `python:3.15-slim` por digest; só `site/`, sem pip nem fontes | `site` (uid 10001) | HTTP 200 em `/` | correto: `dist-upgrade` para CVE corrigível, build estrito no estágio `build` |
-| `wyd-ops/wyd-db.Dockerfile` | 2 (`build` Rust → runtime Debian) | `debian:bookworm-slim` + `postgresql-client` | **root** (one-shot) | nenhuma (encerra) | aceito como one-shot; endurecer com usuário não-root é melhoria futura, não bloqueio |
+| `wyd-ops/wyd-db.Dockerfile` | 2 (`build` Rust → runtime Debian) | `debian:bookworm-slim` + `postgresql-client` | `wyd` (uid 10001), `HOME=/tmp` | nenhuma (encerra) | correto: o script só lê `/migrations`, `/seeds` e o binário, e escreve só em `/tmp`; nenhum volume precisa de dono |
 | `wyd-ops/wyd-admin.Dockerfile` | 2 | Debian slim + `ca-certificates` | `wyd` (uid 10001) | `--health` | correto |
 | `wyd-ops/wyd-server.Dockerfile` | 2 | Debian slim, sem `ca-certificates` | `wyd` (uid 10001) | `--health` | correto: não há cliente TLS hoje; entra quando o elo mTLS existir (ADR-OPS-0022) |
 | `wyd-ops/wyd-portal.Dockerfile` | 3 (`deps` → `build` → runtime) | `node:26-alpine` por digest; `standalone` + `static` + `public` | `wyd` | `fetch('/')` | correto: `npm ci` só no build; runtime sem `node_modules` de dev |
 
 Comum aos cinco: `FROM` por digest, imagem oficial, estágio de build descartado e `HEALTHCHECK`
-onde há processo de longa duração. Lacuna medida e **não** corrigida nesta entrega: nenhum usa cache
-mount do BuildKit (`--mount=type=cache`) para `cargo`/`npm`, então o build de Rust refaz o download a
-cada contexto novo; é ganho de tempo, não de imagem, e precisa de medição antes/depois.
+onde há processo de longa duração.
+
+**Correção de 2026-12-09 — cache e usuário não-root:**
+
+| Medida | Onde | Efeito |
+|---|---|---|
+| Cache do BuildKit para dependência | `cargo registry`, `cargo git` e `target` nos três Dockerfiles Rust; `.cache/uv` no `docs`; `.npm` e `.next/cache` no portal | rebuild não baixa de novo o que não mudou; o binário final sai do próprio mount, porque o mount vive até o fim daquele estágio |
+| Usuário não-root no one-shot | `wyd-db`: `useradd --system --uid 10001` + `USER wyd` + `HOME=/tmp` | o `db-init.sh` chama `wyd-db` e `psql` contra o banco da rede; não grava em `/migrations`, `/seeds` nem na raiz, então o uid 10001 basta. `HOME=/tmp` evita a busca de `~/.pgpass` num uid sem home |
+| Sem mudança nos demais | `docs`, `admin`, `server` e `portal` já rodavam como `site`/`wyd` | nenhum volume do Compose é montado nesses serviços, então não há permissão a ajustar |
+
+**Inviável de propósito, com prova:**
+
+- **`gate` continua root.** O serviço roda `pytest` e o gate sobre a árvore copiada, e os dois escrevem
+  cache no próprio código (`__pycache__`, `.pytest_cache`). Rodar como não-root exigiria `chown -R` da
+  árvore — cópia de ~1 GB no build — para ganhar um container de desenvolvimento que nunca é publicado.
+  O `gate` não é serviço de runtime: o estágio `runtime` da imagem continua com `USER site`.
+- **`db` e `db-test` usam a imagem oficial `postgres`.** O entrypoint oficial larga o privilégio para o
+  usuário `postgres` depois de preparar o `PGDATA`; fixar `user:` no Compose quebraria a inicialização
+  do volume. A imagem é oficial e pinada por digest.
+- **Monitoramento (`prometheus`, `loki`, `alloy`, `grafana`) usa a imagem oficial de cada projeto**, que
+  já define o próprio usuário (ou `nobody`) no Dockerfile. Trocar isso por `user:` local quebraria os
+  caminhos de dados dessas imagens; não há Dockerfile do projeto neles.
+
+**Medição da correção (`V`, 2026-12-09):**
+
+| Medida | Comando | Resultado |
+|---|---|---|
+| build das cinco imagens do projeto | `docker compose --profile gate build gate`; `docker compose --profile stack build docs gateway portal server-canal-1`; `docker compose --profile db build db-init` | exit 0 nas três chamadas |
+| usuário de runtime | `docker inspect <imagem> --format '{{.Config.User}}'` | `wyd` em `server`, `gateway`, `portal` e `db-init`; `site` em `wyd-docs:dev`; vazio (root) em `wyd-docs:gate`, como justificado acima |
+| one-shot sem privilégio | `COMPOSE_PROJECT_NAME=wydprova WYD_DB_PORT=55433 docker compose --profile db up -d --wait db` e `run --rm db-init` | banco **healthy**; `apply: 6 passo(s)`, `migrate: 37 aplicada(s)`; `psql` contou 37 linhas no `schema_migrations`; `down -v` saiu 0 |
+| cache do BuildKit | rebuild de `docs`, `portal`, `gateway` e `server` no mesmo dia | 26 camadas `CACHED` no log; nenhum erro de `--mount`, o que confirma BuildKit no Compose e no build do CI (build-push-action). Ganho de tempo não medido antes/depois |
 
 O **dono do layout** é `planejamento-0.1.0/wyd-0.1.0.md` §8: ele diz, para cada tipo de artefato,
 onde mora, qual sistema responde e por que esses arquivos ficam na raiz (Compose, override,

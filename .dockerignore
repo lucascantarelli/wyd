@@ -12,7 +12,7 @@
 deprecated
 wyd-client/files
 
-# O portal é contexto da imagem dele (perfil `stack` do `docker-compose.dev.yml`);
+# O portal é contexto da imagem dele (perfil `stack` do `docker-compose.yml`);
 # saída de build e dependências continuam fora.
 wyd-portal/node_modules
 wyd-portal/.next

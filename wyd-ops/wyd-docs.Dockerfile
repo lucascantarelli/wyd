@@ -33,7 +33,8 @@ RUN pip install --no-cache-dir "uv==0.11.26"
 # camada, então o segundo sync não baixa nada.
 COPY wyd-ops/pyproject.toml wyd-ops/uv.lock wyd-ops/README.md ./wyd-ops/
 WORKDIR /app/wyd-ops
-RUN uv sync --frozen --no-install-project
+# Cache do uv em BuildKit: o download de wheel não se repete quando só o código muda.
+RUN --mount=type=cache,target=/root/.cache/uv uv sync --frozen --no-install-project
 
 # Fontes e evidência: o gate de lacunas confere citações em `AGENTS.md`, `crates/`,
 # `.github/`, `.agents/` e scripts. O `.dockerignore` exclui só o que é grande e não
@@ -42,7 +43,7 @@ WORKDIR /app
 COPY . .
 
 WORKDIR /app/wyd-ops
-RUN uv sync --frozen
+RUN --mount=type=cache,target=/root/.cache/uv uv sync --frozen
 
 # --- estágio 1: build -------------------------------------------------------
 # Reusa exatamente as dependências e fontes do alvo gate; montagem e build só ocorrem aqui.
