@@ -17,9 +17,13 @@ RUN --mount=type=cache,target=/usr/local/cargo/registry \
     cargo build --release --locked -p wyd-db --bin wyd-db \
  && cp /src/target/release/wyd-db /usr/local/bin/wyd-db
 
-FROM debian:bookworm-slim@sha256:e67eeead736ff7bbe258ef088bff683635c561b1fcfefad0806c1df4ab49ce0e
+FROM debian:bookworm-slim@sha256:e67eeead736ff7bbe258ef088bff683635c561b1fcfefad0806c1df4ab49ce0e AS runtime
 
 # `psql` aplica o seed depois do runner; o cliente do Debian fala com o servidor 17.
+#
+# O estágio se chama `runtime` porque o CI o exclui do cache de camada: camada
+# cacheada mantém o `apt-get update` no índice antigo e a correção nunca entra na
+# imagem (medido em 2026-12-09 com `libc6` e `util-linux`).
 RUN apt-get update \
     && apt-get upgrade --yes \
     && apt-get install --yes --no-install-recommends postgresql-client ca-certificates \

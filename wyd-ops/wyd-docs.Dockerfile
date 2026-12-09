@@ -55,14 +55,18 @@ RUN uv run --frozen wyd-ops docs build --root /app \
 
 # --- estágio 2: runtime -----------------------------------------------------
 # Só o site estático, sem pip, sem fontes e sem cache de build.
-FROM python:3.15-slim@sha256:08a4c22c92b79ec821a7ad49768480039ee5b7accac3955228e75366e30abc8e
+FROM python:3.15-slim@sha256:08a4c22c92b79ec821a7ad49768480039ee5b7accac3955228e75366e30abc8e AS runtime
 
 # A base pinada por digest ainda não traz os pacotes que o Debian já publicou com
 # correção; o dist-upgrade aplica o que existe no arquivo (inclusive dependências
 # novas, como libssl3t64 corrigido), e o scan de CVE do CI (action `imagem`,
-# Trivy, HIGH/CRITICAL com correção) exige zero. O `dist-upgrade` também muda a
-# instrução e invalida o cache de layer, que `upgrade` reutilizava depois de uma
-# correção publicada no repositório.
+# Trivy, HIGH/CRITICAL com correção) exige zero.
+#
+# O estágio se chama `runtime` porque o CI o exclui do cache de camada
+# (`sem-cache-estagio`): com a camada cacheada, o `apt-get update` lê o índice de
+# dias atrás e a correção publicada depois nunca chega à imagem — medido em
+# 2026-12-09, `libc6` 2.41-12+deb13u5 com `u6` disponível. Sem cache neste
+# estágio, o upgrade lê o arquivo de hoje em cada build; o build continua quente.
 RUN apt-get update \
     && apt-get dist-upgrade --yes \
     && rm -rf /var/lib/apt/lists/*

@@ -25,7 +25,9 @@ ENV NODE_ENV=production \
     PORT=3000 \
     HOSTNAME=0.0.0.0
 # A base pinada pode envelhecer entre builds; o scan de CVE do CI exige o
-# openssl corrigido que o repositório Alpine já publica.
+# openssl corrigido que o repositório Alpine já publica. O estágio se chama
+# `runtime` porque o CI o exclui do cache de camada: camada cacheada mantém o
+# índice antigo e a correção nunca entra na imagem (medido em 2026-12-09).
 RUN apk update && apk upgrade --no-cache
 RUN addgroup -S wyd && adduser -S wyd -G wyd
 COPY --from=build --chown=wyd:wyd /app/.next/standalone ./

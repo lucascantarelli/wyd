@@ -23,11 +23,15 @@ RUN --mount=type=cache,target=/usr/local/cargo/registry \
     cargo build --release --locked -p wyd-server \
  && cp /src/target/release/wyd-server /usr/local/bin/wyd-server
 
-FROM debian:bookworm-slim@sha256:e67eeead736ff7bbe258ef088bff683635c561b1fcfefad0806c1df4ab49ce0e
+FROM debian:bookworm-slim@sha256:e67eeead736ff7bbe258ef088bff683635c561b1fcfefad0806c1df4ab49ce0e AS runtime
 
 # A base pinada por digest ainda não traz os pacotes que o Debian já publicou com
 # correção; o upgrade aplica o que existe no arquivo, e o scan de CVE do CI (action
 # `imagem`, Trivy, HIGH/CRITICAL com correção) exige zero.
+#
+# O estágio se chama `runtime` porque o CI o exclui do cache de camada: camada
+# cacheada mantém o `apt-get update` no índice antigo e a correção nunca entra na
+# imagem (medido em 2026-12-09 com `libc6` e `util-linux`).
 RUN apt-get update \
     && apt-get upgrade --yes \
     && rm -rf /var/lib/apt/lists/*

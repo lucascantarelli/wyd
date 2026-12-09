@@ -95,6 +95,26 @@ onde há processo de longa duração.
 | Usuário não-root no one-shot | `wyd-db`: `useradd --system --uid 10001` + `USER wyd` + `HOME=/tmp` | o `db-init.sh` chama `wyd-db` e `psql` contra o banco da rede; não grava em `/migrations`, `/seeds` nem na raiz, então o uid 10001 basta. `HOME=/tmp` evita a busca de `~/.pgpass` num uid sem home |
 | Sem mudança nos demais | `docs`, `admin`, `server` e `portal` já rodavam como `site`/`wyd` | nenhum volume do Compose é montado nesses serviços, então não há permissão a ajustar |
 
+**Correção de 2026-12-09 — CVE da base preso no cache de camada:**
+
+O run `48283666168` (PR #479) reprovou `construir e publicar`, `wyd-server` e `wyd-admin` no passo
+`Vulnerabilidades da imagem`, e o mesmo aconteceu no run de `develop` em `7b8bd26d` (`48276248936`).
+O Trivy achou CVE HIGH **com correção publicada** que o `apt-get upgrade` não aplicou: `libc6`
+`2.41-12+deb13u5` com `2.41-12+deb13u6` disponível (`CVE-2026-136270`, imagem do site) e
+`2.36-9+deb12u14` com `u15` no Debian do `admin`; mais `util-linux` `2.38.1-5+deb12u3` com
+`2.38.1-5+deb12u4` (`CVE-2026-53613`). A causa não é a instrução do Dockerfile: a camada
+`RUN apt-get update && apt-get upgrade` tem chave estável e vinha do cache `type=gha`, então o índice
+lido era o do primeiro build e o pacote corrigido nunca entrava na imagem.
+
+| Medida | Onde | Efeito |
+|---|---|---|
+| estágio de runtime nomeado | `AS runtime` nos cinco Dockerfiles | deixa excluir **só** o runtime do cache |
+| `no-cache-filters` no build | `.github/actions/imagem/action.yml` (entrada `sem-cache-estagio`) e as duas chamadas do `ci.yml` | `apt-get`/`apk` leem o arquivo do dia em cada build; compilação e download continuam em cache |
+
+Custo: só a camada de runtime refaz o `apt-get`/`apk` a cada build. A linha de base do job é a do run
+reprovado de 2026-12-09: `construir e publicar` 53 s, `admin` 2m58s e `server` 1m58s, com o Trivy
+como último passo.
+
 **Inviável de propósito, com prova:**
 
 - **`gate` continua root.** O serviço roda `pytest` e o gate sobre a árvore copiada, e os dois escrevem
