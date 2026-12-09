@@ -87,16 +87,18 @@ test:
 	cargo test -p wyd-db --test contrato_migrations --test contrato_api_migrate --test contrato_api_provision --locked
 	cargo test --workspace $(UI_EXCLUIDA) --locked
 
+# Build da árvore de trabalho: o Compose base carrega o override de dev sozinho.
 docs:
-	docker compose -f docker-compose.yml -f docker-compose.dev.yml up -d docs --build
+	docker compose up -d docs --build
 
 # Monta o site no host, sem Docker: `zensical build` estrito e publicação em `wyd-docs/site`.
 docs-build:
 	$(WYD_OPS) docs build
 
+# Caminho da imagem publicada: só o arquivo base, sem o build do override.
 docs-up:
-	docker compose pull docs
-	docker compose up -d --no-build --wait docs
+	docker compose -f docker-compose.yml pull docs
+	docker compose -f docker-compose.yml up -d --no-build --wait docs
 
 docs-down:
 	docker compose down
@@ -126,12 +128,12 @@ e2e-fronteira:
 
 # Stack completo de desenvolvimento: banco, bootstrap, gateway, portal, canais e docs.
 stack-up:
-	docker compose -f docker-compose.yml -f docker-compose.override.yml -f docker-compose.dev.yml --profile stack up -d --build
+	docker compose --profile stack up -d --build
 
 stack-down:
-	docker compose -f docker-compose.yml -f docker-compose.override.yml -f docker-compose.dev.yml --profile stack down
+	docker compose --profile stack down
 
 rollback:
 	@test -n "$(TAG)" || { echo "uso: make rollback TAG=<sha>"; exit 1; }
-	WYD_DOCS_TAG=$(TAG) docker compose pull docs
-	WYD_DOCS_TAG=$(TAG) docker compose up -d --no-build --wait docs
+	WYD_DOCS_TAG=$(TAG) docker compose -f docker-compose.yml pull docs
+	WYD_DOCS_TAG=$(TAG) docker compose -f docker-compose.yml up -d --no-build --wait docs

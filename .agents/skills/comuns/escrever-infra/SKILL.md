@@ -41,9 +41,9 @@ pronto, mesmo que o YAML esteja verde.
    YAML que o gate local não executa igual.
 5. **Cache e concorrência declarados.** `concurrency` cancela run velho; cache tem chave por lockfile e
    não guarda segredo. Custo do plano gratuito é restrição de desenho.
-6. **Imagem com prova.** `build:` não entra no Compose base; `docker-compose.override.yml` é das
-   ferramentas e `docker-compose.dev.yml` é opt-in. Publicação leva tag por SHA, provenance/SBOM e smoke
-   HTTP antes de promover `:latest`.
+6. **Imagem com prova.** `build:` não entra no Compose base; `docker-compose.override.yml` é de dev
+   (build, `:dev`, `restart: "no"`) e `docker-compose.monitoring.yml` é opt-in. Publicação leva tag por
+   SHA, provenance/SBOM e smoke HTTP antes de promover `:latest`.
 7. **Rollback antes do deploy.** `make rollback TAG=<sha>` provado contra tag existente; rollback que
    nunca rodou não é plano.
 8. **Segredo só em secret.** Nome no workflow, valor no secret do repositório/ambiente; nunca em YAML,

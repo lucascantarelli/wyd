@@ -354,10 +354,10 @@ class NomesSoltosTests(unittest.TestCase):
         problemas: list[str] = []
         medidos = skills.nomes_soltos(Workspace(RAIZ), problemas)
         self.assertEqual(problemas, [])
-        # Medido em 2026-12-06: com a saída do tema próprio (`base.html`, `estilo.css`, `site.js`,
-        # `mermaid.js`) e do `mkdocs.yml`, sobrou um nome solto com alvo único no repositório;
-        # as tabelas de prova e o homônimo de `SKILL.md` continuam fora da medida.
-        self.assertEqual(medidos, (58, 10, 1))
+        # Medido em 2026-12-09: o Compose passou a três arquivos — `docker-compose.monitoring.yml`
+        # entra na citação das skills e `docker-compose.dev.yml` sai, com a ausência declarada no
+        # `AGENTS.md`. As tabelas de prova e o homônimo de `SKILL.md` continuam fora da medida.
+        self.assertEqual(medidos, (59, 10, 2))
 
     def test_nome_unico_no_repositorio_e_conferido(self):
         raiz = _arvore(

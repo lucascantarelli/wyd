@@ -26,8 +26,8 @@ description: Mexe em workflow, action composta, imagem GHCR ou rollback do WYD s
 3. **Action fixada por SHA** com comentário da versão; action nova é decisão, não conveniência.
 4. **Gate em um ponto só**: job que precisa verificar usa `make gate-fast`/`make gate`, não comando
    novo inventado no YAML.
-5. **Imagem**: `build:` não entra no Compose base; `docker-compose.override.yml` traz `gate`/`db` e
-   `docker-compose.dev.yml` é opt-in.
+5. **Imagem**: `build:` não entra no Compose base; `docker-compose.override.yml` traz build, `:dev` e
+   `restart: "no"`, e `docker-compose.monitoring.yml` é opt-in.
 6. **Rollback** se prova contra tag existente: `make rollback TAG=<sha>` servindo HTTP 200, sem build.
 7. **Segredo** só em secret do repositório/ambiente; nunca em workflow, log ou documento.
 

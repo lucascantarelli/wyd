@@ -874,10 +874,10 @@ procura ali estão em §8.3 e na página autoritativa (`wyd-ops/docs/estrutura-d
 |---|---|---|---|
 | plano do sistema: dashboard, `lacunas.md`, `docs/` | `planejamento-0.1.0/<sistema>/` | o próprio sistema | 13 pastas, todas abertas; nenhuma `aceita` |
 | Dockerfile da imagem do site | `wyd-ops/wyd-docs.Dockerfile` | `wyd-ops` | escrito; build medido em 2026-11-23; publicado no GHCR em 2026-11-26 (run `45827609542`) |
-| `docker-compose.yml` | raiz | `wyd-ops` | 1 serviço (`docs`) consumindo `${WYD_DOCS_TAG:-latest}` — o que o CI publica —, **sem `build:`** |
+| `docker-compose.yml` | raiz | `wyd-ops` | base com todos os serviços (`docs`, `gate`, `db`, `db-test`, `db-init`, canais, `gateway`, `portal`), **sem `build:`**; porta, volume, rede `wyd` e perfil declarados uma vez, e todo valor de ambiente vindo do `.env` (2026-12-09) |
 | Dockerfiles dos serviços em esqueleto | `wyd-ops/wyd-server.Dockerfile`, `wyd-ops/wyd-admin.Dockerfile`, `wyd-ops/wyd-portal.Dockerfile` | `wyd-ops` | escritos em 2026-11-26; imagem do `server` construída e sondada em loopback |
-| `docker-compose.override.yml` | raiz | `wyd-ops` | carregado automaticamente: traz `gate` e `db` sob perfis; não toca `docs` |
-| `docker-compose.dev.yml` | raiz | `wyd-ops` | **opt-in** (`-f`), não mesclado automaticamente: `docs` com tag `:dev`, `pull_policy: build` e `restart: "no"`; perfil `stack` com `server`, `admin` e `portal` em esqueleto (2026-11-26) |
+| `docker-compose.override.yml` | raiz | `wyd-ops` | carregado automaticamente; **só sobrescreve** o que é de dev: `build:` de cada Dockerfile, tag `:dev`, `pull_policy: build` e `restart: "no"` (2026-12-09) |
+| `docker-compose.monitoring.yml` | raiz | `wyd-ops` | **opt-in** (`-f`) e perfil `monitoring`: Prometheus, Loki, Alloy e Grafana na rede `wyd`, portas em loopback (2026-12-09) |
 | `.dockerignore` | raiz | `wyd-ops` | escrito; tira `wyd-client/` (567 MB), `deprecated/` e artefatos de build (`target`, `.next` e `node_modules` do portal) do contexto |
 | workflow de CI | `.github/workflows/` | `wyd-ops` | 6: `ci.yml` (gates por estágio), `pages.yml`, `code-stable.yml`, `images.yml`, `release.yml` e `issue-status.yml` (2026-11-28) |
 | action composta | `.github/actions/<nome>/action.yml` | `wyd-ops` | 7: `docs-check`, `gate-agregado`, `imagem`, `resultado`, `setup-rust`, `testes-pg` e `testes-rust` (2026-11-28) |
@@ -910,22 +910,22 @@ Next.js e o `wyd-ops` é Dockerfile, Compose e CI.
 ferramenta local — o `gate` — e não transfere a responsabilidade do Compose base. `wyd-ops/` continua sendo a pasta de implementação do sistema, enquanto estes caminhos
 de raiz são exceções por exigência ou convenção de descoberta da ferramenta.
 
-**Caminho padrão e caminho de desenvolvimento (`V`, 2026-11-26):** o Compose base consome a imagem
-publicada — `docker compose pull docs` e `up -d docs` — e **não tem `build:`**. O build da árvore
-de trabalho mora em `docker-compose.dev.yml`, **versionado mas opt-in**: não é mesclado
-automaticamente, então quem edita página invoca `docker compose -f docker-compose.yml -f
-docker-compose.dev.yml up -d docs --build`. O override automático traz `gate` e `db`, sem tocar
-`docs`. O `pull` real foi provado em 2026-11-26 com as tags `f271caa` e `0c4a612`; o histórico de
-medição local está em `planejamento-0.1.0/wyd-ops/plano-imagem-e-compose-do-site.md` §5.1.
+**Caminho padrão e caminho de desenvolvimento (`V`, 2026-12-09):** o Compose base consome a imagem
+publicada — `docker compose -f docker-compose.yml pull docs` e `up -d docs` — e **não tem
+`build:`**. O build da árvore de trabalho mora no **override**, carregado automaticamente: troca a
+tag para `:dev`, adiciona `build:` e `pull_policy: build` e fixa `restart: "no"`. `make docs-up` e
+`make rollback` usam só o base, porque `pull` de uma tag `:dev` não existe no GHCR. O `pull` real foi
+provado em 2026-11-26 com as tags `f271caa` e `0c4a612`; o histórico de medição local está em
+`planejamento-0.1.0/wyd-ops/plano-imagem-e-compose-do-site.md` §5.1.
 
-| Ajuste do dev file | Efeito |
+| Ajuste do override | Efeito |
 |---|---|
 | `image: …wyd-docs:dev` | o build local não usa a tag `:latest`, então não se confunde com a imagem publicada no GHCR |
 | `pull_policy: build` | `up` constrói da árvore de trabalho em vez de puxar imagem antiga |
-| `restart: "no"` | o site de desenvolvimento não reinicia sozinho depois de `down` ou de falha |
+| `restart: "no"` | o serviço de desenvolvimento não reinicia sozinho depois de `down` ou de falha |
 
-Porta (`${WYD_DOCS_PORT:-8000}:8000`), `build:`, `container_name` e contexto continuam vindo do
-Compose base — nenhum dos dois arquivos duplica o Dockerfile. Medido: `docker compose config` sem
+Porta (`${WYD_DOCS_PORT:-8000}:8000`), contexto e rede continuam vindo do Compose base — nenhum
+dos três arquivos duplica o Dockerfile. Medido: `docker compose config` sem
 perfil lista só `docs` e a imagem `:latest`; o dev file produz `:dev` com `pull_policy: build`, sobe
 em HTTP 200 e `down` sai 0. Decisão do dono em 2026-11-23: **produção não roda na máquina de
 desenvolvimento**.

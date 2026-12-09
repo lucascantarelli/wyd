@@ -1,12 +1,13 @@
 # Stack de observabilidade — opt-in, não carregada automaticamente.
 #
 #   docker compose -f docker-compose.yml -f docker-compose.override.yml \
-#     -f docker-compose.dev.yml -f docker-compose.monitoring.yml \
-#     --profile stack --profile monitoring up -d
+#     -f docker-compose.monitoring.yml --profile stack --profile monitoring up -d
 #
-# O alvo `server:9898` é o serviço `server` do `docker-compose.dev.yml`; o
-# `/metrics` é servido por `crates/wyd-server/src/metrics/`. Sem o perfil
+# O alvo `server-canal-1:9898` (e `server-canal-2:9899`) é o `/metrics` dos serviços do
+# perfil `stack` em `docker-compose.yml`; a rede `wyd` é a mesma do base. Sem o perfil
 # `stack`, o Prometheus sobe com o alvo vermelho — o que é visível e esperado.
+#
+# As portas ficam só em loopback: observabilidade é ferramenta local, não serviço público.
 
 services:
   prometheus:
@@ -22,6 +23,8 @@ services:
     ports:
       - "127.0.0.1:${WYD_PROMETHEUS_PORT:-9090}:9090"
     restart: "no"
+    networks:
+      - wyd
 
   loki:
     profiles: ["monitoring"]
@@ -33,6 +36,8 @@ services:
     ports:
       - "127.0.0.1:${WYD_LOKI_PORT:-3100}:3100"
     restart: "no"
+    networks:
+      - wyd
 
   alloy:
     profiles: ["monitoring"]
@@ -49,6 +54,8 @@ services:
     depends_on:
       - loki
     restart: "no"
+    networks:
+      - wyd
 
   grafana:
     profiles: ["monitoring"]
@@ -72,9 +79,15 @@ services:
       - prometheus
       - loki
     restart: "no"
+    networks:
+      - wyd
 
 volumes:
   prometheus-data:
   loki-data:
   alloy-data:
   grafana-data:
+
+networks:
+  wyd:
+    driver: bridge

@@ -46,9 +46,9 @@ está em §2.4 e o verificador em §6.
 │   ├── deny.toml                  # política do cargo-deny
 │   └── scripts/                   # ci/ (db-prepare, apply-series, db-schema-local, revalidar-manifesto) e pre-commit/
 ├── wyd-portal/                    # Next.js: src/app + módulos do plano; tests/ e public/; tsconfig.json e next.config.mjs no topo
-├── docker-compose.yml             # raiz por descoberta da ferramenta; sem build:
-├── docker-compose.override.yml    # gate automático
-├── docker-compose.dev.yml         # build opt-in: docs `:dev` e perfil `stack`
+├── docker-compose.yml             # raiz por descoberta: todos os serviços, sem build:
+├── docker-compose.override.yml    # automático: build, tag `:dev` e restart de dev
+├── docker-compose.monitoring.yml  # opt-in: Prometheus, Loki, Alloy e Grafana
 ├── .dockerignore                  # raiz por contexto do Docker
 ├── Makefile                       # fachada de comandos (make gate, gate-fast, layout)
 ├── rust-toolchain.toml            # descoberta do cargo/rustc
@@ -118,7 +118,7 @@ crate com um binário. Sistema puro (`wyd-protocol`, `wyd-sim`) não cria `adapt
 | política de dependência | `wyd-ops/deny.toml` | `cargo deny --config wyd-ops/deny.toml`; não fica na raiz. Dono: `wyd-ops`. |
 | config de IDE | `.vscode/` na raiz | `settings.json`, `launch.json`, `tasks.json` e `extensions.json`; descoberta da IDE. Dono: `wyd-ops` (experiência de desenvolvimento). |
 | Dockerfile de serviço | `wyd-ops/<serviço>.Dockerfile` | Quatro: docs, server, admin e portal; nenhum Dockerfile dentro de `wyd-*` ou crate. Dono: `wyd-ops`. |
-| Compose | raiz (`docker-compose*.yml`) | Base, override automático e dev opt-in; `dockerfile:` sempre aponta para `wyd-ops/`. Dono: `wyd-ops`. |
+| Compose | raiz (`docker-compose*.yml`) | Base com todos os serviços, override automático de dev (build, `:dev`, `restart: "no"`) e monitoramento opt-in; `dockerfile:` sempre aponta para `wyd-ops/`. Dono: `wyd-ops`. |
 | código de crate | `crates/<sistema>/` | `Cargo.toml`, `src/` e `tests/`; `migrations/` só no `wyd-db`; o `Cargo.lock` é o da raiz. Dono: o sistema. |
 | código do portal | `wyd-portal/src/app` e `src/<módulo>` | Módulos do plano (`auth`, `banco`, `bff`, `admin`, `cache`, `monitoramento`, `observabilidade`); testes em `tests/`. No topo, só `next.config.mjs`, `package*.json` e `tsconfig.json`; `next-env.d.ts`, `*.tsbuildinfo` e `.env.local` são gerados e ignorados — o modelo de ambiente é o `.env.example` da raiz e o `make env` deriva o `.env.local` do portal. Dono: `wyd-portal`. |
 | dados, migration e seed | `crates/wyd-db/migrations/*.sql` | SQL é artefato do `wyd-db`, nunca de `planejamento-0.1.0/`; seed segue a mesma série. Dono: `wyd-db`. |
@@ -135,8 +135,8 @@ repositório (`README`, `AGENTS`, `LICENSE`, `.gitignore`, `.gitattributes`, `.e
 O plano genérico de D-04 em `wyd-0.1.0.md` §8.7 desenhou `app/` na raiz do portal; a árvore real do
 Next.js 16 e o plano de componentes do `wyd-portal` usam `src/app` e `src/<módulo>`. Esta página
 resolve o conflito em favor da árvore real: **`wyd-portal/src/app`**, com os módulos de §2.4, e
-`tests/` na raiz do portal. O `docker-compose.dev.yml` e `wyd-ops/wyd-portal.Dockerfile` já apontam
-para `wyd-portal/`; o Dockerfile continua em `wyd-ops/`, não no portal.
+`tests/` na raiz do portal. O `docker-compose.override.yml` e `wyd-ops/wyd-portal.Dockerfile` já
+apontam para `wyd-portal/`; o Dockerfile continua em `wyd-ops/`, não no portal.
 
 ## 3. Mapa de documentação por módulo
 

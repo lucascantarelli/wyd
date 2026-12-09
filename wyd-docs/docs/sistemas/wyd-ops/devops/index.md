@@ -306,7 +306,7 @@ final é **um nome por papel**, sem alias e sem serviço que só exista para pre
 | Gate de documentação | rodava por `make`/CI, sem serviço | `gate` | Serviço **novo por papel**, perfil `gate`, que executa o mesmo gate do CI. Não sobe em `up` comum. |
 | Observabilidade | `prometheus`, `alertmanager`, `alert-sink`, `blackbox-exporter`, `grafana`, `loki`, `alloy`, `node-exporter` | não migrada nesta entrega | Não foi inventado substituto. A ausência é escopo atual, não promessa de nome futuro; quando entrar, entra por papel e com dono. |
 | Volume do banco | `wyd-pgdata` fixo | `pgdata` no projeto `wyd` → `wyd_pgdata` | Nome derivado do projeto Compose. Evita colisão entre stacks e permite `-p`/stack paralela; não fixar `name:` é o padrão mais eficiente. |
-| Rede | `wyd` fixa | rede padrão do projeto → `wyd_default` | Mesmo motivo do volume: o Compose gerencia o nome e não há rede global compartilhada. |
+| Rede | `wyd` fixa | rede declarada `wyd` no base → `wyd_wyd` | Mesmo motivo do volume: o nome deriva do projeto; a rede explícita deixa o monitoramento alcançar `server-canal-1:9898` sem depender da rede default. |
 | Subir/derrubar | `docker compose up -d --build` e `down`; `stack-up`/`stack-down` sem perfil; produção por overlays | `make docs-up` para o site publicado, `make db-up` para o banco, `make db-test` para o teste e `make stack-up`/`make stack-down` para a stack com `--profile stack` | Separa o caminho padrão (imagem publicada), o banco, o teste descartável e a stack opt-in. O `Makefile` é fachada; não duplica a definição do Compose. |
 | Chave de bind do gateway | `WYD_ADMIN_BIND` / `WYD_ADMIN_PORT` | `WYD_GATEWAY_BIND` / `WYD_GATEWAY_PORT` | A chave de topologia segue o nome do serviço. `WYD_ADMIN_SERVICE_TOKEN` e `WYD_DB_URL_ADMIN` permanecem: são contrato do papel administrativo e DSN do banco, não nome de serviço. |
 | `version:` e `container_name` | ausentes | ausentes | Nenhum Compose usa chave depreciada nem nome de container fixo; o Compose não emite aviso. |
@@ -568,7 +568,7 @@ alvos do launcher passaram com `sha2::{Digest, Sha256}` na API nova.
 | `thiserror`, `tokio`, `tempfile`, `serde`, `serde_json` | — | iguais | nada a fazer |
 | `next`, `react`, `react-dom` (`wyd-portal`) | 16.4.6 / 19.3.1 | iguais | nada a fazer; `npm audit` = 0 vulnerabilidades |
 | `mkdocs` (`wyd-docs`) | 2.0.dev6 | 1.6.1 stable (pré-release mais nova: 2.0.dev6) | retido: o site é construído no 2.0 dev; Dependabot pip acompanha |
-| `postgres:17` | digest pinado | mesmo digest da tag | **pinado**; um digest só nos `services:` de `pg/*` e `portal` do `ci.yml` e no Compose (`docker-compose.override.yml`: `db` e `db-test`, desde 2026-12-07); igual ao da tag em 2026-11-29 |
+| `postgres:17` | digest pinado | mesmo digest da tag | **pinado**; um digest só nos `services:` de `pg/*` e `portal` do `ci.yml` e no Compose (`docker-compose.yml`: `db` e `db-test`, desde 2026-12-09); igual ao da tag em 2026-11-29 |
 | `python:3.15-slim` | digest pinado | mesmo digest da tag | **pinado**; digest igual ao da tag em 2026-11-29, provado pelo `make gate` completo |
 | `rust:1.100-slim-bookworm` | digest pinado | mesmo digest da tag | **pinado**; a tag `1.100` acompanha a toolchain 1.100.1 |
 | `debian:bookworm-slim` | digest pinado | mesmo digest da tag | **pinado**; digest igual ao da tag em 2026-11-29 |
