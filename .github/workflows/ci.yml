@@ -1065,6 +1065,8 @@ jobs:
           # `docs-image` é o nome antigo do job (hoje `imagem-docs`); fica como chave
           # do cache `type=gha` para não invalidar as entradas já publicadas.
           cache-scope: docs-image
+          # O runtime refaz `apt-get`, então não pode vir do cache de camada.
+          sem-cache-estagio: runtime
           smoke-porta: "8000"
           smoke-caminho: /
 
@@ -1133,6 +1135,8 @@ jobs:
             ${{ env.REGISTRO }}/${{ matrix.nome }}:dev
           publicar: ${{ env.PUBLICAR }}
           cache-scope: ${{ matrix.escopo }}
+          # O runtime refaz `apt-get`/`apk`, então não pode vir do cache de camada.
+          sem-cache-estagio: runtime
           smoke-porta: ${{ matrix.porta }}
           smoke-caminho: ${{ matrix.caminho }}
           run-env: ${{ matrix.smoke-env }}

@@ -42,6 +42,10 @@ inputs:
     description: Roda o Trivy na imagem e falha em CVE corrigível HIGH/CRITICAL do sistema operacional.
     required: false
     default: "true"
+  sem-cache-estagio:
+    description: Estágio que não usa cache de camada (ex. `runtime`); vazio mantém o cache de todos.
+    required: false
+    default: ""
 
 runs:
   using: composite
@@ -68,6 +72,10 @@ runs:
         push: ${{ inputs.publicar == 'true' }}
         load: ${{ inputs.publicar != 'true' }}
         tags: ${{ inputs.tags }}
+        # O estágio de runtime fica fora do cache quando o chamador pede: `apt-get upgrade`
+        # numa camada cacheada lê o índice de dias atrás e a correção de CVE publicada
+        # depois nunca entra na imagem (medido em 2026-12-09).
+        no-cache-filters: ${{ inputs.sem-cache-estagio }}
         cache-from: type=gha,scope=${{ inputs.cache-scope }}
         cache-to: ${{ inputs.publicar == 'true' && format('type=gha,mode=max,scope={0}', inputs.cache-scope) || '' }}
         provenance: ${{ inputs.publicar == 'true' }}
