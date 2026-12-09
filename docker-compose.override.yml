@@ -1,105 +1,75 @@
-# Camada carregada automaticamente pelo `docker compose` na raiz.
+# Camada de desenvolvimento — carregada automaticamente pelo `docker compose` na raiz.
 #
-# Ela **não** altera o serviço `docs`: o caminho padrão do Compose consome a imagem publicada
-# pelo CI (`docker-compose.yml`). Aqui moram o `gate`, o `db` de desenvolvimento e o
-# `db-test` descartável, ferramentas locais disponíveis em qualquer `docker compose` da raiz,
-# sem `-f` extra.
+# Ela só **sobrescreve**: todo serviço, porta, volume, rede e variável nasce em
+# `docker-compose.yml`. Aqui ficam o que é de máquina local:
 #
-# `gate` — o mesmo gate que o CI roda, em um comando:
-#   docker compose --profile gate run --rm gate
-# Usa o estágio `gate` do Dockerfile (uv e fontes, sem montar o site); os testes e a verificação
-# ocorrem uma vez no comando. A tag `:gate` e `pull_policy: build` validam a árvore de trabalho,
-# não uma imagem antiga. Não publica porta nem reinicia.
+#   - `build:` (o base é só imagem; construir é ato de dev)
+#   - tag `:dev` e `pull_policy: build` (o build local não se confunde com `:latest` nem
+#     com o SHA do CI)
+#   - `restart: "no"` (serviço de dev não reinicia sozinho depois de `down` ou de falha)
 #
-# O build do site a partir da árvore de trabalho (tag `:dev`) é opt-in e está em
-# `docker-compose.dev.yml`.
+# Não há arquivo separado de teste: o `db-test` (profile `test`) vive no base, e o perfil
+# `db` cobre banco + bootstrap. O caminho da imagem publicada, sem build, é
+# `docker compose -f docker-compose.yml ...` (ver `make docs-up`).
 #
-# Dono: `wyd-ops` (imagem e Compose); layout e exceções de raiz em
-# `planejamento-0.1.0/wyd-0.1.0.md` §8.
+#   docker compose up -d docs --build
+#   docker compose --profile db up -d --build
+#   docker compose --profile stack up -d --build
+#
+# Dono: `wyd-ops` (imagem e Compose); decisão em
+# `planejamento-0.1.0/wyd-ops/plano-imagem-e-compose-do-site.md`.
 
 services:
+  docs:
+    image: ghcr.io/lucascantarelli/wyd-docs:dev
+    pull_policy: build
+    build:
+      context: .
+      dockerfile: wyd-ops/wyd-docs.Dockerfile
+    restart: "no"
+
   gate:
-    profiles: ["gate"]
-    image: ghcr.io/lucascantarelli/wyd-docs:gate
     pull_policy: build
     build:
       context: .
       dockerfile: wyd-ops/wyd-docs.Dockerfile
       target: gate
-    working_dir: /app/wyd-ops
-    # A imagem copia a árvore de evidência no build (`.dockerignore` exclui cliente e
-    # legado). Sem bind mount: o Docker Desktop no Windows fazia o mesmo gate levar
-    # 2m20s; sobre a cópia da imagem ele leva menos. O build ainda valida a árvore de
-    # trabalho porque `pull_policy: build` refaz a camada de fontes.
-    command:
-      ["bash", "-lc", "uv run --frozen pytest -q && uv run --frozen wyd-ops gate full --root /app"]
+    restart: "no"
 
-  # PostgreSQL local do desenvolvimento. É 17 (o runner recusa outro major) e usa
-  # volume nomeado: schema e seed sobrevivem ao `down`/`up`; o one-shot `db-init`
-  # reaplica o que faltar de forma idempotente. A porta fica só em loopback.
   db:
-    # `stack` inclui o banco: o `gateway` depende dele e o comando de stack deve
-    # validar/rodar sem exigir dois `--profile`.
-    profiles: ["db", "stack"]
-    image: postgres:17@sha256:97fb53376be3e4fb1a8a61421daa69dcc3bf2fa39bda3259f5245f9a455af1a9
-    environment:
-      POSTGRES_USER: wyd_admin
-      POSTGRES_PASSWORD: test
-      POSTGRES_DB: wyd
-    ports:
-      - "127.0.0.1:5432:5432"
-    volumes:
-      - pgdata:/var/lib/postgresql/data
-    healthcheck:
-      test: ["CMD-SHELL", "pg_isready -U wyd_admin -d wyd"]
-      interval: 5s
-      timeout: 3s
-      retries: 20
     restart: "no"
 
-  # Banco descartável dos alvos de sistema. Separado do `db` de desenvolvimento:
-  # `tmpfs` garante schema vazio a cada execução e o volume do dev não é apagado.
-  # A porta 55432 em loopback atende os casos `sqlx`; o `psql` fala por `docker exec`.
   db-test:
-    profiles: ["test"]
-    image: postgres:17@sha256:97fb53376be3e4fb1a8a61421daa69dcc3bf2fa39bda3259f5245f9a455af1a9
-    environment:
-      POSTGRES_USER: postgres
-      POSTGRES_PASSWORD: test
-      POSTGRES_DB: wyd
-    ports:
-      # Porta própria, em loopback, para os casos `sqlx` do host; não colide com o `db`.
-      - "127.0.0.1:${WYD_DB_TEST_PORT:-55432}:5432"
-    # `tmpfs` no pai do PGDATA (`/var/lib/postgresql/data` no 17): o mount do pai também
-    # cobre o filho, sem depender de o caminho exato ser o da imagem.
-    tmpfs:
-      - /var/lib/postgresql
-    healthcheck:
-      test: ["CMD-SHELL", "pg_isready -U postgres -d wyd"]
-      interval: 5s
-      timeout: 3s
-      retries: 20
     restart: "no"
 
-  # One-shot do banco de desenvolvimento: papéis + migrations + `seeds/dev.sql`.
-  # Sem porta e sem restart; roda depois do `db` saudável e encerra com 0.
   db-init:
-    profiles: ["db", "stack"]
-    image: wyd/db-init:dev
     pull_policy: build
     build:
       context: .
       dockerfile: wyd-ops/wyd-db.Dockerfile
-    environment:
-      WYD_DB_URL: postgres://wyd_admin:test@db:5432/wyd
-      # A série roda como `wyd_migrator`, e não como o superusuário: só assim os
-      # `ALTER DEFAULT PRIVILEGES FOR ROLE wyd_migrator` de `0001` dão ao
-      # `wyd_portal` o `INSERT` em `portal` que o portal do `make env` usa.
-      WYD_MIGRATE_DSN: postgres://wyd_migrator:test@db:5432/wyd
-    depends_on:
-      db:
-        condition: service_healthy
+
+  server-canal-1:
+    pull_policy: build
+    # Mesma imagem do canal 2; `build` fica só aqui para o Compose construir uma vez.
+    build:
+      context: .
+      dockerfile: wyd-ops/wyd-server.Dockerfile
     restart: "no"
 
-volumes:
-  pgdata:
+  server-canal-2:
+    pull_policy: build
+    restart: "no"
+
+  gateway:
+    pull_policy: build
+    build:
+      context: .
+      dockerfile: wyd-ops/wyd-admin.Dockerfile
+    restart: "no"
+
+  portal:
+    pull_policy: build
+    build:
+      context: .
+      dockerfile: wyd-ops/wyd-portal.Dockerfile
+    restart: "no"

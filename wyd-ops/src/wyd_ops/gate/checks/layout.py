@@ -84,7 +84,6 @@ RAIZ_ARQUIVOS = {
     "LICENSE",
     "Makefile",
     "README.md",
-    "docker-compose.dev.yml",
     "docker-compose.monitoring.yml",
     "docker-compose.override.yml",
     "docker-compose.yml",
@@ -400,7 +399,7 @@ def _checar_dockerfiles(root: Path, problemas: list[str]) -> None:
 
 
 def _checar_compose(root: Path, problemas: list[str]) -> None:
-    for nome in ("docker-compose.yml", "docker-compose.override.yml", "docker-compose.dev.yml"):
+    for nome in ("docker-compose.yml", "docker-compose.override.yml", "docker-compose.monitoring.yml"):
         caminho = root / nome
         if not caminho.exists():
             problemas.append(f"{nome}: Compose ausente")

@@ -1,7 +1,7 @@
 # Prometheus do WYD — stack de desenvolvimento.
 #
 # Os alvos `server-canal-1:9898` e `server-canal-2:9899` são os `/metrics` dos
-# dois processos de `docker-compose.dev.yml` (`WYD_SERVER_METRICS_BIND`).
+# dois processos do perfil `stack` de `docker-compose.yml` (`WYD_SERVER_METRICS_BIND`).
 # Só nomes publicados por `crates/wyd-server/src/metrics/` entram nas regras.
 
 global:

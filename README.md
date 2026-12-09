@@ -82,9 +82,9 @@ crates/wyd-db/           # crate com comportamento: Cargo.toml, src/, tests/ e 3
 crates/wyd-admin/        # API interna: 11 rotas de ação, banco, idempotência, log e testes PG
 crates/                  # 10 pacotes do workspace único; a janela Tauri é wyd-launcher-ui
 .vscode/                 # settings, launch, tasks e extensions para a IDE
-docker-compose.yml       # serviço docs: consome a imagem publicada pelo CI
-docker-compose.override.yml  # carregado automaticamente: serviço gate (perfil)
-docker-compose.dev.yml   # opt-in (-f): build da árvore, tag :dev e perfil stack
+docker-compose.yml       # todos os serviços; valores do .env; sem build:
+docker-compose.override.yml  # automático: build, tag :dev e restart de dev
+docker-compose.monitoring.yml  # opt-in (-f): Prometheus, Loki, Alloy e Grafana
 .github/                 # workflows e actions compostas (dono: wyd-ops)
 deprecated/              # referência legada, ignorada pelo git: nunca é fonte
 ```
@@ -158,13 +158,17 @@ recusa e não escreve nada; `make env FORCE=1` copia o atual para
 | Compose e imagens | `COMPOSE_PROJECT_NAME` | `docker-compose.yml` | `wyd` | Prefixo dos containers; o `db-test` vira `wyd-db-test-1`. |
 | Compose e imagens | `WYD_DOCS_TAG` | `docker-compose.yml` | `latest` | Tag da imagem do site no GHCR: `latest`, `develop` ou o SHA do commit. |
 | Compose e imagens | `WYD_DOCS_PORT` | `docker-compose.yml` | `8000` | Porta do site em loopback; o container escuta 8000. |
-| Compose e imagens | `WYD_GATEWAY_PORT` | `docker-compose.dev.yml` | `7600` | Porta do `gateway` no host (perfil `stack`). |
-| Compose e imagens | `WYD_PORTAL_PORT` | `docker-compose.dev.yml` | `3000` | Porta do portal no host (perfil `stack`). |
-| Compose e imagens | `WYD_SERVER_CANAL1_PORT` | `docker-compose.dev.yml` | `7101` | Porta de sondas do canal 1 em `127.0.0.2`. |
-| Compose e imagens | `WYD_SERVER_STATUS_PORT` | `docker-compose.dev.yml` | `7101` | Porta do status do grupo em `127.0.0.1` (`/serv00.htm`). |
-| Compose e imagens | `WYD_SERVER_METRICS_CANAL1_PORT` | `docker-compose.dev.yml` | `9898` | Porta de `/metrics` do canal 1. |
-| Compose e imagens | `WYD_SERVER_CANAL2_PORT` | `docker-compose.dev.yml` | `7102` | Porta de sondas do canal 2 em `127.0.0.3`. |
-| Compose e imagens | `WYD_SERVER_METRICS_CANAL2_PORT` | `docker-compose.dev.yml` | `9899` | Porta de `/metrics` do canal 2. |
+| Compose e imagens | `POSTGRES_USER` | `docker-compose.yml` | `wyd_admin` | Dono do PostgreSQL de desenvolvimento; entra no DSN do `gateway` e do `db-init`. |
+| Compose e imagens | `POSTGRES_PASSWORD` | `docker-compose.yml` | — | Senha do PostgreSQL de dev e dos papéis criados pelo `db-init`. Entra sem valor no modelo: defina no `.env`; `test` é o valor das receitas de dev. |
+| Compose e imagens | `POSTGRES_DB` | `docker-compose.yml` | `wyd` | Banco do PostgreSQL de dev; entra no DSN do `gateway` e do `db-init`. |
+| Compose e imagens | `WYD_DB_PORT` | `docker-compose.yml` | `5432` | Porta do `db` em loopback. |
+| Compose e imagens | `WYD_GATEWAY_PORT` | `docker-compose.yml` | `7600` | Porta do `gateway` no host (perfil `stack`). |
+| Compose e imagens | `WYD_PORTAL_PORT` | `docker-compose.yml` | `3000` | Porta do portal no host (perfil `stack`). |
+| Compose e imagens | `WYD_SERVER_CANAL1_PORT` | `docker-compose.yml` | `7101` | Porta de sondas do canal 1 em `127.0.0.2`. |
+| Compose e imagens | `WYD_SERVER_STATUS_PORT` | `docker-compose.yml` | `7101` | Porta do status do grupo em `127.0.0.1` (`/serv00.htm`). |
+| Compose e imagens | `WYD_SERVER_METRICS_CANAL1_PORT` | `docker-compose.yml` | `9898` | Porta de `/metrics` do canal 1. |
+| Compose e imagens | `WYD_SERVER_CANAL2_PORT` | `docker-compose.yml` | `7102` | Porta de sondas do canal 2 em `127.0.0.3`. |
+| Compose e imagens | `WYD_SERVER_METRICS_CANAL2_PORT` | `docker-compose.yml` | `9899` | Porta de `/metrics` do canal 2. |
 | Compose e imagens | `WYD_PROMETHEUS_PORT` | `docker-compose.monitoring.yml` | `9090` | Prometheus em loopback (perfil `monitoring`). |
 | Compose e imagens | `WYD_LOKI_PORT` | `docker-compose.monitoring.yml` | `3100` | Loki em loopback. |
 | Compose e imagens | `WYD_GRAFANA_PORT` | `docker-compose.monitoring.yml` | `3001` | Grafana em loopback, anônimo `Viewer` e formulário desabilitado. |
@@ -212,7 +216,7 @@ continuam em `make lint`/`make test` e no CI. Config em `.pre-commit-config.yaml
 Para construir da árvore de trabalho, sem tocar na imagem publicada:
 
 ```bash
-docker compose -f docker-compose.yml -f docker-compose.dev.yml up -d docs --build
+docker compose up -d docs --build
 make rollback TAG=<sha>   # puxa a tag publicada e sobe com --no-build
 ```
 

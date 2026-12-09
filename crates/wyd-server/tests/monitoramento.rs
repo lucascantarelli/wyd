@@ -41,7 +41,7 @@ fn regras_usam_metricas_publicadas_e_alvos_do_compose() {
     assert!(alertas.contains("up{job=\"wyd-server\"}"));
     assert!(alertas.contains("wyd_server_uptime_seconds"));
 
-    let compose = ler("docker-compose.dev.yml");
+    let compose = ler("docker-compose.yml");
     for porta in ["9898", "9899"] {
         assert!(
             compose.contains(porta),

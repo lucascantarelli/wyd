@@ -10,7 +10,12 @@
 o Compose consumindo a imagem), revisto em **2026-11-23** no ponto 6 e em **2026-11-26** para
 Buildx/cache/atestados e para remover o `build:` do Compose base. A implementação acompanha esta
 página: `wyd-ops/wyd-docs.Dockerfile`, `docker-compose.yml`, `docker-compose.override.yml`,
-`docker-compose.dev.yml`, `.dockerignore` e o job `imagem-docs` de `.github/workflows/ci.yml`.
+`docker-compose.monitoring.yml`, `.dockerignore` e o job `imagem-docs` de `.github/workflows/ci.yml`.
+
+**Revisão de 2026-12-09 (decidida pelo dono no pedido da missão):** o Compose passou a ter **três
+arquivos** — base com todos os serviços, override de desenvolvimento e monitoramento — e o antigo
+`docker-compose.dev.yml` foi absorvido pelo override. Usuário, senha, banco, portas e DSN do PostgreSQL
+vêm do `.env` (modelo `.env.example`), não de literal em serviço.
 
 ## 1. Problema
 
@@ -24,20 +29,21 @@ reproduzível — `docker compose up` não subia nada.
    do gate e publica a imagem.
 2. **O registro é o GHCR**, imagem `ghcr.io/lucascantarelli/wyd-docs`, com `SHA` sempre, `develop` em
    `develop` e `latest` em `develop`; no release 0.1.0 a política migra para `main`.
-3. **O Compose consome a imagem publicada.** O serviço `docs` no arquivo base não tem `build:`; o
-   build da árvore é explícito em `docker-compose.dev.yml`.
+3. **O Compose consome a imagem publicada no arquivo base.** O serviço `docs` não tem `build:` no
+   base; o build da árvore de trabalho fica no override de desenvolvimento.
 4. **Buildx oficial.** Login e cache usam as actions oficiais de setup do Buildx e de build-push, pinadas por commit, com cache `type=gha` e atestados de provenance/SBOM no push; login usa `GITHUB_TOKEN` em `run:`.
    (A citação anterior trazia os nomes das actions como se fossem caminhos deste repositório; não são — as actions vivem no GitHub, não na árvore.)
 5. **O servidor é o do Python**, `http.server`, sem nginx: o site é estático e não precisa de mais
    uma peça para manter.
-6. **O caminho padrão consome a imagem publicada; o build da árvore é explícito.** O Compose base
-   referencia `${WYD_DOCS_TAG:-latest}` — a tag que o CI empurra — e **não** tem `build:`. O build da
-   árvore de trabalho tem camada própria, `docker-compose.dev.yml`, carregada só por `-f`: usa a tag
-   `:dev`, constrói no `up` (`pull_policy: build`) e não reinicia sozinho (`restart: "no"`), então
-   **não sobrescreve** a imagem publicada. `make docs-up` faz `pull` e `up --no-build`; `make rollback`
-   faz o mesmo com a tag indicada, para nunca construir a árvore sob uma tag antiga. Produção não roda
-   na máquina de desenvolvimento; `:latest` é consumida onde o site é servido. O job
-   `imagem-docs` publica somente em `develop` enquanto `main` estiver arquivada (ADR-OPS-0012).
+6. **O caminho da imagem publicada é o arquivo base; o build da árvore é o override.** O Compose base
+   referencia `${WYD_DOCS_TAG:-latest}` — a tag que o CI empurra — e **não** tem `build:`. O override,
+   carregado automaticamente, troca a imagem para `:dev`, adiciona `build:` e `pull_policy: build` e
+   fixa `restart: "no"`, então o build local **não sobrescreve** a imagem publicada. Quem quer a
+   imagem publicada usa só o base (`docker compose -f docker-compose.yml ...`): `make docs-up` faz
+   `pull` e `up --no-build`; `make rollback` faz o mesmo com a tag indicada, para nunca construir a
+   árvore sob uma tag antiga. Produção não roda na máquina de desenvolvimento; `:latest` é consumida
+   onde o site é servido. O job `imagem-docs` publica somente em `develop` enquanto `main` estiver
+   arquivada (ADR-OPS-0012).
 7. **O gate de documentação roda pelo Compose, atrás de perfil e sem montar o site durante o build
    da imagem gate.** O override acrescenta `gate` (perfil `gate`), que executa os testes dos verificadores e o CLI `wyd-ops gate full` (montagem, Zensical, links e todos os
    domínios) em um comando. Seu alvo Dockerfile `gate`
@@ -62,11 +68,26 @@ reproduzível — `docker compose up` não subia nada.
 | Arquivo | Responsabilidade |
 |---|---|
 | `wyd-ops/wyd-docs.Dockerfile` | estágio `gate` instala dependências e copia fontes; `build` deriva de `gate` e executa `wyd-ops docs build` (montagem em `build.py` + Zensical); runtime só com `site/` e `python -m http.server` |
-| `docker-compose.yml` | serviço `docs`: porta `${WYD_DOCS_PORT:-8000}`, imagem `${WYD_DOCS_TAG:-latest}` — o que o CI publica —, sem `build:`; porta só em loopback |
-| `docker-compose.override.yml` | carregado automaticamente; traz o `gate` sob perfil `gate`, que roda os três passos uma vez no estágio `gate` do Dockerfile, o `db` de desenvolvimento com volume nomeado e o `db-test` descartável (`tmpfs`) para os alvos de sistema. Não toca `docs` |
-| `docker-compose.dev.yml` | **opt-in** (`-f`), não mesclado automaticamente: `docs` com tag `:dev`, `pull_policy: build`, `build:` com contexto/Dockerfile e `restart: "no"`; a porta vem do base |
+| `docker-compose.yml` | base com **todos** os serviços (`docs`, `gate`, `db`, `db-test`, `db-init`, `server-canal-1`, `server-canal-2`, `gateway`, `portal`), sem `build:`; portas, volumes, rede `wyd` e perfis declarados uma vez; todo valor de ambiente vem do `.env` (`POSTGRES_*`, `WYD_DB_PORT`, `WYD_*_PORT`, `WYD_SERVER_CONTROL_TOKEN`) |
+| `docker-compose.override.yml` | carregado automaticamente; **só sobrescreve** o que é de dev: `build:` de cada Dockerfile, tag `:dev`, `pull_policy: build` e `restart: "no"`. Não declara serviço novo |
+| `docker-compose.monitoring.yml` | **opt-in** (`-f`) e perfil `monitoring`: Prometheus, Loki, Alloy e Grafana na mesma rede `wyd`, portas em loopback, volumes próprios |
 | `.dockerignore` | mantém fora do contexto `.git`, `deprecated/`, `wyd-client/` (567 MB), `**/site`, `**/.build`, `.venv`, `.env` |
 | job `imagem-docs` de `.github/workflows/ci.yml` | Buildx com cache GHA, fumaça HTTP 200, push no GHCR (só `develop`) e provenance/SBOM no push |
+
+### 4.1 Dockerfiles — auditoria de 2026-12-09
+
+| Dockerfile | Estágios | Runtime | Usuário | Sonda | Veredito |
+|---|---|---|---|---|---|
+| `wyd-ops/wyd-docs.Dockerfile` | 3 (`gate` → `build` → runtime) | `python:3.15-slim` por digest; só `site/`, sem pip nem fontes | `site` (uid 10001) | HTTP 200 em `/` | correto: `dist-upgrade` para CVE corrigível, build estrito no estágio `build` |
+| `wyd-ops/wyd-db.Dockerfile` | 2 (`build` Rust → runtime Debian) | `debian:bookworm-slim` + `postgresql-client` | **root** (one-shot) | nenhuma (encerra) | aceito como one-shot; endurecer com usuário não-root é melhoria futura, não bloqueio |
+| `wyd-ops/wyd-admin.Dockerfile` | 2 | Debian slim + `ca-certificates` | `wyd` (uid 10001) | `--health` | correto |
+| `wyd-ops/wyd-server.Dockerfile` | 2 | Debian slim, sem `ca-certificates` | `wyd` (uid 10001) | `--health` | correto: não há cliente TLS hoje; entra quando o elo mTLS existir (ADR-OPS-0022) |
+| `wyd-ops/wyd-portal.Dockerfile` | 3 (`deps` → `build` → runtime) | `node:26-alpine` por digest; `standalone` + `static` + `public` | `wyd` | `fetch('/')` | correto: `npm ci` só no build; runtime sem `node_modules` de dev |
+
+Comum aos cinco: `FROM` por digest, imagem oficial, estágio de build descartado e `HEALTHCHECK`
+onde há processo de longa duração. Lacuna medida e **não** corrigida nesta entrega: nenhum usa cache
+mount do BuildKit (`--mount=type=cache`) para `cargo`/`npm`, então o build de Rust refaz o download a
+cada contexto novo; é ganho de tempo, não de imagem, e precisa de medição antes/depois.
 
 O **dono do layout** é `planejamento-0.1.0/wyd-0.1.0.md` §8: ele diz, para cada tipo de artefato,
 onde mora, qual sistema responde e por que esses arquivos ficam na raiz (Compose, override,
@@ -108,7 +129,7 @@ comando executado, não a expectativa.
 | páginas servidas pelo container | `find /site -name '*.html' \| wc -l` = **269**, igual ao "269 páginas" do gate |
 | `docker compose config --services` sem perfil | `docs` — o `gate` não vaza para o `up` |
 | `docker compose up -d docs` | exit 0, **sem construir**; a imagem do container é `sha256:f3b15499d90f…` (a do passo 1); HTTP **200**; `<title>WYD 0.1.0 — documentação oficial · WYD 0.1.0</title>`; 269 HTML |
-| `docker compose -f docker-compose.yml -f docker-compose.dev.yml up -d docs --build` | exit 0, imagem `:dev` (`sha256:027efb023d40…`), `restart: no`, HTTP 200; `down` exit 0 |
+| `docker compose -f docker-compose.yml -f docker-compose.dev.yml up -d docs --build` (comando de então; hoje é `docker compose up -d docs --build`, porque o override carrega sozinho) | exit 0, imagem `:dev` (`sha256:027efb023d40…`), `restart: no`, HTTP 200; `down` exit 0 |
 | `docker compose pull docs` | exit **1**: `Image ghcr.io/lucascantarelli/wyd-docs:latest error from registry: denied` — o pacote não existe; só fica verde depois da primeira publicação |
 | `docker compose --profile gate run --rm -T gate` | exit **0**: `verificação: 269 páginas, links, âncoras, navegação e sintaxe ok (267 fontes verificadas)` |
 
@@ -140,8 +161,8 @@ definitivo e o deploy de produção continuam fora desta prova.
 | Risco | Efeito | Mitigação |
 |---|---|---|
 | imagem grande por copiar o repositório no estágio de build | pull lento | estágio de runtime recebe só `site/`; `.dockerignore` corta cliente e legado |
-| `latest` mudando sozinho | site servido diverge do commit | `WYD_DOCS_TAG=<sha>` no ambiente que precisa de reprodutibilidade; em desenvolvimento, `docker-compose.dev.yml` usa `:dev` com `pull_policy: build` |
-| build local gravar `:latest` | a imagem baixada é substituída pela da árvore | o build de dev usa `docker-compose.dev.yml` (`:dev`); quem roda `docker compose up --build docs` sem ele aceita a tag da árvore local |
+| `latest` mudando sozinho | site servido diverge do commit | `WYD_DOCS_TAG=<sha>` no ambiente que precisa de reprodutibilidade; em desenvolvimento, o override de dev usa `:dev` com `pull_policy: build` |
+| build local gravar `:latest` | a imagem baixada é substituída pela da árvore | o build de dev (override) usa `:dev`; quem roda `docker compose up --build docs` aceita a tag da árvore local |
 | pacote GHCR privado | `pull` sem `docker login` falha | imagem de documentação pública; se virar privada, o host precisa de credencial |
 | workflow duplicar o gate | dois builds do mesmo commit | o gate continua no job `gate-docs` do `ci.yml`; a imagem não reexecuta `gate/checks/links.py` |
 | build de gate voltar a montar o site antes do comando | custo extra, duplicando o build | eliminado: `target: gate` termina após copiar fontes; montagem, build e verificação só rodam no comando |
