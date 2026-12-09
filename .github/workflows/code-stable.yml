@@ -52,7 +52,7 @@ jobs:
   # no noturno a parede não importa. O script falha se `cargo clean -p --release` não
   # remover o executável, para a segunda build nunca ser um no-op (era o caso até 2026-12-09).
   reprodutivel:
-    name: repro / launcher
+    name: launcher / repro
     runs-on: windows-latest
     timeout-minutes: 45
     # A chave entra para a build comparada ser a mesma que o `launcher / release` publica.

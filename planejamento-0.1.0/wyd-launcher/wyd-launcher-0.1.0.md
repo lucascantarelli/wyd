@@ -284,7 +284,7 @@ e publicação do artefato (1 s). Dois defeitos explicavam o custo:
 
 Correção de 2026-12-09: o job virou `launcher / teste` e `launcher / release`, que rodam em paralelo com
 cache próprio, e o release é construído uma vez com as flags de `.cargo/config.toml`. A prova de
-reprodutibilidade saiu do PR e virou o job noturno `repro / launcher` (`code-stable.yml`), que usa
+reprodutibilidade saiu do PR e virou o job noturno `launcher / repro` (`code-stable.yml`), que usa
 `cargo clean -p --release` e reprova quando o executável não é removido. O perfil `release` continua com
 `lto = true` e `codegen-units = 1`: o link lento é escolha de produto, não desperdício.
 
