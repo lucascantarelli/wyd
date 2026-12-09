@@ -46,13 +46,34 @@ jobs:
       - name: Testes com stable
         run: cargo test -p ${{ matrix.crate }} ${{ matrix.args }}
 
+  # A prova de build reproduzível do launcher mora aqui desde 2026-12-09: ela compila a
+  # janela duas vezes e compara o SHA-256, o que custa uma segunda build inteira (~5 min).
+  # No PR esse custo não paga, porque a reprodutibilidade não muda com o código da fatia;
+  # no noturno a parede não importa. O script falha se `cargo clean -p --release` não
+  # remover o executável, para a segunda build nunca ser um no-op (era o caso até 2026-12-09).
+  reprodutivel:
+    name: launcher / repro
+    runs-on: windows-latest
+    timeout-minutes: 45
+    # A chave entra para a build comparada ser a mesma que o `launcher / release` publica.
+    env:
+      WYD_MANIFEST_PUBLIC_KEY: ${{ vars.WYD_MANIFEST_PUBLIC_KEY }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: ./.github/actions/setup-rust
+      - name: Duas builds e comparação do SHA-256
+        shell: bash
+        run: bash wyd-ops/scripts/reproducible/build-launcher-twice.sh
+
   # O sinal diário só serve se alguém ficar sabendo: sem este job, a quebra
   # antecipada da próxima toolchain morre no run agendado. O corpo do aviso é o
   # reusable `_notificar.yml`.
   notify:
     name: notificar resultado
     if: always()
-    needs: [stable]
+    needs: [stable, reprodutivel]
     permissions:
       actions: read
       contents: read

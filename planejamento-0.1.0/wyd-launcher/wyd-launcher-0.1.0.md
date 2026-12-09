@@ -236,7 +236,7 @@ o caso 740 traduzido para "abra o launcher como administrador"; toda falha vai p
 `jogar_recusa_nome_fora_da_pasta`, `jogar_aplica_a_configuracao_antes_de_abrir`,
 `jogar_nao_abre_com_integridade_divergente` e `salvar_grava_cada_campo_na_posicao_que_o_cliente_le`
 provam com binário stub; o `WYD.exe` real não é executado no runner, que compila a janela no job
-`launcher / windows-latest`.
+`launcher / release` (até 2026-12-09, `launcher / windows-latest`).
 
 ### 5.2.2 Prova do artefato do CI (2026-12-05)
 
@@ -267,6 +267,32 @@ O que foi medido, tudo `V` em 2026-12-05:
 Nenhuma mudança de código ou de workflow foi necessária para o artefato funcionar; o que faltava era
 a prova, agora medidas acima. O que continua fora: Authenticode (decisão `LLCH-04`, fora do gate) e a
 execução do `WYD.exe` real **no runner** — o teste acima é local, contra o cliente do dono.
+
+### 5.2.3 Custo do job do CI e prova de reprodutibilidade (2026-12-09)
+
+Medição do job único `launcher / windows-latest` no run `48319009659` (job `148357281401`), `V` em
+2026-12-09: **11 min 16 s** de parede, em cinco passos — setup e cache de 1.141 MB (67 s), testes do
+núcleo (29 s), build da janela em release (**4 min 42 s**), “Verificar build reproduzível” (**4 min 44 s**)
+e publicação do artefato (1 s). Dois defeitos explicavam o custo:
+
+1. **A janela era construída duas vezes.** O script exportava `RUSTFLAGS=--remap-path-prefix=/=/`, que
+   sobrescreve o valor de `.cargo/config.toml` e muda a impressão digital do cargo: as 328 dependências
+   do `wyd-launcher-ui` recompilavam. O primeiro build (sem a variável) era descartado.
+2. **A prova não provava.** `cargo clean -p wyd-launcher-ui` sem `--release` limpa só `target/debug`; o
+   `WYDLauncher.exe` de release continuava no lugar e a segunda build terminou em **0,41 s**, sem
+   recompilar — os dois hashes batiam por construção.
+
+Correção de 2026-12-09: o job virou `launcher / teste` e `launcher / release`, que rodam em paralelo com
+cache próprio, e o release é construído uma vez com as flags de `.cargo/config.toml`. A prova de
+reprodutibilidade saiu do PR e virou o job noturno `launcher / repro` (`code-stable.yml`), que usa
+`cargo clean -p --release` e reprova quando o executável não é removido. O perfil `release` continua com
+`lto = true` e `codegen-units = 1`: o link lento é escolha de produto, não desperdício.
+
+Depois, medido no run `48328381326` (2026-12-09): `launcher / teste` **1 min 13 s** e
+`launcher / release` **2 min 26 s**, com o cache do release restaurado (`Cache restored successfully`).
+Os dois começam no mesmo instante, então a parede do launcher caiu de 11 min 16 s para 2 min 26 s
+(**−78%**). O primeiro run depois da divisão ainda pagou a compilação fria (3 min 01 s + 5 min 09 s),
+porque a chave de cache nova não tinha artefatos de release.
 
 ## 6. Gate para sair do papel
 
