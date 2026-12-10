@@ -457,6 +457,8 @@ try {
   const item = await request("/wydpedia/item/9001");
   assert.equal(item.response.status, 200);
   assert.ok(item.text.includes("effect_names"));
+  assert.ok(item.text.includes("Ataque"), "ficha do item mostra o nome do símbolo");
+  assert.ok(!item.text.includes("ef_ataque"), "ficha do item não imprime o slug cru");
   assert.ok(!item.text.includes("durabilidade</dt>"));
   const missingItem = await request("/wydpedia/item/999999");
   assert.equal(missingItem.response.status, 404);
@@ -527,6 +529,14 @@ try {
   assert.ok(!profile.text.includes("coin"), "perfil não expõe a coluna de moeda");
   assert.ok(profile.text.includes("vazio"));
   assert.ok(profile.text.includes("não catalogado"));
+  // A coluna Efeitos mostra o nome do mapa de `content.item_effect`, não o slug cru.
+  assert.ok(profile.text.includes("Defesa"), "Efeitos mostra o nome do símbolo");
+  assert.ok(!profile.text.includes("ef_defesa"), "Efeitos não imprime o slug cru");
+  // `RNF-POR-008`: a tela declara o instante da leitura e a janela de cache. O React separa texto e
+  // valor com comentário (`<!-- -->`), então a comparação usa o HTML sem esses marcadores.
+  const perfilSemComentario = profile.text.replace(/<!-- -->/g, "");
+  assert.match(perfilSemComentario, /Leitura do banco em \d{4}-\d{2}-\d{2} \d{2}:\d{2}:\d{2} UTC/, "perfil declara o instante da leitura");
+  assert.match(perfilSemComentario, /janela de cache é de 0 s/i, "perfil declara a janela de cache");
   // O aviso do rodapé cita a palavra; o que não pode existir é coluna de durabilidade na tabela.
   assert.ok(!/durabilidade<\/th>/i.test(profile.text), "perfil não publica durabilidade como número");
   assert.equal((await request(`/personagem/${deletedChar}`)).response.status, 404);
@@ -628,6 +638,23 @@ try {
   const categoriaInvalida = await request(`/personagem/${sellerChar}?categoria=invalida`);
   assert.equal(categoriaInvalida.response.status, 200);
   assert.equal(linhasDoEquipamento(categoriaInvalida.text).length, 16, "categoria fora do mapa não filtra");
+
+  // `?slot=` e `?grau=` completam a entrada de `RF-POR-022` (“slot ou categoria, grau e texto”).
+  // Slot fora de 0–15 e grau não numérico também não filtram, pela mesma regra.
+  const porSlotFiltro = await request(`/personagem/${sellerChar}?slot=5`);
+  assert.equal(porSlotFiltro.response.status, 200);
+  assert.deepEqual(slotsFiltrados(porSlotFiltro.text), [5], "?slot=5");
+  const slotForaDoMapa = await request(`/personagem/${sellerChar}?slot=99`);
+  assert.equal(linhasDoEquipamento(slotForaDoMapa.text).length, 16, "slot fora de 0–15 não filtra");
+  const porGrau = await request(`/personagem/${sellerChar}?grau=2`);
+  assert.deepEqual(slotsFiltrados(porGrau.text), [1, 5, 10], "?grau=2 pega os três itens de grau 2");
+  assert.ok(porGrau.text.includes("3 de 16 slots"), "o resumo conta o filtro de grau");
+  const slotEGrau = await request(`/personagem/${sellerChar}?slot=1&grau=2`);
+  assert.deepEqual(slotsFiltrados(slotEGrau.text), [1], "slot e grau combinam");
+  const slotECategoria = await request(`/personagem/${sellerChar}?slot=5&categoria=armadura`);
+  assert.deepEqual(slotsFiltrados(slotECategoria.text), [], "slot e categoria combinam por AND");
+  const grauInvalido = await request(`/personagem/${sellerChar}?grau=abc`);
+  assert.equal(linhasDoEquipamento(grauInvalido.text).length, 16, "grau não numérico não filtra");
 
   // Saldo inicial do comprador e do rival pelo ledger.
   for (const [account, amount, tag] of [[accountB, 100000, "b"], [accountC, 100000, "c"]]) {

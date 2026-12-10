@@ -122,13 +122,25 @@ export async function getItemSheet(itemIndex: number) {
     kind_slug: string | null;
     grade: number;
     effect_names: string[];
+    /** Nome do símbolo em `content.item_effect`, na ordem de `effect_names`; sem linha no mapa, o
+     *  próprio slug permanece, para nenhum efeito sumir da ficha. */
+    effect_labels: string[] | null;
     req_level: number;
     req_str: number;
     req_int: number;
     req_dex: number;
     req_con: number;
     stat_source: string;
-  }>("SELECT * FROM content.v_item_sheet WHERE item_index = $1", [itemIndex]);
+  }>(
+    `SELECT s.item_index, s.name, s.kind_slug, s.grade, s.effect_names, s.req_level,
+            s.req_str, s.req_int, s.req_dex, s.req_con, s.stat_source,
+            (SELECT array_agg(coalesce(f.name, u.slug) ORDER BY u.ord)
+               FROM unnest(s.effect_names) WITH ORDINALITY AS u(slug, ord)
+               LEFT JOIN content.item_effect f ON f.slug = u.slug) AS effect_labels
+       FROM content.v_item_sheet s
+      WHERE s.item_index = $1`,
+    [itemIndex],
+  );
   return result.rows[0] ?? null;
 }
 

@@ -25,6 +25,9 @@ export interface CharacterProfile {
     kind_slug: string | null;
     grade: number | null;
     effect_names: string[] | null;
+    /** Nome do símbolo em `content.item_effect`, na ordem de `effect_names`; sem linha no mapa,
+     *  o próprio slug permanece, para nenhum efeito sumir da ficha. */
+    effect_labels: string[] | null;
     stat_source: string | null;
   }[];
   skills: { category: number; skill_index: number; mastery: number; name: string | null }[];
@@ -46,7 +49,10 @@ export async function characterProfile(id: string): Promise<CharacterProfile | n
     ),
     db().query<CharacterProfile["equipment"][number]>(
       `SELECT e.slot, e.item_index, e.qty, e.refine, e.ancient, e.gem_effect, e.gem_value, e.flags,
-              s.name, s.kind_slug, s.grade, s.effect_names, s.stat_source
+              s.name, s.kind_slug, s.grade, s.effect_names, s.stat_source,
+              (SELECT array_agg(coalesce(f.name, u.slug) ORDER BY u.ord)
+                 FROM unnest(s.effect_names) WITH ORDINALITY AS u(slug, ord)
+                 LEFT JOIN content.item_effect f ON f.slug = u.slug) AS effect_labels
          FROM portal.v_character_equipment e
          LEFT JOIN content.v_item_sheet s ON s.item_index = e.item_index
         WHERE e.character_id = $1
