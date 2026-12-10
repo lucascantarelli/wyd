@@ -232,7 +232,7 @@ function EquipmentCard({
       {filtrando ? <p className="hint">{`${linhas.length} de ${SLOT_NAME.length} slots com o filtro.`}</p> : null}
       <div className="table-wrap">
         <table className="table">
-          <thead><tr><th>Slot</th><th>Item</th><th>Refino</th><th>Efeitos</th></tr></thead>
+          <thead><tr><th>Slot</th><th>Item</th><th>Refino</th><th>Grau</th><th>Gema</th><th>Efeitos</th></tr></thead>
           <tbody>
             {linhas.map(({ slot, item }) => (
               <SlotRow key={slot} slot={slot} name={SLOT_NAME[slot]} item={item} />
@@ -242,7 +242,10 @@ function EquipmentCard({
       </div>
       <p className="hint">
         A coluna Efeitos mostra o nome do símbolo vindo de <code>content.item_effect</code>. O nome traduz o
-        símbolo; ele não mede efeito, dano nem alcance.
+        símbolo; ele não mede efeito, dano nem alcance. O Grau vem de <code>content.item_catalog</code>. A
+        coluna Gema mostra o índice do efeito e o valor gravados em <code>game.character_item</code>; o nome
+        do efeito de gema não aparece porque o seed de <code>content.refine_gem_effect</code> segue
+        bloqueado.
       </p>
       {filtrando && linhas.length === 0 ? (
         <p>Nenhum item corresponde ao filtro. <Link href={hrefDoPerfil({ ordem })}>Limpar filtro</Link>.</p>
@@ -254,7 +257,7 @@ function EquipmentCard({
 /** Uma linha da tabela: slot vazio mostra o nome do slot e travessões. */
 function SlotRow({ slot, name, item }: { slot: number; name: string; item?: EquipmentItem }) {
   if (!item) {
-    return <tr className="slot-empty"><td>{slot}</td><td>{name} — vazio</td><td>—</td><td>—</td></tr>;
+    return <tr className="slot-empty"><td>{slot}</td><td>{name} — vazio</td><td>—</td><td>—</td><td>—</td><td>—</td></tr>;
   }
   return (
     <tr>
@@ -264,6 +267,8 @@ function SlotRow({ slot, name, item }: { slot: number; name: string; item?: Equi
         {item.ancient ? <span className="chip">ancient</span> : null}
       </td>
       <td>+{item.refine}</td>
+      <td>{item.grade ?? "—"}</td>
+      <td>{item.gem_effect ? `gema ${item.gem_effect} · ${item.gem_value}` : "—"}</td>
       <td>{item.effect_labels?.length ? item.effect_labels.join(", ") : "—"}</td>
     </tr>
   );

@@ -517,9 +517,12 @@ try {
      VALUES (9003, $1, NULL, 2, ARRAY['ef_defesa'])`,
     [`Armadura Teste ${stamp}`],
   );
+  // O slot 5 é Ancient e tem gema: `ck_character_item_gema_refino` só aceita gema com refino +10 ou
+  // Ancient, e o Ancient da linha é o que deixa a coluna Gema ter o que mostrar.
   await db.query(
-    `INSERT INTO game.character_item (character_id, slot, item_index, qty, refine)
-     VALUES ($1, 1, 9003, 1, 2), ($1, 5, 9001, 1, 3), ($1, 6, 77777, 1, 0), ($1, 10, 9003, 1, 2)`,
+    `INSERT INTO game.character_item (character_id, slot, item_index, qty, refine, ancient, gem_effect, gem_value)
+     VALUES ($1, 1, 9003, 1, 2, false, 0, 0), ($1, 5, 9001, 1, 3, true, 3, 7),
+            ($1, 6, 77777, 1, 0, false, 0, 0), ($1, 10, 9003, 1, 2, false, 0, 0)`,
     [sellerChar],
   );
   const profile = await request(`/personagem/${sellerChar}`);
@@ -532,6 +535,8 @@ try {
   // A coluna Efeitos mostra o nome do mapa de `content.item_effect`, não o slug cru.
   assert.ok(profile.text.includes("Defesa"), "Efeitos mostra o nome do símbolo");
   assert.ok(!profile.text.includes("ef_defesa"), "Efeitos não imprime o slug cru");
+  // Grau e gema são dados que o BFF já lia e a tabela descartava (`RF-POR-021`).
+  assert.ok(profile.text.includes("<th>Grau</th>") && profile.text.includes("<th>Gema</th>"), "tabela tem as colunas Grau e Gema");
   // `RNF-POR-008`: a tela declara o instante da leitura e a janela de cache. O React separa texto e
   // valor com comentário (`<!-- -->`), então a comparação usa o HTML sem esses marcadores.
   const perfilSemComentario = profile.text.replace(/<!-- -->/g, "");
@@ -549,7 +554,7 @@ try {
     // A marca do slot vazio fica na tag `<tr class="slot-empty">`, então a linha inteira é lida.
     return [...corpo.matchAll(/<tr[^>]*>([\s\S]*?)<\/tr>/g)].map(([linhaInteira, conteudo]) => {
       const celulas = [...conteudo.matchAll(/<td[^>]*>([\s\S]*?)<\/td>/g)].map(([, celula]) => celula);
-      return { slot: Number(celulas[0]), vazio: linhaInteira.includes("slot-empty") };
+      return { slot: Number(celulas[0]), celulas, vazio: linhaInteira.includes("slot-empty") };
     });
   }
 
@@ -571,6 +576,17 @@ try {
   }
 
   conferirOrdem(profile.text, { inteira: [...Array(16).keys()] }, "sem parâmetro");
+
+  // Grau e gema na linha do equipamento: o slot 1 é grau 2 sem gema, o slot 5 é Ancient com gema 3 e
+  // valor 7, e o slot 6 está fora do catálogo e não inventa nenhum dos dois. O React separa texto e
+  // valor com comentário, então a comparação usa a célula sem esses marcadores.
+  const celulasPorSlot = new Map(linhasDoEquipamento(profile.text).map((linha) => [linha.slot, linha.celulas]));
+  const textoDaCelula = (slot, indice) => celulasPorSlot.get(slot)[indice].replace(/<!-- -->/g, "").trim();
+  assert.equal(textoDaCelula(1, 3), "2", "slot 1 mostra o grau do catálogo");
+  assert.equal(textoDaCelula(1, 4), "—", "slot 1 sem gema mostra travessão");
+  assert.equal(textoDaCelula(5, 4), "gema 3 · 7", "slot 5 mostra o índice e o valor da gema");
+  assert.equal(textoDaCelula(6, 3), "—", "item fora do catálogo não inventa grau");
+  assert.equal(textoDaCelula(6, 4), "—", "item fora do catálogo não inventa gema");
 
   const porSlot = await request(`/personagem/${sellerChar}?ordem=slot`);
   assert.equal(porSlot.response.status, 200);
