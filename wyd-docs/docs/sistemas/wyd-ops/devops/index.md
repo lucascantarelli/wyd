@@ -853,11 +853,18 @@ Windows (53 s) e `cobertura` (41 s), não da estrutura. Em 2026-11-28 o pipeline
   Medido depois, no run `48328381326`: `launcher / teste` **1 min 13 s** e `launcher / release`
   **2 min 26 s** — os dois começam juntos, então a parede do launcher caiu de 11 min 16 s para 2 min 26 s
   (−78%), e o cache do release passou a ser restaurado (`Cache restored successfully`).
-  Perfil próprio de CI foi tentado e **revertido** (2026-12-10): `[profile.ci]` (sem LTO, 16 unidades
-  de codegen) no mesmo job mediu **4 min 53 s** e **5 min 51 s** contra **2 min 33 s** do perfil
-  `release` (PR #505). O motivo é o cache: o `rust-cache` guarda o `target/` sob uma chave imutável e
-  o `target/ci`, que só nasce depois da troca, não está nela — cada run recompila as dependências. O
-  job voltou a `cargo build -p wyd-launcher-ui --release` e o `[profile.ci]` saiu do `Cargo.toml`.
+  Perfil próprio de CI: tentado em 2026-12-10, **revertido** no #507 e **recuperado no #515** com a
+  causa certa. A primeira tentativa mediu **4 min 53 s** e **5 min 51 s** contra **2 min 33 s** do
+  perfil `release` (PR #505), e a leitura da época culpou o perfil. O log mostra o defeito real: o
+  `rust-cache` monta a chave com o id do job, o SO, a versão do rustc e o hash do `Cargo.lock` — **o
+  perfil não entra nela**. Com `--profile ci` a build escreve em `target/ci`, então a chave antiga
+  (`v0-rust-launcher_release-Windows_NT-x64-...`) restaurava só `target/release` e, por já existir,
+  não salvava nada: **274** linhas `Compiling` e **351 s** de build no run `48434974773`. Com
+  `chave-compartilhada: launcher_ci`, o primeiro run do PR #515 salvou 472 MB com o `target/ci`
+  (build **319 s**) e o segundo restaurou: `Cache hit for: v0-rust-launcher_ci-...`, **2** linhas
+  `Compiling`, build **64 s** e job **2 min 11 s**, contra **114 s** de build e **2 min 44 s** de job
+  do perfil `release` no run `48524802218`. O `[profile.release]` e o `release.yml` não mudaram: o
+  artefato do jogador continua saindo do perfil de produto.
 - **A cobertura é reusable; o gate não.** Desde 2026-12-09 os três jobs de cobertura viraram
   `.github/workflows/_cobertura.yml` (`workflow_call`, P4), chamado por um job `coverage` do `ci.yml`.
   Dentro dele há dois jobs com matriz: `crates` (seis crates sem banco) e `banco` (`wyd-db` e
