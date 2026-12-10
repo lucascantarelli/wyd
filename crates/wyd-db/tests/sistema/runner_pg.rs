@@ -481,12 +481,12 @@ async fn serie_viva_aplica_do_zero_declara_versao_e_volta_pela_reversao() {
     let primeiro = aplicar(&cfg).await.expect("apply da série viva");
     assert_eq!(
         primeiro.applied.len(),
-        37,
-        "a série viva tem 37 arquivos; aplicadas: {:?}",
+        38,
+        "a série viva tem 38 arquivos; aplicadas: {:?}",
         primeiro.applied
     );
     assert_eq!(primeiro.pending, 0);
-    assert_eq!(ledger().await, (37, 37), "o ledger declara a versão 37");
+    assert_eq!(ledger().await, (38, 38), "o ledger declara a versão 38");
     assert_eq!(
         content_version().await,
         Some(7),
