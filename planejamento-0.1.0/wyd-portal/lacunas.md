@@ -173,6 +173,10 @@ de dano/alcance, sem bloquear a F7.
   `effect_names` e não publicar número. (A) atende melhor a missão; (B) é o que a ficha faz hoje.
 - **Trade-off:** (A) acrescenta DDL e depende de captura datada, mas entrega a estatística que a missão
   pede; (B) não inventa número e mantém a ficha honesta, mas deixa dano e alcance como “não medido”.
+- **Decisão do portal (2026-12-11):** o `wyd-portal` fica na opção **(B)** enquanto não houver captura
+  — a ficha e o perfil publicam `stat_source` e declaram dano e alcance como não medidos, com
+  asserção no E2E (F3 e F7). A opção (A) continua do `wyd-server` + `wyd-db`; quando a origem for
+  provada, a F7 abre uma caixa nova com o número, e nada aqui volta a bloquear a fatia.
 - **Fecha quando:** o trace terminar e o dono de `wyd-db` aprovar a forma. Nada disso reabre a decisão
   de `LAC-POR-08`: número não provado não entra.
 

@@ -7,7 +7,7 @@
 > Revisado em: 2026-11-25
 > DoD remedido em: 2026-12-10
 > Filtro entregue em: 2026-12-10
-> DoD desdobrado em: 2026-12-11 (símbolo de item; símbolo de skill e dano)
+> DoD desdobrado em: 2026-12-11 (símbolo de item; símbolo de skill e dano; perfil não é diretório)
 > Mapa de categorias decidido em: 2026-12-11
 
 **Estado:** aceito (2026-12-02)
@@ -40,13 +40,38 @@ Cada caixa marcada nomeia a prova; caixa sem prova continua aberta (`V`, 2026-12
 - [x] slot vazio e item não catalogado não quebram a página. — E2E F7: a resposta traz `vazio` e `não catalogado`.
 - [x] a coluna Efeitos do perfil e a ficha do item exibem o símbolo do efeito pelo nome do mapa de `content.item_effect`. — `V`, 2026-12-11: `wyd-portal/src/bff/dominio/armaria.ts` e `conteudo.ts` (`getItemSheet`) juntam `content.item_effect` a `effect_names` e devolvem `effect_labels` na ordem do array; slug sem linha no mapa continua no lugar, então nenhum efeito some. `wyd-portal/tests/e2e/planejamento.mjs` reprova se o nome não aparece e se o slug cru aparece, no bloco F7 (`Defesa`) e no F3 (`Ataque`). O nome traduz o símbolo; ele não mede efeito.
 - [x] o portal não publica símbolo de skill. — `V`, 2026-12-11: `content.skill_catalog` (`0015`) não tem coluna de ícone ou símbolo, e `portal.v_character_skill` (`0038`, linhas 20–22) entrega só `category`, `skill_index` e `mastery`; a tela mostra nome, categoria e maestria, e não inventa símbolo. A caixa só volta a abrir se o `wyd-db` provar a coluna e o dono aprovar a publicação.
-- [ ] dano e alcance do item, quando houver origem provada. — **falta**, e depende de `P-POR-08` (`lacunas.md`): o `content.item_catalog` e o `game.character_item` não têm a coluna, e `content.item_effect` guarda só o símbolo, sem magnitude (`LAC-POR-08`). O `content.skill_catalog` tem `range_tiles`, mas o portal não o lê e a origem do alcance da skill precisa de decisão antes de virar número. Fecha quando o `wyd-server` provar a origem e o dono de `wyd-db` aprovar a forma; a caixa do símbolo de item acima não depende disso.
+- [x] dano e alcance não são publicados, e a página diz por quê. — `V`, 2026-12-11: opção (B) de `P-POR-08` aplicada ao portal. `content.item_catalog` (`0014`) e `game.character_item` (`0009` §6.1) não têm coluna de dano nem de alcance, `content.item_effect` guarda só o símbolo, sem magnitude (`LAC-POR-08`), e nenhum trace do `wyd-server` provou a origem. `RF-POR-021` permite: a ficha publica `stat_source` e declara a estatística como não medida. O E2E F3 confere `Origem da estatística`, a frase “não são medidos nesta ficha” e a ausência de `<dt>Dano</dt>` e `<dt>Alcance</dt>`; o E2E F7 confere a mesma declaração no perfil e a ausência de coluna. O `content.skill_catalog` tem `range_tiles`, mas o portal não o lê e a origem do alcance da skill continua sem prova. Quando `P-POR-08` provar a origem, a caixa que abre é outra, com o número; esta fica fechada pelo que o dado prova hoje.
+- [x] o perfil não é diretório e não pede rastreio. — `V`, 2026-12-11: a rota aceita só id numérico de personagem existente; id não numérico e personagem apagado devolvem `404`, e não existe rota de listagem de personagens — a única lista pública é `/rankings`, limitada a 50 por `rankings(50)`. `src/app/robots.ts` publica `Disallow: /personagem/` e `next.config.mjs` manda `x-robots-tag: noindex, nofollow` na rota; o E2E F7 confere o `robots.txt`, o cabeçalho e o `404` do id não numérico. O risco que resta é um script que ignora `robots.txt` e varre ids em sequência: ele não alcança conta, e-mail, IP nem ouro (o E2E reprova os três), e o equipamento já é visível no cliente do jogo e pelos links do ranking, então o risco é **aceito** nesta fatia, com a decisão registrada em §Perfil não é diretório.
 - [x] a linha do equipamento mostra grau e gema. — `V`, 2026-12-11: o BFF já lia `grade` de `content.v_item_sheet` e `gem_effect`/`gem_value` de `game.character_item`, e a tabela descartava os três. `EquipmentCard` passou a ter as colunas Grau e Gema; a Gema imprime o índice e o valor gravados, porque `content.refine_gem_effect` existe mas o seed segue bloqueado e não há nome de efeito de gema. O E2E F7 confere o cabeçalho e as células: slot 1 com grau `2` e gema `—`, slot 5 com `gema 3 · 7`, slot 6 fora do catálogo com `—` nos dois (`RF-POR-021`).
 - [x] o perfil responde abaixo de 1 s no P95 local. — `V`, 2026-12-11: `wyd-portal/tests/e2e/planejamento.mjs` mede 22 pedidos a `/personagem/{id}` no mesmo servidor e banco do resto do E2E; os dois primeiros aquecem a rota e os vinte seguintes formam a amostra, com a leitura do corpo incluída. P95 medido em duas execuções: **117,8 ms** e **48,7 ms** em 20 pedidos, contra o orçamento de 1000 ms de `RNF-POR-004`. O número é local e de máquina de desenvolvimento; serve como orçamento, não como promessa de produção.
 - [x] a tabela do perfil é legível em 390 px. — `V`, 2026-12-11: com seis colunas a tabela transbordava 56 px em 390 px de largura. Em `@media (max-width: 560px)`, `.table.perfil` vira ficha: o cabeçalho some, cada linha é um bloco e as colunas Refino, Grau, Gema e Efeitos ganham o rótulo por `::before`; slot vazio mostra só o número e o nome. Medido no navegador: transbordo 0 e leitura em uma linha por valor. O HTML não muda, então as asserções de célula do E2E continuam valendo.
 - [x] durabilidade não aparece como número. — E2E F7 reprova `/durabilidade/i` no perfil; F3 já reprovava a ficha do item em `/wydpedia/item/[id]`.
 - [x] `stat_source` declara o que não foi medido e nenhum número é inventado. — `/wydpedia/item/[id]` publica `stat_source` e o aviso de que dano, alcance e durabilidade não são medidos; o E2E F3 confere `effect_names`.
 - [x] nenhuma escrita do portal em `game`. — `crates/wyd-db/migrations/0001_bootstrap.sql` não dá `USAGE` de `game` a `wyd_portal`, então o papel não lê nem escreve lá direto; `proveFronteiraDoPapel()` confere `has_schema_privilege('wyd_portal','game','USAGE') = false` pela conexão de teste (superusuário), e `proveSerieAplicadaNoPortal()` consulta home e ranking por `portal` com a conexão do próprio papel. O E2E não usa `SET ROLE`: ele sobe com a DSN de `wyd_portal` e `provePapelDoRuntime()` reprova antes da primeira rota se `current_user` não for `wyd_portal`, o que é mais estrito que trocar de papel na sessão (`V`, 2026-12-10).
+
+## Perfil não é diretório
+
+**Decisão (2026-12-11):** `/personagem/[id]` continua aceitando só id numérico de personagem
+existente, e a rota **não** ganha listagem própria nem paginação. Quem lista personagem é
+`/rankings`, com teto de 50.
+
+**Por que:** a F7 promete uma ficha (`RF-POR-019`, `RF-POR-020`), não um diretório. Uma listagem
+paginada criaria uma segunda superfície de dados sem requisito que a peça, e o perfil já é
+alcançável pelo ranking, por `/conta` e por link direto. O id é `BIGINT GENERATED ALWAYS AS IDENTITY`
+(`0006`), então a varredura cega é possível; por isso a rota pede para não ser rastreada.
+
+**O que o código faz:** `characterProfile` recusa id não numérico e devolve `null` para id sem linha,
+e a página responde `404` nos dois casos. `src/app/robots.ts` publica `Disallow: /personagem/` e
+`next.config.mjs` manda `x-robots-tag: noindex, nofollow` na rota inteira. O E2E F7 confere os dois,
+mais o `404` de `/personagem/nao-numerico`.
+
+**Risco aceito:** um script ignora `robots.txt` e varre ids em sequência. Ele não alcança conta,
+e-mail, IP nem ouro — o E2E reprova os três —, e o equipamento já é visível no cliente do jogo e
+pelos links do ranking. O custo é de carga, não de segredo. Um limite por requisição mudaria a
+política de tráfego do site inteiro e precisa de decisão própria; não é item da F7 e não fica
+registrado aqui como pendência.
+
+**Como verificar:** bloco F7 de `wyd-portal/tests/e2e/planejamento.mjs` (robots, cabeçalho e `404`).
 
 ## Filtro da armaria (`RF-POR-022`)
 

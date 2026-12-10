@@ -460,6 +460,11 @@ try {
   assert.ok(item.text.includes("Ataque"), "ficha do item mostra o nome do símbolo");
   assert.ok(!item.text.includes("ef_ataque"), "ficha do item não imprime o slug cru");
   assert.ok(!item.text.includes("durabilidade</dt>"));
+  // A ficha declara o que não mede: dano, alcance e durabilidade não viram número, e a origem
+  // publicada é o nome do efeito. É a decisão B de 2026-12-11 para `RF-POR-021`/`P-POR-08`.
+  assert.ok(item.text.includes("Origem da estatística"), "ficha publica a origem da estatística");
+  assert.ok(item.text.includes("não são medidos nesta ficha"), "ficha declara a estatística como não medida");
+  assert.ok(!/<dt>Dano<\/dt>|<dt>Alcance<\/dt>/i.test(item.text), "ficha não publica dano nem alcance como número");
   const missingItem = await request("/wydpedia/item/999999");
   assert.equal(missingItem.response.status, 404);
   const search = await request(`/busca?q=${encodeURIComponent(`espada teste ${stamp}`.toUpperCase())}`);
@@ -534,6 +539,17 @@ try {
   assert.ok(profile.text.includes("não catalogado"));
   // A coluna Efeitos mostra o nome do mapa de `content.item_effect`, não o slug cru.
   assert.ok(profile.text.includes("Defesa"), "Efeitos mostra o nome do símbolo");
+  // Dano e alcance continuam sem origem (decisão B, 2026-12-11): a página diz que não viram número
+  // e não cria coluna para eles.
+  assert.ok(profile.text.includes("Dano, alcance e durabilidade não viram número"), "perfil declara dano e alcance como não medidos");
+  assert.ok(!/<th>Dano<\/th>|<th>Alcance<\/th>/i.test(profile.text), "perfil não publica coluna de dano nem de alcance");
+  // O perfil não é diretório (decisão de 2026-12-11): a rota responde por id existente e pede para
+  // não ser rastreada, tanto no `robots.txt` quanto no cabeçalho da própria resposta.
+  const robots = await request("/robots.txt");
+  assert.equal(robots.response.status, 200, "robots.txt responde 200");
+  assert.ok(robots.text.includes("Disallow: /personagem/"), "robots.txt tira o perfil do rastreio");
+  assert.match(profile.response.headers.get("x-robots-tag") ?? "", /noindex/, "perfil manda x-robots-tag noindex");
+  assert.equal((await request(`/personagem/nao-numerico`)).response.status, 404, "id não numérico não vira listagem");
   assert.ok(!profile.text.includes("ef_defesa"), "Efeitos não imprime o slug cru");
   // Grau e gema são dados que o BFF já lia e a tabela descartava (`RF-POR-021`).
   assert.ok(profile.text.includes("<th>Grau</th>") && profile.text.includes("<th>Gema</th>"), "tabela tem as colunas Grau e Gema");
