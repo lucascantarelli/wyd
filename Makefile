@@ -179,8 +179,9 @@ stack-up: checa-sessao contas-dev db-init
 	@docker compose --profile stack up -d --build --wait --wait-timeout $(ESPERA_STACK) \
 	  || { \
 	    echo "stack-up: algum servico nao ficou healthy em $(ESPERA_STACK)s. Estado agora:"; \
-	    docker compose --profile stack ps --status running \
-	      --format 'table {{.Name}}\t{{.Status}}'; \
+	    docker compose --profile stack ps --all \
+	      --format 'table {{.Name}}\t{{.State}}\t{{.Status}}'; \
+	    echo "db-init com exit 0 e esperado; o resto precisa estar running e healthy."; \
 	    echo "Log do servico que falhou: docker compose logs --tail 50 <nome>"; \
 	    echo "Para esperar mais: make stack-up ESPERA_STACK=300"; \
 	    exit 1; \
