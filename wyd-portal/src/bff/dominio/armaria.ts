@@ -25,9 +25,21 @@ export interface CharacterProfile {
     kind_slug: string | null;
     grade: number | null;
     effect_names: string[] | null;
+    /** Nome do símbolo em `content.item_effect`, na ordem de `effect_names`; sem linha no mapa,
+     *  o próprio slug permanece, para nenhum efeito sumir da ficha. */
+    effect_labels: string[] | null;
     stat_source: string | null;
   }[];
-  skills: { category: number; skill_index: number; mastery: number; name: string | null }[];
+  /** `category` é bloco de índice (`skill_index / 64`, view `0029`), não classe nem linhagem. O nome
+   *  da linhagem vem do catálogo (`content.skill_lineage`); skill fora do mapa fica `null` e a ficha
+   *  diz que o catálogo não tem a linhagem. */
+  skills: {
+    category: number;
+    skill_index: number;
+    mastery: number;
+    name: string | null;
+    lineage_name: string | null;
+  }[];
 }
 
 /**
@@ -46,7 +58,10 @@ export async function characterProfile(id: string): Promise<CharacterProfile | n
     ),
     db().query<CharacterProfile["equipment"][number]>(
       `SELECT e.slot, e.item_index, e.qty, e.refine, e.ancient, e.gem_effect, e.gem_value, e.flags,
-              s.name, s.kind_slug, s.grade, s.effect_names, s.stat_source
+              s.name, s.kind_slug, s.grade, s.effect_names, s.stat_source,
+              (SELECT array_agg(coalesce(f.name, u.slug) ORDER BY u.ord)
+                 FROM unnest(s.effect_names) WITH ORDINALITY AS u(slug, ord)
+                 LEFT JOIN content.item_effect f ON f.slug = u.slug) AS effect_labels
          FROM portal.v_character_equipment e
          LEFT JOIN content.v_item_sheet s ON s.item_index = e.item_index
         WHERE e.character_id = $1
@@ -54,9 +69,10 @@ export async function characterProfile(id: string): Promise<CharacterProfile | n
       [id],
     ),
     db().query<CharacterProfile["skills"][number]>(
-      `SELECT v.category, v.skill_index, v.mastery, c.name
+      `SELECT v.category, v.skill_index, v.mastery, c.name, l.name AS lineage_name
          FROM portal.v_character_skill v
          LEFT JOIN content.skill_catalog c ON c.skill_index = v.skill_index
+         LEFT JOIN content.skill_lineage l ON l.slug = c.lineage_slug AND l.enabled
         WHERE v.character_id = $1
         ORDER BY v.category, v.skill_index`,
       [id],

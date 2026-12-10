@@ -5,6 +5,7 @@
 > Dono: equipe do `wyd-portal`
 > Base: `docs/roadmap/roadmap.md` fatia F10; `docs/specs/requisitos.md` (`RF-POR-029`, `RF-POR-030`); `docs/arquitetura/componentes.md`
 > Revisado em: 2026-11-25
+> DoD remedido em: 2026-12-11 (caixas fechadas com prova ou com escopo registrado)
 
 **Estado:** aceito (2026-12-02)
 
@@ -27,11 +28,11 @@ avaliação do comprador, agregado público do vendedor, central de avisos com c
 
 ## DoD
 
-- [ ] uma avaliação por transação e só pelo comprador.
-- [ ] agregado confere com as transações concluídas.
-- [ ] avaliação oculta não soma.
-- [ ] cada evento gera um aviso por destinatário.
-- [ ] contador zera ao ler.
+- [x] uma avaliação por transação e só pelo comprador. — `V`, 2026-12-11: `wyd-portal/tests/e2e/planejamento.mjs` F10 recebe `201` do comprador e `409` na repetição; o vendedor tentando avaliar recebe `403`.
+- [x] agregado confere com as transações concluídas. — `V`, 2026-12-11: com a avaliação visível, `portal.market_reputation.rating_count` vale 1.
+- [x] avaliação oculta não soma. — `V`, 2026-12-11: depois de ocultar, o mesmo contador volta a 0.
+- [x] cada evento gera um aviso por destinatário. — `V`, 2026-12-11: o bloco exige aviso não lido na conta do comprador e na do vendedor, cada uma com a própria lista.
+- [x] contador zera ao ler. — `V`, 2026-12-11: depois de `POST /api/mercado/notificacoes`, o `unread` do comprador é 0.
 
 ## Fora de escopo
 

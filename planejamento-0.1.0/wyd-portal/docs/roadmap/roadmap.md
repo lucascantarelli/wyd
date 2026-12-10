@@ -56,7 +56,7 @@ da página dela; esta página não repete aresta nem grafo.
 | F4 | Loki ou Grafana fora | cada tela degrada isolada (`monitoramento.md` §8); presença e motor continuam e a tela diz qual fonte falhou |
 | F4 | telemetria do launcher sem histórico no banco | agregado em processo + log no Loki; a tela declara a janela “desde o boot” e não inventa número |
 | F6 | tela sem tabela | não começa antes do lote de schema no `wyd-db` |
-| F7 | estatística de arma inexistente no banco | `LAC-POR-08` fechada: a ficha publica só o provado; captura de dano/alcance em `P-POR-08` |
+| F7 | estatística de arma inexistente no banco | `LAC-POR-08` fechada: a ficha publica só o provado; o portal decidiu não publicar dano e alcance (opção B, 2026-12-11), com `P-POR-08` como enriquecimento aditivo de `wyd-server`/`wyd-db` |
 | F8 | item duplicado entre inventário e anúncio | custódia na mesma transação (`armaria-e-mercado.md` §3.11); anúncio só fica `ativo` com `escrow_ref` |
 | F8 | schema de custódia não aplicado | `LAC-ADM-07` fechada: contrato do `wyd-admin` escrito (`LAC-POR-07`) e lote `0034` aprovado; falta aplicar a série; `delivery_queue` foi recusada para custódia |
 | F9 | leilão fechando duas vezes | job idempotente + `uq_market_transaction_listing`; `LAC-POR-09` = A exige dreno `SKIP LOCKED` |

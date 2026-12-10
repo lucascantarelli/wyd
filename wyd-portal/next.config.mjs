@@ -13,6 +13,13 @@ const nextConfig = {
         source: "/conta",
         headers: [{ key: "cache-control", value: "private, no-store" }],
       },
+      // O perfil público não é diretório (`WYDPOR-F7.md` §Perfil não é diretório): o `robots.txt`
+      // pede para não rastrear `/personagem/`, e este cabeçalho repete o pedido na resposta, para o
+      // caso de o rastreador chegar por link direto.
+      {
+        source: "/personagem/:id*",
+        headers: [{ key: "x-robots-tag", value: "noindex, nofollow" }],
+      },
     ];
   },
 };

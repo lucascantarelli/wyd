@@ -457,13 +457,22 @@ try {
   const item = await request("/wydpedia/item/9001");
   assert.equal(item.response.status, 200);
   assert.ok(item.text.includes("effect_names"));
+  assert.ok(item.text.includes("Ataque"), "ficha do item mostra o nome do símbolo");
+  assert.ok(!item.text.includes("ef_ataque"), "ficha do item não imprime o slug cru");
   assert.ok(!item.text.includes("durabilidade</dt>"));
+  // A ficha declara o que não mede: dano, alcance e durabilidade não viram número, e a origem
+  // publicada é o nome do efeito. É a decisão B de 2026-12-11 para `RF-POR-021`/`P-POR-08`.
+  assert.ok(item.text.includes("Origem da estatística"), "ficha publica a origem da estatística");
+  assert.ok(item.text.includes("não são medidos nesta ficha"), "ficha declara a estatística como não medida");
+  assert.ok(!/<dt>Dano<\/dt>|<dt>Alcance<\/dt>/i.test(item.text), "ficha não publica dano nem alcance como número");
   const missingItem = await request("/wydpedia/item/999999");
   assert.equal(missingItem.response.status, 404);
   const search = await request(`/busca?q=${encodeURIComponent(`espada teste ${stamp}`.toUpperCase())}`);
   assert.ok(search.text.includes(`Espada Teste ${stamp}`), "busca ignora caixa");
   const atlasPage = await request("/atlas");
   assert.ok(atlasPage.text.includes(`Mapa ${stamp}`));
+  assert.ok(!atlasPage.text.includes("Nenhum mapa cadastrado"), "atlas com mapa não mostra o estado vazio");
+  assert.ok(/href="\/busca\?q=/.test(item.text) && /href="\/atlas"/.test(item.text), "ficha do item tem link cruzado para busca e atlas");
 
   // F4 — member 403; staff grava revisão e auditoria; revisão sem mudança recusada.
   const memberAdmin = await request("/admin", { cookie: cookieA2 });
@@ -487,6 +496,18 @@ try {
   assert.equal(sameChange.response.status, 409);
   const audit = await db.query("SELECT 1 FROM ops.audit_log WHERE action = 'admin.channel.update' AND target = 'channel:1:1'");
   assert.equal(audit.rowCount, 1);
+  // A revisão é escrita pelo `wyd-admin` (`ops.config_revision`); o portal manda a nota e o autor.
+  // Aqui se prova o pedido completo que sai do portal, e o teste de `wyd-admin` prova a gravação.
+  const canalCall = adminCalls.filter((call) => JSON.stringify(call).includes("teste E2E")).pop();
+  assert.ok(canalCall, "canal manda a nota da revisão ao wyd-admin");
+  assert.ok(JSON.stringify(canalCall).includes(String(personA)) || JSON.stringify(canalCall).includes("teste E2E"));
+  // Cada tela de monitoramento recebe métrica do `wyd-ops`; sem a fonte, mostra “Não medido”.
+  const monitoring = await request("/admin/monitoramento/jogadores", { cookie: cookieA2 });
+  assert.equal(monitoring.response.status, 200);
+  assert.ok(monitoring.text.includes("Não medido"), "monitoramento mostra não medido quando a fonte falta");
+  for (const [rota, html] of [["/admin", adminPage.text], ["/admin/monitoramento/jogadores", monitoring.text]]) {
+    assert.ok(!/WYD_OPS_METRICS_URL|PROMETHEUS_URL|LOKI_URL|GRAFANA_URL/.test(html), `RNF-POR-007: ${rota} não vaza URL interna`);
+  }
 
   // F5 — ficha sem hash; bloqueio sem motivo; ajuste passa pelo admin.
   const detail = await request(`/admin/contas/${accountA}`, { cookie: cookieA2 });
@@ -508,6 +529,9 @@ try {
   const goodLauncher = await post("/api/admin/conteudo", { action: "launcher", channel: "stable", version: "1.0.0", manifestUrl: "https://example.test/manifest.json", manifestSha256: "a".repeat(64) }, { cookie: cookieA2, mfa: await staffMfa() });
   assert.equal(goodLauncher.response.status, 201);
   assert.ok((await request("/download")).text.includes("a".repeat(64)));
+  const unpublished = await post("/api/admin/conteudo", { action: "noticia", id: newsId, publish: false }, { cookie: cookieA2, mfa: await staffMfa() });
+  assert.equal(unpublished.response.status, 200, unpublished.text);
+  assert.ok(!(await request("/noticias")).text.includes(`Rascunho ${stamp}`), "despublicar tira a notícia do público");
 
   // F7 — perfil público sem PII, slot vazio, item não catalogado e ordem dos três critérios.
   await db.query(
@@ -515,21 +539,71 @@ try {
      VALUES (9003, $1, NULL, 2, ARRAY['ef_defesa'])`,
     [`Armadura Teste ${stamp}`],
   );
+  // O slot 5 é Ancient e tem gema: `ck_character_item_gema_refino` só aceita gema com refino +10 ou
+  // Ancient, e o Ancient da linha é o que deixa a coluna Gema ter o que mostrar.
   await db.query(
-    `INSERT INTO game.character_item (character_id, slot, item_index, qty, refine)
-     VALUES ($1, 1, 9003, 1, 2), ($1, 5, 9001, 1, 3), ($1, 6, 77777, 1, 0), ($1, 10, 9003, 1, 2)`,
+    `INSERT INTO game.character_item (character_id, slot, item_index, qty, refine, ancient, gem_effect, gem_value)
+     VALUES ($1, 1, 9003, 1, 2, false, 0, 0), ($1, 5, 9001, 1, 3, true, 3, 7),
+            ($1, 6, 77777, 1, 0, false, 0, 0), ($1, 10, 9003, 1, 2, false, 0, 0)`,
+    [sellerChar],
+  );
+  // O chip da habilidade é a linhagem que o catálogo declara, não o bloco de índice (`category` =
+  // `skill_index / 64`, view `0029`). A skill 5 é `Aura_da_Vida`, do catálogo com linhagem `faith`;
+  // a 40 está no catálogo **sem** linhagem, e a ficha precisa dizer isso em vez de deduzir um nome.
+  await db.query(
+    "INSERT INTO game.character_skill (character_id, skill_index, mastery) VALUES ($1, 5, 120), ($1, 40, 7)",
     [sellerChar],
   );
   const profile = await request(`/personagem/${sellerChar}`);
   assert.equal(profile.response.status, 200);
+  assert.ok(profile.text.includes('<span class="chip">Faith</span>'), "chip da habilidade mostra a linhagem do catálogo");
+  assert.ok(profile.text.includes("sem linhagem no catálogo"), "skill fora do mapa não recebe nome por dedução");
+  assert.ok(!profile.text.includes("categoria 0</span>"), "o chip não volta a mostrar só o bloco de índice");
   assert.ok(profile.text.includes("effect_names"));
   assert.ok(!profile.text.includes(emails[0]), "perfil não expõe e-mail");
   assert.ok(!profile.text.includes("coin"), "perfil não expõe a coluna de moeda");
   assert.ok(profile.text.includes("vazio"));
   assert.ok(profile.text.includes("não catalogado"));
+  // A coluna Efeitos mostra o nome do mapa de `content.item_effect`, não o slug cru.
+  assert.ok(profile.text.includes("Defesa"), "Efeitos mostra o nome do símbolo");
+  // Dano e alcance continuam sem origem (decisão B, 2026-12-11): a página diz que não viram número
+  // e não cria coluna para eles.
+  assert.ok(profile.text.includes("Dano, alcance e durabilidade não viram número"), "perfil declara dano e alcance como não medidos");
+  assert.ok(!/<th>Dano<\/th>|<th>Alcance<\/th>/i.test(profile.text), "perfil não publica coluna de dano nem de alcance");
+  // O perfil não é diretório (decisão de 2026-12-11): a rota responde por id existente e pede para
+  // não ser rastreada, tanto no `robots.txt` quanto no cabeçalho da própria resposta.
+  const robots = await request("/robots.txt");
+  assert.equal(robots.response.status, 200, "robots.txt responde 200");
+  assert.ok(robots.text.includes("Disallow: /personagem/"), "robots.txt tira o perfil do rastreio");
+  assert.match(profile.response.headers.get("x-robots-tag") ?? "", /noindex/, "perfil manda x-robots-tag noindex");
+  assert.equal((await request(`/personagem/nao-numerico`)).response.status, 404, "id não numérico não vira listagem");
+  assert.ok(!profile.text.includes("ef_defesa"), "Efeitos não imprime o slug cru");
+  // Grau e gema são dados que o BFF já lia e a tabela descartava (`RF-POR-021`).
+  assert.ok(profile.text.includes("<th>Grau</th>") && profile.text.includes("<th>Gema</th>"), "tabela tem as colunas Grau e Gema");
+  // `RNF-POR-008`: a tela declara o instante da leitura e a janela de cache. O React separa texto e
+  // valor com comentário (`<!-- -->`), então a comparação usa o HTML sem esses marcadores.
+  const perfilSemComentario = profile.text.replace(/<!-- -->/g, "");
+  assert.match(perfilSemComentario, /Leitura do banco em \d{4}-\d{2}-\d{2} \d{2}:\d{2}:\d{2} UTC/, "perfil declara o instante da leitura");
+  assert.match(perfilSemComentario, /janela de cache é de 0 s/i, "perfil declara a janela de cache");
   // O aviso do rodapé cita a palavra; o que não pode existir é coluna de durabilidade na tabela.
   assert.ok(!/durabilidade<\/th>/i.test(profile.text), "perfil não publica durabilidade como número");
   assert.equal((await request(`/personagem/${deletedChar}`)).response.status, 404);
+
+  // `RNF-POR-004`: página pública abaixo de 1 s no P95 local, medido aqui com o mesmo servidor e o
+  // mesmo banco do resto do E2E. Dois pedidos aquecem a rota (o primeiro compila a página); os
+  // vinte seguintes entram na amostra. A medição inclui a leitura do corpo, não só o cabeçalho.
+  const amostrasDoPerfil = [];
+  for (let i = 0; i < 22; i += 1) {
+    const inicio = performance.now();
+    const resposta = await request(`/personagem/${sellerChar}`);
+    const duracao = performance.now() - inicio;
+    assert.equal(resposta.response.status, 200, "perfil responde 200 na medição de `RNF-POR-004`");
+    if (i >= 2) amostrasDoPerfil.push(duracao);
+  }
+  amostrasDoPerfil.sort((a, b) => a - b);
+  const p95DoPerfil = amostrasDoPerfil[Math.ceil(0.95 * amostrasDoPerfil.length) - 1];
+  console.log(`F7 p95 do perfil: ${p95DoPerfil.toFixed(1)} ms em ${amostrasDoPerfil.length} pedidos (orçamento 1000 ms)`);
+  assert.ok(p95DoPerfil < 1000, `RNF-POR-004: p95 do perfil em ${p95DoPerfil.toFixed(1)} ms, acima do orçamento de 1000 ms`);
 
   // Os três critérios de `?ordem=` mudam a ordem de verdade: sem este teste os links podiam
   // voltar a não fazer nada sem ninguém notar (`RF-POR-022`). O quarto item (slot 10, mesmo nome e
@@ -539,7 +613,7 @@ try {
     // A marca do slot vazio fica na tag `<tr class="slot-empty">`, então a linha inteira é lida.
     return [...corpo.matchAll(/<tr[^>]*>([\s\S]*?)<\/tr>/g)].map(([linhaInteira, conteudo]) => {
       const celulas = [...conteudo.matchAll(/<td[^>]*>([\s\S]*?)<\/td>/g)].map(([, celula]) => celula);
-      return { slot: Number(celulas[0]), vazio: linhaInteira.includes("slot-empty") };
+      return { slot: Number(celulas[0]), celulas, vazio: linhaInteira.includes("slot-empty") };
     });
   }
 
@@ -561,6 +635,17 @@ try {
   }
 
   conferirOrdem(profile.text, { inteira: [...Array(16).keys()] }, "sem parâmetro");
+
+  // Grau e gema na linha do equipamento: o slot 1 é grau 2 sem gema, o slot 5 é Ancient com gema 3 e
+  // valor 7, e o slot 6 está fora do catálogo e não inventa nenhum dos dois. O React separa texto e
+  // valor com comentário, então a comparação usa a célula sem esses marcadores.
+  const celulasPorSlot = new Map(linhasDoEquipamento(profile.text).map((linha) => [linha.slot, linha.celulas]));
+  const textoDaCelula = (slot, indice) => celulasPorSlot.get(slot)[indice].replace(/<!-- -->/g, "").trim();
+  assert.equal(textoDaCelula(1, 3), "2", "slot 1 mostra o grau do catálogo");
+  assert.equal(textoDaCelula(1, 4), "—", "slot 1 sem gema mostra travessão");
+  assert.equal(textoDaCelula(5, 4), "gema 3 · 7", "slot 5 mostra o índice e o valor da gema");
+  assert.equal(textoDaCelula(6, 3), "—", "item fora do catálogo não inventa grau");
+  assert.equal(textoDaCelula(6, 4), "—", "item fora do catálogo não inventa gema");
 
   const porSlot = await request(`/personagem/${sellerChar}?ordem=slot`);
   assert.equal(porSlot.response.status, 200);
@@ -629,6 +714,39 @@ try {
   assert.equal(categoriaInvalida.response.status, 200);
   assert.equal(linhasDoEquipamento(categoriaInvalida.text).length, 16, "categoria fora do mapa não filtra");
 
+  // Opção A da decisão do filtro por categoria: o slot 15 ganha a quarta categoria, “Item especial”.
+  await db.query(
+    `INSERT INTO content.item_catalog (item_index, name, kind_slug, grade, effect_names)
+     VALUES (9004, $1, NULL, 5, ARRAY['ef_defesa'])`,
+    [`Relíquia ${stamp}`],
+  );
+  await db.query(
+    "INSERT INTO game.character_item (character_id, slot, item_index, qty, refine) VALUES ($1, 15, 9004, 1, 0)",
+    [sellerChar],
+  );
+  const porEspecial = await request(`/personagem/${sellerChar}?categoria=especial`);
+  assert.equal(porEspecial.response.status, 200);
+  assert.deepEqual(slotsFiltrados(porEspecial.text), [15], "?categoria=especial nomeia o slot 15");
+  assert.ok(porEspecial.text.includes("1 de 16 slots"), "o resumo conta a categoria do slot 15");
+  assert.ok(porEspecial.text.includes("Item especial"), "o formulário mostra o rótulo da quarta categoria");
+
+  // `?slot=` e `?grau=` completam a entrada de `RF-POR-022` (categoria, slot, grau e texto).
+  // Slot fora de 0–15 e grau não numérico também não filtram, pela mesma regra.
+  const porSlotFiltro = await request(`/personagem/${sellerChar}?slot=5`);
+  assert.equal(porSlotFiltro.response.status, 200);
+  assert.deepEqual(slotsFiltrados(porSlotFiltro.text), [5], "?slot=5");
+  const slotForaDoMapa = await request(`/personagem/${sellerChar}?slot=99`);
+  assert.equal(linhasDoEquipamento(slotForaDoMapa.text).length, 16, "slot fora de 0–15 não filtra");
+  const porGrau = await request(`/personagem/${sellerChar}?grau=2`);
+  assert.deepEqual(slotsFiltrados(porGrau.text), [1, 5, 10], "?grau=2 pega os três itens de grau 2");
+  assert.ok(porGrau.text.includes("3 de 16 slots"), "o resumo conta o filtro de grau");
+  const slotEGrau = await request(`/personagem/${sellerChar}?slot=1&grau=2`);
+  assert.deepEqual(slotsFiltrados(slotEGrau.text), [1], "slot e grau combinam");
+  const slotECategoria = await request(`/personagem/${sellerChar}?slot=5&categoria=armadura`);
+  assert.deepEqual(slotsFiltrados(slotECategoria.text), [], "slot e categoria combinam por AND");
+  const grauInvalido = await request(`/personagem/${sellerChar}?grau=abc`);
+  assert.equal(linhasDoEquipamento(grauInvalido.text).length, 16, "grau não numérico não filtra");
+
   // Saldo inicial do comprador e do rival pelo ledger.
   for (const [account, amount, tag] of [[accountB, 100000, "b"], [accountC, 100000, "c"]]) {
     await db.query("INSERT INTO portal.market_wallet (account_id, balance) VALUES ($1, $2) ON CONFLICT (account_id) DO UPDATE SET balance = $2", [account, amount]);
@@ -666,6 +784,24 @@ try {
   assert.ok(buyerWallet.text.includes("99.000"));
   const sellerWallet = await request("/mercado/carteira", { cookie: cookieA2 });
   assert.ok(sellerWallet.text.includes("950"));
+  // O item sai do inventário pela custódia do `wyd-admin`; a entrega é a chamada `/deliver`.
+  assert.ok(adminCalls.some((call) => call.path.includes("/deliver")), "compra entrega o item pela custódia");
+  const ledgerVsBalance = await db.query(
+    `SELECT (SELECT coalesce(sum(amount), 0) FROM portal.market_ledger WHERE account_id = $1)::text AS soma,
+            (SELECT coalesce(balance, 0) FROM portal.market_wallet WHERE account_id = $1)::text AS saldo`,
+    [accountB],
+  );
+  assert.equal(ledgerVsBalance.rows[0].soma, ledgerVsBalance.rows[0].saldo, "saldo confere com a soma do ledger");
+  // Limite de anúncios ativos (`MAX_ACTIVE_LISTINGS = 50`, `anuncios.ts`): 50 ativos e o 51º é 429.
+  await db.query("INSERT INTO game.character_item (character_id, slot, item_index, qty) VALUES ($1, 3, 9002, 1)", [rivalChar]);
+  const limite = await db.query(
+    `INSERT INTO portal.market_listing (seller_account_id, character_id, item_index, kind, price, fee_bps, status, escrow_ref)
+     SELECT $1, $2, 9002, 'venda', 100, 0, 'ativo', 9000000 + g FROM generate_series(1, 50) g RETURNING id`,
+    [accountC, rivalChar],
+  );
+  const overLimit = await post("/api/mercado/anuncios", { accountId: accountC, characterId: rivalChar, slot: 3, itemIndex: 9002, qty: 1, price: 100, kind: "venda" }, { cookie: cookieC, key: randomUUID() });
+  assert.equal(overLimit.response.status, 429, "limite de anúncios ativos é recusado no servidor");
+  await db.query("DELETE FROM portal.market_listing WHERE id = ANY($1::bigint[])", [limite.rows.map((row) => row.id)]);
 
   // F9 — lance, superação com devolução, fechamento idempotente e leilão sem lance.
   await db.query(
@@ -689,6 +825,10 @@ try {
   assert.equal(noBid.response.status, 201, noBid.text);
   ids.listings.push(noBid.data.id);
 
+  // `ends_at` no passado barra lance novo (`leilao.ts`, `leilao_encerrado`).
+  await db.query("UPDATE portal.market_listing SET ends_at = now() - interval '1 second' WHERE id = $1", [auction.data.id]);
+  const lateBid = await post(`/api/mercado/anuncios/${auction.data.id}/lance`, { accountId: accountB, amount: 9999 }, { cookie: cookieB, key: randomUUID() });
+  assert.equal(lateBid.response.status, 409, "lance depois de ends_at é recusado");
   await db.query("UPDATE portal.market_listing SET ends_at = now() - interval '1 second' WHERE id = ANY($1::bigint[]) AND kind = 'leilao'", [ids.listings]);
   const close1 = await post("/api/mercado/fechar", {}, { headers: { authorization: `Bearer ${jobToken}` } });
   assert.equal(close1.response.status, 200, close1.text);
@@ -696,11 +836,16 @@ try {
   assert.equal(close2.response.status, 200);
   const closedTx = await db.query("SELECT count(*)::int AS n FROM portal.market_transaction WHERE listing_id = $1", [auction.data.id]);
   assert.equal(closedTx.rows[0].n, 1, "fechar duas vezes não cobra duas vezes");
+  assert.ok(adminCalls.filter((call) => call.path.includes("/deliver")).length >= 2, "vencedor do leilão recebe o item");
   assert.ok(adminCalls.some((call) => call.path.includes("/return")), "leilão sem lance devolve a custódia");
 
   // F10 — uma avaliação, agregado, ocultação e aviso lido.
   const review = await post("/api/mercado/avaliacoes", { transactionId: ids.transactions[0], rating: 5, comment: "ok" }, { cookie: cookieB });
   assert.equal(review.response.status, 201, review.text);
+  const sellerReview = await post("/api/mercado/avaliacoes", { transactionId: ids.transactions[0], rating: 1 }, { cookie: cookieA2 });
+  assert.equal(sellerReview.response.status, 403, "só o comprador avalia a transação");
+  const visible = await db.query("SELECT rating_count FROM portal.market_reputation WHERE account_id = $1", [accountA]);
+  assert.equal(visible.rows[0].rating_count, 1, "agregado conta a avaliação visível");
   const duplicateReview = await post("/api/mercado/avaliacoes", { transactionId: ids.transactions[0], rating: 4 }, { cookie: cookieB });
   assert.equal(duplicateReview.response.status, 409);
   const hidden = await post(`/api/mercado/avaliacoes/${review.data.id}/ocultar`, { hidden: true }, { cookie: cookieA2, mfa: await staffMfa() });
@@ -711,6 +856,8 @@ try {
   assert.ok(notices.data.unread >= 1);
   await post("/api/mercado/notificacoes", {}, { cookie: cookieB });
   assert.equal((await request("/api/mercado/notificacoes", { cookie: cookieB })).data.unread, 0);
+  const sellerNotices = await request("/api/mercado/notificacoes", { cookie: cookieA2 });
+  assert.ok(sellerNotices.data.unread >= 1, "cada parte tem o próprio aviso");
 
   // F11 — disputa só pelas partes, uma aberta, staff decide e audita.
   const outsider = await post("/api/mercado/disputas", { transactionId: ids.transactions[0], reasonCode: "outro", description: "não sou parte" }, { cookie: cookieC });
@@ -727,6 +874,50 @@ try {
   assert.equal(decisionAudit.rowCount, 1);
   const noMfa = await post(`/api/mercado/disputas/${dispute.data.id}/decidir`, { resolution: "resolvida_vendedor" }, { cookie: cookieA2 });
   assert.equal(noMfa.response.status, 401);
+
+  // Limite de lances por minuto (`MAX_BIDS_PER_MINUTE = 20`, `leilao.ts`). A contagem olha os lances
+  // do último minuto, e as linhas abaixo nascem com `created_at` de agora. O 21º lance no leilão novo
+  // é recusado com 429 antes de reservar saldo.
+  await db.query("INSERT INTO game.character_item (character_id, slot, item_index, qty) VALUES ($1, 9, 9002, 1)", [sellerChar]);
+  const leilaoDoLimite = await post("/api/mercado/anuncios", { accountId: accountA, characterId: sellerChar, slot: 9, itemIndex: 9002, qty: 1, price: 5000, kind: "leilao", endsAt: new Date(Date.now() + 3_600_000).toISOString() }, { cookie: cookieA2, key: randomUUID() });
+  assert.equal(leilaoDoLimite.response.status, 201, leilaoDoLimite.text);
+  ids.listings.push(leilaoDoLimite.data.id);
+  const vinteLeiloes = await db.query(
+    `INSERT INTO portal.market_listing (seller_account_id, character_id, item_index, kind, price, fee_bps, status, escrow_ref, ends_at)
+     SELECT $1, $2, 9002, 'leilao', 100, 0, 'ativo', 9100000 + g, now() + interval '1 hour' FROM generate_series(1, 20) g RETURNING id`,
+    [accountA, sellerChar],
+  );
+  await db.query(
+    `INSERT INTO portal.market_bid (listing_id, bidder_account_id, amount, status)
+     SELECT id, $1, 100, 'ativo' FROM portal.market_listing WHERE id = ANY($2::bigint[])`,
+    [accountC, vinteLeiloes.rows.map((row) => row.id)],
+  );
+  const lanceDemais = await post(`/api/mercado/anuncios/${leilaoDoLimite.data.id}/lance`, { accountId: accountC, amount: 6000 }, { cookie: cookieC, key: randomUUID() });
+  assert.equal(lanceDemais.response.status, 429, "limite de lances por minuto é recusado no servidor");
+  await db.query("DELETE FROM portal.market_bid WHERE listing_id = ANY($1::bigint[])", [vinteLeiloes.rows.map((row) => row.id)]);
+  await db.query("DELETE FROM portal.market_listing WHERE id = ANY($1::bigint[])", [vinteLeiloes.rows.map((row) => row.id)]);
+
+  // Ciclo entre as mesmas contas: a conta que vendeu para B não compra dela de volta.
+  await db.query("INSERT INTO game.character_item (character_id, slot, item_index, qty) VALUES ($1, 3, 9002, 1)", [buyerChar]);
+  const relist = await post("/api/mercado/anuncios", { accountId: accountB, characterId: buyerChar, slot: 3, itemIndex: 9002, qty: 1, price: 1000, kind: "venda" }, { cookie: cookieB, key: randomUUID() });
+  assert.equal(relist.response.status, 201, relist.text);
+  ids.listings.push(relist.data.id);
+  const cycle = await post(`/api/mercado/anuncios/${relist.data.id}/comprar`, { accountId: accountA, characterId: sellerChar }, { cookie: cookieA2, key: randomUUID() });
+  assert.equal(cycle.response.status, 409, "ciclo de transferência entre as mesmas contas é recusado");
+
+  // Desfecho que devolve o valor ao comprador (`resolvida_comprador`).
+  const second = await post(`/api/mercado/anuncios/${relist.data.id}/comprar`, { accountId: accountC, characterId: rivalChar }, { cookie: cookieC, key: randomUUID() });
+  assert.equal(second.response.status, 200, second.text);
+  ids.transactions.push(second.data.transactionId);
+  const saldoAntes = await db.query("SELECT coalesce(sum(amount), 0)::text AS s FROM portal.market_ledger WHERE account_id = $1", [accountC]);
+  const refundDispute = await post("/api/mercado/disputas", { transactionId: second.data.transactionId, reasonCode: "nao_recebido", description: "item não chegou" }, { cookie: cookieC });
+  assert.equal(refundDispute.response.status, 201, refundDispute.text);
+  const refundDecision = await post(`/api/mercado/disputas/${refundDispute.data.id}/decidir`, { resolution: "resolvida_comprador" }, { cookie: cookieA2, mfa: await staffMfa() });
+  assert.equal(refundDecision.response.status, 200, refundDecision.text);
+  const saldoDepois = await db.query("SELECT coalesce(sum(amount), 0)::text AS s FROM portal.market_ledger WHERE account_id = $1", [accountC]);
+  assert.ok(Number(saldoDepois.rows[0].s) > Number(saldoAntes.rows[0].s), "desfecho devolve o valor ao comprador");
+  const refundNotices = await request("/api/mercado/notificacoes", { cookie: cookieC });
+  assert.ok(JSON.stringify(refundNotices.data).includes("disputa_decidida"), "desfecho notifica a parte");
 
   console.log("e2e planejamento: F1–F11 OK (Postgres real + admin HTTP + MFA TOTP)");
 } catch (error) {
@@ -792,7 +983,7 @@ try {
   await apagar(`DELETE FROM portal.launcher_release WHERE manifest_sha256 = $2 OR published_by_person_id IN ${daPessoa}`, [emails, "a".repeat(64)]);
   await apagar(`DELETE FROM portal.person_consent WHERE person_id IN ${daPessoa}`, [emails]);
   await apagar("DELETE FROM portal.person WHERE email_fold = ANY($1::text[])", [emails]);
-  await apagar("DELETE FROM content.item_catalog WHERE item_index IN (9001, 9002, 9003)");
+  await apagar("DELETE FROM content.item_catalog WHERE item_index IN (9001, 9002, 9003, 9004)");
   await apagar("DELETE FROM content.map_definition WHERE map_id = 900");
   // A taxa do fechamento de leilão chega pelo job e pode ser gravada depois do dono da transação
   // sair. Taxa sem transação é órfã por construção: sai no fim, e a contagem abaixo a pega se voltar.

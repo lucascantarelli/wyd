@@ -8,6 +8,9 @@
 
 .env
 .env.*
+# O check `ambiente` do gate compara as variáveis do `.env.example`; sem ele a
+# imagem do gate reprova com "arquivo ausente na raiz". O segredo continua fora.
+!.env.example
 
 deprecated
 wyd-client/files

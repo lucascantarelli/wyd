@@ -558,3 +558,23 @@ h2 {
 .notice { border-left: 3px solid var(--accent, #e0a64b); padding: 0.6rem 0.9rem; margin: 1rem 0; background: rgba(224,166,75,0.08); }
 select { width: 100%; padding: 0.7rem 0.8rem; border-radius: 10px; border: 1px solid var(--line, #2a3342); background: var(--surface, #111827); color: inherit; }
 .slot-empty { opacity: 0.55; }
+
+/* No celular a tabela do perfil vira ficha: seis colunas em 390 px espremiam “Grau”, “Gema” e os
+   efeitos em uma palavra por linha. Cada linha vira um bloco com o rótulo da coluna à esquerda, e o
+   slot vazio mostra só o número e o nome, para não repetir quatro travessões. O HTML não muda, então
+   o E2E continua lendo as seis células. */
+@media (max-width: 560px) {
+  .table.perfil thead { display: none; }
+  .table.perfil,
+  .table.perfil tbody,
+  .table.perfil tr,
+  .table.perfil td { display: block; width: auto; }
+  .table.perfil tr { border-bottom: 1px solid var(--line, #2a3342); padding: 0.55rem 0; }
+  .table.perfil td { border: 0; padding: 0.1rem 0; overflow-wrap: break-word; }
+  .table.perfil td:nth-child(1) { color: var(--muted, #9aa7b8); font-weight: 700; }
+  .table.perfil td:nth-child(3)::before { content: "Refino: "; color: var(--muted, #9aa7b8); }
+  .table.perfil td:nth-child(4)::before { content: "Grau: "; color: var(--muted, #9aa7b8); }
+  .table.perfil td:nth-child(5)::before { content: "Gema: "; color: var(--muted, #9aa7b8); }
+  .table.perfil td:nth-child(6)::before { content: "Efeitos: "; color: var(--muted, #9aa7b8); }
+  .table.perfil tr.slot-empty td:nth-child(n + 3) { display: none; }
+}
