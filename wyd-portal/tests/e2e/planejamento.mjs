@@ -737,21 +737,81 @@ try {
   child.kill("SIGTERM");
   admin.close();
   const accountIds = ids.accounts.map(String);
+  const characterIds = ids.characters.map(String);
+  // A limpeza segue a ordem das chaves estrangeiras do schema, e não a ordem que parecia óbvia:
+  // `fk_account_person`, `fk_session_*`, `fk_market_escrow_character`, `fk_vault_item_account`,
+  // `fk_pin_reset_account` e as de `portal.news`/`banner`/`guide`/`launcher_release` são
+  // `ON DELETE RESTRICT`. Apagar a pessoa primeiro falhava calado e deixava pessoa, conta,
+  // personagem e carteira para trás — 24 pessoas, 50 contas e 28 personagens medidos no banco da
+  // stack em 2026-12-11. Filhos do personagem, depois filhos da conta, a conta, filhos da pessoa e
+  // a pessoa por último.
+  const falhas = [];
+  const apagar = (sql, params = []) =>
+    db.query(sql, params).catch((erro) => falhas.push(`${sql.slice(0, 48)}… ${erro.message}`));
+  const daPessoa = "(SELECT id FROM portal.person WHERE email_fold = ANY($1::text[]))";
+
+  await apagar("DELETE FROM game.session WHERE account_id = ANY($1::bigint[]) OR character_id = ANY($2::bigint[])", [accountIds, characterIds]);
+  await apagar("DELETE FROM game.market_escrow WHERE character_id = ANY($1::bigint[])", [characterIds]);
+  await apagar("DELETE FROM game.city_tax_ledger WHERE collected_by = ANY($1::bigint[])", [characterIds]);
+  await apagar("DELETE FROM game.event_participation WHERE character_id = ANY($1::bigint[])", [characterIds]);
+  await apagar("DELETE FROM game.character WHERE account_id = ANY($1::bigint[]) OR id = ANY($2::bigint[])", [accountIds, characterIds]);
+  await apagar("DELETE FROM game.account_moderation WHERE account_id = ANY($1::bigint[])", [accountIds]);
+  await apagar("DELETE FROM game.account_ledger WHERE account_id = ANY($1::bigint[])", [accountIds]);
+  await apagar("DELETE FROM game.account_wallet WHERE account_id = ANY($1::bigint[])", [accountIds]);
+  await apagar("DELETE FROM game.pin_reset WHERE account_id = ANY($1::bigint[])", [accountIds]);
+  await apagar("DELETE FROM game.vault_item WHERE account_id = ANY($1::bigint[])", [accountIds]);
+  await apagar(`DELETE FROM ops.delivery_queue WHERE account_id = ANY($2::bigint[]) OR character_id = ANY($3::bigint[]) OR created_by_person_id IN ${daPessoa}`, [emails, accountIds, characterIds]);
+  await apagar("DELETE FROM game.account WHERE id = ANY($1::bigint[])", [accountIds]);
   await db.query("DELETE FROM ops.audit_log WHERE actor_id IN (SELECT id FROM portal.person WHERE email_fold = ANY($1::text[]))", [emails]).catch(() => undefined);
-  await db.query("DELETE FROM portal.market_dispute WHERE transaction_id IN (SELECT id FROM portal.market_transaction WHERE seller_account_id = ANY($1::bigint[]) OR buyer_account_id = ANY($1::bigint[]))", [accountIds, accountIds]).catch(() => undefined);
-  await db.query("DELETE FROM portal.market_review WHERE reviewer_account_id = ANY($1::bigint[]) OR seller_account_id = ANY($1::bigint[])", [accountIds, accountIds]).catch(() => undefined);
-  await db.query("DELETE FROM portal.market_bid WHERE bidder_account_id = ANY($1::bigint[])", [accountIds]).catch(() => undefined);
-  await db.query("DELETE FROM portal.market_transaction WHERE buyer_account_id = ANY($1::bigint[]) OR seller_account_id = ANY($1::bigint[])", [accountIds, accountIds]).catch(() => undefined);
-  await db.query("DELETE FROM portal.market_listing WHERE seller_account_id = ANY($1::bigint[])", [accountIds]).catch(() => undefined);
-  await db.query("DELETE FROM portal.market_ledger WHERE account_id = ANY($1::bigint[])", [accountIds]).catch(() => undefined);
-  await db.query("DELETE FROM portal.market_notification WHERE account_id = ANY($1::bigint[])", [accountIds]).catch(() => undefined);
-  await db.query("DELETE FROM portal.market_reputation WHERE account_id = ANY($1::bigint[])", [accountIds]).catch(() => undefined);
-  await db.query("DELETE FROM portal.market_wallet WHERE account_id = ANY($1::bigint[])", [accountIds]).catch(() => undefined);
-  await db.query("DELETE FROM portal.person WHERE email_fold = ANY($1::text[])", [emails]).catch(() => undefined);
-  await db.query("DELETE FROM portal.news WHERE slug = ANY($1::text[])", [[`publicada-${stamp}`, `rascunho-${stamp}`]]).catch(() => undefined);
-  await db.query("DELETE FROM portal.guide WHERE slug = $1", [`guia-${stamp}`]).catch(() => undefined);
-  await db.query("DELETE FROM content.item_catalog WHERE item_index IN (9001, 9002, 9003)").catch(() => undefined);
-  await db.query("DELETE FROM content.map_definition WHERE map_id = 900").catch(() => undefined);
-  await db.query("DELETE FROM portal.launcher_release WHERE manifest_sha256 = $1", ["a".repeat(64)]).catch(() => undefined);
+  // Estas consultas recebiam dois parâmetros para um único `$1` e falhavam com “bind message
+  // supplies 2 parameters”: o `.catch` escondia a mensagem e anúncio, lance, transação, avaliação,
+  // disputa e ledger do run ficavam no banco. Um parâmetro só, e cada falha agora aparece.
+  await apagar("DELETE FROM portal.market_dispute WHERE transaction_id IN (SELECT id FROM portal.market_transaction WHERE seller_account_id = ANY($1::bigint[]) OR buyer_account_id = ANY($1::bigint[]))", [accountIds]);
+  await apagar("DELETE FROM portal.market_review WHERE reviewer_account_id = ANY($1::bigint[]) OR seller_account_id = ANY($1::bigint[])", [accountIds]);
+  await apagar("DELETE FROM portal.market_bid WHERE bidder_account_id = ANY($1::bigint[])", [accountIds]);
+  // A linha de taxa não tem conta (`account_id = 0`): ela sai pelo `ref_id` da transação, e antes
+  // da transação, senão a chave estrangeira ou o registro órfão ficam para trás.
+  await apagar(
+    `DELETE FROM portal.market_ledger
+      WHERE account_id = ANY($1::bigint[])
+         OR (ref_kind = 'transacao' AND ref_id IN (
+              SELECT id FROM portal.market_transaction
+               WHERE buyer_account_id = ANY($1::bigint[]) OR seller_account_id = ANY($1::bigint[])))`,
+    [accountIds],
+  );
+  await apagar("DELETE FROM portal.market_transaction WHERE buyer_account_id = ANY($1::bigint[]) OR seller_account_id = ANY($1::bigint[])", [accountIds]);
+  await apagar("DELETE FROM portal.market_listing WHERE seller_account_id = ANY($1::bigint[])", [accountIds]);
+  await apagar("DELETE FROM portal.market_notification WHERE account_id = ANY($1::bigint[])", [accountIds]);
+  await apagar("DELETE FROM portal.market_reputation WHERE account_id = ANY($1::bigint[])", [accountIds]);
+  await apagar("DELETE FROM portal.market_wallet WHERE account_id = ANY($1::bigint[])", [accountIds]);
+  // A pessoa é a última: `news`, `banner`, `guide`, `launcher_release` e `person_consent`
+  // apontam para `portal.person` com `RESTRICT`, e com um deles de pé a pessoa não sai.
+  await apagar(`DELETE FROM portal.news WHERE slug = ANY($2::text[]) OR author_person_id IN ${daPessoa} OR updated_by_person_id IN ${daPessoa}`, [emails, [`publicada-${stamp}`, `rascunho-${stamp}`]]);
+  await apagar(`DELETE FROM portal.banner WHERE author_person_id IN ${daPessoa}`, [emails]);
+  await apagar(`DELETE FROM portal.guide WHERE slug = $2 OR author_person_id IN ${daPessoa} OR updated_by_person_id IN ${daPessoa}`, [emails, `guia-${stamp}`]);
+  await apagar(`DELETE FROM portal.launcher_release WHERE manifest_sha256 = $2 OR published_by_person_id IN ${daPessoa}`, [emails, "a".repeat(64)]);
+  await apagar(`DELETE FROM portal.person_consent WHERE person_id IN ${daPessoa}`, [emails]);
+  await apagar("DELETE FROM portal.person WHERE email_fold = ANY($1::text[])", [emails]);
+  await apagar("DELETE FROM content.item_catalog WHERE item_index IN (9001, 9002, 9003)");
+  await apagar("DELETE FROM content.map_definition WHERE map_id = 900");
+  // A taxa do fechamento de leilão chega pelo job e pode ser gravada depois do dono da transação
+  // sair. Taxa sem transação é órfã por construção: sai no fim, e a contagem abaixo a pega se voltar.
+  await apagar("DELETE FROM portal.market_ledger WHERE ref_kind = 'transacao' AND ref_id NOT IN (SELECT id FROM portal.market_transaction)");
+  // A limpeza falhava em silêncio: `.catch` escondeu o `RESTRICT` por vários runs. Aqui a sobra
+  // reprova o E2E, para o defeito não voltar sem que ninguém veja.
+  const sobras = (await db.query(
+    `SELECT (SELECT count(*) FROM portal.person WHERE email_fold = ANY($1::text[])) AS pessoas,
+            (SELECT count(*) FROM game.account WHERE id = ANY($2::bigint[])) AS contas,
+            (SELECT count(*) FROM game.character WHERE account_id = ANY($2::bigint[]) OR id = ANY($3::bigint[])) AS personagens,
+            (SELECT count(*) FROM portal.market_listing WHERE seller_account_id = ANY($2::bigint[])) AS anuncios,
+            (SELECT count(*) FROM portal.market_ledger WHERE account_id = ANY($2::bigint[])
+                OR (ref_kind = 'transacao' AND ref_id NOT IN (SELECT id FROM portal.market_transaction))) AS ledger`,
+    [emails, accountIds, characterIds],
+  )).rows[0];
+  if (falhas.length) console.error(`e2e: apagar falhou em ${falhas.length} passo(s):\n  ${falhas.join("\n  ")}`);
+  if (Number(sobras.pessoas) + Number(sobras.contas) + Number(sobras.personagens) + Number(sobras.anuncios) + Number(sobras.ledger) > 0) {
+    console.error(`e2e: resíduo após a limpeza: ${JSON.stringify(sobras)}`);
+    process.exitCode = 1;
+  }
   await db.end();
 }
