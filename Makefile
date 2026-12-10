@@ -162,7 +162,13 @@ e2e-fronteira:
 	wyd-ops/scripts/ci/e2e-fronteira-papel.sh
 
 # Stack completo de desenvolvimento: banco, bootstrap, gateway, portal, canais e docs.
-stack-up: checa-sessao contas-dev
+#
+# O `db-init` é pré-requisito e não um serviço que o `up` resolve sozinho: o `up` reaproveita o
+# container one-shot que já existe e não reaplica a série, então um merge com migration nova
+# deixava a stack servindo o código novo sobre o schema velho — foi assim que `/personagem/[id]`
+# voltou a dar `42501` em 2026-12-10. O alvo `db-init` constrói a imagem (a série é embutida nela)
+# e roda `run --rm`, que sempre aplica; com a série em dia sai `0 aplicada(s)` e nada muda.
+stack-up: checa-sessao contas-dev db-init
 	docker compose --profile stack up -d --build
 
 stack-down:
