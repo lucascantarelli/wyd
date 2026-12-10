@@ -70,11 +70,11 @@ Medido em 2026-12-04, neste diretório:
 | Medida | Valor | Fonte |
 |---|---:|---|
 | Páginas de planejamento escritas | 25 | `find planejamento-0.1.0/wyd-portal -name '*.md'` (2026-12-11) |
-| Páginas em `docs/` (planejamento + publicadas) | 27 | 19 em `planejamento-0.1.0/wyd-portal/docs` + 8 em `wyd-docs/docs/sistemas/wyd-portal` (2026-12-04) |
-| Páginas publicadas do sistema | 8 | `find wyd-docs/docs/sistemas/wyd-portal -name '*.md'` (2026-12-04) |
+| Páginas em `docs/` (planejamento + publicadas) | 30 | 21 em `planejamento-0.1.0/wyd-portal/docs` + 9 em `wyd-docs/docs/sistemas/wyd-portal` (2026-12-11) |
+| Páginas publicadas do sistema | 9 | `find wyd-docs/docs/sistemas/wyd-portal -name '*.md'` (2026-12-11) |
 | Requisitos funcionais | 33 | `docs/specs/requisitos.md` (18 de 2026-11-20 + 15 de armaria e mercado) |
 | Requisitos não funcionais | 10 | `docs/specs/requisitos.md` §5 (7 de 2026-11-20 + 3 de armaria e mercado) |
-| Lacunas abertas | 0 | `lacunas.md` §1 (9 fechadas, `LAC-POR-01` a `LAC-POR-09`; `LAC-POR-09` fechada em 2026-11-23) |
+| Lacunas abertas | 0 | `lacunas.md` §1 (10 fechadas, `LAC-POR-01` a `LAC-POR-10`; `LAC-POR-10` fechada em 2026-12-06) |
 | Rotas mapeadas | 50 | `docs/arquitetura/rotas-e-permissoes.md` §2–§3 (43 até 2026-11-22 + 7 de armaria/mercado) |
 | Rotas implementadas | 19 páginas + 22 rotas de API | `find wyd-portal/src/app -name 'page.tsx'` e `-name 'route.ts'` (2026-12-04) |
 | Tabelas do `wyd-db` citadas | 52 (51 com DDL) + views; as 11 do mercado têm DDL no lote `0034`; as quatro views de armaria têm DDL no `0029` desde o PR #336, as duas da home/ranking no `0037` (2026-12-08) e as dez leituras de `game` do portal no `0038` (2026-12-10) | `docs/arquitetura/consumo-do-banco.md` §7 e §7.1 |

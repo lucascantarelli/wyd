@@ -137,7 +137,7 @@ execução: o slot 15 deixa de ficar fora do formulário e passa a ser a quarta 
 - **Por que A:** o slot é o dado provado da colocação, e `kind_slug` falta em 1532 itens (47,6%).
 - **Alternativas recusadas:** B e C (categoria por tipo) escondem ou trocam de grupo itens que o dado
   não classifica; D (dois eixos) não paga o custo para 16 linhas e mudaria a entrada do requisito.
-- **O que fica aberto, sem reabrir esta decisão:** se o tipo virar eixo, o caminho é um segundo filtro
-  declarado, com emenda de requisito, e não a troca da fonte da categoria.
+- **O que fica fora desta decisão:** se o tipo virar eixo, o caminho é um segundo filtro declarado,
+  com emenda de requisito, e não a troca da fonte da categoria. Nada aqui está pendente de aprovação.
 
 `WYDPOR-F7.md` §Filtro cita a opção adotada e continua dono do mapa.

@@ -655,7 +655,7 @@ try {
   assert.ok(porEspecial.text.includes("1 de 16 slots"), "o resumo conta a categoria do slot 15");
   assert.ok(porEspecial.text.includes("Item especial"), "o formulário mostra o rótulo da quarta categoria");
 
-  // `?slot=` e `?grau=` completam a entrada de `RF-POR-022` (“slot ou categoria, grau e texto”).
+  // `?slot=` e `?grau=` completam a entrada de `RF-POR-022` (categoria, slot, grau e texto).
   // Slot fora de 0–15 e grau não numérico também não filtram, pela mesma regra.
   const porSlotFiltro = await request(`/personagem/${sellerChar}?slot=5`);
   assert.equal(porSlotFiltro.response.status, 200);

@@ -93,6 +93,7 @@ itens, porque a custódia trabalha no slot que o jogador informar.
 ## 6. O que esta página não decide
 
 - Não decide catálogo de item, efeito nem durabilidade: a ficha continua lendo `content`.
-- Não decide o filtro da armaria (`RF-POR-022`); a tabela segue com `?ordem=` e sem filtro.
+- Não decide o filtro da armaria (`RF-POR-022`): categoria, slot, grau, texto e ordem têm dono em
+  `WYDPOR-F7.md` §Filtro, e a view só entrega as linhas.
 - Não consolida `0029`; a troca de série decide se as views de `game` e de `portal` se juntam.
 - Não muda contrato de tela: as colunas são as mesmas que o BFF já pedia.
