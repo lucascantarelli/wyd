@@ -16,7 +16,7 @@ export interface GameAccount {
 /** Conta de jogo da pessoa; sem `requested`, usa a de menor slot. */
 export async function accountForPerson(personId: string, requested?: string): Promise<string> {
   const result = await db().query<{ id: string }>(
-    `SELECT id FROM game.account
+    `SELECT id FROM portal.v_account
       WHERE person_id = $1 AND status = 'active' ${requested ? "AND id = $2" : ""}
       ORDER BY slot LIMIT 1`,
     requested ? [personId, requested] : [personId],
@@ -26,6 +26,8 @@ export async function accountForPerson(personId: string, requested?: string): Pr
 }
 
 export async function listGameAccounts(personId: string): Promise<GameAccount[]> {
+  // View não tem chave primária: a dependência funcional de agrupar só por `a.id` não vale aqui,
+  // então as colunas da conta entram no agrupamento. Sem isso o Postgres recusa a consulta.
   const result = await db().query<{
     id: string;
     slot: number;
@@ -39,10 +41,10 @@ export async function listGameAccounts(personId: string): Promise<GameAccount[]>
             coalesce(json_agg(json_build_object('id', c.id, 'name', c.name,
               'level', c.level, 'class', c.class) ORDER BY c.slot)
               FILTER (WHERE c.id IS NOT NULL AND c.deleted_at IS NULL), '[]'::json) AS characters
-       FROM game.account a
-       LEFT JOIN game.character c ON c.account_id = a.id
+       FROM portal.v_account a
+       LEFT JOIN portal.v_character c ON c.account_id = a.id
       WHERE a.person_id = $1
-      GROUP BY a.id
+      GROUP BY a.id, a.slot, a.login, a.status, a.role, a.created_at
       ORDER BY a.slot`,
     [personId],
   );

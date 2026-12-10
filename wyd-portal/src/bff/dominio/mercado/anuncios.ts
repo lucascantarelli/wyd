@@ -75,7 +75,7 @@ export async function createListing(input: {
   }
   const character = await db().query<{ item_index: number; qty: number; refine: number; ancient: boolean; gem_effect: number; gem_value: number; flags: number }>(
     `SELECT item_index, qty, refine, ancient, gem_effect, gem_value, flags
-       FROM game.character_item WHERE character_id = $1 AND slot = $2`,
+       FROM portal.v_character_item WHERE character_id = $1 AND slot = $2`,
     [input.characterId, input.slot],
   );
   const item = character.rows[0];
@@ -102,7 +102,7 @@ export async function createListing(input: {
   try {
     const id = await withTransaction(async (client) => {
       const owned = await client.query(
-        "SELECT 1 FROM game.character WHERE id = $1 AND account_id = $2 AND deleted_at IS NULL",
+        "SELECT 1 FROM portal.v_character WHERE id = $1 AND account_id = $2 AND deleted_at IS NULL",
         [input.characterId, input.accountId],
       );
       assert(owned.rowCount === 1, "personagem_invalido", "personagem não pertence à conta", 403);

@@ -1,6 +1,6 @@
 # Plano da série de migrations 0.1.0 — do zero
 
-> **Estado: série materializada e aplicada.** Os 37 arquivos estão em `crates/wyd-db/migrations/`
+> **Estado: série materializada e aplicada.** Os 38 arquivos estão em `crates/wyd-db/migrations/`
 > e a cadeia aplica do zero em PostgreSQL 17 (36 aplicadas, 109 tabelas, `down` volta a zero). A série
 > herdada (`crates/wyd-db/migrations/`, 53 arquivos, 87 tabelas) continua sendo a que roda hoje até a
 > troca; `SCHEMA_VERSION` ainda é `53`.
@@ -11,7 +11,7 @@
 > o rascunho foi reduzido a histórico de requisitos.
 > **Medido no dia:** 53 migrations, 87 tabelas, 625 colunas, `SCHEMA_VERSION = 53`.
 
-Números deste plano são **medidos na série materializada**: **37 arquivos e 109 tabelas** — 92
+Números deste plano são **medidos na série materializada**: **38 arquivos e 109 tabelas** — 92
 originais mais as 4 do adendo `0030`, a do adendo `0031`, a de `ops.idempotency_record` (`M30`) e as
 11 do mercado (`M31`), ambas decididas em 2026-11-22; o `0032` não cria tabela, só concede `GRANT` ao
 papel `wyd_admin` (`M27`, decidida em 2026-11-21), o `0035`, que emenda `game.character` com versão e
@@ -159,10 +159,10 @@ mesmo resultado de antes do PR.
 | 0.1.0 | `crates/wyd-db/migrations/`, na branch `serie-0.1.0` | nasce agora | PG17 efêmero do `migrate-cycle` e o corte vertical de §3.2 |
 
 A 0.1.0 **não** ganha diretório próprio: a pasta é `crates/wyd-db/migrations/` antes e depois da
-troca — o que muda é o conteúdo. Enquanto a troca não acontecer, os 37 arquivos vivem na branch
+troca — o que muda é o conteúdo. Enquanto a troca não acontecer, os 38 arquivos vivem na branch
 `serie-0.1.0` e `develop` segue com os 53 herdados. O que isso custa: uma branch, e o gate que crava
 contagem (`tools/content/check-migrations.mjs`, `{ migrations: 53, tables: 87 }`) reprovando na branch
-com 37 arquivos — consequência aceita em §1.3. Nada renomeado, nada apagado, `SCHEMA_VERSION`
+com 38 arquivos — consequência aceita em §1.3. Nada renomeado, nada apagado, `SCHEMA_VERSION`
 continua 53 em `develop`.
 
 ### 1.3 Critério de pronto do PR de ferramentas
@@ -221,7 +221,7 @@ entrega.
 
 ---
 
-## 3. A série (37 arquivos; 109 tabelas)
+## 3. A série (38 arquivos; 109 tabelas)
 **Sem arquivo no repositório:** `db/roles.sql`, `0016-seed-taxonomy.sql`, `0017-seed-item-catalog.sql`, `0018-seed-skill-catalog.sql`, `0020-seed-world.sql`, `0023-seed-rules.sql`, `0027-seed-quests-events.sql` — caminho planejado (ou nome do legado citado como referência); nenhum desses arquivos está versionado hoje.
 
 A contagem desta seção é **medida** (`M20`, fechada em 2026-11-18): dono único do número, nunca
@@ -274,8 +274,9 @@ pasta de planejamento — e não em `migrations/`, que guarda só página de mig
 | 35 | `0035_game_character_save.sql` | `game` | `version`, `pos_x`, `pos_y` e três `CHECK` em `game.character` — versão otimista e posição durável do save (`WYDDB-017`, 2026-12-02) | — |
 | 36 | `0036_admin_conta.sql` | `game` | `GRANT`s de provisionamento ao `wyd_admin`: `SELECT`/`INSERT` em `game.account` e `INSERT` em `game.account_wallet` (`ADR-POR-0002`, 2026-12-06) | — |
 | 37 | `0037_portal_read_views.sql` | `portal` + `game` | `v_home_stats` e `v_ranking` — leitura pública da home e do ranking pelo papel do portal, sem `USAGE` em `game` (`P-17`, 2026-12-08) | — |
+| 38 | `0038_portal_game_read_views.sql` | `portal` + `game` | `v_character_armory`, `v_character_equipment`, `v_character_skill`, `v_account`, `v_character`, `v_character_item`, `v_account_wallet`, `v_account_ledger`, `v_server_channel` e `v_admin_stats` — as dez leituras de `game` do portal, pelo mesmo caminho do `0037` (`P-17`, 2026-12-10) | — |
 
-**Total: 37 arquivos, 109 tabelas** e 6 arquivos de seed.
+**Total: 38 arquivos, 109 tabelas** e 6 arquivos de seed.
 
 O `0035` é a **exceção registrada** à regra “sem `ALTER TABLE` no `up`” (`docs/specs/fluxos/carregamento-e-save.md`
 §Decisão): o save precisa de CAS na mesma linha do personagem, e editar `0006` depois de checksumado
@@ -291,7 +292,7 @@ O `0031` é o segundo adendo (2026-11-20) e fecha a última peça que o `wyd-por
 FK de saída e nenhuma view o lê, então entra no fim. O número **coincide** com o `0031` da série
 herdada, absorvido por `0001` (`wyd-db-0.1.0.md`): são séries distintas, e a nova é contígua por `B2`.
 
-**DDL já decidido:** **31 dos 37 arquivos** fecham inteiros hoje — 27 deles criam as **109 de 109
+**DDL já decidido:** **32 dos 38 arquivos** fecham inteiros hoje — 27 deles criam as **109 de 109
 tabelas** e o `0032` só concede privilégio —, com o texto
 completo em `ddl-confirmado.md`. Nome de tabela nesta lista **não** é DDL: dos 109 nomes, nenhum fica
 sem coluna desenhada e nenhum aguarda aprovação. Os seis restantes são seeds, bloqueados por dado de

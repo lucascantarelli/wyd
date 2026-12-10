@@ -5,7 +5,7 @@ import { assert } from "./erros";
 export async function channels() {
   return (await db().query(
     `SELECT group_id, channel, host, status_url, enabled, max_players, maintenance, role, note, updated_at
-       FROM game.server_channel ORDER BY group_id, channel`,
+       FROM portal.v_server_channel ORDER BY group_id, channel`,
   )).rows;
 }
 
@@ -52,7 +52,7 @@ export async function updateChannel(input: {
   assert(input.note.trim().length >= 3, "nota_obrigatoria", "nota da revisão é obrigatória");
   assert(input.idempotencyKey.trim().length > 0, "idempotencia_obrigatoria", "Idempotency-Key é obrigatório");
   const found = await db().query<{ enabled: boolean; maintenance: boolean; max_players: number; role: string }>(
-    "SELECT enabled, maintenance, max_players, role FROM game.server_channel WHERE group_id = $1 AND channel = $2",
+    "SELECT enabled, maintenance, max_players, role FROM portal.v_server_channel WHERE group_id = $1 AND channel = $2",
     [input.groupId, input.channel],
   );
   const current = found.rows[0];
@@ -79,7 +79,7 @@ export async function updateChannel(input: {
 export async function accounts() {
   return (await db().query(
     `SELECT a.id, a.slot, a.login, a.status, a.role, a.created_at, p.email, p.id AS person_id
-       FROM game.account a JOIN portal.person p ON p.id = a.person_id
+       FROM portal.v_account a JOIN portal.person p ON p.id = a.person_id
       ORDER BY a.id DESC LIMIT 100`,
   )).rows;
 }
@@ -87,7 +87,7 @@ export async function accounts() {
 export async function characters() {
   return (await db().query(
     `SELECT c.id, c.name, c.class, c.level, c.tier, c.deleted_at, a.login
-       FROM game.character c JOIN game.account a ON a.id = c.account_id
+       FROM portal.v_character c JOIN portal.v_account a ON a.id = c.account_id
       ORDER BY c.id DESC LIMIT 100`,
   )).rows;
 }
@@ -96,7 +96,7 @@ export async function characters() {
 export async function accountDetail(id: string) {
   const result = await db().query(
     `SELECT a.id, a.slot, a.login, a.status, a.role, a.created_at, a.last_login_at
-       FROM game.account a WHERE a.id = $1`,
+       FROM portal.v_account a WHERE a.id = $1`,
     [id],
   );
   return result.rows[0] ?? null;
@@ -105,8 +105,8 @@ export async function accountDetail(id: string) {
 export async function economy() {
   return (await db().query(
     `SELECT a.id, a.login, coalesce(w.coin, 0) AS coin,
-            (SELECT count(*)::int FROM game.account_ledger l WHERE l.account_id = a.id) AS ledger_rows
-       FROM game.account a LEFT JOIN game.account_wallet w ON w.account_id = a.id
+            (SELECT count(*)::int FROM portal.v_account_ledger l WHERE l.account_id = a.id) AS ledger_rows
+       FROM portal.v_account a LEFT JOIN portal.v_account_wallet w ON w.account_id = a.id
       ORDER BY coalesce(w.coin, 0) DESC LIMIT 100`,
   )).rows;
 }
@@ -142,10 +142,9 @@ export async function dashboard() {
     listings: number; open_disputes: number;
   }>(
     `SELECT (SELECT count(*)::int FROM portal.person) AS persons,
-            (SELECT count(*)::int FROM game.account) AS accounts,
-            (SELECT count(*)::int FROM game.character WHERE deleted_at IS NULL) AS characters,
-            (SELECT count(*)::int FROM game.v_live_session) AS online,
+            s.accounts, s.characters, s.online,
             (SELECT count(*)::int FROM portal.market_listing WHERE status = 'ativo') AS listings,
-            (SELECT count(*)::int FROM portal.market_dispute WHERE state IN ('aberta','em_analise')) AS open_disputes`,
+            (SELECT count(*)::int FROM portal.market_dispute WHERE state IN ('aberta','em_analise')) AS open_disputes
+       FROM portal.v_admin_stats s`,
   )).rows[0];
 }

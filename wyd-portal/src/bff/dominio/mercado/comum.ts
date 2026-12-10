@@ -84,7 +84,7 @@ export async function bumpReputation(client: PoolClient, accountId: string, disp
 
 export async function ownedCharacter(client: PoolClient, accountId: string, characterId: string) {
   const result = await client.query(
-    "SELECT 1 FROM game.character WHERE id = $1 AND account_id = $2 AND deleted_at IS NULL",
+    "SELECT 1 FROM portal.v_character WHERE id = $1 AND account_id = $2 AND deleted_at IS NULL",
     [characterId, accountId],
   );
   assert(result.rowCount === 1, "personagem_invalido", "personagem não pertence à conta", 403);

@@ -30,18 +30,24 @@ export interface CharacterProfile {
   skills: { category: number; skill_index: number; mastery: number; name: string | null }[];
 }
 
-/** Perfil público: a view não expõe conta, e-mail, IP, sessão nem ouro. */
+/**
+ * Perfil público: a view não expõe conta, e-mail, IP, sessão nem ouro.
+ *
+ * As três leituras passam por `portal` (`0038`): `wyd_portal` não tem `USAGE` em `game`, então
+ * apontar para `game.v_character_*` devolvia `42501` em produção e só não aparecia no E2E enquanto
+ * ele conectava como superusuário.
+ */
 export async function characterProfile(id: string): Promise<CharacterProfile | null> {
   if (!/^\d+$/.test(id)) return null;
   const [head, equipment, skills] = await Promise.all([
     db().query<CharacterProfile["character"]>(
-      "SELECT character_id, name, class, level, tier, content_version, guild_id, guild_name, guild_role FROM game.v_character_armory WHERE character_id = $1",
+      "SELECT character_id, name, class, level, tier, content_version, guild_id, guild_name, guild_role FROM portal.v_character_armory WHERE character_id = $1",
       [id],
     ),
     db().query<CharacterProfile["equipment"][number]>(
       `SELECT e.slot, e.item_index, e.qty, e.refine, e.ancient, e.gem_effect, e.gem_value, e.flags,
               s.name, s.kind_slug, s.grade, s.effect_names, s.stat_source
-         FROM game.v_character_equipment e
+         FROM portal.v_character_equipment e
          LEFT JOIN content.v_item_sheet s ON s.item_index = e.item_index
         WHERE e.character_id = $1
         ORDER BY e.slot`,
@@ -49,7 +55,7 @@ export async function characterProfile(id: string): Promise<CharacterProfile | n
     ),
     db().query<CharacterProfile["skills"][number]>(
       `SELECT v.category, v.skill_index, v.mastery, c.name
-         FROM game.v_character_skill v
+         FROM portal.v_character_skill v
          LEFT JOIN content.skill_catalog c ON c.skill_index = v.skill_index
         WHERE v.character_id = $1
         ORDER BY v.category, v.skill_index`,

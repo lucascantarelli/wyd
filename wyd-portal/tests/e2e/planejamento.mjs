@@ -3,6 +3,11 @@
  * `wyd-admin` HTTP local que registra custódia/entrega. Nenhum mock de banco.
  *
  *   DATABASE_URL=... SESSION_SECRET=... node tests/e2e/planejamento.mjs
+ *
+ * `DATABASE_URL` é a DSN do papel **`wyd_portal`**, a mesma do runtime: toda rota coberta roda com
+ * os direitos reais do portal, e leitura fora do que o papel alcança vira 500 no teste, não silêncio.
+ * `WYD_TEST_ADMIN_URL` (opcional; sem ela vale `DATABASE_URL`) é a DSN de superusuário só para
+ * preparar dado e conferir efeito — `game.*`, `content.*` e `ops.audit_log` ficam fora do papel.
  */
 import assert from "node:assert/strict";
 import { createCipheriv, createHmac, randomBytes, randomUUID } from "node:crypto";
@@ -17,6 +22,7 @@ if (!databaseUrl) {
   console.error("DATABASE_URL é obrigatória");
   process.exit(1);
 }
+const adminUrl = process.env.WYD_TEST_ADMIN_URL ?? databaseUrl;
 
 const secret = "JBSWY3DPEHPK3PXP";
 const mfaKey = randomBytes(32);
@@ -24,7 +30,8 @@ const jobToken = `job-${randomBytes(12).toString("hex")}`;
 const adminPort = 38000 + Math.floor(Math.random() * 1000);
 const port = 3200 + Math.floor(Math.random() * 100);
 const base = `http://127.0.0.1:${port}`;
-const db = new Pool({ connectionString: databaseUrl });
+// Preparação e conferência de efeito: papel de teste, nunca o do runtime.
+const db = new Pool({ connectionString: adminUrl });
 const stamp = `${Date.now()}-${randomBytes(2).toString("hex")}`;
 const emails = [`plan-a-${stamp}@example.test`, `plan-b-${stamp}@example.test`, `plan-c-${stamp}@example.test`];
 const password = "Senha-forte-2026!";
@@ -185,10 +192,29 @@ async function waitForServer() {
 }
 
 /**
- * Home e `/rankings` leem só as views de `portal` (`0037`). O papel `wyd_portal` não tem
- * `USAGE` em `game`, mas este E2E conecta como superusuário para preparar dados; sem a prova
- * abaixo, uma consulta que voltasse para `game` passaria aqui e daria 500 (42501) em produção.
- * `SET ROLE` aplica os direitos do papel de runtime e o `42501` aparece antes de a página cair.
+ * O portal conecta com o papel `wyd_portal`; se a DSN do teste for de superusuário, o E2E volta a
+ * passar por cima de leitura fora de alcance (foi assim que o `42501` de `/personagem/[id]`
+ * atravessou a suíte). Falha aqui, antes da primeira rota, com o papel que foi medido.
+ */
+async function provePapelDoRuntime() {
+  const cliente = new Client({ connectionString: databaseUrl });
+  await cliente.connect();
+  try {
+    const { rows } = await cliente.query("SELECT current_user AS papel");
+    assert.equal(
+      rows[0].papel,
+      "wyd_portal",
+      `DATABASE_URL precisa usar o papel wyd_portal; medido: ${rows[0].papel}`,
+    );
+  } finally {
+    await cliente.end();
+  }
+}
+
+/**
+ * Home, `/rankings` e a ficha leem só views de `portal` (`0037` e `0038`). O papel `wyd_portal` não
+ * tem `USAGE` em `game`; a prova roda as consultas do BFF com os direitos do papel de runtime, para
+ * o `42501` aparecer aqui — nomeando a view — e não como 500 no meio da página.
  */
 async function provePortalReadsPublicViews() {
   const semGame = await db.query("SELECT has_schema_privilege('wyd_portal', 'game', 'USAGE') AS uso");
@@ -197,10 +223,18 @@ async function provePortalReadsPublicViews() {
   const cliente = new Client({ connectionString: databaseUrl });
   await cliente.connect();
   try {
-    await cliente.query("SET ROLE wyd_portal");
     await cliente.query("SELECT characters, accounts, online FROM portal.v_home_stats");
     await cliente.query(
       "SELECT id, name, class, level, exp, guild_name FROM portal.v_ranking ORDER BY level DESC, exp DESC, name LIMIT 50",
+    );
+    await cliente.query(
+      "SELECT character_id, name, class, level, tier, content_version, guild_id, guild_name, guild_role FROM portal.v_character_armory LIMIT 1",
+    );
+    await cliente.query(
+      "SELECT character_id, slot, item_index, qty, refine, ancient, gem_effect, gem_value, flags FROM portal.v_character_equipment LIMIT 1",
+    );
+    await cliente.query(
+      "SELECT character_id, category, skill_index, mastery FROM portal.v_character_skill LIMIT 1",
     );
   } finally {
     await cliente.end();
@@ -276,7 +310,8 @@ const ids = { accounts: [], characters: [], listings: [], transactions: [] };
 
 try {
   await waitForServer();
-  // Pressuposto do resto: as duas páginas públicas leem `portal`, nunca `game`.
+  // Pressuposto do resto: o servidor roda como `wyd_portal` e as páginas leem `portal`, nunca `game`.
+  await provePapelDoRuntime();
   await provePortalReadsPublicViews();
   const cookieA = await signup(emails[0]);
   const cookieB = await signup(emails[1]);
