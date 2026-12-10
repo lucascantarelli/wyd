@@ -72,3 +72,11 @@ strip = true
 panic = "abort"
 codegen-units = 1
 lto = true
+
+# Perfil do job `launcher / release` do `ci.yml`: mesma base do produto, com 16 unidades de codegen
+# e sem LTO, para compilar mais rápido no runner. Nada publica a partir dele — o artefato do jogador
+# sai do `release.yml`, que continua com `[profile.release]`.
+[profile.ci]
+inherits = "release"
+lto = false
+codegen-units = 16
