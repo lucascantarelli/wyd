@@ -7,6 +7,7 @@
 > Revisado em: 2026-11-25
 > DoD remedido em: 2026-12-10
 > Filtro entregue em: 2026-12-10
+> DoD desdobrado em: 2026-12-11
 
 **Estado:** aceito (2026-12-02)
 
@@ -32,10 +33,12 @@ cumprir `RF-POR-019` a `RF-POR-022`, `RNF-POR-008` sem antecipar a fatia seguint
 Cada caixa marcada nomeia a prova; caixa sem prova continua aberta (`V`, 2026-12-09).
 
 - [x] rota responde sem sessão. — `wyd-portal/tests/e2e/planejamento.mjs` F7: `GET /personagem/{id}` sem cookie devolve `200`, e a ficha é lida por `portal.v_character_armory` e `portal.v_character_equipment` (`0038`). O `200` só vale como prova do papel real desde o PR #506: antes dele o servidor do E2E subia com a DSN de superusuário e passava por cima do `42501`; hoje ele sobe com a DSN de `wyd_portal`, `provePapelDoRuntime()` reprova antes da primeira rota se `current_user` não for `wyd_portal`, `proveSerieAplicadaNoPortal()` consulta os treze objetos de `portal` que o BFF lê (sem tocar em `game`) e `proveHomeERankings()` exige `200` na home e em `/rankings` (`V`, 2026-12-11).
+- [x] a tela declara o instante da leitura e a janela de cache. — `V`, 2026-12-11: `CharacterHeading` em `wyd-portal/src/app/personagem/[id]/page.tsx` imprime a hora do servidor em UTC e “janela de cache é de 0 s”, porque a rota é `force-dynamic` e não há cache entre pedidos; o E2E F7 confere o formato do instante e a declaração da janela (`RNF-POR-008`).
 - [x] personagem apagado devolve `404`. — mesmo bloco: `deletedChar` (`deleted_at` preenchido) devolve `404`.
 - [x] resposta sem `account_id`, e-mail, IP ou ouro. — `wyd-portal/src/bff/dominio/armaria.ts` lê só as views do perfil; o E2E reprova quando o e-mail da conta ou `coin` aparecem na resposta.
 - [x] slot vazio e item não catalogado não quebram a página. — E2E F7: a resposta traz `vazio` e `não catalogado`.
-- [ ] a ficha exibe habilidades especiais pelo símbolo e, quando houver origem provada, dano e alcance. — **falta**: a ficha lista nome, categoria e maestria; símbolo, dano e alcance não existem no código.
+- [x] a coluna Efeitos do perfil e a ficha do item exibem o símbolo do efeito pelo nome do mapa de `content.item_effect`. — `V`, 2026-12-11: `wyd-portal/src/bff/dominio/armaria.ts` e `conteudo.ts` (`getItemSheet`) juntam `content.item_effect` a `effect_names` e devolvem `effect_labels` na ordem do array; slug sem linha no mapa continua no lugar, então nenhum efeito some. `wyd-portal/tests/e2e/planejamento.mjs` reprova se o nome não aparece e se o slug cru aparece, no bloco F7 (`Defesa`) e no F3 (`Ataque`). O nome traduz o símbolo; ele não mede efeito.
+- [ ] o símbolo de skill, e dano e alcance quando houver origem provada. — **falta**, por duas razões diferentes. O símbolo de skill não tem origem: `content.skill_catalog` (`0015`) não tem coluna de ícone ou símbolo, e `portal.v_character_skill` (`0038`, linhas 20–22) entrega só `category`, `skill_index` e `mastery`; a tela mostra nome, categoria e maestria. Dano e alcance do item dependem de `P-POR-08` (`lacunas.md`): o `content.item_catalog` e o `game.character_item` não têm a coluna, e `content.item_effect` guarda só o símbolo, sem magnitude (`LAC-POR-08`). O `content.skill_catalog` tem `range_tiles`, mas o portal não o lê e a origem do alcance da skill precisa de decisão antes de virar número. Fecha quando o `wyd-server` provar a origem e o dono de `wyd-db` aprovar a forma; a caixa do símbolo de item acima não depende disso.
 - [x] durabilidade não aparece como número. — E2E F7 reprova `/durabilidade/i` no perfil; F3 já reprovava a ficha do item em `/wydpedia/item/[id]`.
 - [x] `stat_source` declara o que não foi medido e nenhum número é inventado. — `/wydpedia/item/[id]` publica `stat_source` e o aviso de que dano, alcance e durabilidade não são medidos; o E2E F3 confere `effect_names`.
 - [x] nenhuma escrita do portal em `game`. — `crates/wyd-db/migrations/0001_bootstrap.sql` não dá `USAGE` de `game` a `wyd_portal`, então o papel não lê nem escreve lá direto; `proveFronteiraDoPapel()` confere `has_schema_privilege('wyd_portal','game','USAGE') = false` pela conexão de teste (superusuário), e `proveSerieAplicadaNoPortal()` consulta home e ranking por `portal` com a conexão do próprio papel. O E2E não usa `SET ROLE`: ele sobe com a DSN de `wyd_portal` e `provePapelDoRuntime()` reprova antes da primeira rota se `current_user` não for `wyd_portal`, o que é mais estrito que trocar de papel na sessão (`V`, 2026-12-10).
@@ -43,12 +46,15 @@ Cada caixa marcada nomeia a prova; caixa sem prova continua aberta (`V`, 2026-12
 ## Filtro da armaria (`RF-POR-022`)
 
 O requisito pede filtro e ordenação. A ordenação entrou com `?ordem=`; o filtro entrou em 2026-12-10 com
-dois parâmetros combináveis com a ordem, sem consulta nova e sem migration.
+categoria e texto e foi completado em 2026-12-11 com slot e grau, os quatro combináveis com a ordem,
+sem consulta nova e sem migration.
 
 | Parâmetro | Valores | Efeito |
 |---|---|---|
 | `?ordem=` | `slot`, `nome`, `refino` | ordena; sem critério, ordem de slot |
 | `?categoria=` | `armadura`, `arma`, `acessorio` | filtra pelo grupo de slot do mapa abaixo |
+| `?slot=` | 0 a 15 | filtra pelo slot exato; fora de 0–15 não filtra |
+| `?grau=` | um grau do catálogo | filtra pelo grau; o formulário só oferece os graus que o personagem tem |
 | `?texto=` | texto livre | filtra pelo nome do item, sem caixa e sem acento |
 
 **Mapa de categorias (dono deste bloco):**
@@ -66,14 +72,20 @@ o descreve; mudar um dos dois é mudar o filtro do jogador.
 - **Sem filtro:** a tabela mantém os 16 slots, com slot vazio declarado (`RF-POR-020`).
 - **Com filtro:** só as linhas que casam aparecem, na ordem pedida, e o resumo acima da tabela diz
   quantos dos 16 slots sobraram. Nenhum item que casa é descartado pela combinação com `?ordem=`.
-- **Categoria fora do mapa e texto vazio não filtram:** o parâmetro errado não esconde item.
+- **Categoria fora do mapa, slot fora de 0–15, grau não numérico e texto vazio não filtram:** o parâmetro
+  errado não esconde item.
 - **Sem resultado:** a página responde `200` com “Nenhum item corresponde ao filtro” e o link de
   limpar, nunca `404`.
 
-**Prova (`V`, 2026-12-10):** `wyd-portal/tests/e2e/planejamento.mjs` (bloco F7) confere
-`?categoria=` nos três grupos, `?texto=` sem caixa e o mesmo termo em dois slots, a combinação com
-`?ordem=`, o resumo “N de 16 slots”, o estado vazio e a categoria fora do mapa. Os quatro critérios de
-ordem e as 16 linhas sem filtro continuam no mesmo bloco.
+**Decisão do mapa pendente (`proposto`, 2026-12-11):** a regra de categoria por slot, o destino do
+slot 15 e o custo de trocar a fonte para `kind_slug` estão em
+`docs/proposta-decisao-filtro-de-categoria.md`; o dono decide, e este bloco continua dono do mapa.
+
+**Prova (`V`, 2026-12-11):** `wyd-portal/tests/e2e/planejamento.mjs` (bloco F7) confere
+`?categoria=` nos três grupos, `?texto=` sem caixa e o mesmo termo em dois slots, `?slot=5`, o slot 99 e o
+grau `abc` sem filtro, `?grau=2` com o resumo “3 de 16 slots”, a combinação de slot com grau e de slot com
+categoria (nesta, zero linha), a combinação com `?ordem=`, o resumo “N de 16 slots”, o estado vazio e a
+categoria fora do mapa. Os critérios de ordem e as 16 linhas sem filtro continuam no mesmo bloco.
 
 ## Fora de escopo
 
