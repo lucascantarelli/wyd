@@ -13,12 +13,13 @@ type Skill = CharacterProfile["skills"][number];
 const SLOT_NAME = ["Capacete", "Armadura", "Calça", "Luva", "Bota", "Arma", "Escudo", "Capa",
   "Anel", "Colar", "Brinco", "Cinto", "Orbe", "Asa", "Montaria", "Item especial"];
 
-/** Grupos de slot de `?categoria=` (`RF-POR-022`). `asa`, `montaria` e `item especial` (13–15) não
- *  entram em nenhum dos três: aparecem na tabela sem filtro e em nenhuma categoria. */
+/** Grupos de slot de `?categoria=` (`RF-POR-022`). Desde a decisão de 2026-12-11 os dezesseis slots
+ *  têm grupo: `especial` nomeia o slot 15, que antes ficava fora do formulário. */
 const SLOT_GROUPS: Record<string, { label: string; slots: number[] }> = {
   armadura: { label: "Armadura", slots: [0, 1, 2, 3, 4] },
   arma: { label: "Arma", slots: [5, 6] },
   acessorio: { label: "Acessório", slots: [7, 8, 9, 10, 11, 12, 13, 14] },
+  especial: { label: "Item especial", slots: [15] },
 };
 
 type Filtro = { grupo?: string; termo: string; slot?: number; grau?: number };

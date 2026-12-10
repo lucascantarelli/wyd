@@ -639,6 +639,22 @@ try {
   assert.equal(categoriaInvalida.response.status, 200);
   assert.equal(linhasDoEquipamento(categoriaInvalida.text).length, 16, "categoria fora do mapa não filtra");
 
+  // Opção A da decisão do filtro por categoria: o slot 15 ganha a quarta categoria, “Item especial”.
+  await db.query(
+    `INSERT INTO content.item_catalog (item_index, name, kind_slug, grade, effect_names)
+     VALUES (9004, $1, NULL, 5, ARRAY['ef_defesa'])`,
+    [`Relíquia ${stamp}`],
+  );
+  await db.query(
+    "INSERT INTO game.character_item (character_id, slot, item_index, qty, refine) VALUES ($1, 15, 9004, 1, 0)",
+    [sellerChar],
+  );
+  const porEspecial = await request(`/personagem/${sellerChar}?categoria=especial`);
+  assert.equal(porEspecial.response.status, 200);
+  assert.deepEqual(slotsFiltrados(porEspecial.text), [15], "?categoria=especial nomeia o slot 15");
+  assert.ok(porEspecial.text.includes("1 de 16 slots"), "o resumo conta a categoria do slot 15");
+  assert.ok(porEspecial.text.includes("Item especial"), "o formulário mostra o rótulo da quarta categoria");
+
   // `?slot=` e `?grau=` completam a entrada de `RF-POR-022` (“slot ou categoria, grau e texto”).
   // Slot fora de 0–15 e grau não numérico também não filtram, pela mesma regra.
   const porSlotFiltro = await request(`/personagem/${sellerChar}?slot=5`);
@@ -819,7 +835,7 @@ try {
   await apagar(`DELETE FROM portal.launcher_release WHERE manifest_sha256 = $2 OR published_by_person_id IN ${daPessoa}`, [emails, "a".repeat(64)]);
   await apagar(`DELETE FROM portal.person_consent WHERE person_id IN ${daPessoa}`, [emails]);
   await apagar("DELETE FROM portal.person WHERE email_fold = ANY($1::text[])", [emails]);
-  await apagar("DELETE FROM content.item_catalog WHERE item_index IN (9001, 9002, 9003)");
+  await apagar("DELETE FROM content.item_catalog WHERE item_index IN (9001, 9002, 9003, 9004)");
   await apagar("DELETE FROM content.map_definition WHERE map_id = 900");
   // A taxa do fechamento de leilão chega pelo job e pode ser gravada depois do dono da transação
   // sair. Taxa sem transação é órfã por construção: sai no fim, e a contagem abaixo a pega se voltar.
