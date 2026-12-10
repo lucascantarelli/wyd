@@ -865,6 +865,28 @@ try {
   const noMfa = await post(`/api/mercado/disputas/${dispute.data.id}/decidir`, { resolution: "resolvida_vendedor" }, { cookie: cookieA2 });
   assert.equal(noMfa.response.status, 401);
 
+  // Limite de lances por minuto (`MAX_BIDS_PER_MINUTE = 20`, `leilao.ts`). A contagem olha os lances
+  // do último minuto, e as linhas abaixo nascem com `created_at` de agora. O 21º lance no leilão novo
+  // é recusado com 429 antes de reservar saldo.
+  await db.query("INSERT INTO game.character_item (character_id, slot, item_index, qty) VALUES ($1, 9, 9002, 1)", [sellerChar]);
+  const leilaoDoLimite = await post("/api/mercado/anuncios", { accountId: accountA, characterId: sellerChar, slot: 9, itemIndex: 9002, qty: 1, price: 5000, kind: "leilao", endsAt: new Date(Date.now() + 3_600_000).toISOString() }, { cookie: cookieA2, key: randomUUID() });
+  assert.equal(leilaoDoLimite.response.status, 201, leilaoDoLimite.text);
+  ids.listings.push(leilaoDoLimite.data.id);
+  const vinteLeiloes = await db.query(
+    `INSERT INTO portal.market_listing (seller_account_id, character_id, item_index, kind, price, fee_bps, status, escrow_ref, ends_at)
+     SELECT $1, $2, 9002, 'leilao', 100, 0, 'ativo', 9100000 + g, now() + interval '1 hour' FROM generate_series(1, 20) g RETURNING id`,
+    [accountA, sellerChar],
+  );
+  await db.query(
+    `INSERT INTO portal.market_bid (listing_id, bidder_account_id, amount, status)
+     SELECT id, $1, 100, 'ativo' FROM portal.market_listing WHERE id = ANY($2::bigint[])`,
+    [accountC, vinteLeiloes.rows.map((row) => row.id)],
+  );
+  const lanceDemais = await post(`/api/mercado/anuncios/${leilaoDoLimite.data.id}/lance`, { accountId: accountC, amount: 6000 }, { cookie: cookieC, key: randomUUID() });
+  assert.equal(lanceDemais.response.status, 429, "limite de lances por minuto é recusado no servidor");
+  await db.query("DELETE FROM portal.market_bid WHERE listing_id = ANY($1::bigint[])", [vinteLeiloes.rows.map((row) => row.id)]);
+  await db.query("DELETE FROM portal.market_listing WHERE id = ANY($1::bigint[])", [vinteLeiloes.rows.map((row) => row.id)]);
+
   // Ciclo entre as mesmas contas: a conta que vendeu para B não compra dela de volta.
   await db.query("INSERT INTO game.character_item (character_id, slot, item_index, qty) VALUES ($1, 3, 9002, 1)", [buyerChar]);
   const relist = await post("/api/mercado/anuncios", { accountId: accountB, characterId: buyerChar, slot: 3, itemIndex: 9002, qty: 1, price: 1000, kind: "venda" }, { cookie: cookieB, key: randomUUID() });

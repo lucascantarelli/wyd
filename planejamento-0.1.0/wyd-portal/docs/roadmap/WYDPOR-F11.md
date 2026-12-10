@@ -33,7 +33,8 @@ cumprir `RF-POR-032`, `RF-POR-033`, `RNF-POR-010` sem antecipar a fatia seguinte
 - [x] staff decide com segundo fator e a decisão fica em `audit_log`. — `V`, 2026-12-11: a decisão com MFA recebe `200` e grava `market.dispute.decide` com o alvo da disputa; sem MFA responde `401`.
 - [x] desfecho aplica estorno ou liberação e notifica as partes. — `V`, 2026-12-11: com `resolvida_comprador`, o saldo de ledger do comprador sobe e a notificação `disputa_decidida` chega a ele; o vendedor também recebe a notificação.
 - [x] `member` recebe `403` em `/admin/mercado`. — `V`, 2026-12-11: o bloco exige `403` com a sessão de membro.
-- [x] limite de anúncios ativos é recusado no servidor; o de lances por minuto tem o mesmo `assert`. — `V`, 2026-12-11: o limite de anúncios é provado no E2E da F8 com `429` (`MAX_ACTIVE_LISTINGS`); o de lances (`MAX_BIDS_PER_MINUTE`, `leilao.ts`) devolve `429` pelo mesmo mecanismo, mas não tem teste de E2E porque exigiria 20 lances em um minuto.
+- [x] limite de anúncios ativos é recusado no servidor. — `V`, 2026-12-11: com 50 anúncios ativos (`MAX_ACTIVE_LISTINGS`), o 51º recebe `429` no E2E da F8.
+- [x] limite de lances por minuto é recusado no servidor. — `V`, 2026-12-11: o E2E da F11 semeia 20 lances ativos da mesma conta no último minuto e o 21º lance recebe `429` (`limite_lances`, `MAX_BIDS_PER_MINUTE` em `leilao.ts`), antes de reservar saldo.
 - [x] ciclo de transferência entre as mesmas contas é recusado. — `V`, 2026-12-11: a conta que vendeu para B tenta comprar dela de volta e recebe `409`.
 
 
