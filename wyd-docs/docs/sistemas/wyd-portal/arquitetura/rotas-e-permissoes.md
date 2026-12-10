@@ -50,7 +50,7 @@ O papel vem de `portal.person.role` (`0003`): `member`, `moderator`, `admin`. Pa
 | 20 | `/conta/personagens` | Personagens e vaga | `titular` | `game.character` (view) |
 | 21 | `/conta/seguranca` | Senha, sessões e PIN | `titular` | `person_session`, `0005` |
 | 22 | `/conta/consentimentos` | Consentimentos e revogação | `titular` | `person_consent` |
-| 44 | `/personagem/[id]` | Perfil público do personagem (armaria): equipamento, habilidades e ficha | `público` | `game.v_character_*` e `content.v_item_sheet` (propostas, F7) |
+| 44 | `/personagem/[id]` | Perfil público do personagem (armaria): equipamento, habilidades e ficha; aceita `?ordem=`, `?categoria=` e `?texto=` | `público` | `portal.v_character_*` e `content.v_item_sheet` (F7) |
 | 45 | `/mercado` | Vitrine: busca, categoria, faixa de preço e popularidade | `member` | `portal.market_listing` (proposta, F8) |
 | 46 | `/mercado/[id]` | Anúncio, lance e compra imediata | `member` | `market_listing`, `market_bid`, `market_transaction` (F8/F9) |
 | 47 | `/mercado/minhas` | Meus anúncios, lances e compras | `titular` | `market_listing`, `market_bid`, `market_transaction` (F8) |

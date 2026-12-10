@@ -6,6 +6,7 @@
 > Base: `docs/roadmap/roadmap.md` fatia F7; `docs/specs/requisitos.md` (`RF-POR-019` a `RF-POR-022`, `RNF-POR-008`); `docs/arquitetura/componentes.md`
 > Revisado em: 2026-11-25
 > DoD remedido em: 2026-12-10
+> Filtro entregue em: 2026-12-10
 
 **Estado:** aceito (2026-12-02)
 
@@ -38,6 +39,41 @@ Cada caixa marcada nomeia a prova; caixa sem prova continua aberta (`V`, 2026-12
 - [x] durabilidade não aparece como número. — E2E F7 reprova `/durabilidade/i` no perfil; F3 já reprovava a ficha do item em `/wydpedia/item/[id]`.
 - [x] `stat_source` declara o que não foi medido e nenhum número é inventado. — `/wydpedia/item/[id]` publica `stat_source` e o aviso de que dano, alcance e durabilidade não são medidos; o E2E F3 confere `effect_names`.
 - [x] nenhuma escrita do portal em `game`. — `crates/wyd-db/migrations/0001_bootstrap.sql` não dá `USAGE` de `game` a `wyd_portal`, então o papel não lê nem escreve lá direto; `proveFronteiraDoPapel()` confere `has_schema_privilege('wyd_portal','game','USAGE') = false` pela conexão de teste (superusuário), e `proveSerieAplicadaNoPortal()` consulta home e ranking por `portal` com a conexão do próprio papel. O E2E não usa `SET ROLE`: ele sobe com a DSN de `wyd_portal` e `provePapelDoRuntime()` reprova antes da primeira rota se `current_user` não for `wyd_portal`, o que é mais estrito que trocar de papel na sessão (`V`, 2026-12-10).
+
+## Filtro da armaria (`RF-POR-022`)
+
+O requisito pede filtro e ordenação. A ordenação entrou com `?ordem=`; o filtro entrou em 2026-12-10 com
+dois parâmetros combináveis com a ordem, sem consulta nova e sem migration.
+
+| Parâmetro | Valores | Efeito |
+|---|---|---|
+| `?ordem=` | `slot`, `nome`, `refino` | ordena; sem critério, ordem de slot |
+| `?categoria=` | `armadura`, `arma`, `acessorio` | filtra pelo grupo de slot do mapa abaixo |
+| `?texto=` | texto livre | filtra pelo nome do item, sem caixa e sem acento |
+
+**Mapa de categorias (dono deste bloco):**
+
+| Categoria | Slots |
+|---|---|
+| `armadura` | 0 capacete, 1 armadura, 2 calça, 3 luva, 4 bota |
+| `arma` | 5 arma, 6 escudo |
+| `acessorio` | 7 capa, 8 anel, 9 colar, 10 brinco, 11 cinto, 12 orbe, 13 asa, 14 montaria |
+
+`item especial` (slot 15) fica fora dos três grupos: aparece na tabela sem filtro e em nenhuma
+categoria. O mapa vive em `SLOT_GROUPS`, em `wyd-portal/src/app/personagem/[id]/page.tsx`, e esta tabela
+o descreve; mudar um dos dois é mudar o filtro do jogador.
+
+- **Sem filtro:** a tabela mantém os 16 slots, com slot vazio declarado (`RF-POR-020`).
+- **Com filtro:** só as linhas que casam aparecem, na ordem pedida, e o resumo acima da tabela diz
+  quantos dos 16 slots sobraram. Nenhum item que casa é descartado pela combinação com `?ordem=`.
+- **Categoria fora do mapa e texto vazio não filtram:** o parâmetro errado não esconde item.
+- **Sem resultado:** a página responde `200` com “Nenhum item corresponde ao filtro” e o link de
+  limpar, nunca `404`.
+
+**Prova (`V`, 2026-12-10):** `wyd-portal/tests/e2e/planejamento.mjs` (bloco F7) confere
+`?categoria=` nos três grupos, `?texto=` sem caixa e o mesmo termo em dois slots, a combinação com
+`?ordem=`, o resumo “N de 16 slots”, o estado vazio e a categoria fora do mapa. Os quatro critérios de
+ordem e as 16 linhas sem filtro continuam no mesmo bloco.
 
 ## Fora de escopo
 
