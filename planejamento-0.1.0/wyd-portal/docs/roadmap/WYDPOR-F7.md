@@ -37,7 +37,7 @@ Cada caixa marcada nomeia a prova; caixa sem prova continua aberta (`V`, 2026-12
 - [ ] a ficha exibe habilidades especiais pelo símbolo e, quando houver origem provada, dano e alcance. — **falta**: a ficha lista nome, categoria e maestria; símbolo, dano e alcance não existem no código.
 - [x] durabilidade não aparece como número. — E2E F7 reprova `/durabilidade/i` no perfil; F3 já reprovava a ficha do item em `/wydpedia/item/[id]`.
 - [x] `stat_source` declara o que não foi medido e nenhum número é inventado. — `/wydpedia/item/[id]` publica `stat_source` e o aviso de que dano, alcance e durabilidade não são medidos; o E2E F3 confere `effect_names`.
-- [x] nenhuma escrita do portal em `game`. — `crates/wyd-db/migrations/0001_bootstrap.sql` dá só `SELECT` de `game` a `wyd_portal`; o E2E F7 confere `has_schema_privilege('wyd_portal','game','USAGE') = false` e repete as consultas públicas de home e ranking sob `SET ROLE wyd_portal`.
+- [x] nenhuma escrita do portal em `game`. — `crates/wyd-db/migrations/0001_bootstrap.sql` não dá `USAGE` de `game` a `wyd_portal`, então o papel não lê nem escreve lá direto; `proveFronteiraDoPapel()` confere `has_schema_privilege('wyd_portal','game','USAGE') = false` pela conexão de teste (superusuário), e `proveSerieAplicadaNoPortal()` consulta home e ranking por `portal` com a conexão do próprio papel. O E2E não usa `SET ROLE`: ele sobe com a DSN de `wyd_portal` e `provePapelDoRuntime()` reprova antes da primeira rota se `current_user` não for `wyd_portal`, o que é mais estrito que trocar de papel na sessão (`V`, 2026-12-10).
 
 ## Fora de escopo
 
