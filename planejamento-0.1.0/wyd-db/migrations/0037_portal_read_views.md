@@ -24,7 +24,7 @@ Trigésimo sétimo arquivo da série. Não cria tabela: **duas views** em `porta
 | Schema | views em `portal`, leitura de `game` |
 | Posição | 37 de 37 |
 | Depende de | `0001` (schemas e default privileges), `0003` (`game.account`), `0006` (`game.character`), `0010` (`game.guild`), `0029` (`game.v_live_session`) |
-| É dependência de | nenhuma migration; o BFF do `wyd-portal` lê as duas views |
+| É dependência de | nenhuma migration; o BFF do `wyd-portal` lê as duas views (o `0038` fecha as outras leituras de `game`) |
 | Tabelas criadas | 0 |
 | Objetos criados | 2 views, 2 `GRANT` |
 | `SCHEMA_VERSION` | **não muda** |

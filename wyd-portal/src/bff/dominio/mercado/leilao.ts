@@ -93,7 +93,7 @@ export async function closeAuction(listingId: string) {
     }
 
     const buyerCharacter = await client.query<{ id: string }>(
-      "SELECT id FROM game.character WHERE account_id = $1 AND deleted_at IS NULL ORDER BY slot LIMIT 1",
+      "SELECT id FROM portal.v_character WHERE account_id = $1 AND deleted_at IS NULL ORDER BY slot LIMIT 1",
       [won.bidder_account_id],
     );
     assert(buyerCharacter.rows[0], "sem_personagem", "vencedor não tem personagem para receber o item", 409);

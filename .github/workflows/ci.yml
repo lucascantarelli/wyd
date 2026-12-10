@@ -729,7 +729,13 @@ jobs:
           PGHOST: 127.0.0.1
           PGPORT: "5432"
           PGPASSWORD: test
+      # O servidor do E2E sobe com a DSN do papel `wyd_portal`, a mesma do runtime: home,
+      # `/rankings` e `/personagem/[id]` passam a reprovar quando leem fora do que o papel alcança.
+      # O superusuário fica só no `WYD_TEST_ADMIN_URL`, para preparar dado e conferir efeito.
       - name: E2E das fatias F1–F11
+        env:
+          DATABASE_URL: postgres://wyd_portal:test@127.0.0.1:5432/wyd
+          WYD_TEST_ADMIN_URL: postgres://postgres:test@127.0.0.1:5432/wyd
         run: npm run test:e2e:planejamento
       - name: Toolchain Rust (para o wyd-admin do E2E)
         uses: ./.github/actions/setup-rust

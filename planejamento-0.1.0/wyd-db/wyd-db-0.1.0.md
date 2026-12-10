@@ -64,7 +64,7 @@ PostgreSQL 17 e Rust — de modo que:
 
 | Dentro | Fora |
 |---|---|
-| a série de migrations **reescrita do zero** para a `0.1.0`, com a identidade em `0001_bootstrap.sql` (schemas + `content_version`) e `0003_portal_person.sql` (pessoa), e os demais domínios escritos inteiros na mesma série: **37 arquivos**, **109 tabelas** e `SCHEMA_VERSION = 36` na troca — **planejado** em 2026-11-17, revisto em 2026-11-22 (`0033`/`0034`), em 2026-12-02 (`0035`) e em 2026-12-06 (`0036`, que não cria tabela), dono único `plano-migrations.md` §3 | desenho de domínio que a identidade não decide: personagem, inventário, economia, conteúdo |
+| a série de migrations **reescrita do zero** para a `0.1.0`, com a identidade em `0001_bootstrap.sql` (schemas + `content_version`) e `0003_portal_person.sql` (pessoa), e os demais domínios escritos inteiros na mesma série: **38 arquivos**, **109 tabelas** e `SCHEMA_VERSION = 36` na troca — **planejado** em 2026-11-17, revisto em 2026-11-22 (`0033`/`0034`), em 2026-12-02 (`0035`), em 2026-12-06 (`0036`) e em 2026-12-10 (`0037`/`0038`, views que não criam tabela), dono único `plano-migrations.md` §3 | desenho de domínio que a identidade não decide: personagem, inventário, economia, conteúdo |
 | o crate `crates/wyd-db` (portas, adapter, pool, migrations runner, filas) | `wyd-core`, `wyd-server`, `wyd-net`, `wyd-admin`, portal |
 | o seed de desenvolvimento (`seeds/dev.sql`) | dados de jogador reais |
 | operação do banco (instalação, backup, retenção, diagnóstico) | operação do jogo e do portal |
@@ -341,7 +341,7 @@ escritas**: a pasta não existe)
 do sistema saíram desta pasta em 2026-11-29 e vivem em `.agents/skills/wyd-db/`.
 
 **Fonte dos números (2026-11-18):** os totais que **derivam da série** — **109 páginas de tabela** (uma
-por tabela, escritas à mão desde `M26`) e **39 em `migrations/`** (2 páginas de seção + 37 arquivos) — são **planejados** e vêm de
+por tabela, escritas à mão desde `M26`) e **40 em `migrations/`** (2 páginas de seção + 38 arquivos) — são **planejados** e vêm de
 `plano-migrations.md` §3, dono único da contagem. O **teto autoral** e o número **medido** são de
 `planos/metricas.md`, escrito em 2026-11-29; ele já mede páginas, e volume/latência continuam pendentes de
 `M20`. Nenhum total desta seção é medição.
@@ -855,7 +855,7 @@ A tabela de slugs da **série do rascunho descartada** saiu desta seção quando
 dela não correspondiam à série nova (lá o primeiro arquivo era de identidade; aqui `0001_bootstrap.sql`
 é schemas + `content_version`) e continuam no histórico do git, não como vocabulário vigente.
 
-**Série fechada (decisão `B2`, `plano-migrations.md` §3):** 37 arquivos, contíguos de `0001` a
+**Série fechada (decisão `B2`, `plano-migrations.md` §3):** 38 arquivos, contíguos de `0001` a
 `0036`, e `SCHEMA_VERSION = 36` na troca. `0001` absorve `0001`/`0031`/`0034`/`0053` da série herdada e `0030`
 vira `0007`, de modo que **quatro** arquivos do legado deixam de existir como arquivo próprio.
 
@@ -1317,7 +1317,7 @@ mesmos estados da coluna “Recomendação”.
 
 | # | Decisão | Recomendação | Bloqueia |
 |---|---|---|---|
-| `D-1` | escopo da `0.1.0` = série reescrita do zero, com a identidade em `0001_bootstrap.sql` (schemas + `content_version`) e `0003_portal_person.sql` (pessoa), e os demais domínios escritos inteiros na mesma ordem: **37 arquivos**, **109 tabelas** e `SCHEMA_VERSION = 36` na troca — planejado, fonte `plano-migrations.md` §3 (recontado em 2026-11-22, `M30`/`M31`, em 2026-12-02, `0035`, e em 2026-12-06, `0036`) | **aprovada em 2026-11-19** (§1.2) | Ondas 2–9 |
+| `D-1` | escopo da `0.1.0` = série reescrita do zero, com a identidade em `0001_bootstrap.sql` (schemas + `content_version`) e `0003_portal_person.sql` (pessoa), e os demais domínios escritos inteiros na mesma ordem: **38 arquivos**, **109 tabelas** e `SCHEMA_VERSION = 36` na troca — planejado, fonte `plano-migrations.md` §3 (recontado em 2026-11-22, `M30`/`M31`, em 2026-12-02, `0035`, em 2026-12-06, `0036`, e em 2026-12-10, `0037`/`0038`) | **aprovada em 2026-11-19** (§1.2) | Ondas 2–9 |
 | `D-2` | dicionário em duas camadas: 19 páginas de domínio + **109** geradas | **aprovada em 2026-11-22** | Onda 4 |
 | `D-3` | **revista em 2026-11-18:** 58 páginas de módulo (§6.16) — 24 no restante do crate e, em `src/migrate/` e `src/provision/`, **uma página por arquivo** (34), com `mod.rs` incluído; o espelho 1:1 continua proibido no resto do crate | **aprovada em 2026-11-22** | Onda 7 |
 | `D-4` | uma página por arquivo da série nova (**34** arquivos, `0001`–`0034`), sem SQL na pasta | **aprovada em 2026-11-22** | Onda 5 |
