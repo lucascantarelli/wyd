@@ -212,33 +212,85 @@ async function provePapelDoRuntime() {
 }
 
 /**
- * Home, `/rankings` e a ficha leem só views de `portal` (`0037` e `0038`). O papel `wyd_portal` não
- * tem `USAGE` em `game`; a prova roda as consultas do BFF com os direitos do papel de runtime, para
- * o `42501` aparecer aqui — nomeando a view — e não como 500 no meio da página.
+ * Todos os objetos de `portal` que o BFF lê, um por linha da lista, com o papel de runtime.
+ * Nenhuma consulta toca em `game`: a verificação só depende do que a série cria em `portal`.
  */
-async function provePortalReadsPublicViews() {
-  const semGame = await db.query("SELECT has_schema_privilege('wyd_portal', 'game', 'USAGE') AS uso");
-  assert.equal(semGame.rows[0].uso, false, "wyd_portal não pode ter USAGE em game");
+const OBJETOS_DO_BFF = [
+  ["portal.v_home_stats", "SELECT characters, accounts, online FROM portal.v_home_stats"],
+  [
+    "portal.v_ranking",
+    "SELECT id, name, class, level, exp, guild_name FROM portal.v_ranking ORDER BY level DESC, exp DESC, name LIMIT 50",
+  ],
+  ["portal.v_person_identity", "SELECT * FROM portal.v_person_identity LIMIT 1"],
+  [
+    "portal.v_character_armory",
+    "SELECT character_id, name, class, level, tier, content_version, guild_id, guild_name, guild_role FROM portal.v_character_armory LIMIT 1",
+  ],
+  [
+    "portal.v_character_equipment",
+    "SELECT character_id, slot, item_index, qty, refine, ancient, gem_effect, gem_value, flags FROM portal.v_character_equipment LIMIT 1",
+  ],
+  [
+    "portal.v_character_skill",
+    "SELECT character_id, category, skill_index, mastery FROM portal.v_character_skill LIMIT 1",
+  ],
+  ["portal.v_account", "SELECT * FROM portal.v_account LIMIT 1"],
+  ["portal.v_character", "SELECT * FROM portal.v_character LIMIT 1"],
+  ["portal.v_character_item", "SELECT * FROM portal.v_character_item LIMIT 1"],
+  ["portal.v_account_wallet", "SELECT * FROM portal.v_account_wallet LIMIT 1"],
+  ["portal.v_account_ledger", "SELECT * FROM portal.v_account_ledger LIMIT 1"],
+  ["portal.v_server_channel", "SELECT * FROM portal.v_server_channel LIMIT 1"],
+  ["portal.v_admin_stats", "SELECT * FROM portal.v_admin_stats LIMIT 1"],
+];
 
+/**
+ * A série aplicada neste banco, vista pelo papel de runtime. Cada objeto que o BFF lê é
+ * consultado; o que faltar reprova aqui, nomeando o objeto, em vez de virar `42501` no meio de uma
+ * página em produção. Pegar isso exige um banco migrado pela série — o mesmo caminho de
+ * `make db-init` e `make stack-up`, ou do passo do CI que aplica a série como `wyd_migrator`.
+ */
+async function proveSerieAplicadaNoPortal() {
   const cliente = new Client({ connectionString: databaseUrl });
   await cliente.connect();
   try {
-    await cliente.query("SELECT characters, accounts, online FROM portal.v_home_stats");
-    await cliente.query(
-      "SELECT id, name, class, level, exp, guild_name FROM portal.v_ranking ORDER BY level DESC, exp DESC, name LIMIT 50",
+    const { rows } = await cliente.query(
+      "SELECT table_name FROM information_schema.views WHERE table_schema = 'portal' ORDER BY 1",
     );
-    await cliente.query(
-      "SELECT character_id, name, class, level, tier, content_version, guild_id, guild_name, guild_role FROM portal.v_character_armory LIMIT 1",
-    );
-    await cliente.query(
-      "SELECT character_id, slot, item_index, qty, refine, ancient, gem_effect, gem_value, flags FROM portal.v_character_equipment LIMIT 1",
-    );
-    await cliente.query(
-      "SELECT character_id, category, skill_index, mastery FROM portal.v_character_skill LIMIT 1",
-    );
+    const presentes = new Set(rows.map((linha) => linha.table_name));
+    for (const [objeto, sql] of OBJETOS_DO_BFF) {
+      const nome = objeto.slice("portal.".length);
+      assert.ok(presentes.has(nome), `falta ${objeto}: a série não está aplicada neste banco`);
+      try {
+        await cliente.query(sql);
+      } catch (erro) {
+        assert.fail(`${objeto} existe e não responde ao papel de runtime: ${erro.message}`);
+      }
+    }
   } finally {
     await cliente.end();
   }
+}
+
+/**
+ * Home e `/rankings` respondem `200` contra o banco migrado, sem a verificação tocar em `game`: o
+ * que quebra a página é objeto de `portal` ausente, e é isso que este teste nomeia.
+ */
+async function proveHomeERankings() {
+  for (const rota of ["/", "/rankings"]) {
+    const resposta = await request(rota);
+    assert.equal(resposta.response.status, 200, `${rota} contra banco migrado: ${resposta.text.slice(0, 200)}`);
+  }
+  assert.match((await request("/")).text, /Medido agora/);
+}
+
+/**
+ * Fronteira de papel: o portal lê `game` por view, nunca direto. Consulta o catálogo com a conexão
+ * de teste (superusuário), porque o papel `wyd_portal` não a alcança — este teste é o único que
+ * fala de `game`, e por isso fica fora da prova de home e `/rankings`.
+ */
+async function proveFronteiraDoPapel() {
+  const semGame = await db.query("SELECT has_schema_privilege('wyd_portal', 'game', 'USAGE') AS uso");
+  assert.equal(semGame.rows[0].uso, false, "wyd_portal não pode ter USAGE em game");
 }
 
 function cookieOf(response) {
@@ -312,7 +364,9 @@ try {
   await waitForServer();
   // Pressuposto do resto: o servidor roda como `wyd_portal` e as páginas leem `portal`, nunca `game`.
   await provePapelDoRuntime();
-  await provePortalReadsPublicViews();
+  await proveSerieAplicadaNoPortal();
+  await proveHomeERankings();
+  await proveFronteiraDoPapel();
   const cookieA = await signup(emails[0]);
   const cookieB = await signup(emails[1]);
   const cookieC = await signup(emails[2]);
@@ -463,7 +517,7 @@ try {
   );
   await db.query(
     `INSERT INTO game.character_item (character_id, slot, item_index, qty, refine)
-     VALUES ($1, 1, 9003, 1, 2), ($1, 5, 9001, 1, 3), ($1, 6, 77777, 1, 0)`,
+     VALUES ($1, 1, 9003, 1, 2), ($1, 5, 9001, 1, 3), ($1, 6, 77777, 1, 0), ($1, 10, 9003, 1, 2)`,
     [sellerChar],
   );
   const profile = await request(`/personagem/${sellerChar}`);
@@ -477,38 +531,51 @@ try {
   assert.ok(!/durabilidade<\/th>/i.test(profile.text), "perfil não publica durabilidade como número");
   assert.equal((await request(`/personagem/${deletedChar}`)).response.status, 404);
 
-  // Os três critérios de `?ordem=` mudam a ordem de verdade: sem este teste os links
-  // podiam voltar a não fazer nada sem ninguém notar (`RF-POR-022`).
-  const armadura = `Armadura Teste ${stamp}`;
-  const espada = `Espada Teste ${stamp}`;
-  const naoCatalogado = "não catalogado";
-  function ordemDe(html, alvos) {
-    return alvos.map((alvo) => {
-      const onde = html.indexOf(alvo);
-      assert.notEqual(onde, -1, `linha ausente na tabela: ${alvo}`);
-      return onde;
+  // Os três critérios de `?ordem=` mudam a ordem de verdade: sem este teste os links podiam
+  // voltar a não fazer nada sem ninguém notar (`RF-POR-022`). O quarto item (slot 10, mesmo nome e
+  // mesmo refino do slot 1) é o que prova o desempate por slot em nome e em refino.
+  function linhasDoEquipamento(html) {
+    const corpo = html.slice(html.indexOf("<tbody>"), html.indexOf("</tbody>"));
+    // A marca do slot vazio fica na tag `<tr class="slot-empty">`, então a linha inteira é lida.
+    return [...corpo.matchAll(/<tr[^>]*>([\s\S]*?)<\/tr>/g)].map(([linhaInteira, conteudo]) => {
+      const celulas = [...conteudo.matchAll(/<td[^>]*>([\s\S]*?)<\/td>/g)].map(([, celula]) => celula);
+      return { slot: Number(celulas[0]), vazio: linhaInteira.includes("slot-empty") };
     });
   }
-  function vazios(html) {
-    return (html.match(/class="slot-empty"/g) ?? []).length;
+
+  /** `inteira`: a ordem dos 16 slots, para o default e `?ordem=slot`. `preenchidos`: a ordem só
+   *  das linhas com item; os slots vazios fecham a tabela em ordem, sem sumir. */
+  function conferirOrdem(html, { inteira, preenchidos }, rotulo) {
+    const linhas = linhasDoEquipamento(html);
+    assert.equal(linhas.length, 16, `${rotulo}: a tabela mantém os 16 slots`);
+    const slots = linhas.map((linha) => linha.slot);
+    assert.equal(new Set(slots).size, 16, `${rotulo}: cada slot aparece uma vez`);
+    if (inteira) assert.deepEqual(slots, inteira, `${rotulo}: ordem dos 16 slots`);
+    if (preenchidos) {
+      const comItem = linhas.filter((linha) => !linha.vazio).map((linha) => linha.slot);
+      assert.deepEqual(comItem, preenchidos, `${rotulo}: ordem dos slots com item`);
+    }
+    const vazios = linhas.filter((linha) => linha.vazio).map((linha) => linha.slot);
+    assert.deepEqual(vazios, [...vazios].sort((a, b) => a - b), `${rotulo}: slots vazios em ordem`);
+    assert.equal(vazios.length, 12, `${rotulo}: 12 slots vazios`);
   }
+
+  conferirOrdem(profile.text, { inteira: [...Array(16).keys()] }, "sem parâmetro");
+
   const porSlot = await request(`/personagem/${sellerChar}?ordem=slot`);
   assert.equal(porSlot.response.status, 200);
-  assert.equal(vazios(porSlot.text), 13, "sem critério os 16 slots continuam na tabela");
-  const [slotArmadura, slotEspada, slotItem] = ordemDe(porSlot.text, [armadura, espada, naoCatalogado]);
-  assert.ok(slotArmadura < slotEspada && slotEspada < slotItem, "?ordem=slot ordena por slot (1, 5, 6)");
+  conferirOrdem(porSlot.text, { inteira: [...Array(16).keys()] }, "?ordem=slot");
 
+  // Nome: sem catálogo (nome vazio) primeiro, depois os dois "Armadura" (slots 1 e 10, desempate
+  // por slot) e por último a "Espada".
   const porNome = await request(`/personagem/${sellerChar}?ordem=nome`);
   assert.equal(porNome.response.status, 200);
-  assert.equal(vazios(porNome.text), 13, "por nome os 16 slots continuam na tabela");
-  const [nomeArmadura, nomeEspada] = ordemDe(porNome.text, [armadura, espada]);
-  assert.ok(nomeArmadura < nomeEspada, "?ordem=nome põe Armadura antes de Espada");
+  conferirOrdem(porNome.text, { preenchidos: [6, 1, 10, 5] }, "?ordem=nome");
 
+  // Refino: +3 (slot 5), depois os dois +2 (slots 1 e 10, desempate por slot) e +0 no fim.
   const porRefino = await request(`/personagem/${sellerChar}?ordem=refino`);
   assert.equal(porRefino.response.status, 200);
-  assert.equal(vazios(porRefino.text), 13, "por refino os 16 slots continuam na tabela");
-  const [refinoEspada, refinoArmadura] = ordemDe(porRefino.text, [espada, armadura]);
-  assert.ok(refinoEspada < refinoArmadura, "?ordem=refino põe +3 antes de +2");
+  conferirOrdem(porRefino.text, { preenchidos: [5, 1, 10, 6] }, "?ordem=refino");
 
   // Saldo inicial do comprador e do rival pelo ledger.
   for (const [account, amount, tag] of [[accountB, 100000, "b"], [accountC, 100000, "c"]]) {
