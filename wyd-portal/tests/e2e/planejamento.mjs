@@ -577,6 +577,58 @@ try {
   assert.equal(porRefino.response.status, 200);
   conferirOrdem(porRefino.text, { preenchidos: [5, 1, 10, 6] }, "?ordem=refino");
 
+  // Filtro de `RF-POR-022`: `?categoria=` por grupo de slot e `?texto=` no nome, combináveis com
+  // `?ordem=`. Sem filtro a tabela continua com os 16 slots (provado acima); com filtro, só as
+  // linhas que casam aparecem, e o resumo diz quantos slots sobraram.
+  const slotsFiltrados = (html) => linhasDoEquipamento(html).map((linha) => linha.slot);
+
+  // Armadura = slots 0–4: só o slot 1 tem item. Arma = 5–6: a espada e o item fora do catálogo
+  // (que não casa texto, mas casa categoria). Acessório = 7–14: só o brinco no slot 10.
+  const porArmadura = await request(`/personagem/${sellerChar}?categoria=armadura`);
+  assert.equal(porArmadura.response.status, 200);
+  assert.deepEqual(slotsFiltrados(porArmadura.text), [1], "?categoria=armadura");
+  assert.ok(!linhasDoEquipamento(porArmadura.text).some((linha) => linha.vazio), "filtro não enche a tabela de slot vazio");
+  assert.ok(porArmadura.text.includes("1 de 16 slots"), "resumo diz quantos slots casaram");
+
+  const porArma = await request(`/personagem/${sellerChar}?categoria=arma`);
+  assert.equal(porArma.response.status, 200);
+  assert.deepEqual(slotsFiltrados(porArma.text), [5, 6], "?categoria=arma mantém o item não catalogado");
+
+  const porAcessorio = await request(`/personagem/${sellerChar}?categoria=acessorio`);
+  assert.equal(porAcessorio.response.status, 200);
+  assert.deepEqual(slotsFiltrados(porAcessorio.text), [10], "?categoria=acessorio");
+
+  // Combinação com a ordem: por refino, o +3 do slot 5 vem antes do +0 do slot 6; por nome, o item
+  // sem catálogo (nome vazio) vem primeiro. A mesma categoria muda de ordem, e nenhum dos dois some.
+  const armaPorRefino = await request(`/personagem/${sellerChar}?categoria=arma&ordem=refino`);
+  assert.equal(armaPorRefino.response.status, 200);
+  assert.deepEqual(slotsFiltrados(armaPorRefino.text), [5, 6], "?categoria=arma&ordem=refino");
+  const armaPorNome = await request(`/personagem/${sellerChar}?categoria=arma&ordem=nome`);
+  assert.equal(armaPorNome.response.status, 200);
+  assert.deepEqual(slotsFiltrados(armaPorNome.text), [6, 5], "?categoria=arma&ordem=nome inverte a ordem");
+  assert.ok(armaPorNome.text.includes("2 de 16 slots"), "a combinação não perde item");
+
+  // Texto ignora caixa e acento e casa todos os itens com o termo, na ordem pedida.
+  const textoCaixaAlta = await request(`/personagem/${sellerChar}?texto=${encodeURIComponent("ESPADA")}`);
+  assert.equal(textoCaixaAlta.response.status, 200);
+  assert.deepEqual(slotsFiltrados(textoCaixaAlta.text), [5], "?texto=ESPADA ignora caixa");
+  const textoParcial = await request(`/personagem/${sellerChar}?texto=${encodeURIComponent("armadura")}&ordem=nome`);
+  assert.equal(textoParcial.response.status, 200);
+  assert.deepEqual(slotsFiltrados(textoParcial.text), [1, 10], "?texto casa os dois itens de mesmo nome");
+  const textoComum = await request(`/personagem/${sellerChar}?texto=${encodeURIComponent("TESTE")}`);
+  assert.deepEqual(slotsFiltrados(textoComum.text), [1, 5, 10], "?texto=TESTE casa os três itens catalogados");
+
+  // Resultado vazio tem estado vazio, não 404, e o link de ordem carrega o filtro.
+  const semResultado = await request(`/personagem/${sellerChar}?texto=zzz`);
+  assert.equal(semResultado.response.status, 200);
+  assert.ok(semResultado.text.includes("Nenhum item corresponde ao filtro"));
+  assert.deepEqual(slotsFiltrados(semResultado.text), [], "filtro sem resultado não inventa linha");
+  assert.ok(porArmadura.text.includes("ordem=nome&amp;categoria=armadura"), "link de ordem preserva o filtro");
+  // Categoria fora do mapa não filtra: o parâmetro errado não esconde item.
+  const categoriaInvalida = await request(`/personagem/${sellerChar}?categoria=invalida`);
+  assert.equal(categoriaInvalida.response.status, 200);
+  assert.equal(linhasDoEquipamento(categoriaInvalida.text).length, 16, "categoria fora do mapa não filtra");
+
   // Saldo inicial do comprador e do rival pelo ledger.
   for (const [account, amount, tag] of [[accountB, 100000, "b"], [accountC, 100000, "c"]]) {
     await db.query("INSERT INTO portal.market_wallet (account_id, balance) VALUES ($1, $2) ON CONFLICT (account_id) DO UPDATE SET balance = $2", [account, amount]);
