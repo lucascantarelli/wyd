@@ -80,7 +80,16 @@ const admin = createServer((request, response) => {
   request.on("data", (chunk) => (body += chunk));
   request.on("end", async () => {
     const key = request.headers["idempotency-key"] ?? "";
-    adminCalls.push({ path: request.url, key, body: body ? JSON.parse(body) : {}, at: Date.now() });
+    adminCalls.push({
+      path: request.url,
+      method: request.method,
+      key,
+      // O autor da revisão vai em `x-staff-person-id`; a conta que age, em `x-actor-account-id`.
+      staffPersonId: request.headers["x-staff-person-id"] ?? "",
+      actorAccountId: request.headers["x-actor-account-id"] ?? "",
+      body: body ? JSON.parse(body) : {},
+      at: Date.now(),
+    });
     response.setHeader("content-type", "application/json");
     try {
       if (request.url.includes("/escrow")) {
@@ -498,9 +507,15 @@ try {
   assert.equal(audit.rowCount, 1);
   // A revisão é escrita pelo `wyd-admin` (`ops.config_revision`); o portal manda a nota e o autor.
   // Aqui se prova o pedido completo que sai do portal, e o teste de `wyd-admin` prova a gravação.
-  const canalCall = adminCalls.filter((call) => JSON.stringify(call).includes("teste E2E")).pop();
-  assert.ok(canalCall, "canal manda a nota da revisão ao wyd-admin");
-  assert.ok(JSON.stringify(canalCall).includes(String(personA)) || JSON.stringify(canalCall).includes("teste E2E"));
+  const canalCall = adminCalls.filter((call) => call.method === "PUT" && call.path === "/channels/1/1").pop();
+  assert.ok(canalCall, "canal manda a revisão ao wyd-admin");
+  // O autor é o que o `wyd-admin` grava em `ops.config_revision`; sem este `assert` o cabeçalho
+  // podia sumir e a revisão ficava sem autor sem nenhum teste notar.
+  assert.equal(canalCall.staffPersonId, String(personA), "revisão do canal leva o autor em x-staff-person-id");
+  assert.equal(canalCall.actorAccountId, String(personA), "revisão do canal leva a conta que age em x-actor-account-id");
+  assert.equal(canalCall.body.note, "teste E2E", "revisão do canal leva a nota");
+  assert.equal(canalCall.body.maintenance, true, "revisão do canal leva o estado pedido");
+  assert.equal(canalCall.body.enabled, false, "revisão do canal leva o canal desligado");
   // Cada tela de monitoramento recebe métrica do `wyd-ops`; sem a fonte, mostra “Não medido”.
   const monitoring = await request("/admin/monitoramento/jogadores", { cookie: cookieA2 });
   assert.equal(monitoring.response.status, 200);
