@@ -853,6 +853,11 @@ Windows (53 s) e `cobertura` (41 s), não da estrutura. Em 2026-11-28 o pipeline
   Medido depois, no run `48328381326`: `launcher / teste` **1 min 13 s** e `launcher / release`
   **2 min 26 s** — os dois começam juntos, então a parede do launcher caiu de 11 min 16 s para 2 min 26 s
   (−78%), e o cache do release passou a ser restaurado (`Cache restored successfully`).
+  Perfil próprio de CI foi tentado e **revertido** (2026-12-10): `[profile.ci]` (sem LTO, 16 unidades
+  de codegen) no mesmo job mediu **4 min 53 s** e **5 min 51 s** contra **2 min 33 s** do perfil
+  `release` (PR #505). O motivo é o cache: o `rust-cache` guarda o `target/` sob uma chave imutável e
+  o `target/ci`, que só nasce depois da troca, não está nela — cada run recompila as dependências. O
+  job voltou a `cargo build -p wyd-launcher-ui --release` e o `[profile.ci]` saiu do `Cargo.toml`.
 - **A cobertura é reusable; o gate não.** Desde 2026-12-09 os três jobs de cobertura viraram
   `.github/workflows/_cobertura.yml` (`workflow_call`, P4), chamado por um job `coverage` do `ci.yml`.
   Dentro dele há dois jobs com matriz: `crates` (seis crates sem banco) e `banco` (`wyd-db` e

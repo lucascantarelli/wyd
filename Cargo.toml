@@ -72,13 +72,3 @@ strip = true
 panic = "abort"
 codegen-units = 1
 lto = true
-
-[profile.ci]
-inherits = "release"
-lto = false
-codegen-units = 16
-
-# Perfil de CI: mesmo `strip`/`panic` do produto, sem LTO e com 16 unidades de codegen.
-# O job `launcher / release` do `ci.yml` só prova que a janela compila e publica o
-# executável dentro do tempo do runner; o artefato de produto continua saindo do
-# `release.yml`, que usa `[profile.release]`. Medição do passo nos dois perfis está no PR.
