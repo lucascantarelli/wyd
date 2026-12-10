@@ -546,6 +546,22 @@ try {
   assert.ok(!/durabilidade<\/th>/i.test(profile.text), "perfil não publica durabilidade como número");
   assert.equal((await request(`/personagem/${deletedChar}`)).response.status, 404);
 
+  // `RNF-POR-004`: página pública abaixo de 1 s no P95 local, medido aqui com o mesmo servidor e o
+  // mesmo banco do resto do E2E. Dois pedidos aquecem a rota (o primeiro compila a página); os
+  // vinte seguintes entram na amostra. A medição inclui a leitura do corpo, não só o cabeçalho.
+  const amostrasDoPerfil = [];
+  for (let i = 0; i < 22; i += 1) {
+    const inicio = performance.now();
+    const resposta = await request(`/personagem/${sellerChar}`);
+    const duracao = performance.now() - inicio;
+    assert.equal(resposta.response.status, 200, "perfil responde 200 na medição de `RNF-POR-004`");
+    if (i >= 2) amostrasDoPerfil.push(duracao);
+  }
+  amostrasDoPerfil.sort((a, b) => a - b);
+  const p95DoPerfil = amostrasDoPerfil[Math.ceil(0.95 * amostrasDoPerfil.length) - 1];
+  console.log(`F7 p95 do perfil: ${p95DoPerfil.toFixed(1)} ms em ${amostrasDoPerfil.length} pedidos (orçamento 1000 ms)`);
+  assert.ok(p95DoPerfil < 1000, `RNF-POR-004: p95 do perfil em ${p95DoPerfil.toFixed(1)} ms, acima do orçamento de 1000 ms`);
+
   // Os três critérios de `?ordem=` mudam a ordem de verdade: sem este teste os links podiam
   // voltar a não fazer nada sem ninguém notar (`RF-POR-022`). O quarto item (slot 10, mesmo nome e
   // mesmo refino do slot 1) é o que prova o desempate por slot em nome e em refino.

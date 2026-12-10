@@ -231,7 +231,7 @@ function EquipmentCard({
       </form>
       {filtrando ? <p className="hint">{`${linhas.length} de ${SLOT_NAME.length} slots com o filtro.`}</p> : null}
       <div className="table-wrap">
-        <table className="table">
+        <table className="table perfil">
           <thead><tr><th>Slot</th><th>Item</th><th>Refino</th><th>Grau</th><th>Gema</th><th>Efeitos</th></tr></thead>
           <tbody>
             {linhas.map(({ slot, item }) => (
