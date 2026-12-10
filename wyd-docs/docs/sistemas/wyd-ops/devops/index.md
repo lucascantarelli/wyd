@@ -863,8 +863,10 @@ Windows (53 s) e `cobertura` (41 s), não da estrutura. Em 2026-11-28 o pipeline
   `chave-compartilhada: launcher_ci`, o primeiro run do PR #515 salvou 472 MB com o `target/ci`
   (build **319 s**) e o segundo restaurou: `Cache hit for: v0-rust-launcher_ci-...`, **2** linhas
   `Compiling`, build **64 s** e job **2 min 11 s**, contra **114 s** de build e **2 min 44 s** de job
-  do perfil `release` no run `48524802218`. O `[profile.release]` e o `release.yml` não mudaram: o
-  artefato do jogador continua saindo do perfil de produto.
+  do perfil `release` no run `48524802218`. O cache é escopado por branch: o primeiro run em
+  `develop` depois do merge não vê a entrada criada no branch do PR e paga a compilação inteira
+  (**408 s** no run `48572426263`); o seguinte restaurou e fez **66 s**. O `[profile.release]` e o
+  `release.yml` não mudaram: o artefato do jogador continua saindo do perfil de produto.
 - **A cobertura é reusable; o gate não.** Desde 2026-12-09 os três jobs de cobertura viraram
   `.github/workflows/_cobertura.yml` (`workflow_call`, P4), chamado por um job `coverage` do `ci.yml`.
   Dentro dele há dois jobs com matriz: `crates` (seis crates sem banco) e `banco` (`wyd-db` e
