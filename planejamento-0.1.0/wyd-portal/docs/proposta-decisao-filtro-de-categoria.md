@@ -7,8 +7,9 @@
 > slot→categoria); `armaria-e-mercado.md` A5; banco da stack medido em 2026-12-11
 > Revisado em: 2026-12-11
 
-**Estado:** proposto (2026-12-11) — nada foi implementado. A decisão pertence ao dono; esta página
-guarda a comparação até a resposta.
+**Estado:** aceito (2026-12-11) — opção **A** adotada e implementada no PR #518, com o slot 15 na
+quarta categoria (`especial`). A decisão foi tomada nesta sessão, pelo dono do produto, como
+instrução de execução; a comparação fica registrada para quem reabrir o assunto.
 
 ## 1. Fronteira
 
@@ -27,7 +28,7 @@ custo de cada opção.
 - A categoria vem do **slot**, não do catálogo: `SLOT_GROUPS` em
   `wyd-portal/src/app/personagem/[id]/page.tsx`.
 - `?categoria=` fora do mapa e `?texto=` vazio não filtram nada; o E2E reprova se o parâmetro errado
-  esconder item (`wyd-portal/tests/e2e/planejamento.mjs`, linha 630).
+  esconder item (`wyd-portal/tests/e2e/planejamento.mjs`, bloco F7).
 - Com filtro, o resumo diz quantos dos 16 slots casaram; sem resultado, a página responde `200` com
   estado vazio.
 
@@ -41,9 +42,9 @@ custo de cada opção.
 | `armadura` | 0 capacete, 1 armadura, 2 calça, 3 luva, 4 bota | 5 slots |
 | `arma` | 5 arma, 6 escudo | 2 slots |
 | `acessorio` | 7 capa, 8 anel, 9 colar, 10 brinco, 11 cinto, 12 orbe, 13 asa, 14 montaria | 8 slots |
-| *(fora de grupo)* | 15 item especial | aparece em “Todas” e em nenhuma das três categorias |
+| `especial` | 15 item especial | 1 slot; nomeado em 2026-12-11 |
 
-Soma: 5 + 2 + 8 = 15 slots agrupados, 1 slot fora. “Todas” mostra os 16.
+Soma: 5 + 2 + 8 + 1 = 16 slots agrupados, nenhum fora. “Todas” mostra os 16.
 
 ## 4. Os itens sem `kind_slug` (`V`, 2026-12-11)
 
@@ -90,7 +91,7 @@ A resposta depende de qual fonte define a categoria.
 
 | Definição | “Sem categoria” contém | Efeito na tela |
 |---|---|---|
-| **por slot** (hoje) | só o slot 15 (item especial) | no máximo **1** linha; todo item em 0–14 tem grupo, mesmo com `kind_slug` nulo |
+| **por slot** (adotada) | nada: os 16 slots têm grupo | a categoria “sem categoria” deixa de existir; todo item tem grupo pelo slot, mesmo com `kind_slug` nulo |
 | **por `kind_slug`** | os **1532** itens de `kind_slug` nulo | o item equipado some de Armadura/Arma/Acessório e aparece só em “Sem categoria”; podem ser até 16 linhas |
 | **por `kind_slug` com queda para o slot** | nada some por falta de tipo | cada item pode cair em grupo diferente do slot (um `accessory` no slot 5 aparece em Acessório) |
 
@@ -104,7 +105,7 @@ Custo medido em arquivos tocados; o esforço é estimativa (`P`) para um par de 
 
 | Opção | Regra | “Sem categoria” | Arquivos e testes | Esforço (`P`) | Risco |
 |---|---|---|---|---|---|
-| **A. Manter o slot** e dar nome ao que está fora | categoria = grupo de slot | vira a quarta opção “Item especial”, com 1 slot | `page.tsx` (1 opção no `select`, ~15 linhas) + E2E (~5 asserções) + `WYDPOR-F7.md` §Filtro | baixo | item em slot 15 deixa de ser invisível ao filtro; nenhuma regra nova |
+| **A. Manter o slot** e dar nome ao que está fora **(adotada)** | categoria = grupo de slot | vira a quarta opção “Item especial”, com 1 slot | `page.tsx` (1 opção no `select`, ~15 linhas) + E2E (~5 asserções) + `WYDPOR-F7.md` §Filtro | baixo | item em slot 15 deixa de ser invisível ao filtro; nenhuma regra nova |
 | **B. Tipo primeiro, slot como queda** | `kind_slug` mapeado; nulo cai no grupo de slot | vazia, porque todo item cai em algum grupo | `page.tsx` (~30 linhas, mapa tipo→categoria + queda) + E2E (~10) + página F7 | médio | dois itens iguais com categorias diferentes conforme o tipo esteja ou não catalogado |
 | **C. Só `kind_slug`, com “Sem categoria”** | `kind_slug` mapeado; nulo fica sem grupo | os 1532 itens de tipo nulo | `page.tsx` (~25 linhas) + E2E (~12, o fixture 9003 muda de grupo) + F7 | médio | esconde 47,6% do catálogo de qualquer categoria; `cash`/`material`/`quest` precisam de destino |
 | **D. Dois eixos** (grupo de slot **e** tipo) | dois `select` combinados por `AND` | os dois eixos podem ser “sem” | `page.tsx` (~60 linhas) + E2E (~20) + F7 + `RF-POR-022` (entrada muda) | alto | formulário com dois filtros para 16 linhas; exige emendar o requisito |
@@ -114,7 +115,7 @@ consulta atual de `armaria.ts`.
 
 ## 7. Recomendação
 
-**Opção A.** Motivos, na ordem que pesa:
+**Opção A, adotada em 2026-12-11.** Motivos, na ordem que pesa:
 
 1. O slot é o dado provado da colocação; `kind_slug` falta em 1532 itens (47,6%) e não descreve
    posição.
@@ -123,11 +124,20 @@ consulta atual de `armaria.ts`.
 3. A é aditiva: o filtro entregue continua igual, e o slot 15 ganha nome em vez de ficar fora do
    formulário sem explicação.
 4. Se o dono quiser o tipo como eixo, o caminho é um segundo filtro declarado (D), não trocar a
-   fonte da categoria existente — o que evita mudar o resultado das três categorias já provadas no
-   E2E.
+   fonte da categoria existente — o que evita mudar o resultado das categorias já provadas no E2E.
 
 ## 8. Decisão
 
-**Pendente.** Dono: produto + `wyd-portal`. Nenhuma lacuna é aberta: o filtro funciona hoje e esta
-página não bloqueia fatia. Quando o dono responder, a resposta entra aqui com a data, `WYDPOR-F7.md`
-§Filtro passa a citar a opção aprovada, e o mapa slot→categoria continua com o dono atual.
+**Aceita em 2026-12-11: opção A.** O dono do produto decidiu nesta sessão, como instrução de
+execução: o slot 15 deixa de ficar fora do formulário e passa a ser a quarta categoria, `especial`.
+
+- **Implementado no PR #518:** `SLOT_GROUPS` em `page.tsx` ganhou `especial` com o slot 15, o `select`
+  de categoria passou a mostrar “Item especial”, e o E2E F7 cria um item no slot 15, exige
+  `?categoria=especial` devolvendo só ele, o resumo “1 de 16 slots” e o rótulo no formulário.
+- **Por que A:** o slot é o dado provado da colocação, e `kind_slug` falta em 1532 itens (47,6%).
+- **Alternativas recusadas:** B e C (categoria por tipo) escondem ou trocam de grupo itens que o dado
+  não classifica; D (dois eixos) não paga o custo para 16 linhas e mudaria a entrada do requisito.
+- **O que fica aberto, sem reabrir esta decisão:** se o tipo virar eixo, o caminho é um segundo filtro
+  declarado, com emenda de requisito, e não a troca da fonte da categoria.
+
+`WYDPOR-F7.md` §Filtro cita a opção adotada e continua dono do mapa.

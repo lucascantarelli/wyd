@@ -2,10 +2,11 @@
 > Público: Desenvolvedor novo, produto e QA
 > Dono: produto
 > Base: `M21`; `wyd-portal-prompt.md` §5/§6; `docs/arquitetura/rotas-e-permissoes.md`; `docs/arquitetura/consumo-do-banco.md`; `docs/arquitetura/monitoramento.md`
-> Revisado em: 2026-11-22
+> Revisado em: 2026-12-11
 
 **Estado:** aceito (2026-11-20); §4 (armaria e mercado) acrescentada em 2026-11-22 pela missão de produto;
-RF-POR-021 e RF-POR-025 alinhados às decisões de 2026-11-22
+RF-POR-021 e RF-POR-025 alinhados às decisões de 2026-11-22; RF-POR-022 reescrito em 2026-12-11
+(sem cursor: a armaria tem 16 slots)
 
 Requisito sem critério de aceitação é intenção. Cada bloco tem entrada, saída, critério verificável e
 o contrato que usa. Numeração `RF-POR-nnn` (funcional) e `RNF-POR-nnn` (não funcional); não se
@@ -193,10 +194,13 @@ banco, em `wyd-db/armaria-e-mercado.md`.
 - **Contrato:** `content.v_item_sheet` (`§2.4`) e o caminho de verificação de `§4` do mesmo documento.
 
 ### RF-POR-022 — Filtro e ordenação do equipamento
-- **Entrada:** slot ou categoria, grau e texto opcional.
-- **Saída:** lista filtrada e ordenada, paginada por cursor.
-- **Aceitação:** filtro combina com ordenação sem perder item; o desempate é por identificador e portanto
-  estável; resultado vazio tem estado vazio, não `404`.
+- **Entrada:** categoria, slot, grau e texto, combináveis com a ordem.
+- **Saída:** as linhas da armaria que casam os filtros, na ordem pedida. O perfil tem no máximo 16 slots
+  (`game.v_character_equipment` filtra `slot BETWEEN 0 AND 15`), então não há paginação nem cursor.
+- **Aceitação:** filtro combina com ordenação sem perder item; o desempate é por slot, então a ordem é
+  estável; categoria fora do mapa, slot fora de 0–15, grau não numérico e texto vazio não filtram;
+  resultado vazio tem estado vazio, não `404`; o resumo diz quantos dos 16 slots casaram. Reescrito em
+  2026-12-11: a versão anterior pedia “paginada por cursor”, que 16 linhas não comportam.
 - **Contrato:** consulta sobre `§2.2`/`§2.4` no adapter; nenhuma tabela nova.
 
 ### RF-POR-023 — Anúncio de venda com item real em custódia

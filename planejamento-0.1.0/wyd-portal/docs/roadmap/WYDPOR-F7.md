@@ -8,6 +8,7 @@
 > DoD remedido em: 2026-12-10
 > Filtro entregue em: 2026-12-10
 > DoD desdobrado em: 2026-12-11
+> Mapa de categorias decidido em: 2026-12-11
 
 **Estado:** aceito (2026-12-02)
 
@@ -52,7 +53,7 @@ sem consulta nova e sem migration.
 | Parâmetro | Valores | Efeito |
 |---|---|---|
 | `?ordem=` | `slot`, `nome`, `refino` | ordena; sem critério, ordem de slot |
-| `?categoria=` | `armadura`, `arma`, `acessorio` | filtra pelo grupo de slot do mapa abaixo |
+| `?categoria=` | `armadura`, `arma`, `acessorio`, `especial` | filtra pelo grupo de slot do mapa abaixo |
 | `?slot=` | 0 a 15 | filtra pelo slot exato; fora de 0–15 não filtra |
 | `?grau=` | um grau do catálogo | filtra pelo grau; o formulário só oferece os graus que o personagem tem |
 | `?texto=` | texto livre | filtra pelo nome do item, sem caixa e sem acento |
@@ -64,10 +65,12 @@ sem consulta nova e sem migration.
 | `armadura` | 0 capacete, 1 armadura, 2 calça, 3 luva, 4 bota |
 | `arma` | 5 arma, 6 escudo |
 | `acessorio` | 7 capa, 8 anel, 9 colar, 10 brinco, 11 cinto, 12 orbe, 13 asa, 14 montaria |
+| `especial` | 15 item especial |
 
-`item especial` (slot 15) fica fora dos três grupos: aparece na tabela sem filtro e em nenhuma
-categoria. O mapa vive em `SLOT_GROUPS`, em `wyd-portal/src/app/personagem/[id]/page.tsx`, e esta tabela
-o descreve; mudar um dos dois é mudar o filtro do jogador.
+O mapa cobre os dezesseis slots (5 + 2 + 8 + 1). Até 2026-12-11 o slot 15 ficava fora dos grupos e
+alcançável só por “Todas”; a decisão de 2026-12-11 deu nome a ele (`especial`). O mapa vive em
+`SLOT_GROUPS`, em `wyd-portal/src/app/personagem/[id]/page.tsx`, e esta tabela o descreve; mudar um
+dos dois é mudar o filtro do jogador.
 
 - **Sem filtro:** a tabela mantém os 16 slots, com slot vazio declarado (`RF-POR-020`).
 - **Com filtro:** só as linhas que casam aparecem, na ordem pedida, e o resumo acima da tabela diz
@@ -76,13 +79,16 @@ o descreve; mudar um dos dois é mudar o filtro do jogador.
   errado não esconde item.
 - **Sem resultado:** a página responde `200` com “Nenhum item corresponde ao filtro” e o link de
   limpar, nunca `404`.
+- **Sem cursor:** a tabela tem no máximo 16 linhas, e `RF-POR-022` foi reescrito em 2026-12-11 para
+  descrever o filtro e a ordem, sem paginação.
 
-**Decisão do mapa pendente (`proposto`, 2026-12-11):** a regra de categoria por slot, o destino do
-slot 15 e o custo de trocar a fonte para `kind_slug` estão em
-`docs/proposta-decisao-filtro-de-categoria.md`; o dono decide, e este bloco continua dono do mapa.
+**Decisão do mapa (`aceita`, 2026-12-11):** a comparação entre categoria por slot e por `kind_slug`
+está em `docs/proposta-decisao-filtro-de-categoria.md`, que registra a opção **A** adotada: o slot 15
+vira a quarta categoria, `especial`, e os dezesseis slots passam a ter grupo. Este bloco continua dono
+do mapa.
 
 **Prova (`V`, 2026-12-11):** `wyd-portal/tests/e2e/planejamento.mjs` (bloco F7) confere
-`?categoria=` nos três grupos, `?texto=` sem caixa e o mesmo termo em dois slots, `?slot=5`, o slot 99 e o
+`?categoria=` nos quatro grupos, inclusive `especial` com um item no slot 15, `?texto=` sem caixa e o mesmo termo em dois slots, `?slot=5`, o slot 99 e o
 grau `abc` sem filtro, `?grau=2` com o resumo “3 de 16 slots”, a combinação de slot com grau e de slot com
 categoria (nesta, zero linha), a combinação com `?ordem=`, o resumo “N de 16 slots”, o estado vazio e a
 categoria fora do mapa. Os critérios de ordem e as 16 linhas sem filtro continuam no mesmo bloco.
