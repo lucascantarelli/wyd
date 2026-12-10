@@ -30,7 +30,16 @@ export interface CharacterProfile {
     effect_labels: string[] | null;
     stat_source: string | null;
   }[];
-  skills: { category: number; skill_index: number; mastery: number; name: string | null }[];
+  /** `category` é bloco de índice (`skill_index / 64`, view `0029`), não classe nem linhagem. O nome
+   *  da linhagem vem do catálogo (`content.skill_lineage`); skill fora do mapa fica `null` e a ficha
+   *  diz que o catálogo não tem a linhagem. */
+  skills: {
+    category: number;
+    skill_index: number;
+    mastery: number;
+    name: string | null;
+    lineage_name: string | null;
+  }[];
 }
 
 /**
@@ -60,9 +69,10 @@ export async function characterProfile(id: string): Promise<CharacterProfile | n
       [id],
     ),
     db().query<CharacterProfile["skills"][number]>(
-      `SELECT v.category, v.skill_index, v.mastery, c.name
+      `SELECT v.category, v.skill_index, v.mastery, c.name, l.name AS lineage_name
          FROM portal.v_character_skill v
          LEFT JOIN content.skill_catalog c ON c.skill_index = v.skill_index
+         LEFT JOIN content.skill_lineage l ON l.slug = c.lineage_slug AND l.enabled
         WHERE v.character_id = $1
         ORDER BY v.category, v.skill_index`,
       [id],

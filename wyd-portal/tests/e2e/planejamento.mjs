@@ -547,8 +547,18 @@ try {
             ($1, 6, 77777, 1, 0, false, 0, 0), ($1, 10, 9003, 1, 2, false, 0, 0)`,
     [sellerChar],
   );
+  // O chip da habilidade é a linhagem que o catálogo declara, não o bloco de índice (`category` =
+  // `skill_index / 64`, view `0029`). A skill 5 é `Aura_da_Vida`, do catálogo com linhagem `faith`;
+  // a 40 está no catálogo **sem** linhagem, e a ficha precisa dizer isso em vez de deduzir um nome.
+  await db.query(
+    "INSERT INTO game.character_skill (character_id, skill_index, mastery) VALUES ($1, 5, 120), ($1, 40, 7)",
+    [sellerChar],
+  );
   const profile = await request(`/personagem/${sellerChar}`);
   assert.equal(profile.response.status, 200);
+  assert.ok(profile.text.includes('<span class="chip">Faith</span>'), "chip da habilidade mostra a linhagem do catálogo");
+  assert.ok(profile.text.includes("sem linhagem no catálogo"), "skill fora do mapa não recebe nome por dedução");
+  assert.ok(!profile.text.includes("categoria 0</span>"), "o chip não volta a mostrar só o bloco de índice");
   assert.ok(profile.text.includes("effect_names"));
   assert.ok(!profile.text.includes(emails[0]), "perfil não expõe e-mail");
   assert.ok(!profile.text.includes("coin"), "perfil não expõe a coluna de moeda");
