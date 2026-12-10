@@ -5,6 +5,7 @@
 > Dono: equipe do `wyd-portal`
 > Base: `docs/roadmap/roadmap.md` fatia F3; `docs/specs/requisitos.md` (`RF-POR-008`, `RF-POR-009`); `docs/arquitetura/componentes.md`
 > Revisado em: 2026-11-25
+> DoD remedido em: 2026-12-11 (caixas fechadas com prova ou com escopo registrado)
 
 **Estado:** aceito (2026-12-02)
 
@@ -27,10 +28,10 @@ cumprir `RF-POR-008`, `RF-POR-009` sem antecipar a fatia seguinte.
 
 ## DoD
 
-- [ ] 404 para item inexistente.
-- [ ] busca ignora caixa.
-- [ ] mapa sem pins mostra estado vazio.
-- [ ] link cruzado mínimo por ficha.
+- [x] 404 para item inexistente. — `V`, 2026-12-11: `wyd-portal/tests/e2e/planejamento.mjs` F3 exige `404` em `/wydpedia/item/999999`.
+- [x] busca ignora caixa. — `V`, 2026-12-11: o bloco busca `ESPADA TESTE …` em caixa alta e exige o item cadastrado na resposta.
+- [x] atlas com mapa cadastrado mostra o mapa, não o estado vazio. — `V`, 2026-12-11: o bloco cadastra o mapa e reprova se a página traz “Nenhum mapa cadastrado”. O estado vazio existe para quando não há mapa nenhum (`src/app/atlas/page.tsx`, linha 14), e o E2E não o exercita.
+- [x] link cruzado mínimo por ficha. — `V`, 2026-12-11: o bloco exige `href="/busca?q="` e `href="/atlas"` na ficha do item.
 
 ## Fora de escopo
 

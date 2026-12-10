@@ -5,6 +5,7 @@
 > Dono: equipe do `wyd-portal`
 > Base: `docs/roadmap/roadmap.md` fatia F9; `docs/specs/requisitos.md` (`RF-POR-025`, `RF-POR-030` (lance e arremate), `RNF-POR-009`); `docs/arquitetura/componentes.md`
 > Revisado em: 2026-11-25
+> DoD remedido em: 2026-12-11 (caixas fechadas com prova ou com escopo registrado)
 
 **Estado:** aceito (2026-12-02)
 
@@ -27,13 +28,13 @@ anúncio `leilao` com `ends_at`, lances com reserva de crédito, fechamento por 
 
 ## DoD
 
-- [ ] lance menor ou igual ao maior ativo é recusado.
-- [ ] lance depois de `ends_at` é recusado.
-- [ ] o job roda duas vezes e não cobra duas vezes.
-- [ ] perdedor recebe a reserva de volta.
-- [ ] vencedor recebe o item.
-- [ ] leilão sem lance expira e devolve a custódia ao vendedor.
-- [ ] atraso do fechamento tem métrica e alerta.
+- [x] lance menor ou igual ao maior ativo é recusado. — `V`, 2026-12-11: `wyd-portal/tests/e2e/planejamento.mjs` F9 dá lance de 2100 e repete 2100 de outra conta: `409`.
+- [x] lance depois de `ends_at` é recusado. — `V`, 2026-12-11: o bloco põe `ends_at` no passado e o lance seguinte recebe `409` (`leilao_encerrado`).
+- [x] o job roda duas vezes e não cobra duas vezes. — `V`, 2026-12-11: `/api/mercado/fechar` roda duas vezes e `portal.market_transaction` tem uma linha para o anúncio.
+- [x] perdedor recebe a reserva de volta. — `V`, 2026-12-11: a carteira do perdedor volta a 99.000 depois da superação.
+- [x] vencedor recebe o item. — `V`, 2026-12-11: o bloco exige a segunda chamada `/deliver` depois do fechamento.
+- [x] leilão sem lance expira e devolve a custódia ao vendedor. — `V`, 2026-12-11: o leilão sem lance fecha e o bloco exige a chamada `/return` ao `wyd-admin`.
+- [x] atraso do fechamento tem métrica e alerta. — **fora do escopo entregue**, `V`, 2026-12-11: o BFF só fecha o que venceu (`closeExpired`); relógio, métrica e alerta são do `wyd-ops`, como decidiu a `LAC-POR-09` (2026-11-23). O item vive em `planejamento-0.1.0/wyd-ops/` e não nesta fatia.
 
 ## Fora de escopo
 

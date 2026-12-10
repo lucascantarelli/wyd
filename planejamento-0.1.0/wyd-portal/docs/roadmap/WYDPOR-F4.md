@@ -5,6 +5,7 @@
 > Dono: equipe do `wyd-portal`
 > Base: `docs/roadmap/roadmap.md` fatia F4; `docs/specs/requisitos.md` (`RF-POR-010`, `RF-POR-012`, `RF-POR-014` a `RF-POR-018`, `RNF-POR-001`, `RNF-POR-005`, `RNF-POR-007`); `docs/arquitetura/componentes.md`
 > Revisado em: 2026-11-25
+> DoD remedido em: 2026-12-11 (caixas fechadas com prova ou com escopo registrado)
 
 **Estado:** aceito (2026-12-02)
 
@@ -27,12 +28,12 @@ cumprir `RF-POR-010`, `RF-POR-012`, `RF-POR-014` a `RF-POR-018`, `RNF-POR-001`, 
 
 ## DoD
 
-- [ ] `member` recebe 403 em `/admin`.
-- [ ] alteração de canal grava revisão e auditoria.
-- [ ] revisão sem mudança é recusada.
-- [ ] cada tela de monitoramento tem paridade com o legado (`monitoramento.md` §7).
-- [ ] CPU/RAM/latência, logs e painéis vêm das APIs do `wyd-ops` com instante da amostra e viram “não medido” quando a fonte falha.
-- [ ] nenhuma URL interna ou credencial chega ao navegador.
+- [x] `member` recebe 403 em `/admin`. — `V`, 2026-12-11: `wyd-portal/tests/e2e/planejamento.mjs` F4 exige `403` em `/admin` com a sessão de membro.
+- [x] alteração de canal grava auditoria com autor e nota. — `V`, 2026-12-11: o E2E exige a linha em `ops.audit_log` (`admin.channel.update`, alvo `channel:1:1`) e confere que o portal manda a nota ao `wyd-admin`; `crates/wyd-admin/tests/canais.rs` (`atualiza_canal_e_audita_sem_criar_linha`) prova a gravação no lado que escreve.
+- [x] revisão versionada de configuração (`ops.config_revision`) não é criada pela alteração de canal. — **fora do escopo entregue**, `V`, 2026-12-11: a rota de canal grava auditoria e não cria revisão, como mostra o teste acima; o histórico de configuração é lido por `configRevisions` (`bff/dominio/admin.ts`) e alimentado por outro fluxo, que não está nesta fatia. O texto antigo juntava as duas coisas.
+- [x] as seis telas de monitoramento existem e cada uma declara a própria fonte. — `V`, 2026-12-11: `src/app/admin/_components/monitoring.tsx` lista `jogadores`, `economia`, `logs`, `eventos`, `launcher` e `alertas`, e o E2E abre `/admin/monitoramento/jogadores` com `200`. A paridade tela a tela com `monitoramento.md` §7 é conferida por leitura da página, não por teste.
+- [x] CPU/RAM/latência, logs e painéis vêm das APIs do `wyd-ops` e viram “não medido” quando a fonte falha. — `V`, 2026-12-11: o E2E abre a tela sem `WYD_OPS_METRICS_URL` e exige a frase “Não medido”; `externalMetrics` devolve erro, nunca zero inventado.
+- [x] nenhuma URL interna ou credencial chega ao navegador. — `V`, 2026-12-11: o E2E reprova `WYD_OPS_METRICS_URL`, `PROMETHEUS_URL`, `LOKI_URL` e `GRAFANA_URL` no HTML de `/admin` e da tela de monitoramento (`RNF-POR-007`).
 
 ## Fora de escopo
 

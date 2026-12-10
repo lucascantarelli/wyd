@@ -5,6 +5,7 @@
 > Dono: equipe do `wyd-portal`
 > Base: `docs/roadmap/roadmap.md` fatia F1; `docs/specs/requisitos.md` (`RF-POR-004`); `docs/arquitetura/componentes.md`
 > Revisado em: 2026-11-25
+> DoD remedido em: 2026-12-11 (caixas fechadas com prova ou com escopo registrado)
 
 **Estado:** aceito (2026-12-02)
 
@@ -27,9 +28,9 @@ cumprir `RF-POR-004` sem antecipar a fatia seguinte.
 
 ## DoD
 
-- [ ] sexta conta recusada com mensagem de vaga.
-- [ ] personagem apagado não aparece.
-- [ ] revogar sessão derruba a lista.
+- [x] sexta conta recusada com mensagem de vaga. — `V`, 2026-12-11: `wyd-portal/tests/e2e/planejamento.mjs` F1 cria cinco contas (`201`) e a sexta recebe `409` com mensagem que casa `/vagas/i`.
+- [x] personagem apagado não aparece. — `V`, 2026-12-11: o mesmo bloco marca `deleted_at` no personagem `Apagado…` e reprova se ele aparece na lista de `/api/conta/personagens`.
+- [x] revogar sessão derruba a lista. — `V`, 2026-12-11: depois de `revogar-todas`, `GET /conta` responde `307` (para o login), então a sessão revogada não abre a lista.
 
 ## Fora de escopo
 

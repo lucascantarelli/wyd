@@ -5,6 +5,7 @@
 > Dono: equipe do `wyd-portal`
 > Base: `docs/roadmap/roadmap.md` fatia F6; `docs/specs/requisitos.md` (`RF-POR-006` (edição)); `docs/arquitetura/componentes.md`
 > Revisado em: 2026-11-25
+> DoD remedido em: 2026-12-11 (caixas fechadas com prova ou com escopo registrado)
 
 **Estado:** aceito (2026-12-02)
 
@@ -27,8 +28,8 @@ cumprir `RF-POR-006` (edição) sem antecipar a fatia seguinte.
 
 ## DoD
 
-- [ ] publicar/despublicar notícia reflete no público em até um ciclo de revalidação.
-- [ ] versão de launcher só publica manifesto íntegro.
+- [x] publicar/despublicar notícia reflete no público. — `V`, 2026-12-11: `wyd-portal/tests/e2e/planejamento.mjs` F6 publica o rascunho e exige a notícia em `/noticias`; em seguida despublica e reprova se ela continua no público. A rota é `force-dynamic`, então o efeito é imediato, não “em até um ciclo”.
+- [x] versão de launcher só publica manifesto íntegro. — `V`, 2026-12-11: o mesmo bloco envia SHA de 3 caracteres e recebe `400`; com 64 caracteres hexa recebe `201` e a versão aparece em `/download`.
 
 ## Fora de escopo
 

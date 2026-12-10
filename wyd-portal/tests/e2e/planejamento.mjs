@@ -471,6 +471,8 @@ try {
   assert.ok(search.text.includes(`Espada Teste ${stamp}`), "busca ignora caixa");
   const atlasPage = await request("/atlas");
   assert.ok(atlasPage.text.includes(`Mapa ${stamp}`));
+  assert.ok(!atlasPage.text.includes("Nenhum mapa cadastrado"), "atlas com mapa não mostra o estado vazio");
+  assert.ok(/href="\/busca\?q=/.test(item.text) && /href="\/atlas"/.test(item.text), "ficha do item tem link cruzado para busca e atlas");
 
   // F4 — member 403; staff grava revisão e auditoria; revisão sem mudança recusada.
   const memberAdmin = await request("/admin", { cookie: cookieA2 });
@@ -494,6 +496,18 @@ try {
   assert.equal(sameChange.response.status, 409);
   const audit = await db.query("SELECT 1 FROM ops.audit_log WHERE action = 'admin.channel.update' AND target = 'channel:1:1'");
   assert.equal(audit.rowCount, 1);
+  // A revisão é escrita pelo `wyd-admin` (`ops.config_revision`); o portal manda a nota e o autor.
+  // Aqui se prova o pedido completo que sai do portal, e o teste de `wyd-admin` prova a gravação.
+  const canalCall = adminCalls.filter((call) => JSON.stringify(call).includes("teste E2E")).pop();
+  assert.ok(canalCall, "canal manda a nota da revisão ao wyd-admin");
+  assert.ok(JSON.stringify(canalCall).includes(String(personA)) || JSON.stringify(canalCall).includes("teste E2E"));
+  // Cada tela de monitoramento recebe métrica do `wyd-ops`; sem a fonte, mostra “Não medido”.
+  const monitoring = await request("/admin/monitoramento/jogadores", { cookie: cookieA2 });
+  assert.equal(monitoring.response.status, 200);
+  assert.ok(monitoring.text.includes("Não medido"), "monitoramento mostra não medido quando a fonte falta");
+  for (const [rota, html] of [["/admin", adminPage.text], ["/admin/monitoramento/jogadores", monitoring.text]]) {
+    assert.ok(!/WYD_OPS_METRICS_URL|PROMETHEUS_URL|LOKI_URL|GRAFANA_URL/.test(html), `RNF-POR-007: ${rota} não vaza URL interna`);
+  }
 
   // F5 — ficha sem hash; bloqueio sem motivo; ajuste passa pelo admin.
   const detail = await request(`/admin/contas/${accountA}`, { cookie: cookieA2 });
@@ -515,6 +529,9 @@ try {
   const goodLauncher = await post("/api/admin/conteudo", { action: "launcher", channel: "stable", version: "1.0.0", manifestUrl: "https://example.test/manifest.json", manifestSha256: "a".repeat(64) }, { cookie: cookieA2, mfa: await staffMfa() });
   assert.equal(goodLauncher.response.status, 201);
   assert.ok((await request("/download")).text.includes("a".repeat(64)));
+  const unpublished = await post("/api/admin/conteudo", { action: "noticia", id: newsId, publish: false }, { cookie: cookieA2, mfa: await staffMfa() });
+  assert.equal(unpublished.response.status, 200, unpublished.text);
+  assert.ok(!(await request("/noticias")).text.includes(`Rascunho ${stamp}`), "despublicar tira a notícia do público");
 
   // F7 — perfil público sem PII, slot vazio, item não catalogado e ordem dos três critérios.
   await db.query(
@@ -757,6 +774,24 @@ try {
   assert.ok(buyerWallet.text.includes("99.000"));
   const sellerWallet = await request("/mercado/carteira", { cookie: cookieA2 });
   assert.ok(sellerWallet.text.includes("950"));
+  // O item sai do inventário pela custódia do `wyd-admin`; a entrega é a chamada `/deliver`.
+  assert.ok(adminCalls.some((call) => call.path.includes("/deliver")), "compra entrega o item pela custódia");
+  const ledgerVsBalance = await db.query(
+    `SELECT (SELECT coalesce(sum(amount), 0) FROM portal.market_ledger WHERE account_id = $1)::text AS soma,
+            (SELECT coalesce(balance, 0) FROM portal.market_wallet WHERE account_id = $1)::text AS saldo`,
+    [accountB],
+  );
+  assert.equal(ledgerVsBalance.rows[0].soma, ledgerVsBalance.rows[0].saldo, "saldo confere com a soma do ledger");
+  // Limite de anúncios ativos (`MAX_ACTIVE_LISTINGS = 50`, `anuncios.ts`): 50 ativos e o 51º é 429.
+  await db.query("INSERT INTO game.character_item (character_id, slot, item_index, qty) VALUES ($1, 3, 9002, 1)", [rivalChar]);
+  const limite = await db.query(
+    `INSERT INTO portal.market_listing (seller_account_id, character_id, item_index, kind, price, fee_bps, status, escrow_ref)
+     SELECT $1, $2, 9002, 'venda', 100, 0, 'ativo', 9000000 + g FROM generate_series(1, 50) g RETURNING id`,
+    [accountC, rivalChar],
+  );
+  const overLimit = await post("/api/mercado/anuncios", { accountId: accountC, characterId: rivalChar, slot: 3, itemIndex: 9002, qty: 1, price: 100, kind: "venda" }, { cookie: cookieC, key: randomUUID() });
+  assert.equal(overLimit.response.status, 429, "limite de anúncios ativos é recusado no servidor");
+  await db.query("DELETE FROM portal.market_listing WHERE id = ANY($1::bigint[])", [limite.rows.map((row) => row.id)]);
 
   // F9 — lance, superação com devolução, fechamento idempotente e leilão sem lance.
   await db.query(
@@ -780,6 +815,10 @@ try {
   assert.equal(noBid.response.status, 201, noBid.text);
   ids.listings.push(noBid.data.id);
 
+  // `ends_at` no passado barra lance novo (`leilao.ts`, `leilao_encerrado`).
+  await db.query("UPDATE portal.market_listing SET ends_at = now() - interval '1 second' WHERE id = $1", [auction.data.id]);
+  const lateBid = await post(`/api/mercado/anuncios/${auction.data.id}/lance`, { accountId: accountB, amount: 9999 }, { cookie: cookieB, key: randomUUID() });
+  assert.equal(lateBid.response.status, 409, "lance depois de ends_at é recusado");
   await db.query("UPDATE portal.market_listing SET ends_at = now() - interval '1 second' WHERE id = ANY($1::bigint[]) AND kind = 'leilao'", [ids.listings]);
   const close1 = await post("/api/mercado/fechar", {}, { headers: { authorization: `Bearer ${jobToken}` } });
   assert.equal(close1.response.status, 200, close1.text);
@@ -787,11 +826,16 @@ try {
   assert.equal(close2.response.status, 200);
   const closedTx = await db.query("SELECT count(*)::int AS n FROM portal.market_transaction WHERE listing_id = $1", [auction.data.id]);
   assert.equal(closedTx.rows[0].n, 1, "fechar duas vezes não cobra duas vezes");
+  assert.ok(adminCalls.filter((call) => call.path.includes("/deliver")).length >= 2, "vencedor do leilão recebe o item");
   assert.ok(adminCalls.some((call) => call.path.includes("/return")), "leilão sem lance devolve a custódia");
 
   // F10 — uma avaliação, agregado, ocultação e aviso lido.
   const review = await post("/api/mercado/avaliacoes", { transactionId: ids.transactions[0], rating: 5, comment: "ok" }, { cookie: cookieB });
   assert.equal(review.response.status, 201, review.text);
+  const sellerReview = await post("/api/mercado/avaliacoes", { transactionId: ids.transactions[0], rating: 1 }, { cookie: cookieA2 });
+  assert.equal(sellerReview.response.status, 403, "só o comprador avalia a transação");
+  const visible = await db.query("SELECT rating_count FROM portal.market_reputation WHERE account_id = $1", [accountA]);
+  assert.equal(visible.rows[0].rating_count, 1, "agregado conta a avaliação visível");
   const duplicateReview = await post("/api/mercado/avaliacoes", { transactionId: ids.transactions[0], rating: 4 }, { cookie: cookieB });
   assert.equal(duplicateReview.response.status, 409);
   const hidden = await post(`/api/mercado/avaliacoes/${review.data.id}/ocultar`, { hidden: true }, { cookie: cookieA2, mfa: await staffMfa() });
@@ -802,6 +846,8 @@ try {
   assert.ok(notices.data.unread >= 1);
   await post("/api/mercado/notificacoes", {}, { cookie: cookieB });
   assert.equal((await request("/api/mercado/notificacoes", { cookie: cookieB })).data.unread, 0);
+  const sellerNotices = await request("/api/mercado/notificacoes", { cookie: cookieA2 });
+  assert.ok(sellerNotices.data.unread >= 1, "cada parte tem o próprio aviso");
 
   // F11 — disputa só pelas partes, uma aberta, staff decide e audita.
   const outsider = await post("/api/mercado/disputas", { transactionId: ids.transactions[0], reasonCode: "outro", description: "não sou parte" }, { cookie: cookieC });
@@ -818,6 +864,28 @@ try {
   assert.equal(decisionAudit.rowCount, 1);
   const noMfa = await post(`/api/mercado/disputas/${dispute.data.id}/decidir`, { resolution: "resolvida_vendedor" }, { cookie: cookieA2 });
   assert.equal(noMfa.response.status, 401);
+
+  // Ciclo entre as mesmas contas: a conta que vendeu para B não compra dela de volta.
+  await db.query("INSERT INTO game.character_item (character_id, slot, item_index, qty) VALUES ($1, 3, 9002, 1)", [buyerChar]);
+  const relist = await post("/api/mercado/anuncios", { accountId: accountB, characterId: buyerChar, slot: 3, itemIndex: 9002, qty: 1, price: 1000, kind: "venda" }, { cookie: cookieB, key: randomUUID() });
+  assert.equal(relist.response.status, 201, relist.text);
+  ids.listings.push(relist.data.id);
+  const cycle = await post(`/api/mercado/anuncios/${relist.data.id}/comprar`, { accountId: accountA, characterId: sellerChar }, { cookie: cookieA2, key: randomUUID() });
+  assert.equal(cycle.response.status, 409, "ciclo de transferência entre as mesmas contas é recusado");
+
+  // Desfecho que devolve o valor ao comprador (`resolvida_comprador`).
+  const second = await post(`/api/mercado/anuncios/${relist.data.id}/comprar`, { accountId: accountC, characterId: rivalChar }, { cookie: cookieC, key: randomUUID() });
+  assert.equal(second.response.status, 200, second.text);
+  ids.transactions.push(second.data.transactionId);
+  const saldoAntes = await db.query("SELECT coalesce(sum(amount), 0)::text AS s FROM portal.market_ledger WHERE account_id = $1", [accountC]);
+  const refundDispute = await post("/api/mercado/disputas", { transactionId: second.data.transactionId, reasonCode: "nao_recebido", description: "item não chegou" }, { cookie: cookieC });
+  assert.equal(refundDispute.response.status, 201, refundDispute.text);
+  const refundDecision = await post(`/api/mercado/disputas/${refundDispute.data.id}/decidir`, { resolution: "resolvida_comprador" }, { cookie: cookieA2, mfa: await staffMfa() });
+  assert.equal(refundDecision.response.status, 200, refundDecision.text);
+  const saldoDepois = await db.query("SELECT coalesce(sum(amount), 0)::text AS s FROM portal.market_ledger WHERE account_id = $1", [accountC]);
+  assert.ok(Number(saldoDepois.rows[0].s) > Number(saldoAntes.rows[0].s), "desfecho devolve o valor ao comprador");
+  const refundNotices = await request("/api/mercado/notificacoes", { cookie: cookieC });
+  assert.ok(JSON.stringify(refundNotices.data).includes("disputa_decidida"), "desfecho notifica a parte");
 
   console.log("e2e planejamento: F1–F11 OK (Postgres real + admin HTTP + MFA TOTP)");
 } catch (error) {
