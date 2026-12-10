@@ -168,8 +168,23 @@ e2e-fronteira:
 # deixava a stack servindo o código novo sobre o schema velho — foi assim que `/personagem/[id]`
 # voltou a dar `42501` em 2026-12-10. O alvo `db-init` constrói a imagem (a série é embutida nela)
 # e roda `run --rm`, que sempre aplica; com a série em dia sai `0 aplicada(s)` e nada muda.
+#
+# Espera máxima do `stack-up`, em segundos. O `--wait` do Compose só devolve quando todo
+# serviço com healthcheck está `healthy` (e o serviço sem healthcheck está rodando); sem ele a
+# stack subia pela metade e o erro só aparecia na primeira visita. Estourou o prazo, a receita
+# mostra o estado de cada serviço que não ficou `healthy` e sai 1.
+ESPERA_STACK ?= 180
+
 stack-up: checa-sessao contas-dev db-init
-	docker compose --profile stack up -d --build
+	@docker compose --profile stack up -d --build --wait --wait-timeout $(ESPERA_STACK) \
+	  || { \
+	    echo "stack-up: algum servico nao ficou healthy em $(ESPERA_STACK)s. Estado agora:"; \
+	    docker compose --profile stack ps --status running \
+	      --format 'table {{.Name}}\t{{.Status}}'; \
+	    echo "Log do servico que falhou: docker compose logs --tail 50 <nome>"; \
+	    echo "Para esperar mais: make stack-up ESPERA_STACK=300"; \
+	    exit 1; \
+	  }
 
 stack-down:
 	docker compose --profile stack down
