@@ -13,6 +13,7 @@
 //! [`RepositorioModeracao`] continua sendo só a referência em memória: ele não
 //! substitui a transação e não finge durabilidade.
 
+use crate::contrato::erro::ErroContrato;
 use serde_json::{json, Value};
 use std::collections::HashMap;
 
@@ -130,7 +131,15 @@ impl CorpoModeracao {
             .unwrap_or(false)
     }
 }
+impl ErroContrato for ErroModeracao {
+    fn status(&self) -> u16 {
+        ErroModeracao::status(*self)
+    }
 
+    fn codigo(&self) -> &'static str {
+        ErroModeracao::codigo(*self)
+    }
+}
 /// Estado de moderação de uma conta.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct ContaModeracao {

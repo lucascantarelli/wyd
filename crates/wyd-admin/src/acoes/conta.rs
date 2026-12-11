@@ -10,6 +10,7 @@
 //! reimplementa hash. O schema exige o prefixo `$argon2id$` (`0005`), e a validação repete a
 //! regra para responder `422` antes de tocar o banco.
 
+use crate::contrato::erro::ErroContrato;
 use serde_json::{json, Value};
 
 /// Teto de contas por pessoa (`RF-POR-004`, `ux_account_slot`).
@@ -258,5 +259,15 @@ mod testes {
         assert_eq!(valor["status"], "active");
         assert!(valor.get("password_hash").is_none());
         assert!(valor.get("pin_hash").is_none());
+    }
+}
+
+impl ErroContrato for ErroConta {
+    fn status(&self) -> u16 {
+        ErroConta::status(*self)
+    }
+
+    fn codigo(&self) -> &'static str {
+        ErroConta::codigo(*self)
     }
 }

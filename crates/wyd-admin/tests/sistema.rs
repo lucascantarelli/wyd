@@ -32,6 +32,9 @@ mod integracao_pg;
 #[path = "sistema/kick_broadcast.rs"]
 mod kick_broadcast;
 
+#[path = "sistema/conteudo.rs"]
+mod conteudo;
+
 // Skeleton: o assunto existe e ainda não tem cenário (`LAC-ADM-01`).
 #[path = "sistema/papel.rs"]
 mod papel;

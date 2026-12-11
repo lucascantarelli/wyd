@@ -10,6 +10,7 @@
 //! `(item_index, npc_id)` é catálogo por mercador. Alvo ausente é `404`;
 //! `expected_*` divergente é `409` e não escreve.
 
+use crate::contrato::erro::ErroContrato;
 use serde_json::{json, Value};
 
 /// Menor alíquota aceita por `ck_city_imposto` (`0011`).
@@ -72,7 +73,15 @@ impl ErroEconomia {
         }
     }
 }
+impl ErroContrato for ErroEconomia {
+    fn status(&self) -> u16 {
+        ErroEconomia::status(*self)
+    }
 
+    fn codigo(&self) -> &'static str {
+        ErroEconomia::codigo(*self)
+    }
+}
 /// Corpo de `PUT /cities/{code}/tax`.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub struct CorpoImposto {

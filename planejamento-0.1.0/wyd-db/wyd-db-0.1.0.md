@@ -249,7 +249,8 @@ planejamento-0.1.0/wyd-db/
 │   │   ├── plano-de-qualidade-e-gates.md        ▲
 │   │   ├── metricas.md                          ▲
 │   │   ├── riscos.md                            ▲
-│   │   └── registro-de-execucao.md              ▲
+│   │   ├── registro-de-execucao.md              ▲
+│   │   └── proposta-reorganizacao-em-camadas.md ▲
 │   ├── roadmap/
 │   │   ├── index.md                             ▲
 │   │   ├── fases.md                             ▲
@@ -332,7 +333,7 @@ planejamento-0.1.0/wyd-db/
 ```
 
 **Totais do teto planejado** (a quebra medida corrente é a da nota “Medido agora”, abaixo): 1 plano diretor · 3 páginas de raiz em `docs/` · 17 em `arquitetura/` · 20 em
-`specs/` · 21 autorais + 109 de tabela em `dicionario-dados/` (escritas à mão, `M26`) · 10 em `planos/` · 42 em `roadmap/` ·
+`specs/` · 21 autorais + 109 de tabela em `dicionario-dados/` (escritas à mão, `M26`) · 11 em `planos/` · 42 em `roadmap/` ·
 11 em `guia-desenvolvedor/` · 8 em `guia-administrador/` · 7 em `guia-teste/` · **5** em
 `guia-documentacao/` (eram 8 até 2026-11-24, quando `Q-BLK-01` retirou três páginas que repetiam
 `convencoes.md`) · 36 em `migrations/` (2 páginas de seção + 34 de migration) · 59 em `src/` · 13 em `tests/` (12 do teto + `alvos/runner-pg.md`) · 9 em `prompts/` (planejadas e **não
@@ -350,12 +351,12 @@ por tabela, escritas à mão desde `M26`) e **40 em `migrations/`** (2 páginas 
 desta árvore — escrever uma página **não muda nenhum deles**; muda o estado no cabeçalho e a
 medição de `planos/metricas.md`. **Medido em 2026-11-24 (histórico):** 143 páginas com corpo em `docs/`, 139 com `**Estado:**` e 4
 portas de navegação sem estado editorial — registro daquele lote.
-**Medido agora (gate de contagens, `V`, 2026-12-05):** **263 páginas em `docs/`**, todas com `**Estado:**`, por pasta:
+**Medido agora (gate de contagens, `V`, 2026-12-11):** **266 páginas em `docs/`**, todas com `**Estado:**`, por pasta:
 
 - **7 na raiz**;
-- **21 em `arquitetura/`**;
+- **23 em `arquitetura/`**;
 - **132 em `dicionario-dados/`**;
-- **10 em `planos/`**;
+- **11 em `planos/`**;
 - **11 em `guia-desenvolvedor/`**;
 - **8 em `guia-administrador/`**;
 - **7 em `guia-teste/`**;

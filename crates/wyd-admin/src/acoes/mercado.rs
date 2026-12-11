@@ -6,6 +6,7 @@
 //! `ops.audit_log` — vive em [`crate::banco`], porque cada operação move a
 //! instância e grava a trilha na mesma transação.
 
+use crate::contrato::erro::ErroContrato;
 use serde_json::{json, Value};
 
 /// Primeiro slot da mochila; 0–15 é equipamento.
@@ -94,6 +95,16 @@ impl ErroMercado {
             ErroMercado::IdempotenciaEmExecucao => "ADM_IDEMPOTENCY_IN_PROGRESS",
             ErroMercado::ErroInterno => "ADM_INTERNAL",
         }
+    }
+}
+
+impl ErroContrato for ErroMercado {
+    fn status(&self) -> u16 {
+        ErroMercado::status(*self)
+    }
+
+    fn codigo(&self) -> &'static str {
+        ErroMercado::codigo(*self)
     }
 }
 

@@ -16,6 +16,12 @@
 //! jogo. O cliente do `wyd-server` fala HTTP síncrono com ack e prazo de 1,5 s
 //! (`server`); as URLs vêm de `WYD_SERVER_CONTROL_URLS` e o segredo de
 //! `WYD_SERVER_CONTROL_TOKEN`.
+//!
+//! Desde a fatia `G1` (`proposta-gateway-central.md`) o processo também é o **gateway de leitura**
+//! do portal: `GET /stats`, `/news`, `/guides`, `/ranking`, `/launcher`, `/items/{item_index}`,
+//! `/maps`, `/search` e `/characters/{id}/armory` servem o conteúdo público, e o BFF não abre mais
+//! pool para esses objetos. Criar e ler seguem papéis distintos: `0039` só concede `SELECT` ao
+//! `wyd_admin`, que continua sem escrita em `portal`.
 
 #![deny(missing_docs)]
 #![forbid(unsafe_code)]
@@ -27,4 +33,5 @@ pub mod contrato;
 pub mod http;
 pub mod idempotencia;
 pub mod observabilidade;
+mod parametros;
 pub mod server;

@@ -4,11 +4,11 @@
 > Público: Arquitetura, desenvolvimento e revisores
 > Dono: arquitetura (com o dono do sistema afetado)
 > Base: `AGENTS.md` §3, §5 (invariante 3); `wyd-docs/docs/sistemas/wyd-db/arquitetura/adr/index.md`; `planejamento-0.1.0/wyd-ops/auditoria-de-organizacao.md`; `planejamento-0.1.0/wyd-0.1.0.md` §8
-> Revisado em: 2026-12-06
+> Revisado em: 2026-12-11
 
 **Estado:** aceito (2026-12-06; ADRs de DevOps acrescentados em 2026-11-26; propostas de 2026-12-05 decididas em 2026-12-06 — §2.1).
 **Ratificação (2026-12-06, GOV-02):** as linhas `aceito (2026-12-06)` deste índice acompanham o estado das páginas; em 2026-12-07 os ADRs de 2026-12-06 sem implementação concluída voltaram a `proposto` (issue aberta vinculada); seguem `aceito` os cinco com issue fechada — `ADR-DB-0003`, `ADR-LCH-0002`, `ADR-LCH-0003`, `ADR-OPS-0015` e `ADR-OPS-0020`; desses, só o `ADR-OPS-0015` **não está vigente**: foi superado no mesmo dia pelo `ADR-OPS-0019`, com a issue #413 fechada como `not planned`. A proposta `ADR-OPS-0021` continua em §2.2; o `ADR-OPS-0022` foi aceito pelo dono em 2026-12-07, com mTLS obrigatório sem flag.
-**31 ADRs aceitos**, **16 propostos** e **1 rejeitado** hoje (dos aceitos, **1 está superado**); o restante das decisões vive em `lacunas.md`/`docs/` do sistema
+**33 ADRs aceitos**, **16 propostos** e **1 rejeitado** hoje (dos aceitos, **1 está superado**); o restante das decisões vive em `lacunas.md`/`docs/` do sistema
 dono e em `decisoes-registradas.md`.
 
 ## 1. Regra de ouro (AGENTS.md §5, item 3)
@@ -84,6 +84,8 @@ ou `rejeitado` (`AGENTS.md` §5, item 3). Em 2026-12-07, as decisões sem implem
 | `ADR-OPS-0019` | Remoção de gRPC: codec binário custom em todo o link interno | `wyd-ops` | proposto (2026-12-07) | `wyd-docs/docs/sistemas/wyd-ops/arquitetura/adr/adr-ops-0019-remocao-de-grpc-codec-binario-custom.md` | [#415](https://github.com/lucascantarelli/wyd/issues/415) |
 | `ADR-OPS-0020` | Ratificação da árvore atual de deploy e infraestrutura | `wyd-ops` | aceito (2026-12-06) | `wyd-docs/docs/sistemas/wyd-ops/arquitetura/adr/adr-ops-0020-ratificacao-da-arvore-de-deploy-e-infraestrutura.md` | [#417](https://github.com/lucascantarelli/wyd/issues/417) |
 | `ADR-OPS-0022` | mTLS no transporte do controle `admin → server`, obrigatório sem flag | `wyd-ops`/`wyd-admin`/`wyd-server` | aceito (2026-12-07) | `wyd-docs/docs/sistemas/wyd-ops/arquitetura/adr/adr-ops-0022-mtls-no-transporte-do-controle.md` | [#443](https://github.com/lucascantarelli/wyd/issues/443) |
+| `ADR-ADM-0003` | SQL administrativo mora no `wyd-db` | `wyd-admin`/`wyd-db` | aceito (2026-12-11) | `wyd-docs/docs/sistemas/wyd-admin/arquitetura/adr/adr-adm-0003-sql-administrativo-no-wyd-db.md` | — (issue a abrir) |
+| `ADR-DB-0006` | Camadas e nomes em português no crate (`D6` = B) | `wyd-db` | aceito (2026-12-11) | `wyd-docs/docs/sistemas/wyd-db/arquitetura/adr/adr-db-0006-camadas-e-nomes-em-portugues.md` | — (issue a abrir) |
 
 ## 2.2 Propostas em aberto (sem aprovação)
 
@@ -95,6 +97,7 @@ concreto, mas **não autoriza execução** antes do "sim" do dono (`AGENTS.md` �
 | ID | Título | Sistema | Status | Arquivo | Issue |
 |---|---|---|---|---|---|
 | `ADR-OPS-0021` | Build do site em dois ambientes: o `wyd-docs` monta, o `wyd-ops` opera | `wyd-ops`/`wyd-docs` | proposto (2026-12-06) | `wyd-docs/docs/sistemas/wyd-ops/arquitetura/adr/adr-ops-0021-build-do-site-em-dois-ambientes.md` | — (nasce após a aprovação) |
+
 
 ## 3. Como propor um ADR
 

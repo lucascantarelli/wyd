@@ -69,8 +69,8 @@ Medido em 2026-12-04, neste diretório:
 
 | Medida | Valor | Fonte |
 |---|---:|---|
-| Páginas de planejamento escritas | 25 | `find planejamento-0.1.0/wyd-portal -name '*.md'` (2026-12-11) |
-| Páginas em `docs/` (planejamento + publicadas) | 30 | 21 em `planejamento-0.1.0/wyd-portal/docs` + 9 em `wyd-docs/docs/sistemas/wyd-portal` (2026-12-11) |
+| Páginas de planejamento escritas | 26 | `find planejamento-0.1.0/wyd-portal -name '*.md'` (2026-12-11) |
+| Páginas em `docs/` (planejamento + publicadas) | 31 | 22 em `planejamento-0.1.0/wyd-portal/docs` + 9 em `wyd-docs/docs/sistemas/wyd-portal` (2026-12-11) |
 | Páginas publicadas do sistema | 9 | `find wyd-docs/docs/sistemas/wyd-portal -name '*.md'` (2026-12-11) |
 | Requisitos funcionais | 33 | `docs/specs/requisitos.md` (18 de 2026-11-20 + 15 de armaria e mercado) |
 | Requisitos não funcionais | 10 | `docs/specs/requisitos.md` §5 (7 de 2026-11-20 + 3 de armaria e mercado) |
@@ -98,6 +98,7 @@ planejamento-0.1.0/wyd-portal/
     │   ├── consumo-do-banco.md  # o que cada tela lê e escreve
     │   ├── monitoramento.md     # fontes, paridade com o legado e degradação
     │   └── componentes.md      # unidades de código do BFF (proposto, 2026-11-25)
+    ├── proposta-gateway-central.md # gateway único: opções e fatias (proposto, 2026-12-11)
     ├── specs/
     │   ├── requisitos.md        # RF-POR e RNF-POR com critério de aceitação
     │   └── analise-do-prompt.md # o prompt lido contra o que está decidido
@@ -131,6 +132,7 @@ aqui são planejamento, não implementação.
 | ~~Executor da transferência de item~~ — **fechada em 2026-11-22** | arquitetura + `wyd-admin` | contrato nas quatro rotas do C4 (`contrato-c4.md` §4.9–§4.13) e fatia `ADM-10`; lote `0034` aprovado (`LAC-ADM-07` fechada); F8 espera aplicar a série |
 | ~~Origem de dano, alcance e durabilidade~~ — **fechada em 2026-11-22** | `wyd-server` + `wyd-db` | `LAC-POR-08`: ficha publica só o provado; durabilidade não existe; captura de dano/alcance em `P-POR-08` |
 | ~~Dono do fechamento de leilão~~ — **fechada em 2026-11-23** | arquitetura + `wyd-ops` | `LAC-POR-09`: BFF fecha com `SKIP LOCKED` e `Idempotency-Key`; `wyd-ops` agenda e alerta; falha deixa o anúncio reentrante |
+| Gateway único e retirada do SQL do portal — **proposto em 2026-12-11** | dono + arquitetura | `docs/proposta-gateway-central.md`: opções A/B/C, recomendação B em fatias G1–G5; nada implementado |
 
 ## 7. Gate
 

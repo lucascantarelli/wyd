@@ -1,12 +1,16 @@
-//! HTTP do processo — sondas, autenticação de serviço, moderação, carteira,
-//! configuração de canal, imposto, preço, custódia do mercado e banco.
+//! HTTP do processo — sondas, autenticação de serviço, despecho por rota, moderação, carteira,
+//! configuração de canal, imposto, preço, custódia do mercado, leitura pública e banco.
 //!
 //! O caminho de produção ([`servir_com_banco`]) lê `WYD_DB_URL_ADMIN` pelo
 //! composition root e atende `/health`, `/ready`, `GET /actions/{key}`,
 //! `POST /accounts`, `POST /accounts/{id}/moderation`, `POST /accounts/{id}/wallet-adjustments`,
 //! `PUT /channels/{group_id}/{channel}`, `PUT /cities/{code}/tax`,
-//! `PUT /items/{item_index}/prices/{npc_id}`, `POST /characters/{id}/escrow` e
-//! `POST /escrows/{id}/{deliver|return|cancel}` usando [`crate::banco::Banco`].
+//! `PUT /items/{item_index}/prices/{npc_id}`, `POST /characters/{id}/escrow`,
+//! `POST /escrows/{id}/{deliver|return|cancel}` e as rotas públicas de leitura de
+//! [`conteudo`], usando [`crate::banco::Banco`].
+//!
+//! Este módulo guarda o transporte: leitura de requisição, autenticação, envelope de resposta e
+//! log. O catálogo de rotas fica em [`rotas`], e cada assunto trata a própria rota em um submódulo.
 //! Os avaliadores em memória continuam existindo para os testes de contrato.
 
 use crate::acoes::carteira::{CorpoAjuste, ErroCarteira};
@@ -15,6 +19,7 @@ use crate::auth::{ConfigAuth, ErroAuth, Papel};
 use crate::banco::{
     Banco, EstadoAcao, PedidoAjuste, PedidoModeracao, ResultadoAjuste, ResultadoModeracao,
 };
+use crate::contrato::erro::ErroContrato;
 use crate::idempotencia::{chave_valida, ContextoIdempotencia, Inicio, RegistroIdempotencia};
 use crate::observabilidade::Evento;
 use crate::server::{CanalControle, ClienteControle};
@@ -28,9 +33,13 @@ pub use wyd_net::probe::{sondar, status_ok};
 
 mod canal;
 mod conta;
+mod conteudo;
 mod controle;
 mod economia;
 mod mercado;
+mod rotas;
+
+use rotas::{caminho_carteira, caminho_moderacao, Rota};
 
 /// Resposta HTTP mínima: estado, corpo JSON e cabeçalhos extras.
 #[derive(Debug, PartialEq, Eq)]
@@ -254,159 +263,50 @@ pub async fn avaliar_com_banco_e_controle(
     let trace = obter_header(requisicao, "x-trace-id")
         .map(|trace| trace.trim().to_string())
         .unwrap_or_default();
-    let resposta = despachar_rota(requisicao, metodo, caminho, banco, config, canal, rota).await;
+    let resposta = despachar_rota(requisicao, caminho, banco, config, canal, rota.clone()).await;
     if let Some(rota) = rota {
-        Evento::da_resposta(&trace, rota.acao, rota.modelo, &resposta).emitir();
+        Evento::da_resposta(&trace, rota.acao(), rota.modelo(), &resposta).emitir();
     }
     resposta
 }
 
-/// Rota de ação reconhecida antes da autenticação.
-///
-/// A ação e a rota-modelo são fechadas para o log; o `tipo` decide o papel
-/// mínimo e o handler. Caminho fora da tabela cai em `None` e preserva o
-/// `401/403/404/405` anterior.
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
-struct Rota {
-    tipo: TipoRota,
-    acao: &'static str,
-    modelo: &'static str,
-}
-
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
-enum TipoRota {
-    Conta,
-    Moderacao,
-    Carteira,
-    Kick,
-    Broadcast,
-    Canal,
-    Imposto,
-    Preco,
-    Custodia,
-    Escrow,
-    Consulta,
-}
-
-impl Rota {
-    fn reconhecer(metodo: &str, caminho: &str) -> Option<Self> {
-        match metodo {
-            "POST" if conta::eh_conta(caminho) => Some(Self {
-                tipo: TipoRota::Conta,
-                acao: "admin.account.create",
-                modelo: "/accounts",
-            }),
-            "POST" if caminho_moderacao(caminho).is_some() => Some(Self {
-                tipo: TipoRota::Moderacao,
-                acao: "admin.account.moderate",
-                modelo: "/accounts/{id}/moderation",
-            }),
-            "POST" if caminho_carteira(caminho).is_some() => Some(Self {
-                tipo: TipoRota::Carteira,
-                acao: "admin.wallet.adjust",
-                modelo: "/accounts/{id}/wallet-adjustments",
-            }),
-            "POST" if controle::caminho_kick(caminho).is_some() => Some(Self {
-                tipo: TipoRota::Kick,
-                acao: "admin.session.kick",
-                modelo: "/sessions/{id}/kick",
-            }),
-            "POST" if controle::eh_broadcast(caminho) => Some(Self {
-                tipo: TipoRota::Broadcast,
-                acao: "admin.broadcast",
-                modelo: "/broadcasts",
-            }),
-            "PUT" if canal::caminho_canal(caminho).is_some() => Some(Self {
-                tipo: TipoRota::Canal,
-                acao: "admin.channel.update",
-                modelo: "/channels/{group_id}/{channel}",
-            }),
-            "PUT" if economia::caminho_imposto(caminho).is_some() => Some(Self {
-                tipo: TipoRota::Imposto,
-                acao: "admin.city.tax",
-                modelo: "/cities/{code}/tax",
-            }),
-            "PUT" if economia::caminho_preco(caminho).is_some() => Some(Self {
-                tipo: TipoRota::Preco,
-                acao: "admin.item.price",
-                modelo: "/items/{item_index}/prices/{npc_id}",
-            }),
-            "POST" if mercado::caminho_custodia(caminho).is_some() => Some(Self {
-                tipo: TipoRota::Custodia,
-                acao: "admin.escrow.hold",
-                modelo: "/characters/{id}/escrow",
-            }),
-            "POST" if mercado::caminho_escrow(caminho).is_some() => {
-                let (_, operacao) = mercado::caminho_escrow(caminho)?;
-                let (acao, modelo) = match operacao {
-                    mercado::RotaEscrow::Entregar => {
-                        ("admin.escrow.deliver", "/escrows/{id}/deliver")
-                    }
-                    mercado::RotaEscrow::Devolver => {
-                        ("admin.escrow.return", "/escrows/{id}/return")
-                    }
-                    mercado::RotaEscrow::Cancelar => {
-                        ("admin.escrow.cancel", "/escrows/{id}/cancel")
-                    }
-                };
-                Some(Self {
-                    tipo: TipoRota::Escrow,
-                    acao,
-                    modelo,
-                })
-            }
-            "GET" if caminho.starts_with("/actions/") => Some(Self {
-                tipo: TipoRota::Consulta,
-                acao: "admin.action.read",
-                modelo: "/actions/{key}",
-            }),
-            _ => None,
-        }
-    }
-
-    fn papel(self) -> Papel {
-        match self.tipo {
-            TipoRota::Moderacao | TipoRota::Kick | TipoRota::Broadcast => Papel::Moderator,
-            _ => Papel::Admin,
-        }
-    }
-}
-
 async fn despachar_rota(
     requisicao: &str,
-    metodo: &str,
     caminho: &str,
     banco: &Banco,
     config: &ConfigAuth,
     canal: &dyn CanalControle,
     rota: Option<Rota>,
 ) -> Resposta {
-    let minimo = rota.map(Rota::papel).unwrap_or(Papel::Admin);
+    let minimo = rota.as_ref().map(Rota::papel).unwrap_or(Papel::Admin);
     let trace = match autenticar(config, requisicao, minimo) {
         Ok(trace) => trace,
         Err(resposta) => return resposta,
     };
     let Some(rota) = rota else {
-        return if metodo == "GET" {
+        return if requisicao.starts_with("GET ") {
             Resposta::nova(404, "{\"erro\":\"rota\"}")
         } else {
             Resposta::nova(405, "{\"erro\":\"metodo\"}")
         };
     };
-    match rota.tipo {
-        TipoRota::Conta => conta::tratar_conta(requisicao, &trace, banco).await,
-        TipoRota::Consulta => consultar_acao_banco(caminho, banco).await,
-        TipoRota::Kick => controle::tratar_kick(requisicao, caminho, &trace, banco, canal).await,
-        TipoRota::Broadcast => {
+    match rota {
+        Rota::Conta => conta::tratar_conta(requisicao, &trace, banco).await,
+        Rota::Consulta => consultar_acao_banco(caminho, banco).await,
+        Rota::Kick => controle::tratar_kick(requisicao, caminho, &trace, banco, canal).await,
+        Rota::Broadcast => {
             controle::tratar_broadcast(requisicao, caminho, &trace, banco, canal).await
         }
-        TipoRota::Canal => canal::tratar_canal(requisicao, caminho, &trace, banco).await,
-        TipoRota::Imposto => economia::tratar_imposto(requisicao, caminho, &trace, banco).await,
-        TipoRota::Preco => economia::tratar_preco(requisicao, caminho, &trace, banco).await,
-        TipoRota::Custodia => mercado::tratar_custodia(requisicao, caminho, &trace, banco).await,
-        TipoRota::Escrow => mercado::tratar_escrow(requisicao, caminho, &trace, banco).await,
-        TipoRota::Moderacao => tratar_moderacao_banco(requisicao, caminho, &trace, banco).await,
-        TipoRota::Carteira => tratar_carteira_banco(requisicao, caminho, &trace, banco).await,
+        Rota::Canal => canal::tratar_canal(requisicao, caminho, &trace, banco).await,
+        Rota::Imposto => economia::tratar_imposto(requisicao, caminho, &trace, banco).await,
+        Rota::Preco => economia::tratar_preco(requisicao, caminho, &trace, banco).await,
+        Rota::Custodia => mercado::tratar_custodia(requisicao, caminho, &trace, banco).await,
+        Rota::Entrega | Rota::Devolucao | Rota::Cancelamento => {
+            mercado::tratar_escrow(requisicao, caminho, &trace, banco).await
+        }
+        Rota::Moderacao => tratar_moderacao_banco(requisicao, caminho, &trace, banco).await,
+        Rota::Carteira => tratar_carteira_banco(requisicao, caminho, &trace, banco).await,
+        Rota::Conteudo(recurso) => conteudo::tratar(&recurso, caminho, &trace, banco).await,
     }
 }
 
@@ -502,24 +402,6 @@ fn autenticar(config: &ConfigAuth, requisicao: &str, minimo: Papel) -> Result<St
             None => Err(Resposta::nova(400, "{\"erro\":\"ADM_INVALID_HEADER\"}")),
         },
     }
-}
-
-fn caminho_moderacao(caminho: &str) -> Option<i64> {
-    let resto = caminho.strip_prefix("/accounts/")?;
-    let id = resto.strip_suffix("/moderation")?;
-    if id.is_empty() || id.contains('/') {
-        return None;
-    }
-    id.parse::<i64>().ok()
-}
-
-fn caminho_carteira(caminho: &str) -> Option<i64> {
-    let resto = caminho.strip_prefix("/accounts/")?;
-    let id = resto.strip_suffix("/wallet-adjustments")?;
-    if id.is_empty() || id.contains('/') {
-        return None;
-    }
-    id.parse::<i64>().ok()
 }
 
 /// Lê `X-Staff-Person-Id` e `Idempotency-Key`, no envelope do C4.
@@ -636,6 +518,11 @@ fn tratar_moderacao(
 }
 
 /// Erro no envelope do contrato C4 (`error.code` + `error.trace_id`).
+/// Escreve o envelope de erro de qualquer erro do contrato.
+pub(super) fn erro_contrato(erro: &impl ErroContrato, trace: &str) -> Resposta {
+    erro_json(erro.status(), erro.codigo(), trace)
+}
+
 pub(super) fn erro_json(status: u16, codigo: &str, trace: &str) -> Resposta {
     let corpo = serde_json::json!({
         "error": { "code": codigo, "trace_id": trace }
@@ -913,144 +800,6 @@ mod testes {
             "GET /acoes HTTP/1.1\r\nAuthorization: Bearer admin-token-next\r\nX-Trace-Id: t1";
         assert_eq!(avaliar(req1, true).status, 404);
         assert_eq!(avaliar(req2, true).status, 404);
-    }
-
-    #[test]
-    fn rota_reconhecida_leva_acao_modelo_e_papel() {
-        for (metodo, caminho, acao, modelo, papel) in casos_de_rota() {
-            let rota = Rota::reconhecer(metodo, caminho).expect(caminho);
-            assert_eq!(rota.acao, acao, "{caminho}");
-            assert_eq!(rota.modelo, modelo, "{caminho}");
-            assert_eq!(rota.papel(), papel, "{caminho}");
-        }
-    }
-
-    /// Contrato de roteamento na íntegra: conta/canal e depois comércio/escrow.
-    fn casos_de_rota() -> Vec<(
-        &'static str,
-        &'static str,
-        &'static str,
-        &'static str,
-        Papel,
-    )> {
-        let mut casos = rotas_de_conta_e_canal();
-        casos.extend(rotas_de_comercio_e_escrow());
-        casos
-    }
-
-    /// Moderação, carteira, kick, broadcast, canal e imposto.
-    fn rotas_de_conta_e_canal() -> Vec<(
-        &'static str,
-        &'static str,
-        &'static str,
-        &'static str,
-        Papel,
-    )> {
-        vec![
-            (
-                "POST",
-                "/accounts/7/moderation",
-                "admin.account.moderate",
-                "/accounts/{id}/moderation",
-                Papel::Moderator,
-            ),
-            (
-                "POST",
-                "/accounts/7/wallet-adjustments",
-                "admin.wallet.adjust",
-                "/accounts/{id}/wallet-adjustments",
-                Papel::Admin,
-            ),
-            (
-                "POST",
-                "/sessions/7/kick",
-                "admin.session.kick",
-                "/sessions/{id}/kick",
-                Papel::Moderator,
-            ),
-            (
-                "POST",
-                "/broadcasts",
-                "admin.broadcast",
-                "/broadcasts",
-                Papel::Moderator,
-            ),
-            (
-                "PUT",
-                "/channels/1/2",
-                "admin.channel.update",
-                "/channels/{group_id}/{channel}",
-                Papel::Admin,
-            ),
-            (
-                "PUT",
-                "/cities/armia/tax",
-                "admin.city.tax",
-                "/cities/{code}/tax",
-                Papel::Admin,
-            ),
-        ]
-    }
-
-    /// Preço de item, escrow (segurar, entregar, devolver, cancelar) e leitura de ação.
-    fn rotas_de_comercio_e_escrow() -> Vec<(
-        &'static str,
-        &'static str,
-        &'static str,
-        &'static str,
-        Papel,
-    )> {
-        vec![
-            (
-                "PUT",
-                "/items/100/prices/7",
-                "admin.item.price",
-                "/items/{item_index}/prices/{npc_id}",
-                Papel::Admin,
-            ),
-            (
-                "POST",
-                "/characters/7/escrow",
-                "admin.escrow.hold",
-                "/characters/{id}/escrow",
-                Papel::Admin,
-            ),
-            (
-                "POST",
-                "/escrows/7/deliver",
-                "admin.escrow.deliver",
-                "/escrows/{id}/deliver",
-                Papel::Admin,
-            ),
-            (
-                "POST",
-                "/escrows/7/return",
-                "admin.escrow.return",
-                "/escrows/{id}/return",
-                Papel::Admin,
-            ),
-            (
-                "POST",
-                "/escrows/7/cancel",
-                "admin.escrow.cancel",
-                "/escrows/{id}/cancel",
-                Papel::Admin,
-            ),
-            (
-                "GET",
-                "/actions/chave-00000001",
-                "admin.action.read",
-                "/actions/{key}",
-                Papel::Admin,
-            ),
-        ]
-    }
-
-    #[test]
-    fn rota_fora_da_tabela_nao_reconhece() {
-        assert!(Rota::reconhecer("GET", "/accounts/7/moderation").is_none());
-        assert!(Rota::reconhecer("POST", "/acoes").is_none());
-        assert!(Rota::reconhecer("POST", "/escrows/7/outra").is_none());
     }
 
     #[test]

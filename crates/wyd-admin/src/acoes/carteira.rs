@@ -9,6 +9,7 @@
 //! obrigatório. O saldo resultante precisa caber em `0..=2147483647`, o mesmo
 //! intervalo de `ck_account_wallet_coin` (`0005`).
 
+use crate::contrato::erro::ErroContrato;
 use serde_json::{json, Value};
 
 /// Tamanho máximo do `reason`, em caracteres.
@@ -243,5 +244,15 @@ mod testes {
         assert_eq!(valor["coin"], 2500);
         assert_eq!(valor["ledger_id"], 771);
         assert_eq!(valor["audit_id"], 9002);
+    }
+}
+
+impl ErroContrato for ErroCarteira {
+    fn status(&self) -> u16 {
+        ErroCarteira::status(*self)
+    }
+
+    fn codigo(&self) -> &'static str {
+        ErroCarteira::codigo(*self)
     }
 }

@@ -9,6 +9,7 @@
 //! responde `422` e não é atualizável pela API. A rota também não cria canal;
 //! topologia é dado de instalação, então um par ausente responde `404`.
 
+use crate::contrato::erro::ErroContrato;
 use serde_json::{json, Value};
 
 /// Menor grupo de instalação aceito pela PK e pelo `CHECK` de `0007`.
@@ -277,5 +278,15 @@ mod testes {
         assert_eq!(valor["max_players"], 1000);
         assert_eq!(valor["role"], "verde");
         assert_eq!(valor["audit_id"], 9);
+    }
+}
+
+impl ErroContrato for ErroCanal {
+    fn status(&self) -> u16 {
+        ErroCanal::status(*self)
+    }
+
+    fn codigo(&self) -> &'static str {
+        ErroCanal::codigo(*self)
     }
 }

@@ -37,6 +37,7 @@ use tokio::time::timeout;
 mod canal;
 mod carteira;
 mod conta;
+mod conteudo;
 mod controle;
 mod economia;
 mod mercado;

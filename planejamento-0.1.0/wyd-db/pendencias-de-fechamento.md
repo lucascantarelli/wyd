@@ -1476,7 +1476,7 @@ aparece”, e é isso que as três seções citam — o destino estava certo, a 
 item como decimal do parágrafo — o `§5` seguido de ponto e do número —, forma que a regra não prevê e que
 foi aplicada inclusive neste registro.
 
-A varredura de 2026-11-24 achou **108** referências nessa forma, em **44** arquivos: **92** com o arquivo
+A varredura de 2026-11-24 achou **109** referências nessa forma, em **44** arquivos: **92** com o arquivo
 entre crases, **2** sem crase, **4** escritas “invariante N”, **4** numa lista com o sinal duplicado e os
 itens em decimal, **5** itens que continuavam uma lista citada e **1** dentro do próprio `AGENTS.md` §4.
 **Todas** convergiram — a varredura de fechamento tem **0**, e a forma canônica aparece em **100**
@@ -1926,7 +1926,7 @@ aqui: as quatro perguntas de §6.6.22.5 são do dono.
 | páginas de `tests/` | **12 de 12** com `Estado`; **12** `aceito` (2026-11-24) | `find tests -name '*.md'` + `grep -l '^\*\*Estado:\*\* aceito'` |
 | páginas de `src/` | **37** escritas; **37** `aceito` (2026-11-24) | `find src -name '*.md'` + `grep -l '^\*\*Estado:\*\* aceito'` |
 | arquivos de `migrations/` | **29**: 28 páginas + `index`; **28** `aceito` (2026-11-24, §6.6.31) | `find migrations -name '*.md'` |
-| **atos de aceite pendentes** | **108**: **102** em `docs/` + **0** em `src/` + **6** em `migrations/` + **0** em `tests/` (recontado em 2026-12-06) | soma das quatro linhas acima; §10 tem 11 itens por página; migrations aceitas em §6.6.31; o `1` é o rascunho `0020-seed-world.md` |
+| **atos de aceite pendentes** | **108**: **102** em `docs/` + **0** em `src/` + **6** em `migrations/` + **0** em `tests/` (recontado em 2026-12-11) | soma das quatro linhas acima; §10 tem 11 itens por página; migrations aceitas em §6.6.31; o `1` é o rascunho `0020-seed-world.md` |
 | matriz `CAP-nn` | **39** capacidades; **13** cobertas por teste executado; **39** com requisito; **0** só com gate | `specs/regras/capacidades.md` §7; cobertura medida em §6.6.30 |
 | rastreabilidade | **40** linhas (17 `RF` + 7 `RN` + 13 `RNF` + 3 `UC`); **13** com teste executado, **24** em `P` e **3** `—`; **0** com issue | `docs/specs/rastreabilidade.md` §2; §6.6.30 |
 | tabelas com requisito nomeado | **16 de 109** → **93** sem | `grep -oh 'schema.tabela'` em `requisitos-funcionais.md` + `regras-de-negocio.md` |

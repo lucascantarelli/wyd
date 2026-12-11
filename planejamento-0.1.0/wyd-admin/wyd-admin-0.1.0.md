@@ -58,6 +58,7 @@ Os números de página e de teste têm comando; a tabela não copia contagem do 
 | [Plano de testes](docs/planos/plano-de-testes.md) | alvos, isolamento, comandos, 85% |
 | [Métrica](docs/planos/metricas.md) | páginas, módulos, testes e cobertura medidos |
 | [Banco](docs/planos/banco.md) | pool, transação, idempotência, auditoria e testes |
+| [Reorganização em camadas](docs/planos/reorganizacao-em-camadas.md) | árvore-alvo, nomes, fronteira com o `wyd-db` e fases |
 | [Roadmap](docs/roadmap/roadmap.md) e [índice](docs/roadmap/index.md) | 10 fatias com DoD e estado de entrega |
 
 ## 4. Gates

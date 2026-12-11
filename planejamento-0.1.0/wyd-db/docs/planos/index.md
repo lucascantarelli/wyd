@@ -8,9 +8,9 @@
 
 Plano é **decisão de como fazer**, não decisão de arquitetura: ele diz a ordem, o critério de saída e
 quem executa, e não substitui o dono do schema, da migration ou do requisito. Esta página é o mapa
-dos nove planos da pasta e responde qual deles governa a fase atual.
+dos dez planos da pasta e responde qual deles governa a fase atual.
 
-## 1. Os nove planos
+## 1. Os dez planos
 
 | Plano | Pergunta | Estado |
 |---|---|---|
@@ -23,10 +23,12 @@ dos nove planos da pasta e responde qual deles governa a fase atual.
 | [`metricas.md`](metricas.md) | quanto já está pronto? | escrito (2026-11-29) |
 | [`riscos.md`](riscos.md) | o que pode dar errado? | escrito |
 | [`registro-de-execucao.md`](registro-de-execucao.md) | o que já foi entregue? | escrito |
+| [`proposta-reorganizacao-em-camadas.md`](proposta-reorganizacao-em-camadas.md) | como o crate se divide em domínio, porta, aplicação e adaptador? | proposto (2026-12-11; `D5`–`D7` respondidas) |
 
-As dez páginas estão escritas desde 2026-11-29: `metricas.md` fechou a última com o número medido, e
-nenhuma espera decisão ou medição para existir. O estado de recorte ou de escrita é o de
-`proposta-paginas.md` §6; esta página só o reflete.
+As onze páginas estão escritas desde 2026-12-11: `proposta-reorganizacao-em-camadas.md` é a última e
+espera o aceite formal da página; as decisões `D5` = B, `D6` = B e `D7` = A foram respondidas em
+2026-12-11. As demais fecharam até 2026-11-29, quando `metricas.md` fechou a penúltima com o número
+medido. O estado de recorte ou de escrita é o de `proposta-paginas.md` §6; esta página só o reflete.
 
 ## 2. Qual plano é vigente
 

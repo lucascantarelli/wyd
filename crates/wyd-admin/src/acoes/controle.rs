@@ -10,6 +10,7 @@
 //! tabela de jogo: o resultado é a contagem de destinos entregues e a linha de
 //! auditoria.
 
+use crate::contrato::erro::ErroContrato;
 use serde_json::{json, Value};
 
 /// Tamanho máximo da nota opcional do kick, em caracteres.
@@ -410,5 +411,15 @@ mod testes {
         let valor: Value = serde_json::from_str(&broadcast.para_json()).unwrap();
         assert_eq!(valor["delivered_to"], 1);
         assert_eq!(valor["audit_id"], 9004);
+    }
+}
+
+impl ErroContrato for ErroControle {
+    fn status(&self) -> u16 {
+        ErroControle::status(*self)
+    }
+
+    fn codigo(&self) -> &'static str {
+        ErroControle::codigo(*self)
     }
 }
