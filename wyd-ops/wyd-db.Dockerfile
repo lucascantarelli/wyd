@@ -14,9 +14,6 @@ WORKDIR /src
 # A camada 1 compila o grafo externo uma vez; mudar só `db-init.sh` (ou qualquer fonte) não
 # recompila mais as dependências, que era o custo do `COPY . .` de antes.
 COPY Cargo.toml Cargo.lock rust-toolchain.toml ./
-# As flags de `.cargo/config.toml` entram na impressão digital do rustc: sem o arquivo
-# aqui, a camada 2 recompilaria tudo com outras flags.
-COPY .cargo/config.toml .cargo/config.toml
 COPY crates/wyd-admin/Cargo.toml crates/wyd-admin/Cargo.toml
 COPY crates/wyd-bots/Cargo.toml crates/wyd-bots/Cargo.toml
 COPY crates/wyd-core/Cargo.toml crates/wyd-core/Cargo.toml

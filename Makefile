@@ -7,17 +7,20 @@ PYTHON ?= python
 CARGO ?= cargo
 NEXT ?= npm
 NEXT_DIR ?= wyd-portal
+DOCKER ?= docker
 
 
 # Comandos
 .PHONY: help \
 		rust-fmt rust-lint rust-build rust-test-unit rust-test-integration rust-test-e2e rust-cov rust-cov-html rust-test-doc \
 		next-fmt next-lint next-typecheck next-build next-test-unit next-test-integration next-test-e2e next-test next-cov \
-		gate-fast gate layout test-gate lint test rollback
+		db-up docker-deploy-local
 
 # help: exibe esta ajuda
+# Valida se tudo que é alvo está em .PHONY, para evitar que make interprete como arquivo.
 help:
 	@$(PYTHON) -c 'import re, sys; pat = re.compile(r"^#\s*([a-z][a-z0-9-]*):\s*(.+)$$"); [print(f"  {m.group(1):<24} {m.group(2)}") for f in sys.argv[1:] for line in open(f, encoding="utf-8") if (m := pat.match(line.rstrip("\r\n")))]' $(MAKEFILE_LIST)
+	@$(PYTHON) -c 'import re, sys; raw = open(sys.argv[1], encoding="utf-8").read(); clean = re.sub(r"\\\r?\n\s*", " ", raw); phony = {t for m in re.finditer(r"^\.PHONY:\s*(.+)$$", clean, re.MULTILINE) for t in m.group(1).split()}; [print(f"Erro: alvo {target} não está em .PHONY") for target in re.findall(r"^([a-z][a-z0-9-]*):", raw, re.MULTILINE) if target not in phony]' $(MAKEFILE_LIST)
 
 # rust-fmt: formatação (skill: rust-code-quality) — formata o código fonte do projeto
 # Ambiente local: cargo fmt --all
@@ -41,13 +44,21 @@ rust-build:
 # Ambiente local: cargo nextest run --workspace -E "kind(lib) + kind(bin)"
 # Ambiente de CI/Precommit: cargo nextest run --workspace -E "kind(lib) + kind(bin)"
 rust-test-unit:
-	@$(CARGO) nextest run --workspace -E "kind(lib) + kind(bin)"
+	$(CARGO) nextest run --workspace -E "kind(lib) + kind(bin)"
 
-# rust-test-integration: test (skill: rust-test) — integração com nextest; sem banco, diz o que falta
-# Ambiente local: bash wyd-ops/scripts/ci/testes-de-integracao.sh
-# Ambiente de CI/Precommit: WYD_DB_TEST_URL e WYD_ADMIN_TEST_URL definidos, o mesmo script executa
-rust-test-integration:
-	@bash wyd-ops/scripts/ci/testes-de-integracao.sh
+# db-up: banco (skill: provar-schema) — sobe o `db` com `--wait` e aplica a série com o `db-init` one-shot
+# Ambiente local: docker compose up -d --wait db, depois docker compose run --rm db-init
+# Ambiente de CI/Precommit: não usar (o CI usa service container próprio)
+db-up:
+	@$(DOCKER) compose up -d --wait db
+	@$(DOCKER) compose run --rm db-init
+
+# rust-test-integration: test (skill: rust-test) — integração com nextest; sobe o banco antes
+# Ambiente local: nextest cargo run --workspace --all-features --no-fail-fast -E 'kind(test)'
+# Ambiente de CI/Precommit: cargo nextest run --workspace --all-features --no-fail-fast -E 'kind(test)'
+# O pré-requisito `db-up` garante o `db` saudável e a série aplicada antes do primeiro teste.
+rust-test-integration: db-up
+	$(CARGO) nextest run --workspace --all-features --no-fail-fast -E 'kind(test)'
 
 # rust-test-e2e: test (skill: rust-test) — executa os testes e2e do projeto
 # Ambiente local:
@@ -126,3 +137,10 @@ next-test-e2e:
 # Ambiente de CI/Precommit: npm --prefix wyd-portal run test
 next-test:
 	@$(NEXT) --prefix $(NEXT_DIR) run test
+
+# docker-deploy-local: deploy (skill: docker-deploy) — faz deploy local do projeto
+# Ambiente local: docker compose up
+# Ambiente de CI/Precommit: docker compose up
+docker-deploy-local:
+	@$(DOCKER) compose build
+	@$(DOCKER) compose up -d --wait --wait-timeout 240

@@ -1,246 +1,92 @@
-# Compose principal do projeto WYD.
-#
-# Um arquivo só para todos os serviços. O que é de desenvolvimento — `build:`, tag `:dev`,
-# `pull_policy: build` e `restart: "no"` — mora em `docker-compose.override.yml`, que o
-# `docker compose` carrega automaticamente. O que é observabilidade mora em
-# `docker-compose.monitoring.yml`, opt-in por `-f` e perfil `monitoring`.
-#
-# Nada de valor fixo de ambiente neste arquivo: usuário, senha, banco, portas, tags e DSN
-# vêm do `.env` da raiz, cujo modelo é `.env.example`. O DSN é montado aqui a partir das
-# partes (`POSTGRES_USER`/`POSTGRES_PASSWORD`/`POSTGRES_DB`), então senha e usuário não se
-# repetem em nenhum serviço. Sem `.env`, o Compose recusa subir o banco com mensagem clara.
-#
-#   cp .env.example .env                  # uma vez por clone
-#   docker compose up -d docs             # site (imagem publicada + override de dev)
-#   docker compose --profile db up -d db  # PostgreSQL de desenvolvimento
-#   docker compose --profile gate run --rm gate
-#   docker compose --profile stack up -d --build
-#   docker compose -f docker-compose.yml up -d docs          # só a imagem publicada
-#   docker compose -f docker-compose.yml -f docker-compose.monitoring.yml \
-#     --profile stack --profile monitoring up -d
-#
-# Dono da decisão: planejamento-0.1.0/wyd-ops/plano-imagem-e-compose-do-site.md
-# Serviço = binário ou infraestrutura com um papel; o nome de composição segue o
-# `deprecated` (`gateway` é o plano de controle, hoje o binário `wyd-admin`).
+# WYD — stack base (SEM portas publicadas, SEM volumes de dev).
+# Padrão: `docker compose up` lê este arquivo + `docker-compose.override.yml`
+# (dev, automático). Produção: `docker compose -f docker-compose.yml
+# (o override de dev NÃO é carregado).
+# Imagens locais:  wyd/<servico>:${TAG:-dev}   Containers: wyd-<servico>
+# Serviços = binários Rust que existem (serviço = container = imagem).
+# Exceções (infraestrutura, não binário de jogo): `wyd-docs` é documentação interna
+# (imagem oficial) para dev/admin e não fala com o DB; `prometheus`, `alertmanager`,
+# `alert-sink`, `blackbox-exporter`, `grafana`, `loki`, `alloy` e `node-exporter` são a
+# cadeia de observabilidade/notificação — o `alert-sink` é o receptor local do
+# Alertmanager e o único deles com código do projeto (`wyd2/wyd-ops/scripts/notificacao/`).
+# Mapa completo (crates → deployáveis, observabilidade, pendências por issue)
+# em `docs/rust/05-stack-docker.md`. Só entra no compose o serviço cujo
+# binário existe; o resto está mapeado e bloqueado pela issue dona.
+# Prometheus/Grafana/Node Exporter sobem no MESMO `up` (monitoramento é parte da
+# stack, não um extra: a aba /monitoramento do portal depende deles).
 
 name: ${COMPOSE_PROJECT_NAME:-wyd}
 
 services:
-  # Site de documentação (Zensical). O caminho padrão consome a imagem que o CI publica no
-  # GHCR (job `imagem-docs` de .github/workflows/ci.yml); o build da árvore de trabalho é
-  # do override de dev, que troca a tag para `:dev`.
-  docs:
-    image: ghcr.io/lucascantarelli/wyd-docs:${WYD_DOCS_TAG:-latest}
-    pull_policy: missing
-    ports:
-      # Loopback apenas: o site de planejamento não precisa ficar exposto na rede local.
-      - "127.0.0.1:${WYD_DOCS_PORT:-8000}:8000"
-    restart: unless-stopped
-    networks:
-      - wyd
-
-  # O mesmo gate que o CI roda, em um comando. O build (estágio `gate` do Dockerfile) fica
-  # no override: base não constrói nada.
-  gate:
-    profiles: ["gate"]
-    image: ghcr.io/lucascantarelli/wyd-docs:gate
-    working_dir: /app/wyd-ops
-    # A imagem copia a árvore de evidência no build (`.dockerignore` exclui cliente e
-    # legado). Sem bind mount: o Docker Desktop no Windows fazia o mesmo gate levar 2m20s.
-    command:
-      ["bash", "-lc", "uv run --frozen pytest -q && uv run --frozen wyd-ops gate full --root /app"]
-    restart: "no"
-    networks:
-      - wyd
-
-  # PostgreSQL local do desenvolvimento. É 17 (o runner recusa outro major) e usa volume
-  # nomeado: schema e seed sobrevivem ao `down`/`up`; o one-shot `db-init` reaplica o que
-  # faltar de forma idempotente. A porta fica só em loopback.
-  #
-  # `POSTGRES_USER` e `POSTGRES_DB` são obrigatórios: sem `.env` o Compose recusa subir o banco em
-  # vez de criar um banco com dono vazio. A senha entra sem valor no modelo (é segredo); vazia, o
-  # Compose avisa e o Postgres recusa subir, o que é o comportamento desejado. O healthcheck lê as
-  # variáveis do container (`$$`), não do host.
+  # Serviço de dados: imagem oficial, sem Dockerfile próprio (padrão da
+  # indústria). Schema via `crates/wyd-db/migrations/`; com one-shot de
+  # roles no stack.
   db:
-    # `stack` inclui o banco: o `gateway` depende dele e o comando de stack deve
-    # validar/rodar sem exigir dois `--profile`.
-    profiles: ["db", "stack"]
     image: postgres:17@sha256:97fb53376be3e4fb1a8a61421daa69dcc3bf2fa39bda3259f5245f9a455af1a9
+    restart: unless-stopped
+    env_file:
+       - path: .env
+         required: false
     environment:
       POSTGRES_USER: ${POSTGRES_USER:?defina POSTGRES_USER no .env}
-      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?defina POSTGRES_PASSWORD no .env}
       POSTGRES_DB: ${POSTGRES_DB:?defina POSTGRES_DB no .env}
-    ports:
-      - "127.0.0.1:${WYD_DB_PORT:-5432}:5432"
+      WYD_DB_PORT: ${WYD_DB_PORT:?defina WYD_DB_PORT no .env}
     volumes:
       - pgdata:/var/lib/postgresql/data
-    healthcheck:
-      test: ["CMD-SHELL", "pg_isready -U $$POSTGRES_USER -d $$POSTGRES_DB"]
-      interval: 5s
-      timeout: 3s
-      retries: 20
-    restart: unless-stopped
     networks:
       - wyd
-
-  # Banco descartável dos alvos de sistema. Separado do `db` de desenvolvimento: `tmpfs`
-  # garante schema vazio a cada execução e o volume do dev não é apagado. A porta própria em
-  # loopback atende os casos `sqlx`; o `psql` fala por `docker exec`.
-  db-test:
-    profiles: ["test"]
-    image: postgres:17@sha256:97fb53376be3e4fb1a8a61421daa69dcc3bf2fa39bda3259f5245f9a455af1a9
-    environment:
-      POSTGRES_USER: ${WYD_DB_TEST_USER:-postgres}
-      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD}
-      POSTGRES_DB: ${POSTGRES_DB:?defina POSTGRES_DB no .env}
-    ports:
-      - "127.0.0.1:${WYD_DB_TEST_PORT:-55432}:5432"
-    # `tmpfs` no pai do PGDATA (`/var/lib/postgresql/data` no 17): o mount do pai também
-    # cobre o filho, sem depender de o caminho exato ser o da imagem.
-    tmpfs:
-      - /var/lib/postgresql
+    deploy:
+      resources:
+        limits:
+          cpus: "2"
+          memory: 2G
+    logging:
+      driver: "json-file"
+      options:
+        max-size: "10m"
+        max-file: "3"
     healthcheck:
-      test: ["CMD-SHELL", "pg_isready -U $$POSTGRES_USER -d $$POSTGRES_DB"]
+      # Sonda por TCP na porta real do container (5432) e não pelo socket: prova que o
+      # servidor aceita conexão na porta em que os serviços da rede `wyd` o alcançam.
+      # `-d` é obrigatório: sem ele o `pg_isready` tenta o banco de mesmo nome do usuário
+      # (com `POSTGRES_USER=admin` o log enchia com `FATAL: database "admin" does not exist`
+      # a cada 10 s, mesmo com o Postgres pronto).
+      test: [ "CMD-SHELL", "pg_isready -h 127.0.0.1 -p 5432 -U $${POSTGRES_USER} -d $${POSTGRES_DB}" ]
       interval: 5s
-      timeout: 3s
-      retries: 20
-    restart: "no"
-    networks:
-      - wyd
+      timeout: 5s
+      retries: 10
+      start_period: 10s
 
-  # One-shot do banco de desenvolvimento: papéis + migrations + `seeds/dev.sql`. Sem porta e
-  # sem restart; roda depois do `db` saudável e encerra com 0. `POSTGRES_PASSWORD` entra no
-  # ambiente porque é a senha que o script dá aos papéis de runtime, a mesma que o DSN do
-  # `wyd_migrator` e o do `portal` usam.
-  #
-  # A série roda como `wyd_migrator`, e não como o superusuário: só assim os
-  # `ALTER DEFAULT PRIVILEGES FOR ROLE wyd_migrator` de `0001` dão ao `wyd_portal` o `INSERT`
-  # em `portal` que o portal do `make env` usa. O papel e a senha vêm do `.env`.
+  # Job one-shot do banco de dev (ADR-DB-0003): provisiona papéis, aplica a série pelo
+  # runner real (`wyd-db migrate up`, com ledger) e carrega `seeds/dev.sql`. A imagem é
+  # `wyd-ops/wyd-db.Dockerfile`; não é imagem de produção.
+  # `depends_on: service_healthy` impede o job de correr contra o Postgres ainda subindo;
+  # `restart: "no"` faz o container terminar e ficar parado (exit 0) em vez de reiniciar.
+  # Entrada normal: `docker compose run --rm db-init`.
   db-init:
-    profiles: ["db", "stack"]
-    image: wyd/db-init:dev
-    environment:
-      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?defina POSTGRES_PASSWORD no .env}
-      WYD_DB_URL: postgres://${POSTGRES_USER:?defina POSTGRES_USER no .env}:${POSTGRES_PASSWORD}@db:5432/${POSTGRES_DB:?defina POSTGRES_DB no .env}
-      WYD_MIGRATE_DSN: postgres://wyd_migrator:${POSTGRES_PASSWORD}@db:5432/${POSTGRES_DB:?defina POSTGRES_DB no .env}
-    depends_on:
-      db:
-        condition: service_healthy
+    image: wyd/db-init:${TAG:-dev}
+    build:
+      context: .
+      dockerfile: wyd-ops/wyd-db.Dockerfile
     restart: "no"
-    networks:
-      - wyd
-
-  # Um processo por canal (LSRV-01/LSRV-02): mesma imagem, mesmo código e dois containers com
-  # identidade, bind e IP publicados próprios. `EPROD` (CPSock) ainda não existe; as portas
-  # abaixo são as sondas `/health`, `/ready` e `/serv00.htm`, não a porta de jogo.
-  #
-  # O cliente 7662 disca 8281 fixo no host da célula do canal; a porta de jogo entra quando o
-  # `EPROD` for implementado. O status do grupo fica em `.1:7101`
-  # (`server_channel.status_url`) e o canal 1 em `.2:7101`; o canal 2 em `.3:7102`.
-  server-canal-1:
-    profiles: ["stack"]
-    image: wyd/server:dev
-    environment:
-      WYD_SERVER_GROUP_ID: ${WYD_SERVER_GROUP_ID:-1}
-      WYD_SERVER_CHANNEL: "1"
-      WYD_SERVER_HEALTH_BIND: 0.0.0.0:7101
-      WYD_SERVER_METRICS_BIND: 0.0.0.0:9898
-      # O login CPSock autentica contra um arquivo `login:hash-argon2id`. O arquivo é
-      # gitignored e quem o cria é `make contas-dev` (chamado pelo `stack-up`). Monta o
-      # diretório, não o arquivo: um bind de arquivo inexistente vira diretório no host.
-      WYD_SERVER_ACCOUNTS: /etc/wyd/contas.dev
-      # O endpoint ainda é uma reserva do plano; o token local fica no `.env`.
-      WYD_SERVER_CONTROL_TOKEN: ${WYD_SERVER_CONTROL_TOKEN:-dev-control-token}
-    volumes:
-      - ./crates/wyd-server:/etc/wyd:ro
-    ports:
-      # IP do canal 1 persistido em `game.server_channel` (`127.0.0.2`).
-      - "127.0.0.2:${WYD_SERVER_CANAL1_PORT:-7101}:7101"
-      # IP da linha 0 (status do grupo): `http://127.0.0.1:7101/serv00.htm`.
-      - "127.0.0.1:${WYD_SERVER_STATUS_PORT:-7101}:7101"
-      # `/metrics` do canal 1 (alvo `server-canal-1:9898` no Prometheus).
-      - "127.0.0.2:${WYD_SERVER_METRICS_CANAL1_PORT:-9898}:9898"
-    restart: unless-stopped
-    networks:
-      - wyd
-
-  server-canal-2:
-    profiles: ["stack"]
-    image: wyd/server:dev
-    environment:
-      WYD_SERVER_GROUP_ID: ${WYD_SERVER_GROUP_ID:-1}
-      WYD_SERVER_CHANNEL: "2"
-      WYD_SERVER_HEALTH_BIND: 0.0.0.0:7102
-      WYD_SERVER_METRICS_BIND: 0.0.0.0:9899
-      # Mesmo arquivo de contas do canal 1: uma fonte só no host, montada somente leitura.
-      WYD_SERVER_ACCOUNTS: /etc/wyd/contas.dev
-      WYD_SERVER_CONTROL_TOKEN: ${WYD_SERVER_CONTROL_TOKEN:-dev-control-token}
-    volumes:
-      - ./crates/wyd-server:/etc/wyd:ro
-    ports:
-      # IP do canal 2 persistido em `game.server_channel` (`127.0.0.3`).
-      - "127.0.0.3:${WYD_SERVER_CANAL2_PORT:-7102}:7102"
-      # `/metrics` do canal 2 (alvo `server-canal-2:9899` no Prometheus).
-      - "127.0.0.3:${WYD_SERVER_METRICS_CANAL2_PORT:-9899}:9899"
-    restart: unless-stopped
-    networks:
-      - wyd
-
-  # `gateway` é o nome de composição do plano de controle HTTP/JSON (contrato C4), o mesmo
-  # papel que o `deprecated` chamava de `gateway`. O binário ainda é `wyd-admin`; a imagem
-  # local acompanha o nome do serviço para o DNS interno (`portal` -> `gateway:7600`) não
-  # mudar quando o binário for renomeado. O DSN é montado do `.env`, nunca fixo.
-  gateway:
-    profiles: ["stack"]
-    image: wyd/gateway:dev
-    environment:
-      WYD_GATEWAY_BIND: 0.0.0.0:7600
-      WYD_DB_URL_ADMIN: postgres://${POSTGRES_USER:?defina POSTGRES_USER no .env}:${POSTGRES_PASSWORD}@db:5432/${POSTGRES_DB:?defina POSTGRES_DB no .env}
-      # Destinos reais desta topologia; o endpoint do `wyd-server` ainda não existe (módulo
-      # `control` é reserva), então a chamada real falha com 503.
-      WYD_SERVER_CONTROL_URLS: 1:1=http://server-canal-1:7101/internal/v1/control,1:2=http://server-canal-2:7102/internal/v1/control
-      WYD_SERVER_CONTROL_TOKEN: ${WYD_SERVER_CONTROL_TOKEN:-dev-control-token}
-    ports:
-      - "127.0.0.1:${WYD_GATEWAY_PORT:-7600}:7600"
     depends_on:
-      db:
-        condition: service_healthy
-      db-init:
-        condition: service_completed_successfully
-    restart: unless-stopped
-    networks:
-      - wyd
-
-  # Portal Next.js: a home e `/api/health` consultam o banco, então o serviço recebe o
-  # contrato de ambiente da imagem. O DSN do container aponta para `db`, e não para o
-  # loopback do host como o `DATABASE_URL` do `.env`: o papel é `wyd_portal` e a senha é a
-  # que o `db-init` dá a ele (`POSTGRES_PASSWORD`, `test` nas receitas de dev). O
-  # healthcheck vem da imagem e bate em `/api/health`.
-  #
-  # `SESSION_SECRET` aceita vazio porque o Compose interpola todo serviço, mesmo o de outro
-  # perfil: com `:?`, qualquer `docker compose --profile db …` sem a variável falhava. Vazio,
-  # o portal sobe e a sessão falha fechada na primeira rota que precisa dela (`sessionSecret`
-  # exige 32 caracteres), então não existe cookie forjável; `make env` gera o valor a partir
-  # do `.env`.
-  portal:
-    profiles: ["stack"]
-    image: wyd/portal:dev
+      db: { condition: service_healthy }
+    env_file: [{ path: .env, required: false }]
     environment:
-      NODE_ENV: production
-      DATABASE_URL: postgres://wyd_portal:${POSTGRES_PASSWORD:?defina POSTGRES_PASSWORD no .env}@db:5432/${POSTGRES_DB:?defina POSTGRES_DB no .env}
-      SESSION_SECRET: ${SESSION_SECRET:-}
-    ports:
-      - "127.0.0.1:${WYD_PORTAL_PORT:-3000}:3000"
-    depends_on:
-      db:
-        condition: service_healthy
-    restart: unless-stopped
+      # Dentro da rede `wyd` o host é o nome do serviço (`db`) e a porta é a do
+      # container (5432). `WYD_DB_PORT` é a porta do host e não entra nesta DSN.
+      WYD_DB_URL: postgres://${POSTGRES_USER}:${POSTGRES_PASSWORD}@db:5432/${POSTGRES_DB}
+      WYD_MIGRATE_DSN: postgres://wyd_migrator:${POSTGRES_PASSWORD}@db:5432/${POSTGRES_DB}
+    # Sem esta rede o job fica na rede padrão e não resolve o nome `db`.
     networks:
       - wyd
 
 volumes:
   pgdata:
+    name: ${COMPOSE_PROJECT_NAME:-wyd}-pgdata
 
 networks:
   wyd:
+    name: ${COMPOSE_PROJECT_NAME:-wyd}-wyd
     driver: bridge

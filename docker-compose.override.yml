@@ -1,75 +1,11 @@
-# Camada de desenvolvimento — carregada automaticamente pelo `docker compose` na raiz.
-#
-# Ela só **sobrescreve**: todo serviço, porta, volume, rede e variável nasce em
-# `docker-compose.yml`. Aqui ficam o que é de máquina local:
-#
-#   - `build:` (o base é só imagem; construir é ato de dev)
-#   - tag `:dev` e `pull_policy: build` (o build local não se confunde com `:latest` nem
-#     com o SHA do CI)
-#   - `restart: "no"` (serviço de dev não reinicia sozinho depois de `down` ou de falha)
-#
-# Não há arquivo separado de teste: o `db-test` (profile `test`) vive no base, e o perfil
-# `db` cobre banco + bootstrap. O caminho da imagem publicada, sem build, é
-# `docker compose -f docker-compose.yml ...` (ver `make docs-up`).
-#
-#   docker compose up -d docs --build
-#   docker compose --profile db up -d --build
-#   docker compose --profile stack up -d --build
-#
-# Dono: `wyd-ops` (imagem e Compose); decisão em
-# `planejamento-0.1.0/wyd-ops/plano-imagem-e-compose-do-site.md`.
+# Override de DEV — carregado automaticamente com `docker compose up`.
+# Publica portas no host, monta código-fonte (hot reload do portal).
+# NUNCA copiar este arquivo para produção: use docker-compose.yml.
 
 services:
-  docs:
-    image: ghcr.io/lucascantarelli/wyd-docs:dev
-    pull_policy: build
-    build:
-      context: .
-      dockerfile: wyd-ops/wyd-docs.Dockerfile
-    restart: "no"
-
-  gate:
-    pull_policy: build
-    build:
-      context: .
-      dockerfile: wyd-ops/wyd-docs.Dockerfile
-      target: gate
-    restart: "no"
-
   db:
-    restart: "no"
-
-  db-test:
-    restart: "no"
-
-  db-init:
-    pull_policy: build
-    build:
-      context: .
-      dockerfile: wyd-ops/wyd-db.Dockerfile
-
-  server-canal-1:
-    pull_policy: build
-    # Mesma imagem do canal 2; `build` fica só aqui para o Compose construir uma vez.
-    build:
-      context: .
-      dockerfile: wyd-ops/wyd-server.Dockerfile
-    restart: "no"
-
-  server-canal-2:
-    pull_policy: build
-    restart: "no"
-
-  gateway:
-    pull_policy: build
-    build:
-      context: .
-      dockerfile: wyd-ops/wyd-admin.Dockerfile
-    restart: "no"
-
-  portal:
-    pull_policy: build
-    build:
-      context: .
-      dockerfile: wyd-ops/wyd-portal.Dockerfile
-    restart: "no"
+    # O container escuta 5432, a porta da imagem oficial do Postgres; `WYD_DB_PORT`
+    # é só a porta do host. Com o prefixo de loopback, o Docker não publica em 0.0.0.0:
+    # o banco de dev fica em 127.0.0.1.
+    ports:
+      - "127.0.0.1:${WYD_DB_PORT:-5432}:5432"
