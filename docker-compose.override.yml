@@ -9,3 +9,9 @@ services:
     # o banco de dev fica em 127.0.0.1.
     ports:
       - "127.0.0.1:${WYD_DB_PORT:-5432}:5432"
+  db-init:
+    # Em dev local, sempre builda a imagem do `db-init` (não usa cache)
+    # para pegar o código-fonte local.
+    build:
+      context: .
+      dockerfile: wyd-ops/wyd-db.Dockerfile

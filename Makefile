@@ -143,4 +143,5 @@ next-test:
 # Ambiente de CI/Precommit: docker compose up
 docker-deploy-local:
 	@$(DOCKER) compose build
-	@$(DOCKER) compose up -d --wait --wait-timeout 240
+	@$(DOCKER) compose up -d --wait db
+	@$(DOCKER) compose run --rm db-init

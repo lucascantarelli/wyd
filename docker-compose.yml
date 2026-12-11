@@ -65,10 +65,7 @@ services:
   # `restart: "no"` faz o container terminar e ficar parado (exit 0) em vez de reiniciar.
   # Entrada normal: `docker compose run --rm db-init`.
   db-init:
-    image: wyd/db-init:${TAG:-dev}
-    build:
-      context: .
-      dockerfile: wyd-ops/wyd-db.Dockerfile
+    image: wyd/wyd-db:${TAG:-dev}
     restart: "no"
     depends_on:
       db: { condition: service_healthy }
@@ -88,5 +85,5 @@ volumes:
 
 networks:
   wyd:
-    name: ${COMPOSE_PROJECT_NAME:-wyd}-wyd
+    name: net
     driver: bridge
