@@ -24,11 +24,11 @@ dos dez planos da pasta e responde qual deles governa a fase atual.
 | [`riscos.md`](riscos.md) | o que pode dar errado? | escrito |
 | [`registro-de-execucao.md`](registro-de-execucao.md) | o que já foi entregue? | escrito |
 | [`proposta-reorganizacao-em-camadas.md`](proposta-reorganizacao-em-camadas.md) | como o crate se divide em domínio, porta, aplicação e adaptador? | proposto (2026-12-11; `D5`–`D7` respondidas) |
+| [`proposta-auditoria-do-banco.md`](proposta-auditoria-do-banco.md) | o banco está modelado, indexado, íntegro e seguro, e como ficam a série nova e os seeds? | proposto (2026-12-11) |
 
-As onze páginas estão escritas desde 2026-12-11: `proposta-reorganizacao-em-camadas.md` é a última e
-espera o aceite formal da página; as decisões `D5` = B, `D6` = B e `D7` = A foram respondidas em
-2026-12-11. As demais fecharam até 2026-11-29, quando `metricas.md` fechou a penúltima com o número
-medido. O estado de recorte ou de escrita é o de `proposta-paginas.md` §6; esta página só o reflete.
+As doze páginas estão escritas desde 2026-12-11: as duas últimas são propostas em revisão, e as demais
+fecharam até 2026-11-29, quando `metricas.md` fechou a penúltima com o número medido. O estado de
+recorte ou de escrita é o de `proposta-paginas.md` §6; esta página só o reflete.
 
 ## 2. Qual plano é vigente
 
