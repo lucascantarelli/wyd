@@ -1,0 +1,449 @@
+# Reorganização do `wyd-portal` em camadas
+
+> Pergunta: "como o `wyd-portal` fica organizado em domínio, aplicação, adaptadores e infraestrutura, com que nomes, e em que ordem isso é refeito sem quebrar as 19 páginas, 22 rotas de API e o contrato de fronteira?"
+> Público: desenvolvimento, arquitetura e QA do `wyd-portal`
+> Dono: equipe do `wyd-portal`
+> Base: [plano diretor](../../wyd-portal-0.1.0.md); [plano de testes](plano-de-testes.md); [componentes](../../../../wyd-docs/docs/sistemas/wyd-portal/arquitetura/componentes.md); [fronteira](../arquitetura/fronteira.md); [proposta de gateway central](../proposta-gateway-central.md); [reorganização do wyd-admin](../../../wyd-admin/docs/planos/reorganizacao-em-camadas.md); [reorganização do wyd-db](../../../wyd-db/docs/planos/proposta-reorganizacao-em-camadas.md)
+> Revisado em: 2026-12-11
+
+**Estado:** proposto (2026-12-11). As decisões de arquitetura que esta página aplica foram respondidas
+pelo dono em 2026-12-11 (opção B do gateway central, em fases, com sessão no gateway). Nenhuma
+linha de `wyd-portal/` mudou por causa desta página. A página espera o aceite formal; §12 lista o
+que falta.
+
+**Níveis de afirmação nesta página**
+
+| Nível | Cobre, nesta página | Fonte |
+|---|---|---|
+| `P` | árvore-alvo, nomes, fases, critérios de saída | esta página |
+| `H` | risco e efeito colateral ainda não medido | §9, com o ID da lacuna quando existir |
+| `V` | o que existe hoje em `wyd-portal/` | comando, caminho e data, colados na afirmação |
+| sem marca | contrato de fronteira, `AGENTS.md` e regra do PostgreSQL | documentos citados em `Base:` |
+
+---
+
+## 1. As decisões que esta página aplica
+
+| ID | Pergunta | Resposta do dono (2026-12-11) | Efeito aqui |
+|---|---|---|---|
+| `G1` | concentrar toda a comunicação em um gateway? | **B**: `wyd-admin` vira o gateway, em fases G1–G5, com sessão no gateway | §6; o portal deixa de ter `DATABASE_URL` e SQL direto |
+| `G2` | nomenclatura: português ou inglês? | **português**: identificadores em português; camadas `dominio`, `aplicacao`, `adaptadores`, `infra`, `bootstrap`; nenhum alias em inglês | §3 e §4; os nomes de fio (rotas HTTP, envelope) não mudam |
+| `G3` | qual forma de rota? | **RESTful**: recurso no plural, caminho plano, sem prefixo de finalidade | §2.6; quem muda é o portal, não o admin |
+| `G4` | quais alvos de teste? | **manter** `unidade`, `integracao`, `contrato`, `e2e` e `acessibilidade` | §7; os nomes de comando do `package.json` não mudam |
+
+`G1` muda a fronteira entre dois sistemas. Pela regra `AGENTS.md` §5.3 e §5.10, isso exige ADR
+aceito antes da execução. A página `proposta-gateway-central.md` registra a decisão e lista as
+fatias G1–G5; esta página descreve como o portal fica organizado para recebê-las.
+
+O que **não** está em discussão nesta página: o envelope `ok`/`data`/`error`, os códigos de erro do
+portal, as variáveis de ambiente, o papel `wyd_portal` e a semântica de cada rota. Reorganizar não
+muda contrato: muda onde o código mora e como se chama.
+
+---
+
+## 2. O que existe hoje (`V`, 2026-12-11)
+
+Comandos na raiz do repositório. A árvore de `src/` cresceu por fatia, não por camada: cada
+assunto chegou com validação, SQL e handler no mesmo arquivo, e o resultado é o que a tabela abaixo
+mede.
+
+| Fato medido | Comando |
+|---|---|
+| `src/` tem 111 arquivos | `find wyd-portal/src -type f \| wc -l` |
+| 128 chamadas `.query` em 16 arquivos | `grep -rn '\.query' wyd-portal/src --include='*.ts' \| wc -l` |
+| 14 arquivos importam `@/banco/db` | `grep -rl 'from "@/banco/db"' wyd-portal/src` |
+| 50 comandos de escrita em `portal`/`ops` | `grep -rn 'INSERT INTO portal\.\|UPDATE portal\.\|INSERT INTO ops\.' wyd-portal/src` |
+| 19 páginas Next.js e 22 rotas de API | `find wyd-portal/src/app -name 'page.tsx'` e `-name 'route.ts'` |
+| `src/banco/db.ts` é o único adapter de banco | `ls wyd-portal/src/banco` |
+| `src/cache/`, `src/monitoramento/` e `src/observabilidade/` têm só `.gitkeep` | `find wyd-portal/src/{cache,monitoramento,observabilidade} -type f` |
+| `src/bff/dominio/` tem 13 arquivos de domínio | `ls wyd-portal/src/bff/dominio` |
+| `src/bff/dominio/mercado/` tem 9 arquivos | `ls wyd-portal/src/bff/dominio/mercado` |
+| `src/admin/` tem 2 arquivos (`client.ts`, `leitura.ts`) | `ls wyd-portal/src/admin` |
+
+### 2.1 Cada assunto em quatro lugares diferentes
+
+`src/bff/dominio/{conta,conteudo,armaria,cms,admin}.ts` guardam, no mesmo módulo, o DTO de
+resposta, a validação e o SQL do assunto. `src/bff/dominio/mercado/*.ts` repete o padrão para
+anúncio, lance, carteira, disputa e leilão. Quem lê uma rota precisa abrir três módulos e
+adivinhar qual é a regra e qual é o transporte.
+
+### 2.2 O banco tem adapter único sem porta
+
+`src/banco/db.ts` acumula pool, consultas nomeadas e acesso direto a `portal`, `content` e `ops`.
+Não existe porta: quem chama é o domínio, que conhece `pg` e SQL. Quando o gateway central entrar
+(G5), esse adapter deixa de existir; até lá, é o único ponto de SQL.
+
+### 2.3 O HTTP tem handlers que reparseiam o que o roteador validou
+
+`src/app/api/*/route.ts` (22 arquivos) chamam `src/bff/dominio/*` direto, sem camada de despacho
+tipada. O catálogo de rotas vive em `src/app/api/`, mas o identificador do caminho é reparseado
+em cada handler.
+
+### 2.4 Nomes em dois idiomas
+
+`src/bff/dominio/erros.ts` expõe `assert` e `AssertionError`; `src/auth/validation.ts` expõe
+`validar` e `validate`. O alias não é compatibilidade: é dívida — duas bocas para o mesmo fato.
+
+### 2.5 Dois módulos mortos
+
+`src/cache/.gitkeep`, `src/monitoramento/.gitkeep` e `src/observabilidade/.gitkeep` não têm
+implementação (`V`, 2026-12-11: os três diretórios estão vazios). São rascunho de um desenho que a
+implementação por fatia substituiu. `externalMetrics` vive em `src/bff/dominio/admin.ts`, não em
+`src/monitoramento/`.
+
+### 2.6 A leitura está quebrada entre portal e admin (G3)
+
+O `wyd-admin` serve `/stats`, `/news`, `/guides`, `/ranking`, `/launcher`, `/items/{item_index}`,
+`/maps`, `/search` e `/characters/{id}/armory` (`V`: `crates/wyd-admin/src/http/conteudo.rs`). O
+portal chama `${base}/leitura${path}` (`V`: `wyd-portal/src/admin/leitura.ts`, linha 33), ou seja,
+`GET /leitura/news`, que o admin não reconhece. O dublê E2E do portal responde no formato do portal,
+não no do admin (`H`, sem ID): por isso o E2E fica verde com a fronteira quebrada.
+
+---
+
+## 3. Regras de organização (`P`)
+
+Uma regra por linha, com a trava que a torna verificável.
+
+| Regra | Forma |
+|---|---|
+| uma responsabilidade por arquivo | módulo com mais de um motivo para mudar é dividido antes do merge |
+| uma responsabilidade por tipo | DTO não valida, validador não escreve, handler não decide regra |
+| uma responsabilidade por função | função faz uma coisa e cabe na tela; extração preferida a comentário |
+| teto de 300 linhas | módulo acima de 300 linhas reprova na revisão; o alvo é 150 |
+| dependência aponta para dentro | `dominio` não importa `aplicacao`, `adaptadores`, `infra` nem `banco`; `aplicacao` não importa `adaptadores` |
+| uma camada, um vocabulário | `dominio`: regra e tipo; `aplicacao`: caso de uso e porta; `adaptadores`: HTTP e cliente; `infra`: log, cache e relógio; `bootstrap`: ambiente e composição |
+| nome em português | `RepositorioConta`, `UnidadeDeTrabalho`, `CriarConta`, `RespostaErro`; sem sufixo `Manager`, `Helper`, `Service`, `Impl` |
+| sem alias | nome antigo sai no mesmo commit do novo; nada de `export ... as` para "não quebrar" quem não existe |
+| fio congelado | campo JSON, código de erro do portal, caminho HTTP e variável de ambiente são contrato do front-end e do cliente: não acompanham a renomeação interna |
+| erro na borda | cada camada traduz o erro da camada de baixo; `ErroDominio` não carrega `pg.Error`, e o handler não monta mensagem de banco |
+| sem SQL no domínio | `dominio` não importa `@/banco/db` nem conhece `pg`; SQL vive em `adaptadores/saida/` (ou no gateway, após G5) |
+| sem segredo em log | varredura de log sem `password_hash`, `pin_hash`, `token_hash`, URL interna de métrica ou segredo |
+
+---
+
+## 4. Árvore-alvo (`P`)
+
+```text
+wyd-portal/src/
+├── app/                        rotas Next.js (páginas e API) — não mudam de caminho
+│   ├── api/                    endpoints REST; cada route.ts só despacha
+│   └── ...                     páginas e layouts
+├── bootstrap/                  ambiente e composição; único lugar que lê variável
+│   ├── configuracao.ts         DSN, URL do admin, URL do wyd-ops, prazos
+│   ├── composicao.ts           liga porta → adaptador; monta o grafo
+│   └── processo.ts             inicialização, /health, desligamento
+├── dominio/                    regra pura; sem IO, sem async, sem pg
+│   ├── erro.ts                 ErroDominio + código do portal
+│   ├── papel.ts                Papel e hierarquia Admin > Moderator > Member
+│   ├── conta/
+│   │   ├── cadastro.ts         login, e-mail, teto de conta
+│   │   └── identificador.ts    id de conta e de personagem
+│   ├── moderacao/
+│   │   ├── acao.ts             bloquear/desbloquear e motivo
+│   │   └── estado.ts           estado da conta moderada
+│   ├── carteira/
+│   │   ├── ajuste.ts           crédito/débito e expected_*
+│   │   └── moeda.ts            faixa e unidade
+│   ├── canal/
+│   │   └── configuracao.ts     grupo, canal, capacidade, manutenção
+│   ├── economia/
+│   │   ├── imposto.ts          alíquota e faixa
+│   │   └── preco.ts            preço de item por NPC
+│   ├── controle/
+│   │   ├── expulsao.ts         kick: sessão e motivo
+│   │   └── transmissao.ts      broadcast: canal e texto
+│   ├── mercado/
+│   │   ├── custodia.ts         item, espaço e taxa
+│   │   ├── entrega.ts          entregar, devolver e cancelar
+│   │   ├── anuncio.ts          anúncio, lance e fechamento
+│   │   └── disputa.ts          disputa e resolução
+│   ├── idempotencia/
+│   │   ├── chave.ts            formato da chave
+│   │   └── resumo.ts           hash canônico do corpo
+│   ├── conteudo/
+│   │   ├── recurso.ts          recurso reconhecido e rota-modelo
+│   │   ├── consulta.ts         limit, q e category
+│   │   └── busca.ts            termo e padrão LIKE
+│   ├── armaria/
+│   │   ├── ficha.ts            dano, alcance, stat_source
+│   │   └── filtro.ts           filtro de categoria
+│   └── pessoa/
+│       ├── sessao.ts           sessão revogável e token de cerimônia
+│       └── totp.ts             segundo fator para staff
+├── aplicacao/                  caso de uso; orquestra porta, sem saber de HTTP
+│   ├── porta/
+│   │   ├── banco.ts            única porta do portal: fala com o adapter (ou gateway, após G5)
+│   │   ├── admin.ts            porta do wyd-admin (kick, broadcast, custódia)
+│   │   ├── metricas.ts         porta do wyd-ops (Prometheus, Loki)
+│   │   └── relogio.ts          instante de referência para _at e prazo
+│   ├── caso_de_uso/
+│   │   ├── autenticar.ts
+│   │   ├── cadastrar_conta.ts
+│   │   ├── recuperar_senha.ts
+│   │   ├── moderar_conta.ts
+│   │   ├── ajustar_carteira.ts
+│   │   ├── configurar_canal.ts
+│   │   ├── definir_imposto.ts
+│   │   ├── definir_preco.ts
+│   │   ├── expulsar_sessao.ts
+│   │   ├── transmitir.ts
+│   │   ├── custodiar_item.ts
+│   │   ├── entregar_custodia.ts
+│   │   ├── devolver_custodia.ts
+│   │   ├── cancelar_custodia.ts
+│   │   ├── consultar_acao.ts
+│   │   ├── ler_conteudo.ts
+│   │   ├── publicar_noticia.ts
+│   │   ├── anunciar_item.ts
+│   │   ├── dar_lance.ts
+│   │   ├── fechar_leilao.ts
+│   │   └── decidir_disputa.ts
+│   └── servico/
+│       └── idempotencia.ts     replay, conflito e conclusão da chave
+├── adaptadores/
+│   ├── entrada/
+│   │   └── http/
+│   │       ├── servidor.ts     aceita requisição e delega (Next.js route handler)
+│   │       ├── requisicao.ts   método, caminho, cabeçalho e corpo
+│   │       ├── resposta.ts     status, cabeçalho e envelope
+│   │       ├── autenticacao.ts token de sessão e papel
+│   │       ├── rotas.ts        catálogo e variante tipada
+│   │       ├── despacho.ts     variante → caso de uso
+│   │       ├── erro.ts         ErroDominio → status e código
+│   │       ├── saude.ts        /health e /ready
+│   │       ├── conta.ts
+│   │       ├── auth.ts
+│   │       ├── mercado.ts
+│   │       ├── conteudo.ts
+│   │       ├── admin.ts
+│   │       └── monitoramento.ts
+│   └── saida/
+│       ├── banco/
+│       │   └── adapter.ts      pool pg e consultas nomeadas (sai após G5)
+│       ├── admin/
+│       │   └── cliente.ts      cliente HTTP do wyd-admin (contrato C4)
+│       ├── metricas/
+│       │   └── cliente.ts      cliente HTTP do Prometheus/Loki
+│       └── gateway/
+│           └── cliente.ts       cliente HTTP do gateway (após G5)
+├── infra/
+│   ├── log.ts                  evento estruturado sem PII
+│   ├── cache.ts                cache de página e de consulta (ISR, TTL 60 s)
+│   ├── relogio.ts              relógio do sistema para a porta de tempo
+│   └── monitoramento.ts        agregação de fontes externas para o NOC
+└── auth/                       mantido como está (auth.ts, password.ts, session.ts, staff.ts, totp.ts, validation.ts)
+```
+
+A árvore **não** tem `src/bff/dominio/` misturando SQL com regra. O SQL, o pool e a transação
+saem para `adaptadores/saida/banco/` (e, após G5, para o gateway). O que resta no portal é regra,
+orquestração, transporte e log.
+
+---
+
+## 5. Mapa de migração (`P`)
+
+Uma linha por módulo de hoje. "Origem" é o que existe (`V`); "destino" é arquivo da árvore de §4.
+
+| Origem (hoje) | Destino | O que muda |
+|---|---|---|
+| `src/bff/dominio/conta.ts` | `dominio/conta/*` + `aplicacao/caso_de_uso/cadastrar_conta.ts` | regra pura separada do SQL |
+| `src/bff/dominio/conteudo.ts` | `dominio/conteudo/*` + `aplicacao/caso_de_uso/ler_conteudo.ts` | DTO de resposta fica no adaptador HTTP |
+| `src/bff/dominio/armaria.ts` | `dominio/armaria/*` + casos de uso | regra pura de ficha e filtro |
+| `src/bff/dominio/armaria-filtro.ts` | `dominio/armaria/filtro.ts` | idem |
+| `src/bff/dominio/cms.ts` | `dominio/conteudo/*` + `aplicacao/caso_de_uso/publicar_noticia.ts` | idem |
+| `src/bff/dominio/mercado.ts` | `dominio/mercado/*` + casos de uso de mercado | um arquivo por operação |
+| `src/bff/dominio/mercado/*.ts` | `dominio/mercado/*` + `aplicacao/caso_de_uso/*` | SQL sai para o adapter |
+| `src/bff/dominio/admin.ts` | `dominio/moderacao/*` + `aplicacao/caso_de_uso/*` + `adaptadores/saida/metricas/*` | `externalMetrics` vira cliente de métricas |
+| `src/bff/dominio/erros.ts` | `dominio/erro.ts` + `adaptadores/entrada/http/erro.ts` | alias em inglês removido |
+| `src/bff/api.ts`, `http.ts`, `env.ts` | `adaptadores/entrada/http/*` + `bootstrap/configuracao.ts` | transporte e ambiente separados |
+| `src/banco/db.ts` | `adaptadores/saida/banco/adapter.ts` (até G5) | pool e consultas nomeadas |
+| `src/admin/client.ts` | `adaptadores/saida/admin/cliente.ts` | cliente HTTP do wyd-admin |
+| `src/admin/leitura.ts` | `adaptadores/saida/admin/cliente.ts` | leitura alinhada ao caminho plano (G3) |
+| `src/auth/*` | `auth/` + `dominio/pessoa/*` | regra pura de sessão e TOTP |
+| `src/app/api/*/route.ts` | `adaptadores/entrada/http/*.ts` | handler só traduz HTTP ↔ caso de uso |
+| `src/cache/.gitkeep` | `infra/cache.ts` | implementação real do cache |
+| `src/monitoramento/.gitkeep` | `infra/monitoramento.ts` | agregação de fontes externas |
+| `src/observabilidade/.gitkeep` | `infra/log.ts` | log estruturado sem PII |
+
+---
+
+## 6. Fronteira com o `wyd-admin` e com o `wyd-db` (`G1`, `P`)
+
+O portal deixa de escrever SQL em `game` e, após G5, deixa de escrever SQL em `portal` e `ops`
+também. O que ele passa a receber:
+
+| Peça | Dono | O que o portal faz com ela |
+|---|---|---|
+| `Pool`, `Dsn` e política de conexão | `wyd-db` (até G5) / gateway (após G5) | recebe o pool pronto no `bootstrap`; não lê `DATABASE_URL` duas vezes |
+| `UnidadeDeTrabalho` (`BEGIN`/`COMMIT`/`ROLLBACK`, timeout de 2 s) | `wyd-db` (até G5) / gateway (após G5) | abre **uma** unidade por requisição, dentro de `aplicacao` |
+| porta e adapter por agregado | `wyd-db` | o caso de uso chama a porta; não vê `pg` |
+| contrato C4 (kick, broadcast, custódia, ajuste de carteira) | `wyd-admin` | o caso de uso chama a porta `admin`; não vê HTTP |
+| métricas e logs externos | `wyd-ops` | o caso de uso chama a porta `metricas`; fonte fora vira "não medido" |
+| leitura e escrita de `portal`/`ops`/`content` | gateway (após G5) | o portal chama o gateway; não tem `USAGE` em `game` |
+
+Duas consequências que o plano assume:
+
+1. **`pg` sai da dependência de produção do portal após G5.** O portal passa a depender do gateway
+   por HTTP. `pg` fica como dependência de desenvolvimento, para as fixtures de `tests/`.
+2. **A feature de banco deixa de gatear código de produção.** Ela continua marcando "alvo que
+   exige PostgreSQL", agora em `tests/integracao/` e `tests/e2e/`.
+
+A ordem de execução é obrigatória: a porta e o adapter nascem no `wyd-db` **antes** de o portal
+apagar a consulta correspondente. O contrário deixa o crate sem leitura e o contrato sem prova.
+
+### 6.1 O que o gateway central muda
+
+A decisão B (proposta-gateway-central.md §7) concentra toda a comunicação no `wyd-admin`. As
+fatias G1–G5 descrevem a ordem:
+
+| Fatia | Entrega | Prova |
+|---|---|---|
+| G1 | contrato de leitura para `content` e views de `portal` | teste de contrato do gateway; portal público sem `db()` |
+| G2 | contrato de leitura e escrita de `portal` (conta, CMS, configuração) | E2E de conta e CMS pela URL do gateway |
+| G3 | sessão e autenticação | `getSession()` sem query local; teste de sessão revogada |
+| G4 | mercado: anúncio, lance, carteira, disputa e fechamento | fechamento com `SKIP LOCKED` no gateway, idempotente |
+| G5 | retirada da credencial | `grep -rn 'from "@/banco/db"' wyd-portal/src` = 0 e `DATABASE_URL` fora de `wyd-portal/` |
+
+Cada fatia termina com o portal funcionando; nenhuma exige big bang. O `GRANT` de `wyd_portal` em
+`portal`, `content` e `ops` só pode ser retirado depois da G5.
+
+---
+
+## 7. Testes (`G4`, `P`)
+
+A política é a de [`plano-de-testes.md`](plano-de-testes.md) e de
+`planejamento-0.1.0/wyd-ops/docs/planos/estrategia-de-testes.md` §3.1; aqui só o recorte de alvo.
+
+```text
+wyd-portal/tests/
+├── unidade/                    alvo `test:unit` (Vitest)
+│   ├── auth/                   validação, papel, hash, TTL
+│   ├── cache/                  TTL, allowlist de LogQL
+│   └── monitoramento/          fonte fora → "não medido"
+├── integracao/                 alvo `test:integration` (Vitest, serial)
+│   ├── conta.ts
+│   ├── conteudo.ts
+│   ├── armaria.ts
+│   ├── mercado.ts
+│   ├── admin.ts
+│   └── fronteira.ts            papel sem USAGE em game falha com 42501
+├── contrato/                   alvo `test:contrato:abuso`
+│   ├── abuso-auth-portal.mjs   contrato de abuso (auth/portal)
+│   └── rotas.mjs              envelope e status de cada rota
+├── e2e/                        alvo `test:e2e` (Node; Playwright planejado para tela)
+│   ├── planejamento.mjs       F1–F11, PostgreSQL real
+│   ├── fronteira-papel.mjs    fronteira de papel, portal e wyd-admin reais
+│   └── run.mjs                agregador
+└── acessibilidade/             contraste ≥ 4,5:1 e foco visível
+```
+
+Regras do desenho:
+
+| Regra | Resultado |
+|---|---|
+| teste de regra mora no módulo que a contém (`#[cfg(test)]` → `*.test.ts`) | `npm run test:unit` prova validação, hash e papel sem banco |
+| dublê de porta mora em `tests/integracao/` | `src/` não tem mais código só de teste |
+| factory em `tests/comum/` (ou `tests/suporte/`, pendência de dono) | nenhum id mágico, nenhum `sleep`, nenhum estado global |
+| `planejamento.mjs` dividido por assunto | cada arquivo abaixo de 300 linhas e com um motivo para mudar |
+| prova de fronteira | teste de `tests/integracao/fronteira.ts` fixa que `wyd_portal` sem `USAGE` em `game` falha com `42501` |
+
+O que a renomeação obriga a mexer, e nada além disso:
+
+| Alvo | Mudança |
+|---|---|
+| `src/bff/dominio/*` | extrai `dominio/*` puro; SQL sai para `adaptadores/saida/banco/` |
+| `src/banco/db.ts` | vira `adaptadores/saida/banco/adapter.ts` |
+| `src/admin/client.ts` e `leitura.ts` | viram `adaptadores/saida/admin/cliente.ts` |
+| `src/auth/*` | regra pura em `dominio/pessoa/*`; IO em `adaptadores/` |
+| `src/app/api/*/route.ts` | despacho tipado em `adaptadores/entrada/http/*` |
+| `src/cache/.gitkeep`, `src/monitoramento/.gitkeep`, `src/observabilidade/.gitkeep` | implementação real em `infra/*` |
+
+Regras para o assunto novo: factory em `tests/comum/`, limpeza por `TRUNCATE … RESTART
+IDENTITY CASCADE`, concorrência por duas chamadas concorrentes, sem `sleep`; `pg` só no alvo de
+teste.
+
+---
+
+## 8. Fases (`P`)
+
+| Fase | Entrega | Critério de saída |
+|---|---|---|
+| `P0` verdade e limpeza | apaga os três módulos mortos (cache, monitoramento, observabilidade vazios); alinha portal, dublê E2E e docs ao caminho plano; documenta a `0039` | `npm run typecheck` verde; portal com `typecheck` verde; `uv run --project wyd-ops wyd-ops gate fast` verde |
+| `P1` testes primeiro | `src/contrato/*` → `tests/contrato/`; `planejamento.mjs` dividido por assunto; `tests/comum/` criado; CI atualizado | `npm run test:unit`, `npm run test:integration` e `npm run test:contrato:abuso` verdes; cobertura não cai |
+| `P2` domínio | extrai `dominio/*` puro, arquivo por assunto; `bff/dominio/*` fica só como fachada temporária | teste de unidade cobre cada regra extraída; nenhum `pg` em `dominio` |
+| `P3` aplicação e HTTP | portas, casos de uso, `adaptadores/entrada/http/*`, `bootstrap/*`; `bff/` deixa de existir | cada handler com um motivo para mudar; `Rota` com identificador tipado |
+| `P4` fronteira gateway | move SQL por agregado para o gateway (G1–G5); portal apaga `banco/*` e perde `pg` | cenários PostgreSQL verdes **sem** mudança de SQL; `grep -rn 'from "@/banco/db"' wyd-portal/src` = 0 |
+| `P5` limpeza e documentos | remove alias, atualiza `fronteira.md`, `componentes.md`, `plano-de-testes.md`, ADR e portal | `uv run --project wyd-ops wyd-ops gate full` verde; nenhuma página citando `src/bff/dominio/` |
+| `P6` guarda | teste de importação: `pg` fora de `src/`, `dominio` sem IO, módulo acima de 300 linhas listado | guarda reprova a violação por nome de módulo, não por inspeção manual |
+
+`P0` roda antes de tudo porque conserta a fronteira quebrada do portal e remove código morto; sem
+ela, qualquer refatoração transporta um defeito. `P1` roda antes do desenho porque o desenho só é
+seguro com a rede de testes no lugar.
+
+---
+
+## 9. Riscos (`H`/`P`)
+
+| Risco | Efeito | Mitigação |
+|---|---|---|
+| mover 128 consultas de uma vez | cenário PostgreSQL quebra sem dizer qual consulta | `P4` move um agregado por vez, com o cenário do agregado verde antes do próximo |
+| transação com o ack do `wyd-admin` | `kick`/`broadcast` publicam escrita antes do ack ou duplicam envio | a UoW do gateway expõe o mesmo contrato de 3,5 s; o cenário de concorrência é critério de saída de `P4` |
+| `tsc --noEmit` em módulo novo | build quebra por item público sem tipo | tipar no mesmo commit; `npm run typecheck` no critério de saída |
+| `componentes.md` aceito descreve o contrário de `G1` | duas páginas donas do mesmo fato | `P5` substitui a página e mantém o histórico no git; até lá, `componentes.md` é a regra vigente |
+| portal e admin mudam em PRs diferentes | site em produção chama rota que sumiu | `P0` muda portal, dublê E2E e docs no mesmo PR |
+| série de migrations sem página | `0039` aplicada sem `ddl-confirmado.md` | item 3 de §10 |
+| gateway fora do ar | site fora, inclusive home e login | G5 só retira a credencial depois de medir latência e capacidade (`wyd-ops`) |
+
+---
+
+## 10. O que falta para aceitar `G1`–`G4`
+
+As decisões estão respondidas, mas aceite de página exige o registro que as torna executáveis. Falta:
+
+1. **ADR da fronteira (`G1`).** A proposta está escrita em
+   [`proposta-gateway-central.md`](../proposta-gateway-central.md); ela foi aprovada pelo dono em
+   2026-12-11 e falta a issue que a põe em vigor (`AGENTS.md` §5.3). Sem a issue, `P4` fica
+   proibida.
+2. **`fronteira.md` revisado.** A página aceita diz que o BFF lê por SQL. `G1` a contradiz: ou ela
+   é revisada, ou vira `substituído` com link para esta página. A decisão de qual das duas formas é
+   do dono de `fronteira.md`.
+3. **`0039_gateway_read_grants.sql` documentada.** O arquivo existe no working tree (`V`,
+   2026-12-11) e não aparece em `migrations-checklist.md`, `plano-migrations.md` nem
+   `ddl-confirmado.md`. Enquanto a série não o aceitar, o `GRANT` de leitura não tem dono e `P0`
+   não fecha.
+4. **G3 provada de ponta a ponta.** O portal precisa chamar o caminho plano (§2.6), o dublê E2E
+   precisa responder como o admin responde, e `docs/arquitetura/fronteira.md` precisa dizer que a
+   leitura pública passa pelo admin. Hoje a prova do portal é contra um servidor falso que não
+   reproduz o caminho real.
+5. **Página do `wyd-db` aceita.** `G1` só executa depois que o desenho de portas, UoW e agregados do
+   `wyd-db` estiver aceito. As decisões de lá (`D5` = B, `D6` = B, `D7` = A) foram respondidas em
+   2026-12-11; falta o aceite da
+   [`proposta-reorganizacao-em-camadas.md`](../../../wyd-db/docs/planos/proposta-reorganizacao-em-camadas.md).
+6. **`componentes.md` e `plano-de-testes.md` atualizados.** O primeiro descreve `src/bff/dominio/`
+   como módulo de produção; o segundo manda os testes de contrato para `src/contrato/*` e a matriz
+   do CI para os assuntos de hoje. `G2` e `G4` mudam os dois.
+7. **Dono de `tests/comum/` definido.** `planejamento-0.1.0/wyd-ops/docs/planos/estrategia-de-testes.md`
+   §3.1 diz `tests/comum/`, e `crates/wyd-db/tests/comum/` já usa essa pasta (`V`, 2026-12-11);
+   `ajustes-devops.md` §5.3 diz `tests/suporte/`. Duas pastas para a mesma factory é defeito de
+   dono, e `P1` depende da correção de `ajustes-devops.md`.
+8. **Gate rápido verde depois de `P0`.** A árvore atual tem módulo morto e migration sem página; o
+   aceite do plano pressupõe a árvore que o plano descreve, não a que está no working tree. O alvo
+   `make gate-fast` que `AGENTS.md` §9 cita não existe no `Makefile` (`V`, 2026-12-11): o comando
+   efetivo é `uv run --project wyd-ops wyd-ops gate fast`, e a divergência é defeito a corrigir no
+   dono do `AGENTS.md`.
+9. **Decisão sobre o `pg` sem SQL na produção.** `G4` mantém o nome do alvo; falta o dono confirmar
+   que a feature de banco passa a significar "alvo que exige PostgreSQL" e que `pg` vira dependência
+   de desenvolvimento (consequência direta de `G1`, mas é mudança de manifesto e de CI).
+
+Fechados os nove, esta página passa a `aceito` e `P0` pode começar. Nenhum deles se resolve por
+suposição do agente: cada um tem dono nomeado acima.
+
+## 11. O que esta página não cobre
+
+- **Regra de negócio de cada rota:** é de `docs/specs/requisitos.md` e do contrato de fronteira.
+- **Semântica de transação, prazo e idempotência:** é de [`fronteira.md`](../arquitetura/fronteira.md)
+  até `P5`.
+- **Desenho interno do `wyd-admin`:** é da página irmã no `wyd-admin`.
+- **Cronograma e issue:** a fila é do board, não desta página.
+- **Implementação do gateway:** é da `proposta-gateway-central.md` e das fatias G1–G5.

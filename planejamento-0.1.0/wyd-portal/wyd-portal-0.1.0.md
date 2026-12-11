@@ -103,7 +103,8 @@ planejamento-0.1.0/wyd-portal/
     │   ├── requisitos.md        # RF-POR e RNF-POR com critério de aceitação
     │   └── analise-do-prompt.md # o prompt lido contra o que está decidido
     ├── planos/
-    │   └── plano-de-testes.md   # pirâmide, alvos, dado, isolamento (proposto, 2026-11-25)
+    │   ├── plano-de-testes.md   # pirâmide, alvos, dado, isolamento (proposto, 2026-11-25)
+    │   └── reorganizacao-em-camadas.md  # domínio, aplicação, adaptadores e infra (proposto, 2026-12-11)
     └── roadmap/
         └── roadmap.md           # fatias com DoD, publicadas como 12 issues
 ├── src/                      # árvore planejada e vazia (2026-11-25); código real mora em wyd-portal/
