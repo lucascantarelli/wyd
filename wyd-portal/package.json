@@ -1,32 +1,45 @@
 {
-  "name": "wyd-portal",
-  "version": "0.0.0",
-  "private": true,
-  "description": "Portal de conta do WYD 0.1.0: cadastro, verificação, login, recuperação e sessão revogável.",
-  "scripts": {
-    "dev": "next dev",
-    "build": "next build",
-    "start": "next start",
-    "typecheck": "tsc --noEmit",
-    "test:e2e": "node tests/e2e/run.mjs",
-    "test:e2e:planejamento": "node tests/e2e/planejamento.mjs",
-    "test:e2e:fronteira": "node tests/e2e/fronteira-papel.mjs",
-    "test:contrato:abuso": "node tests/contrato/abuso-auth-portal.test.mjs"
-  },
-  "dependencies": {
-    "@node-rs/argon2": "^2.2.2",
-    "jose": "^6.2.19",
-    "next": "16.5.0",
-    "pg": "^8.23.1",
-    "react": "19.3.1",
-    "react-dom": "19.3.1",
-    "zod": "^4.6.7"
-  },
-  "devDependencies": {
-    "@types/node": "^26.6.11",
-    "@types/pg": "^8.23.1",
-    "@types/react": "^19.3.3",
-    "@types/react-dom": "^19.3.0",
-    "typescript": "^7.0.2"
-  }
+	"name": "wyd-portal",
+	"version": "0.0.0",
+	"private": true,
+	"description": "Portal de conta do WYD 0.1.0: cadastro, verificação, login, recuperação e sessão revogável.",
+	"scripts": {
+		"dev": "next dev",
+		"build": "next build",
+		"start": "next start",
+		"format": "biome format --write .",
+		"format:check": "biome format .",
+		"lint": "biome lint .",
+		"lint:ci": "biome ci .",
+		"typecheck": "tsc --noEmit",
+		"test": "vitest run",
+		"test:watch": "vitest",
+		"test:unit": "vitest run tests/unit",
+		"test:integration": "vitest run tests/integration --fileParallelism=false",
+		"test:cov": "vitest run --coverage",
+		"test:contrato:abuso": "node tests/contrato/abuso-auth-portal.test.mjs",
+		"test:e2e": "node tests/e2e/run.mjs",
+		"test:e2e:planejamento": "node tests/e2e/planejamento.mjs",
+		"test:e2e:fronteira": "node tests/e2e/fronteira-papel.mjs"
+	},
+	"dependencies": {
+		"@node-rs/argon2": "2.2.2",
+		"jose": "6.3.1",
+		"next": "16.5.1",
+		"pg": "8.23.1",
+		"react": "19.3.1",
+		"react-dom": "19.3.1",
+		"zod": "^4.6.7"
+	},
+	"devDependencies": {
+		"@biomejs/biome": "^2.6.10",
+		"@types/node": "26.6.12",
+		"@types/pg": "8.23.1",
+		"@types/react": "19.3.3",
+		"@types/react-dom": "19.3.0",
+		"@vitest/coverage-v8": "^5.1.2",
+		"typescript": "7.0.2",
+		"vite-tsconfig-paths": "^6.1.1",
+		"vitest": "^5.1.2"
+	}
 }

@@ -1,31 +1,36 @@
 import { NextResponse } from "next/server";
-
-import { body, fail, int, sameOrigin, sessionOr401, str } from "@/bff/api";
 import { confirmStaffMfa, requireStaff } from "@/auth/staff";
+import { body, fail, int, sameOrigin, sessionOr401, str } from "@/bff/api";
 import { updateChannel } from "@/bff/dominio/admin";
 
 export async function POST(request: Request) {
-  if (!sameOrigin(request)) return NextResponse.json({ error: "origem inválida" }, { status: 403 });
-  const session = await sessionOr401();
-  if (session instanceof NextResponse) return session;
-  try {
-    await requireStaff(session.role);
-    await confirmStaffMfa(session.personId, request.headers.get("x-mfa-code"));
-    const idempotencyKey = request.headers.get("idempotency-key");
-    if (!idempotencyKey) {
-      return NextResponse.json({ error: "Idempotency-Key é obrigatório" }, { status: 400 });
-    }
-    const data = await body(request);
-    return NextResponse.json(await updateChannel({
-      personId: session.personId,
-      groupId: int(data.groupId),
-      channel: int(data.channel),
-      enabled: Boolean(data.enabled),
-      maintenance: Boolean(data.maintenance),
-      note: str(data.note),
-      idempotencyKey,
-    }));
-  } catch (error) {
-    return fail(error);
-  }
+	if (!sameOrigin(request))
+		return NextResponse.json({ error: "origem inválida" }, { status: 403 });
+	const session = await sessionOr401();
+	if (session instanceof NextResponse) return session;
+	try {
+		await requireStaff(session.role);
+		await confirmStaffMfa(session.personId, request.headers.get("x-mfa-code"));
+		const idempotencyKey = request.headers.get("idempotency-key");
+		if (!idempotencyKey) {
+			return NextResponse.json(
+				{ error: "Idempotency-Key é obrigatório" },
+				{ status: 400 },
+			);
+		}
+		const data = await body(request);
+		return NextResponse.json(
+			await updateChannel({
+				personId: session.personId,
+				groupId: int(data.groupId),
+				channel: int(data.channel),
+				enabled: Boolean(data.enabled),
+				maintenance: Boolean(data.maintenance),
+				note: str(data.note),
+				idempotencyKey,
+			}),
+		);
+	} catch (error) {
+		return fail(error);
+	}
 }

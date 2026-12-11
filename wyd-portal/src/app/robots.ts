@@ -9,7 +9,7 @@ import type { MetadataRoute } from "next";
  * `next.config.mjs` repete a regra na própria resposta.
  */
 export default function robots(): MetadataRoute.Robots {
-  return {
-    rules: [{ userAgent: "*", allow: "/", disallow: ["/personagem/"] }],
-  };
+	return {
+		rules: [{ userAgent: "*", allow: "/", disallow: ["/personagem/"] }],
+	};
 }

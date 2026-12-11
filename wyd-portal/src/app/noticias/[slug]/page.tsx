@@ -5,17 +5,23 @@ import { getPublicNews } from "@/bff/dominio/conteudo";
 
 export const dynamic = "force-dynamic";
 
-export default async function NewsItem({ params }: { params: Promise<{ slug: string }> }) {
-  const { slug } = await params;
-  const news = await getPublicNews(slug);
-  if (!news) notFound();
-  return (
-    <main className="page">
-      <p className="eyebrow">{news.published_at.toLocaleString("pt-BR")}</p>
-      <h1>{news.title}</h1>
-      <p className="lead">{news.summary}</p>
-      <article className="card"><pre className="body-text">{news.body_md}</pre></article>
-      <Link href="/noticias">← Todas as notícias</Link>
-    </main>
-  );
+export default async function NewsItem({
+	params,
+}: {
+	params: Promise<{ slug: string }>;
+}) {
+	const { slug } = await params;
+	const news = await getPublicNews(slug);
+	if (!news) notFound();
+	return (
+		<main className="page">
+			<p className="eyebrow">{news.published_at.toLocaleString("pt-BR")}</p>
+			<h1>{news.title}</h1>
+			<p className="lead">{news.summary}</p>
+			<article className="card">
+				<pre className="body-text">{news.body_md}</pre>
+			</article>
+			<Link href="/noticias">← Todas as notícias</Link>
+		</main>
+	);
 }

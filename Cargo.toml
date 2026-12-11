@@ -20,19 +20,6 @@ members = [
   "crates/wyd-protocol",
   "crates/wyd-server",
   "crates/wyd-sim",
-  "wyd-client/tools",
-]
-default-members = [
-  "crates/wyd-admin",
-  "crates/wyd-bots",
-  "crates/wyd-core",
-  "crates/wyd-db",
-  "crates/wyd-launcher",
-  "crates/wyd-net",
-  "crates/wyd-protocol",
-  "crates/wyd-server",
-  "crates/wyd-sim",
-  "wyd-client/tools",
 ]
 
 # Fonte única de versão: os crates herdam com `version.workspace = true` e as
@@ -52,7 +39,7 @@ ed25519-dalek = "3"
 password-hash = { version = "0.6.1", features = ["getrandom"] }
 regex = "1.13.2"
 reqwest = { version = "0.13.5", default-features = false, features = ["rustls"] }
-serde = { version = "1.0.229", features = ["derive"] }
+serde = { version = "1.0.230", features = ["derive"] }
 # `float_roundtrip`: sem ele o `serde_json` devolve f64 com 1 ulp de erro em entradas
 # como `333333333.33333329`, e a canonização RFC 8785 sairia diferente do vetor do RFC.
 serde_json = { version = "1.0.157", features = ["float_roundtrip"] }

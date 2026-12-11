@@ -19,30 +19,40 @@ import { Security } from "../_components/security";
 
 export const dynamic = "force-dynamic";
 
-export default async function AdminPage({ params }: { params: Promise<{ secao?: string[] }> }) {
-  const session = await getSession();
-  if (!session) redirect("/login?next=/admin");
-  try {
-    await requireStaff(session.role);
-  } catch {
-    forbidden();
-  }
-  const { secao = [] } = await params;
-  const path = secao.join("/");
+export default async function AdminPage({
+	params,
+}: {
+	params: Promise<{ secao?: string[] }>;
+}) {
+	const session = await getSession();
+	if (!session) redirect("/login?next=/admin");
+	try {
+		await requireStaff(session.role);
+	} catch {
+		forbidden();
+	}
+	const { secao = [] } = await params;
+	const path = secao.join("/");
 
-  if (path === "") return <Overview />;
-  if (path === "canais") return <Channels />;
-  if (path === "logs") return <Logs />;
-  if (path === "config") return <Config />;
-  if (path.startsWith("monitoramento/")) return <Monitoring screen={path.split("/")[1]} />;
-  if (path === "jogadores") return <Players />;
-  if (path === "contas") return <Accounts />;
-  if (path.startsWith("contas/")) return <AccountDetail id={secao[1]} />;
-  if (path === "economia") return <Economy />;
-  if (path === "seguranca") return <Security personId={session.personId} />;
-  if (path === "conteudo/noticias") return <NewsAdmin />;
-  if (path === "conteudo/wydpedia") return <GuideAdmin />;
-  if (path === "launcher") return <LauncherAdmin />;
-  if (path === "mercado" || path === "mercado/disputas") return <MarketAdmin />;
-  return <main className="page"><h1>Seção administrativa não encontrada</h1><Link href="/admin">← Admin</Link></main>;
+	if (path === "") return <Overview />;
+	if (path === "canais") return <Channels />;
+	if (path === "logs") return <Logs />;
+	if (path === "config") return <Config />;
+	if (path.startsWith("monitoramento/"))
+		return <Monitoring screen={path.split("/")[1]} />;
+	if (path === "jogadores") return <Players />;
+	if (path === "contas") return <Accounts />;
+	if (path.startsWith("contas/")) return <AccountDetail id={secao[1]} />;
+	if (path === "economia") return <Economy />;
+	if (path === "seguranca") return <Security personId={session.personId} />;
+	if (path === "conteudo/noticias") return <NewsAdmin />;
+	if (path === "conteudo/wydpedia") return <GuideAdmin />;
+	if (path === "launcher") return <LauncherAdmin />;
+	if (path === "mercado" || path === "mercado/disputas") return <MarketAdmin />;
+	return (
+		<main className="page">
+			<h1>Seção administrativa não encontrada</h1>
+			<Link href="/admin">← Admin</Link>
+		</main>
+	);
 }
