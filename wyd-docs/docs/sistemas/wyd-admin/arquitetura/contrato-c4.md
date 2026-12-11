@@ -9,7 +9,7 @@ estruturado implementado em 2026-12-01 (ADM-09). A direção do C4 está decidid
 aprovação.
 
 **Implementação medida em 2026-12-01 (`V`):** as 11 rotas de ação e as três utilitárias são atendidas
-pelo crate; a suíte tem 108 testes de lib e 76 cenários PostgreSQL, com 87,78% de linha. Não há
+pelo crate; a suíte tem testes de lib e cenários PostgreSQL, com 87,78% de linha. Não há
 divergência de forma conhecida: `/health` devolve `{"status":"ok"}`, coberto pelo teste de contrato
 `health_tem_a_forma_do_c4`. O dono da forma continua sendo este C4, que segue proposto até a aprovação
 de quem consome.

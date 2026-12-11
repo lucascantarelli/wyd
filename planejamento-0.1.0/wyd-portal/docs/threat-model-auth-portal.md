@@ -88,7 +88,7 @@
 
 ## 6. Testes automatizados adicionados
 
-- `wyd-portal/tests/contrato/abuso-auth-portal.test.mjs` — testes de unidade para `normalizeEmail`, `sha256Hex` e comportamento de hashing de token (sem DB), documentando os casos AB-13 e a invariante de que o token é armazenado apenas como hash.
+- `wyd-portal/tests/contrato/abuso-auth-portal.mjs` — testes de unidade para `normalizeEmail`, `sha256Hex` e comportamento de hashing de token (sem DB), documentando os casos AB-13 e a invariante de que o token é armazenado apenas como hash.
 - Os casos AB-01..AB-12 já são exercitados pelo E2E `tests/e2e/planejamento.mjs` (listados acima).
 
 ## 7. Referências

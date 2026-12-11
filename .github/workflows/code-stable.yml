@@ -35,7 +35,7 @@ jobs:
       matrix:
         include:
           - crate: wyd-db
-            args: --lib --test contrato_api_migrate --test contrato_api_provision
+            args: --lib --test contrato
           # O launcher tem comportamento e roda em Linux no `clippy+unit` do `ci.yml`; o sinal
           # diário existe para descobrir cedo o que a próxima toolchain quebra.
           - crate: wyd-launcher

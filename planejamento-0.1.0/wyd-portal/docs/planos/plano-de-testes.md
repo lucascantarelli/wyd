@@ -28,7 +28,7 @@ com `DATABASE_URL` do papel `wyd_portal` — `201` no cadastro de conta, `coin` 
 preparado do job no CI, migrado como `wyd_migrator`.
 
 **O que existe (medido em 2026-12-07):** `wyd-portal/tests/` tem
-`contrato/abuso-auth-portal.test.mjs`, `e2e/planejamento.mjs`, `e2e/fronteira-papel.mjs` e `e2e/run.mjs`;
+`contrato/abuso-auth-portal.mjs`, `e2e/planejamento.mjs`, `e2e/fronteira-papel.mjs` e `e2e/run.mjs`;
 `integracao/` e `acessibilidade/` têm só `.gitkeep`. Os scripts de `wyd-portal/package.json` são
 `test:e2e`, `test:e2e:planejamento`, `test:e2e:fronteira` e `test:contrato:abuso` — `npm test` e
 `test:coverage` não existem. `crates/wyd-portal` continua não existindo: o portal é o Next.js em

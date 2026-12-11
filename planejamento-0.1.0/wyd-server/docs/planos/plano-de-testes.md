@@ -10,12 +10,15 @@
 
 | Nível | Alvo | O que prova | Dado |
 |---|---|---|---|
-| Unitário | `config`, `auth`, `health` | config, token, ready | funções puras |
-| Contrato | `tests/contrato/` | controle, composição | requisições HTTP |
-| Integração | `tests/integracao/` | dois canais isolados | processos locais |
-| Sistema | `tests/sistema/` | shutdown, ready | ambiente efêmero |
-| E2E | `tests/e2e/` | ponta a ponta | ambiente efêmero |
-| Propriedade | `tests/propriedade/` | fuzz de config | corpus gerado |
+| Unitário | `src/**` (`#[cfg(test)]`) | config, token, health e validação | memória |
+| Contrato | `tests/contrato.rs` (`status`, `monitoramento`) | corpo do `serv00.htm`, sonda UDP, métricas e alvos do Compose | arquivo e tabela versionados |
+| Integração | `tests/integracao.rs` (`controle_http`, `http_status`, `ecap`, `peer_a1`) | listeners em `127.0.0.1` | socket local |
+| Sistema | `tests/sistema.rs` (`delivery`) | dreno de `ops.delivery_queue` em PostgreSQL 17 | banco com a série |
+| E2E | `tests/e2e.rs` (`processo`, `composicao`, `login`) | binário real: `/health`, restart e login no fio | processo filho |
+| Propriedade | (n/a) | — | — |
+
+Fechado em 2026-12-11: quatro alvos. Os dez arquivos soltos viraram assuntos, e cada alvo diz o nível
+que ele prova.
 
 **Sem arquivo no repositório (medido em 2026-11-29):** nenhum dos alvos da tabela existe — `crates/wyd-server/tests/` está vazio e o `Cargo.toml` não declara `[[test]]`; nenhum alvo tem arquivo.
 

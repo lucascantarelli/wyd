@@ -1,6 +1,6 @@
 import Link from "next/link";
 
-import { ThemeToggle } from "@/app/_components/theme-toggle";
+import { ThemeToggle } from "@/componentes/theme-toggle";
 
 import "./globals.css";
 

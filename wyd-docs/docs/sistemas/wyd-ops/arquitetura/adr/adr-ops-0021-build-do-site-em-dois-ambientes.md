@@ -89,7 +89,7 @@ container. As sete escolhas do dono em 2026-12-06:
 | Alternativa | Por que não |
 |---|---|
 | **C — pacote em `wyd-docs` com *path dependency* no `wyd-ops`** (um ambiente só) | Era a recomendada na análise: um lock, um `uv sync`, sem duplicar resolução. O dono preferiu dois ambientes independentes, aceitando o custo de dois locks; a C fica registrada como a opção mais barata se o custo de manutenção dos dois ambientes pesar. |
-| **A — `uvx zensical` sem pacote** | não dá dono ao build, não cria casa para os 21 testes e deixa a montagem como script solto; o comando público continuaria no `wyd-ops`. |
+| **A — `uvx zensical` sem pacote** | não dá dono ao build, não cria casa para os testes e deixa a montagem como script solto; o comando público continuaria no `wyd-ops`. |
 | **Manter como está** (build no ambiente e no `gate full` do `wyd-ops`) | é o estado atual: site e CLI compartilham versão e o container precisa montar o site para o gate passar; foi o que motivou a pergunta. |
 | **Dois ambientes, mas com o build ainda dentro do `gate full` do container** | o container passaria a instalar o ambiente do site só para montar, e o gate voltaria a depender do artefato; contraria a escolha 2. |
 

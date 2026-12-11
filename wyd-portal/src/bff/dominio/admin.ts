@@ -1,5 +1,5 @@
 import { adminPut } from "@/admin/client";
-import { db } from "@/banco/db";
+import { db, firstRow } from "@/banco/db";
 import { assert } from "./erros";
 
 export async function channels() {
@@ -191,20 +191,19 @@ export async function externalMetrics(): Promise<{
 }
 
 export async function dashboard() {
-	return (
-		await db().query<{
-			persons: number;
-			accounts: number;
-			characters: number;
-			online: number;
-			listings: number;
-			open_disputes: number;
-		}>(
-			`SELECT (SELECT count(*)::int FROM portal.person) AS persons,
+	const result = await db().query<{
+		persons: number;
+		accounts: number;
+		characters: number;
+		online: number;
+		listings: number;
+		open_disputes: number;
+	}>(
+		`SELECT (SELECT count(*)::int FROM portal.person) AS persons,
             s.accounts, s.characters, s.online,
             (SELECT count(*)::int FROM portal.market_listing WHERE status = 'ativo') AS listings,
             (SELECT count(*)::int FROM portal.market_dispute WHERE state IN ('aberta','em_analise')) AS open_disputes
        FROM portal.v_admin_stats s`,
-		)
-	).rows[0];
+	);
+	return firstRow(result.rows);
 }

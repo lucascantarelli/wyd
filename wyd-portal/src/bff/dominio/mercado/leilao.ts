@@ -1,5 +1,7 @@
+import type { PoolClient } from "pg";
+
 import { deliverEscrow, returnEscrow } from "@/admin/client";
-import { db, withTransaction } from "@/banco/db";
+import { db, firstRow, withTransaction } from "@/banco/db";
 
 import { assert } from "../erros";
 import {
@@ -11,6 +13,15 @@ import {
 	move,
 	notify,
 } from "./comum";
+
+/** `escrow_ref` de um anúncio que já foi lido na mesma transação. */
+async function escrowRefOf(client: PoolClient, listingId: string) {
+	const result = await client.query<{ escrow_ref: string }>(
+		"SELECT escrow_ref FROM portal.market_listing WHERE id = $1",
+		[listingId],
+	);
+	return firstRow(result.rows).escrow_ref;
+}
 
 export async function bid(input: {
 	accountId: string;
@@ -87,7 +98,7 @@ export async function bid(input: {
 			[input.accountId],
 		);
 		assert(
-			flood.rows[0].n < MAX_BIDS_PER_MINUTE,
+			firstRow(flood.rows).n < MAX_BIDS_PER_MINUTE,
 			"limite_lances",
 			"limite de lances por minuto atingido",
 			429,
@@ -143,7 +154,7 @@ export async function bid(input: {
 		}
 		await client.query(
 			"UPDATE portal.market_listing SET current_bid_id = $2, bid_count = bid_count + 1, updated_at = now() WHERE id = $1",
-			[listing.id, inserted.rows[0].id],
+			[listing.id, firstRow(inserted.rows).id],
 		);
 		await notify(
 			client,
@@ -152,7 +163,7 @@ export async function bid(input: {
 			"anuncio",
 			listing.id,
 		);
-		return { bidId: inserted.rows[0].id, amount: input.amount };
+		return { bidId: firstRow(inserted.rows).id, amount: input.amount };
 	});
 }
 
@@ -191,14 +202,7 @@ export async function closeAuction(listingId: string) {
 			);
 			await returnEscrow(
 				listing.seller_account_id,
-				String(
-					(
-						await client.query<{ escrow_ref: string }>(
-							"SELECT escrow_ref FROM portal.market_listing WHERE id = $1",
-							[listing.id],
-						)
-					).rows[0].escrow_ref,
-				),
+				String(await escrowRefOf(client, listing.id)),
 				`close-${listing.id}`,
 			);
 			await notify(
@@ -236,12 +240,7 @@ export async function closeAuction(listingId: string) {
 			},
 		);
 		await feeSink(client, fee, `close-${listing.id}:fee`, listing.id);
-		const escrow = (
-			await client.query<{ escrow_ref: string }>(
-				"SELECT escrow_ref FROM portal.market_listing WHERE id = $1",
-				[listing.id],
-			)
-		).rows[0].escrow_ref;
+		const escrow = await escrowRefOf(client, listing.id);
 		await deliverEscrow(
 			won.bidder_account_id,
 			escrow,
@@ -278,18 +277,18 @@ export async function closeAuction(listingId: string) {
 			won.bidder_account_id,
 			"arrematado",
 			"transacao",
-			tx.rows[0].id,
+			firstRow(tx.rows).id,
 		);
 		await notify(
 			client,
 			listing.seller_account_id,
 			"vendido",
 			"transacao",
-			tx.rows[0].id,
+			firstRow(tx.rows).id,
 		);
 		return {
 			closed: true,
-			transactionId: tx.rows[0].id,
+			transactionId: firstRow(tx.rows).id,
 			winner: won.bidder_account_id,
 		};
 	});

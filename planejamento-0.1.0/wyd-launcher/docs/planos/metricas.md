@@ -31,8 +31,8 @@ Comandos executados na raiz do repositório.
 | páginas em `docs/roadmap/` | **6** | `find planejamento-0.1.0/wyd-launcher/docs/roadmap -name '*.md' \| wc -l` |
 | arquivos `.rs` em `crates/wyd-launcher/src` | **5** | `find crates/wyd-launcher/src -name '*.rs' \| wc -l` |
 | arquivos `.rs` em `crates/wyd-launcher/tests/` | **10** (2026-12-04) | `find crates/wyd-launcher/tests -name '*.rs' \| wc -l` |
-| testes `#[test]` nos alvos | **47** (2026-12-04) | `grep -rho '#\[test\]' crates/wyd-launcher/tests \| wc -l` |
-| testes `#[test]` em `src/` | **40** (2026-12-04) | `grep -rho '#\[test\]' crates/wyd-launcher/src \| wc -l` |
+| testes `#[test]` nos alvos | ver `ajustes-devops.md` §5.6 | `grep -rho '#\[test\]' crates/wyd-launcher/tests \| wc -l` |
+| testes `#[test]` em `src/` | ver `ajustes-devops.md` §5.6 | `grep -rho '#\[test\]' crates/wyd-launcher/src \| wc -l` |
 | alvos `[[test]]` no `Cargo.toml` | **0** (descoberta automática) | `grep -c '\[\[test\]\]' crates/wyd-launcher/Cargo.toml` |
 
 ## 3. O que a métrica não mede

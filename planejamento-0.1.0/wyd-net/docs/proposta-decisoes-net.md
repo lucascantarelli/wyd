@@ -80,7 +80,7 @@ do shard. Nenhum número é inventado e a lacuna não fecha nesta decisão.
 
 **Custo do que A ainda exige, não implementado.** **0 migration, 0 tabela, 0 coluna.** Na implementação:
 **1 página** `docs/specs/limites-e-timeouts.md`, **1 `Cargo.toml`** em `crates/wyd-net`, **1 `src/lib.rs`**,
-**1 `src/limits/rate.rs`**, **1 `src/metrics.rs`**, **1 teste** `tests/integracao/flood.rs` e **1
+**1 `src/limits/rate.rs`**, **1 `src/metrics.rs`**, **teste** `tests/integracao/flood.rs` e **1
 `Cargo.toml`** de workspace na raiz — **7 arquivos**; o timeout pode acrescentar `src/session/mod.rs` e
 levar a **8**. Nenhum workflow novo; o job de carga é o de `Q-BOT-1`. O gate do `wyd-net` continua devendo
 `RF-NET`, árvore de `src/`/`tests/` e plano de teste.

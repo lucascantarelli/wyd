@@ -10,12 +10,11 @@
 
 | Nível | Alvo | O que prova | Dado |
 |---|---|---|---|
-| Unitário | `transport`, `session`, `error` | aceite, timeout, identidade, taxonomia | funções puras, sem I/O |
-| Contrato | `tests/contrato/` | contrato com `wyd-protocol` e `wyd-core` | frames e mensagens tipadas |
-| Integração | `tests/integracao/` | conexão real, buffer parcial, timeout | socket efêmero |
-| Sistema | `tests/sistema/` | portas falsas, backpressure, overflow | servidor local |
-| E2E | `tests/e2e/` | fio ponta a ponta com codec real | ambiente efêmero |
-| Propriedade | `tests/propriedade/` | fuzz de buffer sem panic | corpus gerado |
+| Integração | `tests/integracao.rs` | conexão real, framing, limites, backpressure e métricas | socket em `127.0.0.1` |
+| Carga | `tests/carga.rs` | P95 de 32 conexões de loopback abaixo do teto | socket local, teto de 2 s |
+| Unitário, Contrato, Sistema, E2E, Propriedade | (n/a) | um assunto por nível; sem pasta | — |
+
+Fechado em 2026-12-11: dois alvos. `carga` é alvo próprio porque mede tempo, não comportamento.
 
 **Sem arquivo no repositório (medido em 2026-11-29):** nenhum dos alvos da tabela existe — `crates/wyd-net/tests/` está vazio e o `Cargo.toml` não declara `[[test]]`; nenhum alvo tem arquivo.
 

@@ -12,9 +12,6 @@
 //! `tests/sistema/runner_pg.rs`, que exercita o `PgAdapter` e o advisory lock; o ciclo
 //! `up → down → up` da série tem alvo próprio: `tests/sistema/reversibilidade_pg.rs`.
 
-#[path = "../comum/mod.rs"]
-mod comum;
-
 // Casos da camada de repositório e do save: rodam no mesmo alvo e na mesma base migrada, mas falam
 // `sqlx` (a porta) em vez de `psql` (o schema). Ver `docs/guia-teste/index.md` §5.
 #[path = "repo_casos.rs"]
@@ -24,7 +21,7 @@ mod repo_casos;
 #[path = "seeds_pg.rs"]
 mod seeds_pg;
 
-use comum::psql;
+use crate::comum::psql;
 
 const HASH: &str = "$argon2id$v=19$m=8,t=1,p=1$c2FsdGQ$Zml4dHVyZQ";
 

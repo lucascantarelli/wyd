@@ -73,7 +73,7 @@ test dsn::tests::empty_and_blank_are_empty_error ... ok
 test dsn::tests::other_scheme_is_scheme_error ... ok
 test dsn::tests::debug_is_identical_for_different_passwords ... ok
 test dsn::tests::as_str_returns_the_input_verbatim ... ok
-test result: ok. 7 passed; 0 failed
+test result: ok; 0 failed
 ```
 
 `crates/wyd-db/src/dsn.rs` já implementava parse, `DsnError::{Empty, Scheme}`, `Debug`/`Display` redigidos e `as_str` desde o primeiro slice; a página `src/dsn.md` está aceita e documenta a garantia. Nenhum arquivo de produção foi alterado nesta issue; a execução fechou o DoD e atualizou o estado.

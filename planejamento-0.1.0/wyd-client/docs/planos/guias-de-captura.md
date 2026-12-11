@@ -1,4 +1,4 @@
-# Guias de captura — os 16 cenários, passo a passo
+# Guias de captura — os cenários, passo a passo
 
 > Pergunta: "como o operador executa cada captura do cliente 7662, comando por comando, e o que ele deve ver na tela e no terminal para aceitar o resultado?"
 > Público: operador da captura, QA da segunda leitura e `wyd-protocol`

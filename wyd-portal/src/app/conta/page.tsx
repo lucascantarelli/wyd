@@ -1,4 +1,4 @@
-import { LogoutButton } from "@/app/_components/logout-button";
+import { LogoutButton } from "@/componentes/logout-button";
 import { requireSession } from "@/auth/session";
 
 export const dynamic = "force-dynamic";

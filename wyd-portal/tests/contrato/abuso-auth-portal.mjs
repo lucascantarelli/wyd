@@ -7,7 +7,7 @@
  *   - token opaco armazenado apenas como SHA-256 (nunca em claro);
  *   - token de verificação/reset é one-shot (used_at preenchido ao consumir).
  *
- * Rodar: `node --test wyd-portal/tests/contrato/abuso-auth-portal.test.mjs`
+ * Rodar: `node --test wyd-portal/tests/contrato/abuso-auth-portal.mjs`
  */
 import assert from "node:assert/strict";
 import { createHash } from "node:crypto";

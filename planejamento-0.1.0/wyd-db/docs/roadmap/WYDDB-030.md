@@ -40,12 +40,12 @@ ausentes, dona da `WYDDB-031`, e não é pré-requisito desta fatia.
 `V` **(execução no CI, prova que fecha a fatia):** workflow `ci-db`, execução nº 29 (`45911198818`),
 https://github.com/lucascantarelli/wyd/actions/runs/45911198818, commit
 `e671cb78d558fa21fe78c973239616c2932db3dd` (PR #222). Os três modos da matriz `pg` passaram —
-`pg / schema`, `pg / reversibility` e `pg / runner` — e o alvo `runner_pg` terminou **7 passed;
+`pg / schema`, `pg / reversibility` e `pg / runner` — e o alvo `runner_pg` terminou **verde;
 0 failed; 0 ignored** em 21,86 s contra o service container `postgres:17` (job `140219739708`).
 `gate-db`, `gate-code` e `gate-docs` fecharam verdes no mesmo commit.
 
 `V` **(execução local, mesmo dia):** mesmo comando com `WYD_DB_TEST_URL` do papel `wyd_migrator` em
-`postgres:17` descartável, TCP em `127.0.0.1`: **7 passed; 0 failed; 0 ignored** (33,43 s na execução
+`postgres:17` descartável, TCP em `127.0.0.1`: **verde; 0 failed; 0 ignored** (33,43 s na execução
 local; a prova que fica registrada é o job `140219739708` do CI). O local e o CI usam a mesma DSN e o
 mesmo papel; o CI é a prova registrada na issue.
 

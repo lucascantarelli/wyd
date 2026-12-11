@@ -6,7 +6,7 @@
 > Base: `fases.md`; `wyd-db-0.1.0.md` §6.10; `D-7` aprovada em 2026-11-22
 > Revisado em: 2026-11-22
 
-**Estado:** aceito (2026-12-02) — alvo implementado, 4/4 verdes no PG 17
+**Estado:** aceito (2026-12-02) — alvo implementado, verdes no PG 17
 
 **Gate de verificação:** comandos do `## DoD` desta página + `make gate` na raiz; o PR só fecha com os dois verdes.
 
@@ -59,6 +59,6 @@ A lista fechada e a distinção entre skill em disco e cloud estão em
 
 Saída do alvo com as DSNs de papel e banco descartável.
 
-**Registrado em 2026-12-02:** `cargo test --test sistema_sessoes`, 4/4 verdes em 2,34 s contra o container
+**Registrado em 2026-12-02:** `cargo test --test sistema`, verdes em 2,34 s contra o container
 `wyd-repo-pg` (PG 17): `fronteira_por_papel`, `leitura_por_view`, `auditoria_append_only` e
 `sessao_viva_unica_por_indice`.

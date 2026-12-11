@@ -21,7 +21,7 @@ Medição (`V`, 2026-12-05):
 | Fato | Medição |
 |---|---|
 | ECS manual | `crates/wyd-core/src/{entities,tick}` (manual, não framework ECS) |
-| IA determinística | `crates/wyd-core/src/ai`; 31 blocos de teste no crate |
+| IA determinística | `crates/wyd-core/src/ai`; blocos de teste no crate |
 | Duplicação de fórmula | **corrigida** em 2026-12-05 (`LCORE-05`, opção A) |
 | `skills`/`quests` dependendo do `wyd-sim` | **ainda não** (Q-7) |
 

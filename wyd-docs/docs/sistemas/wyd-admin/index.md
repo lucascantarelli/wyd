@@ -24,8 +24,8 @@ atendidas** pelo crate. A forma exata de cada rota, o envelope de erro e os praz
 | Arquivos no crate (sem `target/`) | 41 | `find crates/wyd-admin -type f -not -path '*/target*/*'` |
 | Arquivos `.rs` em `src/` | 33 | `find crates/wyd-admin/src -name '*.rs'` |
 | Testes unitários da lib | 108 | `cargo test --locked --lib` |
-| Alvos de integração com arquivo | 6 de 6 | `crates/wyd-admin/tests/` e `[[test]]` no `Cargo.toml` |
-| Cenários PostgreSQL | 76 | soma dos seis alvos (23+11+10+16+12+4) |
+| Alvos de integração com arquivo | 1 de 1 | `crates/wyd-admin/tests/sistema.rs` com `#[path] mod` para `tests/sistema/`; sem `[[test]]` |
+| Cenários PostgreSQL | 81 | soma dos sete assuntos (23+11+10+5+16+12+4) |
 | Rotas do C4 atendidas | 14 de 14 | `src/http/mod.rs` e submódulos |
 | Cobertura de linha | 87,78% | job `coverage-admin` |
 | Requisitos propostos (`RF`/`RN`/`RNF`) | 15 / 8 / 5 | `planejamento-0.1.0/wyd-admin/docs/specs/requisitos.md` |

@@ -168,7 +168,7 @@ loopback (`127.0.0.1`, `localhost`, `::1`), para teste e espelho local; o manife
 por `Manifest::validate`, que exige `https`. O botão **Atualizar** da janela só chama
 `patch::aplicar` com o manifesto aprovado pela forma e pela assinatura — o mesmo julgamento do selo
 de integridade (`ler_manifesto` em `crates/wyd-launcher-ui/src/main.rs`) —, e o progresso chega à
-página pelo evento `patch-progresso`. `crates/wyd-launcher/tests/atualizacao.rs` cobre sucesso,
+página pelo evento `patch-progresso`. `crates/wyd-launcher/tests/integracao/atualizacao.rs` cobre sucesso,
 hash divergente, arquivo sem `url`, `http` fora de loopback, `404` e tempo limite.
 
 ### Relatório de integridade
@@ -186,13 +186,13 @@ Divergência é **resultado**, não erro de execução: o launcher recusa o patc
 
 | Critério | Comando ou artefato | Estado |
 |---|---|---|
-| forma do manifesto aceita e recusada nos dez casos | `cargo test -p wyd-launcher --all-targets` | verde (27 testes de unidade) |
-| patch real sem divergência contra `wyd-client/files` | `crates/wyd-launcher/tests/patch_1_0_0.rs` | verde |
-| download por URL (servidor local) e aplicação com rollback | `crates/wyd-launcher/tests/atualizacao.rs` | verde (6 testes) |
-| canonização estável e igual ao vetor RFC 8785 | `crates/wyd-launcher/tests/rfc8785.rs` | verde (3 testes) |
-| assinatura válida, inválida e chave errada | `crates/wyd-launcher/tests/assinatura.rs` | verde (7 testes) |
-| ciclo completo: assinatura de teste → `TrustStore` do launcher | `crates/wyd-launcher/tests/ciclo-assinatura.rs` | verde (4 testes) |
-| schema publicado, validado contra a fixture e contra o manifesto medido | `docs/specs/manifest.schema.json` + `crates/wyd-launcher/tests/schema.rs` | verde (9 testes) |
+| forma do manifesto aceita e recusada nos dez casos | `cargo test -p wyd-launcher --all-targets` | verde (testes de unidade) |
+| patch real sem divergência contra `wyd-client/files` | alvo `patch` — sai com o `patch_1_0_0.rs` (2026-12-11) | **não roda mais** |
+| download por URL (servidor local) e aplicação com rollback | `crates/wyd-launcher/tests/integracao/atualizacao.rs` | verde  |
+| canonização estável e igual ao vetor RFC 8785 | `crates/wyd-launcher/tests/unidade/rfc8785.rs` | verde  |
+| assinatura válida, inválida e chave errada | `crates/wyd-launcher/tests/contrato/assinatura.rs` | verde  |
+| ciclo completo: assinatura de teste → `TrustStore` do launcher | `crates/wyd-launcher/tests/unidade/ciclo-assinatura.rs` | verde  |
+| schema publicado, validado contra a fixture e contra o manifesto medido | `docs/specs/manifest.schema.json` + `crates/wyd-launcher/tests/contrato/schema.rs` | verde  |
 | release assina e publica manifesto + `.sig` | job `manifesto-assinado` em `.github/workflows/release.yml` | **executado em 2026-12-05 sem secret nem variable de teste, run [`47546618055`](https://github.com/lucascantarelli/wyd/actions/runs/47546618055) (`workflow_dispatch` no branch `ci/wyd-launcher-prova-sem-secret` com `-f chave_de_prova=true`): success, os 10 passos do job.** O par nasceu **dentro do run** (`openssl rand -hex 32`, `key_id=launcher-prova`), a pública impressa pelo `sign` entrou no ambiente antes do build, e o `WYDLauncher.exe` (13 957 632 B) embute os bytes dela. Artefato `manifesto-e-launcher` com `manifest.json` (556 B, `"key_id":"launcher-prova"`), `manifest.json.sig` (128 hex minúsculos), `WYDLauncher.exe` e `chave-de-prova.txt` (426 B). O caminho de **produção** (secret + variable) foi provado antes, no run `47534976855` |
 | assinatura reprovada antes de qualquer escrita | teste de ordem | **falta** (depende do passo 6, aplicar patch) |
 

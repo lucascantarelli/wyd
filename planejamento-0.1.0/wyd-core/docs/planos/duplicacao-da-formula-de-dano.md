@@ -79,7 +79,7 @@ decide é **como** remover a cópia.
 
 | Opção | O que é | Vantagem | Custo e risco |
 |---|---|---|---|
-| **A (recomendada)** | `wyd-core` declara `wyd-sim = { path = "../wyd-sim" }` e o módulo `combat` **reexporta** a fórmula (`pub use wyd_sim::damage::{...}`) e a aritmética (`wyd_sim::arithmetic`); as cópias locais de `Bps`, `mul_bps`, `DamageInput` e das 4 funções saem | executa `RF-CORE-004`/C3; uma fonte da regra; o teste de mutação passa a derrubar o outro crate | 1 arquivo de `Cargo.toml` e 1 módulo; 4 testes de fórmula saem do `core` (o `sim` já tem equivalentes) |
+| **A (recomendada)** | `wyd-core` declara `wyd-sim = { path = "../wyd-sim" }` e o módulo `combat` **reexporta** a fórmula (`pub use wyd_sim::damage::{...}`) e a aritmética (`wyd_sim::arithmetic`); as cópias locais de `Bps`, `mul_bps`, `DamageInput` e das 4 funções saem | executa `RF-CORE-004`/C3; uma fonte da regra; o teste de mutação passa a derrubar o outro crate | 1 arquivo de `Cargo.toml` e 1 módulo; testes de fórmula saem do `core` (o `sim` já tem equivalentes) |
 | B | crate novo `wyd-formula` (matemática pura) do qual `core` **e** `sim` dependem | separação máxima entre fórmula e cenário | crate, pasta, página de planejamento, censo, CI e uma dependência nova no `sim`, que hoje é puro e sem dependências; resolve o mesmo problema com mais superfície |
 | C | mover a fórmula para o `core` e o `sim` passar a consumir o `core` | mantém o `core` sem dependência | **contraria** `LCORE-03`, C3 e `RF-CORE-004`; cria `sim → core`, direção proibida pela decisão vigente |
 | D | manter as duas cópias e provar igualdade com um teste que compare os dois crates | nenhuma mudança de dependência | mantém duas fontes; o teste só acusa divergência depois que ela existe, e o `core` continua sem consumir `div_round` nem a versão de fórmula |
@@ -163,7 +163,7 @@ fórmula. B, C e D foram recusadas.
 |---|---|
 | 1. `Cargo.toml` | `wyd-sim = { path = "../wyd-sim" }` em `[dependencies]` |
 | 2. `combat/mod.rs` | **265 → 120 linhas**; saíram `Bps`, `mul_bps`, `DamageInput` e as 4 funções; ficaram `pub use wyd_sim::arithmetic::{mul_bps, Bps}`, `pub use wyd_sim::damage::{...}` (inclui `STAT_SOURCE`), `AttackRules` e `Durability` |
-| 3. testes do `core` | 6 testes do módulo → 4: `formula_reexportada_e_a_do_sim`, `entrada_neutra_e_absorcao_saturam`, alcance e durabilidade; `cargo test -p wyd-core --lib` = **18 verdes** |
+| 3. testes do `core` | testes do módulo → 4: `formula_reexportada_e_a_do_sim`, `entrada_neutra_e_absorcao_saturam`, alcance e durabilidade; `cargo test -p wyd-core --lib` = **verdes** |
 | 4. `WYDCORE-F2.md` | DoD aponta `formula_reexportada_e_a_do_sim`; bloco "Evidência de execução (2026-12-05)" acrescentado |
 | 5. `wyd-core-0.1.0.md` / `requisitos.md` | `RF-CORE-004` ganhou a linha **Prova** |
 | Verificação 2 | `grep -n 'fn attack_power\|fn effective_defense\|fn damage_after_absorb\|fn damage_chain\|struct DamageInput\|struct Bps\|fn mul_bps' crates/wyd-core/src/combat/mod.rs` → **sem saída** |

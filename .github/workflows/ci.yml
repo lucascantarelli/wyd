@@ -98,7 +98,7 @@ jobs:
             os: ubuntu-latest
             # A lib e os contratos públicos de `migrate`/`provision`; os alvos
             # PostgreSQL ficam no job `pg` e não rodam aqui.
-            args: --lib --test contrato_migrations --test contrato_api_migrate --test contrato_api_provision
+            args: --lib --test contrato
           # Núcleo portátil: lint e teste do launcher rodam em Linux; a janela Tauri
           # de `wyd-launcher-ui` é compilada e publicada no job `launcher /`.
           - crate: wyd-launcher
@@ -434,96 +434,42 @@ jobs:
       fail-fast: false
       matrix:
         include:
+          # Um alvo por estado de banco: `sistema` reúne schema, sessões,
+          # requisitos e a matriz, que compartilham a base migrada com papéis.
           - mode: schema
             crate: wyd-db
-            alvo: sistema_pg
+            alvo: sistema
             papeis: nologin
             serie: true
             usuario: postgres
             url: postgres://postgres:test@127.0.0.1:5432/wyd
           - mode: reversibility
             crate: wyd-db
-            alvo: reversibilidade_pg
+            alvo: reversibilidade
             papeis: nologin
             serie: false
             usuario: postgres
             url: postgres://postgres:test@127.0.0.1:5432/wyd
-          - mode: sessoes
-            crate: wyd-db
-            alvo: sistema_sessoes
-            papeis: nologin
-            serie: true
-            usuario: postgres
-            url: postgres://postgres:test@127.0.0.1:5432/wyd
-          - mode: caps
-            crate: wyd-db
-            alvo: sistema_stack_caps
-            papeis: nologin
-            serie: true
-            usuario: postgres
-            url: postgres://postgres:test@127.0.0.1:5432/wyd
           - mode: runner
             crate: wyd-db
-            alvo: runner_pg
+            alvo: runner
             papeis: migrator
             serie: false
             usuario: wyd_migrator
             url: postgres://wyd_migrator:test@127.0.0.1:5432/wyd
           - mode: provision
             crate: wyd-db
-            alvo: provision_pg
+            alvo: provision
             papeis: nenhum
             serie: false
             usuario: postgres
             url: postgres://postgres:test@127.0.0.1:5432/wyd
+          # Um alvo só desde 2026-12-11: `sistema` reúne os sete assuntos (conta e carteira,
+          # custódia, canal, imposto e preço, kick e broadcast e auditoria). Antes eram seis
+          # entradas com o mesmo serviço, o mesmo papel e o mesmo banco.
           - mode: admin
             crate: wyd-admin
-            alvo: integracao_pg
-            features: pg
-            papeis: admin
-            serie: true
-            usuario: wyd_admin
-            url: postgres://wyd_admin:test@127.0.0.1:5432/wyd
-            setup_url: postgres://postgres:test@127.0.0.1:5432/wyd
-          - mode: admin-custodia
-            crate: wyd-admin
-            alvo: custodia
-            features: pg
-            papeis: admin
-            serie: true
-            usuario: wyd_admin
-            url: postgres://wyd_admin:test@127.0.0.1:5432/wyd
-            setup_url: postgres://postgres:test@127.0.0.1:5432/wyd
-          - mode: admin-canais
-            crate: wyd-admin
-            alvo: canais
-            features: pg
-            papeis: admin
-            serie: true
-            usuario: wyd_admin
-            url: postgres://wyd_admin:test@127.0.0.1:5432/wyd
-            setup_url: postgres://postgres:test@127.0.0.1:5432/wyd
-          - mode: admin-economia
-            crate: wyd-admin
-            alvo: economia
-            features: pg
-            papeis: admin
-            serie: true
-            usuario: wyd_admin
-            url: postgres://wyd_admin:test@127.0.0.1:5432/wyd
-            setup_url: postgres://postgres:test@127.0.0.1:5432/wyd
-          - mode: admin-kick-broadcast
-            crate: wyd-admin
-            alvo: kick_broadcast
-            features: pg
-            papeis: admin
-            serie: true
-            usuario: wyd_admin
-            url: postgres://wyd_admin:test@127.0.0.1:5432/wyd
-            setup_url: postgres://postgres:test@127.0.0.1:5432/wyd
-          - mode: admin-auditoria
-            crate: wyd-admin
-            alvo: auditoria
+            alvo: sistema
             features: pg
             papeis: admin
             serie: true

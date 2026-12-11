@@ -57,5 +57,5 @@ A lista fechada e a distinção entre skill em disco e cloud estão em
 ## Evidência ao fechar
 
 Teste de sistema de crédito/débito e página do crate dono: `crates/wyd-admin/src/banco/carteira.rs` e
-`crates/wyd-admin/tests/integracao_pg.rs` (alvo `integracao_pg`). A página `src/repo/economy.md` foi
+`crates/wyd-admin/tests/sistema/integracao_pg.rs` (alvo `integracao_pg`). A página `src/repo/economy.md` foi
 **removida** em 2026-12-02: a operação não é duplicada no `wyd-db`.

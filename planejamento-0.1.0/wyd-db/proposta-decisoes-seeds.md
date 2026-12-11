@@ -105,7 +105,7 @@ por contiguidade e redefine a capacidade, o que não é decisão de seed.
 | **C** | Versionado junto ao seed, em `crates/wyd-db/` | mistura ferramenta de produção de conteúdo com o crate que é dono do schema e dos testes |
 
 **Recomendação: A.** A exceção é pontual por definição: o artefato que precisa sobreviver é o dado e a
-prova dele, não o código que o projetou. **Custo:** A = 0 arquivo de ferramenta; B = 1 script + 1 teste
+prova dele, não o código que o projetou. **Custo:** A = 0 arquivo de ferramenta; B = 1 script + teste
 + dono em `wyd-ops`; C = 1 script num crate que não é dono dele. **Recusa B** porque transforma exceção
 em infraestrutura; **recusa C** porque cria dono errado para o artefato.
 

@@ -5,7 +5,7 @@
 > Revisado em: 2026-12-01
 
 **Estado:** proposto (2026-11-21; árvore real medida em 2026-12-01). O crate tem 33 arquivos `.rs`,
-108 testes de lib e seis alvos PostgreSQL; as 11 rotas de ação e as três utilitárias são atendidas.
+testes de lib e seis alvos PostgreSQL; as 11 rotas de ação e as três utilitárias são atendidas.
 
 ## `http`
 
@@ -107,13 +107,13 @@
 - **Invariantes:** os testes usam os mesmos avaliadores e tipos do caminho HTTP, sem duplicar o
   contrato; não substituem os alvos PostgreSQL.
 - **Depende de:** `http`, `auth`, `idempotencia` e `acoes`.
-- **Testes:** 108 unitários da lib, somando estes e os testes inline dos demais módulos.
+- **Testes:** unitários da lib e os inline dos demais módulos; a contagem mora em `ajustes-devops.md` §5.6.
 - **Risco:** baixo.
 
 ## Árvore de código e de teste
 
 Medida em 2026-12-01: 33 arquivos `.rs` em `src/`, 8.776 linhas; seis arquivos em `tests/`, 4.314
-linhas; 76 cenários PostgreSQL.
+linhas; cenários PostgreSQL.
 
 ```text
 src/

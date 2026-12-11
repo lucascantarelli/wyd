@@ -72,6 +72,6 @@ $ cargo clippy --all-targets -- -D warnings
     Finished `dev` profile [unoptimized + debuginfo] target(s) in 4.91s
 ```
 
-`lib.rs` recebeu `#![deny(missing_docs)]`; 133 itens públicos (variantes, campos e métodos de porta) foram documentados em 13 arquivos de `src/migrate/`. `cargo test --lib` → **63 passed**.
+`lib.rs` recebeu `#![deny(missing_docs)]`; 133 itens públicos (variantes, campos e métodos de porta) foram documentados em 13 arquivos de `src/migrate/`. `cargo test --lib` → **verde**.
 
 Arquivos alterados: `crates/wyd-db/src/lib.rs`, `crates/wyd-db/src/migrate/{mod,error}.rs`, `src/migrate/migration/{file,set,plan,version,checksum,applied,sql}.rs`, `src/migrate/port/{unit_of_work,source,lock,ledger}.rs` e `wyd-docs/docs/sistemas/wyd-db/guia-desenvolvedor/index.md` §3.

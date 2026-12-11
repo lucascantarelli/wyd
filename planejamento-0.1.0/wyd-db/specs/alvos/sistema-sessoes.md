@@ -4,7 +4,7 @@
 > Base: `../specs/regras/capacidades.md` §5; `../specs/regras/sistema.md`; `../../docs/arquitetura/seguranca.md`; `../../plano-migrations.md` §7 (gate `fronteira`)
 > Revisado em: 2026-12-02
 
-**Estado:** aceito (2026-11-24) — alvo implementado; **5/5 cenários verdes** no PG 17 em 2026-12-02,
+**Estado:** aceito (2026-11-24) — alvo implementado; **5/cenários verdes** no PG 17 em 2026-12-02,
 com o alvo rodando em paralelo desde as factories de `WYDDB-033`.
 
 **Quatro níveis de afirmação convivem aqui:**
@@ -73,7 +73,7 @@ existem (a de identidade expõe exatamente `person_id`, `role` e `status`) e `UP
 
 ## 5. Tempo esperado
 
-**Medido em 2026-12-02:** 5 testes em **3,43 s** no container `wyd-repo-pg` (PostgreSQL 17), já em
+**Medido em 2026-12-02:** testes em **3,43 s** no container `wyd-repo-pg` (PostgreSQL 17), já em
 paralelo e com a limpeza por chave no fim de cada um.
 
 ## 6. Dúvidas abertas

@@ -37,7 +37,7 @@ Não use para semear conteúdo de release: isso é seed da série, com dado medi
 # sem psql no host: o harness usa `docker exec` do container do `make db-up`
 WYD_DB_TEST_CONTAINER=$(docker compose ps -q db) \
 WYD_DB_TEST_USER=postgres WYD_DB_TEST_DB=wyd \
-  cargo test --manifest-path crates/wyd-db/Cargo.toml --test sistema_pg -- --test-threads=1
+  cargo test --manifest-path crates/wyd-db/Cargo.toml --test sistema -- --test-threads=1
 ```
 
 Repita trocando `--test-threads=1` por `--test-threads=4`: os dois modos têm de passar, o que prova

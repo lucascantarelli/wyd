@@ -4,12 +4,14 @@
   // (ADR-OPS-0001), mas `cargo.cwd` aponta para o crate: sem `-p`, o Cargo resolve o
   // pacote pelo diretório corrente, e `target/` continua sendo o da raiz.
   //
-  // A config "teste da lib (escolher)" usa `crates/${input:crate}` e serve aos 9
-  // crates portáteis (o `wyd-launcher-ui` fica fora: só compila no Windows); as demais
-  // são atalhos fixos para alvos de integração específicos.
+  // A config "teste da lib (escolher)" usa `crates/${input:crate}` e serve aos 10
+  // crates do workspace. O `wyd-launcher-ui` entrou na lista porque o `Makefile` não
+  // o exclui: o picker tem de bater com a árvore de `crates/`.
   //
   // Os alvos PostgreSQL exigem um container já migrado (papéis + série, como no
-  // job `pg` de `.github/workflows/ci.yml`); `make db-up` sobe o banco vazio.
+  // job `pg` de `.github/workflows/ci.yml`); o serviço `db` do Compose sobe o banco
+  // vazio (`docker compose up -d db`). A task `rust: testes wyd-db PostgreSQL
+  // (sistema)` prepara a base sozinha.
   "inputs": [
     {
       "id": "crate",
@@ -18,6 +20,7 @@
       "options": [
         "wyd-db",
         "wyd-launcher",
+        "wyd-launcher-ui",
         "wyd-protocol",
         "wyd-net",
         "wyd-core",
@@ -56,17 +59,17 @@
       "terminal": "integrated"
     },
     {
-      "name": "Debug: teste wyd-db sistema_pg",
+      "name": "Debug: teste wyd-db sistema (sistema_pg)",
       "type": "lldb",
       "request": "launch",
       "cargo": {
-        "args": ["test", "--test", "sistema_pg", "--no-run"],
+        "args": ["test", "--test", "sistema", "--no-run"],
         "cwd": "${workspaceFolder}/crates/wyd-db"
       },
       "args": ["--test-threads=1", "--nocapture"],
       "cwd": "${workspaceFolder}/crates/wyd-db",
       "env": {
-        // Container do serviço `db` (`make db-up`); o alvo usa `docker exec psql`.
+        // Container do serviço `db` do Compose; o alvo usa `docker exec psql`.
         // O usuário é o do Compose (`POSTGRES_USER: wyd_admin`), não o default
         // `postgres` do harness — e o banco já precisa ter papéis e série (§2.3).
         "WYD_DB_TEST_CONTAINER": "wyd-db-1",
@@ -76,11 +79,11 @@
       "terminal": "integrated"
     },
     {
-      "name": "Debug: teste wyd-db runner_pg",
+      "name": "Debug: teste wyd-db runner",
       "type": "lldb",
       "request": "launch",
       "cargo": {
-        "args": ["test", "--test", "runner_pg", "--no-run"],
+        "args": ["test", "--test", "runner", "--no-run"],
         "cwd": "${workspaceFolder}/crates/wyd-db"
       },
       "args": ["--test-threads=1", "--nocapture"],
@@ -96,11 +99,11 @@
       "terminal": "integrated"
     },
     {
-      "name": "Debug: teste wyd-db reversibilidade_pg",
+      "name": "Debug: teste wyd-db reversibilidade",
       "type": "lldb",
       "request": "launch",
       "cargo": {
-        "args": ["test", "--test", "reversibilidade_pg", "--no-run"],
+        "args": ["test", "--test", "reversibilidade", "--no-run"],
         "cwd": "${workspaceFolder}/crates/wyd-db"
       },
       "args": ["--test-threads=1", "--nocapture"],
@@ -120,10 +123,10 @@
       "type": "lldb",
       "request": "launch",
       "cargo": {
-        "args": ["test", "--test", "assinatura", "--no-run"],
+        "args": ["test", "--test", "contrato", "--no-run"],
         "cwd": "${workspaceFolder}/crates/wyd-launcher"
       },
-      "args": ["--nocapture"],
+      "args": ["assinatura", "--nocapture"],
       "cwd": "${workspaceFolder}/crates/wyd-launcher",
       "sourceLanguages": ["rust"],
       "terminal": "integrated"

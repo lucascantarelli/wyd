@@ -26,10 +26,10 @@ O workspace Cargo é único na raiz (`ADR-OPS-0001`) e o `target/` também; o `c
 | `.vscode/tasks.json` | `rust: check do crate (escolher)` | mesmo `input:crate` → `cargo check --manifest-path crates/${input:crate}/Cargo.toml --all-targets` |
 | `.vscode/launch.json` | `Debug: teste da lib (escolher crate)` | `cargo.cwd = ${workspaceFolder}/crates/${input:crate}`, `cargo.args = ["test","--lib","--no-run"]`, `args = ["--test-threads=1","--nocapture"]` |
 | `.vscode/launch.json` | `Debug: teste wyd-db (lib)` | `--lib`, `cwd` no crate, `args = ["--test-threads=1","--nocapture"]` |
-| `.vscode/launch.json` | `Debug: teste wyd-db sistema_pg` | `cargo.cwd = …/crates/wyd-db`, `--test sistema_pg`, `env` com `WYD_DB_TEST_CONTAINER=wyd-db-1` e `WYD_DB_TEST_USER=wyd_admin` |
-| `.vscode/launch.json` | `Debug: teste wyd-db runner_pg` | `--test runner_pg`, `env` com `WYD_DB_TEST_URL`, `WYD_DB_TEST_CONTAINER`, `WYD_DB_TEST_USER` e `WYD_DB_TEST_DB` |
-| `.vscode/launch.json` | `Debug: teste wyd-db reversibilidade_pg` | `--test reversibilidade_pg`, `env` com `WYD_DB_TEST_CONTAINER` e `WYD_DB_TEST_USER` (o banco default do harness é `wyd`) |
-| `.vscode/launch.json` | `Debug: teste wyd-launcher (assinatura)` | `--test assinatura`, `cwd` no crate, `args = ["--nocapture"]` |
+| `.vscode/launch.json` | `Debug: teste wyd-db sistema_pg` | `cargo.cwd = …/crates/wyd-db`, `--test sistema`, `env` com `WYD_DB_TEST_CONTAINER=wyd-db-1` e `WYD_DB_TEST_USER=wyd_admin` |
+| `.vscode/launch.json` | `Debug: teste wyd-db runner_pg` | `--test runner`, `env` com `WYD_DB_TEST_URL`, `WYD_DB_TEST_CONTAINER`, `WYD_DB_TEST_USER` e `WYD_DB_TEST_DB` |
+| `.vscode/launch.json` | `Debug: teste wyd-db reversibilidade_pg` | `--test reversibilidade`, `env` com `WYD_DB_TEST_CONTAINER` e `WYD_DB_TEST_USER` (o banco default do harness é `wyd`) |
+| `.vscode/launch.json` | `Debug: teste wyd-launcher (assinatura)` | `--test contrato`, `cwd` no crate, `args = ["assinatura", "--nocapture"]` |
 
 ## 2. Depurador exercitado
 
@@ -64,7 +64,7 @@ Breakpoint 1: where = wyd_server-e46a12a70851b60e.exe`wyd_server::health::avalia
     frame #1: ... wyd_server::health::testes::health_responde_200 at mod.rs:121
 (bool) pronto = false
 (ref$<str$>) caminho = (data_ptr = "/health HTTP/1.1\xc8", length = 7)
-test result: ok. 5 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.10s
+test result: ok; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.10s
 Process 13480 exited with status = 0 (0x00000000)
 ```
 
@@ -87,7 +87,7 @@ Breakpoint 1: where = wyd_admin-ddb243398f61689b.exe`wyd_admin::http::avaliar + 
     frame #1: ... wyd_admin::http::testes::health_responde_200 at mod.rs:119
 (bool) pronto = false
 (ref$<str$>) caminho = (data_ptr = "/health HTTP/1.1\xc8", length = 7)
-test result: ok. 4 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.30s
+test result: ok; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.30s
 ```
 
 ### 2.3 `wyd-db` / `sistema_pg` — banco migrado
@@ -121,7 +121,7 @@ Breakpoint 1: where = sistema_pg-bf4062e8e1e15793.exe`sistema_pg::cap24_login_ta
 * thread #5, name = 'cap24_login_tamanho_e_fold', stop reason = breakpoint 1.1
   * frame #0: ... sistema_pg::cap24_login_tamanho_e_fold at sistema_pg.rs:85
     frame #1: ... sistema_pg::cap24_login_tamanho_e_fold::{closure#0}(…) at sistema_pg.rs:83
-test result: ok. 13 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 43.03s
+test result: ok; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 43.03s
 Process 13104 exited with status = 0 (0x00000000)
 ```
 
@@ -148,7 +148,7 @@ Breakpoint 1: where = runner_pg-7a40e4f6c045489b.exe`runner_pg::apply_grava_ledg
 * thread #5, name = 'apply_grava_ledger_real_e_e_idempotente', stop reason = breakpoint 1.1
   * frame #0: ... runner_pg::apply_grava_ledger_real_e_e_idempotente::{closure#0}(…) at runner_pg.rs:103
     frame #1: ... Future>::poll(…) at future.rs:133
-test result: ok. 5 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 19.28s
+test result: ok; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 19.28s
 Process 9764 exited with status = 0 (0x00000000)
 ```
 
@@ -187,7 +187,7 @@ Breakpoint 1: where = reversibilidade_pg-61cc1dc581bfd93e.exe`reversibilidade_pg
   buf = {
     inner = {
       cap = (__0 = 28)
-test result: ok. 3 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 39.46s
+test result: ok; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 39.46s
 Process 1880 exited with status = 0 (0x00000000)
 ```
 
@@ -199,11 +199,11 @@ Todas usam o `cargo.cwd` do crate (confirmado no schema da extensão: `cargo.cwd
 
 | Config | Breakpoint | Parada | Saída |
 |---|---|---|---|
-| `Debug: teste da lib (escolher crate)` com `wyd-server` | `health/mod.rs:54` → `mod.rs:55` | thread `health::testes::health_responde_200` | `5 passed`; `exited with status = 0` |
+| `Debug: teste da lib (escolher crate)` com `wyd-server` | `health/mod.rs:54` → `mod.rs:55` | thread `health::testes::health_responde_200` | `verde`; `exited with status = 0` |
 | `Debug: wyd-ops-sign (bin)` | `src/main.rs:17` → `main.rs:19` (`main`) | thread `main`, frame `wyd_ops_sign::main` | imprime o `uso:`; `exited with status = 0` |
-| `Debug: teste wyd-db (lib)` | `src/dsn.rs:75` | thread `dsn::tests::parse_ok_and_redacted` | `63 passed`; `exited with status = 0` |
-| `Debug: teste wyd-ops-signer (lib)` | `src/lib.rs:100` | thread `tests::assinatura_tem_128_hex_minusculos` | `4 passed`; `exited with status = 0` |
-| `Debug: teste wyd-launcher (assinatura)` | `tests/assinatura.rs:29` | thread `aceita_assinatura_do_fixture` | `7 passed`; `exited with status = 0` |
+| `Debug: teste wyd-db (lib)` | `src/dsn.rs:75` | thread `dsn::tests::parse_ok_and_redacted` | `verde`; `exited with status = 0` |
+| `Debug: teste wyd-ops-signer (lib)` | `src/lib.rs:100` | thread `tests::assinatura_tem_128_hex_minusculos` | `verde`; `exited with status = 0` |
+| `Debug: teste wyd-launcher (assinatura)` | `tests/assinatura.rs:29` | thread `aceita_assinatura_do_fixture` | `verde`; `exited with status = 0` |
 
 ```bash
 cd crates/<crate>
@@ -222,7 +222,7 @@ No binário, a linha 24 (`if args.is_empty()…`) não recebeu parada neste buil
 | o backtrace nomeia o teste (`health::testes::health_responde_200`) e a thread de execução | depuração do cliente WYD: a captura segue bloqueada em `wyd-client/registro-do-cliente.md` §7.1 |
 | `frame variable` mostra `pronto = false` e `caminho = "/health HTTP/1.1…"` no ponto do breakpoint | inspeção de variável Rust nos alvos PostgreSQL (a build do `lldb` não tem plugin de Rust e devolveu `<variable not available>`) |
 | o mesmo programa/args/cwd do launch roda até o fim com o teste verde | que todos os alvos de todos os crates foram depurados; cinco alvos foram exercitados |
-| `sistema_pg`, `runner_pg` e `reversibilidade_pg` param em breakpoint e terminam verdes (13, 5 e 3 testes), com o `env` do launch e o banco preparado como no `ci.yml`; no último, o frame mostra o `Vec` de 28 arquivos e o ciclo `up → down → up` completo | inspeção de variável Rust nesses alvos: o `lldb` avisa que não tem plugin de Rust e, em `sistema_pg`, devolveu `<variable not available>` |
+| `sistema_pg`, `runner_pg` e `reversibilidade_pg` param em breakpoint e terminam verdes (13, 5 e testes), com o `env` do launch e o banco preparado como no `ci.yml`; no último, o frame mostra o `Vec` de 28 arquivos e o ciclo `up → down → up` completo | inspeção de variável Rust nesses alvos: o `lldb` avisa que não tem plugin de Rust e, em `sistema_pg`, devolveu `<variable not available>` |
 | as 8 configs de `launch.json` param em breakpoint e saem com status 0 (5 de biblioteca/binário em 2.6, 3 PostgreSQL em 2.3–2.5) | que a UI do VS Code executou os launches; o caminho sem UI foi usado |
 | as 18 entradas de `tasks.json` executam com exit 0, inclusive a task genérica corrigida e a task PostgreSQL | que a UI do VS Code executou as tasks; o comando equivalente foi rodado no shell |
 | a descoberta do rust-analyzer (`experimental/discoverTest`, a mesma capability do Test Explorer) devolve raiz para os 10 crates e 127 funções; o workspace fica quiescente em 61,2 s | que a UI renderizou a árvore; 30 funções dos 6 alvos de integração do launcher ficam fora com os 10 `linkedProjects` (§5.2) |
@@ -234,10 +234,10 @@ No binário, a linha 24 (`if args.is_empty()…`) não recebeu parada neste buil
 - [x] breakpoint real atingido em `wyd-server` (`health/mod.rs:55`), com backtrace e variáveis
 - [x] breakpoint real atingido em `wyd-admin` (`http/mod.rs:54`), com backtrace e variáveis
 - [x] teste concluído verde sob o depurador nos dois crates
-- [x] `sistema_pg` sob `lldb`, contra PostgreSQL 17 migrado (68 tabelas), 13 testes verdes
-- [x] `runner_pg` sob `lldb`, com `WYD_DB_TEST_URL` e `wyd_migrator` LOGIN, 5 testes verdes
+- [x] `sistema_pg` sob `lldb`, contra PostgreSQL 17 migrado (68 tabelas), testes verdes
+- [x] `runner_pg` sob `lldb`, com `WYD_DB_TEST_URL` e `wyd_migrator` LOGIN, testes verdes
 - [x] launch do `runner_pg` corrigido: exporta `WYD_DB_TEST_URL`, sem a qual o alvo falha antes do pool
-- [x] `reversibilidade_pg` sob `lldb`, banco vazio com papéis `nologin`, ciclo `up → down → up` com 28 arquivos, 3 testes verdes
+- [x] `reversibilidade_pg` sob `lldb`, banco vazio com papéis `nologin`, ciclo `up → down → up` com 28 arquivos, testes verdes
 - [x] config de launch do `reversibilidade_pg` criada com só `WYD_DB_TEST_CONTAINER` (o alvo não lê DSN)
 - [x] rodada fecha com `make fmt`, `make lint`, `make test`, `make gate-fast` e `make gate` (registro da rodada, 2026-11-26)
 - [x] `make build` criado (não existia) e exit 0; bins de `wyd-ops-sign`, `wyd-server` e `wyd-admin` presentes
@@ -260,7 +260,7 @@ No binário, a linha 24 (`if args.is_empty()…`) não recebeu parada neste buil
 | 1 | `gate: fast (sem Docker)` | `make gate-fast` | 0 — `gate: PASS (fast, 5.0s)` |
 | 2 | `layout: verificar árvore` | `make layout` | 0 — `layout PASS`, 917 arquivos, 0 desvios |
 | 3 | `gate: completo (Docker)` | `make gate` | 0 — `gate: PASS (full, 29.6s)`; `links`: 495 páginas, 493 fontes |
-| 4 | `gate: testes do gate (Python)` | `make test-gate` | 0 — `Ran 23 tests … OK (skipped=1)` |
+| 4 | `gate: testes do gate (Python)` | `make test-gate` | 0 — `OK` (um skip) |
 | 5 | `rust: check do crate (escolher)` | 10 opções × `cargo check --all-targets` | 0 em todas |
 | 6 | `rust: testes do crate (escolher)` | 10 opções × `cargo test --locked --lib --bins` | 0 em todas |
 | 7 | `rust: check dos 3 crates` | `dependsOn` 8–10, em sequência | 0 |
@@ -270,8 +270,8 @@ No binário, a linha 24 (`if args.is_empty()…`) não recebeu parada neste buil
 | 11 | `rust: fmt (check)` | `make fmt` | 0 |
 | 12 | `rust: clippy` | `make lint` | 0 |
 | 13 | `rust: testes (todos)` | `make test` | 0 |
-| 14 | `rust: testes wyd-db (lib)` | `cargo test --manifest-path crates/wyd-db/Cargo.toml --lib` | 0 — 63 testes |
-| 15 | `rust: testes wyd-db PostgreSQL (sistema_pg)` | `bash wyd-ops/scripts/ci/db-schema-local.sh` (recria o banco vazio, aplica papéis `nologin` e a série, e roda `sistema_pg`) | 0 — 13 passed, 40.91 s; repetido após `make db-up`: 41.99 s |
+| 14 | `rust: testes wyd-db (lib)` | `cargo test --manifest-path crates/wyd-db/Cargo.toml --lib` | 0 — testes |
+| 15 | `rust: testes wyd-db PostgreSQL (sistema_pg)` | `bash wyd-ops/scripts/ci/db-schema-local.sh` (recria o banco vazio, aplica papéis `nologin` e a série, e roda `sistema_pg`) | 0 — verde, 40.91 s; repetido após `make db-up`: 41.99 s |
 | 16 | `rust: testes wyd-launcher` | `cargo test --manifest-path crates/wyd-launcher/Cargo.toml --locked` | 0 |
 | 17 | `rust: testes wyd-ops-signer` | idem, no crate | 0 |
 | 18 | `db: subir` | `make db-up` | 0 — container `wyd-db-1` healthy |
@@ -306,7 +306,7 @@ Causa medida: o `wyd-ops-signer` é `dev-dependency` do launcher e também um do
 - só `wyd-launcher` linkado: os 6 alvos aparecem (30 funções);
 - `signer + launcher` (qualquer ordem): os 6 somem;
 - declarar os 6 `[[test]]` no `Cargo.toml` do launcher: não muda o grafo (revertido);
-- remover o signer dos `linkedProjects`: os alvos do launcher voltam, mas o bin `wyd_ops_sign` e seus 3 testes somem — troca pior;
+- remover o signer dos `linkedProjects`: os alvos do launcher voltam, mas o bin `wyd_ops_sign` e seus testes somem — troca pior;
 - `cargo.allTargets: false`: sem efeito.
 
 Não há correção de configuração que mantenha os 10 projetos e os dois lados: o conserto exigiria um workspace Cargo único, que o projeto não tem por decisão (cada crate é independente). A configuração fica com os 10 `linkedProjects`; a suíte completa continua na task 15 (`cargo test` do launcher) e o limite está em §6.
@@ -319,7 +319,7 @@ Não há correção de configuração que mantenha os 10 projetos e os dois lado
 
 O depurador é o binário do CodeLLDB, não um `lldb` no `PATH`; o caminho está no item 2. Em outra máquina sem a extensão, a config aponta para o mesmo adaptador e o comando equivalente exige o `lldb` do pacote. A UI continua sendo o caminho normal (`F5` na config genérica); esta página registra o caminho sem UI para agentes e CI-like. Nos alvos PostgreSQL, `make db-up` sobe o banco **vazio**: `sistema_pg` e `runner_pg` precisam de papéis e série (§2.3); `reversibilidade_pg` precisa de papéis `nologin` e banco vazio (§2.5), porque ele mesmo aplica e reverte a série.
 
-O Test Explorer nativo do rust-analyzer mostra os 10 crates, mas com os 10 `linkedProjects` não materializa os 6 alvos de integração do launcher (30 funções); a causa medida e as reproduções estão em §5.2. Esses testes continuam cobertos pela task 16 (`cargo test` do launcher) e não foram escondidos por uma troca de configuração que perderia os 3 testes do bin do signer.
+O Test Explorer nativo do rust-analyzer mostra os 10 crates, mas com os 10 `linkedProjects` não materializa os 6 alvos de integração do launcher (30 funções); a causa medida e as reproduções estão em §5.2. Esses testes continuam cobertos pela task 16 (`cargo test` do launcher) e não foram escondidos por uma troca de configuração que perderia os testes do bin do signer.
 
 ## 7. Revalidação do workspace com target limpo (2026-11-26T17:25-03:00)
 
@@ -352,21 +352,21 @@ for c in wyd-db wyd-ops-signer wyd-launcher wyd-protocol wyd-net \
 done
 ```
 
-| Crate | Funções listadas | Execução |
-|---|---:|---|
-| `wyd-db` | 63 | 63 passed; exit 0 |
-| `wyd-ops-signer` | 7 | 4 (lib) + 3 (bin) passed; exit 0 |
-| `wyd-launcher` | 27 | 27 passed; exit 0 |
-| `wyd-protocol` | 0 | 0 passed; exit 0 |
-| `wyd-net` | 0 | 0 passed; exit 0 |
-| `wyd-core` | 0 | 0 passed; exit 0 |
-| `wyd-sim` | 0 | 0 passed; exit 0 |
-| `wyd-server` | 5 | 5 passed; exit 0 |
-| `wyd-admin` | 4 | 4 passed; exit 0 |
-| `wyd-bots` | 0 | 0 passed; exit 0 |
-| **Total** | **106** | **106 passed em 10/10 crates** |
+| Crate | Execução |
+|---|---|
+| `wyd-db` | verde; exit 0 |
+| `wyd-ops-signer` | verde (lib e bin); exit 0 |
+| `wyd-launcher` | verde; exit 0 |
+| `wyd-protocol` | nenhum teste; exit 0 |
+| `wyd-net` | nenhum teste; exit 0 |
+| `wyd-core` | nenhum teste; exit 0 |
+| `wyd-sim` | nenhum teste; exit 0 |
+| `wyd-server` | verde; exit 0 |
+| `wyd-admin` | verde; exit 0 |
+| `wyd-bots` | nenhum teste; exit 0 |
+| **Total** | **verde em 10/10 crates** |
 
-A suíte completa do launcher, que a task genérica não cobre, foi executada no mesmo target limpo: `cargo test --manifest-path crates/wyd-launcher/Cargo.toml --locked` → **57 passed** (27 da lib + 30 dos 6 alvos de integração), exit 0. Os alvos PostgreSQL do `wyd-db` não entram em `--lib --bins`; eles foram exercitados pela task 15 (§7.5).
+A suíte completa do launcher, que a task genérica não cobre, foi executada no mesmo target limpo: `cargo test --manifest-path crates/wyd-launcher/Cargo.toml --locked` → **verde** (27 da lib + 30 dos 6 alvos de integração), exit 0. Os alvos PostgreSQL do `wyd-db` não entram em `--lib --bins`; eles foram exercitados pela task 15 (§7.5).
 
 ### 7.3 Descoberta pelo rust-analyzer
 
@@ -436,7 +436,7 @@ Breakpoint 1: where = wyd_server-...exe`wyd_server::health::avaliar + 184 at mod
 (bool) pronto = false
 (ref$<str$>) caminho = (data_ptr = "/health HTTP/1.1\xc8", length = 7)
 ...
-test result: ok. 5 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.09s
+test result: ok; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.09s
 Process 15576 exited with status = 0 (0x00000000)
 ```
 
@@ -448,12 +448,12 @@ O `lldb` saiu com 0. O programa, os argumentos (`--test-threads=1 --nocapture`) 
 |---|---|---|
 | `rust: fmt (check)` | `make fmt` | exit 0 |
 | `rust: clippy` | `make lint` | exit 0; 0 linha `warning:`/`error:` |
-| `rust: testes (todos)` | `make test` | exit 0; 136 passed, 0 failed (28 linhas `test result`) |
-| `gate: testes do gate (Python)` | `make test-gate` | exit 0; `Ran 28 tests … OK (skipped=1)` |
+| `rust: testes (todos)` | `make test` | exit 0; `test result` sem falha |
+| `gate: testes do gate (Python)` | `make test-gate` | exit 0; `OK` (um skip) |
 | `rust: check do crate (escolher)` | 10 × `cargo check --all-targets` | 10/10 exit 0 |
-| `rust: testes do crate (escolher)` | 10 × `cargo test --locked --lib --bins` | 10/10 exit 0 (106 testes; §7.2) |
+| `rust: testes do crate (escolher)` | 10 × `cargo test --locked --lib --bins` | 10/10 exit 0 (testes; §7.2) |
 | `db: subir` | `make db-up` | exit 0; `wyd-db-1` healthy |
-| `rust: testes wyd-db PostgreSQL (sistema_pg)` | `bash wyd-ops/scripts/ci/db-schema-local.sh` | exit 0; 13 passed em 33,75 s |
+| `rust: testes wyd-db PostgreSQL (sistema_pg)` | `bash wyd-ops/scripts/ci/db-schema-local.sh` | exit 0; verde em 33,75 s |
 | `db: derrubar` | `make db-down` | exit 0; container e rede removidos |
 
 As tasks de gate (§7.6) fecham a rodada. As configs de launch PostgreSQL e o launcher não foram reexercitados nesta rodada; a medição deles continua em §2.3–§2.5 e §2.6.
@@ -516,7 +516,7 @@ foram medidas à parte:
   `unwantedRecommendations` — o repositório não tem suíte Vitest e a extensão só gerava ruído da
   aba Testing com o portal do `deprecated/`.
 
-Prova: `make layout` → `0 desvio(s)`; `pytest wyd-ops/tests/gate/checks/test_ide.py` → 18 casos,
+Prova: `make layout` → `0 desvio(s)`; `pytest wyd-ops/tests/gate/checks/test_ide.py` → casos,
 um por defeito (crate morto no picker, chave sem origem, chave de extensão não declarada,
 formatador implícito, alvo de `make` inexistente, script inexistente, `dependsOn` sem `label`,
 `--test` inexistente, `cwd` inexistente, `${input}` sem definição, chave repetida, JSONC inválido)

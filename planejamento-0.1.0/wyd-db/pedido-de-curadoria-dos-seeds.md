@@ -80,7 +80,7 @@ aceita**. `H` marca semântica que o dicionário já declara não verificada —
 | os **3.220** itens | 1 linha por item | `item_catalog` | contagem fecha em 3.220; `item_index` único e dentro de 0–32767 |
 | índice, nome, categoria e efeitos | campo por item | `item_index`, `name`, `kind_slug`, `effect_names` | todo `kind_slug` existe nas 16 categorias de `0016`; todo efeito citado existe nos 55 |
 | preço, grau e requisitos | campo por item | `base_price`, `grade`, `req_level`, `req_str`, `req_int`, `req_dex`, `req_con` | inteiro ≥ 0; para `grade` e `requirements`, entregar a **lista de valores observados** — a semântica é `H` e não se deduz |
-| itens de loja fora do catálogo | chave | `npc_shop_item.item_index` | os **22** casos medidos no insumo (`H` do domínio `mundo`) entram como lista de `item_index` sem correspondência, com o NPC de origem |
+| itens de loja fora do catálogo | chave | `npc_shop_item.item_index` | os **casos medidos no insumo (`H` do domínio `mundo`) entram como lista de `item_index` sem correspondência, com o NPC de origem |
 
 ### 3.3 `0018` — catálogo de skill
 

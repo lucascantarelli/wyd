@@ -54,7 +54,7 @@ Saída de `cargo test` e `goldens/catalogo.md` atualizado no PR.
 
 ## Evidência de execução parcial (2026-12-04)
 
-- Código de `wire`, `codec` e payloads portado de `deprecated/crates/wyd-protocol/`; `cargo test --manifest-path crates/wyd-protocol/Cargo.toml --locked` → **79 testes verdes** (57 de lib, 10 golden, 8 hardening, 4 integração).
+- Código de `wire`, `codec` e payloads portado de `deprecated/crates/wyd-protocol/`; `cargo test --manifest-path crates/wyd-protocol/Cargo.toml --locked` → **testes verdes** (de lib, golden, hardening, 4 integração).
 - O lote #342–#356 (PR #358) acrescentou `FrameBuffer`, `split_frame_exact`, `inspect_exact`, `Header::decode_checked`, `ChecksumOutcome`, `WirePayload::decode_checked`, `Opcode::accepts`, `ported_opcodes` e `ErrorClass`, com o alvo `hardening_codec`.
 - Goldens sintéticos em `crates/wyd-protocol/tests/fixtures/cliente/` (account_login, action, character_login, create_character, header_only) congelam bytes exatos e a ida/volta selado → claro → selado.
 - **Pendência de captura:** `deprecated/crates/wyd-protocol/tests/fixtures/cliente/captura-handshake.json` tem `"conexoes": []`; não há handshake real de `LPRT-03` nesta árvore. O DoD de captura real continua aberto, então a issue #172 não fecha por esta evidência sintética.

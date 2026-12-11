@@ -1,4 +1,4 @@
-import { ApiForm } from "@/app/_components/api-form";
+import { ApiForm } from "@/componentes/api-form";
 import { channels } from "@/bff/dominio/admin";
 
 import { Shell } from "./shell";

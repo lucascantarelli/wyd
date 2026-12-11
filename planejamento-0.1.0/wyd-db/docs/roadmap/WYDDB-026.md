@@ -57,7 +57,7 @@ A lista fechada e a distinção entre skill em disco e cloud estão em
 Ensaio registrado e diff da página de diagnóstico.
 
 **Registrado em 2026-12-02:** `runner_pg` em banco descartável `wyd_runner` (PG 17, container
-`wyd-repo-pg`), 3/3 verdes em 16,68 s — `drift_de_checksum_reprova_status_e_apply`,
+`wyd-repo-pg`), verdes em 16,68 s — `drift_de_checksum_reprova_status_e_apply`,
 `drift_de_um_byte_no_arquivo_reprova_com_codigo_4` (código 4) e
 `cap37_segunda_execucao_espera_no_advisory_lock` (código 3). Saída copiada em
 `guia-administrador/diagnostico.md` §2.1.

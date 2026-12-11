@@ -9,7 +9,7 @@
 O plano de testes define **o que precisa ser provado**, em qual alvo e com qual dado. Ele não inventa
 capacidade: a matriz `CAP-nn` está escrita fora do site, em `specs/regras/capacidades.md` — **39**
 capacidades, **20** cobertas por teste executado (2026-11-27) —, e esta página aponta para ela em vez de
-repetir. A suíte roda em **6** alvos declarados no `Cargo.toml` — **23** testes de sistema (13
+repetir. A suíte roda em **6** alvos declarados no `Cargo.toml` — **testes de sistema (13
 `sistema_pg`, 7 `runner_pg`, 3 `reversibilidade_pg`) e **13** de contrato (9 `contrato_migrations`, 1
 `contrato_api_migrate`, 3 `contrato_api_provision`), medidos em 2026-11-29. A matriz existe como
 planejamento e a cobertura é medida por execução, o que muda a natureza da lacuna: o critério 6 deixou
@@ -91,7 +91,7 @@ plano **não** mede é cobertura por linha, tempo de execução ou custo por alv
 
 ## CI, cobertura e monitoramento
 
-- **CI:** o job `clippy+unit` de `.github/workflows/ci.yml` roda `cargo fmt --manifest-path crates/wyd-db/Cargo.toml -- --check`, `cargo clippy --manifest-path crates/wyd-db/Cargo.toml --all-targets -- -D warnings` e `cargo test --manifest-path crates/wyd-db/Cargo.toml --lib --test contrato_migrations --test contrato_api_migrate --test contrato_api_provision`; os três alvos PostgreSQL são do job `pg` e o `cargo deny check` é do job `audit e deny`. O PR para `develop` e `main` só passa com os gates verdes.
+- **CI:** o job `clippy+unit` de `.github/workflows/ci.yml` roda `cargo fmt --manifest-path crates/wyd-db/Cargo.toml -- --check`, `cargo clippy --manifest-path crates/wyd-db/Cargo.toml --all-targets -- -D warnings` e `cargo test --manifest-path crates/wyd-db/Cargo.toml --lib --test contrato`; os três alvos PostgreSQL são do job `pg` e o `cargo deny check` é do job `audit e deny`. O PR para `develop` e `main` só passa com os gates verdes.
 - **Cobertura:** o job `coverage-db` mede todos os alvos com PostgreSQL 17 e aplica `cargo llvm-cov report --fail-under-lines 85` sobre o código de produção de `crates/wyd-db/src` — `bin/` e `tests/` fora, no passo do relatório; medição de 2026-12-07, com o job executado do zero: **88,28%** de linha (2320 de 2628). A cobertura de linha não substitui os comportamentos listados acima e `#[ignore]` exige issue dona e prazo.
 - **Monitoramento:** Pool em uso, latência por consulta, conexões esperando, locks, tamanho e crescimento por tabela, além do ledger de migrations. Log sem DSN, SQL de jogador ou payload; alerta de pool esgotado e migration divergente.
 - **Critério verificável:** o comando de teste e o gate de documentação exit 0; nenhuma falha é mascarada por `| tail`, `--no-fail-fast` ou `SKIP` silencioso.

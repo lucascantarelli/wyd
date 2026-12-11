@@ -6,31 +6,25 @@
 
 **Estado:** proposto (2026-11-22)
 
-O guia de teste lista os alvos do crate: os oito da tabela estão declarados no `Cargo.toml`
-(`sistema_pg`, `reversibilidade_pg`, `runner_pg`, `contrato_migrations`, `contrato_catalogo`,
-`sistema_sessoes`, `sistema_requisitos` e `sistema_stack_caps`), e os alvos sem página de matriz também
-(`contrato_api_migrate`, `contrato_api_provision`, `provision_pg` e `unidade`). O comando
-único da suíte é `cargo test -p wyd-db` (§3), e a coluna “Estado” de §1 diz o que já rodou, com data;
-o guia proíbe chamar de verde o que não rodou.
+O guia de teste lista os alvos do crate: **seis**, um por nível e por estado de banco (`unidade`,
+`contrato`, `sistema`, `reversibilidade`, `runner` e `provision`). Cada alvo é descoberto pelo Cargo em
+`tests/<alvo>.rs` e declara os assuntos com `#[path] mod`; o `Cargo.toml` não tem bloco `[[test]]`. O
+comando único da suíte é `cargo test -p wyd-db` (§3), e a coluna “Estado” de §1 diz o que já rodou, com
+data; o guia proíbe chamar de verde o que não rodou.
 
 ## 1. Os alvos
 
 | Alvo | Prova | Banco | Estado |
 |---|---|---|---|
-| `contrato_catalogo` | documento de catálogo e série descrevem as mesmas tabelas | não | planejado |
-| `contrato_migrations` | forma da série: contiguidade, `down`, FK, seed, constraint e tipo | não | 9 testes em 2026-11-27: `CAP-02`–`CAP-07` verdes na série viva; `CAP-01` vermelho (seis furos) |
-| `sistema_pg` | aplicar schema e cenários `CAP-09`–`CAP-19`, `CAP-24`–`CAP-36` e `CAP-38`–`CAP-39` por `psql`, mais os casos de repositório/save por `sqlx` e as linhas das seis seeds de conteúdo | sim | 36/36 em PG17 (2026-12-07): 15 de schema + 15 de `repo_casos` (inclui `grant_cobre_cada_regra_de_recusa`) + 6 de `seeds_pg` (contagens e `content_version = 7`) |
-| `runner_pg` | porta `PgAdapter`: ledger, transação por arquivo, drift e advisory lock em duas sessões, e a série viva do zero até a reversão para 35 e volta | sim | executado 8/8 em PG17 (2026-12-07); fecha `CAP-37` e declara a versão 36 lida do ledger |
-| `reversibilidade_pg` | ciclo SQL `up → down → up` por `psql`; não passa pelo runner | sim | 3/3 em 2026-11-25 (1 ciclo em PG17 + 2 conferências textuais) |
-| `sistema_sessoes` | privilégio por papel e leitura cruzada por view | sim | 5/5 em PG17 (2026-12-07): `fronteira_por_papel`, `auditoria_append_only` |
-| `sistema_requisitos` | células `P` da matriz de rastreabilidade: schema por `psql` e concorrência por `sqlx` | sim | 13/13 em PG17 (2026-12-07) |
-| `sistema_stack_caps` | matriz de capacidades `CAP-nn` | sim | 6/6 em PG17 (2026-12-02); a cobertura é medida por `specs/regras/capacidades.md` |
-| `unidade` | camadas sem SQL: versão, slug, checksum, parser de arquivo, série, DSN, configuração, erros, fonte de disco, fila de save, validação de grant e tipos de identidade | não | 34 testes em 2026-12-07 |
+| `unidade` | camadas sem SQL: versão, slug, checksum, parser de arquivo, série, DSN, configuração, erros, fonte de disco, fila de save, validação de grant e tipos de identidade | não | testes (2026-12-11) |
+| `contrato` | forma da série (contiguidade, `down`, FK, seed, constraint e tipo), catálogo × série e as fachadas públicas de `migrate`/`provision` | não | testes (2026-12-11): `CAP-01`–`CAP-08` |
+| `sistema` | schema e cenários `CAP-09`–`CAP-36` e `CAP-38`–`CAP-39` por `psql`, casos de repositório/save por `sqlx`, as linhas das seis seeds, privilégio por papel, células `P` da rastreabilidade e a matriz `CAP-nn` | sim, base migrada com papéis | testes (2026-12-11) |
+| `reversibilidade` | ciclo SQL `up → down → up` por `psql`; não passa pelo runner | sim, base vazia | testes (2026-12-11) |
+| `runner` | porta `PgAdapter`: ledger, transação por arquivo, drift e advisory lock em duas sessões | sim, URL com `wyd_migrator` | testes (2026-12-11); fecha `CAP-37` |
+| `provision` | os seis papéis do `render()`: criar, conferir e remover | sim, cluster sem papéis | testes (2026-12-11) |
 
-Além dos nove alvos da tabela, o `Cargo.toml` declara mais três já implementados: `contrato_api_migrate`
-(1 teste), `contrato_api_provision` (3 testes) e `provision_pg` (2 testes). Medido em 2026-12-07
-(`grep '\[\[test\]\]' crates/wyd-db/Cargo.toml`): são **12 alvos, todos com arquivo**; a matriz `CAP-nn`
-referencia 7 deles.
+Medido em 2026-12-11 (`cargo nextest list -p wyd-db`): são **6 alvos, todos com arquivo**, e a matriz
+`CAP-nn` referencia `contrato`, `sistema` e `runner`.
 
 O piso de cobertura de linha (`RNF-DB-001`, **85%**) é medido pelo job `coverage-db` só sobre o código de
 produção de `crates/wyd-db/src`: os dois `bin/` e os arquivos de `tests/` ficam fora da conta. Medição de

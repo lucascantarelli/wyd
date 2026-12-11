@@ -32,7 +32,7 @@ workflow GitHub Pages, `redirects.tsv`
 - [ ] rollback validado — **em aberto**: republicar um commit anterior pelo Pages não foi medido. O
   rollback de imagem foi exercitado (`make rollback TAG=<sha>`), mas não é o mesmo caminho.
 - [x] redirect válido/inválido reprova duplicata — `RedirectTests` em
-  `wyd-ops/tests/gate/checks/test_links.py` cobre 8 casos: redirect válido passa; origem duplicada,
+  `wyd-ops/tests/gate/checks/test_links.py` cobre casos: redirect válido passa; origem duplicada,
   destino inexistente, origem sem página-stub, origem igual ao destino, stub apontando para outro lugar,
   stub sem `meta refresh` e destino que é outro stub reprovam. O mapa em uso só tem as três linhas de
   contrato, nenhum redirect ativo.
@@ -61,7 +61,7 @@ A lista fechada e a distinção entre skill em disco e cloud estão em
 
 `gh run list --workflow pages.yml` devolve três runs `completed success` disparados por push em
 `develop`, o último em 2026-12-02. `cat wyd-docs/redirects.tsv` devolve só as três linhas de contrato,
-e `pytest wyd-ops/tests/gate/checks/test_links.py` → 19 casos verdes, incluindo a classe
+e `pytest wyd-ops/tests/gate/checks/test_links.py` → casos verdes, incluindo a classe
 `RedirectTests`. O único item que falta é o rollback do Pages: enquanto ele não for medido, esta
 fatia continua **não concluída** — o estado editorial desta página é `aceito` desde 2026-12-02, e o da
 fatia, no `roadmap.md`, é `pendente` (issue #144). Os dois estados são coisas diferentes: `aceito` é da

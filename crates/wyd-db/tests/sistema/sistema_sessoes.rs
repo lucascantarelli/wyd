@@ -16,13 +16,9 @@
 //!
 //! Exige `WYD_DB_TEST_DSN` (ou `WYD_DB_TEST_URL`) para a base já migrada e com os papéis criados.
 
-#[path = "../comum/factory.rs"]
-mod factory;
-#[path = "../comum/pg.rs"]
-mod pg_teste;
-
-use factory::{Chave, Limpeza};
-use pg_teste::{dsn_sqlx, pool_sqlx};
+use crate::factory;
+use crate::factory::{Chave, Limpeza};
+use crate::pg::{dsn_sqlx, pool_sqlx};
 use sqlx::PgPool;
 
 fn run<F: std::future::Future>(future: F) -> F::Output {

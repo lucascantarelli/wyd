@@ -13,14 +13,14 @@
 > Estado do conjunto (`V`, 2026-11-29): [`status-planejamento.md`](../status-planejamento.md) ·
 > decisões do dono: [`pauta-de-decisoes-pendentes.md`](../wyd-ops/docs/pauta-de-decisoes-pendentes.md) ·
 > inventário de issues: [`github-mapping.md`](../wyd-ops/docs/github-mapping.md) · lacunas:
-> [`lacunas.md`](lacunas.md). Código: codec, wire e payloads implementados; 79 testes verdes; handshake
+> [`lacunas.md`](lacunas.md). Código: codec, wire e payloads implementados; testes verdes; handshake
 > real ainda sem captura (`LPRT-03`/`LPRT-06`).
 >
 > **Organização (D-04 = A): fechada em 2026-11-25.** A auditoria (`wyd-ops/auditoria-de-organizacao.md`) listava para este sistema: árvore de `src/`/`tests/` ausente, `RF-PRT`/`RNF-PRT` não numerados, plano de teste próprio ausente, roadmap parcial. Fechado em 2026-11-25 com `src/.gitkeep` + `tests/.gitkeep`, `docs/arquitetura/componentes.md`, `docs/planos/plano-de-testes.md` e `docs/specs/requisitos.md` (6 `RF-PRT` + 6 `RNF-PRT`). Os 2 lacunas de captura (`LPRT-03`, `LPRT-06`) permanecem abertas e não bloqueiam o checklist de organização.
 
 Baseline de referência, medido em **2026-11-19** em `deprecated/crates/wyd-protocol/`: **26
 > arquivos `.rs`**, **198 variantes de `Opcode`**, **7 flags de direção**, **`HEADER_SIZE = 12`**,
-> **`MAX_MESSAGE_SIZE = 8192`**, **14 testes** (10 em `tests/golden/pacotes.rs`, 4 em
+> **`MAX_MESSAGE_SIZE = 8192`**, **testes** (10 em `tests/contrato/pacotes.rs`, 4 em
 > `tests/integracao/roundtrip.rs`). Esses números descrevem o que a reescrita **substitui**.
 > **198 é o baseline do legado, não o total alvo do catálogo novo:** vale como piso de cobertura, e a
 > contagem publicada vem do gerador novo, com proveniência (`LPRT-01`, `LPRT-16`, `LPRT-20`). A
@@ -565,7 +565,7 @@ requisitos com ID, plano de teste e roadmap com DoD; nenhum byte afirmado sem pr
 ### 9.1 Fatias de versão — `0.1.0` → `1.0.0`
 
 **Estado: `P` (planejado).** Nenhuma versão foi fechada por captura; a `0.1.0` tem o fio, o codec e
-23 layouts implementados, 79 testes verdes e a tabela congelada de 198 opcodes. A série abaixo é ordem
+23 layouts implementados, testes verdes e a tabela congelada de 198 opcodes. A série abaixo é ordem
 de execução, não estado medido. As ondas de §9 ordenam a **produção da documentação**; esta seção ordena
 a **entrega do crate e do catálogo**. O dono declarou em 2026-11-20 que a série está aberta na `0.1.0` e
 que o catálogo novo é completo: nada do inventário do legado fica de fora e nada é descartado por não

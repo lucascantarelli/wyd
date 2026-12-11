@@ -5,7 +5,7 @@
 > Revisado em: 2026-11-27
 
 **Estado:** aceito (2026-11-24), atualizado em 2026-11-27 — `contrato_migrations` implementado e verde
-(9 testes, sem banco); `contrato_catalogo` segue sem código. Os contratos de API `contrato_api_migrate` e
+(verde em sem banco); `contrato_catalogo` segue sem código. Os contratos de API `contrato_api_migrate` e
 `contrato_api_provision` estão em `crates/wyd-db/Cargo.toml` desde 2026-11-26.
 
 **Quatro níveis de afirmação convivem aqui:**

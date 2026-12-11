@@ -8,14 +8,9 @@
 //! Exige `WYD_DB_TEST_CONTAINER` (modo `docker exec`, usado no host) ou `WYD_DB_TEST_URL` (TCP, usado
 //! no CI) e `WYD_DB_TEST_DSN` para os dois cenários de porta.
 
-#[path = "../comum/mod.rs"]
-mod comum;
-#[path = "../comum/pg.rs"]
-mod pg_teste;
-
 use std::time::{Duration, Instant};
 
-use comum::psql;
+use crate::comum::psql;
 
 const HASH: &str = "$argon2id$v=19$m=8,t=1,p=1$c2FsdGQ$Zml4dHVyZQ";
 
@@ -363,7 +358,7 @@ fn codigo(erro: &sqlx::Error) -> String {
 #[test]
 fn rnf002_espera_por_ddl_e_finita() {
     run(async {
-        let pool = pg_teste::pool_sqlx().await;
+        let pool = crate::pg::pool_sqlx().await;
         let mut dono = pool.acquire().await.expect("conexão do dono do lock");
         sqlx::query("BEGIN")
             .execute(&mut *dono)
@@ -410,7 +405,7 @@ fn rnf006_escrita_concorrente_sem_deadlock() {
         "INSERT INTO game.account_wallet (account_id, coin) VALUES ({a}, 0), ({b}, 0) ON CONFLICT DO NOTHING"
     ));
     run(async {
-        let pool = pg_teste::pool_sqlx().await;
+        let pool = crate::pg::pool_sqlx().await;
         let mut primeira = pool.begin().await.expect("transação A");
         let mut segunda = pool.begin().await.expect("transação B");
         sqlx::query(
@@ -453,7 +448,7 @@ fn rnf007_espera_por_conexao_e_reuso() {
         let pool = sqlx::postgres::PgPoolOptions::new()
             .max_connections(1)
             .acquire_timeout(Duration::from_secs(30))
-            .connect(&pg_teste::dsn_sqlx())
+            .connect(&crate::pg::dsn_sqlx())
             .await
             .expect("pool de uma conexão");
         let dono = pool.acquire().await.expect("conexão única");

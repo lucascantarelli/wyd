@@ -13,7 +13,7 @@
 
 **Estado:** em implementação (2026-12-07). Abertura em 2026-11-22; **três fórmulas escritas e
 provadas por fixture executada** (dano, chance de acerto e drop), com `formula_version` por fórmula e
-número de `content_version` no cabeçalho (`V`, 2026-12-07, `cargo test -p wyd-sim`: 33 testes). Os
+número de `content_version` no cabeçalho (`V`, 2026-12-07, `cargo test -p wyd-sim`: testes). Os
 módulos `economy`, `movement` e `fixtures` continuam reservados: a expressão numérica deles não está
 decidida nem provada e virou questionário (`LSIM-08`–`LSIM-10`). Os **7 `RF-SIM` + 6 `RNF-SIM`** estão em
 `docs/specs/requisitos.md` e o roadmap tem DoD por fatia desde 2026-11-25. Este sistema existe para que a
@@ -52,7 +52,7 @@ chamadas: a mesma entrada produz a mesma saída.
 | Medida | Valor | Comando |
 |---|---:|---|
 | Páginas de planejamento | 14 | `find planejamento-0.1.0/wyd-sim -name '*.md'` (2026-12-07) |
-| Arquivos de código e prova | 19 | `find crates/wyd-sim -type f` sem `target/` (2026-12-07): `Cargo.toml`, 12 módulos em `src/`, 2 alvos de teste existentes, `tests/fixtures_sim.rs` e 3 fixtures JSON |
+| Arquivos de código e prova | 19 | `find crates/wyd-sim -type f` sem `target/` (2026-12-07): `Cargo.toml`, 12 módulos em `src/`, 2 alvos de teste existentes, `tests/contrato/fixtures.rs` e 3 fixtures JSON |
 | Fórmulas com fixture executada | 3 | dano, acerto e drop em `cargo test -p wyd-sim` (2026-12-07); economia e deslocamento sem expressão decidida |
 | Issues no GitHub | 4 abertas | `gh issue list --label area/wyd-sim --state all`, 2026-11-29 (4 abertas, 0 fechadas) |
 
@@ -71,7 +71,7 @@ exibição. As decisões estão em `docs/proposta-decisoes-sim.md` §4.
 
 **Implementação de 2026-12-07 (`V`).** `damage`, `accuracy` e `drop` têm fórmula de produção,
 `FORMULA_VERSION: u32` próprio e fixture em `crates/wyd-sim/tests/fixtures/sim/`, carregada pelo alvo
-`tests/fixtures_sim.rs` (6 testes) — `cargo test -p wyd-sim` soma 33 testes. O drop implementado é a
+`tests/contrato/fixtures.rs`  — `cargo test -p wyd-sim` soma testes. O drop implementado é a
 regra do **7662** (divisor, `roll % divisor == 0`), não a variante de 1..1.000.000 por item que o módulo
 do `deprecated` adotava citando a mesma seção. `economy`, `movement` e a taxa efetiva de drop não têm
 forma numérica em fonte alguma: viraram `LSIM-08`–`LSIM-10`, com recomendação em

@@ -38,7 +38,7 @@ Comandos executados na raiz do repositório.
 ## 3. O que a métrica não mede
 
 - **Cenários, runner e relatório:** implementados e provados pelos alvos `contrato` e `sistema`
-  (2 arquivos) e por 14 blocos inline (`V`, 2026-12-04). O bot é **sonda de processo** (`GET /health`,
+  (2 arquivos) e por blocos inline (`V`, 2026-12-04). O bot é **sonda de processo** (`GET /health`,
   `/ready`); não é cliente de jogo, porque o fio continua bloqueado (`LPRT-03`/EPROD).
 - **Limiar de carga:** `LBOT-03` foi medida no escopo de processo em 2026-12-04 (64 conexões, P50 46 ms,
   P95 63 ms, 99 % 65 ms, 0 erros); a escada de jogo continua dependente do fio.

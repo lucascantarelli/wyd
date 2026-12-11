@@ -1,4 +1,4 @@
-import { VerifyForm } from "@/app/_components/verify-form";
+import { VerifyForm } from "@/componentes/verify-form";
 
 export const metadata = { title: "Confirmar e-mail" };
 

@@ -22,8 +22,8 @@ comportamento — `CHECK` que dispara ou privilégio que nega são de `sistema_p
 
 ## 1. Capacidades cobertas
 
-**Medido em 2026-12-03** com `cargo test --manifest-path crates/wyd-db/Cargo.toml --test contrato_migrations`
-(9 testes, sem `WYD_DB_TEST_URL`):
+**Medido em 2026-12-03** com `cargo test --manifest-path crates/wyd-db/Cargo.toml --test contrato`
+(verde em sem `WYD_DB_TEST_URL`):
 
 - a série viva (`crates/wyd-db/migrations/`, **35** arquivos) passa em `CAP-01`–`CAP-07` com **zero**
   defeito em cada um;
@@ -89,7 +89,7 @@ caminhos constantes, para o alvo ser determinístico sem depender de `env` (regr
 
 ## 5. Tempo esperado
 
-**Medido em 2026-11-27:** `cargo test --test contrato_migrations` roda os 9 testes em **0,09 s** com a
+**Medido em 2026-11-27:** `cargo test --test contrato` roda os testes em **0,09 s** com a
 árvore já compilada (compilar é o custo, não rodar), sem banco. É o alvo mais barato da suíte: só lê
 `.sql`.
 

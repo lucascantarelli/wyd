@@ -64,7 +64,7 @@ existe.
 
 ## 5. Tempo esperado
 
-Medido em 2026-12-03: `cargo test --manifest-path crates/wyd-db/Cargo.toml --test contrato_catalogo
+Medido em 2026-12-03: `cargo test --manifest-path crates/wyd-db/Cargo.toml --test contrato
 --locked` termina em menos de 1 s depois do build; não há tempo de banco.
 
 ## 6. Dúvidas abertas

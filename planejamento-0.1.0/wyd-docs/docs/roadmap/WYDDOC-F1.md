@@ -28,7 +28,7 @@ checagem vive no CLI desde a migração de 2026-11-30.
 
 ## DoD
 
-- [x] link quebrado, âncora inexistente, nav/título ausentes reprova — provado por 19 casos em
+- [x] link quebrado, âncora inexistente, nav/título ausentes reprova — provado por casos em
   `wyd-ops/tests/gate/checks/test_links.py` (link quebrado, âncora inexistente, página sem navegação
   lateral, página sem título e o contrato de stub/redirect); o check varre 267 páginas e 280 fontes.
 
@@ -55,7 +55,7 @@ A lista fechada e a distinção entre skill em disco e cloud estão em
 ## Prova do aceite (2026-12-02)
 
 `uv run --project wyd-ops --frozen wyd-ops gate check links --root .` → `✅ gate: PASS (check, 8.3s)`,
-`links PASS 8.3s 267 páginas, 280 fontes`; `pytest wyd-ops/tests/gate/checks/test_links.py` → 19 casos
+`links PASS 8.3s 267 páginas, 280 fontes`; `pytest wyd-ops/tests/gate/checks/test_links.py` → casos
 verdes, contados por `grep -c '^def test_'` no arquivo. `make gate-fast` verde na mesma árvore. O
 `make prova-testes` **não** cobre o domínio `links`: ele perturba as citações de `CITACOES` do domínio
 `testes` para provar aquele check.

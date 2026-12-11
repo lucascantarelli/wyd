@@ -30,7 +30,7 @@ cumprir `RF-POR-011` sem antecipar a fatia seguinte.
 
 - [x] ficha não devolve hash. — `V`, 2026-12-11: `wyd-portal/tests/e2e/planejamento.mjs` F5 exige `200` em `/admin/contas/{id}` e reprova o prefixo `$argon2` no HTML.
 - [x] bloqueio sem motivo recusado. — `V`, 2026-12-11: o bloco envia moderação sem motivo e recebe `400`.
-- [x] ajuste de moeda vira linha no ledger. — `V`, 2026-12-11: o E2E exige a chamada `/accounts/{id}/wallet-adjustments` do portal ao `wyd-admin`, e `crates/wyd-admin/tests/integracao_pg.rs` (`carteira_grava_saldo_ledger_e_auditoria`) prova saldo, linha de ledger e auditoria no lado que escreve.
+- [x] ajuste de moeda vira linha no ledger. — `V`, 2026-12-11: o E2E exige a chamada `/accounts/{id}/wallet-adjustments` do portal ao `wyd-admin`, e `crates/wyd-admin/tests/sistema/integracao_pg.rs` (`carteira_grava_saldo_ledger_e_auditoria`) prova saldo, linha de ledger e auditoria no lado que escreve.
 - [x] toda ação com autor em `audit_log`. — `V`, 2026-12-11: o E2E prova a auditoria da alteração de canal com autor; o mesmo teste de `wyd-admin` cobre o ajuste de carteira. O portal passa `session.personId` como autor em `adminPost`.
 
 ## Fora de escopo

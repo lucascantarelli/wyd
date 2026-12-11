@@ -42,6 +42,10 @@ export interface CharacterProfile {
 	}[];
 }
 
+export type Character = CharacterProfile["character"];
+export type EquipmentItem = CharacterProfile["equipment"][number];
+export type Skill = CharacterProfile["skills"][number];
+
 /**
  * Perfil público: a view não expõe conta, e-mail, IP, sessão nem ouro.
  *

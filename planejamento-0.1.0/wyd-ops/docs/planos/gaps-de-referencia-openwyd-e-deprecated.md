@@ -42,7 +42,7 @@ sendo o dono do número agregado, e ele segue "não medido" enquanto não houver
 
 | # | Área | Referência que a define (`H`) | Artefato na `0.1.0` (`V`) | Estado | Dono proposto |
 |---|---|---|---|---|---|
-| 1 | Entrada, conta, PIN e sessão | checklist §1 (1.1–1.17) do `deprecated` | 7 `RF-CLI`, `RF-SRV`, `RF-NET`; `crates/wyd-server/src/login`, `auth`; 78 blocos de teste no server | **parcial** — sem handshake provado (`LPRT-03`) | `wyd-protocol`/`wyd-net` |
+| 1 | Entrada, conta, PIN e sessão | checklist §1 (1.1–1.17) do `deprecated` | 7 `RF-CLI`, `RF-SRV`, `RF-NET`; `crates/wyd-server/src/login`, `auth`; blocos de teste no server | **parcial** — sem handshake provado (`LPRT-03`) | `wyd-protocol`/`wyd-net` |
 | 2 | Personagem: criação, seleção, atributos, aparência | checklist §2 (2.1–2.7) | `RF-CORE`, `RF-POR`, `RF-DB`; `wyd-protocol/src/payload/character.rs` | **parcial** — aparência, rename e `ApplyBonus` ausentes | `wyd-core` |
 | 3 | Mundo: movimento, colisão, teleporte, clima | checklist §3; OpenWYD `docs/game.md` (comandos de teleporte) | `wyd-core/src/scene`; `payload/movement.rs` | **ausente** em colisão, teleporte e clima; movimento parcial | `wyd-core` |
 | 4 | NPC, loja e diálogo | checklist 3.5; OpenWYD `npc-*-plan.md` | `crates/wyd-core/src/ai`; nenhum arquivo de loja em `crates/*/src` (`V`) | **parcial** | `wyd-core` |
@@ -55,10 +55,10 @@ sendo o dono do número agregado, e ele segue "não medido" enquanto não houver
 | 11 | Guildas, guerra, castelo, PvP/chaos | checklist §9; `deprecated/docs/wyd/sistemas/{guerras,familiares}.md`; OpenWYD `/guild` | nenhum módulo de guilda/guerra em `crates/*/src` (`V`); `wyd-core/src/events` é reserva | **ausente** | `wyd-core` |
 | 12 | Quests, eventos, Battle Royale, fadas, montaria | checklist §10; `deprecated/docs/wyd/sistemas/{quests,eventos,battle-royale,fadas}.md` | `crates/wyd-core/src/quests`; `payload/quest.rs`; sem evento/montaria no código (`V`) | **parcial** — só quest básica | `wyd-core` |
 | 13 | Chat, comércio entre jogadores, party | checklist §11; `PAR-*` de chat/trade | nenhum módulo de chat/trade em `crates/*/src` (`V`) | **ausente** | `wyd-net`/`wyd-core` |
-| 14 | Interface do cliente e arquivos binários | `deprecated/docs/audit/19-client-visual-generations.md`; checklist §12 | `RF-CLI`; `wyd-client/tools` (10 `.rs`), 32 testes | **parcial** — 23 layouts, 0 provados por captura | `wyd-client` |
+| 14 | Interface do cliente e arquivos binários | `deprecated/docs/audit/19-client-visual-generations.md`; checklist §12 | `RF-CLI`; `wyd-client/tools` (10 `.rs`), testes | **parcial** — 23 layouts, 0 provados por captura | `wyd-client` |
 | 15 | Launcher: patch, configuração, termos, atalho | `ADR-0003`/`0007`/`0030` do legado; `LLCH-06` | 10 `RF-LCH`; 12 `.rs` em `crates/wyd-launcher/src`; janela Tauri | **parcial** — instalador e termos/atalho pendentes | `wyd-launcher` |
 | 16 | Operação: status, canais, manutenção, kick/broadcast | checklist 1.14; OpenWYD `:80` + `/gm` | `/serv00.htm`, sonda UDP, `POST /internal/v1/control` | **definida** | `wyd-server` |
-| 17 | Staff: moderação, ban, economia, auditoria | `deprecated` ADR `0023`; OpenWYD `/gm` | 11 rotas de ação em `wyd-admin`, 184 blocos de teste | **definida** | `wyd-admin` |
+| 17 | Staff: moderação, ban, economia, auditoria | `deprecated` ADR `0023`; OpenWYD `/gm` | 11 rotas de ação em `wyd-admin`, blocos de teste | **definida** | `wyd-admin` |
 | 18 | Portal: conta, personagem, ranking, cash, loja web | OpenWYD `web-platform-plan` | 33 `RF-POR`; 19 páginas, 22 rotas, E2E F1–F11 | **definida** | `wyd-portal` |
 
 **Contagem:** 3 definidas · 10 parciais · 5 ausentes = 18 áreas. Considerando só as **12 áreas de jogo**
@@ -107,9 +107,9 @@ código foi criada, e o critério de pronto de cada uma está na linha do `lacun
 | Área | Prova | Onde |
 |---|---|---|
 | Operação de canal e status | `/serv00.htm`, sonda UDP, `/health`, `/ready` | `wyd-server` |
-| Moderação, economia e auditoria de staff | 11 rotas, 184 blocos de teste | `wyd-admin` |
+| Moderação, economia e auditoria de staff | 11 rotas, blocos de teste | `wyd-admin` |
 | Portal de conta e personagem | 33 `RF-POR`, 19 páginas, 22 rotas, E2E verde | `wyd-portal` |
-| Patch, manifesto e integridade | 10 `RF-LCH`, `ADR-LCH-0001`, 126 blocos de teste | `wyd-launcher` |
+| Patch, manifesto e integridade | 10 `RF-LCH`, `ADR-LCH-0001`, blocos de teste | `wyd-launcher` |
 | Schema, migrations e catálogo | 35 migrations, 109 tabelas, 10 alvos | `wyd-db` |
 | Fórmulas puras determinísticas | `ADR-SIM-0001`, 12 módulos | `wyd-sim` |
 

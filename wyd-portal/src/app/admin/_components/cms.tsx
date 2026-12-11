@@ -1,4 +1,4 @@
-import { ApiForm } from "@/app/_components/api-form";
+import { ApiForm } from "@/componentes/api-form";
 import { listAllGuides, listAllNews, listReleases } from "@/bff/dominio/cms";
 
 import { Shell } from "./shell";

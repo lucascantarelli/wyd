@@ -75,7 +75,7 @@ O que **não** é gate hoje, e a página não finge que é:
   gerado por ele;
 - o `ci.yml` roda desde 2026-11-26 fmt, clippy, teste e cobertura de `wyd-db`/`wyd-launcher`; o que
   falta é o gate de sistema por capacidade (`riscos.md` `R-3`, fechado);
-- a suíte de contrato/sistema tem **6** alvos no `Cargo.toml` (36 testes, medidos em 2026-11-29), mas o
+- a suíte de contrato/sistema tem **6** alvos no `Cargo.toml` (verde em medidos em 2026-11-29), mas o
 gate anti-skip continua manual.
 
 Enquanto isso, os gates de §1 são **conferência manual** registrada na revisão; quem assina a

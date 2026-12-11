@@ -1,4 +1,4 @@
-import { db, withTransaction } from "@/banco/db";
+import { db, firstRow, withTransaction } from "@/banco/db";
 
 import { assert } from "../erros";
 import { bumpReputation, move, notify } from "./comum";
@@ -68,16 +68,16 @@ export async function openDispute(input: {
 			row.buyer_account_id,
 			"disputa_aberta",
 			"disputa",
-			inserted.rows[0].id,
+			firstRow(inserted.rows).id,
 		);
 		await notify(
 			client,
 			row.seller_account_id,
 			"disputa_aberta",
 			"disputa",
-			inserted.rows[0].id,
+			firstRow(inserted.rows).id,
 		);
-		return { id: inserted.rows[0].id };
+		return { id: firstRow(inserted.rows).id };
 	});
 }
 
@@ -118,7 +118,7 @@ export async function decideDispute(input: {
 		}>("SELECT * FROM portal.market_transaction WHERE id = $1", [
 			dispute.transaction_id,
 		]);
-		const row = tx.rows[0];
+		const row = firstRow(tx.rows);
 		if (input.resolution === "resolvida_comprador") {
 			await move(
 				client,

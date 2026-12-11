@@ -68,13 +68,13 @@ test migrate::migration::plan::tests::empty_ledger_applies_all ... ok
 test migrate::migration::plan::tests::full_ledger_is_up_to_date ... ok
 test migrate::migration::plan::tests::partial_applies_only_missing ... ok
 test migrate::migration::plan::tests::checksum_slug_and_missing_file_are_all_reported ... ok
-test result: ok. 4 passed; 0 failed
+test result: ok; 0 failed
 
 $ cargo test --lib migrate::app::runner
 running 12 tests
 test migrate::app::runner::tests::apply_executes_only_pending_in_ascending_order ... ok
 test migrate::app::runner::tests::down_to_empty_removes_every_applied_row_in_reverse_order ... ok
-test result: ok. 12 passed; 0 failed
+test result: ok; 0 failed
 ```
 
 `crates/wyd-db/src/migrate/mod.rs` já implementava `Command { Status { check }, Apply { dry_run }, Down { to } }`,

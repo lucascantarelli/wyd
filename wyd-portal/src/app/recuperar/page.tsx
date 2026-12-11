@@ -1,6 +1,6 @@
 import Link from "next/link";
 
-import { RecoverForm } from "@/app/_components/recover-form";
+import { RecoverForm } from "@/componentes/recover-form";
 
 export const metadata = { title: "Recuperar acesso" };
 

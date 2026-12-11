@@ -195,7 +195,7 @@ em resposta, nem em log, nem em `Debug` de struct.
 **Sem arquivo no repositório:** `psql -v ON_ERROR_STOP=1 -f 0031_portal_mfa.sql` — caminho planejado (ou nome do legado citado como referência); nenhum desses arquivos está versionado hoje.
 
 As consultas abaixo não foram executadas uma a uma; em 2026-11-24 rodaram a aplicação da série
-do zero e os 13 cenários de `sistema_pg` (`planejamento-0.1.0/wyd-db/pendencias-de-fechamento.md`
+do zero e os cenários de `sistema_pg` (`planejamento-0.1.0/wyd-db/pendencias-de-fechamento.md`
 §6.6.30).
 
 1. `psql -v ON_ERROR_STOP=1 -f 0031_portal_mfa.sql` como `wyd_migrator` → `CREATE TABLE`, 2 `CREATE

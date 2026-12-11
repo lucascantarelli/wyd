@@ -53,9 +53,9 @@ A lista fechada e a distinção entre skill em disco e cloud estão em
 
 Implementação em `crates/wyd-admin/src/acoes/economia.rs`,
 `crates/wyd-admin/src/banco/economia.rs` e `crates/wyd-admin/src/http/economia.rs`; alvo
-`tests/economia.rs` com 16 cenários em PostgreSQL 17, executado pelo CI na matriz `pg`
+`tests/sistema/economia.rs` com cenários em PostgreSQL 17, executado pelo CI na matriz `pg`
 (`admin-economia`). Em 2026-12-01: `cargo fmt -- --check`, `cargo clippy --locked --features pg
---all-targets -- -D warnings`, `cargo test --locked --lib` (88 testes), os alvos `economia` (16),
+--all-targets -- -D warnings`, `cargo test --locked --lib` , os alvos `economia` (16),
 `integracao_pg` (23), `custodia` (11) e `canais` (10), `cargo doc --no-deps --locked`, `make
 gate-fast` e `make gate` verdes. O alvo cobre faixa, `404`, `409`, replay, concorrência e rollback
 de auditoria; nenhum `INSERT` em `game.city` ou `game.item_price`.

@@ -90,4 +90,4 @@ tests/
 ```
 
 *Página de arquitetura. As unidades existem em `crates/wyd-bots/src/` (9 `.rs`, 15 funções públicas,
-2 alvos e 20 blocos `#[test]`); carga de fio continua bloqueada por `LPRT-03`/EPROD.*
+2 alvos e blocos `#[test]`); carga de fio continua bloqueada por `LPRT-03`/EPROD.*

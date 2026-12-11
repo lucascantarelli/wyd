@@ -1,5 +1,5 @@
 import { deliverEscrow, escrowItem, returnEscrow } from "@/admin/client";
-import { db, withTransaction } from "@/banco/db";
+import { db, firstRow, withTransaction } from "@/banco/db";
 
 import { assert } from "../erros";
 import {
@@ -143,7 +143,7 @@ export async function createListing(input: {
 				[input.accountId],
 			);
 			assert(
-				active.rows[0].n < MAX_ACTIVE_LISTINGS,
+				firstRow(active.rows).n < MAX_ACTIVE_LISTINGS,
 				"limite_anuncios",
 				"limite de anúncios ativos atingido",
 				429,
@@ -174,7 +174,7 @@ export async function createListing(input: {
 					escrowRef,
 				],
 			);
-			return inserted.rows[0].id;
+			return firstRow(inserted.rows).id;
 		});
 		return { id, reused: false };
 	} catch (error) {
@@ -294,15 +294,21 @@ export async function buy(input: {
 			listing.seller_account_id,
 			"vendido",
 			"transacao",
-			tx.rows[0].id,
+			firstRow(tx.rows).id,
 		);
 		await notify(
 			client,
 			input.accountId,
 			"arrematado",
 			"transacao",
-			tx.rows[0].id,
+			firstRow(tx.rows).id,
 		);
-		return { transactionId: tx.rows[0].id, gross, fee, net, reused: false };
+		return {
+			transactionId: firstRow(tx.rows).id,
+			gross,
+			fee,
+			net,
+			reused: false,
+		};
 	});
 }

@@ -1,0 +1,19 @@
+//! Alvo `integracao` — módulos compostos, disco temporário, servidor local e processo real.
+//!
+//! `atualizacao` sobe um servidor HTTP em `127.0.0.1`; `assinador` roda o binário assinador
+//! como processo; `patch` escreve em diretório temporário; `serverlist_integracao` compõe
+//! construção e decodificação do formato.
+//!
+//! Os assuntos ficam em `tests/integracao/`.
+
+#[path = "integracao/assinador.rs"]
+mod assinador;
+
+#[path = "integracao/atualizacao.rs"]
+mod atualizacao;
+
+#[path = "integracao/patch.rs"]
+mod patch;
+
+#[path = "integracao/serverlist_integracao.rs"]
+mod serverlist_integracao;

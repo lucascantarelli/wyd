@@ -5269,6 +5269,14 @@ dependencies = [
 ]
 
 [[package]]
+name = "wyd-captura"
+version = "0.1.0"
+dependencies = [
+ "wyd-launcher",
+ "wyd-server",
+]
+
+[[package]]
 name = "wyd-core"
 version = "0.1.0"
 dependencies = [

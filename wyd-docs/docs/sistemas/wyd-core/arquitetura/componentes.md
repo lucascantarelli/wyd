@@ -110,4 +110,4 @@ tests/
 ```
 
 *Página de arquitetura. As unidades existem em `crates/wyd-core/src/` (13 `.rs`, 52 funções públicas,
-3 alvos e 31 blocos `#[test]`); a prova de fio continua bloqueada por `LPRT-03`.*
+3 alvos e blocos `#[test]`); a prova de fio continua bloqueada por `LPRT-03`.*

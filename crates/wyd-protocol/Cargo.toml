@@ -14,16 +14,3 @@ path = "src/lib.rs"
 
 [lints.rust]
 unsafe_code = "forbid"
-
-# O Cargo não descobre testes em subpastas de `tests/`; estes alvos são explícitos.
-[[test]]
-name = "golden_pacotes"
-path = "tests/golden/pacotes.rs"
-
-[[test]]
-name = "integracao_roundtrip"
-path = "tests/integracao/roundtrip.rs"
-
-[[test]]
-name = "hardening_codec"
-path = "tests/hardening.rs"

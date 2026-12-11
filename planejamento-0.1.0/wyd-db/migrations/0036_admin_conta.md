@@ -68,7 +68,7 @@ O `down` revoga só o que este arquivo concedeu; os `GRANT`s de `0032` (leitura 
 
 ## 5. Prova
 
-- `crates/wyd-admin/tests/conta.rs` — criação com carteira zero e auditoria, replay de chave, teto de
+- `crates/wyd-admin/tests/sistema/conta.rs` — criação com carteira zero e auditoria, replay de chave, teto de
   cinco, login repetido e a fronteira `SET ROLE wyd_portal` → `42501`, em PostgreSQL 17.
 - `crates/wyd-db/tests/contrato/contrato_migrations.rs` valida a forma do `down` e a contiguidade.
 - Ciclo `up → down → up` do arquivo é exercitado por `reversibilidade_pg` sobre a série viva.

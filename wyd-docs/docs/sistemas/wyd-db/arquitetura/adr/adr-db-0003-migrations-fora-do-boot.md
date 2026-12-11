@@ -68,7 +68,7 @@ grep -rn 'wyd_db::migrate\|migrate::apply' crates/wyd-server crates/wyd-admin --
 git ls-files crates/wyd-db/src/migrate | wc -l                                                   # 22
 grep -n 'wyd-db migrate up' wyd-ops/scripts/db-init.sh                                           # 1
 grep -n 'migrate::Command::Apply' crates/wyd-db/src/bin/wyd-db.rs                                # 1
-cargo test -p wyd-db --test contrato_migrations --test contrato_api_migrate --locked
+cargo test -p wyd-db --test contrato --locked
 
 # 3. o CI prepara papéis, não schema
 grep -c 'db-prepare' .github/workflows/ci.yml                                                    # 3

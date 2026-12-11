@@ -21,7 +21,7 @@ liga uma issue `WYDPRT-nnn` à versão que ela serve.
 | estado de lacuna e de prova | `lacunas.md` e `goldens/catalogo.md` | não fecha lacuna |
 
 **Estado da série: `P`.** Nenhuma versão foi fechada por captura; o código da `0.1.0` (fio, codec e 23
-layouts) está implementado e tem 79 testes verdes, e a tabela congelada cobre 198 opcodes. As 10 fatias
+layouts) está implementado e tem testes verdes, e a tabela congelada cobre 198 opcodes. As 10 fatias
 foram publicadas como issues #172–#181 e seguem abertas com label `estado/aceita`. Não há data em
 nenhuma fatia.
 

@@ -46,6 +46,27 @@ ALVOS_OK = {
 }
 
 
+ALVOS_SEM_BLOCO_TEST = {
+    "crates/wyd-db/Cargo.toml": """[package]
+name = "wyd-db"
+
+# Um alvo por nível: o Cargo descobre `tests/<nível>.rs` sozinho.
+""",
+    "crates/wyd-db/tests/sistema.rs": "//! Alvo do nível sistema.\n",
+    "crates/wyd-db/tests/contrato.rs": "//! Alvo do nível contrato.\n",
+    "wyd-docs/docs/sistemas/wyd-db/guia-teste/index.md": ALVOS_GUIA,
+    "planejamento-0.1.0/wyd-db/specs/index.md": """# Índice da suíte
+
+| Alvo (`Cargo.toml`) | Arquivo |
+|---|---|
+| `sistema` | `tests/sistema.rs` |
+| `contrato` | `tests/contrato.rs` |
+
+`cargo test -p wyd-db --test sistema`
+""",
+}
+
+
 ALVOS_COMANDO_INEXISTENTE = {
     **ALVOS_OK,
     "planejamento-0.1.0/wyd-db/specs/index.md": """# Índice da suíte

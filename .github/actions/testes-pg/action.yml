@@ -7,7 +7,7 @@ inputs:
     required: false
     default: wyd-db
   alvo:
-    description: Nome do alvo de teste (sistema_pg, reversibilidade_pg, runner_pg, provision_pg, integracao_pg, custodia, canais, economia, kick_broadcast, auditoria).
+    description: Nome do alvo de teste (sistema, reversibilidade, runner, provision). O `wyd-admin` tem um alvo só, `sistema`, com os sete assuntos por `#[path] mod`.
     required: true
   features:
     description: Features do crate necessárias para compilar o alvo (vazio quando não há).

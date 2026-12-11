@@ -10,12 +10,8 @@
 
 | Nível | Alvo | O que prova | Dado |
 |---|---|---|---|
-| Unitário | `build-identity`, `anonymization` | hash, remoção de PII | funções puras |
-| Contrato | `tests/contrato/` | golden, ficha | captura datada |
-| Integração | `tests/integracao/` | captura local | ambiente controlado |
-| Sistema | (n/a) | — | — |
-| E2E | `tests/e2e/` | fluxo do launcher/cliente | Playwright |
-| Propriedade | `tests/propriedade/` | fuzz de manifesto | corpus gerado |
+| Integração | `tests/integracao.rs` | `start` recusa diretório com `capture.wydcap` e não toca no arquivo | processo filho |
+| Unitário, Contrato, Sistema, E2E, Propriedade | (n/a) | o crate da CLI é membro do workspace desde 2026-12-11; sem segundo assunto | — |
 
 **Sem arquivo no repositório (medido em 2026-11-29):** `crates/wyd-client` não existe (o cliente é árvore local ignorada pelo git); todos os alvos da tabela são planejados — nenhum tem arquivo.
 

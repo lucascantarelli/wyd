@@ -35,7 +35,7 @@ sessão TCP/async, handshake, keep-alive, desconexão limpa
 
 **Execução parcial em 2026-12-03 (`V`):** `crates/wyd-net/src/transport` e `session` entregam
 listener/conexão Tokio, uma sessão viva por conta, revogação imediata, ordem de escrita e validação
-do build 7662; 9 testes passam e o clippy está limpo. O **handshake de fio** não foi implementado:
+do build 7662; testes passam e o clippy está limpo. O **handshake de fio** não foi implementado:
 ele depende de `LPRT-03`/`LPRT-06`, cuja captura real segue ausente. Por isso a fatia F1 **não** é
 marcada como concluída no roadmap.
 

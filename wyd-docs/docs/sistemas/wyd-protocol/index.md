@@ -5,7 +5,7 @@
 > Revisado em: 2026-12-04
 
 **Estado:** proposto (2026-11-19); **codec, wire e payloads implementados em 2026-12-04** (`V`, 24
-arquivos `.rs`, 35 funções públicas, 3 alvos e 79 testes). **2 lacunas seguem bloqueadas como prova**
+arquivos `.rs`, 35 funções públicas, 3 alvos e testes). **2 lacunas seguem bloqueadas como prova**
 (`LPRT-03`/`LPRT-06`).
 
 O `wyd-protocol` é o crate que transforma bytes do CPSock em tipos e tipos em bytes: `HEADER`, enquadramento
@@ -27,7 +27,7 @@ offset, largura ou terminador sem golden continua `H`, com o `LPRT-nn` que a fec
 | Arquivos `.rs` em `src/` | 24 | `find crates/wyd-protocol/src -name '*.rs'` |
 | Funções públicas | 35 | `grep -rho 'pub fn ' crates/wyd-protocol/src \| wc -l` |
 | Alvos de teste `[[test]]` | 3 | `golden_pacotes`, `integracao_roundtrip`, `hardening_codec` |
-| Testes verdes | 79 | 57 de lib + 10 golden + 8 hardening + 4 integração |
+| Testes verdes | ver `ajustes-devops.md` §5.6 | lib, golden, hardening e integração |
 | Opcodes no catálogo | 198 | `Opcode::ALL.len()` |
 | Layouts de payload portados | 23 | `ported_opcodes().count()` |
 | Goldens de captura aceitos | 0 de 5 famílias | `goldens/catalogo.md` §1 |

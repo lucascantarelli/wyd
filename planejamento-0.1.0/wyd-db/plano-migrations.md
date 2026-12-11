@@ -171,7 +171,7 @@ continua 53 em `develop`.
    (nenhum), zero regressão.
 2. `node tools/content/check-migrations.mjs --dir crates/wyd-db/tests/contrato/fixtures/serie-schema`
    passa na fixture boa e **reprova** cada vício da fixture ruim com mensagem própria.
-3. `cargo test -p wyd-db --lib --test contrato_api_migrate --test contrato_api_provision` verde (os dois testes de contrato leem a série viva).
+3. `cargo test -p wyd-db --lib --test contrato` verde (os dois testes de contrato leem a série viva).
 4. `make migrations-apply` (up/down/up) verde com a série herdada **depois** das mudanças de `pg.mjs`
    — é o teste de que o reset multi-schema não quebrou o ciclo antigo.
 5. `make docs-check` verde.

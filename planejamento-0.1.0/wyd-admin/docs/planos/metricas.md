@@ -35,18 +35,19 @@ Comandos executados na raiz do repositório.
 | arquivos `.rs` em `crates/wyd-admin/src` | **33** | `find crates/wyd-admin/src -name '*.rs' \| wc -l` |
 | arquivos do crate fora de `target/` | **41** | `find crates/wyd-admin -type f -not -path '*/target*/*' \| wc -l` |
 | linhas em `src/` | **8.797** | `find crates/wyd-admin/src -name '*.rs' -exec cat {} + \| wc -l` |
-| linhas em `tests/` | **4.294** | `wc -l crates/wyd-admin/tests/*.rs \| tail -n 1` |
-| alvos `[[test]]` no `Cargo.toml` | **6** | `grep -c '\[\[test\]\]' crates/wyd-admin/Cargo.toml` |
-| arquivos em `crates/wyd-admin/tests/` | **6** | `find crates/wyd-admin/tests -type f \| wc -l` |
-| testes unitários da lib | **108** | `cargo test --locked --lib` |
-| cenários PostgreSQL | **76** | soma dos seis alvos da tabela §4 |
+| linhas em `tests/` | **4.569** | `wc -l crates/wyd-admin/tests/sistema/*.rs \| tail -n 1` |
+| alvos `[[test]]` no `Cargo.toml` | **0** | `grep -c '\[\[test\]\]' crates/wyd-admin/Cargo.toml` (o alvo `sistema` é descoberto) |
+| arquivos em `crates/wyd-admin/tests/` | **8** | `find crates/wyd-admin/tests -type f \| wc -l` (7 assuntos + `sistema.rs`) |
+| testes unitários da lib | ver `ajustes-devops.md` §5.6 | `cargo test --locked --lib` |
+| cenários PostgreSQL | **81** | soma dos sete assuntos de `tests/sistema/` (4+10+5+11+16+23+12) |
 | cobertura de linha | **87,78%** | `cargo llvm-cov --features pg --all-targets --fail-under-lines 85` no job `coverage-admin` |
 | rotas de ação atendidas | **11 de 11** | `crates/wyd-admin/src/http/mod.rs` e módulos `http/*` |
 | rotas utilitárias atendidas | **3 de 3** | `/health`, `/ready`, `GET /actions/{key}` |
 
-Cada `[[test]]` declara `required-features = ["pg"]`; sem `WYD_ADMIN_TEST_URL` e `WYD_DB_URL_ADMIN` o
-alvo reprova em vez de pular. O CI executa os seis na matriz `pg` e mede a cobertura no job
-`coverage-admin` (`.github/workflows/ci.yml`).
+O alvo `sistema` traz os sete assuntos só com a feature `pg` — cada assunto tem
+`#![cfg(feature = "pg")]`, e é isso que substitui o `required-features` que existia até 2026-12-11. Sem
+`WYD_ADMIN_TEST_URL` e `WYD_DB_URL_ADMIN` o alvo reprova em vez de pular. O CI executa o alvo na
+matriz `pg` e mede a cobertura no job `coverage-admin` (`.github/workflows/ci.yml`).
 
 ## 3. O que o código já entrega
 

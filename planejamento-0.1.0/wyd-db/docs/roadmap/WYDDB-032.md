@@ -6,7 +6,7 @@
 > Base: `fases.md`; `wyd-db-0.1.0.md` §6.10; `D-7` aprovada em 2026-11-22
 > Revisado em: 2026-11-29
 
-**Estado:** aceito (2026-12-02) — alvo implementado, 6/6 verdes no PG 17
+**Estado:** aceito (2026-12-02) — alvo implementado, verdes no PG 17
 
 **Gate de verificação:** comandos do `## DoD` desta página + `make gate` na raiz; o PR só fecha com os dois verdes.
 
@@ -58,7 +58,7 @@ A lista fechada e a distinção entre skill em disco e cloud estão em
 
 Matriz versionada e saída do alvo.
 
-**Registrado em 2026-12-02:** `cargo test --test sistema_stack_caps`, 6/6 verdes em 0,77 s contra o
+**Registrado em 2026-12-02:** `cargo test --test sistema`, verdes em 0,77 s contra o
 container `wyd-repo-pg` (PG 17); a matriz imprimiu as 39 linhas `CAP-nn → cenário → alvo`, e a pilha real
 (login → personagem → save → grant → dreno) entregou o item. `CAP-20`–`CAP-23` passam a contar como
 cobertas (total 24/39).

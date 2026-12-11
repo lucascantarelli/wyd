@@ -438,15 +438,6 @@ async function staffMfa() {
 	return totp();
 }
 
-async function accountIdFor(email) {
-	return (
-		await db.query(
-			"SELECT id FROM game.account WHERE person_id = (SELECT id FROM portal.person WHERE email_fold = lower($1)) ORDER BY slot LIMIT 1",
-			[email],
-		)
-	).rows[0].id;
-}
-
 const ids = { accounts: [], characters: [], listings: [], transactions: [] };
 
 try {

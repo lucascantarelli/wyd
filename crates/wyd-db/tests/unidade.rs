@@ -5,12 +5,15 @@
 //! disco, fila de save, flush de shutdown e validação de grant. As bordas de
 //! banco (`PgAdapter`, `PgProvisionAdapter`, repositório) continuam nos alvos de
 //! sistema; aqui só entra o que roda sem `DATABASE_URL`.
+//!
+//! Alvo único do nível: o Cargo descobre `tests/unidade.rs`, então o `Cargo.toml`
+//! não precisa de bloco `[[test]]`. Os assuntos ficam em `tests/unidade/`.
 
-#[path = "identidade.rs"]
+#[path = "unidade/identidade.rs"]
 mod identidade;
 
-#[path = "migrate.rs"]
+#[path = "unidade/migrate.rs"]
 mod migrate;
 
-#[path = "repo.rs"]
+#[path = "unidade/repo.rs"]
 mod repo;

@@ -134,7 +134,5 @@ export function messageOf(result: ApiResult, fallback: string): string {
 
 /** Só aceita caminho interno: evita transformar `?next=` em redirecionamento aberto. */
 export function safeNext(value: string | null | undefined): string {
-	return value && value.startsWith("/") && !value.startsWith("//")
-		? value
-		: "/conta";
+	return value?.startsWith("/") && !value.startsWith("//") ? value : "/conta";
 }

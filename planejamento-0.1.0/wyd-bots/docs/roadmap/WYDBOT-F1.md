@@ -20,12 +20,12 @@
 
 ## Contexto
 
-A fatia F1 do `wyd-bots` cobre bots de QA (cenários), bots de carga (N conexões) e existe para
+A fatia F1 do `wyd-bots` cobre bots de QA , bots de carga (N conexões) e existe para
 cumprir `RF-BOT-003`, `RF-BOT-004` sem antecipar a fatia seguinte.
 
 ## Entregável
 
-bots de QA (cenários), bots de carga (N conexões)
+bots de QA , bots de carga (N conexões)
 
 ## DoD
 

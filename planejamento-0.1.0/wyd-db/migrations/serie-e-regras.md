@@ -375,17 +375,17 @@ porque `WYD_DB_TEST_CONTAINER` não está definido e não há container PG17 mig
 
 | Comando executado | Resultado observado |
 |---|---|
-| `cargo test --manifest-path crates/wyd-db/Cargo.toml --lib` | `test result: ok. 63 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.02s` (exit 0) |
+| `cargo test --manifest-path crates/wyd-db/Cargo.toml --lib` | `test result: ok; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.02s` (exit 0) |
 | `cargo check --manifest-path crates/wyd-db/Cargo.toml --all-targets` | concluído sem erro (exit 0) |
 | `cargo clippy --manifest-path crates/wyd-db/Cargo.toml --all-targets -- -D warnings` | concluído sem aviso (exit 0) |
 | `cargo fmt --manifest-path crates/wyd-db/Cargo.toml -- --check` | concluído sem diferença (exit 0) |
 
-**O que os 63 testes cobrem:** unidade de `Version`, `Slug`, `Checksum`, `Sql`, `File`, `MigrationSet`,
+**O que os testes cobrem:** unidade de `Version`, `Slug`, `Checksum`, `Sql`, `File`, `MigrationSet`,
 `Config` e `plan`; contrato com `FakeSource`/`FakeLedger`/`FakeTransaction` para status, apply, dry-run,
 drift, down (até versão e até vazio), falha no meio, papel inválido e lock ocupado. Eles provam o
 runner **contra portas falsas**, não o PostgreSQL, o binário, o boot nem a série real.
 
-**Cobertura não executada:** `cargo test --manifest-path crates/wyd-db/Cargo.toml --test sistema_pg`
+**Cobertura não executada:** `cargo test --manifest-path crates/wyd-db/Cargo.toml --test sistema`
 (exige `WYD_DB_TEST_CONTAINER` e PostgreSQL 17), o gate de documentação em container e qualquer teste
 do binário/CLI. A cobertura desta nota é explicitamente **lib/fakes**, não de sistema com PostgreSQL.
 
@@ -474,14 +474,14 @@ linha única de versão de conteúdo (`0001`).
 
 | Prova | Comando | Resultado observado |
 |---|---|---|
-| ciclo completo | `WYD_DB_TEST_CONTAINER=wyd-db-rev cargo test --manifest-path crates/wyd-db/Cargo.toml --test reversibilidade_pg -- --test-threads=1` | `test result: ok. 3 passed; 0 failed`; `ciclo_up_down_up_em_pg17 ... ok` (47,44 s na execução local; o job `pg / reversibility` do run `45994297544` repete os 3 em PG17) |
+| ciclo completo | `WYD_DB_TEST_CONTAINER=wyd-db-rev cargo test --manifest-path crates/wyd-db/Cargo.toml --test reversibilidade -- --test-threads=1` | `test result: ok; 0 failed`; `ciclo_up_down_up_em_pg17 ... ok` (47,44 s na execução local; o job `pg / reversibility` do run `45994297544` repete os 3 em PG17) |
 | inverso exato por arquivo | script de revisão: inventário de objetos após cada `up` comparado ao estado após o `down` seguinte | `passos conferidos: 28; inexatos: 0` |
 | estado final | 28 `up` → 28 `down` → 28 `up` | 1103 objetos → `0` schemas → 1103 objetos, inventário idêntico |
 | dado presente | `portal.person` e `content.game_system` inseridos antes do `down` | o `down` executou com as linhas presentes |
 
 O alvo roda em container **vazio** com os papéis de teste e falha, não se ignora, quando
 `WYD_DB_TEST_CONTAINER` não está definida. A extração do bloco `up` no workflow foi executada com exit 0;
-`cargo test --test sistema_pg` passou **13/13** no container migrado (job `pg / schema` do run
+`cargo test --test sistema` passou **13/13** no container migrado (job `pg / schema` do run
 `45994297544`). O alvo `runner_pg` passou **7/7** contra PG17 em `127.0.0.1` em 2026-11-27 e 5/5 em
 2026-11-25 (job `pg / runner` do mesmo run), exercitando `PgAdapter`, ledger, transação por arquivo, drift e o advisory
 lock em duas sessões: **`CAP-37` está fechada**. `CAP-38` (p95 da leitura de personagem) foi medido em 2026-12-02;

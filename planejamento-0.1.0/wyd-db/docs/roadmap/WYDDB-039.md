@@ -58,10 +58,10 @@ Medição de 2026-12-03 em PostgreSQL 17, container `db-test` vazio, com os pap�
 
 | Prova | Resultado |
 |---|---|
-| `cargo test --manifest-path crates/wyd-db/Cargo.toml --test contrato_migrations --locked` | 9 testes verdes, incluindo FK futura e contiguidade da série |
-| `make db-test` | 29 testes de sistema verdes; série completa aplicada do zero |
-| `cargo test ... --test sistema_sessoes -- --test-threads=1` | 5 testes verdes: views, fronteira por papel e auditoria append-only |
-| `cargo test ... --test reversibilidade_pg -- --test-threads=1` | 3 testes verdes: ciclo `up → down → up` dos 35 arquivos |
+| `cargo test --manifest-path crates/wyd-db/Cargo.toml --test contrato --locked` | testes verdes, incluindo FK futura e contiguidade da série |
+| `make db-test` | testes de sistema verdes; série completa aplicada do zero |
+| `cargo test ... --test sistema -- --test-threads=1` | testes verdes: views, fronteira por papel e auditoria append-only |
+| `cargo test ... --test reversibilidade -- --test-threads=1` | testes verdes: ciclo `up → down → up` dos 35 arquivos |
 | Consultas de fechamento | `content.item_catalog` = 3220; `content.skill_catalog` = 154; `content.npc_definition` = 6111; `content.quest` = 1; `content.world_event` = 3; `content.arena` = 2; `content.content_version` = 7 |
 | Estrutura | 109 tabelas base nos quatro schemas; 2 views (`game.v_live_session`, `portal.v_person_identity`) |
 

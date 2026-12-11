@@ -42,8 +42,8 @@ A idempotência reusa os helpers de `ops.idempotency_record` já entregues em #2
 corpo gravado com `Idempotency-Replayed: true`, corpo diferente é `409` e falha permite retry. Não houve
 migration nem `GRANT` novo: `0005` e `0032` já cobriam carteira, ledger e auditoria.
 
-**Prova executada:** `cargo test --locked` com 61 testes unitários; `cargo test --locked --features pg
---test integracao_pg -- --test-threads=1` com 23 cenários em PostgreSQL 17, incluindo saldo + ledger +
+**Prova executada:** `cargo test --locked` com testes unitários; `cargo test --locked --features pg
+--test sistema integracao_pg -- --test-threads=1` com cenários em PostgreSQL 17, incluindo saldo + ledger +
 auditoria, `409` sem escrita, `404`, `422` de faixa, replay HTTP, rollback forçado por `REVOKE` de
 auditoria e concorrência com o mesmo `expected_coin` (um `200`, um `409`).
 

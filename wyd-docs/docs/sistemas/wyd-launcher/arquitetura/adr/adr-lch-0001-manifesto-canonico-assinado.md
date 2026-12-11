@@ -62,7 +62,7 @@ binário do próprio crate que verifica (`crates/wyd-launcher/src/bin/wyd-manife
 canonização — o crate `crates/wyd-ops-signer` foi **removido** em 2026-12-04), chamado pelo job
 `manifesto-assinado` em `.github/workflows/release.yml` com `WYD_LAUNCHER_SIGNING_KEY` e
 `WYD_MANIFEST_PUBLIC_KEY`, e o ciclo assinador → verificador está coberto por
-`crates/wyd-launcher/tests/ciclo-assinatura.rs` e `crates/wyd-launcher/tests/assinador.rs`. **Falta apenas** o teste de ordem "assinatura reprovada
+`crates/wyd-launcher/tests/unidade/ciclo-assinatura.rs` e `crates/wyd-launcher/tests/integracao/assinador.rs`. **Falta apenas** o teste de ordem "assinatura reprovada
 antes de qualquer escrita", que depende do passo 6 (aplicar patch), ainda sem código. `LLCH-01` e
 `LLCH-03` estão fechadas como decisão.
 

@@ -4,12 +4,15 @@
 > Base: `AGENTS.md` §8; [contrato C4](../arquitetura/contrato-c4.md); [ações](../specs/acoes.md); [componentes](../arquitetura/componentes.md)
 > Revisado em: 2026-12-01
 
-**Estado:** proposto (2026-11-21); alvo de custódia acrescentado em 2026-11-22; `tests/custodia.rs` implementado em 2026-12-01; alvo de canal (`tests/canais.rs`) implementado em 2026-12-01; alvo de imposto e preço (`tests/economia.rs`) implementado em 2026-12-01; alvo de kick e broadcast (`tests/kick_broadcast.rs`) implementado em 2026-12-01; alvo de auditoria (`tests/auditoria.rs`) e job de cobertura (`coverage-admin`) implementados em 2026-12-01.
+**Estado:** proposto (2026-11-21); alvo de custódia acrescentado em 2026-11-22; `tests/sistema/custodia.rs` implementado em 2026-12-01; alvo de canal (`tests/sistema/canais.rs`) implementado em 2026-12-01; alvo de imposto e preço (`tests/sistema/economia.rs`) implementado em 2026-12-01; alvo de kick e broadcast (`tests/sistema/kick_broadcast.rs`) implementado em 2026-12-01; alvo de auditoria (`tests/sistema/auditoria.rs`) e job de cobertura (`coverage-admin`) implementados em 2026-12-01.
 
 ## Pirâmide e alvos
-**Medido em 2026-12-01:** existem `tests/integracao_pg.rs`, `tests/custodia.rs`, `tests/canais.rs`,
-`tests/economia.rs`, `tests/kick_broadcast.rs` e `tests/auditoria.rs`, todos declarados em `[[test]]` com
-`required-features = ["pg"]`; a lib tem **108 testes** e os seis alvos somam **76 cenários**. Os alvos
+**Medido em 2026-12-11:** existem `tests/sistema/integracao_pg.rs`, `tests/sistema/custodia.rs`,
+`tests/sistema/canais.rs`, `tests/sistema/conta.rs`, `tests/sistema/economia.rs`,
+`tests/sistema/kick_broadcast.rs` e `tests/sistema/auditoria.rs`, todos num alvo só — `tests/sistema.rs`,
+com `#[path] mod` e sem `[[test]]` no `Cargo.toml`. A feature `pg` continua no manifesto; a exigência
+dela mora em cada assunto (`#![cfg(feature = "pg")]`). A lib tem testes próprios e os sete assuntos
+somam cenários próprios. Os alvos
 `tests/contrato.rs`, `tests/acoes.rs`, `tests/idempotencia.rs` e `tests/papel.rs` não existem como
 arquivos separados: a cobertura equivalente está em `src/contrato/*` e nos seis alvos atuais. O CI
 executa `integracao_pg`, `custodia`, `canais`, `economia`, `kick_broadcast` e `auditoria` na matriz
@@ -21,11 +24,11 @@ executa `integracao_pg`, `custodia`, `canais`, `economia`, `kick_broadcast` e `a
 | Contrato | `tests/contrato.rs` | cada rota devolve o envelope e o status de §3/§4 | banco efêmero por teste |
 | Integração | `tests/acoes.rs` | escrita, ledger, auditoria e rollback | banco efêmero + fixture de conta/canal |
 | Integração | `tests/idempotencia.rs` | replay, conflito, duas requisições simultâneas | banco efêmero |
-| Integração | `tests/custodia.rs` (implementado) | item sai de `character_item` e entra em `market_escrow` na mesma transação; mochila cheia devolve `409` sem perda; as quatro rotas recusam estado inválido | banco efêmero + fixture de personagem com item; item devolvido ao espaço liberado |
-| Integração | `tests/canais.rs` (implementado) | `PUT /channels/{g}/{c}` grava capacidade, manutenção, papel e `enabled` com auditoria; canal 0/faixa inválida é `422` sem transação; canal ausente é `404`; replay não duplica auditoria; rollback desfaz o `UPDATE` | banco efêmero + fixture de canal 0 e canal jogável; nenhuma linha nova em `server_channel` |
-| Integração | `tests/economia.rs` (implementado) | `PUT /cities/{code}/tax` e `PUT /items/{item_index}/prices/{npc_id}` gravam e auditam na mesma transação; faixa/preço inválido é `422` sem transação; alvo ausente é `404`; `expected_*` divergente é `409`; replay não duplica auditoria; concorrência produz um `200` e um `409`; rollback desfaz o `UPDATE` | banco efêmero + fixture de cidade e par `(item_index, npc_id)`; nenhuma linha nova em `game.city` ou `game.item_price` |
-| Integração | `tests/kick_broadcast.rs` (implementado) | kick sem ack/timeout não grava `released_at`, auditoria nem chave; `200` grava liberação e audita; sessão ausente é `404`, já liberada é `409`; broadcast audita sem tabela de jogo; replay não reenvia; concorrência da mesma chave executa uma vez; chaves diferentes deixam uma vencer | banco efêmero + fixture de conta, dois canais e sessão; dublê de `CanalControle` para ack, falha e timeout |
-| Integração | `tests/auditoria.rs` (implementado) | resposta de moderação, carteira, canal, imposto e preço liga `audit_id` à linha de `ops.audit_log`, com ação/alvo fechados; replay reusa o mesmo `audit_id` sem segunda linha; erro de contrato não grava; concorrência da mesma chave grava uma auditoria | banco efêmero + fixture de conta/carteira, canal, cidade e item; nenhuma migration nova |
+| Integração | `tests/sistema/custodia.rs` (implementado) | item sai de `character_item` e entra em `market_escrow` na mesma transação; mochila cheia devolve `409` sem perda; as quatro rotas recusam estado inválido | banco efêmero + fixture de personagem com item; item devolvido ao espaço liberado |
+| Integração | `tests/sistema/canais.rs` (implementado) | `PUT /channels/{g}/{c}` grava capacidade, manutenção, papel e `enabled` com auditoria; canal 0/faixa inválida é `422` sem transação; canal ausente é `404`; replay não duplica auditoria; rollback desfaz o `UPDATE` | banco efêmero + fixture de canal 0 e canal jogável; nenhuma linha nova em `server_channel` |
+| Integração | `tests/sistema/economia.rs` (implementado) | `PUT /cities/{code}/tax` e `PUT /items/{item_index}/prices/{npc_id}` gravam e auditam na mesma transação; faixa/preço inválido é `422` sem transação; alvo ausente é `404`; `expected_*` divergente é `409`; replay não duplica auditoria; concorrência produz um `200` e um `409`; rollback desfaz o `UPDATE` | banco efêmero + fixture de cidade e par `(item_index, npc_id)`; nenhuma linha nova em `game.city` ou `game.item_price` |
+| Integração | `tests/sistema/kick_broadcast.rs` (implementado) | kick sem ack/timeout não grava `released_at`, auditoria nem chave; `200` grava liberação e audita; sessão ausente é `404`, já liberada é `409`; broadcast audita sem tabela de jogo; replay não reenvia; concorrência da mesma chave executa uma vez; chaves diferentes deixam uma vencer | banco efêmero + fixture de conta, dois canais e sessão; dublê de `CanalControle` para ack, falha e timeout |
+| Integração | `tests/sistema/auditoria.rs` (implementado) | resposta de moderação, carteira, canal, imposto e preço liga `audit_id` à linha de `ops.audit_log`, com ação/alvo fechados; replay reusa o mesmo `audit_id` sem segunda linha; erro de contrato não grava; concorrência da mesma chave grava uma auditoria | banco efêmero + fixture de conta/carteira, canal, cidade e item; nenhuma migration nova |
 | Sistema | `tests/papel.rs` | `401`/`403` e `GRANT` real do papel | banco efêmero com o papel de `LAC-ADM-01` |
 | E2E | portal (Playwright) | tela → BFF → admin → banco | fora deste sistema; contrato coberto aqui |
 
@@ -55,14 +58,14 @@ E2E do admin é Rust, coerente com `AGENTS.md` §8: quem tem navegador é o port
 
 ```bash
 cargo test --manifest-path crates/wyd-admin/Cargo.toml --lib
-cargo test --manifest-path crates/wyd-admin/Cargo.toml --features pg --test integracao_pg -- --test-threads=1
-cargo test --manifest-path crates/wyd-admin/Cargo.toml --features pg --test custodia -- --test-threads=1
-cargo test --manifest-path crates/wyd-admin/Cargo.toml --features pg --test canais -- --test-threads=1
-cargo test --manifest-path crates/wyd-admin/Cargo.toml --features pg --test economia -- --test-threads=1
-cargo test --manifest-path crates/wyd-admin/Cargo.toml --features pg --test kick_broadcast -- --test-threads=1
-cargo test --manifest-path crates/wyd-admin/Cargo.toml --features pg --test auditoria -- --test-threads=1
+cargo test --manifest-path crates/wyd-admin/Cargo.toml --features pg --test sistema -- --test-threads=1
 cargo llvm-cov --manifest-path crates/wyd-admin/Cargo.toml --features pg --all-targets --fail-under-lines 85
 ```
+
+Os sete assuntos viram um alvo só (`V`, 2026-12-11): `tests/sistema.rs` declara os sete com
+`#[path] mod` e o `Cargo.toml` não tem `[[test]]`. Para rodar um assunto, o nome do módulo é o
+filtro: `--test sistema custodia`, `--test sistema canais`, e assim por diante. A feature `pg`
+continua no manifesto; a exigência dela mora em cada assunto (`#![cfg(feature = "pg")]`).
 
 O alvo de 85% vem de `estrategia-de-testes.md` §6 e é medido no gate do sistema; cobertura de linha não
 substitui os seis comportamentos acima. Medido em 2026-12-01 com os alvos PostgreSQL: **87,78% de

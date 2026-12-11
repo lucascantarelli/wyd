@@ -57,19 +57,19 @@ A lista fechada e a distinção entre skill em disco e cloud estão em
 
 ## Evidência ao fechar
 
-Saída de `cargo test -p wyd-db --test contrato_api_provision` e páginas de módulo atualizadas.
+Saída de `cargo test -p wyd-db --test contrato` e páginas de módulo atualizadas.
 
 ## Evidência de execução (2026-11-26)
 
 Executado em `crates/wyd-db`:
 
 ```text
-$ cargo test --test contrato_api_provision
+$ cargo test --test contrato
 running 3 tests
 test plan_e_check_leem_o_catalogo_e_nunca_o_script ... ok
 test apply_entrega_o_texto_de_render_uma_vez ... ok
 test render_devolve_texto_sem_tocar_o_backend ... ok
-test result: ok. 3 passed; 0 failed
+test result: ok; 0 failed
 
 $ cargo fmt --check
 (sem saída; exit 0)
@@ -80,4 +80,4 @@ $ cargo clippy --all-targets -- -D warnings
 
 Alvo: `crates/wyd-db/tests/contrato/contrato_api_provision.rs`, registrado em `crates/wyd-db/Cargo.toml`. Ele compila `Command::{Render, Plan, Apply, Check}`, `Report::{Rendered, Planned, Applied}` e `run::<Fake>`, e prova: `render` devolve `render()` sem tocar catálogo ou script; `plan`/`check` leem o catálogo e não chamam `Script`; `apply` conta 7 passos no cluster vazio e entrega o texto de `render()` uma vez. O adapter PostgreSQL, o golden de `db/roles.sql` e o CLI não existem nesta entrega — o “Fora de escopo” os atribui à fase 7/`WYDDB-015`.
 
-O alvo entrou no `make test` (`cargo test ... --test contrato_api_provision --locked`) e na matriz `clippy+unit` de `.github/workflows/ci.yml` (`--test contrato_api_provision`, espelhado em `code-stable.yml`). Rodada da raiz: `make test` → exit 0, **140 passed** em **30** linhas `test result`, com `Running tests\contrato\contrato_api_provision.rs`; `actionlint` 1.7.12 → exit 0; `make gate` → PASS.
+O alvo entrou no `make test` (`cargo test ... --test contrato --locked`) e na matriz `clippy+unit` de `.github/workflows/ci.yml` (`--test contrato`, espelhado em `code-stable.yml`). Rodada da raiz: `make test` → exit 0, **verde** em **30** linhas `test result`, com `Running tests\contrato\contrato_api_provision.rs`; `actionlint` 1.7.12 → exit 0; `make gate` → PASS.

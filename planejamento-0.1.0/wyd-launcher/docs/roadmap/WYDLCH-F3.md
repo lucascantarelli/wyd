@@ -56,12 +56,12 @@ Saída do comando do DoD no PR, com a fatia F3 concluída em `docs/roadmap/roadm
 
 Medido em 2026-12-03, cliente 7662 local e `develop` com o merge do PR:
 
-- `cargo test --manifest-path crates/wyd-launcher/Cargo.toml --locked --all-targets` → **86** testes,
-  **0** `#[ignore]` (10 arquivos em `tests/` somam 46 casos; os módulos de `src/` somam 40).
+- `cargo test --manifest-path crates/wyd-launcher/Cargo.toml --locked --all-targets` → **testes,
+  **0** `#[ignore]` (10 arquivos em `tests/` somam casos; os módulos de `src/` somam 40).
 - `cargo llvm-cov --manifest-path crates/wyd-launcher/Cargo.toml --fail-under-lines 85` → **89,70%**
   de linha (981 linhas, 101 não cobertas).
-- `cargo test --test serverlist_golden` → fixture dourada de 7040 B gerada pelo encoder do
-  `deprecated`, com 2 casos verdes no CI (sem conteúdo do cliente no repositório).
+- `cargo test --test contrato serverlist_golden` → fixture dourada de 7040 B gerada pelo encoder do
+  `deprecated`, com casos verdes no CI (sem conteúdo do cliente no repositório).
 - `cargo run --example paridade_cliente` → `serverlist.bin` com 7040 B e 3 células, mais
   `NUI/ServerList.wyt` (287x280 32bpp), `NUI/ccmode.wyt` (64x64 24bpp) e `UI/PCK_Background.wyt`
   (800x600 24bpp) decodificados; sem `#[ignore]`, a paridade com o dado real virou ferramenta.

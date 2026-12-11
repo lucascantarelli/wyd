@@ -27,20 +27,72 @@ Regra: teste de linha não substitui capacidade provada. A matriz de rastreabili
 
 ## 3. Alvos por sistema (referência)
 
-| Sistema | Plano de teste | Estado medido |
+| Sistema | Plano de teste | Estrutura medida (`V`, 2026-12-11) |
 |---|---|---|
-| `wyd-db` | `wyd-db/docs/guia-teste/` e `wyd-db/docs/planos/plano-de-testes.md` | 10 alvos no `Cargo.toml`, **23 testes de sistema** (13 `sistema_pg`, 7 `runner_pg`, 3 `reversibilidade_pg`) e **13 de contrato sem banco** (9 `contrato_migrations`, 1 `contrato_api_migrate`, 3 `contrato_api_provision`); **27 de 39** capacidades cobertas (2026-12-02) |
-| `wyd-launcher` | `wyd-launcher/docs/planos/plano-de-testes.md` | **6 alvos e 30 testes** em `crates/wyd-launcher/tests/` (descoberta automática, sem `[[test]]`) |
-| `wyd-ops` | `wyd-ops/docs/planos/plano-de-testes.md` | **29 arquivos e 365 casos Python** e **2 arquivos Node com 40 casos** (`notificacao.test.mjs` e `e2e-fronteira.test.mjs`), medidos em 2026-12-07; a quebra por arquivo é da página dona; contrato, integração e sistema planejados, sem arquivo |
-| demais 10 sistemas | `docs/planos/plano-de-testes.md` por sistema | `wyd-admin` tem **4** testes unitários e `wyd-server` **5**, ambos em `src/`; os outros 8 seguem planejados, com **0 testes implementados** e nenhum `[[test]]` |
+| `wyd-db` | `wyd-db/docs/guia-teste/` e `wyd-db/docs/planos/plano-de-testes.md` | 6 alvos (`unidade`, `contrato`, `sistema`, `provision`, `runner`, `reversibilidade`); o `Cargo.toml` não tem `[[test]]` |
+| `wyd-launcher` | `wyd-launcher/docs/planos/plano-de-testes.md` | 3 alvos (`unidade`, `contrato`, `integracao`) |
+| `wyd-admin` | `wyd-admin/docs/planos/plano-de-testes.md` | 1 alvo (`sistema`); feature `pg` com `#![cfg]` em cada assunto; `contrato` é skeleton |
+| `wyd-server` | `wyd-server/docs/planos/plano-de-testes.md` | 4 alvos (`contrato`, `integracao`, `sistema`, `e2e`) |
+| `wyd-core` | `wyd-core/docs/planos/plano-de-testes.md` | 1 alvo (`unidade`) com três assuntos |
+| `wyd-net` | `wyd-net/docs/planos/plano-de-testes.md` | 2 alvos (`integracao`, `carga`) |
+| `wyd-sim` | `wyd-sim/docs/planos/plano-de-testes.md` | 2 alvos (`contrato`, `propriedade`) |
+| `wyd-bots` | `wyd-bots/docs/planos/plano-de-testes.md` | 2 alvos (`contrato`, `sistema`) |
+| `wyd-protocol` | `wyd-protocol/docs/planos/plano-de-testes.md` | 2 alvos (`contrato`, `integracao`) |
+| `wyd-client/tools` | `wyd-client/docs/planos/plano-de-testes.md` | crate `wyd-captura`, membro do workspace; 1 alvo (`integracao`) |
+| `wyd-launcher-ui` | `wyd-launcher/docs/planos/plano-de-testes.md` | sem alvo; só compila no Windows, então a pasta `tests/` espera o primeiro teste de UI |
+| `wyd-ops` | `wyd-ops/docs/planos/plano-de-testes.md` | suíte Python e Node em `wyd-ops/tests`; contrato, integração e sistema planejados, sem arquivo |
 
-Medido em 2026-11-29: `grep -c '^\[\[test\]\]' crates/<sistema>/Cargo.toml`, `find crates/<sistema>/tests -name '*.rs'` e
-`grep -c '#\[test\]\|#\[tokio::test'` nos alvos. Fonte de organização: `wyd-ops/auditoria-de-organizacao.md` §2–§3;
-o estado de suíte é desta medição.
+A contagem de testes de cada sistema mora em `ajustes-devops.md` §5.6, com a data da medição; esta
+tabela descreve estrutura, que muda com o código, não com a suíte.
+
+### 3.1 Estrutura de `tests/` — o padrão
+
+Um alvo = um nível de teste. O arquivo mora em `tests/<nível>.rs`, e o Cargo o descobre sem `[[test]]`.
+
+| Caminho | Papel |
+|---|---|
+| `tests/<nível>.rs` | alvo do nível; declara os assuntos com `#[path] mod` |
+| `tests/<nível>/<assunto>.rs` | um assunto do nível, nomeado pelo domínio que testa |
+| `tests/comum/` | harness compartilhado (DSN, pool, factory, helpers) |
+| `tests/fixtures/` | dado versionado: golden, schema, tabela binária |
+
+Regras que fecham a organização:
+
+1. **Nível com um assunto só** não ganha pasta: `tests/<nível>.rs` é o próprio teste. Nível com dois ou mais
+   assuntos ganha a pasta e o agregador.
+2. **Assunto tem nome de domínio** (`ecap`, `controle_http`, `tick`, `custodia`), nunca o nome do nível nem o
+   do crate. Um arquivo por assunto.
+3. **Alvo extra só com estado próprio**: banco vazio (`reversibilidade`), papel de migração (`runner`),
+   cluster sem papéis (`provision`), carga (`carga`) ou processo real (`e2e`). Sem estado próprio, o teste é
+   assunto do nível.
+4. **Feature vira `#[cfg]` no assunto**, e não `required-features` no manifesto: é o que permite um alvo só
+   com vários assuntos condicionados (`pg` do `wyd-admin` e do `wyd-server`).
+5. **Suporte comum não é alvo**: `tests/comum/` e `tests/fixtures/` não entram em `[[test]]` nem em alvo.
+6. **Skeleton existe antes do teste**: nível já planejado tem o arquivo com `//!` dizendo o que vai provar e
+   a página que o descreve. Skeleton sem teste é permitido; teste sem página de plano, não.
+
+### 3.2 Estrutura por crate
+
+| Crate | Alvos | Assuntos |
+|---|---|---|
+| `wyd-admin` | `sistema`; `contrato` (skeleton) | `sistema/{auditoria,canais,conta,custodia,economia,integracao_pg,kick_broadcast,papel}` |
+| `wyd-bots` | `contrato`, `sistema` | um assunto por nível |
+| `wyd-core` | `unidade` | `unidade/{classes,skills_quests,tick}` |
+| `wyd-db` | `unidade`, `contrato`, `sistema`, `provision`, `runner`, `reversibilidade` | `unidade/{identidade,migrate,repo}`; `contrato/{contrato_api_migrate,contrato_api_provision,contrato_catalogo,contrato_migrations}`; `sistema/{sistema_pg,sistema_sessoes,sistema_requisitos,sistema_stack_caps,seeds_pg,repo_casos}`; `provision/provision_pg`; `runner/runner_pg`; `reversibilidade/reversibilidade_pg` |
+| `wyd-launcher` | `unidade`, `contrato`, `integracao` | `unidade/{ciclo-assinatura,rfc8785,wyt}`; `contrato/{assinatura,manifesto,schema,serverlist_golden}`; `integracao/{assinador,atualizacao,patch,serverlist_integracao}` |
+| `wyd-launcher-ui` | — (reservado) | `tests/.gitkeep`: o crate só compila no Windows, então a pasta existe e espera o primeiro teste de UI |
+| `wyd-net` | `integracao`, `carga` | um assunto por nível |
+| `wyd-protocol` | `contrato`, `integracao` | `contrato/{pacotes,limites}`; `integracao/roundtrip` |
+| `wyd-server` | `contrato`, `integracao`, `sistema`, `e2e` | `contrato/{status,monitoramento}`; `integracao/{controle_http,http_status,ecap,peer_a1}`; `sistema/delivery_pg`; `e2e/{processo,composicao,login_do_binario}` |
+| `wyd-sim` | `contrato`, `propriedade` | `contrato/{formulas,fixtures}`; `propriedade.rs` (um assunto, sem pasta) |
+| `wyd-client/tools` | `integracao` | um assunto por nível |
+
+O padrão antigo misturava três dimensões no mesmo nome de arquivo: nível (`integracao.rs`), assunto (`ecap.rs`)
+e entrega (`hardening.rs`). A tabela acima deixa o nível no arquivo do alvo e o domínio no assunto.
 
 ## 4. Centralização de fixtures, mocks e stubs
 
-- Fixtures e factories moram em um ponto central por sistema (`tests/common/` ou equivalente), não espalhadas em cada teste.
+- Fixtures e factories moram em um ponto central por sistema (`tests/comum/` e `tests/fixtures/`), não espalhadas em cada teste.
 - Dados de teste têm factory; proibido ID mágico, `sleep` como sincronização e estado global entre testes.
 - Mocks/stubs são usados para isolar fronteira, não para esconder regra de negócio.
 - Contratos entre sistemas usam golden ou fixture versionada; mudança de contrato exige atualização explícita do golden.
@@ -55,6 +107,17 @@ o estado de suíte é desta medição.
 - Proibido estado global mutável compartilhado.
 - Teste que falha por ambiente instável deve ser corrigido ou removido; não pode virar `SKIP` silencioso.
 - Evidência de teste é saída de comando, não afirmação de intenção.
+- **Teste que exige banco reprova sem a DSN; ele não pula.** O `make rust-test-integration` roda
+  `wyd-ops/scripts/ci/testes-de-integracao.sh`: o script lista a suíte inteira
+  (`cargo nextest list --workspace --all-features -E 'kind(test)'`) e separa o que fica fora dos alvos
+  de banco do que está dentro deles (`wyd-db` sistema/runner/reversibilidade/provision, `wyd-admin`
+  sistema, `wyd-server` sistema). Sem `WYD_DB_TEST_URL` e `WYD_ADMIN_TEST_URL` ele não executa nada —
+  sai com 2 e mostra como subir aqui (`docker compose up -d db` e `db-schema-local.sh`). Nenhum teste
+  é filtrado, desligado ou reclassificado por isso.
+- **A contagem é derivada, não escrita à mão.** O script   mede total e divisão a cada execução; nenhuma contagem escrita
+  à mão no texto dele. Quantos dos alvos de banco reprovam sem DSN depende do código de
+  cada teste e só aparece rodando: a última medição dessa divisão mora em `ajustes-devops.md` §5.6,
+  com a data, e em nenhum outro lugar.
 
 ## 6. Cobertura e gates
 

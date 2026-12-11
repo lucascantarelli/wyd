@@ -8,14 +8,11 @@
 //! A matriz é de `planejamento-0.1.0/wyd-db/specs/regras/capacidades.md`; os alvos, de
 //! `planejamento-0.1.0/wyd-db/specs/index.md` §2.
 
-#[path = "../comum/pg.rs"]
-mod pg_teste;
-
 use std::path::PathBuf;
 use std::sync::atomic::{AtomicU64, Ordering};
 use std::sync::Mutex;
 
-use pg_teste::{dsn_sqlx, pool_sqlx};
+use crate::pg::{dsn_sqlx, pool_sqlx};
 use wyd_db::repo::{characters, delivery, grants, grants::GrantRequest, sessions};
 use wyd_db::transfer::save::{
     self, CharacterFields, CharacterSave, ScoresFields, ShortSkillFields, SpecialFields,

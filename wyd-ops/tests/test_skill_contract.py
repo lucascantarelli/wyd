@@ -357,7 +357,10 @@ class NomesSoltosTests(unittest.TestCase):
         # Medido em 2026-12-09: o Compose passou a três arquivos — `docker-compose.monitoring.yml`
         # entra na citação das skills e `docker-compose.dev.yml` sai, com a ausência declarada no
         # `AGENTS.md`. As tabelas de prova e o homônimo de `SKILL.md` continuam fora da medida.
-        self.assertEqual(medidos, (59, 10, 2))
+        # Recontado em 2026-12-11: `wyd-portal/AGENTS.md` entrou no repositório e é homônimo do da
+        # raiz, então as 6 citações de `AGENTS.md` saíram de "conferido" para "ambíguo" (59→53 e
+        # 10→16). O nome passa a resolver só por caminho, como já acontece com `Cargo.toml`.
+        self.assertEqual(medidos, (53, 16, 2))
 
     def test_nome_unico_no_repositorio_e_conferido(self):
         raiz = _arvore(

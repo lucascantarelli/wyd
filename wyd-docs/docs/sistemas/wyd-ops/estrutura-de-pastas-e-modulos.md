@@ -120,7 +120,7 @@ crate com um binário. Sistema puro (`wyd-protocol`, `wyd-sim`) não cria `adapt
 | Dockerfile de serviço | `wyd-ops/<serviço>.Dockerfile` | Quatro: docs, server, admin e portal; nenhum Dockerfile dentro de `wyd-*` ou crate. Dono: `wyd-ops`. |
 | Compose | raiz (`docker-compose*.yml`) | Base com todos os serviços, override automático de dev (build, `:dev`, `restart: "no"`) e monitoramento opt-in; `dockerfile:` sempre aponta para `wyd-ops/`. Dono: `wyd-ops`. |
 | código de crate | `crates/<sistema>/` | `Cargo.toml`, `src/` e `tests/`; `migrations/` só no `wyd-db`; o `Cargo.lock` é o da raiz. Dono: o sistema. |
-| código do portal | `wyd-portal/src/app` e `src/<módulo>` | Módulos do plano (`auth`, `banco`, `bff`, `admin`, `cache`, `monitoramento`, `observabilidade`); testes em `tests/`. No topo, só `next.config.mjs`, `package*.json` e `tsconfig.json`; `next-env.d.ts`, `*.tsbuildinfo` e `.env.local` são gerados e ignorados — o modelo de ambiente é o `.env.example` da raiz e o `make env` deriva o `.env.local` do portal. Dono: `wyd-portal`. |
+| código do portal | `wyd-portal/src/app` e `src/<módulo>` | Módulos do plano (`auth`, `banco`, `bff`, `admin`, `cache`, `componentes`, `monitoramento`, `observabilidade`); testes em `tests/` (`acessibilidade`, `contrato`, `e2e`, `integracao`, `unidade`). Componente usado por mais de uma rota mora em `src/componentes/`; `src/app/_components/` fica só com componente de uma rota — a pasta com `_` não vira rota. No topo, só `next.config.mjs`, `package*.json`, `tsconfig.json`, `biome.json`, `vitest.config.ts`, `playwright.config.ts` e `AGENTS.md`; `next-env.d.ts`, `*.tsbuildinfo` e `.env.local` são gerados e ignorados — o modelo de ambiente é o `.env.example` da raiz e o `make env` deriva o `.env.local` do portal. Dono: `wyd-portal`. |
 | dados, migration e seed | `crates/wyd-db/migrations/*.sql` | SQL é artefato do `wyd-db`, nunca de `planejamento-0.1.0/`; seed segue a mesma série. Dono: `wyd-db`. |
 | site | `wyd-docs/` | `docs/`, `zensical.toml` e `redirects.tsv`; montagem e gate moram em `wyd-ops/src/wyd_ops/`. Dono: `wyd-docs`. |
 | cliente e ferramenta de captura | `wyd-client/tools/` | CLI/captura; `files/` é ignorado. Dono: `wyd-client`. |
@@ -135,7 +135,18 @@ repositório (`README`, `AGENTS`, `LICENSE`, `.gitignore`, `.gitattributes`, `.e
 O plano genérico de D-04 em `wyd-0.1.0.md` §8.7 desenhou `app/` na raiz do portal; a árvore real do
 Next.js 16 e o plano de componentes do `wyd-portal` usam `src/app` e `src/<módulo>`. Esta página
 resolve o conflito em favor da árvore real: **`wyd-portal/src/app`**, com os módulos de §2.4, e
-`tests/` na raiz do portal. O `docker-compose.override.yml` e `wyd-ops/wyd-portal.Dockerfile` já
+`tests/` na raiz do portal.
+
+**Sintaxe de rota não é pasta errada (2026-12-11):** em `src/app`, `conta/[secao]` é **um** segmento
+obrigatório e `mercado/[[...secao]]` é zero ou mais segmentos opcionais; `_components` começa com `_` e
+por isso não vira rota. Renomear essas pastas muda URL pública, então é decisão de produto, não de
+organização (`V`, 2026-12-11: 19 páginas e 22 handlers em `src/app`).
+
+**Componente compartilhado fora da rota (`V`, 2026-12-11):** os 9 arquivos de
+`wyd-portal/src/app/_components/` foram para `wyd-portal/src/componentes/`, e as 9 importações
+`@/app/_components/…` viraram `@/componentes/…`. `npm run typecheck`, `npm run lint` e
+`npm run format:check` passam depois da mudança. `src/app/admin/_components/` continua como está: ali
+o componente é privado de uma rota. O `docker-compose.override.yml` e `wyd-ops/wyd-portal.Dockerfile` já
 apontam para `wyd-portal/`; o Dockerfile continua em `wyd-ops/`, não no portal.
 
 ## 3. Mapa de documentação por módulo
@@ -143,7 +154,7 @@ apontam para `wyd-portal/`; o Dockerfile continua em `wyd-ops/`, não no portal.
 | Sistema | Módulo/área | Documento dono | Evidência de organização |
 |---|---|---|---|
 | Todos | fronteira e componentes | `docs/arquitetura/componentes.md` | auditoria §2: 13 organizados |
-| `wyd-db` | provisionamento, repositórios, filas, observabilidade, segurança, baseline | `docs/modulos.md` + `docs/arquitetura/*` | 17 RF + 13 RNF; 12 testes |
+| `wyd-db` | provisionamento, repositórios, filas, observabilidade, segurança, baseline | `docs/modulos.md` + `docs/arquitetura/*` | 17 RF + 13 RNF; testes |
 | `wyd-ops` | ci, imagem, ambiente, monitoramento, segredos, deploy, gate, dashboard | `docs/modulos.md` | 7 RF + 5 RNF; contratos O1–O5 aprovados |
 | `wyd-core` | tick, ECS, combate, cena, IA | `docs/modulos.md` | 88 RF + 23 RNF |
 | `wyd-client` | captura, direitos, inventário, patch | `docs/modulos.md` | 7 RF + 5 RNF |

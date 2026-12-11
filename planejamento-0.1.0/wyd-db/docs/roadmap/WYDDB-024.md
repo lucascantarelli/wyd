@@ -60,5 +60,5 @@ evento de erro carrega a mesma versão/slug do `Display`. `LockBusy` tem variant
 cobertos por `wrong_role_and_busy_lock_are_rejected_before_work`.
 
 `V` **execução real, PostgreSQL 17.12** (2026-12-02): `arquivo_que_falha_nao_commita_parcial` no alvo
-`runner_pg` (**7 passed; 0 failed**) confere `slug == fixture_falha` e `0002_fixture_falha` na mensagem,
+`runner_pg` (**verde; 0 failed**) confere `slug == fixture_falha` e `0002_fixture_falha` na mensagem,
 sem o conteúdo do `up`. Página atualizada: `src/migrate/error.md`.

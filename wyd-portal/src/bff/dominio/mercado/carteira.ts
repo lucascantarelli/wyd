@@ -1,4 +1,4 @@
-import { db } from "@/banco/db";
+import { db, firstRow } from "@/banco/db";
 
 export interface Wallet {
 	accountId: string;
@@ -19,7 +19,7 @@ export async function wallet(accountId: string): Promise<Wallet> {
        LEFT JOIN portal.market_wallet w ON w.account_id = a.account_id`,
 		[accountId],
 	);
-	const row = result.rows[0];
+	const row = firstRow(result.rows);
 	return {
 		accountId,
 		balance: row.balance,

@@ -4,7 +4,7 @@
 > Base: `../specs/regras/capacidades.md` §1 e §6; `../../docs/guia-teste/gates-e-anti-skip.md`; `../../docs/planos/plano-de-testes.md` §5
 > Revisado em: 2026-12-02
 
-**Estado:** aceito (2026-11-24) — alvo implementado; **6/6 cenários verdes** no PG 17 em 2026-12-02.
+**Estado:** aceito (2026-11-24) — alvo implementado; **6/cenários verdes** no PG 17 em 2026-12-02.
 
 **Quatro níveis de afirmação convivem aqui:**
 
@@ -72,7 +72,7 @@ conexão, e é o que impede a matriz de envelhecer calada. O alvo também execut
 
 ## 6. Tempo esperado
 
-**Medido em 2026-12-02:** 6 testes em **0,77 s** no PG 17 local (a pilha real incluída).
+**Medido em 2026-12-02:** testes em **0,77 s** no PG 17 local (a pilha real incluída).
 
 ## 7. Dúvidas abertas
 

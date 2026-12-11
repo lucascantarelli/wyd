@@ -93,6 +93,6 @@ versão e hash do legado na ficha de §9.1; falta implementar o peer, o `ECAP` e
 
 A fatia mínima que serve de gate à onda C — login, entrada no mundo e um passo — já está escrita como proposta
 em [`docs/planos/esqueleto-de-ponta-a-ponta.md`](docs/planos/esqueleto-de-ponta-a-ponta.md) (`P`, 2026-11-23):
-7 mensagens mínimas, 5 cenários/6 capturas, 7 goldens e os critérios C1–C7. Ela não muda o gate deste
+7 mensagens mínimas, cenários/6 capturas, 7 goldens e os critérios C1–C7. Ela não muda o gate deste
 plano; `LSRV-01`–`LSRV-05` estão decididas, e o passo 0 depende da implementação do processo, do `ECAP`
 e de `LPRT-03`; o peer de A1 é o da opção A desde 2026-11-23.

@@ -29,7 +29,7 @@ socket (`wyd-net`), processo/canal (`wyd-server`).
 | lacunas do sistema | **0 abertas, 0 propostas, 4 fechadas** (`LCORE-01`–`LCORE-04`) | `lacunas.md` §1 |
 | catálogo funcional | **não existe**; cobertura "não medido" | `wyd-0.1.0.md` §1.5 |
 | arquivos de código | **0** em 2026-11-23; **12** em 2026-11-29 (esqueleto, sem comportamento) | `wyd-core-0.1.0.md` §4 |
-| testes | **0** | `wyd-0.1.0.md` §7.6 |
+| testes | nenhum | `wyd-0.1.0.md` §7.6 |
 | contratos herdados | payload tipado (`LPRT-18`), ordem (`LPRT-12`), controle (`LAC-ADM-03`) | `docs/index.md` |
 
 ## 3. Já decidido — não reabrir

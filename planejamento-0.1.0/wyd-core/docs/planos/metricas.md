@@ -38,7 +38,7 @@ Comandos executados na raiz do repositório.
 ## 3. O que a métrica não mede
 
 - **Tick, combate, classes, skills e quests:** implementados como regra pura e provados pelos alvos
-  `tick`, `classes` e `skills_quests` (3 arquivos) e por 20 blocos inline (`V`, 2026-12-04). **Cena** tem
+  `tick`, `classes` e `skills_quests` (3 arquivos) e por blocos inline (`V`, 2026-12-04). **Cena** tem
   48 linhas e **persistência** segue reserva de 1 linha: o tick não grava.
 - **Catálogo funcional:** o mapa de fronteira existe em `sistemas-de-jogo.md`; a cobertura funcional
   medida (`V` da `0.1.0` §1.5) continua pendente.

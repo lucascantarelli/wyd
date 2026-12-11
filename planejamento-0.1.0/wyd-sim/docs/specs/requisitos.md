@@ -66,5 +66,5 @@ Requisito sem critério de aceitação é intenção. Numeração `RF-SIM-nnn` (
 | RNF-SIM-006 | Sem número inventado | valor sem fonte é `H` |
 
 *Página de planejamento. `RF-SIM-001`–`003` e `RF-SIM-006`–`007` têm implementação e vetor em
-`crates/wyd-sim/tests/fixtures_sim.rs`; `RF-SIM-004` e `RF-SIM-005` seguem sem fórmula porque a forma
+`crates/wyd-sim/tests/contrato/fixtures.rs`; `RF-SIM-004` e `RF-SIM-005` seguem sem fórmula porque a forma
 numérica não foi decidida (`LSIM-08`/`LSIM-09`).*

@@ -59,7 +59,7 @@
 
 ## Testes
 
-- 25 arquivos Python, 317 casos; 1 arquivo Node, 35 casos. Cobertura real não medida (Q-2 fechado: manter piso).
+- 25 arquivos Python, casos; 1 arquivo Node, casos. Cobertura real não medida (Q-2 fechado: manter piso).
 - Anti-padrões proibidos: id mágico, sleep como sincronização, estado global (estratégia §4).
 
 ## Qualidade, SOLID e boas práticas

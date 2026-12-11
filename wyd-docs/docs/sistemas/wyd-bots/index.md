@@ -32,7 +32,7 @@ com servidor descartável por execução. A conta e o personagem sintéticos (`L
 data (`Q-BOT-2` = A): seed declarativo em `crates/wyd-db/seeds/dev.sql`, aplicado no banco recriado por
 execução. O artefato de falha (`LBOT-04`) fechou na mesma data por regra vigente, porque o gate já exigia
 log + captura e `AGENTS.md` §5, item 7/`P-22` fixam a higiene. F1–F3 entregaram QA de processo, carga
-concorrente e convivência em 9 `.rs`, com 2 alvos (`contrato`, `sistema`) e 20 blocos `#[test]`; o job
+concorrente e convivência em 9 `.rs`, com 2 alvos (`contrato`, `sistema`) e blocos `#[test]`; o job
 `bots / carga de processo` roda no CI. **Não há carga de fio**: ela depende de `LPRT-03`/EPROD, e
 `LBOT-03` segue bloqueada como medição. Esta página não afirma conexões simultâneas, latência nem taxa
 de sucesso do jogo.

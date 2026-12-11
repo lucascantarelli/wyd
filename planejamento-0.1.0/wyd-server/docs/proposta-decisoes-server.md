@@ -30,7 +30,7 @@ SQL (`wyd-db`), deploy (`wyd-ops`).
 | Fato | Medição | Fonte |
 |---|---|---|
 | lacunas do sistema | **0 abertas, 0 propostas, 5 fechadas** | `lacunas.md` §1 |
-| arquivos de código | **19 fontes + 4 testes** em 2026-12-03 (ECAP, peer A1, `/health`, `/ready`, `/serv00.htm` e sonda UDP; `EPROD` não implementado) | medido em `crates/wyd-server/`, 2026-12-03 |
+| arquivos de código | **19 fontes + testes** em 2026-12-03 (ECAP, peer A1, `/health`, `/ready`, `/serv00.htm` e sonda UDP; `EPROD` não implementado) | medido em `crates/wyd-server/`, 2026-12-03 |
 | endpoints implementados | **ECAP (`wyd-capture-endpoint`) e peer A1 (`wyd-peer-a1`)**; `EPROD` não | idem |
 | endpoint de captura | **implementado; captura real pendente** | `docs/specs/endpoint-de-captura.md` §9.2 |
 | peer de A1 | **decidido em C, condição reprovada**: A1 depende de A (`LSRV-05`, 2026-11-23) | §4 `Q-SRV-5`; spec §9.1 |
@@ -224,7 +224,7 @@ em [`specs/endpoint-de-captura.md`](specs/endpoint-de-captura.md) §9.
 | `Q-SRV-5` | `LSRV-05` | C — servidor legado em quarentena; condição reprovada em 2026-11-23 (clone limpo, `MIGRATIONS_DIR`, gate 12000); A1 passa a A |
 
 ## 7. Autorização de A1 — resposta A (2026-11-23)
-**Sem arquivo no repositório:** `src/capture.rs`, `src/ecap.rs`, `src/peer.rs`, `src/ficha.rs`, `tests/ecap.rs`, `src/client_config.rs` — caminho planejado (ou nome do legado citado como referência); nenhum desses arquivos está versionado hoje.
+**Sem arquivo no repositório:** `src/capture.rs`, `src/ecap.rs`, `src/peer.rs`, `src/ficha.rs`, `tests/integracao/ecap.rs` (implementado em 2026-12-11), `src/client_config.rs` — caminho planejado (ou nome do legado citado como referência); nenhum desses arquivos está versionado hoje.
 
 **A1 = A.** O dono autorizou a implementação do peer da opção A com handshake mínimo local, do `ECAP` e
 da CLI, e a execução da captura A1. Não é nova lacuna e não altera as contagens do sistema
@@ -237,6 +237,6 @@ do QA (`LCLI-03`); `LCLI-02`/`LCLI-05`; F9 do portal e os seis seeds do `wyd-db`
 
 **Custo do recorte autorizado:** **11 arquivos autorais** — 1 `Cargo.toml` de workspace na raiz; 6 em
 `crates/wyd-server` (`Cargo.toml`, `src/main.rs`, `src/ecap.rs`, `src/capture.rs`, `src/peer.rs`,
-`tests/ecap.rs`); 4 em `wyd-client/tools` (`Cargo.toml`, `src/main.rs`, `src/ficha.rs`,
+`tests/integracao/ecap.rs`, conteudo planejado); 4 em `wyd-client/tools` (`Cargo.toml`, `src/main.rs`, `src/ficha.rs`,
 `src/client_config.rs`). **0 migrations, 0 tabelas, 0 colunas, 0 workflows e 0 mudanças de gate.** O
 `Cargo.lock` é gerado pelas ferramentas; a captura bruta fica fora do repositório.

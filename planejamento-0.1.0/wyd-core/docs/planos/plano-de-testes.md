@@ -10,12 +10,11 @@
 
 | Nível | Alvo | O que prova | Dado |
 |---|---|---|---|
-| Unitário | `tick`, `entities`, `validation` | passos, CRUD, pré-condições | funções puras |
-| Contrato | `tests/contrato/` | repositório falso, `wyd-sim` | frames/mensagens |
-| Integração | `tests/integracao/` | cena + combate | mundo em memória |
-| Sistema | `tests/sistema/` | PostgreSQL + UoW | banco efêmero |
-| E2E | `tests/e2e/` | ponta a ponta | ambiente efêmero |
-| Propriedade | `tests/propriedade/` | determinismo com semente | corpus gerado |
+| Unitário | `tests/unidade.rs` (`classes`, `skills_quests`, `tick`) | catálogo de classes, skills e quests, tick determinístico | dado em memória |
+| Contrato, Integração, Sistema, E2E, Propriedade | (n/a) | o crate é puro; quem compõe dois módulos é `wyd-server` | — |
+
+Fechado em 2026-12-11: um alvo só, `unidade`, com três assuntos. Nível que não existe aqui não vira
+pasta vazia — quem precisar de socket ou banco testa no sistema que compõe.
 
 **Sem arquivo no repositório (medido em 2026-11-29):** nenhum dos alvos da tabela existe — `crates/wyd-core/tests/` está vazio e o `Cargo.toml` não declara `[[test]]`; nenhum alvo tem arquivo.
 

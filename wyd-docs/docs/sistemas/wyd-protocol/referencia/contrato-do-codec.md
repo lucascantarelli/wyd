@@ -5,7 +5,7 @@
 > Revisado em: 2026-12-04
 
 **Estado:** proposto (2026-11-30); **superfície implementada em 2026-12-04** (`V`, 24 `.rs`, 35
-funções públicas, 3 alvos e 79 testes). O que falta é o golden de captura que prova os offsets do
+funções públicas, 3 alvos e testes). O que falta é o golden de captura que prova os offsets do
 handshake (`LPRT-03`/`LPRT-06`).
 
 Esta página é a **consulta rápida** do contrato do crate. Ela não é dona de offset, largura ou terminador:

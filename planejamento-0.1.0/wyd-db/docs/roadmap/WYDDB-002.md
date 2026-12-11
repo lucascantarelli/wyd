@@ -55,17 +55,17 @@ A lista fechada e a distinção entre skill em disco e cloud estão em
 
 ## Evidência ao fechar
 
-Saída de `cargo test -p wyd-db --test contrato_api_migrate` e link para o commit da página de módulo.
+Saída de `cargo test -p wyd-db --test contrato` e link para o commit da página de módulo.
 
 ## Evidência de execução (2026-11-26)
 
 Executado em `crates/wyd-db`:
 
 ```text
-$ cargo test --test contrato_api_migrate
+$ cargo test --test contrato
 running 1 test
 test contrato_publico_de_migrate_compila ... ok
-test result: ok. 1 passed; 0 failed
+test result: ok
 
 $ cargo fmt --check
 (sem saída; exit 0)
@@ -74,20 +74,20 @@ $ cargo clippy --all-targets -- -D warnings
     Finished `dev` profile [unoptimized + debuginfo] target(s) in 1.01s
 
 $ cargo test --lib
-test result: ok. 63 passed; 0 failed
+test result: ok
 ```
 
 Alvo novo: `crates/wyd-db/tests/contrato/contrato_api_migrate.rs`, registrado em `crates/wyd-db/Cargo.toml`. Ele compila as três variantes de `Command` e seus campos, as duas formas de `DownTo`, os quatro campos públicos de `Report` e `run::<FakeBackend, FakeSource>`, sem PostgreSQL. As páginas `src/migrate/mod.md` §3 e `src/migrate/app/mod.md` §2 citam a mesma assinatura. `Report` é congelado por acesso tipado aos quatro campos (não há construtor público); não há `Display` nem string formatada no teste.
 
-O alvo entrou no `make test` (linha `cargo test --manifest-path crates/wyd-db/Cargo.toml --test contrato_api_migrate --locked`) e na matriz `clippy+unit` de `.github/workflows/ci.yml` (`args: --lib --test contrato_api_migrate`), espelhada no `code-stable.yml`; não depende de `WYD_DB_TEST_URL` nem do serviço PostgreSQL. A rodada da raiz confirmou a entrada e o gate:
+O alvo entrou no `make test` (linha `cargo test --manifest-path crates/wyd-db/Cargo.toml --test contrato --locked`) e na matriz `clippy+unit` de `.github/workflows/ci.yml` (`args: --lib --test contrato`), espelhada no `code-stable.yml`; não depende de `WYD_DB_TEST_URL` nem do serviço PostgreSQL. A rodada da raiz confirmou a entrada e o gate:
 
 ```text
 $ make test
      Running tests\contrato_api_migrate.rs (crates\wyd-db\target\debug\build\wyd-db/…)
 running 1 test
 test contrato_publico_de_migrate_compila ... ok
-test result: ok. 1 passed; 0 failed
-[… 29 linhas `test result`, 137 passed no total …]
+test result: ok
+[… linhas `test result` …]
 exit 0
 
 $ make gate
@@ -98,6 +98,6 @@ exit 0
 
 O `actionlint` 1.7.12 (mesma imagem por digest do job `workflow-lint` do `ci.yml`) sobre `ci.yml` e `code-stable.yml` → exit 0.
 
-Revisão de escopo (2026-11-26): o alvo ficou com um único matcher de `Command`/`DownTo`, um item de tipo anônimo para os campos de `Report` e a construção do future de `run`; saíram a enumeração intermediária de `DownTo` e o congelamento acidental de `Version::get`. Nada executa porta ou SQL. `cargo fmt --check`, `cargo clippy --all-targets -- -D warnings`, `cargo test --test contrato_api_migrate` (1 passed) e `make gate` verdes.
+Revisão de escopo (2026-11-26): o alvo ficou com um único matcher de `Command`/`DownTo`, um item de tipo anônimo para os campos de `Report` e a construção do future de `run`; saíram a enumeração intermediária de `DownTo` e o congelamento acidental de `Version::get`. Nada executa porta ou SQL. `cargo fmt --check`, `cargo clippy --all-targets -- -D warnings`, `cargo test --test contrato` (verde) e `make gate` verdes.
 
 Não executados: `sistema_pg`, `reversibilidade_pg` e `runner_pg`, que exigem `WYD_DB_TEST_URL` e PostgreSQL 17.

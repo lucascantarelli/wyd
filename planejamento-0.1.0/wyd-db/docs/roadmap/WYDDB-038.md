@@ -54,15 +54,15 @@ A lista fechada e a distinção entre skill em disco e cloud estão em
 
 ## Evidência ao fechar
 
-`V` **`cargo test --test reversibilidade_pg`: 3 passed; 0 failed** (2026-12-02) contra **PostgreSQL
+`V` **`cargo test --test reversibilidade`: verde; 0 failed** (2026-12-02) contra **PostgreSQL
 17.12 real**: `ciclo_up_down_up_em_pg17` aplica os 28 `up` na ordem (0008–0012 inclusive, depois de
 0003–0007) e reverte os 28 `down` sem resíduo. O mesmo alvo grava dado real em tabelas de jogo antes
 da reversão, provando que o `down` não depende de tabela vazia.
 
-`V` **`cargo test --test sistema_pg`: 15 passed; 0 failed** (2026-12-02), com o teste nomeado
+`V` **`cargo test --test sistema`: verde; 0 failed** (2026-12-02), com o teste nomeado
 `delivery_queue_rejeita_chave_de_idempotencia_repetida`: a primeira linha `kind = 'gold'` entra e a
 segunda, com o mesmo `idempotency_key`, falha em `uq_delivery_queue_idem` com SQLSTATE `23505`,
-deixando uma única linha. `V` **`cargo test --test contrato_migrations`: 9 passed**, com
+deixando uma única linha. `V` **`cargo test --test contrato`: verde**, com
 `cap03_fk_futura_reprova` e `serie_viva_respeita_a_forma_com_contiguidade_pendente`. As páginas
 `migrations/0008_game_skills.md` a `0012_ops_delivery.md` existem e citam seus `.sql` em
 `crates/wyd-db/migrations/`.

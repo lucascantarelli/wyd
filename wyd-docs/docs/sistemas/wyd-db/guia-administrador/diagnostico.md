@@ -58,13 +58,13 @@ lock e tentou a segunda execução, como dois runners concorrentes.
 
 ```text
 $ WYD_DB_TEST_URL=postgres://wyd_migrator:test@127.0.0.1:55437/wyd_runner \
-    cargo test --test runner_pg -- --nocapture drift cap37
+    cargo test --test runner -- --nocapture drift cap37
 running 3 tests
 test drift_de_um_byte_no_arquivo_reprova_com_codigo_4 ... ok
 test cap37_segunda_execucao_espera_no_advisory_lock ... ok
 test drift_de_checksum_reprova_status_e_apply ... ok
 
-test result: ok. 3 passed; 0 failed; 0 ignored; 0 measured; 4 filtered out; finished in 16.68s
+test result: ok; 0 failed; 0 ignored; 0 measured; 4 filtered out; finished in 16.68s
 ```
 
 - **Lock ocupado:** a segunda execução esperou o timeout padrão e terminou como `LockBusy` (código 3), sem

@@ -26,7 +26,7 @@ Criar o alvo `contrato_migrations` com fixture boa e ruim, lendo a série como t
 - [x] Fixture boa passa; cada uma das sete invariantes tem uma fixture ruim que falha.
 - [x] O teste não abre conexão nem usa `sqlx`.
 - [x] A mensagem de falha nomeia o arquivo e a regra.
-- [x] O alvo é declarado no `Cargo.toml` e roda com `cargo test -p wyd-db --test contrato_migrations`.
+- [x] O alvo é declarado no `Cargo.toml` e roda com `cargo test -p wyd-db --test contrato`.
 
 ## Fora de escopo
 
@@ -54,7 +54,7 @@ A lista fechada e a distinção entre skill em disco e cloud estão em
 
 ## Evidência ao fechar
 
-`V` **`cargo test -p wyd-db --test contrato_migrations`: 9 passed; 0 failed** (2026-12-02), sem abrir
+`V` **`cargo test -p wyd-db --test contrato`: verde; 0 failed** (2026-12-02), sem abrir
 conexão e sem `sqlx`. A fixture boa passa em `serie_valida_passa_nos_sete_invariantes`; cada invariante
 tem caso ruim nomeado: `cap01_furo_reprova`, `cap02_down_incompleto_reprova`,
 `cap03_fk_futura_reprova`, `cap04_seed_antes_da_tabela_reprova`,

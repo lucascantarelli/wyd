@@ -23,6 +23,7 @@ from ..fixtures_alvos import (
     ALVOS_OUTRO_CRATE,
     ALVOS_PLANEJADO_JA_EXECUTADO,
     ALVOS_PROSA_INEXISTENTE,
+    ALVOS_SEM_BLOCO_TEST,
     ALVOS_PROSA_OK,
     ALVOS_SEM_PLANEJADOS,
     ALVOS_TABELA_INEXISTENTE,
@@ -34,7 +35,13 @@ class AlvoTests(unittest.TestCase):
     def test_cargo_e_o_comando_concordam(self):
         resultado = alvos.run(Workspace(_repo(ALVOS_OK)))
         self.assertTrue(resultado.ok, resultado.problems)
-        self.assertIn("2 `[[test]]`", resultado.summary)
+        self.assertIn("2 alvo(s)", resultado.summary)
+
+    def test_alvo_por_nivel_sem_bloco_test(self):
+        # Cargo descobre `tests/<nível>.rs`; o manifesto pode não ter `[[test]]`.
+        resultado = alvos.run(Workspace(_repo(ALVOS_SEM_BLOCO_TEST)))
+        self.assertTrue(resultado.ok, resultado.problems)
+        self.assertIn("2 alvo(s)", resultado.summary)
 
     def test_tabela_nao_reprova_mesmo_com_nome_desconhecido(self):
         resultado = alvos.run(Workspace(_repo(ALVOS_TABELA_INEXISTENTE)))

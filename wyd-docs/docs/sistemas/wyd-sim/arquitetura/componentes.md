@@ -101,4 +101,4 @@ tests/fixtures/sim/       # fixtures JSON versionadas
 ```
 
 *Página de arquitetura. As unidades existem em `crates/wyd-sim/src/` (12 `.rs`, 21 funções públicas,
-2 alvos e 24 blocos `#[test]`); sem coeficiente inventado e sem fixture dourada de balanceamento.*
+2 alvos e blocos `#[test]`); sem coeficiente inventado e sem fixture dourada de balanceamento.*

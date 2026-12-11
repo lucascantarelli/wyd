@@ -21,6 +21,13 @@ export function db(): Pool {
 	return globalThis.__wydPortalPool;
 }
 
+/** Primeira linha de uma consulta que precisa de resultado. Falha alto se a consulta vier vazia. */
+export function firstRow<T>(rows: readonly T[]): T {
+	const row = rows[0];
+	if (row === undefined) throw new Error("consulta sem linha");
+	return row;
+}
+
 /** Transação curta: o BFF não segura conexão durante chamadas externas. */
 export async function withTransaction<T>(
 	fn: (client: PoolClient) => Promise<T>,

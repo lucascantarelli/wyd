@@ -5,7 +5,7 @@
 > Revisado em: 2026-11-18
 
 **Estado:** aceito (2026-11-24) — implementado em `crates/wyd-db/src/dsn.rs` na mesma data: `cargo test`
-roda **6** testes de unidade no próprio arquivo (parse, redação e `as_str`), nenhum contra PostgreSQL.
+roda **testes de unidade no próprio arquivo (parse, redação e `as_str`), nenhum contra PostgreSQL.
 
 # `Dsn` — o tipo único de string de conexão
 

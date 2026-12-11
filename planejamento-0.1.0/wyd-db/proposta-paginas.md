@@ -122,7 +122,7 @@ auxiliar das 109 páginas por tabela, fora desta contagem, e não entra nas 132.
 | §7 triggers, funções e views | `padroes-postgres.md` + `migrations/0001_bootstrap.md` (a função) |
 | §8 papéis e permissões | a **tabela de quem pode o quê** é de `seguranca.md` (escrita); §8 fica com o **modelo de permissão** que ela não explica (`USAGE` × *default privileges*, leitura só por view, append-only por permissão, exceção de `public`, RLS fora); efeito por papel em `migrations/0001_bootstrap.md`, com o DDL gerado de `src/provision/spec.md` (não copiado) |
 | §9 migrations | **já é ponteiro, não fonte**: as regras da série são de `plano-migrations.md` §2 (→ `migrations/serie-e-regras.md`, quando existir) e o porquê, de `arquitetura/migracoes.md` §2 (escrito). A linha de `expand`/`contract` — operação futura — fica em §9 até `serie-e-regras` nascer |
-| §10 testes e gates | `planos/plano-de-qualidade-e-gates.md` + `guia-teste/testes-de-contrato.md` |
+| §testes e gates | `planos/plano-de-qualidade-e-gates.md` + `guia-teste/testes-de-contrato.md` |
 | §11 antipadrões | `arquitetura/padroes-postgres.md` §7 agrupa em quatro **famílias de defeito**; a lista nominal continua aqui (§11) — lista única, as outras páginas citam |
 | §12 dívida documental | morre com a árvore de planejamento — é registro de pagamento, não conteúdo |
 | §13 fontes externas | nota de rodapé das páginas de destino |

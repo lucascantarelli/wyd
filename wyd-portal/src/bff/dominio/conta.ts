@@ -61,6 +61,13 @@ export async function listGameAccounts(
 	return result.rows.map((row) => ({ ...row, createdAt: row.created_at }));
 }
 
+/** Personagens visíveis de todas as contas da pessoa, na ordem das contas e dos slots. */
+export function charactersOf(
+	accounts: GameAccount[],
+): GameAccount["characters"] {
+	return accounts.flatMap((account) => account.characters);
+}
+
 /** Cria a conta de jogo com no máximo cinco por pessoa; a sexta é recusada. */
 export async function createGameAccount(input: {
 	personId: string;

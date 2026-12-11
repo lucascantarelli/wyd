@@ -312,6 +312,11 @@ def _alvos_da_matriz(ws: Workspace) -> set[str]:
 
 
 def _alvos_do_cargo(ws: Workspace) -> set[str]:
+    """Alvos de teste do crate: `[[test]]` do manifesto e `tests/<alvo>.rs`.
+
+    O Cargo descobre o arquivo sozinho, então um crate com um alvo por nível não
+    declara `[[test]]` nenhum e continua com alvos reais.
+    """
     caminho = ws.root / CARGO
     if not caminho.is_file():
         return set()
@@ -326,6 +331,8 @@ def _alvos_do_cargo(ws: Workspace) -> set[str]:
             achado = re.search(r'"([^"]+)"', texto)
             if achado:
                 nomes.add(achado.group(1))
+    for arquivo in (caminho.parent / "tests").glob("*.rs"):
+        nomes.add(arquivo.stem)
     return nomes
 
 

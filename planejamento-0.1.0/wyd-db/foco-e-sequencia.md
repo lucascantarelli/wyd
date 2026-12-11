@@ -12,7 +12,7 @@ mantém as perguntas de seed. Ela **não** publica um segundo ranking do projeto
 página canônica.
 
 **Atualização de 2026-11-25:** o ato 2 (`migrations/serie-e-regras.md`) tem os 28 `down` escritos e
-provados por ciclo PG17 via `psql`; o ato 3 (runner em lib/fakes, 63 testes) está concluído. `Q-SERIE-1`
+provados por ciclo PG17 via `psql`; o ato 3 (runner em lib/fakes, testes) está concluído. `Q-SERIE-1`
 foi implementada e `Q-SEP-1` = A′ renomeou os 28 arquivos para `_`; a série real segue bloqueada só pelas
 seis versões ausentes. O ato 4 ficou reduzido a `CAP-38` e `CAP-39` e hoje só resta `CAP-39`: **`CAP-37` foi fechada por
 `runner_pg`** (7/7 em PG17, 2026-11-27) e **`CAP-38` mediu em 2026-12-02** (p95 registrado em
@@ -53,7 +53,7 @@ seção onde vivem.
 |---:|---|---|---|
 | **F1** | **Curadoria e medição do 7662** | **0** datasets parados: os seis seeds foram escritos em 2026-12-03 e aplicam na série (36 de 36 no ledger); **0** linhas `bloqueada` por dado; **0** por decisão; **0** por dependência; **0** páginas de migration faltando | `migrations-checklist.md` §3 e §4; `plano-de-dados-e-seeds.md` §2; `plano-migrations.md` §3–§4 |
 | **F2** | **Issues + suíte de testes** | **40** issues abertas (#82–#121), todas vinculadas; **13 de 13** páginas de `tests/`, todas `aceito` (a 13ª em 2026-11-25); matriz `CAP-nn` com **39** capacidades e **20** cobertas por teste executado (2026-11-27; eram **14** em 2026-11-25); **1** célula pendente na matriz (de `teste`; **36** `teste` já em `V` e outras **3** são `—` por regra); **31 de 40** linhas com página que nomeia o requisito (**9** sem página, **0** sem cenário) | `docs/roadmap/` (40 páginas `WYDDB-nnn`); `docs/planos/riscos.md` `R-5`; `wyd-db-0.1.0.md` §6.17; `rastreabilidade.md` §2; `plano-de-testes.md` §5 |
-| **F3** | **Aceite de página** | **108** atos pendentes: **102** em `docs/` e **6** em `migrations/` (**0** em `src/` e `tests/`); **137** páginas `aceito` (**48** em `docs/`, **33** de `migrations/`, **43** de `src/` e **13** de `tests/`); a série de **38** `.sql` já aplica do zero e 13 cenários rodaram; as **33** páginas de `migrations/` foram aceitas em 2026-11-24 (a 31ª em 2026-12-06, a 32ª em 2026-12-08 e a 33ª em 2026-12-10) | contagem de `**Estado:**`; `wyd-db-0.1.0.md` §10 (11 itens por página); `proposta-decisoes-m33.md` §2; `pendencias-de-fechamento.md` §6.6.31 |
+| **F3** | **Aceite de página** | **108** atos pendentes: **102** em `docs/` e **6** em `migrations/` (**0** em `src/` e `tests/`); **137** páginas `aceito` (**48** em `docs/`, **33** de `migrations/`, **43** de `src/` e **13** de `tests/`); a série de **38** `.sql` já aplica do zero e cenários rodaram; as **33** páginas de `migrations/` foram aceitas em 2026-11-24 (a 31ª em 2026-12-06, a 32ª em 2026-12-08 e a 33ª em 2026-12-10) | contagem de `**Estado:**`; `wyd-db-0.1.0.md` §10 (11 itens por página); `proposta-decisoes-m33.md` §2; `pendencias-de-fechamento.md` §6.6.31 |
 | **F4** | **Requisito das 109 tabelas** | **16 de 109** tabelas com `RF`/`RN`; o critério de §11.1 exige cobertura de todas | `rastreabilidade.md` §3.2; `wyd-db-0.1.0.md` §11.1 |
 | **F5** | **Expansão para outros sistemas** | **12** sistemas fora do `wyd-db`; **6** lacunas abertas + **1** proposta, todas de captura (protocol 2, client 2+1, net 1, bots 1); `wyd-protocol` com **5 de 131** páginas | `../wyd-0.1.0.md` §1.1; `AGENTS.md` §6 |
 | **F6** | **Perguntas ao dono** | **0** `Q-BLK` abertas (`17` a `24` respondidas em A em 2026-11-24; `20` e `22` na mesma data) + **0** de foco (`Q-FOCO-3` e `Q-FOCO-4` respondidas em A) + **4** de seed (§5 deste documento) = **4**; **0** lacunas abertas no `wyd-db` | `pendencias-de-fechamento.md` §6.6.22.5, §6.6.23, §6.6.24, §6.6.29 e §6.6.31; `../wyd-ops/docs/prioridade-do-projeto.md` §0.1, §7 e §10; `lacunas.md` §1 |
@@ -87,16 +87,16 @@ o piloto. O foco do projeto é D-01 = A na página canônica; esta ordem interna
 ## 3. A frente do projeto é A; F2 é a leva de testes/issues
 
 **Feito em 2026-11-24:** as 12 páginas foram aceitas (`Q-BLK-21` = A) e, com `Q-BLK-18` = A, as **37** de
-`src/` também — o que deixou **5** alvos prontos para código e, com os **16** cenários de `Q-BLK-23` = A, a matriz
-em **31 das 40** linhas com cenário nomeado. `sistema_pg` nasceu e **13** cenários rodaram verdes contra a base
+`src/` também — o que deixou **5** alvos prontos para código e, com os **cenários de `Q-BLK-23` = A, a matriz
+em **31 das 40** linhas com cenário nomeado. `sistema_pg` nasceu e **cenários rodaram verdes contra a base
 migrada; as **19** capacidades restantes seguem sem execução (eram **26** na medição de 2026-11-24). O próximo elo é o código dos outros quatro
 alvos, com a página já aceita (invariante §5.1), e a recomendação de foco vigente está em
 `../wyd-ops/docs/prioridade-do-projeto.md` §0.1 (D-01).
 Os elos 1 e 2 estão entregues desde o lote H: as 12 páginas e a matriz de **39** capacidades existem, com
-**13** cobertas; os elos 3 e 4 citam alvo escrito e 13 cenários executados. O elo 5 (issues) é o
+**13** cobertas; os elos 3 e 4 citam alvo escrito e cenários executados. O elo 5 (issues) é o
 passo 5 da ordem canônica, e não o próximo — `Q-BLK-17` foi respondida pela execução (a leva 1 começou por `tests/`)
 e `Q-BLK-20` e `22` foram respondidas em A em 2026-11-24, junto com `Q-FOCO-3` e `Q-FOCO-4` — `18`, `19` e `23` foram respondidas em A (o aceite libera o código; os
-seis `RNF` de gate zeraram a dívida da matriz; os 16 cenários sem `CAP-nn` foram escritos).
+seis `RNF` de gate zeraram a dívida da matriz; os cenários sem `CAP-nn` foram escritos).
 
 | Elo | O que entrega | Itens liberados | Fonte do limite |
 |---|---|---:|---|
@@ -109,7 +109,7 @@ seis `RNF` de gate zeraram a dívida da matriz; os 16 cenários sem `CAP-nn` for
 **O que a leva não cobre:** **9** das **40** linhas seguem sem página que prove o requisito — **2** por serem
 de `wyd-server` (`RF-DB-015`, `RF-DB-016`), **1** por ser gate de CI (`RNF-DB-001`) e **6** por serem gate de
 série (`RNF-DB-008`–`013`, medidos pelo próprio gate) — e nenhuma por falta de cenário
-(`rastreabilidade.md` §3.4). Os **16** cenários que faltavam foram escritos em 2026-11-24 (`Q-BLK-23` = A,
+(`rastreabilidade.md` §3.4). Os **cenários que faltavam foram escritos em 2026-11-24 (`Q-BLK-23` = A,
 `pendencias-de-fechamento.md` §6.6.29), antes da leva de `migrations/`.
 
 **O que F2 não destrava:** código. A página de teste é planejamento; escrever executor de teste continua
@@ -274,7 +274,7 @@ revisão por par, página a página (`M33`).
 - **Depende de:** `B1-0016-C`.
 - **Aceite:** `0017/itens.tsv`, `source.txt` e `ausentes.tsv`; todo `kind_slug` existe nas 16 categorias
   de `0016`; todo efeito citado existe nos 55; `item_index` único em 0–32767; `grade` e `requirements`
-  com a lista de valores observados, sem semântica inventada; os 22 casos de loja sem catálogo
+  com a lista de valores observados, sem semântica inventada; os casos de loja sem catálogo
   registrados; nenhum valor estimado.
 - **Skill:** `auditar-planejamento`.
 

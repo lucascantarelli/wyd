@@ -75,10 +75,10 @@ A lista fechada e a distinção entre skill em disco e cloud estão em
 
 Implementação em `crates/wyd-admin/src/acoes/controle.rs`,
 `crates/wyd-admin/src/banco/controle.rs`, `crates/wyd-admin/src/http/controle.rs` e
-`crates/wyd-admin/src/server/mod.rs`; alvo `tests/kick_broadcast.rs` com 12 cenários em PostgreSQL 17,
+`crates/wyd-admin/src/server/mod.rs`; alvo `tests/sistema/kick_broadcast.rs` com cenários em PostgreSQL 17,
 executado pelo CI na matriz `pg` (`admin-kick-broadcast`). Em 2026-12-01: `cargo fmt -- --check`,
 `cargo clippy --locked --features pg --all-targets -- -D warnings`, `cargo test --locked --lib`
-(101 testes), os alvos `kick_broadcast` (12), `integracao_pg` (23), `custodia` (11), `canais` (10) e
+, os alvos `kick_broadcast` (12), `integracao_pg` (23), `custodia` (11), `canais` (10) e
 `economia` (16), `cargo doc --no-deps --locked`, `make gate-fast` e `make gate` verdes. O alvo cobre
 sem ack, timeout, `404`, `409`, autorização, replay, concorrência, ausência de escrita de jogo no
 broadcast e auditoria nas duas ações.

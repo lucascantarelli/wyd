@@ -27,7 +27,7 @@ não é decisão desta página: fica na lista de decisões do dono em §0.1 e na
 
 ## 0. A recomendação
 
-**Foco aprovado em 2026-11-24 (D-01 = A): frente A — finalizar o `wyd-db`. A leva `migrations/` executou 28 `.sql` do zero, 13 cenários verdes e teve as 27 páginas aceitas (D-03 = A).**
+**Foco aprovado em 2026-11-24 (D-01 = A): frente A — finalizar o `wyd-db`. A leva `migrations/` executou 28 `.sql` do zero, cenários verdes e teve as 27 páginas aceitas (D-03 = A).**
 
 O `wyd-db` tem **1** célula pendente (`Teste`; as 40 `Issue` estão vinculadas) em `rastreabilidade.md` §1, **12** das **39**
 capacidades sem execução (`capacidades.md` §7) e **108** atos de aceite, **102** em `docs/` e **6** em `migrations/` (`pendencias` §1):
@@ -67,7 +67,7 @@ e no plano de CI. **D-05 foi aprovada em A em 2026-11-25**; o dossiê está em
 `../dossie-d-05.md` e o plano de migração, em `../plano-migracao-d-05.md`; a auditoria de D-04 está
 em `../auditoria-de-organizacao.md`. **D-06 = A foi decidida em 2026-11-25** (§0.1, D-06): a frente é
 finalizar o `wyd-db`; D-05 permanece aprovada e não é reaberta. **Ato 2 e ato 3 concluídos em 2026-11-25**
-(`migrations/serie-e-regras.md` em `aceito` e runner em lib/fakes — 63 testes verdes; ver
+(`migrations/serie-e-regras.md` em `aceito` e runner em lib/fakes — testes verdes; ver
 `../../wyd-db/migrations/serie-e-regras.md` §8); a próxima fatia é o **ato 4** (`CAP-39`), com
 `CAP-37` já fechada por `runner_pg`.
 **`Q-SERIE-1` = B está implementada** (§9.2 do dono): os 28 arquivos têm `down` e o ciclo SQL passou em PG17. **`Q-SEP-1` = A′ também foi aplicada:** os nomes com `_` parseiam. A série ainda não é carregável apenas pela contiguidade (seis versões ausentes).
@@ -84,7 +84,7 @@ sem página e **4** sem `CAP-nn`.
 
 | Opção | O que fecha/entrega | O que adia | Custo | Disponível hoje |
 |---|---|---|---|---|
-| **A — finalizar o `wyd-db`** | **24** células + **136** atos + **40** issues vinculadas + **19** capacidades; **0** `Q-BLK` | as **48** `RF`, **12** planos e **1** diretor de B; as **3** células de C | 27 aceites (feitos) + `serie-e-regras` + runner + 3 cenários + 138 atos + 40 issues | **sim**: 0 item de A espera terceiro |
+| **A — finalizar o `wyd-db`** | **24** células + **136** atos + **40** issues vinculadas + **19** capacidades; **0** `Q-BLK` | as **48** `RF`, **12** planos e **1** diretor de B; as **3** células de C | 27 aceites (feitos) + `serie-e-regras` + runner + cenários + 138 atos + 40 issues | **sim**: 0 item de A espera terceiro |
 | **B — expandir os outros sistemas** | **48** `RF`, **12** planos e **1** plano diretor (`wyd-ops`); **0** bloqueio do piloto | **24** células, **19** capacidades e **40** issues de A; as **3** células de C | 10 sistemas a numerar + 12 planos + 1 diretor | parcial: 10 sistemas andam sem terceiro; `protocol` e `client` não |
 | **C — fechar lacunas transversais** (rastreabilidade + regras) | **3** células `teste` (`RF-DB-003`, `006`, `014`) + 1 gate de cobertura; **1** página + **1** harness | **21** células, **19** capacidades e **40** issues de A; **48** `RF` e **12** planos de B | 3 `CAP` + 1 gate + 1 página + `tests/common/` | **sim**, mas o retorno é **3 de 24** células; **0** das 9 linhas sem página |
 
@@ -103,7 +103,7 @@ B pode numerar os **48** `RF` em paralelo, mas a implementação de `portal`/`ad
 **Aprovada em 2026-11-24 (B).**
 
 **Bloqueado hoje:** o `ci.yml` cobre fmt/clippy/unitários e publica cobertura informativa; os jobs `pg` e
-`gate-db` rodam os 13 cenários de schema em matriz PG17; `audit e deny` roda `cargo audit`/`cargo deny`. A matriz tem
+`gate-db` rodam os cenários de schema em matriz PG17; `audit e deny` roda `cargo audit`/`cargo deny`. A matriz tem
 **24** células (tipo `teste`) pendentes e **19** capacidades sem execução. O `AGENTS.md` §8 exige **85%**
 por sistema, medido no gate; o antigo `full-workflow.yml` foi removido em 2026-11-26.
 
@@ -141,7 +141,7 @@ site (`mkdocs==2.0.dev6`) continua item separado, e D-05 foi aprovada em A para 
 **Aprovada em 2026-11-24 (A), com `Q-BLK-20` = A e `Q-BLK-22` = A, e executada no mesmo dia.**
 
 **Bloqueado hoje:** nada na assinatura das páginas — as **27** foram aceitas em 2026-11-24 e a pasta está
-com **28 de 28** `aceito`. A leva tem **28** `.sql` aplicados e **13** cenários verdes. Restam **141** atos,
+com **28 de 28** `aceito`. A leva tem **28** `.sql` aplicados e **cenários verdes. Restam **141** atos,
 todos de `docs/`, **40** issues e **6** seeds; `Q-BLK-20` e `Q-BLK-22` foram respondidas em A.
 
 | Opção | Migrations | `Q-BLK-20` (catálogo) | `Q-BLK-22` (teto) | Efeito |
@@ -151,7 +151,7 @@ todos de `docs/`, **40** issues e **6** seeds; `Q-BLK-20` e `Q-BLK-22` foram res
 | **C — manter `proposto` até a release** | **168** atos permanecem | decisão adiada | decisão adiada | a leva não fecha e o runner nasce sob página não assinada |
 
 **Recomendação: A**, com `Q-BLK-20 = A` e `Q-BLK-22 = A`. O que já foi provado é a série: **28** `.sql`
-aplicaram do zero e **13** cenários rodaram; o que falta é a assinatura editorial, não uma nova prova. A
+aplicaram do zero e **cenários rodaram; o que falta é a assinatura editorial, não uma nova prova. A
 opção B inverte a ordem e transforma **1** capacidade (catálogo) em bloqueio de **28** `.sql`; a C mantém
 os **168** atos e o runner sobre página não assinada. Os **6** seeds não entram em nenhuma das opções:
 eles dependem de dado e continuam **6** até a curadoria.
@@ -237,7 +237,7 @@ efêmero.
 
 1. `migrations/serie-e-regras.md` em `aceito` — **1 ato** — **concluído em 2026-11-25**.
 2. Runner `src/migrate` + `MigrateConfig` com o alvo `contrato_migrations` verde — **1 alvo** —
-   **concluído em lib/fakes** (63 testes; o PG17 de sistema ainda não rodou).
+   **concluído em lib/fakes** (testes; o PG17 de sistema ainda não rodou).
 3. **`Q-SERIE-1` = B implementada e `Q-SEP-1` = A′ aplicada:** 28 `down`, ciclo SQL PG17 e 28 nomes
    com `_` parseáveis; o `PgAdapter` ainda não carrega a série real só pelas seis versões ausentes.
 4. `CAP-39` verde — **1 célula `teste`**; `CAP-37` fechou em `runner_pg` (7/7) e `CAP-38` mediu em 2026-12-02, com a cobertura em **26 de 39**.
@@ -259,7 +259,7 @@ turno. Os passos 1–3 estão concluídos (o 3 em lib/fakes); os passos 4–5 s�
 | **0** | Decisões do dono | **6** decisões fechadas (D-01–D-06); `Q-SERIE-1` implementada; `Q-SEP-1` = A′ e `Q-ALVO-1`–`03` decididas e aplicadas | **40** issues, **12** sistemas e o gate de código; a auditoria de D-04 saiu e os **27** aceites de `migrations/` já saíram | arquitetura + `wyd-db` |
 | **1** | Aceitar as **27** páginas de `migrations/` | **feito em 2026-11-24** (D-03 = A): **27** atos, **168 → 141** | runner (passos 2–4); leva de `migrations/` fechada | — (concluído em 2026-11-24) |
 | **2** | `migrations/serie-e-regras.md` | **feito em 2026-11-25**: **1** página/ato `aceito` | contrato do ledger para o runner | passo 1 (concluído) |
-| **3** | Runner `src/migrate` + `MigrateConfig` | **feito em 2026-11-25** em lib/fakes: **1** alvo (`contrato_migrations`), 63 testes | **3** `CAP` e o gate de código do banco (PG17 ainda não) | passos 1–2; D-02 = B (2026-11-24) |
+| **3** | Runner `src/migrate` + `MigrateConfig` | **feito em 2026-11-25** em lib/fakes: **1** alvo (`contrato_migrations`), testes | **3** `CAP` e o gate de código do banco (PG17 ainda não) | passos 1–2; D-02 = B (2026-11-24) |
 | **4** | `CAP-39` (`CAP-37` e `CAP-38` fechadas) | **1** capacidade / **1** célula `teste`; **27 de 39** | **1** célula; restam os demais `teste` para os outros alvos | passo 3; as seis lacunas de versão para a série real |
 | **5** | **40** issues + **136** atos de `docs/` | **40** células `issue` vinculadas + **136** atos de `docs/`; **21** `teste` seguem para código | **40** issues autorizadas; fecha os **136** atos de `docs/` restantes | passos 1 e 4; `Q-SERIE-1` não bloqueia o aceite |
 | **6** | Seeds/captura | **6** seeds + **6** lacunas abertas + **1** proposta | **0** hoje; só quando o terceiro entregar | terceiro/dado |
@@ -345,9 +345,9 @@ frente que deixa de esperar. Cada número cita a fonte; nenhum é estimado.
 
 | Frente | Bloqueios destravados | Lacunas fechadas | Planejamentos liberados | Disponível hoje | Custo | Fonte |
 |---|---|---|---|---|---|---|
-| **A — Finalizar o `wyd-db`** | **12** capacidades sem execução (**27 de 39** cobertas) + **35** `WYDDB` abertas (5 fechadas: #82, #83, #84, #86 e #111), todas vinculadas + **0** `Q-BLK` abertas | **24** células `Teste` (40 `Issue` vinculadas) e **108** atos (100 `docs/`); **0** lacuna aberta no sistema | o DDL deixa de ser proposta para `portal`/`admin`/`server` (contrato C4); as **40** `WYDDB` viram trabalho autorizado (5 já fechadas); **12** planos de B passam a citar tabela aceita | **sim** — os 108 atos não esperam terceiro | 27 aceites (feitos) + runner + 3 cenários + 40 issues + 108 atos | `rastreabilidade.md` §1; `capacidades.md` §7; `sistema-pg.md` §1.1; `pendencias` §1 e §6.6.31 |
+| **A — Finalizar o `wyd-db`** | **12** capacidades sem execução (**27 de 39** cobertas) + **35** `WYDDB` abertas (5 fechadas: #82, #83, #84, #86 e #111), todas vinculadas + **0** `Q-BLK` abertas | **24** células `Teste` (40 `Issue` vinculadas) e **108** atos (100 `docs/`); **0** lacuna aberta no sistema | o DDL deixa de ser proposta para `portal`/`admin`/`server` (contrato C4); as **40** `WYDDB` viram trabalho autorizado (5 já fechadas); **12** planos de B passam a citar tabela aceita | **sim** — os 108 atos não esperam terceiro | 27 aceites (feitos) + runner + cenários + 40 issues + 108 atos | `rastreabilidade.md` §1; `capacidades.md` §7; `sistema-pg.md` §1.1; `pendencias` §1 e §6.6.31 |
 | **B — Expandir os outros sistemas** | **0** do piloto; **48** `RF` a numerar (`admin` 15 + `portal` 33) e **10** dos 12 sistemas sem `RF` | **0** do piloto — as **7** lacunas do projeto são de captura, não de redação | **12** planos, **1** plano diretor (`wyd-ops`) e **51** páginas publicadas de base | **parcial**: 10 sistemas andam sem terceiro; `protocol` e `client` não | 51 páginas + 10 sistemas + 1 plano diretor | §3 desta página; `grep -rhoE 'RF-[A-Z]+-[0-9]{3}'` por sistema; `lacunas.md` de cada sistema |
-| **C — Fechar a rastreabilidade** (as **4** linhas sem `CAP-nn` e as **9** sem página) | **3** células `Teste` (`RF-DB-003`, `006` e `014`, as três com página e sem `CAP-nn`); `RNF-DB-001` depende do gate de cobertura, não de cenário | **3 de 24** células; **0 das 9** linhas sem página (**2** são de `wyd-server`, **1** é gate de CI e **6** são gate de série) e **3** células `—` são regra | **0** — nenhum outro sistema depende de `CAP-nn` do banco | **sim** — 3 cenários; as páginas de `tests/` ficam fora do teto de 144 | 3 `CAP` + 3 cenários + 1 gate de cobertura | `rastreabilidade.md` §1 e §3.4; `capacidades.md` §7.1; `tests/index.md` |
+| **C — Fechar a rastreabilidade** (as **4** linhas sem `CAP-nn` e as **9** sem página) | **3** células `Teste` (`RF-DB-003`, `006` e `014`, as três com página e sem `CAP-nn`); `RNF-DB-001` depende do gate de cobertura, não de cenário | **3 de 24** células; **0 das 9** linhas sem página (**2** são de `wyd-server`, **1** é gate de CI e **6** são gate de série) e **3** células `—` são regra | **0** — nenhum outro sistema depende de `CAP-nn` do banco | **sim** — cenários; as páginas de `tests/` ficam fora do teto de 144 | 3 `CAP` + cenários + 1 gate de cobertura | `rastreabilidade.md` §1 e §3.4; `capacidades.md` §7.1; `tests/index.md` |
 | **D — Definir regras e padrões pendentes** | **1** página (`migrations/serie-e-regras.md`, pré-requisito do ledger do runner) + **1** harness (`tests/common/`) para os **3** alvos sem arquivo | **1** página; `planos/metricas.md` fecha (escrita em 2026-11-29; o volume depende de `M20`) e os **3** `RNF` seguem sem limiar por decisão (`Q-BLK-24` = A), então **0** limiar novo | **0** fora do `wyd-db`; dentro, é a etapa 0 do runner de A | **sim** — 1 página + 1 harness | 1 página + `tests/common/` | `pendencias` §1 (seções de `migrations/` e `metricas`); `tests/index.md`; §6.6.29 (`M20`) |
 
 **O que o quadro diz:** A é a única frente que fecha mais de uma dezena de itens por ato e não espera
@@ -364,7 +364,7 @@ terceiro só anda quando o terceiro entrega; o resto é execução.
 |---|---:|---:|---:|---:|
 | **A — `wyd-db`** | **136** atos + **6** seeds + **1** capacidade + **0** `Q-BLK` | **0** — as 2 `Q-BLK` (`20`, `22`) foram respondidas em 2026-11-24 | **7**: **6** seeds (`0016`, `0017`, `0018`, `0020`, `0023`, `0027`) e `CAP-08` (catálogo ausente) | **141** (141 `docs/`) |
 | **B — outros sistemas** | **12** planos, **51** páginas de base, **48** `RF` numerados | **0** | **0** — planejar não depende de ninguém | **51** páginas de base + **10** sistemas a numerar + **1** plano diretor (`wyd-ops`) |
-| **C — rastreabilidade** | **3** células `Teste` + **1** gate de cobertura | **0** | **0** — nada externo depende de `CAP-nn` do banco | **3** cenários + 1 gate |
+| **C — rastreabilidade** | **3** células `Teste` + **1** gate de cobertura | **0** | **0** — nada externo depende de `CAP-nn` do banco | **cenários + 1 gate |
 | **D — regras e padrões** | **1** página + **1** harness | **0** | **0** — é etapa 0 de A | **2** itens |
 
 Fontes: `pendencias` §6.6.22.1 (108 atos), §6.6.31 (as 2 `Q-BLK`), §6.6.23 e §6.6.28, §6.5.1 (`Q-FOCO-1` = D);
@@ -437,13 +437,13 @@ hoje; C fecha 3 células e para; B abre planejamento alheio sem fechar nada do p
    requisito e **9** sem página (§3.4 da matriz); depois da leva `migrations/`, **13** das **37** células
    `Teste` estão em `V` e **24** seguem em `P` (§1 da matriz);
 4. **nenhum** arquivo `.rs` nasceu;
-5. o aceite **não** cobre o `wyd-db`: os **16** cenários foram escritos em 2026-11-24 com `Q-BLK-23` = A
+5. o aceite **não** cobre o `wyd-db`: os **cenários foram escritos em 2026-11-24 com `Q-BLK-23` = A
    (`pendencias` §6.6.29), e restam **4** linhas sem `CAP-nn` na coluna `Teste` (`RF-DB-003`, `006`, `014` e
    `RNF-DB-001`) — a matriz está em **20 de 39** cobertas (2026-11-27).
 
 **Leva `migrations/` — executada em 2026-11-24.** Os **28** arquivos de `migrations/` aplicaram do zero
 num `postgres:17` vazio, como `wyd_migrator`, em ordem e sem erro; `crates/wyd-db/tests/sistema/sistema_pg.rs`
-rodou **13** cenários verdes contra essa base (`CAP-24`–`CAP-36`) e a matriz passou a **13 de 39**. As **27**
+rodou **cenários verdes contra essa base (`CAP-24`–`CAP-36`) e a matriz passou a **13 de 39**. As **27**
 páginas de `migrations/` seguiam `proposto` naquele momento; foram aceitas em 2026-11-24 (`pendencias`
 §6.6.31), porque a série já nascida não substitui o aceite (`§6.6.30`).
 
@@ -453,13 +453,13 @@ páginas de `migrations/` seguiam `proposto` naquele momento; foram aceitas em 2
 |---|---|---|---|
 | **1. Aceite das 27 páginas de `migrations/`** — **feito em 2026-11-24** (D-03 = A, `Q-FOCO-4`) | 27 páginas `aceito`; pasta **28 de 28**; 168 → 141 atos | `grep -rl '^\*\*Estado:\*\* aceito' planejamento-0.1.0/wyd-db/migrations/*.md \| wc -l` = **28** e `EXIT_GATE=0` — conferido | 27 aceites |
 | **2. `migrations/serie-e-regras.md`** | a regra da série: ordem, ledger `schema_migrations`, idempotência e drift | página com cabeçalho de 5 linhas, gate verde, e o contrato do ledger nomeado igual em `src/migrate/spec.md` | 1 página |
-| **3. Runner `src/migrate` + `MigrateConfig`** | aplicar, reaplicar e detectar drift com ledger e advisory lock | `cargo test -p wyd-db --test contrato_migrations` verde; reaplicar na base migrada = **0** objeto novo; drift com código de saída ≠ 0 | código + 1 alvo |
-| **4. `CAP-39`** (`CAP-37` fechada; `CAP-38` medido) | boot medido | o alvo próprio roda e a cobertura vai a **27 de 39** | 1 cenário |
+| **3. Runner `src/migrate` + `MigrateConfig`** | aplicar, reaplicar e detectar drift com ledger e advisory lock | `cargo test -p wyd-db --test contrato` verde; reaplicar na base migrada = **0** objeto novo; drift com código de saída ≠ 0 | código + 1 alvo |
+| **4. `CAP-39`** (`CAP-37` fechada; `CAP-38` medido) | boot medido | o alvo próprio roda e a cobertura vai a **27 de 39** | cenário |
 | **5. 40 issues e 138 atos** | issues autorizadas e o resto do aceite | `CAP-08` já declarada **não executável** em 2026-11-24; **40** issues existentes vinculadas às linhas e **139** páginas a aceitar | 40 issues + 137 atos |
 
 **O ato 1 foi concluído em 2026-11-24 (D-03 = A):** as 27 páginas estão `aceito` e o runner pode nascer
 sob página assinada. **Os atos 2 e 3 também estão concluídos em 2026-11-25** — a nota `migrations/serie-e-regras.md`
-está `aceito` e o runner passou 63 testes de lib/fakes; a verificação PG17 ainda não rodou. O próximo é o
+está `aceito` e o runner passou testes de lib/fakes; a verificação PG17 ainda não rodou. O próximo é o
 **ato 4** (`CAP-39`), com `CAP-37` já fechada e `CAP-38` medido; a contiguidade só condiciona a parte de série real; o
 **ato 5** depende dos atos 1 e 4.
 
@@ -471,7 +471,7 @@ terceiro/dado e não entram na fila.
 ## 6. O que não entra agora
 
 - **Código novo**: nada além da série `migrations/` (**28** `.sql` aplicados em 2026-11-24) e do alvo
-  `sistema_pg` (**13** cenários); runner, pool, porta C4 e boot não entram nesta leva.
+  `sistema_pg` (**cenários); runner, pool, porta C4 e boot não entram nesta leva.
 - **GitHub**: nenhuma issue, label, board, commit ou push — escrita exige pedido explícito.
 - **Outros sistemas**: nenhuma página nova em `wyd-protocol`, `wyd-net`, `wyd-core`, `wyd-server`,
   `wyd-sim`, `wyd-admin`, `wyd-portal`, `wyd-launcher`, `wyd-client`, `wyd-bots`.
@@ -508,7 +508,7 @@ cobre as decisões de foco, execução e contrato que o quadro precisa resolver.
 | **`D-02`** (aprovada em B em 2026-11-24) — gate de código: cobertura e segurança | **A** 85% bloqueante já; **B** 85% no gate do sistema e segurança já; **C** tudo informativo até a 0.1.0 | **B (aprovada)** | **B:** cobertura informativa no `ci.yml` até o gate do sistema fechar e `cargo audit`/`deny` bloqueantes; **A:** PR reprova por linha sem provar capacidade; **C:** vulnerabilidade e regressão entram sem barreira |
 | **`D-03`** (aprovada em A em 2026-11-24) — aceite das 27 e as 2 `Q-BLK` | **A** aceitar agora, com `Q-BLK-20` = A e `Q-BLK-22` = A; **B** esperar o runner; **C** manter `proposto` | **A (aprovada)** | **A:** 168 → 141 atos e runner liberado; **B/C:** leva aberta e runner sob página não assinada |
 | **`Q-FOCO-2`** (decidida em A em 2026-11-24) — confirmar `A` como foco e o tamanho da 1ª leva | **A** leva 1 = 12 aceites e parada para verificar; **B** emendar `migrations/` na mesma sessão; **C** trocar o foco para C (captura `A1`) | **A (decidida)** | **A:** 12 atos verificáveis e gate verde antes de escalar. **B:** as duas levas (12 + 27 atos) sem ponto de verificação intermediário. **C:** o foco passa a depender de terceiro, e o `wyd-db` fica parado com **0** bloqueio |
-| **`Q-BLK-23`** (decidida em A em 2026-11-24) — as **16** linhas sem cenário entram na `0.1.0`? | **A** escrever os 16 cenários (uma `CAP-nn` cada) antes de `migrations/`; **B** adiar para depois; **C** declarar fora da `0.1.0` | **A (decidida)** | **A:** os **16** cenários foram escritos (`CAP-24`–`CAP-39`, `pendencias` §6.6.29) e as **16** linhas que estavam sem `CAP-nn` ganharam cenário. **B:** **13** `CHECK`/FK/índices teriam entrado sem cenário que os recuse. **C:** exigiria rebaixar **16** linhas das páginas donas — decisão de outro dono, recusada |
+| **`Q-BLK-23`** (decidida em A em 2026-11-24) — as **16** linhas sem cenário entram na `0.1.0`? | **A** escrever os cenários (uma `CAP-nn` cada) antes de `migrations/`; **B** adiar para depois; **C** declarar fora da `0.1.0` | **A (decidida)** | **A:** os **cenários foram escritos (`CAP-24`–`CAP-39`, `pendencias` §6.6.29) e as **16** linhas que estavam sem `CAP-nn` ganharam cenário. **B:** **13** `CHECK`/FK/índices teriam entrado sem cenário que os recuse. **C:** exigiria rebaixar **16** linhas das páginas donas — decisão de outro dono, recusada |
 | **`D-04`** (aprovada em A em 2026-11-25) — organização definida nos sistemas sem código | **A** planejamento completo verificável; **B** só com crate/build/teste; **C** abertura atual basta | **A (aprovada)** | **A:** na medição de 2026-11-24, 2 de 13 organizados (`wyd-db`, `wyd-admin`) e 11 com lacuna nomeada; a segunda passada de 2026-11-25 fechou 13 de 13. **B:** 12 esperavam crate; **C:** 10 sem `RF` e 1 sem plano ficariam escondidos |
 | **`D-05`** (aprovada em A em 2026-11-25) — workspace Cargo, toolchain e versões | **A** workspace único + toolchain + Makefile + digests; **B** crates independentes; **C** híbrido | **A (aprovada)** | **A:** 1 lock/1 toolchain, segundo crate destravado; **B:** 1 lock hoje e até 9 se todos os crates nascerem; **C:** local ≠ CI em parte; destrava o segundo crate, não D-01 nem o gate de documentos |
 | **`D-06`** (decidida em A em 2026-11-25) — frente depois de D-05 | **A** D-01/`wyd-db`; **B** executar D-05; **C** `wyd-portal`; **D** `wyd-protocol` | **A (decidida)** | **A:** 137 atos/64 células/40 issues; **B:** 9 crates/6 manifestos, 0 atos; **C:** 33 `RF`/10 `RNF`, 0 atos; **D:** 5/131 páginas, 0 atos |
@@ -551,7 +551,7 @@ executada na mesma data — o dono revisou e assinou as 12 páginas, que estão 
 | **`Q-SERIE-1`** = B implementada (28 `down` provados por `psql`) | um `down` deixar de existir ou o ciclo SQL reprovar | `../../wyd-db/migrations/serie-e-regras.md` §9.2; esta página §0.1 |
 | **`Q-SEP-1`** = A′ aplicada (28 nomes com `_`) | um nome voltar a não parsear | `../../wyd-db/migrations/serie-e-regras.md` §9.1; esta página §7 e §10 |
 | **6** lacunas abertas + 1 proposta | a captura do 7662 chegar | `lacunas.md` §1 de cada sistema |
-| **39** capacidades com requisito | `Q-BLK-19` = A (2026-11-24): dívida de gate solto zerada; `Q-BLK-23` = A: os 16 cenários | `specs/regras/capacidades.md` §7 |
+| **39** capacidades com requisito | `Q-BLK-19` = A (2026-11-24): dívida de gate solto zerada; `Q-BLK-23` = A: os cenários | `specs/regras/capacidades.md` §7 |
 | **31 de 40** linhas com página | uma `CAP-nn` deixar de nomear uma linha que hoje tem página | `rastreabilidade.md` §2 e §3.4; esta página §2 |
 
 ## 10. O que segue aberto (2026-11-25)

@@ -65,7 +65,9 @@ AREAS: tuple[Area, ...] = (
         descricao="site MkDocs e a raiz de planejamento-0.1.0/",
     ),
     _area("area/wyd-ops", "wyd-ops/", "docker-compose"),
-    _area("area/ci", ".github/", ".cargo/", descricao="workflows, actions e scripts de CI"),
+    # `.cargo/` saiu do catálogo em 2026-12-11: a pasta não existe na árvore e o domínio `rotulos`
+    # reprova prefixo que não casa com nada.
+    _area("area/ci", ".github/", descricao="workflows, actions e scripts de CI"),
     _area("area/wyd-portal", "wyd-portal/"),
     # A janela Tauri (`crates/wyd-launcher-ui/`) é do mesmo sistema: o rótulo é um só.
     _area(

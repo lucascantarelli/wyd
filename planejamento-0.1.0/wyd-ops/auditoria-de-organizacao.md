@@ -237,7 +237,7 @@ placeholder (`0001-….md`), exemplo de sintaxe em code span (`` `](pagina.md)` 
 **Custo medido.** Varredura do repositório: **124 menções** a nome sem extensão em documento; **0
 acusações** — todas resolvem (`LICENSE` na raiz; `Makefile` e `Dockerfile.*` existem só em
 `deprecated/`, contados como existentes pela resolução por basename) ou estão declaradas; nome
-não-ASCII citado: **0**. Nome sem extensão **fora da lista** não é extraído: medido **0 caso** hoje,
+não-ASCII citado: **0**. Nome sem extensão **fora da lista** não é extraído: medido **caso** hoje,
 e é o limite conhecido desta decisão — acrescentar nome novo à lista é uma linha no classificador,
 não muda documento.
 

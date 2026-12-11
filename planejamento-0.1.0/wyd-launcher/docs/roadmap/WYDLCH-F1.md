@@ -23,7 +23,7 @@ cumprir `RF-LCH-003`, `RF-LCH-004` sem antecipar a fatia seguinte.
 ## Entregável
 
 leitura de manifesto (já existente), aplicação de patch com rollback em
-`crates/wyd-launcher/src/patch.rs` e teste em `crates/wyd-launcher/tests/patch.rs`. O download
+`crates/wyd-launcher/src/patch.rs` e teste em `crates/wyd-launcher/tests/integracao/patch.rs`. O download
 HTTPS do passo 1 do spec (`manifesto-e-patch.md` §4) segue **não implementado**: a aplicação recebe
 os bytes por uma porta (`Fonte`) e não abre socket. Isso está declarado aqui, não coberto pelo DoD.
 
@@ -59,7 +59,7 @@ A lista fechada e a distinção entre skill em disco e cloud estão em
 
 ## Prova do aceite (2026-12-02)
 
-`cargo test --manifest-path crates/wyd-launcher/Cargo.toml` → **62 testes verdes**, 0 falhas
+`cargo test --manifest-path crates/wyd-launcher/Cargo.toml` → **testes verdes**, 0 falhas
 (`patch` 4/4, `manifesto` 5/5, `schema` 9/9, `rfc8785` 3/3, `assinatura` 7/7, `ciclo-assinatura`
 4/4, unidade da lib 28/28, doc-tests 2/2). `cargo fmt --check` e
 `cargo clippy --all-targets -- -D warnings` exit 0, e `make gate-fast` PASS na mesma árvore.

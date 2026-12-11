@@ -40,13 +40,13 @@ Custódia de item do mercado: `POST /characters/{id}/escrow`, `POST /escrows/{id
 - **HTTP:** `http/mercado.rs` concentra parsers de caminho, validação de `X-Actor-Account-Id`,
   rejeição de `X-Staff-Person-Id`, corpos e mapeamento de resposta; `http/mod.rs` só reconhece a rota e
   delega. `http/mod.rs` caiu de **1.015** para **806** linhas e `http/mercado.rs` tem **212**.
-- **Testes:** `tests/custodia.rs` é alvo próprio declarado em `Cargo.toml` e executado no CI pela matriz
+- **Testes:** `tests/sistema/custodia.rs` é assunto do alvo `sistema` (até 2026-12-11 era alvo próprio no `Cargo.toml`) e roda no CI pela matriz
   `admin-custodia`. Cobre hold, replay, listing duplicado, `expected_item_index`, conta divergente, slot
   vazio, entrega no primeiro slot livre, mochila cheia sem perda, devolução com motivo, cancelamento com
   auditoria distinta e a borda HTTP (actor/staff/replay). O alvo `integracao_pg` existente continua com
-  os 23 cenários de moderação e carteira.
-- **Evidência local:** `cargo test --lib` → **71 passed**; `--test custodia` → **11 passed**;
-  `--test integracao_pg` → **23 passed**; `cargo fmt --check`, `cargo clippy -D warnings`,
+  os cenários de moderação e carteira.
+- **Evidência local:** `cargo test --lib` → **verde**; `--test sistema custodia` → **verde**;
+  `--test sistema integracao_pg` → **verde**; `cargo fmt --check`, `cargo clippy -D warnings`,
   `cargo doc --no-deps` e os dois gates registrados no PR.
 - **Documentação:** `lib.rs`, `Cargo.toml` e o plano de testes descrevem o estado atual; a issue #262
   recebeu os itens de documentação ampla que ficaram para a fase final.

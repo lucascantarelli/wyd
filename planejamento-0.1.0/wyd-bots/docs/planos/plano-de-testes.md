@@ -10,12 +10,12 @@
 
 | Nível | Alvo | O que prova | Dado |
 |---|---|---|---|
-| Unitário | `config`, `scenario-runner` | config, execução | funções puras |
-| Contrato | `tests/contrato/` | codec em modo cliente | frames |
-| Integração | `tests/integracao/` | cenário completo | ambiente efêmero |
-| Sistema | `tests/sistema/` | carga, coexistência | CI efêmero |
-| E2E | (n/a) | — | — |
-| Propriedade | `tests/propriedade/` | fuzz de cenário | corpus gerado |
+| Contrato | `tests/contrato.rs` | config, relatório e executor pela API pública | frames sintéticos |
+| Sistema | `tests/sistema.rs` | QA, carga e convivência contra listener local | socket em `127.0.0.1` |
+| Unitário, Integração, E2E, Propriedade | (n/a) | cada nível tem um assunto só; não há pasta | — |
+
+Fechado em 2026-12-11: dois alvos, um assunto cada. O nome do arquivo é o nível, porque não existe
+segundo assunto para justificar a pasta.
 
 **Sem arquivo no repositório (medido em 2026-11-29):** nenhum dos alvos da tabela existe — `crates/wyd-bots/tests/` está vazio e o `Cargo.toml` não declara `[[test]]`; nenhum alvo tem arquivo.
 

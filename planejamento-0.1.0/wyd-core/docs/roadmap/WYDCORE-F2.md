@@ -56,7 +56,7 @@ Saída do comando do DoD no PR, com a fatia F2 concluída em `docs/roadmap/roadm
 
 ## Evidência de execução (2026-12-03)
 
-- `cargo test --manifest-path crates/wyd-core/Cargo.toml` — 11 testes verdes (6 de combate + 5 de tick).
+- `cargo test --manifest-path crates/wyd-core/Cargo.toml` — testes verdes (6 de combate + 5 de tick).
 - Cadeia de sete etapas, inteiros em bps, sem `f32`/`f64`: `attack_power → skill → buff → crítico → perfuração/defesa → resistência → absorção`.
 - Alcance de Chebyshev e durabilidade saturante cobertos por teste; a fixture de 250 é derivada da fórmula documentada, não de uma captura de cliente.
 
@@ -65,7 +65,7 @@ Saída do comando do DoD no PR, com a fatia F2 concluída em `docs/roadmap/roadm
 - `crates/wyd-core/Cargo.toml` declara `wyd-sim = { path = "../wyd-sim" }`; `combat/mod.rs` não tem mais
   `attack_power`, `effective_defense`, `damage_after_absorb`, `damage_chain`, `DamageInput`, `Bps` nem
   `mul_bps` próprios: reexporta os do `sim`.
-- `cargo test -p wyd-core -p wyd-sim` verde; `cargo test -p wyd-core --lib` = **18 testes**.
+- `cargo test -p wyd-core -p wyd-sim` verde; `cargo test -p wyd-core --lib` = **testes**.
 - Mutação manual em `crates/wyd-sim/src/damage/mod.rs` (`absorb` da `fixture_250`: 19 → 39) reprova
   `combat::tests::formula_reexportada_e_a_do_sim` (230 ≠ 250), provando que o `core` usa a fórmula do `sim`.
 - `cargo tree -p wyd-core` = `wyd-core → wyd-sim`, sem ciclo; `make gate-fast` PASS.

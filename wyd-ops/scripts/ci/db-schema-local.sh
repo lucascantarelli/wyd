@@ -28,4 +28,4 @@ read -r CONTAINER PORTA_DB <<<"$(wyd-ops/scripts/ci/db-test-prepare.sh nologin p
 # Alvo, com o container (psql) e a DSN (casos sqlx) apontando para o mesmo `db-test`.
 WYD_DB_TEST_CONTAINER="$CONTAINER" \
 WYD_DB_TEST_DSN="postgres://postgres:test@127.0.0.1:${PORTA_DB}/wyd" \
-  cargo test --manifest-path crates/wyd-db/Cargo.toml --test sistema_pg -- --test-threads=1
+  cargo test --manifest-path crates/wyd-db/Cargo.toml --test sistema -- --test-threads=1

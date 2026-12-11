@@ -1,4 +1,4 @@
-import { db, withTransaction } from "@/banco/db";
+import { db, firstRow, withTransaction } from "@/banco/db";
 
 import { assert } from "../erros";
 import { notify } from "./comum";
@@ -64,7 +64,7 @@ export async function review(input: {
 			"transacao",
 			input.transactionId,
 		);
-		return { id: inserted.rows[0].id };
+		return { id: firstRow(inserted.rows).id };
 	});
 }
 
@@ -130,7 +130,7 @@ export async function notifications(accountId: string) {
 			[accountId],
 		),
 	]);
-	return { items: items.rows, unread: unread.rows[0].n };
+	return { items: items.rows, unread: firstRow(unread.rows).n };
 }
 
 export async function markNotificationsRead(accountId: string) {

@@ -54,13 +54,13 @@ A lista fechada e a distinção entre skill em disco e cloud estão em
 
 ## Evidência ao fechar
 
-`V` **`cargo test --test sistema_pg`: 15 passed; 0 failed** (2026-12-02) contra **PostgreSQL 17.12
+`V` **`cargo test --test sistema`: verde; 0 failed** (2026-12-02) contra **PostgreSQL 17.12
 real**; o teste nomeado `audit_log_e_login_attempt_reprovam_check_nomeado` prova
 `ck_audit_log_actor_kind` e `ck_login_attempt_identifier` com SQLSTATE `23514` e o nome da
 constraint, e aceita uma linha válida em cada tabela antes de limpar.
 
-`V` **`cargo test --test contrato_migrations`: 9 passed** (2026-12-02);
+`V` **`cargo test --test contrato`: verde** (2026-12-02);
 `cap03_fk_futura_reprova` e `serie_viva_respeita_a_forma_com_contiguidade_pendente` cobrem a
 ausência de FK para arquivo posterior. O `down` derruba as quatro tabelas (`down_completo`) e o
-ciclo real `ciclo_up_down_up_em_pg17` (3 passed) reaplica a série inteira. Arquivo:
+ciclo real `ciclo_up_down_up_em_pg17` (verde) reaplica a série inteira. Arquivo:
 `crates/wyd-db/migrations/0002_ops_audit.sql`, citado em `migrations/0002_ops_audit.md` §1.

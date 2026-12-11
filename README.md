@@ -26,12 +26,12 @@ Rust, persistência em PostgreSQL 17, portal em Next.js, launcher Tauri e docume
 
 O repositório está em **execução por fatias**: o planejamento de cada sistema é a fonte de decisão e o
 código nasce sob páginas `aceitas`. A fase 1 do `wyd-admin` foi entregue (`ADM-01`–`ADM-10`, issues
-#208–#217), com 11 rotas de ação, 108 testes de lib, 76 cenários PostgreSQL e cobertura de linha de
+#208–#217), com 11 rotas de ação, testes de lib, cenários PostgreSQL e cobertura de linha de
 87,78% (`V`, 2026-12-01). O portal entregou as 12 fatias `WYDPOR-F0`–`F11` (F0 `#160`; F1–F11 `#161`–`#171`; PR #336) e os
 crates de jogo avançaram em fatias verificáveis: `wyd-net` F1–F4, `wyd-core` F1–F4, `wyd-server` F1–F3,
 `wyd-sim` F1–F3 e `wyd-bots` F1–F3 (PR #335). O `wyd-protocol` recebeu o lote de hardening #342–#356
 (PR #358): `FrameBuffer`, enquadramento exato, checksum observável, `decode_checked` e classificação de
-erro, com **79 testes verdes** (`V`, 2026-12-04). O `wyd-client` fechou F1 e F2 no #361: o patch da
+erro, com **testes verdes** (`V`, 2026-12-04). O `wyd-client` fechou F1 e F2 no #361: o patch da
 `0.1.0` passou a ser aplicado sobre uma cópia da árvore 7662 e conferido byte a byte, e a CLI de captura
 saiu de 72,21% para **86,41%** de linha, acima do piso de 85% do sistema — o #341 trouxe a crate para o
 `make` e para o CI. O que continua bloqueado é o **handshake real do fio**:
@@ -43,8 +43,8 @@ produção continuam fora. O `deprecated/` é referência legada, nunca fonte.
 |---|---|
 | `planejamento-0.1.0/` com o panorama e os 13 sistemas | produção, runner de migrations como serviço e release assinada do launcher |
 | site Zensical montado em `wyd-docs/` | runner de migrations como serviço e deploy de produção |
-| workspace Cargo único na raiz (`ADR-OPS-0001`) com **11 pacotes** e um `Cargo.lock`: `wyd-db`, `wyd-launcher` (manifesto, verificação, patch, `serverlist.bin`/`sn.bin`, `Config.bin` e abertura do `WYD.exe`), `wyd-launcher-ui` (janela Tauri com página estática, menu de configuração e botão Jogar), `wyd-admin`, `wyd-server` (sondas HTTP, `/serv00.htm`, sonda UDP, controle `POST /internal/v1/control`, `wyd-capture-endpoint` e `wyd-peer-a1`), `wyd-net` (transporte, sessão única, limites, backpressure e métricas), `wyd-core` (tick/ECS, combate, classes, IA, skills e quests), `wyd-sim` (fórmulas puras de dano, acerto, drop, economia e progressão) e `wyd-bots` (QA de processo, carga e convivência); `wyd-client/tools` com a CLI `wyd-captura` (32 testes e 86,41% de linha, no `make` e no CI desde o #341); `wyd-protocol` com codec, 198 opcodes, 23 layouts tipados, 3 alvos e 79 testes, mas nenhum handshake provado por captura | handshake de fio provado (`LPRT-03`/`LPRT-06`), EPROD e produção |
-| `crates/wyd-admin` com 33 `.rs`, 108 testes de lib e 6 alvos PostgreSQL; 11 rotas de ação e 3 utilitárias | tela de administração — o admin é API interna, por contrato |
+| workspace Cargo único na raiz (`ADR-OPS-0001`) com **11 pacotes** e um `Cargo.lock`: `wyd-db`, `wyd-launcher` (manifesto, verificação, patch, `serverlist.bin`/`sn.bin`, `Config.bin` e abertura do `WYD.exe`), `wyd-launcher-ui` (janela Tauri com página estática, menu de configuração e botão Jogar), `wyd-admin`, `wyd-server` (sondas HTTP, `/serv00.htm`, sonda UDP, controle `POST /internal/v1/control`, `wyd-capture-endpoint` e `wyd-peer-a1`), `wyd-net` (transporte, sessão única, limites, backpressure e métricas), `wyd-core` (tick/ECS, combate, classes, IA, skills e quests), `wyd-sim` (fórmulas puras de dano, acerto, drop, economia e progressão) e `wyd-bots` (QA de processo, carga e convivência); `wyd-client/tools` com a CLI `wyd-captura` (testes e 86,41% de linha, no `make` e no CI desde o #341); `wyd-protocol` com codec, 198 opcodes, 23 layouts tipados, 3 alvos e testes, mas nenhum handshake provado por captura | handshake de fio provado (`LPRT-03`/`LPRT-06`), EPROD e produção |
+| `crates/wyd-admin` com 33 `.rs`, testes de lib e 6 alvos PostgreSQL; 11 rotas de ação e 3 utilitárias | tela de administração — o admin é API interna, por contrato |
 | série de **36** `.sql` em `crates/wyd-db/migrations/`, aplicada do zero num PG17 pelo runner (ledger em 36); `0029` cria as views de presença, armaria, equipamento, skills e ficha de item; os seis seeds `0016`–`0027` estão aplicados e selam `content_version = 7` (contagem no panorama §1) | captura real do cliente 7662, segunda leitura e golden de fio |
 | `wyd-portal/` Next.js com as fatias F1–F11: 19 páginas (`/`, conta, notícias, rankings, WYDpedia, atlas, busca, download, personagem, mercado, admin) e 22 rotas de API; domínio em `src/bff/dominio/`, sessão/argon2/TOTP em `src/auth/` e cliente HTTP do `wyd-admin` em `src/admin/client.ts` | BFF do portal consumindo o `wyd-admin` real em produção (o E2E usa servidor HTTP falso) |
 | `wyd-protocol` com codec, opcodes e payloads gerados | handshake provado por captura (goldens de fio) |
@@ -148,13 +148,13 @@ recusa e não escreve nada; `make env FORCE=1` copia o atual para
 | Testes PostgreSQL | `WYD_DB_TEST_USER` | `crates/wyd-db/tests/comum/mod.rs` | `postgres` | Usuário do `psql` quando o DSN não o traz. |
 | Testes PostgreSQL | `WYD_DB_TEST_DB` | `crates/wyd-db/tests/comum/mod.rs` | `wyd` | Banco do `psql` quando o DSN não o traz. |
 | Testes PostgreSQL | `WYD_DB_TEST_PORT` | `docker-compose.override.yml` | `55432` | Porta publicada em loopback pelo serviço `db-test` (tmpfs). |
-| Testes PostgreSQL | `WYD_ADMIN_TEST_URL` | `crates/wyd-admin/tests/conta.rs` | — | DSN superusuário para os alvos PG do `wyd-admin`. |
-| Testes PostgreSQL | `WYD_SERVER_TEST_URL` | `crates/wyd-server/tests/delivery_pg.rs` | — | DSN superusuário do alvo `delivery_pg` do `wyd-server`. |
+| Testes PostgreSQL | `WYD_ADMIN_TEST_URL` | `crates/wyd-admin/tests/sistema/conta.rs` | — | DSN superusuário para os alvos PG do `wyd-admin`. |
+| Testes PostgreSQL | `WYD_SERVER_TEST_URL` | `crates/wyd-server/tests/sistema/delivery_pg.rs` | — | DSN superusuário do alvo `delivery_pg` do `wyd-server`. |
 | Testes PostgreSQL | `WYD_TEST_ADMIN_URL` | `wyd-portal/tests/e2e/fronteira-papel.mjs` | — | DSN superusuário do E2E de fronteira; presente, o E2E usa o banco do job. |
 | Testes PostgreSQL | `WYD_ADMIN_BIN` | `wyd-portal/tests/e2e/fronteira-papel.mjs` | — | Binário do `wyd-admin` no E2E de fronteira; vazio usa `target/debug/wyd-admin`. |
-| Testes PostgreSQL | `WYD_RUNNER_PG_FILHO` | `crates/wyd-db/tests/sistema/runner_pg.rs` | — | Marca o processo filho do caso de runner; não definir à mão. |
-| Testes PostgreSQL | `WYD_E2E_CPSOCK_BIND` | `crates/wyd-server/tests/login_do_binario.rs` | `127.0.0.1:8281` | Porta do binário do `wyd-server` no E2E de login. |
-| Testes PostgreSQL | `WYD_E2E_ANEXAR` | `crates/wyd-server/tests/login_do_binario.rs` | — | Anexa o E2E de login a um processo já aberto em vez de subir outro. |
+| Testes PostgreSQL | `WYD_RUNNER_PG_FILHO` | `crates/wyd-db/tests/runner/runner_pg.rs` | — | Marca o processo filho do caso de runner; não definir à mão. |
+| Testes PostgreSQL | `WYD_E2E_CPSOCK_BIND` | `crates/wyd-server/tests/e2e/login_do_binario.rs` | `127.0.0.1:8281` | Porta do binário do `wyd-server` no E2E de login. |
+| Testes PostgreSQL | `WYD_E2E_ANEXAR` | `crates/wyd-server/tests/e2e/login_do_binario.rs` | — | Anexa o E2E de login a um processo já aberto em vez de subir outro. |
 | Compose e imagens | `COMPOSE_PROJECT_NAME` | `docker-compose.yml` | `wyd` | Prefixo dos containers; o `db-test` vira `wyd-db-test-1`. |
 | Compose e imagens | `WYD_DOCS_TAG` | `docker-compose.yml` | `latest` | Tag da imagem do site no GHCR: `latest`, `develop` ou o SHA do commit. |
 | Compose e imagens | `WYD_DOCS_PORT` | `docker-compose.yml` | `8000` | Porta do site em loopback; o container escuta 8000. |

@@ -1,4 +1,4 @@
-import { ResetForm } from "@/app/_components/reset-form";
+import { ResetForm } from "@/componentes/reset-form";
 
 export const metadata = { title: "Redefinir senha" };
 

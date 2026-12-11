@@ -63,14 +63,14 @@ A lista fechada e a distinção entre skill em disco e cloud estão em
 (`WYD_DB_TEST_DSN=postgres://postgres:test@127.0.0.1:55437/wyd`):
 
 ```text
-$ cargo test --manifest-path crates/wyd-db/Cargo.toml --test sistema_sessoes
+$ cargo test --manifest-path crates/wyd-db/Cargo.toml --test sistema
 running 5 tests
 test fronteira_por_papel ... ok
 test auditoria_append_only ... ok
 test sessao_viva_unica_por_indice ... ok
 test leitura_por_view ... ok
 test chaves_isoladas_em_paralelo ... ok
-test result: ok. 5 passed; 0 failed; finished in 3.43s
+test result: ok; 0 failed; finished in 3.43s
 ```
 
 Os cinco cenários rodam **em paralelo** — o `Mutex` que serializava o alvo foi removido — e

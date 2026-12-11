@@ -653,7 +653,7 @@ evidência no documento de contrato que a nota cita como `Base:`.
 
 | Comando | Resultado observado |
 |---|---|
-| `cargo test --manifest-path crates/wyd-db/Cargo.toml --lib` | **63 passed; 0 failed; 0 ignored** (exit 0) |
+| `cargo test --manifest-path crates/wyd-db/Cargo.toml --lib` | **verde; 0 failed; 0 ignored** (exit 0) |
 | `cargo check --manifest-path crates/wyd-db/Cargo.toml --all-targets` | concluído sem erro (exit 0) |
 | `cargo clippy --manifest-path crates/wyd-db/Cargo.toml --all-targets -- -D warnings` | concluído sem aviso (exit 0) |
 | `cargo fmt --manifest-path crates/wyd-db/Cargo.toml -- --check` | concluído sem diferença (exit 0) |

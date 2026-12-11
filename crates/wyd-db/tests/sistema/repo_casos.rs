@@ -9,10 +9,7 @@
 //! serializados no próprio binário (`SERIAL`), porque o dreno lê a fila inteira e um cenário paralelo
 //! mudaria a contagem.
 
-#[path = "../comum/pg.rs"]
-mod pg_teste;
-
-use pg_teste::pool_sqlx as comum_pool;
+use crate::pg::pool_sqlx as comum_pool;
 
 use std::sync::atomic::{AtomicBool, AtomicU64, Ordering};
 use std::sync::{Arc, Mutex};
@@ -880,7 +877,7 @@ fn boot_us(linha: &str) -> u64 {
 /// tem teto aprovado).
 #[test]
 fn cap39_tempo_de_boot_ate_a_primeira_conexao_do_pool() {
-    let dsn = pg_teste::dsn_sqlx();
+    let dsn = crate::pg::dsn_sqlx();
     const EXECUCOES: usize = 5;
     let mut micros = Vec::with_capacity(EXECUCOES);
     let mut servidor = String::new();

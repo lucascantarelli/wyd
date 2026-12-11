@@ -1,5 +1,5 @@
 {
-	"root": false,
+	"root": true,
 	"$schema": "https://biomejs.dev/schemas/2.6.10/schema.json",
 	"vcs": {
 		"enabled": false,
@@ -18,9 +18,8 @@
 	},
 	"formatter": {
 		"enabled": true,
-		"indentStyle": "space",
-		"indentWidth": 2,
-		"lineWidth": 100
+		"indentStyle": "tab",
+		"lineWidth": 80
 	},
 	"assist": {
 		"enabled": true,

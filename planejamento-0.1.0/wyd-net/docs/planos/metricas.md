@@ -38,7 +38,7 @@ Comandos executados na raiz do repositório.
 ## 3. O que a métrica não mede
 
 - **Transporte, sessão e backpressure:** implementados e provados pelos alvos `integracao` e `carga`
-  (2 arquivos) e por 19 blocos inline (`V`, 2026-12-04); nenhum deles usa o fio real do cliente.
+  (2 arquivos) e por blocos inline (`V`, 2026-12-04); nenhum deles usa o fio real do cliente.
 - **Limites:** `LNET-01` segue bloqueada como medição de fio
   (`lacunas.md` — `planejamento-0.1.0/wyd-net/lacunas.md`).
 - **Cobertura:** medida no lote do PR #335 (2026-12-04); não há piso bloqueante próprio deste crate.

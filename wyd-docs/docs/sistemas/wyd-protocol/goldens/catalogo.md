@@ -6,7 +6,7 @@
 > Base: `wyd-protocol-0.1.0.md` §6.7 e §7; `docs/goldens/como-capturar.md` §7; `lacunas.md` `LPRT-03`/`LPRT-06`; contrato `X7` em `wyd-0.1.0.md`
 > Revisado em: 2026-12-04
 
-**Estado:** proposto (2026-11-25); catálogo **vazio por medição em 2026-12-04**: não existe golden de captura aceito. O crate e a suíte existem (`tests/golden/pacotes.rs` tem 10 testes **sintéticos**), mas nenhum byte de cliente foi aceito neste catálogo. Este é o **dono único** do total e da cobertura por família; nenhuma outra página repete o número.
+**Estado:** proposto (2026-11-25); catálogo **vazio por medição em 2026-12-04**: não existe golden de captura aceito. O crate e a suíte existem (`tests/contrato/pacotes.rs` tem testes **sintéticos**), mas nenhum byte de cliente foi aceito neste catálogo. Este é o **dono único** do total e da cobertura por família; nenhuma outra página repete o número.
 
 ## 1. Regra do total
 

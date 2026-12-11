@@ -40,7 +40,7 @@ Comandos executados na raiz do repositório.
 
 - **Fórmulas:** dano, acerto e drop são puras e provadas por vetor golden no alvo `fixtures_sim`
   (8 + 7 + 9 vetores, `V`, 2026-12-07); regeneração, progressão, aritmética e cenário são provadas
-  pelos alvos `contrato` e `propriedade` e por 21 blocos inline. Economia e movimento seguem sem
+  pelos alvos `contrato` e `propriedade` e por blocos inline. Economia e movimento seguem sem
   fórmula porque `LSIM-08`/`LSIM-09` aguardam decisão do dono (`[questionario-formulas-em-aberto.md](../questionario-formulas-em-aberto.md)`).
 - **Determinismo:** a prova por vetor cobre as três fórmulas decididas; `LSIM-01`–`LSIM-04` estão
   fechadas e implementadas para elas (`lacunas.md` — `planejamento-0.1.0/wyd-sim/lacunas.md`).

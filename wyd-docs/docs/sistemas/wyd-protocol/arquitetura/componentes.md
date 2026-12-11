@@ -78,9 +78,9 @@ crates/wyd-protocol/
 │   └── payload/               # 23 layouts + helpers de char[N]
 └── tests/
     ├── common/mod.rs          # factory de pacote selado
-    ├── golden/pacotes.rs      # 10 testes sintéticos
-    ├── integracao/roundtrip.rs # 4 testes
-    ├── hardening.rs           # 8 testes
+    ├── golden/pacotes.rs      # goldens sintéticos
+    ├── integracao/roundtrip.rs # testes de roundtrip
+    ├── hardening.rs           # testes de hardening
     └── fixtures/cliente/      # JSON sintético, sem captura real
 ```
 

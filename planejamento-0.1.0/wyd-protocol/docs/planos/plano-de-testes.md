@@ -11,12 +11,13 @@ continua pendente.
 
 | Nível | Alvo planejado | O que prova | Dado |
 |---|---|---|---|
-| Unitário | `wire`, `codec`, `error` | offsets, limites, checksum, transformação, taxonomia | funções puras, sem I/O |
-| Contrato | `tests/contrato/` | catálogo de opcodes e golden por família | gerador + fixtures |
-| Integração | `tests/integracao/` | composição do pacote, roundtrip e rejeição de borda | bytes sintéticos |
-| Sistema | `tests/golden/` | bytes provam layout com origem declarada | golden `G-<familia>-<nn>` |
-| E2E | `wyd-net`/`wyd-bots` | fio ponta a ponta com o codec real | ambiente efêmero |
-| Propriedade | `tests/propriedade/` | fuzz de decode sem panic | corpus gerado |
+| Unitário | `src/**` (`#[cfg(test)]`) | offsets, enquadramento, checksum, transformação e taxonomia | funções puras, sem I/O |
+| Contrato | `tests/contrato.rs` (`pacotes`, `limites`) | golden byte-exato por família e limites do codec | `tests/fixtures/cliente/*.json` |
+| Integração | `tests/integracao.rs` (`roundtrip`) | pacote → fio → pacote com os 23 payloads | bytes sintéticos |
+| Sistema, E2E, Propriedade | (n/a) | quem põe o pacote no fio é `wyd-net` | — |
+
+Fechado em 2026-12-11: dois alvos. O antigo `tests/golden/` virou assunto `pacotes` do contrato, e
+`hardening_codec` virou assunto `limites` — os dois provam contrato, não nível diferente.
 
 E2E do protocolo é Rust, coerente com `AGENTS.md` §8: quem tem navegador é o portal.
 
@@ -25,9 +26,9 @@ E2E do protocolo é Rust, coerente com `AGENTS.md` §8: quem tem navegador é o 
 | Alvo | Arquivo | Testes | O que prova hoje |
 |---|---|---:|---|
 | lib | `src/**/*.rs` (`#[cfg(test)]`) | 57 | header, enquadramento, transformação, payloads, taxonomia e catálogo |
-| `golden_pacotes` | `tests/golden/pacotes.rs` | 10 | fixtures sintéticas de login, ação, personagem e header; checksum e truncamento recusados |
-| `hardening_codec` | `tests/hardening.rs` | 8 | sem panic em prefixo/tamanho, `FrameBuffer`, `split_frame_exact`, `decode_checked`, string fixa, política de checksum e 256 `KeyWord` |
-| `integracao_roundtrip` | `tests/integracao/roundtrip.rs` | 4 | composição do pacote, 23 payloads no fio, checksum estrito e opcode/tamanho inválidos |
+| `contrato` (assunto `pacotes`) | `tests/contrato/pacotes.rs` | 10 | fixtures sintéticas de login, ação, personagem e header; checksum e truncamento recusados |
+| `contrato` (assunto `limites`) | `tests/contrato/limites.rs` | 8 | sem panic em prefixo/tamanho, `FrameBuffer`, `split_frame_exact`, `decode_checked`, string fixa, política de checksum e 256 `KeyWord` |
+| `integracao` (assunto `roundtrip`) | `tests/integracao/roundtrip.rs` | 4 | composição do pacote, 23 payloads no fio, checksum estrito e opcode/tamanho inválidos |
 | **Total** |  | **79** | `cargo test --manifest-path crates/wyd-protocol/Cargo.toml --locked` |
 
 Os fixtures de `tests/fixtures/cliente/` são sintéticos e versionados; `captura-handshake.json` está

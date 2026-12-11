@@ -77,18 +77,18 @@ e “roadmap” são as pastas `docs/planos/` e `docs/roadmap/`. No `wyd-db`, o 
 
 | Sistema | Autorais/total `docs` | Planos | Roadmap | Alvos e testes | Fonte medida |
 |---|---:|---:|---:|---|---|
-| `wyd-db` | 147 / 260 | 10 | 42 | 10 alvos `[[test]]`; 97 na lib e 13 de contrato sem banco (2026-12-04); alvos PG exigem banco | `wyd-db/docs/planos/metricas.md` |
-| `wyd-ops` | 48 / 49 | 9 | 8 | 29 arquivos de teste Python (365 casos) e 2 Node (40 casos); 6 scripts `.mjs` | `wyd-ops/docs/planos/metricas.md`; casos em `wyd-ops/docs/planos/plano-de-testes.md` |
+| `wyd-db` | 147 / 260 | 10 | 42 | 10 alvos `[[test]]`; testes na lib e de contrato sem banco (2026-12-04); alvos PG exigem banco | `wyd-db/docs/planos/metricas.md` |
+| `wyd-ops` | 48 / 49 | 9 | 8 | 29 arquivos de teste Python e 2 Node; 6 scripts `.mjs` | `wyd-ops/docs/planos/metricas.md`; casos em `wyd-ops/docs/planos/plano-de-testes.md` |
 | `wyd-portal` | 8 / 8 | 2 | 13 | 2 arquivos de E2E (`F1–F11` verde em 2026-12-04); `acessibilidade/`, `contrato/` e `integracao/` vazias | `wyd-portal/docs/planos/metricas.md` |
-| `wyd-admin` | 9 / 9 | 3 | 12 | 6 alvos PostgreSQL (76 cenários) + 108 testes inline | `wyd-admin/docs/planos/metricas.md` |
-| `wyd-protocol` | 9 / 9 | 2 | 12 | 3 alvos, 79 testes (57 lib + 10 golden + 8 hardening + 4 integração) | `wyd-protocol/docs/planos/metricas.md` |
+| `wyd-admin` | 9 / 9 | 3 | 12 | 6 alvos PostgreSQL  + testes inline | `wyd-admin/docs/planos/metricas.md` |
+| `wyd-protocol` | 9 / 9 | 2 | 12 | 3 alvos, testes (lib, golden, hardening e integração) | `wyd-protocol/docs/planos/metricas.md` |
 | `wyd-client` | 20 / 21 | 2 | 6 | sem crate; 1 arquivo versionado | `wyd-client/docs/planos/metricas.md` |
-| `wyd-core` | 17 / 18 | 2 | 7 | 0 `[[test]]`, 3 arquivos de teste (20 blocos inline) | `wyd-core/docs/planos/metricas.md` |
-| `wyd-server` | 15 / 16 | 3 | 6 | 0 `[[test]]`, 8 arquivos de teste (42 blocos inline) | `wyd-server/docs/planos/metricas.md` |
-| `wyd-bots` | 14 / 15 | 2 | 6 | 0 `[[test]]`, 2 arquivos de teste (14 blocos inline) | `wyd-bots/docs/planos/metricas.md` |
-| `wyd-launcher` | 14 / 15 | 2 | 6 | 0 `[[test]]`, 10 arquivos (47 integração + 40 unitários) | `wyd-launcher/docs/planos/metricas.md` |
-| `wyd-net` | 6 / 6 | 2 | 7 | 0 `[[test]]`, 2 arquivos de teste (19 blocos inline) | `wyd-net/docs/planos/metricas.md` |
-| `wyd-sim` | 13 / 14 | 2 | 6 | 0 `[[test]]`, 2 arquivos de teste (18 blocos inline) | `wyd-sim/docs/planos/metricas.md` |
+| `wyd-core` | 17 / 18 | 2 | 7 | 0 `[[test]]`, 3 arquivos de teste (blocos inline) | `wyd-core/docs/planos/metricas.md` |
+| `wyd-server` | 15 / 16 | 3 | 6 | 0 `[[test]]`, 8 arquivos de teste (blocos inline) | `wyd-server/docs/planos/metricas.md` |
+| `wyd-bots` | 14 / 15 | 2 | 6 | 0 `[[test]]`, 2 arquivos de teste (blocos inline) | `wyd-bots/docs/planos/metricas.md` |
+| `wyd-launcher` | 14 / 15 | 2 | 6 | 0 `[[test]]`, 10 arquivos (integração e unidade) | `wyd-launcher/docs/planos/metricas.md` |
+| `wyd-net` | 6 / 6 | 2 | 7 | 0 `[[test]]`, 2 arquivos de teste (blocos inline) | `wyd-net/docs/planos/metricas.md` |
+| `wyd-sim` | 13 / 14 | 2 | 6 | 0 `[[test]]`, 2 arquivos de teste (blocos inline) | `wyd-sim/docs/planos/metricas.md` |
 | `wyd-docs` | 8 / 8 | 3 | 6 | 2 módulos de teste Python | `find wyd-docs/docs/sistemas/wyd-docs -name '*.md'`; [`metricas.md`](metricas.md) |
 
 **O que ainda não está planejado ou está em execução:** os 13 sistemas têm dashboard, `docs/` e
@@ -103,19 +103,19 @@ Classificação por evidência; “esqueleto” = módulo reservado sem função
 
 | Sistema | Classe | Evidência medida nos `metricas.md` de cada sistema (`V`, 2026-12-04) |
 |---|---|---|
-| `wyd-db` | implementado | 48 `.rs` em `crates/wyd-db/src`, 35 `.sql` com 109 `CREATE TABLE`, 10 alvos, 97 na lib e 13 de contrato sem banco (2026-12-04) |
-| `wyd-launcher` | implementado | 12 `.rs` em `crates/wyd-launcher/src` (medido em 2026-12-05), 10 arquivos de teste, 47 testes de integração e 40 unitários |
-| `wyd-ops` | automação implementada | 6 `.mjs` em `wyd-ops/scripts`, 29 arquivos de teste Python (365 casos) e 2 Node (40 casos), 7 actions, 7 workflows |
+| `wyd-db` | implementado | 48 `.rs` em `crates/wyd-db/src`, 35 `.sql` com 109 `CREATE TABLE`, 10 alvos, testes na lib e de contrato sem banco (2026-12-04) |
+| `wyd-launcher` | implementado | 12 `.rs` em `crates/wyd-launcher/src` (medido em 2026-12-05), 10 arquivos de teste, testes de integração e de unidade |
+| `wyd-ops` | automação implementada | 6 `.mjs` em `wyd-ops/scripts`, 29 arquivos de teste Python e 2 Node, 7 actions, 7 workflows |
 | `wyd-docs` | site implementado | `wyd-ops/src/wyd_ops/docs/build.py`, `wyd-ops/src/wyd_ops/gate/checks/` (16 verificadores), 2 módulos de teste Python |
-| `wyd-server` | esqueleto operacional com harness de captura | 19 `.rs`; 60 `pub fn`; 8 arquivos de teste (42 blocos inline); `/health`, `/ready`, `POST /internal/v1/control`, `ECAP` e peer A1; **sem login de jogo** (`V`, 2026-12-04) |
-| `wyd-admin` | implementado | 33 `.rs`; 108 testes na lib; 6 alvos e 76 cenários PostgreSQL (`V`, 2026-12-04) |
-| `wyd-protocol` | codec implementado, sem prova de captura | 24 `.rs` em `src`; 35 `pub fn`; 3 alvos `[[test]]`; 79 testes; 198 opcodes e 23 layouts |
-| `wyd-net` | transporte implementado, sem fio real | 11 `.rs`; 41 `pub fn`; 2 arquivos de teste (19 blocos inline) (`V`, 2026-12-04) |
-| `wyd-core` | regras puras parciais | 13 `.rs`; 44 `pub fn`; 3 arquivos (18 blocos inline); sem guilda, guerra, inventário, loja ou NPC, e `events`/`persistence` são reservas de 1 linha (`V`, 2026-12-04); a fórmula de dano **não é mais duplicada**: o crate declara `wyd-sim` e reexporta fórmula e aritmética (`V`, 2026-12-05; `LCORE-05` e `planejamento-0.1.0/wyd-core/docs/planos/duplicacao-da-formula-de-dano.md`) |
-| `wyd-sim` | fórmulas puras implementadas | 12 `.rs`; 21 `pub fn`; 2 arquivos (18 blocos inline) (`V`, 2026-12-04) |
-| `wyd-bots` | QA de processo | 9 `.rs`; 15 `pub fn`; 2 arquivos (14 blocos inline); sonda HTTP `/health`, **não** cliente de jogo (`V`, 2026-12-04) |
+| `wyd-server` | esqueleto operacional com harness de captura | 19 `.rs`; 60 `pub fn`; 8 arquivos de teste (blocos inline); `/health`, `/ready`, `POST /internal/v1/control`, `ECAP` e peer A1; **sem login de jogo** (`V`, 2026-12-04) |
+| `wyd-admin` | implementado | 33 `.rs`; testes na lib; 6 alvos e cenários PostgreSQL (`V`, 2026-12-04) |
+| `wyd-protocol` | codec implementado, sem prova de captura | 24 `.rs` em `src`; 35 `pub fn`; 3 alvos `[[test]]`; testes; 198 opcodes e 23 layouts |
+| `wyd-net` | transporte implementado, sem fio real | 11 `.rs`; 41 `pub fn`; 2 arquivos de teste (blocos inline) (`V`, 2026-12-04) |
+| `wyd-core` | regras puras parciais | 13 `.rs`; 44 `pub fn`; 3 arquivos (blocos inline); sem guilda, guerra, inventário, loja ou NPC, e `events`/`persistence` são reservas de 1 linha (`V`, 2026-12-04); a fórmula de dano **não é mais duplicada**: o crate declara `wyd-sim` e reexporta fórmula e aritmética (`V`, 2026-12-05; `LCORE-05` e `planejamento-0.1.0/wyd-core/docs/planos/duplicacao-da-formula-de-dano.md`) |
+| `wyd-sim` | fórmulas puras implementadas | 12 `.rs`; 21 `pub fn`; 2 arquivos (blocos inline) (`V`, 2026-12-04) |
+| `wyd-bots` | QA de processo | 9 `.rs`; 15 `pub fn`; 2 arquivos (blocos inline); sonda HTTP `/health`, **não** cliente de jogo (`V`, 2026-12-04) |
 | `wyd-portal` | site implementado | 76 arquivos em `wyd-portal/src`; 19 páginas; 22 rotas; E2E F1–F11 verde contra PostgreSQL em 2026-12-04, sem navegador (`V`) |
-| `wyd-client` | sem crate próprio | `crates/wyd-client` ausente; CLI `wyd-captura` em `wyd-client/tools` com 32 testes; binário do cliente fora do git (`V`, 2026-12-04) |
+| `wyd-client` | sem crate próprio | `crates/wyd-client` ausente; CLI `wyd-captura` em `wyd-client/tools` com testes; binário do cliente fora do git (`V`, 2026-12-04) |
 
 O crate `crates/wyd-ops-signer` foi **removido em 2026-12-04** com a execução do workspace único: era a
 dependência de assinatura do launcher num segundo manifesto e num segundo lock, sem canonização própria.
@@ -150,13 +150,13 @@ linha desta tabela é `V` (PR mergeado em `develop`); o que não fecha, aponta o
 
 | PR | Sistema | Entrega | Prova |
 |---|---|---|---|
-| #309 | `wyd-server` | endpoint de status `serv00.htm` (`render_status_body`, `online_por_canal`) e sonda UDP (`eco_udp`, `SONDA_UDP`), conforme `deprecated/docs/cliente/formatos.md` §4.1 | 8 testes (4 lib + 4 contrato) |
-| #310 | `wyd-launcher` | formato `serverlist.bin` (7040 B, ofuscação por célula) e `sn.bin` (143 B): `build`/`decode`/`filled`/`parse_sn`/`build_sn`/`channel_row_count` | 5 testes |
-| #311 | `wyd-server` | rota `/serv00.htm` consome `status::render_status_body`; `Resposta.corpo` vira `String` | 3 testes de integração |
-| #312 | `wyd-launcher` | integração do formato (roundtrip, rejeição) + paridade local contra o `serverlist.bin` capturado | 4 testes + 1 ignorado |
+| #309 | `wyd-server` | endpoint de status `serv00.htm` (`render_status_body`, `online_por_canal`) e sonda UDP (`eco_udp`, `SONDA_UDP`), conforme `deprecated/docs/cliente/formatos.md` §4.1 | testes (lib e contrato) |
+| #310 | `wyd-launcher` | formato `serverlist.bin` (7040 B, ofuscação por célula) e `sn.bin` (143 B): `build`/`decode`/`filled`/`parse_sn`/`build_sn`/`channel_row_count` | testes |
+| #311 | `wyd-server` | rota `/serv00.htm` consome `status::render_status_body`; `Resposta.corpo` vira `String` | testes de integração |
+| #312 | `wyd-launcher` | integração do formato (roundtrip, rejeição) + paridade local contra o `serverlist.bin` capturado | testes, um deles ignorado |
 | #313 | `AGENTS.md` | §4 reflete `/serv00.htm` e o formato do `wyd-launcher` | texto |
-| #314 | `wyd-ops` | gate `skills` exige a seção `## Skills carregadas` no template de PR (6 campos) | 2 testes |
-| #358 | `wyd-protocol` | lote #342–#356: `FrameBuffer`, `split_frame_exact`, `inspect_exact`, `Header::decode_checked`, `ChecksumOutcome`, `WirePayload::decode_checked`, `Opcode::accepts`, `ported_opcodes` e `ErrorClass` | 79 testes; alvo `hardening_codec` |
+| #314 | `wyd-ops` | gate `skills` exige a seção `## Skills carregadas` no template de PR (6 campos) | testes |
+| #358 | `wyd-protocol` | lote #342–#356: `FrameBuffer`, `split_frame_exact`, `inspect_exact`, `Header::decode_checked`, `ChecksumOutcome`, `WirePayload::decode_checked`, `Opcode::accepts`, `ported_opcodes` e `ErrorClass` | testes; alvo `hardening_codec` |
 | #357 | `wyd-protocol` | documentação do codec, da fila e das contagens alinhada ao estado de 2026-12-04 | `make gate-fast` |
 | #360 | `wyd-client` | modelo de segunda leitura de QA e checklist da A1, em `docs/specs/pacote-de-decisao-captura-a1.md` e `docs/planos/roteiro-manual-de-captura-a1.md`; nenhuma captura foi executada | squash `88de6768`, 2026-12-04 |
 

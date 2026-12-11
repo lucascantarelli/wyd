@@ -389,7 +389,7 @@ h2 {
 	font-size: 0.86rem;
 }
 
-.check input {
+.check input[type="checkbox"] {
 	margin-top: 0.3rem;
 	accent-color: var(--accent);
 }
@@ -461,7 +461,7 @@ h2 {
 	font-size: 0.84rem;
 }
 
-.hint a {
+.hint a[href] {
 	font-weight: 600;
 }
 

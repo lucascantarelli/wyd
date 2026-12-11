@@ -1,12 +1,14 @@
 {
   "version": "2.0.0",
-  // Espelha o Makefile; nenhuma lógica nova mora aqui. Os alvos canônicos e o
-  // que cada um cobre estão em AGENTS.md §9.
+  // Espelha o Makefile; nenhuma lógica nova mora aqui. Cada task chama um alvo que
+  // existe hoje — o gate `layout` (domínio `ide`) compara `make <alvo>` com o
+  // `Makefile` e reprova alvo que sumiu.
   //
-  // `crates/${input:crate}` vale para os 9 crates portáteis: nenhuma task aponta para
-  // um crate fixo. O `wyd-launcher-ui` fica fora porque só compila no Windows
-  // (WebView2 + MSVC) e o `Makefile` o exclui (`UI_EXCLUIDA`); o job
-  // `launcher / windows-latest` é quem o compila. O mesmo `input` alimenta o debug.
+  // `rust-test-e2e` não aparece: o alvo ainda tem `<app>` de exemplo e não roda.
+  //
+  // `crates/${input:crate}` vale para os 10 crates do workspace. O `wyd-launcher-ui`
+  // só compila no Windows (WebView2 + MSVC), mas entra no picker porque o `Makefile`
+  // não o exclui com `UI_EXCLUIDA` — o picker tem de bater com os crates da árvore.
   "inputs": [
     {
       "id": "crate",
@@ -15,6 +17,7 @@
       "options": [
         "wyd-db",
         "wyd-launcher",
+        "wyd-launcher-ui",
         "wyd-protocol",
         "wyd-net",
         "wyd-core",
@@ -27,32 +30,70 @@
   ],
   "tasks": [
     {
-      "label": "gate: fast (sem Docker)",
-      "detail": "make gate-fast — layout, skills, lacunas, contagens e censos",
+      "label": "make: ajuda",
+      "detail": "make help — lista os 19 alvos do Makefile. `PYTHON=py` porque neste Windows o `python` do PATH é o atalho quebrado da Store",
       "type": "shell",
-      "command": "make gate-fast",
+      "command": "make help",
+      "problemMatcher": []
+    },
+    {
+      "label": "rust: fmt",
+      "detail": "make rust-fmt — cargo fmt --all",
+      "type": "shell",
+      "command": "make rust-fmt",
+      "problemMatcher": ["$rustc"]
+    },
+    {
+      "label": "rust: clippy",
+      "detail": "make rust-lint — cargo clippy no workspace, com todos os alvos",
+      "type": "shell",
+      "command": "make rust-lint",
+      "problemMatcher": ["$rustc"]
+    },
+    {
+      "label": "rust: check (workspace)",
+      "detail": "make rust-build — cargo check --workspace --all-targets",
+      "type": "shell",
+      "command": "make rust-build",
       "group": { "kind": "build", "isDefault": true },
+      "problemMatcher": ["$rustc"]
+    },
+    {
+      "label": "rust: testes de unidade (workspace)",
+      "detail": "make rust-test-unit — nextest com kind(lib) + kind(bin)",
+      "type": "shell",
+      "command": "make rust-test-unit",
+      "group": "test",
+      "problemMatcher": ["$rustc"]
+    },
+    {
+      "label": "rust: testes de integração (workspace)",
+      "detail": "make rust-test-integration — nextest com kind(test), sem parar na primeira falha. Os alvos PostgreSQL do wyd-db precisam de banco; sem ele, falham com DSN ausente",
+      "type": "shell",
+      "command": "make rust-test-integration",
+      "group": "test",
+      "problemMatcher": ["$rustc"]
+    },
+    {
+      "label": "rust: doctests (workspace)",
+      "detail": "make rust-test-doc — cargo test --workspace --doc",
+      "type": "shell",
+      "command": "make rust-test-doc",
+      "group": "test",
+      "problemMatcher": ["$rustc"]
+    },
+    {
+      "label": "rust: cobertura (lcov)",
+      "detail": "make rust-cov — grava target/lcov.info",
+      "type": "shell",
+      "command": "make rust-cov",
       "problemMatcher": []
     },
     {
-      "label": "layout: verificar árvore",
-      "detail": "make layout — compara a árvore real com a página autoritativa e lista cada desvio",
+      "label": "rust: cobertura (HTML)",
+      "detail": "make rust-cov-html — grava target/cov-html/index.html",
       "type": "shell",
-      "command": "make layout",
-      "problemMatcher": []
-    },
-    {
-      "label": "gate: completo (Docker)",
-      "detail": "make gate — build, links e todos os domínios",
-      "type": "shell",
-      "command": "make gate",
-      "problemMatcher": []
-    },
-    {
-      "label": "gate: testes do gate (Python)",
-      "detail": "make test-gate — pytest de wyd-ops/tests (o CLI do gate)",
-      "type": "shell",
-      "command": "make test-gate",
+      "command": "make rust-cov-html",
       "problemMatcher": []
     },
     {
@@ -64,7 +105,7 @@
     },
     {
       "label": "rust: testes do crate (escolher)",
-      "detail": "cargo test --lib --bins no crate escolhido; os alvos PostgreSQL do wyd-db e as integrações do launcher têm tasks próprias",
+      "detail": "cargo test --lib --bins no crate escolhido; os alvos PostgreSQL do wyd-db têm task própria",
       "type": "shell",
       "command": "cargo test --manifest-path crates/${input:crate}/Cargo.toml --locked --lib --bins",
       "group": "test",
@@ -72,7 +113,7 @@
     },
     {
       "label": "rust: check dos crates com comportamento",
-      "detail": "cargo check nos crates que mais mudam; o workspace único cobre os 11 membros pela task 'escolher'",
+      "detail": "check em sequência dos dois crates que mais mudam; a task 'escolher' cobre os outros membros",
       "dependsOrder": "sequence",
       "dependsOn": ["rust: check wyd-db", "rust: check wyd-launcher"],
       "problemMatcher": []
@@ -92,62 +133,79 @@
       "presentation": { "reveal": "silent" }
     },
     {
-      "label": "rust: fmt (check)",
-      "detail": "make fmt — cargo fmt --check",
-      "type": "shell",
-      "command": "make fmt",
-      "problemMatcher": ["$rustc"]
-    },
-    {
-      "label": "rust: clippy",
-      "detail": "make lint — clippy --all-targets -D warnings",
-      "type": "shell",
-      "command": "make lint",
-      "problemMatcher": ["$rustc"]
-    },
-    {
-      "label": "rust: testes (todos)",
-      "detail": "make test — lib do wyd-db, todos os crates e testes do launcher",
-      "type": "shell",
-      "command": "make test",
-      "group": "test",
-      "problemMatcher": ["$rustc"]
-    },
-    {
-      "label": "rust: testes wyd-db (lib)",
-      "type": "shell",
-      "command": "cargo test --manifest-path crates/wyd-db/Cargo.toml --lib",
-      "group": "test",
-      "problemMatcher": ["$rustc"]
-    },
-    {
-      "label": "rust: testes wyd-db PostgreSQL (sistema_pg)",
-      "detail": "Prepara o banco sozinha (recria o container vazio, papéis `nologin` e série, como a matriz `schema` do job `pg` do ci.yml) e roda `sistema_pg` contra `wyd-db-1` via wyd-ops/scripts/ci/db-schema-local.sh.",
+      "label": "rust: testes wyd-db PostgreSQL (sistema)",
+      "detail": "Prepara o banco sozinha (recria o container vazio, papéis `nologin` e série, como a matriz `schema` do job `pg` do ci.yml) e roda `sistema` contra `wyd-db-1` via wyd-ops/scripts/ci/db-schema-local.sh.",
       "type": "shell",
       "command": "bash wyd-ops/scripts/ci/db-schema-local.sh",
       "group": "test",
       "problemMatcher": ["$rustc"]
     },
     {
-      "label": "rust: testes wyd-launcher",
+      "label": "next: fmt",
+      "detail": "make next-fmt — biome format --write em wyd-portal",
       "type": "shell",
-      "command": "cargo test --manifest-path crates/wyd-launcher/Cargo.toml --locked",
+      "command": "make next-fmt",
+      "problemMatcher": []
+    },
+    {
+      "label": "next: lint",
+      "detail": "make next-lint — biome lint em wyd-portal",
+      "type": "shell",
+      "command": "make next-lint",
+      "problemMatcher": []
+    },
+    {
+      "label": "next: typecheck",
+      "detail": "make next-typecheck — tsc --noEmit em wyd-portal",
+      "type": "shell",
+      "command": "make next-typecheck",
+      "problemMatcher": ["$tsc"]
+    },
+    {
+      "label": "next: build",
+      "detail": "make next-build — next build em wyd-portal",
+      "type": "shell",
+      "command": "make next-build",
+      "group": "build",
+      "problemMatcher": []
+    },
+    {
+      "label": "next: testes de unidade",
+      "detail": "make next-test-unit — vitest em wyd-portal",
+      "type": "shell",
+      "command": "make next-test-unit",
       "group": "test",
-      "problemMatcher": ["$rustc"]
+      "problemMatcher": []
     },
     {
-      "label": "db: subir",
-      "detail": "make db-up — PostgreSQL 17 descartável em 127.0.0.1:5432",
+      "label": "next: testes de integração e contrato",
+      "detail": "make next-test-integration — vitest de integração e contrato de abuso de autenticação",
       "type": "shell",
-      "command": "make db-up",
-      "problemMatcher": [],
-      "presentation": { "reveal": "silent" }
+      "command": "make next-test-integration",
+      "group": "test",
+      "problemMatcher": []
     },
     {
-      "label": "db: derrubar",
-      "detail": "make db-down — para o PostgreSQL de teste",
+      "label": "next: testes e2e",
+      "detail": "make next-test-e2e — node tests/e2e/run.mjs em wyd-portal",
       "type": "shell",
-      "command": "make db-down",
+      "command": "make next-test-e2e",
+      "group": "test",
+      "problemMatcher": []
+    },
+    {
+      "label": "next: cobertura",
+      "detail": "make next-cov — vitest com cobertura de wyd-portal",
+      "type": "shell",
+      "command": "make next-cov",
+      "problemMatcher": []
+    },
+    {
+      "label": "next: testes (todos)",
+      "detail": "make next-test — unidade, integração, contrato e e2e do portal",
+      "type": "shell",
+      "command": "make next-test",
+      "group": "test",
       "problemMatcher": []
     }
   ]

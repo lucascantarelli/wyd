@@ -25,7 +25,7 @@ import { Pool } from "pg";
 
 function obrigatoria(nome) {
 	const valor = process.env[nome];
-	if (!valor || !valor.trim()) {
+	if (!valor?.trim()) {
 		throw new Error(`${nome} é obrigatória para o E2E da fronteira de papel`);
 	}
 	return valor;

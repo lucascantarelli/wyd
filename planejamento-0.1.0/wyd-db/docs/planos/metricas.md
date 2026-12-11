@@ -51,8 +51,8 @@ repositório, em 2026-11-29. As linhas cujo dono é o gate usam o comando único
 | arquivos `.rs` no crate | **48** (2026-12-04) | `find crates/wyd-db/src -name '*.rs' \| wc -l` | esta página |
 | páginas em `specs/` | **13 de 13** | `find planejamento-0.1.0/wyd-db/specs -name '*.md' \| wc -l` | esta página |
 | alvos de teste declarados | **10** (2026-12-04) | `grep -c '\[\[test\]\]' crates/wyd-db/Cargo.toml` | `Cargo.toml` |
-| testes na lib | **97** (2026-12-04) | `cargo test --manifest-path crates/wyd-db/Cargo.toml --lib` | esta página |
-| testes de contrato sem banco | **13** (2026-12-04) | `cargo test --manifest-path crates/wyd-db/Cargo.toml --test contrato_migrations --test contrato_api_migrate --test contrato_api_provision` | esta página |
+| testes na lib | ver `ajustes-devops.md` §5.6 | `cargo test --manifest-path crates/wyd-db/Cargo.toml --lib` | esta página |
+| testes de contrato sem banco | ver `ajustes-devops.md` §5.6 | `cargo test --manifest-path crates/wyd-db/Cargo.toml --test contrato` | esta página |
 | atos de aceite | **139** (138 `docs/` + 1 `migrations/`) | `uv run --project wyd-ops wyd-ops gate fast --root . --json` (domínio `censos`, 2026-11-29) | `pendencias-de-fechamento.md` §6.6.31 |
 | páginas `aceito` | **86** (`docs` 7, `migrations` 29, `src` 37, `tests` 13) | `uv run --project wyd-ops wyd-ops gate fast --root . --json` (domínio `censos`, 2026-11-29) | esta página |
 | células `Teste` pendentes | **24** | `uv run --project wyd-ops wyd-ops gate fast --root . --json` (domínio `censos`, 2026-11-29) | `specs/rastreabilidade.md` §1 |

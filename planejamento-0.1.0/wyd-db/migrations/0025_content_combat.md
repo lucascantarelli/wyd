@@ -219,7 +219,7 @@ Não há `content_source`, `confidence` nem `notes`: proveniência de dataset fi
 ## 9. Prova de execução
 
 As consultas abaixo não foram executadas uma a uma; em 2026-11-24 rodaram a aplicação da série
-do zero e os 13 cenários de `sistema_pg` (`planejamento-0.1.0/wyd-db/pendencias-de-fechamento.md`
+do zero e os cenários de `sistema_pg` (`planejamento-0.1.0/wyd-db/pendencias-de-fechamento.md`
 §6.6.30).
 
 1. `template_name` inexistente em `mob_template_stat`, `mob_template_equip` ou `drop_rate_override` → `23503`.

@@ -419,7 +419,7 @@ tabelas de conteúdo (`enabled`, `created_at`, `updated_at`).
 | `source_size` | `SMALLINT` | não | — | `H` | Tamanho declarado na origem; 222 linhas do legado divergem (756/920 em vez de 816). |
 | `sha256` | `TEXT` | não | — | `H` | Hash do blob de origem (o blob não entra). |
 | `encoding_origin` | `TEXT` | não | `'utf8'` | `H` | Codificação do nome na origem (`utf8` ou `cp949-as-latin1`). |
-| `name_recovered` | `TEXT` | sim | — | `H` | Nome recuperado por decodificação alternativa (20 casos). |
+| `name_recovered` | `TEXT` | sim | — | `H` | Nome recuperado por decodificação alternativa (casos). |
 
 ### 6.3 `content.npc_definition` — 21 colunas
 
@@ -606,7 +606,7 @@ Nenhum `GRANT`/`REVOKE` novo: valem os default privileges de `0001` §3.
 **Sem arquivo no repositório:** `psql -v ON_ERROR_STOP=1 -f 0019_content_world.sql` — caminho planejado (ou nome do legado citado como referência); nenhum desses arquivos está versionado hoje.
 
 As consultas abaixo não foram executadas uma a uma; em 2026-11-24 rodaram a aplicação da série
-do zero e os 13 cenários de `sistema_pg` (`planejamento-0.1.0/wyd-db/pendencias-de-fechamento.md`
+do zero e os cenários de `sistema_pg` (`planejamento-0.1.0/wyd-db/pendencias-de-fechamento.md`
 §6.6.30).
 
 1. `psql -v ON_ERROR_STOP=1 -f 0019_content_world.sql` como `wyd_migrator` → 13 `CREATE TABLE`,

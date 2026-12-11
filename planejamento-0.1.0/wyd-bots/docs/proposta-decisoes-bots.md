@@ -32,7 +32,7 @@ decidida em `Q-BOT-3` = A, mas a lacuna **não fecha** até a primeira medição
 | lacunas do sistema | **1 aberta, 0 propostas, 3 fechadas** | `lacunas.md` §1 |
 | arquivos de código | **0** em 2026-11-23; **10** em 2026-11-29 (esqueleto, sem comportamento) | `wyd-bots-0.1.0.md` §4 |
 | cenários escritos | **0** | idem |
-| testes de carga medidos | **0** | idem |
+| testes de carga medidos | nenhum | idem |
 | contrato de codec em modo cliente | **decidido** | `wyd-bots-0.1.0.md` §3 (B1) |
 | teste de dois canais / E2E | o `wyd-bots` é o próprio E2E; nenhum existe | `wyd-0.1.0.md` §7.6 |
 

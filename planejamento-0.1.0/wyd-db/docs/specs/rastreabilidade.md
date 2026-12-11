@@ -31,7 +31,7 @@ no mesmo alvo. O alvo `sistema_requisitos` fechou as linhas de schema e de conco
 `005`, `006`, `009`, `014`, `017`; `RN-DB-001`, `002`, `004`, `005`; `RNF-DB-002`, `006`, `007`), o
 alvo `sistema_sessoes` fechou `RF-DB-011` e `RNF-DB-012`, e os alvos `contrato_migrations`,
 `contrato_catalogo` e `sistema_stack_caps` fecharam `RNF-DB-003` e `RNF-DB-008`–`RNF-DB-013` (§3.1).
-`CAP-37` também rodou em `crates/wyd-db/tests/sistema/runner_pg.rs`, mas não é célula de requisito
+`CAP-37` também rodou em `crates/wyd-db/tests/runner/runner_pg.rs`, mas não é célula de requisito
 desta matriz. **Nenhuma** célula segue em `P`: `RNF-DB-001` fechou em `V` com a cobertura de linha medida
 em **88,28%** (2320 de 2628) em 2026-12-07 pelo job `coverage-db` — PostgreSQL 17, todos os alvos, `bin/`
 e `tests/` fora, só `crates/wyd-db/src` na conta —, acima do piso bloqueante de 85% do `D-02 = B`. As **3** restantes são `—` por regra, porque
@@ -43,7 +43,7 @@ sobram das 40 linhas são `—` por regra, e não entram. Medido em 2026-11-24 p
 §2 mais a execução de `sistema_pg`; recontado em 2026-12-07 (37 `V`, 0 `P`, 3 `—`) depois da execução
 dos cinco alvos de sistema e de contrato contra a base migrada e da medição de cobertura do job
 `coverage-db`; é este o número que as outras páginas citam. A medição é **40** de **40** issues remotas vinculadas
-(`../planos/riscos.md` `R-5`) e **3** alvos de sistema no repositório (13 + 3 + 5 cenários). A coluna não promete
+(`../planos/riscos.md` `R-5`) e **3** alvos de sistema no repositório (13 + 3 + cenários). A coluna não promete
 cobertura; ela torna a ausência contável.
 
 ### 1.1 Onde a linha vai rodar — os alvos escritos

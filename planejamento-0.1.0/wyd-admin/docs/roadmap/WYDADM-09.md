@@ -43,15 +43,15 @@ Auditoria, log estruturado e gate de 85%.
   ação fica em `ops.audit_log`, cujo detalhe já é fechado por ação. Não houve migration nem `GRANT`
   novo: `ops.audit_log` e os privilégios existentes bastam.
 - **Auditoria ponta a ponta:** os alvos existentes já comparavam `audit_id`/`action` por ação;
-  `tests/auditoria.rs` acrescenta a prova transversal de resposta ↔ linha de `ops.audit_log` ↔ replay
+  `tests/sistema/auditoria.rs` acrescenta a prova transversal de resposta ↔ linha de `ops.audit_log` ↔ replay
   sem segunda linha, para moderação, carteira, canal, imposto e preço, e repete a barreira de
   concorrência da mesma chave. Kick/broadcast e custódia continuam provados em seus alvos.
 - **Cobertura:** o job `coverage-admin` do `ci.yml` sobe PostgreSQL 17, aplica a série, roda
   `cargo llvm-cov --features pg --all-targets --fail-under-lines 85` e publica resumo/LCOV. Medido em
   2026-12-01: **87,78% de linha** (5.507 linhas, 673 sem cobertura); `observabilidade.rs` tem 100%.
-- **Testes:** `cargo test --lib` → **108 passed**; `--test integracao_pg` → **23 passed**;
-  `--test custodia` → **11 passed**; `--test canais` → **10 passed**; `--test economia` → **16
-  passed**; `--test kick_broadcast` → **12 passed**; `--test auditoria` → **4 passed**.
+- **Testes:** `cargo test --lib` → **verde**; `--test sistema integracao_pg` → **verde**;
+  `--test sistema custodia` → **verde**; `--test sistema canais` → **verde**; `--test sistema economia` → **16
+  passed**; `--test sistema kick_broadcast` → **verde**; `--test sistema auditoria` → **verde**.
 - **Documentação:** `lib.rs`, `Cargo.toml`, `acoes.md` §4, C4 §4.4, plano de testes, guia, rotas e o
   roadmap descrevem o estado atual. A #262 recebeu o que ficou para a revisão documental da fase.
 

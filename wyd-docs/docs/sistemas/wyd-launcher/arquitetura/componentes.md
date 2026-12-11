@@ -23,7 +23,7 @@
 - **Invariantes:** chave pública + `key_id` no launcher; chave privada só no `wyd-ops`; verificação antes de aplicar.
 - **Depende de:** config.
 - **Testes:** assinatura válida/inválida; chave errada; ciclo completo no
-  `crates/wyd-launcher/tests/ciclo-assinatura.rs`, que assina a forma canônica com a `SigningKey` de
+  `crates/wyd-launcher/tests/unidade/ciclo-assinatura.rs`, que assina a forma canônica com a `SigningKey` de
   teste e verifica com o `TrustStore`.
 - **Outro lado:** o assinador de release é `crates/wyd-launcher/src/bin/wyd-manifest-sign.rs`
   (2026-12-05) — usa a mesma canonização deste crate, lê a chave privada de

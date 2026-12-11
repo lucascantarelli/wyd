@@ -18,43 +18,10 @@ name = "wyd-admin"
 path = "src/main.rs"
 
 [features]
-# Liga o alvo de integração que exige PostgreSQL 17 e a série de migrações.
+# Liga os sete cenários de `tests/sistema.rs`, que exigem PostgreSQL 17 e a série de
+# migrações. A exigência mora em cada assunto (`#![cfg(feature = "pg")]`), e não em
+# `required-features`: o alvo é um só e o Cargo o descobre em `tests/<alvo>.rs`.
 pg = []
-
-[[test]]
-name = "integracao_pg"
-path = "tests/integracao_pg.rs"
-required-features = ["pg"]
-
-[[test]]
-name = "custodia"
-path = "tests/custodia.rs"
-required-features = ["pg"]
-
-[[test]]
-name = "canais"
-path = "tests/canais.rs"
-required-features = ["pg"]
-
-[[test]]
-name = "conta"
-path = "tests/conta.rs"
-required-features = ["pg"]
-
-[[test]]
-name = "economia"
-path = "tests/economia.rs"
-required-features = ["pg"]
-
-[[test]]
-name = "kick_broadcast"
-path = "tests/kick_broadcast.rs"
-required-features = ["pg"]
-
-[[test]]
-name = "auditoria"
-path = "tests/auditoria.rs"
-required-features = ["pg"]
 
 [dependencies]
 # A sonda TCP de `/health` é do `wyd-net` (`probe`); o `wyd-admin` não mantém cópia

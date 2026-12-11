@@ -2803,7 +2803,7 @@ existência, o schema e a ordem; o nome de cada campo é proposta.
    (`0028`); conteúdo muda por deploy, não por disputa.
 5. **FK de item:** `level_item` e `world_item_seed` apontam para `content.item_catalog` (`0014`);
    `npc_shop_item` **não** tem FK, porque o insumo de loja cita item fora do catálogo e um índice
-   negativo (`H`, 22 casos) — fica `CHECK (item_index > 0)` e o seed reporta o que falta.
+   negativo (`H`, casos) — fica `CHECK (item_index > 0)` e o seed reporta o que falta.
 6. **`world_item_seed` ganha `map_id`** (0–255, mesmo domínio de `game.city.map_id`) com único
    `(map_id, pos_x, pos_y, item_index)`: sem mapa o item não tem lugar, e o único dá idempotência.
 

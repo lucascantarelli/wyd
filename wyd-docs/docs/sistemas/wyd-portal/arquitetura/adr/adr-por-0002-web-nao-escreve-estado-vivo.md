@@ -75,7 +75,7 @@ curl -s -X POST http://127.0.0.1:3101/api/conta/personagens \
 # → ERROR: permission denied for schema game
 ```
 
-O teste `crates/wyd-admin/tests/conta.rs` repete os passos 3–5 contra PostgreSQL real, incluindo replay
+O teste `crates/wyd-admin/tests/sistema/conta.rs` repete os passos 3–5 contra PostgreSQL real, incluindo replay
 de chave, teto de cinco contas e login repetido.
 
 ## Resolução da contradição (2026-12-07)
@@ -188,7 +188,7 @@ $ grep -rn 'SECURITY DEFINER' crates/wyd-db/migrations | wc -l
 
 O BFF do portal não tem escrita em `game.`; o cadastro chama `POST /accounts` do `wyd-admin`, e a
 escrita de `game.account`/`game.account_wallet` mora no `wyd-admin` (`conta.rs:182`), sob o `GRANT`
-de `0036`. O teste de integração `crates/wyd-admin/tests/conta.rs` prova o caminho autorizado contra
+de `0036`. O teste de integração `crates/wyd-admin/tests/sistema/conta.rs` prova o caminho autorizado contra
 PostgreSQL, e `crates/wyd-db/tests/sistema/sistema_sessoes.rs::fronteira_por_papel` prova que
 `wyd_portal` recebe `42501` ao tentar `INSERT INTO game.account`.
 

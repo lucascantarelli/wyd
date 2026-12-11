@@ -56,8 +56,8 @@ Os comandos existem; o `Cargo.toml` declara `sistema_pg`, `reversibilidade_pg`, 
 `contrato_api_migrate` e `contrato_api_provision` (2026-11-27). O caminho é:
 
 ```text
-cargo test -p wyd-db --lib --test contrato_api_migrate --test contrato_api_provision   # sem banco
-WYD_DB_TEST_URL=... cargo test -p wyd-db --test sistema_pg
+cargo test -p wyd-db --lib --test contrato   # sem banco
+WYD_DB_TEST_URL=... cargo test -p wyd-db --test sistema
 ```
 
 A segunda linha exige um banco descartável e falha nomeando a variável quando ela falta; não há `SKIP`

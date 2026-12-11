@@ -32,7 +32,7 @@ $ grep -rn '\.pem\|certificad\|openssl\|rcgen' docker-compose*.yml wyd-ops/scrip
 $ grep -o 'http://server-canal[^,]*' docker-compose.dev.yml
 http://server-canal-1:7101/internal/v1/control
 http://server-canal-2:7102/internal/v1/control
-$ grep -c '#\[test\]\|#\[tokio::test\]' crates/wyd-admin/tests/kick_broadcast.rs
+$ grep -c '#\[test\]\|#\[tokio::test\]' crates/wyd-admin/tests/sistema/kick_broadcast.rs
 12
 ```
 
@@ -45,7 +45,7 @@ O que a medição prova, item por item:
 | admin/server não tocam TLS no código | `grep -rln 'rustls\|Tls' crates/wyd-admin/src crates/wyd-server/src \| wc -l` | `0` |
 | **nenhum** material de certificado | `grep -rn '\.pem\|certificad\|openssl\|rcgen' docker-compose*.yml wyd-ops/scripts \| wc -l` | `0` |
 | elo real é `http://` na porta das sondas | `grep -o 'http://server-canal[^,]*' docker-compose.dev.yml` | as duas URLs acima, sem `https` |
-| cenários atuais do elo | `grep -c '#\[test\]\|#\[tokio::test\]' crates/wyd-admin/tests/kick_broadcast.rs` | `12` |
+| cenários atuais do elo | `grep -c '#\[test\]\|#\[tokio::test\]' crates/wyd-admin/tests/sistema/kick_broadcast.rs` | `12` |
 
 Estado das promessas:
 
@@ -128,7 +128,7 @@ grep -rn 'Identity\|add_root_certificate' crates/wyd-admin/src
 # 3. handshake: positivo + negativos (sem cert, CA errada, hostname errado)
 cargo test -p wyd-server --test controle_tls
 # 4. o contrato não mudou
-cargo test -p wyd-admin --test kick_broadcast
+cargo test -p wyd-admin --test sistema kick_broadcast
 # 5. gate
 make gate-fast
 ```

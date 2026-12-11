@@ -227,7 +227,7 @@ aberto, sem bloquear o seed.
 
 **O que é.** Os valores medidos de limite por conexão, teto por IP, teto por shard, timeout de handshake, timeout ocioso e rate-limit. A política estrita (`Q-NET-1` = A) já está formalizada em `ADR-NET-0001`; falta o número.
 
-**Por que está bloqueado e por quem.** A execução de prontidão encontrou `crates/wyd-net/Cargo.toml` e `TcpListener` em `transport/mod.rs`, mas 0 cenário de carga. A medição foi autorizada, mas depende do `ECAP`/servidor mínimo e do CI efêmero; dono QA + `wyd-ops`, com arquitetura revisando.
+**Por que está bloqueado e por quem.** A execução de prontidão encontrou `crates/wyd-net/Cargo.toml` e `TcpListener` em `transport/mod.rs`, mas cenário de carga. A medição foi autorizada, mas depende do `ECAP`/servidor mínimo e do CI efêmero; dono QA + `wyd-ops`, com arquitetura revisando.
 
 **Evidência/artefato que falta.** Relatório datado da escada de carga com conexões aceitas/recusadas, recusas por motivo, timeouts e ambiente; valores aplicados no transporte e teste de recusa.
 
@@ -568,7 +568,7 @@ Não existe seleção de personagem, cena nem mundo.
 
 **Medição por execução (2026-12-07).** Binário real, instância externa subida “como usuário”
 (`WYD_SERVER_ACCOUNTS` com `teste01`; `WYD_SERVER_CPSOCK_BIND=127.0.0.1:18281`) e o teste
-`crates/wyd-server/tests/login_do_binario.rs` anexado a ela (`WYD_E2E_ANEXAR=1`):
+`crates/wyd-server/tests/e2e/login_do_binario.rs` anexado a ela (`WYD_E2E_ANEXAR=1`):
 
 | Passo do fio | O que acontece | Número medido |
 |---|---|---|
@@ -578,7 +578,7 @@ Não existe seleção de personagem, cena nem mundo.
 | credencial certa | `_MSG_CNFAccountLogin` + corpo `MSG_DBCNFAccountLogin` | **2008 B** (12+1996), `ID=30002` |
 | roster | `STRUCT_SELCHAR` de 840 B zerado, `Coin=0` | conta sem personagem |
 | seleção | frame de seleção é lido e **não respondido** | **0 B** em 2 s; sessão aberta |
-| testes | 3 casos no binário próprio / anexado à instância externa | PASS em 8,36 s / 5,20 s |
+| testes | casos no binário próprio / anexado à instância externa | PASS em 8,36 s / 5,20 s |
 
 **O que é estágio 0/mock.** A conta vem de arquivo texto `login:hash-argon2id`
 (`WYD_SERVER_ACCOUNTS`; `contas.dev` é gitignored e se gera com `wyd-server --hash-senha`), não do
@@ -713,7 +713,7 @@ Medição datada do estado atual, com comando e resultado:
 | a escrita autorizada mora no `wyd-admin` | `grep -rn 'INSERT INTO game.account' crates/wyd-admin/src` | `banco/conta.rs:182` |
 | não há função `SECURITY DEFINER` no `wyd-db` | `grep -rn 'SECURITY DEFINER' crates/wyd-db/migrations \| wc -l` | **0** |
 
-Provas executáveis: `crates/wyd-admin/tests/conta.rs` (caminho autorizado cria conta e carteira com
+Provas executáveis: `crates/wyd-admin/tests/sistema/conta.rs` (caminho autorizado cria conta e carteira com
 `coin = 0` contra PostgreSQL) e `crates/wyd-db/tests/sistema/sistema_sessoes.rs::fronteira_por_papel`
 (`wyd_portal` recebe `42501` em `INSERT INTO game.account`). Detalhe na seção “Fronteira demonstrável”
 do `ADR-POR-0002`.

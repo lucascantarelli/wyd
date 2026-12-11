@@ -27,18 +27,18 @@ patches de configuração, arquivos de cliente, validação
 
 ## DoD
 
-- [x] patch aplica sem quebrar cliente — `cargo test -p wyd-launcher --test patch_1_0_0` verde em
-  2026-12-04 com 3 casos (`V`). O caso `patch_do_1_0_0_aplica_na_copia_sem_quebrar_o_cliente` copia a
+- [x] patch aplica sem quebrar cliente — `cargo test -p wyd-launcher --test integracao patch` verde em
+  2026-12-04 com casos (`V`). O caso `patch_do_1_0_0_aplica_na_copia_sem_quebrar_o_cliente` copia a
   árvore local do cliente 7662, aplica `patch-1.0.0.json` por `FonteDeDiretorio` + `aplicar` e confere
   byte a byte os três arquivos, o tamanho declarado, a ausência de `.wyd-bak` e o `verify` do
   consumidor. Onde `wyd-client/files` não existe — CI, máquina limpa — o caso imprime o motivo e passa
   sem medir; a conferência sintética do caminho de escrita continua em
-  `crates/wyd-launcher/tests/patch.rs`.
+  `crates/wyd-launcher/tests/integracao/patch.rs`.
 - [x] configuração documentada — o dono do detalhe é
   [`configuracao-do-cliente.md`](../specs/configuracao-do-cliente.md): quais arquivos o adaptador grava,
   o backup e a restauração. Esta página fixa só o que o patch declara — as três tabelas de `client/UI/`
   com tamanho e `SHA-256` de `registro-do-cliente.md` §5.1 e do `patch-1.0.0.json`.
-- [x] teste de regressão verde — os 3 casos de `patch_1_0_0`, a suíte de `patch.rs` e
+- [x] teste de regressão verde — os casos de `patch_1_0_0`, a suíte de `patch.rs` e
   `cargo test --manifest-path wyd-client/tools/Cargo.toml --locked`, todos verdes em 2026-12-04 (`V`).
 
 ## Configuração do cliente

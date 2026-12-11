@@ -60,7 +60,7 @@ A lista fechada e a distinção entre skill em disco e cloud estão em
 - `PgProvisionAdapter` em `crates/wyd-db/src/provision/adapter/pg.rs` (Catalog + Script, pool único).
 - Golden em `crates/wyd-db/tests/golden/roles.sql`, provado por `render_matches_golden` e pelos testes de invariantes em `src/provision/domain/spec.rs`.
 - CLI em `crates/wyd-db/src/bin/wyd-db.rs`, com `interpreta_render_com_check_e_arquivo`, `render_divergente_sai_3`, `arquivo_ausente_sai_2` e `drift_sai_4_e_plano_limpo_sai_0`.
-- Alvo real `provision_pg` (`crates/wyd-db/tests/sistema/provision_pg.rs`, job `pg / provision`):
+- Alvo real `provision_pg` (`crates/wyd-db/tests/provision/provision_pg.rs`, job `pg / provision`):
   - `apply_cria_os_seis_papeis_e_a_segunda_execucao_e_noop`;
   - `login_divergente_bloqueia_apply_com_codigo_4_sem_alterar_papel`.
 - Execução manual em PostgreSQL 17.12: `plan` 7 passos, `apply` 7, `check` 0, `render --check` 0/3, drift 4 (2026-12-02).

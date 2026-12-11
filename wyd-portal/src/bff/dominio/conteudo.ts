@@ -151,10 +151,15 @@ export async function atlas() {
 		map_id: number;
 		name: string;
 		region_id: number | null;
-		teleports: { to_map_id: number; to_x: number; to_y: number }[];
+		teleports: {
+			id: number;
+			to_map_id: number;
+			to_x: number;
+			to_y: number;
+		}[];
 	}>(
 		`SELECT m.map_id, m.name, m.region_id,
-            coalesce(json_agg(json_build_object('to_map_id', t.to_map_id,
+            coalesce(json_agg(json_build_object('id', t.id, 'to_map_id', t.to_map_id,
               'to_x', t.to_x, 'to_y', t.to_y)) FILTER (WHERE t.id IS NOT NULL), '[]'::json) AS teleports
        FROM content.map_definition m
        LEFT JOIN content.teleport_route t ON t.from_map_id = m.map_id

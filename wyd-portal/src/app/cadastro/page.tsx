@@ -1,6 +1,6 @@
 import Link from "next/link";
 
-import { RegisterForm } from "@/app/_components/register-form";
+import { RegisterForm } from "@/componentes/register-form";
 
 export const metadata = { title: "Criar conta" };
 

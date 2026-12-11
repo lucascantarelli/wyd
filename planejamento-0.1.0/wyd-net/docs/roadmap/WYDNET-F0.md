@@ -68,4 +68,4 @@ $ cargo clippy --all-targets -- -D warnings
     Finished `dev` profile [unoptimized + debuginfo] target(s) in 0.29s
 ```
 
-`lib.rs` recebeu `#![deny(missing_docs)]` sobre uma árvore que já tinha `Cargo.toml`, `src/lib.rs` e os módulos reservados; `cargo test --lib` → 0 passed (esqueleto, sem teste ainda).
+`lib.rs` recebeu `#![deny(missing_docs)]` sobre uma árvore que já tinha `Cargo.toml`, `src/lib.rs` e os módulos reservados; `cargo test --lib` → nenhum teste (esqueleto, sem teste ainda).

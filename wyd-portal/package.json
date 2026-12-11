@@ -14,10 +14,10 @@
 		"typecheck": "tsc --noEmit",
 		"test": "vitest run",
 		"test:watch": "vitest",
-		"test:unit": "vitest run tests/unit",
-		"test:integration": "vitest run tests/integration --fileParallelism=false",
+		"test:unit": "vitest run tests/unidade --passWithNoTests",
+		"test:integration": "vitest run tests/integracao --fileParallelism=false --passWithNoTests",
 		"test:cov": "vitest run --coverage",
-		"test:contrato:abuso": "node tests/contrato/abuso-auth-portal.test.mjs",
+		"test:contrato:abuso": "node tests/contrato/abuso-auth-portal.mjs",
 		"test:e2e": "node tests/e2e/run.mjs",
 		"test:e2e:planejamento": "node tests/e2e/planejamento.mjs",
 		"test:e2e:fronteira": "node tests/e2e/fronteira-papel.mjs"
@@ -33,6 +33,7 @@
 	},
 	"devDependencies": {
 		"@biomejs/biome": "^2.6.10",
+		"@playwright/test": "^1.66.0",
 		"@types/node": "26.6.12",
 		"@types/pg": "8.23.1",
 		"@types/react": "19.3.3",

@@ -86,7 +86,12 @@ class Erro(Exception):
 
 
 def declarados(ws: Workspace) -> set[str]:
-    """Nomes de `[[test]]` do crate; `[package] name` fica de fora."""
+    """Nomes de alvo de teste do crate, como o Cargo os enxerga.
+
+    Duas formas valem: o bloco `[[test]]` do manifesto e o arquivo `tests/<nome>.rs`,
+    que o Cargo descobre sozinho. Um crate pode usar só a segunda, com um alvo por
+    nível; `[package] name` fica de fora.
+    """
     caminho = ws.root / CARGO
     if not ws.exists(caminho) or not caminho.is_file():
         raise Erro(f"arquivo ausente: {CARGO}")
@@ -101,8 +106,10 @@ def declarados(ws: Workspace) -> set[str]:
             achado = re.search(r'"([^"]+)"', texto)
             if achado:
                 nomes.add(achado.group(1))
+    for arquivo in (caminho.parent / "tests").glob("*.rs"):
+        nomes.add(arquivo.stem)
     if not nomes:
-        raise Erro(f"{CARGO}: nenhum `[[test]]` declarado")
+        raise Erro(f"{CARGO}: nenhum alvo de teste declarado")
     return nomes
 
 
@@ -313,7 +320,7 @@ def run(ws: Workspace) -> CheckResult:
         for arquivo, linha, nome in sem_comando
     ]
     resumo = (
-        f"{len(achados) - fora} citação(ões) de alvo conferida(s) contra {len(nomes)} `[[test]]`; "
+        f"{len(achados) - fora} citação(ões) de alvo conferida(s) contra {len(nomes)} alvo(s); "
         f"{fora} fora do crate; "
         f"{citados_planejados} de alvo planejado ({len(plano)} em `docs/guia-teste/index.md` §1); "
         f"{len(descartados)} token(s) descartado(s) em prosa; "

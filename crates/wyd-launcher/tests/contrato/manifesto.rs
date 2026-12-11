@@ -10,7 +10,7 @@ use std::path::{Path, PathBuf};
 use wyd_launcher::manifest::Manifest;
 use wyd_launcher::{verify, Divergence};
 
-const MANIFESTO: &str = include_str!("fixtures/manifesto-valido.json");
+const MANIFESTO: &str = include_str!("../fixtures/manifesto-valido.json");
 
 fn fixture(nome: &str) -> PathBuf {
     Path::new(env!("CARGO_MANIFEST_DIR"))

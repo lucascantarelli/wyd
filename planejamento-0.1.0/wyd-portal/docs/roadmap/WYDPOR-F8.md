@@ -28,7 +28,7 @@ cumprir `RF-POR-023`, `RF-POR-026` a `RF-POR-028`, `RF-POR-031`, `RNF-POR-009`, 
 
 ## DoD
 
-- [x] item sai do inventário antes de o anúncio ficar `ativo`. — `V`, 2026-12-11: `wyd-portal/tests/e2e/planejamento.mjs` F8 exige a chamada de custódia ao `wyd-admin` com a mesma chave idempotente do anúncio; `crates/wyd-admin/tests/custodia.rs` prova a retirada do item no lado que escreve.
+- [x] item sai do inventário antes de o anúncio ficar `ativo`. — `V`, 2026-12-11: `wyd-portal/tests/e2e/planejamento.mjs` F8 exige a chamada de custódia ao `wyd-admin` com a mesma chave idempotente do anúncio; `crates/wyd-admin/tests/sistema/custodia.rs` prova a retirada do item no lado que escreve.
 - [x] compra entrega o item e liquida com `taxa + líquido = bruto`. — `V`, 2026-12-11: o bloco exige a chamada `/deliver` e `fee + net === gross`.
 - [x] repetir a requisição não duplica anúncio nem cobrança. — `V`, 2026-12-11: o mesmo `Idempotency-Key` devolve `200` com o mesmo id de anúncio, e a compra repetida devolve `reused: true`.
 - [x] comprar da própria conta é recusado. — `V`, 2026-12-11: a compra pelo vendedor recebe `409`.

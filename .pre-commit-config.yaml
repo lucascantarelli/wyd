@@ -1,17 +1,19 @@
 # Hooks locais baratos: pegam antes do commit o que o CI só pegaria depois.
 #
-# Clippy e testes NÃO entram aqui — são `make lint`/`make test` e o `ci.yml`.
-# Um hook caro vira `git commit --no-verify` e aí não protege nada.
-#
 # Instalação, uma vez por clone: `pre-commit install` (instala `pre-commit` e
-# `pre-push`). Só arquivos rastreados pelo git entram: `deprecated/` e
-# `wyd-client/files/` são ignorados.
+# `pre-push`).
 #
-# Dono do gate: `wyd-ops/src/wyd_ops/cli.py`; dono do formato: o rustfmt de cada
-# crate (Rust) e o `ruff format` de `wyd-ops` (Python).
-# 3.2.0 é a primeira versão que aceita `stages: [pre-push]` com o nome do hook
-# git (antes era `push`) e é o piso do próprio pre-commit-hooks 5+; abaixo disso
-# a validação do arquivo inteiro falha.
+# Fromatação do projeto rust e nextjs
+# Linting do projeto rust e nextjs
+# Build do projeto rust e nextjs
+#
+# Os hooks locais chamam `make` e medem o projeto inteiro, não uma lista de
+# arquivos. Sem `pass_filenames: false`, o pre-commit acrescenta os arquivos do
+# commit ao comando (`make next-build a.rs b.md ...`) e, como não são seriais,
+# corre o mesmo alvo em várias partições ao mesmo tempo. O Next 16 reserva
+# `.next/lock` no build: as partições concorrentes falham com "Another next
+# build process is already running". `require_serial` fica nos alvos que
+# disputam recurso partilhado (`target/` do cargo e `.next/` do Next).
 minimum_pre_commit_version: "3.2.0"
 default_install_hook_types: [pre-commit, pre-push]
 
@@ -35,49 +37,60 @@ repos:
         exclude: ^\.vscode/
       - id: check-merge-conflict
 
-  # Ruff é o verificador estático do Python — a única linguagem do repositório que
-  # não tinha um. As regras e a largura de 110 estão em `wyd-ops/pyproject.toml`.
-  # Duas entradas, não uma com `--check`: são dois comandos do CI e o mesmo par
-  # de nomes no hook, para a mensagem de falha apontar o mesmo
-  # `ruff check`/`ruff format --check` que o job roda.
-  - repo: https://github.com/astral-sh/ruff-pre-commit
-    rev: v0.17.6
-    hooks:
-      - id: ruff-check
-        files: ^wyd-ops/.*\.py$
-      - id: ruff-format
-        files: ^wyd-ops/.*\.py$
-
+  # Formatação do projeto rust e nextjs
   - repo: local
     hooks:
-      # `cargo fmt` só nos crates alterados, não `--all`: o workspace é único na raiz
-      # (ADR-OPS-0001) e formatar os 11 membros a cada commit custaria caro. O script
-      # recebe os arquivos alterados e formata só os crates donos deles.
-      - id: cargo-fmt
-        name: cargo fmt (crates alterados)
-        entry: bash wyd-ops/scripts/pre-commit/cargo-fmt-crates.sh
-        language: system
-        files: ^crates/[^/]+/.*\.rs$
-
-      # `bash -n` só vê sintaxe; estes scripts criam papéis, aplicam a série e
-      # orquestram o E2E. O dono da imagem e da invocação é `shellcheck.sh`, o
-      # mesmo que o job `scripts` roda — sem versão divergente entre host e CI.
-      - id: shellcheck-ci
-        name: shellcheck (scripts de CI)
-        entry: bash wyd-ops/scripts/ci/shellcheck.sh
-        language: system
-        files: ^wyd-ops/scripts/ci/.*\.sh$
-        pass_filenames: false
-
-      # O gate rápido nativo (~13 s) no push, não a cada commit. O pre-commit
-      # guarda (stash) o que não está commitado antes de rodar: o gate vê a
-      # árvore do commit, não o rascunho — push de trabalho pela metade falha.
-      - id: gate-fast
-        name: make gate-fast
-        entry: make gate-fast
+      - id: rust-fmt
+        name: Formatação dos crates do projeto.
+        entry: make rust-fmt
         language: system
         pass_filenames: false
-        # Sem arquivo alterado (push de tag, commit vazio) o hook rodaria vazio;
-        # o gate não depende de arquivo nenhum.
-        always_run: true
-        stages: [pre-push]
+  - repo: local
+    hooks:
+      - id: next-fmt
+        name: Formatação do app nextjs do projeto.
+        entry: make next-fmt
+        language: system
+        pass_filenames: false
+
+  # Linting do projeto rust e nextjs
+  - repo: local
+    hooks:
+      - id: rust-lint
+        name: Linting dos crates do projeto.
+        entry: make rust-lint
+        language: system
+        pass_filenames: false
+  - repo: local
+    hooks:
+      - id: next-lint
+        name: Linting do app nextjs do projeto.
+        entry: make next-lint
+        language: system
+        pass_filenames: false
+  - repo: local
+    hooks:
+      - id: next-typecheck
+        name: Type checking do app nextjs do projeto.
+        entry: make next-typecheck
+        language: system
+        pass_filenames: false
+  # Build do projeto rust e nextjs
+  - repo: local
+    hooks:
+      - id: rust-build
+        name: Build dos crates do projeto.
+        entry: make rust-build
+        language: system
+        pass_filenames: false
+        # cargo espera o lock de `target/`; em paralelo o hook só empilha espera.
+        require_serial: true
+  - repo: local
+    hooks:
+      - id: next-build
+        name: Build do app nextjs do projeto.
+        entry: make next-build
+        language: system
+        pass_filenames: false
+        # Next 16 reserva `.next/lock`: dois builds no mesmo diretório falham.
+        require_serial: true

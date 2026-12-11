@@ -29,8 +29,8 @@ em `wyd-ops/tests/gate/checks/test_contagens.py` e `test_censos.py`. Os `verific
 
 ## DoD
 
-- [x] soma/citação divergente reprova — provado por 4 casos em `test_contagens.py`
-  (citação de censo com unidade antiga, contagem de `RF` divergente, entre outros) e 12 casos em
+- [x] soma/citação divergente reprova — provado por casos em `test_contagens.py`
+  (citação de censo com unidade antiga, contagem de `RF` divergente, entre outros) e casos em
   `test_censos.py` (ato sem aceite, citação velha abaixo da metade do total, entre outros).
 - [x] gate verde — `gate check contagens` e `gate check censos` PASS na árvore aceita.
 
@@ -60,7 +60,7 @@ A lista fechada e a distinção entre skill em disco e cloud estão em
 35 arquivos, 109 `Tab.`, 109 DDL, 35 plano e 280 páginas montadas; o censo medido é 521 páginas de
 documentação = 275 publicadas + 246 de planejamento, com **115** `aceito` · **405** `proposto` · 0 sem
 linha · 1 fora do censo. `pytest wyd-ops/tests/gate/checks/test_contagens.py
-wyd-ops/tests/gate/checks/test_censos.py` → 16 casos verdes (4 + 12, contados por
+wyd-ops/tests/gate/checks/test_censos.py` → casos verdes (4 + 12, contados por
 `grep -c '^def test_'`). O censo de 115/405 é o medido depois do aceite desta fatia e de F1; o dono do
 total é `wyd-docs-0.1.0.md` §9.1.
 

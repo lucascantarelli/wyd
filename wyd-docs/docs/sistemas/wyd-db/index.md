@@ -209,14 +209,14 @@ acrescentou seis requisitos de gate (`RNF-DB-008`–`013`), repontou as **11** c
 rastreabilidade a **40** linhas (`pendencias` §6.6.28).
 O censo de **2026-11-24** (`docs/specs/rastreabilidade.md` §3.4) mediu **25** linhas sem página e **16** sem
 cenário — **13** de requisito e **3** `RNF` —, o que abriu `Q-BLK-23` (`pendencias-de-fechamento.md` §6.6.24).
-Com `Q-BLK-23` = **A**, o dono mandou escrever os **16** cenários antes da leva de `migrations/`: são as
+Com `Q-BLK-23` = **A**, o dono mandou escrever os **cenários antes da leva de `migrations/`: são as
 **16** `CAP-24` a `CAP-39` de `specs/regras/capacidades.md`, em `specs/alvos/sistema-pg.md` (§6.6.29), e o
 censo vigente é **9** linhas sem página e **0** sem cenário. `Q-BLK-24` foi aprovada em **A** na mesma data e deu requisito próprio às três capacidades que
 apontavam `RNF` alheio: `RNF-DB-006`, `RNF-DB-007` e `RF-DB-017` (§6.6.26 daquele arquivo). A folha de
 revisão de `Q-BLK-21` está na raiz do sistema (`revisao-de-q-blk-21.md`, arquivo não publicado): o dono
 aprovou **A**, as correções de redação foram aplicadas e as **12** páginas de `tests/` estão `aceito
 (2026-11-24)`. O aceite não cobre capacidade por si — mas em 2026-11-24 a leva de `migrations/` aplicou os
-**28** `.sql` do zero, 13 cenários de `sistema_pg` e 7 casos de `runner_pg` rodaram verdes; a cobertura
+**28** `.sql` do zero, cenários de `sistema_pg` e casos de `runner_pg` rodaram verdes; a cobertura
 daquele dia está registrada em `pendencias-de-fechamento.md` §6.6.30 e a de hoje, em
 `specs/regras/capacidades.md` §7 — e o código dos 6 alvos já tem permissão: `Q-BLK-18` = A.
 

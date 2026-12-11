@@ -12,16 +12,29 @@
 
 | Nível | Alvo | O que prova | Dado |
 |---|---|---|---|
-| Unitário | `manifest`, `signature`, `integrity` | validação, Ed25519, hash | funções puras |
-| Contrato | `tests/contrato/` | manifesto, canais | JSON versionado |
-| Integração | `tests/integracao/` | patch end-to-end local | arquivos locais |
+| Unitário | `tests/unidade.rs` | canonização RFC 8785, ciclo de assinatura em memória e decodificação `.wyt` | funções puras |
+| Contrato | `tests/contrato.rs` | manifesto, assinatura, `serverlist.bin` dourado e schema publicado | JSON, `.sig`, `.bin` e schema versionados |
+| Integração | `tests/integracao.rs` | patch em disco, download por HTTP local, assinador como processo e roundtrip do `serverlist` | arquivos temporários, socket local, processo |
 | Sistema | (n/a) | — | — |
 | E2E | (n/a) | app nativo | — |
-| Propriedade | `tests/propriedade/` | fuzz de manifesto | corpus gerado |
+| Propriedade | (planejado) | fuzz de manifesto | corpus gerado |
 
-**Medido em 2026-12-05:** os alvos executáveis são os módulos de teste de `src/` e **12 arquivos** em `crates/wyd-launcher/tests/` — `manifesto.rs`, `assinatura.rs`, `ciclo-assinatura.rs`, `patch.rs`, `patch_1_0_0.rs`, `atualizacao.rs`, `schema.rs`, `rfc8785.rs`, `serverlist_golden.rs`, `serverlist_integracao.rs`, `assinador.rs` e `wyt.rs` —, com **125** testes `#[test]` e **0** `#[ignore]`; o `Cargo.toml` não usa `[[test]]` (descoberta automática). As pastas `tests/contrato/`, `tests/integracao/` e `tests/propriedade/` da tabela seguem como organização planejada: cada comportamento das linhas acima tem prova em alvo existente (manifesto em `manifesto.rs`/`schema.rs`/`rfc8785.rs`, assinatura em `assinatura.rs`/`ciclo-assinatura.rs`, patch em `patch.rs`/`patch_1_0_0.rs`, integridade e canais em `serverlist_integracao.rs`), sem alvo com `SKIP`.
+**Medido em 2026-12-11 (`cargo nextest run -p wyd-launcher`):** **3 alvos**, descobertos pelo Cargo
+em `tests/<alvo>.rs` e sem `[[test]]` no manifesto; o assunto de cada um entra por `#[path] mod`.
 
-`tests/fixtures/serverlist/golden-7662.bin` (7040 B) é a **fixture dourada** do `serverlist.bin`: gerada por `deprecated/tools/client/serverlist.mjs` a partir de `tests/fixtures/serverlist/servers.txt`, com endereços de teste próprios e nenhum conteúdo do cliente, e verificada por `tests/serverlist_golden.rs` no CI. Ela dá um oráculo independente do encoder Rust sem versionar a árvore ignorada `wyd-client/files/`, que a `LCLI-05` mantém fora da distribuição. Para regerar: `node deprecated/tools/client/serverlist.mjs --in crates/wyd-launcher/tests/fixtures/serverlist/servers.txt --out crates/wyd-launcher/tests/fixtures/serverlist/golden-7662.bin`.
+| Alvo | Assuntos | Testes |
+|---|---|---:|
+| `unidade` | `rfc8785`, `ciclo-assinatura`, `wyt` | 10 |
+| `contrato` | `schema`, `serverlist_golden`, `assinatura`, `manifesto` | 23 |
+| `integracao` | `atualizacao`, `assinador`, `patch`, `serverlist_integracao` | 23 |
+
+Os testes dos alvos mais os 67 de `src/` dão **testes e **0** `#[ignore]`. Antes eram 12
+arquivos soltos, 14 binários e testes: o `patch_1_0_0.rs` saiu em 2026-12-11, com a decisão do
+§5.4 de `ajustes-devops.md`, e levou os seus testes. Nenhum comportamento planejado ficou sem
+alvo; a pasta `tests/propriedade/` continua só planejada, e o domínio `antiskip` do gate reprova
+`#[ignore]`.
+
+`tests/fixtures/serverlist/golden-7662.bin` (7040 B) é a **fixture dourada** do `serverlist.bin`: gerada por `deprecated/tools/client/serverlist.mjs` a partir de `tests/fixtures/serverlist/servers.txt`, com endereços de teste próprios e nenhum conteúdo do cliente, e verificada por `tests/contrato/serverlist_golden.rs` no CI. Ela dá um oráculo independente do encoder Rust sem versionar a árvore ignorada `wyd-client/files/`, que a `LCLI-05` mantém fora da distribuição. Para regerar: `node deprecated/tools/client/serverlist.mjs --in crates/wyd-launcher/tests/fixtures/serverlist/servers.txt --out crates/wyd-launcher/tests/fixtures/serverlist/golden-7662.bin`.
 
 A paridade com os arquivos reais do cliente 7662 — inclusive os `.wyt` de `wyd-client/files/client/`, arte do cliente em megabytes — é a ferramenta `cargo run --example paridade_cliente`, não um teste `#[ignore]`: ela falha nomeando o caminho quando o cliente está ausente. Copiar arquivos do cliente para `tests/` não é opção: a `LCLI-05` congela a distribuição e só dados e peças próprias entram no repositório. O domínio `antiskip` do gate reprova `#[ignore]` em qualquer crate.
 

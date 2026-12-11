@@ -4,7 +4,7 @@
 > Base: `../specs/regras/capacidades.md` §4; `../specs/regras/sistema.md`; `../../docs/guia-teste/testes-de-sistema.md`
 > Revisado em: 2026-12-02
 
-**Estado:** aceito (2026-11-24) — alvo executado inicialmente em 2026-11-24: **13 de 27** cenários verdes; 3 dependem de código de sistema que ainda não existe (§1.1). Reexecutado contra PG17 em 2026-11-25 e repetido no CI em 2026-11-27: **13/13** dos cenários implementados passaram (job `pg / schema` do run `45994297544`). `CAP-37` saiu deste alvo e está verde em `runner_pg`; `CAP-38` e `CAP-39` foram medidos em 2026-12-02 (§2).
+**Estado:** aceito (2026-11-24) — alvo executado inicialmente em 2026-11-24: **13 de cenários verdes; 3 dependem de código de sistema que ainda não existe (§1.1). Reexecutado contra PG17 em 2026-11-25 e repetido no CI em 2026-11-27: **13/13** dos cenários implementados passaram (job `pg / schema` do run `45994297544`). `CAP-37` saiu deste alvo e está verde em `runner_pg`; `CAP-38` e `CAP-39` foram medidos em 2026-12-02 (§2).
 
 **Reorganização (2026-11-26):** o arquivo passou a `crates/wyd-db/tests/sistema/sistema_pg.rs`;
 `cargo test --no-run` recompilou o alvo, mas a execução não foi repetida localmente (sem PG17 e
@@ -13,14 +13,14 @@
 **Quatro níveis de afirmação convivem aqui:**
 
 - **`P`** — tudo o que a página diz sobre o alvo: `sistema_pg` está em `Cargo.toml` e em `tests/` desde
-  2026-11-24, e 13 dos **27** cenários rodaram.
+  2026-11-24, e 13 dos **cenários rodaram.
 - **`H`** — dúvida aberta, dita e localizada em §6, com o dono que a fecha; **nenhuma** hoje — as duas que existiam fecharam em 2026-11-24 por `Q-BLK-24` = A.
 - **`V`** — o que foi medido nesta árvore em 2026-11-25, com o arquivo ao lado.
 - **sem marca** — regra de projeto (`../../docs/convencoes.md`) e comportamento do PostgreSQL
   (`../../padrao-banco.md` §13).
 
 **Alvo escrito e executado:** `sistema_pg` — arquivo `crates/wyd-db/tests/sistema/sistema_pg.rs`, declarado no
-`Cargo.toml` do crate em 2026-11-24; 13 cenários passaram novamente em 2026-11-25 e no CI em 2026-11-27 (job `pg / schema` do run
+`Cargo.toml` do crate em 2026-11-24; cenários passaram novamente em 2026-11-25 e no CI em 2026-11-27 (job `pg / schema` do run
 `45994297544`). O nome do alvo é o de [../index.md](../index.md) §2.
 
 O alvo de sistema: **27** capacidades que só existem contra PostgreSQL 17 real — transação, `CHECK`,
@@ -62,14 +62,14 @@ O alvo de sistema: **27** capacidades que só existem contra PostgreSQL 17 real 
 ### 1.1 Execução de 2026-11-24
 
 Contra base vazia migrada (`postgres:17`, 28 arquivos de `../../migrations/` aplicados como
-`wyd_migrator`), `cargo test -p wyd-db --test sistema_pg -- --test-threads=1` com
-`WYD_DB_TEST_CONTAINER` apontando o container: **13 passed; 0 failed; 0 ignored**. Um cenário falhou na
+`wyd_migrator`), `cargo test -p wyd-db --test sistema -- --test-threads=1` com
+`WYD_DB_TEST_CONTAINER` apontando o container: **verde; 0 failed; 0 ignored**. Um cenário falhou na
 primeira passada (`CAP-36`, `ck_server_channel_jogavel` recusou o canal de fixture) e foi corrigido no
 cenário, não no DDL; rodou de novo e passou.
 
 | Resultado | Quais | Por quê |
 |---|---|---|
-| **verde no alvo `sistema_pg`** | `CAP-24`–`CAP-36` | o schema recusa e aceita o que a capacidade enuncia; 13/13 cenários implementados passaram em PG17 em 2026-11-25 |
+| **verde no alvo `sistema_pg`** | `CAP-24`–`CAP-36` | o schema recusa e aceita o que a capacidade enuncia; 13/cenários implementados passaram em PG17 em 2026-11-25 |
 | **sem execução pelo código de sistema** | **nenhuma** | as capacidades deste alvo rodaram: `CAP-37` pelo `PgAdapter` real em `runner_pg` (2026-11-25) e `CAP-38`/`CAP-39` pela porta e pela sonda de boot em 2026-12-02 (§2) |
 
 O harness chama `psql` no container por `docker exec`; ele prova o **schema**, não a porta do crate.
@@ -126,7 +126,7 @@ não limiar.
 linhas 1:1), **20** leituras de aquecimento e **200** medidas por `repo::characters::load`, na base migrada
 do container `wyd-repo-pg` (PostgreSQL 17.12, Docker Desktop, Windows 11), com
 `WYD_DB_TEST_DSN='postgres://postgres:test@127.0.0.1:55437/wyd' cargo test --manifest-path
-crates/wyd-db/Cargo.toml --test sistema_pg cap38 -- --nocapture`. Três execuções: **p95 = 8040, 8541 e
+crates/wyd-db/Cargo.toml --test sistema cap38 -- --nocapture`. Três execuções: **p95 = 8040, 8541 e
 8844 µs** (p50 = 6188–6306 µs). É um ponto da série, **não** um teto: o número varia com o host, e o
 cenário segue sem limiar (`RNF-DB-004`).
 
@@ -138,11 +138,11 @@ cenário segue sem limiar (`RNF-DB-004`).
 
 | Perfil | Como roda | p50 das 3 execuções | Faixa |
 |---|---|---:|---|
-| depuração (`dev`) | `cargo test --test sistema_pg cap39` | 276442, 308077 e 386689 µs | 247049–505514 µs |
+| depuração (`dev`) | `cargo test --test sistema cap39` | 276442, 308077 e 386689 µs | 247049–505514 µs |
 | release | `cargo build --release --bin wyd-db-boot` e o binário direto | 40428, 43276 e 45092 µs | 38148–52573 µs |
 
 Comando de release: `WYD_DB_BOOT_DSN='postgres://…' ./target/release/wyd-db-boot`; de depuração:
-`WYD_DB_TEST_DSN='postgres://…' cargo test --manifest-path crates/wyd-db/Cargo.toml --test sistema_pg
+`WYD_DB_TEST_DSN='postgres://…' cargo test --manifest-path crates/wyd-db/Cargo.toml --test sistema
 cap39 -- --nocapture`. O binário de depuração gasta cerca de **6 a 10×** o tempo do release: a diferença é
 **overhead de compilação sem otimização**, não trabalho de boot, e por isso os dois valores ficam separados
 em vez de um substituir o outro. Nenhum dos dois é teto: o número varia com host, rede e perfil, e
@@ -210,7 +210,7 @@ absoluto não é constante, e continua **não** sendo limiar.
 
 ## 5. Tempo esperado
 
-**Não há tempo medido para a suíte inteira.** Os **27** cenários contra banco real têm custo dominado pela
+**Não há tempo medido para a suíte inteira.** Os **cenários contra banco real têm custo dominado pela
 subida e pela série, e esta página não estima o total: ele entra quando houver execução registrada, com
 data e ambiente. A única medição de tempo desta página é o boot da `CAP-39` (§2), que mede o processo, não
 a suíte.

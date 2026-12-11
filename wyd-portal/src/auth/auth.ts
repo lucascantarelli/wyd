@@ -1,7 +1,7 @@
 import { createHash, randomBytes } from "node:crypto";
 
 import type { PoolClient } from "pg";
-import { db, withTransaction } from "@/banco/db";
+import { db, firstRow, withTransaction } from "@/banco/db";
 import { termsVersion } from "@/bff/env";
 import { burnPasswordCheck, hashPassword, verifyPassword } from "./password";
 
@@ -77,7 +77,7 @@ export async function registerPerson(input: {
        RETURNING id`,
 			[email, passwordHash],
 		);
-		const personId = inserted.rows[0].id;
+		const personId = firstRow(inserted.rows).id;
 
 		await client.query(
 			"INSERT INTO portal.person_profile (person_id, display_name) VALUES ($1, $2)",
@@ -117,7 +117,7 @@ export async function verifyEmail(token: string): Promise<boolean> {
 			`UPDATE portal.person
           SET status = 'active', email_verified_at = now()
         WHERE id = $1 AND status = 'pending'`,
-			[consumed.rows[0].person_id],
+			[firstRow(consumed.rows).person_id],
 		);
 		return updated.rowCount === 1;
 	});
@@ -267,7 +267,7 @@ export async function resetPassword(
 		);
 		if (consumed.rowCount !== 1) return false;
 
-		const personId = consumed.rows[0].person_id;
+		const personId = firstRow(consumed.rows).person_id;
 		await client.query(
 			`UPDATE portal.person
           SET password_hash = $2,

@@ -39,6 +39,19 @@ class LayoutTests(unittest.TestCase):
     def test_config_do_portal_no_topo(self):
         self.assertIsNone(layout.validar_caminho(PurePosixPath("wyd-portal/tsconfig.json")))
         self.assertIsNone(layout.validar_caminho(PurePosixPath("wyd-portal/.env.example")))
+        self.assertIsNone(layout.validar_caminho(PurePosixPath("wyd-portal/biome.json")))
+        self.assertIsNone(layout.validar_caminho(PurePosixPath("wyd-portal/vitest.config.ts")))
+        self.assertIsNone(layout.validar_caminho(PurePosixPath("wyd-portal/playwright.config.ts")))
+        self.assertIsNone(layout.validar_caminho(PurePosixPath("wyd-portal/AGENTS.md")))
+
+    def test_componentes_e_unidade_do_portal(self):
+        # Componente compartilhado tem módulo próprio; pasta de teste tem nível.
+        self.assertIsNone(layout.validar_caminho(PurePosixPath("wyd-portal/src/componentes/form.tsx")))
+        self.assertIsNone(layout.validar_caminho(PurePosixPath("wyd-portal/tests/unidade/repo.test.ts")))
+        self.assertIsNone(layout.validar_caminho(PurePosixPath("wyd-portal/tests/unidade/.gitkeep")))
+        # Módulo inventado e nível de teste inventado continuam reprovando.
+        self.assertIsNotNone(layout.validar_caminho(PurePosixPath("wyd-portal/src/qualquer/x.ts")))
+        self.assertIsNotNone(layout.validar_caminho(PurePosixPath("wyd-portal/tests/unit/x.test.ts")))
         self.assertTrue(layout._ignorar(PurePosixPath("wyd-portal/next-env.d.ts")))
         self.assertTrue(layout._ignorar(PurePosixPath("wyd-portal/tsconfig.tsbuildinfo")))
 

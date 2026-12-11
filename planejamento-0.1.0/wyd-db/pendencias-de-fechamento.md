@@ -30,7 +30,7 @@ lacuna, não renumera ID e não altera as contagens de `lacunas.md`.
 | páginas de migration bloqueadas por dado | **6**: `0016`–`0018`, `0020`, `0023`, `0027` | `migrations-checklist.md` §3 |
 | issues do roadmap | **40** com DoD, **40** criadas no GitHub (#82–#121); board `WYD 1.0.0` com 121 itens | `docs/planos/riscos.md` `R-5`; `wyd-ops/docs/github-mapping.md` §7 |
 | páginas de `tests/` | **13 de 13** escritas e **13** `aceito` (12 em 2026-11-24 e a do `runner_pg` em 2026-11-25); matriz `CAP-nn` com **39** capacidades e **20** cobertas por teste executado (2026-11-27; eram **14** em 2026-11-25) | §6.6.21, §6.6.23 e §6.6.30; `plano-de-testes.md` §5; `specs/regras/capacidades.md` §7 |
-| arquivos `.sql` da série | **28**, aplicados do zero como `wyd_migrator` em `postgres:17`; 13 cenários `sistema_pg` verdes | §6.6.30; `ls migrations/0*.sql` |
+| arquivos `.sql` da série | **28**, aplicados do zero como `wyd_migrator` em `postgres:17`; cenários `sistema_pg` verdes | §6.6.30; `ls migrations/0*.sql` |
 
 **O que não mudou:** as 39 lacunas continuam 0/0/36/3; `M33` continua fechada como decisão e
 `M32` continua fechada; `A11`, `A20` e `M21` continuam `externa`. Este registro não reabre nenhuma
@@ -655,7 +655,7 @@ Pré-requisito e custo de cada item ficam no quadro acima, não se repetem nas s
 | **11** | `Q-BLK-20` — o dicionário `banco-catalogo.md` na `0.1.0` ou pós | **0** | **fechada em 2026-11-24 (A)**, pelo dono: o dicionário fica pós-`0.1.0`, `CAP-08` é declarada não executável e o gate `catálogo` vira conferência manual (§6.6.31); custo realizado: 1 declaração, sem PR de ferramentas | `Q-BLK-17` (resolvida) | feito |
 | **12** | `Q-BLK-21` — quem revisa as 12 páginas para o item 9 de §10 | **0** | **aprovada** em A em 2026-11-24: o dono revisou e assinou; as 12 estão `aceito` (§6.6.23) | `Q-BLK-17` (resolvida) | feito |
 | **13** | `Q-BLK-22` — as 12 páginas contam no critério de 144 | **0** | **fechada em 2026-11-24 (A)**, pelo dono: as 12 de `tests/` não contam e o critério segue **144** (§6.6.31) | nenhum | feito (decide o critério) |
-| — | `Q-BLK-23` **aprovada** | **0** | **respondida** em A pelo dono em 2026-11-24: os **16** cenários (`CAP-24`–`CAP-39`) escritos antes da leva de `migrations/` (§6.6.29); custo realizado: **16** cenários, 1 sessão | `Q-BLK-17` (resolvida) | feito |
+| — | `Q-BLK-23` **aprovada** | **0** | **respondida** em A pelo dono em 2026-11-24: os **cenários (`CAP-24`–`CAP-39`) escritos antes da leva de `migrations/` (§6.6.29); custo realizado: **cenários, 1 sessão | `Q-BLK-17` (resolvida) | feito |
 
 Soma: **17 das 19 originais** saem por decisão. Das duas restantes, uma era `fluxo-de-dados.md` — escrita
 em 2026-11-24 — e a outra é `metricas.md`, que está em §6.6.12 e **não** é pergunta. As duas que restavam (`Q-BLK-20` e `22`) foram decididas em **A** em 2026-11-24 (§6.6.31); **0** restam.
@@ -1869,9 +1869,9 @@ uma esperava o seu gatilho — as issues, o aceite da 1ª leva, que veio em 2026
 | 2 | `tests/fixtures-e-factories.md` | inventário de `tests/common/` (**4** arquivos) e **6** factories, uma por agregado | limpeza por chave; **0** auxiliares implementados |
 | 3 | `tests/dados-de-teste.md` | **5** contas de teste por papel e a pessoa com **5** contas de `CAP-14` | `seeds/dev.sql` **não** é dado de teste |
 | 4 | `tests/resources/README.md` | formato de `accounts.json` e **8** fixtures de série (`valida/` + **7** defeitos) | cada fixture viola **1** invariante |
-| 5 | `specs/alvos/contrato-migrations.md` | `CAP-01`–`CAP-07`, **7** cenários, cada um contra a série real e contra a fixture que falha | **0** tempo medido |
+| 5 | `specs/alvos/contrato-migrations.md` | `CAP-01`–`CAP-07`, **cenários, cada um contra a série real e contra a fixture que falha | **0** tempo medido |
 | 6 | `specs/alvos/contrato-catalogo.md` | `CAP-08`, paridade catálogo × série: **109** tabelas e **2** views | bloqueado: `banco-catalogo.md` não existe |
-| 7 | `specs/alvos/sistema-pg.md` | `CAP-09`–`CAP-19`, **11** cenários contra PG17 real | PostgreSQL **17**; DSN `WYD_DB_URL_TEST` |
+| 7 | `specs/alvos/sistema-pg.md` | `CAP-09`–`CAP-19`, **cenários contra PG17 real | PostgreSQL **17**; DSN `WYD_DB_URL_TEST` |
 | 8 | `specs/alvos/sistema-sessoes.md` | `CAP-20`–`CAP-21`: `permission denied` observado, leitura só por view, auditoria append-only | papéis do provisionamento + `0032_admin_grants.md` |
 | 9 | `specs/alvos/sistema-stack-caps.md` | `CAP-22`–`CAP-23` e a conferência que impede `CAP` órfã | **23** capacidades somadas nas seções da matriz |
 | 10 | `specs/regras/contrato.md` | **8** regras da camada sem banco | parser único (`serie.rs`) |
@@ -2137,7 +2137,7 @@ ranking de `../wyd-ops/docs/prioridade-do-projeto.md`, que é o dono da recomend
 
 ### 6.6.24 Lote K — o censo 15/31 e a pergunta que ele abre (2026-11-24)
 
-> **Superado em 2026-11-24:** `Q-BLK-23` = A foi decidida e executada — os **16** cenários estão escritos
+> **Superado em 2026-11-24:** `Q-BLK-23` = A foi decidida e executada — os **cenários estão escritos
 > (`CAP-24`–`CAP-39`, §6.6.29), e a lista de linhas sem cenário desta seção fica como registro da medição
 > daquele dia.
 
@@ -2164,7 +2164,7 @@ do que foi escrito; esta linha é a fotografia de 2026-11-24.
   nomeie: **13** requisitos — `RF-DB-001`, `002`, `004`, `007`, `008`, `010`, `012`, `013`,
   `RN-DB-006`, `007` e `UC-DB-001`–`003` — e **3** `RNF` (`RNF-DB-002`, `004`, `005`, que medem espera de
   DDL, p95 e tempo de boot). A matriz tem **23** capacidades e **0** cobertas.
-- **A)** escrever os **16** cenários nos alvos escritos, com **uma `CAP-nn` por linha** (numeração a
+- **A)** escrever os **cenários nos alvos escritos, com **uma `CAP-nn` por linha** (numeração a
   alocar), **antes** da leva de `migrations/`. **Recomendada:** `AGENTS.md` §5, item 1 exige página aceita
   antes do código, e migration sem cenário é regra sem prova; os cenários entram em `tests/`, fora do teto
   de **144** (`Q-BLK-22` = A). Os três `RNF` medem números que ainda não têm limiar (`M20`), e o cenário
@@ -2619,8 +2619,8 @@ medição de 2026-11-24) e as páginas aceitas do sistema subiram de **15** para
 
 **Primeiro código, na mesma data (o aceite é o que o libera):** `crates/wyd-db/Cargo.toml`
 (`name = "wyd-db"`, `version = "0.0.0"`, `edition = "2021"`, `publish = false`, sem dependências),
-`crates/wyd-db/src/lib.rs` (`pub mod dsn;`) e `crates/wyd-db/src/dsn.rs` com os 6 testes de §5 da página
-(`cargo test`: **6 passed, 0 failed**). `Cargo.lock` foi gerado sem dependência nenhuma.
+`crates/wyd-db/src/lib.rs` (`pub mod dsn;`) e `crates/wyd-db/src/dsn.rs` com os testes de §5 da página
+(`cargo test`: **verde, 0 failed**). `Cargo.lock` foi gerado sem dependência nenhuma.
 
 **O que este aceite não faz:** não promete implementação além de `dsn`. Nenhum outro `.rs` nasceu, nenhum
 teste rodou contra PG, nenhum `[[test]]` foi declarado, nenhuma issue foi criada e nada foi commitado.
@@ -2657,21 +2657,21 @@ momento), não destrava `CAP-08` (o catálogo segue ausente; `CAP-08` declarada 
 executável — `tipos`, `catálogo` e `ambiente` seguem conferência manual declarada — e não muda limiar de
 `RNF-DB-001` a `007`.
 
-> **Superado em 2026-11-24, no mesmo dia:** `Q-BLK-23` = A escreveu os **16** cenários (§6.6.29) e a
+> **Superado em 2026-11-24, no mesmo dia:** `Q-BLK-23` = A escreveu os **cenários (§6.6.29) e a
 > rastreabilidade passou a **31 de 40** linhas com página.
 
-### 6.6.29 `Q-BLK-23` = A — os 16 cenários antes da leva de `migrations/` (2026-11-24)
+### 6.6.29 `Q-BLK-23` = A — os cenários antes da leva de `migrations/` (2026-11-24)
 
-**Decisão do dono:** `Q-BLK-23` = **A** — escrever os **16** cenários que faltavam, uma `CAP-nn` por linha,
+**Decisão do dono:** `Q-BLK-23` = **A** — escrever os **cenários que faltavam, uma `CAP-nn` por linha,
 **antes** da leva de `migrations/`.
 
-> **Superado em parte em 2026-11-24 (§6.6.30):** a leva de `migrations/` foi entregue e **13** dos 16 cenários
+> **Superado em parte em 2026-11-24 (§6.6.30):** a leva de `migrations/` foi entregue e **13** dos cenários
 > rodaram verdes contra a base migrada; a cobertura passou de **0** para **13 de 39** e as células pendentes de
 > **77** para **64**. O resto deste dossiê — o que foi escrito, `Q-BLK` abertas e o que a decisão não faz —
 > permanece como registro da passada que o escreveu.
 
 **O que foi escrito:** **16** capacidades novas em `specs/regras/capacidades.md` §4 — `CAP-24` a `CAP-39`, uma
-por linha que tinha critério de aceitação e nenhum cenário — e **16** cenários em `specs/alvos/sistema-pg.md`
+por linha que tinha critério de aceitação e nenhum cenário — e **cenários em `specs/alvos/sistema-pg.md`
 §1–§2, no alvo que já executa as capacidades de banco. Cada capacidade cita o requisito da própria linha, e
 nenhum limiar novo foi inventado.
 
@@ -2701,18 +2701,18 @@ série) e sem cenário **16 → 0**; células pendentes continuam **77** (37 `Te
 escrito não é teste executado; `Q-BLK` abertas **3 → 2** (`20`, `22`) e F6 = **8**.
 
 **O que a decisão não faz:** não escreve teste (a coluna `Teste` segue `P` e a matriz segue **0 de 39**
-cobertas), não cria alvo novo — os 16 cenários entram no `sistema_pg` escrito —, não fixa limiar de latência
+cobertas), não cria alvo novo — os cenários entram no `sistema_pg` escrito —, não fixa limiar de latência
 nem de boot (`CAP-38` e `CAP-39` medem e registram), não destrava `CAP-08` nem respondia `Q-BLK-20` (respondida depois em §6.6.31) e não altera o teto
 de 144 (`Q-BLK-22` = A).
 
 **O que fica dito e não provado:** `CAP-25` e `CAP-33` provam o **estado** de PIN, não o limiar de cinco
 falhas em dez minutos, que é do código (`RN-DB-007`); declarar o limiar provado no banco seria mentira.
 
-### 6.6.30 Leva de `migrations/` — 28 arquivos aplicados e 13 cenários verdes (2026-11-24)
+### 6.6.30 Leva de `migrations/` — 28 arquivos aplicados e cenários verdes (2026-11-24)
 
 **O que foi entregue:** os **28** arquivos de `migrations/` da série (as 28 páginas de DDL, `0001`–`0034`, sem
 os 6 bloqueados por seed), extraídos do bloco `up` de cada página, e o alvo `crates/wyd-db/tests/sistema/sistema_pg.rs`
-com os **13** cenários que rodam contra a base migrada.
+com os **cenários que rodam contra a base migrada.
 
 **Ambiente (pré-requisito, não parte da série):** container `postgres:17` vazio, banco `wyd`; os seis papéis de
 cluster criados à mão (`wyd_owner`, `wyd_migrator`, `wyd_game`, `wyd_portal`, `wyd_admin`, `wyd_read`, mais
@@ -2748,8 +2748,8 @@ segunda aplicação é o ledger `schema_migrations`, que o runner ainda não tem
 
 Nenhum requisito de `CAP-24`–`CAP-36` ficou sem objeto. Os que ficaram sem código são os três `RNF` abaixo.
 
-**Execução, um por um:** `cargo test -p wyd-db --test sistema_pg -- --test-threads=1` com
-`WYD_DB_TEST_CONTAINER` — **13 passed; 0 failed; 0 ignored**. Na primeira passada `CAP-36` falhou porque a
+**Execução, um por um:** `cargo test -p wyd-db --test sistema -- --test-threads=1` com
+`WYD_DB_TEST_CONTAINER` — **verde; 0 failed; 0 ignored**. Na primeira passada `CAP-36` falhou porque a
 fixture do canal violava `ck_server_channel_jogavel` (canal > 0 exige `max_players`, `maintenance` e `role`);
 o defeito era do cenário, foi corrigido nele e passou na segunda. `CAP-24` também precisou do caso certo: o DDL
 recusa `' Bob '` em `ck_account_login_forma` antes de qualquer fold, e o cenário passou a provar as duas coisas

@@ -36,10 +36,10 @@ lacunas fechadas, documentação final, suíte
   --summary-only` mede **86,41%** de linha no total em 2026-12-04 (`V`): `main.rs` 85,34%,
   `adapters.rs` 88,52% e `peer_process.rs` 90,85%. A medição anterior da mesma árvore era 72,21%; a
   diferença vem da extração de `comando_do_ecap` e `estado_da_sessao` — os dois blocos puros que
-  moravam dentro de `iniciar` — e de 11 casos novos no #361 e 4 no #341 em `wyd-client/tools/src/main.rs`
-  (`cargo test --manifest-path wyd-client/tools/Cargo.toml`: 31 de unidade e 1 de integração,
+  moravam dentro de `iniciar` — e de casos novos no #361 e 4 no #341 em `wyd-client/tools/src/main.rs`
+  (`cargo test --manifest-path wyd-client/tools/Cargo.toml`: de unidade e de integração,
   verdes). O caminho que sobe processos reais não é medido por unidade; quem o cobre é o cenário de
-  `tests/start_duplicado.rs` e a execução A1.
+  `tests/integracao.rs` e a execução A1.
 
 ## Fora de escopo
 

@@ -93,4 +93,4 @@ têm `enabled`/`updated_at` porque são aposentados ou editados sem `DELETE`.
 | nome e significado de cada coluna de `0019` | trace do servidor 7662; a ficha do legado é hipótese |
 | conteúdo de `generator_data`, `extras` e `items` | estrutura interna heterogênea, sem consumidor provado |
 | codificação `cp949-as-latin1` | conversão do legado; só a origem está registrada |
-| por que `npc_shop_item` cita item fora do catálogo | 22 casos medidos no insumo, sem explicação |
+| por que `npc_shop_item` cita item fora do catálogo | casos medidos no insumo, sem explicação |

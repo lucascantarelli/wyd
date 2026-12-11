@@ -33,7 +33,7 @@ sem escrita.
 `POST /internal/v1/control` no mesmo listener das sondas, com `Authorization: Bearer`, recusa `401`
 sem token, `403` para papel `member`, `405` para método errado, `413` acima de 8 KiB e corpo JSON
 inválido `400`; o comando entra numa fila local e só então o `200 {"delivered_to":1}` é devolvido, com
-ação e `x-trace-id` na auditoria (5 testes no módulo). O **comando ainda não é aplicado à sessão de
+ação e `x-trace-id` na auditoria (testes no módulo). O **comando ainda não é aplicado à sessão de
 jogo**: a fila é drenável, mas não há consumo pelo loop de sessão. O Compose configura
 `WYD_SERVER_CONTROL_URLS`/`WYD_SERVER_CONTROL_TOKEN`, e o alvo `kick_broadcast` do `wyd-admin` prova o
 contrato com dublê; não há teste ponta a ponta contra um canal com jogador real.

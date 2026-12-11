@@ -2,10 +2,10 @@
 //!
 //! Cobre todo payload portado + header + ofuscação + checksum + rejeições.
 
-#[path = "../common/mod.rs"]
-mod common;
+#[path = "../comum/mod.rs"]
+mod comum;
 
-use common::{open_packet, sealed_packet};
+use comum::{open_packet, sealed_packet};
 use wyd_protocol::{
     decode_in_place, split_frame, validate_size, verify_checksum, AccountLogin, AccountSecure,
     Action, ApplyBonus, AttackFull, AttackOne, AttackTwo, Buy, CharacterLogin, ChecksumPolicy,

@@ -98,7 +98,7 @@ make gate-fast                                                  # 17 domínios, 
 | build estrito das 302 páginas existentes | `No issues found` |
 | build depois do catálogo de exemplos | 303 páginas, 0 aviso |
 | `gate check links` | PASS, 304 páginas de site e 303 fontes |
-| testes do build e do domínio `links` | 42 casos verdes |
+| testes do build e do domínio `links` | casos verdes |
 | `rgba`/cartões/abas/ícones no HTML gerado | presentes em `index.html` e `contribuir/exemplos` |
 
 O número de páginas do site é o de `wyd-docs-0.1.0.md` §9.1; os valores acima são a medição da

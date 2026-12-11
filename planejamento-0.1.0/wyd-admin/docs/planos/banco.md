@@ -21,7 +21,7 @@ crate. O que mudou em relação ao planejado está marcado abaixo e resumido em 
 | rota de moderação | `http::avaliar_com_banco` é o caminho de produção; o avaliador em memória fica só para contrato | o binário serve a rota com o repositório SQL | envelope, status e códigos do C4 |
 | `GET /actions/{key}` | consulta o registro em memória | consulta a tabela, sem escrever; `failed` devolve `{"state":"failed"}` | `404` para chave nunca executada ou expurgada |
 | `/ready` | recebe um booleano `pronto` | pool + `SELECT` real na tabela de idempotência | `503 ADM_DB_UNAVAILABLE` quando não responde |
-| testes | **55 testes** unitários verdes na medição da #260 | **108** testes de lib e **76** cenários PostgreSQL em seis alvos | nenhum teste antigo removido; a cobertura de linha é 87,78% |
+| testes | testes unitários verdes na medição da #260 | testes de lib e cenários PostgreSQL em seis alvos | nenhum teste antigo removido; a cobertura de linha é 87,78% |
 
 O que **permanece em memória** é só o dublê de teste: validação pura, hash canônico e os dois
 repositórios de referência. Nenhum deles é durável, e a implementação não pode ligá-los no
@@ -204,8 +204,8 @@ Nenhum `SQLSTATE`, nome de constraint, DSN ou PII sai na resposta (`RN-ADM-005`)
 
 ## 8. Testes
 
-A suíte medida em 2026-12-01 tem **108 testes de lib** (SHA-256, `hash_canonico`, contratos em memória,
-autenticação, log e cliente de controle) e **76 cenários PostgreSQL** em seis alvos com feature `pg` e
+A suíte medida em 2026-12-01 tem **testes de lib** (SHA-256, `hash_canonico`, contratos em memória,
+autenticação, log e cliente de controle) e **cenários PostgreSQL** em seis alvos com feature `pg` e
 `required-features` (o `cargo test --locked` comum continua sem banco).
 
 **Mudou na execução:** o teste **não** usa `wyd-db` como `dev-dependency`. O runner de migrations
@@ -233,7 +233,7 @@ alvo com `--features pg`; o job `coverage-admin` mede 87,78% de linha.
 | 12 | replay HTTP | `Idempotency-Replayed: true` no cabeçalho |
 | 13 | reinício do processo | o binário é morto e sobe de novo; a mesma chave devolve o corpo gravado e não duplica auditoria |
 
-Os 23 cenários de `integracao_pg` cobrem conta/carteira, moderação, idempotência e consulta. Os outros
+Os cenários de `integracao_pg` cobrem conta/carteira, moderação, idempotência e consulta. Os outros
 alvos somam 11 de custódia, 10 de canal, 16 de economia, 12 de kick/broadcast e 4 de auditoria. O
 CI executa os seis na matriz `pg`. `blocked_at` e `audit_id` são comparados por presença/ordem, não
 por valor fixo (o banco é a fonte do instante). Concorrência usa transação aberta e barreira, nunca
@@ -254,7 +254,7 @@ por valor fixo (o banco é a fonte do instante). Concorrência usa transação a
 7. `make gate-fast` e `make gate`; `cargo test --locked`, `fmt`, `clippy -D warnings`, `doc` —
    **executado no PR da issue #260**.
 
-**DoD da issue de implementação:** os **23 cenários de `integracao_pg`** verdes contra PG 17 efêmero,
+**DoD da issue de implementação:** os **cenários de `integracao_pg`** verdes contra PG 17 efêmero,
 mais os outros cinco alvos (76 no total); `blocked_at`, `blocked_by` e `audit_log` conferidos por
 consulta; duas chamadas com a mesma chave produzem uma linha; a segunda concorrente devolve `409` em
 menos de 2 s; rollback forçado não deixa moderação nem auditoria; `wyd_admin` sem `INSERT` falha
@@ -292,17 +292,17 @@ estão implementadas; o efeito de cada uma é de `acoes.md`.
 com 10 conexões e os timeouts documentados; `READ COMMITTED`; `statement_timeout` de 2 s;
 `SAVEPOINT` no `INSERT` de idempotência; replay de `completed`; retry de `failed`; `ROLLBACK` em
 infraestrutura; moderação + auditoria na mesma transação; `404` pela FK; `blocked_at` do `now()`
-do banco; `Resposta` com cabeçalhos; `/ready` real; `main` sem DSN recusa subir; 10 cenários do
+do banco; `Resposta` com cabeçalhos; `/ready` real; `main` sem DSN recusa subir; cenários do
 plano mais 3 de fechamento (retomada, replay HTTP e reinício do processo).
 
 **Mudou:** (a) `lock_timeout` 1,5 s, pelos motivos de §3; (b) o harness usa `apply-series.sh` e
 dois DSNs, não `wyd-db` como `dev-dependency` (§8); (c) a sonda de existência para
 `expected_blocked = true` sem linha (§6); (d) `GET /actions/{key}` devolve `failed` como
-`{"state":"failed"}`; (e) `integracao_pg` ficou com 23 testes, não 10, porque retomada, cabeçalho de
+`{"state":"failed"}`; (e) `integracao_pg` ficou com mais cenários que o previsto, porque retomada, cabeçalho de
 replay, reinício real do processo e as ações seguintes precisavam de prova própria; os seis alvos
-somam 76 cenários.
+somam cenários.
 
-**Evidência (2026-12-01):** `cargo test --locked --lib` → 108 testes; os seis alvos PostgreSQL →
-23+11+10+16+12+4 = 76 cenários contra PG 17; cobertura de linha 87,78% no job `coverage-admin`;
+**Evidência (2026-12-01):** `cargo test --locked --lib` → verde; os seis alvos PostgreSQL →
+23+11+10+16+12+4 = cenários contra PG 17; cobertura de linha 87,78% no job `coverage-admin`;
 `cargo fmt -- --check`, `cargo clippy --features pg --all-targets -- -D warnings`, `cargo doc
 --no-deps` e `make gate-fast` verdes. O CI do PR roda os seis modos `admin*` do job `pg`.

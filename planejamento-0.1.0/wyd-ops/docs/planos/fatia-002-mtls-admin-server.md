@@ -34,7 +34,7 @@ $ grep -rn '\.pem\|certificad\|openssl\|rcgen' docker-compose*.yml wyd-ops/scrip
 $ grep -o 'http://server-canal[^,]*' docker-compose.dev.yml
 http://server-canal-1:7101/internal/v1/control
 http://server-canal-2:7102/internal/v1/control
-$ grep -c '#\[test\]\|#\[tokio::test\]' crates/wyd-admin/tests/kick_broadcast.rs
+$ grep -c '#\[test\]\|#\[tokio::test\]' crates/wyd-admin/tests/sistema/kick_broadcast.rs
 12
 ```
 
@@ -45,7 +45,7 @@ $ grep -c '#\[test\]\|#\[tokio::test\]' crates/wyd-admin/tests/kick_broadcast.rs
 | admin/server sem TLS | `grep -rln 'rustls\|Tls' crates/wyd-admin/src crates/wyd-server/src \| wc -l` | `0` |
 | nenhum material de certificado | `grep -rn '\.pem\|certificad\|openssl\|rcgen' docker-compose*.yml wyd-ops/scripts \| wc -l` | `0` |
 | elo é `http://` na porta das sondas | `grep -o 'http://server-canal[^,]*' docker-compose.dev.yml` | as duas URLs, sem `https` |
-| cenários do elo hoje | `grep -c '#\[test\]\|#\[tokio::test\]' crates/wyd-admin/tests/kick_broadcast.rs` | `12` |
+| cenários do elo hoje | `grep -c '#\[test\]\|#\[tokio::test\]' crates/wyd-admin/tests/sistema/kick_broadcast.rs` | `12` |
 
 Promessas em aberto: `ADR-OPS-0019` promete mTLS no transporte mas seu "Como verificar" só procura
 `grpc`/`tonic`; `ADR-OPS-0015` (superado) recusou migrar sem necessidade medida; `LAC-ADM-04` recusou
@@ -85,10 +85,10 @@ O token `WYD_SERVER_CONTROL_TOKEN` **permanece**: mTLS autentica o processo, o t
   Dependências novas: `rustls`, `tokio-rustls` e `rcgen` (teste).
 - **Testes:** 1 alvo de integração TLS com CA efêmera — 1 positivo (ack `200 {delivered_to}`) e 3
   negativos (sem certificado, CA errada, hostname errado).
-- **Custo escondido — os 12 cenários de `kick_broadcast.rs` NÃO são reescritos.** Eles cobrem ack,
+- **Custo escondido — os cenários de `kick_broadcast.rs` NÃO são reescritos.** Eles cobrem ack,
   `503`, timeout e soma de `delivered_to` contra um servidor falso HTTP. Reescrevê-los para TLS não
   acrescenta cobertura de contrato e é o maior custo escondido da fase; o handshake é provado no alvo
-  novo do `wyd-server`, e o elo continua provado pelos 12 cenários no fake HTTP.
+  novo do `wyd-server`, e o elo continua provado pelos cenários no fake HTTP.
 - **Infra e docs:** compose dev, job de CI, `contrato-c4` §6/autenticação, `devops`, `.env.example`,
   este ADR e esta página. Sem impacto em schema ou migration.
 - **Ordem de grandeza:** 1 fatia conjunta (server + admin) e ~0,5 fatia de ops. Nenhuma estimativa é
@@ -124,13 +124,13 @@ Todas decididas junto com o aceite da ADR; a recomendação do agente foi seguid
    três falham no handshake e **nenhum** comando entra na fila.
 3. Sondas `/health` e `/ready` respondem HTTP sem certificado, na porta separada.
 4. `401` (token ausente/errado) e `403` (papel `member`) continuam com o mesmo status, sobre TLS.
-5. Os 12 cenários de `crates/wyd-admin/tests/kick_broadcast.rs` continuam verdes, sem reescrita para TLS.
+5. Os cenários de `crates/wyd-admin/tests/sistema/kick_broadcast.rs` continuam verdes, sem reescrita para TLS.
 6. `make gate-fast` verde no mesmo ciclo.
 
 ## 9. Evidência ao fechar
 
-- saída literal dos 4 testes de handshake (1 positivo + 3 negativos);
-- saída literal de `cargo test -p wyd-admin --test kick_broadcast` com os 12 cenários;
+- saída literal dos testes de handshake (1 positivo + 3 negativos);
+- saída literal de `cargo test -p wyd-admin --test sistema kick_broadcast` com os cenários;
 - `grep -rln 'TlsAcceptor' crates/wyd-server/src` e `grep -rn 'Identity' crates/wyd-admin/src`
   mostrando os arquivos que antes não existiam;
 - diff restrito a `crates/wyd-server`, `crates/wyd-admin`, `wyd-ops/scripts`, compose dev, `.env.example`
@@ -155,7 +155,7 @@ Todas decididas junto com o aceite da ADR; a recomendação do agente foi seguid
 - `wyd-docs/docs/sistemas/wyd-admin/arquitetura/autenticacao-e-controle.md` §3.
 - `planejamento-0.1.0/wyd-admin/lacunas.md` (`LAC-ADM-04`).
 - `crates/wyd-server/src/control/mod.rs`, `crates/wyd-server/src/health/mod.rs`,
-  `crates/wyd-admin/src/server/mod.rs`, `crates/wyd-admin/tests/kick_broadcast.rs`.
+  `crates/wyd-admin/src/server/mod.rs`, `crates/wyd-admin/tests/sistema/kick_broadcast.rs`.
 - Épica wire-first: `#416` (fora desta fatia).
 
 ## 12. O que permanece aberto

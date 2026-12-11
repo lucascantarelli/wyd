@@ -100,7 +100,7 @@ cena que ainda não existem.
 | D | entrada na cena | `cena-e-mundo` | 1 | `0.2.0` |
 | E | um passo e o resultado recebido | `movimento` | 2 | `0.3.0` |
 
-**Mínimo da fatia:** 5 cenários (6 capturas, porque A tem A1 e A2) e **7 goldens de mensagem**, mais os **3
+**Mínimo da fatia:** cenários (6 capturas, porque A tem A1 e A2) e **7 goldens de mensagem**, mais os **3
 goldens do fio** que o gate da `0.1.0` já exige (`wyd-protocol-0.1.0.md` §9.1). Medido em 2026-11-23:
 **0 capturas e 0 goldens** (`V`, `registro-do-cliente.md` §7). Nenhum ID `G-<familia>-<nn>` é alocado
 aqui: o ID nasce na aceitação, no `goldens/catalogo.md`, que ainda não existe (`goldens/como-capturar.md` §7).

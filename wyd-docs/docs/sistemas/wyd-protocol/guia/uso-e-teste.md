@@ -5,7 +5,7 @@
 > Revisado em: 2026-12-04
 
 **Estado:** proposto (2026-11-30); **codec, wire e payloads implementados em 2026-12-04** (`V`, 24
-`.rs`, 35 funções públicas, 3 alvos e 79 testes). A seção 1 descreve o que roda hoje; a seção 3
+`.rs`, 35 funções públicas, 3 alvos e testes). A seção 1 descreve o que roda hoje; a seção 3
 descreve a prova que ainda falta.
 
 ## 1. Rodar e testar hoje (`V`, 2026-12-04)
@@ -17,7 +17,7 @@ cargo clippy --manifest-path crates/wyd-protocol/Cargo.toml --all-targets -- -D 
 ```
 
 O crate tem 24 arquivos `.rs` (`codec`, `error`, `wire`, `payload` e tabelas geradas) e 35 funções
-públicas. A suíte soma **79 testes**: 57 de lib, 10 de `golden_pacotes`, 8 de `hardening_codec` e 4 de
+públicas. A suíte soma **testes**: de lib, 10 de `golden_pacotes`, 8 de `hardening_codec` e 4 de
 `integracao_roundtrip`. Os fixtures são sintéticos e versionados; não são golden de captura e não provam
 o handshake. O crate é biblioteca pura: sem binário, servidor ou comando de captura — a CLI fica em
 `wyd-client/tools`.

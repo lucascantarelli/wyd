@@ -177,13 +177,12 @@ jobs:
         run: |
           rustup component add llvm-tools-preview
           cargo llvm-cov -p wyd-db --no-report \
-            --test unidade --test contrato_migrations --test contrato_api_migrate \
-            --test contrato_api_provision --test contrato_catalogo
+            --test unidade --test contrato
       - name: Cobertura do provisionamento (cluster sem papéis)
         if: matrix.crate == 'wyd-db'
         env:
           WYD_DB_TEST_URL: postgres://postgres:test@127.0.0.1:5433/wyd
-        run: cargo llvm-cov -p wyd-db --no-report --test provision_pg -- --test-threads=1
+        run: cargo llvm-cov -p wyd-db --no-report --test provision -- --test-threads=1
       - name: Bancos do runner e da reversão
         if: matrix.crate == 'wyd-db'
         env:
@@ -204,18 +203,17 @@ jobs:
           WYD_DB_TEST_DSN: postgres://postgres:test@127.0.0.1:5432/wyd
         run: |
           cargo llvm-cov -p wyd-db --no-report \
-            --test sistema_pg --test sistema_requisitos \
-            --test sistema_sessoes --test sistema_stack_caps -- --test-threads=1
+            --test sistema -- --test-threads=1
       - name: Cobertura do runner (papel migrator)
         if: matrix.crate == 'wyd-db'
         env:
           WYD_DB_TEST_URL: postgres://wyd_migrator:test@127.0.0.1:5432/runner
-        run: cargo llvm-cov -p wyd-db --no-report --test runner_pg -- --test-threads=1
+        run: cargo llvm-cov -p wyd-db --no-report --test runner -- --test-threads=1
       - name: Cobertura da reversão (banco vazio)
         if: matrix.crate == 'wyd-db'
         env:
           WYD_DB_TEST_URL: postgres://postgres:test@127.0.0.1:5432/reversao
-        run: cargo llvm-cov -p wyd-db --no-report --test reversibilidade_pg -- --test-threads=1
+        run: cargo llvm-cov -p wyd-db --no-report --test reversibilidade -- --test-threads=1
 
       # --- `wyd-admin`: um alvo, piso de ADM-09 ---
       - name: Cobertura com PostgreSQL

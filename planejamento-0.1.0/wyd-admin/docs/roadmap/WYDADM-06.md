@@ -42,10 +42,10 @@ A transação `READ COMMITTED` de 2 s reserva a chave de idempotência, trava a 
 dado de instalação. Replay da mesma chave devolve o corpo gravado sem segunda auditoria; corpo diferente
 é `409`; falha de auditoria desfaz o `UPDATE`.
 
-**Prova executada:** 78 testes unitários; `tests/canais.rs` com 10 cenários em PostgreSQL 17, incluindo
+**Prova executada:** testes unitários; `tests/sistema/canais.rs` com cenários em PostgreSQL 17, incluindo
 canal 0 sem linha de idempotência, faixa inválida, `404`, replay, chave reutilizada com corpo diferente,
-rollback por `REVOKE` de auditoria e HTTP com `403` para moderador; os 23 cenários de `integracao_pg` e os
-11 de `custodia` continuam verdes. O alvo está declarado em `[[test]]` e na matriz `admin-canais` do CI;
+rollback por `REVOKE` de auditoria e HTTP com `403` para moderador; os cenários de `integracao_pg` e os
+11 de `custodia` continuam verdes. Os cenários moram no alvo `sistema` (assunto `canais`) e rodam na matriz `admin-canais` do CI;
 `cargo fmt --check`, `cargo clippy --features pg --all-targets -- -D warnings` e `cargo doc` saíram com
 código 0. `make gate-fast` passou em 22,8 s e `make gate` passou completo em 38,0 s.
 

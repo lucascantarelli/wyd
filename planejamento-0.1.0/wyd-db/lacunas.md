@@ -514,7 +514,7 @@ em §2 não muda até o artefato de fechamento existir.
 ## 8. Alvo `runner_pg` — decidido, implementado e verde (2026-11-25)
 
 O alvo `runner_pg` (apply/status/down pelo `PgAdapter` real contra PG17) está declarado no
-`Cargo.toml`, escrito em `crates/wyd-db/tests/sistema/runner_pg.rs` e passou **7/7** em 2026-11-27 (job
+`Cargo.toml`, escrito em `crates/wyd-db/tests/runner/runner_pg.rs` e passou **7/7** em 2026-11-27 (job
 `pg / runner` do run `45994297544`; 5/5 em 2026-11-25), fechando `CAP-37`.
 
 - **Decisões (`2026-11-25`):** `Q-ALVO-1` = **A1** (porta em `127.0.0.1`); `Q-ALVO-2` = **B1** (fixture

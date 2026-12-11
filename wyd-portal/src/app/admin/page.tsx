@@ -4,18 +4,18 @@ import { forbidden, redirect } from "next/navigation";
 import { getSession } from "@/auth/session";
 import { requireStaff } from "@/auth/staff";
 
-import { AccountDetail } from "../_components/account-detail";
-import { Accounts } from "../_components/accounts";
-import { Channels } from "../_components/channels";
-import { GuideAdmin, LauncherAdmin, NewsAdmin } from "../_components/cms";
-import { Config } from "../_components/config";
-import { Economy } from "../_components/economy";
-import { Logs } from "../_components/logs";
-import { MarketAdmin } from "../_components/market";
-import { Monitoring } from "../_components/monitoring";
-import { Overview } from "../_components/overview";
-import { Players } from "../_components/players";
-import { Security } from "../_components/security";
+import { AccountDetail } from "./_components/account-detail";
+import { Accounts } from "./_components/accounts";
+import { Channels } from "./_components/channels";
+import { GuideAdmin, LauncherAdmin, NewsAdmin } from "./_components/cms";
+import { Config } from "./_components/config";
+import { Economy } from "./_components/economy";
+import { Logs } from "./_components/logs";
+import { MarketAdmin } from "./_components/market";
+import { Monitoring } from "./_components/monitoring";
+import { Overview } from "./_components/overview";
+import { Players } from "./_components/players";
+import { Security } from "./_components/security";
 
 export const dynamic = "force-dynamic";
 
@@ -38,11 +38,16 @@ export default async function AdminPage({
 	if (path === "canais") return <Channels />;
 	if (path === "logs") return <Logs />;
 	if (path === "config") return <Config />;
-	if (path.startsWith("monitoramento/"))
-		return <Monitoring screen={path.split("/")[1]} />;
+	if (path.startsWith("monitoramento/")) {
+		const screen = path.split("/")[1];
+		if (screen) return <Monitoring screen={screen} />;
+	}
 	if (path === "jogadores") return <Players />;
 	if (path === "contas") return <Accounts />;
-	if (path.startsWith("contas/")) return <AccountDetail id={secao[1]} />;
+	if (path.startsWith("contas/")) {
+		const id = secao[1];
+		if (id) return <AccountDetail id={id} />;
+	}
 	if (path === "economia") return <Economy />;
 	if (path === "seguranca") return <Security personId={session.personId} />;
 	if (path === "conteudo/noticias") return <NewsAdmin />;

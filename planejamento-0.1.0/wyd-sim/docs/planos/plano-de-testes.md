@@ -10,12 +10,12 @@
 
 | Nível | Alvo | O que prova | Dado |
 |---|---|---|---|
-| Unitário | `arithmetic`, `version` | primitivas, versão | funções puras |
-| Contrato | `tests/contrato/` | fixtures JSON | entrada/saída esperada |
-| Integração | `tests/integracao/` | core × sim | vetor |
-| Sistema | (n/a) | — | — |
-| E2E | (n/a) | — | — |
-| Propriedade | `tests/propriedade/` | determinismo com vetor | corpus gerado |
+| Contrato | `tests/contrato.rs` (`formulas`, `fixtures`) | fórmula contra vetor versionado | `tests/fixtures/sim/*.json` |
+| Propriedade | `tests/propriedade.rs` | qualquer seed gera relatório estável e vida não negativa | semente sintética |
+| Unitário, Integração, Sistema, E2E | (n/a) | as primitivas são internas e não têm alvo próprio | — |
+
+Fechado em 2026-12-11: dois alvos. `fixtures_sim` deixou de ser alvo e virou assunto `fixtures` do
+contrato, porque o que ele faz é ler o vetor versionado — a definição de contrato.
 
 **Sem arquivo no repositório (medido em 2026-11-29):** nenhum dos alvos da tabela existe — `crates/wyd-sim/tests/` está vazio e o `Cargo.toml` não declara `[[test]]`; **0 de 4** alvos têm arquivo.
 
@@ -52,4 +52,4 @@ cargo llvm-cov -p wyd-sim --fail-under-lines 85
 
 ## Critério de saída da `0.1.0`
 
-Todos os testes de fórmula e fixture verdes; `LSIM-01`–`LSIM-04` implementados; nenhuma lacuna de prova aberta; nenhum número de balanceamento inventado. `LSIM-01`–`LSIM-04` fechadas; **implementadas em 2026-12-07** para dano, acerto e drop, com vetores golden carregados de `tests/fixtures/sim/` (`damage` 8, `accuracy` 7, `drop` 9), `formula_version = 1` e `content_version = 7`. Economia e deslocamento continuam sem fórmula porque `LSIM-08`/`LSIM-09` aguardam decisão do dono — a lacuna é de decisão, não de teste (`cargo test -p wyd-sim`: 21 lib + 5 contrato + 6 fixtures + 1 propriedade = 33 verdes).
+Todos os testes de fórmula e fixture verdes; `LSIM-01`–`LSIM-04` implementados; nenhuma lacuna de prova aberta; nenhum número de balanceamento inventado. `LSIM-01`–`LSIM-04` fechadas; **implementadas em 2026-12-07** para dano, acerto e drop, com vetores golden carregados de `tests/fixtures/sim/` (`damage` 8, `accuracy` 7, `drop` 9), `formula_version = 1` e `content_version = 7`. Economia e deslocamento continuam sem fórmula porque `LSIM-08`/`LSIM-09` aguardam decisão do dono — a lacuna é de decisão, não de teste (`cargo test -p wyd-sim`: lib + 5 contrato + 6 fixtures + 1 propriedade = verdes).

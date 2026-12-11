@@ -60,4 +60,4 @@ A lista fechada e a distinção entre skill em disco e cloud estão em
 O dado é descritivo: nenhum limiar, alerta ou métrica é criado.
 
 `V` **execução real, PostgreSQL 17.12** (2026-12-02): `cap37_segunda_execucao_espera_no_advisory_lock`
-confere `lock_wait` no relatório após a liberação do lock (`runner_pg`: **7 passed**).
+confere `lock_wait` no relatório após a liberação do lock (`runner_pg`: **verde**).

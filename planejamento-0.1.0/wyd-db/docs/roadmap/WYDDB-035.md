@@ -54,13 +54,13 @@ A lista fechada e a distinção entre skill em disco e cloud estão em
 
 ## Evidência ao fechar
 
-`V` **`cargo test --test reversibilidade_pg`: 3 passed; 0 failed** (2026-12-02) contra **PostgreSQL
+`V` **`cargo test --test reversibilidade`: verde; 0 failed** (2026-12-02) contra **PostgreSQL
 17.12 real** (`WYD_DB_TEST_CONTAINER`, container vazio + papéis de `provision apply`):
 `ciclo_up_down_up_em_pg17` aplica os 28 `up`, confere os quatro schemas, desfaz os 28 `down`, exige
 `count(*) = 0` em `pg_namespace` e reaplica os 28 `up` comparando o inventário de tabelas, views,
 sequências, índices, funções, triggers e constraints — idêntico ao primeiro `up`.
 
-`V` **`cargo test --test contrato_migrations`: 9 passed; 0 failed** (2026-12-02), incluindo
+`V` **`cargo test --test contrato`: verde; 0 failed** (2026-12-02), incluindo
 `serie_viva_respeita_a_forma_com_contiguidade_pendente`, `cap03_fk_futura_reprova`,
 `cap05_seed_em_arquivo_de_ddl_reprova`, `cap06_constraint_anonima_reprova` e
 `cap07_tipo_proibido_reprova`. O arquivo é `crates/wyd-db/migrations/0001_bootstrap.sql`

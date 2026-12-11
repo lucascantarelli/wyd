@@ -52,7 +52,7 @@ Nenhum além da PK — a leitura é sempre pela loja. Sem carimbos e sem trigger
 ## Armadilha de leitura
 
 **Não existe FK para `item_catalog`, e isso é decisão, não esquecimento:** o insumo de loja cita item que
-o catálogo do cliente não tem — 22 casos, um deles negativo (`H`, pendência em
+o catálogo do cliente não tem — casos, um deles negativo (`H`, pendência em
 `migrations/0019_content_world.md` §9). O `CHECK (item_index > 0)` recusa o negativo, e o seed de `0020`
 reporta o que falta em vez de o lote falhar na carga.
 

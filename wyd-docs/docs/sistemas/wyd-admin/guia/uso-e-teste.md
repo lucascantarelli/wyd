@@ -73,27 +73,22 @@ nunca com chave nova. Os prazos são 5 s portal → admin, 2 s por transação e
 
 ```bash
 cargo test --manifest-path crates/wyd-admin/Cargo.toml --all-targets
-cargo test --manifest-path crates/wyd-admin/Cargo.toml --features pg --test integracao_pg -- --test-threads=1
-cargo test --manifest-path crates/wyd-admin/Cargo.toml --features pg --test custodia -- --test-threads=1
-cargo test --manifest-path crates/wyd-admin/Cargo.toml --features pg --test canais -- --test-threads=1
-cargo test --manifest-path crates/wyd-admin/Cargo.toml --features pg --test economia -- --test-threads=1
-cargo test --manifest-path crates/wyd-admin/Cargo.toml --features pg --test kick_broadcast -- --test-threads=1
-cargo test --manifest-path crates/wyd-admin/Cargo.toml --features pg --test auditoria -- --test-threads=1
+cargo test --manifest-path crates/wyd-admin/Cargo.toml --features pg --test sistema -- --test-threads=1
 cargo llvm-cov --manifest-path crates/wyd-admin/Cargo.toml --features pg --all-targets --fail-under-lines 85
 ```
 
 | Alvo | O que prova | Estado |
 |---|---|---|
-| unitários da lib | sonda, autenticação, validação, idempotência, log e cliente de controle | 108 testes, dos quais 12 em `http`, `V` 2026-12-01 |
+| unitários da lib | sonda, autenticação, validação, idempotência, log e cliente de controle | testes, dos quais 12 em `http`, `V` 2026-12-01 |
 | `tests/contrato.rs` | envelope e status de cada rota | planejado |
-| `tests/integracao_pg.rs` | escrita, auditoria, rollback, replay e concorrência de conta e carteira | implementado; 23 cenários em PostgreSQL 17 |
+| `tests/sistema/integracao_pg.rs` | escrita, auditoria, rollback, replay e concorrência de conta e carteira | implementado; cenários em PostgreSQL 17 |
 | `tests/acoes.rs` | escrita, ledger, auditoria e rollback por ação | planejado |
 | `tests/idempotencia.rs` | replay, conflito e duas requisições simultâneas | planejado |
-| `tests/custodia.rs` | item em um lugar só, mochila cheia sem perda, estado inválido | implementado em 2026-12-01; 11 cenários no alvo `custodia` |
-| `tests/canais.rs` | canal 0/faixa inválida, `404`, atualização com auditoria, replay e nenhum `INSERT` | implementado em 2026-12-01; 10 cenários no alvo `canais` |
-| `tests/economia.rs` | imposto/preço com auditoria, faixa e `404`/`409`, replay, concorrência e rollback sem `INSERT` | implementado em 2026-12-01; 16 cenários no alvo `economia` |
-| `tests/kick_broadcast.rs` | sem ack/timeout sem escrita, `200` com liberação e auditoria, `404`/`409`, broadcast sem tabela de jogo, replay e concorrência | implementado em 2026-12-01; 12 cenários no alvo `kick_broadcast`, com dublê do `wyd-server` |
-| `tests/auditoria.rs` | `audit_id` ↔ linha de `ops.audit_log` ↔ replay sem duplicar, erro sem escrita e concorrência | implementado em 2026-12-01; 4 cenários no alvo `auditoria` |
+| `tests/sistema/custodia.rs` | item em um lugar só, mochila cheia sem perda, estado inválido | implementado em 2026-12-01; cenários no assunto `custodia` |
+| `tests/sistema/canais.rs` | canal 0/faixa inválida, `404`, atualização com auditoria, replay e nenhum `INSERT` | implementado em 2026-12-01; cenários no assunto `canais` |
+| `tests/sistema/economia.rs` | imposto/preço com auditoria, faixa e `404`/`409`, replay, concorrência e rollback sem `INSERT` | implementado em 2026-12-01; cenários no assunto `economia` |
+| `tests/sistema/kick_broadcast.rs` | sem ack/timeout sem escrita, `200` com liberação e auditoria, `404`/`409`, broadcast sem tabela de jogo, replay e concorrência | implementado em 2026-12-01; cenários no assunto `kick_broadcast`, com dublê do `wyd-server` |
+| `tests/sistema/auditoria.rs` | `audit_id` ↔ linha de `ops.audit_log` ↔ replay sem duplicar, erro sem escrita e concorrência | implementado em 2026-12-01; cenários no assunto `auditoria` |
 | `tests/papel.rs` | `401`/`403` e `GRANT` real do papel | coberto por `integracao_pg` e `src/contrato/auth.rs`; arquivo separado não existe |
 
 Regras de isolamento do `plano-de-testes.md`: banco efêmero por teste, fixture por factory (sem id mágico),

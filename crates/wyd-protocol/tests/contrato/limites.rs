@@ -2,10 +2,10 @@
 //!
 //! Só API pública: cada teste prova um limite que bytes de rede podem atingir.
 
-#[path = "common/mod.rs"]
-mod common;
+#[path = "../comum/mod.rs"]
+mod comum;
 
-use common::sealed_packet;
+use comum::sealed_packet;
 use wyd_protocol::{
     decode_in_place, encode_in_place, fixed_string, is_ported, ported_opcodes, split_frame,
     split_frame_exact, write_fixed_string, Action, ChecksumPolicy, Header, Opcode, PayloadError,

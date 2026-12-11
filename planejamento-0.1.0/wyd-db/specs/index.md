@@ -33,19 +33,31 @@ crates/wyd-db/tests/
 │   ├── mod.rs                # harness: DSN de teste e psql           (existe)
 │   ├── pg.rs                 # pool sqlx dos alvos de porta           (existe)
 │   └── factory.rs            # factories por agregado e limpeza       (existe)
+├── unidade.rs                # alvo do nível: `#[path] mod`          (existe)
+├── unidade/
+│   ├── identidade.rs         # login, senha e PIN como bytes         (existe)
+│   ├── migrate.rs            # parser, versão, checksum e série      (existe)
+│   └── repo.rs               # grant, fila e flush de save           (existe)
+├── contrato.rs               # alvo do nível: `#[path] mod`          (existe)
 ├── contrato/
 │   ├── contrato_api_migrate.rs    # fachada pública de `migrate`     (existe)
 │   ├── contrato_api_provision.rs  # fachada pública de `provision`   (existe)
-│   ├── contrato_catalogo.rs       # catálogo × série                 (planejado)
+│   ├── contrato_catalogo.rs       # catálogo × série                 (existe)
 │   └── contrato_migrations.rs     # forma da série                   (existe)
 ├── resources/
 │   ├── fixture/              # série contígua de 4 arquivos          (existe)
 │   └── fixture_falha/        # falha no meio do arquivo              (existe)
+├── sistema.rs                # alvo: base migrada com papéis        (existe)
+├── reversibilidade.rs        # alvo: base vazia                     (existe)
+├── runner.rs                 # alvo: URL com `wyd_migrator`         (existe)
+├── provision.rs              # alvo: cluster sem papéis             (existe)
 └── sistema/
     ├── sistema_pg.rs         # comportamento no PG17 por psql        (existe)
     ├── reversibilidade_pg.rs # ciclo up → down → up por psql         (existe)
     ├── runner_pg.rs          # porta PgAdapter, ledger e lock        (existe)
+    ├── provision_pg.rs       # os seis papéis                       (existe)
     ├── sistema_sessoes.rs    # papel, fronteira e view               (existe)
+    ├── sistema_requisitos.rs # células `P` da rastreabilidade        (existe)
     └── sistema_stack_caps.rs # meta-alvo: a matriz e o anti-skip     (existe)
 ```
 
@@ -54,32 +66,30 @@ crates/wyd-db/tests/
 [fixtures-e-factories.md](fixtures-e-factories.md). Arquivo dentro de `tests/` que não é alvo nem
 recurso vive ali.
 
-**Reorganização (2026-11-26):** os alvos de contrato ficam em `contrato/` e os de sistema em
-`sistema/`; o harness atual continua em `comum/mod.rs` e o nome do alvo no `Cargo.toml` não mudou
-(`--test sistema_pg`, `--test runner_pg`, `--test reversibilidade_pg`).
+**Reorganização (2026-11-26):** os assuntos de contrato ficaram em `contrato/` e os de sistema em
+`sistema/`; o harness continua em `comum/mod.rs`.
 
-A movimentação não altera o comportamento: `cargo test --no-run` compilou os três alvos em 2026-11-26,
-mas a execução contra PostgreSQL 17 **não foi repetida** localmente nessa data (sem
-`WYD_DB_TEST_URL`/container); o job `pg` de `.github/workflows/ci.yml` (matriz `schema`, `reversibilidade` e
-`runner`) executou os três no PR #220 e passou.
+**Consolidação (2026-12-11):** os 12 alvos viraram **6**, um por nível e por estado de banco. O
+agregador mora em `tests/<alvo>.rs` e declara os assuntos com `#[path] mod`; o Cargo descobre o arquivo,
+então não há bloco `[[test]]`. Medido: `cargo nextest list -p wyd-db` lista `unidade` (34), `contrato`
+(17), `sistema` (60), `reversibilidade` (3), `provision` (2) e `runner` (8).
 
 ## 2. Alvo → arquivo → tipo → precisa de banco
-**Sem arquivo no repositório:** `contrato_catalogo.rs` — caminho planejado (ou nome do legado citado como referência); nenhum desses arquivos está versionado hoje. `sistema/sistema_pg.rs`, `sistema/reversibilidade_pg.rs`, `sistema/runner_pg.rs`, `sistema/sistema_sessoes.rs`, `sistema/sistema_stack_caps.rs` (desde 2026-12-02), `contrato/contrato_migrations.rs` (desde 2026-11-27) e os contratos de API
-`contrato/contrato_api_migrate.rs` e `contrato/contrato_api_provision.rs` estão versionados.
+
+Todos os alvos têm arquivo versionado.
 
 | Alvo (`Cargo.toml`) | Arquivo | Tipo | Precisa de banco | Capacidades |
 |---|---|---|---|---|
-| `contrato_migrations` | `contrato/contrato_migrations.rs` | contrato | **não** | `CAP-01`–`CAP-07` |
-| `contrato_catalogo` | `contrato/contrato_catalogo.rs` | contrato | **não** | `CAP-08` |
-| `sistema_pg` | `sistema/sistema_pg.rs` | sistema | **sim** | `CAP-09`–`CAP-19` e `CAP-24`–`CAP-36`, `CAP-38`–`CAP-39` |
-| `reversibilidade_pg` | `sistema/reversibilidade_pg.rs` | sistema | **sim** | `CAP-02` (ciclo SQL da série) |
-| `runner_pg` | `sistema/runner_pg.rs` | sistema | **sim** | `CAP-01`–`CAP-07` (metade runner) e `CAP-37` |
-| `sistema_sessoes` | `sistema/sistema_sessoes.rs` | sistema | **sim** | `CAP-20`–`CAP-21` |
-| `sistema_stack_caps` | `sistema/sistema_stack_caps.rs` | meta | **sim** | `CAP-22`–`CAP-23` |
+| `unidade` | `unidade.rs` | unidade | **não** | camadas puras, sem SQL |
+| `contrato` | `contrato.rs` | contrato | **não** | `CAP-01`–`CAP-08` |
+| `sistema` | `sistema.rs` | sistema | **sim**, base migrada com papéis | `CAP-09`–`CAP-36`, `CAP-38`–`CAP-39` |
+| `reversibilidade` | `reversibilidade.rs` | sistema | **sim**, base vazia | `CAP-02` (ciclo SQL da série) |
+| `runner` | `runner.rs` | sistema | **sim**, URL com `wyd_migrator` | `CAP-37` e a metade runner de `CAP-01`–`CAP-07` |
+| `provision` | `provision.rs` | sistema | **sim**, cluster sem papéis | provisionamento dos seis papéis |
 
-Um alvo por arquivo, como manda `../wyd-db-0.1.0.md` §5.13. Tipo e fronteira de cada camada estão em
-`../docs/guia-teste/piramide-e-alvos.md`; o que cada um **não** prova está na seção 4 de cada página de
-`alvos/`.
+Um alvo por nível e estado de banco, como manda `../wyd-db-0.1.0.md` §5.13. Tipo e fronteira de cada
+camada estão em `../docs/guia-teste/piramide-e-alvos.md`; o que cada um **não** prova está na seção 4 de
+cada página de `alvos/`.
 
 ### 2.1 Porta de entrada — as 13 páginas
 **Sem arquivo no repositório:** `accounts.json` — caminho planejado (ou nome do legado citado como referência); nenhum desses arquivos está versionado hoje.
@@ -118,7 +128,7 @@ alvo da capacidade que interessa → a regra da camada ([specs/regras/contrato.m
 | tudo do crate | `cargo test -p wyd-db` | os contratos rodam sem banco; os cinco alvos de sistema exigem `WYD_DB_TEST_URL` |
 | um alvo | `cargo test -p wyd-db --test <alvo>` | `<alvo>` é o nome da coluna 1 |
 | um cenário | `cargo test -p wyd-db --test <alvo> <cenário>` | o nome do cenário é o da matriz |
-| só os contratos | `cargo test -p wyd-db --test contrato_migrations --test contrato_api_migrate --test contrato_api_provision` | não abre conexão |
+| só os contratos | `cargo test -p wyd-db --test contrato` | não abre conexão |
 
 **Ambiente:** os alvos que exigem banco leem a DSN de teste do ambiente — `WYD_DB_TEST_URL`, ou
 `WYD_DB_TEST_CONTAINER` para o `psql` dentro do container (`../src/provision/spec.md` §3) — e falham

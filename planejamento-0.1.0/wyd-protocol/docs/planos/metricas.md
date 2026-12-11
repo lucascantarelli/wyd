@@ -36,11 +36,11 @@ Comandos executados na raiz do repositório.
 | funções públicas no crate | **35** | `grep -rho 'pub fn ' crates/wyd-protocol/src \| wc -l` |
 | alvos `[[test]]` no `Cargo.toml` | **3** | `grep -c '\[\[test\]\]' crates/wyd-protocol/Cargo.toml` |
 | arquivos `.rs` em `crates/wyd-protocol/tests/` | **4** | `find crates/wyd-protocol/tests -name '*.rs' \| wc -l` |
-| testes verdes no crate | **79** | `cargo test --manifest-path crates/wyd-protocol/Cargo.toml --locked` |
+| testes verdes no crate | ver `ajustes-devops.md` §5.6 | `cargo test --manifest-path crates/wyd-protocol/Cargo.toml --locked` |
 | opcodes no catálogo gerado | **198** | `Opcode::ALL.len()` em teste de lib |
 | layouts de payload portados | **23** | `ported_opcodes().count()` em teste de hardening |
 
-Os 79 testes são 57 de lib, 10 de `golden_pacotes`, 8 de `hardening_codec` e 4 de
+Os testes são de lib, 10 de `golden_pacotes`, 8 de `hardening_codec` e 4 de
 `integracao_roundtrip`. Os 10 “golden” usam fixtures **sintéticas** versionadas em
 `tests/fixtures/cliente/`; não são golden de captura e não provam o handshake.
 

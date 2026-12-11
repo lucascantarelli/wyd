@@ -13,8 +13,8 @@ export async function Config() {
 						{row.created_at.toLocaleString("pt-BR")} · {row.note}
 					</p>
 					<ul>
-						{row.changes.map((change, index) => (
-							<li key={index}>
+						{row.changes.map((change) => (
+							<li key={`${change.schema}.${change.table}:${change.key}`}>
 								{change.schema}.{change.table}:{change.key} —{" "}
 								{change.old ?? "∅"} → {change.new ?? "∅"}
 							</li>

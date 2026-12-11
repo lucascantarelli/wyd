@@ -38,7 +38,7 @@ arquivos ainda não foram implementados. A lista de fórmulas (`LSIM-01`, fatia 
 fórmula, incluindo o deslocamento puro) e a política aritmética (`LSIM-04`: aritmética inteira, percentual
 em bps, sem escala global, `f64` só em exibição) fecharam na mesma data. As fórmulas puras de dano,
 acerto, drop, economia, movimento, regeneração e xp existem em 12 `.rs`, com 2 alvos (`contrato`,
-`propriedade`) e 24 blocos `#[test]`; a tabela de EXP vem do conteúdo, não é inventada. O que falta é a
+`propriedade`) e blocos `#[test]`; a tabela de EXP vem do conteúdo, não é inventada. O que falta é a
 fixture JSON por fórmula e o vetor dourado de balanceamento. Esta página não afirma coeficiente, curva
 nem faixa de dano.
 

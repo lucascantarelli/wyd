@@ -71,12 +71,12 @@ export function totpCode(
 	const digest = createHmac("sha1", base32Decode(secret))
 		.update(counter)
 		.digest();
-	const offset = digest[digest.length - 1] & 0x0f;
+	const offset = digest.readUInt8(digest.length - 1) & 0x0f;
 	const code =
-		((digest[offset] & 0x7f) << 24) |
-		((digest[offset + 1] & 0xff) << 16) |
-		((digest[offset + 2] & 0xff) << 8) |
-		(digest[offset + 3] & 0xff);
+		((digest.readUInt8(offset) & 0x7f) << 24) |
+		(digest.readUInt8(offset + 1) << 16) |
+		(digest.readUInt8(offset + 2) << 8) |
+		digest.readUInt8(offset + 3);
 	return String(code % 1_000_000).padStart(6, "0");
 }
 

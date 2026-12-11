@@ -60,6 +60,6 @@ A lista fechada e a distinção entre skill em disco e cloud estão em
 O resumo é `Resumo`/`DriftCounts` em `crates/wyd-db/src/migrate/app/log.rs`; `Report` continua dado e a
 formatação fica no binário. Página atualizada: `src/migrate/app/runner.md`.
 
-`V` **execução real, PostgreSQL 17.12** (2026-12-02, container descartável): `runner_pg` **7 passed;
+`V` **execução real, PostgreSQL 17.12** (2026-12-02, container descartável): `runner_pg` **verde;
 0 failed**, incluindo `cap37_segunda_execucao_espera_no_advisory_lock`, que confere `lock_wait` no
 `Report`.

@@ -88,6 +88,9 @@ RAIZ_ARQUIVOS = {
     "docker-compose.override.yml",
     "docker-compose.yml",
     "rust-toolchain.toml",
+    # Registro de ajuste de ferramental pedido pelo dono (2026-12-11).
+    # Não é doc de sistema: por isso fica na raiz, e não em `planejamento-0.1.0/`.
+    "ajustes-devops.md",
 }
 RAIZ_DIRS = {
     ".agents",
@@ -114,10 +117,13 @@ PORTAL_MODULOS = {
     "banco",
     "bff",
     "cache",
+    # Componente usado por mais de uma rota. `src/app/_components` continua valendo
+    # só para componente privado de uma rota (pasta com `_` não vira rota).
+    "componentes",
     "monitoramento",
     "observabilidade",
 }
-PORTAL_TESTES = {"acessibilidade", "contrato", "e2e", "integracao"}
+PORTAL_TESTES = {"acessibilidade", "contrato", "e2e", "integracao", "unidade"}
 IGNORAR_DIRS = {
     ".git",
     "deprecated",
@@ -256,6 +262,13 @@ def validar_caminho(rel: PurePosixPath) -> str | None:
             "package-lock.json",
             "tsconfig.json",
             ".env.example",
+            # Configuração das ferramentas que a árvore exige: formatação, teste
+            # unitário e E2E. Descobertas na raiz do portal, como o `tsconfig.json`.
+            "biome.json",
+            "vitest.config.ts",
+            "playwright.config.ts",
+            # Instrução do Next.js para agente; descoberta na raiz do projeto.
+            "AGENTS.md",
         }:
             return None
         if rel.parts[1] not in {"src", "tests", "public"}:

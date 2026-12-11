@@ -80,13 +80,13 @@ encontrou três comportamentos do original (aceite de termos, bloqueio com o cli
 | Janela e página inicial | `crates/wyd-launcher-ui` | `cargo build -p wyd-launcher-ui --release` no job `launcher /` |
 | Executável no CI | job `launcher /` em `ci.yml` | artefato `wyd-launcher-windows` (`WYDLauncher.exe`) |
 | Remoção do assinador | crate `wyd-ops-signer` **removido em 2026-12-04** (pasta apagada) | `find crates -name 'wyd-ops-signer'` vazio |
-| Assinador do release | `crates/wyd-launcher/src/bin/wyd-manifest-sign.rs` e o job `manifesto-assinado` | `cargo test -p wyd-launcher --test assinador`; `sign`/`verify` cobertos (o `pubkey` foi cortado em 2026-12-05: `sign` já imprime `public_key=`) |
+| Assinador do release | `crates/wyd-launcher/src/bin/wyd-manifest-sign.rs` e o job `manifesto-assinado` | `cargo test -p wyd-launcher --test integracao assinador`; `sign`/`verify` cobertos (o `pubkey` foi cortado em 2026-12-05: `sign` já imprime `public_key=`) |
 
 ### 5.1.1 Atualização (2026-12-05)
 
 | Entregue | Onde | Como conferir |
 |---|---|---|
-| Botão **Atualizar**: baixa os arquivos declarados no manifesto por HTTPS e aplica o patch com progresso e rollback | `crates/wyd-launcher/src/http.rs` (`FonteHttp`) e o comando `atualizar` de `crates/wyd-launcher-ui` | `cargo test -p wyd-launcher --test atualizacao` (6 testes com servidor HTTP local); a janela só chama `patch::aplicar` com manifesto aprovado por `ler_manifesto` |
+| Botão **Atualizar**: baixa os arquivos declarados no manifesto por HTTPS e aplica o patch com progresso e rollback | `crates/wyd-launcher/src/http.rs` (`FonteHttp`) e o comando `atualizar` de `crates/wyd-launcher-ui` | `cargo test -p wyd-launcher --test integracao atualizacao` (testes com servidor HTTP local); a janela só chama `patch::aplicar` com manifesto aprovado por `ler_manifesto` |
 
 ## 5.2 Engenharia reversa do launcher original (2026-12-04)
 

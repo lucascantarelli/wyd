@@ -57,7 +57,7 @@ Ele não substitui teste de unidade nem de contrato: é o nível mais alto da pi
 | Páginas de planejamento | 12 | `find planejamento-0.1.0/wyd-bots -name '*.md'` (2026-11-29) |
 | Arquivos de código | 10 | `find crates/wyd-bots -type f` sem `target/` (2026-11-29): `Cargo.toml`, `Cargo.lock`, `src/lib.rs` e 7 módulos reservados, sem comportamento |
 | Cenários escritos | 0 | nenhum |
-| Testes de carga medidos | 0 | nenhum |
+| Testes de carga medidos | nenhum | nenhum |
 
 ## 5. O que falta
 

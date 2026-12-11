@@ -138,7 +138,7 @@ Legenda de cobertura na `0.1.0`:
 | `0013` | Down seletivo de seed | ADR | `ADR-DB-0002`; alvo `reversibilidade_pg` |
 | `0014` | Autoridade server-side | Parcial | contratos de `wyd-net`/`wyd-server`; sem ADR e sem fio provado (`LPRT-03`) |
 | `0015` | Inventário autoritativo | Ausente | `wyd-core` sem inventário (`mapa-de-gaps.md` §2) |
-| `0016` | IA de NPC determinística | Código | `crates/wyd-core/src/ai`; 31 blocos de teste no crate |
+| `0016` | IA de NPC determinística | Código | `crates/wyd-core/src/ai`; blocos de teste no crate |
 | `0017` | Release e imagem mínima | ADR | `ADR-OPS-0002`, `ADR-OPS-0007`; 4 imagens no CI |
 | `0018` | Telemetria e tracing | Parcial | `metrics`/`observability` em `server`, `net`, `admin`, `core`; contrato O2 só na forma (`OPS-03.2`) |
 | `0019` | Sancrate e painel do jogador | Parcial | `crates/wyd-admin/src/acoes/economia.rs`; portal sem sancrate |
@@ -207,7 +207,7 @@ métrica não é erro: é ambiguidade a declarar.
 | # | Severidade | Arquivo | O que diz | Evidência contrária | Ação mínima |
 |---|---|---|---|---|---|
 | L-1 | alta | `planejamento-0.1.0/wyd-launcher/wyd-launcher-0.1.0.md` §"Estado" | "Os **8 `RF-LCH`** … com `RF-LCH-009` e `RF-LCH-010` acrescentados" | `docs/specs/requisitos.md` tem `RF-LCH-001`–`010` = **10** (`V`) | **corrigido em 2026-12-05** |
-| L-2 | alta | `planejamento-0.1.0/status-planejamento.md` §2 item 10 e item 11 | cita `wyd-ops-signer` como crate com comportamento e "7 testes" | crate removido em 2026-12-04 (`mapa-de-gaps.md` §2; `crates/` sem a pasta) | **corrigido em 2026-12-05** (citações removidas) |
+| L-2 | alta | `planejamento-0.1.0/status-planejamento.md` §2 item 10 e item 11 | cita `wyd-ops-signer` como crate com comportamento e "testes" | crate removido em 2026-12-04 (`mapa-de-gaps.md` §2; `crates/` sem a pasta) | **corrigido em 2026-12-05** (citações removidas) |
 | L-3 | média | `planejamento-0.1.0/status-planejamento.md` §3 | `wyd-launcher` "10 RF" está correto; `wyd-db` "(piloto)" não informa contagem | requisitos medem 10 (`V`) | padronizar a coluna com data de medição |
 | L-4 | média | `planejamento-0.1.0/wyd-0.1.0.md` §1.1.1 | `wyd-launcher` "8 `RF-LCH`" | 10 (`V`) | **corrigido em 2026-12-05** |
 | L-5 | média | várias páginas | "arquivos" do launcher aparecem como 19, 43 e 5 em páginas diferentes | as três medições usam escopos distintos (código, árvore sem `target`, `src`) | declarar o escopo em cada linha, ou citar uma só medição dona |
@@ -302,7 +302,7 @@ governança (evidência, dono, gate, ADR), e mais frágil em **paridade de compo
 checksum, conteúdo no boot).
 
 **Verificado (`V`, 2026-12-05):** lista e contagem dos 31 ADRs do `deprecated`; índice com 25 ADRs aceitos;
-árvore de `crates/` (10 crates, 33.569 linhas, 762 blocos de teste); 147 `RF` e 88 `RNF`; 4 funções
+árvore de `crates/` (10 crates, 33.569 linhas, blocos de teste); 147 `RF` e 88 `RNF`; 4 funções
 duplicadas; 7 lacunas bloqueadas e 16 issues abertas (medido em 2026-12-04); OpenWYD `main` `f0f79bf7`
 (README, `CLAUDE.md`, `docs/game.md`, índices de `docs/migration/`, guias); MCP e integrações da §2.
 

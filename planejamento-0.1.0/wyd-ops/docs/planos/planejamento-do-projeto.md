@@ -197,7 +197,7 @@ E5 é a única etapa fora da cadeia: depende de E3 e não bloqueia ninguém.
 
 ## 8. Mapa da captura — telas e comunicações
 
-Os 16 cenários de `programa-de-captura.md` §3 têm guia em `guias-de-captura.md`. A coluna "Estado" diz o
+Os cenários de `programa-de-captura.md` §3 têm guia em `guias-de-captura.md`. A coluna "Estado" diz o
 que falta **hoje**, não o que o guia promete.
 
 | Cenário | Tela / comunicação | Guia | O operador faz | O automático faz | Estado (2026-12-04) |
@@ -220,7 +220,7 @@ que falta **hoje**, não o que o guia promete.
 | `F-chat` | geral, sussurro e party | §18 | fala no geral; sussurro/party exigem dois clientes | idem + `chat-geral` | bloqueado por B5/B6 |
 
 **Cobertura de comunicação, sem percentual:** o catálogo tem 198 opcodes, o build 7662 compara 103 e o
-crate implementa 23 layouts; nenhum golden nasce de captura do cliente. Os 16 cenários acima são o
+crate implementa 23 layouts; nenhum golden nasce de captura do cliente. Os cenários acima são o
 recorte planejado; a comunicação real de cada família só entra no mapa depois da captura e da segunda
 leitura.
 

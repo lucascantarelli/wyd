@@ -110,4 +110,4 @@ tests/
 ```
 
 *Página de arquitetura. As unidades existem em `crates/wyd-net/src/` (11 `.rs`, 41 funções públicas,
-2 alvos e 25 blocos `#[test]`); o handshake continua bloqueado por `LPRT-03`/`LPRT-06`.*
+2 alvos e blocos `#[test]`); o handshake continua bloqueado por `LPRT-03`/`LPRT-06`.*

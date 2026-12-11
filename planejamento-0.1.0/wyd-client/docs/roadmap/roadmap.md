@@ -22,7 +22,7 @@ de término é o `## DoD` da página citada.
 | Ordem | Fatia | Página (detalhe e §Skills) | Estado |
 |---:|---|---|---|
 | 1 | F0 — Inventário e captura | [`WYDCLI-F0`](WYDCLI-F0.md) §Skills | aceita (`aceito` em 2026-12-01; captura A1 pendente em `LCLI-03`) |
-| 2 | F1 — Patches e configuração do cliente | [`WYDCLI-F1`](WYDCLI-F1.md) §Skills | concluída (`aceito` em 2026-12-02; patch real aplicado em cópia, 3 casos verdes) |
+| 2 | F1 — Patches e configuração do cliente | [`WYDCLI-F1`](WYDCLI-F1.md) §Skills | concluída (`aceito` em 2026-12-02; patch real aplicado em cópia, casos verdes) |
 | 3 | F2 — Fechamento | [`WYDCLI-F2`](WYDCLI-F2.md) §Skills | concluída (`aceito` em 2026-12-02; cobertura 86,41%) |
 | 4 | F3 — Decodificação dos binários | [`WYDCLI-F3`](WYDCLI-F3.md) §Skills | pendente (depende de `LCLI-03`/A1) |
 

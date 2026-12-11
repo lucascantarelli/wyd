@@ -58,7 +58,7 @@ Medição de 2026-12-03:
 
 | Prova | Resultado |
 |---|---|
-| `cargo test --manifest-path crates/wyd-db/Cargo.toml --test contrato_catalogo --locked` | 4/4 verdes |
+| `cargo test --manifest-path crates/wyd-db/Cargo.toml --test contrato --locked` | verdes |
 | `catalogo_vivo_bate_com_a_serie_e_com_as_paginas` | 109 tabelas da série = 109 linhas do catálogo; 109 páginas com `## Papel` |
 | Casos negativos | tabela ausente, schema divergente e página sem nota reprovam com tabela e página na mensagem |
 | Catálogo | `wyd-docs/docs/sistemas/wyd-db/dicionario-dados/banco-catalogo.md` |

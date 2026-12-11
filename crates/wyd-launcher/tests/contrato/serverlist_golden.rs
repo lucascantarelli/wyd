@@ -10,7 +10,7 @@
 
 use wyd_launcher::serverlist::{decode, filled, BIN_SIZE};
 
-const GOLDEN: &[u8] = include_bytes!("fixtures/serverlist/golden-7662.bin");
+const GOLDEN: &[u8] = include_bytes!("../fixtures/serverlist/golden-7662.bin");
 
 #[test]
 fn golden_do_gerador_de_referencia_tem_o_tamanho_do_formato() {

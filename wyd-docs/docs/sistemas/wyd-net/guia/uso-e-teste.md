@@ -15,7 +15,7 @@ cargo clippy --manifest-path crates/wyd-net/Cargo.toml --all-targets -- -D warni
 ```
 
 O crate tem 11 arquivos `.rs`, 41 funções públicas, 2 alvos (`tests/integracao.rs` e `tests/carga.rs`) e
-25 blocos `#[test]`. O transporte Tokio, a sessão única, os limites, o backpressure, a reconexão e as
+blocos `#[test]`. O transporte Tokio, a sessão única, os limites, o backpressure, a reconexão e as
 métricas existem; não há listener ligado ao codec real. Não há `Cargo.toml` de workspace na raiz; por
 isso todo comando usa `--manifest-path` ou é rodado dentro de `crates/wyd-net/`.
 

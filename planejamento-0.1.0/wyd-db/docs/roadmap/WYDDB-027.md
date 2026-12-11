@@ -54,7 +54,7 @@ A lista fechada e a distinção entre skill em disco e cloud estão em
 
 ## Evidência ao fechar
 
-`V` **`cargo test -p wyd-db --lib`: 97 passed; 0 failed** (2026-12-02), sem PostgreSQL, sem arquivo,
+`V` **`cargo test -p wyd-db --lib`: verde; 0 failed** (2026-12-02), sem PostgreSQL, sem arquivo,
 sem ambiente e sem relógio. Casos de borda nomeados: `tabela_de_casos_limite_do_contrato` (vazio, zero,
 nome com acento), `version_rejects_invalid_text`, `slug_rejects_each_rule`, `crlf_equals_lf`,
 `trailing_newline_ignored_once`, `empty_is_not_a_panic`, `display_is_64_lowercase`,

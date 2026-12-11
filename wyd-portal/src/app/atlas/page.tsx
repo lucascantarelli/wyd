@@ -29,8 +29,8 @@ export default async function AtlasPage() {
 								<p className="hint">Sem pinos de teleporte.</p>
 							) : (
 								<ul>
-									{map.teleports.map((teleport, index) => (
-										<li key={index}>
+									{map.teleports.map((teleport) => (
+										<li key={teleport.id}>
 											→ mapa {teleport.to_map_id} em ({teleport.to_x},{" "}
 											{teleport.to_y})
 										</li>
