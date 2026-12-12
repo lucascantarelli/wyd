@@ -2,7 +2,7 @@ import { createHash, randomBytes } from "node:crypto";
 
 import type { PoolClient } from "pg";
 import { db, firstRow, withTransaction } from "@/banco/db";
-import { termsVersion } from "@/bff/env";
+import { termsVersion } from "@/infra/env";
 import { burnPasswordCheck, hashPassword, verifyPassword } from "./password";
 
 export type TokenPurpose = "email_verify" | "password_reset";

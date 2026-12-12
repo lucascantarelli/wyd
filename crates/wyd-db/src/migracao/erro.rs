@@ -1,11 +1,11 @@
 //! Erro único do runner e mapa de códigos de saída.
 
-use crate::migracao::serie::plano::{Drift, DriftKind};
-use crate::migracao::serie::conjunto::SetError;
-use crate::migracao::serie::versao::{Slug, Version};
-use crate::migracao::porta::historico::LedgerError;
 use crate::migracao::porta::fonte::SourceError;
+use crate::migracao::porta::historico::LedgerError;
 use crate::migracao::porta::unidade_de_trabalho::SqlError;
+use crate::migracao::serie::conjunto::SetError;
+use crate::migracao::serie::plano::{Drift, DriftKind};
+use crate::migracao::serie::versao::{Slug, Version};
 use std::fmt;
 use std::time::Duration;
 use thiserror::Error;
@@ -242,9 +242,9 @@ impl From<LedgerError> for MigrateError {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::migracao::serie::plano::DriftKind;
-    use crate::migracao::serie::conjunto::SetError;
     use crate::migracao::porta::unidade_de_trabalho::SqlError;
+    use crate::migracao::serie::conjunto::SetError;
+    use crate::migracao::serie::plano::DriftKind;
     use std::path::PathBuf;
 
     const SEGREDO: &str = "segredo-do-teste";

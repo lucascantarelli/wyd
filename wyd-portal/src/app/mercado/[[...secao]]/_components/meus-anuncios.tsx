@@ -5,8 +5,8 @@ import {
 	accountForPerson,
 	charactersOf,
 	listGameAccounts,
-} from "@/bff/dominio/conta";
-import { money, myListings } from "@/bff/dominio/mercado";
+} from "@/aplicacao/caso_de_uso/conta";
+import { money, myListings } from "@/aplicacao/caso_de_uso/mercado";
 import { Entrar } from "./entrar";
 
 /** Anúncios do vendedor e o formulário que cria o próximo. */

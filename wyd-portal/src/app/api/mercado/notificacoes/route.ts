@@ -1,8 +1,11 @@
 import { NextResponse } from "next/server";
 
-import { fail, sameOrigin, sessionOr401 } from "@/bff/api";
-import { accountForPerson } from "@/bff/dominio/conta";
-import { markNotificationsRead, notifications } from "@/bff/dominio/mercado";
+import { fail, sameOrigin, sessionOr401 } from "@/adaptadores/entrada/http/api";
+import { accountForPerson } from "@/aplicacao/caso_de_uso/conta";
+import {
+	markNotificationsRead,
+	notifications,
+} from "@/aplicacao/caso_de_uso/mercado";
 
 export async function GET() {
 	const session = await sessionOr401();

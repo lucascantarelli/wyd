@@ -190,6 +190,227 @@ const admin = createServer((request, response) => {
 				);
 				return;
 			}
+			// Rotas de leitura de conteúdo (admin paths, envelope { data: … }).
+			const url = new URL(request.url, "http://localhost");
+			const pathname = url.pathname;
+			if (request.method === "GET") {
+				// /stats
+				if (pathname === "/stats") {
+					const r = await db.query(
+						"SELECT (SELECT count(*)::int FROM game.character WHERE deleted_at IS NULL) AS characters, (SELECT count(*)::int FROM portal.person WHERE status = 'active') AS accounts",
+					);
+					response.end(
+						JSON.stringify({
+							data: {
+								characters: r.rows[0].characters,
+								accounts: r.rows[0].accounts,
+								online: 0,
+								measured_at: new Date().toISOString(),
+							},
+						}),
+					);
+					return;
+				}
+				// /news e /news/{slug}
+				if (pathname === "/news") {
+					const limit = Number(url.searchParams.get("limit") ?? 20);
+					const r = await db.query(
+						"SELECT id, slug, title, summary, published_at, pinned FROM portal.news WHERE status = 'published' ORDER BY published_at DESC LIMIT $1",
+						[limit],
+					);
+					response.end(JSON.stringify({ data: r.rows }));
+					return;
+				}
+				const newsMatch = pathname.match(/^\/news\/(.+)$/);
+				if (newsMatch) {
+					const slug = decodeURIComponent(newsMatch[1]);
+					const r = await db.query(
+						"SELECT slug, title, summary, body_md, published_at FROM portal.news WHERE slug = $1 AND status = 'published'",
+						[slug],
+					);
+					if (!r.rows[0]) {
+						response.statusCode = 404;
+						response.end(JSON.stringify({ error: "not found" }));
+						return;
+					}
+					response.end(JSON.stringify({ data: r.rows[0] }));
+					return;
+				}
+				// /ranking
+				if (pathname === "/ranking") {
+					const limit = Number(url.searchParams.get("limit") ?? 20);
+					const r = await db.query(
+						"SELECT id, name, class, level, exp, guild_name FROM portal.v_ranking ORDER BY level DESC, exp DESC, name LIMIT $1",
+						[limit],
+					);
+					response.end(JSON.stringify({ data: r.rows }));
+					return;
+				}
+				// /launcher
+				if (pathname === "/launcher") {
+					const r = await db.query(
+						"SELECT version, channel, manifest_url, manifest_sha256, notes_md, released_at FROM portal.launcher WHERE channel = 'stable' ORDER BY released_at DESC LIMIT 1",
+					);
+					if (!r.rows[0]) {
+						response.statusCode = 404;
+						response.end(JSON.stringify({ error: "not found" }));
+						return;
+					}
+					response.end(JSON.stringify({ data: r.rows[0] }));
+					return;
+				}
+				// /guides e /guides/{slug}
+				if (pathname === "/guides") {
+					const category = url.searchParams.get("category");
+					const r = category
+						? await db.query(
+								"SELECT slug, category, title, published_at FROM portal.guide WHERE status = 'published' AND category = $1 ORDER BY published_at DESC",
+								[category],
+							)
+						: await db.query(
+								"SELECT slug, category, title, published_at FROM portal.guide WHERE status = 'published' ORDER BY published_at DESC",
+							);
+					response.end(JSON.stringify({ data: r.rows }));
+					return;
+				}
+				const guideMatch = pathname.match(/^\/guides\/(.+)$/);
+				if (guideMatch) {
+					const slug = decodeURIComponent(guideMatch[1]);
+					const r = await db.query(
+						"SELECT slug, category, title, body_md, published_at FROM portal.guide WHERE slug = $1 AND status = 'published'",
+						[slug],
+					);
+					if (!r.rows[0]) {
+						response.statusCode = 404;
+						response.end(JSON.stringify({ error: "not found" }));
+						return;
+					}
+					response.end(JSON.stringify({ data: r.rows[0] }));
+					return;
+				}
+				// /items/{index}
+				const itemMatch = pathname.match(/^\/items\/(\d+)$/);
+				if (itemMatch) {
+					const idx = Number(itemMatch[1]);
+					const r = await db.query(
+						"SELECT item_index, name, kind_slug, grade, effect_names FROM content.item_catalog WHERE item_index = $1",
+						[idx],
+					);
+					if (!r.rows[0]) {
+						response.statusCode = 404;
+						response.end(JSON.stringify({ error: "not found" }));
+						return;
+					}
+					const item = r.rows[0];
+					// Resolve effect labels
+					const effects = item.effect_names ?? [];
+					const labels = [];
+					for (const slug of effects) {
+						const er = await db.query(
+							"SELECT name FROM content.item_effect WHERE slug = $1",
+							[slug],
+						);
+						labels.push(er.rows[0]?.name ?? slug);
+					}
+					response.end(
+						JSON.stringify({
+							data: {
+								item_index: item.item_index,
+								name: item.name,
+								kind_slug: item.kind_slug,
+								grade: item.grade,
+								effect_names: effects,
+								effect_labels: labels,
+								req_level: 0,
+								req_str: 0,
+								req_int: 0,
+								req_dex: 0,
+								req_con: 0,
+								stat_source: "",
+							},
+						}),
+					);
+					return;
+				}
+				// /maps
+				if (pathname === "/maps") {
+					const r = await db.query(
+						"SELECT map_id, name, region_id FROM content.map_definition ORDER BY map_id",
+					);
+					const maps = [];
+					for (const row of r.rows) {
+						const tr = await db.query(
+							"SELECT id, to_map_id, to_x, to_y FROM content.map_teleport WHERE map_id = $1",
+							[row.map_id],
+						);
+						maps.push({
+							map_id: row.map_id,
+							name: row.name,
+							region_id: row.region_id,
+							teleports: tr.rows,
+						});
+					}
+					response.end(JSON.stringify({ data: maps }));
+					return;
+				}
+				// /search
+				if (pathname === "/search") {
+					const q = url.searchParams.get("q") ?? "";
+					const pattern = `%${q}%`;
+					const items = (
+						await db.query(
+							"SELECT item_index, name FROM content.item_catalog WHERE name ILIKE $1 LIMIT 10",
+							[pattern],
+						)
+					).rows;
+					const guides = (
+						await db.query(
+							"SELECT slug, title FROM portal.guide WHERE status = 'published' AND title ILIKE $1 LIMIT 10",
+							[pattern],
+						)
+					).rows;
+					const maps = (
+						await db.query(
+							"SELECT map_id, name FROM content.map_definition WHERE name ILIKE $1 LIMIT 10",
+							[pattern],
+						)
+					).rows;
+					response.end(JSON.stringify({ data: { items, guides, maps } }));
+					return;
+				}
+				// /characters/{id}/armory
+				const armoryMatch = pathname.match(/^\/characters\/(\d+)\/armory$/);
+				if (armoryMatch) {
+					const id = armoryMatch[1];
+					const char = await db.query(
+						"SELECT character_id, name, class, level, tier, content_version, guild_id, guild_name, guild_role FROM portal.v_character_armory WHERE character_id = $1",
+						[id],
+					);
+					if (!char.rows[0]) {
+						response.statusCode = 404;
+						response.end(JSON.stringify({ error: "not found" }));
+						return;
+					}
+					const equip = await db.query(
+						"SELECT slot, item_index, qty, refine, ancient, gem_effect, gem_value, flags, name, kind_slug, grade, effect_names, effect_labels, stat_source FROM portal.v_character_equipment WHERE character_id = $1",
+						[id],
+					);
+					const skills = await db.query(
+						"SELECT category, skill_index, mastery, name, lineage_name FROM portal.v_character_skill WHERE character_id = $1",
+						[id],
+					);
+					response.end(
+						JSON.stringify({
+							data: {
+								character: char.rows[0],
+								equipment: equip.rows,
+								skills: skills.rows,
+							},
+						}),
+					);
+					return;
+				}
+			}
 			response.end(JSON.stringify({ ok: true }));
 		} catch (error) {
 			response.statusCode = 500;

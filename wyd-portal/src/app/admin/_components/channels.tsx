@@ -1,5 +1,5 @@
 import { ApiForm } from "@/componentes/api-form";
-import { channels } from "@/bff/dominio/admin";
+import { channels } from "@/aplicacao/caso_de_uso/admin";
 
 import { Shell } from "./shell";
 

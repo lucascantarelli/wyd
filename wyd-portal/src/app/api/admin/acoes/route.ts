@@ -2,8 +2,15 @@ import { NextResponse } from "next/server";
 
 import { adminPost } from "@/admin/client";
 import { confirmStaffMfa, requireStaff } from "@/auth/staff";
-import { body, fail, int, sameOrigin, sessionOr401, str } from "@/bff/api";
-import { assert } from "@/bff/dominio/erros";
+import {
+	body,
+	fail,
+	int,
+	sameOrigin,
+	sessionOr401,
+	str,
+} from "@/adaptadores/entrada/http/api";
+import { assert } from "@/dominio/erro";
 
 export async function POST(request: Request) {
 	if (!sameOrigin(request))

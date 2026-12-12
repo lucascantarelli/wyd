@@ -4,8 +4,8 @@
 //! pelo binário e pelos testes, nunca por `tokio::spawn`.
 #![allow(async_fn_in_trait)]
 
-pub mod catalogo;
 pub mod aplicador;
+pub mod catalogo;
 
-pub use catalogo::{Catalog, CatalogError};
 pub use aplicador::{Script, ScriptError};
+pub use catalogo::{Catalog, CatalogError};

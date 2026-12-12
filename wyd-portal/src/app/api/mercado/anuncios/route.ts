@@ -1,8 +1,15 @@
 import { NextResponse } from "next/server";
 
-import { body, fail, int, sameOrigin, sessionOr401, str } from "@/bff/api";
-import { accountForPerson } from "@/bff/dominio/conta";
-import { createListing, listMarket } from "@/bff/dominio/mercado";
+import {
+	body,
+	fail,
+	int,
+	sameOrigin,
+	sessionOr401,
+	str,
+} from "@/adaptadores/entrada/http/api";
+import { accountForPerson } from "@/aplicacao/caso_de_uso/conta";
+import { createListing, listMarket } from "@/aplicacao/caso_de_uso/mercado";
 
 export async function GET(request: Request) {
 	try {

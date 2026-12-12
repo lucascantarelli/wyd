@@ -1,6 +1,6 @@
 import Link from "next/link";
 
-import { dataHora, listMarket, money } from "@/bff/dominio/mercado";
+import { dataHora, listMarket, money } from "@/aplicacao/caso_de_uso/mercado";
 
 /** Página inicial do mercado: atalhos e a lista de anúncios ativos. */
 export async function MercadoLista() {

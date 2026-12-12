@@ -7,16 +7,16 @@
 
 use std::time::Duration;
 use wyd_db::migracao::erro::MigrateError;
-use wyd_db::migracao::serie::aplicada::AppliedMigration;
-use wyd_db::migracao::serie::soma_verificacao::Checksum;
-use wyd_db::migracao::serie::arquivo::RawMigration;
-use wyd_db::migracao::serie::plano::Drift;
-use wyd_db::migracao::serie::sql::Sql;
-use wyd_db::migracao::serie::versao::Version;
 use wyd_db::migracao::porta::{
     AdvisoryLock, Ledger, LedgerError, LoadedFile, LockError, MigrationExecutor, MigrationTxn,
     ServerInfo, Source, SourceError, SqlError,
 };
+use wyd_db::migracao::serie::aplicada::AppliedMigration;
+use wyd_db::migracao::serie::arquivo::RawMigration;
+use wyd_db::migracao::serie::plano::Drift;
+use wyd_db::migracao::serie::soma_verificacao::Checksum;
+use wyd_db::migracao::serie::sql::Sql;
+use wyd_db::migracao::serie::versao::Version;
 use wyd_db::migracao::{run, Command, DownTo, Report};
 
 /// Congela as variantes de `Command`, as duas formas de `DownTo` e os tipos dos

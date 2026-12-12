@@ -1,7 +1,7 @@
 import { NextResponse } from "next/server";
 
-import { fail } from "@/bff/api";
-import { closeExpired } from "@/bff/dominio/mercado";
+import { fail } from "@/adaptadores/entrada/http/api";
+import { closeExpired } from "@/aplicacao/caso_de_uso/mercado";
 
 /** Chamado pelo agendador do `wyd-ops` com segredo próprio; não é rota de jogador. */
 export async function POST(request: Request) {

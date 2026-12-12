@@ -1,6 +1,6 @@
 import { openTotpSecret, verifyTotp } from "@/auth/totp";
 import { db } from "@/banco/db";
-import { DomainError } from "@/bff/dominio/erros";
+import { DomainError } from "@/dominio/erro";
 
 export async function requireStaff(role: string) {
 	if (role !== "admin" && role !== "moderator") {

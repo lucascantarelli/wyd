@@ -26,14 +26,17 @@ pg = []
 [dependencies]
 # A sonda TCP de `/health` é do `wyd-net` (`probe`); o `wyd-admin` não mantém cópia
 # (`ORG-03`). Só esse módulo é usado: nenhum tipo do transporte de jogo entra aqui.
+wyd-db = { path = "../wyd-db" }
 wyd-net = { path = "../wyd-net" }
 async-trait.workspace = true
 reqwest.workspace = true
 serde.workspace = true
 serde_json.workspace = true
 sha2.workspace = true
-sqlx.workspace = true
 tokio = { workspace = true, features = ["rt-multi-thread", "macros", "net", "io-util", "time"] }
+
+[dev-dependencies]
+sqlx.workspace = true
 
 [lints.rust]
 unsafe_code = "forbid"

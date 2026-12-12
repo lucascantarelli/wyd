@@ -1,5 +1,10 @@
-import { accountForPerson } from "@/bff/dominio/conta";
-import { dataHora, ledger, money, wallet } from "@/bff/dominio/mercado";
+import { accountForPerson } from "@/aplicacao/caso_de_uso/conta";
+import {
+	dataHora,
+	ledger,
+	money,
+	wallet,
+} from "@/aplicacao/caso_de_uso/mercado";
 import { Entrar } from "./entrar";
 
 /** Carteira da conta: saldo e extrato do ledger. */

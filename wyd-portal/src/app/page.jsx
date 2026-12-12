@@ -1,11 +1,17 @@
 import Link from "next/link";
 
-import { homeStats, listPublicNews } from "@/bff/dominio/conteudo";
+import { homeStats } from "@/aplicacao/caso_de_uso/home";
+import { listarNoticias } from "@/aplicacao/caso_de_uso/noticias";
+import { GatewayLeitura } from "@/adaptadores/saida/gateway/leitura";
 
 export const dynamic = "force-dynamic";
 
 export default async function Home() {
-	const [stats, news] = await Promise.all([homeStats(), listPublicNews(3)]);
+	const leitura = new GatewayLeitura();
+	const [stats, news] = await Promise.all([
+		homeStats(leitura),
+		listarNoticias(leitura, 3),
+	]);
 	const measured = new Intl.DateTimeFormat("pt-BR", {
 		dateStyle: "short",
 		timeStyle: "medium",
@@ -18,61 +24,54 @@ export default async function Home() {
 					<p className="eyebrow">Servidor privado · build 7662</p>
 					<h1>Sua conta, seu personagem, uma sessão revogável.</h1>
 					<p className="lead">
-						O portal concentra o acesso à conta do WYD 0.1.0: notícias,
-						rankings, WYDpedia, armaria e mercado entre jogadores.
+						O portal concentra notícias, rankings e o atlas de mapas do
+						servidor. A conta, o personagem e a segurança ficam em uma área
+						própria, com sessão revogável e PIN de 4 dígitos.
 					</p>
-					<div className="actions">
+					<div className="hero-actions">
 						<Link className="button" href="/cadastro">
 							Criar conta
 						</Link>
-						<Link className="button button-ghost" href="/download">
-							Baixar o jogo
+						<Link className="button secondary" href="/login">
+							Entrar
 						</Link>
 					</div>
 				</div>
-				<aside className="hero-panel" aria-label="Estado do servidor">
-					<p className="panel-title">Medido agora</p>
-					<ul className="checklist">
-						<li>{stats.characters} personagens</li>
-						<li>{stats.accounts} contas de jogo</li>
-						<li>{stats.online} sessões online</li>
-					</ul>
-					<p className="panel-note">
-						Leitura em {measured}. O número é a consulta desta página, não
-						estimativa.
-					</p>
-				</aside>
+				<div className="hero-stats">
+					<div>
+						<strong>{stats.characters}</strong>
+						<span>personagens</span>
+					</div>
+					<div>
+						<strong>{stats.accounts}</strong>
+						<span>contas</span>
+					</div>
+					<div>
+						<strong>{stats.online}</strong>
+						<span>online agora</span>
+					</div>
+					<p className="hint">Medido agora · {measured}</p>
+				</div>
 			</section>
-
-			<section className="feature-grid" aria-label="Atalhos do portal">
-				<article className="feature">
-					<p className="feature-index">01</p>
-					<h2>Notícias</h2>
-					{news.length === 0 ? (
-						<p>Nenhuma notícia publicada.</p>
-					) : (
-						<ul>
-							{news.map((item) => (
-								<li key={item.slug}>
+			<section className="section">
+				<div className="section-head">
+					<h2>Notícias recentes</h2>
+					<Link href="/noticias">Ver todas</Link>
+				</div>
+				{news.length === 0 ? (
+					<p>Nenhuma notícia publicada.</p>
+				) : (
+					<div className="grid-two">
+						{news.map((item) => (
+							<article className="card" key={item.slug}>
+								<h3>
 									<Link href={`/noticias/${item.slug}`}>{item.title}</Link>
-								</li>
-							))}
-						</ul>
-					)}
-					<Link href="/noticias">Todas as notícias</Link>
-				</article>
-				<article className="feature">
-					<p className="feature-index">02</p>
-					<h2>Rankings</h2>
-					<p>Os maiores personagens vivos, sem contar personagens apagados.</p>
-					<Link href="/rankings">Ver ranking</Link>
-				</article>
-				<article className="feature">
-					<p className="feature-index">03</p>
-					<h2>WYDpedia e atlas</h2>
-					<p>Itens, guias e mapas com a mesma fonte do jogo.</p>
-					<Link href="/wydpedia">Abrir a WYDpedia</Link>
-				</article>
+								</h3>
+								<p>{item.summary}</p>
+							</article>
+						))}
+					</div>
+				)}
 			</section>
 		</main>
 	);

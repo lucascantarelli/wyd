@@ -1,7 +1,12 @@
 import { NextResponse } from "next/server";
 import { confirmStaffMfa, requireStaff } from "@/auth/staff";
-import { body, fail, sameOrigin, sessionOr401 } from "@/bff/api";
-import { hideReview } from "@/bff/dominio/mercado";
+import {
+	body,
+	fail,
+	sameOrigin,
+	sessionOr401,
+} from "@/adaptadores/entrada/http/api";
+import { hideReview } from "@/aplicacao/caso_de_uso/mercado";
 
 export async function POST(
 	request: Request,

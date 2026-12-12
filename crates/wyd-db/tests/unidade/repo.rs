@@ -6,11 +6,13 @@
 
 use std::time::Duration;
 
-use wyd_db::dominio::concessao as grants;
-use wyd_db::dominio::concessao::{ErroConcessao, TipoConcessao, PedidoConcessao, ViolacaoConcessao};
 use wyd_db::aplicacao::salvar_personagem::{
     shutdown, CharacterFields, CharacterSave, EnqueueError, SaveQueue, ScoresFields,
     ShortSkillFields, SpecialFields, StatusFields,
+};
+use wyd_db::dominio::concessao as grants;
+use wyd_db::dominio::concessao::{
+    ErroConcessao, PedidoConcessao, TipoConcessao, ViolacaoConcessao,
 };
 
 fn campos_do_personagem() -> CharacterFields {
@@ -148,7 +150,9 @@ async fn shutdown_descarta_lote_que_falha_e_lote_que_estoura_o_prazo() {
     let com_erro = shutdown(
         &fila,
         Duration::from_secs(5),
-        |_salvo| async move { Err::<wyd_db::aplicacao::salvar_personagem::SaveReceipt, &'static str>("falhou") },
+        |_salvo| async move {
+            Err::<wyd_db::aplicacao::salvar_personagem::SaveReceipt, &'static str>("falhou")
+        },
         3,
     )
     .await;
@@ -280,7 +284,9 @@ async fn grant_recusa_pedido_incoerente_antes_de_abrir_transacao() {
         },
     ];
     for pedido in &incoerentes {
-        let erro = grants::aplicar(&pool, pedido).await.expect_err("incoerente");
+        let erro = grants::aplicar(&pool, pedido)
+            .await
+            .expect_err("incoerente");
         assert_eq!(
             erro,
             ErroConcessao::Invalid(ViolacaoConcessao::InvalidRequest),
@@ -329,8 +335,14 @@ fn construtores_de_grant_preenchem_so_o_campo_do_tipo() {
             ViolacaoConcessao::AccountBlocked,
             "conta do grant está bloqueada",
         ),
-        (ViolacaoConcessao::AccountMissing, "conta do grant não existe"),
-        (ViolacaoConcessao::AccountClosed, "conta do grant está fechada"),
+        (
+            ViolacaoConcessao::AccountMissing,
+            "conta do grant não existe",
+        ),
+        (
+            ViolacaoConcessao::AccountClosed,
+            "conta do grant está fechada",
+        ),
         (ViolacaoConcessao::InventoryFull, "mochila sem slot livre"),
         (
             ViolacaoConcessao::BalanceOverflow,

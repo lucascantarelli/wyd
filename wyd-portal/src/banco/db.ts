@@ -1,6 +1,6 @@
 import { Pool, type PoolClient } from "pg";
 
-import { databaseUrl } from "@/bff/env";
+import { databaseUrl } from "@/infra/env";
 
 declare global {
 	// O hot reload do Next recria o módulo; sem o cache global cada requisição abriria um pool.

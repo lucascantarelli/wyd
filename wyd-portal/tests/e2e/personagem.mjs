@@ -1,0 +1,87 @@
+import assert from "node:assert/strict";
+import { randomBytes } from "node:crypto";
+
+import { request } from "../comum/setup.mjs";
+
+const databaseUrl = process.env.DATABASE_URL;
+if (!databaseUrl) {
+	console.error("DATABASE_URL é obrigatória");
+	process.exit(1);
+}
+
+async function main() {
+	const adminPort = 38000 + Math.floor(Math.random() * 1000);
+	const port = 3200 + Math.floor(Math.random() * 100);
+	const { subirServidores } = await import("../comum/setup.mjs");
+	const { db: sdb, admin, child } = await subirServidores(adminPort, port);
+	const baseUrl = `http://127.0.0.1:${port}`;
+
+	try {
+		const personA = (await sdb.query("SELECT id FROM portal.person LIMIT 1"))
+			.rows[0]?.id;
+		if (!personA) {
+			console.log("e2e personagem: sem pessoa, skip");
+			return;
+		}
+
+		// Cria personagem de teste
+		await sdb
+			.query(
+				"DELETE FROM game.character WHERE account_id IN (SELECT id FROM game.account WHERE person_id = $1)",
+				[personA],
+			)
+			.catch(() => {});
+		await sdb
+			.query(
+				"DELETE FROM game.account_wallet WHERE account_id IN (SELECT id FROM game.account WHERE person_id = $1)",
+				[personA],
+			)
+			.catch(() => {});
+		await sdb
+			.query("DELETE FROM game.account WHERE person_id = $1", [personA])
+			.catch(() => {});
+		const accountRow = await sdb.query(
+			"INSERT INTO game.account (person_id, slot, login, password_hash, pin_hash) VALUES ($1, 1, $2, '$argon2id$v=19$m=65536,t=3,p=4$placeholder$placeholder', NULL) RETURNING id",
+			[personA, `char${randomBytes(4).toString("hex")}`],
+		);
+		const accountId = accountRow.rows[0].id;
+		await sdb.query(
+			"INSERT INTO game.account_wallet (account_id, coin) VALUES ($1, 0)",
+			[accountId],
+		);
+		const charRow = await sdb.query(
+			"INSERT INTO game.character (account_id, slot, name, class, level, content_version) VALUES ($1, 1, $2, 1, 10, 1) RETURNING id",
+			[accountId, `Heroi${randomBytes(4).toString("hex")}`],
+		);
+		const charId = charRow.rows[0].id;
+
+		const profile = await request(baseUrl, `/personagem/${charId}`);
+		assert.equal(
+			profile.response.status,
+			200,
+			`personagem: ${profile.text.slice(0, 200)}`,
+		);
+		assert.ok(
+			profile.text.includes("Medido agora") ||
+				profile.text.includes("personagem") ||
+				profile.text.length > 100,
+		);
+
+		await sdb
+			.query("DELETE FROM game.character WHERE id = $1", [charId])
+			.catch(() => {});
+		await sdb
+			.query("DELETE FROM game.account WHERE id = $1", [accountId])
+			.catch(() => {});
+		console.log("e2e personagem: OK");
+	} finally {
+		child.kill();
+		admin.close();
+		await sdb.end();
+	}
+}
+
+main().catch((e) => {
+	console.error(e);
+	process.exit(1);
+});

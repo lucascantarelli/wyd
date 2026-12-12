@@ -1,12 +1,14 @@
 import Link from "next/link";
 
-import { listPublicNews } from "@/bff/dominio/conteudo";
+import { listarNoticias } from "@/aplicacao/caso_de_uso/noticias";
+import { GatewayLeitura } from "@/adaptadores/saida/gateway/leitura";
 
 export const dynamic = "force-dynamic";
 export const metadata = { title: "Notícias" };
 
 export default async function NewsPage() {
-	const news = await listPublicNews(50);
+	const leitura = new GatewayLeitura();
+	const news = await listarNoticias(leitura, 50);
 	return (
 		<main className="page">
 			<p className="eyebrow">Portal</p>

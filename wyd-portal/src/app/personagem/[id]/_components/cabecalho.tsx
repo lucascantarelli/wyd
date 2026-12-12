@@ -1,4 +1,4 @@
-import type { Character } from "@/bff/dominio/armaria";
+import type { Character } from "@/dominio/armaria";
 
 /** `RNF-POR-008`: a tela declara o instante da leitura. O instante é do servidor, em UTC, para a
  *  hora não depender da máquina de quem abre a página. */

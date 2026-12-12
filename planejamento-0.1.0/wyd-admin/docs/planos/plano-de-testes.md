@@ -14,7 +14,13 @@ com `#[path] mod` e sem `[[test]]` no `Cargo.toml`. A feature `pg` continua no m
 dela mora em cada assunto (`#![cfg(feature = "pg")]`). A lib tem testes próprios e os sete assuntos
 somam cenários próprios. Os alvos
 `tests/contrato.rs`, `tests/acoes.rs`, `tests/idempotencia.rs` e `tests/papel.rs` não existem como
-arquivos separados: a cobertura equivalente está em `src/contrato/*` e nos seis alvos atuais. O CI
+arquivos separados: a cobertura equivalente está em `src/contrato/*` e nos seis alvos atuais.
+
+**Guarda de arquitetura (P6):** `tests/guarda.rs` prova por nome de módulo que `src/` não referencia
+`sqlx::` diretamente, que `src/dominio/` não importa IO e lista módulos acima de 300 linhas.
+O alvo é independente da feature `pg` e roda sem banco.
+
+O CI
 executa `integracao_pg`, `custodia`, `canais`, `economia`, `kick_broadcast` e `auditoria` na matriz
 `pg` do workflow `ci.yml`.
 

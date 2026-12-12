@@ -156,6 +156,7 @@ não foi copiado para a página.
 | 36 | `0036_admin_conta.md` | — | `concluída` | — (`ADR-POR-0002`, 2026-12-06: `GRANT` de `SELECT`/`INSERT` em `game.account` e `INSERT` em `game.account_wallet` ao `wyd_admin`; página escrita e conferida) |
 | 37 | `0037_portal_read_views.md` | — | `concluída` | — (`P-17`, 2026-12-08: `portal.v_home_stats` e `portal.v_ranking`, duas views de leitura com `GRANT` a `wyd_portal`/`wyd_read`, sem `USAGE` em `game`; página escrita e conferida) |
 | 38 | `0038_portal_game_read_views.md` | — | `concluída` | — (`P-17`, 2026-12-10: dez views em `portal` para ficha, conta do jogador, armaria, mercado, staff e painel, com `GRANT` a `wyd_portal` e a `wyd_read` nas públicas, sem `USAGE` em `game`; `42501` reproduzido antes, com o papel real, e ausente depois) |
+| 39 | `0039_gateway_read_grants.md` | — | `parcial` | — (G1, 2026-12-12: `GRANT USAGE` em `portal`/`content` e `SELECT` nos objetos de leitura ao `wyd_admin`; arquivo SQL existe no working tree; página de documentação pendente) |
 
 ## 3. Bloqueios agrupados
 
@@ -184,7 +185,7 @@ o token, que é rota e emissor, não coluna).
 
 | Medida | Valor | Fonte |
 |---|---:|---|
-| Arquivos planejados | 38 | `plano-migrations.md` §3 (29 originais + os adendos `0030`, `0031` e `0032` + os lotes `0033` e `0034` + o `0035` do save + o `0036` do provisionamento + o `0037` das views do portal + o `0038` da ficha) |
+| Arquivos planejados | 39 | `plano-migrations.md` §3 (29 originais + os adendos `0030`, `0031` e `0032` + os lotes `0033` e `0034` + o `0035` do save + o `0036` do provisionamento + o `0037` das views do portal + o `0038` da ficha + o `0039` do gateway) |
 | Tabelas planejadas | 109 | soma da coluna `Tab.` acima |
 | Arquivos de seed | 6 | `plano-migrations.md` §4 |
 | Páginas `concluída` hoje | 38 | `0001` a `0038`, incluindo as seis páginas de seed |

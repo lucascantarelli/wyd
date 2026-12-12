@@ -1,7 +1,8 @@
 import { notFound } from "next/navigation";
 
-import { characterProfile } from "@/bff/dominio/armaria";
-import { normalizeFilter } from "@/bff/dominio/armaria-filtro";
+import { obterArmario } from "@/aplicacao/caso_de_uso/personagem";
+import { GatewayLeitura } from "@/adaptadores/saida/gateway/leitura";
+import { normalizeFilter } from "@/dominio/armaria-filtro";
 import { PerfilCabecalho } from "./_components/cabecalho";
 import { EquipamentoCartao } from "./_components/equipamento";
 import { HabilidadesCartao } from "./_components/habilidades";
@@ -23,7 +24,8 @@ export default async function CharacterPage({
 }) {
 	const { id } = await params;
 	const { ordem, categoria, texto, slot, grau } = await searchParams;
-	const profile = await characterProfile(id);
+	const leitura = new GatewayLeitura();
+	const profile = await obterArmario(leitura, id);
 	if (!profile) notFound();
 	const { character, equipment } = profile;
 

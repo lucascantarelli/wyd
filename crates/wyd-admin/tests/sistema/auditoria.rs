@@ -15,15 +15,18 @@
 use sqlx::postgres::PgPoolOptions;
 use sqlx::{PgPool, Postgres, Transaction};
 use tokio::sync::{oneshot, Mutex};
-use wyd_admin::acoes::canal::CorpoCanal;
-use wyd_admin::acoes::carteira::{CorpoAjuste, ErroCarteira};
-use wyd_admin::acoes::economia::{CorpoImposto, CorpoPreco};
-use wyd_admin::acoes::moderacao::{CorpoModeracao, ErroModeracao};
 use wyd_admin::banco::{
     Banco, PedidoAjuste, PedidoCanal, PedidoImposto, PedidoModeracao, PedidoPreco, ResultadoAcao,
     ResultadoAjuste, ResultadoModeracao,
 };
-use wyd_admin::idempotencia::hash_canonico;
+use wyd_admin::dominio::canal::configuracao::CorpoCanal;
+use wyd_admin::dominio::carteira::ajuste::CorpoAjuste;
+use wyd_admin::dominio::carteira::ErroCarteira;
+use wyd_admin::dominio::economia::imposto::CorpoImposto;
+use wyd_admin::dominio::economia::preco::CorpoPreco;
+use wyd_admin::dominio::idempotencia::resumo::hash_canonico;
+use wyd_admin::dominio::moderacao::acao::CorpoModeracao;
+use wyd_admin::dominio::moderacao::ErroModeracao;
 
 static SERIAL: Mutex<()> = Mutex::const_new(());
 const HASH: &str = "$argon2id$v=19$m=8,t=1,p=1$c2FsdA==$Zml4dHVyZQ";

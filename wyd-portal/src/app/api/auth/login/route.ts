@@ -1,7 +1,13 @@
 import { authenticate } from "@/auth/auth";
 import { createSession } from "@/auth/session";
 import { fieldErrors, loginSchema } from "@/auth/validation";
-import { clientIp, fail, ok, readJson, userAgent } from "@/bff/http";
+import {
+	clientIp,
+	fail,
+	ok,
+	readJson,
+	userAgent,
+} from "@/adaptadores/entrada/http/http";
 
 export const dynamic = "force-dynamic";
 

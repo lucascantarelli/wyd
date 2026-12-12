@@ -1,4 +1,4 @@
-import { configRevisions } from "@/bff/dominio/admin";
+import { configRevisions } from "@/aplicacao/caso_de_uso/admin";
 
 import { Shell } from "./shell";
 

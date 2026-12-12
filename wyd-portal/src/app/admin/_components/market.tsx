@@ -1,5 +1,5 @@
 import { ApiForm } from "@/componentes/api-form";
-import { disputes } from "@/bff/dominio/mercado";
+import { disputes } from "@/aplicacao/caso_de_uso/mercado";
 
 import { money } from "./format";
 import { Shell } from "./shell";

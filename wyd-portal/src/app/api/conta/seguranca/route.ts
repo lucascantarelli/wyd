@@ -1,11 +1,17 @@
 import { NextResponse } from "next/server";
 
-import { body, fail, sameOrigin, sessionOr401, str } from "@/bff/api";
+import {
+	body,
+	fail,
+	sameOrigin,
+	sessionOr401,
+	str,
+} from "@/adaptadores/entrada/http/api";
 import {
 	listSessions,
 	revokeAllSessions,
 	revokeSession,
-} from "@/bff/dominio/conta";
+} from "@/aplicacao/caso_de_uso/conta";
 
 export async function GET() {
 	const session = await sessionOr401();

@@ -1,7 +1,8 @@
 import Link from "next/link";
 import { notFound } from "next/navigation";
 
-import { getPublicNews } from "@/bff/dominio/conteudo";
+import { obterNoticia } from "@/aplicacao/caso_de_uso/noticias";
+import { GatewayLeitura } from "@/adaptadores/saida/gateway/leitura";
 
 export const dynamic = "force-dynamic";
 
@@ -11,7 +12,8 @@ export default async function NewsItem({
 	params: Promise<{ slug: string }>;
 }) {
 	const { slug } = await params;
-	const news = await getPublicNews(slug);
+	const leitura = new GatewayLeitura();
+	const news = await obterNoticia(leitura, slug);
 	if (!news) notFound();
 	return (
 		<main className="page">

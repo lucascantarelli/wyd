@@ -5259,6 +5259,7 @@ dependencies = [
  "sha2",
  "sqlx",
  "tokio",
+ "wyd-db",
  "wyd-net",
 ]
 
@@ -5288,6 +5289,8 @@ dependencies = [
 name = "wyd-db"
 version = "0.1.0"
 dependencies = [
+ "serde",
+ "serde_json",
  "sha2",
  "sqlx",
  "tempfile",

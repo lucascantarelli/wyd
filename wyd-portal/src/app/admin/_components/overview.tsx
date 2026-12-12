@@ -1,4 +1,4 @@
-import { dashboard } from "@/bff/dominio/admin";
+import { dashboard } from "@/aplicacao/caso_de_uso/admin";
 
 import { Shell } from "./shell";
 

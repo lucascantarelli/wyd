@@ -11,8 +11,8 @@ pub mod error;
 pub mod porta;
 
 pub use aplicacao::executor::run;
-pub use dominio::plano::{Drift, DriftKind, Plan, Step};
 pub use dominio::papeis::{memberships, render, RoleSpec, MIGRATOR, OWNER, ROLES};
+pub use dominio::plano::{Drift, DriftKind, Plan, Step};
 pub use error::{ProvisionConfigError, ProvisionError, Result};
 
 /// Comando aceito pelo provisionamento.

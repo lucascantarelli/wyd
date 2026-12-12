@@ -5,17 +5,15 @@
 //! insere **uma** linha em `game.account_ledger` com `balance_after` e grava
 //! `ops.audit_log` com o mesmo `trace_id`. A chave de idempotência é reservada
 //! e fechada nessa mesma transação, como em qualquer ação do contrato C4.
+//!
+//! A partir da W4 o SQL mora em `wyd_db::porta::carteira`; este módulo só valida
+//! a forma, monta o pedido e traduz o resultado.
 
-use super::{
-    codigo_sql, concluir_idempotencia, falhar_idempotencia, iniciar_idempotencia, Banco, InicioSql,
-    CHAMADOR, PRAZO_TRANSACAO, ROTA_CARTEIRA,
-};
-use crate::acoes::carteira::{calcular_novo_saldo, CorpoAjuste, ErroCarteira, RespostaAjuste};
-use crate::idempotencia::ContextoIdempotencia;
-use sqlx::{Postgres, Transaction};
+use super::{Banco, PRAZO_TRANSACAO};
+use crate::dominio::carteira::ajuste::CorpoAjuste;
+use crate::dominio::carteira::ajuste::RespostaAjuste;
+use crate::dominio::carteira::ErroCarteira;
 use tokio::time::timeout;
-
-const ACAO_CARTEIRA: &str = "admin.wallet.adjust";
 
 /// Pedido de ajuste já validado na forma e pronto para a transação.
 #[derive(Debug, Clone)]
@@ -60,188 +58,55 @@ impl Banco {
         pedido: &PedidoAjuste,
     ) -> Result<ResultadoAjuste, ErroCarteira> {
         pedido.corpo.validar()?;
-        match timeout(PRAZO_TRANSACAO, self.ajustar_carteira_interno(pedido)).await {
-            Ok(resultado) => resultado,
+        match timeout(
+            PRAZO_TRANSACAO,
+            wyd_db::porta::carteira::ajustar_carteira(
+                self.pool().inner(),
+                pedido.conta_id,
+                pedido.staff_person_id,
+                pedido.corpo.delta,
+                &pedido.corpo.reason,
+                pedido.corpo.expected_coin,
+                &pedido.trace_id,
+                &pedido.chave,
+                &pedido.corpo_json,
+            ),
+        )
+        .await
+        {
+            Ok(Ok(wyd_db::porta::carteira::ResultadoCarteiraDb::Executada(c))) => {
+                Ok(ResultadoAjuste::Executada(RespostaAjuste {
+                    account_id: c.account_id,
+                    coin: c.coin,
+                    ledger_id: c.ledger_id,
+                    audit_id: c.audit_id,
+                }))
+            }
+            Ok(Ok(wyd_db::porta::carteira::ResultadoCarteiraDb::Replay { status, corpo })) => {
+                Ok(ResultadoAjuste::Replay { status, corpo })
+            }
+            Ok(Err(e)) => Err(map_erro_carteira(e)),
             Err(_) => Err(ErroCarteira::ErroInterno),
         }
     }
+}
 
-    async fn ajustar_carteira_interno(
-        &self,
-        pedido: &PedidoAjuste,
-    ) -> Result<ResultadoAjuste, ErroCarteira> {
-        let mut tx = self
-            .abrir_transacao_padrao(ErroCarteira::BancoIndisponivel, ErroCarteira::ErroInterno)
-            .await?;
-        let ctx = contexto_carteira(pedido);
-
-        match iniciar_idempotencia(&mut tx, &ctx)
-            .await
-            .map_err(ErroCarteira::from)?
-        {
-            InicioSql::Replay { status, corpo } => {
-                let _ = tx.rollback().await;
-                return Ok(ResultadoAjuste::Replay { status, corpo });
-            }
-            InicioSql::Executar => {}
+fn map_erro_carteira(e: wyd_db::porta::carteira::ErroCarteiraDb) -> ErroCarteira {
+    match e {
+        wyd_db::porta::carteira::ErroCarteiraDb::BancoIndisponivel => {
+            ErroCarteira::BancoIndisponivel
         }
-
-        match persistir_ajuste(&mut tx, pedido).await {
-            Ok(resposta) => {
-                let corpo = resposta.para_json();
-                if let Err(erro) = concluir_idempotencia(
-                    &mut tx,
-                    &ctx,
-                    200,
-                    &corpo,
-                    Some(resposta.audit_id as u64),
-                )
-                .await
-                {
-                    let _ = tx.rollback().await;
-                    return Err(ErroCarteira::from(erro));
-                }
-                tx.commit().await.map_err(|_| ErroCarteira::ErroInterno)?;
-                Ok(ResultadoAjuste::Executada(resposta))
-            }
-            Err(erro)
-                if matches!(
-                    erro,
-                    ErroCarteira::CarteiraNaoEncontrada
-                        | ErroCarteira::EstadoDivergente
-                        | ErroCarteira::RegraViolacao
-                ) =>
-            {
-                falhar_idempotencia(&mut tx, &ctx)
-                    .await
-                    .map_err(ErroCarteira::from)?;
-                tx.commit().await.map_err(|_| ErroCarteira::ErroInterno)?;
-                Err(erro)
-            }
-            Err(erro) => {
-                let _ = tx.rollback().await;
-                Err(erro)
-            }
+        wyd_db::porta::carteira::ErroCarteiraDb::CarteiraNaoEncontrada => {
+            ErroCarteira::CarteiraNaoEncontrada
         }
-    }
-}
-
-fn contexto_carteira(pedido: &PedidoAjuste) -> ContextoIdempotencia {
-    ContextoIdempotencia::novo(
-        CHAMADOR,
-        "POST",
-        ROTA_CARTEIRA,
-        pedido.chave.clone(),
-        &pedido.corpo_json,
-    )
-}
-
-async fn persistir_ajuste(
-    tx: &mut Transaction<'_, Postgres>,
-    pedido: &PedidoAjuste,
-) -> Result<RespostaAjuste, ErroCarteira> {
-    let atual: Option<i64> =
-        sqlx::query_scalar("SELECT coin FROM game.account_wallet WHERE account_id = $1 FOR UPDATE")
-            .bind(pedido.conta_id)
-            .fetch_optional(&mut **tx)
-            .await
-            .map_err(|erro| erro_sql_carteira(&erro))?;
-
-    let atual = atual.ok_or(ErroCarteira::CarteiraNaoEncontrada)?;
-    if atual != pedido.corpo.expected_coin {
-        return Err(ErroCarteira::EstadoDivergente);
-    }
-    let novo = calcular_novo_saldo(atual, pedido.corpo.delta)?;
-
-    let atualizadas = sqlx::query("UPDATE game.account_wallet SET coin = $2 WHERE account_id = $1")
-        .bind(pedido.conta_id)
-        .bind(novo)
-        .execute(&mut **tx)
-        .await
-        .map_err(|erro| erro_sql_carteira(&erro))?
-        .rows_affected();
-    if atualizadas != 1 {
-        return Err(ErroCarteira::CarteiraNaoEncontrada);
-    }
-
-    let ledger_id: i64 = sqlx::query_scalar(
-        r#"
-        INSERT INTO game.account_ledger (account_id, delta, balance_after, reason)
-        VALUES ($1, $2, $3, $4)
-        RETURNING id
-        "#,
-    )
-    .bind(pedido.conta_id)
-    .bind(pedido.corpo.delta)
-    .bind(novo)
-    .bind(&pedido.corpo.reason)
-    .fetch_one(&mut **tx)
-    .await
-    .map_err(|erro| erro_sql_carteira(&erro))?;
-
-    let detalhe = serde_json::json!({
-        "before": { "coin": atual },
-        "after": { "coin": novo },
-        "delta": pedido.corpo.delta,
-        "ledger_id": ledger_id,
-        "trace_id": pedido.trace_id,
-    })
-    .to_string();
-    let audit_id: i64 = sqlx::query_scalar(
-        r#"
-        INSERT INTO ops.audit_log (actor_kind, actor_id, action, target, detail)
-        VALUES ('person', $1, $2, $3, $4)
-        RETURNING id
-        "#,
-    )
-    .bind(pedido.staff_person_id)
-    .bind(ACAO_CARTEIRA)
-    .bind(format!("account:{}", pedido.conta_id))
-    .bind(detalhe)
-    .fetch_one(&mut **tx)
-    .await
-    .map_err(|erro| erro_sql_carteira(&erro))?;
-
-    Ok(RespostaAjuste {
-        account_id: pedido.conta_id,
-        coin: novo,
-        ledger_id,
-        audit_id,
-    })
-}
-
-fn erro_sql_carteira(erro: &sqlx::Error) -> ErroCarteira {
-    match codigo_sql(erro).as_deref() {
-        Some("42501") | Some("08000") | Some("08003") | Some("08006") | Some("08001")
-        | Some("57P01") => ErroCarteira::BancoIndisponivel,
-        Some("23503") => ErroCarteira::CarteiraNaoEncontrada,
-        Some("23514") => ErroCarteira::RegraViolacao,
-        _ => ErroCarteira::ErroInterno,
-    }
-}
-
-#[cfg(test)]
-mod testes {
-    use super::*;
-
-    #[test]
-    fn contexto_usa_rota_modelo_e_chamador_do_contrato() {
-        let pedido = PedidoAjuste {
-            conta_id: 1,
-            staff_person_id: 2,
-            trace_id: "t".into(),
-            chave: "chave-carteira-0001".into(),
-            corpo_json: r#"{"delta":-1,"reason":"x","expected_coin":1}"#.into(),
-            corpo: CorpoAjuste {
-                delta: -1,
-                reason: "x".into(),
-                expected_coin: 1,
-            },
-        };
-        let ctx = contexto_carteira(&pedido);
-        assert_eq!(ctx.chamador, CHAMADOR);
-        assert_eq!(ctx.metodo, "POST");
-        assert_eq!(ctx.rota, ROTA_CARTEIRA);
-        assert_eq!(ctx.chave, "chave-carteira-0001");
+        wyd_db::porta::carteira::ErroCarteiraDb::EstadoDivergente => ErroCarteira::EstadoDivergente,
+        wyd_db::porta::carteira::ErroCarteiraDb::RegraViolacao => ErroCarteira::RegraViolacao,
+        wyd_db::porta::carteira::ErroCarteiraDb::IdempotenciaReusada => {
+            ErroCarteira::IdempotenciaReusada
+        }
+        wyd_db::porta::carteira::ErroCarteiraDb::IdempotenciaEmExecucao => {
+            ErroCarteira::IdempotenciaEmExecucao
+        }
+        wyd_db::porta::carteira::ErroCarteiraDb::ErroInterno => ErroCarteira::ErroInterno,
     }
 }

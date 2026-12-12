@@ -1,5 +1,5 @@
 import { db } from "@/banco/db";
-import { fail, ok } from "@/bff/http";
+import { fail, ok } from "@/adaptadores/entrada/http/http";
 
 export const dynamic = "force-dynamic";
 

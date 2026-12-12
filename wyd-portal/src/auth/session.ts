@@ -5,7 +5,7 @@ import { cookies } from "next/headers";
 import { redirect } from "next/navigation";
 
 import { db } from "@/banco/db";
-import { isProduction, sessionSecret } from "@/bff/env";
+import { isProduction, sessionSecret } from "@/infra/env";
 
 export const SESSION_COOKIE = "wyd_session";
 export const SESSION_TTL_SECONDS = 8 * 60 * 60;

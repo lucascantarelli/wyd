@@ -1,7 +1,7 @@
 //! `load_character`: fotografia do personagem escopada à conta.
 //!
 //! Página dona: `planejamento-0.1.0/wyd-db/src/repo/characters.md`. Personagem de outra conta ou
-//! excluído é `None`, nunca erro; o core decide o significado. O SQL mora em [`super::pg`].
+//! excluído é `None`, nunca erro; o core decide o significado. O SQL mora em `super::pg`.
 
 use crate::adaptador::postgres::pg;
 use crate::erro::ErroRepositorio;
@@ -60,7 +60,7 @@ pub struct RetratoPersonagem {
 ///
 /// # Errors
 ///
-/// [`ErroRepositorio::Unavailable`] quando o driver ou a conexão falham.
+/// [`ErroRepositorio::Indisponivel`] quando o driver ou a conexão falham.
 pub async fn carregar(
     pool: &PgPool,
     character_id: i64,

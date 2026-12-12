@@ -1,8 +1,14 @@
 import { NextResponse } from "next/server";
 
-import { body, fail, sameOrigin, sessionOr401, str } from "@/bff/api";
-import { acceptConsent, listConsents } from "@/bff/dominio/conta";
-import { termsVersion } from "@/bff/env";
+import {
+	body,
+	fail,
+	sameOrigin,
+	sessionOr401,
+	str,
+} from "@/adaptadores/entrada/http/api";
+import { acceptConsent, listConsents } from "@/aplicacao/caso_de_uso/conta";
+import { termsVersion } from "@/infra/env";
 
 export async function GET() {
 	const session = await sessionOr401();

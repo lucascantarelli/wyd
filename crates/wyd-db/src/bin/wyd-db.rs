@@ -13,7 +13,9 @@ use wyd_db::migracao::adaptador::fonte_arquivo::FsSource;
 use wyd_db::migracao::adaptador::postgres::PgAdapter;
 use wyd_db::migracao::configuracao::MigrateConfig;
 use wyd_db::provisionamento::adaptador::postgres::PgProvisionAdapter;
-use wyd_db::provisionamento::{render, run, Command, Drift, DriftKind, ProvisionError, Report, Step};
+use wyd_db::provisionamento::{
+    render, run, Command, Drift, DriftKind, ProvisionError, Report, Step,
+};
 
 const USO: &str = "\
 uso:

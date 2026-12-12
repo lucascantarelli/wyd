@@ -1,7 +1,16 @@
 import { NextResponse } from "next/server";
 
-import { body, fail, sameOrigin, sessionOr401, str } from "@/bff/api";
-import { createGameAccount, listGameAccounts } from "@/bff/dominio/conta";
+import {
+	body,
+	fail,
+	sameOrigin,
+	sessionOr401,
+	str,
+} from "@/adaptadores/entrada/http/api";
+import {
+	createGameAccount,
+	listGameAccounts,
+} from "@/aplicacao/caso_de_uso/conta";
 
 export async function GET() {
 	const session = await sessionOr401();

@@ -8,7 +8,7 @@
 
 **Estado:** aceito (2026-12-11) — aprovado pelo dono em 2026-12-11.
 
-**Implementação:** — (issue a abrir com o início de `P4`; decisão aceita, sem implementação iniciada)
+**Implementação:** concluída em 2026-12-12 (`P4`): `sqlx` removido das dependências de produção do `wyd-admin`; acesso ao banco encapsulado em `wyd_db::Pool`. Issue vinculada: pendente (autorização para abrir no GitHub não confirmada).
 
 **Cópia de leitura:** esta página reproduz a ADR publicada em [adr-adm-0003-sql-administrativo-no-wyd-db.md](../../../../../wyd-docs/docs/sistemas/wyd-admin/arquitetura/adr/adr-adm-0003-sql-administrativo-no-wyd-db.md); o dono é a publicada, e mudança de decisão altera as duas na mesma entrega.
 

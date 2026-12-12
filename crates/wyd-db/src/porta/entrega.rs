@@ -4,8 +4,9 @@
 //! efeito (`M25`) e fechada depois dele; falha de regra fecha como `failed` sem deixar efeito parcial.
 //! O dreno não escreve `portal` nem `ops.idempotency_record`.
 
-use crate::dominio::concessao::{self, ErroConcessao};
+use crate::adaptador::postgres::concessao as concessao_adapter;
 use crate::adaptador::postgres::pg;
+use crate::dominio::concessao::ErroConcessao;
 use crate::erro::ErroRepositorio;
 use sqlx::PgPool;
 
@@ -47,7 +48,7 @@ pub async fn drenar(pool: &PgPool, limit: usize) -> Result<RelatorioDreno, ErroR
             continue;
         }
 
-        let effect = match concessao::effect_from_row(&row) {
+        let effect = match concessao_adapter::effect_from_row(&row) {
             Ok(effect) => effect,
             Err(violation) => {
                 pg::delivery_mark_failed(&mut tx, row.id, &violation.to_string())
@@ -59,7 +60,7 @@ pub async fn drenar(pool: &PgPool, limit: usize) -> Result<RelatorioDreno, ErroR
             }
         };
 
-        match concessao::apply_effect(&mut tx, &effect).await {
+        match concessao_adapter::apply_effect(&mut tx, &effect).await {
             Ok(()) => {
                 pg::delivery_mark_applied(&mut tx, row.id)
                     .await

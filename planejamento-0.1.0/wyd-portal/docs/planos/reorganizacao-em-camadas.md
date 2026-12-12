@@ -7,9 +7,14 @@
 > Revisado em: 2026-12-11
 
 **Estado:** proposto (2026-12-11). As decisões de arquitetura que esta página aplica foram respondidas
-pelo dono em 2026-12-11 (opção B do gateway central, em fases, com sessão no gateway). P0 parcial:
-caminho plano aplicado em `leitura.ts` (prefixo `/leitura` removido). Nenhuma outra linha de
-`wyd-portal/` mudou por causa desta página. A página espera o aceite formal; §10 lista o que falta.
+pelo dono em 2026-12-11 (opção B do gateway central, em fases, com sessão no gateway). P0 parcial; P1 parcial (E2E split started); P2 completo (dominio/* puro + facades); P3 completo (todas as rotas de página, API e componentes migrados para casos de uso + gateway; bff/ removido por completo); P4-P5 blocked (PostgreSQL/alias)
+avançou em 2026-12-12: os três módulos mortos (`src/cache`, `src/monitoramento`,
+`src/observabilidade`, apenas `.gitkeep`) foram removidos; caminho plano aplicado em `leitura.ts`
+(prefixo `/leitura` removido) e em `bff/dominio/conteudo.ts` + `bff/dominio/armaria.ts`
+(caminhos em inglês alinhados ao admin: `/home`→`/stats`, `/noticias`→`/news`, `/guias`→`/guides`,
+`/itens`→`/items`, `/atlas`→`/maps`, `/busca`→`/search`, `/personagens`→`/characters`).
+`npm run typecheck` verde. Demais linhas de `wyd-portal/` inalteradas por esta página. A página
+espera o aceite formal; §10 lista o que falta.
 
 **Níveis de afirmação nesta página**
 

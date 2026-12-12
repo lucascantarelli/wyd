@@ -1,5 +1,5 @@
 import { ActionButton } from "@/componentes/api-form";
-import { listSessions } from "@/bff/dominio/conta";
+import { listSessions } from "@/aplicacao/caso_de_uso/conta";
 
 /** Sessões vivas da pessoa, com o botão que revoga uma ou todas. */
 export async function Sessoes({ personId }: { personId: string }) {

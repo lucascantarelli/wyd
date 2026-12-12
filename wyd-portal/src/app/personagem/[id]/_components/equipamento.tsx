@@ -1,6 +1,6 @@
 import Link from "next/link";
 
-import type { EquipmentItem } from "@/bff/dominio/armaria";
+import type { EquipmentItem } from "@/dominio/armaria";
 import {
 	equipmentRows,
 	type Filtro,
@@ -9,7 +9,7 @@ import {
 	hrefDoPerfil,
 	SLOT_GROUPS,
 	SLOT_NAME,
-} from "@/bff/dominio/armaria-filtro";
+} from "@/dominio/armaria-filtro";
 
 /** Tabela dos dezesseis slots, com os links de ordenação e os filtros de categoria, slot, grau e texto. */
 export function EquipamentoCartao({

@@ -21,9 +21,9 @@ use wyd_db::migracao::adaptador::fonte_arquivo::FsSource;
 use wyd_db::migracao::adaptador::postgres::PgAdapter;
 use wyd_db::migracao::configuracao::{MigrateConfig, LOCK_TIMEOUT_DEFAULT};
 use wyd_db::migracao::erro::MigrateError;
+use wyd_db::migracao::porta::AdvisoryLock;
 use wyd_db::migracao::serie::plano::DriftKind;
 use wyd_db::migracao::serie::versao::Version;
-use wyd_db::migracao::porta::AdvisoryLock;
 use wyd_db::migracao::{Command, DownTo, Report};
 
 /// Os testes compartilham um banco só; a execução paralela embaralharia o `reset`.
@@ -131,7 +131,8 @@ async fn rodar(cfg: &MigrateConfig, command: Command) -> Result<Report, MigrateE
 async fn aplicar(cfg: &MigrateConfig) -> Result<Report, MigrateError> {
     let adapter = PgAdapter::from_config(cfg).await.expect("adapter");
     let fonte = FsSource::new(cfg.dir().to_path_buf());
-    let resultado = wyd_db::migracao::run(Command::Apply { dry_run: false }, &adapter, &fonte).await;
+    let resultado =
+        wyd_db::migracao::run(Command::Apply { dry_run: false }, &adapter, &fonte).await;
     adapter.close().await;
     resultado
 }

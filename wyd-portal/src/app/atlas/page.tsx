@@ -1,12 +1,14 @@
 import Link from "next/link";
 
-import { atlas } from "@/bff/dominio/conteudo";
+import { listarMapas } from "@/aplicacao/caso_de_uso/atlas";
+import { GatewayLeitura } from "@/adaptadores/saida/gateway/leitura";
 
 export const dynamic = "force-dynamic";
 export const metadata = { title: "Atlas" };
 
 export default async function AtlasPage() {
-	const maps = await atlas();
+	const leitura = new GatewayLeitura();
+	const maps = await listarMapas(leitura);
 	return (
 		<main className="page">
 			<p className="eyebrow">Mundo</p>

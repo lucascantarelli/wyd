@@ -10,14 +10,14 @@
 
 #![deny(missing_docs)]
 
+pub mod adaptador;
+pub mod aplicacao;
+pub mod dominio;
 pub mod dsn;
 pub mod erro;
 pub mod identidade;
 pub mod migracao;
-pub mod provisionamento;
-pub mod adaptador;
-pub mod aplicacao;
-pub mod dominio;
 pub mod modelo;
 pub mod pool;
 pub mod porta;
+pub mod provisionamento;

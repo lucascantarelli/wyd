@@ -34,8 +34,11 @@ pub struct RetratoSessao {
 ///
 /// # Errors
 ///
-/// [`ErroRepositorio::Unavailable`] quando o driver ou a conexão falham.
-pub async fn carregar(pool: &PgPool, session_id: i64) -> Result<Option<RetratoSessao>, ErroRepositorio> {
+/// [`ErroRepositorio::Indisponivel`] quando o driver ou a conexão falham.
+pub async fn carregar(
+    pool: &PgPool,
+    session_id: i64,
+) -> Result<Option<RetratoSessao>, ErroRepositorio> {
     let mut conn = pool.acquire().await.map_err(ErroRepositorio::driver)?;
     let found = pg::session_load(&mut conn, session_id)
         .await

@@ -1,7 +1,7 @@
 import Link from "next/link";
 
 import { ApiForm } from "@/componentes/api-form";
-import { characters } from "@/bff/dominio/admin";
+import { characters } from "@/aplicacao/caso_de_uso/admin";
 
 import { Shell } from "./shell";
 

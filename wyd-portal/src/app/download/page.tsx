@@ -1,10 +1,12 @@
-import { latestLauncher } from "@/bff/dominio/conteudo";
+import { ultimaVersao } from "@/aplicacao/caso_de_uso/download";
+import { GatewayLeitura } from "@/adaptadores/saida/gateway/leitura";
 
 export const dynamic = "force-dynamic";
 export const metadata = { title: "Download" };
 
 export default async function DownloadPage() {
-	const release = await latestLauncher();
+	const leitura = new GatewayLeitura();
+	const release = await ultimaVersao(leitura);
 	return (
 		<main className="page">
 			<p className="eyebrow">Cliente</p>

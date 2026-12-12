@@ -1,6 +1,6 @@
 import Link from "next/link";
 
-import { accounts } from "@/bff/dominio/admin";
+import { accounts } from "@/aplicacao/caso_de_uso/admin";
 
 import { Shell } from "./shell";
 

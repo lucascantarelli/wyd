@@ -1,6 +1,7 @@
 import Link from "next/link";
 
-import { search } from "@/bff/dominio/conteudo";
+import { buscar } from "@/aplicacao/caso_de_uso/busca";
+import { GatewayLeitura } from "@/adaptadores/saida/gateway/leitura";
 
 export const dynamic = "force-dynamic";
 export const metadata = { title: "Busca" };
@@ -11,9 +12,10 @@ export default async function SearchPage({
 	searchParams: Promise<{ q?: string }>;
 }) {
 	const { q = "" } = await searchParams;
+	const leitura = new GatewayLeitura();
 	const result =
 		q.trim().length >= 2
-			? await search(q)
+			? await buscar(leitura, q)
 			: { items: [], guides: [], maps: [] };
 	const empty =
 		result.items.length + result.guides.length + result.maps.length === 0;

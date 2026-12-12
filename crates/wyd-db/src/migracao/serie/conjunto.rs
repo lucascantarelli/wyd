@@ -2,8 +2,8 @@
 //!
 //! Página dona: `planejamento-0.1.0/wyd-db/src/migrate/migration/set.md`.
 
-use crate::migracao::serie::soma_verificacao::Checksum;
 use crate::migracao::serie::arquivo::{self, FileError, RawMigration};
+use crate::migracao::serie::soma_verificacao::Checksum;
 use crate::migracao::serie::versao::Version;
 use std::fmt;
 

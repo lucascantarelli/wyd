@@ -1,0 +1,55 @@
+//! Composição: liga porta a adaptador e monta o grafo do processo.
+
+use super::configuracao::{Configuracao, ErroConfiguracao};
+use crate::adaptadores::entrada::http::autenticacao::{config_padrao, ConfigAuth};
+use crate::adaptadores::saida::wyd_server::cliente_controle::ClienteControle;
+use crate::banco::Banco;
+use crate::infra::relogio::RelogioSistema;
+use std::fmt;
+
+/// Grafo pronto do processo.
+pub struct Composicao {
+    /// Pool e transações do papel `wyd_admin`.
+    pub banco: Banco,
+    /// Cliente do canal de controle do `wyd-server`.
+    pub controle: ClienteControle,
+    /// Token de serviço e papéis aceitos.
+    pub auth: ConfigAuth,
+    /// Relógio da porta de tempo.
+    pub relogio: RelogioSistema,
+}
+
+/// Falha ao montar o grafo.
+#[derive(Debug)]
+pub enum ErroComposicao {
+    /// O pool não abriu.
+    Banco(String),
+    /// O cliente de controle não foi montado.
+    Controle(ErroConfiguracao),
+}
+
+impl fmt::Display for ErroComposicao {
+    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+        match self {
+            Self::Banco(erro) => write!(f, "banco erro={erro}"),
+            Self::Controle(erro) => write!(f, "{erro}"),
+        }
+    }
+}
+
+impl std::error::Error for ErroComposicao {}
+
+/// Monta o grafo a partir da configuração já lida.
+pub async fn montar(config: &Configuracao) -> Result<Composicao, ErroComposicao> {
+    let banco = Banco::conectar(&config.dsn)
+        .await
+        .map_err(|erro| ErroComposicao::Banco(erro.to_string()))?;
+    let controle = ClienteControle::novo(config.controle.clone())
+        .map_err(|_| ErroComposicao::Controle(ErroConfiguracao::DsnAusente))?;
+    Ok(Composicao {
+        banco,
+        controle,
+        auth: config_padrao(),
+        relogio: RelogioSistema::novo(),
+    })
+}

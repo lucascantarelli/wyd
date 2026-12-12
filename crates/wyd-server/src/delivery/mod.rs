@@ -13,8 +13,8 @@ use std::time::Duration;
 use sqlx::postgres::PgPoolOptions;
 use sqlx::PgPool;
 use tokio::sync::watch;
-use wyd_db::porta::entrega::{drenar, RelatorioDreno};
 use wyd_db::erro::ErroRepositorio;
+use wyd_db::porta::entrega::{drenar, RelatorioDreno};
 
 /// Variável com a DSN do papel `wyd_game`; sem ela o worker não sobe.
 pub const DSN_ENV: &str = "WYD_DB_URL_GAME";

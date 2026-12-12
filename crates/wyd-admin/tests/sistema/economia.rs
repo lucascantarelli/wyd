@@ -9,10 +9,13 @@
 use sqlx::postgres::PgPoolOptions;
 use sqlx::PgPool;
 use tokio::sync::Mutex;
-use wyd_admin::acoes::economia::{CorpoImposto, CorpoPreco, ErroEconomia};
-use wyd_admin::auth::{ConfigAuth, Papel};
+use wyd_admin::adaptadores::entrada::http::autenticacao::ConfigAuth;
+use wyd_admin::adaptadores::entrada::http::despacho::avaliar_com_banco;
 use wyd_admin::banco::{Banco, PedidoImposto, PedidoPreco, ResultadoAcao};
-use wyd_admin::http::avaliar_com_banco;
+use wyd_admin::dominio::economia::imposto::CorpoImposto;
+use wyd_admin::dominio::economia::preco::CorpoPreco;
+use wyd_admin::dominio::economia::ErroEconomia;
+use wyd_admin::dominio::papel::Papel;
 
 static SERIAL: Mutex<()> = Mutex::const_new(());
 const HASH: &str = "$argon2id$v=19$m=8,t=1,p=1$c2FsdA==$Zml4dHVyZQ";
@@ -116,7 +119,7 @@ async fn alterar_imposto(
     staff: i64,
     chave: &str,
     corpo: &str,
-) -> Result<ResultadoAcao<wyd_admin::acoes::economia::RespostaImposto>, ErroEconomia> {
+) -> Result<ResultadoAcao<wyd_admin::dominio::economia::imposto::RespostaImposto>, ErroEconomia> {
     banco
         .alterar_imposto(&pedido_imposto(code, staff, chave, corpo))
         .await
@@ -129,7 +132,7 @@ async fn alterar_preco(
     staff: i64,
     chave: &str,
     corpo: &str,
-) -> Result<ResultadoAcao<wyd_admin::acoes::economia::RespostaPreco>, ErroEconomia> {
+) -> Result<ResultadoAcao<wyd_admin::dominio::economia::preco::RespostaPreco>, ErroEconomia> {
     banco
         .alterar_preco(&pedido_preco(item_index, npc_id, staff, chave, corpo))
         .await

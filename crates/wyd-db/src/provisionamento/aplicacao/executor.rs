@@ -1,7 +1,7 @@
 //! Orquestração do provisionamento: render | plan | apply | check.
 
-use crate::provisionamento::dominio::plano::{self, Plan};
 use crate::provisionamento::dominio::papeis::{render, ROLES};
+use crate::provisionamento::dominio::plano::{self, Plan};
 use crate::provisionamento::error::{ProvisionError, Result};
 use crate::provisionamento::porta::{Catalog, Script};
 use crate::provisionamento::{Command, Report};

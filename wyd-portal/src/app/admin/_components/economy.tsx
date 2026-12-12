@@ -1,5 +1,5 @@
 import { ApiForm } from "@/componentes/api-form";
-import { economy } from "@/bff/dominio/admin";
+import { economy } from "@/aplicacao/caso_de_uso/admin";
 
 import { money } from "./format";
 import { Shell } from "./shell";

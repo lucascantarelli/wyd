@@ -4,7 +4,7 @@
 //!
 //! A validação é uma varredura léxica: comentários, literais entre aspas e `$tag$` são pulados,
 //! e só o começo de instrução é inspecionado em busca de controle de transação. Cada família de
-//! token tem o seu método em [`Varredura`]; `from_str` só monta a varredura e devolve o texto.
+//! token tem o seu método em `Varredura`; `from_str` só monta a varredura e devolve o texto.
 
 use std::fmt;
 use std::str::FromStr;

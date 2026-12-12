@@ -5,12 +5,12 @@
 //! passar a exigir `Send`, a troca é na assinatura, não neste `allow`.
 #![allow(async_fn_in_trait)]
 
+pub mod fonte;
 pub mod historico;
 pub mod trava;
-pub mod fonte;
 pub mod unidade_de_trabalho;
 
+pub use fonte::{LoadedFile, Source, SourceError};
 pub use historico::{Ledger, LedgerError};
 pub use trava::{AdvisoryLock, LockError};
-pub use fonte::{LoadedFile, Source, SourceError};
 pub use unidade_de_trabalho::{MigrationExecutor, MigrationTxn, ServerInfo, SqlError};

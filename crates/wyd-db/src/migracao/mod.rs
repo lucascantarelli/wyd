@@ -8,13 +8,13 @@ pub mod adaptador;
 pub mod aplicacao;
 pub mod configuracao;
 pub mod erro;
-pub mod serie;
 pub mod porta;
+pub mod serie;
 
 use erro::MigrateError;
+use porta::{AdvisoryLock, Ledger, MigrationExecutor, Source};
 use serie::plano::{Drift, DriftKind};
 use serie::versao::Version;
-use porta::{AdvisoryLock, Ledger, MigrationExecutor, Source};
 use std::time::Duration;
 
 /// Comando aceito pelo runner.

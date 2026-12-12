@@ -1,7 +1,7 @@
 import Link from "next/link";
 
 import { ApiForm } from "@/componentes/api-form";
-import { listGameAccounts } from "@/bff/dominio/conta";
+import { listGameAccounts } from "@/aplicacao/caso_de_uso/conta";
 
 /** Contas de jogo da pessoa e o formulário que cria a próxima. */
 export async function ContasDeJogo({ personId }: { personId: string }) {

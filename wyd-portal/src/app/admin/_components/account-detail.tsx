@@ -1,4 +1,4 @@
-import { accountDetail } from "@/bff/dominio/admin";
+import { accountDetail } from "@/aplicacao/caso_de_uso/admin";
 
 import { Shell } from "./shell";
 

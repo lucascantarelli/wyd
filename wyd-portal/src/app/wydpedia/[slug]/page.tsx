@@ -1,7 +1,8 @@
 import Link from "next/link";
 import { notFound } from "next/navigation";
 
-import { getGuide } from "@/bff/dominio/conteudo";
+import { obterGuia } from "@/aplicacao/caso_de_uso/guias";
+import { GatewayLeitura } from "@/adaptadores/saida/gateway/leitura";
 
 export const dynamic = "force-dynamic";
 
@@ -11,7 +12,8 @@ export default async function GuidePage({
 	params: Promise<{ slug: string }>;
 }) {
 	const { slug } = await params;
-	const guide = await getGuide(slug);
+	const leitura = new GatewayLeitura();
+	const guide = await obterGuia(leitura, slug);
 	if (!guide) notFound();
 	return (
 		<main className="page">

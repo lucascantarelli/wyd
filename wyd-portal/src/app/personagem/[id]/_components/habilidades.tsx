@@ -1,4 +1,4 @@
-import type { Skill } from "@/bff/dominio/armaria";
+import type { Skill } from "@/dominio/armaria";
 
 /** Habilidades aprendidas e o aviso do que a ficha não publica. */
 export function HabilidadesCartao({ skills }: { skills: Skill[] }) {

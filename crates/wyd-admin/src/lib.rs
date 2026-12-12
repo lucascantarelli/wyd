@@ -26,12 +26,11 @@
 #![deny(missing_docs)]
 #![forbid(unsafe_code)]
 
-pub mod acoes;
-pub mod auth;
+pub mod adaptadores;
+pub mod aplicacao;
 pub mod banco;
-pub mod contrato;
-pub mod http;
-pub mod idempotencia;
-pub mod observabilidade;
+pub mod bootstrap;
+pub mod dominio;
+pub mod infra;
+
 mod parametros;
-pub mod server;

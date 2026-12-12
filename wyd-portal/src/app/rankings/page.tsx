@@ -1,12 +1,14 @@
 import Link from "next/link";
 
-import { rankings } from "@/bff/dominio/conteudo";
+import { listarRanking } from "@/aplicacao/caso_de_uso/rankings";
+import { GatewayLeitura } from "@/adaptadores/saida/gateway/leitura";
 
 export const dynamic = "force-dynamic";
 export const metadata = { title: "Rankings" };
 
 export default async function RankingsPage() {
-	const rows = await rankings(50);
+	const leitura = new GatewayLeitura();
+	const rows = await listarRanking(leitura, 50);
 	return (
 		<main className="page">
 			<p className="eyebrow">Ranking</p>

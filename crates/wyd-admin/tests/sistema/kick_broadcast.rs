@@ -4,7 +4,7 @@
 //!
 //! Exige `WYD_ADMIN_TEST_URL` (superusuário, prepara fixtures) e
 //! `WYD_DB_URL_ADMIN` (runtime `wyd_admin`). O `wyd-server` é substituído por
-//! um dublê que implementa [`CanalControle`]: o alvo prova o ack, a ausência
+//! um dublê que implementa [`ControleRemoto`]: o alvo prova o ack, a ausência
 //! dele, o timeout, o replay e a concorrência sem depender de um processo de
 //! jogo que ainda não existe.
 
@@ -15,13 +15,15 @@ use std::sync::atomic::{AtomicUsize, Ordering};
 use std::sync::Mutex;
 use std::time::Duration;
 use tokio::sync::Mutex as AsyncMutex;
-use wyd_admin::acoes::controle::{
-    CorpoBroadcast, CorpoKick, ErroControle, ErroTransporteControle, EscopoBroadcast,
-};
-use wyd_admin::auth::{ConfigAuth, Papel};
+use wyd_admin::adaptadores::entrada::http::autenticacao::ConfigAuth;
+use wyd_admin::adaptadores::entrada::http::despacho::avaliar_com_banco_e_controle;
+use wyd_admin::aplicacao::porta::controle_remoto::ControleRemoto;
 use wyd_admin::banco::{Banco, PedidoBroadcast, PedidoKick, ResultadoAcao};
-use wyd_admin::http::avaliar_com_banco_e_controle;
-use wyd_admin::server::CanalControle;
+use wyd_admin::dominio::controle::expulsao::CorpoKick;
+use wyd_admin::dominio::controle::transmissao::CorpoBroadcast;
+use wyd_admin::dominio::controle::transmissao::EscopoBroadcast;
+use wyd_admin::dominio::controle::{ErroControle, ErroTransporteControle};
+use wyd_admin::dominio::papel::Papel;
 
 static SERIAL: AsyncMutex<()> = AsyncMutex::const_new(());
 const HASH: &str = "$argon2id$v=19$m=8,t=1,p=1$c2FsdA==$Zml4dHVyZQ";
@@ -100,7 +102,7 @@ impl FakeControle {
 }
 
 #[async_trait]
-impl CanalControle for FakeControle {
+impl ControleRemoto for FakeControle {
     async fn kick(
         &self,
         group_id: i16,

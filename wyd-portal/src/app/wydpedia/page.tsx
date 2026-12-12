@@ -1,12 +1,14 @@
 import Link from "next/link";
 
-import { listGuides } from "@/bff/dominio/conteudo";
+import { listarGuias } from "@/aplicacao/caso_de_uso/guias";
+import { GatewayLeitura } from "@/adaptadores/saida/gateway/leitura";
 
 export const dynamic = "force-dynamic";
 export const metadata = { title: "WYDpedia" };
 
 export default async function WikiPage() {
-	const guides = await listGuides();
+	const leitura = new GatewayLeitura();
+	const guides = await listarGuias(leitura);
 	const categories = [...new Set(guides.map((guide) => guide.category))];
 	return (
 		<main className="page">

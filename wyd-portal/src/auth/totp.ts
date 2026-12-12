@@ -5,7 +5,7 @@ import {
 	randomBytes,
 } from "node:crypto";
 
-import { DomainError } from "@/bff/dominio/erros";
+import { DomainError } from "@/dominio/erro";
 
 /** Chave AES-256-GCM em hex (64 caracteres). Nunca vai para o banco nem para o navegador. */
 function mfaKey(): Buffer {

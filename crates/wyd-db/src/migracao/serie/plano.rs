@@ -92,8 +92,8 @@ pub fn plan(set: &MigrationSet, applied: &[AppliedMigration]) -> Plan {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::migracao::serie::soma_verificacao::Checksum;
     use crate::migracao::serie::conjunto::MigrationSet;
+    use crate::migracao::serie::soma_verificacao::Checksum;
     use crate::migracao::serie::versao::{Slug, Version};
 
     fn set() -> MigrationSet {

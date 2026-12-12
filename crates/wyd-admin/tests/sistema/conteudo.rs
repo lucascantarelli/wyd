@@ -13,9 +13,11 @@
 use sqlx::postgres::PgPoolOptions;
 use sqlx::PgPool;
 use tokio::sync::Mutex;
-use wyd_admin::auth::{ConfigAuth, Papel};
+use wyd_admin::adaptadores::entrada::http::autenticacao::ConfigAuth;
+use wyd_admin::adaptadores::entrada::http::despacho::avaliar_com_banco;
+use wyd_admin::adaptadores::entrada::http::resposta::Resposta;
 use wyd_admin::banco::Banco;
-use wyd_admin::http::{avaliar_com_banco, Resposta};
+use wyd_admin::dominio::papel::Papel;
 
 static SERIAL: Mutex<()> = Mutex::const_new(());
 const HASH: &str = "$argon2id$v=19$m=8,t=1,p=1$c2FsdA==$Zml4dHVyZQ";
@@ -408,6 +410,7 @@ async fn papel_de_leitura_le_portal_e_nao_escreve() {
         &mut *cenario
             .banco
             .pool()
+            .inner()
             .acquire()
             .await
             .expect("conexão do runtime"),

@@ -1,4 +1,4 @@
-import { DomainError } from "@/bff/dominio/erros";
+import { DomainError } from "@/dominio/erro";
 
 export interface AdminEscrow {
 	id: string;

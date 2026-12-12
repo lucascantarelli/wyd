@@ -3,15 +3,15 @@
 use crate::migracao::aplicacao::eventos::{Log, SemLog};
 use crate::migracao::configuracao::{EXPECTED_ROLE, LOCK_TIMEOUT_DEFAULT, SERVER_MAJOR};
 use crate::migracao::erro::{ConnectError, MigrateError};
-use crate::migracao::serie::aplicada::AppliedMigration;
-use crate::migracao::serie::arquivo::{FileError, NameReason};
-use crate::migracao::serie::plano::{self, Plan};
-use crate::migracao::serie::conjunto::{Entry, MigrationSet, SetError};
-use crate::migracao::serie::versao::{Slug, Version};
 use crate::migracao::porta::unidade_de_trabalho::SqlError;
 use crate::migracao::porta::{
     AdvisoryLock, Ledger, LockError, MigrationExecutor, MigrationTxn, Source,
 };
+use crate::migracao::serie::aplicada::AppliedMigration;
+use crate::migracao::serie::arquivo::{FileError, NameReason};
+use crate::migracao::serie::conjunto::{Entry, MigrationSet, SetError};
+use crate::migracao::serie::plano::{self, Plan};
+use crate::migracao::serie::versao::{Slug, Version};
 use crate::migracao::{Command, DownTo, Report};
 use std::time::{Duration, Instant};
 
@@ -380,10 +380,10 @@ fn pending_count(
 mod tests {
     use super::*;
     use crate::migracao::aplicacao::eventos::Resumo;
-    use crate::migracao::serie::soma_verificacao::Checksum;
-    use crate::migracao::serie::versao::{Slug, Version};
     use crate::migracao::porta::fonte::LoadedFile;
     use crate::migracao::porta::{LockError, ServerInfo, SqlError};
+    use crate::migracao::serie::soma_verificacao::Checksum;
+    use crate::migracao::serie::versao::{Slug, Version};
     use std::path::PathBuf;
     use std::sync::Arc;
     use tokio::sync::Mutex;
@@ -506,10 +506,7 @@ mod tests {
     }
 
     impl MigrationTxn for FakeTxn {
-        async fn run(
-            &mut self,
-            _sql: &crate::migracao::serie::sql::Sql,
-        ) -> Result<(), SqlError> {
+        async fn run(&mut self, _sql: &crate::migracao::serie::sql::Sql) -> Result<(), SqlError> {
             let mut estado = self.estado.lock().await;
             estado.runs += 1;
             if estado.fail_on_run == Some(estado.runs) {

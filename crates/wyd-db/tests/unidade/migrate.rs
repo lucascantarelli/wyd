@@ -18,12 +18,12 @@ use wyd_db::dsn::{Dsn, DsnError};
 use wyd_db::migracao::adaptador::fonte_arquivo::FsSource;
 use wyd_db::migracao::configuracao::{MigrateConfig, LOCK_TIMEOUT_MAX, LOCK_TIMEOUT_MIN};
 use wyd_db::migracao::erro::{ConfigError, ConnectError, MigrateError};
+use wyd_db::migracao::porta::{LedgerError, Source, SourceError, SqlError};
 use wyd_db::migracao::serie::arquivo::NameReason;
 use wyd_db::migracao::serie::{
     parse, Checksum, ChecksumError, FileError, MigrationSet, SetError, Slug, SlugError, Sql,
     SqlTextError, Version, VersionError,
 };
-use wyd_db::migracao::porta::{LedgerError, Source, SourceError, SqlError};
 use wyd_db::provisionamento::{ProvisionConfigError, ProvisionError};
 
 fn versao(valor: u32) -> Version {

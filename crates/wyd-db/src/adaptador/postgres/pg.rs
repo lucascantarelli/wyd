@@ -128,19 +128,6 @@ pub(crate) struct DeliveryRow {
     pub(crate) qty: Option<i32>,
     pub(crate) gold_amount: Option<i64>,
     pub(crate) level_delta: Option<i32>,
-    pub(crate) status: String,
-}
-
-/// Pedido novo a enfileirar; os campos nulos são os do `kind`.
-pub(crate) struct NewDelivery<'a> {
-    pub(crate) idempotency_key: &'a str,
-    pub(crate) kind: &'a str,
-    pub(crate) account_id: Option<i64>,
-    pub(crate) character_id: Option<i64>,
-    pub(crate) item_index: Option<i32>,
-    pub(crate) qty: Option<i32>,
-    pub(crate) gold_amount: Option<i64>,
-    pub(crate) level_delta: Option<i32>,
 }
 
 /// Destino do efeito de item ou nível.
@@ -400,49 +387,6 @@ pub(crate) async fn character_short_skill_update(
     Ok(result.rows_affected())
 }
 
-/// Enfileira um pedido novo; `None` quando a chave já existe.
-pub(crate) async fn delivery_enqueue(
-    conn: &mut PgConnection,
-    delivery: &NewDelivery<'_>,
-) -> Result<Option<i64>, sqlx::Error> {
-    sqlx::query_scalar(
-        "INSERT INTO ops.delivery_queue
-             (idempotency_key, kind, account_id, character_id, item_index, qty,
-              gold_amount, level_delta)
-         VALUES ($1::uuid, $2, $3, $4, $5, $6, $7, $8)
-         ON CONFLICT (idempotency_key) DO NOTHING
-         RETURNING id",
-    )
-    .bind(delivery.idempotency_key)
-    .bind(delivery.kind)
-    .bind(delivery.account_id)
-    .bind(delivery.character_id)
-    .bind(delivery.item_index)
-    .bind(delivery.qty)
-    .bind(delivery.gold_amount)
-    .bind(delivery.level_delta)
-    .fetch_optional(&mut *conn)
-    .await
-}
-
-/// Trava a linha da chave para o restante da transação.
-pub(crate) async fn delivery_lock_by_key(
-    conn: &mut PgConnection,
-    idempotency_key: &str,
-) -> Result<Option<DeliveryRow>, sqlx::Error> {
-    let found = sqlx::query(
-        "SELECT id, kind, account_id, character_id, item_index, qty, gold_amount,
-                level_delta, status
-           FROM ops.delivery_queue
-          WHERE idempotency_key = $1::uuid
-          FOR UPDATE",
-    )
-    .bind(idempotency_key)
-    .fetch_optional(&mut *conn)
-    .await?;
-    found.map(delivery_from_row).transpose()
-}
-
 /// Reivindica uma linha que ainda está `pending`.
 pub(crate) async fn delivery_claim_by_key(
     conn: &mut PgConnection,
@@ -465,7 +409,7 @@ pub(crate) async fn delivery_claim_next(
 ) -> Result<Option<DeliveryRow>, sqlx::Error> {
     let found = sqlx::query(
         "SELECT id, kind, account_id, character_id, item_index, qty, gold_amount,
-                level_delta, status
+                level_delta
            FROM ops.delivery_queue
           WHERE status = 'pending'
           ORDER BY id
@@ -487,7 +431,6 @@ fn delivery_from_row(line: PgRow) -> Result<DeliveryRow, sqlx::Error> {
         qty: line.try_get("qty")?,
         gold_amount: line.try_get("gold_amount")?,
         level_delta: line.try_get("level_delta")?,
-        status: line.try_get("status")?,
     })
 }
 

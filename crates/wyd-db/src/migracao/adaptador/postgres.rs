@@ -2,14 +2,16 @@
 
 use crate::migracao::configuracao::MigrateConfig;
 use crate::migracao::erro::ConnectError;
-use crate::migracao::serie::aplicada::AppliedMigration;
-use crate::migracao::serie::soma_verificacao::Checksum;
-use crate::migracao::serie::arquivo::RawMigration;
-use crate::migracao::serie::sql::Sql;
-use crate::migracao::serie::versao::{Slug, Version};
 use crate::migracao::porta::historico::{Ledger, LedgerError};
 use crate::migracao::porta::trava::{AdvisoryLock, LockError, MIGRATION_LOCK_KEY};
-use crate::migracao::porta::unidade_de_trabalho::{MigrationExecutor, MigrationTxn, ServerInfo, SqlError};
+use crate::migracao::porta::unidade_de_trabalho::{
+    MigrationExecutor, MigrationTxn, ServerInfo, SqlError,
+};
+use crate::migracao::serie::aplicada::AppliedMigration;
+use crate::migracao::serie::arquivo::RawMigration;
+use crate::migracao::serie::soma_verificacao::Checksum;
+use crate::migracao::serie::sql::Sql;
+use crate::migracao::serie::versao::{Slug, Version};
 use sqlx::postgres::{PgDatabaseError, PgErrorPosition, PgPoolOptions};
 use sqlx::{PgPool, Postgres, Row, Transaction};
 use std::collections::HashMap;

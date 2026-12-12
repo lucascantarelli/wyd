@@ -64,7 +64,7 @@ testes de lib e seis alvos PostgreSQL; as 11 rotas de ação e as três utilitá
 ## `banco`
 
 - **Responsabilidade:** pool, preflight de papel, transação padrão e repositórios SQL de cada ação.
-- **API:** `Banco::{conectar, com_pool, pool, verificar_papel, pronto, moderar, consultar_acao}`;
+- **API:** `Banco::{conectar, com_pool, pool, verificar_papel, pronto, moderar, consultar_acao}`; `pool()` retorna `&wyd_db::Pool` (opaco); o acesso ao `sqlx::PgPool` subjacente é via `.inner()` (apenas testes e portas do `wyd-db`).
   `abrir_transacao_padrao` (privado do módulo); pedidos e resultados por ação em `banco::{canal,
   carteira, controle, economia, mercado}`.
 - **Invariantes:** um pool por processo com 10 conexões; `READ COMMITTED`; `statement_timeout` de 2 s;

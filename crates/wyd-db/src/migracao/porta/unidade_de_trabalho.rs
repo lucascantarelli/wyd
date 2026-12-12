@@ -1,10 +1,10 @@
 //! Porta de execução transacional e do ledger.
 
-use crate::migracao::serie::soma_verificacao::Checksum;
+use crate::migracao::porta::historico::LedgerError;
 use crate::migracao::serie::arquivo::RawMigration;
+use crate::migracao::serie::soma_verificacao::Checksum;
 use crate::migracao::serie::sql::Sql;
 use crate::migracao::serie::versao::Version;
-use crate::migracao::porta::historico::LedgerError;
 use std::fmt;
 
 /// Retrato mínimo da sessão, lido antes de qualquer `BEGIN`.

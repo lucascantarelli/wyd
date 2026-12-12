@@ -1,7 +1,8 @@
 import Link from "next/link";
 import { notFound } from "next/navigation";
 
-import { getItemSheet } from "@/bff/dominio/conteudo";
+import { obterItem } from "@/aplicacao/caso_de_uso/item";
+import { GatewayLeitura } from "@/adaptadores/saida/gateway/leitura";
 
 export const dynamic = "force-dynamic";
 
@@ -12,7 +13,8 @@ export default async function ItemPage({
 }) {
 	const { id } = await params;
 	if (!/^\d+$/.test(id)) notFound();
-	const item = await getItemSheet(Number(id));
+	const leitura = new GatewayLeitura();
+	const item = await obterItem(leitura, Number(id));
 	if (!item) notFound();
 	return (
 		<main className="page">

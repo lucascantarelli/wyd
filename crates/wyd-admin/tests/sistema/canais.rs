@@ -9,10 +9,11 @@
 use sqlx::postgres::PgPoolOptions;
 use sqlx::PgPool;
 use tokio::sync::Mutex;
-use wyd_admin::acoes::canal::{CorpoCanal, ErroCanal};
-use wyd_admin::auth::{ConfigAuth, Papel};
+use wyd_admin::adaptadores::entrada::http::autenticacao::ConfigAuth;
+use wyd_admin::adaptadores::entrada::http::despacho::avaliar_com_banco;
 use wyd_admin::banco::{Banco, PedidoCanal, ResultadoAcao};
-use wyd_admin::http::avaliar_com_banco;
+use wyd_admin::dominio::canal::configuracao::{CorpoCanal, ErroCanal};
+use wyd_admin::dominio::papel::Papel;
 
 static SERIAL: Mutex<()> = Mutex::const_new(());
 const HASH: &str = "$argon2id$v=19$m=8,t=1,p=1$c2FsdA==$Zml4dHVyZQ";
@@ -98,7 +99,7 @@ async fn alterar(
     staff: i64,
     chave: &str,
     corpo: &str,
-) -> Result<ResultadoAcao<wyd_admin::acoes::canal::RespostaCanal>, ErroCanal> {
+) -> Result<ResultadoAcao<wyd_admin::dominio::canal::configuracao::RespostaCanal>, ErroCanal> {
     banco
         .alterar_canal(&pedido(group_id, channel, staff, chave, corpo))
         .await

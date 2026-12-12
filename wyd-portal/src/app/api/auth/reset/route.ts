@@ -1,6 +1,6 @@
 import { resetPassword } from "@/auth/auth";
 import { fieldErrors, resetSchema } from "@/auth/validation";
-import { fail, ok, readJson } from "@/bff/http";
+import { fail, ok, readJson } from "@/adaptadores/entrada/http/http";
 
 export const dynamic = "force-dynamic";
 

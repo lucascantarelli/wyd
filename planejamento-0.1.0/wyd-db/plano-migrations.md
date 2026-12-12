@@ -275,8 +275,9 @@ pasta de planejamento — e não em `migrations/`, que guarda só página de mig
 | 36 | `0036_admin_conta.sql` | `game` | `GRANT`s de provisionamento ao `wyd_admin`: `SELECT`/`INSERT` em `game.account` e `INSERT` em `game.account_wallet` (`ADR-POR-0002`, 2026-12-06) | — |
 | 37 | `0037_portal_read_views.sql` | `portal` + `game` | `v_home_stats` e `v_ranking` — leitura pública da home e do ranking pelo papel do portal, sem `USAGE` em `game` (`P-17`, 2026-12-08) | — |
 | 38 | `0038_portal_game_read_views.sql` | `portal` + `game` | `v_character_armory`, `v_character_equipment`, `v_character_skill`, `v_account`, `v_character`, `v_character_item`, `v_account_wallet`, `v_account_ledger`, `v_server_channel` e `v_admin_stats` — as dez leituras de `game` do portal, pelo mesmo caminho do `0037` (`P-17`, 2026-12-10) | — |
+| 39 | `0039_gateway_read_grants.sql` | `portal` + `content` | `GRANT USAGE` em `portal` e `content`, `SELECT` em `portal.news`, `portal.guide`, `portal.launcher_release`, views de leitura e tabelas de catálogo ao `wyd_admin` (G1, 2026-12-12) | — |
 
-**Total: 38 arquivos, 109 tabelas** e 6 arquivos de seed.
+**Total: 39 arquivos, 109 tabelas** e 6 arquivos de seed.
 
 O `0035` é a **exceção registrada** à regra “sem `ALTER TABLE` no `up`” (`docs/specs/fluxos/carregamento-e-save.md`
 §Decisão): o save precisa de CAS na mesma linha do personagem, e editar `0006` depois de checksumado

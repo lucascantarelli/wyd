@@ -1,6 +1,6 @@
 import { verifyEmail } from "@/auth/auth";
 import { fieldErrors, verifySchema } from "@/auth/validation";
-import { fail, ok, readJson } from "@/bff/http";
+import { fail, ok, readJson } from "@/adaptadores/entrada/http/http";
 
 export const dynamic = "force-dynamic";
 

@@ -1,6 +1,6 @@
 import { randomUUID } from "node:crypto";
 
-import { DomainError } from "@/bff/dominio/erros";
+import { DomainError } from "@/dominio/erro";
 
 /**
  * Cliente das rotas de leitura do gateway (`G1`).

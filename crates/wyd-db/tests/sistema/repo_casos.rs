@@ -16,16 +16,16 @@ use std::sync::{Arc, Mutex};
 use std::time::Duration;
 
 use sqlx::PgPool;
-use wyd_db::porta::personagem as characters;
-use wyd_db::porta::entrega as delivery;
+use wyd_db::aplicacao::salvar_personagem::{
+    self as save, CharacterFields, CharacterSave, SaveError, SaveQueue, ScoresFields,
+    ShortSkillFields, SpecialFields, StatusFields,
+};
 use wyd_db::dominio::concessao as grants;
 use wyd_db::dominio::concessao::ErroConcessao;
 use wyd_db::dominio::concessao::ViolacaoConcessao;
+use wyd_db::porta::entrega as delivery;
+use wyd_db::porta::personagem as characters;
 use wyd_db::porta::sessao as sessions;
-use wyd_db::aplicacao::salvar_personagem::{
-    self, CharacterFields, CharacterSave, SaveError, SaveQueue, ScoresFields, ShortSkillFields,
-    SpecialFields, StatusFields,
-};
 
 const HASH: &str = "$argon2id$v=19$m=8,t=1,p=1$c2FsdGQ$Zml4dHVyZQ";
 static SEQ: AtomicU64 = AtomicU64::new(0);
@@ -374,10 +374,14 @@ fn grant_aplica_uma_vez_por_chave() {
         let c = novo_personagem(&pool).await;
         let chave = uuid_key();
         let pedido = grants::PedidoConcessao::item(chave.clone(), c.character_id, 4242, 2);
-        let recibo = grants::aplicar(&pool, &pedido).await.expect("primeiro grant");
+        let recibo = grants::aplicar(&pool, &pedido)
+            .await
+            .expect("primeiro grant");
         assert!(!recibo.replayed);
 
-        let erro = grants::aplicar(&pool, &pedido).await.expect_err("repetição");
+        let erro = grants::aplicar(&pool, &pedido)
+            .await
+            .expect_err("repetição");
         match erro {
             ErroConcessao::Duplicate { delivery_id } => assert_eq!(delivery_id, recibo.delivery_id),
             outro => panic!("esperava Duplicate, veio {outro:?}"),
@@ -414,7 +418,10 @@ fn grant_invalido_nao_grava_nada() {
         let chave = uuid_key();
         let pedido = grants::PedidoConcessao::item(chave.clone(), c.character_id, 7, 1);
         let erro = grants::aplicar(&pool, &pedido).await.expect_err("excluído");
-        assert_eq!(erro, ErroConcessao::Invalid(ViolacaoConcessao::CharacterDeleted));
+        assert_eq!(
+            erro,
+            ErroConcessao::Invalid(ViolacaoConcessao::CharacterDeleted)
+        );
 
         let na_fila: i64 = sqlx::query_scalar(
             "SELECT count(*) FROM ops.delivery_queue WHERE idempotency_key = $1::uuid",

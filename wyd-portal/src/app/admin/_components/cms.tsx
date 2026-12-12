@@ -1,5 +1,9 @@
 import { ApiForm } from "@/componentes/api-form";
-import { listAllGuides, listAllNews, listReleases } from "@/bff/dominio/cms";
+import {
+	listAllGuides,
+	listAllNews,
+	listReleases,
+} from "@/aplicacao/caso_de_uso/cms";
 
 import { Shell } from "./shell";
 

@@ -1,11 +1,17 @@
 import { NextResponse } from "next/server";
 import { confirmStaffMfa, requireStaff } from "@/auth/staff";
-import { body, fail, sameOrigin, sessionOr401, str } from "@/bff/api";
+import {
+	body,
+	fail,
+	sameOrigin,
+	sessionOr401,
+	str,
+} from "@/adaptadores/entrada/http/api";
 import {
 	publishRelease,
 	setGuideStatus,
 	setNewsStatus,
-} from "@/bff/dominio/cms";
+} from "@/aplicacao/caso_de_uso/cms";
 
 export async function POST(request: Request) {
 	if (!sameOrigin(request))
