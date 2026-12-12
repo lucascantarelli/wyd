@@ -4,7 +4,7 @@ import { jwtVerify, SignJWT } from "jose";
 import { cookies } from "next/headers";
 import { redirect } from "next/navigation";
 
-import { db } from "@/banco/db";
+import { db } from "@/adaptadores/saida/banco/adapter";
 import { isProduction, sessionSecret } from "@/infra/env";
 
 export const SESSION_COOKIE = "wyd_session";

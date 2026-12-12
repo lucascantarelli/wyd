@@ -54,11 +54,11 @@ pub(super) async fn tratar_canal(
     )
     .await
     {
-        Ok(crate::banco::ResultadoCanal::Executada(resposta)) => {
+        Ok(crate::bootstrap::banco::ResultadoCanal::Executada(resposta)) => {
             // ResultadoCanal is ResultadoAcao<RespostaCanal>; Executada wraps RespostaCanal
             Resposta::nova(200, resposta.para_json())
         }
-        Ok(crate::banco::ResultadoCanal::Replay { status, corpo }) => {
+        Ok(crate::bootstrap::banco::ResultadoCanal::Replay { status, corpo }) => {
             Resposta::nova(status, corpo).com_cabecalho("Idempotency-Replayed", "true")
         }
         Err(erro) => erro_canal(erro, trace),

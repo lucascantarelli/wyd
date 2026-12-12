@@ -15,8 +15,8 @@ use crate::dominio::conteudo::erro::ErroConteudo;
 use crate::dominio::conteudo::recurso::Recurso;
 
 pub(crate) mod dto;
+use crate::adaptadores::entrada::http::requisicao::dividir;
 use crate::aplicacao::porta::leitura::Leitura;
-use crate::parametros::dividir;
 
 /// Atende um recurso já autenticado.
 pub(super) async fn tratar(

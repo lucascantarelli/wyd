@@ -1,6 +1,6 @@
-import { adminPostServico } from "@/admin/client";
+import { adminPostServico } from "@/adaptadores/saida/admin/cliente";
 import { hashPassword } from "@/auth/password";
-import { db } from "@/banco/db";
+import { db } from "@/adaptadores/saida/banco/adapter";
 import { assert, DomainError } from "@/dominio/erro";
 import type { GameAccount } from "@/dominio/conta";
 

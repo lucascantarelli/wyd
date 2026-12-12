@@ -3,7 +3,7 @@
 //! O módulo concentra a forma pura das quatro operações: leitura e validação
 //! do corpo, estados aceitos, erros tipados e os corpos de resposta. A
 //! transação real — `game.character_item`, `game.market_escrow` e
-//! `ops.audit_log` — vive em [`crate::banco`], porque cada operação move a
+//! `ops.audit_log` — vive em [`crate::bootstrap::banco`], porque cada operação move a
 //! instância e grava a trilha na mesma transação.
 use crate::dominio::erro::ErroDominio;
 

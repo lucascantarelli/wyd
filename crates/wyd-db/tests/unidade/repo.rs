@@ -6,6 +6,7 @@
 
 use std::time::Duration;
 
+use wyd_db::adaptador::postgres::concessao as grants_sql;
 use wyd_db::aplicacao::salvar_personagem::{
     shutdown, CharacterFields, CharacterSave, EnqueueError, SaveQueue, ScoresFields,
     ShortSkillFields, SpecialFields, StatusFields,
@@ -284,7 +285,7 @@ async fn grant_recusa_pedido_incoerente_antes_de_abrir_transacao() {
         },
     ];
     for pedido in &incoerentes {
-        let erro = grants::aplicar(&pool, pedido)
+        let erro = grants_sql::aplicar(&pool, pedido)
             .await
             .expect_err("incoerente");
         assert_eq!(

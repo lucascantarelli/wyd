@@ -3,7 +3,7 @@
 //! O portal autentica a pessoa e delega a escrita ao `wyd-admin`, dono da escrita em `game`
 //! (`ADR-POR-0002`). A forma pura da ação vive aqui: leitura do corpo, regra de login, teto de
 //! cinco contas e o estado devolvido no `201`. A escrita real — `INSERT` em `game.account` e
-//! `game.account_wallet` mais `ops.audit_log` — fica em [`crate::banco`], porque as três precisam
+//! `game.account_wallet` mais `ops.audit_log` — fica em [`crate::bootstrap::banco`], porque as três precisam
 //! commitar juntas.
 //!
 //! A senha e o PIN chegam já hasheados do portal (Argon2id); o admin não vê texto claro e não

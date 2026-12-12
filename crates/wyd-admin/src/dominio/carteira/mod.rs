@@ -3,7 +3,7 @@
 //! O módulo concentra a forma pura da ação: leitura e validação do corpo,
 //! aritmética do saldo com o teto do campo do fio e a resposta `200`. A
 //! transação real — carteira, lançamento em `account_ledger` e auditoria — vive
-//! em [`crate::banco`], porque as três escritas precisam commitar juntas.
+//! em [`crate::bootstrap::banco`], porque as três escritas precisam commitar juntas.
 //!
 //! `delta` não pode ser zero, `reason` tem 1–64 caracteres e `expected_coin` é
 //! obrigatório. O saldo resultante precisa caber em `0..=2147483647`, o mesmo

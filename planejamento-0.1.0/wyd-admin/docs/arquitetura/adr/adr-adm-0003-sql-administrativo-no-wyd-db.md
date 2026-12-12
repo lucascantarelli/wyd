@@ -72,4 +72,4 @@ A árvore que realiza a decisão está na
 - Decisão: `D1` da proposta do `wyd-admin`, respondida em 2026-12-11.
 - Página que perde a decisão: `planejamento-0.1.0/wyd-admin/docs/planos/banco.md` (aceita em 2026-12-01).
 - ADR irmã: `ADR-DB-0006` (camadas e nomes do `wyd-db`).
-- Série: `crates/wyd-db/migrations/0039_gateway_read_grants.sql` (`V`, 2026-12-11), ainda sem página na série.
+- Série: `crates/wyd-db/migrations/0033_gateway_read_grants.sql` (`V`, 2026-12-11), ainda sem página na série.

@@ -64,10 +64,10 @@ pub(super) async fn tratar_kick(
     )
     .await
     {
-        Ok(crate::banco::ResultadoKick::Executada(resposta)) => {
+        Ok(crate::bootstrap::banco::ResultadoKick::Executada(resposta)) => {
             Resposta::nova(200, resposta.para_json())
         }
-        Ok(crate::banco::ResultadoKick::Replay { status, corpo }) => {
+        Ok(crate::bootstrap::banco::ResultadoKick::Replay { status, corpo }) => {
             Resposta::nova(status, corpo).com_cabecalho("Idempotency-Replayed", "true")
         }
         Err(erro) => erro_controle(erro, trace),
@@ -106,10 +106,10 @@ pub(super) async fn tratar_broadcast(
     )
     .await
     {
-        Ok(crate::banco::ResultadoBroadcast::Executada(resposta)) => {
+        Ok(crate::bootstrap::banco::ResultadoBroadcast::Executada(resposta)) => {
             Resposta::nova(200, resposta.para_json())
         }
-        Ok(crate::banco::ResultadoBroadcast::Replay { status, corpo }) => {
+        Ok(crate::bootstrap::banco::ResultadoBroadcast::Replay { status, corpo }) => {
             Resposta::nova(status, corpo).com_cabecalho("Idempotency-Replayed", "true")
         }
         Err(erro) => erro_controle(erro, trace),

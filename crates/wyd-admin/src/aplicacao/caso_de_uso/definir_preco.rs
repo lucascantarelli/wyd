@@ -1,7 +1,7 @@
 //! Caso de uso: definir o preço do item.
 
 use crate::aplicacao::porta::acoes::Acoes;
-use crate::banco::{PedidoPreco, ResultadoPreco};
+use crate::bootstrap::banco::{PedidoPreco, ResultadoPreco};
 use crate::dominio::economia::preco::{CorpoPreco, IdNpc, IndiceItem};
 use crate::dominio::economia::ErroEconomia;
 

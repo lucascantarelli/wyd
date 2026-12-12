@@ -4,7 +4,7 @@ use super::autenticacao::ConfigAuth;
 use super::despacho::{avaliar, avaliar_com_banco_e_controle};
 use super::requisicao::{content_length, encontrar};
 use crate::adaptadores::saida::wyd_server::cliente_controle::ClienteControle;
-use crate::banco::Banco;
+use crate::bootstrap::banco::Banco;
 use std::io::{BufRead, BufReader, Write};
 use std::net::{TcpListener, TcpStream};
 use tokio::io::{AsyncReadExt, AsyncWriteExt};

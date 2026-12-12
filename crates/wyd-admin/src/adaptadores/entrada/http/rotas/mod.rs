@@ -9,6 +9,7 @@
 //! público ([`Recurso`]). O handler recebe o identificador pronto e não reconhece o caminho de novo.
 
 use super::{canal, carteira, conta, controle, economia, mercado, moderacao};
+use crate::adaptadores::entrada::http::requisicao::dividir;
 use crate::dominio::canal::configuracao::CoordenadaCanal;
 use crate::dominio::conta::identificador::{IdConta, IdPersonagem};
 use crate::dominio::conteudo::recurso::Recurso;
@@ -18,7 +19,6 @@ use crate::dominio::economia::preco::{IdNpc, IndiceItem};
 use crate::dominio::idempotencia::chave::ChaveAcao;
 use crate::dominio::mercado::custodia::IdCustodia;
 use crate::dominio::papel::Papel;
-use crate::parametros::dividir;
 
 /// Rota reconhecida antes da autenticação.
 #[derive(Debug, Clone, PartialEq, Eq)]

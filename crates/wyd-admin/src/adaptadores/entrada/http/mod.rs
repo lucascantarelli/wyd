@@ -7,7 +7,7 @@
 //! `PUT /channels/{group_id}/{channel}`, `PUT /cities/{code}/tax`,
 //! `PUT /items/{item_index}/prices/{npc_id}`, `POST /characters/{id}/escrow`,
 //! `POST /escrows/{id}/{deliver|return|cancel}` e as rotas públicas de leitura de
-//! `conteudo`, usando `crate::banco::Banco`.
+//! `conteudo`, usando `crate::bootstrap::banco::Banco`.
 //!
 //! Este módulo guarda o transporte: leitura de requisição, autenticação, envelope de resposta e
 //! log. O catálogo de rotas fica em [`rotas`], e cada assunto trata a própria rota em um submódulo.

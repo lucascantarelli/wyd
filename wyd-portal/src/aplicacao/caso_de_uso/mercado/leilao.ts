@@ -1,7 +1,11 @@
 import type { PoolClient } from "pg";
 
-import { deliverEscrow, returnEscrow } from "@/admin/client";
-import { db, firstRow, withTransaction } from "@/banco/db";
+import { deliverEscrow, returnEscrow } from "@/adaptadores/saida/admin/cliente";
+import {
+	db,
+	firstRow,
+	withTransaction,
+} from "@/adaptadores/saida/banco/adapter";
 
 import { assert } from "@/dominio/erro";
 import {

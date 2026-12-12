@@ -4,7 +4,7 @@
 //! silêncio. A busca também é preparada aqui — o termo do usuário vira padrão `LIKE` com os curingas
 //! escapados, para `%` e `_` procurarem o caractere e não qualquer coisa.
 
-use crate::parametros::Parametros;
+use crate::adaptadores::entrada::http::requisicao::Parametros;
 
 use super::erro::ErroConteudo;
 

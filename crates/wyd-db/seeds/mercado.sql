@@ -1,0 +1,2 @@
+-- SEED: mercado. Fora da série de migrations.
+-- Particionado por domínio conforme planejamento (B4).

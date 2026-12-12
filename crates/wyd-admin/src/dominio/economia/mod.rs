@@ -4,7 +4,7 @@
 //! A forma pura das duas ações vive aqui: leitura do corpo, faixa da alíquota,
 //! preços não negativos e o estado devolvido no `200`. A escrita real —
 //! `UPDATE` em `game.city`/`game.item_price` e `ops.audit_log` — fica em
-//! [`crate::banco`], porque as duas precisam commitar juntas.
+//! [`crate::bootstrap::banco`], porque as duas precisam commitar juntas.
 //!
 //! Nenhuma das rotas cria linha: cidade é dado de instalação e o par
 //! `(item_index, npc_id)` é catálogo por mercador. Alvo ausente é `404`;

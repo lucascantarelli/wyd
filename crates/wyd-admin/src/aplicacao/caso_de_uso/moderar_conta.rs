@@ -1,7 +1,7 @@
 //! Caso de uso: moderar a conta.
 
 use crate::aplicacao::porta::acoes::Acoes;
-use crate::banco::{PedidoModeracao, ResultadoModeracao};
+use crate::bootstrap::banco::{PedidoModeracao, ResultadoModeracao};
 use crate::dominio::conta::identificador::IdConta;
 use crate::dominio::moderacao::acao::CorpoModeracao;
 use crate::dominio::moderacao::ErroModeracao;

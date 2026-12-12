@@ -1,4 +1,4 @@
-import { db, firstRow } from "@/banco/db";
+import { db, firstRow } from "@/adaptadores/saida/banco/adapter";
 
 export interface Wallet {
 	accountId: string;

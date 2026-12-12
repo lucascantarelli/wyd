@@ -1,7 +1,7 @@
 //! Caso de uso: ajustar a carteira.
 
 use crate::aplicacao::porta::acoes::Acoes;
-use crate::banco::{PedidoAjuste, ResultadoAjuste};
+use crate::bootstrap::banco::{PedidoAjuste, ResultadoAjuste};
 use crate::dominio::carteira::ajuste::CorpoAjuste;
 use crate::dominio::carteira::ErroCarteira;
 use crate::dominio::conta::identificador::IdConta;

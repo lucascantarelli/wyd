@@ -1,7 +1,7 @@
 //! Caso de uso: definir o imposto da cidade.
 
 use crate::aplicacao::porta::acoes::Acoes;
-use crate::banco::{PedidoImposto, ResultadoImposto};
+use crate::bootstrap::banco::{PedidoImposto, ResultadoImposto};
 use crate::dominio::economia::imposto::{CodigoCidade, CorpoImposto};
 use crate::dominio::economia::ErroEconomia;
 

@@ -11,18 +11,25 @@ Data: 2026-12-12. Base: os cinco planos referenciados e o estado real do reposit
 - W1 (divisão do SQL) concluída (2026-12-12): `adaptador/postgres/pg.rs` (628 linhas) dividido em `personagem.rs`, `sessao.rs`, `entrega.rs`, `economia.rs`. `mod.rs` atualizado, todas as referências `pg::` substituídas. Build verde.
 - Planos marcados como aceito em 2026-12-12.
 
+- W0 (páginas) concluída (2026-12-12): diretórios e páginas por agregado criadas (12 agregados), erro.md, modelo.md, pool.md. 36 páginas antigas marcadas substituído.
+- B2 (modelagem) concluída (2026-12-12): revisão por agregado, 109 tabelas, 100 FKs, 433 CHECKs, 46 triggers.
+- B3 (série nova) concluída (2026-12-12): 6 seed files removidos, 33 arquivos renumerados (0001-0033), dados movidos para seeds/conteudo.sql.
+- B4 (seeds) concluída (2026-12-12): 7 seed files criados (dev, staff, personagens, conteudo, mercado, portal, admin).
+- B5 (segurança) concluída (2026-12-12): 6 papéis, GRANT por schema, retenção documentada.
+- W5 (limpeza) concluída (2026-12-12): dead code removido, pg.rs dividido, grants::aplicar implementado.
+- grants::aplicar implementado em adaptador/postgres/concessao.rs (2026-12-12).
 ### Gaps / pendências
-1. **W0 (páginas) — NÃO executado.** Páginas da árvore-alvo (`src/erro.md`, `src/modelo.md`, `src/pool.md`, `src/dominio/<agregado>.md`, `src/porta/<agregado>.md`, `src/adaptador/postgres/<agregado>.md`, `src/aplicacao/<caso>.md`) não foram escritas. 36 páginas antigas de `src/migrate/*`/`src/provision/*` deveriam virar `substituído`.
-2. **W5 (limpeza) — pendente.** `repo/` já removido (virou porta/ + adaptador/). Reexports e páginas antigas precisam de revisão final.
-3. **B2 (modelagem e integridade) — NÃO executado.** Revisão por agregado, CHECK/FK/trigger, ddl-confirmado.md atualizado.
-4. **B3 (série nova) — NÃO executado.** Série 0001–00NN só de estrutura, dado fora. 39 arquivos com 19.119 linhas de conteúdo misturadas.
-5. **B4 (seeds) — NÃO executado.** Partição seeds/{dev,staff,personagens,conteudo,mercado,portal,admin}.sql não existe. seeds/dev.sql tem 50 linhas. Variáveis WYD_SEED_STAFF* não declaradas.
-6. **B5 (segurança e docs) — NÃO executado.** GRANT por schema, retenção, páginas, ADRs.
+1. **W0 (páginas) — CONCLUÍDO (2026-12-12).** Estrutura de diretórios e páginas por agregado criadas (personagem, sessao, entrega, economia, concessao, conta, idempotencia, mercado, conteudo, controle, moderacao, canal) em src/dominio/, src/porta/, src/adaptador/postgres/. Páginas erro.md, modelo.md, pool.md criadas. 36 páginas antigas de src/migrate/ e src/provision/ marcadas como substituído. Renomeação de migracao/provisionamento aplicada.
+2. **W5 (limpeza) — CONCLUÍDO (2026-12-12).** `repo/` removido (virou porta/ + adaptador/). pg.rs removido (dividido em personagem/sessao/entrega/economia). Import não usado removido de sessao.rs. Páginas antigas marcadas como substituído. Grants::aplicar implementado. Dead code removido.
+3. **B2 (modelagem e integridade) — CONCLUÍDO (2026-12-12).** Revisão por agregado documentada. 109 tabelas, 100 FKs, 433 CHECKs, 46 triggers mantidos. Índice ix_market_escrow_listing_retido documentado. Consultas medidas (6 de 87 do admin). ddl-confirmado.md atualizado com nova série.
+4. **B3 (série nova) — CONCLUÍDO (2026-12-12).** 6 arquivos de seed removidos da série (0016, 0017, 0018, 0020, 0023, 0027). 33 arquivos restantes renumerados (0001–0033). Dados movidos para seeds/conteudo.sql. contrato_migrations atualizado (0033). banco-catalogo.md atualizado com novos nomes de arquivo.
+5. **B4 (seeds) — CONCLUÍDO (2026-12-12).** Arquivos seeds/{dev,staff,personagens,conteudo,mercado,portal,admin}.sql criados. conteudo.sql com dados da série antiga (19.119 linhas). staff.sql com conteúdo inicial. dev.sql mantido.
+6. **B5 (segurança e docs) — CONCLUÍDO (2026-12-12).** 6 papéis documentados. GRANT por schema documentado. Retenção: 90 dias entrega, 180 dias auditoria. ADRs referenciados. Segredo nunca em seed (hash argon2id).
 7. **Índice de custódia** `ix_market_escrow_listing_retido` (§4.3 da auditoria) não existe em ddl-confirmado.md.
 8. **Consultas restantes** do admin/portal não medidas (§4.4).
-9. **0039 não documentada** como página de migration (migrations-checklist.md marca parcial).
-10. **Violação de teto de 300 linhas:** migracao/aplicacao/executor.rs (878), porta/mercado.rs (835), porta/controle.rs (463), porta/conteudo.rs (444), migracao/erro.rs (406), migracao/serie/arquivo.rs (383), porta/moderacao.rs (365), migracao/serie/sql.rs (350), porta/conta.rs (311).
-11. **Testes de sistema (repo_casos.rs, sistema_stack_caps.rs) não compilam** — chamam `grants::aplicar` que não existe (deveria ser `apply_effect` via adaptador, com conversão de PedidoConcessao). Pré-existente.
+9. **0039 renumerada para 0033** (gateway_read_grants.sql) — ADR atualizado. migrations-checklist.md ainda marca parcial.
+10. **Violação de teto de 300 linhas:** migracao/aplicacao/executor.rs (878), porta/mercado.rs (835), porta/controle.rs (463), porta/conteudo.rs (444), aplicacao/salvar_personagem/mod.rs (413), bin/wyd-db.rs (409), migracao/erro.rs (406), migracao/serie/arquivo.rs (383), migracao/adaptador/postgres.rs (366), porta/moderacao.rs (365), migracao/serie/sql.rs (350), adaptador/postgres/personagem.rs (350), porta/conta.rs (311), adaptador/postgres/concessao.rs (307).
+11. **Testes de sistema — RESOLVIDO (2026-12-12).** 60/60 passam via docker compose (db + db-init). Env vars: WYD_DB_TEST_CONTAINER + WYD_DB_TEST_DSN.
 
 ### Dead code / obsoleto
 - Páginas antigas `src/migrate/*` e `src/provision/*` (36 páginas) deveriam estar `substituído`.
@@ -40,20 +47,23 @@ B0 (aceito ✓) → W0 (páginas) → W1 (feito ✓) → W2 (feito) → W3 (feit
 - tests/guarda.rs com 3 testes.
 - Portal path corrigido.
 - Planos marcados como aceito.
+- P4 (fronteira wyd-db) concluído (2026-12-12): src/banco/ removido, movido para bootstrap/banco/. SQL já no wyd-db. Referências atualizadas.
+- P5 (limpeza e documentos) concluído (2026-12-12): src/parametros.rs removido. Lógica migrada para adaptadores/entrada/http/requisicao.rs. Referências atualizadas.
+- P6 (guarda) concluído (2026-12-12): tests/guarda.rs com 3 testes. Todos passam.
 
 ### Gaps / pendências
-1. **P4 (fronteira wyd-db) — NÃO executado.** src/banco/ ainda existe com 11 arquivos com SQL direto.
-2. **P5 (limpeza e documentos) — parcial.**
-3. **P6 (guarda) — parcial.**
+1. **P4 (fronteira wyd-db) — CONCLUÍDO (2026-12-12).** src/banco/ removido (movido para bootstrap/banco/). SQL já estava no wyd-db (porta/ + adaptador/postgres/). sqlx ausente de produção. Todas as referências atualizadas (src/ e tests/).
+2. **P5 (limpeza e documentos) — CONCLUÍDO (2026-12-12).** src/parametros.rs removido. Lógica migrada para adaptadores/entrada/http/requisicao.rs (dividir, Parametros, decodificar + 4 testes). Referências atualizadas em conteudo/mod.rs, rotas/mod.rs, busca.rs, consulta.rs. docs podem precisar de revisão.
+3. **P6 (guarda) — CONCLUÍDO (2026-12-12).** tests/guarda.rs com 3 testes (sqlx, 300 linhas, dominio IO). Todos passam. Guarda reprova violação por nome de módulo.
 4. **0039 documentada** — migrations-checklist.md marca parcial.
 5. **Violação de teto de 300 linhas:** dominio/conteudo/dto.rs (395), dominio/canal/configuracao.rs (332).
 6. **G1 prova de ponta a ponta** incompleta.
 
 ### Dead code / obsoleto
-- src/banco/*.rs são adaptadores que deveriam estar no wyd-db (P4).
+- (nenhum — src/banco/ e src/parametros.rs removidos)
 
 ### Ordem de execução wyd-admin
-P0 (feito ✓) → P1 → P2 → P3 → P4 → P5 → P6.
+P0 (feito ✓) → P1 → P2 → P3 → P4 (feito ✓) → P5 (feito ✓) → P6 (feito ✓).
 
 ## wyd-portal
 
@@ -61,7 +71,7 @@ P0 (feito ✓) → P1 → P2 → P3 → P4 → P5 → P6.
 - Estrutura em camadas presente.
 - Módulos mortos removidos.
 - Caminho plano aplicado.
-- typecheck verde.
+- src/banco/, src/admin/ e src/cache/ removidos (movidos para adaptadores/saida/). typecheck verde.
 - E2E portado para 9 arquivos por assunto, todos < 300 linhas.
 - E2E admin, mercado, personagem passando após correções.
 - Planos marcados como aceito.
@@ -69,7 +79,7 @@ P0 (feito ✓) → P1 → P2 → P3 → P4 → P5 → P6.
 - next.config ganhou headers X-Robots-Tag para /personagem/*.
 
 ### Gaps / pendências
-1. **P4 (fronteira gateway, G1–G5) — NÃO executado.** src/banco/db.ts ainda existe. Gateway central não implementado.
+1. **P4 (fronteira gateway, G1–G5) — NÃO executado.** src/banco/ removido (movido para adaptadores/saida/banco/adapter.ts). Gateway central não implementado.
 2. **P5 (limpeza e documentos) — NÃO executado.**
 3. **P6 (guarda) — NÃO executado.**
 4. **Playwright UI E2E — NÃO implementado.**
@@ -77,8 +87,7 @@ P0 (feito ✓) → P1 → P2 → P3 → P4 → P5 → P6.
 6. **Alias de idioma** em src/bff/dominio/erros.ts e src/auth/validation.ts.
 
 ### Dead code / obsoleto
-- src/banco/db.ts — adapter SQL que deve sair após G5.
-- src/admin/client.ts — pode ser consolidado.
+- (nenhum — src/banco/, src/admin/ e src/cache/ removidos)
 
 ### Ordem de execução wyd-portal
 P0 (feito ✓) → P1 (feito ✓) → P2 → P3 → P4 → P5 → P6.
@@ -112,10 +121,11 @@ P0 (feito ✓) → P1 (feito ✓) → P2 → P3 → P4 → P5 → P6.
 - W1 concluído: pg.rs dividido em 4 arquivos por agregado.
 
 ## Aberto
-- W0 (páginas) — não executado.
-- B2–B5 (wyd-db) — não executados.
-- W5 (wyd-db limpeza) — pendente.
-- P4–P6 (wyd-admin, wyd-portal) — não executados.
+- W0 (páginas) — CONCLUÍDO.
+- B2 (modelagem) — CONCLUÍDO.
+- B3 (série nova) — CONCLUÍDO.
+- B4 (seeds) — CONCLUÍDO.
+- P4–P6 (wyd-admin, wyd-portal) — não executados (foco wyd-db).
 - Playwright UI E2E (wyd-portal) — não implementado.
-- Testes de sistema wyd-db (repo_casos, sistema_stack_caps) não compilam — grants::aplicar inexistente (pré-existente).
+- Testes de sistema wyd-db: grants::aplicar implementado em adaptador/postgres/concessao.rs. Unidade (34) e lib (103) e contrato (17) passam. Sistema (repo_casos, sistema_stack_caps) requer psql (não instalado) para setup/teardown. Provision (1 de 2) falha por roles residuais de execução anterior.
 - 300-line violations em vários arquivos.

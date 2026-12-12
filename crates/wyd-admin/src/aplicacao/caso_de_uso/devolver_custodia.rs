@@ -1,7 +1,7 @@
 //! Caso de uso: devolver a custódia.
 
 use crate::aplicacao::porta::acoes::Acoes;
-use crate::banco::{PedidoMovimento, ResultadoMovimento};
+use crate::bootstrap::banco::{PedidoMovimento, ResultadoMovimento};
 use crate::dominio::mercado::custodia::IdCustodia;
 use crate::dominio::mercado::entrega::CorpoDevolucao;
 use crate::dominio::mercado::ErroMercado;

@@ -1,4 +1,3 @@
-use sqlx::postgres::PgRow;
 use sqlx::{PgConnection, Row};
 
 /// Linha de `game.session` lida para o snapshot.

@@ -1,5 +1,5 @@
-import { adminPut } from "@/admin/client";
-import { db, firstRow } from "@/banco/db";
+import { adminPut } from "@/adaptadores/saida/admin/cliente";
+import { db, firstRow } from "@/adaptadores/saida/banco/adapter";
 import { assert } from "@/dominio/erro";
 export {
 	notaValida,

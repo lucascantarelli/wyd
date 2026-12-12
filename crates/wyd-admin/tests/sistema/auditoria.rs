@@ -15,7 +15,7 @@
 use sqlx::postgres::PgPoolOptions;
 use sqlx::{PgPool, Postgres, Transaction};
 use tokio::sync::{oneshot, Mutex};
-use wyd_admin::banco::{
+use wyd_admin::bootstrap::banco::{
     Banco, PedidoAjuste, PedidoCanal, PedidoImposto, PedidoModeracao, PedidoPreco, ResultadoAcao,
     ResultadoAjuste, ResultadoModeracao,
 };

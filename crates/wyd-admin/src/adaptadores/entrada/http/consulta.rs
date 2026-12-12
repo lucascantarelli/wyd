@@ -4,7 +4,7 @@ use super::resposta::Resposta;
 use crate::aplicacao::caso_de_uso::consultar_acao::executar;
 use crate::aplicacao::porta::acoes::Acoes;
 use crate::aplicacao::servico::idempotencia::RegistroIdempotencia;
-use crate::banco::EstadoAcao;
+use crate::bootstrap::banco::EstadoAcao;
 use crate::dominio::idempotencia::chave::ChaveAcao;
 
 /// Lê a ação gravada no banco pela chave já reconhecida.

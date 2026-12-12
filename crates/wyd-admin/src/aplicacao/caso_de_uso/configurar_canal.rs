@@ -1,7 +1,7 @@
 //! Caso de uso: configurar o canal.
 
 use crate::aplicacao::porta::acoes::Acoes;
-use crate::banco::{PedidoCanal, ResultadoCanal};
+use crate::bootstrap::banco::{PedidoCanal, ResultadoCanal};
 use crate::dominio::canal::configuracao::{
     coordenadas_validas, CoordenadaCanal, CorpoCanal, ErroCanal,
 };

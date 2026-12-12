@@ -6,7 +6,7 @@
 //! `planejamento-0.1.0/wyd-portal/docs/proposta-gateway-central.md` §4 — esta camada é a forma pura:
 //! DTOs (`dto`), faixa e formato dos parâmetros (`consulta`) e o erro no envelope C4 (`erro`).
 //!
-//! O SQL fica em `crate::banco::conteudo` e o reconhecimento do caminho em
+//! O SQL fica em `crate::bootstrap::banco::conteudo` e o reconhecimento do caminho em
 //! `crate::adaptadores::entrada::http::conteudo`, como as demais rotas do crate. Nada aqui grava, audita ou exige
 //! `Idempotency-Key`.
 

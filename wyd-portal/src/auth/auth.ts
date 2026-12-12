@@ -1,7 +1,11 @@
 import { createHash, randomBytes } from "node:crypto";
 
 import type { PoolClient } from "pg";
-import { db, firstRow, withTransaction } from "@/banco/db";
+import {
+	db,
+	firstRow,
+	withTransaction,
+} from "@/adaptadores/saida/banco/adapter";
 import { termsVersion } from "@/infra/env";
 import { burnPasswordCheck, hashPassword, verifyPassword } from "./password";
 

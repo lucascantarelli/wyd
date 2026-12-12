@@ -85,7 +85,7 @@ pub async fn criar_conta(
         .await
         .map_err(|_| ErroContaDb::ErroInterno)?;
 
-    let body_sha = hash_canonico(corpo_json);
+    let body_sha = helpers::hash_canonico(corpo_json);
     let ctx_chamador = CHAMADOR;
     let ctx_metodo = "POST";
 
@@ -151,7 +151,7 @@ pub async fn criar_conta(
             .await
             {
                 let _ = tx.rollback().await;
-                return Err(map_idem(erro));
+                return Err(helpers::map_idem(erro));
             }
             tx.commit().await.map_err(|_| ErroContaDb::ErroInterno)?;
             Ok(ResultadoContaDb::Executada(ContaCriada {
@@ -191,7 +191,7 @@ async fn persistir_conta(
 ) -> Result<(i64, i16, i64), ErroContaDb> {
     sql_conta::travar_por_pessoa(tx, person_id)
         .await
-        .map_err(map_sql)?;
+        .map_err(helpers::map_sql)?;
     let slot = sql_conta::vaga_livre(tx, person_id, MAX_CONTAS)
         .await
         .map_err(|e| {
@@ -223,89 +223,12 @@ async fn persistir_conta(
                 _ => ErroContaDb::ErroInterno,
             }
         })?;
-    sql_conta::abrir_carteira(tx, id).await.map_err(map_sql)?;
+    sql_conta::abrir_carteira(tx, id).await.map_err(helpers::map_sql)?;
     let audit_id = sql_conta::auditar_conta(tx, person_id, id, slot, login, "")
         .await
-        .map_err(map_sql)?;
+        .map_err(helpers::map_sql)?;
     Ok((id, slot, audit_id))
 }
 
-fn map_sql(e: sqlx::Error) -> ErroContaDb {
-    let code = e
-        .as_database_error()
-        .and_then(|d| d.code())
-        .map(|c| c.into_owned());
-    match code.as_deref() {
-        Some("42501") | Some("08000") | Some("08003") | Some("08006") | Some("08001")
-        | Some("57P01") => ErroContaDb::BancoIndisponivel,
-        _ => ErroContaDb::ErroInterno,
-    }
-}
 
-fn map_idem(e: sql_idem::ErroIdempotenciaSql) -> ErroContaDb {
-    match e {
-        sql_idem::ErroIdempotenciaSql::Reusada => ErroContaDb::IdempotenciaReusada,
-        sql_idem::ErroIdempotenciaSql::EmExecucao => ErroContaDb::IdempotenciaEmExecucao,
-        sql_idem::ErroIdempotenciaSql::BancoIndisponivel => ErroContaDb::BancoIndisponivel,
-        sql_idem::ErroIdempotenciaSql::Interno => ErroContaDb::ErroInterno,
-    }
-}
-
-fn hash_canonico(corpo: &str) -> String {
-    // tenta canonicalizar JSON
-    if let Ok(valor) = serde_json::from_str::<Value>(corpo) {
-        let canonico = canonicalizar(&valor);
-        return sha256_hex(&canonico);
-    }
-    sha256_hex(corpo.trim())
-}
-
-fn canonicalizar(valor: &Value) -> String {
-    match valor {
-        Value::Null => "null".to_string(),
-        Value::Bool(b) => if *b { "true" } else { "false" }.to_string(),
-        Value::Number(n) => n.to_string(),
-        Value::String(s) => serde_json::to_string(s).unwrap_or_default(),
-        Value::Array(itens) => {
-            let mut s = String::from("[");
-            for (i, item) in itens.iter().enumerate() {
-                if i > 0 {
-                    s.push(',');
-                }
-                s.push_str(&canonicalizar(item));
-            }
-            s.push(']');
-            s
-        }
-        Value::Object(mapa) => {
-            let mut chaves: Vec<&String> = mapa.keys().collect();
-            chaves.sort();
-            let mut s = String::from("{");
-            for (i, chave) in chaves.iter().enumerate() {
-                if i > 0 {
-                    s.push(',');
-                }
-                let nome = serde_json::to_string(chave).unwrap_or_default();
-                s.push_str(&nome);
-                s.push(':');
-                if let Some(item) = mapa.get(*chave) {
-                    s.push_str(&canonicalizar(item));
-                }
-            }
-            s.push('}');
-            s
-        }
-    }
-}
-
-fn sha256_hex(dados: &str) -> String {
-    let mut hasher = Sha256::new();
-    hasher.update(dados.as_bytes());
-    let digest = hasher.finalize();
-    let mut saida = String::with_capacity(64);
-    for byte in digest {
-        use std::fmt::Write as _;
-        let _ = write!(saida, "{byte:02x}");
-    }
-    saida
-}
+mod helpers;

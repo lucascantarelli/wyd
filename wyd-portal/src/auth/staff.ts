@@ -1,5 +1,5 @@
 import { openTotpSecret, verifyTotp } from "@/auth/totp";
-import { db } from "@/banco/db";
+import { db } from "@/adaptadores/saida/banco/adapter";
 import { DomainError } from "@/dominio/erro";
 
 export async function requireStaff(role: string) {

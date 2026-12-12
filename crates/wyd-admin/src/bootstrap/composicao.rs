@@ -3,7 +3,7 @@
 use super::configuracao::{Configuracao, ErroConfiguracao};
 use crate::adaptadores::entrada::http::autenticacao::{config_padrao, ConfigAuth};
 use crate::adaptadores::saida::wyd_server::cliente_controle::ClienteControle;
-use crate::banco::Banco;
+use crate::bootstrap::banco::Banco;
 use crate::infra::relogio::RelogioSistema;
 use std::fmt;
 

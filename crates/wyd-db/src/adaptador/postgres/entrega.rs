@@ -57,13 +57,11 @@ pub(crate) async fn delivery_mark_applied(
     conn: &mut PgConnection,
     delivery_id: i64,
 ) -> Result<(), sqlx::Error> {
-    sqlx::query(
-        "UPDATE ops.delivery_queue SET status = 'applied', applied_at = now() WHERE id = $1",
-    )
-    .bind(delivery_id)
-    .execute(&mut *conn)
-    .await
-    .map(|_| ())
+    sqlx::query("UPDATE ops.delivery_queue SET status = 'applied', closed_at = now() WHERE id = $1")
+        .bind(delivery_id)
+        .execute(&mut *conn)
+        .await
+        .map(|_| ())
 }
 
 /// Fecha a linha como `failed`, com motivo de 1–200 caracteres.
@@ -73,7 +71,7 @@ pub(crate) async fn delivery_mark_failed(
     reason: &str,
 ) -> Result<(), sqlx::Error> {
     sqlx::query(
-        "UPDATE ops.delivery_queue SET status = 'failed', failed_reason = $2, failed_at = now() WHERE id = $1",
+        "UPDATE ops.delivery_queue SET status = 'failed', failure_reason = $2, closed_at = now() WHERE id = $1",
     )
     .bind(delivery_id)
     .bind(reason)

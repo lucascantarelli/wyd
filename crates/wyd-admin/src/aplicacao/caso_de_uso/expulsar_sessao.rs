@@ -2,7 +2,7 @@
 
 use crate::aplicacao::porta::acoes::Acoes;
 use crate::aplicacao::porta::controle_remoto::ControleRemoto;
-use crate::banco::{PedidoKick, ResultadoKick};
+use crate::bootstrap::banco::{PedidoKick, ResultadoKick};
 use crate::dominio::controle::expulsao::{CorpoKick, IdSessao};
 use crate::dominio::controle::ErroControle;
 

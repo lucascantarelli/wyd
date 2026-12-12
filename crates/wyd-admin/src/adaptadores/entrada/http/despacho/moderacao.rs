@@ -30,10 +30,10 @@ pub(super) async fn tratar_moderacao_banco(
     )
     .await
     {
-        Ok(crate::banco::ResultadoModeracao::Executada(resposta)) => {
+        Ok(crate::bootstrap::banco::ResultadoModeracao::Executada(resposta)) => {
             Resposta::nova(200, resposta.para_json())
         }
-        Ok(crate::banco::ResultadoModeracao::Replay { status, corpo }) => {
+        Ok(crate::bootstrap::banco::ResultadoModeracao::Replay { status, corpo }) => {
             Resposta::nova(status, corpo).com_cabecalho("Idempotency-Replayed", "true")
         }
         Err(crate::dominio::moderacao::ErroModeracao::IdempotenciaEmExecucao) => {

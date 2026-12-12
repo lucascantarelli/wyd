@@ -12,7 +12,7 @@ use crate::infra::relogio::RelogioSistema;
 use crate::adaptadores::saida::wyd_server::cliente_controle::ClienteControle;
 use crate::aplicacao::porta::controle_remoto::ControleRemoto;
 use crate::aplicacao::servico::idempotencia::RegistroIdempotencia;
-use crate::banco::Banco;
+use crate::bootstrap::banco::Banco;
 use crate::dominio::idempotencia::chave::chave_valida;
 use crate::dominio::idempotencia::{ContextoIdempotencia, Inicio};
 use crate::dominio::moderacao::acao::CorpoModeracao;

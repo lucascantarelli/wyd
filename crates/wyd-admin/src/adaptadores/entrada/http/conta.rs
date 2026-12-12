@@ -53,10 +53,10 @@ pub(super) async fn tratar_conta(requisicao: &str, trace: &str, acoes: &dyn Acoe
     )
     .await
     {
-        Ok(crate::banco::ResultadoConta::Executada(resposta)) => {
+        Ok(crate::bootstrap::banco::ResultadoConta::Executada(resposta)) => {
             Resposta::nova(201, resposta.para_json())
         }
-        Ok(crate::banco::ResultadoConta::Replay { status, corpo }) => {
+        Ok(crate::bootstrap::banco::ResultadoConta::Replay { status, corpo }) => {
             Resposta::nova(status, corpo).com_cabecalho("Idempotency-Replayed", "true")
         }
         Err(ErroConta::IdempotenciaEmExecucao) => {

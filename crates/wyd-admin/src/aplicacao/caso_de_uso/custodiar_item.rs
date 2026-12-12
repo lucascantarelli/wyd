@@ -1,7 +1,7 @@
 //! Caso de uso: reter o item em custódia.
 
 use crate::aplicacao::porta::acoes::Acoes;
-use crate::banco::{PedidoCustodia, ResultadoCustodia};
+use crate::bootstrap::banco::{PedidoCustodia, ResultadoCustodia};
 use crate::dominio::conta::identificador::IdPersonagem;
 use crate::dominio::mercado::custodia::CorpoCustodia;
 use crate::dominio::mercado::ErroMercado;

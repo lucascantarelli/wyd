@@ -2,7 +2,7 @@
 //!
 //! Regra pura: o termo é aparado e limitado; o padrão escapa `%` e `_`.
 
-use crate::parametros::Parametros;
+use crate::adaptadores::entrada::http::requisicao::Parametros;
 
 /// Lê `q` da busca, já decodificado.
 pub fn termo(consulta: &str) -> String {

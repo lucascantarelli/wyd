@@ -1,6 +1,6 @@
 import { NextResponse } from "next/server";
 
-import { adminPost } from "@/admin/client";
+import { adminPost } from "@/adaptadores/saida/admin/cliente";
 import { confirmStaffMfa, requireStaff } from "@/auth/staff";
 import {
 	body,

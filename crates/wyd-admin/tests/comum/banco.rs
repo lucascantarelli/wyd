@@ -15,7 +15,7 @@ pub use std::time::{Duration, Instant};
 pub use tokio::sync::{oneshot, Mutex};
 pub use wyd_admin::adaptadores::entrada::http::autenticacao::ConfigAuth;
 pub use wyd_admin::adaptadores::entrada::http::despacho::avaliar_com_banco;
-pub use wyd_admin::banco::{
+pub use wyd_admin::bootstrap::banco::{
     Banco, ErroBanco, EstadoAcao, PedidoAjuste, PedidoModeracao, ResultadoAjuste,
     ResultadoModeracao,
 };

@@ -1,7 +1,7 @@
 //! Caso de uso: provisionar a conta de jogo.
 
 use crate::aplicacao::porta::acoes::Acoes;
-use crate::banco::{PedidoConta, ResultadoConta};
+use crate::bootstrap::banco::{PedidoConta, ResultadoConta};
 use crate::dominio::conta::cadastro::CorpoConta;
 use crate::dominio::conta::ErroConta;
 

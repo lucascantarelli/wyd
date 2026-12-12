@@ -1,4 +1,4 @@
-import { db, withTransaction } from "@/banco/db";
+import { db, withTransaction } from "@/adaptadores/saida/banco/adapter";
 import { assert } from "@/dominio/erro";
 export {
 	idValido,

@@ -1,5 +1,13 @@
-import { deliverEscrow, escrowItem, returnEscrow } from "@/admin/client";
-import { db, firstRow, withTransaction } from "@/banco/db";
+import {
+	deliverEscrow,
+	escrowItem,
+	returnEscrow,
+} from "@/adaptadores/saida/admin/cliente";
+import {
+	db,
+	firstRow,
+	withTransaction,
+} from "@/adaptadores/saida/banco/adapter";
 
 import { assert } from "@/dominio/erro";
 import {

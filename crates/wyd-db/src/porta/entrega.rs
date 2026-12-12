@@ -39,14 +39,7 @@ pub async fn drenar(pool: &PgPool, limit: usize) -> Result<RelatorioDreno, ErroR
             tx.commit().await.map_err(ErroRepositorio::driver)?;
             break;
         };
-        let claimed = entrega::delivery_claim_by_key(&mut tx, row.id)
-            .await
-            .map_err(ErroRepositorio::driver)?;
-        if !claimed {
-            // Outra sessão fechou a linha entre a leitura e a reivindicação; nada a fazer.
-            tx.commit().await.map_err(ErroRepositorio::driver)?;
-            continue;
-        }
+        // delivery_claim_next já reivindicou a linha de forma atômica; nada a reivindicar de novo.
 
         let effect = match concessao_adapter::effect_from_row(&row) {
             Ok(effect) => effect,

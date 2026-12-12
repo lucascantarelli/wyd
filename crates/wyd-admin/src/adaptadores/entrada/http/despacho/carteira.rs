@@ -29,10 +29,10 @@ pub(super) async fn tratar_carteira_banco(
     )
     .await
     {
-        Ok(crate::banco::ResultadoAjuste::Executada(resposta)) => {
+        Ok(crate::bootstrap::banco::ResultadoAjuste::Executada(resposta)) => {
             Resposta::nova(200, resposta.para_json())
         }
-        Ok(crate::banco::ResultadoAjuste::Replay { status, corpo }) => {
+        Ok(crate::bootstrap::banco::ResultadoAjuste::Replay { status, corpo }) => {
             Resposta::nova(status, corpo).com_cabecalho("Idempotency-Replayed", "true")
         }
         Err(crate::dominio::carteira::ErroCarteira::IdempotenciaEmExecucao) => {

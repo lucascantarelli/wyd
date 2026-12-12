@@ -1,9 +1,9 @@
 //! Porta de escrita e consulta das ações: o que a aplicação precisa do banco.
 //!
-//! Quem implementa é o adaptador de banco (`crate::banco`); a aplicação nunca vê SQL.
+//! Quem implementa é o adaptador de banco (`crate::bootstrap::banco`); a aplicação nunca vê SQL.
 
 use crate::aplicacao::porta::controle_remoto::ControleRemoto;
-use crate::banco::{
+use crate::bootstrap::banco::{
     ErroBanco, EstadoAcao, PedidoAjuste, PedidoBroadcast, PedidoCanal, PedidoConta, PedidoCustodia,
     PedidoImposto, PedidoKick, PedidoModeracao, PedidoMovimento, PedidoPreco, ResultadoAjuste,
     ResultadoBroadcast, ResultadoCanal, ResultadoConta, ResultadoCustodia, ResultadoImposto,

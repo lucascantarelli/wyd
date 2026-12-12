@@ -699,8 +699,8 @@ fn serie_viva_respeita_a_forma_e_a_contiguidade() {
 
     assert_eq!(
         serie.last().map_or(0, |arquivo| arquivo.versao),
-        39,
-        "a série viva deve terminar em 0039"
+        33,
+        "a série viva deve terminar em 0033"
     );
     let furos = contiguidade(&serie);
     assert!(furos.is_empty(), "a série viva não é contígua: {furos:#?}");

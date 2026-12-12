@@ -11,7 +11,7 @@ use sqlx::PgPool;
 use tokio::sync::Mutex;
 use wyd_admin::adaptadores::entrada::http::autenticacao::ConfigAuth;
 use wyd_admin::adaptadores::entrada::http::despacho::avaliar_com_banco;
-use wyd_admin::banco::{Banco, PedidoCanal, ResultadoAcao};
+use wyd_admin::bootstrap::banco::{Banco, PedidoCanal, ResultadoAcao};
 use wyd_admin::dominio::canal::configuracao::{CorpoCanal, ErroCanal};
 use wyd_admin::dominio::papel::Papel;
 

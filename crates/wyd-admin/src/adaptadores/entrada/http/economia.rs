@@ -65,10 +65,10 @@ pub(super) async fn tratar_imposto(
     )
     .await
     {
-        Ok(crate::banco::ResultadoImposto::Executada(resposta)) => {
+        Ok(crate::bootstrap::banco::ResultadoImposto::Executada(resposta)) => {
             Resposta::nova(200, resposta.para_json())
         }
-        Ok(crate::banco::ResultadoImposto::Replay { status, corpo }) => {
+        Ok(crate::bootstrap::banco::ResultadoImposto::Replay { status, corpo }) => {
             Resposta::nova(status, corpo).com_cabecalho("Idempotency-Replayed", "true")
         }
         Err(erro) => erro_economia(erro, trace),
@@ -109,10 +109,10 @@ pub(super) async fn tratar_preco(
     )
     .await
     {
-        Ok(crate::banco::ResultadoPreco::Executada(resposta)) => {
+        Ok(crate::bootstrap::banco::ResultadoPreco::Executada(resposta)) => {
             Resposta::nova(200, resposta.para_json())
         }
-        Ok(crate::banco::ResultadoPreco::Replay { status, corpo }) => {
+        Ok(crate::bootstrap::banco::ResultadoPreco::Replay { status, corpo }) => {
             Resposta::nova(status, corpo).com_cabecalho("Idempotency-Replayed", "true")
         }
         Err(erro) => erro_economia(erro, trace),

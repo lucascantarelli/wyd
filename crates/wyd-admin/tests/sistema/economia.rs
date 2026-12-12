@@ -11,7 +11,7 @@ use sqlx::PgPool;
 use tokio::sync::Mutex;
 use wyd_admin::adaptadores::entrada::http::autenticacao::ConfigAuth;
 use wyd_admin::adaptadores::entrada::http::despacho::avaliar_com_banco;
-use wyd_admin::banco::{Banco, PedidoImposto, PedidoPreco, ResultadoAcao};
+use wyd_admin::bootstrap::banco::{Banco, PedidoImposto, PedidoPreco, ResultadoAcao};
 use wyd_admin::dominio::economia::imposto::CorpoImposto;
 use wyd_admin::dominio::economia::preco::CorpoPreco;
 use wyd_admin::dominio::economia::ErroEconomia;

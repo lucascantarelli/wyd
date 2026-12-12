@@ -4,7 +4,7 @@
 //! A forma pura das duas ações vive aqui: leitura e validação do corpo, o
 //! escopo do broadcast e o estado devolvido no `200`. A chamada ao
 //! `wyd-server` fica em `crate::server`; a escrita de `game.session` e de
-//! `ops.audit_log` fica em [`crate::banco`].
+//! `ops.audit_log` fica em [`crate::bootstrap::banco`].
 //!
 //! O kick nunca grava antes do ack do processo do canal. O broadcast não toca
 //! tabela de jogo: o resultado é a contagem de destinos entregues e a linha de

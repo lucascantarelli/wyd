@@ -28,9 +28,6 @@
 
 pub mod adaptadores;
 pub mod aplicacao;
-pub mod banco;
 pub mod bootstrap;
 pub mod dominio;
 pub mod infra;
-
-mod parametros;

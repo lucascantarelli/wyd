@@ -55,38 +55,6 @@ const CHAMADOR: &str = "portal";
 const ROTA_MODERACAO: &str = "/accounts/{id}/moderation";
 const ACAO_MODERACAO: &str = "admin.account.moderate";
 
-fn codigo_sql(e: &sqlx::Error) -> Option<String> {
-    e.as_database_error()
-        .and_then(|d| d.code())
-        .map(|c| c.into_owned())
-}
-
-fn constraint_sql(e: &sqlx::Error) -> Option<String> {
-    e.as_database_error()
-        .and_then(|d| d.constraint())
-        .map(str::to_string)
-}
-
-fn map_sql(e: &sqlx::Error) -> ErroModeracaoDb {
-    match codigo_sql(e).as_deref() {
-        Some("42501") | Some("08000") | Some("08003") | Some("08006") | Some("08001")
-        | Some("57P01") => ErroModeracaoDb::BancoIndisponivel,
-        Some("23503") => ErroModeracaoDb::ContaNaoEncontrada,
-        Some("23514") => ErroModeracaoDb::MotivoInvalido,
-        Some("55P03") => ErroModeracaoDb::IdempotenciaEmExecucao,
-        _ => ErroModeracaoDb::ErroInterno,
-    }
-}
-
-fn hash_canonico(corpo: &str) -> String {
-    // reuso simples: sha256 do corpo trim
-    use sha2::{Digest, Sha256};
-    let mut h = Sha256::new();
-    h.update(corpo.trim().as_bytes());
-    let d = h.finalize();
-    let mut s = String::with_capacity(64);
-    for b in d {
-        use std::fmt::Write as _;
         let _ = write!(s, "{b:02x}");
     }
     s
@@ -123,7 +91,7 @@ pub async fn moderar(
         .await
         .map_err(|_| ErroModeracaoDb::ErroInterno)?;
 
-    let body_sha = hash_canonico(corpo_json);
+    let body_sha = helpers::hash_canonico(corpo_json);
     match idem::iniciar_idempotencia(&mut tx, CHAMADOR, "POST", ROTA_MODERACAO, chave, &body_sha)
         .await
     {
@@ -240,7 +208,7 @@ async fn persistir_moderacao(
     .bind(conta_id)
     .fetch_optional(&mut **tx)
     .await
-    .map_err(|e| map_sql(&e))?;
+    .map_err(|e| helpers::map_sql(&e))?;
 
     if atual.is_none() && expected_blocked {
         // conta existe?
@@ -261,10 +229,10 @@ async fn persistir_moderacao(
         match inserir {
             Ok(_) => {}
             Err(e) => {
-                if codigo_sql(&e).as_deref() == Some("23503") {
+                if helpers::codigo_sql(&e).as_deref() == Some("23503") {
                     return Err(ErroModeracaoDb::ContaNaoEncontrada);
                 }
-                return Err(map_sql(&e));
+                return Err(helpers::map_sql(&e));
             }
         }
     }
@@ -322,9 +290,9 @@ async fn persistir_moderacao(
             let _ = sqlx::query("ROLLBACK TO SAVEPOINT moderacao")
                 .execute(&mut **tx)
                 .await;
-            let code = codigo_sql(&erro);
+            let code = helpers::codigo_sql(&erro);
             if code.as_deref() == Some("23503") {
-                let constraint = constraint_sql(&erro);
+                let constraint = helpers::constraint_sql(&erro);
                 match constraint.as_deref() {
                     Some("fk_account_moderation_account") => {
                         return Err(ErroModeracaoDb::ContaNaoEncontrada);
@@ -335,7 +303,7 @@ async fn persistir_moderacao(
                     _ => return Err(ErroModeracaoDb::ErroInterno),
                 }
             }
-            return Err(map_sql(&erro));
+            return Err(helpers::map_sql(&erro));
         }
     };
 
@@ -359,7 +327,9 @@ async fn persistir_moderacao(
     .bind(detalhe)
     .fetch_one(&mut **tx)
     .await
-    .map_err(|e| map_sql(&e))?;
+    .map_err(|e| helpers::map_sql(&e))?;
 
     Ok((blocked_out, blocked_at, audit_id))
 }
+
+mod helpers;

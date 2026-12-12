@@ -1,7 +1,7 @@
 //! Caso de uso: consultar a ação gravada pela chave.
 
 use crate::aplicacao::porta::acoes::Acoes;
-use crate::banco::{ErroBanco, EstadoAcao};
+use crate::bootstrap::banco::{ErroBanco, EstadoAcao};
 use crate::dominio::idempotencia::chave::ChaveAcao;
 
 /// Executa a consulta.

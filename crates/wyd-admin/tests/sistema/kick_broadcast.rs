@@ -18,7 +18,7 @@ use tokio::sync::Mutex as AsyncMutex;
 use wyd_admin::adaptadores::entrada::http::autenticacao::ConfigAuth;
 use wyd_admin::adaptadores::entrada::http::despacho::avaliar_com_banco_e_controle;
 use wyd_admin::aplicacao::porta::controle_remoto::ControleRemoto;
-use wyd_admin::banco::{Banco, PedidoBroadcast, PedidoKick, ResultadoAcao};
+use wyd_admin::bootstrap::banco::{Banco, PedidoBroadcast, PedidoKick, ResultadoAcao};
 use wyd_admin::dominio::controle::expulsao::CorpoKick;
 use wyd_admin::dominio::controle::transmissao::CorpoBroadcast;
 use wyd_admin::dominio::controle::transmissao::EscopoBroadcast;

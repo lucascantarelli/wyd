@@ -77,10 +77,10 @@ pub(super) async fn tratar_custodia(
     )
     .await
     {
-        Ok(crate::banco::ResultadoCustodia::Executada(resposta)) => {
+        Ok(crate::bootstrap::banco::ResultadoCustodia::Executada(resposta)) => {
             Resposta::nova(200, resposta.para_json())
         }
-        Ok(crate::banco::ResultadoCustodia::Replay { status, corpo }) => {
+        Ok(crate::bootstrap::banco::ResultadoCustodia::Replay { status, corpo }) => {
             Resposta::nova(status, corpo).com_cabecalho("Idempotency-Replayed", "true")
         }
         Err(erro) => erro_mercado(erro, trace),
@@ -121,10 +121,10 @@ pub(super) async fn tratar_escrow(
             )
             .await
             {
-                Ok(crate::banco::ResultadoMovimento::Executada(resposta)) => {
+                Ok(crate::bootstrap::banco::ResultadoMovimento::Executada(resposta)) => {
                     Resposta::nova(200, resposta.para_json())
                 }
-                Ok(crate::banco::ResultadoMovimento::Replay { status, corpo }) => {
+                Ok(crate::bootstrap::banco::ResultadoMovimento::Replay { status, corpo }) => {
                     Resposta::nova(status, corpo).com_cabecalho("Idempotency-Replayed", "true")
                 }
                 Err(erro) => erro_mercado(erro, trace),
@@ -150,10 +150,10 @@ pub(super) async fn tratar_escrow(
             )
             .await
             {
-                Ok(crate::banco::ResultadoMovimento::Executada(resposta)) => {
+                Ok(crate::bootstrap::banco::ResultadoMovimento::Executada(resposta)) => {
                     Resposta::nova(200, resposta.para_json())
                 }
-                Ok(crate::banco::ResultadoMovimento::Replay { status, corpo }) => {
+                Ok(crate::bootstrap::banco::ResultadoMovimento::Replay { status, corpo }) => {
                     Resposta::nova(status, corpo).com_cabecalho("Idempotency-Replayed", "true")
                 }
                 Err(erro) => erro_mercado(erro, trace),
@@ -179,10 +179,10 @@ pub(super) async fn tratar_escrow(
             )
             .await
             {
-                Ok(crate::banco::ResultadoMovimento::Executada(resposta)) => {
+                Ok(crate::bootstrap::banco::ResultadoMovimento::Executada(resposta)) => {
                     Resposta::nova(200, resposta.para_json())
                 }
-                Ok(crate::banco::ResultadoMovimento::Replay { status, corpo }) => {
+                Ok(crate::bootstrap::banco::ResultadoMovimento::Replay { status, corpo }) => {
                     Resposta::nova(status, corpo).com_cabecalho("Idempotency-Replayed", "true")
                 }
                 Err(erro) => erro_mercado(erro, trace),

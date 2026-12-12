@@ -1,4 +1,8 @@
-import { db, firstRow, withTransaction } from "@/banco/db";
+import {
+	db,
+	firstRow,
+	withTransaction,
+} from "@/adaptadores/saida/banco/adapter";
 
 import { assert } from "@/dominio/erro";
 import { bumpReputation, move, notify } from "./comum";

@@ -2,7 +2,7 @@
 
 use crate::aplicacao::porta::acoes::Acoes;
 use crate::aplicacao::porta::controle_remoto::ControleRemoto;
-use crate::banco::{PedidoBroadcast, ResultadoBroadcast};
+use crate::bootstrap::banco::{PedidoBroadcast, ResultadoBroadcast};
 use crate::dominio::controle::transmissao::CorpoBroadcast;
 use crate::dominio::controle::ErroControle;
 

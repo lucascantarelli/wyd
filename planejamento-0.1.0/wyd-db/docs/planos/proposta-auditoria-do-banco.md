@@ -389,9 +389,9 @@ digitação:
 | Nome no pedido | Problema | Nome provável |
 |---|---|---|
 | `WYD_ADMIN_EMAI` | falta o `L` | `WYD_ADMIN_EMAIL` |
-| `WYD_ADMIN_ACCOUUNTS` | `UU` duplicado | `WYD_ADMIN_ACCOUNTS` |
-| `WYD_ADMIN_ACCOUUNTS_PASSWORD` | idem | `WYD_ADMIN_ACCOUNTS_PASSWORD` |
-| `WYD_ADMIN_ACCOUUNTS_PIN` | idem | `WYD_ADMIN_ACCOUNTS_PIN` |
+| `WYD_ADMIN_ACCOUNTS` | `UU` duplicado | `WYD_ADMIN_ACCOUNTS` |
+| `WYD_ADMIN_ACCOUNTS_PASSWORD` | idem | `WYD_ADMIN_ACCOUNTS_PASSWORD` |
+| `WYD_ADMIN_ACCOUNTS_PIN` | idem | `WYD_ADMIN_ACCOUNTS_PIN` |
 | `WYD_SEED_STAFF=True` | booleano em texto; o legado usava `1`/`0` | `WYD_SEED_STAFF=1` |
 
 Proposta: o contrato de variável nasce em `.env.example`, com tipo, padrão e quem lê; o seed roda no
