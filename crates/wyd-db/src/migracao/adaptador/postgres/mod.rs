@@ -89,13 +89,15 @@ impl Ledger for PgAdapter {
         for row in rows {
             let version_raw: i32 = row.try_get("version").map_err(row_shape)?;
             let version_u32 =
-                u32::try_from(version_raw).map_err(|_| shape("version fora de u32"))?;
-            let version = Version::new(version_u32).map_err(|error| shape(&error.to_string()))?;
+                u32::try_from(version_raw).map_err(|_| helpers::shape("version fora de u32"))?;
+            let version =
+                Version::new(version_u32).map_err(|error| helpers::shape(&error.to_string()))?;
             let slug_raw: String = row.try_get("slug").map_err(row_shape)?;
-            let slug = Slug::from_str(&slug_raw).map_err(|error| shape(&error.to_string()))?;
+            let slug =
+                Slug::from_str(&slug_raw).map_err(|error| helpers::shape(&error.to_string()))?;
             let checksum_raw: String = row.try_get("checksum").map_err(row_shape)?;
-            let checksum =
-                Checksum::from_str(&checksum_raw).map_err(|error| shape(&error.to_string()))?;
+            let checksum = Checksum::from_str(&checksum_raw)
+                .map_err(|error| helpers::shape(&error.to_string()))?;
             applied.push(AppliedMigration {
                 version,
                 slug,
@@ -169,7 +171,7 @@ impl AdvisoryLock for PgAdapter {
                 {
                     LockError::Busy { waited: timeout }
                 } else {
-                    lock_error(error)
+                    helpers::lock_error(error)
                 }
             })?;
         *self.lock_held.lock().await = Some(conn);
@@ -241,7 +243,9 @@ async fn validate_ledger_shape(pool: &PgPool) -> Result<(), LedgerError> {
     .await
     .map_err(query_error)?;
     if rows.len() != 4 {
-        return Err(shape("schema_migrations precisa ter exatamente 4 colunas"));
+        return Err(helpers::shape(
+            "schema_migrations precisa ter exatamente 4 colunas",
+        ));
     }
 
     let expected = [
@@ -262,7 +266,7 @@ async fn validate_ledger_shape(pool: &PgPool) -> Result<(), LedgerError> {
             Some((actual_type, actual_nullable))
                 if actual_type == tipo && *actual_nullable == nullable => {}
             _ => {
-                return Err(shape(&format!(
+                return Err(helpers::shape(&format!(
                     "coluna {name} divergente: esperado {tipo} not null={nullable}"
                 )))
             }
@@ -287,80 +291,28 @@ async fn validate_ledger_shape(pool: &PgPool) -> Result<(), LedgerError> {
         by_name.insert(name, (tipo, definition));
     }
     let Some((pk_type, pk_def)) = by_name.get("schema_migrations_pkey") else {
-        return Err(shape("falta a chave primária schema_migrations_pkey"));
+        return Err(helpers::shape(
+            "falta a chave primária schema_migrations_pkey",
+        ));
     };
     if pk_type != "p" || !pk_def.contains("version") {
-        return Err(shape("schema_migrations_pkey não é PRIMARY KEY (version)"));
+        return Err(helpers::shape(
+            "schema_migrations_pkey não é PRIMARY KEY (version)",
+        ));
     }
     for name in [
         "ck_schema_migrations_version",
         "ck_schema_migrations_checksum",
     ] {
         let Some((constraint_type, _)) = by_name.get(name) else {
-            return Err(shape(&format!("falta a constraint {name}")));
+            return Err(helpers::shape(&format!("falta a constraint {name}")));
         };
         if constraint_type != "c" {
-            return Err(shape(&format!("{name} não é CHECK")));
+            return Err(helpers::shape(&format!("{name} não é CHECK")));
         }
     }
     Ok(())
 }
 
-fn shape(detail: &str) -> LedgerError {
-    LedgerError::Shape {
-        detail: detail.to_owned(),
-    }
-}
-
-fn query_error(error: sqlx::Error) -> LedgerError {
-    LedgerError::Query {
-        detail: format!("{error}"),
-    }
-}
-
-fn row_shape(error: sqlx::Error) -> LedgerError {
-    shape(&format!("linha do ledger inválida: {error}"))
-}
-
-fn sql_error(error: sqlx::Error) -> SqlError {
-    if let Some(db) = error.as_database_error() {
-        let sqlstate = db.code().map(|code| code.into_owned());
-        let message = db.message().to_owned();
-        let position =
-            db.try_downcast_ref::<PgDatabaseError>()
-                .and_then(|pg| match pg.position() {
-                    Some(PgErrorPosition::Original(position)) => u32::try_from(position).ok(),
-                    Some(PgErrorPosition::Internal { position, .. }) => {
-                        u32::try_from(position).ok()
-                    }
-                    None => None,
-                });
-        if let Some(position) = position {
-            SqlError::Position {
-                sqlstate,
-                message,
-                position: Some(position),
-            }
-        } else {
-            SqlError::Server { sqlstate, message }
-        }
-    } else {
-        SqlError::Server {
-            sqlstate: None,
-            message: "falha de SQL".to_owned(),
-        }
-    }
-}
-
-fn row_sql_error(error: sqlx::Error) -> SqlError {
-    SqlError::Server {
-        sqlstate: None,
-        message: error.to_string(),
-    }
-}
-
-fn lock_error(error: sqlx::Error) -> LockError {
-    LockError::Query {
-        detail: error.to_string(),
-    }
-}
+mod helpers;
+pub(crate) use helpers::*;

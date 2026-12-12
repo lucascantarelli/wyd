@@ -18,7 +18,6 @@ use wyd_db::aplicacao::salvar_personagem::{
     self as save, CharacterFields, CharacterSave, ScoresFields, ShortSkillFields, SpecialFields,
     StatusFields,
 };
-use wyd_db::dominio::concessao as grants;
 use wyd_db::dominio::concessao::PedidoConcessao;
 use wyd_db::porta::entrega as delivery;
 use wyd_db::porta::personagem as characters;

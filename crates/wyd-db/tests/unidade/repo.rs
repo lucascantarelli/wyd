@@ -11,7 +11,6 @@ use wyd_db::aplicacao::salvar_personagem::{
     shutdown, CharacterFields, CharacterSave, EnqueueError, SaveQueue, ScoresFields,
     ShortSkillFields, SpecialFields, StatusFields,
 };
-use wyd_db::dominio::concessao as grants;
 use wyd_db::dominio::concessao::{
     ErroConcessao, PedidoConcessao, TipoConcessao, ViolacaoConcessao,
 };
