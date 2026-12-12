@@ -30,7 +30,7 @@ function gateway() {
 async function pedir(path: string): Promise<Response> {
 	const { base, token } = gateway();
 	try {
-		return await fetch(`${base}/leitura${path}`, {
+		return await fetch(`${base}${path}`, {
 			headers: {
 				accept: "application/json",
 				"x-trace-id": randomUUID(),

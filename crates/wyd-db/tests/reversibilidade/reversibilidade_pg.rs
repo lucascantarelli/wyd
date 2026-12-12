@@ -17,7 +17,7 @@
 mod comum;
 
 use std::path::{Path, PathBuf};
-use wyd_db::migrate::migration::file::{parse, FileError};
+use wyd_db::migracao::serie::arquivo::{parse, FileError};
 
 const ESQUEMAS: &str = "'content', 'game', 'portal', 'ops'";
 

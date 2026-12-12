@@ -13,8 +13,12 @@ use std::sync::atomic::{AtomicU64, Ordering};
 use std::sync::Mutex;
 
 use crate::pg::{dsn_sqlx, pool_sqlx};
-use wyd_db::repo::{characters, delivery, grants, grants::GrantRequest, sessions};
-use wyd_db::transfer::save::{
+use wyd_db::porta::personagem as characters;
+use wyd_db::porta::sessao as sessions;
+use wyd_db::porta::entrega as delivery;
+use wyd_db::dominio::concessao as grants;
+use wyd_db::dominio::concessao::PedidoConcessao;
+use wyd_db::aplicacao::salvar_personagem::{
     self, CharacterFields, CharacterSave, ScoresFields, ShortSkillFields, SpecialFields,
     StatusFields,
 };
@@ -288,7 +292,7 @@ fn stack_login_personagem_save_grant_dreno() {
         let (account_id, character_id) = semear_conta(&pool, &marca).await;
         abrir_sessao(&pool, account_id, character_id).await;
 
-        let lido = characters::load(&pool, character_id, account_id)
+        let lido = characters::carregar(&pool, character_id, account_id)
             .await
             .expect("ler personagem")
             .expect("personagem existe");
@@ -374,7 +378,7 @@ async fn abrir_sessao(pool: &sqlx::PgPool, account_id: i64, character_id: i64) -
     .fetch_one(pool)
     .await
     .expect("sessão");
-    let sessao = sessions::load(pool, session_id)
+    let sessao = sessions::carregar(pool, session_id)
         .await
         .expect("ler sessão")
         .expect("sessão existe");
@@ -454,10 +458,10 @@ fn save_de_teste(character_id: i64, account_id: i64, expected_version: i64) -> C
 /// Grant de item na fila e dreno: o item aparece uma vez na mochila.
 async fn aplica_grant_e_drena(pool: &sqlx::PgPool, character_id: i64, marca: &str) {
     let chave = format!("00000000-0000-4000-8000-{marca}");
-    let grant = GrantRequest::item(chave.clone(), character_id, 1101, 1);
-    let aplicado = grants::apply(pool, &grant).await.expect("grant");
+    let grant = PedidoConcessao::item(chave.clone(), character_id, 1101, 1);
+    let aplicado = grants::aplicar(pool, &grant).await.expect("grant");
     println!("pilha: grant na fila (replay={}) ok", aplicado.replayed);
-    let dreno = delivery::drain(pool, 10).await.expect("dreno");
+    let dreno = delivery::drenar(pool, 10).await.expect("dreno");
     println!(
         "pilha: dreno applied={} failed={} ok",
         dreno.applied, dreno.failed

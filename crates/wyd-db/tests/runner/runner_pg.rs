@@ -17,14 +17,14 @@ use sqlx::postgres::PgPoolOptions;
 use sqlx::PgPool;
 use std::path::{Path, PathBuf};
 use std::time::{Duration, Instant};
-use wyd_db::migrate::adapter::fs::FsSource;
-use wyd_db::migrate::adapter::pg::PgAdapter;
-use wyd_db::migrate::config::{MigrateConfig, LOCK_TIMEOUT_DEFAULT};
-use wyd_db::migrate::error::MigrateError;
-use wyd_db::migrate::migration::plan::DriftKind;
-use wyd_db::migrate::migration::version::Version;
-use wyd_db::migrate::port::AdvisoryLock;
-use wyd_db::migrate::{Command, DownTo, Report};
+use wyd_db::migracao::adaptador::fonte_arquivo::FsSource;
+use wyd_db::migracao::adaptador::postgres::PgAdapter;
+use wyd_db::migracao::configuracao::{MigrateConfig, LOCK_TIMEOUT_DEFAULT};
+use wyd_db::migracao::erro::MigrateError;
+use wyd_db::migracao::serie::plano::DriftKind;
+use wyd_db::migracao::serie::versao::Version;
+use wyd_db::migracao::porta::AdvisoryLock;
+use wyd_db::migracao::{Command, DownTo, Report};
 
 /// Os testes compartilham um banco só; a execução paralela embaralharia o `reset`.
 static SERIAL: tokio::sync::Mutex<()> = tokio::sync::Mutex::const_new(());
@@ -123,7 +123,7 @@ async fn existe(objeto: &str) -> bool {
 async fn rodar(cfg: &MigrateConfig, command: Command) -> Result<Report, MigrateError> {
     let adapter = PgAdapter::from_config(cfg).await.expect("adapter");
     let fonte = FsSource::new(cfg.dir().to_path_buf());
-    let resultado = wyd_db::migrate::run(command, &adapter, &fonte).await;
+    let resultado = wyd_db::migracao::run(command, &adapter, &fonte).await;
     adapter.close().await;
     resultado
 }
@@ -131,7 +131,7 @@ async fn rodar(cfg: &MigrateConfig, command: Command) -> Result<Report, MigrateE
 async fn aplicar(cfg: &MigrateConfig) -> Result<Report, MigrateError> {
     let adapter = PgAdapter::from_config(cfg).await.expect("adapter");
     let fonte = FsSource::new(cfg.dir().to_path_buf());
-    let resultado = wyd_db::migrate::run(Command::Apply { dry_run: false }, &adapter, &fonte).await;
+    let resultado = wyd_db::migracao::run(Command::Apply { dry_run: false }, &adapter, &fonte).await;
     adapter.close().await;
     resultado
 }
@@ -214,7 +214,7 @@ async fn drift_de_checksum_reprova_status_e_apply() {
 
     let adapter = PgAdapter::from_config(&cfg).await.expect("adapter");
     let fonte = FsSource::new(cfg.dir().to_path_buf());
-    let erro = wyd_db::migrate::run(Command::Status { check: true }, &adapter, &fonte)
+    let erro = wyd_db::migracao::run(Command::Status { check: true }, &adapter, &fonte)
         .await
         .expect_err("drift precisa reprovar o status");
     match &erro {
@@ -227,7 +227,7 @@ async fn drift_de_checksum_reprova_status_e_apply() {
     }
     assert_eq!(erro.exit_code(), 4);
 
-    let erro = wyd_db::migrate::run(Command::Apply { dry_run: false }, &adapter, &fonte)
+    let erro = wyd_db::migracao::run(Command::Apply { dry_run: false }, &adapter, &fonte)
         .await
         .expect_err("apply com drift não pode escrever");
     assert!(matches!(erro, MigrateError::Drift(_)));
@@ -253,7 +253,7 @@ async fn drift_de_um_byte_no_arquivo_reprova_com_codigo_4() {
 
     let adapter = PgAdapter::from_config(&cfg).await.expect("adapter");
     let fonte = FsSource::new(cfg.dir().to_path_buf());
-    let erro = wyd_db::migrate::run(Command::Status { check: true }, &adapter, &fonte)
+    let erro = wyd_db::migracao::run(Command::Status { check: true }, &adapter, &fonte)
         .await
         .expect_err("um byte a mais no arquivo aplicado precisa reprovar o status");
     match &erro {
@@ -266,7 +266,7 @@ async fn drift_de_um_byte_no_arquivo_reprova_com_codigo_4() {
     }
     assert_eq!(erro.exit_code(), 4);
 
-    let erro = wyd_db::migrate::run(Command::Apply { dry_run: false }, &adapter, &fonte)
+    let erro = wyd_db::migracao::run(Command::Apply { dry_run: false }, &adapter, &fonte)
         .await
         .expect_err("apply com drift não pode escrever");
     assert!(matches!(erro, MigrateError::Drift(_)));
@@ -287,7 +287,7 @@ async fn down_ate_vazio_esquece_o_ledger() {
 
     let adapter = PgAdapter::from_config(&cfg).await.expect("adapter");
     let fonte = FsSource::new(cfg.dir().to_path_buf());
-    let relatorio = wyd_db::migrate::run(Command::Down { to: DownTo::Empty }, &adapter, &fonte)
+    let relatorio = wyd_db::migracao::run(Command::Down { to: DownTo::Empty }, &adapter, &fonte)
         .await
         .expect("down até o vazio");
     adapter.close().await;
@@ -356,7 +356,7 @@ async fn cap37_segunda_execucao_espera_no_advisory_lock() {
         .expect("adapter concorrente");
     let fonte = FsSource::new(cfg.dir().to_path_buf());
     let inicio = Instant::now();
-    let erro = wyd_db::migrate::run(Command::Apply { dry_run: false }, &espera, &fonte)
+    let erro = wyd_db::migracao::run(Command::Apply { dry_run: false }, &espera, &fonte)
         .await
         .expect_err("a segunda execução precisa falhar enquanto o lock está tomado");
     let decorrido = inicio.elapsed();
@@ -377,7 +377,7 @@ async fn cap37_segunda_execucao_espera_no_advisory_lock() {
     );
 
     dono.close().await;
-    let relatorio = wyd_db::migrate::run(Command::Apply { dry_run: false }, &espera, &fonte)
+    let relatorio = wyd_db::migracao::run(Command::Apply { dry_run: false }, &espera, &fonte)
         .await
         .expect("liberado o lock, a execução concorrente aplica");
     espera.close().await;

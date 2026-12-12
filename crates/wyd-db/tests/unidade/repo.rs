@@ -2,12 +2,13 @@
 //!
 //! `shutdown` e a fila são camada de processo: não têm SQL e por isso rodam
 //! aqui. A recusa de pedido incoerente acontece antes de qualquer `BEGIN`, então
-//! um pool preguiçoso basta para provar `GrantError::Invalid` sem PostgreSQL.
+//! um pool preguiçoso basta para provar `ErroConcessao::Invalid` sem PostgreSQL.
 
 use std::time::Duration;
 
-use wyd_db::repo::grants::{self, GrantError, GrantKind, GrantRequest, GrantViolation};
-use wyd_db::transfer::save::{
+use wyd_db::dominio::concessao as grants;
+use wyd_db::dominio::concessao::{ErroConcessao, TipoConcessao, PedidoConcessao, ViolacaoConcessao};
+use wyd_db::aplicacao::salvar_personagem::{
     shutdown, CharacterFields, CharacterSave, EnqueueError, SaveQueue, ScoresFields,
     ShortSkillFields, SpecialFields, StatusFields,
 };
@@ -105,7 +106,7 @@ fn fila_aceita_lote_e_recusa_depois_do_shutdown() {
         &fila,
         Duration::from_secs(5),
         |salvo| async move {
-            Ok::<_, &'static str>(wyd_db::transfer::save::SaveReceipt {
+            Ok::<_, &'static str>(wyd_db::aplicacao::salvar_personagem::SaveReceipt {
                 character_id: salvo.character_id,
                 version: 8,
             })
@@ -147,7 +148,7 @@ async fn shutdown_descarta_lote_que_falha_e_lote_que_estoura_o_prazo() {
     let com_erro = shutdown(
         &fila,
         Duration::from_secs(5),
-        |_salvo| async move { Err::<wyd_db::transfer::save::SaveReceipt, &'static str>("falhou") },
+        |_salvo| async move { Err::<wyd_db::aplicacao::salvar_personagem::SaveReceipt, &'static str>("falhou") },
         3,
     )
     .await;
@@ -167,7 +168,7 @@ async fn shutdown_descarta_lote_que_falha_e_lote_que_estoura_o_prazo() {
         Duration::from_millis(1),
         |salvo| async move {
             tokio::time::sleep(Duration::from_millis(50)).await;
-            Ok::<_, &'static str>(wyd_db::transfer::save::SaveReceipt {
+            Ok::<_, &'static str>(wyd_db::aplicacao::salvar_personagem::SaveReceipt {
                 character_id: salvo.character_id,
                 version: 8,
             })
@@ -190,7 +191,7 @@ async fn shutdown_sem_prazo_descarta_sem_gravar_e_nao_aceita_mais() {
         &fila,
         Duration::ZERO,
         |salvo| async move {
-            Ok::<_, &'static str>(wyd_db::transfer::save::SaveReceipt {
+            Ok::<_, &'static str>(wyd_db::aplicacao::salvar_personagem::SaveReceipt {
                 character_id: salvo.character_id,
                 version: 8,
             })
@@ -206,7 +207,7 @@ async fn shutdown_sem_prazo_descarta_sem_gravar_e_nao_aceita_mais() {
         &SaveQueue::new(),
         Duration::from_secs(1),
         |salvo| async move {
-            Ok::<_, &'static str>(wyd_db::transfer::save::SaveReceipt {
+            Ok::<_, &'static str>(wyd_db::aplicacao::salvar_personagem::SaveReceipt {
                 character_id: salvo.character_id,
                 version: 1,
             })
@@ -227,9 +228,9 @@ async fn grant_recusa_pedido_incoerente_antes_de_abrir_transacao() {
         .expect("pool preguiçoso");
 
     let incoerentes = [
-        GrantRequest {
+        PedidoConcessao {
             idempotency_key: "k1".to_owned(),
-            kind: GrantKind::Item,
+            kind: TipoConcessao::Item,
             account_id: None,
             character_id: Some(1),
             item_index: None,
@@ -237,9 +238,9 @@ async fn grant_recusa_pedido_incoerente_antes_de_abrir_transacao() {
             amount: None,
             level_delta: None,
         },
-        GrantRequest {
+        PedidoConcessao {
             idempotency_key: "k2".to_owned(),
-            kind: GrantKind::Item,
+            kind: TipoConcessao::Item,
             account_id: None,
             character_id: Some(1),
             item_index: Some(0),
@@ -247,9 +248,9 @@ async fn grant_recusa_pedido_incoerente_antes_de_abrir_transacao() {
             amount: None,
             level_delta: None,
         },
-        GrantRequest {
+        PedidoConcessao {
             idempotency_key: "k3".to_owned(),
-            kind: GrantKind::Gold,
+            kind: TipoConcessao::Gold,
             account_id: Some(1),
             character_id: None,
             item_index: None,
@@ -257,9 +258,9 @@ async fn grant_recusa_pedido_incoerente_antes_de_abrir_transacao() {
             amount: Some(0),
             level_delta: None,
         },
-        GrantRequest {
+        PedidoConcessao {
             idempotency_key: "k4".to_owned(),
-            kind: GrantKind::Gold,
+            kind: TipoConcessao::Gold,
             account_id: None,
             character_id: None,
             item_index: None,
@@ -267,9 +268,9 @@ async fn grant_recusa_pedido_incoerente_antes_de_abrir_transacao() {
             amount: Some(5),
             level_delta: None,
         },
-        GrantRequest {
+        PedidoConcessao {
             idempotency_key: "k5".to_owned(),
-            kind: GrantKind::Level,
+            kind: TipoConcessao::Level,
             account_id: None,
             character_id: Some(1),
             item_index: None,
@@ -279,10 +280,10 @@ async fn grant_recusa_pedido_incoerente_antes_de_abrir_transacao() {
         },
     ];
     for pedido in &incoerentes {
-        let erro = grants::apply(&pool, pedido).await.expect_err("incoerente");
+        let erro = grants::aplicar(&pool, pedido).await.expect_err("incoerente");
         assert_eq!(
             erro,
-            GrantError::Invalid(GrantViolation::InvalidRequest),
+            ErroConcessao::Invalid(ViolacaoConcessao::InvalidRequest),
             "{pedido:?}"
         );
         assert_eq!(
@@ -295,63 +296,63 @@ async fn grant_recusa_pedido_incoerente_antes_de_abrir_transacao() {
 
 #[test]
 fn construtores_de_grant_preenchem_so_o_campo_do_tipo() {
-    let item = GrantRequest::item("k", 7, 3, 2);
-    assert_eq!(item.kind, GrantKind::Item);
+    let item = PedidoConcessao::item("k", 7, 3, 2);
+    assert_eq!(item.kind, TipoConcessao::Item);
     assert_eq!(item.character_id, Some(7));
     assert_eq!(item.item_index, Some(3));
     assert_eq!(item.qty, Some(2));
     assert_eq!(item.account_id, None);
     assert_eq!(item.amount, None);
 
-    let ouro = GrantRequest::gold("k", 5, 100);
-    assert_eq!(ouro.kind, GrantKind::Gold);
+    let ouro = PedidoConcessao::gold("k", 5, 100);
+    assert_eq!(ouro.kind, TipoConcessao::Gold);
     assert_eq!(ouro.account_id, Some(5));
     assert_eq!(ouro.amount, Some(100));
     assert_eq!(ouro.character_id, None);
 
-    let nivel = GrantRequest::level("k", 9, 4);
-    assert_eq!(nivel.kind, GrantKind::Level);
+    let nivel = PedidoConcessao::level("k", 9, 4);
+    assert_eq!(nivel.kind, TipoConcessao::Level);
     assert_eq!(nivel.character_id, Some(9));
     assert_eq!(nivel.level_delta, Some(4));
     assert_eq!(nivel.item_index, None);
 
     for (violacao, texto) in [
         (
-            GrantViolation::CharacterMissing,
+            ViolacaoConcessao::CharacterMissing,
             "personagem do grant não existe",
         ),
         (
-            GrantViolation::CharacterDeleted,
+            ViolacaoConcessao::CharacterDeleted,
             "personagem do grant foi excluído",
         ),
         (
-            GrantViolation::AccountBlocked,
+            ViolacaoConcessao::AccountBlocked,
             "conta do grant está bloqueada",
         ),
-        (GrantViolation::AccountMissing, "conta do grant não existe"),
-        (GrantViolation::AccountClosed, "conta do grant está fechada"),
-        (GrantViolation::InventoryFull, "mochila sem slot livre"),
+        (ViolacaoConcessao::AccountMissing, "conta do grant não existe"),
+        (ViolacaoConcessao::AccountClosed, "conta do grant está fechada"),
+        (ViolacaoConcessao::InventoryFull, "mochila sem slot livre"),
         (
-            GrantViolation::BalanceOverflow,
+            ViolacaoConcessao::BalanceOverflow,
             "ouro passaria do teto da carteira",
         ),
         (
-            GrantViolation::LevelOverflow,
+            ViolacaoConcessao::LevelOverflow,
             "nível passaria do teto de 400",
         ),
         (
-            GrantViolation::InvalidRequest,
+            ViolacaoConcessao::InvalidRequest,
             "pedido de grant incoerente com o tipo",
         ),
     ] {
         assert_eq!(violacao.to_string(), texto);
     }
     assert_eq!(
-        GrantError::Duplicate { delivery_id: 12 }.to_string(),
+        ErroConcessao::Duplicate { delivery_id: 12 }.to_string(),
         "grant já aplicado (entrega 12)"
     );
     assert_eq!(
-        GrantError::Unavailable {
+        ErroConcessao::Unavailable {
             detail: "conexão caiu".to_owned()
         }
         .to_string(),

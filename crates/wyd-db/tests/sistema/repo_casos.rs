@@ -16,10 +16,13 @@ use std::sync::{Arc, Mutex};
 use std::time::Duration;
 
 use sqlx::PgPool;
-use wyd_db::repo::{
-    characters, delivery, grants, grants::GrantError, grants::GrantViolation, sessions,
-};
-use wyd_db::transfer::save::{
+use wyd_db::porta::personagem as characters;
+use wyd_db::porta::entrega as delivery;
+use wyd_db::dominio::concessao as grants;
+use wyd_db::dominio::concessao::ErroConcessao;
+use wyd_db::dominio::concessao::ViolacaoConcessao;
+use wyd_db::porta::sessao as sessions;
+use wyd_db::aplicacao::salvar_personagem::{
     self, CharacterFields, CharacterSave, SaveError, SaveQueue, ScoresFields, ShortSkillFields,
     SpecialFields, StatusFields,
 };
@@ -191,7 +194,7 @@ fn character_load_escopa_a_conta() {
     run(async {
         let pool = comum_pool().await;
         let c = novo_personagem(&pool).await;
-        let achado = characters::load(&pool, c.character_id, c.account_id)
+        let achado = characters::carregar(&pool, c.character_id, c.account_id)
             .await
             .expect("leitura")
             .expect("personagem existe");
@@ -200,7 +203,7 @@ fn character_load_escopa_a_conta() {
 
         let outro = novo_personagem(&pool).await;
         assert!(
-            characters::load(&pool, c.character_id, outro.account_id)
+            characters::carregar(&pool, c.character_id, outro.account_id)
                 .await
                 .expect("leitura")
                 .is_none(),
@@ -213,7 +216,7 @@ fn character_load_escopa_a_conta() {
             .await
             .expect("excluir");
         assert!(
-            characters::load(&pool, c.character_id, c.account_id)
+            characters::carregar(&pool, c.character_id, c.account_id)
                 .await
                 .expect("leitura")
                 .is_none(),
@@ -226,7 +229,7 @@ fn character_load_escopa_a_conta() {
 fn session_load_devolve_ausencia_sem_erro() {
     run(async {
         let pool = comum_pool().await;
-        assert!(sessions::load(&pool, i64::MAX)
+        assert!(sessions::carregar(&pool, i64::MAX)
             .await
             .expect("leitura")
             .is_none());
@@ -247,7 +250,7 @@ fn session_load_devolve_ausencia_sem_erro() {
         .fetch_one(&pool)
         .await
         .expect("sessão");
-        let sessao = sessions::load(&pool, session_id)
+        let sessao = sessions::carregar(&pool, session_id)
             .await
             .expect("leitura")
             .expect("sessão existe");
@@ -370,13 +373,13 @@ fn grant_aplica_uma_vez_por_chave() {
         let pool = comum_pool().await;
         let c = novo_personagem(&pool).await;
         let chave = uuid_key();
-        let pedido = grants::GrantRequest::item(chave.clone(), c.character_id, 4242, 2);
-        let recibo = grants::apply(&pool, &pedido).await.expect("primeiro grant");
+        let pedido = grants::PedidoConcessao::item(chave.clone(), c.character_id, 4242, 2);
+        let recibo = grants::aplicar(&pool, &pedido).await.expect("primeiro grant");
         assert!(!recibo.replayed);
 
-        let erro = grants::apply(&pool, &pedido).await.expect_err("repetição");
+        let erro = grants::aplicar(&pool, &pedido).await.expect_err("repetição");
         match erro {
-            GrantError::Duplicate { delivery_id } => assert_eq!(delivery_id, recibo.delivery_id),
+            ErroConcessao::Duplicate { delivery_id } => assert_eq!(delivery_id, recibo.delivery_id),
             outro => panic!("esperava Duplicate, veio {outro:?}"),
         }
         let linhas: i64 = sqlx::query_scalar(
@@ -409,9 +412,9 @@ fn grant_invalido_nao_grava_nada() {
             .await
             .expect("excluir");
         let chave = uuid_key();
-        let pedido = grants::GrantRequest::item(chave.clone(), c.character_id, 7, 1);
-        let erro = grants::apply(&pool, &pedido).await.expect_err("excluído");
-        assert_eq!(erro, GrantError::Invalid(GrantViolation::CharacterDeleted));
+        let pedido = grants::PedidoConcessao::item(chave.clone(), c.character_id, 7, 1);
+        let erro = grants::aplicar(&pool, &pedido).await.expect_err("excluído");
+        assert_eq!(erro, ErroConcessao::Invalid(ViolacaoConcessao::CharacterDeleted));
 
         let na_fila: i64 = sqlx::query_scalar(
             "SELECT count(*) FROM ops.delivery_queue WHERE idempotency_key = $1::uuid",
@@ -461,12 +464,12 @@ async fn recusa_mochila_cheia(pool: &sqlx::PgPool) {
     .execute(pool)
     .await
     .expect("ocupar a mochila");
-    let pedido = grants::GrantRequest::item(uuid_key(), cheio.character_id, 2, 1);
+    let pedido = grants::PedidoConcessao::item(uuid_key(), cheio.character_id, 2, 1);
     assert_eq!(
-        grants::apply(pool, &pedido)
+        grants::aplicar(pool, &pedido)
             .await
             .expect_err("mochila cheia"),
-        GrantError::Invalid(GrantViolation::InventoryFull)
+        ErroConcessao::Invalid(ViolacaoConcessao::InventoryFull)
     );
 }
 
@@ -483,13 +486,13 @@ async fn recusa_conta_bloqueada(pool: &sqlx::PgPool) {
     .await
     .expect("bloquear conta");
     for pedido in [
-        grants::GrantRequest::item(uuid_key(), bloqueado.character_id, 3, 1),
-        grants::GrantRequest::level(uuid_key(), bloqueado.character_id, 1),
-        grants::GrantRequest::gold(uuid_key(), bloqueado.account_id, 5),
+        grants::PedidoConcessao::item(uuid_key(), bloqueado.character_id, 3, 1),
+        grants::PedidoConcessao::level(uuid_key(), bloqueado.character_id, 1),
+        grants::PedidoConcessao::gold(uuid_key(), bloqueado.account_id, 5),
     ] {
         assert_eq!(
-            grants::apply(pool, &pedido).await.expect_err("bloqueado"),
-            GrantError::Invalid(GrantViolation::AccountBlocked),
+            grants::aplicar(pool, &pedido).await.expect_err("bloqueado"),
+            ErroConcessao::Invalid(ViolacaoConcessao::AccountBlocked),
             "{pedido:?}"
         );
     }
@@ -504,10 +507,10 @@ async fn recusa_conta_fechada(pool: &sqlx::PgPool) {
         .execute(pool)
         .await
         .expect("fechar conta");
-    let pedido = grants::GrantRequest::gold(uuid_key(), fechado.account_id, 5);
+    let pedido = grants::PedidoConcessao::gold(uuid_key(), fechado.account_id, 5);
     assert_eq!(
-        grants::apply(pool, &pedido).await.expect_err("fechada"),
-        GrantError::Invalid(GrantViolation::AccountClosed)
+        grants::aplicar(pool, &pedido).await.expect_err("fechada"),
+        ErroConcessao::Invalid(ViolacaoConcessao::AccountClosed)
     );
 }
 
@@ -520,10 +523,10 @@ async fn recusa_teto_da_carteira(pool: &sqlx::PgPool) {
         .execute(pool)
         .await
         .expect("encher a carteira");
-    let pedido = grants::GrantRequest::gold(uuid_key(), rico.account_id, 1);
+    let pedido = grants::PedidoConcessao::gold(uuid_key(), rico.account_id, 1);
     assert_eq!(
-        grants::apply(pool, &pedido).await.expect_err("teto"),
-        GrantError::Invalid(GrantViolation::BalanceOverflow)
+        grants::aplicar(pool, &pedido).await.expect_err("teto"),
+        ErroConcessao::Invalid(ViolacaoConcessao::BalanceOverflow)
     );
 }
 
@@ -531,9 +534,9 @@ async fn recusa_teto_da_carteira(pool: &sqlx::PgPool) {
 async fn credita_ouro_feliz(pool: &sqlx::PgPool) {
     // Caminho feliz do ouro: saldo e histórico na mesma transação.
     let pago = novo_personagem(pool).await;
-    let recibo = grants::apply(
+    let recibo = grants::aplicar(
         pool,
-        &grants::GrantRequest::gold(uuid_key(), pago.account_id, 50),
+        &grants::PedidoConcessao::gold(uuid_key(), pago.account_id, 50),
     )
     .await
     .expect("creditar ouro");
@@ -564,9 +567,9 @@ async fn sobe_nivel_ate_o_teto(pool: &sqlx::PgPool) {
         .execute(pool)
         .await
         .expect("nivelar");
-    grants::apply(
+    grants::aplicar(
         pool,
-        &grants::GrantRequest::level(uuid_key(), sobe.character_id, 5),
+        &grants::PedidoConcessao::level(uuid_key(), sobe.character_id, 5),
     )
     .await
     .expect("somar nível");
@@ -581,12 +584,12 @@ async fn sobe_nivel_ate_o_teto(pool: &sqlx::PgPool) {
         .execute(pool)
         .await
         .expect("nível 399");
-    let pedido = grants::GrantRequest::level(uuid_key(), sobe.character_id, 5);
+    let pedido = grants::PedidoConcessao::level(uuid_key(), sobe.character_id, 5);
     assert_eq!(
-        grants::apply(pool, &pedido)
+        grants::aplicar(pool, &pedido)
             .await
             .expect_err("teto de nível"),
-        GrantError::Invalid(GrantViolation::LevelOverflow)
+        ErroConcessao::Invalid(ViolacaoConcessao::LevelOverflow)
     );
 }
 #[test]
@@ -595,12 +598,12 @@ fn fila_vazia_nao_falha() {
         let pool = comum_pool().await;
         // Drena o que testes anteriores possam ter deixado; o alvo é serial.
         for _ in 0..20 {
-            let restante = delivery::drain(&pool, 100).await.expect("drenar");
+            let restante = delivery::drenar(&pool, 100).await.expect("drenar");
             if restante.applied == 0 && restante.failed == 0 {
                 break;
             }
         }
-        let vazio = delivery::drain(&pool, 10).await.expect("drenar vazio");
+        let vazio = delivery::drenar(&pool, 10).await.expect("drenar vazio");
         assert_eq!(vazio.applied, 0);
         assert_eq!(vazio.failed, 0);
     });
@@ -633,9 +636,9 @@ fn drain_processa_pendente_e_reentrega_nao_duplica() {
         .await
         .expect("enfileirar ouro");
 
-        let primeiro = delivery::drain(&pool, 50).await.expect("drenar");
+        let primeiro = delivery::drenar(&pool, 50).await.expect("drenar");
         assert!(primeiro.applied >= 2, "{primeiro:?}");
-        let segundo = delivery::drain(&pool, 50).await.expect("reentrega");
+        let segundo = delivery::drenar(&pool, 50).await.expect("reentrega");
         assert_eq!(segundo.applied, 0);
 
         let itens: i64 = sqlx::query_scalar(
@@ -698,7 +701,7 @@ fn drain_falha_nao_marca_aplicado() {
         .await
         .expect("enfileirar");
 
-        let relatorio = delivery::drain(&pool, 50).await.expect("drenar");
+        let relatorio = delivery::drenar(&pool, 50).await.expect("drenar");
         assert!(relatorio.failed >= 1, "{relatorio:?}");
         let (status, motivo): (String, Option<String>) = sqlx::query_as(
             "SELECT status, failure_reason FROM ops.delivery_queue
@@ -820,7 +823,7 @@ fn shutdown_nao_fecha_fila_antes_da_gravacao() {
 /// `CAP-38` — o p95 da leitura de personagem é medido e registrado, **sem limiar**.
 ///
 /// Cenário do alvo `sistema_pg` §5: fixture com volume declarado (1 conta, 1 personagem e as
-/// quatro linhas 1:1), 20 leituras de aquecimento e 200 medidas por `repo::characters::load` no
+/// quatro linhas 1:1), 20 leituras de aquecimento e 200 medidas por `repo::characters::carregar` no
 /// pool real. A prova é a medição completar e o número sair datado; o cenário não afirma teto e não
 /// troca p95 por média (`specs/alvos/sistema-pg.md` §5).
 #[test]
@@ -831,7 +834,7 @@ fn cap38_p95_da_leitura_de_personagem() {
         const AQUECIMENTO: usize = 20;
         const AMOSTRAS: usize = 200;
         for _ in 0..AQUECIMENTO {
-            let lido = characters::load(&pool, cenario.character_id, cenario.account_id)
+            let lido = characters::carregar(&pool, cenario.character_id, cenario.account_id)
                 .await
                 .expect("leitura de aquecimento")
                 .expect("personagem da fixture");
@@ -840,7 +843,7 @@ fn cap38_p95_da_leitura_de_personagem() {
         let mut micros = Vec::with_capacity(AMOSTRAS);
         for _ in 0..AMOSTRAS {
             let inicio = std::time::Instant::now();
-            let lido = characters::load(&pool, cenario.character_id, cenario.account_id)
+            let lido = characters::carregar(&pool, cenario.character_id, cenario.account_id)
                 .await
                 .expect("leitura medida");
             micros.push(inicio.elapsed().as_micros() as u64);

@@ -7,9 +7,9 @@
 > Revisado em: 2026-12-11
 
 **Estado:** proposto (2026-12-11). As decisões de arquitetura que esta página aplica foram respondidas
-pelo dono em 2026-12-11 (opção B do gateway central, em fases, com sessão no gateway). Nenhuma
-linha de `wyd-portal/` mudou por causa desta página. A página espera o aceite formal; §12 lista o
-que falta.
+pelo dono em 2026-12-11 (opção B do gateway central, em fases, com sessão no gateway). P0 parcial:
+caminho plano aplicado em `leitura.ts` (prefixo `/leitura` removido). Nenhuma outra linha de
+`wyd-portal/` mudou por causa desta página. A página espera o aceite formal; §10 lista o que falta.
 
 **Níveis de afirmação nesta página**
 
@@ -50,14 +50,14 @@ mede.
 | Fato medido | Comando |
 |---|---|
 | `src/` tem 111 arquivos | `find wyd-portal/src -type f \| wc -l` |
-| 128 chamadas `.query` em 16 arquivos | `grep -rn '\.query' wyd-portal/src --include='*.ts' \| wc -l` |
-| 14 arquivos importam `@/banco/db` | `grep -rl 'from "@/banco/db"' wyd-portal/src` |
+| 113 chamadas `.query` em 16 arquivos | `grep -rn '\.query' wyd-portal/src --include='*.ts' \| wc -l` |
+| 12 arquivos importam `@/banco/db` | `grep -rl 'from "@/banco/db"' wyd-portal/src` |
 | 50 comandos de escrita em `portal`/`ops` | `grep -rn 'INSERT INTO portal\.\|UPDATE portal\.\|INSERT INTO ops\.' wyd-portal/src` |
 | 19 páginas Next.js e 22 rotas de API | `find wyd-portal/src/app -name 'page.tsx'` e `-name 'route.ts'` |
 | `src/banco/db.ts` é o único adapter de banco | `ls wyd-portal/src/banco` |
 | `src/cache/`, `src/monitoramento/` e `src/observabilidade/` têm só `.gitkeep` | `find wyd-portal/src/{cache,monitoramento,observabilidade} -type f` |
-| `src/bff/dominio/` tem 13 arquivos de domínio | `ls wyd-portal/src/bff/dominio` |
-| `src/bff/dominio/mercado/` tem 9 arquivos | `ls wyd-portal/src/bff/dominio/mercado` |
+| `src/bff/dominio/` tem 9 entradas (8 arquivos + `mercado/`) | `ls wyd-portal/src/bff/dominio` |
+| `src/bff/dominio/mercado/` tem 7 arquivos | `ls wyd-portal/src/bff/dominio/mercado` |
 | `src/admin/` tem 2 arquivos (`client.ts`, `leitura.ts`) | `ls wyd-portal/src/admin` |
 
 ### 2.1 Cada assunto em quatro lugares diferentes
@@ -81,8 +81,10 @@ em cada handler.
 
 ### 2.4 Nomes em dois idiomas
 
-`src/bff/dominio/erros.ts` expõe `assert` e `AssertionError`; `src/auth/validation.ts` expõe
-`validar` e `validate`. O alias não é compatibilidade: é dívida — duas bocas para o mesmo fato.
+`src/bff/dominio/erros.ts` expõe `assert` em inglês; o restante do domínio usa português
+(`DomainError`). `src/auth/validation.ts` usa nomes em inglês (`registerSchema`, `loginSchema`,
+`fieldErrors`) enquanto o restante do portal usa português. O alias não é compatibilidade: é
+dívida — duas bocas para o mesmo fato.
 
 ### 2.5 Dois módulos mortos
 
@@ -358,6 +360,7 @@ O que a renomeação obriga a mexer, e nada além disso:
 | `src/auth/*` | regra pura em `dominio/pessoa/*`; IO em `adaptadores/` |
 | `src/app/api/*/route.ts` | despacho tipado em `adaptadores/entrada/http/*` |
 | `src/cache/.gitkeep`, `src/monitoramento/.gitkeep`, `src/observabilidade/.gitkeep` | implementação real em `infra/*` |
+| `tests/contrato/abuso-auth-portal.mjs` | mantido em `tests/contrato/`; contrato de rotas em `tests/contrato/rotas.mjs` |
 
 Regras para o assunto novo: factory em `tests/comum/`, limpeza por `TRUNCATE … RESTART
 IDENTITY CASCADE`, concorrência por duas chamadas concorrentes, sem `sleep`; `pg` só no alvo de

@@ -6,9 +6,9 @@
 
 use std::sync::atomic::{AtomicUsize, Ordering};
 use std::sync::Mutex;
-use wyd_db::provision::domain::observed::ObservedRole;
-use wyd_db::provision::port::{Catalog, CatalogError, Script, ScriptError};
-use wyd_db::provision::{render, run, Command, Report};
+use wyd_db::provisionamento::dominio::observado::ObservedRole;
+use wyd_db::provisionamento::porta::{Catalog, CatalogError, Script, ScriptError};
+use wyd_db::provisionamento::{render, run, Command, Report};
 
 #[derive(Default)]
 struct Fake {

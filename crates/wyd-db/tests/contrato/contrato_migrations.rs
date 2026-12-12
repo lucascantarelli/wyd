@@ -25,14 +25,14 @@
 //! série viva fixa esse estado para uma mudança de forma ou de contiguidade não passar calada.
 //!
 //! O nome e os marcadores de cada arquivo são validados pelo **parser do runner**
-//! (`wyd_db::migrate::migration::file::parse`), não por um segundo parser; os analisadores daqui só
+//! (`wyd_db::migracao::serie::arquivo::parse`), não por um segundo parser; os analisadores daqui só
 //! localizam o texto de cada invariante.
 
 use std::fmt;
 use std::fs;
 use std::path::{Path, PathBuf};
 
-use wyd_db::migrate::migration::file;
+use wyd_db::migracao::serie::arquivo;
 
 /// Série viva do crate.
 const SERIE_VIVA: &str = concat!(env!("CARGO_MANIFEST_DIR"), "/migrations");
@@ -304,7 +304,7 @@ fn carregar(dir: &Path) -> Vec<Arquivo> {
                 .and_then(|nome| nome.to_str())
                 .unwrap_or_else(|| panic!("nome de arquivo não UTF-8: {}", caminho.display()));
             let bruto =
-                file::parse(stem, &conteudo).unwrap_or_else(|erro| panic!("{stem}.sql: {erro}"));
+                arquivo::parse(stem, &conteudo).unwrap_or_else(|erro| panic!("{stem}.sql: {erro}"));
             let deslocamento = conteudo
                 .lines()
                 .position(|linha| linha == "-- migrate:up")

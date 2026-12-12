@@ -9,11 +9,11 @@ use std::path::{Path, PathBuf};
 use std::process::ExitCode;
 use std::str::FromStr;
 use wyd_db::dsn::Dsn;
-use wyd_db::migrate::adapter::fs::FsSource;
-use wyd_db::migrate::adapter::pg::PgAdapter;
-use wyd_db::migrate::config::MigrateConfig;
-use wyd_db::provision::adapter::PgProvisionAdapter;
-use wyd_db::provision::{render, run, Command, Drift, DriftKind, ProvisionError, Report, Step};
+use wyd_db::migracao::adaptador::fonte_arquivo::FsSource;
+use wyd_db::migracao::adaptador::postgres::PgAdapter;
+use wyd_db::migracao::configuracao::MigrateConfig;
+use wyd_db::provisionamento::adaptador::postgres::PgProvisionAdapter;
+use wyd_db::provisionamento::{render, run, Command, Drift, DriftKind, ProvisionError, Report, Step};
 
 const USO: &str = "\
 uso:
@@ -152,13 +152,13 @@ async fn migrar(args: &[String]) -> Result<u8, (String, u8)> {
         .map_err(|erro| (format!("conexão: {erro}"), 2))?;
     let fonte = FsSource::new(config.dir().to_path_buf());
     let comando = if acao == "up" {
-        wyd_db::migrate::Command::Apply { dry_run: false }
+        wyd_db::migracao::Command::Apply { dry_run: false }
     } else {
-        wyd_db::migrate::Command::Down {
-            to: wyd_db::migrate::DownTo::Empty,
+        wyd_db::migracao::Command::Down {
+            to: wyd_db::migracao::DownTo::Empty,
         }
     };
-    let resultado = wyd_db::migrate::run(comando, &adapter, &fonte).await;
+    let resultado = wyd_db::migracao::run(comando, &adapter, &fonte).await;
     adapter.close().await;
     match resultado {
         Ok(relatorio) => {
@@ -292,7 +292,7 @@ fn codigo_do_plano(tem_drift: bool) -> u8 {
 mod tests {
     use super::*;
     use std::io::Write;
-    use wyd_db::provision::Plan;
+    use wyd_db::provisionamento::Plan;
 
     fn args(valores: &[&str]) -> Vec<String> {
         valores.iter().map(|valor| (*valor).to_owned()).collect()

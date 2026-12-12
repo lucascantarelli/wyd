@@ -15,16 +15,16 @@ use std::str::FromStr;
 use std::time::Duration;
 
 use wyd_db::dsn::{Dsn, DsnError};
-use wyd_db::migrate::adapter::fs::FsSource;
-use wyd_db::migrate::config::{MigrateConfig, LOCK_TIMEOUT_MAX, LOCK_TIMEOUT_MIN};
-use wyd_db::migrate::error::{ConfigError, ConnectError, MigrateError};
-use wyd_db::migrate::migration::file::NameReason;
-use wyd_db::migrate::migration::{
+use wyd_db::migracao::adaptador::fonte_arquivo::FsSource;
+use wyd_db::migracao::configuracao::{MigrateConfig, LOCK_TIMEOUT_MAX, LOCK_TIMEOUT_MIN};
+use wyd_db::migracao::erro::{ConfigError, ConnectError, MigrateError};
+use wyd_db::migracao::serie::arquivo::NameReason;
+use wyd_db::migracao::serie::{
     parse, Checksum, ChecksumError, FileError, MigrationSet, SetError, Slug, SlugError, Sql,
     SqlTextError, Version, VersionError,
 };
-use wyd_db::migrate::port::{LedgerError, Source, SourceError, SqlError};
-use wyd_db::provision::{ProvisionConfigError, ProvisionError};
+use wyd_db::migracao::porta::{LedgerError, Source, SourceError, SqlError};
+use wyd_db::provisionamento::{ProvisionConfigError, ProvisionError};
 
 fn versao(valor: u32) -> Version {
     Version::new(valor).expect("versão não nula")
@@ -770,7 +770,7 @@ fn erro_do_provisionamento_tem_codigo_e_nao_repete_a_dsn() {
     assert_eq!(config.exit_code(), 2);
     assert!(config.to_string().contains("WYD_PROVISION_DSN"));
 
-    let catalogo = ProvisionError::Catalog(wyd_db::provision::port::CatalogError::Query {
+    let catalogo = ProvisionError::Catalog(wyd_db::provisionamento::porta::CatalogError::Query {
         detail: "sem catálogo".to_owned(),
     });
     assert_eq!(catalogo.exit_code(), 2);
@@ -779,7 +779,7 @@ fn erro_do_provisionamento_tem_codigo_e_nao_repete_a_dsn() {
         "catálogo: falha ao ler pg_roles: sem catálogo"
     );
 
-    let script = ProvisionError::Script(wyd_db::provision::port::ScriptError::Query {
+    let script = ProvisionError::Script(wyd_db::provisionamento::porta::ScriptError::Query {
         detail: "permissão negada".to_owned(),
         position: Some(3),
     });

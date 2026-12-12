@@ -2,7 +2,7 @@
 //!
 //! A fila é a ponte única entre a web e o estado vivo (`ADR-POR-0002`): o portal enfileira e o
 //! `wyd-server` aplica o efeito como `wyd_game`. O SQL do dreno não nasce aqui; ele vem de
-//! [`wyd_db::repo::delivery`], que já reivindica a linha antes do efeito e a fecha depois.
+//! [`wyd_db::porta::entrega`], que já reivindica a linha antes do efeito e a fecha depois.
 //!
 //! O worker roda **fora** do tick. O laço de jogo continua sem `await` de banco; a drenagem tem
 //! intervalo e lote próprios, e uma passagem com erro de conexão não derruba as sondas.
@@ -13,8 +13,8 @@ use std::time::Duration;
 use sqlx::postgres::PgPoolOptions;
 use sqlx::PgPool;
 use tokio::sync::watch;
-use wyd_db::repo::delivery::{drain, DrainReport};
-use wyd_db::repo::RepoError;
+use wyd_db::porta::entrega::{drenar, RelatorioDreno};
+use wyd_db::erro::ErroRepositorio;
 
 /// Variável com a DSN do papel `wyd_game`; sem ela o worker não sobe.
 pub const DSN_ENV: &str = "WYD_DB_URL_GAME";
@@ -90,13 +90,13 @@ impl Dreno {
         })
     }
 
-    /// Executa uma passagem do dreno de [`wyd_db::repo::delivery`].
+    /// Executa uma passagem do dreno de [`wyd_db::porta::entrega`].
     ///
     /// # Errors
     ///
-    /// [`RepoError`] quando a conexão ou o commit falham; a linha corrente não commita.
-    pub async fn uma_passagem(&self) -> Result<DrainReport, RepoError> {
-        drain(&self.pool, self.lote).await
+    /// [`ErroRepositorio`] quando a conexão ou o commit falham; a linha corrente não commita.
+    pub async fn uma_passagem(&self) -> Result<RelatorioDreno, ErroRepositorio> {
+        drenar(&self.pool, self.lote).await
     }
 
     /// Drena até o `watch` virar `true`, uma passagem por intervalo.

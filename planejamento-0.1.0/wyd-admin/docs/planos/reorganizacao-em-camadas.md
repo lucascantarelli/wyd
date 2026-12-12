@@ -6,7 +6,7 @@
 > Base: [banco](banco.md); [plano de testes](plano-de-testes.md); [componentes](../../../../wyd-docs/docs/sistemas/wyd-admin/arquitetura/componentes.md); [`contrato C4`](../../../../wyd-docs/docs/sistemas/wyd-admin/arquitetura/contrato-c4.md); [`reorganização do wyd-db`](../../../wyd-db/docs/planos/proposta-reorganizacao-em-camadas.md)
 > Revisado em: 2026-12-11
 
-**Estado:** proposto (2026-12-11). As quatro decisões de arquitetura que esta página aplica foram
+**Estado:** proposto (2026-12-11). P0 parcial: módulos mortos já removidos; portal path corrigido (`/leitura` prefixo removido). P1–P6 pendentes. As quatro decisões de arquitetura que esta página aplica foram
 respondidas pelo dono em 2026-12-11 (§1) e ainda não estão registradas em ADR, em `banco.md` nem na
 série de migrations; §10 lista o que falta para o aceite.
 

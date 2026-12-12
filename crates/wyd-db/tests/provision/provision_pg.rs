@@ -5,10 +5,10 @@
 
 use std::str::FromStr;
 use wyd_db::dsn::Dsn;
-use wyd_db::provision::adapter::PgProvisionAdapter;
-use wyd_db::provision::domain::plan::Plan;
-use wyd_db::provision::port::{Catalog, Script};
-use wyd_db::provision::{run, Command, Report, ROLES};
+use wyd_db::provisionamento::adaptador::PgProvisionAdapter;
+use wyd_db::provisionamento::dominio::plano::Plan;
+use wyd_db::provisionamento::porta::{Catalog, Script};
+use wyd_db::provisionamento::{run, Command, Report, ROLES};
 
 fn url() -> String {
     std::env::var("WYD_DB_TEST_URL").expect("WYD_DB_TEST_URL definido pelo CI")
