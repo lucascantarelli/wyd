@@ -4,11 +4,11 @@
 //! de fora (como `content_version`, `updated_at` e inventário) é decisão da página dona.
 
 use super::{missing_child, CharacterSave, SaveError};
-use crate::adaptador::postgres::pg;
+use crate::adaptador::postgres::personagem;
 
 /// Linha principal, com a versão esperada do CAS e a posição quando conhecida.
-pub(super) fn principal(save: &CharacterSave) -> pg::CharacterSaveRow {
-    pg::CharacterSaveRow {
+pub(super) fn principal(save: &CharacterSave) -> personagem::CharacterSaveRow {
+    personagem::CharacterSaveRow {
         character_id: save.character_id,
         account_id: save.account_id,
         expected_version: save.expected_version,
@@ -27,8 +27,8 @@ pub(super) fn principal(save: &CharacterSave) -> pg::CharacterSaveRow {
 }
 
 /// Linha de `game.character_status`.
-pub(super) fn status(save: &CharacterSave) -> pg::StatusSaveRow {
-    pg::StatusSaveRow {
+pub(super) fn status(save: &CharacterSave) -> personagem::StatusSaveRow {
+    personagem::StatusSaveRow {
         hp: save.status.hp,
         mp: save.status.mp,
         hp_max: save.status.hp_max,
@@ -44,8 +44,8 @@ pub(super) fn status(save: &CharacterSave) -> pg::StatusSaveRow {
 }
 
 /// Linha de `game.character_scores`, base e corrente.
-pub(super) fn scores(save: &CharacterSave) -> pg::ScoresSaveRow {
-    pg::ScoresSaveRow {
+pub(super) fn scores(save: &CharacterSave) -> personagem::ScoresSaveRow {
+    personagem::ScoresSaveRow {
         base_ac: save.scores.base_ac,
         base_damage: save.scores.base_damage,
         base_attack_run: save.scores.base_attack_run,
@@ -68,8 +68,8 @@ pub(super) fn scores(save: &CharacterSave) -> pg::ScoresSaveRow {
 }
 
 /// Linha de `game.character_special`.
-pub(super) fn especial(save: &CharacterSave) -> pg::SpecialSaveRow {
-    pg::SpecialSaveRow {
+pub(super) fn especial(save: &CharacterSave) -> personagem::SpecialSaveRow {
+    personagem::SpecialSaveRow {
         special_1: save.special.special_1,
         special_2: save.special.special_2,
         special_3: save.special.special_3,
@@ -78,8 +78,8 @@ pub(super) fn especial(save: &CharacterSave) -> pg::SpecialSaveRow {
 }
 
 /// Linha de `game.character_short_skill`.
-pub(super) fn atalhos(save: &CharacterSave) -> pg::ShortSkillSaveRow {
-    pg::ShortSkillSaveRow {
+pub(super) fn atalhos(save: &CharacterSave) -> personagem::ShortSkillSaveRow {
+    personagem::ShortSkillSaveRow {
         slot_1: save.short_skill.slot_1,
         slot_2: save.short_skill.slot_2,
         slot_3: save.short_skill.slot_3,

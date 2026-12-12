@@ -6,7 +6,7 @@
 > Base: [plano diretor](../../wyd-db-0.1.0.md); [`plano-migrations.md`](../../plano-migrations.md); [`migrations-checklist.md`](../../migrations-checklist.md); [`ddl-confirmado.md`](../../ddl-confirmado.md); [`plano-de-dados-e-seeds.md`](plano-de-dados-e-seeds.md); [`plano-de-qualidade-e-gates.md`](plano-de-qualidade-e-gates.md); [`convenções`](../../../../wyd-docs/docs/sistemas/wyd-db/convencoes.md)
 > Revisado em: 2026-12-11
 
-**Estado:** proposto (2026-12-11). Nenhuma migration, seed ou `dev.sql` muda antes do aceite
+**Estado:** aceito (2026-12-12). Nenhuma migration, seed ou `dev.sql` muda antes do aceite
 (`AGENTS.md` §5.1). Esta página é a análise que o pedido de auditoria do banco exige; cada entrega
 aponta para a página dona e para a fase que a executa. A §12 está resolvida com padrões de
 desenvolvimento; a medição da `B1` está em §4, com saída real de `EXPLAIN`.

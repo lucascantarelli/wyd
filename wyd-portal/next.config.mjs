@@ -12,6 +12,15 @@ const nextConfig = {
 	],
 	experimental: {
 		serverActions: { bodySizeLimit: "2mb" },
+		authInterrupts: true,
+	},
+	async headers() {
+		return [
+			{
+				source: "/personagem/:id*",
+				headers: [{ key: "X-Robots-Tag", value: "noindex, nofollow" }],
+			},
+		];
 	},
 };
 

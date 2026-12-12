@@ -13,6 +13,7 @@ use std::sync::atomic::{AtomicU64, Ordering};
 use std::sync::Mutex;
 
 use crate::pg::{dsn_sqlx, pool_sqlx};
+use wyd_db::adaptador::postgres::concessao as grants_sql;
 use wyd_db::aplicacao::salvar_personagem::{
     self as save, CharacterFields, CharacterSave, ScoresFields, ShortSkillFields, SpecialFields,
     StatusFields,
@@ -459,7 +460,7 @@ fn save_de_teste(character_id: i64, account_id: i64, expected_version: i64) -> C
 async fn aplica_grant_e_drena(pool: &sqlx::PgPool, character_id: i64, marca: &str) {
     let chave = format!("00000000-0000-4000-8000-{marca}");
     let grant = PedidoConcessao::item(chave.clone(), character_id, 1101, 1);
-    let aplicado = grants::aplicar(pool, &grant).await.expect("grant");
+    let aplicado = grants_sql::aplicar(pool, &grant).await.expect("grant");
     println!("pilha: grant na fila (replay={}) ok", aplicado.replayed);
     let dreno = delivery::drenar(pool, 10).await.expect("dreno");
     println!(

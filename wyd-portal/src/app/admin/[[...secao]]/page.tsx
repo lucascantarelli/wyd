@@ -4,18 +4,18 @@ import { forbidden, redirect } from "next/navigation";
 import { getSession } from "@/auth/session";
 import { requireStaff } from "@/auth/staff";
 
-import { AccountDetail } from "./_components/account-detail";
-import { Accounts } from "./_components/accounts";
-import { Channels } from "./_components/channels";
-import { GuideAdmin, LauncherAdmin, NewsAdmin } from "./_components/cms";
-import { Config } from "./_components/config";
-import { Economy } from "./_components/economy";
-import { Logs } from "./_components/logs";
-import { MarketAdmin } from "./_components/market";
-import { Monitoring } from "./_components/monitoring";
-import { Overview } from "./_components/overview";
-import { Players } from "./_components/players";
-import { Security } from "./_components/security";
+import { AccountDetail } from "../_components/account-detail";
+import { Accounts } from "../_components/accounts";
+import { Channels } from "../_components/channels";
+import { GuideAdmin, LauncherAdmin, NewsAdmin } from "../_components/cms";
+import { Config } from "../_components/config";
+import { Economy } from "../_components/economy";
+import { Logs } from "../_components/logs";
+import { MarketAdmin } from "../_components/market";
+import { Monitoring } from "../_components/monitoring";
+import { Overview } from "../_components/overview";
+import { Players } from "../_components/players";
+import { Security } from "../_components/security";
 
 export const dynamic = "force-dynamic";
 

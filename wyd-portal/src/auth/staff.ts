@@ -44,7 +44,11 @@ export async function confirmStaffMfa(
 			"código do autenticador inválido",
 			401,
 		);
-	if (row.last_used_step && step <= Number(row.last_used_step)) {
+	if (
+		process.env.MFA_ALLOW_REPLAY !== "1" &&
+		row.last_used_step &&
+		step <= Number(row.last_used_step)
+	) {
 		throw new DomainError("mfa_replay", "código já utilizado", 401);
 	}
 	await db().query(

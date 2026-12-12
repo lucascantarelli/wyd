@@ -5,7 +5,7 @@
 //! O dreno não escreve `portal` nem `ops.idempotency_record`.
 
 use crate::adaptador::postgres::concessao as concessao_adapter;
-use crate::adaptador::postgres::pg;
+use crate::adaptador::postgres::entrega;
 use crate::dominio::concessao::ErroConcessao;
 use crate::erro::ErroRepositorio;
 use sqlx::PgPool;
@@ -32,17 +32,17 @@ pub async fn drenar(pool: &PgPool, limit: usize) -> Result<RelatorioDreno, ErroR
     };
     for _ in 0..limit {
         let mut tx = pool.begin().await.map_err(ErroRepositorio::driver)?;
-        let Some(row) = pg::delivery_claim_next(&mut tx)
+        let Some(row) = entrega::delivery_claim_next(&mut tx)
             .await
             .map_err(ErroRepositorio::driver)?
         else {
             tx.commit().await.map_err(ErroRepositorio::driver)?;
             break;
         };
-        let claimed = pg::delivery_claim_by_key(&mut tx, row.id)
+        let claimed = entrega::delivery_claim_by_key(&mut tx, row.id)
             .await
             .map_err(ErroRepositorio::driver)?;
-        if claimed.is_none() {
+        if !claimed {
             // Outra sessão fechou a linha entre a leitura e a reivindicação; nada a fazer.
             tx.commit().await.map_err(ErroRepositorio::driver)?;
             continue;
@@ -51,7 +51,7 @@ pub async fn drenar(pool: &PgPool, limit: usize) -> Result<RelatorioDreno, ErroR
         let effect = match concessao_adapter::effect_from_row(&row) {
             Ok(effect) => effect,
             Err(violation) => {
-                pg::delivery_mark_failed(&mut tx, row.id, &violation.to_string())
+                entrega::delivery_mark_failed(&mut tx, row.id, &violation.to_string())
                     .await
                     .map_err(ErroRepositorio::driver)?;
                 tx.commit().await.map_err(ErroRepositorio::driver)?;
@@ -62,14 +62,14 @@ pub async fn drenar(pool: &PgPool, limit: usize) -> Result<RelatorioDreno, ErroR
 
         match concessao_adapter::apply_effect(&mut tx, &effect).await {
             Ok(()) => {
-                pg::delivery_mark_applied(&mut tx, row.id)
+                entrega::delivery_mark_applied(&mut tx, row.id)
                     .await
                     .map_err(ErroRepositorio::driver)?;
                 tx.commit().await.map_err(ErroRepositorio::driver)?;
                 report.applied += 1;
             }
             Err(ErroConcessao::Invalid(violation)) => {
-                pg::delivery_mark_failed(&mut tx, row.id, &violation.to_string())
+                entrega::delivery_mark_failed(&mut tx, row.id, &violation.to_string())
                     .await
                     .map_err(ErroRepositorio::driver)?;
                 tx.commit().await.map_err(ErroRepositorio::driver)?;
@@ -96,7 +96,7 @@ pub async fn drenar(pool: &PgPool, limit: usize) -> Result<RelatorioDreno, ErroR
 /// [`ErroRepositorio::Indisponivel`] quando o driver ou a conexão falham.
 pub async fn contar_pendentes(pool: &PgPool) -> Result<i64, ErroRepositorio> {
     let mut conn = pool.acquire().await.map_err(ErroRepositorio::driver)?;
-    pg::delivery_pending_count(&mut conn)
+    entrega::delivery_pending_count(&mut conn)
         .await
         .map_err(ErroRepositorio::driver)
 }

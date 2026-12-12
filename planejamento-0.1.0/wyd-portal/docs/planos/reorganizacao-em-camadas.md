@@ -6,7 +6,7 @@
 > Base: [plano diretor](../../wyd-portal-0.1.0.md); [plano de testes](plano-de-testes.md); [componentes](../../../../wyd-docs/docs/sistemas/wyd-portal/arquitetura/componentes.md); [fronteira](../arquitetura/fronteira.md); [proposta de gateway central](../proposta-gateway-central.md); [reorganização do wyd-admin](../../../wyd-admin/docs/planos/reorganizacao-em-camadas.md); [reorganização do wyd-db](../../../wyd-db/docs/planos/proposta-reorganizacao-em-camadas.md)
 > Revisado em: 2026-12-11
 
-**Estado:** proposto (2026-12-11). As decisões de arquitetura que esta página aplica foram respondidas
+**Estado:** aceito (2026-12-12). As decisões de arquitetura que esta página aplica foram respondidas
 pelo dono em 2026-12-11 (opção B do gateway central, em fases, com sessão no gateway). P0 parcial; P1 parcial (E2E split started); P2 completo (dominio/* puro + facades); P3 completo (todas as rotas de página, API e componentes migrados para casos de uso + gateway; bff/ removido por completo); P4-P5 blocked (PostgreSQL/alias)
 avançou em 2026-12-12: os três módulos mortos (`src/cache`, `src/monitoramento`,
 `src/observabilidade`, apenas `.gitkeep`) foram removidos; caminho plano aplicado em `leitura.ts`

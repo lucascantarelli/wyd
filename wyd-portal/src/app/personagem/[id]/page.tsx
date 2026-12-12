@@ -9,6 +9,12 @@ import { HabilidadesCartao } from "./_components/habilidades";
 
 export const dynamic = "force-dynamic";
 
+export async function generateMetadata() {
+	return {
+		robots: { index: false, follow: false },
+	};
+}
+
 export default async function CharacterPage({
 	params,
 	searchParams,

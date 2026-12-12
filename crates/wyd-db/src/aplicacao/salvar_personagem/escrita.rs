@@ -6,14 +6,14 @@
 use sqlx::PgConnection;
 
 use super::{invariant, linhas, unavailable, CharacterSave, SaveError};
-use crate::adaptador::postgres::pg;
+use crate::adaptador::postgres::personagem;
 
 /// Aplica o CAS e devolve a versão nova; sem linha, resolve entre conflito e ausência.
 pub(super) async fn aplicar_principal(
     tx: &mut PgConnection,
     save: &CharacterSave,
 ) -> Result<i64, SaveError> {
-    let versao = pg::character_apply_save(tx, &linhas::principal(save))
+    let versao = personagem::character_apply_save(tx, &linhas::principal(save))
         .await
         .map_err(|error| invariant(save.character_id, error))?;
     match versao {
@@ -24,7 +24,7 @@ pub(super) async fn aplicar_principal(
 
 /// A versão lida não bateu: distingue conflito (linha existe) de personagem ausente.
 async fn conflito_ou_ausencia(tx: &mut PgConnection, save: &CharacterSave) -> SaveError {
-    match pg::character_version(tx, save.character_id, save.account_id).await {
+    match personagem::character_version(tx, save.character_id, save.account_id).await {
         Ok(Some(actual)) => SaveError::VersionConflict {
             character_id: save.character_id,
             expected: save.expected_version,
@@ -43,23 +43,25 @@ pub(super) async fn gravar_filhas(
     tx: &mut PgConnection,
     save: &CharacterSave,
 ) -> Result<(), SaveError> {
-    let status = pg::character_status_update(tx, save.character_id, &linhas::status(save))
+    let status = personagem::character_status_update(tx, save.character_id, &linhas::status(save))
         .await
         .map_err(|error| invariant(save.character_id, error))?;
     linhas::exigir_uma_linha(save.character_id, status, "game.character_status")?;
 
-    let scores = pg::character_scores_update(tx, save.character_id, &linhas::scores(save))
+    let scores = personagem::character_scores_update(tx, save.character_id, &linhas::scores(save))
         .await
         .map_err(|error| invariant(save.character_id, error))?;
     linhas::exigir_uma_linha(save.character_id, scores, "game.character_scores")?;
 
-    let especial = pg::character_special_update(tx, save.character_id, &linhas::especial(save))
-        .await
-        .map_err(|error| invariant(save.character_id, error))?;
+    let especial =
+        personagem::character_special_update(tx, save.character_id, &linhas::especial(save))
+            .await
+            .map_err(|error| invariant(save.character_id, error))?;
     linhas::exigir_uma_linha(save.character_id, especial, "game.character_special")?;
 
-    let atalhos = pg::character_short_skill_update(tx, save.character_id, &linhas::atalhos(save))
-        .await
-        .map_err(|error| invariant(save.character_id, error))?;
+    let atalhos =
+        personagem::character_short_skill_update(tx, save.character_id, &linhas::atalhos(save))
+            .await
+            .map_err(|error| invariant(save.character_id, error))?;
     linhas::exigir_uma_linha(save.character_id, atalhos, "game.character_short_skill")
 }

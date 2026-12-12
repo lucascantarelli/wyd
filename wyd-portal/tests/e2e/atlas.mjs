@@ -33,7 +33,10 @@ async function main() {
 			`atlas: ${atlasPage.text.slice(0, 200)}`,
 		);
 		assert.ok(atlasPage.text.includes(`Mapa ${stamp}`));
-		assert.ok(!atlasPage.text.includes("Nenhum mapa cadastrado"), "atlas com mapa não mostra o estado vazio");
+		assert.ok(
+			!atlasPage.text.includes("Nenhum mapa cadastrado"),
+			"atlas com mapa não mostra o estado vazio",
+		);
 
 		await sdb
 			.query("DELETE FROM content.map_definition WHERE map_id = 900")

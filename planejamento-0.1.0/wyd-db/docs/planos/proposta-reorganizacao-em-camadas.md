@@ -6,7 +6,7 @@
 > Base: [plano diretor](../../wyd-db-0.1.0.md); [plano de testes](plano-de-testes.md); [plano de qualidade e gates](plano-de-qualidade-e-gates.md); [`mapa-do-crate`](../../../../wyd-docs/docs/sistemas/wyd-db/guia-desenvolvedor/mapa-do-crate.md); [`convenções`](../../../../wyd-docs/docs/sistemas/wyd-db/convencoes.md); [`reorganização do wyd-admin`](../../../wyd-admin/docs/planos/reorganizacao-em-camadas.md)
 > Revisado em: 2026-12-11
 
-**Estado:** proposto (2026-12-11). W2 (renomeação) concluído em 2026-12-11. W3 (domínio, porta, adaptador, aplicação) concluído em 2026-12-12. W4 (absorção) concluída em 2026-12-12: todos os agregados (conta, moderação, carteira, canal, economia, conteudo, controle, mercado) absorvidos em wyd-db; admin/banco/*.rs são adaptadores finos que delegam ao wyd_db::porta; sqlx removido de src/ (0 referências reais). W5 pendente.
+**Estado:** aceito (2026-12-12). W2 (renomeação) concluído em 2026-12-11. W3 (domínio, porta, adaptador, aplicação) concluído em 2026-12-12. W4 (absorção) concluída em 2026-12-12: todos os agregados (conta, moderação, carteira, canal, economia, conteudo, controle, mercado) absorvidos em wyd-db; admin/banco/*.rs são adaptadores finos que delegam ao wyd_db::porta; sqlx removido de src/ (0 referências reais). W5 pendente.
 
 O dono respondeu `D5` = **B**, `D6` = **B** e `D7` = **A** em
 2026-12-11, e esta revisão aplica as três. A página espera o aceite formal: §12 lista o que falta.

@@ -310,20 +310,53 @@ export function criarAdminMock(adminPort, db) {
 							"SELECT category, skill_index, mastery FROM portal.v_character_skill WHERE character_id = $1",
 							[id],
 						);
-						const equipRows = equip.rows.map((r) => ({
-							...r,
-							name: "",
-							kind_slug: "",
-							grade: 0,
-							effect_names: [],
-							effect_labels: [],
-							stat_source: "",
-						}));
-						const skillRows = skills.rows.map((r) => ({
-							...r,
-							name: "",
-							lineage_name: "",
-						}));
+						const equipRows = [];
+						for (const r of equip.rows) {
+							const item = (
+								await db.query(
+									"SELECT name, kind_slug, grade, effect_names FROM content.item_catalog WHERE item_index = $1",
+									[r.item_index],
+								)
+							).rows[0];
+							let effectNames = [];
+							let effectLabels = [];
+							if (item) {
+								effectNames = item.effect_names || [];
+								if (effectNames.length) {
+									const labels = await db.query(
+										"SELECT slug, name FROM content.item_effect WHERE slug = ANY($1::text[])",
+										[effectNames],
+									);
+									const bySlug = new Map(
+										labels.rows.map((x) => [x.slug, x.name]),
+									);
+									effectLabels = effectNames.map((s) => bySlug.get(s) || s);
+								}
+							}
+							equipRows.push({
+								...r,
+								name: item?.name || "",
+								kind_slug: item?.kind_slug || "",
+								grade: item ? item.grade : null,
+								effect_names: effectNames,
+								effect_labels: effectLabels,
+								stat_source: item ? "effect_names" : "",
+							});
+						}
+						const skillRows = [];
+						for (const r of skills.rows) {
+							const sk = (
+								await db.query(
+									"SELECT c.name, l.name AS lineage_name FROM content.skill_catalog c LEFT JOIN content.skill_lineage l ON l.slug = c.lineage_slug WHERE c.skill_index = $1",
+									[r.skill_index],
+								)
+							).rows[0];
+							skillRows.push({
+								...r,
+								name: sk?.name || "",
+								lineage_name: sk?.lineage_name || null,
+							});
+						}
 						response.end(
 							JSON.stringify({
 								data: {
@@ -349,7 +382,11 @@ export function criarAdminMock(adminPort, db) {
 }
 
 export async function subirServidores(adminPort, port) {
-	const db = new Pool({ connectionString: process.env.DATABASE_URL });
+	const mfaKey = process.env.MFA_KEY ?? randomBytes(32).toString("hex");
+	const db = new Pool({
+		connectionString:
+			process.env.WYD_TEST_ADMIN_URL ?? process.env.DATABASE_URL,
+	});
 	const { admin, adminCalls } = criarAdminMock(adminPort, db);
 	admin.listen(adminPort, "127.0.0.1");
 	await once(admin, "listening");
@@ -369,8 +406,11 @@ export async function subirServidores(adminPort, port) {
 				...process.env,
 				NODE_ENV: "production",
 				WYD_ADMIN_URL: `http://127.0.0.1:${adminPort}`,
-				MFA_KEY: randomBytes(32).toString("hex"),
-				MARKET_JOB_TOKEN: `job-${randomBytes(12).toString("hex")}`,
+				MFA_KEY: mfaKey,
+				MFA_ALLOW_REPLAY: "1",
+				MARKET_JOB_TOKEN:
+					process.env.MARKET_JOB_TOKEN ??
+					`job-${randomBytes(12).toString("hex")}`,
 			},
 			stdio: ["ignore", "pipe", "pipe"],
 		},
@@ -390,7 +430,7 @@ export async function subirServidores(adminPort, port) {
 		throw new Error(`servidor não respondeu:\n${serverLog}`);
 	}
 	await waitForServer();
-	return { db, admin, adminCalls, child, serverLog };
+	return { db, admin, adminCalls, child, serverLog, mfaKey };
 }
 
 export function cookieOf(response) {

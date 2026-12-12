@@ -12,7 +12,7 @@
 > [convencoes](../../../../wyd-docs/docs/sistemas/wyd-db/convencoes.md)
 > Revisado em: 2026-12-11
 
-**Estado:** proposto (2026-12-11). Esta página é a análise que o pedido de revisão da série de
+**Estado:** aceito (2026-12-12). Esta página é a análise que o pedido de revisão da série de
 migrations exige; cada entrega aponta para a página dona e para a fase que a executa. Nenhuma
 migration, seed ou `dev.sql` muda antes do aceite (`AGENTS.md` §5.1). A §12 da
 `proposta-auditoria-do-banco.md` está resolvida com padrões de desenvolvimento; a medição da `B1`

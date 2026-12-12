@@ -3,7 +3,7 @@
 //! Página dona: `planejamento-0.1.0/wyd-db/src/repo/characters.md`. Personagem de outra conta ou
 //! excluído é `None`, nunca erro; o core decide o significado. O SQL mora em `super::pg`.
 
-use crate::adaptador::postgres::pg;
+use crate::adaptador::postgres::personagem;
 use crate::erro::ErroRepositorio;
 use sqlx::PgPool;
 
@@ -67,7 +67,7 @@ pub async fn carregar(
     account_id: i64,
 ) -> Result<Option<RetratoPersonagem>, ErroRepositorio> {
     let mut conn = pool.acquire().await.map_err(ErroRepositorio::driver)?;
-    let found = pg::character_load(&mut conn, character_id, account_id)
+    let found = personagem::character_load(&mut conn, character_id, account_id)
         .await
         .map_err(ErroRepositorio::driver)?;
     Ok(found.map(|row| RetratoPersonagem {

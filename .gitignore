@@ -26,6 +26,7 @@ wyd-client/files/*
 # Saídas de build (Zensical e logs de teste local)
 **/site/
 **/tmp/
+**/coverage/
 
 # Rust (workspace; sem Go no repo desde 2026-11)
 **/dist/

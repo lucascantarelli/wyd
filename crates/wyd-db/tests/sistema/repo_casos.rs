@@ -16,6 +16,7 @@ use std::sync::{Arc, Mutex};
 use std::time::Duration;
 
 use sqlx::PgPool;
+use wyd_db::adaptador::postgres::concessao as grants_sql;
 use wyd_db::aplicacao::salvar_personagem::{
     self as save, CharacterFields, CharacterSave, SaveError, SaveQueue, ScoresFields,
     ShortSkillFields, SpecialFields, StatusFields,
@@ -374,12 +375,12 @@ fn grant_aplica_uma_vez_por_chave() {
         let c = novo_personagem(&pool).await;
         let chave = uuid_key();
         let pedido = grants::PedidoConcessao::item(chave.clone(), c.character_id, 4242, 2);
-        let recibo = grants::aplicar(&pool, &pedido)
+        let recibo = grants_sql::aplicar(&pool, &pedido)
             .await
             .expect("primeiro grant");
         assert!(!recibo.replayed);
 
-        let erro = grants::aplicar(&pool, &pedido)
+        let erro = grants_sql::aplicar(&pool, &pedido)
             .await
             .expect_err("repetição");
         match erro {
@@ -417,7 +418,9 @@ fn grant_invalido_nao_grava_nada() {
             .expect("excluir");
         let chave = uuid_key();
         let pedido = grants::PedidoConcessao::item(chave.clone(), c.character_id, 7, 1);
-        let erro = grants::aplicar(&pool, &pedido).await.expect_err("excluído");
+        let erro = grants_sql::aplicar(&pool, &pedido)
+            .await
+            .expect_err("excluído");
         assert_eq!(
             erro,
             ErroConcessao::Invalid(ViolacaoConcessao::CharacterDeleted)
@@ -473,7 +476,7 @@ async fn recusa_mochila_cheia(pool: &sqlx::PgPool) {
     .expect("ocupar a mochila");
     let pedido = grants::PedidoConcessao::item(uuid_key(), cheio.character_id, 2, 1);
     assert_eq!(
-        grants::aplicar(pool, &pedido)
+        grants_sql::aplicar(pool, &pedido)
             .await
             .expect_err("mochila cheia"),
         ErroConcessao::Invalid(ViolacaoConcessao::InventoryFull)
@@ -498,7 +501,9 @@ async fn recusa_conta_bloqueada(pool: &sqlx::PgPool) {
         grants::PedidoConcessao::gold(uuid_key(), bloqueado.account_id, 5),
     ] {
         assert_eq!(
-            grants::aplicar(pool, &pedido).await.expect_err("bloqueado"),
+            grants_sql::aplicar(pool, &pedido)
+                .await
+                .expect_err("bloqueado"),
             ErroConcessao::Invalid(ViolacaoConcessao::AccountBlocked),
             "{pedido:?}"
         );
@@ -516,7 +521,9 @@ async fn recusa_conta_fechada(pool: &sqlx::PgPool) {
         .expect("fechar conta");
     let pedido = grants::PedidoConcessao::gold(uuid_key(), fechado.account_id, 5);
     assert_eq!(
-        grants::aplicar(pool, &pedido).await.expect_err("fechada"),
+        grants_sql::aplicar(pool, &pedido)
+            .await
+            .expect_err("fechada"),
         ErroConcessao::Invalid(ViolacaoConcessao::AccountClosed)
     );
 }
@@ -532,7 +539,7 @@ async fn recusa_teto_da_carteira(pool: &sqlx::PgPool) {
         .expect("encher a carteira");
     let pedido = grants::PedidoConcessao::gold(uuid_key(), rico.account_id, 1);
     assert_eq!(
-        grants::aplicar(pool, &pedido).await.expect_err("teto"),
+        grants_sql::aplicar(pool, &pedido).await.expect_err("teto"),
         ErroConcessao::Invalid(ViolacaoConcessao::BalanceOverflow)
     );
 }
@@ -541,7 +548,7 @@ async fn recusa_teto_da_carteira(pool: &sqlx::PgPool) {
 async fn credita_ouro_feliz(pool: &sqlx::PgPool) {
     // Caminho feliz do ouro: saldo e histórico na mesma transação.
     let pago = novo_personagem(pool).await;
-    let recibo = grants::aplicar(
+    let recibo = grants_sql::aplicar(
         pool,
         &grants::PedidoConcessao::gold(uuid_key(), pago.account_id, 50),
     )
@@ -574,7 +581,7 @@ async fn sobe_nivel_ate_o_teto(pool: &sqlx::PgPool) {
         .execute(pool)
         .await
         .expect("nivelar");
-    grants::aplicar(
+    grants_sql::aplicar(
         pool,
         &grants::PedidoConcessao::level(uuid_key(), sobe.character_id, 5),
     )
@@ -593,7 +600,7 @@ async fn sobe_nivel_ate_o_teto(pool: &sqlx::PgPool) {
         .expect("nível 399");
     let pedido = grants::PedidoConcessao::level(uuid_key(), sobe.character_id, 5);
     assert_eq!(
-        grants::aplicar(pool, &pedido)
+        grants_sql::aplicar(pool, &pedido)
             .await
             .expect_err("teto de nível"),
         ErroConcessao::Invalid(ViolacaoConcessao::LevelOverflow)
