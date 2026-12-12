@@ -1,5 +1,5 @@
-import type { CharacterProfile } from "@/dominio/armaria";
 import type { Leitura } from "@/aplicacao/porta/leitura";
+import type { CharacterProfile } from "@/dominio/armaria";
 
 export async function obterArmario(
 	leitura: Leitura,

@@ -58,7 +58,7 @@ export async function bid(input: {
 		}>("SELECT * FROM portal.market_listing WHERE id = $1 FOR UPDATE", [
 			input.listingId,
 		]);
-		const listing = found.rows[0]!;
+		const listing = found.rows[0];
 		assert(listing, "anuncio_ausente", "anúncio não encontrado", 404);
 		assert(
 			listing.status === "ativo" && listing.kind === "leilao",
@@ -183,7 +183,7 @@ export async function closeAuction(listingId: string) {
 		}>("SELECT * FROM portal.market_listing WHERE id = $1 FOR UPDATE", [
 			listingId,
 		]);
-		const listing = found.rows[0]!;
+		const listing = found.rows[0];
 		assert(listing, "anuncio_ausente", "anúncio não encontrado", 404);
 		if (listing.kind !== "leilao" || listing.status !== "ativo")
 			return { closed: false, reason: "ja_fechado" };
@@ -248,7 +248,7 @@ export async function closeAuction(listingId: string) {
 		await deliverEscrow(
 			won.bidder_account_id,
 			escrow,
-			buyerCharacter.rows[0]!.id,
+			buyerCharacter.rows[0]?.id,
 			`close-${listing.id}:deliver`,
 		);
 		const tx = await client.query<{ id: string }>(

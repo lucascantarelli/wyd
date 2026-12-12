@@ -1,12 +1,11 @@
 import Link from "next/link";
-
-import { ApiForm } from "@/componentes/api-form";
 import {
 	accountForPerson,
 	charactersOf,
 	listGameAccounts,
 } from "@/aplicacao/caso_de_uso/conta";
 import { money, myListings } from "@/aplicacao/caso_de_uso/mercado";
+import { ApiForm } from "@/componentes/api-form";
 import { Entrar } from "./entrar";
 
 /** Anúncios do vendedor e o formulário que cria o próximo. */

@@ -4,8 +4,6 @@
   // os 11 membros. `rust-analyzer.linkedProjects` ficou de fora: com um workspace
   // na raiz ele duplica os crates no grafo e o `cargo` reclama de pacote repetido.
   "rust-analyzer.check.command": "clippy",
-  "rust-analyzer.check.allTargets": true,
-  "rust-analyzer.cargo.allTargets": true,
 
   // Pastas reservadas sem `Cargo.toml` não devem gerar aviso de "arquivo não
   // vinculado a projeto".

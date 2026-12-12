@@ -1,10 +1,3 @@
-/**
- * Setup comum para os E2E por assunto.
- *
- * Fornece: conexão com o banco, servidor admin (mock), servidor Next.js,
- * login, helpers de request/post, e dados de teste compartilhados.
- */
-import assert from "node:assert/strict";
 import { spawn } from "node:child_process";
 import { randomBytes, randomUUID } from "node:crypto";
 import { once } from "node:events";
@@ -12,7 +5,7 @@ import { createServer } from "node:http";
 
 import { Pool } from "pg";
 
-export function criarAdminMock(adminPort, db) {
+export function criarAdminMock(_adminPort, db) {
 	const escrows = new Map();
 	let adminSequence = 1;
 	const adminCalls = [];

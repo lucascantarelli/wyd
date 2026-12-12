@@ -1,5 +1,4 @@
 import { NextResponse } from "next/server";
-import { confirmStaffMfa, requireStaff } from "@/auth/staff";
 import {
 	body,
 	fail,
@@ -9,6 +8,7 @@ import {
 	str,
 } from "@/adaptadores/entrada/http/api";
 import { updateChannel } from "@/aplicacao/caso_de_uso/admin";
+import { confirmStaffMfa, requireStaff } from "@/auth/staff";
 
 export async function POST(request: Request) {
 	if (!sameOrigin(request))

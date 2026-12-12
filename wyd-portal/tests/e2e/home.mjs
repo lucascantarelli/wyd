@@ -2,11 +2,9 @@ import assert from "node:assert/strict";
 import { randomBytes } from "node:crypto";
 
 import { Pool } from "pg";
+import { request } from "../comum/setup.mjs";
 
-import { cookieOf, post, request } from "../comum/setup.mjs";
-import { criarPessoa } from "../comum/fabrica.mjs";
-
-const base = (process.env.BASE_URL ?? "http://127.0.0.1:3000").replace(
+const _base = (process.env.BASE_URL ?? "http://127.0.0.1:3000").replace(
 	/\/$/,
 	"",
 );
@@ -16,19 +14,14 @@ if (!databaseUrl) {
 	process.exit(1);
 }
 
-const db = new Pool({ connectionString: databaseUrl });
+const _db = new Pool({ connectionString: databaseUrl });
 const stamp = `${Date.now()}-${randomBytes(2).toString("hex")}`;
 
 async function main() {
 	const adminPort = 38000 + Math.floor(Math.random() * 1000);
 	const port = 3200 + Math.floor(Math.random() * 100);
 	const { subirServidores } = await import("../comum/setup.mjs");
-	const {
-		db: sdb,
-		admin,
-		adminCalls,
-		child,
-	} = await subirServidores(adminPort, port);
+	const { db: sdb, admin, child } = await subirServidores(adminPort, port);
 	const baseUrl = `http://127.0.0.1:${port}`;
 
 	try {

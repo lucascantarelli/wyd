@@ -1,8 +1,6 @@
-use crate::adaptador::postgres::economia;
 use crate::adaptador::postgres::entrega;
-use crate::adaptador::postgres::personagem;
 use crate::dominio::concessao::{
-    Effect, ErroConcessao, PedidoConcessao, ReciboConcessao, TipoConcessao, ViolacaoConcessao,
+    ErroConcessao, PedidoConcessao, ReciboConcessao, TipoConcessao, ViolacaoConcessao,
 };
 use sqlx::PgPool;
 

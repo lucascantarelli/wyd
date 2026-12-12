@@ -152,6 +152,7 @@ pub async fn iniciar_idempotencia(
 }
 
 /// Conclui a chave como `completed`.
+#[allow(clippy::too_many_arguments)]
 pub async fn concluir_idempotencia(
     tx: &mut Transaction<'_, Postgres>,
     chamador: &str,

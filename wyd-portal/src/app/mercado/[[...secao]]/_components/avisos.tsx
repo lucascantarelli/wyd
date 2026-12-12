@@ -1,6 +1,6 @@
-import { ActionButton } from "@/componentes/api-form";
 import { accountForPerson } from "@/aplicacao/caso_de_uso/conta";
 import { dataHora, notifications } from "@/aplicacao/caso_de_uso/mercado";
+import { ActionButton } from "@/componentes/api-form";
 import { Entrar } from "./entrar";
 
 /** Central de avisos do mercado. */

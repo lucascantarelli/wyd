@@ -1,1 +1,1 @@
-export { money, dataHora } from "@/dominio/mercado";
+export { dataHora, money } from "@/dominio/mercado";

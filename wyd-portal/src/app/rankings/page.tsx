@@ -1,7 +1,6 @@
 import Link from "next/link";
-
-import { listarRanking } from "@/aplicacao/caso_de_uso/rankings";
 import { GatewayLeitura } from "@/adaptadores/saida/gateway/leitura";
+import { listarRanking } from "@/aplicacao/caso_de_uso/rankings";
 
 export const dynamic = "force-dynamic";
 export const metadata = { title: "Rankings" };

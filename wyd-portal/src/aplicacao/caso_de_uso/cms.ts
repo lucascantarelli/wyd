@@ -1,11 +1,12 @@
 import { db, withTransaction } from "@/adaptadores/saida/banco/adapter";
 import { assert } from "@/dominio/erro";
+
 export {
-	idValido,
 	canalLauncherValido,
-	versaoSemverValida,
-	manifestoHttpsValido,
 	hashSha256Valido,
+	idValido,
+	manifestoHttpsValido,
+	versaoSemverValida,
 } from "@/dominio/cms";
 
 export async function listAllNews() {

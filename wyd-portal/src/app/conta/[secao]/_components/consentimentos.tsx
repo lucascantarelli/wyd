@@ -1,5 +1,5 @@
-import { ApiForm } from "@/componentes/api-form";
 import { listConsents } from "@/aplicacao/caso_de_uso/conta";
+import { ApiForm } from "@/componentes/api-form";
 import { termsVersion } from "@/infra/env";
 
 /** Histórico de consentimentos e os botões que aceitam a versão corrente. */

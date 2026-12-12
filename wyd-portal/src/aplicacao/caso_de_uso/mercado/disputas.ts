@@ -104,7 +104,7 @@ export async function decideDispute(input: {
 		}>("SELECT * FROM portal.market_dispute WHERE id = $1 FOR UPDATE", [
 			input.disputeId,
 		]);
-		const dispute = found.rows[0]!;
+		const dispute = found.rows[0];
 		assert(dispute, "disputa_ausente", "disputa não encontrada", 404);
 		assert(
 			["aberta", "em_analise"].includes(dispute.state),

@@ -1,9 +1,7 @@
-use crate::adaptador::postgres::conta as sql_conta;
+use super::ErroContaDb;
 use crate::adaptador::postgres::idempotencia as sql_idem;
 use serde_json::Value;
 use sha2::{Digest, Sha256};
-use sqlx::PgPool;
-use super::ErroContaDb;
 
 pub(crate) fn map_sql(e: sqlx::Error) -> ErroContaDb {
     let code = e

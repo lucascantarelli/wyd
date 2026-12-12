@@ -74,6 +74,7 @@ fn hash_canonico(corpo: &str) -> String {
     s
 }
 
+#[allow(clippy::too_many_arguments)]
 pub async fn alterar_imposto(
     pool: &PgPool,
     code: &str,
@@ -175,7 +176,7 @@ pub async fn alterar_imposto(
         audit_id,
     }))
 }
-
+#[allow(clippy::too_many_arguments)]
 pub async fn alterar_preco(
     pool: &PgPool,
     item_index: i32,

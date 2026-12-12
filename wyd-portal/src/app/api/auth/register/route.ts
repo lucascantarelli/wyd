@@ -1,7 +1,7 @@
+import { fail, ok, readJson } from "@/adaptadores/entrada/http/http";
 import { registerPerson } from "@/auth/auth";
 import { fieldErrors, registerSchema } from "@/auth/validation";
 import { isProduction } from "@/infra/env";
-import { fail, ok, readJson } from "@/adaptadores/entrada/http/http";
 
 export const dynamic = "force-dynamic";
 

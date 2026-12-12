@@ -1,7 +1,6 @@
 import Link from "next/link";
-
-import { listarMapas } from "@/aplicacao/caso_de_uso/atlas";
 import { GatewayLeitura } from "@/adaptadores/saida/gateway/leitura";
+import { listarMapas } from "@/aplicacao/caso_de_uso/atlas";
 
 export const dynamic = "force-dynamic";
 export const metadata = { title: "Atlas" };

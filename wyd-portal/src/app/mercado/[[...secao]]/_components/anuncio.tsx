@@ -1,8 +1,7 @@
 import Link from "next/link";
 import { notFound } from "next/navigation";
-
-import { ApiForm } from "@/componentes/api-form";
 import { getListing, money, reputation } from "@/aplicacao/caso_de_uso/mercado";
+import { ApiForm } from "@/componentes/api-form";
 
 /** Detalhe de um anúncio, com o formulário de compra ou de lance. */
 export async function AnuncioDetalhe({

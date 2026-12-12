@@ -1,8 +1,6 @@
 import assert from "node:assert/strict";
 import { createCipheriv, randomBytes } from "node:crypto";
 
-import { Pool } from "pg";
-
 import { cookieOf, post, request, totp } from "../comum/setup.mjs";
 
 const databaseUrl = process.env.DATABASE_URL;
@@ -43,9 +41,7 @@ async function main() {
 	const {
 		db: sdb,
 		admin,
-		adminCalls,
 		child,
-		serverLog,
 		mfaKey: mfaKeyHex,
 	} = await subirServidores(adminPort, port);
 	const mfaKey = Buffer.from(mfaKeyHex, "hex");
@@ -55,7 +51,7 @@ async function main() {
 	const password = "Senha-forte-2026!";
 
 	try {
-		const cookie = await signup(baseUrl, sdb, email, password);
+		const _cookie = await signup(baseUrl, sdb, email, password);
 		const personA = (
 			await sdb.query(
 				"SELECT id FROM portal.person WHERE email_fold = lower($1)",

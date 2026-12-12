@@ -67,6 +67,7 @@ fn hash_canonico(corpo: &str) -> String {
     s
 }
 
+#[allow(clippy::too_many_arguments)]
 pub async fn alterar_canal(
     pool: &PgPool,
     group_id: i16,

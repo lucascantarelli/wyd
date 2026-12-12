@@ -1,7 +1,6 @@
 import { notFound } from "next/navigation";
-
-import { obterArmario } from "@/aplicacao/caso_de_uso/personagem";
 import { GatewayLeitura } from "@/adaptadores/saida/gateway/leitura";
+import { obterArmario } from "@/aplicacao/caso_de_uso/personagem";
 import { normalizeFilter } from "@/dominio/armaria-filtro";
 import { PerfilCabecalho } from "./_components/cabecalho";
 import { EquipamentoCartao } from "./_components/equipamento";

@@ -1,5 +1,5 @@
-import { LogoutButton } from "@/componentes/logout-button";
 import { requireSession } from "@/auth/session";
+import { LogoutButton } from "@/componentes/logout-button";
 
 export const dynamic = "force-dynamic";
 export const metadata = { title: "Minha conta" };

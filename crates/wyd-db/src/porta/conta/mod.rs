@@ -2,8 +2,6 @@
 
 use crate::adaptador::postgres::conta as sql_conta;
 use crate::adaptador::postgres::idempotencia as sql_idem;
-use serde_json::Value;
-use sha2::{Digest, Sha256};
 use sqlx::PgPool;
 
 /// Resultado de um provisionamento.
@@ -223,12 +221,13 @@ async fn persistir_conta(
                 _ => ErroContaDb::ErroInterno,
             }
         })?;
-    sql_conta::abrir_carteira(tx, id).await.map_err(helpers::map_sql)?;
+    sql_conta::abrir_carteira(tx, id)
+        .await
+        .map_err(helpers::map_sql)?;
     let audit_id = sql_conta::auditar_conta(tx, person_id, id, slot, login, "")
         .await
         .map_err(helpers::map_sql)?;
     Ok((id, slot, audit_id))
 }
-
 
 mod helpers;

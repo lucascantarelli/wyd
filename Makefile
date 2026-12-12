@@ -61,8 +61,8 @@ rust-test-integration: db-up
 	$(CARGO) nextest run --workspace --all-features --no-fail-fast -E 'kind(test)'
 
 # rust-test-e2e: test (skill: rust-test) — executa os testes e2e do projeto
-# Ambiente local:
-# Ambiente de CI/Precommit:
+# Ambiente local: cargo nextest run --workspace --all-features -E "binary(e2e)"
+# Ambiente de CI/Precommit: cargo nextest run --workspace --all-features -E "binary(e2e)"
 rust-test-e2e:
 	@$(CARGO) nextest run --workspace --all-features -E "binary(e2e)"
 
@@ -77,6 +77,7 @@ rust-cov:
 # Ambiente de CI/Precommit: não usar (HTML é para leitura local)
 rust-cov-html:
 	@$(CARGO) llvm-cov nextest --workspace --html --output-dir target/cov-html --all-features --ignore-run-fail
+
 # rust-test-doc: test (skill: rust-test) — executa todos os testes do projeto
 # Ambiente local: cargo test --workspace --doc
 # Ambiente de CI/Precommit: cargo test --workspace --doc --locked

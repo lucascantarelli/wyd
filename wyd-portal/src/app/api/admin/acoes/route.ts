@@ -1,7 +1,4 @@
 import { NextResponse } from "next/server";
-
-import { adminPost } from "@/adaptadores/saida/admin/cliente";
-import { confirmStaffMfa, requireStaff } from "@/auth/staff";
 import {
 	body,
 	fail,
@@ -10,6 +7,8 @@ import {
 	sessionOr401,
 	str,
 } from "@/adaptadores/entrada/http/api";
+import { adminPost } from "@/adaptadores/saida/admin/cliente";
+import { confirmStaffMfa, requireStaff } from "@/auth/staff";
 import { assert } from "@/dominio/erro";
 
 export async function POST(request: Request) {

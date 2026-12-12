@@ -1,7 +1,6 @@
 import Link from "next/link";
-
-import { listarGuias } from "@/aplicacao/caso_de_uso/guias";
 import { GatewayLeitura } from "@/adaptadores/saida/gateway/leitura";
+import { listarGuias } from "@/aplicacao/caso_de_uso/guias";
 
 export const dynamic = "force-dynamic";
 export const metadata = { title: "WYDpedia" };

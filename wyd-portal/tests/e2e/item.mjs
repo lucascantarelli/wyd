@@ -1,8 +1,6 @@
 import assert from "node:assert/strict";
 import { randomBytes } from "node:crypto";
 
-import { Pool } from "pg";
-
 import { request } from "../comum/setup.mjs";
 
 const databaseUrl = process.env.DATABASE_URL;

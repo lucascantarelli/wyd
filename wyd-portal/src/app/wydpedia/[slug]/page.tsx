@@ -1,8 +1,7 @@
 import Link from "next/link";
 import { notFound } from "next/navigation";
-
-import { obterGuia } from "@/aplicacao/caso_de_uso/guias";
 import { GatewayLeitura } from "@/adaptadores/saida/gateway/leitura";
+import { obterGuia } from "@/aplicacao/caso_de_uso/guias";
 
 export const dynamic = "force-dynamic";
 

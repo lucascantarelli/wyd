@@ -1,5 +1,5 @@
-import { revokeCurrentSession } from "@/auth/session";
 import { fail, ok } from "@/adaptadores/entrada/http/http";
+import { revokeCurrentSession } from "@/auth/session";
 
 export const dynamic = "force-dynamic";
 

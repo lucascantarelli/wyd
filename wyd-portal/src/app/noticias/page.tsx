@@ -1,7 +1,6 @@
 import Link from "next/link";
-
-import { listarNoticias } from "@/aplicacao/caso_de_uso/noticias";
 import { GatewayLeitura } from "@/adaptadores/saida/gateway/leitura";
+import { listarNoticias } from "@/aplicacao/caso_de_uso/noticias";
 
 export const dynamic = "force-dynamic";
 export const metadata = { title: "Notícias" };

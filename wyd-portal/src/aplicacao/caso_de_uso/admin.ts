@@ -1,10 +1,11 @@
 import { adminPut } from "@/adaptadores/saida/admin/cliente";
 import { db, firstRow } from "@/adaptadores/saida/banco/adapter";
 import { assert } from "@/dominio/erro";
+
 export {
-	notaValida,
-	idempotencyKeyValida,
 	canalSemMudanca,
+	idempotencyKeyValida,
+	notaValida,
 } from "@/dominio/admin";
 
 export async function channels() {

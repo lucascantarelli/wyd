@@ -1,7 +1,6 @@
 import Link from "next/link";
-
-import { buscar } from "@/aplicacao/caso_de_uso/busca";
 import { GatewayLeitura } from "@/adaptadores/saida/gateway/leitura";
+import { buscar } from "@/aplicacao/caso_de_uso/busca";
 
 export const dynamic = "force-dynamic";
 export const metadata = { title: "Busca" };

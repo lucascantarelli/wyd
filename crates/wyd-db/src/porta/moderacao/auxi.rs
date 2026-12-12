@@ -1,11 +1,3 @@
-use serde_json::json;
-use sqlx::PgPool;
-use super::ErroModeracaoDb;
-
-
-mod helpers;
-use serde_json::json;
-use sqlx::PgPool;
 use super::ErroModeracaoDb;
 
 pub(crate) fn codigo_sql(e: &sqlx::Error) -> Option<String> {
@@ -32,7 +24,6 @@ pub(crate) fn map_sql(e: &sqlx::Error) -> ErroModeracaoDb {
 }
 
 pub(crate) fn hash_canonico(corpo: &str) -> String {
-    // reuso simples: sha256 do corpo trim
     use sha2::{Digest, Sha256};
     let mut h = Sha256::new();
     h.update(corpo.trim().as_bytes());
@@ -40,3 +31,7 @@ pub(crate) fn hash_canonico(corpo: &str) -> String {
     let mut s = String::with_capacity(64);
     for b in d {
         use std::fmt::Write as _;
+        let _ = write!(s, "{b:02x}");
+    }
+    s
+}

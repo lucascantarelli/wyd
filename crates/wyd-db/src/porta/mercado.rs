@@ -143,6 +143,7 @@ async fn abrir(pool: &PgPool) -> Result<Transaction<'_, Postgres>, ErroMercadoDb
 }
 
 /// Custódia (`hold`) de um item da mochila.
+#[allow(clippy::too_many_arguments)]
 pub async fn custodiar(
     pool: &PgPool,
     character_id: i64,
@@ -247,7 +248,7 @@ pub async fn custodiar(
         }
     }
 }
-
+#[allow(clippy::too_many_arguments)]
 async fn persistir_custodia(
     tx: &mut Transaction<'_, Postgres>,
     character_id: i64,
@@ -369,7 +370,7 @@ async fn persistir_custodia(
         audit_id,
     })
 }
-
+#[allow(clippy::too_many_arguments)]
 /// Entrega ao comprador.
 pub async fn entregar(
     pool: &PgPool,
@@ -497,6 +498,7 @@ fn rota_saida(motivo: Option<&str>) -> &'static str {
     }
 }
 
+#[allow(clippy::too_many_arguments)]
 /// Devolução ao vendedor.
 pub async fn devolver(
     pool: &PgPool,

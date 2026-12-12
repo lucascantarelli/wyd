@@ -1,8 +1,6 @@
 import assert from "node:assert/strict";
 import { randomBytes, randomUUID } from "node:crypto";
 
-import { Pool } from "pg";
-
 import { cookieOf, post, request, totp } from "../comum/setup.mjs";
 
 const databaseUrl = process.env.DATABASE_URL;
@@ -53,7 +51,7 @@ async function main() {
 	];
 
 	try {
-		const cookieA = await signup(baseUrl, sdb, emails[0], password);
+		const _cookieA = await signup(baseUrl, sdb, emails[0], password);
 		const cookieB = await signup(baseUrl, sdb, emails[1], password);
 		const cookieC = await signup(baseUrl, sdb, emails[2], password);
 		const personA = (

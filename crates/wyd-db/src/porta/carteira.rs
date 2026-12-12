@@ -74,6 +74,7 @@ fn calcular_novo_saldo(atual: i64, delta: i64) -> Result<i64, ErroCarteiraDb> {
     }
 }
 
+#[allow(clippy::too_many_arguments)]
 pub async fn ajustar_carteira(
     pool: &PgPool,
     conta_id: i64,

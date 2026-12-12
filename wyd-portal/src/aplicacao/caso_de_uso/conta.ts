@@ -1,15 +1,15 @@
 import { adminPostServico } from "@/adaptadores/saida/admin/cliente";
-import { hashPassword } from "@/auth/password";
 import { db } from "@/adaptadores/saida/banco/adapter";
-import { assert, DomainError } from "@/dominio/erro";
+import { hashPassword } from "@/auth/password";
 import type { GameAccount } from "@/dominio/conta";
+import { assert, DomainError } from "@/dominio/erro";
 
 export type { GameAccount } from "@/dominio/conta";
 export {
 	charactersOf,
 	loginValido,
-	senhaValida,
 	pinValido,
+	senhaValida,
 } from "@/dominio/conta";
 
 /** Conta de jogo da pessoa; sem `requested`, usa a de menor slot. */

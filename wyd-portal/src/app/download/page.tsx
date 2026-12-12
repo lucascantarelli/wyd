@@ -1,5 +1,5 @@
-import { ultimaVersao } from "@/aplicacao/caso_de_uso/download";
 import { GatewayLeitura } from "@/adaptadores/saida/gateway/leitura";
+import { ultimaVersao } from "@/aplicacao/caso_de_uso/download";
 
 export const dynamic = "force-dynamic";
 export const metadata = { title: "Download" };

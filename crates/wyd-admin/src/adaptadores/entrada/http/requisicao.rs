@@ -58,7 +58,6 @@ pub(super) fn obter_header(requisicao: &str, nome: &str) -> Option<String> {
 ///
 /// Nome repetido devolve o primeiro valor, como o resto do contrato: nenhuma rota de leitura aceita
 /// lista em parâmetro.
-
 /// Separa o caminho da consulta: `"/news?limit=5"` → `("/news", "limit=5")`.
 pub(crate) fn dividir(caminho: &str) -> (&str, &str) {
     match caminho.split_once('?') {

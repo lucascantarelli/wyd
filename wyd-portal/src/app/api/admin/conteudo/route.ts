@@ -1,5 +1,4 @@
 import { NextResponse } from "next/server";
-import { confirmStaffMfa, requireStaff } from "@/auth/staff";
 import {
 	body,
 	fail,
@@ -12,6 +11,7 @@ import {
 	setGuideStatus,
 	setNewsStatus,
 } from "@/aplicacao/caso_de_uso/cms";
+import { confirmStaffMfa, requireStaff } from "@/auth/staff";
 
 export async function POST(request: Request) {
 	if (!sameOrigin(request))
