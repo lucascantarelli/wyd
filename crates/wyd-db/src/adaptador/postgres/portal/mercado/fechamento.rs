@@ -97,7 +97,7 @@ pub async fn fechar(pool: &PgPool, listing_id: i64, trace: &str) -> Result<Value
         vendedor,
         liquido,
         "venda",
-        &format!("close-{listing_id}:seller"),
+        &format!("portal-close-{listing_id}-seller"),
         "anuncio",
         listing_id,
     )
@@ -107,7 +107,7 @@ pub async fn fechar(pool: &PgPool, listing_id: i64, trace: &str) -> Result<Value
         escrow,
         comprador,
         trace,
-        &format!("close-{listing_id}:deliver"),
+        &format!("portal-close-{listing_id}-deliver"),
         "{}",
         "retido",
         personagem,
@@ -120,7 +120,7 @@ pub async fn fechar(pool: &PgPool, listing_id: i64, trace: &str) -> Result<Value
     taxa_sumidouro(
         &mut tx,
         taxa_valor,
-        &format!("close-{listing_id}:fee"),
+        &format!("portal-close-{listing_id}-fee"),
         listing_id,
     )
     .await?;
@@ -138,7 +138,7 @@ pub async fn fechar(pool: &PgPool, listing_id: i64, trace: &str) -> Result<Value
     .bind(liquido)
     .bind(fee_bps)
     .bind(escrow)
-    .bind(format!("close-{listing_id}"))
+    .bind(format!("portal-close-{listing_id}"))
     .fetch_one(&mut *tx)
     .await
     .map_err(sql)?;
@@ -182,7 +182,10 @@ pub async fn fechar_vencidos(pool: &PgPool, limite: i64) -> Result<Value, ErroPo
     .map_err(sql)?;
     let mut resultados = Vec::new();
     for id in vencidos {
-        let resultado = match fechar(pool, id, "market-job").await {
+        // A chave do pedido vira chave de idempotência da entrega/devolução: precisa ter 16 caracteres
+        // úteis e ser única por leilão, ou o segundo fechamento do lote colide no registro.
+        let chave = format!("market-job-close-{id}");
+        let resultado = match fechar(pool, id, &chave).await {
             Ok(valor) => valor,
             Err(_) => json!({ "id": id.to_string(), "error": "falha ao fechar" }),
         };
@@ -204,7 +207,7 @@ async fn devolver(
         escrow,
         vendedor,
         trace,
-        &format!("close-{listing_id}:return"),
+        &format!("portal-close-{listing_id}-return"),
         "{}",
         "retido",
         "leilao expirado",

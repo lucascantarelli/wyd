@@ -4,6 +4,13 @@ export interface AdminEscrow {
 	id: string;
 }
 
+/** Código do erro: o C4 manda no topo (`{code, error}`) e o gateway, aninhado (`{error:{code}}`). */
+function codigoDe(data: Record<string, unknown>): string | undefined {
+	if (typeof data.code === "string") return data.code;
+	const aninhado = data.error as { code?: unknown } | undefined;
+	return typeof aninhado?.code === "string" ? aninhado.code : undefined;
+}
+
 function adminConfig() {
 	const base = process.env.WYD_ADMIN_URL?.trim();
 	if (!base)
@@ -59,7 +66,7 @@ async function adminRequest(
 	>;
 	if (!response.ok) {
 		throw new DomainError(
-			typeof data.code === "string" ? data.code : "admin_recusou",
+			codigoDe(data) ?? "admin_recusou",
 			typeof data.error === "string"
 				? data.error
 				: "custódia recusada pelo wyd-admin",
@@ -107,7 +114,7 @@ export async function adminPostServico(
 	>;
 	if (!response.ok) {
 		throw new DomainError(
-			typeof data.code === "string" ? data.code : "admin_recusou",
+			codigoDe(data) ?? "admin_recusou",
 			typeof data.error === "string"
 				? data.error
 				: "provisionamento recusado pelo wyd-admin",

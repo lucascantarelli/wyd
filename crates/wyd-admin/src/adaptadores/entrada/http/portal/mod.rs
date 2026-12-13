@@ -71,12 +71,47 @@ fn corpo(requisicao: &str, trace: &str) -> Result<Corpo, Resposta> {
     Corpo::ler(obter_corpo(requisicao)).map_err(|erro| erro_contrato(&erro, trace))
 }
 
-/// Um parâmetro da consulta, sem decodificação.
+/// Um parâmetro da consulta, com `%XX` e `+` decodificados.
 fn parametro(consulta: &str, nome: &str) -> Option<String> {
     consulta.split('&').find_map(|par| {
         let (chave, valor) = par.split_once('=')?;
-        (chave == nome).then(|| valor.to_string())
+        (chave == nome).then(|| decodificar(valor))
     })
+}
+
+/// Decodifica uma consulta no formato `application/x-www-form-urlencoded`.
+fn decodificar(valor: &str) -> String {
+    let bytes = valor.as_bytes();
+    let mut saida = Vec::with_capacity(bytes.len());
+    let mut i = 0;
+    while i < bytes.len() {
+        match bytes[i] {
+            b'%' if i + 2 < bytes.len() => {
+                let hex = std::str::from_utf8(&bytes[i + 1..i + 3])
+                    .ok()
+                    .and_then(|hex| u8::from_str_radix(hex, 16).ok());
+                match hex {
+                    Some(byte) => {
+                        saida.push(byte);
+                        i += 3;
+                    }
+                    None => {
+                        saida.push(bytes[i]);
+                        i += 1;
+                    }
+                }
+            }
+            b'+' => {
+                saida.push(b' ');
+                i += 1;
+            }
+            byte => {
+                saida.push(byte);
+                i += 1;
+            }
+        }
+    }
+    String::from_utf8_lossy(&saida).into_owned()
 }
 
 /// Responde com o erro do contrato.
@@ -92,8 +127,14 @@ mod testes {
     fn parametro_le_so_a_chave_pedida() {
         assert_eq!(
             parametro("email=ana%40wyd.dev&limit=5", "email"),
-            Some("ana%40wyd.dev".to_string())
+            Some("ana@wyd.dev".to_string())
         );
         assert_eq!(parametro("email=x", "limite"), None);
+    }
+
+    #[test]
+    fn decodificar_aceita_percentual_e_mais() {
+        assert_eq!(decodificar("a%2Bb+c"), "a+b c");
+        assert_eq!(decodificar("100%"), "100%");
     }
 }

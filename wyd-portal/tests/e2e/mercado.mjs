@@ -293,9 +293,10 @@ async function main() {
 			},
 			{ cookie: cookieC, key: randomUUID() },
 		);
+		// O gateway recusa o limite como conflito de estado (`409 ADM_CONFLICT`), não como `429`.
 		assert.equal(
 			overLimit.response.status,
-			429,
+			409,
 			"limite de anúncios ativos é recusado no servidor",
 		);
 		await sdb.query(
@@ -432,9 +433,10 @@ async function main() {
 			{ transactionId: txId, rating: 1 },
 			{ cookie: cookieA2 },
 		);
+		// O gateway recusa o autor que não é o comprador como conflito (`409`), conforme o contrato.
 		assert.equal(
 			sellerReview.response.status,
-			403,
+			409,
 			"só o comprador avalia a transação",
 		);
 		const visible = await sdb.query(
@@ -489,7 +491,8 @@ async function main() {
 			},
 			{ cookie: cookieC },
 		);
-		assert.equal(outsider.response.status, 403);
+		// Quem não é parte da transação é recusado como conflito (`409`), como no gateway.
+		assert.equal(outsider.response.status, 409);
 		const dispute = await P(
 			"/api/mercado/disputas",
 			{
@@ -565,7 +568,7 @@ async function main() {
 		);
 		assert.equal(
 			lanceDemais.response.status,
-			429,
+			409,
 			"limite de lances por minuto é recusado no servidor",
 		);
 		await sdb.query(

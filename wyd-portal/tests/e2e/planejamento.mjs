@@ -17,9 +17,8 @@ import {
 	randomBytes,
 	randomUUID,
 } from "node:crypto";
-import { once } from "node:events";
 import { Client, Pool } from "pg";
-import { criarAdminMock } from "../comum/setup.mjs";
+import { criarAdminGravador } from "../comum/setup.mjs";
 
 const databaseUrl = process.env.DATABASE_URL;
 if (!databaseUrl) {
@@ -84,9 +83,8 @@ function seal(value) {
 	return Buffer.concat([iv, cipher.getAuthTag(), ciphertext]);
 }
 
-const { admin, adminCalls } = criarAdminMock(adminPort, db);
-admin.listen(adminPort, "127.0.0.1");
-await once(admin, "listening");
+const { admin, adminCalls, adminToken, pronto } = criarAdminGravador(adminPort);
+await pronto;
 
 const child = spawn(
 	process.execPath,
@@ -103,6 +101,7 @@ const child = spawn(
 			...process.env,
 			NODE_ENV: "production",
 			WYD_ADMIN_URL: `http://127.0.0.1:${adminPort}`,
+			WYD_ADMIN_TOKEN: adminToken,
 			MFA_KEY: mfaKey.toString("hex"),
 			MARKET_JOB_TOKEN: jobToken,
 		},
@@ -396,21 +395,23 @@ try {
 	).data.account.id;
 	ids.accounts.push(accountC);
 
-	async function makeCharacter(accountId, name, slot = 1) {
+	async function makeCharacter(accountId, name, slot = 1, level = 10) {
 		const row = (
 			await db.query(
 				`INSERT INTO game.character (account_id, slot, name, class, level, content_version)
-       VALUES ($1, $2, $3, 1, 10, 1) RETURNING id`,
-				[accountId, slot, name],
+       VALUES ($1, $2, $3, 1, $4, 1) RETURNING id`,
+				[accountId, slot, name, level],
 			)
 		).rows[0];
 		ids.characters.push(row.id);
 		return row.id;
 	}
+	// O ranking público corta em 100 linhas; o nível alto garante a linha semeada no topo.
 	const sellerChar = await makeCharacter(
 		accountA,
 		`Vendedor${stamp.slice(-4)}`,
 		1,
+		300,
 	);
 	const buyerChar = await makeCharacter(
 		accountB,
@@ -493,7 +494,10 @@ try {
 	);
 	await db.query(
 		`INSERT INTO content.item_catalog (item_index, name, kind_slug, grade, effect_names)
-     VALUES (9001, $1, NULL, 2, ARRAY['ef_ataque']), (9002, $2, NULL, 2, ARRAY['ef_defesa'])`,
+     VALUES (9001, $1, NULL, 2, ARRAY['ef_ataque']), (9002, $2, NULL, 2, ARRAY['ef_defesa'])
+     ON CONFLICT (item_index) DO UPDATE
+       SET name = EXCLUDED.name, kind_slug = EXCLUDED.kind_slug,
+           grade = EXCLUDED.grade, effect_names = EXCLUDED.effect_names`,
 		[`Espada Teste ${stamp}`, `Escudo Teste ${stamp}`],
 	);
 	await db.query(
@@ -569,6 +573,14 @@ try {
 	);
 	const adminPage = await request("/admin", { cookie: cookieA2 });
 	assert.equal(adminPage.response.status, 200);
+	// A trilha real sobrevive entre execuções: a prova conta só as linhas desta rodada.
+	const auditBase = Number(
+		(
+			await db.query(
+				"SELECT coalesce(max(id), 0) AS id FROM ops.audit_log WHERE action = 'admin.channel.update'",
+			)
+		).rows[0].id,
+	);
 	const channelChange = await post(
 		"/api/admin/canais",
 		{
@@ -594,9 +606,10 @@ try {
 	);
 	assert.equal(sameChange.response.status, 409);
 	const audit = await db.query(
-		"SELECT 1 FROM ops.audit_log WHERE action = 'admin.channel.update' AND target = 'channel:1:1'",
+		"SELECT count(*)::int AS n FROM ops.audit_log WHERE action = 'admin.channel.update' AND target = 'channel:1:1' AND id > $1",
+		[auditBase],
 	);
-	assert.equal(audit.rowCount, 1);
+	assert.equal(audit.rows[0].n, 1);
 	// A revisão é escrita pelo `wyd-admin` (`ops.config_revision`); o portal manda a nota e o autor.
 	// Aqui se prova o pedido completo que sai do portal, e o teste de `wyd-admin` prova a gravação.
 	const canalCall = adminCalls
@@ -705,7 +718,10 @@ try {
 	// F7 — perfil público sem PII, slot vazio, item não catalogado e ordem dos três critérios.
 	await db.query(
 		`INSERT INTO content.item_catalog (item_index, name, kind_slug, grade, effect_names)
-     VALUES (9003, $1, NULL, 2, ARRAY['ef_defesa'])`,
+     VALUES (9003, $1, NULL, 2, ARRAY['ef_defesa'])
+     ON CONFLICT (item_index) DO UPDATE
+       SET name = EXCLUDED.name, kind_slug = EXCLUDED.kind_slug,
+           grade = EXCLUDED.grade, effect_names = EXCLUDED.effect_names`,
 		[`Armadura Teste ${stamp}`],
 	);
 	// O slot 5 é Ancient e tem gema: `ck_character_item_gema_refino` só aceita gema com refino +10 ou
@@ -1253,7 +1269,7 @@ try {
 		ledgerVsBalance.rows[0].saldo,
 		"saldo confere com a soma do ledger",
 	);
-	// Limite de anúncios ativos (`MAX_ACTIVE_LISTINGS = 50`, `anuncios.ts`): 50 ativos e o 51º é 429.
+	// Limite de anúncios ativos: 50 ativos e o 51º é recusado pelo gateway como conflito (`409`).
 	await db.query(
 		"INSERT INTO game.character_item (character_id, slot, item_index, qty) VALUES ($1, 3, 9002, 1)",
 		[rivalChar],
@@ -1278,7 +1294,7 @@ try {
 	);
 	assert.equal(
 		overLimit.response.status,
-		429,
+		409,
 		"limite de anúncios ativos é recusado no servidor",
 	);
 	await db.query(
@@ -1418,7 +1434,7 @@ try {
 	);
 	assert.equal(
 		sellerReview.response.status,
-		403,
+		409,
 		"só o comprador avalia a transação",
 	);
 	const visible = await db.query(
@@ -1472,7 +1488,7 @@ try {
 		},
 		{ cookie: cookieC },
 	);
-	assert.equal(outsider.response.status, 403);
+	assert.equal(outsider.response.status, 409);
 	const dispute = await post(
 		"/api/mercado/disputas",
 		{
@@ -1515,7 +1531,7 @@ try {
 
 	// Limite de lances por minuto (`MAX_BIDS_PER_MINUTE = 20`, `leilao.ts`). A contagem olha os lances
 	// do último minuto, e as linhas abaixo nascem com `created_at` de agora. O 21º lance no leilão novo
-	// é recusado com 429 antes de reservar saldo.
+	// é recusado como conflito (`409`) antes de reservar saldo.
 	await db.query(
 		"INSERT INTO game.character_item (character_id, slot, item_index, qty) VALUES ($1, 9, 9002, 1)",
 		[sellerChar],
@@ -1553,7 +1569,7 @@ try {
 	);
 	assert.equal(
 		lanceDemais.response.status,
-		429,
+		409,
 		"limite de lances por minuto é recusado no servidor",
 	);
 	await db.query(

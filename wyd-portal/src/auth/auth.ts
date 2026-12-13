@@ -125,7 +125,9 @@ async function findPersonByEmail(
 			503,
 		);
 	}
-	return (json.data ?? json) as PersonRow;
+	const row = (json.data ?? json) as PersonRow;
+	/* O gateway manda `id` numérico em JSON; o domínio e o `sub` do JWT pedem string. */
+	return { ...row, id: String(row.id) };
 }
 
 /** Bloqueio vigente: `locked_until` no futuro, medido no relógio do portal. */

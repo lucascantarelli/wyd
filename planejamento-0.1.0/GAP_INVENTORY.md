@@ -79,7 +79,7 @@ P0 (feito ✓) → P1 → P2 → P3 → P4 (feito ✓) → P5 (feito ✓) → P6
 - next.config ganhou headers X-Robots-Tag para /personagem/*.
 
 ### Gaps / pendências
-1. **P4 (fronteira gateway, G1–G5) — CONCLUÍDO (2026-12-13).** G1 (leitura pública), G3 (sessão, `0035`), G2 (conta, CMS, painel, `0036`) e G4 (mercado, `0036`/`0037`) estão no `wyd-admin`: catálogo `Rota::Portal`, regra em `dominio/portal/`, SQL em `crates/wyd-db/src/adaptador/postgres/portal/` e `GRANT` em `0036_portal_gateway.sql` + `0037_portal_consent_rotacao.sql`. O portal não tem mais `pg` nem `.query(` em `src/`; o cliente único é `src/adaptadores/saida/gateway/portal.ts`. Testes: `wyd-admin --features pg --test sistema` 94/94, `portal_pg` 7/7, portal `typecheck`/`test:unit`/`build` verdes. O dublê `wyd-portal/tests/comum/setup.mjs` fala as rotas `/portal-*` do catálogo `Rota::Portal` (auth/staff, conta, CMS, painel, mercado e credencial) e as séries `test:e2e:assuntos` (9 arquivos) e `test:e2e:planejamento` passam contra ele.
+1. **P4 (fronteira gateway, G1–G5) — CONCLUÍDO (2026-12-13).** G1 (leitura pública), G3 (sessão, `0035`), G2 (conta, CMS, painel, `0036`) e G4 (mercado, `0036`/`0037`) estão no `wyd-admin`: catálogo `Rota::Portal`, regra em `dominio/portal/`, SQL em `crates/wyd-db/src/adaptador/postgres/portal/` e `GRANT` em `0036_portal_gateway.sql` + `0037_portal_consent_rotacao.sql`. O portal não tem mais `pg` nem `.query(` em `src/`; o cliente único é `src/adaptadores/saida/gateway/portal.ts`. Testes: `wyd-admin --features pg --test sistema` 94/94, `portal_pg` 7/7, portal `typecheck`/`test:unit`/`build` verdes. O `wyd-portal/tests/comum/setup.mjs` não copia mais o SQL do `wyd-db`: sobe o `wyd-admin` real (`target/debug/wyd-admin`) e põe um gravador na frente dele, que anota `adminCalls`. As séries `test:e2e:assuntos` (9 arquivos) e `test:e2e:planejamento` passam contra o gateway de verdade.
 2. **P5 (limpeza e documentos) — NÃO executado.**
 3. **P6 (guarda) — NÃO executado.**
 4. **Playwright UI E2E — NÃO implementado.**
@@ -131,7 +131,7 @@ P0 (feito ✓) → P1 (feito ✓) → P2 → P3 → P4 → P5 → P6.
   `WYD_ADMIN_TEST_URL` com o papel `wyd_admin`). `wyd-portal`: `npm run typecheck` e `npm run test:unit`
   (guarda de arquitetura, 4 testes) verdes.
 - **Fechado em 2026-12-13:** P4 do `wyd-portal` (gateway central G1–G5, `pg` fora de `src/`). Continua
-  aberto o nome `assert` em `src/dominio/erro.ts` (idioma) e o dublê de E2E nas rotas `/portal-*`.
+  aberto o nome `assert` em `src/dominio/erro.ts` (idioma).
 
 ## Verificação (2026-12-13, fechamento do `wyd-admin`)
 - **Alvo `--features pg` do `wyd-admin` fechado.** `wyd-ops/scripts/ci/admin-pg-local.sh` sobe o `db` do
