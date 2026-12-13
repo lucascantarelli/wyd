@@ -292,9 +292,13 @@ P0 (feito ✓) → P1 (feito ✓) → P2 (feito ✓) → P3 (feito ✓) → P4 (
   `LevelItem.txt` tem **161**: as 2 do item 3751 ficam fora porque o slot está vazio no cliente
   (`planejamento-0.1.0/wyd-db/migrations/0020-seed-world.md` §3). `wyd/itens.md`, `wyd/economia.md` e
   `wyd/progressao.md` foram alinhados a 6.704/159.
-- **Campos opcionais vazios.** `portal.person_profile` e `portal.person_consent` continuam sem seed;
-  o schema aceita nulo/ausência. `game.account_wallet` tem 5 linhas (staff); `teste01` não tem carteira
-  de conta. Decidir se o seed de dev deve preencher esses dados.
+- **Perfil e consentimento preenchidos (2026-12-13).** `portal.person_profile` tem 2 linhas:
+  `admin1@wyd.local` = "Admin WYD" e `teste01@teste.invalid` = "Aprendiz de Teste".
+  `portal.person_consent` tem 4 linhas vivas: `terms` e `privacy`, versão `2026-12-03`, para as duas
+  pessoas. É a mesma versão padrão do portal (`TERMS_VERSION`). Marketing fica fora porque o fluxo de
+  cadastro não o coleta. A segunda execução dos seeds mantém 2 perfis e 4 consentimentos.
+- **Carteira de jogo.** `game.account_wallet` tem 5 linhas (staff); `teste01` não tem carteira de
+  conta. O fluxo do portal não exige essa carteira; fica como decisão de seed de dev.
 - **Idempotência em banco parcial (2026-12-13).** `dev.sql` e `staff.sql` saíram de trás do marcador
   de conteúdo e rodam sempre. `mercado.sql` remove anúncio/custódia/lance/transação órfão e repõe
   custódia por anúncio; `admin.sql` e `portal.sql` completam auditoria, login, configuração,
@@ -313,5 +317,5 @@ P0 (feito ✓) → P1 (feito ✓) → P2 (feito ✓) → P3 (feito ✓) → P4 (
 2. Rodar `EXPLAIN` das consultas restantes do admin/portal (§4.4).
 3. Rodar o alvo `wyd-admin --features pg --test sistema` e as séries E2E em uma rodada limpa; a última
    medição registrada é 87 testes de sistema e 9/9 + F1–F11 de E2E.
-4. Decidir se o seed de dev preenche `portal.person_profile`, `portal.person_consent` e a carteira de
-   `teste01`; hoje são opcionais e ficam vazios.
+4. Decidir se o seed de dev preenche a carteira de `game.account_wallet` de `teste01`; o fluxo do
+   portal não a exige e ela continua vazia.

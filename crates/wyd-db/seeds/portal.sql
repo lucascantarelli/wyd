@@ -216,3 +216,29 @@ SELECT v.idem::UUID, a.id, v.credits, 'shop_purchase', p.id, v.created_at
   JOIN game.account a ON a.login = v.login
   JOIN portal.person p ON p.email_fold = :'admin_email'
 ON CONFLICT (idempotency_key) DO NOTHING;
+
+-- 11. Perfil de exibição das duas pessoas de desenvolvimento. O cadastro do portal cria esta
+-- linha; os seeds antigos criavam a pessoa direto e deixavam `person_profile` vazio.
+INSERT INTO portal.person_profile (person_id, display_name)
+SELECT p.id, v.display_name
+  FROM (VALUES
+    (lower(:'admin_email'),      'Admin WYD'),
+    ('teste01@teste.invalid',    'Aprendiz de Teste')
+  ) AS v(email_fold, display_name)
+  JOIN portal.person p ON p.email_fold = v.email_fold
+ON CONFLICT (person_id) DO NOTHING;
+
+-- 12. Consentimentos vivos de termos e privacidade, na versão padrão do portal. O cadastro
+-- grava os dois; marketing fica fora porque o fluxo não o coleta. A checagem por pessoa e tipo
+-- mantém a carga repetível e não cria segundo consentimento vivo.
+INSERT INTO portal.person_consent (person_id, kind, version, granted_at)
+SELECT p.id, v.kind, '2026-12-03', now()
+  FROM (VALUES
+    (lower(:'admin_email')),
+    ('teste01@teste.invalid')
+  ) AS pessoa(email_fold)
+  JOIN portal.person p ON p.email_fold = pessoa.email_fold
+ CROSS JOIN (VALUES ('terms'), ('privacy')) AS v(kind)
+ WHERE NOT EXISTS (
+       SELECT 1 FROM portal.person_consent c
+        WHERE c.person_id = p.id AND c.kind = v.kind AND c.revoked_at IS NULL);
