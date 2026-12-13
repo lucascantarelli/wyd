@@ -16,3 +16,4 @@ pub mod mercado;
 pub mod moderacao;
 pub mod papel;
 pub mod pessoa;
+pub mod portal;

@@ -1,11 +1,6 @@
-import {
-	db,
-	firstRow,
-	withTransaction,
-} from "@/adaptadores/saida/banco/adapter";
+import { chamar, pedir } from "@/adaptadores/saida/gateway/portal";
 
 import { assert } from "@/dominio/erro";
-import { notify } from "./comum";
 
 export async function review(input: {
 	accountId: string;
@@ -18,129 +13,89 @@ export async function review(input: {
 		"nota_invalida",
 		"nota precisa estar entre 1 e 5",
 	);
-	return withTransaction(async (client) => {
-		const tx = await client.query<{
-			buyer_account_id: string;
-			seller_account_id: string;
-		}>(
-			"SELECT buyer_account_id, seller_account_id FROM portal.market_transaction WHERE id = $1",
-			[input.transactionId],
-		);
-		const row = tx.rows[0];
-		assert(row, "transacao_ausente", "transação não encontrada", 404);
-		assert(
-			row.buyer_account_id === input.accountId,
-			"somente_comprador",
-			"somente o comprador avalia",
-			403,
-		);
-		const duplicate = await client.query(
-			"SELECT 1 FROM portal.market_review WHERE transaction_id = $1 AND reviewer_account_id = $2",
-			[input.transactionId, input.accountId],
-		);
-		assert(
-			duplicate.rowCount === 0,
-			"avaliacao_duplicada",
-			"uma avaliação por transação",
-			409,
-		);
-		const inserted = await client.query<{ id: string }>(
-			`INSERT INTO portal.market_review (transaction_id, reviewer_account_id, seller_account_id, rating, comment)
-       VALUES ($1,$2,$3,$4,$5) RETURNING id`,
-			[
-				input.transactionId,
-				input.accountId,
-				row.seller_account_id,
-				input.rating,
-				input.comment?.slice(0, 500) ?? null,
-			],
-		);
-		await client.query(
-			`UPDATE portal.market_reputation
-          SET rating_sum = rating_sum + $2, rating_count = rating_count + 1, updated_at = now()
-        WHERE account_id = $1`,
-			[row.seller_account_id, input.rating],
-		);
-		await notify(
-			client,
-			row.seller_account_id,
-			"avaliacao_recebida",
-			"transacao",
-			input.transactionId,
-		);
-		return { id: firstRow(inserted.rows).id };
-	});
+	const data = await pedir(
+		"POST",
+		`/portal-market/transactions/${input.transactionId}/reviews`,
+		{
+			account_id: Number(input.accountId),
+			rating: input.rating,
+			comment: input.comment?.slice(0, 500) ?? null,
+		},
+	);
+	return { id: String(data.id) };
 }
 
 export async function hideReview(reviewId: string, hidden: boolean) {
-	return withTransaction(async (client) => {
-		const found = await client.query<{
-			seller_account_id: string;
-			rating: number;
-			state: string;
-		}>(
-			"SELECT seller_account_id, rating, state FROM portal.market_review WHERE id = $1 FOR UPDATE",
-			[reviewId],
-		);
-		const review = found.rows[0];
-		assert(review, "avaliacao_ausente", "avaliação não encontrada", 404);
-		const next = hidden ? "oculto" : "visivel";
-		if (review.state === next) return { changed: false };
-		await client.query(
-			"UPDATE portal.market_review SET state = $2 WHERE id = $1",
-			[reviewId, next],
-		);
-		await client.query(
-			`UPDATE portal.market_reputation
-          SET rating_sum = rating_sum + $2, rating_count = rating_count + $3, updated_at = now()
-        WHERE account_id = $1`,
-			[
-				review.seller_account_id,
-				hidden ? -review.rating : review.rating,
-				hidden ? -1 : 1,
-			],
-		);
-		return { changed: true };
+	const data = await pedir("PATCH", `/portal-market/reviews/${reviewId}`, {
+		hidden,
 	});
+	return { changed: data.changed === true };
 }
 
-export async function reputation(accountId: string) {
-	const result = await db().query(
-		`SELECT sales_completed, sales_disputed, disputes_lost, rating_sum, rating_count,
-            CASE WHEN rating_count > 0 THEN round(rating_sum::numeric / rating_count, 2) ELSE NULL END AS average
-       FROM portal.market_reputation WHERE account_id = $1`,
-		[accountId],
+export interface Reputacao {
+	sales_completed: number;
+	sales_disputed: number;
+	disputes_lost: number;
+	rating_sum: number;
+	rating_count: number;
+	average: string | null;
+}
+
+export async function reputation(accountId: string): Promise<Reputacao> {
+	const { status, json } = await chamar(
+		"GET",
+		`/portal-market/accounts/${accountId}/reputation`,
 	);
-	return (
-		result.rows[0] ?? {
+	if (status !== 200) {
+		return {
 			sales_completed: 0,
 			sales_disputed: 0,
 			disputes_lost: 0,
 			rating_sum: 0,
 			rating_count: 0,
 			average: null,
-		}
-	);
+		};
+	}
+	return (json.data ?? json) as Reputacao;
 }
 
-export async function notifications(accountId: string) {
-	const [items, unread] = await Promise.all([
-		db().query(
-			"SELECT id, kind, ref_kind, ref_id, read_at, created_at FROM portal.market_notification WHERE account_id = $1 ORDER BY created_at DESC LIMIT 100",
-			[accountId],
-		),
-		db().query<{ n: number }>(
-			"SELECT count(*)::int AS n FROM portal.market_notification WHERE account_id = $1 AND read_at IS NULL",
-			[accountId],
-		),
-	]);
-	return { items: items.rows, unread: firstRow(unread.rows).n };
+export interface Notificacao {
+	id: string;
+	kind: string;
+	ref_kind: string;
+	ref_id: string;
+	read_at: Date | null;
+	created_at: Date;
+}
+
+interface NotificacaoBruta extends Omit<Notificacao, "read_at" | "created_at"> {
+	read_at: string | null;
+	created_at: string;
+}
+
+export async function notifications(
+	accountId: string,
+): Promise<{ items: Notificacao[]; unread: number }> {
+	const { status, json } = await chamar(
+		"GET",
+		`/portal-market/accounts/${accountId}/notifications`,
+	);
+	if (status !== 200) return { items: [], unread: 0 };
+	const itens = Array.isArray(json.items) ? json.items : [];
+	return {
+		items: (itens as NotificacaoBruta[]).map((row) => ({
+			...row,
+			read_at: row.read_at ? new Date(row.read_at) : null,
+			created_at: new Date(row.created_at),
+		})),
+		unread: typeof json.unread === "number" ? json.unread : 0,
+	};
 }
 
 export async function markNotificationsRead(accountId: string) {
-	const result = await db().query(
-		"UPDATE portal.market_notification SET read_at = now() WHERE account_id = $1 AND read_at IS NULL",
-		[accountId],
+	const { status, json } = await chamar(
+		"POST",
+		`/portal-market/accounts/${accountId}/notifications/read`,
 	);
-	return result.rowCount ?? 0;
+	return status === 200 && typeof json.read === "number" ? json.read : 0;
 }

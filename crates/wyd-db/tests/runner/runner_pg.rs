@@ -488,12 +488,12 @@ async fn serie_viva_aplica_do_zero_declara_versao_e_volta_pela_reversao() {
     let primeiro = aplicar(&cfg).await.expect("apply da série viva");
     assert_eq!(
         primeiro.applied.len(),
-        35,
-        "a série viva tem 35 arquivos; aplicadas: {:?}",
+        37,
+        "a série viva tem 37 arquivos; aplicadas: {:?}",
         primeiro.applied
     );
     assert_eq!(primeiro.pending, 0);
-    assert_eq!(ledger().await, (35, 35), "o ledger declara a versão 35");
+    assert_eq!(ledger().await, (37, 37), "o ledger declara a versão 37");
     assert_eq!(
         content_version().await,
         None,
@@ -503,41 +503,41 @@ async fn serie_viva_aplica_do_zero_declara_versao_e_volta_pela_reversao() {
     // Idempotência no ponto em que o projeto a exige: arquivo aplicado é pulado, ledger não duplica.
     let segundo = aplicar(&cfg).await.expect("reaplicação da série viva");
     assert!(segundo.applied.is_empty(), "nada a reaplicar");
-    assert_eq!(segundo.skipped, 35, "os 35 arquivos são pulados");
-    assert_eq!(ledger().await, (35, 35), "reaplicar não duplica o ledger");
+    assert_eq!(segundo.skipped, 37, "os 37 arquivos são pulados");
+    assert_eq!(ledger().await, (37, 37), "reaplicar não duplica o ledger");
 
-    // Reversão para a versão anterior e de volta: `0035` (sessão do portal no gateway) sai e volta.
+    // Reversão para a versão anterior e de volta: `0037` (grant de consentimento) sai e volta.
     // Cada comando usa um adapter próprio: o `PgAdapter` segura o advisory lock até ser fechado,
     // e o pool do lock tem uma conexão só.
     let voltar = rodar(
         &cfg,
         Command::Down {
-            to: DownTo::Version(Version::new(34).expect("versão 34")),
+            to: DownTo::Version(Version::new(36).expect("versão 36")),
         },
     )
     .await
-    .expect("down até 34");
-    assert_eq!(voltar.applied.len(), 1, "só a 0035 é desfeita");
-    assert_eq!(ledger().await, (34, 34), "o ledger para em 34");
+    .expect("down até 36");
+    assert_eq!(voltar.applied.len(), 1, "só a 0037 é desfeita");
+    assert_eq!(ledger().await, (36, 36), "o ledger para em 36");
 
     let volta = rodar(&cfg, Command::Apply { dry_run: false })
         .await
-        .expect("apply de 0035 de volta");
+        .expect("apply de 0037 de volta");
     assert_eq!(
         volta
             .applied
             .iter()
             .map(|versao| versao.get())
             .collect::<Vec<_>>(),
-        vec![35],
-        "só a 0035 volta"
+        vec![37],
+        "só a 0037 volta"
     );
-    assert_eq!(ledger().await, (35, 35));
+    assert_eq!(ledger().await, (37, 37));
 
     let vazio = rodar(&cfg, Command::Down { to: DownTo::Empty })
         .await
         .expect("down até o vazio");
-    assert_eq!(vazio.applied.len(), 35, "os 35 arquivos são desfeitos");
+    assert_eq!(vazio.applied.len(), 37, "os 37 arquivos são desfeitos");
     assert_eq!(ledger().await, (0, 0), "o ledger esquece a série");
     assert_eq!(
         content_version().await,

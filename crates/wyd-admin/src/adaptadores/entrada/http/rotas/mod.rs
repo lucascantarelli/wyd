@@ -19,6 +19,7 @@ use crate::dominio::economia::preco::{IdNpc, IndiceItem};
 use crate::dominio::idempotencia::chave::ChaveAcao;
 use crate::dominio::mercado::custodia::IdCustodia;
 use crate::dominio::papel::Papel;
+use crate::dominio::portal::rota::RecursoPortal;
 
 /// Rota reconhecida antes da autenticação.
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -73,6 +74,8 @@ pub(super) enum Rota {
         /// Sessão alvo da revogação.
         sessao: i64,
     },
+    /// Gateway do portal (`G2`/`G4`/`G5`); o recurso já vem reconhecido.
+    Portal(RecursoPortal),
 }
 
 /// Uma linha do catálogo: método e o reconhecedor da variante.
@@ -255,6 +258,9 @@ impl Rota {
     /// Reconhece o caminho (com ou sem consulta) para o método.
     pub(super) fn reconhecer(metodo: &str, caminho: &str) -> Option<Self> {
         let (sem_consulta, _) = dividir(caminho);
+        if let Some(recurso) = RecursoPortal::reconhecer(metodo, sem_consulta) {
+            return Some(Self::Portal(recurso));
+        }
         if metodo == "GET" {
             if let Some(recurso) = Recurso::reconhecer(sem_consulta) {
                 return Some(Self::Conteudo(recurso));
@@ -289,6 +295,7 @@ impl Rota {
             Self::SessoesListar(_) => "admin.session.list",
             Self::SessoesRevogarTodas(_) => "admin.session.revoke_all",
             Self::SessaoRevogarDaPessoa { .. } => "admin.session.revoke_one",
+            Self::Portal(recurso) => recurso.acao(),
         }
     }
 
@@ -315,6 +322,7 @@ impl Rota {
             Self::SessoesListar(_) => "/portal-persons/{id}/sessions",
             Self::SessoesRevogarTodas(_) => "/portal-persons/{id}/sessions",
             Self::SessaoRevogarDaPessoa { .. } => "/portal-persons/{id}/sessions/{session_id}",
+            Self::Portal(recurso) => recurso.modelo(),
         }
     }
 

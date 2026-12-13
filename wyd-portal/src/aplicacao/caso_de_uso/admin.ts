@@ -1,5 +1,5 @@
 import { adminPut } from "@/adaptadores/saida/admin/cliente";
-import { db, firstRow } from "@/adaptadores/saida/banco/adapter";
+import { chamar, pedirLista } from "@/adaptadores/saida/gateway/portal";
 import { assert } from "@/dominio/erro";
 
 export {
@@ -8,23 +8,58 @@ export {
 	notaValida,
 } from "@/dominio/admin";
 
-export async function channels() {
-	return (
-		await db().query(
-			`SELECT group_id, channel, host, status_url, enabled, max_players, maintenance, role, note, updated_at
-       FROM portal.v_server_channel ORDER BY group_id, channel`,
-		)
-	).rows;
+export interface CanalAdmin {
+	group_id: number;
+	channel: number;
+	host: string;
+	status_url: string;
+	enabled: boolean;
+	max_players: number;
+	maintenance: boolean;
+	role: string;
+	note: string;
+	updated_at: Date;
 }
 
-export async function logs(limit = 100) {
-	return (
-		await db().query(
-			`SELECT id, occurred_at, actor_kind, actor_id, action, target, detail
-       FROM ops.audit_log ORDER BY id DESC LIMIT $1`,
-			[limit],
-		)
-	).rows;
+interface CanalBruto extends Omit<CanalAdmin, "updated_at"> {
+	updated_at: string;
+}
+
+export async function channels(): Promise<CanalAdmin[]> {
+	const rows = await pedirLista<CanalBruto>("GET", "/portal-channels");
+	return rows.map((row) => ({ ...row, updated_at: new Date(row.updated_at) }));
+}
+
+export interface LogAuditoria {
+	id: string;
+	occurred_at: Date;
+	actor_kind: string;
+	actor_id: string | null;
+	action: string;
+	target: string;
+	detail: string | null;
+}
+
+interface LogBruto extends Omit<LogAuditoria, "occurred_at" | "detail"> {
+	occurred_at: string;
+	detail: unknown;
+}
+
+export async function logs(limit = 100): Promise<LogAuditoria[]> {
+	const rows = await pedirLista<LogBruto>(
+		"GET",
+		`/portal-audit?limit=${limit}`,
+	);
+	return rows.map((row) => ({
+		...row,
+		occurred_at: new Date(row.occurred_at),
+		detail:
+			row.detail === null || row.detail === undefined
+				? null
+				: typeof row.detail === "string"
+					? row.detail
+					: JSON.stringify(row.detail),
+	}));
 }
 
 export interface RevisionRow {
@@ -44,17 +79,10 @@ export interface RevisionRow {
 }
 
 export async function configRevisions(limit = 50): Promise<RevisionRow[]> {
-	return (
-		await db().query<RevisionRow>(
-			`SELECT r.id, r.author_kind, r.author_id, r.note, r.created_at, r.applied_at,
-            coalesce(json_agg(json_build_object('schema', c.target_schema, 'table', c.target_table,
-              'key', c.target_key, 'old', c.old_value, 'new', c.new_value)) FILTER (WHERE c.id IS NOT NULL), '[]'::json) AS changes
-       FROM ops.config_revision r
-       LEFT JOIN ops.config_change c ON c.revision_id = r.id
-      GROUP BY r.id ORDER BY r.id DESC LIMIT $1`,
-			[limit],
-		)
-	).rows;
+	return (await pedirLista(
+		"GET",
+		`/portal-config-revisions?limit=${limit}`,
+	)) as RevisionRow[];
 }
 
 /** Alteração de canal é uma solicitação ao `wyd-admin`, dono da escrita (ADR-POR-0002). */
@@ -77,17 +105,23 @@ export async function updateChannel(input: {
 		"idempotencia_obrigatoria",
 		"Idempotency-Key é obrigatório",
 	);
-	const found = await db().query<{
+	const { status, json } = await chamar(
+		"GET",
+		`/portal-channels/${input.groupId}/${input.channel}`,
+	);
+	assert(status !== 404, "canal_ausente", "canal não encontrado", 404);
+	assert(
+		status === 200,
+		"gateway_recusou",
+		"não foi possível ler o canal",
+		503,
+	);
+	const current = (json.data ?? json) as {
 		enabled: boolean;
 		maintenance: boolean;
 		max_players: number;
 		role: string;
-	}>(
-		"SELECT enabled, maintenance, max_players, role FROM portal.v_server_channel WHERE group_id = $1 AND channel = $2",
-		[input.groupId, input.channel],
-	);
-	const current = found.rows[0];
-	assert(current, "canal_ausente", "canal não encontrado", 404);
+	};
 	if (
 		current.enabled === input.enabled &&
 		current.maintenance === input.maintenance
@@ -110,45 +144,85 @@ export async function updateChannel(input: {
 	return { revisionId: String(data.audit_id ?? "") };
 }
 
-export async function accounts() {
-	return (
-		await db().query(
-			`SELECT a.id, a.slot, a.login, a.status, a.role, a.created_at, p.email, p.id AS person_id
-       FROM portal.v_account a JOIN portal.person p ON p.id = a.person_id
-      ORDER BY a.id DESC LIMIT 100`,
-		)
-	).rows;
+export interface ContaAdmin {
+	id: string;
+	slot: number;
+	login: string;
+	status: string;
+	role: string;
+	created_at: Date;
+	email: string;
+	person_id: string;
 }
 
-export async function characters() {
-	return (
-		await db().query(
-			`SELECT c.id, c.name, c.class, c.level, c.tier, c.deleted_at, a.login
-       FROM portal.v_character c JOIN portal.v_account a ON a.id = c.account_id
-      ORDER BY c.id DESC LIMIT 100`,
-		)
-	).rows;
+interface ContaBruta extends Omit<ContaAdmin, "created_at"> {
+	created_at: string;
+}
+
+export async function accounts(): Promise<ContaAdmin[]> {
+	const rows = await pedirLista<ContaBruta>("GET", "/portal-accounts");
+	return rows.map((row) => ({ ...row, created_at: new Date(row.created_at) }));
+}
+
+export interface PersonagemAdmin {
+	id: string;
+	name: string;
+	class: string;
+	level: number;
+	tier: number;
+	deleted_at: Date | null;
+	login: string;
+}
+
+interface PersonagemBruto extends Omit<PersonagemAdmin, "deleted_at"> {
+	deleted_at: string | null;
+}
+
+export async function characters(): Promise<PersonagemAdmin[]> {
+	const rows = await pedirLista<PersonagemBruto>("GET", "/portal-characters");
+	return rows.map((row) => ({
+		...row,
+		deleted_at: row.deleted_at ? new Date(row.deleted_at) : null,
+	}));
+}
+
+export interface ContaDetalhe {
+	id: string;
+	slot: number;
+	login: string;
+	status: string;
+	role: string;
+	created_at: Date;
+	last_login_at: Date | null;
 }
 
 /** Ficha administrativa: de propósito não seleciona hash, PIN, token nem sessão. */
-export async function accountDetail(id: string) {
-	const result = await db().query(
-		`SELECT a.id, a.slot, a.login, a.status, a.role, a.created_at, a.last_login_at
-       FROM portal.v_account a WHERE a.id = $1`,
-		[id],
-	);
-	return result.rows[0] ?? null;
+export async function accountDetail(id: string): Promise<ContaDetalhe | null> {
+	const { status, json } = await chamar("GET", `/portal-accounts/${id}`);
+	if (status !== 200) return null;
+	const row = (json.data ?? json) as Omit<
+		ContaDetalhe,
+		"created_at" | "last_login_at"
+	> & {
+		created_at: string;
+		last_login_at: string | null;
+	};
+	return {
+		...row,
+		created_at: new Date(row.created_at),
+		last_login_at: row.last_login_at ? new Date(row.last_login_at) : null,
+	};
 }
 
-export async function economy() {
-	return (
-		await db().query(
-			`SELECT a.id, a.login, coalesce(w.coin, 0) AS coin,
-            (SELECT count(*)::int FROM portal.v_account_ledger l WHERE l.account_id = a.id) AS ledger_rows
-       FROM portal.v_account a LEFT JOIN portal.v_account_wallet w ON w.account_id = a.id
-      ORDER BY coalesce(w.coin, 0) DESC LIMIT 100`,
-		)
-	).rows;
+export interface Economia {
+	id: string;
+	login: string;
+	coin: number;
+	ledger_rows: number;
+}
+
+export async function economy(): Promise<Economia[]> {
+	return pedirLista<Economia>("GET", "/portal-economy");
 }
 
 /** Métricas vêm do `wyd-ops`; falha da fonte vira “não medido”, nunca zero inventado. */
@@ -196,20 +270,22 @@ export async function externalMetrics(): Promise<{
 	}
 }
 
-export async function dashboard() {
-	const result = await db().query<{
-		persons: number;
-		accounts: number;
-		characters: number;
-		online: number;
-		listings: number;
-		open_disputes: number;
-	}>(
-		`SELECT (SELECT count(*)::int FROM portal.person) AS persons,
-            s.accounts, s.characters, s.online,
-            (SELECT count(*)::int FROM portal.market_listing WHERE status = 'ativo') AS listings,
-            (SELECT count(*)::int FROM portal.market_dispute WHERE state IN ('aberta','em_analise')) AS open_disputes
-       FROM portal.v_admin_stats s`,
+export interface Painel {
+	persons: number;
+	accounts: number;
+	characters: number;
+	online: number;
+	listings: number;
+	open_disputes: number;
+}
+
+export async function dashboard(): Promise<Painel> {
+	const { status, json } = await chamar("GET", "/portal-dashboard");
+	assert(
+		status === 200,
+		"gateway_recusou",
+		"não foi possível ler o painel",
+		503,
 	);
-	return firstRow(result.rows);
+	return (json.data ?? json) as Painel;
 }

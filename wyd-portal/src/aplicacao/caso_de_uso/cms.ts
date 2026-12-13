@@ -1,4 +1,4 @@
-import { db, withTransaction } from "@/adaptadores/saida/banco/adapter";
+import { chamar, pedir, pedirLista } from "@/adaptadores/saida/gateway/portal";
 import { assert } from "@/dominio/erro";
 
 export {
@@ -9,59 +9,109 @@ export {
 	versaoSemverValida,
 } from "@/dominio/cms";
 
-export async function listAllNews() {
-	const result = await db().query(
-		`SELECT id, slug, title, status, pinned, published_at, updated_at
-       FROM portal.news ORDER BY updated_at DESC LIMIT 100`,
-	);
-	return result.rows;
+export interface NoticiaResumo {
+	id: string;
+	slug: string;
+	title: string;
+	status: string;
+	pinned: boolean;
+	published_at: Date | null;
+	updated_at: Date;
+}
+
+interface NoticiaBruta
+	extends Omit<NoticiaResumo, "published_at" | "updated_at"> {
+	published_at: string | null;
+	updated_at: string;
+}
+
+export async function listAllNews(): Promise<NoticiaResumo[]> {
+	const rows = await pedirLista<NoticiaBruta>("GET", "/portal-news");
+	return rows.map((row) => ({
+		...row,
+		published_at: row.published_at ? new Date(row.published_at) : null,
+		updated_at: new Date(row.updated_at),
+	}));
 }
 
 export async function setNewsStatus(id: string, publish: boolean) {
 	assert(/^\d+$/.test(id), "id_invalido", "notícia inválida");
-	const result = await db().query(
-		`UPDATE portal.news
-        SET status = CASE WHEN $2 THEN 'published' ELSE 'draft' END,
-            published_at = CASE WHEN $2 THEN coalesce(published_at, now()) ELSE NULL END,
-            pinned = CASE WHEN $2 THEN pinned ELSE false END,
-            updated_at = now()
-      WHERE id = $1 AND status <> 'archived'
-      RETURNING id, slug, status, published_at`,
-		[id, publish],
+	const { status, json } = await chamar("PATCH", `/portal-news/${id}`, {
+		publish,
+	});
+	assert(status !== 404, "noticia_ausente", "notícia não encontrada", 404);
+	assert(
+		status === 200,
+		"gateway_recusou",
+		"não foi possível publicar a notícia",
+		503,
 	);
-	assert(result.rows[0], "noticia_ausente", "notícia não encontrada", 404);
-	return result.rows[0];
+	return json.data ?? json;
 }
 
-export async function listAllGuides() {
-	const result = await db().query(
-		`SELECT id, slug, category, title, status, published_at, updated_at
-       FROM portal.guide ORDER BY updated_at DESC LIMIT 100`,
-	);
-	return result.rows;
+export interface GuiaResumo {
+	id: string;
+	slug: string;
+	category: string;
+	title: string;
+	status: string;
+	published_at: Date | null;
+	updated_at: Date;
+}
+
+interface GuiaBruto extends Omit<GuiaResumo, "published_at" | "updated_at"> {
+	published_at: string | null;
+	updated_at: string;
+}
+
+export async function listAllGuides(): Promise<GuiaResumo[]> {
+	const rows = await pedirLista<GuiaBruto>("GET", "/portal-guides");
+	return rows.map((row) => ({
+		...row,
+		published_at: row.published_at ? new Date(row.published_at) : null,
+		updated_at: new Date(row.updated_at),
+	}));
 }
 
 export async function setGuideStatus(id: string, publish: boolean) {
 	assert(/^\d+$/.test(id), "id_invalido", "guia inválido");
-	const result = await db().query(
-		`UPDATE portal.guide
-        SET status = CASE WHEN $2 THEN 'published' ELSE 'draft' END,
-            published_at = CASE WHEN $2 THEN coalesce(published_at, now()) ELSE NULL END,
-            updated_at = now()
-      WHERE id = $1 AND status <> 'archived'
-      RETURNING id, slug, status, published_at`,
-		[id, publish],
+	const { status, json } = await chamar("PATCH", `/portal-guides/${id}`, {
+		publish,
+	});
+	assert(status !== 404, "guia_ausente", "guia não encontrado", 404);
+	assert(
+		status === 200,
+		"gateway_recusou",
+		"não foi possível publicar o guia",
+		503,
 	);
-	assert(result.rows[0], "guia_ausente", "guia não encontrado", 404);
-	return result.rows[0];
+	return json.data ?? json;
 }
 
-export async function listReleases() {
-	const result = await db().query(
-		`SELECT id, channel, version, manifest_url, manifest_sha256, status, released_at, revoked_at
-       FROM portal.launcher_release ORDER BY created_at DESC LIMIT 50`,
-	);
-	return result.rows;
+export interface ReleaseListada {
+	id: string;
+	channel: string;
+	version: string;
+	manifest_url: string;
+	manifest_sha256: string;
+	status: string;
+	released_at: Date | null;
+	revoked_at: Date | null;
+}
+
+interface ReleaseBruta
+	extends Omit<ReleaseListada, "released_at" | "revoked_at"> {
+	released_at: string | null;
+	revoked_at: string | null;
+}
+
+export async function listReleases(): Promise<ReleaseListada[]> {
+	const rows = await pedirLista<ReleaseBruta>("GET", "/portal-releases");
+	return rows.map((row) => ({
+		...row,
+		released_at: row.released_at ? new Date(row.released_at) : null,
+		revoked_at: row.revoked_at ? new Date(row.revoked_at) : null,
+	}));
 }
 
 /** Só publica manifesto HTTPS com SHA-256 de 64 hex; sem os dois, a versão fica draft. */
@@ -93,45 +143,13 @@ export async function publishRelease(input: {
 		"hash_invalido",
 		"SHA-256 do manifesto inválido",
 	);
-	return withTransaction(async (client) => {
-		await client.query(
-			"UPDATE portal.launcher_release SET status = 'revoked', revoked_at = now() WHERE channel = $1 AND status = 'published' AND version <> $2",
-			[input.channel, input.version],
-		);
-		const existing = await client.query<{ id: string }>(
-			"SELECT id FROM portal.launcher_release WHERE channel = $1 AND version = $2",
-			[input.channel, input.version],
-		);
-		const result = existing.rows[0]
-			? await client.query(
-					`UPDATE portal.launcher_release
-              SET manifest_url = $3, manifest_sha256 = $4, notes_md = $5, status = 'published',
-                  released_at = now(), revoked_at = NULL, published_by_person_id = $6, updated_at = now()
-            WHERE id = $1 AND channel = $2
-            RETURNING id, version, channel, status`,
-					[
-						existing.rows[0].id,
-						input.channel,
-						input.manifestUrl,
-						input.manifestSha256,
-						input.notesMd?.slice(0, 20_000) ?? "",
-						input.personId,
-					],
-				)
-			: await client.query(
-					`INSERT INTO portal.launcher_release
-             (channel, version, manifest_url, manifest_sha256, notes_md, status, released_at, published_by_person_id)
-           VALUES ($1,$2,$3,$4,$5,'published',now(),$6)
-           RETURNING id, version, channel, status`,
-					[
-						input.channel,
-						input.version,
-						input.manifestUrl,
-						input.manifestSha256,
-						input.notesMd?.slice(0, 20_000) ?? "",
-						input.personId,
-					],
-				);
-		return result.rows[0];
+	const data = await pedir("POST", "/portal-releases", {
+		channel: input.channel,
+		version: input.version,
+		manifest_url: input.manifestUrl,
+		manifest_sha256: input.manifestSha256,
+		notes_md: input.notesMd?.slice(0, 20_000) ?? "",
+		person_id: Number(input.personId),
 	});
+	return data;
 }

@@ -1,5 +1,5 @@
 import { adminPostServico } from "@/adaptadores/saida/admin/cliente";
-import { db } from "@/adaptadores/saida/banco/adapter";
+import { chamar, pedir, pedirLista } from "@/adaptadores/saida/gateway/portal";
 import {
 	listarSessoesRemotas,
 	revogarSessaoRemotaPorId,
@@ -22,47 +22,35 @@ export async function accountForPerson(
 	personId: string,
 	requested?: string,
 ): Promise<string> {
-	const result = await db().query<{ id: string }>(
-		`SELECT id FROM portal.v_account
-      WHERE person_id = $1 AND status = 'active' ${requested ? "AND id = $2" : ""}
-      ORDER BY slot LIMIT 1`,
-		requested ? [personId, requested] : [personId],
+	const consulta = requested
+		? `?requested=${encodeURIComponent(requested)}`
+		: "";
+	const { status, json } = await chamar(
+		"GET",
+		`/portal-persons/${personId}/account${consulta}`,
 	);
+	if (status === 200) return String(json.id);
 	assert(
-		result.rows[0],
-		"sem_conta_jogo",
-		"crie uma conta de jogo primeiro",
-		409,
+		status === 409,
+		"gateway_recusou",
+		"não foi possível ler a conta de jogo",
+		503,
 	);
-	return result.rows[0].id;
+	assert(false, "sem_conta_jogo", "crie uma conta de jogo primeiro", 409);
+}
+
+interface GameAccountBruta extends Omit<GameAccount, "createdAt"> {
+	created_at: string;
 }
 
 export async function listGameAccounts(
 	personId: string,
 ): Promise<GameAccount[]> {
-	// View não tem chave primária: a dependência funcional de agrupar só por `a.id` não vale aqui,
-	// então as colunas da conta entram no agrupamento. Sem isso o Postgres recusa a consulta.
-	const result = await db().query<{
-		id: string;
-		slot: number;
-		login: string;
-		status: string;
-		role: string;
-		created_at: Date;
-		characters: GameAccount["characters"];
-	}>(
-		`SELECT a.id, a.slot, a.login, a.status, a.role, a.created_at,
-            coalesce(json_agg(json_build_object('id', c.id, 'name', c.name,
-              'level', c.level, 'class', c.class) ORDER BY c.slot)
-              FILTER (WHERE c.id IS NOT NULL AND c.deleted_at IS NULL), '[]'::json) AS characters
-       FROM portal.v_account a
-       LEFT JOIN portal.v_character c ON c.account_id = a.id
-      WHERE a.person_id = $1
-      GROUP BY a.id, a.slot, a.login, a.status, a.role, a.created_at
-      ORDER BY a.slot`,
-		[personId],
+	const rows = await pedirLista<GameAccountBruta>(
+		"GET",
+		`/portal-persons/${personId}/accounts`,
 	);
-	return result.rows.map((row) => ({ ...row, createdAt: row.created_at }));
+	return rows.map((row) => ({ ...row, createdAt: new Date(row.created_at) }));
 }
 
 /** Cria a conta de jogo com no máximo cinco por pessoa; a sexta é recusada. */
@@ -143,20 +131,24 @@ export async function revokeAllSessions(personId: string): Promise<number> {
 	return revogarTodasSessoesRemotas(personId);
 }
 
+interface ConsentimentoBruto {
+	kind: string;
+	version: string;
+	granted_at: string;
+	revoked_at: string | null;
+}
+
 export async function listConsents(personId: string) {
-	const result = await db().query<{
-		kind: string;
-		version: string;
-		granted_at: Date;
-		revoked_at: Date | null;
-	}>(
-		`SELECT kind, version, granted_at, revoked_at
-       FROM portal.person_consent
-      WHERE person_id = $1
-      ORDER BY granted_at DESC, kind`,
-		[personId],
+	const rows = await pedirLista<ConsentimentoBruto>(
+		"GET",
+		`/portal-persons/${personId}/consents`,
 	);
-	return result.rows;
+	return rows.map((row) => ({
+		kind: row.kind,
+		version: row.version,
+		granted_at: new Date(row.granted_at),
+		revoked_at: row.revoked_at ? new Date(row.revoked_at) : null,
+	}));
 }
 
 /** Consentimento é histórico: aceitar de novo grava versão nova, não sobrescreve a antiga. */
@@ -175,15 +167,9 @@ export async function acceptConsent(
 		"versao_invalida",
 		"versão do consentimento ausente",
 	);
-	const existing = await db().query(
-		`SELECT 1 FROM portal.person_consent
-      WHERE person_id = $1 AND kind = $2 AND version = $3 AND revoked_at IS NULL`,
-		[personId, kind, version],
-	);
-	if (existing.rowCount) return { created: false };
-	await db().query(
-		"INSERT INTO portal.person_consent (person_id, kind, version) VALUES ($1, $2, $3)",
-		[personId, kind, version],
-	);
-	return { created: true };
+	const data = await pedir("POST", `/portal-persons/${personId}/consents`, {
+		kind,
+		version,
+	});
+	return { created: data.created === true };
 }

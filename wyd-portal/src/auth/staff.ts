@@ -1,4 +1,4 @@
-import { db } from "@/adaptadores/saida/banco/adapter";
+import { chamar, pedir } from "@/adaptadores/saida/gateway/portal";
 import { openTotpSecret, verifyTotp } from "@/auth/totp";
 import { DomainError } from "@/dominio/erro";
 
@@ -9,8 +9,8 @@ export async function requireStaff(role: string) {
 }
 
 /**
- * Ação de staff exige sessão de staff **e** código TOTP vivo. O passo aceito é gravado para
- * que o mesmo código não valha duas vezes.
+ * Ação de staff exige sessão de staff **e** código TOTP vivo. O passo aceito é gravado no
+ * gateway (`G5`) para que o mesmo código não valha duas vezes.
  */
 export async function confirmStaffMfa(
 	personId: string,
@@ -23,21 +23,29 @@ export async function confirmStaffMfa(
 			401,
 		);
 	}
-	const result = await db().query<{
-		id: string;
-		secret_encrypted: Buffer;
-		last_used_step: string | null;
-	}>(
-		`SELECT id, secret_encrypted, last_used_step
-       FROM portal.person_authenticator
-      WHERE person_id = $1 AND kind = 'totp' AND revoked_at IS NULL AND confirmed_at IS NOT NULL`,
-		[personId],
+	const { status, json } = await chamar(
+		"GET",
+		`/portal-persons/${personId}/authenticator`,
 	);
-	const row = result.rows[0];
-	if (!row)
+	if (status === 404) {
 		throw new DomainError("mfa_nao_inscrito", "autenticador não inscrito", 401);
-
-	const step = verifyTotp(openTotpSecret(row.secret_encrypted), code);
+	}
+	if (status !== 200) {
+		throw new DomainError(
+			"gateway_recusou",
+			"não foi possível ler o autenticador",
+			503,
+		);
+	}
+	const row = (json.data ?? json) as {
+		id: string;
+		secret: string;
+		last_used_step: string | null;
+	};
+	const step = verifyTotp(
+		openTotpSecret(Buffer.from(row.secret, "base64")),
+		code,
+	);
 	if (step === null)
 		throw new DomainError(
 			"mfa_invalido",
@@ -51,8 +59,8 @@ export async function confirmStaffMfa(
 	) {
 		throw new DomainError("mfa_replay", "código já utilizado", 401);
 	}
-	await db().query(
-		"UPDATE portal.person_authenticator SET last_used_step = $2 WHERE id = $1",
-		[row.id, step],
-	);
+	await pedir("PUT", `/portal-persons/${personId}/authenticator/step`, {
+		authenticator_id: Number(row.id),
+		step,
+	});
 }

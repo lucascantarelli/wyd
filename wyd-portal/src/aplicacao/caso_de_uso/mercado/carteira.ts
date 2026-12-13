@@ -1,4 +1,4 @@
-import { db, firstRow } from "@/adaptadores/saida/banco/adapter";
+import { chamar, pedirLista } from "@/adaptadores/saida/gateway/portal";
 
 export interface Wallet {
 	accountId: string;
@@ -8,31 +8,44 @@ export interface Wallet {
 }
 
 export async function wallet(accountId: string): Promise<Wallet> {
-	const result = await db().query<{
-		balance: string;
-		currency: string;
-		ledger_sum: string;
-	}>(
-		`SELECT coalesce(w.balance, 0)::text AS balance, coalesce(w.currency, 'portal_credit') AS currency,
-            coalesce((SELECT sum(l.amount) FROM portal.market_ledger l WHERE l.account_id = $1), 0)::text AS ledger_sum
-       FROM (SELECT $1::bigint AS account_id) a
-       LEFT JOIN portal.market_wallet w ON w.account_id = a.account_id`,
-		[accountId],
+	const { status, json } = await chamar(
+		"GET",
+		`/portal-market/accounts/${accountId}/wallet`,
 	);
-	const row = firstRow(result.rows);
+	const row = (status === 200 ? (json.data ?? json) : {}) as {
+		balance?: unknown;
+		currency?: unknown;
+		ledger_sum?: unknown;
+	};
 	return {
 		accountId,
-		balance: row.balance,
-		currency: row.currency,
-		ledgerSum: row.ledger_sum,
+		balance: String(row.balance ?? "0"),
+		currency: typeof row.currency === "string" ? row.currency : "portal_credit",
+		ledgerSum: String(row.ledger_sum ?? "0"),
 	};
 }
 
-export async function ledger(accountId: string, limit = 50) {
-	const result = await db().query(
-		`SELECT id, kind, amount, balance_after, ref_kind, ref_id, created_at
-       FROM portal.market_ledger WHERE account_id = $1 ORDER BY id DESC LIMIT $2`,
-		[accountId, limit],
+export interface Lancamento {
+	id: string;
+	kind: string;
+	amount: number;
+	balance_after: number;
+	ref_kind: string;
+	ref_id: string | null;
+	created_at: Date;
+}
+
+interface LancamentoBruto extends Omit<Lancamento, "created_at"> {
+	created_at: string;
+}
+
+export async function ledger(
+	accountId: string,
+	limit = 50,
+): Promise<Lancamento[]> {
+	const rows = await pedirLista<LancamentoBruto>(
+		"GET",
+		`/portal-market/accounts/${accountId}/ledger?limit=${limit}`,
 	);
-	return result.rows;
+	return rows.map((row) => ({ ...row, created_at: new Date(row.created_at) }));
 }

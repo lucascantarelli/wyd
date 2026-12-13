@@ -409,21 +409,20 @@ async fn papel_de_leitura_le_portal_e_nao_escreve() {
             .expect("consultar privilégio");
     assert!(uso, "0039 concede USAGE em portal ao wyd_admin");
 
-    let insercao = sqlx::query(
-        "INSERT INTO portal.news (slug, title, body_md, author_person_id)
-         VALUES ('leitura-nao-escreve', 'x', 'y', 1)",
-    )
-    .execute(
-        &mut *cenario
-            .banco
-            .pool()
-            .inner()
-            .acquire()
-            .await
-            .expect("conexão do runtime"),
-    )
-    .await;
-    let erro = insercao.expect_err("wyd_admin não escreve em portal");
+    // A `0036` deu escrita em `portal.news` ao gateway (`G2`). A regra de taxa continua só de
+    // leitura: é ela que separa o papel de leitura do papel de escrita.
+    let insercao = sqlx::query("INSERT INTO portal.market_fee_rule (fee_bps) VALUES (100)")
+        .execute(
+            &mut *cenario
+                .banco
+                .pool()
+                .inner()
+                .acquire()
+                .await
+                .expect("conexão do runtime"),
+        )
+        .await;
+    let erro = insercao.expect_err("wyd_admin não escreve na regra de taxa");
     assert_eq!(
         erro.as_database_error()
             .and_then(|erro| erro.code())

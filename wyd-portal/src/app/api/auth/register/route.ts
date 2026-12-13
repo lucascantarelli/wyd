@@ -1,18 +1,10 @@
 import { fail, ok, readJson } from "@/adaptadores/entrada/http/http";
 import { registerPerson } from "@/auth/auth";
 import { errosDeCampo, esquemaCadastro } from "@/auth/validation";
+import { DomainError } from "@/dominio/erro";
 import { isProduction } from "@/infra/env";
 
 export const dynamic = "force-dynamic";
-
-function isUniqueViolation(error: unknown): boolean {
-	return (
-		typeof error === "object" &&
-		error !== null &&
-		"code" in error &&
-		(error as { code?: string }).code === "23505"
-	);
-}
 
 export async function POST(request: Request) {
 	const body = await readJson(request);
@@ -36,7 +28,8 @@ export async function POST(request: Request) {
 			201,
 		);
 	} catch (error) {
-		if (isUniqueViolation(error)) {
+		// O gateway traduz a chave única do banco; o BFF não vê mais SQLSTATE.
+		if (error instanceof DomainError && error.code === "email_em_uso") {
 			return fail(409, "este e-mail já está cadastrado");
 		}
 		console.error("portal: falha no cadastro", error);

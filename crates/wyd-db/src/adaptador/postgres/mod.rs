@@ -8,6 +8,8 @@ pub mod entrega;
 pub mod idempotencia;
 /// Agregado de personagem.
 pub mod personagem;
+/// Gateway do portal (`G2`/`G4`): pessoa, conta, CMS, painel e mercado.
+pub mod portal;
 /// Hash canônico do corpo para a idempotência.
 pub mod resumo;
 /// Agregado de sessão.

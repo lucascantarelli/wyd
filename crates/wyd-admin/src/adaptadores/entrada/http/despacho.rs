@@ -6,7 +6,7 @@ use super::requisicao::{obter_corpo, obter_header, primeira_linha};
 use super::resposta::{erro_json, resposta_health, Resposta};
 use super::rotas::Rota;
 use super::saude::resposta_saude;
-use super::{canal, conta, conteudo, controle, economia, mercado, pessoa};
+use super::{canal, conta, conteudo, controle, economia, mercado, pessoa, portal};
 use crate::infra::relogio::RelogioSistema;
 
 use crate::adaptadores::saida::wyd_server::cliente_controle::ClienteControle;
@@ -262,6 +262,7 @@ async fn despachar_rota(
         Rota::SessaoRevogarDaPessoa { conta, sessao } => {
             pessoa::tratar_revogar_da_pessoa(conta, sessao, &trace, banco).await
         }
+        Rota::Portal(recurso) => portal::tratar(&recurso, requisicao, caminho, &trace, banco).await,
     }
 }
 

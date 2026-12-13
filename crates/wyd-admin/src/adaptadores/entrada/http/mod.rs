@@ -34,4 +34,5 @@ mod economia;
 mod mercado;
 mod moderacao;
 mod pessoa;
+mod portal;
 pub mod rotas;

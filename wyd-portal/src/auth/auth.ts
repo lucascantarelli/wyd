@@ -1,11 +1,7 @@
 import { createHash, randomBytes } from "node:crypto";
 
-import type { PoolClient } from "pg";
-import {
-	db,
-	firstRow,
-	withTransaction,
-} from "@/adaptadores/saida/banco/adapter";
+import { chamar, pedir } from "@/adaptadores/saida/gateway/portal";
+import { DomainError } from "@/dominio/erro";
 import { termsVersion } from "@/infra/env";
 import { burnPasswordCheck, hashPassword, verifyPassword } from "./password";
 
@@ -25,7 +21,7 @@ interface PersonRow {
 	role: AuthenticatedPerson["role"];
 	status: "pending" | "active" | "suspended" | "closed";
 	failed_login_count: number;
-	locked_until: Date | null;
+	locked_until: string | null;
 }
 
 const MAX_FAILED_LOGINS = 5;
@@ -46,26 +42,14 @@ function newOpaqueToken(): string {
 	return randomBytes(32).toString("base64url");
 }
 
-async function issueToken(
-	client: PoolClient,
-	personId: string,
-	purpose: TokenPurpose,
-	ttlSeconds: number,
-): Promise<string> {
-	const token = newOpaqueToken();
-	// O índice único exige um token vivo por pessoa/propósito: reemitir invalida o anterior.
-	await client.query(
-		"UPDATE portal.person_token SET used_at = now() WHERE person_id = $1 AND purpose = $2 AND used_at IS NULL",
-		[personId, purpose],
-	);
-	await client.query(
-		`INSERT INTO portal.person_token (person_id, purpose, token_hash, expires_at)
-     VALUES ($1, $2, $3, now() + make_interval(secs => $4))`,
-		[personId, purpose, sha256Hex(token), ttlSeconds],
-	);
-	return token;
+function expiresIn(seconds: number): string {
+	return new Date(Date.now() + seconds * 1_000).toISOString();
 }
 
+/**
+ * Cadastro no gateway (`G2`). O portal confere a senha antes de mandar; o token de verificação
+ * nasce aqui e o gateway guarda só o hash.
+ */
 export async function registerPerson(input: {
 	email: string;
 	password: string;
@@ -73,58 +57,36 @@ export async function registerPerson(input: {
 }): Promise<{ personId: string; verificationToken: string }> {
 	const email = normalizeEmail(input.email);
 	const passwordHash = await hashPassword(input.password);
+	const verificationToken = newOpaqueToken();
 
-	return withTransaction(async (client) => {
-		const inserted = await client.query<{ id: string }>(
-			`INSERT INTO portal.person (email, password_hash, status)
-       VALUES ($1, $2, 'pending')
-       RETURNING id`,
-			[email, passwordHash],
-		);
-		const personId = firstRow(inserted.rows).id;
-
-		await client.query(
-			"INSERT INTO portal.person_profile (person_id, display_name) VALUES ($1, $2)",
-			[personId, input.displayName],
-		);
-		await client.query(
-			`INSERT INTO portal.person_consent (person_id, kind, version)
-       VALUES ($1, 'terms', $2), ($1, 'privacy', $2)`,
-			[personId, termsVersion()],
-		);
-
-		const verificationToken = await issueToken(
-			client,
-			personId,
-			"email_verify",
-			VERIFY_TTL_SECONDS,
-		);
-		return { personId, verificationToken };
-	});
+	try {
+		const data = await pedir("POST", "/portal-persons", {
+			email,
+			password_hash: passwordHash,
+			display_name: input.displayName,
+			terms_version: termsVersion(),
+			token_hash: sha256Hex(verificationToken),
+			expires_at: expiresIn(VERIFY_TTL_SECONDS),
+		});
+		return { personId: String(data.person_id), verificationToken };
+	} catch (error) {
+		if (error instanceof DomainError && error.status === 409) {
+			throw new DomainError(
+				"email_em_uso",
+				"este e-mail já está cadastrado",
+				409,
+			);
+		}
+		throw error;
+	}
 }
 
+/** Consome o token de verificação e ativa a pessoa. */
 export async function verifyEmail(token: string): Promise<boolean> {
-	return withTransaction(async (client) => {
-		const consumed = await client.query<{ person_id: string }>(
-			`UPDATE portal.person_token
-          SET used_at = now()
-        WHERE token_hash = $1
-          AND purpose = 'email_verify'
-          AND used_at IS NULL
-          AND expires_at > now()
-        RETURNING person_id`,
-			[sha256Hex(token)],
-		);
-		if (consumed.rowCount !== 1) return false;
-
-		const updated = await client.query(
-			`UPDATE portal.person
-          SET status = 'active', email_verified_at = now()
-        WHERE id = $1 AND status = 'pending'`,
-			[firstRow(consumed.rows).person_id],
-		);
-		return updated.rowCount === 1;
+	const data = await pedir("POST", "/portal-email-verifications", {
+		token_hash: sha256Hex(token),
 	});
+	return data.verified === true;
 }
 
 async function recordLoginAttempt(
@@ -133,11 +95,11 @@ async function recordLoginAttempt(
 	result: "ok" | "bad_secret" | "blocked" | "locked" | "unknown_identifier",
 ): Promise<void> {
 	try {
-		await db().query(
-			`INSERT INTO ops.login_attempt (surface, identifier_hash, ip, result)
-       VALUES ('portal', $1, $2::inet, $3)`,
-			[sha256Hex(normalizeEmail(identifier)), ip, result],
-		);
+		await chamar("POST", "/portal-login-attempts", {
+			identifier_hash: sha256Hex(normalizeEmail(identifier)),
+			ip,
+			result,
+		});
 	} catch {
 		// Auditoria nunca derruba o login; a falha fica para o monitoramento do banco.
 	}
@@ -151,44 +113,40 @@ export type LoginResult =
 async function findPersonByEmail(
 	email: string,
 ): Promise<PersonRow | undefined> {
-	const found = await db().query<PersonRow>(
-		`SELECT id, email, password_hash, role, status, failed_login_count, locked_until
-       FROM portal.person
-      WHERE email_fold = lower(btrim($1))`,
-		[email],
+	const { status, json } = await chamar(
+		"GET",
+		`/portal-persons/by-email?email=${encodeURIComponent(email)}`,
 	);
-	return found.rows[0];
+	if (status === 404) return undefined;
+	if (status !== 200) {
+		throw new DomainError(
+			"gateway_recusou",
+			"não foi possível ler a conta",
+			503,
+		);
+	}
+	return (json.data ?? json) as PersonRow;
 }
 
 /** Bloqueio vigente: `locked_until` no futuro, medido no relógio do portal. */
 function stillLocked(person: PersonRow): boolean {
 	return (
-		person.locked_until !== null && person.locked_until.getTime() > Date.now()
+		person.locked_until !== null &&
+		new Date(person.locked_until).getTime() > Date.now()
 	);
 }
 
-/** Soma a falha e aplica o bloqueio no limite; a auditoria da recusa vem depois. */
+/** Soma a falha e aplica o bloqueio no limite, no gateway. */
 async function registerBadSecret(person: PersonRow): Promise<void> {
-	await db().query(
-		`UPDATE portal.person
-        SET failed_login_count = failed_login_count + 1,
-            locked_until = CASE
-              WHEN failed_login_count + 1 >= $2 THEN now() + make_interval(mins => $3)
-              ELSE locked_until
-            END
-      WHERE id = $1`,
-		[person.id, MAX_FAILED_LOGINS, LOCK_MINUTES],
-	);
+	await pedir("POST", `/portal-persons/${person.id}/login-failed`, {
+		limite: MAX_FAILED_LOGINS,
+		minutos: LOCK_MINUTES,
+	});
 }
 
 /** Marca o login aceito: último acesso agora, falhas e bloqueio zerados. */
 async function markLoginAccepted(person: PersonRow): Promise<void> {
-	await db().query(
-		`UPDATE portal.person
-        SET last_login_at = now(), failed_login_count = 0, locked_until = NULL
-      WHERE id = $1`,
-		[person.id],
-	);
+	await pedir("POST", `/portal-persons/${person.id}/login-accepted`);
 }
 
 /** Sessão mínima publicada ao cliente: sem hash, contador de falha nem bloqueio. */
@@ -240,16 +198,13 @@ export async function authenticate(
 export async function requestPasswordReset(
 	email: string,
 ): Promise<string | null> {
-	const found = await db().query<{ id: string }>(
-		"SELECT id FROM portal.person WHERE email_fold = lower(btrim($1)) AND status = 'active'",
-		[email],
-	);
-	const person = found.rows[0];
-	if (!person) return null;
-
-	return withTransaction((client) =>
-		issueToken(client, person.id, "password_reset", RESET_TTL_SECONDS),
-	);
+	const token = newOpaqueToken();
+	const data = await pedir("POST", "/portal-password-resets", {
+		email: normalizeEmail(email),
+		token_hash: sha256Hex(token),
+		expires_at: expiresIn(RESET_TTL_SECONDS),
+	});
+	return data.emitted === true ? token : null;
 }
 
 export async function resetPassword(
@@ -257,36 +212,9 @@ export async function resetPassword(
 	newPassword: string,
 ): Promise<boolean> {
 	const passwordHash = await hashPassword(newPassword);
-
-	return withTransaction(async (client) => {
-		const consumed = await client.query<{ person_id: string }>(
-			`UPDATE portal.person_token
-          SET used_at = now()
-        WHERE token_hash = $1
-          AND purpose = 'password_reset'
-          AND used_at IS NULL
-          AND expires_at > now()
-        RETURNING person_id`,
-			[sha256Hex(token)],
-		);
-		if (consumed.rowCount !== 1) return false;
-
-		const personId = firstRow(consumed.rows).person_id;
-		await client.query(
-			`UPDATE portal.person
-          SET password_hash = $2,
-              password_changed_at = now(),
-              failed_login_count = 0,
-              locked_until = NULL
-        WHERE id = $1`,
-			[personId, passwordHash],
-		);
-		await client.query(
-			`UPDATE portal.person_session
-          SET revoked_at = now()
-        WHERE person_id = $1 AND revoked_at IS NULL`,
-			[personId],
-		);
-		return true;
+	const data = await pedir("POST", "/portal-password-resets/consume", {
+		token_hash: sha256Hex(token),
+		password_hash: passwordHash,
 	});
+	return data.reset === true;
 }

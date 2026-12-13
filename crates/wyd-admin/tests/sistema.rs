@@ -42,6 +42,9 @@ mod moderacao;
 #[path = "sistema/papel.rs"]
 mod papel;
 
+#[path = "sistema/portal.rs"]
+mod portal;
+
 #[path = "sistema/processo.rs"]
 mod processo;
 

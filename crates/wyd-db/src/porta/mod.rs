@@ -10,6 +10,7 @@ pub mod idempotencia;
 pub mod mercado;
 pub mod moderacao;
 pub mod personagem;
+pub mod portal;
 pub mod sessao;
 pub mod sessao_portal;
 pub mod unidade_de_trabalho;

@@ -9,10 +9,6 @@ export function requireEnv(name: string): string {
 	return value;
 }
 
-export function databaseUrl(): string {
-	return requireEnv("DATABASE_URL");
-}
-
 /**
  * Chave HS256 do cookie de sessão. O mínimo de 32 caracteres é deliberado: uma chave curta
  * torna a assinatura adivinhável e o cookie vira credencial forjável.
