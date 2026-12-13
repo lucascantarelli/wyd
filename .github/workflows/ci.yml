@@ -704,7 +704,7 @@ jobs:
           DATABASE_URL: postgres://wyd_portal:test@127.0.0.1:5432/wyd
           WYD_ADMIN_DB_URL: postgres://wyd_admin:test@127.0.0.1:5432/wyd
           WYD_TEST_ADMIN_URL: postgres://postgres:test@127.0.0.1:5432/wyd
-        run: make e2e-fronteira
+        run: npm --prefix wyd-portal run test:e2e:fronteira
       - name: Instalar o navegador do UI E2E
         run: npx playwright install --with-deps chromium
       # Sobe o mesmo gateway real e o portal, e exercita a tela: login, redirect

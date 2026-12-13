@@ -1,6 +1,6 @@
 # WYD (Rust) — automações executadas pelo agente no ambiente de dev.
 # Mapa das skills:
-# Uso: `make check` antes de considerar qualquer issue pronta.
+# Uso: `uv run --project wyd-ops wyd-ops gate fast` antes de considerar qualquer issue pronta.
 
 # Variáveis dos comandos
 PYTHON ?= python
