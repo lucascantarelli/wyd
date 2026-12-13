@@ -7,7 +7,8 @@ use crate::bootstrap::banco::{
     ErroBanco, EstadoAcao, PedidoAjuste, PedidoBroadcast, PedidoCanal, PedidoConta, PedidoCustodia,
     PedidoImposto, PedidoKick, PedidoModeracao, PedidoMovimento, PedidoPreco, ResultadoAjuste,
     ResultadoBroadcast, ResultadoCanal, ResultadoConta, ResultadoCustodia, ResultadoImposto,
-    ResultadoKick, ResultadoModeracao, ResultadoMovimento, ResultadoPreco,
+    ResultadoKick, ResultadoModeracao, ResultadoMovimento, ResultadoPreco, SessaoLida,
+    SessaoListada,
 };
 use crate::dominio::canal::configuracao::ErroCanal;
 use crate::dominio::carteira::ErroCarteira;
@@ -18,6 +19,7 @@ use crate::dominio::mercado::entrega::CorpoEntrega;
 use crate::dominio::mercado::entrega::{CorpoCancelamento, CorpoDevolucao};
 use crate::dominio::mercado::ErroMercado;
 use crate::dominio::moderacao::ErroModeracao;
+use crate::dominio::pessoa::sessao::{CorpoSessao, ErroPessoa};
 use async_trait::async_trait;
 
 /// Ações que a aplicação executa sobre o banco.
@@ -72,4 +74,20 @@ pub trait Acoes: Send + Sync {
     ) -> Result<ResultadoMovimento, ErroMercado>;
     /// Lê a ação gravada pela chave.
     async fn consultar_acao(&self, chave: &str) -> Result<Option<EstadoAcao>, ErroBanco>;
+    /// Cria a sessão revogável do portal (`G3`).
+    async fn criar_sessao(&self, corpo: &CorpoSessao) -> Result<i64, ErroPessoa>;
+    /// Lê a sessão viva pelo hash do token.
+    async fn ler_sessao(&self, token_hash: &str) -> Result<Option<SessaoLida>, ErroPessoa>;
+    /// Revoga a sessão pelo hash do token.
+    async fn revogar_sessao(&self, token_hash: &str) -> Result<bool, ErroPessoa>;
+    /// Lista as sessões vivas da pessoa.
+    async fn listar_sessoes(&self, person_id: i64) -> Result<Vec<SessaoListada>, ErroPessoa>;
+    /// Revoga uma sessão da pessoa.
+    async fn revogar_sessao_da_pessoa(
+        &self,
+        person_id: i64,
+        sessao_id: i64,
+    ) -> Result<bool, ErroPessoa>;
+    /// Revoga todas as sessões vivas da pessoa.
+    async fn revogar_todas_as_sessoes(&self, person_id: i64) -> Result<u64, ErroPessoa>;
 }

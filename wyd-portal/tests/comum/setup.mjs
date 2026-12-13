@@ -107,6 +107,92 @@ export function criarAdminMock(_adminPort, db) {
 				// Rotas de leitura de conteúdo (admin paths, envelope { data: … }).
 				const url = new URL(request.url, "http://localhost");
 				const pathname = url.pathname;
+
+				// Sessão revogável do portal (`G3`): o gateway é o dono de `portal.person_session`.
+				const sessaoNoCaminho = pathname.match(
+					/^\/portal-sessions\/([0-9a-f]{64})$/,
+				);
+				if (request.method === "POST" && pathname === "/portal-sessions") {
+					const corpo = body ? JSON.parse(body) : {};
+					const criada = await db.query(
+						`INSERT INTO portal.person_session (person_id, token_hash, ip, user_agent, expires_at)
+             VALUES ($1::bigint, $2, $3::inet, $4, $5::timestamptz) RETURNING id`,
+						[
+							corpo.person_id,
+							corpo.token_hash,
+							corpo.ip ?? null,
+							corpo.user_agent ?? "",
+							corpo.expires_at,
+						],
+					);
+					response.statusCode = 201;
+					response.end(JSON.stringify({ id: criada.rows[0].id }));
+					return;
+				}
+				if (sessaoNoCaminho && request.method === "GET") {
+					const r = await db.query(
+						`SELECT s.id, s.person_id, p.email, p.role::text AS role, pr.display_name, s.expires_at
+               FROM portal.person_session s
+               JOIN portal.person p ON p.id = s.person_id
+               LEFT JOIN portal.person_profile pr ON pr.person_id = p.id
+              WHERE s.token_hash = $1 AND s.revoked_at IS NULL
+                AND s.expires_at > now() AND p.status = 'active'`,
+						[sessaoNoCaminho[1]],
+					);
+					if (!r.rows[0]) {
+						response.statusCode = 404;
+						response.end(
+							JSON.stringify({
+								error: { code: "ADM_NOT_FOUND", trace_id: "mock" },
+							}),
+						);
+						return;
+					}
+					response.end(JSON.stringify({ session: r.rows[0] }));
+					return;
+				}
+				if (sessaoNoCaminho && request.method === "DELETE") {
+					const r = await db.query(
+						"UPDATE portal.person_session SET revoked_at = now() WHERE token_hash = $1 AND revoked_at IS NULL",
+						[sessaoNoCaminho[1]],
+					);
+					response.end(JSON.stringify({ revoked: r.rowCount === 1 }));
+					return;
+				}
+				const listaDeSessoes = pathname.match(
+					/^\/portal-persons\/(\d+)\/sessions$/,
+				);
+				if (listaDeSessoes && request.method === "GET") {
+					const r = await db.query(
+						`SELECT id, created_at, last_seen_at, expires_at, user_agent
+               FROM portal.person_session
+              WHERE person_id = $1 AND revoked_at IS NULL AND expires_at > now()
+              ORDER BY last_seen_at DESC`,
+						[listaDeSessoes[1]],
+					);
+					response.end(JSON.stringify({ sessions: r.rows }));
+					return;
+				}
+				if (listaDeSessoes && request.method === "DELETE") {
+					const r = await db.query(
+						"UPDATE portal.person_session SET revoked_at = now() WHERE person_id = $1 AND revoked_at IS NULL",
+						[listaDeSessoes[1]],
+					);
+					response.end(JSON.stringify({ revoked: r.rowCount ?? 0 }));
+					return;
+				}
+				const sessaoDaPessoa = pathname.match(
+					/^\/portal-persons\/(\d+)\/sessions\/(\d+)$/,
+				);
+				if (sessaoDaPessoa && request.method === "DELETE") {
+					const r = await db.query(
+						"UPDATE portal.person_session SET revoked_at = now() WHERE id = $1 AND person_id = $2 AND revoked_at IS NULL",
+						[sessaoDaPessoa[2], sessaoDaPessoa[1]],
+					);
+					response.end(JSON.stringify({ revoked: r.rowCount === 1 }));
+					return;
+				}
+
 				if (request.method === "GET") {
 					if (pathname === "/stats") {
 						const r = await db.query(

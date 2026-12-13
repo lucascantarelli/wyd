@@ -8,7 +8,7 @@
 //! sessão, custódia, par de canal, código de cidade, item e NPC do preço, chave da ação e o recurso
 //! público ([`Recurso`]). O handler recebe o identificador pronto e não reconhece o caminho de novo.
 
-use super::{canal, carteira, conta, controle, economia, mercado, moderacao};
+use super::{canal, carteira, conta, controle, economia, mercado, moderacao, pessoa};
 use crate::adaptadores::entrada::http::requisicao::dividir;
 use crate::dominio::canal::configuracao::CoordenadaCanal;
 use crate::dominio::conta::identificador::{IdConta, IdPersonagem};
@@ -56,6 +56,23 @@ pub(super) enum Rota {
     Consulta(ChaveAcao),
     /// `GET` de um recurso público; o recurso já vem reconhecido.
     Conteudo(Recurso),
+    /// `POST /portal-sessions`.
+    SessaoCriar,
+    /// `GET /portal-sessions/{token_hash}`.
+    SessaoLer(String),
+    /// `DELETE /portal-sessions/{token_hash}`.
+    SessaoRevogar(String),
+    /// `GET /portal-persons/{id}/sessions`.
+    SessoesListar(i64),
+    /// `DELETE /portal-persons/{id}/sessions`.
+    SessoesRevogarTodas(i64),
+    /// `DELETE /portal-persons/{id}/sessions/{session_id}`.
+    SessaoRevogarDaPessoa {
+        /// Conta dona das sessões.
+        conta: i64,
+        /// Sessão alvo da revogação.
+        sessao: i64,
+    },
 }
 
 /// Uma linha do catálogo: método e o reconhecedor da variante.
@@ -120,6 +137,30 @@ const CATALOGO: &[Entrada] = &[
     Entrada {
         metodo: "GET",
         reconhecer: Rota::consulta,
+    },
+    Entrada {
+        metodo: "POST",
+        reconhecer: Rota::sessao_criar,
+    },
+    Entrada {
+        metodo: "GET",
+        reconhecer: Rota::sessao_ler,
+    },
+    Entrada {
+        metodo: "DELETE",
+        reconhecer: Rota::sessao_revogar,
+    },
+    Entrada {
+        metodo: "GET",
+        reconhecer: Rota::sessoes_listar,
+    },
+    Entrada {
+        metodo: "DELETE",
+        reconhecer: Rota::sessoes_revogar_todas,
+    },
+    Entrada {
+        metodo: "DELETE",
+        reconhecer: Rota::sessao_revogar_da_pessoa,
     },
 ];
 
@@ -186,6 +227,31 @@ impl Rota {
         ChaveAcao::do_caminho(chave).map(Self::Consulta)
     }
 
+    fn sessao_criar(caminho: &str) -> Option<Self> {
+        pessoa::eh_colecao(caminho).then_some(Self::SessaoCriar)
+    }
+
+    fn sessao_ler(caminho: &str) -> Option<Self> {
+        pessoa::caminho_hash(caminho).map(Self::SessaoLer)
+    }
+
+    fn sessao_revogar(caminho: &str) -> Option<Self> {
+        pessoa::caminho_hash(caminho).map(Self::SessaoRevogar)
+    }
+
+    fn sessoes_listar(caminho: &str) -> Option<Self> {
+        pessoa::caminho_lista(caminho).map(Self::SessoesListar)
+    }
+
+    fn sessoes_revogar_todas(caminho: &str) -> Option<Self> {
+        pessoa::caminho_lista(caminho).map(Self::SessoesRevogarTodas)
+    }
+
+    fn sessao_revogar_da_pessoa(caminho: &str) -> Option<Self> {
+        pessoa::caminho_sessao_da_pessoa(caminho)
+            .map(|(conta, sessao)| Self::SessaoRevogarDaPessoa { conta, sessao })
+    }
+
     /// Reconhece o caminho (com ou sem consulta) para o método.
     pub(super) fn reconhecer(metodo: &str, caminho: &str) -> Option<Self> {
         let (sem_consulta, _) = dividir(caminho);
@@ -217,6 +283,12 @@ impl Rota {
             Self::Cancelamento(_) => "admin.escrow.cancel",
             Self::Consulta(_) => "admin.action.read",
             Self::Conteudo(recurso) => recurso.acao(),
+            Self::SessaoCriar => "admin.session.create",
+            Self::SessaoLer(_) => "admin.session.read",
+            Self::SessaoRevogar(_) => "admin.session.revoke",
+            Self::SessoesListar(_) => "admin.session.list",
+            Self::SessoesRevogarTodas(_) => "admin.session.revoke_all",
+            Self::SessaoRevogarDaPessoa { .. } => "admin.session.revoke_one",
         }
     }
 
@@ -237,6 +309,12 @@ impl Rota {
             Self::Cancelamento(_) => "/escrows/{id}/cancel",
             Self::Consulta(_) => "/actions/{key}",
             Self::Conteudo(recurso) => recurso.modelo(),
+            Self::SessaoCriar => "/portal-sessions",
+            Self::SessaoLer(_) => "/portal-sessions/{token_hash}",
+            Self::SessaoRevogar(_) => "/portal-sessions/{token_hash}",
+            Self::SessoesListar(_) => "/portal-persons/{id}/sessions",
+            Self::SessoesRevogarTodas(_) => "/portal-persons/{id}/sessions",
+            Self::SessaoRevogarDaPessoa { .. } => "/portal-persons/{id}/sessions/{session_id}",
         }
     }
 

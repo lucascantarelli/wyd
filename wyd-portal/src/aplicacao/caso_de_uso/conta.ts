@@ -1,5 +1,10 @@
 import { adminPostServico } from "@/adaptadores/saida/admin/cliente";
 import { db } from "@/adaptadores/saida/banco/adapter";
+import {
+	listarSessoesRemotas,
+	revogarSessaoRemotaPorId,
+	revogarTodasSessoesRemotas,
+} from "@/adaptadores/saida/gateway/sessoes";
 import { hashPassword } from "@/auth/password";
 import type { GameAccount } from "@/dominio/conta";
 import { assert, DomainError } from "@/dominio/erro";
@@ -122,42 +127,20 @@ export async function createGameAccount(input: {
 	}
 }
 
+// A sessão revogável é do gateway (`G3`): o portal não lê nem escreve `portal.person_session`.
 export async function listSessions(personId: string) {
-	const result = await db().query<{
-		id: string;
-		created_at: Date;
-		last_seen_at: Date;
-		expires_at: Date;
-		user_agent: string | null;
-	}>(
-		`SELECT id, created_at, last_seen_at, expires_at, user_agent
-       FROM portal.person_session
-      WHERE person_id = $1 AND revoked_at IS NULL AND expires_at > now()
-      ORDER BY last_seen_at DESC`,
-		[personId],
-	);
-	return result.rows;
+	return listarSessoesRemotas(personId);
 }
 
 export async function revokeSession(
 	personId: string,
 	sessionId: string,
 ): Promise<boolean> {
-	const result = await db().query(
-		`UPDATE portal.person_session SET revoked_at = now()
-      WHERE id = $1 AND person_id = $2 AND revoked_at IS NULL`,
-		[sessionId, personId],
-	);
-	return result.rowCount === 1;
+	return revogarSessaoRemotaPorId(personId, sessionId);
 }
 
 export async function revokeAllSessions(personId: string): Promise<number> {
-	const result = await db().query(
-		`UPDATE portal.person_session SET revoked_at = now()
-      WHERE person_id = $1 AND revoked_at IS NULL`,
-		[personId],
-	);
-	return result.rowCount ?? 0;
+	return revogarTodasSessoesRemotas(personId);
 }
 
 export async function listConsents(personId: string) {

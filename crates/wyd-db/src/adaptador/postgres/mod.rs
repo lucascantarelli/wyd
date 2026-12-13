@@ -12,3 +12,5 @@ pub mod personagem;
 pub mod resumo;
 /// Agregado de sessão.
 pub mod sessao;
+/// Sessão revogável do portal (gateway, `G3`).
+pub mod sessao_portal;

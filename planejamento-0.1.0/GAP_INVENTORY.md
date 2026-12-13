@@ -79,7 +79,7 @@ P0 (feito ✓) → P1 → P2 → P3 → P4 (feito ✓) → P5 (feito ✓) → P6
 - next.config ganhou headers X-Robots-Tag para /personagem/*.
 
 ### Gaps / pendências
-1. **P4 (fronteira gateway, G1–G5) — NÃO executado.** src/banco/ removido (movido para adaptadores/saida/banco/adapter.ts). Gateway central não implementado.
+1. **P4 (fronteira gateway, G1–G5) — EM EXECUÇÃO.** G1 fechada (leitura pública por `/stats`, `/news`, `/guides`, `/ranking`, `/launcher`, `/items`, `/maps`, `/search`, `/characters/{id}/armory`). G3 fechada em 2026-12-13: a sessão revogável é do `wyd-admin` (`/portal-sessions` e `/portal-persons/{id}/sessions`), com SQL em `wyd_db::porta::sessao_portal` e `GRANT` na migration `0035`. Faltam G2 (conta, CMS, configuração) e G4 (mercado); `pg` continua em `src/` nesses agregados, em `auth/auth.ts` e em `/api/health`.
 2. **P5 (limpeza e documentos) — NÃO executado.**
 3. **P6 (guarda) — NÃO executado.**
 4. **Playwright UI E2E — NÃO implementado.**
@@ -173,6 +173,23 @@ P0 (feito ✓) → P1 (feito ✓) → P2 → P3 → P4 → P5 → P6.
 - Mock admin armory corrigido (resolve item_catalog e skill_catalog/skill_lineage).
 - next.config ganhou headers X-Robots-Tag para /personagem/*.
 - W1 concluído: pg.rs dividido em 4 arquivos por agregado.
+
+## Verificação (2026-12-13, G3 do `wyd-portal`)
+- **Sessão no gateway (`G3`).** O SQL de `portal.person_session` saiu de `src/`: `POST /portal-sessions`,
+  `GET|DELETE /portal-sessions/{token_hash}`, `GET|DELETE /portal-persons/{id}/sessions` e
+  `DELETE /portal-persons/{id}/sessions/{session_id}` rodam no `wyd-admin`. O portal assina o cookie e
+  manda o hash do `jti`; `getSession()` não abre transação.
+- **Peças medidas.** SQL em `crates/wyd-db/src/adaptador/postgres/sessao_portal.rs`, porta em
+  `porta/sessao_portal.rs`, domínio puro em `crates/wyd-admin/src/dominio/pessoa/sessao.rs`, rota em
+  `adaptadores/entrada/http/pessoa.rs`, cliente em `wyd-portal/src/adaptadores/saida/gateway/sessoes.ts`.
+  Migration `0035_sessao_portal.sql` (série em 35 arquivos; `contrato_migrations` e `runner_pg`
+  atualizados).
+- **Prova.** `cargo test -p wyd-admin --lib` 121; `--test contrato` 23; `--test guarda` 3; `--test sistema
+  --features pg` com os 3 cenários novos de sessão; `cargo test -p wyd-db --lib` 107 e `--test contrato` 17;
+  `npm run typecheck` e `npm run test:unit` (10 testes) verdes.
+- **Ainda aberto em P4:** G2 (conta, CMS, configuração) e G4 (mercado). `grep 'pg'` em `src/` continua
+  encontrando `auth/auth.ts`, `aplicacao/caso_de_uso/{conta,cms,admin}.ts`, `aplicacao/caso_de_uso/mercado/*`
+  e `/api/health/route.ts`.
 
 ## Aberto
 - W0 (páginas) — CONCLUÍDO.

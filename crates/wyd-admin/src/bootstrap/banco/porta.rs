@@ -5,6 +5,7 @@ use super::{
     PedidoCustodia, PedidoImposto, PedidoKick, PedidoModeracao, PedidoMovimento, PedidoPreco,
     ResultadoAjuste, ResultadoBroadcast, ResultadoCanal, ResultadoConta, ResultadoCustodia,
     ResultadoImposto, ResultadoKick, ResultadoModeracao, ResultadoMovimento, ResultadoPreco,
+    SessaoLida, SessaoListada,
 };
 use crate::aplicacao::porta::acoes::Acoes;
 use crate::aplicacao::porta::controle_remoto::ControleRemoto;
@@ -17,6 +18,7 @@ use crate::dominio::mercado::entrega::CorpoEntrega;
 use crate::dominio::mercado::entrega::{CorpoCancelamento, CorpoDevolucao};
 use crate::dominio::mercado::ErroMercado;
 use crate::dominio::moderacao::ErroModeracao;
+use crate::dominio::pessoa::sessao::{CorpoSessao, ErroPessoa};
 use async_trait::async_trait;
 
 #[async_trait]
@@ -94,5 +96,33 @@ impl Acoes for Banco {
 
     async fn consultar_acao(&self, chave: &str) -> Result<Option<EstadoAcao>, ErroBanco> {
         Banco::consultar_acao(self, chave).await
+    }
+
+    async fn criar_sessao(&self, corpo: &CorpoSessao) -> Result<i64, ErroPessoa> {
+        Banco::criar_sessao(self, corpo).await
+    }
+
+    async fn ler_sessao(&self, token_hash: &str) -> Result<Option<SessaoLida>, ErroPessoa> {
+        Banco::ler_sessao(self, token_hash).await
+    }
+
+    async fn revogar_sessao(&self, token_hash: &str) -> Result<bool, ErroPessoa> {
+        Banco::revogar_sessao(self, token_hash).await
+    }
+
+    async fn listar_sessoes(&self, person_id: i64) -> Result<Vec<SessaoListada>, ErroPessoa> {
+        Banco::listar_sessoes(self, person_id).await
+    }
+
+    async fn revogar_sessao_da_pessoa(
+        &self,
+        person_id: i64,
+        sessao_id: i64,
+    ) -> Result<bool, ErroPessoa> {
+        Banco::revogar_sessao_da_pessoa(self, person_id, sessao_id).await
+    }
+
+    async fn revogar_todas_as_sessoes(&self, person_id: i64) -> Result<u64, ErroPessoa> {
+        Banco::revogar_todas_as_sessoes(self, person_id).await
     }
 }

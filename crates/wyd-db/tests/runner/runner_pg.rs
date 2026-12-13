@@ -475,7 +475,7 @@ async fn content_version() -> Option<i32> {
 /// reversão para a versão anterior e volta, e `down` até o vazio.
 ///
 /// A versão que o banco declara é lida de `public.schema_migrations`; a asserção é o número da
-/// série (`0034`) e não `count(*)` de arquivos. Um arquivo faltando, uma versão errada ou uma
+/// série (`0035`) e não `count(*)` de arquivos. Um arquivo faltando, uma versão errada ou uma
 /// reversão que não desfaz o que aplicou reprovam aqui — e este alvo roda no job `coverage-db`.
 /// Desde a renumeração de `B3` a série **não** carrega dado: `content_version` vem de
 /// `seeds/conteudo.sql`, e o runner só cria estrutura.
@@ -488,12 +488,12 @@ async fn serie_viva_aplica_do_zero_declara_versao_e_volta_pela_reversao() {
     let primeiro = aplicar(&cfg).await.expect("apply da série viva");
     assert_eq!(
         primeiro.applied.len(),
-        34,
-        "a série viva tem 34 arquivos; aplicadas: {:?}",
+        35,
+        "a série viva tem 35 arquivos; aplicadas: {:?}",
         primeiro.applied
     );
     assert_eq!(primeiro.pending, 0);
-    assert_eq!(ledger().await, (34, 34), "o ledger declara a versão 34");
+    assert_eq!(ledger().await, (35, 35), "o ledger declara a versão 35");
     assert_eq!(
         content_version().await,
         None,
@@ -503,41 +503,41 @@ async fn serie_viva_aplica_do_zero_declara_versao_e_volta_pela_reversao() {
     // Idempotência no ponto em que o projeto a exige: arquivo aplicado é pulado, ledger não duplica.
     let segundo = aplicar(&cfg).await.expect("reaplicação da série viva");
     assert!(segundo.applied.is_empty(), "nada a reaplicar");
-    assert_eq!(segundo.skipped, 34, "os 34 arquivos são pulados");
-    assert_eq!(ledger().await, (34, 34), "reaplicar não duplica o ledger");
+    assert_eq!(segundo.skipped, 35, "os 35 arquivos são pulados");
+    assert_eq!(ledger().await, (35, 35), "reaplicar não duplica o ledger");
 
-    // Reversão para a versão anterior e de volta: `0034` (o índice de custódia) sai e volta.
+    // Reversão para a versão anterior e de volta: `0035` (sessão do portal no gateway) sai e volta.
     // Cada comando usa um adapter próprio: o `PgAdapter` segura o advisory lock até ser fechado,
     // e o pool do lock tem uma conexão só.
     let voltar = rodar(
         &cfg,
         Command::Down {
-            to: DownTo::Version(Version::new(33).expect("versão 33")),
+            to: DownTo::Version(Version::new(34).expect("versão 34")),
         },
     )
     .await
-    .expect("down até 33");
-    assert_eq!(voltar.applied.len(), 1, "só a 0034 é desfeita");
-    assert_eq!(ledger().await, (33, 33), "o ledger para em 33");
+    .expect("down até 34");
+    assert_eq!(voltar.applied.len(), 1, "só a 0035 é desfeita");
+    assert_eq!(ledger().await, (34, 34), "o ledger para em 34");
 
     let volta = rodar(&cfg, Command::Apply { dry_run: false })
         .await
-        .expect("apply de 0034 de volta");
+        .expect("apply de 0035 de volta");
     assert_eq!(
         volta
             .applied
             .iter()
             .map(|versao| versao.get())
             .collect::<Vec<_>>(),
-        vec![34],
-        "só a 0034 volta"
+        vec![35],
+        "só a 0035 volta"
     );
-    assert_eq!(ledger().await, (34, 34));
+    assert_eq!(ledger().await, (35, 35));
 
     let vazio = rodar(&cfg, Command::Down { to: DownTo::Empty })
         .await
         .expect("down até o vazio");
-    assert_eq!(vazio.applied.len(), 34, "os 34 arquivos são desfeitos");
+    assert_eq!(vazio.applied.len(), 35, "os 35 arquivos são desfeitos");
     assert_eq!(ledger().await, (0, 0), "o ledger esquece a série");
     assert_eq!(
         content_version().await,

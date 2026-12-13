@@ -27,6 +27,7 @@ mod mercado;
 mod porta;
 mod porta_leitura;
 mod resultado;
+mod sessao_portal;
 pub use canal::{PedidoCanal, ResultadoCanal};
 pub use carteira::{PedidoAjuste, ResultadoAjuste};
 pub use conta::{PedidoConta, ResultadoConta};
@@ -37,6 +38,7 @@ pub use mercado::{
     ResultadoCustodia, ResultadoMovimento,
 };
 pub use resultado::ResultadoAcao;
+pub use sessao_portal::{SessaoLida, SessaoListada};
 
 /// Deadline da transação no processo.
 pub const PRAZO_TRANSACAO: Duration = Duration::from_secs(2);

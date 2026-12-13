@@ -44,3 +44,6 @@ mod papel;
 
 #[path = "sistema/processo.rs"]
 mod processo;
+
+#[path = "sistema/sessao_portal.rs"]
+mod sessao_portal;

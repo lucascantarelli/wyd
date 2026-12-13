@@ -11,6 +11,7 @@ pub mod mercado;
 pub mod moderacao;
 pub mod personagem;
 pub mod sessao;
+pub mod sessao_portal;
 pub mod unidade_de_trabalho;
 
 pub use unidade_de_trabalho::UnidadeDeTrabalho;

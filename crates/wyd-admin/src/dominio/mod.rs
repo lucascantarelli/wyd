@@ -15,3 +15,4 @@ pub mod idempotencia;
 pub mod mercado;
 pub mod moderacao;
 pub mod papel;
+pub mod pessoa;

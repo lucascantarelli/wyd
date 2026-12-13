@@ -6,7 +6,7 @@ use super::requisicao::{obter_corpo, obter_header, primeira_linha};
 use super::resposta::{erro_json, resposta_health, Resposta};
 use super::rotas::Rota;
 use super::saude::resposta_saude;
-use super::{canal, conta, conteudo, controle, economia, mercado};
+use super::{canal, conta, conteudo, controle, economia, mercado, pessoa};
 use crate::infra::relogio::RelogioSistema;
 
 use crate::adaptadores::saida::wyd_server::cliente_controle::ClienteControle;
@@ -252,6 +252,16 @@ async fn despachar_rota(
         Rota::Moderacao(conta) => tratar_moderacao_banco(requisicao, conta, &trace, banco).await,
         Rota::Carteira(conta) => tratar_carteira_banco(requisicao, conta, &trace, banco).await,
         Rota::Conteudo(recurso) => conteudo::tratar(&recurso, caminho, &trace, banco).await,
+        Rota::SessaoCriar => pessoa::tratar_criar(requisicao, &trace, banco).await,
+        Rota::SessaoLer(hash) => pessoa::tratar_ler(&hash, &trace, banco).await,
+        Rota::SessaoRevogar(hash) => pessoa::tratar_revogar(&hash, &trace, banco).await,
+        Rota::SessoesListar(conta) => pessoa::tratar_listar(conta, &trace, banco).await,
+        Rota::SessoesRevogarTodas(conta) => {
+            pessoa::tratar_revogar_todas(conta, &trace, banco).await
+        }
+        Rota::SessaoRevogarDaPessoa { conta, sessao } => {
+            pessoa::tratar_revogar_da_pessoa(conta, sessao, &trace, banco).await
+        }
     }
 }
 

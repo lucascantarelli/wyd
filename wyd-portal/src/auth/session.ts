@@ -4,7 +4,11 @@ import { jwtVerify, SignJWT } from "jose";
 import { cookies } from "next/headers";
 import { redirect } from "next/navigation";
 
-import { db } from "@/adaptadores/saida/banco/adapter";
+import {
+	criarSessaoRemota,
+	lerSessaoRemota,
+	revogarSessaoRemota,
+} from "@/adaptadores/saida/gateway/sessoes";
 import { isProduction, sessionSecret } from "@/infra/env";
 
 export const SESSION_COOKIE = "wyd_session";
@@ -36,6 +40,10 @@ async function readSignedToken(
 	}
 }
 
+/**
+ * Sessão do login: a assinatura é local, o registro revogável é do gateway (`G3`). O portal não
+ * abre transação nem lê `portal.person_session`.
+ */
 export async function createSession(
 	personId: string,
 	ip: string | null,
@@ -52,11 +60,13 @@ export async function createSession(
 		.setExpirationTime(Math.floor(expiresAt.getTime() / 1000))
 		.sign(sessionSecret());
 
-	await db().query(
-		`INSERT INTO portal.person_session (person_id, token_hash, ip, user_agent, expires_at)
-     VALUES ($1, $2, $3::inet, $4, $5)`,
-		[personId, tokenHash(jti), ip, userAgent.slice(0, 512), expiresAt],
-	);
+	await criarSessaoRemota({
+		personId,
+		tokenHash: tokenHash(jti),
+		ip,
+		userAgent,
+		expiresAt,
+	});
 
 	const store = await cookies();
 	store.set({
@@ -71,8 +81,8 @@ export async function createSession(
 }
 
 /**
- * Sessão válida = assinatura HS256 + registro vivo em `portal.person_session` + pessoa ativa.
- * Revogar no banco derruba o cookie mesmo que a assinatura continue válida.
+ * Sessão válida = assinatura HS256 local + registro vivo no gateway. Revogar no gateway derruba o
+ * cookie mesmo que a assinatura continue válida.
  */
 export async function getSession(): Promise<Session | null> {
 	const token = (await cookies()).get(SESSION_COOKIE)?.value;
@@ -81,45 +91,15 @@ export async function getSession(): Promise<Session | null> {
 	const payload = await readSignedToken(token);
 	if (!payload) return null;
 
-	const found = await db().query<{
-		id: string;
-		person_id: string;
-		email: string;
-		role: Session["role"];
-		display_name: string | null;
-		expires_at: Date;
-	}>(
-		`SELECT s.id, s.person_id, s.expires_at, p.email, p.role,
-            pr.display_name
-       FROM portal.person_session s
-       JOIN portal.person p ON p.id = s.person_id
-       LEFT JOIN portal.person_profile pr ON pr.person_id = p.id
-      WHERE s.token_hash = $1
-        AND s.revoked_at IS NULL
-        AND s.expires_at > now()
-        AND p.status = 'active'`,
-		[tokenHash(payload.jti)],
-	);
-	const row = found.rows[0];
-	if (!row) return null;
-
-	// RF-POR-002: `last_seen_at` é sinal de vida, não expiração. Renova no máximo a cada 5 min
-	// para não transformar cada leitura de página em escrita no banco.
-	await db().query(
-		`UPDATE portal.person_session
-        SET last_seen_at = now()
-      WHERE id = $1
-        AND last_seen_at < now() - interval '5 minutes'
-        AND expires_at > now()`,
-		[row.id],
-	);
+	const remota = await lerSessaoRemota(tokenHash(payload.jti));
+	if (!remota) return null;
 
 	return {
-		personId: row.person_id,
-		email: row.email,
-		role: row.role,
-		displayName: row.display_name?.trim() || row.email,
-		expiresAt: row.expires_at,
+		personId: remota.personId,
+		email: remota.email,
+		role: remota.role,
+		displayName: remota.displayName,
+		expiresAt: remota.expiresAt,
 	};
 }
 
@@ -136,14 +116,7 @@ export async function revokeCurrentSession(): Promise<void> {
 	const token = store.get(SESSION_COOKIE)?.value;
 	if (token) {
 		const payload = await readSignedToken(token);
-		if (payload) {
-			await db().query(
-				`UPDATE portal.person_session
-            SET revoked_at = now()
-          WHERE token_hash = $1 AND revoked_at IS NULL`,
-				[tokenHash(payload.jti)],
-			);
-		}
+		if (payload) await revogarSessaoRemota(tokenHash(payload.jti));
 	}
 	store.delete(SESSION_COOKIE);
 }
