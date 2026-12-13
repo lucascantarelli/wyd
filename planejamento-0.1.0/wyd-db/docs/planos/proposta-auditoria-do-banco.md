@@ -31,7 +31,7 @@ desenvolvimento; a medição da `B1` está em §4, com saída real de `EXPLAIN`.
 | integridade e consistência | esta página §5; DDL e trigger em `padrao-banco.md` | 433 `CHECK`, 100 `REFERENCES` e 46 triggers |
 | segurança e acesso | esta página §6; papéis em `provisionamento/` | 6 papéis e `GRANT` por schema |
 | boas práticas do PostgreSQL | esta página §7; `padrao-banco.md` | regra escrita, auditoria não feita |
-| série nova de migrations | [`plano-migrations.md`](../../plano-migrations.md) + esta página §8 | 39 arquivos, com dado dentro da série |
+| série nova de migrations | [`plano-migrations.md`](../../plano-migrations.md) + esta página §8 | **37 arquivos** (`0001`–`0037`), sem dado dentro da série |
 | seeds completos | [`plano-de-dados-e-seeds.md`](plano-de-dados-e-seeds.md) + esta página §9 | `seeds/dev.sql` com 50 linhas |
 
 Antes de escrever qualquer DDL novo, a página dona do assunto precisa estar `aceita`. Esta proposta não
@@ -40,11 +40,11 @@ muda neles.
 
 ## 2. O que existe (`V`, 2026-12-11)
 
-Comandos na raiz do repositório. Medição por `grep` nos 39 arquivos de `crates/wyd-db/migrations/`.
+Comandos na raiz do repositório. Medição por `grep` nos **37** arquivos de `crates/wyd-db/migrations/`.
 
 | Fato | Medição |
 |---|---|
-| série aplicada | 39 arquivos `NNNN_*.sql`, do `0001_bootstrap` ao `0039_gateway_read_grants` |
+| série aplicada | **37** arquivos `NNNN_*.sql`, do `0001_bootstrap` ao `0037_portal_consent_rotacao` |
 | tabelas | 109 `CREATE TABLE` |
 | views | 18 `CREATE VIEW`, incluindo as de leitura do portal |
 | relações | 100 `REFERENCES` |

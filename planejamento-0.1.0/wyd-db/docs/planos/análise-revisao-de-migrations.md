@@ -44,11 +44,11 @@ aponta o que muda neles. A auditoria de índices e consultas está em
 
 ## 2. O que existe (`V`, 2026-12-11)
 
-Medição por `grep` nos 39 arquivos de `crates/wyd-db/migrations/` e no `crates/wyd-db/seeds/dev.sql`.
+Medição por `grep` nos **37** arquivos de `crates/wyd-db/migrations/` e em `crates/wyd-db/seeds/`.
 
 | Fato | Medição | Comando |
 |---|---|---|
-| série aplicada | 39 arquivos `NNNN_*.sql`, do `0001_bootstrap` ao `0039_gateway_read_grants` | `ls crates/wyd-db/migrations/*.sql \| wc -l` |
+| série aplicada | **37** arquivos `NNNN_*.sql`, do `0001_bootstrap` ao `0037_portal_consent_rotacao` | `ls crates/wyd-db/migrations/*.sql \| wc -l` |
 | tabelas | 109 `CREATE TABLE` | `grep -c 'CREATE TABLE' crates/wyd-db/migrations/*.sql` |
 | views | 18 `CREATE VIEW`, incluindo as de leitura do portal | `grep -c 'CREATE VIEW' crates/wyd-db/migrations/*.sql` |
 | relações | 100 `REFERENCES` | `grep -c 'REFERENCES' crates/wyd-db/migrations/*.sql` |
