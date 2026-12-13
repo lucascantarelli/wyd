@@ -90,7 +90,8 @@ B0 (aceito ✓) → W0 (páginas) → W1 (feito ✓) → W2 (feito) → W3 (feit
    de cinco do `.env`.
 9. **Evidência da remoção — CONCLUÍDO (2026-12-13).** `grep -R "admin[1-5]" crates/ wyd-portal/
    wyd-ops/` = 0; `grep` pelos cinco aliases mortos em `crates/wyd-admin/src` = 0. Suítes medidas:
-   `cargo test -p wyd-admin --lib` **134/134**, `--test contrato` **23/23**, `--test guarda` **3/3**
+   `cargo test -p wyd-admin --lib` **134/134** (caiu de 135 porque o teste unitário do
+   `extrair_trace_id` removido saiu), `--test contrato` **23/23**, `--test guarda` **3/3**
    e `--features pg --test sistema` **97/97**. `make db-deploy-check` recriou o volume, aplicou **38
    migrations** e os **sete seeds**, confirmou as contagens e autenticou a conta do `.env` (login
    `admin1@wyd.local`); `seeds-aceite.sh` passou com `WYD_ADMIN_ACCOUNTS=["staff"]` e **7 consultas
