@@ -1,4 +1,4 @@
-import { afterEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import {
 	criarSessaoRemota,
@@ -40,8 +40,13 @@ function respostas(sequencia: Array<{ status: number; corpo: unknown }>): {
 	return { chamadas };
 }
 
+beforeEach(() => {
+	process.env.WYD_ADMIN_TOKEN = "fixture-service-token";
+});
+
 afterEach(() => {
 	vi.unstubAllGlobals();
+	delete process.env.WYD_ADMIN_TOKEN;
 });
 
 const hash = "a".repeat(64);

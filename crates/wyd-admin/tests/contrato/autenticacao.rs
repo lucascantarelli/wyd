@@ -1,30 +1,55 @@
 use wyd_admin::adaptadores::entrada::http::autenticacao::{ConfigAuth, ErroAuth};
-use wyd_admin::adaptadores::entrada::http::despacho::avaliar;
+use wyd_admin::adaptadores::entrada::http::despacho::{avaliar_com_estado, EstadoMemoria};
 use wyd_admin::dominio::papel::Papel;
+
+fn avaliar(
+    req: &str,
+    config: &ConfigAuth,
+) -> wyd_admin::adaptadores::entrada::http::resposta::Resposta {
+    avaliar_com_estado(req, true, config, EstadoMemoria::sondas())
+}
+
+fn admin() -> ConfigAuth {
+    ConfigAuth::com_token("fixture-admin", Papel::Admin)
+}
+
+fn member() -> ConfigAuth {
+    ConfigAuth::com_token("fixture-member", Papel::Member)
+}
+
+fn rotacao() -> ConfigAuth {
+    ConfigAuth::new(vec![
+        ("fixture-admin".into(), Papel::Admin),
+        ("fixture-admin-next".into(), Papel::Admin),
+    ])
+}
 
 #[test]
 fn auth_401_sem_token() {
-    assert_eq!(avaliar("GET /acoes HTTP/1.1", true).status, 401);
+    assert_eq!(
+        avaliar("GET /acoes HTTP/1.1", &ConfigAuth::default()).status,
+        401
+    );
 }
 
 #[test]
 fn auth_403_member() {
-    let req = "GET /acoes HTTP/1.1\r\nAuthorization: Bearer member-token\r\nX-Trace-Id: t1";
-    assert_eq!(avaliar(req, true).status, 403);
+    let req = "GET /acoes HTTP/1.1\r\nAuthorization: Bearer fixture-member\r\nX-Trace-Id: t1";
+    assert_eq!(avaliar(req, &member()).status, 403);
 }
 
 #[test]
 fn auth_400_sem_trace() {
-    let req = "GET /acoes HTTP/1.1\r\nAuthorization: Bearer admin-token";
-    assert_eq!(avaliar(req, true).status, 400);
+    let req = "GET /acoes HTTP/1.1\r\nAuthorization: Bearer fixture-admin";
+    assert_eq!(avaliar(req, &admin()).status, 400);
 }
 
 #[test]
 fn auth_rotacao_dois_tokens() {
-    let req1 = "GET /acoes HTTP/1.1\r\nAuthorization: Bearer admin-token\r\nX-Trace-Id: t1";
-    let req2 = "GET /acoes HTTP/1.1\r\nAuthorization: Bearer admin-token-next\r\nX-Trace-Id: t1";
-    assert_eq!(avaliar(req1, true).status, 404);
-    assert_eq!(avaliar(req2, true).status, 404);
+    let req1 = "GET /acoes HTTP/1.1\r\nAuthorization: Bearer fixture-admin\r\nX-Trace-Id: t1";
+    let req2 = "GET /acoes HTTP/1.1\r\nAuthorization: Bearer fixture-admin-next\r\nX-Trace-Id: t1";
+    assert_eq!(avaliar(req1, &rotacao()).status, 404);
+    assert_eq!(avaliar(req2, &rotacao()).status, 404);
 }
 
 #[test]

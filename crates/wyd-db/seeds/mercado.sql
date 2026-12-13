@@ -1,4 +1,12 @@
 \getenv admin_email WYD_ADMIN_EMAIL
+\getenv admin_accounts WYD_ADMIN_ACCOUNTS
+
+DROP TABLE IF EXISTS pg_temp.seed_staff;
+CREATE TEMP TABLE seed_staff (ordem SMALLINT PRIMARY KEY, login TEXT NOT NULL);
+INSERT INTO seed_staff
+SELECT ordem::SMALLINT, login
+  FROM jsonb_array_elements_text(:'admin_accounts'::JSONB)
+       WITH ORDINALITY AS t(login, ordem);
 
 -- SEED: mercado. Fora da série de migrations.
 -- Carteira, extrato, anúncio, custódia, lance, transação, avaliação, notificação e disputa.
@@ -22,11 +30,11 @@ ON CONFLICT (effective_from) DO NOTHING;
 INSERT INTO portal.market_wallet (account_id, balance)
 SELECT a.id, v.balance
   FROM (VALUES
-    ('admin1',  3800::BIGINT),
-    ('admin2',  2500::BIGINT),
-    ('admin3',  2000::BIGINT),
-    ('admin4',     0::BIGINT),
-    ('admin5',     0::BIGINT),
+    ((SELECT login FROM seed_staff WHERE ordem = 1),  3800::BIGINT),
+    ((SELECT login FROM seed_staff WHERE ordem = 2),  2500::BIGINT),
+    ((SELECT login FROM seed_staff WHERE ordem = 3),  2000::BIGINT),
+    ((SELECT login FROM seed_staff WHERE ordem = 4),     0::BIGINT),
+    ((SELECT login FROM seed_staff WHERE ordem = 5),     0::BIGINT),
     ('teste01', 7500::BIGINT)
   ) AS v(login, balance)
   JOIN game.account a ON a.login = v.login
@@ -99,15 +107,15 @@ SELECT a.id, c.id, v.item_index, cat.kind_slug, 1,
        v.created_at
   FROM (VALUES
     ('teste01', 'Aprendiz',    400,  'venda',  120000::BIGINT, NULL::BIGINT,        NULL::TIMESTAMPTZ, 12, TIMESTAMPTZ '2026-12-01 09:00+00'),
-    ('admin2',  '[GM] Selene', 401,  'venda',  150000::BIGINT, NULL::BIGINT,        NULL::TIMESTAMPTZ,  7, TIMESTAMPTZ '2026-12-02 09:00+00'),
-    ('admin3',  '[GM] Brutus', 405,  'venda',   90000::BIGINT, NULL::BIGINT,        NULL::TIMESTAMPTZ,  3, TIMESTAMPTZ '2026-12-03 09:00+00'),
-    ('admin4',  '[GM] Diana',  428,  'venda',  250000::BIGINT, NULL::BIGINT,        NULL::TIMESTAMPTZ, 25, TIMESTAMPTZ '2026-12-04 09:00+00'),
-    ('admin5',  '[GM] Merlin', 572,  'venda',  500000::BIGINT, NULL::BIGINT,        NULL::TIMESTAMPTZ,  4, TIMESTAMPTZ '2026-12-05 09:00+00'),
-    ('admin1',  '[GM] Artur',  1103, 'venda',  300000::BIGINT, NULL::BIGINT,        NULL::TIMESTAMPTZ, 18, TIMESTAMPTZ '2026-12-06 09:00+00'),
-    ('admin2',  '[GM] Selene', 591,  'leilao', 400000::BIGINT, 700000::BIGINT,      TIMESTAMPTZ '2026-12-20 18:00+00', 40, TIMESTAMPTZ '2026-12-07 09:00+00'),
-    ('admin3',  '[GM] Brutus', 1225, 'leilao', 350000::BIGINT, 600000::BIGINT,      TIMESTAMPTZ '2026-12-20 18:30+00', 15, TIMESTAMPTZ '2026-12-08 09:00+00'),
+    ((SELECT login FROM seed_staff WHERE ordem = 2),  '[GM] Selene', 401,  'venda',  150000::BIGINT, NULL::BIGINT,        NULL::TIMESTAMPTZ,  7, TIMESTAMPTZ '2026-12-02 09:00+00'),
+    ((SELECT login FROM seed_staff WHERE ordem = 3),  '[GM] Brutus', 405,  'venda',   90000::BIGINT, NULL::BIGINT,        NULL::TIMESTAMPTZ,  3, TIMESTAMPTZ '2026-12-03 09:00+00'),
+    ((SELECT login FROM seed_staff WHERE ordem = 4),  '[GM] Diana',  428,  'venda',  250000::BIGINT, NULL::BIGINT,        NULL::TIMESTAMPTZ, 25, TIMESTAMPTZ '2026-12-04 09:00+00'),
+    ((SELECT login FROM seed_staff WHERE ordem = 5),  '[GM] Merlin', 572,  'venda',  500000::BIGINT, NULL::BIGINT,        NULL::TIMESTAMPTZ,  4, TIMESTAMPTZ '2026-12-05 09:00+00'),
+    ((SELECT login FROM seed_staff WHERE ordem = 1),  '[GM] Artur',  1103, 'venda',  300000::BIGINT, NULL::BIGINT,        NULL::TIMESTAMPTZ, 18, TIMESTAMPTZ '2026-12-06 09:00+00'),
+    ((SELECT login FROM seed_staff WHERE ordem = 2),  '[GM] Selene', 591,  'leilao', 400000::BIGINT, 700000::BIGINT,      TIMESTAMPTZ '2026-12-20 18:00+00', 40, TIMESTAMPTZ '2026-12-07 09:00+00'),
+    ((SELECT login FROM seed_staff WHERE ordem = 3),  '[GM] Brutus', 1225, 'leilao', 350000::BIGINT, 600000::BIGINT,      TIMESTAMPTZ '2026-12-20 18:30+00', 15, TIMESTAMPTZ '2026-12-08 09:00+00'),
     ('teste01', 'Aprendiz',    2694, 'leilao', 200000::BIGINT, 450000::BIGINT,      TIMESTAMPTZ '2026-12-21 18:00+00',  9, TIMESTAMPTZ '2026-12-09 09:00+00'),
-    ('admin4',  '[GM] Diana',  1115, 'leilao', 450000::BIGINT, 800000::BIGINT,      TIMESTAMPTZ '2026-12-10 18:00+00', 30, TIMESTAMPTZ '2026-12-10 09:00+00')
+    ((SELECT login FROM seed_staff WHERE ordem = 4),  '[GM] Diana',  1115, 'leilao', 450000::BIGINT, 800000::BIGINT,      TIMESTAMPTZ '2026-12-10 18:00+00', 30, TIMESTAMPTZ '2026-12-10 09:00+00')
   ) AS v(seller, personagem, item_index, kind, price, buyout, ends_at, views, created_at)
   JOIN game.account a ON a.login = v.seller
   JOIN game.character c ON c.name = v.personagem
@@ -161,17 +169,17 @@ UPDATE portal.market_listing l
 INSERT INTO portal.market_ledger
     (account_id, kind, amount, balance_after, ref_kind, ref_id, idempotency_key, created_at)
 SELECT a.id, v.kind, v.amount, v.balance_after,
-       CASE WHEN v.ref_item IS NULL THEN NULL ELSE 'anuncio' END,
+       CASE WHEN l.id IS NULL THEN NULL ELSE 'anuncio' END,
        l.id, v.idem, v.created_at
   FROM (VALUES
-    ('admin1',  'recarga',          5000::BIGINT, 5000::BIGINT, NULL::INTEGER, 'dev-ledger-admin1-recarga',   TIMESTAMPTZ '2026-12-01 11:00+00'),
-    ('admin1',  'compra',          -1000::BIGINT, 4000::BIGINT, 400::INTEGER,  'dev-ledger-admin1-compra',    TIMESTAMPTZ '2026-12-02 11:00+00'),
-    ('admin1',  'taxa',              -50::BIGINT, 3950::BIGINT, NULL::INTEGER, 'dev-ledger-admin1-taxa',      TIMESTAMPTZ '2026-12-02 11:01+00'),
-    ('admin1',  'retencao_lance',   -150::BIGINT, 3800::BIGINT, 591::INTEGER,  'dev-ledger-admin1-retencao',  TIMESTAMPTZ '2026-12-03 11:00+00'),
-    ('admin2',  'recarga',          3000::BIGINT, 3000::BIGINT, NULL::INTEGER, 'dev-ledger-admin2-recarga',   TIMESTAMPTZ '2026-12-02 11:00+00'),
-    ('admin2',  'compra',           -400::BIGINT, 2600::BIGINT, 401::INTEGER,  'dev-ledger-admin2-compra',    TIMESTAMPTZ '2026-12-04 11:00+00'),
-    ('admin2',  'taxa',             -100::BIGINT, 2500::BIGINT, NULL::INTEGER, 'dev-ledger-admin2-taxa',      TIMESTAMPTZ '2026-12-04 11:01+00'),
-    ('admin3',  'recarga',          2000::BIGINT, 2000::BIGINT, NULL::INTEGER, 'dev-ledger-admin3-recarga',   TIMESTAMPTZ '2026-12-04 11:00+00'),
+    ((SELECT login FROM seed_staff WHERE ordem = 1),  'recarga',          5000::BIGINT, 5000::BIGINT, NULL::INTEGER, 'dev-ledger-staff1-recarga',   TIMESTAMPTZ '2026-12-01 11:00+00'),
+    ((SELECT login FROM seed_staff WHERE ordem = 1),  'compra',          -1000::BIGINT, 4000::BIGINT, 400::INTEGER,  'dev-ledger-staff1-compra',    TIMESTAMPTZ '2026-12-02 11:00+00'),
+    ((SELECT login FROM seed_staff WHERE ordem = 1),  'taxa',              -50::BIGINT, 3950::BIGINT, NULL::INTEGER, 'dev-ledger-staff1-taxa',      TIMESTAMPTZ '2026-12-02 11:01+00'),
+    ((SELECT login FROM seed_staff WHERE ordem = 1),  'retencao_lance',   -150::BIGINT, 3800::BIGINT, 591::INTEGER,  'dev-ledger-staff1-retencao',  TIMESTAMPTZ '2026-12-03 11:00+00'),
+    ((SELECT login FROM seed_staff WHERE ordem = 2),  'recarga',          3000::BIGINT, 3000::BIGINT, NULL::INTEGER, 'dev-ledger-staff2-recarga',   TIMESTAMPTZ '2026-12-02 11:00+00'),
+    ((SELECT login FROM seed_staff WHERE ordem = 2),  'compra',           -400::BIGINT, 2600::BIGINT, 401::INTEGER,  'dev-ledger-staff2-compra',    TIMESTAMPTZ '2026-12-04 11:00+00'),
+    ((SELECT login FROM seed_staff WHERE ordem = 2),  'taxa',             -100::BIGINT, 2500::BIGINT, NULL::INTEGER, 'dev-ledger-staff2-taxa',      TIMESTAMPTZ '2026-12-04 11:01+00'),
+    ((SELECT login FROM seed_staff WHERE ordem = 3),  'recarga',          2000::BIGINT, 2000::BIGINT, NULL::INTEGER, 'dev-ledger-staff3-recarga',   TIMESTAMPTZ '2026-12-04 11:00+00'),
     ('teste01', 'recarga',         10000::BIGINT, 10000::BIGINT, NULL::INTEGER, 'dev-ledger-teste01-recarga', TIMESTAMPTZ '2026-12-03 11:00+00'),
     ('teste01', 'venda',            1500::BIGINT, 11500::BIGINT, NULL::INTEGER, 'dev-ledger-teste01-venda',   TIMESTAMPTZ '2026-12-05 11:00+00'),
     ('teste01', 'compra',          -2000::BIGINT, 9500::BIGINT, 428::INTEGER,  'dev-ledger-teste01-compra',   TIMESTAMPTZ '2026-12-06 11:00+00'),
@@ -186,14 +194,14 @@ ON CONFLICT (idempotency_key) DO NOTHING;
 INSERT INTO portal.market_bid (listing_id, bidder_account_id, amount, status, created_at)
 SELECT l.id, a.id, v.amount, v.status, v.created_at
   FROM (VALUES
-    (591::INTEGER,  'admin1',  420000::BIGINT, 'superado', TIMESTAMPTZ '2026-12-08 10:00+00'),
+    (591::INTEGER,  (SELECT login FROM seed_staff WHERE ordem = 1),  420000::BIGINT, 'superado', TIMESTAMPTZ '2026-12-08 10:00+00'),
     (591::INTEGER,  'teste01', 440000::BIGINT, 'ativo',    TIMESTAMPTZ '2026-12-09 10:00+00'),
-    (1225::INTEGER, 'admin1',  370000::BIGINT, 'superado', TIMESTAMPTZ '2026-12-09 11:00+00'),
+    (1225::INTEGER, (SELECT login FROM seed_staff WHERE ordem = 1),  370000::BIGINT, 'superado', TIMESTAMPTZ '2026-12-09 11:00+00'),
     (1225::INTEGER, 'teste01', 390000::BIGINT, 'ativo',    TIMESTAMPTZ '2026-12-10 11:00+00'),
-    (2694::INTEGER, 'admin2',  220000::BIGINT, 'superado', TIMESTAMPTZ '2026-12-09 12:00+00'),
-    (2694::INTEGER, 'admin4',  240000::BIGINT, 'superado', TIMESTAMPTZ '2026-12-10 12:00+00'),
-    (2694::INTEGER, 'admin5',  260000::BIGINT, 'ativo',    TIMESTAMPTZ '2026-12-11 12:00+00'),
-    (1115::INTEGER, 'admin2',  450000::BIGINT, 'vencedor', TIMESTAMPTZ '2026-12-10 17:00+00')
+    (2694::INTEGER, (SELECT login FROM seed_staff WHERE ordem = 2),  220000::BIGINT, 'superado', TIMESTAMPTZ '2026-12-09 12:00+00'),
+    (2694::INTEGER, (SELECT login FROM seed_staff WHERE ordem = 4),  240000::BIGINT, 'superado', TIMESTAMPTZ '2026-12-10 12:00+00'),
+    (2694::INTEGER, (SELECT login FROM seed_staff WHERE ordem = 5),  260000::BIGINT, 'ativo',    TIMESTAMPTZ '2026-12-11 12:00+00'),
+    (1115::INTEGER, (SELECT login FROM seed_staff WHERE ordem = 2),  450000::BIGINT, 'vencedor', TIMESTAMPTZ '2026-12-10 17:00+00')
   ) AS v(item_index, bidder, amount, status, created_at)
   JOIN portal.market_listing l ON l.item_index = v.item_index
   JOIN game.account a ON a.login = v.bidder
@@ -218,8 +226,8 @@ SELECT l.id, b.id, l.seller_account_id, v.price, v.fee, v.price - v.fee,
        300, e.id, v.settled_at, v.idem
   FROM (VALUES
     (428::INTEGER,  'teste01',  250000::BIGINT, 7500::BIGINT,  TIMESTAMPTZ '2026-12-10 12:00+00', 'dev-tx-428'),
-    (1103::INTEGER, 'admin2',   300000::BIGINT, 9000::BIGINT,  TIMESTAMPTZ '2026-12-11 15:00+00', 'dev-tx-1103'),
-    (1115::INTEGER, 'admin2',   450000::BIGINT, 13500::BIGINT, TIMESTAMPTZ '2026-12-12 12:00+00', 'dev-tx-1115')
+    (1103::INTEGER, (SELECT login FROM seed_staff WHERE ordem = 2),   300000::BIGINT, 9000::BIGINT,  TIMESTAMPTZ '2026-12-11 15:00+00', 'dev-tx-1103'),
+    (1115::INTEGER, (SELECT login FROM seed_staff WHERE ordem = 2),   450000::BIGINT, 13500::BIGINT, TIMESTAMPTZ '2026-12-12 12:00+00', 'dev-tx-1115')
   ) AS v(item_index, buyer, price, fee, settled_at, idem)
   JOIN portal.market_listing l ON l.item_index = v.item_index
   JOIN game.account b ON b.login = v.buyer
@@ -240,7 +248,7 @@ SELECT t.id, a.id, 'divergente',
        'aberta', TIMESTAMPTZ '2026-12-11 18:00+00'
   FROM portal.market_transaction t
   JOIN portal.market_listing l ON l.id = t.listing_id AND l.item_index = 1103
-  JOIN game.account a ON a.login = 'admin2'
+  JOIN game.account a ON a.login = (SELECT login FROM seed_staff WHERE ordem = 2)
  WHERE NOT EXISTS (
        SELECT 1 FROM portal.market_dispute d
         WHERE d.transaction_id = t.id AND d.state = 'aberta')
@@ -264,11 +272,11 @@ INSERT INTO portal.market_reputation
     (account_id, sales_completed, sales_disputed, disputes_lost, rating_sum, rating_count)
 SELECT a.id, v.sales, v.disputed, v.lost, v.rating_sum, v.rating_count
   FROM (VALUES
-    ('admin1',  0, 1, 0, 3::BIGINT, 1),
-    ('admin2',  0, 0, 0, 0::BIGINT, 0),
-    ('admin3',  0, 0, 0, 0::BIGINT, 0),
-    ('admin4',  2, 0, 0, 9::BIGINT, 2),
-    ('admin5',  0, 0, 0, 0::BIGINT, 0),
+    ((SELECT login FROM seed_staff WHERE ordem = 1),  0, 1, 0, 3::BIGINT, 1),
+    ((SELECT login FROM seed_staff WHERE ordem = 2),  0, 0, 0, 0::BIGINT, 0),
+    ((SELECT login FROM seed_staff WHERE ordem = 3),  0, 0, 0, 0::BIGINT, 0),
+    ((SELECT login FROM seed_staff WHERE ordem = 4),  2, 0, 0, 9::BIGINT, 2),
+    ((SELECT login FROM seed_staff WHERE ordem = 5),  0, 0, 0, 0::BIGINT, 0),
     ('teste01', 0, 0, 0, 0::BIGINT, 0)
   ) AS v(login, sales, disputed, lost, rating_sum, rating_count)
   JOIN game.account a ON a.login = v.login
@@ -281,16 +289,17 @@ SELECT a.id, v.kind, v.ref_kind,
        CASE v.ref_kind WHEN 'anuncio' THEN l.id ELSE t.id END,
        v.read_at, v.created_at
   FROM (VALUES
-    ('admin2',  'lance_recebido',     'anuncio',   591,  NULL::TIMESTAMPTZ,                 TIMESTAMPTZ '2026-12-10 10:00+00'),
-    ('admin1',  'lance_superado',     'anuncio',   591,  NULL::TIMESTAMPTZ,                 TIMESTAMPTZ '2026-12-10 10:05+00'),
+    ((SELECT login FROM seed_staff WHERE ordem = 2),  'lance_recebido',     'anuncio',   591,  NULL::TIMESTAMPTZ,                 TIMESTAMPTZ '2026-12-10 10:00+00'),
+    ((SELECT login FROM seed_staff WHERE ordem = 1),  'lance_superado',     'anuncio',   591,  NULL::TIMESTAMPTZ,                 TIMESTAMPTZ '2026-12-10 10:05+00'),
     ('teste01', 'arrematado',         'anuncio',   428,  TIMESTAMPTZ '2026-12-10 12:05+00', TIMESTAMPTZ '2026-12-10 12:00+00'),
-    ('admin4',  'vendido',            'anuncio',   428,  TIMESTAMPTZ '2026-12-10 12:30+00', TIMESTAMPTZ '2026-12-10 12:00+00'),
-    ('admin1',  'disputa_aberta',     'transacao', 1103, TIMESTAMPTZ '2026-12-11 18:30+00', TIMESTAMPTZ '2026-12-11 18:00+00'),
-    ('admin1',  'avaliacao_recebida', 'transacao', 1103, TIMESTAMPTZ '2026-12-11 19:30+00', TIMESTAMPTZ '2026-12-11 19:00+00')
+    ((SELECT login FROM seed_staff WHERE ordem = 4),  'vendido',            'anuncio',   428,  TIMESTAMPTZ '2026-12-10 12:30+00', TIMESTAMPTZ '2026-12-10 12:00+00'),
+    ((SELECT login FROM seed_staff WHERE ordem = 1),  'disputa_aberta',     'transacao', 1103, TIMESTAMPTZ '2026-12-11 18:30+00', TIMESTAMPTZ '2026-12-11 18:00+00'),
+    ((SELECT login FROM seed_staff WHERE ordem = 1),  'avaliacao_recebida', 'transacao', 1103, TIMESTAMPTZ '2026-12-11 19:30+00', TIMESTAMPTZ '2026-12-11 19:00+00')
   ) AS v(login, kind, ref_kind, item_index, read_at, created_at)
   JOIN game.account a ON a.login = v.login
   JOIN portal.market_listing l ON l.item_index = v.item_index
   LEFT JOIN portal.market_transaction t ON t.listing_id = l.id
- WHERE NOT EXISTS (
+ WHERE (v.ref_kind = 'anuncio' OR t.id IS NOT NULL)
+   AND NOT EXISTS (
        SELECT 1 FROM portal.market_notification n
         WHERE n.account_id = a.id AND n.kind = v.kind AND n.created_at = v.created_at);

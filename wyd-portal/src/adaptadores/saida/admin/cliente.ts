@@ -19,10 +19,14 @@ function adminConfig() {
 			"serviço de custódia não configurado",
 			503,
 		);
-	return {
-		base: base.replace(/\/$/, ""),
-		token: process.env.WYD_ADMIN_TOKEN?.trim(),
-	};
+	const token = process.env.WYD_ADMIN_TOKEN?.trim();
+	if (!token)
+		throw new DomainError(
+			"admin_indisponivel",
+			"serviço de custódia sem token",
+			503,
+		);
+	return { base: base.replace(/\/$/, ""), token };
 }
 
 /**
@@ -48,7 +52,7 @@ async function adminRequest(
 				"x-trace-id": idempotencyKey,
 				"x-actor-account-id": actorAccountId,
 				...(staffPersonId ? { "x-staff-person-id": staffPersonId } : {}),
-				...(token ? { authorization: `Bearer ${token}` } : {}),
+				authorization: `Bearer ${token}`,
 			},
 			body: JSON.stringify(body),
 			signal: AbortSignal.timeout(5_000),
@@ -96,7 +100,7 @@ export async function adminPostServico(
 				"idempotency-key": idempotencyKey,
 				"x-trace-id": idempotencyKey,
 				"x-person-id": personId,
-				...(token ? { authorization: `Bearer ${token}` } : {}),
+				authorization: `Bearer ${token}`,
 			},
 			body: JSON.stringify(body),
 			signal: AbortSignal.timeout(5_000),

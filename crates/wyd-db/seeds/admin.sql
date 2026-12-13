@@ -1,4 +1,12 @@
 \getenv admin_email WYD_ADMIN_EMAIL
+\getenv admin_accounts WYD_ADMIN_ACCOUNTS
+
+DROP TABLE IF EXISTS pg_temp.seed_staff;
+CREATE TEMP TABLE seed_staff (ordem SMALLINT PRIMARY KEY, login TEXT NOT NULL);
+INSERT INTO seed_staff
+SELECT ordem::SMALLINT, login
+  FROM jsonb_array_elements_text(:'admin_accounts'::JSONB)
+       WITH ORDINALITY AS t(login, ordem);
 
 -- SEED: admin. Fora da série de migrations.
 -- Operação do gateway: fila de entrega, idempotência, auditoria, tentativa de login e
@@ -13,25 +21,25 @@ INSERT INTO ops.delivery_queue
 SELECT v.idem::UUID, v.kind, a.id, c.id, v.item_index, v.qty, v.gold_amount, v.level_delta,
        v.status, v.attempts, v.claimed_at, v.closed_at, v.failure_reason, p.id, v.created_at
   FROM (VALUES
-    ('aaaaaaaa-0000-4000-8000-000000000001', 'item',  'admin1',  '[GM] Artur', 591::INTEGER, 1::INTEGER, NULL::BIGINT,  NULL::INTEGER,
+    ('aaaaaaaa-0000-4000-8000-000000000001', 'item',  (SELECT login FROM seed_staff WHERE ordem = 1),  '[GM] Artur', 591::INTEGER, 1::INTEGER, NULL::BIGINT,  NULL::INTEGER,
      'applied', 1::SMALLINT, TIMESTAMPTZ '2026-12-10 10:00+00', TIMESTAMPTZ '2026-12-10 10:05+00', NULL, TIMESTAMPTZ '2026-12-10 09:59+00'),
-    ('aaaaaaaa-0000-4000-8000-000000000002', 'item',  'admin2',  '[GM] Selene', 400::INTEGER, 5::INTEGER, NULL::BIGINT,  NULL::INTEGER,
+    ('aaaaaaaa-0000-4000-8000-000000000002', 'item',  (SELECT login FROM seed_staff WHERE ordem = 2),  '[GM] Selene', 400::INTEGER, 5::INTEGER, NULL::BIGINT,  NULL::INTEGER,
      'pending', 0::SMALLINT, NULL::TIMESTAMPTZ, NULL::TIMESTAMPTZ, NULL, TIMESTAMPTZ '2026-12-11 09:00+00'),
-    ('aaaaaaaa-0000-4000-8000-000000000003', 'gold',  'admin3',  NULL,          NULL::INTEGER, NULL::INTEGER, 500000::BIGINT, NULL::INTEGER,
+    ('aaaaaaaa-0000-4000-8000-000000000003', 'gold',  (SELECT login FROM seed_staff WHERE ordem = 3),  NULL,          NULL::INTEGER, NULL::INTEGER, 500000::BIGINT, NULL::INTEGER,
      'applied', 1::SMALLINT, TIMESTAMPTZ '2026-12-09 10:00+00', TIMESTAMPTZ '2026-12-09 10:01+00', NULL, TIMESTAMPTZ '2026-12-09 09:59+00'),
     ('aaaaaaaa-0000-4000-8000-000000000004', 'gold',  'teste01', NULL,          NULL::INTEGER, NULL::INTEGER, 250000::BIGINT, NULL::INTEGER,
      'pending', 0::SMALLINT, NULL::TIMESTAMPTZ, NULL::TIMESTAMPTZ, NULL, TIMESTAMPTZ '2026-12-11 10:00+00'),
     ('aaaaaaaa-0000-4000-8000-000000000005', 'level', 'teste01', 'Aprendiz',    NULL::INTEGER, NULL::INTEGER, NULL::BIGINT,   5::INTEGER,
      'applied', 1::SMALLINT, TIMESTAMPTZ '2026-12-08 10:00+00', TIMESTAMPTZ '2026-12-08 10:02+00', NULL, TIMESTAMPTZ '2026-12-08 09:59+00'),
-    ('aaaaaaaa-0000-4000-8000-000000000006', 'level', 'admin1',  'Guardião',    NULL::INTEGER, NULL::INTEGER, NULL::BIGINT,  10::INTEGER,
+    ('aaaaaaaa-0000-4000-8000-000000000006', 'level', (SELECT login FROM seed_staff WHERE ordem = 1),  'Guardião',    NULL::INTEGER, NULL::INTEGER, NULL::BIGINT,  10::INTEGER,
      'failed',  2::SMALLINT, TIMESTAMPTZ '2026-12-08 11:00+00', TIMESTAMPTZ '2026-12-08 11:03+00', 'limite de nível do personagem', TIMESTAMPTZ '2026-12-08 10:59+00'),
-    ('aaaaaaaa-0000-4000-8000-000000000007', 'item',  'admin4',  '[GM] Diana',  428::INTEGER, 1::INTEGER, NULL::BIGINT,  NULL::INTEGER,
+    ('aaaaaaaa-0000-4000-8000-000000000007', 'item',  (SELECT login FROM seed_staff WHERE ordem = 4),  '[GM] Diana',  428::INTEGER, 1::INTEGER, NULL::BIGINT,  NULL::INTEGER,
      'failed',  1::SMALLINT, TIMESTAMPTZ '2026-12-09 12:00+00', TIMESTAMPTZ '2026-12-09 12:01+00', 'item recusado pelo save', TIMESTAMPTZ '2026-12-09 11:59+00'),
-    ('aaaaaaaa-0000-4000-8000-000000000008', 'gold',  'admin5',  NULL,          NULL::INTEGER, NULL::INTEGER, 100000::BIGINT, NULL::INTEGER,
+    ('aaaaaaaa-0000-4000-8000-000000000008', 'gold',  (SELECT login FROM seed_staff WHERE ordem = 5),  NULL,          NULL::INTEGER, NULL::INTEGER, 100000::BIGINT, NULL::INTEGER,
      'pending', 0::SMALLINT, NULL::TIMESTAMPTZ, NULL::TIMESTAMPTZ, NULL, TIMESTAMPTZ '2026-12-12 09:00+00'),
     ('aaaaaaaa-0000-4000-8000-000000000009', 'item',  'teste01', 'Caçadora',    591::INTEGER, 1::INTEGER, NULL::BIGINT,  NULL::INTEGER,
      'applied', 1::SMALLINT, TIMESTAMPTZ '2026-12-10 14:00+00', TIMESTAMPTZ '2026-12-10 14:01+00', NULL, TIMESTAMPTZ '2026-12-10 13:59+00'),
-    ('aaaaaaaa-0000-4000-8000-00000000000a', 'gold',  'admin4',  NULL,          NULL::INTEGER, NULL::INTEGER, 75000::BIGINT,  NULL::INTEGER,
+    ('aaaaaaaa-0000-4000-8000-00000000000a', 'gold',  (SELECT login FROM seed_staff WHERE ordem = 4),  NULL,          NULL::INTEGER, NULL::INTEGER, 75000::BIGINT,  NULL::INTEGER,
      'applied', 1::SMALLINT, TIMESTAMPTZ '2026-12-11 14:00+00', TIMESTAMPTZ '2026-12-11 14:01+00', NULL, TIMESTAMPTZ '2026-12-11 13:59+00')
   ) AS v(idem, kind, login, personagem, item_index, qty, gold_amount, level_delta,
          status, attempts, claimed_at, closed_at, failure_reason, created_at)
@@ -84,7 +92,7 @@ SELECT v.occurred_at, v.actor_kind,
     (TIMESTAMPTZ '2026-12-01 09:05+00', 'person',  'staff', 'news.publish',       'temporada-de-inverno-comeca', 'notícia publicada'),
     (TIMESTAMPTZ '2026-12-02 10:00+00', 'person',  'staff', 'login',              'portal',        'login do staff no portal'),
     (TIMESTAMPTZ '2026-12-02 10:10+00', 'person',  'staff', 'guide.publish',      'escolha-de-classe', 'guia publicado'),
-    (TIMESTAMPTZ '2026-12-03 11:00+00', 'person',  'staff', 'credit.adjust',      'admin1',        'crédito de 5000 na conta'),
+    (TIMESTAMPTZ '2026-12-03 11:00+00', 'person',  'staff', 'credit.adjust',      'conta staff 1', 'crédito de 5000 na conta'),
     (TIMESTAMPTZ '2026-12-04 09:00+00', 'person',  'staff', 'login',              'portal',        'login do staff no portal'),
     (TIMESTAMPTZ '2026-12-04 09:20+00', 'person',  'staff', 'guide.publish',      'refino-de-item', 'guia publicado'),
     (TIMESTAMPTZ '2026-12-05 12:00+00', 'person',  'staff', 'ban.apply',          'ContaSuspeita', 'conta de teste suspensa por 24 horas'),
@@ -93,17 +101,18 @@ SELECT v.occurred_at, v.actor_kind,
     (TIMESTAMPTZ '2026-12-08 15:00+00', 'account', 'teste01',          'game.login',         'canal 1',       'entrada no canal normal'),
     (TIMESTAMPTZ '2026-12-08 15:05+00', 'account', 'teste01',          'character.select',   'Aprendiz',      'personagem carregado'),
     (TIMESTAMPTZ '2026-12-09 09:00+00', 'person',  'staff', 'news.update',        'rebalanceamento-de-refino', 'resumo ajustado'),
-    (TIMESTAMPTZ '2026-12-09 10:00+00', 'person',  'staff', 'delivery.enqueue',   'gold:admin3',   'entrega de 500000 de ouro'),
+    (TIMESTAMPTZ '2026-12-09 10:00+00', 'person',  'staff', 'delivery.enqueue',   'gold:conta staff 3', 'entrega de 500000 de ouro'),
     (TIMESTAMPTZ '2026-12-10 10:00+00', 'person',  'staff', 'delivery.enqueue',   'item:[GM] Artur', 'entrega do Brinco de Athena'),
-    (TIMESTAMPTZ '2026-12-10 12:00+00', 'account', 'admin4',           'market.sell',        'anuncio:428',   'venda direta concluída'),
-    (TIMESTAMPTZ '2026-12-11 15:00+00', 'account', 'admin2',           'market.buy',         'anuncio:1103',  'compra direta concluída'),
-    (TIMESTAMPTZ '2026-12-11 18:00+00', 'account', 'admin2',           'market.dispute',     'transacao:1103', 'disputa aberta por item divergente'),
+    (TIMESTAMPTZ '2026-12-10 12:00+00', 'account', (SELECT login FROM seed_staff WHERE ordem = 4), 'market.sell',        'anuncio:428',   'venda direta concluída'),
+    (TIMESTAMPTZ '2026-12-11 15:00+00', 'account', (SELECT login FROM seed_staff WHERE ordem = 2), 'market.buy',         'anuncio:1103',  'compra direta concluída'),
+    (TIMESTAMPTZ '2026-12-11 18:00+00', 'account', (SELECT login FROM seed_staff WHERE ordem = 2), 'market.dispute',     'transacao:1103', 'disputa aberta por item divergente'),
     (TIMESTAMPTZ '2026-12-12 03:00+00', 'system',  'ops:scheduler',    'maintenance.start',  'servidor',      'manutenção programada iniciada'),
     (TIMESTAMPTZ '2026-12-12 05:00+00', 'system',  'ops:scheduler',    'maintenance.end',    'servidor',      'manutenção programada concluída')
   ) AS v(occurred_at, actor_kind, actor_key, action, target, detail)
   LEFT JOIN portal.person p ON v.actor_kind = 'person'
   LEFT JOIN game.account a ON v.actor_kind = 'account' AND a.login = v.actor_key
- WHERE NOT EXISTS (
+ WHERE (v.actor_kind <> 'account' OR a.id IS NOT NULL)
+   AND NOT EXISTS (
        SELECT 1 FROM ops.audit_log x
         WHERE x.occurred_at = v.occurred_at AND x.actor_kind = v.actor_kind
           AND x.action = v.action AND x.target = v.target);

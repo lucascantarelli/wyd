@@ -19,12 +19,19 @@ export interface SessaoListada {
 }
 
 function config() {
+	const token = process.env.WYD_ADMIN_TOKEN?.trim();
+	if (!token)
+		throw new DomainError(
+			"gateway_indisponivel",
+			"serviço de sessão sem token",
+			503,
+		);
 	return {
 		base: (process.env.WYD_ADMIN_URL ?? "http://127.0.0.1:3001").replace(
 			/\/$/,
 			"",
 		),
-		token: process.env.WYD_ADMIN_TOKEN ?? "admin-token",
+		token,
 	};
 }
 

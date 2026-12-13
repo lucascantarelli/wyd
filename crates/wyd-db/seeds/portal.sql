@@ -1,10 +1,19 @@
 \getenv admin_email WYD_ADMIN_EMAIL
+\getenv admin_accounts WYD_ADMIN_ACCOUNTS
+
+DROP TABLE IF EXISTS pg_temp.seed_staff;
+CREATE TEMP TABLE seed_staff (ordem SMALLINT PRIMARY KEY, login TEXT NOT NULL);
+INSERT INTO seed_staff
+SELECT ordem::SMALLINT, login
+  FROM jsonb_array_elements_text(:'admin_accounts'::JSONB)
+       WITH ORDINALITY AS t(login, ordem);
 
 -- SEED: portal. Fora da série de migrations.
 -- Conteúdo de CMS e economia do portal para o ambiente de desenvolvimento.
 -- Idempotente: cada bloco usa a chave natural (slug, canal+versão, dia, item, chave de
 -- idempotência) e completa só as linhas que faltam; a segunda execução não duplica.
--- Roda depois de `staff.sql`: o autor de cada conteúdo é uma pessoa de `admin1`..`admin5`.
+-- Roda depois de `staff.sql`: o autor de cada conteúdo é a pessoa de `WYD_ADMIN_EMAIL`; os
+-- logins das contas vêm de `WYD_ADMIN_ACCOUNTS`, nunca de nome fixo.
 -- `banner.featured_character_id` nasce nulo porque `personagens.sql` roda depois; esse arquivo
 -- preenche as vagas de home no fim dele.
 
@@ -165,8 +174,8 @@ SELECT v.day, v.item_index, v.gold, v.qty, TRUE
 INSERT INTO portal.daily_reward_claim (account_id, reward_item_id, claim_date)
 SELECT a.id, r.id, v.claim_date
   FROM (VALUES
-    ('admin1', 1::SMALLINT, DATE '2026-12-08'),
-    ('admin2', 2::SMALLINT, DATE '2026-12-09'),
+    ((SELECT login FROM seed_staff WHERE ordem = 1), 1::SMALLINT, DATE '2026-12-08'),
+    ((SELECT login FROM seed_staff WHERE ordem = 2), 2::SMALLINT, DATE '2026-12-09'),
     ('teste01', 3::SMALLINT, DATE '2026-12-10')
   ) AS v(login, dia, claim_date)
   JOIN game.account a ON a.login = v.login
@@ -196,10 +205,10 @@ ON CONFLICT (id) DO NOTHING;
 INSERT INTO portal.donate_credit (idempotency_key, account_id, credits, created_by, created_at)
 SELECT v.idem::UUID, a.id, v.credits, p.id, v.created_at
   FROM (VALUES
-    ('11111111-1111-4111-8111-111111111111', 'admin1',  5000::BIGINT, TIMESTAMPTZ '2026-12-01 10:00+00'),
-    ('22222222-2222-4222-8222-222222222222', 'admin2',  3000::BIGINT, TIMESTAMPTZ '2026-12-02 10:00+00'),
+    ('11111111-1111-4111-8111-111111111111', (SELECT login FROM seed_staff WHERE ordem = 1),  5000::BIGINT, TIMESTAMPTZ '2026-12-01 10:00+00'),
+    ('22222222-2222-4222-8222-222222222222', (SELECT login FROM seed_staff WHERE ordem = 2),  3000::BIGINT, TIMESTAMPTZ '2026-12-02 10:00+00'),
     ('33333333-3333-4333-8333-333333333333', 'teste01', 10000::BIGINT, TIMESTAMPTZ '2026-12-03 10:00+00'),
-    ('44444444-4444-4444-8444-444444444444', 'admin3',  2000::BIGINT, TIMESTAMPTZ '2026-12-04 10:00+00')
+    ('44444444-4444-4444-8444-444444444444', (SELECT login FROM seed_staff WHERE ordem = 3),  2000::BIGINT, TIMESTAMPTZ '2026-12-04 10:00+00')
   ) AS v(idem, login, credits, created_at)
   JOIN portal.person p ON p.email_fold = :'admin_email'
   JOIN game.account a ON a.login = v.login
@@ -209,8 +218,8 @@ ON CONFLICT (idempotency_key) DO NOTHING;
 INSERT INTO portal.donate_debit (idempotency_key, account_id, credits, reason, created_by, created_at)
 SELECT v.idem::UUID, a.id, v.credits, 'shop_purchase', p.id, v.created_at
   FROM (VALUES
-    ('55555555-5555-4555-8555-555555555555', 'admin1',  1200::BIGINT, TIMESTAMPTZ '2026-12-06 10:00+00'),
-    ('66666666-6666-4666-8666-666666666666', 'admin2',   500::BIGINT, TIMESTAMPTZ '2026-12-07 10:00+00'),
+    ('55555555-5555-4555-8555-555555555555', (SELECT login FROM seed_staff WHERE ordem = 1),  1200::BIGINT, TIMESTAMPTZ '2026-12-06 10:00+00'),
+    ('66666666-6666-4666-8666-666666666666', (SELECT login FROM seed_staff WHERE ordem = 2),   500::BIGINT, TIMESTAMPTZ '2026-12-07 10:00+00'),
     ('77777777-7777-4777-8777-777777777777', 'teste01', 4000::BIGINT, TIMESTAMPTZ '2026-12-08 10:00+00')
   ) AS v(idem, login, credits, created_at)
   JOIN game.account a ON a.login = v.login

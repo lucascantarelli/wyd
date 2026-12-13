@@ -4,7 +4,7 @@
 -- Os valores vêm do `.env` (o `db-init` os repassa ao `psql`):
 --   WYD_ADMIN_EMAIL              e-mail da pessoa staff;
 --   WYD_ADMIN_PASSWORD           senha da pessoa staff;
---   WYD_ADMIN_ACCOUNTS           lista JSON de logins de jogo, ex. ["admin1","admin2"];
+--   WYD_ADMIN_ACCOUNTS           lista JSON de logins de jogo, ex. ["staff"];
 --   WYD_ADMIN_ACCOUNTS_PASSWORD  senha das contas de jogo;
 --   WYD_ADMIN_ACCOUNTS_PIN       PIN das contas de jogo.
 -- O `db-init` calcula os hashes argon2id e exporta `WYD_ADMIN_PASSWORD_HASH`,

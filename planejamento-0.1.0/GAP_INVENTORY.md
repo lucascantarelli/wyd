@@ -58,6 +58,9 @@ B0 (aceito ✓) → W0 (páginas) → W1 (feito ✓) → W2 (feito) → W3 (feit
 - P6 (guarda) concluído (2026-12-12): tests/guarda.rs com 3 testes. Todos passam.
 - Alvo `papel` concluído (2026-12-13): `tests/sistema/papel.rs` deixou de ser esqueleto e prova
   `401`, `403` e o `GRANT` real do `wyd_admin`.
+- Contas fixas e fallback de autenticação removidos (2026-12-13): não há `admin1`..`admin5` em
+  `crates/`, `wyd-portal/` nem `wyd-ops/`; os seeds leem `WYD_ADMIN_ACCOUNTS`, e o gateway exige
+  `WYD_ADMIN_SERVICE_TOKEN` (admin) e `WYD_ADMIN_TOKEN` (portal).
 
 ### Gaps / pendências
 1. **P4 (fronteira wyd-db) — CONCLUÍDO (2026-12-12).** src/banco/ removido (movido para bootstrap/banco/). SQL já estava no wyd-db (porta/ + adaptador/postgres/). sqlx ausente de produção. Todas as referências atualizadas (src/ e tests/).
@@ -73,6 +76,18 @@ B0 (aceito ✓) → W0 (páginas) → W1 (feito ✓) → W2 (feito) → W3 (feit
    com gravador de chamadas; ver a seção P4 do portal.
 7. **Aliases em inglês — CONCLUÍDO (2026-12-13).** `AuthError`, `AuthConfig`, `with_token`, `verify`,
    `verificar_token` e `trace_id` foram removidos de `autenticacao.rs`; restam os nomes em português.
+8. **Contas fixas e credenciais padrão — CONCLUÍDO (2026-12-13).** `staff.sql` já lia
+   `WYD_ADMIN_ACCOUNTS`; `portal.sql`, `personagens.sql`, `mercado.sql` e `admin.sql` passaram a ler a
+   mesma lista por ordem, sem login fixo. `config_padrao()` não aceita mais `admin-token` & Cia.: lê
+   só `WYD_ADMIN_SERVICE_TOKEN*`, e `montar()` recusa subir sem token de admin. O portal não tem mais
+   `WYD_ADMIN_TOKEN ?? "admin-token"` em nenhum adaptador. Os testes de processo recebem tokens de
+   fixture por ambiente. `seeds-aceite.sh` prova a lista de uma conta; `db-deploy-check` prova a lista
+   de cinco do `.env`.
+9. **Evidência da remoção — CONCLUÍDO (2026-12-13).** `grep -R "admin[1-5]" crates/ wyd-portal/
+   wyd-ops/` = 0. `cargo test -p wyd-admin --lib` 135, `--test contrato` 23, `--test guarda` 3 e
+   `--features pg --test sistema` 97/97. `make db-deploy-check` recriou o volume, aplicou 38
+   migrations, sete seeds e autenticou a conta do `.env`; `seeds-aceite.sh` passou com
+   `WYD_ADMIN_ACCOUNTS=["staff"]`; `db-init` repetido aplicou 0 migrations e não duplicou linha.
 
 ### Dead code / obsoleto
 - (nenhum — src/banco/ e src/parametros.rs removidos)
@@ -335,12 +350,12 @@ P0 (feito ✓) → P1 (feito ✓) → P2 (feito ✓) → P3 (feito ✓) → P4 (
   `0038_market_listing_vendedor_criado.sql` é o 38º arquivo da série e o `down` remove o índice.
 
 ### Próximos passos medidos
-1. Retirar os logins `admin1`..`admin5` fixos dos seeds de personagem/portal/mercado quando a lista
-   de `WYD_ADMIN_ACCOUNTS` puder variar; o mapa conta → personagem é decisão do dono.
-2. Rodar `EXPLAIN` das leituras restantes do admin/portal (§4.4); a `meus` já está coberta.
-3. Rodar o alvo `wyd-admin --features pg --test sistema` e as séries E2E em uma rodada limpa; a última
+1. Rodar `EXPLAIN` das leituras restantes do admin/portal (§4.4); a `meus` já está coberta.
+2. Rodar o alvo `wyd-admin --features pg --test sistema` e as séries E2E em uma rodada limpa; a última
    medição registrada é 97 testes de sistema e 9/9 + F1–F11 de E2E.
-4. Fechar o plano de testes do `wyd-portal`: `tests/integracao/` e `tests/acessibilidade/` ainda têm
+3. Fechar o plano de testes do `wyd-portal`: `tests/integracao/` e `tests/acessibilidade/` ainda têm
    só `.gitkeep`, e a cobertura de 85% não tem job. O plano de reorganização P0–P6 está concluído.
-5. Decidir se o seed de dev preenche a carteira de `game.account_wallet` de `teste01`; o fluxo do
+4. Decidir se o seed de dev preenche a carteira de `game.account_wallet` de `teste01`; o fluxo do
    portal não a exige e ela continua vazia.
+5. Repetir a rodada E2E do portal com `WYD_ADMIN_ACCOUNTS` de tamanho diferente de cinco; o portal
+   usa a lista configurada, mas a última série medida usou cinco contas.

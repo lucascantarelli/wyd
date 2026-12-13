@@ -1,5 +1,17 @@
 //! Testes do despacho por rota.
 
+use super::{avaliar_com_estado, ConfigAuth, EstadoMemoria, Papel};
+
+#[allow(dead_code)]
+fn admin() -> ConfigAuth {
+    ConfigAuth::com_token("fixture-admin", Papel::Admin)
+}
+
+#[allow(dead_code)]
+fn avaliar(req: &str, config: &ConfigAuth) -> super::Resposta {
+    avaliar_com_estado(req, true, config, EstadoMemoria::sondas())
+}
+
 #[test]
 fn health_responde_200() {
     assert_eq!(super::avaliar("GET /health HTTP/1.1", false).status, 200);
@@ -24,35 +36,42 @@ fn status_ok_reconhece_somente_200() {
 
 #[test]
 fn rota_desconhecida_e_metodo_invalido() {
-    let req = "GET /acoes HTTP/1.1\r\nAuthorization: Bearer admin-token\r\nX-Trace-Id: t1";
-    assert_eq!(super::avaliar(req, true).status, 404);
+    let req = "GET /acoes HTTP/1.1\r\nAuthorization: Bearer fixture-admin\r\nX-Trace-Id: t1";
+    assert_eq!(avaliar(req, &admin()).status, 404);
     assert_eq!(super::avaliar("DELETE /health HTTP/1.1", true).status, 405);
 }
 
 #[test]
 fn auth_401_sem_token() {
     let req = "GET /acoes HTTP/1.1";
-    assert_eq!(super::avaliar(req, true).status, 401);
+    assert_eq!(avaliar(req, &ConfigAuth::default()).status, 401);
 }
 
 #[test]
 fn auth_403_member() {
-    let req = "GET /acoes HTTP/1.1\r\nAuthorization: Bearer member-token\r\nX-Trace-Id: t1";
-    assert_eq!(super::avaliar(req, true).status, 403);
+    let req = "GET /acoes HTTP/1.1\r\nAuthorization: Bearer fixture-member\r\nX-Trace-Id: t1";
+    assert_eq!(
+        avaliar(req, &ConfigAuth::com_token("fixture-member", Papel::Member)).status,
+        403
+    );
 }
 
 #[test]
 fn auth_400_sem_trace() {
-    let req = "GET /acoes HTTP/1.1\r\nAuthorization: Bearer admin-token";
-    assert_eq!(super::avaliar(req, true).status, 400);
+    let req = "GET /acoes HTTP/1.1\r\nAuthorization: Bearer fixture-admin";
+    assert_eq!(avaliar(req, &admin()).status, 400);
 }
 
 #[test]
 fn auth_rotacao_dois_tokens() {
-    let req1 = "GET /acoes HTTP/1.1\r\nAuthorization: Bearer admin-token\r\nX-Trace-Id: t1";
-    let req2 = "GET /acoes HTTP/1.1\r\nAuthorization: Bearer admin-token-next\r\nX-Trace-Id: t1";
-    assert_eq!(super::avaliar(req1, true).status, 404);
-    assert_eq!(super::avaliar(req2, true).status, 404);
+    let req1 = "GET /acoes HTTP/1.1\r\nAuthorization: Bearer fixture-admin\r\nX-Trace-Id: t1";
+    let req2 = "GET /acoes HTTP/1.1\r\nAuthorization: Bearer fixture-admin-next\r\nX-Trace-Id: t1";
+    let config = ConfigAuth::new(vec![
+        ("fixture-admin".into(), Papel::Admin),
+        ("fixture-admin-next".into(), Papel::Admin),
+    ]);
+    assert_eq!(avaliar(req1, &config).status, 404);
+    assert_eq!(avaliar(req2, &config).status, 404);
 }
 
 #[test]

@@ -32,32 +32,23 @@ fn rastro(requisicao: &str) -> String {
     obter_header(requisicao, "x-trace-id").unwrap_or_default()
 }
 
-/// Tokens de desenvolvimento e de ambiente (até dois durante a rotação).
+/// Tokens de serviço lidos do ambiente (até dois de admin durante a rotação).
+///
+/// Não existe token padrão: sem `WYD_ADMIN_SERVICE_TOKEN` (ou `_NEXT`), a lista fica vazia e o
+/// processo recusa subir em [`crate::bootstrap::composicao::montar`].
 pub fn config_padrao() -> ConfigAuth {
-    let mut tokens: Vec<(String, Papel)> = vec![
-        ("admin-token".into(), Papel::Admin),
-        ("admin-token-next".into(), Papel::Admin),
-        ("moderator-token".into(), Papel::Moderator),
-        ("member-token".into(), Papel::Member),
-    ];
-    if let Ok(t) = std::env::var("WYD_ADMIN_SERVICE_TOKEN") {
-        if !t.trim().is_empty() {
-            tokens.push((t.trim().to_string(), Papel::Admin));
-        }
-    }
-    if let Ok(t) = std::env::var("WYD_ADMIN_SERVICE_TOKEN_NEXT") {
-        if !t.trim().is_empty() {
-            tokens.push((t.trim().to_string(), Papel::Admin));
-        }
-    }
-    if let Ok(t) = std::env::var("WYD_ADMIN_SERVICE_TOKEN_MODERATOR") {
-        if !t.trim().is_empty() {
-            tokens.push((t.trim().to_string(), Papel::Moderator));
-        }
-    }
-    if let Ok(t) = std::env::var("WYD_ADMIN_SERVICE_TOKEN_MEMBER") {
-        if !t.trim().is_empty() {
-            tokens.push((t.trim().to_string(), Papel::Member));
+    let mut tokens = Vec::new();
+    for (variavel, papel) in [
+        ("WYD_ADMIN_SERVICE_TOKEN", Papel::Admin),
+        ("WYD_ADMIN_SERVICE_TOKEN_NEXT", Papel::Admin),
+        ("WYD_ADMIN_SERVICE_TOKEN_MODERATOR", Papel::Moderator),
+        ("WYD_ADMIN_SERVICE_TOKEN_MEMBER", Papel::Member),
+    ] {
+        if let Ok(token) = std::env::var(variavel) {
+            let token = token.trim();
+            if !token.is_empty() {
+                tokens.push((token.to_string(), papel));
+            }
         }
     }
     ConfigAuth { tokens }
@@ -106,6 +97,13 @@ impl ConfigAuth {
         Self {
             tokens: vec![(token.into(), papel)],
         }
+    }
+
+    /// Diz se há ao menos um token com o papel mínimo.
+    pub fn tem_papel(&self, papel: Papel) -> bool {
+        self.tokens
+            .iter()
+            .any(|(_, aceito)| tem_papel_minimo(*aceito, papel))
     }
 
     /// Verifica o cabeçalho `Authorization: Bearer <token>` em tempo constante.

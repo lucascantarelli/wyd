@@ -11,7 +11,14 @@ function config() {
 		/\$$/,
 		"",
 	);
-	return { base, token: process.env.WYD_ADMIN_TOKEN ?? "admin-token" };
+	const token = process.env.WYD_ADMIN_TOKEN?.trim();
+	if (!token)
+		throw new DomainError(
+			"gateway_indisponivel",
+			"gateway sem token de serviço",
+			503,
+		);
+	return { base, token };
 }
 
 export interface RespostaGateway {

@@ -34,13 +34,23 @@ if (!existsSync(path.join(raiz, "wyd-portal", ".next", "BUILD_ID"))) {
 	process.exit(1);
 }
 
-const adminEmail = process.env.WYD_ADMIN_EMAIL ?? "admin1@wyd.local";
-const adminPassword = process.env.WYD_ADMIN_PASSWORD ?? "dev-staff-2026";
-const accounts =
-	process.env.WYD_ADMIN_ACCOUNTS ??
-	'["admin1","admin2","admin3","admin4","admin5"]';
-const accountsPassword = process.env.WYD_ADMIN_ACCOUNTS_PASSWORD ?? "admin123";
-const accountsPin = process.env.WYD_ADMIN_ACCOUNTS_PIN ?? "1234";
+const adminEmail = process.env.WYD_ADMIN_EMAIL;
+const adminPassword = process.env.WYD_ADMIN_PASSWORD;
+const accounts = process.env.WYD_ADMIN_ACCOUNTS;
+const accountsPassword = process.env.WYD_ADMIN_ACCOUNTS_PASSWORD;
+const accountsPin = process.env.WYD_ADMIN_ACCOUNTS_PIN;
+if (
+	!adminEmail ||
+	!adminPassword ||
+	!accounts ||
+	!accountsPassword ||
+	!accountsPin
+) {
+	console.error(
+		"defina WYD_ADMIN_EMAIL, WYD_ADMIN_PASSWORD, WYD_ADMIN_ACCOUNTS, WYD_ADMIN_ACCOUNTS_PASSWORD e WYD_ADMIN_ACCOUNTS_PIN",
+	);
+	process.exit(1);
+}
 
 const seedEnv = {
 	...process.env,

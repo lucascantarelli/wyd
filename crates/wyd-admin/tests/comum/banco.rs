@@ -141,9 +141,13 @@ pub fn porta_livre() -> u16 {
 }
 
 pub fn subir(endereco: &str) -> Processo {
+    // Tokens de fixture: o processo não aceita mais token padrão. Só o alvo de teste os define.
     let filho = Command::new(env!("CARGO_BIN_EXE_wyd-admin"))
         .env("WYD_GATEWAY_BIND", endereco)
         .env("WYD_DB_URL_ADMIN", url_runtime())
+        .env("WYD_ADMIN_SERVICE_TOKEN", "admin-token")
+        .env("WYD_ADMIN_SERVICE_TOKEN_MODERATOR", "moderator-token")
+        .env("WYD_ADMIN_SERVICE_TOKEN_MEMBER", "member-token")
         .stdout(Stdio::null())
         .stderr(Stdio::null())
         .spawn()

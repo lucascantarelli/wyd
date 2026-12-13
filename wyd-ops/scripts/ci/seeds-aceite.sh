@@ -29,8 +29,8 @@ cd "$RAIZ"
 # O seed do staff lê estes nomes do ambiente. Os hashes aqui são fixtures de aceite
 # (m=8, sem senha real); o script não testa login. O `db-init` calcula hashes reais a
 # partir de `WYD_ADMIN_PASSWORD` e das senhas das contas.
-export WYD_ADMIN_EMAIL="${WYD_ADMIN_EMAIL:-admin1@wyd.local}"
-export WYD_ADMIN_ACCOUNTS="${WYD_ADMIN_ACCOUNTS:-[\"admin1\",\"admin2\",\"admin3\",\"admin4\",\"admin5\"]}"
+export WYD_ADMIN_EMAIL="${WYD_ADMIN_EMAIL:-staff@test.invalid}"
+export WYD_ADMIN_ACCOUNTS="${WYD_ADMIN_ACCOUNTS:-[\"staff\"]}"
 export WYD_ADMIN_PASSWORD_HASH="${WYD_ADMIN_PASSWORD_HASH:-\$argon2id\$v=19\$m=8,t=1,p=1\$c2FsdA==\$Zml4dHVyZQ}"
 export WYD_ADMIN_ACCOUNTS_PASSWORD_HASH="${WYD_ADMIN_ACCOUNTS_PASSWORD_HASH:-\$argon2id\$v=19\$m=8,t=1,p=1\$c2FsdA==\$Zml4dHVyZQ}"
 export WYD_ADMIN_ACCOUNTS_PIN_HASH="${WYD_ADMIN_ACCOUNTS_PIN_HASH:-\$argon2id\$v=19\$m=8,t=1,p=1\$c2FsdA==\$Zml4dHVyZQ}"

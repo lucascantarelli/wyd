@@ -73,6 +73,10 @@ docker exec -i \
 # Superusuário monta as fixtures; `wyd_admin` é o papel de runtime que o preflight do binário exige.
 export WYD_ADMIN_TEST_URL="postgres://${POSTGRES_USER}:${POSTGRES_PASSWORD}@127.0.0.1:${PORTA}/${POSTGRES_DB}"
 export WYD_DB_URL_ADMIN="postgres://wyd_admin:test@127.0.0.1:${PORTA}/${POSTGRES_DB}"
+# Tokens de fixture do processo real; não são defaults de produção.
+export WYD_ADMIN_SERVICE_TOKEN="admin-token"
+export WYD_ADMIN_SERVICE_TOKEN_MODERATOR="moderator-token"
+export WYD_ADMIN_SERVICE_TOKEN_MEMBER="member-token"
 
 echo "admin-pg-local: rodando o alvo sistema (feature pg)" >&2
 exec cargo test -p wyd-admin --features pg --test sistema -- --test-threads=1 "$@"
