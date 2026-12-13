@@ -1,37 +1,63 @@
-#![allow(missing_docs)]
 //! Canal (`PUT /channels/{group_id}/{channel}`).
 
 use crate::adaptador::postgres::idempotencia as idem;
 use serde_json::json;
 use sqlx::PgPool;
 
+/// Resultado de uma alteração de canal.
 pub enum ResultadoCanalDb {
+    /// O canal foi atualizado nesta chamada.
     Executada(CanalAlterado),
-    Replay { status: u16, corpo: String },
+    /// A chave de idempotência já tinha resposta: devolve o corpo gravado.
+    Replay {
+        /// Código HTTP da resposta original.
+        status: u16,
+        /// Corpo JSON da resposta original.
+        corpo: String,
+    },
 }
 
+/// Estado do canal depois da alteração.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct CanalAlterado {
+    /// Grupo do canal.
     pub group_id: i16,
+    /// Número do canal dentro do grupo.
     pub channel: i16,
+    /// Endereço do processo que atende o canal.
     pub host: String,
+    /// URL de status do canal.
     pub status_url: String,
+    /// Indica se o canal aceita jogadores.
     pub enabled: bool,
+    /// Limite de jogadores simultâneos.
     pub max_players: i32,
+    /// Indica se o canal está em manutenção.
     pub maintenance: bool,
+    /// Papel de acesso exigido pelo canal.
     pub role: String,
+    /// Observação operacional gravada.
     pub note: String,
+    /// Instante da gravação em RFC 3339 UTC.
     pub updated_at: String,
+    /// Identificador da linha de auditoria criada.
     pub audit_id: i64,
 }
 
+/// Falha de uma alteração de canal.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum ErroCanalDb {
+    /// O banco recusou a conexão ou a permissão.
     BancoIndisponivel,
+    /// O canal pedido não existe.
     CanalNaoEncontrado,
+    /// Uma restrição do banco (`CHECK`) foi violada.
     RegraViolacao,
+    /// A chave já foi usada com outro corpo.
     IdempotenciaReusada,
+    /// Outra chamada está em execução com a mesma chave.
     IdempotenciaEmExecucao,
+    /// Falha inesperada de banco ou de serialização.
     ErroInterno,
 }
 
@@ -68,6 +94,7 @@ fn hash_canonico(corpo: &str) -> String {
 }
 
 #[allow(clippy::too_many_arguments)]
+/// Atualiza o canal, grava auditoria e fecha a chave de idempotência.
 pub async fn alterar_canal(
     pool: &PgPool,
     group_id: i16,

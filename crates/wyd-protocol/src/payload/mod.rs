@@ -26,13 +26,31 @@ use crate::ProtocolError;
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum PayloadError {
     /// Buffer não tem exatamente o tamanho de fio do pacote.
-    BadLength { expected: usize, got: usize },
+    BadLength {
+        /// Tamanho que o layout exige.
+        expected: usize,
+        /// Tamanho recebido no buffer.
+        got: usize,
+    },
     /// Opcode conhecido mas sem layout documentado (UNVERIFIED, CLIENT-02).
-    Unported { opcode: Opcode },
+    Unported {
+        /// Opcode sem layout portado.
+        opcode: Opcode,
+    },
     /// Cabeçalho de um opcode diferente do tipo que está sendo decodificado.
-    WrongOpcode { expected: Opcode, got: u16 },
+    WrongOpcode {
+        /// Opcode que o tipo espera.
+        expected: Opcode,
+        /// Valor de `HEADER.Type` recebido.
+        got: u16,
+    },
     /// String maior que o campo `char[N]` de destino.
-    StringTooLong { max: usize, got: usize },
+    StringTooLong {
+        /// Capacidade do campo de destino.
+        max: usize,
+        /// Tamanho da string recebida.
+        got: usize,
+    },
 }
 
 impl fmt::Display for PayloadError {
@@ -232,9 +250,13 @@ pub fn fixed_string<const N: usize>(value: &[u8]) -> Result<[u8; N], PayloadErro
 /// Declara um payload de tamanho fixo com offsets explícitos do protocolo.
 macro_rules! wire_payload {
     ($name:ident, $opcode:ident, $len:expr, [$(($off:expr, $field:ident, $ty:ty)),* $(,)?]) => {
+        #[doc = concat!("Payload de fio do opcode `", stringify!($opcode), "`.")]
         #[derive(Debug, Clone, Copy, PartialEq, Eq)]
         pub struct $name {
-            $(pub $field: $ty,)*
+            $(
+                #[doc = concat!("Campo `", stringify!($field), "` no offset ", $off, ".")]
+                pub $field: $ty,
+            )*
         }
 
         impl WirePayload for $name {

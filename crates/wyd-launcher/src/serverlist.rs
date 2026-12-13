@@ -36,13 +36,26 @@ pub const OBFUSCATION_KEY: [u8; ADDR_LEN] = [
 #[derive(Debug, PartialEq, Eq)]
 pub enum ServerlistError {
     /// Tamanho de entrada inválido.
-    TamanhoInvalido { esperado: usize, obtido: usize },
+    TamanhoInvalido {
+        /// Tamanho exigido pelo formato.
+        esperado: usize,
+        /// Tamanho recebido.
+        obtido: usize,
+    },
     /// Endereço não cabe na célula.
-    EnderecoLongo { grupo: usize, canal: usize },
+    EnderecoLongo {
+        /// Grupo do canal com endereço longo.
+        grupo: usize,
+        /// Canal com endereço longo.
+        canal: usize,
+    },
     /// Slot fora do intervalo.
     SlotInvalido(usize),
     /// Nome de servidor não cabe no slot.
-    NomeLongo { slot: usize },
+    NomeLongo {
+        /// Slot com nome longo.
+        slot: usize,
+    },
     /// Identidade sem servidor para o slot.
     SemServidor(usize),
 }
@@ -159,11 +172,20 @@ pub struct CanalJogo {
 #[derive(Debug, PartialEq, Eq)]
 pub enum ListaError {
     /// Canal fora de `1..CHANNEL_COUNT`.
-    CanalForaDoIntervalo { canal: usize },
+    CanalForaDoIntervalo {
+        /// Canal pedido.
+        canal: usize,
+    },
     /// Grupo fora de `0..GROUP_COUNT`.
-    GrupoForaDoIntervalo { grupo: usize },
+    GrupoForaDoIntervalo {
+        /// Grupo pedido.
+        grupo: usize,
+    },
     /// Canal 0 é a URL de status, não um canal conectável.
-    CelulaDeStatus { grupo: usize },
+    CelulaDeStatus {
+        /// Grupo dono da célula de status.
+        grupo: usize,
+    },
 }
 
 impl std::fmt::Display for ListaError {

@@ -26,6 +26,7 @@
 //! - `--check`: imprime o estado e sai com `0`/`1` (integridade divergente reprova).
 
 #![cfg_attr(not(debug_assertions), windows_subsystem = "windows")]
+#![deny(missing_docs)]
 
 use std::path::{Path, PathBuf};
 

@@ -41,8 +41,11 @@ pub type WireItem = [u8; 8];
 /// é a posição `i` do catálogo, e `sIndex == 0` é posição vazia.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub struct ShopList {
+    /// Tipo de loja; 0 é loja de NPC.
     pub shop_type: i32,
+    /// Posições do catálogo; `sIndex == 0` é posição vazia.
     pub items: [WireItem; MAX_SHOPLIST],
+    /// Imposto da cidade; 0 neste servidor.
     pub tax: i32,
 }
 

@@ -153,16 +153,25 @@ fn valor_hex(byte: u8) -> Option<u8> {
 /// Falha de verificação — sempre antes de qualquer leitura de arquivo do patch.
 #[derive(Debug, Clone, PartialEq, Eq, thiserror::Error)]
 pub enum SignatureError {
+    /// Arquivo de assinatura com tamanho diferente de 128 hex.
     #[error("`manifest.json.sig` fora do formato (hex minúsculo, 128 caracteres): medido {0}")]
     SignatureEncoding(usize),
+    /// Chave pública com tamanho diferente de 64 hex.
     #[error("chave pública fora do formato (hex minúsculo, 64 caracteres): medido {0}")]
     KeyEncoding(usize),
+    /// `key_id` que não está no armazém de confiança.
     #[error("chave desconhecida: {0}")]
     UnknownKey(String),
+    /// Chave pública que não é um ponto Ed25519 válido.
     #[error("chave pública inválida: {0}")]
     PublicKey(String),
+    /// Assinatura que não confere com a chave indicada.
     #[error("assinatura não confere com a chave {key_id}")]
-    Invalid { key_id: String },
+    Invalid {
+        /// Identificador da chave usada na conferência.
+        key_id: String,
+    },
+    /// Falha de canonização do documento assinado.
     #[error(transparent)]
     Canon(#[from] CanonError),
 }

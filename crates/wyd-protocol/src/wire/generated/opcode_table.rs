@@ -7,226 +7,438 @@
 //! O valor de fio inclui os bits de direção (`FLAG_*`); `Opcode::wire()` devolve o
 //! valor exato que trafega no `HEADER.Type`.
 
+/// Bit de direção do jogo para o cliente (`0x0100`).
 pub const FLAG_GAME2CLIENT: u16 = 0x0100;
+/// Bit de direção do cliente para o jogo (`0x0200`).
 pub const FLAG_CLIENT2GAME: u16 = 0x0200;
+/// Bit de direção do banco para o jogo (`0x0400`).
 pub const FLAG_DB2GAME: u16 = 0x0400;
+/// Bit de direção do jogo para o banco (`0x0800`).
 pub const FLAG_GAME2DB: u16 = 0x0800;
+/// Bit de direção do banco para o processo NP (`0x1000`).
 pub const FLAG_DB2NP: u16 = 0x1000;
+/// Bit de direção do processo NP para o banco (`0x2000`).
 pub const FLAG_NP2DB: u16 = 0x2000;
+/// Bit de mensagem nova (`0x4000`).
 pub const FLAG_NEW: u16 = 0x4000;
 
 /// Direção de tráfego declarada nos bits `FLAG_*` do `Type`.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
 pub enum Flow {
+    /// Do jogo para o cliente.
     Game2Client,
+    /// Do cliente para o jogo.
     Client2Game,
+    /// Do banco para o jogo.
     Db2Game,
+    /// Do jogo para o banco.
     Game2Db,
+    /// Do banco para o processo NP.
     Db2Np,
+    /// Do processo NP para o banco.
     Np2Db,
+    /// Bit de mensagem nova, sem direção fixa.
     New,
 }
 
 /// Identificador de mensagem do protocolo (valor de fio já com os bits de direção).
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, PartialOrd, Ord)]
 pub enum Opcode {
+    /// Mensagem `_MSG_MessagePanel` (valor de fio `0x0101`).
     MessagePanel,
+    /// Mensagem `_MSG_MessageBoxOk` (valor de fio `0x0102`).
     MessageBoxOk,
+    /// Mensagem `_MSG_CNFAccountLogin` (valor de fio `0x010a`).
     CNFAccountLogin,
+    /// Mensagem `_MSG_CNFNewCharacter` (valor de fio `0x0110`).
     CNFNewCharacter,
+    /// Mensagem `_MSG_CNFDeleteCharacter` (valor de fio `0x0112`).
     CNFDeleteCharacter,
+    /// Mensagem `_MSG_CNFCharacterLogin` (valor de fio `0x0114`).
     CNFCharacterLogin,
+    /// Mensagem `_MSG_CNFCharacterLogout` (valor de fio `0x0116`).
     CNFCharacterLogout,
+    /// Mensagem `_MSG_NewAccountFail` (valor de fio `0x0117`).
     NewAccountFail,
+    /// Mensagem `_MSG_CharacterLoginFail` (valor de fio `0x0119`).
     CharacterLoginFail,
+    /// Mensagem `_MSG_NewCharacterFail` (valor de fio `0x011a`).
     NewCharacterFail,
+    /// Mensagem `_MSG_DeleteCharacterFail` (valor de fio `0x011b`).
     DeleteCharacterFail,
+    /// Mensagem `_MSG_AlreadyPlaying` (valor de fio `0x011c`).
     AlreadyPlaying,
+    /// Mensagem `_MSG_StillPlaying` (valor de fio `0x011d`).
     StillPlaying,
+    /// Mensagem `_MSG_RemoveMob` (valor de fio `0x0165`).
     RemoveMob,
+    /// Mensagem `_MSG_PKInfo` (valor de fio `0x0166`).
     PKInfo,
+    /// Mensagem `_MSG_DecayItem` (valor de fio `0x016f`).
     DecayItem,
+    /// Mensagem `_MSG_CNFGetItem` (valor de fio `0x0171`).
     CNFGetItem,
+    /// Mensagem `_MSG_CNFDropItem` (valor de fio `0x0175`).
     CNFDropItem,
+    /// Mensagem `_MSG_ShopList` (valor de fio `0x017c`).
     ShopList,
+    /// Mensagem `_MSG_SetHpMp` (valor de fio `0x0181`).
     SetHpMp,
+    /// Mensagem `_MSG_SendItem` (valor de fio `0x0182`).
     SendItem,
+    /// Mensagem `_MSG_UpdateCarry` (valor de fio `0x0185`).
     UpdateCarry,
+    /// Mensagem `_MSG_SetHpDam` (valor de fio `0x018a`).
     SetHpDam,
+    /// Mensagem `_MSG_UpdateWeather` (valor de fio `0x018b`).
     UpdateWeather,
+    /// Mensagem `_MSG_ReqChallange` (valor de fio `0x018d`).
     ReqChallange,
+    /// Mensagem `_MSG_SetClan` (valor de fio `0x0193`).
     SetClan,
+    /// Mensagem `_MSG_CloseShop` (valor de fio `0x0196`).
     CloseShop,
+    /// Mensagem `_MSG_AccountLogin` (valor de fio `0x020d`).
     AccountLogin,
+    /// Mensagem `_MSG_CreateCharacter` (valor de fio `0x020f`).
     CreateCharacter,
+    /// Mensagem `_MSG_DeleteCharacter` (valor de fio `0x0211`).
     DeleteCharacter,
+    /// Mensagem `_MSG_CharacterLogin` (valor de fio `0x0213`).
     CharacterLogin,
+    /// Mensagem `_MSG_CharacterLogout` (valor de fio `0x0215`).
     CharacterLogout,
+    /// Mensagem `_MSG_CreateItem` (valor de fio `0x026e`).
     CreateItem,
+    /// Mensagem `_MSG_GetItem` (valor de fio `0x0270`).
     GetItem,
+    /// Mensagem `_MSG_DropItem` (valor de fio `0x0272`).
     DropItem,
+    /// Mensagem `_MSG_ApplyBonus` (valor de fio `0x0277`).
     ApplyBonus,
+    /// Mensagem `_MSG_REQShopList` (valor de fio `0x027b`).
     REQShopList,
+    /// Mensagem `_MSG_Restart` (valor de fio `0x0289`).
     Restart,
+    /// Mensagem `_MSG_Quest` (valor de fio `0x028b`).
     Quest,
+    /// Mensagem `_MSG_Deprivate` (valor de fio `0x028c`).
     Deprivate,
+    /// Mensagem `_MSG_Challange` (valor de fio `0x028e`).
     Challange,
+    /// Mensagem `_MSG_ChallangeConfirm` (valor de fio `0x028f`).
     ChallangeConfirm,
+    /// Mensagem `_MSG_ReqTeleport` (valor de fio `0x0290`).
     ReqTeleport,
+    /// Mensagem `_MSG_ChangeCity` (valor de fio `0x0291`).
     ChangeCity,
+    /// Mensagem `_MSG_SetHpMode` (valor de fio `0x0292`).
     SetHpMode,
+    /// Mensagem `_MSG_CombineItemLindy` (valor de fio `0x02c3`).
     CombineItemLindy,
+    /// Mensagem `_MSG_CombineItemShany` (valor de fio `0x02c4`).
     CombineItemShany,
+    /// Mensagem `_MSG_CapsuleInfo` (valor de fio `0x02cd`).
     CapsuleInfo,
+    /// Mensagem `_MSG_CombineItemOdin` (valor de fio `0x02d2`).
     CombineItemOdin,
+    /// Mensagem `_MSG_CombineItemEhre` (valor de fio `0x02d3`).
     CombineItemEhre,
+    /// Mensagem `_MSG_CombineItemExtracao` (valor de fio `0x02d4`).
     CombineItemExtracao,
+    /// Mensagem `_MSG_CombineItemLoki` (valor de fio `0x02d5`).
     CombineItemLoki,
+    /// Mensagem `_MSG_CombineItemAlquimia` (valor de fio `0x02e1`).
     CombineItemAlquimia,
+    /// Mensagem `_MSG_CombineItemOdin2` (valor de fio `0x02e2`).
     CombineItemOdin2,
+    /// Mensagem `_MSG_DeleteItem` (valor de fio `0x02e4`).
     DeleteItem,
+    /// Mensagem `_MSG_SplitItem` (valor de fio `0x02e5`).
     SplitItem,
+    /// Mensagem `_MSG_CombineDedekinto` (valor de fio `0x02e6`).
     CombineDedekinto,
+    /// Mensagem `_MSG_CombineDedekinto2` (valor de fio `0x02e9`).
     CombineDedekinto2,
+    /// Mensagem `_MSG_MessageChat` (valor de fio `0x0333`).
     MessageChat,
+    /// Mensagem `_MSG_MessageWhisper` (valor de fio `0x0334`).
     MessageWhisper,
+    /// Mensagem `_MSG_UpdateScore` (valor de fio `0x0336`).
     UpdateScore,
+    /// Mensagem `_MSG_UpdateEtc` (valor de fio `0x0337`).
     UpdateEtc,
+    /// Mensagem `_MSG_CNFMobKill` (valor de fio `0x0338`).
     CNFMobKill,
+    /// Mensagem `_MSG_UpdateCargoCoin` (valor de fio `0x0339`).
     UpdateCargoCoin,
+    /// Mensagem `_MSG_DisableExpMsg` (valor de fio `0x034d`).
     DisableExpMsg,
+    /// Mensagem `_MSG_CreateMobTrade` (valor de fio `0x0363`).
     CreateMobTrade,
+    /// Mensagem `_MSG_CreateMob` (valor de fio `0x0364`).
     CreateMob,
+    /// Mensagem `_MSG_Action2` (valor de fio `0x0366`).
     Action2,
+    /// Mensagem `_MSG_Attack` (valor de fio `0x0367`).
     Attack,
+    /// Mensagem `_MSG_Action3` (valor de fio `0x0368`).
     Action3,
+    /// Mensagem `_MSG_NoViewMob` (valor de fio `0x0369`).
     NoViewMob,
+    /// Mensagem `_MSG_Motion` (valor de fio `0x036a`).
     Motion,
+    /// Mensagem `_MSG_UpdateEquip` (valor de fio `0x036b`).
     UpdateEquip,
+    /// Mensagem `_MSG_Action` (valor de fio `0x036c`).
     Action,
+    /// Mensagem `_MSG_UseItem` (valor de fio `0x0373`).
     UseItem,
+    /// Mensagem `_MSG_UpdateItem` (valor de fio `0x0374`).
     UpdateItem,
+    /// Mensagem `_MSG_TradingItem` (valor de fio `0x0376`).
     TradingItem,
+    /// Mensagem `_MSG_SetShortSkill` (valor de fio `0x0378`).
     SetShortSkill,
+    /// Mensagem `_MSG_Buy` (valor de fio `0x0379`).
     Buy,
+    /// Mensagem `_MSG_Sell` (valor de fio `0x037a`).
     Sell,
+    /// Mensagem `_MSG_CNFAddParty` (valor de fio `0x037d`).
     CNFAddParty,
+    /// Mensagem `_MSG_RemoveParty` (valor de fio `0x037e`).
     RemoveParty,
+    /// Mensagem `_MSG_SendReqParty` (valor de fio `0x037f`).
     SendReqParty,
+    /// Mensagem `_MSG_Trade` (valor de fio `0x0383`).
     Trade,
+    /// Mensagem `_MSG_QuitTrade` (valor de fio `0x0384`).
     QuitTrade,
+    /// Mensagem `_MSG_CNFCheck` (valor de fio `0x0386`).
     CNFCheck,
+    /// Mensagem `_MSG_Withdraw` (valor de fio `0x0387`).
     Withdraw,
+    /// Mensagem `_MSG_Deposit` (valor de fio `0x0388`).
     Deposit,
+    /// Mensagem `_MSG_SendAutoTrade` (valor de fio `0x0397`).
     SendAutoTrade,
+    /// Mensagem `_MSG_ReqBuy` (valor de fio `0x0398`).
     ReqBuy,
+    /// Mensagem `_MSG_PKMode` (valor de fio `0x0399`).
     PKMode,
+    /// Mensagem `_MSG_ReqTradeList` (valor de fio `0x039a`).
     ReqTradeList,
+    /// Mensagem `_MSG_ItemSold` (valor de fio `0x039b`).
     ItemSold,
+    /// Mensagem `_MSG_AttackOne` (valor de fio `0x039d`).
     AttackOne,
+    /// Mensagem `_MSG_AttackTwo` (valor de fio `0x039e`).
     AttackTwo,
+    /// Mensagem `_MSG_ReqRanking` (valor de fio `0x039f`).
     ReqRanking,
+    /// Mensagem `_MSG_Ping` (valor de fio `0x03a0`).
     Ping,
+    /// Mensagem `_MSG_StartTime` (valor de fio `0x03a1`).
     StartTime,
+    /// Mensagem `_MSG_EnvEffect` (valor de fio `0x03a2`).
     EnvEffect,
+    /// Mensagem `_MSG_SoundEffect` (valor de fio `0x03a3`).
     SoundEffect,
+    /// Mensagem `_MSG_GuildDisable` (valor de fio `0x03a4`).
     GuildDisable,
+    /// Mensagem `_MSG_GuildBoard` (valor de fio `0x03a5`).
     GuildBoard,
+    /// Mensagem `_MSG_CombineItem` (valor de fio `0x03a6`).
     CombineItem,
+    /// Mensagem `_MSG_CombineComplete` (valor de fio `0x03a7`).
     CombineComplete,
+    /// Mensagem `_MSG_SendWarInfo` (valor de fio `0x03a8`).
     SendWarInfo,
+    /// Mensagem `_MSG_AcceptParty` (valor de fio `0x03ab`).
     AcceptParty,
+    /// Mensagem `_MSG_SendCastleState` (valor de fio `0x03ac`).
     SendCastleState,
+    /// Mensagem `_MSG_SendCastleState2` (valor de fio `0x03ad`).
     SendCastleState2,
+    /// Mensagem `_MSG_MobLeft` (valor de fio `0x03b0`).
     MobLeft,
+    /// Mensagem `_MSG_SendArchEffect` (valor de fio `0x03b4`).
     SendArchEffect,
+    /// Mensagem `_MSG_CombineItemAilyn` (valor de fio `0x03b5`).
     CombineItemAilyn,
+    /// Mensagem `_MSG_SendAffect` (valor de fio `0x03b9`).
     SendAffect,
+    /// Mensagem `_MSG_CombineItemAgatha` (valor de fio `0x03ba`).
     CombineItemAgatha,
+    /// Mensagem `_MSG_MobCount` (valor de fio `0x03bb`).
     MobCount,
+    /// Mensagem `_MSG_CombineItemTiny` (valor de fio `0x03c0`).
     CombineItemTiny,
+    /// Mensagem `_MSG_PutoutSeal` (valor de fio `0x03cc`).
     PutoutSeal,
+    /// Mensagem `_MSG_InviteGuild` (valor de fio `0x03d5`).
     InviteGuild,
+    /// Mensagem `_MSG_DBMessagePanel` (valor de fio `0x0401`).
     DBMessagePanel,
+    /// Mensagem `_MSG_DBMessageBoxOk` (valor de fio `0x0402`).
     DBMessageBoxOk,
+    /// Mensagem `_MSG_DBSavingQuit` (valor de fio `0x040a`).
     DBSavingQuit,
+    /// Mensagem `_MSG_DBCNFAccountLogOut` (valor de fio `0x040b`).
     DBCNFAccountLogOut,
+    /// Mensagem `_MSG_DBCNFArchCharacterSucess` (valor de fio `0x040e`).
     DBCNFArchCharacterSucess,
+    /// Mensagem `_MSG_DBCNFArchCharacterFail` (valor de fio `0x040f`).
     DBCNFArchCharacterFail,
+    /// Mensagem `_MSG_DBCNFCapsuleCharacterFail` (valor de fio `0x0410`).
     DBCNFCapsuleCharacterFail,
+    /// Mensagem `_MSG_DBCNFCapsuleCharacterFail2` (valor de fio `0x0411`).
     DBCNFCapsuleCharacterFail2,
+    /// Mensagem `_MSG_DBCNFCapsuleSucess` (valor de fio `0x0412`).
     DBCNFCapsuleSucess,
+    /// Mensagem `_MSG_DBClientMessage` (valor de fio `0x0413`).
     DBClientMessage,
+    /// Mensagem `_MSG_DBCheckPrimaryAccount` (valor de fio `0x0414`).
     DBCheckPrimaryAccount,
+    /// Mensagem `_MSG_DBCNFAccountLogin` (valor de fio `0x0416`).
     DBCNFAccountLogin,
+    /// Mensagem `_MSG_DBCNFCharacterLogin` (valor de fio `0x0417`).
     DBCNFCharacterLogin,
+    /// Mensagem `_MSG_DBCNFNewCharacter` (valor de fio `0x0418`).
     DBCNFNewCharacter,
+    /// Mensagem `_MSG_DBCNFDeleteCharacter` (valor de fio `0x0419`).
     DBCNFDeleteCharacter,
+    /// Mensagem `_MSG_DBNewAccountFail` (valor de fio `0x041a`).
     DBNewAccountFail,
+    /// Mensagem `_MSG_DBCharacterLoginFail` (valor de fio `0x041c`).
     DBCharacterLoginFail,
+    /// Mensagem `_MSG_DBNewCharacterFail` (valor de fio `0x041d`).
     DBNewCharacterFail,
+    /// Mensagem `_MSG_DBDeleteCharacterFail` (valor de fio `0x041e`).
     DBDeleteCharacterFail,
+    /// Mensagem `_MSG_DBAlreadyPlaying` (valor de fio `0x041f`).
     DBAlreadyPlaying,
+    /// Mensagem `_MSG_DBStillPlaying` (valor de fio `0x0420`).
     DBStillPlaying,
+    /// Mensagem `_MSG_DBAccountLoginFail_Account` (valor de fio `0x0421`).
     DBAccountLoginFailAccount,
+    /// Mensagem `_MSG_DBAccountLoginFail_Pass` (valor de fio `0x0422`).
     DBAccountLoginFailPass,
+    /// Mensagem `_MSG_DBSetIndex` (valor de fio `0x0423`).
     DBSetIndex,
+    /// Mensagem `_MSG_DBAccountLoginFail_Block` (valor de fio `0x0424`).
     DBAccountLoginFailBlock,
+    /// Mensagem `_MSG_DBAccountLoginFail_Disable` (valor de fio `0x0425`).
     DBAccountLoginFailDisable,
+    /// Mensagem `_MSG_DBOnlyOncePerDay` (valor de fio `0x0426`).
     DBOnlyOncePerDay,
+    /// Mensagem `_MSG_GuildReport` (valor de fio `0x0427`).
     GuildReport,
+    /// Mensagem `_MSG_DBCNFServerChange` (valor de fio `0x052a`).
     DBCNFServerChange,
+    /// Mensagem `_MSG_DBServerSend1` (valor de fio `0x052b`).
     DBServerSend1,
+    /// Mensagem `_MSG_TransperCharacter` (valor de fio `0x07a9`).
     TransperCharacter,
+    /// Mensagem `_MSG_DBNewAccount` (valor de fio `0x0801`).
     DBNewAccount,
+    /// Mensagem `_MSG_DBCreateCharacter` (valor de fio `0x0802`).
     DBCreateCharacter,
+    /// Mensagem `_MSG_DBAccountLogin` (valor de fio `0x0803`).
     DBAccountLogin,
+    /// Mensagem `_MSG_DBCharacterLogin` (valor de fio `0x0804`).
     DBCharacterLogin,
+    /// Mensagem `_MSG_DBNoNeedSave` (valor de fio `0x0805`).
     DBNoNeedSave,
+    /// Mensagem `_MSG_SavingQuit` (valor de fio `0x0806`).
     SavingQuit,
+    /// Mensagem `_MSG_DBSaveMob` (valor de fio `0x0807`).
     DBSaveMob,
+    /// Mensagem `_MSG_DBDeleteCharacter` (valor de fio `0x0809`).
     DBDeleteCharacter,
+    /// Mensagem `_MSG_DBUpdateSapphire` (valor de fio `0x080a`).
     DBUpdateSapphire,
+    /// Mensagem `_MSG_MessageDBRecord` (valor de fio `0x080c`).
     MessageDBRecord,
+    /// Mensagem `_MSG_GuildZoneReport` (valor de fio `0x080d`).
     GuildZoneReport,
+    /// Mensagem `_MSG_DBServerChange` (valor de fio `0x0814`).
     DBServerChange,
+    /// Mensagem `_MSG_DBItemDayLog` (valor de fio `0x0815`).
     DBItemDayLog,
+    /// Mensagem `_MSG_DBActivatePinCode` (valor de fio `0x0816`).
     DBActivatePinCode,
+    /// Mensagem `_MSG_DBPrimaryAccount` (valor de fio `0x0817`).
     DBPrimaryAccount,
+    /// Mensagem `_MSG_DBCreateArchCharacter` (valor de fio `0x081f`).
     DBCreateArchCharacter,
+    /// Mensagem `_MSG_MasterGriff` (valor de fio `0x0ad9`).
     MasterGriff,
+    /// Mensagem `_MSG_MessageDBImple` (valor de fio `0x0c0b`).
     MessageDBImple,
+    /// Mensagem `_MSG_DBSendItem` (valor de fio `0x0c0f`).
     DBSendItem,
+    /// Mensagem `_MSG_DBSendDonate` (valor de fio `0x0c11`).
     DBSendDonate,
+    /// Mensagem `_MSG_DBCapsuleInfo` (valor de fio `0x0c3c`).
     DBCapsuleInfo,
+    /// Mensagem `_MSG_DBPutInCapsule` (valor de fio `0x0c3d`).
     DBPutInCapsule,
+    /// Mensagem `_MSG_DBOutCapsule` (valor de fio `0x0c3e`).
     DBOutCapsule,
+    /// Mensagem `_MSG_MagicTrumpet` (valor de fio `0x0d1d`).
     MagicTrumpet,
+    /// Mensagem `_MSG_DBNotice` (valor de fio `0x0d1e`).
     DBNotice,
+    /// Mensagem `_MSG_CNFDBCapsuleInfo` (valor de fio `0x0d1f`).
     CNFDBCapsuleInfo,
+    /// Mensagem `_MSG_War` (valor de fio `0x0e0e`).
     War,
+    /// Mensagem `_MSG_GuildAlly` (valor de fio `0x0e12`).
     GuildAlly,
+    /// Mensagem `_MSG_GuildInfo` (valor de fio `0x0e13`).
     GuildInfo,
+    /// Mensagem `_MSG_ReqTransper` (valor de fio `0x0faa`).
     ReqTransper,
+    /// Mensagem `_MSG_AccountSecure` (valor de fio `0x0fde`).
     AccountSecure,
+    /// Mensagem `_MSG_AccountSecureFail` (valor de fio `0x0fdf`).
     AccountSecureFail,
+    /// Mensagem `_MSG_NPReqIDPASS` (valor de fio `0x1001`).
     NPReqIDPASS,
+    /// Mensagem `_MSG_NPNotFound` (valor de fio `0x1004`).
     NPNotFound,
+    /// Mensagem `_MSG_NPAccountInfo` (valor de fio `0x1005`).
     NPAccountInfo,
+    /// Mensagem `_MSG_NPAppeal` (valor de fio `0x1c10`).
     NPAppeal,
+    /// Mensagem `_MSG_NPIDPASS` (valor de fio `0x2002`).
     NPIDPASS,
+    /// Mensagem `_MSG_NPReqAccount` (valor de fio `0x2003`).
     NPReqAccount,
+    /// Mensagem `_MSG_NPReqSaveAccount` (valor de fio `0x2006`).
     NPReqSaveAccount,
+    /// Mensagem `_MSG_NPDisable` (valor de fio `0x3007`).
     NPDisable,
+    /// Mensagem `_MSG_NPEnable` (valor de fio `0x3008`).
     NPEnable,
+    /// Mensagem `_MSG_NPState` (valor de fio `0x300a`).
     NPState,
+    /// Mensagem `_MSG_NPCreateCharacter` (valor de fio `0x300b`).
     NPCreateCharacter,
+    /// Mensagem `_MSG_NPCreateCharacter_Reply` (valor de fio `0x300c`).
     NPCreateCharacterReply,
+    /// Mensagem `_MSG_NPDonate` (valor de fio `0x300d`).
     NPDonate,
+    /// Mensagem `_MSG_NPNotice` (valor de fio `0x3409`).
     NPNotice,
+    /// Mensagem `_MSG_GrindRankingData` (valor de fio `0x4501`).
     GrindRankingData,
+    /// Mensagem `_MSG_UpdateExpRanking` (valor de fio `0x4d02`).
     UpdateExpRanking,
+    /// Mensagem `_MSG_Exp_Msg_Panel_` (valor de fio `0x5000`).
     ExpMsgPanel,
+    /// Mensagem `_MSG_BATTLEWOTE` (valor de fio `0x5001`).
     BATTLEWOTE,
 }
 

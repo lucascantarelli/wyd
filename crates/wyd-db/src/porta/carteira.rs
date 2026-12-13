@@ -1,31 +1,51 @@
 //! Ajuste de carteira (`POST /accounts/{id}/wallet-adjustments`).
-#![allow(missing_docs)]
 
 use crate::adaptador::postgres::idempotencia as idem;
 use serde_json::json;
 use sqlx::PgPool;
 
+/// Resultado de um ajuste de carteira.
 pub enum ResultadoCarteiraDb {
+    /// O ajuste foi gravado nesta chamada.
     Executada(CarteiraAjustada),
-    Replay { status: u16, corpo: String },
+    /// A chave de idempotência já tinha resposta: devolve o corpo gravado.
+    Replay {
+        /// Código HTTP da resposta original.
+        status: u16,
+        /// Corpo JSON da resposta original.
+        corpo: String,
+    },
 }
 
+/// Estado da carteira depois do ajuste.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct CarteiraAjustada {
+    /// Conta dona da carteira.
     pub account_id: i64,
+    /// Saldo em moeda do jogo depois do ajuste.
     pub coin: i64,
+    /// Identificador da linha do livro-caixa criada.
     pub ledger_id: i64,
+    /// Identificador da linha de auditoria criada.
     pub audit_id: i64,
 }
 
+/// Falha de um ajuste de carteira.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum ErroCarteiraDb {
+    /// O banco recusou a conexão ou a permissão.
     BancoIndisponivel,
+    /// A conta não tem carteira registrada.
     CarteiraNaoEncontrada,
+    /// O saldo lido diverge do valor esperado pelo cliente.
     EstadoDivergente,
+    /// O saldo resultante sairia da faixa permitida.
     RegraViolacao,
+    /// A chave já foi usada com outro corpo.
     IdempotenciaReusada,
+    /// Outra chamada está em execução com a mesma chave.
     IdempotenciaEmExecucao,
+    /// Falha inesperada de banco ou de serialização.
     ErroInterno,
 }
 
@@ -75,6 +95,7 @@ fn calcular_novo_saldo(atual: i64, delta: i64) -> Result<i64, ErroCarteiraDb> {
 }
 
 #[allow(clippy::too_many_arguments)]
+/// Soma `delta` ao saldo da conta, grava o livro-caixa e a auditoria.
 pub async fn ajustar_carteira(
     pool: &PgPool,
     conta_id: i64,

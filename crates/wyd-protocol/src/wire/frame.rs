@@ -17,15 +17,36 @@ pub const INITCODE: u32 = 0x1F11_F311;
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum FrameError {
     /// Buffer menor que o `HEADER` de 12 bytes.
-    BufferTooShort { needed: usize, got: usize },
+    BufferTooShort {
+        /// Bytes necessários para ler o cabeçalho.
+        needed: usize,
+        /// Bytes disponíveis no buffer.
+        got: usize,
+    },
     /// `Size` fora de `[12, 8192]`.
-    SizeOutOfRange { size: usize },
+    SizeOutOfRange {
+        /// Tamanho declarado no cabeçalho.
+        size: usize,
+    },
     /// O frame declarado ainda não chegou inteiro.
-    FrameIncomplete { declared: usize, available: usize },
+    FrameIncomplete {
+        /// Tamanho declarado no cabeçalho.
+        declared: usize,
+        /// Bytes já disponíveis no buffer.
+        available: usize,
+    },
     /// `Type` sem constante conhecida em `Basedef.h`.
-    UnknownOpcode { value: u16 },
+    UnknownOpcode {
+        /// Valor de `HEADER.Type` sem opcode correspondente.
+        value: u16,
+    },
     /// Buffer contém o frame declarado e mais bytes depois dele.
-    TrailingBytes { declared: usize, got: usize },
+    TrailingBytes {
+        /// Tamanho declarado no cabeçalho.
+        declared: usize,
+        /// Bytes totais entregues no buffer.
+        got: usize,
+    },
 }
 
 impl fmt::Display for FrameError {

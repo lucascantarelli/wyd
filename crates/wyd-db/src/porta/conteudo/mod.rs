@@ -3,7 +3,6 @@
 //! Tudo aqui é `SELECT`: sem transação, sem idempotência e sem escrita. As views
 //! de `portal` correm com os direitos do dono, então o papel `wyd_admin` lê sem
 //! `USAGE` em `game`. Todo `SELECT` é literal e todo `bigint` sai como texto.
-#![allow(missing_docs)]
 
 use serde::de::DeserializeOwned;
 use sqlx::PgPool;
@@ -102,6 +101,7 @@ const SQL_SKILLS: &str =
        LEFT JOIN content.skill_lineage l ON l.slug = c.lineage_slug AND l.enabled \
       WHERE v.character_id = $1::bigint ORDER BY v.category, v.skill_index";
 
+/// Linha do cabeçalho da ficha pública do personagem.
 pub type LinhaCabecalho = (
     String,
     String,
@@ -114,6 +114,7 @@ pub type LinhaCabecalho = (
     Option<String>,
 );
 
+/// Linha de um item equipado na ficha pública.
 pub type LinhaEquipamento = (
     i32,
     i32,
@@ -131,6 +132,7 @@ pub type LinhaEquipamento = (
     Option<String>,
 );
 
+/// Linha de uma skill aprendida na ficha pública.
 pub type LinhaSkill = (i32, i32, i32, Option<String>, Option<String>);
 
 /// Cabeçalho, equipamento e skills da ficha pública; ausente é `Ausente`.
@@ -166,6 +168,7 @@ const SQL_MAPAS: &str = "SELECT m.map_id::int, m.name, m.region_id::text, \
                FROM content.teleport_route t WHERE t.from_map_id = m.map_id) \
        FROM content.map_definition m ORDER BY m.map_id";
 
+/// Linha da ficha de um item do catálogo.
 pub type LinhaItem = (
     i32,
     String,

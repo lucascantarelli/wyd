@@ -35,11 +35,24 @@ pub const APP_VERSION: i32 = 7640;
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum HeaderError {
     /// Buffer menor que o `HEADER` de 12 bytes.
-    BufferTooShort { needed: usize, got: usize },
+    BufferTooShort {
+        /// Bytes necessários para ler o cabeçalho.
+        needed: usize,
+        /// Bytes disponíveis no buffer.
+        got: usize,
+    },
     /// `Size` fora de `[12, 8192]`.
-    SizeOutOfRange { size: usize },
+    SizeOutOfRange {
+        /// Tamanho declarado no cabeçalho.
+        size: usize,
+    },
     /// O frame declarado ainda não chegou inteiro.
-    FrameIncomplete { declared: usize, available: usize },
+    FrameIncomplete {
+        /// Tamanho declarado no cabeçalho.
+        declared: usize,
+        /// Bytes já disponíveis no buffer.
+        available: usize,
+    },
 }
 
 impl fmt::Display for HeaderError {

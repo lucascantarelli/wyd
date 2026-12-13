@@ -2,7 +2,6 @@
 //!
 //! A rota do contrato não carrega método/rota-modelo; a consulta usa o chamador
 //! fixo `portal` e a chave, pegando a linha mais recente.
-#![allow(missing_docs)]
 
 use crate::adaptador::postgres::idempotencia as idem;
 use sqlx::PgPool;
@@ -13,7 +12,12 @@ const CHAMADOR: &str = "portal";
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub enum EstadoAcaoDb {
     /// Ação concluída, com status e corpo gravados.
-    Concluida { status: u16, corpo: String },
+    Concluida {
+        /// Código HTTP da resposta gravada.
+        status: u16,
+        /// Corpo JSON da resposta gravada.
+        corpo: String,
+    },
     /// Ação registrada como falha.
     Falha,
 }

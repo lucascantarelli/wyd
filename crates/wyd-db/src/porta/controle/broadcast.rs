@@ -5,6 +5,7 @@ use serde_json::json;
 use sqlx::PgPool;
 
 #[allow(clippy::too_many_arguments)]
+/// Publica a mensagem no `wyd-server`, grava a auditoria e fecha a chave.
 pub async fn publicar_broadcast(
     pool: &PgPool,
     controle: &dyn ControleRemoto,

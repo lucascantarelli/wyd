@@ -18,6 +18,8 @@
 //! (resolução, som, música, brilho e efeitos) e [`jogo`] abre o `WYD.exe` com a pasta do
 //! jogo como diretório de trabalho. A janela (`crates/wyd-launcher-ui`) só chama os dois.
 
+#![deny(missing_docs)]
+
 pub mod canon;
 pub mod config_jogo;
 pub mod http;

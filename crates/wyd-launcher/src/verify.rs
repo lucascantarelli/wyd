@@ -16,17 +16,26 @@ use crate::manifest::Manifest;
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub enum Divergence {
     /// O arquivo declarado não existe na raiz do cliente.
-    Missing { path: String },
+    Missing {
+        /// Caminho relativo do arquivo ausente.
+        path: String,
+    },
     /// O tamanho medido difere do declarado.
     Size {
+        /// Caminho relativo do arquivo.
         path: String,
+        /// Tamanho declarado no manifesto.
         expected: u64,
+        /// Tamanho medido no disco.
         actual: u64,
     },
     /// O `sha256` medido difere do declarado.
     Hash {
+        /// Caminho relativo do arquivo.
         path: String,
+        /// Hash declarado no manifesto.
         expected: String,
+        /// Hash medido no disco.
         actual: String,
     },
 }
@@ -43,7 +52,9 @@ impl Divergence {
 /// Resultado da verificação: quantos arquivos foram checados e o que divergiu.
 #[derive(Debug, Default, Clone, PartialEq, Eq)]
 pub struct Report {
+    /// Quantidade de arquivos conferidos.
     pub checked: usize,
+    /// Divergências encontradas, uma por arquivo.
     pub divergences: Vec<Divergence>,
 }
 

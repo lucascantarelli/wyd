@@ -23,24 +23,43 @@ impl TargetDamage {
 /// Ataque genérico sobre `N` alvos.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub struct Attack<const N: usize> {
+    /// Reservado; conteúdo não verificado na captura.
     pub unk_1: [u8; 4],
+    /// HP atual do atacante.
     pub current_hp: i32,
+    /// Reservado; conteúdo não verificado na captura.
     pub unk_2: [u8; 4],
+    /// EXP atual do atacante.
     pub current_exp: i64,
+    /// Reservado; conteúdo não verificado na captura.
     pub unk_0: i16,
+    /// Posição X do atacante.
     pub pos_x: u16,
+    /// Posição Y do atacante.
     pub pos_y: u16,
+    /// Posição X do alvo.
     pub target_x: u16,
+    /// Posição Y do alvo.
     pub target_y: u16,
+    /// Identificador do atacante.
     pub attacker_id: u16,
+    /// Progresso de animação do ataque.
     pub progress: u16,
+    /// Índice de movimento.
     pub motion: u8,
+    /// Parâmetro da skill.
     pub skill_parm: u8,
+    /// Flag de crítico duplo.
     pub double_critical: u8,
+    /// Flag local do ataque.
     pub flag_local: u8,
+    /// Reservado.
     pub rsv: i16,
+    /// MP atual do atacante.
     pub current_mp: i32,
+    /// Índice da skill usada.
     pub skill_index: i16,
+    /// MP exigido pela skill.
     pub req_mp: i16,
     /// `Dam[N]` — `STRUCT_DAM` por alvo.
     pub dam: [TargetDamage; N],

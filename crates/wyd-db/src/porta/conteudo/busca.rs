@@ -2,6 +2,7 @@ use super::ErroConteudoDb;
 use super::*;
 use sqlx::PgPool;
 
+/// Busca itens, guias e mapas por nome; devolve três listas curtas.
 pub async fn busca(
     pool: &PgPool,
     padrao: &str,

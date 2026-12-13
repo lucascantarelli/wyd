@@ -22,13 +22,21 @@ pub const BPP_ACEITOS: [u8; 2] = [24, 32];
 #[derive(Debug, PartialEq, Eq)]
 pub enum WytError {
     /// Arquivo menor que o cabeçalho mais o marcador final.
-    Curto { tamanho: usize },
+    Curto {
+        /// Tamanho recebido em bytes.
+        tamanho: usize,
+    },
     /// Os quatro primeiros bytes não são `WT10`.
     MagicInvalido([u8; 4]),
     /// bpp fora de 24/32 — o decodificador recusa, não chuta.
     BppNaoSuportado(u8),
     /// `22 + largura*altura*(bpp/8) + 8` não bate com o tamanho do arquivo.
-    TamanhoDivergente { esperado: usize, obtido: usize },
+    TamanhoDivergente {
+        /// Tamanho calculado pelo cabeçalho.
+        esperado: usize,
+        /// Tamanho real do arquivo.
+        obtido: usize,
+    },
     /// Os 8 bytes finais não são zero.
     MarcadorFinalInvalido,
 }

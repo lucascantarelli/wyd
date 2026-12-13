@@ -14,10 +14,13 @@ use serde_json::{Map, Value};
 /// Falha de canonização — sempre por documento fora do domínio da RFC 8785.
 #[derive(Debug, Clone, PartialEq, Eq, thiserror::Error)]
 pub enum CanonError {
+    /// JSON malformado ou fora do domínio da RFC 8785.
     #[error("JSON inválido: {0}")]
     Json(String),
+    /// Número que não cabe em `f64` sem perder precisão.
     #[error("número fora da precisão de f64: {0}")]
     Number(String),
+    /// Número não finito (NaN ou infinito).
     #[error("número não finito")]
     NotFinite,
 }

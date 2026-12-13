@@ -24,7 +24,12 @@ pub enum ChecksumOutcome {
     /// Os dois valores conferem.
     Match,
     /// Os valores divergem; `Tolerant` devolve este resultado em vez de erro.
-    Mismatch { computed: u8, declared: u8 },
+    Mismatch {
+        /// Checksum calculado sobre o frame.
+        computed: u8,
+        /// Checksum declarado no cabeçalho.
+        declared: u8,
+    },
 }
 
 /// Confere o checksum e preserva a divergência no resultado.

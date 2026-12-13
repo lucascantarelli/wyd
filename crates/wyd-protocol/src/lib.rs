@@ -15,6 +15,8 @@
 //! - o que não está documentado **não é inventado**: fica marcado UNVERIFIED e
 //!   fora dos tipos até a captura real (CLIENT-02).
 
+#![deny(missing_docs)]
+
 pub mod codec;
 pub mod error;
 pub mod payload;

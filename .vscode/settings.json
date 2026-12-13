@@ -1,21 +1,63 @@
 {
-  // Workspace Cargo único na raiz (ADR-OPS-0001): o rust-analyzer descobre o
-  // projeto sozinho pelo `Cargo.toml` da raiz. `rust-analyzer.linkedProjects`
-  // fica de fora: com um workspace na raiz ele duplica os crates no grafo.
+  // =========================================================================
+  // 1. RUST (rust-analyzer + CodeLLDB + Tauri)
+  // =========================================================================
   "rust-analyzer.check.command": "clippy",
+  "rust-analyzer.checkOnSave": true,
   "rust-analyzer.showUnlinkedFileNotification": false,
-
-  // Desempenho de inicialização: o `deprecated/` guarda um projeto Rust inteiro
-  // (ignorado pelo git e pelo workspace) e o `target/` é saída de build. Sem essa
-  // lista o rust-analyzer indexa os dois e a janela demora minutos para responder.
-  "rust-analyzer.files.excludeDirs": ["deprecated", "target", "wyd-client", "wyd-docs"],
-
-  // Breakpoints em Rust exigem esta permissão; o Launch usa CodeLLDB (`lldb`).
+  "rust-analyzer.files.excludeDirs": [
+    "deprecated",
+    "target",
+    "wyd-client",
+    "wyd-docs",
+    "node_modules",
+    ".venv"
+  ],
+  "rust-analyzer.cargo.buildScripts.enable": true,
+  "rust-analyzer.procMacro.enable": true,
+  "rust-analyzer.diagnostics.styleLints.enable": false,
+  "rust-analyzer.diagnostics.useRustcErrorCode": true,
   "debug.allowBreakpointsEverywhere": true,
   "lldb.launch.sourceLanguages": ["rust"],
 
-  // Formatação ao salvar só em Rust e Python, com formatador explícito: o CI roda
-  // `cargo fmt --check` e `ruff format --check`, então a máquina não decide sozinha.
+  // =========================================================================
+  // 2. PYTHON (Python Envs + Pylance + Ruff + Debugpy)
+  // =========================================================================
+  "python.analysis.diagnosticMode": "openFilesOnly",
+  "python.analysis.indexing": false,
+  "python.analysis.excludeLibraryDiagnostics": true,
+  "python.analysis.exclude": [
+    "**/deprecated/**",
+    "**/target/**",
+    "**/wyd-client/**",
+    "**/wyd-docs/**",
+    "**/node_modules/**",
+    "**/.venv/**",
+    "**/__pycache__/**"
+  ],
+  "python.testing.pytestEnabled": true,
+  "python.testing.unittestEnabled": false,
+  "python.testing.autoTestDiscoverOnSaveEnabled": false,
+  "ruff.enable": true,
+  "ruff.lint.run": "onSave",
+
+  // =========================================================================
+  // 3. TYPESCRIPT / WEB / TESTES (Biome + TSServer + Vitest + Playwright)
+  // =========================================================================
+  "typescript.tsserver.maxTsServerMemory": 2048,
+  "typescript.disableAutomaticTypeAcquisition": true,
+  "biome.enabled": true,
+  "npm-intellisense.scanDevDependencies": false,
+
+  // Isola Vitest e Playwright apenas no portal web, evitando varrer o monorepo no boot
+  "vitest.configSearchPatternExclude": "{**/node_modules/**,**/vendor/**,**/.*/**,**/*.d.ts,**/deprecated/**,**/target/**,**/wyd-client/**,**/wyd-docs/**}",
+  "playwright.reuseBrowser": true,
+  "playwright.showTrace": false,
+  "playwright.runGlobalSetupOnEachRun": false,
+
+  // =========================================================================
+  // 4. FORMATAÇÃO EXPLÍCITA POR LINGUAGEM (Alinhada com o CI)
+  // =========================================================================
   "[rust]": {
     "editor.defaultFormatter": "rust-lang.rust-analyzer",
     "editor.formatOnSave": true
@@ -25,25 +67,29 @@
     "editor.formatOnSave": true
   },
   "[typescript]": {
-    "editor.defaultFormatter": "biomejs.biome"
+    "editor.defaultFormatter": "biomejs.biome",
+    "editor.formatOnSave": true
   },
   "[typescriptreact]": {
-    "editor.defaultFormatter": "biomejs.biome"
+    "editor.defaultFormatter": "biomejs.biome",
+    "editor.formatOnSave": true
   },
   "[json]": {
-    "editor.defaultFormatter": "biomejs.biome"
+    "editor.defaultFormatter": "biomejs.biome",
+    "editor.formatOnSave": true
   },
   "[jsonc]": {
-    "editor.defaultFormatter": "biomejs.biome"
+    "editor.defaultFormatter": "biomejs.biome",
+    "editor.formatOnSave": true
+  },
+  "[toml]": {
+    "editor.defaultFormatter": "tamasfe.even-better-toml",
+    "editor.formatOnSave": true
   },
 
-  // O `vitest.explorer` está em `unwantedRecommendations`, mas se estiver
-  // instalado ele procura config no workspace inteiro e acha as do deprecated.
-  "vitest.configSearchPatternExclude": "{**/node_modules/**,**/vendor/**,**/.*/**,**/*.d.ts,**/deprecated/**}",
-
-  // Diretórios grandes ou gerados que não precisam de watcher nem de busca.
-  // `deprecated/` e `wyd-client/files/` ficam fora do watcher apenas por tamanho;
-  // continuam pesquisáveis só se `search.exclude` não os cobrir.
+  // =========================================================================
+  // 5. WATCHERS, BUSCA E EXPLORADOR (Performance de Disco)
+  // =========================================================================
   "files.watcherExclude": {
     "**/target/**": true,
     "**/site/**": true,
@@ -65,12 +111,11 @@
     "**/.next": true,
     "**/coverage": true,
     "**/package-lock.json": true,
+    "**/Cargo.lock": true,
+    "**/uv.lock": true,
     "deprecated": true
   },
   "search.followSymlinks": false,
-
-  // Esconde no explorador apenas o que é gerado. `node_modules` continua no disco
-  // e as extensões o enxergam; some só da árvore para reduzir ruído.
   "files.exclude": {
     "**/target": true,
     "**/__pycache__": true,
@@ -79,10 +124,5 @@
     "**/.venv": true
   },
   "files.trimTrailingWhitespace": true,
-  "files.insertFinalNewline": true,
-
-  // O TypeScript do portal (`wyd-portal/`) é o único `tsconfig` ativo; memória
-  // fixa evita o tsserver reiniciando sozinho em workspace grande.
-  "typescript.tsserver.maxTsServerMemory": 3072,
-  "typescript.disableAutomaticTypeAcquisition": true
+  "files.insertFinalNewline": true
 }

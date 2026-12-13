@@ -11,10 +11,9 @@
 //!
 //! A chamada ao `wyd-server` entra pela porta [`ControleRemoto`]; o transporte
 //! fica com o processo que monta a composição.
-#![allow(missing_docs)]
 
 use crate::adaptador::postgres::idempotencia as idem;
-use serde_json::{json, Value};
+use serde_json::json;
 use sqlx::{PgPool, Postgres, Transaction};
 use std::future::Future;
 use std::pin::Pin;
@@ -28,71 +27,67 @@ const ROTA_BROADCAST: &str = "/broadcasts";
 
 /// Resultado de kick ou broadcast.
 pub enum ResultadoControleDb<T> {
+    /// A ação foi concluída nesta chamada.
     Executada(T),
-    Replay { status: u16, corpo: String },
+    /// A chave de idempotência já tinha resposta: devolve o corpo gravado.
+    Replay {
+        /// Código HTTP da resposta original.
+        status: u16,
+        /// Corpo JSON da resposta original.
+        corpo: String,
+    },
 }
 
-/// Escopo de `POST /broadcasts`.
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
-pub enum EscopoBroadcastDb {
-    Canal { group_id: i16, channel: i16 },
-    Todos,
-}
-
-impl EscopoBroadcastDb {
-    /// Alvo estável de `ops.audit_log`.
-    pub fn alvo(self) -> String {
-        match self {
-            EscopoBroadcastDb::Canal { group_id, channel } => {
-                format!("channel:{group_id}:{channel}")
-            }
-            EscopoBroadcastDb::Todos => "all".to_string(),
-        }
-    }
-
-    /// Forma do escopo no corpo enviado ao `wyd-server`.
-    pub fn para_json(self) -> Value {
-        match self {
-            EscopoBroadcastDb::Canal { group_id, channel } => {
-                json!({ "group_id": group_id, "channel": channel })
-            }
-            EscopoBroadcastDb::Todos => json!({ "all": true }),
-        }
-    }
-}
+mod escopo;
+pub use escopo::EscopoBroadcastDb;
 
 /// Falha do processo de canal.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum ErroControleRemoto {
+    /// O processo não respondeu.
     Indisponivel,
+    /// O processo não respondeu dentro do prazo.
     Timeout,
 }
 
 /// Ack do kick.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct KickDb {
+    /// Sessão encerrada.
     pub session_id: i64,
+    /// Instante da liberação em RFC 3339 UTC.
     pub released_at: String,
+    /// Identificador da linha de auditoria criada.
     pub audit_id: i64,
 }
 
 /// Ack do broadcast.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub struct BroadcastDb {
+    /// Quantidade de jogadores que receberam a mensagem.
     pub delivered_to: u32,
+    /// Identificador da linha de auditoria criada.
     pub audit_id: i64,
 }
 
 /// Falha de kick/broadcast.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum ErroControleDb {
+    /// A sessão não existe ou já foi liberada.
     SessaoNaoEncontrada,
+    /// A sessão foi liberada por outra transação durante o kick.
     SessaoNaoViva,
+    /// O banco recusou a conexão ou a permissão.
     BancoIndisponivel,
+    /// O `wyd-server` não respondeu.
     ServidorIndisponivel,
+    /// O `wyd-server` não respondeu dentro do prazo.
     ServidorTimeout,
+    /// A chave já foi usada com outro corpo.
     IdempotenciaReusada,
+    /// Outra chamada está em execução com a mesma chave.
     IdempotenciaEmExecucao,
+    /// Falha inesperada de banco ou de serialização.
     ErroInterno,
 }
 
@@ -114,6 +109,7 @@ pub trait ControleRemoto: Send + Sync {
     ) -> Pin<Box<dyn Future<Output = Result<u32, ErroControleRemoto>> + Send + 'a>>;
 }
 
+/// Encerra a sessão viva, grava a auditoria e fecha a chave de idempotência.
 pub async fn expulsar_sessao(
     pool: &PgPool,
     controle: &dyn ControleRemoto,

@@ -21,13 +21,31 @@ pub const KEYWORD_OFFSET: usize = 4;
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum TransformError {
     /// Buffer menor que o `HEADER`.
-    BufferTooShort { needed: usize, got: usize },
+    BufferTooShort {
+        /// Bytes necessários para ler o cabeçalho.
+        needed: usize,
+        /// Bytes disponíveis no buffer.
+        got: usize,
+    },
     /// `Size` declarado inválido.
-    InvalidSize { size: u16 },
+    InvalidSize {
+        /// Tamanho declarado no cabeçalho.
+        size: u16,
+    },
     /// Buffer não tem exatamente o `Size` declarado.
-    LengthMismatch { declared: usize, got: usize },
+    LengthMismatch {
+        /// Tamanho declarado no cabeçalho.
+        declared: usize,
+        /// Tamanho real do buffer.
+        got: usize,
+    },
     /// Checksum estrito divergiu (política [`Strict`](super::checksum::ChecksumPolicy)).
-    ChecksumMismatch { computed: u8, declared: u8 },
+    ChecksumMismatch {
+        /// Checksum calculado sobre o frame.
+        computed: u8,
+        /// Checksum declarado no cabeçalho.
+        declared: u8,
+    },
 }
 
 impl fmt::Display for TransformError {

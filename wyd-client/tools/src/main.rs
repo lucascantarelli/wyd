@@ -16,6 +16,8 @@
 //! `start` acompanha o ECAP até ele encerrar e faz esse mesmo fechamento: timeout `sem_cliente`,
 //! `E_PEER` ou queda do ECAP também restauram o cliente, sem depender do `stop`.
 
+#![deny(missing_docs)]
+
 use std::io::{BufRead, BufReader, Write};
 use std::net::TcpStream;
 use std::path::{Path, PathBuf};

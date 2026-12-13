@@ -5,7 +5,8 @@
 
 use sqlx::PgConnection;
 
-use super::{invariant, linhas, unavailable, CharacterSave, SaveError};
+use super::linhas;
+use super::tipos::{invariant, unavailable, CharacterSave, SaveError};
 use crate::adaptador::postgres::personagem;
 
 /// Aplica o CAS e devolve a versão nova; sem linha, resolve entre conflito e ausência.

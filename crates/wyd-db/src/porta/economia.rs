@@ -1,43 +1,86 @@
-#![allow(missing_docs)]
 //! Economia (`PUT /cities/{code}/tax`, `PUT /items/{item_index}/prices/{npc_id}`).
 
 use crate::adaptador::postgres::idempotencia as idem;
 use serde_json::json;
 use sqlx::PgPool;
 
+mod comum;
+use comum::{hash_canonico, map_sql};
+
+/// Resultado de uma alteração de imposto municipal.
 pub enum ResultadoImpostoDb {
+    /// A alteração foi gravada nesta chamada.
     Executada(ImpostoAlterado),
-    Replay { status: u16, corpo: String },
+    /// A chave de idempotência já tinha resposta: devolve o corpo gravado.
+    Replay {
+        /// Código HTTP da resposta original.
+        status: u16,
+        /// Corpo JSON da resposta original.
+        corpo: String,
+    },
 }
+
+/// Estado do imposto depois da alteração.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct ImpostoAlterado {
+    /// Código da cidade.
     pub code: String,
+    /// Alíquota em pontos-base (1/100 de 1%).
     pub tax_rate_bps: i32,
+    /// Instante da gravação em RFC 3339 UTC.
     pub updated_at: String,
+    /// Identificador da linha de auditoria criada.
     pub audit_id: i64,
 }
+
+/// Resultado de uma alteração de preço de item por NPC.
 pub enum ResultadoPrecoDb {
+    /// O preço foi gravado nesta chamada.
     Executada(PrecoAlterado),
-    Replay { status: u16, corpo: String },
+    /// A chave de idempotência já tinha resposta: devolve o corpo gravado.
+    Replay {
+        /// Código HTTP da resposta original.
+        status: u16,
+        /// Corpo JSON da resposta original.
+        corpo: String,
+    },
 }
+
+/// Estado do preço depois da alteração.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct PrecoAlterado {
+    /// Índice do item no catálogo.
     pub item_index: i32,
+    /// Identificador do NPC que vende o item.
     pub npc_id: i32,
+    /// Preço de compra em moeda do jogo.
     pub buy_price: i64,
+    /// Preço de venda em moeda do jogo.
     pub sell_price: i64,
+    /// Instante da gravação em RFC 3339 UTC.
     pub updated_at: String,
+    /// Identificador da linha de auditoria criada.
     pub audit_id: i64,
 }
+
+/// Falha de uma alteração de economia.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum ErroEconomiaDb {
+    /// O banco recusou a conexão ou a permissão.
     BancoIndisponivel,
+    /// A cidade pedida não existe.
     CidadeNaoEncontrada,
+    /// O par item/NPC não tem preço cadastrado.
     ItemNaoEncontrado,
+    /// O estado lido diverge do valor esperado pelo cliente.
     EstadoDivergente,
+    /// Uma restrição do banco (`CHECK`) foi violada.
     RegraViolacao,
+    /// A chave já foi usada com outro corpo.
     IdempotenciaReusada,
+    /// Outra chamada está em execução com a mesma chave.
     IdempotenciaEmExecucao,
+    /// Falha inesperada de banco ou de serialização.
     ErroInterno,
 }
 
@@ -47,34 +90,8 @@ const ROTA_PRECO: &str = "/items/{item_index}/prices/{npc_id}";
 const ACAO_IMPOSTO: &str = "admin.city.tax";
 const ACAO_PRECO: &str = "admin.item.price";
 
-fn codigo_sql(e: &sqlx::Error) -> Option<String> {
-    e.as_database_error()
-        .and_then(|d| d.code())
-        .map(|c| c.into_owned())
-}
-fn map_sql(e: &sqlx::Error) -> ErroEconomiaDb {
-    match codigo_sql(e).as_deref() {
-        Some("42501") | Some("08000") | Some("08003") | Some("08006") | Some("08001")
-        | Some("57P01") => ErroEconomiaDb::BancoIndisponivel,
-        Some("23514") => ErroEconomiaDb::RegraViolacao,
-        Some("55P03") => ErroEconomiaDb::IdempotenciaEmExecucao,
-        _ => ErroEconomiaDb::ErroInterno,
-    }
-}
-fn hash_canonico(corpo: &str) -> String {
-    use sha2::{Digest, Sha256};
-    let mut h = Sha256::new();
-    h.update(corpo.trim().as_bytes());
-    let d = h.finalize();
-    let mut s = String::with_capacity(64);
-    for b in d {
-        use std::fmt::Write as _;
-        let _ = write!(s, "{b:02x}");
-    }
-    s
-}
-
 #[allow(clippy::too_many_arguments)]
+/// Altera a alíquota de imposto da cidade de forma idempotente e auditada.
 pub async fn alterar_imposto(
     pool: &PgPool,
     code: &str,
@@ -177,6 +194,7 @@ pub async fn alterar_imposto(
     }))
 }
 #[allow(clippy::too_many_arguments)]
+/// Altera o preço de compra e venda de um item para um NPC, com auditoria.
 pub async fn alterar_preco(
     pool: &PgPool,
     item_index: i32,
