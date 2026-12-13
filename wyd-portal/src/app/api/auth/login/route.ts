@@ -7,14 +7,14 @@ import {
 } from "@/adaptadores/entrada/http/http";
 import { authenticate } from "@/auth/auth";
 import { createSession } from "@/auth/session";
-import { fieldErrors, loginSchema } from "@/auth/validation";
+import { errosDeCampo, esquemaLogin } from "@/auth/validation";
 
 export const dynamic = "force-dynamic";
 
 export async function POST(request: Request) {
-	const parsed = loginSchema.safeParse(await readJson(request));
+	const parsed = esquemaLogin.safeParse(await readJson(request));
 	if (!parsed.success) {
-		return fail(422, "dados inválidos", { fields: fieldErrors(parsed.error) });
+		return fail(422, "dados inválidos", { fields: errosDeCampo(parsed.error) });
 	}
 
 	try {

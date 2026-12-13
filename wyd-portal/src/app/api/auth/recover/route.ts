@@ -1,14 +1,14 @@
 import { fail, ok, readJson } from "@/adaptadores/entrada/http/http";
 import { requestPasswordReset } from "@/auth/auth";
-import { fieldErrors, recoverSchema } from "@/auth/validation";
+import { errosDeCampo, esquemaRecuperacao } from "@/auth/validation";
 import { isProduction } from "@/infra/env";
 
 export const dynamic = "force-dynamic";
 
 export async function POST(request: Request) {
-	const parsed = recoverSchema.safeParse(await readJson(request));
+	const parsed = esquemaRecuperacao.safeParse(await readJson(request));
 	if (!parsed.success) {
-		return fail(422, "dados inválidos", { fields: fieldErrors(parsed.error) });
+		return fail(422, "dados inválidos", { fields: errosDeCampo(parsed.error) });
 	}
 
 	try {

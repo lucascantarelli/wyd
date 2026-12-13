@@ -4,7 +4,10 @@
 # 1. papéis de cluster e estado de `public` (provisionamento, fora da série);
 # 2. senha DEV-ONLY dos papéis de runtime (o container do compose é descartável);
 # 3. migrations pelo runner do `wyd-db`, como `wyd_migrator` (série contígua + ledger);
-# 4. seed DEV-ONLY (`game.server_channel` e a conta `teste01`).
+# 4. seed DEV-ONLY, só com `WYD_DB_SEED=1` (`game.server_channel` e a conta `teste01`).
+#
+# O caminho padrão da imagem é a migração. O seed é dado de desenvolvimento e fica fora
+# dele: quem precisa de conteúdo semeado pede por variável.
 #
 # A série não roda como o superusuário: os `ALTER DEFAULT PRIVILEGES FOR ROLE
 # wyd_migrator` de `0001` só valem quando é ele quem cria as tabelas. Como
@@ -56,5 +59,13 @@ else
         wyd-db migrate up
 fi
 
-psql "$WYD_DB_URL" -v ON_ERROR_STOP=1 -q -f /seeds/dev.sql
-echo "db-init: migrations e seed aplicados"
+if [ "${WYD_DB_SEED:-0}" = "1" ]; then
+    # Referência do jogo primeiro (catálogo e mundo), depois canal e contas de teste: nesta
+    # ordem as chaves naturais das seeds seguintes já existem.
+    for arquivo in conteudo.sql dev.sql staff.sql; do
+        psql "$WYD_DB_URL" -v ON_ERROR_STOP=1 -q -f "/seeds/$arquivo"
+    done
+    echo "db-init: migrations e seed aplicados"
+else
+    echo "db-init: migrations aplicadas"
+fi

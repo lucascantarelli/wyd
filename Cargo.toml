@@ -25,6 +25,21 @@ members = [
   # (`version.workspace = true`) e nenhum comando do workspace o alcança.
   "wyd-client/tools",
 ]
+# `default-members` é o que o comentário acima promete e o que `cargo build`/`cargo check` sem `-p`
+# usa: todos os membros menos a janela Tauri, que só compila no Windows (WebView2 + MSVC). Sem esta
+# lista, um `cargo check --all-targets` em Linux puxava `gdk-sys` e morria em `gdk-3.0 not found`.
+default-members = [
+  "crates/wyd-admin",
+  "crates/wyd-bots",
+  "crates/wyd-core",
+  "crates/wyd-db",
+  "crates/wyd-launcher",
+  "crates/wyd-net",
+  "crates/wyd-protocol",
+  "crates/wyd-server",
+  "crates/wyd-sim",
+  "wyd-client/tools",
+]
 
 # Fonte única de versão: os crates herdam com `version.workspace = true` e as
 # dependências internas apontam só para o caminho, sem repetir número.

@@ -7,7 +7,6 @@
 -- Contagens medidas no staging, iguais às do checklist: 20/6/13/16.
 -- Campos sem coluna no schema novo (category/description/role/slot/class_code) ficam fora.
 
--- migrate:up
 INSERT INTO content.game_system (slug, name) VALUES
 ('armazem', 'Armazém'),
 ('castelo', 'Castelo'),
@@ -71,41 +70,6 @@ INSERT INTO content.item_kind (slug, name) VALUES
 ('shield', 'Escudo'),
 ('weapon', 'Arma');
 
--- migrate:down
-DELETE FROM content.item_kind;
-DELETE FROM content.skill_lineage;
-DELETE FROM content.game_class;
-DELETE FROM content.game_system;
--- 0017_seed_item_catalog: catálogo de itens (3.220) e vocabulário de efeitos (55)
---
--- Fonte reconferida em 2026-12-03: staging `wyd_legacy` carregado de
--- `deprecated/crates/wyd-db/migrations/0018_seed_item_catalog.sql` (sha256
--- 408ab3bd14147068461403ccebea515943f120962b21abeeec12bed8ef1f98b5), gerado de
--- `origin/main:internal/migrations/seed_item_catalog.up.sql`; dataset `item-list.json`
--- (6.500 slots, 3.216 nomeados) e `item-name.json` (6.326 registros) em
--- `deprecated/.agents/prompts/análises/wyd-db/database/plan/dados/`.
--- Contagens medidas: 3.220 itens e 55 efeitos, iguais ao checklist.
--- Símbolos `EF_*` viram slug minúsculo (`ef_hp`), como exige `ck_item_effect_slug`;
--- as referências em `effect_names` são baixadas na mesma forma pelo trigger de 0014.
--- `kind_slug` usa o código do cliente; 1.532 itens não têm categoria provada e ficam NULL.
---
--- Política de `grade`/`unique`/nome (fechada em 2026-12-03):
--- * `grade` é cópia literal de `STRUCT_ITEMLIST.Grade` (`Basedef.h:1182-1185`); o legado nomeia
---   `1=Normal`, `2=Mistico`, `3=Arcano`, `4=Le` e usa `5..8` em `CMob.cpp:831-840`. `0` é sem grau;
---   `9+` (32 linhas) não tem nome nem consumo no legado e fica preservado como inteiro, sem rótulo.
--- * O slot 1712 é anomalia do binário (`item-list.json`: `grade=1711`, `extra=0`); o catálogo canônico
---   traz `grade=0` e o seed grava `0`. Ver `divergencias.json` `gradeDiverge`.
--- * `unique` é `STRUCT_ITEMLIST.nUnique`, código de comportamento, não raridade: `41..50` condiciona
---   `EF_DAMAGEADD`/`EF_MAGICADD` (`Basedef.cpp:1548`, `:1701`), `41..49` com `Extra > 0` é extração
---   (`GetFunc.cpp:94`), `42/43/46/48` são armas (`Basedef.cpp:3254-3267`), `44/47` têm exceção de
---   slot (`Server.cpp:1908`, `:2107`) e `5..40` identificam famílias de armadura
---   (`_MSG_UseItem.cpp:1117`). `145..148` não têm leitura no servidor e ficam opacos. Esta tabela não
---   tem coluna `unique`; o seed não inventa uma.
--- * Nome vencedor: `ItemList.Name`, copiado para `g_pItemList[Index].Name` (`Basedef.cpp:5741`) e lido
---   pelo servidor; `Itemname` é nome secundário do cliente e não é lido pelo servidor. Nome não é
---   identidade: 488 nomes se repetem em 1.367 slots; a chave é `item_index`.
-
--- migrate:up
 INSERT INTO content.item_effect (slug, name) VALUES
 ('ef_ac', 'ac'),
 ('ef_acadd', 'acadd'),
@@ -3401,25 +3365,6 @@ INSERT INTO content.item_catalog (item_index, name, kind_slug, effect_names, bas
 (5700, 'Pergaminho_de_Quest', 'quest', ARRAY['ef_grid', 'ef_volatile']::text[], 0, 0, 0, 0, 0, 0, 0),
 (5750, 'Bau_de_Runas', 'container', ARRAY['ef_grid', 'ef_volatile']::text[], 0, 0, 0, 0, 0, 0, 0);
 
--- migrate:down
-DELETE FROM content.item_catalog;
-DELETE FROM content.item_effect;
--- 0018_seed_skill_catalog: catálogo de skills (154: 151 do cliente + 3 Kersef)
---
--- Fonte reconferida em 2026-12-03: staging `wyd_legacy` com
--- `0019_seed_skill_catalog.sql` (sha256 a356dde61b8a02ff378f1f0373e4f94d276729871dbe615c38aa19181ca6facf),
--- `0021_seed_skill_lineage.sql` (a095d43f...) e `0024_seed_skill_catalog_kersef.sql`
--- (1e3cba81...); dataset `skill-data.json` (124 registros, 76 não vazios) em
--- `deprecated/.agents/prompts/análises/wyd-db/database/plan/dados/`.
--- Contagem medida: 154 (151 do cliente + 3 publicadas pela Kersef), igual ao checklist.
--- Reconferência independente (2026-12-03): o seed canônico `506c778d...`
--- (`origin/main:internal/migrations/seed_skill_catalog.up.sql`) tem 151 linhas e o
--- `deprecated/tmp/upstream/w2pp/Conversor.rar!Text/SkillData.csv` tem 151 índices únicos (0..247),
--- com os mesmos 151 índices
--- deste seed; `skill-data.json` tem 124 *blocos* de 2 slots, não 124 skills. Os 3 extras são
--- 103/104/105 da Kersef. Classe e linhagem usam os slugs de 0016; as 154 linhas têm vínculo válido.
-
--- migrate:up
 INSERT INTO content.skill_catalog (skill_index, name, class_slug, lineage_slug, skill_point, mana_spent, delay_ticks, affect_time, range_tiles, target_type, instance_type, instance_value, tick_type, tick_value, affect_type, affect_value, instance_attribute, tick_attribute, aggressive, max_target, party, affect_resist, passive) VALUES
 (0, 'Giro_da_Fúria', NULL, NULL, 24, 15, 3, 0, 5, 3, 4, 5, 0, 0, 0, 0, 4, 0, true, 13, false, 3, false),
 (1, 'Toque_Sagrado', 'transknight', 'faith', 48, 20, 3, 0, 0, 4, 0, 0, 0, 0, 1, 2, 2, 0, true, 13, false, 2, false),
@@ -3576,60 +3521,6 @@ INSERT INTO content.skill_catalog (skill_index, name, class_slug, lineage_slug, 
 (246, 'Bleeding', NULL, NULL, 350, 300, 96, 2, 1, 1, 0, 0, 0, 0, 47, 100, 0, 0, false, 1, false, 0, false),
 (247, 'Ambush', 'beastmaster', 'nature', 350, 0, 0, 1, 0, 0, 0, 0, 0, 0, 1, 50, 0, 0, false, 1, false, 0, true);
 
--- migrate:down
-DELETE FROM content.skill_catalog;
--- 0020_seed_world: mundo do 7662: fontes, templates (1.983), NPCs (6.100), lojas, níveis, regiões e cidades
---
--- Fonte reconferida em 2026-12-03: staging `wyd_legacy` carregado de
--- `0020_seed_mundo.sql` (sha256 025d04a8204521d6d49d23c5dd49a6f0a10cc6c96dab8a1efbf92701f35d6f32)
--- e `0023_seed_mundo_fixo.sql` (cidades); dataset de NPCs em
--- `deprecated/tmp/npc-blobs.txt` e `mob.json`.
--- Contagens medidas: 6.100 NPCs do snapshot, 6.704 lojas gravadas (2 negativas fora; as 175
--- posições de item vazio da origem preservadas nos slots), 159 level_item
--- (2 fora: slot 3751 vazio no cliente), 52 regiões, 1.983 blobs de template, 49 itens de chão (omitidos),
--- 5 zonas de guilda e 4 cidades. O `content_source` registra 1.991 nomes do arquivo original; a
--- tabela entrega 1.983 porque 8 nomes são aliases do mesmo blob de 816 B.
--- Unicidade aplicada: 1 linha por `sha256` do blob STRUCT_MOB. O nome e os campos vêm do blob:
--- `deprecated/tmp/npc-blobs.txt` (formato `template|hex`) e o nome é o primeiro campo até `\0`
--- decodificado em CP949 (`bytes.split(b'\0', 1)[0].decode('cp949')`).
--- Os 8 `cp949-as-latin1` recuperados: 4 têm blob distinto e entram (`NPC_천상TOTO`,
--- `NPC_컴플리트`, `필드컴배턴트`, `필드컴배턴트_`); 4 são aliases de blob já presente e não
--- duplicam (`ÇÇ±x`, `ÇìºñÅ,·D`, `Çïº£Åä·1·I`, `ÇEµåÄÄ1èÅIÆr__`). Quatro aliases antigos também
--- saem pela mesma regra: `Pantera_Negra` (blob `Dragao`), `Mulher_Kalintz - Copia`, `ÇÇ'D½º_`
--- (blob `피닉스_`) e `Çïº£,rµå` (blob `헬베리드`). Mantém-se o nome canônico/referenciado.
--- `follower_template` não tem FK em 0019: 4 valores com ponto/caixa foram apontados ao template
--- canônico existente (`Cap.Explor`, `reiners`, `Diretor_Treina`, `Chefe_Treina`), não ao texto
--- literal `Cap.Explor.`, `Reiners`, `Diretor_Treina.`, `Chefe_Treina.`; a consulta de órfãos é 0.
--- Os 49 `world_item_seed` ficam de fora porque o seed canônico não tem mapa:
--- `git show 9f2e6e53a335864dfcca96dfe44476f27263bb00:internal/migrations/seed_world_item_seed.up.sql`
--- declara `INSERT INTO world_item_seed (id, item_index, pos_x, pos_y, rotate, enabled, updated_at)`;
--- não há `map_id` nem `WorldItem.txt` no histórico (`git log --all --name-only -- '*WorldItem*'` vazio).
--- `slug` é normalizado para `[a-z][a-z0-9_]` (os 6.099 slugs legados usam hífen); sem colisões.
--- Os 2 `level_item` do item 3751 são reais no arquivo, mas o slot 3751 está vazio no cliente:
--- `git cat-file -p 07a76cc0e05ff01d075c15981bdea5c8a847b652` (LevelItem.txt) linhas 87-88;
--- `deprecated/.agents/prompts/análises/wyd-db/database/plan/dados/item-list.json` slot 3751 tem
--- `"empty": true` e `item-name.json` não tem 3751;
--- `Conversor.rar!Text/ItemList.csv` tem 3.220 linhas e nenhuma 3751. Ficam de fora (159 de 161).
--- Sentinela `minute_generate=-1` vira 0; `max_num_mob` 0/-1 vira 1; um par min/max invertido é
--- ordenado. As 2 linhas com `item_index=-25426` ficam de fora (CHECK de 0019; o loader já as
--- descarta com `item_index <= 0`):
--- `deprecated/crates/wyd-db/migrations/0020_seed_mundo.sql:10602,10626`.
--- 21 `item_index` usados por `npc_shop_item` são slots vazios no `item-list.json`
--- (`"empty": true`, `name: ""`): 5339, 5364, 5365, 5373, 5454, 5455, 5456, 5489,
--- 5636, 5637, 5638, 5639, 5751, 5940, 5941, 5953, 5954, 5965, 5966, 5967, 5968.
--- As 175 linhas que os usam ficam nos mesmos slots. O servidor NÃO as ignora: a consulta
--- `config_shop_items` faz LEFT JOIN (preço 0), `handle_shop_list` grava o `sIndex` em
--- `List[slot]` e `buy` aceita qualquer `item_index > 0` sem consultar o catálogo; o cliente
--- `ItemList.bin` lê esses 21 registros com nome/mesh/preço zerados. São placeholders
--- compráveis por 0, não sentinelas invisíveis. Removê-las zeraria a posição e mudaria 53
--- lojas (45 ficariam sem catálogo); registrá-las em `item_catalog` inventaria 21 itens que
--- o cliente não tem.
--- Critério de órfão do schema: `item_index > 0`, `npc_id` com FK e slot 0..26 = 0 órfãos;
--- as 175 referências sem catálogo são estado documentado, não órfão (não há FK de item).
--- `guild_zone` perde `tax_vault`/`charge_*` (estado mutável, 0028); `npc_template.blob` é
--- deliberadamente omitido por 0019.
-
--- migrate:up
 INSERT INTO content.content_source (path, sha256, size_bytes, row_count, loaded_by, transform) VALUES
 ('origin/main:internal/migrations/seed_guild_zone.up.sql', 'c74be31465b78d2db2b382fb5116da3be3783cde36c0a57cd9846ddeaa36b9d7', 2747, 5, '0012', 'utf-8 estrito; NFC; LF; JSON $json$ íntegro'),
 ('origin/main:internal/migrations/seed_item_catalog.up.sql', '2f7efc1591defcf331166408e2862f92426fee00117065878c50d79ba4a1d197', 3348817, 3220, '0009', 'utf-8 estrito; NFC; LF; JSON $json$ íntegro'),
@@ -18848,39 +18739,6 @@ INSERT INTO game.city (code, name, map_id, is_capital, tax_rate_bps) VALUES
 ('erion', 'Erion', NULL, false, 1000),
 ('noatun', 'Noatun', NULL, true, 1000);
 
--- migrate:down
-DELETE FROM game.city;
-DELETE FROM content.guild_zone;
-DELETE FROM content.region;
-DELETE FROM content.game_matrix;
-DELETE FROM content.game_setting;
-DELETE FROM content.mob_merc;
-DELETE FROM content.guard_spawn_reward;
-DELETE FROM content.guard_spawn;
-DELETE FROM content.level_item;
-DELETE FROM content.npc_shop_item;
-DELETE FROM content.npc_definition;
-DELETE FROM content.npc_template;
-DELETE FROM content.content_source;
--- 0023_seed_rules: regras de refino, gemas, SANC, composição e acessório
---
--- Fonte reconferida em 2026-12-03: staging `wyd_legacy` com `0022_seed_refino.sql`
--- (bbb15a04...), `0025_seed_sanc_rate.sql` (5e4d1a6e...), `0026_seed_sanc_rate_defaults.sql`
--- (20cd4895...), `0027_seed_combine.sql` (9d84bba3...) e `0038_seed_acessorio_refino.sql`
--- (cd141ca8...).
--- Contagens medidas: 15 refinos, 4 gemas, 36 células SANC, 36 valores de composição e 52
--- regras de acessório (15 das 67 ficam de fora: bônus de falha de 10% sem `fail_bonus_item`, e o
--- catálogo não tem o item Lágrima de Bahamut para preencher a FK). Evidência: `0038` linhas 24-52
--- declara Bahamut Tear a 10%, mas `item-list.json`/`Itemname.csv` do 7662 só têm 4118
--- `Lágrima_Angelical` (não Bahamut); `grep -rIn -i 'bahamut tear' deprecated` acha só comentários.
--- `0021_content_rules.sql` exige `fail_bonus_item IS NOT NULL OR fail_bonus_bps = 0`, então não há como
--- gravar os 10% sem inventar o item; as 15 linhas ficam fora até a fonte do item aparecer.
--- Os 4 códigos de gema (drop/pierce/exp/absorb) entram no lookup `content.item_effect`, porque
--- `fk_refine_gem_effect_codigo` aponta para ele e o vocabulário EF_* não os continha.
--- `sanc_rate.percent` (0–100) vira `rate_bps` (×100); `combine_value` separa `rate_bps`
--- (percentual ×100) de `coin` conforme `unit`; campos de fonte/nota não existem no schema novo.
-
--- migrate:up
 INSERT INTO content.refine_rate (kind, step, rate_bps) VALUES
 ('compose', 10, 3000),
 ('compose', 12, 400),
@@ -19037,28 +18895,6 @@ INSERT INTO content.accessory_refine_rule (kind, recipe, step_from, step_to, rat
 ('necklace', 'torvald', 13, 14, 1000, 'keep', NULL, 0, 10000000, NULL, 'Amunra Crystal', 1),
 ('necklace', 'torvald', 14, 15, 500, 'keep', NULL, 0, 10000000, NULL, 'Amunra Crystal', 1);
 
--- migrate:down
-DELETE FROM content.accessory_refine_rule;
-DELETE FROM content.combine_value;
-DELETE FROM content.sanc_rate;
-DELETE FROM content.refine_gem_effect;
-DELETE FROM content.refine_rate;
-DELETE FROM content.item_effect WHERE slug IN ('drop', 'pierce', 'exp', 'absorb');
--- 0027_seed_quests_events: quest de campo, calendário de eventos, arenas e NPCs do Campo de Treinamento
---
--- Também sela a versão de conteúdo da série: os seis seeds (0016, 0017, 0018, 0020, 0023 e 0027)
--- fecham a linha única de `content_version` em 7, como previsto no plano. O `0020` permanece
--- intocado; a linha é gravada no último seed da ordem.
---
--- Fonte reconferida em 2026-12-03: staging `wyd_legacy` com `0044_seed_quest_campo.sql`
--- (7263edd3...), `0046_seed_campo_treinamento.sql` (1e3cba81...), `0049_seed_campo_sephira.sql`
--- (7102d17b...), `0013_quests.sql`/`0014_eventos.sql` e `0015_arena.sql`.
--- Contagens medidas: 1 quest, 4 passos, 3 recompensas, 3 eventos, 3 agendas, 2 arenas e
--- 11 NPCs do Campo (6.301–6.311, fora do snapshot de 6.100 de 0020).
--- `event_schedule.start_time` vira `start_minute` (hora×60+minuto); `content_source`/
--- `confidence` não existem nas tabelas novas.
-
--- migrate:up
 INSERT INTO content.quest (code, name, kind, min_level, class_code, repeatable, cooldown_seconds, requires, description) VALUES
 ('campo_de_treinamento', 'Campo de Treinamento', 'main', 1, NULL, false, 0, '{}'::text[], 'Quatro treinadores, tres portoes e o Guerreiro Orc. Limite de nivel 1 a 35.');
 
@@ -19107,13 +18943,3 @@ ON CONFLICT (id) DO UPDATE SET
     version = EXCLUDED.version,
     note = EXCLUDED.note,
     applied_at = now();
-
--- migrate:down
-DELETE FROM content.npc_definition WHERE id BETWEEN 6301 AND 6311;
-DELETE FROM content.arena;
-DELETE FROM content.event_schedule;
-DELETE FROM content.world_event;
-DELETE FROM content.quest_reward;
-DELETE FROM content.quest_step;
-DELETE FROM content.quest;
-DELETE FROM content.content_version WHERE id = 1;

@@ -1,6 +1,6 @@
 import { fail, ok, readJson } from "@/adaptadores/entrada/http/http";
 import { registerPerson } from "@/auth/auth";
-import { fieldErrors, registerSchema } from "@/auth/validation";
+import { errosDeCampo, esquemaCadastro } from "@/auth/validation";
 import { isProduction } from "@/infra/env";
 
 export const dynamic = "force-dynamic";
@@ -16,9 +16,9 @@ function isUniqueViolation(error: unknown): boolean {
 
 export async function POST(request: Request) {
 	const body = await readJson(request);
-	const parsed = registerSchema.safeParse(body);
+	const parsed = esquemaCadastro.safeParse(body);
 	if (!parsed.success) {
-		return fail(422, "dados inválidos", { fields: fieldErrors(parsed.error) });
+		return fail(422, "dados inválidos", { fields: errosDeCampo(parsed.error) });
 	}
 
 	try {

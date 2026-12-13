@@ -28,17 +28,21 @@ help:
 rust-fmt:
 	@$(CARGO) fmt --all
 
-# rust-lint: lint (skill: rust-code-quality) — clippy em todo o workspace tratando warnings como erro
-# Ambiente local: cargo clippy --workspace --all-targets
-# Ambiente de CI/Precommit: cargo clippy --workspace --all-targets -- -D warnings
+# rust-lint: lint (skill: rust-code-quality) — clippy tratando warnings como erro
+# Ambiente local: cargo clippy --all-targets
+# Ambiente de CI/Precommit: cargo clippy --all-targets --all-features -- -D warnings
+# Mesma regra do `rust-build`: sem `--workspace`, para não arrastar a janela Tauri em Linux.
 rust-lint:
-	@$(CARGO) clippy --workspace --all-targets --all-features -- -D warnings
+	@$(CARGO) clippy --all-targets --all-features -- -D warnings
 
 # rust-build: build (skill: rust-build) — compila o projeto
-# Ambiente local: cargo check --workspace --all-targets
-# Ambiente de CI/Precommit: cargo buildg --workspace --all-targets --locked
+# Ambiente local: cargo check --all-targets (respeita `default-members`)
+# Ambiente de CI/Precommit: cargo check --all-targets
+# Sem `--workspace`: a janela Tauri (`wyd-launcher-ui`) é membro, mas só compila no Windows
+# (`ADR-OPS-0001` e o comentário do `Cargo.toml` da raiz). `--workspace` a arrastava em Linux e o
+# hook de pre-commit morria em `gdk-3.0 not found`, que não existe no host.
 rust-build:
-	@$(CARGO) check --workspace --all-targets
+	@$(CARGO) check --all-targets
 
 # rust-test-unit: test (skill: rust-test) — testes de unidade de lib e bins com nextest
 # Ambiente local: cargo nextest run --workspace -E "kind(lib) + kind(bin)"

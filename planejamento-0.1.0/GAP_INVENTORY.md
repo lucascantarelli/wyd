@@ -107,6 +107,32 @@ P0 (feito ✓) → P1 (feito ✓) → P2 → P3 → P4 → P5 → P6.
 11. **wyd-portal Playwright UI E2E**.
 12. **wyd-portal P5/P6** (limpeza/docs/guarda).
 
+## Verificação (2026-12-13)
+- **Índice de custódia (gap 7 da auditoria) fechado.** `crates/wyd-db/migrations/0034_custodia_listing_ref.sql` cria
+  `ix_market_escrow_listing_retido` em `game.market_escrow (listing_ref) WHERE state = 'retido'`; DDL em
+  `ddl-confirmado.md` e páginas `migrations/0033_gateway_read_grants.md` e
+  `migrations/0034_custodia_listing_ref.md`. O índice existe no banco de dev depois do `db-init` e a série
+  termina em **34 arquivos** (`contrato_migrations` e `runner_pg` atualizados).
+- **Imagem `db-init` consertada.** O `wyd-ops/wyd-db.Dockerfile` tinha perdido o estágio `build` e não
+  compilava (`--from=build` sem estágio). O estágio voltou, agora só compila `wyd-db`, com
+  `OPT_LEVEL=0`/`DEBUG=0` (imagem `:dev`), e o `db-init.sh` aplica **provisionamento + migrations**;
+  o seed é opcional e só o override de dev liga (`WYD_DB_SEED=1`). Build com cache: ~1min40.
+- **Seeds consertados (B4).** `seeds/conteudo.sql` era a série antiga colada: os blocos `migrate:down`
+  rodavam no meio do `psql -f` e apagavam a taxonomia antes do catálogo (FK `fk_item_catalog_kind`).
+  O arquivo ficou só com as seções `up` (18.946 linhas). `seeds/staff.sql` usava `role = 'staff'`, que
+  `ck_person_role` recusa: agora são cinco pessoas `admin`, cinco contas de jogo e a carteira de dev.
+- **Testes que estavam quebrados por número fixo.** `runner_pg` esperava 38 arquivos e `content_version = 7`
+  (o dado saiu da série em B3): agora espera 34 e `NULL`. O filtro do processo filho usava `--exact` com
+  o nome do teste sem o módulo e rodava zero teste (código 0 no lugar de 3). `provision_pg` rodava os dois
+  cenários em paralelo no mesmo cluster e falhava com `duplicate key … pg_authid_rolname_index`: agora é serial.
+- **Resultado medido no banco de dev do compose (`wyd-db-1`):** `wyd-db` lib 104, contrato 17, unidade 34,
+  guarda 1, sistema 60, runner 8, provision 2 e reversibilidade 3 — **todos verdes**. `wyd-admin` 114 de lib,
+  23 de contrato e 3 de guarda verdes; o alvo `sistema --features pg` **não** foi exercitado (exige
+  `WYD_ADMIN_TEST_URL` com o papel `wyd_admin`). `wyd-portal`: `npm run typecheck` e `npm run test:unit`
+  (guarda de arquitetura, 4 testes) verdes.
+- **Ainda aberto:** P4 do `wyd-portal` (gateway central G1–G5, 128 consultas `pg` em `src/`), o alvo
+  `sistema --features pg` do `wyd-admin` e o nome `assert` em `src/dominio/erro.ts` (idioma).
+
 ## Verificação (2026-12-12)
 - Build wyd-db (cargo build -p wyd-db): OK.
 - Build Next.js (wyd-portal): OK.

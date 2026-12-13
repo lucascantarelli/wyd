@@ -4743,6 +4743,12 @@ CREATE TABLE game.market_escrow (
 );
 CREATE INDEX ix_market_escrow_estado ON game.market_escrow (state, created_at);
 CREATE INDEX ix_market_escrow_character ON game.market_escrow (character_id);
+-- Achado da medição de `proposta-auditoria-do-banco.md` §4.2 (Q4): a conferência de custódia
+-- repetida filtra `listing_ref` com `state = 'retido'` e, sem índice, lê 3.001 linhas para achar 1.
+-- Índice parcial porque o filtro é fixo; criado pelo `0034` da série renumerada (2026-12-12).
+CREATE INDEX ix_market_escrow_listing_retido
+    ON game.market_escrow (listing_ref)
+ WHERE state = 'retido';
 
 -- Extrato do mercado é append-only, como `game.account_ledger` (`M16`): o default privilege de `portal`
 -- daria `UPDATE`/`DELETE` a `wyd_portal`, e o saldo é derivado dele.
@@ -4755,6 +4761,7 @@ GRANT SELECT, INSERT, UPDATE ON game.market_escrow TO wyd_admin;
 ```sql
 -- migrate:down
 REVOKE SELECT, INSERT, UPDATE ON game.market_escrow FROM wyd_admin;
+DROP INDEX game.ix_market_escrow_listing_retido;
 DROP INDEX game.ix_market_escrow_character;
 DROP INDEX game.ix_market_escrow_estado;
 DROP TABLE game.market_escrow;

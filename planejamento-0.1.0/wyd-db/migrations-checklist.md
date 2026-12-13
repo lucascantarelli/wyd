@@ -156,7 +156,17 @@ não foi copiado para a página.
 | 36 | `0036_admin_conta.md` | — | `concluída` | — (`ADR-POR-0002`, 2026-12-06: `GRANT` de `SELECT`/`INSERT` em `game.account` e `INSERT` em `game.account_wallet` ao `wyd_admin`; página escrita e conferida) |
 | 37 | `0037_portal_read_views.md` | — | `concluída` | — (`P-17`, 2026-12-08: `portal.v_home_stats` e `portal.v_ranking`, duas views de leitura com `GRANT` a `wyd_portal`/`wyd_read`, sem `USAGE` em `game`; página escrita e conferida) |
 | 38 | `0038_portal_game_read_views.md` | — | `concluída` | — (`P-17`, 2026-12-10: dez views em `portal` para ficha, conta do jogador, armaria, mercado, staff e painel, com `GRANT` a `wyd_portal` e a `wyd_read` nas públicas, sem `USAGE` em `game`; `42501` reproduzido antes, com o papel real, e ausente depois) |
-| 39 | `0039_gateway_read_grants.md` | — | `parcial` | — (G1, 2026-12-12: `GRANT USAGE` em `portal`/`content` e `SELECT` nos objetos de leitura ao `wyd_admin`; arquivo SQL existe no working tree; página de documentação pendente) |
+| 39 | `0039_gateway_read_grants.md` | — | `concluída` | — (G1, 2026-12-12: `GRANT USAGE` em `portal`/`content` e `SELECT` nos objetos de leitura ao `wyd_admin`; depois da renumeração de `B3` é `0033_gateway_read_grants.sql`, com página em `migrations/0033_gateway_read_grants.md`, escrita em 2026-12-13) |
+
+### 2.1 Série renumerada em 2026-12-12 (`B3`)
+
+`B3` removeu os seis arquivos de seed da série e renumerou os 33 restantes para `0001`–`0033`. Os nomes
+das linhas acima são os da numeração anterior; os arquivos vivos são os de `crates/wyd-db/migrations/`.
+Depois de `B3` a série ganhou mais um arquivo, sem tabela:
+
+| # | Página | Tab. | Estado | Bloqueio |
+|---|---|---|---|---|
+| 34 | `0034_custodia_listing_ref.md` | — | `concluída` | — (`proposta-auditoria-do-banco.md` §4.2, Q4, 2026-12-13: índice parcial `ix_market_escrow_listing_retido` em `game.market_escrow (listing_ref) WHERE state = 'retido'`; a série termina em **34 arquivos**) |
 
 ## 3. Bloqueios agrupados
 

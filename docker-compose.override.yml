@@ -15,3 +15,6 @@ services:
     build:
       context: .
       dockerfile: wyd-ops/wyd-db.Dockerfile
+    environment:
+      # Só no dev o banco nasce com o seed de `seeds/dev.sql`; a imagem, por si, só migra.
+      WYD_DB_SEED: "1"

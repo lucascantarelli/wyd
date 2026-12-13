@@ -10,7 +10,7 @@ const token = z
 	.trim()
 	.regex(/^[A-Za-z0-9_-]{43}$/, "token inválido");
 
-export const registerSchema = z.object({
+export const esquemaCadastro = z.object({
 	email,
 	password,
 	displayName: z
@@ -24,16 +24,16 @@ export const registerSchema = z.object({
 	}),
 });
 
-export const loginSchema = z.object({
+export const esquemaLogin = z.object({
 	email,
 	password: z.string().min(1, "informe a senha").max(128),
 });
 
-export const verifySchema = z.object({ token });
-export const recoverSchema = z.object({ email });
-export const resetSchema = z.object({ token, password });
+export const esquemaVerificacao = z.object({ token });
+export const esquemaRecuperacao = z.object({ email });
+export const esquemaRedefinicao = z.object({ token, password });
 
-export function fieldErrors(
+export function errosDeCampo(
 	error: z.ZodError,
 ): { path: string; message: string }[] {
 	return error.issues.map((issue) => ({

@@ -14,6 +14,11 @@ fn url() -> String {
     std::env::var("WYD_DB_TEST_URL").expect("WYD_DB_TEST_URL definido pelo CI")
 }
 
+/// Os dois cenários usam o **mesmo cluster**: papéis são objetos de cluster, e a limpeza de um
+/// apagaria o papel que o outro acabou de criar. Rodar em paralelo dava `duplicate key …
+/// pg_authid_rolname_index` na criação; a execução aqui é serial, como no alvo `runner_pg`.
+static SERIAL: tokio::sync::Mutex<()> = tokio::sync::Mutex::const_new(());
+
 async fn adapter() -> PgProvisionAdapter {
     let dsn = Dsn::from_str(&url()).expect("DSN de teste válida");
     PgProvisionAdapter::from_dsn(&dsn)
@@ -69,6 +74,7 @@ async fn aplicar(adapter: &PgProvisionAdapter) -> usize {
 
 #[tokio::test]
 async fn apply_cria_os_seis_papeis_e_a_segunda_execucao_e_noop() {
+    let _serial = SERIAL.lock().await;
     let adapter = adapter().await;
     limpar(&adapter).await;
 
@@ -114,6 +120,7 @@ async fn apply_cria_os_seis_papeis_e_a_segunda_execucao_e_noop() {
 
 #[tokio::test]
 async fn login_divergente_bloqueia_apply_com_codigo_4_sem_alterar_papel() {
+    let _serial = SERIAL.lock().await;
     let adapter = adapter().await;
     limpar(&adapter).await;
     assert_eq!(aplicar(&adapter).await, ROLES.len() + 1);
