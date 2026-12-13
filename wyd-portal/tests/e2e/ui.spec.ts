@@ -30,11 +30,20 @@ test("login com senha errada mostra erro do gateway", async ({ page }) => {
 	await expect(page).toHaveURL(/\/login/);
 });
 
-test("notícias carrega a lista pública sem segredo no HTML", async ({
-	page,
-}) => {
-	const resposta = await page.goto("/noticias");
-	expect(resposta?.status()).toBe(200);
-	await expect(page.locator("main")).toBeVisible();
-	expect(await page.content()).not.toMatch(segredoInterno);
+const telasPrincipais = [
+	"/noticias",
+	"/rankings",
+	"/wydpedia",
+	"/atlas",
+	"/busca",
+	"/download",
+];
+
+test("telas principais respondem 200 sem segredo no HTML", async ({ page }) => {
+	for (const tela of telasPrincipais) {
+		const resposta = await page.goto(tela);
+		expect(resposta?.status(), tela).toBe(200);
+		await expect(page.locator("main"), tela).toBeVisible();
+		expect(await page.content(), tela).not.toMatch(segredoInterno);
+	}
 });

@@ -90,7 +90,9 @@ P0 (feito ✓) → P1 → P2 → P3 → P4 (feito ✓) → P5 (feito ✓) → P6
 4. **Playwright UI E2E — CONCLUÍDO (2026-12-13).** `tests/e2e/ui.spec.ts` roda por `npm run test:ui`
    (`scripts/e2e.mjs` sobe o `wyd-admin` real e o portal em `127.0.0.1:3110`): login renderiza sem URL
    interna, `/admin` sem sessão vai para `/login?next=/admin`, senha errada mostra o erro do gateway e
-   `/noticias` não vaza segredo. O CI instala o `chromium` e roda a série.
+   as telas `/noticias`, `/rankings`, `/wydpedia`, `/atlas`, `/busca` e `/download` respondem 200 sem
+   segredo no HTML. Navegador: `chromium`; dependência: `@playwright/test`. O CI instala o `chromium` e
+   roda a série.
 5. **Teto de 300 linhas — fechado.** O maior módulo de `src/` tem **291 linhas**
    (`aplicacao/caso_de_uso/admin.ts`); `anuncios.ts` e `leilao.ts` têm 71 e 31 linhas. A guarda de
    `tests/unidade/guarda.test.ts` reprova acima de 300.
