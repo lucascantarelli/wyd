@@ -2,7 +2,8 @@ import { expect, test } from "@playwright/test";
 
 const email = process.env.SMOKE_ADMIN_EMAIL;
 if (!email) throw new Error("defina SMOKE_ADMIN_EMAIL");
-const password = process.env.SMOKE_ADMIN_PASSWORD ?? "dev-staff-2026";
+const password = process.env.SMOKE_ADMIN_PASSWORD;
+if (!password) throw new Error("defina SMOKE_ADMIN_PASSWORD");
 const classes = /^(TransKnight|Foema|BeastMaster|Huntress|—)$/;
 
 test("fumaça: login, rankings, mercado, carteira e admin com os seeds", async ({

@@ -96,11 +96,11 @@ mod tests {
     fn hash_senha_devolve_argon2id_que_confere() {
         use argon2::password_hash::{phc::PasswordHash, PasswordVerifier};
 
-        let saida = hash_de_senha("dev-staff-2026").expect("hash");
+        let saida = hash_de_senha("senha-de-teste").expect("hash");
         let hash = PasswordHash::new(saida.trim()).expect("PHC");
         assert!(saida.starts_with("$argon2id$"), "{saida}");
         assert!(argon2::Argon2::default()
-            .verify_password(b"dev-staff-2026", &hash)
+            .verify_password(b"senha-de-teste", &hash)
             .is_ok());
     }
 
