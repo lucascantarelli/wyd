@@ -8,6 +8,7 @@
     "tamasfe.even-better-toml",
     "fill-labs.dependi",
     "github.vscode-github-actions",
+    "biomejs.biome",
     "ms-azuretools.vscode-containers",
     "ms-vscode-remote.remote-containers",
     "cweijan.vscode-postgresql-client2",

@@ -10,9 +10,8 @@
 //! forma, monta o pedido e traduz o resultado.
 
 use super::{Banco, ResultadoAcao, PRAZO_TRANSACAO};
-use crate::dominio::canal::configuracao::{
-    coordenadas_validas, CorpoCanal, ErroCanal, RespostaCanal,
-};
+use crate::dominio::canal::configuracao::{coordenadas_validas, CorpoCanal, ErroCanal};
+use crate::dominio::canal::resposta::RespostaCanal;
 use tokio::time::timeout;
 
 /// Pedido de configuração de canal já validado na forma.

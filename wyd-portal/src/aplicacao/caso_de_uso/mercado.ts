@@ -3,6 +3,8 @@
 // `@/aplicacao/caso_de_uso/mercado` como antes, e cada módulo só é carregado pela rota que o usa.
 export * from "@/dominio/mercado";
 export * from "./mercado/anuncios";
+export * from "./mercado/fechamento";
+export * from "./mercado/listagem";
 export * from "./mercado/avaliacoes";
 export * from "./mercado/carteira";
 export * from "./mercado/disputas";

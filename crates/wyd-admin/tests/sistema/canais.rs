@@ -99,7 +99,7 @@ async fn alterar(
     staff: i64,
     chave: &str,
     corpo: &str,
-) -> Result<ResultadoAcao<wyd_admin::dominio::canal::configuracao::RespostaCanal>, ErroCanal> {
+) -> Result<ResultadoAcao<wyd_admin::dominio::canal::resposta::RespostaCanal>, ErroCanal> {
     banco
         .alterar_canal(&pedido(group_id, channel, staff, chave, corpo))
         .await

@@ -1,47 +1,58 @@
 {
-  // Workspace Cargo único na raiz (ADR-OPS-0001, executado em 2026-12-04): o
-  // rust-analyzer descobre o projeto sozinho pelo `Cargo.toml` da raiz e enxerga
-  // os 11 membros. `rust-analyzer.linkedProjects` ficou de fora: com um workspace
-  // na raiz ele duplica os crates no grafo e o `cargo` reclama de pacote repetido.
+  // Workspace Cargo único na raiz (ADR-OPS-0001): o rust-analyzer descobre o
+  // projeto sozinho pelo `Cargo.toml` da raiz. `rust-analyzer.linkedProjects`
+  // fica de fora: com um workspace na raiz ele duplica os crates no grafo.
   "rust-analyzer.check.command": "clippy",
-
-  // Pastas reservadas sem `Cargo.toml` não devem gerar aviso de "arquivo não
-  // vinculado a projeto".
   "rust-analyzer.showUnlinkedFileNotification": false,
+
+  // Desempenho de inicialização: o `deprecated/` guarda um projeto Rust inteiro
+  // (ignorado pelo git e pelo workspace) e o `target/` é saída de build. Sem essa
+  // lista o rust-analyzer indexa os dois e a janela demora minutos para responder.
+  "rust-analyzer.files.excludeDirs": ["deprecated", "target", "wyd-client", "wyd-docs"],
 
   // Breakpoints em Rust exigem esta permissão; o Launch usa CodeLLDB (`lldb`).
   "debug.allowBreakpointsEverywhere": true,
   "lldb.launch.sourceLanguages": ["rust"],
 
-  // Formatação ao salvar só em Rust: `cargo fmt --check` roda no CI (`ci.yml`).
-  // O formatador é explícito porque recomendamos mais de uma extensão de Rust; sem
-  // `defaultFormatter` quem formata passa a depender da máquina.
+  // Formatação ao salvar só em Rust e Python, com formatador explícito: o CI roda
+  // `cargo fmt --check` e `ruff format --check`, então a máquina não decide sozinha.
   "[rust]": {
     "editor.defaultFormatter": "rust-lang.rust-analyzer",
     "editor.formatOnSave": true
   },
-
-  // Python de `wyd-ops/` (CLI do gate): o ruff é o verificador do repositório.
   "[python]": {
     "editor.defaultFormatter": "charliermarsh.ruff",
     "editor.formatOnSave": true
   },
+  "[typescript]": {
+    "editor.defaultFormatter": "biomejs.biome"
+  },
+  "[typescriptreact]": {
+    "editor.defaultFormatter": "biomejs.biome"
+  },
+  "[json]": {
+    "editor.defaultFormatter": "biomejs.biome"
+  },
+  "[jsonc]": {
+    "editor.defaultFormatter": "biomejs.biome"
+  },
 
-  // O `vitest.explorer` está em `unwantedRecommendations` (o repositório não tem suíte
-  // Vitest), mas se estiver instalado ele procura config no workspace inteiro e achava as
-  // do `deprecated/wyd-portal`. O glob soma `**/deprecated/**` ao default da extensão
-  // (`{**/node_modules/**,**/vendor/**,**/.*/**,**/*.d.ts}`).
+  // O `vitest.explorer` está em `unwantedRecommendations`, mas se estiver
+  // instalado ele procura config no workspace inteiro e acha as do deprecated.
   "vitest.configSearchPatternExclude": "{**/node_modules/**,**/vendor/**,**/.*/**,**/*.d.ts,**/deprecated/**}",
 
-  // Diretórios grandes ou gerados que não precisam de watcher. `deprecated/` e
-  // `wyd-client/files/` ficam fora do watcher apenas por tamanho; continuam
-  // pesquisáveis.
+  // Diretórios grandes ou gerados que não precisam de watcher nem de busca.
+  // `deprecated/` e `wyd-client/files/` ficam fora do watcher apenas por tamanho;
+  // continuam pesquisáveis só se `search.exclude` não os cobrir.
   "files.watcherExclude": {
     "**/target/**": true,
     "**/site/**": true,
     "**/.venv/**": true,
     "**/.build/**": true,
     "**/__pycache__/**": true,
+    "**/node_modules/**": true,
+    "**/.next/**": true,
+    "**/coverage/**": true,
     "deprecated/**": true,
     "wyd-client/files/**": true
   },
@@ -50,6 +61,28 @@
     "**/site": true,
     "**/.venv": true,
     "**/__pycache__": true,
+    "**/node_modules": true,
+    "**/.next": true,
+    "**/coverage": true,
+    "**/package-lock.json": true,
     "deprecated": true
-  }
+  },
+  "search.followSymlinks": false,
+
+  // Esconde no explorador apenas o que é gerado. `node_modules` continua no disco
+  // e as extensões o enxergam; some só da árvore para reduzir ruído.
+  "files.exclude": {
+    "**/target": true,
+    "**/__pycache__": true,
+    "**/.next": true,
+    "**/node_modules": true,
+    "**/.venv": true
+  },
+  "files.trimTrailingWhitespace": true,
+  "files.insertFinalNewline": true,
+
+  // O TypeScript do portal (`wyd-portal/`) é o único `tsconfig` ativo; memória
+  // fixa evita o tsserver reiniciando sozinho em workspace grande.
+  "typescript.tsserver.maxTsServerMemory": 3072,
+  "typescript.disableAutomaticTypeAcquisition": true
 }

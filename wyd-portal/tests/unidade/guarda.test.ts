@@ -69,11 +69,8 @@ describe("guarda de arquitetura", () => {
 		const over300 = allFiles.filter(
 			(f) => readFile(f).split("\n").length > 300,
 		);
-		// Módulos conhecidos acima de 300 linhas (a serem refatorados em P3/P4)
-		const known = new Set([
-			"aplicacao/caso_de_uso/mercado/anuncios.ts",
-			"aplicacao/caso_de_uso/mercado/leilao.ts",
-		]);
+		// Nenhum módulo pode passar de 300 linhas; a exceção some quando o arquivo é dividido.
+		const known = new Set<string>([]);
 		for (const f of over300) {
 			const rel = relative(SRC, f).replace(/\\/g, "/");
 			if (!known.has(rel)) {
