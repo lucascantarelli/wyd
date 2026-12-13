@@ -1,24 +1,26 @@
 # Plano da série de migrations 0.1.0 — do zero
 
-> **Estado: série materializada e aplicada.** Os 38 arquivos estão em `crates/wyd-db/migrations/`
-> e a cadeia aplica do zero em PostgreSQL 17 (36 aplicadas, 109 tabelas, `down` volta a zero). A série
-> herdada (`crates/wyd-db/migrations/`, 53 arquivos, 87 tabelas) continua sendo a que roda hoje até a
-> troca; `SCHEMA_VERSION` ainda é `53`.
+> **Estado: série materializada, aplicada e é a única.** Os **37 arquivos** estão em
+> `crates/wyd-db/migrations/` e a cadeia aplica do zero em PostgreSQL 17 (`0001`–`0037`, 109 tabelas,
+> `down` volta a zero). A série herdada saiu na troca; os **7 seeds** vivem em
+> `crates/wyd-db/seeds/`, fora da série, e o `db-init` os aplica quando `WYD_DB_SEED=1`.
 >
 > **Assina:** `padrao-banco.md` (schemas, nomes, tipos, constraints, roles, migrations).
 > **Substitui como fonte da série:** `09-banco-novo-serie-0001.md` (31 arquivos, 66 tabelas novas) e a
 > lista de 50 arquivos que vivia em `rascunho-accounts.md` §11 — seção removida em 2026-11-17, quando
 > o rascunho foi reduzido a histórico de requisitos.
-> **Medido no dia:** 53 migrations, 87 tabelas, 625 colunas, `SCHEMA_VERSION = 53`.
+> **Medido em 2026-11-17 (série herdada, histórica):** 53 migrations, 87 tabelas, 625 colunas.
 
-Números deste plano são **medidos na série materializada**: **38 arquivos e 109 tabelas** — 92
-originais mais as 4 do adendo `0030`, a do adendo `0031`, a de `ops.idempotency_record` (`M30`) e as
-11 do mercado (`M31`), ambas decididas em 2026-11-22; o `0032` não cria tabela, só concede `GRANT` ao
-papel `wyd_admin` (`M27`, decidida em 2026-11-21), o `0035`, que emenda `game.character` com versão e
-posição (`WYDDB-017`, 2026-12-02), e o `0036`, que concede ao `wyd_admin` o `INSERT` de provisionamento
-de conta (`ADR-POR-0002`, 2026-12-06), e o `0037`, que cria as duas views de leitura pública do
-portal (`0037_portal_read_views.md`, 2026-12-08). Aplicação limpa de 2026-12-06: 36 aplicadas, 109 tabelas, 0 ao fim
-do `down`.
+Números deste plano são **medidos na série materializada** (`V`, 2026-12-13): **37 arquivos `NNNN_*.sql`
+(0001–0037), 109 tabelas e 7 seeds**. Os 109 `CREATE TABLE` são contados por
+`grep -h 'CREATE TABLE' crates/wyd-db/migrations/*.sql | wc -l`; os seeds são 7 arquivos em
+`crates/wyd-db/seeds/`, sem marcador `migrate:up`/`migrate:down` e sem linha na série.
+Aplicação limpa de 2026-12-13: `migrate: 37 aplicada(s), 0 pulada(s)` e 0 tabela ao fim do `down`.
+
+A numeração desta página é a da **B3** (33 arquivos sem seed) mais a cauda `0034`–`0037`
+(`0034_custodia_listing_ref`, `0035_sessao_portal`, `0036_portal_gateway` e
+`0037_portal_consent_rotacao`). O plano guarda a origem e a ordem; o DDL de cada arquivo vive em
+`ddl-confirmado.md` e na página `migrations/NNNN_*.md`, que são o dono do detalhe.
 
 ---
 
@@ -38,7 +40,7 @@ três, e falham em silêncio ou com erro obscuro.
 > `provision apply` → `0001`…`0034` → catálogo → gates. O PR de ferramentas, quando autorizado, entra
 > antes do **catálogo**; nenhum arquivo `.sql` espera por ele.
 >
-> **Decisão de 2026-11-21 (dono): não há gerador de seed.** Os seis arquivos de seed são escritos à
+> **Decisão de 2026-11-21 (dono): não há gerador de seed.** Os sete arquivos de seed são escritos à
 > mão, como qualquer outra migration, quando o dado de origem estiver conferido; gerar arquivo não é
 > pré-requisito do planejamento nem da série. Ferramenta ou gerador novo, inclusive dentro de
 > `tools/content/`, só entra com aprovação explícita e pedido próprio — nenhum está previsto nesta
@@ -61,7 +63,7 @@ três, e falham em silêncio ou com erro obscuro.
 | `tools/content/banco-parse.mjs` | regex de `CREATE TABLE`, `REFERENCES`, `CREATE INDEX … ON` aceitando `schema.tabela`; `TIPOS` com `INET` e `NUMERIC(p,s)`; captura de `CREATE VIEW`/`CREATE TRIGGER` | hoje `CREATE TABLE game.account (` **não casa** e a tabela desaparece do catálogo sem erro |
 | `tools/content/check-migrations.mjs` | mesmas regexes; `DROP TABLE` qualificado; contagens documentadas lidas de `banco-fontes.mjs` (hoje `{ migrations: 53, tables: 87 }` fixo); gates novos: constraint sem nome, tipo proibido (`serial`, `timestamp`, `money`, `varchar`) | sem isso a série nova reprova por contagem e o gate não pega o que o padrão proíbe |
 | `tools/content/pg.mjs` + `migrate-cycle.mjs` | `resetSchema` derrubando **todos** os schemas de app; contagens por `table_schema <> 'pg_catalog'`; `afterDown = 0` somando schemas; `search_path` explícito | hoje reset e contagem são `public`-only: `down` deixaria tabela em `game` e o teste passaria |
-| `crates/wyd-db/tests/contrato_catalogo.rs` (planejado) | nomes qualificados; `SCHEMA_VERSION`; regra "seed só em tabela já criada" com schema | é o gate doc ↔ SQL |
+| `crates/wyd-db/tests/contrato_catalogo.rs` (planejado) | nomes qualificados; contagem de arquivos da série; regra "seed só em tabela já criada" com schema | é o gate doc ↔ SQL |
 | `tools/content/banco-fontes.mjs` + `gen-catalogo-banco.mjs` | campo `schema` por tabela; seções de view/função/trigger/role | o catálogo gerado é contrato de leitura humana |
 | `tools/content/verify-schema.mjs` | `information_schema` por schema; coluna `schema` no relatório | prova banco real ↔ documento |
 | `docker-compose.yml` / bootstrap | `db/roles.sql` gerado por `provision render` e aplicado por `provision apply` antes das migrations; conexões com role própria | permissão é o que faz a fronteira valer, e o arquivo não é escrito à mão |
@@ -151,19 +153,16 @@ negativo (`0003` com constraint anônima, `timestamp` e `varchar`). O teste prov
 **vê** `game.account`, o gate **reprova** os três vícios, e a série real (53 arquivos) continua com o
 mesmo resultado de antes do PR.
 
-### 1.2 Duas séries convivem (a troca ainda não aconteceu)
+### 1.2 Uma série só (a troca foi feita)
 
-| Série | Onde | Estado | Quem usa |
-|---|---|---|---|
-| herdada | `crates/wyd-db/migrations/` | **congelada**, intacta | o produto hoje: `make migrations-apply`, `cargo test -p wyd-db`, `SCHEMA_VERSION = 53` |
-| 0.1.0 | `crates/wyd-db/migrations/`, na branch `serie-0.1.0` | nasce agora | PG17 efêmero do `migrate-cycle` e o corte vertical de §3.2 |
+| Série | Onde | Estado |
+|---|---|---|
+| 0.1.0 | `crates/wyd-db/migrations/` | **viva**: `0001`–`0037`, 109 tabelas, aplicada do zero em 2026-12-13 |
+| seeds | `crates/wyd-db/seeds/` | **fora da série**: 7 arquivos, sem `migrate:up`/`migrate:down`, aplicados pelo `db-init` quando `WYD_DB_SEED=1` |
 
-A 0.1.0 **não** ganha diretório próprio: a pasta é `crates/wyd-db/migrations/` antes e depois da
-troca — o que muda é o conteúdo. Enquanto a troca não acontecer, os 38 arquivos vivem na branch
-`serie-0.1.0` e `develop` segue com os 53 herdados. O que isso custa: uma branch, e o gate que crava
-contagem (`tools/content/check-migrations.mjs`, `{ migrations: 53, tables: 87 }`) reprovando na branch
-com 38 arquivos — consequência aceita em §1.3. Nada renomeado, nada apagado, `SCHEMA_VERSION`
-continua 53 em `develop`.
+A série herdada de 53 arquivos saiu na troca (`B3`); o histórico do git é o rollback dela. Não há mais
+branch `serie-0.1.0` nem contagem `{ migrations: 53, tables: 87 }` cravada em ferramenta: o contrato
+`contrato_migrations` espera **37** arquivos e o `runner_pg` aplica os 37.
 
 ### 1.3 Critério de pronto do PR de ferramentas
 
@@ -205,10 +204,11 @@ ferramenta** e o **critério de pronto** de §1.3, que é o aceite do PR quando 
 - `-- migrate:up` e `-- migrate:down` **sozinhos na linha**; `CREATE TABLE schema.tabela (` na linha e
   `);` sozinho no fim — o parser do catálogo depende disso e quebra alto fora desse estilo.
 - Sem `ALTER TABLE` no `up`; sem tabela partida entre arquivos; sem FK para arquivo posterior.
-- Seed em arquivo próprio, imediatamente depois do DDL do domínio (não no fim da série).
-- `SCHEMA_VERSION` acompanha o total de arquivos da série e muda **só na troca** (§6): **36**.
-  Enquanto a série herdada é a que roda, a constante continua 53. `down` derruba **no mesmo arquivo** o
-  que o `up` criou.
+- Seed **não** entra na série: fica em `crates/wyd-db/seeds/`, sem marcador de migration, e roda pelo
+  `db-init` só com `WYD_DB_SEED=1` (§4).
+- A versão do schema é o total de arquivos aplicados no ledger: **37**. Não existe constante
+  `SCHEMA_VERSION` no código (saiu na `B3`); quem conta é `contrato_migrations`. `down` derruba **no
+  mesmo arquivo** o que o `up` criou.
 - Arquivo aplicado é imutável: o runner compara arquivo e ledger e acusa drift (`src/migrate/spec.md`
   §4). Erro de desenho antes de aplicar = reescrever; depois = arquivo novo.
 
@@ -221,8 +221,9 @@ entrega.
 
 ---
 
-## 3. A série (38 arquivos; 109 tabelas)
-**Sem arquivo no repositório:** `db/roles.sql`, `0016-seed-taxonomy.sql`, `0017-seed-item-catalog.sql`, `0018-seed-skill-catalog.sql`, `0020-seed-world.sql`, `0023-seed-rules.sql`, `0027-seed-quests-events.sql` — caminho planejado (ou nome do legado citado como referência); nenhum desses arquivos está versionado hoje.
+## 3. A série (37 arquivos; 109 tabelas)
+**Sem arquivo no repositório:** `db/roles.sql` — caminho gerado por `provision render`; nenhum outro
+arquivo desta seção falta.
 
 A contagem desta seção é **medida** (`M20`, fechada em 2026-11-18): dono único do número, nunca
 estimativa, e é ela que `planos/metricas.md` cita.
@@ -232,72 +233,68 @@ artefato gerado por `wyd-db provision render`, especificado em `src/provision/sp
 (**planejamento**) e decidido em ADR-DB-0001. Ela não entra nesta tabela nem na contagem, porque papel
 não é objeto do banco e não tem `up`/`down`.
 
-O andamento de cada uma destas 36 páginas é controlado em `migrations-checklist.md`, na raiz desta
+O andamento de cada uma destas 37 páginas é controlado em `migrations-checklist.md`, na raiz desta
 pasta de planejamento — e não em `migrations/`, que guarda só página de migration.
 
-| # | Arquivo | Schema | Cria | Tab. |
-|---|---|---|---|---:|
-| 1 | `0001_bootstrap.sql` | — | 4 schemas, `content_version`, `ops.fn_set_updated_at()` | 1 |
-| 2 | `0002_ops_audit.sql` | `ops` | `audit_log`, `login_attempt`, `config_revision`, `config_change` | 4 |
-| 3 | `0003_portal_person.sql` | `portal` | `person`, `person_profile`, `person_consent` | 3 |
-| 4 | `0004_portal_access.sql` | `portal` | `person_session`, `person_token` | 2 |
-| 5 | `0005_game_account.sql` | `game` | `account`, `account_wallet`, `account_ledger` (`M16`), `account_moderation`, `pin_reset` | 5 |
-| 6 | `0006_game_character.sql` | `game` | `character`, `character_status`, `character_scores`, `character_special`, `character_short_skill` | 5 |
-| 7 | `0007_game_session.sql` | `game` | `session`, `server_channel` (com `max_players`/`maintenance`/`role`, `M23`) | 2 |
-| 8 | `0008_game_skills.sql` | `game` | `character_skill`, `character_learned_skill`, `character_lineage`, `character_affect`, `character_chaos` | 5 |
-| 9 | `0009_game_inventory.sql` | `game` | `character_item`, `vault_item`, `refine_pity` | 3 |
-| 10 | `0010_game_guild.sql` | `game` | `guild`, `guild_member`, `guild_relation`, `guild_tower` | 4 |
-| 11 | `0011_game_economy.sql` | `game` + `portal` | `city`, `city_tax_ledger`, `item_price`, `personal_shop` (em `game`); `donate_shop_item`, `daily_reward_item`, `daily_reward_claim`, `kingdom_cape_price`, `donate_credit`, `donate_debit` (6 em `portal`, `A19`) | 10 |
-| 12 | `0012_ops_delivery.sql` | `ops` | `delivery_queue` | 1 |
-| 13 | `0013_content_taxonomy.sql` | `content` | `game_system`, `game_class`, `skill_lineage`, `item_kind`, `item_effect`, `fn_fold` | 5 |
-| 14 | `0014_content_item.sql` | `content` | `item_catalog` (PK `item_index`; `name_fold` gerada; GIN em `effect_names`) | 1 |
-| 15 | `0015_content_skill.sql` | `content` | `skill_catalog` | 1 |
-| 16 | `0016-seed-taxonomy.sql` | `content` | 20 sistemas, 6 classes, 13 linhagens, 16 categorias | — |
-| 17 | `0017-seed-item-catalog.sql` | `content` | 3.220 itens + 55 `EF_*` (gerado) | — |
-| 18 | `0018-seed-skill-catalog.sql` | `content` | 151 skills + 3 Kersef + linhagem curada (gerado) | — |
-| 19 | `0019_content_world.sql` | `content` | `content_source`, `npc_template`, `npc_definition`, `npc_shop_item`, `level_item`, `guard_spawn`, `guard_spawn_reward`, `mob_merc`, `game_setting`, `game_matrix`, `region`, `world_item_seed`, `guild_zone` | 13 |
-| 20 | `0020-seed-world.sql` | `content` | 1.991 templates, 6.100 NPCs, 6.706 lojas, 161 `level_item`, 52 regiões, 49 itens de chão (gerado) | — |
-| 21 | `0021_content_rules.sql` | `content` | `refine_rate`, `refine_gem_effect`, `sanc_rate`, `combine_value`, `accessory_refine_rule` | 5 |
-| 22 | `0022_content_overrides.sql` | `content` | `refine_rate_override`, `sanc_rate_override`, `combine_value_override` | 3 |
-| 23 | `0023-seed-rules.sql` | `content` | 14 passos de refino, 4 gemas, `sanc_rate`, combine, acessório | — |
-| 24 | `0024_content_maps.sql` | `content` | `map_definition`, `teleport_route` | 2 |
-| 25 | `0025_content_combat.sql` | `content` | `mob_template_stat`, `mob_template_equip`, `drop_rate_override`, `content_rate_override` | 4 |
-| 26 | `0026_content_quests_events.sql` | `content` | `quest`, `quest_step`, `quest_reward`, `world_event`, `event_schedule`, `arena` | 6 |
-| 27 | `0027-seed-quests-events.sql` | `content` | quests de campo, 3 `world_event` + agenda, 2 `arena` (gerado) | — |
-| 28 | `0028_game_quests_events.sql` | `game` | `character_quest`, `event_participation`, `kefra_state`, `castle_state`, `arena_match`, `arena_round`, `arena_score` | 7 |
-| 29 | `0029_views.sql` | — | `game.v_live_session`, `portal.v_person_identity` | — |
-| 30 | `0030_portal_content.sql` | `portal` | `news`, `banner`, `guide`, `launcher_release` — CMS e launcher do `wyd-portal` (aprovado em 2026-11-20) | 4 |
-| 31 | `0031_portal_mfa.sql` | `portal` | `person_authenticator` — segundo fator de staff do `wyd-portal` (`A20`, aprovado em 2026-11-20) | 1 |
-| 32 | `0032_admin_grants.sql` | `game` + `ops` | `GRANT`s do papel `wyd_admin` (`M27`, decidida em 2026-11-21): `USAGE` nos dois schemas, `SELECT`/`INSERT`/`UPDATE` nas tabelas do C4, `character_item`/`character` da custódia e `INSERT` em `ops.audit_log` | — |
-| 33 | `0033_ops_idempotency.sql` | `ops` | `idempotency_record` — registro de idempotência do C4 do `wyd-admin` (`M30`, decidida em 2026-11-22) | 1 |
-| 34 | `0034_portal_market.sql` | `portal` + `game` | `market_wallet`, `market_ledger`, `market_fee_rule`, `market_listing`, `market_bid`, `market_transaction`, `market_review`, `market_reputation`, `market_notification`, `market_dispute` (dez em `portal`); `market_escrow` (uma em `game`) — mercado e armaria (`M31`, decidida em 2026-11-22) | 11 |
-| 35 | `0035_game_character_save.sql` | `game` | `version`, `pos_x`, `pos_y` e três `CHECK` em `game.character` — versão otimista e posição durável do save (`WYDDB-017`, 2026-12-02) | — |
-| 36 | `0036_admin_conta.sql` | `game` | `GRANT`s de provisionamento ao `wyd_admin`: `SELECT`/`INSERT` em `game.account` e `INSERT` em `game.account_wallet` (`ADR-POR-0002`, 2026-12-06) | — |
-| 37 | `0037_portal_read_views.sql` | `portal` + `game` | `v_home_stats` e `v_ranking` — leitura pública da home e do ranking pelo papel do portal, sem `USAGE` em `game` (`P-17`, 2026-12-08) | — |
-| 38 | `0038_portal_game_read_views.sql` | `portal` + `game` | `v_character_armory`, `v_character_equipment`, `v_character_skill`, `v_account`, `v_character`, `v_character_item`, `v_account_wallet`, `v_account_ledger`, `v_server_channel` e `v_admin_stats` — as dez leituras de `game` do portal, pelo mesmo caminho do `0037` (`P-17`, 2026-12-10) | — |
-| 39 | `0039_gateway_read_grants.sql` | `portal` + `content` | `GRANT USAGE` em `portal` e `content`, `SELECT` em `portal.news`, `portal.guide`, `portal.launcher_release`, views de leitura e tabelas de catálogo ao `wyd_admin` (G1, 2026-12-12) | — |
+| # | Arquivo | Tabelas criadas |
+|---|---|---:|
+| 1 | `0001_bootstrap.sql` | 1 |
+| 2 | `0002_ops_audit.sql` | 4 |
+| 3 | `0003_portal_person.sql` | 3 |
+| 4 | `0004_portal_access.sql` | 2 |
+| 5 | `0005_game_account.sql` | 5 |
+| 6 | `0006_game_character.sql` | 5 |
+| 7 | `0007_game_session.sql` | 2 |
+| 8 | `0008_game_skills.sql` | 5 |
+| 9 | `0009_game_inventory.sql` | 3 |
+| 10 | `0010_game_guild.sql` | 4 |
+| 11 | `0011_game_economy.sql` | 10 |
+| 12 | `0012_ops_delivery.sql` | 1 |
+| 13 | `0013_content_taxonomy.sql` | 5 |
+| 14 | `0014_content_item.sql` | 1 |
+| 15 | `0015_content_skill.sql` | 1 |
+| 16 | `0016_content_world.sql` | 13 |
+| 17 | `0017_content_rules.sql` | 5 |
+| 18 | `0018_content_overrides.sql` | 3 |
+| 19 | `0019_content_maps.sql` | 2 |
+| 20 | `0020_content_combat.sql` | 4 |
+| 21 | `0021_content_quests_events.sql` | 6 |
+| 22 | `0022_game_quests_events.sql` | 7 |
+| 23 | `0023_views.sql` | 0 |
+| 24 | `0024_portal_content.sql` | 4 |
+| 25 | `0025_portal_mfa.sql` | 1 |
+| 26 | `0026_admin_grants.sql` | 0 |
+| 27 | `0027_ops_idempotency.sql` | 1 |
+| 28 | `0028_portal_market.sql` | 11 |
+| 29 | `0029_game_character_save.sql` | 0 |
+| 30 | `0030_admin_conta.sql` | 0 |
+| 31 | `0031_portal_read_views.sql` | 0 |
+| 32 | `0032_portal_game_read_views.sql` | 0 |
+| 33 | `0033_gateway_read_grants.sql` | 0 |
+| 34 | `0034_custodia_listing_ref.sql` | 0 |
+| 35 | `0035_sessao_portal.sql` | 0 |
+| 36 | `0036_portal_gateway.sql` | 0 |
+| 37 | `0037_portal_consent_rotacao.sql` | 0 |
 
-**Total: 39 arquivos, 109 tabelas** e 6 arquivos de seed.
+Contagem por arquivo medida com `grep -c 'CREATE TABLE'`; soma **109 tabelas**.
 
-O `0035` é a **exceção registrada** à regra “sem `ALTER TABLE` no `up`” (`docs/specs/fluxos/carregamento-e-save.md`
-§Decisão): o save precisa de CAS na mesma linha do personagem, e editar `0006` depois de checksumado
-seria drift. Ele depende de `0006` e não muda a contagem de tabelas.
+**Total: 37 arquivos, 109 tabelas** e **7 seeds** em `crates/wyd-db/seeds/` (`admin`, `conteudo`,
+`dev`, `mercado`, `personagens`, `portal` e `staff`).
 
-O `0030` nasceu da decisão de 2026-11-20 no `wyd-portal` (`LAC-POR-02`/`LAC-POR-03`): quatro tabelas
-em `portal` para notícia, banner, guia e versão de launcher. Ele vem **depois** de `0029` porque não
-tem FK de saída e nenhuma view o lê; renumerar as views não mudaria dependência e quebraria a citação
-de `0029` em vinte páginas. A ordem de §3.1 continua valendo para os 29 originais.
+O `0029_game_character_save.sql` é a **exceção registrada** à regra “sem `ALTER TABLE` no `up`”
+(`docs/specs/fluxos/carregamento-e-save.md` §Decisão): o save precisa de CAS na mesma linha do
+personagem, e editar `0006` depois de checksumado seria drift. Ele depende de `0006` e não muda a
+contagem de tabelas.
 
-O `0031` é o segundo adendo (2026-11-20) e fecha a última peça que o `wyd-portal` pedia:
-`portal.person_authenticator`, a credencial de segundo fator que `A20` reservou. Como o `0030`, não tem
-FK de saída e nenhuma view o lê, então entra no fim. O número **coincide** com o `0031` da série
-herdada, absorvido por `0001` (`wyd-db-0.1.0.md`): são séries distintas, e a nova é contígua por `B2`.
+O `0024_portal_content.sql` nasceu da decisão de 2026-11-20 no `wyd-portal` (`LAC-POR-02`/`LAC-POR-03`):
+quatro tabelas em `portal` para notícia, banner, guia e versão de launcher. Ele vem **depois** de
+`0023_views.sql` porque não tem FK de saída e nenhuma view o lê; renumerar as views não mudaria
+dependência. O `0025_portal_mfa.sql` fecha a última peça que o portal pedia:
+`portal.person_authenticator`, a credencial de segundo fator que `A20` reservou.
 
-**DDL já decidido:** **32 dos 38 arquivos** fecham inteiros hoje — 27 deles criam as **109 de 109
-tabelas** e o `0032` só concede privilégio —, com o texto
-completo em `ddl-confirmado.md`. Nome de tabela nesta lista **não** é DDL: dos 109 nomes, nenhum fica
-sem coluna desenhada e nenhum aguarda aprovação. Os seis restantes são seeds, bloqueados por dado de
-origem não verificado (§4), não por desenho.
+**DDL fechado:** **os 37 arquivos** fecham inteiros — nenhum nome fica sem coluna desenhada e nenhum
+aguarda aprovação —, com o texto completo em `ddl-confirmado.md`. Nome de tabela nesta lista **não** é
+DDL. Os seeds saíram da série para `crates/wyd-db/seeds/` (§4).
 
 Os lotes de `0002` (`ops.config_revision`/`ops.config_change`), de `0006` (`game.character` e os
 quatro satélites) e de `0008` (`character_skill` e os quatro satélites) foram aprovados em 2026-11-20
@@ -309,13 +306,13 @@ O `0012` (`ops.delivery_queue`) fechou em 2026-11-20 (`ddl-confirmado.md` §5.16
 dreno com `SKIP LOCKED` e expurgo de 30 dias após `closed_at`. O `0013` (`content.taxonomy`: cinco
 tabelas e `fn_fold`) fechou em 2026-11-20 (`ddl-confirmado.md` §5.17), com `slug` como PK e
 `item_effect` como look-up. O `0014` (`content.item_catalog`) fechou na mesma data
-(`ddl-confirmado.md` §5.18), e o `0015` (`content.skill_catalog`) também (§5.19). Os seeds `0016`–`0018`
-seguem `bloqueada` pelo dado de origem (§4); o `0019` (`content.world`, 13 tabelas) fechou em
-2026-11-20 (`ddl-confirmado.md` §5.21) e o `0021` (`content.rules`, 5 tabelas) também (§5.22).
-O `0024` (`content.maps`, 2 tabelas) fechou em 2026-11-21 (§5.24) e, na mesma data, o dono aprovou os
-cinco lotes que faltavam: `0022` (`content.overrides`, 3 tabelas, §5.23), `0025` (combate, 4, §5.25),
-`0026` (quests, eventos e arena, 6, §5.26), `0028` (estado de jogo, 7, §5.28) e `0029` (views, §5.29).
-Nenhum arquivo de DDL espera aprovação; restam os seis seeds.
+(`ddl-confirmado.md` §5.18), e o `0015` (`content.skill_catalog`) também (§5.19). O `0016`
+(`content.world`, 13 tabelas) fechou em 2026-11-20 (`ddl-confirmado.md` §5.21) e o `0017`
+(`content.rules`, 5 tabelas) também (§5.22). O `0019` (`content.maps`, 2 tabelas) fechou em 2026-11-21
+(§5.24) e, na mesma data, o dono aprovou os cinco lotes que faltavam: `0018` (`content.overrides`, 3
+tabelas, §5.23), `0020` (combate, 4, §5.25), `0021` (quests, eventos e arena, 6, §5.26), `0022`
+(estado de jogo, 7, §5.28) e `0023` (views, §5.29). Nenhum arquivo de DDL espera aprovação; os seeds
+saíram da série (§4).
 
 ### 3.1 Por que esta ordem
 
@@ -326,10 +323,10 @@ Nenhum arquivo de DDL espera aprovação; restam os seis seeds.
    nunca copia e-mail.
 4. **Estado de jogador de leitura simples** (`0008`–`0011`) e **entrega** (`0012`, FK para
    `game.account`/`game.character` com `RESTRICT`).
-5. **Conteúdo depois** (`0013`–`0027`): nenhuma tabela de conteúdo tem FK de saída para `portal`/`game`,
+5. **Conteúdo depois** (`0013`–`0021`): nenhuma tabela de conteúdo tem FK de saída para `portal`/`game`,
    então pode ser escrito em paralelo ao estado de jogo, sem risco de ordem.
-6. **`0028`** é o único bloco de jogo com FK para `content` (`quest`, `arena`) — por isso fecha depois
-   do conteúdo. **`0029`** (views) precisa de tudo.
+6. **`0022`** é o único bloco de jogo com FK para `content` (`quest`, `arena`) — por isso fecha depois
+   do conteúdo. **`0023`** (views) precisa de tudo.
 
 ### 3.2 Corte vertical (o que provar antes de continuar)
 
@@ -345,13 +342,12 @@ Com `0001`–`0007` aplicados em PG17 efêmero (7 arquivos, 22 tabelas):
 As linhas de `game.server_channel` do teste vêm da **fixture** de `ddl-confirmado.md` §5.5, não de
 seed: a série não semeia canal (grupo/`host`/`status_url` são dado de instalação).
 
-Passar aqui é o que autoriza escrever o que falta: hoje as seis páginas de seed (`0016`, `0017`, `0018`,
-`0020`, `0023` e `0027`), que esperam o dado de origem; as demais estão `concluída`. Sem isso, o plano é
-papel.
+Passar aqui autorizou o resto da série. Os sete seeds já estão escritos em `crates/wyd-db/seeds/` e
+aplicam pelo `db-init` (§4).
 
 ---
 
-## 4. Seeds: 26 arquivos viram 6
+## 4. Seeds: 26 arquivos viraram 7
 
 A série herdada tem **26 arquivos de seed**, dos quais **7 são patch** (`seed_campo_*`,
 `seed_correcao_catalogo_game12_15`, `seed_sem_duplicatas`, `seed_campo_nomes`,
@@ -360,7 +356,7 @@ A série herdada tem **26 arquivos de seed**, dos quais **7 são patch** (`seed_
 | Regra | Efeito |
 |---|---|
 | Correção de dado é feita no dado de origem, antes de o seed ser escrito, e não vira migration | a série nova não tem `seed_correcao_*` |
-| Um arquivo por dataset gerado (taxonomia, item, skill, mundo, regras, quests/eventos) | 6 arquivos em vez de 26 |
+| Um arquivo por dataset gerado (taxonomia, item, skill, mundo, regras, quests/eventos) | 7 arquivos em vez de 26 |
 | `content_version` incrementa uma vez por seed aplicado | continua sendo a versão do conteúdo |
 | `content_source` (`path`, `sha256`, `size_bytes`, `row_count`) acompanha cada dataset | proveniência preservada |
 | Idempotência por `ON CONFLICT DO NOTHING` só onde o dataset é reaplicável | seed roda uma vez; reaplicar não duplica |
@@ -403,16 +399,16 @@ linhagem das skills; `0020` recontar templates, NPCs, lojas, níveis, regiões e
 conferir valores de refino, gemas, SANC e composição; `0027` fechar a cadeia de quests do 7662 e o
 calendário de eventos. Enquanto o dado não estiver conferido, o arquivo não é escrito.
 
-**Como os 6 seeds nasceram (2026-12-03):** à mão, arquivo por arquivo, a partir do DDL fechado e do
+**Como os 7 seeds nasceram (2026-12-03):** à mão, arquivo por arquivo, a partir do DDL fechado e do
 dado conferido na fonte. Cada linha foi escrita e revisada como qualquer outra da série — não há
 gerador, saída de script ou dependência de ferramenta. O bloqueio de dado foi fechado: os cabeçalhos
-registram hash, comando e contagem, a cadeia limpa aplica os seis e `content_version` fecha em 7. O que
+registram hash, comando e contagem, a cadeia limpa aplica os sete e `content_version` fecha em 7. O que
 resta em `migrations-checklist.md` §2 é a página/aceite, não a migration.
 
-**Decisão de 2026-11-23 (dono), executada em 2026-12-03:** a fonte dos seis seeds é o **cliente 7662
+**Decisão de 2026-11-23 (dono), executada em 2026-12-03:** a fonte dos sete seeds é o **cliente 7662
 medido**, e cada dataset foi recontado/curado antes de a linha ser escrita; nenhum valor de
-2026-11-08/15 virou verdade sem reconferência. Os seis estão na série e aplicam; a página/aceite de
-cada um é o que resta. Isso não foi gerador nem licença para inventar linha; foi prioridade e fonte.
+2026-11-08/15 virou verdade sem reconferência. Os sete estão em `crates/wyd-db/seeds/` e aplicam pelo
+`db-init`; a página/aceite de cada um é o que resta. Isso não foi gerador nem licença para inventar linha; foi prioridade e fonte.
 
 ---
 
@@ -438,52 +434,23 @@ só no portal e `game.account.person_id NOT NULL` é a fronteira. As três fecha
 
 ---
 
-## 6. Troca da série: decidida, execução pendente
+## 6. Troca da série: concluída
 
-A troca está **decidida**: um commit tira os 53 herdados e põe os 34 na mesma pasta `migrations/`, e o
-rollback é `git revert` desse commit ou a tag `pre-serie-0.1.0`. O que ficou **recusado em 2026-11-17**
-foi o corte imediato e destrutivo — `git tag` de corte, `git rm` das 53 migrations, `docker compose
-down -v`. A consequência está em §1.2: a série nova é escrita numa branch, na mesma pasta
-`crates/wyd-db/migrations/`, e a herdada continua sendo a que o produto roda em `develop`.
+A troca foi feita na `B3` (2026-12-12): a série herdada de 53 arquivos saiu, os 33 restantes foram
+renumerados para `0001`–`0033` e o dado saiu da série para `crates/wyd-db/seeds/`. A cauda `0034`–`0037`
+entrou depois (`0034_custodia_listing_ref`, `0035_sessao_portal`, `0036_portal_gateway` e
+`0037_portal_consent_rotacao`). Hoje a série viva tem **37 arquivos** e o rollback é `git revert` do
+commit da troca ou a tag `pre-serie-0.1.0`.
 
-**Por que a pasta não leva sufixo de versão:** o ledger tem a versão como chave primária única
-(`src/migrate/spec.md` §3), então duas pastas no mesmo banco colidiriam já no `0001` — e a linha não
-diria de qual pasta veio. Coexistir com
-a herdada é problema de árvore, não de nome de pasta: resolve-se por **branch e tag**, como §1.2
-descreve, e o rollback é `git revert`, não variável de ambiente.
-
-**O que a execução pendente não impede:** escrever as 36 migrations na branch, aplicá-las num
-PG17 efêmero, provar o corte vertical de §3.2 e medir o catálogo. Nada disso toca a série viva nem o
-banco de desenvolvimento de quem usa a stack.
-
-**O que fica bloqueado até a troca:**
-
-| Item | Hoje (série herdada) | Na troca |
-|---|---|---|
-| diretório vivo | `migrations/` (53 arquivos, em `develop`) | `migrations/` (36 arquivos, no commit da troca) |
-| `SCHEMA_VERSION` | `53` | `36` |
-| `make migrations-apply` | série herdada | série nova |
-| catálogo/doc | `public`, 87 tabelas | 4 schemas, 109 tabelas + 2 views |
-| imagem/runner | `WYD_MIGRATIONS_DIR=/migrations` | mesmo caminho, conteúdo novo |
-
-Procedimento da troca, **quando `0001`–`0007` estiverem verdes** (não executar antes): (1) `git tag pre-serie-0.1.0` no
-commit atual; (2) commit só da troca: os 53 saem e os 36 entram na mesma pasta `migrations/`, vindos
-da branch; (3) `SCHEMA_VERSION = 35`; (4) `provision render` + `provision apply` antes das migrations e `make stack-config && make
-stack-up` com banco recriado (`down -v` só com pedido explícito); (5) `make migrations-apply`
-(up/down/up), `make banco-catalogo && make banco-verify`; (6) docs na mesma entrega (`modelo-banco.md`,
-`banco-catalogo.md`, `03-progresso.md`, issue no `roadmap-rust/`, `changelog.md`).
-
-**Rollback:** `git revert` do commit da troca (os 53 voltam) ou checkout da tag `pre-serie-0.1.0`. O
-rollback **não** é trocar `WYD_MIGRATIONS_DIR`: as duas séries usam o mesmo caminho. É por isso que a
-troca não pode vir antes de `0001`–`0007` verdes: a série antiga intacta no histórico **é** o rollback.
-
----
+O que a troca deixou fora da série: os 7 seeds (`admin`, `conteudo`, `dev`, `mercado`, `personagens`,
+`portal`, `staff`), aplicados pelo `db-init` só com `WYD_DB_SEED=1`. Nenhum deles tem marcador de
+migration nem linha no ledger.
 
 ## 7. Gates de aceite da série
 
 | Gate | Critério |
 |---|---|
-| estrutura | 36 arquivos contíguos; 0 tabela ao fim do `down` (somando os 4 schemas) |
+| estrutura | 37 arquivos contíguos; 0 tabela ao fim do `down` (somando os 4 schemas) |
 | catálogo | 109 tabelas + 2 views no documento gerado, todas com schema, nota e fonte |
 | tipos | nenhum `serial`, `timestamp`, `money`, `varchar`, `enum` na série |
 | constraints | 100% nomeadas; toda constraint tem teste que a viola e recebe o erro esperado |
@@ -518,20 +485,17 @@ troca não pode vir antes de `0001`–`0007` verdes: a série antiga intacta no 
    existe: o próximo é o 2.
 2. `provision render` (gera `db/roles.sql`) + `provision apply` no banco (papéis e o estado de
    `public`, fora da série; `src/provision/spec.md` §4) + compose com uma conexão por role.
-3. `0001`–`0007` em `migrations/`, na branch `serie-0.1.0`, com **corte vertical** provado no 7662
-   (PG17 efêmero).
-4. Em paralelo: `0008`–`0012` (estado de jogo restante + entrega) e `0013`–`0027` (conteúdo).
-5. `0028`–`0029` (estado dependente de conteúdo + views).
-6. Catálogo, `banco-verify`, docs, `make check` — ainda contra a branch
-   (`--dir crates/wyd-db/migrations`).
-7. **Trocar a série** (§6), com `0001`–`0007` verdes. Enquanto o passo 3 não fecha, o passo 7 não
-existe.
+3. `0001`–`0007` em `migrations/`, com **corte vertical** provado no 7662 (PG17 efêmero).
+4. `0008`–`0012` (estado de jogo restante + entrega) e `0013`–`0021` (conteúdo).
+5. `0022`–`0023` (estado dependente de conteúdo + views).
+6. Catálogo, `banco-verify` e docs.
+7. **Troca da série** (§6): os 53 herdados saíram, a série viva é `0001`–`0037`.
 
-Os adendos e lotes do fim da série (`0030`–`0034`) entram depois do `0029`: nenhum tem FK de saída e
-nenhuma view os lê, então a ordem dos 29 originais continua valendo para eles.
+Os adendos e a cauda (`0024`–`0037`) entraram depois do `0023`, na ordem dos arquivos: grants, mercado,
+save, conteúdo do portal, MFA, views de leitura e rotação de sessão/consentimento. Nenhum deles tem FK
+de saída para `content`.
 
-Passo 3 é o que dá direito a continuar; o 7 é o único que muda o que roda. Todos os outros são
-execução e não tocam a série viva.
+Os passos 3–7 estão fechados. A série não muda mais sem arquivo novo.
 
 **Enunciação (2026-11-18):** a **ordem de implantação** (provisionar papéis, aplicar a série,
 semear, subir serviços, verificar) está em `docs/planos/plano-de-implantacao.md` §Ordem, com o
