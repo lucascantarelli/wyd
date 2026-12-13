@@ -18,3 +18,19 @@ services:
     environment:
       # Só no dev o banco nasce com o seed de `seeds/dev.sql`; a imagem, por si, só migra.
       WYD_DB_SEED: "1"
+
+  admin:
+    build:
+      context: .
+      dockerfile: wyd-ops/wyd-admin.Dockerfile
+    restart: "no"
+    ports:
+      - "127.0.0.1:${WYD_ADMIN_PORT:-7600}:7600"
+
+  portal:
+    build:
+      context: .
+      dockerfile: wyd-ops/wyd-portal.Dockerfile
+    restart: "no"
+    ports:
+      - "127.0.0.1:${WYD_PORTAL_PORT:-3000}:3000"

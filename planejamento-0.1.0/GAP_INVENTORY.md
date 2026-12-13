@@ -61,6 +61,11 @@ B0 (aceito ✓) → W0 (páginas) → W1 (feito ✓) → W2 (feito) → W3 (feit
 - Contas fixas e fallback de autenticação removidos (2026-12-13): não há `admin1`..`admin5` em
   `crates/`, `wyd-portal/` nem `wyd-ops/`; os seeds leem `WYD_ADMIN_ACCOUNTS`, e o gateway exige
   `WYD_ADMIN_SERVICE_TOKEN` (admin) e `WYD_ADMIN_TOKEN` (portal).
+- Compose com `admin` e `portal` (2026-12-13): o `docker-compose.yml` ganhou os serviços `admin` e
+  `portal`; o override de dev ganhou `build:` e portas de loopback. O `admin` depende do `db-init`
+  concluído e o `portal` depende do `admin` saudável. `docker compose up -d --wait db db-init admin
+  portal` subiu os três containers saudáveis; `/health` do admin respondeu `{"status":"ok"}` e
+  `/api/health` do portal respondeu `{"ok":true,"service":"wyd-portal"}`.
 
 ### Gaps / pendências
 1. **P4 (fronteira wyd-db) — CONCLUÍDO (2026-12-12).** src/banco/ removido (movido para bootstrap/banco/). SQL já estava no wyd-db (porta/ + adaptador/postgres/). sqlx ausente de produção. Todas as referências atualizadas (src/ e tests/).
@@ -374,3 +379,8 @@ P0 (feito ✓) → P1 (feito ✓) → P2 (feito ✓) → P3 (feito ✓) → P4 (
 4. **Carteira de jogo de `teste01`** — decisão do dono: o fluxo do portal não exige
    `game.account_wallet`, e a linha continua vazia; se preencher, ajustar o seed e o teste de aceite.
    Dimensionamento: **30 min** de decisão + **1 h** de seed/teste.
+5. **`wyd-server` no Compose** — o `wyd-ops/wyd-server.Dockerfile` é um crate só, com três
+   binários (`wyd-server`, `wyd-capture-endpoint`, `wyd-peer-a1`), e não é o `wyd-admin`; o nome fica
+   `server`. O serviço ainda não está no stack: `main.rs` espera dois processos de canal com
+   identidades diferentes, e o login CPSock precisa de arquivo de contas. Dimensionamento: **2–3 h**
+   para decidir perfis, copiar as contas e provar as duas sondas.

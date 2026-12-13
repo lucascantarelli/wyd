@@ -79,6 +79,63 @@ services:
     networks:
       - wyd
 
+  # Gateway administrativo. O binário recusa subir sem token de serviço e sem
+  # `WYD_DB_URL_ADMIN`; o papel `wyd_admin` é criado pelo `db-init`.
+  admin:
+    image: wyd/admin:${TAG:-dev}
+    restart: unless-stopped
+    depends_on:
+      db-init: { condition: service_completed_successfully }
+    environment:
+      WYD_GATEWAY_BIND: 0.0.0.0:7600
+      WYD_DB_URL_ADMIN: postgres://wyd_admin:${POSTGRES_PASSWORD}@db:5432/${POSTGRES_DB}
+      # Vazio deixa o binário recusar subir com `token_ausente`; não há token padrão.
+      WYD_ADMIN_SERVICE_TOKEN: ${WYD_ADMIN_SERVICE_TOKEN:-}
+      # Sem destinos o kick/broadcast responde 503; não impede o gateway de subir.
+      WYD_SERVER_CONTROL_URLS: ${WYD_SERVER_CONTROL_URLS:-}
+      WYD_SERVER_CONTROL_TOKEN: ${WYD_SERVER_CONTROL_TOKEN:-}
+    networks:
+      - wyd
+    deploy:
+      resources:
+        limits:
+          cpus: "1"
+          memory: 512M
+    logging:
+      driver: "json-file"
+      options:
+        max-size: "10m"
+        max-file: "3"
+
+  # Portal Next.js. Fala com o gateway pela rede interna, nunca com o banco.
+  portal:
+    image: wyd/portal:${TAG:-dev}
+    restart: unless-stopped
+    depends_on:
+      admin: { condition: service_healthy }
+    environment:
+      NODE_ENV: production
+      WYD_ADMIN_URL: http://admin:7600
+      WYD_ADMIN_TOKEN: ${WYD_ADMIN_SERVICE_TOKEN:-}
+      # Vazio faz a primeira sessão falhar com `SESSION_SECRET`; não há chave padrão.
+      SESSION_SECRET: ${SESSION_SECRET:-}
+      TERMS_VERSION: ${TERMS_VERSION:-2026-12-03}
+      MFA_KEY: ${MFA_KEY:-}
+      MARKET_JOB_TOKEN: ${MARKET_JOB_TOKEN:-}
+      WYD_OPS_METRICS_URL: ${WYD_OPS_METRICS_URL:-}
+    networks:
+      - wyd
+    deploy:
+      resources:
+        limits:
+          cpus: "1"
+          memory: 512M
+    logging:
+      driver: "json-file"
+      options:
+        max-size: "10m"
+        max-file: "3"
+
 volumes:
   pgdata:
     name: ${COMPOSE_PROJECT_NAME:-wyd}-pgdata
