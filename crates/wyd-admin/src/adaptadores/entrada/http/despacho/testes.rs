@@ -2,25 +2,38 @@
 
 use super::{avaliar_com_estado, ConfigAuth, EstadoMemoria, Papel};
 
-#[allow(dead_code)]
 fn admin() -> ConfigAuth {
     ConfigAuth::com_token("fixture-admin", Papel::Admin)
 }
 
-#[allow(dead_code)]
 fn avaliar(req: &str, config: &ConfigAuth) -> super::Resposta {
     avaliar_com_estado(req, true, config, EstadoMemoria::sondas())
 }
 
 #[test]
 fn health_responde_200() {
-    assert_eq!(super::avaliar("GET /health HTTP/1.1", false).status, 200);
+    assert_eq!(
+        avaliar("GET /health HTTP/1.1", &ConfigAuth::default()).status,
+        200
+    );
 }
 
 #[test]
 fn ready_depende_do_estado() {
-    assert_eq!(super::avaliar("GET /ready HTTP/1.1", true).status, 200);
-    assert_eq!(super::avaliar("GET /ready HTTP/1.1", false).status, 503);
+    assert_eq!(
+        avaliar("GET /ready HTTP/1.1", &ConfigAuth::default()).status,
+        200
+    );
+    assert_eq!(
+        avaliar_com_estado(
+            "GET /ready HTTP/1.1",
+            false,
+            &ConfigAuth::default(),
+            EstadoMemoria::sondas(),
+        )
+        .status,
+        503
+    );
 }
 
 #[test]
@@ -38,7 +51,10 @@ fn status_ok_reconhece_somente_200() {
 fn rota_desconhecida_e_metodo_invalido() {
     let req = "GET /acoes HTTP/1.1\r\nAuthorization: Bearer fixture-admin\r\nX-Trace-Id: t1";
     assert_eq!(avaliar(req, &admin()).status, 404);
-    assert_eq!(super::avaliar("DELETE /health HTTP/1.1", true).status, 405);
+    assert_eq!(
+        avaliar("DELETE /health HTTP/1.1", &ConfigAuth::default()).status,
+        405
+    );
 }
 
 #[test]

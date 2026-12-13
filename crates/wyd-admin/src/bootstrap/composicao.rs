@@ -1,7 +1,7 @@
 //! Composição: liga porta a adaptador e monta o grafo do processo.
 
 use super::configuracao::{Configuracao, ErroConfiguracao};
-use crate::adaptadores::entrada::http::autenticacao::{config_padrao, ConfigAuth};
+use crate::adaptadores::entrada::http::autenticacao::ConfigAuth;
 use crate::adaptadores::saida::wyd_server::cliente_controle::ClienteControle;
 use crate::bootstrap::banco::Banco;
 use crate::infra::relogio::RelogioSistema;
@@ -49,7 +49,7 @@ pub async fn montar(config: &Configuracao) -> Result<Composicao, ErroComposicao>
         .map_err(|erro| ErroComposicao::Banco(erro.to_string()))?;
     let controle = ClienteControle::novo(config.controle.clone())
         .map_err(|_| ErroComposicao::Controle(ErroConfiguracao::DsnAusente))?;
-    let auth = config_padrao();
+    let auth = ConfigAuth::new(config.tokens.clone());
     if !auth.tem_papel(crate::dominio::papel::Papel::Admin) {
         return Err(ErroComposicao::AuthAusente);
     }

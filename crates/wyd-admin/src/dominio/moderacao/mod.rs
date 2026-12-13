@@ -40,9 +40,6 @@ pub enum ErroModeracao {
     ErroInterno,
 }
 
-/// Alias em inglês para [`ErroModeracao`].
-pub type ModerationError = ErroModeracao;
-
 impl ErroModeracao {
     /// Status HTTP do erro.
     pub fn status(self) -> u16 {

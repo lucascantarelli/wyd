@@ -46,9 +46,6 @@ pub enum ErroIdempotencia {
     EmExecucao,
 }
 
-/// Alias em inglês para [`ErroIdempotencia`].
-pub type IdempotencyError = ErroIdempotencia;
-
 impl ErroIdempotencia {
     /// Status HTTP que o erro produz.
     pub fn status(self) -> u16 {

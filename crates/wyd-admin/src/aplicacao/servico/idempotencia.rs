@@ -153,9 +153,6 @@ impl RegistroIdempotencia {
     }
 }
 
-/// Alias em inglês para `RegistroIdempotencia`.
-pub type IdempotencyStore = RegistroIdempotencia;
-
 #[cfg(test)]
 mod testes {
     use super::*;

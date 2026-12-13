@@ -100,6 +100,3 @@ opt-level = 1
 inherits = "release"
 lto = false
 codegen-units = 16
-
-[build]
-jobs = 2

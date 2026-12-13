@@ -135,6 +135,3 @@ impl RepositorioModeracao {
         })
     }
 }
-
-/// Alias em inglês para `RepositorioModeracao`.
-pub type ModerationStore = RepositorioModeracao;

@@ -1,4 +1,9 @@
-use wyd_admin::adaptadores::entrada::http::despacho::avaliar;
+use wyd_admin::adaptadores::entrada::http::autenticacao::ConfigAuth;
+use wyd_admin::adaptadores::entrada::http::despacho::{avaliar_com_estado, EstadoMemoria};
+
+fn avaliar(req: &str, pronto: bool) -> wyd_admin::adaptadores::entrada::http::resposta::Resposta {
+    avaliar_com_estado(req, pronto, &ConfigAuth::default(), EstadoMemoria::sondas())
+}
 
 #[test]
 fn saude() {

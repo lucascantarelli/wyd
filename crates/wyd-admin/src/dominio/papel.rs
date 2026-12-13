@@ -14,9 +14,6 @@ pub enum Papel {
     Member,
 }
 
-/// Alias em inglês para [`Papel`].
-pub type Role = Papel;
-
 /// Verdadeiro quando `papel` atende ao mínimo `minimo`.
 #[must_use]
 pub fn tem_papel_minimo(papel: Papel, minimo: Papel) -> bool {

@@ -1,6 +1,7 @@
 //! Ambiente do processo: a única camada que lê variável.
 
 use crate::adaptadores::saida::wyd_server::configuracao::{ConfigControle, ErroConfigControle};
+use crate::dominio::papel::Papel;
 use std::env;
 use std::fmt;
 
@@ -16,6 +17,8 @@ pub struct Configuracao {
     pub dsn: String,
     /// Mapa de controle do `wyd-server`.
     pub controle: ConfigControle,
+    /// Tokens de serviço aceitos e o papel de cada um.
+    pub tokens: Vec<(String, Papel)>,
 }
 
 /// Falha ao ler o ambiente.
@@ -46,9 +49,29 @@ pub fn do_ambiente() -> Result<Configuracao, ErroConfiguracao> {
         _ => return Err(ErroConfiguracao::DsnAusente),
     };
     let controle = ConfigControle::do_ambiente().map_err(ErroConfiguracao::Controle)?;
+    let tokens = tokens_de_ambiente();
     Ok(Configuracao {
         endereco,
         dsn,
         controle,
+        tokens,
     })
+}
+
+fn tokens_de_ambiente() -> Vec<(String, Papel)> {
+    let mut tokens = Vec::new();
+    for (variavel, papel) in [
+        ("WYD_ADMIN_SERVICE_TOKEN", Papel::Admin),
+        ("WYD_ADMIN_SERVICE_TOKEN_NEXT", Papel::Admin),
+        ("WYD_ADMIN_SERVICE_TOKEN_MODERATOR", Papel::Moderator),
+        ("WYD_ADMIN_SERVICE_TOKEN_MEMBER", Papel::Member),
+    ] {
+        if let Ok(token) = env::var(variavel) {
+            let token = token.trim();
+            if !token.is_empty() {
+                tokens.push((token.to_string(), papel));
+            }
+        }
+    }
+    tokens
 }

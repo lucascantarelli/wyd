@@ -1,6 +1,6 @@
 //! Despacho por rota: avaliadores em memória e caminho de banco.
 
-use super::autenticacao::{autenticar, config_padrao, ConfigAuth};
+use super::autenticacao::{autenticar, ConfigAuth};
 use super::consulta;
 use super::requisicao::{obter_corpo, obter_header, primeira_linha};
 use super::resposta::{erro_json, resposta_health, Resposta};
@@ -69,19 +69,6 @@ impl<'a> EstadoMemoria<'a> {
             _ => None,
         }
     }
-}
-
-/// Interpreta a requisição e devolve a resposta da sonda.
-///
-/// `/health` responde sempre 200; `/ready` responde 200 só quando `pronto`; as
-/// demais rotas exigem autenticação de serviço (Admin) e `X-Trace-Id`.
-pub fn avaliar(requisicao: &str, pronto: bool) -> Resposta {
-    avaliar_com_estado(
-        requisicao,
-        pronto,
-        &config_padrao(),
-        EstadoMemoria::sondas(),
-    )
 }
 
 /// O avaliador único do caminho em memória.
@@ -284,6 +271,7 @@ pub(super) fn staff_e_chave(requisicao: &str, trace: &str) -> Result<(i64, Strin
 
 pub(crate) mod carteira;
 pub(crate) mod moderacao;
+#[cfg(test)]
 mod testes;
 
 use carteira::tratar_carteira_banco;

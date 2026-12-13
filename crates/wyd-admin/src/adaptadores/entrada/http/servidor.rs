@@ -1,33 +1,12 @@
 //! Servidor TCP: aceita conexão e serve HTTP/1.1.
 
 use super::autenticacao::ConfigAuth;
-use super::despacho::{avaliar, avaliar_com_banco_e_controle};
+use super::despacho::avaliar_com_banco_e_controle;
 use super::requisicao::{content_length, encontrar};
 use crate::adaptadores::saida::wyd_server::cliente_controle::ClienteControle;
 use crate::bootstrap::banco::Banco;
-use std::io::{BufRead, BufReader, Write};
-use std::net::{TcpListener, TcpStream};
 use tokio::io::{AsyncReadExt, AsyncWriteExt};
 use tokio::net::{TcpListener as TokioTcpListener, TcpStream as TokioTcpStream};
-
-fn atender(mut conexao: TcpStream, pronto: bool) -> std::io::Result<()> {
-    let mut leitor = BufReader::new(&conexao);
-    let mut requisicao = String::new();
-    loop {
-        let mut linha = String::new();
-        let n = leitor.read_line(&mut linha)?;
-        if n == 0 {
-            break;
-        }
-        requisicao.push_str(&linha);
-        if linha == "\r\n" || linha == "\n" {
-            break;
-        }
-    }
-    let resposta = avaliar(requisicao.trim_end(), pronto);
-    conexao.write_all(resposta.para_wire().as_bytes())?;
-    conexao.flush()
-}
 
 async fn atender_com_banco(
     mut conexao: TokioTcpStream,
@@ -64,24 +43,6 @@ async fn ler_requisicao(conexao: &mut TokioTcpStream) -> std::io::Result<String>
         }
     }
     Ok(String::from_utf8_lossy(&dados).to_string())
-}
-
-/// Escuta `endereco` e atende as sondas em memória até o processo encerrar.
-///
-/// Produção usa `servir_com_banco`; esta função existe para os testes de fumaça.
-pub fn servir(endereco: &str, pronto: bool) -> std::io::Result<()> {
-    let listener = TcpListener::bind(endereco)?;
-    for conexao in listener.incoming() {
-        match conexao {
-            Ok(conexao) => {
-                std::thread::spawn(move || {
-                    let _ = atender(conexao, pronto);
-                });
-            }
-            Err(_) => continue,
-        }
-    }
-    Ok(())
 }
 
 /// Escuta `endereco` e atende as rotas do contrato com o pool de [`Banco`].

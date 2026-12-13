@@ -32,28 +32,6 @@ fn rastro(requisicao: &str) -> String {
     obter_header(requisicao, "x-trace-id").unwrap_or_default()
 }
 
-/// Tokens de serviço lidos do ambiente (até dois de admin durante a rotação).
-///
-/// Não existe token padrão: sem `WYD_ADMIN_SERVICE_TOKEN` (ou `_NEXT`), a lista fica vazia e o
-/// processo recusa subir em [`crate::bootstrap::composicao::montar`].
-pub fn config_padrao() -> ConfigAuth {
-    let mut tokens = Vec::new();
-    for (variavel, papel) in [
-        ("WYD_ADMIN_SERVICE_TOKEN", Papel::Admin),
-        ("WYD_ADMIN_SERVICE_TOKEN_NEXT", Papel::Admin),
-        ("WYD_ADMIN_SERVICE_TOKEN_MODERATOR", Papel::Moderator),
-        ("WYD_ADMIN_SERVICE_TOKEN_MEMBER", Papel::Member),
-    ] {
-        if let Ok(token) = std::env::var(variavel) {
-            let token = token.trim();
-            if !token.is_empty() {
-                tokens.push((token.to_string(), papel));
-            }
-        }
-    }
-    ConfigAuth { tokens }
-}
-
 use std::fmt;
 
 /// Erro de autenticação de serviço.
@@ -150,21 +128,6 @@ impl ConfigAuth {
     }
 }
 
-/// Extrai o valor do cabeçalho `X-Trace-Id` (case-insensitive) de uma requisição.
-pub fn extrair_trace_id(requisicao: &str) -> Option<String> {
-    for linha in requisicao.lines() {
-        if let Some((nome, valor)) = linha.split_once(':') {
-            if nome.trim().eq_ignore_ascii_case("x-trace-id") {
-                let v = valor.trim();
-                if !v.is_empty() {
-                    return Some(v.to_string());
-                }
-            }
-        }
-    }
-    None
-}
-
 /// Comparação em tempo constante de dois slices de bytes.
 fn const_eq(a: &[u8], b: &[u8]) -> bool {
     if a.len() != b.len() {
@@ -235,11 +198,5 @@ mod testes {
             cfg.verificar_papel(Some("Bearer mod"), Papel::Admin),
             Err(ErroAuth::PapelInsuficiente)
         );
-    }
-
-    #[test]
-    fn trace_id_extraido() {
-        let req = "GET /x HTTP/1.1\r\nX-Trace-Id: abc-123\r\n";
-        assert_eq!(extrair_trace_id(req), Some("abc-123".to_string()));
     }
 }
