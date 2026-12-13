@@ -2,11 +2,15 @@
 > Público: Curadoria de conteúdo, arquitetura e operação
 > Dono: equipe do `wyd-db` com a curadoria de conteúdo
 > Base: `plano-migrations.md` §3–§5; `migrations-checklist.md` §2–§3; `wyd-db-0.1.0.md` §1.2; `lacunas.md` `M19`
-> Revisado em: 2026-11-22
+> Revisado em: 2026-12-13
 
 **Estado:** proposto (2026-11-22)
 
-A série da `0.1.0` tem **seis arquivos de seed**, um por dataset, e **nenhum seed de patch**. Seed não
+O ambiente de desenvolvimento tem **sete seeds** fora da série: `conteudo.sql`, `dev.sql` e `staff.sql`
+já trazem dado, e `portal.sql`, `personagens.sql`, `mercado.sql` e `admin.sql` são stubs vazios. O
+dado desses quatro é de [`plano-seeds-dev.md`](plano-seeds-dev.md).
+
+A série da `0.1.0` tem **seis datasets de conteúdo**, um por arquivo seed, e **nenhum seed de patch**. Seed não
 é dado de jogador: é o conteúdo que o jogo lê no boot — catálogo, mundo, regras, quests e eventos —
 gravado na mesma série que cria as tabelas, imediatamente depois do DDL do domínio. Esta página é o
 plano desses seis arquivos; ela **não** contém as linhas de nenhum deles, porque o dado de origem

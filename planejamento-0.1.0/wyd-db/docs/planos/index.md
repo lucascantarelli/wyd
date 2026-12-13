@@ -2,15 +2,15 @@
 > Público: Produto, arquitetura e operação do `wyd-db`
 > Dono: equipe do `wyd-db`
 > Base: `wyd-db-0.1.0.md` §6.9; `proposta-paginas.md` §6 e §8; `docs/convencoes.md`; `pendencias-de-fechamento.md` §6.6
-> Revisado em: 2026-11-24
+> Revisado em: 2026-12-13
 
 **Estado:** proposto (2026-11-22)
 
 Plano é **decisão de como fazer**, não decisão de arquitetura: ele diz a ordem, o critério de saída e
 quem executa, e não substitui o dono do schema, da migration ou do requisito. Esta página é o mapa
-dos dez planos da pasta e responde qual deles governa a fase atual.
+dos onze planos da pasta e responde qual deles governa a fase atual.
 
-## 1. Os dez planos
+## 1. Os onze planos
 
 | Plano | Pergunta | Estado |
 |---|---|---|
@@ -25,10 +25,11 @@ dos dez planos da pasta e responde qual deles governa a fase atual.
 | [`registro-de-execucao.md`](registro-de-execucao.md) | o que já foi entregue? | escrito |
 | [`proposta-reorganizacao-em-camadas.md`](proposta-reorganizacao-em-camadas.md) | como o crate se divide em domínio, porta, aplicação e adaptador? | proposto (2026-12-11; `D5`–`D7` respondidas) |
 | [`proposta-auditoria-do-banco.md`](proposta-auditoria-do-banco.md) | o banco está modelado, indexado, íntegro e seguro, e como ficam a série nova e os seeds? | proposto (2026-12-11) |
+| [`plano-seeds-dev.md`](plano-seeds-dev.md) | que dado de desenvolvimento entra nos quatro seeds de ambiente, com vínculo? | proposto (2026-12-13) |
 
-As doze páginas estão escritas desde 2026-12-11: as duas últimas são propostas em revisão, e as demais
-fecharam até 2026-11-29, quando `metricas.md` fechou a penúltima com o número medido. O estado de
-recorte ou de escrita é o de `proposta-paginas.md` §6; esta página só o reflete.
+As onze páginas estão escritas: as duas propostas de 2026-12-11 e a de seeds de 2026-12-13 estão em
+revisão, e as demais fecharam até 2026-11-29, quando `metricas.md` fechou a penúltima com o número
+medido. O estado de recorte ou de escrita é o de `proposta-paginas.md` §6; esta página só o reflete.
 
 ## 2. Qual plano é vigente
 
