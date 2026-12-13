@@ -3,7 +3,9 @@
 > **Estado: série materializada, aplicada e é a única.** Os **37 arquivos** estão em
 > `crates/wyd-db/migrations/` e a cadeia aplica do zero em PostgreSQL 17 (`0001`–`0037`, 109 tabelas,
 > `down` volta a zero). A série herdada saiu na troca; os **7 seeds** vivem em
-> `crates/wyd-db/seeds/`, fora da série, e o `db-init` os aplica quando `WYD_DB_SEED=1`.
+> `crates/wyd-db/seeds/`, fora da série. O `db-init` aplica **três** deles (`conteudo.sql`,
+> `dev.sql`, `staff.sql`) só com `WYD_DB_SEED=1`; `admin`, `mercado`, `personagens` e `portal`
+> são stubs vazios, sem `INSERT`.
 >
 > **Assina:** `padrao-banco.md` (schemas, nomes, tipos, constraints, roles, migrations).
 > **Substitui como fonte da série:** `09-banco-novo-serie-0001.md` (31 arquivos, 66 tabelas novas) e a
@@ -158,7 +160,7 @@ mesmo resultado de antes do PR.
 | Série | Onde | Estado |
 |---|---|---|
 | 0.1.0 | `crates/wyd-db/migrations/` | **viva**: `0001`–`0037`, 109 tabelas, aplicada do zero em 2026-12-13 |
-| seeds | `crates/wyd-db/seeds/` | **fora da série**: 7 arquivos, sem `migrate:up`/`migrate:down`, aplicados pelo `db-init` quando `WYD_DB_SEED=1` |
+| seeds | `crates/wyd-db/seeds/` | **fora da série**: 7 arquivos, sem `migrate:up`/`migrate:down`; o `db-init` aplica `conteudo.sql`, `dev.sql` e `staff.sql` só com `WYD_DB_SEED=1`, e `admin`, `mercado`, `personagens` e `portal` são stubs vazios |
 
 A série herdada de 53 arquivos saiu na troca (`B3`); o histórico do git é o rollback dela. Não há mais
 branch `serie-0.1.0` nem contagem `{ migrations: 53, tables: 87 }` cravada em ferramenta: o contrato
@@ -204,8 +206,8 @@ ferramenta** e o **critério de pronto** de §1.3, que é o aceite do PR quando 
 - `-- migrate:up` e `-- migrate:down` **sozinhos na linha**; `CREATE TABLE schema.tabela (` na linha e
   `);` sozinho no fim — o parser do catálogo depende disso e quebra alto fora desse estilo.
 - Sem `ALTER TABLE` no `up`; sem tabela partida entre arquivos; sem FK para arquivo posterior.
-- Seed **não** entra na série: fica em `crates/wyd-db/seeds/`, sem marcador de migration, e roda pelo
-  `db-init` só com `WYD_DB_SEED=1` (§4).
+- Seed **não** entra na série: fica em `crates/wyd-db/seeds/`, sem marcador de migration. O `db-init`
+  roda `conteudo.sql`, `dev.sql` e `staff.sql` só com `WYD_DB_SEED=1` (§4).
 - A versão do schema é o total de arquivos aplicados no ledger: **37**. Não existe constante
   `SCHEMA_VERSION` no código (saiu na `B3`); quem conta é `contrato_migrations`. `down` derruba **no
   mesmo arquivo** o que o `up` criou.
@@ -342,8 +344,8 @@ Com `0001`–`0007` aplicados em PG17 efêmero (7 arquivos, 22 tabelas):
 As linhas de `game.server_channel` do teste vêm da **fixture** de `ddl-confirmado.md` §5.5, não de
 seed: a série não semeia canal (grupo/`host`/`status_url` são dado de instalação).
 
-Passar aqui autorizou o resto da série. Os sete seeds já estão escritos em `crates/wyd-db/seeds/` e
-aplicam pelo `db-init` (§4).
+Passar aqui autorizou o resto da série. Os sete arquivos estão em `crates/wyd-db/seeds/`; o `db-init`
+aplica `conteudo.sql`, `dev.sql` e `staff.sql`, e os outros quatro são stubs vazios (§4).
 
 ---
 
@@ -407,8 +409,9 @@ resta em `migrations-checklist.md` §2 é a página/aceite, não a migration.
 
 **Decisão de 2026-11-23 (dono), executada em 2026-12-03:** a fonte dos sete seeds é o **cliente 7662
 medido**, e cada dataset foi recontado/curado antes de a linha ser escrita; nenhum valor de
-2026-11-08/15 virou verdade sem reconferência. Os sete estão em `crates/wyd-db/seeds/` e aplicam pelo
-`db-init`; a página/aceite de cada um é o que resta. Isso não foi gerador nem licença para inventar linha; foi prioridade e fonte.
+2026-11-08/15 virou verdade sem reconferência. Os sete estão em `crates/wyd-db/seeds/`: `conteudo.sql`,
+`dev.sql` e `staff.sql` têm dado e rodam no `db-init`; `admin.sql`, `mercado.sql`, `personagens.sql` e
+`portal.sql` são stubs vazios, sem `INSERT`. A página/aceite de cada um é o que resta. Isso não foi gerador nem licença para inventar linha; foi prioridade e fonte.
 
 ---
 
@@ -443,8 +446,9 @@ entrou depois (`0034_custodia_listing_ref`, `0035_sessao_portal`, `0036_portal_g
 commit da troca ou a tag `pre-serie-0.1.0`.
 
 O que a troca deixou fora da série: os 7 seeds (`admin`, `conteudo`, `dev`, `mercado`, `personagens`,
-`portal`, `staff`), aplicados pelo `db-init` só com `WYD_DB_SEED=1`. Nenhum deles tem marcador de
-migration nem linha no ledger.
+`portal`, `staff`). O `db-init` aplica `conteudo.sql`, `dev.sql` e `staff.sql` só com `WYD_DB_SEED=1`
+(o `docker-compose.override.yml` liga essa variável); `admin`, `mercado`, `personagens` e `portal` são
+stubs vazios. Nenhum deles tem marcador de migration nem linha no ledger.
 
 ## 7. Gates de aceite da série
 
