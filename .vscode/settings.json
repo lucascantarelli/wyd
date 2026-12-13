@@ -57,6 +57,21 @@
   "playwright.runGlobalSetupOnEachRun": false,
 
   // =========================================================================
+  // 3.1 COBERTURA (Coverage Gutters)
+  // Rust: `make rust-cov` grava target/lcov.info. Python: `make py-cov` grava
+  // coverage.xml na raiz. Os dois são lidos pela mesma extensão.
+  // =========================================================================
+  "coverage-gutters.coverageFileNames": [
+    "lcov.info",
+    "coverage.xml",
+    "cobertura.xml"
+  ],
+  "coverage-gutters.coverageBaseDir": "**",
+  "coverage-gutters.showGutterCoverage": true,
+  "coverage-gutters.showLineCoverage": true,
+  "coverage-gutters.showRulerCoverage": true,
+
+  // =========================================================================
   // 4. FORMATAÇÃO EXPLÍCITA POR LINGUAGEM (Alinhada com o CI)
   // =========================================================================
   "[rust]": {

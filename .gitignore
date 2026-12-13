@@ -46,6 +46,11 @@ __pycache__/
 .pytest_cache/
 .ruff_cache/
 
+# Cobertura local: dados do coverage.py e o XML que o Coverage Gutters lê
+.coverage
+.coverage.*
+/coverage.xml
+
 .tmp/
 
 # Artefatos gerados do portal TypeScript

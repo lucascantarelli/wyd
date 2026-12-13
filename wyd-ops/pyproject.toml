@@ -7,17 +7,14 @@ requires-python = ">=3.15"
 license = "GPL-2.0-only"
 authors = [{ name = "WYD 0.1.0" }]
 dependencies = [
-    "zensical==0.1.5",
+    "zensical==0.1.6",
     "pydantic>=2.12",
     "rich>=14.2",
     "typer>=0.20",
 ]
 
 [dependency-groups]
-dev = [
-    "pytest>=9.0",
-    "ruff>=0.17.6",
-]
+dev = ["pytest>=9.0", "pytest-cov", "ruff>=0.17.7"]
 
 [project.scripts]
 wyd-ops = "wyd_ops.cli:app"
@@ -53,6 +50,15 @@ select = ["E", "F", "W", "I", "UP", "B"]
 # compara byte a byte, e não há código ali para o formatador apertar.
 [tool.ruff.lint.per-file-ignores]
 "tests/gate/fixtures*.py" = ["E501"]
+
+# `make py-cov` gera `coverage.xml` na raiz para o Coverage Gutters ler no editor.
+# `relative_files` mantém os caminhos do XML relativos ao rootdir, e não absolutos.
+[tool.coverage.run]
+relative_files = true
+source = ["src/wyd_ops"]
+
+[tool.coverage.report]
+show_missing = true
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]

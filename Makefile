@@ -14,7 +14,7 @@ DOCKER ?= docker
 .PHONY: help \
 		rust-fmt rust-lint rust-build rust-test-unit rust-test-integration rust-test-e2e rust-cov rust-cov-html rust-test-doc \
 		next-fmt next-lint next-typecheck next-build next-test-unit next-test-integration next-test-e2e next-test next-cov \
-		db-up docker-deploy-local
+		py-cov db-up docker-deploy-local
 
 # help: exibe esta ajuda
 # Valida se tudo que é alvo está em .PHONY, para evitar que make interprete como arquivo.
@@ -81,6 +81,12 @@ rust-cov:
 # Ambiente de CI/Precommit: não usar (HTML é para leitura local)
 rust-cov-html:
 	@$(CARGO) llvm-cov nextest --workspace --html --output-dir target/cov-html --all-features --ignore-run-fail
+
+# py-cov: cobertura do Python (skill: rust-test) — gera coverage.xml na raiz para o Coverage Gutters
+# Ambiente local: cd wyd-ops && uv run pytest --cov --cov-report=xml:../coverage.xml
+# Ambiente de CI/Precommit: não usar (o XML é para leitura local)
+py-cov:
+	@cd wyd-ops && uv run pytest --cov --cov-report=xml:../coverage.xml --cov-report=term-missing
 
 # rust-test-doc: test (skill: rust-test) — executa todos os testes do projeto
 # Ambiente local: cargo test --workspace --doc

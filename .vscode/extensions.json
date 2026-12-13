@@ -14,6 +14,9 @@
     "ms-python.vscode-python-envs",
     "charliermarsh.ruff",
 
+    // --- Cobertura (Rust e Python) ---
+    "ryanluker.vscode-coverage-gutters",
+
     // --- Web / TypeScript (wyd-portal) ---
     "biomejs.biome",
     "christian-kohler.npm-intellisense",
