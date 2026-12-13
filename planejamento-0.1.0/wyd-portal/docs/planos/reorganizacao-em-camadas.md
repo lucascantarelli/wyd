@@ -7,7 +7,11 @@
 > Revisado em: 2026-12-11
 
 **Estado:** aceito (2026-12-12). As decisões de arquitetura que esta página aplica foram respondidas
-pelo dono em 2026-12-11 (opção B do gateway central, em fases, com sessão no gateway). P0 parcial; P1 parcial (E2E split started); P2 completo (dominio/* puro + facades); P3 completo (todas as rotas de página, API e componentes migrados para casos de uso + gateway; bff/ removido por completo); P4-P5 blocked (PostgreSQL/alias)
+pelo dono em 2026-12-11 (opção B do gateway central, em fases, com sessão no gateway). P0 parcial; P1
+completo (E2E em 9 arquivos por assunto); P2 completo (dominio/* puro); P3 completo (rotas de página,
+API e componentes em casos de uso + gateway; bff/ removido por completo); P4 completo (gateway central
+G1–G5, `pg` fora de `src/`); P5 e P6 completos em 2026-12-13 (alias removido, docs alinhados, guarda
+com 5 testes).
 avançou em 2026-12-12: os três módulos mortos (`src/cache`, `src/monitoramento`,
 `src/observabilidade`, apenas `.gitkeep`) foram removidos; caminho plano aplicado em `leitura.ts`
 (prefixo `/leitura` removido) e em `bff/dominio/conteudo.ts` + `bff/dominio/armaria.ts`
@@ -61,14 +65,14 @@ mede.
 | 19 páginas Next.js e 22 rotas de API | `find wyd-portal/src/app -name 'page.tsx'` e `-name 'route.ts'` |
 | `src/banco/db.ts` é o único adapter de banco | `ls wyd-portal/src/banco` |
 | `src/cache/`, `src/monitoramento/` e `src/observabilidade/` têm só `.gitkeep` | `find wyd-portal/src/{cache,monitoramento,observabilidade} -type f` |
-| `src/bff/dominio/` tem 9 entradas (8 arquivos + `mercado/`) | `ls wyd-portal/src/bff/dominio` |
-| `src/bff/dominio/mercado/` tem 7 arquivos | `ls wyd-portal/src/bff/dominio/mercado` |
+| `bff/dominio/` tem 9 entradas (8 arquivos + `mercado/`) | `ls wyd-portal/bff/dominio` |
+| `bff/dominio/mercado/` tem 7 arquivos | `ls wyd-portal/bff/dominio/mercado` |
 | `src/admin/` tem 2 arquivos (`client.ts`, `leitura.ts`) | `ls wyd-portal/src/admin` |
 
 ### 2.1 Cada assunto em quatro lugares diferentes
 
-`src/bff/dominio/{conta,conteudo,armaria,cms,admin}.ts` guardam, no mesmo módulo, o DTO de
-resposta, a validação e o SQL do assunto. `src/bff/dominio/mercado/*.ts` repete o padrão para
+`bff/dominio/{conta,conteudo,armaria,cms,admin}.ts` guardam, no mesmo módulo, o DTO de
+resposta, a validação e o SQL do assunto. `bff/dominio/mercado/*.ts` repete o padrão para
 anúncio, lance, carteira, disputa e leilão. Quem lê uma rota precisa abrir três módulos e
 adivinhar qual é a regra e qual é o transporte.
 
@@ -80,22 +84,23 @@ Não existe porta: quem chama é o domínio, que conhece `pg` e SQL. Quando o ga
 
 ### 2.3 O HTTP tem handlers que reparseiam o que o roteador validou
 
-`src/app/api/*/route.ts` (22 arquivos) chamam `src/bff/dominio/*` direto, sem camada de despacho
+`src/app/api/*/route.ts` (22 arquivos) chamam `bff/dominio/*` direto, sem camada de despacho
 tipada. O catálogo de rotas vive em `src/app/api/`, mas o identificador do caminho é reparseado
 em cada handler.
 
 ### 2.4 Nomes em dois idiomas
 
-`src/bff/dominio/erros.ts` expõe `assert` em inglês; o restante do domínio usa português
-(`DomainError`). `src/auth/validation.ts` usa nomes em inglês (`registerSchema`, `loginSchema`,
-`fieldErrors`) enquanto o restante do portal usa português. O alias não é compatibilidade: é
-dívida — duas bocas para o mesmo fato.
+**Resolvido em `P5` (2026-12-13).** O antigo `bff/dominio/erros.ts` exportava `assert` em inglês e
+`src/auth/validation.ts` misturava nomes em inglês. Hoje `src/dominio/erro.ts` exporta `afirmar` e
+`src/auth/validation.ts` usa `esquemaCadastro`, `esquemaLogin`, `esquemaVerificacao`, `esquemaRecuperacao`,
+`esquemaRedefinicao` e `errosDeCampo`. O alias não é compatibilidade: é dívida — duas bocas para o
+mesmo fato.
 
 ### 2.5 Dois módulos mortos
 
 `src/cache/.gitkeep`, `src/monitoramento/.gitkeep` e `src/observabilidade/.gitkeep` não têm
 implementação (`V`, 2026-12-11: os três diretórios estão vazios). São rascunho de um desenho que a
-implementação por fatia substituiu. `externalMetrics` vive em `src/bff/dominio/admin.ts`, não em
+implementação por fatia substituiu. `externalMetrics` vive em `bff/dominio/admin.ts`, não em
 `src/monitoramento/`.
 
 ### 2.6 A leitura está quebrada entre portal e admin (G3)
@@ -243,7 +248,7 @@ wyd-portal/src/
 └── auth/                       mantido como está (auth.ts, password.ts, session.ts, staff.ts, totp.ts, validation.ts)
 ```
 
-A árvore **não** tem `src/bff/dominio/` misturando SQL com regra. O SQL, o pool e a transação
+A árvore **não** tem `bff/dominio/` misturando SQL com regra. O SQL, o pool e a transação
 saem para `adaptadores/saida/banco/` (e, após G5, para o gateway). O que resta no portal é regra,
 orquestração, transporte e log.
 
@@ -255,16 +260,16 @@ Uma linha por módulo de hoje. "Origem" é o que existe (`V`); "destino" é arqu
 
 | Origem (hoje) | Destino | O que muda |
 |---|---|---|
-| `src/bff/dominio/conta.ts` | `dominio/conta/*` + `aplicacao/caso_de_uso/cadastrar_conta.ts` | regra pura separada do SQL |
-| `src/bff/dominio/conteudo.ts` | `dominio/conteudo/*` + `aplicacao/caso_de_uso/ler_conteudo.ts` | DTO de resposta fica no adaptador HTTP |
-| `src/bff/dominio/armaria.ts` | `dominio/armaria/*` + casos de uso | regra pura de ficha e filtro |
-| `src/bff/dominio/armaria-filtro.ts` | `dominio/armaria/filtro.ts` | idem |
-| `src/bff/dominio/cms.ts` | `dominio/conteudo/*` + `aplicacao/caso_de_uso/publicar_noticia.ts` | idem |
-| `src/bff/dominio/mercado.ts` | `dominio/mercado/*` + casos de uso de mercado | um arquivo por operação |
-| `src/bff/dominio/mercado/*.ts` | `dominio/mercado/*` + `aplicacao/caso_de_uso/*` | SQL sai para o adapter |
-| `src/bff/dominio/admin.ts` | `dominio/moderacao/*` + `aplicacao/caso_de_uso/*` + `adaptadores/saida/metricas/*` | `externalMetrics` vira cliente de métricas |
-| `src/bff/dominio/erros.ts` | `dominio/erro.ts` + `adaptadores/entrada/http/erro.ts` | alias em inglês removido |
-| `src/bff/api.ts`, `http.ts`, `env.ts` | `adaptadores/entrada/http/*` + `bootstrap/configuracao.ts` | transporte e ambiente separados |
+| `bff/dominio/conta.ts` | `dominio/conta/*` + `aplicacao/caso_de_uso/cadastrar_conta.ts` | regra pura separada do SQL |
+| `bff/dominio/conteudo.ts` | `dominio/conteudo/*` + `aplicacao/caso_de_uso/ler_conteudo.ts` | DTO de resposta fica no adaptador HTTP |
+| `bff/dominio/armaria.ts` | `dominio/armaria/*` + casos de uso | regra pura de ficha e filtro |
+| `bff/dominio/armaria-filtro.ts` | `dominio/armaria/filtro.ts` | idem |
+| `bff/dominio/cms.ts` | `dominio/conteudo/*` + `aplicacao/caso_de_uso/publicar_noticia.ts` | idem |
+| `bff/dominio/mercado.ts` | `dominio/mercado/*` + casos de uso de mercado | um arquivo por operação |
+| `bff/dominio/mercado/*.ts` | `dominio/mercado/*` + `aplicacao/caso_de_uso/*` | SQL sai para o adapter |
+| `bff/dominio/admin.ts` | `dominio/moderacao/*` + `aplicacao/caso_de_uso/*` + `adaptadores/saida/metricas/*` | `externalMetrics` vira cliente de métricas |
+| `bff/dominio/erros.ts` | `dominio/erro.ts` + `adaptadores/entrada/http/erro.ts` | alias em inglês removido |
+| `bff/api.ts`, `http.ts`, `env.ts` | `adaptadores/entrada/http/*` + `bootstrap/configuracao.ts` | transporte e ambiente separados |
 | `src/banco/db.ts` | `adaptadores/saida/banco/adapter.ts` (até G5) | pool e consultas nomeadas |
 | `src/admin/client.ts` | `adaptadores/saida/admin/cliente.ts` | cliente HTTP do wyd-admin |
 | `src/admin/leitura.ts` | `adaptadores/saida/admin/cliente.ts` | leitura alinhada ao caminho plano (G3) |
@@ -360,7 +365,7 @@ O que a renomeação obriga a mexer, e nada além disso:
 
 | Alvo | Mudança |
 |---|---|
-| `src/bff/dominio/*` | extrai `dominio/*` puro; SQL sai para `adaptadores/saida/banco/` |
+| `bff/dominio/*` | extrai `dominio/*` puro; SQL sai para `adaptadores/saida/banco/` |
 | `src/banco/db.ts` | vira `adaptadores/saida/banco/adapter.ts` |
 | `src/admin/client.ts` e `leitura.ts` | viram `adaptadores/saida/admin/cliente.ts` |
 | `src/auth/*` | regra pura em `dominio/pessoa/*`; IO em `adaptadores/` |
@@ -382,9 +387,9 @@ teste.
 | `P1` testes primeiro | `src/contrato/*` → `tests/contrato/`; `planejamento.mjs` dividido por assunto; `tests/comum/` criado; CI atualizado | `npm run test:unit`, `npm run test:integration` e `npm run test:contrato:abuso` verdes; cobertura não cai |
 | `P2` domínio | extrai `dominio/*` puro, arquivo por assunto; `bff/dominio/*` fica só como fachada temporária | teste de unidade cobre cada regra extraída; nenhum `pg` em `dominio` |
 | `P3` aplicação e HTTP | portas, casos de uso, `adaptadores/entrada/http/*`, `bootstrap/*`; `bff/` deixa de existir | cada handler com um motivo para mudar; `Rota` com identificador tipado |
-| `P4` fronteira gateway | move SQL por agregado para o gateway (G1–G5); portal apaga `banco/*` e perde `pg` | cenários PostgreSQL verdes **sem** mudança de SQL; `grep -rn 'from "@/banco/db"' wyd-portal/src` = 0 |
-| `P5` limpeza e documentos | remove alias, atualiza `fronteira.md`, `componentes.md`, `plano-de-testes.md`, ADR e portal | `uv run --project wyd-ops wyd-ops gate full` verde; nenhuma página citando `src/bff/dominio/` |
-| `P6` guarda | teste de importação: `pg` fora de `src/`, `dominio` sem IO, módulo acima de 300 linhas listado | guarda reprova a violação por nome de módulo, não por inspeção manual |
+| `P4` fronteira gateway | move SQL por agregado para o gateway (G1–G5); portal apaga `banco/*` e perde `pg` | **feito (2026-12-13):** `pg` e `.query(` fora de `src/`; E2E contra o `wyd-admin` real |
+| `P5` limpeza e documentos | remove alias, atualiza `fronteira.md`, `componentes.md`, `plano-de-testes.md`, ADR e portal | **feito (2026-12-13):** `afirmar` no lugar de `assert`; docs sem o caminho antigo `bff/dominio/`; `npm run typecheck` e `test:unit` verdes |
+| `P6` guarda | teste de importação: `pg` fora de `src/`, `dominio` sem IO, módulo acima de 300 linhas listado | **feito (2026-12-13):** 5 testes em `tests/unidade/guarda.test.ts`; reprovam citando o módulo |
 
 `P0` roda antes de tudo porque conserta a fronteira quebrada do portal e remove código morto; sem
 ela, qualquer refatoração transporta um defeito. `P1` roda antes do desenho porque o desenho só é
@@ -428,9 +433,10 @@ As decisões estão respondidas, mas aceite de página exige o registro que as t
    `wyd-db` estiver aceito. As decisões de lá (`D5` = B, `D6` = B, `D7` = A) foram respondidas em
    2026-12-11; falta o aceite da
    [`proposta-reorganizacao-em-camadas.md`](../../../wyd-db/docs/planos/proposta-reorganizacao-em-camadas.md).
-6. **`componentes.md` e `plano-de-testes.md` atualizados.** O primeiro descreve `src/bff/dominio/`
-   como módulo de produção; o segundo manda os testes de contrato para `src/contrato/*` e a matriz
-   do CI para os assuntos de hoje. `G2` e `G4` mudam os dois.
+6. **`componentes.md` e `plano-de-testes.md` atualizados — CONCLUÍDO (2026-12-13, `V`).**
+   `componentes.md` descreve as camadas `dominio`, `aplicacao`, `adaptadores` e `bootstrap`; o E2E
+   sobe o `wyd-admin` real. `fronteira.md`, `monitoramento.md`, `consumo-do-banco.md`, o ADR-POR-0002
+   e os roadmaps apontam para os mesmos caminhos.
 7. **Dono de `tests/comum/` definido.** `planejamento-0.1.0/wyd-ops/docs/planos/estrategia-de-testes.md`
    §3.1 diz `tests/comum/`, e `crates/wyd-db/tests/comum/` já usa essa pasta (`V`, 2026-12-11);
    `ajustes-devops.md` §5.3 diz `tests/suporte/`. Duas pastas para a mesma factory é defeito de

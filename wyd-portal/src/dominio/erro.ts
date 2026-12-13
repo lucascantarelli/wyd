@@ -10,7 +10,7 @@ export class DomainError extends Error {
 	}
 }
 
-export function assert(
+export function afirmar(
 	condition: unknown,
 	code: string,
 	message: string,

@@ -152,6 +152,6 @@ mercado entraram na tabela principal em 2026-11-22, com o lote `0034` (`M31`).
 | Contrato do adapter de leitura de `game` para ranking, sem `USAGE` SQL no portal | `wyd-db`/`wyd-admin`; decisão e TTL em `LAC-POR-04` |
 | Fontes, variáveis e degradação do monitoramento | `monitoramento.md` §4/§8; intervalo, credencial e retenção definitiva no `wyd-ops` |
 
-*Página de planejamento. As consultas existem em `wyd-portal/src/bff/dominio/` e o E2E as executa
-contra PostgreSQL real; a carga de 10 mil anúncios no fechamento do mercado não foi medida (`V`,
-2026-12-04).*
+*Página de planejamento. As consultas vivem no gateway `wyd-admin` (`crates/wyd-admin`); o
+`wyd-portal` não tem `pg` em `src/` e o E2E chama o gateway contra PostgreSQL real. A carga de 10 mil
+anúncios no fechamento do mercado não foi medida (`V`, 2026-12-04).*

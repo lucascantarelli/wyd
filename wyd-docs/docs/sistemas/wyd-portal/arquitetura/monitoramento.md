@@ -153,7 +153,7 @@ Regra única: **falha de uma fonte nunca zera número de outra, e ausência de m
 
 ## 11. O que foi implementado em 2026-12-04 (`V`)
 
-O BFF tem **uma** consulta externa (`externalMetrics`, em `wyd-portal/src/bff/dominio/admin.ts`) e a
+O portal tem **uma** consulta externa (`externalMetrics`, em `wyd-portal/src/aplicacao/caso_de_uso/admin.ts`) e a
 tela `/admin/[[...secao]]` a apresenta em `monitoramento/{jogadores,economia,logs,eventos,launcher,alertas}`.
 Quando a fonte falha, a tela escreve “Não medido: …” e não inventa número.
 

@@ -17,23 +17,14 @@
 - **Testes:** token inválido, papel `member` em rota staff, reuso de token consumido, segundo fator ausente.
 - **Risco de alteração:** alto — é a única barreira entre o navegador e o estado.
 
-## `banco`
+## `aplicacao`
 
-- **Responsabilidade:** pool, transação, `search_path` fechado e SQL nomeado para o adapter do `wyd-db`.
-- **API:** `tx(|conn| …)`; consultas por nome; nenhum SQL montado por string de entrada.
-- **Invariantes:** `wyd_portal` não tem `USAGE` em `game` (`P-17`); uma transação por requisição; timeout de 2 s; papel próprio por superfície.
-- **Depende de:** `wyd-db` (papel e `GRANT`).
-- **Testes:** papel sem `INSERT` falha; transação não vaza conexão; leitura de `game` só pela view de `0029`.
-- **Risco:** médio — pool mal dimensionado derruba o portal por timeout.
-
-## `bff`
-
-- **Responsabilidade:** rotas de servidor (BFF) que validam sessão, permissão e entrada antes de tocar o banco ou o `wyd-admin`.
-- **API:** uma função por rota; `RequestContext { person_id, role, trace_id, idempotency_key }`.
-- **Invariantes:** nenhuma rota toca o banco antes de validar cabeçalho e corpo; toda mutação grava `actor_kind`/`actor_id` em `audit_log`; mutação de estado de jogo **não** é SQL do portal — chama o `wyd-admin` (`LAC-POR-01`).
-- **Depende de:** `auth`, `banco`, `admin`, `observabilidade`.
-- **Testes:** contrato de cada rota (200/4xx), cabeçalho ausente, corpo inválido, papel insuficiente.
-- **Risco de alteração:** alto — mudar rota ou envelope quebra o front-end e o cliente do mercado.
+- **Responsabilidade:** um caso de uso por operação; valida a entrada, chama as portas e devolve o DTO.
+- **API:** função nomeada por caso de uso (`createListing`, `bid`, `externalMetrics`); a rota só despacha.
+- **Invariantes:** nenhum SQL; toda escrita passa pelo cliente do gateway (`@/adaptadores/saida/gateway`); erro de entrada vira `DomainError` com código estável.
+- **Depende de:** `dominio` e `auth`; fala com o `wyd-admin` pela porta de saída.
+- **Testes:** unidade por regra e E2E contra o gateway; nenhum `pg` em `src/`.
+- **Risco de alteração:** médio — o fio HTTP do gateway é contrato e não acompanha renomeação interna.
 
 ## `admin`
 
@@ -76,23 +67,27 @@
 | Unidade | Arquivo real | O que existe |
 |---|---|---|
 | `auth` | `wyd-portal/src/auth/{auth,password,session,staff,totp,validation}.ts` | login/logout, Argon2id, sessão JWT, staff e TOTP |
-| `bff` | `wyd-portal/src/bff/{api,http,env}.ts` e `src/bff/dominio/*.ts` | validação, envelope, erros e regras de conta, conteúdo, armaria, mercado, CMS e admin |
-| `admin` | `wyd-portal/src/admin/client.ts` | cliente HTTP do `wyd-admin` com timeout e idempotência |
-| `monitoramento` | `src/bff/dominio/admin.ts` (`externalMetrics`) | consulta externa server-side e estado “não medido” quando a fonte falha |
-| `observabilidade` | log estruturado no BFF | `trace_id` por ação e ausência de PII/segredo |
+| `aplicacao` | `wyd-portal/src/aplicacao/caso_de_uso/*.ts` e `mercado/*.ts` | um caso de uso por operação de conta, conteúdo, armaria, mercado, CMS e admin |
+| `dominio` | `wyd-portal/src/dominio/*.ts` e `mercado/*.ts` | regra pura, sem IO e sem SQL |
+| `adaptadores` | `src/adaptadores/entrada/http/` e `src/adaptadores/saida/{gateway,admin}/` | rotas, cliente do gateway e cliente do `wyd-admin` |
+| `admin` | `wyd-portal/src/adaptadores/saida/admin/cliente.ts` | cliente HTTP do `wyd-admin` com timeout e idempotência |
+| `monitoramento` | `src/aplicacao/caso_de_uso/admin.ts` (`externalMetrics`) | consulta externa server-side e estado “não medido” quando a fonte falha |
+| `observabilidade` | log estruturado na borda HTTP | `trace_id` por ação e ausência de PII/segredo |
 
-O adapter de banco é `src/banco/db.ts` (pool `pg`); `cache` usa `force-dynamic` e `revalidate` do
-Next.js. Não há módulo `monitoramento` próprio: a consulta externa vive no domínio `admin`.
+O portal não fala com o PostgreSQL: o SQL vive no gateway `wyd-admin` e o portal só chama rotas
+`/portal-*`. `cache` usa `force-dynamic` e `revalidate` do Next.js. Não há módulo `monitoramento`
+próprio: a consulta externa vive no caso de uso `admin`.
 
 ```text
 wyd-portal/
 ├── src/app/              # 19 páginas e 22 rotas de API
 ├── src/app/admin/_components/  # uma seção administrativa por arquivo; a rota só despacha
 ├── src/auth/             # sessão, senha, staff e TOTP
-├── src/banco/            # pool e consultas nomeadas
-├── src/bff/dominio/      # conta, conteúdo, armaria, mercado, CMS e admin
-├── src/admin/client.ts   # cliente do wyd-admin
-└── tests/e2e/            # planejamento.mjs (PostgreSQL real + admin falso)
+├── src/dominio/          # regra pura de conta, conteúdo, armaria, mercado, CMS e admin
+├── src/aplicacao/        # casos de uso e portas
+├── src/adaptadores/      # HTTP, gateway do portal e cliente do wyd-admin
+├── src/bootstrap/        # ambiente e composição
+└── tests/e2e/            # planejamento.mjs (PostgreSQL real + wyd-admin real)
 ```
 
 *Página de arquitetura. O código existe em `wyd-portal/`; a árvore acima é a realizada, não a planejada.*

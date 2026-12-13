@@ -1,6 +1,6 @@
 import { pedir, pedirLista } from "@/adaptadores/saida/gateway/portal";
 
-import { assert } from "@/dominio/erro";
+import { afirmar } from "@/dominio/erro";
 
 export async function openDispute(input: {
 	accountId: string;
@@ -8,14 +8,14 @@ export async function openDispute(input: {
 	reasonCode: string;
 	description: string;
 }) {
-	assert(
+	afirmar(
 		["nao_recebido", "divergente", "cobranca_indevida", "outro"].includes(
 			input.reasonCode,
 		),
 		"motivo_invalido",
 		"motivo da disputa inválido",
 	);
-	assert(
+	afirmar(
 		input.description.trim().length >= 10,
 		"descricao_curta",
 		"descreva a disputa com ao menos 10 caracteres",
@@ -37,7 +37,7 @@ export async function decideDispute(input: {
 	disputeId: string;
 	resolution: "resolvida_comprador" | "resolvida_vendedor";
 }) {
-	assert(
+	afirmar(
 		["resolvida_comprador", "resolvida_vendedor"].includes(input.resolution),
 		"desfecho_invalido",
 		"desfecho inválido",

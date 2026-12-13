@@ -1,5 +1,5 @@
 import { chamar, pedir, pedirLista } from "@/adaptadores/saida/gateway/portal";
-import { assert } from "@/dominio/erro";
+import { afirmar } from "@/dominio/erro";
 
 export {
 	canalLauncherValido,
@@ -35,12 +35,12 @@ export async function listAllNews(): Promise<NoticiaResumo[]> {
 }
 
 export async function setNewsStatus(id: string, publish: boolean) {
-	assert(/^\d+$/.test(id), "id_invalido", "notícia inválida");
+	afirmar(/^\d+$/.test(id), "id_invalido", "notícia inválida");
 	const { status, json } = await chamar("PATCH", `/portal-news/${id}`, {
 		publish,
 	});
-	assert(status !== 404, "noticia_ausente", "notícia não encontrada", 404);
-	assert(
+	afirmar(status !== 404, "noticia_ausente", "notícia não encontrada", 404);
+	afirmar(
 		status === 200,
 		"gateway_recusou",
 		"não foi possível publicar a notícia",
@@ -74,12 +74,12 @@ export async function listAllGuides(): Promise<GuiaResumo[]> {
 }
 
 export async function setGuideStatus(id: string, publish: boolean) {
-	assert(/^\d+$/.test(id), "id_invalido", "guia inválido");
+	afirmar(/^\d+$/.test(id), "id_invalido", "guia inválido");
 	const { status, json } = await chamar("PATCH", `/portal-guides/${id}`, {
 		publish,
 	});
-	assert(status !== 404, "guia_ausente", "guia não encontrado", 404);
-	assert(
+	afirmar(status !== 404, "guia_ausente", "guia não encontrado", 404);
+	afirmar(
 		status === 200,
 		"gateway_recusou",
 		"não foi possível publicar o guia",
@@ -123,22 +123,22 @@ export async function publishRelease(input: {
 	notesMd?: string;
 	personId: string;
 }) {
-	assert(
+	afirmar(
 		input.channel === "stable" || input.channel === "beta",
 		"canal_invalido",
 		"canal do launcher inválido",
 	);
-	assert(
+	afirmar(
 		/^\d+\.\d+\.\d+(-[a-z0-9.]+)?$/.test(input.version),
 		"versao_invalida",
 		"versão semver inválida",
 	);
-	assert(
+	afirmar(
 		/^https:\/\//.test(input.manifestUrl),
 		"manifesto_inseguro",
 		"manifesto precisa de HTTPS",
 	);
-	assert(
+	afirmar(
 		/^[0-9a-f]{64}$/.test(input.manifestSha256),
 		"hash_invalido",
 		"SHA-256 do manifesto inválido",

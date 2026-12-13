@@ -7,7 +7,7 @@ import {
 } from "@/adaptadores/saida/gateway/sessoes";
 import { hashPassword } from "@/auth/password";
 import type { GameAccount } from "@/dominio/conta";
-import { assert, DomainError } from "@/dominio/erro";
+import { afirmar, DomainError } from "@/dominio/erro";
 
 export type { GameAccount } from "@/dominio/conta";
 export {
@@ -30,13 +30,13 @@ export async function accountForPerson(
 		`/portal-persons/${personId}/account${consulta}`,
 	);
 	if (status === 200) return String(json.id);
-	assert(
+	afirmar(
 		status === 409,
 		"gateway_recusou",
 		"não foi possível ler a conta de jogo",
 		503,
 	);
-	assert(false, "sem_conta_jogo", "crie uma conta de jogo primeiro", 409);
+	afirmar(false, "sem_conta_jogo", "crie uma conta de jogo primeiro", 409);
 }
 
 interface GameAccountBruta extends Omit<GameAccount, "createdAt"> {
@@ -62,17 +62,17 @@ export async function createGameAccount(input: {
 	idempotencyKey?: string;
 }): Promise<{ id: string; slot: number }> {
 	const login = input.login.trim();
-	assert(
+	afirmar(
 		/^[A-Za-z0-9_.-]{4,16}$/.test(login),
 		"login_invalido",
 		"login deve ter de 4 a 16 caracteres",
 	);
-	assert(
+	afirmar(
 		input.password.length >= 8,
 		"senha_curta",
 		"a senha do jogo precisa de ao menos 8 caracteres",
 	);
-	assert(
+	afirmar(
 		/^[0-9]{4}$/.test(input.pin),
 		"pin_invalido",
 		"o PIN precisa de quatro dígitos",
@@ -157,12 +157,12 @@ export async function acceptConsent(
 	kind: string,
 	version: string,
 ) {
-	assert(
+	afirmar(
 		["terms", "privacy"].includes(kind),
 		"consentimento_invalido",
 		"consentimento desconhecido",
 	);
-	assert(
+	afirmar(
 		version.trim().length > 0,
 		"versao_invalida",
 		"versão do consentimento ausente",

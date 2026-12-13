@@ -80,17 +80,17 @@ P0 (feito ✓) → P1 → P2 → P3 → P4 (feito ✓) → P5 (feito ✓) → P6
 
 ### Gaps / pendências
 1. **P4 (fronteira gateway, G1–G5) — CONCLUÍDO (2026-12-13).** G1 (leitura pública), G3 (sessão, `0035`), G2 (conta, CMS, painel, `0036`) e G4 (mercado, `0036`/`0037`) estão no `wyd-admin`: catálogo `Rota::Portal`, regra em `dominio/portal/`, SQL em `crates/wyd-db/src/adaptador/postgres/portal/` e `GRANT` em `0036_portal_gateway.sql` + `0037_portal_consent_rotacao.sql`. O portal não tem mais `pg` nem `.query(` em `src/`; o cliente único é `src/adaptadores/saida/gateway/portal.ts`. Testes: `wyd-admin --features pg --test sistema` 94/94, `portal_pg` 7/7, portal `typecheck`/`test:unit`/`build` verdes. O `wyd-portal/tests/comum/setup.mjs` não copia mais o SQL do `wyd-db`: sobe o `wyd-admin` real (`target/debug/wyd-admin`) e põe um gravador na frente dele, que anota `adminCalls`. As séries `test:e2e:assuntos` (9 arquivos) e `test:e2e:planejamento` passam contra o gateway de verdade.
-2. **P5 (limpeza e documentos) — NÃO executado.**
-3. **P6 (guarda) — NÃO executado.**
+2. **P5 (limpeza e documentos) — CONCLUÍDO (2026-12-13).** O alias `assert` virou `afirmar` (17 arquivos de `src/`); `componentes.md`, `fronteira.md`, `monitoramento.md`, `consumo-do-banco.md`, `adr-por-0002`, `threat-model-auth-portal.md`, `WYDPOR-F4`, `WYDPOR-F7` e `wyd-portal-0.1.0.md` apontam para as camadas atuais; nenhuma página cita o caminho vivo `src/bff/dominio/`.
+3. **P6 (guarda) — CONCLUÍDO (2026-12-13).** `tests/unidade/guarda.test.ts` tem 5 testes: camadas do `dominio`, IO no `dominio`, `pg`/SQL em todo `src/`, alias em inglês no `dominio` e módulo acima de 300 linhas. Reprovam com o nome do módulo.
 4. **Playwright UI E2E — NÃO implementado.**
-5. **Violação de teto de 300 linhas:** aplicacao/caso_de_uso/mercado/leilao.ts (314), anuncios.ts (314).
-6. **Alias de idioma** em src/bff/dominio/erros.ts e src/auth/validation.ts.
+5. **Teto de 300 linhas — fechado.** O maior módulo de `src/` tem 288 linhas; `anuncios.ts` e `leilao.ts` foram divididos e têm 71 e 31 linhas.
+6. **Alias de idioma — fechado.** `src/dominio/erro.ts` exporta `afirmar`; `DomainError` permanece como nome de classe do contrato interno.
 
 ### Dead code / obsoleto
 - (nenhum — src/banco/, src/admin/ e src/cache/ removidos)
 
 ### Ordem de execução wyd-portal
-P0 (feito ✓) → P1 (feito ✓) → P2 → P3 → P4 → P5 → P6.
+P0 (feito ✓) → P1 (feito ✓) → P2 (feito ✓) → P3 (feito ✓) → P4 (feito ✓) → P5 (feito ✓) → P6 (feito ✓).
 
 ## Prioridade global (wyd-db → wyd-admin → wyd-portal)
 
@@ -105,7 +105,7 @@ P0 (feito ✓) → P1 (feito ✓) → P2 → P3 → P4 → P5 → P6.
 9. **wyd-admin P6** (guarda).
 10. **wyd-portal P4** (gateway G1–G5).
 11. **wyd-portal Playwright UI E2E**.
-12. **wyd-portal P5/P6** (limpeza/docs/guarda).
+12. **wyd-portal P5/P6** (limpeza/docs/guarda) — CONCLUÍDO (2026-12-13).
 
 ## Verificação (2026-12-13)
 - **Índice de custódia (gap 7 da auditoria) fechado.** `crates/wyd-db/migrations/0034_custodia_listing_ref.sql` cria
@@ -130,8 +130,8 @@ P0 (feito ✓) → P1 (feito ✓) → P2 → P3 → P4 → P5 → P6.
   23 de contrato e 3 de guarda verdes; o alvo `sistema --features pg` **não** foi exercitado (exige
   `WYD_ADMIN_TEST_URL` com o papel `wyd_admin`). `wyd-portal`: `npm run typecheck` e `npm run test:unit`
   (guarda de arquitetura, 4 testes) verdes.
-- **Fechado em 2026-12-13:** P4 do `wyd-portal` (gateway central G1–G5, `pg` fora de `src/`). Continua
-  aberto o nome `assert` em `src/dominio/erro.ts` (idioma).
+- **Fechado em 2026-12-13:** P4 do `wyd-portal` (gateway central G1–G5, `pg` fora de `src/`). O nome
+  `assert` foi trocado por `afirmar` em P5 (mesmo dia).
 
 ## Verificação (2026-12-13, fechamento do `wyd-admin`)
 - **Alvo `--features pg` do `wyd-admin` fechado.** `wyd-ops/scripts/ci/admin-pg-local.sh` sobe o `db` do
@@ -206,7 +206,26 @@ P0 (feito ✓) → P1 (feito ✓) → P2 → P3 → P4 → P5 → P6.
 - B2 (modelagem) — CONCLUÍDO.
 - B3 (série nova) — CONCLUÍDO.
 - B4 (seeds) — CONCLUÍDO.
-- P4–P6 (wyd-admin, wyd-portal) — não executados (foco wyd-db).
+- P4–P6 (wyd-admin, wyd-portal) — CONCLUÍDOS em 2026-12-13.
 - Playwright UI E2E (wyd-portal) — não implementado.
 - Testes de sistema wyd-db: grants::aplicar implementado em adaptador/postgres/concessao.rs. Unidade (34) e lib (103) e contrato (17) passam. Sistema (repo_casos, sistema_stack_caps) requer psql (não instalado) para setup/teardown. Provision (1 de 2) falha por roles residuais de execução anterior.
 - 300-line violations em vários arquivos.
+
+## Verificação (2026-12-13, P5/P6 do `wyd-portal`)
+- **P5 — alias.** `assert` virou `afirmar` em `src/dominio/erro.ts` e nos módulos que o importavam;
+  `grep -rn '\bassert\b' wyd-portal/src` = 0. `DomainError` fica como nome da classe de erro interna.
+- **P5 — documentos.** `componentes.md` (camadas, tabela e árvore), `fronteira.md` (C4 e cliente real),
+  `monitoramento.md`, `consumo-do-banco.md`, `adr-por-0002` (quatro pontos), `threat-model-auth-portal.md`,
+  `WYDPOR-F4`, `WYDPOR-F7`, `wyd-portal-0.1.0.md` e o plano de reorganização apontam para
+  `src/dominio`, `src/aplicacao`, `src/adaptadores` e `src/bootstrap`. `grep -rn 'src/bff'` nas pastas de
+  documentação e em `wyd-portal` = 0.
+- **P6 — guarda.** `tests/unidade/guarda.test.ts` tem 5 testes: import de camada no `dominio`; IO
+  (`fetch`, `node:fs|http|https|net|dns`) no `dominio`; `pg`, `new Pool(`, `.query(` e `@/banco` em todo
+  `src/`; alias em inglês no `dominio`; módulo acima de 300 linhas. Cada um reprova com `arquivo: motivo`.
+- **Medido.** `npx tsc --noEmit` verde; `npx vitest run tests/unidade` **11/11** (5 de guarda + 6 de
+  gateway); `npx biome check src tests` código 0. `tests/comum/setup.mjs` perdeu o parâmetro `adminPort`
+  sem uso.
+- **Não medido.** As séries E2E não rodaram nesta rodada: o `docker.service` do WSL ficou em
+  `activating (auto-restart-queued)` com `dockerd` em `status=1/FAILURE` depois de um reinício do WSL.
+  A última passagem limpa das duas séries é de 2026-12-13, antes desta mudança (9/9 e F1–F11); o rename
+  é de identificador e o `typecheck` cobre os imports.

@@ -12,7 +12,7 @@ import {
 import { adminPost } from "@/adaptadores/saida/admin/cliente";
 import { economy } from "@/aplicacao/caso_de_uso/admin";
 import { confirmStaffMfa, requireStaff } from "@/auth/staff";
-import { assert } from "@/dominio/erro";
+import { afirmar } from "@/dominio/erro";
 
 export async function POST(request: Request) {
 	if (!sameOrigin(request))
@@ -26,12 +26,12 @@ export async function POST(request: Request) {
 		/* A ação de staff sempre precisa de chave: o gateway recusa sem ela (`ADM_INVALID_HEADER`). */
 		const key = request.headers.get("idempotency-key") ?? randomUUID();
 		const accountId = str(data.accountId);
-		assert(/^\d+$/.test(accountId), "conta_invalida", "conta inválida");
+		afirmar(/^\d+$/.test(accountId), "conta_invalida", "conta inválida");
 
 		if (str(data.action) === "moderacao") {
 			const blocked = data.blocked !== false;
 			const reason = str(data.reason).trim();
-			assert(
+			afirmar(
 				!blocked || reason.length > 0,
 				"motivo_obrigatorio",
 				"bloqueio sem motivo recusado",
@@ -47,13 +47,13 @@ export async function POST(request: Request) {
 		}
 		if (str(data.action) === "economia") {
 			const delta = int(data.delta);
-			assert(
+			afirmar(
 				Number.isSafeInteger(delta) && delta !== 0,
 				"delta_invalido",
 				"delta precisa ser inteiro e diferente de zero",
 			);
 			const reason = str(data.reason).trim();
-			assert(
+			afirmar(
 				reason.length > 0,
 				"motivo_obrigatorio",
 				"motivo do ajuste é obrigatório",

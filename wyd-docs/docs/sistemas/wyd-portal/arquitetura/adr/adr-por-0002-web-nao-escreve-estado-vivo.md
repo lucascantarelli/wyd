@@ -9,7 +9,7 @@
 **Estado:** proposto (2026-12-07) — aceito em 2026-12-06, opção "Proibir e usar fila". A proibição de escrita pelo portal está em vigor por privilégio e pelo provisionamento via `wyd-admin`; o dreno de `ops.delivery_queue`, parte da decisão, não foi implementado, então a decisão como um todo segue proposta (issue #406 aberta); **adota** o candidato OW-6 do OpenWYD e o P0 de economia do legado.
 **Implementação:** [#406](https://github.com/lucascantarelli/wyd/issues/406)
 
-**Verificação (2026-12-06, corrigida):** `grep -n 'UPDATE game.server_channel' wyd-portal/src/bff/dominio/admin.ts` = 0: o portal lê o canal e envia `PUT /channels/{group_id}/{channel}` ao `wyd-admin`, que atualiza `game.server_channel` e grava `ops.audit_log` na mesma transação com `FOR UPDATE`. Mas a afirmação de que "o BFF não tem escrita em tabela de jogo" era falsa: `wyd-portal/src/bff/dominio/conta.ts` fazia `INSERT` em `game.account` e `game.account_wallet` no cadastro, alcançável por `POST /api/conta/personagens`. O banco recusava essa escrita: `crates/wyd-db/migrations/0001_bootstrap.sql` concede `USAGE` em `game` a `wyd_game` e `wyd_read`, não a `wyd_portal`.
+**Verificação (2026-12-06, corrigida; caminhos atualizados em 2026-12-13):** `grep -n 'UPDATE game.server_channel' wyd-portal/src` = 0: o portal lê o canal e envia `PUT /channels/{group_id}/{channel}` ao `wyd-admin`, que atualiza `game.server_channel` e grava `ops.audit_log` na mesma transação com `FOR UPDATE`. Mas a afirmação de que "o portal não tem escrita em tabela de jogo" era falsa: o antigo módulo de conta fazia `INSERT` em `game.account` e `game.account_wallet` no cadastro, alcançável por `POST /api/conta/personagens`. O banco recusava essa escrita: `crates/wyd-db/migrations/0001_bootstrap.sql` concede `USAGE` em `game` a `wyd_game` e `wyd_read`, não a `wyd_portal`.
 
 **Resolvido em 2026-12-06 (mesmo dia):** o `INSERT` direto saiu do BFF; o cadastro chama `POST /accounts` no `wyd-admin`, que grava conta e carteira com saldo zero como `wyd_admin` (`0036`). A medição que prova está na seção "Mecanismo escolhido". `grep -rn 'INSERT INTO game\.\|UPDATE game\.' wyd-portal/src --include='*.ts'` = 0 (2026-12-06), e o papel `wyd_portal` continua sem `USAGE` em `game`.
 
@@ -40,7 +40,7 @@ provisionamento não pode alterar saldo, item, nível ou sessão.
 ## Consequências
 
 - **Positivas:** fecha o P0 de economia (duplicação de item, lost update).
-- **Negativas/custos:** exige revisão do `wyd-portal/src/bff` e teste de concorrência antes de código.
+- **Negativas/custos:** exigiu revisão de `wyd-portal/src/aplicacao` e teste de concorrência antes de código.
 - **O que muda nos outros sistemas:** `wyd-server` ganha o ponto de drenagem; `wyd-admin` continua com
   canal de controle (`ADR-ADM-0001`). Nenhum contrato de fio muda até haver captura.
 
@@ -141,7 +141,7 @@ As alternativas descartadas ficam como perguntas de frescor em
 
 ```bash
 # 1. o BFF não escreve em `game`: 0 INSERT/UPDATE/DELETE (o cadastro chama o admin)
-grep -rn 'UPDATE\|INSERT\|DELETE' wyd-portal/src/bff 2>/dev/null | wc -l   # 0
+grep -rn 'UPDATE\|INSERT\|DELETE' wyd-portal/src 2>/dev/null | wc -l   # 0
 
 # 2. a escrita de provisionamento está no admin
 grep -n 'INSERT INTO game.account' crates/wyd-admin/src/banco/conta.rs
@@ -179,7 +179,7 @@ Comandos executados no estado atual do repositório, com resultado literal:
 $ grep -rn 'INSERT INTO game\.\|UPDATE game\.' wyd-portal/src --include='*.ts' | wc -l
 0
 $ grep -rn 'adminPostServico("/accounts"' wyd-portal/src
-wyd-portal/src/bff/dominio/conta.ts:74
+wyd-portal/src/aplicacao/caso_de_uso/conta.ts (o cadastro chama `POST /accounts`)
 $ grep -rn 'INSERT INTO game.account' crates/wyd-admin/src
 crates/wyd-admin/src/banco/conta.rs:182
 $ grep -rn 'SECURITY DEFINER' crates/wyd-db/migrations | wc -l

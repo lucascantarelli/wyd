@@ -43,7 +43,7 @@ async function esperar(url, tentativas = 120) {
 	throw new Error(`serviço não respondeu: ${url}`);
 }
 
-function criarGravador(adminPort, alvo, adminCalls) {
+function criarGravador(alvo, adminCalls) {
 	const conexoes = new Set();
 	const admin = createServer((entrada, saida) => {
 		const pedacos = [];
@@ -150,7 +150,7 @@ export function criarAdminGravador(adminPort) {
 	filho.stdout.unref();
 	filho.stderr.unref();
 
-	const admin = criarGravador(adminPort, alvo, adminCalls);
+	const admin = criarGravador(alvo, adminCalls);
 	const pronto = new Promise((resolve, reject) => {
 		admin.once("error", reject);
 		admin.listen(adminPort, "127.0.0.1", async () => {

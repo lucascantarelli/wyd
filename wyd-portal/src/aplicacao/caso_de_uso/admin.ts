@@ -1,6 +1,6 @@
 import { adminPut } from "@/adaptadores/saida/admin/cliente";
 import { chamar, pedirLista } from "@/adaptadores/saida/gateway/portal";
-import { assert } from "@/dominio/erro";
+import { afirmar } from "@/dominio/erro";
 
 export {
 	canalSemMudanca,
@@ -95,12 +95,12 @@ export async function updateChannel(input: {
 	note: string;
 	idempotencyKey: string;
 }) {
-	assert(
+	afirmar(
 		input.note.trim().length >= 3,
 		"nota_obrigatoria",
 		"nota da revisão é obrigatória",
 	);
-	assert(
+	afirmar(
 		input.idempotencyKey.trim().length > 0,
 		"idempotencia_obrigatoria",
 		"Idempotency-Key é obrigatório",
@@ -109,8 +109,8 @@ export async function updateChannel(input: {
 		"GET",
 		`/portal-channels/${input.groupId}/${input.channel}`,
 	);
-	assert(status !== 404, "canal_ausente", "canal não encontrado", 404);
-	assert(
+	afirmar(status !== 404, "canal_ausente", "canal não encontrado", 404);
+	afirmar(
 		status === 200,
 		"gateway_recusou",
 		"não foi possível ler o canal",
@@ -126,7 +126,7 @@ export async function updateChannel(input: {
 		current.enabled === input.enabled &&
 		current.maintenance === input.maintenance
 	) {
-		assert(false, "sem_mudanca", "revisão sem mudança é recusada", 409);
+		afirmar(false, "sem_mudanca", "revisão sem mudança é recusada", 409);
 	}
 	const data = await adminPut(
 		`/channels/${input.groupId}/${input.channel}`,
@@ -281,7 +281,7 @@ export interface Painel {
 
 export async function dashboard(): Promise<Painel> {
 	const { status, json } = await chamar("GET", "/portal-dashboard");
-	assert(
+	afirmar(
 		status === 200,
 		"gateway_recusou",
 		"não foi possível ler o painel",

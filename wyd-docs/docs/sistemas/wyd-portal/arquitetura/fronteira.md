@@ -46,12 +46,12 @@ de estado de jogo foi decidido em 2026-11-20 (`LAC-POR-01`): **quem escreve em `
 | C5 | Conteúdo de catálogo (`content.*`) | portal → banco | leitura; escrita só via CMS, com revisão | — | portal + `wyd-db` |
 
 **C4 foi decidido em 2026-11-20 (`LAC-POR-01`).** O `wyd-admin` é o **único executor** de escrita em
-`game`; o BFF do portal chama a API interna e não recebe `USAGE` no schema. O `wyd-admin` entregou a
-fase 1 (11 rotas de ação e 3 utilitárias) e o portal tem o cliente em `src/admin/client.ts`; o E2E usa
-um servidor HTTP falso, então a custódia real do binário administrativo **não** foi exercitada. O
-fechamento de leilão vencido (`LAC-POR-09`, fechada em 2026-11-23) usa esse mesmo C4: o BFF executa o
-lote e o `wyd-ops` agenda/alerta, sem escrita direta em `game`. `P-17` continua valendo: o portal lê
-`game` pelas views de `0029`, que existem desde o PR #336.
+`game`; o portal chama a API interna e não tem credencial de banco. O portal fala com o gateway por
+`src/adaptadores/saida/gateway/portal.ts` e o cliente do `wyd-admin` vive em
+`src/adaptadores/saida/admin/cliente.ts`; o E2E sobe o binário real do `wyd-admin` e não usa mais
+servidor falso. O fechamento de leilão vencido (`LAC-POR-09`, fechada em 2026-11-23) usa esse mesmo
+C4: o `wyd-admin` executa o lote e o `wyd-ops` agenda/alerta, sem escrita direta em `game`. `P-17`
+continua valendo: o portal não lê `game` direto e recebe os dados pelas rotas do gateway.
 
 ## 4. Consumo por superfície
 

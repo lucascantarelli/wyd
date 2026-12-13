@@ -1,5 +1,5 @@
 import { pedir } from "@/adaptadores/saida/gateway/portal";
-import { assert } from "@/dominio/erro";
+import { afirmar } from "@/dominio/erro";
 import { keyOf } from "./comum";
 
 export async function bid(input: {
@@ -9,7 +9,7 @@ export async function bid(input: {
 	idempotencyKey: string | null;
 }) {
 	const key = keyOf(input.idempotencyKey);
-	assert(
+	afirmar(
 		Number.isSafeInteger(input.amount) && input.amount > 0,
 		"lance_invalido",
 		"valor do lance inválido",

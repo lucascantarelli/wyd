@@ -3,7 +3,7 @@
 > Pergunta: "quais são as ameaças, fronteiras de confiança e casos de abuso do auth/portal, e quais já têm teste automatizado?"
 > Público: arquitetura, segurança, equipe do wyd-portal
 > Dono: wyd-portal
-> Base: `wyd-portal/src/auth/*`, `wyd-portal/src/bff/*`, `wyd-portal/src/app/api/*`, E2E `tests/e2e/planejamento.mjs`
+> Base: `wyd-portal/src/auth/*`, `wyd-portal/src/aplicacao/*`, `wyd-portal/src/adaptadores/*`, `wyd-portal/src/app/api/*`, E2E `tests/e2e/planejamento.mjs`
 > Revisado em: 2026-12-06
 >
 > **Estado:** aceito (2026-12-06)
@@ -94,6 +94,6 @@
 ## 7. Referências
 
 - `wyd-portal/src/auth/auth.ts`, `session.ts`, `staff.ts`, `password.ts`, `totp.ts`, `validation.ts`
-- `wyd-portal/src/bff/*`
+- `wyd-portal/src/aplicacao/*` e `wyd-portal/src/adaptadores/*`
 - OWASP ASVS v4 (autenticação, sessão, autorização)
 - `wyd-ops/docs/planos/estrategia-de-testes.md`

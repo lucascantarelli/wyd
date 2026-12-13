@@ -1,6 +1,6 @@
 import { pedir } from "@/adaptadores/saida/gateway/portal";
 
-import { assert } from "@/dominio/erro";
+import { afirmar } from "@/dominio/erro";
 import { keyOf } from "./comum";
 
 export async function createListing(input: {
@@ -16,14 +16,14 @@ export async function createListing(input: {
 	idempotencyKey: string | null;
 }) {
 	const key = keyOf(input.idempotencyKey);
-	assert(input.price > 0, "preco_invalido", "preço precisa ser positivo");
-	assert(
+	afirmar(input.price > 0, "preco_invalido", "preço precisa ser positivo");
+	afirmar(
 		input.kind === "venda" || input.kind === "leilao",
 		"tipo_invalido",
 		"tipo de anúncio inválido",
 	);
 	if (input.kind === "leilao") {
-		assert(
+		afirmar(
 			!!input.endsAt && new Date(input.endsAt).getTime() > Date.now(),
 			"prazo_invalido",
 			"leilão exige prazo futuro",

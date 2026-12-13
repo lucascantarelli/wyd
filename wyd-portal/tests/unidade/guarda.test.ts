@@ -18,63 +18,61 @@ function readFile(p: string): string {
 	return readFileSync(p, "utf-8");
 }
 
+function sourceFiles(): string[] {
+	return collectFiles(SRC, ".ts").concat(collectFiles(SRC, ".tsx"));
+}
+
+function rel(p: string): string {
+	return relative(SRC, p).replace(/\\/g, "/");
+}
+
 describe("guarda de arquitetura", () => {
-	it("dominio/ não importa de bff, aplicacao, adaptadores, infra ou bootstrap", () => {
-		const files = collectFiles(join(SRC, "dominio"), ".ts");
-		for (const f of files) {
-			const content = readFile(f);
-			const lines = content.split("\n");
-			for (const line of lines) {
-				if (
-					line.includes('from "@/bff') ||
-					line.includes('from "@/aplicacao') ||
-					line.includes('from "@/adaptadores') ||
-					line.includes('from "@/infra') ||
-					line.includes('from "@/bootstrap')
-				) {
+	it("dominio/ não importa aplicacao, adaptadores, infra ou bootstrap", () => {
+		for (const f of collectFiles(join(SRC, "dominio"), ".ts")) {
+			for (const line of readFile(f).split("\n")) {
+				if (/from "@\/(aplicacao|adaptadores|infra|bootstrap)/.test(line)) {
 					throw new Error(
-						`${relative(SRC, f)}: import proibido em dominio/: ${line.trim()}`,
+						`${rel(f)}: import proibido em dominio/: ${line.trim()}`,
 					);
 				}
 			}
 		}
 	});
 
-	it("dominio/ não usa async/await", () => {
-		const files = collectFiles(join(SRC, "dominio"), ".ts");
-		for (const f of files) {
-			const content = readFile(f);
-			if (/\basync\b/.test(content) || /\bawait\b/.test(content)) {
-				throw new Error(`${relative(SRC, f)}: uso de async/await em dominio/`);
-			}
+	it("dominio/ não faz IO", () => {
+		const proibido = /\bfetch\(|"(node|bun):(fs|http|https|net|dns)"/;
+		for (const f of collectFiles(join(SRC, "dominio"), ".ts")) {
+			const hit = readFile(f).match(proibido);
+			if (hit) throw new Error(`${rel(f)}: IO em dominio/: ${hit[0]}`);
 		}
 	});
 
-	it("dominio/ não importa pg ou sql", () => {
-		const files = collectFiles(join(SRC, "dominio"), ".ts");
-		for (const f of files) {
+	it("src/ não importa pg nem monta consulta SQL", () => {
+		for (const f of sourceFiles()) {
 			const content = readFile(f);
-			if (
-				content.includes('from "pg"') ||
-				content.includes("sqlx") ||
-				content.includes('from "@/banco')
-			) {
-				throw new Error(`${relative(SRC, f)}: import de banco em dominio/`);
-			}
+			const hit = content.match(
+				/from "pg"|require\("pg"\)|new Pool\(|\.query\(|from "@\/banco/,
+			);
+			if (hit) throw new Error(`${rel(f)}: PostgreSQL em src/: ${hit[0]}`);
+		}
+	});
+
+	it("dominio/ não exporta alias em inglês", () => {
+		for (const f of collectFiles(join(SRC, "dominio"), ".ts")) {
+			const hit = readFile(f).match(
+				/export (async )?(function|const|class) (assert|get|list|create)\b/,
+			);
+			if (hit) throw new Error(`${rel(f)}: nome em inglês: ${hit[0]}`);
 		}
 	});
 
 	it("lista módulos acima de 300 linhas", () => {
-		const allFiles = collectFiles(SRC, ".ts").concat(collectFiles(SRC, ".tsx"));
-		const over300 = allFiles.filter(
-			(f) => readFile(f).split("\n").length > 300,
-		);
 		// Nenhum módulo pode passar de 300 linhas; a exceção some quando o arquivo é dividido.
 		const known = new Set<string>([]);
-		for (const f of over300) {
-			const rel = relative(SRC, f).replace(/\\/g, "/");
-			if (!known.has(rel)) {
-				throw new Error(`módulo acima de 300 linhas não listado: ${rel}`);
+		for (const f of sourceFiles()) {
+			if (readFile(f).split("\n").length <= 300) continue;
+			if (!known.has(rel(f))) {
+				throw new Error(`módulo acima de 300 linhas não listado: ${rel(f)}`);
 			}
 		}
 	});

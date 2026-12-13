@@ -1,6 +1,6 @@
 import { chamar, pedir } from "@/adaptadores/saida/gateway/portal";
 
-import { assert } from "@/dominio/erro";
+import { afirmar } from "@/dominio/erro";
 
 export async function review(input: {
 	accountId: string;
@@ -8,7 +8,7 @@ export async function review(input: {
 	rating: number;
 	comment?: string;
 }) {
-	assert(
+	afirmar(
 		input.rating >= 1 && input.rating <= 5,
 		"nota_invalida",
 		"nota precisa estar entre 1 e 5",

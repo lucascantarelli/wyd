@@ -51,7 +51,7 @@ F1; `0007`, `0002`; contrato do `wyd-admin` (`LAC-POR-01`); Prometheus, Loki e G
 | `skill_principal` | `frontend-design` |
 | `skills_complementares` | `escrever-documentacao` |
 
-A lista fechada e a distinção entre skill em disco e cloud estão em
+A lista fechada e a distinção entre skill em disco e cloud estã e cloud estão em
 `planejamento-0.1.0/wyd-ops/docs/planos/template-de-issue.md` §3.
 
 **Dono do valor:** esta página. O roadmap cita o link para este bloco e não repete o nome da skill.

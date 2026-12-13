@@ -9,7 +9,7 @@
 > Base medida em 2026-11-20: `planejamento-0.1.0/wyd-portal/` tinha **2 arquivos** (`.gitkeep` e
 > `wyd-portal-prompt.md`, 148 linhas) e nenhuma página de planejamento. Nada de código existia em
 > `wyd-portal/` naquela data. Em **2026-12-04** o portal é um site Next.js com as 12 fatias F0–F11
-> entregues (PR #336; F0 `#160` e F1–F11 `#161`–`#171`): 19 páginas, 22 rotas de API, domínio em `src/bff/dominio/`,
+> entregues (PR #336; F0 `#160` e F1–F11 `#161`–`#171`): 19 páginas, 22 rotas de API, domínio em `src/dominio/` e casos de uso em `src/aplicacao/`,
 > E2E em `tests/e2e/planejamento.mjs` e job `portal / F1–F11` no CI.
 >
 > Referência, nunca fonte: o prompt do portal (`wyd-portal-prompt.md`) é **orientação de produto**
