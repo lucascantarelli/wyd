@@ -37,7 +37,6 @@ async function main() {
 	const {
 		db: sdb,
 		admin,
-		adminCalls,
 		child,
 		mfaKey: mfaKeyHex,
 	} = await subirServidores(adminPort, port);
@@ -216,15 +215,12 @@ async function main() {
 		);
 		assert.equal(repeated.response.status, 200);
 		assert.equal(repeated.data.id, listing.data.id);
-		const escrowCalls = adminCalls.filter(
-			(c) => c.path === `/characters/${sellerChar}/escrow`,
+		const custodia = await sdb.query(
+			"SELECT e.idempotency_key FROM game.market_escrow e JOIN portal.market_listing l ON l.escrow_ref = e.id WHERE l.id = $1",
+			[listing.data.id],
 		);
-		assert.ok(escrowCalls.length >= 1);
-		assert.equal(
-			new Set(escrowCalls.map((c) => c.key)).size,
-			1,
-			"custódia usa a mesma chave idempotente",
-		);
+		assert.equal(custodia.rowCount, 1, "custódia grava uma linha por anúncio");
+		assert.equal(custodia.rows[0].idempotency_key, listingKey);
 
 		const selfBuy = await P(
 			`/api/mercado/anuncios/${listing.data.id}/comprar`,
@@ -259,8 +255,13 @@ async function main() {
 		assert.ok(buyerWallet.text.includes("99.000"));
 		const sellerWallet = await R("/mercado/carteira", { cookie: cookieA2 });
 		assert.ok(sellerWallet.text.includes("950"));
-		assert.ok(
-			adminCalls.some((c) => c.path.includes("/deliver")),
+		const entregue = await sdb.query(
+			"SELECT e.state FROM game.market_escrow e JOIN portal.market_listing l ON l.escrow_ref = e.id WHERE l.id = $1",
+			[listing.data.id],
+		);
+		assert.equal(
+			entregue.rows[0].state,
+			"entregue",
 			"compra entrega o item pela custódia",
 		);
 
@@ -398,12 +399,22 @@ async function main() {
 			1,
 			"fechar duas vezes não cobra duas vezes",
 		);
-		assert.ok(
-			adminCalls.filter((c) => c.path.includes("/deliver")).length >= 2,
+		const leilaoFechado = await sdb.query(
+			"SELECT e.state FROM game.market_escrow e JOIN portal.market_listing l ON l.escrow_ref = e.id WHERE l.id = $1",
+			[auction.data.id],
+		);
+		assert.equal(
+			leilaoFechado.rows[0].state,
+			"entregue",
 			"vencedor do leilão recebe o item",
 		);
-		assert.ok(
-			adminCalls.some((c) => c.path.includes("/return")),
+		const semLance = await sdb.query(
+			"SELECT e.state FROM game.market_escrow e JOIN portal.market_listing l ON l.escrow_ref = e.id WHERE l.id = $1",
+			[noBid.data.id],
+		);
+		assert.equal(
+			semLance.rows[0].state,
+			"devolvido",
 			"leilão sem lance devolve a custódia",
 		);
 

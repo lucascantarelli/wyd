@@ -39,11 +39,11 @@ export async function confirmStaffMfa(
 	}
 	const row = (json.data ?? json) as {
 		id: string;
-		secret: string;
+		secret_base64: string;
 		last_used_step: string | null;
 	};
 	const step = verifyTotp(
-		openTotpSecret(Buffer.from(row.secret, "base64")),
+		openTotpSecret(Buffer.from(row.secret_base64, "base64")),
 		code,
 	);
 	if (step === null)

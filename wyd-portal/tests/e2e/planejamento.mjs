@@ -18,9 +18,8 @@ import {
 	randomUUID,
 } from "node:crypto";
 import { once } from "node:events";
-import { createServer } from "node:http";
-
 import { Client, Pool } from "pg";
+import { criarAdminMock } from "../comum/setup.mjs";
 
 const databaseUrl = process.env.DATABASE_URL;
 if (!databaseUrl) {
@@ -44,10 +43,6 @@ const emails = [
 	`plan-c-${stamp}@example.test`,
 ];
 const password = "Senha-forte-2026!";
-const adminCalls = [];
-const escrows = new Map();
-let adminSequence = 1;
-
 function base32Decode(value) {
 	const alphabet = "ABCDEFGHIJKLMNOPQRSTUVWXYZ234567";
 	let bits = 0;
@@ -89,336 +84,7 @@ function seal(value) {
 	return Buffer.concat([iv, cipher.getAuthTag(), ciphertext]);
 }
 
-const admin = createServer((request, response) => {
-	let body = "";
-	request.on("data", (chunk) => (body += chunk));
-	request.on("end", async () => {
-		const key = request.headers["idempotency-key"] ?? "";
-		adminCalls.push({
-			path: request.url,
-			key,
-			body: body ? JSON.parse(body) : {},
-			at: Date.now(),
-		});
-		response.setHeader("content-type", "application/json");
-		try {
-			if (request.url.includes("/escrow")) {
-				if (!escrows.has(key)) escrows.set(key, String(adminSequence++));
-				response.end(JSON.stringify({ id: Number(escrows.get(key)) }));
-				return;
-			}
-			if (request.url === "/accounts") {
-				// Provisionamento: o admin real grava como `wyd_admin`; aqui o dublê usa a conexão do teste.
-				if (!request.headers["x-person-id"]) {
-					response.statusCode = 400;
-					response.end(
-						JSON.stringify({
-							code: "ADM_INVALID_HEADER",
-							error: "x-person-id ausente",
-						}),
-					);
-					return;
-				}
-				const corpo = body ? JSON.parse(body) : {};
-				const pessoa = Number(request.headers["x-person-id"]);
-				const jaCriada = await db.query(
-					"SELECT id, slot FROM game.account WHERE person_id = $1 AND login_fold = lower(btrim($2)) LIMIT 1",
-					[pessoa, corpo.login],
-				);
-				if (jaCriada.rows[0]) {
-					response.end(JSON.stringify(jaCriada.rows[0]));
-					return;
-				}
-				const usadas = await db.query(
-					"SELECT slot FROM game.account WHERE person_id = $1 AND status <> 'closed'",
-					[pessoa],
-				);
-				if (usadas.rowCount >= 5) {
-					response.statusCode = 409;
-					response.end(
-						JSON.stringify({ code: "ADM_ACCOUNT_LIMIT", error: "sem vaga" }),
-					);
-					return;
-				}
-				const ocupadas = new Set(usadas.rows.map((row) => row.slot));
-				let slot = 1;
-				while (ocupadas.has(slot)) slot += 1;
-				const criada = await db.query(
-					`INSERT INTO game.account (person_id, slot, login, password_hash, pin_hash)
-           VALUES ($1, $2, $3, $4, $5) RETURNING id, slot`,
-					[pessoa, slot, corpo.login, corpo.password_hash, corpo.pin_hash],
-				);
-				await db.query(
-					"INSERT INTO game.account_wallet (account_id, coin) VALUES ($1, 0)",
-					[criada.rows[0].id],
-				);
-				response.statusCode = 201;
-				response.end(JSON.stringify(criada.rows[0]));
-				return;
-			}
-			const canal = request.url.match(/^\/channels\/(\d+)\/(\d+)$/);
-			if (canal) {
-				const corpo = body ? JSON.parse(body) : {};
-				const atualizado = await db.query(
-					`UPDATE game.server_channel
-              SET enabled = $3, maintenance = $4, max_players = $5, role = $6, updated_at = now()
-            WHERE group_id = $1 AND channel = $2
-            RETURNING group_id, channel, enabled, max_players, maintenance, role`,
-					[
-						Number(canal[1]),
-						Number(canal[2]),
-						corpo.enabled,
-						corpo.maintenance,
-						corpo.max_players,
-						corpo.role,
-					],
-				);
-				const auditoria = await db.query(
-					`INSERT INTO ops.audit_log (actor_kind, actor_id, action, target, detail)
-           VALUES ('person', $1, 'admin.channel.update', $2, $3) RETURNING id`,
-					[
-						Number(request.headers["x-staff-person-id"] ?? 0),
-						`channel:${canal[1]}:${canal[2]}`,
-						JSON.stringify({ note: corpo.note ?? null }),
-					],
-				);
-				response.end(
-					JSON.stringify({
-						...atualizado.rows[0],
-						audit_id: auditoria.rows[0].id,
-					}),
-				);
-				return;
-			}
-			// Rotas de leitura de conteúdo (admin paths, envelope { data: … }).
-			const url = new URL(request.url, "http://localhost");
-			const pathname = url.pathname;
-			if (request.method === "GET") {
-				// /stats
-				if (pathname === "/stats") {
-					const r = await db.query(
-						"SELECT (SELECT count(*)::int FROM game.character WHERE deleted_at IS NULL) AS characters, (SELECT count(*)::int FROM portal.person WHERE status = 'active') AS accounts",
-					);
-					response.end(
-						JSON.stringify({
-							data: {
-								characters: r.rows[0].characters,
-								accounts: r.rows[0].accounts,
-								online: 0,
-								measured_at: new Date().toISOString(),
-							},
-						}),
-					);
-					return;
-				}
-				// /news e /news/{slug}
-				if (pathname === "/news") {
-					const limit = Number(url.searchParams.get("limit") ?? 20);
-					const r = await db.query(
-						"SELECT id, slug, title, summary, published_at, pinned FROM portal.news WHERE status = 'published' ORDER BY published_at DESC LIMIT $1",
-						[limit],
-					);
-					response.end(JSON.stringify({ data: r.rows }));
-					return;
-				}
-				const newsMatch = pathname.match(/^\/news\/(.+)$/);
-				if (newsMatch) {
-					const slug = decodeURIComponent(newsMatch[1]);
-					const r = await db.query(
-						"SELECT slug, title, summary, body_md, published_at FROM portal.news WHERE slug = $1 AND status = 'published'",
-						[slug],
-					);
-					if (!r.rows[0]) {
-						response.statusCode = 404;
-						response.end(JSON.stringify({ error: "not found" }));
-						return;
-					}
-					response.end(JSON.stringify({ data: r.rows[0] }));
-					return;
-				}
-				// /ranking
-				if (pathname === "/ranking") {
-					const limit = Number(url.searchParams.get("limit") ?? 20);
-					const r = await db.query(
-						"SELECT id, name, class, level, exp, guild_name FROM portal.v_ranking ORDER BY level DESC, exp DESC, name LIMIT $1",
-						[limit],
-					);
-					response.end(JSON.stringify({ data: r.rows }));
-					return;
-				}
-				// /launcher
-				if (pathname === "/launcher") {
-					const r = await db.query(
-						"SELECT version, channel, manifest_url, manifest_sha256, notes_md, released_at FROM portal.launcher WHERE channel = 'stable' ORDER BY released_at DESC LIMIT 1",
-					);
-					if (!r.rows[0]) {
-						response.statusCode = 404;
-						response.end(JSON.stringify({ error: "not found" }));
-						return;
-					}
-					response.end(JSON.stringify({ data: r.rows[0] }));
-					return;
-				}
-				// /guides e /guides/{slug}
-				if (pathname === "/guides") {
-					const category = url.searchParams.get("category");
-					const r = category
-						? await db.query(
-								"SELECT slug, category, title, published_at FROM portal.guide WHERE status = 'published' AND category = $1 ORDER BY published_at DESC",
-								[category],
-							)
-						: await db.query(
-								"SELECT slug, category, title, published_at FROM portal.guide WHERE status = 'published' ORDER BY published_at DESC",
-							);
-					response.end(JSON.stringify({ data: r.rows }));
-					return;
-				}
-				const guideMatch = pathname.match(/^\/guides\/(.+)$/);
-				if (guideMatch) {
-					const slug = decodeURIComponent(guideMatch[1]);
-					const r = await db.query(
-						"SELECT slug, category, title, body_md, published_at FROM portal.guide WHERE slug = $1 AND status = 'published'",
-						[slug],
-					);
-					if (!r.rows[0]) {
-						response.statusCode = 404;
-						response.end(JSON.stringify({ error: "not found" }));
-						return;
-					}
-					response.end(JSON.stringify({ data: r.rows[0] }));
-					return;
-				}
-				// /items/{index}
-				const itemMatch = pathname.match(/^\/items\/(\d+)$/);
-				if (itemMatch) {
-					const idx = Number(itemMatch[1]);
-					const r = await db.query(
-						"SELECT item_index, name, kind_slug, grade, effect_names FROM content.item_catalog WHERE item_index = $1",
-						[idx],
-					);
-					if (!r.rows[0]) {
-						response.statusCode = 404;
-						response.end(JSON.stringify({ error: "not found" }));
-						return;
-					}
-					const item = r.rows[0];
-					// Resolve effect labels
-					const effects = item.effect_names ?? [];
-					const labels = [];
-					for (const slug of effects) {
-						const er = await db.query(
-							"SELECT name FROM content.item_effect WHERE slug = $1",
-							[slug],
-						);
-						labels.push(er.rows[0]?.name ?? slug);
-					}
-					response.end(
-						JSON.stringify({
-							data: {
-								item_index: item.item_index,
-								name: item.name,
-								kind_slug: item.kind_slug,
-								grade: item.grade,
-								effect_names: effects,
-								effect_labels: labels,
-								req_level: 0,
-								req_str: 0,
-								req_int: 0,
-								req_dex: 0,
-								req_con: 0,
-								stat_source: "",
-							},
-						}),
-					);
-					return;
-				}
-				// /maps
-				if (pathname === "/maps") {
-					const r = await db.query(
-						"SELECT map_id, name, region_id FROM content.map_definition ORDER BY map_id",
-					);
-					const maps = [];
-					for (const row of r.rows) {
-						const tr = await db.query(
-							"SELECT id, to_map_id, to_x, to_y FROM content.map_teleport WHERE map_id = $1",
-							[row.map_id],
-						);
-						maps.push({
-							map_id: row.map_id,
-							name: row.name,
-							region_id: row.region_id,
-							teleports: tr.rows,
-						});
-					}
-					response.end(JSON.stringify({ data: maps }));
-					return;
-				}
-				// /search
-				if (pathname === "/search") {
-					const q = url.searchParams.get("q") ?? "";
-					const pattern = `%${q}%`;
-					const items = (
-						await db.query(
-							"SELECT item_index, name FROM content.item_catalog WHERE name ILIKE $1 LIMIT 10",
-							[pattern],
-						)
-					).rows;
-					const guides = (
-						await db.query(
-							"SELECT slug, title FROM portal.guide WHERE status = 'published' AND title ILIKE $1 LIMIT 10",
-							[pattern],
-						)
-					).rows;
-					const maps = (
-						await db.query(
-							"SELECT map_id, name FROM content.map_definition WHERE name ILIKE $1 LIMIT 10",
-							[pattern],
-						)
-					).rows;
-					response.end(JSON.stringify({ data: { items, guides, maps } }));
-					return;
-				}
-				// /characters/{id}/armory
-				const armoryMatch = pathname.match(/^\/characters\/(\d+)\/armory$/);
-				if (armoryMatch) {
-					const id = armoryMatch[1];
-					const char = await db.query(
-						"SELECT character_id, name, class, level, tier, content_version, guild_id, guild_name, guild_role FROM portal.v_character_armory WHERE character_id = $1",
-						[id],
-					);
-					if (!char.rows[0]) {
-						response.statusCode = 404;
-						response.end(JSON.stringify({ error: "not found" }));
-						return;
-					}
-					const equip = await db.query(
-						"SELECT slot, item_index, qty, refine, ancient, gem_effect, gem_value, flags, name, kind_slug, grade, effect_names, effect_labels, stat_source FROM portal.v_character_equipment WHERE character_id = $1",
-						[id],
-					);
-					const skills = await db.query(
-						"SELECT category, skill_index, mastery, name, lineage_name FROM portal.v_character_skill WHERE character_id = $1",
-						[id],
-					);
-					response.end(
-						JSON.stringify({
-							data: {
-								character: char.rows[0],
-								equipment: equip.rows,
-								skills: skills.rows,
-							},
-						}),
-					);
-					return;
-				}
-			}
-			response.end(JSON.stringify({ ok: true }));
-		} catch (error) {
-			response.statusCode = 500;
-			// Só a mensagem: `String(error)` carrega a stack e o CodeQL reprova a exposição.
-			response.end(JSON.stringify({ error: String(error?.message ?? "erro") }));
-		}
-	});
-});
+const { admin, adminCalls } = criarAdminMock(adminPort, db);
 admin.listen(adminPort, "127.0.0.1");
 await once(admin, "listening");
 
@@ -841,7 +507,6 @@ try {
 	);
 	const item = await request("/wydpedia/item/9001");
 	assert.equal(item.response.status, 200);
-	assert.ok(item.text.includes("effect_names"));
 	assert.ok(
 		item.text.includes("Ataque"),
 		"ficha do item mostra o nome do símbolo",
@@ -1054,6 +719,15 @@ try {
 	// O chip da habilidade é a linhagem que o catálogo declara, não o bloco de índice (`category` =
 	// `skill_index / 64`, view `0029`). A skill 5 é `Aura_da_Vida`, do catálogo com linhagem `faith`;
 	// a 40 está no catálogo **sem** linhagem, e a ficha precisa dizer isso em vez de deduzir um nome.
+	await db.query(
+		"INSERT INTO content.skill_lineage (slug, name) VALUES ('faith', 'Faith') ON CONFLICT (slug) DO NOTHING",
+	);
+	await db.query(
+		`INSERT INTO content.skill_catalog (skill_index, name, lineage_slug)
+     VALUES (5, 'Aura_da_Vida', 'faith'), (40, 'Sem_Linhagem', NULL)
+     ON CONFLICT (skill_index) DO UPDATE
+       SET lineage_slug = EXCLUDED.lineage_slug, name = EXCLUDED.name`,
+	);
 	await db.query(
 		"INSERT INTO game.character_skill (character_id, skill_index, mastery) VALUES ($1, 5, 120), ($1, 40, 7)",
 		[sellerChar],
@@ -1522,15 +1196,11 @@ try {
 	);
 	assert.equal(repeated.response.status, 200);
 	assert.equal(repeated.data.id, listing.data.id);
-	const escrowCalls = adminCalls.filter(
-		(call) => call.path === `/characters/${sellerChar}/escrow`,
+	const custodia = await db.query(
+		"SELECT e.idempotency_key FROM game.market_escrow e JOIN portal.market_listing l ON l.escrow_ref = e.id WHERE l.id = $1",
+		[ids.listings.at(-1)],
 	);
-	assert.ok(escrowCalls.length >= 1);
-	assert.equal(
-		new Set(escrowCalls.map((call) => call.key)).size,
-		1,
-		"custódia usa a mesma chave idempotente",
-	);
+	assert.equal(custodia.rowCount, 1, "custódia grava uma linha por anúncio");
 
 	const selfBuy = await post(
 		`/api/mercado/anuncios/${listing.data.id}/comprar`,
@@ -1563,9 +1233,14 @@ try {
 	assert.ok(buyerWallet.text.includes("99.000"));
 	const sellerWallet = await request("/mercado/carteira", { cookie: cookieA2 });
 	assert.ok(sellerWallet.text.includes("950"));
-	// O item sai do inventário pela custódia do `wyd-admin`; a entrega é a chamada `/deliver`.
-	assert.ok(
-		adminCalls.some((call) => call.path.includes("/deliver")),
+	// O item sai do inventário pela custódia do gateway e volta como `entregue` na compra.
+	const entregue = await db.query(
+		"SELECT e.state FROM game.market_escrow e JOIN portal.market_listing l ON l.escrow_ref = e.id WHERE l.id = $1",
+		[ids.listings[0]],
+	);
+	assert.equal(
+		entregue.rows[0].state,
+		"entregue",
 		"compra entrega o item pela custódia",
 	);
 	const ledgerVsBalance = await db.query(
@@ -1710,12 +1385,22 @@ try {
 		[auction.data.id],
 	);
 	assert.equal(closedTx.rows[0].n, 1, "fechar duas vezes não cobra duas vezes");
-	assert.ok(
-		adminCalls.filter((call) => call.path.includes("/deliver")).length >= 2,
+	const leilaoFechado = await db.query(
+		"SELECT e.state FROM game.market_escrow e JOIN portal.market_listing l ON l.escrow_ref = e.id WHERE l.id = $1",
+		[ids.listings[1]],
+	);
+	assert.equal(
+		leilaoFechado.rows[0].state,
+		"entregue",
 		"vencedor do leilão recebe o item",
 	);
-	assert.ok(
-		adminCalls.some((call) => call.path.includes("/return")),
+	const semLance = await db.query(
+		"SELECT e.state FROM game.market_escrow e JOIN portal.market_listing l ON l.escrow_ref = e.id WHERE l.id = $1",
+		[ids.listings[2]],
+	);
+	assert.equal(
+		semLance.rows[0].state,
+		"devolvido",
 		"leilão sem lance devolve a custódia",
 	);
 

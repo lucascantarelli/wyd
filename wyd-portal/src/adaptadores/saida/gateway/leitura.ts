@@ -6,6 +6,7 @@ const adminToken = process.env.WYD_ADMIN_TOKEN ?? "admin-token";
 async function adminGet<T>(path: string): Promise<T | null> {
 	try {
 		const response = await fetch(`${adminUrl}${path}`, {
+			cache: "no-store",
 			headers: {
 				authorization: `Bearer ${adminToken}`,
 				"x-trace-id": `portal-${Date.now()}`,
