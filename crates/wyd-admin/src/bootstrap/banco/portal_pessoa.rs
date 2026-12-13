@@ -7,7 +7,7 @@ use super::portal_comum::com_prazo;
 use super::Banco;
 use crate::dominio::portal::erro::ErroPortal;
 use serde_json::Value;
-use wyd_db::porta::portal::{auth, conta};
+use wyd_db::porta::portal::{auth, conta, login};
 
 impl Banco {
     /// Cria pessoa, perfil, consentimentos e token de verificação.
@@ -37,7 +37,7 @@ impl Banco {
         &self,
         email: &str,
     ) -> Result<Option<Value>, ErroPortal> {
-        com_prazo(auth::pessoa_por_email(self.pool().inner(), email)).await
+        com_prazo(login::pessoa_por_email(self.pool().inner(), email)).await
     }
 
     /// Soma a falha de senha e aplica o bloqueio no limite.
@@ -47,7 +47,7 @@ impl Banco {
         limite: i32,
         minutos: i32,
     ) -> Result<(), ErroPortal> {
-        com_prazo(auth::falhar_login(
+        com_prazo(login::falhar_login(
             self.pool().inner(),
             person_id,
             limite,
@@ -58,7 +58,7 @@ impl Banco {
 
     /// Marca o login aceito: último acesso agora, falhas e bloqueio zerados.
     pub(crate) async fn portal_login_aceito(&self, person_id: i64) -> Result<(), ErroPortal> {
-        com_prazo(auth::aceitar_login(self.pool().inner(), person_id)).await
+        com_prazo(login::aceitar_login(self.pool().inner(), person_id)).await
     }
 
     /// Registra a tentativa de login; falha aqui não derruba o login.
@@ -68,7 +68,7 @@ impl Banco {
         ip: Option<&str>,
         resultado: &str,
     ) -> Result<(), ErroPortal> {
-        com_prazo(auth::registrar_tentativa(
+        com_prazo(login::registrar_tentativa(
             self.pool().inner(),
             identifier_hash,
             ip,

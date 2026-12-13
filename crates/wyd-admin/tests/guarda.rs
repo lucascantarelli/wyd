@@ -68,10 +68,10 @@ fn src_nenhum_arquivo_acima_de_300_linhas() {
             violacoes.push(format!("{} ({} linhas)", rel.display(), linhas));
         }
     }
-    // Lista módulos acima de 300 linhas (não reprova; o teto é meta de revisão).
-    if !violacoes.is_empty() {
-        println!("módulos de src/ acima de 300 linhas: {violacoes:?}");
-    }
+    assert!(
+        violacoes.is_empty(),
+        "arquivos de src/ acima de 300 linhas: {violacoes:?}"
+    );
 }
 
 #[test]

@@ -6,11 +6,11 @@
 > Base: [plano diretor](../../wyd-db-0.1.0.md); [plano de testes](plano-de-testes.md); [plano de qualidade e gates](plano-de-qualidade-e-gates.md); [`mapa-do-crate`](../../../../wyd-docs/docs/sistemas/wyd-db/guia-desenvolvedor/mapa-do-crate.md); [`convenções`](../../../../wyd-docs/docs/sistemas/wyd-db/convencoes.md); [`reorganização do wyd-admin`](../../../wyd-admin/docs/planos/reorganizacao-em-camadas.md)
 > Revisado em: 2026-12-11
 
-**Estado:** aceito (2026-12-12). W2 (renomeação) concluído em 2026-12-11. W3 (domínio, porta, adaptador, aplicação) concluído em 2026-12-12. W4 (absorção) concluída em 2026-12-12: todos os agregados (conta, moderação, carteira, canal, economia, conteudo, controle, mercado) absorvidos em wyd-db; admin/banco/*.rs são adaptadores finos que delegam ao wyd_db::porta; sqlx removido de src/ (0 referências reais). W5 pendente.
+**Estado:** aceito (2026-12-12). W2 (renomeação) concluído em 2026-12-11. W3 (domínio, porta, adaptador, aplicação) concluído em 2026-12-12. W4 (absorção) concluída em 2026-12-12: todos os agregados (conta, moderação, carteira, canal, economia, conteudo, controle, mercado) absorvidos em wyd-db; admin/banco/*.rs são adaptadores finos que delegam ao wyd_db::porta; sqlx removido de src/ (0 referências reais). W5 concluído em 2026-12-13: `repo/` não existe, a guarda de 300 linhas está verde e o maior módulo de `src/` tem 300 linhas (`porta/controle/mod.rs`).
 
 O dono respondeu `D5` = **B**, `D6` = **B** e `D7` = **A** em
-2026-12-11, e esta revisão aplica as três. A página espera o aceite formal: §12 lista o que falta.
-Nenhum código nasce antes dele (`AGENTS.md` §5.1).
+2026-12-11, e esta revisão aplica as três. O aceite formal veio em 2026-12-12; §12 guarda o histórico
+do que o fechou. Nenhum código nasceu antes dele (`AGENTS.md` §5.1).
 
 **Níveis de afirmação nesta página**
 
@@ -426,7 +426,7 @@ novo é o que os adaptadores importam; `W4` só começa com `W3` fechada, um agr
 
 O admin não recebe `Transaction` nem `PgPool`. Sem `D7=A`, `D1` seria só mudança de pasta.
 
-## 12. O que falta para aceitar esta proposta
+## 12. O que faltava para aceitar esta proposta (histórico; fechado em 2026-12-12)
 
 1. **“Sim” do dono a esta revisão.** `D5`–`D7` estão respondidas; falta o aceite da página, que muda
    o estado para `aceito` e libera `W0`. O aceite inclui a confirmação da tabela de nomes de §4.3,
@@ -438,9 +438,9 @@ O admin não recebe `Transaction` nem `PgPool`. Sem `D7=A`, `D1` seria só mudan
 3. **ADR da renomeação (`D6`).** A proposta está escrita em
    [`ADR-DB-0006`](../../../../wyd-docs/docs/sistemas/wyd-db/arquitetura/adr/adr-db-0006-camadas-e-nomes-em-portugues.md);
    ela foi aceita em 2026-12-11 e falta a issue, com a lista de §4 e a data de virada.
-4. **`0039_gateway_read_grants.sql` documentada.** O arquivo existe no working tree (`V`,
-   2026-12-11) e não aparece em `migrations-checklist.md`, `plano-migrations.md` nem
-   `ddl-confirmado.md`. Enquanto a série não o aceitar, o `GRANT` de leitura não tem dono.
+4. **`0039_gateway_read_grants.sql` documentada — CONCLUÍDO.** Depois da renumeração de `B3` o
+   arquivo é `0033_gateway_read_grants.sql`, com página própria e linha `concluída` no
+   `migrations-checklist.md`.
 5. **`banco.md` do admin revisado.** A página aceita em 2026-12-01 afirma que o admin é dono do SQL
    que esta proposta traz para cá. As duas páginas não podem valer juntas.
 6. **Páginas de `src/repo/*` substituídas em `W0`.** As cinco páginas aceitas descrevem a árvore que
@@ -453,7 +453,7 @@ O admin não recebe `Transaction` nem `PgPool`. Sem `D7=A`, `D1` seria só mudan
    (`V`, 2026-12-11), por defeitos que já estavam antes desta proposta; o aceite pressupõe gate
    verde, não árvore vermelha.
 
-Fechados os nove, esta página passa a `aceito` e `W0` começa.
+Os nove foram fechados até 2026-12-12; esta página está `aceito` e `W0`–`W5` foram executados.
 
 ## 13. Riscos (`H`/`P`)
 

@@ -6,3 +6,4 @@
 pub mod corpo;
 pub mod erro;
 pub mod rota;
+pub mod rotulo;

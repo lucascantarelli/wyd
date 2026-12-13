@@ -328,9 +328,9 @@ seguro com a rede de testes no lugar.
 | portal e admin mudam em PRs diferentes | site em produção chama rota que sumiu | `P0` muda portal, dublê E2E e docs no mesmo PR |
 | série de migrations sem página | `0039` aplicada sem `ddl-confirmado.md` | item 3 de §10 |
 
-## 10. O que falta para aceitar `D1`–`D4`
+## 10. O que faltava para aceitar `D1`–`D4` (histórico; fechado em 2026-12-12)
 
-As decisões estão respondidas, mas aceite de página exige o registro que as torna executáveis. Falta:
+As decisões foram respondidas e o aceite veio em 2026-12-12. A lista abaixo guarda o que o fechou:
 
 1. **ADR da fronteira (`D1`).** A proposta está escrita em
    [`ADR-ADM-0003`](../../../../wyd-docs/docs/sistemas/wyd-admin/arquitetura/adr/adr-adm-0003-sql-administrativo-no-wyd-db.md);
@@ -345,10 +345,10 @@ As decisões estão respondidas, mas aceite de página exige o registro que as t
    não fecha.
 4. **G1 provada de ponta a ponta — CONCLUÍDO (2026-12-13, `V`).** As rotas de leitura do `wyd-admin`
    são as que o portal chama, e o E2E do portal sobe o `wyd-admin` real com um gravador de chamadas.
-5. **Página do `wyd-db` aceita.** `D1` só executa depois que o desenho de portas, UoW e agregados do
-   `wyd-db` estiver aceito. As decisões de lá (`D5` = B, `D6` = B, `D7` = A) foram respondidas em
-   2026-12-11; falta o aceite da
-   [`proposta-reorganizacao-em-camadas.md`](../../../wyd-db/docs/planos/proposta-reorganizacao-em-camadas.md).
+5. **Página do `wyd-db` aceita — CONCLUÍDO (2026-12-12).** As decisões de lá (`D5` = B, `D6` = B,
+   `D7` = A) e o aceite da
+   [`proposta-reorganizacao-em-camadas.md`](../../../wyd-db/docs/planos/proposta-reorganizacao-em-camadas.md)
+   liberaram `P4`.
 6. **`componentes.md` e `plano-de-testes.md` atualizados.** O primeiro descreve `src/contrato/` como
    módulo de produção; o segundo manda os testes de contrato para `src/contrato/*` e a matriz do CI
    para os assuntos de hoje. `D2` e `D4` mudam os dois.
@@ -365,8 +365,8 @@ As decisões estão respondidas, mas aceite de página exige o registro que as t
    que a feature `pg` passa a significar “alvo que exige PostgreSQL” e que `sqlx` vira dependência de
    desenvolvimento (consequência direta de `D1`, mas é mudança de manifesto e de CI).
 
-Fechados os nove, esta página passa a `aceito` e `P0` pode começar. Nenhum deles se resolve por
-suposição do agente: cada um tem dono nomeado acima.
+Os nove foram fechados até 2026-12-12; a página está `aceito` e `P0`–`P6` foram executados. Nenhum
+deles se resolveu por suposição do agente: cada um teve dono nomeado acima.
 
 ## 11. O que esta página não cobre
 

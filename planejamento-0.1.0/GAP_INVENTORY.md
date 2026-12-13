@@ -25,10 +25,15 @@ Data: 2026-12-12. Base: os cinco planos referenciados e o estado real do reposit
 4. **B3 (série nova) — CONCLUÍDO (2026-12-12).** 6 arquivos de seed removidos da série (0016, 0017, 0018, 0020, 0023, 0027). 33 arquivos restantes renumerados (0001–0033). Dados movidos para seeds/conteudo.sql. contrato_migrations atualizado (0033). banco-catalogo.md atualizado com novos nomes de arquivo.
 5. **B4 (seeds) — CONCLUÍDO (2026-12-12).** Arquivos seeds/{dev,staff,personagens,conteudo,mercado,portal,admin}.sql criados. conteudo.sql com dados da série antiga (19.119 linhas). staff.sql com conteúdo inicial. dev.sql mantido.
 6. **B5 (segurança e docs) — CONCLUÍDO (2026-12-12).** 6 papéis documentados. GRANT por schema documentado. Retenção: 90 dias entrega, 180 dias auditoria. ADRs referenciados. Segredo nunca em seed (hash argon2id).
-7. **Índice de custódia** `ix_market_escrow_listing_retido` (§4.3 da auditoria) não existe em ddl-confirmado.md.
-8. **Consultas restantes** do admin/portal não medidas (§4.4).
-9. **0039 renumerada para 0033** (gateway_read_grants.sql) — ADR atualizado. migrations-checklist.md ainda marca parcial.
-10. **Violação de teto de 300 linhas:** migracao/aplicacao/executor.rs (878), porta/mercado.rs (835), porta/controle.rs (463), porta/conteudo.rs (444), aplicacao/salvar_personagem/mod.rs (413), bin/wyd-db.rs (409), migracao/erro.rs (406), migracao/serie/arquivo.rs (383), migracao/adaptador/postgres.rs (366), porta/moderacao.rs (365), migracao/serie/sql.rs (350), adaptador/postgres/personagem.rs (350), porta/conta.rs (311), adaptador/postgres/concessao.rs (307).
+7. **Índice de custódia — CONCLUÍDO (2026-12-13).** `0034_custodia_listing_ref.sql` cria
+   `ix_market_escrow_listing_retido`; DDL em `ddl-confirmado.md` e página própria.
+8. **Consultas restantes** do admin/portal não medidas (§4.4). Aberto: nenhum `EXPLAIN` novo foi
+   rodado; a série de migrations tem 37 arquivos e o índice de custódia está documentado.
+9. **0039 renumerada para 0033 — CONCLUÍDO.** `migrations-checklist.md` linha 33 registra
+   `0033_gateway_read_grants.md` como `concluída`, com página em `migrations/0033_gateway_read_grants.md`.
+10. **Teto de 300 linhas — CONCLUÍDO (2026-12-13).** A guarda de `wyd-db` está verde; o maior módulo
+    de `src/` tem **300 linhas** (`porta/controle/mod.rs`). A lista antiga desta linha (executor.rs 878,
+    porta/mercado.rs 835 etc.) descrevia a árvore antes de W1–W5 e não vale mais.
 11. **Testes de sistema — RESOLVIDO (2026-12-12).** 60/60 passam via docker compose (db + db-init). Env vars: WYD_DB_TEST_CONTAINER + WYD_DB_TEST_DSN.
 
 ### Dead code / obsoleto
@@ -83,7 +88,9 @@ P0 (feito ✓) → P1 → P2 → P3 → P4 (feito ✓) → P5 (feito ✓) → P6
 2. **P5 (limpeza e documentos) — CONCLUÍDO (2026-12-13).** O alias `assert` virou `afirmar` (17 arquivos de `src/`); `componentes.md`, `fronteira.md`, `monitoramento.md`, `consumo-do-banco.md`, `adr-por-0002`, `threat-model-auth-portal.md`, `WYDPOR-F4`, `WYDPOR-F7` e `wyd-portal-0.1.0.md` apontam para as camadas atuais; nenhuma página cita o caminho vivo `src/bff/dominio/`.
 3. **P6 (guarda) — CONCLUÍDO (2026-12-13).** `tests/unidade/guarda.test.ts` tem 5 testes: camadas do `dominio`, IO no `dominio`, `pg`/SQL em todo `src/`, alias em inglês no `dominio` e módulo acima de 300 linhas. Reprovam com o nome do módulo.
 4. **Playwright UI E2E — NÃO implementado.**
-5. **Teto de 300 linhas — fechado.** O maior módulo de `src/` tem 288 linhas; `anuncios.ts` e `leilao.ts` foram divididos e têm 71 e 31 linhas.
+5. **Teto de 300 linhas — fechado.** O maior módulo de `src/` tem **291 linhas**
+   (`aplicacao/caso_de_uso/admin.ts`); `anuncios.ts` e `leilao.ts` têm 71 e 31 linhas. A guarda de
+   `tests/unidade/guarda.test.ts` reprova acima de 300.
 6. **Alias de idioma — fechado.** `src/dominio/erro.ts` exporta `afirmar`; `DomainError` permanece como nome de classe do contrato interno.
 
 ### Dead code / obsoleto
@@ -94,17 +101,18 @@ P0 (feito ✓) → P1 (feito ✓) → P2 (feito ✓) → P3 (feito ✓) → P4 (
 
 ## Prioridade global (wyd-db → wyd-admin → wyd-portal)
 
-1. **wyd-db W0** (páginas da reorganização) — escrever as 30+ páginas de src/ da árvore-alvo.
-2. **wyd-db B2** (modelagem/integridade) — desbloqueia B3/B4/B5.
-3. **wyd-db B3** (série nova) — reescrever série 0001–00NN só de estrutura.
-4. **wyd-db B4** (seeds) — partição de seeds.
-5. **wyd-db B5** (segurança/docs) — GRANT por schema, retenção, ADRs.
-6. **wyd-db W5** (limpeza) — reexports, páginas antigas substituído.
-7. **wyd-admin P4** (mover SQL para wyd-db).
-8. **wyd-admin P5** (limpeza/docs).
-9. **wyd-admin P6** (guarda).
-10. **wyd-portal P4** (gateway G1–G5).
-11. **wyd-portal Playwright UI E2E**.
+1. **wyd-db W0** (páginas) — CONCLUÍDO.
+2. **wyd-db B2** (modelagem/integridade) — CONCLUÍDO.
+3. **wyd-db B3** (série nova) — CONCLUÍDO.
+4. **wyd-db B4** (seeds) — CONCLUÍDO.
+5. **wyd-db B5** (segurança/docs) — CONCLUÍDO.
+6. **wyd-db W5** (limpeza) — CONCLUÍDO (2026-12-13, guarda verde).
+7. **wyd-admin P4** (mover SQL para wyd-db) — CONCLUÍDO.
+8. **wyd-admin P5** (limpeza/docs) — CONCLUÍDO.
+9. **wyd-admin P6** (guarda) — CONCLUÍDO (2026-12-13, guarda reprova acima de 300 linhas).
+10. **wyd-portal P4** (gateway G1–G5) — CONCLUÍDO.
+11. **wyd-portal Playwright UI E2E** — único item aberto da lista; exige decidir navegador e
+    dependência nova (não executado).
 12. **wyd-portal P5/P6** (limpeza/docs/guarda) — CONCLUÍDO (2026-12-13).
 
 ## Verificação (2026-12-13)
@@ -202,14 +210,35 @@ P0 (feito ✓) → P1 (feito ✓) → P2 (feito ✓) → P3 (feito ✓) → P4 (
   e `/api/health/route.ts`.
 
 ## Aberto
-- W0 (páginas) — CONCLUÍDO.
-- B2 (modelagem) — CONCLUÍDO.
-- B3 (série nova) — CONCLUÍDO.
-- B4 (seeds) — CONCLUÍDO.
-- P4–P6 (wyd-admin, wyd-portal) — CONCLUÍDOS em 2026-12-13.
-- Playwright UI E2E (wyd-portal) — não implementado.
-- Testes de sistema wyd-db: grants::aplicar implementado em adaptador/postgres/concessao.rs. Unidade (34) e lib (103) e contrato (17) passam. Sistema (repo_casos, sistema_stack_caps) requer psql (não instalado) para setup/teardown. Provision (1 de 2) falha por roles residuais de execução anterior.
-- 300-line violations em vários arquivos.
+- **Playwright UI E2E (wyd-portal)** — não implementado. É o único gap de código da lista; precisa de
+  decisão sobre navegador e dependência nova.
+- **Consultas do admin/portal sem `EXPLAIN` novo** (§4.4 da auditoria) — a medição antiga continua
+  sendo a evidência; nenhuma consulta nova foi medida.
+- **Itens históricos** sobre `psql` ausente, `provision` com papéis residuais e teto de 300 linhas
+  foram resolvidos em 2026-12-13 (ver a revisão abaixo) e não são mais gap.
+
+## Revisão dos três planejamentos (2026-12-13)
+- **Contradição resolvida no estado das páginas.** A `proposta-reorganizacao-em-camadas.md` do
+  `wyd-db` dizia "W5 pendente" e "falta o aceite" com a página já `aceito`; o plano do `wyd-admin`
+  dizia `P0`–`P6` concluídos e, em §10, "falta o aceite". Os três planos agora marcam §10/§12 como
+  histórico fechado e apontam a data.
+- **Contagem de migrations.** A série tem **37 arquivos** (`0001`–`0037`, o último
+  `0037_portal_consent_rotacao.sql`). As frases "série termina em 34" e "39 arquivos" ficam
+  corrigidas por esta seção; `contrato_migrations` e `runner_pg` já esperam 37.
+- **Documentação da `0039`.** O `migrations-checklist.md` registra `0033_gateway_read_grants.sql`
+  como `concluída`, com página própria; não é mais pendência.
+- **Guarda do `wyd-db` estava vermelha.** `adaptador/postgres/portal/auth.rs` tinha 306 linhas e
+  reprovava `src_nenhum_arquivo_acima_de_300_linhas`. As funções de login saíram para
+  `portal/login.rs`; `auth.rs` ficou com 199 linhas e a guarda passou.
+- **Guarda do `wyd-admin` não reprovava.** O teste de 300 linhas só imprimia a lista. Passou a usar
+  `assert!`, e os três módulos acima do teto foram divididos: `dominio/portal/rota.rs` (359) +
+  `rotulo.rs`, `http/rotas/mod.rs` (345) + `catalogo.rs` e `http/portal/mercado.rs` (321) +
+  `mercado/escrita.rs`.
+- **Medido depois da divisão:** `cargo test -p wyd-db --test guarda` **1/1**; `-p wyd-admin --test
+  guarda` **3/3**; `-p wyd-admin --lib` **135/135**; `-p wyd-db --lib` **107/107**; `cargo check -p
+  wyd-admin -p wyd-db` verde. O maior módulo de `src/` do `wyd-db` tem 300 linhas e o do `wyd-admin`
+  tem 290 (`despacho.rs`).
+- **Ainda aberto:** Playwright UI E2E do portal; nenhuma consulta nova medida com `EXPLAIN`.
 
 ## Verificação (2026-12-13, P5/P6 do `wyd-portal`)
 - **P5 — alias.** `assert` virou `afirmar` em `src/dominio/erro.ts` e nos módulos que o importavam;

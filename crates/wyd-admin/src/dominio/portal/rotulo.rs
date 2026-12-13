@@ -1,0 +1,101 @@
+//! Rótulos do recurso do portal: ação e rota-modelo do log.
+
+use super::rota::RecursoPortal;
+
+impl RecursoPortal {
+    /// Ação registrada no log estruturado.
+    #[must_use]
+    pub fn acao(&self) -> &'static str {
+        match self {
+            Self::PessoaCriar => "portal.person.create",
+            Self::PessoaPorEmail => "portal.person.read",
+            Self::LoginFalhou(_) => "portal.login.failed",
+            Self::LoginAceito(_) => "portal.login.accepted",
+            Self::ContaDaPessoa(_) => "portal.account.read",
+            Self::Contas(_) => "portal.account.list",
+            Self::Consentimentos(_) => "portal.consent.list",
+            Self::Consentir(_) => "portal.consent.accept",
+            Self::Autenticador(_) => "portal.authenticator.read",
+            Self::PassoAutenticador(_) => "portal.authenticator.step",
+            Self::Tentativa => "portal.login.attempt",
+            Self::VerificarEmail => "portal.email.verify",
+            Self::PedirReset => "portal.password.request",
+            Self::ConsumirReset => "portal.password.reset",
+            Self::Noticias | Self::Noticia(_) => "portal.news.write",
+            Self::Guias | Self::Guia(_) => "portal.guide.write",
+            Self::Lancamentos | Self::PublicarLancamento => "portal.launcher.write",
+            Self::Canais | Self::Canal { .. } => "portal.channel.read",
+            Self::Auditoria => "portal.audit.read",
+            Self::Revisoes => "portal.config.read",
+            Self::ContasJogo | Self::ContaJogo(_) => "portal.game_account.read",
+            Self::Personagens => "portal.character.read",
+            Self::Economia => "portal.economy.read",
+            Self::Painel => "portal.dashboard.read",
+            Self::Anuncios | Self::Anuncio(_) | Self::MeusAnuncios(_) => "portal.market.read",
+            Self::Anunciar => "portal.market.list",
+            Self::Lance(_) => "portal.market.bid",
+            Self::Fechar(_) | Self::FecharVencidos => "portal.market.close",
+            Self::Comprar(_) => "portal.market.buy",
+            Self::Carteira(_) | Self::Extrato(_) => "portal.market.wallet",
+            Self::Reputacao(_) => "portal.market.reputation",
+            Self::Notificacoes(_) | Self::Lidas(_) => "portal.market.notifications",
+            Self::DisputasDaConta(_) | Self::Disputas => "portal.market.disputes",
+            Self::AbrirDisputa(_) => "portal.market.dispute.open",
+            Self::DecidirDisputa(_) => "portal.market.dispute.decide",
+            Self::Avaliar(_) | Self::OcultarAvaliacao(_) => "portal.market.review",
+        }
+    }
+
+    /// Rota-modelo do log, sem valor de caminho.
+    #[must_use]
+    pub fn modelo(&self) -> &'static str {
+        match self {
+            Self::PessoaCriar => "/portal-persons",
+            Self::PessoaPorEmail => "/portal-persons/by-email",
+            Self::LoginFalhou(_) => "/portal-persons/{id}/login-failed",
+            Self::LoginAceito(_) => "/portal-persons/{id}/login-accepted",
+            Self::ContaDaPessoa(_) => "/portal-persons/{id}/account",
+            Self::Contas(_) => "/portal-persons/{id}/accounts",
+            Self::Consentimentos(_) | Self::Consentir(_) => "/portal-persons/{id}/consents",
+            Self::Autenticador(_) => "/portal-persons/{id}/authenticator",
+            Self::PassoAutenticador(_) => "/portal-persons/{id}/authenticator/step",
+            Self::Tentativa => "/portal-login-attempts",
+            Self::VerificarEmail => "/portal-email-verifications",
+            Self::PedirReset => "/portal-password-resets",
+            Self::ConsumirReset => "/portal-password-resets/consume",
+            Self::Noticias => "/portal-news",
+            Self::Noticia(_) => "/portal-news/{id}",
+            Self::Guias => "/portal-guides",
+            Self::Guia(_) => "/portal-guides/{id}",
+            Self::Lancamentos | Self::PublicarLancamento => "/portal-releases",
+            Self::Canais => "/portal-channels",
+            Self::Canal { .. } => "/portal-channels/{group_id}/{channel}",
+            Self::Auditoria => "/portal-audit",
+            Self::Revisoes => "/portal-config-revisions",
+            Self::ContasJogo => "/portal-accounts",
+            Self::ContaJogo(_) => "/portal-accounts/{id}",
+            Self::Personagens => "/portal-characters",
+            Self::Economia => "/portal-economy",
+            Self::Painel => "/portal-dashboard",
+            Self::Anuncios => "/portal-market/listings",
+            Self::Anunciar => "/portal-market/listings",
+            Self::Anuncio(_) => "/portal-market/listings/{id}",
+            Self::Lance(_) => "/portal-market/listings/{id}/bids",
+            Self::Fechar(_) => "/portal-market/listings/{id}/close",
+            Self::Comprar(_) => "/portal-market/listings/{id}/purchase",
+            Self::FecharVencidos => "/portal-market/close-expired",
+            Self::MeusAnuncios(_) => "/portal-market/accounts/{id}/listings",
+            Self::Carteira(_) => "/portal-market/accounts/{id}/wallet",
+            Self::Extrato(_) => "/portal-market/accounts/{id}/ledger",
+            Self::Reputacao(_) => "/portal-market/accounts/{id}/reputation",
+            Self::Notificacoes(_) => "/portal-market/accounts/{id}/notifications",
+            Self::Lidas(_) => "/portal-market/accounts/{id}/notifications/read",
+            Self::DisputasDaConta(_) => "/portal-market/accounts/{id}/disputes",
+            Self::Disputas => "/portal-market/disputes",
+            Self::AbrirDisputa(_) => "/portal-market/transactions/{id}/disputes",
+            Self::DecidirDisputa(_) => "/portal-market/disputes/{id}/decision",
+            Self::Avaliar(_) => "/portal-market/transactions/{id}/reviews",
+            Self::OcultarAvaliacao(_) => "/portal-market/reviews/{id}",
+        }
+    }
+}

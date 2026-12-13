@@ -9,6 +9,7 @@ pub mod cms;
 pub mod conta;
 pub mod erro;
 pub mod leitura;
+pub mod login;
 pub mod mercado;
 
 pub use erro::ErroPortalSql;

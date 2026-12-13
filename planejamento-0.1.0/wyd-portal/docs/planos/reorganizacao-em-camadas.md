@@ -411,7 +411,7 @@ seguro com a rede de testes no lugar.
 
 ---
 
-## 10. O que falta para aceitar `G1`–`G4`
+## 10. O que faltava para aceitar `G1`–`G4` (histórico; fechado em 2026-12-13)
 
 As decisões estão respondidas, mas aceite de página exige o registro que as torna executáveis. Falta:
 
@@ -424,15 +424,16 @@ As decisões estão respondidas, mas aceite de página exige o registro que as t
    do dono de `fronteira.md`.
 3. **`0039_gateway_read_grants.sql` documentada.** O arquivo existe no working tree (`V`,
    2026-12-11) e não aparece em `migrations-checklist.md`, `plano-migrations.md` nem
-   `ddl-confirmado.md`. Enquanto a série não o aceitar, o `GRANT` de leitura não tem dono e `P0`
-   não fecha.
+   `ddl-confirmado.md`. **Fechado:** depois da renumeração de `B3` o arquivo é
+   `0033_gateway_read_grants.sql`, com página própria; o `migrations-checklist.md` registra
+   `concluída` na linha 33.
 4. **G3 provada de ponta a ponta — CONCLUÍDO (2026-12-13, `V`).** O portal chama o caminho plano
    (§2.6) e o E2E do portal sobe o `wyd-admin` real com um gravador de chamadas; não há mais servidor
    falso reproduzindo o contrato por fora.
-5. **Página do `wyd-db` aceita.** `G1` só executa depois que o desenho de portas, UoW e agregados do
-   `wyd-db` estiver aceito. As decisões de lá (`D5` = B, `D6` = B, `D7` = A) foram respondidas em
-   2026-12-11; falta o aceite da
-   [`proposta-reorganizacao-em-camadas.md`](../../../wyd-db/docs/planos/proposta-reorganizacao-em-camadas.md).
+5. **Página do `wyd-db` aceita — CONCLUÍDO (2026-12-12).** As decisões de lá (`D5` = B,
+   `D6` = B, `D7` = A) e o aceite da
+   [`proposta-reorganizacao-em-camadas.md`](../../../wyd-db/docs/planos/proposta-reorganizacao-em-camadas.md)
+   liberaram `W0`.
 6. **`componentes.md` e `plano-de-testes.md` atualizados — CONCLUÍDO (2026-12-13, `V`).**
    `componentes.md` descreve as camadas `dominio`, `aplicacao`, `adaptadores` e `bootstrap`; o E2E
    sobe o `wyd-admin` real. `fronteira.md`, `monitoramento.md`, `consumo-do-banco.md`, o ADR-POR-0002
@@ -450,8 +451,8 @@ As decisões estão respondidas, mas aceite de página exige o registro que as t
    que a feature de banco passa a significar "alvo que exige PostgreSQL" e que `pg` vira dependência
    de desenvolvimento (consequência direta de `G1`, mas é mudança de manifesto e de CI).
 
-Fechados os nove, esta página passa a `aceito` e `P0` pode começar. Nenhum deles se resolve por
-suposição do agente: cada um tem dono nomeado acima.
+Os nove foram fechados até 2026-12-13; a página está `aceito` e `P0`–`P6` foram executados. Nenhum
+deles se resolveu por suposição do agente: cada um teve dono nomeado acima.
 
 ## 11. O que esta página não cobre
 

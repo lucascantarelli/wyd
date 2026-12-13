@@ -4,4 +4,4 @@
 //! admin chama, por assunto.
 
 pub use crate::adaptador::postgres::portal::erro::ErroPortalSql;
-pub use crate::adaptador::postgres::portal::{auth, cms, conta, leitura, mercado};
+pub use crate::adaptador::postgres::portal::{auth, cms, conta, leitura, login, mercado};
