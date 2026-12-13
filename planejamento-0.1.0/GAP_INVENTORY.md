@@ -285,20 +285,33 @@ P0 (feito ✓) → P1 (feito ✓) → P2 (feito ✓) → P3 (feito ✓) → P4 (
 - **Medido.** `cargo test -p wyd-db --lib` 107, `--test contrato` 17, `--test guarda` 1;
   `cargo test -p wyd-admin --lib` 135, `--test contrato` 23, `--test guarda` 3; portal `typecheck` e
   `test:unit` 11/11. `seeds-aceite.sh` passou com 7 consultas em 0 e contagens estáveis.
-- **Conteúdo medido.** 3.220 itens, 154 skills, 52 regiões, 6.111 NPCs, 6.704 linhas de loja e 159 de
-  `level_item`. `content_source` declara 6.706 linhas de loja; a diferença de 2 não foi reconciliada
-  sem a fonte. A referência `wyd/itens.md` ainda diz 161 em `level_item`; a tabela tem 159.
+- **Contagens reconciliadas.** 3.220 itens, 154 skills, 52 regiões, 6.111 NPCs, **6.704** linhas de
+  `npc_shop_item` e **159** de `level_item`. A fonte correta é o seed carregado, provado por
+  `crates/wyd-db/tests/sistema/seeds_pg.rs`. O insumo `seed_npc_shop_item` tem **6.706**: as 2 linhas
+  com `item_index` negativo (`-25426`) são recusadas por `ck_npc_shop_item_item`. O insumo
+  `LevelItem.txt` tem **161**: as 2 do item 3751 ficam fora porque o slot está vazio no cliente
+  (`planejamento-0.1.0/wyd-db/migrations/0020-seed-world.md` §3). `wyd/itens.md`, `wyd/economia.md` e
+  `wyd/progressao.md` foram alinhados a 6.704/159.
 - **Campos opcionais vazios.** `portal.person_profile` e `portal.person_consent` continuam sem seed;
   o schema aceita nulo/ausência. `game.account_wallet` tem 5 linhas (staff); `teste01` não tem carteira
   de conta. Decidir se o seed de dev deve preencher esses dados.
+- **Idempotência em banco parcial (2026-12-13).** `dev.sql` e `staff.sql` saíram de trás do marcador
+  de conteúdo e rodam sempre. `mercado.sql` remove anúncio/custódia/lance/transação órfão e repõe
+  custódia por anúncio; `admin.sql` e `portal.sql` completam auditoria, login, configuração,
+  loja de doação e recompensa por chave natural, não por tabela vazia. O seed de referência só é
+  pulado quando `content_version` **ou** `item_catalog` já existe.
+- **Prova da idempotência.** Na mesma base semeada, o segundo `db-init` deu `0` migration aplicada,
+  `37` puladas e as contagens não mudaram: pessoas 2, contas 6, personagens 10, anúncios 10,
+  custódias 10, carteiras 6, extrato 13, lances 8, transações 3, notificações 6, reputação 6 e
+  auditoria 33. Com mercado e auditoria truncados, o `db-init` seguinte voltou às mesmas contagens.
+  Apagando a conta `admin4` (e as dependências), `staff.sql` e `personagens.sql` repuseram a conta,
+  o personagem, 10 anúncios, 10 custódias e a auditoria, sem linha duplicada.
 
 ### Próximos passos medidos
-1. Reconciliar as 2 linhas de `npc_shop_item` e as 2 de `level_item` antes de mudar contagem em
-   documentação ou seed.
-2. Fechar a idempotência em banco parcial (o seed de mercado ainda depende de tabela vazia e não
-   reconcilia custódia órfã); a decisão é do dono.
-3. Retirar os logins `admin1`..`admin5` fixos dos seeds de personagem/portal/mercado quando a lista
+1. Retirar os logins `admin1`..`admin5` fixos dos seeds de personagem/portal/mercado quando a lista
    de `WYD_ADMIN_ACCOUNTS` puder variar.
-4. Rodar `EXPLAIN` das consultas restantes do admin/portal (§4.4).
-5. Rodar o alvo `wyd-admin --features pg --test sistema` e as séries E2E em uma rodada limpa; a última
+2. Rodar `EXPLAIN` das consultas restantes do admin/portal (§4.4).
+3. Rodar o alvo `wyd-admin --features pg --test sistema` e as séries E2E em uma rodada limpa; a última
    medição registrada é 87 testes de sistema e 9/9 + F1–F11 de E2E.
+4. Decidir se o seed de dev preenche `portal.person_profile`, `portal.person_consent` e a carteira de
+   `teste01`; hoje são opcionais e ficam vazios.

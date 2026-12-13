@@ -76,22 +76,20 @@ if [ "${WYD_DB_SEED:-0}" = "1" ]; then
     export WYD_ADMIN_PASSWORD_HASH WYD_ADMIN_ACCOUNTS_PASSWORD_HASH WYD_ADMIN_ACCOUNTS_PIN_HASH
     # `conteudo.sql` é dado de referência e carrega a versão em `content.content_version`. Se a
     # linha existe, o bloco de referência já rodou e repetir só produziria `duplicate key`
-    # (medido em 2026-12-13).
+    # (medido em 2026-12-13). A tabela de catálogo também conta como referência presente: um banco
+    # parcial que perdeu só o marcador não pode receber o arquivo inteiro de novo.
     if [ "$(psql "$WYD_DB_URL" -Atc "SELECT to_regclass('content.content_version') IS NOT NULL
-        AND EXISTS (SELECT 1 FROM content.content_version)")" = "t" ]; then
-        echo "db-init: seed de referência já presente, pulado"
-    else
-        # Referência do jogo primeiro (catálogo e mundo), depois canal e contas de teste: nesta
-        # ordem as chaves naturais das seeds seguintes já existem. Cada arquivo roda numa
-        # transação só: falha no meio desfaz o arquivo e o próximo `db-init` recomeça limpo.
-        for arquivo in conteudo.sql dev.sql staff.sql; do
-            psql "$WYD_DB_URL" -v ON_ERROR_STOP=1 -q --single-transaction -f "/seeds/$arquivo"
-        done
+        AND (EXISTS (SELECT 1 FROM content.content_version)
+             OR EXISTS (SELECT 1 FROM content.item_catalog))")" != "t" ]; then
+        psql "$WYD_DB_URL" -v ON_ERROR_STOP=1 -q --single-transaction -f "/seeds/conteudo.sql"
         echo "db-init: seed de referência aplicado"
+    else
+        echo "db-init: seed de referência já presente, pulado"
     fi
-    # Os quatro seeds de ambiente são idempotentes por chave natural e sempre convergem: rodam
-    # também em volume que já tem a referência, e a segunda execução não insere linha.
-    for arquivo in portal.sql personagens.sql mercado.sql admin.sql; do
+    # `dev.sql` e `staff.sql` não ficam atrás do marcador de conteúdo: se a pessoa ou a conta
+    # foram apagadas de um banco parcial, elas precisam voltar antes das seeds de ambiente.
+    # Todas as seeds abaixo usam chave natural ou `ON CONFLICT` e podem rodar de novo.
+    for arquivo in dev.sql staff.sql portal.sql personagens.sql mercado.sql admin.sql; do
         psql "$WYD_DB_URL" -v ON_ERROR_STOP=1 -q --single-transaction -f "/seeds/$arquivo"
     done
     echo "db-init: migrations e seeds aplicados"

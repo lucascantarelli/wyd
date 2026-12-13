@@ -261,11 +261,11 @@ vazio a item real. O teste `crates/wyd-db/tests/sistema/stack_caps.rs` confere n
 | Origem | O que entrega | Detalhe |
 |---|---|---|
 | **Drop de monstro** | tudo | ver `sistemas/drops.md` |
-| **Prêmio de nível** (`level_item`) | sets e armas por faixa | 161 linhas; idempotente |
+| **Prêmio de nível** (`level_item`) | sets e armas por faixa | 159 linhas na tabela (161 no insumo; 2 do item 3751 ficam fora porque o slot está vazio no cliente) |
 | **Quest** | sets, mantos, runas, selos | `sistemas/quests.md` |
 | **Refino/composição** | +N, Anct, celestial | `sistemas/refino.md` |
 | **NPC de evento** | medalhas, cupons, Wyden Coin | `sistemas/eventos.md` |
-| **Loja de NPC** (`npc_shop_item`) | poção, pergaminho, equipamento básico | 6.706 slots no seed |
+| **Loja de NPC** (`npc_shop_item`) | poção, pergaminho, equipamento básico | 6.704 linhas na tabela (6.706 no insumo; 2 com `item_index` negativo são recusadas por `ck_npc_shop_item_item`) |
 | **Doação / NP** | conveniência e cosmético | fora do escopo do servidor clássico |
 
 ---

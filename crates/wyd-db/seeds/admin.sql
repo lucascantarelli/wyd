@@ -3,8 +3,8 @@
 -- SEED: admin. Fora da série de migrations.
 -- Operação do gateway: fila de entrega, idempotência, auditoria, tentativa de login e
 -- histórico de configuração. Depende de `personagens.sql` (conta e personagem).
--- Idempotente: fila e idempotência pela chave única; auditoria, login e config só entram
--- quando a tabela está vazia (ou quando a revisão ainda não existe, no caso de `config_change`).
+-- Idempotente: fila e idempotência pela chave única; auditoria, login, revisão e mudança de
+-- configuração usam checagem por linha, então uma tabela parcialmente apagada é completada.
 
 -- 1. Fila de entrega: 10 pedidos, entre aplicados, pendentes e falhos.
 INSERT INTO ops.delivery_queue
@@ -103,7 +103,10 @@ SELECT v.occurred_at, v.actor_kind,
   ) AS v(occurred_at, actor_kind, actor_key, action, target, detail)
   LEFT JOIN portal.person p ON v.actor_kind = 'person'
   LEFT JOIN game.account a ON v.actor_kind = 'account' AND a.login = v.actor_key
- WHERE NOT EXISTS (SELECT 1 FROM ops.audit_log);
+ WHERE NOT EXISTS (
+       SELECT 1 FROM ops.audit_log x
+        WHERE x.occurred_at = v.occurred_at AND x.actor_kind = v.actor_kind
+          AND x.action = v.action AND x.target = v.target);
 
 -- 4. Tentativa de login: 8 linhas com o sha256 do identificador, nunca o valor em claro.
 INSERT INTO ops.login_attempt (occurred_at, surface, identifier_hash, ip, result)
@@ -118,7 +121,11 @@ SELECT v.occurred_at, v.surface, v.identifier_hash, v.ip::INET, v.result
     (TIMESTAMPTZ '2026-12-11 09:05+00', 'game',   '5af8e0e30c774a6bb3421abad179462117ad72b4081b5f4850e92866344b0785', '127.0.0.2', 'unknown_identifier'),
     (TIMESTAMPTZ '2026-12-11 09:10+00', 'portal', '943c464aabe2caf5d4a1c3dded32f419932af953d7efc287c93f8828635b8a2a', '127.0.0.1', 'blocked')
   ) AS v(occurred_at, surface, identifier_hash, ip, result)
- WHERE NOT EXISTS (SELECT 1 FROM ops.login_attempt);
+ WHERE NOT EXISTS (
+       SELECT 1 FROM ops.login_attempt x
+        WHERE x.occurred_at = v.occurred_at AND x.surface = v.surface
+          AND x.identifier_hash = v.identifier_hash AND x.ip = v.ip::INET
+          AND x.result = v.result);
 
 -- 5. Revisão de configuração: duas revisões aplicadas, com autor.
 INSERT INTO ops.config_revision (author_kind, author_id, note, created_at, applied_at)
@@ -128,7 +135,9 @@ SELECT 'person', p.id, v.note, v.created_at, v.applied_at
     ('dev: ajuste de drop e imposto de Noatun',  TIMESTAMPTZ '2026-12-10 08:00+00', TIMESTAMPTZ '2026-12-10 08:05+00')
   ) AS v(note, created_at, applied_at)
   JOIN portal.person p ON p.email_fold = lower(:'admin_email')
- WHERE NOT EXISTS (SELECT 1 FROM ops.config_revision);
+ WHERE NOT EXISTS (
+       SELECT 1 FROM ops.config_revision x
+        WHERE x.note = v.note AND x.created_at = v.created_at);
 
 -- 6. Mudanças das duas revisões: três por revisão, chave única dentro da revisão.
 INSERT INTO ops.config_change
@@ -143,4 +152,7 @@ SELECT r.id, v.target_schema, v.target_table, v.target_key, v.old_value, v.new_v
     ('dev: ajuste de drop e imposto de Noatun',  'game',    'city',         'noatun:tax_rate_bps', '1000', '1200')
   ) AS v(revision_note, target_schema, target_table, target_key, old_value, new_value)
   JOIN ops.config_revision r ON r.note = v.revision_note
- WHERE NOT EXISTS (SELECT 1 FROM ops.config_change);
+ WHERE NOT EXISTS (
+       SELECT 1 FROM ops.config_change x
+        WHERE x.revision_id = r.id AND x.target_schema = v.target_schema
+          AND x.target_table = v.target_table AND x.target_key = v.target_key);

@@ -2,8 +2,8 @@
 
 -- SEED: portal. Fora da série de migrations.
 -- Conteúdo de CMS e economia do portal para o ambiente de desenvolvimento.
--- Idempotente: cada bloco usa a chave natural (slug, canal+versão, dia, chave de idempotência)
--- ou não insere nada quando a tabela já tem as linhas do seed.
+-- Idempotente: cada bloco usa a chave natural (slug, canal+versão, dia, item, chave de
+-- idempotência) e completa só as linhas que faltam; a segunda execução não duplica.
 -- Roda depois de `staff.sql`: o autor de cada conteúdo é uma pessoa de `admin1`..`admin5`.
 -- `banner.featured_character_id` nasce nulo porque `personagens.sql` roda depois; esse arquivo
 -- preenche as vagas de home no fim dele.
@@ -184,7 +184,8 @@ SELECT v.item_index, v.price_credits, v.duration_days, TRUE
     (591, 1200, 30::SMALLINT),
     (1226, 900, 30::SMALLINT)
   ) AS v(item_index, price_credits, duration_days)
- WHERE NOT EXISTS (SELECT 1 FROM portal.donate_shop_item);
+ WHERE NOT EXISTS (
+       SELECT 1 FROM portal.donate_shop_item x WHERE x.item_index = v.item_index);
 
 -- 8. Preço da capa de reino: linha única, versão 1.
 INSERT INTO portal.kingdom_cape_price (id, version, hekalotia_cost, akelonia_cost)

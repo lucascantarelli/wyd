@@ -55,7 +55,8 @@ bug de fonte — é o desenho que empurra o jogador para o Arch, onde o bônus v
 
 O insumo `LevelItem.txt` (161 linhas após deduplicação) define **qual item o personagem
 recebe ao atingir certo nível, por classe**. É a tabela de "kit grátis" do servidor clássico,
-e ela existe no banco como `level_item`.
+e ela existe no banco como `level_item` com **159 linhas**: as 2 do item 3751 ficam fora porque
+o slot 3751 está vazio no cliente.
 
 Colunas: `level`, `class_id`, `type_id`, `item_index`, `extras`.
 

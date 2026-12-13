@@ -89,13 +89,13 @@ tax_ledger (id, at, channel, source_kind, source_id, city_id, gross, guild_cut, 
 
 ## 5. Loja de NPC
 
-`npc_shop_item` (6.706 linhas) já modela: `npc_id`, `slot`, `item_index`, `eff1..3`,
-`effv1..3`, `quantity`.
+`npc_shop_item` (6.704 linhas na tabela; 6.706 no insumo) já modela: `npc_id`, `slot`,
+`item_index`, `eff1..3`, `effv1..3`, `quantity`.
 
 | Observação do dado | Consequência |
 |---|---|
 | 549 NPCs com `merchant > 0` | são lojas; o resto não vende |
-| `item_index` negativo (`-25426`, 2 linhas) | sentinela de "dinheiro" ou serviço — **UNVERIFIED**, sem FK |
+| `item_index` negativo (`-25426`, 2 linhas no insumo) | sentinela de "dinheiro" ou serviço — **UNVERIFIED**, sem FK; as 2 são recusadas por `ck_npc_shop_item_item`, por isso a tabela fecha em 6.704 |
 | 22 itens de loja fora do catálogo | loja pode vender item que não está no `ItemList` |
 
 **Não** criar FK em `npc_shop_item.item_index`: o dado legado tem item fora do catálogo, e a

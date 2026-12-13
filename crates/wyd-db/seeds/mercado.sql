@@ -5,8 +5,8 @@
 -- Depende de `portal.sql` (crédito e débito de doação), `personagens.sql` (personagem e item)
 -- e de `conteudo.sql` (catálogo de item).
 -- Idempotente: chave natural em carteira, extrato, taxa, transação e reputação; os blocos sem
--- chave natural (anúncio, custódia, lance, avaliação, notificação e disputa) só entram quando a
--- tabela está vazia, e o arquivo inteiro roda numa transação.
+-- chave natural usam checagem por linha. Antes de recarregar, remove anúncio de fixture órfão
+-- (personagem ou conta inexistente) e as linhas que dependem dele. O arquivo roda numa transação.
 
 -- 1. Regra de taxa: 500 bps até 30 de novembro, 300 bps desde 1 de dezembro.
 INSERT INTO portal.market_fee_rule (fee_bps, effective_from, created_by_person_id, note)
@@ -31,6 +31,59 @@ SELECT a.id, v.balance
   ) AS v(login, balance)
   JOIN game.account a ON a.login = v.login
 ON CONFLICT (account_id) DO NOTHING;
+
+-- 2.1 Remove o fixture órfão de uma execução anterior. `market_listing` não tem FK para
+-- personagem nem conta; sem esta limpeza, um `person` apagado deixa anúncio apontando para
+-- `character_id` que não existe e a custódia falha na FK.
+DELETE FROM portal.market_dispute d
+ USING portal.market_transaction t, portal.market_listing l
+ WHERE d.transaction_id = t.id AND t.listing_id = l.id
+   AND (NOT EXISTS (SELECT 1 FROM game.character c WHERE c.id = l.character_id)
+        OR NOT EXISTS (SELECT 1 FROM game.account a WHERE a.id = l.seller_account_id));
+DELETE FROM portal.market_review r
+ USING portal.market_transaction t, portal.market_listing l
+ WHERE r.transaction_id = t.id AND t.listing_id = l.id
+   AND (NOT EXISTS (SELECT 1 FROM game.character c WHERE c.id = l.character_id)
+        OR NOT EXISTS (SELECT 1 FROM game.account a WHERE a.id = l.seller_account_id));
+DELETE FROM portal.market_transaction t
+ USING portal.market_listing l
+ WHERE t.listing_id = l.id
+   AND (NOT EXISTS (SELECT 1 FROM game.character c WHERE c.id = l.character_id)
+        OR NOT EXISTS (SELECT 1 FROM game.account a WHERE a.id = l.seller_account_id));
+DELETE FROM portal.market_bid b
+ USING portal.market_listing l
+ WHERE b.listing_id = l.id
+   AND (NOT EXISTS (SELECT 1 FROM game.character c WHERE c.id = l.character_id)
+        OR NOT EXISTS (SELECT 1 FROM game.account a WHERE a.id = l.seller_account_id));
+DELETE FROM portal.market_notification n
+ WHERE n.ref_kind = 'anuncio'
+   AND NOT EXISTS (SELECT 1 FROM portal.market_listing l WHERE l.id = n.ref_id);
+DELETE FROM portal.market_notification n
+ WHERE n.ref_kind = 'transacao'
+   AND NOT EXISTS (SELECT 1 FROM portal.market_transaction t WHERE t.id = n.ref_id);
+DELETE FROM portal.market_review r
+ WHERE NOT EXISTS (SELECT 1 FROM game.account a WHERE a.id = r.reviewer_account_id)
+    OR NOT EXISTS (SELECT 1 FROM game.account a WHERE a.id = r.seller_account_id);
+DELETE FROM portal.market_dispute d
+ WHERE NOT EXISTS (SELECT 1 FROM game.account a WHERE a.id = d.opened_by_account_id);
+DELETE FROM portal.market_transaction t
+ WHERE NOT EXISTS (SELECT 1 FROM game.account a WHERE a.id = t.buyer_account_id)
+    OR NOT EXISTS (SELECT 1 FROM game.account a WHERE a.id = t.seller_account_id);
+DELETE FROM portal.market_bid b
+ WHERE NOT EXISTS (SELECT 1 FROM game.account a WHERE a.id = b.bidder_account_id);
+DELETE FROM portal.market_notification n
+ WHERE NOT EXISTS (SELECT 1 FROM game.account a WHERE a.id = n.account_id);
+DELETE FROM portal.market_reputation r
+ WHERE NOT EXISTS (SELECT 1 FROM game.account a WHERE a.id = r.account_id);
+DELETE FROM portal.market_ledger l
+ WHERE NOT EXISTS (SELECT 1 FROM game.account a WHERE a.id = l.account_id);
+DELETE FROM portal.market_wallet w
+ WHERE NOT EXISTS (SELECT 1 FROM game.account a WHERE a.id = w.account_id);
+DELETE FROM game.market_escrow e
+ WHERE NOT EXISTS (SELECT 1 FROM portal.market_listing l WHERE l.id = e.listing_ref);
+DELETE FROM portal.market_listing l
+ WHERE NOT EXISTS (SELECT 1 FROM game.character c WHERE c.id = l.character_id)
+    OR NOT EXISTS (SELECT 1 FROM game.account a WHERE a.id = l.seller_account_id);
 
 -- 3. Anúncios: 6 de venda (3 ativos, 1 vendido, 1 cancelado, 1 em disputa)
 -- e 4 de leilão (3 ativos, 1 vendido). Nascem em rascunho para receber a custódia.
@@ -59,7 +112,9 @@ SELECT a.id, c.id, v.item_index, cat.kind_slug, 1,
   JOIN game.account a ON a.login = v.seller
   JOIN game.character c ON c.name = v.personagem
   JOIN content.item_catalog cat ON cat.item_index = v.item_index
- WHERE NOT EXISTS (SELECT 1 FROM portal.market_listing);
+ WHERE NOT EXISTS (
+       SELECT 1 FROM portal.market_listing x
+        WHERE x.item_index = v.item_index AND x.created_at = v.created_at);
 
 -- 4. Custódia: uma por anúncio. O estado acompanha o desfecho do anúncio.
 -- O anúncio 1103 diz refino 11, mas a custódia guarda o item real com refino 10:
@@ -84,7 +139,9 @@ SELECT l.character_id, l.item_index, l.qty,
     (2694, 'retido',    NULL::TIMESTAMPTZ),
     (1115, 'entregue',  TIMESTAMPTZ '2026-12-12 12:00+00')
   ) AS v(item_index, state, closed_at) ON v.item_index = l.item_index
- WHERE NOT EXISTS (SELECT 1 FROM game.market_escrow);
+ WHERE NOT EXISTS (
+       SELECT 1 FROM game.market_escrow e WHERE e.listing_ref = l.id)
+ON CONFLICT (idempotency_key) DO NOTHING;
 
 -- 5. Desfecho de cada anúncio: status final e referência da custódia.
 UPDATE portal.market_listing l
@@ -140,7 +197,10 @@ SELECT l.id, a.id, v.amount, v.status, v.created_at
   ) AS v(item_index, bidder, amount, status, created_at)
   JOIN portal.market_listing l ON l.item_index = v.item_index
   JOIN game.account a ON a.login = v.bidder
- WHERE NOT EXISTS (SELECT 1 FROM portal.market_bid);
+ WHERE NOT EXISTS (
+       SELECT 1 FROM portal.market_bid b
+        WHERE b.listing_id = l.id AND b.bidder_account_id = a.id
+          AND b.amount = v.amount AND b.created_at = v.created_at);
 
 -- 8. Cada anúncio conta os lances; o ativo aponta para o maior lance ainda de pé.
 UPDATE portal.market_listing l
@@ -164,7 +224,7 @@ SELECT l.id, b.id, l.seller_account_id, v.price, v.fee, v.price - v.fee,
   JOIN portal.market_listing l ON l.item_index = v.item_index
   JOIN game.account b ON b.login = v.buyer
   JOIN game.market_escrow e ON e.listing_ref = l.id
- WHERE NOT EXISTS (SELECT 1 FROM portal.market_transaction);
+ON CONFLICT (listing_id) DO NOTHING;
 
 -- 10. A custódia entregue aponta para a transação que a fechou.
 UPDATE game.market_escrow e
@@ -181,7 +241,10 @@ SELECT t.id, a.id, 'divergente',
   FROM portal.market_transaction t
   JOIN portal.market_listing l ON l.id = t.listing_id AND l.item_index = 1103
   JOIN game.account a ON a.login = 'admin2'
- WHERE NOT EXISTS (SELECT 1 FROM portal.market_dispute);
+ WHERE NOT EXISTS (
+       SELECT 1 FROM portal.market_dispute d
+        WHERE d.transaction_id = t.id AND d.opened_by_account_id = a.id
+          AND d.created_at = TIMESTAMPTZ '2026-12-11 18:00+00');
 
 -- 12. Avaliação: uma por transação. A do anúncio em disputa tem nota baixa.
 INSERT INTO portal.market_review
@@ -194,7 +257,7 @@ SELECT t.id, t.buyer_account_id, t.seller_account_id, v.rating, v.comment, v.cre
   ) AS v(item_index, rating, comment, created_at)
   JOIN portal.market_listing l ON l.item_index = v.item_index
   JOIN portal.market_transaction t ON t.listing_id = l.id
- WHERE NOT EXISTS (SELECT 1 FROM portal.market_review);
+ON CONFLICT (transaction_id) DO NOTHING;
 
 -- 13. Reputação: contadores iguais às transações e às notas acima.
 INSERT INTO portal.market_reputation
