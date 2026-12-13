@@ -1,11 +1,9 @@
 # `wyd-admin`: administração por HTTP/JSON interno.
-# O binário sobe o composition root com as sondas e as rotas de moderação,
-# carteira, configuração de canal, imposto, preço, kick/broadcast e custódia de
-# mercado, apoiado no pool `sqlx`, nas transações do módulo `banco`, no log
-# estruturado de `observabilidade` e no cliente HTTP do `wyd-server` (páginas
-# `docs/planos/banco.md`, `docs/roadmap/WYDADM-06.md`, `docs/roadmap/WYDADM-07.md`,
-# `docs/roadmap/WYDADM-08.md`, `docs/roadmap/WYDADM-09.md` e
-# `docs/roadmap/WYDADM-10.md`).
+# O binário sobe o composition root (`bootstrap/`) com as sondas e as rotas de
+# moderação, carteira, configuração de canal, imposto, preço, kick/broadcast e
+# custódia de mercado. O SQL, o pool e a transação são do `wyd-db`; o log
+# estruturado mora em `infra/`, e o cliente do `wyd-server` em
+# `adaptadores/saida/`. `sqlx` só entra em teste, para as fixtures.
 [package]
 name = "wyd-admin"
 version.workspace = true

@@ -165,8 +165,10 @@ async fn preparar() -> Cenario {
     .await
     .expect("criar conta");
     let personagem: i64 = sqlx::query_scalar(
+        // `game.character.content_version` é FK para `content.content_version.id`, que é sempre `1`
+        // (`ck_content_version_linha_unica`); o número da versão mora na coluna `version`.
         "INSERT INTO game.character (account_id, slot, name, class, level, exp, content_version)
-         VALUES ($1, 1, 'Heroi de Teste', 1, 7, 1234, 7) RETURNING id",
+         VALUES ($1, 1, 'Heroi de Teste', 1, 7, 1234, 1) RETURNING id",
     )
     .bind(conta)
     .fetch_one(&setup)
@@ -273,8 +275,13 @@ async fn conteudo_publico_responde_o_contrato() {
     assert_eq!(busca.status, 200, "{}", busca.corpo);
     let achados = corpo_json(&busca)["data"].clone();
     assert_eq!(achados["items"][0]["item_index"], 9001);
-    assert_eq!(achados["maps"][0]["map_id"], 1);
+    // O mapa é procurado pelo próprio nome: "Espada" está só no item.
+    assert!(achados["maps"].as_array().is_some_and(Vec::is_empty));
     assert!(achados["guides"].as_array().is_some_and(Vec::is_empty));
+
+    let mapa = chamar(banco, "/search?q=Destino").await;
+    assert_eq!(mapa.status, 200, "{}", mapa.corpo);
+    assert_eq!(corpo_json(&mapa)["data"]["maps"][0]["map_id"], 2);
 
     let curta = chamar(banco, "/search?q=e").await;
     assert_eq!(curta.status, 200);
@@ -298,7 +305,7 @@ async fn conteudo_publico_responde_o_contrato() {
     assert_eq!(armaria.status, 200, "{}", armaria.corpo);
     let perfil = corpo_json(&armaria)["data"].clone();
     assert_eq!(perfil["character"]["name"], "Heroi de Teste");
-    assert_eq!(perfil["character"]["content_version"], 7);
+    assert_eq!(perfil["character"]["content_version"], 1);
     assert!(perfil["character"].get("account_id").is_none());
     assert!(perfil["character"].get("coin").is_none());
     assert_eq!(perfil["equipment"][0]["item_index"], 9001);

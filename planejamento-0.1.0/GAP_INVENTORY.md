@@ -130,8 +130,36 @@ P0 (feito ✓) → P1 (feito ✓) → P2 → P3 → P4 → P5 → P6.
   23 de contrato e 3 de guarda verdes; o alvo `sistema --features pg` **não** foi exercitado (exige
   `WYD_ADMIN_TEST_URL` com o papel `wyd_admin`). `wyd-portal`: `npm run typecheck` e `npm run test:unit`
   (guarda de arquitetura, 4 testes) verdes.
-- **Ainda aberto:** P4 do `wyd-portal` (gateway central G1–G5, 128 consultas `pg` em `src/`), o alvo
-  `sistema --features pg` do `wyd-admin` e o nome `assert` em `src/dominio/erro.ts` (idioma).
+- **Ainda aberto:** P4 do `wyd-portal` (gateway central G1–G5, 128 consultas `pg` em `src/`) e o nome
+  `assert` em `src/dominio/erro.ts` (idioma).
+
+## Verificação (2026-12-13, fechamento do `wyd-admin`)
+- **Alvo `--features pg` do `wyd-admin` fechado.** `wyd-ops/scripts/ci/admin-pg-local.sh` sobe o `db` do
+  compose, roda o `db-init`, cria os seis papéis e dá `LOGIN` ao `wyd_admin` (`db-prepare.sh admin`),
+  monta `WYD_ADMIN_TEST_URL` (superusuário, a partir do `docker compose config`, sem imprimir valor) e
+  `WYD_DB_URL_ADMIN` (`wyd_admin`/`test`) e roda `cargo test -p wyd-admin --features pg --test sistema
+  -- --test-threads=1`. Resultado: **87 testes, 0 falhas** (antes: 74/13, o alvo nunca tinha rodado).
+- **O que estava quebrado e foi corrigido no código:** `falhar_idempotencia` não era chamada no caminho
+  de registro ausente de `porta/{canal,carteira,economia}.rs`, e a reserva `in_progress` sumia no
+  rollback (agora vira `failed` e commita); `kick` devolvia `SessaoNaoEncontrada` para sessão já
+  liberada (`carregar_sessao` agora distingue ausente/liberada/viva → `404`/`409`); o hash do corpo era
+  `sha256(trim)` em seis agregados e canônico em `conta`, então o retry de `failed` dava
+  `IdempotenciaReusada` (unificado em `adaptador/postgres/resumo.rs`, canônico, com testes);
+  `array_agg` sem `coalesce` em `porta/conteudo` devolvia `NULL` e o `Vec<String>` dava `ADM_INTERNAL`
+  em `/items/{i}` e no armory; o `401`/`403`/`400` da borda HTTP usava `{"erro":...}` e não o envelope
+  `{"error":{"code","trace_id"}}` do C4.
+- **O que estava quebrado nos testes:** `conteudo.rs` gravava `content_version = 7` numa FK que aponta
+  para a linha única `content_version.id = 1`; `moderacao/escrita.rs` fixava o papel `postgres` (o
+  compose usa `POSTGRES_USER`) e agora deriva do DSN; `/search?q=Espada` esperava um mapa, mas o mapa é
+  procurado pelo próprio nome (a asserção passou a usar `q=Destino`).
+- **Teto de 300 linhas (gap 5):** fechado. O maior arquivo de `src/` tem 288 linhas
+  (`autenticacao.rs`); a guarda de `wyd-db` também voltou ao verde com `resumo.rs` e `porta/economia/preco.rs`.
+- **Suítes verdes medidas:** `wyd-db` lib 107, contrato 17, guarda 1, provision 2 (com `WYD_DB_TEST_URL`),
+  bin 7; `wyd-admin` lib 114, contrato 23, guarda 3, sistema `--features pg` 87. `cargo check --all-targets
+  -p wyd-admin` verde.
+- **P0–P6 do plano do `wyd-admin`:** conferidos item a item; árvore-alvo completa
+  (`bootstrap/dominio/aplicacao/adaptadores/infra`, sem `src/banco/`, `src/http/`, `src/parametros.rs`),
+  `sqlx` só em `dev-dependencies`, módulos mortos ausentes, guarda com os três testes.
 
 ## Verificação (2026-12-12)
 - Build wyd-db (cargo build -p wyd-db): OK.

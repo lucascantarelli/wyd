@@ -19,14 +19,5 @@ pub(super) fn map_sql(e: &sqlx::Error) -> ErroEconomiaDb {
 }
 
 pub(super) fn hash_canonico(corpo: &str) -> String {
-    use sha2::{Digest, Sha256};
-    let mut h = Sha256::new();
-    h.update(corpo.trim().as_bytes());
-    let d = h.finalize();
-    let mut s = String::with_capacity(64);
-    for b in d {
-        use std::fmt::Write as _;
-        let _ = write!(s, "{b:02x}");
-    }
-    s
+    crate::adaptador::postgres::resumo::hash_canonico(corpo)
 }

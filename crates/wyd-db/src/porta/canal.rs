@@ -81,16 +81,7 @@ fn map_sql(e: &sqlx::Error) -> ErroCanalDb {
     }
 }
 fn hash_canonico(corpo: &str) -> String {
-    use sha2::{Digest, Sha256};
-    let mut h = Sha256::new();
-    h.update(corpo.trim().as_bytes());
-    let d = h.finalize();
-    let mut s = String::with_capacity(64);
-    for b in d {
-        use std::fmt::Write as _;
-        let _ = write!(s, "{b:02x}");
-    }
-    s
+    crate::adaptador::postgres::resumo::hash_canonico(corpo)
 }
 
 #[allow(clippy::too_many_arguments)]
@@ -156,18 +147,34 @@ pub async fn alterar_canal(
 
     // persistir
     // ler antes
-    let antes = sqlx::query_as::<_, (bool, Option<i32>, Option<bool>, Option<String>)>(
+    let antes = match sqlx::query_as::<_, (bool, Option<i32>, Option<bool>, Option<String>)>(
         "SELECT enabled, max_players, maintenance, role FROM game.server_channel WHERE group_id = $1 AND channel = $2 FOR UPDATE"
-    ).bind(group_id).bind(channel).fetch_optional(&mut *tx).await.map_err(|e| map_sql(&e))?.ok_or(ErroCanalDb::CanalNaoEncontrado)?;
+    ).bind(group_id).bind(channel).fetch_optional(&mut *tx).await.map_err(|e| map_sql(&e))? {
+        Some(linha) => linha,
+        None => {
+            // Canal ausente: a transação só tem a reserva `in_progress`; ela vira `failed` e
+            // commita, para o retry reabrir a chave (contrato C4).
+            let _ = idem::falhar_idempotencia(&mut tx, CHAMADOR, "PUT", ROTA_CANAL, chave).await;
+            let _ = tx.commit().await;
+            return Err(ErroCanalDb::CanalNaoEncontrado);
+        }
+    };
     let (enabled_antes, maxp_antes, maint_antes, role_antes) = antes;
     let maxp_antes = maxp_antes.ok_or(ErroCanalDb::RegraViolacao)?;
     let maint_antes = maint_antes.ok_or(ErroCanalDb::RegraViolacao)?;
     let role_antes = role_antes.ok_or(ErroCanalDb::RegraViolacao)?;
 
     // atualizar
-    let depois = sqlx::query_as::<_, (String, String, bool, Option<i32>, Option<bool>, Option<String>, String, String)>(
+    let depois = match sqlx::query_as::<_, (String, String, bool, Option<i32>, Option<bool>, Option<String>, String, String)>(
         "UPDATE game.server_channel SET max_players = $3, maintenance = $4, role = $5, enabled = $6 WHERE group_id = $1 AND channel = $2 RETURNING host, status_url, enabled, max_players, maintenance, role, note, to_char(updated_at AT TIME ZONE 'UTC', 'YYYY-MM-DD\"T\"HH24:MI:SS\"Z\"')"
-    ).bind(group_id).bind(channel).bind(max_players).bind(maintenance).bind(role).bind(enabled).fetch_optional(&mut *tx).await.map_err(|e| map_sql(&e))?.ok_or(ErroCanalDb::CanalNaoEncontrado)?;
+    ).bind(group_id).bind(channel).bind(max_players).bind(maintenance).bind(role).bind(enabled).fetch_optional(&mut *tx).await.map_err(|e| map_sql(&e))? {
+        Some(linha) => linha,
+        None => {
+            let _ = idem::falhar_idempotencia(&mut tx, CHAMADOR, "PUT", ROTA_CANAL, chave).await;
+            let _ = tx.commit().await;
+            return Err(ErroCanalDb::CanalNaoEncontrado);
+        }
+    };
     let (host, status_url, enabled2, maxp2, maint2, role2, note_gravada, updated_at) = depois;
     let maxp2 = maxp2.ok_or(ErroCanalDb::RegraViolacao)?;
     let maint2 = maint2.ok_or(ErroCanalDb::RegraViolacao)?;

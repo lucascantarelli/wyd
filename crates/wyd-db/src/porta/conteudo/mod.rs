@@ -39,12 +39,14 @@ macro_rules! dados_utc {
 /// Nomes dos símbolos de efeito, na ordem de `effect_names`.
 macro_rules! rotulos_efeito {
     ($alias:ident) => {
+        // `coalesce` externo: sem efeito nenhum o `array_agg` devolve `NULL`, e o contrato pede
+        // lista vazia (`[]`), não `null` — decodificar `NULL` em `Vec<String>` dava `ADM_INTERNAL`.
         concat!(
-            "(SELECT array_agg(coalesce(f.name, u.slug) ORDER BY u.ord) \
+            "coalesce((SELECT array_agg(coalesce(f.name, u.slug) ORDER BY u.ord) \
                FROM unnest(",
             stringify!($alias),
             ".effect_names) WITH ORDINALITY AS u(slug, ord) \
-               LEFT JOIN content.item_effect f ON f.slug = u.slug)"
+               LEFT JOIN content.item_effect f ON f.slug = u.slug), '{}'::text[])"
         )
     };
 }

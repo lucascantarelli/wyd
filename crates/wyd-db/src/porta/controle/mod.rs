@@ -136,12 +136,18 @@ pub async fn expulsar_sessao(
         }
     }
 
-    let (group_id, channel) = match carregar_sessao_viva(&mut tx, session_id).await? {
-        Some(par) => par,
-        None => {
+    let (group_id, channel) = match carregar_sessao(&mut tx, session_id).await? {
+        EstadoSessao::Viva(par) => par,
+        EstadoSessao::Ausente => {
             let _ = idem::falhar_idempotencia(&mut tx, CHAMADOR, METODO, ROTA_KICK, chave).await;
             let _ = tx.commit().await;
             return Err(ErroControleDb::SessaoNaoEncontrada);
+        }
+        EstadoSessao::Liberada => {
+            // Sessão existe e já foi liberada: `409` de "não viva", não `404`.
+            let _ = idem::falhar_idempotencia(&mut tx, CHAMADOR, METODO, ROTA_KICK, chave).await;
+            let _ = tx.commit().await;
+            return Err(ErroControleDb::SessaoNaoViva);
         }
     };
     if let Err(erro) = controle.kick(group_id, channel, session_id).await {
@@ -197,10 +203,20 @@ pub async fn expulsar_sessao(
 }
 
 /// Lê a sessão `FOR UPDATE`; `None` quando ela não existe ou já foi liberada.
-async fn carregar_sessao_viva(
+/// Estado da sessão alvo do kick.
+///
+/// `Ausente` e `Liberada` são respostas diferentes: `404` para id que não existe e `409` para
+/// sessão que já foi encerrada (`released_at` preenchido).
+enum EstadoSessao {
+    Ausente,
+    Liberada,
+    Viva((i16, i16)),
+}
+
+async fn carregar_sessao(
     tx: &mut Transaction<'_, Postgres>,
     session_id: i64,
-) -> Result<Option<(i16, i16)>, ErroControleDb> {
+) -> Result<EstadoSessao, ErroControleDb> {
     let sessao = sqlx::query_as::<_, (i16, i16, Option<String>)>(
         r#"
             SELECT group_id,
@@ -218,8 +234,9 @@ async fn carregar_sessao_viva(
     .map_err(|e| helpers::map_sql(&e))?;
 
     match sessao {
-        None | Some((_, _, Some(_))) => Ok(None),
-        Some((group_id, channel, None)) => Ok(Some((group_id, channel))),
+        None => Ok(EstadoSessao::Ausente),
+        Some((_, _, Some(_))) => Ok(EstadoSessao::Liberada),
+        Some((group_id, channel, None)) => Ok(EstadoSessao::Viva((group_id, channel))),
     }
 }
 

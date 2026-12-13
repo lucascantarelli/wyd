@@ -1,7 +1,7 @@
 //! Autenticação de serviço: token, papel mínimo e cabeçalho de rastro.
 
 use super::requisicao::obter_header;
-use super::resposta::Resposta;
+use super::resposta::{erro_json, Resposta};
 use crate::dominio::papel::{tem_papel_minimo, Papel};
 
 pub(super) fn autenticar(
@@ -11,20 +11,25 @@ pub(super) fn autenticar(
 ) -> Result<String, Resposta> {
     let authorization = obter_header(requisicao, "authorization");
     match config.verificar_papel(authorization.as_deref(), minimo) {
+        // Envelope `error.code` do contrato C4, com o `trace_id` que veio (vazio se faltou).
         Err(ErroAuth::SemToken | ErroAuth::TokenInvalido) => {
-            Err(Resposta::nova(401, "{\"erro\":\"ADM_UNAUTHORIZED\"}"))
+            Err(erro_json(401, "ADM_UNAUTHORIZED", &rastro(requisicao)))
         }
         Err(ErroAuth::PapelInsuficiente) => {
-            Err(Resposta::nova(403, "{\"erro\":\"ADM_FORBIDDEN\"}"))
+            Err(erro_json(403, "ADM_FORBIDDEN", &rastro(requisicao)))
         }
         Ok(_) => match obter_header(requisicao, "x-trace-id")
             .map(|v| v.trim().to_string())
             .filter(|v| !v.is_empty())
         {
             Some(trace) => Ok(trace),
-            None => Err(Resposta::nova(400, "{\"erro\":\"ADM_INVALID_HEADER\"}")),
+            None => Err(erro_json(400, "ADM_INVALID_HEADER", &rastro(requisicao))),
         },
     }
+}
+
+fn rastro(requisicao: &str) -> String {
+    obter_header(requisicao, "x-trace-id").unwrap_or_default()
 }
 
 /// Tokens de desenvolvimento e de ambiente (até dois durante a rotação).

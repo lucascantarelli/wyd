@@ -60,12 +60,21 @@ else
 fi
 
 if [ "${WYD_DB_SEED:-0}" = "1" ]; then
-    # Referência do jogo primeiro (catálogo e mundo), depois canal e contas de teste: nesta
-    # ordem as chaves naturais das seeds seguintes já existem.
-    for arquivo in conteudo.sql dev.sql staff.sql; do
-        psql "$WYD_DB_URL" -v ON_ERROR_STOP=1 -q -f "/seeds/$arquivo"
-    done
-    echo "db-init: migrations e seed aplicados"
+    # Seed é idempotente no nível do arquivo, não de cada `INSERT`: `conteudo.sql` é dado de
+    # referência e carrega a versão em `content.content_version`. Se a linha existe, o seed já
+    # rodou e repetir só produziria `duplicate key` (medido em 2026-12-13).
+    if [ "$(psql "$WYD_DB_URL" -Atc "SELECT to_regclass('content.content_version') IS NOT NULL
+        AND EXISTS (SELECT 1 FROM content.content_version)")" = "t" ]; then
+        echo "db-init: seed já presente, pulado"
+    else
+        # Referência do jogo primeiro (catálogo e mundo), depois canal e contas de teste: nesta
+        # ordem as chaves naturais das seeds seguintes já existem. Cada arquivo roda numa
+        # transação só: falha no meio desfaz o arquivo e o próximo `db-init` recomeça limpo.
+        for arquivo in conteudo.sql dev.sql staff.sql; do
+            psql "$WYD_DB_URL" -v ON_ERROR_STOP=1 -q --single-transaction -f "/seeds/$arquivo"
+        done
+        echo "db-init: migrations e seed aplicados"
+    fi
 else
     echo "db-init: migrations aplicadas"
 fi

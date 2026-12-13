@@ -71,16 +71,7 @@ fn map_sql(e: &sqlx::Error) -> ErroCarteiraDb {
 }
 
 fn hash_canonico(corpo: &str) -> String {
-    use sha2::{Digest, Sha256};
-    let mut h = Sha256::new();
-    h.update(corpo.trim().as_bytes());
-    let d = h.finalize();
-    let mut s = String::with_capacity(64);
-    for b in d {
-        use std::fmt::Write as _;
-        let _ = write!(s, "{b:02x}");
-    }
-    s
+    crate::adaptador::postgres::resumo::hash_canonico(corpo)
 }
 
 fn calcular_novo_saldo(atual: i64, delta: i64) -> Result<i64, ErroCarteiraDb> {
@@ -161,7 +152,12 @@ pub async fn ajustar_carteira(
             .fetch_optional(&mut *tx)
             .await
             .map_err(|e| map_sql(&e))?;
-    let atual = atual.ok_or(ErroCarteiraDb::CarteiraNaoEncontrada)?;
+    let Some(atual) = atual else {
+        // Carteira ausente: a reserva `in_progress` vira `failed` e commita (contrato C4).
+        let _ = idem::falhar_idempotencia(&mut tx, CHAMADOR, "POST", ROTA_CARTEIRA, chave).await;
+        let _ = tx.commit().await;
+        return Err(ErroCarteiraDb::CarteiraNaoEncontrada);
+    };
     if atual != expected_coin {
         let _ = idem::falhar_idempotencia(&mut tx, CHAMADOR, "POST", ROTA_CARTEIRA, chave).await;
         let _ = tx.commit().await;

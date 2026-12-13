@@ -8,5 +8,7 @@ pub mod entrega;
 pub mod idempotencia;
 /// Agregado de personagem.
 pub mod personagem;
+/// Hash canônico do corpo para a idempotência.
+pub mod resumo;
 /// Agregado de sessão.
 pub mod sessao;

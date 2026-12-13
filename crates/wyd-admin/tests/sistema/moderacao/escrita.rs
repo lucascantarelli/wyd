@@ -203,6 +203,13 @@ async fn privilegio_negado_e_papel_sao_conferidos() {
     let db = erro.as_database_error().expect("erro do banco");
     assert_eq!(db.code().as_deref(), Some("42501"));
 
+    // O papel do superusuário é o do DSN de setup, não um nome fixo: o container do compose usa
+    // `POSTGRES_USER` e o service container do CI usa `postgres`.
+    let superusuario = url_setup()
+        .rsplit_once("://")
+        .and_then(|(_, resto)| resto.split_once(':'))
+        .map(|(usuario, _)| usuario.to_string())
+        .expect("usuario no WYD_ADMIN_TEST_URL");
     let erro = Banco::conectar(&url_setup()).await.unwrap_err();
-    assert!(matches!(erro, ErroBanco::PapelInesperado(papel) if papel == "postgres"));
+    assert!(matches!(erro, ErroBanco::PapelInesperado(ref papel) if *papel == superusuario));
 }
