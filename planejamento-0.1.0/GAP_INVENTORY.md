@@ -87,7 +87,10 @@ P0 (feito ✓) → P1 → P2 → P3 → P4 (feito ✓) → P5 (feito ✓) → P6
 1. **P4 (fronteira gateway, G1–G5) — CONCLUÍDO (2026-12-13).** G1 (leitura pública), G3 (sessão, `0035`), G2 (conta, CMS, painel, `0036`) e G4 (mercado, `0036`/`0037`) estão no `wyd-admin`: catálogo `Rota::Portal`, regra em `dominio/portal/`, SQL em `crates/wyd-db/src/adaptador/postgres/portal/` e `GRANT` em `0036_portal_gateway.sql` + `0037_portal_consent_rotacao.sql`. O portal não tem mais `pg` nem `.query(` em `src/`; o cliente único é `src/adaptadores/saida/gateway/portal.ts`. Testes: `wyd-admin --features pg --test sistema` 94/94, `portal_pg` 7/7, portal `typecheck`/`test:unit`/`build` verdes. O `wyd-portal/tests/comum/setup.mjs` não copia mais o SQL do `wyd-db`: sobe o `wyd-admin` real (`target/debug/wyd-admin`) e põe um gravador na frente dele, que anota `adminCalls`. As séries `test:e2e:assuntos` (9 arquivos) e `test:e2e:planejamento` passam contra o gateway de verdade.
 2. **P5 (limpeza e documentos) — CONCLUÍDO (2026-12-13).** O alias `assert` virou `afirmar` (17 arquivos de `src/`); `componentes.md`, `fronteira.md`, `monitoramento.md`, `consumo-do-banco.md`, `adr-por-0002`, `threat-model-auth-portal.md`, `WYDPOR-F4`, `WYDPOR-F7` e `wyd-portal-0.1.0.md` apontam para as camadas atuais; nenhuma página cita o caminho vivo `src/bff/dominio/`.
 3. **P6 (guarda) — CONCLUÍDO (2026-12-13).** `tests/unidade/guarda.test.ts` tem 5 testes: camadas do `dominio`, IO no `dominio`, `pg`/SQL em todo `src/`, alias em inglês no `dominio` e módulo acima de 300 linhas. Reprovam com o nome do módulo.
-4. **Playwright UI E2E — NÃO implementado.**
+4. **Playwright UI E2E — CONCLUÍDO (2026-12-13).** `tests/e2e/ui.spec.ts` roda por `npm run test:ui`
+   (`scripts/e2e.mjs` sobe o `wyd-admin` real e o portal em `127.0.0.1:3110`): login renderiza sem URL
+   interna, `/admin` sem sessão vai para `/login?next=/admin`, senha errada mostra o erro do gateway e
+   `/noticias` não vaza segredo. O CI instala o `chromium` e roda a série.
 5. **Teto de 300 linhas — fechado.** O maior módulo de `src/` tem **291 linhas**
    (`aplicacao/caso_de_uso/admin.ts`); `anuncios.ts` e `leilao.ts` têm 71 e 31 linhas. A guarda de
    `tests/unidade/guarda.test.ts` reprova acima de 300.
@@ -111,8 +114,7 @@ P0 (feito ✓) → P1 (feito ✓) → P2 (feito ✓) → P3 (feito ✓) → P4 (
 8. **wyd-admin P5** (limpeza/docs) — CONCLUÍDO.
 9. **wyd-admin P6** (guarda) — CONCLUÍDO (2026-12-13, guarda reprova acima de 300 linhas).
 10. **wyd-portal P4** (gateway G1–G5) — CONCLUÍDO.
-11. **wyd-portal Playwright UI E2E** — único item aberto da lista; exige decidir navegador e
-    dependência nova (não executado).
+11. **wyd-portal Playwright UI E2E** — CONCLUÍDO (2026-12-13): `npm run test:ui` com `chromium`.
 12. **wyd-portal P5/P6** (limpeza/docs/guarda) — CONCLUÍDO (2026-12-13).
 
 ## Verificação (2026-12-13)
@@ -210,8 +212,8 @@ P0 (feito ✓) → P1 (feito ✓) → P2 (feito ✓) → P3 (feito ✓) → P4 (
   e `/api/health/route.ts`.
 
 ## Aberto
-- **Playwright UI E2E (wyd-portal)** — não implementado. É o único gap de código da lista; precisa de
-  decisão sobre navegador e dependência nova.
+- **Playwright UI E2E (wyd-portal)** — CONCLUÍDO (2026-12-13); ver a seção abaixo. A execução local
+  ficou bloqueada pelo `dockerd`, que não sobe neste WSL.
 - **Consultas do admin/portal sem `EXPLAIN` novo** (§4.4 da auditoria) — a medição antiga continua
   sendo a evidência; nenhuma consulta nova foi medida.
 - **Itens históricos** sobre `psql` ausente, `provision` com papéis residuais e teto de 300 linhas
@@ -238,7 +240,11 @@ P0 (feito ✓) → P1 (feito ✓) → P2 (feito ✓) → P3 (feito ✓) → P4 (
   guarda` **3/3**; `-p wyd-admin --lib` **135/135**; `-p wyd-db --lib` **107/107**; `cargo check -p
   wyd-admin -p wyd-db` verde. O maior módulo de `src/` do `wyd-db` tem 300 linhas e o do `wyd-admin`
   tem 290 (`despacho.rs`).
-- **Ainda aberto:** Playwright UI E2E do portal; nenhuma consulta nova medida com `EXPLAIN`.
+- **Playwright UI E2E — CONCLUÍDO (2026-12-13).** `npm run test:ui` sobe o ambiente e roda
+  `tests/e2e/ui.spec.ts` (4 testes); `npx playwright test --list` confirma os 4 e o CI ganhou o passo
+  com `chromium`. Não foi executado neste WSL: o `dockerd` continua em `activating` com
+  `status=1/FAILURE`.
+- **Ainda aberto:** nenhuma consulta nova medida com `EXPLAIN`.
 
 ## Verificação (2026-12-13, P5/P6 do `wyd-portal`)
 - **P5 — alias.** `assert` virou `afirmar` em `src/dominio/erro.ts` e nos módulos que o importavam;

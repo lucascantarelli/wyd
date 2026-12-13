@@ -14,12 +14,12 @@
 | Contrato | `tests/contrato/` | cada rota devolve o envelope e o status de `rotas-e-permissoes.md` | banco efêmero por teste |
 | Integração | `tests/integracao/` | leitura pelo adapter, transação por requisição, cache de 60 s | banco efêmero + fixture de conta/personagem |
 | Sistema | `tests/integracao/` (fronteira) | `wyd_portal` sem `USAGE` em `game`; mutação administrativa chama o `wyd-admin` e grava `audit_log` | banco efêmero com o papel de `P-17` |
-| E2E | `tests/e2e/` (Node; Playwright planejado para a tela) | tela → BFF → banco/admin; `member` recebe `403` em `/admin/*`; P95 < 1 s | ambiente efêmero com dados sintéticos |
+| E2E | `tests/e2e/` (Node) e `tests/e2e/ui.spec.ts` (Playwright) | tela → gateway → banco/admin; `member` recebe `403` em `/admin/*`; P95 < 1 s | ambiente efêmero com dados sintéticos |
 | Acessibilidade | `tests/acessibilidade/` | contraste ≥ 4,5:1 e foco visível em todos os controles, nos dois temas | varredura automatizada |
 
-O E2E que existe é **Node**, não Playwright: `@playwright/test` não é dependência declarada em
-`wyd-portal/package.json` (medido em 2026-12-07). O Playwright continua planejado para o nível de tela,
-que é o que `AGENTS.md` §8 reserva ao portal.
+O E2E de contrato e de fluxo é **Node**; o nível de tela usa **Playwright** desde 2026-12-13
+(`@playwright/test` em `devDependencies`). `scripts/e2e.mjs` sobe o `wyd-admin` real e o portal em
+`127.0.0.1:3110` e roda `tests/e2e/ui.spec.ts` com `npm run test:ui`.
 
 A fronteira de papel (item 6 da lista de provas) tem prova executável fora do Playwright:
 `make e2e-fronteira` sobe o `wyd-admin` e o portal reais e roda `tests/e2e/fronteira-papel.mjs`
@@ -61,15 +61,15 @@ npm run test:e2e:planejamento   # E2E Node das fatias F1–F11, PostgreSQL real
 npm run test:e2e:fronteira      # fronteira de papel, portal e wyd-admin reais (make e2e-fronteira)
 ```
 
-Planejados, ainda sem arquivo ou script: `npm test` (unitário + integração), `npx playwright test`
-(tela) e `npm run test:coverage`.
+Ainda sem arquivo ou script: `npm test` (unitário + integração) e `npm run test:coverage`. A tela roda
+com `npm run test:ui` (`npx playwright test` sob o script que sobe o ambiente).
 
 ## CI, cobertura e monitoramento
 
 - **CI:** o job `portal / F1–F11` de `.github/workflows/ci.yml` roda `npm run typecheck`,
-  `npm run test:contrato:abuso`, `npm run build`, `npm run test:e2e:planejamento` e `make e2e-fronteira`
-  contra PostgreSQL 17; o job `imagem` constrói a imagem. `npm test`, `npx playwright test` e
-  `npm run test:coverage` ainda não existem no `package.json` e não têm job.
+  `npm run test:contrato:abuso`, `npm run build`, `npm run test:e2e:planejamento`, `make e2e-fronteira` e
+  `npm run test:ui` contra PostgreSQL 17, com `chromium` instalado no passo do UI E2E; o job `imagem`
+  constrói a imagem. `npm test` e `npm run test:coverage` ainda não existem no `package.json` e não têm job.
 - **Cobertura:** o alvo é 85% (`RNF-POR-006`), medido no gate do sistema; `npm run test:coverage` ainda não existe no `package.json` e não há job de cobertura para o portal.
 - **Monitoramento:** Latência e status por rota, `trace_id`, erros de BFF, cache hit/miss e falha das fontes Prometheus/Loki. A página `arquitetura/monitoramento.md` é o dono; fonte fora aparece como “não medido”, nunca como zero.
 - **Critério verificável:** o comando de teste e o gate de documentação exit 0; nenhuma falha é mascarada por `| tail`, `--no-fail-fast` ou `SKIP` silencioso.

@@ -344,7 +344,7 @@ wyd-portal/tests/
 ├── contrato/                   alvo `test:contrato:abuso`
 │   ├── abuso-auth-portal.mjs   contrato de abuso (auth/portal)
 │   └── rotas.mjs              envelope e status de cada rota
-├── e2e/                        alvo `test:e2e` (Node; Playwright planejado para tela)
+├── e2e/                        alvos `test:e2e` (Node) e `test:ui` (Playwright, `ui.spec.ts`)
 │   ├── planejamento.mjs       F1–F11, PostgreSQL real
 │   ├── fronteira-papel.mjs    fronteira de papel, portal e wyd-admin reais
 │   └── run.mjs                agregador

@@ -21,7 +21,8 @@
 		"test:e2e": "node tests/e2e/run.mjs",
 		"test:e2e:planejamento": "node tests/e2e/planejamento.mjs",
 		"test:e2e:assuntos": "for f in tests/e2e/home.mjs tests/e2e/noticias.mjs tests/e2e/rankings.mjs tests/e2e/item.mjs tests/e2e/atlas.mjs tests/e2e/busca.mjs tests/e2e/personagem.mjs tests/e2e/admin.mjs tests/e2e/mercado.mjs; do node $f || exit 1; done",
-		"test:e2e:fronteira": "node tests/e2e/fronteira-papel.mjs"
+		"test:e2e:fronteira": "node tests/e2e/fronteira-papel.mjs",
+		"test:ui": "node scripts/e2e.mjs"
 	},
 	"dependencies": {
 		"@node-rs/argon2": "2.2.2",
@@ -36,10 +37,10 @@
 		"@playwright/test": "^1.66.0",
 		"@types/node": "26.6.12",
 		"@types/pg": "8.23.1",
-		"pg": "8.23.1",
 		"@types/react": "19.3.3",
 		"@types/react-dom": "19.3.0",
 		"@vitest/coverage-v8": "^5.1.2",
+		"pg": "8.23.1",
 		"typescript": "7.0.2",
 		"vite-tsconfig-paths": "^6.1.1",
 		"vitest": "^5.1.2"

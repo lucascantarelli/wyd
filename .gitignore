@@ -53,8 +53,10 @@ __pycache__/
 
 .tmp/
 
-# Artefatos gerados do portal TypeScript
+# Artefatos gerados do portal TypeScript e do Playwright
 /wyd-portal/*.tsbuildinfo
+/wyd-portal/playwright-report/
+/wyd-portal/test-results/
 
 # Contas locais do login (hash argon2id do seed de dev); gerar com --hash-senha
 /crates/wyd-server/contas.dev

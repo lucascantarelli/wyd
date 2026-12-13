@@ -38,8 +38,8 @@ Comandos executados na raiz do repositório.
 | rotas de API | **22** | `find wyd-portal/src/app/api -name 'route.ts' \| wc -l` |
 
 `tests/e2e/planejamento.mjs` cobre F1–F11 e passou contra PostgreSQL real em 2026-12-04 (`V`; sobe
-`next start` e um `wyd-admin` HTTP falso). Não há teste de navegador: as pastas `acessibilidade/`,
-`contrato/` e `integracao/` seguem vazias.
+`next start` e o `wyd-admin` real). Desde 2026-12-13 há teste de navegador em `tests/e2e/ui.spec.ts`
+(`npm run test:ui`); `acessibilidade/` e `integracao/` seguem vazias.
 
 As rotas realizadas e as divergências com o contrato de 50 rotas estão em
 `wyd-docs/docs/sistemas/wyd-portal/arquitetura/rotas-e-permissoes.md` §7. O `package.json` declara
