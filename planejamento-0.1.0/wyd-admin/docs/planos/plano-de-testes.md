@@ -7,14 +7,13 @@
 **Estado:** proposto (2026-11-21); alvo de custódia acrescentado em 2026-11-22; `tests/sistema/custodia.rs` implementado em 2026-12-01; alvo de canal (`tests/sistema/canais.rs`) implementado em 2026-12-01; alvo de imposto e preço (`tests/sistema/economia.rs`) implementado em 2026-12-01; alvo de kick e broadcast (`tests/sistema/kick_broadcast.rs`) implementado em 2026-12-01; alvo de auditoria (`tests/sistema/auditoria.rs`) e job de cobertura (`coverage-admin`) implementados em 2026-12-01.
 
 ## Pirâmide e alvos
-**Medido em 2026-12-11:** existem `tests/sistema/integracao_pg.rs`, `tests/sistema/custodia.rs`,
-`tests/sistema/canais.rs`, `tests/sistema/conta.rs`, `tests/sistema/economia.rs`,
-`tests/sistema/kick_broadcast.rs` e `tests/sistema/auditoria.rs`, todos num alvo só — `tests/sistema.rs`,
-com `#[path] mod` e sem `[[test]]` no `Cargo.toml`. A feature `pg` continua no manifesto; a exigência
-dela mora em cada assunto (`#![cfg(feature = "pg")]`). A lib tem testes próprios e os sete assuntos
-somam cenários próprios. Os alvos
-`tests/contrato.rs`, `tests/acoes.rs`, `tests/idempotencia.rs` e `tests/papel.rs` não existem como
-arquivos separados: a cobertura equivalente está em `src/contrato/*` e nos seis alvos atuais.
+**Medido em 2026-12-13:** os assuntos PostgreSQL moram num alvo só — `tests/sistema.rs`, com
+`#[path] mod` e sem `[[test]]` no `Cargo.toml`: `auditoria`, `canais`, `carteira`, `conta`, `conteudo`,
+`custodia`, `economia`, `kick_broadcast`, `moderacao`, `papel`, `portal`, `processo` e `sessao_portal`.
+A feature `pg` continua no manifesto; a exigência dela mora em cada assunto
+(`#![cfg(feature = "pg")]`). A lib tem testes próprios. `tests/contrato/*` cobre envelope,
+autenticação, idempotência, ações e leitura; `tests/sistema/papel.rs` cobre `401`, `403` e o `GRANT`
+real do `wyd_admin`.
 
 **Guarda de arquitetura (P6):** `tests/guarda.rs` prova por nome de módulo que `src/` não referencia
 `sqlx::` diretamente, que `src/dominio/` não importa IO e lista módulos acima de 300 linhas.
@@ -35,7 +34,7 @@ executa `integracao_pg`, `custodia`, `canais`, `economia`, `kick_broadcast` e `a
 | Integração | `tests/sistema/economia.rs` (implementado) | `PUT /cities/{code}/tax` e `PUT /items/{item_index}/prices/{npc_id}` gravam e auditam na mesma transação; faixa/preço inválido é `422` sem transação; alvo ausente é `404`; `expected_*` divergente é `409`; replay não duplica auditoria; concorrência produz um `200` e um `409`; rollback desfaz o `UPDATE` | banco efêmero + fixture de cidade e par `(item_index, npc_id)`; nenhuma linha nova em `game.city` ou `game.item_price` |
 | Integração | `tests/sistema/kick_broadcast.rs` (implementado) | kick sem ack/timeout não grava `released_at`, auditoria nem chave; `200` grava liberação e audita; sessão ausente é `404`, já liberada é `409`; broadcast audita sem tabela de jogo; replay não reenvia; concorrência da mesma chave executa uma vez; chaves diferentes deixam uma vencer | banco efêmero + fixture de conta, dois canais e sessão; dublê de `CanalControle` para ack, falha e timeout |
 | Integração | `tests/sistema/auditoria.rs` (implementado) | resposta de moderação, carteira, canal, imposto e preço liga `audit_id` à linha de `ops.audit_log`, com ação/alvo fechados; replay reusa o mesmo `audit_id` sem segunda linha; erro de contrato não grava; concorrência da mesma chave grava uma auditoria | banco efêmero + fixture de conta/carteira, canal, cidade e item; nenhuma migration nova |
-| Sistema | `tests/papel.rs` | `401`/`403` e `GRANT` real do papel | banco efêmero com o papel de `LAC-ADM-01` |
+| Sistema | `tests/sistema/papel.rs` | `401`/`403` no processo real e `GRANT` do papel | banco efêmero com o papel de `LAC-ADM-01` |
 | E2E | portal (Playwright) | tela → BFF → admin → banco | fora deste sistema; contrato coberto aqui |
 
 E2E do admin é Rust, coerente com `AGENTS.md` §8: quem tem navegador é o portal.

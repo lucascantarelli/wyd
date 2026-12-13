@@ -243,8 +243,8 @@ SELECT t.id, a.id, 'divergente',
   JOIN game.account a ON a.login = 'admin2'
  WHERE NOT EXISTS (
        SELECT 1 FROM portal.market_dispute d
-        WHERE d.transaction_id = t.id AND d.opened_by_account_id = a.id
-          AND d.created_at = TIMESTAMPTZ '2026-12-11 18:00+00');
+        WHERE d.transaction_id = t.id AND d.state = 'aberta')
+ON CONFLICT (transaction_id) WHERE state = 'aberta' DO NOTHING;
 
 -- 12. Avaliação: uma por transação. A do anúncio em disputa tem nota baixa.
 INSERT INTO portal.market_review

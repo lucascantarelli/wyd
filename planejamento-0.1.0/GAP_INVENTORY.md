@@ -56,14 +56,23 @@ B0 (aceito ✓) → W0 (páginas) → W1 (feito ✓) → W2 (feito) → W3 (feit
 - P4 (fronteira wyd-db) concluído (2026-12-12): src/banco/ removido, movido para bootstrap/banco/. SQL já no wyd-db. Referências atualizadas.
 - P5 (limpeza e documentos) concluído (2026-12-12): src/parametros.rs removido. Lógica migrada para adaptadores/entrada/http/requisicao.rs. Referências atualizadas.
 - P6 (guarda) concluído (2026-12-12): tests/guarda.rs com 3 testes. Todos passam.
+- Alvo `papel` concluído (2026-12-13): `tests/sistema/papel.rs` deixou de ser esqueleto e prova
+  `401`, `403` e o `GRANT` real do `wyd_admin`.
 
 ### Gaps / pendências
 1. **P4 (fronteira wyd-db) — CONCLUÍDO (2026-12-12).** src/banco/ removido (movido para bootstrap/banco/). SQL já estava no wyd-db (porta/ + adaptador/postgres/). sqlx ausente de produção. Todas as referências atualizadas (src/ e tests/).
 2. **P5 (limpeza e documentos) — CONCLUÍDO (2026-12-12).** src/parametros.rs removido. Lógica migrada para adaptadores/entrada/http/requisicao.rs (dividir, Parametros, decodificar + 4 testes). Referências atualizadas em conteudo/mod.rs, rotas/mod.rs, busca.rs, consulta.rs. docs podem precisar de revisão.
 3. **P6 (guarda) — CONCLUÍDO (2026-12-12).** tests/guarda.rs com 3 testes (sqlx, 300 linhas, dominio IO). Todos passam. Guarda reprova violação por nome de módulo.
-4. **0039 documentada** — migrations-checklist.md marca parcial.
-5. **Violação de teto de 300 linhas:** dominio/conteudo/dto.rs (395), dominio/canal/configuracao.rs (332).
-6. **G1 prova de ponta a ponta** incompleta.
+4. **Alvo `papel` — CONCLUÍDO (2026-12-13).** `tests/sistema/papel.rs` tem três cenários: o
+   processo real devolve `401` sem token e `403` para `member`, e `wyd_admin` recebe `42501` ao tentar
+   `DELETE` em `game.account_moderation`. Rodada filtrada: 3/3; alvo `sistema` completo: 97/97.
+5. **Teto de 300 linhas — CONCLUÍDO.** O maior módulo de `src/` tem **290 linhas**
+   (`adaptadores/entrada/http/despacho.rs`); a lista antiga (`dto.rs` 395, `configuracao.rs` 332) já
+   não vale.
+6. **G1 prova de ponta a ponta — CONCLUÍDO (2026-12-13).** O E2E do portal sobe o `wyd-admin` real
+   com gravador de chamadas; ver a seção P4 do portal.
+7. **Aliases em inglês — CONCLUÍDO (2026-12-13).** `AuthError`, `AuthConfig`, `with_token`, `verify`,
+   `verificar_token` e `trace_id` foram removidos de `autenticacao.rs`; restam os nomes em português.
 
 ### Dead code / obsoleto
 - (nenhum — src/banco/ e src/parametros.rs removidos)
@@ -170,6 +179,15 @@ P0 (feito ✓) → P1 (feito ✓) → P2 (feito ✓) → P3 (feito ✓) → P4 (
 - **Suítes verdes medidas:** `wyd-db` lib 107, contrato 17, guarda 1, provision 2 (com `WYD_DB_TEST_URL`),
   bin 7; `wyd-admin` lib 114, contrato 23, guarda 3, sistema `--features pg` 87. `cargo check --all-targets
   -p wyd-admin` verde.
+- **Alvo `papel` e aliases (2026-12-13).** `tests/sistema/papel.rs` deixou de ser esqueleto: prova
+  `401`/`403` no processo real e `42501` no `DELETE` de `wyd_admin`. `AuthError`, `AuthConfig`,
+  `with_token`, `verify`, `verificar_token` e `trace_id` foram removidos. Medido: lib 135, contrato 23,
+  guarda 3, sistema `--features pg` **97/97**.
+- **Seed `mercado.sql` idempotente (2026-12-13).** A terceira execução do `db-init` duplicava a disputa
+  da transação 2 (`ux_market_dispute_aberta`). A checagem passou a considerar a disputa aberta por
+  `transaction_id` e o `INSERT` ganhou `ON CONFLICT (transaction_id) WHERE state = 'aberta' DO NOTHING`.
+  `make db-deploy-check`, `seeds-aceite.sh` e mais duas execuções do `db-init` passaram; o alvo
+  `sistema` ainda executou o `db-init` uma quarta vez sem erro.
 - **P0–P6 do plano do `wyd-admin`:** conferidos item a item; árvore-alvo completa
   (`bootstrap/dominio/aplicacao/adaptadores/infra`, sem `src/banco/`, `src/http/`, `src/parametros.rs`),
   `sqlx` só em `dev-dependencies`, módulos mortos ausentes, guarda com os três testes.
@@ -321,7 +339,7 @@ P0 (feito ✓) → P1 (feito ✓) → P2 (feito ✓) → P3 (feito ✓) → P4 (
    de `WYD_ADMIN_ACCOUNTS` puder variar; o mapa conta → personagem é decisão do dono.
 2. Rodar `EXPLAIN` das leituras restantes do admin/portal (§4.4); a `meus` já está coberta.
 3. Rodar o alvo `wyd-admin --features pg --test sistema` e as séries E2E em uma rodada limpa; a última
-   medição registrada é 87 testes de sistema e 9/9 + F1–F11 de E2E.
+   medição registrada é 97 testes de sistema e 9/9 + F1–F11 de E2E.
 4. Fechar o plano de testes do `wyd-portal`: `tests/integracao/` e `tests/acessibilidade/` ainda têm
    só `.gitkeep`, e a cobertura de 85% não tem job. O plano de reorganização P0–P6 está concluído.
 5. Decidir se o seed de dev preenche a carteira de `game.account_wallet` de `teste01`; o fluxo do

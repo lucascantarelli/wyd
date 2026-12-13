@@ -76,9 +76,6 @@ pub enum ErroAuth {
     PapelInsuficiente,
 }
 
-/// Alias em inglês para [`ErroAuth`].
-pub type AuthError = ErroAuth;
-
 impl fmt::Display for ErroAuth {
     fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
         match self {
@@ -98,9 +95,6 @@ pub struct ConfigAuth {
     pub tokens: Vec<(String, Papel)>,
 }
 
-/// Alias em inglês para [`ConfigAuth`].
-pub type AuthConfig = ConfigAuth;
-
 impl ConfigAuth {
     /// Cria uma configuração a partir de uma lista de pares.
     pub fn new(tokens: Vec<(String, Papel)>) -> Self {
@@ -112,11 +106,6 @@ impl ConfigAuth {
         Self {
             tokens: vec![(token.into(), papel)],
         }
-    }
-
-    /// Alias em inglês para [`ConfigAuth::com_token`].
-    pub fn with_token(token: impl Into<String>, role: Papel) -> Self {
-        Self::com_token(token, role)
     }
 
     /// Verifica o cabeçalho `Authorization: Bearer <token>` em tempo constante.
@@ -161,27 +150,6 @@ impl ConfigAuth {
         }
         Ok(papel)
     }
-
-    /// Alias em inglês para [`ConfigAuth::verificar`].
-    pub fn verify(&self, authorization: Option<&str>) -> Result<Papel, ErroAuth> {
-        self.verificar(authorization)
-    }
-}
-
-/// Alias em inglês para [`ConfigAuth::verificar`].
-pub fn verify(config: &ConfigAuth, authorization: Option<&str>) -> Result<Papel, ErroAuth> {
-    config.verificar(authorization)
-}
-
-/// Verifica um token diretamente contra uma lista de tokens aceitos.
-pub fn verificar_token(
-    tokens: &[(String, Papel)],
-    authorization: Option<&str>,
-) -> Result<Papel, ErroAuth> {
-    ConfigAuth {
-        tokens: tokens.to_vec(),
-    }
-    .verificar(authorization)
 }
 
 /// Extrai o valor do cabeçalho `X-Trace-Id` (case-insensitive) de uma requisição.
@@ -197,11 +165,6 @@ pub fn extrair_trace_id(requisicao: &str) -> Option<String> {
         }
     }
     None
-}
-
-/// Alias em inglês para [`extrair_trace_id`].
-pub fn trace_id(requisicao: &str) -> Option<String> {
-    extrair_trace_id(requisicao)
 }
 
 /// Comparação em tempo constante de dois slices de bytes.
