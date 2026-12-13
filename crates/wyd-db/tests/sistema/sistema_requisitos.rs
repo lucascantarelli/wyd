@@ -336,7 +336,7 @@ fn rn005_moeda_e_int32_no_razao() {
     );
 }
 
-fn run<F: std::future::Future>(future: F) -> F::Output {
+fn executar<F: std::future::Future>(future: F) -> F::Output {
     tokio::runtime::Builder::new_current_thread()
         .enable_all()
         .build()
@@ -357,7 +357,7 @@ fn codigo(erro: &sqlx::Error) -> String {
 /// `RNF-DB-002` — a espera por DDL é finita em `10 s` com dois processos.
 #[test]
 fn rnf002_espera_por_ddl_e_finita() {
-    run(async {
+    executar(async {
         let pool = crate::pg::pool_sqlx().await;
         let mut dono = pool.acquire().await.expect("conexão do dono do lock");
         sqlx::query("BEGIN")
@@ -404,7 +404,7 @@ fn rnf006_escrita_concorrente_sem_deadlock() {
     ok(&format!(
         "INSERT INTO game.account_wallet (account_id, coin) VALUES ({a}, 0), ({b}, 0) ON CONFLICT DO NOTHING"
     ));
-    run(async {
+    executar(async {
         let pool = crate::pg::pool_sqlx().await;
         let mut primeira = pool.begin().await.expect("transação A");
         let mut segunda = pool.begin().await.expect("transação B");
@@ -444,7 +444,7 @@ fn rnf006_escrita_concorrente_sem_deadlock() {
 /// `RNF-DB-007` — a espera por conexão é finita e o pool reusa a conexão.
 #[test]
 fn rnf007_espera_por_conexao_e_reuso() {
-    run(async {
+    executar(async {
         let pool = sqlx::postgres::PgPoolOptions::new()
             .max_connections(1)
             .acquire_timeout(Duration::from_secs(30))

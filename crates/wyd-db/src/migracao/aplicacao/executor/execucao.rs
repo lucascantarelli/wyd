@@ -1,20 +1,20 @@
 //! Execução de um arquivo: `up`/`down`, registro e commit em transação própria.
 
-use crate::migracao::aplicacao::eventos::Log;
-use crate::migracao::erro::MigrateError;
-use crate::migracao::porta::unidade_de_trabalho::MigrationTxn;
-use crate::migracao::porta::unidade_de_trabalho::SqlError;
-use crate::migracao::porta::MigrationExecutor;
-use crate::migracao::serie::conjunto::{Entry, MigrationSet, SetError};
-use crate::migracao::serie::versao::{Slug, Version};
+use crate::migracao::aplicacao::eventos::Eventos;
+use crate::migracao::erro::ErroMigracao;
+use crate::migracao::porta::unidade_de_trabalho::ErroSql;
+use crate::migracao::porta::unidade_de_trabalho::TransacaoMigracao;
+use crate::migracao::porta::ExecutorMigracao;
+use crate::migracao::serie::conjunto::{ConjuntoMigracoes, Entrada, ErroConjunto};
+use crate::migracao::serie::versao::{Slug, Versao};
 use std::time::Instant;
 
-pub(super) fn sql_error<L>(log: &L, version: Version, slug: &Slug, source: SqlError) -> MigrateError
+pub(super) fn sql_error<L>(log: &L, version: Versao, slug: &Slug, source: ErroSql) -> ErroMigracao
 where
-    L: Log + ?Sized,
+    L: Eventos + ?Sized,
 {
     log.erro(version, slug);
-    MigrateError::Sql {
+    ErroMigracao::Sql {
         version,
         slug: slug.clone(),
         source,
@@ -22,9 +22,9 @@ where
 }
 
 /// Entrada da série para uma versão; ausência é erro de contiguidade.
-fn entry_of(set: &MigrationSet, version: Version) -> Result<&Entry, MigrateError> {
+fn entry_of(set: &ConjuntoMigracoes, version: Versao) -> Result<&Entrada, ErroMigracao> {
     set.get(version).ok_or_else(|| {
-        MigrateError::SetInvalid(SetError::NotContiguous {
+        ErroMigracao::SetInvalid(ErroConjunto::NotContiguous {
             expected: version.get(),
             found: version.get(),
         })
@@ -34,13 +34,13 @@ fn entry_of(set: &MigrationSet, version: Version) -> Result<&Entry, MigrateError
 /// Abre a transação de uma migração; a falha vira `Sql` com o log do arquivo.
 async fn begin<B, L>(
     backend: &B,
-    version: Version,
+    version: Versao,
     slug: &Slug,
     log: &L,
-) -> Result<B::Txn, MigrateError>
+) -> Result<B::Txn, ErroMigracao>
 where
-    B: MigrationExecutor,
-    L: Log + ?Sized,
+    B: ExecutorMigracao,
+    L: Eventos + ?Sized,
 {
     backend
         .begin()
@@ -51,18 +51,18 @@ where
 /// Aplica uma migração em transação própria: `up`, registro e commit.
 pub(super) async fn apply_one<B, L>(
     backend: &B,
-    set: &MigrationSet,
-    version: Version,
+    set: &ConjuntoMigracoes,
+    version: Versao,
     log: &L,
-) -> Result<(), MigrateError>
+) -> Result<(), ErroMigracao>
 where
-    B: MigrationExecutor,
-    L: Log + ?Sized,
+    B: ExecutorMigracao,
+    L: Eventos + ?Sized,
 {
     let entry = entry_of(set, version)?;
     let inicio = Instant::now();
     let mut txn = begin(backend, version, &entry.raw.slug, log).await?;
-    txn.run(&entry.raw.up)
+    txn.executar(&entry.raw.up)
         .await
         .map_err(|source| sql_error(log, version, &entry.raw.slug, source))?;
     txn.record(&entry.raw, entry.checksum)
@@ -78,17 +78,17 @@ where
 /// Desfaz uma migração em transação própria: `down`, remoção do registro e commit.
 pub(super) async fn undo_one<B, L>(
     backend: &B,
-    set: &MigrationSet,
-    version: Version,
+    set: &ConjuntoMigracoes,
+    version: Versao,
     log: &L,
-) -> Result<(), MigrateError>
+) -> Result<(), ErroMigracao>
 where
-    B: MigrationExecutor,
-    L: Log + ?Sized,
+    B: ExecutorMigracao,
+    L: Eventos + ?Sized,
 {
     let entry = entry_of(set, version)?;
     let mut txn = begin(backend, version, &entry.raw.slug, log).await?;
-    txn.run(&entry.raw.down)
+    txn.executar(&entry.raw.down)
         .await
         .map_err(|source| sql_error(log, version, &entry.raw.slug, source))?;
     txn.forget(version)

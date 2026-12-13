@@ -1,16 +1,16 @@
 //! Porta de execução transacional e do ledger.
 
-use crate::migracao::porta::historico::LedgerError;
-use crate::migracao::serie::arquivo::RawMigration;
-use crate::migracao::serie::soma_verificacao::Checksum;
+use crate::migracao::porta::historico::ErroHistorico;
+use crate::migracao::serie::arquivo::MigracaoArquivo;
+use crate::migracao::serie::soma_verificacao::SomaVerificacao;
 use crate::migracao::serie::sql::Sql;
-use crate::migracao::serie::versao::Version;
+use crate::migracao::serie::versao::Versao;
 use std::fmt;
 
 /// Retrato mínimo da sessão, lido antes de qualquer `BEGIN`.
 #[non_exhaustive]
 #[derive(Debug, Clone, PartialEq, Eq)]
-pub struct ServerInfo {
+pub struct EstadoServidor {
     /// Papel conectado, como o PostgreSQL o reporta.
     pub current_user: String,
     /// Versão numérica do servidor (`server_version_num`).
@@ -18,32 +18,32 @@ pub struct ServerInfo {
 }
 
 /// Unidade de trabalho de um arquivo. `commit` consome a transação.
-pub trait MigrationTxn: Send {
+pub trait TransacaoMigracao: Send {
     /// Executa o SQL de uma migration dentro da transação.
-    async fn run(&mut self, sql: &Sql) -> Result<(), SqlError>;
+    async fn executar(&mut self, sql: &Sql) -> Result<(), ErroSql>;
     /// Registra a migration aplicada no ledger.
     async fn record(
         &mut self,
-        migration: &RawMigration,
-        checksum: Checksum,
-    ) -> Result<(), SqlError>;
+        migration: &MigracaoArquivo,
+        checksum: SomaVerificacao,
+    ) -> Result<(), ErroSql>;
     /// Remove do ledger a versão revertida.
-    async fn forget(&mut self, version: Version) -> Result<(), SqlError>;
+    async fn forget(&mut self, version: Versao) -> Result<(), ErroSql>;
     /// Confirma a transação; consome a unidade de trabalho.
-    async fn commit(self) -> Result<(), SqlError>;
+    async fn commit(self) -> Result<(), ErroSql>;
 }
 
 /// Bootstrap do ledger, fábrica de transação e preflight.
-pub trait MigrationExecutor: Send + Sync {
+pub trait ExecutorMigracao: Send + Sync {
     /// Transação concreta usada pelo executor.
-    type Txn: MigrationTxn;
+    type Txn: TransacaoMigracao;
 
     /// Garante o bootstrap do ledger antes da primeira transação.
-    async fn prepare(&self) -> Result<(), LedgerError>;
+    async fn prepare(&self) -> Result<(), ErroHistorico>;
     /// Abre uma nova unidade de trabalho.
-    async fn begin(&self) -> Result<Self::Txn, SqlError>;
+    async fn begin(&self) -> Result<Self::Txn, ErroSql>;
     /// Lê o retrato da sessão antes de qualquer `BEGIN`.
-    async fn server_info(&self) -> Result<ServerInfo, SqlError>;
+    async fn server_info(&self) -> Result<EstadoServidor, ErroSql>;
     /// Se a operação aceita um papel com privilégio de superusuário.
     fn allows_superuser(&self) -> bool;
 }
@@ -51,7 +51,7 @@ pub trait MigrationExecutor: Send + Sync {
 /// Erro de SQL de uma migration, sem expor o driver.
 #[non_exhaustive]
 #[derive(Debug, Clone, PartialEq, Eq)]
-pub enum SqlError {
+pub enum ErroSql {
     /// Erro devolvido pelo servidor, sem posição no texto.
     Server {
         /// Código SQLSTATE, quando disponível.
@@ -70,7 +70,7 @@ pub enum SqlError {
     },
 }
 
-impl fmt::Display for SqlError {
+impl fmt::Display for ErroSql {
     fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
         match self {
             Self::Server { sqlstate, message } => {
@@ -99,4 +99,4 @@ impl fmt::Display for SqlError {
     }
 }
 
-impl std::error::Error for SqlError {}
+impl std::error::Error for ErroSql {}

@@ -8,9 +8,9 @@ use std::str::FromStr;
 
 /// SHA-256 do conteúdo normalizado. Invariante: sempre 32 bytes.
 #[derive(Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Hash)]
-pub struct Checksum([u8; 32]);
+pub struct SomaVerificacao([u8; 32]);
 
-impl Checksum {
+impl SomaVerificacao {
     /// Único construtor: normaliza EOL e hasheia.
     #[must_use]
     pub fn of(bytes: &[u8]) -> Self {
@@ -41,7 +41,7 @@ impl Checksum {
     }
 }
 
-impl fmt::Display for Checksum {
+impl fmt::Display for SomaVerificacao {
     fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
         for byte in self.0 {
             write!(f, "{byte:02x}")?;
@@ -50,25 +50,25 @@ impl fmt::Display for Checksum {
     }
 }
 
-impl fmt::Debug for Checksum {
+impl fmt::Debug for SomaVerificacao {
     fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
         let hex = self.to_string();
-        write!(f, "Checksum({}…)", &hex[..8])
+        write!(f, "SomaVerificacao({}…)", &hex[..8])
     }
 }
 
-impl AsRef<[u8]> for Checksum {
+impl AsRef<[u8]> for SomaVerificacao {
     fn as_ref(&self) -> &[u8] {
         &self.0
     }
 }
 
-impl FromStr for Checksum {
-    type Err = ChecksumError;
+impl FromStr for SomaVerificacao {
+    type Err = SomaVerificacaoError;
 
     fn from_str(raw: &str) -> Result<Self, Self::Err> {
         if raw.len() != 64 {
-            return Err(ChecksumError::Length { found: raw.len() });
+            return Err(SomaVerificacaoError::Length { found: raw.len() });
         }
         let mut output = [0_u8; 32];
         for (index, pair) in raw.as_bytes().as_chunks::<2>().0.iter().enumerate() {
@@ -80,19 +80,19 @@ impl FromStr for Checksum {
     }
 }
 
-fn hex_nibble(byte: u8, index: usize) -> Result<u8, ChecksumError> {
+fn hex_nibble(byte: u8, index: usize) -> Result<u8, SomaVerificacaoError> {
     match byte {
         b'0'..=b'9' => Ok(byte - b'0'),
         b'a'..=b'f' => Ok(byte - b'a' + 10),
-        b'A'..=b'F' => Err(ChecksumError::NotLowercaseHex { index }),
-        _ => Err(ChecksumError::NotHex { index }),
+        b'A'..=b'F' => Err(SomaVerificacaoError::NotLowercaseHex { index }),
+        _ => Err(SomaVerificacaoError::NotHex { index }),
     }
 }
 
 /// Por que um texto não é um checksum armazenado.
 #[non_exhaustive]
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
-pub enum ChecksumError {
+pub enum SomaVerificacaoError {
     /// Não tem 64 caracteres.
     Length {
         /// Comprimento recebido.
@@ -110,7 +110,7 @@ pub enum ChecksumError {
     },
 }
 
-impl fmt::Display for ChecksumError {
+impl fmt::Display for SomaVerificacaoError {
     fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
         match self {
             Self::Length { found } => write!(f, "checksum com {found} caracteres; esperado 64"),
@@ -125,7 +125,7 @@ impl fmt::Display for ChecksumError {
     }
 }
 
-impl std::error::Error for ChecksumError {}
+impl std::error::Error for SomaVerificacaoError {}
 
 #[cfg(test)]
 mod tests {
@@ -133,33 +133,33 @@ mod tests {
 
     #[test]
     fn crlf_equals_lf() {
-        assert_eq!(Checksum::of(b"a\r\n"), Checksum::of(b"a\n"));
+        assert_eq!(SomaVerificacao::of(b"a\r\n"), SomaVerificacao::of(b"a\n"));
     }
 
     #[test]
     fn trailing_newline_ignored_once() {
-        assert_eq!(Checksum::of(b"a\n"), Checksum::of(b"a"));
+        assert_eq!(SomaVerificacao::of(b"a\n"), SomaVerificacao::of(b"a"));
     }
 
     #[test]
     fn double_newline_is_content() {
-        assert_ne!(Checksum::of(b"a\n\n"), Checksum::of(b"a\n"));
+        assert_ne!(SomaVerificacao::of(b"a\n\n"), SomaVerificacao::of(b"a\n"));
     }
 
     #[test]
     fn lone_cr_is_content() {
-        assert_ne!(Checksum::of(b"a\r"), Checksum::of(b"a"));
+        assert_ne!(SomaVerificacao::of(b"a\r"), SomaVerificacao::of(b"a"));
     }
 
     #[test]
     fn empty_is_not_a_panic() {
-        let checksum = Checksum::of(b"");
+        let checksum = SomaVerificacao::of(b"");
         assert_eq!(checksum.to_string().len(), 64);
     }
 
     #[test]
     fn display_is_64_lowercase() {
-        let checksum = Checksum::of(b"x").to_string();
+        let checksum = SomaVerificacao::of(b"x").to_string();
         assert_eq!(checksum.len(), 64);
         assert!(checksum
             .bytes()
@@ -168,20 +168,20 @@ mod tests {
 
     #[test]
     fn parse_roundtrip_and_errors() {
-        let original = Checksum::of(b"x");
-        let parsed: Checksum = original.to_string().parse().expect("checksum");
+        let original = SomaVerificacao::of(b"x");
+        let parsed: SomaVerificacao = original.to_string().parse().expect("checksum");
         assert_eq!(parsed, original);
         assert_eq!(
-            "ab".parse::<Checksum>(),
-            Err(ChecksumError::Length { found: 2 })
+            "ab".parse::<SomaVerificacao>(),
+            Err(SomaVerificacaoError::Length { found: 2 })
         );
         assert_eq!(
-            format!("{}A", &original.to_string()[..63]).parse::<Checksum>(),
-            Err(ChecksumError::NotLowercaseHex { index: 63 })
+            format!("{}A", &original.to_string()[..63]).parse::<SomaVerificacao>(),
+            Err(SomaVerificacaoError::NotLowercaseHex { index: 63 })
         );
         assert_eq!(
-            format!("{}z", &original.to_string()[..63]).parse::<Checksum>(),
-            Err(ChecksumError::NotHex { index: 63 })
+            format!("{}z", &original.to_string()[..63]).parse::<SomaVerificacao>(),
+            Err(SomaVerificacaoError::NotHex { index: 63 })
         );
     }
 }

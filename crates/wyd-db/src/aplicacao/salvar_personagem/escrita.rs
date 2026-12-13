@@ -26,7 +26,7 @@ pub(super) async fn aplicar_principal(
 /// A versão lida não bateu: distingue conflito (linha existe) de personagem ausente.
 async fn conflito_ou_ausencia(tx: &mut PgConnection, save: &CharacterSave) -> SaveError {
     match personagem::character_version(tx, save.character_id, save.account_id).await {
-        Ok(Some(actual)) => SaveError::VersionConflict {
+        Ok(Some(actual)) => SaveError::VersaoConflict {
             character_id: save.character_id,
             expected: save.expected_version,
             actual,

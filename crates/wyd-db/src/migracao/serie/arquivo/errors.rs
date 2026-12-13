@@ -1,5 +1,5 @@
 use crate::migracao::serie::sql::SqlTextError;
-use crate::migracao::serie::{SlugError, VersionError};
+use crate::migracao::serie::{SlugError, VersaoError};
 use std::fmt;
 #[derive(Debug, Clone, PartialEq, Eq)]
 
@@ -46,7 +46,7 @@ pub enum FileError {
         source: SqlTextError,
     },
     /// O prefixo não é uma versão válida.
-    BadVersion(VersionError),
+    BadVersao(VersaoError),
     /// O sufixo não é um slug válido.
     BadSlug(SlugError),
 }
@@ -58,7 +58,7 @@ pub enum NameReason {
     /// Não há separador entre versão e slug.
     NoSeparator,
     /// O prefixo não tem exatamente quatro dígitos.
-    BadVersionDigits,
+    BadVersaoDigits,
     /// O sufixo depois do separador está vazio.
     MissingSlug,
 }
@@ -77,7 +77,7 @@ impl fmt::Display for FileError {
             }
             Self::EmptySql { part } => write!(f, "corpo `{part}` vazio"),
             Self::Sql { part, source } => write!(f, "corpo `{part}`: {source}"),
-            Self::BadVersion(source) => write!(f, "versão inválida: {source}"),
+            Self::BadVersao(source) => write!(f, "versão inválida: {source}"),
             Self::BadSlug(source) => write!(f, "slug inválido: {source}"),
         }
     }
@@ -172,8 +172,8 @@ mod tests {
     #[test]
     fn rejects_bad_stem() {
         for (stem, reason) in [
-            ("1_bootstrap", NameReason::BadVersionDigits),
-            ("00001_x", NameReason::BadVersionDigits),
+            ("1_bootstrap", NameReason::BadVersaoDigits),
+            ("00001_x", NameReason::BadVersaoDigits),
             ("0001", NameReason::NoSeparator),
         ] {
             assert!(matches!(

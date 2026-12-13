@@ -3,13 +3,13 @@
 //! O contrato é deliberadamente pobre: um evento por arquivo aplicado, um evento
 //! de erro com o mesmo identificador e um resumo final. Nenhum evento carrega
 //! DSN, SQL, senha ou PII — só versão, slug, contagens e durações. A formatação
-//! (texto, JSON ou span de tracing) é do binário que implementa [`Log`].
+//! (texto, JSON ou span de tracing) é do binário que implementa [`Eventos`].
 
-use crate::migracao::serie::versao::{Slug, Version};
-use crate::migracao::{DriftCounts, Report};
+use crate::migracao::serie::versao::{Slug, Versao};
+use crate::migracao::{ContagemDesvios, Relatorio};
 use std::time::Duration;
 
-/// Resumo final de uma execução, derivado do [`Report`].
+/// Resumo final de uma execução, derivado do [`Relatorio`].
 #[non_exhaustive]
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub struct Resumo {
@@ -20,15 +20,15 @@ pub struct Resumo {
     /// Versões que continuam pendentes.
     pub pending: usize,
     /// Achados por tipo de drift.
-    pub drifts: DriftCounts,
+    pub drifts: ContagemDesvios,
     /// Espera pelo advisory lock; `None` quando o comando não o toma.
     pub lock_wait: Option<Duration>,
     /// Tempo total da execução.
     pub elapsed: Duration,
 }
 
-impl From<&Report> for Resumo {
-    fn from(report: &Report) -> Self {
+impl From<&Relatorio> for Resumo {
+    fn from(report: &Relatorio) -> Self {
         Self {
             applied: report.applied.len(),
             skipped: report.skipped,
@@ -44,13 +44,13 @@ impl From<&Report> for Resumo {
 ///
 /// Implementações podem escrever em `stderr`, emitir spans de tracing ou, nos
 /// testes, guardar os eventos em memória. A trait exige `Send + Sync` porque o
-/// `run` é `async` e o destino é compartilhado entre os passos.
-pub trait Log: Send + Sync {
+/// `executar` é `async` e o destino é compartilhado entre os passos.
+pub trait Eventos: Send + Sync {
     /// Um arquivo foi aplicado e commitado; `elapsed` é o custo do arquivo.
-    fn arquivo(&self, versao: Version, slug: &Slug, elapsed: Duration);
+    fn arquivo(&self, versao: Versao, slug: &Slug, elapsed: Duration);
 
     /// Um arquivo falhou antes do commit; o identificador é o mesmo do erro.
-    fn erro(&self, versao: Version, slug: &Slug);
+    fn erro(&self, versao: Versao, slug: &Slug);
 
     /// A execução terminou com sucesso; `resumo` é o dado final.
     fn resumo(&self, resumo: &Resumo);
@@ -58,12 +58,12 @@ pub trait Log: Send + Sync {
 
 /// Implementação nula, usada por quem não quer observar nada.
 #[derive(Debug, Default, Clone, Copy)]
-pub struct SemLog;
+pub struct SemEventos;
 
-impl Log for SemLog {
-    fn arquivo(&self, _versao: Version, _slug: &Slug, _elapsed: Duration) {}
+impl Eventos for SemEventos {
+    fn arquivo(&self, _versao: Versao, _slug: &Slug, _elapsed: Duration) {}
 
-    fn erro(&self, _versao: Version, _slug: &Slug) {}
+    fn erro(&self, _versao: Versao, _slug: &Slug) {}
 
     fn resumo(&self, _resumo: &Resumo) {}
 }

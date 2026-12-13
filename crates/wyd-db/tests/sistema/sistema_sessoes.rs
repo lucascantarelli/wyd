@@ -21,7 +21,7 @@ use crate::factory::{Chave, Limpeza};
 use crate::pg::{dsn_sqlx, pool_sqlx};
 use sqlx::PgPool;
 
-fn run<F: std::future::Future>(future: F) -> F::Output {
+fn executar<F: std::future::Future>(future: F) -> F::Output {
     tokio::runtime::Builder::new_current_thread()
         .enable_all()
         .build()
@@ -70,7 +70,7 @@ async fn contar(pool: &PgPool, sql: &'static str, id: i64) -> i64 {
 
 #[test]
 fn fronteira_por_papel() {
-    run(async {
+    executar(async {
         let pool = pool_sqlx().await;
         // CAP-20: portal não escreve em `game` (sem USAGE no schema).
         let portal = recusa(
@@ -91,7 +91,7 @@ fn fronteira_por_papel() {
 #[test]
 fn leitura_por_view() {
     let mut limpeza = Limpeza::nova(dsn_sqlx());
-    run(async {
+    executar(async {
         let pool = pool_sqlx().await;
         // CAP-21: as duas views existem, mas a fronteira de 2026-11-21 não concede leitura cruzada.
         let portal_na_view = recusa(&pool, "wyd_portal", "SELECT * FROM game.v_live_session").await;
@@ -131,7 +131,7 @@ fn leitura_por_view() {
 
 #[test]
 fn auditoria_append_only() {
-    run(async {
+    executar(async {
         let pool = pool_sqlx().await;
         for papel in ["wyd_game", "wyd_portal", "wyd_admin"] {
             let update = recusa(&pool, papel, "UPDATE ops.audit_log SET action = 'x'").await;
@@ -162,7 +162,7 @@ fn auditoria_append_only() {
 #[test]
 fn sessao_viva_unica_por_indice() {
     let mut limpeza = Limpeza::nova(dsn_sqlx());
-    run(async {
+    executar(async {
         let pool = pool_sqlx().await;
         let chave = Chave::nova();
         let pessoa = factory::pessoa(&pool, &chave, "member", &mut limpeza).await;
@@ -211,7 +211,7 @@ fn chaves_isoladas_em_paralelo() {
             std::thread::spawn(move || {
                 let chave = Chave::nova();
                 let mut limpeza = Limpeza::nova(dsn_sqlx());
-                let (conta, personagem) = run(async {
+                let (conta, personagem) = executar(async {
                     let pool = pool_sqlx().await;
                     let pessoa = factory::pessoa(&pool, &chave, "member", &mut limpeza).await;
                     let conta = factory::conta(&pool, &chave, pessoa, 1, &mut limpeza).await;
@@ -244,7 +244,7 @@ fn chaves_isoladas_em_paralelo() {
                     "thread {indice}: passos de limpeza: {apagados}"
                 );
 
-                run(async {
+                executar(async {
                     let pool = pool_sqlx().await;
                     for (sql, id) in [
                         (

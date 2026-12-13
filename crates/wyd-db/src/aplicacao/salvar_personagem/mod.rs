@@ -13,7 +13,7 @@ mod fila;
 mod linhas;
 mod tipos;
 
-pub use fila::{shutdown, EnqueueError, SaveQueue, ShutdownReport};
+pub use fila::{shutdown, EnqueueError, SaveQueue, ShutdownRelatorio};
 pub use tipos::{
     CharacterFields, CharacterSave, SaveError, SaveReceipt, ScoresFields, ShortSkillFields,
     SpecialFields, StatusFields,
@@ -26,7 +26,7 @@ use tipos::unavailable;
 ///
 /// # Errors
 ///
-/// [`SaveError::NotFound`], [`SaveError::VersionConflict`], [`SaveError::Invariant`] e
+/// [`SaveError::NotFound`], [`SaveError::VersaoConflict`], [`SaveError::Invariant`] e
 /// [`SaveError::Unavailable`]; nenhuma variante carrega nome, login ou outro dado pessoal.
 pub async fn save_batch(pool: &PgPool, save: &CharacterSave) -> Result<SaveReceipt, SaveError> {
     let mut tx = pool.begin().await.map_err(unavailable)?;

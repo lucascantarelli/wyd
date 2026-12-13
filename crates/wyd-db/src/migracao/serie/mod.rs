@@ -8,10 +8,10 @@ pub mod soma_verificacao;
 pub mod sql;
 pub mod versao;
 
-pub use aplicada::AppliedMigration;
-pub use arquivo::{parse, FileError, RawMigration};
-pub use conjunto::{MigrationSet, SetError};
-pub use plano::{plan, Drift, DriftKind, Plan};
-pub use soma_verificacao::{Checksum, ChecksumError};
+pub use aplicada::MigracaoAplicada;
+pub use arquivo::{parse, FileError, MigracaoArquivo};
+pub use conjunto::{ConjuntoMigracoes, ErroConjunto};
+pub use plano::{plan, Desvio, Plano, TipoDesvio};
+pub use soma_verificacao::{SomaVerificacao, SomaVerificacaoError};
 pub use sql::{Sql, SqlTextError};
-pub use versao::{Slug, SlugError, Version, VersionError};
+pub use versao::{Slug, SlugError, Versao, VersaoError};

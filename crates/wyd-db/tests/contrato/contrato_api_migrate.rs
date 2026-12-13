@@ -1,72 +1,77 @@
 //! Alvo `contrato_api_migrate` — congela a fachada pública de `migrate`.
 //!
-//! Escopo (`WYDDB-002`): `Command`, `DownTo`, `Report` e `run`. O contrato é de
+//! Escopo (`WYDDB-002`): `Comando`, `Alvo`, `Relatorio` e `executar`. O contrato é de
 //! compilação, não de execução: remover ou renomear variante/campo público
 //! quebra este alvo; `#[non_exhaustive]` permite acrescentar sem quebrar. Nada
-//! aqui abre conexão nem executa `run`.
+//! aqui abre conexão nem executa `executar`.
 
 use std::time::Duration;
-use wyd_db::migracao::erro::MigrateError;
+use wyd_db::migracao::erro::ErroMigracao;
 use wyd_db::migracao::porta::{
-    AdvisoryLock, Ledger, LedgerError, LoadedFile, LockError, MigrationExecutor, MigrationTxn,
-    ServerInfo, Source, SourceError, SqlError,
+    ArquivoCarregado, ErroFonte, ErroHistorico, ErroSql, ErroTrava, EstadoServidor,
+    ExecutorMigracao, Fonte, Historico, TransacaoMigracao, Trava,
 };
-use wyd_db::migracao::serie::aplicada::AppliedMigration;
-use wyd_db::migracao::serie::arquivo::RawMigration;
-use wyd_db::migracao::serie::plano::Drift;
-use wyd_db::migracao::serie::soma_verificacao::Checksum;
+use wyd_db::migracao::serie::aplicada::MigracaoAplicada;
+use wyd_db::migracao::serie::arquivo::MigracaoArquivo;
+use wyd_db::migracao::serie::plano::Desvio;
+use wyd_db::migracao::serie::soma_verificacao::SomaVerificacao;
 use wyd_db::migracao::serie::sql::Sql;
-use wyd_db::migracao::serie::versao::Version;
-use wyd_db::migracao::{run, Command, DownTo, Report};
+use wyd_db::migracao::serie::versao::Versao;
+use wyd_db::migracao::{executar, Alvo, Comando, Relatorio};
 
-/// Congela as variantes de `Command`, as duas formas de `DownTo` e os tipos dos
+/// Congela as variantes de `Comando`, as duas formas de `Alvo` e os tipos dos
 /// campos que carregam: `check`/`dry_run` são `bool` e `to` não tem `force`.
-fn congelar_command(command: Command) {
+fn congelar_command(command: Comando) {
     match command {
-        Command::Status { check } => {
+        Comando::Situacao { check } => {
             let _: bool = check;
         }
-        Command::Apply { dry_run } => {
+        Comando::Aplicar { dry_run } => {
             let _: bool = dry_run;
         }
-        Command::Down { to } => match to {
-            DownTo::Empty => {}
-            DownTo::Version(version) => {
-                let _: Version = version;
+        Comando::Reverter { to } => match to {
+            Alvo::Vazia => {}
+            Alvo::Versao(version) => {
+                let _: Versao = version;
             }
-            _ => panic!("DownTo ganhou variante sem atualizar o contrato"),
+            _ => panic!("Alvo ganhou variante sem atualizar o contrato"),
         },
-        _ => panic!("Command ganhou variante sem atualizar o contrato"),
+        _ => panic!("Comando ganhou variante sem atualizar o contrato"),
     }
 }
 
-/// Compila `run` e o retorno `Result<Report, MigrateError>`. Não é pollada,
+/// Compila `executar` e o retorno `Result<Relatorio, ErroMigracao>`. Não é pollada,
 /// então nenhuma porta é chamada.
-async fn chamar_run() -> Result<Report, MigrateError> {
-    run(Command::Status { check: false }, &FakeBackend, &FakeSource).await
+async fn chamar_run() -> Result<Relatorio, ErroMigracao> {
+    executar(
+        Comando::Situacao { check: false },
+        &FakeBackend,
+        &FakeSource,
+    )
+    .await
 }
 
 struct FakeBackend;
 
-impl Ledger for FakeBackend {
-    async fn applied(&self) -> Result<Vec<AppliedMigration>, LedgerError> {
+impl Historico for FakeBackend {
+    async fn applied(&self) -> Result<Vec<MigracaoAplicada>, ErroHistorico> {
         Ok(Vec::new())
     }
 }
 
-impl MigrationExecutor for FakeBackend {
+impl ExecutorMigracao for FakeBackend {
     type Txn = FakeTxn;
 
-    async fn prepare(&self) -> Result<(), LedgerError> {
+    async fn prepare(&self) -> Result<(), ErroHistorico> {
         Ok(())
     }
 
-    async fn begin(&self) -> Result<Self::Txn, SqlError> {
+    async fn begin(&self) -> Result<Self::Txn, ErroSql> {
         Ok(FakeTxn)
     }
 
-    async fn server_info(&self) -> Result<ServerInfo, SqlError> {
-        Err(SqlError::Server {
+    async fn server_info(&self) -> Result<EstadoServidor, ErroSql> {
+        Err(ErroSql::Server {
             sqlstate: None,
             message: "fake de contrato".to_owned(),
         })
@@ -77,62 +82,62 @@ impl MigrationExecutor for FakeBackend {
     }
 }
 
-impl AdvisoryLock for FakeBackend {
-    async fn acquire(&self, _timeout: Duration) -> Result<(), LockError> {
+impl Trava for FakeBackend {
+    async fn acquire(&self, _timeout: Duration) -> Result<(), ErroTrava> {
         Ok(())
     }
 }
 
 struct FakeTxn;
 
-impl MigrationTxn for FakeTxn {
-    async fn run(&mut self, _sql: &Sql) -> Result<(), SqlError> {
+impl TransacaoMigracao for FakeTxn {
+    async fn executar(&mut self, _sql: &Sql) -> Result<(), ErroSql> {
         Ok(())
     }
 
     async fn record(
         &mut self,
-        _migration: &RawMigration,
-        _checksum: Checksum,
-    ) -> Result<(), SqlError> {
+        _migration: &MigracaoArquivo,
+        _checksum: SomaVerificacao,
+    ) -> Result<(), ErroSql> {
         Ok(())
     }
 
-    async fn forget(&mut self, _version: Version) -> Result<(), SqlError> {
+    async fn forget(&mut self, _version: Versao) -> Result<(), ErroSql> {
         Ok(())
     }
 
-    async fn commit(self) -> Result<(), SqlError> {
+    async fn commit(self) -> Result<(), ErroSql> {
         Ok(())
     }
 }
 
 struct FakeSource;
 
-impl Source for FakeSource {
-    async fn load(&self) -> Result<Vec<LoadedFile>, SourceError> {
+impl Fonte for FakeSource {
+    async fn load(&self) -> Result<Vec<ArquivoCarregado>, ErroFonte> {
         Ok(Vec::new())
     }
 }
 
 #[test]
 fn contrato_publico_de_migrate_compila() {
-    congelar_command(Command::Status { check: false });
-    congelar_command(Command::Apply { dry_run: true });
-    congelar_command(Command::Down { to: DownTo::Empty });
-    congelar_command(Command::Down {
-        to: DownTo::Version(Version::new(1).expect("versão 1")),
+    congelar_command(Comando::Situacao { check: false });
+    congelar_command(Comando::Aplicar { dry_run: true });
+    congelar_command(Comando::Reverter { to: Alvo::Vazia });
+    congelar_command(Comando::Reverter {
+        to: Alvo::Versao(Versao::new(1).expect("versão 1")),
     });
 
-    // `Report` é `#[non_exhaustive]` sem construtor público: os campos e seus
+    // `Relatorio` é `#[non_exhaustive]` sem construtor público: os campos e seus
     // tipos são congelados por acesso, num item anônimo que não gera código.
-    const _: fn(&Report) = |report| {
-        let _: &Vec<Version> = &report.applied;
+    const _: fn(&Relatorio) = |report| {
+        let _: &Vec<Versao> = &report.applied;
         let _: &usize = &report.skipped;
         let _: &usize = &report.pending;
-        let _: &Vec<Drift> = &report.findings;
+        let _: &Vec<Desvio> = &report.findings;
     };
 
-    // Constrói o future de `chamar_run` sem pollá-lo; `run` não é executado.
+    // Constrói o future de `chamar_run` sem pollá-lo; `executar` não é executado.
     let _pendente = chamar_run();
 }

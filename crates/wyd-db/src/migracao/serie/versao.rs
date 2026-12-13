@@ -1,4 +1,4 @@
-//! `Version` e `Slug` — os dois nomes de uma migration.
+//! `Versao` e `Slug` — os dois nomes de uma migration.
 //!
 //! Página dona: `planejamento-0.1.0/wyd-db/src/migrate/migration/version.md`.
 
@@ -8,12 +8,12 @@ use std::str::FromStr;
 
 /// Versão numérica de uma migration. Invariante: maior que zero.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Hash)]
-pub struct Version(NonZeroU32);
+pub struct Versao(NonZeroU32);
 
-impl Version {
+impl Versao {
     /// Constrói uma versão; zero é recusado.
-    pub fn new(value: u32) -> Result<Self, VersionError> {
-        NonZeroU32::new(value).map(Self).ok_or(VersionError::Zero)
+    pub fn new(value: u32) -> Result<Self, VersaoError> {
+        NonZeroU32::new(value).map(Self).ok_or(VersaoError::Zero)
     }
 
     /// O valor numérico.
@@ -23,23 +23,23 @@ impl Version {
     }
 }
 
-impl fmt::Display for Version {
+impl fmt::Display for Versao {
     fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
         write!(f, "{:04}", self.0.get())
     }
 }
 
-impl FromStr for Version {
-    type Err = VersionError;
+impl FromStr for Versao {
+    type Err = VersaoError;
 
     fn from_str(raw: &str) -> Result<Self, Self::Err> {
         if raw.is_empty() || !raw.bytes().all(|b| b.is_ascii_digit()) {
-            return Err(VersionError::NotANumber);
+            return Err(VersaoError::NotANumber);
         }
         if raw.len() > 9 {
-            return Err(VersionError::TooLarge);
+            return Err(VersaoError::TooLarge);
         }
-        let value = raw.parse::<u32>().map_err(|_| VersionError::TooLarge)?;
+        let value = raw.parse::<u32>().map_err(|_| VersaoError::TooLarge)?;
         Self::new(value)
     }
 }
@@ -47,7 +47,7 @@ impl FromStr for Version {
 /// Por que um texto não é uma versão.
 #[non_exhaustive]
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
-pub enum VersionError {
+pub enum VersaoError {
     /// `0` não é uma versão válida.
     Zero,
     /// O texto não é composto só de dígitos.
@@ -56,7 +56,7 @@ pub enum VersionError {
     TooLarge,
 }
 
-impl fmt::Display for VersionError {
+impl fmt::Display for VersaoError {
     fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
         match self {
             Self::Zero => f.write_str("versão zero não existe"),
@@ -66,7 +66,7 @@ impl fmt::Display for VersionError {
     }
 }
 
-impl std::error::Error for VersionError {}
+impl std::error::Error for VersaoError {}
 
 /// Nome lógico da migration, sem o prefixo numérico.
 ///
@@ -195,29 +195,29 @@ mod tests {
 
     #[test]
     fn version_rejects_zero() {
-        assert_eq!(Version::new(0), Err(VersionError::Zero));
+        assert_eq!(Versao::new(0), Err(VersaoError::Zero));
     }
 
     #[test]
     fn version_display_pads_four() {
-        assert_eq!(Version::new(7).expect("versão").to_string(), "0007");
-        assert_eq!(Version::new(1234).expect("versão").to_string(), "1234");
+        assert_eq!(Versao::new(7).expect("versão").to_string(), "0007");
+        assert_eq!(Versao::new(1234).expect("versão").to_string(), "1234");
     }
 
     #[test]
     fn version_parse_accepts_leading_zeros_and_counts_numerically() {
-        assert_eq!("0007".parse::<Version>().expect("versão").get(), 7);
-        assert_eq!("7".parse::<Version>().expect("versão").get(), 7);
-        assert!(Version::new(9).expect("9") < Version::new(10).expect("10"));
+        assert_eq!("0007".parse::<Versao>().expect("versão").get(), 7);
+        assert_eq!("7".parse::<Versao>().expect("versão").get(), 7);
+        assert!(Versao::new(9).expect("9") < Versao::new(10).expect("10"));
     }
 
     #[test]
     fn version_rejects_invalid_text() {
-        assert_eq!("0".parse::<Version>(), Err(VersionError::Zero));
-        assert_eq!("-1".parse::<Version>(), Err(VersionError::NotANumber));
-        assert_eq!(" 7".parse::<Version>(), Err(VersionError::NotANumber));
-        assert_eq!("".parse::<Version>(), Err(VersionError::NotANumber));
-        assert_eq!("1234567890".parse::<Version>(), Err(VersionError::TooLarge));
+        assert_eq!("0".parse::<Versao>(), Err(VersaoError::Zero));
+        assert_eq!("-1".parse::<Versao>(), Err(VersaoError::NotANumber));
+        assert_eq!(" 7".parse::<Versao>(), Err(VersaoError::NotANumber));
+        assert_eq!("".parse::<Versao>(), Err(VersaoError::NotANumber));
+        assert_eq!("1234567890".parse::<Versao>(), Err(VersaoError::TooLarge));
     }
 
     #[test]
@@ -252,8 +252,8 @@ mod tests {
 
     #[test]
     fn tabela_de_casos_limite_do_contrato() {
-        assert_eq!(Version::new(0), Err(VersionError::Zero));
-        assert_eq!("".parse::<Version>(), Err(VersionError::NotANumber));
+        assert_eq!(Versao::new(0), Err(VersaoError::Zero));
+        assert_eq!("".parse::<Versao>(), Err(VersaoError::NotANumber));
         assert_eq!(
             Slug::new("ação"),
             Err(SlugError::InvalidChar { ch: 'ç', index: 1 })

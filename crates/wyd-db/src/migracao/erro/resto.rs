@@ -1,7 +1,7 @@
-use super::MigrateError;
-use crate::migracao::porta::fonte::SourceError;
-use crate::migracao::porta::historico::LedgerError;
-use crate::migracao::serie::conjunto::SetError;
+use super::ErroMigracao;
+use crate::migracao::porta::fonte::ErroFonte;
+use crate::migracao::porta::historico::ErroHistorico;
+use crate::migracao::serie::conjunto::ErroConjunto;
 use std::time::Duration;
 use thiserror::Error;
 
@@ -76,94 +76,94 @@ pub(crate) fn redigir_dsn(texto: &str) -> String {
     saida
 }
 
-impl From<ConfigError> for MigrateError {
+impl From<ConfigError> for ErroMigracao {
     fn from(source: ConfigError) -> Self {
         Self::Config(source)
     }
 }
 
-impl From<ConnectError> for MigrateError {
+impl From<ConnectError> for ErroMigracao {
     fn from(source: ConnectError) -> Self {
         Self::Connect(source)
     }
 }
 
-impl From<SourceError> for MigrateError {
-    fn from(source: SourceError) -> Self {
-        Self::Source(source)
+impl From<ErroFonte> for ErroMigracao {
+    fn from(source: ErroFonte) -> Self {
+        Self::Fonte(source)
     }
 }
 
-impl From<SetError> for MigrateError {
-    fn from(source: SetError) -> Self {
+impl From<ErroConjunto> for ErroMigracao {
+    fn from(source: ErroConjunto) -> Self {
         Self::SetInvalid(source)
     }
 }
 
-impl From<LedgerError> for MigrateError {
-    fn from(source: LedgerError) -> Self {
-        Self::Ledger(source)
+impl From<ErroHistorico> for ErroMigracao {
+    fn from(source: ErroHistorico) -> Self {
+        Self::Historico(source)
     }
 }
 
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::migracao::porta::unidade_de_trabalho::SqlError;
-    use crate::migracao::serie::conjunto::SetError;
-    use crate::migracao::serie::plano::{Drift, DriftKind};
-    use crate::migracao::serie::versao::{Slug, Version};
+    use crate::migracao::porta::unidade_de_trabalho::ErroSql;
+    use crate::migracao::serie::conjunto::ErroConjunto;
+    use crate::migracao::serie::plano::{Desvio, TipoDesvio};
+    use crate::migracao::serie::versao::{Slug, Versao};
     use std::path::PathBuf;
 
     const SEGREDO: &str = "segredo-do-teste";
     const DSN: &str = "postgres://wyd_migrator:segredo-do-teste@db.local:5432/wyd";
 
-    fn versao(valor: u32) -> Version {
-        Version::new(valor).expect("versão não nula")
+    fn versao(valor: u32) -> Versao {
+        Versao::new(valor).expect("versão não nula")
     }
 
     /// Uma variante de cada braço do mapa de códigos.
-    fn variantes() -> Vec<MigrateError> {
+    fn variantes() -> Vec<ErroMigracao> {
         vec![
-            MigrateError::Config(ConfigError::MissingEnv {
+            ErroMigracao::Config(ConfigError::MissingEnv {
                 name: "WYD_DB_URL_MIGRATOR",
             }),
-            MigrateError::Config(ConfigError::TimeoutOutOfRange {
+            ErroMigracao::Config(ConfigError::TimeoutOutOfRange {
                 given: Duration::ZERO,
             }),
-            MigrateError::Connect(ConnectError::driver_message(DSN)),
-            MigrateError::Source(SourceError::Missing {
+            ErroMigracao::Connect(ConnectError::driver_message(DSN)),
+            ErroMigracao::Fonte(ErroFonte::Missing {
                 path: PathBuf::from("/migrations"),
             }),
-            MigrateError::WrongRole {
+            ErroMigracao::WrongRole {
                 found: "postgres".to_owned(),
                 expected: "wyd_migrator",
             },
-            MigrateError::WrongServer {
+            ErroMigracao::WrongServer {
                 found: "16.9".to_owned(),
                 expected: 17,
             },
-            MigrateError::SetInvalid(SetError::Empty),
-            MigrateError::LockBusy {
+            ErroMigracao::SetInvalid(ErroConjunto::Empty),
+            ErroMigracao::LockBusy {
                 waited: Duration::from_millis(500),
             },
-            MigrateError::Drift(vec![
-                Drift {
+            ErroMigracao::Desvio(vec![
+                Desvio {
                     version: versao(1),
-                    kind: DriftKind::Checksum,
+                    kind: TipoDesvio::SomaVerificacao,
                 },
-                Drift {
+                Desvio {
                     version: versao(2),
-                    kind: DriftKind::MissingFile,
+                    kind: TipoDesvio::MissingFile,
                 },
             ]),
-            MigrateError::Ledger(LedgerError::Shape {
+            ErroMigracao::Historico(ErroHistorico::Shape {
                 detail: "coluna divergente".to_owned(),
             }),
-            MigrateError::Sql {
+            ErroMigracao::Sql {
                 version: versao(3),
                 slug: Slug::new("tres").expect("slug"),
-                source: SqlError::Server {
+                source: ErroSql::Server {
                     sqlstate: Some("42P01".to_owned()),
                     message: "relation does not exist".to_owned(),
                 },
@@ -187,7 +187,7 @@ mod tests {
 
     #[test]
     fn source_error_keeps_path() {
-        let erro = MigrateError::Source(SourceError::Missing {
+        let erro = ErroMigracao::Fonte(ErroFonte::Missing {
             path: PathBuf::from("/migrations"),
         });
         assert!(erro.to_string().contains("/migrations"));
@@ -196,14 +196,14 @@ mod tests {
 
     #[test]
     fn drift_display_lists_all() {
-        let texto = MigrateError::Drift(vec![
-            Drift {
+        let texto = ErroMigracao::Desvio(vec![
+            Desvio {
                 version: versao(1),
-                kind: DriftKind::Checksum,
+                kind: TipoDesvio::SomaVerificacao,
             },
-            Drift {
+            Desvio {
                 version: versao(2),
-                kind: DriftKind::MissingFile,
+                kind: TipoDesvio::MissingFile,
             },
         ])
         .to_string();
@@ -213,7 +213,7 @@ mod tests {
 
     #[test]
     fn wrong_role_names_both() {
-        let texto = MigrateError::WrongRole {
+        let texto = ErroMigracao::WrongRole {
             found: "postgres".to_owned(),
             expected: "wyd_migrator",
         }
@@ -224,10 +224,10 @@ mod tests {
 
     #[test]
     fn sql_error_carries_version_and_slug() {
-        let texto = MigrateError::Sql {
+        let texto = ErroMigracao::Sql {
             version: versao(12),
             slug: Slug::new("game_session").expect("slug"),
-            source: SqlError::Server {
+            source: ErroSql::Server {
                 sqlstate: Some("42P01".to_owned()),
                 message: "relation does not exist".to_owned(),
             },

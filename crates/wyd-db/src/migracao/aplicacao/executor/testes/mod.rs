@@ -7,20 +7,20 @@ mod execucao;
 mod log;
 
 use super::*;
-use crate::migracao::porta::fonte::LoadedFile;
-use crate::migracao::porta::{LockError, MigrationTxn, ServerInfo, SqlError};
-use crate::migracao::serie::soma_verificacao::Checksum;
-use crate::migracao::serie::versao::{Slug, Version};
+use crate::migracao::porta::fonte::ArquivoCarregado;
+use crate::migracao::porta::{ErroSql, ErroTrava, EstadoServidor, TransacaoMigracao};
+use crate::migracao::serie::soma_verificacao::SomaVerificacao;
+use crate::migracao::serie::versao::{Slug, Versao};
 use std::path::PathBuf;
 use std::sync::Arc;
 use tokio::sync::Mutex;
 
 struct StaticSource {
-    files: Vec<LoadedFile>,
+    files: Vec<ArquivoCarregado>,
 }
 
-impl Source for StaticSource {
-    async fn load(&self) -> Result<Vec<LoadedFile>, crate::migracao::porta::SourceError> {
+impl Fonte for StaticSource {
+    async fn load(&self) -> Result<Vec<ArquivoCarregado>, crate::migracao::porta::ErroFonte> {
         Ok(self.files.clone())
     }
 }
@@ -29,29 +29,29 @@ fn conteudo(version: u32) -> String {
     format!("-- migrate:up\nSELECT {version};\n-- migrate:down\nSELECT {version};\n")
 }
 
-fn arquivo(version: u32, slug: &str) -> LoadedFile {
-    LoadedFile {
+fn arquivo(version: u32, slug: &str) -> ArquivoCarregado {
+    ArquivoCarregado {
         path: PathBuf::from(format!("{version:04}_{slug}.sql")),
         content: conteudo(version),
     }
 }
 
-fn aplicada(version: u32, slug: &str) -> AppliedMigration {
-    AppliedMigration {
-        version: Version::new(version).expect("versão"),
+fn aplicada(version: u32, slug: &str) -> MigracaoAplicada {
+    MigracaoAplicada {
+        version: Versao::new(version).expect("versão"),
         slug: Slug::new(slug).expect("slug"),
-        checksum: Checksum::of(conteudo(version).as_bytes()),
+        checksum: SomaVerificacao::of(conteudo(version).as_bytes()),
     }
 }
 
 #[derive(Default)]
 struct Estado {
-    applied: Vec<AppliedMigration>,
+    applied: Vec<MigracaoAplicada>,
     prepared: usize,
     locks: usize,
     begins: usize,
     runs: usize,
-    forgets: Vec<Version>,
+    forgets: Vec<Versao>,
     fail_on_run: Option<usize>,
     busy: bool,
 }
@@ -76,21 +76,23 @@ impl FakeBackend {
     }
 }
 
-impl Ledger for FakeBackend {
-    async fn applied(&self) -> Result<Vec<AppliedMigration>, crate::migracao::porta::LedgerError> {
+impl Historico for FakeBackend {
+    async fn applied(
+        &self,
+    ) -> Result<Vec<MigracaoAplicada>, crate::migracao::porta::ErroHistorico> {
         Ok(self.estado().await.applied.clone())
     }
 }
 
-impl MigrationExecutor for FakeBackend {
+impl ExecutorMigracao for FakeBackend {
     type Txn = FakeTxn;
 
-    async fn prepare(&self) -> Result<(), crate::migracao::porta::LedgerError> {
+    async fn prepare(&self) -> Result<(), crate::migracao::porta::ErroHistorico> {
         self.estado().await.prepared += 1;
         Ok(())
     }
 
-    async fn begin(&self) -> Result<Self::Txn, SqlError> {
+    async fn begin(&self) -> Result<Self::Txn, ErroSql> {
         self.estado().await.begins += 1;
         Ok(FakeTxn {
             estado: Arc::clone(&self.estado),
@@ -98,8 +100,8 @@ impl MigrationExecutor for FakeBackend {
         })
     }
 
-    async fn server_info(&self) -> Result<ServerInfo, SqlError> {
-        Ok(ServerInfo {
+    async fn server_info(&self) -> Result<EstadoServidor, ErroSql> {
+        Ok(EstadoServidor {
             current_user: self.role.clone(),
             server_version_num: self.server_version_num,
         })
@@ -110,10 +112,10 @@ impl MigrationExecutor for FakeBackend {
     }
 }
 
-impl AdvisoryLock for FakeBackend {
-    async fn acquire(&self, waited: std::time::Duration) -> Result<(), LockError> {
+impl Trava for FakeBackend {
+    async fn acquire(&self, waited: std::time::Duration) -> Result<(), ErroTrava> {
         if self.estado().await.busy {
-            return Err(LockError::Busy { waited });
+            return Err(ErroTrava::Busy { waited });
         }
         self.estado().await.locks += 1;
         Ok(())
@@ -121,8 +123,8 @@ impl AdvisoryLock for FakeBackend {
 }
 
 enum Pendente {
-    Registrar(AppliedMigration),
-    Esquecer(Version),
+    Registrar(MigracaoAplicada),
+    Esquecer(Versao),
 }
 
 struct FakeTxn {
@@ -130,12 +132,12 @@ struct FakeTxn {
     pendente: Option<Pendente>,
 }
 
-impl MigrationTxn for FakeTxn {
-    async fn run(&mut self, _sql: &crate::migracao::serie::sql::Sql) -> Result<(), SqlError> {
+impl TransacaoMigracao for FakeTxn {
+    async fn executar(&mut self, _sql: &crate::migracao::serie::sql::Sql) -> Result<(), ErroSql> {
         let mut estado = self.estado.lock().await;
         estado.runs += 1;
         if estado.fail_on_run == Some(estado.runs) {
-            return Err(SqlError::Server {
+            return Err(ErroSql::Server {
                 sqlstate: Some("XX000".to_owned()),
                 message: "falha injetada".to_owned(),
             });
@@ -145,10 +147,10 @@ impl MigrationTxn for FakeTxn {
 
     async fn record(
         &mut self,
-        migration: &crate::migracao::serie::arquivo::RawMigration,
-        checksum: Checksum,
-    ) -> Result<(), SqlError> {
-        self.pendente = Some(Pendente::Registrar(AppliedMigration {
+        migration: &crate::migracao::serie::arquivo::MigracaoArquivo,
+        checksum: SomaVerificacao,
+    ) -> Result<(), ErroSql> {
+        self.pendente = Some(Pendente::Registrar(MigracaoAplicada {
             version: migration.version,
             slug: migration.slug.clone(),
             checksum,
@@ -156,12 +158,12 @@ impl MigrationTxn for FakeTxn {
         Ok(())
     }
 
-    async fn forget(&mut self, version: Version) -> Result<(), SqlError> {
+    async fn forget(&mut self, version: Versao) -> Result<(), ErroSql> {
         self.pendente = Some(Pendente::Esquecer(version));
         Ok(())
     }
 
-    async fn commit(self) -> Result<(), SqlError> {
+    async fn commit(self) -> Result<(), ErroSql> {
         let mut estado = self.estado.lock().await;
         match self.pendente {
             Some(Pendente::Registrar(migration)) => estado.applied.push(migration),

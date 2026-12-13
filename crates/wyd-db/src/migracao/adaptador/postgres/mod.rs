@@ -1,17 +1,17 @@
 //! Adapter PostgreSQL do runner: ledger, transação, preflight e lock.
 
-use crate::migracao::configuracao::MigrateConfig;
+use crate::migracao::configuracao::ConfiguracaoMigracao;
 use crate::migracao::erro::ConnectError;
-use crate::migracao::porta::historico::{Ledger, LedgerError};
-use crate::migracao::porta::trava::{AdvisoryLock, LockError, MIGRATION_LOCK_KEY};
+use crate::migracao::porta::historico::{ErroHistorico, Historico};
+use crate::migracao::porta::trava::{ErroTrava, Trava, MIGRATION_LOCK_KEY};
 use crate::migracao::porta::unidade_de_trabalho::{
-    MigrationExecutor, MigrationTxn, ServerInfo, SqlError,
+    ErroSql, EstadoServidor, ExecutorMigracao, TransacaoMigracao,
 };
-use crate::migracao::serie::aplicada::AppliedMigration;
-use crate::migracao::serie::arquivo::RawMigration;
-use crate::migracao::serie::soma_verificacao::Checksum;
+use crate::migracao::serie::aplicada::MigracaoAplicada;
+use crate::migracao::serie::arquivo::MigracaoArquivo;
+use crate::migracao::serie::soma_verificacao::SomaVerificacao;
 use crate::migracao::serie::sql::Sql;
-use crate::migracao::serie::versao::{Slug, Version};
+use crate::migracao::serie::versao::{Slug, Versao};
 use sqlx::postgres::{PgDatabaseError, PgErrorPosition, PgPoolOptions};
 use sqlx::{PgPool, Postgres, Row, Transaction};
 use std::str::FromStr;
@@ -22,16 +22,16 @@ mod ledger;
 use ledger::{ledger_exists, validate_ledger_shape, LEDGER_DDL};
 
 /// Pool de execução, pool dedicado ao lock e o lock mantido pela sessão.
-pub struct PgAdapter {
+pub struct AdaptadorPostgres {
     pool: PgPool,
     lock_pool: PgPool,
     lock_held: Mutex<Option<sqlx::pool::PoolConnection<Postgres>>>,
     allow_superuser: bool,
 }
 
-impl PgAdapter {
+impl AdaptadorPostgres {
     /// Abre os dois pools a partir da configuração.
-    pub async fn from_config(config: &MigrateConfig) -> Result<Self, ConnectError> {
+    pub async fn from_config(config: &ConfiguracaoMigracao) -> Result<Self, ConnectError> {
         let pool = abrir_pool(config).await?;
         let lock_pool = abrir_pool(config).await?;
         Ok(Self {
@@ -53,7 +53,7 @@ impl PgAdapter {
     }
 }
 
-async fn abrir_pool(config: &MigrateConfig) -> Result<PgPool, ConnectError> {
+async fn abrir_pool(config: &ConfiguracaoMigracao) -> Result<PgPool, ConnectError> {
     PgPoolOptions::new()
         .max_connections(1)
         .connect(config.dsn().as_str())
@@ -63,8 +63,8 @@ async fn abrir_pool(config: &MigrateConfig) -> Result<PgPool, ConnectError> {
         })
 }
 
-impl Ledger for PgAdapter {
-    async fn applied(&self) -> Result<Vec<AppliedMigration>, LedgerError> {
+impl Historico for AdaptadorPostgres {
+    async fn applied(&self) -> Result<Vec<MigracaoAplicada>, ErroHistorico> {
         if !ledger_exists(&self.pool).await? {
             return Ok(Vec::new());
         }
@@ -82,14 +82,14 @@ impl Ledger for PgAdapter {
             let version_u32 =
                 u32::try_from(version_raw).map_err(|_| helpers::shape("version fora de u32"))?;
             let version =
-                Version::new(version_u32).map_err(|error| helpers::shape(&error.to_string()))?;
+                Versao::new(version_u32).map_err(|error| helpers::shape(&error.to_string()))?;
             let slug_raw: String = row.try_get("slug").map_err(row_shape)?;
             let slug =
                 Slug::from_str(&slug_raw).map_err(|error| helpers::shape(&error.to_string()))?;
             let checksum_raw: String = row.try_get("checksum").map_err(row_shape)?;
-            let checksum = Checksum::from_str(&checksum_raw)
+            let checksum = SomaVerificacao::from_str(&checksum_raw)
                 .map_err(|error| helpers::shape(&error.to_string()))?;
-            applied.push(AppliedMigration {
+            applied.push(MigracaoAplicada {
                 version,
                 slug,
                 checksum,
@@ -99,10 +99,10 @@ impl Ledger for PgAdapter {
     }
 }
 
-impl MigrationExecutor for PgAdapter {
+impl ExecutorMigracao for AdaptadorPostgres {
     type Txn = PgTxn;
 
-    async fn prepare(&self) -> Result<(), LedgerError> {
+    async fn prepare(&self) -> Result<(), ErroHistorico> {
         if !ledger_exists(&self.pool).await? {
             sqlx::raw_sql(LEDGER_DDL)
                 .execute(&self.pool)
@@ -113,7 +113,7 @@ impl MigrationExecutor for PgAdapter {
         validate_ledger_shape(&self.pool).await
     }
 
-    async fn begin(&self) -> Result<Self::Txn, SqlError> {
+    async fn begin(&self) -> Result<Self::Txn, ErroSql> {
         let mut tx = self.pool.begin().await.map_err(sql_error)?;
         sqlx::query("SET LOCAL search_path = ''")
             .execute(&mut *tx)
@@ -122,7 +122,7 @@ impl MigrationExecutor for PgAdapter {
         Ok(PgTxn { tx })
     }
 
-    async fn server_info(&self) -> Result<ServerInfo, SqlError> {
+    async fn server_info(&self) -> Result<EstadoServidor, ErroSql> {
         let row =
             sqlx::query("SELECT current_user::text, current_setting('server_version_num')::int")
                 .fetch_one(&self.pool)
@@ -130,7 +130,7 @@ impl MigrationExecutor for PgAdapter {
                 .map_err(sql_error)?;
         let current_user: String = row.try_get(0).map_err(row_sql_error)?;
         let server_version_num: i32 = row.try_get(1).map_err(row_sql_error)?;
-        Ok(ServerInfo {
+        Ok(EstadoServidor {
             current_user,
             server_version_num,
         })
@@ -141,8 +141,8 @@ impl MigrationExecutor for PgAdapter {
     }
 }
 
-impl AdvisoryLock for PgAdapter {
-    async fn acquire(&self, timeout: Duration) -> Result<(), LockError> {
+impl Trava for AdaptadorPostgres {
+    async fn acquire(&self, timeout: Duration) -> Result<(), ErroTrava> {
         let mut conn = self.lock_pool.acquire().await.map_err(lock_error)?;
         let millis = timeout.as_millis().min(i64::MAX as u128) as i64;
         sqlx::query("SELECT set_config('lock_timeout', $1, false)")
@@ -160,7 +160,7 @@ impl AdvisoryLock for PgAdapter {
                     .and_then(|db| db.code())
                     .is_some_and(|code| code == "55P03")
                 {
-                    LockError::Busy { waited: timeout }
+                    ErroTrava::Busy { waited: timeout }
                 } else {
                     helpers::lock_error(error)
                 }
@@ -175,8 +175,8 @@ pub struct PgTxn {
     tx: Transaction<'static, Postgres>,
 }
 
-impl MigrationTxn for PgTxn {
-    async fn run(&mut self, sql: &Sql) -> Result<(), SqlError> {
+impl TransacaoMigracao for PgTxn {
+    async fn executar(&mut self, sql: &Sql) -> Result<(), ErroSql> {
         sqlx::raw_sql(sqlx::AssertSqlSafe(sql.as_ref()))
             .execute(&mut *self.tx)
             .await
@@ -186,9 +186,9 @@ impl MigrationTxn for PgTxn {
 
     async fn record(
         &mut self,
-        migration: &RawMigration,
-        checksum: Checksum,
-    ) -> Result<(), SqlError> {
+        migration: &MigracaoArquivo,
+        checksum: SomaVerificacao,
+    ) -> Result<(), ErroSql> {
         sqlx::query(
             "INSERT INTO public.schema_migrations (version, slug, checksum) VALUES ($1, $2, $3)",
         )
@@ -201,7 +201,7 @@ impl MigrationTxn for PgTxn {
         .map_err(sql_error)
     }
 
-    async fn forget(&mut self, version: Version) -> Result<(), SqlError> {
+    async fn forget(&mut self, version: Versao) -> Result<(), ErroSql> {
         sqlx::query("DELETE FROM public.schema_migrations WHERE version = $1")
             .bind(version.get() as i32)
             .execute(&mut *self.tx)
@@ -210,7 +210,7 @@ impl MigrationTxn for PgTxn {
             .map_err(sql_error)
     }
 
-    async fn commit(self) -> Result<(), SqlError> {
+    async fn commit(self) -> Result<(), ErroSql> {
         self.tx.commit().await.map_err(sql_error)
     }
 }

@@ -4,15 +4,15 @@ use std::path::PathBuf;
 use thiserror::Error;
 
 /// De onde o runner recebe os arquivos.
-pub trait Source: Send + Sync {
+pub trait Fonte: Send + Sync {
     /// Lê os arquivos da série; não ordena, não valida e não parseia.
-    async fn load(&self) -> Result<Vec<LoadedFile>, SourceError>;
+    async fn load(&self) -> Result<Vec<ArquivoCarregado>, ErroFonte>;
 }
 
 /// Um arquivo lido do disco, ainda cru.
 #[non_exhaustive]
 #[derive(Debug, Clone, PartialEq, Eq)]
-pub struct LoadedFile {
+pub struct ArquivoCarregado {
     /// Caminho de origem do arquivo.
     pub path: PathBuf,
     /// Conteúdo cru, sem parse nem validação.
@@ -22,7 +22,7 @@ pub struct LoadedFile {
 /// Falha de ambiente ao ler a série.
 #[non_exhaustive]
 #[derive(Debug, Clone, PartialEq, Eq, Error)]
-pub enum SourceError {
+pub enum ErroFonte {
     /// O diretório configurado não existe.
     #[error("diretório da série não existe: {path}")]
     Missing {

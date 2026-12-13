@@ -2,4 +2,4 @@
 
 pub mod executor;
 
-pub use executor::run;
+pub use executor::executar;

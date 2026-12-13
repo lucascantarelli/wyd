@@ -1,25 +1,25 @@
 //! Comandos `status`, `apply` e `down` do runner.
 
-use crate::migracao::aplicacao::eventos::Log;
-use crate::migracao::erro::MigrateError;
-use crate::migracao::porta::{AdvisoryLock, Ledger, MigrationExecutor};
-use crate::migracao::serie::aplicada::AppliedMigration;
-use crate::migracao::serie::conjunto::MigrationSet;
-use crate::migracao::serie::plano::{self, Plan};
-use crate::migracao::serie::versao::Version;
-use crate::migracao::{DownTo, Report};
+use crate::migracao::aplicacao::eventos::Eventos;
+use crate::migracao::erro::ErroMigracao;
+use crate::migracao::porta::{ExecutorMigracao, Historico, Trava};
+use crate::migracao::serie::aplicada::MigracaoAplicada;
+use crate::migracao::serie::conjunto::ConjuntoMigracoes;
+use crate::migracao::serie::plano::{self, Plano};
+use crate::migracao::serie::versao::Versao;
+use crate::migracao::{Alvo, Relatorio};
 use std::time::{Duration, Instant};
 
 use super::execucao::{apply_one, undo_one};
 use super::{inspect, take_lock};
 
 /// Versões a desfazer, da maior para a menor, conforme o alvo do comando.
-fn down_targets(applied: &[AppliedMigration], to: DownTo) -> Vec<Version> {
+fn down_targets(applied: &[MigracaoAplicada], to: Alvo) -> Vec<Versao> {
     let mut alvos: Vec<_> = applied
         .iter()
         .filter(|migration| match to {
-            DownTo::Empty => true,
-            DownTo::Version(version) => migration.version > version,
+            Alvo::Vazia => true,
+            Alvo::Versao(version) => migration.version > version,
         })
         .map(|migration| migration.version)
         .collect();
@@ -29,13 +29,13 @@ fn down_targets(applied: &[AppliedMigration], to: DownTo) -> Vec<Version> {
 
 /// Relatório de um comando que tomou o lock; esses comandos não devolvem achado.
 fn report(
-    applied: Vec<Version>,
+    applied: Vec<Versao>,
     skipped: usize,
     pending: usize,
     lock_wait: Duration,
     inicio: Instant,
-) -> Report {
-    Report {
+) -> Relatorio {
+    Relatorio {
         applied,
         skipped,
         pending,
@@ -47,26 +47,26 @@ fn report(
 
 pub(super) async fn status<B, L>(
     backend: &B,
-    set: &MigrationSet,
+    set: &ConjuntoMigracoes,
     check: bool,
     log: &L,
     inicio: Instant,
-) -> Result<Report, MigrateError>
+) -> Result<Relatorio, ErroMigracao>
 where
-    B: Ledger,
-    L: Log + ?Sized,
+    B: Historico,
+    L: Eventos + ?Sized,
 {
-    let applied = backend.applied().await.map_err(MigrateError::Ledger)?;
+    let applied = backend.applied().await.map_err(ErroMigracao::Historico)?;
     let plano = plano::plan(set, &applied);
     let findings = match &plano {
-        Plan::Drift(findings) => findings.clone(),
-        Plan::Apply(_) | Plan::UpToDate => Vec::new(),
+        Plano::Desvio(findings) => findings.clone(),
+        Plano::Apply(_) | Plano::UpToDate => Vec::new(),
     };
     let pending = pending_count(set, &applied, &plano);
     if check && !findings.is_empty() {
-        return Err(MigrateError::Drift(findings));
+        return Err(ErroMigracao::Desvio(findings));
     }
-    let report = Report {
+    let report = Relatorio {
         applied: Vec::new(),
         skipped: applied.len(),
         pending,
@@ -80,20 +80,20 @@ where
 
 pub(super) async fn apply<B, L>(
     backend: &B,
-    set: &MigrationSet,
+    set: &ConjuntoMigracoes,
     log: &L,
     inicio: Instant,
-) -> Result<Report, MigrateError>
+) -> Result<Relatorio, ErroMigracao>
 where
-    B: Ledger + MigrationExecutor + AdvisoryLock,
-    L: Log + ?Sized,
+    B: Historico + ExecutorMigracao + Trava,
+    L: Eventos + ?Sized,
 {
     let lock = take_lock(backend).await?;
     let (applied, plano) = inspect(backend, set).await?;
     let versions = match plano {
-        Plan::Drift(findings) => return Err(MigrateError::Drift(findings)),
-        Plan::UpToDate => Vec::new(),
-        Plan::Apply(versions) => versions,
+        Plano::Desvio(findings) => return Err(ErroMigracao::Desvio(findings)),
+        Plano::UpToDate => Vec::new(),
+        Plano::Apply(versions) => versions,
     };
 
     let mut applied_now = Vec::with_capacity(versions.len());
@@ -109,19 +109,19 @@ where
 
 pub(super) async fn down<B, L>(
     backend: &B,
-    set: &MigrationSet,
-    to: DownTo,
+    set: &ConjuntoMigracoes,
+    to: Alvo,
     log: &L,
     inicio: Instant,
-) -> Result<Report, MigrateError>
+) -> Result<Relatorio, ErroMigracao>
 where
-    B: Ledger + MigrationExecutor + AdvisoryLock,
-    L: Log + ?Sized,
+    B: Historico + ExecutorMigracao + Trava,
+    L: Eventos + ?Sized,
 {
     let lock = take_lock(backend).await?;
     let (applied, plano) = inspect(backend, set).await?;
-    if let Plan::Drift(findings) = plano {
-        return Err(MigrateError::Drift(findings));
+    if let Plano::Desvio(findings) = plano {
+        return Err(ErroMigracao::Desvio(findings));
     }
 
     let alvos = down_targets(&applied, to);
@@ -144,13 +144,13 @@ where
 }
 
 fn pending_count(
-    set: &MigrationSet,
-    applied: &[crate::migracao::serie::aplicada::AppliedMigration],
-    plano: &Plan,
+    set: &ConjuntoMigracoes,
+    applied: &[crate::migracao::serie::aplicada::MigracaoAplicada],
+    plano: &Plano,
 ) -> usize {
     match plano {
-        Plan::UpToDate => 0,
-        Plan::Apply(versions) => versions.len(),
-        Plan::Drift(_) => set.len().saturating_sub(applied.len()),
+        Plano::UpToDate => 0,
+        Plano::Apply(versions) => versions.len(),
+        Plano::Desvio(_) => set.len().saturating_sub(applied.len()),
     }
 }

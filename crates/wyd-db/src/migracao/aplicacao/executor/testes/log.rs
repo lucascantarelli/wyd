@@ -4,26 +4,26 @@ use super::*;
 use crate::migracao::aplicacao::eventos::Resumo;
 
 #[derive(Default)]
-struct Eventos {
-    arquivos: Vec<(Version, String, std::time::Duration)>,
-    erros: Vec<(Version, String)>,
+struct EventosTeste {
+    arquivos: Vec<(Versao, String, std::time::Duration)>,
+    erros: Vec<(Versao, String)>,
     resumos: Vec<Resumo>,
 }
 
 struct LogDeTeste {
-    eventos: std::sync::Mutex<Eventos>,
+    eventos: std::sync::Mutex<EventosTeste>,
 }
 
 impl LogDeTeste {
     fn new() -> Self {
         Self {
-            eventos: std::sync::Mutex::new(Eventos::default()),
+            eventos: std::sync::Mutex::new(EventosTeste::default()),
         }
     }
 }
 
-impl Log for LogDeTeste {
-    fn arquivo(&self, versao: Version, slug: &Slug, elapsed: std::time::Duration) {
+impl Eventos for LogDeTeste {
+    fn arquivo(&self, versao: Versao, slug: &Slug, elapsed: std::time::Duration) {
         self.eventos.lock().expect("log").arquivos.push((
             versao,
             slug.as_str().to_owned(),
@@ -31,7 +31,7 @@ impl Log for LogDeTeste {
         ));
     }
 
-    fn erro(&self, versao: Version, slug: &Slug) {
+    fn erro(&self, versao: Versao, slug: &Slug) {
         self.eventos
             .lock()
             .expect("log")
@@ -51,7 +51,7 @@ async fn log_emite_um_evento_por_arquivo_e_um_resumo_final() {
         files: vec![arquivo(1, "um"), arquivo(2, "dois")],
     };
     let log = LogDeTeste::new();
-    let report = run_com(Command::Apply { dry_run: false }, &backend, &source, &log)
+    let report = run_com(Comando::Aplicar { dry_run: false }, &backend, &source, &log)
         .await
         .expect("apply");
     let eventos = log.eventos.lock().expect("log");
@@ -76,19 +76,19 @@ async fn log_emite_um_evento_por_arquivo_e_um_resumo_final() {
 async fn status_e_apply_calculam_o_mesmo_drift() {
     let backend = FakeBackend::new();
     let mut alterada = aplicada(1, "um");
-    alterada.checksum = Checksum::of(b"outro");
+    alterada.checksum = SomaVerificacao::of(b"outro");
     backend.estado().await.applied = vec![alterada];
     let source = StaticSource {
         files: vec![arquivo(1, "um")],
     };
-    let status = run(Command::Status { check: false }, &backend, &source)
+    let status = executar(Comando::Situacao { check: false }, &backend, &source)
         .await
         .expect("status");
-    let erro = run(Command::Apply { dry_run: false }, &backend, &source)
+    let erro = executar(Comando::Aplicar { dry_run: false }, &backend, &source)
         .await
         .expect_err("apply");
-    let MigrateError::Drift(findings) = erro else {
-        panic!("esperava Drift");
+    let ErroMigracao::Desvio(findings) = erro else {
+        panic!("esperava Desvio");
     };
     assert_eq!(status.findings, findings, "mesmo cálculo nos dois comandos");
     assert_eq!(status.drift_counts().total, findings.len());
@@ -102,7 +102,7 @@ async fn log_de_erro_usa_o_mesmo_identificador_do_display() {
         files: vec![arquivo(1, "um"), arquivo(2, "dois")],
     };
     let log = LogDeTeste::new();
-    let erro = run_com(Command::Apply { dry_run: false }, &backend, &source, &log)
+    let erro = run_com(Comando::Aplicar { dry_run: false }, &backend, &source, &log)
         .await
         .expect_err("falha");
     let eventos = log.eventos.lock().expect("log");
@@ -122,13 +122,13 @@ async fn log_de_erro_usa_o_mesmo_identificador_do_display() {
 async fn status_nao_espera_lock_e_conta_drift_por_tipo() {
     let backend = FakeBackend::new();
     let mut alterada = aplicada(1, "um");
-    alterada.checksum = Checksum::of(b"outro");
+    alterada.checksum = SomaVerificacao::of(b"outro");
     backend.estado().await.applied = vec![alterada, aplicada(2, "antigo")];
     let source = StaticSource {
         files: vec![arquivo(1, "um"), arquivo(2, "dois")],
     };
     let log = LogDeTeste::new();
-    let report = run_com(Command::Status { check: false }, &backend, &source, &log)
+    let report = run_com(Comando::Situacao { check: false }, &backend, &source, &log)
         .await
         .expect("status");
     let counts = report.drift_counts();

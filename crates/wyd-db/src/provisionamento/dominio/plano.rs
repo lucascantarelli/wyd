@@ -2,13 +2,13 @@
 
 use std::collections::HashMap;
 
-use super::observado::ObservedRole;
-use super::papeis::RoleSpec;
+use super::observado::PapelObservado;
+use super::papeis::EspecificacaoPapel;
 
 /// Um passo que `apply` pode executar.
 #[non_exhaustive]
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
-pub enum Step {
+pub enum Etapa {
     /// Cria o papel com o atributo desejado.
     CreateRole {
         /// Nome do papel.
@@ -28,7 +28,7 @@ pub enum Step {
 /// Divergência que `apply` não corrige.
 #[non_exhaustive]
 #[derive(Debug, Clone, PartialEq, Eq)]
-pub enum DriftKind {
+pub enum TipoDesvio {
     /// `LOGIN`/`NOLOGIN` diferente do desejado.
     Login {
         /// Atributo desejado.
@@ -46,20 +46,20 @@ pub enum DriftKind {
 /// Uma divergência de papel.
 #[non_exhaustive]
 #[derive(Debug, Clone, PartialEq, Eq)]
-pub struct Drift {
+pub struct Desvio {
     /// Papel cujo estado diverge.
     pub role: &'static str,
     /// Tipo da divergência.
-    pub kind: DriftKind,
+    pub kind: TipoDesvio,
 }
 
-impl Drift {
+impl Desvio {
     /// Monta o drift de `LOGIN`/`NOLOGIN`; usado pelo binário e pelos testes.
     #[must_use]
     pub fn login(role: &'static str, expected: bool, found: bool) -> Self {
         Self {
             role,
-            kind: DriftKind::Login { expected, found },
+            kind: TipoDesvio::Login { expected, found },
         }
     }
 }
@@ -67,17 +67,17 @@ impl Drift {
 /// O que fazer com o cluster observado.
 #[non_exhaustive]
 #[derive(Debug, Clone, PartialEq, Eq)]
-pub struct Plan {
+pub struct Plano {
     /// Passos executáveis: todas as criações antes dos grants.
-    pub steps: Vec<Step>,
+    pub steps: Vec<Etapa>,
     /// Divergências que `apply` não corrige.
-    pub drifts: Vec<Drift>,
+    pub drifts: Vec<Desvio>,
 }
 
-impl Plan {
+impl Plano {
     /// Monta um plano a partir das partes; usado por testes e pelo binário.
     #[must_use]
-    pub fn new(steps: Vec<Step>, drifts: Vec<Drift>) -> Self {
+    pub fn new(steps: Vec<Etapa>, drifts: Vec<Desvio>) -> Self {
         Self { steps, drifts }
     }
 
@@ -96,8 +96,8 @@ impl Plan {
 
 /// Compara o estado desejado com o observado. Papel extra é ignorado.
 #[must_use]
-pub fn plan(desired: &[RoleSpec], observed: &[ObservedRole]) -> Plan {
-    let by_name: HashMap<&str, &ObservedRole> = observed
+pub fn plan(desired: &[EspecificacaoPapel], observed: &[PapelObservado]) -> Plano {
+    let by_name: HashMap<&str, &PapelObservado> = observed
         .iter()
         .map(|role| (role.name.as_str(), role))
         .collect();
@@ -106,15 +106,15 @@ pub fn plan(desired: &[RoleSpec], observed: &[ObservedRole]) -> Plan {
 
     for expected in desired {
         match by_name.get(expected.name) {
-            None => steps.push(Step::CreateRole {
+            None => steps.push(Etapa::CreateRole {
                 name: expected.name,
                 login: expected.login,
             }),
             Some(found) => {
                 if found.login != expected.login {
-                    drifts.push(Drift {
+                    drifts.push(Desvio {
                         role: expected.name,
-                        kind: DriftKind::Login {
+                        kind: TipoDesvio::Login {
                             expected: expected.login,
                             found: found.login,
                         },
@@ -132,7 +132,7 @@ pub fn plan(desired: &[RoleSpec], observed: &[ObservedRole]) -> Plan {
             let already_member =
                 found.is_some_and(|members| members.iter().any(|name| name == owner));
             if !already_member {
-                steps.push(Step::GrantMembership {
+                steps.push(Etapa::GrantMembership {
                     owner,
                     member: expected.name,
                 });
@@ -140,5 +140,5 @@ pub fn plan(desired: &[RoleSpec], observed: &[ObservedRole]) -> Plan {
         }
     }
 
-    Plan { steps, drifts }
+    Plano { steps, drifts }
 }

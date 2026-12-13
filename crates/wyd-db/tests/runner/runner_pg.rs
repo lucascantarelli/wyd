@@ -1,4 +1,4 @@
-//! Alvo `runner_pg` — a porta `PgAdapter` real contra PostgreSQL 17 (`CAP-37`).
+//! Alvo `runner_pg` — a porta `AdaptadorPostgres` real contra PostgreSQL 17 (`CAP-37`).
 //!
 //! Contrato: `planejamento-0.1.0/wyd-db/src/migrate/spec.md` §13, `proposta-alvo-pgadapter.md`
 //! (`Q-ALVO-1` = A1, `Q-ALVO-2` = B1, `Q-ALVO-3` = papel de teste, decididas em 2026-11-25) e
@@ -17,14 +17,14 @@ use sqlx::postgres::PgPoolOptions;
 use sqlx::PgPool;
 use std::path::{Path, PathBuf};
 use std::time::{Duration, Instant};
-use wyd_db::migracao::adaptador::fonte_arquivo::FsSource;
-use wyd_db::migracao::adaptador::postgres::PgAdapter;
-use wyd_db::migracao::configuracao::{MigrateConfig, LOCK_TIMEOUT_DEFAULT};
-use wyd_db::migracao::erro::MigrateError;
-use wyd_db::migracao::porta::AdvisoryLock;
-use wyd_db::migracao::serie::plano::DriftKind;
-use wyd_db::migracao::serie::versao::Version;
-use wyd_db::migracao::{Command, DownTo, Report};
+use wyd_db::migracao::adaptador::fonte_arquivo::FonteArquivo;
+use wyd_db::migracao::adaptador::postgres::AdaptadorPostgres;
+use wyd_db::migracao::configuracao::{ConfiguracaoMigracao, LOCK_TIMEOUT_DEFAULT};
+use wyd_db::migracao::erro::ErroMigracao;
+use wyd_db::migracao::porta::Trava;
+use wyd_db::migracao::serie::plano::TipoDesvio;
+use wyd_db::migracao::serie::versao::Versao;
+use wyd_db::migracao::{Alvo, Comando, Relatorio};
 
 /// Os testes compartilham um banco só; a execução paralela embaralharia o `reset`.
 static SERIAL: tokio::sync::Mutex<()> = tokio::sync::Mutex::const_new(());
@@ -53,12 +53,12 @@ fn fixture(nome: &str) -> PathBuf {
         .join(nome)
 }
 
-fn config(nome: &str) -> MigrateConfig {
-    MigrateConfig::new(url().parse().expect("DSN de teste"), fixture(nome))
+fn config(nome: &str) -> ConfiguracaoMigracao {
+    ConfiguracaoMigracao::new(url().parse().expect("DSN de teste"), fixture(nome))
 }
 
-fn config_em(dir: &Path) -> MigrateConfig {
-    MigrateConfig::new(url().parse().expect("DSN de teste"), dir.to_path_buf())
+fn config_em(dir: &Path) -> ConfiguracaoMigracao {
+    ConfiguracaoMigracao::new(url().parse().expect("DSN de teste"), dir.to_path_buf())
 }
 
 /// Copia a fixture contígua para um diretório descartável, para poder alterá-la.
@@ -120,19 +120,19 @@ async fn existe(objeto: &str) -> bool {
 }
 
 /// Um comando do runner num adapter próprio, fechado ao fim — como faz o binário.
-async fn rodar(cfg: &MigrateConfig, command: Command) -> Result<Report, MigrateError> {
-    let adapter = PgAdapter::from_config(cfg).await.expect("adapter");
-    let fonte = FsSource::new(cfg.dir().to_path_buf());
-    let resultado = wyd_db::migracao::run(command, &adapter, &fonte).await;
+async fn rodar(cfg: &ConfiguracaoMigracao, command: Comando) -> Result<Relatorio, ErroMigracao> {
+    let adapter = AdaptadorPostgres::from_config(cfg).await.expect("adapter");
+    let fonte = FonteArquivo::new(cfg.dir().to_path_buf());
+    let resultado = wyd_db::migracao::executar(command, &adapter, &fonte).await;
     adapter.close().await;
     resultado
 }
 
-async fn aplicar(cfg: &MigrateConfig) -> Result<Report, MigrateError> {
-    let adapter = PgAdapter::from_config(cfg).await.expect("adapter");
-    let fonte = FsSource::new(cfg.dir().to_path_buf());
+async fn aplicar(cfg: &ConfiguracaoMigracao) -> Result<Relatorio, ErroMigracao> {
+    let adapter = AdaptadorPostgres::from_config(cfg).await.expect("adapter");
+    let fonte = FonteArquivo::new(cfg.dir().to_path_buf());
     let resultado =
-        wyd_db::migracao::run(Command::Apply { dry_run: false }, &adapter, &fonte).await;
+        wyd_db::migracao::executar(Comando::Aplicar { dry_run: false }, &adapter, &fonte).await;
     adapter.close().await;
     resultado
 }
@@ -178,12 +178,12 @@ async fn arquivo_que_falha_nao_commita_parcial() {
         .await
         .expect_err("o segundo arquivo divide por zero");
     assert!(
-        matches!(&erro, MigrateError::Sql { version, .. } if version.get() == 2),
+        matches!(&erro, ErroMigracao::Sql { version, .. } if version.get() == 2),
         "esperava falha na versão 2; veio: {erro}"
     );
     assert_eq!(erro.exit_code(), 5);
     assert!(
-        matches!(&erro, MigrateError::Sql { slug, .. } if slug.as_str() == "fixture_falha"),
+        matches!(&erro, ErroMigracao::Sql { slug, .. } if slug.as_str() == "fixture_falha"),
         "o erro precisa nomear o slug; veio: {erro}"
     );
     assert!(
@@ -213,25 +213,25 @@ async fn drift_de_checksum_reprova_status_e_apply() {
         .expect("checksum divergente");
     pool.close().await;
 
-    let adapter = PgAdapter::from_config(&cfg).await.expect("adapter");
-    let fonte = FsSource::new(cfg.dir().to_path_buf());
-    let erro = wyd_db::migracao::run(Command::Status { check: true }, &adapter, &fonte)
+    let adapter = AdaptadorPostgres::from_config(&cfg).await.expect("adapter");
+    let fonte = FonteArquivo::new(cfg.dir().to_path_buf());
+    let erro = wyd_db::migracao::executar(Comando::Situacao { check: true }, &adapter, &fonte)
         .await
         .expect_err("drift precisa reprovar o status");
     match &erro {
-        MigrateError::Drift(achados) => {
+        ErroMigracao::Desvio(achados) => {
             assert_eq!(achados.len(), 1, "só a versão 2 divergiu");
             assert_eq!(achados[0].version.get(), 2);
-            assert_eq!(achados[0].kind, DriftKind::Checksum);
+            assert_eq!(achados[0].kind, TipoDesvio::SomaVerificacao);
         }
-        outro => panic!("esperava Drift; veio: {outro}"),
+        outro => panic!("esperava Desvio; veio: {outro}"),
     }
     assert_eq!(erro.exit_code(), 4);
 
-    let erro = wyd_db::migracao::run(Command::Apply { dry_run: false }, &adapter, &fonte)
+    let erro = wyd_db::migracao::executar(Comando::Aplicar { dry_run: false }, &adapter, &fonte)
         .await
         .expect_err("apply com drift não pode escrever");
-    assert!(matches!(erro, MigrateError::Drift(_)));
+    assert!(matches!(erro, ErroMigracao::Desvio(_)));
     adapter.close().await;
     assert_eq!(
         contar_ledger().await,
@@ -252,25 +252,25 @@ async fn drift_de_um_byte_no_arquivo_reprova_com_codigo_4() {
 
     alterar_um_byte(&serie.path().join("0003_fixture_view.sql"));
 
-    let adapter = PgAdapter::from_config(&cfg).await.expect("adapter");
-    let fonte = FsSource::new(cfg.dir().to_path_buf());
-    let erro = wyd_db::migracao::run(Command::Status { check: true }, &adapter, &fonte)
+    let adapter = AdaptadorPostgres::from_config(&cfg).await.expect("adapter");
+    let fonte = FonteArquivo::new(cfg.dir().to_path_buf());
+    let erro = wyd_db::migracao::executar(Comando::Situacao { check: true }, &adapter, &fonte)
         .await
         .expect_err("um byte a mais no arquivo aplicado precisa reprovar o status");
     match &erro {
-        MigrateError::Drift(achados) => {
+        ErroMigracao::Desvio(achados) => {
             assert_eq!(achados.len(), 1, "só a versão 3 mudou");
             assert_eq!(achados[0].version.get(), 3);
-            assert_eq!(achados[0].kind, DriftKind::Checksum);
+            assert_eq!(achados[0].kind, TipoDesvio::SomaVerificacao);
         }
-        outro => panic!("esperava Drift; veio: {outro}"),
+        outro => panic!("esperava Desvio; veio: {outro}"),
     }
     assert_eq!(erro.exit_code(), 4);
 
-    let erro = wyd_db::migracao::run(Command::Apply { dry_run: false }, &adapter, &fonte)
+    let erro = wyd_db::migracao::executar(Comando::Aplicar { dry_run: false }, &adapter, &fonte)
         .await
         .expect_err("apply com drift não pode escrever");
-    assert!(matches!(erro, MigrateError::Drift(_)));
+    assert!(matches!(erro, ErroMigracao::Desvio(_)));
     adapter.close().await;
     assert_eq!(
         contar_ledger().await,
@@ -286,11 +286,12 @@ async fn down_ate_vazio_esquece_o_ledger() {
     let cfg = config("fixture");
     aplicar(&cfg).await.expect("apply inicial");
 
-    let adapter = PgAdapter::from_config(&cfg).await.expect("adapter");
-    let fonte = FsSource::new(cfg.dir().to_path_buf());
-    let relatorio = wyd_db::migracao::run(Command::Down { to: DownTo::Empty }, &adapter, &fonte)
-        .await
-        .expect("down até o vazio");
+    let adapter = AdaptadorPostgres::from_config(&cfg).await.expect("adapter");
+    let fonte = FonteArquivo::new(cfg.dir().to_path_buf());
+    let relatorio =
+        wyd_db::migracao::executar(Comando::Reverter { to: Alvo::Vazia }, &adapter, &fonte)
+            .await
+            .expect("down até o vazio");
     adapter.close().await;
 
     assert_eq!(
@@ -345,25 +346,25 @@ async fn cap37_segunda_execucao_espera_no_advisory_lock() {
     apagar().await;
     let cfg = config("fixture");
 
-    let dono = PgAdapter::from_config(&cfg)
+    let dono = AdaptadorPostgres::from_config(&cfg)
         .await
         .expect("adapter dono do lock");
     dono.acquire(Duration::from_secs(1))
         .await
         .expect("lock do primeiro processo");
 
-    let espera = PgAdapter::from_config(&cfg)
+    let espera = AdaptadorPostgres::from_config(&cfg)
         .await
         .expect("adapter concorrente");
-    let fonte = FsSource::new(cfg.dir().to_path_buf());
+    let fonte = FonteArquivo::new(cfg.dir().to_path_buf());
     let inicio = Instant::now();
-    let erro = wyd_db::migracao::run(Command::Apply { dry_run: false }, &espera, &fonte)
+    let erro = wyd_db::migracao::executar(Comando::Aplicar { dry_run: false }, &espera, &fonte)
         .await
         .expect_err("a segunda execução precisa falhar enquanto o lock está tomado");
     let decorrido = inicio.elapsed();
 
     assert!(
-        matches!(&erro, MigrateError::LockBusy { waited } if *waited == LOCK_TIMEOUT_DEFAULT),
+        matches!(&erro, ErroMigracao::LockBusy { waited } if *waited == LOCK_TIMEOUT_DEFAULT),
         "esperava LockBusy em {:?}; veio: {erro}",
         LOCK_TIMEOUT_DEFAULT
     );
@@ -378,9 +379,10 @@ async fn cap37_segunda_execucao_espera_no_advisory_lock() {
     );
 
     dono.close().await;
-    let relatorio = wyd_db::migracao::run(Command::Apply { dry_run: false }, &espera, &fonte)
-        .await
-        .expect("liberado o lock, a execução concorrente aplica");
+    let relatorio =
+        wyd_db::migracao::executar(Comando::Aplicar { dry_run: false }, &espera, &fonte)
+            .await
+            .expect("liberado o lock, a execução concorrente aplica");
     espera.close().await;
     assert_eq!(relatorio.applied.len(), 4);
     assert!(
@@ -507,12 +509,12 @@ async fn serie_viva_aplica_do_zero_declara_versao_e_volta_pela_reversao() {
     assert_eq!(ledger().await, (38, 38), "reaplicar não duplica o ledger");
 
     // Reversão para a versão anterior e de volta: `0038` (índice do vendedor) sai e volta.
-    // Cada comando usa um adapter próprio: o `PgAdapter` segura o advisory lock até ser fechado,
+    // Cada comando usa um adapter próprio: o `AdaptadorPostgres` segura o advisory lock até ser fechado,
     // e o pool do lock tem uma conexão só.
     let voltar = rodar(
         &cfg,
-        Command::Down {
-            to: DownTo::Version(Version::new(37).expect("versão 37")),
+        Comando::Reverter {
+            to: Alvo::Versao(Versao::new(37).expect("versão 37")),
         },
     )
     .await
@@ -520,7 +522,7 @@ async fn serie_viva_aplica_do_zero_declara_versao_e_volta_pela_reversao() {
     assert_eq!(voltar.applied.len(), 1, "só a 0038 é desfeita");
     assert_eq!(ledger().await, (37, 37), "o ledger para em 37");
 
-    let volta = rodar(&cfg, Command::Apply { dry_run: false })
+    let volta = rodar(&cfg, Comando::Aplicar { dry_run: false })
         .await
         .expect("apply de 0038 de volta");
     assert_eq!(
@@ -534,7 +536,7 @@ async fn serie_viva_aplica_do_zero_declara_versao_e_volta_pela_reversao() {
     );
     assert_eq!(ledger().await, (38, 38));
 
-    let vazio = rodar(&cfg, Command::Down { to: DownTo::Empty })
+    let vazio = rodar(&cfg, Comando::Reverter { to: Alvo::Vazia })
         .await
         .expect("down até o vazio");
     assert_eq!(vazio.applied.len(), 38, "os 38 arquivos são desfeitos");
@@ -572,7 +574,9 @@ async fn dois_processos_o_segundo_espera_no_lock_e_termina_sem_aplicar() {
     let cfg = config("fixture");
 
     // Processo 1: já está migrando, com o advisory lock tomado.
-    let dono = PgAdapter::from_config(&cfg).await.expect("adapter do dono");
+    let dono = AdaptadorPostgres::from_config(&cfg)
+        .await
+        .expect("adapter do dono");
     dono.acquire(ESPERA_FILHO)
         .await
         .expect("lock do processo que aplica");

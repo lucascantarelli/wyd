@@ -7,7 +7,7 @@ use std::fmt::Write as _;
 
 /// Um papel de cluster, com a membership **direta** que ele precisa ter.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
-pub struct RoleSpec {
+pub struct EspecificacaoPapel {
     /// Nome do papel, sempre prefixado por `wyd_`.
     pub name: &'static str,
     /// `true` emite `LOGIN`; `false`, `NOLOGIN`.
@@ -17,33 +17,33 @@ pub struct RoleSpec {
 }
 
 /// Os seis papéis da série 0.1.0, na ordem de emissão do SQL.
-pub const ROLES: &[RoleSpec] = &[
-    RoleSpec {
+pub const PAPEIS: &[EspecificacaoPapel] = &[
+    EspecificacaoPapel {
         name: "wyd_owner",
         login: false,
         member_of: &[],
     },
-    RoleSpec {
+    EspecificacaoPapel {
         name: "wyd_migrator",
         login: true,
         member_of: &["wyd_owner"],
     },
-    RoleSpec {
+    EspecificacaoPapel {
         name: "wyd_game",
         login: true,
         member_of: &[],
     },
-    RoleSpec {
+    EspecificacaoPapel {
         name: "wyd_portal",
         login: true,
         member_of: &[],
     },
-    RoleSpec {
+    EspecificacaoPapel {
         name: "wyd_admin",
         login: true,
         member_of: &[],
     },
-    RoleSpec {
+    EspecificacaoPapel {
         name: "wyd_read",
         login: true,
         member_of: &[],
@@ -51,16 +51,16 @@ pub const ROLES: &[RoleSpec] = &[
 ];
 
 /// Nome do papel que possui os schemas.
-pub const OWNER: &str = "wyd_owner";
+pub const PAPEL_DONO: &str = "wyd_owner";
 
 /// Nome do papel que aplica a série — o único aceito pelo preflight do runner.
-pub const MIGRATOR: &str = "wyd_migrator";
+pub const PAPEL_MIGRADOR: &str = "wyd_migrator";
 
-const _: () = assert!(ROLES.len() == 6);
+const _: () = assert!(PAPEIS.len() == 6);
 
 /// Membership direta esperada, como pares `(dono, membro)`.
-pub fn memberships() -> impl Iterator<Item = (&'static str, &'static str)> {
-    ROLES
+pub fn vinculos() -> impl Iterator<Item = (&'static str, &'static str)> {
+    PAPEIS
         .iter()
         .flat_map(|role| role.member_of.iter().map(move |owner| (*owner, role.name)))
 }
@@ -68,12 +68,12 @@ pub fn memberships() -> impl Iterator<Item = (&'static str, &'static str)> {
 /// Renderiza o conteúdo completo de `db/roles.sql`. Determinístico: mesma
 /// entrada, mesmo `String`.
 #[must_use]
-pub fn render() -> String {
+pub fn gerar() -> String {
     let mut out = String::new();
     out.push_str("-- db/roles.sql — GERADO por `wyd-db provision render`. Não editar à mão.\n");
     out.push_str("-- Papéis do cluster e o schema `public` deste banco: uma vez por banco, reexecutar é no-op. Não é migration.\n");
     out.push_str("DO $$\nBEGIN\n");
-    for role in ROLES {
+    for role in PAPEIS {
         let _ = writeln!(
             out,
             "  IF NOT EXISTS (SELECT 1 FROM pg_roles WHERE rolname = '{}') THEN",
@@ -85,7 +85,7 @@ pub fn render() -> String {
     }
     out.push_str("END $$;\n\n");
     out.push_str("-- membership separada: `IN ROLE` só vale na criação do papel\n");
-    for (owner, member) in memberships() {
+    for (owner, member) in vinculos() {
         let _ = writeln!(out, "GRANT {owner} TO {member};");
     }
     out.push_str("\n-- `public` existe com o banco, antes da série, e é onde o runner cria o ledger: o estado dele é de\n");
@@ -101,28 +101,28 @@ mod tests {
     use std::collections::HashSet;
 
     fn texto() -> String {
-        render()
+        gerar()
     }
 
     #[test]
     fn spec_table_is_consistent() {
-        assert_eq!(ROLES.len(), 6);
+        assert_eq!(PAPEIS.len(), 6);
         let mut nomes = HashSet::new();
-        for role in ROLES {
+        for role in PAPEIS {
             assert!(role.name.starts_with("wyd_"), "prefixo: {}", role.name);
             assert!(nomes.insert(role.name), "nome repetido: {}", role.name);
             assert!(!role.member_of.contains(&role.name), "auto-membership");
             assert!(role.member_of.len() <= 1, "membership de um nível");
             for dono in role.member_of {
                 assert!(
-                    ROLES.iter().any(|outro| outro.name == *dono),
+                    PAPEIS.iter().any(|outro| outro.name == *dono),
                     "dono inexistente: {dono}"
                 );
             }
         }
-        let nologin = ROLES.iter().filter(|role| !role.login).count();
+        let nologin = PAPEIS.iter().filter(|role| !role.login).count();
         assert_eq!(nologin, 1, "só wyd_owner é NOLOGIN");
-        assert_eq!(OWNER, "wyd_owner");
+        assert_eq!(PAPEL_DONO, "wyd_owner");
     }
 
     #[test]
@@ -153,7 +153,7 @@ mod tests {
         ] {
             assert!(
                 !minusculo.contains(proibido),
-                "render não pode emitir {proibido}"
+                "gerar não pode emitir {proibido}"
             );
         }
     }
@@ -161,7 +161,7 @@ mod tests {
     #[test]
     fn every_role_is_guarded_and_created() {
         let sql = texto();
-        for role in ROLES {
+        for role in PAPEIS {
             let guarda = format!("rolname = '{}'", role.name);
             let criacao = format!("CREATE ROLE {} ", role.name);
             assert_eq!(sql.matches(&guarda).count(), 1, "guarda de {}", role.name);
@@ -171,7 +171,7 @@ mod tests {
 
     #[test]
     fn migrator_is_member_of_owner() {
-        assert!(memberships().any(|(dono, membro)| dono == OWNER && membro == MIGRATOR));
+        assert!(vinculos().any(|(dono, membro)| dono == PAPEL_DONO && membro == PAPEL_MIGRADOR));
         assert!(texto().contains("GRANT wyd_owner TO wyd_migrator;"));
     }
 }

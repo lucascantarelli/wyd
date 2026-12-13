@@ -3,14 +3,14 @@
 //! Página dona: `planejamento-0.1.0/wyd-db/src/migrate/migration/file.md`.
 
 use crate::migracao::serie::sql::Sql;
-use crate::migracao::serie::versao::{Slug, Version};
+use crate::migracao::serie::versao::{Slug, Versao};
 
 /// Uma migration já parseada, ainda sem banco e sem caminho.
 #[non_exhaustive]
 #[derive(Debug, Clone, PartialEq, Eq)]
-pub struct RawMigration {
+pub struct MigracaoArquivo {
     /// Versão lida do prefixo do nome.
-    pub version: Version,
+    pub version: Versao,
     /// Nome lógico lido do sufixo do nome.
     pub slug: Slug,
     /// SQL do marcador `-- migrate:up`.
@@ -20,10 +20,10 @@ pub struct RawMigration {
 }
 
 /// Transforma `(stem, conteúdo)` numa migration.
-pub fn parse(stem: &str, content: &str) -> Result<RawMigration, FileError> {
+pub fn parse(stem: &str, content: &str) -> Result<MigracaoArquivo, FileError> {
     let (version, slug) = dividir_nome(stem)?;
     let (up, down) = separar_corpo(content)?.validar()?;
-    Ok(RawMigration {
+    Ok(MigracaoArquivo {
         version,
         slug,
         up,
@@ -32,7 +32,7 @@ pub fn parse(stem: &str, content: &str) -> Result<RawMigration, FileError> {
 }
 
 /// Separa o nome em versão e slug, exigindo `NNNN_slug` (ou `NNNN-slug`, legado).
-pub(crate) fn dividir_nome(stem: &str) -> Result<(Version, Slug), FileError> {
+pub(crate) fn dividir_nome(stem: &str) -> Result<(Versao, Slug), FileError> {
     let (prefixo, sufixo) = stem
         .split_once('_')
         .or_else(|| stem.split_once('-'))
@@ -43,7 +43,7 @@ pub(crate) fn dividir_nome(stem: &str) -> Result<(Version, Slug), FileError> {
     if prefixo.len() != 4 || !prefixo.bytes().all(|b| b.is_ascii_digit()) {
         return Err(FileError::BadName {
             stem: stem.to_owned(),
-            reason: NameReason::BadVersionDigits,
+            reason: NameReason::BadVersaoDigits,
         });
     }
     if sufixo.is_empty() {
@@ -52,7 +52,7 @@ pub(crate) fn dividir_nome(stem: &str) -> Result<(Version, Slug), FileError> {
             reason: NameReason::MissingSlug,
         });
     }
-    let version: Version = prefixo.parse().map_err(FileError::BadVersion)?;
+    let version: Versao = prefixo.parse().map_err(FileError::BadVersao)?;
     let slug = Slug::new(sufixo).map_err(FileError::BadSlug)?;
     Ok((version, slug))
 }

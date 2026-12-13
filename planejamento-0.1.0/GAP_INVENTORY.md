@@ -27,9 +27,12 @@ Data: 2026-12-12. Base: os cinco planos referenciados e o estado real do reposit
 6. **B5 (segurança e docs) — CONCLUÍDO (2026-12-12).** 6 papéis documentados. GRANT por schema documentado. Retenção: 90 dias entrega, 180 dias auditoria. ADRs referenciados. Segredo nunca em seed (hash argon2id).
 7. **Índice de custódia — CONCLUÍDO (2026-12-13).** `0034_custodia_listing_ref.sql` cria
    `ix_market_escrow_listing_retido`; DDL em `ddl-confirmado.md` e página própria.
-8. **Consultas restantes** do admin/portal não medidas (§4.4). Parcial: a consulta `meus` do portal
-   foi medida em 2026-12-13 e recebeu o índice `ix_market_listing_vendedor_criado` na migration
-   `0038`; as demais leituras continuam sem `EXPLAIN` novo. A série tem 38 arquivos.
+8. **Consultas restantes — CONCLUÍDO (2026-12-13).** `crates/wyd-db/scripts/explain_cobertura.py`
+   extrai as leituras literais e os `concat!` do crate e mede cada uma com
+   `EXPLAIN (ANALYZE, BUFFERS, COSTS OFF)` no banco recriado: **67 leituras distintas, 0 falhas de
+   `PREPARE`/`EXPLAIN`**, todas abaixo de 2 ms. Os únicos `Seq Scan` são `pg_namespace` (catálogo) e
+   `schema_migrations` (38 linhas); nenhum índice novo se justificou. A consulta `meus` continua
+   coberta por `ix_market_listing_vendedor_criado` (`0038`); a série tem 38 arquivos.
 9. **0039 renumerada para 0033 — CONCLUÍDO.** `migrations-checklist.md` linha 33 registra
    `0033_gateway_read_grants.md` como `concluída`, com página em `migrations/0033_gateway_read_grants.md`.
 10. **Teto de 300 linhas — CONCLUÍDO (2026-12-13).** A guarda de `wyd-db` está verde; o maior módulo
@@ -40,6 +43,26 @@ Data: 2026-12-12. Base: os cinco planos referenciados e o estado real do reposit
 ### Dead code / obsoleto
 - Páginas antigas `src/migrate/*` e `src/provision/*` (36 páginas) deveriam estar `substituído`.
 - `adaptador/postgres/pg.rs` removido (dividido em W1).
+
+### Fechamento da API e da auditoria (2026-12-13)
+- **W2 concluído de fato.** A tabela §4.2 foi aplicada no crate: `ErroMigracao`, `ConfiguracaoMigracao`,
+  `Comando`, `Alvo`, `Relatorio`, `Versao`, `SomaVerificacao`, `MigracaoArquivo`, `MigracaoAplicada`,
+  `Plano`, `ConjuntoMigracoes`, `Fonte`/`ErroFonte`, `Historico`/`ErroHistorico`, `Trava`, `Eventos`,
+  `ErroProvisionamento`, `ErroConfiguracaoProvisionamento`, `EspecificacaoPapel`, `PAPEIS`,
+  `PAPEL_DONO`, `PAPEL_MIGRADOR`, `vinculos`, `gerar`, `PapelObservado`, `Plano`/`Etapa`,
+  `Catalogo`/`ErroCatalogo`, `Aplicador`/`ErroAplicador` e `AdaptadorProvisionamento`. Os módulos
+  `erro/mod.rs` e `error.rs` viraram `erro.rs`; os testes e binários acompanham.
+- **`SCHEMA_VERSION`.** `crates/wyd-db/src/lib.rs` declara `SCHEMA_VERSION = 38`; o contrato compara o
+  valor com o topo da série, para uma migration nova não passar sem atualizar a versão.
+- **Auditoria executável.** `crates/wyd-db/scripts/auditoria.sql` valida ledger, catálogo de 109
+  tabelas, FKs validadas, índices válidos, PK em toda tabela, `GRANT` de auditoria append-only,
+  `PUBLIC` sem `CREATE` em `public`, contagens dos seeds e coerência de personagem, item, anúncio,
+  custódia e carteira. Resultado no banco recriado: todas as consultas em `0` ou no valor esperado.
+- **Deploy final.** `make db-deploy-check` recriou o volume, aplicou 38 migrations e os sete seeds,
+  subiu admin e portal e autenticou `admin@wyd.local`.
+- **Suítes medidas.** `--lib` 107/107, `--test contrato` 17/17, `--test guarda` 1/1,
+  `--test unidade` 34/34, `--test sistema` 60/60, `--test runner` 8/8, `--test provision` 2/2 e
+  `--test reversibilidade` 3/3 (ciclo em banco separado).
 
 ### Ordem de execução wyd-db
 B0 (aceito ✓) → W0 (páginas) → W1 (feito ✓) → W2 (feito) → W3 (feito) → B1 (feito) → B2 (modelagem) → B3 (série nova) → B4 (seeds) → B5 (segurança/docs) → W5.
@@ -267,8 +290,8 @@ P0 (feito ✓) → P1 (feito ✓) → P2 (feito ✓) → P3 (feito ✓) → P4 (
 ## Aberto
 - **Playwright UI E2E (wyd-portal)** — CONCLUÍDO (2026-12-13); ver a seção abaixo. A execução local
   ficou bloqueada pelo `dockerd`, que não sobe neste WSL.
-- **Consultas do admin/portal sem `EXPLAIN` novo** (§4.4 da auditoria) — a consulta `meus` foi
-  medida e indexada; as demais leituras continuam sem medição nova.
+- **Consultas do admin/portal sem `EXPLAIN` novo** — CONCLUÍDO (2026-12-13): 67 leituras medidas,
+  0 falhas, nenhum índice novo necessário; ver a seção de fechamento do `wyd-db`.
 - **Itens históricos** sobre `psql` ausente, `provision` com papéis residuais e teto de 300 linhas
   foram resolvidos em 2026-12-13 (ver a revisão abaixo) e não são mais gap.
 
@@ -367,9 +390,9 @@ P0 (feito ✓) → P1 (feito ✓) → P2 (feito ✓) → P3 (feito ✓) → P4 (
   `0038_market_listing_vendedor_criado.sql` é o 38º arquivo da série e o `down` remove o índice.
 
 ### Próximos passos medidos
-1. **EXPLAIN das leituras restantes do admin/portal (§4.4)** — cerca de 80 consultas ainda sem
-   medição nova; a `meus` já tem índice. Dimensionamento: **4–6 h** para medir, registrar plano e
-   criar índice só onde o custo justificar.
+1. **EXPLAIN das leituras restantes do admin/portal (§4.4) — CONCLUÍDO (2026-12-13).**
+   `explain_cobertura.py` mediu 67 leituras distintas, sem falha de `PREPARE`/`EXPLAIN`; a `meus` já
+   tem índice e nenhuma leitura passou de 2 ms.
 2. **Rodada E2E limpa** — subir do zero, rodar `test:e2e:assuntos` (9 arquivos) e
    `test:e2e:planejamento` (F1–F11), e repetir com `WYD_ADMIN_ACCOUNTS` de tamanho diferente de
    cinco. Dimensionamento: **2–3 h**, incluindo a variante de lista.

@@ -7,38 +7,40 @@
 pub mod adaptador;
 pub mod aplicacao;
 pub mod dominio;
-pub mod error;
+pub mod erro;
 pub mod porta;
 
-pub use aplicacao::executor::run;
-pub use dominio::papeis::{memberships, render, RoleSpec, MIGRATOR, OWNER, ROLES};
-pub use dominio::plano::{Drift, DriftKind, Plan, Step};
-pub use error::{ProvisionConfigError, ProvisionError, Result};
+pub use aplicacao::executor::executar;
+pub use dominio::papeis::{
+    gerar, vinculos, EspecificacaoPapel, PAPEIS, PAPEL_DONO, PAPEL_MIGRADOR,
+};
+pub use dominio::plano::{Desvio, Etapa, Plano, TipoDesvio};
+pub use erro::{ErroConfiguracaoProvisionamento, ErroProvisionamento, Result};
 
 /// Comando aceito pelo provisionamento.
 #[non_exhaustive]
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
-pub enum Command {
+pub enum Comando {
     /// Devolve o texto de `db/roles.sql`; o binário escreve e compara.
-    Render,
+    Gerar,
     /// Compara o cluster com o estado desejado.
-    Plan,
-    /// Aplica o texto de `render()` no cluster.
-    Apply,
-    /// Mesmo plano de [`Command::Plan`], sem aplicar; o binário define o código 4.
-    Check,
+    Plano,
+    /// Aplica o texto de `gerar()` no cluster.
+    Aplicar,
+    /// Mesmo plano de [`Comando::Plano`], sem aplicar; o binário define o código 4.
+    Conferir,
 }
 
 /// Resultado de uma execução.
 #[non_exhaustive]
 #[derive(Debug, Clone, PartialEq, Eq)]
-pub enum Report {
+pub enum Relatorio {
     /// O texto gerado; nenhum arquivo foi escrito.
-    Rendered(String),
+    Renderizado(String),
     /// O plano de `plan` e de `check`.
-    Planned(Plan),
+    Planejado(Plano),
     /// Quantos passos o plano tinha quando o script foi aplicado.
-    Applied {
+    Aplicado {
         /// Passos que faltavam antes da aplicação.
         steps: usize,
     },

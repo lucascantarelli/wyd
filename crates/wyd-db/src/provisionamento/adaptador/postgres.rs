@@ -1,12 +1,12 @@
 //! Adapter PostgreSQL do provisionamento: lê papéis e aplica `db/roles.sql`.
 //!
 //! Único lugar do `provision` que conhece `sqlx`; as camadas de cima só veem
-//! [`Catalog`] e [`Script`].
+//! [`Catalogo`] e [`Aplicador`].
 
 use crate::dsn::Dsn;
 use crate::migracao::erro::redigir_dsn;
-use crate::provisionamento::dominio::observado::ObservedRole;
-use crate::provisionamento::porta::{Catalog, CatalogError, Script, ScriptError};
+use crate::provisionamento::dominio::observado::PapelObservado;
+use crate::provisionamento::porta::{Aplicador, Catalogo, ErroAplicador, ErroCatalogo};
 use sqlx::postgres::{PgDatabaseError, PgErrorPosition, PgPoolOptions};
 use sqlx::{PgPool, Row};
 
@@ -21,19 +21,19 @@ SELECT r.rolname::text AS name,
   FROM pg_roles r
  ORDER BY r.rolname";
 
-/// Pool compartilhado por [`Catalog`] e [`Script`].
-pub struct PgProvisionAdapter {
+/// Pool compartilhado por [`Catalogo`] e [`Aplicador`].
+pub struct AdaptadorProvisionamento {
     pool: PgPool,
 }
 
-impl PgProvisionAdapter {
+impl AdaptadorProvisionamento {
     /// Abre o pool a partir da DSN de provisionamento.
-    pub async fn from_dsn(dsn: &Dsn) -> Result<Self, CatalogError> {
+    pub async fn from_dsn(dsn: &Dsn) -> Result<Self, ErroCatalogo> {
         let pool = PgPoolOptions::new()
             .max_connections(2)
             .connect(dsn.as_str())
             .await
-            .map_err(|error| CatalogError::Connect {
+            .map_err(|error| ErroCatalogo::Connect {
                 detail: redigir_dsn(&format!("não foi possível abrir o pool: {error}")),
             })?;
         Ok(Self { pool })
@@ -45,8 +45,8 @@ impl PgProvisionAdapter {
     }
 }
 
-impl Catalog for PgProvisionAdapter {
-    async fn observed(&self) -> Result<Vec<ObservedRole>, CatalogError> {
+impl Catalogo for AdaptadorProvisionamento {
+    async fn observed(&self) -> Result<Vec<PapelObservado>, ErroCatalogo> {
         let rows = sqlx::query(PAPEIS)
             .fetch_all(&self.pool)
             .await
@@ -56,7 +56,7 @@ impl Catalog for PgProvisionAdapter {
             let name: String = row.try_get("name").map_err(row_error)?;
             let login: bool = row.try_get("login").map_err(row_error)?;
             let member_of: Vec<String> = row.try_get("member_of").map_err(row_error)?;
-            papeis.push(ObservedRole {
+            papeis.push(PapelObservado {
                 name,
                 login,
                 member_of,
@@ -66,8 +66,8 @@ impl Catalog for PgProvisionAdapter {
     }
 }
 
-impl Script for PgProvisionAdapter {
-    async fn apply(&self, sql: &str) -> Result<(), ScriptError> {
+impl Aplicador for AdaptadorProvisionamento {
+    async fn apply(&self, sql: &str) -> Result<(), ErroAplicador> {
         sqlx::raw_sql(sqlx::AssertSqlSafe(sql))
             .execute(&self.pool)
             .await
@@ -76,19 +76,19 @@ impl Script for PgProvisionAdapter {
     }
 }
 
-fn query_error(error: sqlx::Error) -> CatalogError {
-    CatalogError::Query {
+fn query_error(error: sqlx::Error) -> ErroCatalogo {
+    ErroCatalogo::Query {
         detail: redigir_dsn(&format!("{error}")),
     }
 }
 
-fn row_error(error: sqlx::Error) -> CatalogError {
-    CatalogError::Query {
+fn row_error(error: sqlx::Error) -> ErroCatalogo {
+    ErroCatalogo::Query {
         detail: redigir_dsn(&format!("linha de pg_roles inválida: {error}")),
     }
 }
 
-fn script_error(error: sqlx::Error) -> ScriptError {
+fn script_error(error: sqlx::Error) -> ErroAplicador {
     let position = error
         .as_database_error()
         .and_then(|db| db.try_downcast_ref::<PgDatabaseError>())
@@ -97,7 +97,7 @@ fn script_error(error: sqlx::Error) -> ScriptError {
             Some(PgErrorPosition::Internal { position, .. }) => u32::try_from(position).ok(),
             None => None,
         });
-    ScriptError::Query {
+    ErroAplicador::Query {
         detail: redigir_dsn(&format!("{error}")),
         position,
     }

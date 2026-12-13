@@ -32,7 +32,7 @@ const HASH: &str = "$argon2id$v=19$m=8,t=1,p=1$c2FsdGQ$Zml4dHVyZQ";
 static SEQ: AtomicU64 = AtomicU64::new(0);
 static SERIAL: Mutex<()> = Mutex::new(());
 
-fn run<F: std::future::Future>(future: F) -> F::Output {
+fn executar<F: std::future::Future>(future: F) -> F::Output {
     let _guard = SERIAL.lock().unwrap_or_else(|erro| erro.into_inner());
     tokio::runtime::Builder::new_current_thread()
         .enable_all()
@@ -192,7 +192,7 @@ fn salvar(character_id: i64, account_id: i64, version: i64) -> CharacterSave {
 
 #[test]
 fn character_load_escopa_a_conta() {
-    run(async {
+    executar(async {
         let pool = comum_pool().await;
         let c = novo_personagem(&pool).await;
         let achado = characters::carregar(&pool, c.character_id, c.account_id)
@@ -228,7 +228,7 @@ fn character_load_escopa_a_conta() {
 
 #[test]
 fn session_load_devolve_ausencia_sem_erro() {
-    run(async {
+    executar(async {
         let pool = comum_pool().await;
         assert!(sessions::carregar(&pool, i64::MAX)
             .await
@@ -263,7 +263,7 @@ fn session_load_devolve_ausencia_sem_erro() {
 
 #[test]
 fn save_grava_tudo_ou_nada() {
-    run(async {
+    executar(async {
         let pool = comum_pool().await;
         let c = novo_personagem(&pool).await;
         let mut lote = salvar(c.character_id, c.account_id, 0);
@@ -341,7 +341,7 @@ fn save_grava_tudo_ou_nada() {
 
 #[test]
 fn save_duas_versoes_concorrentes_nao_se_sobrescrevem() {
-    run(async {
+    executar(async {
         let pool = comum_pool().await;
         let c = novo_personagem(&pool).await;
         let mut primeiro = salvar(c.character_id, c.account_id, 0);
@@ -354,10 +354,10 @@ fn save_duas_versoes_concorrentes_nao_se_sobrescrevem() {
             .await
             .expect_err("versão velha conflita");
         match erro {
-            SaveError::VersionConflict {
+            SaveError::VersaoConflict {
                 expected, actual, ..
             } => assert_eq!((expected, actual), (0, 1)),
-            outro => panic!("esperava VersionConflict, veio {outro:?}"),
+            outro => panic!("esperava VersaoConflict, veio {outro:?}"),
         }
         let nivel: i32 = sqlx::query_scalar("SELECT level FROM game.character WHERE id = $1")
             .bind(c.character_id)
@@ -370,7 +370,7 @@ fn save_duas_versoes_concorrentes_nao_se_sobrescrevem() {
 
 #[test]
 fn grant_aplica_uma_vez_por_chave() {
-    run(async {
+    executar(async {
         let pool = comum_pool().await;
         let c = novo_personagem(&pool).await;
         let chave = uuid_key();
@@ -408,7 +408,7 @@ fn grant_aplica_uma_vez_por_chave() {
 
 #[test]
 fn grant_invalido_nao_grava_nada() {
-    run(async {
+    executar(async {
         let pool = comum_pool().await;
         let c = novo_personagem(&pool).await;
         sqlx::query("UPDATE game.character SET deleted_at = now() WHERE id = $1")
@@ -446,7 +446,7 @@ fn grant_invalido_nao_grava_nada() {
 
 #[test]
 fn grant_cobre_cada_regra_de_recusa() {
-    run(async {
+    executar(async {
         let pool = comum_pool().await;
         // `CharacterMissing`/`AccountMissing` não são alcançáveis por `apply`: a FK de
         // `ops.delivery_queue` recusa a linha `pending` antes de qualquer efeito, e o
@@ -608,7 +608,7 @@ async fn sobe_nivel_ate_o_teto(pool: &sqlx::PgPool) {
 }
 #[test]
 fn fila_vazia_nao_falha() {
-    run(async {
+    executar(async {
         let pool = comum_pool().await;
         // Drena o que testes anteriores possam ter deixado; o alvo é serial.
         for _ in 0..20 {
@@ -625,7 +625,7 @@ fn fila_vazia_nao_falha() {
 
 #[test]
 fn drain_processa_pendente_e_reentrega_nao_duplica() {
-    run(async {
+    executar(async {
         let pool = comum_pool().await;
         let c = novo_personagem(&pool).await;
         let chave_item = uuid_key();
@@ -692,7 +692,7 @@ fn drain_processa_pendente_e_reentrega_nao_duplica() {
 
 #[test]
 fn drain_falha_nao_marca_aplicado() {
-    run(async {
+    executar(async {
         let pool = comum_pool().await;
         let c = novo_personagem(&pool).await;
         sqlx::query(
@@ -740,7 +740,7 @@ fn drain_falha_nao_marca_aplicado() {
 
 #[test]
 fn shutdown_grava_lote_em_voo() {
-    run(async {
+    executar(async {
         let pool = comum_pool().await;
         let a = novo_personagem(&pool).await;
         let b = novo_personagem(&pool).await;
@@ -781,7 +781,7 @@ fn shutdown_grava_lote_em_voo() {
 
 #[test]
 fn shutdown_descarta_explicito_e_respeita_timeout() {
-    run(async {
+    executar(async {
         let fila = SaveQueue::new();
         fila.enqueue(salvar(1, 1, 0)).expect("enfileirar 1");
         fila.enqueue(salvar(2, 2, 0)).expect("enfileirar 2");
@@ -806,7 +806,7 @@ fn shutdown_descarta_explicito_e_respeita_timeout() {
 
 #[test]
 fn shutdown_nao_fecha_fila_antes_da_gravacao() {
-    run(async {
+    executar(async {
         let fila = Arc::new(SaveQueue::new());
         fila.enqueue(salvar(9, 9, 0)).expect("enfileirar");
         let observado = Arc::new(AtomicBool::new(false));
@@ -842,7 +842,7 @@ fn shutdown_nao_fecha_fila_antes_da_gravacao() {
 /// troca p95 por média (`specs/alvos/sistema-pg.md` §5).
 #[test]
 fn cap38_p95_da_leitura_de_personagem() {
-    run(async {
+    executar(async {
         let pool = comum_pool().await;
         let cenario = novo_personagem(&pool).await;
         const AQUECIMENTO: usize = 20;

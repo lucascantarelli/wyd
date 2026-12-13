@@ -4,6 +4,6 @@ pub mod observado;
 pub mod papeis;
 pub mod plano;
 
-pub use observado::ObservedRole;
-pub use papeis::{memberships, render, RoleSpec, MIGRATOR, OWNER, ROLES};
-pub use plano::{plan, Drift, Plan, Step};
+pub use observado::PapelObservado;
+pub use papeis::{gerar, vinculos, EspecificacaoPapel, PAPEIS, PAPEL_DONO, PAPEL_MIGRADOR};
+pub use plano::{plan, Desvio, Etapa, Plano};

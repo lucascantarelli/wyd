@@ -170,7 +170,7 @@ pub enum SaveError {
     #[error(
         "personagem {character_id} em conflito de versão: esperada {expected}, atual {actual}"
     )]
-    VersionConflict {
+    VersaoConflict {
         /// Personagem do lote.
         character_id: i64,
         /// Versão que o chamador leu.

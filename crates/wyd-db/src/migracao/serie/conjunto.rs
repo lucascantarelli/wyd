@@ -1,35 +1,35 @@
-//! `MigrationSet` — a série inteira, ordenada e validada.
+//! `ConjuntoMigracoes` — a série inteira, ordenada e validada.
 //!
 //! Página dona: `planejamento-0.1.0/wyd-db/src/migrate/migration/set.md`.
 
-use crate::migracao::serie::arquivo::{self, FileError, RawMigration};
-use crate::migracao::serie::soma_verificacao::Checksum;
-use crate::migracao::serie::versao::Version;
+use crate::migracao::serie::arquivo::{self, FileError, MigracaoArquivo};
+use crate::migracao::serie::soma_verificacao::SomaVerificacao;
+use crate::migracao::serie::versao::Versao;
 use std::fmt;
 
 /// Um arquivo da série já parseado, com o checksum do conteúdo cru.
 #[non_exhaustive]
 #[derive(Debug, Clone, PartialEq, Eq)]
-pub struct Entry {
+pub struct Entrada {
     /// Conteúdo já parseado do arquivo.
-    pub raw: RawMigration,
-    /// Checksum do conteúdo cru, calculado uma vez.
-    pub checksum: Checksum,
+    pub raw: MigracaoArquivo,
+    /// SomaVerificacao do conteúdo cru, calculado uma vez.
+    pub checksum: SomaVerificacao,
     /// Nome do arquivo com a extensão `.sql`.
     pub file_name: String,
 }
 
 /// Série contígua e sem duplicatas, ordenada por versão.
 #[derive(Debug, Clone)]
-pub struct MigrationSet {
-    entries: Vec<Entry>,
+pub struct ConjuntoMigracoes {
+    entries: Vec<Entrada>,
 }
 
-impl MigrationSet {
+impl ConjuntoMigracoes {
     /// Recebe `(stem, conteúdo)`; valida, ordena e calcula o checksum uma vez.
-    pub fn build(files: Vec<(String, String)>) -> Result<Self, SetError> {
+    pub fn build(files: Vec<(String, String)>) -> Result<Self, ErroConjunto> {
         if files.is_empty() {
-            return Err(SetError::Empty);
+            return Err(ErroConjunto::Empty);
         }
 
         let mut files = files;
@@ -37,12 +37,12 @@ impl MigrationSet {
 
         let mut entries = Vec::with_capacity(files.len());
         for (stem, content) in files {
-            let raw = arquivo::parse(&stem, &content).map_err(|source| SetError::File {
+            let raw = arquivo::parse(&stem, &content).map_err(|source| ErroConjunto::File {
                 file_name: format!("{stem}.sql"),
                 source,
             })?;
-            let checksum = Checksum::of(content.as_bytes());
-            entries.push(Entry {
+            let checksum = SomaVerificacao::of(content.as_bytes());
+            entries.push(Entrada {
                 raw,
                 checksum,
                 file_name: format!("{stem}.sql"),
@@ -53,7 +53,7 @@ impl MigrationSet {
         for (index, entry) in entries.iter().enumerate() {
             if index == 0 {
                 if entry.raw.version.get() != 1 {
-                    return Err(SetError::NotContiguous {
+                    return Err(ErroConjunto::NotContiguous {
                         expected: 1,
                         found: entry.raw.version.get(),
                     });
@@ -61,7 +61,7 @@ impl MigrationSet {
             } else {
                 let previous = &entries[index - 1];
                 if entry.raw.version == previous.raw.version {
-                    return Err(SetError::DuplicateVersion {
+                    return Err(ErroConjunto::DuplicateVersao {
                         version: entry.raw.version.get(),
                         first: previous.file_name.clone(),
                         second: entry.file_name.clone(),
@@ -69,7 +69,7 @@ impl MigrationSet {
                 }
                 let expected = previous.raw.version.get() + 1;
                 if entry.raw.version.get() != expected {
-                    return Err(SetError::NotContiguous {
+                    return Err(ErroConjunto::NotContiguous {
                         expected,
                         found: entry.raw.version.get(),
                     });
@@ -80,7 +80,7 @@ impl MigrationSet {
                 .iter()
                 .find(|(slug, _)| slug == entry.raw.slug.as_str())
             {
-                return Err(SetError::DuplicateSlug {
+                return Err(ErroConjunto::DuplicateSlug {
                     slug: entry.raw.slug.to_string(),
                     versions: (*first_version, entry.raw.version.get()),
                 });
@@ -104,13 +104,13 @@ impl MigrationSet {
     }
 
     /// Itera em ordem crescente de versão.
-    pub fn iter(&self) -> impl Iterator<Item = &Entry> {
+    pub fn iter(&self) -> impl Iterator<Item = &Entrada> {
         self.entries.iter()
     }
 
     /// Busca uma versão.
     #[must_use]
-    pub fn get(&self, version: Version) -> Option<&Entry> {
+    pub fn get(&self, version: Versao) -> Option<&Entrada> {
         self.entries
             .binary_search_by_key(&version, |entry| entry.raw.version)
             .ok()
@@ -118,13 +118,13 @@ impl MigrationSet {
     }
 
     /// Itera as versões em ordem crescente.
-    pub fn versions(&self) -> impl Iterator<Item = Version> + '_ {
+    pub fn versions(&self) -> impl Iterator<Item = Versao> + '_ {
         self.entries.iter().map(|entry| entry.raw.version)
     }
 
     /// A última versão, se houver.
     #[must_use]
-    pub fn last(&self) -> Option<Version> {
+    pub fn last(&self) -> Option<Versao> {
         self.entries.last().map(|entry| entry.raw.version)
     }
 }
@@ -132,7 +132,7 @@ impl MigrationSet {
 /// Por que uma série não foi aceita.
 #[non_exhaustive]
 #[derive(Debug, Clone, PartialEq, Eq)]
-pub enum SetError {
+pub enum ErroConjunto {
     /// A lista de arquivos está vazia.
     Empty,
     /// A sequência de versões tem buraco ou não começa em 1.
@@ -143,7 +143,7 @@ pub enum SetError {
         found: u32,
     },
     /// A mesma versão aparece em dois arquivos.
-    DuplicateVersion {
+    DuplicateVersao {
         /// Versão repetida.
         version: u32,
         /// Primeiro arquivo com a versão.
@@ -167,7 +167,7 @@ pub enum SetError {
     },
 }
 
-impl fmt::Display for SetError {
+impl fmt::Display for ErroConjunto {
     fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
         match self {
             Self::Empty => f.write_str("série de migrations vazia"),
@@ -177,7 +177,7 @@ impl fmt::Display for SetError {
                     "série não contígua: esperava {expected}, encontrou {found}"
                 )
             }
-            Self::DuplicateVersion {
+            Self::DuplicateVersao {
                 version,
                 first,
                 second,
@@ -192,7 +192,7 @@ impl fmt::Display for SetError {
     }
 }
 
-impl std::error::Error for SetError {}
+impl std::error::Error for ErroConjunto {}
 
 #[cfg(test)]
 mod tests {
@@ -202,11 +202,12 @@ mod tests {
 
     #[test]
     fn builds_single_file() {
-        let set = MigrationSet::build(vec![("0001_bootstrap".into(), SQL.into())]).expect("set");
+        let set =
+            ConjuntoMigracoes::build(vec![("0001_bootstrap".into(), SQL.into())]).expect("set");
         assert_eq!(set.len(), 1);
-        assert_eq!(set.last(), Some(Version::new(1).expect("versão")));
+        assert_eq!(set.last(), Some(Versao::new(1).expect("versão")));
         assert_eq!(
-            set.get(Version::new(1).expect("versão"))
+            set.get(Versao::new(1).expect("versão"))
                 .expect("entrada")
                 .raw
                 .version
@@ -217,24 +218,27 @@ mod tests {
 
     #[test]
     fn sorts_regardless_of_input_order() {
-        let set = MigrationSet::build(vec![
+        let set = ConjuntoMigracoes::build(vec![
             ("0002_second".into(), SQL.into()),
             ("0001_first".into(), SQL.into()),
         ])
         .expect("set");
-        let versions: Vec<_> = set.versions().map(Version::get).collect();
+        let versions: Vec<_> = set.versions().map(Versao::get).collect();
         assert_eq!(versions, vec![1, 2]);
     }
 
     #[test]
     fn rejects_empty_and_gap() {
-        assert!(matches!(MigrationSet::build(vec![]), Err(SetError::Empty)));
         assert!(matches!(
-            MigrationSet::build(vec![
+            ConjuntoMigracoes::build(vec![]),
+            Err(ErroConjunto::Empty)
+        ));
+        assert!(matches!(
+            ConjuntoMigracoes::build(vec![
                 ("0001_first".into(), SQL.into()),
                 ("0003_third".into(), SQL.into()),
             ]),
-            Err(SetError::NotContiguous {
+            Err(ErroConjunto::NotContiguous {
                 expected: 2,
                 found: 3
             })
@@ -244,8 +248,8 @@ mod tests {
     #[test]
     fn rejects_non_one_start() {
         assert!(matches!(
-            MigrationSet::build(vec![("0002_second".into(), SQL.into())]),
-            Err(SetError::NotContiguous {
+            ConjuntoMigracoes::build(vec![("0002_second".into(), SQL.into())]),
+            Err(ErroConjunto::NotContiguous {
                 expected: 1,
                 found: 2
             })
@@ -255,17 +259,17 @@ mod tests {
     #[test]
     fn rejects_duplicate_version_and_slug() {
         assert!(matches!(
-            MigrationSet::build(vec![
+            ConjuntoMigracoes::build(vec![
                 ("0001_same".into(), SQL.into()),
                 ("0001_other".into(), SQL.into()),
             ]),
-            Err(SetError::DuplicateVersion { version: 1, .. })
+            Err(ErroConjunto::DuplicateVersao { version: 1, .. })
         ));
-        match MigrationSet::build(vec![
+        match ConjuntoMigracoes::build(vec![
             ("0001_same".into(), SQL.into()),
             ("0002_same".into(), SQL.into()),
         ]) {
-            Err(SetError::DuplicateSlug { slug, versions }) => {
+            Err(ErroConjunto::DuplicateSlug { slug, versions }) => {
                 assert_eq!(slug, "same");
                 assert_eq!(versions, (1, 2));
             }
@@ -276,10 +280,11 @@ mod tests {
     #[test]
     fn checksum_is_of_raw_content() {
         let content = "-- migrate:up\r\nSELECT 1;\r\n-- migrate:down\r\nSELECT 2;\r\n";
-        let set = MigrationSet::build(vec![("0001_windows".into(), content.into())]).expect("set");
+        let set =
+            ConjuntoMigracoes::build(vec![("0001_windows".into(), content.into())]).expect("set");
         assert_eq!(
             set.iter().next().expect("entrada").checksum,
-            Checksum::of(content.as_bytes())
+            SomaVerificacao::of(content.as_bytes())
         );
     }
 }

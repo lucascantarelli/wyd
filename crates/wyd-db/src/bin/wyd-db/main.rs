@@ -1,7 +1,7 @@
 //! CLI do `wyd-db`: subcomandos de `provision`.
 //!
 //! Contrato em `planejamento-0.1.0/wyd-db/src/provision/spec.md` §5 e §6:
-//! `render` devolve o texto e, com `--check`, compara com `db/roles.sql`
+//! `gerar` devolve o texto e, com `--check`, compara com `db/roles.sql`
 //! (código 3 na divergência); `plan`/`apply`/`check` leem `WYD_PROVISION_DSN`,
 //! devolvem 4 no drift e 2 em configuração/conexão.
 //!
@@ -83,7 +83,7 @@ mod tests {
     use super::*;
     use std::io::Write;
     use std::path::Path;
-    use wyd_db::provisionamento::{render, Plan};
+    use wyd_db::provisionamento::{gerar, Plano};
 
     use cli::comparar;
     use provisionar::{codigo_do_relatorio, formatar_drifts, formatar_relatorio};
@@ -130,8 +130,8 @@ mod tests {
     fn render_igual_ao_arquivo_sai_0() {
         let dir = tempfile::tempdir().expect("tempdir");
         let caminho = dir.path().join("roles.sql");
-        std::fs::write(&caminho, render()).expect("golden");
-        assert_eq!(comparar(&render(), &caminho).expect("comparação"), 0);
+        std::fs::write(&caminho, gerar()).expect("golden");
+        assert_eq!(comparar(&gerar(), &caminho).expect("comparação"), 0);
     }
 
     #[test]
@@ -140,14 +140,14 @@ mod tests {
         let caminho = dir.path().join("roles.sql");
         let mut arquivo = std::fs::File::create(&caminho).expect("arquivo");
         arquivo.write_all(b"outro texto\n").expect("escrita");
-        assert_eq!(comparar(&render(), &caminho).expect("comparação"), 3);
+        assert_eq!(comparar(&gerar(), &caminho).expect("comparação"), 3);
     }
 
     #[test]
     fn arquivo_ausente_sai_2() {
         let dir = tempfile::tempdir().expect("tempdir");
         let caminho = dir.path().join("nao-existe.sql");
-        assert_eq!(comparar(&render(), &caminho).expect_err("erro").1, 2);
+        assert_eq!(comparar(&gerar(), &caminho).expect_err("erro").1, 2);
     }
 
     #[test]
@@ -158,18 +158,18 @@ mod tests {
 
     #[test]
     fn relatorios_do_provisionamento_sao_distintos_e_sem_segredo() {
-        use wyd_db::provisionamento::{Drift, Step};
+        use wyd_db::provisionamento::{Desvio, Etapa};
 
-        let render = formatar_relatorio(
+        let gerar = formatar_relatorio(
             "render",
-            &wyd_db::provisionamento::Report::Rendered(
+            &wyd_db::provisionamento::Relatorio::Renderizado(
                 "CREATE ROLE wyd_owner NOLOGIN;\n".to_owned(),
             ),
         );
         let plan = formatar_relatorio(
             "plan",
-            &wyd_db::provisionamento::Report::Planned(Plan::new(
-                vec![Step::CreateRole {
+            &wyd_db::provisionamento::Relatorio::Planejado(Plano::new(
+                vec![Etapa::CreateRole {
                     name: "wyd_game",
                     login: true,
                 }],
@@ -178,17 +178,17 @@ mod tests {
         );
         let check = formatar_relatorio(
             "check",
-            &wyd_db::provisionamento::Report::Planned(Plan::new(
+            &wyd_db::provisionamento::Relatorio::Planejado(Plano::new(
                 Vec::new(),
-                vec![Drift::login("wyd_game", true, false)],
+                vec![Desvio::login("wyd_game", true, false)],
             )),
         );
         let apply = formatar_relatorio(
             "apply",
-            &wyd_db::provisionamento::Report::Applied { steps: 2 },
+            &wyd_db::provisionamento::Relatorio::Aplicado { steps: 2 },
         );
 
-        let saidas = [&render, &plan, &check, &apply];
+        let saidas = [&gerar, &plan, &check, &apply];
         for (indice, saida) in saidas.iter().enumerate() {
             assert!(!saida.contains("CREATE ROLE"), "script vazou: {saida}");
             assert!(!saida.contains("postgres://"), "DSN vazou: {saida}");
@@ -203,16 +203,16 @@ mod tests {
         assert!(check.contains("esperado true"), "{check}");
         assert!(check.contains("encontrado false"), "{check}");
         assert!(plan.contains("criar wyd_game"), "{plan}");
-        let drifts = formatar_drifts(&[Drift::login("wyd_game", true, false)]);
+        let drifts = formatar_drifts(&[Desvio::login("wyd_game", true, false)]);
         assert_eq!(
             drifts,
             "drift: wyd_game login esperado true, encontrado false"
         );
         assert!(!drifts.contains("CREATE ROLE"), "{drifts}");
         assert_eq!(
-            codigo_do_relatorio(&wyd_db::provisionamento::Report::Planned(Plan::new(
+            codigo_do_relatorio(&wyd_db::provisionamento::Relatorio::Planejado(Plano::new(
                 Vec::new(),
-                vec![Drift::login("wyd_game", true, false)]
+                vec![Desvio::login("wyd_game", true, false)]
             ))),
             4
         );

@@ -5,9 +5,9 @@
 //! alvo de integração. Por isso os mesmos contratos são exercitados aqui, pela
 //! API pública, e não só pelos testes internos de cada módulo.
 //!
-//! Escopo: `Version`, `Slug`, `Checksum`, `Sql`, `parse`, `MigrationSet`, `Dsn`,
-//! `MigrateConfig`, os mapas de código de saída e as mensagens de `MigrateError`
-//! e `ProvisionError`. O runner com portas e o PostgreSQL ficam em `runner_pg`,
+//! Escopo: `Versao`, `Slug`, `SomaVerificacao`, `Sql`, `parse`, `ConjuntoMigracoes`, `Dsn`,
+//! `ConfiguracaoMigracao`, os mapas de código de saída e as mensagens de `ErroMigracao`
+//! e `ErroProvisionamento`. O runner com portas e o PostgreSQL ficam em `runner_pg`,
 //! `provision_pg` e nos alvos de sistema.
 
 use std::path::PathBuf;
@@ -15,47 +15,47 @@ use std::str::FromStr;
 use std::time::Duration;
 
 use wyd_db::dsn::{Dsn, DsnError};
-use wyd_db::migracao::adaptador::fonte_arquivo::FsSource;
-use wyd_db::migracao::configuracao::{MigrateConfig, LOCK_TIMEOUT_MAX, LOCK_TIMEOUT_MIN};
-use wyd_db::migracao::erro::{ConfigError, ConnectError, MigrateError};
-use wyd_db::migracao::porta::{LedgerError, Source, SourceError, SqlError};
+use wyd_db::migracao::adaptador::fonte_arquivo::FonteArquivo;
+use wyd_db::migracao::configuracao::{ConfiguracaoMigracao, LOCK_TIMEOUT_MAX, LOCK_TIMEOUT_MIN};
+use wyd_db::migracao::erro::{ConfigError, ConnectError, ErroMigracao};
+use wyd_db::migracao::porta::{ErroFonte, ErroHistorico, ErroSql, Fonte};
 use wyd_db::migracao::serie::arquivo::NameReason;
 use wyd_db::migracao::serie::{
-    parse, Checksum, ChecksumError, FileError, MigrationSet, SetError, Slug, SlugError, Sql,
-    SqlTextError, Version, VersionError,
+    parse, ConjuntoMigracoes, ErroConjunto, FileError, Slug, SlugError, SomaVerificacao,
+    SomaVerificacaoError, Sql, SqlTextError, Versao, VersaoError,
 };
-use wyd_db::provisionamento::{ProvisionConfigError, ProvisionError};
+use wyd_db::provisionamento::{ErroConfiguracaoProvisionamento, ErroProvisionamento};
 
-fn versao(valor: u32) -> Version {
-    Version::new(valor).expect("versão não nula")
+fn versao(valor: u32) -> Versao {
+    Versao::new(valor).expect("versão não nula")
 }
 
 #[test]
 fn versao_recusa_zero_e_texto_que_nao_e_inteiro() {
-    assert_eq!(Version::new(0), Err(VersionError::Zero));
+    assert_eq!(Versao::new(0), Err(VersaoError::Zero));
     assert_eq!(
-        Version::new(0).expect_err("zero").to_string(),
+        Versao::new(0).expect_err("zero").to_string(),
         "versão zero não existe"
     );
     for texto in ["", "-1", " 7", "abc", "1e3"] {
         assert_eq!(
-            texto.parse::<Version>(),
-            Err(VersionError::NotANumber),
+            texto.parse::<Versao>(),
+            Err(VersaoError::NotANumber),
             "{texto:?}"
         );
     }
-    assert_eq!("1234567890".parse::<Version>(), Err(VersionError::TooLarge));
+    assert_eq!("1234567890".parse::<Versao>(), Err(VersaoError::TooLarge));
     assert_eq!(
-        VersionError::NotANumber.to_string(),
+        VersaoError::NotANumber.to_string(),
         "versão precisa ser um inteiro positivo"
     );
-    assert_eq!(VersionError::TooLarge.to_string(), "versão maior que u32");
+    assert_eq!(VersaoError::TooLarge.to_string(), "versão maior que u32");
 }
 
 #[test]
 fn versao_ordena_numericamente_e_imprime_com_quatro_digitos() {
-    assert_eq!("0007".parse::<Version>().expect("versão").get(), 7);
-    assert_eq!(Version::from_str("42").expect("versão").to_string(), "0042");
+    assert_eq!("0007".parse::<Versao>().expect("versão").get(), 7);
+    assert_eq!(Versao::from_str("42").expect("versão").to_string(), "0042");
     assert!(versao(9) < versao(10));
     assert!(versao(200) > versao(199));
 }
@@ -128,49 +128,52 @@ fn slug_aceita_nome_de_tabela_e_os_limites() {
 
 #[test]
 fn checksum_normaliza_crlf_e_ignora_um_newline_final() {
-    assert_eq!(Checksum::of(b"a\r\n"), Checksum::of(b"a\n"));
-    assert_eq!(Checksum::of(b"a\n"), Checksum::of(b"a"));
-    assert_ne!(Checksum::of(b"a\n\n"), Checksum::of(b"a\n"));
-    assert_ne!(Checksum::of(b"a\r"), Checksum::of(b"a"));
-    assert_ne!(Checksum::of(b"a"), Checksum::of(b"b"));
+    assert_eq!(SomaVerificacao::of(b"a\r\n"), SomaVerificacao::of(b"a\n"));
+    assert_eq!(SomaVerificacao::of(b"a\n"), SomaVerificacao::of(b"a"));
+    assert_ne!(SomaVerificacao::of(b"a\n\n"), SomaVerificacao::of(b"a\n"));
+    assert_ne!(SomaVerificacao::of(b"a\r"), SomaVerificacao::of(b"a"));
+    assert_ne!(SomaVerificacao::of(b"a"), SomaVerificacao::of(b"b"));
 
-    let vazio = Checksum::of(b"");
+    let vazio = SomaVerificacao::of(b"");
     assert_eq!(vazio.to_string().len(), 64);
     assert_eq!(vazio.as_bytes().len(), 32);
     assert_eq!(vazio.as_ref().len(), 32);
     let debug = format!("{vazio:?}");
-    assert!(debug.starts_with("Checksum("), "{debug}");
-    assert!(debug.len() > "Checksum(".len() + 8, "{debug}");
+    assert!(debug.starts_with("SomaVerificacao("), "{debug}");
+    assert!(debug.len() > "SomaVerificacao(".len() + 8, "{debug}");
 }
 
 #[test]
 fn checksum_parse_so_aceita_hexadecimal_minusculo_de_64() {
-    let original = Checksum::of(b"x");
+    let original = SomaVerificacao::of(b"x");
     let texto = original.to_string();
-    assert_eq!(texto.parse::<Checksum>().expect("roundtrip"), original);
     assert_eq!(
-        "ab".parse::<Checksum>(),
-        Err(ChecksumError::Length { found: 2 })
+        texto.parse::<SomaVerificacao>().expect("roundtrip"),
+        original
     );
     assert_eq!(
-        format!("{}A", &texto[..63]).parse::<Checksum>(),
-        Err(ChecksumError::NotLowercaseHex { index: 63 })
+        "ab".parse::<SomaVerificacao>(),
+        Err(SomaVerificacaoError::Length { found: 2 })
     );
     assert_eq!(
-        format!("{}z", &texto[..63]).parse::<Checksum>(),
-        Err(ChecksumError::NotHex { index: 63 })
+        format!("{}A", &texto[..63]).parse::<SomaVerificacao>(),
+        Err(SomaVerificacaoError::NotLowercaseHex { index: 63 })
+    );
+    assert_eq!(
+        format!("{}z", &texto[..63]).parse::<SomaVerificacao>(),
+        Err(SomaVerificacaoError::NotHex { index: 63 })
     );
 
     assert_eq!(
-        ChecksumError::Length { found: 2 }.to_string(),
+        SomaVerificacaoError::Length { found: 2 }.to_string(),
         "checksum com 2 caracteres; esperado 64"
     );
     assert_eq!(
-        ChecksumError::NotLowercaseHex { index: 63 }.to_string(),
+        SomaVerificacaoError::NotLowercaseHex { index: 63 }.to_string(),
         "checksum com maiúscula na posição 63"
     );
     assert_eq!(
-        ChecksumError::NotHex { index: 63 }.to_string(),
+        SomaVerificacaoError::NotHex { index: 63 }.to_string(),
         "checksum com caractere não hexadecimal na posição 63"
     );
 }
@@ -263,9 +266,9 @@ fn parser_de_arquivo_aceita_as_duas_formas_de_nome() {
 fn parser_recusa_nome_fora_do_padrao() {
     for (stem, esperado) in [
         ("0001", NameReason::NoSeparator),
-        ("1_bootstrap", NameReason::BadVersionDigits),
-        ("00001_bootstrap", NameReason::BadVersionDigits),
-        ("abcd_bootstrap", NameReason::BadVersionDigits),
+        ("1_bootstrap", NameReason::BadVersaoDigits),
+        ("00001_bootstrap", NameReason::BadVersaoDigits),
+        ("abcd_bootstrap", NameReason::BadVersaoDigits),
         ("0001_", NameReason::MissingSlug),
     ] {
         assert_eq!(
@@ -279,7 +282,7 @@ fn parser_recusa_nome_fora_do_padrao() {
     }
     assert_eq!(
         parse("0000_x", OK),
-        Err(FileError::BadVersion(VersionError::Zero))
+        Err(FileError::BadVersao(VersaoError::Zero))
     );
     assert!(matches!(
         parse("0001_Game", OK),
@@ -381,7 +384,7 @@ fn mensagens_do_parser_identificam_o_arquivo_e_a_linha() {
             &["`up`", "vazio"],
         ),
         (
-            FileError::BadVersion(VersionError::Zero),
+            FileError::BadVersao(VersaoError::Zero),
             &["versão inválida"],
         ),
         (
@@ -400,48 +403,48 @@ fn mensagens_do_parser_identificam_o_arquivo_e_a_linha() {
 #[test]
 fn serie_recusa_vazio_buraco_duplicata_e_arquivo_invalido() {
     assert_eq!(
-        MigrationSet::build(vec![]).map(|_| ()),
-        Err(SetError::Empty)
+        ConjuntoMigracoes::build(vec![]).map(|_| ()),
+        Err(ErroConjunto::Empty)
     );
     assert_eq!(
-        MigrationSet::build(vec![("0002_second".to_owned(), OK.to_owned())]).map(|_| ()),
-        Err(SetError::NotContiguous {
+        ConjuntoMigracoes::build(vec![("0002_second".to_owned(), OK.to_owned())]).map(|_| ()),
+        Err(ErroConjunto::NotContiguous {
             expected: 1,
             found: 2
         })
     );
     assert_eq!(
-        MigrationSet::build(vec![
+        ConjuntoMigracoes::build(vec![
             ("0001_first".to_owned(), OK.to_owned()),
             ("0003_third".to_owned(), OK.to_owned()),
         ])
         .map(|_| ()),
-        Err(SetError::NotContiguous {
+        Err(ErroConjunto::NotContiguous {
             expected: 2,
             found: 3
         })
     );
     assert!(matches!(
-        MigrationSet::build(vec![
+        ConjuntoMigracoes::build(vec![
             ("0001_same".to_owned(), OK.to_owned()),
             ("0001_other".to_owned(), OK.to_owned()),
         ]),
-        Err(SetError::DuplicateVersion { version: 1, .. })
+        Err(ErroConjunto::DuplicateVersao { version: 1, .. })
     ));
     assert_eq!(
-        MigrationSet::build(vec![
+        ConjuntoMigracoes::build(vec![
             ("0001_same".to_owned(), OK.to_owned()),
             ("0002_same".to_owned(), OK.to_owned()),
         ])
         .map(|_| ()),
-        Err(SetError::DuplicateSlug {
+        Err(ErroConjunto::DuplicateSlug {
             slug: "same".to_owned(),
             versions: (1, 2),
         })
     );
     assert_eq!(
-        MigrationSet::build(vec![("0001_bad".to_owned(), "-- nada".to_owned())]).map(|_| ()),
-        Err(SetError::File {
+        ConjuntoMigracoes::build(vec![("0001_bad".to_owned(), "-- nada".to_owned())]).map(|_| ()),
+        Err(ErroConjunto::File {
             file_name: "0001_bad.sql".to_owned(),
             source: FileError::MissingUp,
         })
@@ -450,7 +453,7 @@ fn serie_recusa_vazio_buraco_duplicata_e_arquivo_invalido() {
 
 #[test]
 fn serie_ordena_indexa_e_descreve_cada_erro() {
-    let serie = MigrationSet::build(vec![
+    let serie = ConjuntoMigracoes::build(vec![
         ("0003_tres".to_owned(), OK.to_owned()),
         ("0001_um".to_owned(), OK.to_owned()),
         ("0002_dois".to_owned(), OK.to_owned()),
@@ -460,7 +463,7 @@ fn serie_ordena_indexa_e_descreve_cada_erro() {
     assert!(!serie.is_empty());
     assert_eq!(serie.last(), Some(versao(3)));
     assert_eq!(
-        serie.versions().map(Version::get).collect::<Vec<_>>(),
+        serie.versions().map(Versao::get).collect::<Vec<_>>(),
         vec![1, 2, 3]
     );
     assert_eq!(serie.iter().count(), 3);
@@ -468,16 +471,16 @@ fn serie_ordena_indexa_e_descreve_cada_erro() {
     assert!(serie.get(versao(9)).is_none());
 
     for (erro, trecho) in [
-        (SetError::Empty, "série de migrations vazia"),
+        (ErroConjunto::Empty, "série de migrations vazia"),
         (
-            SetError::NotContiguous {
+            ErroConjunto::NotContiguous {
                 expected: 2,
                 found: 4,
             },
             "série não contígua: esperava 2, encontrou 4",
         ),
         (
-            SetError::DuplicateVersion {
+            ErroConjunto::DuplicateVersao {
                 version: 1,
                 first: "0001_a.sql".to_owned(),
                 second: "0001_b.sql".to_owned(),
@@ -485,14 +488,14 @@ fn serie_ordena_indexa_e_descreve_cada_erro() {
             "versão 1 duplicada em 0001_a.sql e 0001_b.sql",
         ),
         (
-            SetError::DuplicateSlug {
+            ErroConjunto::DuplicateSlug {
                 slug: "same".to_owned(),
                 versions: (1, 2),
             },
             "slug same duplicado nas versões 1 e 2",
         ),
         (
-            SetError::File {
+            ErroConjunto::File {
                 file_name: "0001_bad.sql".to_owned(),
                 source: FileError::MissingDown,
             },
@@ -530,7 +533,7 @@ fn dsn_aceita_os_dois_esquemas_e_nunca_imprime_o_valor() {
 
 #[test]
 fn config_preserva_o_padrao_e_recusa_timeout_fora_da_faixa() {
-    let base = MigrateConfig::new(
+    let base = ConfiguracaoMigracao::new(
         "postgres://u:segredo@h:5432/db".parse().expect("dsn"),
         PathBuf::from("migrations"),
     );
@@ -604,40 +607,40 @@ fn mapa_de_codigos_e_mensagens_do_erro_do_runner() {
 }
 
 /// Um erro de cada variante, na ordem de `codigos`/`trechos`.
-fn erros_do_runner() -> Vec<MigrateError> {
+fn erros_do_runner() -> Vec<ErroMigracao> {
     vec![
-        MigrateError::Config(ConfigError::MissingEnv {
+        ErroMigracao::Config(ConfigError::MissingEnv {
             name: "WYD_DB_URL_MIGRATOR",
         }),
-        MigrateError::Config(ConfigError::TimeoutOutOfRange {
+        ErroMigracao::Config(ConfigError::TimeoutOutOfRange {
             given: Duration::ZERO,
         }),
-        MigrateError::Connect(ConnectError::driver_message(
+        ErroMigracao::Connect(ConnectError::driver_message(
             "não conectou em postgres://u:segredo@h/db",
         )),
-        MigrateError::Source(SourceError::Missing {
+        ErroMigracao::Fonte(ErroFonte::Missing {
             path: PathBuf::from("/migrations"),
         }),
-        MigrateError::WrongRole {
+        ErroMigracao::WrongRole {
             found: "postgres".to_owned(),
             expected: "wyd_migrator",
         },
-        MigrateError::WrongServer {
+        ErroMigracao::WrongServer {
             found: "160009".to_owned(),
             expected: 17,
         },
-        MigrateError::SetInvalid(SetError::Empty),
-        MigrateError::LockBusy {
+        ErroMigracao::SetInvalid(ErroConjunto::Empty),
+        ErroMigracao::LockBusy {
             waited: Duration::from_millis(500),
         },
-        MigrateError::Drift(Vec::new()),
-        MigrateError::Ledger(LedgerError::Query {
+        ErroMigracao::Desvio(Vec::new()),
+        ErroMigracao::Historico(ErroHistorico::Query {
             detail: "sem ledger".to_owned(),
         }),
-        MigrateError::Sql {
+        ErroMigracao::Sql {
             version: versao(3),
             slug: Slug::new("tres").expect("slug"),
-            source: SqlError::Position {
+            source: ErroSql::Position {
                 sqlstate: Some("42P01".to_owned()),
                 message: "relation does not exist".to_owned(),
                 position: Some(12),
@@ -647,34 +650,34 @@ fn erros_do_runner() -> Vec<MigrateError> {
 }
 
 /// Variantes que não carregam causa na cadeia de `source`.
-fn erros_sem_causa() -> [MigrateError; 4] {
+fn erros_sem_causa() -> [ErroMigracao; 4] {
     [
-        MigrateError::WrongRole {
+        ErroMigracao::WrongRole {
             found: "postgres".to_owned(),
             expected: "wyd_migrator",
         },
-        MigrateError::WrongServer {
+        ErroMigracao::WrongServer {
             found: "160009".to_owned(),
             expected: 17,
         },
-        MigrateError::LockBusy {
+        ErroMigracao::LockBusy {
             waited: Duration::ZERO,
         },
-        MigrateError::Drift(Vec::new()),
+        ErroMigracao::Desvio(Vec::new()),
     ]
 }
 #[test]
 fn conversoes_para_o_erro_do_runner_preservam_a_variante() {
     let casos = [
-        MigrateError::from(ConfigError::MissingEnv { name: "X" }),
-        MigrateError::from(ConnectError::Refused {
+        ErroMigracao::from(ConfigError::MissingEnv { name: "X" }),
+        ErroMigracao::from(ConnectError::Refused {
             detail: "recusada".to_owned(),
         }),
-        MigrateError::from(SourceError::NotADirectory {
+        ErroMigracao::from(ErroFonte::NotADirectory {
             path: PathBuf::from("/x"),
         }),
-        MigrateError::from(SetError::Empty),
-        MigrateError::from(LedgerError::Shape {
+        ErroMigracao::from(ErroConjunto::Empty),
+        ErroMigracao::from(ErroHistorico::Shape {
             detail: "forma".to_owned(),
         }),
     ];
@@ -726,21 +729,21 @@ fn redacao_da_dsn_cobre_aspas_e_varias_ocorrencias() {
 fn sql_error_imprime_codigo_mensagem_e_posicao_quando_existem() {
     let casos = [
         (
-            SqlError::Server {
+            ErroSql::Server {
                 sqlstate: Some("23505".to_owned()),
                 message: "duplicado".to_owned(),
             },
             "23505: duplicado",
         ),
         (
-            SqlError::Server {
+            ErroSql::Server {
                 sqlstate: None,
                 message: "sem código".to_owned(),
             },
             "sem código",
         ),
         (
-            SqlError::Position {
+            ErroSql::Position {
                 sqlstate: None,
                 message: "posicional".to_owned(),
                 position: None,
@@ -748,7 +751,7 @@ fn sql_error_imprime_codigo_mensagem_e_posicao_quando_existem() {
             "posicional",
         ),
         (
-            SqlError::Position {
+            ErroSql::Position {
                 sqlstate: Some("42601".to_owned()),
                 message: "sintaxe".to_owned(),
                 position: Some(7),
@@ -764,29 +767,31 @@ fn sql_error_imprime_codigo_mensagem_e_posicao_quando_existem() {
 
 #[test]
 fn erro_do_provisionamento_tem_codigo_e_nao_repete_a_dsn() {
-    let config = ProvisionError::Config(ProvisionConfigError::MissingEnv {
+    let config = ErroProvisionamento::Config(ErroConfiguracaoProvisionamento::MissingEnv {
         name: "WYD_PROVISION_DSN",
     });
     assert_eq!(config.exit_code(), 2);
     assert!(config.to_string().contains("WYD_PROVISION_DSN"));
 
-    let catalogo = ProvisionError::Catalog(wyd_db::provisionamento::porta::CatalogError::Query {
-        detail: "sem catálogo".to_owned(),
-    });
+    let catalogo =
+        ErroProvisionamento::Catalogo(wyd_db::provisionamento::porta::ErroCatalogo::Query {
+            detail: "sem catálogo".to_owned(),
+        });
     assert_eq!(catalogo.exit_code(), 2);
     assert_eq!(
         catalogo.to_string(),
         "catálogo: falha ao ler pg_roles: sem catálogo"
     );
 
-    let script = ProvisionError::Script(wyd_db::provisionamento::porta::ScriptError::Query {
-        detail: "permissão negada".to_owned(),
-        position: Some(3),
-    });
+    let script =
+        ErroProvisionamento::Aplicador(wyd_db::provisionamento::porta::ErroAplicador::Query {
+            detail: "permissão negada".to_owned(),
+            position: Some(3),
+        });
     assert_eq!(script.exit_code(), 2);
     assert!(script.to_string().contains("permissão negada"));
 
-    let drift = ProvisionError::Drift(Vec::new());
+    let drift = ErroProvisionamento::Desvio(Vec::new());
     assert_eq!(drift.exit_code(), 4);
 
     for (raw, esperado) in [
@@ -795,7 +800,7 @@ fn erro_do_provisionamento_tem_codigo_e_nao_repete_a_dsn() {
         ("mysql://u:p@h/db", "esquema não aceito"),
         ("postgres://u:segredo@h/db", "formato não reconhecido"),
     ] {
-        let erro = ProvisionConfigError::invalid_dsn(raw);
+        let erro = ErroConfiguracaoProvisionamento::invalid_dsn(raw);
         let texto = format!("{erro} {erro:?}");
         assert!(texto.contains(esperado), "{texto}");
         assert!(!texto.contains("segredo"), "{texto}");
@@ -813,7 +818,7 @@ async fn fonte_de_disco_le_so_sql_na_ordem_do_nome() {
     std::fs::create_dir(dir.path().join("sub")).expect("sub");
     std::fs::write(dir.path().join("sub/0004_d.sql"), "SELECT 4;").expect("subsql");
 
-    let arquivos = FsSource::new(dir.path().to_path_buf())
+    let arquivos = FonteArquivo::new(dir.path().to_path_buf())
         .load()
         .await
         .expect("load");
@@ -835,26 +840,28 @@ async fn fonte_de_disco_le_so_sql_na_ordem_do_nome() {
 async fn fonte_de_disco_recusa_diretorio_ausente_arquivo_e_conteudo_nao_utf8() {
     let dir = tempfile::tempdir().expect("tempdir");
     assert!(matches!(
-        FsSource::new(dir.path().join("nao-existe")).load().await,
-        Err(SourceError::Missing { .. })
+        FonteArquivo::new(dir.path().join("nao-existe"))
+            .load()
+            .await,
+        Err(ErroFonte::Missing { .. })
     ));
 
     let arquivo = dir.path().join("arquivo");
     std::fs::write(&arquivo, "x").expect("arquivo");
     assert!(matches!(
-        FsSource::new(arquivo).load().await,
-        Err(SourceError::NotADirectory { .. })
+        FonteArquivo::new(arquivo).load().await,
+        Err(ErroFonte::NotADirectory { .. })
     ));
 
     let invalido = dir.path().join("0001_x.sql");
     std::fs::write(&invalido, [0xff_u8]).expect("bytes");
     assert!(matches!(
-        FsSource::new(dir.path().to_path_buf()).load().await,
-        Err(SourceError::Read { detail, .. }) if detail == "não é UTF-8"
+        FonteArquivo::new(dir.path().to_path_buf()).load().await,
+        Err(ErroFonte::Read { detail, .. }) if detail == "não é UTF-8"
     ));
 
     let vazio = tempfile::tempdir().expect("tempdir");
-    assert!(FsSource::new(vazio.path().to_path_buf())
+    assert!(FonteArquivo::new(vazio.path().to_path_buf())
         .load()
         .await
         .expect("vazio")
@@ -863,18 +870,18 @@ async fn fonte_de_disco_recusa_diretorio_ausente_arquivo_e_conteudo_nao_utf8() {
 
 #[test]
 fn erros_de_ambiente_do_disco_imprimem_o_caminho() {
-    let missing = SourceError::Missing {
+    let missing = ErroFonte::Missing {
         path: PathBuf::from("/migrations"),
     };
     assert_eq!(
         missing.to_string(),
         "diretório da série não existe: /migrations"
     );
-    let not_dir = SourceError::NotADirectory {
+    let not_dir = ErroFonte::NotADirectory {
         path: PathBuf::from("/x.sql"),
     };
     assert!(not_dir.to_string().contains("/x.sql"));
-    let read = SourceError::Read {
+    let read = ErroFonte::Read {
         path: PathBuf::from("/x.sql"),
         detail: "permissão".to_owned(),
     };

@@ -702,6 +702,11 @@ fn serie_viva_respeita_a_forma_e_a_contiguidade() {
         38,
         "a série viva deve terminar em 0038"
     );
+    assert_eq!(
+        wyd_db::SCHEMA_VERSION,
+        serie.last().map_or(0, |arquivo| arquivo.versao),
+        "SCHEMA_VERSION deve acompanhar o topo da série"
+    );
     let furos = contiguidade(&serie);
     assert!(furos.is_empty(), "a série viva não é contígua: {furos:#?}");
 }

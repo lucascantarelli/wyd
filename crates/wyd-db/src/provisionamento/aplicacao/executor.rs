@@ -1,45 +1,45 @@
-//! Orquestração do provisionamento: render | plan | apply | check.
+//! Orquestração do provisionamento: gerar | plan | apply | check.
 
-use crate::provisionamento::dominio::papeis::{render, ROLES};
-use crate::provisionamento::dominio::plano::{self, Plan};
-use crate::provisionamento::error::{ProvisionError, Result};
-use crate::provisionamento::porta::{Catalog, Script};
-use crate::provisionamento::{Command, Report};
+use crate::provisionamento::dominio::papeis::{gerar, PAPEIS};
+use crate::provisionamento::dominio::plano::{self, Plano};
+use crate::provisionamento::erro::{ErroProvisionamento, Result};
+use crate::provisionamento::porta::{Aplicador, Catalogo};
+use crate::provisionamento::{Comando, Relatorio};
 
 /// Executa um comando do provisionamento.
 ///
-/// `render` não toca o backend; `plan` lê o catálogo; `check` falha com drift;
-/// `apply` bloqueia com drift, não executa plano vazio e envia `render()` uma vez.
-pub async fn run<B>(command: Command, backend: &B) -> Result<Report>
+/// `gerar` não toca o backend; `plan` lê o catálogo; `check` falha com drift;
+/// `apply` bloqueia com drift, não executa plano vazio e envia `gerar()` uma vez.
+pub async fn executar<B>(command: Comando, backend: &B) -> Result<Relatorio>
 where
-    B: Catalog + Script,
+    B: Catalogo + Aplicador,
 {
     match command {
-        Command::Render => Ok(Report::Rendered(render())),
-        Command::Plan => {
+        Comando::Gerar => Ok(Relatorio::Renderizado(gerar())),
+        Comando::Plano => {
             let observed = backend.observed().await?;
-            Ok(Report::Planned(plano::plan(ROLES, &observed)))
+            Ok(Relatorio::Planejado(plano::plan(PAPEIS, &observed)))
         }
-        Command::Check => {
+        Comando::Conferir => {
             let observed = backend.observed().await?;
-            let plano = plano::plan(ROLES, &observed);
+            let plano = plano::plan(PAPEIS, &observed);
             if plano.has_drift() {
-                return Err(ProvisionError::Drift(plano.drifts));
+                return Err(ErroProvisionamento::Desvio(plano.drifts));
             }
-            Ok(Report::Planned(plano))
+            Ok(Relatorio::Planejado(plano))
         }
-        Command::Apply => {
+        Comando::Aplicar => {
             let observed = backend.observed().await?;
-            let Plan { steps, drifts } = plano::plan(ROLES, &observed);
+            let Plano { steps, drifts } = plano::plan(PAPEIS, &observed);
             if !drifts.is_empty() {
-                return Err(ProvisionError::Drift(drifts));
+                return Err(ErroProvisionamento::Desvio(drifts));
             }
             if steps.is_empty() {
-                return Ok(Report::Applied { steps: 0 });
+                return Ok(Relatorio::Aplicado { steps: 0 });
             }
             let steps = steps.len();
-            backend.apply(&render()).await?;
-            Ok(Report::Applied { steps })
+            backend.apply(&gerar()).await?;
+            Ok(Relatorio::Aplicado { steps })
         }
     }
 }

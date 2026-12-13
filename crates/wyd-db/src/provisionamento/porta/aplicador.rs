@@ -1,17 +1,17 @@
-//! Porta de aplicação do texto de `render()`.
+//! Porta de aplicação do texto de `gerar()`.
 
 use thiserror::Error;
 
 /// Aplica o script de papéis numa sessão, sem lock e sem transação explícita.
-pub trait Script: Send + Sync {
+pub trait Aplicador: Send + Sync {
     /// Envia o texto inteiro; `DO`/`GRANT` são idempotentes.
-    async fn apply(&self, sql: &str) -> Result<(), ScriptError>;
+    async fn apply(&self, sql: &str) -> Result<(), ErroAplicador>;
 }
 
 /// Falha ao aplicar o script.
 #[non_exhaustive]
 #[derive(Debug, Clone, PartialEq, Eq, Error)]
-pub enum ScriptError {
+pub enum ErroAplicador {
     /// A conexão com o cluster falhou.
     #[error("não conectou ao cluster: {detail}")]
     Connect {

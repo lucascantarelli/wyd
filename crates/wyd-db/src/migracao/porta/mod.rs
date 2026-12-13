@@ -10,7 +10,7 @@ pub mod historico;
 pub mod trava;
 pub mod unidade_de_trabalho;
 
-pub use fonte::{LoadedFile, Source, SourceError};
-pub use historico::{Ledger, LedgerError};
-pub use trava::{AdvisoryLock, LockError};
-pub use unidade_de_trabalho::{MigrationExecutor, MigrationTxn, ServerInfo, SqlError};
+pub use fonte::{ArquivoCarregado, ErroFonte, Fonte};
+pub use historico::{ErroHistorico, Historico};
+pub use trava::{ErroTrava, Trava};
+pub use unidade_de_trabalho::{ErroSql, EstadoServidor, ExecutorMigracao, TransacaoMigracao};

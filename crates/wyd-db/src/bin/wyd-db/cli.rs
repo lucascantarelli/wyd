@@ -1,11 +1,11 @@
-//! Leitura de argumentos, `render` e `migrate` do binário.
+//! Leitura de argumentos, `gerar` e `migrate` do binário.
 
 use std::path::{Path, PathBuf};
 use std::str::FromStr;
 use wyd_db::dsn::Dsn;
-use wyd_db::migracao::adaptador::fonte_arquivo::FsSource;
-use wyd_db::migracao::adaptador::postgres::PgAdapter;
-use wyd_db::migracao::configuracao::MigrateConfig;
+use wyd_db::migracao::adaptador::fonte_arquivo::FonteArquivo;
+use wyd_db::migracao::adaptador::postgres::AdaptadorPostgres;
+use wyd_db::migracao::configuracao::ConfiguracaoMigracao;
 
 use crate::USO;
 
@@ -53,7 +53,7 @@ pub(super) fn renderizar(opcoes: &Opcoes) -> Result<u8, (String, u8)> {
             2,
         ));
     }
-    let texto = wyd_db::provisionamento::render();
+    let texto = wyd_db::provisionamento::gerar();
     if !opcoes.check {
         print!("{texto}");
         return Ok(0);
@@ -70,7 +70,7 @@ pub(super) fn comparar(texto: &str, caminho: &Path) -> Result<u8, (String, u8)> 
         Ok(atual) if atual == texto => Ok(0),
         Ok(_) => {
             eprintln!(
-                "{} diverge de render(); rode sem --check para gerar",
+                "{} diverge de gerar(); rode sem --check para renderizar",
                 caminho.display()
             );
             Ok(3)
@@ -96,22 +96,22 @@ pub(super) async fn migrar(args: &[String]) -> Result<u8, (String, u8)> {
     })?;
     let dsn = Dsn::from_str(&cru).map_err(|erro| (format!("DSN inválida: {erro}"), 2))?;
     let dir = std::env::var("WYD_MIGRATIONS_DIR").unwrap_or_else(|_| "migrations".to_owned());
-    let mut config = MigrateConfig::new(dsn, PathBuf::from(dir));
+    let mut config = ConfiguracaoMigracao::new(dsn, PathBuf::from(dir));
     if std::env::var("WYD_MIGRATE_ALLOW_SUPERUSER").as_deref() == Ok("1") {
         config = config.with_allow_superuser(true);
     }
-    let adapter = PgAdapter::from_config(&config)
+    let adapter = AdaptadorPostgres::from_config(&config)
         .await
         .map_err(|erro| (format!("conexão: {erro}"), 2))?;
-    let fonte = FsSource::new(config.dir().to_path_buf());
+    let fonte = FonteArquivo::new(config.dir().to_path_buf());
     let comando = if acao == "up" {
-        wyd_db::migracao::Command::Apply { dry_run: false }
+        wyd_db::migracao::Comando::Aplicar { dry_run: false }
     } else {
-        wyd_db::migracao::Command::Down {
-            to: wyd_db::migracao::DownTo::Empty,
+        wyd_db::migracao::Comando::Reverter {
+            to: wyd_db::migracao::Alvo::Vazia,
         }
     };
-    let resultado = wyd_db::migracao::run(comando, &adapter, &fonte).await;
+    let resultado = wyd_db::migracao::executar(comando, &adapter, &fonte).await;
     adapter.close().await;
     match resultado {
         Ok(relatorio) => {

@@ -9,7 +9,7 @@
 //! **Neste alvo:** `CAP-38` (`RNF-DB-004`, p95 da leitura de personagem) e `CAP-39`
 //! (`RNF-DB-005`, boot do processo até a primeira conexão do pool) medem pela porta e pelo
 //! processo, não por `psql`; os dois ficam em `tests/sistema/repo_casos.rs`. `CAP-37` é provada por
-//! `tests/sistema/runner_pg.rs`, que exercita o `PgAdapter` e o advisory lock; o ciclo
+//! `tests/sistema/runner_pg.rs`, que exercita o `AdaptadorPostgres` e o advisory lock; o ciclo
 //! `up → down → up` da série tem alvo próprio: `tests/sistema/reversibilidade_pg.rs`.
 
 // Casos da camada de repositório e do save: rodam no mesmo alvo e na mesma base migrada, mas falam

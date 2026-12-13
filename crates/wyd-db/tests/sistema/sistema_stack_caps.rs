@@ -27,7 +27,7 @@ const HASH: &str = "$argon2id$v=19$m=8,t=1,p=1$c2FsdGQ$Zml4dHVyZQ";
 static SEQ: AtomicU64 = AtomicU64::new(0);
 static SERIAL: Mutex<()> = Mutex::new(());
 
-fn run<F: std::future::Future>(future: F) -> F::Output {
+fn executar<F: std::future::Future>(future: F) -> F::Output {
     let _guard = SERIAL.lock().unwrap_or_else(|erro| erro.into_inner());
     tokio::runtime::Builder::new_current_thread()
         .enable_all()
@@ -286,7 +286,7 @@ fn nenhum_binario_le_database_url() {
 /// CAP-22 e a pilha do C4: login, personagem, save, grant e dreno contra banco real.
 #[test]
 fn stack_login_personagem_save_grant_dreno() {
-    run(async {
+    executar(async {
         let pool = pool_sqlx().await;
         let marca = tag();
         let (account_id, character_id) = semear_conta(&pool, &marca).await;

@@ -89,7 +89,7 @@ impl SaveQueue {
 
 /// Relatório do shutdown: o que foi gravado, o que foi descartado e o que ficou pendente.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
-pub struct ShutdownReport {
+pub struct ShutdownRelatorio {
     /// Lotes gravados com sucesso.
     pub flushed: usize,
     /// Lotes descartados explicitamente (erro ou prazo).
@@ -100,7 +100,7 @@ pub struct ShutdownReport {
     pub timed_out: bool,
 }
 
-impl ShutdownReport {
+impl ShutdownRelatorio {
     /// Texto do log final, com as três contagens.
     #[must_use]
     pub fn summary(&self) -> String {
@@ -120,7 +120,7 @@ pub async fn shutdown<F, Fut, E>(
     prazo: Duration,
     mut write: F,
     deliveries_pending: i64,
-) -> ShutdownReport
+) -> ShutdownRelatorio
 where
     F: FnMut(CharacterSave) -> Fut,
     Fut: Future<Output = Result<SaveReceipt, E>>,
@@ -153,7 +153,7 @@ where
     }
 
     queue.close();
-    ShutdownReport {
+    ShutdownRelatorio {
         flushed,
         discarded,
         deliveries_pending,

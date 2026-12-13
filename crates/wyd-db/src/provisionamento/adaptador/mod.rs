@@ -2,4 +2,4 @@
 
 pub mod postgres;
 
-pub use postgres::PgProvisionAdapter;
+pub use postgres::AdaptadorProvisionamento;

@@ -1,37 +1,37 @@
 //! Erro único do provisionamento.
 
-use crate::provisionamento::dominio::plano::Drift;
-use crate::provisionamento::porta::{CatalogError, ScriptError};
+use crate::provisionamento::dominio::plano::Desvio;
+use crate::provisionamento::porta::{ErroAplicador, ErroCatalogo};
 use thiserror::Error;
 
 /// Resultado do provisionamento.
-pub type Result<T> = std::result::Result<T, ProvisionError>;
+pub type Result<T> = std::result::Result<T, ErroProvisionamento>;
 
 /// Falha do provisionamento.
 #[non_exhaustive]
 #[derive(Debug, Error)]
-pub enum ProvisionError {
+pub enum ErroProvisionamento {
     /// Configuração inválida antes de tocar o cluster.
     #[error("configuração: {0}")]
-    Config(#[from] ProvisionConfigError),
+    Config(#[from] ErroConfiguracaoProvisionamento),
     /// Falha ao ler o cluster.
     #[error("catálogo: {0}")]
-    Catalog(#[from] CatalogError),
+    Catalogo(#[from] ErroCatalogo),
     /// Falha ao aplicar o script.
     #[error("script: {0}")]
-    Script(#[from] ScriptError),
+    Aplicador(#[from] ErroAplicador),
     /// Divergência que `apply` não corrige.
     #[error("drift de papéis: {0:?}")]
-    Drift(Vec<Drift>),
+    Desvio(Vec<Desvio>),
 }
 
-impl ProvisionError {
-    /// Código de saída do processo para esta falha; `3` é do `render --check` no binário.
+impl ErroProvisionamento {
+    /// Código de saída do processo para esta falha; `3` é do `gerar --check` no binário.
     #[must_use]
     pub fn exit_code(&self) -> u8 {
         match self {
-            Self::Drift(_) => 4,
-            Self::Config(_) | Self::Catalog(_) | Self::Script(_) => 2,
+            Self::Desvio(_) => 4,
+            Self::Config(_) | Self::Catalogo(_) | Self::Aplicador(_) => 2,
         }
     }
 }
@@ -39,7 +39,7 @@ impl ProvisionError {
 /// Falha de configuração do provisionamento.
 #[non_exhaustive]
 #[derive(Debug, Clone, PartialEq, Eq, Error)]
-pub enum ProvisionConfigError {
+pub enum ErroConfiguracaoProvisionamento {
     /// Uma variável de ambiente obrigatória não foi definida.
     #[error("variável de ambiente ausente: {name}")]
     MissingEnv {
@@ -54,7 +54,7 @@ pub enum ProvisionConfigError {
     },
 }
 
-impl ProvisionConfigError {
+impl ErroConfiguracaoProvisionamento {
     /// Classifica uma DSN crua sem guardar o valor recebido.
     ///
     /// A senha viaja dentro da DSN; por isso o erro guarda só o motivo, e
@@ -77,41 +77,41 @@ impl ProvisionConfigError {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::provisionamento::dominio::plano::DriftKind;
+    use crate::provisionamento::dominio::plano::TipoDesvio;
 
     const SEGREDO: &str = "segredo-do-teste";
     const DSN: &str = "postgres://wyd_admin:segredo-do-teste@db.local:5432/wyd";
 
-    fn drift() -> Drift {
-        Drift {
+    fn drift() -> Desvio {
+        Desvio {
             role: "wyd_game",
-            kind: DriftKind::Login {
+            kind: TipoDesvio::Login {
                 expected: true,
                 found: false,
             },
         }
     }
 
-    fn variantes() -> Vec<ProvisionError> {
+    fn variantes() -> Vec<ErroProvisionamento> {
         vec![
-            ProvisionError::Config(ProvisionConfigError::MissingEnv {
+            ErroProvisionamento::Config(ErroConfiguracaoProvisionamento::MissingEnv {
                 name: "WYD_PROVISION_DSN",
             }),
-            ProvisionError::Config(ProvisionConfigError::invalid_dsn(DSN)),
-            ProvisionError::Catalog(CatalogError::Connect {
+            ErroProvisionamento::Config(ErroConfiguracaoProvisionamento::invalid_dsn(DSN)),
+            ErroProvisionamento::Catalogo(ErroCatalogo::Connect {
                 detail: "não conectou ao cluster".to_owned(),
             }),
-            ProvisionError::Script(ScriptError::Query {
+            ErroProvisionamento::Aplicador(ErroAplicador::Query {
                 detail: "permissão negada".to_owned(),
                 position: Some(12),
             }),
-            ProvisionError::Drift(vec![drift()]),
+            ErroProvisionamento::Desvio(vec![drift()]),
         ]
     }
 
     #[test]
     fn config_exits_2() {
-        let erro = ProvisionError::Config(ProvisionConfigError::MissingEnv {
+        let erro = ErroProvisionamento::Config(ErroConfiguracaoProvisionamento::MissingEnv {
             name: "WYD_PROVISION_DSN",
         });
         assert_eq!(erro.exit_code(), 2);
@@ -120,7 +120,7 @@ mod tests {
 
     #[test]
     fn drift_exits_4() {
-        let erro = ProvisionError::Drift(vec![drift()]);
+        let erro = ErroProvisionamento::Desvio(vec![drift()]);
         assert_eq!(erro.exit_code(), 4);
         assert!(erro.to_string().contains("wyd_game"));
     }
@@ -137,7 +137,7 @@ mod tests {
 
     #[test]
     fn invalid_dsn_nao_repete_o_valor() {
-        let erro = ProvisionConfigError::invalid_dsn(DSN);
+        let erro = ErroConfiguracaoProvisionamento::invalid_dsn(DSN);
         let texto = format!("{erro} {erro:?}");
         assert!(!texto.contains(SEGREDO), "{texto}");
         assert!(!texto.contains("postgres://"), "{texto}");

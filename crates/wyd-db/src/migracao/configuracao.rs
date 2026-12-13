@@ -21,14 +21,14 @@ pub const LOCK_TIMEOUT_DEFAULT: Duration = Duration::from_secs(10);
 
 /// Configuração do runner. Campos privados: só os construtores entram.
 #[derive(Clone)]
-pub struct MigrateConfig {
+pub struct ConfiguracaoMigracao {
     dsn: Dsn,
     dir: PathBuf,
     lock_timeout: Duration,
     allow_superuser: bool,
 }
 
-impl MigrateConfig {
+impl ConfiguracaoMigracao {
     /// Monta a configuração com o timeout padrão.
     #[must_use]
     pub fn new(dsn: Dsn, dir: PathBuf) -> Self {
@@ -85,9 +85,9 @@ impl MigrateConfig {
     }
 }
 
-impl fmt::Debug for MigrateConfig {
+impl fmt::Debug for ConfiguracaoMigracao {
     fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
-        f.debug_struct("MigrateConfig")
+        f.debug_struct("ConfiguracaoMigracao")
             .field("dsn", &self.dsn)
             .field("dir", &self.dir)
             .field("lock_timeout", &self.lock_timeout)
@@ -100,8 +100,8 @@ impl fmt::Debug for MigrateConfig {
 mod tests {
     use super::*;
 
-    fn cfg() -> MigrateConfig {
-        MigrateConfig::new(
+    fn cfg() -> ConfiguracaoMigracao {
+        ConfiguracaoMigracao::new(
             "postgres://u:segredo@h:5432/db".parse().expect("dsn"),
             PathBuf::from("migrations"),
         )

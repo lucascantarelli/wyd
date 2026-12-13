@@ -2,39 +2,39 @@
 //!
 //! Página dona: `planejamento-0.1.0/wyd-db/src/migrate/migration/plan.md`.
 
-use crate::migracao::serie::aplicada::AppliedMigration;
-use crate::migracao::serie::conjunto::MigrationSet;
-use crate::migracao::serie::versao::Version;
+use crate::migracao::serie::aplicada::MigracaoAplicada;
+use crate::migracao::serie::conjunto::ConjuntoMigracoes;
+use crate::migracao::serie::versao::Versao;
 use std::collections::HashMap;
 
 /// O que o runner deve fazer.
 #[non_exhaustive]
 #[derive(Debug, Clone, PartialEq, Eq)]
-pub enum Plan {
+pub enum Plano {
     /// Disco e ledger coincidem; nada a fazer.
     UpToDate,
     /// Pendentes, em ordem crescente.
-    Apply(Vec<Version>),
+    Apply(Vec<Versao>),
     /// Todos os achados, em ordem crescente de versão.
-    Drift(Vec<Drift>),
+    Desvio(Vec<Desvio>),
 }
 
 /// Uma divergência entre disco e ledger.
 #[non_exhaustive]
 #[derive(Debug, Clone, PartialEq, Eq)]
-pub struct Drift {
+pub struct Desvio {
     /// Versão afetada pela divergência.
-    pub version: Version,
+    pub version: Versao,
     /// Causa da divergência.
-    pub kind: DriftKind,
+    pub kind: TipoDesvio,
 }
 
 /// As três causas de drift.
 #[non_exhaustive]
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
-pub enum DriftKind {
+pub enum TipoDesvio {
     /// O conteúdo do arquivo mudou depois de aplicado.
-    Checksum,
+    SomaVerificacao,
     /// O slug do arquivo mudou depois de aplicado.
     Slug,
     /// O ledger tem uma versão que não existe mais no disco.
@@ -43,8 +43,8 @@ pub enum DriftKind {
 
 /// Compara a série do disco com as linhas aplicadas.
 #[must_use]
-pub fn plan(set: &MigrationSet, applied: &[AppliedMigration]) -> Plan {
-    let por_versao: HashMap<Version, &AppliedMigration> = applied
+pub fn plan(set: &ConjuntoMigracoes, applied: &[MigracaoAplicada]) -> Plano {
+    let por_versao: HashMap<Versao, &MigracaoAplicada> = applied
         .iter()
         .map(|migration| (migration.version, migration))
         .collect();
@@ -55,15 +55,15 @@ pub fn plan(set: &MigrationSet, applied: &[AppliedMigration]) -> Plan {
         match por_versao.get(&entry.raw.version) {
             None => pendentes.push(entry.raw.version),
             Some(aplicada) if aplicada.checksum != entry.checksum => {
-                findings.push(Drift {
+                findings.push(Desvio {
                     version: entry.raw.version,
-                    kind: DriftKind::Checksum,
+                    kind: TipoDesvio::SomaVerificacao,
                 });
             }
             Some(aplicada) if aplicada.slug != entry.raw.slug => {
-                findings.push(Drift {
+                findings.push(Desvio {
                     version: entry.raw.version,
-                    kind: DriftKind::Slug,
+                    kind: TipoDesvio::Slug,
                 });
             }
             Some(_) => {}
@@ -72,33 +72,33 @@ pub fn plan(set: &MigrationSet, applied: &[AppliedMigration]) -> Plan {
 
     for aplicada in applied {
         if set.get(aplicada.version).is_none() {
-            findings.push(Drift {
+            findings.push(Desvio {
                 version: aplicada.version,
-                kind: DriftKind::MissingFile,
+                kind: TipoDesvio::MissingFile,
             });
         }
     }
 
     findings.sort_by_key(|drift| drift.version);
     if !findings.is_empty() {
-        Plan::Drift(findings)
+        Plano::Desvio(findings)
     } else if !pendentes.is_empty() {
-        Plan::Apply(pendentes)
+        Plano::Apply(pendentes)
     } else {
-        Plan::UpToDate
+        Plano::UpToDate
     }
 }
 
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::migracao::serie::conjunto::MigrationSet;
-    use crate::migracao::serie::soma_verificacao::Checksum;
-    use crate::migracao::serie::versao::{Slug, Version};
+    use crate::migracao::serie::conjunto::ConjuntoMigracoes;
+    use crate::migracao::serie::soma_verificacao::SomaVerificacao;
+    use crate::migracao::serie::versao::{Slug, Versao};
 
-    fn set() -> MigrationSet {
+    fn set() -> ConjuntoMigracoes {
         let sql = "-- migrate:up\nSELECT 1;\n-- migrate:down\nSELECT 2;\n";
-        MigrationSet::build(vec![
+        ConjuntoMigracoes::build(vec![
             ("0001_first".into(), sql.into()),
             ("0002_second".into(), sql.into()),
             ("0003_third".into(), sql.into()),
@@ -106,11 +106,11 @@ mod tests {
         .expect("set")
     }
 
-    fn applied(version: u32, slug: &str, content: &[u8]) -> AppliedMigration {
-        AppliedMigration {
-            version: Version::new(version).expect("version"),
+    fn applied(version: u32, slug: &str, content: &[u8]) -> MigracaoAplicada {
+        MigracaoAplicada {
+            version: Versao::new(version).expect("version"),
             slug: Slug::new(slug).expect("slug"),
-            checksum: Checksum::of(content),
+            checksum: SomaVerificacao::of(content),
         }
     }
 
@@ -120,10 +120,10 @@ mod tests {
     fn empty_ledger_applies_all() {
         assert_eq!(
             plan(&set(), &[]),
-            Plan::Apply(vec![
-                Version::new(1).expect("1"),
-                Version::new(2).expect("2"),
-                Version::new(3).expect("3")
+            Plano::Apply(vec![
+                Versao::new(1).expect("1"),
+                Versao::new(2).expect("2"),
+                Versao::new(3).expect("3")
             ])
         );
     }
@@ -135,7 +135,7 @@ mod tests {
             applied(2, "second", SQL),
             applied(3, "third", SQL),
         ];
-        assert_eq!(plan(&set(), &applied), Plan::UpToDate);
+        assert_eq!(plan(&set(), &applied), Plano::UpToDate);
     }
 
     #[test]
@@ -143,7 +143,7 @@ mod tests {
         let applied = vec![applied(1, "first", SQL), applied(3, "third", SQL)];
         assert_eq!(
             plan(&set(), &applied),
-            Plan::Apply(vec![Version::new(2).expect("2")])
+            Plano::Apply(vec![Versao::new(2).expect("2")])
         );
     }
 
@@ -155,13 +155,13 @@ mod tests {
             applied(4, "quarta", b"x"),
         ];
         match plan(&set(), &applied) {
-            Plan::Drift(findings) => {
+            Plano::Desvio(findings) => {
                 assert_eq!(findings.len(), 3);
-                assert_eq!(findings[0].kind, DriftKind::Slug);
-                assert_eq!(findings[1].kind, DriftKind::Checksum);
-                assert_eq!(findings[2].kind, DriftKind::MissingFile);
+                assert_eq!(findings[0].kind, TipoDesvio::Slug);
+                assert_eq!(findings[1].kind, TipoDesvio::SomaVerificacao);
+                assert_eq!(findings[2].kind, TipoDesvio::MissingFile);
             }
-            outro => panic!("esperava Drift; veio {outro:?}"),
+            outro => panic!("esperava Desvio; veio {outro:?}"),
         }
     }
 }

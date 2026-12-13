@@ -1,7 +1,7 @@
 //! DDL e validação de forma do ledger `public.schema_migrations`.
 
 use super::{helpers, query_error, row_shape};
-use crate::migracao::porta::historico::LedgerError;
+use crate::migracao::porta::historico::ErroHistorico;
 use sqlx::{PgPool, Row};
 use std::collections::HashMap;
 
@@ -16,7 +16,7 @@ CREATE TABLE public.schema_migrations (
 )
 "#;
 
-pub(super) async fn ledger_exists(pool: &PgPool) -> Result<bool, LedgerError> {
+pub(super) async fn ledger_exists(pool: &PgPool) -> Result<bool, ErroHistorico> {
     let found: Option<String> =
         sqlx::query_scalar("SELECT to_regclass('public.schema_migrations')::text")
             .fetch_one(pool)
@@ -25,7 +25,7 @@ pub(super) async fn ledger_exists(pool: &PgPool) -> Result<bool, LedgerError> {
     Ok(found.is_some())
 }
 
-pub(super) async fn validate_ledger_shape(pool: &PgPool) -> Result<(), LedgerError> {
+pub(super) async fn validate_ledger_shape(pool: &PgPool) -> Result<(), ErroHistorico> {
     let rows = sqlx::query(
         "SELECT column_name::text, data_type::text, is_nullable::text
            FROM information_schema.columns

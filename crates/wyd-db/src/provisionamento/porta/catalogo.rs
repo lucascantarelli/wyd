@@ -1,18 +1,18 @@
 //! Porta de leitura do cluster.
 
-use crate::provisionamento::dominio::observado::ObservedRole;
+use crate::provisionamento::dominio::observado::PapelObservado;
 use thiserror::Error;
 
 /// Leitura de `pg_roles` e `pg_auth_members`. Nunca escreve.
-pub trait Catalog: Send + Sync {
+pub trait Catalogo: Send + Sync {
     /// Devolve o retrato dos papéis; papel extra é ignorado pelo plano.
-    async fn observed(&self) -> Result<Vec<ObservedRole>, CatalogError>;
+    async fn observed(&self) -> Result<Vec<PapelObservado>, ErroCatalogo>;
 }
 
 /// Falha ao ler o cluster.
 #[non_exhaustive]
 #[derive(Debug, Clone, PartialEq, Eq, Error)]
-pub enum CatalogError {
+pub enum ErroCatalogo {
     /// A conexão com o cluster falhou.
     #[error("não conectou ao cluster: {detail}")]
     Connect {
