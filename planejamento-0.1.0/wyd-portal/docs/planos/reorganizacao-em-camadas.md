@@ -103,8 +103,9 @@ implementação por fatia substituiu. `externalMetrics` vive em `src/bff/dominio
 O `wyd-admin` serve `/stats`, `/news`, `/guides`, `/ranking`, `/launcher`, `/items/{item_index}`,
 `/maps`, `/search` e `/characters/{id}/armory` (`V`: `crates/wyd-admin/src/http/conteudo.rs`). O
 portal chama `${base}/leitura${path}` (`V`: `wyd-portal/src/admin/leitura.ts`, linha 33), ou seja,
-`GET /leitura/news`, que o admin não reconhece. O dublê E2E do portal responde no formato do portal,
-não no do admin (`H`, sem ID): por isso o E2E fica verde com a fronteira quebrada.
+`GET /leitura/news`, que o admin não reconhece (`V`, 2026-12-13: o arquivo citado não existe mais).
+O portal chama o caminho plano em `src/adaptadores/saida/gateway/leitura.ts`, e o E2E fala com o
+`wyd-admin` real: `tests/comum/setup.mjs` só grava as chamadas na frente do gateway, sem SQL copiado.
 
 ---
 
@@ -420,10 +421,9 @@ As decisões estão respondidas, mas aceite de página exige o registro que as t
    2026-12-11) e não aparece em `migrations-checklist.md`, `plano-migrations.md` nem
    `ddl-confirmado.md`. Enquanto a série não o aceitar, o `GRANT` de leitura não tem dono e `P0`
    não fecha.
-4. **G3 provada de ponta a ponta.** O portal precisa chamar o caminho plano (§2.6), o dublê E2E
-   precisa responder como o admin responde, e `docs/arquitetura/fronteira.md` precisa dizer que a
-   leitura pública passa pelo admin. Hoje a prova do portal é contra um servidor falso que não
-   reproduz o caminho real.
+4. **G3 provada de ponta a ponta — CONCLUÍDO (2026-12-13, `V`).** O portal chama o caminho plano
+   (§2.6) e o E2E do portal sobe o `wyd-admin` real com um gravador de chamadas; não há mais servidor
+   falso reproduzindo o contrato por fora.
 5. **Página do `wyd-db` aceita.** `G1` só executa depois que o desenho de portas, UoW e agregados do
    `wyd-db` estiver aceito. As decisões de lá (`D5` = B, `D6` = B, `D7` = A) foram respondidas em
    2026-12-11; falta o aceite da

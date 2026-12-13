@@ -1,11 +1,13 @@
 /**
- * E2E das fatias F1–F11. Sobe o `next start` já compilado, usa o Postgres real e um
- * `wyd-admin` HTTP local que registra custódia/entrega. Nenhum mock de banco.
+ * E2E das fatias F1–F11. Sobe o `next start` já compilado, usa o Postgres real e o
+ * `wyd-admin` real (binário `target/debug/wyd-admin`), com um gravador de chamadas na
+ * frente. Nenhum mock de banco e nenhum SQL copiado do `wyd-db`.
  *
- *   DATABASE_URL=... SESSION_SECRET=... node tests/e2e/planejamento.mjs
+ *   DATABASE_URL=... WYD_ADMIN_DB_URL=... node tests/e2e/planejamento.mjs
  *
  * `DATABASE_URL` é a DSN do papel **`wyd_portal`**, a mesma do runtime: toda rota coberta roda com
  * os direitos reais do portal, e leitura fora do que o papel alcança vira 500 no teste, não silêncio.
+ * `WYD_ADMIN_DB_URL` é a DSN do papel `wyd_admin`, que o gateway usa para escrever.
  * `WYD_TEST_ADMIN_URL` (opcional; sem ela vale `DATABASE_URL`) é a DSN de superusuário só para
  * preparar dado e conferir efeito — `game.*`, `content.*` e `ops.audit_log` ficam fora do papel.
  */

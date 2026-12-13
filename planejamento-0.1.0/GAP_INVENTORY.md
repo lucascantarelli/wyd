@@ -161,6 +161,16 @@ P0 (feito ✓) → P1 (feito ✓) → P2 → P3 → P4 → P5 → P6.
   (`bootstrap/dominio/aplicacao/adaptadores/infra`, sem `src/banco/`, `src/http/`, `src/parametros.rs`),
   `sqlx` só em `dev-dependencies`, módulos mortos ausentes, guarda com os três testes.
 
+## Verificação (2026-12-13, ciclo limpo do E2E)
+- **Ambiente do zero:** `docker compose down -v` (volume `wyd-pgdata` removido), `docker compose up -d --wait db`,
+  `docker compose run --rm db-init` (migrate 37 aplicadas, 0 puladas; seed de dev carregado).
+- **Binários:** `cargo build -p wyd-admin` e `npm run build` verdes antes das séries.
+- **Séries:** `test:e2e:assuntos` 9/9 OK; `test:e2e:planejamento` com "F1–F11 OK". Nenhum estado
+  pré-carregado de execução anterior.
+- **Código morto removido do teste:** `tests/comum/fabrica.{mjs,ts}` (fábricas sem uso),
+  `tests/integracao/dublê-leitura.ts` e `leitura.test.ts` (dublê de porta que só testava a si mesmo),
+  reexport `randomUUID`/`randomBytes` e `serverLog` devolvido sem consumidor no `setup.mjs`.
+
 ## Verificação (2026-12-12)
 - Build wyd-db (cargo build -p wyd-db): OK.
 - Build Next.js (wyd-portal): OK.

@@ -1,5 +1,5 @@
 import { spawn } from "node:child_process";
-import { randomBytes, randomUUID } from "node:crypto";
+import { randomBytes } from "node:crypto";
 import { existsSync } from "node:fs";
 import { createServer, request as httpRequest } from "node:http";
 import path from "node:path";
@@ -209,8 +209,12 @@ export async function subirServidores(adminPort, port) {
 	child.stdout.on("data", (pedaco) => (serverLog += pedaco));
 	child.stderr.on("data", (pedaco) => (serverLog += pedaco));
 
-	await esperar(`http://127.0.0.1:${port}/api/health`);
-	return { db, admin, adminCalls, child, serverLog, mfaKey };
+	try {
+		await esperar(`http://127.0.0.1:${port}/api/health`);
+	} catch (erro) {
+		throw new Error(`${erro.message}\n${serverLog}`);
+	}
+	return { db, admin, adminCalls, child, mfaKey };
 }
 
 export function cookieOf(response) {
@@ -274,5 +278,3 @@ export function totp(secret, step = Math.floor(Date.now() / 30_000)) {
 		(digest[offset + 3] & 0xff);
 	return String(code % 1_000_000).padStart(6, "0");
 }
-
-export { randomBytes, randomUUID };
