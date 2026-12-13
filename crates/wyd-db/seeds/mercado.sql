@@ -62,10 +62,14 @@ SELECT a.id, c.id, v.item_index, cat.kind_slug, 1,
  WHERE NOT EXISTS (SELECT 1 FROM portal.market_listing);
 
 -- 4. Custódia: uma por anúncio. O estado acompanha o desfecho do anúncio.
+-- O anúncio 1103 diz refino 11, mas a custódia guarda o item real com refino 10:
+-- é essa diferença que sustenta a disputa descrita no bloco 11.
 INSERT INTO game.market_escrow
     (character_id, item_index, qty, refine, ancient, gem_effect, gem_value, flags,
      state, listing_ref, idempotency_key, created_at, closed_at)
-SELECT l.character_id, l.item_index, l.qty, l.refine, l.ancient, l.gem_effect, l.gem_value,
+SELECT l.character_id, l.item_index, l.qty,
+       CASE WHEN l.item_index = 1103 THEN 10 ELSE l.refine END,
+       l.ancient, l.gem_effect, l.gem_value,
        l.flags, v.state, l.id, 'dev-escrow-' || l.id, l.created_at, v.closed_at
   FROM portal.market_listing l
   JOIN (VALUES

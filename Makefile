@@ -14,7 +14,7 @@ DOCKER ?= docker
 .PHONY: help \
 		rust-fmt rust-lint rust-build rust-test-unit rust-test-integration rust-test-e2e rust-cov rust-cov-html rust-test-doc \
 		next-fmt next-lint next-typecheck next-build next-test-unit next-test-integration next-test-e2e next-test next-cov \
-		py-cov db-up db-seeds-check docker-deploy-local
+		py-cov db-up db-seeds-check db-deploy-check docker-deploy-local
 
 # help: exibe esta ajuda
 # Valida se tudo que é alvo está em .PHONY, para evitar que make interprete como arquivo.
@@ -62,6 +62,12 @@ db-up:
 # Ambiente de CI/Precommit: não usar (o CI tem job próprio de banco)
 db-seeds-check:
 	@wyd-ops/scripts/ci/seeds-aceite.sh
+
+# db-deploy-check: banco (skill: docker-deploy) — recria o volume de dev, roda o deploy dos seeds e confere contagens e login do admin
+# Ambiente local: wyd-ops/scripts/ci/seeds-deploy-local.sh (apaga o volume de desenvolvimento)
+# Ambiente de CI/Precommit: não usar (destrutivo e exige Docker)
+db-deploy-check:
+	@wyd-ops/scripts/ci/seeds-deploy-local.sh
 
 # rust-test-integration: test (skill: rust-test) — integração com nextest; sobe o banco antes
 # Ambiente local: nextest cargo run --workspace --all-features --no-fail-fast -E 'kind(test)'

@@ -6,15 +6,15 @@
 
 -- 1. Personagens. `class` segue a ordem do cliente: 0 TK, 1 Foema, 2 BeastMaster, 3 Huntress.
 WITH novo (name, login, slot, class, tier, level, exp, coin, mask, lineage) AS (VALUES
-    ('[GM] Artur',  'admin1',  0, 0::SMALLINT, 'nightmare', 400, 16000000::BIGINT, 1000000::BIGINT, 4294967295::BIGINT, 'special_magic'),
+    ('[GM] Artur',  'admin1',  0, 0::SMALLINT, 'nightmare', 400, 16000000::BIGINT, 1000000::BIGINT, 4294967295::BIGINT, 'magic_sword'),
     ('[GM] Selene', 'admin2',  0, 1::SMALLINT, 'nightmare', 400, 16000000::BIGINT, 1000000::BIGINT, 4294967295::BIGINT, 'black_magic'),
     ('[GM] Brutus', 'admin3',  0, 2::SMALLINT, 'nightmare', 400, 16000000::BIGINT, 1000000::BIGINT, 4294967295::BIGINT, 'nature'),
-    ('[GM] Diana',  'admin4',  0, 3::SMALLINT, 'nightmare', 400, 16000000::BIGINT, 1000000::BIGINT, 4294967295::BIGINT, 'evocation'),
-    ('[GM] Merlin', 'admin5',  0, 1::SMALLINT, 'nightmare', 400, 16000000::BIGINT, 1000000::BIGINT, 4294967295::BIGINT, 'magic_sword'),
-    ('Aprendiz',    'teste01', 0, 0::SMALLINT, 'mortal', 1,   100::BIGINT,     10000::BIGINT,   3::BIGINT,          'special_magic'),
+    ('[GM] Diana',  'admin4',  0, 3::SMALLINT, 'nightmare', 400, 16000000::BIGINT, 1000000::BIGINT, 4294967295::BIGINT, 'survival'),
+    ('[GM] Merlin', 'admin5',  0, 1::SMALLINT, 'nightmare', 400, 16000000::BIGINT, 1000000::BIGINT, 4294967295::BIGINT, 'special_magic'),
+    ('Aprendiz',    'teste01', 0, 0::SMALLINT, 'mortal', 1,   100::BIGINT,     10000::BIGINT,   3::BIGINT,          'magic_sword'),
     ('Cavaleiro',   'teste01', 1, 0::SMALLINT, 'mortal', 50,  250000::BIGINT,  50000::BIGINT,   1023::BIGINT,       'magic_sword'),
     ('Feiticeira',  'teste01', 2, 1::SMALLINT, 'mortal', 120, 1440000::BIGINT, 250000::BIGINT,  65535::BIGINT,      'black_magic'),
-    ('Caçadora',    'teste01', 3, 3::SMALLINT, 'mortal', 250, 6250000::BIGINT, 500000::BIGINT,  65535::BIGINT,      'evocation'),
+    ('Caçadora',    'teste01', 3, 3::SMALLINT, 'mortal', 250, 6250000::BIGINT, 500000::BIGINT,  65535::BIGINT,      'survival'),
     ('Guardião',    'admin1',  1, 2::SMALLINT, 'mortal', 60,  360000::BIGINT,  75000::BIGINT,   1023::BIGINT,       'nature')
 )
 INSERT INTO game.character
@@ -126,11 +126,11 @@ ON CONFLICT (character_id, category) DO NOTHING;
 INSERT INTO game.character_lineage (character_id, lineage_code, mastery)
 SELECT c.id, v.lineage, CASE WHEN c.tier = 'nightmare' THEN 300 ELSE c.level END
   FROM (VALUES
-    ('[GM] Artur', 'special_magic'), ('[GM] Selene', 'black_magic'),
-    ('[GM] Brutus', 'nature'), ('[GM] Diana', 'evocation'),
-    ('[GM] Merlin', 'magic_sword'), ('Aprendiz', 'special_magic'),
+    ('[GM] Artur', 'magic_sword'), ('[GM] Selene', 'black_magic'),
+    ('[GM] Brutus', 'nature'), ('[GM] Diana', 'survival'),
+    ('[GM] Merlin', 'special_magic'), ('Aprendiz', 'magic_sword'),
     ('Cavaleiro', 'magic_sword'), ('Feiticeira', 'black_magic'),
-    ('Caçadora', 'evocation'), ('Guardião', 'nature')
+    ('Caçadora', 'survival'), ('Guardião', 'nature')
   ) AS v(name, lineage)
   JOIN game.character c ON c.name = v.name
 ON CONFLICT (character_id, lineage_code) DO NOTHING;
@@ -171,35 +171,46 @@ SELECT c.id,
                   'Aprendiz', 'Cavaleiro', 'Feiticeira', 'Caçadora', 'Guardião')
 ON CONFLICT (character_id) DO NOTHING;
 
--- 10. Kit: nove itens por personagem, nos slots do mapa do portal.
+-- 10. Kit: GMs com conjunto Mortal/Anct; mortais com equipamento inicial da classe.
 -- 0 capacete, 1 armadura, 2 calça, 3 luva, 4 bota, 5 arma, 7 capa, 10 brinco, 15 item especial.
--- Conjunto Mortal completo com refino 11; arma grau 8 Ancient da classe com refino 11 e gema;
--- capa do campeão; Brinco de Athena (591) com refino 10; poções no slot de item especial.
+-- Os mortais usam peças de req_level 0; o Caçadora de nível 250 usa o Arco Divino (req 243).
+-- Só os GMs têm refino 11, gema, capa e brinco; os mortais não podem equipar req 342/399.
 INSERT INTO game.character_item
     (character_id, slot, item_index, qty, refine, ancient, gem_effect, gem_value)
 SELECT c.id, v.slot,
        CASE v.slot
-         WHEN 0 THEN 1225
-         WHEN 1 THEN 1226
-         WHEN 2 THEN 1227
-         WHEN 3 THEN 1228
-         WHEN 4 THEN 1229
-         WHEN 5 THEN CASE c.class WHEN 0 THEN 2730 WHEN 1 THEN 2858 WHEN 2 THEN 2610 ELSE 2550 END
+         WHEN 0 THEN CASE WHEN c.tier = 'nightmare' THEN 1225
+                          ELSE CASE c.class WHEN 0 THEN 1103 WHEN 1 THEN 1251 WHEN 2 THEN 1403 ELSE 1553 END END
+         WHEN 1 THEN CASE WHEN c.tier = 'nightmare' THEN 1226
+                          ELSE CASE c.class WHEN 0 THEN 1115 WHEN 1 THEN 1265 WHEN 2 THEN 1406 ELSE 1556 END END
+         WHEN 2 THEN CASE WHEN c.tier = 'nightmare' THEN 1227
+                          ELSE CASE c.class WHEN 0 THEN 1127 WHEN 1 THEN 1277 WHEN 2 THEN 1409 ELSE 1559 END END
+         WHEN 3 THEN CASE WHEN c.tier = 'nightmare' THEN 1228
+                          ELSE CASE c.class WHEN 0 THEN 1139 WHEN 1 THEN 1289 WHEN 2 THEN 1412 ELSE 1562 END END
+         WHEN 4 THEN CASE WHEN c.tier = 'nightmare' THEN 1229
+                          ELSE CASE c.class WHEN 0 THEN 1151 WHEN 1 THEN 1301 WHEN 2 THEN 1415 ELSE 1565 END END
+         WHEN 5 THEN CASE
+                        WHEN c.tier = 'nightmare' THEN
+                          CASE c.class WHEN 0 THEN 2730 WHEN 1 THEN 2858 WHEN 2 THEN 2610 ELSE 2550 END
+                        ELSE CASE c.class WHEN 0 THEN 861 WHEN 1 THEN 895 WHEN 2 THEN 861 ELSE 2550 END
+                      END
          WHEN 7 THEN 572
          WHEN 10 THEN 591
          ELSE 400
        END,
        CASE WHEN v.slot = 15 THEN 50 ELSE 1 END,
-       CASE WHEN v.slot BETWEEN 0 AND 5 THEN 11 WHEN v.slot = 10 THEN 10 ELSE 0 END,
-       CASE WHEN v.slot = 5 THEN TRUE ELSE FALSE END,
-       CASE WHEN v.slot = 5 THEN 1 ELSE 0 END,
-       CASE WHEN v.slot = 5 THEN 10 ELSE 0 END
+       CASE WHEN c.tier = 'nightmare' AND v.slot BETWEEN 0 AND 5 THEN 11
+            WHEN c.tier = 'nightmare' AND v.slot = 10 THEN 10 ELSE 0 END,
+       CASE WHEN c.tier = 'nightmare' AND v.slot = 5 THEN TRUE ELSE FALSE END,
+       CASE WHEN c.tier = 'nightmare' AND v.slot = 5 THEN 1 ELSE 0 END,
+       CASE WHEN c.tier = 'nightmare' AND v.slot = 5 THEN 10 ELSE 0 END
   FROM game.character c
  CROSS JOIN (VALUES (0::SMALLINT), (1::SMALLINT), (2::SMALLINT), (3::SMALLINT),
                     (4::SMALLINT), (5::SMALLINT), (7::SMALLINT), (10::SMALLINT),
                     (15::SMALLINT)) AS v(slot)
  WHERE c.name IN ('[GM] Artur', '[GM] Selene', '[GM] Brutus', '[GM] Diana', '[GM] Merlin',
                   'Aprendiz', 'Cavaleiro', 'Feiticeira', 'Caçadora', 'Guardião')
+   AND (c.tier = 'nightmare' OR v.slot NOT IN (7, 10))
 ON CONFLICT (character_id, slot) DO NOTHING;
 
 -- 11. Baú: duas pilhas de consumível por conta (seis contas, 12 linhas).

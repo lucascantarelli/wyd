@@ -266,3 +266,39 @@ P0 (feito ✓) → P1 (feito ✓) → P2 (feito ✓) → P3 (feito ✓) → P4 (
   `activating (auto-restart-queued)` com `dockerd` em `status=1/FAILURE` depois de um reinício do WSL.
   A última passagem limpa das duas séries é de 2026-12-13, antes desta mudança (9/9 e F1–F11); o rename
   é de identificador e o `typecheck` cobre os imports.
+
+## Verificação (2026-12-13, dados de domínio dos seeds)
+- **Linhagens corrigidas.** Cinco personagens tinham linhagem de outra classe. Agora todo
+  `character_lineage` existe em `skill_catalog` para a classe: TK em `magic_sword`, Foema em
+  `black_magic`/`special_magic`, BeastMaster em `nature` e Huntress em `survival`. Consulta de
+  inconsistência: 0 linhas.
+- **Kits corrigidos.** Os cinco mortais usam equipamento inicial de `req_level = 0` (com o Arco Divino
+  para a Caçadora de nível 250); os cinco GMs mantêm o conjunto Mortal/Anct de nível 400. Consulta de
+  item com `req_level > character.level`: 0 linhas.
+- **Disputa do mercado coerente.** O anúncio 1103 declara refino 11 e a custódia registra o item real
+  com refino 10, que é a diferença descrita na disputa. Antes os dois lados eram 11.
+- **Nomes corrigidos.** `Boas_de_Guarda(R)` virou `Botas_de_Guarda(R)` e
+  `Calça_de_de_Esqueleto_Arq` virou `Calça_de_Esqueleto_Arq`.
+- **Deploy do zero.** `make db-deploy-check` recriou o volume, aplicou 37 migrations e os sete seeds,
+  confirmou 2 pessoas, 6 contas, 10 personagens, 10 anúncios, 10 custódias, 6 carteiras de mercado e 5
+  de jogo, sem órfãos, e autenticou `admin1@wyd.local` com a senha do `.env`; `/admin` respondeu 200.
+- **Medido.** `cargo test -p wyd-db --lib` 107, `--test contrato` 17, `--test guarda` 1;
+  `cargo test -p wyd-admin --lib` 135, `--test contrato` 23, `--test guarda` 3; portal `typecheck` e
+  `test:unit` 11/11. `seeds-aceite.sh` passou com 7 consultas em 0 e contagens estáveis.
+- **Conteúdo medido.** 3.220 itens, 154 skills, 52 regiões, 6.111 NPCs, 6.704 linhas de loja e 159 de
+  `level_item`. `content_source` declara 6.706 linhas de loja; a diferença de 2 não foi reconciliada
+  sem a fonte. A referência `wyd/itens.md` ainda diz 161 em `level_item`; a tabela tem 159.
+- **Campos opcionais vazios.** `portal.person_profile` e `portal.person_consent` continuam sem seed;
+  o schema aceita nulo/ausência. `game.account_wallet` tem 5 linhas (staff); `teste01` não tem carteira
+  de conta. Decidir se o seed de dev deve preencher esses dados.
+
+### Próximos passos medidos
+1. Reconciliar as 2 linhas de `npc_shop_item` e as 2 de `level_item` antes de mudar contagem em
+   documentação ou seed.
+2. Fechar a idempotência em banco parcial (o seed de mercado ainda depende de tabela vazia e não
+   reconcilia custódia órfã); a decisão é do dono.
+3. Retirar os logins `admin1`..`admin5` fixos dos seeds de personagem/portal/mercado quando a lista
+   de `WYD_ADMIN_ACCOUNTS` puder variar.
+4. Rodar `EXPLAIN` das consultas restantes do admin/portal (§4.4).
+5. Rodar o alvo `wyd-admin --features pg --test sistema` e as séries E2E em uma rodada limpa; a última
+   medição registrada é 87 testes de sistema e 9/9 + F1–F11 de E2E.
