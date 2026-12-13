@@ -20,8 +20,8 @@
 //! fixture que viola só aquele invariante (`resources/serie/invalida/<defeito>/`). Fixture que viola
 //! dois invariantes prova que o alvo reprova, não qual regra ele confere.
 //!
-//! **Medido em 2026-12-08:** contra a série viva (`migrations/`, 37 arquivos), os sete invariantes
-//! passam, inclusive `CAP-01` — não falta nenhuma versão entre `0001` e `0036`. O teste próprio da
+//! **Medido em 2026-12-13:** contra a série viva (`migrations/`, 38 arquivos), os sete invariantes
+//! passam, inclusive `CAP-01` — não falta nenhuma versão entre `0001` e `0038`. O teste próprio da
 //! série viva fixa esse estado para uma mudança de forma ou de contiguidade não passar calada.
 //!
 //! O nome e os marcadores de cada arquivo são validados pelo **parser do runner**
@@ -675,9 +675,9 @@ fn cap07_tipo_proibido_reprova() {
     );
 }
 
-/// Estado medido da série viva: forma completa e contiguidade de `0001` a `0037`.
+/// Estado medido da série viva: forma completa e contiguidade de `0001` a `0038`.
 ///
-/// Este teste declara `CAP-01` coberto: a série tem 37 arquivos, sem furo nem repetição, e os outros
+/// Este teste declara `CAP-01` coberto: a série tem 38 arquivos, sem furo nem repetição, e os outros
 /// seis invariantes também passam na mesma leitura.
 #[test]
 fn serie_viva_respeita_a_forma_e_a_contiguidade() {
@@ -699,8 +699,8 @@ fn serie_viva_respeita_a_forma_e_a_contiguidade() {
 
     assert_eq!(
         serie.last().map_or(0, |arquivo| arquivo.versao),
-        37,
-        "a série viva deve terminar em 0037"
+        38,
+        "a série viva deve terminar em 0038"
     );
     let furos = contiguidade(&serie);
     assert!(furos.is_empty(), "a série viva não é contígua: {furos:#?}");

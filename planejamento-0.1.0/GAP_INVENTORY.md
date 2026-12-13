@@ -27,8 +27,9 @@ Data: 2026-12-12. Base: os cinco planos referenciados e o estado real do reposit
 6. **B5 (segurança e docs) — CONCLUÍDO (2026-12-12).** 6 papéis documentados. GRANT por schema documentado. Retenção: 90 dias entrega, 180 dias auditoria. ADRs referenciados. Segredo nunca em seed (hash argon2id).
 7. **Índice de custódia — CONCLUÍDO (2026-12-13).** `0034_custodia_listing_ref.sql` cria
    `ix_market_escrow_listing_retido`; DDL em `ddl-confirmado.md` e página própria.
-8. **Consultas restantes** do admin/portal não medidas (§4.4). Aberto: nenhum `EXPLAIN` novo foi
-   rodado; a série de migrations tem 37 arquivos e o índice de custódia está documentado.
+8. **Consultas restantes** do admin/portal não medidas (§4.4). Parcial: a consulta `meus` do portal
+   foi medida em 2026-12-13 e recebeu o índice `ix_market_listing_vendedor_criado` na migration
+   `0038`; as demais leituras continuam sem `EXPLAIN` novo. A série tem 38 arquivos.
 9. **0039 renumerada para 0033 — CONCLUÍDO.** `migrations-checklist.md` linha 33 registra
    `0033_gateway_read_grants.md` como `concluída`, com página em `migrations/0033_gateway_read_grants.md`.
 10. **Teto de 300 linhas — CONCLUÍDO (2026-12-13).** A guarda de `wyd-db` está verde; o maior módulo
@@ -175,7 +176,7 @@ P0 (feito ✓) → P1 (feito ✓) → P2 (feito ✓) → P3 (feito ✓) → P4 (
 
 ## Verificação (2026-12-13, ciclo limpo do E2E)
 - **Ambiente do zero:** `docker compose down -v` (volume `wyd-pgdata` removido), `docker compose up -d --wait db`,
-  `docker compose run --rm db-init` (migrate 37 aplicadas, 0 puladas; seed de dev carregado).
+  `docker compose run --rm db-init` (migrate 38 aplicadas, 0 puladas; seed de dev carregado).
 - **Binários:** `cargo build -p wyd-admin` e `npm run build` verdes antes das séries.
 - **Séries:** `test:e2e:assuntos` 9/9 OK; `test:e2e:planejamento` com "F1–F11 OK". Nenhum estado
   pré-carregado de execução anterior.
@@ -216,8 +217,8 @@ P0 (feito ✓) → P1 (feito ✓) → P2 (feito ✓) → P3 (feito ✓) → P4 (
 ## Aberto
 - **Playwright UI E2E (wyd-portal)** — CONCLUÍDO (2026-12-13); ver a seção abaixo. A execução local
   ficou bloqueada pelo `dockerd`, que não sobe neste WSL.
-- **Consultas do admin/portal sem `EXPLAIN` novo** (§4.4 da auditoria) — a medição antiga continua
-  sendo a evidência; nenhuma consulta nova foi medida.
+- **Consultas do admin/portal sem `EXPLAIN` novo** (§4.4 da auditoria) — a consulta `meus` foi
+  medida e indexada; as demais leituras continuam sem medição nova.
 - **Itens históricos** sobre `psql` ausente, `provision` com papéis residuais e teto de 300 linhas
   foram resolvidos em 2026-12-13 (ver a revisão abaixo) e não são mais gap.
 
@@ -226,9 +227,9 @@ P0 (feito ✓) → P1 (feito ✓) → P2 (feito ✓) → P3 (feito ✓) → P4 (
   `wyd-db` dizia "W5 pendente" e "falta o aceite" com a página já `aceito`; o plano do `wyd-admin`
   dizia `P0`–`P6` concluídos e, em §10, "falta o aceite". Os três planos agora marcam §10/§12 como
   histórico fechado e apontam a data.
-- **Contagem de migrations.** A série tem **37 arquivos** (`0001`–`0037`, o último
-  `0037_portal_consent_rotacao.sql`). As frases "série termina em 34" e "39 arquivos" ficam
-  corrigidas por esta seção; `contrato_migrations` e `runner_pg` já esperam 37.
+- **Contagem de migrations.** A série tem **38 arquivos** (`0001`–`0038`, o último
+  `0038_market_listing_vendedor_criado.sql`). As frases "série termina em 34" e "39 arquivos" ficam
+  corrigidas por esta seção; `contrato_migrations` e `runner_pg` já esperam 38.
 - **Documentação da `0039`.** O `migrations-checklist.md` registra `0033_gateway_read_grants.sql`
   como `concluída`, com página própria; não é mais pendência.
 - **Guarda do `wyd-db` estava vermelha.** `adaptador/postgres/portal/auth.rs` tinha 306 linhas e
@@ -279,7 +280,7 @@ P0 (feito ✓) → P1 (feito ✓) → P2 (feito ✓) → P3 (feito ✓) → P4 (
   com refino 10, que é a diferença descrita na disputa. Antes os dois lados eram 11.
 - **Nomes corrigidos.** `Boas_de_Guarda(R)` virou `Botas_de_Guarda(R)` e
   `Calça_de_de_Esqueleto_Arq` virou `Calça_de_Esqueleto_Arq`.
-- **Deploy do zero.** `make db-deploy-check` recriou o volume, aplicou 37 migrations e os sete seeds,
+- **Deploy do zero.** `make db-deploy-check` recriou o volume, aplicou 38 migrations e os sete seeds,
   confirmou 2 pessoas, 6 contas, 10 personagens, 10 anúncios, 10 custódias, 6 carteiras de mercado e 5
   de jogo, sem órfãos, e autenticou `admin1@wyd.local` com a senha do `.env`; `/admin` respondeu 200.
 - **Medido.** `cargo test -p wyd-db --lib` 107, `--test contrato` 17, `--test guarda` 1;
@@ -305,17 +306,23 @@ P0 (feito ✓) → P1 (feito ✓) → P2 (feito ✓) → P3 (feito ✓) → P4 (
   loja de doação e recompensa por chave natural, não por tabela vazia. O seed de referência só é
   pulado quando `content_version` **ou** `item_catalog` já existe.
 - **Prova da idempotência.** Na mesma base semeada, o segundo `db-init` deu `0` migration aplicada,
-  `37` puladas e as contagens não mudaram: pessoas 2, contas 6, personagens 10, anúncios 10,
+  `38` puladas e as contagens não mudaram: pessoas 2, contas 6, personagens 10, anúncios 10,
   custódias 10, carteiras 6, extrato 13, lances 8, transações 3, notificações 6, reputação 6 e
   auditoria 33. Com mercado e auditoria truncados, o `db-init` seguinte voltou às mesmas contagens.
   Apagando a conta `admin4` (e as dependências), `staff.sql` e `personagens.sql` repuseram a conta,
   o personagem, 10 anúncios, 10 custódias e a auditoria, sem linha duplicada.
+- **Índice do vendedor (2026-12-13).** A consulta `meus` de `portal/mercado/leitura.rs` foi medida
+  com 5.000 anúncios sintéticos: `Seq Scan` de 5.000 linhas e `Sort` em 4,354 ms; depois do índice
+  `(seller_account_id, created_at DESC)`, `Bitmap Index Scan` de 835 linhas em 2,799 ms. A migration
+  `0038_market_listing_vendedor_criado.sql` é o 38º arquivo da série e o `down` remove o índice.
 
 ### Próximos passos medidos
 1. Retirar os logins `admin1`..`admin5` fixos dos seeds de personagem/portal/mercado quando a lista
-   de `WYD_ADMIN_ACCOUNTS` puder variar.
-2. Rodar `EXPLAIN` das consultas restantes do admin/portal (§4.4).
+   de `WYD_ADMIN_ACCOUNTS` puder variar; o mapa conta → personagem é decisão do dono.
+2. Rodar `EXPLAIN` das leituras restantes do admin/portal (§4.4); a `meus` já está coberta.
 3. Rodar o alvo `wyd-admin --features pg --test sistema` e as séries E2E em uma rodada limpa; a última
    medição registrada é 87 testes de sistema e 9/9 + F1–F11 de E2E.
-4. Decidir se o seed de dev preenche a carteira de `game.account_wallet` de `teste01`; o fluxo do
+4. Fechar o plano de testes do `wyd-portal`: `tests/integracao/` e `tests/acessibilidade/` ainda têm
+   só `.gitkeep`, e a cobertura de 85% não tem job. O plano de reorganização P0–P6 está concluído.
+5. Decidir se o seed de dev preenche a carteira de `game.account_wallet` de `teste01`; o fluxo do
    portal não a exige e ela continua vazia.

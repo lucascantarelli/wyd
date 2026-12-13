@@ -4560,6 +4560,8 @@ CREATE INDEX ix_market_listing_status_popularidade
     ON portal.market_listing (status, bid_count DESC, view_count DESC);
 CREATE INDEX ix_market_listing_status_prazo
     ON portal.market_listing (status, ends_at) WHERE status = 'ativo';
+CREATE INDEX ix_market_listing_vendedor_criado
+    ON portal.market_listing (seller_account_id, created_at DESC);
 CREATE TRIGGER trg_market_listing_set_updated_at
     BEFORE UPDATE ON portal.market_listing
     FOR EACH ROW EXECUTE FUNCTION ops.fn_set_updated_at();
@@ -4784,6 +4786,7 @@ DROP INDEX portal.ux_market_bid_comprador_ativo;
 DROP TABLE portal.market_bid;
 DROP TRIGGER trg_market_listing_set_updated_at ON portal.market_listing;
 DROP INDEX portal.ix_market_listing_status_prazo;
+DROP INDEX portal.ix_market_listing_vendedor_criado;
 DROP INDEX portal.ix_market_listing_status_popularidade;
 DROP INDEX portal.ix_market_listing_kind_status_preco;
 DROP INDEX portal.ix_market_listing_item_status_preco;
