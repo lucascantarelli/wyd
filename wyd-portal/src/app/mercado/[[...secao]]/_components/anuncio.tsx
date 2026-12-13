@@ -1,6 +1,11 @@
 import Link from "next/link";
 import { notFound } from "next/navigation";
-import { getListing, money, reputation } from "@/aplicacao/caso_de_uso/mercado";
+import {
+	getListing,
+	money,
+	reputation,
+	tipoAnuncio,
+} from "@/aplicacao/caso_de_uso/mercado";
 import { ApiForm } from "@/componentes/api-form";
 
 /** Detalhe de um anúncio, com o formulário de compra ou de lance. */
@@ -17,7 +22,7 @@ export async function AnuncioDetalhe({
 	return (
 		<main className="page">
 			<p className="eyebrow">
-				{listing.kind} · {listing.status}
+				{tipoAnuncio(listing.kind)} · {listing.status}
 			</p>
 			<h1>{listing.item_name ?? `Item #${listing.item_index}`}</h1>
 			<p className="lead">

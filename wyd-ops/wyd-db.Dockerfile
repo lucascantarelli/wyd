@@ -62,9 +62,11 @@ RUN set -eux; \
                  crates/wyd-db/tests/unidade.rs; do \
       mkdir -p "$(dirname "$teste")"; printf '\n' > "$teste"; \
     done
-# Cache do BuildKit só para download: `registry` e `git` sobrevivem ao rebuild. O binário é
-# copiado dentro do RUN antes do estágio terminar, então o `target` não precisa sobreviver.
-RUN --mount=type=cache,target=/usr/local/cargo/registry \
+# Cache do BuildKit para downloads e artefatos: `registry`, `git` e `target` sobrevivem ao
+# rebuild. O binário é copiado dentro do RUN antes do estágio terminar; a montagem evita
+# recompilar todo o grafo a cada mudança de fonte.
+RUN --mount=type=cache,target=/src/target,sharing=locked \
+    --mount=type=cache,target=/usr/local/cargo/registry \
     --mount=type=cache,target=/usr/local/cargo/git \
     cargo build --release --locked -p wyd-db --bin wyd-db
 # Código real. As dependências já estão em `target/release`.
@@ -73,7 +75,8 @@ COPY . .
 # do repositório: sem este `touch`, o Cargo considera o alvo falso atualizado e entrega o
 # binário vazio (medido em 2026-12-09 no `wyd-server`).
 RUN find crates wyd-client/tools -name '*.rs' -exec touch {} +
-RUN --mount=type=cache,target=/usr/local/cargo/registry \
+RUN --mount=type=cache,target=/src/target,sharing=locked \
+    --mount=type=cache,target=/usr/local/cargo/registry \
     --mount=type=cache,target=/usr/local/cargo/git \
     cargo build --release --locked -p wyd-db --bin wyd-db \
  && cp /src/target/release/wyd-db /usr/local/bin/wyd-db

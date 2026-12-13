@@ -135,9 +135,26 @@ pub async fn notificacoes(pool: &PgPool, account_id: i64) -> Result<(Value, i64)
     let itens: String = sqlx::query_scalar(
         r#"
         SELECT coalesce(json_agg(row_to_json(t)), '[]'::json)::text
-          FROM (SELECT id, kind, ref_kind, ref_id, read_at, created_at
-                  FROM portal.market_notification
-                 WHERE account_id = $1 ORDER BY created_at DESC LIMIT 100) t
+          FROM (
+            SELECT n.id, n.kind, n.ref_kind, n.ref_id, n.read_at, n.created_at,
+                   coalesce(an_item.name, tx_item.name, dp_item.name) AS item_name,
+                   coalesce(an.price, tx.price_gross, dp_tx.price_gross)::text AS amount
+              FROM portal.market_notification n
+              LEFT JOIN portal.market_listing an
+                     ON n.ref_kind = 'anuncio' AND an.id = n.ref_id
+              LEFT JOIN content.v_item_sheet an_item ON an_item.item_index = an.item_index
+              LEFT JOIN portal.market_transaction tx
+                     ON n.ref_kind = 'transacao' AND tx.id = n.ref_id
+              LEFT JOIN portal.market_listing tx_listing ON tx_listing.id = tx.listing_id
+              LEFT JOIN content.v_item_sheet tx_item ON tx_item.item_index = tx_listing.item_index
+              LEFT JOIN portal.market_dispute dp
+                     ON n.ref_kind = 'disputa' AND dp.id = n.ref_id
+              LEFT JOIN portal.market_transaction dp_tx ON dp_tx.id = dp.transaction_id
+              LEFT JOIN portal.market_listing dp_listing ON dp_listing.id = dp_tx.listing_id
+              LEFT JOIN content.v_item_sheet dp_item ON dp_item.item_index = dp_listing.item_index
+             WHERE n.account_id = $1
+             ORDER BY n.created_at DESC LIMIT 100
+          ) t
         "#,
     )
     .bind(account_id)
@@ -220,7 +237,7 @@ pub async fn extrato(pool: &PgPool, account_id: i64, limite: i64) -> Result<Valu
         SELECT coalesce(json_agg(row_to_json(t)), '[]'::json)::text
           FROM (SELECT id, kind, amount, balance_after, ref_kind, ref_id, created_at
                   FROM portal.market_ledger
-                 WHERE account_id = $1 ORDER BY id DESC LIMIT $2) t
+                 WHERE account_id = $1 ORDER BY created_at DESC, id DESC LIMIT $2) t
         "#,
     )
     .bind(account_id)

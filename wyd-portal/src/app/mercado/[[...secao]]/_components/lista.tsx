@@ -1,6 +1,11 @@
 import Link from "next/link";
 
-import { dataHora, listMarket, money } from "@/aplicacao/caso_de_uso/mercado";
+import {
+	dataHora,
+	listMarket,
+	money,
+	tipoAnuncio,
+} from "@/aplicacao/caso_de_uso/mercado";
 
 /** Página inicial do mercado: atalhos e a lista de anúncios ativos. */
 export async function MercadoLista() {
@@ -51,7 +56,7 @@ export async function MercadoLista() {
 											{item.item_name ?? `Item #${item.item_index}`}
 										</Link>
 									</td>
-									<td>{item.kind}</td>
+									<td>{tipoAnuncio(item.kind)}</td>
 									<td>{money(item.price)}</td>
 									<td>{dataHora(item.ends_at)}</td>
 									<td>{item.bid_count}</td>

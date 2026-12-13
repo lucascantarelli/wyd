@@ -1,4 +1,5 @@
 import type { Character } from "@/dominio/armaria";
+import { nomeDaClasse } from "@/dominio/classe";
 
 /** `RNF-POR-008`: a tela declara o instante da leitura. O instante é do servidor, em UTC, para a
  *  hora não depender da máquina de quem abre a página. */
@@ -14,7 +15,7 @@ export function PerfilCabecalho({ character }: { character: Character }) {
 			<p className="eyebrow">Perfil público · sem sessão</p>
 			<h1>{character.name}</h1>
 			<p className="lead">
-				Classe {character.class} · nível {character.level} · tier{" "}
+				Classe {nomeDaClasse(character.class)} · nível {character.level} · tier{" "}
 				{character.tier}
 				{character.guild_name
 					? ` · guilda ${character.guild_name} (${character.guild_role})`

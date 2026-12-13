@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { characters } from "@/aplicacao/caso_de_uso/admin";
 import { ApiForm } from "@/componentes/api-form";
+import { nomeDaClasse } from "@/dominio/classe";
 
 import { Shell } from "./shell";
 
@@ -27,7 +28,7 @@ export async function Players() {
 								<td>
 									<Link href={`/personagem/${row.id}`}>{row.name}</Link>
 								</td>
-								<td>{row.class}</td>
+								<td>{nomeDaClasse(row.class)}</td>
 								<td>{row.level}</td>
 								<td>{row.login}</td>
 								<td>

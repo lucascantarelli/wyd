@@ -64,6 +64,8 @@ export interface Notificacao {
 	kind: string;
 	ref_kind: string;
 	ref_id: string;
+	item_name: string | null;
+	amount: string | null;
 	read_at: Date | null;
 	created_at: Date;
 }

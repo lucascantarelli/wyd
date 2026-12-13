@@ -22,7 +22,8 @@
 		"test:e2e:planejamento": "node tests/e2e/planejamento.mjs",
 		"test:e2e:assuntos": "for f in tests/e2e/home.mjs tests/e2e/noticias.mjs tests/e2e/rankings.mjs tests/e2e/item.mjs tests/e2e/atlas.mjs tests/e2e/busca.mjs tests/e2e/personagem.mjs tests/e2e/admin.mjs tests/e2e/mercado.mjs; do node $f || exit 1; done",
 		"test:e2e:fronteira": "node tests/e2e/fronteira-papel.mjs",
-		"test:ui": "node scripts/e2e.mjs"
+		"test:ui": "node scripts/e2e.mjs",
+		"test:smoke": "node scripts/e2e-smoke.mjs"
 	},
 	"dependencies": {
 		"@node-rs/argon2": "2.2.2",

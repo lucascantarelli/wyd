@@ -14,7 +14,7 @@ DOCKER ?= docker
 .PHONY: help \
 		rust-fmt rust-lint rust-build rust-test-unit rust-test-integration rust-test-e2e rust-cov rust-cov-html rust-test-doc \
 		next-fmt next-lint next-typecheck next-build next-test-unit next-test-integration next-test-e2e next-test next-cov \
-		py-cov db-up docker-deploy-local
+		py-cov db-up db-seeds-check docker-deploy-local
 
 # help: exibe esta ajuda
 # Valida se tudo que é alvo está em .PHONY, para evitar que make interprete como arquivo.
@@ -56,6 +56,12 @@ rust-test-unit:
 db-up:
 	@$(DOCKER) compose up -d --wait db
 	@$(DOCKER) compose run --rm db-init
+
+# db-seeds-check: banco (skill: provar-schema) — sobe PostgreSQL descartável, aplica migrations e os sete seeds duas vezes e roda as consultas de aceite da §7
+# Ambiente local: wyd-ops/scripts/ci/seeds-aceite.sh (usa initdb do host; sem ele, container postgres:17)
+# Ambiente de CI/Precommit: não usar (o CI tem job próprio de banco)
+db-seeds-check:
+	@wyd-ops/scripts/ci/seeds-aceite.sh
 
 # rust-test-integration: test (skill: rust-test) — integração com nextest; sobe o banco antes
 # Ambiente local: nextest cargo run --workspace --all-features --no-fail-fast -E 'kind(test)'

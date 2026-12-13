@@ -6,7 +6,8 @@
 //! devolvem 4 no drift e 2 em configuração/conexão.
 //!
 //! A leitura de argumentos fica em `cli`; o provisionamento e a formatação do
-//! relatório, em `provisionar`.
+//! relatório, em `provisionar`. `hash-senha` gera o hash argon2id que o seed do
+//! staff recebe do ambiente, sem senha nem hash versionados.
 
 mod cli;
 mod provisionar;
@@ -21,11 +22,13 @@ uso:
   wyd-db provision render [--check] [--file <caminho>]
   wyd-db provision plan|apply|check
   wyd-db migrate up|down
+  wyd-db hash-senha <senha>
 
   render        imprime o conteúdo de db/roles.sql
   --check       compara com --file (padrão: db/roles.sql); divergência sai 3
   plan|apply|check  exigem WYD_PROVISION_DSN; drift sai 4
-  migrate up|down  exigem WYD_MIGRATE_DSN e WYD_MIGRATIONS_DIR";
+  migrate up|down  exigem WYD_MIGRATE_DSN e WYD_MIGRATIONS_DIR
+  hash-senha    imprime o hash argon2id da senha (para o seed do staff)";
 
 #[tokio::main(flavor = "current_thread")]
 async fn main() -> ExitCode {
@@ -39,10 +42,30 @@ async fn main() -> ExitCode {
     }
 }
 
+fn hash_de_senha(senha: &str) -> Result<String, (String, u8)> {
+    use argon2::password_hash::PasswordHasher;
+
+    argon2::Argon2::default()
+        .hash_password(senha.as_bytes())
+        .map(|hash| hash.to_string())
+        .map_err(|erro| (format!("hash-senha: {erro}"), 2))
+}
+
+fn imprimir_hash(senha: &str) -> Result<u8, (String, u8)> {
+    println!("{}", hash_de_senha(senha)?);
+    Ok(0)
+}
+
 async fn executar(args: &[String]) -> Result<u8, (String, u8)> {
     if args.len() == 1 && matches!(args[0].as_str(), "help" | "--help" | "-h") {
         println!("{USO}");
         return Ok(0);
+    }
+    if args.first().map(String::as_str) == Some("hash-senha") {
+        return match args {
+            [_, senha] => imprimir_hash(senha),
+            _ => Err((format!("uso: wyd-db hash-senha <senha>\n{USO}"), 2)),
+        };
     }
     if args.first().map(String::as_str) == Some("migrate") {
         return migrar(&args[1..]).await;
@@ -67,6 +90,18 @@ mod tests {
 
     fn args(valores: &[&str]) -> Vec<String> {
         valores.iter().map(|valor| (*valor).to_owned()).collect()
+    }
+
+    #[test]
+    fn hash_senha_devolve_argon2id_que_confere() {
+        use argon2::password_hash::{phc::PasswordHash, PasswordVerifier};
+
+        let saida = hash_de_senha("dev-staff-2026").expect("hash");
+        let hash = PasswordHash::new(saida.trim()).expect("PHC");
+        assert!(saida.starts_with("$argon2id$"), "{saida}");
+        assert!(argon2::Argon2::default()
+            .verify_password(b"dev-staff-2026", &hash)
+            .is_ok());
     }
 
     #[test]

@@ -184,6 +184,16 @@ async function main() {
 				},
 			});
 
+		/** Aviso do tipo e item pedidos, com o valor da referência. */
+		function avisoContexto(items, kind, itemName) {
+			const item = items.find(
+				(row) => row.kind === kind && row.item_name === itemName,
+			);
+			assert.ok(item, `aviso ${kind} de ${itemName} ausente`);
+			assert.match(item.amount, /^\d+$/, `${kind} sem amount`);
+			return item;
+		}
+
 		// F8
 		const listingKey = randomUUID();
 		const listing = await P(
@@ -471,6 +481,19 @@ async function main() {
 		);
 		const notices = await R("/api/mercado/notificacoes", { cookie: cookieB });
 		assert.ok(notices.data.unread >= 1);
+		const compraNotice = avisoContexto(
+			notices.data.items,
+			"arrematado",
+			`Espada Teste ${stamp}`,
+		);
+		assert.equal(compraNotice.amount, "1000");
+		const compradorPage = await R("/mercado/notificacoes", { cookie: cookieB });
+		assert.ok(
+			compradorPage.text.includes(
+				`Você arrematou o item: Espada Teste ${stamp}`,
+			),
+			"texto do aviso usa o nome do item",
+		);
 		await P("/api/mercado/notificacoes", {}, { cookie: cookieB });
 		assert.equal(
 			(await R("/api/mercado/notificacoes", { cookie: cookieB })).data.unread,
@@ -480,6 +503,17 @@ async function main() {
 			cookie: cookieA2,
 		});
 		assert.ok(sellerNotices.data.unread >= 1, "cada parte tem o próprio aviso");
+		const vendaNotice = avisoContexto(
+			sellerNotices.data.items,
+			"vendido",
+			`Espada Teste ${stamp}`,
+		);
+		assert.equal(vendaNotice.amount, "1000");
+		const vendedorPage = await R("/mercado/notificacoes", { cookie: cookieA2 });
+		assert.ok(
+			vendedorPage.text.includes(`Você vendeu o item: Espada Teste ${stamp}`),
+			"texto da venda usa o nome do item",
+		);
 
 		// F11
 		const outsider = await P(
@@ -503,6 +537,22 @@ async function main() {
 			{ cookie: cookieB },
 		);
 		assert.equal(dispute.response.status, 201, dispute.text);
+		const aberturaNotices = await R("/api/mercado/notificacoes", {
+			cookie: cookieA2,
+		});
+		const aberturaNotice = avisoContexto(
+			aberturaNotices.data.items,
+			"disputa_aberta",
+			`Espada Teste ${stamp}`,
+		);
+		assert.equal(aberturaNotice.amount, "1000");
+		const aberturaPage = await R("/mercado/notificacoes", {
+			cookie: cookieA2,
+		});
+		assert.ok(
+			aberturaPage.text.includes(`Disputa aberta: Espada Teste ${stamp}`),
+			"texto da disputa usa o nome do item",
+		);
 		const duplicateDispute = await P(
 			"/api/mercado/disputas",
 			{

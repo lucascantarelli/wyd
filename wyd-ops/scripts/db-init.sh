@@ -4,7 +4,8 @@
 # 1. papéis de cluster e estado de `public` (provisionamento, fora da série);
 # 2. senha DEV-ONLY dos papéis de runtime (o container do compose é descartável);
 # 3. migrations pelo runner do `wyd-db`, como `wyd_migrator` (série contígua + ledger);
-# 4. seed DEV-ONLY, só com `WYD_DB_SEED=1` (`game.server_channel` e a conta `teste01`).
+# 4. seed DEV-ONLY, só com `WYD_DB_SEED=1`: referência (conteúdo, canais e contas) e os
+#    quatro seeds de ambiente (portal, personagens, mercado e admin).
 #
 # O caminho padrão da imagem é a migração. O seed é dado de desenvolvimento e fica fora
 # dele: quem precisa de conteúdo semeado pede por variável.
@@ -60,12 +61,25 @@ else
 fi
 
 if [ "${WYD_DB_SEED:-0}" = "1" ]; then
-    # Seed é idempotente no nível do arquivo, não de cada `INSERT`: `conteudo.sql` é dado de
-    # referência e carrega a versão em `content.content_version`. Se a linha existe, o seed já
-    # rodou e repetir só produziria `duplicate key` (medido em 2026-12-13).
+    # O seed do staff lê e-mail, lista de contas e hashes do ambiente. A senha e o PIN
+    # vêm do `.env` e só existem em claro dentro do processo: o hash é calculado aqui e
+    # exportado para o `psql`. O seed versionado não guarda senha, PIN nem hash.
+    : "${WYD_ADMIN_EMAIL:?defina WYD_ADMIN_EMAIL no .env do db-init}"
+    : "${WYD_ADMIN_PASSWORD:?defina WYD_ADMIN_PASSWORD no .env do db-init}"
+    : "${WYD_ADMIN_ACCOUNTS:?defina WYD_ADMIN_ACCOUNTS no .env do db-init}"
+    : "${WYD_ADMIN_ACCOUNTS_PASSWORD:?defina WYD_ADMIN_ACCOUNTS_PASSWORD no .env do db-init}"
+    : "${WYD_ADMIN_ACCOUNTS_PIN:?defina WYD_ADMIN_ACCOUNTS_PIN no .env do db-init}"
+    WYD_ADMIN_PASSWORD_HASH=$(wyd-db hash-senha "$WYD_ADMIN_PASSWORD")
+    WYD_ADMIN_ACCOUNTS_PASSWORD_HASH=$(wyd-db hash-senha "$WYD_ADMIN_ACCOUNTS_PASSWORD")
+    WYD_ADMIN_ACCOUNTS_PIN_HASH=$(wyd-db hash-senha "$WYD_ADMIN_ACCOUNTS_PIN")
+    export WYD_ADMIN_EMAIL WYD_ADMIN_ACCOUNTS
+    export WYD_ADMIN_PASSWORD_HASH WYD_ADMIN_ACCOUNTS_PASSWORD_HASH WYD_ADMIN_ACCOUNTS_PIN_HASH
+    # `conteudo.sql` é dado de referência e carrega a versão em `content.content_version`. Se a
+    # linha existe, o bloco de referência já rodou e repetir só produziria `duplicate key`
+    # (medido em 2026-12-13).
     if [ "$(psql "$WYD_DB_URL" -Atc "SELECT to_regclass('content.content_version') IS NOT NULL
         AND EXISTS (SELECT 1 FROM content.content_version)")" = "t" ]; then
-        echo "db-init: seed já presente, pulado"
+        echo "db-init: seed de referência já presente, pulado"
     else
         # Referência do jogo primeiro (catálogo e mundo), depois canal e contas de teste: nesta
         # ordem as chaves naturais das seeds seguintes já existem. Cada arquivo roda numa
@@ -73,8 +87,14 @@ if [ "${WYD_DB_SEED:-0}" = "1" ]; then
         for arquivo in conteudo.sql dev.sql staff.sql; do
             psql "$WYD_DB_URL" -v ON_ERROR_STOP=1 -q --single-transaction -f "/seeds/$arquivo"
         done
-        echo "db-init: migrations e seed aplicados"
+        echo "db-init: seed de referência aplicado"
     fi
+    # Os quatro seeds de ambiente são idempotentes por chave natural e sempre convergem: rodam
+    # também em volume que já tem a referência, e a segunda execução não insere linha.
+    for arquivo in portal.sql personagens.sql mercado.sql admin.sql; do
+        psql "$WYD_DB_URL" -v ON_ERROR_STOP=1 -q --single-transaction -f "/seeds/$arquivo"
+    done
+    echo "db-init: migrations e seeds aplicados"
 else
     echo "db-init: migrations aplicadas"
 fi

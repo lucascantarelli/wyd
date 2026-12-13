@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { GatewayLeitura } from "@/adaptadores/saida/gateway/leitura";
 import { listarRanking } from "@/aplicacao/caso_de_uso/rankings";
+import { nomeDaClasse } from "@/dominio/classe";
 
 export const dynamic = "force-dynamic";
 export const metadata = { title: "Rankings" };
@@ -38,7 +39,7 @@ export default async function RankingsPage() {
 									<td>
 										<Link href={`/personagem/${row.id}`}>{row.name}</Link>
 									</td>
-									<td>{row.class}</td>
+									<td>{nomeDaClasse(row.class)}</td>
 									<td>{row.level}</td>
 									<td>{row.exp}</td>
 									<td>{row.guild_name ?? "—"}</td>

@@ -1,5 +1,9 @@
 import { accountForPerson } from "@/aplicacao/caso_de_uso/conta";
-import { dataHora, notifications } from "@/aplicacao/caso_de_uso/mercado";
+import {
+	dataHora,
+	notifications,
+	textoNotificacao,
+} from "@/aplicacao/caso_de_uso/mercado";
 import { ActionButton } from "@/componentes/api-form";
 import { Entrar } from "./entrar";
 
@@ -25,7 +29,7 @@ export async function Avisos({ personId }: { personId?: string }) {
 				<ul>
 					{data.items.map((item) => (
 						<li key={item.id}>
-							{item.read_at ? "•" : "●"} {item.kind} —{" "}
+							{item.read_at ? "•" : "●"} {textoNotificacao(item)} —{" "}
 							{dataHora(item.created_at)}
 						</li>
 					))}
