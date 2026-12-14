@@ -14,5 +14,6 @@ pub mod idempotencia;
 pub mod mercado;
 pub mod moderacao;
 pub mod personagem;
+pub mod salvar_personagem;
 pub mod sessao;
 pub mod sessao_portal;

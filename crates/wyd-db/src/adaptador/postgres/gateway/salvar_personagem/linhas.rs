@@ -3,8 +3,9 @@
 //! Cada função aqui é um mapeamento campo a campo, sem decisão: o que vira `UPDATE` e o que fica
 //! de fora (como `content_version`, `updated_at` e inventário) é decisão da página dona.
 
-use super::tipos::{missing_child, CharacterSave, SaveError};
+use super::missing_child;
 use crate::adaptador::postgres::personagem;
+use crate::aplicacao::salvar_personagem::{CharacterSave, SaveError};
 
 /// Linha principal, com a versão esperada do CAS e a posição quando conhecida.
 pub(super) fn principal(save: &CharacterSave) -> personagem::CharacterSaveRow {

@@ -41,7 +41,9 @@ async fn limpar(adapter: &AdaptadorProvisionamento) {
         "wyd_migrator",
         "wyd_owner",
     ] {
-        let _ = adapter.apply(&format!("DROP OWNED BY {papel};")).await;
+        let _ = adapter
+            .apply(&format!("DROP OWNED BY {papel} CASCADE;"))
+            .await;
         let _ = adapter
             .apply(&format!("DROP ROLE IF EXISTS {papel};"))
             .await;

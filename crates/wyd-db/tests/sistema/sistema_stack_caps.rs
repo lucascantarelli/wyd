@@ -19,6 +19,7 @@ use wyd_db::aplicacao::salvar_personagem::{
     StatusFields,
 };
 use wyd_db::dominio::concessao::PedidoConcessao;
+use wyd_db::pool::Pool;
 use wyd_db::porta::entrega as delivery;
 use wyd_db::porta::personagem as characters;
 use wyd_db::porta::sessao as sessions;
@@ -299,7 +300,9 @@ fn stack_login_personagem_save_grant_dreno() {
         println!("pilha: personagem lido na versão {} ok", lido.version);
 
         let save = save_de_teste(character_id, account_id, lido.version);
-        let recibo = save::save_batch(&pool, &save).await.expect("save em lote");
+        let recibo = save::save_batch(&Pool::de(pool.clone()), &save)
+            .await
+            .expect("save em lote");
         println!("pilha: save em lote gravou a versão {} ok", recibo.version);
         assert_eq!(recibo.version, lido.version + 1);
 

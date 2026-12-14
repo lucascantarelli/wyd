@@ -24,6 +24,7 @@ use wyd_db::aplicacao::salvar_personagem::{
 use wyd_db::dominio::concessao as grants;
 use wyd_db::dominio::concessao::ErroConcessao;
 use wyd_db::dominio::concessao::ViolacaoConcessao;
+use wyd_db::pool::Pool;
 use wyd_db::porta::entrega as delivery;
 use wyd_db::porta::personagem as characters;
 use wyd_db::porta::sessao as sessions;
@@ -275,7 +276,9 @@ fn save_grava_tudo_ou_nada() {
         lote.special.special_1 = 7;
         lote.short_skill.slot_1 = 3;
 
-        let recibo = save::save_batch(&pool, &lote).await.expect("primeiro save");
+        let recibo = save::save_batch(&Pool::de(pool.clone()), &lote)
+            .await
+            .expect("primeiro save");
         assert_eq!(recibo.version, 1);
 
         let (nivel, x, y, versao): (i32, Option<i16>, Option<i16>, i64) =
@@ -307,7 +310,7 @@ fn save_grava_tudo_ou_nada() {
         invalido.status.hp = 500;
         invalido.status.hp_max = 100;
         invalido.special.special_1 = 99;
-        let erro = save::save_batch(&pool, &invalido)
+        let erro = save::save_batch(&Pool::de(pool.clone()), &invalido)
             .await
             .expect_err("hp acima do máximo recusa o lote");
         match erro {
@@ -346,11 +349,13 @@ fn save_duas_versoes_concorrentes_nao_se_sobrescrevem() {
         let c = novo_personagem(&pool).await;
         let mut primeiro = salvar(c.character_id, c.account_id, 0);
         primeiro.character.level = 10;
-        save::save_batch(&pool, &primeiro).await.expect("primeiro");
+        save::save_batch(&Pool::de(pool.clone()), &primeiro)
+            .await
+            .expect("primeiro");
 
         let mut segundo = salvar(c.character_id, c.account_id, 0);
         segundo.character.level = 20;
-        let erro = save::save_batch(&pool, &segundo)
+        let erro = save::save_batch(&Pool::de(pool.clone()), &segundo)
             .await
             .expect_err("versão velha conflita");
         match erro {
@@ -754,7 +759,7 @@ fn shutdown_grava_lote_em_voo() {
             let pool = pool.clone();
             move |lote: CharacterSave| {
                 let pool = pool.clone();
-                async move { save::save_batch(&pool, &lote).await }
+                async move { save::save_batch(&Pool::de(pool.clone()), &lote).await }
             }
         };
         let relatorio = save::shutdown(&fila, Duration::from_secs(5), escritor, 0).await;

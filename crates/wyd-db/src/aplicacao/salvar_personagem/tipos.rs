@@ -1,6 +1,5 @@
 //! Tipos de valor e erro do lote de save do personagem.
 
-use sqlx::postgres::PgDatabaseError;
 use thiserror::Error;
 
 /// Estado de `game.character` que o lote grava.
@@ -192,37 +191,4 @@ pub enum SaveError {
         /// Diagnóstico do driver, com DSN redigida.
         detail: String,
     },
-}
-
-pub(super) fn unavailable(error: sqlx::Error) -> SaveError {
-    SaveError::Unavailable {
-        detail: crate::migracao::erro::redigir_dsn(&error.to_string()),
-    }
-}
-
-pub(super) fn invariant(character_id: i64, error: sqlx::Error) -> SaveError {
-    if let Some(db) = error.as_database_error() {
-        let code = db.code();
-        if matches!(
-            code.as_deref(),
-            Some("23514" | "23503" | "23505" | "23502" | "22003")
-        ) {
-            let nome = db
-                .try_downcast_ref::<PgDatabaseError>()
-                .and_then(PgDatabaseError::constraint)
-                .map_or_else(|| "constraint sem nome".to_owned(), str::to_owned);
-            return SaveError::Invariant {
-                character_id,
-                detail: format!("constraint {nome}"),
-            };
-        }
-    }
-    unavailable(error)
-}
-
-pub(super) fn missing_child(character_id: i64, tabela: &str) -> SaveError {
-    SaveError::Invariant {
-        character_id,
-        detail: format!("linha 1:1 ausente em {tabela}"),
-    }
 }

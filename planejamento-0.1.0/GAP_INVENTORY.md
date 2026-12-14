@@ -8,9 +8,8 @@ Data: 2026-12-12. Base: os cinco planos referenciados e o estado real do reposit
 - Reorganização W2 (renomeação migracao/provisionamento) concluída.
 - W3 (domínio, porta, adaptador, aplicação) concluída: árvore-alvo presente em `crates/wyd-db/src/`;
   o SQL dos agregados foi movido para `adaptador/postgres/gateway/` e `sqlx` não aparece em
-  `dominio/` nem `porta/`.
-- W4 (absorção) concluída: agregados absorvidos; `sqlx` do `wyd-admin/src` = 0. O lote de save em
-  `aplicacao/salvar_personagem` ainda usa o driver para abrir a transação; isso não é SQL do admin.
+  `dominio/`, `porta/` nem `aplicacao/`.
+- W4 (absorção) concluída: agregados absorvidos; `sqlx` do `wyd-admin/src` = 0.
 - W1 (divisão do SQL) concluída (2026-12-12): `adaptador/postgres/pg.rs` (628 linhas) dividido em `personagem.rs`, `sessao.rs`, `entrega.rs`, `economia.rs`. `mod.rs` atualizado, todas as referências `pg::` substituídas. Build verde.
 - Planos marcados como aceito em 2026-12-12.
 
@@ -58,13 +57,18 @@ Data: 2026-12-12. Base: os cinco planos referenciados e o estado real do reposit
 - **`SCHEMA_VERSION`.** `crates/wyd-db/src/lib.rs` declara `SCHEMA_VERSION = 38`; o contrato compara o
   valor com o topo da série, para uma migration nova não passar sem atualizar a versão.
 - **W3 fechado no código.** O SQL dos agregados saiu de `porta/`: os 25 módulos operacionais foram
-  para `crates/wyd-db/src/adaptador/postgres/gateway/` (124 usos de `sqlx::`) e `porta/` ficou com
-  fachadas que preservam os caminhos do `wyd-admin`. `grep` de `sqlx`, `PgPool` e `PgConnection` em
-  `src/dominio` e `src/porta` = **0**. A guarda nova `dominio_e_porta_sem_sqlx` prova a regra.
-  `aplicacao/salvar_personagem` continua com as 12 referências de driver do lote; ele é orquestração
-  de escrita, não porta, e não passou por mudança nesta rodada.
+  para `crates/wyd-db/src/adaptador/postgres/gateway/` e `porta/` ficou com fachadas que preservam os
+  caminhos do `wyd-admin`. O lote de save também foi para
+  `adaptador/postgres/gateway/salvar_personagem/`: a transação, o CAS e as quatro linhas 1:1 vivem no
+  adaptador. `aplicacao/salvar_personagem` mantém o caminho público e só guarda tipos, fila e a
+  chamada à porta. `grep` de `sqlx`, `PgPool`, `PgConnection`, `.begin(` e `.commit(` em `dominio`,
+  `porta` e `aplicacao` = **0**. A guarda `dominio_porta_aplicacao_sem_sqlx` prova a regra. A
+  exigência vem de `proposta-reorganizacao-em-camadas.md` §5 — “`aplicacao` sem `adaptador`” — e da
+  decisão `D7` (“`admin` ... no `Transaction`”); não há cláusula que autorize transação crua na
+  aplicação.
 - **Lista item-a-item.** W2 nomes §4.2: **implementado** (`src/migracao`, `src/provisionamento`; 0
-  nomes antigos). W3 `sqlx` fora de domínio/porta: **implementado** (`gateway/` + guarda). W4 `sqlx`
+  nomes antigos). W3 SQL/driver fora de domínio, porta e aplicação: **implementado** (`gateway/` +
+  guarda). W4 `sqlx`
   do admin: **0** em `crates/wyd-admin/src`. W5 `repo/` e teto: **implementado** (diretório ausente;
   maior módulo 300). B1 consultas: **implementado** (67 medidas, 0 falhas). B2 catálogo: **109
   tabelas, 0 FKs não validadas**. B3 série: **38 migrations contíguas**. B4 seeds: **7 arquivos** e
@@ -76,8 +80,21 @@ Data: 2026-12-12. Base: os cinco planos referenciados e o estado real do reposit
   tabelas, FKs validadas, índices válidos, PK em toda tabela, `GRANT` de auditoria append-only,
   `PUBLIC` sem `CREATE` em `public`, contagens dos seeds e coerência de personagem, item, anúncio,
   custódia e carteira. Resultado no banco recriado: todas as consultas em `0` ou no valor esperado.
+- **Fechamento da transação (2026-12-14).** O lote de save saiu de `aplicacao/salvar_personagem`:
+  `adaptador/postgres/gateway/salvar_personagem/` contém a transação, o CAS e as quatro linhas 1:1.
+  O caminho público continua em `aplicacao::salvar_personagem`, que só guarda tipos, fila e a chamada
+  à porta. `grep` de `sqlx`, `PgPool`, `PgConnection`, `.begin(` e `.commit(` em `dominio`, `porta`
+  e `aplicacao` = **0**; a guarda `dominio_porta_aplicacao_sem_sqlx` passa **2/2**. A cláusula que
+  obriga isso é §5 de `proposta-reorganizacao-em-camadas.md` (“`aplicacao` sem `adaptador`”); não há
+  exceção no plano. O teste `provision_pg` limpava com `DROP OWNED` sem `CASCADE`, o que falhava no
+  Compose porque os schemas pertencem a `wyd_owner`; a limpeza agora usa `CASCADE` e o teste prova
+  **2/2** no banco real.
 - **Deploy final.** `make db-deploy-check` recriou o volume, aplicou 38 migrations e os sete seeds,
-  subiu admin e portal e autenticou `admin@wyd.local`.
+  subiu admin e portal e autenticou `admin@wyd.local`. Depois do deploy: auditoria **38/38** no
+  ledger, **109 tabelas**, **0** FKs não validadas, **0** índices inválidos, **0** tabelas sem PK,
+  **0** órfãos e **0** divergências de carteira; `explain_cobertura.py` mediu **67 leituras, 0 falhas**.
+  Suítes PostgreSQL: `sistema` **60/60**, `runner` **8/8**, `provision` **2/2** e `reversibilidade`
+  **3/3**.
 - **Suítes medidas.** `--lib` 107/107, `--test contrato` 17/17, `--test guarda` 2/2,
   `--test unidade` 34/34, `--test sistema` 60/60, `--test runner` 8/8, `--test provision` 2/2 e
   `--test reversibilidade` 3/3 (ciclo em banco separado).
@@ -338,7 +355,8 @@ P0 (feito ✓) → P1 (feito ✓) → P2 (feito ✓) → P3 (feito ✓) → P4 (
   `tests/e2e/ui.spec.ts` (4 testes); `npx playwright test --list` confirma os 4 e o CI ganhou o passo
   com `chromium`. Não foi executado neste WSL: o `dockerd` continua em `activating` com
   `status=1/FAILURE`.
-- **Ainda aberto:** nenhuma consulta nova medida com `EXPLAIN`.
+- **EXPLAIN fechado:** 67 leituras distintas medidas, 0 falhas de `PREPARE`/`EXPLAIN` e nenhum
+  índice novo necessário.
 
 ## Verificação (2026-12-13, P5/P6 do `wyd-portal`)
 - **P5 — alias.** `assert` virou `afirmar` em `src/dominio/erro.ts` e nos módulos que o importavam;

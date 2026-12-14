@@ -94,3 +94,5 @@ pub async fn carregar(
         deleted_at_millis: row.deleted_at_millis,
     }))
 }
+
+pub use super::salvar_personagem::save_batch;

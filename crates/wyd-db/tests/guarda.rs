@@ -4,8 +4,9 @@
 //! linhas. Não há lista de exceção: quando um módulo passa do limite, ele é
 //! dividido por responsabilidade em módulos irmãos.
 //!
-//! Também reprova `sqlx` em `dominio/` e `porta/`: o SQL e o pool do driver
-//! ficam no adaptador, como manda a tabela §4.2 e a decisão `D7`.
+//! Também reprova `sqlx`, `PgPool`, `PgConnection` e `begin`/`commit` em
+//! `dominio/`, `porta/` e `aplicacao/`: o SQL e o controle transacional ficam
+//! no adaptador, como manda a tabela §4.2 e a decisão `D7`.
 
 use std::fs;
 use std::path::Path;
@@ -60,7 +61,8 @@ fn violacoes_de_sqlx(dir: &Path) -> Vec<String> {
             .map(|linha| linha.split("//").next().unwrap_or(""))
             .collect::<Vec<_>>()
             .join("\n");
-        if codigo.contains("sqlx") || codigo.contains("PgPool") || codigo.contains("PgConnection") {
+        let proibido = ["sqlx", "PgPool", "PgConnection", ".begin(", ".commit("];
+        if proibido.iter().any(|termo| codigo.contains(termo)) {
             let rel = arquivo.strip_prefix(dir).unwrap();
             violacoes.push(rel.display().to_string());
         }
@@ -69,12 +71,13 @@ fn violacoes_de_sqlx(dir: &Path) -> Vec<String> {
 }
 
 #[test]
-fn dominio_e_porta_sem_sqlx() {
+fn dominio_porta_aplicacao_sem_sqlx() {
     let src = raiz_crate().join("src");
     let mut violacoes = violacoes_de_sqlx(&src.join("dominio"));
     violacoes.extend(violacoes_de_sqlx(&src.join("porta")));
+    violacoes.extend(violacoes_de_sqlx(&src.join("aplicacao")));
     assert!(
         violacoes.is_empty(),
-        "sqlx fora do adaptador em dominio/ ou porta/: {violacoes:?}"
+        "SQL, driver ou transação fora do adaptador em dominio/, porta/ ou aplicacao/: {violacoes:?}"
     );
 }
