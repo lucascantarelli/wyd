@@ -35,8 +35,8 @@
 | Merge | apenas squash (merge commit e rebase não permitidos); branch apagada no merge | API do GitHub |
 | Segurança | secret scanning e Dependabot ativos | API do GitHub |
 | CI | 2 workflows: `Full Workflow` (1 job `Get Info`, **verde** e sem build/teste/cobertura; grava `version`/`commit` vazios — §2.1) e `docs` (gate do site + publicação) | `.github/workflows/` |
-| Actions compostas | 1 (`docs-check`, usada pelo workflow `docs`), além do `.gitkeep` | `git ls-files .github`, 2026-11-19 |
-| Templates | 4 formulários de issue (`bug`, `planejamento`, `decisao`, `tarefa`), `config.yml` e PR template (§10) | `git ls-files .github`, 2026-11-19 |
+| Actions compostas | 1 (`docs-check`, usada pelo workflow `docs`), além do `.gitkeep` | `git ls-files.github`, 2026-11-19 |
+| Templates | 4 formulários de issue (`bug`, `planejamento`, `decisao`, `tarefa`), `config.yml` e PR template (§10) | `git ls-files.github`, 2026-11-19 |
 
 O job **não** falha: ele conclui `success` e grava saída vazia (§2.1). O `run:` contém `$(0.0.0-<sha>)`
 e `$(<sha>)`, que o shell tenta executar como comando; a falha fica dentro
@@ -64,7 +64,7 @@ acionado, editado ou reexecutado por esta coleta.
 /home/runner/work/_temp/4f5a1ba4-f2b6-4b95-a770-1c0f224ee838.sh: line 1: aedd1f7338fdfd7125c0c25f4c47255ca88d8672: command not found
 ```
 
-**Causa (`V`, medida):** o `${{ ... }}` das linhas 40 e 44 é interpolado pelo GitHub **antes** do
+**Causa (`V`, medida):** o `${{... }}` das linhas 40 e 44 é interpolado pelo GitHub **antes** do
 shell, então o `run:` chega ao bash como `echo "version=$(0.0.0-<sha>)"` e `echo "commit=$(<sha>)"`.
 O `$(...)` restante é substituição de comando: o bash tenta executar `0.0.0-<sha>` e `<sha>` como
 programas e falha com `command not found`. A falha ocorre **dentro** da substituição, então o `echo`
@@ -240,7 +240,7 @@ sempre passa: gate que não pode falhar não é gate.
 como antes, um único ponto de entrada executa montagem, build e verificação.
 
 ```yaml
-# .github/actions/docs-check/action.yml
+#.github/actions/docs-check/action.yml
 name: docs-check
 description: Monta, constrói e verifica o site MkDocs 2.0.
 runs:
@@ -265,7 +265,7 @@ O arquivo citado no exemplo (`.github/workflows/_docs.yml`) **não existe** no r
 proposta, não implementada.
 
 ```yaml
-# .github/workflows/_docs.yml
+#.github/workflows/_docs.yml
 on:
   workflow_call:
     inputs:
@@ -279,7 +279,7 @@ jobs:
       contents: read
     steps:
       - uses: actions/checkout@<sha>
-      - uses: ./.github/actions/docs-check
+      - uses:./.github/actions/docs-check
 ```
 
 Versões de action e de linguagem são resolvidas na implementação e travadas; não invente tag aqui.
@@ -467,7 +467,7 @@ estado medido no fim da execução:
 | Opções de `Status` | as seis de §3.5: `Backlog`, `Pronto`, `Em andamento`, `Bloqueado`, `Em revisão`, `Done` | `gh project field-list 10 --owner @me` |
 | Views | **5, todas com filtro**: `Fila` (`-status:Done`, é a view padrão renomeada), `Por sistema` (`sistema:wyd-db`), `Bloqueados` (`status:Bloqueado`), `Minhas issues` (`assignee:@me`) e `Roadmap` (`-status:Done`) | `gh api graphql` na consulta do project |
 | Descrição e README do project | preenchidos, cada item apontando o documento dono do fato | página do project |
-| Tipo de issue | `Task` nas 40 | `gh api repos/lucascantarelli/wyd/issues/82 -q .type` |
+| Tipo de issue | `Task` nas 40 | `gh api repos/lucascantarelli/wyd/issues/82 -q.type` |
 | Dependências | **63** vínculos `blocked by`, derivados do bloco "Depende de" das 40 páginas; 39 issues têm ao menos um bloqueador | `gh api repos/lucascantarelli/wyd/issues/{n}/dependencies/blocked_by` |
 | `estado/bloqueada` | 14 issues (`027`–`040`), as mesmas que `roadmap/index.md` §2 declara bloqueadas | `gh issue list --label estado/bloqueada` |
 | Formulário `planejamento.yml` | ganhou o campo obrigatório `Marco`, que §3.6 exige e o arquivo não tinha | `.github/ISSUE_TEMPLATE/planejamento.yml` |

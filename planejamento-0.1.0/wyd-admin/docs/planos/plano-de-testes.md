@@ -1,7 +1,7 @@
 > Pergunta: "como o `wyd-admin` prova que escreve certo, não duplica e falha sem gravar?"
 > Público: QA e desenvolvedor do `wyd-admin`
 > Dono: equipe do wyd-admin
-> Base: `AGENTS.md` §8; [contrato C4](../arquitetura/contrato-c4.md); [ações](../specs/acoes.md); [componentes](../arquitetura/componentes.md)
+> Base: `AGENTS.md` §8; [contrato C4](../../../../wyd-docs/docs/sistemas/wyd-admin/arquitetura/contrato-c4.md); [ações](../specs/acoes.md); [componentes](../../../../wyd-docs/docs/sistemas/wyd-admin/arquitetura/componentes.md)
 > Revisado em: 2026-12-01
 
 **Estado:** proposto (2026-11-21); alvo de custódia acrescentado em 2026-11-22; `tests/sistema/custodia.rs` implementado em 2026-12-01; alvo de canal (`tests/sistema/canais.rs`) implementado em 2026-12-01; alvo de imposto e preço (`tests/sistema/economia.rs`) implementado em 2026-12-01; alvo de kick e broadcast (`tests/sistema/kick_broadcast.rs`) implementado em 2026-12-01; alvo de auditoria (`tests/sistema/auditoria.rs`) e job de cobertura (`coverage-admin`) implementados em 2026-12-01.

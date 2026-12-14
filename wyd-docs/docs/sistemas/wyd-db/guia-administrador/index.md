@@ -1,7 +1,7 @@
 > Pergunta: "o que eu, administrador, preciso saber e com qual credencial?"
 > Público: Operação, DBA e quem assume o banco
 > Dono: equipe do `wyd-db` com a operação
-> Base: `wyd-db-0.1.0.md` §6.12; `docs/arquitetura/seguranca.md`; `padrao-banco.md` §8; `src/provision/spec.md` §3; `configuracao.md`; `pendencias-de-fechamento.md` §6.6
+> Base: `wyd-db-0.1.0.md` §6.12; `docs/arquitetura/seguranca.md`; `padrao-banco.md` §8; `docs/planos/proposta-reorganizacao-em-camadas.md` §3; `configuracao.md`; `pendencias-de-fechamento.md` §6.6
 > Revisado em: 2026-11-24
 
 **Estado:** proposto (2026-11-22)
@@ -40,8 +40,8 @@ As sete páginas existem: a pasta está no teto de 8 com o `index`. O estado de 
 
 | Tarefa | Credencial ou papel | O que permite | Fonte |
 |---|---|---|---|
-| instalar e provisionar | `WYD_PROVISION_DSN` (admin do cluster **e** dono do banco) | criar papéis e o estado de `public` | `src/provision/spec.md` §3; `ADR-DB-0001` |
-| aplicar a série | `WYD_DB_URL_MIGRATOR` (`wyd_migrator`) | DDL da série e escrita no ledger | `seguranca.md`; `src/migrate/spec.md` §7 |
+| instalar e provisionar | `WYD_PROVISION_DSN` (admin do cluster **e** dono do banco) | criar papéis e o estado de `public` | `docs/planos/proposta-reorganizacao-em-camadas.md` §3; `ADR-DB-0001` |
+| aplicar a série | `WYD_DB_URL_MIGRATOR` (`wyd_migrator`) | DDL da série e escrita no ledger | `seguranca.md`; `docs/planos/proposta-reorganizacao-em-camadas.md` §7 |
 | consultar e alimentar BI | `WYD_DB_URL_READ` (`wyd_read`) | `SELECT` nas views | `seguranca.md` |
 | operar staff | `WYD_DB_URL_ADMIN` (`wyd_admin`) | tabelas do contrato C4 e `ops.audit_log` | `seguranca.md`; `M27` |
 | configurar parâmetros | as DSNs, por nome | cada processo lê só a sua; não há `DATABASE_URL` | [`configuracao.md`](configuracao.md) |
@@ -57,13 +57,13 @@ permissão implícita — quem opera está em [`sustentacao.md`](sustentacao.md)
 ## 4. Ordem de leitura
 
 1. **Instalar:** [`instalacao.md`](instalacao.md) → [`configuracao.md`](configuracao.md) →
-   ``plano-de-implantacao.md`` (`planejamento-0.1.0/wyd-db/docs/planos/plano-de-implantacao.md`).
-2. **Operar:** [`diagnostico.md`](diagnostico.md) → ``plano-de-manutencao.md`` (`planejamento-0.1.0/wyd-db/docs/planos/plano-de-manutencao.md`)
+   `plano-de-implantacao.md` (`planejamento-0.1.0/wyd-db/docs/planos/plano-de-implantacao.md`).
+2. **Operar:** [`diagnostico.md`](diagnostico.md) → `plano-de-manutencao.md` (`planejamento-0.1.0/wyd-db/docs/planos/plano-de-manutencao.md`)
    → [`backup-e-restore.md`](backup-e-restore.md).
 3. **Sobreviver:** [`recuperacao-de-desastre.md`](recuperacao-de-desastre.md) → `sustentacao.md` (planejado).
 
 A ordem de **implantação** (banco → schema → seed → serviço) é de
-``plano-de-implantacao.md`` (`planejamento-0.1.0/wyd-db/docs/planos/plano-de-implantacao.md`); esta pasta é a operação do dia a dia.
+`plano-de-implantacao.md` (`planejamento-0.1.0/wyd-db/docs/planos/plano-de-implantacao.md`); esta pasta é a operação do dia a dia.
 
 ## 5. O que esta página não cobre
 
@@ -71,7 +71,7 @@ A ordem de **implantação** (banco → schema → seed → serviço) é de
 - **Os nomes e o efeito de cada variável:** são de [`configuracao.md`](configuracao.md).
 - **A política de retenção:** é de `padrao-banco.md` `P-21`, `M22` e
   [`retencao-e-capacidade.md`](../arquitetura/retencao-e-capacidade.md).
-- **A rotina que executa a retenção:** é de ``plano-de-manutencao.md`` (`planejamento-0.1.0/wyd-db/docs/planos/plano-de-manutencao.md`);
+- **A rotina que executa a retenção:** é de `plano-de-manutencao.md` (`planejamento-0.1.0/wyd-db/docs/planos/plano-de-manutencao.md`);
   o guia de manutenção rotineira ainda não existe e não é pré-requisito de nada.
 - **O aceite de uma mudança:** é de
-  ``plano-de-qualidade-e-gates.md`` (`planejamento-0.1.0/wyd-db/docs/planos/plano-de-qualidade-e-gates.md`).
+  `plano-de-qualidade-e-gates.md` (`planejamento-0.1.0/wyd-db/docs/planos/plano-de-qualidade-e-gates.md`).

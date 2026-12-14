@@ -67,7 +67,7 @@ grep -n 'wyd-client/tools' Cargo.toml                       # members e default-
 grep -n 'name = "wyd-captura"' wyd-client/tools/Cargo.toml
 
 # 3. a ferramenta passa pelo CI como pacote próprio
-grep -n 'crate: wyd-captura' .github/workflows/ci.yml       # 1: job `cli / wyd-client`
+grep -n 'crate: wyd-captura'.github/workflows/ci.yml       # 1: job `cli / wyd-client`
 cargo test -p wyd-captura --locked
 ```
 

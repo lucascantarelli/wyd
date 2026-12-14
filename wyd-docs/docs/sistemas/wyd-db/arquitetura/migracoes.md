@@ -1,16 +1,17 @@
 > Pergunta: "por que a série e o runner têm estas regras — ledger por versão, checksum do arquivo inteiro, transação por arquivo, lock com chave própria e `down` obrigatório?"
-> Público: Arquiteto de schema e desenvolvedor que for mexer em `crates/wyd-db/src/migrate/` ou na série
+> Público: Arquiteto de schema e desenvolvedor que for mexer em `crates/wyd-db/src/migracao/` ou na série
 > Dono: equipe do `wyd-db`
-> Base: `src/migrate/spec.md` §2–§6, `plano-migrations.md` §2, `adr/adr-db-0002-runner-de-migrations-proprio.md`
+> Base: `docs/planos/proposta-reorganizacao-em-camadas.md` §2–§6, `plano-migrations.md` §2, `adr/adr-db-0002-runner-de-migrations-proprio.md`
 > Revisado em: 2026-11-18
 
 **Estado:** proposto (2026-11-18)
 
 Esta página responde **por que** as regras existem. O **contrato** — assinatura, tipo, variante de
-erro e código de saída — mora nas páginas de `src/migrate/` (planejamento), na
-[`ADR-DB-0002`](adr/adr-db-0002-runner-de-migrations-proprio.md) e no `plano-migrations.md`, e esta
-página só o cita ([`../convencoes.md`](../convencoes.md) §*Nota de enunciação*). Toda
-afirmação desta página é `P`: nem a série nem o módulo `migrate/` existem no repositório ainda.
+erro e código de saída — mora em `crates/wyd-db/src/migracao/`, no plano de camadas do `wyd-db`
+(`planejamento-0.1.0/wyd-db/docs/planos/proposta-reorganizacao-em-camadas.md`) e no
+`plano-migrations.md`, e esta página só o cita ([`../convencoes.md`](../convencoes.md) §*Nota de
+enunciação*). A série e o módulo existem no repositório: **38 arquivos** em
+`crates/wyd-db/migrations/` e o runner em `src/migracao/` (`V`, 2026-12-14).
 
 ## 1. Duas perguntas que não se misturam
 
@@ -20,12 +21,12 @@ São dois desenhos com donos diferentes:
 | Pergunta | Dono |
 |---|---|
 | que arquivos existem, em que ordem, e o que cada um cria? | `plano-migrations.md` §2–§3 |
-| o que este arquivo faz e como eu reverto? | páginas `migrations/NNNN-<slug>.md` (`wyd-db-0.1.0.md` §6.15) |
-| como o binário descobre, valida, aplica e registra? | `src/migrate/spec.md` + as páginas de `src/migrate/` |
+| o que este arquivo faz e como eu reverto? | `crates/wyd-db/migrations/` e `planejamento-0.1.0/wyd-db/migrations-checklist.md` |
+| como o binário descobre, valida, aplica e registra? | `crates/wyd-db/src/migracao/` e `docs/planos/proposta-reorganizacao-em-camadas.md` |
 | por que a decisão estrutural foi esta? | [`ADR-DB-0002`](adr/adr-db-0002-runner-de-migrations-proprio.md) e esta página |
 
 "O arquivo não abre transação" é regra do **runner** sobre a série, não escolha editorial de quem
-escreve o `.sql` — é por isso que ela aparece em `src/migrate/spec.md` §2 e não em
+escreve o `.sql` — é por isso que ela aparece em `docs/planos/proposta-reorganizacao-em-camadas.md` §2 e não em
 `plano-migrations.md` §2. Quando as duas listas divergem, o defeito é de fronteira: numeração e ordem
 são do plano; forma e execução são do runner.
 
@@ -53,7 +54,7 @@ existe para respondê-la sem olhar o schema.
   banco virgem a resposta correta é "nada aplicado", não "forma inválida". Quem cria é `prepare`, sob
   lock.
 
-Contrato em `src/migrate/spec.md` §3 e `src/migrate/port/ledger.md`.
+Contrato em `docs/planos/proposta-reorganizacao-em-camadas.md` §3 e `docs/planos/proposta-reorganizacao-em-camadas.md`.
 
 ### 2.2 Checksum do arquivo inteiro
 
@@ -69,8 +70,8 @@ Um arquivo aplicado é **imutável**, e o checksum é o que transforma essa fras
   caminho é arquivo novo. É desconfortável de propósito — reescrever o passado é o que o ledger existe
   para impedir. A alternativa (confiar em disciplina) já falhou na série herdada.
 
-Contrato em `src/migrate/spec.md` §4 e `src/migrate/migration/checksum.md`; o fluxo de detecção está em
-`src/migrate/migration/plan.md`.
+Contrato em `docs/planos/proposta-reorganizacao-em-camadas.md` §4 e `docs/planos/proposta-reorganizacao-em-camadas.md`; o fluxo de detecção está em
+`docs/planos/proposta-reorganizacao-em-camadas.md`.
 
 ### 2.3 Uma transação por arquivo
 
@@ -92,7 +93,7 @@ segundo.
   `MigrationTxn`, e o runner só chama `run`/`record`/`commit` — é o que permite provar o fluxo contra
   portas falsas.
 
-Contrato em `src/migrate/spec.md` §6, `src/migrate/port/unit_of_work.md` e `src/migrate/adapter/pg.md`.
+Contrato em `docs/planos/proposta-reorganizacao-em-camadas.md` §6, `docs/planos/proposta-reorganizacao-em-camadas.md` e `docs/planos/proposta-reorganizacao-em-camadas.md`.
 
 ### 2.4 Lock de sessão, com chave própria
 
@@ -110,7 +111,7 @@ trabalho inteiro — não a uma instrução.
 - **Sem `unlock` na porta**: liberar é devolver a conexão dedicada. Expor `unlock` permitiria liberar
   no meio da série — exatamente a serialização que o lock existe para garantir.
 
-Contrato em `src/migrate/spec.md` §5, `src/migrate/port/lock.md` e `ADR-DB-0002`, Decisão item 4.
+Contrato em `docs/planos/proposta-reorganizacao-em-camadas.md` §5, `docs/planos/proposta-reorganizacao-em-camadas.md` e `ADR-DB-0002`, Decisão item 4.
 
 ### 2.5 `down` obrigatório
 
@@ -126,8 +127,8 @@ efeitos, e nenhum é burocracia:
   `CASCADE`. Em produção o `down` não é o plano A — a página de implantação diz isso —, mas ele é o
   que torna o rollback de desenvolvimento e o reset (via `down` até vazio) executáveis.
 
-Regra de série em `plano-migrations.md` §2; forma e recusa do parser em `src/migrate/spec.md` §2 e
-`src/migrate/migration/file.md`.
+Regra de série em `plano-migrations.md` §2; forma e recusa do parser em `docs/planos/proposta-reorganizacao-em-camadas.md` §2 e
+`docs/planos/proposta-reorganizacao-em-camadas.md`.
 
 ## 3. O que o desenho recusa
 
@@ -143,7 +144,7 @@ Regra de série em `plano-migrations.md` §2; forma e recusa do parser em `src/m
 | baseline por schema pré-existente | "já tem tabela, então já está aplicado" é como a série herdada marcou tudo sem executar |
 | `ALTER TABLE` corretivo no `up` | série de instalação, não de evolução: desenho errado se conserta na origem |
 
-As três primeiras linhas são contrato do runner (`src/migrate/spec.md` §3–§6); a de baseline e a de
+As três primeiras linhas são contrato do runner (`docs/planos/proposta-reorganizacao-em-camadas.md` §3–§6); a de baseline e a de
 `ALTER` são da série e estão em `plano-migrations.md` §2 e `ADR-DB-0002`, Contexto.
 
 ## 4. Invariantes que o desenho protege
@@ -158,7 +159,7 @@ As três primeiras linhas são contrato do runner (`src/migrate/spec.md` §3–�
 
 São `P`, como o resto da página: nenhum deles foi exercitado contra um PostgreSQL da 0.1.0. A forma
 curta é esta; a regra é da série (`plano-migrations.md` §2) e o contrato de ledger, checksum, lock e
-transação é de `src/migrate/spec.md` §3–§6 — esta lista não é dona de nenhum dos dois.
+transação é de `docs/planos/proposta-reorganizacao-em-camadas.md` §3–§6 — esta lista não é dona de nenhum dos dois.
 
 ## 5. Onde o contrato mora
 
@@ -167,12 +168,12 @@ arquivo, ADR.
 
 | Preciso de… | Leia |
 |---|---|
-| formato do `.sql`, marcadores, o que o parser recusa | `src/migrate/spec.md` §2 + `src/migrate/migration/file.md` |
-| forma do ledger e leitura | `src/migrate/spec.md` §3 + `src/migrate/port/ledger.md` |
-| checksum e normalização | `src/migrate/spec.md` §4 + `src/migrate/migration/checksum.md` |
-| lock, chave e espera | `src/migrate/spec.md` §5 + `src/migrate/port/lock.md` |
-| transação, `search_path` e commit | `src/migrate/spec.md` §6 + `src/migrate/port/unit_of_work.md` e `src/migrate/adapter/pg.md` |
-| comandos, `down --to` e códigos de saída | `src/migrate/spec.md` §8 e §11 + `src/migrate/error.md` |
+| formato do `.sql`, marcadores, o que o parser recusa | `docs/planos/proposta-reorganizacao-em-camadas.md` §2 + `docs/planos/proposta-reorganizacao-em-camadas.md` |
+| forma do ledger e leitura | `docs/planos/proposta-reorganizacao-em-camadas.md` §3 + `docs/planos/proposta-reorganizacao-em-camadas.md` |
+| checksum e normalização | `docs/planos/proposta-reorganizacao-em-camadas.md` §4 + `docs/planos/proposta-reorganizacao-em-camadas.md` |
+| lock, chave e espera | `docs/planos/proposta-reorganizacao-em-camadas.md` §5 + `docs/planos/proposta-reorganizacao-em-camadas.md` |
+| transação, `search_path` e commit | `docs/planos/proposta-reorganizacao-em-camadas.md` §6 + `docs/planos/proposta-reorganizacao-em-camadas.md` e `docs/planos/proposta-reorganizacao-em-camadas.md` |
+| comandos, `down --to` e códigos de saída | `docs/planos/proposta-reorganizacao-em-camadas.md` §8 e §11 + `docs/planos/proposta-reorganizacao-em-camadas.md` |
 | a decisão estrutural e o que ela custa | [`ADR-DB-0002`](adr/adr-db-0002-runner-de-migrations-proprio.md) |
 | numeração, ordem, seeds e gates da série | `plano-migrations.md` §2–§4 e §7 |
 

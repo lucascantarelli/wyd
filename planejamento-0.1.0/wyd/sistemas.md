@@ -25,7 +25,7 @@ sistema agora tem passo a passo, taxa e lacuna própria. O conteúdo completo es
 `progressao`, `skill`, `montaria`.
 
 O estado de implementação de cada um desses sistemas (✅/🚧/⬜/⛔, com evidência) fica em
-[`docs/rust/08-checklist-funcionalidades.md`](../rust/08-checklist-funcionalidades.md).
+`docs/rust/08-checklist-funcionalidades.md` (fora deste repositório).
 
 Regra que não mudou: **`NULL` significa "não sabemos"** — classificação parcial é intencional,
 e o portal deve exibir "não classificado" em vez de rótulo inventado.

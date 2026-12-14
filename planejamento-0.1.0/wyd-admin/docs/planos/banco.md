@@ -3,7 +3,7 @@
 > Pergunta: "como o `wyd-admin` conecta, transaciona em 2 s e persiste as 11 ações, a idempotência e a auditoria?"
 > Público: desenvolvimento, QA e operação
 > Dono: equipe do `wyd-admin`
-> Base: `docs/arquitetura/contrato-c4.md`; `docs/specs/acoes.md`; `docs/roadmap/WYDADM-03.md`; `docs/roadmap/WYDADM-04.md`; [`0033_ops_idempotency.md`](../../../wyd-db/migrations/0033_ops_idempotency.md); [`0032_admin_grants.md`](../../../wyd-db/migrations/0032_admin_grants.md)
+> Base: `docs/arquitetura/contrato-c4.md`; `docs/specs/acoes.md`; `docs/roadmap/WYDADM-03.md`; `docs/roadmap/WYDADM-04.md`; `crates/wyd-db/migrations/0027_ops_idempotency.sql`; `crates/wyd-db/migrations/0026_admin_grants.sql`
 > Revisado em: 2026-12-01
 
 **Estado:** aceito (2026-12-01) e executado (2026-12-01, issues #260 e #211–#217). O módulo `banco`,
@@ -107,8 +107,8 @@ Não há `DELETE` em `account_moderation`, `account_wallet`, `account_ledger`, `
 
 ## 5. Idempotência durável (`ops.idempotency_record`, `0033`)
 
-A tabela e as constraints são as de [`0033`](../../../wyd-db/migrations/0033_ops_idempotency.md)
-§3–§5; esta página não repete o DDL. A chave é `(caller, method, route, key)`, o corpo é
+A tabela e as constraints são as de `crates/wyd-db/migrations/0027_ops_idempotency.sql`; esta página
+não repete o DDL. A chave é `(caller, method, route, key)`, o corpo é
 comparado por `body_sha256` e a linha nasce e fecha na **mesma** transação da ação.
 
 ### 5.1 Sequência

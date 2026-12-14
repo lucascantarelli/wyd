@@ -85,10 +85,10 @@ recusada.
 ## 5. O que esta página não decide
 
 - **Não enuncia requisito:** só liga ator a requisito existente; o texto e o limiar ficam na página dona.
-- **Não decide permissão de banco:** `GRANT` e `REVOKE` são de [`../arquitetura/seguranca.md`](../arquitetura/seguranca.md)
+- **Não decide permissão de banco:** `GRANT` e `REVOKE` são de [`../arquitetura/seguranca.md`](../../../../wyd-docs/docs/sistemas/wyd-db/arquitetura/seguranca.md)
   e do provisionamento.
 - **Não decide papel de produto:** `member`, `moderator` e `admin` são valores de `person.role` no DDL; o
   que cada um pode no portal é do `wyd-portal`.
 - **Não cria ator novo:** ator entra quando tiver requisito nomeado, pela regra de §3.
 - **Não substitui o C4:** container não é ator, e a lista de containers é de
-  [`../arquitetura/contexto-c4.md`](../arquitetura/contexto-c4.md).
+  [`../arquitetura/contexto-c4.md`](../../../../wyd-docs/docs/sistemas/wyd-db/arquitetura/contexto-c4.md).

@@ -34,9 +34,9 @@ está em §2.4 e o verificador em §6.
 
 ```text
 .
-├── .agents/                       # README, prompts/ e skills/; memory/ é ignorado
-├── .github/                       # workflows/, actions/, ISSUE_TEMPLATE/, CODEOWNERS (caminho fixo)
-├── .vscode/                       # settings, launch, tasks e extensions (descoberta da IDE)
+├──.agents/                       # README, prompts/ e skills/; memory/ é ignorado
+├──.github/                       # workflows/, actions/, ISSUE_TEMPLATE/, CODEOWNERS (caminho fixo)
+├──.vscode/                       # settings, launch, tasks e extensions (descoberta da IDE)
 ├── crates/<sistema>/              # crate Rust por sistema; 10 crates em 2026-11-26
 ├── planejamento-0.1.0/            # só documentação (panorama, status e 13 sistemas)
 ├── wyd-client/                    # tools/ (CLI de captura); files/ existe e é ignorado
@@ -49,10 +49,10 @@ está em §2.4 e o verificador em §6.
 ├── docker-compose.yml             # raiz por descoberta: todos os serviços, sem build:
 ├── docker-compose.override.yml    # automático: build, tag `:dev` e restart de dev
 ├── docker-compose.monitoring.yml  # opt-in: Prometheus, Loki, Alloy e Grafana
-├── .dockerignore                  # raiz por contexto do Docker
+├──.dockerignore                  # raiz por contexto do Docker
 ├── Makefile                       # fachada de comandos (make gate, gate-fast, layout)
 ├── rust-toolchain.toml            # descoberta do cargo/rustc
-└── AGENTS.md, README.md, LICENSE, .env.example (modelo único de ambiente), .gitignore, .gitattributes, .pre-commit-config.yaml
+└── AGENTS.md, README.md, LICENSE,.env.example (modelo único de ambiente),.gitignore,.gitattributes,.pre-commit-config.yaml
 ```
 
 A raiz **não** tem `scripts/`, `deny.toml` nem Dockerfile. `wyd-ops/tests/smoke/` é reservado e só
@@ -307,14 +307,14 @@ find planejamento-0.1.0 -type f \( -name '*.rs' -o -name '*.sql' -o -name '*.ts'
   -o -name '*.py' -o -name '*.sh' \)
 
 # 2. Dockerfiles do projeto novo, todos em wyd-ops/
-find . -name '*Dockerfile*' -not -path './deprecated/*' -not -path './.git/*'
+find. -name '*Dockerfile*' -not -path './deprecated/*' -not -path './.git/*'
 
 # 3. referências antigas que não podem voltar
-grep -rnE '(^|/)scripts/ci/|\.github/scripts/' Makefile .vscode .github/workflows
+grep -rnE '(^|/)scripts/ci/|\.github/scripts/' Makefile.vscode.github/workflows
 
 # 4. templates declaram skill existente
-grep -A12 'id: skill_principal' .github/ISSUE_TEMPLATE/*.yml
-ls .agents/skills
+grep -A12 'id: skill_principal'.github/ISSUE_TEMPLATE/*.yml
+ls.agents/skills
 ```
 
 ## 7. Conflitos resolvidos nesta consolidação

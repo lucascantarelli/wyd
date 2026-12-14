@@ -339,7 +339,7 @@ As decisões foram respondidas e o aceite veio em 2026-12-12. A lista abaixo gua
 2. **`banco.md` revisado.** A página aceita em 2026-12-01 diz que o admin é dono do pool, da transação
    e dos repositórios SQL. `D1` a contradiz: ou ela é revisada, ou vira `substituído` com link para
    esta página. A decisão de qual das duas formas é do dono de `banco.md`.
-3. **`0039_gateway_read_grants.sql` documentada.** O arquivo existe no working tree
+3. **`0033_gateway_read_grants.sql` documentada.** O arquivo existe no working tree
    (`V`, 2026-12-11) e não aparece em `migrations-checklist.md`, `plano-migrations.md` nem
    `ddl-confirmado.md`. Enquanto a série não o aceitar, o `GRANT` de leitura não tem dono e `P0`
    não fecha.

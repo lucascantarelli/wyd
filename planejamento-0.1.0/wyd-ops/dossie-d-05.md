@@ -59,9 +59,9 @@ um ganhar seu próprio lock. O dossiê usa “1 hoje; até 9 se B for seguido”
   os testes dos verificadores e o CLI `wyd-ops gate full` (montagem, MkDocs, links e todos os
   domínios). **Não
   compila Rust** e não depende de `Cargo.toml`.
-- O Rust era compilado diretamente no runner do então `code.yml`, com `cargo ... --manifest-path
+- O Rust era compilado diretamente no runner do então `code.yml`, com `cargo... --manifest-path
   crates/wyd-db/Cargo.toml`. O job de segurança procurava **o primeiro** `Cargo.toml`/`Cargo.lock` com
-  `find ... -print -quit`; o `analise` de hoje percorre todos os locks de `crates/*`.
+  `find... -print -quit`; o `analise` de hoje percorre todos os locks de `crates/*`.
 - O então `code.yml` só disparava em `crates/**`, `wyd-ops/deny.toml` e no próprio workflow, então um
   `Cargo.toml`, `Cargo.lock`, `rust-toolchain.toml` ou `Makefile` **na raiz** não estava na lista de
   gatilhos; o `ci.yml` de hoje não filtra `paths` e roda em todo push/PR.

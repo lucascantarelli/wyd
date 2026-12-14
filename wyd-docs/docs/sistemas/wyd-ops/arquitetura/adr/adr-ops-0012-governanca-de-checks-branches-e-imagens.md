@@ -57,9 +57,9 @@ O repositório é público, usa runners padrão do GitHub e não tem provedor de
 ```bash
 # 1. Checks obrigatórios nos dois rulesets
 gh api repos/lucascantarelli/wyd/rulesets/27603854 \
-  --jq '.rules[] | select(.type=="required_status_checks") | .parameters'
+  --jq '.rules[] | select(.type=="required_status_checks") |.parameters'
 gh api repos/lucascantarelli/wyd/rulesets/27603857 \
-  --jq '.rules[] | select(.type=="required_status_checks") | .parameters'
+  --jq '.rules[] | select(.type=="required_status_checks") |.parameters'
 
 # 2. Política de evento do issue-status
 gh api repos/lucascantarelli/wyd/actions/policies \
@@ -74,7 +74,7 @@ docker compose config                 # docs sem build
 make -n rollback TAG=<sha>            # pull + up --no-build
 
 # 5. Workflows
-actionlint .github/workflows/*.yml
+actionlint.github/workflows/*.yml
 ```
 
 O PR de teste deve mostrar `gate-code`, `gate-db`, `gate-docs` e `gate-security` como checks obrigatórios; a imagem publicada em `develop` deve ter `latest`, `develop` e o SHA; o smoke deve responder 200.

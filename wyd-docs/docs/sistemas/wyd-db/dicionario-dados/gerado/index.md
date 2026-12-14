@@ -70,22 +70,22 @@ no build.
 
 | Tabela | Página | Migration |
 |---|---|---|
-| `content.content_source` | [content_source](content_source.md) | `0019_content_world` |
-| `content.npc_template` | [npc_template](npc_template.md) | `0019_content_world` |
-| `content.npc_definition` | [npc_definition](npc_definition.md) | `0019_content_world` |
-| `content.npc_shop_item` | [npc_shop_item](npc_shop_item.md) | `0019_content_world` |
-| `content.level_item` | [level_item](level_item.md) | `0019_content_world` |
-| `content.guard_spawn` | [guard_spawn](guard_spawn.md) | `0019_content_world` |
-| `content.guard_spawn_reward` | [guard_spawn_reward](guard_spawn_reward.md) | `0019_content_world` |
-| `content.mob_merc` | [mob_merc](mob_merc.md) | `0019_content_world` |
-| `content.game_setting` | [game_setting](game_setting.md) | `0019_content_world` |
-| `content.game_matrix` | [game_matrix](game_matrix.md) | `0019_content_world` |
-| `content.region` | [region](region.md) | `0019_content_world` |
-| `content.world_item_seed` | [world_item_seed](world_item_seed.md) | `0019_content_world` |
-| `content.guild_zone` | [guild_zone](guild_zone.md) | `0019_content_world` |
+| `content.content_source` | [content_source](content_source.md) | `0016_content_world` |
+| `content.npc_template` | [npc_template](npc_template.md) | `0016_content_world` |
+| `content.npc_definition` | [npc_definition](npc_definition.md) | `0016_content_world` |
+| `content.npc_shop_item` | [npc_shop_item](npc_shop_item.md) | `0016_content_world` |
+| `content.level_item` | [level_item](level_item.md) | `0016_content_world` |
+| `content.guard_spawn` | [guard_spawn](guard_spawn.md) | `0016_content_world` |
+| `content.guard_spawn_reward` | [guard_spawn_reward](guard_spawn_reward.md) | `0016_content_world` |
+| `content.mob_merc` | [mob_merc](mob_merc.md) | `0016_content_world` |
+| `content.game_setting` | [game_setting](game_setting.md) | `0016_content_world` |
+| `content.game_matrix` | [game_matrix](game_matrix.md) | `0016_content_world` |
+| `content.region` | [region](region.md) | `0016_content_world` |
+| `content.world_item_seed` | [world_item_seed](world_item_seed.md) | `0016_content_world` |
+| `content.guild_zone` | [guild_zone](guild_zone.md) | `0016_content_world` |
 
 As 11 páginas restantes fecharam o arquivo em 2026-11-22; a forma das 13 está em
-`0019_content_world.md`.
+`0016_content_world.md`.
 
 ## Lote 4 — entrega assíncrona (`0012`), 1 tabela
 
@@ -103,8 +103,8 @@ As 11 páginas restantes fecharam o arquivo em 2026-11-22; a forma das 13 está 
 
 | Tabela | Página | Migration |
 |---|---|---|
-| `content.map_definition` | [map_definition](map_definition.md) | `0024_content_maps` |
-| `content.teleport_route` | [teleport_route](teleport_route.md) | `0024_content_maps` |
+| `content.map_definition` | [map_definition](map_definition.md) | `0019_content_maps` |
+| `content.teleport_route` | [teleport_route](teleport_route.md) | `0019_content_maps` |
 
 ## Lote 7 — taxonomias (`0013`), 5 tabelas
 
@@ -124,10 +124,10 @@ função `content.fn_fold` do mesmo arquivo não tem página própria (não é t
 | Tabela | Página | Migration |
 |---|---|---|
 | `content.skill_catalog` | [skill_catalog](skill_catalog.md) | `0015_content_skill` |
-| `content.refine_rate` | [refine_rate](refine_rate.md) | `0021_content_rules` |
-| `content.refine_gem_effect` | [refine_gem_effect](refine_gem_effect.md) | `0021_content_rules` |
-| `content.sanc_rate` | [sanc_rate](sanc_rate.md) | `0021_content_rules` |
-| `content.combine_value` | [combine_value](combine_value.md) | `0021_content_rules` |
+| `content.refine_rate` | [refine_rate](refine_rate.md) | `0017_content_rules` |
+| `content.refine_gem_effect` | [refine_gem_effect](refine_gem_effect.md) | `0017_content_rules` |
+| `content.sanc_rate` | [sanc_rate](sanc_rate.md) | `0017_content_rules` |
+| `content.combine_value` | [combine_value](combine_value.md) | `0017_content_rules` |
 
 O `0015` cria uma tabela só; o lote completou as cinco com quatro das cinco do `0021`, e a quinta
 (`accessory_refine_rule`) abre o lote 9.
@@ -136,10 +136,10 @@ O `0015` cria uma tabela só; o lote completou as cinco com quatro das cinco do 
 
 | Tabela | Página | Migration |
 |---|---|---|
-| `content.accessory_refine_rule` | [accessory_refine_rule](accessory_refine_rule.md) | `0021_content_rules` |
-| `content.refine_rate_override` | [refine_rate_override](refine_rate_override.md) | `0022_content_overrides` |
-| `content.sanc_rate_override` | [sanc_rate_override](sanc_rate_override.md) | `0022_content_overrides` |
-| `content.combine_value_override` | [combine_value_override](combine_value_override.md) | `0022_content_overrides` |
+| `content.accessory_refine_rule` | [accessory_refine_rule](accessory_refine_rule.md) | `0017_content_rules` |
+| `content.refine_rate_override` | [refine_rate_override](refine_rate_override.md) | `0018_content_overrides` |
+| `content.sanc_rate_override` | [sanc_rate_override](sanc_rate_override.md) | `0018_content_overrides` |
+| `content.combine_value_override` | [combine_value_override](combine_value_override.md) | `0018_content_overrides` |
 
 O `0021` fecha com a quinta tabela; as três de `0022` são a camada de edição do staff, com `GRANT` de
 escrita para `wyd_portal` e reset por `DELETE`.
@@ -148,10 +148,10 @@ escrita para `wyd_portal` e reset por `DELETE`.
 
 | Tabela | Página | Migration |
 |---|---|---|
-| `content.mob_template_stat` | [mob_template_stat](mob_template_stat.md) | `0025_content_combat` |
-| `content.mob_template_equip` | [mob_template_equip](mob_template_equip.md) | `0025_content_combat` |
-| `content.drop_rate_override` | [drop_rate_override](drop_rate_override.md) | `0025_content_combat` |
-| `content.content_rate_override` | [content_rate_override](content_rate_override.md) | `0025_content_combat` |
+| `content.mob_template_stat` | [mob_template_stat](mob_template_stat.md) | `0020_content_combat` |
+| `content.mob_template_equip` | [mob_template_equip](mob_template_equip.md) | `0020_content_combat` |
+| `content.drop_rate_override` | [drop_rate_override](drop_rate_override.md) | `0020_content_combat` |
+| `content.content_rate_override` | [content_rate_override](content_rate_override.md) | `0020_content_combat` |
 
 As duas primeiras são filhas do template, com `CASCADE`; as duas de regra usam item com `RESTRICT` e
 família de taxa fechada em `kind`, com `rate_bps` até `1.000.000`.
@@ -160,12 +160,12 @@ família de taxa fechada em `kind`, com `rate_bps` até `1.000.000`.
 
 | Tabela | Página | Migration |
 |---|---|---|
-| `content.quest` | [quest](quest.md) | `0026_content_quests_events` |
-| `content.quest_step` | [quest_step](quest_step.md) | `0026_content_quests_events` |
-| `content.quest_reward` | [quest_reward](quest_reward.md) | `0026_content_quests_events` |
-| `content.world_event` | [world_event](world_event.md) | `0026_content_quests_events` |
-| `content.event_schedule` | [event_schedule](event_schedule.md) | `0026_content_quests_events` |
-| `content.arena` | [arena](arena.md) | `0026_content_quests_events` |
+| `content.quest` | [quest](quest.md) | `0021_content_quests_events` |
+| `content.quest_step` | [quest_step](quest_step.md) | `0021_content_quests_events` |
+| `content.quest_reward` | [quest_reward](quest_reward.md) | `0021_content_quests_events` |
+| `content.world_event` | [world_event](world_event.md) | `0021_content_quests_events` |
+| `content.event_schedule` | [event_schedule](event_schedule.md) | `0021_content_quests_events` |
+| `content.arena` | [arena](arena.md) | `0021_content_quests_events` |
 
 Quest, passo e recompensa formam uma cadeia com `CASCADE` no filho; evento e agenda repetem a relação com
 horário em minuto do dia; a arena é definição fechada, sem partida — o estado dela é de `0028`.
@@ -174,13 +174,13 @@ horário em minuto do dia; a arena é definição fechada, sem partida — o est
 
 | Tabela | Página | Migration |
 |---|---|---|
-| `game.character_quest` | [character_quest](character_quest.md) | `0028_game_quests_events` |
-| `game.event_participation` | [event_participation](event_participation.md) | `0028_game_quests_events` |
-| `game.kefra_state` | [kefra_state](kefra_state.md) | `0028_game_quests_events` |
-| `game.castle_state` | [castle_state](castle_state.md) | `0028_game_quests_events` |
-| `game.arena_match` | [arena_match](arena_match.md) | `0028_game_quests_events` |
-| `game.arena_round` | [arena_round](arena_round.md) | `0028_game_quests_events` |
-| `game.arena_score` | [arena_score](arena_score.md) | `0028_game_quests_events` |
+| `game.character_quest` | [character_quest](character_quest.md) | `0022_game_quests_events` |
+| `game.event_participation` | [event_participation](event_participation.md) | `0022_game_quests_events` |
+| `game.kefra_state` | [kefra_state](kefra_state.md) | `0022_game_quests_events` |
+| `game.castle_state` | [castle_state](castle_state.md) | `0022_game_quests_events` |
+| `game.arena_match` | [arena_match](arena_match.md) | `0022_game_quests_events` |
+| `game.arena_round` | [arena_round](arena_round.md) | `0022_game_quests_events` |
+| `game.arena_score` | [arena_score](arena_score.md) | `0022_game_quests_events` |
 
 É o único bloco de `game` que referencia `content`: progresso, histórico e placar usam `RESTRICT` para a
 definição e `CASCADE`/`SET NULL` para o dono da linha. Kefra e castelo são linha única com `CHECK (id = 1)`.
@@ -189,10 +189,10 @@ definição e `CASCADE`/`SET NULL` para o dono da linha. Kefra e castelo são li
 
 | Tabela | Página | Migration |
 |---|---|---|
-| `portal.news` | [news](news.md) | `0030_portal_content` |
-| `portal.banner` | [banner](banner.md) | `0030_portal_content` |
-| `portal.guide` | [guide](guide.md) | `0030_portal_content` |
-| `portal.launcher_release` | [launcher_release](launcher_release.md) | `0030_portal_content` |
+| `portal.news` | [news](news.md) | `0024_portal_content` |
+| `portal.banner` | [banner](banner.md) | `0024_portal_content` |
+| `portal.guide` | [guide](guide.md) | `0024_portal_content` |
+| `portal.launcher_release` | [launcher_release](launcher_release.md) | `0024_portal_content` |
 
 É o CMS e o launcher: notícia e guia com estado editorial e `slug` único, banner com janela e prioridade,
 e versão de launcher com **uma** publicada por canal (`ux_launcher_release_vigente`). Autoria em
@@ -202,8 +202,8 @@ e versão de launcher com **uma** publicada por canal (`ux_launcher_release_vige
 
 | Tabela | Página | Migration |
 |---|---|---|
-| `portal.person_authenticator` | [person_authenticator](person_authenticator.md) | `0031_portal_mfa` |
-| `ops.idempotency_record` | [idempotency_record](idempotency_record.md) | `0033_ops_idempotency` |
+| `portal.person_authenticator` | [person_authenticator](person_authenticator.md) | `0025_portal_mfa` |
+| `ops.idempotency_record` | [idempotency_record](idempotency_record.md) | `0027_ops_idempotency` |
 
 Duas migrations, uma tabela cada: o segundo fator TOTP do staff, com segredo cifrado e revogação por
 `UPDATE`, e o registro de idempotência do contrato C4, cuja PK é o escopo da chave e que o `wyd_admin`
@@ -213,17 +213,17 @@ escreve por `GRANT` próprio.
 
 | Tabela | Página | Migration |
 |---|---|---|
-| `portal.market_wallet` | [market_wallet](market_wallet.md) | `0034_portal_market` |
-| `portal.market_ledger` | [market_ledger](market_ledger.md) | `0034_portal_market` |
-| `portal.market_fee_rule` | [market_fee_rule](market_fee_rule.md) | `0034_portal_market` |
-| `portal.market_listing` | [market_listing](market_listing.md) | `0034_portal_market` |
-| `portal.market_bid` | [market_bid](market_bid.md) | `0034_portal_market` |
-| `portal.market_transaction` | [market_transaction](market_transaction.md) | `0034_portal_market` |
-| `portal.market_review` | [market_review](market_review.md) | `0034_portal_market` |
-| `portal.market_reputation` | [market_reputation](market_reputation.md) | `0034_portal_market` |
-| `portal.market_notification` | [market_notification](market_notification.md) | `0034_portal_market` |
-| `portal.market_dispute` | [market_dispute](market_dispute.md) | `0034_portal_market` |
-| `game.market_escrow` | [market_escrow](market_escrow.md) | `0034_portal_market` |
+| `portal.market_wallet` | [market_wallet](market_wallet.md) | `0028_portal_market` |
+| `portal.market_ledger` | [market_ledger](market_ledger.md) | `0028_portal_market` |
+| `portal.market_fee_rule` | [market_fee_rule](market_fee_rule.md) | `0028_portal_market` |
+| `portal.market_listing` | [market_listing](market_listing.md) | `0028_portal_market` |
+| `portal.market_bid` | [market_bid](market_bid.md) | `0028_portal_market` |
+| `portal.market_transaction` | [market_transaction](market_transaction.md) | `0028_portal_market` |
+| `portal.market_review` | [market_review](market_review.md) | `0028_portal_market` |
+| `portal.market_reputation` | [market_reputation](market_reputation.md) | `0028_portal_market` |
+| `portal.market_notification` | [market_notification](market_notification.md) | `0028_portal_market` |
+| `portal.market_dispute` | [market_dispute](market_dispute.md) | `0028_portal_market` |
+| `game.market_escrow` | [market_escrow](market_escrow.md) | `0028_portal_market` |
 
 Dez em `portal` e uma em `game`: crédito, extrato append-only, taxa versionada, anúncio com retrato da
 instância, lance, liquidação com dinheiro conservado, avaliação, reputação, aviso e disputa; e a custódia

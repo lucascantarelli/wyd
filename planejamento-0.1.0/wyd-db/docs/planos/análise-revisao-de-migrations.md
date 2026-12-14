@@ -69,7 +69,7 @@ Medição por `grep` nos **37** arquivos de `crates/wyd-db/migrations/` e em `cr
    cria as cinco contas de staff, nem personagens, nem itens, nem estado de mercado.
 3. **As variáveis do pedido não existem no código atual.** `WYD_ADMIN_EMAIL`, `WYD_ADMIN_ACCOUNTS`,
    `WYD_ADMIN_ACCOUNTS_PASSWORD`, `WYD_ADMIN_ACCOUNTS_PIN` e `WYD_SEED_STAFF` aparecem apenas em
-   `deprecated/` (`V`: `grep -rn 'WYD_SEED_STAFF' --include='*.rs' .`); o `.env.example` não as
+   `deprecated/` (`V`: `grep -rn 'WYD_SEED_STAFF' --include='*.rs'.`); o `.env.example` não as
    declara.
 
 ---

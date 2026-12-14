@@ -7,7 +7,7 @@
 > Revisado em: 2026-11-22
 
 **Estado:** aceito (2026-12-02) — implementado em `crates/wyd-db/src/transfer/save/` e na migration
-`0035_game_character_save.sql`; prova em `crates/wyd-db/tests/sistema/repo_casos.rs`.
+`0029_game_character_save.sql`; prova em `crates/wyd-db/tests/sistema/repo_casos.rs`.
 
 **Gate de verificação:** comandos do `## DoD` desta página + `make gate` na raiz; o PR só fecha com os dois verdes.
 

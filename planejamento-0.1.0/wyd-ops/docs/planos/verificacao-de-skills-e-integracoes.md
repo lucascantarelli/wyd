@@ -52,7 +52,7 @@ referência cloud citada dentro dessas skills, não como skill declarável.
 
 ### 2.1 Cobertura: 19 nomes declaráveis e 43 `SKILL.md` em disco
 
-Medição de 2026-12-01, depois da consolidação: `find .agents/skills -name SKILL.md | wc -l` devolve 43
+Medição de 2026-12-01, depois da consolidação: `find.agents/skills -name SKILL.md | wc -l` devolve 43
 arquivos contra 19 nomes na lista fechada — 15 em disco e quatro cloud. A lista é de **declaração**
 (`skill_principal` e `skills_complementares` na página e no formulário), não de existência: skill fora
 dela está em disco, tem caminho no roteador e não pode ser pedida por nenhum desses dois campos.

@@ -215,10 +215,10 @@ registradas aqui até alguém decidir; nenhuma foi corrigida por conta própria.
 | D1 | `README.md` da raiz afirma desenvolvimento ativo, 10 crates, 34 issues ativas, 58 concluídas, 53 migrations e serviços no ar — **resolvido em 2026-11-19**: reescrito para o estado medido, sem contagem replicada | `README.md` × `git ls-files`, API do GitHub | agente e visitante leem estado falso |
 | D2 | `crates/*` estão vazios, mas o README e o CI pressupõem workspace Rust | `find crates` | qualquer `cargo build` na raiz falha |
 | D3 | O `full-workflow.yml` (removido em 2026-11-26) tem um job só, e o `run:` monta `$(0.0.0-<sha>)` e `$(<sha>)`, que o shell executa como comando — **medido em 2026-11-19**: o job **não** falha e publica metadado vazio | `V`: run #14 (`44505419869`) e job `Get Info` (`135495629487`) com `success`; log traz `command not found` nas linhas 40 e 44; 0 runs `failure`; detalhe em `wyd-ops` §2.1 | gate verde que não publica `version`/`commit`; não há build, teste, cobertura nem gate de código |
-| D4 | O planejamento exige CI composto por actions reutilizáveis; `.github/actions/` tem só `docs-check` | `V`: `git ls-files .github`, 2026-11-19 | meta da `0.1.0` sem base: faltam as actions de Rust, cobertura e segurança de `wyd-ops` §4 |
+| D4 | O planejamento exige CI composto por actions reutilizáveis; `.github/actions/` tem só `docs-check` | `V`: `git ls-files.github`, 2026-11-19 | meta da `0.1.0` sem base: faltam as actions de Rust, cobertura e segurança de `wyd-ops` §4 |
 | D5 | Gestão de trabalho: o roadmap de 40 issues do `wyd-db` não tinha onde viver | `V`, 2026-11-19: `has_projects: true`, 6 milestones (`M0`–`M5`) e project `WYD 0.1.0` nº 10; execução registrada em `wyd-ops` §10 | **resolvido em 2026-11-22:** as 40 issues #82–#121 existem no board, com milestone de fase, DoD, labels, os quatro campos preenchidos, 5 views e 63 vínculos `blocked by` (`wyd-ops` §10.3) |
 | D6 | O plano diretor declara **144** páginas autorais; 84 estavam bloqueadas em 2026-11-18 e **1 segue** depois das 21 de recorte, das 40 `WYDDB-nnn`, da página de capacidade, dos cinco lotes de 2026-11-24 (o lote D aprovado por `Q-BLK-04`/`Q-BLK-05`, o lote E por `Q-BLK-06`/`Q-BLK-07`) e da retirada de três por `Q-BLK-01` | `proposta-paginas.md` §6 | escrever mais rápido exige fechar lacuna, não escrever autour |
-| D7 | Não existe `mkdocs.yml` em lugar nenhum, mas `wyd-docs` é dono do site e o guia do `wyd-db` já prescreve recursos do MkDocs — **resolvido em 2026-11-19**: site em MkDocs 2.0 no `wyd-docs/`, sem `mkdocs.yml` (**superado em 2026-12-06:** o site roda em Zensical); recursos do MkDocs 1.x convertidos na origem (§2.2 e `LPDOC-14`) | `find . -iname 'mkdocs*.yml'` sem resultado | site não publicável; exigência sem base executável |
+| D7 | Não existe `mkdocs.yml` em lugar nenhum, mas `wyd-docs` é dono do site e o guia do `wyd-db` já prescreve recursos do MkDocs — **resolvido em 2026-11-19**: site em MkDocs 2.0 no `wyd-docs/`, sem `mkdocs.yml` (**superado em 2026-12-06:** o site roda em Zensical); recursos do MkDocs 1.x convertidos na origem (§2.2 e `LPDOC-14`) | `find. -iname 'mkdocs*.yml'` sem resultado | site não publicável; exigência sem base executável |
 | D8 | `docs/` na raiz não existe; no legado, `docs/` é referência — **resolvido em 2026-11-19**: a documentação publicada sai de `planejamento-0.1.0/*/docs/` por `wyd-docs/`, e o legado não é publicado | `ls` | risco de alguém publicar o legado como doc oficial |
 
 ---
@@ -994,13 +994,13 @@ find planejamento-0.1.0 -type f \( -name '*.rs' -o -name '*.sql' -o -name '*.ts'
   -o -name '*.py' -o -name '*.sh' \)
 
 # 2. Dockerfiles do projeto novo: todos em wyd-ops/ (docs, server, admin e portal)
-find . -name '*Dockerfile*' -not -path './deprecated/*' -not -path './.git/*'
+find. -name '*Dockerfile*' -not -path './deprecated/*' -not -path './.git/*'
 
 # 3. layout completo, com a lista de desvios
 make layout
 
 # 3. nenhuma referência a pasta top-level docker/ (só deprecated/docker/ pode aparecer)
-grep -rn 'docker/' --include='*.md' --include='*.yml' --include='*.yaml' . \
+grep -rn 'docker/' --include='*.md' --include='*.yml' --include='*.yaml'. \
   | grep -v 'deprecated/' | grep -v '\.build/'
 ```
 

@@ -44,6 +44,6 @@ para lá; repetir a tabela seria o defeito que a decisão de 2026-11-24 evitou.
 - **O molde de cada tipo de página:** é de `wyd-db-0.1.0.md` §6; o de migration, em especial, é de
   `migrations-checklist.md` §5.
 - **O gate de link, build e contagem:** é de
-  ``plano-de-qualidade-e-gates.md`` (`planejamento-0.1.0/wyd-db/docs/planos/plano-de-qualidade-e-gates.md`) e do `wyd-docs`.
+  `plano-de-qualidade-e-gates.md` (`planejamento-0.1.0/wyd-db/docs/planos/plano-de-qualidade-e-gates.md`) e do `wyd-docs`.
 - **A fila de páginas e o teto:** são de `proposta-paginas.md` §6 e `pendencias-de-fechamento.md` §1, na
   raiz de `planejamento-0.1.0/wyd-db/` — caminho em `code`, porque o site publica só `docs/`.

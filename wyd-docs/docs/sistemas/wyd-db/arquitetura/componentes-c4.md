@@ -1,14 +1,16 @@
 > Pergunta: "quais peças internas do `wyd-db` executam migrations e provisionamento, e como elas se ligam?"
 > Público: Arquiteto, desenvolvedor do crate e revisor de PR
 > Dono: equipe do `wyd-db`
-> Base: `src/migrate/spec.md` §10; `src/provision/spec.md` §5; `wyd-db-0.1.0.md` §6.16
+> Base: `docs/planos/proposta-reorganizacao-em-camadas.md` §10; `docs/planos/proposta-reorganizacao-em-camadas.md` §5; `wyd-db-0.1.0.md` §6.16
 > Revisado em: 2026-11-23
 
 **Estado:** proposto (2026-11-22)
 
-Esta página é o C4 de componentes (nível 3) **dois módulos executáveis**: `src/migrate/` e
-`src/provision/`. O resto do crate (`model`, `pool`, `repo`, `transfer`) tem página planejada, mas
-ainda não tem contrato de componente; ele não é desenhado aqui. O contexto e os containers estão em
+Esta página é o C4 de componentes (nível 3) de **dois módulos executáveis**: `src/migracao/` e
+`src/provisionamento/`. O resto do crate (`dominio`, `modelo`, `pool`, `porta`, `aplicacao`,
+`adaptador`) tem contrato de componente na
+[`guia-desenvolvedor/mapa-do-crate.md`](../guia-desenvolvedor/mapa-do-crate.md); ele não é
+desenhado aqui. A árvore antiga (`migrate/`, `provision/`, `repo/`, `transfer/`) não existe mais. O contexto e os containers estão em
 [`contexto-c4.md`](contexto-c4.md).
 
 ## 1. Componentes do runner
@@ -88,7 +90,7 @@ flowchart LR
 
 `migration/` e `domain/` não importam `port`, `app` nem `adapter`; `app` não importa `adapter`;
 `sqlx` e `std::fs` só existem em `adapter/`. A regra completa, arquivo por arquivo, está em
-`src/migrate/spec.md` §10 e `src/provision/spec.md` §5. Ela é o contrato que permite testar o runner
+`docs/planos/proposta-reorganizacao-em-camadas.md` §10 e `docs/planos/proposta-reorganizacao-em-camadas.md` §5. Ela é o contrato que permite testar o runner
 com portas falsas, sem PostgreSQL e sem disco.
 
 ## 4. O que esta página não cobre
@@ -97,6 +99,6 @@ com portas falsas, sem PostgreSQL e sem disco.
   `wyd-db-0.1.0.md` §6.16; não há desenho de componente aprovado.
 - **Portas de repositório:** a C4 do core tem contrato em [`portas-e-contratos.md`](../guia-desenvolvedor/portas-e-contratos.md)
   §5 e em `wyd-core-0.1.0.md` §3.2; pessoa, item e economia continuam sem contrato.
-- **Implantação, porta de rede e volume:** são de ``../planos/plano-de-implantacao.md`` (`planejamento-0.1.0/wyd-db/docs/planos/plano-de-implantacao.md`)
+- **Implantação, porta de rede e volume:** são de `../planos/plano-de-implantacao.md` (`planejamento-0.1.0/wyd-db/docs/planos/plano-de-implantacao.md`)
   e não foram medidos.
 - **Fluxo de dados do jogo:** é de [`fronteira-hot-cold.md`](fronteira-hot-cold.md), não do runner.

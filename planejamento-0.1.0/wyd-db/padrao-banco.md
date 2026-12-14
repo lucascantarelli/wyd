@@ -129,7 +129,7 @@ Limite: 63 bytes. Se o nome passar, corte o sufixo de colunas — nunca o prefix
 | dinheiro/saldo | `BIGINT` (menor unidade) + `CHECK` de faixa | `money`, `real`, `float8` |
 | taxa/percentual | `INTEGER` em bps | `numeric` fracionário solto |
 | quantidade curta (slot, nível) | `SMALLINT` + `CHECK` | `INTEGER` sem faixa |
-| texto curto (login, nome) | `TEXT` + `CHECK (char_length(...) BETWEEN ...)` | `VARCHAR(n)` (limite não é tipo), `CHAR(n)` |
+| texto curto (login, nome) | `TEXT` + `CHECK (char_length(...) BETWEEN...)` | `VARCHAR(n)` (limite não é tipo), `CHAR(n)` |
 | texto livre | `TEXT` | — |
 | booleano de estado único | `BOOLEAN NOT NULL DEFAULT false` | `CHAR(1)`, `INT 0/1` |
 | conjunto fechado | `TEXT NOT NULL` + `CHECK (col IN (...))` | `ENUM` |

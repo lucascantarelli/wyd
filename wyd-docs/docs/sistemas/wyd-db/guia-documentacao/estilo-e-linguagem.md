@@ -76,7 +76,7 @@ glossário é o dono do significado; esta página só decide a preferência de e
 | “A série tem 109 tabelas.” | “34 arquivos e 109 tabelas (`plano-migrations.md` §3, 2026-11-22, `P`).” | número sem fonte e sem data é hipótese, não fato |
 | “Basta rodar a migration.” | “A ordem é `provision render` → `provision apply` → `0001`…`0034` (`plano-migrations.md` §1).” | “basta” esconde pré-requisito; a frase certa dá a ordem |
 | “A série nova já roda.” | “A troca da série está decidida e a execução pendente (`plano-migrations.md` §6).” | presente do indicativo sem `V` afirma o que não aconteceu |
-| “Veja `[spec](../src/migrate/spec.md)`” (**exemplo errado**: o destino **não existe**, link quebrado de propósito). | “`src/migrate/spec.md` §2 (planejamento).” | link relativo para fora de `docs/` quebra no site; caminho em `code` não é link |
+| “Veja `[spec](../src/migracao/spec.md)`” (**exemplo errado**: o destino **não existe**, link quebrado de propósito). | “`crates/wyd-db/src/migracao/` (código).” | link relativo para fora de `docs/` quebra no site; caminho em `code` não é link |
 
 ## 6. Checklist antes de publicar
 
@@ -93,5 +93,5 @@ glossário é o dono do significado; esta página só decide a preferência de e
 - **O significado das marcas e dos estados:** é de [`convencoes.md`](../convencoes.md).
 - **O molde de cada tipo de página:** é de `wyd-db-0.1.0.md` §6.
 - **O gate de link, build e contagem:** é de
-  ``plano-de-qualidade-e-gates.md`` (`planejamento-0.1.0/wyd-db/docs/planos/plano-de-qualidade-e-gates.md`) e do `wyd-docs`.
+  `plano-de-qualidade-e-gates.md` (`planejamento-0.1.0/wyd-db/docs/planos/plano-de-qualidade-e-gates.md`) e do `wyd-docs`.
 - **A decisão de publicar:** é de arquitetura e documentação (`AGENTS.md` §6).

@@ -1,7 +1,7 @@
 > Pergunta: "em que ordem o `wyd-admin` é construído e como sei que cada fatia fechou?"
 > Público: Produto, arquitetura e desenvolvedor
 > Dono: equipe do wyd-admin
-> Base: [requisitos](../specs/requisitos.md); [contrato C4](../arquitetura/contrato-c4.md); `AGENTS.md` §7; `planejamento-0.1.0/wyd-ops/docs/planos/template-de-issue.md`
+> Base: [requisitos](../specs/requisitos.md); [contrato C4](../../../../wyd-docs/docs/sistemas/wyd-admin/arquitetura/contrato-c4.md); `AGENTS.md` §7; `planejamento-0.1.0/wyd-ops/docs/planos/template-de-issue.md`
 > Revisado em: 2026-11-26
 
 **Estado:** proposto (2026-11-21; páginas por issue em 2026-11-26; última fatia em 2026-12-01). As 10

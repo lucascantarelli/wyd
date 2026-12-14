@@ -340,7 +340,7 @@ Regras da absorção:
    predicado é outra entrega, com página de migration.
 3. **A transação é uma só.** A `UnidadeDeTrabalho` abre a transação e entrega os repositórios; o
    admin não abre `BEGIN` e não define `statement_timeout` por conta própria.
-4. **O `GRANT` continua sendo da série.** A `0039_gateway_read_grants.sql` precisa de página e de
+4. **O `GRANT` continua sendo da série.** A `0033_gateway_read_grants.sql` precisa de página e de
    linhas em `migrations-checklist.md`, `plano-migrations.md` e `ddl-confirmado.md` antes de a
    leitura pública entrar (§12, item 4).
 
@@ -438,7 +438,7 @@ O admin não recebe `Transaction` nem `PgPool`. Sem `D7=A`, `D1` seria só mudan
 3. **ADR da renomeação (`D6`).** A proposta está escrita em
    [`ADR-DB-0006`](../../../../wyd-docs/docs/sistemas/wyd-db/arquitetura/adr/adr-db-0006-camadas-e-nomes-em-portugues.md);
    ela foi aceita em 2026-12-11 e falta a issue, com a lista de §4 e a data de virada.
-4. **`0039_gateway_read_grants.sql` documentada — CONCLUÍDO.** Depois da renumeração de `B3` o
+4. **`0033_gateway_read_grants.sql` documentada — CONCLUÍDO.** Depois da renumeração de `B3` o
    arquivo é `0033_gateway_read_grants.sql`, com página própria e linha `concluída` no
    `migrations-checklist.md`.
 5. **`banco.md` do admin revisado.** A página aceita em 2026-12-01 afirma que o admin é dono do SQL

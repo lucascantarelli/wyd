@@ -59,7 +59,7 @@ Medição de 2026-12-03, em projeto Compose isolado (`COMPOSE_PROJECT_NAME=wyd-e
 |---|---|---|
 | sobe | `docker compose --profile db up -d --wait db` | container `healthy`; volume e rede do projeto criados |
 | bootstrap | `docker compose --profile db run --rm db-init` | `apply: 6 passo(s) aplicado(s)`; `migrate: 35 aplicada(s), 0 pulada(s), 0 pendente(s)`; `db-init: migrations e seed aplicados` |
-| seed | `psql ... "select count(*) from game.server_channel; select login ..."` | `3` canais e `teste01` |
+| seed | `psql... "select count(*) from game.server_channel; select login..."` | `3` canais e `teste01` |
 | desce | `docker compose --profile db down -v` | container, rede e volume `wyd-exec156_pgdata` removidos |
 
 O volume `wyd` de desenvolvimento existente não foi reutilizado. Um volume antigo com checksum

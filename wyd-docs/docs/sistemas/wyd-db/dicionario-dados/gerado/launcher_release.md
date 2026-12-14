@@ -100,5 +100,5 @@ o `CHECK` exige minúsculas. `min_version` nulo significa "sem piso declarado", 
 
 ## Migration
 
-Forma (dona): `migrations/0030_portal_content.md` — arquivo `0030_portal_content.sql`; DDL em
+Forma (dona): `migrations/0024_portal_content.md` — arquivo `0024_portal_content.sql`; DDL em
 `ddl-confirmado.md` §5.15.

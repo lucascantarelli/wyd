@@ -39,7 +39,7 @@ reproduzível — `docker compose up` não subia nada.
    referencia `${WYD_DOCS_TAG:-latest}` — a tag que o CI empurra — e **não** tem `build:`. O override,
    carregado automaticamente, troca a imagem para `:dev`, adiciona `build:` e `pull_policy: build` e
    fixa `restart: "no"`, então o build local **não sobrescreve** a imagem publicada. Quem quer a
-   imagem publicada usa só o base (`docker compose -f docker-compose.yml ...`): `make docs-up` faz
+   imagem publicada usa só o base (`docker compose -f docker-compose.yml...`): `make docs-up` faz
    `pull` e `up --no-build`; `make rollback` faz o mesmo com a tag indicada, para nunca construir a
    árvore sob uma tag antiga. Produção não roda na máquina de desenvolvimento; `:latest` é consumida
    onde o site é servido. O job `imagem-docs` publica somente em `develop` enquanto `main` estiver
@@ -153,7 +153,7 @@ mount (a árvore não foi alterada para medir).
 Nenhuma imagem mostrou ganho de tempo. Duas ficaram no ruído, `db` e `portal`
 pioraram. O motivo já apareceu no teste anterior: o download que o mount evita é
 curto (o registro e o npm já estavam em cache de rede) e o mount em si custa I/O no
-disco virtual do Docker Desktop. O `COPY . .` também renova o mtime de todo o
+disco virtual do Docker Desktop. O `COPY. .` também renova o mtime de todo o
 código, então o `cargo` recompila o workspace mesmo com cache quente.
 
 O mount do `target` (removido nesta mesma entrega) custava +61 s no `server`; o
@@ -178,7 +178,7 @@ SHA=$(git rev-parse HEAD)
 MSYS_NO_PATHCONV=1 docker buildx build --load -f wyd-ops/wyd-docs.Dockerfile \
   -t ghcr.io/lucascantarelli/wyd-docs:$SHA \
   -t ghcr.io/lucascantarelli/wyd-docs:develop \
-  -t ghcr.io/lucascantarelli/wyd-docs:latest .
+  -t ghcr.io/lucascantarelli/wyd-docs:latest.
 
 # 2. o Compose padrão sobe a partir dessa imagem, sem construir
 MSYS_NO_PATHCONV=1 docker compose up -d docs

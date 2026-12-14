@@ -64,7 +64,7 @@ mecânica sem fonte.
 
 | Requisito | Estado |
 |---|---|
-| slot Familiar no `Equip[16]` | **provado: índice 13** (legado: `Equip[13].Index == 769` para Nyerds e `SendItem(..., EQUIP, 13, ...)` para fada) |
+| slot Familiar no `Equip[16]` | **provado: índice 13** (legado: `Equip[13].Index == 769` para Nyerds e `SendItem(..., EQUIP, 13,...)` para fada) |
 | Nyerds: HP/MP 100% no respawn | regra clara; depende do respawn de personagem (FASE-04) |
 | Nyerds refinável | já cabe no refino existente; falta o item no catálogo |
 | Imp/Griupan: efeito passivo | **bloqueado** — sem fonte do bônus |

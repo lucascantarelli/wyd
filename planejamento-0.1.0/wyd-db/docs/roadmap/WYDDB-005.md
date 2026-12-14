@@ -67,12 +67,12 @@ $ grep -rn "DATABASE_URL" src
 
 $ cargo test --lib dsn
 running 7 tests
-test dsn::tests::parse_ok_and_redacted ... ok
-test dsn::tests::postgresql_scheme_is_accepted ... ok
-test dsn::tests::empty_and_blank_are_empty_error ... ok
-test dsn::tests::other_scheme_is_scheme_error ... ok
-test dsn::tests::debug_is_identical_for_different_passwords ... ok
-test dsn::tests::as_str_returns_the_input_verbatim ... ok
+test dsn::tests::parse_ok_and_redacted... ok
+test dsn::tests::postgresql_scheme_is_accepted... ok
+test dsn::tests::empty_and_blank_are_empty_error... ok
+test dsn::tests::other_scheme_is_scheme_error... ok
+test dsn::tests::debug_is_identical_for_different_passwords... ok
+test dsn::tests::as_str_returns_the_input_verbatim... ok
 test result: ok; 0 failed
 ```
 

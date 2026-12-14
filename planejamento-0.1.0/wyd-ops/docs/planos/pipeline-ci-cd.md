@@ -6,11 +6,11 @@
 > Base: `AGENTS.md` §7 e §9; `wyd-ops/docs/specs/requisitos.md` (`RF-OPS-001`, `RF-OPS-002`, `RF-OPS-006`, `RF-OPS-007`, `RNF-OPS-001`–`005`); `wyd-ops/docs/arquitetura/componentes.md`; `wyd-ops/docs/github-mapping.md`; `wyd-ops/auditoria-de-organizacao.md` §2–§3
 > Revisado em: 2026-11-26
 
-**Estado:** aceito (2026-11-26) — F0+F1 implementados; F2 parcial (Buildx/cache/atestados e digests) e F5 parcial (rulesets, allowlist e ADR). O que está no ar e o que falta estão em [DevOps](../devops/index.md); este documento mantém o desenho e as decisões.
+**Estado:** aceito (2026-11-26) — F0+F1 implementados; F2 parcial (Buildx/cache/atestados e digests) e F5 parcial (rulesets, allowlist e ADR). O que está no ar e o que falta estão em [DevOps](../../../../wyd-docs/docs/sistemas/wyd-ops/devops/index.md); este documento mantém o desenho e as decisões.
 
 ## 1. Escopo e dono
 
-Este documento mantém o desenho e as decisões da esteira de CI/CD. O estado aplicado, os comandos e o que falta ficam em [DevOps](../devops/index.md); a implementação de F0+F1 já foi feita, mas este arquivo não é o runbook. O dono da execução é `wyd-ops`; os sistemas consumidores continuam donos de seus próprios gates de código e de teste.
+Este documento mantém o desenho e as decisões da esteira de CI/CD. O estado aplicado, os comandos e o que falta ficam em [DevOps](../../../../wyd-docs/docs/sistemas/wyd-ops/devops/index.md); a implementação de F0+F1 já foi feita, mas este arquivo não é o runbook. O dono da execução é `wyd-ops`; os sistemas consumidores continuam donos de seus próprios gates de código e de teste.
 
 ## 2. Estado medido dos workflows
 

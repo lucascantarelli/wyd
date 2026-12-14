@@ -50,7 +50,7 @@ três, e falham em silêncio ou com erro obscuro.
 >
 > **Decisão de 2026-11-21 (dono): o lote `0030` permanece aprovado e não há lote novo.** As quatro
 > tabelas de conteúdo do portal (`portal.news`, `banner`, `guide` e `launcher_release`) ficam como
-> estão: o DDL é o de `ddl-confirmado.md` §5.15, a página é `migrations/0030_portal_content.md` e o
+> estão: o DDL é o de `ddl-confirmado.md` §5.15, a página é `migrations/0024_portal_content.md` e o
 > lote conta como `concluída` no checklist. Reabrir o desenho exigiria proposta de revisão própria com
 > o delta nomeado, que não foi pedida. Naquela data a série continuava em **31 arquivos e 97 tabelas**;
 > o `0032` nasceu depois, com a decisão `M27` (2026-11-21), e não cria tabela.

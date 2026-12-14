@@ -67,7 +67,7 @@ denominador como produção real, junto com código que o alvo novo passou a ins
 | Limiar | **10 s** (faixa aceita `1 s`–`10 min`) |
 | Como medir | valor do `MigrateConfig` no runner e o teste de concorrência com dois processos |
 | Reprova | valor fora da faixa (o construtor recusa) e espera acima de 10 s que **não** vire erro |
-| Fonte | [`configuracao.md`](../guia-administrador/configuracao.md) §2; `src/migrate/config.md` |
+| Fonte | [`configuracao.md`](../../../../wyd-docs/docs/sistemas/wyd-db/guia-administrador/configuracao.md) §2; `src/migrate/config.md` |
 
 O limite existe para o segundo processo **desistir**, não para esperar mais: passados 10 s, a migration
 concorrente falha em vez de ficar pendurada. É o único limiar de tempo que o projeto fixa hoje.
@@ -80,7 +80,7 @@ concorrente falha em vez de ficar pendurada. É o único limiar de tempo que o p
 | Limiar | **0** |
 | Como medir | regra do gate de teste, que reprova `SKIP` silencioso |
 | Reprova | qualquer teste novo ignorado sem regra que o autorize |
-| Fonte | [`gates-e-anti-skip.md`](../guia-teste/gates-e-anti-skip.md) |
+| Fonte | [`gates-e-anti-skip.md`](../../../../wyd-docs/docs/sistemas/wyd-db/guia-teste/gates-e-anti-skip.md) |
 
 O limiar é zero porque o defeito não é “pouco teste”: é teste que existe e **não roda**, dando a impressão
 de cobertura. A matriz de capacidades (`gates-e-anti-skip.md`) é quem diz o que cada alvo precisa provar.
@@ -93,7 +93,7 @@ de cobertura. A matriz de capacidades (`gates-e-anti-skip.md`) é quem diz o que
 | Limiar | **não aprovado** — nenhum limiar de latência existe no projeto |
 | Como medir | cenário `p95_leitura_personagem` em `specs/alvos/sistema-pg.md` §2: 200 leituras de `repo::characters::load` depois de 20 de aquecimento, com volume declarado; o número vive lá |
 | Reprova | **medir e publicar número como se fosse limiar**, ou trocar a métrica por média sem dizer |
-| Fonte | [`retencao-e-capacidade.md`](../arquitetura/retencao-e-capacidade.md) (“Existe limiar de latência ou capacidade? **não**”) |
+| Fonte | [`retencao-e-capacidade.md`](../../../../wyd-docs/docs/sistemas/wyd-db/arquitetura/retencao-e-capacidade.md) (“Existe limiar de latência ou capacidade? **não**”) |
 
 **Por que o número não é limiar:** a medição existe desde 2026-12-02 e vive em `specs/alvos/sistema-pg.md`
 §2, porque latência varia com volume, host e índices; publicar teto exigiria decisão do dono, e nenhum
@@ -144,7 +144,7 @@ cenário (`CAP-17`), e o teto de tempo é do harness, que exige limite declarado
 | Limiar | **30 s** (`acquire_timeout`); esgotado, **erro de aquisição** — nunca espera infinita |
 | Como medir | esgotar um pool de **1** conexão com duas sessões e medir a espera; devolver e pedir de novo para observar o reuso (cenário `pool_espera_reuso`, `specs/alvos/sistema-pg.md` §2) |
 | Reprova | espera sem teto; falha que não nomeia aquisição; conexão descartada a cada uso |
-| Fonte | [`configuracao.md`](../guia-administrador/configuracao.md) §3; [`pool-e-transacoes.md`](../guia-desenvolvedor/pool-e-transacoes.md) §1 e §3 |
+| Fonte | [`configuracao.md`](../../../../wyd-docs/docs/sistemas/wyd-db/guia-administrador/configuracao.md) §3; [`pool-e-transacoes.md`](../../../../wyd-docs/docs/sistemas/wyd-db/guia-desenvolvedor/pool-e-transacoes.md) §1 e §3 |
 
 O **30 s** já valia: é o default do `sqlx` (`V`, §1 daquele guia) e o projeto o declarou em 2026-11-24
 (`Q-BLK-06` = A). O que não existia era requisito que o enunciasse — `CAP-19` apontava para `RNF-DB-004`,
@@ -219,7 +219,7 @@ release, quando o dicionário e o leitor existirem.
 | Limiar | **0** escrita cruzada aceita (todo `INSERT`/`UPDATE`/`DELETE` de `wyd_portal` em `game` devolve `42501`) e **0** leitura crua de `portal.person` pelo papel de jogo |
 | Como medir | gate `fronteira` ([`plano-de-qualidade-e-gates.md`](../planos/plano-de-qualidade-e-gates.md) §1): `sistema_sessoes` e `psql` com a DSN de cada papel |
 | Reprova | a escrita passa, ou a leitura crua funciona |
-| Fonte | gate `fronteira` de [`plano-de-qualidade-e-gates.md`](../planos/plano-de-qualidade-e-gates.md) §1; o mapa de privilégio por papel é de [`seguranca.md`](../arquitetura/seguranca.md) |
+| Fonte | gate `fronteira` de [`plano-de-qualidade-e-gates.md`](../planos/plano-de-qualidade-e-gates.md) §1; o mapa de privilégio por papel é de [`seguranca.md`](../../../../wyd-docs/docs/sistemas/wyd-db/arquitetura/seguranca.md) |
 
 Governa `CAP-20`; `CAP-21` já tem requisito próprio (`RF-DB-011`) e usa o mesmo gate como prova adicional.
 
@@ -245,11 +245,11 @@ tem dono.
 | desempenho | `RNF-DB-004` e `RNF-DB-005` medidos em 2026-12-02, **sem limiar** | esta página; números em `specs/alvos/sistema-pg.md` §2 |
 | concorrência | `RNF-DB-006`: escrita concorrente sem `40P01` | esta página; cenário em `specs/alvos/sistema-pg.md` |
 | saturação do pool | `RNF-DB-007`: espera finita de `30 s` e reuso | esta página; número de conexões em `pool-e-transacoes.md` §2 |
-| integridade | `CHECK`, FK, índice único e `RESTRICT` já desenhados | [`integridade-e-constraints.md`](../arquitetura/integridade-e-constraints.md) |
-| disponibilidade | RPO 24 h e RTO 4 h | [`recuperacao-de-desastre.md`](../guia-administrador/recuperacao-de-desastre.md) §1 |
-| segurança | papel por serviço, segredo por tipo e lugar, `42501` provado | [`seguranca.md`](../arquitetura/seguranca.md) |
-| capacidade | teto de **97** conexões e orçamento de **53** | [`pool-e-transacoes.md`](../guia-desenvolvedor/pool-e-transacoes.md) §2 |
-| retenção | prazos por categoria, já decididos | [`retencao-e-capacidade.md`](../arquitetura/retencao-e-capacidade.md) |
+| integridade | `CHECK`, FK, índice único e `RESTRICT` já desenhados | [`integridade-e-constraints.md`](../../../../wyd-docs/docs/sistemas/wyd-db/arquitetura/integridade-e-constraints.md) |
+| disponibilidade | RPO 24 h e RTO 4 h | [`recuperacao-de-desastre.md`](../../../../wyd-docs/docs/sistemas/wyd-db/guia-administrador/recuperacao-de-desastre.md) §1 |
+| segurança | papel por serviço, segredo por tipo e lugar, `42501` provado | [`seguranca.md`](../../../../wyd-docs/docs/sistemas/wyd-db/arquitetura/seguranca.md) |
+| capacidade | teto de **97** conexões e orçamento de **53** | [`pool-e-transacoes.md`](../../../../wyd-docs/docs/sistemas/wyd-db/guia-desenvolvedor/pool-e-transacoes.md) §2 |
+| retenção | prazos por categoria, já decididos | [`retencao-e-capacidade.md`](../../../../wyd-docs/docs/sistemas/wyd-db/arquitetura/retencao-e-capacidade.md) |
 | gate de série | `RNF-DB-008` a `RNF-DB-013`: forma, constraints, tipos, catálogo, fronteira e ambiente | esta página; prova em [`plano-de-qualidade-e-gates.md`](../planos/plano-de-qualidade-e-gates.md) §1 |
 
 Nenhuma dessas linhas cria requisito que não esteja enunciado acima: cada uma aponta o dono. O que esta página acrescenta é o

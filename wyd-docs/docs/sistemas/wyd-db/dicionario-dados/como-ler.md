@@ -60,7 +60,7 @@ existe para evitar.
 - não decide coluna, `CHECK` nem índice — isso é `ddl-confirmado.md` + `lacunas.md`;
 - não mantém escala de estado: `pronto`/`provisório`/`planejado` derivam de `migrations-checklist.md`
   §1.2, dono único;
-- não descreve código que ainda não existe (`repo/`, runtime);
+- não descreve código que ainda não existe (`porta/`, runtime);
 - não guarda segredo, DSN, hash ou PII.
 
 ## Como as páginas nascem

@@ -107,15 +107,15 @@ grep -n 'zensical==0.1.5' wyd-docs/pyproject.toml
 uv run --project wyd-docs pytest -q wyd-docs/tests
 
 # 3. o comando público é o do site
-uv run --project wyd-docs wyd-docs build --root .
-grep -n 'docs build' Makefile .github/actions/docs-check/action.yml
+uv run --project wyd-docs wyd-docs build --root.
+grep -n 'docs build' Makefile.github/actions/docs-check/action.yml
 
 # 4. o `wyd-ops` não monta mais o site
 test ! -e wyd-ops/src/wyd_ops/docs
 test ! -e wyd-ops/tests/docs
 
 # 5. o gate autoriza os arquivos do ambiente em wyd-docs/
-uv run --project wyd-ops wyd-ops gate check layout --root .
+uv run --project wyd-ops wyd-ops gate check layout --root.
 ```
 
 O resultado esperado, após o merge, é: `wyd-docs/pyproject.toml` e `wyd-docs/uv.lock` existem; os testes da

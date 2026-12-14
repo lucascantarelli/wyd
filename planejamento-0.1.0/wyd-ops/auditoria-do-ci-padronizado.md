@@ -40,7 +40,7 @@ Ela fica em `planejamento-0.1.0/wyd-ops/` e não em `docs/`, como a [auditoria d
 | **Total** | **1.764** | **35** |
 
 `ci.yml` concentra 51% das linhas e 60% dos jobs da camada. Números refeitos em 2026-12-09 com
-`wc -l .github/workflows/*.yml` e a contagem de chave de job de 2 espaços depois de `jobs:`; a linha de
+`wc -l.github/workflows/*.yml` e a contagem de chave de job de 2 espaços depois de `jobs:`; a linha de
 `_notificar.yml` e o job novo de `ci.yml` entraram com P1, P2/P3 tiraram 32 linhas de `ci.yml`
 (1.163 → 1.131) sem mudar job nenhum, e P4 levou os três jobs de cobertura para `_cobertura.yml`:
 `ci.yml` caiu para 896 linhas e 21 jobs, e o reusable tem 238 linhas e 2 jobs.
@@ -66,7 +66,7 @@ Ela fica em `planejamento-0.1.0/wyd-ops/` e não em `docs/`, como a [auditoria d
 | `./.github/workflows/_cobertura.yml` | 1 |
 | `./.github/actions/testes-pg` | 1 |
 
-As 10 actions compostas somam 539 linhas: `./.github/actions/imagem` 168, `./.github/actions/testes-pg` 75, `./.github/actions/grants-portal` 54, `./.github/actions/testes-rust` 43, `./.github/actions/gate-agregado` 43, `./.github/actions/resultado` 37, `./.github/actions/setup-rust` 36, `./.github/actions/postgres-pronto` 34, `./.github/actions/docs-check` 33 e `./.github/actions/psql-pronto` 16 (`wc -l .github/actions/*/action.yml`, 2026-12-09).
+As 10 actions compostas somam 539 linhas: `./.github/actions/imagem` 168, `./.github/actions/testes-pg` 75, `./.github/actions/grants-portal` 54, `./.github/actions/testes-rust` 43, `./.github/actions/gate-agregado` 43, `./.github/actions/resultado` 37, `./.github/actions/setup-rust` 36, `./.github/actions/postgres-pronto` 34, `./.github/actions/docs-check` 33 e `./.github/actions/psql-pronto` 16 (`wc -l.github/actions/*/action.yml`, 2026-12-09).
 
 **Reusable workflow:** dois, ambos com `workflow_call`. `.github/workflows/_notificar.yml` entrou em
 2026-12-09 por P1 e é chamado pelos quatro workflows que notificam; `.github/workflows/_cobertura.yml`
@@ -86,14 +86,14 @@ for p in sorted(Path('.github/workflows').glob('*.yml')):
 EOF
 
 # reuso por referência
-grep -rhoE "uses: [^ ]+" .github/workflows .github/actions \
+grep -rhoE "uses: [^ ]+".github/workflows.github/actions \
   | sed 's/uses: //; s/@.*//' | sort | uniq -c | sort -rn
 
 # duplicações literais das próximas seções
-grep -n "postgres:17@sha256" .github/workflows/ci.yml
-grep -rn "postgresql-client" .github/actions .github/workflows
-grep -rn "name: notificar resultado" .github/workflows
-grep -c "timeout-minutes" .github/workflows/*.yml
+grep -n "postgres:17@sha256".github/workflows/ci.yml
+grep -rn "postgresql-client".github/actions.github/workflows
+grep -rn "name: notificar resultado".github/workflows
+grep -c "timeout-minutes".github/workflows/*.yml
 ```
 
 Estado medido, sem desvio: os 33 jobs declaram `timeout-minutes`; o domínio `pinos` confere 86 referências de action e 32 de imagem, todas com SHA; os 9 workflows declaram `permissions` no topo; `concurrency` existe em todos os que podem sobrepor execução.
@@ -124,7 +124,7 @@ Cada desvio traz o caminho, a linha e o que medir para vê-lo. "Impacto" diz o q
 | D7 | A action `./.github/actions/gate-agregado` recebe lista livre de `nome=resultado` | `ci.yml:631, 791, 987`; validação em `.github/actions/gate-agregado/action.yml:26–43` | erro de digitação vira `job '' terminou com ''`; entrada nova fora da lista não reprova nada |
 | D8 | Todo PR roda os 22 jobs do `ci.yml` | nenhum `paths:` em `.github/workflows`; decisão registrada em `pipeline-ci-cd.md` §5 | PR de documentação paga `launcher` e `bots_carga`; o tempo de parede vira o gargalo, não o custo |
 | D9 | Imagem construída em uma arquitetura | `imagem/action.yml` sem input de `platforms` e sem QEMU | não há imagem `linux/arm64`; o plano do PDF pede multi-arch |
-| D10 | `release`, `pages` e `issue-status` não notificam | `grep -rn "SLACK_WEBHOOK_URL" .github/workflows` acusa só `ci.yml`, `code-stable.yml`, `images.yml` e `labels.yml` | tag e publicação podem falhar sem aviso no canal |
+| D10 | `release`, `pages` e `issue-status` não notificam | `grep -rn "SLACK_WEBHOOK_URL".github/workflows` acusa só `ci.yml`, `code-stable.yml`, `images.yml` e `labels.yml` | tag e publicação podem falhar sem aviso no canal |
 | D11 | `ci.yml` com 1.110 linhas e 22 jobs | §2.1 | ler, revisar e comparar mudança de gate custa mais a cada job novo |
 
 Sem desvio, medido: `persist-credentials: false` nos 33 checkouts; `actions/checkout` e `upload-artifact` pinados por SHA; Trivy, SBOM e provenance no `imagem`; Dependabot para `github-actions` em `.github/dependabot.yml`.
@@ -160,8 +160,8 @@ O critério é objetivo: o mesmo comando, na mesma árvore, antes e depois; e o 
 | O que contar | Onde | Antes | Depois aceito |
 |---|---|---|---|
 | linhas dos jobs de notificação | `awk` no bloco do job em cada workflow, ou `grep -c` do intervalo medido em §3 | 75 | ≤ 30 somando o reusable e as 4 chamadas |
-| workflows que notificam | `grep -rln "SLACK_WEBHOOK_URL" .github/workflows` | 4 | 4 (nenhum perde o aviso) |
-| chamadas ao reusable | `grep -rn _notificar .github/workflows` | 0 | 4 |
+| workflows que notificam | `grep -rln "SLACK_WEBHOOK_URL".github/workflows` | 4 | 4 (nenhum perde o aviso) |
+| chamadas ao reusable | `grep -rn _notificar.github/workflows` | 0 | 4 |
 | mensagem por execução | log do job `notificar`/`notify` no run de PR e de agenda | 1 por workflow | 1 por workflow, sem duplicata |
 
 **Medido depois (V, 2026-12-09):** 4 chamadas ao reusable; 14 linhas no job do `ci.yml` e 12 em cada um
@@ -182,7 +182,7 @@ execução continua 1 por workflow, e o nome do check passa a ser `notificar res
 
 **Não conta como prova:** mover o SQL sem rodar o job; o `psql` do job tem de executar o bloco da action.
 
-**Medido depois (V, 2026-12-09):** o `DO $$` saiu do YAML — `grep -c "DO \$\$" .github/workflows/ci.yml`
+**Medido depois (V, 2026-12-09):** o `DO $$` saiu do YAML — `grep -c "DO \$\$".github/workflows/ci.yml`
 agora é **0**, e o único arquivo de `.github/` com `has_schema_privilege('wyd_portal'` é
 `.github/actions/grants-portal/action.yml`. As **duas** chamadas usam o mesmo SQL: o job `portal`
 (`ci.yml:939`, `psql` do runner) e o job `compose-db` (`ci.yml:813`, `servico: db`, `psql` dentro do
@@ -195,13 +195,13 @@ de execução e a documentação do contrato.
 | O que contar | Onde | Antes | Depois aceito |
 |---|---|---|---|
 | ocorrências de `postgresql-client` | `grep -rn` em `.github/` | 3 arquivos | 1 action, chamada por `postgres-pronto`, `testes-pg` e `portal` |
-| instalação dentro de workflow | `grep -rn "apt-get install" .github/workflows` | 1 (`ci.yml:866`) | 0 |
+| instalação dentro de workflow | `grep -rn "apt-get install".github/workflows` | 1 (`ci.yml:866`) | 0 |
 | jobs verdes que usam banco | `pg`, `portal`, `coverage-db` no run de PR | verdes | verdes |
 
 **Não conta como prova:** remover o `apt-get update` e deixar o passo depender da sorte do runner.
 
 **Medido depois (V, 2026-12-09):** `postgresql-client` aparece em **1** arquivo de `.github/`
-(`.github/actions/psql-pronto/action.yml`), contra 3; `grep -rn "apt-get install" .github/workflows`
+(`.github/actions/psql-pronto/action.yml`), contra 3; `grep -rn "apt-get install".github/workflows`
 volta **0**; a action é chamada por `postgres-pronto`, `testes-pg` e pelo job `portal` (3 usos). O
 `if: command -v psql` foi preservado, com o `apt-get update` dentro do mesmo passo.
 

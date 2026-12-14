@@ -178,7 +178,7 @@ Legenda: `●` implementado nesta entrega · `▲` a escrever.
 ```text
 wyd-docs/
 ├── requirements.txt                  ● mkdocs==2.0.dev6 — removido; hoje `wyd-ops/uv.lock`
-├── preparar.py                       ● monta .build/docs e a navegação — hoje wyd-ops/src/wyd_ops/docs/build.py
+├── preparar.py                       ● monta.build/docs e a navegação — hoje wyd-ops/src/wyd_ops/docs/build.py
 ├── gate.sh                           ● entrada estável do gate — removido; hoje o CLI wyd-ops
 ├── gate/                             ● pacote: cli, workspace e checks/
 │   └── checks/                       ● layout, links, alvos, lacunas, contagens, censos,
@@ -193,7 +193,7 @@ wyd-docs/
 ├── docs/
 │   ├── index.md                      ● página inicial
 │   └── contribuir/index.md           ● guia do autor
-├── .build/docs/                      ● gerado (fonte montada; fora do git)
+├──.build/docs/                      ● gerado (fonte montada; fora do git)
 └── site/                             ● gerado (artefato; fora do git)
 ```
 
@@ -271,7 +271,7 @@ O build roda em **qualquer sistema com Python**, incluindo Windows: o Zensical n
 make gate        # CLI `wyd-ops`: montagem, Zensical, links e todos os domínios
 
 # montagem + build nativos, sem o gate
-uv run --project wyd-ops wyd-ops docs build --root .
+uv run --project wyd-ops wyd-ops docs build --root.
 ```
 
 A montagem (`build.py`) copia a fonte e o `zensical.toml` para `.build/`, roda o build estrito e troca
@@ -514,7 +514,7 @@ registrado como vínculo árvore↔SHA, e o gate rodou no mesmo container Linux 
 
 ```bash
 docker run --rm -v "<árvore>:/work" -w /work/wyd-docs python:3.15-slim sh -c \
-  "pip install -r requirements.txt && python preparar.py && mkdocs build --dir .build/docs --output site && python -m gate check links"
+  "pip install -r requirements.txt && python preparar.py && mkdocs build --dir.build/docs --output site && python -m gate check links"
 ```
 
 | Commit | Tree | `preparar.py` | `mkdocs build` | `gate/checks/links.py` | Exit |

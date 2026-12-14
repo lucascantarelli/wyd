@@ -42,7 +42,7 @@ origem, nunca em migration de correção (`plano-migrations.md` §4).
 | volume nos dois grandes | **18.417 linhas — 98% do total** | aritmética da linha acima |
 | proveniência já medida | **12 fontes** com `path`, `sha256`, `size_bytes` e `row_count` | `.../dados/content-source.json` |
 | cliente medido | **95 arquivos** com `sha256` | `.../dados/manifest.json` |
-| `content_source` | criada no `0019`; proveniência de `0016`–`0018` tem de ser gravada a partir do `0020` | `0019_content_world.sql`; `0020_seed_mundo.sql` |
+| `content_source` | criada no `0019`; proveniência de `0016`–`0018` tem de ser gravada a partir do `0020` | `0016_content_world.sql`; `0020_seed_mundo.sql` |
 | colunas do item | seed legado grava 25; o schema novo aceita 11 | `0018_seed_item_catalog.sql`; `0014_content_item.sql` |
 | skills no cliente | **124** registros não vazios para 151 escritas + 3 Kersef | `resumo.json`; `0024_seed_skill_catalog_kersef.sql` |
 | itens no cliente | **3.216** slots ocupados para 3.220 no catálogo | `resumo.json` |
@@ -128,7 +128,7 @@ quebra o fluxo que o planejamento do `wyd-admin` já declara.
 |---|---|---|
 | **A (recomendada)** | As 4 linhas entram no `0020-seed-world.sql`, na tabela `game.city` | 4 linhas, nenhum DDL; o `0020` passa a escrever uma tabela de `game` e declara isso na página; o `0027` fica só com quests, eventos e arenas |
 | B | Ficam fora da 0.1.0 e a contagem "4 cidades" sai de `plano-migrations.md` §4 | tabela vazia; `ADM-07` e as duas FKs ficam sem linha; o dado volta na 1.1 |
-| C | Vão para o `0027`, junto das arenas e eventos, porque o legado as trazia no mesmo arquivo | `0027` vira seed de economia; `world_event.requires_city` é `BOOLEAN` (`0026_content_quests_events.sql:101`) e não pede a tabela, então a vizinhança no legado não é vínculo |
+| C | Vão para o `0027`, junto das arenas e eventos, porque o legado as trazia no mesmo arquivo | `0027` vira seed de economia; `world_event.requires_city` é `BOOLEAN` (`0021_content_quests_events.sql:101`) e não pede a tabela, então a vizinhança no legado não é vínculo |
 
 **Recomendação: A.** É o único destino que fecha a contagem sem DDL e sem misturar dataset: cidade é
 dado fixo de mundo e economia, e o `0020` é o primeiro seed depois do `0011` que carrega dado fixo de

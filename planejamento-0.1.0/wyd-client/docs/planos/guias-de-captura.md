@@ -431,31 +431,31 @@ prova o cliente 7662, não fecha `LPRT-03` e não substitui a captura do dono.
 ### 19.2 Sessão completa `a1-ensaio-final`
 
 ```text
-$ wyd-captura start --scenario A1 --client ... --client-dir ... --adapter serverlist-7662 \
-    --listen 127.0.0.1:8281 --capture-root ... --session-id a1-ensaio-final --ecap ... --operator ensaio-automatico
+$ wyd-captura start --scenario A1 --client... --client-dir... --adapter serverlist-7662 \
+    --listen 127.0.0.1:8281 --capture-root... --session-id a1-ensaio-final --ecap... --operator ensaio-automatico
 {"event":"peer_started","peer":"127.0.0.1:60441"}
 {"event":"adapted","serverlist_sha256":"aabfd2cc...","sn_sha256":"6ab77fae..."}
 {"event":"ready","listen":"127.0.0.1:8281",...,"mode":"capture"}
 {"event":"started","pid":8516,"session_dir":"..."}
 
-$ wyd-captura status --capture-root ... --session-id a1-ensaio-final
+$ wyd-captura status --capture-root... --session-id a1-ensaio-final
 state=proxying client=true c2s=12 s2c=12 records=6 elapsed_ms=1252 marks=capture_start,client_connected,peer_connected,client_eof
 
-$ wyd-captura mark handshake_end --capture-root ... --session-id a1-ensaio-final
+$ wyd-captura mark handshake_end --capture-root... --session-id a1-ensaio-final
 {"event":"ok"}
 
-$ wyd-captura stop --capture-root ... --session-id a1-ensaio-final
+$ wyd-captura stop --capture-root... --session-id a1-ensaio-final
 {"event":"ok","complete":true,"reason":"stop","records":9,"bytes_c2s":12,"bytes_s2c":12}
 restored=serverlist.bin sha256=aabfd2cc...
 restored=sn.bin sha256=6ab77fae...
 capture=...\capture.wydcap complete=true reason=stop records=9 c2s=12 s2c=12 client_changed=false sha256=040cb9d7...
 
-$ wyd-captura verify --capture-root ... --session-id a1-ensaio-final
+$ wyd-captura verify --capture-root... --session-id a1-ensaio-final
 capture=...\capture.wydcap complete=true reason=stop records=9 c2s=12 s2c=12 \
   marks=capture_start,client_connected,peer_connected,client_eof,handshake_end,capture_stop events=...
 verify_exit=0
 
-$ wyd-captura restore --capture-root ... --session-id a1-ensaio-final
+$ wyd-captura restore --capture-root... --session-id a1-ensaio-final
 restored=serverlist.bin sha256=aabfd2cc...
 restored=sn.bin sha256=6ab77fae...
 restore_exit=0
@@ -468,16 +468,16 @@ seção de segunda leitura.
 ### 19.3 O `verify` reprova o que não é prova
 
 ```text
-$ wyd-captura stop ... --session-id a1-ensaio-sem-mark      # sem mark handshake_end
+$ wyd-captura stop... --session-id a1-ensaio-sem-mark      # sem mark handshake_end
 {"event":"ok","complete":false,"reason":"stop","records":8,"bytes_c2s":12,"bytes_s2c":12}
 
-$ wyd-captura verify ... --session-id a1-ensaio-sem-mark
+$ wyd-captura verify... --session-id a1-ensaio-sem-mark
 capture=... complete=false reason=stop records=8 c2s=12 s2c=12 \
   marks=capture_start,client_connected,peer_connected,client_eof,capture_stop
 verify_exit=3
 
 $ head -c 40 capture.wydcap > truncado.wydcap && wyd-captura verify --capture truncado.wydcap
-E_CAPTURE: ...\truncado.wydcap: arquivo sem END
+E_CAPTURE:...\truncado.wydcap: arquivo sem END
 verify_exit=3
 ```
 

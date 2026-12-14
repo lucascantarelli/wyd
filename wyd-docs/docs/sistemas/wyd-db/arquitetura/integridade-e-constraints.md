@@ -126,7 +126,7 @@ outra transação. O banco decide; o app trata o erro.
 | 5 contas da mesma pessoa online ao mesmo tempo | consequência da regra de sessão por **conta**, não por pessoa (`rascunho-accounts.md` §3) | o banco garante "um vivo por conta"; proibir por pessoa seria a barreira que a cultura do jogo recusa |
 | entrega de grant ao servidor | fila de entrega com `RESTRICT` na origem | a garantia do banco é não perder o pedido; quando ele é aplicado é do dreno (`plano-migrations.md` §3.1) |
 | `updated_at` andando | a única trigger permitida na série | alternativa a repetir o carimbo em cada `UPDATE` escrito à mão (`padrao-banco.md` §7) |
-| ordem e momento de aplicar a série | lock de sessão e ledger do runner | é do runner, não do schema (`src/migrate/spec.md` §3 e §5, planejamento) |
+| ordem e momento de aplicar a série | lock de sessão e ledger do runner | é do runner, não do schema (`docs/planos/proposta-reorganizacao-em-camadas.md` §3 e §5, planejamento) |
 
 ## 7. Como cada grupo é provado
 

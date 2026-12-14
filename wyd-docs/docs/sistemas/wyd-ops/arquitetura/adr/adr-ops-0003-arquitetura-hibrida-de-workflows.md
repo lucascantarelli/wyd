@@ -36,7 +36,7 @@ Um workflow por domínio (então `code.yml`, `ci-db.yml`, `docs.yml`, `docs-imag
 
 ## Como verificar
 
-`ls .github/workflows`, a lista de checks do PR e os jobs `gate-*` verdes. A proteção de branch deve citar `gate-code`, `gate-db`, `gate-docs` e `gate-security`.
+`ls.github/workflows`, a lista de checks do PR e os jobs `gate-*` verdes. A proteção de branch deve citar `gate-code`, `gate-db`, `gate-docs` e `gate-security`.
 
 ## Referências
 

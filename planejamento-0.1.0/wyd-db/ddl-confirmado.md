@@ -32,7 +32,7 @@ de `lacunas.md` em **2026-11-18** (§2.2 de lá): as duas já eram decisão aber
 
 | Nível | Quantos | Quais |
 |---|---:|---|
-| arquivos 100% | **27** | `0001_bootstrap.sql`, `0002_ops_audit.sql`, `0003_portal_person.sql`, `0004_portal_access.sql`, `0005_game_account.sql`, `0006_game_character.sql`, `0007_game_session.sql`, `0008_game_skills.sql`, `0009_game_inventory.sql`, `0010_game_guild.sql`, `0011_game_economy.sql`, `0012_ops_delivery.sql`, `0013_content_taxonomy.sql`, `0014_content_item.sql`, `0015_content_skill.sql`, `0019_content_world.sql`, `0021_content_rules.sql`, `0022_content_overrides.sql`, `0024_content_maps.sql`, `0025_content_combat.sql`, `0026_content_quests_events.sql`, `0028_game_quests_events.sql`, `0029_views.sql`, `0030_portal_content.sql`, `0031_portal_mfa.sql`, `0033_ops_idempotency.sql`, `0034_portal_market.sql` |
+| arquivos 100% | **27** | `0001_bootstrap.sql`, `0002_ops_audit.sql`, `0003_portal_person.sql`, `0004_portal_access.sql`, `0005_game_account.sql`, `0006_game_character.sql`, `0007_game_session.sql`, `0008_game_skills.sql`, `0009_game_inventory.sql`, `0010_game_guild.sql`, `0011_game_economy.sql`, `0012_ops_delivery.sql`, `0013_content_taxonomy.sql`, `0014_content_item.sql`, `0015_content_skill.sql`, `0016_content_world.sql`, `0017_content_rules.sql`, `0018_content_overrides.sql`, `0019_content_maps.sql`, `0020_content_combat.sql`, `0021_content_quests_events.sql`, `0022_game_quests_events.sql`, `0023_views.sql`, `0024_portal_content.sql`, `0025_portal_mfa.sql`, `0027_ops_idempotency.sql`, `0028_portal_market.sql` |
 | tabelas com DDL fechado no total | **109** | 1 de `0001` + 4 de `0002` + 3 de `0003` + 2 de `0004` + 5 de `0005` + 5 de `0006` + 2 de `0007` + 5 de `0008` + 3 de `0009` + 4 de `0010` + 10 de `0011` + 1 de `0012` + 5 de `0013` + 1 de `0014` + 1 de `0015` + 13 de `0019` + 5 de `0021` + 3 de `0022` + 2 de `0024` + 4 de `0025` + 6 de `0026` + 7 de `0028` + 4 de `0030` + 1 de `0031` + 1 de `0033` + 11 de `0034` |
 | tabelas desenhadas e **sem aprovação** | **0** | as 20 de §5.23, §5.25, §5.26 e §5.28 foram aprovadas em 2026-11-21 e as 12 de §5.33/§5.34 em 2026-11-22; o `0029` é view e não conta |
 | tabelas da série | 109 | `plano-migrations.md` §3 (92 originais + 4 do adendo `0030` + 1 do adendo `0031` + 1 do `0033` + 11 do `0034`) |
@@ -95,29 +95,29 @@ o que ela decide é o **DDL**: qual seção o fecha e o que ainda falta para fec
 | 16 | `0016-seed-taxonomy.sql` | `bloqueada` | — | o DDL de `0013` fechou; falta verificar os 20 sistemas, 6 classes, 13 linhagens e 16 categorias na fonte (`plano-migrations.md` §4) |
 | 17 | `0017_seed_item_catalog.sql` | `bloqueada` | — | o DDL de `0014` fechou; faltam as contagens de 2026-11-08/15 recontadas na fonte, antes de escrever as linhas |
 | 18 | `0018-seed-skill-catalog.sql` | `bloqueada` | — | o DDL de `0015` fechou; falta a curadoria de classe e linhagem das 154 skills, que é dado, não DDL |
-| 19 | `0019_content_world.sql` | `concluída` | §5.21 | — (aprovado em 2026-11-20; página `0019_content_world.md` escrita e conferida) |
+| 19 | `0016_content_world.sql` | `concluída` | §5.21 | — (aprovado em 2026-11-20; página `0016_content_world.md` escrita e conferida) |
 | 20 | `0020-seed-world.sql` | `bloqueada` | — | o DDL de `0019` fechou; faltam as contagens de templates, NPCs, lojas e regiões verificadas na fonte |
-| 21 | `0021_content_rules.sql` | `concluída` | §5.22 | — (aprovado em 2026-11-20; página `0021_content_rules.md` escrita e conferida) |
-| 22 | `0022_content_overrides.sql` | `concluída` | §5.23 | — (aprovado em 2026-11-21; página `0022_content_overrides.md` escrita e conferida) |
+| 21 | `0017_content_rules.sql` | `concluída` | §5.22 | — (aprovado em 2026-11-20; página `0017_content_rules.md` escrita e conferida) |
+| 22 | `0018_content_overrides.sql` | `concluída` | §5.23 | — (aprovado em 2026-11-21; página `0018_content_overrides.md` escrita e conferida) |
 | 23 | `0023-seed-rules.sql` | `bloqueada` | — | o DDL de `0021` e o de `0022` fecharam; faltam os valores de refino, gemas, SANC e composição verificados na fonte |
-| 24 | `0024_content_maps.sql` | `concluída` | §5.24 | — (aprovado em 2026-11-21; página escrita e conferida) |
-| 25 | `0025_content_combat.sql` | `concluída` | §5.25 | — (aprovado em 2026-11-21, com `RESTRICT` no item e teto `1.000.000` em `rate_bps`; página escrita e conferida) |
-| 26 | `0026_content_quests_events.sql` | `concluída` | §5.26 | — (aprovado em 2026-11-21, com `start_minute` e `id` identity na recompensa; página escrita e conferida) |
+| 24 | `0019_content_maps.sql` | `concluída` | §5.24 | — (aprovado em 2026-11-21; página escrita e conferida) |
+| 25 | `0020_content_combat.sql` | `concluída` | §5.25 | — (aprovado em 2026-11-21, com `RESTRICT` no item e teto `1.000.000` em `rate_bps`; página escrita e conferida) |
+| 26 | `0021_content_quests_events.sql` | `concluída` | §5.26 | — (aprovado em 2026-11-21, com `start_minute` e `id` identity na recompensa; página escrita e conferida) |
 | 27 | `0027-seed-quests-events.sql` | `bloqueada` | — | o DDL de `0026` fechou; faltam a cadeia de quests do 7662 e o calendário de eventos verificados (`M19`, senha de dev, está fechada e não é o bloqueio) |
-| 28 | `0028_game_quests_events.sql` | `concluída` | §5.28 | — (aprovado em 2026-11-21; página `0028_game_quests_events.md` escrita e conferida) |
-| 29 | `0029_views.sql` | `concluída` | §5.29 | — (aprovado em 2026-11-21, sem `GRANT` novo; página `0029_views.md` escrita e conferida) |
-| 30 | `0030_portal_content.sql` (adendo) | `concluída` | §5.15 | — (aprovado em 2026-11-20; página `0030_portal_content.md` escrita e conferida) |
-| 31 | `0031_portal_mfa.sql` (adendo) | `concluída` | §5.20 | — (aprovado em 2026-11-20; página `0031_portal_mfa.md` escrita e conferida) |
-| 32 | `0032_admin_grants.sql` | `concluída` | §5.32 | — (decidido em 2026-11-21 em `M27`: só `GRANT`, sem tabela; página `0032_admin_grants.md` escrita e conferida; emendado em 2026-11-22 com os dois `GRANT` da custódia) |
-| 33 | `0033_ops_idempotency.sql` | `concluída` | §5.33 | — (decidido em 2026-11-22 em `M30`: uma tabela em `ops`, 7 dias de retenção) |
-| 34 | `0034_portal_market.sql` | `concluída` | §5.34 | — (decidido em 2026-11-22 em `M31`: dez tabelas em `portal` e uma em `game`) |
+| 28 | `0022_game_quests_events.sql` | `concluída` | §5.28 | — (aprovado em 2026-11-21; página `0022_game_quests_events.md` escrita e conferida) |
+| 29 | `0023_views.sql` | `concluída` | §5.29 | — (aprovado em 2026-11-21, sem `GRANT` novo; página `0023_views.md` escrita e conferida) |
+| 30 | `0024_portal_content.sql` (adendo) | `concluída` | §5.15 | — (aprovado em 2026-11-20; página `0024_portal_content.md` escrita e conferida) |
+| 31 | `0025_portal_mfa.sql` (adendo) | `concluída` | §5.20 | — (aprovado em 2026-11-20; página `0025_portal_mfa.md` escrita e conferida) |
+| 32 | `0026_admin_grants.sql` | `concluída` | §5.32 | — (decidido em 2026-11-21 em `M27`: só `GRANT`, sem tabela; página `0026_admin_grants.md` escrita e conferida; emendado em 2026-11-22 com os dois `GRANT` da custódia) |
+| 33 | `0027_ops_idempotency.sql` | `concluída` | §5.33 | — (decidido em 2026-11-22 em `M30`: uma tabela em `ops`, 7 dias de retenção) |
+| 34 | `0028_portal_market.sql` | `concluída` | §5.34 | — (decidido em 2026-11-22 em `M31`: dez tabelas em `portal` e uma em `game`) |
 
 **Leitura do estado:** nenhuma tabela da série fica sem desenho e nenhum lote espera aprovação. O que
 resta `bloqueada` são os seis arquivos de seed (`0016`, `0017`, `0018`, `0020`, `0023` e `0027`), presos
 na verificação do dado de origem — não no gerador: os arquivos são escritos à mão quando o dado for
 conferido (`plano-migrations.md` §4).
 
-A linha 30 é **adendo**, não parte dos 29 originais: o arquivo `0030_portal_content.sql` foi proposto
+A linha 30 é **adendo**, não parte dos 29 originais: o arquivo `0024_portal_content.sql` foi proposto
 em 2026-11-20 para as quatro tabelas de conteúdo do portal e aprovado pelo dono na mesma data. A linha
 32, decidida em 2026-11-21 (`M27`), é o único arquivo sem tabela: concede privilégio ao papel
 `wyd_admin`, que o provision cria. As linhas 33 e 34 são os lotes de 2026-11-22 (`M30` e `M31`). A
@@ -1898,7 +1898,7 @@ conferida contra este texto.
 !!! note "Aprovado em 2026-11-20"
     O dono aprovou o desenho na rodada de perguntas de 2026-11-20, na opção **"Sim, aprovar o desenho
     como está"**. As quatro tabelas entram na conta de §1 (49 de 96 na época; hoje 109 de 109), a série passa a
-    `0030_portal_content.sql` como 30º arquivo e a página `migrations/0030_portal_content.md` está
+    `0024_portal_content.sql` como 30º arquivo e a página `migrations/0024_portal_content.md` está
     `concluída` no checklist.
 
 **Reafirmado em 2026-11-21:** o lote permanece como está e **não há lote novo** para estas quatro
@@ -2102,13 +2102,13 @@ DROP TABLE portal.news;
 
 **Permissões.** Nenhum `GRANT` novo: default privileges de `0001` em `portal` dão
 `SELECT, INSERT, UPDATE, DELETE` a `wyd_portal`; `wyd_read` tem `USAGE` mas não `SELECT` por default;
-`wyd_game` não alcança. O papel `wyd_admin` existe desde 2026-11-21 (`M27`, `0032_admin_grants.sql`),
+`wyd_game` não alcança. O papel `wyd_admin` existe desde 2026-11-21 (`M27`, `0026_admin_grants.sql`),
 mas não alcança estas quatro tabelas. Elas são escritas pelo **BFF do portal** com a credencial
 `wyd_portal`; o serviço `wyd-admin` **não** as escreve. `wyd_portal` não serve para `game` (o `0001`
 não dá `USAGE` no schema a `wyd_portal`).
 
 **O que este lote não fecha:** histórico de revisão do texto e prazo de expurgo, listados em
-`migrations/0030_portal_content.md` §11.
+`migrations/0024_portal_content.md`.
 
 ### 5.16 Lote `0012` — `ops.delivery_queue` (DDL confirmado em 2026-11-20)
 
@@ -2644,7 +2644,7 @@ DROP TABLE content.skill_catalog;
     recomendadas: **`id` identity com único parcial `(person_id, kind) WHERE revoked_at IS NULL`** e
     **revogação com `revoked_at` + `secret_encrypted = NULL`**. Também aprovou o desenho completo na
     opção "Sim, aprovar o desenho como está". A tabela entra na conta de §1 (75 na época, com alvo de 97; hoje 109) e a página
-    `migrations/0031_portal_mfa.md` fica `concluída` no checklist.
+    `migrations/0025_portal_mfa.md` fica `concluída` no checklist.
 
 Uma tabela. Fecha a última peça de DDL que o `wyd-portal` pedia: a forma que `A20` reservou
 (`person_id, kind, secret_encrypted, confirmed_at, last_used_step`) deixa de ser nome e passa a ser
@@ -2769,7 +2769,7 @@ regra do padrão é decisão do dono do padrão.
     definição, FK de item em duas das três tabelas e `map_id` em `world_item_seed`) e **revisou as
     colunas `H` antes de aprovar**: `merchant`, `eff1..eff3`/`effv1..effv3`, os cinco blocos crus,
     `rotate` e o grupo de gerador do NPC foram mantidos. As 13 tabelas entram na conta de §1
-    (75 na época, com alvo de 97; hoje 109) e a página `migrations/0019_content_world.md` fica `concluída` no checklist.
+    (75 na época, com alvo de 97; hoje 109) e a página `migrations/0016_content_world.md` fica `concluída` no checklist.
 
 As 13 tabelas de `plano-migrations.md` §3: `content_source`, `npc_template`, `npc_definition`,
 `npc_shop_item`, `level_item`, `guard_spawn`, `guard_spawn_reward`, `mob_merc`, `game_setting`,
@@ -2783,7 +2783,7 @@ linha 19). A **forma** não tem documento de coluna no planejamento novo: vem da
 verdade. Duas exceções: `content_source`, cujas colunas estão em `plano-migrations.md` §4
 (`path`, `sha256`, tamanho, linhas), e `guild_zone`, citada por `0010` (`0010_game_guild.md` §11).
 Por isso **toda coluna nova deste lote é `H`** — o cabeçalho de cada tabela diz de qual arquivo do
-legado ela veio, e a página `0019_content_world.md` marca linha a linha. O que está provado é a
+legado ela veio, e a página `0016_content_world.md` marca linha a linha. O que está provado é a
 existência, o schema e a ordem; o nome de cada campo é proposta.
 
 **Seis decisões de forma (respondidas em 2026-11-20).**
@@ -2821,7 +2821,7 @@ configuração pelo portal, auditada em `ops.config_change` (`0002`). `game_sett
 aposentados ou editados sem `DELETE`; as tabelas de import puro não têm carimbo.
 
 ```sql
--- 0019_content_world: mundo do cliente — proveniência, NPC/gerador, loja de NPC, item de nível,
+-- 0016_content_world: mundo do cliente — proveniência, NPC/gerador, loja de NPC, item de nível,
 -- guarda, mercador, configuração/matriz do gameconfig, região, item de chão e zona de guilda.
 -- As 13 tabelas são as de `plano-migrations.md` §3; a forma vem das fichas de tabela do legado
 -- (`deprecated/.agents/prompts/análises/wyd-db/database/tabelas/`, geradas do `0008-conteudo-mundo.sql`)
@@ -3165,7 +3165,7 @@ normalização de `mob_merc.items` em tabela filha é lote futuro, não este; o 
 
 !!! note "Aprovado em 2026-11-20"
     O dono respondeu as decisões de forma e deu o "sim" ao conjunto em 2026-11-20. As cinco tabelas
-    entram na conta de §1 (75 na época, com alvo de 97; hoje 109) e a página `migrations/0021_content_rules.md` fica `concluída` no
+    entram na conta de §1 (75 na época, com alvo de 97; hoje 109) e a página `migrations/0017_content_rules.md` fica `concluída` no
     checklist. As colunas seguem `H` até trace do servidor: aprovar o desenho não as promove a `P`.
 
 O escopo (cinco nomes e ordem) é `plano-migrations.md` §3, linha 21: `refine_rate`,
@@ -3198,7 +3198,7 @@ falha, bônus e materiais de `accessory_refine_rule` (origem posterior ao 7662).
 Sem `COMMENT ON`, como toda a série; a semântica fica nesta página.
 
 ```sql
--- 0021_content_rules: regras base de refino, SANC, composição, gemas e acessórios.
+-- 0017_content_rules: regras base de refino, SANC, composição, gemas e acessórios.
 -- Forma proposta a partir das fichas do legado em deprecated/.agents/prompts/análises/wyd-db/database/tabelas/;
 -- toda semântica histórica não explicitada no planejamento novo permanece H, nunca fato por cópia.
 -- Não usa COMMENT ON: a série documenta semântica nas páginas de migration.
@@ -3318,7 +3318,7 @@ qualquer política de acessório diferente do Bahamut (sem prova no cliente 7662
 ### 5.23 Lote `0022` — overrides de refino, SANC e composição (DDL confirmado em 2026-11-21)
 
 **Aprovado em 2026-11-21.** O dono aprovou o conjunto como apresentado ("Sim, aprovar como está"),
-sobre as seis decisões de forma registradas na página `migrations/0022_content_overrides.md` §8. As
+sobre as seis decisões de forma registradas na página `migrations/0018_content_overrides.md` §5. As
 três tabelas contam em §1, o lote está `concluída` em `migrations-checklist.md` §2 e a página já
 estava escrita e conferida.
 
@@ -3358,7 +3358,7 @@ Como em §5.22, aprovar o desenho não promove nenhuma dessas colunas a `P`.
 Sem `COMMENT ON`, como toda a série; a semântica fica nesta página e na página do lote.
 
 ```sql
--- 0022_content_overrides: edição do staff sobre refino, SANC e composição.
+-- 0018_content_overrides: edição do staff sobre refino, SANC e composição.
 -- Forma proposta a partir das fichas do legado em deprecated/.agents/prompts/análises/wyd-db/database/tabelas/;
 -- toda semântica histórica não explicitada no planejamento novo permanece H, nunca fato por cópia.
 -- Não usa COMMENT ON: a série documenta semântica nas páginas de migration.
@@ -3467,7 +3467,7 @@ copiados — proveniência de dataset é `content.content_source` (`0019`) e `H`
 precedente mais novo de conteúdo base.
 
 ```sql
--- 0024_content_maps: definição de mapa e rota de teleporte por coordenada.
+-- 0019_content_maps: definição de mapa e rota de teleporte por coordenada.
 -- Forma proposta a partir das fichas do legado em deprecated/.agents/prompts/análises/wyd-db/database/tabelas/;
 -- toda semântica histórica não explicitada no planejamento novo permanece H, nunca fato por cópia.
 -- Não usa COMMENT ON: a série documenta semântica nas páginas de migration.
@@ -3590,7 +3590,7 @@ verificação do dado de origem.
 **Aprovado em 2026-11-21**, com as duas escolhas abertas respondidas pelo dono: `RESTRICT` na FK do
 item em `drop_rate_override` e teto `1.000.000` em `content_rate_override.rate_bps`. As quatro tabelas
 contam em §1, o lote está `concluída` em `migrations-checklist.md` §2 e a página
-`migrations/0025_content_combat.md` já estava escrita e conferida.
+`migrations/0020_content_combat.md` já estava escrita e conferida.
 
 O escopo — quatro nomes e a ordem — é `plano-migrations.md` §3, linha 25: `mob_template_stat`,
 `mob_template_equip`, `drop_rate_override` e `content_rate_override`. As fichas vêm de
@@ -3617,7 +3617,7 @@ multiplicador em basis points (10000 = 100%). O nome diz “override” porque o
 `wyd_read`, e nenhum runtime escreve estas quatro tabelas.
 
 ```sql
--- 0025_content_combat: stats, equipamento e multiplicadores de combate e drop.
+-- 0020_content_combat: stats, equipamento e multiplicadores de combate e drop.
 -- Forma proposta a partir das fichas do legado em deprecated/.agents/prompts/análises/wyd-db/database/tabelas/;
 -- toda semântica histórica não explicitada no planejamento novo permanece H, nunca fato por cópia.
 -- Não usa COMMENT ON: a série documenta semântica nas páginas de migration.
@@ -3721,7 +3721,7 @@ taxa fora das quatro conhecidas é impossível.
 
 **Registro da aprovação.** O dono aprovou o conjunto em 2026-11-21, sem alterar coluna, constraint ou
 índice depois da proposta. As quatro tabelas passam a contar em §1 e o `0025` fica `concluída`; a página
-`migrations/0025_content_combat.md` já estava escrita e conferida contra este texto.
+`migrations/0020_content_combat.md` já estava escrita e conferida contra este texto.
 
 **O que este lote não decide:** os valores de stat, drop e multiplicador (seed de `0020`/`0023`,
 bloqueados pela verificação do dado de origem); a ordem do roll e o empate de peso no runtime
@@ -3738,7 +3738,7 @@ do `STRUCT_MOB`, que a ficha declara não feita (`H`); e se `content_rate_overri
 **Aprovado em 2026-11-21**, com as duas escolhas abertas respondidas pelo dono: `start_minute SMALLINT`
 em `event_schedule` e `id` identity com `UNIQUE NULLS NOT DISTINCT` em `quest_reward`. As seis tabelas
 contam em §1, o lote está `concluída` em `migrations-checklist.md` §2 e a página
-`migrations/0026_content_quests_events.md` já estava escrita e conferida.
+`migrations/0021_content_quests_events.md` já estava escrita e conferida.
 
 O escopo — seis nomes e a ordem — é `plano-migrations.md` §3, linha 26: `quest`, `quest_step`,
 `quest_reward`, `world_event`, `event_schedule` e `arena`. As fichas vêm de `0013-quests.sql`,
@@ -3771,7 +3771,7 @@ não entram; proveniência de dataset é `content.content_source` (`0019`).
 runtime.
 
 ```sql
--- 0026_content_quests_events: quests, agenda de eventos e arena como definição.
+-- 0021_content_quests_events: quests, agenda de eventos e arena como definição.
 -- Forma proposta a partir das fichas do legado em deprecated/.agents/prompts/análises/wyd-db/database/tabelas/;
 -- toda semântica histórica não explicitada no planejamento novo permanece H, nunca fato por cópia.
 -- Não usa COMMENT ON: a série documenta semântica nas páginas de migration.
@@ -3954,7 +3954,7 @@ impossível (único); recompensa de item sem item é impossível, e recompensa d
 
 **Registro da aprovação.** O dono aprovou o conjunto em 2026-11-21, sem alterar coluna, constraint ou
 índice depois da proposta. As seis tabelas passam a contar em §1 e o `0026` fica `concluída`; a página
-`migrations/0026_content_quests_events.md` já estava escrita e conferida contra este texto.
+`migrations/0021_content_quests_events.md` já estava escrita e conferida contra este texto.
 
 **O que este lote não decide:** a cadeia de quests do 7662 (a ficha a declara não fechada; seed seria
 invenção); a integridade referencial de `quest.requires`, que é lista e não FK (validação do seed); o
@@ -3970,7 +3970,7 @@ execução de evento, que é
 
 **Aprovado em 2026-11-21.** As quatro escolhas de forma já eram decididas pelo canônico e o dono
 aprovou o conjunto sem alterá-las. As sete tabelas contam em §1, o lote está `concluída` em
-`migrations-checklist.md` §2 e a página `migrations/0028_game_quests_events.md` já estava escrita e
+`migrations-checklist.md` §2 e a página `migrations/0022_game_quests_events.md` já estava escrita e
 conferida.
 
 O escopo — sete nomes e a ordem — é `plano-migrations.md` §3, linha 28: `character_quest`,
@@ -3999,7 +3999,7 @@ participação e estado de Kefra/castelo apenas perdem a referência.
 `game` para `wyd_game`, e o portal continua sem escrita.
 
 ```sql
--- 0028_game_quests_events: progresso de quest, histórico de evento, estado de Kefra/castelo e arena.
+-- 0022_game_quests_events: progresso de quest, histórico de evento, estado de Kefra/castelo e arena.
 -- Forma proposta a partir das fichas do legado em deprecated/.agents/prompts/análises/wyd-db/database/tabelas/;
 -- toda semântica histórica não explicitada no planejamento novo permanece H, nunca fato por cópia.
 -- Não usa COMMENT ON: a série documenta semântica nas páginas de migration.
@@ -4187,7 +4187,7 @@ apagar quest/evento/arena com estado dependente falha alto.
 
 **Registro da aprovação.** O dono aprovou o conjunto em 2026-11-21, sem alterar nenhuma das quatro
 decisões acima. As sete tabelas passam a contar em §1 e o `0028` fica `concluída`; a página
-`migrations/0028_game_quests_events.md` já estava escrita e conferida contra este texto.
+`migrations/0022_game_quests_events.md` já estava escrita e conferida contra este texto.
 
 **O que este lote não decide:** as regras de progresso, recompensa e placar (`wyd-server`); se o estado
 de Kefra é por canal ou por instalação (a ficha tem uma linha só; multi-canal exigiria outra chave);
@@ -4223,7 +4223,7 @@ dá `USAGE` em `game` ao portal nem `USAGE` em `portal` ao jogo. Isso é escolha
 dono abaixo, e não um detalhe de sintaxe.
 
 ```sql
--- 0029_views: presença para o portal e identidade da pessoa para o jogo.
+-- 0023_views: presença para o portal e identidade da pessoa para o jogo.
 -- As duas views existem para que nenhum domínio leia a tabela interna do outro (P-17, padrao-banco §7).
 -- Não usa COMMENT ON: a série documenta semântica nas páginas de migration.
 -- Nenhum GRANT neste arquivo: permissão de leitura é decisão própria (ver página §7 e §10).
@@ -4271,7 +4271,7 @@ exista (as duas views são do último arquivo da série).
 
 **Registro da aprovação.** O dono aprovou o conjunto em 2026-11-21 com a opção "sem permissão por
 enquanto". As duas views passam a existir e ficam ilegíveis para o outro domínio; o `0029` fica
-`concluída` e a página `migrations/0029_views.md` já estava escrita e conferida contra este texto.
+`concluída` e a página `migrations/0023_views.md` já estava escrita e conferida contra este texto.
 
 **O que este lote não decide:** a política de retenção da sessão (`M22`); o formato do painel de
 monitoramento (`wyd-portal`, `LAC-POR-06`); se a view ganha `security_invoker` (depende da permissão
@@ -4339,7 +4339,7 @@ não concede privilégio de schema da série (`src/provision/spec.md` §1). O `0
 `ALTER DEFAULT PRIVILEGES` aqui (decisão `M29`, 2026-11-22; regra em `docs/arquitetura/seguranca.md`).
 
 **Fechado fora deste lote:** `M28` — decidida em 2026-11-21 na redação B: a "API interna" de §5.15 e de
-`migrations/0030_portal_content.md` §8 é o serviço `wyd-admin`; as quatro tabelas de `portal` ficam com
+`migrations/0024_portal_content.md` §5 é o serviço `wyd-admin`; as quatro tabelas de `portal` ficam com
 o BFF do portal. A correção é só de prosa, sem `GRANT` nem DDL.
 
 ### 5.33 Lote `0033` — `ops.idempotency_record` (DDL confirmado em 2026-11-22)
@@ -4355,7 +4355,7 @@ coluna de chave, e as cinco tabelas restantes do C4 (`account_moderation`, `acco
 `DELETE` na tabela que existe para não ser editada.
 
 ```sql
--- 0033_ops_idempotency: registro durável de idempotência do contrato do wyd-admin.
+-- 0027_ops_idempotency: registro durável de idempotência do contrato do wyd-admin.
 -- Não tem FK para `ops.audit_log`: como o ator da auditoria, o registro sobrevive ao alvo e não bloqueia
 -- escrita. Depende de `0001` (schema `ops`) apenas.
 
@@ -4455,7 +4455,7 @@ por schema — separaria a custódia da transação que a cria, e nenhum arquivo
 entre o crédito do portal e o item do jogo.
 
 ```sql
--- 0034_portal_market: mercado do portal (10 tabelas em `portal`) e custódia do item (1 em `game`).
+-- 0028_portal_market: mercado do portal (10 tabelas em `portal`) e custódia do item (1 em `game`).
 -- Depende de `0009` (`game.character_item`, `game.character`) e de `0001` (`ops.fn_set_updated_at`).
 
 -- migrate:up

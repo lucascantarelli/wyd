@@ -1,7 +1,7 @@
 > Pergunta: "como instalo o `wyd-db` do zero e como confirmo cada passo?"
 > Público: Operação e DBA que instalam o banco
 > Dono: equipe do `wyd-db` com a operação
-> Base: `ADR-DB-0001`; `src/provision/spec.md` §3–§4; `plano-migrations.md` §9; `plano-de-implantacao.md`
+> Base: `ADR-DB-0001`; `docs/planos/proposta-reorganizacao-em-camadas.md` §3–§4; `plano-migrations.md` §9; `plano-de-implantacao.md`
 > Revisado em: 2026-11-22
 
 **Estado:** proposto (2026-11-22)

@@ -1,7 +1,7 @@
 > Pergunta: "como a série 0.1.0 é descoberta, validada e aplicada, e o que impede duas versões do binário de escreverem juntas?"
 > Público: Desenvolvedor que for implementar `crates/wyd-db/src/migrate/`
 > Dono: equipe do `wyd-db`
-> Base: `planejamento-0.1.0/wyd-db/src/migrate/spec.md` §3–§11, `plano-migrations.md` §2 e §7
+> Base: `crates/wyd-db/src/migracao/`, `plano-migrations.md` §2 e §7
 > Revisado em: 2026-11-18
 
 **Estado:** aceito (2026-11-18)
@@ -160,9 +160,9 @@ Cada prova é um teste do módulo (`src/migrate/spec.md` §13), não uma confer�
 
 ## Rastreabilidade
 
-- Consome: `src/migrate/spec.md` §3–§11 (desenho completo), `plano-migrations.md` §2 (formato da
-  série) e §7 (gates), `ddl-confirmado.md` §3 (exceção do ledger em `public`) e `src/provision/spec.md`
-  §4 (o privilégio de `public`, que é de ambiente e não da série).
+- Consome: `crates/wyd-db/src/migracao/` (o desenho completo virou código), `plano-migrations.md` §2
+  (formato da série) e §7 (gates), `ddl-confirmado.md` §3 (exceção do ledger em `public`) e
+  `crates/wyd-db/src/provisionamento/` (o privilégio de `public`, que é de ambiente e não da série).
 - Evidência histórica (`V`, 2026-11-17, `crates/wyd-db/src/migrate.rs`, 396 linhas): ledger `:29`,
   `:248`; checksum do `up` `:153`, `:196`; baseline `:260`; `reset` `:209`; lock `:31`, `:230`,
   `:324`; comandos `:204`, `:209`. Crate com 24 arquivos Rust, 53 migrations e 87 `CREATE TABLE`;
@@ -182,7 +182,7 @@ Cada prova é um teste do módulo (`src/migrate/spec.md` §13), não uma confer�
 
 **Revisão de estado — 2026-11-21 (`M27`/`0032`).** A série passou de 31 para 32 arquivos; `0032`
 concede privilégios a `wyd_admin` e não altera o número de tabelas (`plano-migrations.md` §3;
-`migrations/0032_admin_grants.md`). O total vigente de papéis passou de cinco para seis com a decisão
+`migrations/0026_admin_grants.md`). O total vigente de papéis passou de cinco para seis com a decisão
 `M27` (`src/provision/spec.md` §2; `lacunas.md` §2.3). Esta nota atualiza os números de estado, sem
 reescrever a decisão original: contagens e menções anteriores refletem o desenho considerado no aceite
 de 2026-11-18.

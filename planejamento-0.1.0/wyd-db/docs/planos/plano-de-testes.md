@@ -48,7 +48,7 @@ não ser publicada: **39** capacidades, **7** alvos na matriz (a suíte planejad
 `Cargo.toml` e 3 sem), **20** cobertas por teste executado. Ela não é copiada
 nem substituída por uma tabela paralela aqui — esta página é dona da **estratégia**, a matriz é dona da
 **capacidade**. Cada capacidade nova entra na matriz e ganha alvo antes de o teste ser aceito. A regra de
-cobertura continua a de [`../guia-teste/gates-e-anti-skip.md`](../guia-teste/gates-e-anti-skip.md):
+cobertura continua a de [`../guia-teste/gates-e-anti-skip.md`](../../../../wyd-docs/docs/sistemas/wyd-db/guia-teste/gates-e-anti-skip.md):
 nenhum teste sem capacidade, nenhuma capacidade sem teste.
 
 ## 4. Dado e ambiente

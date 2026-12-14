@@ -23,7 +23,12 @@ código tem de cumprir.
 | `canais-e-cidadania.md` | **servidor × canal**, cidadania (Kibita, bônus, `/getout`), canal verde/novato e guildas donas de cidade por canal |
 | `fontes.md` | **de onde vem cada afirmação** e onde cada site engana |
 | `referencia-externa-2026-11.md` | pesquisa de 2026-11-09: fontes, confirmações, lacunas e perguntas abertas |
-| `pesquisa-internet-2026-11-10.md` | pesquisa de 2026-11-10: criação de Arch/Celestial, Sephira Soul, velocidade e golpe duplo, CP/C.Point, montarias, chat/Trombeta, cash — com **divergências** (D-1…D-10, incl. um falso positivo corrigido), perguntas P-9…P-14 e fontes abertas × descartadas (§7.1/§7.2) |
+| `ongame-guia.md` | guia do WYD2 distribuído pela Ongame: o que é oficial e o que é prática de servidor privado |
+
+Os logs de pesquisa datados (`pesquisa-wyd2-missao-fase1`…`fase7`, `pesquisa-internet-2026-11-10` e
+`pesquisa-campo-de-treinamento-2026-11-10/11`) foram removidos em 2026-12-14: eram diário de missão,
+não manual, e ficaram vencidos quando a série do banco e o cliente mudaram. O que sobreviveu deles
+está nas páginas acima. Registro em [`../LIMPEZA-2026-12-14.md`](../LIMPEZA-2026-12-14.md).
 
 ## Confiança
 
@@ -35,14 +40,12 @@ código tem de cumprir.
 
 Detalhamento dos níveis A–E em `fontes.md`.
 
-## Estado do dado no banco (2026-11-16)
+## Estado do dado no banco
 
-O schema canônico tem **53 migrations**, **87 tabelas** e **625 colunas**. A fonte de qualquer
-contagem por tabela é o catálogo gerado — [`../arquitetura/banco-catalogo.md`](../arquitetura/banco-catalogo.md) —
-e não este manual: linha de seed muda com a série nova.
-
-> Planejamento do schema (66 tabelas-alvo, 76 decisões e o mapa sistema→tabela):
-> [`wyd-db/database/README.md`](../../.agents/prompts/análises/wyd-db/database/README.md).
+O schema real é o de `crates/wyd-db/migrations/` e o catálogo de tabelas é de
+[`../wyd-db/ddl-confirmado.md`](../wyd-db/ddl-confirmado.md) e
+[`../wyd-db/docs/dicionario-dados/`](../wyd-db/docs/dicionario-dados/). Este manual não é dono de
+contagem de migration nem de tabela: linha de seed muda com a série nova.
 
 Números que este manual usa e que **só existem** no nosso dado: prêmios de nível por classe
 (`progressao.md`), as 52 regiões (`sistemas/mundo.md`), `statsapphire = 30`, `maxNightmare = 3`,

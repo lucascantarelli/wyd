@@ -63,4 +63,4 @@ Nenhum além da PK. Trigger `trg_game_setting_set_updated_at`.
 
 ## Migration
 
-Forma (dona): `migrations/0019_content_world.md` — arquivo `0019_content_world.sql`.
+Forma (dona): `migrations/0016_content_world.md` — arquivo `0016_content_world.sql`.

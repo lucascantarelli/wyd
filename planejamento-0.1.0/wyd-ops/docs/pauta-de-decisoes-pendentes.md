@@ -45,7 +45,7 @@ Status possíveis: **bloqueada** (sem decisão, evidência ou execução externa
 | 18 | [`GOV-06`](#gov-06) | Manter a frente A como única ativa ou antecipar outra (B–D) | dono do produto | decidida (2026-12-06, B — wire-first) |
 | 19 | [`GOV-07`](#gov-07) | Importar a issue #230 no board | dono + infra/owner | decidida (2026-12-06, A — importar) |
 
-| 20 | `ORG-Q1` | `.cargo/config.toml` versionável? | infra | decidida (2026-12-07, A — versionado; `git ls-files .cargo` = 1) |
+| 20 | `ORG-Q1` | `.cargo/config.toml` versionável? | infra | decidida (2026-12-07, A — versionado; `git ls-files.cargo` = 1) |
 | 21 | `ORG-Q2` | Destino do `perf_budget.rs`? | infra | executada (2026-12-07, A — arquivo removido; medição 112–245 ns/iter, sem dado de CI) |
 | 22 | `ORG-Q3` | pasta `unitario` (sob `wyd-ops/tests`) → `node`? | infra | executada (2026-12-07, A — pasta e citações atualizadas) |
 | 23 | `ORG-Q4` | Pastas `tests/` do planejamento? | infra | executada com ajuste (2026-12-07: 12 vazias removidas; `wyd-db/tests` → `specs/`, a pedido da missão) |
@@ -77,7 +77,7 @@ Status possíveis: **bloqueada** (sem decisão, evidência ou execução externa
 
 **Pronto quando.** O dono aprovar provedor, região, contrato, destino de backup e RPO/RTO numéricos; o ensaio de restauração passar; `ADR-OPS-0002` e o ledger registrarem data e evidência; a issue [#198](https://github.com/lucascantarelli/wyd/issues/198) for atualizada.
 
-**Origem.** [`docs/lacunas.md` §4](lacunas.md); [`ADR-OPS-0002`](arquitetura/adr/adr-ops-0002-hospedagem-producao.md); [`pacote fora de O1–O5` §7.1](pacote-aprovacao-decisoes-fora-o1-o5.md#71-produto-ops-04-ops-05-e-d-06); issue [#198](https://github.com/lucascantarelli/wyd/issues/198).
+**Origem.** [`docs/lacunas.md` §4](lacunas.md); [`ADR-OPS-0002`](../../../wyd-docs/docs/sistemas/wyd-ops/arquitetura/adr/adr-ops-0002-hospedagem-producao.md); [`pacote fora de O1–O5` §7.1](pacote-aprovacao-decisoes-fora-o1-o5.md#71-produto-ops-04-ops-05-e-d-06); issue [#198](https://github.com/lucascantarelli/wyd/issues/198).
 
 ### OPS-05
 
@@ -113,7 +113,7 @@ Status possíveis: **bloqueada** (sem decisão, evidência ou execução externa
 
 **Pronto quando.** A captura A1 tiver ficha datada, frame anonimizado e golden; a segunda leitura independente estiver assinada; o comportamento da `KeyWord` estiver escrito com `V`; `LPRT-03` fechar no ledger do `wyd-protocol`.
 
-**Origem.** [`wyd-protocol/lacunas.md` §2.2](https://github.com/lucascantarelli/wyd/blob/develop/planejamento-0.1.0/wyd-protocol/lacunas.md); [`endpoint-de-captura.md`](../wyd-server/specs/endpoint-de-captura.md); [`como-capturar.md`](../wyd-protocol/goldens/como-capturar.md); [`proposta-decisoes-protocol.md` §6](../wyd-protocol/proposta-decisoes-protocol.md).
+**Origem.** [`wyd-protocol/lacunas.md` §2.2](https://github.com/lucascantarelli/wyd/blob/develop/planejamento-0.1.0/wyd-protocol/lacunas.md); [`endpoint-de-captura.md`](../../wyd-server/docs/specs/endpoint-de-captura.md); [`como-capturar.md`](../../../wyd-docs/docs/sistemas/wyd-protocol/goldens/como-capturar.md); [`proposta-decisoes-protocol.md` §6](../../wyd-protocol/docs/proposta-decisoes-protocol.md).
 
 ### LPRT-06
 
@@ -137,7 +137,7 @@ Status possíveis: **bloqueada** (sem decisão, evidência ou execução externa
 
 **Pronto quando.** As capturas B/C tiverem ficha, frame e golden; encoding/tamanho/terminador estiverem provados com `V`; `LPRT-06` fechar no ledger.
 
-**Origem.** [`wyd-protocol/lacunas.md` §2.2](https://github.com/lucascantarelli/wyd/blob/develop/planejamento-0.1.0/wyd-protocol/lacunas.md); [`como-capturar.md`](../wyd-protocol/goldens/como-capturar.md); [`proposta-decisoes-protocol.md` §6](../wyd-protocol/proposta-decisoes-protocol.md).
+**Origem.** [`wyd-protocol/lacunas.md` §2.2](https://github.com/lucascantarelli/wyd/blob/develop/planejamento-0.1.0/wyd-protocol/lacunas.md); [`como-capturar.md`](../../../wyd-docs/docs/sistemas/wyd-protocol/goldens/como-capturar.md); [`proposta-decisoes-protocol.md` §6](../../wyd-protocol/docs/proposta-decisoes-protocol.md).
 
 ### LCLI-03
 
@@ -147,7 +147,7 @@ Status possíveis: **bloqueada** (sem decisão, evidência ou execução externa
 
 **Evidência/artefato que falta.** Ficha com data, cenário, operador nomeado e assinatura da segunda leitura por pessoa diferente de quem capturou (D6).
 
-**Frescor (2026-12-07):** `find . -iname '*captura*' -o -iname '*ficha*'` = sem ficha assinada; o bloqueio é o operador nomeado.
+**Frescor (2026-12-07):** `find. -iname '*captura*' -o -iname '*ficha*'` = sem ficha assinada; o bloqueio é o operador nomeado.
 
 **Opções.**
 
@@ -161,7 +161,7 @@ Status possíveis: **bloqueada** (sem decisão, evidência ou execução externa
 
 **Pronto quando.** A ficha da primeira captura tiver operador nomeado, data e assinatura de segunda leitura independente; `LCLI-03` fechar no ledger do `wyd-client`.
 
-**Origem.** [`wyd-client/lacunas.md` §2 e §2.2](https://github.com/lucascantarelli/wyd/blob/develop/planejamento-0.1.0/wyd-client/lacunas.md); [`como-capturar.md`](../wyd-protocol/goldens/como-capturar.md).
+**Origem.** [`wyd-client/lacunas.md` §2 e §2.2](https://github.com/lucascantarelli/wyd/blob/develop/planejamento-0.1.0/wyd-client/lacunas.md); [`como-capturar.md`](../../../wyd-docs/docs/sistemas/wyd-protocol/goldens/como-capturar.md).
 
 ### LCLI-05
 
@@ -183,7 +183,7 @@ Status possíveis: **bloqueada** (sem decisão, evidência ou execução externa
 
 **Pronto quando.** O pedido estiver enviado e protocolado; a resposta do titular cobrir as classes inventariadas; `Q-IP-6` registrar a evidência por item; o ledger e a issue [#199](https://github.com/lucascantarelli/wyd/issues/199) refletirem o escopo liberado — e somente ele.
 
-**Origem.** [`wyd-client/lacunas.md` §2](https://github.com/lucascantarelli/wyd/blob/develop/planejamento-0.1.0/wyd-client/lacunas.md); [`pedido-ao-titular.md`](../wyd-client/specs/pedido-ao-titular.md); [`propriedade-intelectual-e-distribuicao.md`](../wyd-client/specs/propriedade-intelectual-e-distribuicao.md); issue [#199](https://github.com/lucascantarelli/wyd/issues/199).
+**Origem.** [`wyd-client/lacunas.md` §2](https://github.com/lucascantarelli/wyd/blob/develop/planejamento-0.1.0/wyd-client/lacunas.md); [`pedido-ao-titular.md`](../../wyd-client/docs/specs/pedido-ao-titular.md); [`propriedade-intelectual-e-distribuicao.md`](../../wyd-client/docs/specs/propriedade-intelectual-e-distribuicao.md); issue [#199](https://github.com/lucascantarelli/wyd/issues/199).
 
 ### LCLI-06 — fechada (2026-12-03)
 
@@ -204,7 +204,7 @@ aplicado com essa política, sem coluna `unique`/`extra` inventada.
 não são semeados. Evidência em `formato-itemlist-e-itemname.md` §2.9, §3.4 e §4; política no cabeçalho
 do `0017`.
 
-**Origem.** [`wyd-client/lacunas.md` §2](https://github.com/lucascantarelli/wyd/blob/develop/planejamento-0.1.0/wyd-client/lacunas.md); [`formato-itemlist-e-itemname.md`](../wyd-client/specs/formato-itemlist-e-itemname.md) §4; `planejamento-0.1.0/wyd-client/registro-do-cliente.md` §9.
+**Origem.** [`wyd-client/lacunas.md` §2](https://github.com/lucascantarelli/wyd/blob/develop/planejamento-0.1.0/wyd-client/lacunas.md); [`formato-itemlist-e-itemname.md`](../../wyd-client/docs/specs/formato-itemlist-e-itemname.md) §4; `planejamento-0.1.0/wyd-client/registro-do-cliente.md` §9.
 
 ### LCLI-07 (fechada em 2026-12-03)
 
@@ -218,7 +218,7 @@ faltava o rótulo do lado do servidor.
 era coincidência de faixa); `c2` é o item; `c3` é a rotação. O ângulo visual de `Rotate` `0…3` segue
 aberto, sem bloquear o seed.
 
-**Evidência.** [`formato-inititem.md`](../wyd-client/specs/formato-inititem.md) §5–§6; ledger
+**Evidência.** [`formato-inititem.md`](../../wyd-client/docs/specs/formato-inititem.md) §5–§6; ledger
 `LCLI-07` fechada (2026-12-03); DoD da `WYDCLI-F3` atualizado.
 
 **Origem.** [`wyd-client/lacunas.md` §2](https://github.com/lucascantarelli/wyd/blob/develop/planejamento-0.1.0/wyd-client/lacunas.md); issue [#230](https://github.com/lucascantarelli/wyd/issues/230).
@@ -245,7 +245,7 @@ aberto, sem bloquear o seed.
 
 **Pronto quando.** O relatório de `medicoes-lnet-01-lbot-03.md` §4.6 estiver anexado com ambiente/data/commit; os valores estiverem aplicados e o teste de recusa por motivo passar; `LNET-01` fechar no ledger do `wyd-net`.
 
-**Origem.** [`wyd-net/lacunas.md` §4](https://github.com/lucascantarelli/wyd/blob/develop/planejamento-0.1.0/wyd-net/lacunas.md); [`medicoes-lnet-01-lbot-03.md`](planos/medicoes-lnet-01-lbot-03.md); [`ADR-NET-0001`](../wyd-net/arquitetura/adr/adr-net-0001-politica-de-limites.md).
+**Origem.** [`wyd-net/lacunas.md` §4](https://github.com/lucascantarelli/wyd/blob/develop/planejamento-0.1.0/wyd-net/lacunas.md); [`medicoes-lnet-01-lbot-03.md`](planos/medicoes-lnet-01-lbot-03.md); [`ADR-NET-0001`](../../../wyd-docs/docs/sistemas/wyd-net/arquitetura/adr/adr-net-0001-politica-de-limites.md).
 
 ### LBOT-03
 
@@ -267,7 +267,7 @@ aberto, sem bloquear o seed.
 
 **Pronto quando.** O cenário e o relatório de `medicoes-lnet-01-lbot-03.md` §4.6 existirem; o limiar estiver congelado com data/ambiente; o job reprovar abaixo dele; `LBOT-03` fechar no ledger do `wyd-bots`.
 
-**Origem.** [`wyd-bots/lacunas.md` §2](https://github.com/lucascantarelli/wyd/blob/develop/planejamento-0.1.0/wyd-bots/lacunas.md); [`proposta-decisoes-bots.md` §4](../wyd-bots/proposta-decisoes-bots.md); [`medicoes-lnet-01-lbot-03.md`](planos/medicoes-lnet-01-lbot-03.md).
+**Origem.** [`wyd-bots/lacunas.md` §2](https://github.com/lucascantarelli/wyd/blob/develop/planejamento-0.1.0/wyd-bots/lacunas.md); [`proposta-decisoes-bots.md` §4](../../wyd-bots/docs/proposta-decisoes-bots.md); [`medicoes-lnet-01-lbot-03.md`](planos/medicoes-lnet-01-lbot-03.md).
 
 ### A11
 
@@ -291,7 +291,7 @@ aberto, sem bloquear o seed.
 
 **Pronto quando.** O frame e o golden estiverem registrados; charset/limites estiverem provados; a validação e os testes de aceitação/recusa passarem; `A11` fechar no ledger do `wyd-db`.
 
-**Origem.** [`wyd-db/lacunas.md` §2.2](https://github.com/lucascantarelli/wyd/blob/develop/planejamento-0.1.0/wyd-db/lacunas.md); [`como-capturar.md`](../wyd-protocol/goldens/como-capturar.md); [`endpoint-de-captura.md`](../wyd-server/specs/endpoint-de-captura.md).
+**Origem.** [`wyd-db/lacunas.md` §2.2](https://github.com/lucascantarelli/wyd/blob/develop/planejamento-0.1.0/wyd-db/lacunas.md); [`como-capturar.md`](../../../wyd-docs/docs/sistemas/wyd-protocol/goldens/como-capturar.md); [`endpoint-de-captura.md`](../../wyd-server/docs/specs/endpoint-de-captura.md).
 
 ### A20
 
@@ -315,7 +315,7 @@ aberto, sem bloquear o seed.
 
 **Pronto quando.** A rota `/admin/seguranca` e o fluxo TOTP estiverem implementados; o ADR de MFA de staff estiver aceito; os testes de staff (adesão, login, recuperação e recusa) passarem; o portal público estiver condicionado a esse gate; `A20` fechar no ledger do `wyd-db`.
 
-**Origem.** [`wyd-db/lacunas.md` §2.2](https://github.com/lucascantarelli/wyd/blob/develop/planejamento-0.1.0/wyd-db/lacunas.md); [`rotas-e-permissoes.md` §3](../wyd-portal/arquitetura/rotas-e-permissoes.md); [`ddl-confirmado.md` §5.20](https://github.com/lucascantarelli/wyd/blob/develop/planejamento-0.1.0/wyd-db/ddl-confirmado.md).
+**Origem.** [`wyd-db/lacunas.md` §2.2](https://github.com/lucascantarelli/wyd/blob/develop/planejamento-0.1.0/wyd-db/lacunas.md); [`rotas-e-permissoes.md` §3](../../../wyd-docs/docs/sistemas/wyd-portal/arquitetura/rotas-e-permissoes.md); [`ddl-confirmado.md` §5.20](https://github.com/lucascantarelli/wyd/blob/develop/planejamento-0.1.0/wyd-db/ddl-confirmado.md).
 
 ### M21
 
@@ -339,7 +339,7 @@ aberto, sem bloquear o seed.
 
 **Pronto quando.** As rotas/telas do §3 estiverem implementadas e testadas; as fatias `WYDPOR-F0`–`F11` tiverem evidência de DoD; `M21` fechar no ledger do `wyd-db`.
 
-**Origem.** [`wyd-db/lacunas.md` §2.3](https://github.com/lucascantarelli/wyd/blob/develop/planejamento-0.1.0/wyd-db/lacunas.md); [`rotas-e-permissoes.md`](../wyd-portal/arquitetura/rotas-e-permissoes.md); [`roadmap do portal`](../wyd-portal/roadmap/roadmap.md).
+**Origem.** [`wyd-db/lacunas.md` §2.3](https://github.com/lucascantarelli/wyd/blob/develop/planejamento-0.1.0/wyd-db/lacunas.md); [`rotas-e-permissoes.md`](../../../wyd-docs/docs/sistemas/wyd-portal/arquitetura/rotas-e-permissoes.md); [`roadmap do portal`](../../wyd-portal/docs/roadmap/roadmap.md).
 
 ### GOV-01
 
@@ -536,7 +536,7 @@ As perguntas abaixo são a forma curta de responder. Cada uma aponta para o item
 |---|---|---|---|---|
 | `LPRT-03` | “ECAP/PEER-A1/CLI não existem” | (2026-12-07) `test -f crates/wyd-server/src/bin/ecap/main.rs`; `test -f crates/wyd-server/src/bin/peer-a1.rs`; `test -d wyd-client/tools` | `ecap=sim`, `peer=sim`, `cli=sim` | O código existe; o bloqueio é operador, captura A1 e segunda leitura. |
 | `LPRT-06` | “depende de captura B/C” | (2026-12-07) `grep -R -n 'AccountLogin' crates/wyd-protocol/src crates/wyd-server/src/login` = 98 ocorrências | codec/login existem; golden de string não registrado | Falta captura B/C e golden, não codec. |
-| `LCLI-03` | “operador não nomeado” | (2026-12-07) `find . -iname '*captura*' -o -iname '*ficha*'` | sem ficha assinada | Bloqueio de processo, não de código. |
+| `LCLI-03` | “operador não nomeado” | (2026-12-07) `find. -iname '*captura*' -o -iname '*ficha*'` | sem ficha assinada | Bloqueio de processo, não de código. |
 | `LNET-01` | “0 Cargo.toml, 0 listeners” | (2026-12-07) `test -f crates/wyd-net/Cargo.toml`; `grep -R -l 'TcpListener' crates/wyd-net/src` | `Cargo.toml=sim`; `transport/mod.rs` | O transporte existe; falta a escada de carga e os valores. |
 | `A11` | “capturar o `GameLogin`” | (2026-12-07) `grep -R -n 'AccountLogin' crates/wyd-server/src/login` = 24 ocorrências | decode existe; charset permissivo | Falta a captura do charset, não o decoder. |
 | `A20` | “falta implementar as telas/rotas” | (2026-12-07) `grep -n 'confirmStaffMfa' wyd-portal/src/auth/staff.ts`; `grep -n 'path === "seguranca"' 'wyd-portal/src/app/admin/[[...secao]]/page.tsx'`; `grep -R -nE 'inscrever|confirmar|recuperar' wyd-portal/src/app/api/conta` | `staff.ts:15`; `page.tsx:42`; `0` inscrição/recuperação | Enforcement e rota existem; falta inscrição, recuperação e testes. |
@@ -591,7 +591,7 @@ mundo: o `EPROD` não existe. O único opcode servido é `_MSG_AccountLogin`
 (`crates/wyd-server/src/login/mod.rs:165`); qualquer outro encerra a conexão antes do login.
 
 **Bloqueio de execução.** Nenhum: o binário sobe e o login roda com o arquivo de contas. Sem
-`contas.dev`, o processo loga `motivo=contas ... login nao publicado`, que é o comportamento
+`contas.dev`, o processo loga `motivo=contas... login nao publicado`, que é o comportamento
 documentado; não é defeito.
 
 **O que isso destrava.** A ordem wire-first: o fio para na seleção, não no banco. Expandir o DB
@@ -642,7 +642,7 @@ A estrutura por dono já existe. O que existe de fato são marcadores e pendênc
 | `ORG-01` | fonte em língua errada na pasta de outro dono | (2026-12-07) `git ls-files 'crates/**/*.py' 'crates/*.py' \| wc -l`; `git ls-files 'wyd-ops/**/*.rs' 'wyd-portal/**/*.rs' \| wc -l`; `git ls-files 'crates/*/*.sh' 'crates/*/Makefile' 'crates/*/*.mjs' 'crates/*/*.py' \| wc -l` | **0, 0, 0** | nenhum medido | 0 |
 | `ORG-02` | módulo órfão (arquivo `.rs` que nenhum `mod` referencia) | (2026-12-07) §8.3 `C1` (`git ls-files` + `grep`) | **0 de 185** arquivos de `crates/*/src` | nenhum | 0 |
 | `ORG-03` | duplicação entre crates: `fnv1a` e `sondar` — **resolvido em 2026-12-09** | (2026-12-07) `git grep -n "fn fnv1a" -- crates`; `git grep -n "fn sondar" -- crates` | era `fnv1a` em `wyd-bots/src/reporting/mod.rs:136` e `wyd-sim/src/scenario/mod.rs:138`; `sondar` com a mesma assinatura `pub fn sondar(endereco: &str) -> std::io::Result<bool>` em `wyd-admin/src/http/mod.rs:819` (era 839 antes da fusão dos avaliadores em memória, 2026-12-08) e `wyd-server/src/health/mod.rs:150` (o terceiro `sondar`, `wyd-db/src/bin/wyd-db-boot.rs:139`, é outro). **Depois:** `fnv1a` existe uma vez, em `crates/wyd-sim/src/hash.rs`, e `scenario` e `crates/wyd-bots/src/reporting/mod.rs` a consomem (o `wyd-bots` ganhou a dependência `wyd-sim`); `sondar` e `status_ok` existem uma vez, em `crates/wyd-net/src/probe.rs`, e os dois serviços as publicam com `pub use`, sem mudar caminho nem assinatura (`crates/wyd-admin/src/http/mod.rs`, `crates/wyd-server/src/health/mod.rs`) | correção em uma cópia não chega na outra; teste de uma não cobre a outra | feito em 2026-12-09: `git grep -n "fn fnv1a" -- crates` acha **0** fora de `hash.rs`, `fn sondar(` só na `probe` e no `wyd-db` (outra função), e o teste `sondar_le_a_linha_de_status_do_proprio_processo` exercita a sonda comum |
-| `ORG-04` | `.cargo/config.toml` versionado e não ignorado (premissa refutada) | (2026-12-07) `git ls-files .cargo \| wc -l`; `git check-ignore -v .cargo/config.toml` | **1**; não ignorado (exit 1) — resolvido em 2026-12-07 com `git add .cargo/config.toml` | `--remap-path-prefix /=/` e `SOURCE_DATE_EPOCH=0` valem só nesta máquina; clone e CI não reproduzem o build | minutos: versionar ou ignorar |
+| `ORG-04` | `.cargo/config.toml` versionado e não ignorado (premissa refutada) | (2026-12-07) `git ls-files.cargo \| wc -l`; `git check-ignore -v.cargo/config.toml` | **1**; não ignorado (exit 1) — resolvido em 2026-12-07 com `git add.cargo/config.toml` | `--remap-path-prefix /=/` e `SOURCE_DATE_EPOCH=0` valem só nesta máquina; clone e CI não reproduzem o build | minutos: versionar ou ignorar |
 | `ORG-05` | `perf_budget.rs` não versionado e auto-descoberto — **resolvido por remoção em 2026-12-07** | (2026-12-07) `git ls-files crates/wyd-sim/tests/perf_budget.rs \| wc -l`; `test -f crates/wyd-sim/tests/perf_budget.rs` | **0**; arquivo ausente. Medição local antes da remoção, 5 corridas: `damage_chain` **112–245 ns/iter** (orçamento 500 ns) e `executar` **163–393 ms/10k** (orçamento 1 s); nenhuma medição de CI | orçamento de parede em runner compartilhado vira flake sem dado de CI; o teste nunca rodou no CI porque não era rastreado | 0 (removido) |
 | `ORG-06` | 17 fixtures sem o nome citado em `.rs` — **refutado como defeito** | (2026-12-07) §8.3 `C3`; `git grep -n "read_dir" -- crates/wyd-db/tests \| wc -l` | 17; **6** chamadas de `read_dir` | nenhum: são lidas por diretório (`runner_pg.rs:65`, `contrato/contrato_migrations.rs:283`, `sistema/reversibilidade_pg.rs:75`) | 0 |
 | `ORG-07` | `.gitkeep` em pasta que já tem dono | (2026-12-07) §8.3 `C2` (`git ls-files` + `ls`) | **35** marcadores; 3 convivem com conteúdo: `wyd-portal/src/admin` (1 versionado), `wyd-client/tools` (5 versionados) e `wyd-portal/tests/contrato` (1 não versionado) | marcador de "pasta vazia" mente em pasta implementada; a página de estrutura §2.4 diz que `.gitkeep` só fica em pasta reservada | 5 min |
@@ -657,7 +657,7 @@ A estrutura por dono já existe. O que existe de fato são marcadores e pendênc
 ```bash
 for f in $(git ls-files 'crates/*/src/*.rs' 'crates/*/src/**/*.rs'); do
   case "$f" in */lib.rs|*/main.rs|*/mod.rs|*/bin/*) continue;; esac
-  b=$(basename "$f" .rs); c=${f%%/src/*}
+  b=$(basename "$f".rs); c=${f%%/src/*}
   grep -rqE "mod $b[[:space:]]*[;{]" "$c/src" || echo "ORFAO $f"
 done
 ```
@@ -720,5 +720,5 @@ do `ADR-POR-0002`.
 
 | # | Pergunta | Alternativas | Evidência | Estado |
 |---|---|---|---|---|
-| `POR-F1` | `GRANT` mínimo em `game.account`/`game.account_wallet` ao `wyd_portal` volta à mesa? | (a) manter o comando no admin; (b) conceder `INSERT` ao portal e apagar a rota | `grep ... wyd-portal/src` = **0** (2026-12-07) | aberta; decisão do dono |
+| `POR-F1` | `GRANT` mínimo em `game.account`/`game.account_wallet` ao `wyd_portal` volta à mesa? | (a) manter o comando no admin; (b) conceder `INSERT` ao portal e apagar a rota | `grep... wyd-portal/src` = **0** (2026-12-07) | aberta; decisão do dono |
 | `POR-F2` | Criar função `SECURITY DEFINER` no `wyd-db` para o cadastro? | (a) comando no admin; (b) função `SECURITY DEFINER` | `grep -rn 'SECURITY DEFINER' crates/wyd-db/migrations \| wc -l` = **0** (2026-12-07) | aberta; decisão do dono |

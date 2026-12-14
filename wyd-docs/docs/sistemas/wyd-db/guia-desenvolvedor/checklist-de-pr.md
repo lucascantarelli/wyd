@@ -41,7 +41,7 @@ os itens marcados `P` são critério para quando o alvo existir, não verde atua
 - **Cobertura de 85%:** é do gate do sistema (`AGENTS.md` §8), não deste checklist.
 - **Desempenho e carga:** não há medição nem limiar decidido.
 - **Deploy, release e operação:** são de `wyd-ops` e do
-  ``plano-de-implantacao`` (`planejamento-0.1.0/wyd-db/docs/planos/plano-de-implantacao.md`).
+  `plano-de-implantacao` (`planejamento-0.1.0/wyd-db/docs/planos/plano-de-implantacao.md`).
 - **Decisão de arquitetura:** mudança estrutural é proposta com ADR; o checklist não a aprova.
 
 ## 4. Exceção

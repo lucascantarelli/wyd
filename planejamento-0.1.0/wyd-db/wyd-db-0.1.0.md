@@ -835,22 +835,22 @@ A lista abaixo registra os 34 pares; o estado de escrita de cada página é acom
 | 16 | `0016-seed-taxonomy.sql` | `0016-seed-taxonomy.md` |
 | 17 | `0017-seed-item-catalog.sql` | `0017-seed-item-catalog.md` |
 | 18 | `0018-seed-skill-catalog.sql` | `0018-seed-skill-catalog.md` |
-| 19 | `0019_content_world.sql` | `0019_content_world.md` |
+| 19 | `0016_content_world.sql` | `0016_content_world.md` |
 | 20 | `0020-seed-world.sql` | `0020-seed-world.md` |
-| 21 | `0021_content_rules.sql` | `0021_content_rules.md` |
-| 22 | `0022_content_overrides.sql` | `0022_content_overrides.md` |
+| 21 | `0017_content_rules.sql` | `0017_content_rules.md` |
+| 22 | `0018_content_overrides.sql` | `0018_content_overrides.md` |
 | 23 | `0023-seed-rules.sql` | `0023-seed-rules.md` |
-| 24 | `0024_content_maps.sql` | `0024_content_maps.md` |
-| 25 | `0025_content_combat.sql` | `0025_content_combat.md` |
-| 26 | `0026_content_quests_events.sql` | `0026_content_quests_events.md` |
+| 24 | `0019_content_maps.sql` | `0019_content_maps.md` |
+| 25 | `0020_content_combat.sql` | `0020_content_combat.md` |
+| 26 | `0021_content_quests_events.sql` | `0021_content_quests_events.md` |
 | 27 | `0027-seed-quests-events.sql` | `0027-seed-quests-events.md` |
-| 28 | `0028_game_quests_events.sql` | `0028_game_quests_events.md` |
-| 29 | `0029_views.sql` | `0029_views.md` |
-| 30 | `0030_portal_content.sql` | `0030_portal_content.md` |
-| 31 | `0031_portal_mfa.sql` | `0031_portal_mfa.md` |
-| 32 | `0032_admin_grants.sql` | `0032_admin_grants.md` |
-| 33 | `0033_ops_idempotency.sql` | `0033_ops_idempotency.md` |
-| 34 | `0034_portal_market.sql` | `0034_portal_market.md` |
+| 28 | `0022_game_quests_events.sql` | `0022_game_quests_events.md` |
+| 29 | `0023_views.sql` | `0023_views.md` |
+| 30 | `0024_portal_content.sql` | `0024_portal_content.md` |
+| 31 | `0025_portal_mfa.sql` | `0025_portal_mfa.md` |
+| 32 | `0026_admin_grants.sql` | `0026_admin_grants.md` |
+| 33 | `0027_ops_idempotency.sql` | `0027_ops_idempotency.md` |
+| 34 | `0028_portal_market.sql` | `0028_portal_market.md` |
 
 A tabela de slugs da **série do rascunho descartada** saiu desta seção quando `P8` fechou: os nomes
 dela não correspondiam à série nova (lá o primeiro arquivo era de identidade; aqui `0001_bootstrap.sql`
@@ -1311,7 +1311,7 @@ A release de documentação fecha quando **todas** forem verdadeiras ao mesmo te
 ## 12. Decisões para aprovação
 
 As decisões `D-1`–`D-8` são aprovadas nesta seção; esta tabela é o registro do texto aprovado e o
-[`ledger de conferência`](docs/arquitetura/decisoes-do-plano.md) materializa `WYDDB-D-1`–`WYDDB-D-8`
+[`ledger de conferência`](../../wyd-docs/docs/sistemas/wyd-db/arquitetura/decisoes-do-plano.md) materializa `WYDDB-D-1`–`WYDDB-D-8`
 com estado, data, dono e evidência. O `wyd-db` mantém esse ledger separado para que cada decisão
 tenha uma linha conferível; a tabela abaixo continua sendo o texto integral aprovado e mantém os
 mesmos estados da coluna “Recomendação”.
@@ -1349,8 +1349,8 @@ Acompanhamento só: o conteúdo, o motivo e as alternativas moram na página de 
 
 | ADR | Status | Dono | Página |
 |---|---|---|---|
-| `ADR-DB-0001` — provisionamento de papel fora da série versionada | `aceito` | equipe do `wyd-db` | [abrir](docs/arquitetura/adr/adr-db-0001-provisionamento-de-papel-fora-da-serie.md) |
-| `ADR-DB-0002` — runner de migrations próprio, com ledger por versão | `aceito` | equipe do `wyd-db` | [abrir](docs/arquitetura/adr/adr-db-0002-runner-de-migrations-proprio.md) |
+| `ADR-DB-0001` — provisionamento de papel fora da série versionada | `aceito` | equipe do `wyd-db` | [abrir](../../wyd-docs/docs/sistemas/wyd-db/arquitetura/adr/adr-db-0001-provisionamento-de-papel-fora-da-serie.md) |
+| `ADR-DB-0002` — runner de migrations próprio, com ledger por versão | `aceito` | equipe do `wyd-db` | [abrir](../../wyd-docs/docs/sistemas/wyd-db/arquitetura/adr/adr-db-0002-runner-de-migrations-proprio.md) |
 
 ---
 

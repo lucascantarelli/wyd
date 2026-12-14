@@ -54,7 +54,7 @@ A lista fechada e a distinção entre skill em disco e cloud estão em
 
 ## Prova do aceite (2026-12-02)
 
-`uv run --project wyd-ops --frozen wyd-ops gate check links --root .` → `✅ gate: PASS (check, 8.3s)`,
+`uv run --project wyd-ops --frozen wyd-ops gate check links --root.` → `✅ gate: PASS (check, 8.3s)`,
 `links PASS 8.3s 267 páginas, 280 fontes`; `pytest wyd-ops/tests/gate/checks/test_links.py` → casos
 verdes, contados por `grep -c '^def test_'` no arquivo. `make gate-fast` verde na mesma árvore. O
 `make prova-testes` **não** cobre o domínio `links`: ele perturba as citações de `CITACOES` do domínio

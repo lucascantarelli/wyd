@@ -47,7 +47,7 @@ aberto. É esse item — não uma milestone numerada inventada — que esta pág
 | volume, latência e capacidade | **nenhum limiar foi medido**; a página de RNF está bloqueada | `docs/specs/requisitos-funcionais.md` |
 | o que a página deve cobrir | por tabela de crescimento: volume esperado, retenção, partição, custo de vacuum; quente × histórica; alerta com limiar | `wyd-db-0.1.0.md` §6.3 |
 | quando a página pode fechar | a 5ª onda só fecha depois da série medida; `retencao-e-capacidade` está nela | `docs/planos/plano-de-documentacao.md` §2 |
-| bloqueio declarado | "faltam ... a medição de volume/capacidade, que só existe depois da série (`M20`)" | `proposta-paginas.md` §6 |
+| bloqueio declarado | "faltam... a medição de volume/capacidade, que só existe depois da série (`M20`)" | `proposta-paginas.md` §6 |
 | limiar de partição | `~10 M` linhas, por tempo (`RANGE (occurred_at)`); **decisão de `P-21`, não medição** | `padrao-banco.md` `P-21` |
 | candidatos a partição | auditoria e sessão, "candidatos futuros" | `padrao-banco.md` `P-21` |
 | índices de expurgo já no DDL | `ix_person_session_expira`, `ix_audit_log_occurred`, `ix_delivery_queue_fechadas`; `ix_person_token_expira` é parcial (`WHERE used_at IS NULL`) | `ddl-confirmado.md` §4/§5.4/§5.16 |

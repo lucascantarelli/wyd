@@ -44,7 +44,7 @@ Medido na árvore de trabalho, sem alteração durante a medição, Node 26.13.0
 |---|---|
 | `node --test wyd-ops/tests/node/*.test.mjs` | exit **0**, testes, **0,38 s** de parede (2,8 s com o arquivo da guarda de CI, medido em 2026-12-07) |
 | `uv run --project wyd-ops pytest wyd-ops/tests -q` | exit **0**, testes (remedido em 2026-12-11; eram 365 em 2026-12-06), **18,2 s** de parede na aprovação; **34,7 s** remedidos em 2026-11-30 com a suíte de então. Quebra por arquivo: `wyd-ops/docs/planos/plano-de-testes.md` §Cobertura |
-| `uv run --project wyd-ops wyd-ops gate fast --root .` | exit **0**, `gate: PASS (fast, 14,0s)` |
+| `uv run --project wyd-ops wyd-ops gate fast --root.` | exit **0**, `gate: PASS (fast, 14,0s)` |
 
 Três leituras que decidem o resto:
 
@@ -80,7 +80,7 @@ A regra implementada é a do script: `.github/**` com `uses:` por SHA de 40 hex;
 `docker-compose*.yml` rastreados (`git ls-files`) com `@sha256:`; `docker run`/`pull` de workflow; e
 isenção das imagens construídas neste repositório (`wyd/*` e `ghcr.io/<dono>/wyd-docs`). Nada de rede.
 
-**DoD:** `wyd-ops gate check pinos --root .` verde; o CI reprovando pelo `gate-docs` (`gate full`), sem
+**DoD:** `wyd-ops gate check pinos --root.` verde; o CI reprovando pelo `gate-docs` (`gate full`), sem
 job próprio; o script apagado no mesmo PR; `AGENTS.md` §9 e `docs/devops/index.md` com o nome novo.
 
 **Executado.** O domínio `pinos` (`wyd-ops/src/wyd_ops/gate/checks/pinos.py`) entrou no registro e roda

@@ -3,7 +3,7 @@
 Investigação de 2026-11-09 sobre a segunda credencial que o cliente 7662 pede **depois** do login,
 na tela de personagem. É o que o jogador chama de "senha de números" e o cliente chama de
 *lock password*. Este documento é a base do item `0x0FDE` do mapa
-[`docs/rust/08-checklist-funcionalidades.md`](../rust/08-checklist-funcionalidades.md) §1.
+`docs/rust/08-checklist-funcionalidades.md` §1 (fora deste repositório).
 
 ## 1. O que é, quando aparece e como o jogador vive com ela
 

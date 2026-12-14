@@ -49,7 +49,7 @@ provisionamento não pode alterar saldo, item, nível ou sessão.
 O provisionamento do `RF-POR-004` passa pelo **fio**: o portal autentica a pessoa e chama
 `POST /accounts` no `wyd-admin`, com `X-Person-Id` e `Idempotency-Key`; o admin grava
 `game.account` + `game.account_wallet` (`coin = 0`) + `ops.audit_log` na mesma transação, sob trava por
-pessoa, como `wyd_admin`. A migration `0036_admin_conta.sql` concede ao `wyd_admin` apenas
+pessoa, como `wyd_admin`. A migration `0030_admin_conta.sql` concede ao `wyd_admin` apenas
 `SELECT, INSERT` em `game.account` e `INSERT` em `game.account_wallet`. O `wyd_portal` continua sem
 `USAGE` em `game`.
 

@@ -112,7 +112,7 @@ A issue criada no GitHub deve usar o template `tarefa.yml` e preencher o campo "
 - `wyd-net`: `wyd-net/docs/roadmap/roadmap.md` (F0), `wyd-net/docs/arquitetura/componentes.md`, `wyd-net/docs/specs/requisitos.md` (`RF-NET-001`, `RF-NET-002`, `RNF-NET-005`), `wyd-net/lacunas.md` (`LNET-01` como medição, `LNET-02`, `LNET-03`, `LNET-04`).
 - `wyd-net` ADR aceito: `wyd-net/docs/arquitetura/adr/adr-net-0001-politica-de-limites.md` (política de limites; valores continuam pendentes de medição).
 - Operação e gate: `wyd-ops/docs/planos/plano-de-testes.md`, `wyd-ops/docs/roadmap/roadmap.md` (F0, F5), `wyd-ops/docs/specs/requisitos.md` (`RF-OPS-001`, `RF-OPS-007`).
-- Regras do projeto: `AGENTS.md` §5 (invariantes), §7 (fluxo), §8 , §9 (CI e operação).
+- Regras do projeto: `AGENTS.md` §5 (invariantes), §7 (fluxo), §8, §9 (CI e operação).
 
 ## 10. O que permanece aberto
 

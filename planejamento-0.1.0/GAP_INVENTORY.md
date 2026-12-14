@@ -64,7 +64,7 @@ Data: 2026-12-14. Base: os cinco planos referenciados e o estado real do reposit
   chamada à porta. `grep` de `sqlx`, `PgPool`, `PgConnection`, `.begin(` e `.commit(` em `dominio`,
   `porta` e `aplicacao` = **0**. A guarda `dominio_porta_aplicacao_sem_sqlx` prova a regra. A
   exigência vem de `proposta-reorganizacao-em-camadas.md` §5 — “`aplicacao` sem `adaptador`” — e da
-  decisão `D7` (“`admin` ... no `Transaction`”); não há cláusula que autorize transação crua na
+  decisão `D7` (“`admin`... no `Transaction`”); não há cláusula que autorize transação crua na
   aplicação.
 - **Lista item-a-item.** W2 nomes §4.2: **implementado** (`src/migracao`, `src/provisionamento`; 0
   nomes antigos). W3 SQL/driver fora de domínio, porta e aplicação: **implementado** (`gateway/` +

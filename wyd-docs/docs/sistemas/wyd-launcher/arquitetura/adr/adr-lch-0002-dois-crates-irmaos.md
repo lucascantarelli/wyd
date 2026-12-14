@@ -69,7 +69,7 @@ grep -c 'crates/wyd-launcher-ui' Cargo.toml                                 # 1:
 sed -n '/^default-members/,/^]/p' Cargo.toml | grep -c 'launcher-ui'        # 0
 
 # 3. a janela só compila no job do Windows
-grep -n 'launcher / windows-latest' .github/workflows/ci.yml
+grep -n 'launcher / windows-latest'.github/workflows/ci.yml
 ```
 
 A decisão está em vigor quando existe um `Cargo.toml` por crate, nenhum `crates/wyd-launcher/core/`, e a

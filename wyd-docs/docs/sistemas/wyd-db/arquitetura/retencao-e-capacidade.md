@@ -34,7 +34,7 @@ Três níveis de afirmação convivem aqui:
 | Existe limiar de latência ou capacidade? | **não**; nenhum limiar foi aprovado | `specs/requisitos-funcionais.md`, "não medido" |
 | Existe número de produção para comparar? | **não**; não há produção nem volume medido | `specs/restricoes-e-premissas.md` §2 |
 | Qual é o limiar de partição? | **`~10 M` linhas por tempo**, decisão de `P-21`, **não medição** | `padrao-banco.md` `P-21` |
-| Quando a medição de volume acontece? | **depois da série**; ``planos/metricas.md`` (`planejamento-0.1.0/wyd-db/docs/planos/metricas.md`) já existe e declara volume e latência como não medidos | `lacunas.md` `M20`; `planos/plano-de-documentacao.md` §2 |
+| Quando a medição de volume acontece? | **depois da série**; `planos/metricas.md` (`planejamento-0.1.0/wyd-db/docs/planos/metricas.md`) já existe e declara volume e latência como não medidos | `lacunas.md` `M20`; `planos/plano-de-documentacao.md` §2 |
 
 **O que esta página não faz:** não estima volume por analogia com o legado e não transforma o teto
 estrutural de uma linha viva em volume. O teto de `3` tokens por pessoa, por exemplo, é uma regra de
@@ -51,7 +51,7 @@ Duas consequências já valem:
 
 - categoria com retenção `pendente` **não vai a produção**, embora o planejamento e o DDL sigam livres;
 - a página não escolhe prazo de retenção: os prazos decididos estão nas fontes citadas e os abertos
-  continuam em ``proposta-retencao-pendente.md`` (`planejamento-0.1.0/wyd-db/docs/proposta-retencao-pendente.md`).
+  continuam em `proposta-retencao-pendente.md` (`planejamento-0.1.0/wyd-db/docs/proposta-retencao-pendente.md`).
 
 ## 3. Matriz de crescimento e retenção
 
@@ -200,17 +200,17 @@ limiar numérico de alerta foi aprovado, e esta página não inventa um.
   (`Q-BLK-03`); `Q-RET-7 = A` já fixava 30 dias de cópia diária, rotação, criptografia fora do host e
   restore trimestral. O que **não** existe: contrato e região do destino, credencial administrativa
   nominal, ensaio de restore e os próprios jobs — a rotina escrita está em
-  ``planos/plano-de-manutencao.md`` (`planejamento-0.1.0/wyd-db/docs/planos/plano-de-manutencao.md`) e o procedimento, em
+  `planos/plano-de-manutencao.md` (`planejamento-0.1.0/wyd-db/docs/planos/plano-de-manutencao.md`) e o procedimento, em
   [`guia-administrador/backup-e-restore.md`](../guia-administrador/backup-e-restore.md).
 - **A validação jurídica de `Q-DP-2`:** o dono definiu em 2026-11-24 o artefato **parecer jurídico
 escrito, por finalidade**; o parecer **não existe** e `Q-DP-2/validação` continua pendente. `Q-RET-3`
 foi decidida em A pelo dono na mesma data, por ciclo de vida, **sem** transformar essa dispensa em
 validação jurídica; esta página não declara base legal.
 - **O prazo das categorias `pendente`:** está em
-  ``proposta-retencao-pendente.md`` (`planejamento-0.1.0/wyd-db/docs/proposta-retencao-pendente.md`), não aqui. Não resta categoria de
+  `proposta-retencao-pendente.md` (`planejamento-0.1.0/wyd-db/docs/proposta-retencao-pendente.md`), não aqui. Não resta categoria de
   retenção `pendente`; `Q-RET-6` tem política decidida, mas a aplicação do índice/job e a preservação
   legal continuam pendentes.
-- **O número medido e o percentual de prontidão:** são de ``planos/metricas.md`` (`planejamento-0.1.0/wyd-db/docs/planos/metricas.md`);
+- **O número medido e o percentual de prontidão:** são de `planos/metricas.md` (`planejamento-0.1.0/wyd-db/docs/planos/metricas.md`);
   o percentual de páginas está medido, e volume/latência seguem não medidos (`M20`).
 - **A matriz nominal das 109 tabelas:** a forma foi decidida em `Q-CAP-2 = A` e aplicada às 25 tabelas
   das populações de §3.1–§3.3; as 84 restantes estão declaradas em §3.4, não omitidas.
@@ -237,6 +237,6 @@ Até lá, a ausência de número é uma **lacuna declarada**, não um zero e nã
   para `Q-RET-6/7`; **não resta categoria de retenção aberta**.
 - A regra de partição e a retenção declarada vêm de `padrao-banco.md` `P-21`.
 - A ausência de volume, limiar e custo de vacuum vem de
-  ``proposta-retencao-pendente.md`` (`planejamento-0.1.0/wyd-db/docs/proposta-retencao-pendente.md`) §2 e de
-  ``proposta-decisoes-capacidade.md`` (`planejamento-0.1.0/wyd-db/docs/proposta-decisoes-capacidade.md`) §2.
+  `proposta-retencao-pendente.md` (`planejamento-0.1.0/wyd-db/docs/proposta-retencao-pendente.md`) §2 e de
+  `proposta-decisoes-capacidade.md` (`planejamento-0.1.0/wyd-db/docs/proposta-decisoes-capacidade.md`) §2.
 - A página **não** foi aceita, não foi medida e não fecha a Onda 5.

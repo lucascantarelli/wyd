@@ -98,9 +98,9 @@ ambiente; o nome da variável é de `configuracao.md`.
 
 - Não decide prazo de retenção: isso é de `docs/arquitetura/retencao-e-capacidade.md` e das `Q-RET`.
 - Não define RPO/RTO nem destino da cópia: é de
-  [`backup-e-restore.md`](../guia-administrador/backup-e-restore.md).
+  [`backup-e-restore.md`](../../../../wyd-docs/docs/sistemas/wyd-db/guia-administrador/backup-e-restore.md).
 - Não cobre a recuperação de desastre: é de
-  [`recuperacao-de-desastre.md`](../guia-administrador/recuperacao-de-desastre.md).
+  [`recuperacao-de-desastre.md`](../../../../wyd-docs/docs/sistemas/wyd-db/guia-administrador/recuperacao-de-desastre.md).
 - Não fixa a credencial nominal nem o inventário de papéis: `guia-administrador/index.md` §3 e
   `Q-BLK-04` (pendente).
 - Não cria job para `person_consent`: não há expurgo por tempo (`Q-RET-3 = A`).

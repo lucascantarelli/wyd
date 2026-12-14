@@ -23,7 +23,7 @@ custo de cada opção.
 ## 2. O que o código faz hoje (`V`, 2026-12-11)
 
 - O filtro roda **na memória**, sobre as linhas que a view já devolveu: no máximo **16**, porque
-  `game.v_character_equipment` filtra `slot BETWEEN 0 AND 15` (`crates/wyd-db/migrations/0029_views.sql`,
+  `game.v_character_equipment` filtra `slot BETWEEN 0 AND 15` (`crates/wyd-db/migrations/0023_views.sql`,
   linhas 48–59). Não há consulta nova no caminho do filtro.
 - A categoria vem do **slot**, não do catálogo: `SLOT_GROUPS` em
   `wyd-portal/src/app/personagem/[id]/page.tsx`.

@@ -125,7 +125,7 @@ do backup** — o cliente não fica apontando para o loopback se você esquecer 
 
 O `stop` (e o `abort`, inclusive depois de queda do ECAP) já repõe os originais. A saída traz
 `restored=serverlist.bin sha256=<hash>` e `restored=sn.bin sha256=<hash>`, iguais aos de
-`originais\sha256.txt`, e a ficha registra `Restauração automática | sim: ...`.
+`originais\sha256.txt`, e a ficha registra `Restauração automática | sim:...`.
 
 Se a saída não mostrar `restored=` (sessão antiga, `stop` interrompido) ou o `stop` falhar, rode o
 comando abaixo — ele é idempotente e confere o hash de antes de gravar:
@@ -174,7 +174,7 @@ estão em [`pacote-de-decisao-captura-a1.md`](../specs/pacote-de-decisao-captura
 | `E_PEER`/`complete=false` com `peer_*` ausente | peer da #321 não está no ar | suba o peer e repita; sem ele A1 não fecha |
 | `client_changed=true` | `WYD.exe` mudou durante a sessão (patch/update) | descarte a captura; refaça com a build 7662 |
 | `restore` com “backup corrompido” | `originais/` alterado | **não** edite à mão; recupere o original do backup do cliente e registre na ficha |
-| `já existe captura em ...` | `--session-id` repetido | use sessão nova; o ECAP não sobrescreve |
+| `já existe captura em...` | `--session-id` repetido | use sessão nova; o ECAP não sobrescreve |
 
 ## 11. O que este roteiro não faz
 

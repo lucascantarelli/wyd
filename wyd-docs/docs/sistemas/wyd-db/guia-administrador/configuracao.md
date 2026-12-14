@@ -1,7 +1,7 @@
 > Pergunta: "quais parâmetros existem, o que cada um faz e onde ele é lido?"
 > Público: Operação e quem instala o `wyd-db`
 > Dono: equipe do `wyd-db` com a operação
-> Base: `src/provision/spec.md` §3 e §7; `src/migrate/spec.md` §7 e §9; `docs/arquitetura/seguranca.md`; `lacunas.md` `M24` e `M27`
+> Base: `docs/planos/proposta-reorganizacao-em-camadas.md` §3 e §7; `docs/planos/proposta-reorganizacao-em-camadas.md` §7 e §9; `docs/arquitetura/seguranca.md`; `lacunas.md` `M24` e `M27`
 > Revisado em: 2026-11-22
 
 **Estado:** proposto (2026-11-22)
@@ -9,7 +9,7 @@
 O contrato de ambiente do `wyd-db` tem uma regra que vale mais que a lista: **cada processo lê só a
 DSN do seu papel**, e DSN ausente é erro que **nomeia a variável** — nunca um `localhost` silencioso.
 Não existe `DATABASE_URL` na `0.1.0`: um nome único para todos os papéis é como um superusuário entra
-em runtime sem ninguém notar (`src/provision/spec.md` §3). Esta página lista os nomes e o efeito; os
+em runtime sem ninguém notar (`docs/planos/proposta-reorganizacao-em-camadas.md` §3). Esta página lista os nomes e o efeito; os
 **valores** são do ambiente e nunca aparecem aqui.
 
 ## 1. DSNs por papel
@@ -27,9 +27,9 @@ em runtime sem ninguém notar (`src/provision/spec.md` §3). Esta página lista 
 > [!WARNING] A DSN do `wyd_admin` ainda não está na tabela do contrato
 > A decisão `M27` (2026-11-21) criou o papel `wyd_admin` com DSN própria, `WYD_DB_URL_ADMIN`,
 > nomeada em [`seguranca.md`](../arquitetura/seguranca.md) e em `lacunas.md` `M27`. A tabela de
-> `src/provision/spec.md` §3, de 2026-11-18, tem seis linhas e **ainda não inclui essa sétima
+> `docs/planos/proposta-reorganizacao-em-camadas.md` §3, de 2026-11-18, tem seis linhas e **ainda não inclui essa sétima
 > variável**. Esta página lista a linha com a marca de decisão, mas não corrige o contrato: a
-> correção é de `src/provision/spec.md` §3, na próxima revisão dele.
+> correção é de `docs/planos/proposta-reorganizacao-em-camadas.md` §3, na próxima revisão dele.
 
 ## 2. Variáveis de instalação e do runner
 **Sem arquivo no repositório:** `spec.rs` — caminho planejado (ou nome do legado citado como referência); nenhum desses arquivos está versionado hoje.
@@ -44,7 +44,7 @@ em runtime sem ninguém notar (`src/provision/spec.md` §3). Esta página lista 
 `WYD_MIGRATIONS_DIR` é o **único com default** (`/migrations`, o caminho que as imagens copiam) e é
 dado de instalação, não segredo. `WYD_ENV_FILE` também não é segredo; ele só é lido pelo binário.
 `lock_timeout` não é variável de ambiente: é campo do `MigrateConfig`, com faixa validada — fora dela
-o construtor devolve erro, não corrige em silêncio (`src/migrate/spec.md` §9).
+o construtor devolve erro, não corrige em silêncio (`docs/planos/proposta-reorganizacao-em-camadas.md` §9).
 
 Papel esperado (`wyd_migrator`) e versão do servidor (17) **não são configuração**: são constantes do
 runner. Uma checagem de segurança que se desliga por arquivo de ambiente não é checagem; mudar
@@ -79,7 +79,7 @@ que mostra a folga — **53 de 97**, com 4 pools de runtime, runner, provision e
 
 | O que | Onde vive | Regra |
 |---|---|---|
-| nome e atributo do papel | `src/provision/spec.md` §2, versionado | vira `db/roles.sql` por `render` |
+| nome e atributo do papel | `docs/planos/proposta-reorganizacao-em-camadas.md` §2, versionado | vira `db/roles.sql` por `render` |
 | senha do papel `LOGIN` | ambiente ou cofre | nunca no git, no SQL gerado ou em log |
 | DSN (`WYD_DB_URL_*`, `WYD_PROVISION_DSN`) | ambiente ou cofre | **segredo**: a senha viaja dentro; `Debug` do `Dsn` é redigido |
 | autenticação permitida | `pg_hba.conf` do ambiente | fora do escopo desta página |
@@ -87,14 +87,14 @@ que mostra a folga — **53 de 97**, com 4 pools de runtime, runner, provision e
 
 A DSN é secret **pelo valor**, não pelo nome: o nome da variável pode aparecer em documentação e em
 mensagem de erro, o valor não. Nenhum caminho de `Display`/`Debug` do crate imprime a senha
-(`src/dsn.md`; `src/provision/spec.md` §7). O `SESSION_SECRET` do portal **não** é lido pelo `wyd-db`
+(`src/dsn.md`; `docs/planos/proposta-reorganizacao-em-camadas.md` §7). O `SESSION_SECRET` do portal **não** é lido pelo `wyd-db`
 e não faz parte deste contrato.
 
 ## 5. O que muda sem reiniciar
 
 **Nada do contrato recarrega a quente.** No runner, o binário monta o `MigrateConfig` no boot e a
 partir daí só usa o valor recebido; trocar a DSN ou o diretório exige **novo processo**
-(`src/migrate/spec.md` §9–§10.1). Para os serviços de jogo, portal e staff, **não há desenho de
+(`docs/planos/proposta-reorganizacao-em-camadas.md` §9–§10.1). Para os serviços de jogo, portal e staff, **não há desenho de
 recarga documentado**; reiniciar o processo é o caminho conservador até que exista um.
 
 O que muda sem reiniciar é do **ambiente**, não do contrato: `pg_hba.conf` pode ser recarregado pelo
@@ -108,6 +108,6 @@ não mudam por ambiente.
   [`pool-e-transacoes.md`](../guia-desenvolvedor/pool-e-transacoes.md), não aqui.
 - **A linha `WYD_DB_URL_ADMIN` no contrato:** está na decisão `M27`, não na tabela de §3; a
   divergência está declarada acima e não é corrigida por esta página.
-- **Instalação e ordem:** são de ``plano-de-implantacao.md`` (`planejamento-0.1.0/wyd-db/docs/planos/plano-de-implantacao.md`).
+- **Instalação e ordem:** são de `plano-de-implantacao.md` (`planejamento-0.1.0/wyd-db/docs/planos/plano-de-implantacao.md`).
 - **Prova de conexão:** `WYD_DB_TEST_URL` e o roteiro de teste são de
   [`testes-de-sistema.md`](../guia-teste/testes-de-sistema.md).

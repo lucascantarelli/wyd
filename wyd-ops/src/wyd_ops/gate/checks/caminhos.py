@@ -51,8 +51,9 @@ from ..documentacao import DOCS, PLANEJAMENTO, paginas_publicadas
 from ..model import CheckResult
 from ..workspace import Workspace
 from . import _texto
-from .censos import PENDENCIAS
 from .skills import CARA_DE_CAMINHO, CITACAO_CAMINHO, PLACEHOLDER, SEM_ARQUIVO
+
+PENDENCIAS = "planejamento-0.1.0/wyd-db/pendencias-de-fechamento.md"
 
 # Ausência declarada no próprio trecho: o que o `SEM_ARQUIVO` das skills cobre mais o vocabulário do
 # planejamento (`previsto`, `esqueleto`, `reservado`, `ainda não`). Sem uma destas marcas, caminho

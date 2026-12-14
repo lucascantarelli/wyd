@@ -3,7 +3,7 @@
 > Pergunta: "como o launcher monta o `serverlist.bin`: o que vai na célula 0 de cada grupo, como um host ocupa 64 B e o que ele recusa antes de escrever?"
 > Público: desenvolvimento do launcher, `wyd-portal` (fonte da lista), `wyd-server` (presença), QA
 > Dono: equipe do `wyd-launcher`; **aceite do byte é do dono do sistema**
-> Base: `docs/proposta-decisoes-launcher.md` (`Q-LCH-2` = A); `lacunas.md` `LLCH-02`; `docs/specs/requisitos.md` `RF-LCH-005`; `docs/roadmap/WYDLCH-F2.md`; `crates/wyd-db/migrations/0007_game_session.sql`; `crates/wyd-db/migrations/0029_views.sql`
+> Base: `docs/proposta-decisoes-launcher.md` (`Q-LCH-2` = A); `lacunas.md` `LLCH-02`; `docs/specs/requisitos.md` `RF-LCH-005`; `docs/roadmap/WYDLCH-F2.md`; `crates/wyd-db/migrations/0007_game_session.sql`; `crates/wyd-db/migrations/0023_views.sql`
 > Revisado em: 2026-12-06
 
 **Estado:** proposto (2026-12-02; Q-LC-1/2 aguardam captura; Q-LC-3/4 decididas em 2026-12-06) — **proposta de byte do autor desta página, não decisão do dono.**
@@ -28,7 +28,7 @@ Estes fatos não são propostos por esta página; ela os transcreve e aponta o d
 | F2 | O arquivo tem **10 × 11 × 64 B**: **célula 0 = status**, **células 1–10 = host** | mesma decisão | `V` |
 | F3 | `game.server_channel` tem `group_id` 0–9, `channel` 0–10, `host` (texto não vazio), `status_url` (≤ 32 caracteres), `enabled`, `max_players`, `maintenance`, `role` ∈ {`normal`, `verde`} e `note` | `crates/wyd-db/migrations/0007_game_session.sql` linhas 2–25 | `V`, 2026-12-02 |
 | F4 | O canal 0 é a **linha de status** do grupo: `ck_server_channel_jogavel` exige `max_players`, `maintenance` e `role` **nulos** no canal 0 e **preenchidos** nos canais 1–10 | mesmo arquivo, `ck_server_channel_jogavel` | `V`, 2026-12-02 |
-| F5 | A presença viva é `game.v_live_session`, que expõe `group_id` e `channel` das sessões com `released_at IS NULL` | `crates/wyd-db/migrations/0029_views.sql` linhas 9–23 | `V`, 2026-12-02 |
+| F5 | A presença viva é `game.v_live_session`, que expõe `group_id` e `channel` das sessões com `released_at IS NULL` | `crates/wyd-db/migrations/0023_views.sql` linhas 9–23 | `V`, 2026-12-02 |
 | F6 | `RF-LCH-005` exige: "canal fora do ar oculto; cache local" | `docs/specs/requisitos.md` §RF-LCH-005 | `V` |
 | F7 | O `## DoD` da fatia F2 exige: "lista vazia mostra estado vazio" e "canal inválido é recusado" | `docs/roadmap/WYDLCH-F2.md` §DoD | `V` |
 
@@ -175,6 +175,6 @@ que a biblioteca mostra tela.
 - Requisito: `RF-LCH-005` em `docs/specs/requisitos.md`; contrato L2.
 - Fatia: `docs/roadmap/WYDLCH-F2.md`; `docs/roadmap/roadmap.md`.
 - Fonte de dados: `crates/wyd-db/migrations/0007_game_session.sql` (`game.server_channel`) e
-  `crates/wyd-db/migrations/0029_views.sql` (`game.v_live_session`).
+  `crates/wyd-db/migrations/0023_views.sql` (`game.v_live_session`).
 - Código atual do crate: `crates/wyd-launcher/src/lib.rs` (módulos `canon`, `manifest`, `patch`,
   `signature`, `verify`; nenhum de lista de canais).

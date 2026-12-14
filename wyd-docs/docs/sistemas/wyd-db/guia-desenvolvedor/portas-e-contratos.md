@@ -1,14 +1,15 @@
 > Pergunta: "que porta eu uso para ler a série, gravar ledger, pegar lock ou aplicar um script?"
 > Público: Desenvolvedor do runner e do provisionamento
 > Dono: equipe do `wyd-db`
-> Base: `src/migrate/spec.md` §10; `src/provision/spec.md` §5; `wyd-db-0.1.0.md` §6.16.1–§6.16.2;
+> Base: `docs/planos/proposta-reorganizacao-em-camadas.md` §10; `docs/planos/proposta-reorganizacao-em-camadas.md` §5; `wyd-db-0.1.0.md` §6.16.1–§6.16.2;
 > `wyd-core-0.1.0.md` §3.2
 > Revisado em: 2026-11-23
 
 **Estado:** proposto (2026-11-22)
 
 Existem **sete portas desenhadas** no runner/provisionamento e **uma porta de repositório com
-contrato**, a C4 do core. As demais portas de `repo/` (pessoa, item, economia) ainda não têm contrato.
+contrato**, a C4 do core. As demais portas de jogo (conta, conteúdo, controle, mercado, moderação)
+ainda não têm contrato escrito.
 A regra é simples: a porta é a menor unidade que o `app` precisa; o adapter é quem fala `sqlx` ou
 `std::fs`.
 
@@ -44,25 +45,26 @@ texto. Um único adapter implementa as duas portas com o mesmo pool.
 | ler os arquivos da série | `Source` | `std::fs` no `app` |
 | saber o que já foi aplicado | `Ledger` | consulta SQL no runner |
 | aplicar um arquivo e registrar no ledger | `MigrationExecutor` + `MigrationTxn` | transação montada no `app` |
-| impedir duas migrações concorrentes | `AdvisoryLock` | `SELECT ... FOR UPDATE` inventado |
+| impedir duas migrações concorrentes | `AdvisoryLock` | `SELECT... FOR UPDATE` inventado |
 | ler os papéis do cluster | `provision::Catalog` | `pg_roles` direto no `app` |
 | aplicar o SQL de papéis | `provision::Script` | `sqlx` no `domain` |
 | consultar sessão/personagem ou commitar estado | C4 do core (`CoreRepository`) | SQL direto no core |
-| consultar pessoa, item ou economia | porta de `repo/` ainda sem contrato | C4 não cobre |
+| consultar conta, conteúdo, mercado ou moderação | porta de jogo ainda sem contrato escrito | C4 não cobre |
 
 ## 4. Contratos que ainda não existem
 
-- **Portas de `repo/`:** a exceção é C4, que tem contrato em §5 e em `wyd-core-0.1.0.md` §3.2;
+- **Portas de `porta/`:** a exceção é C4, que tem contrato em §5 e em `wyd-core-0.1.0.md` §3.2;
   pessoa, conta, item e economia continuam sem trait, assinatura ou erro.
-- **Porta de transferência/save:** `transfer/save/` é página planejada; não há contrato de lote.
-- **Porta de configuração:** `repo/config.rs` não tem contrato de leitura/escrita.
+- **Porta de save em lote:** o caminho vive em `aplicacao/salvar_personagem/` e em
+  `adaptador/postgres/gateway/salvar_personagem/`; o contrato de lote ainda não está escrito.
+- **Porta de configuração:** `pool/configuracao.rs` não tem contrato de leitura/escrita.
 - **Erros de porta:** `SourceError`, `LedgerError`, `SqlError`, `LockError`, `CatalogError` e
   `ScriptError` são tipos do módulo; a página de erro de cada módulo é a dona da variante e do código.
 
 ## 5. Porta C4 do core (2026-11-23)
 
 **Quem é dono.** O `wyd-core` define a forma de `CoreRepository`, `UnitOfWork`, `StoreError` e dos
-snapshots. O `wyd-db` implementa o adapter em `repo/`, é dono do SQL, da transação e do mapeamento de
+snapshots. O `wyd-db` implementa o adaptador em `adaptador/postgres/`, é dono do SQL, da transação e do mapeamento de
 constraint. O `wyd-server` compõe e injeta o adapter; o core não importa `wyd-db` nem `sqlx`.
 
 | Operação | Entrada | Saída | Obrigação do adapter |

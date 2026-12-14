@@ -44,10 +44,10 @@
 ## Comandos
 
 ```bash
-make gate-fast                 # ciclo curto: layout, alvos, caminhos, skills, lacunas, contagens, testes, censos, capacidades, hoje, workflows, pinos, rotulos
+make gate-fast                 # ciclo curto: layout, alvos, caminhos, skills, lacunas, testes, workflows, pinos, rotulos
 make gate                      # testes dos verificadores + build, links e todos os domínios
 make test-gate                 # atalho isolado para os testes de fixture
-uv run --project wyd-ops wyd-ops gate fast --root . --json
+uv run --project wyd-ops wyd-ops gate fast --root. --json
 ```
 
 ## CI, cobertura e monitoramento

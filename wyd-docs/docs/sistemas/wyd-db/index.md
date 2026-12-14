@@ -230,7 +230,7 @@ para a medição do sistema.
 ## 📦 Escopo desta edição
 
 > [!NOTE] O que está documentado e o que fica fora
-> **Dentro:** o schema da série 0.1.0 (`0001_bootstrap.sql` … `0029_views.sql` — contagem de
+> **Dentro:** o schema da série 0.1.0 (`0001_bootstrap.sql` … `0023_views.sql` — contagem de
 > arquivos, tabelas e `SCHEMA_VERSION` em `plano-migrations.md` §3), o crate `wyd-db`
 > (portas, adapter, pool, migrations, filas), o seed de desenvolvimento, a operação do banco e os
 > requisitos que ele precisa cumprir.
@@ -263,6 +263,11 @@ Este mapa garante que toda página de `docs/` seja alcançável a partir deste �
 
 - [Módulos do `wyd-db` — detalhamento](modulos.md)
 
+### migrations
+
+A série tem uma página por arquivo, de `0001` a `0038`, com o mesmo nome do `.sql`. O índice dono da
+lista é `planejamento-0.1.0/wyd-db/migrations/index.md`.
+
 ### roadmap
 
 - `WYDDB-001 — fixar lint e documentação pública do crate` (`planejamento-0.1.0/wyd-db/docs/roadmap/WYDDB-001.md`)
@@ -280,7 +285,7 @@ Este mapa garante que toda página de `docs/` seja alcançável a partir deste �
 - `WYDDB-013 — implementar AdvisoryLock e timeout` (`planejamento-0.1.0/wyd-db/docs/roadmap/WYDDB-013.md`)
 - `WYDDB-014 — ordenar preflight, lock e apply no runner` (`planejamento-0.1.0/wyd-db/docs/roadmap/WYDDB-014.md`)
 - `WYDDB-015 — separar Catalog e Script no provisionamento` (`planejamento-0.1.0/wyd-db/docs/roadmap/WYDDB-015.md`)
-- `WYDDB-016 — concentrar SQL de repositório em repo/pg.rs` (`planejamento-0.1.0/wyd-db/docs/roadmap/WYDDB-016.md`)
+- `WYDDB-016 — concentrar SQL de repositório em adaptador/postgres/` (`planejamento-0.1.0/wyd-db/docs/roadmap/WYDDB-016.md`)
 - `WYDDB-017 — implementar save em lote do personagem` (`planejamento-0.1.0/wyd-db/docs/roadmap/WYDDB-017.md`)
 - `WYDDB-018 — drenar ops.delivery_queue com idempotência` (`planejamento-0.1.0/wyd-db/docs/roadmap/WYDDB-018.md`)
 - `WYDDB-019 — aplicar grants de portal sem duplicar` (`planejamento-0.1.0/wyd-db/docs/roadmap/WYDDB-019.md`)

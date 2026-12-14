@@ -97,7 +97,7 @@ criadas). `$argon2id$...` representa um hash válido, nunca uma senha real.
 - **Entrada:** `account_id`, `group_id`, `channel`, `client_version`.
 - **Saída:** linha em `game.session` com `released_at` nulo.
 - **Critério de aceitação:** dois `INSERT` com o mesmo `account_id` e `released_at IS NULL` resultam no
-  segundo `23505` em `ux_session_viva_por_conta`; depois de `UPDATE ... SET released_at = now(),
+  segundo `23505` em `ux_session_viva_por_conta`; depois de `UPDATE... SET released_at = now(),
   released_reason = 'disconnect'`, a nova sessão entra.
 - **Tabela e porta:** `game.session` (`migrations/0007_game_session.md`); porta `session` (planejada).
 - **Issue:** #118.
@@ -108,7 +108,7 @@ criadas). `$argon2id$...` representa um hash válido, nunca uma senha real.
   motivo não vazio, autor e instante; não altera `game.account.status`.
 - **Entrada:** `account_id`, `reason`, `blocked_by`.
 - **Saída:** linha de moderação com `blocked = true`.
-- **Critério de aceitação:** `INSERT ... (account_id, blocked, reason, blocked_by, blocked_at) VALUES
+- **Critério de aceitação:** `INSERT... (account_id, blocked, reason, blocked_by, blocked_at) VALUES
   (1, true, '', 1, now())` falha com `23514` em `ck_account_moderation_motivo`; sem `blocked_by`,
   falha em `ck_account_moderation_autor`; sem `blocked_at`, em `ck_account_moderation_instante`.
 - **Tabela e porta:** `game.account_moderation` (`migrations/0005_game_account.md`); porta `moderation`

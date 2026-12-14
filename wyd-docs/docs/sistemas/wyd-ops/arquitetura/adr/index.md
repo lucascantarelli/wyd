@@ -8,6 +8,15 @@
 
 **Estado:** aceito (2026-12-06; ADRs de DevOps acrescentados em 2026-11-26; propostas de 2026-12-05 decididas em 2026-12-06 — §2.1).
 **Ratificação (2026-12-06, GOV-02):** as linhas `aceito (2026-12-06)` deste índice acompanham o estado das páginas; em 2026-12-07 os ADRs de 2026-12-06 sem implementação concluída voltaram a `proposto` (issue aberta vinculada); seguem `aceito` os cinco com issue fechada — `ADR-DB-0003`, `ADR-LCH-0002`, `ADR-LCH-0003`, `ADR-OPS-0015` e `ADR-OPS-0020`; desses, só o `ADR-OPS-0015` **não está vigente**: foi superado no mesmo dia pelo `ADR-OPS-0019`, com a issue #413 fechada como `not planned`. A proposta `ADR-OPS-0021` continua em §2.2; o `ADR-OPS-0022` foi aceito pelo dono em 2026-12-07, com mTLS obrigatório sem flag.
+**Nota de caminhos (2026-12-14).** O ADR registra a decisão da data dele, inclusive o caminho de
+código que existia então. Dois nomes mudaram depois: `src/migrate/` é hoje `src/migracao/` e
+`src/provision/` é hoje `src/provisionamento/`; a árvore de `repo/` e `transfer/` virou
+`porta/` + `aplicacao/` + `adaptador/` (mapa em
+[`wyd-db/guia-desenvolvedor/mapa-do-crate.md`](../../../wyd-db/guia-desenvolvedor/mapa-do-crate.md)).
+As páginas de planejamento `src/migrate/spec.md` e `src/provision/spec.md`, citadas por alguns ADRs,
+foram removidas em 2026-12-14; o contrato que elas descreviam vive no código e no plano de camadas do
+`wyd-db`. A citação fica como registro histórico e não é ponteiro vivo.
+
 **33 ADRs aceitos**, **16 propostos** e **1 rejeitado** hoje (dos aceitos, **1 está superado**); o restante das decisões vive em `lacunas.md`/`docs/` do sistema
 dono e em `decisoes-registradas.md`.
 

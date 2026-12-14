@@ -2,8 +2,8 @@
 
 O pacote concentra duas responsabilidades que antes viviam em scripts separados:
 
-- `gate`: a verificação única da documentação (layout, alvos, skills, lacunas, links,
-  contagens, issues, censos, capacidades, hoje e workflows);
+- `gate`: a verificação única da documentação (layout, ambiente, alvos, antiskip, skills,
+  provas, caminhos, lacunas, links, testes, issues, workflows, pinos e rotulos);
 - `docs`: a montagem do site MkDocs 2.0 a partir das páginas publicadas em `wyd-docs/docs/`.
 
 Cada regra continua em um módulo de `gate/checks/`; este pacote só orquestra, compartilha

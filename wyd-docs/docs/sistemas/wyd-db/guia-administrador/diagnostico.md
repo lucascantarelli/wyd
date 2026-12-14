@@ -1,7 +1,7 @@
 > Pergunta: "a migration está travada ou o schema divergiu; como confirmo e o que faço?"
 > Público: Operação e DBA de plantão
 > Dono: equipe do `wyd-db` com a operação
-> Base: `src/migrate/spec.md` §3–§7 e §11; `guia-administrador/configuracao.md`; `plano-de-qualidade-e-gates.md`
+> Base: `docs/planos/proposta-reorganizacao-em-camadas.md` §3–§7 e §11; `guia-administrador/configuracao.md`; `plano-de-qualidade-e-gates.md`
 > Revisado em: 2026-12-02
 
 **Estado:** aceito (2026-12-02) — ensaio de lock e drift registrado em §2.1
@@ -24,7 +24,7 @@ não matar sessão nem editar ledger sem identificar o dono e o efeito.
 ## 2. Lock
 
 O runner usa **advisory lock de sessão**, não de transação, porque uma sessão atravessa uma transação
-por arquivo. A chave é constante e documentada em `src/migrate/spec.md` §5
+por arquivo. A chave é constante e documentada em `docs/planos/proposta-reorganizacao-em-camadas.md` §5
 (`MIGRATION_LOCK_KEY = 0x5759_4404`); mudá-la é mudar o contrato entre versões do binário. O timeout
 padrão é 10 s e o estouro vira `LockBusy`, com código 3.
 
@@ -60,9 +60,9 @@ lock e tentou a segunda execução, como dois runners concorrentes.
 $ WYD_DB_TEST_URL=postgres://wyd_migrator:test@127.0.0.1:55437/wyd_runner \
     cargo test --test runner -- --nocapture drift cap37
 running 3 tests
-test drift_de_um_byte_no_arquivo_reprova_com_codigo_4 ... ok
-test cap37_segunda_execucao_espera_no_advisory_lock ... ok
-test drift_de_checksum_reprova_status_e_apply ... ok
+test drift_de_um_byte_no_arquivo_reprova_com_codigo_4... ok
+test cap37_segunda_execucao_espera_no_advisory_lock... ok
+test drift_de_checksum_reprova_status_e_apply... ok
 
 test result: ok; 0 failed; 0 ignored; 0 measured; 4 filtered out; finished in 16.68s
 ```

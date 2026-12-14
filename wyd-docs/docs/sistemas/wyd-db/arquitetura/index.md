@@ -71,6 +71,6 @@ cresce quando uma decisão é tomada (`wyd-db-0.1.0.md` §6.4).
 - **O passo a passo de uma migration:** é do
   [`guia do desenvolvedor`](../guia-desenvolvedor/index.md).
 - **O que já foi entregue e o que falta:** é de
-  ``planos/registro-de-execucao.md`` (`planejamento-0.1.0/wyd-db/docs/planos/registro-de-execucao.md`) e de
-  ``planos/metricas.md`` (`planejamento-0.1.0/wyd-db/docs/planos/metricas.md`).
+  `planos/registro-de-execucao.md` (`planejamento-0.1.0/wyd-db/docs/planos/registro-de-execucao.md`) e de
+  `planos/metricas.md` (`planejamento-0.1.0/wyd-db/docs/planos/metricas.md`).
 - **A fila de escrita:** é de `proposta-paginas.md` §8 (planejamento), não desta pasta.

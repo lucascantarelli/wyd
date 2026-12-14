@@ -49,12 +49,12 @@ Os números de página e de teste têm comando; a tabela não copia contagem do 
 
 | Página | Responde |
 |---|---|
-| [Fronteira](docs/arquitetura/fronteira.md) | o que faz, o que não faz, quem consome, o que quebra |
-| [Contrato C4](docs/arquitetura/contrato-c4.md) | rotas, payload, idempotência, erros, prazos, auth |
+| [Fronteira](../../wyd-docs/docs/sistemas/wyd-admin/arquitetura/fronteira.md) | o que faz, o que não faz, quem consome, o que quebra |
+| [Contrato C4](../../wyd-docs/docs/sistemas/wyd-admin/arquitetura/contrato-c4.md) | rotas, payload, idempotência, erros, prazos, auth |
 | [Ações](docs/specs/acoes.md) | tabela, transação, constraint e auditoria de cada ação |
 | [Requisitos](docs/specs/requisitos.md) | `RF`/`RN`/`RNF` com critério de aceitação |
-| [Componentes](docs/arquitetura/componentes.md) | unidades, invariantes, árvore de `src/` e `tests/` |
-| [Autenticação e controle](docs/arquitetura/autenticacao-e-controle.md) | as duas decisões de transporte de 2026-11-22: token de serviço portal → admin e canal de controle com o `wyd-server` |
+| [Componentes](../../wyd-docs/docs/sistemas/wyd-admin/arquitetura/componentes.md) | unidades, invariantes, árvore de `src/` e `tests/` |
+| [Autenticação e controle](../../wyd-docs/docs/sistemas/wyd-admin/arquitetura/autenticacao-e-controle.md) | as duas decisões de transporte de 2026-11-22: token de serviço portal → admin e canal de controle com o `wyd-server` |
 | [Plano de testes](docs/planos/plano-de-testes.md) | alvos, isolamento, comandos, 85% |
 | [Métrica](docs/planos/metricas.md) | páginas, módulos, testes e cobertura medidos |
 | [Banco](docs/planos/banco.md) | pool, transação, idempotência, auditoria e testes |
@@ -79,7 +79,7 @@ O gate do site inclui o `wyd-admin` no `SISTEMAS`; link relativo quebrado reprov
 ## 5. Bloqueios e pendências
 
 **Nenhum bloqueio de implementação.** As duas últimas lacunas fecharam em 2026-11-22, com o "sim" do
-dono às opções recomendadas de [autenticação e controle](docs/arquitetura/autenticacao-e-controle.md):
+dono às opções recomendadas de [autenticação e controle](../../wyd-docs/docs/sistemas/wyd-admin/arquitetura/autenticacao-e-controle.md):
 token de serviço por ambiente com dois valores na rotação (`LAC-ADM-04`, §2) e HTTP interno síncrono com
 ack (`LAC-ADM-03`, §3).
 

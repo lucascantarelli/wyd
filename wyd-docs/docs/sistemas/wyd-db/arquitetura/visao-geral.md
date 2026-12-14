@@ -1,7 +1,7 @@
 > Pergunta: "o que é o `wyd-db` em 10 minutos?"
 > Público: todos os públicos de §2 do plano diretor — é a visão de conjunto
 > Dono: equipe do `wyd-db`
-> Base: `wyd-db-0.1.0.md` §1.2 e §6.17; `plano-migrations.md` §2–§4; `padrao-banco.md` §0–§2; `src/migrate/adapter/mod.md`
+> Base: `wyd-db-0.1.0.md` §1.2 e §6.17; `plano-migrations.md` §2–§4; `padrao-banco.md` §0–§2; `docs/planos/proposta-reorganizacao-em-camadas.md`
 > Revisado em: 2026-11-22
 
 **Estado:** proposto (2026-11-22)
@@ -37,10 +37,10 @@ O recorte oficial de dentro/fora é `wyd-db-0.1.0.md` §1.2; esta tabela é a le
 |---|---|---|
 | banco | PostgreSQL **17** | `padrao-banco.md` §1; `plano-migrations.md` §1 |
 | linguagem do crate | Rust | `wyd-db-0.1.0.md` §1.2 e §6.16 |
-| acesso a SQL | `sqlx`, confinado ao `adapter` | `src/migrate/adapter/mod.md`; `src/migrate/adapter/pg.md` |
-| assíncrono | Tokio; `spawn_blocking` para I/O de arquivo no adapter | `src/migrate/adapter/fs.md` |
+| acesso a SQL | `sqlx`, confinado ao `adapter` | `docs/planos/proposta-reorganizacao-em-camadas.md`; `docs/planos/proposta-reorganizacao-em-camadas.md` |
+| assíncrono | Tokio; `spawn_blocking` para I/O de arquivo no adapter | `docs/planos/proposta-reorganizacao-em-camadas.md` |
 | schemas | `content`, `game`, `portal`, `ops`; `public` vazio | `padrao-banco.md` `P-01` e §2 |
-| migrations | arquivo com `-- migrate:up`/`-- migrate:down`, ledger e checksum | `src/migrate/spec.md` §2–§4 |
+| migrations | arquivo com `-- migrate:up`/`-- migrate:down`, ledger e checksum | `docs/planos/proposta-reorganizacao-em-camadas.md` §2–§4 |
 
 O runtime assíncrono do crate **não está decidido em documento** além do uso de Tokio no adapter; a
 página não promete modelo de executor, número de workers nem política de pool.
@@ -84,4 +84,4 @@ O recorte de atores, credenciais e do que o banco **não** decide é
   implantação declara a pendência.
 - **Seis seeds:** os arquivos `0016`–`0018`, `0020`, `0023` e `0027` esperam dado de origem
   verificado; o plano deles é
-  ``plano-de-dados-e-seeds.md`` (`planejamento-0.1.0/wyd-db/docs/planos/plano-de-dados-e-seeds.md`).
+  `plano-de-dados-e-seeds.md` (`planejamento-0.1.0/wyd-db/docs/planos/plano-de-dados-e-seeds.md`).

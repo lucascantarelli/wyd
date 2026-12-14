@@ -89,7 +89,7 @@ que falta é o ato de aceite, que pertence ao dono da documentação e não ao a
 
 ```bash
 uv run --project wyd-ops wyd-ops docs build                    # build estrito + publicação
-uv run --project wyd-ops wyd-ops gate check links --root .      # link, âncora, navegação, cabeçalho
+uv run --project wyd-ops wyd-ops gate check links --root.      # link, âncora, navegação, cabeçalho
 make gate-fast                                                  # 17 domínios, sem build
 ```
 

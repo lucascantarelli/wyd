@@ -72,7 +72,7 @@ rotação.
 
 ## Como verificar
 
-- `grep -R "WYD_SERVER_CONTROL_TOKEN\|WYD_ADMIN_SERVICE_TOKEN\|WYD_LAUNCHER_SIGNING_KEY\|PROJECT_TOKEN\|SLACK_CI_WEBHOOK" .github/workflows` mostra somente referências `${{ secrets.* }}`, nunca valores; o env dos workflows se chama `SLACK_WEBHOOK_URL` por compatibilidade da action.
+- `grep -R "WYD_SERVER_CONTROL_TOKEN\|WYD_ADMIN_SERVICE_TOKEN\|WYD_LAUNCHER_SIGNING_KEY\|PROJECT_TOKEN\|SLACK_CI_WEBHOOK".github/workflows` mostra somente referências `${{ secrets.* }}`, nunca valores; o env dos workflows se chama `SLACK_WEBHOOK_URL` por compatibilidade da action.
 - `git grep -nE 'postgres://[^ ]+:[^ ]+@'` não encontra DSN com credencial.
 - `release.yml` restringe `WYD_LAUNCHER_SIGNING_KEY` ao job de release; `issue-status.yml` e os avisos
   continuam funcionando sem `PROJECT_TOKEN`/`SLACK_WEBHOOK_URL`.

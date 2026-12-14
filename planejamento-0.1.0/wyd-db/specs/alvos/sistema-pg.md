@@ -100,7 +100,7 @@ ledger e o advisory lock são provados por `runner_pg` (`alvos/runner-pg.md`), q
 | `token_como_hash` | `INSERT` em `portal.person_token` com `token_hash = 'XYZ'`; e em `game.pin_reset` | `23514` em `ck_person_token_hash_forma`/`ck_pin_reset_token_forma`; 64 hexadecimais passam | forma não conferida |
 | `papel_de_jogo_fechado` | `UPDATE game.account SET role = 'gm'`; depois `'player'` | `'gm'` recusado com `23514` em `ck_account_role`; `'player'` passa | `CHECK` ausente ou valor a mais |
 | `hash_argon2id` | `INSERT` em `portal.person` e `game.account` com `password_hash = 'texto'`; depois com `$argon2id$...` | `23514` em `ck_person_senha_hasheada`/`ck_account_senha_hasheada`; o prefixo passa | hash em claro aceito |
-| `bloqueio_nao_muda_status` | moderação `blocked = true` para conta `active`; `UPDATE ... status = 'suspended'` | `status` continua `active`; `'suspended'` recusado por `ck_account_status` | gatilho que muda `status`, ou `suspended` aceito |
+| `bloqueio_nao_muda_status` | moderação `blocked = true` para conta `active`; `UPDATE... status = 'suspended'` | `status` continua `active`; `'suspended'` recusado por `ck_account_status` | gatilho que muda `status`, ou `suspended` aceito |
 | `limiar_de_pin_e_politica` | `pin_failure_count = -1`; e `= 6` com `pin_locked_until` preenchido | `-1` recusado por `ck_account_pin_falhas`; `6` aceito | `CHECK` que fixe o limiar de 5 no schema |
 | `autenticar_portal` | duas sessões vivas para a mesma pessoa; `revoked_at` em uma; `ops.login_attempt` com `surface = 'portal'` e `result = 'bad_secret'` | as duas coexistem, uma revogada e a outra viva; a tentativa é gravada | índice único por pessoa, ou falta de `revoked_at` |
 | `criar_conta_na_vaga` | conta e carteira na vaga 1; slots 1–5 ocupados e uma sexta; duas criações concorrentes na mesma vaga | conta e carteira na mesma vaga; sexta e concorrente recusadas em `ux_account_slot` | `23505` em `ux_account_login`, ou carteira faltando |
@@ -141,7 +141,7 @@ cenário segue sem limiar (`RNF-DB-004`).
 | depuração (`dev`) | `cargo test --test sistema cap39` | 276442, 308077 e 386689 µs | 247049–505514 µs |
 | release | `cargo build --release --bin wyd-db-boot` e o binário direto | 40428, 43276 e 45092 µs | 38148–52573 µs |
 
-Comando de release: `WYD_DB_BOOT_DSN='postgres://…' ./target/release/wyd-db-boot`; de depuração:
+Comando de release: `WYD_DB_BOOT_DSN='postgres://…'./target/release/wyd-db-boot`; de depuração:
 `WYD_DB_TEST_DSN='postgres://…' cargo test --manifest-path crates/wyd-db/Cargo.toml --test sistema
 cap39 -- --nocapture`. O binário de depuração gasta cerca de **6 a 10×** o tempo do release: a diferença é
 **overhead de compilação sem otimização**, não trabalho de boot, e por isso os dois valores ficam separados

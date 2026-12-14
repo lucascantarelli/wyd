@@ -11,7 +11,7 @@ oficial da `0.1.0`, sistema por sistema, para quem constrói, opera e testa o pr
 
 <div class="grid cards" markdown>
 
--   :material-account-hard-hat:{ .lg .middle } **Quero contribuir**
+-   :material-account-hard-hat:{.lg.middle } **Quero contribuir**
 
     ---
 
@@ -20,7 +20,7 @@ oficial da `0.1.0`, sistema por sistema, para quem constrói, opera e testa o pr
 
     [:octicons-arrow-right-24: Começar](contribuir/index.md)
 
--   :material-palette-swatch:{ .lg .middle } **Quero ver exemplos**
+-   :material-palette-swatch:{.lg.middle } **Quero ver exemplos**
 
     ---
 
@@ -29,7 +29,7 @@ oficial da `0.1.0`, sistema por sistema, para quem constrói, opera e testa o pr
 
     [:octicons-arrow-right-24: Ver exemplos](contribuir/exemplos.md)
 
--   :material-book-open-page-variant:{ .lg .middle } **Quero entender o site**
+-   :material-book-open-page-variant:{.lg.middle } **Quero entender o site**
 
     ---
 
@@ -37,7 +37,7 @@ oficial da `0.1.0`, sistema por sistema, para quem constrói, opera e testa o pr
 
     [:octicons-arrow-right-24: Abrir o guia](sistemas/wyd-docs/index.md)
 
--   :material-map-search:{ .lg .middle } **Quero me localizar**
+-   :material-map-search:{.lg.middle } **Quero me localizar**
 
     ---
 

@@ -60,7 +60,7 @@ A lista fechada e a distinção entre skill em disco e cloud estão em
 ```text
 $ uv run --project wyd-ops pytest wyd-ops/tests/gate/checks/test_antiskip.py -q
 .........                                                                [100%]
-$ uv run --project wyd-ops wyd-ops gate check antiskip --root .
+$ uv run --project wyd-ops wyd-ops gate check antiskip --root.
 ✅  gate: PASS (check, 0.7s)
    antiskip    PASS   0.6s  13 fonte(s) do aceite varrido(s); 39 linha(s) `CAP-nn`; 7 alvo(s) no índice
 ```

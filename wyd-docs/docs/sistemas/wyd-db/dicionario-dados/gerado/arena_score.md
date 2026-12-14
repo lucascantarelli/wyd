@@ -85,4 +85,4 @@ diferentes em rounds da mesma partida, e a regra de troca é do runtime.
 
 ## Migration
 
-Forma (dona): `migrations/0028_game_quests_events.md` — arquivo `0028_game_quests_events.sql`.
+Forma (dona): `migrations/0022_game_quests_events.md` — arquivo `0022_game_quests_events.sql`.

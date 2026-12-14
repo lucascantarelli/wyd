@@ -91,7 +91,7 @@
 ## Verificado
 
 - `make gate-fast` → PASS.
-- `wyd-ops gate check links --root .` → PASS (267 páginas, 301 fontes).
+- `wyd-ops gate check links --root.` → PASS (267 páginas, 301 fontes).
 - `make gate` (full) → PASS (25.2s).
 - MCP `server-memory` funcional; integrações GitHub/Slack listadas.
 

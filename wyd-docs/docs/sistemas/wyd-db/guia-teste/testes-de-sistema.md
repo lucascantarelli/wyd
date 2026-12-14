@@ -1,7 +1,7 @@
 > Pergunta: "como provo contra Postgres real?"
 > Público: Desenvolvedor do `wyd-db`
 > Dono: equipe do wyd-db
-> Base: `plano-migrations.md`, `src/provision/spec.md`
+> Base: `plano-migrations.md`, `docs/planos/proposta-reorganizacao-em-camadas.md`
 > Revisado em: 2026-11-18
 
 **Estado:** proposto (2026-11-18)
@@ -24,7 +24,7 @@ fica como se roda a camada de sistema.
 
 ## DSN de teste
 
-`WYD_DB_TEST_URL` conecta como `wyd_migrator` num banco descartável (`src/provision/spec.md` §3);
+`WYD_DB_TEST_URL` conecta como `wyd_migrator` num banco descartável (`docs/planos/proposta-reorganizacao-em-camadas.md` §3);
 ausente, o teste falha nomeando a variável — nunca passa em silêncio. Ela não é lida por `spec.rs`
 nem por binário de produção: só pela suíte.
 

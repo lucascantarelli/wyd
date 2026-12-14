@@ -1,7 +1,7 @@
 > Pergunta: "o que preciso ter na máquina para desenvolver o `wyd-db` e o que ainda não foi decidido?"
 > Público: Desenvolvedor novo
 > Dono: equipe do `wyd-db`
-> Base: `src/provision/spec.md` §3; `src/migrate/spec.md` §9; `plano-migrations.md` §7; `guia-administrador/configuracao.md`
+> Base: `docs/planos/proposta-reorganizacao-em-camadas.md` §3; `docs/planos/proposta-reorganizacao-em-camadas.md` §9; `plano-migrations.md` §7; `guia-administrador/configuracao.md`
 > Revisado em: 2026-11-22
 
 **Estado:** proposto (2026-11-22)
@@ -26,7 +26,7 @@ decisão de implantação, não deste guia.
 ## 2. Variáveis de ambiente
 
 Nenhuma DSN tem default; ausência deve falhar **nomeando a variável**. A fonte é
-`src/provision/spec.md` §3; esta tabela só repete o nome e o leitor, não o valor.
+`docs/planos/proposta-reorganizacao-em-camadas.md` §3; esta tabela só repete o nome e o leitor, não o valor.
 
 | Variável | Papel / uso | Quem lê |
 |---|---|---|
@@ -46,7 +46,7 @@ binário, nunca pela biblioteca; não há valor de DSN nesta página.
 ## 3. Banco local
 
 O mínimo é um PostgreSQL 17 descartável com quatro schemas e os papéis provisionados. A ordem é a de
-``../planos/plano-de-implantacao.md`` (`planejamento-0.1.0/wyd-db/docs/planos/plano-de-implantacao.md`): provisionar papéis, aplicar a
+`../planos/plano-de-implantacao.md` (`planejamento-0.1.0/wyd-db/docs/planos/plano-de-implantacao.md`): provisionar papéis, aplicar a
 série, semear e só então apontar o serviço. O banco de desenvolvimento pode usar a DSN administrativa
 do container; isso satisfaz `CREATEROLE` e posse do banco, mas **não** é o papel de runtime.
 

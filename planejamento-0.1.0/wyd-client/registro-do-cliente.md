@@ -136,7 +136,7 @@ pelo git e continua sendo referência de investigação, não fonte normativa (`
 
 ```bash
 cd deprecated
-node tools/client/analyse.mjs ../wyd-client/files/client/WYD.exe
+node tools/client/analyse.mjs../wyd-client/files/client/WYD.exe
 ```
 
 O comando terminou com exit 0 e conferiu o executável contra o build-alvo 7662 já registrado em §4.
@@ -214,7 +214,7 @@ não gerou golden e não alterou o cliente de forma permanente.
 | 2. responder o status | listener HTTP em `0.0.0.0:80` devolvendo o `serv00.htm` mínimo | `GET /serv00.htm HTTP/1.1` recebido do cliente — tráfego real do binário, mas não é handshake |
 | 3. abrir o CPSock | listener TCP em `127.0.0.1:8281`, janela de 240 s | nenhuma conexão; `netstat -ano` listou apenas o listener |
 | 4. dirigir o cliente | `WYD.exe` elevado (`requireAdministrator`) e cliques por `SendInput` `MOVE\\|ABSOLUTE` em servidor (330,318), canal (465,318) e Conectar (330,504) | o cliente chegou à tela de Login sem abrir socket |
-| 5. enviar o login | não executado | exigiria credencial, e [`como-capturar.md`](../wyd-protocol/docs/goldens/como-capturar.md) §8 proíbe capturar senha, PIN ou token |
+| 5. enviar o login | não executado | exigiria credencial, e [`como-capturar.md`](../../wyd-docs/docs/sistemas/wyd-protocol/goldens/como-capturar.md) §8 proíbe capturar senha, PIN ou token |
 
 **O que a tentativa prova.** O cliente não abre o CPSock antes do envio do login: chegou ao Login com o
 listener ativo e nenhuma conexão em 240 s. O `GET /serv00.htm` é tráfego real e foi atendido; a coluna

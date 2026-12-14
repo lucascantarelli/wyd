@@ -86,7 +86,7 @@ Trigger `trg_npc_definition_set_updated_at`.
 
 ## Armadilha de leitura
 
-`merchant` acima de 0 é **`H`** — a semântica está declarada em `migrations/0019_content_world.md` §9,
+`merchant` acima de 0 é **`H`** — a semântica está declarada em `migrations/0016_content_world.md`,
 não aqui. `display_name` aceita string vazia e `generator_data` aceita qualquer objeto: o schema garante
 a forma, não o significado do bloco.
 
@@ -95,8 +95,8 @@ a forma, não o significado do bloco.
 - **Escreve:** `wyd_migrator`, na carga e no seed (`0020`); nenhum `GRANT` de escrita em runtime.
 - **Leem:** `wyd_game`, `wyd_portal` e `wyd_read` (default privilege de `content`, `0001_bootstrap.md` §7).
 - **Não lê:** `wyd_admin` (`0032` não concede `content`). Dono da permissão:
-  `migrations/0019_content_world.md` §8.
+  `migrations/0016_content_world.md` §5.
 
 ## Migration
 
-Forma (dona): `migrations/0019_content_world.md` — arquivo `0019_content_world.sql`.
+Forma (dona): `migrations/0016_content_world.md` — arquivo `0016_content_world.sql`.

@@ -198,7 +198,7 @@ nomeado — o que é o vazio que esta matriz torna visível.
 | ponte web↔jogo | 1 | 1 | 0 |
 | conteúdo do portal | 5 | 0 | 5 |
 
-A contagem por domínio é de [`../dicionario-dados/index.md`](../dicionario-dados/index.md); a coluna
+A contagem por domínio é de [`../dicionario-dados/index.md`](../../../../wyd-docs/docs/sistemas/wyd-db/dicionario-dados/index.md); a coluna
 "com `RF`/`RN`" é esta matriz. **Os 93 são lacuna de requisito, não de documentação:** cada um tem
 tabela, DDL e dicionário, e nenhum `RF`/`RN` que o nomeie. `content.content_version` entrou na conta em
 2026-11-24 com `RF-DB-017`.

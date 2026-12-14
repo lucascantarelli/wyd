@@ -24,7 +24,7 @@ Criar `sistema_sessoes` para provar `permission denied` por papel, leitura cruza
 ## DoD
 
 - [x] Portal não escreve em `game`; jogo não lê `portal.person` cru.
-- [x] As duas views recusam leitura cruzada (`42501`), conforme a decisão de fronteira de 2026-11-21 (`0029_views.md` §8) — a issue previa “recorte esperado”, mas a decisão mais recente não concede `GRANT` às views; o cenário prova a recusa.
+- [x] As duas views recusam leitura cruzada (`42501`), conforme a decisão de fronteira de 2026-11-21 (`0023_views.md` §8) — a issue previa “recorte esperado”, mas a decisão mais recente não concede `GRANT` às views; o cenário prova a recusa.
 - [x] Sessão única é arbitrada pelo índice, não por `SELECT` prévio.
 - [x] O teste falha se um `GRANT` for ampliado.
 

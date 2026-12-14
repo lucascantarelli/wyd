@@ -92,8 +92,8 @@ Ordem de execução:
 
 ```bash
 # skill em disco: o arquivo inteiro, não um trecho
-cat .agents/skills/comuns/escrever-infra/SKILL.md
-cat .agents/skills/wyd-db/execution/escrever-migration/SKILL.md
+cat.agents/skills/comuns/escrever-infra/SKILL.md
+cat.agents/skills/wyd-db/execution/escrever-migration/SKILL.md
 ```
 
 O gate não prova carga de skill: `wyd-ops/tests/test_skill_contract.py` cobra a lista, os formulários
@@ -151,7 +151,7 @@ Caminho em uso na máquina do mantenedor (V, 2026-11-29):
 | variável de usuário | `HKCU\Environment\MEMORY_FILE_PATH` com o mesmo valor absoluto — fallback herdado por processo novo, para o caminho não depender do `env` do config |
 
 `MEMORY_FILE_PATH` relativo é a falha que já custou uma sessão: a escrita morre com
-`ENOENT ...\dist\.agents\memory.lock` e a leitura devolve grafo vazio, como se a memória nunca
+`ENOENT...\dist\.agents\memory.lock` e a leitura devolve grafo vazio, como se a memória nunca
 tivesse sido usada. **Grafo vazio em projeto já executado é configuração errada, não grafo novo.**
 Corrigido o valor, reinicie o cliente ou reconecte o servidor: a especificação é lida na subida e a
 conexão em curso continua com o valor antigo, mesmo que o processo do servidor seja relançado.
@@ -236,7 +236,7 @@ Protocolo (`usar-memoria`), obrigatório em execução de issue:
 2. **Nome estável.** `projeto:WYD`, `sistema:wyd-db`, `issue:243`, `pr:243`, `skill:executar-issue`,
    `decisao:ADR-OPS-0010`. Nome por sessão cria duplicata.
 3. **Observação atômica com data e dono.**
-   `2026-11-29: skills unificadas em .agents/skills; dono do fluxo é ia-e-skills.md §4`.
+   `2026-11-29: skills unificadas em.agents/skills; dono do fluxo é ia-e-skills.md §4`.
 4. **Relação em voz ativa.** `create_relations` (`pertence a`, `bloqueia`, `substitui`).
 5. **Corrigir, não acumular.** Fato vencido: `delete_observations` na linha antiga e
    `add_observations` na nova.
@@ -323,7 +323,7 @@ O que decorre da regra:
   **0 restantes**; o cloud ficou só com as 12 genéricas, conferidas por `list` a cada rodada;
 - **skill nova de sistema entra na tabela dos carregadores no mesmo PR**: toda skill de disco fora da
   lista fechada é recurso interno e precisa de linha em `Skill | Carregador nomeado` na §2.1 de
-  ``verificacao-de-skills-e-integracoes.md`` (`planejamento-0.1.0/wyd-ops/docs/planos/verificacao-de-skills-e-integracoes.md`), senão
+  `verificacao-de-skills-e-integracoes.md` (`planejamento-0.1.0/wyd-ops/docs/planos/verificacao-de-skills-e-integracoes.md`), senão
   o gate `skills` reprova (`recursos_internos`, 2026-11-29). Sem carregador nomeado a skill existe no
   disco e não chega a agente nenhum;
 - **skill cloud com recurso empacotado não se edita por `save`** (V, 2026-11-29, sonda em skill

@@ -42,7 +42,7 @@ Do servidor legado (`Source/TMSrv/.../Functions.cpp`):
 | Prova | Trecho | O que estabelece |
 |---|---|---|
 | `Equip[13]` é o slot Familiar | `GetTeamAlive`: `player->Equip[13].Index == 769` conta como "estar de Nyerds" | **slot 13 do `Equip[16]`** — resolve a lacuna que estava UNVERIFIED |
-| Fadas são itens com prazo e o timer manda `EQUIP, 13` | `TimeLimitCheck(..., bool Fairy, ...)`: `if (Item->Index >= 3900 && Item->Index <= 3908 && Fairy) { ... SendItem(cId, EQUIP, 13, Item); }` | faixa de índices **3900–3908**; o item é o **mesmo** com contador decrescente |
+| Fadas são itens com prazo e o timer manda `EQUIP, 13` | `TimeLimitCheck(..., bool Fairy,...)`: `if (Item->Index >= 3900 && Item->Index <= 3908 && Fairy) {... SendItem(cId, EQUIP, 13, Item); }` | faixa de índices **3900–3908**; o item é o **mesmo** com contador decrescente |
 | Contador é data/hora decrescente | `EFV3--` (com `EFV3 = 59` ao virar), `EFV2--` (com `EFV2 = 24`), `EFV1--` → `AmountMinus` | **três bytes** de tempo no próprio item: horas/minutos/segundos (ou dias/horas/min) |
 | Expirou ⇒ item some | `AmountMinus(Item)` + `SendItem(...)` | expiração é **destrutiva**, não desequipa |
 | Outras faixas com prazo | `3980–3989`, `4152–4158` | itens temporais usam o mesmo esquema de `EFV1..3` |

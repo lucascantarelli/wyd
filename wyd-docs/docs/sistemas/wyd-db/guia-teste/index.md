@@ -52,7 +52,7 @@ porque `tests/` não é publicado. A página
 O comando único da suíte é `cargo test -p wyd-db`: os contratos de API rodam sem banco e os alvos de
 sistema entram por `--test`, como em `tests/index.md` §3. `sistema_pg` (13/13) e `reversibilidade_pg`
 (3/3) rodaram em 2026-11-25, e o `runner_pg` (7/7) em 2026-11-27. A DSN de teste é lida do ambiente
-pelo harness e pelo alvo; os dois nomes estão em `src/provision/spec.md` §3.
+pelo harness e pelo alvo; os dois nomes estão em `docs/planos/proposta-reorganizacao-em-camadas.md` §3.
 
 ## 4. Regras que valem para todos os alvos
 
@@ -69,7 +69,7 @@ O crate toca o PostgreSQL por dois clientes, e isso é decisão, não duplicaç�
 | Cliente | Onde vive | O que prova | O que não prova |
 |---|---|---|---|
 | `psql` por `docker exec` | harness dos alvos com banco (`crates/wyd-db/tests/comum/mod.rs`) | o contrato do **schema**: constraint, índice, privilégio, view e o ciclo `up → down → up` | a porta do runner ou do repositório |
-| `sqlx` | `migrate/adapter/pg.rs`, `provision/adapter/pg.rs`, `repo/pg.rs` e `transfer/save/` (`../guia-desenvolvedor/mapa-do-crate.md` §2) | a **porta**: `Ledger`, `MigrationExecutor`, `AdvisoryLock`, leitura C4, save em lote, fila e grants | nada de schema que não passe pelo runner |
+| `sqlx` | `migracao/adaptador/pg.rs`, `provisionamento/adaptador/pg.rs`, `adaptador/postgres/` e `adaptador/postgres/gateway/salvar_personagem/` (`../guia-desenvolvedor/mapa-do-crate.md` §2) | a **porta**: `Ledger`, `MigrationExecutor`, `AdvisoryLock`, leitura C4, save em lote, fila e grants | nada de schema que não passe pelo runner |
 
 O alvo `sistema_pg` concentra os dois clientes: os cenários `CAP-*` falam `psql` e os casos de
 `tests/sistema/repo_casos.rs` falam `sqlx` (a porta), com `WYD_DB_TEST_DSN` ou `WYD_DB_TEST_URL`.

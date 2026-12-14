@@ -47,9 +47,9 @@ Nenhum direito de redistribuição é inferido da cópia local. Em **2026-12-04*
 técnico do cliente 7662 **autorizado**, sem pedido formal, e a #199 foi fechada como decisão de uso —
 **não** como evidência documental do titular. A distribuição de conteúdo do cliente continua
 **congelada**: o pacote de decisão e o runbook estão em
-``specs/pacote-de-decisao-captura-a1.md`` (`planejamento-0.1.0/wyd-client/docs/specs/pacote-de-decisao-captura-a1.md`).
-O pedido em ``specs/pedido-ao-titular.md`` foi arquivado e **não será enviado**; o inventário item a item
-está em ``specs/inventario-da-arvore.md``. `LCLI-05` fechou por decisão de uso; `LCLI-02` fechou em
+`specs/pacote-de-decisao-captura-a1.md` (`planejamento-0.1.0/wyd-client/docs/specs/pacote-de-decisao-captura-a1.md`).
+O pedido em `specs/pedido-ao-titular.md` foi arquivado e **não será enviado**; o inventário item a item
+está em `specs/inventario-da-arvore.md`. `LCLI-05` fechou por decisão de uso; `LCLI-02` fechou em
 2026-11-25 como decisão de conteúdo e verificação (`../registro-do-cliente.md` §5.1), sem liberar
 distribuição. Conteúdo do cliente não deve ser incluído em patch público, release, site ou outro
 artefato publicado. A árvore local ignorada pelo Git é uma salvaguarda; não prova titularidade nem
@@ -59,24 +59,24 @@ concede licença.
 
 A árvore local do cliente tem 7.147 arquivos e 567 MB, com um pacote de 192.652.447 bytes; nada
 disso está versionado no git e nada disso é prova de protocolo. O inventário item a item, com 7.147
-caminhos e hashes, está em ``specs/inventario-da-arvore.md`` (`planejamento-0.1.0/wyd-client/docs/specs/inventario-da-arvore.md`); o pacote do
-pedido ao titular está em ``specs/pedido-ao-titular.md`` (`planejamento-0.1.0/wyd-client/docs/specs/pedido-ao-titular.md`) e **não foi enviado**.
+caminhos e hashes, está em `specs/inventario-da-arvore.md` (`planejamento-0.1.0/wyd-client/docs/specs/inventario-da-arvore.md`); o pacote do
+pedido ao titular está em `specs/pedido-ao-titular.md` (`planejamento-0.1.0/wyd-client/docs/specs/pedido-ao-titular.md`) e **não foi enviado**.
 O registro de identidade e totais permanece em `registro-do-cliente.md` — esta página não repete os números.
 O pacote do pedido foi arquivado em 2026-12-04; o uso técnico está autorizado por decisão do dono e a
 distribuição de conteúdo segue congelada.
 
 Os dois catálogos binários de item estão decodificados campo a campo: `ItemList.bin` (6.500 slots de
 140 B) e `Itemname.bin` (3.163 registros de 68 B) têm layout, codificação, domínio de valor e
-anomalias em ``specs/formato-itemlist-e-itemname.md`` (`planejamento-0.1.0/wyd-client/docs/specs/formato-itemlist-e-itemname.md`). O que
+anomalias em `specs/formato-itemlist-e-itemname.md` (`planejamento-0.1.0/wyd-client/docs/specs/formato-itemlist-e-itemname.md`). O que
 segue sem prova ali é a semântica dos enums do motor — `LCLI-06`.
 
 O `InitItem.bin` (768 B, 96 unidades de 8 B, valores complementados) tem estrutura **e semântica**
-fechadas em ``specs/formato-inititem.md`` (`planejamento-0.1.0/wyd-client/docs/specs/formato-inititem.md`): `STRUCT_INITITEM`
+fechadas em `specs/formato-inititem.md` (`planejamento-0.1.0/wyd-client/docs/specs/formato-inititem.md`): `STRUCT_INITITEM`
 (`Basedef.h:1188`) declara `PosX`, `PosY`, `ItemIndex` e `Rotate`, e `CreateItem` (`TMSrv/Server.cpp:7961`)
 cria item de chão. `c0`/`c1` são coordenadas, não índices; `c2` é o item; `c3` é a rotação. Não é loja
 de NPC, não é registro de minimapa, não é eixo de classe, e as divisões `4 × 24` e `6 × 16` estão
 refutadas. `LCLI-07` fechou em 2026-12-03; o ângulo visual de `Rotate` `0…3` fica aberto sem bloquear o
-seed. A frente de decodificação é a fatia ``roadmap/WYDCLI-F3``
+seed. A frente de decodificação é a fatia `roadmap/WYDCLI-F3`
 (`planejamento-0.1.0/wyd-client/docs/roadmap/WYDCLI-F3.md`).
 
 ## Limite desta documentação

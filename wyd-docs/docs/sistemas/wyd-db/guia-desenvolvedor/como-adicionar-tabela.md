@@ -128,7 +128,7 @@ os três comandos viram gate de PR em `checklist-de-pr.md` (planejado).
    §3–§5 e da página de `migrations/` do arquivo dono.
 2. **Não decide a ordem da série**: arquivo e posição são de `plano-migrations.md` §3.
 3. **Não decide permissão.** O efeito por papel é de [`seguranca.md`](../arquitetura/seguranca.md) e o
-   texto do artefato de papel é de `src/provision/spec.md` §4 (planejamento).
+   texto do artefato de papel é de `docs/planos/proposta-reorganizacao-em-camadas.md` §4 (planejamento).
 4. **Não decide retenção por tabela** — a política é de `plano-de-manutencao` (planejado) e a decisão
    de operação está fechada em `lacunas.md` §2.3 (`M22`).
 5. **Não autoriza tabela nova fora da série.** Tabela que não está em `plano-migrations.md` §3 entra

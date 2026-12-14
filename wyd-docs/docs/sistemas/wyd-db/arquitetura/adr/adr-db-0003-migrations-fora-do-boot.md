@@ -77,7 +77,7 @@ grep -n 'migrate::Command::Apply' crates/wyd-db/src/bin/wyd-db.rs               
 cargo test -p wyd-db --test contrato --locked
 
 # 3. o CI prepara papéis, não schema
-grep -c 'db-prepare' .github/workflows/ci.yml                                                    # 3
+grep -c 'db-prepare'.github/workflows/ci.yml                                                    # 3
 
 # 4. o job one-shot do Compose aplica a série e o ledger bate com os arquivos
 docker compose run --rm db-init                                                                  # exit 0

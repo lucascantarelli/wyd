@@ -62,7 +62,7 @@ As premissas de produto ainda abertas ficam em
 
 Os números 34, 109 e 2 são **planejados** (`P`) até a série ser aplicada e o catálogo medido; a fonte é
 `plano-migrations.md` §3, não esta página. O mapa de dados começa em
-[`../dicionario-dados/index.md`](../dicionario-dados/index.md); a ordem de implantação é de
+[`../dicionario-dados/index.md`](../../../../wyd-docs/docs/sistemas/wyd-db/dicionario-dados/index.md); a ordem de implantação é de
 [`../planos/plano-de-implantacao.md`](../planos/plano-de-implantacao.md).
 
 ## 5. O que esta página não decide

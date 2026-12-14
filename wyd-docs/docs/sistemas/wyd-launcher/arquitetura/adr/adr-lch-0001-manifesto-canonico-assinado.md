@@ -16,7 +16,7 @@
 `LLCH-01` (formato) e `LLCH-03` (assinatura). **Medido em 2026-11-23:** não havia manifesto, schema,
 versão, assinatura, chave nem verificador no repositório; o registro de publicação, porém, já existia —
 `portal.launcher_release` guarda `channel` (`stable`/`beta`), `version` semver, `manifest_url`,
-`manifest_sha256`, `min_version` e status (`wyd-db/migrations/0030_portal_content.md:172–203`).
+`manifest_sha256`, `min_version` e status (`wyd-db/migrations/0024_portal_content.md:172–203`).
 
 O risco declarado é execução de código arbitrário por patch adulterado: `sha256` detecta corrupção, mas
 não autentica a origem. Sem formato canônico, uma assinatura sobre JSON reordenado não verifica.
@@ -71,4 +71,4 @@ antes de qualquer escrita", que depende do passo 6 (aplicar patch), ainda sem c�
 - Decisões: `Q-LCH-1` = A e `Q-LCH-3` = A (2026-11-23), em `docs/proposta-decisoes-launcher.md` §4.
 - Lacunas fechadas: `LLCH-01`, `LLCH-03`.
 - Contrato: `X11` em `wyd-0.1.0.md` §7.3; itens 1 e 2 do gate em `wyd-launcher-0.1.0.md` §6.
-- Registro de publicação: `wyd-db/migrations/0030_portal_content.md:172–203`.
+- Registro de publicação: `wyd-db/migrations/0024_portal_content.md:172–203`.

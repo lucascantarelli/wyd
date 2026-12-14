@@ -60,8 +60,8 @@ Saída (recortada, verbatim):
 ```text
 Breakpoint 1: where = wyd_server-e46a12a70851b60e.exe`wyd_server::health::avaliar + 184 at mod.rs:55, address = 0x0000000140007fb8
 * thread #5, name = 'health::testes::health_responde_200', stop reason = breakpoint 1.1
-  * frame #0: ... wyd_server::health::avaliar(pronto=false, requisicao=(data_ptr = "GET /health HTTP/1.1\xc8", length = 20)) at mod.rs:55
-    frame #1: ... wyd_server::health::testes::health_responde_200 at mod.rs:121
+  * frame #0:... wyd_server::health::avaliar(pronto=false, requisicao=(data_ptr = "GET /health HTTP/1.1\xc8", length = 20)) at mod.rs:55
+    frame #1:... wyd_server::health::testes::health_responde_200 at mod.rs:121
 (bool) pronto = false
 (ref$<str$>) caminho = (data_ptr = "/health HTTP/1.1\xc8", length = 7)
 test result: ok; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.10s
@@ -83,8 +83,8 @@ cd crates/wyd-admin
 ```text
 Breakpoint 1: where = wyd_admin-ddb243398f61689b.exe`wyd_admin::http::avaliar + 184 at mod.rs:54, address = 0x00000001400031d8
 * thread #5, name = 'http::testes::health_responde_200', stop reason = breakpoint 1.1
-  * frame #0: ... wyd_admin::http::avaliar(pronto=false, requisicao=(data_ptr = "GET /health HTTP/1.1\xc8", length = 20)) at mod.rs:54
-    frame #1: ... wyd_admin::http::testes::health_responde_200 at mod.rs:119
+  * frame #0:... wyd_admin::http::avaliar(pronto=false, requisicao=(data_ptr = "GET /health HTTP/1.1\xc8", length = 20)) at mod.rs:54
+    frame #1:... wyd_admin::http::testes::health_responde_200 at mod.rs:119
 (bool) pronto = false
 (ref$<str$>) caminho = (data_ptr = "/health HTTP/1.1\xc8", length = 7)
 test result: ok; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.30s
@@ -119,8 +119,8 @@ WYD_DB_TEST_CONTAINER=wyd-db-1 "$LLDB" --batch \
 ```text
 Breakpoint 1: where = sistema_pg-bf4062e8e1e15793.exe`sistema_pg::cap24_login_tamanho_e_fold + 60 at sistema_pg.rs:85, address = 0x000000014000948c
 * thread #5, name = 'cap24_login_tamanho_e_fold', stop reason = breakpoint 1.1
-  * frame #0: ... sistema_pg::cap24_login_tamanho_e_fold at sistema_pg.rs:85
-    frame #1: ... sistema_pg::cap24_login_tamanho_e_fold::{closure#0}(…) at sistema_pg.rs:83
+  * frame #0:... sistema_pg::cap24_login_tamanho_e_fold at sistema_pg.rs:85
+    frame #1:... sistema_pg::cap24_login_tamanho_e_fold::{closure#0}(…) at sistema_pg.rs:83
 test result: ok; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 43.03s
 Process 13104 exited with status = 0 (0x00000000)
 ```
@@ -146,8 +146,8 @@ WYD_DB_TEST_CONTAINER=wyd-db-1 WYD_DB_TEST_USER=wyd_migrator WYD_DB_TEST_DB=wyd 
 ```text
 Breakpoint 1: where = runner_pg-7a40e4f6c045489b.exe`runner_pg::apply_grava_ledger_real_e_e_idempotente::{closure#0} + 702 at runner_pg.rs:103, address = 0x000000014000773e
 * thread #5, name = 'apply_grava_ledger_real_e_e_idempotente', stop reason = breakpoint 1.1
-  * frame #0: ... runner_pg::apply_grava_ledger_real_e_e_idempotente::{closure#0}(…) at runner_pg.rs:103
-    frame #1: ... Future>::poll(…) at future.rs:133
+  * frame #0:... runner_pg::apply_grava_ledger_real_e_e_idempotente::{closure#0}(…) at runner_pg.rs:103
+    frame #1:... Future>::poll(…) at future.rs:133
 test result: ok; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 19.28s
 Process 9764 exited with status = 0 (0x00000000)
 ```
@@ -181,8 +181,8 @@ WYD_DB_TEST_CONTAINER=wyd-db-1 "$LLDB" --batch \
 ```text
 Breakpoint 1: where = reversibilidade_pg-61cc1dc581bfd93e.exe`reversibilidade_pg::ciclo_up_down_up_em_pg17 + 574 at reversibilidade_pg.rs:210, address = 0x000000014000ff7e
 * thread #5, name = 'ciclo_up_down_up_em_pg17', stop reason = breakpoint 1.1
-  * frame #0: ... reversibilidade_pg::ciclo_up_down_up_em_pg17 at reversibilidade_pg.rs:210
-    frame #1: ... ciclo_up_down_up_em_pg17::{closure#0}(…) at reversibilidade_pg.rs:197
+  * frame #0:... reversibilidade_pg::ciclo_up_down_up_em_pg17 at reversibilidade_pg.rs:210
+    frame #1:... ciclo_up_down_up_em_pg17::{closure#0}(…) at reversibilidade_pg.rs:197
 (alloc::vec::Vec<reversibilidade_pg::Arquivo, alloc::alloc::Global>) arquivos = {
   buf = {
     inner = {
@@ -409,7 +409,7 @@ Finished `dev` profile [unoptimized + debuginfo] target(s) in 41.21s
 Breakpoint 1: where = wyd-ops-sign.exe`wyd_ops_sign::main + 16 at main.rs:19
 Process 692 stopped
 * thread #1, name = 'main', stop reason = breakpoint 1.1
-  * frame #0: ... wyd_ops_sign::main at main.rs:19
+  * frame #0:... wyd_ops_sign::main at main.rs:19
 uso: wyd-ops-sign sign --manifest <manifest.json> --out <manifest.json.sig> \
 [--key-file <arquivo>]
 Process 692 exited with status = 0 (0x00000000)
@@ -421,7 +421,7 @@ O `lldb` saiu com 0. A config não codifica linha; o breakpoint foi pedido em `m
 
 ```bash
 cd crates/wyd-server && rm -rf target
-cargo test --lib --no-run --message-format=json   # executable = .../wyd_server-<hash>.exe
+cargo test --lib --no-run --message-format=json   # executable =.../wyd_server-<hash>.exe
 "$LLDB" --batch -o "breakpoint set --file health/mod.rs --line 54" -o run \
   -o "bt 3" -o "frame variable" -o "breakpoint disable 1" -o continue \
   -- "$EXE" --test-threads=1 --nocapture
@@ -431,8 +431,8 @@ cargo test --lib --no-run --message-format=json   # executable = .../wyd_server-
 Finished `test` profile [unoptimized + debuginfo] target(s) in 1.37s
 Breakpoint 1: where = wyd_server-...exe`wyd_server::health::avaliar + 184 at mod.rs:55
 * thread #5, name = 'health::testes::health_responde_200', stop reason = breakpoint 1.1
-  * frame #0: ... wyd_server::health::avaliar(pronto=false, requisicao=(...)) at mod.rs:55
-    frame #1: ... wyd_server::health::testes::health_responde_200 at mod.rs:121
+  * frame #0:... wyd_server::health::avaliar(pronto=false, requisicao=(...)) at mod.rs:55
+    frame #1:... wyd_server::health::testes::health_responde_200 at mod.rs:121
 (bool) pronto = false
 (ref$<str$>) caminho = (data_ptr = "/health HTTP/1.1\xc8", length = 7)
 ...

@@ -232,7 +232,7 @@ nos 613 documentos; **135 resolvem**, **11 estão declaradas** (`mkdocs.yml`, co
 local) e **0 são acusadas**. Discriminador lexical de "exemplo de nome" (`exemplo`/`ilustra`/
 `nome do arquivo`) encontraria **0 linhas** e foi **recusado**: esconderia citação real introduzida
 por "por exemplo, ver …". Os exemplos de nome que existem hoje são resolvidos por outra via — série
-placeholder (`0001-….md`), exemplo de sintaxe em code span (`` `](pagina.md)` ``) e nota de ausência.
+placeholder (`0001-….md`), exemplo de sintaxe de link dentro de code span e nota de ausência.
 
 **Custo medido.** Varredura do repositório: **124 menções** a nome sem extensão em documento; **0
 acusações** — todas resolvem (`LICENSE` na raiz; `Makefile` e `Dockerfile.*` existem só em

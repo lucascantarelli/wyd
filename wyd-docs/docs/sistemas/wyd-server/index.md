@@ -42,11 +42,11 @@ contrato com dublê; não há teste ponta a ponta contra um canal com jogador re
 
 A primeira prova deste sistema não é uma feature: é a fatia mínima **login → entrada no mundo → um passo**,
 com as mensagens, os goldens e os critérios de ponta a ponta registrados em
-``planos/esqueleto-de-ponta-a-ponta.md`` (`planejamento-0.1.0/wyd-server/docs/planos/esqueleto-de-ponta-a-ponta.md`) (proposta, 2026-11-23). Ela
+`planos/esqueleto-de-ponta-a-ponta.md` (`planejamento-0.1.0/wyd-server/docs/planos/esqueleto-de-ponta-a-ponta.md`) (proposta, 2026-11-23). Ela
 depende do handshake provado por captura; a topologia mínima já está decidida (`LSRV-01`, `LSRV-02`),
 mas enquanto `LPRT-03` não fechar, nenhum byte desta fatia é afirmável. A captura local é o `ECAP`, não
 o endpoint de produção (`EPROD`): a distinção está em
-``specs/endpoint-de-captura.md`` (`planejamento-0.1.0/wyd-server/docs/specs/endpoint-de-captura.md`).
+`specs/endpoint-de-captura.md` (`planejamento-0.1.0/wyd-server/docs/specs/endpoint-de-captura.md`).
 
 ## O que falta
 

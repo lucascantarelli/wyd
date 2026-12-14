@@ -30,7 +30,7 @@ sequenceDiagram
     S->>R: carregar catálogo
     R->>D: SELECT version, applied_at FROM content.content_version
     alt versão presente
-        R->>D: SELECT ... FROM content.* WHERE version = ?
+        R->>D: SELECT... FROM content.* WHERE version = ?
         D-->>R: itens, skills, mapas, regras, quests
         R-->>S: catálogo imutável em memória
     else versão ausente ou múltipla

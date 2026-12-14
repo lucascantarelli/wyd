@@ -89,14 +89,14 @@ grep -n 'name = "wyd-captura"' wyd-client/tools/Cargo.toml
 
 # 3. cinco Dockerfiles, todos em wyd-ops/
 find wyd-ops -maxdepth 1 -name '*Dockerfile' | sort
-find . -maxdepth 2 -name 'Dockerfile*' -not -path './wyd-ops/*' -not -path './deprecated/*' -not -path './target/*' -not -path './wyd-client/tools/target/*'
+find. -maxdepth 2 -name 'Dockerfile*' -not -path './wyd-ops/*' -not -path './deprecated/*' -not -path './target/*' -not -path './wyd-client/tools/target/*'
 
 # 4. o Compose base não constrói
 grep -n '^ *build:' docker-compose.yml && echo "build no base" || echo "base sem build"
 
 # 5. CI e gate
-test -f .github/workflows/ci.yml
-test -d .github/actions
+test -f.github/workflows/ci.yml
+test -d.github/actions
 make gate-fast
 ```
 

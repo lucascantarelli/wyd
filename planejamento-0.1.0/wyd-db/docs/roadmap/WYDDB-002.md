@@ -64,7 +64,7 @@ Executado em `crates/wyd-db`:
 ```text
 $ cargo test --test contrato
 running 1 test
-test contrato_publico_de_migrate_compila ... ok
+test contrato_publico_de_migrate_compila... ok
 test result: ok
 
 $ cargo fmt --check
@@ -85,7 +85,7 @@ O alvo entrou no `make test` (linha `cargo test --manifest-path crates/wyd-db/Ca
 $ make test
      Running tests\contrato_api_migrate.rs (crates\wyd-db\target\debug\build\wyd-db/…)
 running 1 test
-test contrato_publico_de_migrate_compila ... ok
+test contrato_publico_de_migrate_compila... ok
 test result: ok
 [… linhas `test result` …]
 exit 0

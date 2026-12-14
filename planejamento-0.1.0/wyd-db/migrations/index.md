@@ -1,40 +1,72 @@
 # Migrations — índice
 
-> Navegação da pasta. O estado de cada página de migration mora na própria página, na linha
-> `**Estado:**`;
-> este índice não copia nem resume estado. O checklist de arquivo é
-> [`../migrations-checklist.md`](../migrations-checklist.md).
+> Navegação da pasta. O estado da série é de [`../migrations-checklist.md`](../migrations-checklist.md);
+> este índice não copia nem resume estado.
 >
-> Nota transversal da série: [`serie-e-regras.md`](serie-e-regras.md) — ordem, ledger, idempotência
-> e drift; não é uma página de migration numerada nem um arquivo `.sql`.
+> Nota transversal: [`serie-e-regras.md`](serie-e-regras.md) — ordem, ledger, idempotência e drift.
+
+**Estado:** aceito (2026-12-14). A série real é a de `crates/wyd-db/migrations/`: **38 arquivos**
+(`0001_bootstrap.sql` a `0038_market_listing_vendedor_criado.sql`, `V` em 2026-12-14). O DDL mora em
+[`../ddl-confirmado.md`](../ddl-confirmado.md).
+
+## 1. Páginas por arquivo
+
+Existe uma página por arquivo da série, com o mesmo nome do `.sql`. A página nasce do arquivo real; ela
+não descreve a numeração anterior.
 
 | Arquivo | Página |
 |---|---|
-| `0001_bootstrap.md` | [0001 — bootstrap](0001_bootstrap.md) |
-| `0002_ops_audit.md` | [0002 — auditoria e configuração](0002_ops_audit.md) |
-| `0003_portal_person.md` | [0003 — pessoa do portal](0003_portal_person.md) |
-| `0004_portal_access.md` | [0004 — acesso ao portal](0004_portal_access.md) |
-| `0005_game_account.md` | [0005 — conta de jogo](0005_game_account.md) |
-| `0006_game_character.md` | [0006 — personagem](0006_game_character.md) |
-| `0007_game_session.md` | [0007 — sessão e canal](0007_game_session.md) |
-| `0008_game_skills.md` | [0008 — habilidades](0008_game_skills.md) |
-| `0009_game_inventory.md` | [0009 — inventário](0009_game_inventory.md) |
-| `0010_game_guild.md` | [0010 — guilda](0010_game_guild.md) |
-| `0011_game_economy.md` | [0011 — economia](0011_game_economy.md) |
-| `0012_ops_delivery.md` | [0012 — entrega e fila](0012_ops_delivery.md) |
-| `0013_content_taxonomy.md` | [0013 — taxonomia de conteúdo](0013_content_taxonomy.md) |
-| `0014_content_item.md` | [0014 — item](0014_content_item.md) |
-| `0015_content_skill.md` | [0015 — skill](0015_content_skill.md) |
-| `0019_content_world.md` | [0019 — mundo](0019_content_world.md) |
-| `0021_content_rules.md` | [0021 — regras de conteúdo](0021_content_rules.md) |
-| `0022_content_overrides.md` | [0022 — overrides de conteúdo](0022_content_overrides.md) |
-| `0024_content_maps.md` | [0024 — mapas](0024_content_maps.md) |
-| `0025_content_combat.md` | [0025 — combate](0025_content_combat.md) |
-| `0026_content_quests_events.md` | [0026 — quests e eventos](0026_content_quests_events.md) |
-| `0028_game_quests_events.md` | [0028 — quests e eventos de jogo](0028_game_quests_events.md) |
-| `0029_views.md` | [0029 — views](0029_views.md) |
-| `0030_portal_content.md` | [0030 — conteúdo do portal](0030_portal_content.md) |
-| `0031_portal_mfa.md` | [0031 — MFA do portal](0031_portal_mfa.md) |
-| `0032_admin_grants.md` | [0032 — grants do admin](0032_admin_grants.md) |
-| `0033_ops_idempotency.md` | [0033 — idempotência](0033_ops_idempotency.md) |
-| `0034_portal_market.md` | [0034 — mercado do portal](0034_portal_market.md) |
+| `0001_bootstrap.sql` | [0001 — bootstrap](0001_bootstrap.md) |
+| `0002_ops_audit.sql` | [0002 — auditoria e configuração](0002_ops_audit.md) |
+| `0003_portal_person.sql` | [0003 — pessoa do portal](0003_portal_person.md) |
+| `0004_portal_access.sql` | [0004 — acesso ao portal](0004_portal_access.md) |
+| `0005_game_account.sql` | [0005 — conta de jogo](0005_game_account.md) |
+| `0006_game_character.sql` | [0006 — personagem](0006_game_character.md) |
+| `0007_game_session.sql` | [0007 — sessão e canal](0007_game_session.md) |
+| `0008_game_skills.sql` | [0008 — habilidades](0008_game_skills.md) |
+| `0009_game_inventory.sql` | [0009 — inventário](0009_game_inventory.md) |
+| `0010_game_guild.sql` | [0010 — guilda](0010_game_guild.md) |
+| `0011_game_economy.sql` | [0011 — economia](0011_game_economy.md) |
+| `0012_ops_delivery.sql` | [0012 — entrega e fila](0012_ops_delivery.md) |
+| `0013_content_taxonomy.sql` | [0013 — taxonomia de conteúdo](0013_content_taxonomy.md) |
+| `0014_content_item.sql` | [0014 — item](0014_content_item.md) |
+| `0015_content_skill.sql` | [0015 — skill](0015_content_skill.md) |
+| `0016_content_world.sql` | [0016 — mundo do cliente](0016_content_world.md) |
+| `0017_content_rules.sql` | [0017 — regras de refino e composição](0017_content_rules.md) |
+| `0018_content_overrides.sql` | [0018 — edição do staff](0018_content_overrides.md) |
+| `0019_content_maps.sql` | [0019 — mapa e teleporte](0019_content_maps.md) |
+| `0020_content_combat.sql` | [0020 — combate e drop](0020_content_combat.md) |
+| `0021_content_quests_events.sql` | [0021 — quest, evento e arena](0021_content_quests_events.md) |
+| `0022_game_quests_events.sql` | [0022 — progresso, Kefra, castelo e arena](0022_game_quests_events.md) |
+| `0023_views.sql` | [0023 — views de leitura](0023_views.md) |
+| `0024_portal_content.sql` | [0024 — notícia, banner, guia e release](0024_portal_content.md) |
+| `0025_portal_mfa.sql` | [0025 — segundo fator](0025_portal_mfa.md) |
+| `0026_admin_grants.sql` | [0026 — privilégios do admin](0026_admin_grants.md) |
+| `0027_ops_idempotency.sql` | [0027 — idempotência do admin](0027_ops_idempotency.md) |
+| `0028_portal_market.sql` | [0028 — mercado e custódia](0028_portal_market.md) |
+| `0029_game_character_save.sql` | [0029 — versão e posição do personagem](0029_game_character_save.md) |
+| `0030_admin_conta.sql` | [0030 — conta de jogo pelo admin](0030_admin_conta.md) |
+| `0031_portal_read_views.sql` | [0031 — home e ranking do portal](0031_portal_read_views.md) |
+| `0032_portal_game_read_views.sql` | [0032 — leitura de `game` pelo portal](0032_portal_game_read_views.md) |
+| `0033_gateway_read_grants.sql` | [0033 — leitura do gateway](0033_gateway_read_grants.md) |
+| `0034_custodia_listing_ref.sql` | [0034 — índice de custódia](0034_custodia_listing_ref.md) |
+| `0035_sessao_portal.sql` | [0035 — sessão do portal](0035_sessao_portal.md) |
+| `0036_portal_gateway.sql` | [0036 — escrita do gateway no portal](0036_portal_gateway.md) |
+| `0037_portal_consent_rotacao.sql` | [0037 — rotação de consentimento](0037_portal_consent_rotacao.md) |
+| `0038_market_listing_vendedor_criado.sql` | [0038 — índice do vendedor](0038_market_listing_vendedor_criado.md) |
+
+## 2. Páginas regeradas em 2026-12-14
+
+As páginas de `0016` a `0038` foram escritas de novo a partir do `.sql` real, uma por arquivo, com o
+mesmo nome. Antes, elas descreviam a numeração anterior à renumeração de 2026-12-12 e citavam nomes que não existem em `crates/wyd-db/migrations/` — por exemplo, `0019_content_world.md` (nome histórico; a página do mundo é hoje [0016](0016_content_world.md)) e `0032_admin_grants.md` (nome histórico; hoje [0026](0026_admin_grants.md)).
+
+A regra vale para o futuro: página de migration nasce só quando o `.sql` daquele número existe, com o
+mesmo nome, e descreve o arquivo real. O registro da remoção das páginas antigas está em
+[`../../LIMPEZA-2026-12-14.md`](../../LIMPEZA-2026-12-14.md).
+
+## 3. Resíduo conhecido no cabeçalho do `.sql`
+
+Vários `.sql` ainda abrem com o número antigo no comentário (por exemplo, `0016_content_world.sql` diz `0019_content_world`, nome histórico; a página atual é [0016](0016_content_world.md)). O nome do arquivo e a posição na série são os corretos; só o comentário está
+velho. Cada página afetada registra o resíduo na §1. Como o arquivo aplicado é imutável
+([`serie-e-regras.md`](serie-e-regras.md) §2.2), a correção não pode ser edição do arquivo já aplicado:
+ela espera a troca de série ou um arquivo novo.

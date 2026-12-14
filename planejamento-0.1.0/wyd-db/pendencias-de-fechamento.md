@@ -818,8 +818,8 @@ nada.
 ### 6.6.4 `Q-BLK-04` — inventário de papéis e contatos da sustentação (2 páginas)
 
 **Resposta do responsável (2026-11-24): A.** Páginas escritas no mesmo dia:
-[`sustentacao.md`](docs/guia-administrador/sustentacao.md) e
-[`manutencao-rotineira.md`](docs/guia-administrador/manutencao-rotineira.md); medição em §6.6.17. O
+[`sustentacao.md`](../../wyd-docs/docs/sistemas/wyd-db/guia-administrador/sustentacao.md) e
+[`manutencao-rotineira.md`](../../wyd-docs/docs/sistemas/wyd-db/guia-administrador/manutencao-rotineira.md); medição em §6.6.17. O
 restante desta seção é o registro da recomendação, mantido como histórico.
 
 **(a) O que está em jogo:** sem nome de função, `sustentacao` e `manutencao-rotineira` ficam sem “quem
@@ -862,8 +862,8 @@ tem responsável. **Resposta:** A (2026-11-24).
 ### 6.6.5 `Q-BLK-05` — dado de teste, factory e catálogo de contas (2 páginas)
 
 **Resposta do responsável (2026-11-24): A.** Páginas escritas no mesmo dia:
-[`fixtures-e-factories.md`](docs/guia-teste/fixtures-e-factories.md) e
-[`dados-de-teste.md`](docs/guia-teste/dados-de-teste.md); medição em §6.6.17. O restante desta seção é o
+[`fixtures-e-factories.md`](../../wyd-docs/docs/sistemas/wyd-db/guia-teste/fixtures-e-factories.md) e
+[`dados-de-teste.md`](../../wyd-docs/docs/sistemas/wyd-db/guia-teste/dados-de-teste.md); medição em §6.6.17. O restante desta seção é o
 registro da recomendação, mantido como histórico.
 
 **(a) O que está em jogo:** sem factory e sem catálogo, cada teste improvisa conta e dado — e o `wyd-bots`
@@ -1595,10 +1595,10 @@ medidos; nenhuma das oito perguntas depende disso para ser respondida.
 ### 6.6.17 Execução do lote D (2026-11-24)
 
 `Q-BLK-04` e `Q-BLK-05` foram aprovadas em A e as quatro páginas existem no worktree como `proposto`:
-[`sustentacao.md`](docs/guia-administrador/sustentacao.md),
-[`manutencao-rotineira.md`](docs/guia-administrador/manutencao-rotineira.md),
-[`fixtures-e-factories.md`](docs/guia-teste/fixtures-e-factories.md) e
-[`dados-de-teste.md`](docs/guia-teste/dados-de-teste.md). A medição de fechamento é:
+[`sustentacao.md`](../../wyd-docs/docs/sistemas/wyd-db/guia-administrador/sustentacao.md),
+[`manutencao-rotineira.md`](../../wyd-docs/docs/sistemas/wyd-db/guia-administrador/manutencao-rotineira.md),
+[`fixtures-e-factories.md`](../../wyd-docs/docs/sistemas/wyd-db/guia-teste/fixtures-e-factories.md) e
+[`dados-de-teste.md`](../../wyd-docs/docs/sistemas/wyd-db/guia-teste/dados-de-teste.md). A medição de fechamento é:
 
 | Medida | Resultado | Fonte |
 |---|---:|---|
@@ -1872,7 +1872,7 @@ uma esperava o seu gatilho — as issues, o aceite da 1ª leva, que veio em 2026
 | 5 | `specs/alvos/contrato-migrations.md` | `CAP-01`–`CAP-07`, **cenários, cada um contra a série real e contra a fixture que falha | **0** tempo medido |
 | 6 | `specs/alvos/contrato-catalogo.md` | `CAP-08`, paridade catálogo × série: **109** tabelas e **2** views | bloqueado: `banco-catalogo.md` não existe |
 | 7 | `specs/alvos/sistema-pg.md` | `CAP-09`–`CAP-19`, **cenários contra PG17 real | PostgreSQL **17**; DSN `WYD_DB_URL_TEST` |
-| 8 | `specs/alvos/sistema-sessoes.md` | `CAP-20`–`CAP-21`: `permission denied` observado, leitura só por view, auditoria append-only | papéis do provisionamento + `0032_admin_grants.md` |
+| 8 | `specs/alvos/sistema-sessoes.md` | `CAP-20`–`CAP-21`: `permission denied` observado, leitura só por view, auditoria append-only | papéis do provisionamento + `0026_admin_grants.md` |
 | 9 | `specs/alvos/sistema-stack-caps.md` | `CAP-22`–`CAP-23` e a conferência que impede `CAP` órfã | **23** capacidades somadas nas seções da matriz |
 | 10 | `specs/regras/contrato.md` | **8** regras da camada sem banco | parser único (`serie.rs`) |
 | 11 | `specs/regras/sistema.md` | **18** regras: preparo, DSN, isolamento, dado | sem `SKIP`, sem `sleep`, sem id mágico |

@@ -1,7 +1,7 @@
 > Pergunta: "como o erro do `migrate`/`provision` aparece, qual código sai e o que nunca vai para o log?"
 > Público: Desenvolvedor, operador e revisor de segurança
 > Dono: equipe do `wyd-db`
-> Base: `src/migrate/spec.md` §11–§12; `src/provision/spec.md` §6; `wyd-db-0.1.0.md` §6.11
+> Base: `docs/planos/proposta-reorganizacao-em-camadas.md` §11–§12; `docs/planos/proposta-reorganizacao-em-camadas.md` §6; `wyd-db-0.1.0.md` §6.11
 > Revisado em: 2026-11-23
 
 **Estado:** proposto (2026-11-22)
@@ -20,7 +20,7 @@ página cobre `migrate` e `provision`; erros de runtime de jogo e portal não t�
 | 4 | drift, arquivo faltando, série vazia ou inválida | versão/arquivo e o tipo de achado |
 | 5 | erro de SQL durante a aplicação | `Version` e a mensagem da porta, sem o SQL inteiro |
 
-A tabela é a de `src/migrate/spec.md` §11. `status --check` usa 4 para drift; `apply --dry-run` não
+A tabela é a de `docs/planos/proposta-reorganizacao-em-camadas.md` §11. `status --check` usa 4 para drift; `apply --dry-run` não
 escreve e não pega lock. O boot trata `Drift` e `Sql` como “não servir”: subir com schema divergente é
 pior que ficar fora.
 

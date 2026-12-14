@@ -1,7 +1,7 @@
 > Pergunta: "como provo que o schema e o catálogo batem, sem abrir conexão?"
 > Público: Desenvolvedor do `wyd-db` e revisor de migration
 > Dono: equipe do `wyd-db`
-> Base: `padrao-banco.md` §10; `plano-migrations.md` §1.1, §1.3 e §7; `migrations-checklist.md` §5; `src/migrate/spec.md` §2
+> Base: `padrao-banco.md` §10; `plano-migrations.md` §1.1, §1.3 e §7; `migrations-checklist.md` §5; `docs/planos/proposta-reorganizacao-em-camadas.md` §2
 > Revisado em: 2026-11-22
 
 **Estado:** proposto (2026-11-22)
@@ -17,7 +17,7 @@ teste de sistema. A divisão das camadas é de `padrao-banco.md` §10.
 O alvo percorre o diretório da série **como texto**, sem abrir conexão: nome de quatro dígitos,
 `-- migrate:up` e `-- migrate:down` sozinhos na linha, `CREATE TABLE schema.tabela (` na linha e `);`
 sozinho no fim. A leitura é a mesma que o runner faz; o teste não inventa um segundo parser
-(`src/migrate/spec.md` §2). O alvo lê dois caminhos **constantes**: `migrations/` (série viva) e
+(`docs/planos/proposta-reorganizacao-em-camadas.md` §2). O alvo lê dois caminhos **constantes**: `migrations/` (série viva) e
 `tests/resources/serie/` (fixtures), sem `SERIE` nem `--dir` — parâmetro por ambiente tornaria o
 resultado dependente de quem executa (`specs/regras/contrato.md` regra 7).
 

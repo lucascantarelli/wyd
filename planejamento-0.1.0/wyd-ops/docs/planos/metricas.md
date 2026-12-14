@@ -32,8 +32,8 @@ Comandos executados na raiz do repositório.
 | scripts `.mjs` em `scripts/` | **6** | `find wyd-ops/scripts -name '*.mjs' \| wc -l` |
 | testes Node | **1** | `find wyd-ops/tests/node -name '*.mjs' \| wc -l` |
 | testes Python na raiz de `tests/` | **3** | `find wyd-ops/tests -maxdepth 1 -name 'test_*.py' \| wc -l` |
-| actions compostas | **7** | `find .github/actions -mindepth 1 -maxdepth 1 -type d \| wc -l` |
-| workflows | **7** | `ls .github/workflows/*.yml \| wc -l` |
+| actions compostas | **7** | `find.github/actions -mindepth 1 -maxdepth 1 -type d \| wc -l` |
+| workflows | **7** | `ls.github/workflows/*.yml \| wc -l` |
 
 O teste Node que resta é o `notificacao.test.mjs`, executado pelo job `scripts` de
 `.github/workflows/ci.yml`; a regra da transição de estado virou `wyd-ops/tests/issue/test_status.py`

@@ -34,7 +34,7 @@ Custódia de item do mercado: `POST /characters/{id}/escrow`, `POST /escrows/{id
   `expected_state`, personagem de entrega e o motivo fechado da devolução; os erros têm status e código do C4.
 - **Persistência:** `banco/mercado/` foi dividido por operação — `custodia` (hold) e `movimento`
   (entrega, devolução e cancelamento), com `comum` para `RetratoItem`, `PedidoMovimento<C>`,
-  `ResultadoAcao<T>`, transação e tradução de erro. O hold usa `DELETE ... RETURNING` porque
+  `ResultadoAcao<T>`, transação e tradução de erro. O hold usa `DELETE... RETURNING` porque
   `wyd_admin` não tem `UPDATE` em `character_item`; a vaga é inserida com `ON CONFLICT DO NOTHING`
   em laço limitado.
 - **HTTP:** `http/mercado.rs` concentra parsers de caminho, validação de `X-Actor-Account-Id`,

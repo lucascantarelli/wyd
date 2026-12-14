@@ -3,7 +3,7 @@
 > Pergunta: "o que o dono precisa decidir e enviar para a captura A1 do cliente 7662 poder começar, e o que o operador faz quando ela for autorizada?"
 > Público: dono do produto, revisão jurídica, operador da captura e QA da segunda leitura
 > Dono: equipe do `wyd-client` (pacote); autorização de direitos por Lucas Cantarelli; captura A1 por `wyd-server`/QA
-> Base: [`pedido-ao-titular.md`](pedido-ao-titular.md); [`roteiro-manual-de-captura-a1.md`](../planos/roteiro-manual-de-captura-a1.md); [`endpoint-de-captura.md`](../../../wyd-server/docs/specs/endpoint-de-captura.md); [`como-capturar.md`](../../../wyd-protocol/goldens/como-capturar.md); `wyd-client/lacunas.md` `LCLI-03`/`LCLI-04`/`LCLI-05`
+> Base: [`pedido-ao-titular.md`](pedido-ao-titular.md); [`roteiro-manual-de-captura-a1.md`](../planos/roteiro-manual-de-captura-a1.md); [`endpoint-de-captura.md`](../../../wyd-server/docs/specs/endpoint-de-captura.md); [`como-capturar.md`](../../../../wyd-docs/docs/sistemas/wyd-protocol/goldens/como-capturar.md); `wyd-client/lacunas.md` `LCLI-03`/`LCLI-04`/`LCLI-05`
 > Revisado em: 2026-12-04
 
 **Estado:** proposto (2026-12-04) — **pacote escrito; pedido encerrado; captura não executada.**

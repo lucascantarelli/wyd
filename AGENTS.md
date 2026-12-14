@@ -22,7 +22,9 @@ hospedados, serviços sem cartão). A branch padrão é `develop`; `main` é rel
 
 ## 2. Ordem de leitura obrigatória
 
-1. `planejamento-0.1.0/wyd-0.1.0.md` — panorama medido e plano de fases. **Comece aqui.**
+1. `planejamento-0.1.0/README.md` — índice mestre: o que é cada pasta, qual é o dono de cada fato e
+   o que mudou na limpeza de 2026-12-14. Depois, `planejamento-0.1.0/wyd-0.1.0.md` — panorama medido
+   e plano de fases.
 2. `planejamento-0.1.0/<sistema>/` — plano do sistema em que você vai trabalhar.
 3. Para `wyd-db` (piloto): `wyd-db-0.1.0.md` (plano diretor), `lacunas.md` (registro único de
    lacuna, dono e prazo) e `docs/convencoes.md` (contrato de leitura).
@@ -266,8 +268,11 @@ escopo.
   com teste em `wyd-ops/tests/node/` (`node --test`); verificação de documentação e montagem do site
   também no CLI. Composite não duplica regra: chama o CLI e falha se ele não existir.
 - **Gate em um ponto só.** Use `uv run --project wyd-ops wyd-ops gate fast` no ciclo curto (layout,
-  alvos, skills, provas, caminhos, lacunas, contagens, testes, censos, capacidades, hoje, workflows,
-  pinos, rotulos; não precisa de Docker nem do build do site),
+  ambiente, alvos, antiskip, skills, provas, caminhos, lacunas, testes, issues, workflows, pinos e
+  rotulos; não precisa de Docker nem do build do site). Os cinco domínios que conferiam **prosa**
+  (`contagens`, `censos`, `capacidades`, `hoje`, `frescor`) foram aposentados em 2026-12-14 por decisão
+  do dono — número citado em documento passou a ser conferido por leitura, não por expressão regular
+  (`planejamento-0.1.0/LIMPEZA-2026-12-14.md` §5).
   `uv run --project wyd-ops wyd-ops gate check layout` para só a árvore e
   `uv run --project wyd-ops wyd-ops gate full` para o caminho completo do CI/container (build, links
   e todos os domínios).

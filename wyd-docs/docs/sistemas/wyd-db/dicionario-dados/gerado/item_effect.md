@@ -70,7 +70,7 @@ na origem, não propaga a mudança.
 - **Escreve:** `wyd_migrator`, na carga e no seed (`0017`), que está `bloqueada`.
 - **Leem:** `wyd_game`, `wyd_portal` e `wyd_read` — `SELECT` herdado do default privilege de `content`
   (`0001_bootstrap.md` §7). Dono da permissão: `migrations/0013_content_taxonomy.md` §8.
-- **Não lê:** `wyd_admin` — `0032` não concede `content` (`migrations/0032_admin_grants.md` §5).
+- **Não lê:** `wyd_admin` — `0032` não concede `content` (`migrations/0026_admin_grants.md` §2).
 
 ## Migration
 

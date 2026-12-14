@@ -9,7 +9,7 @@
 Esta página é o **plano de produção da documentação**: diz qual é a ordem, o que entra e o que sai
 de cada onda, quem responde por cada pasta e qual prova fecha uma página. Ela não escreve página nem
 decide conteúdo de arquitetura; a fila do que já tem fonte é de `proposta-paginas.md` §8, e o
-significado das marcas e dos estados é de [`../convencoes.md`](../convencoes.md).
+significado das marcas e dos estados é de [`../convencoes.md`](../../../../wyd-docs/docs/sistemas/wyd-db/convencoes.md).
 
 ## 1. Duas trilhas, uma timeline
 
@@ -130,7 +130,7 @@ Depois dos dez itens, o gate do site é a prova final: `wyd-ops docs build` e o 
 
 ## 6. Revisão por par
 
-A revisão é a de `AGENTS.md` §7 e do [`checklist de PR`](../guia-desenvolvedor/checklist-de-pr.md):
+A revisão é a de `AGENTS.md` §7 e do [`checklist de PR`](../../../../wyd-docs/docs/sistemas/wyd-db/guia-desenvolvedor/checklist-de-pr.md):
 **quem escreveu não aprova a própria página**.
 
 1. O autor escreve, roda o gate e abre o PR com a página, a fonte de cada número e o resultado do

@@ -124,7 +124,7 @@ Uma regra por linha, com a trava que a torna verificável.
 | dependência aponta para dentro | `dominio` não importa `aplicacao`, `adaptadores`, `infra` nem `banco`; `aplicacao` não importa `adaptadores` |
 | uma camada, um vocabulário | `dominio`: regra e tipo; `aplicacao`: caso de uso e porta; `adaptadores`: HTTP e cliente; `infra`: log, cache e relógio; `bootstrap`: ambiente e composição |
 | nome em português | `RepositorioConta`, `UnidadeDeTrabalho`, `CriarConta`, `RespostaErro`; sem sufixo `Manager`, `Helper`, `Service`, `Impl` |
-| sem alias | nome antigo sai no mesmo commit do novo; nada de `export ... as` para "não quebrar" quem não existe |
+| sem alias | nome antigo sai no mesmo commit do novo; nada de `export... as` para "não quebrar" quem não existe |
 | fio congelado | campo JSON, código de erro do portal, caminho HTTP e variável de ambiente são contrato do front-end e do cliente: não acompanham a renomeação interna |
 | erro na borda | cada camada traduz o erro da camada de baixo; `ErroDominio` não carrega `pg.Error`, e o handler não monta mensagem de banco |
 | sem SQL no domínio | `dominio` não importa `@/banco/db` nem conhece `pg`; SQL vive em `adaptadores/saida/` (ou no gateway, após G5) |
@@ -138,7 +138,7 @@ Uma regra por linha, com a trava que a torna verificável.
 wyd-portal/src/
 ├── app/                        rotas Next.js (páginas e API) — não mudam de caminho
 │   ├── api/                    endpoints REST; cada route.ts só despacha
-│   └── ...                     páginas e layouts
+│   └──...                     páginas e layouts
 ├── bootstrap/                  ambiente e composição; único lugar que lê variável
 │   ├── configuracao.ts         DSN, URL do admin, URL do wyd-ops, prazos
 │   ├── composicao.ts           liga porta → adaptador; monta o grafo
@@ -534,7 +534,7 @@ As decisões estão respondidas, mas aceite de página exige o registro que as t
 2. **`fronteira.md` revisado.** A página aceita diz que o BFF lê por SQL. `G1` a contradiz: ou ela
    é revisada, ou vira `substituído` com link para esta página. A decisão de qual das duas formas é
    do dono de `fronteira.md`.
-3. **`0039_gateway_read_grants.sql` documentada.** O arquivo existe no working tree (`V`,
+3. **`0033_gateway_read_grants.sql` documentada.** O arquivo existe no working tree (`V`,
    2026-12-11) e não aparece em `migrations-checklist.md`, `plano-migrations.md` nem
    `ddl-confirmado.md`. **Fechado:** depois da renumeração de `B3` o arquivo é
    `0033_gateway_read_grants.sql`, com página própria; o `migrations-checklist.md` registra

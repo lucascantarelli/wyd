@@ -95,8 +95,8 @@ Ajuste manual de saldo (`account_wallet.coin`) **não** é escrita direta de tel
 `portal`** (`news`, `banner`, `guide`), e o launcher ganha **uma** tabela em `portal`
 (`launcher_release`) com versão, notas e URL do manifesto assinado — o binário e a assinatura ficam no
 `wyd-ops`. Essas **4 tabelas não existem nas 92 originais** de `plano-migrations.md` §3: o lote
-`0030_portal_content.sql` foi desenhado e aprovado em 2026-11-20 e está em
-`planejamento-0.1.0/wyd-db/migrations/0030_portal_content.md` (texto DDL em `ddl-confirmado.md` §5.15),
+`0024_portal_content.sql` foi desenhado e aprovado em 2026-11-20 e está em
+`crates/wyd-db/migrations/0024_portal_content.sql` (texto DDL em `ddl-confirmado.md` §5.15),
 com colunas, `PK`/`FK`, `DEFAULT`, índices e constraints. Com a aprovação, a série ficou em **30
 arquivos / 96 tabelas** naquela data; com os lotes `0031` a `0035`, são **35 arquivos / 109 tabelas**, e as cinco tabelas dos dois adendos têm DDL fechado. É o número que este planejamento cita.
 
@@ -133,7 +133,7 @@ subiu de 39 para **52 citadas** (51 com DDL).
 
 ### 7.1 Views da armaria (F7–F11)
 
-As quatro views **têm DDL** desde o PR #336, no próprio `0029_views.sql` (sem migration nova); por isso
+As quatro views **têm DDL** desde o PR #336, no próprio `0023_views.sql` (sem migration nova); por isso
 continuam fora da contagem de tabelas, mas não são mais proposta. As onze **tabelas** da armaria e do
 mercado entraram na tabela principal em 2026-11-22, com o lote `0034` (`M31`).
 

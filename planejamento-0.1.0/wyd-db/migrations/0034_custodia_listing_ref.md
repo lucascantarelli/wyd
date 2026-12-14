@@ -1,62 +1,62 @@
-> Pergunta: "como a conferência de custódia repetida do `wyd-admin` deixa de varrer `game.market_escrow` inteira?"
-> Público: desenvolvimento e QA do `wyd-db`
+> Pergunta: "por que o `0034_custodia_listing_ref.sql` cria um índice parcial e como eu reverto?"
+> Público: desenvolvimento do banco e operação
 > Dono: equipe do `wyd-db`
-> Base: [`proposta-auditoria-do-banco.md`](../docs/planos/proposta-auditoria-do-banco.md) §4.2 (Q4) e §4.4; `ddl-confirmado.md` §5.34; `crates/wyd-db/src/porta/mercado/custodia.rs`
-> Revisado em: 2026-12-13
+> Base: `crates/wyd-db/migrations/0034_custodia_listing_ref.sql` (lido em 2026-12-14)
+> Revisado em: 2026-12-14
 
-**Estado:** aceito (2026-12-13). É o `0034` da série renumerada por `B3` (2026-12-12); o `0034` que esta
-pasta ainda numera como `0034_portal_market.md` pertence à numeração anterior e continua sendo o dono das
-onze tabelas do mercado. Aqui só entra um índice, sem tabela e sem coluna.
+**Estado:** aceito (2026-12-14). Página gerada do `.sql` real, com o mesmo nome do arquivo.
 
 ## 1. Identificação
 
 | Campo | Valor |
 |---|---|
-| Número | `0034` (primeiro livre depois do `0033_gateway_read_grants`) |
+| Número | `0034` (`V`) |
 | Arquivo | `crates/wyd-db/migrations/0034_custodia_listing_ref.sql` |
-| Schema | `game` (sem tabela) |
-| Posição | 34 de 34 |
-| Depende de | `0028_portal_market.sql` (cria `game.market_escrow`) |
-| É dependência de | nada: nenhuma view e nenhum arquivo posterior |
+| Schema | `game` (sem tabela criada) |
+| Posição | 34 de 38 (`V`) |
+| Depende de | `0028` (`game.market_escrow`) |
+| É dependência de | nada na série |
 | Tabelas criadas | 0 |
-| Objetos criados | 1 índice parcial |
+| Índices criados | 1 |
+| Triggers criados | 0 |
 
-## 2. A prova que originou o índice
-
-`proposta-auditoria-do-banco.md` §4.2 (Q4) mediu a consulta do código que recusa custódia repetida
-(`crates/wyd-db/src/porta/mercado/custodia.rs`): `SELECT 1 FROM game.market_escrow WHERE listing_ref = $1
-AND state = 'retido' LIMIT 1`. Sem índice em `listing_ref`, o plano foi `Seq Scan` com 3.001 linhas lidas e
-3.000 descartadas, em 1,704 ms. `ix_market_escrow_estado (state, created_at)` não ajuda: com todas as linhas
-no mesmo estado, não reduz nada.
-
-Regra do `wyd-db` que continua valendo: índice nasce de consulta medida. Esta é a única das seis consultas
-de Q1–Q6 que não usava índice existente.
-
-## 3. DDL
+## 2. O que o `up` cria
 
 ```sql
--- migrate:up
 CREATE INDEX ix_market_escrow_listing_retido
     ON game.market_escrow (listing_ref)
  WHERE state = 'retido';
+```
 
--- migrate:down
+A conferência de custódia repetida filtra `listing_ref` com `state = 'retido'`. Sem o índice, o plano faz `Seq Scan` em `game.market_escrow`; o comentário registra a medição de 3.001 linhas lidas para achar 1. O índice é parcial porque o filtro é fixo: só a custódia aberta é consultada.
+
+## 3. O `down`
+
+```sql
 DROP INDEX game.ix_market_escrow_listing_retido;
 ```
 
-O índice é **parcial** porque o filtro é fixo: só a custódia aberta (`retido`) é consultada; `entregue` e
-`devolvido` são histórico, e indexá-las só custaria escrita.
+O índice cai; os dados de custódia não são tocados.
 
-## 4. O que este arquivo não faz
+## 4. Permissões
 
-- **Não cria tabela nem coluna.** O texto de `game.market_escrow` continua em `ddl-confirmado.md` §5.34.
-- **Não altera `SCHEMA_VERSION`.** O topo da série é o maior número de arquivo, e o runner lê a pasta.
-- **Não expurga histórico.** Retenção de custódia fechada é política de operação, fora do schema.
+Nenhum `GRANT`/`REVOKE`. Quem lê a tabela já tem o privilégio de `0028`.
 
-## 5. Provas
+## 5. Como provar
 
-| Invariante | Como é verificado |
+Nenhum comando desta seção foi executado nesta rodada (`P`).
+
+1. `SELECT indexdef FROM pg_indexes WHERE indexname = 'ix_market_escrow_listing_retido';` → 1 linha, com `WHERE (state = 'retido'::text)`.
+2. `EXPLAIN (ANALYZE, BUFFERS) SELECT id FROM game.market_escrow WHERE listing_ref = 42 AND state = 'retido';` → `Index Scan` no índice novo.
+3. Aplicar o `down` e repetir 1 → 0 linhas.
+4. Depois do `down`, repetir 2 → `Seq Scan` volta.
+
+## 6. O que este arquivo não decide
+
+| Assunto | Onde fecha |
 |---|---|
-| a série continua contígua e termina em `0034` | `crates/wyd-db/tests/contrato/contrato_migrations.rs`, teste `serie_viva_respeita_a_forma_e_a_contiguidade` |
-| `up`/`down`/`up` verde | alvos `reversibilidade` e `runner` de `crates/wyd-db/tests/` |
-| o índice existe depois do `up` e some no `down` | `\d game.market_escrow` no banco de dev do compose |
+| A tabela de custódia | `0028_portal_market.sql` |
+| Índice de "meus anúncios" | `0038_market_listing_vendedor_criado.sql` |
+| Limpeza de custódia antiga | operação; não há expurgo aqui |
+
+*Página de planejamento. O `.sql` existe; nenhum comando foi executado nesta rodada.*

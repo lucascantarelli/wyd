@@ -6,7 +6,7 @@
 
 **Estado:** aceito (2026-12-02) — versão otimista e posição decididas em 2026-12-02 (opção A) e
 implementadas em `crates/wyd-db/src/repo/characters.rs`, `crates/wyd-db/src/transfer/save/` e na
-migration `0035_game_character_save.sql`.
+migration `0029_game_character_save.sql`.
 
 Carga e save são operações de **C4**, não de SQL solto: o core lê por `load_session` e
 `load_character`, altera estado em memória e grava somente por `commit(UnitOfWork)`. O save em lote é
@@ -104,7 +104,7 @@ O que a fonte **não** decide:
 | flush no shutdown | decidido | `transfer/save/` para de aceitar, drena e só então fecha; provado em `repo_pg` |
 
 `updated_at` **não** é versão: duas escritas no mesmo microssegundo não conflitariam. A decisão de
-2026-12-02 acrescentou a coluna em `0035` (`migrations/0035_game_character_save.md` §2), com o
+2026-12-02 acrescentou a coluna em `0035` (`migrations/0029_game_character_save.md` §2), com o
 `down` correspondente, em vez de editar `0006` e mudar o checksum de ambiente já migrado.
 
 ## 5. Classificação do estado e posição

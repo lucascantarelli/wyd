@@ -150,7 +150,7 @@ desta tabela ausente de um formulário também. Alterar a lista é alterar as du
 
 ```bash
 # a partir da raiz
-make gate-fast          # alvos, caminhos, skills, lacunas, contagens, censos, capacidades, hoje e workflows
+make gate-fast          # layout, alvos, caminhos, skills, lacunas e workflows
 make gate               # build, links e todos os domínios (container)
 ```
 

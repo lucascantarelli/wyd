@@ -32,7 +32,7 @@ O gate existe como domínio `antiskip` do `wyd-ops gate` (`WYDDB-034`) e roda **
 sem CI** — ele lê o fonte do aceite como texto, do mesmo jeito que o gate documental lê as páginas:
 
 ```bash
-uv run --project wyd-ops wyd-ops gate check antiskip --root . --details
+uv run --project wyd-ops wyd-ops gate check antiskip --root. --details
 ```
 
 | Passo do desenho | O que o gate faz | Onde |

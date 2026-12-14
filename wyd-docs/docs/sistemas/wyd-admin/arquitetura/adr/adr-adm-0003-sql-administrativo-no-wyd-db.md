@@ -10,9 +10,9 @@
 
 **Implementação:** concluída em 2026-12-12 (`P4`): `sqlx` removido das dependências de produção do `wyd-admin`; acesso ao banco encapsulado em `wyd_db::Pool` (`pool()` retorna `&wyd_db::Pool`, portas do `wyd-db` consomem `.inner()`); `grep -rn 'sqlx::' crates/wyd-admin/src/` retorna zero resultados. Issue vinculada: pendente (autorização para abrir no GitHub não confirmada; duas contas conectadas).
 
-**Cópia:** existe uma cópia de leitura em
-`planejamento-0.1.0/wyd-admin/docs/arquitetura/adr/adr-adm-0003-sql-administrativo-no-wyd-db.md`;
-o dono é esta página, e mudança de decisão altera as duas na mesma entrega.
+**Cópia:** nenhuma. Esta página é a única. A cópia de leitura que vivia em
+`planejamento-0.1.0/wyd-admin/docs/arquitetura/adr/` foi removida em 2026-12-14: duas cópias
+divergentes do mesmo ADR violam "um fato, um dono".
 
 ## Contexto
 
@@ -74,4 +74,4 @@ A árvore que realiza a decisão está na
 - Decisão: `D1` da proposta do `wyd-admin`, respondida em 2026-12-11.
 - Página que perde a decisão: `planejamento-0.1.0/wyd-admin/docs/planos/banco.md` (aceita em 2026-12-01).
 - ADR irmã: `ADR-DB-0006` (camadas e nomes do `wyd-db`).
-- Série: `crates/wyd-db/migrations/0039_gateway_read_grants.sql` (`V`, 2026-12-11), ainda sem página na série.
+- Série: `crates/wyd-db/migrations/0033_gateway_read_grants.sql` (`V`, 2026-12-11), ainda sem página na série.

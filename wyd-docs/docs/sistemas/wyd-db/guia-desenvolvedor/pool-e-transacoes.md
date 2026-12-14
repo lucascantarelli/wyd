@@ -1,7 +1,7 @@
 > Pergunta: "como abro conexão e transação, e o que o pool já garante sem eu configurar nada?"
 > Público: Desenvolvedor do crate e quem opera o processo
 > Dono: equipe do `wyd-db`
-> Base: `docs/guia-administrador/configuracao.md` §3; `src/migrate/adapter/pg.md`; `src/provision/adapter/pg.md`; `docs/guia-desenvolvedor/portas-e-contratos.md` §1–§2; `pendencias-de-fechamento.md` §6.6.6 (`Q-BLK-06` = A)
+> Base: `docs/guia-administrador/configuracao.md` §3; `docs/planos/proposta-reorganizacao-em-camadas.md`; `docs/planos/proposta-reorganizacao-em-camadas.md`; `docs/guia-desenvolvedor/portas-e-contratos.md` §1–§2; `pendencias-de-fechamento.md` §6.6.6 (`Q-BLK-06` = A)
 > Revisado em: 2026-11-24
 
 **Estado:** proposto (2026-11-24)
@@ -40,9 +40,9 @@ O teto não é meta: é o default do PostgreSQL 17 (`max_connections` **100** me
 | portal/BFF | 10 | pool de runtime (§1) |
 | `wyd-admin` | 10 | pool de runtime (§1) |
 | leitura operacional | 10 | pool de runtime (§1) |
-| runner de migrations — série | 1 | `src/migrate/adapter/pg.md` (“a série é serial”) |
+| runner de migrations — série | 1 | `docs/planos/proposta-reorganizacao-em-camadas.md` (“a série é serial”) |
 | runner de migrations — lock | 1 | mesmo arquivo |
-| `provision` | 1 | `src/provision/adapter/pg.md` |
+| `provision` | 1 | `docs/planos/proposta-reorganizacao-em-camadas.md` |
 | suíte de sistema | 10 | pool de teste |
 | **total** | **53** | soma, não estimativa |
 
@@ -53,7 +53,7 @@ O teto não é meta: é o default do PostgreSQL 17 (`max_connections` **100** me
 
 **A espera é finita e é de 30 s.** Esgotado o pool, quem pede conexão espera até `acquire_timeout` e
 recebe erro de aquisição — não fica pendurado. Esse é o número que o DoD de
-``WYDDB-021`` (`planejamento-0.1.0/wyd-db/docs/roadmap/WYDDB-021.md`) passa a ler no shutdown: o processo tem 30 s para devolver o que
+`WYDDB-021` (`planejamento-0.1.0/wyd-db/docs/roadmap/WYDDB-021.md`) passa a ler no shutdown: o processo tem 30 s para devolver o que
 tem, em vez de “o timeout já configurado, sem número”.
 
 **O que não tem limite é a consulta.** `statement_timeout` em **0** é o default do servidor e o projeto

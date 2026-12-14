@@ -35,7 +35,7 @@ de `seguranca.md` em recusa observada.
 | Cenário | Entrada | Resultado esperado | Falha esperada |
 |---|---|---|---|
 | `fronteira_por_papel` | `SET LOCAL ROLE wyd_portal` → `INSERT` em `game.account`; `SET LOCAL ROLE wyd_game` → `SELECT` em `portal.person` | as duas operações recusadas com `42501` | `permission denied` ausente |
-| `leitura_por_view` | `SET LOCAL ROLE wyd_portal` → `SELECT` em `game.v_live_session`; `SET LOCAL ROLE wyd_game` → `SELECT` em `portal.v_person_identity` | as duas recusadas com `42501` — a fronteira de 2026-11-21 (`0029_views.md` §8) não concede leitura cruzada | `permission denied` ausente |
+| `leitura_por_view` | `SET LOCAL ROLE wyd_portal` → `SELECT` em `game.v_live_session`; `SET LOCAL ROLE wyd_game` → `SELECT` em `portal.v_person_identity` | as duas recusadas com `42501` — a fronteira de 2026-11-21 (`0023_views.md` §8) não concede leitura cruzada | `permission denied` ausente |
 
 | Cenário (cont.) | Entrada | Resultado esperado | Falha esperada |
 |---|---|---|---|
@@ -59,15 +59,15 @@ existem (a de identidade expõe exatamente `person_id`, `role` e `status`) e `UP
 | banco | PostgreSQL 17 descartável, provisionado e com a série aplicada |
 | papéis | os **seis** de `../../docs/arquitetura/seguranca.md` §"Papéis do banco" — `wyd_owner`, `wyd_migrator`, `wyd_game`, `wyd_portal`, `wyd_admin`, `wyd_read` — existem; `provision apply` os cria ou ajusta (`../../docs/arquitetura/implantacao.md` §1, passo 2). Sem eles o cenário falha dizendo qual falta |
 | DSN | a do superusuário de teste (`WYD_DB_TEST_DSN`/`WYD_DB_TEST_URL`); o papel testado entra por `SET LOCAL ROLE`, que só exige que o papel exista — os seis papéis do container são `NOLOGIN` |
-| view | a de leitura cruzada existe em `0029_views.md`, aplicada sem `GRANT` novo |
-| auditoria | `ops.audit_log` de `0002_ops_audit.md` com os privilégios do provisionamento e de `0032_admin_grants.md` |
+| view | a de leitura cruzada existe em `0023_views.md`, aplicada sem `GRANT` novo |
+| auditoria | `ops.audit_log` de `0002_ops_audit.md` com os privilégios do provisionamento e de `0026_admin_grants.md` |
 
 ## 4. Como interpretar a falha
 
 - **`permission denied` onde se esperava sucesso:** `GRANT` faltando — defeito do provisionamento ou de
-  `0032_admin_grants.md`.
+  `0026_admin_grants.md`.
 - **Sucesso onde se esperava recusa:** privilégio a mais; é falha de segurança, não de teste.
-- **View inexistente:** `0029_views.md` não aplicada, ou o nome mudou sem atualizar a página da view.
+- **View inexistente:** `0023_views.md` não aplicada, ou o nome mudou sem atualizar a página da view.
 - **`UPDATE` na auditoria aceito:** privilégio de escrita sobrando — o cenário falha mesmo que o banco
   "esteja funcionando".
 
@@ -80,8 +80,8 @@ paralelo e com a limpeza por chave no fim de cada um.
 
 | Dúvida | O que a resolve | Dono |
 |---|---|---|
-| quem concede o privilégio de auditoria: o provisionamento ou `0032_admin_grants.md`? | **Respondida em 2026-12-02:** `0032_admin_grants.md` dá ao admin só `INSERT` e `SELECT (id)`; `UPDATE`/`DELETE` são recusados a todos os papéis de aplicação, e o cenário prova a recusa sem revogar nada | autor do alvo |
-| qual coluna a view de leitura cruzada expõe? | **Respondida em 2026-12-02:** `portal.v_person_identity` expõe `person_id`, `role` e `status`; o cenário confere a lista em `information_schema.columns` | `0029_views.md` |
+| quem concede o privilégio de auditoria: o provisionamento ou `0026_admin_grants.md`? | **Respondida em 2026-12-02:** `0026_admin_grants.md` dá ao admin só `INSERT` e `SELECT (id)`; `UPDATE`/`DELETE` são recusados a todos os papéis de aplicação, e o cenário prova a recusa sem revogar nada | autor do alvo |
+| qual coluna a view de leitura cruzada expõe? | **Respondida em 2026-12-02:** `portal.v_person_identity` expõe `person_id`, `role` e `status`; o cenário confere a lista em `information_schema.columns` | `0023_views.md` |
 
 ## 7. O que este alvo não prova
 

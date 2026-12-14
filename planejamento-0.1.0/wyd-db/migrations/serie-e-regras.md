@@ -25,9 +25,9 @@ e em `../src/migrate/spec.md` §15.
 
 ## 1. Ordem: uma sequência só, crescente e contígua
 
-A série planejada é **36 arquivos**, de `0001` a `0036`, sem buraco e sem duplicata. A ordem abaixo é
-uma projeção da tabela de `../plano-migrations.md` §3 em 2026-12-06; ela existe para o implementador
-enxergar o fluxo inteiro, não para criar uma segunda autoridade.
+A série viva é **38 arquivos**, de `0001` a `0038`, sem buraco e sem duplicata (`V`, 2026-12-14, contagem em
+`crates/wyd-db/migrations/`). A ordem abaixo é uma leitura da série em 2026-12-14, conferida com o
+diretório; a lista canônica continua sendo a do diretório e a de `../plano-migrations.md` §3.
 
 ```text
 0001_bootstrap.sql
@@ -45,33 +45,34 @@ enxergar o fluxo inteiro, não para criar uma segunda autoridade.
 0013_content_taxonomy.sql
 0014_content_item.sql
 0015_content_skill.sql
-0016-seed-taxonomy.sql
-0017-seed-item-catalog.sql
-0018-seed-skill-catalog.sql
-0019_content_world.sql
-0020-seed-world.sql
-0021_content_rules.sql
-0022_content_overrides.sql
-0023-seed-rules.sql
-0024_content_maps.sql
-0025_content_combat.sql
-0026_content_quests_events.sql
-0027-seed-quests-events.sql
-0028_game_quests_events.sql
-0029_views.sql
-0030_portal_content.sql
-0031_portal_mfa.sql
-0032_admin_grants.sql
-0033_ops_idempotency.sql
-0034_portal_market.sql
-0035_game_character_save.sql
-0036_admin_conta.sql
+0016_content_world.sql
+0017_content_rules.sql
+0018_content_overrides.sql
+0019_content_maps.sql
+0020_content_combat.sql
+0021_content_quests_events.sql
+0022_game_quests_events.sql
+0023_views.sql
+0024_portal_content.sql
+0025_portal_mfa.sql
+0026_admin_grants.sql
+0027_ops_idempotency.sql
+0028_portal_market.sql
+0029_game_character_save.sql
+0030_admin_conta.sql
+0031_portal_read_views.sql
+0032_portal_game_read_views.sql
+0033_gateway_read_grants.sql
+0034_custodia_listing_ref.sql
+0035_sessao_portal.sql
+0036_portal_gateway.sql
+0037_portal_consent_rotacao.sql
+0038_market_listing_vendedor_criado.sql
 ```
 
-Os seis arquivos de seed (`0016`, `0017`, `0018`, `0020`, `0023` e `0027`) fazem parte da mesma
-sequência; não são uma segunda série nem um passo opcional. Em **2026-12-03** os seis foram
-reconferidos na fonte (hash, comando e contagem no cabeçalho) e aplicados na cadeia limpa; o que
-resta em `../migrations-checklist.md` §2 é página/aceite, não dado ausente.
+Os seis arquivos de seed saíram da série em `B3` (2026-12-12) e não existem no diretório; a série
+aplicada é esta, sem passo opcional (`V`, 2026-12-14; remoção registrada em
+`../migrations-checklist.md` §2.1).
 
 ### 1.1 Como a ordem é descoberta e validada
 

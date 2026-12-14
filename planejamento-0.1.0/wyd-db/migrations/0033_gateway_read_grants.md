@@ -1,78 +1,61 @@
-> Pergunta: "qual privilégio de leitura o `wyd-admin` precisa para servir o portal, e por que ele não ganha escrita em `portal`?"
-> Público: desenvolvimento, segurança e QA do `wyd-db`
+> Pergunta: "o que o arquivo `0033_gateway_read_grants.sql` concede ao `wyd_admin` e como eu reverto?"
+> Público: desenvolvimento do admin e do portal, segurança
 > Dono: equipe do `wyd-db`
-> Base: `crates/wyd-db/migrations/0033_gateway_read_grants.sql`; `proposta-reorganizacao-em-camadas.md` do `wyd-portal` §6.1 (fatia `G1`); `ddl-confirmado.md` §5.32 e §5.37–§5.38
-> Revisado em: 2026-12-13
+> Base: `crates/wyd-db/migrations/0033_gateway_read_grants.sql` (lido em 2026-12-14)
+> Revisado em: 2026-12-14
 
-**Estado:** aceito (2026-12-13). É o `0033` da série renumerada por `B3` (2026-12-12); a página
-`0033_ops_idempotency.md` desta pasta pertence à numeração anterior e continua dona de
-`ops.idempotency_record`. O arquivo é de **privilégio**, sem tabela e sem view.
+**Estado:** aceito (2026-12-14). Página gerada do `.sql` real, com o mesmo nome do arquivo.
 
 ## 1. Identificação
 
 | Campo | Valor |
 |---|---|
-| Número | `0033` |
+| Número | `0033` (`V`) |
 | Arquivo | `crates/wyd-db/migrations/0033_gateway_read_grants.sql` |
-| Schema | `portal` + `content` (sem objeto criado) |
-| Posição | 33 de 34 |
-| Depende de | `0001` (schemas), `0024_portal_content` (`portal.news`, `portal.guide`, `portal.launcher_release`), `0031`/`0032` (views de leitura do portal) e `0013`–`0015` (catálogo) |
+| Schema | `portal` e `content` (sem objeto criado) |
+| Posição | 33 de 38 (`V`) |
+| Depende de | `0024` (`portal.news`, `guide`, `launcher_release`), `0031`/`0032` (views de `portal`), `0013`–`0019` (catálogo) |
 | É dependência de | nada na série |
 | Tabelas criadas | 0 |
-| Objetos criados | 0 — `GRANT`/`REVOKE` |
+| Views criadas | 0 |
+| Objetos criados | 0 — só `GRANT` |
 
-## 2. Por que o arquivo existe (`G1`)
+O cabeçalho do `.sql` ainda diz `0033_gateway_read_grants` (`V`, linha 1). Vale o nome do arquivo, `0033_gateway_read_grants.sql`.
 
-A decisão `G1` do `wyd-portal` (2026-12-11, opção B) faz do `wyd-admin` o caminho único de leitura do
-portal público. O `wyd_admin` já tinha `USAGE` em `game` e `ops` desde `0032`; faltavam os dois schemas de
-leitura (`portal`, `content`) e o `SELECT` nos objetos que as rotas consultam.
+## 2. O que o `up` concede
 
-O papel continua **sem** `INSERT`/`UPDATE`/`DELETE` em `portal`: escrita de CMS e de conta é do
-`wyd_portal` e não muda aqui.
+A decisão `G1` faz do `wyd-admin` o caminho único de leitura do portal público. Ele já tinha `USAGE` em `game` e `ops` desde `0026`; faltavam `portal` e `content`.
 
-## 3. DDL
-
-```sql
--- migrate:up
-GRANT USAGE ON SCHEMA portal  TO wyd_admin;
-GRANT USAGE ON SCHEMA content TO wyd_admin;
-
-GRANT SELECT ON portal.news, portal.guide, portal.launcher_release TO wyd_admin;
-
-GRANT SELECT ON portal.v_home_stats, portal.v_ranking,
-    portal.v_character_armory, portal.v_character_equipment, portal.v_character_skill
-    TO wyd_admin;
-
-GRANT SELECT ON content.item_catalog, content.v_item_sheet, content.map_definition,
-    content.teleport_route, content.skill_catalog, content.skill_lineage, content.item_effect
-    TO wyd_admin;
-
--- migrate:down
-REVOKE SELECT ON content.item_catalog, content.v_item_sheet, content.map_definition,
-    content.teleport_route, content.skill_catalog, content.skill_lineage, content.item_effect
-    FROM wyd_admin;
-REVOKE SELECT ON portal.v_home_stats, portal.v_ranking,
-    portal.v_character_armory, portal.v_character_equipment, portal.v_character_skill
-    FROM wyd_admin;
-REVOKE SELECT ON portal.news, portal.guide, portal.launcher_release FROM wyd_admin;
-REVOKE USAGE ON SCHEMA content FROM wyd_admin;
-REVOKE USAGE ON SCHEMA portal  FROM wyd_admin;
-```
-
-O `down` revoga só o que este arquivo concedeu; o `USAGE` de `game`/`ops` e os `GRANT` de `0032`
-continuam.
-
-## 4. O que este arquivo não faz
-
-- **Não cria o papel.** `CREATE ROLE` é do provisionamento (`ADR-DB-0001`).
-- **Não dá escrita em `portal`.** O `INSERT` de conta e de CMS continua sendo do `wyd_portal`.
-- **Não substitui as views.** A leitura de `game` continua passando por `portal.v_*` (`0031`/`0032`),
-  sem `USAGE` de `wyd_portal` em `game`.
-
-## 5. Provas
-
-| Invariante | Como é verificado |
+| Objeto | Privilégio |
 |---|---|
-| leitura do admin não escreve em `portal` | `INSERT` como `wyd_admin` em `portal.news` devolve `42501` |
-| a série continua contígua e termina em `0034` | `crates/wyd-db/tests/contrato/contrato_migrations.rs` |
-| reversão | `REVOKE` de todos os `GRANT` do `up`, na ordem inversa; `has_table_privilege` volta a `false` |
+| schema `portal`, schema `content` | `USAGE` |
+| `portal.news`, `portal.guide`, `portal.launcher_release` | `SELECT` |
+| `portal.v_home_stats`, `v_ranking`, `v_character_armory`, `v_character_equipment`, `v_character_skill` | `SELECT` |
+| `content.item_catalog`, `v_item_sheet`, `map_definition`, `teleport_route`, `skill_catalog`, `skill_lineage`, `item_effect` | `SELECT` |
+
+O papel continua **sem** `INSERT`/`UPDATE` em `portal`: escrita de CMS e de conta é do `wyd_portal` (`0036`).
+
+## 3. O `down`
+
+O `down` revoga só o que este arquivo concedeu, na ordem inversa, incluindo o `USAGE` dos dois schemas. O `USAGE` de `game`/`ops` e os privilégios de `0026` continuam.
+
+## 4. Como provar
+
+Nenhum comando desta seção foi executado nesta rodada (`P`).
+
+1. `SELECT has_schema_privilege('wyd_admin', 'portal', 'USAGE');` → `true` depois do arquivo.
+2. `SET ROLE wyd_admin; SELECT title FROM portal.news;` → funciona (0 ou mais linhas).
+3. `SET ROLE wyd_admin; INSERT INTO portal.news...` → `42501`.
+4. `SET ROLE wyd_admin; SELECT * FROM content.map_definition;` → funciona.
+5. Aplicar o `down` e repetir 1 → `false`.
+
+## 5. O que este arquivo não decide
+
+| Assunto | Onde fecha |
+|---|---|
+| Criação do papel `wyd_admin` | provisionamento (`ADR-DB-0001`) |
+| Escrita no portal | `0036_portal_gateway.sql` e `0037_portal_consent_rotacao.sql` |
+| Quais rotas leem quais objetos | `wyd-admin` |
+| Cache da leitura pública | `wyd-admin` |
+
+*Página de planejamento. O `.sql` existe; nenhum comando foi executado nesta rodada.*

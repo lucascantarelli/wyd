@@ -74,7 +74,7 @@ que não está decidido é se `migrations/` fica fora dela.
 
 **O que está em jogo.** Sem linha de estado na página, o `wyd-db` não tem onde registrar que uma
 página de migration foi aprovada — e `AGENTS.md` §5, item 1 exige essa aprovação antes de cada `.sql`. Com
-exceção, `aceito` deixa de existir para as 34 e o critério de §11.1 ("todas ... `aceito` ou
+exceção, `aceito` deixa de existir para as 34 e o critério de §11.1 ("todas... `aceito` ou
 `retirado`") fica sem objeto.
 
 | Opção | O que é | Consequência |

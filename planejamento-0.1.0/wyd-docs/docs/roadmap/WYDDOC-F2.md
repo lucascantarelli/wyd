@@ -56,7 +56,7 @@ A lista fechada e a distinção entre skill em disco e cloud estão em
 
 ## Prova do aceite (2026-12-02)
 
-`uv run --project wyd-ops --frozen wyd-ops gate check contagens --root .` → `contagens PASS 1.7s` com
+`uv run --project wyd-ops --frozen wyd-ops gate check contagens --root.` → `contagens PASS 1.7s` com
 35 arquivos, 109 `Tab.`, 109 DDL, 35 plano e 280 páginas montadas; o censo medido é 521 páginas de
 documentação = 275 publicadas + 246 de planejamento, com **115** `aceito` · **405** `proposto` · 0 sem
 linha · 1 fora do censo. `pytest wyd-ops/tests/gate/checks/test_contagens.py

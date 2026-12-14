@@ -1,62 +1,61 @@
-> Pergunta: "como a lista de anúncios do próprio vendedor deixa de varrer a tabela inteira do mercado?"
-> Público: desenvolvimento e QA do `wyd-db`
+> Pergunta: "por que o `0038_market_listing_vendedor_criado.sql` cria um índice e como eu reverto?"
+> Público: desenvolvimento do banco e do portal
 > Dono: equipe do `wyd-db`
-> Base: [`proposta-auditoria-do-banco.md`](../docs/planos/proposta-auditoria-do-banco.md) §4.4; `ddl-confirmado.md` §5.34; `crates/wyd-db/src/adaptador/postgres/portal/mercado/leitura.rs`
-> Revisado em: 2026-12-13
+> Base: `crates/wyd-db/migrations/0038_market_listing_vendedor_criado.sql` (lido em 2026-12-14)
+> Revisado em 2026-12-14
 
-**Estado:** aceito (2026-12-13). É o `0038` da série; o índice nasceu de uma consulta do portal
-medida com `EXPLAIN (ANALYZE, BUFFERS)`, conforme a regra de §4.4 da auditoria.
+**Estado:** aceito (2026-12-14). Página gerada do `.sql` real, com o mesmo nome do arquivo.
 
 ## 1. Identificação
 
 | Campo | Valor |
 |---|---|
-| Número | `0038` |
+| Número | `0038` (`V`) |
 | Arquivo | `crates/wyd-db/migrations/0038_market_listing_vendedor_criado.sql` |
-| Schema | `portal` (sem tabela) |
-| Posição | 38 de 38 |
-| Depende de | `0028_portal_market.sql` (cria `portal.market_listing`) |
-| É dependência de | nada |
+| Schema | `portal` (sem tabela criada) |
+| Posição | 38 de 38 — último da série (`V`) |
+| Depende de | `0028` (`portal.market_listing`) |
+| É dependência de | nada na série |
 | Tabelas criadas | 0 |
-| Objetos criados | 1 índice |
+| Índices criados | 1 |
+| Triggers criados | 0 |
 
-## 2. A prova que originou o índice
-
-A consulta `meus` do gateway (`portal/mercado/leitura.rs`) faz:
-
-```sql
-SELECT id, kind, item_index, price, status, escrow_ref, ends_at, created_at
-  FROM portal.market_listing
- WHERE seller_account_id = $1
- ORDER BY created_at DESC;
-```
-
-Com 5.000 anúncios sintéticos distribuídos em seis contas, o `EXPLAIN` mediu `Seq Scan` de
-5.000 linhas, 4.175 descartadas e `Sort` em 4,354 ms. Com o índice, o plano passou a
-`Bitmap Index Scan` no índice novo, leu 835 linhas e caiu para 2,799 ms. A ordenação continua
-explícita porque o planejador escolheu bitmap; o ganho está no filtro por vendedor.
-
-## 3. DDL
+## 2. O que o `up` cria
 
 ```sql
--- migrate:up
 CREATE INDEX ix_market_listing_vendedor_criado
     ON portal.market_listing (seller_account_id, created_at DESC);
+```
 
--- migrate:down
+A listagem "meus anúncios" do portal (`portal.market/leitura.rs`, consulta `meus`) filtra `seller_account_id` e ordena por `created_at DESC`. Sem o índice, o plano medido em 2026-12-13 leu 5.000 linhas e ordenou 835 para devolver uma conta. O índice cobre o filtro e a ordem na mesma árvore.
+
+## 3. O `down`
+
+```sql
 DROP INDEX portal.ix_market_listing_vendedor_criado;
 ```
 
-## 4. O que este arquivo não faz
+O índice cai; os anúncios não são tocados.
 
-- **Não cria tabela nem coluna.** O texto de `portal.market_listing` continua em `ddl-confirmado.md` §5.34.
-- **Não expurga anúncio.** Retenção e fechamento são operação, não schema.
-- **Não muda o contrato do portal.** A consulta e o envelope continuam iguais.
+## 4. Permissões
 
-## 5. Provas
+Nenhum `GRANT`/`REVOKE`: quem lê a tabela já tem o privilégio de `0036`.
 
-| Invariante | Como é verificado |
+## 5. Como provar
+
+Nenhum comando desta seção foi executado nesta rodada (`P`).
+
+1. `SELECT indexdef FROM pg_indexes WHERE indexname = 'ix_market_listing_vendedor_criado';` → 1 linha, com `(seller_account_id, created_at DESC)`.
+2. `EXPLAIN (ANALYZE, BUFFERS) SELECT id FROM portal.market_listing WHERE seller_account_id = 7 ORDER BY created_at DESC LIMIT 20;` → `Index Scan`, sem `Sort`.
+3. Aplicar o `down` e repetir 2 → `Seq Scan` e `Sort` voltam.
+
+## 6. O que este arquivo não decide
+
+| Assunto | Onde fecha |
 |---|---|
-| a série continua contígua e termina em `0038` | `crates/wyd-db/tests/contrato/contrato_migrations.rs` |
-| `up`/`down`/`up` verde | `crates/wyd-db/tests/runner/runner_pg.rs` |
-| o índice existe depois do `up` e some no `down` | `make db-deploy-check` e `\d portal.market_listing` no compose |
+| A tabela de anúncio | `0028_portal_market.sql` |
+| Índice da conferência de custódia | `0034_custodia_listing_ref.sql` |
+| Paginação da lista | `wyd-portal`/`wyd-admin` |
+| Limpeza de anúncio expirado | operação; não há expurgo aqui |
+
+*Página de planejamento. O `.sql` existe; nenhum comando foi executado nesta rodada.*

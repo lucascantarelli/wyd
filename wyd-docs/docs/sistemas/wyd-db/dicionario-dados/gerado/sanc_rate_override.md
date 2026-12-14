@@ -66,8 +66,8 @@ de % para bps é do contrato de leitura, não uma coluna.
   `DELETE` é o reset para a base.
 - **Leem:** `wyd_game`, `wyd_portal` e `wyd_read` — `SELECT` herdado do default privilege de `content`
   (`0001_bootstrap.md` §7); o `GRANT` de `0022` cobre `wyd_portal`.
-- **Não lê:** `wyd_admin` — `0032` não concede `content` (`migrations/0032_admin_grants.md` §5).
+- **Não lê:** `wyd_admin` — `0032` não concede `content` (`migrations/0026_admin_grants.md` §2).
 
 ## Migration
 
-Forma (dona): `migrations/0022_content_overrides.md` — arquivo `0022_content_overrides.sql`.
+Forma (dona): `migrations/0018_content_overrides.md` — arquivo `0018_content_overrides.sql`.

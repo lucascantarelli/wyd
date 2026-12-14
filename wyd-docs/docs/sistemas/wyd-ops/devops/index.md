@@ -56,7 +56,7 @@ Os gates moram num arquivo só — `.github/workflows/ci.yml` — e nenhum usa `
 
 O job `scripts` não fixa versão: usa o Node da imagem do runner, **24.22.3** em `ubuntu-26.04`
 (build `20261122.9`). Foi isso que derrubou o job do PR #243 — em 24.22.3 `node --test <diretório>`
-trata o diretório como arquivo de teste e falha com `Cannot find module .../wyd-ops/tests/node` sem
+trata o diretório como arquivo de teste e falha com `Cannot find module.../wyd-ops/tests/node` sem
 rodar a suíte inteira — **casos em 2026-11-28 —, enquanto 20.20.2 e 26.13.0 aceitam a mesma forma. A invocação passou a ser **por
 arquivo, com o glob expandido pelo shell** (`node --test wyd-ops/tests/node/*.test.mjs`), que rodou
 44/44 em 20.20.2, 24.22.3 e 26.13.0 e roda **35/35** no Node 26.13.0 medido em 2026-11-30, depois da
@@ -136,7 +136,7 @@ Ficam fora da medida, e por isso não reprovam nem contam:
   demais `.md` das pastas de skill o domínio não lê.
 
 **Seis formas ficam fora de escopo, por decisão de 2026-11-29 registrada em `OPS-06`**
-(``lacunas.md`` (`planejamento-0.1.0/wyd-ops/docs/lacunas.md`) §2), cada uma por um motivo que o arquivo não resolve:
+(`lacunas.md` (`planejamento-0.1.0/wyd-ops/docs/lacunas.md`) §2), cada uma por um motivo que o arquivo não resolve:
 
 - **pasta** (`crates/`): o planejamento prevê pasta antes de existir, então não há arquivo para conferir;
 - **placeholder** (`NNNN_slug`, `<crate>`): é molde de nome, não caminho;
@@ -219,7 +219,7 @@ sem SHA de 40 hex` ou `imagem sem digest`), então a correção aponta a linha e
 
 A alternativa B de `Q-SKILL-1` classificou as skills de disco fora da lista fechada como **recurso
 interno**, cada uma com carregador nomeado, e a tabela `Skill | Carregador nomeado` da §2.1 de
-``verificacao-de-skills-e-integracoes.md`` (`planejamento-0.1.0/wyd-ops/docs/planos/verificacao-de-skills-e-integracoes.md`) é a dona
+`verificacao-de-skills-e-integracoes.md` (`planejamento-0.1.0/wyd-ops/docs/planos/verificacao-de-skills-e-integracoes.md`) é a dona
 da classificação. O domínio confere essa tabela contra o disco em três direções
 (`wyd-ops/src/wyd_ops/gate/checks/skills.py`, `recursos_internos`): nome classificado que não existe em
 `.agents/skills/` reprova; skill de disco fora da lista fechada e ausente da tabela reprova; linha
@@ -260,7 +260,7 @@ cada `§` contra os títulos reais do arquivo citado e valida a prova como camin
 declarada. Caminho movido, âncora renomeada, `make` inexistente e placeholder reprovam na linha.
 
 ```bash
-uv run --project wyd-ops wyd-ops gate check provas --root .
+uv run --project wyd-ops wyd-ops gate check provas --root.
 ```
 
 A contagem de linhas e eixos sai no resumo do gate; não se copia número para página.
@@ -331,12 +331,12 @@ O gate local usa a imagem `:gate` construída da árvore (`pull_policy: build`);
 
 ### Medição do gate completo e do check de links (2026-11-26)
 
-Ambiente: Docker Desktop 29.9.3, imagem `python:3.15-slim` (Python 3.15.2), 8 CPUs e 16 GB, host Windows; `MSYS_NO_PATHCONV=1` no Git Bash para preservar `/app`. A mesma árvore de 480 páginas e os mesmos argumentos foram usados nos dois lados: a imagem construída de um worktree de `f271caa` (`git worktree add .gate-antes f271caa`, removido após a medição) e a árvore de trabalho. A partir da raiz:
+Ambiente: Docker Desktop 29.9.3, imagem `python:3.15-slim` (Python 3.15.2), 8 CPUs e 16 GB, host Windows; `MSYS_NO_PATHCONV=1` no Git Bash para preservar `/app`. A mesma árvore de 480 páginas e os mesmos argumentos foram usados nos dois lados: a imagem construída de um worktree de `f271caa` (`git worktree add.gate-antes f271caa`, removido após a medição) e a árvore de trabalho. A partir da raiz:
 
 ```bash
-docker build -f wyd-ops/wyd-docs.Dockerfile --target gate -t wyd-gate-antes:local .
+docker build -f wyd-ops/wyd-docs.Dockerfile --target gate -t wyd-gate-antes:local.
 docker run --rm wyd-gate-antes:local python -m gate full --root /app --json
-docker run --rm wyd-gate-antes:local bash -c "python preparar.py && mkdocs build --dir .build/docs --output site && python -m gate check links --root /app --json"
+docker run --rm wyd-gate-antes:local bash -c "python preparar.py && mkdocs build --dir.build/docs --output site && python -m gate check links --root /app --json"
 ```
 
 Para o lado atual, os mesmos comandos com a tag `wyd-gate-depois:local`, construída da árvore de trabalho. Cada lado foi executado duas vezes; a tabela registra as duas medições, não uma estimativa.
@@ -362,15 +362,15 @@ produziu — nada aqui é estimativa.
 | Medida | Valor | Comando |
 |---|---|---|
 | partida de um worker | **0,67–1,00 s** (mediana 0,88 s); `python -c pass` 0,061 s e `import wyd_ops.gate.registry` 0,313 s | `python -m wyd_ops.gate.worker <domínio> --root <árvore vazia>`, um domínio por vez, 3× |
-| `lacunas`, total | **5,75–6,77 s** (mediana 6,46 s) | `wyd-ops gate check lacunas --root .` |
+| `lacunas`, total | **5,75–6,77 s** (mediana 6,46 s) | `wyd-ops gate check lacunas --root.` |
 | `lacunas` · `_confere_somas` | **2,39 s** | instrumentação de `verificar` com `functools.wraps`, 3× |
 | `lacunas` · `_confere_citacoes_wyd_db` | **2,49 s** | idem |
 | `lacunas` · `_conferir_bloqueios_decisoes` | **0,24 s** | idem |
 | `lacunas` · `_confere_status` | **0,003 s** | idem |
 | `lacunas` · varredura dos registros, placar e ledger (resto) | **≈1,3 s** | diferença entre o total e as quatro fases |
-| `links` com HTMLParser | **5,73–7,21 s** (mediana 7,21 s) em 277 páginas; primeira corrida fria 23,06 s; `--jobs 1` 7,54 s | `wyd-ops gate check links --root . --json` |
+| `links` com HTMLParser | **5,73–7,21 s** (mediana 7,21 s) em 277 páginas; primeira corrida fria 23,06 s; `--jobs 1` 7,54 s | `wyd-ops gate check links --root. --json` |
 | cache compartilhado do `Workspace` | **1,5%** — 16,38 s com cache quente contra 16,64 s com cache novo e SO quente (18,52 s na primeira) | `executar_sincrono` três vezes em processo, duas com o mesmo `Workspace` |
-| paralelismo no host | **1,03×** — 13,42 s com `--jobs 1` contra 12,98 s com `--jobs 4`; `--jobs 8` 12,51 s (1,26×) | `wyd-ops gate fast --root . --jobs N --json`, quatro pares alternados 1×4 |
+| paralelismo no host | **1,03×** — 13,42 s com `--jobs 1` contra 12,98 s com `--jobs 4`; `--jobs 8` 12,51 s (1,26×) | `wyd-ops gate fast --root. --jobs N --json`, quatro pares alternados 1×4 |
 | paralelismo no container | **≈1,0×** — gate de 10,30 s e 8,88 s com `--jobs 1` contra 11,34 s e 9,24 s com `--jobs 4` | `docker compose --profile gate run --rm gate bash -lc "uv run --frozen wyd-ops gate fast --root /app --jobs N --json"` |
 | escala de CPU da máquina | **0,45×** — 1 processo 0,76 s, 4 processos 1,71 s | quatro `python -c` de laço puro em paralelo contra um, três vezes |
 
@@ -1057,6 +1057,6 @@ Mesmo molde dos outros templates: seção por tipo, área com dono, breaking exp
 - gate: `PASS (full, <duração>)`
 ```
 
-Regras da entrada: **área** é a pasta dona (`wyd-db`, `wyd-docs`, `wyd-ops`, ...); **breaking** só com
+Regras da entrada: **área** é a pasta dona (`wyd-db`, `wyd-docs`, `wyd-ops`,...); **breaking** só com
 o que exige ação de quem consome; **créditos** citam o autor do PR, não o agente; **prova** aponta o run
 e o artefato que sustentam o texto. Sem seção vazia: tipo sem item não aparece.

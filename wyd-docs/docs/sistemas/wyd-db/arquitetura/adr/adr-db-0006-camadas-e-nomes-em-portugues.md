@@ -10,9 +10,9 @@
 
 **Implementação:** — (issue a abrir com o início de `W2`; decisão aceita, sem implementação iniciada)
 
-**Cópia:** existe uma cópia de leitura em
-`planejamento-0.1.0/wyd-db/docs/arquitetura/adr/adr-db-0006-camadas-e-nomes-em-portugues.md`;
-o dono é esta página, e mudança de decisão altera as duas na mesma entrega.
+**Cópia:** nenhuma. Esta página é a única. A cópia de leitura que vivia em
+`planejamento-0.1.0/wyd-db/docs/arquitetura/adr/` foi removida em 2026-12-14: duas cópias divergentes
+do mesmo ADR violam "um fato, um dono".
 
 ## Contexto
 
@@ -69,7 +69,7 @@ consagrada não se traduz: `Sql` e `Dsn` continuam como estão.
 | nenhum símbolo antigo no crate | `grep -rn 'MigrateError\|ProvisionError\|AdvisoryLock\|Checksum' crates/wyd-db/src` sem resultado |
 | comportamento igual | `cargo test --manifest-path crates/wyd-db/Cargo.toml --all-targets` verde, com o mesmo conjunto de testes de antes |
 | série intacta | `git diff --stat -- 'crates/wyd-db/migrations'` vazio na entrega do rename |
-| documentação sem caminho morto | `uv run --project wyd-ops wyd-ops gate check caminhos --root .` verde |
+| documentação sem caminho morto | `uv run --project wyd-ops wyd-ops gate check caminhos --root.` verde |
 | páginas antigas apontam para a nova | cada página de `src/migrate/` e `src/provision/` com `**Estado:** substituído` e link |
 
 ## Referências

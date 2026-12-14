@@ -1,7 +1,7 @@
 > Pergunta: "quais requisitos o `wyd-admin` precisa cumprir, com que critério verificável?"
 > Público: Produto, arquitetura e desenvolvedor
 > Dono: equipe do wyd-admin
-> Base: [contrato C4](../arquitetura/contrato-c4.md); [ações](acoes.md); `LAC-POR-01`
+> Base: [contrato C4](../../../../wyd-docs/docs/sistemas/wyd-admin/arquitetura/contrato-c4.md); [ações](acoes.md); `LAC-POR-01`
 > Revisado em: 2026-11-21
 
 **Estado:** proposto (2026-11-21). Requisito sem critério de aceitação não entra.

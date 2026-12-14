@@ -51,8 +51,8 @@ nenhum resultado está registrado.
 ## 3. Censo por estado (um comando, rodado pelo CI)
 
 ```bash
-uv run --project wyd-ops wyd-ops gate fast --root .
-# JSON para agente: uv run --project wyd-ops wyd-ops gate fast --root . --json
+uv run --project wyd-ops wyd-ops gate fast --root.
+# JSON para agente: uv run --project wyd-ops wyd-ops gate fast --root. --json
 ```
 
 O comando roda os checks nativos — `layout`, `alvos`, `skills`, `lacunas`, `contagens`, `censos`,

@@ -1,14 +1,14 @@
 > Pergunta: "como protejo o banco e como recupero o dado, com que frequência e com que prazo?"
 > Público: Operação e DBA do `wyd-db`
 > Dono: equipe do `wyd-db` com a operação
-> Base: `proposta-retencao-pendente.md` §9 (`Q-RET-7 = A`); `pendencias-de-fechamento.md` §6.6 (`Q-BLK-03`, aprovada em 2026-11-24); `ADR-DB-0001`; `docs/arquitetura/seguranca.md`; `src/provision/spec.md` §3; `configuracao.md`
+> Base: `proposta-retencao-pendente.md` §9 (`Q-RET-7 = A`); `pendencias-de-fechamento.md` §6.6 (`Q-BLK-03`, aprovada em 2026-11-24); `ADR-DB-0001`; `docs/arquitetura/seguranca.md`; `docs/planos/proposta-reorganizacao-em-camadas.md` §3; `configuracao.md`
 > Revisado em: 2026-11-24
 
 **Estado:** proposto (2026-11-24)
 
 A política já estava decidida (`Q-RET-7 = A`); faltavam **onde** a cópia mora e **qual prazo** ela promete.
 As duas coisas foram respondidas em 2026-11-24 (`Q-BLK-03`). Esta página é a dona do procedimento de
-cópia e restauração; a rotina que a agenda é de ``plano-de-manutencao.md`` (`planejamento-0.1.0/wyd-db/docs/planos/plano-de-manutencao.md`)
+cópia e restauração; a rotina que a agenda é de `plano-de-manutencao.md` (`planejamento-0.1.0/wyd-db/docs/planos/plano-de-manutencao.md`)
 e o cenário de perda total é de
 [`recuperacao-de-desastre.md`](recuperacao-de-desastre.md).
 
@@ -67,12 +67,12 @@ de `configuracao.md`; a credencial de backup continua **não fixada** (§1).
 ## 4. Ensaio de restore (trimestral)
 
 1. Subir um ambiente **separado** com o Compose, sem tocar no banco em uso.
-2. Aplicar os papéis: `wyd-db provision plan` e `apply` com `WYD_PROVISION_DSN` (`src/provision/spec.md` §3),
+2. Aplicar os papéis: `wyd-db provision plan` e `apply` com `WYD_PROVISION_DSN` (`docs/planos/proposta-reorganizacao-em-camadas.md` §3),
    ou restaurar o `roles-AAAA-MM-DD.sql`. Sem os papéis, o passo 3 falha por dono ausente.
 3. Restaurar o banco: `pg_restore --exit-on-error --dbname="$DSN_ADMIN" backup-AAAA-MM-DD.dump`.
 4. Validar com a tabela de §5.
 5. Registrar o **RTO real** no log do ensaio; se passar de 4 h, o desvio vira item de
-   ``riscos.md`` (`planejamento-0.1.0/wyd-db/docs/planos/riscos.md`), não um número novo.
+   `riscos.md` (`planejamento-0.1.0/wyd-db/docs/planos/riscos.md`), não um número novo.
 
 ## 5. Como medir sucesso
 
@@ -99,7 +99,7 @@ na origem e no restaurado, no mesmo momento.
 
 ## 7. O que esta página não decide
 
-- **O agendamento:** é de ``plano-de-manutencao.md`` (`planejamento-0.1.0/wyd-db/docs/planos/plano-de-manutencao.md`) (`cron` do host,
+- **O agendamento:** é de `plano-de-manutencao.md` (`planejamento-0.1.0/wyd-db/docs/planos/plano-de-manutencao.md`) (`cron` do host,
   `Q-BLK-02`).
 - **O cenário de perda total, corrupção e migration destrutiva:** é de
   [`recuperacao-de-desastre.md`](recuperacao-de-desastre.md).

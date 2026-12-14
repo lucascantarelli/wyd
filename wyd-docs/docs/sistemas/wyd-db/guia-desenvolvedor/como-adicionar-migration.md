@@ -40,10 +40,10 @@ grupo coeso de tabelas.
    `migrations-checklist.md`.
 
 O runner conecta com `WYD_DB_URL_MIGRATOR` e lê o diretório da série em `WYD_MIGRATIONS_DIR`; nomes,
-papéis e o efeito de variável ausente são de `src/provision/spec.md` §3. O contrato de configuração do
+papéis e o efeito de variável ausente são de `docs/planos/proposta-reorganizacao-em-camadas.md` §3. O contrato de configuração do
 runner — variável ausente, faixa do `lock_timeout`, papel e versão de servidor esperados — está em
-`src/migrate/config.md`, e as variantes de erro (inclusive diretório da série ausente, que não é falha
-de conexão) em `src/migrate/error.md` §2–§3.
+`docs/planos/proposta-reorganizacao-em-camadas.md`, e as variantes de erro (inclusive diretório da série ausente, que não é falha
+de conexão) em `docs/planos/proposta-reorganizacao-em-camadas.md` §2–§3.
 
 ## O que nunca fazer
 
@@ -53,7 +53,7 @@ de conexão) em `src/migrate/error.md` §2–§3.
 - FK para tabela que ainda não existe, ou `CASCADE` em dinheiro, crédito e auditoria
   (`plano-migrations.md` §2; `padrao-banco.md` §5, item 7).
 - Editar arquivo já aplicado: o checksum em `schema_migrations` acusa drift e o runner para
-  (`src/migrate/spec.md` §4).
+  (`docs/planos/proposta-reorganizacao-em-camadas.md` §4).
 - Criar objeto com nome implícito (`person_pkey` sem dono declarado) ou `CHECK` anônimo — a convenção
   de nome é de `padrao-banco.md` §3 (`P-13`), e esta página não a redigita.
 - Tabela no plural, coluna `varchar`/`char`, ou `text` guardando número (`padrao-banco.md` §1 `P-02`,

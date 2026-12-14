@@ -112,9 +112,9 @@ de `padrao-banco.md` §6, que é o dono delas.
 Três garantias de concorrência têm decisão registrada:
 
 1. **Um arquivo de migration, uma transação.** Nenhum arquivo da série abre ou fecha transação
-   própria (`src/migrate/spec.md` §6, planejamento).
+   própria (`docs/planos/proposta-reorganizacao-em-camadas.md` §6, planejamento).
 2. **Dois processos não aplicam a série ao mesmo tempo.** A serialização é por lock de sessão com
-   chave própria, e não por disciplina de quem executa (`src/migrate/spec.md` §5, planejamento).
+   chave própria, e não por disciplina de quem executa (`docs/planos/proposta-reorganizacao-em-camadas.md` §5, planejamento).
 3. **Recurso finito não se resolve com `COUNT` no app.** Duas criações concorrentes do mesmo recurso
    disputam o índice único parcial e a segunda recebe erro do banco (`padrao-banco.md` §5, item 3).
 
@@ -175,6 +175,6 @@ Cada item reprova o arquivo sozinho; a lista é a mesma que o revisor usa em
    `ddl-confirmado.md` §3–§5 e, depois da série, do `.sql` e da página de `migrations/`.
 2. **Não decide ordem, contagem nem nome de arquivo da série** — isso é `plano-migrations.md` §2–§3.
 3. **Não decide permissão.** Quem lê e quem escreve cada schema é [`seguranca.md`](seguranca.md), e o
-   texto do artefato de papel é de `src/provision/spec.md` §4 (planejamento).
+   texto do artefato de papel é de `docs/planos/proposta-reorganizacao-em-camadas.md` §4 (planejamento).
 4. **Não decide regra de produto.** O que é permitido ao jogador é de `specs/` (planejado).
 5. **Não fecha o desenho de concorrência de runtime**: ver a nota da §6.

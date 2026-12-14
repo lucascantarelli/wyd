@@ -79,8 +79,8 @@ de EXP/fama são `H`, herdadas do legado. `NULLS NOT DISTINCT` é sensível ao `
   nenhum `GRANT` de escrita em runtime.
 - **Leem:** `wyd_game`, `wyd_portal` e `wyd_read` — `SELECT` herdado do default privilege de `content`
   (`0001_bootstrap.md` §7).
-- **Não lê:** `wyd_admin` — `0032` não concede `content` (`migrations/0032_admin_grants.md` §5).
+- **Não lê:** `wyd_admin` — `0032` não concede `content` (`migrations/0026_admin_grants.md` §2).
 
 ## Migration
 
-Forma (dona): `migrations/0026_content_quests_events.md` — arquivo `0026_content_quests_events.sql`.
+Forma (dona): `migrations/0021_content_quests_events.md` — arquivo `0021_content_quests_events.sql`.

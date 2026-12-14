@@ -74,7 +74,7 @@ make gate-fast                         # sem Docker/MkDocs, exit 0
 uv run --project wyd-ops wyd-ops gate fast --json
 make gate                              # container: testes + gate full, exit 0
 uv run --project wyd-ops pytest wyd-ops/tests -v  # atalho isolado
-MSYS_NO_PATHCONV=1 docker run --rm -v "$(pwd -W):/repo:ro" -w /repo rhysd/actionlint:latest .github/workflows/*.yml
+MSYS_NO_PATHCONV=1 docker run --rm -v "$(pwd -W):/repo:ro" -w /repo rhysd/actionlint:latest.github/workflows/*.yml
 ```
 
 O `--json` deve ter `ok`, `mode` e um item por domínio com `duration_ms`; `make gate` deve terminar

@@ -93,7 +93,7 @@ registra o que não tem norma dona.
 
 ```bash
 make gate-fast                                   # skills, provas, caminhos, nomes, lacunas e contagens
-uv run --project wyd-ops wyd-ops gate check provas --root . --details
+uv run --project wyd-ops wyd-ops gate check provas --root. --details
 uv run --project wyd-ops pytest wyd-ops/tests/test_skill_contract.py
 ```
 
@@ -249,7 +249,7 @@ por esta seção. As decisões D1–D6 são do usuário/arquitetura, não desta 
 
 | Medida | Valor | Como foi medido |
 |---|---|---|
-| `SKILL.md` em disco | **38** | `find .agents/skills -name SKILL.md | wc -l` |
+| `SKILL.md` em disco | **38** | `find.agents/skills -name SKILL.md | wc -l` |
 | nomes declaráveis | **19** (15 em disco + 4 cloud) | `template-de-issue.md` §3 |
 | recursos internos | **28** (3 de apoio + 25 de sistema) | `verificacao-de-skills-e-integracoes.md` §2.1 |
 | linhas de skill | **3.139**, mediana 66,5, máximo 150 | `wc -l` em cada `SKILL.md` |

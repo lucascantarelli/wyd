@@ -123,7 +123,7 @@ Cartão é para **navegação**, não para texto corrido: cada cartão leva a um
 
 <div class="grid cards" markdown>
 
--   :material-file-document-check:{ .lg .middle } **Forma da página**
+-   :material-file-document-check:{.lg.middle } **Forma da página**
 
     ---
 
@@ -131,7 +131,7 @@ Cartão é para **navegação**, não para texto corrido: cada cartão leva a um
 
     [:octicons-arrow-right-24: Convenções](../sistemas/wyd-docs/convencoes.md)
 
--   :material-account-edit:{ .lg .middle } **Processo de autoria**
+-   :material-account-edit:{.lg.middle } **Processo de autoria**
 
     ---
 

@@ -158,6 +158,6 @@ Os IDs nasceram em 2026-11-22 em `requisitos-funcionais` (`planejamento-0.1.0/wy
 
 O que o domínio cobre e **ainda não tem `RF-DB` próprio**: cadastro, verificação de e-mail,
 consentimento, login e sessão do portal, logout e recuperação de senha. O login do portal tem caso de
-uso (``UC-DB-001`` (`planejamento-0.1.0/wyd-db/docs/specs/casos-de-uso.md`)) mas nenhum `RF-DB`; os demais ainda não têm fluxo
+uso (`UC-DB-001` (`planejamento-0.1.0/wyd-db/docs/specs/casos-de-uso.md`)) mas nenhum `RF-DB`; os demais ainda não têm fluxo
 escrito, e a ausência está declarada em
 `casos-de-uso` (`planejamento-0.1.0/wyd-db/docs/specs/casos-de-uso.md`) §O que estes casos não cobrem, não escondida.

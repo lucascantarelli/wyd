@@ -136,27 +136,27 @@ não foi copiado para a página.
 | 16 | `0016-seed-taxonomy.md` | — | `concluída` | Página escrita em 2026-12-03 contra o seed aplicado (20/6/13/16). |
 | 17 | `0017-seed-item-catalog.md` | — | `concluída` | Página escrita em 2026-12-03 contra o seed aplicado (3.220 itens, 55 efeitos; política `grade`/`unique`/nome). |
 | 18 | `0018-seed-skill-catalog.md` | — | `concluída` | Página escrita em 2026-12-03 contra o seed aplicado (154 skills, 72 com linhagem: 69 cliente + 3 Kersef). |
-| 19 | `0019_content_world.md` | 13 | `concluída` | — (DDL de §5.21 aprovado em 2026-11-20; página escrita e conferida) |
+| 19 | `0019_content_world.md` (histórico; hoje [0016](migrations/0016_content_world.md)) | 13 | `concluída` | — (DDL de §5.21 aprovado em 2026-11-20; página escrita e conferida) |
 | 20 | `0020-seed-world.md` | — | `concluída` | Página reescrita em 2026-12-03 contra o seed aplicado (1.983 templates, 6.100 NPCs do `0020`, 6.704 lojas, 159 níveis, 52 regiões, 4 cidades). As 49 linhas de `world_item_seed` continuam fora por falta de `map_id` na fonte. |
-| 21 | `0021_content_rules.md` | 5 | `concluída` | — (DDL de §5.22 aprovado em 2026-11-20; página escrita e conferida) |
-| 22 | `0022_content_overrides.md` | 3 | `concluída` | — (DDL de §5.23 aprovado em 2026-11-21; página escrita e conferida) |
+| 21 | `0021_content_rules.md` (histórico; hoje [0017](migrations/0017_content_rules.md)) | 5 | `concluída` | — (DDL de §5.22 aprovado em 2026-11-20; página escrita e conferida) |
+| 22 | `0022_content_overrides.md` (histórico; hoje [0018](migrations/0018_content_overrides.md)) | 3 | `concluída` | — (DDL de §5.23 aprovado em 2026-11-21; página escrita e conferida) |
 | 23 | `0023-seed-rules.md` | — | `concluída` | Página escrita em 2026-12-03 contra o seed aplicado (15 refinos, 4 gemas, 36 SANC, 36 composições, 52 acessórios; 15 regras Bahamut fora). |
-| 24 | `0024_content_maps.md` | 2 | `concluída` | — (DDL de §5.24 aprovado em 2026-11-21; página escrita e conferida) |
-| 25 | `0025_content_combat.md` | 4 | `concluída` | — (DDL de §5.25 aprovado em 2026-11-21, com `RESTRICT` no item e teto `1.000.000` em `rate_bps`; página escrita e conferida) |
-| 26 | `0026_content_quests_events.md` | 6 | `concluída` | — (DDL de §5.26 aprovado em 2026-11-21, com `start_minute` e `id` identity na recompensa; página escrita e conferida) |
+| 24 | `0024_content_maps.md` (histórico; hoje [0019](migrations/0019_content_maps.md)) | 2 | `concluída` | — (DDL de §5.24 aprovado em 2026-11-21; página escrita e conferida) |
+| 25 | `0025_content_combat.md` (histórico; hoje [0020](migrations/0020_content_combat.md)) | 4 | `concluída` | — (DDL de §5.25 aprovado em 2026-11-21, com `RESTRICT` no item e teto `1.000.000` em `rate_bps`; página escrita e conferida) |
+| 26 | `0026_content_quests_events.md` (histórico; hoje [0021](migrations/0021_content_quests_events.md)) | 6 | `concluída` | — (DDL de §5.26 aprovado em 2026-11-21, com `start_minute` e `id` identity na recompensa; página escrita e conferida) |
 | 27 | `0027-seed-quests-events.md` | — | `concluída` | Página escrita em 2026-12-03 contra o seed aplicado (1 quest, 4 passos, 3 recompensas, 3 eventos, 3 agendas, 2 arenas, 11 NPCs). Sela `content_version = 7`. |
-| 28 | `0028_game_quests_events.md` | 7 | `concluída` | — (DDL de §5.28 aprovado em 2026-11-21; página escrita e conferida) |
-| 29 | `0029_views.md` | — | `concluída` | — (DDL de §5.29 aprovado em 2026-11-21, sem `GRANT` novo; página escrita e conferida) |
-| 30 | `0030_portal_content.md` | 4 | `concluída` | — (DDL de §5.15 aprovado em 2026-11-20; página escrita e conferida) |
-| 31 | `0031_portal_mfa.md` | 1 | `concluída` | — (DDL de §5.20 aprovado em 2026-11-20; página escrita e conferida) |
-| 32 | `0032_admin_grants.md` | — | `concluída` | — (`M27` decidida em 2026-11-21: `GRANT`s de §5.32 ao papel `wyd_admin`, sem tabela; página escrita e conferida; emendada em 2026-11-22 com os `GRANT` da custódia) |
-| 33 | `0033_ops_idempotency.md` | 1 | `concluída` | — (`M30` decidida em 2026-11-22: `ops.idempotency_record`, 7 dias de retenção; DDL de §5.33; página escrita e conferida) |
-| 34 | `0034_portal_market.md` | 11 | `concluída` | — (`M31` decidida em 2026-11-22: dez tabelas em `portal` e `game.market_escrow`; DDL de §5.34; página escrita e conferida) |
-| 35 | `0035_game_character_save.md` | — | `concluída` | — (`WYDDB-017`, 2026-12-02: `version`, `pos_x` e `pos_y` com três `CHECK` em `game.character`; página escrita e conferida) |
-| 36 | `0036_admin_conta.md` | — | `concluída` | — (`ADR-POR-0002`, 2026-12-06: `GRANT` de `SELECT`/`INSERT` em `game.account` e `INSERT` em `game.account_wallet` ao `wyd_admin`; página escrita e conferida) |
-| 37 | `0037_portal_read_views.md` | — | `concluída` | — (`P-17`, 2026-12-08: `portal.v_home_stats` e `portal.v_ranking`, duas views de leitura com `GRANT` a `wyd_portal`/`wyd_read`, sem `USAGE` em `game`; página escrita e conferida) |
-| 38 | `0038_portal_game_read_views.md` | — | `concluída` | — (`P-17`, 2026-12-10: dez views em `portal` para ficha, conta do jogador, armaria, mercado, staff e painel, com `GRANT` a `wyd_portal` e a `wyd_read` nas públicas, sem `USAGE` em `game`; `42501` reproduzido antes, com o papel real, e ausente depois) |
-| 39 | `0039_gateway_read_grants.md` | — | `concluída` | — (G1, 2026-12-12: `GRANT USAGE` em `portal`/`content` e `SELECT` nos objetos de leitura ao `wyd_admin`; depois da renumeração de `B3` é `0033_gateway_read_grants.sql`, com página em `migrations/0033_gateway_read_grants.md`, escrita em 2026-12-13) |
+| 28 | `0028_game_quests_events.md` (histórico; hoje [0022](migrations/0022_game_quests_events.md)) | 7 | `concluída` | — (DDL de §5.28 aprovado em 2026-11-21; página escrita e conferida) |
+| 29 | `0029_views.md` (histórico; hoje [0023](migrations/0023_views.md)) | — | `concluída` | — (DDL de §5.29 aprovado em 2026-11-21, sem `GRANT` novo; página escrita e conferida) |
+| 30 | `0030_portal_content.md` (histórico; hoje [0024](migrations/0024_portal_content.md)) | 4 | `concluída` | — (DDL de §5.15 aprovado em 2026-11-20; página escrita e conferida) |
+| 31 | `0031_portal_mfa.md` (histórico; hoje [0025](migrations/0025_portal_mfa.md)) | 1 | `concluída` | — (DDL de §5.20 aprovado em 2026-11-20; página escrita e conferida) |
+| 32 | `0032_admin_grants.md` (histórico; hoje [0026](migrations/0026_admin_grants.md)) | — | `concluída` | — (`M27` decidida em 2026-11-21: `GRANT`s de §5.32 ao papel `wyd_admin`, sem tabela; página escrita e conferida; emendada em 2026-11-22 com os `GRANT` da custódia) |
+| 33 | `0033_ops_idempotency.md` (histórico; hoje [0027](migrations/0027_ops_idempotency.md)) | 1 | `concluída` | — (`M30` decidida em 2026-11-22: `ops.idempotency_record`, 7 dias de retenção; DDL de §5.33; página escrita e conferida) |
+| 34 | `0034_portal_market.md` (histórico; hoje [0028](migrations/0028_portal_market.md)) | 11 | `concluída` | — (`M31` decidida em 2026-11-22: dez tabelas em `portal` e `game.market_escrow`; DDL de §5.34; página escrita e conferida) |
+| 35 | `0035_game_character_save.md` (histórico; hoje [0029](migrations/0029_game_character_save.md)) | — | `concluída` | — (`WYDDB-017`, 2026-12-02: `version`, `pos_x` e `pos_y` com três `CHECK` em `game.character`; página escrita e conferida) |
+| 36 | `0036_admin_conta.md` (histórico; hoje [0030](migrations/0030_admin_conta.md)) | — | `concluída` | — (`ADR-POR-0002`, 2026-12-06: `GRANT` de `SELECT`/`INSERT` em `game.account` e `INSERT` em `game.account_wallet` ao `wyd_admin`; página escrita e conferida) |
+| 37 | `0037_portal_read_views.md` (histórico; hoje [0031](migrations/0031_portal_read_views.md)) | — | `concluída` | — (`P-17`, 2026-12-08: `portal.v_home_stats` e `portal.v_ranking`, duas views de leitura com `GRANT` a `wyd_portal`/`wyd_read`, sem `USAGE` em `game`; página escrita e conferida) |
+| 38 | `0038_portal_game_read_views.md` (histórico; hoje [0032](migrations/0032_portal_game_read_views.md)) | — | `concluída` | — (`P-17`, 2026-12-10: dez views em `portal` para ficha, conta do jogador, armaria, mercado, staff e painel, com `GRANT` a `wyd_portal` e a `wyd_read` nas públicas, sem `USAGE` em `game`; `42501` reproduzido antes, com o papel real, e ausente depois) |
+| 39 | `0039_gateway_read_grants.md` (histórico; hoje [0033](migrations/0033_gateway_read_grants.md)) | — | `concluída` | — (G1, 2026-12-12: `GRANT USAGE` em `portal`/`content` e `SELECT` nos objetos de leitura ao `wyd_admin`; depois da renumeração de `B3` é `0033_gateway_read_grants.sql`, com página em `migrations/0033_gateway_read_grants.md`, escrita em 2026-12-13) |
 
 ### 2.1 Série renumerada em 2026-12-12 (`B3`)
 
@@ -178,7 +178,7 @@ O detalhe de cada decisão fica em `lacunas.md`; aqui está só o que **impede a
 | `M16` | `coin` precisa de razão de lançamento (ledger) ou snapshot auditado basta? | `0005`, `0011` | produto + arquitetura |
 | `M17` | **Fechada em 2026-11-19:** `UUID` gerado pelo BFF, único em `0011`/`0012`, replay de 24 h. Nenhum arquivo trava por ela. | `0011` (fechada), `0012` (desenho de §5.16) | arquitetura + frente `wyd-portal` |
 | `M30` | **Fechada em 2026-11-22:** registro de idempotência em `ops.idempotency_record`, escrito e fechado na transação da ação, retido 7 dias; `GET /actions/{key}` devolve `404` depois do expurgo. Nenhum arquivo trava por ela. | `0033` (fechada) | `wyd-db` + `wyd-ops` |
-| `M31` | **Fechada em 2026-11-22:** lote `0034_portal_market.sql`, dez tabelas em `portal` e uma em `game`, com a emenda de `GRANT` em `0032`. Nenhum arquivo trava por ela. | `0034` (fechada) | `wyd-db` + arquitetura |
+| `M31` | **Fechada em 2026-11-22:** lote `0034_portal_market.sql` (histórico; hoje `0028_portal_market.sql`, página [0028](migrations/0028_portal_market.md)), dez tabelas em `portal` e uma em `game`, com a emenda de `GRANT` em `0032`. Nenhum arquivo trava por ela. | `0034` (fechada) | `wyd-db` + arquitetura |
 | `M25` | **Fechada em 2026-11-20:** o dreno reivindica com `SELECT … FOR UPDATE SKIP LOCKED` em transação curta; `applied`/`failed` expurgadas 30 dias após `closed_at`, `pending` nunca. Nenhum arquivo trava por ela. | `0012` (fechada) | arquitetura + frente `wyd-server` |
 | `A19` | Loja e cash existem? Entra em `portal`, fica fora do schema, ou não existe. | `0011` | produto |
 | `A14` | Soft-delete de personagem derruba a sessão viva? | `0006` | arquitetura |
