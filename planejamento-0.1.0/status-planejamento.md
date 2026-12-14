@@ -72,6 +72,83 @@
 | wyd-docs | fechado | sim (4 fatias; F0–F3) | 7 RF | 0 (14 fechadas) |
 | wyd-ops | fechado | sim (6 fatias; F0–F5) | 7 RF | 0 (`OPS-04` fechada em 2026-12-06 — fora de escopo da 0.1.0) |
 
+### 3.1 Planos de reorganização em camadas em elaboração (2026-12-14)
+
+Estes oito planos estão **aceitos com ressalva em 2026-12-14**, com as 25 decisões respondidas na §3.1
+do checklist, e não alteram o estado D-04 acima. Eles são a leitura de entrada da rodada de execução. O
+aceite documental (`Q17` = A) não abre a fase `0`: ela começa quando os doze itens da §6.1 forem marcados
+para aquele sistema.
+
+| Sistema | Plano |
+|---|---|
+| `wyd-core` | [`docs/planos/reorganizacao-em-camadas.md`](wyd-core/docs/planos/reorganizacao-em-camadas.md) |
+| `wyd-net` | [`docs/planos/reorganizacao-em-camadas.md`](wyd-net/docs/planos/reorganizacao-em-camadas.md) |
+| `wyd-protocol` | [`docs/planos/reorganizacao-em-camadas.md`](wyd-protocol/docs/planos/reorganizacao-em-camadas.md) |
+| `wyd-server` | [`docs/planos/reorganizacao-em-camadas.md`](wyd-server/docs/planos/reorganizacao-em-camadas.md) |
+| `wyd-sim` | [`docs/planos/reorganizacao-em-camadas.md`](wyd-sim/docs/planos/reorganizacao-em-camadas.md) |
+| `wyd-bots` | [`docs/planos/reorganizacao-em-camadas.md`](wyd-bots/docs/planos/reorganizacao-em-camadas.md) |
+| `wyd-launcher` | [`docs/planos/reorganizacao-em-camadas.md`](wyd-launcher/docs/planos/reorganizacao-em-camadas.md) |
+| `wyd-launcher-ui` (UI do launcher) | [`docs/planos/reorganizacao-da-ui-em-camadas.md`](wyd-launcher/docs/planos/reorganizacao-da-ui-em-camadas.md) |
+
+O `wyd-launcher-ui` não é um sistema novo: é a janela Tauri do `wyd-launcher`. O `wyd-server`
+também não é o `wyd-admin`; os dois têm processos, portas e contratos diferentes.
+
+O checklist de aceite dos donos está em
+[`checklist-aceite-donos.md`](checklist-aceite-donos.md). As 25 decisões de cada sistema estão na §3
+e as 20 perguntas de aceite: `Q1`–`Q17` na §3.2 e `Q18`–`Q20` na §6 do arquivo de decisões; todas têm
+resposta desde 2026-12-14.
+
+A ordem recomendada para responder as 25 decisões, o que cada uma destrava e as seis ondas por dono
+estão em [`caminho-critico-das-decisoes.md`](caminho-critico-das-decisoes.md).
+
+Em **2026-12-14** o dono respondeu as 25 decisões. O registro está na §3.1 do checklist e o aceite na
+§6, como `aceito com ressalva`: as 25 decisões e as 20 perguntas estão respondidas. O dono ainda precisa
+marcar os doze itens da §6.1, sistema por sistema. Cada plano registra as respostas no bloco
+**Início do planejamento (2026-12-14)** e cada `lacunas.md` as repete na §4. As seis condições de fecho (F1–F6) estão
+verdadeiras na §5.4. A fase `0` de um sistema começa quando os doze itens da §6.1 estiverem marcados
+para aquele sistema, na ordem do [caminho crítico](caminho-critico-das-decisoes.md).
+
+O fecho desta rodada tem critério explícito na §5 do checklist: seis condições que se conferem por
+leitura (F1–F6), o registro de aceite da §6 e a regra de que a rodada fecha mesmo sem resposta do
+dono. Depois do fecho, cabe uma rodada de correção, e só para o que a fase `0` exigir; não cabe uma
+terceira leitura geral dos oito planos.
+
+### 3.2 Revisão de 2026-12-14 antes da implementação
+
+Revisão de leitura dos oito planos contra a árvore. Nenhum código foi alterado e o gate não foi
+executado.
+
+| Verificação | Resultado |
+|---|---|
+| links relativos dos oito planos e do checklist | **0** quebrados |
+| contagem de arquivos da §2 de cada plano | corrigida em `wyd-protocol` (24), `wyd-server` (34), `wyd-sim` (13) e `wyd-launcher` (12) |
+| maior módulo citado | confere nos oito crates |
+| módulos de uma linha | confere: core 4, net 2, server 2, sim 3, bots 1; o destino dos cinco foi decidido em 2026-12-14 e está na §8.1 de cada plano |
+| dependências citadas | conferem com os `Cargo.toml` |
+| variáveis do `wyd-server` | 18 chaves no plano e 18 linhas no `.env.example`; as 11 que faltavam foram escritas em 2026-12-14, com `Uso`, `Formato` e `Onde` (`Q12` = A) |
+| referências ao `GAP_INVENTORY` | “Próximos passos medidos” itens 3 e 5 existem |
+| teto de 300 linhas | alvo de leitura de 150 e guarda por nome em cada plano (`Q18`/`Q19` = A); a tabela gerada do `wyd-protocol` é a exceção declarada, fora do teto e da cobertura (`Q20` = A) |
+| fronteiras | `wyd-server` ≠ `wyd-admin`; `wyd-launcher-ui` é a UI do `wyd-launcher` |
+| sete garantias por plano | camadas, testes com meta, documentação, ambiente, arquivo, pastas/nomes e domínio presentes nos oito |
+| passos e migração | cada plano tem fase com critério de saída e mapa de migração na §4.1 |
+| veredito | [`revisao-dos-oito-planos.md`](revisao-dos-oito-planos.md) |
+| matriz de auditoria | a prova é a matriz reduzida da §2 do checklist (`Q4` = B), uma linha por sistema; a âncora célula a célula está na evidência da §2 de [`revisao-dos-oito-planos.md`](revisao-dos-oito-planos.md) |
+| sete pontos exigidos por plano | camadas (§4), fases e atividades (§5), testes e cobertura (§6), pastas e nomes (§3/§4), arquivo (§3.1), ambiente (§7) e domínio do jogo (§9) presentes nos oito |
+| decisões dos donos | 25 respondidas em 2026-12-14, com opções e impacto na §3 do [`checklist-aceite-donos.md`](checklist-aceite-donos.md), uma a três por sistema, incluindo as três lacunas de contrato |
+| decisões dos módulos de uma linha | 5 de 5 respondidas em 2026-12-14: core A, net B, server A, sim A, bots A; registro na §8.1 de cada página dona e nenhuma segue pendente |
+| perguntas de aceite | 20 respondidas em 2026-12-14: `Q1`–`Q17` na §3.2 do checklist e `Q18`–`Q20` na §6 do arquivo de decisões; o resumo por sistema está no §4 de cada `lacunas.md` e no bloco **Início do planejamento** de cada plano |
+| contratos entre os oito | [`matriz-de-contratos-entre-os-oito-planos.md`](matriz-de-contratos-entre-os-oito-planos.md) §2: dono, consumidores e declaração por contrato |
+| respostas das decisões | 25 de 25 respondidas em 2026-12-14; registro na §3.1 e aceite na §6 do [`checklist-aceite-donos.md`](checklist-aceite-donos.md); F1–F6 verdadeiras na §5.4 |
+| ordem de resposta das decisões | [`caminho-critico-das-decisoes.md`](caminho-critico-das-decisoes.md): 25 decisões em ordem, caminho crítico, seis ondas por dono e os pares que exigem dois donos na mesma conversa |
+| escopo da `0.1.0` nos oito planos | [`escopo-da-0-1-0-nos-oito-planos.md`](escopo-da-0-1-0-nos-oito-planos.md): cinco achados (`A1`–`A5`), sendo um de tamanho (`wyd-core` `C5`) e quatro de redação ou opção de decisão |
+| gate no aceite | [`gate-e-aceite-dos-oito-planos.md`](gate-e-aceite-dos-oito-planos.md): as regras R1 (`wyd-db`: aceite com gate verde) e R2 (esta rodada não roda o gate), as três opções e o efeito por sistema; `Q17` = A, aceite documental, com gate na fase `0` e no primeiro PR |
+| decisões de aceite | [`decisoes-de-aceite-dos-oito-planos.md`](decisoes-de-aceite-dos-oito-planos.md): 20 perguntas respondidas, com opções, recomendação e efeito; `Q18`–`Q20` na §6 |
+| medição da cobertura | [`medicao-de-cobertura-dos-oito.md`](medicao-de-cobertura-dos-oito.md): ferramenta, comando, recorte, metas do plano contra o piso do CI e seis divergências (`D1`–`D6`) |
+| vetores dourados | [`matriz-de-contratos-entre-os-oito-planos.md`](matriz-de-contratos-entre-os-oito-planos.md) §2, contrato 11: dono é o `wyd-sim`; a decisão 25 foi respondida em A — o JSON é a única cópia e o teste do `core` lê o vetor |
+| critério de fechamento da rodada | [`checklist-aceite-donos.md`](checklist-aceite-donos.md) §5: seis condições verificáveis por leitura, registro de aceite na §6 e limite de uma rodada de correção |
+
+A revisão não aceitou plano nenhum: o aceite continua sendo ato do dono, registrado no checklist.
+
 ## 4. Artefatos criados nesta rodada (além das anteriores)
 
 - `planejamento-0.1.0/wyd-ops/docs/planos/fatia-001-wyd-db-wyd-net.md` — artefato de planejamento da primeira fatia de produção aceita (`WYDDB-001` + `WYDNET-001`), com escopo, aceite, gate, evidência, donos, skills e referências cruzadas
@@ -108,7 +185,7 @@ Skill a carregar em cada item (AGENTS.md §5): `planejar-sistema` (abrir/fechar 
 **Formalizados em 2026-11-25 por aprovação do dono:** 9 ADRs (`ADR-NET-0001`, `ADR-CORE-0001`,
 `ADR-SRV-0001`, `ADR-ADM-0001`, `ADR-POR-0001`, `ADR-DOC-0001`, `ADR-CLI-0001`, `ADR-OPS-0001`,
 `ADR-OPS-0002`) → `aceito`; esta lista é o registro do lote de 2026-11-25, e o total aceito é o do índice global de ADR; as decisões de sistema aprovadas estão em `decisoes-registradas.md` §2.
-**Não estão fechadas:** `LNET-01` (medição de fio bloqueada pela captura), `LCLI-03` (segunda leitura da
+**Não estão fechadas:** `LNET-01` (medição de fio com entrada pendente do dono: server no Compose e janela, decisão de 2026-12-14), `LCLI-03` (segunda leitura da
 captura A1) e as perguntas consolidadas em `docs/lacunas.md` §4. A decisão de uso do cliente 7662 foi
 registrada em 2026-12-04, sem evidência documental do titular.
 
@@ -158,9 +235,9 @@ registrada em 2026-12-04, sem evidência documental do titular.
 | Planos de teste completos | 13 de 13 `plano-de-testes.md` com `## CI, cobertura e monitoramento`, comando de CI, piso de cobertura e métrica/log por sistema; `LNET-01` sem limiar inventado e `LBOT-03` medido no escopo de processo |
 | Numeração e contagens | naquela passada, `status-planejamento.md`, `wyd-docs-0.1.0.md` e `wyd-portal-0.1.0.md` citavam 400/398/31/366/0; as contagens correntes são as do topo desta página, medidas pelo gate |
 
-**Placar do ledger, medido:** lacunas medidas: 147 = 137 fechadas + 10 bloqueadas (as três a mais são `LSIM-08`–`LSIM-10`, abertas em 2026-12-07 porque a forma numérica de economia, deslocamento e taxa efetiva de drop não está decidida nem provada) — a conta é a das tabelas de `lacunas.md`, deduplicada por id e conferida por `wyd-ops/src/wyd_ops/gate/checks/lacunas.py` no gate; `LCLI-02` fechou em 2026-11-25 com lista medida, manifesto e verificador, `LCLI-06` fechou em 2026-12-03 com a política de `grade`/`unique`/nome, `LBOT-03` fechou em 2026-12-04 no escopo de processo (64 conexões, P50 46 ms, P95 63 ms, P99 65 ms, 0 erros; job `bots-carga`), `LCLI-05` fechou em 2026-12-04 por decisão de uso, `LLCH-05` fechou em 2026-12-05 com o assinador no CI, e as 6 bloqueadas restantes são `LPRT-03`, `LPRT-06`, `LCLI-03`, `LNET-01`, `A11`, `A20` e `M21` (`LLCH-06` e `OPS-04` fechadas em 2026-12-06) (registro em `wyd-db/lacunas.md`, `wyd-db/pendencias-de-fechamento.md` e `wyd-launcher/lacunas.md`); `LCORE-05` abriu e fechou em 2026-12-05 (fórmula de dano única). As **19 novas** de 2026-12-05 são as áreas `G-01`–`G-20` do catálogo de gaps: `LCORE-06`–`LCORE-20`, `LSIM-05`–`LSIM-07` e `LAC-POR-10` (mais `LLCH-06`, que já existia) — **todas fechadas em 2026-12-06**.
+**Placar do ledger, medido:** lacunas medidas: 147 = 139 fechadas + 8 bloqueadas (`LSIM-08` fechou em 2026-12-14 com forma numérica provisória; `LSIM-09` voltou a bloqueada, por espera da fonte; `LSIM-10` fechou com a opção B: o conteúdo entrega o divisor efetivo e o `sim` o aplica; `wyd-sim`: 10 | 1 | 9) — a conta é a das tabelas de `lacunas.md`, deduplicada por id e conferida por `wyd-ops/src/wyd_ops/gate/checks/lacunas.py` no gate (recontada em 2026-12-14 depois das decisões do dono; o gate não rodou nesta rodada); `LCLI-02` fechou em 2026-11-25 com lista medida, manifesto e verificador, `LCLI-06` fechou em 2026-12-03 com a política de `grade`/`unique`/nome, `LBOT-03` fechou em 2026-12-04 no escopo de processo (64 conexões, P50 46 ms, P95 63 ms, P99 65 ms, 0 erros; job `bots-carga`), `LCLI-05` fechou em 2026-12-04 por decisão de uso, `LLCH-05` fechou em 2026-12-05 com o assinador no CI, e as 8 bloqueadas restantes são `LPRT-03`, `LPRT-06`, `LCLI-03`, `LNET-01`, `LSIM-09`, `A11`, `A20` e `M21` (`LLCH-06` e `OPS-04` fechadas em 2026-12-06) (registro em `wyd-db/lacunas.md`, `wyd-db/pendencias-de-fechamento.md` e `wyd-launcher/lacunas.md`); `LCORE-05` abriu e fechou em 2026-12-05 (fórmula de dano única). As **19 novas** de 2026-12-05 são as áreas `G-01`–`G-20` do catálogo de gaps: `LCORE-06`–`LCORE-20`, `LSIM-05`–`LSIM-07` e `LAC-POR-10` (mais `LLCH-06`, que já existia) — **todas fechadas em 2026-12-06**.
 
-**O que continua aberto:** `LPRT-03`/`LPRT-06` **bloqueadas por captura não executada** (`ECAP`/`PEER-A1` implementados em 2026-12-03; faltam captura real e segunda leitura), `LNET-01` autorizada com execução pendente; `LBOT-03` fechou no escopo de processo em 2026-12-04, `LCLI-05` fechou em 2026-12-04 por decisão de uso, `LCLI-03` aguardando o operador e as capturas, `A11` na mesma janela de captura e `A20`/`M21` externas — o mapa está em `wyd-ops/auditoria-de-organizacao.md` §8; `LCLI-02` fechou em 2026-11-25 com lista, manifesto e verificador. As decisões de dono têm resposta: `OPS-03.1`–`OPS-03.5` aprovadas e formalizadas (`ADR-OPS-0011` e `ADR-OPS-0007` revisado), `D-06` = A, `Q-SERIE-1` = B implementada, `OPS-05` **fechada em 2026-11-26** (o board ficou com 121 itens em 2026-11-26; em 2026-12-03 a API conta **50 abertas + 93 fechadas = 143**; o board tem 121 itens na medição de 2026-11-29, com a #230 fora (`github-mapping.md` §7), não reconferida) e `OPS-04` adiada. `Q-SEP-1` = A′ foi decidida e aplicada; não resta escolha de desenho em aberto. A pauta canônica é `wyd-ops/docs/pauta-de-decisoes-pendentes.md`; o estado fica em `wyd-ops/docs/lacunas.md` §4.
+**O que continua aberto:** `LPRT-03`/`LPRT-06` **bloqueadas por captura não executada** (`ECAP`/`PEER-A1` implementados em 2026-12-03; faltam captura real e segunda leitura), `LNET-01` autorizada com execução pendente — as oito decisões de 2026-12-14 (escopo do protocolo, medição do net, `LSIM-08`–`LSIM-10`, termo e atalho do launcher) estão no checklist §7, e os quatro itens de auditoria do mesmo dia estão na §9: `G-03` em `0.4.0`, captura e medição pela forma escolhida com entrada pendente do dono, e marcação das caixas por sistema; `LBOT-03` fechou no escopo de processo em 2026-12-04, `LCLI-05` fechou em 2026-12-04 por decisão de uso, `LCLI-03` aguardando o operador e as capturas, `A11` na mesma janela de captura e `A20`/`M21` externas — o mapa está em `wyd-ops/auditoria-de-organizacao.md` §8; `LCLI-02` fechou em 2026-11-25 com lista, manifesto e verificador. As decisões de dono têm resposta: `OPS-03.1`–`OPS-03.5` aprovadas e formalizadas (`ADR-OPS-0011` e `ADR-OPS-0007` revisado), `D-06` = A, `Q-SERIE-1` = B implementada, `OPS-05` **fechada em 2026-11-26** (o board ficou com 121 itens em 2026-11-26; em 2026-12-03 a API conta **50 abertas + 93 fechadas = 143**; o board tem 121 itens na medição de 2026-11-29, com a #230 fora (`github-mapping.md` §7), não reconferida) e `OPS-04` adiada. `Q-SEP-1` = A′ foi decidida e aplicada; não resta escolha de desenho em aberto. A pauta canônica é `wyd-ops/docs/pauta-de-decisoes-pendentes.md`; o estado fica em `wyd-ops/docs/lacunas.md` §4.
 
 ## Issues padronizadas por página (2026-11-25; padrão único em 2026-11-26)
 
@@ -300,7 +377,7 @@ não reproduz a janela de propagação do GHCR; o que fica provado fora do runne
 (digest), o retry, a tag e a fumaça. A autenticação `packages:write` do GHCR e o comportamento real
 do registro no instante seguinte ao push só o próximo run de `develop` demonstra.
 
-**Q1 e Q3 continuam em aberto** (fio do protocolo × ampliar domínio; Playwright nas 19 páginas). Nada
+**Q1 e Q3 estavam em aberto naquela data** (fio do protocolo × ampliar domínio; Playwright nas 19 páginas). Nada
 foi decidido por conta própria, e não houve push, PR, merge, deploy nem refatoração em massa: código
 novo exige página aceita (`AGENTS.md` §5.1, §5.8) e arquitetura não é decisão do agente (§5.9).
 

@@ -72,3 +72,23 @@ regra.
 
 - Payload tipado na fronteira: **decidido** (`LPRT-18`).
 - Ordem por conexão: **decidida** (`LPRT-12`), dono `wyd-net`.
+
+## 4. Decisões de aceite do plano (2026-12-14)
+
+Respostas às perguntas de aceite. Nenhuma marca aceite: o plano continua `aceito com ressalva`. O
+plano registra as mesmas respostas no bloco **Início do planejamento (2026-12-14)**.
+
+| Pergunta | Resposta | Efeito |
+|---|---|---|
+| `Q1` leitura | **A** — por sistema | o aceite espera a leitura deste plano |
+| `Q2` camadas | **A** — confirmar | camadas e dependência `core → sim` valem como escritas |
+| `Q3` fases | **A** — confirmar | `C0`–`C6` e o critério de saída valem |
+| `Q4` matriz | **B** — matriz reduzida | a prova cita a revisão §2 por sistema |
+| `Q9` ramo | **A** — piso pelo `lcov.info` | a meta de 80% de ramo passa a ter passo |
+| `Q10` `tests/` | **A** — fora do denominador | regex de `tests/` no relatório deste crate |
+| `Q11` teto | **A** — 300, alvo 150, guarda | nenhum arquivo de `src/` passa de 300 hoje; a guarda entra na fase `C6` |
+| `Q13` GAP | **A** — seção e item | citação mantém seção, número e data |
+| `Q14` registro | **A** — `lacunas.md` + §3.2 | esta tabela é o registro da decisão |
+| `Q17` gate | **A** — aceite documental | o gate roda na fase `C0` e no primeiro PR |
+| `Q18` alvo | **A** — meta de leitura | o alvo de 150 está na §3.1 deste plano, sem reprovar arquivo |
+| `Q19` guarda | **A** — teste na fase de guarda | a guarda que reprova por nome de módulo está na fase `C6` |

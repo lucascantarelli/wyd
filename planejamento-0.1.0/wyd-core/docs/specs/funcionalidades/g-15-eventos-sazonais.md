@@ -7,7 +7,8 @@
 > Revisado em: 2026-12-07
 
 **Estado:** aceito (2026-12-07). Escopo decidido pelo dono em 2026-12-06 (`LCORE-20`); sem código. O
-módulo `events` do core é reserva e passa a ter regra depois desta página.
+módulo `events` vira porta com barramento em memória (decisão de 2026-12-14, §8.1 do plano de camadas)
+e recebe a regra de eventos depois desta página.
 
 ## 1. Escopo decidido
 

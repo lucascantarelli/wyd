@@ -2,17 +2,22 @@
 
 > Pergunta: "qual é a tarefa concreta, com dono, método e critério de aceite, que fecha as medições pendentes de `LNET-01` e `LBOT-03`?"
 > Público: QA, `wyd-ops`, `wyd-net`, `wyd-bots`, arquitetura e agentes
-> Dono: QA (execução) + `wyd-ops` (CI e telemetria) + arquitetura (revisão e congelamento)
+> Dono: QA (execução) + `wyd-ops` (Compose e telemetria) + arquitetura (revisão e congelamento)
 > Base: `wyd-net/lacunas.md` §2; `wyd-bots/lacunas.md` §2; `wyd-net/docs/proposta-decisoes-net.md` §4; `wyd-bots/docs/proposta-decisoes-bots.md` §4; `wyd-0.1.0.md` §7.5 e §7.6; `AGENTS.md` §5, §8 e §9
-> Revisado em: 2026-11-25
+> Revisado em: 2026-12-14
 
-**Estado:** proposto (2026-11-25). Planejamento de medição; nenhum código, workflow, execução, número ou fechamento de lacuna foi produzido por esta página.
+**Estado:** proposto (2026-11-25; alinhado à decisão de 2026-12-14 para `LNET-01`). Planejamento de
+medição; nenhum código, workflow, execução, número ou fechamento de lacuna foi produzido por esta
+página. Não há valor provisório da `N3`: a decisão de 2026-12-14 é esperar a medição, e esta página
+não fixa número.
 
 ## 1. Resultado esperado
 
-Produzir **uma execução válida e reproduzível** no CI efêmero que entregue, no mesmo relatório:
+Produzir **uma execução válida e reproduzível** na stack do Compose, com o `wyd-bots` em loopback
+contra o server, que entregue no mesmo relatório:
 
-- os valores de `LNET-01`: balde por conexão, porte por IP, teto total por shard, timeout de handshake e timeout ocioso;
+- os valores de `LNET-01`, medidos em loopback: balde por conexão, teto por IP, teto total por shard,
+  timeout de handshake e timeout ocioso (decisão de 2026-12-14, `wyd-net/lacunas.md` §6);
 - o limiar de `LBOT-03`: degrau de saturação, P50/P99 de ida e volta, taxa de sucesso e recusas por motivo;
 - evidência anexada e congelada com ambiente, data, commit e perfil de teste.
 
@@ -23,7 +28,7 @@ A tarefa **não** escolhe os números por estimativa. Ela mede, registra e só e
 | Papel | Responsabilidade |
 |---|---|
 | QA | escreve o cenário, executa a escada de carga, valida o relatório e classifica a saturação |
-| `wyd-ops` | fornece o job de CI efêmero, Postgres descartável, retenção do artefato e coleta de `/metrics` |
+| `wyd-ops` | fornece a stack do Compose com server e Postgres, a janela de carga, a coleta de `/metrics` e a retenção do log |
 | `wyd-net` | expõe os contadores de conexão, recusa tipada, timeout e latência usados na medição |
 | `wyd-bots` | executa o cliente de carga e entrega o relatório de `LBOT-04` no ponto de falha |
 | arquitetura | revisa método, ambiente e resultado; propõe o congelamento ao dono |
@@ -33,28 +38,34 @@ Sem os quatro primeiros papéis, a execução é **exploratória** e não fecha 
 
 ## 3. Pré-requisitos
 
-1. A1 autorizada e captura concluída (`LPRT-03`/`LPRT-06`), porque o cenário usa o mesmo fio do cliente.
-2. Fatia do `wyd-server` disponível no CI efêmero, com Postgres e servidor descartáveis por execução.
+1. `wyd-server` e `wyd-bots` na stack do Compose, com Postgres e server recriados por execução.
+2. Janela de carga informada pelo dono; ela é a **entrada pendente** da decisão de 2026-12-14.
 3. Seed declarativo de `Q-BOT-2` em `crates/wyd-db/seeds/dev.sql` (planejado) aplicado no banco recriado.
 4. Contadores de `LNET-04` expostos em `/metrics`, sem payload ou PII.
-5. Job de CI de `Q-BOT-1` com runner hospedado, sem self-hosted em PR (`AGENTS.md` §9).
-6. Perfil de teste declarado: número de origens, conexões por origem e duração de cada degrau.
+5. Perfil de teste declarado: número de origens, conexões por origem e duração de cada degrau.
 
-Se qualquer pré-requisito faltar, a tarefa fica **bloqueada**; não se substitui por medição local ou número provisório.
+A captura do cliente 7662 **não** é pré-requisito desta medição: a escolha de 2026-12-14 mede o
+limite de processo em loopback, não o fio de jogo. A escada de jogo continua fora e depende de
+`LPRT-03`/`LPRT-06`.
+
+Se qualquer pré-requisito faltar, a tarefa fica **bloqueada**; não se substitui o resultado por
+número inventado. A medição vale para a stack do Compose, não para rede externa.
 
 ## 4. Método
 
 ### 4.1 Preparação
 
 - Criar um banco novo por execução e aplicar migrations + `seeds/dev.sql`.
-- Subir um servidor descartável com o mesmo build do commit medido.
-- Declarar no relatório: commit, imagem, runner, CPU/memória, sistema operacional, versão do Postgres, número de origens e duração.
+- Subir a stack do Compose com o server e o `wyd-bots` no mesmo build do commit medido.
+- Declarar no relatório: commit, imagem, máquina e sistema operacional, CPU/memória, versão do
+  Postgres, perfil do Compose, número de origens e duração.
 - Separar as origens por IP ou declarar explicitamente que o limite por IP pode mascarar a saturação do shard.
 - Não usar produção, homologação compartilhada ou banco com dado de jogador.
 
 ### 4.2 Escada de carga
 
-Subir em degraus, mantendo cada degrau estável antes do próximo. A escada inicial é **proposta**, não limiar:
+Subir em degraus, mantendo cada degrau estável antes do próximo. A escada inicial foi **decidida em
+2026-12-14** (opção A, `1/10/25/50/100/200`), e não é limiar:
 
 | Degrau | Conexões simultâneas | Duração | Objetivo |
 |---:|---:|---:|---|
@@ -65,7 +76,8 @@ Subir em degraus, mantendo cada degrau estável antes do próximo. A escada inic
 | 5 | 100 | 60 s | pressão alta |
 | 6 | 200 | 60 s | saturação provável |
 
-A escada pode ser ajustada ao runner, mas o ajuste e o motivo entram no relatório. Não se pula degrau nem se escolhe o degrau vencedor depois de ver o resultado.
+A escada é fixa. Se a máquina que roda o Compose não aguentar um degrau, o ajuste e o motivo entram
+no relatório, e a escada original continua sendo a referência da comparação. Não se pula degrau nem se escolhe o degrau vencedor depois de ver o resultado.
 
 ### 4.3 O que medir
 
@@ -76,7 +88,7 @@ A escada pode ser ajustada ao runner, mas o ajuste e o motivo entram no relatór
 | P50 e P99 de ida e volta | cliente de carga | limiar de `LBOT-03` |
 | taxa de sucesso por degrau | cliente de carga | limiar de `LBOT-03` |
 | timeout de handshake e ociosidade | relógio do servidor | valores de `LNET-01` |
-| CPU, memória e file descriptors | runner/`/metrics` | explicação da saturação |
+| CPU, memória e file descriptors | máquina/`/metrics` | explicação da saturação |
 | erros de codec e desconexões | log de metadados | separa falha de carga de falha de protocolo |
 
 Latência de ida e volta é medida no cliente; latência interna é medida no servidor. As duas não se misturam no mesmo P99.
@@ -112,8 +124,8 @@ latência nem conexões; produz a evidência de que o runtime necessário não e
 
 **Conclusão medida:** não há servidor executável, cliente de carga, workspace ou cenário; portanto
 `LNET-01` e `LBOT-03` **não podem** ser fechadas com P50/P99, conexões ou recusas. Nenhum número foi
-inventado. A execução fica bloqueada até a fatia do `wyd-server` e o job de `Q-BOT-1` existirem; a
-pergunta está consolidada em `../lacunas.md` §4, item 7.
+inventado. A execução ficou bloqueada até a fatia do `wyd-server` e o job de `Q-BOT-1` existirem —
+situação superada pela §4.6.1; a pergunta está consolidada em `../lacunas.md` §4, item 7.
 
 ### 4.6.1 Execução de processo (2026-12-04)
 
@@ -141,14 +153,14 @@ escopo de processo (conexões, duração curta, latência e taxa de sucesso), co
 
 A tarefa só é aceita quando todos os itens forem verdadeiros:
 
-1. **Ambiente declarado:** commit, imagem, runner, CPU/memória, Postgres, origens e duração estão no relatório.
+1. **Ambiente declarado:** commit, imagem, máquina, CPU/memória, Postgres, perfil do Compose, origens e duração estão no relatório.
 2. **Duas execuções:** a escada rodou duas vezes; a variância e a execução escolhida estão registradas.
 3. **Métricas completas:** P50, P99, sucesso, recusas por motivo, timeouts, CPU, memória e file descriptors existem por degrau.
 4. **Saturação classificada:** último ponto saudável e primeiro ponto de saturação estão explícitos, com a regra de §4.4.
 5. **`LNET-01` mensurado:** balde por conexão, porte por IP, teto total por shard, timeout de handshake e timeout ocioso têm valor medido e unidade.
 6. **`LBOT-03` mensurado:** limiar de carga tem degrau, P50/P99, sucesso e recusas; nenhum número foi inventado.
 7. **Artefato seguro:** relatório e captura não contêm payload, credencial, nome de personagem, e-mail ou dado de jogador (`AGENTS.md` §5, item 7).
-8. **Rastreável:** o relatório aponta para o artifact do CI, o commit e a data; o artifact é retido pelo período definido em `wyd-ops`.
+8. **Rastreável:** o relatório aponta para o log da execução, o commit e a data; o log é retido pelo período definido em `wyd-ops`.
 9. **Revisão:** arquitetura revisou o método e o resultado; o dono aprovou o congelamento.
 10. **Fechamento:** `LNET-01` e `LBOT-03` são atualizadas em `lacunas.md` com data, valores, ambiente e link do relatório; o gate do sistema passa.
 
@@ -157,9 +169,9 @@ A tarefa só é aceita quando todos os itens forem verdadeiros:
 | Entregável | Onde | Dono |
 |---|---|---|
 | cenário de carga | `crates/wyd-bots` (implementação futura) | QA |
-| job de CI efêmero | `.github/workflows/` (implementação futura) | `wyd-ops` |
+| stack de medição | `docker-compose.yml` com server e Postgres | `wyd-ops` |
 | contadores de limite/timeout | `crates/wyd-net` (implementação futura) | `wyd-net` |
-| relatório de medição | artifact do CI + página dona | QA + arquitetura |
+| relatório de medição | página dona + log da execução | QA + arquitetura |
 | valores congelados | `wyd-net/lacunas.md` e `wyd-bots/lacunas.md` | dono do sistema |
 | evidência de gate | `docker compose --profile gate run --rm gate` | `wyd-ops` |
 
@@ -167,7 +179,8 @@ A tarefa só é aceita quando todos os itens forem verdadeiros:
 
 - Implementar o job, o servidor, o bot, o seed ou os contadores nesta tarefa.
 - Definir limite de produção antes da medição.
-- Medir produção, homologação compartilhada ou máquina local como gate.
+- Medir produção ou homologação compartilhada; a medição em loopback vale só para a stack do Compose.
+- Definir valor para `LNET-01` antes da medição; a decisão de 2026-12-14 é esperar a medição.
 - Fechar `LPRT-03`, `LPRT-06` ou qualquer lacuna fora de `LNET-01`/`LBOT-03`; `LCLI-02` fechou em 2026-11-25.
 - Criar ADR: o congelamento é decisão do dono e pode virar ADR se mudar fronteira ou operação.
 
@@ -175,7 +188,7 @@ A tarefa só é aceita quando todos os itens forem verdadeiros:
 
 | Risco | Mitigação |
 |---|---|
-| runner saturado antes do servidor | registrar CPU/memória e separar limite de infraestrutura de comportamento do jogo |
+| máquina saturada antes do servidor | registrar CPU/memória e separar limite de infraestrutura de comportamento do jogo |
 | limite por IP mascarar o shard | usar origens distintas ou declarar o perfil |
 | P99 instável | duas execuções e janela de estabilização |
 | artefato com PII | scrubbing e retenção fora do git |
@@ -187,24 +200,82 @@ A tarefa só é aceita quando todos os itens forem verdadeiros:
 |---|---|
 | `wyd-ops/auditoria-de-organizacao.md` §2–§3 | `wyd-net` e `wyd-bots` organizados; `wyd-ops` tem os contratos O1–O5 aprovados; esta tarefa não fecha organização por si só |
 | `wyd-net/lacunas.md` §2 | `LNET-01` aberta como medição |
+| `wyd-net/lacunas.md` §6 | decisão de 2026-12-14: medir com `wyd-bots` em loopback contra o server no Compose |
 | `wyd-bots/lacunas.md` §2 | `LBOT-03` aberta como medição |
 | `wyd-net/docs/proposta-decisoes-net.md` §4 | política de `Q-NET-1` = A |
 | `wyd-bots/docs/proposta-decisoes-bots.md` §4 | política de `Q-BOT-3` = A |
 | `wyd-0.1.0.md` §7.5 e §7.6 | ligação e estado de teste/medição |
-| `AGENTS.md` §5, §8 e §9 | evidência, gate medido e runner hospedado |
+| `AGENTS.md` §5, §8 e §9 | evidência, gate medido e operação |
 
 ## 10. Skills que o agente deve carregar
 
 - `planejar-sistema` — antes de escrever cenário, contrato ou critério.
 - `auditar-planejamento` — antes de aceitar o relatório e fechar as lacunas.
 
-## 11. Decisões abertas
+## 11. Decisões registradas (2026-12-14)
 
-1. **Degraus iniciais** — a escada de §4.2 é proposta.
-   - Opções: A) manter 1/10/25/50/100/200; B) ajustar ao runner; C) usar degraus menores.
-   - Recomendação: A como ponto de partida, com ajuste registrado no relatório.
-2. **Retenção do artefato** — ainda não definida.
-   - Opções: A) 30 dias; B) 90 dias; C) período do `wyd-ops`.
-   - Recomendação: C, citando a política dona.
-3. **Quem congela** — QA mede; arquitetura revisa; o dono aprova.
-   - Recomendação: manter essa separação para não transformar medição em autoaprovação.
+O valor de `LNET-01` não é definido aqui: a decisão de 2026-12-14 escolheu a medição em loopback e,
+na reposta do mesmo dia, decidiu esperar a medição antes da `N3`; não há valor provisório. As três
+decisões abaixo foram respondidas pelo dono no fluxo de perguntas de 2026-12-14. Cada uma traz as opções, a recomendação, o custo e a **procedência** da
+resposta: a pergunta feita, as opções oferecidas e a resposta literal do dono nesta conversa. Só a
+escolha marcada é do dono, e nenhuma outra é atribuída a ele.
+
+### 11.1 Degraus iniciais
+
+**Pergunta.** Quais degraus a escada de carga usa?
+
+| Opção | O que muda | Custo e risco |
+|---|---|---|
+| A — manter `1/10/25/50/100/200`, com 60 s por degrau | a tabela de §4.2 fica como está e compara entre execuções | o degrau de 200 pode saturar a máquina antes do server |
+| B — ajustar à máquina em cada execução | os degraus são escolhidos antes de cada execução, com o motivo no relatório | os resultados não comparam sem ler o relatório; gasta mais preparação |
+| C — degraus menores (`1/5/10/20/40/80`) | cabe em máquina modesta | a saturação acima de 80 não aparece; exige mais degraus depois |
+
+**Recomendada: A.** **Escolha do dono: A.**
+
+> **Procedência.** Pergunta feita ao dono nesta conversa em 2026-12-14, com o cabeçalho "Degraus":
+> "Quais degraus iniciais a escada de carga de `LNET-01` usa?". Opções oferecidas: "Manter
+> 1/10/25/50/100/200 (Recommended)", "Ajustar à máquina em cada execução" e "Usar degraus menores
+> (1/5/10/20/40/80)". Resposta literal do dono: "Manter 1/10/25/50/100/200 (Recommended)", que é a
+> opção A desta tabela.
+
+### 11.2 Retenção do log
+
+**Pergunta.** Por quanto tempo o log da medição é retido?
+
+| Opção | O que muda | Custo e risco |
+|---|---|---|
+| A — 30 dias | cobre a revisão e o congelamento | perde o log numa reanálise depois de 30 dias; diverge da política do `wyd-ops` |
+| B — 90 dias | dá folga para revisão e regressão | mais espaço e mais guarda; também diverge da política do `wyd-ops` |
+| C — seguir o período da política do `wyd-ops` | a página cita a política dona e não cria prazo novo | o prazo muda quando a política mudar; a página aponta a fonte, não copia o valor |
+
+**Recomendada: C.** **Escolha do dono: C.**
+
+> **Procedência.** Pergunta feita ao dono nesta conversa em 2026-12-14, com o cabeçalho "Retenção":
+> "Por quanto tempo o log da medição é retido?". Opções oferecidas: "Seguir o período do wyd-ops
+> (Recommended)", "Reter 30 dias" e "Reter 90 dias". Resposta literal do dono: "Seguir o período do
+> wyd-ops (Recommended)", que é a opção C desta tabela.
+
+### 11.3 Quem congela
+
+**Pergunta.** Quem congela os valores de `LNET-01`?
+
+| Opção | O que muda | Custo e risco |
+|---|---|---|
+| A — QA mede, arquitetura revisa, dono aprova | mantém os três passos da §5, item 9 | três passos e uma espera pelo dono; evita autoaprovação |
+| B — QA mede e congela, com revisão posterior | acelera o fecho | o valor pode entrar em uso antes da revisão; risco de autoaprovação |
+| C — arquitetura mede e congela, dono toma ciência | menos pessoas no fluxo | sem QA na execução, a prova de carga perde a leitura independente |
+
+**Recomendada: A.** **Escolha do dono: A.**
+
+> **Procedência.** Pergunta feita ao dono nesta conversa em 2026-12-14, com o cabeçalho "Quem
+> congela": "Quem congela os valores de `LNET-01`?". Opções oferecidas: "QA mede, arquitetura revisa,
+> dono aprova (Recommended)", "QA mede e congela com revisão posterior" e "Arquitetura mede e congela".
+> Resposta literal do dono: "QA mede, arquitetura revisa, dono aprova (Recommended)", que é a opção A
+> desta tabela.
+
+### 11.4 Entradas que continuam abertas
+
+- **Valor de `LNET-01`:** não há valor provisório; a `N3` espera a medição em loopback. Nenhum número
+  é definido nesta página.
+- **Janela de carga:** é o pré-requisito 2 da §3. Sem ela, a execução fica bloqueada e nenhum número
+  é registrado.

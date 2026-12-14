@@ -7,7 +7,10 @@
 > catálogo de gaps e fecharam em 2026-12-06 com as decisões de escopo respondidas pelo dono.
 > **Implementação (`V`, 2026-12-07):** dano, chance de acerto e drop têm fórmula, versão própria e
 > fixture executada. Economia, deslocamento e taxa efetiva de drop não têm forma numérica em fonte
-> alguma e ficaram em `LSIM-08`–`LSIM-10`, abertas em
+> alguma. O dono respondeu `LSIM-08` em 2026-12-14, com parâmetro provisório; em `LSIM-09`, decidiu
+> esperar a fonte antes de implementar. Em
+> `LSIM-10`, o conteúdo entrega o divisor efetivo e o `sim` só o aplica; o cálculo da escala fica
+> fora do crate. O questionário é
 > [`docs/questionario-formulas-em-aberto.md`](docs/questionario-formulas-em-aberto.md).
 
 ## 0. Como ler
@@ -25,8 +28,8 @@ o que é balanceamento.
 | Prova | 1 | 0 | 1 |
 | Aritmética | 1 | 0 | 1 |
 | Conteúdo ausente (`G-16`, `G-17`, `G-20`) | 3 | 0 | 3 |
-| Forma numérica em aberto (`LSIM-08`–`LSIM-10`) | 3 | 3 | 0 |
-| **Total** | **10** | **3** | **7** |
+| Forma numérica (`LSIM-08`–`LSIM-10`) | 3 | 1 | 2 |
+| **Total** | **10** | **1** | **9** |
 
 ## 2. Lacunas
 
@@ -39,9 +42,9 @@ o que é balanceamento.
 | `LSIM-05` | **Forja e crafting (`G-16`)**: quais fórmulas existem e como se provam? Decisões: (1) chance de sucesso e perda em caso de falha; (2) custo em item/ouro e tabela de receita; (3) bônus do item forjado e faixa; (4) coeficiente vindo do conteúdo e `formula_version` (`LSIM-02`); (5) fixture com seed fixa. | sem fórmula própria, a regra nasce dentro do `core` — o defeito que `LCORE-03` fechou | produto + `wyd-sim` | **fechada** (2026-12-06: decisão do dono — (1) chance % por nível de forja, falha perde materiais; (2) custo em ouro + itens consumidos, receita no content; (3) bônus por nível (+1 a +10), faixa por item base; (4) coeficiente do conteúdo + `formula_version` (LSIM-02); (5) fixture com seed fixa. Desbloqueio restante = spec da fórmula aceita, vetor de entrada/saída e teste determinístico. Evidência: `planejamento-0.1.0/wyd-ops/docs/planos/decisoes-abertas.md`) |
 | `LSIM-06` | **Gema e refino (`G-17`)**: qual regra de transformação? Decisões: (1) taxa de sucesso e degradação do item; (2) bônus por gema e limite por peça; (3) custo e item consumido; (4) interação com inventário e durabilidade (`G-07`); (5) o que é `H` até captura. | é a regra que o `ADR-0012` do legado fechou e a `0.1.0` não tem | produto + `wyd-sim` | **fechada** (2026-12-06: decisão do dono — (1) taxa % por nível de gema, falha degrada item (nível -1); (2) bônus empilhável até limite por peça (max 3 gemas); (3) custo ouro + gema consumida; (4) gema aplicada no inventário, consome gema, falha pode reduzir durabilidade; (5) offsets de payload H até captura. Desbloqueio restante = spec aceita com fixture ou fora de escopo registrado. Evidência: `planejamento-0.1.0/wyd-ops/docs/planos/decisoes-abertas.md`) |
 | `LSIM-07` | **RNG de paridade (`G-20`)**: o `rand()` do MSVC é reimplementado e onde mora? Decisões: (1) reimplementar byte a byte ou só distribuir igual; (2) ordem de chamadas preservada por fórmula; (3) módulo no `wyd-sim` (a decisão de `LCORE-03` exclui RNG do `sim` hoje — precisa de exceção registrada); (4) vetor de seeds com saída do legado; (5) onde o `core` consome o sorteio. | drop, refino e crítico divergem do cliente sem gate de paridade | arquitetura + `wyd-sim` | **fechada** (2026-12-06: decisão do dono — (1) reimplementar byte a byte o rand() MSVC; (2) ordem de chamadas preservada por fórmula; (3) módulo no wyd-sim, exceção registrada a LCORE-03; (4) vetor de seeds com saída do legado; (5) core consome via wyd-sim com interface tipada. Desbloqueio restante = módulo com vetor de pelo menos uma seed documentada e teste. Evidência: `planejamento-0.1.0/wyd-ops/docs/planos/decisoes-abertas.md`) |
-| `LSIM-08` | **Economia (`LSIM-01`)**: qual é a expressão da fórmula de economia? A única regra confirmada no legado é o repasse de 40% do imposto ao dono do castelo; o rateio por cidade não está confirmado e a loja de NPC está só parcial. | sem expressão, o repasse nasce dentro do `wyd-core`, o defeito que `LCORE-03` fechou | produto + arquitetura | **bloqueada** (2026-12-07: falta decisão do dono. Recomendação A em [`docs/questionario-formulas-em-aberto.md`](docs/questionario-formulas-em-aberto.md) §2 — `repasse = div_round(imposto_bruto × share_bps, 10 000)` com `share_bps` do conteúdo e 4 000 (40%) como primeiro valor provado; rateio por cidade e preço de NPC ficam fora) |
-| `LSIM-09` | **Deslocamento puro (`LSIM-01`, passo 6 do esqueleto)**: qual é a expressão do delta de posição? O esqueleto fixa só o contrato (velocidade, tick, terreno; sem colisão, relógio ou RNG) e nenhum documento ou módulo do legado publica a expressão. | sem expressão, o passo 6 não tem número, e o `core` não pode chamar o `sim`; a onda C não anda por ele | produto + arquitetura | **bloqueada** (2026-12-07: falta decisão do dono. Recomendação A em [`docs/questionario-formulas-em-aberto.md`](docs/questionario-formulas-em-aberto.md) §3 — `delta = div_round(velocidade × ticks × terreno_bps, 10 000)`, uma vez, inteiro) |
-| `LSIM-10` | **Taxa efetiva de drop**: a escala por nível do monstro (`drops.md` §1, item 6) e os bônus de gema/canal/evento (`drops.md` §2) entram na `0.1.0`? Nenhuma das duas tem fórmula publicada. | sem decisão, ou o conteúdo entrega o divisor efetivo, ou o `sim` inventa balanceamento | produto + arquitetura | **bloqueada** (2026-12-07: falta decisão do dono. Recomendação A em [`docs/questionario-formulas-em-aberto.md`](docs/questionario-formulas-em-aberto.md) §4 — taxa efetiva fora da `0.1.0`; o `sim` recebe o divisor já efetivo do conteúdo) |
+| `LSIM-08` | **Economia (`LSIM-01`)**: qual é a expressão da fórmula de economia? A única regra confirmada no legado é o repasse de 40% do imposto ao dono do castelo; o rateio por cidade não está confirmado e a loja de NPC está só parcial. | sem expressão, o repasse nasce dentro do `wyd-core`, o defeito que `LCORE-03` fechou | produto + arquitetura | **fechada por decisão do dono (2026-12-14): parâmetro provisório** — a recomendação A é adotada e marcada a calibrar. Recomendação A em [`docs/questionario-formulas-em-aberto.md`](docs/questionario-formulas-em-aberto.md) §2 — `repasse = div_round(imposto_bruto × share_bps, 10 000)` com `share_bps` do conteúdo e 4 000 (40%) como primeiro valor provado; rateio por cidade e preço de NPC ficam fora) |
+| `LSIM-09` | **Deslocamento puro (`LSIM-01`, passo 6 do esqueleto)**: qual é a expressão do delta de posição? O esqueleto fixa só o contrato (velocidade, tick, terreno; sem colisão, relógio ou RNG) e nenhum documento ou módulo do legado publica a expressão. | sem expressão, o passo 6 não tem número, e o `core` não pode chamar o `sim`; a onda C não anda por ele | produto + arquitetura | **decidida (2026-12-14, opção A, checklist §9.1):** o dono entrega a fonte antes da `S3`, e a `S3` entra com `economy` e `movement`; a lacuna segue bloqueada por fonte até a entrega. O `sim` não implementa o delta antes da fonte, e nenhum valor provisório foi adotado. A pergunta refeita e a resposta literal estão no [`checklist`](../checklist-aceite-donos.md) §7; o bloco de opções é o §3 do [`questionario`](docs/questionario-formulas-em-aberto.md). Registro na §6 |
+| `LSIM-10` | **Taxa efetiva de drop**: a escala por nível do monstro (`drops.md` §1, item 6) e os bônus de gema/canal/evento (`drops.md` §2) entram na `0.1.0`? Nenhuma das duas tem fórmula publicada. | sem decisão, ou o conteúdo entrega o divisor efetivo, ou o `sim` inventa balanceamento | produto + arquitetura | **fechada por decisão do dono (2026-12-14, opção B):** o conteúdo entrega o divisor já efetivo, com escala e bônus aplicados na curadoria, e o `sim` só aplica o número recebido. O cálculo da escala e dos bônus fica fora do crate. Se o cálculo voltar para o `sim`, a fonte da expressão é a captura do cliente 7662 (resposta à pergunta 2, condicionada à opção A ou C da pergunta 1). A recomendação A (fora da `0.1.0`) não foi a escolhida. |
 
 **Specs aceitas (`V`, 2026-12-07).** `G-16` e `G-17` têm página `aceito` em
 `planejamento-0.1.0/wyd-core/docs/specs/funcionalidades/` e `G-20` em
@@ -52,3 +55,50 @@ aceita" dessas linhas passa a ser a fórmula com fixture, o módulo de RNG e o t
 
 - Quem aplica a fórmula e em que momento: dono é `wyd-core`.
 - O valor final de balanceamento: decisão de produto, não de implementação.
+
+## 4. Decisões de aceite do plano (2026-12-14)
+
+Respostas às perguntas de aceite. Nenhuma marca aceite: o plano continua `aceito com ressalva`. O
+plano registra as mesmas respostas no bloco **Início do planejamento (2026-12-14)**.
+
+| Pergunta | Resposta | Efeito |
+|---|---|---|
+| `Q1` leitura | **A** — por sistema | o aceite espera a leitura deste plano |
+| `Q2` camadas | **A** — confirmar | camadas e ausência de dependência valem |
+| `Q3` fases | **A** — confirmar | `S0`–`S5` e o critério de saída valem |
+| `Q4` matriz | **B** — matriz reduzida | a prova cita a revisão §2 por sistema |
+| `Q5` D1 | **A** — piso do CI sobe para 90% | a entrada do sim muda na fase `S1` |
+| `Q9` ramo | **A** — piso pelo `lcov.info` | a meta de 85% de ramo passa a ter passo |
+| `Q10` `tests/` | **A** — fora do denominador | regex de `tests/` no relatório deste crate |
+| `Q11` teto | **A** — 300, alvo 150, guarda | nenhum arquivo de `src/` passa de 300 hoje; a guarda entra na fase `S5` |
+| `Q13` GAP | **A** — seção e item | citação mantém seção, número e data |
+| `Q14` registro | **A** — `lacunas.md` + §3.2 | esta tabela é o registro da decisão |
+| `Q17` gate | **A** — aceite documental | o gate roda na fase `S0` e no primeiro PR |
+| `Q18` alvo | **A** — meta de leitura | o alvo de 150 está na §3.1 deste plano, sem reprovar arquivo |
+| `Q19` guarda | **A** — teste na fase de guarda | a guarda que reprova por nome de módulo está na fase `S5` |
+
+## 5. Decisão registrada — o que "completo, 100% implementado" significa
+
+Em 2026-12-14 o dono respondeu "completo, 100% implementado" a `LSIM-10`. O sentido não estava no
+registro, e a pergunta foi refeita com opções. A resposta escolhida foi a **B**. O histórico das três
+opções fica aqui para auditoria.
+
+| Opção | O que entrega | Custo e risco | O que fica de fora |
+|---|---|---|---|
+| A — todo o cálculo no `sim`, com parâmetros provisórios | escala e bônus dentro do crate | coeficientes sem fonte; cada ajuste muda vetores | a prova da escala |
+| B — o conteúdo entrega o divisor efetivo, e o `sim` o aplica | taxa completa no jogo, sem coeficiente no crate | o `sim` não calcula escala; o ajuste fica na curadoria | o cálculo da escala no crate |
+| C — o cálculo no `sim`, só depois da captura | regra provada | a `S1` espera a janela de captura | a taxa até a captura |
+
+**Resposta do dono (2026-12-14): B.** A taxa efetiva completa vem do conteúdo, e o `sim` aplica o
+divisor recebido. A captura do cliente 7662 fica registrada como fonte da expressão apenas se o
+cálculo voltar para o `sim` (opção A ou C), e nada foi fixado além disso.
+
+## 6. Decisão registrada — a fonte da expressão (`LSIM-09`)
+
+**Resposta do dono (2026-12-14, segunda rodada): opção A.** O dono entrega a fonte da expressão do
+deslocamento antes da `S3`. Dono: dono do `wyd-sim`. Artefato: esta seção, com a fonte citada quando
+ela chegar.
+
+**O que isso destrava:** a `S3` entra com `economy` e `movement`; sem a fonte, o `sim` não implementa o
+delta e nenhum valor provisório entra. A decisão está na §9.1 do
+[`checklist`](../checklist-aceite-donos.md).

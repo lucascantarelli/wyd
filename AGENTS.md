@@ -182,9 +182,43 @@ O agente carrega o que o projeto já definiu antes de escrever:
    merge e atualizar issue e board. Não recrie o fluxo por fora dela.
 5. **Registro na entrega.** O PR registra skill, MCP e integração usados (seção própria do template);
    sem esse registro a revisão não sabe se a regra foi aplicada.
+6. **Pergunta com opções.** `ask_questions` serve à decisão do dono e também à escolha entre duas
+   saídas razoáveis (formato de relatório, ordem de leitura, divisão de uma tarefa). A opção
+   recomendada vem primeiro e a descrição diz o custo de cada uma.
+
+**Skills em atraso (2026-12-14).** As skills de `.agents/skills/` descrevem o planejamento anterior.
+Não atualize nenhuma enquanto os oito planejamentos não fecharem: a atualização é entrega própria, com
+o roteador e a tabela de carregadores de `verificacao-de-skills-e-integracoes.md` §2.1 no mesmo commit.
+Falta nessa entrega uma skill de relatório antes/depois — padrão de antes e depois literal, prova por
+`git diff --no-index` fora da árvore — para o mesmo retrabalho não voltar.
 
 Não há gate que prove carga de skill — a prova é o registro no PR e o resultado no diff. Quem
 implementar essa checagem deve fazê-la em `wyd-ops/src/wyd_ops/gate`, com o dono apontado na página do CI.
+
+### Etapa 2.2 — Paralelismo da sessão (obrigatório)
+
+Cada resposta é uma viagem de ida e volta. O agente junta numa só resposta tudo o que não precisa do
+resultado da chamada anterior.
+
+**Em paralelo, na mesma resposta:**
+
+- leitura de 5 a 15 arquivos por chamada de `read_files`;
+- `code_search` e `glob` juntos, com todos os nomes, erros e caminhos prováveis de uma vez;
+- edições em arquivos diferentes;
+- processo longo (servidor, gate, build) em segundo plano enquanto o resto é lido;
+- terminal visível ao dono, separado dos comandos do agente;
+- `read_thread_context` da conversa citada, para reaproveitar decisão já tomada;
+- comando que só lê: `git status`, `git diff`, contagem, conferência de citação.
+
+**Nunca em paralelo:**
+
+- gate, teste e build: são **um** comando só, na árvore pronta, com o código de retorno preservado;
+- `commit`, `push`, deploy e publicação: mudam estado e são sequenciais;
+- a verificação do que acabou de ser editado: depende da edição;
+- a decisão do dono: a execução para até `ask_questions` voltar respondida.
+
+Regra de fechamento: a mesma resposta traz as edições e a checagem que as cobre, com o código de retorno
+de cada checagem. Checagem que passou não se repete; a prova é o comando e a saída, não o adjetivo.
 
 ### Etapa 3 — Registrar decisão
 
@@ -215,6 +249,11 @@ escopo.
 - **Público e gratuito.** Runners padrão do GitHub são gratuitos e ilimitados em repositório
   público; **não** use runner self-hosted em job que executa código de pull request — o próprio
   GitHub desaconselha em repositório público.
+- **Hooks do agente.** Regra que precisa valer em toda edição é hook, não lembrete: um `PostToolUse` que
+  roda `git diff --check` depois de cada edição pega espaço e marcador de conflito na hora; um
+  `PreToolUse` que barra escrita fora da pasta pedida pega erro de escopo antes do arquivo existir. O
+  agente propõe o hook, o dono aprova e ele vale na sessão. Hook complementa o `.pre-commit-config.yaml`
+  e o gate; não os substitui.
 - **Hooks locais.** `.pre-commit-config.yaml` roda higiene de texto (espaço no fim, newline final,
   YAML/JSON, marcador de conflito) e os alvos `rust-fmt`, `next-fmt`, `rust-lint`, `next-lint`,
   `next-typecheck`, `rust-build` e `next-build`. `default_install_hook_types` inclui `pre-push`, mas

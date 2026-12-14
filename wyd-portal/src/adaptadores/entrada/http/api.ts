@@ -43,12 +43,27 @@ export function fail(error: unknown) {
 	return NextResponse.json({ error: "erro interno" }, { status: 500 });
 }
 
+/** O Next normaliza `127.0.0.1` para `localhost`; os dois são o mesmo host local. */
+function hostLocal(hostname: string): string {
+	const semColchetes = hostname.replace(/^\[|\]$/g, "");
+	return semColchetes === "127.0.0.1" ||
+		semColchetes === "::1" ||
+		semColchetes === "0.0.0.0"
+		? "localhost"
+		: semColchetes;
+}
+
 /** Toda mutação exige a mesma origem: cookie de sessão sozinho não protege contra CSRF. */
 export function sameOrigin(request: Request): boolean {
 	const origin = request.headers.get("origin");
 	if (!origin) return true;
 	try {
-		return new URL(origin).host === new URL(request.url).host;
+		const de = new URL(origin);
+		const para = new URL(request.url);
+		return (
+			hostLocal(de.hostname) === hostLocal(para.hostname) &&
+			de.port === para.port
+		);
 	} catch {
 		return false;
 	}

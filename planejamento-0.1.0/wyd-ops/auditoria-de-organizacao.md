@@ -274,8 +274,9 @@ medindo nada. A guarda em `wyd-ops/src/wyd_ops/gate/checks/links.py` reprova com
 montado", e o caso está em `wyd-ops/tests/gate/checks/test_links.py` (suíte Python: 26 arquivos e 319
 casos).
 
-**Aberto (decisão do dono).** `Q-4` de
-`planejamento-0.1.0/wyd-ops/docs/planos/decisoes-abertas.md` §4: 12 módulos reserva de uma linha nos
-crates (`events`, `persistence`, `observability` e `validation` no `wyd-core`; `economy`, `movement` e
-`fixtures` no `wyd-sim`; `reconnect`/`routing`, `auth`/`config` e `environment` nos demais) —
-implementar ou remover com registro.
+**Fechado em 2026-12-14 (decisão do dono).** `Q-4` de
+`planejamento-0.1.0/wyd-ops/docs/planos/decisoes-abertas.md` §4: os 12 módulos reserva de uma linha
+(`events`, `persistence`, `observability` e `validation` no `wyd-core`; `economy`, `movement` e
+`fixtures` no `wyd-sim`; `reconnect`/`routing`, `auth`/`config` e `environment` nos demais) foram
+decididos — core A, net B, server A, sim A e bots A —, e cada plano dono registra a resposta na §8.1;
+a execução fica na fase `0` de cada sistema.

@@ -17,7 +17,28 @@ services:
       dockerfile: wyd-ops/wyd-db.Dockerfile
     environment:
       # Só no dev o banco nasce com o seed de `seeds/dev.sql`; a imagem, por si, só migra.
-      WYD_DB_SEED: "1"
+      # O valor vem do `.env`; sem ele, o default continua ligado no dev.
+      WYD_DB_SEED: "${WYD_DB_SEED:-1}"
+
+  server-canal-1:
+    build:
+      context: .
+      dockerfile: wyd-ops/wyd-server.Dockerfile
+    restart: "no"
+    ports:
+      - "127.0.0.1:${WYD_SERVER_CANAL1_PORT:-7101}:${WYD_SERVER_CANAL1_PORT:-7101}"
+      - "127.0.0.1:${WYD_SERVER_METRICS_CANAL1_PORT:-9898}:${WYD_SERVER_METRICS_CANAL1_PORT:-9898}"
+      - "127.0.0.1:${WYD_SERVER_LOGIN_CANAL1_PORT:-8281}:${WYD_SERVER_LOGIN_CANAL1_PORT:-8281}"
+
+  server-canal-2:
+    build:
+      context: .
+      dockerfile: wyd-ops/wyd-server.Dockerfile
+    restart: "no"
+    ports:
+      - "127.0.0.1:${WYD_SERVER_CANAL2_PORT:-7102}:${WYD_SERVER_CANAL2_PORT:-7102}"
+      - "127.0.0.1:${WYD_SERVER_METRICS_CANAL2_PORT:-9899}:${WYD_SERVER_METRICS_CANAL2_PORT:-9899}"
+      - "127.0.0.1:${WYD_SERVER_LOGIN_CANAL2_PORT:-8282}:${WYD_SERVER_LOGIN_CANAL2_PORT:-8282}"
 
   admin:
     build:

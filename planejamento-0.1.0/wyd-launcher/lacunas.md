@@ -36,9 +36,32 @@ sistema aprova.
 
 **Spec aceita (`V`, 2026-12-07).** A página
 `planejamento-0.1.0/wyd-launcher/docs/specs/g-19-aceite-de-termos-e-atalho.md` está `aceito`; faltam o
-texto do termo (dono) e o código com teste.
+código com teste. Em 2026-12-14 o dono decidiu o termo e o atalho: o launcher reusa o texto e a versão
+que o portal publica, com a versão aceita gravada localmente, e o atalho usa o nome do produto.
 
 ## 3. O que não é lacuna deste sistema
 
 - Conteúdo do patch: dono é `wyd-client`.
 - Hospedagem e imagem: dono é `wyd-ops`.
+
+## 4. Decisões de aceite do plano (2026-12-14)
+
+Respostas às perguntas de aceite. Nenhuma marca aceite: o plano continua `aceito com ressalva`. Os
+planos do launcher e da UI registram as mesmas respostas no bloco **Início do planejamento
+(2026-12-14)**.
+
+| Pergunta | Resposta | Efeito |
+|---|---|---|
+| `Q1` leitura | **A** — por sistema | o aceite espera a leitura do plano do launcher |
+| `Q2` camadas | **A** — confirmar | camadas e ausência de dependência valem |
+| `Q3` fases | **A** — confirmar | `L0`–`L6` e o critério de saída valem |
+| `Q4` matriz | **B** — matriz reduzida | a prova cita a revisão §2 por sistema |
+| `Q8` D4, UI | **A** — entrada sem WebView | a UI do launcher ganha entrada com piso de 70% na fase `U0` |
+| `Q9` ramo | **A** — piso pelo `lcov.info` | a meta de 85% de ramo passa a ter passo |
+| `Q11` teto | **A** — 300, alvo 150, guarda | os 4 arquivos de `src/` acima do teto (um com 913 linhas) viram dívida em `L2`–`L4` |
+| `Q13` GAP | **A** — seção e item | citação mantém seção, número e data |
+| `Q14` registro | **A** — `lacunas.md` + §3.2 | esta tabela é o registro da decisão |
+| `Q16` UI | **A** — UI segue no launcher | a UI não vira sistema próprio |
+| `Q17` gate | **A** — aceite documental | o gate roda na fase `L0` e no primeiro PR |
+| `Q18` alvo | **A** — meta de leitura | o alvo de 150 está no §3.1 dos dois planos do launcher |
+| `Q19` guarda | **A** — teste na fase de guarda | a guarda por nome de módulo está em `L6`, e em `U6` para a UI |

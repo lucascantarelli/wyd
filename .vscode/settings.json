@@ -4,6 +4,7 @@
   // =========================================================================
   "rust-analyzer.check.command": "clippy",
   "rust-analyzer.checkOnSave": true,
+  "rust-analyzer.testExplorer": true,
   "rust-analyzer.showUnlinkedFileNotification": false,
   "rust-analyzer.files.exclude": [
     "**/deprecated/**",
@@ -49,6 +50,10 @@
   "biome.enabled": true,
   "biome.lsp.bin": "wyd-portal/node_modules/.bin/biome",
   "npm-intellisense.scanDevDependencies": false,
+
+  // A config do Vitest mora no portal; sem esta raiz a extensão procura a partir
+  // do workspace e não encontra os testes do pacote.
+  "vitest.rootConfig": "wyd-portal/vitest.config.ts",
 
   // Isola Vitest e Playwright apenas no portal web, evitando varrer o monorepo no boot
   "vitest.configSearchPatternExclude": "{**/node_modules/**,**/vendor/**,**/.*/**,**/*.d.ts,**/deprecated/**,**/target/**,**/wyd-client/**,**/wyd-docs/**}",

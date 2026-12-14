@@ -6,8 +6,12 @@
 > Base: `lacunas.md` `LSIM-01`, `LSIM-08`, `LSIM-09`, `LSIM-10`; `docs/proposta-decisoes-sim.md` §4; `deprecated/docs/wyd/economia.md` §4; `deprecated/docs/wyd/sistemas/drops.md` §1; `wyd-server/docs/planos/esqueleto-de-ponta-a-ponta.md` §2
 > Revisado em: 2026-12-07
 
-**Estado:** proposto (2026-12-07). Pergunta aberta ao dono; **nenhuma** das fórmulas abaixo foi
-implementada, e nenhum coeficiente foi escolhido por estimativa.
+**Estado:** respondido pelo dono em 2026-12-14. `LSIM-08` segue a recomendação A, com o parâmetro
+declarado provisório e a calibrar; em `LSIM-09`, o dono decidiu esperar a fonte antes de implementar,
+sem delta provisório. Em `LSIM-10`, a resposta "completo, 100% implementado"
+foi esclarecida na opção B: o conteúdo entrega o divisor efetivo e o `sim` só o aplica; o cálculo da
+escala fica fora do crate. Nenhuma fórmula foi implementada e nenhum coeficiente foi escolhido por
+estimativa.
 
 ## 1. O que já está provado e implementado (`V`, 2026-12-07)
 
@@ -65,6 +69,10 @@ expressão por conta própria seria inventar regra de jogo.
 um coeficiente de terreno. **Recusa B** por depender de captura ainda não operada; **C** por deixar o
 passo 6 sem número.
 
+**Resposta do dono (2026-12-14, pergunta refeita no [`checklist`](../../checklist-aceite-donos.md)
+§7.1):** esperar a fonte antes de implementar; a opção A deste bloco **não** foi adotada, e o passo 6
+fica sem cálculo até a fonte provar a expressão. Nenhum delta provisório foi fixado.
+
 ## 4. `Q-SIM-7` — a taxa efetiva de drop (escala e bônus) entra na `0.1.0`? (`LSIM-10`)
 
 **Medido (`V`, 2026-12-07).** `drops.md` §1, item 6 registra que slots `0–23` e `60–63` têm escala pelo
@@ -86,5 +94,5 @@ final.
 1. A resposta vira linha fechada em `lacunas.md`, com data e evidência, como em `LSIM-01`–`LSIM-07`.
 2. A fórmula decidida ganha spec em `docs/specs/formulas/`, `formula_version` próprio (`LSIM-02`) e
    fixture em `crates/wyd-sim/tests/fixtures/sim/<formula>.json` (`LSIM-03`).
-3. Até lá, `crates/wyd-sim/src/{economy,movement}/mod.rs` continua sem cálculo e sem constante de
-   versão: um esqueleto declarado não é fórmula.
+3. Até lá, `economy` e `movement` ficam fora do crate (decisão A de 2026-12-14, §8.1 do plano de
+   camadas) e voltam na `S3`; um esqueleto declarado não é fórmula.

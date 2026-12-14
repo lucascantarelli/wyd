@@ -4,6 +4,10 @@
   // existe hoje — o gate `layout` (domínio `ide`) compara `make <alvo>` com o
   // `Makefile` e reprova alvo que sumiu.
   //
+  // Exceção: os E2E MJS de `wyd-portal/tests/e2e` não têm alvo por script no
+  // `Makefile`; as tasks abaixo chamam `node`/o script npm existente sem reescrever
+  // os scripts. Eles não são Playwright Test e não aparecem no painel do Playwright.
+  //
   // `rust-test-e2e` não aparece: o alvo ainda tem `<app>` de exemplo e não roda.
   //
   // `crates/${input:crate}` vale para os 10 crates do workspace. O `wyd-launcher-ui`
@@ -25,6 +29,22 @@
         "wyd-server",
         "wyd-admin",
         "wyd-bots"
+      ]
+    },
+    {
+      "id": "e2e_assunto",
+      "type": "pickString",
+      "description": "Script E2E MJS do portal (não é Playwright Test)",
+      "options": [
+        "home",
+        "noticias",
+        "rankings",
+        "item",
+        "atlas",
+        "busca",
+        "personagem",
+        "admin",
+        "mercado"
       ]
     }
   ],
@@ -205,6 +225,23 @@
       "detail": "make next-test — unidade, integração, contrato e e2e do portal",
       "type": "shell",
       "command": "make next-test",
+      "group": "test",
+      "problemMatcher": []
+    },
+    {
+      "label": "next: e2e assunto (escolher)",
+      "detail": "Executa um script MJS de tests/e2e no portal; não é Playwright Test",
+      "type": "shell",
+      "command": "node tests/e2e/${input:e2e_assunto}.mjs",
+      "options": { "cwd": "${workspaceFolder}/wyd-portal" },
+      "group": "test",
+      "problemMatcher": []
+    },
+    {
+      "label": "next: e2e assuntos (todos)",
+      "detail": "npm --prefix wyd-portal run test:e2e:assuntos — os nove scripts MJS",
+      "type": "shell",
+      "command": "npm --prefix wyd-portal run test:e2e:assuntos",
       "group": "test",
       "problemMatcher": []
     }

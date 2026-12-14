@@ -1,6 +1,6 @@
 # Gap Inventory — wyd-db, wyd-admin, wyd-portal
 
-Data: 2026-12-12. Base: os cinco planos referenciados e o estado real do repositório.
+Data: 2026-12-14. Base: os cinco planos referenciados e o estado real do repositório.
 
 ## wyd-db
 
@@ -172,6 +172,21 @@ P0 (feito ✓) → P1 → P2 → P3 → P4 (feito ✓) → P5 (feito ✓) → P6
 
 ## wyd-portal
 
+### Plano consolidado do portal (2026-12-14)
+- **Documento único, aceito.** `planejamento-0.1.0/wyd-portal/docs/planos/reorganizacao-em-camadas.md`
+  cobre a reorganização em camadas e a entrega de acesso pelo Compose/browser. O dono aceitou em
+  2026-12-14 e a `P7` foi executada no mesmo dia.
+- **Escopo entregue.** O Compose declara `admin` e `portal`; os Dockerfiles existem em
+  `wyd-ops/wyd-admin.Dockerfile` e `wyd-ops/wyd-portal.Dockerfile`; o portal não recebe
+  `DATABASE_URL` e chama `WYD_ADMIN_URL`. O alvo usa `http://127.0.0.1:${WYD_PORTAL_PORT:-3000}`,
+  a ordem `db → db-init → admin → portal`, `docker compose down -v` + `up -d --build`, `curl` em
+  `/`, `/login` e `/api/health`, e abertura no navegador.
+- **P7 executada (2026-12-14, `V`).** Duas subidas a partir de volume vazio: `db`, `admin` e
+  `portal` `healthy`, `db-init` exit 0; `/` e `/login` 200; `/api/health` 200 com
+  `{"ok":true,"service":"wyd-portal"}`; 0 segredos no HTML; login de staff abriu `/admin`; o
+  smoke Playwright contra o Compose passou **1/1** nas duas execuções. O Compose, os Dockerfiles e a
+  aplicação não precisaram de alteração; o smoke só perdeu a dependência do e-mail no título.
+
 ### Executado (V)
 - Estrutura em camadas presente.
 - Módulos mortos removidos.
@@ -179,7 +194,7 @@ P0 (feito ✓) → P1 → P2 → P3 → P4 (feito ✓) → P5 (feito ✓) → P6
 - src/banco/, src/admin/ e src/cache/ removidos (movidos para adaptadores/saida/). typecheck verde.
 - E2E portado para 9 arquivos por assunto, todos < 300 linhas.
 - E2E admin, mercado, personagem passando após correções.
-- Planos marcados como aceito.
+- Planos anteriores aceitos; a revisão consolidada de 2026-12-14 foi aceita e a `P7` executada.
 - Mock admin armory agora resolve item_catalog e skill_catalog/skill_lineage.
 - next.config ganhou headers X-Robots-Tag para /personagem/*.
 
@@ -203,6 +218,24 @@ P0 (feito ✓) → P1 → P2 → P3 → P4 (feito ✓) → P5 (feito ✓) → P6
 
 ### Ordem de execução wyd-portal
 P0 (feito ✓) → P1 (feito ✓) → P2 (feito ✓) → P3 (feito ✓) → P4 (feito ✓) → P5 (feito ✓) → P6 (feito ✓).
+
+## Decisões dos oito planos tomadas pelo dono (2026-12-14)
+
+O dono respondeu as oito perguntas em 2026-12-14: `LPRT-03`, `LPRT-06`, `LNET-01`, `LSIM-08`,
+`LSIM-09`, `LSIM-10`, o termo do launcher e o rótulo do atalho. As sete perguntas antigas foram
+refeitas no mesmo dia, e a resposta mudou em três: `LPRT-06` espera a captura antes de implementar
+encoding, `LNET-01` espera a medição antes da `N3` e `LSIM-09` espera a fonte. Em `LSIM-10`, o dono
+escolheu a opção B: o conteúdo entrega o divisor efetivo e o `sim` o aplica; a pergunta refeita está
+no `lacunas.md` §5 do sim. A transcrição literal das sete está na §7 do checklist. A decisão de cada uma e o sistema
+dono estão na tabela da §7 do [checklist](checklist-aceite-donos.md). Em 2026-12-14 o dono também
+fechou `G-03` (`0.4.0`), a forma da captura (`ECAP` e peer com o 7662), a medição do net (`wyd-bots`
+em loopback), a marcação por sistema e os cinco módulos de uma linha: core **A** (porta com adaptador
+em memória), net **B** (remoção de `reconnect`/`routing`), server **A** (remoção de `config`/`auth`),
+sim **A** (remoção de `economy`/`movement` e `fixtures` em `tests/comum/`) e bots **A** (`environment`
+como porta). Cada página dona registra a resposta na §8.1; não resta pendência desse tipo. Captura e medição seguem com entrada pendente do dono, e a §9
+do checklist registra o artefato e o responsável; este inventário só aponta. O total do sim é o da
+§2 do `wyd-sim/lacunas.md`: 10 lacunas, 1 bloqueada, 9 fechadas. Nenhum valor, porta ou política foi escolhido no lugar do dono, e este
+inventário cobre DB/admin/portal sem fechar lacuna de outro sistema.
 
 ## Prioridade global (wyd-db → wyd-admin → wyd-portal)
 
@@ -323,8 +356,8 @@ P0 (feito ✓) → P1 (feito ✓) → P2 (feito ✓) → P3 (feito ✓) → P4 (
   e `/api/health/route.ts`.
 
 ## Aberto
-- **Playwright UI E2E (wyd-portal)** — CONCLUÍDO (2026-12-13); ver a seção abaixo. A execução local
-  ficou bloqueada pelo `dockerd`, que não sobe neste WSL.
+- **Playwright UI E2E (wyd-portal)** — CONCLUÍDO (2026-12-13); ver a seção abaixo. A `P7` de
+  2026-12-14 provou o caminho no navegador contra o Compose em `127.0.0.1:3000`.
 - **Consultas do admin/portal sem `EXPLAIN` novo** — CONCLUÍDO (2026-12-13): 67 leituras medidas,
   0 falhas, nenhum índice novo necessário; ver a seção de fechamento do `wyd-db`.
 - **Itens históricos** sobre `psql` ausente, `provision` com papéis residuais e teto de 300 linhas
@@ -333,8 +366,9 @@ P0 (feito ✓) → P1 (feito ✓) → P2 (feito ✓) → P3 (feito ✓) → P4 (
 ## Revisão dos três planejamentos (2026-12-13)
 - **Contradição resolvida no estado das páginas.** A `proposta-reorganizacao-em-camadas.md` do
   `wyd-db` dizia "W5 pendente" e "falta o aceite" com a página já `aceito`; o plano do `wyd-admin`
-  dizia `P0`–`P6` concluídos e, em §10, "falta o aceite". Os três planos agora marcam §10/§12 como
-  histórico fechado e apontam a data.
+  dizia `P0`–`P6` concluídos e, em §10, "falta o aceite". Naquela data, os três planos passaram a
+  marcar §10/§12 como histórico fechado. O plano do `wyd-portal` foi consolidado de novo em
+  2026-12-14, foi aceito e a `P7` executada; ver a seção do portal acima.
 - **Contagem de migrations.** A série tem **38 arquivos** (`0001`–`0038`, o último
   `0038_market_listing_vendedor_criado.sql`). As frases "série termina em 34" e "39 arquivos" ficam
   corrigidas por esta seção; `contrato_migrations` e `runner_pg` já esperam 38.

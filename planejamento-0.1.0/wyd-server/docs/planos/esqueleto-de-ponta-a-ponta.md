@@ -154,7 +154,7 @@ Sem provisionar o canal, nenhuma sessão nasce — e o erro aparece como falha d
 | operação da captura real | D3–D6 (`LCLI-04`); `docs/specs/endpoint-de-captura.md` | `wyd-server` + `wyd-client` | ECAP e CLI implementados em 2026-12-03; falta operar a captura real |
 | peer de A1 | condição de `LSRV-05` reprovada em 2026-11-23 (§9.1 da spec) | `wyd-server` | A1 depende da opção A; peer `wyd-peer-a1` implementado em 2026-12-03 |
 | segundo canal para C7 | `LSRV-02` | produto + `wyd-ops` | a `0.1.0` tem 2 canais; o segundo só entra depois da primeira fatia |
-| conta sintética do seed de desenvolvimento | `seeds/dev.sql` (`M19`) | `wyd-db` | o plano prevê o arquivo; ele não existe (medido em 2026-11-29, independente de `crates/` ter código) |
+| conta sintética do seed de desenvolvimento | `seeds/dev.sql` (`M19`) | `wyd-db` | **fechado:** `crates/wyd-db/seeds/dev.sql` cria `teste01` em `game.account` (`V`, 2026-12-14) |
 | senha do seed sob a política de senha | `B3`, `M19` | produto + arquitetura | conferir que a conta semeada autentica sob 15–128 chars sem reabrir `M19` |
 
 Enquanto `LPRT-03` não fechar, C1 não existe; com `ECAP` e `PEER-A1` implementados, o que falta é a captura real e a segunda leitura. É o mesmo bloqueio que `wyd-0.1.0.md` §7.5 registra: **a onda jogável não começa antes do handshake provado**.

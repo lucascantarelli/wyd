@@ -99,7 +99,7 @@ de cada regra, não a página.
 |---|---|---|---|---|---|
 | Q-2 | Estender piso de cobertura a `core`, `sim`, `net`, `protocol`? | Piso bloqueante só no launcher hoje. | A | `wyd-ops` | job de cobertura por crate no CI |
 | Q-3 | Uniformizar `#![deny(missing_docs)]` nos 10 crates? | Presente em 7 crates, ausente em `protocol`, `launcher`, `launcher-ui`. | A | `wyd-ops` | `cargo doc` com warning como erro |
-| Q-4 | Fechar `events`/`persistence` no `wyd-core` (implementar ou remover)? | Módulos reserva com 1 linha. | implementar ou remover com registro | `wyd-core` | módulo com `pub fn` e teste, ou remoção registrada |
+| Q-4 | Fechar `events`/`persistence` no `wyd-core` (implementar ou remover)? | Módulos reserva com 1 linha. | **decidida (2026-12-14, opção A):** os dois viram porta com adaptador em memória; `observability` e `validation` saem do crate | `wyd-core` | decisão na §8.1 do plano de camadas; execução na `C0` |
 | Q-5 | Adicionar teste de navegador (Playwright) no portal? | E2E F1–F11 sem Playwright e sem `npm test` com cobertura. | A | `wyd-portal` | E2E com navegador real |
 | Q-6 | Medir complexidade e carga? | “Baixa complexidade” sem número. | A | `wyd-ops` | número publicado |
 | Q-7 | `skills`/`quests` do core devem consumir `wyd-sim`? | Apenas `combat` foi corrigido em 2026-12-05. | A (como combat) | `wyd-core` + `wyd-sim` | dependência declarada + teste de mutação |

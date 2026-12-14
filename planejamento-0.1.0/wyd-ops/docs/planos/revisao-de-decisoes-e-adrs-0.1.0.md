@@ -239,7 +239,7 @@ fundir as três.
 | `P1-2` **decidido** em 2026-12-06 (`ADR-PRT-0002`) | Decidir política de checksum (OW-4) e de versão de cliente no login (`0020`) antes de `EPROD` | ADR + teste de recusa |
 | `P1-3` | Estender piso de cobertura a `core`, `sim`, `net` e `protocol`, com o limiar da estratégia de testes | job de cobertura no CI por crate |
 | `P1-4` | Uniformizar `#![deny(missing_docs)]` nos 10 crates | `cargo doc` com warning como erro |
-| `P1-5` | Fechar `Q-4`: implementar ou remover `events`/`persistence` do `wyd-core` | módulo com `pub fn` e teste, ou remoção com registro |
+| `P1-5` **decidido** em 2026-12-14 (opção A) | Fechar `Q-4`: `events` e `persistence` viram porta com adaptador em memória; `observability` e `validation` saem do `wyd-core` | decisão na §8.1 do plano do `wyd-core`; execução na `C0` |
 
 ### P2 — documentação e referência
 

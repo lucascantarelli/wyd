@@ -75,9 +75,75 @@ services:
       # container (5432). `WYD_DB_PORT` é a porta do host e não entra nesta DSN.
       WYD_DB_URL: postgres://${POSTGRES_USER}:${POSTGRES_PASSWORD}@db:5432/${POSTGRES_DB}
       WYD_MIGRATE_DSN: postgres://wyd_migrator:${POSTGRES_PASSWORD}@db:5432/${POSTGRES_DB}
+      # A DSN de teste do `.env` usa 127.0.0.1 para rodar no host. Dentro da rede
+      # do Compose o host do banco é `db`; esta linha sobrescreve só no job.
+      WYD_DB_TEST_URL: postgres://${POSTGRES_USER}:${POSTGRES_PASSWORD}@db:5432/${POSTGRES_DB}
     # Sem esta rede o job fica na rede padrão e não resolve o nome `db`.
     networks:
       - wyd
+
+  # O `wyd-server` é um processo por canal (`LSRV-01`/`LSRV-02`): o binário lê
+  # `WYD_SERVER_CHANNEL` e abre os próprios binds. Por isso o Compose sobe dois
+  # containers com a mesma imagem, exatamente como o `main.rs` documenta.
+  server-canal-1:
+    image: wyd/server:${TAG:-dev}
+    restart: unless-stopped
+    depends_on:
+      db: { condition: service_healthy }
+    environment:
+      WYD_SERVER_GROUP_ID: "${WYD_SERVER_GROUP_ID:-1}"
+      WYD_SERVER_CHANNEL: "1"
+      WYD_SERVER_HEALTH_BIND: 0.0.0.0:${WYD_SERVER_CANAL1_PORT:-7101}
+      WYD_SERVER_METRICS_BIND: 0.0.0.0:${WYD_SERVER_METRICS_CANAL1_PORT:-9898}
+      WYD_SERVER_GAME_BIND: 0.0.0.0:7200
+      WYD_SERVER_CPSOCK_BIND: 0.0.0.0:${WYD_SERVER_LOGIN_CANAL1_PORT:-8281}
+      WYD_SERVER_CONTROL_TOKEN: ${WYD_SERVER_CONTROL_TOKEN:-}
+      WYD_SERVER_ACCOUNTS: ${WYD_SERVER_ACCOUNTS:-/tmp/wyd/contas.dev}
+      WYD_SERVER_LOGIN_USER: ${WYD_SERVER_LOGIN_USER:-}
+      WYD_SERVER_LOGIN_PASSWORD: ${WYD_SERVER_LOGIN_PASSWORD:-}
+      WYD_SERVER_FEATURES: ${WYD_SERVER_FEATURES:-login,game,metrics,control,delivery}
+    networks:
+      - wyd
+    deploy:
+      resources:
+        limits:
+          cpus: "1"
+          memory: 512M
+    logging:
+      driver: "json-file"
+      options:
+        max-size: "10m"
+        max-file: "3"
+
+  server-canal-2:
+    image: wyd/server:${TAG:-dev}
+    restart: unless-stopped
+    depends_on:
+      db: { condition: service_healthy }
+    environment:
+      WYD_SERVER_GROUP_ID: "${WYD_SERVER_GROUP_ID:-1}"
+      WYD_SERVER_CHANNEL: "2"
+      WYD_SERVER_HEALTH_BIND: 0.0.0.0:${WYD_SERVER_CANAL2_PORT:-7102}
+      WYD_SERVER_METRICS_BIND: 0.0.0.0:${WYD_SERVER_METRICS_CANAL2_PORT:-9899}
+      WYD_SERVER_GAME_BIND: 0.0.0.0:7200
+      WYD_SERVER_CPSOCK_BIND: 0.0.0.0:${WYD_SERVER_LOGIN_CANAL2_PORT:-8282}
+      WYD_SERVER_CONTROL_TOKEN: ${WYD_SERVER_CONTROL_TOKEN:-}
+      WYD_SERVER_ACCOUNTS: ${WYD_SERVER_ACCOUNTS:-/tmp/wyd/contas.dev}
+      WYD_SERVER_LOGIN_USER: ${WYD_SERVER_LOGIN_USER:-}
+      WYD_SERVER_LOGIN_PASSWORD: ${WYD_SERVER_LOGIN_PASSWORD:-}
+      WYD_SERVER_FEATURES: ${WYD_SERVER_FEATURES:-login,game,metrics,control,delivery}
+    networks:
+      - wyd
+    deploy:
+      resources:
+        limits:
+          cpus: "1"
+          memory: 512M
+    logging:
+      driver: "json-file"
+      options:
+        max-size: "10m"
+        max-file: "3"
 
   # Gateway administrativo. O binário recusa subir sem token de serviço e sem
   # `WYD_DB_URL_ADMIN`; o papel `wyd_admin` é criado pelo `db-init`.
@@ -86,13 +152,16 @@ services:
     restart: unless-stopped
     depends_on:
       db-init: { condition: service_completed_successfully }
+      server-canal-1: { condition: service_healthy }
+      server-canal-2: { condition: service_healthy }
     environment:
       WYD_GATEWAY_BIND: 0.0.0.0:7600
       WYD_DB_URL_ADMIN: postgres://wyd_admin:${POSTGRES_PASSWORD}@db:5432/${POSTGRES_DB}
       # Vazio deixa o binário recusar subir com `token_ausente`; não há token padrão.
       WYD_ADMIN_SERVICE_TOKEN: ${WYD_ADMIN_SERVICE_TOKEN:-}
-      # Sem destinos o kick/broadcast responde 503; não impede o gateway de subir.
-      WYD_SERVER_CONTROL_URLS: ${WYD_SERVER_CONTROL_URLS:-}
+      # Dentro da rede o destino é o nome do serviço e a porta interna de cada
+      # processo. O `.env` mantém os valores de host (127.0.0.1).
+      WYD_SERVER_CONTROL_URLS: 1:1=http://server-canal-1:${WYD_SERVER_CANAL1_PORT:-7101}/internal/v1/control,1:2=http://server-canal-2:${WYD_SERVER_CANAL2_PORT:-7102}/internal/v1/control
       WYD_SERVER_CONTROL_TOKEN: ${WYD_SERVER_CONTROL_TOKEN:-}
     networks:
       - wyd
@@ -122,7 +191,9 @@ services:
       TERMS_VERSION: ${TERMS_VERSION:-2026-12-03}
       MFA_KEY: ${MFA_KEY:-}
       MARKET_JOB_TOKEN: ${MARKET_JOB_TOKEN:-}
-      WYD_OPS_METRICS_URL: ${WYD_OPS_METRICS_URL:-}
+      # O `.env` guarda a URL de host; dentro da rede o portal fala direto
+      # com o processo do canal 1, que publica `/metrics`.
+      WYD_OPS_METRICS_URL: http://server-canal-1:${WYD_SERVER_METRICS_CANAL1_PORT:-9898}/metrics
     networks:
       - wyd
     deploy:

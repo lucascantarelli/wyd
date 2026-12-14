@@ -21,6 +21,7 @@
     "biomejs.biome",
     "christian-kohler.npm-intellisense",
     "ms-playwright.playwright",
+    "vitest.explorer",
 
     // --- Infraestrutura, Docker, Banco & GitHub ---
     "ms-azuretools.vscode-containers",
@@ -42,7 +43,6 @@
     "ms-vscode.test-adapter-converter",
     "littlefoxteam.vscode-python-test-adapter",
     "swellaby.vscode-rust-test-adapter",
-    "vitest.explorer",
 
     // Formatadores que conflitam com o Biome no portal web
     "esbenp.prettier-vscode",

@@ -41,7 +41,9 @@ Comandos executados na raiz do repositório.
 - **Fórmulas:** dano, acerto e drop são puras e provadas por vetor golden no alvo `fixtures_sim`
   (8 + 7 + 9 vetores, `V`, 2026-12-07); regeneração, progressão, aritmética e cenário são provadas
   pelos alvos `contrato` e `propriedade` e por blocos inline. Economia e movimento seguem sem
-  fórmula porque `LSIM-08`/`LSIM-09` aguardam decisão do dono (`[questionario-formulas-em-aberto.md](../questionario-formulas-em-aberto.md)`).
+  fórmula: `LSIM-08` foi decidida em 2026-12-14 com parâmetro provisório e `LSIM-09` espera a fonte; as
+  duas famílias ficam fora do crate até a `S3` (decisão A, §8.1 do plano de camadas;
+  `[questionario-formulas-em-aberto.md](../questionario-formulas-em-aberto.md)`).
 - **Determinismo:** a prova por vetor cobre as três fórmulas decididas; `LSIM-01`–`LSIM-04` estão
   fechadas e implementadas para elas (`lacunas.md` — `planejamento-0.1.0/wyd-sim/lacunas.md`).
 - **Cobertura:** medida no lote do PR #335 (2026-12-04); não há piso bloqueante próprio deste crate.

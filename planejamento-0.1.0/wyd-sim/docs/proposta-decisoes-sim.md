@@ -275,11 +275,11 @@ quanto à localização/formato; escrever as fixtures continua pendente de imple
 | `LSIM-02` | `Q-SIM-2` | fechada em 2026-11-23 (A): `formula_version` próprio por fórmula, declarado na spec e registrado no cabeçalho do fixture junto do número de `content_version` usado; mudança de código incrementa a versão, mudança de conteúdo mantém e é registrada pelo `content_version`. |
 | `LSIM-03` | `Q-SIM-3` | fechada em 2026-11-23 (A, resposta explícita do dono): fixtures JSON versionadas em `tests/fixtures/sim/<formula>.json`, com entrada, saída esperada e identificador da versão de fórmula; **implementada em 2026-12-07** para `damage`, `accuracy` e `drop`, carregada por `tests/contrato/fixtures.rs`. |
 | `LSIM-04` | `Q-SIM-4` | fechada em 2026-11-23 (A): aritmética inteira em estado e economia, percentual em bps, sem escala global (1/1000 dispensada por falta de consumidor no schema), arredondamento meio-para-longe-do-zero uma vez por fórmula e overflow verificado; `f64` só em exibição. |
-| `LSIM-08` | `Q-SIM-5` | aberta em 2026-12-07: a economia da lista de `LSIM-01` não tem expressão decidida nem provada; única regra confirmada é o repasse de 40% do imposto ao dono do castelo. Recomendação A no questionário. |
-| `LSIM-09` | `Q-SIM-6` | aberta em 2026-12-07: o deslocamento puro tem contrato (`esqueleto` §2) e não tem expressão publicada em fonte alguma. Recomendação A no questionário. |
-| `LSIM-10` | `Q-SIM-7` | aberta em 2026-12-07: escala por nível e bônus da taxa de drop não têm fórmula publicada; a resolução do divisor está implementada. Recomendação A no questionário. |
+| `LSIM-08` | `Q-SIM-5` | **decidida em 2026-12-14 (A, recomendação):** o parâmetro de economia entra provisório, marcado a calibrar; a família `economy` fica fora do crate até a `S3` (decisão A, §8.1 do plano de camadas). |
+| `LSIM-09` | `Q-SIM-6` | **decidida em 2026-12-14 (B, espera a fonte):** o deslocamento só entra com expressão publicada; `movement` fica fora do crate até a `S3` (decisão A, §8.1 do plano de camadas). |
+| `LSIM-10` | `Q-SIM-7` | **decidida em 2026-12-14 (B):** o conteúdo entrega o divisor efetivo e o `sim` o aplica; a escala por nível fica fora do crate. |
 
-As três abertas estão em [`questionario-formulas-em-aberto.md`](questionario-formulas-em-aberto.md), com opções, recomendação e o que já está decidido.
+As três foram respondidas em 2026-12-14; [`questionario-formulas-em-aberto.md`](questionario-formulas-em-aberto.md) registra as opções e a resposta.
 
 ## 6. Registro da decisão
 

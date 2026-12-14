@@ -1,24 +1,21 @@
-# Reorganização do `wyd-portal` em camadas
+# Plano do `wyd-portal`: camadas e acesso pelo Compose
 
-> Pergunta: "como o `wyd-portal` fica organizado em domínio, aplicação, adaptadores e infraestrutura, com que nomes, e em que ordem isso é refeito sem quebrar as 19 páginas, 22 rotas de API e o contrato de fronteira?"
+> Pergunta: "como o `wyd-portal` fica organizado em domínio, aplicação, adaptadores e infraestrutura, com que nomes, e em que ordem isso é refeito sem quebrar as 19 páginas, 22 rotas de API e o contrato de fronteira, e como ele fica acessível pelo Compose no navegador?"
 > Público: desenvolvimento, arquitetura e QA do `wyd-portal`
 > Dono: equipe do `wyd-portal`
-> Base: [plano diretor](../../wyd-portal-0.1.0.md); [plano de testes](plano-de-testes.md); [componentes](../../../../wyd-docs/docs/sistemas/wyd-portal/arquitetura/componentes.md); [fronteira](../arquitetura/fronteira.md); [proposta de gateway central](../proposta-gateway-central.md); [reorganização do wyd-admin](../../../wyd-admin/docs/planos/reorganizacao-em-camadas.md); [reorganização do wyd-db](../../../wyd-db/docs/planos/proposta-reorganizacao-em-camadas.md)
-> Revisado em: 2026-12-11
+> Base: [plano diretor](../../wyd-portal-0.1.0.md); [plano de testes](plano-de-testes.md); [componentes](../../../../wyd-docs/docs/sistemas/wyd-portal/arquitetura/componentes.md); [fronteira](../../../../wyd-docs/docs/sistemas/wyd-portal/arquitetura/fronteira.md); [proposta de gateway central](../proposta-gateway-central.md); [reorganização do wyd-admin](../../../wyd-admin/docs/planos/reorganizacao-em-camadas.md); [reorganização do wyd-db](../../../wyd-db/docs/planos/proposta-reorganizacao-em-camadas.md)
+> Revisado em: 2026-12-14
 
-**Estado:** aceito (2026-12-12). As decisões de arquitetura que esta página aplica foram respondidas
-pelo dono em 2026-12-11 (opção B do gateway central, em fases, com sessão no gateway). P0 parcial; P1
-completo (E2E em 9 arquivos por assunto); P2 completo (dominio/* puro); P3 completo (rotas de página,
-API e componentes em casos de uso + gateway; bff/ removido por completo); P4 completo (gateway central
-G1–G5, `pg` fora de `src/`); P5 e P6 completos em 2026-12-13 (alias removido, docs alinhados, guarda
-com 5 testes).
-avançou em 2026-12-12: os três módulos mortos (`src/cache`, `src/monitoramento`,
+**Estado:** aceito (2026-12-14). O aceite anterior, de 2026-12-12, liberou `P0`–`P6`; o aceite de
+2026-12-14 liberou a `P7`, que foi executada no mesmo dia. §8.1 registra a prova.
+
+O histórico de 2026-12-12 avançou: os três módulos mortos (`src/cache`, `src/monitoramento`,
 `src/observabilidade`, apenas `.gitkeep`) foram removidos; caminho plano aplicado em `leitura.ts`
 (prefixo `/leitura` removido) e em `bff/dominio/conteudo.ts` + `bff/dominio/armaria.ts`
 (caminhos em inglês alinhados ao admin: `/home`→`/stats`, `/noticias`→`/news`, `/guias`→`/guides`,
 `/itens`→`/items`, `/atlas`→`/maps`, `/busca`→`/search`, `/personagens`→`/characters`).
-`npm run typecheck` verde. Demais linhas de `wyd-portal/` inalteradas por esta página. A página
-espera o aceite formal; §10 lista o que falta.
+`npm run typecheck` verde. Demais linhas de `wyd-portal/` inalteradas por esta página. O aceite
+anterior liberou `P0`–`P6`; o aceite de 2026-12-14 liberou a `P7`, descrita e provada em §8.1.
 
 **Níveis de afirmação nesta página**
 
@@ -390,10 +387,120 @@ teste.
 | `P4` fronteira gateway | move SQL por agregado para o gateway (G1–G5); portal apaga `banco/*` e perde `pg` | **feito (2026-12-13):** `pg` e `.query(` fora de `src/`; E2E contra o `wyd-admin` real |
 | `P5` limpeza e documentos | remove alias, atualiza `fronteira.md`, `componentes.md`, `plano-de-testes.md`, ADR e portal | **feito (2026-12-13):** `afirmar` no lugar de `assert`; docs sem o caminho antigo `bff/dominio/`; `npm run typecheck` e `test:unit` verdes |
 | `P6` guarda | teste de importação: `pg` fora de `src/`, `dominio` sem IO, módulo acima de 300 linhas listado | **feito (2026-12-13):** 5 testes em `tests/unidade/guarda.test.ts`; reprovam citando o módulo |
+| `P7` Compose e browser | reusa as imagens de `wyd-ops/`, sobe `db → db-init → admin → portal` e prova `http://127.0.0.1:${WYD_PORTAL_PORT:-3000}` | **feito (2026-12-14):** §8.1; duas subidas a partir de volume vazio, HTTP e browser verdes |
 
 `P0` roda antes de tudo porque conserta a fronteira quebrada do portal e remove código morto; sem
 ela, qualquer refatoração transporta um defeito. `P1` roda antes do desenho porque o desenho só é
 seguro com a rede de testes no lugar.
+
+### 8.1 Acesso pelo Compose e prova no navegador (`P7`, `P`)
+
+O portal precisa abrir no navegador a partir do Compose, e não por um processo solto do host. Esta
+seção é a única dona desse caminho; a árvore de camadas acima continua sendo a regra de organização.
+
+**Decisão aplicada.** O dono aceitou em 2026-12-14 o portal acessível pelo Compose, via browser, no
+ambiente local. A `P7` foi executada no mesmo dia e a prova está abaixo.
+
+**O que existe (`V`, 2026-12-14):**
+
+| Fato | Evidência |
+|---|---|
+| O Compose base declara `admin` e `portal` | `docker-compose.yml`, serviços `admin` e `portal` |
+| O admin escuta `7600`; o portal escuta `3000` | `WYD_GATEWAY_BIND=0.0.0.0:7600`; `EXPOSE 3000` no Dockerfile |
+| O portal depende do admin saudável; o admin depende do `db-init` concluído | `depends_on` com `service_healthy` e `service_completed_successfully` |
+| O portal recebe `WYD_ADMIN_URL=http://admin:7600` e não recebe `DATABASE_URL` | `docker-compose.yml`, serviço `portal` |
+| O override publica `127.0.0.1:${WYD_PORTAL_PORT:-3000}:3000` | `docker-compose.override.yml` |
+| As imagens moram em `wyd-ops/` | `wyd-ops/wyd-admin.Dockerfile` e `wyd-ops/wyd-portal.Dockerfile` |
+| O Dockerfile do portal usa Next.js `standalone`, roda como `wyd` e tem `HEALTHCHECK` em `/api/health` | `wyd-ops/wyd-portal.Dockerfile` |
+| `/api/health` chama `/ready` do admin; o portal não abre SQL | `wyd-portal/src/app/api/health/route.ts` |
+
+**O que foi provado (`V`, 2026-12-14):**
+
+| Prova | Saída real |
+|---|---|
+| build | `docker compose build db-init admin portal` terminou com exit 0; as três imagens construíram |
+| subida do zero | `docker compose down -v` removeu o volume; `up -d --build` subiu `db`, `db-init`, `admin` e `portal` |
+| saúde | `db`, `admin` e `portal` `healthy`; `db-init` com exit 0 |
+| HTTP | `GET /` 200 (13.393 bytes), `GET /login` 200 (11.294 bytes), `GET /api/health` 200 com `{"ok":true,"service":"wyd-portal"}` |
+| browser | home e login renderizaram em `http://127.0.0.1:3000`; login de staff abriu `/admin` com o título “Painel administrativo” |
+| E2E Playwright | `playwright.smoke.config.ts` contra o Compose: **1 passed** (5,9 s na primeira subida; 7,3 s na repetição) |
+| segredo no HTML | 0 ocorrências de `DATABASE_URL`, `WYD_ADMIN_SERVICE_TOKEN`, `SESSION_SECRET`, `PROMETHEUS_URL`, `LOKI_URL`, `GRAFANA_URL` ou `postgres://` |
+| repetição | segundo `down -v` + `up -d --build`: os mesmos estados saudáveis, HTTP 200 e smoke **1 passed**, sem volume antigo |
+
+**Alvo de execução (`P`):**
+
+```text
+docker compose down -v
+docker compose up -d --build
+  db          Postgres 17 saudável
+  db-init     provisiona papéis, aplica migrations e seeds; termina com 0
+  admin       gateway em 7600, saudável
+  portal      Next.js em 3000, saudável
+
+navegador
+  http://127.0.0.1:3000/            home
+  http://127.0.0.1:3000/login       login
+  http://127.0.0.1:3000/api/health  200 com {"ok":true,...}
+```
+
+A ordem `db → db-init → admin → portal` é obrigatória. O Compose já a expressa; a execução não pode
+trocar `service_completed_successfully` por `service_started`.
+
+**Regras do serviço:**
+
+| Regra | Forma |
+|---|---|
+| uma porta pública, só loopback | `127.0.0.1:${WYD_PORTAL_PORT:-3000}:3000`; nada de `0.0.0.0` no host |
+| portal sem banco | sem `DATABASE_URL`; o único destino é `WYD_ADMIN_URL` |
+| admin com token explícito | `WYD_ADMIN_SERVICE_TOKEN` não vazio; sem valor padrão |
+| sessão com segredo explícito | `SESSION_SECRET` não vazio; a primeira sessão falha se faltar |
+| imagem não-root | o Dockerfile já usa `USER wyd` |
+| imagem reproduzível | Node pinado por digest e lockfile copiado no build |
+| saúde com dependência | `portal` espera `admin` saudável; `admin` espera `db-init` concluído |
+| sem segredo no browser | nenhuma variável de admin, banco, métrica ou sessão no HTML/JSON |
+| sem estado escondido | `docker compose down -v` e `up` de novo têm o mesmo resultado |
+
+**Fases da `P7`:**
+
+| Fase | Entrega | Critério de saída |
+|---|---|---|
+| `P7.0` conferir configuração | `docker compose config` sem segredo impresso; serviços, portas, dependências e env conferidos | nenhum serviço sem imagem ou com porta fora de loopback |
+| `P7.1` construir | `docker compose build db-init admin portal` | três imagens constroem com o lockfile atual |
+| `P7.2` subir do zero | `docker compose down -v` e `docker compose up -d --build` | `db-init` termina com 0; `admin` e `portal` ficam `healthy` |
+| `P7.3` provar HTTP | `curl` em `/`, `/login` e `/api/health` | `200` e JSON do portal; sem segredo no corpo |
+| `P7.4` provar browser | abrir `http://127.0.0.1:3000`, fazer login de staff e abrir `/admin` | home, login e painel renderizam; nenhum erro de console que impeça a tela |
+| `P7.5` repetir | `docker compose down -v` e repetir `P7.2`–`P7.4` | segunda execução idêntica, sem volume antigo |
+| `P7.6` registrar | atualizar este estado e o GAP com a saída real | data, comandos e contagens no registro |
+
+`P7.4` não substitui os testes existentes: `test:ui` continua sendo a prova Playwright do portal
+contra o admin real. O aceite do Compose prova o caminho de containers; os dois podem falhar por
+motivos diferentes.
+
+**Prova de aceite:**
+
+| Prova | Saída esperada |
+|---|---|
+| build das imagens | `db-init`, `admin` e `portal` construídos sem erro |
+| banco | `db-init` aplica a série e os seeds e termina com código 0 |
+| saúde | `docker compose ps` mostra `db`, `admin` e `portal` `healthy`; `db-init` `exited (0)` |
+| HTTP | `GET /` `200`, `GET /login` `200`, `GET /api/health` `200` com `ok:true` |
+| browser | home, login e `/admin` abrem em `http://127.0.0.1:3000` |
+| isolamento | o HTML não contém `DATABASE_URL`, `WYD_ADMIN_SERVICE_TOKEN`, `SESSION_SECRET` nem URL de métrica |
+| repetição | o ciclo `down -v` + `up` repete os resultados |
+
+**Critério de aceite da página:**
+
+1. `docker compose down -v` remove o volume e não deixa container;
+2. `docker compose up -d --build` sobe `db`, roda `db-init`, sobe `admin` e sobe `portal`;
+3. `docker compose ps` mostra `db`, `admin` e `portal` saudáveis e `db-init` com código 0;
+4. `curl` em `/api/health` devolve `200` e `ok:true`;
+5. o navegador abre `http://127.0.0.1:3000`, a home e `/login` renderizam, e o login de staff abre
+   `/admin`;
+6. o HTML não expõe segredo nem URL interna de métrica;
+7. a mesma sequência passa uma segunda vez, a partir de volume vazio.
+
+O portal **não** recebe `DATABASE_URL`, `WYD_DB_URL` nem credencial de banco. Se um dia precisar, a
+decisão é do dono e muda a fronteira; não é um ajuste de Compose.
 
 ---
 
@@ -408,6 +515,11 @@ seguro com a rede de testes no lugar.
 | portal e admin mudam em PRs diferentes | site em produção chama rota que sumiu | `P0` muda portal, dublê E2E e docs no mesmo PR |
 | série de migrations sem página | `0039` aplicada sem `ddl-confirmado.md` | item 3 de §10 |
 | gateway fora do ar | site fora, inclusive home e login | G5 só retira a credencial depois de medir latência e capacidade (`wyd-ops`) |
+| token de serviço vazio | o admin recusa subir e o portal não tem gateway | exigir `WYD_ADMIN_SERVICE_TOKEN` no ambiente; não criar valor padrão |
+| `SESSION_SECRET` vazio | login falha na primeira sessão | exigir valor no ambiente; a falha é explícita |
+| `db-init` não termina | `admin` e `portal` não sobem | tratar `service_completed_successfully` como pré-condição; ler o log do job |
+| porta 3000 ocupada | browser abre outro processo | usar `WYD_PORTAL_PORT`; a porta publicada é só loopback |
+| volume antigo | seed duplicado ou schema velho | aceite sempre parte de `docker compose down -v` |
 
 ---
 
@@ -451,14 +563,17 @@ As decisões estão respondidas, mas aceite de página exige o registro que as t
    que a feature de banco passa a significar "alvo que exige PostgreSQL" e que `pg` vira dependência
    de desenvolvimento (consequência direta de `G1`, mas é mudança de manifesto e de CI).
 
-Os nove foram fechados até 2026-12-13; a página está `aceito` e `P0`–`P6` foram executados. Nenhum
-deles se resolveu por suposição do agente: cada um teve dono nomeado acima.
+Os nove foram fechados até 2026-12-13; o aceite anterior liberou `P0`–`P6`. Nenhum deles se resolveu
+por suposição do agente: cada um teve dono nomeado acima. A revisão consolidada de 2026-12-14, que
+inclui a `P7`, foi **aceita** pelo dono e executada no mesmo dia; a prova está em §8.1.
 
 ## 11. O que esta página não cobre
 
 - **Regra de negócio de cada rota:** é de `docs/specs/requisitos.md` e do contrato de fronteira.
-- **Semântica de transação, prazo e idempotência:** é de [`fronteira.md`](../arquitetura/fronteira.md)
+- **Semântica de transação, prazo e idempotência:** é de [`fronteira.md`](../../../../wyd-docs/docs/sistemas/wyd-portal/arquitetura/fronteira.md)
   até `P5`.
 - **Desenho interno do `wyd-admin`:** é da página irmã no `wyd-admin`.
 - **Cronograma e issue:** a fila é do board, não desta página.
 - **Implementação do gateway:** é da `proposta-gateway-central.md` e das fatias G1–G5.
+- **Produção, TLS, domínio e proxy reverso:** ficam fora da `0.1.0`; o acesso local pelo Compose é
+  §8.1.

@@ -317,6 +317,6 @@ Correções feitas neste turno, por defeito do próprio repositório:
 - `gate check caminhos` reprovava `wyd-docs/.build` no `ADR-OPS-0021` quando o build ainda não tinha rodado: o diretório é gerado pelo `docs build` e está no `.gitignore` (linha 41), mas `_fora_do_repositorio` não o isentava. Corrigido em `wyd-ops/src/wyd_ops/gate/checks/caminhos.py`, com a citação incluída na fixture `CAMINHOS_IGNORADO`.
 - A memória estava vencida: `skills:arvore` dizia 30 `SKILL.md`, 14 nomes e caminhos `planejamento-1.0.0`; a medição de 2026-12-07 é 43 arquivos (18 comuns + 25 de sistema) e 19 nomes declaráveis.
 
-Aberto: `ADR-OPS-0022` aguarda o dono; captura A1 é trabalho humano com o cliente 7662; `Q-4`
-(módulos reserva) e `LSIM-08`–`LSIM-10` (economia, deslocamento, taxa efetiva de drop) seguem em
-questionário.
+Aberto: `ADR-OPS-0022` aguarda o dono; captura A1 é trabalho humano com o cliente 7662.
+`Q-4` (módulos reserva) e `LSIM-08`–`LSIM-10` (economia, deslocamento, taxa efetiva de drop) foram
+respondidos em 2026-12-14; a decisão está na §8.1 do plano dono e no `lacunas.md` §5 do sim.

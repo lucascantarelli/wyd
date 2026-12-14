@@ -14,8 +14,11 @@
 **Estado:** em implementação (2026-12-07). Abertura em 2026-11-22; **três fórmulas escritas e
 provadas por fixture executada** (dano, chance de acerto e drop), com `formula_version` por fórmula e
 número de `content_version` no cabeçalho (`V`, 2026-12-07, `cargo test -p wyd-sim`: testes). Os
-módulos `economy`, `movement` e `fixtures` continuam reservados: a expressão numérica deles não está
-decidida nem provada e virou questionário (`LSIM-08`–`LSIM-10`). Os **7 `RF-SIM` + 6 `RNF-SIM`** estão em
+módulos `economy` e `movement` saíram do crate em 2026-12-14 e voltam na `S3` com fonte; `fixtures`
+foi para `tests/comum/` (decisão A, §8.1 do plano de camadas). A expressão numérica deles não está
+provada. O dono respondeu em 2026-12-14: `LSIM-08` fica com parâmetro provisório, `LSIM-09` espera a fonte
+(sem delta provisório) e `LSIM-10` ficou na opção B: o conteúdo entrega o divisor efetivo e o `sim` o aplica; o
+histórico está no `lacunas.md` §5. Os **7 `RF-SIM` + 6 `RNF-SIM`** estão em
 `docs/specs/requisitos.md` e o roadmap tem DoD por fatia desde 2026-11-25. Este sistema existe para que a
 regra de jogo não seja inventada por estimativa.
 
@@ -75,7 +78,9 @@ exibição. As decisões estão em `docs/proposta-decisoes-sim.md` §4.
 regra do **7662** (divisor, `roll % divisor == 0`), não a variante de 1..1.000.000 por item que o módulo
 do `deprecated` adotava citando a mesma seção. `economy`, `movement` e a taxa efetiva de drop não têm
 forma numérica em fonte alguma: viraram `LSIM-08`–`LSIM-10`, com recomendação em
-`docs/questionario-formulas-em-aberto.md`, e **não** foram inventados.
+`docs/questionario-formulas-em-aberto.md`, e **não** foram inventados. O dono respondeu em
+2026-12-14; os parâmetros de economia seguem provisórios (`LSIM-08`), o deslocamento espera a fonte
+(`LSIM-09`), e em `LSIM-10` o conteúdo entrega o divisor efetivo, sem cálculo de escala no `sim`.
 
 ## 6. Gate para sair do papel
 

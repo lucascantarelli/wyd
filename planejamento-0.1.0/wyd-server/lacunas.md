@@ -68,3 +68,24 @@ execução de A é implementação, não nova pergunta.
 - Forma do comando de controle e autenticação do elo: **decidido** (`LAC-ADM-03`, 2026-11-22).
 - Métricas expostas e coleta: **decidido** o caminho (`LAC-POR-06`); o catálogo de métricas é de
   `wyd-ops`.
+
+## 4. Decisões de aceite do plano (2026-12-14)
+
+Respostas às perguntas de aceite. Nenhuma marca aceite: o plano continua `aceito com ressalva`. O
+plano registra as mesmas respostas no bloco **Início do planejamento (2026-12-14)**.
+
+| Pergunta | Resposta | Efeito |
+|---|---|---|
+| `Q1` leitura | **A** — por sistema | o aceite espera a leitura deste plano |
+| `Q2` camadas | **A** — confirmar | camadas e dependência `server → net/protocol/db` valem |
+| `Q3` fases | **A** — confirmar | `R0`–`R7` e o critério de saída valem |
+| `Q4` matriz | **B** — matriz reduzida | a prova cita a revisão §2 por sistema |
+| `Q9` ramo | **A** — piso pelo `lcov.info` | a meta de 80% de ramo passa a ter passo |
+| `Q11` teto | **A** — 300, alvo 150, guarda | os quatro arquivos acima do teto viram dívida em `R2`–`R4` |
+| `Q12` ambiente | **A** — 18 linhas no `.env.example` | as 11 linhas foram escritas em 2026-12-14, com `Uso`, `Formato` e `Onde` |
+| `Q13` GAP | **A** — seção e item | citação mantém seção, número e data |
+| `Q14` registro | **A** — `lacunas.md` + §3.2 | esta tabela é o registro da decisão |
+| `Q15` fronteira | **A** — manter | `wyd-server` ≠ `wyd-admin` fica como está |
+| `Q17` gate | **A** — aceite documental | o gate roda na fase `R0` e no primeiro PR |
+| `Q18` alvo | **A** — meta de leitura | o alvo de 150 está na §3.1 deste plano, sem reprovar arquivo |
+| `Q19` guarda | **A** — teste na fase de guarda | a guarda que reprova por nome de módulo está na fase `R7` |

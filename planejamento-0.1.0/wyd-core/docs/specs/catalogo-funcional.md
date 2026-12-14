@@ -64,3 +64,41 @@ escritos da raiz do repositório justamente para caírem nessa medição.
 | `G-18` | `planejamento-0.1.0/wyd-portal/docs/specs/g-18-ranking-e-cash-shop.md` |
 | `G-19` | `planejamento-0.1.0/wyd-launcher/docs/specs/g-19-aceite-de-termos-e-atalho.md` |
 | `G-20` | `planejamento-0.1.0/wyd-sim/docs/specs/g-20-rng-de-paridade.md` |
+
+### 4.1 Destino de `G-01`–`G-17` na `0.1.0`
+
+O dono do escopo é `wyd-core`, e a fase que o declara é a `C5` do plano de camadas. “Fora do loop”
+significa que o G não entra na `C5` e fica no roadmap da família (`0.3.0`–`0.6.0`), como a `C5` diz.
+
+| Grupo | Nome | Destino declarado |
+|---|---|---|
+| `G-01` | guilda | fora do loop: `0.6.0` (`escopo-da-0-1-0-nos-oito-planos.md` §3.1) |
+| `G-02` | guerra e castelo | fora do loop: `0.6.0` (mesma seção) |
+| `G-03` | PK, chaos e morte | fora do loop: `0.4.0` (decisão do dono em 2026-12-14) |
+| `G-04` | party | fora do loop: sem família no mapa (mesma seção) |
+| `G-05` | chat | fora do core: fio e sessão em `wyd-net`/`wyd-server` (`catalogo` §1) |
+| `G-06` | trade | fora do loop: `0.5.0` (mesma seção) |
+| `G-07` | baú e armazém | fora do loop: `0.5.0` (mesma seção) |
+| `G-08` | loja de NPC | fora do loop: `0.5.0` (mesma seção) |
+| `G-09` | teleporte e portais | fora do loop: sem família no mapa (mesma seção) |
+| `G-10` | colisão e pathfinding | fora do loop: sem família no mapa (mesma seção) |
+| `G-11` | clima e ciclo | fora do loop: sem família no mapa (mesma seção) |
+| `G-12` | affects | fora do loop: sem família no mapa (mesma seção) |
+| `G-13` | montaria | fora do loop: sem família no mapa (mesma seção) |
+| `G-14` | fadas e familiares | fora do loop: sem família no mapa (mesma seção) |
+| `G-15` | eventos sazonais | fora do loop: `0.6.0` (mesma seção) |
+| `G-16` | forja e crafting | fora do loop: sem família no mapa (mesma seção) |
+| `G-17` | gema e refino | fora do loop: sem família no mapa (mesma seção) |
+
+O dono de cada página está no cabeçalho `> Dono:` dela, em
+`planejamento-0.1.0/wyd-core/docs/specs/funcionalidades/`; `G-05` tem dono `wyd-core` (roteamento) e
+`wyd-net`/`wyd-server` (fio e sessão).
+
+#### Decisão registrada — destino de `G-03`
+
+**Resposta do dono (2026-12-14): opção B.** `G-03` vai para `0.4.0` com o combate, e a
+`0.1.0` fica sem PK. A opção A (entrar no loop da `C5`) e a opção C (ficar fora do plano ativo)
+ficaram fora.
+
+**Consequência registrada:** a `C5` não cresce, a `C1`–`C5` convivem com personagem sem penalidade
+de morte, e o save pode precisar de retrabalho na `0.4.0`. `LCORE-08` fica com a fase `0.4.0` pelo mapa de `G-03`, sem fase na `0.1.0`.

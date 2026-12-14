@@ -116,10 +116,10 @@ por Lucas Cantarelli (QA). Nenhum hash, nome ou data foi preenchido por suposiç
 | ID | Pergunta | Por que importa | Dono | Marco | Estado | Evidência |
 |---|---|---|---|---|---|---|
 | `LPRT-02` | O servidor aceita checksum divergente? | o legado tolerava; tolerar em produção esconde corrupção e abre margem para pacote forjado; recusar pode quebrar cliente real | arquitetura + frente `wyd-net` | `W2` | fechada | **decisão do dono (2026-11-20): recusar checksum divergente, sem modo tolerante**; o legado tem as duas políticas (`deprecated/crates/wyd-protocol/src/codec/checksum.rs`, 2026-11-19) e a `0.1.0` fica estrita Refletida em `wyd-docs/docs/sistemas/wyd-protocol/arquitetura/componentes.md` §"codec". |
-| `LPRT-03` | De onde vem a semente (`KeyWord`) da ofuscação? | define se `KeyWord` é escolhido pelo servidor, herdado do cliente ou constante; muda o handshake e o teste | pesquisa + arquitetura | `W2` | **bloqueada como prova** (2026-11-25, decisão aprovada pelo dono: o crate recebe a `KeyWord` do chamador e não assume origem; falta a captura e a segunda leitura para fechar a prova de byte) — **estado do bloqueio em 2026-12-04:** `ECAP`, CLI e peer A1 existem no código (PRs #318 e #320 e a issue #321); falta operar com o cliente 7662, ter operador nomeado em `LCLI-03` e segunda leitura de QA. Sem endpoint operado não há tráfego legítimo do cliente (`wyd-client/registro-do-cliente.md` §7). | **decisão do dono (2026-11-20): o crate recebe a `KeyWord` do chamador e não assume origem**; legado usa `KEY_TABLE` com 16 pares (`deprecated/crates/wyd-protocol/src/codec/generated/keyword_table.rs`, 2026-11-19) e a regra de escolha continua não medida no cliente |
+| `LPRT-03` | De onde vem a semente (`KeyWord`) da ofuscação? | define se `KeyWord` é escolhido pelo servidor, herdado do cliente ou constante; muda o handshake e o teste | pesquisa + arquitetura | `W2` | **decisão de escopo do dono (2026-12-14): assumir pronto e seguir** — a `KeyWord` do chamador é tratada como contrato e `P0`–`P3` avançam; a prova de byte continua pendente. **Bloqueada como prova** (2026-11-25, decisão aprovada pelo dono: o crate recebe a `KeyWord` do chamador e não assume origem; falta a captura e a segunda leitura para fechar a prova de byte) — **estado do bloqueio em 2026-12-04:** `ECAP`, CLI e peer A1 existem no código (PRs #318 e #320 e a issue #321); falta operar com o cliente 7662, ter operador nomeado em `LCLI-03` e segunda leitura de QA. Sem endpoint operado não há tráfego legítimo do cliente (`wyd-client/registro-do-cliente.md` §7). | **decisão do dono (2026-11-20): o crate recebe a `KeyWord` do chamador e não assume origem**; legado usa `KEY_TABLE` com 16 pares (`deprecated/crates/wyd-protocol/src/codec/generated/keyword_table.rs`, 2026-11-19) e a regra de escolha continua não medida no cliente |
 | `LPRT-05` | O layout é lido por `repr(C)` ou por leitura explícita offset a offset? | `repr(C)` depende de compilador e de padding; leitura explícita é mais lenta de escrever e mais estável. Muda `unsafe`, portabilidade e prova | arquitetura | `W2` | fechada | **decisão do dono (2026-11-20): leitura explícita offset a offset, sem `unsafe`**; o legado mistura `#[repr(C)]` e leitura explícita (`src/wire/header.rs:74`, 2026-11-19) Refletida em `planejamento-0.1.0/wyd-protocol/wyd-protocol-0.1.0.md` §10. |
 | `LPRT-07` | O que o codec faz com frame exatamente em 8192 e acima disso? | limite é defesa contra amplificação; a reação correta depende de `wyd-net` e do cliente | arquitetura + frente `wyd-net` | `W2` | fechada | **decisão do dono (2026-11-20): aceitar `Size = 8192` e recusar acima com erro tipado**; `MAX_MESSAGE_SIZE = 8192` no legado (`src/wire/header.rs:22`); a borda ainda exige golden, pelo processo de `LPRT-10` Refletida em `planejamento-0.1.0/wyd-protocol/wyd-protocol-0.1.0.md` §10. |
-| `LPRT-06` | Qual encoding, tamanho e terminador de string o cliente usa? | nome de personagem e mensagem de chat atravessam o fio; errar encoding corrompe dado e cria bug intermitente | pesquisa + frente `wyd-core` | `W4` | **bloqueada como prova** (2026-11-25, decisão aprovada pelo dono: o codec não transcodifica; string é bytes de tamanho fixo declarado; faltam as capturas B/C para fechar a prova de byte) — **estado do bloqueio em 2026-12-04:** as capturas B/C usam `ECAP`/peer A1, que existem no código, e exigem personagem sintético criado no servidor; sem endpoint operado não há texto acentuado atravessando o fio. Destrava: operar o mesmo `ECAP`+peer de `LPRT-03`, depois o operador e a segunda leitura. | **decisão do dono (2026-11-20): o codec não transcodifica; string é bytes de tamanho fixo declarado**; encoding e terminador fecham com captura de texto acentuado — nenhuma existe hoje e o legado não declara encoding na API pública |
+| `LPRT-06` | Qual encoding, tamanho e terminador de string o cliente usa? | nome de personagem e mensagem de chat atravessam o fio; errar encoding corrompe dado e cria bug intermitente | pesquisa + frente `wyd-core` | `W4` | **decisão do dono (2026-12-14, reposta): esperar a captura antes de implementar o encoding** — a string é bytes de tamanho fixo declarado e `P0`–`P3` avançam sem o encoding; encoding e terminador continuam `H` até as capturas B/C. A captura é a opção A da §9.1 do checklist (o dono opera `ECAP` e o peer A1 com o cliente 7662) e `LPRT-06` fecha com ela. **Bloqueada como prova** (2026-11-25, decisão aprovada pelo dono: o codec não transcodifica; string é bytes de tamanho fixo declarado; faltam as capturas B/C para fechar a prova de byte) — **estado do bloqueio em 2026-12-04:** as capturas B/C usam `ECAP`/peer A1, que existem no código, e exigem personagem sintético criado no servidor; sem endpoint operado não há texto acentuado atravessando o fio. Destrava: operar o mesmo `ECAP`+peer de `LPRT-03`, depois o operador e a segunda leitura. | **decisão do dono (2026-11-20): o codec não transcodifica; string é bytes de tamanho fixo declarado**; encoding e terminador fecham com captura de texto acentuado — nenhuma existe hoje e o legado não declara encoding na API pública |
 | `LPRT-08` | O que fazer com `Type` fora do catálogo? | descartar em silêncio esconde incompatibilidade; derrubar conexão transforma mensagem nova em queda | frente `wyd-net` + arquitetura | `W3` | fechada | **decisão do dono (2026-11-20): o codec devolve `UnknownType` tipado e não decide**; reação (log, descarte ou encerramento) é de `wyd-net` Refletida em `planejamento-0.1.0/wyd-protocol/wyd-protocol-0.1.0.md` §10. |
 
 ### 2.3 Payload e prova
@@ -211,4 +211,37 @@ item 8).
 - **Recomendação:** A, porque o build-alvo é o cliente Windows 7662 e o contrato aprovado já diz que o
   codec não transcodifica.
 - **Aceite do dono (2026-11-25):** opção **A** aprovada — `CP1252` fixo com terminador `\0`, sem transcodificação no codec.
+- **Decisão de 2026-12-14 (reposta):** o encoding não é implementado antes da captura; o terminador
+  segue `H` até o golden. A pergunta refeita e a resposta literal estão no
+  [`checklist`](../checklist-aceite-donos.md) §7.
 - **Artefato que falta (o que fecha):** capturas B/C com nome acentuado, golden de ida e volta e teste que recusa caractere fora da tabela. **Tentativa registrada em 2026-11-25:** mesmo bloqueio de `LPRT-03` — sem `ECAP` existente e sem personagem sintético em servidor, não há texto atravessando o fio; nenhuma medição foi inventada nem reaproveitada.; a linha `LPRT-06` passa a citar o golden.
+
+## 6. Decisões de aceite do plano (2026-12-14)
+
+Respostas às perguntas de aceite. Nenhuma marca aceite: o plano continua `aceito com ressalva`. O
+plano registra as mesmas respostas no bloco **Início do planejamento (2026-12-14)**.
+
+| Pergunta | Resposta | Efeito |
+|---|---|---|
+| `Q1` leitura | **A** — por sistema | o aceite espera a leitura deste plano |
+| `Q2` camadas | **A** — confirmar | camadas e ausência de dependência valem |
+| `Q3` fases | **A** — confirmar | `P0`–`P5` e o critério de saída valem |
+| `Q4` matriz | **B** — matriz reduzida | a prova cita a revisão §2 por sistema |
+| `Q7` cobertura | **A** — entrada com o gerado fora | a matriz do CI ganha `--ignore-filename-regex 'generated'` e piso de 85% na fase `P0` |
+| `Q11` teto | **A** — 300, alvo 150, guarda | 2 arquivos escritos à mão acima do teto (`payload/mod.rs` 424, `wire/frame.rs` 307) viram dívida em `P2`–`P3`; `wire/generated/opcode_table.rs` (1.488) é a exceção declarada, fora do teto e da cobertura |
+| `Q13` GAP | **A** — seção e item | citação mantém seção, número e data |
+| `Q14` registro | **A** — `lacunas.md` + §3.2 | esta tabela é o registro da decisão |
+| `Q17` gate | **A** — aceite documental | o gate roda na fase `P0` e no primeiro PR |
+| `Q18` alvo | **A** — meta de leitura | o alvo de 150 está na §3.1 deste plano, sem reprovar arquivo |
+| `Q19` guarda | **A** — teste na fase de guarda | a guarda que reprova por nome de módulo está na fase `P5` |
+| `Q20` gerado | **A** — exceção declarada | `wire/generated/opcode_table.rs` fica fora do teto e da cobertura |
+
+## 7. Decisão registrada — como obter a captura
+
+**Resposta do dono (2026-12-14): opção A.** A captura sai de operar `ECAP` e `PEER-A1` com o cliente
+7662, seguida de segunda leitura de QA. O harness do legado e o adiamento ficaram fora.
+
+**Execução decidida em 2026-12-14 (segunda rodada, opção A, checklist §9.1):** o dono opera `ECAP` e o
+peer A1 com o cliente 7662 e registra a captura com data, operador e janela. Dono: `wyd-client`
+(operador) + `wyd-protocol` (segunda leitura). O que isso destrava: `P3`/`P4` ganham bytes reais e
+`LPRT-06` fecha com a captura; `LPRT-03` deixa de ser só assumido quando a prova de byte entrar.
