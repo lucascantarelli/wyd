@@ -5,13 +5,13 @@
 #
 #   docker build -f wyd-ops/wyd-portal.Dockerfile -t wyd/portal:dev .
 
-FROM node:26-alpine@sha256:6bd9ab43c0ec0190ca7b2d193906cb8b7edf6e7f4afa43ddeccd6452710bffb5 AS deps
+FROM node:26-alpine@sha256:86e5f875d14818ce8131f24a3e8936c20694140045b8f03b645e60534852424e AS deps
 WORKDIR /app
 COPY wyd-portal/package.json wyd-portal/package-lock.json ./
 # Cache do BuildKit: o tarball do npm não se baixa de novo quando só o código muda.
 RUN --mount=type=cache,target=/root/.npm npm ci
 
-FROM node:26-alpine@sha256:6bd9ab43c0ec0190ca7b2d193906cb8b7edf6e7f4afa43ddeccd6452710bffb5 AS build
+FROM node:26-alpine@sha256:86e5f875d14818ce8131f24a3e8936c20694140045b8f03b645e60534852424e AS build
 WORKDIR /app
 COPY --from=deps /app/node_modules ./node_modules
 COPY wyd-portal/ ./
@@ -19,7 +19,7 @@ COPY wyd-portal/ ./
 # na medição de 2026-12-09; o cache do npm acima já evita o download.
 RUN npm run build
 
-FROM node:26-alpine@sha256:6bd9ab43c0ec0190ca7b2d193906cb8b7edf6e7f4afa43ddeccd6452710bffb5 AS runtime
+FROM node:26-alpine@sha256:86e5f875d14818ce8131f24a3e8936c20694140045b8f03b645e60534852424e AS runtime
 WORKDIR /app
 ENV NODE_ENV=production \
     PORT=3000 \
