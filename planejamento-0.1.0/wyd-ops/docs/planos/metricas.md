@@ -54,5 +54,5 @@ contados em `plano-de-testes.md`.
 ## 4. Quando atualizar
 
 O número muda por medição: rode o comando da linha, atualize o valor e a data na mesma entrega que
-mudou a árvore. Contagem de site e censo editorial são de `wyd-docs/wyd-docs-0.1.0.md` §9.1 e não são
+mudou a árvore. Contagem de site e censo editorial são de `GAP_INVENTORY.md` e não são
 repetidos aqui.

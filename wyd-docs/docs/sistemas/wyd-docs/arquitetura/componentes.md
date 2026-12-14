@@ -18,7 +18,7 @@
 ## `gate`
 
 - **Responsabilidade:** orquestrar `full`, `fast` e `check`, com resumo curto e `--json`.
-- **API:** `wyd-ops gate <modo>` (CLI `wyd-ops`), chamado por `make gate`.
+- **API:** `make doc-build` (`zensical build --clean --strict`), sem código Python do projeto.
 - **Invariantes:** reprova quando qualquer verificação falha; sem modo tolerante.
 - **Depende de:** `site/` gerado no modo full; `wyd-ops/src/wyd_ops/gate/workspace.py` compartilha índice e cache.
 - **Testes:** um arquivo por domínio em `wyd-ops/tests/gate/checks/` — por exemplo `wyd-ops/tests/gate/checks/test_lacunas.py` —, com CLI/JSON em `wyd-ops/tests/gate/test_comum.py`.
@@ -27,7 +27,7 @@
 ## `checks`
 
 - **Responsabilidade:** regras por domínio: `links`, `alvos`, `lacunas`, `contagens`, `censos` e `skills`.
-- **API:** `wyd-ops gate check <domínio>`; `fast` roda os checks nativos.
+- **API:** `make doc-serve` (`zensical serve`) para prévia local.
 - **Invariantes:** as regras são as mesmas de antes; a consolidação é behavior-preserving.
 - **Depende de:** `Workspace` compartilhado.
 - **Testes:** fixtures por domínio em `wyd-ops/tests/gate/fixtures_lacunas.py` (mesmo padrão para os outros); `make test-gate`.

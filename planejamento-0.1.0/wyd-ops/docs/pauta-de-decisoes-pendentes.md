@@ -371,7 +371,7 @@ aberto, sem bloquear o seed.
 
 **Por que está aberto e por quem.** Mudar o significado de estado editorial é decisão do dono (`AGENTS.md` §5, item 8); o agente não decide. A correção mecânica era o `Estado` não contradizer o corpo; o significado novo é escolha dele.
 
-**Evidência.** `wyd-docs/docs/sistemas/wyd-{bots,db,launcher,ops,protocol,sim}/arquitetura/adr/index.md`, linha 7 ou 9 — `**Estado:** aceito (2026-12-06)`; `planejamento-0.1.0/wyd-docs/wyd-docs-0.1.0.md:624` — censo `193 aceito · 366 proposto · 1 rejeitado` (2026-12-06, após o `ADR-OPS-0020`).
+**Evidência.** `wyd-docs/docs/sistemas/wyd-{bots,db,launcher,ops,protocol,sim}/arquitetura/adr/index.md`, linha 7 ou 9 — `**Estado:** aceito (2026-12-06)`; `planejamento-0.1.0/GAP_INVENTORY.md:624` — censo `193 aceito · 366 proposto · 1 rejeitado` (2026-12-06, após o `ADR-OPS-0020`).
 
 **Decisão do dono (2026-12-06):** A — ratificar `aceito (2026-12-06)` nos seis índices. **Aplicação (2026-12-06):** os seis índices foram ratificados; o `ADR-OPS-0020` acrescentou o 193º aceito e o censo ficou `193 aceito · 366 proposto · 1 rejeitado`.
 

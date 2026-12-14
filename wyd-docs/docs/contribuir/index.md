@@ -17,7 +17,7 @@ gerado ou no `.build` é trabalho perdido: o próximo build sobrescreve.
 3. Confirme que a página está prevista na árvore do plano diretor — o guia do autor explica o teto.
 4. Escreva no sistema dono seguindo as convenções; use o [catálogo de exemplos](exemplos.md) quando
    precisar de aviso, aba, diagrama ou cartão.
-5. Rode `make gate-fast` e `uv run --project wyd-ops wyd-ops docs build` — o build é estrito e
+5. Rode `make doc-build` e `uv run --project wyd-ops wyd-ops docs build` — o build é estrito e
    reprova link quebrado —, como o guia do autor manda.
 6. Abra o PR e peça revisão a quem não escreveu — o critério está em revisão.
 

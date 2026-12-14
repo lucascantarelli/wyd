@@ -44,13 +44,13 @@ contra a base migrada, `runner` rodou contra PG17 em 2026-11-25, `contrato` rodo
 série viva em 2026-11-27, e `sistema` e `sistema` rodaram contra PG17 em 2026-12-02 e `CAP-38` rodou em
 `sistema` na mesma data e `CAP-39` mediu em `sistema` em 2026-12-02, esta página declara **27 de 39
 cobertas** — e as outras 12 seguem planejadas, sem trocar "planejado" por "coberto". `CAP-01` entrou em
-2026-12-03, quando a série viva fechou em 35 arquivos e o contrato passou a medir a contiguidade.
+2026-12-03, quando a série viva fechou em 35 arquivos (hoje **38**, medidos em `crates/wyd-db/migrations/`) e o contrato passou a medir a contiguidade.
 
 ## 2. Contrato — `contrato` (7)
 
 | CAP | Capacidade observável | Cenário | Requisito ou gate | Onde é provada |
 |---|---|---|---|---|
-| `CAP-01` | a série tem 35 arquivos, `0001`–`0035`, sem furo nem repetição | `serie_contigua` | `RNF-DB-008` | `alvos/contrato-migrations.md` · `contrato` |
+| `CAP-01` | a série tem 38 arquivos, `0001`–`0038`, sem furo nem repetição | `serie_contigua` | `RNF-DB-008` | `alvos/contrato-migrations.md` · `contrato` |
 | `CAP-02` | o `down` de cada arquivo derruba exatamente o que o seu `up` criou | `down_completo` | `RNF-DB-008` | `alvos/contrato-migrations.md` · `contrato` |
 | `CAP-03` | nenhuma `REFERENCES` aponta para tabela criada em arquivo posterior | `fk_sem_futuro` | `RNF-DB-008` | `alvos/contrato-migrations.md` · `contrato` |
 | `CAP-04` | `INSERT` de seed só aparece em arquivo posterior ao `CREATE TABLE` da tabela | `seed_depois_da_tabela` | `RNF-DB-008` | `alvos/contrato-migrations.md` · `contrato` |

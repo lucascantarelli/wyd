@@ -146,7 +146,7 @@ Cartão é para **navegação**, não para texto corrido: cada cartão leva a um
 Toda cerca declara a linguagem; comando copiável não tem `$` nem saída inventada.
 
 ```bash
-uv run --project wyd-ops wyd-ops gate fast
+make doc-build
 ```
 
 ```python

@@ -62,7 +62,8 @@ Medição por `grep` nos **37** arquivos de `crates/wyd-db/migrations/` e em `cr
 
 ### 2.1 Três achados que mudam o plano
 
-1. **O dado de referência mora na série.** `0020_seed_world.sql` tem 15.284 linhas. Reaplicar a
+1. **O dado de referência mora na série.** Na data desta análise, `0020_seed_world.sql` tinha 15.284
+linhas (o seed saiu da série em `B3`, 2026-12-12; o dado vive em `crates/wyd-db/seeds/conteudo.sql`). Reaplicar a
    série reescreve conteúdo; revisar conteúdo exige mexer em migration. A série nova separa as duas
    coisas.
 2. **O seed de desenvolvimento não cobre o pedido.** `seeds/dev.sql` cria canais e uma pessoa; não

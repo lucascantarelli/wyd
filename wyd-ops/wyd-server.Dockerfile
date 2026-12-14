@@ -85,8 +85,7 @@ RUN apt-get update \
 
 RUN useradd --system --uid 10001 --no-create-home wyd
 COPY --from=build /usr/local/bin/wyd-server /usr/local/bin/wyd-server
-COPY wyd-ops/scripts/server-entrypoint.sh /usr/local/bin/server-entrypoint.sh
-RUN chmod 0755 /usr/local/bin/server-entrypoint.sh
+
 USER wyd
 # O arquivo de contas é gerado no start quando não vier por volume; o login usa
 # `login:hash-argon2id` e nunca recebe a senha em claro do `.env`.
@@ -95,4 +94,3 @@ ENV WYD_SERVER_HEALTH_BIND=0.0.0.0:7100
 EXPOSE 7100 8281
 HEALTHCHECK --interval=10s --timeout=3s --start-period=5s --retries=3 \
     CMD ["/usr/local/bin/wyd-server", "--health"]
-ENTRYPOINT ["/usr/local/bin/server-entrypoint.sh"]

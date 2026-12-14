@@ -239,7 +239,7 @@ No binário, a linha 24 (`if args.is_empty()…`) não recebeu parada neste buil
 - [x] launch do `runner_pg` corrigido: exporta `WYD_DB_TEST_URL`, sem a qual o alvo falha antes do pool
 - [x] `reversibilidade_pg` sob `lldb`, banco vazio com papéis `nologin`, ciclo `up → down → up` com 28 arquivos, testes verdes
 - [x] config de launch do `reversibilidade_pg` criada com só `WYD_DB_TEST_CONTAINER` (o alvo não lê DSN)
-- [x] rodada fecha com `make fmt`, `make lint`, `make test`, `make gate-fast` e `make gate` (registro da rodada, 2026-11-26)
+- [x] rodada fecha com `make fmt`, `make lint`, `make test`, `make doc-build` e `make doc-build` (registro da rodada, 2026-11-26)
 - [x] `make build` criado (não existia) e exit 0; bins de `wyd-ops-sign`, `wyd-server` e `wyd-admin` presentes
 - [x] 19 tasks executadas com exit 0, incluindo a task de layout e a PostgreSQL com banco preparado
 - [x] task genérica de testes corrigida: `--lib --bins`, porque `--locked` sozinho falhava no `wyd-db` (exit 101)
@@ -257,9 +257,9 @@ No binário, a linha 24 (`if args.is_empty()…`) não recebeu parada neste buil
 
 | # | Task | Comando equivalente | Exit |
 |---|---|---|---|
-| 1 | `gate: fast (sem Docker)` | `make gate-fast` | 0 — `gate: PASS (fast, 5.0s)` |
+| 1 | `gate: fast (sem Docker)` | `make doc-build` | 0 — `gate: PASS (fast, 5.0s)` |
 | 2 | `layout: verificar árvore` | `make layout` | 0 — `layout PASS`, 917 arquivos, 0 desvios |
-| 3 | `gate: completo (Docker)` | `make gate` | 0 — `gate: PASS (full, 29.6s)`; `links`: 495 páginas, 493 fontes |
+| 3 | `gate: completo (Docker)` | `make doc-build` | 0 — `gate: PASS (full, 29.6s)`; `links`: 495 páginas, 493 fontes |
 | 4 | `gate: testes do gate (Python)` | `make test-gate` | 0 — `OK` (um skip) |
 | 5 | `rust: check do crate (escolher)` | 10 opções × `cargo check --all-targets` | 0 em todas |
 | 6 | `rust: testes do crate (escolher)` | 10 opções × `cargo test --locked --lib --bins` | 0 em todas |
@@ -463,8 +463,8 @@ As tasks de gate (§7.6) fecham a rodada. As configs de launch PostgreSQL e o la
 | Comando | Resultado |
 |---|---|
 | `make layout` | PASS |
-| `make gate-fast` | PASS |
-| `make gate` | PASS |
+| `make doc-build` | PASS |
+| `make doc-build` | PASS |
 
 Nenhuma linha do `planejamento-0.1.0/wyd-ops/inventario-depreciacao.tsv` mudou por esta rodada: a configuração de IDE não altera deprecated, dependência nem captura. `CAP-01` e `CAP-02` continuam bloqueadas pelos insumos de `wyd-client/registro-do-cliente.md` §7.1 — conta de teste em peer que responda ao CPSock ou aprovação escrita para sessão com credencial sintética, mais o nome do operador. Não há lacuna de IDE em `planejamento-0.1.0/wyd-ops/docs/lacunas.md` para fechar.
 

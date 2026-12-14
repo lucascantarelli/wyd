@@ -211,7 +211,7 @@ métrica não é erro: é ambiguidade a declarar.
 | L-3 | média | `planejamento-0.1.0/status-planejamento.md` §3 | `wyd-launcher` "10 RF" está correto; `wyd-db` "(piloto)" não informa contagem | requisitos medem 10 (`V`) | padronizar a coluna com data de medição |
 | L-4 | média | `planejamento-0.1.0/wyd-0.1.0.md` §1.1.1 | `wyd-launcher` "8 `RF-LCH`" | 10 (`V`) | **corrigido em 2026-12-05** |
 | L-5 | média | várias páginas | "arquivos" do launcher aparecem como 19, 43 e 5 em páginas diferentes | as três medições usam escopos distintos (código, árvore sem `target`, `src`) | declarar o escopo em cada linha, ou citar uma só medição dona |
-| L-6 | baixa | `planejamento-0.1.0/wyd-docs/docs/planos/mapa-de-gaps.md` §2 | `wyd-launcher` "5 `.rs` em `src`" | `find crates/wyd-launcher/src -name '*.rs'` = **12** (`V`) | **corrigido em 2026-12-05** (12 `.rs`) |
+| L-6 | baixa | `planejamento-0.1.0/GAP_INVENTORY.md` §2 | `wyd-launcher` "5 `.rs` em `src`" | `find crates/wyd-launcher/src -name '*.rs'` = **12** (`V`) | **corrigido em 2026-12-05** (12 `.rs`) |
 | L-7 | baixa | `planejamento-0.1.0/wyd-ops/docs/planos/metricas.md` §2 | "9 páginas em `docs/planos/`" | `find` = **13** com as duas páginas novas (`V`, 2026-12-05) | remedir ao aceitar esta revisão |
 
 Duplicidade estrutural que **não** deve ser "corrigida" por reescrita: `mapa-de-gaps.md` (plano × código),

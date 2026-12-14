@@ -32,7 +32,6 @@ offset, largura ou terminador sem golden continua `H`, com o `LPRT-nn` que a fec
 | Layouts de payload portados | 23 | `ported_opcodes().count()` |
 | Goldens de captura aceitos | 0 de 5 famílias | `goldens/catalogo.md` §1 |
 | Requisitos propostos (`RF`/`RNF`) | 6 / 6 | `planejamento-0.1.0/wyd-protocol/docs/specs/requisitos.md` |
-| Fatias de roadmap | 10 (`0.1.0`–`0.1.0`) | `planejamento-0.1.0/wyd-protocol/docs/roadmap/index.md` |
 | Lacunas | 20: 18 fechadas, 2 bloqueadas como prova | `planejamento-0.1.0/wyd-protocol/lacunas.md` §1 |
 
 ## 2. Decidido × provado
@@ -65,8 +64,8 @@ O [catálogo](goldens/catalogo.md) é o dono do que já foi provado — hoje, na
 O plano diretor é `planejamento-0.1.0/wyd-protocol/wyd-protocol-0.1.0.md`; requisitos em
 `planejamento-0.1.0/wyd-protocol/docs/specs/requisitos.md`; plano de testes em
 `planejamento-0.1.0/wyd-protocol/docs/planos/plano-de-testes.md`; métrica em
-`planejamento-0.1.0/wyd-protocol/docs/planos/metricas.md`; roadmap em
-`planejamento-0.1.0/wyd-protocol/docs/roadmap/index.md`; lacunas em
+`planejamento-0.1.0/wyd-protocol/docs/planos/metricas.md`; plano em
+`planejamento-0.1.0/wyd-protocol/docs/planos/reorganizacao-em-camadas.md`; lacunas em
 `planejamento-0.1.0/wyd-protocol/lacunas.md`.
 
 ## 5. Mapa de páginas

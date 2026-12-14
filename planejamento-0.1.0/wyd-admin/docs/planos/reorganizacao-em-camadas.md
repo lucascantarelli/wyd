@@ -3,12 +3,12 @@
 > Pergunta: "como o `wyd-admin` fica organizado em domínio, aplicação, adaptadores e infraestrutura, com que nomes, e em que ordem isso é refeito sem quebrar o contrato C4?"
 > Público: desenvolvimento, arquitetura e QA do `wyd-admin`
 > Dono: equipe do `wyd-admin`
-> Base: [banco](banco.md); [plano de testes](plano-de-testes.md); [componentes](../../../../wyd-docs/docs/sistemas/wyd-admin/arquitetura/componentes.md); [`contrato C4`](../../../../wyd-docs/docs/sistemas/wyd-admin/arquitetura/contrato-c4.md); [`reorganização do wyd-db`](../../../wyd-db/docs/planos/proposta-reorganizacao-em-camadas.md)
+> Base: [plano de testes](plano-de-testes.md); [componentes](../../../../wyd-docs/docs/sistemas/wyd-admin/arquitetura/componentes.md); [`contrato C4`](../../../../wyd-docs/docs/sistemas/wyd-admin/arquitetura/contrato-c4.md); [`reorganização do wyd-db`](../../../wyd-db/docs/planos/proposta-reorganizacao-em-camadas.md)
 > Revisado em: 2026-12-11
 
-**Estado:** aceito (2026-12-12). P0–P6 concluídos em 2026-12-12: sqlx removido das deps de produção, ADR-ADM-0003 atualizado, docs (banco.md, componentes.md, plano-de-testes.md) atualizados, tests/guarda.rs criado (3 testes). Portal path corrigido (`/leitura` prefixo removido). As quatro decisões de arquitetura que esta página aplica foram
-respondidas pelo dono em 2026-12-11 (§1) e ainda não estão registradas em ADR, em `banco.md` nem na
-série de migrations; §10 lista o que falta para o aceite.
+**Estado:** aceito (2026-12-12). P0–P6 concluídos em 2026-12-12: sqlx removido das deps de produção, ADR-ADM-0003 atualizado, docs (`componentes.md`, `plano-de-testes.md`) atualizados — `banco.md` saiu na poda de 2026-12-14, tests/guarda.rs criado (3 testes). Portal path corrigido (`/leitura` prefixo removido). As quatro decisões de arquitetura que esta página aplica foram
+respondidas pelo dono em 2026-12-11 (§1) e ainda não estão registradas em ADR nem na série de
+migrations; §10 lista o que falta para o aceite.
 
 **Níveis de afirmação nesta página**
 
@@ -310,7 +310,7 @@ Regras do desenho:
 | `P2` domínio | extrai `dominio/*` puro, arquivo por assunto; `acoes/*` fica só como fachada temporária | teste de lib cobre cada regra extraída; nenhum `sqlx` em `dominio` |
 | `P3` aplicação e HTTP | portas, casos de uso, `adaptadores/entrada/http/*`, `bootstrap/*`; `http/mod.rs` deixa de existir | cada handler com um motivo para mudar; `Rota` com identificador tipado |
 | `P4` fronteira `wyd-db` | move pool, transação, UoW e SQL por agregado para o `wyd-db`; admin apaga `banco/*` e perde `sqlx` | cenários PostgreSQL verdes **sem** mudança de SQL; `cargo tree -p wyd-admin` sem `sqlx` em produção |
-| `P5` limpeza e documentos | remove alias, atualiza `banco.md`, `componentes.md`, `plano-de-testes.md`, ADR e portal | `uv run --project wyd-ops wyd-ops gate full` verde; nenhuma página citando `src/contrato/` |
+| `P5` limpeza e documentos | remove alias, atualiza `componentes.md`, `plano-de-testes.md`, ADR e portal | `make doc-build` verde; nenhuma página citando `src/contrato/` |
 | `P6` guarda | teste de importação: `sqlx` fora de `src/`, `dominio` sem IO, módulo acima de 300 linhas listado | guarda reprova a violação por nome de módulo, não por inspeção manual |
 
 `P0` roda antes de tudo porque conserta a fronteira quebrada do portal e remove código morto; sem
@@ -324,7 +324,7 @@ seguro com a rede de testes no lugar.
 | mover 87 consultas de uma vez | cenário PostgreSQL quebra sem dizer qual consulta | `P4` move um agregado por vez, com o cenário do agregado verde antes do próximo |
 | transação com o ack do `wyd-server` | `kick`/`broadcast` publicam escrita antes do ack ou duplicam envio | a UoW do `wyd-db` expõe o mesmo contrato de 3,5 s; o cenário de concorrência é critério de saída de `P4` |
 | `#![deny(missing_docs)]` em módulo novo | build quebra por item público sem comentário | documentar no mesmo commit; `cargo doc --no-deps` no critério de saída |
-| `banco.md` aceito em 2026-12-01 afirma o contrário de `D1` | duas páginas donas do mesmo fato | `P5` substitui a página e mantém o histórico no git; até lá, `banco.md` é a regra vigente |
+| a página `banco.md` (aceita em 2026-12-01) afirmava o contrário de `D1` | duas páginas donas do mesmo fato | resolvido em 2026-12-14: a página saiu (`LIMPEZA-2026-12-14.md` §8.11) e o histórico fica no git |
 | portal e admin mudam em PRs diferentes | site em produção chama rota que sumiu | `P0` muda portal, dublê E2E e docs no mesmo PR |
 | série de migrations sem página | `0039` aplicada sem `ddl-confirmado.md` | item 3 de §10 |
 
@@ -336,7 +336,7 @@ As decisões foram respondidas e o aceite veio em 2026-12-12. A lista abaixo gua
    [`ADR-ADM-0003`](../../../../wyd-docs/docs/sistemas/wyd-admin/arquitetura/adr/adr-adm-0003-sql-administrativo-no-wyd-db.md);
    ela foi aceita em 2026-12-11 e falta a issue que a põe em vigor (`AGENTS.md` §5.3). Sem a issue,
    `P4` fica proibida.
-2. **`banco.md` revisado.** A página aceita em 2026-12-01 diz que o admin é dono do pool, da transação
+2. **`D1` registrada em ADR.** A página `banco.md`, aceita em 2026-12-01, dizia que o admin é dono do pool, da transação
    e dos repositórios SQL. `D1` a contradiz: ou ela é revisada, ou vira `substituído` com link para
    esta página. A decisão de qual das duas formas é do dono de `banco.md`.
 3. **`0033_gateway_read_grants.sql` documentada.** O arquivo existe no working tree
@@ -371,6 +371,7 @@ deles se resolveu por suposição do agente: cada um teve dono nomeado acima.
 ## 11. O que esta página não cobre
 
 - **Regra de negócio de cada ação:** é de `docs/specs/acoes.md` e do contrato C4.
-- **Semântica de transação, prazo e idempotência:** é de [`banco.md`](banco.md) até `P5`.
+- **Semântica de transação, prazo e idempotência:** está no código atual (`crates/wyd-admin/src/banco/`) e na
+  série do `wyd-db`; a página `banco.md` que a descrevia saiu em 2026-12-14.
 - **Desenho interno do `wyd-db`:** é da página irmã no `wyd-db`.
 - **Cronograma e issue:** a fila é do board, não desta página.

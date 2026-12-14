@@ -49,7 +49,7 @@ explícita, saída legível e teste que roda sem rede e sem Docker.
 9. **Teste espelhando `src/`.** `pytest`, fixture pequena, marcador `integration` quando tocar a árvore
    real ou subprocesso. Saída do check comparada por mensagem, não por "não vazio".
 10. **Rode o que o CI roda.** `ruff check`, `ruff format --check`, `pytest` e, quando o check mudou,
-    `make gate-fast` — o comando real, não um equivalente inventado.
+    `make doc-build` — o comando real, não um equivalente inventado.
 
 ## Ferramentas
 
@@ -57,7 +57,7 @@ explícita, saída legível e teste que roda sem rede e sem Docker.
 |---|---|---|
 | `ruff` | lint e formato, regras `E/F/W/I/UP/B` | supressão exige motivo no código |
 | `pytest` | unidade e integração marcada | sem rede; árvore real é `integration` |
-| `make gate-fast` | prova do check no domínio real | não substitui teste da função |
+| `make doc-build` | prova do check no domínio real | não substitui teste da função |
 | `sequential-thinking` | decompor check com várias regras | plano no PR |
 | GitHub | issue e PR | sem push sem pedido |
 
@@ -71,7 +71,7 @@ Contrato completo em `usar-ferramentas`.
 |---|---|---|
 | lint e formato | `wyd-docs/docs/contribuir/praticas-de-engenharia.md` §3 | `uv run --project wyd-ops ruff check wyd-ops` |
 | teste | `planejamento-0.1.0/wyd-ops/docs/planos/estrategia-de-testes.md` §2 | `make test-gate` |
-| check funciona no repo | `wyd-docs/docs/sistemas/wyd-ops/devops/index.md` §2 | `make gate-fast` |
+| check funciona no repo | `wyd-docs/docs/sistemas/wyd-ops/devops/index.md` §2 | `make doc-build` |
 | reprova o caso ruim | `planejamento-0.1.0/wyd-ops/docs/planos/estrategia-de-testes.md` §8 | `uv run --project wyd-ops pytest wyd-ops/tests` |
 | sem estado global | `wyd-docs/docs/contribuir/praticas-de-engenharia.md` §3 | `git grep -n "_WS" -- wyd-ops/src/` |
 | sem segredo | `wyd-docs/docs/sistemas/wyd-db/arquitetura/seguranca.md` §O que nunca é gravado | `git grep -n "DATABASE_URL" -- wyd-ops/src/` |

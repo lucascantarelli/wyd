@@ -15,7 +15,7 @@
 > a série passou a **31 arquivos e 97 tabelas** com os adendos `0030` e `0031`, aprovados em 2026-11-20
 > (`plano-migrations.md` §3), e tem **109 tabelas com DDL fechado** e nenhuma sem coluna desenhada ou aguardando aprovação
 > (`ddl-confirmado.md` §1) — 109 porque os lotes `0033` e `0034` de 2026-11-22 acrescentaram 12 tabelas e
-> levaram a série a **34 arquivos**. Onde este arquivo diz "29 arquivos",
+> levaram a série a **34 arquivos (hoje **38**, medido em `crates/wyd-db/migrations/`)**. Onde este arquivo diz "29 arquivos",
 > "92 tabelas" ou "os 29", leia-se o número vigente do plano; a decisão — runner próprio, ledger por
 > versão, lock `0x5759_4404` — não mudou.
 
@@ -31,7 +31,7 @@ Quatro níveis de afirmação convivem aqui:
 
 ## Contexto
 
-A série 0.1.0 não é a herdada com outro conteúdo: são 29 arquivos escritos do zero que trocam 87
+A série 0.1.0 não é a herdada com outro conteúdo: são 38 arquivos escritos do zero que trocam 87
 tabelas em `public` (o legado não cria schema nenhum) por quatro schemas (`content`, `game`,
 `portal`, `ops`) e 92 tabelas. O runner herdado já tem checksum e advisory lock de sessão; o que ele
 não tem é o **contrato** que a série nova exige — e é isso, não um defeito, que motiva a decisão
@@ -171,7 +171,7 @@ Cada prova é um teste do módulo (`src/migrate/spec.md` §13), não uma confer�
   §6) — até lá é ela que o produto executa, e é por isso que ela aparece aqui. Depois da troca, leia
   como registro do que era, não como caminho vivo.
 - Evidência que falta para o aceite (`P`: nenhum teste rodado — não há `.sql` nem código da 0.1.0):
-  (a) ciclo up/down/up em PG17 efêmero com os 29 arquivos; (b) dois processos concorrentes; (c) drift
+  (a) ciclo up/down/up em PG17 efêmero com os 38 arquivos; (b) dois processos concorrentes; (c) drift
   de um byte; (d) ledger com forma divergente recusado.
 - Páginas desta árvore a atualizar na implementação: `docs/arquitetura/migracoes.md`,
   `docs/guia-desenvolvedor/como-adicionar-migration.md` e `docs/arquitetura/implantacao.md` (playbook
@@ -180,7 +180,7 @@ Cada prova é um teste do módulo (`src/migrate/spec.md` §13), não uma confer�
 
 ## Revisão
 
-**Revisão de estado — 2026-11-21 (`M27`/`0032`).** A série passou de 31 para 32 arquivos; `0032`
+**Revisão de estado — 2026-11-21 (`M27`/`0032`).** A série passou de 31 para 32 arquivos (hoje **38**, medido em `crates/wyd-db/migrations/`); `0032`
 concede privilégios a `wyd_admin` e não altera o número de tabelas (`plano-migrations.md` §3;
 `migrations/0026_admin_grants.md`). O total vigente de papéis passou de cinco para seis com a decisão
 `M27` (`src/provision/spec.md` §2; `lacunas.md` §2.3). Esta nota atualiza os números de estado, sem

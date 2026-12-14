@@ -4,7 +4,9 @@
 > Base: `wyd-db-0.1.0.md` §5.9 e §6.13; `plano-de-testes.md`; `plano-de-qualidade-e-gates.md`
 > Revisado em: 2026-12-02
 
-**Estado:** aceito (2026-12-02) — o gate de §2 existe como domínio `antiskip` do `wyd-ops gate`.
+**Estado:** aceito (2026-12-02) — a regra de §2 vale, mas **não tem mais verificador automático**: o
+gate do `wyd-ops` foi removido em 2026-12-14 (`ADR-OPS-0023`). A conferência é leitura da árvore
+`crates/wyd-db/tests/**`, com `arquivo:linha` na prova.
 
 A regra é curta: **`SKIP` não é resultado**. Teste que não roda por variável ausente deve falhar
 nomeando a variável; teste que não roda por falta de banco não entra no aceite. O gate de capacidade é
@@ -28,11 +30,12 @@ teste deve falhar com mensagem que diga qual variável falta e qual alvo precisa
 
 ## 2. Como o gate detecta
 
-O gate existe como domínio `antiskip` do `wyd-ops gate` (`WYDDB-034`) e roda **sem banco, sem `cargo` e
+A regra era o domínio `antiskip` do `wyd-ops gate` (`WYDDB-034`), removido em 2026-12-14. Ela rodava
+**sem banco, sem `cargo` e
 sem CI** — ele lê o fonte do aceite como texto, do mesmo jeito que o gate documental lê as páginas:
 
 ```bash
-uv run --project wyd-ops wyd-ops gate check antiskip --root. --details
+grep -rn '#\[ignore\]' crates/ --include='*.rs'   # conferência manual da regra de §2
 ```
 
 | Passo do desenho | O que o gate faz | Onde |

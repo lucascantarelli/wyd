@@ -202,7 +202,7 @@ três papéis de leitura.
 
 | Assunto | Onde fecha |
 |---|---|
-| As 154 linhas: nome, classe, linhagem, custos e efeitos | `0018_seed_skill_catalog` (gerado) |
+| As 154 linhas: nome, classe, linhagem, custos e efeitos | `crates/wyd-db/seeds/conteudo.sql` (o antigo `0018_seed_skill_catalog` saiu da série em `B3`, 2026-12-12) |
 | Índice provisório das 3 skills da Kersef | `0018`; se colidir com o índice do cliente, a decisão é lá |
 | Significado de `target_type`, `affect_type`, `tick_type` e dos `*_value` | runtime do servidor; o catálogo guarda o número |
 | `Act[8]` (sequência de ativação do cliente) | fora do banco: animação do cliente |

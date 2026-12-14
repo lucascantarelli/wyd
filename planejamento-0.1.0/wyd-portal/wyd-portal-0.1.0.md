@@ -148,7 +148,7 @@ make gate        # CLI `wyd-ops`: monta o site, roda links e todos os domínios
 
 O `wyd-portal` **já está** na montagem do site (`wyd-ops/src/wyd_ops/docs/build.py`): o gate publicou
   `sistemas/wyd-portal/` e passou em 2026-12-04 com o total e o censo medidos, declarados pelo dono em
-  `planejamento-0.1.0/wyd-docs/wyd-docs-0.1.0.md` §9.1. As páginas de `docs/` são publicadas; o
+  `planejamento-0.1.0/GAP_INVENTORY.md`. As páginas de `docs/` são publicadas; o
   dashboard e `lacunas.md` ficam na raiz do sistema e são citados por nome, não por link.
 
 ## 8. Estado da implementação (2026-12-04, `V`)

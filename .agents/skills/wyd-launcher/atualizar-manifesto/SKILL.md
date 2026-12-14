@@ -32,11 +32,11 @@ description: Atualiza o manifesto de patch do launcher WYD com caminho, papel, t
 |---|---|---|
 | Dashboard | `planejamento-0.1.0/wyd-launcher/wyd-launcher-0.1.0.md` | estado e checklist do sistema |
 | Páginas | `wyd-docs/docs/sistemas/wyd-launcher/` | contrato, manifesto e requisitos |
-| Issues | `planejamento-0.1.0/wyd-launcher/docs/roadmap/` | fatia, DoD e dependência |
+| Plano do sistema | `planejamento-0.1.0/wyd-launcher/docs/planos/reorganizacao-em-camadas.md` | camadas, fases e critério de saída |
 | Lacunas | `planejamento-0.1.0/wyd-launcher/lacunas.md` §1 | o que bloqueia a execução |
 | Código | `crates/wyd-launcher/` | crate do launcher |
 | Teste | `crates/wyd-launcher/tests/` | verificação de manifesto e integridade |
-| Gate | `make gate-fast` no ciclo; `make gate` no fechamento | verificação |
+| Gate | `make doc-build` | verificação |
 
 Fluxo de issue, prova de teste e revisão vêm de `executar-issue`, `escrever-testes` e
 `revisar-entrega`; esta skill só cobre o que é próprio do manifesto de patch.

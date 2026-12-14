@@ -1,3 +1,6 @@
+> **Superado em 2026-12-14** pelo `ADR-OPS-0023`: o pacote `wyd-ops/src/wyd_ops/gate` e os comandos
+> `gate` foram removidos. Esta página fica como registro histórico da decisão de 2026-11-26.
+
 # ADR-OPS-0010 — Camada única de gate: pacote Python, contrato de saída e papéis das linguagens
 
 > Pergunta: "como o gate deixa de ser uma coleção de scripts e passa a ter um contrato único, rápido e legível pelo agente?"

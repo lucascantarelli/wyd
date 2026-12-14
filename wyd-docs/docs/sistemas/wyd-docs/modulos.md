@@ -22,7 +22,7 @@
 
 ### gate
 - **Objetivo:** orquestrar `full`, `fast` e `check` com resumo curto e `--json`.
-- **Escopo:** `wyd-ops/src/wyd_ops/cli.py`, `wyd-ops/src/wyd_ops/gate/workspace.py`, `Makefile` (`make gate`).
+- **Escopo:** `wyd-ops/src/wyd_ops/cli.py`, `wyd-ops/src/wyd_ops/gate/workspace.py`, `Makefile` (`make doc-build`).
 - **Interfaces:** pass/fail e JSON; detalhes sob demanda.
 - **Dependências:** site gerado no full; checks nativos no fast.
 - **Testes:** um teste por domínio em `wyd-ops/tests/gate/checks/test_lacunas.py` e irmãos; `make test-gate`.

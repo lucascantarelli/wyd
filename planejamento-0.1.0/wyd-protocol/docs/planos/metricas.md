@@ -31,7 +31,7 @@ Comandos executados na raiz do repositório.
 | total de páginas de documentação do sistema | **25** | soma das duas linhas anteriores |
 | páginas com cabeçalho de 5 campos | **25** | `grep -rl '^> Pergunta:'` nas duas árvores |
 | páginas em `docs/planos/` | **2** | `find planejamento-0.1.0/wyd-protocol/docs/planos -name '*.md' \| wc -l` |
-| páginas em `docs/roadmap/` | **12** | `find planejamento-0.1.0/wyd-protocol/docs/roadmap -name '*.md' \| wc -l` |
+| páginas em `docs/roadmap/` | **0** — as 12 saíram em 2026-12-14 (`LIMPEZA-2026-12-14.md` §8.18) | — |
 | arquivos `.rs` em `crates/wyd-protocol/src` | **24** | `find crates/wyd-protocol/src -name '*.rs' \| wc -l` |
 | funções públicas no crate | **35** | `grep -rho 'pub fn ' crates/wyd-protocol/src \| wc -l` |
 | alvos `[[test]]` no `Cargo.toml` | **3** | `grep -c '\[\[test\]\]' crates/wyd-protocol/Cargo.toml` |
@@ -59,4 +59,4 @@ Os testes são de lib, 10 de `golden_pacotes`, 8 de `hardening_codec` e 4 de
 
 O número muda por medição: rode o comando da linha, atualize o valor e a data na mesma entrega que
 mudou a árvore. Contagem de site e censo editorial não são desta página; o dono é
-`planejamento-0.1.0/wyd-docs/wyd-docs-0.1.0.md` §9.1.
+`planejamento-0.1.0/GAP_INVENTORY.md`.

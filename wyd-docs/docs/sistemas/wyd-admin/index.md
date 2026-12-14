@@ -29,7 +29,7 @@ atendidas** pelo crate. A forma exata de cada rota, o envelope de erro e os praz
 | Rotas do C4 atendidas | 14 de 14 | `src/http/mod.rs` e submódulos |
 | Cobertura de linha | 87,78% | job `coverage-admin` |
 | Requisitos propostos (`RF`/`RN`/`RNF`) | 15 / 8 / 5 | `planejamento-0.1.0/wyd-admin/docs/specs/requisitos.md` |
-| Fatias de roadmap | 10, entregues | `planejamento-0.1.0/wyd-admin/docs/roadmap/index.md` |
+| Fatias de roadmap | 10, entregues (#208–#217) | GitHub; as páginas de fatia saíram do repositório em 2026-12-14 |
 | Lacunas abertas | 0 | `planejamento-0.1.0/wyd-admin/lacunas.md` §Fechadas |
 
 O processo sobe com `WYD_DB_URL_ADMIN`, confere `current_user = 'wyd_admin'` e responde às sondas com
@@ -63,7 +63,7 @@ O planejamento não é publicado e continua sendo a fonte de decisão: dashboard
 `planejamento-0.1.0/wyd-admin/wyd-admin-0.1.0.md`; requisitos em
 `planejamento-0.1.0/wyd-admin/docs/specs/requisitos.md`; efeito no banco em
 `planejamento-0.1.0/wyd-admin/docs/specs/acoes.md`; fatias em
-`planejamento-0.1.0/wyd-admin/docs/roadmap/roadmap.md`; lacunas em
+`planejamento-0.1.0/wyd-admin/docs/planos/reorganizacao-em-camadas.md`; lacunas em
 `planejamento-0.1.0/wyd-admin/lacunas.md`; plano de testes em
 `planejamento-0.1.0/wyd-admin/docs/planos/plano-de-testes.md`.
 

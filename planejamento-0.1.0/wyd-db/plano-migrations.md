@@ -1,6 +1,6 @@
 # Plano da série de migrations 0.1.0 — do zero
 
-> **Estado: série materializada, aplicada e é a única.** Os **37 arquivos** estão em
+> **Estado: série materializada, aplicada e é a única.** Os **38 arquivos** estão em
 > `crates/wyd-db/migrations/` e a cadeia aplica do zero em PostgreSQL 17 (`0001`–`0037`, 109 tabelas,
 > `down` volta a zero). A série herdada saiu na troca; os **7 seeds** vivem em
 > `crates/wyd-db/seeds/`, fora da série. O `db-init` aplica **três** deles (`conteudo.sql`,
@@ -13,13 +13,13 @@
 > o rascunho foi reduzido a histórico de requisitos.
 > **Medido em 2026-11-17 (série herdada, histórica):** 53 migrations, 87 tabelas, 625 colunas.
 
-Números deste plano são **medidos na série materializada** (`V`, 2026-12-13): **37 arquivos `NNNN_*.sql`
+Números deste plano são **medidos na série materializada** (`V`, 2026-12-14): **38 arquivos `NNNN_*.sql`
 (0001–0037), 109 tabelas e 7 seeds**. Os 109 `CREATE TABLE` são contados por
 `grep -h 'CREATE TABLE' crates/wyd-db/migrations/*.sql | wc -l`; os seeds são 7 arquivos em
 `crates/wyd-db/seeds/`, sem marcador `migrate:up`/`migrate:down` e sem linha na série.
 Aplicação limpa de 2026-12-13: `migrate: 37 aplicada(s), 0 pulada(s)` e 0 tabela ao fim do `down`.
 
-A numeração desta página é a da **B3** (33 arquivos sem seed) mais a cauda `0034`–`0037`
+A numeração desta página é a da **B3** (33 arquivos sem seed) mais a cauda `0034`–`0038`
 (`0034_custodia_listing_ref`, `0035_sessao_portal`, `0036_portal_gateway` e
 `0037_portal_consent_rotacao`). O plano guarda a origem e a ordem; o DDL de cada arquivo vive em
 `ddl-confirmado.md` e na página `migrations/NNNN_*.md`, que são o dono do detalhe.
@@ -223,7 +223,7 @@ entrega.
 
 ---
 
-## 3. A série (37 arquivos; 109 tabelas)
+## 3. A série (38 arquivos; 109 tabelas)
 **Sem arquivo no repositório:** `db/roles.sql` — caminho gerado por `provision render`; nenhum outro
 arquivo desta seção falta.
 
@@ -280,7 +280,7 @@ pasta de planejamento — e não em `migrations/`, que guarda só página de mig
 
 Contagem por arquivo medida com `grep -c 'CREATE TABLE'`; soma **109 tabelas**.
 
-**Total: 37 arquivos, 109 tabelas** e **7 seeds** em `crates/wyd-db/seeds/` (`admin`, `conteudo`,
+**Total: 38 arquivos, 109 tabelas** e **7 seeds** em `crates/wyd-db/seeds/` (`admin`, `conteudo`,
 `dev`, `mercado`, `personagens`, `portal` e `staff`).
 
 O `0029_game_character_save.sql` é a **exceção registrada** à regra “sem `ALTER TABLE` no `up`”
@@ -294,7 +294,7 @@ quatro tabelas em `portal` para notícia, banner, guia e versão de launcher. El
 dependência. O `0025_portal_mfa.sql` fecha a última peça que o portal pedia:
 `portal.person_authenticator`, a credencial de segundo fator que `A20` reservou.
 
-**DDL fechado:** **os 37 arquivos** fecham inteiros — nenhum nome fica sem coluna desenhada e nenhum
+**DDL fechado:** **os 38 arquivos** fecham inteiros — nenhum nome fica sem coluna desenhada e nenhum
 aguarda aprovação —, com o texto completo em `ddl-confirmado.md`. Nome de tabela nesta lista **não** é
 DDL. Os seeds saíram da série para `crates/wyd-db/seeds/` (§4).
 
@@ -349,7 +349,7 @@ aplica `conteudo.sql`, `dev.sql` e `staff.sql`, e os outros quatro são stubs va
 
 ---
 
-## 4. Seeds: 26 arquivos viraram 7
+## 4. Seeds: 26 arquivos herdados viraram 7
 
 A série herdada tem **26 arquivos de seed**, dos quais **7 são patch** (`seed_campo_*`,
 `seed_correcao_catalogo_game12_15`, `seed_sem_duplicatas`, `seed_campo_nomes`,
@@ -442,7 +442,7 @@ só no portal e `game.account.person_id NOT NULL` é a fronteira. As três fecha
 A troca foi feita na `B3` (2026-12-12): a série herdada de 53 arquivos saiu, os 33 restantes foram
 renumerados para `0001`–`0033` e o dado saiu da série para `crates/wyd-db/seeds/`. A cauda `0034`–`0037`
 entrou depois (`0034_custodia_listing_ref`, `0035_sessao_portal`, `0036_portal_gateway` e
-`0037_portal_consent_rotacao`). Hoje a série viva tem **37 arquivos** e o rollback é `git revert` do
+`0037_portal_consent_rotacao`). Hoje a série viva tem **38 arquivos** e o rollback é `git revert` do
 commit da troca ou a tag `pre-serie-0.1.0`.
 
 O que a troca deixou fora da série: os 7 seeds (`admin`, `conteudo`, `dev`, `mercado`, `personagens`,
@@ -454,7 +454,7 @@ stubs vazios. Nenhum deles tem marcador de migration nem linha no ledger.
 
 | Gate | Critério |
 |---|---|
-| estrutura | 37 arquivos contíguos; 0 tabela ao fim do `down` (somando os 4 schemas) |
+| estrutura | 38 arquivos contíguos; 0 tabela ao fim do `down` (somando os 4 schemas) |
 | catálogo | 109 tabelas + 2 views no documento gerado, todas com schema, nota e fonte |
 | tipos | nenhum `serial`, `timestamp`, `money`, `varchar`, `enum` na série |
 | constraints | 100% nomeadas; toda constraint tem teste que a viola e recebe o erro esperado |

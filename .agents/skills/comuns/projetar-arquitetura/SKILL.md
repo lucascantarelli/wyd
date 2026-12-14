@@ -53,14 +53,14 @@ o autor ao lado. Decisão que muda contrato vira ADR (`manter-adr`), não coment
 <!-- prova-por-item: arquitetura -->
 | Critério | Norma dona | Prova |
 |---|---|---|
-| fronteira | `wyd-docs/docs/sistemas/wyd-ops/estrutura-de-pastas-e-modulos.md` §3 | `make gate` |
+| fronteira | `wyd-docs/docs/sistemas/wyd-ops/estrutura-de-pastas-e-modulos.md` §3 | `make doc-build` |
 | dependência e custo | `wyd-docs/docs/contribuir/praticas-de-engenharia.md` §3 | `cargo tree --manifest-path crates/wyd-core/Cargo.toml` |
 | aciclicidade | `wyd-docs/docs/contribuir/praticas-de-engenharia.md` §3 | `cargo tree --manifest-path crates/wyd-core/Cargo.toml` |
-| padrão com problema | `wyd-docs/docs/contribuir/praticas-de-engenharia.md` §3 | `make gate-fast` |
+| padrão com problema | `wyd-docs/docs/contribuir/praticas-de-engenharia.md` §3 | `make doc-build` |
 | anti-padrões | `wyd-docs/docs/contribuir/praticas-de-engenharia.md` §3 | `git grep -n "static mut" -- crates/` |
-| alternativa mais simples | `wyd-docs/docs/contribuir/praticas-de-engenharia.md` §1 | `make gate-fast` |
+| alternativa mais simples | `wyd-docs/docs/contribuir/praticas-de-engenharia.md` §1 | `make doc-build` |
 | superfície pública | `wyd-docs/docs/contribuir/praticas-de-engenharia.md` §3 | `cargo doc --manifest-path crates/wyd-core/Cargo.toml` |
-| decisão estrutural | `wyd-docs/docs/sistemas/wyd-ops/arquitetura/adr/index.md` §2 | `make gate-fast` |
+| decisão estrutural | `wyd-docs/docs/sistemas/wyd-ops/arquitetura/adr/index.md` §2 | `make doc-build` |
 
 ## Ferramentas
 

@@ -65,7 +65,7 @@ Em **2026-11-19**, o PR #44 corrigiu o carregamento do bundle browser do Highlig
 | **agente de IA ou contribuidor** | [`AGENTS.md`](AGENTS.md) — hierarquia de fontes, invariantes e fluxo |
 | **vai trabalhar no banco** | [`wyd-db-0.1.0.md`](planejamento-0.1.0/wyd-db/wyd-db-0.1.0.md), [`lacunas.md`](planejamento-0.1.0/wyd-db/lacunas.md) e [`convencoes.md`](wyd-docs/docs/sistemas/wyd-db/convencoes.md) |
 | **vai trabalhar no fio** | [`wyd-protocol-0.1.0.md`](planejamento-0.1.0/wyd-protocol/wyd-protocol-0.1.0.md) e [`lacunas.md`](planejamento-0.1.0/wyd-protocol/lacunas.md) |
-| **vai mexer no site** | [`wyd-docs-0.1.0.md`](planejamento-0.1.0/wyd-docs/wyd-docs-0.1.0.md) e [`guia de contribuição`](wyd-docs/docs/contribuir/index.md) |
+| **vai mexer no site** | [`guia de contribuição`](wyd-docs/docs/contribuir/index.md) e [`planejamento do projeto`](planejamento-0.1.0/wyd-ops/docs/planos/planejamento-do-projeto.md) |
 | **vai trabalhar no admin ou no portal** | [`wyd-admin-0.1.0.md`](planejamento-0.1.0/wyd-admin/wyd-admin-0.1.0.md) e [`wyd-portal-0.1.0.md`](planejamento-0.1.0/wyd-portal/wyd-portal-0.1.0.md) |
 
 ## Estrutura

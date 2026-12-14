@@ -35,7 +35,7 @@ corrigir quando a ferramenta muda, e nenhuma skill carrega uma cópia vencida.
    |---|---|---|
    | código Rust/Python/Next | compila, lint, teste | terminal do projeto |
    | infra | workflow válido, run, Compose | `gh`, `docker compose`, actionlint |
-   | documentação | forma, link, build | `make gate-fast` / `make gate` |
+   | documentação | forma, link, build | `make doc-build` |
    | segurança | controle e negação | leitura do diff + teste de negação |
    | performance | antes/depois no mesmo cenário | medição local, não opinião |
    | fluxo de issue | issue, PR, run, board | integração GitHub |

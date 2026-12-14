@@ -94,7 +94,7 @@ planejamento, preservada no repositório.
 
 ```bash
 uv run --project wyd-ops wyd-ops docs build     # monta o site em wyd-docs/site
-uv run --project wyd-ops wyd-ops gate fast      # checks rápidos, sem build
+make doc-build                                  # monta o site; link e âncora validados
 uv run --project wyd-ops zensical serve -f wyd-docs/zensical.toml   # prévia com recarga
 docker compose --profile gate run --rm gate     # caminho completo do CI (Linux)
 ```

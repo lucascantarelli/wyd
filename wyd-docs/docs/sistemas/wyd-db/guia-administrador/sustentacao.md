@@ -20,7 +20,7 @@ para ler.
 | fila de páginas | `proposta-paginas.md` | quantas páginas autorais existem, escritas e bloqueadas |
 | fechamento | `pendencias-de-fechamento.md` | o que falta, quem decide e o pacote `Q-BLK` |
 | dicionário | [`dicionario-dados/`](../dicionario-dados/index.md) | 109 tabelas em 19 domínios |
-| série e seeds | code `migrations/` e code `migrations-checklist.md` | 34 arquivos, 28 com página e 6 seeds bloqueados |
+| série e seeds | code `migrations/` e code `migrations-checklist.md` | 38 arquivos, 38 com página; seeds fora da série, em `crates/wyd-db/seeds/` |
 | arquitetura | [`arquitetura/`](../arquitetura/index.md) | fronteira, modelo, fluxo do dado, retenção e segurança |
 | guias | [`guia-desenvolvedor/`](../guia-desenvolvedor/index.md), [`guia-teste/`](../guia-teste/index.md), [`guia-administrador/`](index.md) | como fazer, por público |
 | roadmap | `roadmap/` (`planejamento-0.1.0/wyd-db/docs/roadmap/index.md`) | as 40 `WYDDB-nnn`, uma por issue, com DoD |

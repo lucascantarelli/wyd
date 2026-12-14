@@ -26,14 +26,14 @@ description: Publica ou move uma página do planejamento no site Zensical do WYD
    contagem e censo, não alcance a partir do mapa. Confira na navegação montada (§passo 5).
 3. Sistema novo só é publicado se a pasta `wyd-docs/docs/sistemas/<sistema>/` existir; criar o
    sistema é decisão de arquitetura, não de documentação.
-4. Rode o build: `make gate` (ou `make gate-fast` no ciclo curto).
+4. Rode o build: `make doc-build` (ou `make doc-build` no ciclo curto).
 5. Confira a navegação gerada: a página aparece sob o sistema certo, com título legível.
 
 ## Como verificar
 
 ```bash
-uv run --project wyd-ops wyd-ops gate fast --details
-uv run --project wyd-ops wyd-ops gate full --details   # build + links
+make doc-build
+make doc-build   # build + links
 ```
 
 Gate verde prova build e link; ele **não** prova que o texto está correto.

@@ -1,7 +1,6 @@
 \getenv admin_email WYD_ADMIN_EMAIL
 \getenv admin_accounts WYD_ADMIN_ACCOUNTS
 
-DROP TABLE IF EXISTS pg_temp.seed_staff;
 CREATE TEMP TABLE seed_staff (ordem SMALLINT PRIMARY KEY, login TEXT NOT NULL);
 INSERT INTO seed_staff
 SELECT ordem::SMALLINT, login

@@ -26,7 +26,7 @@ de versão do conteúdo. Tudo que vem depois pressupõe este arquivo aplicado.
 | Schema | nenhum próprio — **cria** `content`, `game`, `portal`, `ops` |
 | Posição | 1 de 34 (primeiro da série) |
 | Depende de | `db/roles.sql` aplicado por `wyd-db provision apply` (papéis e o estado de `public` não vão na série) |
-| É dependência de | todos os outros 28 arquivos |
+| É dependência de | todos os arquivos posteriores |
 | Tabelas criadas | 1 (`content.content_version`) |
 | Objetos criados | 4 schemas, 1 função (`ops.fn_set_updated_at`), 4 blocos de `ALTER DEFAULT PRIVILEGES`, os `GRANT USAGE` dos quatro schemas — **nada** em `public` |
 | `SCHEMA_VERSION` | **não muda**: continua `53` até a troca de série (`plano-migrations.md` §6) |

@@ -29,11 +29,11 @@ description: Implementa cenário de simulação do WYD reproduzível — seed fi
 |---|---|---|
 | Dashboard | `planejamento-0.1.0/wyd-sim/wyd-sim-0.1.0.md` | estado e checklist do sistema |
 | Páginas | `wyd-docs/docs/sistemas/wyd-sim/` | contrato, cenários e requisitos |
-| Issues | `planejamento-0.1.0/wyd-sim/docs/roadmap/` | fatia, DoD e dependência |
+| Plano do sistema | `planejamento-0.1.0/wyd-sim/docs/planos/reorganizacao-em-camadas.md` | camadas, fases e critério de saída |
 | Lacunas | `planejamento-0.1.0/wyd-sim/lacunas.md` §1 | o que bloqueia a execução |
 | Código | `crates/wyd-sim/` | crate da simulação |
 | Teste | unidade no módulo; `crates/wyd-sim/tests/` quando a página abrir a pasta | prova |
-| Gate | `make gate-fast` no ciclo; `make gate` no fechamento | verificação |
+| Gate | `make doc-build` | verificação |
 
 Fluxo de issue, prova de teste e revisão vêm de `executar-issue`, `escrever-testes` e
 `revisar-entrega`; esta skill só cobre o que é próprio do cenário de simulação.

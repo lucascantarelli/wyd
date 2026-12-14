@@ -22,7 +22,7 @@ ele garante que o que existe seja construível, publicável, observável e repro
 | elo de controle admin → servidor com segredo próprio e ack antes de escrita | 2026-11-22 | `wyd-admin/docs/arquitetura/autenticacao-e-controle.md` §3 |
 | imagem do site é construída pelo CI e consumida pelo Compose | 2026-11-22 | `plano-imagem-e-compose-do-site.md` |
 | CI híbrido por domínio, com um gate agregador por domínio | 2026-11-26 | `docs/arquitetura/adr/adr-ops-0003-arquitetura-hibrida-de-workflows.md` |
-| gate de documentação com fonte única no CLI `wyd-ops` (`make gate`) | 2026-11-26 | `docs/arquitetura/adr/adr-ops-0006-gate-unico-de-documentacao.md` |
+| gate de documentação com fonte única no CLI `wyd-ops` (`make doc-build`) | 2026-11-26 | `docs/arquitetura/adr/adr-ops-0006-gate-unico-de-documentacao.md` |
 | deploy sobre Compose, fornecedor de VPS ainda a definir | 2026-11-26 | `docs/arquitetura/adr/adr-ops-0007-deploy-sobre-compose-com-provedor-a-definir.md` |
 | layout do repositório: artefato executável na pasta real do projeto; Compose, `.dockerignore` e workflows na raiz | 2026-11-22 | `planejamento-0.1.0/wyd-0.1.0.md` §8 |
 | hospedagem de produção: VPS paga com processo persistente e Compose (A); contrato e backup pendentes | decidida em 2026-11-24 | `proposta-decisoes-ops.md` §4 e §6 |

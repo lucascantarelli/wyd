@@ -94,8 +94,8 @@ outro documento: cite a seção.
    executável dentro dela. Artefato executável nasce na pasta real do projeto, na raiz; qual pasta, qual sistema é dono e quais arquivos ficam na raiz por exigência de ferramenta estão em
 `planejamento-0.1.0/wyd-0.1.0.md` §8 e na página autoritativa operacional
 `wyd-docs/docs/sistemas/wyd-ops/estrutura-de-pastas-e-modulos.md` §2.4 — não repita a tabela aqui. A
-verificação é `uv run --project wyd-ops wyd-ops gate check layout` (incluída em `gate fast` e
-`gate full`).
+verificação é a leitura da árvore contra §2.4; o gate que conferia isso foi removido em 2026-12-14
+(`ADR-OPS-0022`).
 7. **Segredo nunca aparece.** DSN, token, hash, senha e PIN são descritos por tipo e lugar. Não leia
    `.env`, não cole valor em documento, log, issue ou chat.
 8. **Não decida pelo time.** Melhoria, padrão novo, mudança de arquitetura, de escopo ou de
@@ -158,10 +158,10 @@ evidência em toda afirmação, links, dono — e a lista do que reprova uma pá
 `wyd-docs/docs/sistemas/wyd-db/convencoes.md` §Cabeçalho de página, §Marcações de evidência e §O que
 reprova uma página (`wyd-db-0.1.0.md` §10 aponta as mesmas seções); esta etapa cita, não recopia.
 
-Página publicada no site passa também pelo gate de documentação. O comando único, o que ele mede e
-os passos equivalentes no host — os mesmos que o CI executa — estão em
-`wyd-docs/docs/sistemas/wyd-ops/estrutura-de-pastas-e-modulos.md` §6 (Como verificar); esta etapa não
-repete o comando.
+Página publicada no site passa também pelo build do Zensical: `make doc-build` roda
+`zensical build --clean --strict` em `wyd-docs/` e reprova link quebrado e âncora inexistente. Os
+passos e o que o CI executa estão em `wyd-docs/docs/sistemas/wyd-ops/estrutura-de-pastas-e-modulos.md`
+§6 (Como verificar); esta etapa não repete o comando.
 
 ### Etapa 2.1 — Skills, MCP e integrações (obrigatório)
 
@@ -171,9 +171,12 @@ O agente carrega o que o projeto já definiu antes de escrever:
    as skills do projeto ficam em `.agents/skills/` — comuns em `comuns/`, de sistema em
    `wyd-<sistema>/` — e são lidas inteiras (`SKILL.md` e os recursos que ele cita). O roteador é
    `.agents/skills/README.md`. Skill listada mas não carregada é defeito de execução.
-2. **Memória e raciocínio vêm do MCP, não de arquivo.** Leia `server-memory` antes de executar e grave
-   o estado no fim (`usar-memoria`); use `sequential-thinking` para plano com várias etapas
-   (`pensar-em-etapas`). Nenhum dos dois substitui arquivo no repositório: decisão mora no
+2. **Memória e raciocínio vêm do MCP, não de arquivo.** `V`, 2026-12-14: **dois servidores MCP
+   configurados, e os dois responderam** — `freebuff-memory` e `freebuff-sequential-thinking`
+   (comando, saída e data de cada um na Etapa 2.3). Leia `freebuff-memory` antes de executar
+   (`search_nodes`, `open_nodes`, `read_graph`) e grave o estado no fim (`add_observations`,
+   `usar-memoria`); use `freebuff-sequential-thinking` (`sequentialthinking`) para plano com várias
+   etapas (`pensar-em-etapas`). Nenhum dos dois substitui arquivo no repositório: decisão mora no
    planejamento, não na memória do servidor.
 3. **Integração em vez de cópia.** Issue, PR, release, milestone e mensagem passam pelas integrações
    (GitHub, Slack) ou pelo `gh` já autenticado; o agente nunca cola conteúdo de issue à mão quando a
@@ -182,8 +185,9 @@ O agente carrega o que o projeto já definiu antes de escrever:
 4. **Ciclo de issue em uma skill.** `executar-issue` cobre identificar a issue no GitHub, carregar as
    skills, planejar, implementar, provar, documentar, abrir PR, acompanhar CI e Slack, revisar, fazer
    merge e atualizar issue e board. Não recrie o fluxo por fora dela.
-5. **Registro na entrega.** O PR registra skill, MCP e integração usados (seção própria do template);
-   sem esse registro a revisão não sabe se a regra foi aplicada.
+5. **Registro na entrega.** O PR registra skill e integração usados (seção própria do template);
+sem esse registro a revisão não sabe se a regra foi aplicada. O servidor MCP não entra no PR: o
+inventário medido da Etapa 2.3 é o dono desse fato, e o estado de trabalho mora no grafo.
 6. **Pergunta com opções.** `ask_questions` serve à decisão do dono e também à escolha entre duas
    saídas razoáveis (formato de relatório, ordem de leitura, divisão de uma tarefa). A opção
    recomendada vem primeiro e a descrição diz o custo de cada uma.
@@ -194,8 +198,8 @@ o roteador e a tabela de carregadores de `verificacao-de-skills-e-integracoes.md
 Falta nessa entrega uma skill de relatório antes/depois — padrão de antes e depois literal, prova por
 `git diff --no-index` fora da árvore — para o mesmo retrabalho não voltar.
 
-Não há gate que prove carga de skill — a prova é o registro no PR e o resultado no diff. Quem
-implementar essa checagem deve fazê-la em `wyd-ops/src/wyd_ops/gate`, com o dono apontado na página do CI.
+Não há gate que prove carga de skill — a prova é o registro no PR e o resultado no diff. O gate de
+documentação que morava em `wyd-ops/src/wyd_ops/gate` foi removido em 2026-12-14 (`ADR-OPS-0022`).
 
 ### Etapa 2.2 — Paralelismo da sessão (obrigatório)
 
@@ -221,6 +225,43 @@ resultado da chamada anterior.
 
 Regra de fechamento: a mesma resposta traz as edições e a checagem que as cobre, com o código de retorno
 de cada checagem. Checagem que passou não se repete; a prova é o comando e a saída, não o adjetivo.
+
+### Etapa 2.3 — Canais de paralelismo (inventário medido)
+
+O que existe nesta instalação, medido em **2026-12-14**, com a prova de cada canal:
+
+| Canal | Onde está | Prova medida | Escreve arquivo? |
+|---|---|---|---|
+| `spawn_agents` | ferramenta do cliente Freebuff | o único `agent_type` aceito é `researcher-web`; a chamada com `code-editor` devolveu `Agent "code-editor" is not available to spawn` | **não** |
+| agente `researcher-web` | mesma ferramenta | a sonda respondeu com as ferramentas dele: `web_search`, `read_url`, `multi_tool_use.parallel`; nenhuma cria, edita ou apaga arquivo | **não** |
+| skills do projeto | `.agents/skills/` — 43 `SKILL.md` (18 em `comuns/`, 25 em `<sistema>/`), roteador em `.agents/skills/README.md` | `find .agents/skills -name SKILL.md \| wc -l` = 43 | **não** (é instrução da sessão atual, não processo separado) |
+| MCP | `freebuff-memory` (`npx -y @modelcontextprotocol/server-memory D:\mcp-memory`) e `freebuff-sequential-thinking` (`npx -y @modelcontextprotocol/server-sequential-thinking`), ambos no dispositivo `BritoCantarelli` | **funcionam**: `read_graph` com `observationLimit: 0` devolveu `{"entities": [], "relations": []}` — o grafo está **vazio** — e `sequentialthinking` com 1 passo devolveu `thoughtHistoryLength: 1`, `isError: false` | **não** (o grafo é dado do agente, fora do repositório) |
+| CLI externo de agente | `PATH` | `command -v` vazio para `claude`, `codex`, `gemini`, `aider`, `cursor-agent`, `codebuff` e `freebuff` | **não instalado** |
+| hook de sessão | `.freebuff/hooks/escopo-planejamento.sh` | hook dispara na sessão (`PreToolUse`/`PostToolUse`), não é sub-sessão | **não** |
+| comando em segundo plano | `process start` / `run_terminal_command` com `BACKGROUND` | roda processo do sistema, mas a edição de arquivo é regra da Etapa 4 (`write_file`/`str_replace`) | **não** para editar arquivo |
+
+**Conclusão medida:** nenhum canal desta instalação edita arquivo em paralelo. Hoje o paralelismo é o
+da Etapa 2.2 — muitas chamadas de leitura e edição na mesma resposta —, e o trabalho de escrita é
+sequencial na sessão principal. Os dois servidores MCP respondem, mas não editam arquivo: não são canal
+de escrita. Não existe `claude` nem sub-sessão de agente que possa ser delegada.
+
+**Receita para quando o canal existir.** No dia em que `spawn_agents` aceitar um tipo que escreve (ou
+houver CLI de agente no `PATH`), divida por **escopo de arquivo disjunto**, até 6 frentes:
+
+| Frente | Escopo | Entrega |
+|---|---|---|
+| F1 | `planejamento-0.1.0/wyd-db/**` | contagens da série e nomes antigos, com arquivo:linha |
+| F2 | `wyd-docs/docs/**` | links quebrados, página órfã e ADR fora do índice |
+| F3 | `planejamento-0.1.0/wyd-*/**` (exceto `wyd-db`) | ADR e página obsoleta |
+| F4 | `GAP_INVENTORY.md`, `LIMPEZA-*.md`, `README.md` da raiz | registro e pendência |
+| F5 | `crates/**`, `wyd-portal/**` | segunda prova no código novo |
+| F6 | `.github/**`, `wyd-ops/**` | CI e gate |
+
+Regras da receita: duas frentes nunca editam o mesmo arquivo; cada frente devolve lista `arquivo:linha`
+com o que mudou; a sessão principal reconcilia e roda **uma** checagem final, sequencial.
+
+Regra de registro: quem usa sub-agente diz no PR (ou no registro da entrega) quantos agentes rodaram e
+qual frente cada um cobriu; agente sem entrega registrada conta como não usado.
 
 ### Etapa 3 — Registrar decisão
 
@@ -265,28 +306,21 @@ escopo.
   `.github/workflows/` e `.github/actions/*/action.yml`; lógica, coleta de API e formato no CLI
   `wyd-ops/src/wyd_ops/` (Python), com teste em `wyd-ops/tests/` (`pytest`) — inclusive o estado da issue
   e os metadados de PR; o relatório do run é a exceção que ficou em `wyd-ops/scripts/notificacao/*.mjs`,
-  com teste em `wyd-ops/tests/node/` (`node --test`); verificação de documentação e montagem do site
-  também no CLI. Composite não duplica regra: chama o CLI e falha se ele não existir.
-- **Gate em um ponto só.** Use `uv run --project wyd-ops wyd-ops gate fast` no ciclo curto (layout,
-  ambiente, alvos, antiskip, skills, provas, caminhos, lacunas, testes, issues, workflows, pinos e
-  rotulos; não precisa de Docker nem do build do site). Os cinco domínios que conferiam **prosa**
-  (`contagens`, `censos`, `capacidades`, `hoje`, `frescor`) foram aposentados em 2026-12-14 por decisão
-  do dono — número citado em documento passou a ser conferido por leitura, não por expressão regular
-  (`planejamento-0.1.0/LIMPEZA-2026-12-14.md` §5).
-  `uv run --project wyd-ops wyd-ops gate check layout` para só a árvore e
-  `uv run --project wyd-ops wyd-ops gate full` para o caminho completo do CI/container (build, links
-  e todos os domínios).
-  `uv run --project wyd-ops wyd-ops gate fast --json` é o contrato legível por agente; `--details`
-  abre os problemas. A decisão, os papéis de Python/Bash/Node e os
-  caminhos locais vs CI estão em `wyd-docs/docs/sistemas/wyd-ops/arquitetura/adr/adr-ops-0010-camada-unica-de-gate.md`.
+  com teste em `wyd-ops/tests/node/` (`node --test`). Composite não duplica regra: chama o CLI e falha
+  se ele não existir.
+- **Documentação valida sozinha.** `make doc-build` roda `zensical build --clean --strict` em
+  `wyd-docs/`: link quebrado e âncora inexistente reprovam o build. Não há gate de documentação desde
+  2026-12-14 — o pacote `wyd-ops/src/wyd_ops/gate` foi removido por `ADR-OPS-0022`, e a verificação de
+  fato (caminho citado, alvo de teste, contagem) passou a ser leitura com evidência.
 - CI é feito de workflows por domínio e actions compostas em `.github/actions/`, com permissões
   mínimas, actions fixadas e cache. O estado real (workflows, gates obrigatórios, cache, limites do
   plano gratuito e transição de issues) está em `wyd-docs/docs/sistemas/wyd-ops/devops/index.md`;
   `full-workflow.yml` não existe desde 2026-11-26.
 - O site é montado pelo **Zensical** e se configura por `wyd-docs/zensical.toml`: tema, Markdown,
   busca e `strict`. Não reintroduza o arquivo de configuração do MkDocs: ele não existe mais no
-  repositório. A montagem e o gate moram em `wyd-ops/src/wyd_ops/`; o
-  plano da troca está em `planejamento-0.1.0/wyd-docs/docs/planos/migracao-para-zensical.md`.
+  repositório. O site monta a si mesmo com `make doc-build` / `make doc-serve` (Zensical nativo, sem
+  script Python do projeto); o plano da troca está em
+  `planejamento-0.1.0/wyd-docs/docs/planos/migracao-para-zensical.md`.
 - Segredos só em secret do GitHub ou `.env` local ignorado; nunca em workflow, log ou documento.
 - Deploy, release, push e criação de recurso no GitHub exigem pedido explícito.
 - Free tier de hospedagem serve para desenvolvimento/homologação, **nunca** para produção de jogo:

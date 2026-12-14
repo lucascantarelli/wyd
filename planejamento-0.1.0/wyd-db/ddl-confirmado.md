@@ -41,7 +41,8 @@ Estado de **documentação** e de **aplicação** não é daqui: esta página s�
 Quem deriva `planejado`/`provisório`/`pronto` do estado do arquivo é `migrations-checklist.md` §1.2,
 dono único. A coluna `Estado` de §2 cita esse checklist arquivo a arquivo, sem escala própria.
 
-**109 de 109** têm DDL fechado. Os 27 arquivos vão de `0001` a `0024` mais os lotes `0025`, `0026`,
+**109 de 109** têm DDL fechado. A série fechada tem **38 arquivos**, de `0001` a `0038`: `0001` a `0024`
+mais os lotes `0025`, `0026`,
 `0028` e `0029`, os adendos `0030` e `0031` e os lotes `0033` e `0034` de 2026-11-22; a
 rodada de 2026-11-21 fechou as 20 tabelas que estavam desenhadas sem aprovação (§5.23, §5.25, §5.26 e
 §5.28) e a de 2026-11-22, as 12 de §5.33/§5.34. Nenhuma tabela da série fica sem coluna desenhada e
@@ -69,7 +70,7 @@ aprovados em 2026-11-21, com as escolhas de forma registradas no fim de cada se�
 
 ---
 
-## 2. Veredito por arquivo (32)
+## 2. Veredito por arquivo (38 arquivos; a coluna `#` é a numeração histórica)
 
 O estado de cada linha é o de `migrations-checklist.md` §2, citado por arquivo: a derivação é o mapa
 de §1.2 daquele documento, e a coluna `Estado` de lá é a dona. Esta página não mantém escala própria —
@@ -92,18 +93,12 @@ o que ela decide é o **DDL**: qual seção o fecha e o que ainda falta para fec
 | 13 | `0013_content_taxonomy.sql` | `concluída` | §5.17 | — (aprovado em 2026-11-20; página `0013_content_taxonomy.md` escrita e conferida) |
 | 14 | `0014_content_item.sql` | `concluída` | §5.18 | — (aprovado em 2026-11-20; página `0014_content_item.md` escrita e conferida) |
 | 15 | `0015_content_skill.sql` | `concluída` | §5.19 | — (aprovado em 2026-11-20; página `0015_content_skill.md` escrita e conferida) |
-| 16 | `0016-seed-taxonomy.sql` | `bloqueada` | — | o DDL de `0013` fechou; falta verificar os 20 sistemas, 6 classes, 13 linhagens e 16 categorias na fonte (`plano-migrations.md` §4) |
-| 17 | `0017_seed_item_catalog.sql` | `bloqueada` | — | o DDL de `0014` fechou; faltam as contagens de 2026-11-08/15 recontadas na fonte, antes de escrever as linhas |
-| 18 | `0018-seed-skill-catalog.sql` | `bloqueada` | — | o DDL de `0015` fechou; falta a curadoria de classe e linhagem das 154 skills, que é dado, não DDL |
 | 19 | `0016_content_world.sql` | `concluída` | §5.21 | — (aprovado em 2026-11-20; página `0016_content_world.md` escrita e conferida) |
-| 20 | `0020-seed-world.sql` | `bloqueada` | — | o DDL de `0019` fechou; faltam as contagens de templates, NPCs, lojas e regiões verificadas na fonte |
 | 21 | `0017_content_rules.sql` | `concluída` | §5.22 | — (aprovado em 2026-11-20; página `0017_content_rules.md` escrita e conferida) |
 | 22 | `0018_content_overrides.sql` | `concluída` | §5.23 | — (aprovado em 2026-11-21; página `0018_content_overrides.md` escrita e conferida) |
-| 23 | `0023-seed-rules.sql` | `bloqueada` | — | o DDL de `0021` e o de `0022` fecharam; faltam os valores de refino, gemas, SANC e composição verificados na fonte |
 | 24 | `0019_content_maps.sql` | `concluída` | §5.24 | — (aprovado em 2026-11-21; página escrita e conferida) |
 | 25 | `0020_content_combat.sql` | `concluída` | §5.25 | — (aprovado em 2026-11-21, com `RESTRICT` no item e teto `1.000.000` em `rate_bps`; página escrita e conferida) |
 | 26 | `0021_content_quests_events.sql` | `concluída` | §5.26 | — (aprovado em 2026-11-21, com `start_minute` e `id` identity na recompensa; página escrita e conferida) |
-| 27 | `0027-seed-quests-events.sql` | `bloqueada` | — | o DDL de `0026` fechou; faltam a cadeia de quests do 7662 e o calendário de eventos verificados (`M19`, senha de dev, está fechada e não é o bloqueio) |
 | 28 | `0022_game_quests_events.sql` | `concluída` | §5.28 | — (aprovado em 2026-11-21; página `0022_game_quests_events.md` escrita e conferida) |
 | 29 | `0023_views.sql` | `concluída` | §5.29 | — (aprovado em 2026-11-21, sem `GRANT` novo; página `0023_views.md` escrita e conferida) |
 | 30 | `0024_portal_content.sql` (adendo) | `concluída` | §5.15 | — (aprovado em 2026-11-20; página `0024_portal_content.md` escrita e conferida) |
@@ -112,10 +107,11 @@ o que ela decide é o **DDL**: qual seção o fecha e o que ainda falta para fec
 | 33 | `0027_ops_idempotency.sql` | `concluída` | §5.33 | — (decidido em 2026-11-22 em `M30`: uma tabela em `ops`, 7 dias de retenção) |
 | 34 | `0028_portal_market.sql` | `concluída` | §5.34 | — (decidido em 2026-11-22 em `M31`: dez tabelas em `portal` e uma em `game`) |
 
-**Leitura do estado:** nenhuma tabela da série fica sem desenho e nenhum lote espera aprovação. O que
-resta `bloqueada` são os seis arquivos de seed (`0016`, `0017`, `0018`, `0020`, `0023` e `0027`), presos
-na verificação do dado de origem — não no gerador: os arquivos são escritos à mão quando o dado for
-conferido (`plano-migrations.md` §4).
+**Leitura do estado:** nenhuma tabela da série fica sem desenho e nenhum lote espera aprovação. As
+linhas 16, 17, 18, 20, 23 e 27 saíram desta tabela em 2026-12-14: os seis seeds
+(`0016-seed-taxonomy`, `0017-seed-item-catalog`, `0018-seed-skill-catalog`, `0020-seed-world`,
+`0023-seed-rules`, `0027-seed-quests-events`) deixaram a série em `B3` (2026-12-12), o dado vive em
+`crates/wyd-db/seeds/conteudo.sql` e nenhum deles tem `.sql` na série (`V`, 2026-12-14).
 
 A linha 30 é **adendo**, não parte dos 29 originais: o arquivo `0024_portal_content.sql` foi proposto
 em 2026-11-20 para as quatro tabelas de conteúdo do portal e aprovado pelo dono na mesma data. A linha
@@ -4282,8 +4278,8 @@ acima); e a criação de view materializada, que `P-17` proíbe até haver medi�
 
 **Decidido em 2026-11-21 (`M27`, opção A + S1 + C1 + D1).** O papel nasce fora da série, em
 `db/roles.sql` (`src/provision/spec.md` §2 e §4); este arquivo só concede. **Sem tabela, sem índice e
-sem objeto:** `Tab.` de `0032` é zero e a série passou a 32 arquivos (hoje 34, com os lotes `0033` e
-`0034` de 2026-11-22).
+sem objeto:** `Tab.` de `0032` é zero e a série passou a 32 arquivos naquela data (hoje **38**, com os lotes `0033` e
+`0034` de 2026-11-22 e a cauda `0035`–`0038`).
 
 ```sql
 -- migrate:up
@@ -4345,7 +4341,7 @@ o BFF do portal. A correção é só de prosa, sem `GRANT` nem DDL.
 ### 5.33 Lote `0033` — `ops.idempotency_record` (DDL confirmado em 2026-11-22)
 
 **Decidido em 2026-11-22 (`M30`), fechando `LAC-ADM-02` e `LAC-ADM-06` do `wyd-admin`.** Uma tabela em
-`ops` guarda o registro de idempotência que o contrato C4 exige. A série passa a **33 arquivos** naquele
+`ops` guarda o registro de idempotência que o contrato C4 exige. A série passa a **38 arquivos** naquele
 lote e `Tab.` sobe de 97 para **98**.
 
 Alternativas recusadas: **a)** reutilizar a chave natural de cada rota — só `0011`, `0012` e `0034` têm
@@ -4445,8 +4441,8 @@ operação, com papel de manutenção, como o da fila de entrega (`M25`).
 
 **Decidido em 2026-11-22 (`M31`), fechando `LAC-ADM-07` do `wyd-admin`.** Onze tabelas: dez em `portal`
 (o mercado do portal) e uma em `game` (a custódia do item). É o schema que a armaria e o mercado já
-descrevem em `armaria-e-mercado.md` §3; aqui ele vira texto. A série passa a **34 arquivos e 109
-tabelas**, e `SCHEMA_VERSION` acompanha em **34** — **registro datado de 2026-11-22**; o head vigente
+descrevem em `armaria-e-mercado.md` §3; aqui ele vira texto. A série passou a **34 arquivos e 109
+tabelas** naquela data (hoje são **38**), e `SCHEMA_VERSION` acompanhou em **34** — **registro datado de 2026-11-22**; o head vigente
 é **36**, com `0035` e `0036` (§6 do `plano-migrations.md`).
 
 Alternativas recusadas: **a)** adiar o lote — `ADM-10` (C4 §4.9–§4.13) ficaria sem forma e a armaria do
@@ -4939,7 +4935,7 @@ Consequências:
 - O lote `0010` (`guild` e os três satélites) fechou em 2026-11-20 (§5.13) e o `0011` (economia, 10
   tabelas) fechou na mesma data (§5.14).
 - O adendo `0030` (conteúdo do portal: `news`, `banner`, `guide`, `launcher_release`) foi desenhado e
-  aprovado em 2026-11-20 (§5.15); com o `0031` e o `0032` (só `GRANT`), a série foi a 32 arquivos /
+  aprovado em 2026-11-20 (§5.15); com o `0031` e o `0032` (só `GRANT`), a série foi a 32 arquivos (hoje **38**, medido em `crates/wyd-db/migrations/`) /
   97 tabelas, e os lotes `0033` e `0034` de 2026-11-22 a levaram a **34 arquivos e 109 tabelas**.
 - O lote `0012` (`ops.delivery_queue`) fechou em 2026-11-20 (§5.16), com `M25`: o dreno usa
   `SELECT … FOR UPDATE SKIP LOCKED` e a linha fechada é expurgada 30 dias após `closed_at`.

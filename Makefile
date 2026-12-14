@@ -1,6 +1,6 @@
 # WYD (Rust) — automações executadas pelo agente no ambiente de dev.
 # Mapa das skills:
-# Uso: `uv run --project wyd-ops wyd-ops gate fast` antes de considerar qualquer issue pronta.
+# Uso: `make doc-build` valida o site (link e âncora) antes de considerar qualquer issue pronta.
 
 # Variáveis dos comandos
 PYTHON ?= python
@@ -14,7 +14,7 @@ DOCKER ?= docker
 .PHONY: help \
 		rust-fmt rust-lint rust-build rust-test-unit rust-test-integration rust-test-e2e rust-cov rust-cov-html rust-test-doc \
 		next-fmt next-lint next-typecheck next-build next-test-unit next-test-integration next-test-e2e next-test next-cov \
-		py-cov db-up db-seeds-check db-deploy-check docker-deploy-local
+		py-cov db-up db-seeds-check db-deploy-check docker-deploy-local doc-build doc-serve
 
 # help: exibe esta ajuda
 # Valida se tudo que é alvo está em .PHONY, para evitar que make interprete como arquivo.
@@ -50,25 +50,6 @@ rust-build:
 rust-test-unit:
 	$(CARGO) nextest run --workspace -E "kind(lib) + kind(bin)"
 
-# db-up: banco (skill: provar-schema) — sobe o `db` com `--wait` e aplica a série com o `db-init` one-shot
-# Ambiente local: docker compose up -d --wait db, depois docker compose run --rm db-init
-# Ambiente de CI/Precommit: não usar (o CI usa service container próprio)
-db-up:
-	@$(DOCKER) compose up -d --wait db
-	@$(DOCKER) compose run --rm db-init
-
-# db-seeds-check: banco (skill: provar-schema) — sobe PostgreSQL descartável, aplica migrations e os sete seeds duas vezes e roda as consultas de aceite da §7
-# Ambiente local: wyd-ops/scripts/ci/seeds-aceite.sh (usa initdb do host; sem ele, container postgres:17)
-# Ambiente de CI/Precommit: não usar (o CI tem job próprio de banco)
-db-seeds-check:
-	@wyd-ops/scripts/ci/seeds-aceite.sh
-
-# db-deploy-check: banco (skill: docker-deploy) — recria o volume de dev, roda o deploy dos seeds e confere contagens e login do admin
-# Ambiente local: wyd-ops/scripts/ci/seeds-deploy-local.sh (apaga o volume de desenvolvimento)
-# Ambiente de CI/Precommit: não usar (destrutivo e exige Docker)
-db-deploy-check:
-	@wyd-ops/scripts/ci/seeds-deploy-local.sh
-
 # rust-test-integration: test (skill: rust-test) — integração com nextest; sobe o banco antes
 # Ambiente local: nextest cargo run --workspace --all-features --no-fail-fast -E 'kind(test)'
 # Ambiente de CI/Precommit: cargo nextest run --workspace --all-features --no-fail-fast -E 'kind(test)'
@@ -94,11 +75,19 @@ rust-cov:
 rust-cov-html:
 	@$(CARGO) llvm-cov nextest --workspace --html --output-dir target/cov-html --all-features --ignore-run-fail
 
-# py-cov: cobertura do Python (skill: rust-test) — gera coverage.xml na raiz para o Coverage Gutters
-# Ambiente local: cd wyd-ops && uv run pytest --cov --cov-report=xml:../coverage.xml
-# Ambiente de CI/Precommit: não usar (o XML é para leitura local)
-py-cov:
-	@cd wyd-ops && uv run pytest --cov --cov-report=xml:../coverage.xml --cov-report=term-missing
+# doc-build: documentação (skill: escrever-documentacao) — monta o site com o Zensical
+# Ambiente local: cd wyd-docs && uv run zensical build --clean --strict
+# Ambiente de CI/Precommit: o job `gate-docs` roda o mesmo build
+# O site tem projeto uv próprio (`wyd-docs/pyproject.toml` + `uv.lock`), sem depender do CLI
+# `wyd-ops`. `strict = true` reprova link quebrado e âncora inexistente: o site valida a si mesmo.
+doc-build:
+	@cd wyd-docs && uv run zensical build --clean --strict
+
+# doc-serve: documentação (skill: escrever-documentacao) — serve o site local com recarga
+# Ambiente local: cd wyd-docs && uv run zensical serve
+# Ambiente de CI/Precommit: não usar (é prévia local)
+doc-serve:
+	@cd wyd-docs && uv run zensical serve
 
 # rust-test-doc: test (skill: rust-test) — executa todos os testes do projeto
 # Ambiente local: cargo test --workspace --doc

@@ -31,11 +31,11 @@ description: Implementa rota do backoffice WYD com autenticação, autorização
 |---|---|---|
 | Dashboard | `planejamento-0.1.0/wyd-admin/wyd-admin-0.1.0.md` | estado, contagem e checklist do sistema |
 | Páginas | `wyd-docs/docs/sistemas/wyd-admin/` | contrato, componentes e requisitos |
-| Issues | `planejamento-0.1.0/wyd-admin/docs/roadmap/` | fatia, DoD e dependência |
+| Plano do sistema | `planejamento-0.1.0/wyd-admin/docs/planos/reorganizacao-em-camadas.md` | camadas, fases e critério de saída |
 | Lacunas | `planejamento-0.1.0/wyd-admin/lacunas.md` §1 | o que bloqueia a execução |
 | Código | `crates/wyd-admin/` | crate do backoffice |
 | Teste | unidade no módulo; `crates/wyd-admin/tests/` quando a página abrir a pasta | prova |
-| Gate | `make gate-fast` no ciclo; `make gate` no fechamento | verificação |
+| Gate | `make doc-build` | verificação |
 
 Fluxo de issue, prova de teste e revisão vêm de `executar-issue`, `escrever-testes` e
 `revisar-entrega`; esta skill só cobre o que é próprio da rota administrativa.

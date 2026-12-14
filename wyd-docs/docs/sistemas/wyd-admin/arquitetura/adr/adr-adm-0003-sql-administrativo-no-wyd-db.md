@@ -3,7 +3,7 @@
 > Pergunta: "quem é dono do SQL que o `wyd-admin` escreve, e como isso se verifica?"
 > Público: Arquitetura, `wyd-admin` e `wyd-db`
 > Dono: equipe do `wyd-admin` (com aprovação de arquitetura e do `wyd-db`)
-> Base: [`banco.md`](../../../../../../planejamento-0.1.0/wyd-admin/docs/planos/banco.md); [`proposta-reorganizacao-em-camadas.md`](../../../../../../planejamento-0.1.0/wyd-admin/docs/planos/reorganizacao-em-camadas.md); [`ADR-DB-0006`](../../../wyd-db/arquitetura/adr/adr-db-0006-camadas-e-nomes-em-portugues.md)
+> Base: `planejamento-0.1.0/wyd-admin/docs/planos/banco.md` (página apagada em 2026-12-14; fica no git); [`proposta-reorganizacao-em-camadas.md`](../../../../../../planejamento-0.1.0/wyd-admin/docs/planos/reorganizacao-em-camadas.md); [`ADR-DB-0006`](../../../wyd-db/arquitetura/adr/adr-db-0006-camadas-e-nomes-em-portugues.md)
 > Revisado em: 2026-12-11
 
 **Estado:** aceito (2026-12-11) — aprovado pelo dono em 2026-12-11.
@@ -25,7 +25,7 @@ O mesmo crate guarda as tabelas que o admin escreve: a série e o DDL são do `w
 PostgreSQL do admin testam contra elas. O resultado é uma fronteira invertida: o dono do schema não é
 dono do SQL que escreve no schema.
 
-A página [`banco.md`](../../../../../../planejamento-0.1.0/wyd-admin/docs/planos/banco.md), aceita em
+A página `banco.md` (aceita em
 2026-12-01, registra o desenho atual: repositórios SQL, pool e transação no admin. Esta ADR muda esse
 desenho e, se aceita, obriga a página a ser revisada ou substituída.
 
@@ -72,6 +72,7 @@ A árvore que realiza a decisão está na
 ## Referências
 
 - Decisão: `D1` da proposta do `wyd-admin`, respondida em 2026-12-11.
-- Página que perde a decisão: `planejamento-0.1.0/wyd-admin/docs/planos/banco.md` (aceita em 2026-12-01).
+- Página que perde a decisão: `planejamento-0.1.0/wyd-admin/docs/planos/banco.md` (aceita em 2026-12-01;
+  apagada em 2026-12-14 — `LIMPEZA-2026-12-14.md` §8.11; o texto fica no git).
 - ADR irmã: `ADR-DB-0006` (camadas e nomes do `wyd-db`).
 - Série: `crates/wyd-db/migrations/0033_gateway_read_grants.sql` (`V`, 2026-12-11), ainda sem página na série.

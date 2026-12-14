@@ -32,11 +32,11 @@ description: Implementa ou altera o laço de tick do servidor WYD respeitando a 
 |---|---|---|
 | Dashboard | `planejamento-0.1.0/wyd-server/wyd-server-0.1.0.md` | estado e checklist do sistema |
 | Páginas | `wyd-docs/docs/sistemas/wyd-server/` | contrato, componentes e requisitos |
-| Issues | `planejamento-0.1.0/wyd-server/docs/roadmap/` | fatia, DoD e dependência |
+| Plano do sistema | `planejamento-0.1.0/wyd-server/docs/planos/reorganizacao-em-camadas.md` | camadas, fases e critério de saída |
 | Lacunas | `planejamento-0.1.0/wyd-server/lacunas.md` §1 | o que bloqueia a execução |
 | Código | `crates/wyd-server/` | crate do servidor |
 | Teste | unidade no módulo; `crates/wyd-server/tests/` quando a página abrir a pasta | prova |
-| Gate | `make gate-fast` no ciclo; `make gate` no fechamento | verificação |
+| Gate | `make doc-build` | verificação |
 
 Fluxo de issue, prova de teste e revisão vêm de `executar-issue`, `escrever-testes` e
 `revisar-entrega`; esta skill só cobre o que é próprio do laço de tick.

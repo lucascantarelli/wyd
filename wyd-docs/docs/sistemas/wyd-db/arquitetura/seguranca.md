@@ -107,7 +107,7 @@ tabela. Nenhuma rota pede `DELETE`.
 | Opção | Forma | Consequência |
 |---|---|---|
 | **D1 (decidida em 2026-11-21)** | arquivo novo `0026_admin_grants.sql` | não reabriu `0001`; a série passou de 31 para 32 arquivos e as citações de contagem e gates foram atualizadas na mesma entrega. Em 2026-11-22 o `0032` foi **emendado** com os `GRANT` da custódia (`character_item`, `character`) e a série fechou em **34 arquivos e 109 tabelas** |
-| D2 (não escolhida) | dentro de `0001_bootstrap.sql` | manteria a série em 31 arquivos (à época, com `0030`/`0031`), mas reabriria o DDL de `0001`, que o registro trata como congelável |
+| D2 (não escolhida) | dentro de `0001_bootstrap.sql` | manteria a série em 31 arquivos (hoje **38**, medido em `crates/wyd-db/migrations/`) (à época, com `0030`/`0031`), mas reabriria o DDL de `0001`, que o registro trata como congelável |
 | D3 (recusada) | no `db/roles.sql` do provision | `docs/planos/proposta-reorganizacao-em-camadas.md` §1 exclui privilégio de schema da série dali; `roles.sql` cria papel e mexe em `public` |
 
 ### Decisão registrada
@@ -125,7 +125,7 @@ todas as outras tabelas. `game.market_escrow` é escrita por `wyd_admin` e lida 
 `wyd_game` (`ddl-confirmado.md` §5.34).
 
 **O que a decisão mudou:** `ROLES` e o golden `db/roles.sql` (`docs/planos/proposta-reorganizacao-em-camadas.md`), a DSN nova
-(`WYD_DB_URL_ADMIN`) em `wyd-ops`, o arquivo `0032` (31 → 32 na série; hoje 34 arquivos e `Tab.` 109, com a
+(`WYD_DB_URL_ADMIN`) em `wyd-ops`, o arquivo `0032` (31 → 32 na série; hoje **38** arquivos, medidos em `crates/wyd-db/migrations/`, e `Tab.` 109, com a
 emenda da custódia), as citações de
 contagem dos dashboards e o teste de `wyd-admin` que hoje depende deste papel. **O que ela não muda:** tabela, coluna ou índice —
 as sete tabelas já existem.

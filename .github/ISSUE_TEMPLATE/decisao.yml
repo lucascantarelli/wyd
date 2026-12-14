@@ -74,7 +74,7 @@ body:
       label: Evidência de verificação (como verificar depois)
       description: Comando, arquivo ou teste que prova que a decisão foi aplicada. Sem isso é ADR sem prova.
       placeholder: |
-        - [ ] `make gate` verde
+        - [ ] `make doc-build` verde
         - [ ] `crates/wyd-db/migrations/00XX_*.sql` aplica e reverte
         - [ ] run/artefato: https://github.com/lucascantarelli/wyd/actions/runs/...
     validations:
@@ -142,17 +142,6 @@ body:
     validations:
       required: false
 
-  - type: dropdown
-    id: mcp
-    attributes:
-      label: MCP usado na análise
-      options:
-        - nenhum
-        - sequential-thinking
-        - server-memory
-        - sequential-thinking + server-memory
-    validations:
-      required: true
 
   - type: checkboxes
     id: integracoes

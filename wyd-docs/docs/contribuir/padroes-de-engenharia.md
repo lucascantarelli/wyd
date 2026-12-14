@@ -127,7 +127,7 @@ Fonte: `planejamento-0.1.0/wyd-ops/docs/planos/estrategia-de-testes.md`; cada si
   para esta página.
 - Teste nasce na pasta prevista pelo sistema; teste no root não é aceito.
 - Fixture/factory é centralizada; sem ID mágico, `sleep` como sincronização ou estado global.
-- `escrever-testes` escolhe o nível e escreve a prova; `revisar-codigo` revisa o teste no diff; `make gate` é o fechamento.
+- `escrever-testes` escolhe o nível e escreve a prova; `revisar-codigo` revisa o teste no diff; `make doc-build` é o fechamento.
 
 ## 10. Documentação
 
@@ -138,7 +138,7 @@ Fonte: `wyd-docs/docs/sistemas/wyd-docs/convencoes.md` (forma), `guia-autor/inde
 - O fato tem um dono; página comum aponta o dono e não copia número/limiar.
 - Página nova precisa ser alcançável pelo mapa/índice; link relativo quebrado e âncora morta
   reprovam.
-- `revisar-documentacao` faz a revisão; `make gate` fecha o site.
+- `revisar-documentacao` faz a revisão; `make doc-build` fecha o site.
 
 ## 11. Observabilidade
 
@@ -170,7 +170,7 @@ Cada issue aponta para:
 
 - o `SKILL.md` em `.agents/skills/comuns/<skill>/SKILL.md`;
 - o caso de aceitação correspondente na §5.1 do inventário;
-- o DoD de `make gate`, vínculo no inventário e evidência de fechamento.
+- o DoD de `make doc-build`, vínculo no inventário e evidência de fechamento.
 
 ## 13. Decisões de processo
 

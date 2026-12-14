@@ -66,13 +66,13 @@ skill própria, e esta as chama em vez de repetir o conteúdo delas.
 |---|---|---|
 | nome e pasta do arquivo | `wyd-docs/docs/sistemas/wyd-ops/estrutura-de-pastas-e-modulos.md` §2.4 | `make layout` |
 | nada executável em `planejamento-0.1.0/` | `AGENTS.md` §5 | `make layout` |
-| página com cabeçalho e estado | `wyd-docs/docs/sistemas/wyd-db/convencoes.md` §Cabeçalho de página | `make gate` |
+| página com cabeçalho e estado | `wyd-docs/docs/sistemas/wyd-db/convencoes.md` §Cabeçalho de página | `make doc-build` |
 | título e corpo da issue | `planejamento-0.1.0/wyd-ops/docs/github-mapping.md` §1 | `gh issue view` |
 | título e corpo do PR | `planejamento-0.1.0/wyd-ops/docs/github-mapping.md` §4 | `.github/pull_request_template.md` |
 | branch | `planejamento-0.1.0/wyd-ops/docs/github-mapping.md` §3 | `git branch --show-current` |
 | commit | `.agents/skills/comuns/executar-issue/SKILL.md` §Passos | `git log --oneline develop..HEAD` e `LAC-SKILL-02` |
 | label e milestone | `planejamento-0.1.0/wyd-ops/docs/github-mapping.md` §2 | `gh issue view` |
-| o gate concorda | `wyd-docs/docs/sistemas/wyd-ops/devops/index.md` §2 | `make gate-fast` |
+| o gate concorda | `wyd-docs/docs/sistemas/wyd-ops/devops/index.md` §2 | `make doc-build` |
 
 Convenção sem norma escrita é observação, não bloqueio. Onde a norma e o gate divergem, o achado é a
 divergência: conserte a causa, não o gate.
@@ -120,7 +120,7 @@ divergência: conserte a causa, não o gate.
 | sem segredo | busca no diff por nome de variável e padrão de chave |
 | checks verdes | `gh pr checks` sem `fail`/`pending` |
 | notificação entregue | mensagem do canal lida |
-| gate verde | `make gate-fast` no ciclo, `make gate` no fechamento |
+| gate verde | `make doc-build` no ciclo, `make doc-build` no fechamento |
 
 ## Quando parar e perguntar
 

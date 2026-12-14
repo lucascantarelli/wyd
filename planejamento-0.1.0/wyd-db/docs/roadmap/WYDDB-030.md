@@ -32,7 +32,7 @@ Criar `sistema_pg` com aplicação da série, reaplicação sem mudança, drift 
 - [x] Dois processos: um aplica, o outro espera e termina sem aplicar.
 
 O critério 1 foi reescrito em 2026-11-26 com aprovação do dono para refletir `Q-ALVO-2` = B1: a prova
-contra a série materializada (34 arquivos e checksums reais) fica pendente da curadoria dos seis seeds
+contra a série materializada (38 arquivos e checksums reais) fica pendente da curadoria dos seis seeds
 ausentes, dona da `WYDDB-031`, e não é pré-requisito desta fatia.
 
 ## Evidência de fechamento (2026-11-26)

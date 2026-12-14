@@ -134,5 +134,5 @@ o subcomando `docs` existe.
 - `.github/actions/docs-check/action.yml` — sincronização do ambiente e `gate full` no CI.
 - `wyd-docs/zensical.toml` — configuração única do site (`docs_dir`, `site_dir`, `strict = true`).
 - `wyd-ops/src/wyd_ops/gate/checks/layout.py` — regra que hoje reprova `pyproject.toml` em `wyd-docs/`.
-- `planejamento-0.1.0/wyd-docs/wyd-docs-0.1.0.md` §9.1 — censo e páginas montadas.
+- `planejamento-0.1.0/GAP_INVENTORY.md` — censo e páginas montadas.
 - Índice: `wyd-docs/docs/sistemas/wyd-ops/arquitetura/adr/index.md` §2.2.

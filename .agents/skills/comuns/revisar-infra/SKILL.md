@@ -36,7 +36,7 @@ executado.
    segredo. `write-all` é bloqueio.
 3. **Pin e proveniência.** Action por SHA com comentário de versão; imagem com tag por SHA, provenance e
    SBOM; `:latest` só de `develop`.
-4. **Gate único.** Job chama `make gate-fast`/`make gate`, não comando paralelo que o ambiente local não
+4. **Gate único.** Job chama `make doc-build`, não comando paralelo que o ambiente local não
    reproduz.
 5. **Cache e concorrência.** Chave por lockfile, sem segredo no cache, `concurrency` cancelando run velho;
    cache que serve artefato de outro commit é bloqueio.
@@ -57,10 +57,10 @@ executado.
 | Critério | Norma dona | Prova |
 |---|---|---|
 | gatilho, permissão, concorrência, timeout e matriz | `wyd-docs/docs/sistemas/wyd-ops/devops/index.md` §12.1 | `.github/workflows/ci.yml` |
-| action e imagem fixadas | `wyd-docs/docs/sistemas/wyd-ops/devops/index.md` §5 | `make gate` |
+| action e imagem fixadas | `wyd-docs/docs/sistemas/wyd-ops/devops/index.md` §5 | `make doc-build` |
 | check obrigatório | `wyd-docs/docs/sistemas/wyd-ops/devops/index.md` §2 | `.github/workflows/ci.yml` |
 | cache e artefato | `wyd-docs/docs/sistemas/wyd-ops/devops/index.md` §4 | `.github/workflows/ci.yml` |
-| gate único | `wyd-docs/docs/sistemas/wyd-ops/devops/index.md` §12.1 | `make gate-fast` |
+| gate único | `wyd-docs/docs/sistemas/wyd-ops/devops/index.md` §12.1 | `make doc-build` |
 | falha | `wyd-docs/docs/sistemas/wyd-ops/devops/index.md` §9 | `gh run view` |
 | deploy, smoke e rollback | `wyd-docs/docs/sistemas/wyd-ops/devops/index.md` §3 | `make rollback` |
 | notificação | `wyd-docs/docs/sistemas/wyd-ops/devops/index.md` §7 | `.github/actions/resultado/action.yml` |
@@ -77,7 +77,7 @@ executado.
 |---|---|---|
 | `gh run view --log-failed` | primeira falha real do run | sem `--watch` em laço |
 | `docker compose config` | validar Compose sem subir | não prova runtime |
-| `make gate-fast` | domínio de workflow e layout | full para site e imagem |
+| `make doc-build` | domínio de workflow e layout | full para site e imagem |
 | Slack (integração) | conferir notificação no canal | leitura; envio só com pedido |
 | `github-actions-docs` (cloud) | sintaxe e permissão oficiais | a regra do projeto é a página dona |
 

@@ -20,12 +20,10 @@ Closes #
 - [ ] Correção de bug ou regressão
 - [ ] Refatoração sem mudança de comportamento
 
-## Skills carregadas (e MCP/integrações)
+## Skills carregadas (e integrações)
 
 - **Skill obrigatória da issue:** <!-- copie o skill_principal da página/issue -->
 - **Complementares usadas:** <!-- ou "nenhuma" -->
-- **MCP usado:** <!-- ex.: sequential-thinking para o plano; server-memory para o contexto; ou "nenhum" -->
-- **Memória lida/gravada:** <!-- entidades consultadas no server-memory e o que foi gravado no fim; ou "grafo indisponível" -->
 - **Integrações usadas:** <!-- GitHub, Slack, ... ou "nenhuma" -->
 - **Como foi verificado:** <!-- ex.: cloud_read_skill antes do primeiro edit; SKILL.md relido -->
 

@@ -37,7 +37,7 @@ pronto, mesmo que o YAML esteja verde.
    recebe segredo nem permissão de escrita.
 3. **Action por SHA.** `uses: owner/action@<sha> # vX.Y.Z`; action nova é decisão registrada, não
    conveniência de marketplace.
-4. **Gate em um ponto.** Job que verifica chama `make gate-fast`/`make gate`; não invente comando novo no
+4. **Gate em um ponto.** Job que verifica chama `make doc-build`; não invente comando novo no
    YAML que o gate local não executa igual.
 5. **Cache e concorrência declarados.** `concurrency` cancela run velho; cache tem chave por lockfile e
    não guarda segredo. Custo do plano gratuito é restrição de desenho.
@@ -67,7 +67,7 @@ pronto, mesmo que o YAML esteja verde.
 | contexto de build | `wyd-docs/docs/sistemas/wyd-ops/devops/index.md` §3 | `docker compose config` |
 | Compose base sem `build:` | `wyd-docs/docs/sistemas/wyd-ops/devops/index.md` §12.1 | `docker compose config` |
 | healthcheck e dependência | `wyd-docs/docs/sistemas/wyd-ops/devops/index.md` §3 | `docker-compose.yml` |
-| Make como fachada | `wyd-docs/docs/sistemas/wyd-ops/devops/index.md` §12.1 | `make gate-fast` |
+| Make como fachada | `wyd-docs/docs/sistemas/wyd-ops/devops/index.md` §12.1 | `make doc-build` |
 | workflow e action | `wyd-docs/docs/sistemas/wyd-ops/devops/index.md` §12.1 | `.github/workflows/ci.yml` |
 | reusable workflow | `wyd-docs/docs/sistemas/wyd-ops/devops/index.md` §12.1 | `.github/workflows/ci.yml` |
 | imagem publicada | `wyd-docs/docs/sistemas/wyd-ops/devops/index.md` §3 | `make rollback` |
@@ -82,7 +82,7 @@ Workflow e imagem em profundidade continuam em `operar-ci-e-imagem`; esta skill 
 
 | Ferramenta | Uso | Limite |
 |---|---|---|
-| `make gate-fast` / `make gate` | prova local do domínio e do site | full exige Docker |
+| `make doc-build` | prova local do domínio e do site | full exige Docker |
 | `docker compose config` | validar Compose sem subir | não prova runtime |
 | `gh run list` / `gh run view --log-failed` | run real e primeira falha | sem `--watch` em laço |
 | Slack (integração) | conferir a mensagem do canal após o run | leitura; envio só com pedido |

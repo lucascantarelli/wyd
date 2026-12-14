@@ -53,7 +53,7 @@ body:
       label: Definition of Done
       description: Verificável, com comando ou arquivo.
       placeholder: |
-        - [ ] `make gate` verde
+        - [ ] `make doc-build` verde
         - [ ] `cargo test -p wyd-db --lib` verde
         - [ ] página dona atualizada na mesma entrega
     validations:
@@ -150,17 +150,6 @@ body:
     validations:
       required: false
 
-  - type: dropdown
-    id: mcp
-    attributes:
-      label: MCP usado na execução
-      options:
-        - nenhum
-        - sequential-thinking
-        - server-memory
-        - sequential-thinking + server-memory
-    validations:
-      required: true
 
   - type: checkboxes
     id: integracoes

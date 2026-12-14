@@ -291,7 +291,7 @@ As três `externa` do `wyd-db` (`lacunas.md` §1) não entram nas oito perguntas
 | 2 | regras de PII, retenção, log e captura | `docs/specs/restricoes-e-premissas.md` §2 | `wyd-db` |
 | 3 | nota do `identifier_hash` reidentificável | `docs/arquitetura/seguranca.md` | `wyd-db` |
 | 4 | `M32` fechada, com decisão, alternativas recusadas e evidência | `lacunas.md` §2.3, §1 e §2.4 | `wyd-db` |
-| 5 | contagem de lacunas refletida na cópia publicada | `wyd-docs/proximos-passos.md` | `wyd-docs` |
+| 5 | contagem de lacunas refletida na cópia publicada | `planejamento-0.1.0/wyd-ops/docs/planos/planejamento-do-projeto.md` | `wyd-ops` |
 
 As cinco entregas foram feitas na mesma data; a `M32` fechou em `lacunas.md` §2.3.
 

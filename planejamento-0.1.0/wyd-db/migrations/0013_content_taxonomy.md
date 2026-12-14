@@ -265,8 +265,8 @@ permissão de escrita.
 
 | Assunto | Onde fecha |
 |---|---|
-| Conteúdo das quatro taxonomias de look-up (20 sistemas, 6 classes, 13 linhagens, 16 categorias) | `0016_seed_taxonomy` |
-| Os 55 `EF_*` de `item_effect` | `0017_seed_item_catalog` |
+| Conteúdo das quatro taxonomias de look-up (20 sistemas, 6 classes, 13 linhagens, 16 categorias) | `crates/wyd-db/seeds/conteudo.sql` (o antigo `0016_seed_taxonomy` saiu da série em `B3`, 2026-12-12) |
+| Os 55 `EF_*` de `item_effect` | `crates/wyd-db/seeds/conteudo.sql` (o antigo `0017_seed_item_catalog` saiu da série em `B3`) |
 | Vínculo item × efeito (`item_catalog.effect_names`) | `0014_content_item` |
 | Número de categoria no fio, se o cliente tiver um | `0014`/cliente; este arquivo **não** cria coluna numérica |
 | Evolução de classe (`evolution_of`) | produto, sem decisão registrada |

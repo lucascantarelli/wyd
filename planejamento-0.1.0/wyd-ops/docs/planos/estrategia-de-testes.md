@@ -34,9 +34,9 @@ Regra: teste de linha não substitui capacidade provada. A matriz de rastreabili
 | `wyd-admin` | `wyd-admin/docs/planos/plano-de-testes.md` | 1 alvo (`sistema`); feature `pg` com `#![cfg]` em cada assunto; `contrato` é skeleton |
 | `wyd-server` | `wyd-server/docs/planos/plano-de-testes.md` | 4 alvos (`contrato`, `integracao`, `sistema`, `e2e`) |
 | `wyd-core` | `wyd-core/docs/planos/plano-de-testes.md` | 1 alvo (`unidade`) com três assuntos |
-| `wyd-net` | `wyd-net/docs/planos/plano-de-testes.md` | 2 alvos (`integracao`, `carga`) |
+| `wyd-net` | `wyd-net/docs/planos/reorganizacao-em-camadas.md` §5 | 2 alvos (`integracao`, `carga`) |
 | `wyd-sim` | `wyd-sim/docs/planos/plano-de-testes.md` | 2 alvos (`contrato`, `propriedade`) |
-| `wyd-bots` | `wyd-bots/docs/planos/plano-de-testes.md` | 2 alvos (`contrato`, `sistema`) |
+| `wyd-bots` | `wyd-bots/docs/planos/reorganizacao-em-camadas.md` §5 | 2 alvos (`contrato`, `sistema`) |
 | `wyd-protocol` | `wyd-protocol/docs/planos/plano-de-testes.md` | 2 alvos (`contrato`, `integracao`) |
 | `wyd-client/tools` | `wyd-client/docs/planos/plano-de-testes.md` | crate `wyd-captura`, membro do workspace; 1 alvo (`integracao`) |
 | `wyd-launcher-ui` | `wyd-launcher/docs/planos/plano-de-testes.md` | sem alvo; só compila no Windows, então a pasta `tests/` espera o primeiro teste de UI |

@@ -43,12 +43,9 @@ flowchart LR
 
 ## Em que fase o site está
 
-A ordem de produção é do plano diretor (`wyd-docs-0.1.0.md` §9) e o critério de saída da fase 4 é do
-mapa do sistema (`roadmap-fase-3-para-4.md`); nenhum dos dois é publicado, e esta página aponta para
-eles sem repetir fase nem critério.
-
-O estado cruzado de planejamento e código de todos os projetos está no
-`mapa de gaps` (`planejamento-0.1.0/wyd-docs/docs/planos/mapa-de-gaps.md`).
+O estado cruzado de planejamento e código de todos os projetos está em
+`planejamento-0.1.0/GAP_INVENTORY.md`; a ordem das fases é do
+`planejamento-0.1.0/wyd-ops/docs/planos/planejamento-do-projeto.md`.
 
 ## O que o Zensical entrega sem código do projeto
 
@@ -63,18 +60,17 @@ código do projeto (tema próprio, navegação gerada, catálogo de rótulos). N
 | admonition, abas, detalhe, ícones, emoji, notas e definições | `[project.markdown_extensions]` |
 | diagramas Mermaid no tema claro e no escuro | cerca `mermaid` em `pymdownx.superfences` |
 | avisos no formato do GitHub, portáteis para PR | `pymdownx.quotes.callouts` |
-| redirect de página movida | `redirects.tsv`, lido pela montagem |
 
-O `mkdocs.yml` continua não existindo: a configuração do site é `zensical.toml`, e o gate confere
-que ele está versionado (`make layout`).
+
+O `mkdocs.yml` continua não existindo: a configuração do site é `zensical.toml`, versionado no
+repositório, e `make doc-build` monta o site com ele.
 
 ## O que o site não publica
 
-Plano diretor, `lacunas.md`, `src/`, `tests/`, `prompts/` e `skills/` ficam fora; a regra completa,
-com origem e destino de cada pasta, é a de `wyd-docs-0.1.0.md` §3.
+Plano diretor, `lacunas.md`, `src/`, `tests/`, `prompts/` e `skills/` ficam fora; a montagem é a de
+`zensical.toml` mais `make doc-build`.
 
-O teto de páginas e o gate são do plano diretor (`wyd-docs-0.1.0.md`); as decisões pendentes têm
-dono e estado em `lacunas.md` §1.
+As decisões pendentes têm dono e estado em `lacunas.md` §1.
 
 ## Mapa de páginas
 
@@ -101,13 +97,7 @@ Este mapa garante que toda página de `docs/` seja alcançável a partir deste �
 
 ### planos
 
-- `wyd-docs — métrica do site` (`planejamento-0.1.0/wyd-docs/docs/planos/metricas.md`)
-- `plano-de-testes` (`planejamento-0.1.0/wyd-docs/docs/planos/plano-de-testes.md`)
-
-### roadmap
-
-- `index` (`planejamento-0.1.0/wyd-docs/docs/roadmap/index.md`)
-- `roadmap` (`planejamento-0.1.0/wyd-docs/docs/roadmap/roadmap.md`)
+- `migracao-para-zensical` (`planejamento-0.1.0/wyd-docs/docs/planos/migracao-para-zensical.md`)
 
 ### specs
 

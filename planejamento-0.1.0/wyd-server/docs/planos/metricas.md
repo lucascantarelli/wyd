@@ -28,7 +28,7 @@ Comandos executados na raiz do repositório.
 | páginas autorais de `docs/` | **15** | `find wyd-docs/docs/sistemas/wyd-server -name '*.md' -not -path '*/gerado/*' \| grep -v '/proposta-' \| wc -l` |
 | páginas totais em `docs/` | **16** | `find wyd-docs/docs/sistemas/wyd-server -name '*.md' \| wc -l` |
 | páginas em `docs/planos/` | **3** | `find planejamento-0.1.0/wyd-server/docs/planos -name '*.md' \| wc -l` |
-| páginas em `docs/roadmap/` | **6** | `find planejamento-0.1.0/wyd-server/docs/roadmap -name '*.md' \| wc -l` |
+| páginas em `docs/roadmap/` | **0** — as 6 saíram em 2026-12-14 (`LIMPEZA-2026-12-14.md` §8.15) | — |
 | arquivos `.rs` em `crates/wyd-server/src` | **19** | `find crates/wyd-server/src -name '*.rs' \| wc -l` |
 | funções públicas | **60** | `grep -rho 'pub fn ' crates/wyd-server/src \| wc -l` |
 | alvos `[[test]]` no `Cargo.toml` | **0** | `grep -c '\[\[test\]\]' crates/wyd-server/Cargo.toml` |

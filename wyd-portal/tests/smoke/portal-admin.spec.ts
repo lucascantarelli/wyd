@@ -201,7 +201,9 @@ test("cadastro de conta confirma o e-mail no browser", async ({ page }) => {
 	await page.goto("/cadastro");
 	await page.getByLabel("Nome de exibição").fill("Smoke Browser");
 	await page.getByLabel("E-mail").fill(novoEmail);
-	await page.getByLabel("Senha (mínimo 12 caracteres)").fill("Senha-forte-2026!");
+	await page
+		.getByLabel("Senha (mínimo 12 caracteres)")
+		.fill("Senha-forte-2026!");
 	await page.getByLabel("Li e aceito os termos de uso.").check();
 	await page.getByLabel("Li e aceito a política de privacidade.").check();
 	await page.getByRole("button", { name: "Criar conta" }).click();
@@ -246,8 +248,7 @@ test("ação real do painel: ajuste de carteira no wyd-admin", async ({
 	await page.getByLabel("Código TOTP").fill(totp(segredoMfa));
 	const resposta = page.waitForResponse(
 		(r) =>
-			r.url().endsWith("/api/admin/acoes") &&
-			r.request().method() === "POST",
+			r.url().endsWith("/api/admin/acoes") && r.request().method() === "POST",
 	);
 	await page.getByRole("button", { name: "Ajustar no wyd-admin" }).click();
 	expect((await resposta).status()).toBe(200);

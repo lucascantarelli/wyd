@@ -122,7 +122,7 @@ tabelas** — `portal.person` (e-mail sintético e hash Argon2id de `dev-only`),
 vaga e o mesmo hash), `content.content_version` (linha única `id = 1`, porque `game.character` tem FK
 para ela e o `0016` está bloqueado), `game.character` (conta, vaga, nome, classe e `content_version =
 1`) e `game.server_channel` (canal de instalação, exigido pela FK de `game.session`). Não é migration: a
-série de 34 arquivos e o `SCHEMA_VERSION` não mudam, e os seis seeds de conteúdo continuam bloqueados.
+série de 38 arquivos e o `SCHEMA_VERSION` não mudam, e os seis seeds de conteúdo continuam bloqueados.
 
 | Alternativa | Por que foi descartada |
 |---|---|

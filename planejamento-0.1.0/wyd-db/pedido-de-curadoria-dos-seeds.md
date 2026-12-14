@@ -14,7 +14,11 @@ o ponto de partida do diff, não substitui a reconferência no cliente que este 
 escrito aqui é pedido, não resultado.
 
 ## 1. O que está bloqueado e por quê
-**Sem arquivo no repositório:** `0016-seed-taxonomy.sql`, `0017-seed-item-catalog.sql`, `0018-seed-skill-catalog.sql`, `0020-seed-world.sql`, `0023-seed-rules.sql`, `0027-seed-quests-events.sql` — caminho planejado (ou nome do legado citado como referência); nenhum desses arquivos está versionado hoje.
+> **Histórico desde 2026-12-12 (`B3`).** Os seis arquivos que este pedido cobre
+> (`0016-seed-taxonomy.sql`, `0017-seed-item-catalog.sql`, `0018-seed-skill-catalog.sql`,
+> `0020-seed-world.sql`, `0023-seed-rules.sql`, `0027-seed-quests-events.sql`) **saíram da série** e
+> nenhum existe no repositório (`V`, 2026-12-14). O dado vive em `crates/wyd-db/seeds/conteudo.sql`. A
+> página fica como registro do pedido; ela não descreve arquivo atual.
 
 A fonte dos seis é o **cliente 7662 medido** (decisão do dono, 2026-11-23), e nenhuma contagem de
 2026-11-08/15 vira verdade sem reconferência (`plano-migrations.md` §4). Enquanto a medição não voltar,

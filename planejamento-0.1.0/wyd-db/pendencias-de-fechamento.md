@@ -280,6 +280,10 @@ O aceite **não** foi simulado: a regra está decidida, mas nenhuma página nova
 Todos dependem do cliente 7662 medido, não de uma decisão de schema; o valor herdado não é fonte
 verificada (`plano-migrations.md` §4). Custo é estimativa de curadoria + escrita.
 
+> **Histórico desde 2026-12-12 (`B3`).** Os seis seeds abaixo saíram da série de migrations e o dado
+> vive em `crates/wyd-db/seeds/conteudo.sql` (`V`, 2026-12-14). A tabela registra o pedido da data; ela
+> não descreve arquivo atual.
+
 | ID | Pendência | Dono | Custo estimado | Dependência externa | Consequência de não fazer | Desbloqueia |
 |---|---|---|---|---|---|---|
 | `0016-seed-taxonomy` | reconferir contagens de taxonomia na fonte | curadoria de conteúdo + dono | 1 sessão + 2 h | cliente 7662 medido | página não escrita; seed de `0013` não roda | conteúdo de taxonomia |
@@ -2593,7 +2597,8 @@ o vínculo depois (§6.6.22.5). Com a resposta, a instrução foi seguir para o 
 
 **Método da revisão** (as 37, antes da assinatura): cabeçalho de 5 linhas; linha de estado; legenda
 `P`/`H`/`V`; `Base:` preenchido; links relativos e caminhos inline resolvendo; nenhum `TODO`/placeholder;
-nenhum segredo; números com fonte; e coerência com as decisões fechadas (`Q-BLK-24`, série de 34 arquivos).
+nenhum segredo; números com fonte; e coerência com as decisões fechadas (`Q-BLK-24`, série de 34
+arquivos naquela data; hoje são **38**).
 Checagem mecânica por `grep`/laço nos 37 arquivos e **leitura integral das 37** (11 primeiro, 26 na
 passada de fechamento).
 

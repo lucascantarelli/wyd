@@ -88,10 +88,11 @@ Este mapa garante que toda página de `docs/` seja alcançável a partir deste �
 
 - `plano-de-testes` (`planejamento-0.1.0/wyd-server/docs/planos/plano-de-testes.md`)
 
-### roadmap
+### planos
 
-- `index` (`planejamento-0.1.0/wyd-server/docs/roadmap/index.md`)
-- `roadmap` (`planejamento-0.1.0/wyd-server/docs/roadmap/roadmap.md`)
+- `reorganizacao-em-camadas` (`planejamento-0.1.0/wyd-server/docs/planos/reorganizacao-em-camadas.md`)
+- `esqueleto-de-ponta-a-ponta` (`planejamento-0.1.0/wyd-server/docs/planos/esqueleto-de-ponta-a-ponta.md`)
+- `metricas` (`planejamento-0.1.0/wyd-server/docs/planos/metricas.md`)
 
 ### specs
 

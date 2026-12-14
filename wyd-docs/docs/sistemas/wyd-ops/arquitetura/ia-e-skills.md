@@ -273,7 +273,7 @@ O template do PR tem a seção **Skills carregadas (e MCP/integrações)**; pree
 - **Complementares usadas:** `writing-plans` — plano da fatia antes do primeiro edit
 - **MCP usado:** sequential-thinking — quatro passos de escopo, dono e prova; server-memory — nenhum
 - **Integrações usadas:** GitHub (issue #N, PR #N, run do CI) e Slack (mensagem do canal)
-- **Como foi verificado:** `make gate` verde no run e mensagem do canal lida
+- **Como foi verificado:** `make doc-build` verde no run e mensagem do canal lida
 ```
 
 Regras do registro:
@@ -294,7 +294,7 @@ continuam no template; o conteúdo é conferido por pessoa na revisão do PR.
 - [ ] `search_mcp_tools` mostra `sequential-thinking` e `server-memory`; se faltar, configurou no
       cliente — não no repositório;
 - [ ] leu a memória no início e gravou o estado no fim (`usar-memoria`);
-- [ ] rodou `make gate-fast` antes do primeiro push (o `pre-push` já o executa);
+- [ ] rodou `make doc-build` antes do primeiro push (o `pre-push` já o executa);
 - [ ] preencheu a §4.4 no PR.
 
 ### 4.6 Fonte única da skill de projeto (2026-11-29)

@@ -41,8 +41,8 @@ garantias e os donos estão na [referência de contratos](../referencia/contrato
 | `tests/e2e/` | fio ponta a ponta com codec real | bloqueado por `LPRT-03` |
 | `tests/propriedade/` | fuzz de buffer sem panic | não existe |
 
-O que cada teste precisa provar (nove comportamentos, da ordem FIFO à recusa da segunda conexão) está em
-`planejamento-0.1.0/wyd-net/docs/planos/plano-de-testes.md` §"O que cada teste precisa provar". Isolamento:
+O que cada teste precisa provar (nove comportamentos, da ordem FIFO à recusa da segunda conexão) está na
+§5 de `planejamento-0.1.0/wyd-net/docs/planos/reorganizacao-em-camadas.md`. Isolamento:
 socket efêmero por teste, fixture por factory de bytes, timeout explícito em vez de `sleep`, nenhum estado
 global e nenhum `#[ignore]` sem issue dona. Cobertura mínima de 85% por capacidade.
 

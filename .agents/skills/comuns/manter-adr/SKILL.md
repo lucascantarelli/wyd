@@ -39,7 +39,7 @@ proposta.
 | ADR está no índice | linha no índice com ID, status, sistema e arquivo |
 | "como verificar" é executável | comando, arquivo ou teste nomeado |
 | não há duplicata | busca por ID e assunto no índice |
-| links resolvem | `make gate`/`gate-docs` verde |
+| links resolvem | `make doc-build`/`gate-docs` verde |
 
 ## Quando parar e perguntar
 

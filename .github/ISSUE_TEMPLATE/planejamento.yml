@@ -75,9 +75,9 @@ body:
     id: evidencia
     attributes:
       label: Evidência de verificação
-      description: Como o aceite é provado — gate, build do site, link de página publicada e, quando houver, run/artefato do CI.
+      description: Como o aceite é provado — build do site, link de página publicada e, quando houver, run/artefato do CI.
       placeholder: |
-        - [ ] `make gate-fast` verde
+        - [ ] `make doc-build` verde
         - [ ] página em /sistemas/wyd-db/...
         - [ ] revisão de quem não escreveu
     validations:
@@ -144,17 +144,6 @@ body:
     validations:
       required: false
 
-  - type: dropdown
-    id: mcp
-    attributes:
-      label: MCP usado na análise
-      options:
-        - nenhum
-        - sequential-thinking
-        - server-memory
-        - sequential-thinking + server-memory
-    validations:
-      required: true
 
   - type: checkboxes
     id: integracoes

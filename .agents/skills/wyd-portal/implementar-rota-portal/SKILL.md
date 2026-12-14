@@ -39,7 +39,7 @@ description: Implementa página ou rota do portal WYD em Next.js com sessão, DT
 | Código | `wyd-portal/` (Next.js): `src/dominio/`, `src/aplicacao/`, `src/adaptadores/` | aplicação do portal |
 | Gateway | `wyd-portal/src/adaptadores/saida/gateway/` e `crates/wyd-admin/src/adaptadores/entrada/http/portal/` | contrato HTTP que a tela consome |
 | Teste | junto do componente; E2E conforme `docs/planos/plano-de-testes.md` do sistema | prova |
-| Gate | `uv run --project wyd-ops wyd-ops gate fast` no ciclo; `... gate full` no fechamento | verificação |
+| Gate | `make doc-build` | verificação |
 
 Fluxo de issue, prova de teste e revisão vêm de `executar-issue`, `escrever-testes` e
 `revisar-entrega`; esta skill só cobre o que é próprio da rota do portal.

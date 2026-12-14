@@ -787,7 +787,9 @@ site, §Diagramas e §Links e citações, e escrever as duas versões criaria do
 teto da pasta caiu de **8 para 5**; a página `imagens-e-evidencias.md` ficou e foi escrita na mesma data.
 
 ### 6.15 `migrations/*.md`
-**Sem arquivo no repositório:** `0016-seed-taxonomy.md`, `0016-seed-taxonomy.sql`, `0017-seed-item-catalog.md`, `0017-seed-item-catalog.sql`, `0018-seed-skill-catalog.md`, `0018-seed-skill-catalog.sql`, `0020-seed-world.md`, `0020-seed-world.sql`, `0023-seed-rules.md`, `0023-seed-rules.sql`, `0027-seed-quests-events.md`, `0027-seed-quests-events.sql` — caminho planejado (ou nome do legado citado como referência); nenhum desses arquivos está versionado hoje.
+**Nomes antigos, sem arquivo:** `0016-seed-taxonomy`, `0017-seed-item-catalog`,
+`0018-seed-skill-catalog`, `0020-seed-world`, `0023-seed-rules` e `0027-seed-quests-events` são
+históricos — saíram da série em `B3` (2026-12-12) e o dado vive em `crates/wyd-db/seeds/`.
 
 **`index.md`** — pergunta: "qual migration criou o quê?". Obrigatório: tabela da série na ordem, com
 `arquivo → páginas de tabela criadas → seed (sim/não) → observação`; total com fonte e data; regra
@@ -800,9 +802,9 @@ do `down` de seed; o comando de cada camada de verificação (estrutural, contra
 ciclo); o que fazer quando uma migration já rodou em produção. O **porquê** de cada regra fica em
 `arquitetura/migracoes.md` e nos ADRs correspondentes.
 
-**34 páginas `NNNN-<slug>.md` planejadas**, uma por arquivo da série nova (os 29 nomes originais foram
-aprovados em `P8` em 2026-11-18; a série vigente, sua ordem e os cinco adendos são de
-`plano-migrations.md` §3) — pergunta: "o que este arquivo faz e como reverto?". Formato fixo:
+**38 páginas `NNNN_<slug>.md`**, uma por arquivo da série (a lista, a ordem e o link de cada página são
+de [`migrations/index.md`](migrations/index.md), dono único da tabela; esta seção não repete a lista) —
+pergunta: "o que este arquivo faz e como reverto?". Formato fixo:
 `objetivo` (1–3 linhas), `tabelas criadas/alteradas` (com link para `gerado/`), `seeds inseridos`
 (origem e reversão), `dependências` (migration anterior exigida), `down` (o que faz exatamente),
 `risco de rollback`, `verificação` (comando).
@@ -815,49 +817,18 @@ em `kebab-case` sem acento (§6.14, `estrutura-e-navegacao.md`). A ordem das pá
 A lista abaixo registra os 34 pares; o estado de escrita de cada página é acompanhado em
 `migrations-checklist.md`.
 
-| # | Arquivo da série | Página |
-|---:|---|---|
-| 1 | `0001_bootstrap.sql` | `0001_bootstrap.md` |
-| 2 | `0002_ops_audit.sql` | `0002_ops_audit.md` |
-| 3 | `0003_portal_person.sql` | `0003_portal_person.md` |
-| 4 | `0004_portal_access.sql` | `0004_portal_access.md` |
-| 5 | `0005_game_account.sql` | `0005_game_account.md` |
-| 6 | `0006_game_character.sql` | `0006_game_character.md` |
-| 7 | `0007_game_session.sql` | `0007_game_session.md` |
-| 8 | `0008_game_skills.sql` | `0008_game_skills.md` |
-| 9 | `0009_game_inventory.sql` | `0009_game_inventory.md` |
-| 10 | `0010_game_guild.sql` | `0010_game_guild.md` |
-| 11 | `0011_game_economy.sql` | `0011_game_economy.md` |
-| 12 | `0012_ops_delivery.sql` | `0012_ops_delivery.md` |
-| 13 | `0013_content_taxonomy.sql` | `0013_content_taxonomy.md` |
-| 14 | `0014_content_item.sql` | `0014_content_item.md` |
-| 15 | `0015_content_skill.sql` | `0015_content_skill.md` |
-| 16 | `0016-seed-taxonomy.sql` | `0016-seed-taxonomy.md` |
-| 17 | `0017-seed-item-catalog.sql` | `0017-seed-item-catalog.md` |
-| 18 | `0018-seed-skill-catalog.sql` | `0018-seed-skill-catalog.md` |
-| 19 | `0016_content_world.sql` | `0016_content_world.md` |
-| 20 | `0020-seed-world.sql` | `0020-seed-world.md` |
-| 21 | `0017_content_rules.sql` | `0017_content_rules.md` |
-| 22 | `0018_content_overrides.sql` | `0018_content_overrides.md` |
-| 23 | `0023-seed-rules.sql` | `0023-seed-rules.md` |
-| 24 | `0019_content_maps.sql` | `0019_content_maps.md` |
-| 25 | `0020_content_combat.sql` | `0020_content_combat.md` |
-| 26 | `0021_content_quests_events.sql` | `0021_content_quests_events.md` |
-| 27 | `0027-seed-quests-events.sql` | `0027-seed-quests-events.md` |
-| 28 | `0022_game_quests_events.sql` | `0022_game_quests_events.md` |
-| 29 | `0023_views.sql` | `0023_views.md` |
-| 30 | `0024_portal_content.sql` | `0024_portal_content.md` |
-| 31 | `0025_portal_mfa.sql` | `0025_portal_mfa.md` |
-| 32 | `0026_admin_grants.sql` | `0026_admin_grants.md` |
-| 33 | `0027_ops_idempotency.sql` | `0027_ops_idempotency.md` |
-| 34 | `0028_portal_market.sql` | `0028_portal_market.md` |
+A tabela `arquivo → página` saiu desta seção: o dono é [`migrations/index.md`](migrations/index.md),
+que lista os 38 pares com link e não pode divergir desta página. As páginas dos seis seeds antigos
+(`0016-seed-taxonomy`, `0017-seed-item-catalog`, `0018-seed-skill-catalog`, `0020-seed-world`,
+`0023-seed-rules`, `0027-seed-quests-events`) não existem: os arquivos saíram da série em `B3`
+(2026-12-12) e o dado vive em `crates/wyd-db/seeds/`.
 
 A tabela de slugs da **série do rascunho descartada** saiu desta seção quando `P8` fechou: os nomes
 dela não correspondiam à série nova (lá o primeiro arquivo era de identidade; aqui `0001_bootstrap.sql`
 é schemas + `content_version`) e continuam no histórico do git, não como vocabulário vigente.
 
 **Série fechada (decisão `B2`, `plano-migrations.md` §3):** 38 arquivos, contíguos de `0001` a
-`0036`, e `SCHEMA_VERSION = 36` na troca. `0001` absorve `0001`/`0031`/`0034`/`0053` da série herdada e `0030`
+`0038`. `0001` absorve `0001`/`0031`/`0034`/`0053` da série herdada e `0030`
 vira `0007`, de modo que **quatro** arquivos do legado deixam de existir como arquivo próprio.
 
 ### 6.16 `src/*.md`

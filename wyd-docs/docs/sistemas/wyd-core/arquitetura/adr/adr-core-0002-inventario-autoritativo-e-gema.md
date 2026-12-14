@@ -3,7 +3,7 @@
 > Pergunta: \"por que a `0.1.0` ainda não tem inventário autoritativo nem regra de gema, e o que falta para isso?\"
 > Público: Arquitetura, `wyd-core` e `wyd-sim`
 > Dono: equipe do `wyd-core` (com aprovação de arquitetura)
-> Base: `deprecated/docs/arquitetura/adr/0012-gema-no-inventario.md`, `0015-inventario-autoritativo.md`; `planejamento-0.1.0/wyd-docs/docs/planos/mapa-de-gaps.md` §2; `wyd-docs/docs/sistemas/wyd-ops/arquitetura/adr/index.md`
+> Base: `deprecated/docs/arquitetura/adr/0012-gema-no-inventario.md`, `0015-inventario-autoritativo.md`; `planejamento-0.1.0/GAP_INVENTORY.md` §2; `wyd-docs/docs/sistemas/wyd-ops/arquitetura/adr/index.md`
 > Revisado em: 2026-12-05
 
 **Estado:** proposto (2026-12-07) — aceito em 2026-12-06; sem implementação concluída (issue #400 aberta) — **adota** as decisões do `deprecated` (`0012`, `0015`, nível 4, `H`), aprovadas pelo dono em 2026-12-06.
@@ -60,6 +60,6 @@ A decisão entra em vigor quando existir módulo de inventário em `wyd-core` co
 ## Referências
 
 - `deprecated/docs/arquitetura/adr/0012-gema-no-inventario.md`, `0015-inventario-autoritativo.md` (nível 4, `H`).
-- `planejamento-0.1.0/wyd-docs/docs/planos/mapa-de-gaps.md` §2.
+- `planejamento-0.1.0/GAP_INVENTORY.md` §2.
 - `ADR-CORE-0001` (decisão C4).
 - Índice: `wyd-docs/docs/sistemas/wyd-ops/arquitetura/adr/index.md` §2.1.

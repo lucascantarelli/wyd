@@ -2,6 +2,21 @@
 
 Data: 2026-12-14. Base: os cinco planos referenciados e o estado real do repositório.
 
+## Varredura de documentação (2026-12-14)
+
+Números medidos nesta campanha, com o comando que prova cada um. Onde um número antigo aparece no
+resto deste arquivo, ele é **registro datado** da verificação daquele dia, não pendência.
+
+| Fato | Medido | Como foi conferido |
+|---|---|---|
+| Série de migrations | **38** `.sql`, `0001`–`0038` | `ls crates/wyd-db/migrations/*.sql \| wc -l` = 38 |
+| Páginas em `migrations/` | **40** `.md` = 38 páginas de migration + `index.md` + `serie-e-regras.md` | `ls planejamento-0.1.0/wyd-db/migrations/*.md \| wc -l` = 40 |
+| Seeds | **7** em `crates/wyd-db/seeds/`, **0** na série | `ls crates/wyd-db/seeds/`; os seis `00NN-seed-*` saíram em `B3` (2026-12-12) |
+| ADRs | **50** em disco, **13** índices, **0** fora do índice, **0** link de índice sem arquivo | script que casa cada `adr-*.md` com o `adr/index.md` do sistema |
+| Verificador de links | **764** páginas, **1** link quebrado — o exemplo proposital de `estilo-e-linguagem.md:79` | `links-check.mjs` nas duas árvores |
+| Páginas órfãs | **0** (eram 2 em `wyd-client/docs/referencia/`) | script de menções; as duas foram ligadas em `programa-de-captura.md` §7 |
+| Gate da documentação | **removido** em 2026-12-14: 6.483 linhas e 14 domínios saíram, junto com 185 testes; `make doc-build` passou a validar o site | `ADR-OPS-0023`; `LIMPEZA-2026-12-14.md` §8.10 |
+
 ## wyd-db
 
 ### Executado (V)
@@ -15,7 +30,7 @@ Data: 2026-12-14. Base: os cinco planos referenciados e o estado real do reposit
 
 - W0 (páginas) concluída (2026-12-12): diretórios e páginas por agregado criadas (12 agregados), erro.md, modelo.md, pool.md. 36 páginas antigas marcadas substituído.
 - B2 (modelagem) concluída (2026-12-12): revisão por agregado, 109 tabelas, 100 FKs, 433 CHECKs, 46 triggers.
-- B3 (série nova) concluída (2026-12-12): 6 seed files removidos, 33 arquivos renumerados (0001-0033), dados movidos para seeds/conteudo.sql.
+- B3 (série nova) concluída (2026-12-12): 6 seed files removidos, 33 arquivos renumerados (0001-0033), dados movidos para seeds/conteudo.sql. A série tem hoje **38** arquivos (`V`, 2026-12-14).
 - B4 (seeds) concluída (2026-12-12): 7 seed files criados (dev, staff, personagens, conteudo, mercado, portal, admin).
 - B5 (segurança) concluída (2026-12-12): 6 papéis, GRANT por schema, retenção documentada.
 - W5 (limpeza) concluída (2026-12-12): dead code removido, pg.rs dividido, grants::aplicar implementado.
@@ -24,7 +39,7 @@ Data: 2026-12-14. Base: os cinco planos referenciados e o estado real do reposit
 1. **W0 (páginas) — CONCLUÍDO (2026-12-12).** Estrutura de diretórios e páginas por agregado criadas (personagem, sessao, entrega, economia, concessao, conta, idempotencia, mercado, conteudo, controle, moderacao, canal) em src/dominio/, src/porta/, src/adaptador/postgres/. Páginas erro.md, modelo.md, pool.md criadas. 36 páginas antigas de src/migrate/ e src/provision/ marcadas como substituído. Renomeação de migracao/provisionamento aplicada.
 2. **W5 (limpeza) — CONCLUÍDO (2026-12-12).** `repo/` removido (virou porta/ + adaptador/). pg.rs removido (dividido em personagem/sessao/entrega/economia). Import não usado removido de sessao.rs. Páginas antigas marcadas como substituído. Grants::aplicar implementado. Dead code removido.
 3. **B2 (modelagem e integridade) — CONCLUÍDO (2026-12-12).** Revisão por agregado documentada. 109 tabelas, 100 FKs, 433 CHECKs, 46 triggers mantidos. Índice ix_market_escrow_listing_retido documentado. Consultas medidas (6 de 87 do admin). ddl-confirmado.md atualizado com nova série.
-4. **B3 (série nova) — CONCLUÍDO (2026-12-12).** 6 arquivos de seed removidos da série (0016, 0017, 0018, 0020, 0023, 0027). 33 arquivos restantes renumerados (0001–0033). Dados movidos para seeds/conteudo.sql. contrato_migrations atualizado (0033). banco-catalogo.md atualizado com novos nomes de arquivo.
+4. **B3 (série nova) — CONCLUÍDO (2026-12-12).** 6 arquivos de seed removidos da série (0016, 0017, 0018, 0020, 0023, 0027). 33 arquivos (hoje **38**, medido em `crates/wyd-db/migrations/`) restantes renumerados (0001–0033). Dados movidos para seeds/conteudo.sql. contrato_migrations atualizado (0033). banco-catalogo.md atualizado com novos nomes de arquivo.
 5. **B4 (seeds) — CONCLUÍDO (2026-12-12).** Arquivos seeds/{dev,staff,personagens,conteudo,mercado,portal,admin}.sql criados. conteudo.sql com dados da série antiga (19.119 linhas). staff.sql com conteúdo inicial. dev.sql mantido.
 6. **B5 (segurança e docs) — CONCLUÍDO (2026-12-12).** 6 papéis documentados. GRANT por schema documentado. Retenção: 90 dias entrega, 180 dias auditoria. ADRs referenciados. Segredo nunca em seed (hash argon2id).
 7. **Índice de custódia — CONCLUÍDO (2026-12-13).** `0034_custodia_listing_ref.sql` cria
@@ -257,7 +272,7 @@ inventário cobre DB/admin/portal sem fechar lacuna de outro sistema.
   `ix_market_escrow_listing_retido` em `game.market_escrow (listing_ref) WHERE state = 'retido'`; DDL em
   `ddl-confirmado.md` e páginas `migrations/0033_gateway_read_grants.md` e
   `migrations/0034_custodia_listing_ref.md`. O índice existe no banco de dev depois do `db-init` e a série
-  termina em **34 arquivos** (`contrato_migrations` e `runner_pg` atualizados).
+  termina em 34 arquivos naquela data (`contrato_migrations` e `runner_pg` atualizados).
 - **Imagem `db-init` consertada.** O `wyd-ops/wyd-db.Dockerfile` tinha perdido o estágio `build` e não
   compilava (`--from=build` sem estágio). O estágio voltou, agora só compila `wyd-db`, com
   `OPT_LEVEL=0`/`DEBUG=0` (imagem `:dev`), e o `db-init.sh` aplica **provisionamento + migrations**;
@@ -346,7 +361,7 @@ inventário cobre DB/admin/portal sem fechar lacuna de outro sistema.
 - **Peças medidas.** SQL em `crates/wyd-db/src/adaptador/postgres/sessao_portal.rs`, porta em
   `porta/sessao_portal.rs`, domínio puro em `crates/wyd-admin/src/dominio/pessoa/sessao.rs`, rota em
   `adaptadores/entrada/http/pessoa.rs`, cliente em `wyd-portal/src/adaptadores/saida/gateway/sessoes.ts`.
-  Migration `0035_sessao_portal.sql` (série em 35 arquivos; `contrato_migrations` e `runner_pg`
+  Migration `0035_sessao_portal.sql` (série em 38 arquivos; `contrato_migrations` e `runner_pg`
   atualizados).
 - **Prova.** `cargo test -p wyd-admin --lib` 121; `--test contrato` 23; `--test guarda` 3; `--test sistema
   --features pg` com os 3 cenários novos de sessão; `cargo test -p wyd-db --lib` 107 e `--test contrato` 17;
@@ -434,7 +449,8 @@ inventário cobre DB/admin/portal sem fechar lacuna de outro sistema.
   `crates/wyd-db/tests/sistema/seeds_pg.rs`. O insumo `seed_npc_shop_item` tem **6.706**: as 2 linhas
   com `item_index` negativo (`-25426`) são recusadas por `ck_npc_shop_item_item`. O insumo
   `LevelItem.txt` tem **161**: as 2 do item 3751 ficam fora porque o slot está vazio no cliente
-  (`planejamento-0.1.0/wyd-db/migrations/0020-seed-world.md` §3). `wyd/itens.md`, `wyd/economia.md` e
+  (o antigo `0020-seed-world` saiu da série em `B3` e o dado vive em `crates/wyd-db/seeds/conteudo.sql`;
+  a medição está em `planejamento-0.1.0/wyd-db/docs/planos/registro-de-execucao.md` §3). `wyd/itens.md`, `wyd/economia.md` e
   `wyd/progressao.md` foram alinhados a 6.704/159.
 - **Perfil e consentimento preenchidos (2026-12-13).** `portal.person_profile` tem 2 linhas:
   `admin1@wyd.local` = "Admin WYD" e `teste01@teste.invalid` = "Aprendiz de Teste".

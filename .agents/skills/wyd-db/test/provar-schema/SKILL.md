@@ -92,7 +92,7 @@ antes — a prova mede o schema, não a existência da linha.
 | série sobe do zero | laço do passo 1 sem `ERROR`; contagem de arquivo e tabela fica com `plano-migrations.md` §3 |
 | ordem aceita pelo runner | `runner_pg` verde **por `WYD_DB_TEST_URL`** (casos, 31 s em 2026-11-27), sem `NotContiguous` |
 | `down` reverte | `reversibilidade_pg` verde (casos, 45 s em 2026-11-27); `to_regclass('content.<tabela>')` nulo depois do `down` |
-| nada quebrou no resto | `make gate-fast` |
+| nada quebrou no resto | `make doc-build` |
 
 ## Quando parar e perguntar
 
@@ -111,4 +111,4 @@ antes — a prova mede o schema, não a existência da linha.
 - **Rodar `reversibilidade_pg` em banco sem os papéis**: o `up` morre em `role "wyd_owner" does not
   exist`; rode `db-prepare.sh nologin` (dentro do container, se não houver `psql` no host) antes.
 - **Concluir pelo `up`**: sem o ciclo, `down` quebrado passa.
-- **`make gate` completo em vez de `gate-fast`** a cada passo: use o curto no ciclo e o completo ao fim.
+- **`make doc-build` completo em vez de `make doc-build`** a cada passo: use o curto no ciclo e o completo ao fim.

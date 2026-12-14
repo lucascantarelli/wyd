@@ -17,7 +17,7 @@ A página não substitui os donos: a lista de arquivos e a numeração continuam
 `../plano-migrations.md` §3; o contrato de descoberta, ledger, checksum, transação e comandos continua
 sendo de `../src/migrate/spec.md`. Se esta nota divergir de qualquer um dos dois, vale o dono, e a
 divergência é defeito desta página. O runner foi implementado em **2026-11-25** (`crates/wyd-db/src/migrate/`) e o **ato 3** foi fechado
-no escopo de biblioteca/portas falsas. Em **2026-12-03** a série de 36 arquivos foi materializada,
+no escopo de biblioteca/portas falsas. Em **2026-12-03** a série de 36 arquivos (hoje **38**, medido em `crates/wyd-db/migrations/`) foi materializada,
 com os seis seeds; em **2026-12-07** ela foi reaplicada do zero pelo runner (36 no ledger, 109 tabelas,
 `content_version = 7`; `down` volta a zero e o `down` até 35 volta pela 36). `SCHEMA_VERSION`
 continua **53** até a troca de série; o boot ainda usa a série herdada. O registro exato está em §8, §9.2
@@ -350,8 +350,8 @@ autoriza alterar o desenho para "facilitar" o teste.
 
 ## 7. O que esta página não decide
 
-- **Não é a 36ª migration** e não entra em `migrations-checklist.md` §2, na contagem de 35 arquivos,
-  nem nas 109 tabelas nem nos 108 atos.
+- **Não é uma migration da série** e não entra em `migrations-checklist.md` §2, na contagem de 38
+  arquivos, nem nas 109 tabelas nem nos 108 atos.
 - **Não é dona da ordem**: a lista canônica, a numeração e o escopo de cada arquivo são de
   `../plano-migrations.md` §3; aqui há uma leitura consolidada para o runner.
 - **Não é dona do contrato do runner**: assinaturas, variantes de erro, forma do ledger, checksum,
@@ -400,12 +400,13 @@ renomeado nesta rodada. O `down` dos 28 foi escrito depois, em 2026-11-25 (§9.2
 
 ## 9. Brief de decisão — a série sem `down` (decidida em 2026-11-25)
 
-O bloqueio original — 28 arquivos sem `down` — foi resolvido: `Q-SERIE-1 = B` foi decidido e os 28
-`down` foram escritos e provados no PG17 (§9.2). A nomenclatura também foi resolvida: `Q-SEP-1` = A′
-foi escolhida e os 28 arquivos foram renomeados para `NNNN_slug_com_underscores.sql` (§9.1). O que ainda
-impede o runner de aplicar a **série real** é só a contiguidade: faltam `0016`, `0017`, `0018`, `0020`,
-`0023` e `0027` (§7). O ciclo SQL por `psql` prova a reversibilidade do schema; a porta, o ledger e o
-advisory lock são provados por `runner_pg`, que fecha `CAP-37` (§9.2).
+O bloqueio original — **28 arquivos sem `down`** à época (hoje a série tem 38) — foi resolvido:
+`Q-SERIE-1 = B` foi decidido e os 28 `down` foram escritos e provados no PG17 (§9.2). A nomenclatura
+também foi resolvida: `Q-SEP-1` = A′ foi escolhida e os 28 arquivos foram renomeados para
+`NNNN_slug_com_underscores.sql` (§9.1). A contiguidade, que ainda faltava em 2026-11-25 por causa dos
+seis seeds, também está fechada: os 38 arquivos vão de `0001` a `0038`, sem furo (`V`, 2026-12-14). O
+ciclo SQL por `psql` prova a reversibilidade do schema; a porta, o ledger e o advisory lock são
+provados por `runner_pg`, que fecha `CAP-37` (§9.2).
 
 | Opção | O que destrava | O que arrisca em produção | Custo aproximado |
 |---|---|---|---|

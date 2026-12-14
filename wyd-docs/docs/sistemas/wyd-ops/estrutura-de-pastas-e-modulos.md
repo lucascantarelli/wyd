@@ -50,7 +50,7 @@ está em §2.4 e o verificador em §6.
 ├── docker-compose.override.yml    # automático: build, tag `:dev` e restart de dev
 ├── docker-compose.monitoring.yml  # opt-in: Prometheus, Loki, Alloy e Grafana
 ├──.dockerignore                  # raiz por contexto do Docker
-├── Makefile                       # fachada de comandos (make gate, gate-fast, layout)
+├── Makefile                       # fachada de comandos (make doc-build, doc-serve, cargo, npm)
 ├── rust-toolchain.toml            # descoberta do cargo/rustc
 └── AGENTS.md, README.md, LICENSE,.env.example (modelo único de ambiente),.gitignore,.gitattributes,.pre-commit-config.yaml
 ```
@@ -273,9 +273,9 @@ não rastreados), ignora só `deprecated/`, `target/`, `node_modules/`, `site/`,
 
 ```bash
 make layout          # só o layout, com a lista completa de desvios
-make gate-fast       # checks nativos, do layout ao workflows (sem Docker/MkDocs)
-make gate            # caminho completo do CI/container (build, links e todos os domínios)
-make gate-check DOMINIO=rotulos  # um domínio só, no mesmo container do `make gate`, com `--details`
+make doc-build       # checks nativos, do layout ao workflows (sem Docker/MkDocs)
+make doc-build       # monta o site; link quebrado e âncora inexistente reprovam
+make doc-serve       # prévia local do site, com recarga
 make prova-testes    # prova do domínio `testes`: perturba cada citação e exige reprovação
 ```
 
@@ -321,7 +321,7 @@ ls.agents/skills
 
 | Conflito | Resolução | Evidência |
 |---|---|---|
-| `scripts/ci/` na raiz versus `wyd-ops/scripts/` | Movido para `wyd-ops/scripts/ci/`; `ROOT`/`RAIZ` recalculados para `../../..`. | `git mv`; `make layout`; `make gate-fast`. |
+| `scripts/ci/` na raiz versus `wyd-ops/scripts/` | Movido para `wyd-ops/scripts/ci/`; `ROOT`/`RAIZ` recalculados para `../../..`. | `git mv`; `make layout`; `make doc-build`. |
 | `.github/scripts/sync-issue-status.mjs` (não existe mais) | Virou o comando `wyd-ops issue status` (`wyd-ops/src/wyd_ops/issue/status.py`), na fase 2 da migração dos scripts; workflow e ADR-OPS-0009 citam o comando. | `issue-status.yml`; `grep`. |
 | `deny.toml` na raiz | Movido para `wyd-ops/deny.toml`; workflows e planos usam `--config wyd-ops/deny.toml`. | `ci.yml` (job `analise`); `rg`. |
 | Dockerfile do portal em `wyd-portal/` (texto antigo de §8.6) versus `wyd-ops/` | Vale `wyd-ops/wyd-portal.Dockerfile`; nenhum Dockerfile dentro do portal. | §8.2 do panorama já lista `wyd-ops/`; `find`. |
@@ -330,7 +330,7 @@ ls.agents/skills
 | `.vscode/` na raiz | Exceção de descoberta da IDE, como `.github/`; JSON de configuração, não código de domínio. | `make layout`; `tasks.json`. |
 | `.gitkeep` em projeto já implementado | Removido de `crates/*`, `wyd-ops/`, `wyd-docs/`, `wyd-portal/` e `.github/actions/`; mantido só em pasta reservada de §2.4. | `find`; `make layout`. |
 | Evidência de captura do cliente | `inventario-arvore-cliente.tsv` fica no sistema `wyd-client`; binário em `files/` ignorado. | `make layout`; `registro-do-cliente.md`. |
-| Evidência de depreciação | `wyd-ops/inventario-depreciacao.tsv` e `wyd-ops/docs/devops/evidencias-de-depreciacao.md`; mede toolchain, portal e scripts. | `make layout`; `make gate-fast`. |
+| Evidência de depreciação | `wyd-ops/inventario-depreciacao.tsv` e `wyd-ops/docs/devops/evidencias-de-depreciacao.md`; mede toolchain, portal e scripts. | `make layout`; `make doc-build`. |
 | `.agents/memory/` | Removido em 2026-11-29; a memória é o grafo do MCP `server-memory`, fora do repositório, e não é doc publicável. | `git status`; `usar-memoria`. |
 
 ## 7. Decisões e perguntas abertas

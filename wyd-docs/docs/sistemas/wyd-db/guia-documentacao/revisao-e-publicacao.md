@@ -42,7 +42,7 @@ flowchart LR
 
 ## 3. Gate local
 
-O gate é o do CLI `wyd-ops` (`make gate`): montagem (`wyd-ops/src/wyd_ops/docs/build.py`, `mkdocs build`) e
+O gate é o do CLI `wyd-ops` (`make doc-build`): montagem (`wyd-ops/src/wyd_ops/docs/build.py`, `mkdocs build`) e
 `wyd-ops/src/wyd_ops/gate/checks/links.py`, seguidos de `contagens.py`, `censos.py` e `alvos.py` da mesma pasta. Ele verifica link, âncora, navegação, sintaxe 1.x,
 censo por estado, contagens da série e os quatro censos citados entre páginas (atos de aceite,
 páginas aceitas, células pendentes e `Q-BLK` abertas). Um build que gera HTML sem os verificadores

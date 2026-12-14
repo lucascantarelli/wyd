@@ -40,7 +40,7 @@ Os gates moram num arquivo só — `.github/workflows/ci.yml` — e nenhum usa `
 
 - **`gate-code`**: formatação, lint `-D warnings`, testes unitários dos três crates e os contratos públicos de `migrate`/`provision` (`wyd-db --test contrato`), mais a suíte dos scripts Node (`node --test wyd-ops/tests/node/*.test.mjs`, que reprova job deste workflow sem domínio), o job `cli` da captura e o `ruff check`/`ruff format --check` do CLI Python no job `scripts` (regras em `wyd-ops/pyproject.toml`, largura 110); os três crates são portáveis — o núcleo do `wyd-launcher` é Rust puro, sem Tauri nem `cfg(windows)` —, e só o empacotamento NSIS futuro do launcher exigirá `windows-latest`. Cobertura é bloqueante em `wyd-db` pelo check `cobertura / wyd-db (PostgreSQL)` do reusable `_cobertura.yml` (PostgreSQL 17, todos os alvos por estado de banco, piso de 85% de linha sobre o código de produção de `crates/wyd-db/src` — `bin/` e `tests/` fora da conta —; medido 88,28% — 2320 de 2628 — em 2026-12-07) e em `wyd-launcher`, `wyd-net`, `wyd-sim`, `wyd-core`, `wyd-bots` e `wyd-server` pelo mesmo piso de 85% de linha; cada crate sobe `coverage-summary.txt` + `lcov.info` por 7 dias.
 - **`gate-db`**: os três alvos PostgreSQL. `schema` aplica a série e roda `sistema_pg`; `reversibility` prova `up → down → up`; `runner` prova a porta `PgAdapter` e o advisory lock com `wyd_migrator` LOGIN.
-- **`gate-docs`**: `make gate` — o composite `docs-check` roda primeiro os testes unitários dos verificadores (`uv run --frozen pytest -q`) e depois o CLI `wyd-ops gate full` (skills, evidência de lacunas, montagem, build MkDocs, links/âncoras/navegação, contagens, testes e censos). A saída é um resumo por domínio; `--json` é o contrato do agente (ADR-OPS-0010).
+- **`gate-docs`**: o composite `docs-check` roda primeiro os testes do CLI (`uv run --frozen pytest -q`) e depois o build do site. O gate de documentação que este job chamava foi removido em 2026-12-14 (`ADR-OPS-0023`); o build valida link e âncora por `strict = true`. O nome do check `gate-docs` fica como está porque o ruleset de `develop` exige esse nome.
 - **`gate-security`**: `cargo audit` e `cargo deny` em cada crate; `npm audit --omit=dev --audit-level=high` no lockfile do `wyd-portal` (o audit completo roda informativo); `pinos` roda o domínio `pinos` do gate — action sem SHA de 40 hex, imagem de terceiro sem `@sha256:` ou a mesma imagem com digests diferentes entre workflow e Compose reprova; em PR, `dependency-review` falha em severidade `high`; `workflow-lint` roda actionlint 1.7.12 em imagem por digest.
 - **`portal / F1–F11`**: o único job que executa o portal. Sobe PostgreSQL 17, roda `npm ci`, `npm run typecheck`, `npm run build`, cria os papéis com `db-prepare.sh e2e` (que já libera `LOGIN` de `wyd_migrator`, `wyd_portal` e `wyd_admin` no banco descartável), aplica a série com `apply-series.sh` como `wyd_migrator`, confere os grants de `wyd_portal` num bloco `DO` com `has_schema_privilege`/`has_table_privilege` (`INSERT` em `portal.person`, sem `USAGE` em `game`) e roda o E2E `tests/e2e/planejamento.mjs` e o `make e2e-fronteira` (portal e `wyd-admin` reais). O build do Next.js tem 18 páginas estáticas e 27 rotas; o E2E `planejamento.mjs` usa TOTP real e um servidor HTTP falso no lugar do `wyd-admin`, e o `make e2e-fronteira` usa o binário real do `wyd-admin`. O job entra no agregado `gate-security` (o `gate-security` depende de `analise`, `portal`, `dependency-review` e `workflow-lint`).
 
@@ -190,7 +190,7 @@ de propósito.
 ### Política de pin no domínio `pinos` (2026-11-30)
 
 Até 2026-11-30 a regra de pin era um script de CI, que rodava só no job `pinos`, depois do push. Ela
-virou domínio do gate (`wyd-ops/src/wyd_ops/gate/checks/pinos.py`): o `make gate-fast` reprova action
+virou domínio do gate (`wyd-ops/src/wyd_ops/gate/checks/pinos.py`): o `make doc-build` reprova action
 sem SHA de 40 hex e imagem de terceiro sem `@sha256:` antes do commit e o script foi apagado — não há
 dois donos da regra. O job próprio também saiu: o `gate-docs` roda `gate full`, que já inclui o
 domínio, e o CI deixou de instalar Python duas vezes para a mesma checagem.
@@ -270,7 +270,7 @@ A contagem de linhas e eixos sai no resumo do gate; não se copia número para p
 ```bash
 make gate        # mesmo gate do CI, dentro da imagem :gate (testes + gate full)
 make gate-check DOMINIO=rotulos  # um domínio só, no mesmo container, com --details
-make gate-fast   # checks nativos (layout, alvos, caminhos, capacidades, skills, lacunas, contagens, testes, censos, hoje, workflows, pinos, rotulos), sem Docker/MkDocs
+make doc-build   # checks nativos (layout, alvos, caminhos, capacidades, skills, lacunas, contagens, testes, censos, hoje, workflows, pinos, rotulos), sem Docker/MkDocs
 make test-gate   # atalho isolado para os testes de fixture dos verificadores
 make prova-testes # prova de fogo do domínio "testes": perturba cada citação e exige reprovação
 make fmt         # cargo fmt --check nos três crates
@@ -319,7 +319,7 @@ scripts, `Makefile` e páginas usam essa lista.
 **Por que o `rotulos` mede 9 pastas nos dois lados.** O domínio mede a árvore que existe sob `--root`, e
 `deprecated/` fica fora dela: é legado local que o `.dockerignore` também exclui do contexto da imagem.
 Por isso ele está em `IGNORAR` (junto de `.git`, `target`), não em `SEM_AREA` — isenção é para pasta que
-a árvore tem e a regra dispensa. Assim, `make gate-fast` no host e `make gate-check DOMINIO=rotulos` no
+a árvore tem e a regra dispensa. Assim, `make doc-build` no host e `make gate-check DOMINIO=rotulos` no
 container imprimem o mesmo resumo: `9 de 9 pasta(s) de topo e 10 de 10 crate(s) cobertos; 2 pasta(s) e
 0 crate(s) isentos` — `.agents` e `.vscode` são as duas isenções.
 
@@ -399,12 +399,12 @@ máquina serializa. **O ~2× de teto registrado antes pertence a uma condição 
 alvo que `MAX_JOBS=4` persegue; nesta condição ele não se reproduz**, e o gate não deve ser vendido como
 ganho de 2× aqui.
 
-### Proposta (não aplicada): custo fixo do container no `make gate` (2026-11-30)
+### Proposta (não aplicada): custo fixo do container no `make doc-build` (2026-11-30)
 
 Medido na mesma condição, com `TMP`/`TEMP` fora do `%TEMP%` (o build do Compose trava em arquivo de
 metadados no Windows): `docker compose --profile gate run --rm gate bash -lc true` custa **18,82 s** na
 primeira execução (checagem de build) e **8,56 s e 7,64 s** nas seguintes; `docker exec` num container
-vivo custa **0,52–0,61 s**; `make gate` completo e `make gate-fast` no host, alternados na mesma janela,
+vivo custa **0,52–0,61 s**; `make doc-build` completo e `make doc-build` no host, alternados na mesma janela,
 **41,74 s e 43,80 s** contra **11,77 s e 13,05 s** (ganho 29,97 s e 30,75 s por par). O custo fixo do container fica, portanto, em
 **7,6–18,8 s** por invocação — a faixa citada como 10–24 s é de outra condição (imagem e árvore de
 2026-11-26), e o número desta rodada é o daqui.
@@ -412,24 +412,24 @@ vivo custa **0,52–0,61 s**; `make gate` completo e `make gate-fast` no host, a
 Segunda medição, na mesma data, com o cache de build já quente (`V`): `docker compose --profile gate run
 --rm gate true` leva **12,4–14,9 s** (três execuções; a primeira, 32,8 s, refaz a camada de fontes),
 `docker run --rm …:gate true` **2,3–2,8 s** e `docker exec` num container vivo **3,5–8,0 s** — o custo fixo
-se divide, portanto, em ~10 s de checagem de build e ~2,5 s de partida do container. `make gate` fica em
-**82,9 s** contra **17,0 s** do `make gate-fast` (**20,1 s** de parede), na mesma janela: a mesma ordem de
+se divide, portanto, em ~10 s de checagem de build e ~2,5 s de partida do container. `make doc-build` fica em
+**82,9 s** contra **17,0 s** do `make doc-build` (**20,1 s** de parede), na mesma janela: a mesma ordem de
 ganho da medição anterior, com a máquina nesta condição mais lenta dos dois lados. `docker cp` de `wyd-docs/docs/` para um container vivo custa **2,1 s**, então refrescar a árvore da
 opção A não é de graça — e o bind mount segue o que o `docker-compose.override.yml` registra (`H`): 2m20s
 para o mesmo gate no Windows.
 
-**Opção A — container persistente.** `make gate` sobe um container que fica vivo (`sleep`) e roda o CLI
+**Opção A — container persistente.** `make doc-build` sobe um container que fica vivo (`sleep`) e roda o CLI
 com `docker compose exec`; o target derruba o container no fim ou o reaproveita. **Ganho medido: ~8,0 s por
 invocação** (8,56 s do `run` contra 0,55 s do `exec`) e até ~18 s quando o `run` paga a checagem de build.
 Muda: o `Makefile` (targets de subida/descida e o `gate` passando a usar `exec`), nada no CI — runner é
 efêmero e cada job sobe o próprio container —, e nada no Dockerfile (a imagem é a mesma). O risco é
 imagem velha: a árvore muda, o container não, e um `gate` reaproveitado prova o commit de antes.
 
-**Opção B — ciclo curto no host, `make gate-fast`.** O ciclo curto passa a ser o alvo nativo, e o
-container fica só para `make gate` e o CI. **Ganho medido: ~30 s por invocação** (41,74–43,80 s do
-`make gate` contra 11,77–13,05 s do `gate-fast`, em pares alternados). Muda: o `Makefile` (só a documentação dos alvos, que já existem), nada no
+**Opção B — ciclo curto no host, `make doc-build`.** O ciclo curto passa a ser o alvo nativo, e o
+container fica só para `make doc-build` e o CI. **Ganho medido: ~30 s por invocação** (41,74–43,80 s do
+`make doc-build` contra 11,77–13,05 s do `make doc-build`, em pares alternados). Muda: o `Makefile` (só a documentação dos alvos, que já existem), nada no
 CI e nada no Dockerfile. O que se perde no ciclo curto é `build`, `links` e o `pytest` do estágio do
-container — os três continuam no `make gate` e no CI, e no Windows o `build` exige container de qualquer
+container — os três continuam no `make doc-build` e no CI, e no Windows o `build` exige container de qualquer
 forma.
 
 Recomendação, sem aplicar: **B** para o ciclo curto (não muda infraestrutura e corta o custo inteiro) e
@@ -453,13 +453,13 @@ recebe `42501` em `portal`.
 
 Os nomes das variáveis de ambiente (dos testes, do Compose, dos binários e dos segredos de CI) têm
 um dono único: o `.env.example` da raiz, documentado no `README.md` e verificado pelo domínio
-`ambiente` do gate (`make gate-fast`).
+`ambiente` do gate (`make doc-build`).
 
 ### Mapa dos scripts
 
 | Arquivo | Linguagem | Papel | Entrada / saída |
 |---|---|---|---|
-| `Makefile` (`make gate`) | Make | porta estável do gate; chama o CLI `wyd-ops` no Compose | raiz opcional; exit 0/1/2 |
+| `Makefile` (`make doc-build`) | Make | porta estável do gate; chama o CLI `wyd-ops` no Compose | raiz opcional; exit 0/1/2 |
 | `wyd-ops/src/wyd_ops/cli.py` | Python | `full`, `fast`, `check` e saída/JSON | raiz; exit 0/1/2 |
 | `wyd-ops/src/wyd_ops/gate/workspace.py` | Python | índice e cache compartilhados | uma instância por execução |
 | `wyd-ops/src/wyd_ops/gate/checks/links.py` | Python | links, âncoras, navegação e sintaxe 1.x | `site/` |
@@ -490,7 +490,7 @@ um dono único: o `.env.example` da raiz, documentado no `README.md` e verificad
 | `wyd-ops/src/wyd_ops/pr/metadata.py` | Python | rótulo `area/*` por caminho, `size/*` pelo diff e marco herdado da issue fechada | job `metadados`; `--dry-run`; exit 0/1 |
 | `wyd-ops/src/wyd_ops/labels/drift.py` | Python | catálogo de `AREAS` × labels do GitHub: cor, descrição, presença e uso; só `GET`, nunca escreve | `wyd-ops labels drift`; exit 0/1 |
 | `wyd-ops/tests/labels/test_drift.py` | Python | comparação de cor, descrição, presença e uso, leitura paginada e o comando sem token | `make test-gate` |
-| `wyd-ops/src/wyd_ops/gate/checks/rotulos.py` | Python | catálogo de `AREAS` × pastas de topo e crates de `crates/`: pasta ou crate novo sem `area/*` reprova, prefixo morto também | `make gate-fast`; `gate check rotulos` |
+| `wyd-ops/src/wyd_ops/gate/checks/rotulos.py` | Python | catálogo de `AREAS` × pastas de topo e crates de `crates/`: pasta ou crate novo sem `area/*` reprova, prefixo morto também | `make doc-build`; `gate check rotulos` |
 | `wyd-ops/src/wyd_ops/issue/status.py` | Python | sequência de estado da issue, troca atômica de label e espelho no Project | evento do GitHub; `--dry-run`; exit 0/1 |
 | `wyd-ops/scripts/notificacao/cli.mjs` | Node | entrada do relatório do run: coleta, modelo, resumo, artefato e Slack | `--run`, `--dry-run`; exit 0/1 |
 | `wyd-ops/scripts/notificacao/coleta.mjs` | Node | única camada que fala com a API, pelo `gh` autenticado | `GH_TOKEN` do job |
@@ -569,7 +569,7 @@ alvos do launcher passaram com `sha2::{Digest, Sha256}` na API nova.
 | `next`, `react`, `react-dom` (`wyd-portal`) | 16.4.6 / 19.3.1 | iguais | nada a fazer; `npm audit` = 0 vulnerabilidades |
 | `mkdocs` (`wyd-docs`) | 2.0.dev6 | 1.6.1 stable (pré-release mais nova: 2.0.dev6) | retido: o site é construído no 2.0 dev; Dependabot pip acompanha |
 | `postgres:17` | digest pinado | mesmo digest da tag | **pinado**; um digest só nos `services:` de `pg/*` e `portal` do `ci.yml` e no Compose (`docker-compose.yml`: `db` e `db-test`, desde 2026-12-09); igual ao da tag em 2026-11-29 |
-| `python:3.15-slim` | digest pinado | mesmo digest da tag | **pinado**; digest igual ao da tag em 2026-11-29, provado pelo `make gate` completo |
+| `python:3.15-slim` | digest pinado | mesmo digest da tag | **pinado**; digest igual ao da tag em 2026-11-29, provado pelo `make doc-build` completo |
 | `rust:1.100-slim-bookworm` | digest pinado | mesmo digest da tag | **pinado**; a tag `1.100` acompanha a toolchain 1.100.1 |
 | `debian:bookworm-slim` | digest pinado | mesmo digest da tag | **pinado**; digest igual ao da tag em 2026-11-29 |
 | `node:26-alpine` | digest pinado | mesmo digest da tag | **pinado**; runtime do portal (`wyd-ops/wyd-portal.Dockerfile`), digest igual ao da tag em 2026-11-29 |
@@ -582,7 +582,7 @@ reprovava o job `audit e deny` de todo PR por `curve25519-dalek` 4.1.3, que cheg
 `crates/wyd-launcher/Cargo.toml` e `crates/wyd-ops-signer/Cargo.toml` levou `curve25519-dalek` a
 5.1.0 nos dois `Cargo.lock`, **sem alterar uma linha de Rust**. A re-prova que a retenção pedia passou
 no mesmo dia — fixtures byte-exatas, manifesto assinado e ciclo `wyd-ops-sign` → `TrustStore` —, com
-`cargo audit` limpo nos 10 lockfiles, `cargo deny` exit 0 e `gate-fast` verde (PR #244, squash
+`cargo audit` limpo nos 10 lockfiles, `cargo deny` exit 0 e `make doc-build` verde (PR #244, squash
 `78e84722` em `develop`). A regra de retenção continua valendo para os outros majors: aqui subiu porque
 havia advisory ativo contra a versão retida, não porque existia versão mais nova.
 

@@ -20,10 +20,6 @@ members = [
   "crates/wyd-protocol",
   "crates/wyd-server",
   "crates/wyd-sim",
-  # CLI de captura do `wyd-client`: fora de `crates/` por fronteira de sistema, dentro do
-  # workspace para herdar versão e dependências. Sem esta linha o crate se declara membro
-  # (`version.workspace = true`) e nenhum comando do workspace o alcança.
-  "wyd-client/tools",
 ]
 # `default-members` é o que o comentário acima promete e o que `cargo build`/`cargo check` sem `-p`
 # usa: todos os membros menos a janela Tauri, que só compila no Windows (WebView2 + MSVC). Sem esta
@@ -38,7 +34,6 @@ default-members = [
   "crates/wyd-protocol",
   "crates/wyd-server",
   "crates/wyd-sim",
-  "wyd-client/tools",
 ]
 
 # Fonte única de versão: os crates herdam com `version.workspace = true` e as

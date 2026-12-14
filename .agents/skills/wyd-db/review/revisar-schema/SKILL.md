@@ -43,7 +43,7 @@ Não use para revisar texto de planejamento: isso é `review/revisar-documentaca
 make db-up
 # aplica a série até o arquivo e depois roda o down dele
 WYD_DB_TEST_URL=... cargo test --manifest-path crates/wyd-db/Cargo.toml
-make gate-fast
+make doc-build
 ```
 
 O ciclo `up → down → up` tem de fechar sem `ERROR`; o runner tem de aceitar a ordem da série.

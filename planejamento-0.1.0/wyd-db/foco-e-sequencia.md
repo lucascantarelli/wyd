@@ -31,7 +31,7 @@ seções abaixo mantêm a medição de 2026-11-24/25 como registro; onde ela cit
 alvos, dos quais **6 têm arquivo e rodam** — `sistema_sessoes` e `sistema_stack_caps` entraram com
 `WYDDB-031`/`WYDDB-032`, verdes no PG 17 local (4/4 e 6/6). Só `contrato_catalogo` segue sem arquivo. A
 matriz está **27 de 39** (`specs/regras/capacidades.md` §7); `CAP-01` passou em 2026-12-03, quando a
-série viva fechou em 35 arquivos.
+série viva fechou em 35 arquivos (hoje são **38**).
 
 **Atualização de 2026-12-01 (decisão):** a `Q-SEED-5` foi decidida em **A — blocos contíguos,
 ordem da série e aplicação real só no fim**. A decisão está em §5; ela não escreve seed, não muda o
@@ -227,6 +227,11 @@ qualquer `status` ou `apply` (`crates/wyd-db/src/migrate/migration/set.rs` e
 muda `migrations-checklist.md` §3 e não altera o estado `bloqueada` dos seis arquivos.
 
 ### Plano do bloco 1 — tarefas de curadoria e escrita
+
+> **Histórico desde 2026-12-12 (`B3`).** As tarefas `B1-0016-E` a `B1-0020-E` planejavam escrever
+> `0016-seed-taxonomy`, `0017-seed-item-catalog`, `0018-seed-skill-catalog` e `0020-seed-world` como
+> migrations. Os seis seeds saíram da série em `B3` e o dado vive em `crates/wyd-db/seeds/conteudo.sql`
+> (`V`, 2026-12-14). O texto abaixo fica como registro do plano da data; nenhum desses `.sql` existe.
 
 O bloco 1 vira **oito tarefas**: uma de curadoria/medição (`C`) e uma de escrita (`E`) por seed. Nenhuma
 `E` começa antes da `C` correspondente; nenhuma linha é preenchida por dedução. O bloco termina **sem

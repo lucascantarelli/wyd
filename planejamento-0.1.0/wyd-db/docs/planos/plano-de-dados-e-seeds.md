@@ -31,29 +31,28 @@ A série herdada tinha **26 arquivos de seed**, dos quais **7 eram patch** (`see
 não os reproduz. A decisão de **não ter gerador** é de 2026-11-21 — os seis arquivos são escritos à
 mão, como qualquer outra migration, quando a fonte estiver conferida (`plano-migrations.md` §4).
 
-## 2. Os seis datasets
+## 2. Os sete arquivos de seed
 
-| # | Arquivo | Dataset | Contagem a preservar | Estado |
-|---:|---|---|---|---|
-| 16 | `0016-seed-taxonomy.sql` | taxonomia | 20 sistemas, 6 classes, 13 linhagens, 16 categorias | `bloqueada` |
-| 17 | `0017-seed-item-catalog.sql` | catálogo de item | 3.220 itens + 55 `EF_*` | `bloqueada` |
-| 18 | `0018-seed-skill-catalog.sql` | catálogo de skill | 151 skills + 3 Kersef + linhagem curada | `bloqueada` |
-| 20 | `0020-seed-world.sql` | mundo | 1.991 templates, 6.100 NPCs, 6.706 lojas, 161 `level_item`, 52 regiões, 49 itens de chão | `bloqueada` |
-| 23 | `0023-seed-rules.sql` | regras | 14 passos de refino, 4 gemas, SANC, combine, acessório | `bloqueada` |
-| 27 | `0027-seed-quests-events.sql` | quests e eventos | quests de campo, 3 `world_event` + agenda, 2 arenas | `bloqueada` |
+O seed **não mora na série de migrations**. Em `B3` (2026-12-12) os seis arquivos de seed saíram de
+`crates/wyd-db/migrations/` e o dado passou a `crates/wyd-db/seeds/`, sem marcador `migrate:up` e sem
+linha no ledger (`V`, 2026-12-14; `ls crates/wyd-db/seeds/`). A lista dos seis antigos
+(`0016-seed-taxonomy`, `0017-seed-item-catalog`, `0018-seed-skill-catalog`, `0020-seed-world`,
+`0023-seed-rules`, `0027-seed-quests-events`) é **histórica**: nenhum deles existe como arquivo.
 
-As contagens foram medidas em **2026-11-08/15** e são as que o seed tem de reproduzir
-(`plano-migrations.md` §4). A origem de cada uma é o **dataset legado** — o arquivo de conteúdo que
-já existe no repositório —, não uma estimativa desta página. O que falta, por arquivo, é a
-reconferência: `0016` taxonomia; `0017` itens e efeitos; `0018` classe e linhagem das skills; `0020`
-templates, NPCs, lojas, níveis, regiões e itens de chão; `0023` refino, gemas, SANC e composição;
-`0027` cadeia de quests do 7662 e calendário de eventos. **Enquanto a fonte não for conferida, o arquivo não é escrito** (`plano-migrations.md` §4; `migrations-checklist.md` §3).
+| Arquivo | Dataset |
+|---|---|
+| `seeds/dev.sql` | conta e personagem de desenvolvimento (senha `dev-only`, `M19`) |
+| `seeds/staff.sql` | conteúdo inicial de staff |
+| `seeds/personagens.sql` | personagens de referência |
+| `seeds/conteudo.sql` | conteúdo do jogo: taxonomia, item, skill, mundo, regras, quests e eventos |
+| `seeds/mercado.sql` | mercado e armaria |
+| `seeds/portal.sql` | conteúdo do portal |
+| `seeds/admin.sql` | conteúdo do `wyd-admin` |
 
-**Método (2026-11-27, `M34`).** `0017` e `0020` saem por script **descartável** sobre o dataset medido
-(A em `Q-M34-1` e `Q-M34-2`); os outros quatro seguem à mão. As **4 cidades** entram em `game.city`
-pelo `0020` (A em `Q-M34-3`), com `map_id` nulo e sem `region_id` — fora do dataset de mundo, na
-tabela que o `0011` criou. A exceção decide o método, não entrega a medição: o bloqueio por dado de §2
-continua.
+As contagens que o conteúdo tem de preservar estão em `plano-migrations.md` §4; a forma de cada tabela
+é de `ddl-confirmado.md`; o estado de cada arquivo não é deste checklist — a série de migrations não os
+inclui. As contagens de `conteudo.sql` foram reconferidas na fonte em 2026-12-03 (`V`,
+`docs/planos/registro-de-execucao.md`).
 
 ## 3. Proveniência e versão
 
@@ -115,9 +114,10 @@ O `down` de seed é de **desenvolvimento**; em produção o plano A é restore, 
 
 ## 8. O que não está decidido
 
-- **Os seis seeds:** escritos em 2026-12-03 com o dado de origem reconferido em `wyd_legacy`; nenhum valor foi inventado e cada diferença de contagem está nomeada no cabeçalho do arquivo. O
-  pedido de curadoria — o que reconferir em cada um e o formato da medição — está em
-  `pedido-de-curadoria-dos-seeds.md`, na raiz do sistema.
+- **Os sete seeds:** escritos com o dado de origem reconferido em `wyd_legacy`; nenhum valor foi
+  inventado e cada diferença de contagem está nomeada no cabeçalho do arquivo. O pedido de curadoria
+  antigo (`pedido-de-curadoria-dos-seeds.md`) é **histórico**: os seis arquivos que ele pedia saíram da
+  série em `B3`.
 - **Atualização pós-`apply`:** o formato do lote de atualização de conteúdo não está decidido.
 - **Contagens medidas:** as da §2 são as da fonte em 2026-11-08/15; o valor final só vale depois de
   recontado na fonte e gravado no seed.

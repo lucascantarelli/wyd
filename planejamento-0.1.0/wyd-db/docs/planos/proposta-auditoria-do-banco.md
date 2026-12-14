@@ -31,7 +31,7 @@ desenvolvimento; a medição da `B1` está em §4, com saída real de `EXPLAIN`.
 | integridade e consistência | esta página §5; DDL e trigger em `padrao-banco.md` | 433 `CHECK`, 100 `REFERENCES` e 46 triggers |
 | segurança e acesso | esta página §6; papéis em `provisionamento/` | 6 papéis e `GRANT` por schema |
 | boas práticas do PostgreSQL | esta página §7; `padrao-banco.md` | regra escrita, auditoria não feita |
-| série nova de migrations | [`plano-migrations.md`](../../plano-migrations.md) + esta página §8 | **37 arquivos** (`0001`–`0037`), sem dado dentro da série |
+| série nova de migrations | [`plano-migrations.md`](../../plano-migrations.md) + esta página §8 | **38 arquivos** (`0001`–`0038`), sem dado dentro da série |
 | seeds completos | [`plano-de-dados-e-seeds.md`](plano-de-dados-e-seeds.md) + esta página §9 | `seeds/dev.sql` com 50 linhas |
 
 Antes de escrever qualquer DDL novo, a página dona do assunto precisa estar `aceita`. Esta proposta não
@@ -58,7 +58,7 @@ Comandos na raiz do repositório. Medição por `grep` nos **37** arquivos de `c
 
 Três achados que mudam o plano:
 
-1. **O dado de referência mora na série.** `0020_seed_world.sql` tem 15.284 linhas. Reaplicar a série
+1. **O dado de referência mora na série.** Na data desta proposta, `0020_seed_world.sql` tinha 15.284 linhas (o seed saiu da série em `B3`, 2026-12-12; o dado vive em `crates/wyd-db/seeds/conteudo.sql`). Reaplicar a série
    reescreve conteúdo; revisar conteúdo exige mexer em migration. A série nova separa as duas coisas.
 2. **O seed de desenvolvimento não cobre o pedido.** `seeds/dev.sql` cria canais e uma pessoa; não cria
    as cinco contas de staff, nem personagens, nem itens, nem estado de mercado.

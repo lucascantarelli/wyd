@@ -30,7 +30,7 @@ existe desde 2026-11-29 e está em §2.
 | capacidades cobertas por teste executado | qualidade do texto: forma e veredito são de `convencoes.md` |
 
 **Dono de valor que não é desta página:** o censo do **site** (páginas montadas e fontes por estado) é de
-`wyd-docs/wyd-docs-0.1.0.md` §9.1 e do domínio `contagens` do gate; esta página não repete a série. O
+`GAP_INVENTORY.md` e do domínio `contagens` do gate; esta página não repete a série. O
 estado de cada lacuna é de `lacunas.md`; o inventário de issues, de
 `wyd-ops/docs/github-mapping.md` §7.
 

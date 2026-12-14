@@ -3,7 +3,7 @@
 > Pergunta: "o que a fase de mTLS do link interno entrega, o que ela custa, em que ordem entra e como provamos que terminou?"
 > Público: Produto, arquitetura, desenvolvimento e QA
 > Dono: arquitetura (coordenação cross-sistema); `wyd-ops` coordena, `wyd-server` e `wyd-admin` executam
-> Base: `ADR-OPS-0022` (aceito em 2026-12-07); `ADR-ADM-0001`; `ADR-OPS-0019`; `ADR-OPS-0011`; `wyd-admin/docs/arquitetura/contrato-c4.md` §4.4/§4.5; `wyd-server/docs/roadmap/roadmap.md`; `wyd-admin/docs/roadmap/index.md`
+> Base: `ADR-OPS-0022` (aceito em 2026-12-07); `ADR-ADM-0001`; `ADR-OPS-0019`; `ADR-OPS-0011`; `wyd-admin/docs/arquitetura/contrato-c4.md` §4.4/§4.5; `wyd-server/docs/planos/reorganizacao-em-camadas.md`; `wyd-admin/docs/planos/reorganizacao-em-camadas.md`
 > Revisado em: 2026-12-07
 
 **Estado:** aceito (2026-12-07) — nenhuma linha está implementada; a ADR foi aceita pelo dono e as seis perguntas da §7 estão decididas, com mTLS obrigatório desde a primeira entrega (sem flag).

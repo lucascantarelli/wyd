@@ -1,0 +1,12 @@
+[project]
+name = "wyd-docs"
+version = "0.1.0"
+description = "Add your description here"
+readme = "README.md"
+requires-python = ">=3.15"
+dependencies = []
+
+[dependency-groups]
+dev = [
+    "zensical>=0.1.6",
+]

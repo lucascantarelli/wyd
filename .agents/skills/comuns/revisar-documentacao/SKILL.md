@@ -27,7 +27,7 @@ valor e a correção.
 
 - Molde de página e cabeçalho em `wyd-docs/docs/sistemas/wyd-db/convencoes.md`.
 - Dono declarado no cabeçalho e a página do sistema a que ela pertence.
-- Gate disponível: `make gate-fast` no ciclo, `make gate` para build e links.
+- Gate disponível: `make doc-build` no ciclo, `make doc-build` para build e links.
 
 ## Passos
 
@@ -43,13 +43,13 @@ valor e a correção.
    pasta e aparece na navegação montada. Página fora do mapa não é alcançável e o gate não avisa.
 6. **Cheque duplicação e órfã.** Mesmo fato em dois donos é divergência futura; página que ninguém aponta
    é órfã, mesmo com link interno válido.
-7. **Confira o site montado.** `make gate` gera build e links; título legível, sistema certo, sem 404.
+7. **Confira o site montado.** `make doc-build` gera build e links; título legível, sistema certo, sem 404.
    Censo e contagem publicados batem com a fonte medida na data.
 8. **Classifique.** Bloqueio: cabeçalho, dono, evidência, link quebrado, número divergente. Sugestão:
    ordem, título, exemplo. Entregue `página | problema | dono | correção`.
 9. **Não reescreva o texto inteiro.** Correção mínima no dono; quando o problema é estrutural, proponha a
    divisão da página em vez de reescrever por gosto.
-10. **Feche com o gate.** `make gate` verde na árvore revisada; se o build não rodou, diga que a prova é
+10. **Feche com o gate.** `make doc-build` verde na árvore revisada; se o build não rodou, diga que a prova é
     parcial.
 
 ## Prova por item
@@ -58,26 +58,26 @@ valor e a correção.
 <!-- prova-por-item: documentacao -->
 | Critério | Norma dona | Prova |
 |---|---|---|
-| cabeçalho e estado | `wyd-docs/docs/sistemas/wyd-db/convencoes.md` §Cabeçalho de página | `make gate` |
-| pergunta e dono | `wyd-docs/docs/sistemas/wyd-db/convencoes.md` §Cabeçalho de página | `make gate` |
-| evidência | `wyd-docs/docs/sistemas/wyd-db/convencoes.md` §Marcações de evidência | `make gate` |
-| número com fonte | `wyd-docs/docs/sistemas/wyd-db/convencoes.md` §Números | `make gate` |
-| valor de outro dono | `wyd-docs/docs/sistemas/wyd-db/convencoes.md` §Coluna de dono | `make gate` |
-| link e âncora | `wyd-docs/docs/sistemas/wyd-docs/convencoes.md` §5.2 | `make gate` |
-| mapa e navegação | `wyd-docs/docs/sistemas/wyd-docs/convencoes.md` §4 | `make gate` |
-| órfã | `wyd-docs/docs/sistemas/wyd-docs/convencoes.md` §7 | `make gate` |
-| duplicação | `wyd-docs/docs/sistemas/wyd-docs/convencoes.md` §6 | `make gate` |
-| artefato gerado | `wyd-docs/docs/sistemas/wyd-docs/convencoes.md` §1 | `make gate` |
-| censo e contagem | `wyd-docs/docs/sistemas/wyd-docs/convencoes.md` §6 | `make gate` |
-| publicação | `wyd-docs/docs/sistemas/wyd-docs/convencoes.md` §7 | `make gate` |
-| build | `wyd-docs/docs/sistemas/wyd-docs/convencoes.md` §7 | `make gate` |
+| cabeçalho e estado | `wyd-docs/docs/sistemas/wyd-db/convencoes.md` §Cabeçalho de página | `make doc-build` |
+| pergunta e dono | `wyd-docs/docs/sistemas/wyd-db/convencoes.md` §Cabeçalho de página | `make doc-build` |
+| evidência | `wyd-docs/docs/sistemas/wyd-db/convencoes.md` §Marcações de evidência | `make doc-build` |
+| número com fonte | `wyd-docs/docs/sistemas/wyd-db/convencoes.md` §Números | `make doc-build` |
+| valor de outro dono | `wyd-docs/docs/sistemas/wyd-db/convencoes.md` §Coluna de dono | `make doc-build` |
+| link e âncora | `wyd-docs/docs/sistemas/wyd-docs/convencoes.md` §5.2 | `make doc-build` |
+| mapa e navegação | `wyd-docs/docs/sistemas/wyd-docs/convencoes.md` §4 | `make doc-build` |
+| órfã | `wyd-docs/docs/sistemas/wyd-docs/convencoes.md` §7 | `make doc-build` |
+| duplicação | `wyd-docs/docs/sistemas/wyd-docs/convencoes.md` §6 | `make doc-build` |
+| artefato gerado | `wyd-docs/docs/sistemas/wyd-docs/convencoes.md` §1 | `make doc-build` |
+| censo e contagem | `wyd-docs/docs/sistemas/wyd-docs/convencoes.md` §6 | `make doc-build` |
+| publicação | `wyd-docs/docs/sistemas/wyd-docs/convencoes.md` §7 | `make doc-build` |
+| build | `wyd-docs/docs/sistemas/wyd-docs/convencoes.md` §7 | `make doc-build` |
 
 ## Ferramentas
 
 | Ferramenta | Uso | Limite |
 |---|---|---|
-| `make gate-fast` | forma, caminhos, contagens, links internos | não monta o site |
-| `make gate` | build do site e links | exige Docker |
+| `make doc-build` | forma, caminhos, contagens, links internos | não monta o site |
+| `make doc-build` | build do site e links | exige Docker |
 | `documentation-writer` (cloud) | critério de redação | o molde do projeto vence |
 | `code_search` | achar o dono real de um valor | leitura |
 | GitHub | issue, PR e página publicada | sem push sem pedido |
@@ -89,7 +89,7 @@ Contrato completo em `usar-ferramentas`.
 | Alegação | Prova |
 |---|---|
 | página no padrão | cabeçalho, estado e dono presentes |
-| link e build | `make gate` verde |
+| link e build | `make doc-build` verde |
 | página alcançável | entrada no mapa e navegação montada |
 | fato com dono | comando, arquivo ou § no trecho |
 | sem duplicação | valor de outro dono citado por link |

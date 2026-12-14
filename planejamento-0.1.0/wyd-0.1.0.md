@@ -322,7 +322,7 @@ data.
 A série é o eixo de entrega para fatiar sprints, issues e milestones: cada issue pertence a
 exatamente uma versão — a que serve o gate dela — e a ordem das versões é ordem de entrega, não
 calendário. Quem escreve issue usa o fatiamento de
-`planejamento-0.1.0/wyd-protocol/docs/roadmap/fases.md`; como a versão aparece no board foi decidido
+`planejamento-0.1.0/wyd-protocol/docs/planos/reorganizacao-em-camadas.md`; como a versão aparece no board foi decidido
 pelo dono de operação em 2026-11-20 — milestone por versão, com migração ainda não executada
 (`wyd-ops/proposta-versoes-e-cobertura-funcional.md` §4) — e não é decisão desta página. Só o
 `wyd-protocol` tem série escrita hoje: o fatiamento `0.1.0` → `1.0.0` dos outros sistemas é decisão
@@ -659,7 +659,7 @@ depois da rodada e da captura é a primeira ficha assinada de `LCLI-03` e as med
 > `wyd-protocol` com comportamento, os demais com esqueleto (§1.1.1).
 
 O **cruzamento plano × código** — o que está implementado, o que é esqueleto e o que ainda não tem crate —
-está em [`mapa-de-gaps.md`](wyd-docs/docs/planos/mapa-de-gaps.md), por sistema. Esta seção fica com o
+está em [`mapa-de-gaps.md`](planejamento-0.1.0/GAP_INVENTORY.md), por sistema. Esta seção fica com o
 desenho e a ordem; o mapa mede a distância até o código.
 
 ### 7.1 Responsabilidade por sistema

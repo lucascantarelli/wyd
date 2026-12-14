@@ -6,7 +6,7 @@
 > Dono: `wyd-db` — a decisão é do dono; esta página formula as perguntas e registra as respostas
 > Base: `lacunas.md` §2.3 (`M20`, `M33`); `docs/convencoes.md` §Estados e §Cabeçalho de página;
 > `migrations-checklist.md` §1, §1.2, §4 e §5; `wyd-db-0.1.0.md` §10 e §11;
-> `proposta-gate-de-aceite-de-pagina.md` §5 e §7; `AGENTS.md` §5, itens 1, 3 e 5
+> `GAP_INVENTORY.md` §1; `AGENTS.md` §5, itens 1, 3 e 5
 > Revisado em: 2026-11-23
 
 **Estado:** proposto (2026-11-23). Seis perguntas respondidas pelo dono em 2026-11-23; as opções A
@@ -237,7 +237,7 @@ bloqueio de dado em bloqueio de schema; **C** porque troca critério verificáve
 | 5 | índice da pasta, com títulos, links e a frase de que o estado mora na página | `migrations/index.md` (nova) | `wyd-db` |
 | 6 | registro da resposta do dono e atualização do estado de `M33` | `lacunas.md` §2.3 e §1 | `wyd-db` |
 
-A medição de partida é a de `wyd-docs/proposta-gate-de-aceite-de-pagina.md` §5.2 e §7: cabeçalho
+A medição de partida é a de `planejamento-0.1.0/GAP_INVENTORY.md` §1: cabeçalho
 `5/5` em 29 páginas, linha de estado em **2 de 29**, placeholder `0` e o gate do site em exit 0.
 Depois da aplicação das 27 linhas, a linha de estado passa a **29 de 29** (as 27 novas + `0002` +
 `goldens/como-capturar.md`). O número 29 é contagem de arquivo (28 páginas de migration +

@@ -30,11 +30,11 @@ description: Implementa robô de carga do WYD contra ambiente de teste, com cont
 |---|---|---|
 | Dashboard | `planejamento-0.1.0/wyd-bots/wyd-bots-0.1.0.md` | estado, carga e checklist do sistema |
 | Páginas | `wyd-docs/docs/sistemas/wyd-bots/` | contrato, cenários e requisitos |
-| Issues | `planejamento-0.1.0/wyd-bots/docs/roadmap/` | fatia, DoD e dependência |
+| Plano do sistema | `planejamento-0.1.0/wyd-bots/docs/planos/reorganizacao-em-camadas.md` | camadas, fases e critério de saída |
 | Lacunas | `planejamento-0.1.0/wyd-bots/lacunas.md` §1 | o que bloqueia a execução |
 | Código | `crates/wyd-bots/` | crate dos robôs de carga |
 | Teste | unidade no módulo; `crates/wyd-bots/tests/` quando a página abrir a pasta | prova |
-| Gate | `make gate-fast` no ciclo; `make gate` no fechamento | verificação |
+| Gate | `make doc-build` | verificação |
 
 Fluxo de issue, prova de teste e revisão vêm de `executar-issue`, `escrever-testes` e
 `revisar-entrega`; esta skill só cobre o que é próprio do robô de carga.

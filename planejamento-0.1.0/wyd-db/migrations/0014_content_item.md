@@ -216,7 +216,7 @@ três papéis de leitura.
 
 | Assunto | Onde fecha |
 |---|---|
-| Os 3.220 itens: nome, categoria, efeitos, preço, grau e requisitos | `0017_seed_item_catalog` (gerado) |
+| Os 3.220 itens: nome, categoria, efeitos, preço, grau e requisitos | `crates/wyd-db/seeds/conteudo.sql` (o antigo `0017_seed_item_catalog` saiu da série em `B3`, 2026-12-12) |
 | Mapeamento grau → letra (N/M/A/Le) | **fechado em 2026-12-03** (`LCLI-06`): `1=Normal`, `2=Mistico`, `3=Arcano`, `4=Le` (`Basedef.h:1185`); `5..8` é o bloco de bônus (`CMob.cpp:831-840`) e `9+` fica opaco. O `0014.sql` guarda o número; o comentário inline antigo é histórico e a correção do comentário fica na `#319`. |
 | Visual do cliente (`IndexMesh`, `IndexTexture`, `IndexVisualEffect`) | migração aditiva, se um consumidor provar uso |
 | `nUnique`, `nPos`, `Extra` | `nUnique`/`nPos` têm semântica provada no legado, mas o catálogo só guarda `grade`; `Extra` segue opaco e não vira coluna. |

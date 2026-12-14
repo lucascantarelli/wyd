@@ -17,8 +17,9 @@ As páginas de planejamento `src/migrate/spec.md` e `src/provision/spec.md`, cit
 foram removidas em 2026-12-14; o contrato que elas descreviam vive no código e no plano de camadas do
 `wyd-db`. A citação fica como registro histórico e não é ponteiro vivo.
 
-**33 ADRs aceitos**, **16 propostos** e **1 rejeitado** hoje (dos aceitos, **1 está superado**); o restante das decisões vive em `lacunas.md`/`docs/` do sistema
-dono e em `decisoes-registradas.md`.
+**34 ADRs aceitos**, **16 propostos** e **1 rejeitado** hoje (dos aceitos, **3 estão superados**:
+`ADR-OPS-0015`, `ADR-OPS-0006` e `ADR-OPS-0010`); o restante das decisões vive em
+`lacunas.md`/`docs/` do sistema dono e em `decisoes-registradas.md`.
 
 ## 1. Regra de ouro (AGENTS.md §5, item 3)
 
@@ -44,11 +45,12 @@ Numeração segue o sistema dono: `ADR-<SISTEMA>-NNNN` (ex.: `ADR-DB-0001`).
 | `ADR-OPS-0003` | Arquitetura híbrida de workflows por domínio | `wyd-ops` | aceito (2026-11-26) | `wyd-docs/docs/sistemas/wyd-ops/arquitetura/adr/adr-ops-0003-arquitetura-hibrida-de-workflows.md` | [#419](https://github.com/lucascantarelli/wyd/issues/419) |
 | `ADR-OPS-0004` | Cache, retenção e registry no plano gratuito | `wyd-ops` | aceito (2026-11-26) | `wyd-docs/docs/sistemas/wyd-ops/arquitetura/adr/adr-ops-0004-cache-retencao-e-registry.md` | [#420](https://github.com/lucascantarelli/wyd/issues/420) |
 | `ADR-OPS-0005` | Compose para docs/gate; runner para Rust | `wyd-ops` | aceito (2026-11-26) | `wyd-docs/docs/sistemas/wyd-ops/arquitetura/adr/adr-ops-0005-containers-e-ci.md` | [#421](https://github.com/lucascantarelli/wyd/issues/421) |
-| `ADR-OPS-0006` | Gate de documentação com fonte única | `wyd-ops` | aceito (2026-11-26) | `wyd-docs/docs/sistemas/wyd-ops/arquitetura/adr/adr-ops-0006-gate-unico-de-documentacao.md` | [#422](https://github.com/lucascantarelli/wyd/issues/422) |
+| `ADR-OPS-0006` | Gate de documentação com fonte única | `wyd-ops` | aceito (2026-11-26); **superado** pelo `ADR-OPS-0023` (2026-12-14) | `wyd-docs/docs/sistemas/wyd-ops/arquitetura/adr/adr-ops-0006-gate-unico-de-documentacao.md` | [#422](https://github.com/lucascantarelli/wyd/issues/422) |
 | `ADR-OPS-0007` | Deploy sobre Compose e contrato O5 (provedor a definir) | `wyd-ops` | aceito (2026-11-26) | `wyd-docs/docs/sistemas/wyd-ops/arquitetura/adr/adr-ops-0007-deploy-sobre-compose-com-provedor-a-definir.md` | [#423](https://github.com/lucascantarelli/wyd/issues/423) |
 | `ADR-OPS-0008` | Política de actions de terceiros | `wyd-ops` | aceito (2026-11-26) | `wyd-docs/docs/sistemas/wyd-ops/arquitetura/adr/adr-ops-0008-politica-de-actions-de-terceiros.md` | [#424](https://github.com/lucascantarelli/wyd/issues/424) |
 | `ADR-OPS-0009` | Transição automática de estado de issue | `wyd-ops` | aceito (2026-11-26) | `wyd-docs/docs/sistemas/wyd-ops/arquitetura/adr/adr-ops-0009-transicao-automatica-de-issues.md` | [#425](https://github.com/lucascantarelli/wyd/issues/425) |
-| `ADR-OPS-0010` | Camada única de gate: pacote Python, contrato de saída e papéis das linguagens | `wyd-ops` | aceito (2026-11-26) | `wyd-docs/docs/sistemas/wyd-ops/arquitetura/adr/adr-ops-0010-camada-unica-de-gate.md` | [#426](https://github.com/lucascantarelli/wyd/issues/426) |
+| `ADR-OPS-0010` | Camada única de gate: pacote Python, contrato de saída e papéis das linguagens | `wyd-ops` | aceito (2026-11-26); **superado** pelo `ADR-OPS-0023` (2026-12-14) | `wyd-docs/docs/sistemas/wyd-ops/arquitetura/adr/adr-ops-0010-camada-unica-de-gate.md` | [#426](https://github.com/lucascantarelli/wyd/issues/426) |
+| `ADR-OPS-0023` | Remoção do gate de documentação; o site monta a si mesmo com o Zensical | `wyd-ops` | aceito (2026-12-14) | `wyd-docs/docs/sistemas/wyd-ops/arquitetura/adr/adr-ops-0023-remocao-do-gate-de-documentacao.md` | — (decisão desta entrega) |
 | `ADR-OPS-0011` | Inventário e ciclo de vida de segredos (O4) | `wyd-ops` | aceito (2026-11-26) | `wyd-docs/docs/sistemas/wyd-ops/arquitetura/adr/adr-ops-0011-inventario-e-ciclo-de-vida-de-segredos.md` | [#427](https://github.com/lucascantarelli/wyd/issues/427) |
 | `ADR-OPS-0012` | Governança de checks, branches, Pages e imagens | `wyd-ops` | aceito (2026-11-26) | `wyd-docs/docs/sistemas/wyd-ops/arquitetura/adr/adr-ops-0012-governanca-de-checks-branches-e-imagens.md` | [#428](https://github.com/lucascantarelli/wyd/issues/428) |
 | `ADR-LCH-0001` | Manifesto canônico com assinatura Ed25519 destacada (`Q-LCH-1` + `Q-LCH-3` = A) | `wyd-launcher` | aceito (2026-11-23) | `wyd-docs/docs/sistemas/wyd-launcher/arquitetura/adr/adr-lch-0001-manifesto-canonico-assinado.md` | [#436](https://github.com/lucascantarelli/wyd/issues/436) |

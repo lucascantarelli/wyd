@@ -37,7 +37,7 @@ Ele não repete contagem de página nem decisão: aponta o dono de cada uma.
 | `wyd-bots/` | QA de processo, carga e convivência | `wyd-bots/wyd-bots-0.1.0.md` |
 | `wyd-launcher/` | launcher Tauri: manifesto, patch, `serverlist.bin`, `Config.bin` | `wyd-launcher/wyd-launcher-0.1.0.md` |
 | `wyd-client/` | medição e captura do cliente real | `wyd-client/wyd-client-0.1.0.md` |
-| `wyd-docs/` | publicação do site (Zensical) | `wyd-docs/wyd-docs-0.1.0.md` |
+| `wyd-docs/` | publicação do site (Zensical) | `GAP_INVENTORY.md` |
 | `wyd-ops/` | CI, gate, GitHub, imagens e operação | `wyd-ops/wyd-ops-0.1.0.md` |
 
 Cada pasta de sistema tem o mesmo molde: dashboard `<sistema>-0.1.0.md`, `lacunas.md`, `docs/` com

@@ -78,7 +78,7 @@ não código.
    nunca no root. Use `escrever-testes` para escolher o nível e escrever a prova.
 7. **Atualize a documentação dona na mesma entrega** — página do item, dicionário gerado, censo do
    dashboard, `<sistema>/lacunas.md`. "Atualizo depois" é página divergente.
-8. **Rode o gate curto** antes de abrir PR: `make gate-fast`. Falha é conserto na causa, não
+8. **Rode o gate curto** antes de abrir PR: `make doc-build`. Falha é conserto na causa, não
    supressão de check.
 9. **Abra o PR** com o corpo do template: resumo, issue, escopo, **skills carregadas, MCP usado,
    integrações tocadas e como foi verificado** (comando e saída, não adjetivo).
@@ -91,7 +91,7 @@ não código.
 11. **Revise antes de mergear.** Carregue `revisar-entrega` e, conforme o diff, `revisar-codigo`,
     `revisar-documentacao` ou `revisar-infra`: escopo, segredo, evidência, teste, doc. Squash merge só
     com `mergeStateStatus = CLEAN`; nunca force-push.
-12. **Feche o ciclo.** `make gate` completo na `develop` atualizada; comentário na issue com
+12. **Feche o ciclo.** `make doc-build` completo na `develop` atualizada; comentário na issue com
     evidência (commit, checks, gate); label `estado/em-revisao` quando depende de teste do dono,
     senão `Done`; cartão na coluna certa. **Por último, atualize a memória** (`add_observations`):
     issue, PR, commit, o que ficou aberto e o próximo passo.
@@ -105,11 +105,11 @@ não código.
 | memória lida e atualizada | `AGENTS.md` §7 | `.agents/skills/comuns/usar-memoria/SKILL.md` |
 | skills certas carregadas | `planejamento-0.1.0/wyd-ops/docs/planos/template-de-issue.md` §3 | `.agents/skills/README.md` |
 | revisão profunda feita | `.agents/skills/comuns/revisar-codigo/SKILL.md` §Eixo de segurança — prova por item | `.agents/skills/comuns/revisar-codigo/SKILL.md` |
-| código compila e passa | `wyd-docs/docs/contribuir/praticas-de-engenharia.md` §5 | `make gate-fast` |
+| código compila e passa | `wyd-docs/docs/contribuir/praticas-de-engenharia.md` §5 | `make doc-build` |
 | teste no lugar certo | `wyd-docs/docs/sistemas/wyd-ops/estrutura-de-pastas-e-modulos.md` §2.3 | `wyd-ops/tests/` |
 | checks verdes | `wyd-docs/docs/sistemas/wyd-ops/devops/index.md` §7 | `gh pr checks` |
 | merge feito | `planejamento-0.1.0/wyd-ops/docs/github-mapping.md` §4 | `git log --oneline -1` |
-| gate completo | `wyd-docs/docs/sistemas/wyd-ops/devops/index.md` §2 | `make gate` |
+| gate completo | `wyd-docs/docs/sistemas/wyd-ops/devops/index.md` §2 | `make doc-build` |
 | issue coerente | `planejamento-0.1.0/wyd-ops/docs/github-mapping.md` §2 | `gh issue view` |
 | branch e commits no padrão | `planejamento-0.1.0/wyd-ops/docs/github-mapping.md` §3 | `git log --oneline develop..HEAD` |
 | issue classificada | `planejamento-0.1.0/wyd-ops/docs/planos/template-de-issue.md` §2 | `gh issue view` |

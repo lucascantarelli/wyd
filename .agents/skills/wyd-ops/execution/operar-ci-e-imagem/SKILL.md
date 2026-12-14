@@ -24,7 +24,7 @@ description: Mexe em workflow, action composta, imagem GHCR ou rollback do WYD s
    2026-11-26 e os arquivos por domínio foram centralizados no `ci.yml`.
 2. **Permissões mínimas** no topo (`permissions:`) e por job; nada de `write-all`.
 3. **Action fixada por SHA** com comentário da versão; action nova é decisão, não conveniência.
-4. **Gate em um ponto só**: job que precisa verificar usa `make gate-fast`/`make gate`, não comando
+4. **Gate em um ponto só**: job que precisa verificar usa `make doc-build`, não comando
    novo inventado no YAML.
 5. **Imagem**: `build:` não entra no Compose base; `docker-compose.override.yml` traz build, `:dev` e
    `restart: "no"`, e `docker-compose.monitoring.yml` é opt-in.
@@ -34,7 +34,7 @@ description: Mexe em workflow, action composta, imagem GHCR ou rollback do WYD s
 ## Como verificar
 
 ```bash
-make gate-fast                                    # layout, alvos, caminhos, skills, lacunas, workflows — sem Docker
+make doc-build                                    # layout, alvos, caminhos, skills, lacunas, workflows — sem Docker
 gh run list --workflow=ci.yml --limit 3           # actionlint roda aqui, no job `workflow-lint`
 gh run list --workflow=images.yml --limit 3
 curl -sI http://127.0.0.1:8080/ | head -1         # após subir a tag

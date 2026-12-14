@@ -61,7 +61,7 @@ O alvo de sistema: **27** capacidades que só existem contra PostgreSQL 17 real 
 
 ### 1.1 Execução de 2026-11-24
 
-Contra base vazia migrada (`postgres:17`, 28 arquivos de `../../migrations/` aplicados como
+Contra base vazia migrada (`postgres:17`, os arquivos de `../../migrations/` aplicados como
 `wyd_migrator`), `cargo test -p wyd-db --test sistema -- --test-threads=1` com
 `WYD_DB_TEST_CONTAINER` apontando o container: **verde; 0 failed; 0 ignored**. Um cenário falhou na
 primeira passada (`CAP-36`, `ck_server_channel_jogavel` recusou o canal de fixture) e foi corrigido no

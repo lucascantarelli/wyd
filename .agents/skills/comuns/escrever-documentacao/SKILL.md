@@ -50,7 +50,7 @@ publicado é do documento dono, não repetido de memória. Diagrama acompanha o 
    repetir. Exemplo inventado é pior que ausência de exemplo.
 9. **Feche com o que a página não cobre.** Limite explícito evita que o leitor invente o resto e aponta o
    dono seguinte.
-10. **Rode o gate.** `make gate-fast` no ciclo e `make gate` quando o site e os links entram na entrega.
+10. **Rode o gate.** `make doc-build` no ciclo e `make doc-build` quando o site e os links entram na entrega.
 
 ## Ferramentas
 
@@ -58,7 +58,7 @@ publicado é do documento dono, não repetido de memória. Diagrama acompanha o 
 |---|---|---|
 | `documentation-writer` (cloud) | estrutura e redação técnica | a regra do projeto é esta skill e o molde |
 | `excalidraw-diagram-generator` (cloud) | rascunho de diagrama para discussão | publicado é Mermaid no dono |
-| `make gate-fast` / `make gate` | forma, link e build | não prova que o texto está certo |
+| `make doc-build` | forma, link e build | não prova que o texto está certo |
 | GitHub | issue e PR da página | sem push sem pedido |
 | `server-memory` | retomada do que já foi decidido | pista; a página vence |
 
@@ -69,7 +69,7 @@ Contrato completo em `usar-ferramentas`.
 | Alegação | Prova |
 |---|---|
 | página no padrão | cabeçalho, estado e dono presentes |
-| link válido | `make gate` (domínio de links) verde |
+| link válido | `make doc-build` (domínio de links) verde |
 | página alcançável | entrada no mapa e navegação montada |
 | afirmação com fonte | comando, arquivo ou § citado no trecho |
 | sem duplicação de dono | valor de outro documento citado por link |

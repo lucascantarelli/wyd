@@ -109,7 +109,15 @@ O programa é a fonte do recorte; a sequência de versões é de `wyd-protocol-0
 distribuição por issue é de `docs/roadmap/fases.md`. Mudar a ordem de um cenário exige atualizar as
 duas páginas na mesma entrega.
 
-## 7. O que esta página não faz
+## 7. Referência medida do cliente
+
+Duas páginas guardam o que foi medido no cliente 7662 e não é programa: o inventário do legado e das
+regras de captura em [`../referencia/captura-e-cliente-legado.md`](../referencia/captura-e-cliente-legado.md)
+e o print da seleção de servidor em
+[`../referencia/tela-01-selecao-de-servidor.md`](../referencia/tela-01-selecao-de-servidor.md). Elas são
+`H` até a segunda prova em `crates/`; o programa continua sendo o dono do recorte.
+
+## 8. O que esta página não faz
 
 - não executa, não mede e não conclui byte: descreve o programa e o critério de aceite;
 - não substitui o roteiro de `A1` nem o processo de `LPRT-10`;

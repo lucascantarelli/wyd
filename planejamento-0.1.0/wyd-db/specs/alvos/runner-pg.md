@@ -94,11 +94,10 @@ roda o alvo como bloqueante.
 
 ## 5. O que este alvo não prova
 
-- **A série materializada e os checksums reais:** continua fora deste alvo, porque
-  `MigrationSet::build` recusa série com furo e a série tem seis versões ausentes (V, 2026-11-26:
-  `crates/wyd-db/migrations/` numera 28 arquivos e falta `0016`, `0017`, `0018`, `0020`, `0023` e
-  `0027`). Fechar o furo é curadoria de seed, não teste.
-- **A contiguidade da série real:** depende das seis versões de seed.
+- **A série materializada e os checksums reais:** continua fora deste alvo. Em 2026-11-26 a série tinha
+  28 arquivos e seis versões ausentes (`0016`, `0017`, `0018`, `0020`, `0023` e `0027`, os seeds); o furo
+  fechou em `B3` (2026-12-12) e a série viva tem **38 arquivos contíguos**, `0001`–`0038` (`V`,
+  2026-12-14). Quem mede a contiguidade é `contrato_migrations` (`CAP-01`).
 - **`CAP-39`:** o boot tem alvo próprio, ainda sem código; `CAP-38` mediu em `sistema_pg` (2026-12-02).
 
 ## 6. Dúvidas abertas

@@ -14,7 +14,7 @@ Não use para regra de jogo (`provar-regra-de-dominio`) nem para protocolo (`pro
 
 ## Pré-requisitos
 
-- `planejamento-0.1.0/wyd-bots/docs/planos/plano-de-testes.md` §2–§4 lido.
+- `planejamento-0.1.0/wyd-bots/docs/planos/reorganizacao-em-camadas.md` §5–§6 lido.
 - Servidor de teste em `127.0.0.1`; bot apontando para produção é proibido.
 
 ## Passos
@@ -30,7 +30,7 @@ Não use para regra de jogo (`provar-regra-de-dominio`) nem para protocolo (`pro
 
 | Recurso | Caminho | Papel |
 |---|---|---|
-| Plano | `planejamento-0.1.0/wyd-bots/docs/planos/plano-de-testes.md` | alvos e casos |
+| Plano | `planejamento-0.1.0/wyd-bots/docs/planos/reorganizacao-em-camadas.md` | alvos, casos e fases |
 | Código | `crates/wyd-bots/` | robô |
 | Testes | `crates/wyd-bots/tests/` | prova, hoje vazia |
 | Codec | `wyd-protocol/` | frames e handshake |

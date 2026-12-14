@@ -168,15 +168,18 @@ Regras que a decisão implica (`P`, nada implementado):
 
 **Revisão de estado — 2026-11-21 (`M27`/`0032`).** O total vigente passou de cinco para seis papéis
 com a inclusão de `wyd_admin` (`src/provision/spec.md` §2; `lacunas.md` §2.3). A série passou de 31
-para 32 arquivos com `0032` (`plano-migrations.md` §3; `migrations/0026_admin_grants.md`). Esta nota
+para 32 arquivos com `0032_admin_grants.sql` (nome histórico; hoje `0026_admin_grants.sql`, página em `planejamento-0.1.0/wyd-db/migrations/0026_admin_grants.md`) (`plano-migrations.md` §3). Esta nota
 atualiza os números de estado, sem reescrever a decisão original: as menções a cinco papéis acima
 registram o desenho considerado no aceite de 2026-11-17.
 
-**Revisão de estado — 2026-11-22 (`M30`/`M31`).** O `0032` foi emendado com os `GRANT` da custódia
-(`game.character_item`, `game.character`) e a série fechou em **34 arquivos e 109 tabelas** com os lotes
-`0033` e `0034` (`plano-migrations.md` §3; `migrations/0026_admin_grants.md`, `0027_ops_idempotency.md`
-e `0028_portal_market.md`). O papel e a forma da decisão não mudaram: só o escopo de privilégio de um
-arquivo e o total da série.
+**Revisão de estado — 2026-11-22 (`M30`/`M31`).** O `0032_admin_grants.sql` (nome histórico; hoje
+`0026_admin_grants.sql`) foi emendado com os `GRANT` da custódia (`game.character_item`,
+`game.character`) e a série fechou em **34 arquivos e 109 tabelas** naquela data (hoje são **38**) com os
+lotes `0033_ops_idempotency.sql` (nome histórico; hoje `0027_ops_idempotency.sql`, página em
+`planejamento-0.1.0/wyd-db/migrations/0027_ops_idempotency.md`) e `0034_portal_market.sql` (nome
+histórico; hoje `0028_portal_market.sql`, página em
+`planejamento-0.1.0/wyd-db/migrations/0028_portal_market.md`) (`plano-migrations.md` §3). O papel e a forma da
+decisão não mudaram: só o escopo de privilégio de um arquivo e o total da série.
 
 - Revisar quando: houver mais de um banco por cluster com séries diferentes; entrar réplica de leitura
   ou RLS (`P-18`, multi-servidor); ou o provisionamento passar a gerenciar senha e rotação.

@@ -6,7 +6,7 @@
 > Base: `docs/planos/pipeline-ci-cd.md`; `.github/actions/docs-check/action.yml`; `docker-compose.override.yml`
 > Revisado em: 2026-11-26
 
-**Estado:** aceito (2026-11-26); a porta de entrada mudou em 2026-11-30 — o script foi removido e hoje é `make gate`/CLI `wyd-ops`.
+**Estado:** aceito (2026-11-26); a porta de entrada mudou em 2026-11-30 — o script foi removido e passou a ser o CLI `wyd-ops`. **Superado em 2026-12-14** pelo `ADR-OPS-0023`, que removeu o gate: esta página fica como registro da decisão da data dela, e os comandos citados não existem mais.
 
 **Implementação:** [#422](https://github.com/lucascantarelli/wyd/issues/422)
 

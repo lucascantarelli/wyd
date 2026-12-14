@@ -50,12 +50,10 @@ Este mapa garante que toda página de `docs/` seja alcançável a partir deste �
 
 ### planos
 
+- `reorganizacao-em-camadas` (`planejamento-0.1.0/wyd-launcher/docs/planos/reorganizacao-em-camadas.md`)
+- `reorganizacao-da-ui-em-camadas` (`planejamento-0.1.0/wyd-launcher/docs/planos/reorganizacao-da-ui-em-camadas.md`)
+- `metricas` (`planejamento-0.1.0/wyd-launcher/docs/planos/metricas.md`)
 - `plano-de-testes` (`planejamento-0.1.0/wyd-launcher/docs/planos/plano-de-testes.md`)
-
-### roadmap
-
-- `index` (`planejamento-0.1.0/wyd-launcher/docs/roadmap/index.md`)
-- `roadmap` (`planejamento-0.1.0/wyd-launcher/docs/roadmap/roadmap.md`)
 
 ### specs
 

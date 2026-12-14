@@ -3,7 +3,7 @@
 -- quatro personagens de `teste01` (níveis 1/50/120/250) e um extra na vaga 1 da primeira conta.
 -- Os logins das contas vêm de `WYD_ADMIN_ACCOUNTS`, nunca de nome fixo.
 \getenv admin_accounts WYD_ADMIN_ACCOUNTS
-DROP TABLE IF EXISTS pg_temp.seed_staff;
+
 CREATE TEMP TABLE seed_staff (ordem SMALLINT PRIMARY KEY, login TEXT NOT NULL);
 INSERT INTO seed_staff
 SELECT ordem::SMALLINT, login

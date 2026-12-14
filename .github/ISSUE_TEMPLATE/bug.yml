@@ -68,8 +68,7 @@ body:
       description: Comando exato ou passos numerados. "Às vezes" não é reprodução.
       placeholder: |
         1. uv sync --project wyd-ops
-        2. uv run --project wyd-ops wyd-ops gate fast
-        3. uv run --project wyd-ops wyd-ops gate full
+        2. make doc-build
     validations:
       required: true
 
@@ -77,11 +76,10 @@ body:
     id: evidencia
     attributes:
       label: Evidência de verificação
-      description: Saída do comando, trecho com linha, link de run/artefato do CI ou captura. É o que o gate e a revisão leem.
+      description: Saída do comando, trecho com linha, link de run/artefato do CI ou captura. É o que a revisão lê.
       placeholder: |
-        $ uv run --project wyd-ops wyd-ops gate fast --root .
-        gate: FAIL (fast, 12.3s)
-        layout FAIL: ...
+        $ make doc-build
+        ERR page does not exist (docs/sistemas/...) ...
         Run: https://github.com/lucascantarelli/wyd/actions/runs/...
     validations:
       required: true
@@ -156,18 +154,6 @@ body:
     validations:
       required: false
 
-  - type: dropdown
-    id: mcp
-    attributes:
-      label: MCP usado na investigação
-      description: Servidor MCP que ajudou a achar ou provar o defeito.
-      options:
-        - nenhum
-        - sequential-thinking
-        - server-memory
-        - sequential-thinking + server-memory
-    validations:
-      required: true
 
   - type: checkboxes
     id: integracoes

@@ -3,7 +3,7 @@
 > Pergunta: "quais funcionalidades existem no WYD2 (cliente 7662, `deprecated`, OpenWYD) e ainda não têm requisito, dono, teste ou decisão na `0.1.0`?"
 > Público: produto, arquitetura, donos dos sistemas e agentes
 > Dono: `wyd-ops` (catálogo e método); o requisito e o código de cada área são do sistema citado, e a cobertura funcional agregada é de `planejamento-0.1.0/wyd-0.1.0.md` §1.5
-> Base: `deprecated/docs/rust/08-checklist-funcionalidades.md`; `deprecated/docs/audit/05-feature-parity-matrix.md`; `deprecated/docs/wyd/sistemas/*`; OpenWYD `docs/game.md` e `docs/migration/game-rules.md`; `wyd-core/docs/specs/catalogo-funcional.md`; `wyd-docs/docs/planos/mapa-de-gaps.md`; árvore de `crates/` em 2026-12-05
+> Base: `deprecated/docs/rust/08-checklist-funcionalidades.md`; `deprecated/docs/audit/05-feature-parity-matrix.md`; `deprecated/docs/wyd/sistemas/*`; OpenWYD `docs/game.md` e `docs/migration/game-rules.md`; `wyd-core/docs/specs/catalogo-funcional.md`; `planejamento-0.1.0/GAP_INVENTORY.md`; árvore de `crates/` em 2026-12-05
 > Revisado em: 2026-12-05
 
 **Estado:** proposto (2026-12-05). Este é o **mapa do que falta definir**, não o mapa do que falta codar:
