@@ -1,6 +1,5 @@
 //! Aplicação idempotente de grant: fila, efeito e fechamento na mesma transação.
 //!
-//! Página dona: `planejamento-0.1.0/wyd-db/src/repo/grants.md`. A chave do pedido é a da própria
 //! `ops.delivery_queue`; o dreno **não** escreve `ops.idempotency_record` (`wyd_game` não tem
 //! privilégio nela). Repetir a chave devolve [`ErroConcessao::Duplicate`] sem aplicar de novo.
 

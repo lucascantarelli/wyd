@@ -6,8 +6,11 @@ Data: 2026-12-12. Base: os cinco planos referenciados e o estado real do reposit
 
 ### Executado (V)
 - Reorganização W2 (renomeação migracao/provisionamento) concluída.
-- W3 (domínio, porta, adaptador, aplicação) concluída: árvore-alvo presente em `crates/wyd-db/src/`.
-- W4 (absorção) concluída: agregados absorvidos; sqlx removido de src/.
+- W3 (domínio, porta, adaptador, aplicação) concluída: árvore-alvo presente em `crates/wyd-db/src/`;
+  o SQL dos agregados foi movido para `adaptador/postgres/gateway/` e `sqlx` não aparece em
+  `dominio/` nem `porta/`.
+- W4 (absorção) concluída: agregados absorvidos; `sqlx` do `wyd-admin/src` = 0. O lote de save em
+  `aplicacao/salvar_personagem` ainda usa o driver para abrir a transação; isso não é SQL do admin.
 - W1 (divisão do SQL) concluída (2026-12-12): `adaptador/postgres/pg.rs` (628 linhas) dividido em `personagem.rs`, `sessao.rs`, `entrega.rs`, `economia.rs`. `mod.rs` atualizado, todas as referências `pg::` substituídas. Build verde.
 - Planos marcados como aceito em 2026-12-12.
 
@@ -54,13 +57,28 @@ Data: 2026-12-12. Base: os cinco planos referenciados e o estado real do reposit
   `erro/mod.rs` e `error.rs` viraram `erro.rs`; os testes e binários acompanham.
 - **`SCHEMA_VERSION`.** `crates/wyd-db/src/lib.rs` declara `SCHEMA_VERSION = 38`; o contrato compara o
   valor com o topo da série, para uma migration nova não passar sem atualizar a versão.
+- **W3 fechado no código.** O SQL dos agregados saiu de `porta/`: os 25 módulos operacionais foram
+  para `crates/wyd-db/src/adaptador/postgres/gateway/` (124 usos de `sqlx::`) e `porta/` ficou com
+  fachadas que preservam os caminhos do `wyd-admin`. `grep` de `sqlx`, `PgPool` e `PgConnection` em
+  `src/dominio` e `src/porta` = **0**. A guarda nova `dominio_e_porta_sem_sqlx` prova a regra.
+  `aplicacao/salvar_personagem` continua com as 12 referências de driver do lote; ele é orquestração
+  de escrita, não porta, e não passou por mudança nesta rodada.
+- **Lista item-a-item.** W2 nomes §4.2: **implementado** (`src/migracao`, `src/provisionamento`; 0
+  nomes antigos). W3 `sqlx` fora de domínio/porta: **implementado** (`gateway/` + guarda). W4 `sqlx`
+  do admin: **0** em `crates/wyd-admin/src`. W5 `repo/` e teto: **implementado** (diretório ausente;
+  maior módulo 300). B1 consultas: **implementado** (67 medidas, 0 falhas). B2 catálogo: **109
+  tabelas, 0 FKs não validadas**. B3 série: **38 migrations contíguas**. B4 seeds: **7 arquivos** e
+  contagens de deploy. B5 papéis/grants: **auditoria append-only e `PUBLIC` fechados**. Revisão de
+  migrations: **`--test contrato` 17/17**. `SCHEMA_VERSION`: **38**. Scripts de verificação:
+  **`scripts/auditoria.sql` e `scripts/explain_cobertura.py`**. TODO/stub/alias legado: **0** em
+  `src/`.
 - **Auditoria executável.** `crates/wyd-db/scripts/auditoria.sql` valida ledger, catálogo de 109
   tabelas, FKs validadas, índices válidos, PK em toda tabela, `GRANT` de auditoria append-only,
   `PUBLIC` sem `CREATE` em `public`, contagens dos seeds e coerência de personagem, item, anúncio,
   custódia e carteira. Resultado no banco recriado: todas as consultas em `0` ou no valor esperado.
 - **Deploy final.** `make db-deploy-check` recriou o volume, aplicou 38 migrations e os sete seeds,
   subiu admin e portal e autenticou `admin@wyd.local`.
-- **Suítes medidas.** `--lib` 107/107, `--test contrato` 17/17, `--test guarda` 1/1,
+- **Suítes medidas.** `--lib` 107/107, `--test contrato` 17/17, `--test guarda` 2/2,
   `--test unidade` 34/34, `--test sistema` 60/60, `--test runner` 8/8, `--test provision` 2/2 e
   `--test reversibilidade` 3/3 (ciclo em banco separado).
 

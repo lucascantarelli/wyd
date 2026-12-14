@@ -16,7 +16,7 @@ pub async fn publicar_broadcast(
     escopo: EscopoBroadcastDb,
     mensagem: &str,
 ) -> Result<ResultadoControleDb<BroadcastDb>, ErroControleDb> {
-    let mut tx = crate::porta::controle::helpers::abrir(pool).await?;
+    let mut tx = helpers::abrir(pool).await?;
     let body_sha = helpers::hash_canonico(corpo_json);
     match idem::iniciar_idempotencia(
         &mut tx,

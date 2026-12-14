@@ -3,6 +3,9 @@
 //! Reprova, por nome de módulo, qualquer arquivo de `src/` acima do teto de 300
 //! linhas. Não há lista de exceção: quando um módulo passa do limite, ele é
 //! dividido por responsabilidade em módulos irmãos.
+//!
+//! Também reprova `sqlx` em `dominio/` e `porta/`: o SQL e o pool do driver
+//! ficam no adaptador, como manda a tabela §4.2 e a decisão `D7`.
 
 use std::fs;
 use std::path::Path;
@@ -45,5 +48,33 @@ fn src_nenhum_arquivo_acima_de_300_linhas() {
     assert!(
         violacoes.is_empty(),
         "arquivos de src/ acima de {TETO_LINHAS} linhas: {violacoes:?}"
+    );
+}
+
+fn violacoes_de_sqlx(dir: &Path) -> Vec<String> {
+    let mut violacoes = Vec::new();
+    for arquivo in arquivos_rs(dir) {
+        let conteudo = fs::read_to_string(&arquivo).unwrap();
+        let codigo: String = conteudo
+            .lines()
+            .map(|linha| linha.split("//").next().unwrap_or(""))
+            .collect::<Vec<_>>()
+            .join("\n");
+        if codigo.contains("sqlx") || codigo.contains("PgPool") || codigo.contains("PgConnection") {
+            let rel = arquivo.strip_prefix(dir).unwrap();
+            violacoes.push(rel.display().to_string());
+        }
+    }
+    violacoes
+}
+
+#[test]
+fn dominio_e_porta_sem_sqlx() {
+    let src = raiz_crate().join("src");
+    let mut violacoes = violacoes_de_sqlx(&src.join("dominio"));
+    violacoes.extend(violacoes_de_sqlx(&src.join("porta")));
+    assert!(
+        violacoes.is_empty(),
+        "sqlx fora do adaptador em dominio/ ou porta/: {violacoes:?}"
     );
 }

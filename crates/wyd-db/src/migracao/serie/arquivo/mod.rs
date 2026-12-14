@@ -1,6 +1,5 @@
 //! Parser dos marcadores `-- migrate:up` / `-- migrate:down`.
 //!
-//! Página dona: `planejamento-0.1.0/wyd-db/src/migrate/migration/file.md`.
 
 use crate::migracao::serie::sql::Sql;
 use crate::migracao::serie::versao::{Slug, Versao};

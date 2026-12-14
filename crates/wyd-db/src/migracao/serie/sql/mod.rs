@@ -1,6 +1,5 @@
 //! Texto SQL validado: não vazio, sem marcador e sem controle de transação.
 //!
-//! Página dona: `planejamento-0.1.0/wyd-db/src/migrate/migration/sql.md`.
 //!
 //! A validação é uma varredura léxica: comentários, literais entre aspas e `$tag$` são pulados,
 //! e só o começo de instrução é inspecionado em busca de controle de transação. Cada família de

@@ -7,7 +7,7 @@
 ///
 /// Cada chamada a `executar` abre uma transação com os `SET LOCAL` documentados
 /// (statement_timeout 2 s, lock_timeout 1,5 s) e entrega os repositórios ao
-/// fechamento. O chamador não recebe `Transaction` nem `PgPool`.
+/// fechamento. O chamador não recebe transação nem pool do driver.
 pub trait UnidadeDeTrabalho {
     /// Tipo de erro da transação.
     type Erro;

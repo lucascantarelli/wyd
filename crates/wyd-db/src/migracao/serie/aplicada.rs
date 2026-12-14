@@ -1,6 +1,5 @@
 //! Linha aplicada do ledger, sem banco e sem data.
 //!
-//! Página dona: `planejamento-0.1.0/wyd-db/src/migrate/migration/applied.md`.
 
 use crate::migracao::serie::soma_verificacao::SomaVerificacao;
 use crate::migracao::serie::versao::{Slug, Versao};

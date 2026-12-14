@@ -5,10 +5,11 @@ pub mod conta;
 pub mod economia;
 /// Agregado de entrega (fila de entrega).
 pub mod entrega;
+/// Gateway do portal (pessoa, conta, CMS, painel e mercado).
+pub mod gateway;
 pub mod idempotencia;
 /// Agregado de personagem.
 pub mod personagem;
-/// Gateway do portal (`G2`/`G4`): pessoa, conta, CMS, painel e mercado.
 pub mod portal;
 /// Hash canônico do corpo para a idempotência.
 pub mod resumo;
