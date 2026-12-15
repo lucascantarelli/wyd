@@ -12,7 +12,8 @@
 use core::fmt;
 
 use super::generated::keyword_table::KEY_TABLE;
-use crate::wire::header::{Header, HEADER_SIZE};
+use crate::modelo::cabecalho::Header;
+use crate::modelo::limites::HEADER_SIZE;
 
 /// Offset onde começa o payload ofuscado (o `HEADER` fica em claro).
 pub const KEYWORD_OFFSET: usize = 4;
@@ -87,7 +88,7 @@ fn frame_len(packet: &[u8]) -> Result<usize, TransformError> {
         needed: HEADER_SIZE,
         got: packet.len(),
     })?;
-    let declared = crate::wire::frame::validate_size(header.size)
+    let declared = crate::quadro::validacao::validate_size(header.size)
         .map_err(|_| TransformError::InvalidSize { size: header.size })?;
     if declared != packet.len() {
         return Err(TransformError::LengthMismatch {
@@ -104,12 +105,6 @@ fn frame_len(packet: &[u8]) -> Result<usize, TransformError> {
 /// [`super::checksum`]): o legado **tolerava** mismatch (`CPSock.cpp:457-466`).
 pub fn decode_in_place(packet: &mut [u8]) -> Result<u8, TransformError> {
     let size = frame_len(packet)?;
-    if packet.len() < HEADER_SIZE {
-        return Err(TransformError::BufferTooShort {
-            needed: HEADER_SIZE,
-            got: packet.len(),
-        });
-    }
     let key_word = packet[2];
     let start = KEY_TABLE[usize::from(key_word) * 2] as usize;
     let mut sum_plain: u8 = 0;
@@ -138,12 +133,6 @@ pub fn decode_in_place(packet: &mut [u8]) -> Result<u8, TransformError> {
 /// O `HEADER` já deve estar escrito (inclusive `Size`) antes da chamada.
 pub fn encode_in_place(packet: &mut [u8], key_word: u8) -> Result<u8, TransformError> {
     let size = frame_len(packet)?;
-    if packet.len() < HEADER_SIZE {
-        return Err(TransformError::BufferTooShort {
-            needed: HEADER_SIZE,
-            got: packet.len(),
-        });
-    }
     packet[2] = key_word;
     let start = KEY_TABLE[usize::from(key_word) * 2] as usize;
     let mut sum_plain: u8 = 0;
@@ -172,7 +161,7 @@ pub fn encode_in_place(packet: &mut [u8], key_word: u8) -> Result<u8, TransformE
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::wire::header::{Header, HEADER_SIZE};
+    use crate::modelo::cabecalho::Header;
 
     fn packet(body: &[u8], key_word: u8) -> Vec<u8> {
         let size = (HEADER_SIZE + body.len()) as u16;

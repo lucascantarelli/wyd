@@ -4,7 +4,7 @@
 > Base: `wyd-launcher-0.1.0.md` §1, §3, §6; `wyd-portal/docs/specs/requisitos.md` (molde, não conteúdo)
 > Revisado em: 2026-11-25
 
-**Estado:** proposto (2026-11-25); `RF-LCH-009` e `RF-LCH-010` acrescentados em 2026-12-04 e `RF-LCH-009` auditado campo a campo no binário em 2026-12-05. `LLCH-01`–`LLCH-04` fechadas; núcleo e janela implementados, instalador pendente.
+**Estado:** vigente (2026-12-15; decisão de 2026-11-25); `RF-LCH-009` e `RF-LCH-010` acrescentados em 2026-12-04 e `RF-LCH-009` auditado campo a campo no binário em 2026-12-05. `LLCH-01`–`LLCH-04` fechadas; núcleo e janela implementados e cobertos pela L1/L2/L3/L4/L5 (155 testes verdes no launcher + 21 na UI em 2026-12-15; `modelo/`, `dominio/`, `aplicacao/`, portas, adaptadores e API fina em camadas), instalador/updater pendentes.
 
 Requisito sem critério de aceitação é intenção. Numeração `RF-LCH-nnn` (funcional) e `RNF-LCH-nnn` (não funcional).
 
@@ -27,12 +27,14 @@ Requisito sem critério de aceitação é intenção. Numeração `RF-LCH-nnn` (
 - **Saída:** arquivos atualizados.
 - **Aceitação:** hash conferido; falha de hash aborta antes de qualquer escrita; falha de escrita no meio desfaz o que já foi aplicado.
 - **Contrato:** `LLCH-01`, L4.
+- **Código:** `crates/wyd-launcher/src/aplicacao/aplicar_atualizacao.rs` sobre as portas `Fonte` e `Arquivo`, com adaptadores em `adaptador/http/fonte.rs` e `adaptador/arquivo/mod.rs`; fachada `patch.rs` (`V`, 2026-12-15).
 
 ### RF-LCH-004 — Conferir integridade local
 - **Entrada:** arquivos locais.
 - **Saída:** lista de divergências.
 - **Aceitação:** arquivo divergente não inicia.
 - **Contrato:** L4.
+- **Código:** `crates/wyd-launcher/src/aplicacao/verificar_manifesto.rs` sobre a porta `Arquivo`; fachada `verify.rs` (`V`, 2026-12-15).
 
 ### RF-LCH-005 — Obter lista de canais
 - **Entrada:** portal/publicação.
@@ -61,9 +63,9 @@ Requisito sem critério de aceitação é intenção. Numeração `RF-LCH-nnn` (
   sem deixar `Config.bin` na pasta errada. Passar o canal como argumento segue `P`: a janela abre
   o cliente sem argumentos (`jogo::iniciar(dir, exe, &[])`) e o formato que o `WYD.exe` esperaria
   não foi medido.
-- **Contrato:** L4; ordem integridade → plano → configuração → processo em `jogar_em`
-  (`crates/wyd-launcher-ui/src/main.rs`).
-- **Código:** `crates/wyd-launcher/src/jogo.rs` e `crates/wyd-launcher-ui` (`V`, 2026-12-05).
+- **Contrato:** L4/L5; ordem integridade → plano → configuração → processo em `api/jogo.rs`
+  (`Api::jogar`, chamado por `jogar_em` na UI); contrato em `tests/contrato/interface.rs`.
+- **Código:** `crates/wyd-launcher/src/aplicacao/abrir_jogo.rs` sobre `Arquivo`/`Processo`, adaptadores `adaptador/arquivo/` e `adaptador/processo/`, fachada `jogo.rs`, API `api/jogo.rs` e `crates/wyd-launcher-ui` consumindo só `wyd_launcher::api` (`V`, 2026-12-15).
 
 ### RF-LCH-009 — Editar a configuração do jogo
 - **Entrada:** `Config.bin` da pasta do jogo (ou ausência dele).
@@ -85,7 +87,7 @@ Requisito sem critério de aceitação é intenção. Numeração `RF-LCH-nnn` (
   está no arquivo, como os demais campos fora da tela.
 - **Contrato:** layout `SaveUpdatAndConfig` (`short Version; short Config[14]`), medido no cliente
   7662; default sem arquivo `[7,2,100,100,-1,57,2,1,1,1,0,0,0,1]` (`0x54a22b`–`0x54a2b2`).
-- **Código:** `crates/wyd-launcher/src/config_jogo.rs` (`V`, 2026-12-05).
+- **Código:** `crates/wyd-launcher/src/modelo/configuracao.rs` (modelo e validação puros), `adaptador/formato/configuracao/` (codec de 30/32 B), `aplicacao/preparar_configuracao.rs` (leitura/gravação pela porta `Arquivo`) e `config_jogo.rs` (fachada) (`V`, 2026-12-15).
 
 ### RF-LCH-010 — Janela com página inicial, configuração e Jogar
 - **Entrada:** pasta do jogo resolvida (`--dir`, `WYD_LAUNCHER_DIR` ou a pasta do executável).
@@ -93,7 +95,7 @@ Requisito sem critério de aceitação é intenção. Numeração `RF-LCH-nnn` (
 - **Aceitação:** o botão só abre o cliente quando o executável existe e o manifesto não diverge;
   salvar configuração mostra o resultado; a página abre estática sem bundler.
 - **Contrato:** RF-LCH-008 e RF-LCH-009; nada de regra nova na janela.
-- **Código:** `crates/wyd-launcher-ui` (`V`, 2026-12-04; build no job `launcher /`).
+- **Código:** `crates/wyd-launcher-ui` importando só `wyd_launcher::api` (`L5`, 2026-12-15) e `crates/wyd-launcher/src/api/` como fronteira fina; build no job `launcher /` (`V`, 2026-12-04; atualizado em 2026-12-15).
 
 ## Requisitos não funcionais
 

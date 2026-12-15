@@ -1,15 +1,16 @@
 //! Janela do launcher (Tauri v2).
 //!
-//! A janela não tem regra própria: ela lê o estado pela biblioteca
-//! (`wyd_launcher::config_jogo`, `verify`, `jogo`), mostra a página estática de
-//! `web/index.html` e devolve quatro comandos finos:
+//! A janela não tem regra própria: ela lê o estado pela API fina do núcleo
+//! (`wyd_launcher::api`), mostra a página estática de `web/index.html` e devolve
+//! quatro comandos finos:
 //!
 //! - `estado` — pasta do jogo, executável, configuração efetiva, tabela de modos de
 //!   vídeo e o resultado da conferência do manifesto;
 //! - `salvar` — aplica resolução, som, música, brilho, janela e DXT no
 //!   `Config.bin` do cliente (atômico, com `.bak`);
 //! - `atualizar` — baixa os arquivos declarados no manifesto confiável e aplica o patch
-//!   com rollback (`http::FonteHttp` + `patch::aplicar`), relatando progresso à página;
+//!   com rollback pela API fina (fonte e aplicação no núcleo), relatando progresso tipado
+//!   à página;
 //! - `jogar` — recusa se o manifesto local divergir; fora isso grava o formulário no
 //!   `Config.bin` (o cliente lê a configuração no boot) e abre o `WYD.exe` com a pasta do
 //!   jogo como diretório de trabalho, devolvendo erro legível quando o caminho não serve.
@@ -30,9 +31,11 @@
 
 use std::path::{Path, PathBuf};
 
-use serde::{Deserialize, Serialize};
+use serde::Serialize;
 use tauri::{Emitter, Manager};
-use wyd_launcher::{config_jogo, http, jogo, manifest, patch, signature, verify};
+use wyd_launcher::api::{
+    self, Api, EntradaConfig, ErroApi, ManifestoLocal, SituacaoIntegridade, EXE_PADRAO,
+};
 
 /// Estado resolvido no boot: a pasta do jogo e o nome do executável.
 struct Estado {
@@ -92,54 +95,18 @@ struct EstadoDto {
     avisos: Vec<String>,
 }
 
-/// O que o formulário envia ao salvar.
-///
-/// Só os campos que o cliente realmente aplica: `Config[1]` (qualidade dos efeitos)
-/// é lido e sobrescrito para 1 por `WYD.exe`, e `Config[9]`/`Config[13]` são
-/// forçados; expor esses três seria prometer o que o jogo ignora.
-///
-/// `deny_unknown_fields` é o que impede controle morto: campo que a página passe a
-/// enviar sem posição correspondente no cliente falha com erro legível em vez de ser
-/// descartado em silêncio (era o padrão do `serde`, e um `<select>` a mais na página
-/// pareceria funcionar sem gravar nada).
-#[derive(Debug, Deserialize)]
-#[serde(deny_unknown_fields)]
-struct EntradaConfig {
-    modo_video: u8,
-    som: u8,
-    musica: u8,
-    brilho: u8,
-    janela: bool,
-    dxt: bool,
-    cursor: u8,
-    camera_giratoria: bool,
-}
-
-fn config_dto(cfg: &config_jogo::ConfigJogo) -> ConfigDto {
+fn config_dto(cfg: &api::ConfigEstado) -> ConfigDto {
     ConfigDto {
-        modo_video: cfg.modo_video_index() as u8,
-        resolucao: cfg.modo_video().rotulo(),
-        som: cfg.som(),
-        musica: cfg.musica(),
-        brilho: cfg.brilho(),
-        janela: cfg.janela(),
-        dxt: cfg.dxt(),
-        cursor: cfg.cursor(),
-        camera_giratoria: cfg.camera_giratoria(),
+        modo_video: cfg.modo_video,
+        resolucao: cfg.resolucao.clone(),
+        som: cfg.som,
+        musica: cfg.musica,
+        brilho: cfg.brilho,
+        janela: cfg.janela,
+        dxt: cfg.dxt,
+        cursor: cfg.cursor,
+        camera_giratoria: cfg.camera_giratoria,
     }
-}
-
-/// Lê as chaves públicas embutidas em compile-time (`WYD_MANIFEST_PUBLIC_KEY`).
-///
-/// Formato aceito: `hex32bytes` (key_id implícito "default") ou `key_id=hex32bytes`, com
-/// `,`/`;` separando mais de uma chave. A lista é o que permite rotação com sobreposição: o
-/// executável publicado na troca aceita o manifesto assinado pela chave antiga e o assinado
-/// pela nova (`ADR-LCH-0001` §3). Ausente em builds dev → a conferência de assinatura é
-/// pulada e o selo "não assinado" fica explícito.
-fn chaves_publicas_embutidas() -> Vec<signature::PublicKey> {
-    option_env!("WYD_MANIFEST_PUBLIC_KEY")
-        .map(signature::ler_chaves)
-        .unwrap_or_default()
 }
 
 /// Anexa uma linha ao `WYDLauncher.log` da pasta (nunca falha para o chamador).
@@ -159,193 +126,89 @@ fn registrar_log(dir: &Path, mensagem: &str) {
     }
 }
 
-/// Manifesto local já passado pela confiança do launcher.
-///
-/// É o mesmo julgamento para o selo de integridade e para o botão Atualizar: manifesto cuja
-/// assinatura reprova não serve nem para conferir hash nem para baixar patch.
-enum ManifestoLocal {
-    /// Ausente (ou só o `manifest.txt` legado): nada a conferir nem a atualizar.
-    Ausente(String),
-    /// Presente e recusado na forma ou na assinatura.
-    Invalido(String),
-    /// Presente e confiável; `assinado` diz se havia chave embutida e `.sig` conferido.
-    Confiavel {
-        manifesto: manifest::Manifest,
-        assinado: bool,
-    },
+/// Instância da API fina com as chaves embutidas em compile-time.
+fn api() -> Api {
+    Api::local_com_chaves_publicas(option_env!("WYD_MANIFEST_PUBLIC_KEY"))
 }
 
-/// Lê o `manifest.json`, valida a forma e confere a assinatura (se houver chave embutida).
-///
-/// Contrato (fail-open controlado, documentado aqui):
-/// - manifesto ausente → `Ausente`: cliente recém-instalado não tem patch publicado,
-///   jogar é permitido.
-/// - `manifest.json` presente e válido em forma → confere assinatura (se houver
-///   chave embutida) e devolve `Confiavel`. Assinatura presente e inválida reprova
-///   (fail-closed, porque um manifesto com assinatura ruim é suspeito). Assinatura
-///   ausente não reprova: cai em "não assinado" (apenas hashes), o que permite
-///   desenvolvimento e clientes sem release assinada.
-/// - `manifest.txt` legado (não-JSON do launcher) → `Ausente` com aviso.
+/// Manifesto local já passado pela confiança do núcleo; a janela só registra o resultado.
 fn ler_manifesto(dir: &Path) -> ManifestoLocal {
-    let caminho_json = dir.join("manifest.json");
-    let texto_json = match std::fs::read_to_string(&caminho_json) {
-        Ok(t) => t,
-        Err(e) if e.kind() == std::io::ErrorKind::NotFound => {
-            if dir.join("manifest.txt").exists() {
-                return ManifestoLocal::Ausente(
-                    "manifesto em formato legado (sem conferência): manifest.txt presente"
-                        .to_string(),
-                );
-            }
-            return ManifestoLocal::Ausente("sem manifesto local: nada a conferir".to_string());
-        }
-        Err(e) => {
-            registrar_log(dir, &format!("integridade: manifesto ilegível: {e}"));
-            return ManifestoLocal::Invalido(format!("manifesto ilegível: {e}"));
-        }
-    };
-
-    let manifesto = match manifest::Manifest::from_json(&texto_json) {
-        Ok(m) => m,
-        Err(e) => {
-            registrar_log(dir, &format!("integridade: manifesto inválido: {e}"));
-            return ManifestoLocal::Invalido(format!("manifesto inválido: {e}"));
-        }
-    };
-
-    let chaves = chaves_publicas_embutidas();
-    let assinado = !chaves.is_empty();
-    if !chaves.is_empty() {
-        let sig_path = dir.join("manifest.json.sig");
-        let (sig_presente, sig_texto) = match std::fs::read_to_string(&sig_path) {
-            Ok(t) => (true, t),
-            Err(e) if e.kind() == std::io::ErrorKind::NotFound => (false, String::new()),
-            Err(e) => {
-                registrar_log(dir, &format!("integridade: assinatura ilegível: {e}"));
-                return ManifestoLocal::Invalido(format!("assinatura ilegível: {e}"));
-            }
-        };
-        if sig_presente {
-            let store = signature::TrustStore::new(chaves);
-            let key_id = manifesto
-                .key_id
-                .clone()
-                .unwrap_or_else(|| "default".to_string());
-            if let Err(e) = store.verify(&key_id, &texto_json, &sig_texto) {
-                registrar_log(dir, &format!("integridade: assinatura inválida: {e}"));
-                return ManifestoLocal::Invalido(format!("assinatura inválida: {e}"));
-            }
-        } else {
-            // Assinatura ausente não bloqueia (fail-open): registra e segue para hashes.
-            registrar_log(dir, "integridade: manifest.json sem .sig (não assinado)");
-        }
-    }
-
-    ManifestoLocal::Confiavel {
-        manifesto,
-        assinado,
-    }
-}
-
-/// Confere o `manifest.json` da pasta (formato ADR-LCH-0001) contra os arquivos no disco.
-///
-/// Divergência é resultado (`divergente`), não erro: o jogador vê o que falta e o botão
-/// Atualizar usa o mesmo manifesto confiável para baixar o patch.
-fn integridade(dir: &Path) -> IntegridadeDto {
-    let (manifesto, assinado) = match ler_manifesto(dir) {
-        ManifestoLocal::Ausente(detalhe) => {
-            return IntegridadeDto {
-                estado: "ausente".to_string(),
-                detalhe,
-                arquivos: 0,
-            };
-        }
+    let resultado = api().manifesto(dir);
+    match &resultado {
         ManifestoLocal::Invalido(detalhe) => {
-            return IntegridadeDto {
-                estado: "invalido".to_string(),
-                detalhe,
-                arquivos: 0,
-            };
+            registrar_log(dir, &format!("integridade: {detalhe}"));
         }
         ManifestoLocal::Confiavel {
-            manifesto,
-            assinado,
-        } => (manifesto, assinado),
-    };
+            assinatura_ausente: true,
+            ..
+        } => registrar_log(dir, "integridade: manifest.json sem .sig (não assinado)"),
+        _ => {}
+    }
+    resultado
+}
 
-    match verify::verify(&manifesto, dir) {
-        Ok(relatorio) if relatorio.is_ok() => {
-            let selo = if assinado {
-                "assinado"
-            } else {
-                "não assinado"
-            };
-            registrar_log(
-                dir,
-                &format!(
-                    "integridade: ok ({} arquivo(s), {})",
-                    relatorio.checked, selo
-                ),
-            );
-            IntegridadeDto {
-                estado: "ok".to_string(),
-                detalhe: format!("{} arquivo(s) íntegro(s) ({})", relatorio.checked, selo),
-                arquivos: relatorio.checked,
-            }
+fn logar_integridade(dir: &Path, integridade: &api::Integridade) {
+    if integridade.assinatura_ausente {
+        registrar_log(dir, "integridade: manifest.json sem .sig (não assinado)");
+    }
+    match integridade.situacao {
+        SituacaoIntegridade::Ok => registrar_log(
+            dir,
+            &format!(
+                "integridade: ok ({} arquivo(s), {})",
+                integridade.arquivos,
+                integridade.selo()
+            ),
+        ),
+        SituacaoIntegridade::Divergente => registrar_log(
+            dir,
+            &format!(
+                "integridade: divergente ({} de {})",
+                integridade.divergencias, integridade.arquivos
+            ),
+        ),
+        SituacaoIntegridade::Invalido => {
+            registrar_log(dir, &format!("integridade: {}", integridade.detalhe));
         }
-        Ok(relatorio) => {
-            registrar_log(
-                dir,
-                &format!(
-                    "integridade: divergente ({} de {})",
-                    relatorio.divergences.len(),
-                    relatorio.checked
-                ),
-            );
-            IntegridadeDto {
-                estado: "divergente".to_string(),
-                detalhe: format!(
-                    "{} de {} arquivo(s) divergente(s); o jogo não abre",
-                    relatorio.divergences.len(),
-                    relatorio.checked
-                ),
-                arquivos: relatorio.checked,
-            }
-        }
-        Err(e) => {
-            registrar_log(dir, &format!("integridade: conferência impossível: {e}"));
-            IntegridadeDto {
-                estado: "invalido".to_string(),
-                detalhe: format!("conferência impossível: {e}"),
-                arquivos: 0,
-            }
-        }
+        SituacaoIntegridade::Ausente => {}
+    }
+}
+
+fn integridade(dir: &Path) -> IntegridadeDto {
+    let conferencia = api().integridade(dir);
+    logar_integridade(dir, &conferencia);
+    IntegridadeDto {
+        estado: conferencia.situacao.as_str().to_string(),
+        detalhe: conferencia.detalhe,
+        arquivos: conferencia.arquivos,
     }
 }
 
 fn estado_do_dir(dir: &Path, exe: &str) -> EstadoDto {
-    let (cfg, aviso) = config_jogo::ler_ou_padrao(dir);
-    let integridade = integridade(dir);
-    // Só o aviso da configuração: o detalhe da integridade já tem campo próprio e, repetido
-    // aqui, a página desenhava a mesma frase duas vezes.
-    let avisos: Vec<String> = aviso.into_iter().collect();
+    let estado = api().estado(dir, exe);
+    logar_integridade(dir, &estado.integridade);
     EstadoDto {
-        pasta: dir.display().to_string(),
-        executavel: exe.to_string(),
-        executavel_presente: dir.join(exe).is_file(),
-        config: config_dto(&cfg),
-        modos: config_jogo::MODOS
-            .iter()
+        pasta: estado.pasta,
+        executavel: estado.executavel,
+        executavel_presente: estado.executavel_presente,
+        config: config_dto(&estado.config),
+        modos: estado
+            .modos
+            .into_iter()
             .map(|modo| ModoDto {
                 indice: modo.indice,
-                rotulo: modo.rotulo(),
-                descricao: modo.descricao(),
+                rotulo: modo.rotulo,
+                descricao: modo.descricao,
                 largura: modo.largura,
                 altura: modo.altura,
             })
             .collect(),
-        integridade,
-        avisos,
+        integridade: IntegridadeDto {
+            estado: estado.integridade.situacao.as_str().to_string(),
+            detalhe: estado.integridade.detalhe,
+            arquivos: estado.integridade.arquivos,
+        },
+        avisos: estado.avisos,
     }
 }
 
@@ -360,24 +223,7 @@ fn estado(estado: tauri::State<'_, std::sync::Mutex<Estado>>) -> EstadoDto {
 /// Separado do comando para ser exercitado nos testes sem `tauri::State`: é a prova de que
 /// cada campo do formulário cai na posição que o cliente lê.
 fn salvar_em(dir: &Path, entrada: &EntradaConfig) -> Result<String, String> {
-    let (mut cfg, _) = config_jogo::ler_ou_padrao(dir);
-    cfg.definir_modo_video(entrada.modo_video)
-        .map_err(|e| e.to_string())?;
-    cfg.definir_som(entrada.som).map_err(|e| e.to_string())?;
-    cfg.definir_musica(entrada.musica)
-        .map_err(|e| e.to_string())?;
-    cfg.definir_brilho(entrada.brilho)
-        .map_err(|e| e.to_string())?;
-    // `suavizacao` não é tocada: o cliente a força em 1 de qualquer forma.
-    cfg.definir_janela(entrada.janela)
-        .map_err(|e| e.to_string())?;
-    cfg.definir_dxt(entrada.dxt).map_err(|e| e.to_string())?;
-    cfg.definir_cursor(entrada.cursor)
-        .map_err(|e| e.to_string())?;
-    cfg.definir_camera_giratoria(entrada.camera_giratoria)
-        .map_err(|e| e.to_string())?;
-
-    let gravacao = config_jogo::salvar(dir, &cfg).map_err(|e| e.to_string())?;
+    let gravacao = api().salvar(dir, entrada).map_err(|e| e.to_string())?;
     if gravacao.changed {
         Ok(format!(
             "configuração salva em {} ({} bytes, backup {})",
@@ -412,44 +258,28 @@ fn salvar(
 /// errada não deixe `Config.bin` para trás e para que o cliente, que lê a configuração no boot,
 /// já suba com o que está no formulário (sem depender de o jogador ter clicado em Salvar).
 fn jogar_em(dir: &Path, exe: &str, entrada: Option<&EntradaConfig>) -> Result<String, String> {
-    let conferencia = integridade(dir);
-    if conferencia.estado == "divergente" {
-        return Err(format!(
-            "{} — o jogo não abre até o patch ser aplicado",
-            conferencia.detalhe
-        ));
-    }
-    // Planejar antes de escrever: executável ausente ou nome fora da pasta não cria arquivo
-    // nenhum e devolve a recusa legível de `jogo::JogoError`.
-    let plano = jogo::planejar(dir, exe, &[]).map_err(|e| {
-        registrar_log(dir, &format!("jogar: {e}"));
-        e.to_string()
-    })?;
-    let aplicada = match entrada {
-        Some(entrada) => Some(salvar_em(dir, entrada)?),
-        None => None,
-    };
-    // Sem trava de instância/mutex: cada clique abre um cliente novo, porque o jogo
-    // aceita várias contas da mesma pessoa online (o banco limita a cinco, slot 1..5,
-    // não a uma). Ver restricoes-e-premissas.md linha 66.
-    match jogo::abrir(&plano) {
+    match api().jogar(dir, exe, entrada) {
         Ok(aberto) => {
             registrar_log(dir, &format!("jogar: cliente iniciado PID {}", aberto.pid));
             Ok(format!(
                 "cliente iniciado (PID {}) em {}{}",
                 aberto.pid,
                 aberto.dir.display(),
-                if aplicada.is_some() {
+                if aberto.configuracao_aplicada {
                     " — configuração da janela aplicada"
                 } else {
                     ""
                 }
             ))
         }
+        Err(ErroApi::Plano(erro)) => {
+            registrar_log(dir, &format!("jogar: {erro}"));
+            Err(erro.to_string())
+        }
         // Se o launcher rodar sem elevação (atalho com "executar como administrador"
         // desligado), o Windows recusa a criação do processo com 740; sem esta tradução
         // o jogador só vê um código de erro do sistema.
-        Err(jogo::JogoError::Io(e)) if e.raw_os_error() == Some(740) => {
+        Err(ErroApi::ElevacaoNecessaria) => {
             registrar_log(dir, "jogar: erro 740 (elevação exigida)");
             Err(
                 "o cliente exige elevação (UAC) e o launcher não está elevado; \
@@ -457,10 +287,11 @@ fn jogar_em(dir: &Path, exe: &str, entrada: Option<&EntradaConfig>) -> Result<St
                     .to_string(),
             )
         }
-        Err(e) => {
-            registrar_log(dir, &format!("jogar: falha ao iniciar: {e}"));
-            Err(e.to_string())
+        Err(ErroApi::Abertura(erro)) => {
+            registrar_log(dir, &format!("jogar: falha ao iniciar: {erro}"));
+            Err(erro.to_string())
         }
+        Err(erro) => Err(erro.to_string()),
     }
 }
 
@@ -505,34 +336,30 @@ async fn atualizar(app: tauri::AppHandle) -> Result<String, String> {
 /// O trabalho do Atualizar, fora da thread principal.
 ///
 /// A confiança é a mesma do selo de integridade (forma do manifesto + assinatura). O download e
-/// a escrita ficam no núcleo: `http::FonteHttp` entrega os bytes e `patch::aplicar` confere
-/// tamanho e `sha256` de todos os arquivos **antes** de escrever, desfazendo o que já aplicou se
-/// uma escrita falhar no meio (`.wyd-bak`). Manifesto com assinatura reprovada não atualiza.
+/// a escrita ficam no núcleo: a API fina entrega os bytes e confere tamanho e `sha256` de todos
+/// os arquivos **antes** de escrever, desfazendo o que já aplicou se uma escrita falhar no meio
+/// (`.wyd-bak`). Manifesto com assinatura reprovada não atualiza.
 fn atualizar_em(app: &tauri::AppHandle) -> Result<String, String> {
     let dir = {
         let estado = app.state::<std::sync::Mutex<Estado>>();
         let e = estado.lock().unwrap();
         e.dir.clone()
     };
-    let (manifesto, assinado) = match ler_manifesto(&dir) {
-        ManifestoLocal::Confiavel {
-            manifesto,
-            assinado,
-        } => (manifesto, assinado),
-        ManifestoLocal::Ausente(detalhe) => {
-            return Err(format!("sem manifesto para atualizar: {detalhe}"));
-        }
-        ManifestoLocal::Invalido(detalhe) => {
+    let api = api();
+    let plano = match api.preparar_atualizacao(&dir) {
+        Ok(plano) => plano,
+        Err(ErroApi::ManifestoInvalido { detalhe }) => {
+            registrar_log(&dir, &format!("integridade: {detalhe}"));
             return Err(format!("manifesto reprovado: {detalhe}"));
         }
+        Err(erro) => return Err(erro.to_string()),
     };
-    let total = manifesto.files.len();
     registrar_log(
         &dir,
         &format!(
             "atualizar: {} arquivo(s) declarados ({})",
-            total,
-            if assinado {
+            plano.total(),
+            if plano.assinado() {
                 "assinado"
             } else {
                 "não assinado"
@@ -541,29 +368,25 @@ fn atualizar_em(app: &tauri::AppHandle) -> Result<String, String> {
     );
 
     let janela = app.clone();
-    let mut fonte = http::FonteHttp::new(total)
-        .map_err(|erro| {
+    let aplicado = match api.aplicar_atualizacao(&plano, &dir, move |progresso| {
+        // A página pode estar fechando; falha de emissão não interrompe o patch.
+        let _ = janela.emit(
+            "patch-progresso",
+            ProgressoDto {
+                indice: progresso.indice,
+                total: progresso.total,
+                arquivo: progresso.path,
+                recebidos: progresso.recebidos,
+                bytes: progresso.bytes,
+            },
+        );
+    }) {
+        Ok(aplicado) => aplicado,
+        Err(erro) => {
             registrar_log(&dir, &format!("atualizar: {erro}"));
-            erro.to_string()
-        })?
-        .com_progresso(move |progresso| {
-            // A página pode estar fechando; falha de emissão não interrompe o patch.
-            let _ = janela.emit(
-                "patch-progresso",
-                ProgressoDto {
-                    indice: progresso.indice,
-                    total: progresso.total,
-                    arquivo: progresso.path,
-                    recebidos: progresso.recebidos,
-                    bytes: progresso.bytes,
-                },
-            );
-        });
-
-    let aplicado = patch::aplicar(&manifesto, &mut fonte, &dir).map_err(|erro| {
-        registrar_log(&dir, &format!("atualizar: {erro}"));
-        erro.to_string()
-    })?;
+            return Err(erro.to_string());
+        }
+    };
     registrar_log(
         &dir,
         &format!(
@@ -630,7 +453,7 @@ fn main() {
     let exe = arg_valor(&args, "--exe")
         .or_else(|| std::env::var("WYD_LAUNCHER_EXE").ok())
         .filter(|valor| !valor.is_empty())
-        .unwrap_or_else(|| jogo::EXE_PADRAO.to_string());
+        .unwrap_or_else(|| EXE_PADRAO.to_string());
 
     if args.iter().any(|a| a == "--check") {
         let estado = estado_do_dir(&dir, &exe);
@@ -765,18 +588,29 @@ mod tests {
         };
         salvar_em(&dir, &entrada).expect("salvar");
 
-        let (cfg, aviso) = config_jogo::ler_ou_padrao(&dir);
+        let estado = estado_do_dir(&dir, EXE_PADRAO);
         assert!(
-            aviso.is_none(),
-            "gravado não pode cair no padrão: {aviso:?}"
+            estado.avisos.is_empty(),
+            "gravado não pode cair no padrão: {:?}",
+            estado.avisos
         );
-        assert_eq!(cfg.modo_video_index(), 10);
-        assert_eq!(cfg.resolucao(), (1600, 1200, 32), "modo 10 da tabela");
-        assert_eq!((cfg.som(), cfg.musica(), cfg.brilho()), (7, 88, 100));
-        assert!(cfg.janela());
-        assert!(!cfg.dxt(), "desmarcado grava 1, que é DXT desligado");
-        assert_eq!(cfg.cursor(), 1, "cursor do sistema");
-        assert!(cfg.camera_giratoria(), "câmera giratória ligada");
+        assert_eq!(estado.config.modo_video, 10);
+        assert_eq!(estado.config.resolucao, "1600×1200");
+        assert_eq!(
+            (
+                estado.config.som,
+                estado.config.musica,
+                estado.config.brilho
+            ),
+            (7, 88, 100)
+        );
+        assert!(estado.config.janela);
+        assert!(
+            !estado.config.dxt,
+            "desmarcado grava 1, que é DXT desligado"
+        );
+        assert_eq!(estado.config.cursor, 1, "cursor do sistema");
+        assert!(estado.config.camera_giratoria, "câmera giratória ligada");
 
         // Salvar de novo com a mesma tela não reescreve o arquivo nem mexe no backup.
         let segundo = salvar_em(&dir, &entrada).expect("salvar de novo");
@@ -787,9 +621,9 @@ mod tests {
     #[test]
     fn jogar_recusa_cliente_ausente_sem_criar_config() {
         let dir = tmpdir("jogar-sem-exe");
-        let erro = jogar_em(&dir, jogo::EXE_PADRAO, Some(&entrada_teste())).expect_err("sem exe");
+        let erro = jogar_em(&dir, EXE_PADRAO, Some(&entrada_teste())).expect_err("sem exe");
         assert!(erro.contains("cliente não encontrado"), "{erro}");
-        assert!(erro.contains(jogo::EXE_PADRAO), "{erro}");
+        assert!(erro.contains(EXE_PADRAO), "{erro}");
         assert!(
             !dir.join("Config.bin").exists(),
             "plano recusado não pode deixar Config.bin na pasta errada"
@@ -800,7 +634,7 @@ mod tests {
     #[test]
     fn jogar_recusa_nome_fora_da_pasta() {
         let dir = tmpdir("jogar-nome");
-        fs::write(dir.join(jogo::EXE_PADRAO), b"exe falso").expect("exe");
+        fs::write(dir.join(EXE_PADRAO), b"exe falso").expect("exe");
         let erro = jogar_em(&dir, "../WYD.exe", None).expect_err("nome fora");
         assert!(erro.contains("recusado"), "{erro}");
         assert!(!dir.join("Config.bin").exists());
@@ -812,7 +646,7 @@ mod tests {
         // O arquivo existe mas não é executável: o plano passa, a configuração é gravada e a
         // abertura falha com erro legível — sem panic e sem silêncio.
         let dir = tmpdir("jogar-aplica");
-        fs::write(dir.join(jogo::EXE_PADRAO), b"exe falso").expect("exe");
+        fs::write(dir.join(EXE_PADRAO), b"exe falso").expect("exe");
         let entrada = EntradaConfig {
             modo_video: 8,
             som: 30,
@@ -823,7 +657,7 @@ mod tests {
             cursor: 2,
             camera_giratoria: false,
         };
-        let erro = jogar_em(&dir, jogo::EXE_PADRAO, Some(&entrada)).expect_err("não é executável");
+        let erro = jogar_em(&dir, EXE_PADRAO, Some(&entrada)).expect_err("não é executável");
         assert!(erro.contains("não foi possível abrir o cliente"), "{erro}");
 
         let v = valores(&dir);
@@ -844,14 +678,13 @@ mod tests {
     #[test]
     fn jogar_nao_abre_com_integridade_divergente() {
         let dir = tmpdir("jogar-divergente");
-        fs::write(dir.join(jogo::EXE_PADRAO), b"exe falso").expect("exe");
+        fs::write(dir.join(EXE_PADRAO), b"exe falso").expect("exe");
         fs::write(
             dir.join("manifest.json"),
             r#"{"schema":1,"channel":"stable","version":"1.0.0","client_build":"0000000000000000000000000000000000000000000000000000000000000000","min_version":"0.9.0","files":[{"path":"faltando.bin","size":1,"sha256":"0000000000000000000000000000000000000000000000000000000000000000"}]}"#,
         )
         .expect("manifesto");
-        let erro =
-            jogar_em(&dir, jogo::EXE_PADRAO, Some(&entrada_teste())).expect_err("divergente");
+        let erro = jogar_em(&dir, EXE_PADRAO, Some(&entrada_teste())).expect_err("divergente");
         assert!(erro.contains("não abre"), "{erro}");
         assert!(
             !dir.join("Config.bin").exists(),
@@ -1001,7 +834,7 @@ mod tests {
         // A lista da janela é a tabela do `WYD.exe` (`0x54a062`–`0x54a1a2`): o índice 2 pede
         // 1600×900 com 255 bits (a descrição avisa) e o 6 é o primeiro de 32 bits.
         let dir = tmpdir("modos");
-        let estado = estado_do_dir(&dir, jogo::EXE_PADRAO);
+        let estado = estado_do_dir(&dir, EXE_PADRAO);
         assert_eq!(estado.modos.len(), 11);
         assert_eq!(estado.modos[1].descricao, "1600×900 · padrão do desktop");
         assert_eq!(estado.modos[5].descricao, "640×480 · 32 bits");
@@ -1012,7 +845,7 @@ mod tests {
     #[test]
     fn estado_de_pasta_nova_usa_padrao_e_avisa() {
         let dir = tmpdir("novo");
-        let estado = estado_do_dir(&dir, jogo::EXE_PADRAO);
+        let estado = estado_do_dir(&dir, EXE_PADRAO);
         assert!(!estado.executavel_presente);
         assert_eq!(estado.integridade.estado, "ausente");
         assert_eq!(estado.modos.len(), 11);
@@ -1027,13 +860,23 @@ mod tests {
     #[test]
     fn estado_mostra_config_real_e_executavel_presente() {
         let dir = tmpdir("com-cliente");
-        fs::write(dir.join(jogo::EXE_PADRAO), b"exe falso").expect("exe");
-        let mut cfg = config_jogo::ConfigJogo::padrao();
-        cfg.definir_modo_video(3).expect("modo");
-        cfg.definir_som(90).expect("som");
-        config_jogo::salvar(&dir, &cfg).expect("config");
+        fs::write(dir.join(EXE_PADRAO), b"exe falso").expect("exe");
+        salvar_em(
+            &dir,
+            &EntradaConfig {
+                modo_video: 3,
+                som: 90,
+                musica: 20,
+                brilho: 30,
+                janela: true,
+                dxt: false,
+                cursor: 1,
+                camera_giratoria: false,
+            },
+        )
+        .expect("config");
 
-        let estado = estado_do_dir(&dir, jogo::EXE_PADRAO);
+        let estado = estado_do_dir(&dir, EXE_PADRAO);
         assert!(estado.executavel_presente);
         assert_eq!(estado.config.resolucao, "1024×768");
         assert_eq!(estado.config.som, 90);
@@ -1046,7 +889,7 @@ mod tests {
         // desenhar a mesma frase duas vezes (visto na captura de 2026-12-05).
         let dir = tmpdir("aviso-sem-duplicata");
         fs::write(dir.join("manifest.txt"), b"legado").expect("manifest.txt");
-        let estado = estado_do_dir(&dir, jogo::EXE_PADRAO);
+        let estado = estado_do_dir(&dir, EXE_PADRAO);
         assert!(
             estado.integridade.detalhe.contains("formato legado"),
             "detalhe: {}",
@@ -1095,14 +938,14 @@ mod tests {
     #[test]
     fn manifesto_valido_vira_confiavel_para_atualizar() {
         // O botão Atualizar depende deste contrato: só manifesto aprovado na forma (e, quando
-        // há chave embutida, na assinatura) chega ao `patch::aplicar`.
+        // há chave embutida, na assinatura) chega à API fina de atualização.
         let dir = tmpdir("manifesto-confiavel");
         let bytes = b"conteudo";
         fs::write(dir.join("tabela.bin"), bytes).expect("arquivo");
         let json = format!(
             r#"{{"schema":1,"channel":"stable","version":"1.0.0","client_build":"0000000000000000000000000000000000000000000000000000000000000000","min_version":"0.9.0","files":[{{"path":"tabela.bin","size":{},"sha256":"{}","url":"https://exemplo.invalid/tabela.bin"}}]}}"#,
             bytes.len(),
-            wyd_launcher::sha256_hex(bytes)
+            "92359bb294288000958de4f1f20d5778681b14bfe2f0868104f79230942a6984"
         );
         fs::write(dir.join("manifest.json"), &json).expect("manifesto");
 
@@ -1110,6 +953,7 @@ mod tests {
             ManifestoLocal::Confiavel {
                 manifesto,
                 assinado,
+                ..
             } => {
                 assert!(!assinado, "build dev não embute chave pública");
                 assert_eq!(manifesto.files.len(), 1);

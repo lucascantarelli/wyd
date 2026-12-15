@@ -228,7 +228,7 @@ plano registra as mesmas respostas no bloco **Início do planejamento (2026-12-1
 | `Q3` fases | **A** — confirmar | `P0`–`P5` e o critério de saída valem |
 | `Q4` matriz | **B** — matriz reduzida | a prova cita a revisão §2 por sistema |
 | `Q7` cobertura | **A** — entrada com o gerado fora | a matriz do CI ganha `--ignore-filename-regex 'generated'` e piso de 85% na fase `P0` |
-| `Q11` teto | **A** — 300, alvo 150, guarda | 2 arquivos escritos à mão acima do teto (`payload/mod.rs` 424, `wire/frame.rs` 307) viram dívida em `P2`–`P3`; `wire/generated/opcode_table.rs` (1.488) é a exceção declarada, fora do teto e da cobertura |
+| `Q11` teto | **A** — 300, alvo 150, guarda | na aceitação (2026-12-15) havia 2 arquivos escritos à mão acima do teto (`payload/mod.rs` 424, `wire/frame.rs` 307); a `P2` (2026-12-15) reduziu `payload/mod.rs` a 169 linhas e dividiu o enquadramento em `modelo/limites.rs` + `quadro/*`, sem arquivo manual acima de 300; `wire/generated/opcode_table.rs` (1.488) é a exceção declarada, fora do teto e da cobertura |
 | `Q13` GAP | **A** — seção e item | citação mantém seção, número e data |
 | `Q14` registro | **A** — `lacunas.md` + §3.2 | esta tabela é o registro da decisão |
 | `Q17` verificação | **A** — aceite documental | a verificação roda na fase `P0` e no primeiro PR |

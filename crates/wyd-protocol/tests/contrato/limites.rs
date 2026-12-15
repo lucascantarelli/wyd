@@ -1,4 +1,4 @@
-//! Contratos de endurecimento do codec (sub-issues PROTO-HARD-08..15).
+//! Contratos de limite do codec e dos payloads portados.
 //!
 //! Só API pública: cada teste prova um limite que bytes de rede podem atingir.
 
@@ -6,11 +6,29 @@
 mod comum;
 
 use comum::sealed_packet;
+use wyd_protocol::payload::{CreateMob, MessageChat, Quest, RemoveMob};
 use wyd_protocol::{
-    decode_in_place, encode_in_place, fixed_string, is_ported, ported_opcodes, split_frame,
-    split_frame_exact, write_fixed_string, Action, ChecksumPolicy, Header, Opcode, PayloadError,
-    ProtocolError, WirePayload, HEADER_SIZE, MAX_MESSAGE_SIZE,
+    decode_in_place, encode_in_place, fixed_string, inspect, inspect_exact, is_ported,
+    ported_opcodes, split_frame, split_frame_exact, validate_size, write_fixed_string,
+    AccountLogin, AccountSecure, Action, ApplyBonus, AttackFull, AttackOne, AttackTwo, Buy,
+    CharacterLogin, ChecksumPolicy, CreateCharacter, DeleteCharacter, FrameError, Header,
+    HeaderError, MessagePanel, Opcode, PayloadError, ProtocolError, ReqShopList, Sell, SendItem,
+    ShopList, TradingItem, TransformError, UpdateWeather, UseItem, WirePayload, HEADER_SIZE,
+    MAX_MESSAGE_SIZE,
 };
+
+const SIZES_ABSURDOS: [u16; 4] = [0, 11, 8193, u16::MAX];
+
+fn cabecalho(size: u16, message_type: u16) -> Header {
+    Header {
+        size,
+        key_word: 0,
+        checksum: 0,
+        message_type,
+        id: 1,
+        client_tick: 1,
+    }
+}
 
 fn action() -> Action {
     let mut route = [0u8; 24];
@@ -26,10 +44,162 @@ fn action() -> Action {
     }
 }
 
-fn clear_action_frame() -> Vec<u8> {
-    let mut wire = sealed_packet(&action(), 3, 4, 7);
-    decode_in_place(&mut wire).expect("frame selado válido");
-    wire
+fn contrato_de_erro_do_payload<T: WirePayload>() -> u16 {
+    let mut frame = vec![0u8; T::WIRE_LEN];
+    cabecalho(T::WIRE_LEN as u16, T::OPCODE.wire())
+        .encode(&mut frame)
+        .expect("cabeçalho cabe no frame");
+    let valor = T::decode_checked(&frame).expect("opcode e tamanho corretos");
+
+    assert!(matches!(
+        T::decode(&frame[..T::WIRE_LEN - 1]),
+        Err(PayloadError::BadLength { expected, got })
+            if expected == T::WIRE_LEN && got == T::WIRE_LEN - 1
+    ));
+    let mut curto = vec![0u8; T::WIRE_LEN - 1];
+    assert!(matches!(
+        valor.encode_into(&mut curto),
+        Err(PayloadError::BadLength { expected, got })
+            if expected == T::WIRE_LEN && got == T::WIRE_LEN - 1
+    ));
+    let mut longo = vec![0u8; T::WIRE_LEN + 1];
+    assert!(matches!(
+        valor.encode_into(&mut longo),
+        Err(PayloadError::BadLength { expected, got })
+            if expected == T::WIRE_LEN && got == T::WIRE_LEN + 1
+    ));
+
+    let outro = if T::OPCODE == Opcode::Action {
+        Opcode::MessagePanel
+    } else {
+        Opcode::Action
+    };
+    let mut errado = frame.clone();
+    errado[4..6].copy_from_slice(&outro.wire().to_le_bytes());
+    assert!(matches!(
+        T::decode_checked(&errado),
+        Err(ProtocolError::Payload(PayloadError::WrongOpcode { expected, got }))
+            if expected == T::OPCODE && got == outro.wire()
+    ));
+
+    let mut tamanho_errado = frame.clone();
+    tamanho_errado[..2].copy_from_slice(&(HEADER_SIZE as u16).to_le_bytes());
+    assert!(matches!(
+        T::decode_checked(&tamanho_errado),
+        Err(ProtocolError::Payload(PayloadError::BadLength { expected, got }))
+            if expected == T::WIRE_LEN && got == HEADER_SIZE
+    ));
+
+    assert!(matches!(
+        T::decode_checked(&frame[..T::WIRE_LEN - 1]),
+        Err(ProtocolError::Header(HeaderError::FrameIncomplete {
+            declared,
+            available
+        })) if declared == T::WIRE_LEN && available == T::WIRE_LEN - 1
+    ));
+
+    T::OPCODE.wire()
+}
+
+#[test]
+fn every_ported_payload_rejects_truncation_size_and_wrong_opcode() {
+    let mut cobertos = vec![
+        contrato_de_erro_do_payload::<AccountLogin>(),
+        contrato_de_erro_do_payload::<AccountSecure>(),
+        contrato_de_erro_do_payload::<CreateCharacter>(),
+        contrato_de_erro_do_payload::<DeleteCharacter>(),
+        contrato_de_erro_do_payload::<CharacterLogin>(),
+        contrato_de_erro_do_payload::<Action>(),
+        contrato_de_erro_do_payload::<UseItem>(),
+        contrato_de_erro_do_payload::<Quest>(),
+        contrato_de_erro_do_payload::<TradingItem>(),
+        contrato_de_erro_do_payload::<Buy>(),
+        contrato_de_erro_do_payload::<Sell>(),
+        contrato_de_erro_do_payload::<ShopList>(),
+        contrato_de_erro_do_payload::<ReqShopList>(),
+        contrato_de_erro_do_payload::<ApplyBonus>(),
+        contrato_de_erro_do_payload::<SendItem>(),
+        contrato_de_erro_do_payload::<MessagePanel>(),
+        contrato_de_erro_do_payload::<MessageChat>(),
+        contrato_de_erro_do_payload::<UpdateWeather>(),
+        contrato_de_erro_do_payload::<AttackFull>(),
+        contrato_de_erro_do_payload::<AttackOne>(),
+        contrato_de_erro_do_payload::<AttackTwo>(),
+        contrato_de_erro_do_payload::<CreateMob>(),
+        contrato_de_erro_do_payload::<RemoveMob>(),
+    ];
+    let mut portados: Vec<u16> = ported_opcodes().map(Opcode::wire).collect();
+    cobertos.sort_unstable();
+    portados.sort_unstable();
+    assert_eq!(cobertos, portados, "cada payload portado tem caso de erro");
+}
+
+#[test]
+fn max_frame_size_is_accepted_and_absurd_sizes_are_rejected() {
+    assert_eq!(validate_size(MAX_MESSAGE_SIZE as u16), Ok(MAX_MESSAGE_SIZE));
+    let mut max = vec![0u8; MAX_MESSAGE_SIZE];
+    cabecalho(MAX_MESSAGE_SIZE as u16, Opcode::Action.wire())
+        .encode(&mut max)
+        .expect("cabeçalho cabe no frame máximo");
+    let (header, len) = split_frame(&max).expect("Size 8192 é aceito");
+    assert_eq!(len, MAX_MESSAGE_SIZE);
+    assert_eq!(usize::from(header.size), MAX_MESSAGE_SIZE);
+    assert_eq!(
+        split_frame_exact(&max).expect("frame exato").1,
+        MAX_MESSAGE_SIZE
+    );
+    assert_eq!(
+        inspect(&max).expect("opcode conhecido").opcode,
+        Opcode::Action
+    );
+    assert_eq!(
+        inspect_exact(&max).expect("frame exato conhecido").opcode,
+        Opcode::Action
+    );
+
+    for size in SIZES_ABSURDOS {
+        let erro = FrameError::SizeOutOfRange {
+            size: usize::from(size),
+        };
+        assert_eq!(validate_size(size), Err(erro));
+        let mut buf = [0u8; HEADER_SIZE];
+        cabecalho(size, Opcode::Action.wire())
+            .encode(&mut buf)
+            .expect("cabeçalho cabe em 12 bytes");
+        assert_eq!(split_frame(&buf), Err(erro));
+        assert_eq!(split_frame_exact(&buf), Err(erro));
+        assert_eq!(inspect(&buf), Err(ProtocolError::Frame(erro)));
+    }
+}
+
+#[test]
+fn codec_rejects_invalid_size_and_truncated_frame() {
+    for size in SIZES_ABSURDOS {
+        let mut buf = [0u8; HEADER_SIZE];
+        cabecalho(size, Opcode::Action.wire())
+            .encode(&mut buf)
+            .expect("cabeçalho cabe");
+        let erro = TransformError::InvalidSize { size };
+        assert_eq!(decode_in_place(&mut buf), Err(erro));
+        assert_eq!(encode_in_place(&mut buf, 3), Err(erro));
+    }
+
+    let erro_curto = TransformError::BufferTooShort {
+        needed: HEADER_SIZE,
+        got: HEADER_SIZE - 1,
+    };
+    let mut curto = [0u8; HEADER_SIZE - 1];
+    assert_eq!(decode_in_place(&mut curto), Err(erro_curto));
+    assert_eq!(encode_in_place(&mut curto, 3), Err(erro_curto));
+
+    let mut frame = sealed_packet(&action(), 5, 5, 7);
+    frame.pop();
+    let erro = TransformError::LengthMismatch {
+        declared: Action::WIRE_LEN,
+        got: Action::WIRE_LEN - 1,
+    };
+    assert_eq!(decode_in_place(&mut frame), Err(erro));
+    assert_eq!(encode_in_place(&mut frame, 7), Err(erro));
 }
 
 #[test]
@@ -60,35 +230,6 @@ fn ported_opcodes_are_exactly_the_implemented_layouts() {
     assert!(ported.contains(&Opcode::Action));
     assert!(is_ported(Opcode::AccountLogin));
     assert!(!is_ported(Opcode::Trade));
-}
-
-#[test]
-fn decode_checked_requires_matching_opcode_and_size() {
-    let clear = clear_action_frame();
-    assert_eq!(
-        Action::decode_checked(&clear).expect("opcode e tamanho corretos"),
-        action()
-    );
-
-    let mut wrong_opcode = clear.clone();
-    wrong_opcode[4..6].copy_from_slice(&Opcode::MessagePanel.wire().to_le_bytes());
-    assert_eq!(
-        Action::decode_checked(&wrong_opcode),
-        Err(ProtocolError::Payload(PayloadError::WrongOpcode {
-            expected: Opcode::Action,
-            got: Opcode::MessagePanel.wire(),
-        }))
-    );
-
-    let mut wrong_size = clear[..HEADER_SIZE].to_vec();
-    wrong_size[..2].copy_from_slice(&(HEADER_SIZE as u16).to_le_bytes());
-    assert_eq!(
-        Action::decode_checked(&wrong_size),
-        Err(ProtocolError::Payload(PayloadError::BadLength {
-            expected: Action::WIRE_LEN,
-            got: HEADER_SIZE,
-        }))
-    );
 }
 
 #[test]
@@ -135,7 +276,7 @@ fn no_prefix_of_a_valid_frame_panics() {
         let _ = Header::decode_checked(prefix);
         let _ = split_frame(prefix);
         let _ = split_frame_exact(prefix);
-        let _ = wyd_protocol::inspect(prefix);
+        let _ = inspect(prefix);
         let _ = Action::decode(prefix);
         let mut copy = prefix.to_vec();
         let _ = decode_in_place(&mut copy);
@@ -146,20 +287,13 @@ fn no_prefix_of_a_valid_frame_panics() {
 fn every_valid_size_is_handled_without_panic() {
     for size in HEADER_SIZE..=MAX_MESSAGE_SIZE {
         let mut buf = vec![0u8; size];
-        Header {
-            size: size as u16,
-            key_word: 0,
-            checksum: 0,
-            message_type: Opcode::Action.wire(),
-            id: 1,
-            client_tick: 1,
-        }
-        .encode(&mut buf)
-        .expect("cabeçalho cabe");
+        cabecalho(size as u16, Opcode::Action.wire())
+            .encode(&mut buf)
+            .expect("cabeçalho cabe");
 
         let _ = split_frame(&buf);
         let _ = split_frame_exact(&buf);
-        let _ = wyd_protocol::inspect(&buf);
+        let _ = inspect(&buf);
         let _ = Action::decode(&buf);
         let mut copy = buf.clone();
         let _ = decode_in_place(&mut copy);
@@ -173,12 +307,10 @@ fn every_key_word_round_trips_for_small_bodies() {
             let size = HEADER_SIZE + body_len;
             let mut buf = vec![0u8; size];
             Header {
-                size: size as u16,
                 key_word,
-                checksum: 0,
-                message_type: Opcode::Action.wire(),
                 id: 9,
                 client_tick: 11,
+                ..cabecalho(size as u16, Opcode::Action.wire())
             }
             .encode(&mut buf)
             .expect("cabeçalho cabe");

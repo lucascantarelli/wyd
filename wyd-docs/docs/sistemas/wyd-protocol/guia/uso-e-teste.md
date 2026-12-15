@@ -2,7 +2,7 @@
 > Público: Desenvolvedor do `wyd-protocol`, QA e pesquisa do cliente
 > Dono: equipe do wyd-protocol
 
-**Estado:** proposto. Superfície implementada (`V`: 24 `.rs`, 35 funções públicas, 3 alvos e testes). A seção 1 descreve o que roda hoje; a seção 3
+**Estado:** vigente (2026-12-15); `P0`, `P1` e `P2` executados. Superfície implementada (`V`: 33 `.rs`, 36 funções públicas, 2 alvos de integração e 83 testes). A seção 1 descreve o que roda hoje; a seção 3
 descreve a prova que ainda falta.
 
 ## 1. Rodar e testar hoje
@@ -13,11 +13,11 @@ cargo test --manifest-path crates/wyd-protocol/Cargo.toml --all-targets
 cargo clippy --manifest-path crates/wyd-protocol/Cargo.toml --all-targets -- -D warnings
 ```
 
-O crate tem 24 arquivos `.rs` (`codec`, `error`, `wire`, `payload` e tabelas geradas) e 35 funções
-públicas. A suíte soma **testes**: de lib, 10 de `golden_pacotes`, 8 de `hardening_codec` e 4 de
-`integracao_roundtrip`. Os fixtures são sintéticos e versionados; não são golden de captura e não provam
-o handshake. O crate é biblioteca pura: sem binário, servidor ou comando de captura — a CLI `wyd-captura` não
-existe na árvore.
+O crate tem 33 arquivos `.rs` (`modelo`, `quadro`, `codec`, `error`, `payload`, `wire` de
+compatibilidade e tabelas geradas) e 36 funções públicas. A suíte soma **83 testes**: 59 de lib, 10
+de `pacotes`, 10 de `limites` e 4 de `roundtrip`. Os fixtures são sintéticos e versionados; não são
+golden de captura e não provam o handshake. O crate é biblioteca pura: sem binário, servidor ou
+comando de captura — a CLI `wyd-captura` não existe na árvore.
 
 O workspace Cargo é único na raiz; os comandos usam `--manifest-path` ou `cargo test -p wyd-protocol`.
 
@@ -69,10 +69,10 @@ O caminho é o de `goldens/como-capturar.md`, e a prova só existe depois da seg
 
 | Alvo implementado | O que prova | Testes |
 |---|---|---:|
-| lib (`src/**/*.rs`) | offsets, limites, checksum, taxonomia, payloads e catálogo | 57 |
-| `golden_pacotes` | fixtures sintéticas de login, ação, personagem e header | 10 |
-| `hardening_codec` | sem panic, `FrameBuffer`, `*_exact`, `decode_checked`, string fixa e 256 `KeyWord` | 8 |
-| `integracao_roundtrip` | pacote completo e os 23 layouts no fio | 4 |
+| lib (`src/**/*.rs`) | offsets, limites, quadro (leitura/escrita/validação), checksum, taxonomia, payloads e catálogo | 59 |
+| `contrato` (assunto `pacotes`) | fixtures sintéticas de login, ação, personagem e header | 10 |
+| `contrato` (assunto `limites`) | sem panic, `*_exact`, `decode_checked`, string fixa, 256 `KeyWord`, contrato de erro dos 23 payloads e `Size`/truncamento do codec | 10 |
+| `integracao` (assunto `roundtrip`) | pacote completo e os 23 layouts no fio | 4 |
 | `tests/golden/` de captura | bytes com origem de cliente | 0 |
 
 O que cada teste precisa provar (sete comportamentos, do checksum recusado ao gerador reprodutível) está
@@ -89,4 +89,5 @@ do código, provar roundtrip e fuzz e, na mesma entrega, atualizar o catálogo e
   existem, mas faltam operador nomeado e segunda leitura (`LPRT-03`, `LPRT-06`).
 - **Medir cobertura:** nenhum job mede cobertura deste crate; o job `esqueleto` do CI roda fmt, clippy e
   teste.
-  opcodes está congelada no crate e não é regenerada nesta árvore.
+- **Gerador:** `tools/protocol/gen-protocol.mjs` existe apenas em referência do jogo e não está
+  versionado nesta árvore; a tabela de 198 opcodes está congelada no crate e não é regenerada.

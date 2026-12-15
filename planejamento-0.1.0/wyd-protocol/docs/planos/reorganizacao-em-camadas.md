@@ -6,7 +6,7 @@
 > Base: [plano de testes](plano-de-testes.md); [métricas](metricas.md); [manual de domínio](../../../wyd/README.md); [classes](../../../wyd/classes.md); [reorganização do `wyd-db`](../../../wyd-db/docs/planos/proposta-reorganizacao-em-camadas.md); [reorganização do `wyd-admin`](../../../wyd-admin/docs/planos/reorganizacao-em-camadas.md); [reorganização do `wyd-portal`](../../../wyd-portal/docs/planos/reorganizacao-em-camadas.md)
 > Revisado em: 2026-12-14
 
-**Estado:** aceito (2026-12-15). A fase `P0` foi executada em 2026-12-15; `P1`–`P5` seguem pendentes e a captura do handshake continua bloqueando a prova de bytes (`LPRT-03`/`LPRT-06`).
+**Estado:** aceito (2026-12-15). As fases `P0`, `P1` e `P2` foram executadas em 2026-12-15; `P3`–`P5` seguem pendentes e a captura do handshake continua bloqueando a prova de bytes (`LPRT-03`/`LPRT-06`).
 
 **Início do planejamento (2026-12-14).** As 17 perguntas de aceite foram respondidas
 ([`checklist-aceite-donos.md`](../../../checklist-aceite-donos.md) §3.2). O plano foi aceito em
@@ -54,7 +54,7 @@ Fronteiras preservadas:
 - Tabelas geradas são artefatos de dados; não contêm regra escrita à mão.
 - Payload sem captura pode existir como `H`, mas não vira contrato provado.
 
-## 2. O que existe (`V`, 2026-12-14)
+## 2. O que existe (`V`, 2026-12-15)
 
 Comandos na raiz:
 
@@ -65,22 +65,25 @@ find crates/wyd-protocol/tests -type f
 
 | Fato | Medição |
 |---|---|
-| arquivos em `src/` | 24 arquivos `.rs` |
-| maior arquivo | `wire/generated/opcode_table.rs`, com 1.488 linhas geradas |
-| arquivos acima de 300 linhas | tabela gerada; `payload/mod.rs` (424) e `wire/frame.rs` (307) |
+| arquivos em `src/` | 33 arquivos `.rs` |
+| maior arquivo | `wire/generated/opcode_table.rs`, com 1.488 linhas geradas; maior manual: `payload/combat.rs` (281) |
+| arquivos acima de 300 linhas | nenhum escrito à mão; só a tabela gerada (`wire/generated/opcode_table.rs`) |
+| `payload/mod.rs` | 169 linhas (abaixo do teto de 300) |
 | dependências de produção | nenhuma dependência externa |
-| testes | `tests/contrato.rs`, `tests/integracao.rs` e fixtures de cliente |
+| testes | `tests/contrato.rs`, `tests/integracao.rs`, 6 `.rs` de teste e 83 testes verdes (59 lib, 20 contrato, 4 integração) |
 | fixtures visíveis | login de conta, login de personagem, criação de personagem, ação, header-only e handshake |
 | cobertura de captura | o handshake ainda não tem prova de captura completa; os payloads gerados são contrato parcial |
 
 ### 2.1 Organização atual
 
-`wire/` já separa `header`, `frame`, `stream` e `opcode`; `codec/` separa `keyword` e `checksum`;
-`payload/` separa por assunto (`auth`, `character`, `combat`, `commerce`, `inventory`, `movement`,
-`quest`, `scene`, `ui`). O problema não é a falta de pastas: é que `payload/mod.rs` contém infraestrutura
-comum e reexports, e as tabelas geradas convivem com código escrito à mão sem uma fronteira explícita.
+A `P2` separou `modelo/` (`cabecalho`, `limites`, `opcode`) e `quadro/` (`leitura`, `escrita`,
+`validacao`, `campos`); `payload/` guarda os 23 layouts por assunto (`auth`, `character`, `combat`,
+`commerce`, `inventory`, `movement`, `quest`, `scene`, `ui`) e o índice de tamanhos portados. O
+contrato comum de payload mora em `quadro/campos.rs` e a validação do quadro em `quadro/validacao.rs`;
+os caminhos históricos de `wire/` são reexportação de compatibilidade e a tabela gerada mora em
+`wire/generated/` até a `P4`.
 
-### 2.2 Pontos de integração (`V`, 2026-12-14)
+### 2.2 Pontos de integração (`V`, 2026-12-15)
 
 Medido por busca e leitura no código nesta data. Só entra o que tem arquivo e linha.
 
@@ -100,23 +103,23 @@ o `wyd-net` continua fora, como a §1 exige.
 | Regra | Forma no `wyd-protocol` |
 |---|---|
 | uma responsabilidade por arquivo | um payload por arquivo; um codec por operação; nenhum `match` de opcode dentro de payload |
-| dependência aponta para dentro | `payload` conhece `wire` e `codec`; `wire` não conhece payload |
+| dependência aponta para dentro | `payload` conhece `modelo`, `quadro` e `codec`; `quadro/validacao` não conhece payload concreto |
 | gerado é isolado | `gerado/` só recebe arquivo de gerador; nenhum símbolo manual no mesmo arquivo |
 | contrato explícito | cada payload declara opcode, tamanho, campos, versão e política de erro |
 | sem IO | nenhum socket, arquivo, banco ou `tokio` em `src/` |
 | limite antes de alocar | `Size` é validado antes de criar buffer; payload grande não derruba o processo |
 | falha segura | erro tipado para tamanho, checksum, ofuscação, opcode e campo inválido |
-| teto de 300 linhas | `payload/mod.rs` e `frame.rs` são os primeiros alvos de divisão; a tabela gerada é a única exceção e não recebe edição manual |
+| teto de 300 linhas | `payload/mod.rs` e `frame.rs` já foram divididos na `P2`; a tabela gerada é a única exceção e não recebe edição manual |
 | nomes em português | `Cabecalho`, `Quadro`, `Codificador`, `Decodificador`; nomes de fio consagrados (`HEADER`, `KeyWord`) podem ficar |
 
 ### 3.1 Teto de arquivo e exceção declarada
 
 A tabela gerada é a única exceção declarada (`Q20` = A): `wire/generated/opcode_table.rs` tem 1.488
 linhas produzidas por ferramenta, fica **fora do teto de linhas e fora da cobertura**, não recebe edição
-manual e não entra no denominador. Nenhum arquivo escrito à mão tem dispensa: `payload/mod.rs` (424) e
-`wire/frame.rs` (307) estão acima do teto e são dívida a dividir nas fases `P2`–`P3`; não são exceção. O
-alvo de leitura é **150 linhas** (`Q18` = A): passar de 150 não reprova arquivo; reprova só o teto de
-300, pela guarda da fase `P5`.
+manual e não entra no denominador. Nenhum arquivo escrito à mão tem dispensa: a `P2` reduziu
+`payload/mod.rs` a 169 linhas e dividiu o enquadramento em `modelo/limites.rs` e `quadro/`; nenhum
+arquivo manual está acima do teto de 300. O alvo de leitura é **150 linhas** (`Q18` = A): passar de 150
+não reprova arquivo; reprova só o teto de 300, pela guarda da fase `P5`.
 
 ## 4. Árvore-alvo (`P`)
 
@@ -173,11 +176,11 @@ Uma linha por grupo de hoje. “Origem” é o que existe (`V`, §2); “destino
 | `wire/opcode.rs` | `modelo/opcode.rs` | idem |
 | `wire/frame.rs` (307) | `modelo/limites.rs` + `quadro/{leitura,escrita,validacao}.rs` | divide limite, leitura, escrita e validação |
 | `wire/stream.rs` | `quadro/leitura.rs` | leitura de fluxo |
-| `wire/mod.rs` | `quadro/*` + reexports | o módulo deixa de ser fachada |
+| `wire/mod.rs` | `quadro/*` + reexports | o módulo deixa de ser fachada; reexports de compatibilidade |
 | `codec/keyword.rs` | `codec/ofuscacao.rs` | ofuscação |
 | `codec/checksum.rs` | `codec/checksum.rs` | mantém nome e bytes |
 | `codec/mod.rs` | `codec/numero.rs` + reexports | primitivas numéricas |
-| `payload/mod.rs` (424) | `quadro/validacao.rs` + reexports | infraestrutura comum sai do payload |
+| `payload/mod.rs` (424) | `quadro/validacao.rs` + `quadro/campos.rs` + reexports | infraestrutura comum sai do payload; `payload/mod.rs` fica com 169 linhas |
 | `payload/auth.rs` | `payload/autenticacao.rs` | um payload por assunto, nome em português |
 | `payload/{character,combat,commerce,inventory,movement,quest,scene,ui}.rs` | `payload/{personagem,combate,comercio,inventario,movimento,quest,cena,interface}.rs` | idem |
 | `wire/generated/opcode_table.rs` | `gerado/opcodes.rs` | só tabela gerada |
@@ -189,8 +192,8 @@ Uma linha por grupo de hoje. “Origem” é o que existe (`V`, §2); “destino
 | Fase | Atividades | Critério de saída |
 |---|---|---|
 | `P0` inventário — **feito (2026-12-15)** | listar opcode, payload, tamanho mínimo/máximo, origem e teste de cada pacote; marcar o que não tem captura | matriz opcode → payload → fixture → estado em `wyd-docs/docs/sistemas/wyd-protocol/arquitetura/componentes.md`: 23 layouts portados, 5 fixtures sintéticas, 1 fixture de handshake vazia, 175 opcodes sem layout marcados `H` |
-| `P1` testes primeiro | transformar fixtures em contrato de encode/decode; adicionar roundtrip, limite, truncamento, checksum inválido e `Size` absurdo | `cargo test -p wyd-protocol` verde; nenhum payload sem caso de erro |
-| `P2` modelo e quadro | extrair `modelo/` e `quadro/`; separar validação de leitura; tirar parse de payload do `mod.rs` | `payload/mod.rs` abaixo de 300 linhas; nenhum payload lê socket |
+| `P1` testes primeiro — **feito (2026-12-15)** | transformar fixtures em contrato de encode/decode; adicionar roundtrip, limite, truncamento, checksum inválido e `Size` absurdo | `cargo test -p wyd-protocol` verde (82 na P1: 57 lib, 21 contrato, 4 integração; 83 na árvore atual); 23 payloads com roundtrip no fio e caso de erro; `Size` 8192 aceito e valores absurdos recusados |
+| `P2` modelo e quadro — **feito (2026-12-15)** | extrair `modelo/` e `quadro/`; separar validação de leitura; tirar parse de payload do `mod.rs` | `modelo/{cabecalho,limites,opcode}.rs` e `quadro/{leitura,escrita,validacao,campos}.rs` criados; `payload/mod.rs` com 169 linhas; nenhum payload importa socket/IO; `cargo test -p wyd-protocol` verde (83 testes: 59 lib, 20 contrato, 4 integração) |
 | `P3` codec e payload | mover ofuscação/checksum para `codec/`; um payload por arquivo; manter compatibilidade de bytes | mesmos bytes de fixture antes e depois; nenhuma mudança de opcode |
 | `P4` gerado e contrato | isolar `gerado/`; documentar gerador, versão e comando; teste de integridade das tabelas | regenerar tabela não altera bytes sem mudança declarada |
 | `P5` paridade e guarda | rodar roundtrip de todos os payloads; adicionar fuzz/propriedade de tamanho; guardar import de IO; guarda de 300 linhas que reprova por nome o módulo escrito à mão acima do teto, com a tabela gerada dispensada | `cargo test -p wyd-protocol` e `cargo test -p wyd-server --test e2e login_do_binario` verdes; nenhum módulo escrito à mão acima de 300 |

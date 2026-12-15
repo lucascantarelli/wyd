@@ -3,8 +3,8 @@
 //! `N` = 13 (`MSG_Attack`, `MAX_TARGET`), 1 (`AttackOne`) ou 2 (`AttackTwo`);
 //! o tamanho do pacote varia com o número de alvos (`protocol-spec` §3.5).
 
-use super::{PayloadError, WireField, WirePayload};
-use crate::wire::opcode::Opcode;
+use crate::modelo::opcode::Opcode;
+use crate::quadro::validacao::{check_len, PayloadError, WireField, WirePayload};
 
 /// Um alvo de dano de `MSG_Attack` (`STRUCT_DAM`, 8 bytes).
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Default)]
@@ -121,7 +121,7 @@ impl<const N: usize> WirePayload for Attack<N> {
     }
 
     fn encode_into(&self, packet: &mut [u8]) -> Result<(), PayloadError> {
-        super::check_len(Self::WIRE_LEN, packet.len())?;
+        check_len(Self::WIRE_LEN, packet.len())?;
         <[u8; 4]>::write(self.unk_1, packet, 12);
         i32::write(self.current_hp, packet, 16);
         <[u8; 4]>::write(self.unk_2, packet, 20);

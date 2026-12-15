@@ -4,9 +4,9 @@
 > Público: desenvolvimento, arquitetura, QA e design do launcher
 > Dono: equipe do `wyd-launcher`
 > Base: [plano do `wyd-launcher`](reorganizacao-em-camadas.md); [plano de testes do launcher](plano-de-testes.md); [lista de canais](../specs/lista-de-canais.md); [manifesto e patch](../specs/manifesto-e-patch.md); [reorganização do `wyd-portal`](../../../wyd-portal/docs/planos/reorganizacao-em-camadas.md); [reorganização do `wyd-admin`](../../../wyd-admin/docs/planos/reorganizacao-em-camadas.md); [reorganização do `wyd-db`](../../../wyd-db/docs/planos/proposta-reorganizacao-em-camadas.md)
-> Revisado em: 2026-12-14
+> Revisado em: 2026-12-15
 
-**Estado:** aceito (2026-12-15). A fase `U0` foi executada em 2026-12-15 (matriz comando → núcleo → estado → teste em `wyd-docs/docs/sistemas/wyd-launcher/arquitetura/componentes.md`); `U1`–`U6` seguem pendentes.
+**Estado:** aceito (2026-12-15). A fase `U0` foi executada em 2026-12-15 (matriz comando → núcleo → estado → teste em `wyd-docs/docs/sistemas/wyd-launcher/arquitetura/componentes.md`); a fase `L5` do núcleo entregou a API fina em `src/api/` no mesmo dia e a UI já importa só `wyd_launcher::api`; `U1`–`U6` seguem pendentes.
 
 **Início do planejamento (2026-12-14).** As 17 perguntas de aceite foram respondidas
 ([`checklist-aceite-donos.md`](../../../checklist-aceite-donos.md) §3.2). Este plano foi aceito em
@@ -20,7 +20,7 @@ A marcação foi por sistema (opção A da §9.1 do checklist): a linha deste si
 | `Q3` fases | `U0`–`U6` e o critério de saída da §5 valem |
 | `Q4` matriz | matriz reduzida: a prova é esta página, com a revisão §2 |
 | `Q8` D4 | entrada nova na matriz, sem WebView, com piso de 70% na fase `U0` |
-| `Q11` teto | 300 linhas com guarda; o `main.rs` de 1.137 linhas vira dívida em `U3` |
+| `Q11` teto | 300 linhas com guarda; o `main.rs` de 981 linhas (era 1.137 na aceitação) vira dívida em `U3` |
 | `Q13` GAP | citação por seção e item, lida em 2026-12-14 |
 | `Q16` UI | a janela segue no `wyd-launcher`, sem sistema novo |
 | `Q17` verificação | aceite documental; a validação de documento é `make doc-build` (Zensical `--strict`) na fase `U0` e no primeiro PR |
@@ -31,7 +31,7 @@ A marcação foi por sistema (opção A da §9.1 do checklist): a linha deste si
 |---|---|
 | Decidido | as 17 perguntas de aceite, as fases `U0`–`U6`, as telas jogar e configuração e o smoke Windows versionado |
 | Em aberto | nenhuma decisão de dono nesta página |
-| Depende de | a API fina da fase `L5` do núcleo e o texto do termo do portal (G-19), ainda não publicado (§2.2) |
+| Depende de | o texto do termo do portal (G-19), ainda não publicado (§2.2); a API fina da fase `L5` do núcleo foi entregue em 2026-12-15 (`src/api/`) |
 
 **Níveis de afirmação nesta página**
 
@@ -67,7 +67,7 @@ find crates/wyd-launcher-ui/tests -type f
 
 | Fato | Medição |
 |---|---|
-| arquivo de lógica | `src/main.rs`, com 1.137 linhas |
+| arquivo de lógica | `src/main.rs`, com 981 linhas (era 1.137; a `L5` retirou a verificação de assinatura e a aplicação de patch) |
 | página | `web/index.html` estática |
 | configuração | `tauri.conf.json`, `build.rs`, `capabilities/default.json` |
 | ícone | `icons/icon.png` e `icons/icon.ico` |
@@ -75,8 +75,9 @@ find crates/wyd-launcher-ui/tests -type f
 | dependências | `wyd-launcher`, `serde`, `tauri`, `tauri-plugin-dialog` |
 | teste de dev | `serde_json` para recusar campo extra |
 
-`main.rs` concentra estado da janela, comandos, tratamento de erro, caminho de arquivo, progresso
-e abertura do jogo. Esse é o arquivo que o plano divide.
+`main.rs` ainda concentra estado da janela, comandos, tratamento de erro, caminho de arquivo,
+progresso e abertura do jogo (981 linhas); a `L5` removeu dele a verificação de assinatura e a
+aplicação de patch, que passaram para `wyd_launcher::api`. Esse é o arquivo que o plano divide.
 
 Não existe pasta `planejamento-0.1.0/wyd-launcher-ui/`; esta página é o plano da janela dentro do
 sistema `wyd-launcher` (decisão `Q16`), e o caminho citado nas referências não é usado.
@@ -87,15 +88,16 @@ Medido por busca e leitura no código nesta data. Só entra o que tem arquivo e 
 
 | Relação | Evidência no código | Estado |
 |---|---|---|
-| `ui` → `launcher` | `src/main.rs:35` importa `config_jogo, http, jogo, manifest, patch, signature, verify` | ligado; sete módulos públicos do núcleo |
-| `ui` → testes | `crates/wyd-launcher-ui` não tem `tests/`; `Cargo.toml` usa `serde_json` só em `dev-dependencies` | sem prova própria hoje |
+| `ui` → `launcher` | `src/main.rs:36` importa só `wyd_launcher::api::{...}` | ligado; a API fina (`L5`) encapsula confiança, integridade, configuração, download/aplicação e abertura; contrato em `tests/contrato/interface.rs` |
+| `ui` → testes | `crates/wyd-launcher-ui` não tem `tests/`; `Cargo.toml` usa `serde_json` só em `dev-dependencies` | 21 testes inline; a fronteira de importação é varrida pelo contrato do núcleo (`tests/contrato/interface.rs`), mas ainda falta o alvo sem WebView (`U1`) |
 | `ui` → termo | nenhum `termo`, `aceite` ou `consent` em `src/` | **não ligado**; o aceite é da spec G-19 |
 | build | crate só no Windows (WebView2/MSVC) e fora do `default-members` da raiz | CI Linux não compila a janela |
 
 **O que a doc dizia e o código não mostra.** As telas acordadas em 2026-12-14 são jogar e
-configuração; `main.rs` já tem 21 testes inline de estado, formulário, integridade e abertura, mas
-ainda concentra estado, comandos e UI e não tem `tests/`, `EstadoDaTela` nem smoke Windows. A fase
-`U1` cria o alvo dedicado de testes sem WebView.
+configuração; `main.rs` já tem 21 testes inline de estado, formulário, integridade e abertura e,
+desde a `L5`, não verifica assinatura nem aplica patch — a varredura de `tests/contrato/interface.rs`
+proíbe esses caminhos e módulos antigos. Ainda assim, `main.rs` concentra estado, comandos e UI e não
+tem `tests/`, `EstadoDaTela` nem smoke Windows. A fase `U1` cria o alvo dedicado de testes sem WebView.
 
 ## 3. Regras de organização (`P`)
 
@@ -113,9 +115,9 @@ ainda concentra estado, comandos e UI e não tem `tests/`, `EstadoDaTela` nem sm
 
 ### 3.1 Teto de arquivo e exceção declarada
 
-Não há exceção ao teto de 300 linhas nesta proposta. O `main.rs` de 1.137 linhas está acima do teto
-e é a dívida que a fase `U3` elimina; a página estática e a configuração Tauri não contam como módulo
-de lógica. O alvo de leitura é **150 linhas** (`Q18` = A): passar de 150 não reprova arquivo; reprova só
+Não há exceção ao teto de 300 linhas nesta proposta. O `main.rs` de 981 linhas (era 1.137) está
+acima do teto e é a dívida que a fase `U3` elimina; a página estática e a configuração Tauri não
+contam como módulo de lógica. O alvo de leitura é **150 linhas** (`Q18` = A): passar de 150 não reprova arquivo; reprova só
 o teto de 300, pela guarda da fase `U6`.
 
 ## 4. Árvore-alvo (`P`)
@@ -164,7 +166,7 @@ Uma linha por arquivo de hoje. “Origem” é o que existe (`V`, §2); “desti
 
 | Origem (hoje) | Destino | O que muda |
 |---|---|---|
-| `src/main.rs` (1.137) | `src/main.rs` + `estado.rs` + `erro.rs` + `comandos/*.rs` + `adaptador/{tauri,caminho}.rs` | composição fina; um comando por arquivo |
+| `src/main.rs` (981; era 1.137) | `src/main.rs` + `estado.rs` + `erro.rs` + `comandos/*.rs` + `adaptador/{tauri,caminho}.rs` | composição fina; um comando por arquivo |
 | `web/index.html` | `web/{index.html,estilo.css,tela.js}` | separa estrutura, estilo e comportamento |
 | `capabilities/default.json`, `tauri.conf.json`, `build.rs` | mesmos caminhos | configuração da janela; não muda na divisão |
 | `icons/*` | mesmos caminhos | assets do binário |
@@ -244,8 +246,8 @@ aparecer, a chave pertence ao `wyd-launcher` e a linha no `.env.example` é do `
 
 Decisões do dono: as 17 perguntas foram respondidas em 2026-12-14 — o registro está em
 [`checklist-aceite-donos.md`](../../../checklist-aceite-donos.md) §3.1; nenhuma decisão segue aberta
-nesta página. O que trava é dependência: a API fina do núcleo (`L5`) e o texto do termo no portal
-(G-19).
+nesta página. O que trava é dependência: a API fina do núcleo (`L5`) foi entregue em 2026-12-15;
+resta o texto do termo no portal (G-19).
 
 ## 9. Alinhamento com o jogo
 

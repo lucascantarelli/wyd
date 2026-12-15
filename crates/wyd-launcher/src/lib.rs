@@ -17,15 +17,26 @@
 //! O lado do jogador fica em dois módulos: [`config_jogo`] lê e grava o `Config.bin`
 //! (resolução, som, música, brilho e efeitos) e [`jogo`] abre o `WYD.exe` com a pasta do
 //! jogo como diretório de trabalho. A janela (`crates/wyd-launcher-ui`) só chama os dois.
+//!
+//! As camadas puras são [`modelo`], [`dominio`] e [`aplicacao`]; [`porta`] define os contratos de
+//! saída e [`adaptador`] guarda HTTP, filesystem, processo, relógio e formatos binários. Os
+//! módulos de topo continuam como fachadas com a API pública histórica. [`api`] é a fronteira
+//! fina da janela (`wyd-launcher-ui`), com erro e progresso tipados.
 
 #![deny(missing_docs)]
 
+pub mod adaptador;
+pub mod api;
+pub mod aplicacao;
 pub mod canon;
 pub mod config_jogo;
+pub mod dominio;
 pub mod http;
 pub mod jogo;
 pub mod manifest;
+pub mod modelo;
 pub mod patch;
+pub mod porta;
 pub mod serverlist;
 pub mod signature;
 pub mod verify;

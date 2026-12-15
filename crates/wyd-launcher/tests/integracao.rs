@@ -15,5 +15,8 @@ mod atualizacao;
 #[path = "integracao/patch.rs"]
 mod patch;
 
+#[path = "integracao/patch_duble.rs"]
+mod patch_duble;
+
 #[path = "integracao/serverlist_integracao.rs"]
 mod serverlist_integracao;

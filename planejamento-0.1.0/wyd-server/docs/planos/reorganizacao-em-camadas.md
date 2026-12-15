@@ -124,7 +124,7 @@ Medido por busca e leitura no código nesta data. Só entra o que tem arquivo e 
 | `server` → `net` | `src/adaptador/entrada/http/saude.rs` reexporta `wyd_net::probe::{sondar, status_ok}` | único uso do net |
 | `server` → `core` | `Cargo.toml` declara `wyd-core`; `src/bootstrap/composicao.rs` cria `Simulacao` e avança tick no boot e por conexão | **ligado na `R4`** |
 | `admin` → `server` | `src/adaptador/entrada/http/controle.rs` recebe `POST /internal/v1/control` com `Authorization: Bearer`; a rota é conferida ali | ligado por HTTP |
-| `bots` → `server` | `crates/wyd-bots/src/qa_bot/mod.rs:77` chama `/health` e `/ready` por TCP | ligado por HTTP, sem CPSock |
+| `bots` → `server` | `crates/wyd-bots/src/adaptador/cliente/http.rs` chama `/health` e `/ready` por TCP | ligado por HTTP, sem CPSock |
 
 **O que a doc dizia e o código não mostra.** A §1 diz que o net transporta e o server decide o
 canal. O adaptador de entrada ainda usa `std::net::TcpListener`, agora em

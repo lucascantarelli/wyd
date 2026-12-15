@@ -4,7 +4,7 @@
 > Público: QA, arquitetura e operação
 > Dono: equipe do wyd-bots
 
-**Estado:** vigente (2026-12-15); `B0`, `B1` e `B2` aplicadas.
+**Estado:** vigente (2026-12-15); `B0`, `B1`, `B2` e `B3` aplicadas.
 
 O `wyd-bots` usa o mesmo codec do servidor em modo cliente para três papéis: **QA de fio** (fluxo
 ponta a ponta), **carga** (N conexões com perfil declarado) e **convivência** (presença sintética
@@ -31,11 +31,13 @@ data (`Q-BOT-2` = A): seed declarativo em `crates/wyd-db/seeds/dev.sql`, aplicad
 execução. O artefato de falha (`LBOT-04`) fechou por regra vigente, porque a verificação já exigia
 log + captura e `AGENTS.md` §5, item 7/`P-22` fixam a higiene. F1–F3 entregaram QA de processo, carga concorrente e convivência; em 2026-12-15 a `B0` aplicou
 `environment` como `porta/ambiente` + `adaptador/ambiente/local` e publicou a matriz cenário → sistema →
-expectativa, a `B1` ampliou contrato e sistema, e a `B2` extraiu `modelo/` e `dominio/` puros (sem rede,
-relógio ou ambiente) com avaliação separada de execução: são 35 testes verdes (20 lib, 7 contrato,
-8 sistema), com relatórios fixos, limites de perfil, servidor falso com status variados, falha isolada e
-despacho dos três cenários; cenários de processo não sorteiam. O crate tem 20 `.rs` em `src/` (22 com
-os testes), 22 funções públicas e 2 alvos (`contrato`, `sistema`); o job `bots / carga de processo` roda no CI. **Não há carga de fio**: ela depende
+expectativa, a `B1` ampliou contrato e sistema, a `B2` extraiu `modelo/` e `dominio/` puros (sem rede,
+relógio ou ambiente) e a `B3` criou `porta/{ambiente,cliente_jogo,relogio,saida_relatorio}`,
+`adaptador/cliente/http`, `aplicacao/{executar_cenario,executar_carga,executar_convivencia}` e
+`bootstrap/{configuracao,processo}`, com `main.rs` fino e leitura de `WYD_BOTS_*` só no bootstrap:
+são 37 testes verdes (19 lib, 7 contrato, 11 sistema), com relatórios fixos, limites de perfil, servidor falso
+com status variados, falha isolada, dublês de cliente/relógio e despacho dos três cenários; cenários de processo não sorteiam.
+O crate tem 27 `.rs` em `src/` (29 com os testes), 27 funções públicas e 2 alvos (`contrato`, `sistema`) e nenhum módulo acima de 300 linhas (maior `reporting/mod.rs`, 163); o job `bots / carga de processo` roda no CI. **Não há carga de fio**: ela depende
 de `LPRT-03`/EPROD, e `LBOT-03` segue bloqueada como medição. Esta página não afirma conexões
 simultâneas, latência nem taxa de sucesso do jogo.
 

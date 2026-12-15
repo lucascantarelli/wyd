@@ -2,9 +2,9 @@
 > Público: QA e desenvolvedor do `wyd-protocol`
 > Dono: equipe do wyd-protocol
 > Base: `AGENTS.md` §8; `wyd-protocol-0.1.0.md` §6.8, §8, §9; `wyd-admin/docs/planos/plano-de-testes.md` (molde, não conteúdo)
-> Revisado em: 2026-12-04
+> Revisado em: 2026-12-15
 
-**Estado:** proposto (2026-11-25); alvos executáveis medidos em 2026-12-04 (`V`). A captura real
+**Estado:** aceito (2026-12-15); alvos executáveis medidos em 2026-12-15 (`V`). A captura real
 continua pendente.
 
 ## Pirâmide e alvos planejados
@@ -21,15 +21,15 @@ Fechado em 2026-12-11: dois alvos. O antigo `tests/golden/` virou assunto `pacot
 
 E2E do protocolo é Rust, coerente com `AGENTS.md` §8: quem tem navegador é o portal.
 
-## Alvos implementados (`V`, 2026-12-04)
+## Alvos implementados (`V`, 2026-12-15)
 
 | Alvo | Arquivo | Testes | O que prova hoje |
 |---|---|---:|---|
-| lib | `src/**/*.rs` (`#[cfg(test)]`) | 57 | header, enquadramento, transformação, payloads, taxonomia e catálogo |
+| lib | `src/**/*.rs` (`#[cfg(test)]`) | 59 | header, limites, enquadramento, escrita de quadro, transformação, payloads, taxonomia e catálogo |
 | `contrato` (assunto `pacotes`) | `tests/contrato/pacotes.rs` | 10 | fixtures sintéticas de login, ação, personagem e header; checksum e truncamento recusados |
-| `contrato` (assunto `limites`) | `tests/contrato/limites.rs` | 8 | sem panic em prefixo/tamanho, `FrameBuffer`, `split_frame_exact`, `decode_checked`, string fixa, política de checksum e 256 `KeyWord` |
+| `contrato` (assunto `limites`) | `tests/contrato/limites.rs` | 10 | sem panic em prefixo/tamanho, `split_frame_exact`, `inspect_exact`, `decode_checked`, string fixa, política de checksum, 256 `KeyWord`, contrato de erro dos 23 payloads e `Size`/truncamento do codec |
 | `integracao` (assunto `roundtrip`) | `tests/integracao/roundtrip.rs` | 4 | composição do pacote, 23 payloads no fio, checksum estrito e opcode/tamanho inválidos |
-| **Total** |  | **79** | `cargo test --manifest-path crates/wyd-protocol/Cargo.toml --locked` |
+| **Total** |  | **83** | `cargo test --manifest-path crates/wyd-protocol/Cargo.toml --locked` |
 
 Os fixtures de `tests/fixtures/cliente/` são sintéticos e versionados; `captura-handshake.json` está
 vazio (`"conexoes": []`) e não é prova de `LPRT-03`. O catálogo de captura continua em 0 de 5 famílias

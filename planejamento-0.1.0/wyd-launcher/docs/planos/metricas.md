@@ -4,7 +4,7 @@
 > Base: `docs/planos/plano-de-testes.md`; `lacunas.md`
 > Revisado em: 2026-12-15; números remedidos em 2026-12-15
 
-**Estado:** aceito (2026-12-15) — a fase `L0` foi executada; o painel abaixo foi remedido na mesma data.
+**Estado:** aceito (2026-12-15) — as fases `L0`, `L1`, `L2`, `L3`, `L4` e `L5` foram executadas; o painel abaixo foi remedido na mesma data.
 
 # `wyd-launcher` — métrica do planejamento
 
@@ -30,18 +30,20 @@ Comandos executados na raiz do repositório.
 | total de páginas de documentação do sistema | **15** | soma das duas linhas anteriores |
 | páginas em `docs/planos/` | **4** | `find planejamento-0.1.0/wyd-launcher/docs/planos -name '*.md' \| wc -l` |
 | páginas em `docs/roadmap/` | **0** — as 6 saíram em 2026-12-14 (`o corte documental` §8.17) | — |
-| arquivos `.rs` em `crates/wyd-launcher/src` | **12** (inclui `bin/wyd-manifest-sign.rs`) | `find crates/wyd-launcher/src -name '*.rs' \| wc -l` |
-| arquivos `.rs` em `crates/wyd-launcher/tests/` | **14** (`V`, 2026-12-15) | `find crates/wyd-launcher/tests -name '*.rs' \| wc -l` |
+| arquivos `.rs` em `crates/wyd-launcher/src` | **57** (inclui `bin/wyd-manifest-sign.rs`; `modelo/` e `dominio/` na `L2`, `porta/`, `aplicacao/` e `adaptador/arquivo/` na `L3`, `adaptador/{http,processo,relogio,formato}/` na `L4` e `api/` na `L5`) | `find crates/wyd-launcher/src -name '*.rs' \| wc -l` |
+| arquivos `.rs` em `crates/wyd-launcher/src/api/` | **7** (todos ≤ 300; maior `api/estado.rs`, 243 linhas) | `find crates/wyd-launcher/src/api -name '*.rs' \| wc -l` |
+| arquivos `.rs` em `crates/wyd-launcher/tests/` | **21** (`V`, 2026-12-15) | `find crates/wyd-launcher/tests -name '*.rs' \| wc -l` |
+| linhas em `crates/wyd-launcher/src/` | **4821** (`V`, 2026-12-15); `api/` soma **715** linhas | `find crates/wyd-launcher/src -name '*.rs' -exec wc -l {} +` |
 | testes `#[test]` em `src/` | **67** | `grep -rc '#\[test\]' crates/wyd-launcher/src` |
-| testes `#[test]` em `tests/` | **56** | `grep -rc '#\[test\]' crates/wyd-launcher/tests` |
-| total de testes `#[test]` | **123** | soma das duas linhas anteriores |
+| testes `#[test]` em `tests/` | **88** | `grep -rc '#\[test\]' crates/wyd-launcher/tests` |
+| total de testes `#[test]` | **155** (11 unidade, 49 contrato, 28 integração, 67 lib) | soma das duas linhas anteriores |
 | alvos `[[test]]` no `Cargo.toml` | **0** (descoberta automática) | `grep -c '\[\[test\]\]' crates/wyd-launcher/Cargo.toml` |
 
 ## 3. O que a métrica não mede
 
 - **Atualizador:** desenhado em `LLCH-04`, sem código (`V`: nenhum módulo de update em `src/`).
 - **Distribuição:** congelada por `LCLI-05` (`lacunas.md` — `planejamento-0.1.0/wyd-launcher/lacunas.md`).
-- **Fixture binária de `Config.bin`:** não há `.bin` versionado em `tests/fixtures`; a tabela de campos cita o valor medido do cliente 7662 e testes sintéticos (`H` para fixture versionada).
+- **Fixture binária de `Config.bin`:** não há `.bin` versionado em `tests/fixtures`; o valor medido do cliente 7662 está fixado inline em `modelo/configuracao.rs` (sob `#[cfg(test)]`) e em `tests/contrato/config_jogo.rs` (30 B; trailer de 2 B no teste), com `H` para fixture binária versionada.
 - **Cobertura:** o job `coverage` aplica piso de 85% de linha; o valor medido é do CI, não desta página.
 
 ## 4. Quando atualizar

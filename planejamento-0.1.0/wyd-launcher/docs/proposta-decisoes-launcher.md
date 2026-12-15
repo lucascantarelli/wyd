@@ -6,11 +6,13 @@
 > Dono: equipe do `wyd-launcher`
 > Base: `lacunas.md` (`LLCH-01`–`LLCH-04`); `docs/index.md`; `wyd-launcher-0.1.0.md` §1–§6;
 > `wyd-0.1.0.md` §7.1, §7.3 (X11) e §7.6; `AGENTS.md` §5, item 7 e §8
-> Revisado em: 2026-11-29
+> Revisado em: 2026-12-15
 
-**Estado:** proposto (2026-11-23). Nenhuma pergunta segue aberta; `Q-LCH-1`–`Q-LCH-4` foram respondidas
-pelo dono (= A, §4) e nada foi aplicado. Não há patch, release nem manifesto; nenhum número desta página
-é medição.
+**Estado:** decisões de 2026-11-23 em execução (2026-12-15). `Q-LCH-1`–`Q-LCH-4` foram respondidas
+pelo dono (= A, §4); o manifesto, a canonização, a assinatura, o patch e a lista de canais têm código e
+testes (`wyd-launcher` com 155 testes verdes e `wyd-launcher-ui` com 21 em 2026-12-15, `L0`–`L5` executados); instalador NSIS e updater não existem, e o
+conteúdo de canais (`Q-LC-1`/`Q-LC-2`) aguarda captura do cliente. Os números da §2 são medições
+históricas de 2026-11-29; o painel atual está em `docs/planos/metricas.md`.
 
 ## 1. Fronteira
 
@@ -62,18 +64,18 @@ schema e uma canonização. **Fontes:** `lacunas.md` `LLCH-01`; `wyd-0.1.0.md` X
 `schema`, `channel`, `version`, `client_build`, `min_version` e `files[{path, size, sha256, url}]` —,
 com canonização RFC 8785 para que a assinatura cubra bytes estáveis. O registro de publicação já
 existe: `portal.launcher_release` guarda `channel` (`stable`/`beta`), `version` semver, `manifest_url`,
-`manifest_sha256`, `min_version` e status (`0024_portal_content.md:172–203`). A decisão fixa o formato;
-**não é migration nem código**, e nenhum manifesto foi criado.
+`manifest_sha256`, `min_version` e status (`0024_portal_content.md:172–203`). A decisão fixou o
+formato; **não é migration**. A implementação e a fixture vieram depois (2026-12-15); nenhum manifesto
+de release foi publicado.
 
 | Alternativa | Por que foi descartada |
 |---|---|
 | B — binário compacto | exige codec e ferramenta de inspeção; não há ganho de tamanho que pague a auditabilidade |
 | C — texto de referência | não tem canal, `min_version`, URL nem assinatura; `referência do jogo` não se copia (`AGENTS.md` §5, item 2) |
 
-**Custo do que A ainda exige, não implementado.** **1 página** em `docs/specs/manifesto-e-patch.md`
-(planejada em `wyd-launcher-0.1.0.md` §7), **1 JSON Schema**, **1 módulo**
-`crates/wyd-launcher/src/manifest.rs` (o crate precisa de `Cargo.toml`) e **1 fixture**; **0 migration**
-— `portal.launcher_release` já está em `0030`.
+**Custo de A (implementado em 2026-12-15).** **1 página** em `docs/specs/manifesto-e-patch.md`,
+**1 JSON Schema**, **1 módulo** `crates/wyd-launcher/src/manifest.rs`, canonização e verificação com
+testes e **1 fixture**; **0 migration** — `portal.launcher_release` já está em `0030`.
 
 **Efeito registrado (`V`, 2026-11-23).**
 
@@ -113,17 +115,18 @@ com o portal. **Fontes:** `lacunas.md` `LLCH-02`; `docs/index.md`;
 `status_url`) e a presença de `game.v_live_session`; o launcher guarda a última lista boa e gera o
 `serverlist.bin` (10 × 11 × 64 B, célula 0 = status, 1–10 = host) a partir dela.
 `portal.launcher_release` continua sendo o canal de **release** (`stable`/`beta`, versão), não o canal
-de jogo. A decisão fixa a fonte; **não é migration nem código**.
+de jogo. A decisão fixou a fonte; **não é migration**. O formato e os testes vieram depois (F2/L1,
+2026-12-15); a rota e o cache seguem pendentes.
 
 | Alternativa | Por que foi descartada |
 |---|---|
 | B — arquivo na release | cada mudança de canal/manutenção exige nova release; o estado congela |
 | C — servidor no login | exige conectar e provar o handshake antes da lista; depende de `LPRT-03`/`LPRT-06` |
 
-**Custo do que A ainda exige, não implementado.** **1 página** `docs/specs/lista-de-canais.md`, **1
-rota/BFF** em `wyd-portal`, **1 módulo** de leitura/cache e **1 gerador** de `serverlist.bin` em
-`crates/wyd-launcher` (o crate precisa de `Cargo.toml`) e **1 fixture**; **0 migration, 0 tabela, 0
-coluna** — `game.server_channel` e `game.session`/`v_live_session` já existem.
+**Custo de A (parcialmente implementado em 2026-12-15).** **1 página** `docs/specs/lista-de-canais.md`,
+**1 gerador** de `serverlist.bin`/`sn.bin` em `crates/wyd-launcher` e **1 fixture** existem; **1 rota/BFF**
+em `wyd-portal` e **1 módulo** de leitura/cache seguem pendentes; **0 migration, 0 tabela, 0 coluna** —
+`game.server_channel` e `game.session`/`v_live_session` já existem.
 
 **Efeito registrado (`V`, 2026-11-23).**
 
@@ -168,11 +171,12 @@ nova chave pública (ou lista de chaves), sem migration.
 | B — só `sha256` | detecta corrupção, não autentica a origem; adicionar assinatura depois muda formato, launcher e release |
 | C — sem verificação | qualquer patch adulterado passa; o risco de execução arbitrária não fica aceito por decisão |
 
-**Custo do que A ainda exige, não implementado.** **1 página** `docs/specs/manifesto-e-patch.md`, **1
-assinador** em `tools/launcher/` (o diretório não existe), **1 módulo** de verificação em
-`crates/wyd-launcher/src/` (o crate precisa de `Cargo.toml`), **1 chave pública** embutida, **1 fixture**
-manifesto+assinatura e **1 passo** no futuro `release.yml`; **0 migration, 0 tabela, 0 coluna** — a
-assinatura é irmã do manifesto e `portal.launcher_release` já guarda `manifest_sha256`.
+**Custo de A (implementado em 2026-12-15).** **1 página** `docs/specs/manifesto-e-patch.md`, **1
+assinador** em `crates/wyd-launcher/src/bin/wyd-manifest-sign.rs`, **1 módulo** de verificação em
+`signature.rs` com canonização e **1 fixture** manifesto+assinatura existem, e o passo de assinatura está
+em `release.yml`; a **chave pública** de produção e a cerimônia de chave seguem operacionais; **0
+migration, 0 tabela, 0 coluna** — a assinatura é irmã do manifesto e `portal.launcher_release` já guarda
+`manifest_sha256`.
 
 **Efeito registrado (`V`, 2026-11-23).**
 
@@ -209,18 +213,19 @@ se aplica ao pacote. **Custo:** pipeline e hosting. **Fontes:** `lacunas.md` `LL
 **updater Ed25519**, publicado em GitHub Releases pelo `wyd-ops`; o `/download` do portal lê
 `portal.launcher_release` (versão, URL do manifesto, hash, `min_version`) e o updater reutiliza o
 manifesto e a assinatura de L1/L5. Authenticode (certificado pago) fica fora da verificação; a assinatura do
-updater é a mesma família Ed25519 de `Q-LCH-3`. Não é migration nem código.
+updater é a mesma família Ed25519 de `Q-LCH-3`. A decisão não é migration; o app Tauri foi criado depois em
+`crates/wyd-launcher-ui`, com instalador e updater ainda pendentes.
 
 | Alternativa | Por que foi descartada |
 |---|---|
 | B — zip/portable | não atualiza nem confere versão; adicionar updater depois exige reinstalar a base |
 | C — nada | deixa a `0.1.0` sem artefato de entrada e adia todo o caminho de A |
 
-**Custo do que A ainda exige, não implementado.** **1 crate Tauri** em `crates/wyd-launcher` com 6
-arquivos mínimos (`Cargo.toml`, `build.rs`, `tauri.conf.json`, `src/main.rs`, `web/index.html`,
-`capabilities/default.json`, além de ícones), **1 workflow** `.github/workflows/release.yml`, **1 feed**
-`latest.json` gerado, **1 secret** de assinatura e **1 rota** `/download` em `wyd-portal`; **0 migration**
-— a tabela `portal.launcher_release` já existe. A verificação ainda deve `RF-LCH` e árvore de `src/` (itens 3–4).
+**Custo de A (parcialmente existente em 2026-12-15).** O app Tauri está em `crates/wyd-launcher-ui`
+(`Cargo.toml`, `build.rs`, `tauri.conf.json`, `src/main.rs`, `web/index.html`, `capabilities/default.json`),
+mas **faltam** o instalador NSIS, o updater Ed25519, o feed `latest.json`, a rota `/download` em
+`wyd-portal` e o secret de assinatura do pacote; **0 migration** — a tabela `portal.launcher_release` já
+existe. A distribuição segue pendente.
 
 **Efeito registrado (`V`, 2026-11-23).**
 
@@ -257,14 +262,14 @@ e testes sintéticos mais um teste `#[ignore]` contra os `.wyt` reais do cliente
 
 | Lacuna | Pergunta | Situação |
 |---|---|---|
-| `LLCH-01` | `Q-LCH-1` | fechada em 2026-11-23 (A): JSON versionado e canônico, `sha256` por arquivo, `channel`/`version`/`min_version`; casa com `portal.launcher_release`; manifesto não implementado. |
-| `LLCH-02` | `Q-LCH-2` | fechada em 2026-11-23 (A): portal/publicação com cache local, lendo `game.server_channel`; 0 migration; não implementado. |
-| `LLCH-03` | `Q-LCH-3` | fechada em 2026-11-23 (A): Ed25519 destacado, verificado antes de aplicar; chave pública no launcher, privada no `wyd-ops`, assinatura irmã; não implementado. |
+| `LLCH-01` | `Q-LCH-1` | fechada em 2026-11-23 (A): JSON versionado e canônico, `sha256` por arquivo, `channel`/`version`/`min_version`; casa com `portal.launcher_release`; manifesto, canonização, assinatura e patch implementados e cobertos por testes (L1, 2026-12-15); updater/instalador não. |
+| `LLCH-02` | `Q-LCH-2` | fechada em 2026-11-23 (A): portal/publicação com cache local, lendo `game.server_channel`; 0 migration; `serverlist`/`sn.bin` implementados e testados (L1, 2026-12-15), com `Q-LC-1`/`Q-LC-2` do byte ainda aguardando captura do cliente. |
+| `LLCH-03` | `Q-LCH-3` | fechada em 2026-11-23 (A): Ed25519 destacado, verificado antes de aplicar; chave pública no launcher, privada no `wyd-ops`, assinatura irmã; verificação, assinador e testes implementados (L1, 2026-12-15). |
 | `LLCH-04` | `Q-LCH-4` | fechada em 2026-11-23 (A): instalador Tauri NSIS + updater Ed25519, publicado pelo `wyd-ops`; 0 migration; não implementado. |
 
 ## 6. Registro da decisão
 
-**`Q-LCH-1`–`Q-LCH-4` foram respondidas; nenhuma lacuna continua aberta e nada foi aplicado.** A pauta em `../../checklist-aceite-donos.md` registra a ordem formato → assinatura →
+**`Q-LCH-1`–`Q-LCH-4` foram respondidas; nenhuma lacuna continua aberta; o núcleo do launcher foi implementado até a L1 (2026-12-15), enquanto instalador/updater e o byte de canais (`Q-LC-1`/`Q-LC-2`) seguem pendentes.** A pauta em `../../checklist-aceite-donos.md` registra a ordem formato → assinatura →
 pacote, que era dependente nessa sequência; a recomendação não muda.
 
 | Pergunta | Lacuna | Resposta |

@@ -3,12 +3,12 @@
 > Pergunta: "como o manifesto do patch é escrito, canonizado, assinado e verificado antes de o launcher tocar no cliente?"
 > Público: desenvolvimento do launcher, `wyd-client` (produz o patch), `wyd-ops` (assina e publica), segurança
 > Dono: equipe do `wyd-launcher`
-> Base: `docs/arquitetura/adr/adr-lch-0001-manifesto-canonico-assinado.md`; `lacunas.md` `LLCH-01`/`LLCH-03`; `docs/specs/patch-1.0.0.json`; `crates/wyd-launcher/src/manifest.rs`; `crates/wyd-launcher/src/verify.rs`; `wyd-client/registro-do-cliente.md` §5.1
-> Revisado em: 2026-12-05
+> Base: `docs/arquitetura/adr/adr-lch-0001-manifesto-canonico-assinado.md`; `lacunas.md` `LLCH-01`/`LLCH-03`; `docs/specs/patch-1.0.0.json`; `crates/wyd-launcher/src/modelo/manifesto.rs`; `crates/wyd-launcher/src/dominio/verificacao.rs`; `crates/wyd-launcher/src/verify.rs`; `wyd-client/registro-do-cliente.md` §5.1
+> Revisado em: 2026-12-15
 
-**Estado:** proposto (2026-11-25). O formato e a ordem de verificação estão fixados pelo `ADR-LCH-0001`. **Têm código** a leitura de forma, a conferência de hash, a canonização RFC 8785 e, desde 2026-12-02, a aplicação com rollback
-(`crates/wyd-launcher/src/canon.rs`, vetor do RFC em `tests/rfc8785.rs`); a assinatura Ed25519 tem
-verificação (`crates/wyd-launcher/src/signature.rs`), assinador de release
+**Estado:** vigente (2026-12-15; decisão de 2026-11-25). O formato e a ordem de verificação estão fixados pelo `ADR-LCH-0001`. **Têm código** a leitura de forma, a conferência de hash, a canonização RFC 8785 e, desde 2026-12-02, a aplicação com rollback
+(`crates/wyd-launcher/src/dominio/canonizacao.rs`, fachada `canon.rs`, vetor do RFC em `tests/unidade/rfc8785.rs`); desde a `L1` (2026-12-15) os vetores, recusas e o rollback também têm testes de contrato/integração com dublê da porta `Fonte` (`tests/contrato/config_jogo.rs`, `tests/integracao/patch_duble.rs`, `tests/unidade/hash.rs`); a `L2` (2026-12-15) separou `modelo/` e `dominio/` puros com fachadas de topo e guarda `tests/contrato/modelo_dominio.rs`; a `L3` (2026-12-15) extraiu as portas (`Fonte`, `Arquivo`, `Processo`, `Relogio`), os casos de uso em `aplicacao/` e o adaptador `ArquivoLocal`, preservando a API pública, com a guarda `tests/contrato/aplicacao.rs`; a `L4` (2026-12-15) moveu HTTP, fonte de diretório, processo, relógio e formatos para `adaptador/`, manteve fachadas/API e adicionou `tests/contrato/adaptadores.rs`; a `L5` (2026-12-15) criou a API fina em `src/api/` (`Api::com_portas`, `ErroApi`, `Progresso` e `PlanoAtualizacao` tipados) e migrou a UI para importar só `wyd_launcher::api`, com `tests/contrato/interface.rs`; a assinatura Ed25519 tem
+verificação (`crates/wyd-launcher/src/dominio/assinatura.rs`, fachada `signature.rs`), assinador de release
 (`crates/wyd-launcher/src/bin/wyd-manifest-sign.rs`) e passo no `.github/workflows/release.yml` — a
 chave e a rotação estão em §3.1 e §3.2.
 
@@ -20,13 +20,13 @@ O manifesto é um arquivo JSON UTF-8 com seis campos de topo e uma lista de arqu
 
 | Campo | Tipo | Regra | Origem |
 |---|---|---|---|
-| `schema` | inteiro | exatamente `1`; valor novo exige código novo, não fallback | `SCHEMA` em `manifest.rs` |
-| `channel` | string | `stable` ou `beta`, os mesmos de `portal.launcher_release.channel` | `CHANNELS` em `manifest.rs` |
-| `version` | string | não vazio; é o semver da release | `Manifest::validate` |
+| `schema` | inteiro | exatamente `1`; valor novo exige código novo, não fallback | `SCHEMA` em `modelo/manifesto.rs` |
+| `channel` | string | `stable` ou `beta`, os mesmos de `portal.launcher_release.channel` | `CHANNELS` em `modelo/manifesto.rs` |
+| `version` | string | não vazio; é o semver da release | `Manifest::validate` em `dominio/verificacao.rs` |
 | `client_build` | string | SHA-256 do build do cliente: 64 dígitos hex minúsculos | `Manifest::validate` |
 | `min_version` | string | não vazio; versão mínima que aceita o patch | `Manifest::validate` |
-| `files[]` | lista | não vazia; cada item tem `path`, `size`, `sha256` e, opcionalmente, `url` | `FileEntry` |
-| `files[].path` | string | relativo à raiz do cliente, separador `/`, sem `..`, sem raiz absoluta, sem letra de unidade, sem `\` | `is_relative_path` |
+| `files[]` | lista | não vazia; cada item tem `path`, `size`, `sha256` e, opcionalmente, `url` | `FileEntry` em `modelo/manifesto.rs` |
+| `files[].path` | string | relativo à raiz do cliente, separador `/`, sem `..`, sem raiz absoluta, sem letra de unidade, sem `\` | `is_relative_path` em `dominio/verificacao.rs` |
 | `files[].size` | inteiro | tamanho em bytes | `FileEntry` |
 | `files[].sha256` | string | 64 dígitos hex minúsculos | `is_sha256` |
 | `files[].url` | string | ausente ou `https://…`; ausente enquanto não há host de release publicado | `Manifest::validate` |
@@ -58,10 +58,10 @@ Consequência que o produtor precisa respeitar: o mesmo manifesto reindentado te
 canônica — a assinatura continua válida —, mas trocar um `0.1.0` por `1.0.1`, reordenar a lista ou
 trocar um hash muda os bytes canônicos e invalida a assinatura.
 
-**Implementada em 2026-11-25** em `crates/wyd-launcher/src/canon.rs`: `canonicalize` e
+**Implementada em 2026-11-25** em `crates/wyd-launcher/src/dominio/canonizacao.rs` (fachada `canon.rs` desde a `L2`): `canonicalize` e
 `canonicalize_str` ordenam chave por unidade de código UTF-16, escapam só o que a RFC manda e
 formatam número pela regra do ECMAScript; inteiro acima de 2^53 e valor não finito são recusados em
-vez de arredondados. O vetor normativo da RFC está em `tests/rfc8785.rs`. Detalhe que a implementação
+vez de arredondados. O vetor normativo da RFC está em `tests/unidade/rfc8785.rs`. Detalhe que a implementação
 obrigou: sem a feature `float_roundtrip`, o `serde_json` lê `333333333.33333329` como o `f64` vizinho
 errado (1 ulp, `…54` em vez de `…55`) e o vetor do RFC falha — a feature está ligada no `Cargo.toml`
 do crate.
@@ -76,7 +76,7 @@ do crate.
 - **Chave privada:** só no secret do `wyd-ops`; nunca no binário, no repositório nem no manifesto.
 - **Rotação:** exige executável novo que confie na chave nova — a pública aceita **lista**, e é a sobreposição que evita bloquear quem ainda não atualizou; não exige migration, e `portal.launcher_release.manifest_sha256` continua sendo o registro de publicação. Procedimento em §3.2.
 
-**Verificação implementada em 2026-11-25** em `crates/wyd-launcher/src/signature.rs`
+**Verificação implementada em 2026-11-25** em `crates/wyd-launcher/src/dominio/assinatura.rs` (fachada `signature.rs` desde a `L2`)
 (`TrustStore::verify` e `verificar`): canonicaliza o manifesto, decodifica o `.sig` com
 `hex_fixo::<64>`, confere com a chave pública Ed25519 do `key_id` e falha em `SignatureError`
 (`UnknownKey`, `SignatureEncoding`, `KeyEncoding`, `PublicKey`, `Invalid`, `Canon`). O mesmo
@@ -151,25 +151,28 @@ O launcher não aplica nada antes de a origem estar provada. A ordem é parte do
 
 | # | Passo | Mora em | Estado (2026-11-25) |
 |---|---|---|---|
-| 1 | baixar `manifest.json` e `manifest.json.sig` por HTTPS, com timeout | `http` | não implementado |
+| 1 | baixar `manifest.json` e `manifest.json.sig` por HTTPS, com timeout | `porta/fonte_http.rs`, `adaptador/http/fonte.rs` e `api/atualizacao.rs` | **implementado** para arquivos do patch; a fonte HTTP fica no adaptador e a API fina a encapsula em `Api::aplicar_atualizacao` desde a `L5` |
 | 2 | canonizar o manifesto (RFC 8785) | `canon` | **implementado** (falta ligar ao passo 3) |
 | 3 | verificar a assinatura contra a pública do `key_id` | `signature` | **implementado** |
 | 4 | desserializar e validar a forma (§1) | `Manifest::from_json` | **implementado** |
-| 5 | conferir `size` e `sha256` de cada arquivo sob a raiz do cliente | `verify` | **implementado** |
-| 6 | aplicar o patch só com relatório sem divergência | `patch` | **implementado** (2026-12-02, `src/patch.rs`; `tests/patch.rs` 4/4) |
+| 5 | conferir `size` e `sha256` de cada arquivo sob a raiz do cliente | `verify` | **implementado** (caso de uso em `aplicacao/verificar_manifesto.rs` pela porta `Arquivo` desde a `L3`) |
+| 6 | aplicar o patch só com relatório sem divergência | `patch` | **implementado** (2026-12-02; caso de uso em `aplicacao/aplicar_atualizacao.rs` desde a `L3`, fachada `patch.rs` com `ArquivoLocal`) |
 
 A validação de forma vem **depois** da assinatura no desenho: um manifesto não autenticado não chega ao passo 4, e nenhuma regra de forma é aplicada antes de a origem estar provada. Hoje o crate expõe os passos 4 e 5 isolados — é o que `LCLI-02` exigia e o que os testes cobrem.
 
-**Download dos arquivos do patch (2026-12-05).** O passo 6 recebe os bytes por uma `Fonte`; o
-launcher usa `http::FonteHttp` (`crates/wyd-launcher/src/http.rs`), que baixa a `url` declarada em
+**Download dos arquivos do patch (2026-12-05).** O passo 6 recebe os bytes pela porta
+`porta::fonte_http::Fonte` (`crates/wyd-launcher/src/porta/fonte_http.rs`, desde a `L3`); o
+launcher usa `http::FonteHttp` (adaptador em `crates/wyd-launcher/src/adaptador/http/fonte.rs`, fachada `http.rs`), que implementa essa porta e baixa a `url` declarada em
 cada arquivo do manifesto por HTTPS — tempo limite de 30 s cobrindo conexão, cabeçalho e corpo,
 corpo lido em blocos de 64 KiB com progresso por arquivo e por bytes. `http://` é aceito apenas em
 loopback (`127.0.0.1`, `localhost`, `::1`), para teste e espelho local; o manifesto publicado passa
-por `Manifest::validate`, que exige `https`. O botão **Atualizar** da janela só chama
-`patch::aplicar` com o manifesto aprovado pela forma e pela assinatura — o mesmo julgamento do selo
-de integridade (`ler_manifesto` em `crates/wyd-launcher-ui/src/main.rs`) —, e o progresso chega à
-página pelo evento `patch-progresso`. `crates/wyd-launcher/tests/integracao/atualizacao.rs` cobre sucesso,
-hash divergente, arquivo sem `url`, `http` fora de loopback, `404` e tempo limite.
+por `Manifest::validate`, que exige `https`. O botão **Atualizar** da janela chama
+`Api::preparar_atualizacao` e `Api::aplicar_atualizacao` (`crates/wyd-launcher/src/api/atualizacao.rs`)
+com o manifesto aprovado pela forma e pela assinatura — o mesmo julgamento do selo de integridade
+(`Api::manifesto` em `api/estado.rs`) —, e o progresso tipado (`Progresso`) chega à página pelo
+evento `patch-progresso`. A UI não chama `TrustStore`, `verify` nem `patch::aplicar`
+(`tests/contrato/interface.rs` varre `main.rs`). `crates/wyd-launcher/tests/integracao/atualizacao.rs`
+cobre sucesso, hash divergente, arquivo sem `url`, `http` fora de loopback, `404` e tempo limite.
 
 ### Relatório de integridade
 
@@ -189,12 +192,16 @@ Divergência é **resultado**, não erro de execução: o launcher recusa o patc
 | forma do manifesto aceita e recusada nos dez casos | `cargo test -p wyd-launcher --all-targets` | verde (testes de unidade) |
 | patch real sem divergência contra `wyd-client/files` | alvo `patch` — sai com o `patch_1_0_0.rs` (2026-12-11) | **não roda mais** |
 | download por URL (servidor local) e aplicação com rollback | `crates/wyd-launcher/tests/integracao/atualizacao.rs` | verde  |
+| porta de arquivo/fonte/processo e casos de uso sem I/O direto | `crates/wyd-launcher/tests/contrato/aplicacao.rs` | verde (9 testes; dublês em memória) |
+| API fina da UI com dublês, erro e progresso tipados | `crates/wyd-launcher/tests/contrato/interface.rs` | verde (6 testes: assinatura, estado/configuração, jogar, atualização, erros tipados e varredura do `main.rs`) |
+| UI importa só `wyd_launcher::api` e não verifica assinatura nem aplica patch | `tests/contrato/interface.rs` + 21 testes de `wyd-launcher-ui` | verde |
+| adaptadores implementam as portas e drivers ficam em `src/adaptador/` | `crates/wyd-launcher/tests/contrato/adaptadores.rs` | verde (3 testes; relógio com dublê) |
 | canonização estável e igual ao vetor RFC 8785 | `crates/wyd-launcher/tests/unidade/rfc8785.rs` | verde  |
 | assinatura válida, inválida e chave errada | `crates/wyd-launcher/tests/contrato/assinatura.rs` | verde  |
 | ciclo completo: assinatura de teste → `TrustStore` do launcher | `crates/wyd-launcher/tests/unidade/ciclo-assinatura.rs` | verde  |
 | schema publicado, validado contra a fixture e contra o manifesto medido | `docs/specs/manifest.schema.json` + `crates/wyd-launcher/tests/contrato/schema.rs` | verde  |
 | release assina e publica manifesto + `.sig` | job `manifesto-assinado` em `.github/workflows/release.yml` | **executado em 2026-12-05 sem secret nem variable de teste, run [`47546618055`](https://github.com/lucascantarelli/wyd/actions/runs/47546618055) (`workflow_dispatch` no branch `ci/wyd-launcher-prova-sem-secret` com `-f chave_de_prova=true`): success, os 10 passos do job.** O par nasceu **dentro do run** (`openssl rand -hex 32`, `key_id=launcher-prova`), a pública impressa pelo `sign` entrou no ambiente antes do build, e o `WYDLauncher.exe` (13 957 632 B) embute os bytes dela. Artefato `manifesto-e-launcher` com `manifest.json` (556 B, `"key_id":"launcher-prova"`), `manifest.json.sig` (128 hex minúsculos), `WYDLauncher.exe` e `chave-de-prova.txt` (426 B). O caminho de **produção** (secret + variable) foi provado antes, no run `47534976855` |
-| assinatura reprovada antes de qualquer escrita | teste de ordem | **falta** (depende do passo 6, aplicar patch) |
+| assinatura reprovada antes de qualquer escrita | `tests/contrato/interface.rs` | verde (assinatura inválida vira `ManifestoInvalido` em `preparar_atualizacao` e não gera plano; `aplicar_atualizacao` só recebe `PlanoAtualizacao` aprovado) |
 
 **Como o modo de prova funciona hoje** (`V`, 2026-12-05). O input `chave_de_prova` do
 `workflow_dispatch` troca os dois insumos de produção por um par **gerado no próprio job**:
@@ -285,10 +292,10 @@ gh variable set WYD_MANIFEST_PUBLIC_KEY --body "key_id=hex"       # a pública, 
 ```
 
 `LLCH-01` e `LLCH-03` seguem fechadas **como decisão** e implementadas nos dois lados — schema,
-canonização, verificação, assinador e passo de release. Fica aberto **apenas** o teste de ordem
-"assinatura reprovada antes de qualquer escrita": o julgamento existe na janela (`ler_manifesto`
-reprova antes de `patch::aplicar` ser chamado), mas nenhum teste se dedica a ele —
-`tests/atualizacao.rs` cobre o download, não a ordem assinatura→escrita.
+canonização, verificação, assinador e passo de release. O teste de ordem "assinatura reprovada antes
+de qualquer escrita" foi coberto pela `L5` (`tests/contrato/interface.rs`): assinatura inválida vira
+`ManifestoInvalido` em `preparar_atualizacao` e não gera `PlanoAtualizacao`, e `aplicar_atualizacao`
+só recebe o plano já aprovado; `tests/integracao/atualizacao.rs` continua cobrindo o download.
 
 ## 6. Limites deste descritor
 
@@ -303,6 +310,6 @@ reprova antes de `patch::aplicar` ser chamado), mas nenhum teste se dedica a ele
 - Lacunas: `LLCH-01`, `LLCH-03` em `lacunas.md`.
 - Manifesto medido: `docs/specs/patch-1.0.0.json`.
 - Lista do patch: `wyd-client/registro-do-cliente.md` §5.1.
-- Código: `crates/wyd-launcher/src/manifest.rs`, `src/canon.rs`, `src/signature.rs`, `src/verify.rs`;
-  testes `tests/manifesto.rs`, `tests/rfc8785.rs`, `tests/assinatura.rs`, `tests/patch_1_0_0.rs`.
+- Código: `crates/wyd-launcher/src/modelo/manifesto.rs`, `dominio/{verificacao,integridade,canonizacao,assinatura}.rs`, `porta/{fonte_http,arquivo,processo,relogio}.rs`, `aplicacao/{verificar_manifesto,aplicar_atualizacao,preparar_configuracao,abrir_jogo}.rs`, `adaptador/{http/fonte,arquivo/mod,arquivo/fonte_diretorio,processo/mod,relogio/mod,formato/wyt,formato/serverlist,formato/configuracao}`, fachadas `verify.rs`, `patch.rs`, `http.rs`, `jogo.rs`, `manifest.rs`, `canon.rs`, `signature.rs` e API fina `api/{mod,erro,estado,tela,configuracao,jogo,atualizacao}.rs`;
+  testes `tests/contrato/{manifesto,assinatura,schema,config_jogo,modelo_dominio,aplicacao,adaptadores,interface}.rs`, `tests/unidade/{rfc8785,ciclo-assinatura,hash,wyt}.rs` e `tests/integracao/{patch,patch_duble,atualizacao,assinador}.rs`.
 - Contrato: `X11` em `wyd-0.1.0.md` §7.3; unidade `signature` em `docs/arquitetura/componentes.md`.

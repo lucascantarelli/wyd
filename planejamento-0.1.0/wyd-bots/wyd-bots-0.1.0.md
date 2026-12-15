@@ -7,8 +7,9 @@
 **Estado:** execução. As fatias `F1`–`F3` foram entregues em **2026-12-04** (QA de processo, carga e
 convivência). O plano de camadas foi aceito em 2026-12-15 e a fase `B0` foi aplicada no mesmo dia:
 `environment` virou porta + adaptador local e a matriz de cenários foi publicada; a `B1` foi aplicada
-também em 2026-12-15 e a `B2` extraiu `modelo/` e `dominio/` puros (35 testes verdes: 20 lib, 7 contrato, 8 sistema);
-`B3`–`B6` seguem pendentes.
+também em 2026-12-15, a `B2` extraiu `modelo/` e `dominio/` puros e a `B3` criou portas, `aplicacao/` e
+`bootstrap/` com execução por dublê e falha isolada (37 testes verdes: 19 lib, 7 contrato, 11 sistema);
+`B4`–`B6` seguem pendentes.
 
 ## 1. Escopo
 
@@ -37,10 +38,15 @@ não repete número.
 - **Servidor real no Compose** para o cenário de convivência.
 - **`B1` feita (2026-12-15):** 29 testes verdes, incluindo relatórios fixos, limites de perfil, servidor
   falso com status variados, falha isolada e despacho dos três cenários; cenários de processo não sorteiam.
-- **`B2` feita (2026-12-15):** 35 testes verdes; cenário, passo, expectativa e veredito em `modelo/` e
-  `dominio/` puros, avaliação separada de execução; domínio compila sem rede.
-- **`B3`–`B5`**: migração de camadas restante, cliente CPSock e cenários de jogo (login primeiro), bloqueados
-  por `EPROD`/`LPRT-03` na parte de fio.
+- **`B2` feita (2026-12-15):** 37 testes verdes; cenário, passo, expectativa e veredito em `modelo/` e
+  `dominio/` puros, avaliação separada de execução; domínio compila sem rede; helper HTTP interno
+  compartilhado pelos três bots.
+- **`B3` feita (2026-12-15):** 37 testes verdes (19 lib, 7 contrato, 11 sistema); `porta/{ambiente,cliente_jogo,relogio,saida_relatorio}`,
+  `adaptador/cliente/http` e `aplicacao/{executar_cenario,executar_carga,executar_convivencia}` criados;
+  `bootstrap/{configuracao,processo}` lê `WYD_BOTS_*` e compõe as portas; `main.rs` ficou fino; dublês de
+  cliente/relógio provam execução sem socket e falha de um bot sem derrubar o lote; módulos antigos removidos.
+- **`B4`–`B5`**: cliente CPSock e cenários de jogo (login primeiro), bloqueados por `EPROD`/`LPRT-03` na
+  parte de fio; `B6` (guarda de importação/teto e docs) segue após a `B5`.
 - **EPROD/`LPRT-03`** para o cenário de fio — sem captura do handshake, o cenário fica em `H`.
 
 ## 5. Páginas do sistema

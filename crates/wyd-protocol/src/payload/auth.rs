@@ -1,7 +1,6 @@
 //! Login e segurança de conta (`_MSG_AccountLogin`, `_MSG_AccountSecure`).
 
-use super::{check_len, nul_trimmed, PayloadError, WireField, WirePayload};
-use crate::wire::opcode::Opcode;
+use crate::quadro::validacao::{nul_trimmed, wire_payload};
 
 wire_payload!(
     AccountLogin,
@@ -40,6 +39,7 @@ wire_payload!(
 mod tests {
     use super::super::round_trip;
     use super::*;
+    use crate::quadro::validacao::WirePayload;
 
     #[test]
     fn account_login_round_trip() {

@@ -1,0 +1,192 @@
+//! Guardas da camada pura (`L2`): modelo e domínio sem arquivo, rede, processo ou ambiente.
+//!
+//! A varredura lê os fontes versionados com `std::fs` (o teste é de fora da camada) e garante
+//! que nenhum código de `src/modelo` ou `src/dominio` chama I/O ou rede. Os outros testes usam
+//! dublês em memória para provar que as regras puras funcionam sem tocar no disco.
+
+use std::path::{Path, PathBuf};
+
+use wyd_launcher::dominio::integridade::{conferir, sha256_hex, IntegridadeError};
+use wyd_launcher::dominio::lista_servidores::{
+    canais_do_grid, channel_row_count, filled, validar_canal, ListaError,
+};
+use wyd_launcher::dominio::verificacao::{conferir_bytes, Divergence};
+use wyd_launcher::modelo::canal::SnInfo;
+use wyd_launcher::modelo::manifesto::FileEntry;
+
+fn arquivos(dir: &Path) -> Vec<PathBuf> {
+    let mut saida = Vec::new();
+    let mut pendentes = vec![dir.to_path_buf()];
+    while let Some(atual) = pendentes.pop() {
+        for entrada in std::fs::read_dir(&atual).expect("ler diretório da camada") {
+            let caminho = entrada.expect("entrada").path();
+            if caminho.is_dir() {
+                pendentes.push(caminho);
+            } else if caminho.extension().is_some_and(|ext| ext == "rs") {
+                saida.push(caminho);
+            }
+        }
+    }
+    saida
+}
+
+#[test]
+fn modelo_e_dominio_nao_chamam_rede_arquivo_processo_ou_ambiente() {
+    let raiz = Path::new(env!("CARGO_MANIFEST_DIR")).join("src");
+    let proibidos = [
+        "std::fs",
+        "std::net",
+        "std::process",
+        "std::env",
+        "reqwest",
+        "File::",
+        "OpenOptions",
+        "TcpListener",
+        "TcpStream",
+        "UdpSocket",
+        "Command::",
+        "fs::",
+        "crate::adaptador",
+        "adaptador::",
+        "crate::api",
+        "api::",
+    ];
+    let mut visitados = 0_usize;
+    for camada in ["modelo", "dominio"] {
+        for arquivo in arquivos(&raiz.join(camada)) {
+            visitados += 1;
+            let texto = std::fs::read_to_string(&arquivo).expect("ler fonte");
+            for (numero, linha) in texto.lines().enumerate() {
+                let codigo = linha.trim();
+                // Comentários de documentação podem citar o que a camada não usa.
+                if codigo.starts_with("//") {
+                    continue;
+                }
+                for proibido in proibidos {
+                    assert!(
+                        !codigo.contains(proibido),
+                        "{}:{} usa `{proibido}`: {codigo}",
+                        arquivo.display(),
+                        numero + 1
+                    );
+                }
+            }
+        }
+    }
+    assert!(
+        visitados >= 10,
+        "esperava os arquivos de modelo e domínio, li {visitados}"
+    );
+}
+
+fn arquivo(path: &str, bytes: &[u8]) -> FileEntry {
+    FileEntry {
+        path: path.to_string(),
+        size: bytes.len() as u64,
+        sha256: sha256_hex(bytes),
+        url: None,
+    }
+}
+
+#[test]
+fn regras_puras_de_verificacao_e_integridade_usam_apenas_bytes() {
+    let esperado = arquivo("client/a.bin", b"abc");
+
+    assert_eq!(conferir_bytes(&esperado, Some(b"abc")), None);
+    assert_eq!(
+        conferir_bytes(&esperado, None),
+        Some(Divergence::Missing {
+            path: "client/a.bin".to_string(),
+        })
+    );
+    assert_eq!(
+        conferir_bytes(&esperado, Some(b"ab")),
+        Some(Divergence::Size {
+            path: "client/a.bin".to_string(),
+            expected: 3,
+            actual: 2,
+        })
+    );
+    assert_eq!(
+        conferir_bytes(&esperado, Some(b"abd")),
+        Some(Divergence::Hash {
+            path: "client/a.bin".to_string(),
+            expected: sha256_hex(b"abc"),
+            actual: sha256_hex(b"abd"),
+        })
+    );
+
+    // A integridade confere tamanho antes do hash; os dois erros são distintos.
+    assert_eq!(
+        conferir(&esperado, b"ab"),
+        Some(IntegridadeError::Size {
+            esperado: 3,
+            obtido: 2,
+        })
+    );
+    assert_eq!(
+        conferir(&esperado, b"abd"),
+        Some(IntegridadeError::Hash {
+            esperado: sha256_hex(b"abc"),
+            obtido: sha256_hex(b"abd"),
+        })
+    );
+    assert_eq!(conferir(&esperado, b"abc"), None);
+}
+
+#[test]
+fn regras_puras_de_canais_operam_so_na_grade_em_memoria() {
+    assert_eq!(validar_canal(0, 1), Ok(()));
+    assert_eq!(
+        validar_canal(0, 0),
+        Err(ListaError::CelulaDeStatus { grupo: 0 })
+    );
+    assert_eq!(
+        validar_canal(10, 1),
+        Err(ListaError::GrupoForaDoIntervalo { grupo: 10 })
+    );
+    assert_eq!(
+        validar_canal(0, 11),
+        Err(ListaError::CanalForaDoIntervalo { canal: 11 })
+    );
+
+    let mut grade = vec![vec![String::new(); 3]; 2];
+    grade[0][0] = "http://status.teste/serv00.htm".to_string();
+    grade[0][1] = "127.0.0.1".to_string();
+    grade[1][2] = "127.0.0.2".to_string();
+
+    let canais = canais_do_grid(&grade);
+    assert_eq!(canais.len(), 2);
+    assert_eq!(
+        (
+            canais[0].grupo,
+            canais[0].canal,
+            canais[0].endereco.as_str()
+        ),
+        (0, 1, "127.0.0.1")
+    );
+    assert_eq!(
+        (
+            canais[1].grupo,
+            canais[1].canal,
+            canais[1].endereco.as_str()
+        ),
+        (1, 2, "127.0.0.2")
+    );
+    assert_eq!(
+        filled(&grade),
+        vec![
+            "0 0 http://status.teste/serv00.htm".to_string(),
+            "0 1 127.0.0.1".to_string(),
+            "1 2 127.0.0.2".to_string(),
+        ]
+    );
+    assert!(canais_do_grid(&[]).is_empty());
+
+    let sn = SnInfo {
+        first_byte: 0xd6,
+        names: Vec::new(),
+        counters: vec![3, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0],
+    };
+    assert_eq!(channel_row_count(&sn), 2);
+}

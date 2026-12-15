@@ -1,0 +1,87 @@
+//! API fina para a janela (`wyd-launcher-ui`).
+//!
+//! Esta camada de entrada compõe os casos de uso de [`crate::aplicacao`] com as portas
+//! [`crate::porta`] e os adaptadores locais. A UI conversa só com [`Api`], recebe erro
+//! tipado ([`ErroApi`]) e progresso tipado ([`Progresso`]); não verifica assinatura nem
+//! aplica patch. Para testes de contrato, [`Api::com_portas`] aceita dublês de arquivo,
+//! processo e fonte do patch.
+
+mod atualizacao;
+mod configuracao;
+mod erro;
+mod estado;
+mod jogo;
+mod tela;
+
+use crate::adaptador::arquivo::ArquivoLocal;
+use crate::adaptador::processo::ProcessoLocal;
+use crate::dominio::assinatura::ler_chaves;
+use crate::porta::arquivo::Arquivo;
+use crate::porta::processo::Processo;
+
+pub use crate::adaptador::http::Progresso;
+pub use crate::aplicacao::abrir_jogo::{JogoError, EXE_PADRAO};
+pub use crate::aplicacao::preparar_configuracao::Gravacao;
+pub use crate::dominio::assinatura::PublicKey;
+pub use crate::modelo::manifesto::Manifest;
+pub use crate::modelo::patch::Aplicado;
+pub use atualizacao::{FabricaFonte, PlanoAtualizacao};
+pub use configuracao::EntradaConfig;
+pub use erro::ErroApi;
+pub use estado::{Integridade, ManifestoLocal, SituacaoIntegridade};
+pub use tela::{ConfigEstado, Estado, ModoEstado};
+
+pub(crate) use atualizacao::FabricaHttp;
+
+/// Ponto de entrada da janela no núcleo do launcher.
+///
+/// O caminho real usa [`Api::local_com_chaves_publicas`] com os adaptadores locais. Os testes
+/// de contrato usam [`Api::com_portas`] para substituir arquivo, processo e fonte do patch por
+/// dublês.
+pub struct Api {
+    pub(crate) arquivo: Box<dyn Arquivo>,
+    pub(crate) processo: Box<dyn Processo>,
+    pub(crate) fonte: Box<dyn FabricaFonte>,
+    pub(crate) chaves: Vec<PublicKey>,
+}
+
+impl Api {
+    /// Monta a API com os adaptadores locais e as chaves públicas confiadas.
+    #[must_use]
+    pub fn local(chaves: impl IntoIterator<Item = PublicKey>) -> Self {
+        Self {
+            arquivo: Box::new(ArquivoLocal),
+            processo: Box::new(ProcessoLocal),
+            fonte: Box::new(FabricaHttp),
+            chaves: chaves.into_iter().collect(),
+        }
+    }
+
+    /// Monta a API local com o texto de chaves públicas embutido em compile-time.
+    ///
+    /// O chamador entrega o valor de `WYD_MANIFEST_PUBLIC_KEY` que o próprio binário embute;
+    /// texto ausente ou vazio cai no modo "não assinado" já documentado no spec do manifesto.
+    #[must_use]
+    pub fn local_com_chaves_publicas(texto: Option<&str>) -> Self {
+        Self::local(texto.map(ler_chaves).unwrap_or_default())
+    }
+
+    /// Monta a API com portas e chaves injetadas — usado por testes de contrato.
+    ///
+    /// O chamador é responsável por entregar implementações que respeitem os mesmos contratos
+    /// de [`Arquivo`], [`Processo`] e [`FabricaFonte`].
+    #[must_use]
+    pub fn com_portas(
+        arquivo: Box<dyn Arquivo>,
+        processo: Box<dyn Processo>,
+        fonte: Box<dyn FabricaFonte>,
+        chaves: Vec<PublicKey>,
+    ) -> Self {
+        Self {
+            arquivo,
+            processo,
+            fonte,
+            chaves,
+        }
+    }
+}

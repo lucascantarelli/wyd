@@ -4,9 +4,9 @@
 > Público: desenvolvimento, arquitetura, segurança e QA do `wyd-launcher`
 > Dono: equipe do `wyd-launcher`
 > Base: [plano de testes](plano-de-testes.md); [métricas](metricas.md); [lista de canais](../specs/lista-de-canais.md); [manifesto e patch](../specs/manifesto-e-patch.md); [reorganização do `wyd-server`](../../../wyd-server/docs/planos/reorganizacao-em-camadas.md); [reorganização do `wyd-db`](../../../wyd-db/docs/planos/proposta-reorganizacao-em-camadas.md); [reorganização do `wyd-admin`](../../../wyd-admin/docs/planos/reorganizacao-em-camadas.md); [reorganização do `wyd-portal`](../../../wyd-portal/docs/planos/reorganizacao-em-camadas.md)
-> Revisado em: 2026-12-14
+> Revisado em: 2026-12-15
 
-**Estado:** aceito (2026-12-15). A fase `L0` foi executada em 2026-12-15 (matriz campo → arquivo → teste → fixture em `wyd-docs/docs/sistemas/wyd-launcher/arquitetura/componentes.md`); `L1`–`L6` seguem pendentes.
+**Estado:** aceito (2026-12-15). As fases `L0`, `L1`, `L2`, `L3`, `L4` e `L5` foram executadas em 2026-12-15: a `L0` publicou a matriz campo → arquivo → teste → fixture em `wyd-docs/docs/sistemas/wyd-launcher/arquitetura/componentes.md`; a `L1` fixou vetores de canonização, assinatura, hash, patch, serverlist e `Config.bin`, cobriu recusa e rollback (incluindo dublê da porta `Fonte`); a `L2` extraiu `modelo/` e `dominio/` puros, manteve os caminhos públicos como fachadas e adicionou `tests/contrato/modelo_dominio.rs` (guarda de pureza e dublês em memória); a `L3` extraiu as portas `Fonte`, `Arquivo`, `Processo` e `Relogio`, os casos de uso em `aplicacao/` e o adaptador `ArquivoLocal`, preservou a API pública pelas fachadas e adicionou `tests/contrato/aplicacao.rs` (pureza de `modelo`/`dominio`/`aplicacao` e dublês em memória das portas); a `L4` moveu HTTP, fonte de diretório, processo, relógio e os formatos `serverlist`/`sn.bin`, `Config.bin` e `WYT` para `adaptador/`, preservou as fachadas e a API pública e adicionou `tests/contrato/adaptadores.rs` (portas implementadas, drivers no adaptador e relógio substituível); a `L5` criou a fronteira fina em `src/api/` (`Api::com_portas` para dublês, `ErroApi` e `Progresso`/`PlanoAtualizacao` tipados), fez a UI importar só `wyd_launcher::api` (sem `TrustStore`, `verify` nem `patch::aplicar`) e adicionou `tests/contrato/interface.rs` (6 testes de contrato e varredura do `main.rs`). `cargo test -p wyd-launcher` está verde com 155 testes (67 lib, 11 unidade, 49 contrato, 28 integração) e `cargo test -p wyd-launcher-ui` com 21. `L6` segue pendente; o próximo item da fila é `L6` (guarda e documentação).
 
 **Início do planejamento (2026-12-14).** As 17 perguntas de aceite foram respondidas
 ([`checklist-aceite-donos.md`](../../../checklist-aceite-donos.md) §3.2). O plano foi aceito em
@@ -20,7 +20,7 @@ A marcação foi por sistema (opção A da §9.1 do checklist): a linha deste si
 | `Q3` fases | `L0`–`L6` e o critério de saída da §5 valem |
 | `Q4` matriz | matriz reduzida: a prova é esta página, com a revisão §2 |
 | `Q9` ramo | piso de 85% lido do `lcov.info`, em passo novo |
-| `Q11` teto | 300 linhas com guarda; os 4 arquivos acima hoje viram dívida em `L2`–`L4` |
+| `Q11` teto | 300 linhas com guarda; os arquivos acima hoje viram dívida em `L2`–`L6` |
 | `Q13` GAP | citação por seção e item, lida em 2026-12-14 |
 | `Q16` UI | a UI segue neste sistema, com plano próprio (§4 da árvore) |
 | `Q17` verificação | aceite documental; a validação de documento é `make doc-build` (Zensical `--strict`) na fase `L0` e no primeiro PR |
@@ -56,7 +56,7 @@ Fronteiras preservadas:
 - O launcher não autentica jogador nem fala CPSock.
 - `Config.bin` e `serverlist.bin` são formatos de cliente; a regra fica aqui.
 
-## 2. O que existe (`V`, 2026-12-14)
+## 2. O que existe (`V`, 2026-12-15)
 
 Comandos na raiz:
 
@@ -67,28 +67,35 @@ find crates/wyd-launcher/tests -type f
 
 | Fato | Medição |
 |---|---|
-| arquivos em `src/` | 12 arquivos `.rs`, incluindo o assinador |
-| maior arquivo | `config_jogo.rs`, com 913 linhas |
-| outros acima de 300 | `serverlist.rs` (391), `manifest.rs` (350), `signature.rs` (303) |
+| arquivos em `src/` | 57 arquivos `.rs`, incluindo o assinador e os 7 de `api/` |
+| maior arquivo | `modelo/configuracao.rs`, com 679 linhas |
+| outros acima de 300 | `dominio/verificacao.rs` (391), `dominio/assinatura.rs` (304) |
 | dependências | `ed25519-dalek`, `reqwest` (blocking), `serde`, `serde_json`, `sha2`, `thiserror` |
-| testes | contrato, integração, unidade e fixtures de assinatura, serverlist, patch e schema |
+| testes | 3 alvos descobertos automaticamente (`unidade`, `contrato`, `integracao`); 155 testes verdes (67 lib, 11 unidade, 49 contrato, 28 integração) + 21 da UI, 0 `#[ignore]`; 21 `.rs` de teste; fixtures de assinatura, serverlist, patch e schema (medido em 2026-12-15) |
 | fixtures | manifesto válido, assinatura, chave pública/errada, tabela binária e serverlist golden |
 
 ### 2.1 O que cada área cobre
 
-| Área | Módulo | Estado de partida |
+| Área | Módulo / arquivos | Estado após `L5` |
 |---|---|---|
-| manifesto e schema | `manifest` | implementado e acima de 300 |
-| canonização RFC 8785 | `canon` | implementado, com teste |
-| assinatura Ed25519 | `signature` | implementado e acima de 300 |
-| verificação | `verify` | implementado |
-| patch por arquivo | `patch` | implementado |
-| fonte HTTP | `http` | implementado |
-| serverlist/sn.bin | `serverlist` | implementado e acima de 300 |
-| Config.bin | `config_jogo` | implementado e acima de 300 |
-| abrir cliente | `jogo` | implementado |
-| WYT | `wyt` | implementado |
-| CLI do assinador | `bin/wyd-manifest-sign` | implementado |
+| manifesto e schema | `modelo/manifesto.rs` (55) + `dominio/verificacao.rs` (391) | modelo e regra separados; `manifest.rs` é fachada |
+| canonização RFC 8785 | `dominio/canonizacao.rs` (258) | domínio puro; `canon.rs` é fachada |
+| assinatura Ed25519 | `dominio/assinatura.rs` (304) | domínio puro; `signature.rs` é fachada |
+| verificação e integridade | `dominio/integridade.rs` (99) + `dominio/verificacao.rs`; `verify.rs` (19) + `aplicacao/verificar_manifesto.rs` (25) | regra pura; caso de uso e fachada leem pela porta `Arquivo` |
+| patch por arquivo | `modelo/patch.rs` (15) + `dominio/integridade.rs`; `aplicacao/aplicar_atualizacao.rs` (215) + `patch.rs` (41) | caso de uso sobre `Fonte`/`Arquivo`; fachada injeta `ArquivoLocal` e `FonteDeDiretorio` |
+| fonte HTTP | `porta/fonte_http.rs` (14) + `adaptador/http/fonte.rs` (184) + `http.rs` (6) | porta e adaptador `reqwest` separados; `http.rs` é fachada |
+| serverlist/sn.bin | `modelo/canal.rs` (46) + `dominio/lista_servidores.rs` (97) + `adaptador/formato/serverlist/{mod,bin,erro,sn}.rs` (304) + `serverlist.rs` (14) | modelo, regra e codec separados; `serverlist.rs` é fachada |
+| Config.bin | `modelo/configuracao.rs` (679) + `adaptador/formato/configuracao/{mod,cabecalho,posicoes,trailer}.rs` (90) + `aplicacao/preparar_configuracao.rs` (103) + `config_jogo.rs` (143) | modelo/validação puros; codec por seção no adaptador; caso de uso pela porta `Arquivo`; fachada preservada |
+| abrir cliente | `aplicacao/abrir_jogo.rs` (154) + `porta/processo.rs` (10) + `adaptador/processo/mod.rs` (24) + `jogo.rs` (137) | caso de uso sobre `Arquivo`/`Processo`; adaptador local no adaptador |
+| API da janela | `api/{mod,erro,estado,tela,configuracao,jogo,atualizacao}.rs` (7 arquivos, 715 linhas) | fronteira fina sobre aplicação/portas/adaptadores; `Api::com_portas` para dublês, `ErroApi`, `Progresso` e `PlanoAtualizacao` tipados; UI importa só `wyd_launcher::api` |
+| WYT | `adaptador/formato/wyt.rs` (193) + `wyt.rs` (9) | codec no adaptador; `wyt.rs` é fachada |
+| CLI do assinador | `bin/wyd-manifest-sign.rs` (179) | CLI fina |
+| portas | `porta/{fonte_http,arquivo,processo,relogio}.rs` | contratos de saída sem driver; `relogio` pronto para medir sem `sleep` |
+| adaptadores de arquivo/relógio | `adaptador/arquivo/{mod,fonte_diretorio}.rs` (92) + `adaptador/relogio/mod.rs` (15) | `ArquivoLocal` e `FonteDeDiretorio` sobre `std::fs`; `RelogioLocal` sobre `std::time` |
+
+A `L1` (2026-12-15) fixou os testes primeiro: vetor RFC 8785, fixture de assinatura e recusas, SHA-256 fixo, patch com dublê de `Fonte` (falha da fonte, tamanho divergente, rollback de arquivo novo e anterior), encoder do `serverlist` igual ao golden e recusas de grupo/canal/slot/nome/limite, e vetor de 30/32 bytes do `Config.bin` com recusas de tamanho e faixa. A `L2` (2026-12-15) criou `modelo/` e `dominio/` puros, manteve os módulos de topo como fachadas para preservar a API pública e acrescentou `tests/contrato/modelo_dominio.rs` (3 testes: varredura de pureza e regras de verificação/integridade/canais com dublês em memória). A `L3` (2026-12-15) criou `porta/` (`Fonte`, `Arquivo`, `Processo`, `Relogio`), `aplicacao/` (`verificar_manifesto`, `aplicar_atualizacao`, `preparar_configuracao`, `abrir_jogo`) e `adaptador/arquivo/` (`ArquivoLocal`); as fachadas de topo injetam os adaptadores locais e preservam a API pública. `tests/contrato/aplicacao.rs` (9 testes) varre `modelo/`, `dominio/` e `aplicacao/` contra I/O, rede, processo e ambiente e prova os quatro casos de uso com dublês em memória. A `L4` (2026-12-15) moveu `FonteHttp` para `adaptador/http/fonte.rs`, `FonteDeDiretorio` para `adaptador/arquivo/fonte_diretorio.rs`, `ProcessoLocal` para `adaptador/processo/mod.rs`, criou `RelogioLocal` em `adaptador/relogio/mod.rs` e dividiu os codecs em `adaptador/formato/{serverlist,configuracao,wyt}`; `http.rs`, `patch.rs`, `jogo.rs`, `serverlist.rs`, `config_jogo.rs` e `wyt.rs` seguem como fachadas. `tests/contrato/adaptadores.rs` (3 testes) prova que os adaptadores implementam as portas, que os drivers ficam em `src/adaptador/` e que o relógio é substituível por dublê, sem transporte de confiança nem ambiente. O hash continua no domínio puro, sem porta de hash; não há adaptador de ambiente (só o bin do assinador lê suas variáveis, §7); a divisão dos arquivos acima do teto fica para `L6`.
+
+A `L5` (2026-12-15) criou `src/api/` como camada de entrada fina: `Api` compõe os casos de uso das portas com adaptadores locais (`Api::local_com_chaves_publicas` recebe o texto de `WYD_MANIFEST_PUBLIC_KEY`, então parsing e `TrustStore` ficam no núcleo) e aceita dublês por `Api::com_portas(Arquivo, Processo, FabricaFonte, chaves)`. Os métodos `estado`, `manifesto`, `integridade`, `salvar`, `jogar`, `preparar_atualizacao` e `aplicar_atualizacao` devolvem `ErroApi` tipado; `Progresso` e `PlanoAtualizacao` são tipados e o progresso da fonte falsa é entregue ao chamador. A UI passou a importar apenas `wyd_launcher::api`, mantendo DTOs, serialização, log e formatação das mensagens; `EntradaConfig` e `ManifestoLocal` passaram a vir da API. `tests/contrato/interface.rs` (6 testes) usa `ArquivoMemoria`, `ProcessoFalso` e `FabricaFonte`/`Fonte` falsas para provar assinatura válida/inválida, estado/configuração, abertura com erros tipados (plano, integridade divergente, elevação 740 e abertura), atualização com progresso tipado e recusa de patch, e varre `main.rs` proibindo `TrustStore`, `verify`, `patch::aplicar`, `FonteHttp` e módulos antigos. As guardas de pureza foram estendidas para proibir `crate::adaptador`/`adaptador::` e `crate::api`/`api::` em `modelo`/`dominio`/`aplicacao`. A árvore fechou com 57 `.rs` em `src/` (4821 linhas), 21 `.rs` de teste, 155 testes verdes no launcher e 21 na UI; `api/estado.rs` (243) e `api/tela.rs` (103) ficaram abaixo de 300 linhas, sem criar novo arquivo acima do teto.
 
 ### 2.2 Pontos de integração (`V`, 2026-12-14)
 
@@ -96,8 +103,8 @@ Medido por busca e leitura no código nesta data. Só entra o que tem arquivo e 
 
 | Relação | Evidência no código | Estado |
 |---|---|---|
-| `ui` → `launcher` | `crates/wyd-launcher-ui/src/main.rs:35` importa `config_jogo, http, jogo, manifest, patch, signature, verify` | ligado; a UI não reimplementa regra |
-| `launcher` → HTTP | `src/http.rs:19` usa `reqwest::blocking`; `url_permitida` aceita `https` e `http` só em loopback | download do patch |
+| `ui` → `launcher` | `crates/wyd-launcher-ui/src/main.rs:36` importa `wyd_launcher::api::{...}` | ligado; a API fina encapsula confiança, integridade, configuração, download/aplicação e abertura; `tests/contrato/interface.rs` varre o `main.rs` |
+| `launcher` → HTTP | `src/adaptador/http/fonte.rs` usa `reqwest::blocking`; `url_permitida` aceita `https` e `http` só em loopback | download do patch |
 | `launcher` → servidor | nenhum socket CPSock em `src/`; `serverlist` grava binário e `jogo` abre o `WYD.exe` | fora do fio |
 | `launcher` → portal (termo) | nenhum `TERMS_VERSION`, `/termos` ou código de aceite em `src/` | **não ligado**; o contrato é a spec G-19 |
 
@@ -121,10 +128,12 @@ G-19. Por isso o aceite é `P`: a entrega depende de o portal publicar o texto a
 
 ### 3.1 Teto de arquivo e exceção declarada
 
-Não há exceção ao teto de 300 linhas nesta proposta. Os quatro arquivos acima do teto hoje
-(`config_jogo` 913, `serverlist` 391, `manifest` 350 e `signature` 303) são dívida a dividir nas fases
-`L2`–`L4`; nenhum deles ganha dispensa. O alvo de leitura é **150 linhas** (`Q18` = A): passar de 150 não
-reprova arquivo; reprova só o teto de 300, pela guarda da fase `L6`.
+Não há exceção ao teto de 300 linhas nesta proposta. Após a `L5` (2026-12-15), os mesmos três
+arquivos passam do teto (`modelo/configuracao.rs` 679, `dominio/verificacao.rs` 391 e
+`dominio/assinatura.rs` 304); a API foi dividida em arquivos de até 243 linhas. São dívida a dividir
+na fase `L6`; nenhum ganha dispensa. O alvo de leitura é **150
+linhas** (`Q18` = A): passar de 150 não reprova arquivo; reprova só o teto de 300, pela guarda da
+fase `L6`.
 
 ## 4. Árvore-alvo (`P`)
 
@@ -153,11 +162,20 @@ crates/wyd-launcher/src/
 │   ├── arquivo.rs
 │   ├── processo.rs
 │   └── relogio.rs
+├── api/                       fronteira fina da janela
+│   ├── mod.rs
+│   ├── erro.rs
+│   ├── estado.rs
+│   ├── tela.rs
+│   ├── configuracao.rs
+│   ├── jogo.rs
+│   └── atualizacao.rs
 ├── adaptador/
 │   ├── http/                  reqwest bloqueante
 │   ├── arquivo/               filesystem local e atômico
 │   ├── processo/              Windows e caminho do cliente
-│   └── formato/               binário `serverlist`, `sn.bin`, `Config.bin`
+│   ├── relogio/               relógio local
+│   └── formato/               binário `serverlist`, `sn.bin`, `Config.bin`, `WYT`
 └── bin/
     └── wyd-manifest-sign.rs   CLI fina do assinador
 ```
@@ -171,6 +189,7 @@ crates/wyd-launcher/src/
 | `dominio` | canonização, assinatura, verificação e integridade | não usa `reqwest`, fs ou processo |
 | `aplicacao` | verificar, atualizar, configurar e abrir | não abre socket nem executa processo |
 | `porta` | fonte HTTP, arquivo, processo e relógio | não expõe driver ou chave privada |
+| `api` | fronteira fina da UI: compõe casos de uso e portas, com erro e progresso tipados | não reimplementa regra; a UI não vê `TrustStore`, `verify` nem `patch::aplicar` |
 | `adaptador` | HTTP, filesystem, processo e formato binário | não decide confiança |
 | `bin` | CLI do assinador | não reimplementa regra |
 
@@ -181,28 +200,29 @@ Uma linha por módulo de hoje. “Origem” é o que existe (`V`, §2); “desti
 | Origem (hoje) | Destino | O que muda |
 |---|---|---|
 | `lib.rs` | `lib.rs` | reexports |
-| `manifest.rs` (350) | `modelo/manifesto.rs` + `dominio/verificacao.rs` | modelo de dados e regra separados |
-| `canon.rs` | `dominio/canonizacao.rs` | canonização é domínio puro |
-| `signature.rs` (303) | `dominio/assinatura.rs` | assinatura no domínio |
-| `verify.rs` | `dominio/verificacao.rs` | verificação no domínio |
-| `patch.rs` (275) | `dominio/integridade.rs` + `aplicacao/aplicar_atualizacao.rs` | hash puro e caso de uso |
-| `http.rs` | `porta/fonte_http.rs` + `adaptador/http/fonte.rs` | porta antes do driver |
-| `serverlist.rs` (391) | `dominio/lista_servidores.rs` + `adaptador/formato/serverlist/` | regra e formato binário separados |
-| `config_jogo.rs` (913) | `modelo/configuracao.rs` + `adaptador/formato/configuracao/` | uma seção do `Config.bin` por arquivo |
-| `jogo.rs` | `aplicacao/abrir_jogo.rs` + `porta/processo.rs` + `adaptador/processo/windows.rs` | abrir é caso de uso |
-| `wyt.rs` | `adaptador/formato/wyt.rs` | formato, não regra |
+| `manifest.rs` | `modelo/manifesto.rs` + `dominio/verificacao.rs` | **feito na `L2`**; `manifest.rs` vira fachada |
+| `canon.rs` | `dominio/canonizacao.rs` | **feito na `L2`**; `canon.rs` vira fachada |
+| `signature.rs` | `dominio/assinatura.rs` | **feito na `L2`**; `signature.rs` vira fachada |
+| `verify.rs` | `dominio/verificacao.rs` + `dominio/integridade.rs` + `aplicacao/verificar_manifesto.rs` | **feito na `L2`/`L3`**: regra no domínio, caso de uso na aplicação; fachada injeta `ArquivoLocal` |
+| `patch.rs` | `modelo/patch.rs` + `dominio/integridade.rs` + `aplicacao/aplicar_atualizacao.rs` + `adaptador/arquivo/` | **feito na `L3`/`L4`**: caso de uso sobre `Fonte`/`Arquivo`; `FonteDeDiretorio` em `adaptador/arquivo/fonte_diretorio.rs`; fachada e reexports preservados |
+| `http.rs` | `porta/fonte_http.rs` + `adaptador/http/fonte.rs` | **feito na `L3`/`L4`**: `Fonte` na porta, `FonteHttp` no adaptador; `http.rs` é fachada |
+| `serverlist.rs` | `modelo/canal.rs` + `dominio/lista_servidores.rs` + `adaptador/formato/serverlist/` | **feito na `L2`/`L4`**: modelo/regra no núcleo, codec em `adaptador/formato/serverlist/{mod,bin,erro,sn}.rs`; `serverlist.rs` é fachada |
+| `config_jogo.rs` | `modelo/configuracao.rs` + `aplicacao/preparar_configuracao.rs` + `adaptador/formato/configuracao/` | **feito na `L2`/`L3`/`L4`**: modelo puro, I/O pela porta `Arquivo`, codec em `adaptador/formato/configuracao/{mod,cabecalho,posicoes,trailer}.rs`; `config_jogo.rs` é fachada |
+| `jogo.rs` | `aplicacao/abrir_jogo.rs` + `porta/processo.rs` + `adaptador/processo/mod.rs` | **feito na `L3`/`L4`**: caso de uso e porta; `ProcessoLocal` em `adaptador/processo/mod.rs`; `jogo.rs` é fachada |
+| `wyt.rs` | `adaptador/formato/wyt.rs` | **feito na `L4`**: formato no adaptador; `wyt.rs` é fachada |
 | `bin/wyd-manifest-sign.rs` | `bin/wyd-manifest-sign.rs` | CLI fina do assinador |
+| UI (`crates/wyd-launcher-ui/src/main.rs`) | `api/{mod,erro,estado,tela,configuracao,jogo,atualizacao}.rs` | **feito na `L5`**: a UI importa só `wyd_launcher::api`; `Api::com_portas` aceita dublês e `Api::local_com_chaves_publicas` mantém a chave embutida |
 
 ## 5. Passos
 
 | Fase | Atividades | Critério de saída |
 |---|---|---|
-| `L0` verdade — **feito (2026-12-15)** | mapear manifesto, schema, campos de `Config.bin`, `serverlist` e patch; listar fixtures e origem | matriz campo → arquivo → teste → fixture em `componentes.md`; 12 `.rs` em `src/`, 123 testes, fixture binária de `Config.bin` marcada `H` |
-| `L1` testes primeiro | fixar vetores de canonização, assinatura, hash, patch, serverlist e config; testar recusa e rollback | `cargo test -p wyd-launcher` verde |
-| `L2` modelo e domínio | extrair modelo e regras puras; mover canonização e verificação para domínio; sem `reqwest`/fs | domínio puro; nenhum acesso a rede/arquivo |
-| `L3` portas e aplicação | criar fonte HTTP, arquivo, processo e relógio; mover casos de uso | teste com dublê; nenhuma regra no adaptador |
-| `L4` adaptadores | mover HTTP, filesystem, processo e formatos; aplicar troca atômica e rollback | integração local verde; arquivo parcial não fica visível |
-| `L5` UI boundary | expor API fina para `wyd-launcher-ui`; erro e progresso tipados | UI não verifica assinatura nem aplica patch |
+| `L0` verdade — **feito (2026-12-15)** | mapear manifesto, schema, campos de `Config.bin`, `serverlist` e patch; listar fixtures e origem | matriz campo → arquivo → teste → fixture em `componentes.md`; 12 `.rs` em `src/`, fixture binária de `Config.bin` marcada `H`; a suíte evoluiu de 123 para 134 testes na `L1` |
+| `L1` testes primeiro — **feito (2026-12-15)** | fixar vetores de canonização, assinatura, hash, patch, serverlist e config; testar recusa e rollback | `cargo test -p wyd-launcher` verde (134 testes: 67 lib, 11 unidade, 28 contrato, 28 integração; 12 `.rs` em `src/`, 17 arquivos de teste, 0 `#[ignore]`); encoder do `serverlist` igual ao golden byte a byte; `Config.bin` 30/32 B e recusas; SHA-256 vazio/`abc`; patch com dublê de `Fonte` (fonte, tamanho e rollback de arquivo novo + anterior); recusa de grupo/canal/slot/nome e limite de 63 B no `serverlist` |
+| `L2` modelo e domínio — **feito (2026-12-15)** | extrair modelo e regras puras; mover canonização e verificação para domínio; sem `reqwest`/fs | `modelo/{manifesto,canal,patch,configuracao}.rs` e `dominio/{canonizacao,assinatura,verificacao,integridade,lista_servidores}.rs` criados; módulos de topo viram fachadas (API pública preservada); 22 `.rs` em `src/` (3716 linhas), 18 `.rs` de teste, 137 testes verdes (67 lib, 11 unidade, 31 contrato, 28 integração), 0 `#[ignore]`; `tests/contrato/modelo_dominio.rs` (3) varre `src/modelo`/`src/dominio` sem fs/rede/processo/ambiente e prova regras puras com bytes e grade em memória |
+| `L3` portas e aplicação — **feito (2026-12-15)** | criar fonte HTTP, arquivo, processo e relógio; mover casos de uso | `porta/{fonte_http,arquivo,processo,relogio}.rs`, `aplicacao/{verificar_manifesto,aplicar_atualizacao,preparar_configuracao,abrir_jogo}.rs` e `adaptador/arquivo/mod.rs` criados; fachadas mantêm a API pública; 35 `.rs` em `src/` (3952 linhas), 19 `.rs` de teste, 146 testes verdes (67 lib, 11 unidade, 40 contrato, 28 integração), 0 `#[ignore]`; `tests/contrato/aplicacao.rs` (9) varre `modelo`/`dominio`/`aplicacao` sem fs/rede/processo/ambiente e prova os casos de uso com dublês de `Arquivo`, `Fonte` e `Processo` |
+| `L4` adaptadores — **feito (2026-12-15)** | mover HTTP, filesystem, processo, relógio e formatos; aplicar troca atômica e rollback | `adaptador/{http,arquivo,processo,relogio,formato}` completos (`FonteHttp`, `ArquivoLocal`, `FonteDeDiretorio`, `ProcessoLocal`, `RelogioLocal`, codecs `serverlist`/`sn.bin`/`Config.bin`/`WYT`); fachadas e API pública preservadas; 50 `.rs` em `src/` (4104 linhas), 20 `.rs` de teste, 149 testes verdes (67 lib, 11 unidade, 43 contrato, 28 integração), 0 `#[ignore]`; `tests/contrato/adaptadores.rs` (3) prova portas, substituição do relógio por dublê e ausência de confiança/ambiente nos adaptadores; integração local verde e rollback sem arquivo parcial |
+| `L5` UI boundary — **feito (2026-12-15)** | expor API fina para `wyd-launcher-ui`; erro e progresso tipados | `src/api/{mod,erro,estado,tela,configuracao,jogo,atualizacao}.rs` (7 arquivos, 715 linhas) com `Api::{local_com_chaves_publicas,com_portas,estado,manifesto,integridade,salvar,jogar,preparar_atualizacao,aplicar_atualizacao}`, `ErroApi`, `Progresso` e `PlanoAtualizacao`; a UI importa só `wyd_launcher::api` e não usa `TrustStore`, `verify` nem `patch::aplicar`; 57 `.rs` em `src/` (4821 linhas), 21 `.rs` de teste, 155 testes verdes (67 lib, 11 unidade, 49 contrato, 28 integração) + 21 da UI, 0 `#[ignore]`; `tests/contrato/interface.rs` (6) prova assinatura, dublês, erros/progresso tipados e varredura do `main.rs`; guardas de pureza proíbem `adaptador`/`api` em `modelo`/`dominio`/`aplicacao`; nenhum arquivo da API acima de 300 (maior `api/estado.rs`, 243) |
 | `L6` guarda e documentação | teste de importação; guarda de 300 linhas que reprova por nome o módulo acima do teto; atualizar métricas, plano de testes e specs de manifesto/patch | `cargo doc --no-deps` e `cargo test -p wyd-launcher` verdes; nenhum módulo acima de 300 |
 
 Nenhuma fase enfraquece a verificação. Um modo de desenvolvimento, se existir, precisa de feature
@@ -227,11 +247,11 @@ fase só fecha com o dono do número refletindo o crate.
 | Nível | Onde | O que prova |
 |---|---|---|
 | unidade | domínio | canonização, assinatura, hash e regra de seleção |
-| contrato | `tests/contrato/` | schema, manifesto, serverlist golden e assinatura |
-| integração | `tests/integracao/` | patch, atualização, assinador e serverlist |
-| recusa | contrato | chave errada, hash errado, schema inválido e arquivo truncado |
-| rollback | integração | falha no meio do patch restaura o arquivo anterior |
-| UI | `wyd-launcher-ui` | comando fino chama o núcleo; não reimplementa regra |
+| contrato | `tests/contrato/` | schema, manifesto, assinatura, `Config.bin`, serverlist golden (encoder e decoder), guarda de pureza `modelo`/`dominio`/`aplicacao` (sem `adaptador`/`api`), casos de uso com dublês de porta, adaptadores implementando as portas e fronteira da API fina da UI com dublês, erro/progresso tipados e varredura do `main.rs` |
+| integração | `tests/integracao/` | patch (inclui dublê de `Fonte`), atualização, assinador e serverlist |
+| recusa | contrato e integração | chave errada, hash errado, schema inválido, arquivo truncado, fonte/tamanho e grupo/canal/slot/nome inválidos |
+| rollback | integração | falha no meio do patch restaura o arquivo anterior e remove o arquivo novo (`tests/integracao/patch_duble.rs`) |
+| UI | `wyd-launcher-ui` | comando fino chama `wyd_launcher::api`; não verifica assinatura nem aplica patch; guarda em `tests/contrato/interface.rs` |
 | e2e (não se aplica) | — | não há servidor no caminho; a prova é integração local com fixture assinada e o smoke Windows da UI |
 
 Metas de cobertura: **85% de linha** e **85% de ramo** no `wyd-launcher`, com `cargo llvm-cov -p
@@ -251,6 +271,8 @@ ambiente de desenvolvimento precisar de override, a chave pertence ao processo q
 - A assinatura usa chave pública embutida conforme spec; troca de chave é decisão de release.
 - O launcher não grava senha de jogador; `Config.bin` recebe só o necessário para abrir o cliente.
 - `reqwest` bloqueante fica no adaptador; domínio não conhece HTTP.
+- A `L4` não cria adaptador nem porta de ambiente; só o bin CLI do assinador lê suas variáveis, como acima.
+- A `L5` não cria adaptador nem porta de ambiente: a UI continua passando `option_env!("WYD_MANIFEST_PUBLIC_KEY")` para `Api::local_com_chaves_publicas`, e o parsing/`TrustStore` ficam no núcleo.
 
 ## 8. Riscos e decisões abertas (`H`/`P`)
 

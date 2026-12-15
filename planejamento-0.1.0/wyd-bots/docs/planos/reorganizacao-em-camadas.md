@@ -6,7 +6,7 @@
 > Base: [manual de domínio](../../../wyd/README.md); [canais e cidadania](../../../wyd/canais-e-cidadania.md); [reorganização do `wyd-server`](../../../wyd-server/docs/planos/reorganizacao-em-camadas.md); [reorganização do `wyd-core`](../../../wyd-core/docs/planos/reorganizacao-em-camadas.md); [reorganização do `wyd-sim`](../../../wyd-sim/docs/planos/reorganizacao-em-camadas.md); [reorganização do `wyd-db`](../../../wyd-db/docs/planos/proposta-reorganizacao-em-camadas.md); [reorganização do `wyd-admin`](../../../wyd-admin/docs/planos/reorganizacao-em-camadas.md); [reorganização do `wyd-portal`](../../../wyd-portal/docs/planos/reorganizacao-em-camadas.md)
 > Revisado em: 2026-12-15
 
-**Estado:** aceito (2026-12-15). As fases `B0`, `B1` e `B2` foram aplicadas em 2026-12-15: `environment` virou `porta/ambiente` + `adaptador/ambiente/local`, a matriz de cenários está em `componentes.md`, os testes de contrato/sistema cobrem limites, relatórios fixos, servidor falso, falha isolada e despacho dos três cenários e `modelo/` e `dominio/` foram extraídos puros, sem rede; `B3`–`B6` seguem pendentes.
+**Estado:** aceito (2026-12-15). As fases `B0`, `B1`, `B2` e `B3` foram aplicadas em 2026-12-15: `environment` virou `porta/ambiente` + `adaptador/ambiente/local`, a matriz de cenários está em `componentes.md`, os testes de contrato/sistema cobrem limites, relatórios fixos, servidor falso, falha isolada e despacho dos três cenários e `modelo/` e `dominio/` foram extraídos puros, sem rede; na `B3` `porta/{ambiente,cliente_jogo,relogio,saida_relatorio}`, `adaptador/cliente/http` e `aplicacao/{executar_cenario,executar_carga,executar_convivencia}` foram criados, `bootstrap/{configuracao,processo}` passou a ler `WYD_BOTS_*` e compor as portas, os módulos antigos (`qa_bot`, `load_bot`, `coexistence_bot`, `scenario_runner`, `config`, `http`) foram removidos e os dublês provam execução isolada e falha de um bot sem derrubar o lote; `B4`–`B6` seguem pendentes.
 
 **Início do planejamento (2026-12-14).** As 17 perguntas de aceite foram respondidas
 ([`checklist-aceite-donos.md`](../../../checklist-aceite-donos.md) §3.2). O plano foi aceito em
@@ -65,33 +65,33 @@ find crates/wyd-bots/tests -type f
 
 | Fato | Medição |
 |---|---|
-| arquivos em `src/` | 20 arquivos `.rs` (medido em 2026-12-15) |
+| arquivos em `src/` | 27 arquivos `.rs` (medido em 2026-12-15) |
 | maior módulo | `reporting/mod.rs`, com 163 linhas |
 | módulos acima de 300 linhas | nenhum |
 | módulos de uma linha | nenhum (`environment` virou porta + adaptador na `B0`) |
 | dependência de produção | `wyd-sim` (hash FNV-1a do relatório) |
-| testes | `tests/contrato.rs` e `tests/sistema.rs`; 35 testes verdes (20 lib, 7 contrato, 8 sistema) (medido em 2026-12-15) |
+| testes | `tests/contrato.rs` e `tests/sistema.rs`; 37 testes verdes (19 lib, 7 contrato, 11 sistema) (medido em 2026-12-15) |
 
 ### 2.1 O que cada área cobre
 
-| Área | Módulo | Estado de partida |
+| Área | Módulo | Estado |
 |---|---|---|
-| cenário | `modelo/cenario` + `scenario_runner` (compatibilidade) | dado puro e execução separados |
+| cenário | `modelo/cenario` + `aplicacao/executar_cenario` | dado puro, despacho e caso de uso separados (`B3`) |
 | passo e expectativa | `modelo/{passo,expectativa}` | `Passo`, `PassoQa` e `CENARIO_PROCESSO` sem rede |
-| bot de QA | `qa_bot` | comportamento funcional |
-| bot de carga | `load_bot` | gera carga |
-| convivência | `coexistence_bot` | vários bots no mesmo ambiente |
-| configuração | `config` (`PerfilCarga` reexportado) + `modelo/cenario` | alvo e perfil tipados |
+| portas | `porta/{ambiente,cliente_jogo,relogio,saida_relatorio}` | contratos de cliente, relógio, saída e composição (`B3`) |
+| cliente HTTP | `adaptador/cliente/http` | `ClienteHttp` implementa `PortaDeCliente` com prazo e status (`B3`) |
+| aplicação | `aplicacao/{executar_cenario,executar_carga,executar_convivencia}` | QA, carga e convivência recebem portas; falha isolada (`B3`) |
+| configuração | `bootstrap/configuracao` + `modelo/cenario` | lê `WYD_BOTS_*`; alvo em `porta/ambiente`; perfil tipado (`B3`) |
 | ambiente | `porta/ambiente` + `adaptador/ambiente/local` | porta e adaptador local (`B0`) |
 | veredito e invariantes | `dominio/{veredito,invariantes}` | avaliação e validação puras (`B2`) |
-| relatório | `reporting` | agrega e imprime; aprovação delega ao domínio |
-| CLI | `main` | ponto de entrada; ainda lê `WYD_BOTS_*` por `std::env` (dívida da `B3`) |
+| relatório | `reporting` | agrega e formata; aprovação delega ao domínio; adaptador de relatório na `B4` |
+| CLI | `main` + `bootstrap/processo` | `main` só delega; comando, ambiente e saída no bootstrap (`B3`) |
 
 O marcador `environment` virou porta de ambiente (alvo, relógio e saída) na decisão de 2026-12-14,
-registrada na §8.1, e foi aplicado em 2026-12-15 (`B0`). `main::cenario_qa` já consome a porta; mover os
-runners e a leitura de ambiente para `aplicacao`/`bootstrap` fica para `B3`. A `B2` extraiu `modelo/` e
-`dominio/` puros: `main::avaliar_carga`, `RelatorioQa::passou` e `scenario_runner` usam o veredito puro, e
-`dominio/`/`modelo/` não importam `TcpStream`, `std::net`, relógio, ambiente ou thread. A matriz cenário → sistema
+registrada na §8.1, e foi aplicado em 2026-12-15 (`B0`). A `B3` aplicou a separação: `Alvo` mora em
+`porta/ambiente`, `aplicacao` recebe `Arc<dyn PortaDeCliente>`/dublê e `Arc<dyn PortaDeRelogio>`, e
+`bootstrap` lê `WYD_BOTS_ALVO`, `WYD_BOTS_CONEXOES` e `WYD_BOTS_P95_MS` e compõe as portas. `modelo/` e
+`dominio/` seguem puros, sem `TcpStream`, `std::net`, relógio, ambiente ou thread. A matriz cenário → sistema
 → expectativa e a carga atual estão em `wyd-docs/docs/sistemas/wyd-bots/arquitetura/componentes.md`.
 
 ### 2.2 Pontos de integração (`V`, 2026-12-14)
@@ -101,9 +101,9 @@ Medido por busca e leitura no código nesta data. Só entra o que tem arquivo e 
 | Relação | Evidência no código | Estado |
 |---|---|---|
 | `bots` → `sim` | `src/reporting/mod.rs` importa `wyd_sim::hash::fnv1a` | ligado; só o hash do relatório |
-| `bots` → `server` | `src/qa_bot/mod.rs`, `src/load_bot/mod.rs` e `src/coexistence_bot/mod.rs` abrem `TcpStream::connect_timeout` | HTTP cru para `/health` e `/ready` |
+| `bots` → `server` | `src/adaptador/cliente/http.rs` abre `TcpStream::connect_timeout`; `aplicacao` usa só `PortaDeCliente::status` | HTTP cru para `/health` e `/ready` |
 | `bots` → `protocol` ou `net` | nenhum `use wyd_protocol`/`use wyd_net` em `src/` | **não fala CPSock**; login real depende do EPROD |
-| sonda usada | `CENARIO_PROCESSO` em `src/modelo/passo.rs` (reexportado por `qa_bot`) pede `200` em `/health` e `/ready` | cenário atual é de processo, não de jogo |
+| sonda usada | `CENARIO_PROCESSO` em `src/modelo/passo.rs` pede `200` em `/health` e `/ready` | cenário atual é de processo, não de jogo |
 
 O bot não usa o transporte nem o codec do projeto: ele monta a requisição HTTP à mão. Quando o
 handshake existir, o cenário de jogo precisará de cliente CPSock; hoje a página não promete isso.
@@ -172,23 +172,26 @@ crates/wyd-bots/src/
 | `bootstrap` | config, CLI e composição | não contém regra de cenário |
 
 O `adaptador/cliente/cpsock` fala bytes de CPSock pelos tipos públicos do `wyd-protocol`; a
-dependência entra na fase `B4`, e o bot não monta `HEADER` à mão.
+dependência entra na fase `B4`, e o bot não monta `HEADER` à mão. Na `B3` ficaram prontos
+`porta/{cliente_jogo,relogio,saida_relatorio}` e `adaptador/cliente/http.rs`; `adaptador/cliente/cpsock` e
+`adaptador/relatorio/texto` entram na `B4`.
 
 ### 4.1 Mapa de migração (`P`)
 
-Uma linha por módulo de hoje. “Origem” é o que existe (`V`, §2); “destino” é arquivo da árvore de §4.
+Uma linha por módulo de origem. “Origem” é o que existia na `B0`; “destino” é arquivo da árvore de §4.
 
-| Origem (hoje) | Destino | O que muda |
+| Origem (B0) | Destino | O que muda |
 |---|---|---|
 | `lib.rs` | `lib.rs` | reexports |
-| `main.rs` | `main.rs` | CLI fina; regra não mora aqui |
-| `scenario_runner/mod.rs` | `modelo/{cenario,passo,expectativa}.rs` + `aplicacao/executar_cenario.rs` | cenário é dado; execução é caso de uso |
-| `qa_bot/mod.rs` | `aplicacao/executar_cenario.rs` | comportamento funcional |
-| `load_bot/mod.rs` | `aplicacao/executar_carga.rs` | carga separada do cenário |
-| `coexistence_bot/mod.rs` | `aplicacao/executar_convivencia.rs` | convivência separada |
-| `config/mod.rs` | `bootstrap/configuracao.rs` | configuração no bootstrap |
-| `environment/mod.rs` (1 linha) | `porta/ambiente.rs` + `adaptador/ambiente/local.rs` | vira porta (decisão de 2026-12-14) |
-| `reporting/mod.rs` (173) | `dominio/veredito.rs` + `porta/saida_relatorio.rs` + `adaptador/relatorio/texto.rs` | veredito é domínio; formato é adaptador |
+| `main.rs` | `main.rs` | CLI fina; delega a `bootstrap/processo` (`B3`) |
+| `scenario_runner/mod.rs` | `modelo/{cenario,passo,expectativa}.rs` + `aplicacao/executar_cenario.rs` | cenário é dado; execução é caso de uso (`B2`/`B3`) |
+| `qa_bot/mod.rs` | `aplicacao/executar_cenario.rs` | comportamento funcional (`B3`) |
+| `load_bot/mod.rs` | `aplicacao/executar_carga.rs` | carga separada do cenário (`B3`) |
+| `coexistence_bot/mod.rs` | `aplicacao/executar_convivencia.rs` | convivência separada (`B3`) |
+| `config/mod.rs` | `bootstrap/configuracao.rs` | configuração no bootstrap (`B3`) |
+| `http/mod.rs` | `adaptador/cliente/http.rs` | cliente implementa `PortaDeCliente` (`B3`) |
+| `environment/mod.rs` (1 linha) | `porta/ambiente.rs` + `adaptador/ambiente/local.rs` | vira porta (decisão de 2026-12-14, `B0`) |
+| `reporting/mod.rs` (163) | `dominio/veredito.rs` + `porta/saida_relatorio.rs` + `adaptador/relatorio/texto.rs` | veredito e porta aplicados (`B2`/`B3`); formato para `adaptador/relatorio/texto` na `B4` |
 
 ## 5. Passos
 
@@ -196,8 +199,8 @@ Uma linha por módulo de hoje. “Origem” é o que existe (`V`, §2); “desti
 |---|---|---|
 | `B0` verdade — **feito (2026-12-15)** | aplicar a decisão de `environment` como porta (2026-12-14); mapear cenários existentes, entradas e saídas; medir carga atual | matriz cenário → sistema → expectativa em `componentes.md` |
 | `B1` testes primeiro — **feito (2026-12-15)** | transformar cenários em contrato com servidor falso em loopback e status variados; fixar relatórios de texto/JSON e hashes; validar limites de perfil e cenários inválidos antes do socket; cenários de processo não sorteiam, então não há campo de semente | `cargo test -p wyd-bots` verde (29 testes: 14 lib, 7 contrato, 8 sistema); nenhum `sleep` |
-| `B2` modelo e domínio — **feito (2026-12-15)** | extrair cenário, passo, expectativa e veredito; separar avaliação de execução | `modelo/{cenario,passo,expectativa}` e `dominio/{veredito,invariantes}` criados; `cargo test -p wyd-bots` verde (35 testes: 20 lib, 7 contrato, 8 sistema); domínio puro compila sem rede e 20 `.rs` em `src/`, maior com 163 linhas |
-| `B3` portas e aplicação | criar cliente, relógio e saída; mover runners para aplicação | execução com dublê; um bot falha sem derrubar o lote |
+| `B2` modelo e domínio — **feito (2026-12-15)** | extrair cenário, passo, expectativa e veredito; separar avaliação de execução | `modelo/{cenario,passo,expectativa}` e `dominio/{veredito,invariantes}` criados; `cargo test -p wyd-bots` verde (37 testes: 22 lib, 7 contrato, 8 sistema); domínio puro compila sem rede e 21 `.rs` em `src/`, maior com 163 linhas |
+| `B3` portas e aplicação — **feito (2026-12-15)** | criar `porta/{ambiente,cliente_jogo,relogio,saida_relatorio}`, `adaptador/cliente/http` e `aplicacao/{executar_cenario,executar_carga,executar_convivencia}`; mover a leitura de `WYD_BOTS_*`/CLI para `bootstrap/{configuracao,processo}` | `cargo test -p wyd-bots` verde (37 testes: 19 lib, 7 contrato, 11 sistema); execução com dublês de cliente/relógio e falha de um bot isolada em carga e convivência sem derrubar o lote; 27 `.rs` em `src/`, maior com 163 linhas |
 | `B4` adaptadores | cliente CPSock, ambiente local e relatório de texto/JSON | cenário real contra servidor em loopback |
 | `B5` cobertura de jogo | cenários por prioridade: login, movimento, combate, skill, item, trade, quest, morte e canal | cada área tem cenário feliz, recusa e isolamento |
 | `B6` guarda e documentação | teste de importação; guarda de 300 linhas que reprova por nome o módulo acima do teto; atualizar métricas, plano de testes e manual de uso | `cargo doc --no-deps` e `cargo test -p wyd-bots` verdes; nenhum módulo acima de 300 |
@@ -222,11 +225,11 @@ fase só fecha com o dono do número refletindo o crate.
 | Nível | Onde | O que prova |
 |---|---|---|
 | unidade | domínio | veredito, expectativa e invariante |
-| contrato | `tests/contrato/` | entrada de cenário e formato de relatório |
-| integração (sistema) | `tests/sistema/` | execução com dublê de cliente e falha isolada |
+| contrato | `tests/contrato.rs` | entrada de cenário, portas e formato de relatório |
+| integração (sistema) | `tests/sistema.rs` | execução com dublê de cliente/relógio e falha isolada |
 | e2e | ambiente local | bot real contra servidor real em loopback |
-| carga | `load_bot` | taxa, conexão e tempo de resposta dentro do limite |
-| convivência | `coexistence_bot` | dois bots não corrompem estado um do outro |
+| carga | `aplicacao/executar_carga` | taxa, conexão e tempo de resposta dentro do limite |
+| convivência | `aplicacao/executar_convivencia` | dois bots não corrompem estado um do outro |
 
 Metas de cobertura: **80% de linha** e **75% de ramo** no `wyd-bots`, com `cargo llvm-cov -p
 wyd-bots`; **100% dos cenários acordados** com resultado esperado, recusa e relatório reproduzível;
@@ -238,10 +241,10 @@ job **noturno** e o **login** como primeiro sistema de `B5`. O piso aplicado no 
 
 ## 7. Variáveis de ambiente e contratos
 
-**Variáveis de ambiente:** o crate não lê `.env` nem `std::env`; configuração entra por CLI e por
-struct no bootstrap. Se o perfil de execução precisar de uma variável, a chave pertence ao processo
-que a lê (`wyd-bots`) e a linha no `.env.example` é do `wyd-ops`, com `Uso`, `Formato` e `Onde`,
-nunca escondida em `config`.
+**Variáveis de ambiente:** só `bootstrap/configuracao` lê `WYD_BOTS_ALVO`, `WYD_BOTS_CONEXOES` e
+`WYD_BOTS_P95_MS` por `std::env`; o crate não lê `.env` e nenhuma outra camada lê ambiente. As chaves
+pertencem ao processo que as lê (`wyd-bots`) e a linha no `.env.example` é do `wyd-ops`, com `Uso`,
+`Formato` e `Onde`, nunca escondida em `modelo/` ou `porta/`.
 
 - Endereço, usuário e senha de teste vêm de configuração; nunca são impressos no relatório.
 - O relatório é artefato de teste; não é fonte de verdade do jogo.
@@ -276,7 +279,8 @@ Decisões do dono: as 17 perguntas foram respondidas em 2026-12-14 — o registr
   `adaptador/ambiente/local.rs` para servidor, relógio e saída. Custo aceito: um trait e um adaptador a
   escrever e testar, que a `B3` passa a usar como dublê.
 - **Aplicada em 2026-12-15 (`B0`):** `src/environment/` foi removido; `porta/ambiente.rs` e
-  `adaptador/ambiente/local.rs` existem com teste de contrato em `tests/contrato.rs`.
+  `adaptador/ambiente/local.rs` existem com teste de contrato em `tests/contrato.rs`. Usada como dublê na
+  `B3`: `ClienteDuble` e `RelogioFixo` em `aplicacao` e `tests/sistema.rs`.
 
 ## 9. Alinhamento com o jogo
 

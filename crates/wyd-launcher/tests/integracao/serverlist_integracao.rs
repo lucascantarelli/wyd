@@ -3,7 +3,7 @@
 use std::collections::BTreeMap;
 use wyd_launcher::serverlist::{
     build, build_sn, canais_do_grid, channel_row_count, decode, filled, parse_sn, validar_canal,
-    Entrada, ListaError, BIN_SIZE, SN_SIZE,
+    Entrada, ListaError, ServerlistError, BIN_SIZE, SN_SIZE,
 };
 
 #[test]
@@ -51,8 +51,20 @@ fn sn_roundtrip_com_identidade() {
 
 #[test]
 fn decode_rejeita_tamanho_errado() {
-    assert!(decode(&[0u8; 10]).is_err());
-    assert!(parse_sn(&[0u8; 10]).is_err());
+    assert!(matches!(
+        decode(&[0u8; 10]),
+        Err(ServerlistError::TamanhoInvalido {
+            esperado: BIN_SIZE,
+            obtido: 10
+        })
+    ));
+    assert!(matches!(
+        parse_sn(&[0u8; 10]),
+        Err(ServerlistError::TamanhoInvalido {
+            esperado: SN_SIZE,
+            obtido: 10
+        })
+    ));
 }
 
 #[test]
@@ -62,7 +74,60 @@ fn build_rejeita_endereco_longo() {
         canal: 0,
         endereco: "a".repeat(64),
     }];
-    assert!(build(&entries).is_err());
+    assert!(matches!(
+        build(&entries),
+        Err(ServerlistError::EnderecoLongo { grupo: 0, canal: 0 })
+    ));
+    let limite = vec![Entrada {
+        grupo: 0,
+        canal: 0,
+        endereco: "a".repeat(63),
+    }];
+    let grid = decode(&build(&limite).expect("63 bytes cabem")).expect("decodifica");
+    assert_eq!(grid[0][0], "a".repeat(63));
+}
+
+#[test]
+fn build_recusa_grupo_ou_canal_fora_da_grade() {
+    let grupo = vec![Entrada {
+        grupo: 10,
+        canal: 0,
+        endereco: "127.0.0.1".into(),
+    }];
+    assert!(matches!(
+        build(&grupo),
+        Err(ServerlistError::GrupoForaDoIntervalo { grupo: 10 })
+    ));
+    let canal = vec![Entrada {
+        grupo: 0,
+        canal: 11,
+        endereco: "127.0.0.1".into(),
+    }];
+    assert!(matches!(
+        build(&canal),
+        Err(ServerlistError::CanalForaDoIntervalo { canal: 11 })
+    ));
+}
+
+#[test]
+fn build_sn_recusa_slot_invalido_e_nome_longo() {
+    let mut names = BTreeMap::new();
+    names.insert(1, "WYD".to_string());
+    assert!(matches!(
+        build_sn(&[0], None, &names),
+        Err(ServerlistError::SlotInvalido(0))
+    ));
+    assert!(matches!(
+        build_sn(&[11], None, &names),
+        Err(ServerlistError::SlotInvalido(11))
+    ));
+    names.insert(1, "123456789".to_string());
+    assert!(matches!(
+        build_sn(&[1], None, &names),
+        Err(ServerlistError::NomeLongo { slot: 1 })
+    ));
+    names.insert(1, "12345678".to_string());
+    assert!(build_sn(&[1], None, &names).is_ok(), "8 bytes cabem");
 }
 
 #[test]

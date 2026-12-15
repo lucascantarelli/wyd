@@ -1,7 +1,6 @@
 //! Inventário: uso, troca de posição e bônus (`_MSG_UseItem`, `_MSG_TradingItem`, `_MSG_ApplyBonus`).
 
-use super::{check_len, PayloadError, WireField, WirePayload};
-use crate::wire::opcode::Opcode;
+use crate::quadro::validacao::wire_payload;
 
 wire_payload!(
     UseItem,
@@ -61,6 +60,7 @@ wire_payload!(
 mod tests {
     use super::super::round_trip;
     use super::*;
+    use crate::quadro::validacao::WirePayload;
 
     #[test]
     fn use_item_and_trading_item_round_trip() {

@@ -1,7 +1,6 @@
 //! Criação, remoção e seleção de personagem.
 
-use super::{check_len, PayloadError, WireField, WirePayload};
-use crate::wire::opcode::Opcode;
+use crate::quadro::validacao::{wire_payload, PayloadError, WirePayload};
 
 wire_payload!(
     CreateCharacter,

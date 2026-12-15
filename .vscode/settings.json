@@ -1,149 +1,125 @@
 {
-  // =========================================================================
-  // 1. RUST (rust-analyzer + CodeLLDB + Tauri)
-  // =========================================================================
-  "rust-analyzer.check.command": "clippy",
-  "rust-analyzer.checkOnSave": true,
-  "rust-analyzer.testExplorer": true,
-  "rust-analyzer.showUnlinkedFileNotification": false,
-  "rust-analyzer.files.exclude": [
-    "**/deprecated/**",
-    "**/target/**",
-    "**/wyd-client/**",
-    "**/wyd-docs/**",
-    "**/node_modules/**",
-    "**/.venv/**",
-    "**/__pycache__/**"
-  ],
-  "rust-analyzer.cargo.buildScripts.enable": true,
-  "rust-analyzer.procMacro.enable": true,
-  "rust-analyzer.diagnostics.styleLints.enable": false,
-  "rust-analyzer.diagnostics.useRustcErrorCode": true,
-  "debug.allowBreakpointsEverywhere": true,
-  "lldb.launch.sourceLanguages": ["rust"],
+	// =========================================================================
+	// 1. RUST (rust-analyzer + CodeLLDB + Tauri)
+	// =========================================================================
+	"rust-analyzer.check.command": "clippy",
+	"rust-analyzer.checkOnSave": true,
+	"rust-analyzer.testExplorer": true,
+	"rust-analyzer.showUnlinkedFileNotification": false,
+	"rust-analyzer.files.exclude": [
+		"**/deprecated/**",
+		"**/target/**",
+		"**/wyd-client/**",
+		"**/wyd-docs/**",
+		"**/node_modules/**",
+		"**/.venv/**",
+		"**/__pycache__/**"
+	],
+	"rust-analyzer.cargo.buildScripts.enable": true,
+	"rust-analyzer.procMacro.enable": true,
+	"rust-analyzer.diagnostics.styleLints.enable": false,
+	"rust-analyzer.diagnostics.useRustcErrorCode": true,
+	"debug.allowBreakpointsEverywhere": true,
+	"lldb.launch.sourceLanguages": ["rust"],
 
-  // =========================================================================
-  // 2. PYTHON (Python Envs + Pylance + Ruff + Debugpy)
-  // =========================================================================
-  "python.analysis.diagnosticMode": "openFilesOnly",
-  "python.analysis.indexing": false,
-  "python.analysis.excludeLibraryDiagnostics": true,
-  "python.analysis.exclude": [
-    "**/deprecated/**",
-    "**/target/**",
-    "**/wyd-client/**",
-    "**/wyd-docs/**",
-    "**/node_modules/**",
-    "**/.venv/**",
-    "**/__pycache__/**"
-  ],
-  "python.testing.pytestEnabled": true,
-  "python.testing.unittestEnabled": false,
-  "python.testing.autoTestDiscoverOnSaveEnabled": false,
-  "ruff.enable": true,
+	// =========================================================================
+	// 3. TYPESCRIPT / WEB / TESTES (Biome + TSServer + Vitest + Playwright)
+	// =========================================================================
+	"js/ts.tsserver.maxMemory": 2048,
+	"js/ts.tsserver.automaticTypeAcquisition.enabled": true,
+	"biome.enabled": true,
+	"biome.lsp.bin": "wyd-portal/node_modules/.bin/biome",
+	"npm-intellisense.scanDevDependencies": false,
 
-  // =========================================================================
-  // 3. TYPESCRIPT / WEB / TESTES (Biome + TSServer + Vitest + Playwright)
-  // =========================================================================
-  "js/ts.tsserver.maxMemory": 2048,
-  "js/ts.tsserver.automaticTypeAcquisition.enabled": true,
-  "biome.enabled": true,
-  "biome.lsp.bin": "wyd-portal/node_modules/.bin/biome",
-  "npm-intellisense.scanDevDependencies": false,
+	// A config do Vitest mora no portal; sem esta raiz a extensão procura a partir
+	// do workspace e não encontra os testes do pacote.
+	"vitest.rootConfig": "wyd-portal/vitest.config.ts",
 
-  // A config do Vitest mora no portal; sem esta raiz a extensão procura a partir
-  // do workspace e não encontra os testes do pacote.
-  "vitest.rootConfig": "wyd-portal/vitest.config.ts",
+	// Isola Vitest e Playwright apenas no portal web, evitando varrer o monorepo no boot
+	"vitest.configSearchPatternExclude": "{**/node_modules/**,**/vendor/**,**/.*/**,**/*.d.ts,**/deprecated/**,**/target/**,**/wyd-client/**,**/wyd-docs/**}",
+	"playwright.reuseBrowser": true,
+	"playwright.showTrace": false,
+	"playwright.runGlobalSetupOnEachRun": false,
 
-  // Isola Vitest e Playwright apenas no portal web, evitando varrer o monorepo no boot
-  "vitest.configSearchPatternExclude": "{**/node_modules/**,**/vendor/**,**/.*/**,**/*.d.ts,**/deprecated/**,**/target/**,**/wyd-client/**,**/wyd-docs/**}",
-  "playwright.reuseBrowser": true,
-  "playwright.showTrace": false,
-  "playwright.runGlobalSetupOnEachRun": false,
+	// =========================================================================
+	// 3.1 COBERTURA (Coverage Gutters)
+	// Rust: `make rust-cov` grava target/lcov.info. Python: `make py-cov` grava
+	// coverage.xml na raiz. Os dois são lidos pela mesma extensão.
+	// =========================================================================
+	"coverage-gutters.coverageFileNames": [
+		"lcov.info",
+		"coverage.xml",
+		"cobertura.xml"
+	],
+	"coverage-gutters.coverageBaseDir": "**",
+	"coverage-gutters.showGutterCoverage": true,
+	"coverage-gutters.showLineCoverage": true,
+	"coverage-gutters.showRulerCoverage": true,
 
-  // =========================================================================
-  // 3.1 COBERTURA (Coverage Gutters)
-  // Rust: `make rust-cov` grava target/lcov.info. Python: `make py-cov` grava
-  // coverage.xml na raiz. Os dois são lidos pela mesma extensão.
-  // =========================================================================
-  "coverage-gutters.coverageFileNames": [
-    "lcov.info",
-    "coverage.xml",
-    "cobertura.xml"
-  ],
-  "coverage-gutters.coverageBaseDir": "**",
-  "coverage-gutters.showGutterCoverage": true,
-  "coverage-gutters.showLineCoverage": true,
-  "coverage-gutters.showRulerCoverage": true,
+	// =========================================================================
+	// 4. FORMATAÇÃO EXPLÍCITA POR LINGUAGEM (Alinhada com o CI)
+	// =========================================================================
+	"[rust]": {
+		"editor.defaultFormatter": "rust-lang.rust-analyzer",
+		"editor.formatOnSave": true
+	},
+	"[typescript]": {
+		"editor.defaultFormatter": "biomejs.biome",
+		"editor.formatOnSave": true
+	},
+	"[typescriptreact]": {
+		"editor.defaultFormatter": "biomejs.biome",
+		"editor.formatOnSave": true
+	},
+	"[json]": {
+		"editor.defaultFormatter": "biomejs.biome",
+		"editor.formatOnSave": true
+	},
+	"[jsonc]": {
+		"editor.defaultFormatter": "biomejs.biome",
+		"editor.formatOnSave": true
+	},
+	"[toml]": {
+		"editor.defaultFormatter": "tamasfe.even-better-toml",
+		"editor.formatOnSave": true
+	},
 
-  // =========================================================================
-  // 4. FORMATAÇÃO EXPLÍCITA POR LINGUAGEM (Alinhada com o CI)
-  // =========================================================================
-  "[rust]": {
-    "editor.defaultFormatter": "rust-lang.rust-analyzer",
-    "editor.formatOnSave": true
-  },
-  "[python]": {
-    "editor.defaultFormatter": "charliermarsh.ruff",
-    "editor.formatOnSave": true
-  },
-  "[typescript]": {
-    "editor.defaultFormatter": "biomejs.biome",
-    "editor.formatOnSave": true
-  },
-  "[typescriptreact]": {
-    "editor.defaultFormatter": "biomejs.biome",
-    "editor.formatOnSave": true
-  },
-  "[json]": {
-    "editor.defaultFormatter": "biomejs.biome",
-    "editor.formatOnSave": true
-  },
-  "[jsonc]": {
-    "editor.defaultFormatter": "biomejs.biome",
-    "editor.formatOnSave": true
-  },
-  "[toml]": {
-    "editor.defaultFormatter": "tamasfe.even-better-toml",
-    "editor.formatOnSave": true
-  },
-
-  // =========================================================================
-  // 5. WATCHERS, BUSCA E EXPLORADOR (Performance de Disco)
-  // =========================================================================
-  "files.watcherExclude": {
-    "**/target/**": true,
-    "**/site/**": true,
-    "**/.venv/**": true,
-    "**/.build/**": true,
-    "**/__pycache__/**": true,
-    "**/node_modules/**": true,
-    "**/.next/**": true,
-    "**/coverage/**": true,
-    "deprecated/**": true,
-    "wyd-client/files/**": true
-  },
-  "search.exclude": {
-    "**/target": true,
-    "**/site": true,
-    "**/.venv": true,
-    "**/__pycache__": true,
-    "**/node_modules": true,
-    "**/.next": true,
-    "**/coverage": true,
-    "**/package-lock.json": true,
-    "**/Cargo.lock": true,
-    "**/uv.lock": true,
-    "deprecated": true
-  },
-  "search.followSymlinks": false,
-  "files.exclude": {
-    "**/target": true,
-    "**/__pycache__": true,
-    "**/.next": true,
-    "**/node_modules": true,
-    "**/.venv": true
-  },
-  "files.trimTrailingWhitespace": true,
-  "files.insertFinalNewline": true
+	// =========================================================================
+	// 5. WATCHERS, BUSCA E EXPLORADOR (Performance de Disco)
+	// =========================================================================
+	"files.watcherExclude": {
+		"**/target/**": true,
+		"**/site/**": true,
+		"**/.venv/**": true,
+		"**/.build/**": true,
+		"**/__pycache__/**": true,
+		"**/node_modules/**": true,
+		"**/.next/**": true,
+		"**/coverage/**": true,
+		"deprecated/**": true,
+		"wyd-client/files/**": true
+	},
+	"search.exclude": {
+		"**/target": true,
+		"**/site": true,
+		"**/.venv": true,
+		"**/__pycache__": true,
+		"**/node_modules": true,
+		"**/.next": true,
+		"**/coverage": true,
+		"**/package-lock.json": true,
+		"**/Cargo.lock": true,
+		"**/uv.lock": true,
+		"deprecated": true
+	},
+	"search.followSymlinks": false,
+	"files.exclude": {
+		"**/target": true,
+		"**/__pycache__": true,
+		"**/.next": true,
+		"**/node_modules": true,
+		"**/.venv": true
+	},
+	"files.trimTrailingWhitespace": true,
+	"files.insertFinalNewline": true
 }

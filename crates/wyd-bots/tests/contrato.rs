@@ -1,12 +1,30 @@
-//! Contrato público dos bots: configuração, relatório e executor.
+//! Contrato público dos bots: configuração, portas, relatório e cenário.
 
-use std::time::Instant;
+use std::sync::Arc;
+use std::time::{Duration, Instant};
 
 use wyd_bots::adaptador::ambiente::local::AmbienteLocal;
-use wyd_bots::config::{Alvo, PerfilCarga};
-use wyd_bots::porta::ambiente::PortaDeAmbiente;
+use wyd_bots::aplicacao::executar_cenario::{executar, Resultado};
+use wyd_bots::modelo::cenario::{Cenario, PerfilCarga};
+use wyd_bots::porta::ambiente::{Alvo, PortaDeAmbiente};
+use wyd_bots::porta::cliente_jogo::PortaDeCliente;
+use wyd_bots::porta::relogio::PortaDeRelogio;
 use wyd_bots::reporting::{PassoQa, RelatorioCarga, RelatorioQa};
-use wyd_bots::scenario_runner::{executar, Cenario};
+
+struct ClienteProibido;
+
+impl PortaDeCliente for ClienteProibido {
+    fn status(&self, _rota: &str, _timeout: Duration) -> Result<u16, String> {
+        panic!("cliente chamado antes da validação")
+    }
+}
+
+fn executar_sem_cliente(cenario: Cenario) -> Result<Resultado, String> {
+    let alvo = Alvo::local();
+    let cliente: Arc<dyn PortaDeCliente> = Arc::new(ClienteProibido);
+    let relogio: Arc<dyn PortaDeRelogio> = Arc::new(AmbienteLocal::novo(alvo));
+    executar(cenario, cliente, relogio)
+}
 
 #[test]
 fn perfil_e_alvo_sao_validados_antes_do_socket() {
@@ -26,7 +44,7 @@ fn carga_invalida_nao_abre_conexao() {
         duracao_ms: 0,
         ..PerfilCarga::referencia()
     };
-    assert!(executar(Cenario::Carga(perfil), Alvo::local()).is_err());
+    assert!(executar_sem_cliente(Cenario::Carga(perfil)).is_err());
 }
 
 #[test]
@@ -108,28 +126,21 @@ fn limites_do_perfil_sao_fechados_nas_bordas() {
 
 #[test]
 fn cenario_invalido_falha_antes_do_socket() {
-    let alvo = Alvo::local();
-    assert!(executar(
-        Cenario::Convivencia {
-            clientes: 0,
-            timeout_ms: 1
-        },
-        alvo
-    )
+    assert!(executar_sem_cliente(Cenario::Convivencia {
+        clientes: 0,
+        timeout_ms: 1
+    })
     .is_err());
-    assert!(executar(
-        Cenario::Convivencia {
-            clientes: 1,
-            timeout_ms: 0
-        },
-        alvo
-    )
+    assert!(executar_sem_cliente(Cenario::Convivencia {
+        clientes: 1,
+        timeout_ms: 0
+    })
     .is_err());
     let perfil = PerfilCarga {
         conexoes: 0,
         ..PerfilCarga::referencia()
     };
-    assert!(executar(Cenario::Carga(perfil), alvo).is_err());
+    assert!(executar_sem_cliente(Cenario::Carga(perfil)).is_err());
 }
 
 #[test]

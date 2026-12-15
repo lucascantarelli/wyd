@@ -19,7 +19,9 @@
 
 pub mod codec;
 pub mod error;
+pub mod modelo;
 pub mod payload;
+pub mod quadro;
 pub mod wire;
 
 pub use codec::{
@@ -27,18 +29,21 @@ pub use codec::{
     ChecksumPolicy, TransformError, KEYWORD_OFFSET,
 };
 pub use error::{ErrorClass, ProtocolError};
-pub use payload::{
-    declared_len, fixed_string, is_ported, nul_trimmed, ported_opcodes, require_ported,
-    write_fixed_string, AccountLogin, AccountSecure, Action, ApplyBonus, Attack, AttackFull,
-    AttackOne, AttackTwo, Buy, CharacterLogin, CreateCharacter, DeleteCharacter, MessagePanel,
-    PayloadError, ReqShopList, Sell, SendItem, ShopList, TargetDamage, TradingItem, UpdateWeather,
-    UseItem, WireField, WirePayload,
+pub use modelo::{
+    Flow, Header, HeaderError, Opcode, APP_VERSION, FLAG_CLIENT2GAME, FLAG_DB2GAME, FLAG_DB2NP,
+    FLAG_GAME2CLIENT, FLAG_GAME2DB, FLAG_NEW, FLAG_NP2DB, HEADER_SIZE, INITCODE, MAX_MESSAGE_SIZE,
+    MIN_MESSAGE_SIZE, SKIPCHECKTICK,
 };
-pub use wire::{
-    inspect, inspect_exact, split_frame, split_frame_exact, validate_size, Flow, FrameBuffer,
-    FrameError, Header, HeaderError, Opcode, ValidFrame, APP_VERSION, FLAG_CLIENT2GAME,
-    FLAG_DB2GAME, FLAG_DB2NP, FLAG_GAME2CLIENT, FLAG_GAME2DB, FLAG_NEW, FLAG_NP2DB, HEADER_SIZE,
-    INITCODE, MAX_MESSAGE_SIZE, MIN_MESSAGE_SIZE, SKIPCHECKTICK,
+pub use payload::{
+    declared_len, is_ported, ported_opcodes, require_ported, AccountLogin, AccountSecure, Action,
+    ApplyBonus, Attack, AttackFull, AttackOne, AttackTwo, Buy, CharacterLogin, CreateCharacter,
+    DeleteCharacter, MessagePanel, ReqShopList, Sell, SendItem, ShopList, TargetDamage,
+    TradingItem, UpdateWeather, UseItem,
+};
+pub use quadro::{
+    fixed_string, inspect, inspect_exact, nul_trimmed, split_frame, split_frame_exact,
+    validate_size, write_fixed_string, write_frame, FrameBuffer, FrameError, PayloadError,
+    ValidFrame, WireField, WirePayload,
 };
 
 /// Versão de cliente esperada pelo servidor (medida em 2026-11-04: o cliente 7662 envia 12000).

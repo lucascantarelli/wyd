@@ -58,7 +58,7 @@ planos do launcher e da UI registram as mesmas respostas no bloco **Início do p
 | `Q4` matriz | **B** — matriz reduzida | a prova cita a revisão §2 por sistema |
 | `Q8` D4, UI | **A** — entrada sem WebView | a UI do launcher ganha entrada com piso de 70% na fase `U0` |
 | `Q9` ramo | **A** — piso pelo `lcov.info` | a meta de 85% de ramo passa a ter passo |
-| `Q11` teto | **A** — 300, alvo 150, guarda | os 4 arquivos de `src/` acima do teto (um com 913 linhas) viram dívida em `L2`–`L4` |
+| `Q11` teto | **A** — 300, alvo 150, guarda | os arquivos de `src/` acima do teto viram dívida em `L2`–`L6`; após a `L5` restam os mesmos 3 (`modelo/configuracao.rs` 679, `dominio/verificacao.rs` 391, `dominio/assinatura.rs` 304); a API foi dividida em arquivos de até 243 linhas |
 | `Q13` GAP | **A** — seção e item | citação mantém seção, número e data |
 | `Q14` registro | **A** — `lacunas.md` + §3.2 | esta tabela é o registro da decisão |
 | `Q16` UI | **A** — UI segue no launcher | a UI não vira sistema próprio |

@@ -784,15 +784,15 @@ bloqueios.
 Nível mais alto que cada sistema precisa provar. “Contrato” = fronteira com outro sistema;
 “sistema” = o sistema inteiro em processo; “E2E” = fluxo de usuário ou de fio. Regra de cobertura
 mínima de 85% e proibição de `SKIP` silencioso são de `AGENTS.md` §8; a pirâmide detalhada é de
-`wyd-db/docs/guia-teste/piramide-e-alvos.md`. **Medido em 2026-12-04:** `wyd-db` (10 alvos declarados), `wyd-launcher` (10 arquivos de teste),
+`wyd-db/docs/guia-teste/piramide-e-alvos.md`. **Medido em 2026-12-04; `wyd-protocol` remedido em 2026-12-15:** `wyd-db` (10 alvos declarados), `wyd-launcher` (10 arquivos de teste),
 `wyd-admin` (6 alvos), `wyd-server` (8 arquivos), `wyd-net` (2), `wyd-core` (3), `wyd-sim` (2) e
-`wyd-bots` (2) têm suíte em `crates/`; `wyd-protocol` tem 3 alvos declarados (`pacotes`, `hardening` e `roundtrip`), sem golden de captura. Blocos
+`wyd-bots` (2) têm suíte em `crates/`; `wyd-protocol` tem 2 alvos de integração (`contrato` com `pacotes`/`limites` e `integracao` com `roundtrip`), 83 testes verdes e sem golden de captura. Blocos
 `#[test]` contados por arquivo: 25 (`net`), 31 (`core`), 24 (`sim`), 20 (`bots`). O número de casos
 executados é o do CI; a contagem estática acima não é relatório de execução.
 
 | Sistema | Unitário prova | Contrato prova | Sistema prova | E2E prova | Alvo de hoje |
 |---|---|---|---|---|---|
-| `wyd-protocol` | round-trip, cabeçalho, erro tipado | bytes dourados (`goldens`) | — | fluxo real via `bots` | nenhum teste; vetores ainda não existem |
+| `wyd-protocol` | round-trip, cabeçalho, erro tipado | bytes dourados sintéticos (`pacotes`) | — | fluxo real via `bots` | 2 alvos (`contrato`, `integracao`), 83 testes verdes; captura real pendente |
 | `wyd-net` | buffer por conexão, classificação de erro e limites | codec falso + porta falsa | duas conexões sem vazamento de estado; flood contido | `bots` conectando | 2 alvos (`integracao`, `carga`) e blocos `#[test]`; política de limites decidida (`Q-NET-1` = A), handshake real pendente de `LPRT-03` |
 | `wyd-core` | regra isolada com semente fixa | repositório falso, sem banco | tick completo determinístico | `bots` em fluxo | 3 alvos (`tick`, `classes`, `skills_quests`) e blocos `#[test]` |
 | `wyd-sim` | vetor de entrada e saída por fórmula | — | — | — | 2 alvos (`contrato`, `propriedade`) e blocos `#[test]`; fórmulas puras, sem coeficiente inventado |

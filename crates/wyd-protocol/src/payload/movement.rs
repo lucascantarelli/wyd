@@ -1,7 +1,6 @@
 //! Movimento e ação no mundo (`_MSG_Action`).
 
-use super::{check_len, PayloadError, WireField, WirePayload};
-use crate::wire::opcode::Opcode;
+use crate::quadro::validacao::wire_payload;
 
 wire_payload!(
     Action,
@@ -22,6 +21,7 @@ wire_payload!(
 mod tests {
     use super::super::round_trip;
     use super::*;
+    use crate::quadro::validacao::WirePayload;
 
     #[test]
     fn action_round_trip_keeps_route_bytes() {

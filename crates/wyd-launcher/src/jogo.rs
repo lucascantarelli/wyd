@@ -1,150 +1,38 @@
-//! Abertura do cliente (`WYD.exe`) depois de a configuração estar válida.
+//! Abertura do cliente (`WYD.exe`) — fachada do adaptador local.
 //!
-//! O launcher não executa nada às cegas: [`planejar`] confere que o executável existe
-//! **dentro** da pasta do jogo e que o nome é um arquivo simples, sem separador nem
-//! `..`; [`abrir`] só inicia o processo com o diretório de trabalho na pasta do jogo,
-//! que é o que o cliente espera para achar `Config.bin`, `serverlist.bin` e `sn.bin`.
-//!
-//! Regras:
-//!
-//! 1. **Fail-closed.** Executável ausente ou nome fora da pasta do jogo é erro; o
-//!    launcher não tenta "o próximo exe".
-//! 2. **Nada de shell.** O processo é criado direto, com argumentos explícitos; não há
-//!    interpolação de string de comando.
-//! 3. **Caminho do jogo é do jogador.** A pasta vem da janela/CLI, nunca de conteúdo
-//!    baixado.
+//! O caso de uso mora em [`crate::aplicacao::abrir_jogo`] e recebe as portas
+//! [`crate::porta::arquivo::Arquivo`] e [`crate::porta::processo::Processo`]. Esta fachada
+//! mantém as assinaturas históricas [`planejar`], [`abrir`] e [`iniciar`] com o adaptador de
+//! arquivo local e o processo do sistema.
 
-use std::fmt;
-use std::io;
-use std::path::{Path, PathBuf};
-use std::process::Command;
+use std::path::Path;
 
-/// Nome do executável do cliente na pasta do jogo.
-pub const EXE_PADRAO: &str = "WYD.exe";
+use crate::adaptador::arquivo::ArquivoLocal;
+use crate::adaptador::processo::ProcessoLocal;
+use crate::aplicacao::abrir_jogo as caso;
 
-/// Recusas ao abrir o cliente.
-#[derive(Debug)]
-pub enum JogoError {
-    /// Nome de executável com separador, `..` ou vazio.
-    NomeInvalido(String),
-    /// Executável não existe na pasta do jogo.
-    Ausente(PathBuf),
-    /// Falha ao criar o processo.
-    Io(io::Error),
-}
-
-impl fmt::Display for JogoError {
-    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
-        match self {
-            Self::NomeInvalido(nome) => write!(
-                f,
-                "executável `{nome}` recusado: informe só o nome do arquivo na pasta do jogo"
-            ),
-            Self::Ausente(caminho) => write!(
-                f,
-                "cliente não encontrado: {} (instale o cliente nessa pasta)",
-                caminho.display()
-            ),
-            Self::Io(e) => write!(f, "não foi possível abrir o cliente: {e}"),
-        }
-    }
-}
-
-impl std::error::Error for JogoError {
-    fn source(&self) -> Option<&(dyn std::error::Error + 'static)> {
-        match self {
-            Self::Io(e) => Some(e),
-            _ => None,
-        }
-    }
-}
-
-/// Tudo que a abertura precisa, já validado.
-#[derive(Debug, Clone, PartialEq, Eq)]
-pub struct Plano {
-    dir: PathBuf,
-    exe: PathBuf,
-    extras: Vec<String>,
-}
-
-impl Plano {
-    /// Pasta do jogo.
-    #[must_use]
-    pub fn dir(&self) -> &Path {
-        &self.dir
-    }
-
-    /// Caminho absoluto do executável.
-    #[must_use]
-    pub fn exe(&self) -> &Path {
-        &self.exe
-    }
-
-    /// Argumentos extras passados ao cliente.
-    #[must_use]
-    pub fn extras(&self) -> &[String] {
-        &self.extras
-    }
-}
-
-/// Relatório de uma abertura bem-sucedida.
-#[derive(Debug, Clone, PartialEq, Eq)]
-pub struct Aberto {
-    /// PID do processo criado.
-    pub pid: u32,
-    /// Executável iniciado.
-    pub exe: PathBuf,
-    /// Pasta de trabalho usada.
-    pub dir: PathBuf,
-}
+pub use crate::aplicacao::abrir_jogo::{Aberto, JogoError, Plano, EXE_PADRAO};
 
 /// Confere o executável e monta o plano, sem iniciar nada.
 pub fn planejar(dir: &Path, exe: &str, extras: &[String]) -> Result<Plano, JogoError> {
-    let nome = exe.trim();
-    if nome.is_empty()
-        || nome.contains('/')
-        || nome.contains('\\')
-        || nome == ".."
-        || nome.contains("..")
-        || Path::new(nome).is_absolute()
-    {
-        return Err(JogoError::NomeInvalido(exe.to_string()));
-    }
-    let caminho = dir.join(nome);
-    if !caminho.is_file() {
-        return Err(JogoError::Ausente(caminho));
-    }
-    Ok(Plano {
-        dir: dir.to_path_buf(),
-        exe: caminho,
-        extras: extras.to_vec(),
-    })
+    caso::planejar(&ArquivoLocal, dir, exe, extras)
 }
 
 /// Inicia o cliente do plano já verificado.
 pub fn abrir(plano: &Plano) -> Result<Aberto, JogoError> {
-    let filho = Command::new(&plano.exe)
-        .args(&plano.extras)
-        .current_dir(&plano.dir)
-        .spawn()
-        .map_err(JogoError::Io)?;
-    Ok(Aberto {
-        pid: filho.id(),
-        exe: plano.exe.clone(),
-        dir: plano.dir.clone(),
-    })
+    caso::abrir(&ProcessoLocal, plano)
 }
 
 /// Caminho completo usado pela janela: planejar → abrir.
 pub fn iniciar(dir: &Path, exe: &str, extras: &[String]) -> Result<Aberto, JogoError> {
-    let plano = planejar(dir, exe, extras)?;
-    abrir(&plano)
+    caso::iniciar(&ArquivoLocal, &ProcessoLocal, dir, exe, extras)
 }
 
 #[cfg(test)]
 mod tests {
     use super::*;
     use std::fs;
+    use std::path::PathBuf;
     use std::sync::atomic::{AtomicU64, Ordering};
 
     fn tmpdir(tag: &str) -> PathBuf {

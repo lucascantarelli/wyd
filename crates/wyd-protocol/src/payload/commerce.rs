@@ -4,8 +4,8 @@
 //! `Basedef.h:2435-2445`) contra 154 B do porte Go (`pack(1)`) e fica fora até a
 //! captura real decidir (CLIENT-10).
 
-use super::{check_len, PayloadError, WireField, WirePayload};
-use crate::wire::opcode::Opcode;
+use crate::modelo::opcode::Opcode;
+use crate::quadro::validacao::{check_len, wire_payload, PayloadError, WireField, WirePayload};
 
 wire_payload!(
     Buy,

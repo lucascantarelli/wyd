@@ -6,11 +6,13 @@
 mod comum;
 
 use comum::{open_packet, sealed_packet};
+use wyd_protocol::payload::commerce::MAX_SHOPLIST;
+use wyd_protocol::payload::{CreateMob, MessageChat, Quest, RemoveMob};
 use wyd_protocol::{
-    decode_in_place, split_frame, validate_size, verify_checksum, AccountLogin, AccountSecure,
-    Action, ApplyBonus, AttackFull, AttackOne, AttackTwo, Buy, CharacterLogin, ChecksumPolicy,
-    CreateCharacter, DeleteCharacter, Header, MessagePanel, Opcode, Sell, TargetDamage,
-    TradingItem, UpdateWeather, UseItem, WirePayload,
+    decode_in_place, encode_in_place, split_frame, validate_size, verify_checksum, AccountLogin,
+    AccountSecure, Action, ApplyBonus, AttackFull, AttackOne, AttackTwo, Buy, CharacterLogin,
+    ChecksumPolicy, CreateCharacter, DeleteCharacter, Header, MessagePanel, Opcode, ReqShopList,
+    Sell, SendItem, ShopList, TargetDamage, TradingItem, UpdateWeather, UseItem, WirePayload,
 };
 
 fn account_login_sample() -> AccountLogin {
@@ -24,6 +26,17 @@ fn account_login_sample() -> AccountLogin {
         db_need_save: 1,
         adapter_name: [11, 22, 33, 44],
     }
+}
+
+/// Sela o payload, reabre pelo fio e exige ida e volta idêntica.
+fn confere_ida_e_volta<T>(payload: &T, id: u16, key_word: u8)
+where
+    T: WirePayload + PartialEq + core::fmt::Debug,
+{
+    let mut wire = sealed_packet(payload, id, u32::from(id), key_word);
+    let (header, lido): (Header, T) = open_packet(&mut wire);
+    assert_eq!(header.id, id);
+    assert_eq!(&lido, payload);
 }
 
 #[test]
@@ -46,7 +59,7 @@ fn full_packet_compose_matches_wire_layout() {
     assert_eq!(len, AccountLogin::WIRE_LEN);
     assert_eq!(header.message_type, Opcode::AccountLogin.wire());
 
-    let checksum = wyd_protocol::encode_in_place(&mut packet, 123).expect("ofuscação");
+    let checksum = encode_in_place(&mut packet, 123).expect("ofuscação");
     assert_eq!(packet[3], checksum);
     let decoded_checksum = decode_in_place(&mut packet).expect("desofuscação");
     assert_eq!(decoded_checksum, checksum);
@@ -57,199 +70,209 @@ fn full_packet_compose_matches_wire_layout() {
 
 #[test]
 fn every_ported_payload_survives_the_wire() {
-    confere_checksums_dos_portados();
+    confere_conta_e_personagem();
+    confere_comercio_e_inventario();
+    confere_restantes();
     confere_paineis_e_clima();
     confere_ataques();
 }
 
-/// Um pacote selado por payload portado, com `id`/`seq`/chave distintos.
-/// Pacotes de conta e personagem, na ordem do contrato.
-fn portados_de_conta() -> Vec<(&'static str, Vec<u8>)> {
-    vec![
-        ("login", sealed_packet(&account_login_sample(), 1, 1, 7)),
-        (
-            "create",
-            sealed_packet(
-                &CreateCharacter {
-                    slot: 2,
-                    mob_name: *b"Kae\0\0\0\0\0\0\0\0\0\0\0\0\0",
-                    mob_class: 3,
-                },
-                2,
-                2,
-                77,
-            ),
-        ),
-        (
-            "delete",
-            sealed_packet(
-                &DeleteCharacter {
-                    slot: 1,
-                    mob_name: *b"Kae\0\0\0\0\0\0\0\0\0\0\0\0\0",
-                    password: [9u8; 12],
-                },
-                3,
-                3,
-                1,
-            ),
-        ),
-        (
-            "charlogin",
-            sealed_packet(&CharacterLogin { slot: 3, force: 1 }, 4, 4, 128),
-        ),
-        (
-            "action",
-            sealed_packet(
-                &Action {
-                    pos_x: 100,
-                    pos_y: -200,
-                    effect: 1,
-                    speed: 4,
-                    route: [5u8; 24],
-                    target_x: 150,
-                    target_y: -260,
-                },
-                5,
-                5,
-                255,
-            ),
-        ),
-        (
-            "useitem",
-            sealed_packet(
-                &UseItem {
-                    sour_type: 1,
-                    sour_pos: 2,
-                    dest_type: 3,
-                    dest_pos: 4,
-                    grid_x: 5,
-                    grid_y: 6,
-                    warp_id: 7,
-                },
-                6,
-                6,
-                0,
-            ),
-        ),
-    ]
+fn confere_conta_e_personagem() {
+    confere_ida_e_volta(&account_login_sample(), 1, 7);
+    confere_ida_e_volta(
+        &AccountSecure {
+            numeric_token: [1, 2, 3, 4, 5, 6],
+            unknown: [0u8; 10],
+            change_numeric: 1,
+        },
+        2,
+        45,
+    );
+    confere_ida_e_volta(
+        &CreateCharacter {
+            slot: 2,
+            mob_name: *b"Kae\0\0\0\0\0\0\0\0\0\0\0\0\0",
+            mob_class: 3,
+        },
+        3,
+        77,
+    );
+    confere_ida_e_volta(
+        &DeleteCharacter {
+            slot: 1,
+            mob_name: *b"Kae\0\0\0\0\0\0\0\0\0\0\0\0\0",
+            password: [9u8; 12],
+        },
+        4,
+        1,
+    );
+    confere_ida_e_volta(&CharacterLogin { slot: 3, force: 1 }, 5, 128);
+    confere_ida_e_volta(
+        &Action {
+            pos_x: 100,
+            pos_y: -200,
+            effect: 1,
+            speed: 4,
+            route: [5u8; 24],
+            target_x: 150,
+            target_y: -260,
+        },
+        6,
+        255,
+    );
 }
 
-/// Pacotes de comércio, economia e segundo fator.
-fn portados_de_jogo() -> Vec<(&'static str, Vec<u8>)> {
-    vec![
-        (
-            "trading",
-            sealed_packet(
-                &TradingItem {
-                    dest_place: 1,
-                    dest_slot: 2,
-                    src_place: 3,
-                    src_slot: 4,
-                    warp_id: 99,
-                },
-                7,
-                7,
-                9,
-            ),
-        ),
-        (
-            "buy",
-            sealed_packet(
-                &Buy {
-                    target_id: 12,
-                    target_inven_pos: -1,
-                    my_inven_pos: 7,
-                    coin: 5000,
-                },
-                8,
-                8,
-                42,
-            ),
-        ),
-        (
-            "sell",
-            sealed_packet(
-                &Sell {
-                    target_id: 12,
-                    my_type: 2,
-                    my_pos: 8,
-                },
-                9,
-                9,
-                43,
-            ),
-        ),
-        (
-            "bonus",
-            sealed_packet(
-                &ApplyBonus {
-                    bonus_type: 0,
-                    detail: 3,
-                    target_id: 55,
-                },
-                10,
-                10,
-                44,
-            ),
-        ),
-        (
-            "secure",
-            sealed_packet(
-                &AccountSecure {
-                    numeric_token: [1, 2, 3, 4, 5, 6],
-                    unknown: [0u8; 10],
-                    change_numeric: 1,
-                },
-                11,
-                11,
-                45,
-            ),
-        ),
-    ]
+fn confere_comercio_e_inventario() {
+    confere_ida_e_volta(
+        &UseItem {
+            sour_type: 1,
+            sour_pos: 2,
+            dest_type: 3,
+            dest_pos: 4,
+            grid_x: 5,
+            grid_y: 6,
+            warp_id: 7,
+        },
+        7,
+        0,
+    );
+    confere_ida_e_volta(
+        &TradingItem {
+            dest_place: 1,
+            dest_slot: 2,
+            src_place: 3,
+            src_slot: 4,
+            warp_id: 99,
+        },
+        8,
+        9,
+    );
+    confere_ida_e_volta(
+        &Buy {
+            target_id: 12,
+            target_inven_pos: -1,
+            my_inven_pos: 7,
+            coin: 5000,
+        },
+        9,
+        42,
+    );
+    confere_ida_e_volta(
+        &Sell {
+            target_id: 12,
+            my_type: 2,
+            my_pos: 8,
+        },
+        10,
+        43,
+    );
+    confere_ida_e_volta(
+        &ApplyBonus {
+            bonus_type: 0,
+            detail: 3,
+            target_id: 55,
+        },
+        11,
+        44,
+    );
+
+    let mut items = [[0u8; 8]; MAX_SHOPLIST];
+    items[0] = [0x2f, 0x00, 43, 37, 0, 0, 0, 0];
+    confere_ida_e_volta(
+        &ShopList {
+            shop_type: 0,
+            items,
+            tax: 0,
+        },
+        12,
+        18,
+    );
+    confere_ida_e_volta(
+        &ReqShopList {
+            target: 4784,
+            unk: 0,
+        },
+        13,
+        53,
+    );
+    confere_ida_e_volta(
+        &SendItem {
+            inv_type: 1,
+            slot: 3,
+            item: [0x2f, 0x0d, 43, 37, 0, 0, 0, 0],
+        },
+        14,
+        54,
+    );
 }
 
-/// Um pacote selado por payload portado: conta/personagem e depois jogo.
-fn portados_selados() -> Vec<(&'static str, Vec<u8>)> {
-    let mut casos = portados_de_conta();
-    casos.extend(portados_de_jogo());
-    casos
+fn confere_restantes() {
+    confere_ida_e_volta(
+        &Quest {
+            npc_index: 1042,
+            confirm: 1,
+        },
+        15,
+        17,
+    );
+
+    let mut texto = [0u8; 128];
+    texto[..3].copy_from_slice(b"/cp");
+    confere_ida_e_volta(&MessageChat { text: texto }, 16, 21);
+
+    let mut mob_name = [0u8; 16];
+    mob_name[..7].copy_from_slice(b"Ciclope");
+    confere_ida_e_volta(
+        &CreateMob {
+            pos_x: 100,
+            pos_y: 200,
+            mob_id: 1001,
+            mob_name,
+            equip: [0; 16],
+            affect: [0; 32],
+            guild: 7,
+            guild_member_type: 3,
+            unknow: [0; 3],
+            level: 171,
+            ac: 40,
+            damage: 55,
+            merchant: 1,
+            attack_run: 82,
+            direction: 3,
+            chaos_rate: 0,
+            max_hp: 15_000,
+            max_mp: 0,
+            hp: 15_000,
+            mp: 0,
+            strength: 10,
+            intelligence: 11,
+            dexterity: 12,
+            constitution: 13,
+            create_type: CreateMob::CREATE_JUST_ENTERED,
+            anct_code: [0; 16],
+            tab: [0; 26],
+            hold: 0,
+        },
+        17,
+        22,
+    );
+    confere_ida_e_volta(
+        &RemoveMob {
+            remove_type: RemoveMob::DEATH,
+        },
+        18,
+        23,
+    );
 }
 
-/// Desofusca cada pacote portado e confere o checksum com a política estrita.
-fn confere_checksums_dos_portados() {
-    let cases = portados_selados();
-    assert_eq!(cases.len(), 11);
-    for (name, mut wire) in cases {
-        let computed = decode_in_place(&mut wire).expect("desofuscação válida");
-        let (header, _) = split_frame(&wire).expect("frame válido pós-decode");
-        verify_checksum(computed, header.checksum, ChecksumPolicy::Strict)
-            .unwrap_or_else(|_| panic!("checksum íntegro de {name}"));
-    }
-}
-
-/// Pacotes de texto e de clima: abertura tipada devolve o corpo original.
 fn confere_paineis_e_clima() {
     let mut panel_text = [0u8; 128];
     panel_text[..5].copy_from_slice(b"hello");
-    let mut panel = sealed_packet(&MessagePanel { text: panel_text }, 12, 12, 46);
-    let (_, body): (Header, MessagePanel) = open_packet(&mut panel);
-    assert_eq!(body.text_bytes(), b"hello");
-
-    let mut weather = sealed_packet(&UpdateWeather { current_weather: 3 }, 13, 13, 47);
-    let (header, body): (Header, UpdateWeather) = open_packet(&mut weather);
-    assert_eq!(header.id, 13);
-    assert_eq!(body.current_weather, 3);
+    confere_ida_e_volta(&MessagePanel { text: panel_text }, 19, 46);
+    confere_ida_e_volta(&UpdateWeather { current_weather: 3 }, 20, 47);
 }
 
-/// Ataques: um caso por variante, do pacote completo ao de dois alvos.
 fn confere_ataques() {
-    confere_attack_full();
-    confere_attack_one();
-    confere_attack_two();
-}
-
-/// `AttackFull` com quatro alvos volta idêntico.
-fn confere_attack_full() {
     let full = AttackFull {
         unk_1: [1, 2, 3, 4],
         current_hp: 500,
@@ -275,13 +298,8 @@ fn confere_attack_full() {
             damage: 100 + index as i32,
         }),
     };
-    let mut wire = sealed_packet(&full, 14, 14, 48);
-    let (_, back): (Header, AttackFull) = open_packet(&mut wire);
-    assert_eq!(back, full);
-}
+    confere_ida_e_volta(&full, 21, 48);
 
-/// `AttackOne` com um alvo preserva o dano.
-fn confere_attack_one() {
     let one = AttackOne {
         unk_1: [0; 4],
         current_hp: 0,
@@ -307,13 +325,8 @@ fn confere_attack_one() {
             damage: 77,
         }],
     };
-    let mut wire = sealed_packet(&one, 15, 15, 49);
-    let (_, back): (Header, AttackOne) = open_packet(&mut wire);
-    assert_eq!(back.dam[0].damage, 77);
-}
+    confere_ida_e_volta(&one, 22, 49);
 
-/// `AttackTwo` com dois alvos preserva o dano do segundo.
-fn confere_attack_two() {
     let two = AttackTwo {
         unk_1: [0; 4],
         current_hp: 0,
@@ -345,18 +358,17 @@ fn confere_attack_two() {
             },
         ],
     };
-    let mut wire = sealed_packet(&two, 16, 16, 50);
-    let (_, back): (Header, AttackTwo) = open_packet(&mut wire);
-    assert_eq!(back.dam[1].damage, 88);
+    confere_ida_e_volta(&two, 23, 50);
 }
 
 #[test]
-fn tampered_body_fails_strict_checksum() {
+fn tampered_checksum_fails_strict_checksum() {
     // O checksum do CPSock é soma(cifrado) − soma(claro): cada byte contribui
-    // com ±f(trans), ou seja, ele é função da chave, não do conteúdo. Tamper de
-    // 1 byte do corpo preserva o valor — o Strict detecta corrupção do campo.
+    // com ±f(trans), ou seja, ele é função da chave, não do conteúdo. Adulterar
+    // o CheckSum declarado no HEADER diverge do calculado; Strict recusa e
+    // Tolerant aceita.
     let mut wire = sealed_packet(&account_login_sample(), 1, 1, 7);
-    wire[3] ^= 0xFF; // adultera o CheckSum declarado no HEADER
+    wire[3] ^= 0xFF;
     let computed = decode_in_place(&mut wire).expect("formato ainda válido");
     let (header, _) = split_frame(&wire).expect("enquadramento pós-decode");
     assert_eq!(header.checksum, 0xFF ^ sealed_checksum());

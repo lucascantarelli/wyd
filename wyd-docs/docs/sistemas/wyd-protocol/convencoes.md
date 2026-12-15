@@ -76,7 +76,7 @@ versão e data — a página **ainda não existe** e é teto de `wyd-protocol-0.
 | Situação | Como aparece |
 |---|---|
 | outra página desta árvore | link relativo: `goldens/como-capturar.md` |
-| código do crate | texto simples: `crates/wyd-protocol/src/wire/header.rs:18` |
+| código do crate | texto simples: `crates/wyd-protocol/src/modelo/cabecalho.rs:18` |
 | página planejada | caminho em `code`, sem link: `wire/tabela-de-opcodes.md` |
 | golden | ID em `code` + página que o descreve |
 

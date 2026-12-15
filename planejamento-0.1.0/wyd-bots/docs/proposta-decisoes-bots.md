@@ -8,12 +8,13 @@
 > `wyd-0.1.0.md` §7.1, §7.3 (X13) e §7.6; `AGENTS.md` §8
 > Revisado em: 2026-11-29
 
-**Estado:** proposto (2026-11-23). Nenhuma pergunta segue aguardando o dono: `Q-BOT-1`, `Q-BOT-2` e
-`Q-BOT-3` foram respondidas (= A, §4) e `Q-BOT-4` fechou por **regra vigente** (`Q-BOT-4` = A derivada,
-§4), sem escolha do usuário. `LBOT-03` continua **aberta como medição**: a política foi decidida, o
-número não. Nada foi aplicado. **Não há medição de carga, conexão simultânea nem latência**; o único
-número desta página é a meta de 85% de `AGENTS.md` §8, que é regra existente, não medição. Qualquer
-limiar numérico continua a medir, não a inventar.
+**Estado:** decisões registradas em 2026-11-23; execução das fatias e fases em `wyd-bots-0.1.0.md` e
+[`componentes.md`](../../../wyd-docs/docs/sistemas/wyd-bots/arquitetura/componentes.md) (2026-12-15).
+Nenhuma pergunta segue aguardando o dono: `Q-BOT-1`, `Q-BOT-2` e `Q-BOT-3` foram respondidas (= A, §4)
+e `Q-BOT-4` fechou por **regra vigente** (`Q-BOT-4` = A derivada, §4), sem escolha do usuário. As medições
+deste arquivo (§2) são históricas (2026-11-23/2026-11-29) e não descrevem a árvore atual. `LBOT-03`
+segue fechada só no escopo de processo; a escada de jogo e as recusas por motivo dependem de
+`LPRT-03`/EPROD, sem número inventado.
 
 ## 1. Fronteira
 

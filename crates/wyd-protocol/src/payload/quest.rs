@@ -8,8 +8,7 @@
 //!
 //! O cliente não tem janela de quest: a resposta é `_MSG_MessagePanel`/`SendSay`.
 
-use super::{check_len, PayloadError, WireField, WirePayload};
-use crate::wire::opcode::Opcode;
+use crate::quadro::validacao::wire_payload;
 
 wire_payload!(Quest, Quest, 20, [(12, npc_index, i32), (16, confirm, i32)]);
 
@@ -17,7 +16,8 @@ wire_payload!(Quest, Quest, 20, [(12, npc_index, i32), (16, confirm, i32)]);
 mod tests {
     use super::super::{declared_len, round_trip};
     use super::*;
-    use crate::wire::opcode::Opcode;
+    use crate::modelo::opcode::Opcode;
+    use crate::quadro::validacao::WirePayload;
 
     #[test]
     fn quest_round_trip() {

@@ -2,9 +2,15 @@
 //!
 //! Cada struct representa o pacote **inteiro** (o `HEADER` de 12 bytes continua no
 //! início), mas apenas o corpo é lido/escrito — o cabeçalho é responsabilidade de
-//! [`Header`](crate::wire::header::Header). Offsets e tamanhos vêm do
+//! [`Header`](crate::modelo::Header). Offsets e tamanhos vêm do
 //! `wyd-docs/docs/sistemas/wyd-protocol/referencia/contrato-do-codec.md` §1 e
 //! de `arquitetura/componentes.md`; o golden por família ainda não existe.
+//!
+//! O contrato comum (erro, `WirePayload`, campo little-endian, string fixa e a
+//! macro de layout) mora em [`crate::quadro::campos`] e é exposto por
+//! [`crate::quadro::validacao`] e reexportado aqui para os consumidores dos
+//! tipos de payload. Este módulo guarda apenas os tipos, os reexports e o
+//! índice de tamanhos portados.
 //!
 //! Regras de segurança do parser:
 //! - nada de `unwrap`/`panic` em bytes de rede: toda entrada é validada por
@@ -12,272 +18,10 @@
 //! - somente layouts **documentados** viram tipo aqui. Pacote com layout
 //!   UNVERIFIED (ex.: `MSG_Trade`) fica de fora até a captura real (CLIENT-02);
 //! - strings do protocolo são `char[N]` em bytes crus — nada de UTF-8 assumido.
-//!
-//! Um domínio por arquivo (SRP); este `mod.rs` só tem o contrato, as macros e o
-//! índice de tamanhos.
 
-use core::fmt;
-
-use crate::wire::header::Header;
-use crate::wire::opcode::Opcode;
-use crate::ProtocolError;
-
-/// Erros de payload — nenhum caminho de parse causa panic.
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
-pub enum PayloadError {
-    /// Buffer não tem exatamente o tamanho de fio do pacote.
-    BadLength {
-        /// Tamanho que o layout exige.
-        expected: usize,
-        /// Tamanho recebido no buffer.
-        got: usize,
-    },
-    /// Opcode conhecido mas sem layout documentado (UNVERIFIED, CLIENT-02).
-    Unported {
-        /// Opcode sem layout portado.
-        opcode: Opcode,
-    },
-    /// Cabeçalho de um opcode diferente do tipo que está sendo decodificado.
-    WrongOpcode {
-        /// Opcode que o tipo espera.
-        expected: Opcode,
-        /// Valor de `HEADER.Type` recebido.
-        got: u16,
-    },
-    /// String maior que o campo `char[N]` de destino.
-    StringTooLong {
-        /// Capacidade do campo de destino.
-        max: usize,
-        /// Tamanho da string recebida.
-        got: usize,
-    },
-}
-
-impl fmt::Display for PayloadError {
-    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
-        match self {
-            Self::BadLength { expected, got } => {
-                write!(
-                    f,
-                    "tamanho de pacote inválido: esperado {expected}, recebido {got}"
-                )
-            }
-            Self::Unported { opcode } => {
-                write!(f, "opcode sem layout documentado: {}", opcode.const_name())
-            }
-            Self::WrongOpcode { expected, got } => {
-                write!(
-                    f,
-                    "opcode divergente: esperado {}, recebido {got:#06x}",
-                    expected.const_name()
-                )
-            }
-            Self::StringTooLong { max, got } => {
-                write!(f, "string de {got} bytes não cabe no campo de {max}")
-            }
-        }
-    }
-}
-
-impl std::error::Error for PayloadError {}
-
-fn check_len(expected: usize, got: usize) -> Result<(), PayloadError> {
-    if expected == got {
-        Ok(())
-    } else {
-        Err(PayloadError::BadLength { expected, got })
-    }
-}
-
-/// Contrato de um payload de tamanho fixo.
-pub trait WirePayload: Sized {
-    /// Opcode correspondente na tabela gerada.
-    const OPCODE: Opcode;
-    /// Tamanho total do pacote (cabeçalho + corpo).
-    const WIRE_LEN: usize;
-
-    /// Decodifica o pacote inteiro (com `HEADER`), validando o tamanho.
-    fn decode(packet: &[u8]) -> Result<Self, PayloadError>;
-
-    /// Escreve apenas o corpo em `packet` (o `HEADER` já deve estar lá).
-    fn encode_into(&self, packet: &mut [u8]) -> Result<(), PayloadError>;
-
-    /// Decodifica exigindo que o `HEADER` seja do opcode e do tamanho de `Self`.
-    ///
-    /// `Self::decode` valida apenas o tamanho do buffer; um chamador que recebe
-    /// o frame de outro opcode precisa deste gate para não interpretar o corpo
-    /// errado. O cabeçalho deve estar claro (já desofuscado).
-    fn decode_checked(packet: &[u8]) -> Result<Self, ProtocolError> {
-        let header = Header::decode_checked(packet)?;
-        if header.message_type != Self::OPCODE.wire() {
-            return Err(PayloadError::WrongOpcode {
-                expected: Self::OPCODE,
-                got: header.message_type,
-            }
-            .into());
-        }
-        if usize::from(header.size) != Self::WIRE_LEN {
-            return Err(PayloadError::BadLength {
-                expected: Self::WIRE_LEN,
-                got: usize::from(header.size),
-            }
-            .into());
-        }
-        Self::decode(packet).map_err(ProtocolError::from)
-    }
-}
-
-/// Leitura/escrita little-endian de um campo do pacote.
-///
-/// `read` só é chamado depois de [`check_len`] confirmar o tamanho do pacote, e
-/// todo offset é menor que o tamanho declarado — logo não há acesso fora do buffer.
-pub trait WireField: Sized {
-    /// Tamanho do campo em bytes.
-    const LEN: usize;
-    /// Lê o campo em `off`.
-    fn read(buf: &[u8], off: usize) -> Self;
-    /// Escreve o campo em `off`.
-    fn write(self, buf: &mut [u8], off: usize);
-}
-
-macro_rules! wire_scalar {
-    ($ty:ty, $len:expr) => {
-        impl WireField for $ty {
-            const LEN: usize = $len;
-
-            fn read(buf: &[u8], off: usize) -> Self {
-                let mut raw = [0u8; $len];
-                raw.copy_from_slice(&buf[off..off + $len]);
-                <$ty>::from_le_bytes(raw)
-            }
-
-            fn write(self, buf: &mut [u8], off: usize) {
-                buf[off..off + $len].copy_from_slice(&self.to_le_bytes());
-            }
-        }
-    };
-}
-
-wire_scalar!(u8, 1);
-wire_scalar!(i16, 2);
-wire_scalar!(u16, 2);
-wire_scalar!(i32, 4);
-wire_scalar!(u32, 4);
-wire_scalar!(i64, 8);
-
-impl<const N: usize> WireField for [u8; N] {
-    const LEN: usize = N;
-
-    fn read(buf: &[u8], off: usize) -> Self {
-        let mut raw = [0u8; N];
-        raw.copy_from_slice(&buf[off..off + N]);
-        raw
-    }
-
-    fn write(self, buf: &mut [u8], off: usize) {
-        buf[off..off + N].copy_from_slice(&self);
-    }
-}
-
-impl<const N: usize> WireField for [u16; N] {
-    const LEN: usize = N * 2;
-
-    fn read(buf: &[u8], off: usize) -> Self {
-        let mut raw = [0u16; N];
-        for (index, slot) in raw.iter_mut().enumerate() {
-            *slot = u16::read(buf, off + index * 2);
-        }
-        raw
-    }
-
-    fn write(self, buf: &mut [u8], off: usize) {
-        for (index, value) in self.iter().enumerate() {
-            u16::write(*value, buf, off + index * 2);
-        }
-    }
-}
-
-impl<const N: usize> WireField for [i32; N] {
-    const LEN: usize = N * 4;
-
-    fn read(buf: &[u8], off: usize) -> Self {
-        let mut raw = [0i32; N];
-        for (index, slot) in raw.iter_mut().enumerate() {
-            *slot = i32::read(buf, off + index * 4);
-        }
-        raw
-    }
-
-    fn write(self, buf: &mut [u8], off: usize) {
-        for (index, value) in self.iter().enumerate() {
-            i32::write(*value, buf, off + index * 4);
-        }
-    }
-}
-
-/// Recorte de um `char[N]` até o primeiro `NUL` (o protocolo não é UTF-8).
-#[must_use]
-pub fn nul_trimmed(bytes: &[u8]) -> &[u8] {
-    match bytes.iter().position(|byte| *byte == 0) {
-        Some(end) => &bytes[..end],
-        None => bytes,
-    }
-}
-
-/// Escreve uma string de tamanho fixo, com padding NUL, sem cópia parcial.
-///
-/// O destino é zerado somente depois de a string caber; em erro ele fica
-/// intacto. O protocolo é byte cru: nenhum UTF-8 é assumido ou validado.
-pub fn write_fixed_string(out: &mut [u8], value: &[u8]) -> Result<(), PayloadError> {
-    if value.len() > out.len() {
-        return Err(PayloadError::StringTooLong {
-            max: out.len(),
-            got: value.len(),
-        });
-    }
-    out.fill(0);
-    out[..value.len()].copy_from_slice(value);
-    Ok(())
-}
-
-/// Monta um `char[N]` já com padding NUL.
-pub fn fixed_string<const N: usize>(value: &[u8]) -> Result<[u8; N], PayloadError> {
-    let mut out = [0u8; N];
-    write_fixed_string(&mut out, value)?;
-    Ok(out)
-}
-
-/// Declara um payload de tamanho fixo com offsets explícitos do protocolo.
-macro_rules! wire_payload {
-    ($name:ident, $opcode:ident, $len:expr, [$(($off:expr, $field:ident, $ty:ty)),* $(,)?]) => {
-        #[doc = concat!("Payload de fio do opcode `", stringify!($opcode), "`.")]
-        #[derive(Debug, Clone, Copy, PartialEq, Eq)]
-        pub struct $name {
-            $(
-                #[doc = concat!("Campo `", stringify!($field), "` no offset ", $off, ".")]
-                pub $field: $ty,
-            )*
-        }
-
-        impl WirePayload for $name {
-            const OPCODE: Opcode = Opcode::$opcode;
-            const WIRE_LEN: usize = $len;
-
-            fn decode(packet: &[u8]) -> Result<Self, PayloadError> {
-                check_len(Self::WIRE_LEN, packet.len())?;
-                Ok(Self {
-                    $($field: <$ty as WireField>::read(packet, $off),)*
-                })
-            }
-
-            fn encode_into(&self, packet: &mut [u8]) -> Result<(), PayloadError> {
-                check_len(Self::WIRE_LEN, packet.len())?;
-                $(<$ty as WireField>::write(self.$field, packet, $off);)*
-                Ok(())
-            }
-        }
-    };
-}
+pub use crate::quadro::validacao::{
+    fixed_string, nul_trimmed, write_fixed_string, PayloadError, WireField, WirePayload,
+};
 
 pub mod auth;
 pub mod character;
@@ -302,19 +46,19 @@ pub use ui::{MessageChat, MessagePanel, UpdateWeather};
 /// Exige layout documentado para o opcode (etapa payload do pipeline).
 ///
 /// `Unported` nunca vira parse: é o gate contra layout UNVERIFIED.
-pub fn require_ported(opcode: Opcode) -> Result<usize, PayloadError> {
+pub fn require_ported(opcode: crate::modelo::Opcode) -> Result<usize, PayloadError> {
     declared_len(opcode).ok_or(PayloadError::Unported { opcode })
 }
 
 /// `true` quando o opcode já tem um tipo de payload implementado.
 #[must_use]
-pub fn is_ported(opcode: Opcode) -> bool {
+pub fn is_ported(opcode: crate::modelo::Opcode) -> bool {
     declared_len(opcode).is_some()
 }
 
 /// Itera os opcodes com layout portado, derivados de [`declared_len`].
-pub fn ported_opcodes() -> impl Iterator<Item = Opcode> + 'static {
-    Opcode::ALL
+pub fn ported_opcodes() -> impl Iterator<Item = crate::modelo::Opcode> + 'static {
+    crate::modelo::Opcode::ALL
         .iter()
         .copied()
         .filter(|opcode| declared_len(*opcode).is_some())
@@ -324,7 +68,8 @@ pub fn ported_opcodes() -> impl Iterator<Item = Opcode> + 'static {
 ///
 /// `None` = layout ainda não documentado/UNVERIFIED (vai para a CLIENT-02).
 #[must_use]
-pub fn declared_len(opcode: Opcode) -> Option<usize> {
+pub fn declared_len(opcode: crate::modelo::Opcode) -> Option<usize> {
+    use crate::modelo::Opcode;
     match opcode {
         Opcode::AccountLogin => Some(AccountLogin::WIRE_LEN),
         Opcode::CreateCharacter => Some(CreateCharacter::WIRE_LEN),
@@ -395,17 +140,18 @@ mod tests {
 
     #[test]
     fn require_ported_rejects_unverified_layout() {
-        assert_eq!(require_ported(Opcode::AccountLogin), Ok(116));
+        assert_eq!(require_ported(crate::Opcode::AccountLogin), Ok(116));
         assert_eq!(
-            require_ported(Opcode::Trade),
+            require_ported(crate::Opcode::Trade),
             Err(PayloadError::Unported {
-                opcode: Opcode::Trade
+                opcode: crate::Opcode::Trade
             })
         );
     }
 
     #[test]
     fn declared_len_covers_every_portable_message() {
+        use crate::Opcode;
         assert_eq!(declared_len(Opcode::AccountLogin), Some(116));
         assert_eq!(declared_len(Opcode::Attack), Some(164));
         assert_eq!(declared_len(Opcode::AttackOne), Some(68));

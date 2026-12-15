@@ -2,7 +2,7 @@
 > Público: Desenvolvedor do `wyd-protocol`, `wyd-net` e `wyd-core`
 > Dono: equipe do wyd-protocol
 
-**Estado:** proposto. Superfície implementada (`V`: 24 `.rs`, 35 funções públicas, 3 alvos e testes). O que falta é o golden de captura que prova os offsets do handshake (`LPRT-03`/`LPRT-06`).
+**Estado:** vigente (2026-12-15); `P0`, `P1` e `P2` executados. Superfície implementada (`V`: 33 `.rs`, 36 funções públicas, 2 alvos de integração e 83 testes). O que falta é o golden de captura que prova os offsets do handshake (`LPRT-03`/`LPRT-06`).
 
 Esta página é a **consulta rápida** do contrato do crate. Ela não é dona de offset, largura ou terminador:
 esses fatos pertencem às páginas de `wire/` e `payloads/` e só valem com golden — nenhuma delas existe
@@ -118,14 +118,14 @@ contrato está incompleto.
 
 | Assunto | Decidido (data) | Código | Prova de captura |
 |---|---|---|---|
-| Checksum divergente | recusar em `Strict` | `check_checksum` + `hardening_codec` | falta golden de frame corrompido |
+| Checksum divergente | recusar em `Strict` | `check_checksum` + `limites` | falta golden de frame corrompido |
 | Leitura do fio | explícita, sem `unsafe` (`LPRT-05`) | `Header`/`Frame` + testes de offset | offsets seguem `H` (`LPRT-03`) |
-| Limite de frame | `Size = 8192` aceito; acima, erro (`LPRT-07`) | `validate_size` + `hardening_codec` | borda exige golden (`LPRT-10`) |
+| Limite de frame | `Size = 8192` aceito; acima, erro (`LPRT-07`) | `validate_size` + `limites` | borda exige golden (`LPRT-10`) |
 | `Type` desconhecido | `UnknownType`; reação é de `wyd-net` (`LPRT-08`) | `inspect`/`inspect_exact` | falta golden de opcode real |
 | Payload | tipado e validado; bytes crus não saem (`LPRT-18`) | 23 layouts + roundtrip | golden por família (`LPRT-06`) |
 | Ofuscação | XOR por tabela; não é criptografia (`LPRT-17`) | `encode_in_place`/`decode_in_place` | falta exemplo de captura |
 | Strings | sem transcodificação; `char[N]` (`LPRT-06`) | `fixed_string`/`write_fixed_string` | **bloqueada como prova** |
-| `KeyWord` | recebida do chamador (`LPRT-03`) | 256 valores no `hardening_codec` | **bloqueada como prova** |
+| `KeyWord` | recebida do chamador (`LPRT-03`) | 256 valores em `limites` | **bloqueada como prova** |
 | Catálogo | 198 opcodes congelados; total medido do gerador | `Opcode::ALL` | gerador não versionado nesta árvore |
 
 As duas linhas bloqueadas não têm captura: o ECAP e o peer A1 existem, mas não há operação com o
@@ -145,7 +145,7 @@ captura pelo processo de `LPRT-10`.
 
 ## 5. Erros: o que o chamador pode assumir
 
-1. **Nenhum panic em decode** (`RNF-PRT-003`): entrada hostil até o limite produz erro, não queda; `hardening_codec` percorre todo prefixo e todo `Size` válido.
+1. **Nenhum panic em decode** (`RNF-PRT-003`): entrada hostil até o limite produz erro, não queda; `limites` percorre todo prefixo e todo `Size` válido.
 2. **Nenhum `unsafe`** na leitura do fio (`RNF-PRT-002`); o crate declara `unsafe_code = "forbid"`.
 3. **Determinismo** (`RNF-PRT-001`): o mesmo input produz o mesmo output em qualquer plataforma.
 4. **Erro classificado**: `ProtocolError::class` diz se é recuperável ou fatal; a política de conexão não é dele.

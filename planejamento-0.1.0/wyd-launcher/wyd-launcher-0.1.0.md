@@ -2,11 +2,12 @@
 > Público: desenvolvimento, arquitetura e QA do `wyd-launcher`
 > Dono: equipe do `wyd-launcher`
 > Base: [`reorganizacao-em-camadas.md`](docs/planos/reorganizacao-em-camadas.md); [`reorganizacao-da-ui-em-camadas.md`](docs/planos/reorganizacao-da-ui-em-camadas.md); [`metricas.md`](docs/planos/metricas.md); [`lacunas.md`](lacunas.md); `crates/wyd-launcher/`
-> Revisado em: 2026-12-14
+> Revisado em: 2026-12-15
 
 **Estado:** execução. As fatias `F1`–`F3` foram entregues em **2026-12-04**: launcher funcional com
 atualização por manifesto e patch, verificação de integridade e UI. Os dois planos de reorganização em
-camadas são **proposta** de 2026-12-14; abrem com o aceite do dono.
+camadas foram aceitos em **2026-12-15**; no mesmo dia as fases `L0`, `L1`, `L2`, `L3`, `L4` e `L5`
+foram executadas (155 testes verdes no launcher e 21 na UI) e `L6` segue pendente.
 
 ## 1. Escopo
 
@@ -17,22 +18,40 @@ acompanha. Não decide regra de jogo, não fala com o servidor de jogo e não es
 
 As medições de módulo, teste e cobertura estão na §2 do
 [`reorganizacao-em-camadas.md`](docs/planos/reorganizacao-em-camadas.md) e na
-[`metricas.md`](docs/planos/metricas.md) (`V`, 2026-12-04). Esta página não repete número.
+[`metricas.md`](docs/planos/metricas.md) (`V`, 2026-12-15). Esta página não repete número.
 
 ## 3. Decisões do dono (2026-12-14)
 
 | Decisão | Como fica |
 |---|---|
-| Camadas | `dominio`, `aplicacao`, `adaptadores`, `infra`, `bootstrap` |
+| Camadas | `modelo`, `dominio`, `aplicacao`, `porta`, `adaptador` e `bin` (plano §4) |
 | UI | plano próprio, [`reorganizacao-da-ui-em-camadas.md`](docs/planos/reorganizacao-da-ui-em-camadas.md) |
 | `G-19` | aceite de termos e atalho aceito em 2026-12-07 |
 
 ## 4. O que falta
 
-- **Aceite dos planos**: o dono marca a linha do `wyd-launcher` e a do `wyd-launcher-ui` na §1 do
-  `checklist-aceite-donos.md`.
-- **Canais** (`Q-LC-1`/`Q-LC-2`): a lista de canais espera captura de tráfego.
+- **Aceite dos planos**: concluído em 2026-12-15 (`checklist-aceite-donos.md` §2).
+- **`L0` e `L1`**: feitas em 2026-12-15; matriz publicada e 134 testes na `L1` (vetores, recusas e
+  rollback, com dublê da porta `Fonte` no patch).
+- **`L2`**: feita em 2026-12-15; `modelo/` e `dominio/` puros extraídos, fachadas de topo mantêm a API
+  pública e `tests/contrato/modelo_dominio.rs` guarda a pureza; 137 testes verdes naquele marco.
+- **`L3`**: feita em 2026-12-15; portas `Fonte`, `Arquivo`, `Processo` e `Relogio`, casos de uso em
+  `aplicacao/` e `ArquivoLocal` extraídos, fachadas mantêm a API pública e
+  `tests/contrato/aplicacao.rs` prova pureza e casos de uso com dublês; total de 146 testes verdes.
+- **`L4`**: feita em 2026-12-15; adaptadores HTTP, arquivo/fonte de diretório, processo e relógio e
+  codecs `serverlist`/`sn.bin`, `Config.bin` e `WYT` movidos para `adaptador/`, com fachadas e API
+  pública preservadas; `tests/contrato/adaptadores.rs` prova portas e substituição; 149 testes verdes.
+- **`L5`**: feita em 2026-12-15; API fina em `src/api/` (`Api::com_portas` para dublês, `ErroApi` e
+  `Progresso`/`PlanoAtualizacao` tipados) e UI importando só `wyd_launcher::api`, sem verificar
+  assinatura nem aplicar patch; `tests/contrato/interface.rs` prova a fronteira; 155 testes no
+  launcher e 21 na UI.
+- **`L6`**: guarda de importação/teto de 300 linhas e divisão dos três arquivos acima do teto seguem
+  pendentes; é o próximo item da fila.
+- **Canais** (`Q-LC-1`/`Q-LC-2`): a lista de canais espera captura de tráfego do cliente; não bloqueia
+  `L1`–`L5`.
 - **Manifesto e patch**: o formato está escrito; a origem das versões segue em `lacunas.md`.
+- **UI** (`U1`–`U6`) e empacotamento/updater (`LLCH-04`): só a UI tem código de estado inicial; NSIS e
+  updater não existem.
 
 ## 5. Páginas do sistema
 
@@ -52,7 +71,7 @@ As medições de módulo, teste e cobertura estão na §2 do
 ## 6. Como verificar
 
 ```bash
-cargo nextest run -p wyd-launcher --tests
+cargo test -p wyd-launcher --all-targets
 make doc-build                               # link e âncora do site
 ```
 

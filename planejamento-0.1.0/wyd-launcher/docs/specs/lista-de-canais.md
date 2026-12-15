@@ -4,19 +4,24 @@
 > Público: desenvolvimento do launcher, `wyd-portal` (fonte da lista), `wyd-server` (presença), QA
 > Dono: equipe do `wyd-launcher`; **aceite do byte é do dono do sistema**
 > Base: `docs/proposta-decisoes-launcher.md` (`Q-LCH-2` = A); `lacunas.md` `LLCH-02`; `docs/specs/requisitos.md` `RF-LCH-005`; `docs/planos/reorganizacao-em-camadas.md`; `crates/wyd-db/migrations/0007_game_session.sql`; `crates/wyd-db/migrations/0023_views.sql`
-> Revisado em: 2026-12-06
+> Revisado em: 2026-12-15
 
-**Estado:** proposto (2026-12-02; Q-LC-1/2 aguardam captura; Q-LC-3/4 decididas em 2026-12-06) — **proposta de byte do autor desta página, não decisão do dono.**
+**Estado:** proposta de byte (2026-12-02) com implementação F2/L1 existente (2026-12-15): `Q-LC-1`/`Q-LC-2` aguardam captura do cliente; `Q-LC-3`/`Q-LC-4` decididas em 2026-12-06. O byte da célula 0 e a porta do host ainda são **proposta do autor desta página, não decisão do dono**; não bloqueiam `L1`–`L5`.
 
 **Autor da proposta:** agente, a pedido do dono, em 2026-12-02. **Quem aceita:** dono do
 `wyd-launcher`. Tudo o que é escolha de byte está marcado como **proposta** (§2–§5) e numerado
 (`E1`–`E9`) para o dono aceitar ou corrigir item a item; o que só uma captura do cliente ou uma
 decisão do dono fecha está em §6, com o impacto declarado.
 
-**Nenhum código foi escrito:** `crates/wyd-launcher/src/` tem `canon`, `lib`, `manifest`, `patch`,
-`signature` e `verify` e **nenhum** módulo de lista de canais (`V`, 2026-12-02). A entrega
-segue pendente, porque a regra do repositório proíbe código antes do aceite desta página
-(`AGENTS.md` §5.1); a fase e o critério de saída estão em `docs/planos/reorganizacao-em-camadas.md`.
+**Código existente:** `crates/wyd-launcher/src/adaptador/formato/serverlist/` implementa encode/decode de `serverlist.bin` e
+`sn.bin` (fachada `serverlist.rs`), e desde 2026-12-15 a `L1` fixa o encoder igual ao golden byte a byte e as recusas de tamanho,
+endereço (≤ 63 B), grupo/canal fora da grade, slot fora de 1..10, nome > 8 B e servidor ausente
+(`tests/contrato/serverlist_golden.rs`, `tests/integracao/serverlist_integracao.rs`). O código atual
+valida comprimento e coordenadas; as regras de conteúdo de `E9` (vazio/ASCII/duplicado), a escrita
+atômica `E4` e o fluxo de cache/portal de §5 não estão aplicados. A célula 0 recebe texto/URL na
+fixture dourada (`0 0 http://status.teste/serv00.htm`); a proposta `E5` de 1 byte de estado não está
+aplicada e aguarda `Q-LC-1`/`Q-LC-2` por captura. A fase e o critério de saída estão em
+`docs/planos/reorganizacao-em-camadas.md`.
 
 ## 1. O que já está decidido
 
@@ -43,7 +48,7 @@ página propõe fechar.
 | `E1` | Arquivo de **7040 bytes fixos** (10 × 11 × 64), **sem cabeçalho**, **sem magic** e **sem campo de versão** | cabeçalho com `magic` + versão + contagem | o formato é do cliente, que já existe e não negocia cabeçalho; versão nova se resolve por release do launcher, não por byte extra |
 | `E2` | Ordem **grupo maior**: célula do grupo `g`, canal `c` começa em `(g × 11 + c) × 64` | ordem canal maior (`(c × 10 + g) × 64`) | grupo maior mantém as 11 células de um grupo contíguas, que é como a lista é exibida e como o DDL indexa (`group_id`, `channel`) |
 | `E3` | Lista vazia = **arquivo de 7040 bytes zero** (nenhum grupo, nenhum canal) | não escrever o arquivo; arquivo de 0 byte | 7040 zeros é o único valor que um leitor de célula entende como "nada aqui" sem precisar de caso especial de tamanho |
-| `E4` | Escrita **atômica**: buffer completo em memória → temporário → `rename`; nada é escrito se qualquer validação falhar | escrever célula a célula | a mesma disciplina do patch em `crates/wyd-launcher/src/patch.rs`; arquivo meio escrito é lista corrompida no cliente |
+| `E4` | Escrita **atômica**: buffer completo em memória → temporário → `rename`; nada é escrito se qualquer validação falhar | escrever célula a célula | a mesma disciplina do patch em `crates/wyd-launcher/src/aplicacao/aplicar_atualizacao.rs` sobre `porta/arquivo.rs` (fachada `patch.rs`); arquivo meio escrito é lista corrompida no cliente |
 
 ## 3. Célula 0 — status — proposta
 
@@ -105,15 +110,16 @@ grupo); a unicidade é por chave `(group_id, channel)`.
 6. Sem lista e sem cache: escreve os 7040 bytes zero (`E3`).
 
 A política de **quando** atualizar está fixada em `Q-LC-4` (§6): TTL de 300 s; atualização no start,
-no vencimento do TTL, no botão **Atualizar** e quando o `list_version` do portal muda. O launcher
-ainda não tem o módulo, mas a regra não está mais em aberto.
+no vencimento do TTL, no botão **Atualizar** e quando o `list_version` do portal muda. O launcher tem o
+gerador do formato (`serverlist.rs`), mas ainda não tem o fluxo de cache/consulta ao portal; a regra não
+está mais em aberto.
 
 ## 6. O que continua aberto
 
 | ID | Dúvida | O que a resolve | Impacto se ficar aberta |
 |---|---|---|---|
-| `Q-LC-1` | O cliente lê a célula 0 como **código** ou como **texto**? Ele exibe os 10 grupos ou só os que têm host? | [captura do cliente](../../../wyd-client/docs/specs/captura-da-lista-de-servidores.md) (variantes `V1`–`V5`; **decisão de 2026-12-06: B — captura nova**, sem exceção de referência) | `E5` continua proposta até a ficha datada; o launcher escreve 1 byte + zeros, que é seguro para as duas leituras, mas o significado exibido não está provado |
-| `Q-LC-2` | O cliente precisa de **porta** junto do host? Se sim, qual e de onde vem? | [captura do cliente](../../../wyd-client/docs/specs/captura-da-lista-de-servidores.md) (`P1`/`P2`; **decisão de 2026-12-06: B — captura nova**) | enquanto aberta, o launcher grava só o host (`E8`); um cliente que exija porta não conecta |
+| `Q-LC-1` | O cliente lê a célula 0 como **código** ou como **texto**? Ele exibe os 10 grupos ou só os que têm host? | [captura do cliente](../../../wyd-client/docs/specs/captura-da-lista-de-servidores.md) (variantes `V1`–`V5`; **decisão de 2026-12-06: B — captura nova**, sem exceção de referência) | `E5` continua proposta até a ficha datada; a implementação atual grava o endereço textual na célula 0 (fixture dourada), então o significado exibido pelo cliente não está provado |
+| `Q-LC-2` | O cliente precisa de **porta** junto do host? Se sim, qual e de onde vem? | [captura do cliente](../../../wyd-client/docs/specs/captura-da-lista-de-servidores.md) (`P1`/`P2`; **decisão de 2026-12-06: B — captura nova**) | enquanto aberta, a proposta `E8` grava só o host; o código atual grava o endereço recebido e um cliente que exija porta não conecta |
 | `Q-LC-3` | O `status_url` (≤ 32 caracteres, `F3`) vai para o cliente ou é só do launcher/portal? | **decisão de 2026-12-06: A — só launcher/portal** | o cliente **não** recebe `status_url`; nenhuma célula nova e o formato não muda |
 | `Q-LC-4` | Qual é a política de atualização do cache (TTL, gatilho, versão da lista)? | **decisão de 2026-12-06: A** — TTL de 300 s; gatilho no start, no TTL, no botão **Atualizar** e na mudança de `list_version`; versão em `serverlist.cache.json` (sidecar), não no binário | a política está fixada; `E3`/§5 não escrevem lista velha sem registro |
 
@@ -128,7 +134,8 @@ datada continuam sendo o caminho de fechamento.
 
 **Regra de aceite com dúvida aberta:** esta página só vira `aceito` quando `Q-LC-1`/`Q-LC-2` fecharem
 por captura datada (`E5`/`E8` valem como `P` até lá); a opção de aceitar o risco foi recusada em
-2026-12-06. Sem a ficha, ela fica `proposto` e a fatia F2 não começa. `Q-LC-3` e `Q-LC-4` foram
+2026-12-06. Sem a ficha, ela fica `proposto` quanto ao byte. A implementação da F2 já existe e a `L1`
+(2026-12-15) fixou seus testes; a pendência é de aceite do byte, não de código. `Q-LC-3` e `Q-LC-4` foram
 respondidas em 2026-12-06 (A/A) e não bloqueiam o byte.
 
 ## 7. DoD de aceite desta página
@@ -136,13 +143,14 @@ respondidas em 2026-12-06 (A/A) e não bloqueiam o byte.
 - [ ] o dono aceita ou corrige **cada** escolha `E1`–`E9`, com a correção escrita nesta página
 - [ ] `Q-LC-1` e `Q-LC-2` fechadas por [captura](../../../wyd-client/docs/specs/captura-da-lista-de-servidores.md) com ficha datada — **decisão de 2026-12-06: B**; a opção A (referência de 2026-11-08) foi recusada
 - [ ] `Q-LC-3` e `Q-LC-4` respondidas — **decisão de 2026-12-06: A/A** (só launcher/portal; TTL 300 s + gatilho + `list_version`)
-- [ ] a fixture byte-exata do `serverlist.bin` (hexdump de referência) anexada à página ou citada em
-      `crates/wyd-launcher/tests/fixtures/` — **planejada, não escrita**
+- [x] a fixture byte-exata do `serverlist.bin` citada em
+      `crates/wyd-launcher/tests/fixtures/serverlist/golden-7662.bin` (7040 B, gerada por
+      gerador de referência do legado (`serverlist.mjs`, fora da árvore); L1 confere decoder e encoder byte a byte)
 - [ ] `make doc-build` verde com esta página no censo
 
 ## 8. Prova planejada para a fatia F2
 
-Nada disto existe; é o que a fatia vai ter de provar quando a página for aceita.
+Estes são os cenários propostos para a fatia F2; a biblioteca já cobre parte deles (ver "Código existente"), e os que dependem das regras `E5`/`E9` ou do fluxo/cache seguem `P`.
 
 | Cenário | Entrada | Resultado esperado | Marca |
 |---|---|---|---|
@@ -176,5 +184,5 @@ que a biblioteca mostra tela.
 - Fase: `docs/planos/reorganizacao-em-camadas.md`.
 - Fonte de dados: `crates/wyd-db/migrations/0007_game_session.sql` (`game.server_channel`) e
   `crates/wyd-db/migrations/0023_views.sql` (`game.v_live_session`).
-- Código atual do crate: `crates/wyd-launcher/src/lib.rs` (módulos `canon`, `manifest`, `patch`,
-  `signature`, `verify`; nenhum de lista de canais).
+- Código atual do crate: `crates/wyd-launcher/src/lib.rs` (módulos `canon`, `config_jogo`, `http`,
+  `jogo`, `manifest`, `patch`, `serverlist`, `signature`, `verify` e `wyt`).

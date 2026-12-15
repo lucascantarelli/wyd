@@ -26,8 +26,7 @@
 //! comportamento do binário fechado; por isso `docs/cliente/pacotes.md` registra o status de
 //! cada pacote separadamente.
 
-use super::{check_len, nul_trimmed, PayloadError, WireField, WirePayload};
-use crate::wire::opcode::Opcode;
+use crate::quadro::validacao::{nul_trimmed, wire_payload};
 
 wire_payload!(
     CreateMob,
@@ -94,7 +93,8 @@ impl RemoveMob {
 mod tests {
     use super::super::round_trip;
     use super::*;
-    use crate::wire::header::HEADER_SIZE;
+    use crate::modelo::limites::HEADER_SIZE;
+    use crate::quadro::validacao::{PayloadError, WirePayload};
 
     fn sample() -> CreateMob {
         let mut mob_name = [0u8; 16];

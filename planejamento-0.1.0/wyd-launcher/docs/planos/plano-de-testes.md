@@ -2,39 +2,46 @@
 > Público: QA e desenvolvedor do `wyd-launcher`
 > Dono: equipe do wyd-launcher
 > Base: `AGENTS.md` §8; `wyd-launcher-0.1.0.md` §6; `wyd-protocol/docs/planos/plano-de-testes.md` (molde, não conteúdo)
-> Revisado em: 2026-11-27
+> Revisado em: 2026-12-15
 
-**Estado:** proposto (2026-11-25).
-
-**Suíte:** implementada em 2026-12-03, sem `#[ignore]`; cobertura 89,70% de linha.
+**Estado:** vigente (2026-12-15) — `L1`, `L2`, `L3`, `L4` e `L5` executados; a suíte está implementada, sem `#[ignore]`; a última cobertura medida no CI foi 89,70% de linha em 2026-12-03 (não remedida nesta entrega).
 
 ## Pirâmide e alvos
 
 | Nível | Alvo | O que prova | Dado |
 |---|---|---|---|
-| Unitário | `tests/unidade.rs` | canonização RFC 8785, ciclo de assinatura em memória e decodificação `.wyt` | funções puras |
-| Contrato | `tests/contrato.rs` | manifesto, assinatura, `serverlist.bin` dourado e schema publicado | JSON, `.sig`, `.bin` e schema versionados |
-| Integração | `tests/integracao.rs` | patch em disco, download por HTTP local, assinador como processo e roundtrip do `serverlist` | arquivos temporários, socket local, processo |
+| Unitário | `tests/unidade.rs` | canonização RFC 8785, ciclo de assinatura em memória, vetor SHA-256 e decodificação `.wyt` | funções puras |
+| Contrato | `tests/contrato.rs` | manifesto, assinatura, `Config.bin`, `serverlist.bin` dourado (encoder/decoder), schema publicado, guarda de pureza `modelo`/`domínio`/`aplicação` (sem `adaptador`/`api`), casos de uso com dublês de porta, adaptadores implementando as portas e fronteira da API fina da UI com dublês, erro/progresso tipados e varredura do `main.rs` | JSON, `.sig`, `.bin`, schema e fontes versionadas |
+| Integração | `tests/integracao.rs` | patch em disco e com dublê de `Fonte`, download por HTTP local, assinador como processo e roundtrip do `serverlist` | arquivos temporários, socket local, processo |
 | Sistema | (n/a) | — | — |
 | E2E | (n/a) | app nativo | — |
 | Propriedade | (planejado) | fuzz de manifesto | corpus gerado |
 
-**Medido em 2026-12-11 (`cargo nextest run -p wyd-launcher`):** **3 alvos**, descobertos pelo Cargo
+**Medido em 2026-12-15 (`cargo test -p wyd-launcher -- --list`):** **3 alvos**, descobertos pelo Cargo
 em `tests/<alvo>.rs` e sem `[[test]]` no manifesto; o assunto de cada um entra por `#[path] mod`.
 
 | Alvo | Assuntos | Testes |
 |---|---|---:|
-| `unidade` | `rfc8785`, `ciclo-assinatura`, `wyt` | 10 |
-| `contrato` | `schema`, `serverlist_golden`, `assinatura`, `manifesto` | 23 |
-| `integracao` | `atualizacao`, `assinador`, `patch`, `serverlist_integracao` | 23 |
+| `unidade` | `rfc8785`, `ciclo-assinatura`, `hash`, `wyt` | 11 |
+| `contrato` | `schema`, `serverlist_golden`, `assinatura`, `manifesto`, `config_jogo`, `modelo_dominio`, `aplicacao`, `adaptadores`, `interface` | 49 |
+| `integracao` | `atualizacao`, `assinador`, `patch`, `patch_duble`, `serverlist_integracao` | 28 |
 
-Os testes dos alvos mais os 67 de `src/` dão **testes e **0** `#[ignore]`. Antes eram 12
+Os testes dos alvos mais os 67 de `src/` dão **155 testes** e **0** `#[ignore]`. A `L1` acrescentou
+os vetores e recusas de `Config.bin` (`contrato/config_jogo.rs`), o vetor SHA-256
+(`unidade/hash.rs`), o encoder do `serverlist` igual ao golden, recusas de grupo/canal/slot/nome e
+o patch com dublê da porta `Fonte` (`integracao/patch_duble.rs`, sem socket). A `L2` acrescentou
+`contrato/modelo_dominio.rs` (3): varre `src/modelo` e `src/dominio` contra `std::fs`, `std::net`,
+`std::process`, `std::env`, `reqwest` e chamadas de arquivo/processo, e prova verificação,
+integridade e canais com bytes/grade em memória. A `L3` acrescentou `contrato/aplicacao.rs` (9):
+varre `modelo`, `dominio` e `aplicacao` contra as mesmas chamadas proibidas e prova verificação,
+patch (sucesso, recusa e rollback), configuração e abertura com dublês em memória das portas
+`Arquivo`, `Fonte` e `Processo`. A `L4` acrescentou `contrato/adaptadores.rs` (3): confere que os adaptadores concretos implementam as portas, que os drivers ficam em `src/adaptador/` e que não leem confiança nem ambiente; o relógio é substituído por dublê. A `L5` acrescentou `contrato/interface.rs` (6): prova a API fina com `ArquivoMemoria`, `ProcessoFalso` e `FabricaFonte`/`Fonte` falsas — assinatura válida/inválida pelo fixture, estado e configuração pelas portas, abertura na ordem integridade → plano → configuração → processo com erros tipados (plano, divergência, elevação 740 e abertura), atualização com `Progresso` tipado e recusa de patch —, e varre `crates/wyd-launcher-ui/src/main.rs` proibindo `TrustStore`, `verify`, `patch::aplicar`, `FonteHttp` e módulos antigos, garantindo que a UI importa só `wyd_launcher::api`. As guardas de pureza de `modelo_dominio.rs` e `aplicacao.rs` passaram a proibir também `adaptador` e `api`. Antes eram 12
 arquivos soltos, 14 binários e testes: o `patch_1_0_0.rs` saiu em 2026-12-11, com a decisão do
 §5.4 de `ajustes-devops.md`, e levou os seus testes. Nenhum comportamento planejado ficou sem
 alvo; a pasta `tests/propriedade/` continua só planejada, e o domínio `antiskip` da verificação reprova
 `#[ignore]`.
 
-`tests/fixtures/serverlist/golden-7662.bin` (7040 B) é a **fixture dourada** do `serverlist.bin`: gerada por `referência do jogo` a partir de `tests/fixtures/serverlist/servers.txt`, com endereços de teste próprios e nenhum conteúdo do cliente, e verificada por `tests/contrato/serverlist_golden.rs` no CI. Ela dá um oráculo independente do encoder Rust sem versionar a árvore ignorada `wyd-client/files/`, que a `LCLI-05` mantém fora da distribuição. Para regerar: `node acervo de referência do jogo --in crates/wyd-launcher/tests/fixtures/serverlist/servers.txt --out crates/wyd-launcher/tests/fixtures/serverlist/golden-7662.bin`.
+`tests/fixtures/serverlist/golden-7662.bin` (7040 B) é a **fixture dourada** do `serverlist.bin`: gerada pelo gerador de referência do legado (`serverlist.mjs`, fora desta árvore) a partir de `tests/fixtures/serverlist/servers.txt`, com endereços de teste próprios e nenhum conteúdo do cliente, e verificada por `tests/contrato/serverlist_golden.rs` no CI. Ela dá um oráculo independente do encoder Rust sem versionar a árvore ignorada `wyd-client/files/`, que a `LCLI-05` mantém fora da distribuição; o gerador não está versionado nesta árvore, então a fixture versionada é a regressão.
 
 A paridade com os arquivos reais do cliente 7662 — inclusive os `.wyt` de `wyd-client/files/client/`, arte do cliente em megabytes — é a ferramenta `cargo run --example paridade_cliente`, não um teste `#[ignore]`: ela falha nomeando o caminho quando o cliente está ausente. Copiar arquivos do cliente para `tests/` não é opção: a `LCLI-05` congela a distribuição e só dados e peças próprias entram no repositório. O domínio `antiskip` da verificação reprova `#[ignore]` em qualquer crate.
 
@@ -44,9 +51,10 @@ A paridade com os arquivos reais do cliente 7662 — inclusive os `.wyt` de `wyd
 2. **Assinatura:** Ed25519 verificada antes de aplicar; chave errada reprova.
 3. **Patch:** arquivo divergente não inicia; patch aplicado só com assinatura válida.
 4. **Integridade:** arquivo ok/divergente/ausente classificado.
-5. **Canais:** canal fora do ar oculto; cache local.
+5. **Canais:** canal inválido recusado e lista vazia com estado vazio; canal fora do ar oculto e cache local (regra de `Q-LC-4`) seguem pendentes de implementação.
 6. **Sem segredo no binário:** varredura de binário.
 7. **Updater:** update disponível/indisponível.
+8. **Fronteira da UI:** a UI importa só `wyd_launcher::api`, recebe erro e progresso tipados e não verifica assinatura nem aplica patch.
 
 ## Isolamento
 
@@ -92,4 +100,4 @@ cargo llvm-cov --manifest-path crates/wyd-launcher/Cargo.toml --fail-under-lines
 
 ## Critério de saída da `0.1.0`
 
-Todos os testes de manifesto, assinatura, patch e integridade verdes; `LLCH-01`–`LLCH-04` implementados; nenhuma lacuna de prova aberta. `LLCH-01`–`LLCH-04` fechadas; implementação pendente.
+Todos os testes de manifesto, assinatura, patch e integridade verdes; `LLCH-01`–`LLCH-03` implementados; `LLCH-04` (instalador/updater) pendente; nenhuma lacuna de prova aberta.

@@ -1,7 +1,6 @@
 //! Interface: painel de mensagens e clima (`_MSG_MessagePanel`, `_MSG_UpdateWeather`).
 
-use super::{check_len, nul_trimmed, PayloadError, WireField, WirePayload};
-use crate::wire::opcode::Opcode;
+use crate::quadro::validacao::{nul_trimmed, wire_payload};
 
 wire_payload!(MessagePanel, MessagePanel, 140, [(12, text, [u8; 128])]);
 
@@ -37,6 +36,7 @@ wire_payload!(
 mod tests {
     use super::super::round_trip;
     use super::*;
+    use crate::quadro::validacao::WirePayload;
 
     #[test]
     fn message_panel_and_weather_round_trip() {

@@ -6,9 +6,8 @@
 use core::fmt;
 
 use crate::codec::keyword::TransformError;
-use crate::payload::PayloadError;
-use crate::wire::frame::FrameError;
-use crate::wire::header::HeaderError;
+use crate::modelo::HeaderError;
+use crate::quadro::validacao::{FrameError, PayloadError};
 
 /// Erro único do `wyd-protocol`.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -150,6 +149,14 @@ mod tests {
             ProtocolError::Frame(FrameError::TrailingBytes {
                 declared: 20,
                 got: 21
+            })
+            .class(),
+            ErrorClass::Fatal
+        );
+        assert_eq!(
+            ProtocolError::Frame(FrameError::SizeMismatch {
+                declared: 20,
+                actual: 16
             })
             .class(),
             ErrorClass::Fatal

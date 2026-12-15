@@ -1,6 +1,8 @@
-//! Fio: cabeçalho, enquadramento, opcodes e tabela gerada.
+//! Compatibilidade com os caminhos históricos de `wire/`.
 //!
-//! Só declara e re-exporta; a lógica mora em cada módulo.
+//! A implementação mora em [`crate::modelo`] e [`crate::quadro`]; este módulo
+//! mantém os reexports usados por consumidores existentes e abriga a tabela
+//! gerada até a fase `P4`.
 
 pub mod frame;
 pub mod generated;

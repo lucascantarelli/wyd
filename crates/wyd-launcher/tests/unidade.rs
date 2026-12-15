@@ -11,6 +11,9 @@
 #[path = "unidade/ciclo-assinatura.rs"]
 mod ciclo_assinatura;
 
+#[path = "unidade/hash.rs"]
+mod hash;
+
 #[path = "unidade/rfc8785.rs"]
 mod rfc8785;
 
