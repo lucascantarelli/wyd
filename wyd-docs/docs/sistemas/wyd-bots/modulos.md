@@ -4,7 +4,7 @@
 > Público: Desenvolvimento e QA
 > Dono: `wyd-bots`
 
-**Estado:** proposto.
+**Estado:** proposto (alvo de produto). O estado atual do código e da `B0` está em [Componentes](arquitetura/componentes.md).
 
 ## Módulos
 

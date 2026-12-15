@@ -5,7 +5,7 @@ use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::{mpsc, Arc};
 use std::time::Duration;
 
-use wyd_server::capture::{capturar, Comando, Config, Erro, Evento, Resumo};
+use wyd_server::adaptador::captura::ecap::{capturar, Comando, Config, Erro, Evento, Resumo};
 
 /// Liga o laço do canal de controle; `None` quando o processo subiu sem `--control`.
 pub(super) fn iniciar_controle(

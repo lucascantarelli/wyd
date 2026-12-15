@@ -3,7 +3,7 @@
 > Dono: equipe do wyd-net
 
 **Estado:** proposto.
-O crate tem 11 arquivos `.rs` e **41 funções públicas**; o handshake real continua bloqueado por
+O crate tem 19 arquivos `.rs` em `src/` e **48 funções públicas** (medido em 2026-12-15); a `N2` extraiu `modelo/` e `dominio/` puros sem Tokio; o handshake real continua bloqueado por
 `LPRT-03`/`LPRT-06`. A tabela descreve a fronteira acordada e o ponto onde o código a realiza.
 
 Esta página é a **consulta rápida** dos contratos entre sistemas. O detalhe de unidade de código é de

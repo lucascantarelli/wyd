@@ -276,3 +276,9 @@ resolvidas.
 `fixtures` no `wyd-sim`; `reconnect`/`routing`, `auth`/`config` e `environment` nos demais) foram
 decididos — core A, net B, server A, sim A e bots A —, e cada plano dono registra a resposta na §8.1;
 a execução fica na fase `0` de cada sistema.
+
+**Execução em 2026-12-15 (`V`).** `N0` do `wyd-net` (remoção de `reconnect`/`routing`), `C0` do
+`wyd-core` (portas/adaptadores de eventos e persistência, remoção de `observability`/`validation`),
+`S0` do `wyd-sim` (remoção de `economy`/`movement`/`fixtures` de produção; auxiliares em `tests/comum/`)
+e `B0` do `wyd-bots` (`environment` como porta/adaptador local) foram aplicadas e testadas; os
+marcadores de uma linha dos quatro sistemas saíram do código.

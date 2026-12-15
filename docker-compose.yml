@@ -90,6 +90,7 @@ services:
     restart: unless-stopped
     depends_on:
       db: { condition: service_healthy }
+      db-init: { condition: service_completed_successfully }
     environment:
       WYD_SERVER_GROUP_ID: "${WYD_SERVER_GROUP_ID:-1}"
       WYD_SERVER_CHANNEL: "1"
@@ -102,6 +103,10 @@ services:
       WYD_SERVER_LOGIN_USER: ${WYD_SERVER_LOGIN_USER:-}
       WYD_SERVER_LOGIN_PASSWORD: ${WYD_SERVER_LOGIN_PASSWORD:-}
       WYD_SERVER_FEATURES: ${WYD_SERVER_FEATURES:-login,game,metrics,control,delivery}
+      # O dreno usa o papel de runtime `wyd_game` dentro da rede `wyd`.
+      WYD_DB_URL_GAME: postgres://wyd_game:${POSTGRES_PASSWORD}@db:5432/${POSTGRES_DB}
+      WYD_SERVER_DELIVERY_INTERVAL_MS: ${WYD_SERVER_DELIVERY_INTERVAL_MS:-1000}
+      WYD_SERVER_DELIVERY_BATCH: ${WYD_SERVER_DELIVERY_BATCH:-64}
     networks:
       - wyd
     deploy:
@@ -120,6 +125,7 @@ services:
     restart: unless-stopped
     depends_on:
       db: { condition: service_healthy }
+      db-init: { condition: service_completed_successfully }
     environment:
       WYD_SERVER_GROUP_ID: "${WYD_SERVER_GROUP_ID:-1}"
       WYD_SERVER_CHANNEL: "2"
@@ -132,6 +138,10 @@ services:
       WYD_SERVER_LOGIN_USER: ${WYD_SERVER_LOGIN_USER:-}
       WYD_SERVER_LOGIN_PASSWORD: ${WYD_SERVER_LOGIN_PASSWORD:-}
       WYD_SERVER_FEATURES: ${WYD_SERVER_FEATURES:-login,game,metrics,control,delivery}
+      # O dreno usa o papel de runtime `wyd_game` dentro da rede `wyd`.
+      WYD_DB_URL_GAME: postgres://wyd_game:${POSTGRES_PASSWORD}@db:5432/${POSTGRES_DB}
+      WYD_SERVER_DELIVERY_INTERVAL_MS: ${WYD_SERVER_DELIVERY_INTERVAL_MS:-1000}
+      WYD_SERVER_DELIVERY_BATCH: ${WYD_SERVER_DELIVERY_BATCH:-64}
     networks:
       - wyd
     deploy:

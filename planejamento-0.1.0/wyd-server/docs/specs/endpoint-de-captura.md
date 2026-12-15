@@ -491,13 +491,13 @@ para A1 é a **captura real** com o cliente 7662 e a segunda leitura — não de
 
 | Item | Estado | Evidência |
 |---|---|---|
-| ECAP (`wyd-capture-endpoint`) | implementado, com `--listen` loopback fixo (8281) ou efêmero | `crates/wyd-server/src/bin/ecap/main.rs`, `crates/wyd-server/src/capture/` (`ecap/mod.rs`, `ecap/sessao.rs`, `validar_listen`, `wydcap.rs`, `hash.rs`) |
+| ECAP (`wyd-capture-endpoint`) | implementado, com `--listen` loopback fixo (8281) ou efêmero | `crates/wyd-server/src/bin/ecap/main.rs`, `crates/wyd-server/src/adaptador/captura/ecap/` (`mod.rs`, `sessao.rs`, `config.rs`, `validar_listen`, `wydcap/{mod,formato,gravador,leitura}.rs`, `hash.rs`) |
 | CLI de captura | implementada, com adaptador `serverlist-7662`, `restore` automático em `stop`/`abort` e `restore` sob demanda | `wyd-client/tools/` (`wyd-captura start|mark|status|stop|abort|restore|verify`, `src/adapters.rs`) |
-| Formato `capture.wydcap` v1 | implementado | magic, CRC32, `seq`/offset contíguos, `END` e verificação em `capture/wydcap.rs` |
+| Formato `capture.wydcap` v1 | implementado | magic, CRC32, `seq`/offset contíguos, `END` e verificação em `adaptador/captura/ecap/wydcap/` |
 | Identidade da build (§4.5) | implementada | `start` mede `SHA-256` e tamanho antes; `stop` mede de novo e grava `client_changed` na ficha |
 | `capture.sha256` e `ficha.md` (§6.3) | implementados | `fechar_sessao` e `escrever_ficha` em `wyd-client/tools/src/main.rs` |
 | Prova automatizada | **testes** no `wyd-server` e **18** na CLI, `clippy -D warnings` e `cargo fmt --check` verdes | `cargo test` nos dois crates em 2026-12-03; `make doc-build` PASS; `stop`/`abort` com hash de volta ao original; ECAP→peer com `complete=true`; `start` sobe o peer e lê a porta |
-| Peer de A1 (opção A) | **implementado** como `wyd-peer-a1`, com resposta `H` ao primeiro `HEADER`; encerra quando o ECAP fecha o socket, com 120 s de ociosidade só como rede | `crates/wyd-server/src/peer/mod.rs`, `src/bin/peer-a1.rs`, `tests/peer_a1.rs`; issue #321 |
+| Peer de A1 (opção A) | **implementado** como `wyd-peer-a1`, com resposta `H` ao primeiro `HEADER`; encerra quando o ECAP fecha o socket, com 120 s de ociosidade só como rede | `crates/wyd-server/src/adaptador/captura/peer/mod.rs`, `src/bin/peer-a1.rs`, `tests/integracao/peer_a1.rs`; issue #321 |
 | Dois sentidos no peer | provados de ponta a ponta no test | cliente sintético 20 B → ECAP → peer; peer → cliente 12 B; `capture verify` `complete=true` |
 | Adaptador do serverlist (`LCLI-04`) | implementado com backup e `restore` por `SHA-256` | §6.2 (decisão e prova); `wyd-client/tools/src/adapters.rs` |
 | Captura real e segunda leitura | **não executadas** | roteiro em `wyd-client/docs/planos/roteiro-manual-de-captura-a1.md`; dependem do operador (`LCLI-03`) |
@@ -511,7 +511,7 @@ binário e a CLI, com `handshake_end`, `END`, `capture.sha256` e `ficha.md`. A r
 
 - Não implementa `EPROD`, não define sua porta, seu deploy ou sua exposição.
 - A implementação do `ECAP`, da CLI, do binário e dos testes existe fora desta página; esta especificação não a redefine.
-- O peer de A1 está implementado em `crates/wyd-server/src/peer/` e `src/bin/peer-a1.rs`; a captura real e a segunda leitura não foram executadas. A escolha está registrada em `Q-SRV-5`, com a condição de C reprovada em 2026-11-23, e o peer de A1 passa a ser o da opção A.
+- O peer de A1 está implementado em `crates/wyd-server/src/adaptador/captura/peer/` e `src/bin/peer-a1.rs`; a captura real e a segunda leitura não foram executadas. A escolha está registrada em `Q-SRV-5`, com a condição de C reprovada em 2026-11-23, e o peer de A1 passa a ser o da opção A.
 - Não afirma `KeyWord`, encoding, terminador, opcode, frame ou comportamento do servidor.
 - Não define o adaptador do serverlist (implementação de `LCLI-04`) nem o nome do QA (`LCLI-03`); o build-alvo está
   decidido em `LPRT-09` (2026-11-23).

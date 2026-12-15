@@ -83,7 +83,7 @@ Regras que fecham a organização:
 | `wyd-launcher-ui` | — (reservado) | `tests/.gitkeep`: o crate só compila no Windows, então a pasta existe e espera o primeiro teste de UI |
 | `wyd-net` | `integracao`, `carga` | um assunto por nível |
 | `wyd-protocol` | `contrato`, `integracao` | `contrato/{pacotes,limites}`; `integracao/roundtrip` |
-| `wyd-server` | `contrato`, `integracao`, `sistema`, `e2e` | `contrato/{status,monitoramento}`; `integracao/{controle_http,http_status,ecap,peer_a1}`; `sistema/delivery_pg`; `e2e/{processo,composicao,login_do_binario}` |
+| `wyd-server` | `contrato`, `integracao`, `sistema`, `e2e` | `contrato/{status,monitoramento,dominio}`; `integracao/{controle_http,http_status,ecap,peer_a1}`; `sistema/delivery_pg`; `e2e/{processo,composicao,login_do_binario,login_dois_canais}` |
 | `wyd-sim` | `contrato`, `propriedade` | `contrato/{formulas,fixtures}`; `propriedade.rs` (um assunto, sem pasta) |
 | `wyd-client/tools` | `integracao` | um assunto por nível |
 

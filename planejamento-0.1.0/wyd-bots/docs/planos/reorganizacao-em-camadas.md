@@ -4,16 +4,15 @@
 > Público: desenvolvimento, arquitetura e QA do `wyd-bots`
 > Dono: equipe do `wyd-bots`
 > Base: [manual de domínio](../../../wyd/README.md); [canais e cidadania](../../../wyd/canais-e-cidadania.md); [reorganização do `wyd-server`](../../../wyd-server/docs/planos/reorganizacao-em-camadas.md); [reorganização do `wyd-core`](../../../wyd-core/docs/planos/reorganizacao-em-camadas.md); [reorganização do `wyd-sim`](../../../wyd-sim/docs/planos/reorganizacao-em-camadas.md); [reorganização do `wyd-db`](../../../wyd-db/docs/planos/proposta-reorganizacao-em-camadas.md); [reorganização do `wyd-admin`](../../../wyd-admin/docs/planos/reorganizacao-em-camadas.md); [reorganização do `wyd-portal`](../../../wyd-portal/docs/planos/reorganizacao-em-camadas.md)
-> Revisado em: 2026-12-14
+> Revisado em: 2026-12-15
 
-**Estado:** proposta (2026-12-14). Nenhum código foi alterado; o aceite do dono libera a fase `B0`.
+**Estado:** aceito (2026-12-15). As fases `B0`, `B1` e `B2` foram aplicadas em 2026-12-15: `environment` virou `porta/ambiente` + `adaptador/ambiente/local`, a matriz de cenários está em `componentes.md`, os testes de contrato/sistema cobrem limites, relatórios fixos, servidor falso, falha isolada e despacho dos três cenários e `modelo/` e `dominio/` foram extraídos puros, sem rede; `B3`–`B6` seguem pendentes.
 
 **Início do planejamento (2026-12-14).** As 17 perguntas de aceite foram respondidas
-([`checklist-aceite-donos.md`](../../../checklist-aceite-donos.md) §3.2). O plano continua `proposta` e
-só vira `aceito` quando o dono marcar os doze itens da §6.1 do checklist (`Q1` = A); o registro da §6 do checklist
-já diz `aceito com ressalva`.
+([`checklist-aceite-donos.md`](../../../checklist-aceite-donos.md) §3.2). O plano foi aceito em
+2026-12-15 e a fase `B0` foi executada no mesmo dia.
 
-A marcação é por sistema (opção A da §9.1 do checklist): o dono lê e marca cada sistema, e a fase `0` abre quando a linha deste sistema na §1 estiver marcada.
+A marcação foi por sistema (opção A da §9.1 do checklist): a linha deste sistema está marcada como aceita desde 2026-12-15.
 
 | Decisão | Como fica neste plano |
 |---|---|
@@ -66,29 +65,34 @@ find crates/wyd-bots/tests -type f
 
 | Fato | Medição |
 |---|---|
-| arquivos em `src/` | 9 arquivos `.rs` |
-| maior módulo | `reporting/mod.rs`, com 173 linhas |
+| arquivos em `src/` | 20 arquivos `.rs` (medido em 2026-12-15) |
+| maior módulo | `reporting/mod.rs`, com 163 linhas |
 | módulos acima de 300 linhas | nenhum |
-| módulo de uma linha | `environment/mod.rs` |
+| módulos de uma linha | nenhum (`environment` virou porta + adaptador na `B0`) |
 | dependência de produção | `wyd-sim` (hash FNV-1a do relatório) |
-| testes | `tests/contrato.rs` e `tests/sistema.rs` |
+| testes | `tests/contrato.rs` e `tests/sistema.rs`; 35 testes verdes (20 lib, 7 contrato, 8 sistema) (medido em 2026-12-15) |
 
 ### 2.1 O que cada área cobre
 
 | Área | Módulo | Estado de partida |
 |---|---|---|
-| cenário | `scenario_runner` | executa roteiro |
+| cenário | `modelo/cenario` + `scenario_runner` (compatibilidade) | dado puro e execução separados |
+| passo e expectativa | `modelo/{passo,expectativa}` | `Passo`, `PassoQa` e `CENARIO_PROCESSO` sem rede |
 | bot de QA | `qa_bot` | comportamento funcional |
 | bot de carga | `load_bot` | gera carga |
 | convivência | `coexistence_bot` | vários bots no mesmo ambiente |
-| configuração | `config` | lê parâmetros |
-| ambiente | `environment` | marcador de uma linha |
-| relatório | `reporting` | agrega e imprime |
-| CLI | `main` | ponto de entrada |
+| configuração | `config` (`PerfilCarga` reexportado) + `modelo/cenario` | alvo e perfil tipados |
+| ambiente | `porta/ambiente` + `adaptador/ambiente/local` | porta e adaptador local (`B0`) |
+| veredito e invariantes | `dominio/{veredito,invariantes}` | avaliação e validação puras (`B2`) |
+| relatório | `reporting` | agrega e imprime; aprovação delega ao domínio |
+| CLI | `main` | ponto de entrada; ainda lê `WYD_BOTS_*` por `std::env` (dívida da `B3`) |
 
-O marcador `environment` virou porta de ambiente (servidor, relógio, endereço) na decisão de
-2026-12-14, registrada na §8.1. Hoje o ambiente real está espalhado entre `config` e `scenario_runner`;
-a `B0` aplica a porta.
+O marcador `environment` virou porta de ambiente (alvo, relógio e saída) na decisão de 2026-12-14,
+registrada na §8.1, e foi aplicado em 2026-12-15 (`B0`). `main::cenario_qa` já consome a porta; mover os
+runners e a leitura de ambiente para `aplicacao`/`bootstrap` fica para `B3`. A `B2` extraiu `modelo/` e
+`dominio/` puros: `main::avaliar_carga`, `RelatorioQa::passou` e `scenario_runner` usam o veredito puro, e
+`dominio/`/`modelo/` não importam `TcpStream`, `std::net`, relógio, ambiente ou thread. A matriz cenário → sistema
+→ expectativa e a carga atual estão em `wyd-docs/docs/sistemas/wyd-bots/arquitetura/componentes.md`.
 
 ### 2.2 Pontos de integração (`V`, 2026-12-14)
 
@@ -96,10 +100,10 @@ Medido por busca e leitura no código nesta data. Só entra o que tem arquivo e 
 
 | Relação | Evidência no código | Estado |
 |---|---|---|
-| `bots` → `sim` | `src/reporting/mod.rs:8` importa `wyd_sim::hash::fnv1a` | ligado; só o hash do relatório |
-| `bots` → `server` | `src/qa_bot/mod.rs:77`, `src/load_bot/mod.rs:57` e `src/coexistence_bot/mod.rs:33` abrem `TcpStream::connect_timeout` | HTTP cru para `/health` e `/ready` |
+| `bots` → `sim` | `src/reporting/mod.rs` importa `wyd_sim::hash::fnv1a` | ligado; só o hash do relatório |
+| `bots` → `server` | `src/qa_bot/mod.rs`, `src/load_bot/mod.rs` e `src/coexistence_bot/mod.rs` abrem `TcpStream::connect_timeout` | HTTP cru para `/health` e `/ready` |
 | `bots` → `protocol` ou `net` | nenhum `use wyd_protocol`/`use wyd_net` em `src/` | **não fala CPSock**; login real depende do EPROD |
-| sonda usada | `CENARIO_PROCESSO` em `src/qa_bot/mod.rs:24-31` pede `200` em `/health` e `/ready` | cenário atual é de processo, não de jogo |
+| sonda usada | `CENARIO_PROCESSO` em `src/modelo/passo.rs` (reexportado por `qa_bot`) pede `200` em `/health` e `/ready` | cenário atual é de processo, não de jogo |
 
 O bot não usa o transporte nem o codec do projeto: ele monta a requisição HTTP à mão. Quando o
 handshake existir, o cenário de jogo precisará de cliente CPSock; hoje a página não promete isso.
@@ -120,7 +124,7 @@ handshake existir, o cenário de jogo precisará de cliente CPSock; hoje a pági
 
 ### 3.1 Teto de arquivo e exceção declarada
 
-Não há exceção ao teto de 300 linhas nesta proposta: o maior módulo tem 173 linhas, abaixo do teto,
+Não há exceção ao teto de 300 linhas nesta proposta: o maior módulo tem 163 linhas, abaixo do teto,
 e o relatório vira pasta antes de crescer. O alvo de leitura é **150 linhas** (`Q18` = A): passar de 150
 não reprova arquivo; reprova só o teto de 300, pela guarda da fase `B6`.
 
@@ -190,9 +194,9 @@ Uma linha por módulo de hoje. “Origem” é o que existe (`V`, §2); “desti
 
 | Fase | Atividades | Critério de saída |
 |---|---|---|
-| `B0` verdade | aplicar a decisão de `environment` como porta (2026-12-14); mapear cenários existentes, entradas e saídas; medir carga atual | matriz cenário → sistema → expectativa |
-| `B1` testes primeiro | transformar cenários em contrato com dublê de cliente; fixar semente e relatório | `cargo test -p wyd-bots` verde; nenhum `sleep` |
-| `B2` modelo e domínio | extrair cenário, passo, expectativa e veredito; separar avaliação de execução | domínio puro compila sem rede |
+| `B0` verdade — **feito (2026-12-15)** | aplicar a decisão de `environment` como porta (2026-12-14); mapear cenários existentes, entradas e saídas; medir carga atual | matriz cenário → sistema → expectativa em `componentes.md` |
+| `B1` testes primeiro — **feito (2026-12-15)** | transformar cenários em contrato com servidor falso em loopback e status variados; fixar relatórios de texto/JSON e hashes; validar limites de perfil e cenários inválidos antes do socket; cenários de processo não sorteiam, então não há campo de semente | `cargo test -p wyd-bots` verde (29 testes: 14 lib, 7 contrato, 8 sistema); nenhum `sleep` |
+| `B2` modelo e domínio — **feito (2026-12-15)** | extrair cenário, passo, expectativa e veredito; separar avaliação de execução | `modelo/{cenario,passo,expectativa}` e `dominio/{veredito,invariantes}` criados; `cargo test -p wyd-bots` verde (35 testes: 20 lib, 7 contrato, 8 sistema); domínio puro compila sem rede e 20 `.rs` em `src/`, maior com 163 linhas |
 | `B3` portas e aplicação | criar cliente, relógio e saída; mover runners para aplicação | execução com dublê; um bot falha sem derrubar o lote |
 | `B4` adaptadores | cliente CPSock, ambiente local e relatório de texto/JSON | cenário real contra servidor em loopback |
 | `B5` cobertura de jogo | cenários por prioridade: login, movimento, combate, skill, item, trade, quest, morte e canal | cada área tem cenário feliz, recusa e isolamento |
@@ -271,6 +275,8 @@ Decisões do dono: as 17 perguntas foram respondidas em 2026-12-14 — o registr
 - **Recomendada: A. Escolhida: A (2026-12-14).** Efeito: `environment` vira `porta/ambiente.rs` com
   `adaptador/ambiente/local.rs` para servidor, relógio e saída. Custo aceito: um trait e um adaptador a
   escrever e testar, que a `B3` passa a usar como dublê.
+- **Aplicada em 2026-12-15 (`B0`):** `src/environment/` foi removido; `porta/ambiente.rs` e
+  `adaptador/ambiente/local.rs` existem com teste de contrato em `tests/contrato.rs`.
 
 ## 9. Alinhamento com o jogo
 

@@ -11,10 +11,10 @@ Data: 2026-12-15. Fonte de medição e estado corrente do planejamento.
 | ADRs | 28 arquivos `adr-*.md` em `wyd-docs/docs/sistemas/` |
 | Páginas publicadas | `wyd-docs/docs/`, validadas por `make doc-build` (Zensical `--strict`) |
 | `wyd-client/tools/` | CLI `wyd-captura` restaurada em 2026-12-15 e membro do workspace (33 testes verdes); `wyd-client/files/` do cliente fica fora do git; captura A1 ainda não executada |
-| `wyd-server` | login CPSock real implementado; R0 removeu as reservas `config`/`auth`; mundo, personagem e sessão continuam fora |
+| `wyd-server` | login CPSock real implementado e provado nos dois canais com recusa de credenciais/estado inválidos (`tests/e2e/login_dois_canais.rs`, 2026-12-15); R0/R1 removem as reservas `config`/`auth` e corrigem prontidão/controle; R2 extraiu o domínio puro (`dominio/{canal,sessao,login,controle,entrega}` sem `tokio`/`sqlx`/`std::env`); R3 criou `aplicacao/` (4 casos de uso) e `porta/` (5 contratos) com adaptadores injetados e guarda em `tests/contrato/dominio.rs`; R4 moveu adaptadores para `adaptador/` e separou `infra/` e `bootstrap/`, ligou `wyd-core` em `bootstrap/composicao` (`MotorDoCanal`, tick de boot e por conexão) e fechou todos os `.rs` em até 300 linhas com guarda em `tests/contrato/adaptadores.rs`; revisão da R4 removeu reexports/funções públicas sem uso e corrigiu o truncamento de registro do `wydcap` (4 testes de erro); R5 prepara contas no bootstrap, usa `--ready` no healthcheck e liga os canais no Compose a `db-init`/DSN `wyd_game`; R6 provou na stack real o login correto/errado nos dois canais, health/ready/métricas e controle kick/broadcast 200 de dentro da rede e o monitoramento do portal sem “Não medido”, com e2e dos dois canais e contrato do Compose ampliados; R7 fechou o teste de importação entre camadas e a guarda de 300 linhas reprovando pelo nome do módulo, revisou o `.env.example` e atualizou métricas, plano de testes e páginas; 158 testes verdes; R0–R7 aplicados; mundo, personagem e sessão persistida continuam fora; `LCLI-03`, `LPRT-03` e `LPRT-06` seguem abertas |
 | `wyd-ops/` | só Dockerfiles e `scripts/`; não há CLI da ferramenta nem perfil de Compose de verificação documental |
 | Hooks de sessão | configuração local do cliente Freebuff |
-| MCP `freebuff-memory` | grafo vazio em 2026-12-15; o servidor conectado é `freebuff-memory` |
+| MCP `freebuff-memory` | grafo ativo em 2026-12-15 com `projeto:WYD`, `revisao:2026-12-15` e sistemas; o servidor conectado é `freebuff-memory` |
 
 ## Pendências abertas
 

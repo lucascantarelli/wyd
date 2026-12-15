@@ -2,9 +2,9 @@
 > Público: produto/gestão, arquitetura, `wyd-protocol` e quem acompanha o fechamento
 > Dono: equipe do `wyd-protocol`
 > Base: `docs/planos/plano-de-testes.md`; `lacunas.md`; `wyd-protocol-0.1.0.md` §4
-> Revisado em: 2026-12-04
+> Revisado em: 2026-12-15
 
-**Estado:** proposto (2026-11-29); números remedidos em 2026-12-04 (`V`). O aceite é do dono.
+**Estado:** aceito (2026-12-15); números remedidos em 2026-12-15 (`V`). A fase `P0` foi executada.
 
 # `wyd-protocol` — métrica do planejamento
 
@@ -27,22 +27,22 @@ Comandos executados na raiz do repositório.
 | Área | Número | Comando |
 |---|---:|---|
 | páginas publicadas em `wyd-docs/docs/sistemas/wyd-protocol` | **9** | `find wyd-docs/docs/sistemas/wyd-protocol -name '*.md' \| wc -l` |
-| páginas em `planejamento-0.1.0/wyd-protocol/docs` | **16** | `find planejamento-0.1.0/wyd-protocol/docs -name '*.md' \| wc -l` |
-| total de páginas de documentação do sistema | **25** | soma das duas linhas anteriores |
-| páginas com cabeçalho de 5 campos | **25** | `grep -rl '^> Pergunta:'` nas duas árvores |
-| páginas em `docs/planos/` | **2** | `find planejamento-0.1.0/wyd-protocol/docs/planos -name '*.md' \| wc -l` |
+| páginas em `planejamento-0.1.0/wyd-protocol/docs` | **5** | `find planejamento-0.1.0/wyd-protocol/docs -name '*.md' \| wc -l` |
+| total de páginas de documentação do sistema | **14** | soma das duas linhas anteriores |
+| páginas em `docs/planos/` | **3** | `find planejamento-0.1.0/wyd-protocol/docs/planos -name '*.md' \| wc -l` |
 | páginas em `docs/roadmap/` | **0** — as 12 saíram em 2026-12-14 (`o corte documental` §8.18) | — |
 | arquivos `.rs` em `crates/wyd-protocol/src` | **24** | `find crates/wyd-protocol/src -name '*.rs' \| wc -l` |
 | funções públicas no crate | **35** | `grep -rho 'pub fn ' crates/wyd-protocol/src \| wc -l` |
 | alvos `[[test]]` no `Cargo.toml` | **3** | `grep -c '\[\[test\]\]' crates/wyd-protocol/Cargo.toml` |
 | arquivos `.rs` em `crates/wyd-protocol/tests/` | **4** | `find crates/wyd-protocol/tests -name '*.rs' \| wc -l` |
-| testes verdes no crate | ver `ajustes-devops.md` §5.6 | `cargo test --manifest-path crates/wyd-protocol/Cargo.toml --locked` |
+| testes no crate | **79** | `cargo test -p wyd-protocol -- --list` (`V`, 2026-12-15) |
 | opcodes no catálogo gerado | **198** | `Opcode::ALL.len()` em teste de lib |
 | layouts de payload portados | **23** | `ported_opcodes().count()` em teste de hardening |
 
-Os testes são de lib, 10 de `golden_pacotes`, 8 de `hardening_codec` e 4 de
+Os 79 testes incluem lib, 10 de `golden_pacotes`, 8 de `hardening_codec` e 4 de
 `integracao_roundtrip`. Os 10 “golden” usam fixtures **sintéticas** versionadas em
-`tests/fixtures/cliente/`; não são golden de captura e não provam o handshake.
+`tests/fixtures/cliente/`; não são golden de captura e não provam o handshake. A matriz `P0` está em
+`wyd-docs/docs/sistemas/wyd-protocol/arquitetura/componentes.md`.
 
 ## 3. O que a métrica não mede
 

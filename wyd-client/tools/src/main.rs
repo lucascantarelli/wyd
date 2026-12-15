@@ -24,7 +24,9 @@ use std::path::{Path, PathBuf};
 use std::process::{Command, ExitCode, Stdio};
 use std::time::Duration;
 
-use wyd_server::capture::{sha256_arquivo, Resumo};
+use wyd_server::adaptador::captura::ecap::{
+    agora_utc, sha256_hex, verificar as verificar_captura, Resumo,
+};
 
 mod adapters;
 mod peer_process;
@@ -398,7 +400,7 @@ fn iniciar(args: &[String]) -> Result<(), String> {
         }
         None => None,
     };
-    let inicio_utc = wyd_server::capture::agora_utc();
+    let inicio_utc = agora_utc();
     let estado_json = estado_da_sessao(&EstadoDaSessao {
         pid: filho.id(),
         listen: &listen_efetivo,
@@ -451,6 +453,12 @@ fn fechar_quando_o_ecap_sair(
 /// Escapa uma string para JSON (caminhos do Windows e aspas).
 fn json_str(s: &str) -> String {
     s.replace('\\', "\\\\").replace('"', "\\\"")
+}
+
+/// `SHA-256` de um arquivo em hexadecimal minúsculo.
+fn sha256_arquivo(caminho: &Path) -> std::io::Result<String> {
+    let bytes = std::fs::read(caminho)?;
+    Ok(sha256_hex(&bytes))
 }
 
 /// `SHA-256` e tamanho do cliente, medidos no arquivo.
@@ -535,8 +543,8 @@ fn fechar_sessao(args: &[String]) -> Result<(), String> {
         return Err(format!("captura ausente: {}", capturado.display()));
     }
     // Só fecha sessão com `END` legível: arquivo truncado não vira artefato.
-    let resumo = wyd_server::capture::verificar(&capturado)
-        .map_err(|e| format!("{}: {e}", capturado.display()))?;
+    let resumo =
+        verificar_captura(&capturado).map_err(|e| format!("{}: {e}", capturado.display()))?;
     let sha_captura = sha256_arquivo(&capturado).map_err(|e| e.to_string())?;
     std::fs::write(
         dir.join("capture.sha256"),
@@ -710,7 +718,7 @@ fn verificar(args: &[String]) -> Result<bool, String> {
     } else {
         dir_sessao(args)?.join("capture.wydcap")
     };
-    match wyd_server::capture::verificar(&caminho) {
+    match verificar_captura(&caminho) {
         Ok(r) => {
             let mut linha = format!(
                 "capture={} complete={} reason={} records={} c2s={} s2c={} marks={}",
@@ -870,7 +878,7 @@ mod testes {
 
     #[test]
     fn fechar_sessao_grava_sha256_e_ficha() {
-        use wyd_server::capture::{wydcap, Cabecalho, Gravador};
+        use wyd_server::adaptador::captura::ecap::{wydcap, Cabecalho, Gravador};
 
         let dir = std::env::temp_dir().join(format!("wyd-captura-ficha-{}", std::process::id()));
         let _ = std::fs::remove_dir_all(&dir);
@@ -981,7 +989,7 @@ mod testes {
 
     /// Sessão fechável: `WYD.exe` medido, bruto com `END` e `cli-state.json` com o adaptador.
     fn sessao_capturada(dir: &Path, cliente_dir: &Path, control: &str) {
-        use wyd_server::capture::{wydcap, Cabecalho, Gravador};
+        use wyd_server::adaptador::captura::ecap::{wydcap, Cabecalho, Gravador};
 
         let cliente = dir.join("WYD.exe");
         std::fs::write(&cliente, b"build-7662").unwrap();
@@ -1320,7 +1328,7 @@ mod testes {
         let (sha, tamanho) = hash_cliente(&cliente).unwrap();
         let caminho = dir.join("capture.wydcap");
         {
-            use wyd_server::capture::{Cabecalho, Gravador};
+            use wyd_server::adaptador::captura::ecap::{Cabecalho, Gravador};
             let cabecalho = Cabecalho {
                 session_id: "s1".into(),
                 scenario: "A1".into(),

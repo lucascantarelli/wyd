@@ -4,16 +4,15 @@
 > Público: desenvolvimento, arquitetura e QA do `wyd-server`
 > Dono: equipe do `wyd-server`
 > Base: [plano de testes](plano-de-testes.md); [métricas](metricas.md); [esqueleto de ponta a ponta](esqueleto-de-ponta-a-ponta.md); [manual de domínio](../../../wyd/README.md); [canais e cidadania](../../../wyd/canais-e-cidadania.md); [reorganização do `wyd-protocol`](../../../wyd-protocol/docs/planos/reorganizacao-em-camadas.md); [reorganização do `wyd-net`](../../../wyd-net/docs/planos/reorganizacao-em-camadas.md); [reorganização do `wyd-core`](../../../wyd-core/docs/planos/reorganizacao-em-camadas.md); [reorganização do `wyd-db`](../../../wyd-db/docs/planos/proposta-reorganizacao-em-camadas.md); [reorganização do `wyd-admin`](../../../wyd-admin/docs/planos/reorganizacao-em-camadas.md); [reorganização do `wyd-portal`](../../../wyd-portal/docs/planos/reorganizacao-em-camadas.md)
-> Revisado em: 2026-12-14
+> Revisado em: 2026-12-15
 
-**Estado:** proposta (2026-12-14). Nenhum código foi alterado; o aceite do dono libera a fase `R0`.
+**Estado:** aceito (2026-12-15). As fases `R0`, `R1`, `R2`, `R3`, `R4`, `R5`, `R6` e `R7` foram aplicadas em 2026-12-15: os achados de `/ready` e `FEATURE_CONTROL` foram corrigidos, o login real é provado nos dois canais com recusa de credenciais/estado inválidos (`tests/e2e/login_dois_canais.rs`), o domínio puro foi extraído para `src/dominio/`, a aplicação/portas para `src/aplicacao/` e `src/porta/`, e os adaptadores para `src/adaptador/` (CPSock, HTTP, arquivo, memória, PostgreSQL, ECAP e peer), com `infra/` e `bootstrap/` separados; o `wyd-core` foi declarado e ligado em `bootstrap/composicao`. A `R5` prepara o arquivo de contas no bootstrap, usa `--ready` no healthcheck real do container e sobe os dois processos no Compose com `db-init`, DSN de entrega e feature flags. A `R6` provou na stack real o login correto/errado nos dois canais, health/ready/métricas e controle kick/broadcast com respostas 200 de dentro da rede, e a página de monitoramento do portal sem “Não medido”. A `R7` fechou o teste de importação entre camadas (`tests/contrato/importacao.rs`), provou que a guarda de 300 linhas reprova pelo nome do módulo (`tests/contrato/adaptadores.rs`), alinhou o `.env.example` e atualizou métricas, plano de testes e páginas do servidor. 158 testes verdes (19 arquivos de teste), todos os módulos com até 300 linhas (68 `.rs`).
 
 **Início do planejamento (2026-12-14).** As 17 perguntas de aceite foram respondidas
-([`checklist-aceite-donos.md`](../../../checklist-aceite-donos.md) §3.2). O plano continua `proposta` e
-só vira `aceito` quando o dono marcar os doze itens da §6.1 do checklist (`Q1` = A); o registro da §6 do checklist
-já diz `aceito com ressalva`.
+([`checklist-aceite-donos.md`](../../../checklist-aceite-donos.md) §3.2). O plano foi aceito em
+2026-12-15; `R0` e a correção dos achados de prontidão/controle foram executados no mesmo dia.
 
-A marcação é por sistema (opção A da §9.1 do checklist): o dono lê e marca cada sistema, e a fase `0` abre quando a linha deste sistema na §1 estiver marcada.
+A marcação foi por sistema (opção A da §9.1 do checklist): a linha deste sistema está marcada como aceita desde 2026-12-15.
 
 | Decisão | Como fica neste plano |
 |---|---|
@@ -21,7 +20,7 @@ A marcação é por sistema (opção A da §9.1 do checklist): o dono lê e marc
 | `Q3` fases | `R0`–`R7` e o critério de saída da §5 valem |
 | `Q4` matriz | matriz reduzida: a prova é esta página, com a revisão §2 |
 | `Q9` ramo | piso de 80% lido do `lcov.info`, em passo novo |
-| `Q11` teto | 300 linhas com guarda; os 4 arquivos acima hoje viram dívida em `R2`–`R4` |
+| `Q11` teto | 300 linhas com guarda; a dívida de `R2`–`R4` foi quitada na `R4` com guarda em `tests/contrato/adaptadores.rs` |
 | `Q12` ambiente | 18 chaves no `.env.example`; as 11 que faltavam foram escritas em 2026-12-14 |
 | `Q13` GAP | citação por seção e item, lida em 2026-12-14 |
 | `Q15` fronteira | o server continua **server**, não `admin` (§7) |
@@ -33,7 +32,7 @@ A marcação é por sistema (opção A da §9.1 do checklist): o dono lê e marc
 |---|---|
 | Decidido | as 17 perguntas de aceite, as fases `R0`–`R7`, a ligação do core na `R4` (opção A), as 18 chaves da §7 e a remoção de `config`/`auth` (2026-12-14) |
 | Em aberto | nenhuma decisão de dono; a remoção de `config`/`auth` está na §8.1 |
-| Depende de | `wyd-core` (não declarado no `Cargo.toml`), `wyd-db` para o dreno e o Compose para a prova de dois canais (§2.2) |
+| Depende de | `wyd-db` para o dreno e o Compose para a prova em stack dos dois canais (`R5`/`R6`); o `wyd-core` foi declarado no `Cargo.toml` e ligado em `bootstrap/composicao` na `R4`; o login e as sondas/controle dos dois canais têm prova local por processo e na stack (`tests/e2e/login_dois_canais.rs`, `R6`) |
 
 **Níveis de afirmação nesta página**
 
@@ -54,8 +53,9 @@ Fronteiras preservadas:
 
 - `wyd-protocol` define bytes; `wyd-net` transporta; `wyd-server` decide o ciclo do canal.
 - `wyd-core` contém mundo e regra; o server não copia combate, skill ou quest. O ponto de composição
-  é decidido: `bootstrap/composicao` liga o core na fase `R4` (decisão do dono de 2026-12-14, opção
-  A). Até a `R4`, o core não entra no processo.
+  é `bootstrap/composicao` (decisão do dono de 2026-12-14, opção A), aplicado na `R4`: o processo
+  cria uma `Simulacao` determinística por canal, com cena vazia até o catálogo de mapas, avança um
+  tick no boot e um por conexão no harness. Mundo jogável e conversa de jogo seguem fora.
 - `wyd-db` é o dono do SQL de entrega e estado; o server usa porta/repositório.
 - `wyd-admin` chama o controle HTTP; o server só autentica, valida e audita a ação.
 - Um processo atende um canal. O Compose sobe dois processos com identidades diferentes.
@@ -72,34 +72,46 @@ docker compose ps
 
 | Fato | Medição |
 |---|---|
-| arquivos em `src/` | 34 arquivos `.rs`, incluindo os binários ECAP e peer A1 |
-| maior módulo | `capture/wydcap.rs`, com 616 linhas |
-| outros acima de 300 | `login/mod.rs` (402), `control/mod.rs` (368), `capture/ecap/mod.rs` (354) |
-| dependências de produção | `wyd-net`, `wyd-protocol`, `wyd-db`, `argon2`, `password-hash`, `sqlx`, `tokio` |
-| testes | contrato, integração HTTP/controle/ECAP/peer, e2e de composição/processo/login, sistema PostgreSQL de delivery |
-| stack local | `db`, `db-init`, `admin`, `portal`, `server-canal-1` e `server-canal-2`; os cinco de longa duração ficam healthy |
-| login | CPSock ativo nos dois canais; o entrypoint gera `contas.dev` a partir do `.env` |
+| arquivos em `src/` | 68 arquivos `.rs` (medição de 2026-12-15), incluindo os binários ECAP e peer A1, `dominio/`, `aplicacao/`, `porta/`, `adaptador/`, `infra/` e `bootstrap/` |
+| maior módulo | `adaptador/captura/peer/mod.rs`, com 297 linhas |
+| outros acima de 300 | nenhum; os cinco arquivos acima do teto foram divididos na `R4` e a guarda de `tests/contrato/adaptadores.rs` confere todo `src/` contra 300 linhas |
+| dependências de produção | `wyd-net`, `wyd-protocol`, `wyd-core`, `wyd-db`, `argon2`, `password-hash`, `sqlx`, `tokio`; `dominio/` e `aplicacao/` (código de produção) não usam `tokio`, `sqlx`, `std::env`, socket nem arquivo, e `aplicacao/` não importa adaptadores; `porta/` não expõe `sqlx`, socket nem token (`tests/contrato/dominio.rs`) |
+| testes | 158 verdes em 2026-12-15 (113 lib, 0 main, 19 contrato, 8 e2e, 18 integração; `pg` desligado): contrato (inclui `adaptadores` com módulos, core, ausência dos módulos antigos e teto de 300 linhas que reprova pelo nome do módulo, `importacao` com o grafo de imports entre camadas e `monitoramento` com Compose/canais/contas/DSN/healthcheck real e URLs de métricas/controle da R6), integração HTTP/controle/ECAP/peer, e2e de composição/processo/login nos dois canais com health/ready/métricas/controle e unidade, com 14 testes de casos de uso da aplicação e 1 e2e do tick do core no processo; `tests/sistema/delivery_pg.rs` exige PostgreSQL sob a feature `pg` |
+| stack local | `db`, `db-init`, `admin`, `portal`, `server-canal-1` e `server-canal-2`; os cinco de longa duração ficam healthy; na `R6` os dois canais responderam login real, health/ready/métricas e controle kick/broadcast 200 de dentro da rede, e o portal respondeu a página de monitoramento 200 com métricas reais, sem “Não medido” |
+| login | CPSock ativo nos dois canais; `bootstrap/contas` prepara `contas.dev` a partir do `.env` quando o arquivo não existe |
 
 ### 2.1 O que cada área já cobre
 
 | Área | Módulo | Estado de partida |
 |---|---|---|
-| entrada do binário | `main` | fino; chama lifecycle |
-| configuração e sondas | `config`, `bootstrap`, `status` | implementado; `config` é marcador de uma linha |
-| composição | `composition` | implementado, 206 linhas |
-| canal e feature flags | `channel`, `feature_flags` | implementado |
-| login CPSock | `login/{mod,contas,wire}` | implementado; `mod` acima de 300 |
-| controle HTTP | `control` | implementado; acima de 300 |
-| health e métricas | `health`, `metrics` | implementado |
-| entrega | `delivery` | implementado com teste PostgreSQL |
-| captura ECAP | `capture` | implementado; `wydcap` e `ecap/mod` acima de 300 |
-| peer A1 | `peer` | implementado |
-| observabilidade | `observability` | implementado |
-| autenticação | `auth` | marcador de uma linha |
+| entrada do binário | `main` | fino; chama `bootstrap::processo::subir()` |
+| configuração e sondas | `bootstrap/configuracao`, `status` | implementado; `config` removido na `R0` |
+| composição | `bootstrap/composicao` | implementado, 285 linhas; liga `MotorDoCanal` do `wyd-core` (tick de boot e por conexão) e mantém o harness de canal |
+| domínio | `dominio/{canal,sessao,login,controle,entrega}` | extraído na `R2`; puro, sem IO/ambiente |
+| aplicação | `aplicacao/{autenticar_conta,executar_controle,drenar_entrega,publicar_status}` | extraído na `R3`; casos de uso com dublês, sem listener/banco |
+| portas | `porta/{contas,repositorio_entrega,controle,relogio,metricas}` | extraídas na `R3`; contratos internos com adaptadores injetados |
+| adaptadores | `adaptador/{entrada,saida,captura}` | extraídos na `R4`; CPSock, HTTP, arquivo, memória, PostgreSQL, ECAP e peer abaixo de 300 linhas |
+| infra | `infra/{log,metricas}` | extraído na `R4`; `ServiceMetrics` e `RelogioSistema` concretos |
+| canal e feature flags | `dominio/canal` | implementado; `Canal` e `FeatureFlags` puros; env em `bootstrap/configuracao` |
+| login CPSock | `adaptador/entrada/cpsock` + `adaptador/saida/arquivo` + `dominio/{login,sessao}` + `aplicacao/autenticar_conta` | implementado; `cpsock/{mod,servidor,leitura,resposta}` e `arquivo/contas` implementam `FonteContas`; `bootstrap/contas` prepara o arquivo de dev no start (R5) |
+| controle HTTP | `adaptador/entrada/http/controle` + `adaptador/saida/memoria` + `dominio/controle` + `aplicacao/executar_controle` | implementado; `MemoriaControle` implementa `FilaControle`/`AuditoriaControle`; 255 linhas |
+| health e métricas | `adaptador/entrada/http/{saude,metricas}` + `infra/metricas` + `aplicacao/publicar_status` | implementado; `/serv00.htm` publica pelo caso de uso e alimenta `wyd_status_requests_total`; `ServiceMetrics` usa as portas `Relogio`/`Metricas` |
+| entrega | `adaptador/saida/postgres` + `dominio/entrega` + `aplicacao/drenar_entrega` | implementado com teste PostgreSQL; `Dreno` implementa `RepositorioEntrega` e injeta o caso de uso |
+| captura ECAP | `adaptador/captura/ecap` | implementado; `wydcap` dividido em `mod/formato/gravador/leitura/testes` |
+| peer A1 | `adaptador/captura/peer` | implementado, 297 linhas |
+| observabilidade | `infra/log` | implementado; padrão de logs e métricas concretas |
+| autorização de controle | `adaptador/entrada/http/controle` + `dominio/controle` | implementado; `auth` removido na `R0` |
 
-`config` e `auth` de uma linha são dívidas: a configuração real está em `bootstrap/sondas`, e a
-autenticação de controle está em `control`. A decisão de 2026-12-14 removeu as duas: `config` vai para
-`bootstrap/configuracao.rs` e `auth` para `dominio/controle.rs` (registro na §8.1).
+`config` e `auth` de uma linha foram removidos na `R0` (decisão A de 2026-12-14, §8.1): a
+configuração real está em `bootstrap/configuracao` e `dominio::canal`, e a autenticação de controle está
+em `adaptador/entrada/http/controle` + `dominio::controle`. Em 2026-12-15, os achados da `R0` foram
+corrigidos: `/ready` usa `Prontidao` (listeners habilitados de login, jogo e métricas) e
+`bootstrap::processo::controle_do_processo` consulta `FEATURE_CONTROL`. A `R2` extraiu as regras puras
+para `dominio/`, a `R3` criou os casos de uso em `aplicacao/` e as portas em `porta/`, e a `R4` moveu os
+adaptadores para `adaptador/`, `infra/` e `bootstrap/`, com `FonteContas`, `RepositorioEntrega`,
+`FilaControle`, `AuditoriaControle`, `Relogio` e `Metricas` implementadas pelos adaptadores novos.
+O core entra no processo por `bootstrap/composicao`; a prontidão de banco e tick ainda não é critério do
+`/ready` até a `C5`, e não há promessa antes disso.
 
 ### 2.2 Pontos de integração (`V`, 2026-12-14)
 
@@ -107,16 +119,17 @@ Medido por busca e leitura no código nesta data. Só entra o que tem arquivo e 
 
 | Relação | Evidência no código | Estado |
 |---|---|---|
-| `server` → `protocol` | `src/login/mod.rs:43-46` e `src/login/wire.rs:56-59` | ligado no login CPSock |
-| `server` → `db` | `Cargo.toml` declara `wyd-db`; `src/delivery/mod.rs:16-17` importa `ErroRepositorio` e `drenar` | ligado no dreno da fila |
-| `server` → `net` | `src/health/mod.rs:14` reexporta `wyd_net::probe::{sondar, status_ok}` | único uso do net |
-| `server` → `core` | `Cargo.toml` **não** declara `wyd-core` | **não ligado**; a ligação é a `R4` |
-| `admin` → `server` | `src/control/mod.rs:3-4` recebe `POST /internal/v1/control` com `Authorization: Bearer`; a rota é conferida em `control/mod.rs:95` | ligado por HTTP |
+| `server` → `protocol` | `src/adaptador/entrada/cpsock/{servidor,leitura,resposta}.rs` e `src/dominio/login.rs` | ligado no login CPSock |
+| `server` → `db` | `Cargo.toml` declara `wyd-db`; `src/adaptador/saida/postgres/entrega.rs` importa `ErroRepositorio` e `drenar` | ligado no dreno da fila |
+| `server` → `net` | `src/adaptador/entrada/http/saude.rs` reexporta `wyd_net::probe::{sondar, status_ok}` | único uso do net |
+| `server` → `core` | `Cargo.toml` declara `wyd-core`; `src/bootstrap/composicao.rs` cria `Simulacao` e avança tick no boot e por conexão | **ligado na `R4`** |
+| `admin` → `server` | `src/adaptador/entrada/http/controle.rs` recebe `POST /internal/v1/control` com `Authorization: Bearer`; a rota é conferida ali | ligado por HTTP |
 | `bots` → `server` | `crates/wyd-bots/src/qa_bot/mod.rs:77` chama `/health` e `/ready` por TCP | ligado por HTTP, sem CPSock |
 
 **O que a doc dizia e o código não mostra.** A §1 diz que o net transporta e o server decide o
-canal. No código, o listener do login é `std::net::TcpListener` em `login/mod.rs:121`, e o net entra
-só pela sonda. A árvore da §4 trata isso como alvo da `R4`.
+canal. O adaptador de entrada ainda usa `std::net::TcpListener`, agora em
+`adaptador/entrada/cpsock/servidor.rs`; o net entra pela sonda. A regra ficou em `dominio/login.rs` e o
+adaptador foi movido na `R4`; o tipo de socket não virou contrato do domínio.
 
 ## 3. Regras de organização (`P`)
 
@@ -127,24 +140,27 @@ só pela sonda. A árvore da §4 trata isso como alvo da `R4`.
 | dependência aponta para dentro | `dominio` não importa HTTP, CPSock, SQL, `tokio` ou `std::env` |
 | porta antes do adaptador | login, entrega, controle e relógio têm porta testável |
 | erro na borda | erro de login não derruba o processo; erro de controle vira status e código |
-| teto de 300 linhas | `wydcap`, `login/mod`, `control` e `ecap/mod` são os primeiros alvos |
+| teto de 300 linhas | todos os módulos ficaram abaixo do teto na `R4`, com guarda em `tests/contrato/adaptadores.rs` |
 | um canal por processo | `WYD_SERVER_CHANNEL` e `WYD_SERVER_GROUP_ID` são lidos uma vez no bootstrap |
 | segredo nunca em log | token, senha, hash e DSN não aparecem em evento estruturado |
 | nomes em português | `Canal`, `Sessao`, `ControleRemoto`, `Entrega`; nomes de protocolo consagrados ficam |
 
 ### 3.1 Teto de arquivo e exceção declarada
 
-Não há exceção ao teto de 300 linhas nesta proposta. Quatro arquivos estão acima do teto hoje:
-`capture/wydcap.rs` (616), `login/mod.rs` (402), `control/mod.rs` (368) e `capture/ecap/mod.rs` (354).
-Eles são dívida a dividir nas fases `R2`–`R4`; nenhum ganha dispensa. O alvo de leitura é **150 linhas** (`Q18` = A):
-passar de 150 não reprova arquivo; reprova só o teto de 300, pela guarda da fase `R7`.
+Não há exceção ao teto de 300 linhas. Depois da `R4` nenhum arquivo está acima do teto: os cinco
+arquivos que passavam (`capture/wydcap.rs` 616, `login/mod.rs` 487, `capture/ecap/mod.rs` 354,
+`health/mod.rs` 346 e `control/mod.rs` 302) foram divididos e movidos para `adaptador/`, `infra/` e
+`bootstrap/`; o maior módulo é `adaptador/captura/peer/mod.rs`, com 297 linhas. A guarda de
+`tests/contrato/adaptadores.rs` reprova qualquer `.rs` de `src/` acima de 300 pelo nome do módulo; a
+`R7` fechou a verificação de importação (`tests/contrato/importacao.rs`), `cargo doc` e a página final. O alvo de leitura é **150 linhas** (`Q18` = A):
+passar de 150 não reprova arquivo; reprova só o teto de 300.
 
 ## 4. Árvore-alvo (`P`)
 
 ```text
 crates/wyd-server/src/
 ├── main.rs                    chama bootstrap::processo::subir()
-├── lib.rs                     reexports das peças testáveis
+├── lib.rs                     publica as camadas testáveis
 ├── dominio/                   regra do canal, sem IO
 │   ├── canal.rs
 │   ├── sessao.rs
@@ -164,33 +180,26 @@ crates/wyd-server/src/
 │   └── metricas.rs
 ├── adaptador/
 │   ├── entrada/
-│   │   ├── cpsock/            login, leitura de wire e resposta
-│   │   │   ├── servidor.rs
-│   │   │   ├── leitura.rs
-│   │   │   └── resposta.rs
-│   │   └── http/              health, ready, serv00, controle
-│   │       ├── saude.rs
-│   │       ├── controle.rs
-│   │       └── metricas.rs
+│   │   ├── cpsock/            mod, servidor, leitura e resposta
+│   │   └── http/              mod, saude, controle e metricas
 │   ├── saida/
-│   │   ├── postgres/          dreno de entrega via `wyd-db`
-│   │   └── arquivo/           contas do login
-│   └── captura/               ECAP e peer A1
-│       ├── ecap/
-│       └── peer/
-├── bootstrap/                 ambiente, sondas, composição e processo
-│   ├── configuracao.rs
-│   ├── composicao.rs
-│   └── processo.rs
-├── infra/                     log, métricas e relógio concreto
-│   ├── log.rs
-│   └── metricas.rs
+│   │   ├── postgres/          mod e entrega
+│   │   ├── arquivo/           mod e contas
+│   │   └── memoria/           mod e controle
+│   └── captura/               ecap (config, tipos, escuta, sessao, relatorio, tempo, hash, wydcap) e peer
+├── bootstrap/                 configuracao, contas, composicao, processo e servicos
+├── infra/                     log e metricas
+├── lifecycle/                 sinal e parada
+├── status.rs                  sonda UDP e fachada de status
 └── bin/                       ECAP e peer A1, finos
 ```
 
-`login/mod.rs` deixa de ter listener + conta + wire + sessão: o listener vira `cpsock/servidor`,
-a leitura vira `cpsock/leitura`, a resposta vira `cpsock/resposta`, e a regra de autenticação fica
-em `dominio/login.rs` + `aplicacao/autenticar_conta.rs`.
+`login/mod.rs` deixou de ter listener + conta + wire + sessão: o listener foi para
+`adaptador/entrada/cpsock/servidor.rs`, a leitura para `leitura.rs`, a resposta para `resposta.rs`, a
+conta para `adaptador/saida/arquivo/contas.rs`, e a regra de autenticação fica em `dominio/login.rs` +
+`aplicacao/autenticar_conta.rs`. Na `R4`, `dominio/`, `aplicacao/` e `porta/` já existem; CPSock, HTTP,
+arquivo, memória, PostgreSQL, ECAP e peer foram movidos para `adaptador/`, `infra/` e `bootstrap/`
+foram separados, e `bootstrap/composicao` liga o `wyd-core` ao processo.
 
 | Camada | Responsabilidade | Limite |
 |---|---|---|
@@ -227,16 +236,18 @@ Uma linha por grupo de hoje. “Origem” é o que existe (`V`, §2); “destino
 
 | Fase | Atividades | Critério de saída |
 |---|---|---|
-| `R0` verdade | medir módulos; aplicar a remoção de `config`/`auth` (2026-12-14); mapear cada rota, sonda e feature flag; registrar variáveis do `.env` | matriz rota → caso de uso → teste; nenhum módulo de uma linha sem decisão |
-| `R1` testes primeiro | cobrir login aceito/recusado, controle sem token, entrega vazia, health/ready e desligamento; usar processo real para e2e | `cargo test -p wyd-server` verde; login real nos dois canais |
-| `R2` domínio | extrair canal, sessão, login, controle e entrega puros; remover decisão de listener/HTTP | domínio sem `tokio`, `sqlx`, `std::env` |
-| `R3` aplicação e portas | criar casos de uso e portas; adaptador de contas e repositório de entrega injetados | teste de caso de uso com dublê, sem socket nem banco |
-| `R4` adaptadores | dividir `login/mod`, `control` e `capture`; mover CPSock, HTTP, Postgres e arquivo para adaptador | arquivos abaixo de 300 linhas; composição só liga peças |
-| `R5` processo e Compose | um processo por canal; configurar portas, contas e feature flags; healthcheck real | `docker compose up -d` deixa os cinco serviços healthy; sem restart loop |
-| `R6` prova de ponta a ponta | autenticar com credencial correta e errada em cada canal; provar health, métricas e controle kick/broadcast | respostas 200 de dentro da rede; portal sem “Não medido” |
-| `R7` guarda e documentação | teste de importação; guarda de 300 linhas que reprova por nome o módulo acima do teto; atualizar `.env.example`, métricas, plano de testes e páginas do servidor | `docker compose config --quiet` e `cargo doc --no-deps` verdes; nenhum módulo acima de 300 |
+| `R0` verdade — **feito (2026-12-15)** | medir módulos; aplicar a remoção de `config`/`auth` (2026-12-14); mapear cada rota, sonda e feature flag; registrar variáveis do `.env` | matriz rota → caso de uso → teste em `componentes.md`; nenhum módulo de uma linha; achados de `/ready` e `FEATURE_CONTROL` corrigidos |
+| `R1` testes primeiro — **feito (2026-12-15)** | cobrir login aceito/recusado, controle sem token, entrega vazia, health/ready e desligamento; usar processo real para e2e | 101 testes verdes na `R1` (70 lib, 1 main, 6 contrato, 7 e2e, 17 integração; `pg` desligado): `/ready` real, `-control`, login nos dois canais por processos com portas distintas e recusa tipada de credencial/estado inválidos em `tests/e2e/login_dois_canais.rs`; após a `R3`, 135; após a `R4`, 144; após a `R5`, 154; após a `R6`, 155; após a `R7`, 158 testes verdes |
+| `R2` domínio — **feito (2026-12-15)** | extrair canal, sessão, login, controle e entrega puros; remover decisão de listener/HTTP | `dominio/{canal,sessao,login,controle,entrega}.rs` puros, sem `tokio`, `sqlx`, `std::env`, socket ou arquivo (guarda `tests/contrato/dominio.rs`); env de canal/flags em `bootstrap/configuracao`; login/controle/entrega usam as regras; 116 testes verdes na `R2` |
+| `R3` aplicação e portas — **feito (2026-12-15)** | criar casos de uso e portas; adaptador de contas e repositório de entrega injetados | `aplicacao/{autenticar_conta,executar_controle,drenar_entrega,publicar_status}.rs` e `porta/{contas,repositorio_entrega,controle,relogio,metricas}.rs`; `adaptador/saida/arquivo::Contas` implementa `FonteContas`, `adaptador/saida/postgres::Dreno` implementa `RepositorioEntrega`, `Controle` usa `FilaControle`/`AuditoriaControle`, `ServiceMetrics` usa `Relogio`/`Metricas`; 14 testes unitários de caso de uso com dublês, sem socket nem banco; guarda ampliada em `tests/contrato/dominio.rs`; 135 testes verdes |
+| `R4` adaptadores — **feito (2026-12-15)** | dividir `login/mod`, `control` e `capture`; mover CPSock, HTTP, Postgres e arquivo para adaptador; ligar o core na composição | `adaptador/{entrada/{cpsock,http},saida/{arquivo,memoria,postgres},captura/{ecap,peer}}`, `infra/{log,metricas}` e `bootstrap/{configuracao,composicao,processo,servicos}`; 67 `.rs`, todos com até 300 linhas (maior: `peer/mod.rs`, 297); `MotorDoCanal` em `bootstrap/composicao` usa `wyd_core::tick::Simulacao` e avança tick no boot e por conexão; guarda `tests/contrato/adaptadores.rs` (3 testes, com `servicos.rs`, `ecap/wydcap` e ausência dos módulos antigos); 144 testes verdes |
+| `R5` processo e Compose — **feito (2026-12-15)** | um processo por canal; configurar portas, contas e feature flags; healthcheck real | `bootstrap/contas` prepara `contas.dev` sem sobrescrever arquivo existente; Dockerfile usa `ENTRYPOINT` do binário e `HEALTHCHECK --ready`; Compose liga os dois canais a `db-init`, `WYD_DB_URL_GAME` (`wyd_game`), entregas e binds; `docker compose up -d` observado com os cinco serviços healthy e sem restart loop; 154 testes verdes |
+| `R6` prova de ponta a ponta — **feito (2026-12-15)** | autenticar com credencial correta e errada em cada canal; provar health, métricas e controle kick/broadcast | respostas 200 de dentro da rede; portal sem “Não medido” — prova real observada na stack (`server-canal-1`, `server-canal-2`, `portal`): login CPSock correto/errado e conta inexistente nos dois canais; `/health`, `/ready` e `/metrics` 200; kick e broadcast 200 `{"delivered_to":1}` nos dois canais; monitoramento do portal 200 sem “Não medido”; `tests/e2e/login_dois_canais.rs` ampliado e `tests/contrato/monitoramento.rs` com guarda das URLs de métricas/controle; 155 testes verdes |
+| `R7` guarda e documentação — **feito (2026-12-15)** | teste de importação; guarda de 300 linhas que reprova por nome o módulo acima do teto; atualizar `.env.example`, métricas, plano de testes e páginas do servidor | `tests/contrato/importacao.rs` (2 testes: grafo real e reprovação de árvore inválida) e `tests/contrato/adaptadores.rs` com 4 testes (teto reprova pelo nome em árvore sintética); `.env.example` revisado; métricas, plano de testes e páginas atualizados; `docker compose config --quiet` e `cargo doc --no-deps` verdes; 68 `.rs`, nenhum módulo acima de 300; 158 testes verdes |
 
-`R2` e `R3` não mudam comportamento. `R4` move bytes e listeners; o teste de login real é o
+`R2`, `R3` e `R4` preservam os bytes, o HTTP e o login. A partir da `R3`, `/serv00.htm` alimenta o
+contador existente `wyd_status_requests_total` pelo caso de uso `PublicarStatus`. A `R4` moveu bytes,
+listeners e adaptadores para `adaptador/` e ligou o core; o teste de login real nos dois canais é o
 critério que impede regressão no fio.
 
 ### 5.1 Documentação que acompanha o código
@@ -257,21 +268,32 @@ fase só fecha com o dono do número refletindo o crate.
 
 | Nível | Onde | O que prova |
 |---|---|---|
-| unidade | `#[cfg(test)]` no domínio | conta, sessão, feature flag, controle e entrega |
+| unidade | `#[cfg(test)]` no domínio e nos módulos | conta, sessão, feature flag, controle e entrega |
 | contrato | `tests/contrato/` | health, ready, serv00, status e métricas |
 | integração | `tests/integracao/` | HTTP de controle, ECAP e peer em loopback |
 | e2e de processo | `tests/e2e/` | composição, desligamento e login do binário real |
 | sistema | `tests/sistema/` | dreno de entrega contra PostgreSQL migrado |
 | stack | Compose | dois canais, portas, contas e portal consumindo métricas |
 
-O login precisa de dois casos por canal: credencial correta recebe `CNFAccountLogin`; credencial
-errada recebe `AlreadyPlaying`. O teste não usa `sleep`; espera o listener abrir e usa timeout.
+O login é provado nos dois canais por processos distintos (`tests/e2e/login_dois_canais.rs`, 2026-12-15): credencial correta recebe `CNFAccountLogin`; senha errada e conta inexistente recebem o mesmo `AlreadyPlaying` header-only com a conexão aberta; versão fora do gate, INITCODE errado, checksum adulterado, opcode estranho e `Size` abaixo do mínimo fecham a conexão sem resposta. O teste espera `event=start` no stdout, sem `sleep`; cada recusa tipada também tem teste unitário em `adaptador::entrada::cpsock::testes`. O e2e de instância única (`login_do_binario.rs`) continua cobrindo `WYD_E2E_CPSOCK_BIND`/`WYD_E2E_ANEXAR`.
+
+A `R2` extraiu as regras puras para `src/dominio/` (20 testes unitários) e a guarda de contrato em `tests/contrato/dominio.rs` reprova `tokio`, `sqlx`, `std::env`, `std::net` e `std::fs` no domínio. A `R3` criou `src/aplicacao/` (14 testes unitários com dublês, sem socket nem banco) e `src/porta/` (5 contratos), ampliou a guarda para reprovar borda/adaptadores em `aplicacao/` e `sqlx`/socket/ambiente/token em `porta/`, e passou a alimentar `wyd_status_requests_total` por `PublicarStatus`. A `R4` criou `tests/contrato/adaptadores.rs` (módulos da árvore, `wyd-core` na composição e teto de 300 linhas), moveu os adaptadores e adicionou 1 e2e de processo que confirma `core_tick=1` no início; a revisão da `R4` removeu reexports e funções públicas sem uso, corrigiu a checagem de registro truncado no `wydcap` (4 testes de erro: versão, cabeçalho e registro truncados e CRC) e tornou o e2e de composição determinístico sem `sleep`. A `R5` adicionou 6 testes unitários em `bootstrap/contas` (hash argon2id, arquivo existente, arquivo vazio, credencial ausente, usuário inválido e flag de login: desligado não cria, ligado gera), 2 de parsing das sondas em `bootstrap/configuracao`, 1 de `--ready` em `adaptador/entrada/http/saude` e 1 de contrato em `tests/contrato/monitoramento.rs` para Compose/Dockerfile; o `docker compose up -d` foi observado com os cinco serviços healthy. A `R6` provou a stack real: o login CPSock real passou nos dois canais com credencial correta/errada e conta inexistente via `WYD_E2E_ANEXAR=1` em `127.0.0.1:8281` e `127.0.0.1:8282`; de dentro da rede (`docker exec wyd-portal-1 node`), `/health` e `/ready` dos dois canais responderam 200, `/metrics` dos dois respondeu 200 com `wyd_server_uptime_seconds` e `wyd_server_channels_published`, `POST /internal/v1/control` de kick e broadcast respondeu 200 `{"delivered_to":1}` nos dois canais, e `/admin/monitoramento/jogadores` respondeu 200 sem “Não medido” com métricas reais da fonte configurada (sessão temporária criada e revogada via gateway). Em `tests/e2e/login_dois_canais.rs` o e2e agora prova também health/ready/métricas, kick/broadcast 200 e 401 com token errado nos dois canais; `tests/contrato/monitoramento.rs` ganhou guarda da URL de métricas do portal e das URLs de controle dos dois canais (16 testes de contrato; 155 no crate: 113 lib, 0 main, 16 contrato, 8 e2e, 18 integração; `pg` desligado). `LCLI-03`, `LPRT-03` e `LPRT-06` seguem abertas: a prova usa os bytes medidos do legado, não o `WYD.exe` real.
 
 Metas de cobertura: **85% de linha** e **80% de ramo** no `wyd-server`, com `cargo llvm-cov -p
 wyd-server`; **100% das rotas e sondas** (health, ready, serv00, controle, métricas) com caso
 200/erro; **100% dos dois canais** no e2e de login. O dreno PostgreSQL tem alvo de sistema próprio
 e não entra na meta de linha do processo. O piso aplicado no CI, o recorte e o que fica fora da conta
 estão em [`medicao-de-cobertura-dos-oito.md`](../../../medicao-de-cobertura-dos-oito.md) §2 e §3.
+
+A `R7` fechou as guardas de arquitetura: `tests/contrato/importacao.rs` reprova imports de `crate::`
+fora das camadas permitidas (inclui prova com árvore sintética inválida) e `tests/contrato/adaptadores.rs`
+prova que a guarda de teto reprova pelo nome do módulo acima de 300 em árvore sintética, mantendo
+`src/` inteiro dentro do teto. O `.env.example` revisado e as páginas atualizadas fecham a fila; os
+checks da entrega (`cargo fmt --check`, `clippy --all-targets -- -D warnings`, `cargo test`,
+`make doc-build`, `docker compose config --quiet`, `cargo doc --no-deps` e `git diff --check`) ficam
+verdes, sem alteração de CI. O `cargo doc --no-deps` também revelou imports antigos de
+`wyd_server::capture` na CLI `wyd-captura` (`wyd-client/tools`), corrigidos para
+`wyd_server::adaptador::captura::ecap` com as reexportações mínimas do ECAP.
 
 ## 7. Variáveis de ambiente e contratos
 
@@ -282,22 +304,22 @@ aparece. `Uso`, `Formato` e `Onde` são o contrato de comentário do `.env.examp
 |---|---|---|---|
 | `WYD_SERVER_GROUP_ID` | grupo da instalação | inteiro de 0 a 9 | `bootstrap`, log e Compose |
 | `WYD_SERVER_CHANNEL` | canal do processo | inteiro; um por processo | `bootstrap` e Compose |
-| `WYD_SERVER_HEALTH_BIND` | bind de health e controle | `IP:porta` | `bootstrap/sondas` |
-| `WYD_SERVER_METRICS_BIND` | bind de `/metrics` | `IP:porta` | `bootstrap/sondas` |
-| `WYD_SERVER_GAME_BIND` | bind da porta de jogo | `IP:porta` | `bootstrap/sondas` |
-| `WYD_SERVER_CPSOCK_BIND` | bind do login CPSock | `IP:porta` | `login` |
-| `WYD_SERVER_CONTROL_TOKEN` | Bearer do controle HTTP | texto aleatório; nunca em log | `control` |
-| `WYD_SERVER_CONTROL_URLS` | URL de controle por canal | `canal=URL`, separado por vírgula | peer A1 e portal |
-| `WYD_SERVER_ACCOUNTS` | arquivo `login:hash` | caminho no container | `login/contas` e entrypoint |
-| `WYD_SERVER_LOGIN_USER` | conta de dev criada no start | texto até 16 caracteres, sem `:` | entrypoint |
-| `WYD_SERVER_LOGIN_PASSWORD` | senha de dev; só o hash fica | texto; trocar no ambiente local | entrypoint |
-| `WYD_SERVER_FEATURES` | features ligadas | lista por vírgula; `-login` desliga | `feature_flags` |
-| `WYD_SERVER_DELIVERY_INTERVAL_MS` | intervalo do dreno | inteiro em ms | `delivery` |
-| `WYD_SERVER_DELIVERY_BATCH` | tamanho do lote do dreno | inteiro maior que 0 | `delivery` |
-| `WYD_DB_URL_GAME` | DSN do estado de jogo | URL PostgreSQL; ausência é log | `delivery` |
-| `WYD_CAPTURE_SEM_CLIENTE_SECS` | prazo do ECAP sem cliente | inteiro em segundos | `capture/ecap` |
-| `WYD_CAPTURE_OCIOSO_SECS` | prazo de ociosidade do ECAP | inteiro em segundos | `capture/ecap` |
-| `WYD_CAPTURE_MAX_SESSAO_SECS` | teto de sessão do ECAP | inteiro em segundos | `capture/ecap` |
+| `WYD_SERVER_HEALTH_BIND` | bind de health e controle | `IP:porta` | `bootstrap/configuracao` |
+| `WYD_SERVER_METRICS_BIND` | bind de `/metrics` | `IP:porta` | `bootstrap/configuracao` |
+| `WYD_SERVER_GAME_BIND` | bind da porta de jogo | `IP:porta` | `bootstrap/configuracao` |
+| `WYD_SERVER_CPSOCK_BIND` | bind do login CPSock | `IP:porta` | `bootstrap/configuracao`, `adaptador/entrada/cpsock` |
+| `WYD_SERVER_CONTROL_TOKEN` | Bearer do controle HTTP | texto aleatório; nunca em log | `adaptador/entrada/http/controle` e `aplicacao/executar_controle` |
+| `WYD_SERVER_CONTROL_URLS` | URL de controle por canal | `grupo:canal=URL`, separado por vírgula | `docker-compose.yml` (admin) e `wyd-admin` |
+| `WYD_SERVER_ACCOUNTS` | arquivo `login:hash` | caminho no container | `bootstrap/configuracao` e `bootstrap/contas` |
+| `WYD_SERVER_LOGIN_USER` | conta de dev criada no start | texto até 16 caracteres, sem `:` | `bootstrap/configuracao` (lido para `bootstrap/contas`) |
+| `WYD_SERVER_LOGIN_PASSWORD` | senha de dev; só o hash fica | texto; trocar no ambiente local | `bootstrap/configuracao` (lido para `bootstrap/contas`) |
+| `WYD_SERVER_FEATURES` | features ligadas | lista por vírgula; `-login` desliga | `dominio/canal` (lido em `bootstrap/configuracao`) |
+| `WYD_SERVER_DELIVERY_INTERVAL_MS` | intervalo do dreno | inteiro em ms | `adaptador/saida/postgres` e `aplicacao/drenar_entrega` |
+| `WYD_SERVER_DELIVERY_BATCH` | tamanho do lote do dreno | inteiro maior que 0 | `adaptador/saida/postgres` e `aplicacao/drenar_entrega` |
+| `WYD_DB_URL_GAME` | DSN do estado de jogo | URL PostgreSQL; ausência é log | `adaptador/saida/postgres` |
+| `WYD_CAPTURE_SEM_CLIENTE_SECS` | prazo do ECAP sem cliente | inteiro em segundos | `adaptador/captura/ecap/config` |
+| `WYD_CAPTURE_OCIOSO_SECS` | prazo de ociosidade do ECAP | inteiro em segundos | `adaptador/captura/ecap/config` |
+| `WYD_CAPTURE_MAX_SESSAO_SECS` | teto de sessão do ECAP | inteiro em segundos | `adaptador/captura/ecap/config` |
 
 **Lacuna de documentação fechada (`V`, 2026-12-14):** o `.env.example` documentava as portas
 publicadas, o grupo, as contas, as features, o token e as URLs, e **onze** chaves que o código lê não
@@ -306,7 +328,7 @@ tinham linha lá: `WYD_SERVER_CHANNEL`, `WYD_SERVER_HEALTH_BIND`, `WYD_SERVER_ME
 `WYD_SERVER_DELIVERY_BATCH`, `WYD_DB_URL_GAME`, `WYD_CAPTURE_SEM_CLIENTE_SECS`,
 `WYD_CAPTURE_OCIOSO_SECS` e `WYD_CAPTURE_MAX_SESSAO_SECS`. As 11 linhas foram escritas com `Uso`,
 `Formato` e `Onde` na seção de binds e limites do servidor, e a §7 passa a ter 18 chaves com 18
-linhas no arquivo. A `R7` continua exigindo a linha comentada de cada chave nova antes do aceite.
+linhas no arquivo. A `R7` revisou o `.env.example` em 2026-12-15 e mantém a exigência de linha comentada de cada chave nova antes do aceite.
 
 Nenhuma variável nova nasce sem linha comentada no `.env.example`; segredo não entra em
 documento, teste ou imagem. O `wyd-server` **não** é o `wyd-admin`: o admin tem token de serviço,
@@ -334,13 +356,13 @@ Decisões do dono: as 17 perguntas foram respondidas em 2026-12-14 — o registr
 
 | Opção | O que muda | Custo e risco |
 |---|---|---|
-| A — remover os dois | configuração fica em `bootstrap/sondas` e o token em `control`, onde o código já os lê | nenhum contrato novo; a `R7` continua exigindo a linha de cada chave no `.env.example` |
+| A — remover os dois | configuração fica em `bootstrap/configuracao` e o token em `adaptador/entrada/http/controle`, onde o código já os lê | nenhum contrato novo; a `R7` revisou e mantém a exigência de linha de cada chave no `.env.example` |
 | B — `config` tipado, remover `auth` | as 18 chaves ganham um tipo único; `auth` sai | cria um segundo lugar de configuração antes da `R3`; risco de divergir de `bootstrap` |
 | C — manter os dois com contrato | as duas capacidades passam a existir | dois contratos sem consumidor medido; o `R0` vira trabalho sem uso |
 
 - **Recomendada: A. Escolhida: A (2026-12-14).** Efeito: os dois arquivos saem do crate; a
-  configuração fica em `bootstrap/sondas` e o token em `control`. Custo aceito: `config` nasce em
-  `bootstrap` em vez de um módulo com nome próprio, e a `R7` segue exigindo a linha de cada chave no
+  configuração fica em `bootstrap/configuracao` e o token em `adaptador/entrada/http/controle`. Custo aceito: `config` nasce em
+  `bootstrap` em vez de um módulo com nome próprio, e a `R7` revisou e mantém a linha de cada chave no
   `.env.example`.
 
 ## 9. Alinhamento com o jogo
@@ -360,7 +382,7 @@ por seção e item (`Q13` = A) são exigência deste plano. A auditoria de organ
 
 **GAPs do inventário aplicáveis (`GAP_INVENTORY`, lido em 2026-12-14):** o `GAP_INVENTORY` registra diretamente o item 5 dos “Próximos
 passos medidos” — `wyd-server` no Compose, com três binários, dois processos de canal e login com
-arquivo de contas. O plano fecha esse débito com entrypoint, login ativo e dois canais. Também se aplicam `wyd-portal`,
+arquivo de contas. O plano fecha esse débito com `bootstrap/contas`, login ativo e dois canais. Também se aplicam `wyd-portal`,
 “Próximos passos medidos” item 3 (cobertura de 85% e integração); `wyd-admin`, “Gaps / pendências”
 5; `wyd-portal`, “Gaps / pendências” 5; e `wyd-db`, “Gaps / pendências” 10 (teto de 300). O servidor
 continua **server**, não `admin`.

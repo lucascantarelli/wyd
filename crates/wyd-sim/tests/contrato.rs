@@ -7,6 +7,9 @@
 //! O Cargo descobre este arquivo, então o `Cargo.toml` não tem `[[test]]`. O alvo `propriedade`
 //! (`tests/propriedade.rs`) cobre a invariante de qualquer seed.
 
+#[path = "comum/mod.rs"]
+mod comum;
+
 #[path = "contrato/fixtures.rs"]
 mod fixtures;
 

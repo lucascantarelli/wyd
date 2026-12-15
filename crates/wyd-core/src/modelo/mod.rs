@@ -1,0 +1,9 @@
+//! Tipos de valor do núcleo, sem regra de jogo nem IO (`C2`).
+//!
+//! O modelo guarda identidade, posição, componentes e o mundo determinístico. Regra de
+//! classe, combate, skill, missão, cena e IA vive em [`crate::dominio`].
+
+pub mod atributos;
+pub mod id;
+pub mod mundo;
+pub mod posicao;

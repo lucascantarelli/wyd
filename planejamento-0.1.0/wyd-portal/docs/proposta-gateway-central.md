@@ -25,8 +25,8 @@ O navegador nunca fala com o PostgreSQL: quem fala é o servidor do portal. A fr
 | escrita em `portal` e `ops` | BFF do portal | 50 comandos: `30 UPDATE portal.`, `18 INSERT INTO portal.` e `2 INSERT INTO ops.` |
 | leitura de estado de jogo | BFF, pelas views de `portal` | `SELECT … FROM portal.v_*`; `wyd_portal` não tem `USAGE` em `game` (`0001_bootstrap.sql` §13–§15) |
 | escrita em `game` e ação de staff | `wyd-admin`, por HTTP | `wyd-portal/src/adaptadores/saida/admin/cliente.ts`; `POST /accounts`, `PUT /channels/{grupo}/{canal}` |
-| comando no processo de jogo | `wyd-server`, por HTTP | `POST /internal/v1/control` (`crates/wyd-server/src/control/mod.rs`) |
-| entrega de item e ouro | fila `ops.delivery_queue` | worker em `crates/wyd-server/src/delivery/mod.rs` |
+| comando no processo de jogo | `wyd-server`, por HTTP | `POST /internal/v1/control` (`crates/wyd-server/src/adaptador/entrada/http/controle.rs`) |
+| entrega de item e ouro | fila `ops.delivery_queue` | worker em `crates/wyd-server/src/adaptador/saida/postgres/entrega.rs` |
 
 Volume do que seria movido: `grep -rn '\.query' wyd-portal/src --include='*.ts' | wc -l` = 128 chamadas
 em 16 arquivos, sobre 22 rotas de API e 19 páginas. Dois E2E (`tests/e2e/planejamento.mjs` e

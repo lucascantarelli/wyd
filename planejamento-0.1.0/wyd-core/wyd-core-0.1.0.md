@@ -4,19 +4,22 @@
 > Público: Produto, arquitetura e equipe do `wyd-core`
 > Dono: equipe do `wyd-core`
 > Base: `wyd-protocol-0.1.0.md` §1.4/§1.2; `LPRT-18`; `wyd-ops/proposta-versoes-e-cobertura-funcional.md` §7.2; `AGENTS.md` §6
-> Revisado em: 2026-11-29
+> Revisado em: 2026-12-15
 >
 > Estado do conjunto: [`checklist-aceite-donos.md`](../checklist-aceite-donos.md) · decisões do dono:
 > [`checklist-aceite-donos.md`](../checklist-aceite-donos.md) · inventário de
 > issues: [`github-mapping.md`](../wyd-ops/docs/github-mapping.md) · lacunas: [`lacunas.md`](lacunas.md)
 > (`V`, 2026-11-29).
 
-**Estado:** proposto (2026-11-22). Abertura inicial: fronteira, contratos e lacunas nomeadas.
-**Nenhum código de domínio**: o crate é esqueleto (`Cargo.toml`, `src/lib.rs` e dez módulos reservados).
-Os **8 `RF-CORE` + 6 `RNF-CORE`** estão em `docs/specs/requisitos.md` e o roadmap tem DoD por fatia
-desde 2026-11-25 (`V`, 2026-11-29). O catálogo
-funcional ainda não existe (`wyd-0.1.0.md` §1.5), mas o escopo de `LCORE-01` foi decidido em
-2026-11-23: `0.1.0` é o catálogo completo, e o primeiro domínio é a entrada na cena.
+**Estado:** em implementação (2026-12-15). Abertura em 2026-11-22; F1–F4 entregaram tick/ECS, cena,
+combate, classes, IA, skills e quests. O plano de camadas foi aceito
+em 2026-12-15 e as fases `C0`, `C1` e `C2` foram aplicadas no mesmo dia: portas e adaptadores em memória,
+matriz regra → módulo → teste → fonte, `modelo/` e `dominio/` por assunto (classe separada de habilidade,
+domínio sem porta/adaptador) e 40 testes verdes (20 lib, 20 unidade em 6 arquivos); `C3`–`C6`
+seguem pendentes. Os **8 `RF-CORE` + 6 `RNF-CORE`** estão em `docs/specs/requisitos.md` e o roadmap tem
+DoD por fatia desde 2026-11-25. O catálogo funcional completo ainda não existe (`wyd-0.1.0.md` §1.5),
+mas o escopo de `LCORE-01` foi decidido em 2026-11-23: `0.1.0` é o catálogo completo, e o primeiro
+domínio é a entrada na cena.
 
 ## 1. O que ele faz
 
@@ -169,14 +172,14 @@ devolve linha crua e não expõe SQLSTATE ao core.
 política de retry do adapter e tabelas de outros domínios. A classificação de estado é C6; a porta é
 C4; ambas foram decididas em 2026-11-23.
 
-**Organização (D-04 = A): fechada em 2026-11-25.** A auditoria (`wyd-ops/auditoria-de-organizacao.md`) listava para este sistema: árvore de `src/`/`tests/` ausente, `RF-CORE`/`RNF-CORE` não numerados, plano de teste próprio ausente, roadmap parcial. Fechado em 2026-11-25 com `src/.gitkeep` + `tests/.gitkeep`, `docs/arquitetura/componentes.md`, `docs/planos/plano-de-testes.md`, `docs/specs/requisitos.md` (8 `RF-CORE` + 6 `RNF-CORE`) e `docs/roadmap/` (index.md + roadmap.md com DoD por fatia). `LCORE-01`–`LCORE-04` já fechadas; implementação pendente.
+**Organização (D-04 = A): fechada em 2026-11-25.** A auditoria (`wyd-ops/auditoria-de-organizacao.md`) listava para este sistema: árvore de `src/`/`tests/` ausente, `RF-CORE`/`RNF-CORE` não numerados, plano de teste próprio ausente, roadmap parcial. Fechado em 2026-11-25 com `src/.gitkeep` + `tests/.gitkeep`, `docs/arquitetura/componentes.md`, `docs/planos/plano-de-testes.md`, `docs/specs/requisitos.md` (8 `RF-CORE` + 6 `RNF-CORE`) e `docs/roadmap/` (index.md + roadmap.md com DoD por fatia). `LCORE-01`–`LCORE-04` já fechadas; `C0`/`C1`/`C2` aplicadas em 2026-12-15 (40 testes verdes); `C3`–`C6` pendentes.
 
 ## 4. Estado medido (`V`, 2026-11-22; páginas recontadas em 2026-11-29)
 
 | Medida | Valor | Comando |
 |---|---:|---|
 | Páginas de planejamento | 33 | `find planejamento-0.1.0/wyd-core -name '*.md'` (2026-12-07) |
-| Arquivos de código | 12 | `find crates/wyd-core -type f` sem `target/` (2026-11-29): `Cargo.toml`, `Cargo.lock`, `src/lib.rs` e 10 módulos reservados |
+| Arquivos de código | 41 `.rs` em `src/` + 6 arquivos em `tests/` | `find` (2026-12-15); 46 funções públicas e 40 testes verdes (20 lib, 20 unidade) |
 | Funcionalidades catalogadas | 0 | `wyd-0.1.0.md` §1.5: catálogo não existe |
 | Issues no GitHub | 5 abertas | `gh issue list --label area/wyd-core --state all`, 2026-11-29 (5 abertas, 0 fechadas) |
 
@@ -184,8 +187,9 @@ C4; ambas foram decididas em 2026-11-23.
 
 `lacunas.md` é o dono do estado: `LCORE-01`–`LCORE-04` fecharam em 2026-11-23 e `LCORE-05` fechou em 2026-12-05 (fórmula de dano única); `LCORE-06` fechou em 2026-12-06 com seis decisões de escopo de guilda respondidas pelo dono; `LCORE-07`–`LCORE-20` abriram em 2026-12-05 para as áreas `G-02`–`G-15` do catálogo de gaps (guerra, PK, party, chat, trade, baú, loja, teleporte, colisão, clima, affects, montaria, fadas e eventos), todas **bloqueadas** em decisão do dono. `LCORE-01` fixou escopo
 (catálogo completo; primeiro domínio: entrada na cena), `LCORE-03` fixou a fronteira `core` × `sim` e
-`LCORE-02`/`LCORE-04` fixaram a fronteira de persistência em §3.2 (classificação C6 e porta C4). O que
-falta é implementar a porta, o adapter e o teste de contrato, não decidir.
+`LCORE-02`/`LCORE-04` fixaram a fronteira de persistência em §3.2 (classificação C6 e porta C4). A
+porta e os adaptadores em memória foram criados na `C0`, e `C1`/`C2` aplicaram 40 testes verdes;
+o que falta é o catálogo funcional completo e a prova de fluxo com o fio real (`LPRT-03`).
 
 ## 6. Verificação para sair do papel
 

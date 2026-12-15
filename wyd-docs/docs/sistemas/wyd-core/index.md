@@ -4,7 +4,7 @@
 > Público: Desenvolvedor novo, arquitetura e QA
 > Dono: equipe do wyd-core
 
-**Estado:** proposto.
+**Estado:** vigente (2026-12-15); `C0`, `C1` e `C2` aplicadas.
 
 O `wyd-core` é a simulação do mundo em memória: tick, entidades, cena, combate e IA. Recebe a
 mensagem já tipada do `wyd-net`, aplica a regra do jogo, chama o cálculo do `wyd-sim` e pede ao
@@ -33,10 +33,15 @@ combate, guerra, guilda e estados — e não do cálculo nem do fio.
 
 As quatro lacunas fecharam: escopo (`LCORE-01`), estado em memória × durável
 (`LCORE-02`), fronteira `core` × `sim` (`LCORE-03`) e porta de persistência (`LCORE-04`). A
-implementação avançou em F1–F4: tick/ECS, cena, combate, classes, IA, skills e quests, em 13 `.rs`
-com 52 funções públicas e 3 alvos de teste (`tick`, `classes`, `skills_quests`). O que falta é catálogo
-funcional completo (`wyd-0.1.0.md` §1.5) e prova de fluxo com o fio real; `LPRT-03` continua bloqueando
-o handshake. Nenhum número de conteúdo foi inventado.
+implementação avançou em F1–F4: tick/ECS, cena, combate, classes, IA, skills e quests, em 41 `.rs`
+em `src/` com 46 funções públicas e 1 alvo de teste `unidade` (`classes`, `combate`, `portas`, `skills_quests`, `tick`).
+A `C0` resolveu os quatro marcadores: eventos e persistência viraram porta + adaptador em memória;
+`observability` e `validation` saíram. `C1`/`C2` (2026-12-15) aplicaram 40 testes verdes (20 lib, 20 unidade em
+6 arquivos): alvo/alcance Chebyshev, limites da cena, morte/durabilidade/IA, rejeições tipadas de skill e
+quest e cenário com semente zero; a `C2` extraiu `modelo/` e `dominio/` por assunto, separou classe de
+habilidade e deixou o domínio sem porta/adaptador, com todos os arquivos abaixo de 300 linhas; colisão de
+tiles segue `H`. O que falta é catálogo funcional completo (`wyd-0.1.0.md` §1.5) e prova de fluxo com o
+fio real; `LPRT-03` continua bloqueando o handshake. Nenhum número de conteúdo foi inventado.
 
 ## Limite desta documentação
 

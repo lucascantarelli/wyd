@@ -10,28 +10,9 @@ use std::net::TcpStream;
 use std::time::{Duration, Instant};
 
 use crate::config::Alvo;
-use crate::reporting::{PassoQa, RelatorioQa};
-
-/// Um passo esperado do cenário.
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
-pub struct Passo {
-    /// Rota HTTP.
-    pub rota: &'static str,
-    /// Status esperado.
-    pub esperado: u16,
-}
-
-/// Cenário de prontidão do processo.
-pub const CENARIO_PROCESSO: [Passo; 2] = [
-    Passo {
-        rota: "/health",
-        esperado: 200,
-    },
-    Passo {
-        rota: "/ready",
-        esperado: 200,
-    },
-];
+use crate::modelo::passo::PassoQa;
+pub use crate::modelo::passo::{Passo, CENARIO_PROCESSO};
+use crate::reporting::RelatorioQa;
 
 /// Executa o cenário, parando no primeiro erro.
 #[must_use]
@@ -39,17 +20,18 @@ pub fn executar(alvo: Alvo, passos: &[Passo], timeout: Duration) -> RelatorioQa 
     let mut observados = Vec::with_capacity(passos.len());
     let mut falha = None;
     for passo in passos {
+        let esperado = passo.expectativa().status;
         let inicio = Instant::now();
         match requisitar(alvo, passo.rota, timeout) {
             Ok(status) => {
                 let latencia = millis(inicio.elapsed());
                 observados.push(PassoQa {
                     rota: passo.rota.to_string(),
-                    esperado: passo.esperado,
+                    esperado,
                     obtido: Some(status),
                     latencia_ms: latencia,
                 });
-                if status != passo.esperado {
+                if status != esperado {
                     falha = Some(format!("{} retornou {status}", passo.rota));
                     break;
                 }
@@ -57,7 +39,7 @@ pub fn executar(alvo: Alvo, passos: &[Passo], timeout: Duration) -> RelatorioQa 
             Err(erro) => {
                 observados.push(PassoQa {
                     rota: passo.rota.to_string(),
-                    esperado: passo.esperado,
+                    esperado,
                     obtido: None,
                     latencia_ms: millis(inicio.elapsed()),
                 });

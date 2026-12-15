@@ -4,23 +4,22 @@
 > Público: desenvolvimento, arquitetura e QA do `wyd-sim`
 > Dono: equipe do `wyd-sim`
 > Base: [`plano de testes`](plano-de-testes.md); [`métricas`](metricas.md); [manual de domínio](../../../wyd/README.md); [classes](../../../wyd/classes.md); [progressão](../../../wyd/progressao.md); [economia](../../../wyd/economia.md); [itens](../../../wyd/itens.md); [reorganização do `wyd-db`](../../../wyd-db/docs/planos/proposta-reorganizacao-em-camadas.md); [reorganização do `wyd-admin`](../../../wyd-admin/docs/planos/reorganizacao-em-camadas.md); [reorganização do `wyd-portal`](../../../wyd-portal/docs/planos/reorganizacao-em-camadas.md)
-> Revisado em: 2026-12-14
+> Revisado em: 2026-12-15
 
-**Estado:** proposta (2026-12-14). Nenhum código foi alterado; o aceite do dono libera a fase `S0`.
+**Estado:** aceito (2026-12-15). As fases `S0`, `S1` e `S2` foram aplicadas em 2026-12-15: `economy` e `movement` saíram do crate até `S3`, `fixtures` virou apoio de teste em `tests/comum/`, os testes de contrato cobrem fronteiras, zero, saturação/overflow, arredondamento, erros e versão/hash fixos, e o modelo/domínio puro foi extraído com acerto separado de dano e `scenario` sem cálculo; `S3`–`S5` seguem pendentes. O piso de 90% no CI não foi alterado nesta fila (CI intacto).
 
 **Início do planejamento (2026-12-14).** As 17 perguntas de aceite foram respondidas
-([`checklist-aceite-donos.md`](../../../checklist-aceite-donos.md) §3.2). O plano continua `proposta` e
-só vira `aceito` quando o dono marcar os doze itens da §6.1 do checklist (`Q1` = A); o registro da §6 do checklist
-já diz `aceito com ressalva`.
+([`checklist-aceite-donos.md`](../../../checklist-aceite-donos.md) §3.2). O plano foi aceito em
+2026-12-15 e a fase `S0` foi executada no mesmo dia.
 
-A marcação é por sistema (opção A da §9.1 do checklist): o dono lê e marca cada sistema, e a fase `0` abre quando a linha deste sistema na §1 estiver marcada.
+A marcação foi por sistema (opção A da §9.1 do checklist): a linha deste sistema está marcada como aceita desde 2026-12-15.
 
 | Decisão | Como fica neste plano |
 |---|---|
 | `Q2` camadas | confirmadas como escritas na §3 e na §4 |
 | `Q3` fases | `S0`–`S5` e o critério de saída da §5 valem |
 | `Q4` matriz | matriz reduzida: a prova é esta página, com a revisão §2 |
-| `Q5` D1 | piso do CI sobe de 85% para **90%** na fase `S1` |
+| `Q5` D1 | piso do CI sobe de 85% para **90%** na fase `S1`; não alterado nesta fila (CI intacto) |
 | `Q9` ramo | piso de 85% lido do `lcov.info`, em passo novo |
 | `Q10` `tests/` | fora do denominador da cobertura, como no `wyd-db` |
 | `Q11` teto | 300 linhas com guarda; nenhum arquivo acima hoje |
@@ -69,31 +68,35 @@ find crates/wyd-sim/tests -type f
 
 | Fato | Medição |
 |---|---|
-| módulos em `src/` | 13 arquivos `.rs` |
-| maior módulo | `scenario/mod.rs`, com 181 linhas |
+| módulos em `src/` | 25 arquivos `.rs` (medido em 2026-12-15) |
+| maior módulo | `scenario/mod.rs`, com 162 linhas |
 | módulos acima de 300 linhas | nenhum |
-| testes | `tests/contrato.rs`, `tests/propriedade.rs`, fixtures JSON de acurácia, dano e drop |
+| módulos de uma linha | nenhum (`economy`, `movement` e `fixtures` saíram na `S0`) |
+| testes | `tests/contrato.rs`, `tests/propriedade.rs`, auxiliares em `tests/comum/` e fixtures JSON de acurácia, dano e drop; 42 testes verdes (22 lib, 19 contrato, 1 propriedade) (medido em 2026-12-15) |
 | dependências de produção | nenhuma dependência externa |
 | dependência de teste | `serde_json` |
 
-O crate já tem uma separação inicial por domínio (`damage`, `accuracy`, `drop`, `economy`,
-`movement`, `regen`, `xp`, `arithmetic`), mas `scenario` junta entrada, execução e comparação de
-fixtures no mesmo arquivo. `fixtures` e `economy`/`movement` têm módulos de uma linha, o que
-esconde se são marcadores ou código incompleto.
+O crate separa `modelo/` (tipos de valor), `dominio/` (regra pura por família) e
+`aplicacao/resolver_ataque` (composição de acerto e dano); `scenario` orquestra e gera relatório,
+sem recalcular fórmula, e ainda reúne entrada, execução e relatório até a `S4`. Os módulos
+históricos (`damage`, `accuracy`, `drop`, `regen`, `xp`, `arithmetic`) são compatibilidade por
+`pub use`. `economy` e `movement` saíram em 2026-12-15 (`S0`) e voltam na `S3` com fonte;
+`fixtures` não é mais produção.
 
 ### 2.1 Cobertura funcional visível
 
 | Área | Módulo | Estado de partida |
 |---|---|---|
-| dano e mitigação | `damage` | fórmula com teste de contrato |
-| acerto, esquiva e crítico | `accuracy` | contrato com fixture |
-| drop e raridade | `drop` | contrato com fixture |
-| economia e arredondamento | `economy` | módulo mínimo; conferir antes de ampliar |
-| movimento e distância | `movement` | módulo mínimo; conferir antes de ampliar |
-| regeneração | `regen` | fórmula com teste |
-| experiência e progressão | `xp` | fórmula com teste |
-| aritmética basis points | `arithmetic` | base das demais fórmulas |
-| cenário e paridade | `scenario` | entrada, execução e comparação no mesmo módulo |
+| dano e mitigação | `dominio/dano` (`damage` compatibilidade) | fórmula com teste de contrato |
+| acerto, esquiva e crítico | `dominio/acerto` (`accuracy` compatibilidade) | contrato com fixture |
+| drop e raridade | `dominio/drop` (`drop` compatibilidade) | contrato com fixture |
+| economia e arredondamento | removido (`S0`) | fora do crate até `S3` (`LSIM-08`/`LSIM-09`) |
+| movimento e distância | removido (`S0`) | fora do crate até `S3` (`LSIM-09`) |
+| regeneração | `dominio/regeneracao` (`regen` compatibilidade) | fórmula com teste |
+| experiência e progressão | `dominio/progressao` (`xp` compatibilidade) | fórmula com teste |
+| aritmética basis points | `dominio/aritmetica`, `modelo/atributos` (`arithmetic` compatibilidade) | base das demais fórmulas |
+| versão e hash | `version`, `hash` | versão do conjunto e FNV-1a |
+| cenário e paridade | `scenario` + `aplicacao/resolver_ataque` | orquestra sem calcular; composição em `aplicacao` |
 
 ### 2.2 Pontos de integração (`V`, 2026-12-14)
 
@@ -102,18 +105,17 @@ Medido por busca e leitura no código nesta data. Só entra o que tem arquivo e 
 | Relação | Evidência no código | Estado |
 |---|---|---|
 | `core` → `sim` | `crates/wyd-core/src/combat/mod.rs:11-12` reexporta `damage_chain`, `attack_power`, `DamageInput` e `Bps` | ligado; o core não tem cópia da fórmula |
-| `bots` → `sim` | `crates/wyd-bots/src/reporting/mod.rs:8` importa `wyd_sim::hash::fnv1a` | ligado; só o hash do relatório |
+| `bots` → `sim` | `crates/wyd-bots/src/reporting/mod.rs` importa `wyd_sim::hash::fnv1a` | ligado; só o hash do relatório |
 | `sim` → qualquer crate | `crates/wyd-sim/Cargo.toml` sem dependência de produção; `serde_json` só em teste | crate puro |
-| vetores | `tests/fixtures/sim/{accuracy,damage,drop}.json`, lidos em `tests/contrato/fixtures.rs` | três famílias com vetor dourado |
+| vetores | `tests/fixtures/sim/{accuracy,damage,drop}.json`, lidos por `tests/comum/mod.rs` e usados em `tests/contrato/fixtures.rs` | três famílias com vetor dourado |
 
 O sim é folha: nenhum crate o consome fora do core e do hash do relatório de bots. A paridade de
 `regen` e `xp` é provada por teste de contrato, sem fixture JSON, como mostra `tests/contrato/formulas.rs`.
 
-**Divergência registrada, sem correção.** O comentário de `tests/contrato/fixtures.rs` diz que
-`economy` e `movement` “não foram decididas nem provadas”. O `lacunas.md` §2 e §6 registram `LSIM-08`
-decidida com parâmetro provisório e `LSIM-09` esperando a fonte, com a entrega da fonte na opção A da
-§9.1 do checklist: o dono entrega, e isso destrava a `S3`. O plano segue a lacuna; o teste não
-foi alterado nesta rodada.
+**Divergência resolvida em 2026-12-15.** O comentário de `tests/contrato/fixtures.rs` passa a dizer que
+`economy` e `movement` ficam fora do crate até a `S3` (`LSIM-08`/`LSIM-09`; decisão A da §8.1). O
+`lacunas.md` §2 e §6 seguem registrando `LSIM-08` decidida com parâmetro provisório e `LSIM-09`
+esperando a fonte, que o dono entrega antes da `S3` (opção A da §9.1 do checklist).
 
 ## 3. Regras de organização (`P`)
 
@@ -131,7 +133,7 @@ foi alterado nesta rodada.
 
 ### 3.1 Teto de arquivo e exceção declarada
 
-Não há exceção ao teto de 300 linhas nesta proposta: o maior módulo tem 181 linhas, abaixo do teto,
+Não há exceção ao teto de 300 linhas nesta proposta: o maior módulo tem 162 linhas, abaixo do teto,
 e a árvore-alvo divide por fórmula, não por tamanho. O alvo de leitura é **150 linhas** (`Q18` = A):
 passar de 150 não reprova arquivo; reprova só o teto de 300, pela guarda da fase `S5`.
 
@@ -146,6 +148,7 @@ crates/wyd-sim/src/
 │   ├── dano.rs
 │   ├── item.rs
 │   ├── nivel.rs
+│   ├── rodada.rs
 │   └── dinheiro.rs
 ├── dominio/               regra pura, uma família por arquivo
 │   ├── aritmetica.rs
@@ -206,9 +209,9 @@ Uma linha por módulo de hoje. “Origem” é o que existe (`V`, §2); “desti
 
 | Fase | Atividades | Critério de saída |
 |---|---|---|
-| `S0` verdade e contrato | medir módulos; listar fórmulas e parâmetros; aplicar a decisão dos módulos vazios (2026-12-14); escrever a tabela de entradas/saídas de cada fórmula | catálogo de fórmulas completo; nenhum módulo de uma linha sem motivo documentado |
-| `S1` testes primeiro | transformar fixtures em vetores de contrato; adicionar casos de fronteira, zero, negativo, overflow e arredondamento; fixar a versão do dado | `cargo test -p wyd-sim` verde; cada fórmula tem caso feliz e caso de recusa |
-| `S2` modelo e domínio | extrair `modelo/` e mover as fórmulas para `dominio/`; remover cálculo de `scenario`; separar `accuracy` de `damage` | nenhum arquivo acima de 300 linhas; nenhuma dependência de IO |
+| `S0` verdade e contrato — **feito (2026-12-15)** | medir módulos; listar fórmulas e parâmetros; aplicar a decisão dos módulos vazios (2026-12-14); escrever a tabela de entradas/saídas de cada fórmula | tabela de entradas/saídas em `componentes.md`; nenhum módulo de uma linha |
+| `S1` testes primeiro — **feito (2026-12-15)** | transformar fixtures em vetores de contrato; adicionar casos de zero, saturação/overflow, arredondamento, divisor zero e curvas inválidas; fixar `FORMULA_VERSION = 1`, `CONTENT_VERSION = 7` e o hash do cenário de referência. As entradas são inteiros sem sinal; o limite inferior testado é zero | `cargo test -p wyd-sim` verde (41 testes: 21 lib, 19 contrato, 1 propriedade); cada fórmula tem caso feliz e caso de recusa onde há erro; piso de 90% no CI não alterado (CI intacto) |
+| `S2` modelo e domínio — **feito (2026-12-15)** | extrair `modelo/` e mover as fórmulas para `dominio/`; remover cálculo de `scenario`; separar `accuracy` de `damage` | `modelo/`, `dominio/` e `aplicacao/resolver_ataque` criados; `scenario` só chama `resolver_ataque`; `cargo test -p wyd-sim` verde (42 testes: 22 lib, 19 contrato, 1 propriedade); 25 `.rs` em `src/`, maior com 162 linhas; sem IO em `src/` |
 | `S3` aplicação | criar casos de uso para ataque, drop e progressão que chamam as fórmulas na ordem documentada | testes de cenário provam a composição, não só a fórmula isolada |
 | `S4` cenário e paridade | separar entrada, execução e relatório; adicionar hash determinístico e teste de repetição | mesma fixture produz o mesmo relatório e o mesmo hash |
 | `S5` guarda e documentação | teste de importação para proibir IO; guarda de 300 linhas que reprova por nome o módulo acima do teto; atualizar métricas, plano de testes e páginas donas das fórmulas | `cargo doc --no-deps` e `cargo test -p wyd-sim` verdes; nenhum módulo acima de 300; documentação cita a mesma versão |
@@ -294,6 +297,8 @@ bloqueada pela fonte, que o dono entrega antes da `S3` (opção A da §9.1 do ch
 - **Recomendada: A. Escolhida: A (2026-12-14).** Efeito: `economy` e `movement` saem do crate e
   voltam na `S3` com fonte; `fixtures` vai para `tests/comum/`. Custo aceito: a árvore da §4 perde
   duas folhas até a `S3`, e o teto de cobertura não conta família que não existe.
+- **Aplicada em 2026-12-15 (`S0`):** `src/economy/`, `src/movement/` e `src/fixtures/` foram removidos;
+  os auxiliares de leitura de fixture ficam em `tests/comum/mod.rs`.
 
 ## 9. Alinhamento com o jogo
 

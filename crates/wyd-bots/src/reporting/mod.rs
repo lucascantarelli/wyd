@@ -2,10 +2,13 @@
 //!
 //! O relatório carrega contagem, latências e hash estável do próprio texto. Nenhum corpo
 //! de resposta, cabeçalho de autenticação ou identificador de jogador entra no artefato.
+//! A avaliação de aprovação é pura e vive em [`crate::dominio::veredito`].
 
 use std::fmt::Write as _;
 
 use wyd_sim::hash::fnv1a;
+
+pub use crate::modelo::passo::PassoQa;
 
 /// Resultado agregado de uma carga.
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -78,24 +81,11 @@ pub struct RelatorioQa {
     pub falha: Option<String>,
 }
 
-/// Um passo observado.
-#[derive(Debug, Clone, PartialEq, Eq)]
-pub struct PassoQa {
-    /// Rota consultada.
-    pub rota: String,
-    /// Status esperado.
-    pub esperado: u16,
-    /// Status recebido, quando houve resposta.
-    pub obtido: Option<u16>,
-    /// Latência em milissegundos.
-    pub latencia_ms: u64,
-}
-
 impl RelatorioQa {
     /// Cenário passou?
     #[must_use]
     pub fn passou(&self) -> bool {
-        self.falha.is_none() && self.passos.iter().all(|p| p.obtido == Some(p.esperado))
+        crate::dominio::veredito::qa_passou(&self.passos, self.falha.as_deref())
     }
 
     /// Texto determinístico.

@@ -1,11 +1,16 @@
 //! Integração do transporte: framing local, limites, backpressure e métricas.
 
 use std::net::IpAddr;
+use std::time::Duration;
 
+use tokio::net::TcpStream;
+use tokio::sync::oneshot;
 use wyd_net::backpressure::FilaSaida;
 use wyd_net::error::Erro;
 use wyd_net::observability::Metricas;
 use wyd_net::rate_limit::{ConexoesPorIp, LimiteTaxa};
+use wyd_net::session::Registro;
+use wyd_net::transport::{Conexao, Listener};
 use wyd_net::validation::{enquadrar, ler_quadro, log_descarte, MAX_QUADRO};
 
 fn ip() -> IpAddr {
@@ -84,4 +89,130 @@ fn metricas_renderizam_contadores_sem_payload() {
     assert!(texto.contains("wyd_net_bytes_in_total 4"));
     assert!(texto.contains("wyd_net_malformed_frames_total 1"));
     assert!(!texto.contains("corpo"));
+}
+
+#[tokio::test]
+async fn duas_conexoes_concorrentes_da_mesma_conta_nao_coexistem() {
+    let registro = Registro::novo();
+    let (primeira, segunda) = tokio::join!(registro.abrir(42), registro.abrir(42));
+    let mut viva = None;
+    let mut recusas = 0;
+    for resultado in [primeira, segunda] {
+        match resultado {
+            Ok(sessao) => viva = Some(sessao),
+            Err(Erro::SessaoDuplicada) => recusas += 1,
+            Err(outro) => panic!("erro inesperado: {outro}"),
+        }
+    }
+    let viva = viva.expect("uma sessão viva");
+    assert_eq!(recusas, 1);
+    assert_eq!(registro.vivas().await, 1);
+    registro.revogar(viva.id()).await.unwrap();
+    assert_eq!(registro.vivas().await, 0);
+}
+
+#[tokio::test]
+async fn leitura_sem_dados_expira_com_timeout_tipado() {
+    let listener = Listener::bind("127.0.0.1:0").await.unwrap();
+    let endereco = listener.local_addr().unwrap();
+    let (avisa, espera) = oneshot::channel();
+    let cliente = tokio::spawn(async move {
+        let conexao = Conexao::nova(TcpStream::connect(endereco).await.unwrap());
+        espera.await.unwrap();
+        drop(conexao);
+    });
+    let mut servidor = listener.accept().await.unwrap();
+    let mut buf = [0u8; 16];
+    let erro = servidor
+        .ler_com_timeout(&mut buf, Duration::from_millis(50))
+        .await
+        .unwrap_err();
+    assert!(matches!(
+        erro,
+        Erro::Timeout {
+            operacao: "leitura"
+        }
+    ));
+    avisa.send(()).unwrap();
+    cliente.await.unwrap();
+}
+
+#[test]
+fn fechar_preserva_itens_pendentes_e_drena() {
+    let fila = FilaSaida::nova(2).unwrap();
+    fila.enviar().unwrap();
+    fila.enviar().unwrap();
+    fila.fechar();
+    assert!(matches!(fila.enviar(), Err(Erro::SessaoRevogada)));
+    assert_eq!(fila.pendentes(), 2);
+    assert_eq!(fila.drenar(1), 1);
+    assert_eq!(fila.pendentes(), 1);
+    assert_eq!(fila.drenar(5), 1);
+    assert_eq!(fila.pendentes(), 0);
+}
+
+#[tokio::test]
+async fn encerrar_entrega_eof_sem_perder_bytes() {
+    let listener = Listener::bind("127.0.0.1:0").await.unwrap();
+    let endereco = listener.local_addr().unwrap();
+    let servidor = tokio::spawn(async move {
+        let mut conexao = listener.accept().await.unwrap();
+        conexao.escrever(b"fim").await.unwrap();
+        conexao.encerrar().await.unwrap();
+    });
+    let mut cliente = Conexao::nova(TcpStream::connect(endereco).await.unwrap());
+    let mut recebido = Vec::new();
+    let mut buf = [0u8; 8];
+    loop {
+        let n = cliente.ler(&mut buf).await.unwrap();
+        if n == 0 {
+            break;
+        }
+        recebido.extend_from_slice(&buf[..n]);
+    }
+    assert_eq!(recebido, b"fim");
+    servidor.await.unwrap();
+}
+
+#[test]
+fn taxa_excedida_recusa_e_recarrega_no_tempo() {
+    let mut limite = LimiteTaxa::novo(1, 1).unwrap();
+    assert!(limite.permitir(0));
+    assert!(!limite.permitir(0));
+    assert_eq!(limite.fichas(), 0);
+    assert!(limite.permitir(1_000));
+    assert_eq!(limite.fichas(), 0);
+    assert!(!limite.permitir(1_000));
+}
+
+#[test]
+fn quadro_invalido_e_recusado_com_erro_tipado() {
+    assert!(matches!(
+        ler_quadro(&[0, 0, 0]),
+        Err(Erro::PacoteMalformado {
+            motivo: "cabecalho_incompleto"
+        })
+    ));
+    let mut acima = ((MAX_QUADRO as u32) + 1).to_be_bytes().to_vec();
+    acima.push(1);
+    assert!(matches!(
+        ler_quadro(&acima),
+        Err(Erro::PacoteMalformado {
+            motivo: "corpo_acima_do_teto"
+        })
+    ));
+    let truncado = enquadrar(1, b"abc").unwrap();
+    assert!(matches!(
+        ler_quadro(&truncado[..6]),
+        Err(Erro::PacoteMalformado {
+            motivo: "corpo_truncado"
+        })
+    ));
+    let erro = Erro::PacoteMalformado {
+        motivo: "corpo_truncado",
+    };
+    assert_eq!(
+        log_descarte(&erro, 6),
+        "event=frame_descartado motivo=corpo_truncado bytes=6"
+    );
 }

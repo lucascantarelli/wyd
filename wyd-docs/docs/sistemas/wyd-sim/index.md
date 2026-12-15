@@ -4,7 +4,7 @@
 > Público: Desenvolvedor novo, QA e produto
 > Dono: equipe do wyd-sim
 
-**Estado:** proposto.
+**Estado:** vigente (2026-12-15); `S0`, `S1` e `S2` aplicadas (o piso de 90% no CI não foi alterado: CI intacto).
 
 O `wyd-sim` concentra o **cálculo** do jogo em funções puras e determinísticas: dano, chance, curva
 de nível, experiência, drop e cooldown. Foi separado do `wyd-core` para que a regra (quando aplicar)
@@ -27,18 +27,20 @@ precisa de um valor do mundo, ele entra como parâmetro.
 
 ## O que falta
 
-Nenhuma pergunta está aberta em `lacunas.md`: as quatro lacunas fecharam pelo dono.
-A versão do cálculo (`LSIM-02`) foi decidida por `Q-SIM-2` = A — cada fórmula carrega `formula_version`
-próprio, registrado no cabeçalho do fixture junto do `content_version` usado. A localização/formato dos
-vetores (`LSIM-03`) foi decidida por `Q-SIM-3` = A: fixtures JSON versionadas em
-`tests/fixtures/sim/<formula>.json`, com entrada, saída esperada e identificador da versão de fórmula; os
-arquivos ainda não foram implementados. A lista de fórmulas (`LSIM-01`, fatia vertical com vetor por
-fórmula, incluindo o deslocamento puro) e a política aritmética (`LSIM-04`: aritmética inteira, percentual
-em bps, sem escala global, `f64` só em exibição) fecharam. As fórmulas puras de dano,
-acerto, drop, economia, movimento, regeneração e xp existem em 12 `.rs`, com 2 alvos (`contrato`,
-`propriedade`) e blocos `#[test]`; a tabela de EXP vem do conteúdo, não é inventada. O que falta é a
-fixture JSON por fórmula e o vetor dourado de balanceamento. Esta página não afirma coeficiente, curva
-nem faixa de dano.
+`LSIM-01`–`LSIM-04` fecharam pelo dono; `LSIM-05`–`LSIM-07` seguem bloqueadas por decisão do dono e
+`LSIM-09` espera a fonte antes da `S3`. A versão do cálculo (`LSIM-02`) foi decidida por `Q-SIM-2` = A —
+cada fórmula carrega `formula_version` próprio, registrado no cabeçalho do fixture junto do
+`content_version` usado. A localização/formato dos vetores (`LSIM-03`) foi decidida por `Q-SIM-3` = A e
+está implementada para dano, acerto e drop em `tests/fixtures/sim/` (8 + 7 + 9 vetores), com leitura em
+`tests/comum/mod.rs` e teste em `tests/contrato/fixtures.rs`. A `S0` removeu `economy` e `movement` do
+crate até a `S3` e tirou `fixtures` de produção. As fórmulas puras de dano, acerto, drop, regeneração,
+progressão, aritmética e cenário existem em 25 `.rs` em `src/`, com 2 alvos (`contrato`, `propriedade`) e
+42 testes verdes (22 lib, 19 contrato, 1 propriedade); a tabela de EXP vem do conteúdo, não é inventada.
+A `S1` cobriu zero, saturação/overflow, arredondamento, erros e fixou `FORMULA_VERSION = 1`,
+`CONTENT_VERSION = 7` e o hash do cenário de referência; a `S2` extraiu `modelo/` e `dominio/` puros,
+separou acerto de dano e deixou `scenario` sem cálculo, chamando `aplicacao/resolver_ataque`. O que falta
+é fechar `S3`–`S5` e obter o vetor dourado de balanceamento. Esta página não afirma coeficiente, curva nem faixa
+de dano.
 
 ## Limite desta documentação
 
@@ -47,10 +49,10 @@ nem faixa de dano.
 
 ## Decisões em aberto
 
-Nenhuma: `LSIM-01`–`LSIM-04` foram decididas pelo dono, com o registro em
-`Decisões do `wyd-sim (`planejamento-0.1.0/wyd-sim/docs/proposta-decisoes-sim.md`), e não são reabertas. A decisão de `LSIM-03` não
-significa que fixtures já existam, e `LSIM-02` não escreve fórmula. O estado de cada lacuna continua em
-`lacunas.md`.
+`LSIM-01`–`LSIM-04` foram decididas pelo dono, com o registro em
+`Decisões do `wyd-sim (`planejamento-0.1.0/wyd-sim/docs/proposta-decisoes-sim.md`), e não são reabertas. A
+decisão de `LSIM-03` já tem fixtures para dano, acerto e drop; `LSIM-08`/`LSIM-09` seguem fora do crate
+até a `S3`, e `LSIM-10` fica com o conteúdo. O estado de cada lacuna continua em `lacunas.md`.
 
 ## Mapa de páginas
 

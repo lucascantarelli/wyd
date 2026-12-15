@@ -1,16 +1,16 @@
-//! Cenário determinístico e relatório citável (`WYDSIM-F2`).
+//! Cenário determinístico e relatório citável (`WYDSIM-F2`, `S2`).
 //!
-//! O cenário é um duelo de rounds fixos: cada round consome um roll de acerto e, quando
-//! acerta, aplica a cadeia de dano documentada. O relatório é texto estável e carrega um
-//! hash FNV-1a de 64 bits; o mesmo seed e a mesma entrada produzem o mesmo hash em qualquer
-//! plataforma.
+//! O cenário é um duelo de rounds fixos: cada round gera um roll de acerto e chama
+//! [`crate::aplicacao::resolver_ataque`]; nenhuma fórmula é recalculada aqui. O relatório
+//! é texto estável e carrega um hash FNV-1a de 64 bits; o mesmo seed e a mesma entrada
+//! produzem o mesmo hash em qualquer plataforma.
 
 use std::fmt::Write as _;
 
-use crate::accuracy::hits;
-use crate::arithmetic::Bps;
-use crate::damage::{damage_chain, DamageInput};
+use crate::aplicacao::resolver_ataque::resolver_ataque;
 use crate::hash::fnv1a;
+use crate::modelo::atributos::Bps;
+pub use crate::modelo::rodada::Round;
 use crate::version::Versoes;
 
 /// Entrada de um duelo simulado.
@@ -45,17 +45,6 @@ impl Cenario {
     }
 }
 
-/// Resultado de um round.
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
-pub struct Round {
-    /// Acertou?
-    pub acertou: bool,
-    /// Dano aplicado.
-    pub dano: u32,
-    /// Vida restante.
-    pub vida: u32,
-}
-
 /// Relatório determinístico de um cenário.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct Relatorio {
@@ -80,23 +69,15 @@ pub fn executar(cenario: &Cenario) -> Relatorio {
     for _ in 0..cenario.rounds {
         estado = proximo(estado);
         let roll = u32::try_from(estado % 10_000).unwrap_or(0);
-        let acertou = hits(roll, cenario.chance_acerto);
-        let dano = if acertou && vida > 0 {
-            damage_chain(&DamageInput {
-                base: cenario.ataque,
-                defense: cenario.defesa,
-                ..DamageInput::new(0)
-            })
-            .min(vida)
-        } else {
-            0
-        };
-        vida = vida.saturating_sub(dano);
-        rounds.push(Round {
-            acertou,
-            dano,
+        let round = resolver_ataque(
+            cenario.ataque,
+            cenario.defesa,
+            cenario.chance_acerto,
+            roll,
             vida,
-        });
+        );
+        vida = round.vida;
+        rounds.push(round);
     }
     let mut texto = String::new();
     let _ = writeln!(texto, "{}", Versoes::default().cabecalho());

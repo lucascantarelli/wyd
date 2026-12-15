@@ -2,21 +2,25 @@
 > Público: QA e desenvolvedor do `wyd-core`
 > Dono: equipe do wyd-core
 > Base: `AGENTS.md` §8; `wyd-core-0.1.0.md` §6; `wyd-protocol/docs/planos/plano-de-testes.md` (molde, não conteúdo)
-> Revisado em: 2026-11-25
+> Revisado em: 2026-12-15
 
-**Estado:** proposto (2026-11-25). Nenhum teste escrito.
+**Estado:** ativo (2026-12-15); as fases `C1` e `C2` foram aplicadas.
 
 ## Pirâmide e alvos
 
 | Nível | Alvo | O que prova | Dado |
 |---|---|---|---|
-| Unitário | `tests/unidade.rs` (`classes`, `skills_quests`, `tick`) | catálogo de classes, skills e quests, tick determinístico | dado em memória |
+| Unitário | `tests/unidade.rs` (`classes`, `combate`, `portas`, `skills_quests`, `tick`) | catálogo de classes, alvo/alcance, cena, morte/durabilidade/IA, skills e quests, portas em memória e tick determinístico | dado em memória |
 | Contrato, Integração, Sistema, E2E, Propriedade | (n/a) | o crate é puro; quem compõe dois módulos é `wyd-server` | — |
 
-Fechado em 2026-12-11: um alvo só, `unidade`, com três assuntos. Nível que não existe aqui não vira
+Fechado em 2026-12-11: um alvo só, `unidade`, com cinco assuntos. Nível que não existe aqui não vira
 pasta vazia — quem precisar de socket ou banco testa no sistema que compõe.
 
-**Sem arquivo no repositório (medido em 2026-11-29):** nenhum dos alvos da tabela existe — `crates/wyd-core/tests/` está vazio e o `Cargo.toml` não declara `[[test]]`; nenhum alvo tem arquivo.
+**Medido em 2026-12-15 (`V`):** `crates/wyd-core/tests/` tem 6 arquivos (o alvo `unidade.rs` e cinco
+assuntos em `unidade/`) e **40 testes verdes** (20 blocos inline em `src/` e 20 no alvo `unidade`). A
+`C1` adicionou `combate.rs`, rejeições tipadas de skill e quest e cenário com semente zero; a `C2` moveu
+os testes para `dominio/` por assunto e acrescentou 2 (`linhagem_comportamento` e `morte_so_em_vida_zero`),
+sem mudar os caminhos públicos; colisão de tiles segue `H` (`LCORE-15`).
 
 ## O que cada teste precisa provar
 
@@ -51,4 +55,4 @@ cargo llvm-cov -p wyd-core --fail-under-lines 85
 
 ## Critério de saída da `0.1.0`
 
-Todos os testes de tick, combate, persistência e contrato verdes; nenhuma lacuna de prova aberta; `grep` de proibição limpo. `LCORE-01`–`LCORE-04` já fechadas; implementação pendente.
+Todos os testes de tick, combate, persistência e contrato verdes; nenhuma lacuna de prova aberta; `grep` de proibição limpo. `LCORE-01`–`LCORE-04` já fechadas; `C1`/`C2` aplicadas em 2026-12-15 (40 testes verdes em 6 arquivos); a prova de fio continua bloqueada por `LPRT-03`.

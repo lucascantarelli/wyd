@@ -17,7 +17,7 @@ use std::process::ExitCode;
 use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::{mpsc, Arc};
 
-use wyd_server::capture::{Comando, Evento};
+use wyd_server::adaptador::captura::ecap::{Comando, Evento};
 
 fn main() -> ExitCode {
     executar()

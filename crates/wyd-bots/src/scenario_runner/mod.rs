@@ -2,30 +2,18 @@
 //!
 //! O executor não abre socket por conta própria; cada bot é dono do seu protocolo. Um
 //! cenário inválido falha antes de qualquer conexão, para não medir um ambiente errado.
+//! Tipo e validação pura vivem em [`crate::modelo::cenario`] e
+//! [`crate::dominio::invariantes`].
 
 use std::time::Duration;
 
 use crate::coexistence_bot::{self, Presenca};
-use crate::config::{Alvo, PerfilCarga};
+use crate::config::Alvo;
+use crate::dominio::invariantes::validar_cenario;
 use crate::load_bot;
+pub use crate::modelo::cenario::Cenario;
 use crate::qa_bot::{self, CENARIO_PROCESSO};
 use crate::reporting::{RelatorioCarga, RelatorioQa};
-
-/// Cenário disponível.
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
-pub enum Cenario {
-    /// Prontidão do processo (`/health`, `/ready`).
-    QaProcesso,
-    /// Carga concorrente.
-    Carga(PerfilCarga),
-    /// Convivência simultânea.
-    Convivencia {
-        /// Clientes.
-        clientes: usize,
-        /// Timeout.
-        timeout_ms: u64,
-    },
-}
 
 /// Resultado de um cenário.
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -40,6 +28,7 @@ pub enum Resultado {
 
 /// Executa o cenário no alvo.
 pub fn executar(cenario: Cenario, alvo: Alvo) -> Result<Resultado, String> {
+    validar_cenario(&cenario)?;
     match cenario {
         Cenario::QaProcesso => Ok(Resultado::Qa(qa_bot::executar(
             alvo,
@@ -50,22 +39,18 @@ pub fn executar(cenario: Cenario, alvo: Alvo) -> Result<Resultado, String> {
         Cenario::Convivencia {
             clientes,
             timeout_ms,
-        } => {
-            if clientes == 0 || timeout_ms == 0 {
-                return Err("convivência exige clientes e timeout positivos".to_string());
-            }
-            Ok(Resultado::Convivencia(coexistence_bot::executar(
-                alvo,
-                clientes,
-                Duration::from_millis(timeout_ms),
-            )))
-        }
+        } => Ok(Resultado::Convivencia(coexistence_bot::executar(
+            alvo,
+            clientes,
+            Duration::from_millis(timeout_ms),
+        ))),
     }
 }
 
 #[cfg(test)]
 mod tests {
     use super::*;
+    use crate::config::PerfilCarga;
 
     #[test]
     fn cenario_invalido_falha_antes_do_socket() {

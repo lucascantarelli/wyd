@@ -11,15 +11,13 @@
 //! `crates/wyd-server/contas.dev`, relativo à raiz do repositório).
 //! `--hash-senha <senha>` imprime o hash para esse arquivo e encerra.
 //!
-//! A ordem do bootstrap mora em [`bootstrap::executar`]; aqui só se traduz o
+//! A ordem do bootstrap mora em [`wyd_server::bootstrap::processo::subir`]; aqui só se traduz o
 //! desfecho para código de saída: `Ok` é 0, `Err` carrega o código do passo que falhou.
-
-mod bootstrap;
 
 use std::process::ExitCode;
 
 fn main() -> ExitCode {
-    match bootstrap::executar() {
+    match wyd_server::bootstrap::processo::subir() {
         Ok(()) => ExitCode::SUCCESS,
         Err(codigo) => codigo,
     }

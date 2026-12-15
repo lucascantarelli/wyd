@@ -2,11 +2,13 @@
 > Público: QA, arquitetura e desenvolvimento do `wyd-bots`
 > Dono: equipe do `wyd-bots`
 > Base: [`reorganizacao-em-camadas.md`](docs/planos/reorganizacao-em-camadas.md); [`lacunas.md`](lacunas.md); [`requisitos.md`](docs/specs/requisitos.md); [`proposta-decisoes-bots.md`](docs/proposta-decisoes-bots.md); `crates/wyd-bots/`
-> Revisado em: 2026-12-14
+> Revisado em: 2026-12-15
 
 **Estado:** execução. As fatias `F1`–`F3` foram entregues em **2026-12-04** (QA de processo, carga e
-convivência). A reorganização em camadas é **proposta** de 2026-12-14: as fases `B0`–`B6` só abrem com o
-aceite do dono.
+convivência). O plano de camadas foi aceito em 2026-12-15 e a fase `B0` foi aplicada no mesmo dia:
+`environment` virou porta + adaptador local e a matriz de cenários foi publicada; a `B1` foi aplicada
+também em 2026-12-15 e a `B2` extraiu `modelo/` e `dominio/` puros (35 testes verdes: 20 lib, 7 contrato, 8 sistema);
+`B3`–`B6` seguem pendentes.
 
 ## 1. Escopo
 
@@ -25,15 +27,20 @@ não repete número.
 |---|---|
 | Perfil de carga | 100 bots por runner, em job noturno |
 | Primeiro cenário | login |
-| Porta de ambiente | `environment` |
+| Porta de ambiente | `porta/ambiente` + `adaptador/ambiente/local` (`B0`, 2026-12-15) |
 | Piso de cobertura | CI desce de 85% para 80% na fase `B4`; ramo em 75% |
 | Teto de arquivo | 300 linhas, com guarda |
 
 ## 4. O que falta
 
-- **Aceite do plano**: o dono marca a linha do `wyd-bots` na §1 do `checklist-aceite-donos.md`; depois
-  disso a fase `B0` abre.
+- **Aceite do plano**: concluído em 2026-12-15 (`checklist-aceite-donos.md` §2); a `B0` já foi executada.
 - **Servidor real no Compose** para o cenário de convivência.
+- **`B1` feita (2026-12-15):** 29 testes verdes, incluindo relatórios fixos, limites de perfil, servidor
+  falso com status variados, falha isolada e despacho dos três cenários; cenários de processo não sorteiam.
+- **`B2` feita (2026-12-15):** 35 testes verdes; cenário, passo, expectativa e veredito em `modelo/` e
+  `dominio/` puros, avaliação separada de execução; domínio compila sem rede.
+- **`B3`–`B5`**: migração de camadas restante, cliente CPSock e cenários de jogo (login primeiro), bloqueados
+  por `EPROD`/`LPRT-03` na parte de fio.
 - **EPROD/`LPRT-03`** para o cenário de fio — sem captura do handshake, o cenário fica em `H`.
 
 ## 5. Páginas do sistema

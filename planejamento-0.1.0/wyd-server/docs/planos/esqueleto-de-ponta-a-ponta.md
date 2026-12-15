@@ -4,11 +4,12 @@
 > Público: Produto, arquitetura, `wyd-server`, `wyd-protocol`, `wyd-net`, `wyd-core`, `wyd-db`, `wyd-client`, `wyd-bots` e QA
 > Dono: equipe do `wyd-server` (composição); o fio é de `wyd-protocol`, a captura é de `wyd-client`, o dado é de `wyd-db`
 > Base: `wyd-0.1.0.md` §7.3 e §7.7; `wyd-protocol-0.1.0.md` §9.1; `wyd-protocol/docs/goldens/como-capturar.md` §1, §2 e §7; `wyd-client/lacunas.md` (`LCLI-04`, D3–D6); `wyd-core/lacunas.md` (`LCORE-01`–`LCORE-04`); `wyd-db/migrations/0006_game_character.md` §6.1 e `0007_game_session.md` §6.2/§7; `docs/specs/endpoint-de-captura.md`; `LPRT-10`
-> Revisado em: 2026-11-23
+> Revisado em: 2026-12-15
 
 **Estado:** proposto (`P`, 2026-11-23). Define **qual** fatia prova o encaixe das fronteiras e **como** se reconhece
-que ela passou. Não afirma byte, nome de mensagem nem valor de opcode: nenhum dos três está medido — não há
-captura, não há golden e não há código de produção (`V`, `wyd-0.1.0.md` §7; `wyd-client/registro-do-cliente.md` §7).
+que ela passou. Não afirma byte, nome de mensagem nem valor de opcode do handshake completo: nenhum dos três
+está medido sem captura nova; o passo 0 tem login CPSock provado pelos bytes medidos do legado (`V`,
+2026-12-15), mas mundo, seleção e sessão persistida continuam sem implementação.
 
 ## 1. O que a fatia prova — e o que fica fora
 
@@ -38,9 +39,9 @@ de §3.
 
 | # | O que precisa acontecer | Contrato | Estado hoje | O que falta |
 |---|---|---|---|---|
-| 0 | um processo abre TCP no canal jogável e aceita a conexão do cliente | `X7` | composição, canais, `ready` e shutdown decididos (`LSRV-01`–`LSRV-04`) | nada de decisão; falta o processo |
-| 1 | o cliente e o servidor trocam o handshake CPSock (enquadramento, ofuscação, checksum) | `X1` | forma decidida, semente aberta | `LPRT-03` e golden do fio |
-| 2 | a conta de jogo autentica | `X3`, `X5` | payload aberto; build-alvo fixado (`LPRT-09`) | `LPRT-06` |
+| 0 | um processo abre TCP no canal jogável e aceita a conexão do cliente | `X7` | composição, canais, `ready` e shutdown decididos (`LSRV-01`–`LSRV-04`); processo com sondas e login CPSock provado nos canais 1 e 2 (`tests/e2e/login_dois_canais.rs`, 2026-12-15), Compose com cinco serviços healthy na R5 (`docker compose up -d`, 2026-12-15) e prova R6 na stack: login correto/errado nos dois canais, health/ready/métricas e kick/broadcast 200 de dentro da rede, monitoramento do portal sem “Não medido” (`V`, 2026-12-15) | nada de decisão; falta mundo (passos 1–7) |
+| 1 | o cliente e o servidor trocam o handshake CPSock (enquadramento, ofuscação, checksum) | `X1` | forma decidida, semente aberta; login CPSock do passo 0 usa os bytes medidos do legado | `LPRT-03` e golden do fio |
+| 2 | a conta de jogo autentica | `X3`, `X5` | login CPSock do passo 0 implementado e provado nos dois canais; payloads seguintes abertos; build-alvo fixado (`LPRT-09`) | `LPRT-03`/`LPRT-06` para o golden de captura e a lista de personagens |
 | 3 | o servidor devolve a lista de personagens da conta | `X3`, `X5` | payload aberto | `LPRT-06` (nome é texto) |
 | 4 | a seleção grava `character_id` na mesma sessão | `X5` | DDL fechado (`0007`); C4 decidida (`LCORE-04`) | implementar a porta e o adapter; teste de contrato |
 | 5 | o personagem entra na cena com estado inicial | `X3` | `LCORE-01` decidida: cena + estado inicial, sem inventário/combate/chat | implementar a entrada na cena |
@@ -114,7 +115,7 @@ aqui: o ID nasce na aceitação, no `goldens/catalogo.md`, que ainda não existe
 | `X3` payload tipado | login, personagem, cena e movimento | forma decidida; payload aberto | captura por família (`LPRT-04`, `LPRT-06`) |
 | `X5` leitura e persistência | conta, personagens e `game.session` | decidido (`LCORE-04`) | implementar C4 e o adapter; teste de contrato |
 | `X6` estado durável × memória | **fora**: a fatia não prova save | decidido (`LCORE-02`) | schema da posição e checkpoint, fora desta fatia |
-| `X7` composição do processo | um processo por canal, um canal nesta fatia | decidido (`LSRV-01`, `LSRV-02`) | nada de decisão; falta código |
+| `X7` composição do processo | um processo por canal, um canal nesta fatia | decidido (`LSRV-01`, `LSRV-02`) e composto em `bootstrap/composicao` + Compose da R5 | nada de decisão; falta mundo (passos 1–7) |
 | `X12` captura como prova | origem de todos os goldens | processo e D3–D6 decididos; `ECAP` especificado; peer pela opção A (C reprovada); 0 capturas | implementar `ECAP`, a CLI (`LCLI-04`) e o peer de A; capturar A1 |
 
 Fora de `X`, a fatia depende de `N1`, `N2` e `N4` (`wyd-net`), `C1`, `C2` e `C4` (`wyd-core`) e `S5` (`wyd-server`);
@@ -123,8 +124,10 @@ todos estão citados em `wyd-0.1.0.md` §7.3 e nenhum é reaberto aqui.
 ## 6. Critério de prova de ponta a ponta
 
 A fatia está provada quando **C1–C6 passam na mesma build e no mesmo ambiente**, sem `sleep` como sincronização,
-sem `SKIP` e sem captura nova para o replay. Os comandos entram na issue de cada frente quando o código existir;
-hoje os 10 crates de `crates/` têm `Cargo.toml` e código (medido em 2026-11-29), mas nenhum alvo de teste desta fatia existe, então nenhum critério é executável.
+sem `SKIP` e sem captura nova para o replay. Os critérios C1–C6 ainda não são executáveis: o passo 0 já tem login
+CPSock, health/ready/métricas e controle provados nos dois canais (`tests/e2e/login_dois_canais.rs`, R6), mas C1
+depende da captura real (`LPRT-03`) e C2–C6 dependem de mundo, personagem, sessão e banco. C7 está provado para
+login, recusas, health/ready/métricas e controle nos dois canais; falta repetir C1–C6.
 
 | # | Critério | Como se observa |
 |---|---|---|
@@ -134,7 +137,7 @@ hoje os 10 crates de `crates/` têm `Cargo.toml` e código (medido em 2026-11-29
 | C4 | a lista e a seleção são da conta autenticada | a lista é o conjunto de `game.character` da conta com `deleted_at IS NULL` (`A14`); depois da seleção, `game.session.character_id` deixa de ser nulo na **mesma** linha |
 | C5 | entrar e andar produz o resultado esperado | a resposta do passo traz a posição resultante com o deslocamento esperado, e duas execuções do mesmo replay produzem o mesmo resultado; posição é de memória e a fatia **não** afirma persistência |
 | C6 | a sessão é liberada com motivo | ao desconectar, a linha recebe `released_at` e `released_reason = 'disconnect'` (`A10`, `A14`); o reaper (60 s, órfã acima de 180 s) não é critério desta fatia |
-| C7 | isolamento de canal (condicionado) | o mesmo fluxo no canal 2, sem estado compartilhado entre canais; `LSRV-02` decidiu 2 canais, mas C7 fica fora da verificação da primeira fatia até o segundo ser implementado |
+| C7 | isolamento de canal | login, recusas, health/ready/métricas e controle kick/broadcast repetidos no canal 2 em processo próprio, sem estado compartilhado (`tests/e2e/login_dois_canais.rs`, 2026-12-15) e na stack real na R6 (`V`, 2026-12-15); falta repetir C1–C6 (captura, mundo, sessão e banco) no canal 2 |
 
 **Não são critério:** taxa de quadros, latência, número de jogadores, combate, balanceamento, aparência da tela.
 Medir qualquer um deles aqui seria ampliar a fatia.
@@ -153,7 +156,7 @@ Sem provisionar o canal, nenhuma sessão nasce — e o erro aparece como falha d
 | build não registrada na ficha | `LPRT-09` decidido em 2026-11-23 (7662 + SHA-256) | `wyd-client` | sem a ficha, o `client_version` não é atribuível ao alvo |
 | operação da captura real | D3–D6 (`LCLI-04`); `docs/specs/endpoint-de-captura.md` | `wyd-server` + `wyd-client` | ECAP e CLI implementados em 2026-12-03; falta operar a captura real |
 | peer de A1 | condição de `LSRV-05` reprovada em 2026-11-23 (§9.1 da spec) | `wyd-server` | A1 depende da opção A; peer `wyd-peer-a1` implementado em 2026-12-03 |
-| segundo canal para C7 | `LSRV-02` | produto + `wyd-ops` | a `0.1.0` tem 2 canais; o segundo só entra depois da primeira fatia |
+| segundo canal para C7 | `LSRV-02` | produto + `wyd-server` | login, health/ready/métricas e controle do canal 2 provados localmente e na stack em 2026-12-15 (`tests/e2e/login_dois_canais.rs`, R6); C7 completo depende de C1–C6 (captura, mundo, sessão e banco) |
 | conta sintética do seed de desenvolvimento | `seeds/dev.sql` (`M19`) | `wyd-db` | **fechado:** `crates/wyd-db/seeds/dev.sql` cria `teste01` em `game.account` (`V`, 2026-12-14) |
 | senha do seed sob a política de senha | `B3`, `M19` | produto + arquitetura | conferir que a conta semeada autentica sob 15–128 chars sem reabrir `M19` |
 
@@ -181,7 +184,7 @@ Enquanto `LPRT-03` não fechar, C1 não existe; com `ECAP` e `PEER-A1` implement
 | 3 | captura B e C, com `LPRT-06` antes da C | idem | `0.2.0`, passos 2–4 |
 | 4 | capturas D e E | idem | `0.3.0`, passos 5–6 |
 | 5 | replay dos 7 goldens no bot, em CI | `wyd-bots` + `wyd-ops` | C2–C6 como regressão |
-| 6 | repetir o fluxo no canal 2 | `wyd-server` | C7, quando o segundo canal for implementado |
+| 6 | repetir o fluxo no canal 2 | `wyd-server` | C7; login e recusas já feitos em 2026-12-15, falta mundo/C1–C6 |
 
 Cada etapa fecha em issue própria, com DoD copiado do critério que ela serve. Esta página não cria issue
 (`AGENTS.md` §5, item 9).

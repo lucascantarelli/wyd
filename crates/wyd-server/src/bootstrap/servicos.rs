@@ -6,14 +6,17 @@
 use std::path::PathBuf;
 use std::sync::Arc;
 
-use wyd_server::delivery;
-use wyd_server::feature_flags::{
+use crate::adaptador::entrada::cpsock;
+use crate::adaptador::entrada::http::{metricas as http_metricas, saude::Prontidao};
+use crate::adaptador::saida::arquivo::Contas;
+use crate::adaptador::saida::postgres::{Config as DeliveryConfig, Dreno, DSN_ENV};
+use crate::dominio::canal::{
     FeatureFlags, FEATURE_DELIVERY, FEATURE_GAME, FEATURE_LOGIN, FEATURE_METRICS,
 };
-use wyd_server::login::contas::Contas;
-use wyd_server::metrics::ServiceMetrics;
+use crate::infra::metricas::ServiceMetrics;
 
-use super::sondas::Login;
+use super::composicao::{self, MotorDoCanal};
+use super::configuracao::Login;
 
 /// Sobe o dreno de `ops.delivery_queue` quando a flag está ligada e há DSN configurada.
 pub(super) fn subir_delivery(flags: &FeatureFlags) {
@@ -21,18 +24,15 @@ pub(super) fn subir_delivery(flags: &FeatureFlags) {
         eprintln!("event=info motivo=feature_desligada flag=delivery");
         return;
     }
-    let Some(config) = delivery::Config::do_ambiente() else {
-        eprintln!(
-            "event=info motivo=delivery_sem_dsn variavel={}",
-            delivery::DSN_ENV
-        );
+    let Some(config) = DeliveryConfig::do_ambiente() else {
+        eprintln!("event=info motivo=delivery_sem_dsn variavel={DSN_ENV}");
         return;
     };
     std::thread::spawn(move || drenar(config));
 }
 
 /// Runtime próprio do dreno: uma thread, uma conexão, o intervalo e o lote do ambiente.
-fn drenar(config: delivery::Config) {
+fn drenar(config: DeliveryConfig) {
     let runtime = match tokio::runtime::Builder::new_current_thread()
         .enable_all()
         .build()
@@ -44,10 +44,10 @@ fn drenar(config: delivery::Config) {
         }
     };
     runtime.block_on(async move {
-        match delivery::Dreno::conectar(&config).await {
+        match Dreno::conectar(&config).await {
             Ok(dreno) => {
                 let (parar, receptor) = tokio::sync::watch::channel(false);
-                tokio::spawn(wyd_server::lifecycle::aguardar_ctrl_c(parar));
+                tokio::spawn(crate::lifecycle::aguardar_ctrl_c(parar));
                 eprintln!(
                     "event=delivery_inicio intervalo_ms={} lote={}",
                     config.intervalo.as_millis(),
@@ -61,7 +61,7 @@ fn drenar(config: delivery::Config) {
 }
 
 /// Sobe o login CPSock quando a flag está ligada e o arquivo de contas abre.
-pub(super) fn subir_login(flags: &FeatureFlags, login: &Login) {
+pub(super) fn subir_login(flags: &FeatureFlags, login: &Login, prontidao: Arc<Prontidao>) {
     if !flags.is_enabled(FEATURE_LOGIN) {
         eprintln!("event=info motivo=feature_desligada flag=login");
         return;
@@ -69,14 +69,24 @@ pub(super) fn subir_login(flags: &FeatureFlags, login: &Login) {
     match Contas::de_arquivo(&PathBuf::from(&login.contas)) {
         Ok(fonte) => {
             let fonte = Arc::new(fonte);
+            let listener = match std::net::TcpListener::bind(&login.bind) {
+                Ok(listener) => listener,
+                Err(erro) => {
+                    eprintln!(
+                        "event=fatal motivo=bind-login endereco={} erro={erro}",
+                        login.bind
+                    );
+                    return;
+                }
+            };
             let bind = login.bind.clone();
+            prontidao.marcar();
             std::thread::spawn(move || {
-                if let Err(erro) = wyd_server::login::servir(&bind, fonte) {
+                if let Err(erro) = cpsock::servir_listener(listener, fonte) {
                     eprintln!("event=fatal motivo=bind-login endereco={bind} erro={erro}");
                 }
             });
         }
-        // Sem fonte de contas o login não sobe: recusar todo mundo seria pior que o erro claro.
         Err(erro) => {
             eprintln!(
                 "event=fatal motivo=contas arquivo={} erro={erro}; login nao publicado",
@@ -86,17 +96,34 @@ pub(super) fn subir_login(flags: &FeatureFlags, login: &Login) {
     }
 }
 
-/// Sobe o canal de jogo quando a flag está ligada; o bind e a fila são resolvidos na thread.
-pub(super) fn subir_game(flags: &FeatureFlags, bind: String) {
+/// Sobe o canal de jogo quando a flag está ligada; o bind é reservado antes de marcar prontidão.
+pub(super) fn subir_game(
+    flags: &FeatureFlags,
+    bind: String,
+    prontidao: Arc<Prontidao>,
+    motor: MotorDoCanal,
+) {
     if !flags.is_enabled(FEATURE_GAME) {
         eprintln!("event=info motivo=feature_desligada flag=game");
         return;
     }
-    std::thread::spawn(move || servir_game(bind));
+    let listener = match std::net::TcpListener::bind(&bind) {
+        Ok(listener) => listener,
+        Err(erro) => {
+            eprintln!("event=fatal motivo=bind-game endereco={bind} erro={erro}");
+            return;
+        }
+    };
+    if let Err(erro) = listener.set_nonblocking(true) {
+        eprintln!("event=fatal motivo=bind-game endereco={bind} erro={erro}");
+        return;
+    }
+    prontidao.marcar();
+    std::thread::spawn(move || servir_game(listener, motor));
 }
 
-/// Runtime multi-thread do jogo: listener, fila de entrega, sinal de parada e o loop de composição.
-fn servir_game(bind: String) {
+/// Runtime multi-thread do jogo: fila de entrega, sinal de parada e o loop de composição.
+fn servir_game(listener: std::net::TcpListener, motor: MotorDoCanal) {
     let runtime = match tokio::runtime::Builder::new_multi_thread()
         .enable_all()
         .build()
@@ -108,14 +135,14 @@ fn servir_game(bind: String) {
         }
     };
     runtime.block_on(async move {
-        let listener = match tokio::net::TcpListener::bind(&bind).await {
+        let listener = match tokio::net::TcpListener::from_std(listener) {
             Ok(listener) => listener,
             Err(erro) => {
-                eprintln!("event=fatal motivo=bind-game endereco={bind} erro={erro}");
+                eprintln!("event=fatal motivo=game-listener erro={erro}");
                 return;
             }
         };
-        let fila = match wyd_server::composition::FilaEntrega::nova(1024) {
+        let fila = match composicao::FilaEntrega::nova(1024) {
             Ok(fila) => Arc::new(fila),
             Err(erro) => {
                 eprintln!("event=fatal motivo=fila erro={erro}");
@@ -123,11 +150,11 @@ fn servir_game(bind: String) {
             }
         };
         let (parar, receptor) = tokio::sync::watch::channel(false);
-        tokio::spawn(wyd_server::lifecycle::aguardar_ctrl_c(parar));
-        match wyd_server::composition::executar_em(listener, fila, receptor).await {
+        tokio::spawn(crate::lifecycle::aguardar_ctrl_c(parar));
+        match composicao::executar_em(listener, fila, motor, receptor).await {
             Ok(resumo) => println!(
-                "event=shutdown conexoes={} drenados={}",
-                resumo.conexoes, resumo.drenados
+                "event=shutdown conexoes={} drenados={} ticks={}",
+                resumo.conexoes, resumo.drenados, resumo.ticks
             ),
             Err(erro) => eprintln!("event=fatal motivo=composicao erro={erro}"),
         }
@@ -135,14 +162,27 @@ fn servir_game(bind: String) {
 }
 
 /// Sobe o servidor de métricas Prometheus quando a flag está ligada.
-pub(super) fn subir_metricas(flags: &FeatureFlags, bind: &str, metricas: Arc<ServiceMetrics>) {
+pub(super) fn subir_metricas(
+    flags: &FeatureFlags,
+    bind: &str,
+    metricas: Arc<ServiceMetrics>,
+    prontidao: Arc<Prontidao>,
+) {
     if !flags.is_enabled(FEATURE_METRICS) {
         eprintln!("event=info motivo=feature_desligada flag=metrics");
         return;
     }
+    let listener = match std::net::TcpListener::bind(bind) {
+        Ok(listener) => listener,
+        Err(erro) => {
+            eprintln!("event=fatal motivo=bind-metrics endereco={bind} erro={erro}");
+            return;
+        }
+    };
+    prontidao.marcar();
     let bind = bind.to_owned();
     std::thread::spawn(move || {
-        if let Err(erro) = wyd_server::metrics::serve(&bind, metricas) {
+        if let Err(erro) = http_metricas::serve_listener(listener, metricas) {
             eprintln!("event=fatal motivo=bind-metrics endereco={bind} erro={erro}");
         }
     });

@@ -6,14 +6,13 @@
 > Base: [plano do `wyd-launcher`](reorganizacao-em-camadas.md); [plano de testes do launcher](plano-de-testes.md); [lista de canais](../specs/lista-de-canais.md); [manifesto e patch](../specs/manifesto-e-patch.md); [reorganização do `wyd-portal`](../../../wyd-portal/docs/planos/reorganizacao-em-camadas.md); [reorganização do `wyd-admin`](../../../wyd-admin/docs/planos/reorganizacao-em-camadas.md); [reorganização do `wyd-db`](../../../wyd-db/docs/planos/proposta-reorganizacao-em-camadas.md)
 > Revisado em: 2026-12-14
 
-**Estado:** proposta (2026-12-14). Nenhum código foi alterado; o aceite do dono libera a fase `U0`.
+**Estado:** aceito (2026-12-15). A fase `U0` foi executada em 2026-12-15 (matriz comando → núcleo → estado → teste em `wyd-docs/docs/sistemas/wyd-launcher/arquitetura/componentes.md`); `U1`–`U6` seguem pendentes.
 
 **Início do planejamento (2026-12-14).** As 17 perguntas de aceite foram respondidas
-([`checklist-aceite-donos.md`](../../../checklist-aceite-donos.md) §3.2). Este plano continua `proposta`
-e só vira `aceito` quando o dono marcar os doze itens da §6.1 do checklist para o `wyd-launcher` (`Q1` = A); o registro
-da §6 do checklist já diz `aceito com ressalva`.
+([`checklist-aceite-donos.md`](../../../checklist-aceite-donos.md) §3.2). Este plano foi aceito em
+2026-12-15, junto com o plano do `wyd-launcher`; a fase `U0` foi executada no mesmo dia.
 
-A marcação é por sistema (opção A da §9.1 do checklist): o dono lê e marca cada sistema, e a fase `0` abre quando a linha deste sistema na §1 estiver marcada.
+A marcação foi por sistema (opção A da §9.1 do checklist): a linha deste sistema está marcada como aceita desde 2026-12-15.
 
 | Decisão | Como fica neste plano |
 |---|---|
@@ -72,7 +71,7 @@ find crates/wyd-launcher-ui/tests -type f
 | página | `web/index.html` estática |
 | configuração | `tauri.conf.json`, `build.rs`, `capabilities/default.json` |
 | ícone | `icons/icon.png` e `icons/icon.ico` |
-| testes próprios | nenhum diretório `tests/` |
+| testes próprios | 21 `#[test]` inline em `src/main.rs`; nenhum diretório `tests/` (`U0`) |
 | dependências | `wyd-launcher`, `serde`, `tauri`, `tauri-plugin-dialog` |
 | teste de dev | `serde_json` para recusar campo extra |
 
@@ -94,8 +93,9 @@ Medido por busca e leitura no código nesta data. Só entra o que tem arquivo e 
 | build | crate só no Windows (WebView2/MSVC) e fora do `default-members` da raiz | CI Linux não compila a janela |
 
 **O que a doc dizia e o código não mostra.** As telas acordadas em 2026-12-14 são jogar e
-configuração, mas `main.rs` ainda não separa estado nem comando; a prova descrita na §6 não existe. A
-fase `U1` cria o primeiro teste.
+configuração; `main.rs` já tem 21 testes inline de estado, formulário, integridade e abertura, mas
+ainda concentra estado, comandos e UI e não tem `tests/`, `EstadoDaTela` nem smoke Windows. A fase
+`U1` cria o alvo dedicado de testes sem WebView.
 
 ## 3. Regras de organização (`P`)
 
@@ -173,7 +173,7 @@ Uma linha por arquivo de hoje. “Origem” é o que existe (`V`, §2); “desti
 
 | Fase | Atividades | Critério de saída |
 |---|---|---|
-| `U0` verdade | mapear comandos, telas, estados, erros e chamadas ao núcleo; listar o que não tem teste | matriz comando → núcleo → estado → teste |
+| `U0` verdade — **feito (2026-12-15)** | mapear comandos, telas, estados, erros e chamadas ao núcleo; listar o que não tem teste | matriz comando → núcleo → estado → teste em `componentes.md`: 5 comandos (`estado`, `salvar`, `atualizar`, `jogar`, `escolher_pasta`), CLI `--check`, página estática, 21 testes inline e lacunas `H` de WebView |
 | `U1` testes primeiro | testar estado e parsing sem WebView; testar mensagem de erro e recusa de campo extra | `cargo test -p wyd-launcher-ui` verde no Windows; no Linux, teste condicional |
 | `U2` estado e erro | extrair `estado.rs` e `erro.rs`; remover `match` de erro espalhado | transições cobertas; nenhuma regra de negócio no erro |
 | `U3` comandos | dividir `main.rs` em um comando por arquivo; cada um chama o núcleo e devolve resultado tipado | `main.rs` abaixo de 300 linhas; comando sem IO direto |

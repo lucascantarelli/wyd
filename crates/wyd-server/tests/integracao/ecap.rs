@@ -6,7 +6,7 @@ use std::path::{Path, PathBuf};
 use std::sync::mpsc;
 use std::time::{Duration, SystemTime, UNIX_EPOCH};
 
-use wyd_server::capture::{
+use wyd_server::adaptador::captura::ecap::{
     capturar, dentro_de_repositorio, validar_peer, verificar, Comando, Config, Evento, Resumo,
 };
 
@@ -61,7 +61,7 @@ fn peer_fora_de_loopback_e_recusado() {
 
 #[test]
 fn listen_fora_de_loopback_e_recusado() {
-    use wyd_server::capture::validar_listen;
+    use wyd_server::adaptador::captura::ecap::validar_listen;
 
     assert!(validar_listen("0.0.0.0:8281").is_err());
     assert!(validar_listen("[::]:8281").is_err());

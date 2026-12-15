@@ -3,7 +3,8 @@
 //! O core não conhece SQL, driver nem tabela. Um adaptador de produção traduz esta porta
 //! para o contrato do `wyd-db`; o adaptador de memória existe para testes e para a fila.
 
-use crate::entities::{Entidade, EntityId};
+use crate::modelo::atributos::Entidade;
+use crate::modelo::id::EntityId;
 
 /// Falha da porta de persistência, sem detalhes de driver.
 #[derive(Debug, Clone, PartialEq, Eq)]

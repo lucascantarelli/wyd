@@ -63,8 +63,8 @@ O token `WYD_SERVER_CONTROL_TOKEN` **permanece**: mTLS autentica o processo, o t
 
 ## 4. O que muda em cada sistema
 
-- **`wyd-server`:** `crates/wyd-server/src/control/mod.rs` passa a atender conexões TLS; a composição em
-  `crates/wyd-server/src/health/mod.rs` separa o bind das sondas do bind do controle; configuração nova
+- **`wyd-server`:** `crates/wyd-server/src/adaptador/entrada/http/controle.rs` passa a atender conexões TLS; a composição em
+  `crates/wyd-server/src/adaptador/entrada/http/saude.rs` separa o bind das sondas do bind do controle; configuração nova
   (`WYD_SERVER_CONTROL_TLS_CERT`, `_KEY`, `_CA`) validada no start. Handshake recusado não vira `401`:
   não há HTTP. Fila, ack, limite de corpo e auditoria ficam idênticos.
 - **`wyd-admin`:** `crates/wyd-admin/src/server/mod.rs` monta o cliente com `reqwest::Identity` e CA
@@ -152,7 +152,7 @@ Todas decididas junto com o aceite da ADR; a recomendação do agente foi seguid
 - `wyd-docs/docs/sistemas/wyd-admin/arquitetura/contrato-c4.md` §4.4/§4.5.
 - `wyd-docs/docs/sistemas/wyd-admin/arquitetura/autenticacao-e-controle.md` §3.
 - `planejamento-0.1.0/wyd-admin/lacunas.md` (`LAC-ADM-04`).
-- `crates/wyd-server/src/control/mod.rs`, `crates/wyd-server/src/health/mod.rs`,
+- `crates/wyd-server/src/adaptador/entrada/http/controle.rs`, `crates/wyd-server/src/adaptador/entrada/http/saude.rs`,
   `crates/wyd-admin/src/server/mod.rs`, `crates/wyd-admin/tests/sistema/kick_broadcast.rs`.
 - Épica wire-first: `#416` (fora desta fatia).
 

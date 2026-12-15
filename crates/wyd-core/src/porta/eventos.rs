@@ -3,7 +3,7 @@
 //! Eventos são fatos de domínio sem payload pessoal. A porta preserva a ordem de emissão
 //! (FIFO) e não promete entrega assíncrona nem paralelismo de despacho.
 
-use crate::entities::EntityId;
+use crate::modelo::id::EntityId;
 
 /// Evento de domínio emitido durante uma regra ou tick.
 #[derive(Debug, Clone, PartialEq, Eq)]

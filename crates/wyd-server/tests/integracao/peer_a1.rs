@@ -10,8 +10,8 @@ use std::path::{Path, PathBuf};
 use std::sync::mpsc;
 use std::time::{Duration, SystemTime, UNIX_EPOCH};
 
-use wyd_server::capture::{capturar, verificar, Comando, Config, Evento, Resumo};
-use wyd_server::peer::{servir, Pronto};
+use wyd_server::adaptador::captura::ecap::{capturar, verificar, Comando, Config, Evento, Resumo};
+use wyd_server::adaptador::captura::peer::{servir, Pronto};
 
 fn raiz_temp(nome: &str) -> PathBuf {
     let n = SystemTime::now()

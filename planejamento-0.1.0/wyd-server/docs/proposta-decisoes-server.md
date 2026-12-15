@@ -224,7 +224,7 @@ em [`specs/endpoint-de-captura.md`](specs/endpoint-de-captura.md) §9.
 | `Q-SRV-5` | `LSRV-05` | C — servidor de referência em quarentena; condição reprovada em 2026-11-23 (clone limpo, `MIGRATIONS_DIR`, verificação 12000); A1 passa a A |
 
 ## 7. Autorização de A1 — resposta A (2026-11-23)
-**Sem arquivo no repositório:** `src/capture.rs`, `src/ecap.rs`, `src/peer.rs`, `src/ficha.rs`, `tests/integracao/ecap.rs` (implementado em 2026-12-11), `src/client_config.rs` — caminho planejado (ou nome de referência citado como referência); nenhum desses arquivos está versionado hoje.
+**Sem arquivo no repositório na data da decisão (2026-11-23):** `src/capture.rs`, `src/ecap.rs`, `src/peer.rs`, `src/ficha.rs`, `src/client_config.rs` eram caminhos planejados. Estado em 2026-12-15: o ECAP e o peer existem em `crates/wyd-server/src/adaptador/captura/{ecap,peer}/` e nos binários `src/bin/ecap/main.rs`/`peer-a1.rs`, com testes em `tests/integracao/{ecap,peer_a1}.rs`; os nomes planos `src/ecap.rs`/`src/capture.rs`/`src/peer.rs` não foram criados.
 
 **A1 = A.** O dono autorizou a implementação do peer da opção A com handshake mínimo local, do `ECAP` e
 da CLI, e a execução da captura A1. Não é nova lacuna e não altera as contagens do sistema

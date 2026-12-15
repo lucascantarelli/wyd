@@ -1,9 +1,9 @@
 //! `wyd-core` — tick, entidades, cena, combate, IA, classes, skills e quests.
 //!
-//! As regras puras vivem aqui; fórmula de balanceamento é do `wyd-sim` e persistência é
-//! porta, não SQL. A F1 entregou tick/ECS, a F2 o combate, e a F3 fecha o catálogo de
-//! classes e os modelos de IA, skill e quest. Nenhum número de conteúdo é inventado:
-//! a fonte de cada tabela está no módulo dono.
+//! As regras puras vivem em [`dominio`] e os tipos de valor em [`modelo`]; fórmula de
+//! balanceamento é do `wyd-sim` e persistência é porta, não SQL. A fase `C2` extraiu
+//! classe, linhagem, progressão, combate, habilidade, missão, cena e IA por assunto,
+//! sem duplicar fórmula e sem porta ou adaptador no domínio.
 
 #![forbid(unsafe_code)]
 #![deny(missing_docs)]
@@ -12,7 +12,9 @@ pub mod adaptador;
 pub mod ai;
 pub mod classes;
 pub mod combat;
+pub mod dominio;
 pub mod entities;
+pub mod modelo;
 pub mod porta;
 pub mod quests;
 pub mod scene;

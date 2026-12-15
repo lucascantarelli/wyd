@@ -7,7 +7,7 @@ use std::net::TcpListener;
 use std::path::{Path, PathBuf};
 use std::process::ExitCode;
 
-use wyd_server::capture::Config;
+use wyd_server::adaptador::captura::ecap::Config;
 
 /// Código de saída para linha de comando inválida (o mesmo de antes da divisão).
 const CODIGO_DE_CONFIG: u8 = 2;

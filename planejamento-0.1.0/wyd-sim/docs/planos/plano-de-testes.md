@@ -2,9 +2,9 @@
 > Público: QA e desenvolvedor do `wyd-sim`
 > Dono: equipe do wyd-sim
 > Base: `AGENTS.md` §8; `wyd-sim-0.1.0.md` §6; `wyd-protocol/docs/planos/plano-de-testes.md` (molde, não conteúdo)
-> Revisado em: 2026-11-25
+> Revisado em: 2026-12-15
 
-**Estado:** proposto (2026-11-25). Nenhum teste escrito.
+**Estado:** ativo (2026-12-15); as fases `S1` e `S2` foram aplicadas. O piso de 90% no CI não foi alterado (CI intacto).
 
 ## Pirâmide e alvos
 
@@ -17,7 +17,7 @@
 Fechado em 2026-12-11: dois alvos. `fixtures_sim` deixou de ser alvo e virou assunto `fixtures` do
 contrato, porque o que ele faz é ler o vetor versionado — a definição de contrato.
 
-**Sem arquivo no repositório (medido em 2026-11-29):** nenhum dos alvos da tabela existe — `crates/wyd-sim/tests/` está vazio e o `Cargo.toml` não declara `[[test]]`; **0 de 4** alvos têm arquivo.
+**Medido em 2026-12-15 (`V`):** `crates/wyd-sim/tests/` tem 2 alvos (`contrato` e `propriedade`), auxiliares em `tests/comum/` e 3 fixtures JSON; **42 testes verdes** (22 lib, 19 contrato, 1 propriedade). A `S1` adicionou casos de zero, saturação/overflow, arredondamento, erros e fixou `FORMULA_VERSION = 1`, `CONTENT_VERSION = 7` e o hash do cenário de referência; a `S2` moveu as fórmulas para `dominio/` e os tipos para `modelo/`, manteve os caminhos históricos por `pub use` e acrescentou teste de composição em `aplicacao/resolver_ataque`.
 
 ## O que cada teste precisa provar
 
@@ -52,4 +52,4 @@ cargo llvm-cov -p wyd-sim --fail-under-lines 85
 
 ## Critério de saída da `0.1.0`
 
-Todos os testes de fórmula e fixture verdes; `LSIM-01`–`LSIM-04` implementados; nenhuma lacuna de prova aberta; nenhum número de balanceamento inventado. `LSIM-01`–`LSIM-04` fechadas; **implementadas em 2026-12-07** para dano, acerto e drop, com vetores golden carregados de `tests/fixtures/sim/` (`damage` 8, `accuracy` 7, `drop` 9), `formula_version = 1` e `content_version = 7`. Economia e deslocamento continuam sem fórmula: `LSIM-08` foi decidida em 2026-12-14 com parâmetro provisório e `LSIM-09` espera a fonte (decisão de 2026-12-14); as duas famílias ficam fora do crate até a `S3` (decisão A, §8.1 do plano de camadas) (`cargo test -p wyd-sim`: lib + 5 contrato + 6 fixtures + 1 propriedade = verdes).
+Todos os testes de fórmula e fixture verdes; `LSIM-01`–`LSIM-04` implementados; nenhuma lacuna de prova aberta; nenhum número de balanceamento inventado. `LSIM-01`–`LSIM-04` fechadas; **implementadas em 2026-12-07** para dano, acerto e drop, com vetores golden carregados de `tests/fixtures/sim/` (`damage` 8, `accuracy` 7, `drop` 9), `formula_version = 1` e `content_version = 7`. Economia e deslocamento continuam sem fórmula: `LSIM-08` foi decidida em 2026-12-14 com parâmetro provisório e `LSIM-09` espera a fonte (decisão de 2026-12-14); as duas famílias ficam fora do crate até a `S3` (decisão A, §8.1 do plano de camadas) (`cargo test -p wyd-sim`: 22 lib + 19 contrato + 1 propriedade = 42 testes verdes).

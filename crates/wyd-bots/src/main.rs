@@ -9,6 +9,7 @@ use std::time::Duration;
 use wyd_bots::adaptador::ambiente::local::AmbienteLocal;
 use wyd_bots::coexistence_bot;
 use wyd_bots::config::{Alvo, PerfilCarga};
+use wyd_bots::dominio::veredito::{carga_aprovada, convivencia_aprovada};
 use wyd_bots::load_bot;
 use wyd_bots::porta::ambiente::PortaDeAmbiente;
 use wyd_bots::qa_bot::{self, CENARIO_PROCESSO};
@@ -95,7 +96,7 @@ fn avaliar_carga(relatorio: &RelatorioCarga) -> ExitCode {
             return ExitCode::FAILURE;
         }
     }
-    if relatorio.erros == 0 {
+    if carga_aprovada(relatorio.erros, relatorio.p95_ms, limite) {
         ExitCode::SUCCESS
     } else {
         ExitCode::FAILURE
@@ -110,7 +111,7 @@ fn cenario_convivencia(alvo: Alvo) -> ExitCode {
         "{{\"saudaveis\":{},\"falhos\":{}}}",
         presenca.saudaveis, presenca.falhos
     );
-    if presenca.falhos == 0 {
+    if convivencia_aprovada(presenca.falhos) {
         ExitCode::SUCCESS
     } else {
         ExitCode::FAILURE

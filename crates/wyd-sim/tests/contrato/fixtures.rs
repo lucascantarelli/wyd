@@ -4,7 +4,6 @@
 //! `coverage` do `wyd-sim`.
 
 use std::fs;
-use std::path::{Path, PathBuf};
 
 use serde_json::Value;
 use wyd_sim::accuracy::{hit_chance_bps, hits, FORMULA_VERSION as ACCURACY_VERSION};
@@ -13,61 +12,15 @@ use wyd_sim::damage::{damage_chain, DamageInput, FORMULA_VERSION as DAMAGE_VERSI
 use wyd_sim::drop::{drops, SlotDivisor, FORMULA_VERSION as DROP_VERSION};
 use wyd_sim::version::CONTENT_VERSION;
 
-/// As três fórmulas decididas que têm fixture nesta árvore. `economy` e `movement` não estão
-/// aqui: a forma numérica delas não foi decidida nem provada no legado (`LSIM-08`/`LSIM-09`).
+use crate::comum::{booleano, dir, ler, numero, vetores};
+
+/// As três fórmulas decididas que têm fixture nesta árvore. `economy` e `movement` ficam fora
+/// do crate até a `S3` (`LSIM-08`/`LSIM-09`; decisão A da §8.1 do plano de camadas).
 const FIXTURES: [(&str, u32); 3] = [
     ("accuracy.json", ACCURACY_VERSION),
     ("damage.json", DAMAGE_VERSION),
     ("drop.json", DROP_VERSION),
 ];
-
-fn dir() -> PathBuf {
-    Path::new(env!("CARGO_MANIFEST_DIR")).join("tests/fixtures/sim")
-}
-
-fn ler(nome: &str) -> Value {
-    let caminho = dir().join(nome);
-    let texto = fs::read_to_string(&caminho)
-        .unwrap_or_else(|erro| panic!("fixture ausente {}: {erro}", caminho.display()));
-    serde_json::from_str(&texto)
-        .unwrap_or_else(|erro| panic!("{} não é JSON válido: {erro}", caminho.display()))
-}
-
-fn numero(valor: &Value, chave: &str, fixture: &str) -> u32 {
-    valor
-        .get(chave)
-        .and_then(Value::as_u64)
-        .unwrap_or_else(|| panic!("{fixture}: campo {chave} ausente ou não inteiro"))
-        .try_into()
-        .unwrap_or_else(|_| panic!("{fixture}: {chave} fora de u32"))
-}
-
-fn booleano(entrada: &Value, chave: &str, fixture: &str) -> bool {
-    entrada
-        .get(chave)
-        .and_then(Value::as_bool)
-        .unwrap_or_else(|| panic!("{fixture}: entrada.{chave} ausente ou não booleano"))
-}
-
-fn vetores(fixture: &str, valor: &Value) -> Vec<Value> {
-    valor
-        .get("vetores")
-        .and_then(Value::as_array)
-        .unwrap_or_else(|| panic!("{fixture}: sem array `vetores`"))
-        .iter()
-        .map(|vetor| {
-            let id = vetor
-                .get("id")
-                .and_then(Value::as_str)
-                .unwrap_or_else(|| panic!("{fixture}: vetor sem `id`"));
-            assert!(
-                !id.is_empty(),
-                "{fixture}: `id` de vetor não pode ser vazio"
-            );
-            vetor.clone()
-        })
-        .collect()
-}
 
 /// O diretório tem exatamente as fixtures das fórmulas decididas — nenhuma a menos.
 #[test]

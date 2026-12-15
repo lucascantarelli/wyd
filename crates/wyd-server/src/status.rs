@@ -7,32 +7,7 @@
 //! isso o corpo é separado por `\n`, nunca por `,`. A sonda UDP de 4 bytes
 //! (`01 02 03 04`) é ecoada na mesma porta do CPSock (TCP e UDP convivem).
 
-/// Corpo do `serv00.htm`: um contador por canal, um por linha, sem vírgula.
-///
-/// `contagens[i]` é a quantidade de sessões online no canal `i`. O resultado tem
-/// no máximo `1023` caracteres úteis (uma leitura de `0x400` B do cliente) e
-/// termina com `\n` após o último número.
-pub fn render_status_body(contagens: &[usize]) -> String {
-    let mut corpo = String::new();
-    for (i, n) in contagens.iter().enumerate() {
-        if i > 0 {
-            corpo.push('\n');
-        }
-        corpo.push_str(&n.to_string());
-    }
-    if !contagens.is_empty() {
-        corpo.push('\n');
-    }
-    corpo
-}
-
-/// Contagem de sessões online por canal. Identidade nesta fatia: o servidor não
-/// agrega presença entre canais (cada linha conta `character_session` filtrada
-/// por grupo e canal). Mantida como função nomeada para que o contrato do
-/// endpoint de status tenha um ponto de extensão único.
-pub fn online_por_canal(contagens: &[usize]) -> Vec<usize> {
-    contagens.to_vec()
-}
+pub use crate::aplicacao::publicar_status::{online_por_canal, render_status_body};
 
 /// Eco da sonda UDP: devolve os bytes recebidos sem alteração.
 ///

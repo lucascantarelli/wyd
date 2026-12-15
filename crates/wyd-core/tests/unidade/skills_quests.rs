@@ -80,3 +80,31 @@ fn quest_percorre_ciclo_e_satura() {
     assert_eq!(quest.estado, EstadoQuest::Concluida);
     assert!(!quest.progredir(2, 1));
 }
+
+#[test]
+fn rejeicoes_de_repeticao_e_prerequisito_sao_tipadas() {
+    let mut p = Personagem::novo(Classe::TransKnight);
+    p.pontos = 10;
+    let primeira = base(1, 1, 0);
+    aprender(&mut p, &primeira).unwrap();
+    assert_eq!(aprender(&mut p, &primeira), Err(ErroSkill::JaAprendida));
+
+    let mut segunda = base(2, 2, 0);
+    segunda.prerequisito = Some(99);
+    assert_eq!(aprender(&mut p, &segunda), Err(ErroSkill::Prerequisito));
+    segunda.prerequisito = Some(1);
+    aprender(&mut p, &segunda).unwrap();
+}
+
+#[test]
+fn quest_nao_aceita_duas_vezes_nem_progride_antes_de_aceitar() {
+    let mut quest = Quest::nova(8, vec![Objetivo::novo(1, 2)]);
+    assert!(!quest.progredir(1, 1));
+    assert!(quest.aceitar());
+    assert!(!quest.aceitar());
+    assert!(!quest.progredir(99, 1));
+    assert_eq!(quest.estado, EstadoQuest::Ativa);
+    assert!(quest.progredir(1, 2));
+    assert_eq!(quest.estado, EstadoQuest::Concluida);
+    assert!(!quest.progredir(1, 1));
+}

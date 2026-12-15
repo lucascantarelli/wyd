@@ -13,8 +13,8 @@
 
 use std::fmt::Write as _;
 
-use crate::entities::{EntityId, Mundo, Ponto};
-use crate::scene::Cena;
+use crate::dominio::cena::Cena;
+use crate::modelo::{id::EntityId, mundo::Mundo, posicao::Ponto};
 
 /// Gerador determinístico (xorshift64*), sem dependência externa.
 ///

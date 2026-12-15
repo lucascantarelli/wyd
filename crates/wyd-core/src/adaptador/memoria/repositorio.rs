@@ -5,7 +5,8 @@
 
 use std::collections::BTreeMap;
 
-use crate::entities::{Entidade, EntityId};
+use crate::modelo::atributos::Entidade;
+use crate::modelo::id::EntityId;
 use crate::porta::persistencia::{ErroPersistencia, PortaDePersistencia};
 
 /// Repositório determinístico de entidades em memória.

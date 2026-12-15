@@ -6,14 +6,13 @@
 > Base: [plano de testes](plano-de-testes.md); [métricas](metricas.md); [lista de canais](../specs/lista-de-canais.md); [manifesto e patch](../specs/manifesto-e-patch.md); [reorganização do `wyd-server`](../../../wyd-server/docs/planos/reorganizacao-em-camadas.md); [reorganização do `wyd-db`](../../../wyd-db/docs/planos/proposta-reorganizacao-em-camadas.md); [reorganização do `wyd-admin`](../../../wyd-admin/docs/planos/reorganizacao-em-camadas.md); [reorganização do `wyd-portal`](../../../wyd-portal/docs/planos/reorganizacao-em-camadas.md)
 > Revisado em: 2026-12-14
 
-**Estado:** proposta (2026-12-14). Nenhum código foi alterado; o aceite do dono libera a fase `L0`.
+**Estado:** aceito (2026-12-15). A fase `L0` foi executada em 2026-12-15 (matriz campo → arquivo → teste → fixture em `wyd-docs/docs/sistemas/wyd-launcher/arquitetura/componentes.md`); `L1`–`L6` seguem pendentes.
 
 **Início do planejamento (2026-12-14).** As 17 perguntas de aceite foram respondidas
-([`checklist-aceite-donos.md`](../../../checklist-aceite-donos.md) §3.2). O plano continua `proposta` e
-só vira `aceito` quando o dono marcar os doze itens da §6.1 do checklist (`Q1` = A); o registro da §6 do checklist
-já diz `aceito com ressalva`.
+([`checklist-aceite-donos.md`](../../../checklist-aceite-donos.md) §3.2). O plano foi aceito em
+2026-12-15; a fase `L0` foi executada no mesmo dia.
 
-A marcação é por sistema (opção A da §9.1 do checklist): o dono lê e marca cada sistema, e a fase `0` abre quando a linha deste sistema na §1 estiver marcada.
+A marcação foi por sistema (opção A da §9.1 do checklist): a linha deste sistema está marcada como aceita desde 2026-12-15.
 
 | Decisão | Como fica neste plano |
 |---|---|
@@ -198,7 +197,7 @@ Uma linha por módulo de hoje. “Origem” é o que existe (`V`, §2); “desti
 
 | Fase | Atividades | Critério de saída |
 |---|---|---|
-| `L0` verdade | mapear manifesto, schema, campos de `Config.bin`, `serverlist` e patch; listar fixtures e origem | matriz campo → arquivo → teste → fixture |
+| `L0` verdade — **feito (2026-12-15)** | mapear manifesto, schema, campos de `Config.bin`, `serverlist` e patch; listar fixtures e origem | matriz campo → arquivo → teste → fixture em `componentes.md`; 12 `.rs` em `src/`, 123 testes, fixture binária de `Config.bin` marcada `H` |
 | `L1` testes primeiro | fixar vetores de canonização, assinatura, hash, patch, serverlist e config; testar recusa e rollback | `cargo test -p wyd-launcher` verde |
 | `L2` modelo e domínio | extrair modelo e regras puras; mover canonização e verificação para domínio; sem `reqwest`/fs | domínio puro; nenhum acesso a rede/arquivo |
 | `L3` portas e aplicação | criar fonte HTTP, arquivo, processo e relógio; mover casos de uso | teste com dublê; nenhuma regra no adaptador |

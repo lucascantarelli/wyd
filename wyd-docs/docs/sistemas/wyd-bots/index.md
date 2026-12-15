@@ -4,7 +4,7 @@
 > Público: QA, arquitetura e operação
 > Dono: equipe do wyd-bots
 
-**Estado:** proposto.
+**Estado:** vigente (2026-12-15); `B0`, `B1` e `B2` aplicadas.
 
 O `wyd-bots` usa o mesmo codec do servidor em modo cliente para três papéis: **QA de fio** (fluxo
 ponta a ponta), **carga** (N conexões com perfil declarado) e **convivência** (presença sintética
@@ -29,11 +29,15 @@ continua **bloqueada como medição**, porque ainda não há número, conexão n
 com servidor descartável por execução. A conta e o personagem sintéticos (`LBOT-02`) fecharam na mesma
 data (`Q-BOT-2` = A): seed declarativo em `crates/wyd-db/seeds/dev.sql`, aplicado no banco recriado por
 execução. O artefato de falha (`LBOT-04`) fechou por regra vigente, porque a verificação já exigia
-log + captura e `AGENTS.md` §5, item 7/`P-22` fixam a higiene. F1–F3 entregaram QA de processo, carga
-concorrente e convivência em 9 `.rs`, com 2 alvos (`contrato`, `sistema`) e blocos `#[test]`; o job
-`bots / carga de processo` roda no CI. **Não há carga de fio**: ela depende de `LPRT-03`/EPROD, e
-`LBOT-03` segue bloqueada como medição. Esta página não afirma conexões simultâneas, latência nem taxa
-de sucesso do jogo.
+log + captura e `AGENTS.md` §5, item 7/`P-22` fixam a higiene. F1–F3 entregaram QA de processo, carga concorrente e convivência; em 2026-12-15 a `B0` aplicou
+`environment` como `porta/ambiente` + `adaptador/ambiente/local` e publicou a matriz cenário → sistema →
+expectativa, a `B1` ampliou contrato e sistema, e a `B2` extraiu `modelo/` e `dominio/` puros (sem rede,
+relógio ou ambiente) com avaliação separada de execução: são 35 testes verdes (20 lib, 7 contrato,
+8 sistema), com relatórios fixos, limites de perfil, servidor falso com status variados, falha isolada e
+despacho dos três cenários; cenários de processo não sorteiam. O crate tem 20 `.rs` em `src/` (22 com
+os testes), 22 funções públicas e 2 alvos (`contrato`, `sistema`); o job `bots / carga de processo` roda no CI. **Não há carga de fio**: ela depende
+de `LPRT-03`/EPROD, e `LBOT-03` segue bloqueada como medição. Esta página não afirma conexões
+simultâneas, latência nem taxa de sucesso do jogo.
 
 ## Limite desta documentação
 

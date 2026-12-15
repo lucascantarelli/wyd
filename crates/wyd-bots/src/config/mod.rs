@@ -1,10 +1,12 @@
 //! Configuração validada dos bots (`RF-BOT-002`).
 //!
 //! O alvo é um endpoint HTTP de processo (`/health`, `/ready`); o fio de jogo continua
-//! bloqueado por `LPRT-03`, então o bot não inventa handshake. O perfil de carga declara
-//! conexões, duração e timeout, e valores inválidos são recusados antes de abrir socket.
+//! bloqueado por `LPRT-03`, então o bot não inventa handshake. O perfil de carga mora no
+//! modelo de cenário e sua validação pura no domínio.
 
 use std::net::SocketAddr;
+
+pub use crate::modelo::cenario::PerfilCarga;
 
 /// Endereço do servidor sob teste.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -28,43 +30,6 @@ impl Alvo {
             .parse::<SocketAddr>()
             .map_err(|_| format!("alvo inválido: {valor}"))?;
         Ok(Self { endereco })
-    }
-}
-
-/// Perfil de carga.
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
-pub struct PerfilCarga {
-    /// Conexões simultâneas.
-    pub conexoes: usize,
-    /// Duração máxima da rodada em milissegundos.
-    pub duracao_ms: u64,
-    /// Timeout por conexão em milissegundos.
-    pub timeout_ms: u64,
-}
-
-impl PerfilCarga {
-    /// Perfil de referência: 32 conexões, 2 s, timeout de 1 s.
-    #[must_use]
-    pub fn referencia() -> Self {
-        Self {
-            conexoes: 32,
-            duracao_ms: 2_000,
-            timeout_ms: 1_000,
-        }
-    }
-
-    /// Valida os limites antes de qualquer socket.
-    pub fn validar(self) -> Result<Self, String> {
-        if self.conexoes == 0 || self.conexoes > 1_024 {
-            return Err("conexões precisa ficar em 1..=1024".to_string());
-        }
-        if self.duracao_ms == 0 || self.duracao_ms > 60_000 {
-            return Err("duração precisa ficar em 1..=60000 ms".to_string());
-        }
-        if self.timeout_ms == 0 || self.timeout_ms > 30_000 {
-            return Err("timeout precisa ficar em 1..=30000 ms".to_string());
-        }
-        Ok(self)
     }
 }
 

@@ -2,7 +2,7 @@
 > Público: Desenvolvedor do `wyd-net`, QA e operação
 > Dono: equipe do wyd-net
 
-**Estado:** proposto. F1–F4 implementadas. A seção 1 descreve o que roda hoje; as seções 2 e 4 descrevem o contrato e o que ainda depende de captura.
+**Estado:** vigente (2026-12-15). F1–F4 implementadas e `N0`/`N1`/`N2` aplicadas (`reconnect`/`routing` removidos, integração ampliada e domínio puro sem Tokio). A seção 1 descreve o que roda hoje; as seções 2 e 4 descrevem o contrato e o que ainda depende de captura.
 
 ## 1. Rodar e testar hoje
 
@@ -11,18 +11,21 @@ cargo test --manifest-path crates/wyd-net/Cargo.toml --all-targets
 cargo clippy --manifest-path crates/wyd-net/Cargo.toml --all-targets -- -D warnings
 ```
 
-O crate tem 11 arquivos `.rs`, 41 funções públicas, 2 alvos (`tests/integracao.rs` e `tests/carga.rs`) e
-blocos `#[test]`. O transporte Tokio, a sessão única, os limites, o backpressure, a reconexão e as
-métricas existem; não há listener ligado ao codec real. Não há `Cargo.toml` de workspace na raiz; por
-isso todo comando usa `--manifest-path` ou é rodado dentro de `crates/wyd-net/`.
+O crate tem 19 arquivos `.rs` em `src/`, 48 funções públicas, 2 alvos (`tests/integracao.rs` e
+`tests/carga.rs`) e 36 testes verdes (23 lib, 12 integração, 1 carga). O transporte Tokio, a sessão
+única, os limites, o backpressure, as métricas e a sonda existem; `reconnect`/`routing` saíram na `N0`,
+a `N1` cobriu concorrência de sessão, timeout tipado, fila fechada, desligamento com EOF, taxa excedida
+e quadro inválido, e a `N2` extraiu `modelo/` e `dominio/{sessao,taxa,pressao}` puros (sem Tokio), com
+2 testes síncronos de sessão sem socket em `dominio/sessao.rs`. Não há listener ligado ao codec real. Os comandos rodam no workspace com
+`cargo test -p wyd-net` e `cargo clippy -p wyd-net --all-targets -- -D warnings`.
 
 ## 2. O fluxo de uma conexão quando existir (`P`)
 
 1. `transport` aceita o socket e associa a conexão a uma sessão.
 2. `session` identifica a conta, impõe o build **7662** e recusa a segunda conexão da mesma conta.
 3. `protocol_bridge` entrega o buffer ao codec do `wyd-protocol` e recebe `Frame` tipado.
-4. `routing` despacha em FIFO por conexão, sem paralelismo.
-5. `wyd-core` recebe a mensagem tipada; nenhum offset cru atravessa.
+4. O `wyd-server` roteia a mensagem tipada; `routing` saiu do net na `N0`.
+5. O `wyd-core` recebe a mensagem tipada; nenhum offset cru atravessa.
 
 Em erro, a classe vem do codec (`HeaderError`/`TransformError`/`PayloadError`) e a decisão — recuperar,
 descartar ou fechar — é da conexão. `UnknownType` é logado ou descartado, e a conexão continua. As
@@ -32,8 +35,8 @@ garantias e os donos estão na [referência de contratos](../referencia/contrato
 
 | Alvo planejado | O que prova | Estado |
 |---|---|---|
-| unitários de `transport`, `session`, `error` | aceite, timeout, identidade, taxonomia | inline nos módulos |
-| `tests/integracao.rs` | conexão real, sessão única e revogação | existe |
+| unitários de `transport`, `dominio/sessao`, `dominio/taxa`, `dominio/pressao`, `error` | aceite, timeout, identidade, taxonomia e política pura sem socket | inline nos módulos (23 blocos em `src/`) |
+| `tests/integracao.rs` | conexão real, sessão única concorrente, timeout, fila fechada, EOF, taxa e quadro inválido | existe (12 testes) |
 | `tests/carga.rs` | concorrência, backpressure e overflow | existe |
 | `tests/e2e/` | fio ponta a ponta com codec real | bloqueado por `LPRT-03` |
 | `tests/propriedade/` | fuzz de buffer sem panic | não existe |
@@ -49,10 +52,10 @@ roda `cargo llvm-cov --all-targets` com piso de **85% de linha** (`--fail-under-
 
 ## 4. Medir limites (`LNET-01`)
 
-Só depois de existir transporte e cenário de carga: a escada roda no CI efêmero, o valor medido entra no
-código e a lacuna fecha com data e artefato. A política já está fechada — balde por conexão, teto por IP,
-teto por shard, timeouts e recusa contada por motivo — e o número **não** pode ser inventado nem herdado do
-referência.
+O transporte existe; a janela de carga com o server no Compose e os bots em loopback ainda não foi
+rodada. O valor medido entra no código e a `LNET-01` fecha com data e artefato. A política já está
+fechada — balde por conexão, teto por IP, teto por shard, timeouts e recusa contada por motivo — e o
+número **não** pode ser inventado nem herdado do referência.
 
 ## 5. O que ainda não dá para fazer
 

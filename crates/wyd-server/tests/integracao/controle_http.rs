@@ -5,8 +5,7 @@ use std::net::{TcpListener, TcpStream};
 use std::sync::Arc;
 use std::time::Duration;
 
-use wyd_server::control::Controle;
-use wyd_server::health::servir_com_controle;
+use wyd_server::adaptador::entrada::http::{controle::Controle, servir_com_controle};
 
 fn porta_livre() -> String {
     let listener = TcpListener::bind("127.0.0.1:0").expect("porta");

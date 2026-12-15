@@ -4,16 +4,15 @@
 > Público: desenvolvimento, arquitetura e QA do `wyd-net`
 > Dono: equipe do `wyd-net`
 > Base: [reorganização do `wyd-protocol`](../../../wyd-protocol/docs/planos/reorganizacao-em-camadas.md); [reorganização do `wyd-server`](../../../wyd-server/docs/planos/reorganizacao-em-camadas.md); [reorganização do `wyd-db`](../../../wyd-db/docs/planos/proposta-reorganizacao-em-camadas.md); [reorganização do `wyd-admin`](../../../wyd-admin/docs/planos/reorganizacao-em-camadas.md); [reorganização do `wyd-portal`](../../../wyd-portal/docs/planos/reorganizacao-em-camadas.md)
-> Revisado em: 2026-12-14
+> Revisado em: 2026-12-15
 
-**Estado:** proposta (2026-12-14). Nenhum código foi alterado; o aceite do dono libera a fase `N0`.
+**Estado:** aceito (2026-12-15). As fases `N0`, `N1` e `N2` foram aplicadas em 2026-12-15: `reconnect` e `routing` removidos, limites e erros públicos registrados, a suíte de integração cobre concorrência, timeout, desligamento, fila, taxa e quadro inválido e o domínio puro de sessão, taxa e pressão foi extraído sem Tokio; `N3`–`N5` seguem pendentes.
 
 **Início do planejamento (2026-12-14).** As 17 perguntas de aceite foram respondidas
-([`checklist-aceite-donos.md`](../../../checklist-aceite-donos.md) §3.2). O plano continua `proposta` e
-só vira `aceito` quando o dono marcar os doze itens da §6.1 do checklist (`Q1` = A); o registro da §6 do checklist
-já diz `aceito com ressalva`.
+([`checklist-aceite-donos.md`](../../../checklist-aceite-donos.md) §3.2). O plano foi aceito em
+2026-12-15 e a fase `N0` foi executada no mesmo dia.
 
-A marcação é por sistema (opção A da §9.1 do checklist): o dono lê e marca cada sistema, e a fase `0` abre quando a linha deste sistema na §1 estiver marcada.
+A marcação foi por sistema (opção A da §9.1 do checklist): a linha deste sistema está marcada como aceita desde 2026-12-15.
 
 | Decisão | Como fica neste plano |
 |---|---|
@@ -68,30 +67,31 @@ find crates/wyd-net/tests -type f
 
 | Fato | Medição |
 |---|---|
-| arquivos em `src/` | 12 arquivos `.rs` |
-| maior módulo | `session/mod.rs`, com 236 linhas |
+| arquivos em `src/` | 19 arquivos `.rs` (medido em 2026-12-15) |
+| maior módulo | `dominio/sessao.rs`, com 223 linhas |
 | módulos acima de 300 linhas | nenhum |
-| módulos de uma linha | `reconnect/mod.rs` e `routing/mod.rs` |
-| dependência de produção | `tokio` com net, io-util, sync, rt, rt-multi-thread, time e macros |
-| testes | `tests/integracao.rs` e `tests/carga.rs` |
+| módulos de uma linha | nenhum (`reconnect` e `routing` saíram na `N0`) |
+| dependência de produção | `tokio` com net, io-util, sync, rt, rt-multi-thread, time e macros, fora de `dominio/` e `modelo/` |
+| testes | `tests/integracao.rs` (12 testes) e `tests/carga.rs` (1); 36 testes verdes no crate, 23 inline (medido em 2026-12-15) |
 
 ### 2.1 O que cada módulo já cobre
 
 | Área | Módulo | Estado de partida |
 |---|---|---|
 | aceitar conexão e ler/escrever | `transport` | implementado |
-| sessão única e identidade | `session` | implementado, maior módulo |
-| validar quadro | `validation` | implementado |
+| sessão única e identidade | `dominio/sessao` + `session` (compatibilidade) | política pura em `dominio`; wrapper async delega sem socket |
+| validar quadro | `validacao/quadro` + `modelo/limite` + `validation` (compatibilidade) | harness local e limite puro |
 | bridge com protocolo | `protocol_bridge` | implementado |
-| backpressure | `backpressure` | implementado |
-| limite de taxa | `rate_limit` | implementado |
+| backpressure | `dominio/pressao` + `backpressure` (compatibilidade) | política pura |
+| limite de taxa | `dominio/taxa` + `rate_limit` (compatibilidade) | política pura |
 | observabilidade | `observability` | implementado |
 | sonda | `probe` | implementado |
-| reconexão | `reconnect` | marcador de uma linha |
-| roteamento | `routing` | marcador de uma linha |
+| identidade e limite | `modelo/identidade`, `modelo/limite` | tipos de valor sem IO |
 
-Os dois marcadores precisam virar decisão: ou entram com contrato e teste, ou saem. Não podem
-continuar como pasta vazia que sugere capacidade inexistente.
+Os dois marcadores foram removidos em 2026-12-15 (`N0`, decisão B da §8.1): `reconnect` volta com
+a política de reconexão na `N4`; `routing` pertence ao `wyd-server`. A matriz de limites por conexão,
+a concorrência medida e a lista de erros públicos estão em
+`wyd-docs/docs/sistemas/wyd-net/arquitetura/componentes.md`.
 
 ### 2.2 Pontos de integração (`V`, 2026-12-14)
 
@@ -100,8 +100,8 @@ Medido por busca e leitura no código nesta data. Só entra o que tem arquivo e 
 | Relação | Evidência no código | Estado |
 |---|---|---|
 | `net` → `protocol` | `src/protocol_bridge/mod.rs` fixa `BUILD_ALVO = 7662` e **não** importa `wyd-protocol` | a ponte é só verificação de build; byte de fio fica no protocolo |
-| `server` → `net` | `crates/wyd-server/src/health/mod.rs:14` reexporta `wyd_net::probe::{sondar, status_ok}`; `crates/wyd-server/Cargo.toml` declara `wyd-net` | único uso medido no servidor |
-| `server` → socket de login | `crates/wyd-server/src/login/mod.rs:121` abre `std::net::TcpListener`; `crates/wyd-server/src/login/wire.rs:105` lê o quadro | o login **não** usa o transporte do net |
+| `server` → `net` | `crates/wyd-server/src/adaptador/entrada/http/saude.rs` reexporta `wyd_net::probe::{sondar, status_ok}`; `crates/wyd-server/Cargo.toml` declara `wyd-net` | único uso medido no servidor |
+| `server` → socket de login | `crates/wyd-server/src/adaptador/entrada/cpsock/servidor.rs` abre `std::net::TcpListener`; `crates/wyd-server/src/adaptador/entrada/cpsock/leitura.rs` lê o quadro | o login **não** usa o transporte do net |
 | `net` → Tokio e `std` | `src/transport/mod.rs:11` usa `tokio::net`; `src/probe.rs:9` usa `std::net` | IO confinado nesses dois módulos |
 
 **O que a doc dizia e o código não mostra.** A §7 chama o `wyd-server` de principal consumidor do
@@ -125,7 +125,7 @@ fato.
 
 ### 3.1 Teto de arquivo e exceção declarada
 
-Não há exceção ao teto de 300 linhas nesta proposta: o maior módulo tem 236 linhas, abaixo do teto,
+Não há exceção ao teto de 300 linhas nesta proposta: o maior módulo tem 223 linhas, abaixo do teto,
 e a divisão de `sessao` é por estado, não por conveniência. O alvo de leitura é **150 linhas**
 (`Q18` = A): passar de 150 não reprova arquivo; reprova só o teto de 300, pela guarda da fase `N5`.
 
@@ -200,9 +200,9 @@ Uma linha por módulo de hoje. “Origem” é o que existe (`V`, §2); “desti
 
 | Fase | Atividades | Critério de saída |
 |---|---|---|
-| `N0` verdade | aplicar a remoção de `reconnect` e `routing` (2026-12-14); medir concorrência e limites atuais; listar erros públicos | nenhum módulo de uma linha sem decisão; matriz de limite por conexão |
-| `N1` testes primeiro | teste de duas conexões com a mesma identidade, fila cheia, taxa excedida, quadro inválido, timeout e desligamento | `cargo test -p wyd-net` verde; teste de concorrência sem `sleep` arbitrário |
-| `N2` domínio | extrair `modelo/`, sessão, taxa e pressão pura; remover `tokio` do domínio | domínio compila sem Tokio; regra de sessão testada sem socket |
+| `N0` verdade — **feito (2026-12-15)** | aplicar a remoção de `reconnect` e `routing` (2026-12-14); medir concorrência e limites atuais; listar erros públicos | nenhum módulo de uma linha; matriz de limite por conexão e erros públicos em `componentes.md` |
+| `N1` testes primeiro — **feito (2026-12-15)** | teste de duas conexões com a mesma identidade em `tokio::join!`, fila fechada preservando pendentes, taxa excedida, quadro inválido, timeout tipado com `ler_com_timeout`, desligamento com EOF e escrita/leitura real; 6 testes novos em `tests/integracao.rs` | `cargo test -p wyd-net` verde (34 testes: 21 lib, 12 integração, 1 carga); teste de concorrência sem `sleep` arbitrário |
+| `N2` domínio — **feito (2026-12-15)** | extrair `modelo/`, sessão, taxa e pressão pura; remover `tokio` do domínio | `dominio/{sessao,taxa,pressao}` e `modelo/{identidade,limite}` criados; `cargo test -p wyd-net` verde (36 testes: 23 lib, 12 integração, 1 carga); `tokio` fora de `dominio/`/`modelo/`; regra de sessão testada sem socket (2 testes síncronos) |
 | `N3` portas e aplicação | criar traits de transporte/relógio/métricas; mover aceitar, manter e drenar para `aplicacao` | adaptador substituível; teste com dublê de transporte |
 | `N4` adaptador Tokio | mover TCP, tasks e timeouts para `adaptador/tokio`; manter bridge do protocolo separada | integração real em loopback verde; nenhum `tokio` fora do adaptador |
 | `N5` guarda e documentação | teste de importação; guarda de 300 linhas que reprova por nome o módulo acima do teto; atualizar métricas e plano de testes; registrar limites | `cargo test -p wyd-net` e `cargo test -p wyd-server` verdes; nenhum módulo acima de 300 |
@@ -223,7 +223,7 @@ fase só fecha com o dono do número refletindo o crate.
 
 | Nível | Onde | O que prova |
 |---|---|---|
-| unidade | `#[cfg(test)]` no domínio | sessão única, taxa, fila cheia e reconexão sem socket |
+| unidade | `#[cfg(test)]` no domínio | sessão única, taxa e fila cheia sem socket |
 | contrato | `tests/integracao/` | transporte aceita, lê, escreve e fecha com erro tipado |
 | integração | `tests/integracao/` | transporte real em loopback mantém a sessão e a fila |
 | concorrência | `tests/integracao/` | duas conexões com a mesma identidade não coexistem |
@@ -281,6 +281,7 @@ Decisões do dono: as 17 perguntas foram respondidas em 2026-12-14 — o registr
 - **Recomendada: B. Escolhida: B (2026-12-14).** Efeito: os dois arquivos saem do crate; a reconexão
   volta com a sessão de jogo, na `N4`, e `routing` fica no servidor. Custo aceito: a política de
   reconexão entra mais tarde, com mais escopo lá.
+- **Aplicada em 2026-12-15 (`N0`):** `src/reconnect/` e `src/routing/` removidos de `lib.rs` e do crate.
 
 ## 9. Alinhamento com o jogo
 

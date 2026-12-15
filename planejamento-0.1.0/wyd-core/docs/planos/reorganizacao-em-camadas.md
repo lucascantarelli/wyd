@@ -4,16 +4,15 @@
 > Público: desenvolvimento, arquitetura e QA do `wyd-core`
 > Dono: equipe do `wyd-core`
 > Base: [plano de testes](plano-de-testes.md); [métricas](metricas.md); [manual de domínio](../../../wyd/README.md); [classes](../../../wyd/classes.md); [progressão](../../../wyd/progressao.md); [economia](../../../wyd/economia.md); [itens](../../../wyd/itens.md); [reorganização do `wyd-sim`](../../../wyd-sim/docs/planos/reorganizacao-em-camadas.md); [reorganização do `wyd-protocol`](../../../wyd-protocol/docs/planos/reorganizacao-em-camadas.md); [reorganização do `wyd-server`](../../../wyd-server/docs/planos/reorganizacao-em-camadas.md); [reorganização do `wyd-db`](../../../wyd-db/docs/planos/proposta-reorganizacao-em-camadas.md); [reorganização do `wyd-admin`](../../../wyd-admin/docs/planos/reorganizacao-em-camadas.md); [reorganização do `wyd-portal`](../../../wyd-portal/docs/planos/reorganizacao-em-camadas.md)
-> Revisado em: 2026-12-14
+> Revisado em: 2026-12-15
 
-**Estado:** proposta (2026-12-14). Nenhum código foi alterado; o aceite do dono libera a fase `C0`.
+**Estado:** aceito (2026-12-15). As fases `C0`, `C1` e `C2` foram aplicadas em 2026-12-15: portas de eventos e persistência com adaptadores em memória, remoção de `observability`/`validation`, testes de unidade para alvo/alcance, cena, morte/durabilidade/IA, rejeições de skill e quest, e extração de `modelo/` e `dominio/` por assunto (classe separada de habilidade, domínio sem porta/adaptador); `C3`–`C6` seguem pendentes.
 
 **Início do planejamento (2026-12-14).** As 17 perguntas de aceite foram respondidas
-([`checklist-aceite-donos.md`](../../../checklist-aceite-donos.md) §3.2). O plano continua `proposta` e
-só vira `aceito` quando o dono marcar os doze itens da §6.1 do checklist (`Q1` = A); o registro da §6 do checklist
-já diz `aceito com ressalva`.
+([`checklist-aceite-donos.md`](../../../checklist-aceite-donos.md) §3.2). O plano foi aceito em
+2026-12-15 e a fase `C0` foi executada no mesmo dia.
 
-A marcação é por sistema (opção A da §9.1 do checklist): o dono lê e marca cada sistema, e a fase `0` abre quando a linha deste sistema na §1 estiver marcada.
+A marcação foi por sistema (opção A da §9.1 do checklist): a linha deste sistema está marcada como aceita desde 2026-12-15.
 
 | Decisão | Como fica neste plano |
 |---|---|
@@ -67,32 +66,33 @@ find crates/wyd-core/tests -type f
 
 | Fato | Medição |
 |---|---|
-| arquivos em `src/` | 13 arquivos `.rs` |
-| maior módulo | `skills/mod.rs`, com 235 linhas |
+| arquivos em `src/` | 41 arquivos `.rs` (medido em 2026-12-15) |
+| maior módulo | `dominio/habilidade/mod.rs`, com 209 linhas |
 | módulos acima de 300 linhas | nenhum |
-| módulos de uma linha | `events`, `observability`, `persistence`, `validation` |
+| módulos de uma linha | nenhum (os quatro marcadores foram resolvidos na `C0`) |
 | dependência de produção | `wyd-sim` |
-| testes | `tests/unidade.rs` com `classes`, `skills_quests` e `tick` |
+| testes | `tests/unidade.rs` com `classes`, `combate`, `portas`, `skills_quests` e `tick`; 40 testes verdes (20 lib, 20 unidade em 6 arquivos) (medido em 2026-12-15) |
 
 ### 2.1 Cobertura funcional visível
 
 | Área | Módulo | Estado de partida |
 |---|---|---|
-| tick e ordem de sistemas | `tick` | implementado e testado |
-| entidades e componentes | `entities` | implementado |
-| cena e espaço | `scene` | implementado |
-| combate | `combat` | implementado; fórmula vem do `wyd-sim` |
-| classes e linhagens | `classes` | implementado e testado |
-| skills | `skills` | implementado e testado |
-| quests | `quests` | implementado e testado |
-| IA | `ai` | implementado |
-| eventos | `events` | marcador de uma linha |
-| persistência | `persistence` | marcador de uma linha |
-| observabilidade | `observability` | marcador de uma linha |
-| validação | `validation` | marcador de uma linha |
+| tick e ordem de sistemas | `tick` | implementado e testado; orquestração fica para `C3` |
+| entidades e componentes | `modelo/{id,atributos,posicao,mundo}` + `entities` (compatibilidade) | tipos de valor sem regra |
+| cena e espaço | `dominio/cena` + `scene` (compatibilidade) | regra pura de limites |
+| combate | `dominio/combate` + `combat` (compatibilidade) | regra separada; fórmula vem do `wyd-sim` |
+| classes e linhagens | `dominio/personagem` + `classes` (compatibilidade) | classe, linhagem e progressão separadas |
+| skills | `dominio/habilidade` + `skills` (compatibilidade) | classe separada de habilidade |
+| quests | `dominio/missao` + `quests` (compatibilidade) | estado da missão |
+| IA | `dominio/ia` + `ai` (compatibilidade) | percepção e decisão separadas |
+| eventos | `porta/eventos` + `adaptador/memoria/barramento` | porta e adaptador em memória (`C0`) |
+| persistência | `porta/persistencia` + `adaptador/memoria/repositorio` | porta e adaptador em memória (`C0`) |
+| observabilidade | removido | métrica é do `wyd-server` (`C0`) |
+| validação | removido | erro tipado na borda; sem marcador (`C0`) |
 
-Os quatro marcadores são a primeira dívida: ou ganham contrato, ou saem. Uma pasta vazia que
-promete evento, persistência, métrica ou validação engana quem procura a capacidade.
+Os quatro marcadores foram resolvidos em 2026-12-15 (`C0`): as portas têm adaptador em memória e
+teste em `tests/unidade/portas.rs`; `observability` e `validation` saíram do core. A matriz regra →
+módulo → teste → fonte está em `wyd-docs/docs/sistemas/wyd-core/arquitetura/componentes.md`.
 
 ### 2.2 Pontos de integração (`V`, 2026-12-14)
 
@@ -102,11 +102,11 @@ Medido por busca e leitura no código nesta data. Só entra o que tem arquivo e 
 |---|---|---|
 | `core` → `sim` | `crates/wyd-core/Cargo.toml` declara `wyd-sim` como dependência única; `src/combat/mod.rs:11-12` reexporta `damage_chain`, `attack_power`, `DamageInput` e `Bps` | ligado; `combat` não tem cópia da fórmula |
 | `core` → banco, rede ou ambiente | nenhum `sqlx`, `tokio`, `std::net` ou `std::env` em `src/` | sem IO, como a §3 exige |
-| `server` → `core` | `crates/wyd-server/Cargo.toml` **não** declara `wyd-core`; nenhum `use wyd_core` em `crates/wyd-server/src` | **não ligado**; a ligação é a fase `R4` (decisão A de 2026-12-14) |
-| consumidor de teste | `tests/unidade/{classes,skills_quests,tick}.rs` importam `wyd_core::…` | prova a API pública, não o processo |
+| `server` → `core` | `crates/wyd-server/Cargo.toml` declara `wyd-core`; `crates/wyd-server/src/bootstrap/composicao.rs` usa `wyd_core::tick::Simulacao` | **ligado** na `R4` (decisão A de 2026-12-14) |
+| consumidor de teste | `tests/unidade/{classes,combate,portas,skills_quests,tick}.rs` importam `wyd_core::…` | prova a API pública, não o processo |
 
-O crate é folha hoje: ninguém em `src/` de outro crate o importa. O plano `C5` depende do servidor
-ligar o core em `bootstrap/composicao`; até lá, a prova de ponta a ponta do mundo é teste de unidade.
+O crate é consumido pelo `wyd-server` em `bootstrap/composicao` desde a `R4`; a prova de ponta a ponta
+do mundo ainda é teste de unidade e a cobertura de `C5` depende do catálogo e do fio.
 
 ## 3. Regras de organização (`P`)
 
@@ -216,13 +216,15 @@ Uma linha por módulo de hoje. “Origem” é o que existe (`V`, §2); “desti
 | `observability/mod.rs` | nenhum destino próprio; métrica é do `wyd-server` | sai do core (decisão de 2026-12-14); não nasce métrica aqui |
 | `validation/mod.rs` | `erro.rs` + validação na borda de cada regra | sai do core (decisão de 2026-12-14); erro tipado na borda |
 
+**Aplicado na `C2` (2026-12-15):** `modelo/` e `dominio/{personagem,combate,habilidade,missao,cena,ia}` existem; os caminhos `entities`, `scene`, `combat`, `classes`, `skills`, `quests` e `ai` são compatibilidade por `pub use`. `tick`, `aplicacao/` e `sistema/` permanecem como estão até `C3`; a colisão de tiles continua `H`.
+
 ## 5. Passos
 
 | Fase | Atividades | Critério de saída |
 |---|---|---|
-| `C0` verdade | aplicar a decisão dos quatro marcadores (2026-12-14, `A`); listar classes, linhagens, skills, quests e sistemas cobertos; marcar cada regra com fonte do manual ou `H` | matriz regra → módulo → teste → fonte |
-| `C1` testes primeiro | cobrir ordem do tick, colisão, alvo, custo de skill, estado de quest e morte; adicionar cenário repetível com semente | `cargo test -p wyd-core` verde; nenhum `sleep` |
-| `C2` modelo e domínio | extrair modelo e regras por assunto; remover cálculo duplicado do sim; separar classe de skill | domínio não importa porta nem adaptador; arquivos abaixo de 300 linhas |
+| `C0` verdade — **feito (2026-12-15)** | aplicar a decisão dos quatro marcadores (2026-12-14, `A`); listar classes, linhagens, skills, quests e sistemas cobertos; marcar cada regra com fonte do manual ou `H` | matriz regra → módulo → teste → fonte em `componentes.md`; nenhum módulo de uma linha |
+| `C1` testes primeiro — **feito (2026-12-15)** | cobrir ordem do tick, alvo/alcance Chebyshev, limites da cena, custo e rejeições de skill, estado de quest, morte/durabilidade/IA e cenário repetível com semente zero; colisão de tiles segue `H` (depende do catálogo de mapas no `wyd-db`) | `cargo test -p wyd-core` verde (38 testes: 18 lib, 20 unidade em 6 arquivos); nenhum `sleep` |
+| `C2` modelo e domínio — **feito (2026-12-15)** | extrair modelo e regras por assunto; remover cálculo duplicado do sim; separar classe de skill | `cargo test -p wyd-core` verde (40 testes: 20 lib, 20 unidade em 6 arquivos); `dominio/` sem porta, adaptador, Tokio ou SQL; 41 `.rs` em `src/`, maior com 209 linhas |
 | `C3` aplicação e sistemas | mover a orquestração do tick para `aplicacao/tick.rs`; um sistema por arquivo; erro não interrompe o lote | teste de tick com ordem e resultado estáveis |
 | `C4` portas | criar portas de persistência, eventos e relógio; adaptador em memória para teste | servidor injeta adaptador sem o core conhecer SQL |
 | `C5` cobertura do loop | completar só os G do loop da `0.1.0`, na ordem do fio: login → cena → combate → quest. Guilda, guerra, party, baú, loja, teleporte, clima, affects, montaria, fadas, eventos, craft e gema saem deste plano e vão para o roadmap da versão da família (`0.3.0`–`0.6.0`) | cada G do loop tem regra, teste e página de origem |

@@ -8,7 +8,7 @@
 
 **Estado:** revisão documental concluída. Nenhum código foi alterado, nenhum commit foi criado e nenhum push foi feito.
 
-**Atualização de execução (2026-12-15):** a CLI `wyd-captura` foi restaurada em `wyd-client/tools/` e reintegrada ao workspace (33 testes verdes, fmt e clippy limpos); as reservas `config`/`auth` do `wyd-server` foram removidas na R0 e o crate passou com 90 testes. Nenhum commit ou push foi feito.
+**Atualização de execução (2026-12-15):** a CLI `wyd-captura` foi restaurada em `wyd-client/tools/` e reintegrada ao workspace (33 testes verdes, fmt e clippy limpos); as reservas `config`/`auth` do `wyd-server` foram removidas na R0 e o crate passou com 90 testes; `R1`–`R7` fecharam o servidor com 158 testes verdes. O item 15 da fila aplicou `N1`/`C1`/`S1`/`B1` sem captura: `wyd-net` 34 testes, `wyd-core` 38, `wyd-sim` 41 e `wyd-bots` 29; o item 18 aplicou `N2`/`C2`/`S2`/`B2` também sem captura: `wyd-net` 36 testes (23 lib, 12 integração, 1 carga), `wyd-core` 40 (20 lib, 20 unidade em 6 arquivos), `wyd-sim` 42 (22 lib, 19 contrato, 1 propriedade) e `wyd-bots` 35 (20 lib, 7 contrato, 8 sistema), com modelo/domínio puros e guardas de pureza sem achados. `fmt`, `clippy -D warnings`, testes dos quatro crates, `cargo test -p wyd-server`, `make doc-build`, `docker compose config --quiet` e `git diff --check` verdes. Nenhum commit, push ou mudança de CI/gate foi feito.
 
 ## 1. Estado verificado (`V`, 2026-12-15)
 
@@ -21,7 +21,7 @@
 | Documentação | `make doc-build` (Zensical `--strict`) sem issues |
 | `wyd-ops/` | Dockerfiles e `scripts/`; sem CLI própria e sem perfil de verificação no Compose |
 | `wyd-client/tools/` | CLI `wyd-captura` restaurada em 2026-12-15; falta executar a captura A1 e obter a primeira ficha assinada (`LCLI-03`) |
-| MCP | `freebuff-memory` e `freebuff-sequential-thinking`; grafo de memória vazio |
+| MCP | `freebuff-memory` com entidades do projeto e dos sistemas; `freebuff-sequential-thinking` disponível |
 | Higiene | `git diff --check` exit 0 |
 
 ## 2. Pendências abertas

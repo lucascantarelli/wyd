@@ -6,14 +6,13 @@
 > Base: [plano de testes](plano-de-testes.md); [métricas](metricas.md); [manual de domínio](../../../wyd/README.md); [classes](../../../wyd/classes.md); [reorganização do `wyd-db`](../../../wyd-db/docs/planos/proposta-reorganizacao-em-camadas.md); [reorganização do `wyd-admin`](../../../wyd-admin/docs/planos/reorganizacao-em-camadas.md); [reorganização do `wyd-portal`](../../../wyd-portal/docs/planos/reorganizacao-em-camadas.md)
 > Revisado em: 2026-12-14
 
-**Estado:** proposta (2026-12-14). Nenhum código foi alterado; o aceite do dono libera a fase `P0`.
+**Estado:** aceito (2026-12-15). A fase `P0` foi executada em 2026-12-15; `P1`–`P5` seguem pendentes e a captura do handshake continua bloqueando a prova de bytes (`LPRT-03`/`LPRT-06`).
 
 **Início do planejamento (2026-12-14).** As 17 perguntas de aceite foram respondidas
-([`checklist-aceite-donos.md`](../../../checklist-aceite-donos.md) §3.2). O plano continua `proposta` e
-só vira `aceito` quando o dono marcar os doze itens da §6.1 do checklist (`Q1` = A); o registro da §6 do checklist
-já diz `aceito com ressalva`.
+([`checklist-aceite-donos.md`](../../../checklist-aceite-donos.md) §3.2). O plano foi aceito em
+2026-12-15; a fase `P0` foi executada no mesmo dia, sem inventar handshake.
 
-A marcação é por sistema (opção A da §9.1 do checklist): o dono lê e marca cada sistema, e a fase `0` abre quando a linha deste sistema na §1 estiver marcada.
+A marcação foi por sistema (opção A da §9.1 do checklist): a linha deste sistema está marcada como aceita desde 2026-12-15.
 
 | Decisão | Como fica neste plano |
 |---|---|
@@ -87,7 +86,7 @@ Medido por busca e leitura no código nesta data. Só entra o que tem arquivo e 
 
 | Relação | Evidência no código | Estado |
 |---|---|---|
-| `server` → `protocol` | `crates/wyd-server/src/login/mod.rs:43-46` importa `AccountLogin`, `WirePayload`, `INITCODE` e `PROTOCOL_VERSION`; `src/login/wire.rs:56-59` importa checksum, keyword, header e opcode | ligado no login CPSock |
+| `server` → `protocol` | `crates/wyd-server/src/adaptador/entrada/cpsock/leitura.rs` importa `AccountLogin`, `WirePayload`, `INITCODE` e `PROTOCOL_VERSION`; `src/adaptador/entrada/cpsock/leitura.rs` importa checksum, keyword, header e opcode | ligado no login CPSock |
 | `net` → `protocol` | `crates/wyd-net/src/protocol_bridge/mod.rs` não importa o crate; só compara o build 7662 | desligado por decisão de fronteira |
 | `bots` → `protocol` | nenhum `use wyd_protocol` em `crates/wyd-bots/src` | bots falam HTTP `/health` e `/ready` |
 | e2e do servidor | `crates/wyd-server/tests/e2e/login_do_binario.rs:25-30` | prova os bytes do crate no binário real |
@@ -189,7 +188,7 @@ Uma linha por grupo de hoje. “Origem” é o que existe (`V`, §2); “destino
 
 | Fase | Atividades | Critério de saída |
 |---|---|---|
-| `P0` inventário | listar opcode, payload, tamanho mínimo/máximo, origem e teste de cada pacote; marcar o que não tem captura | matriz opcode → payload → fixture → estado |
+| `P0` inventário — **feito (2026-12-15)** | listar opcode, payload, tamanho mínimo/máximo, origem e teste de cada pacote; marcar o que não tem captura | matriz opcode → payload → fixture → estado em `wyd-docs/docs/sistemas/wyd-protocol/arquitetura/componentes.md`: 23 layouts portados, 5 fixtures sintéticas, 1 fixture de handshake vazia, 175 opcodes sem layout marcados `H` |
 | `P1` testes primeiro | transformar fixtures em contrato de encode/decode; adicionar roundtrip, limite, truncamento, checksum inválido e `Size` absurdo | `cargo test -p wyd-protocol` verde; nenhum payload sem caso de erro |
 | `P2` modelo e quadro | extrair `modelo/` e `quadro/`; separar validação de leitura; tirar parse de payload do `mod.rs` | `payload/mod.rs` abaixo de 300 linhas; nenhum payload lê socket |
 | `P3` codec e payload | mover ofuscação/checksum para `codec/`; um payload por arquivo; manter compatibilidade de bytes | mesmos bytes de fixture antes e depois; nenhuma mudança de opcode |

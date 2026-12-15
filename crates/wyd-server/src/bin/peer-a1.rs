@@ -8,7 +8,7 @@ use std::io::Write;
 use std::process::ExitCode;
 use std::sync::mpsc;
 
-use wyd_server::peer::{servir, Pronto, PROCEDENCIA};
+use wyd_server::adaptador::captura::peer::{servir, Pronto, PROCEDENCIA};
 
 fn arg(args: &[String], nome: &str) -> Option<String> {
     args.iter()

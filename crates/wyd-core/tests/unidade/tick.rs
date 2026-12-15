@@ -104,3 +104,16 @@ fn regressao_de_tick() {
         "tick=3;sorteio=142435135655313518;mundo=1:5,9:1,2;2:19,19:4,4;3:0,0:-3,-3;"
     );
 }
+
+#[test]
+fn cena_vazia_e_semente_zero_sao_deterministicas() {
+    let mut a = Simulacao::nova(0, Cena::nova("vazia", 0, 0));
+    let mut b = Simulacao::nova(0, Cena::nova("vazia", 0, 0));
+    for _ in 0..5 {
+        assert_eq!(a.avancar(), a.tick());
+        b.avancar();
+    }
+    assert_eq!(a.resumo(), b.resumo());
+    assert!(a.mundo().is_empty());
+    assert_eq!(a.tick(), 5);
+}

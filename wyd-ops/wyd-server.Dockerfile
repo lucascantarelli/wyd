@@ -4,8 +4,8 @@
 # Este binário sobe as sondas `/health`, `/ready` e `/serv00.htm` de um processo de canal;
 # a identidade vem de `WYD_SERVER_CHANNEL`/`WYD_SERVER_GROUP_ID`. O login CPSock da etapa 0 do
 # `EPROD` também está no processo, mas escuta loopback por padrão (`127.0.0.1:8281`): dentro do
-# container ele precisa de `WYD_SERVER_CPSOCK_BIND=0.0.0.0:8281`. `EXPOSE 7100` continua sendo só
-# a sonda; seleção e mundo ainda não existem.
+# container ele precisa de `WYD_SERVER_CPSOCK_BIND=0.0.0.0:8281`. O próprio binário prepara o
+# arquivo de contas de desenvolvimento no start; seleção e mundo ainda não existem.
 #
 #   docker build -f wyd-ops/wyd-server.Dockerfile -t wyd/server:dev .
 
@@ -87,10 +87,13 @@ RUN useradd --system --uid 10001 --no-create-home wyd
 COPY --from=build /usr/local/bin/wyd-server /usr/local/bin/wyd-server
 
 USER wyd
-# O arquivo de contas é gerado no start quando não vier por volume; o login usa
+# O bootstrap prepara o arquivo de contas no start quando ele não vier por volume; o login usa
 # `login:hash-argon2id` e nunca recebe a senha em claro do `.env`.
 ENV WYD_SERVER_ACCOUNTS=/tmp/wyd/contas.dev
 ENV WYD_SERVER_HEALTH_BIND=0.0.0.0:7100
-EXPOSE 7100 8281
-HEALTHCHECK --interval=10s --timeout=3s --start-period=5s --retries=3 \
-    CMD ["/usr/local/bin/wyd-server", "--health"]
+EXPOSE 7100 7200 8281 9898
+# A sonda do container usa `/ready`: reprova enquanto login, jogo ou métricas habilitados não
+# estiverem publicados, em vez de aceitar só o processo vivo.
+HEALTHCHECK --interval=10s --timeout=3s --start-period=10s --retries=3 \
+    CMD ["/usr/local/bin/wyd-server", "--ready"]
+ENTRYPOINT ["/usr/local/bin/wyd-server"]

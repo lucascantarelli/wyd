@@ -11,9 +11,7 @@ use tokio::io::{AsyncReadExt, AsyncWriteExt};
 use tokio::net::{TcpListener, TcpStream};
 
 use crate::error::Erro;
-
-/// Maior bloco aceito em uma leitura; acima disso a conexão falha sem alocar o restante.
-pub const MAX_BLOCO: usize = 64 * 1024;
+pub use crate::modelo::limite::MAX_BLOCO;
 
 /// Listener TCP preso a um endereço local.
 #[derive(Debug)]

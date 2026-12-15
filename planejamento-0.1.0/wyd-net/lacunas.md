@@ -73,7 +73,7 @@ plano registra as mesmas respostas no bloco **Início do planejamento (2026-12-1
 | Pergunta | Resposta | Efeito |
 |---|---|---|
 | `Q1` leitura | **A** — por sistema | o aceite espera a leitura deste plano |
-| `Q2` camadas | **A** — confirmar | camadas e `routing` no net valem como escritos |
+| `Q2` camadas | **A** — confirmar | camadas valem como escritas; a decisão posterior da §8.1 do plano removeu `routing` e `reconnect` na `N0` (2026-12-15) |
 | `Q3` fases | **A** — confirmar | `N0`–`N5` e o critério de saída valem |
 | `Q4` matriz | **B** — matriz reduzida | a prova cita a revisão §2 por sistema |
 | `Q9` ramo | **A** — piso pelo `lcov.info` | a meta de 80% de ramo passa a ter passo |

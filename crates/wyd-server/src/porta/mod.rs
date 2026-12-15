@@ -1,0 +1,11 @@
+//! Contratos de saída do `wyd-server`.
+//!
+//! Cada porta diz o que a aplicação precisa de fora, sem expor driver SQL, socket ou segredo de
+//! autenticação. Os adaptadores concretos (arquivo de contas, pool PostgreSQL e fila em memória)
+//! são injetados pelo bootstrap ou pela borda.
+
+pub mod contas;
+pub mod controle;
+pub mod metricas;
+pub mod relogio;
+pub mod repositorio_entrega;

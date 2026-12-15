@@ -15,7 +15,7 @@ use std::time::Duration;
 
 use sqlx::postgres::PgPoolOptions;
 use sqlx::PgPool;
-use wyd_server::delivery::{Config, Dreno};
+use wyd_server::adaptador::saida::postgres::{Config, Dreno};
 
 const HASH: &str = "$argon2id$v=19$m=8,t=1,p=1$c2FsdA$Zml4dHVyZQ";
 const CHAVE_OK: &str = "00000000-0000-4000-8000-000000000001";

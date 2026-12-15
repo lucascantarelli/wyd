@@ -63,6 +63,8 @@ da opção A** (peer do `wyd-server` no passo 0, com `ECAP` e CLI), conforme a c
 `Q-SRV-5`; B segue recusada. `LSRV-05` permanece fechada como decisão — a lacuna era qual peer, e a
 execução de A é implementação, não nova pergunta.
 
+**Login nos dois canais (2026-12-15).** O login CPSock do passo 0 é provado com processos reais dos canais 1 e 2 (`tests/e2e/login_dois_canais.rs`) e com recusa tipada de credenciais e estado inválidos; isso não fecha `LPRT-03`/`LPRT-06` nem substitui a captura A1 com o `WYD.exe` real (build/hash/segunda leitura), que segue bloqueada por `LCLI-03`.
+
 ## 3. O que não é lacuna deste sistema
 
 - Forma do comando de controle e autenticação do elo: **decidido** (`LAC-ADM-03`, 2026-11-22).
@@ -81,11 +83,64 @@ plano registra as mesmas respostas no bloco **Início do planejamento (2026-12-1
 | `Q3` fases | **A** — confirmar | `R0`–`R7` e o critério de saída valem |
 | `Q4` matriz | **B** — matriz reduzida | a prova cita a revisão §2 por sistema |
 | `Q9` ramo | **A** — piso pelo `lcov.info` | a meta de 80% de ramo passa a ter passo |
-| `Q11` teto | **A** — 300, alvo 150, guarda | os quatro arquivos acima do teto viram dívida em `R2`–`R4` |
+| `Q11` teto | **A** — 300, alvo 150, guarda | os arquivos acima do teto entraram como dívida em `R2`–`R4` e foram divididos na `R4`; guarda ativa em `tests/contrato/adaptadores.rs` e provada por nome na `R7` |
 | `Q12` ambiente | **A** — 18 linhas no `.env.example` | as 11 linhas foram escritas em 2026-12-14, com `Uso`, `Formato` e `Onde` |
 | `Q13` GAP | **A** — seção e item | citação mantém seção, número e data |
 | `Q14` registro | **A** — `lacunas.md` + §3.2 | esta tabela é o registro da decisão |
 | `Q15` fronteira | **A** — manter | `wyd-server` ≠ `wyd-admin` fica como está |
 | `Q17` verificação | **A** — aceite documental | a verificação roda na fase `R0` e no primeiro PR |
 | `Q18` alvo | **A** — meta de leitura | o alvo de 150 está na §3.1 deste plano, sem reprovar arquivo |
-| `Q19` guarda | **A** — teste na fase de guarda | a guarda que reprova por nome de módulo está na fase `R7` |
+| `Q19` guarda | **A** — teste na fase de guarda | a guarda de 300 linhas foi antecipada na `R4` e provada por nome na `R7`; a `R7` fechou o teste de importação, `cargo doc` e as páginas em 2026-12-15 |
+
+## 5. Fechamento da R4 (2026-12-15)
+
+A `R4` moveu CPSock, HTTP, arquivo, memória, PostgreSQL, ECAP e peer para `adaptador/`, separou
+`infra/` e `bootstrap/` e deixou todos os 67 `.rs` de `src/` com até 300 linhas (maior:
+`adaptador/captura/peer/mod.rs`, 297). `bootstrap/composicao` liga `wyd-core` com `MotorDoCanal` (tick de
+boot e um por conexão), provado por unidade, e2e de harness e `event=start` com `core_tick=1` no
+processo. A revisão da `R4` removeu reexports e funções públicas sem uso, corrigiu a checagem de
+registro truncado no `wydcap` (coberto por 4 testes de erro) e deixou o e2e de composição sem
+`sleep`; são 144 testes verdes. Nada de captura real mudou: `LCLI-03`, `LPRT-03` e `LPRT-06` continuam abertas e os testes
+usam os bytes medidos do legado; o core usa cena vazia 0×0 até o catálogo de mapas, sem inventar mundo.
+
+## 6. Fechamento da R5 (2026-12-15)
+
+A `R5` deixou o processo e o Compose prontos para a prova em stack: `bootstrap/contas` prepara o arquivo
+`login:hash-argon2id` a partir de `WYD_SERVER_LOGIN_USER`/`WYD_SERVER_LOGIN_PASSWORD` quando ele não existe,
+preserva arquivo existente, recusa arquivo vazio/credencial ausente/usuário inválido e não registra senha
+nem hash; o login continua desligado e `/ready` responde 503 quando o preparo falha. O Dockerfile usa o
+próprio binário como `ENTRYPOINT` e `HEALTHCHECK --ready`; o Compose liga os dois processos a `db-init`,
+`WYD_DB_URL_GAME` (`wyd_game`), entrega, contas e feature flags. O `docker compose up -d` foi observado com
+os cinco serviços healthy e sem restart loop; ao fim da R5, o crate tinha 68 `.rs` e 154 testes verdes. Nenhuma lacuna
+nova foi aberta; `LCLI-03`, `LPRT-03` e `LPRT-06` seguem dependentes de `WYD.exe` real.
+
+## 7. Fechamento da R6 (2026-12-15)
+
+A `R6` provou a stack real de ponta a ponta, sem mocks no caminho observado: o login CPSock correto,
+senha errada e conta inexistente passaram nos dois canais do Compose (`127.0.0.1:8281` e `127.0.0.1:8282`,
+com `WYD_E2E_ANEXAR=1`); de dentro da rede, `/health`, `/ready` e `/metrics` responderam 200 nos dois
+canais, `POST /internal/v1/control` de `kick` e `broadcast` respondeu 200 `{"delivered_to":1}` nos dois, e
+`/admin/monitoramento/jogadores` respondeu 200 sem “Não medido” consumindo `WYD_OPS_METRICS_URL` real
+(sessão temporária criada e revogada via gateway). Os testes permanentes passaram a cobrir health/ready/
+métricas/controle no e2e dos dois canais e a guarda das URLs de métricas/controle no contrato de
+monitoramento. Ao fim da R6, o crate tinha 68 `.rs` e 155 testes verdes (16 de contrato). A fila de captura real não mudou:
+`LCLI-03`, `LPRT-03` e `LPRT-06` seguem abertas e dependem do `WYD.exe` real; o controle ainda só enfileira
+o comando no processo, sem consumo pelo loop de sessão de jogo. Nenhuma lacuna nova foi aberta.
+
+## 8. Fechamento da R7 (2026-12-15)
+
+A `R7` fechou a guarda final sem antecipar escopo: `tests/contrato/importacao.rs` (2 testes) guarda o
+grafo de importação entre camadas (o código de produção não cita `crate::` fora das camadas
+permitidas; `dominio` não importa, `aplicacao` importa `dominio`/`porta`, `porta` importa `dominio`,
+`infra` importa `porta`, `adaptador` importa as camadas internas/`status`, `bootstrap` compõe e os
+binários usam a API pública) e reprova uma árvore sintética inválida. `tests/contrato/adaptadores.rs`
+(4 testes) prova em árvore sintética que a guarda de 300 linhas reprova pelo nome do módulo acima do
+teto (`dominio/grande.rs (301 linhas)`) e mantém o `src/` real dentro de 300. O `.env.example` foi
+revisado (comentários de contas e feature flags alinhados ao código), e `metricas.md`, `plano-de-testes.md`,
+`componentes.md`, `index.md`, `GAP_INVENTORY.md`, `proximos-passos.md` e este registro foram atualizados.
+O crate tem 68 `.rs`, 19 arquivos de teste e 158 testes verdes (113 lib, 0 main, 19 contrato, 8 e2e,
+18 integração; `pg` desligado). O `cargo doc --no-deps` também revelou imports antigos de
+`wyd_server::capture` na CLI `wyd-captura` (`wyd-client/tools`), corrigidos para
+`wyd_server::adaptador::captura::ecap` com reexportações mínimas no ECAP; os testes da CLI passaram.
+Nenhuma lacuna de captura mudou (`LCLI-03`, `LPRT-03` e `LPRT-06` seguem dependentes do `WYD.exe`
+real). Nenhuma lacuna nova foi aberta e nenhum CI foi alterado.

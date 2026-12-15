@@ -5,7 +5,7 @@ use std::net::TcpStream;
 use std::sync::mpsc;
 use std::time::Duration;
 
-use wyd_server::capture::{Comando, Estado, Evento, Resumo};
+use wyd_server::adaptador::captura::ecap::{Comando, Estado, Evento, Resumo};
 
 /// Espera máxima pela resposta de `status` no canal de controle.
 const ESPERA_STATUS: Duration = Duration::from_secs(2);

@@ -2,110 +2,181 @@
 > Público: Desenvolvedor do `wyd-net`
 > Dono: equipe do wyd-net
 
-**Estado:** proposto.
+**Estado:** implementado em 2026-12-15 (`N0`/`N1`/`N2` aplicadas: `reconnect`/`routing` removidos, integração de concorrência, timeout, desligamento, fila, taxa e quadro e domínio puro sem Tokio; `LNET-01` aberta).
+
+## `modelo`
+
+- **Responsabilidade:** tipos de valor sem IO (`N2`).
+- **API:** `ContaId`, `SessaoId` (`modelo/identidade.rs`); `MAX_QUADRO`, `MAX_BLOCO` (`modelo/limite.rs`).
+- **Invariantes:** não abre socket nem importa Tokio; limites são constantes nomeadas.
+- **Depende de:** nenhum.
+- **Testes:** cobertos pelos testes de sessão, quadro e transporte.
+- **Risco:** baixo.
+
+## `dominio`
+
+- **Responsabilidade:** política pura de sessão, taxa e pressão (`N2`).
+- **API:** `dominio::sessao::{Registro, Sessao, Estado}`; `dominio::taxa::{LimiteTaxa, ConexoesPorIp}`; `dominio::pressao::FilaSaida`.
+- **Invariantes:** sem Tokio, socket, relógio interno ou IO; a regra de sessão é síncrona e testada sem socket.
+- **Depende de:** `error`, `modelo`.
+- **Testes:** inline em `dominio::sessao::testes` (2 testes síncronos), `dominio::taxa::testes` e `dominio::pressao::testes`.
+- **Risco:** alto — sessão e limites são regra.
 
 ## `transport`
 
-- **Responsabilidade:** aceitar conexão TCP, manter a sessão por socket, ler/escrever bytes por conexão, fechar.
-- **API:** `accept`, `read`, `write`, `close`; timeout ocioso e limite por conexão aplicados aqui.
-- **Invariantes:** uma conexão = uma sessão; sem paralelismo de despacho por conexão; nenhuma mensagem vaza para outra conexão.
-- **Depende de:** `session`, `observability`.
-- **Testes:** conexão aceita/fechada; timeout ocioso; limite por conexão (`LNET-01`).
+- **Responsabilidade:** aceitar conexão TCP, ler/escrever bytes por conexão, aplicar timeout e fechar.
+- **API:** `Listener::bind/local_addr/accept`; `Conexao::nova/ler/ler_com_timeout/escrever/encerrar/peer_addr`; `MAX_BLOCO = 64 KiB`.
+- **Invariantes:** uma conexão = uma sessão; leitura/escrita acima de `MAX_BLOCO` falha com `Erro::AcimaDoLimite` sem alocar o restante; timeout vira `Erro::Timeout`.
+- **Depende de:** `tokio`, `error`.
+- **Testes:** inline (`transport::testes`), `tests/carga.rs` (32 conexões em loopback) e `tests/integracao.rs` (timeout tipado e desligamento com EOF).
 - **Risco:** alto — é a superfície de entrada do fio.
 
-## `session`
+## `session` (compatibilidade) e `dominio/sessao`
 
-- **Responsabilidade:** identidade por conexão, uma sessão viva por conta, recusa da segunda conexão, estado de versão de protocolo.
-- **API:** `open`, `identify`, `check_version`, `close`; erro tipado para build não suportado.
-- **Invariantes:** build-alvo 7662 imposto no handshake; segunda conexão da mesma conta recusada; `R6`/`D9`/`ux_session_viva_por_conta`.
-- **Depende de:** `transport`, `error`.
-- **Testes:** segunda conexão recusada; build fora do alvo recusado; sessão fechada libera conta.
+- **Responsabilidade:** identidade por conexão, uma sessão viva por conta, revogação e estado da sessão; a regra mora em `dominio/sessao` e o wrapper async da API histórica delega para ela.
+- **API:** `Registro::novo/abrir/ativa/revogar/vivas`; `Sessao::id/conta/estado/ativa/autenticar/fechar/revogar/garantir_ativa/acessar_canal`; `Estado::{Conectado, Autenticado, Fechando, Fechado}`.
+- **Invariantes:** segunda sessão viva da mesma conta é recusada (`SessaoDuplicada`); sessão revogada não acessa canal; fechamento impede novo acesso; domínio síncrono não abre socket.
+- **Depende de:** `error`, `modelo::identidade`.
+- **Testes:** `dominio::sessao::testes` (2 síncronos, sem socket) e `session::testes` (4 async) — segunda sessão recusada, revogação, fechamento e transição inválida; `tests/integracao.rs` prova duas aberturas concorrentes da mesma conta via `tokio::join!`.
 - **Risco:** alto — sessão é identidade.
 
-## `protocol-bridge`
+## `protocol_bridge`
 
-- **Responsabilidade:** entregar ao codec do `wyd-protocol` o buffer de cada conexão e devolver ao `wyd-core` a mensagem tipada.
-- **API:** `decode_frame(buf) -> Frame`, `encode(frame) -> bytes`, `dispatch(frame)`.
-- **Invariantes:** buffer completo por conexão; bytes crus não saem do crate (`LPRT-18`); nenhum offset cru atravessa para o `wyd-core`.
-- **Depende de:** `wyd-protocol`, `error`.
-- **Testes:** roundtrip por conexão; buffer parcial não despacha; bytes crus não vazam.
-- **Risco:** alto — é o ponto de tradução fio ↔ core.
+- **Responsabilidade:** validar o build-alvo no handshake local, sem inventar payload de fio.
+- **API:** `BUILD_ALVO = 7662`; `Handshake::novo/build`.
+- **Invariantes:** somente build `7662` é aceito; qualquer outro retorna `BuildIncompativel`; bytes crus não saem do crate.
+- **Depende de:** `error`.
+- **Testes:** inline (`aceita_somente_o_build_alvo`).
+- **Risco:** alto — é o ponto de tradução fio ↔ domínio; handshake real bloqueado por `LPRT-03`/`LPRT-06`.
 
-## `routing`
+## `validation` (compatibilidade), `validacao/quadro` e `modelo/limite`
 
-- **Responsabilidade:** rotear mensagem tipada para o handler do `wyd-core` por `Type`, preservando ordem.
-- **API:** `route(msg)`, fila por conexão FIFO.
-- **Invariantes:** ordem por conexão sem paralelismo de despacho; `Type` desconhecido não causa queda por si só.
-- **Depende de:** `protocol-bridge`, `wyd-core` (contrato), `error`.
-- **Testes:** ordem preservada; `UnknownType` logado/descartado; sem reordenação.
-- **Risco:** médio — ordem é requisito de combate/inventário.
+- **Responsabilidade:** harness local de enquadramento de quadro (não é o layout real do fio); `validation` reexporta o caminho histórico.
+- **API:** `MAX_QUADRO = 60 KiB`; `enquadrar(tipo, corpo)`; `ler_quadro(buffer)`; `log_descarte(erro, recebido)`; `Quadro { tipo, corpo }`.
+- **Invariantes:** corpo acima de `MAX_QUADRO`, cabeçalho incompleto ou corpo truncado viram `PacoteMalformado`/`AcimaDoLimite`; log só com motivo e tamanho, nunca corpo.
+- **Depende de:** `error`, `modelo::limite`.
+- **Testes:** inline (`validacao::quadro::testes`) e `tests/integracao.rs` (cabeçalho incompleto, corpo acima do teto, corpo truncado e log de descarte).
+- **Risco:** médio.
 
-## `validation`
+## `backpressure` (compatibilidade) e `dominio/pressao`
 
-- **Responsabilidade:** validar limites por conexão, IP, shard, timeout e rate-limit; recusa tipada + contador + fechamento.
-- **API:** `check(conn, ip, shard) -> Ok | Refused(reason)`.
-- **Invariantes:** valores medidos, não prometidos (`LNET-01` aberta); forma fechada por `Q-NET-1` = A; cenário `Q-BOT-3` para perfil de teste.
-- **Depende de:** `transport`, `observability`, `error`.
-- **Testes:** recusa tipada; contador incrementado; fechamento; medição no CI efêmero.
+- **Responsabilidade:** fila de saída limitada por conexão, com overflow explícito; a política pura mora em `dominio/pressao`.
+- **API:** `FilaSaida::nova/enviar/drenar/fechar/pendentes/capacidade`.
+- **Invariantes:** capacidade é parâmetro do chamador e zero é inválido; fila cheia retorna `FilaCheia`; fila fechada recusa novo item; drenagem libera espaço.
+- **Depende de:** `error`.
+- **Testes:** inline (`dominio::pressao::testes`) e `tests/integracao.rs` (fila fechada preserva itens pendentes e drena em ordem).
+- **Risco:** médio.
+
+## `rate_limit` (compatibilidade) e `dominio/taxa`
+
+- **Responsabilidade:** balde de fichas por sessão sem relógio interno e teto de conexões por IP; a política pura mora em `dominio/taxa`.
+- **API:** `LimiteTaxa::novo/permitir/fichas`; `ConexoesPorIp::novo/abrir/fechar/abertas`.
+- **Invariantes:** taxa/capacidade/teto positivos; recusa é `LimiteExcedido`; o valor de produção espera `LNET-01`.
+- **Depende de:** `error`.
+- **Testes:** inline (`dominio::taxa::testes`) e `tests/integracao.rs` (taxa excedida recusa e recarrega no tempo).
 - **Risco:** médio — limites sem medição viram opinião.
-
-## `backpressure`
-
-- **Responsabilidade:** controlar fluxo de saída por conexão, evitar acúmulo de bytes, fechar em overflow.
-- **API:** `enqueue`, `drain`, `overflow`.
-- **Invariantes:** sem bloqueio indefinido; overflow fecha a conexão com erro tipado.
-- **Depende de:** `transport`, `observability`.
-- **Testes:** overflow fecha; drenagem ordenada.
-- **Risco:** médio.
-
-## `reconnect`
-
-- **Responsabilidade:** política de reconexão do cliente (lado servidor: detectar queda, limpar sessão, permitir nova conexão).
-- **API:** `on_disconnect`, `cleanup`, `allow_reopen`.
-- **Invariantes:** sessão fechada libera conta; reabertura obedece `R6`/`D9`.
-- **Depende de:** `session`, `wyd-db` (contrato).
-- **Testes:** queda libera conta; reabertura permitida após cleanup.
-- **Risco:** médio.
 
 ## `error`
 
-- **Responsabilidade:** taxonomia de erro do transporte (conexão, sessão, codec, validação) com classe recuperável/fatal.
-- **API:** enum tipado; mapeamento para reação sugerida; `HeaderError`/`TransformError`/`PayloadError` consumidos do codec.
-- **Invariantes:** classificação é do codec, reação é da conexão (`LPRT-13`); nenhuma duplicação de taxonomia.
+- **Responsabilidade:** taxonomia tipada do transporte e da sessão.
+- **API:** `Erro` (enum abaixo).
+- **Invariantes:** códigos estáveis (`E_IO`, `E_SESSION`, `E_HANDSHAKE`, `E_FRAME`, `E_LIMIT`, `E_TIMEOUT`, `E_BACKPRESSURE`); sem payload/PII na mensagem.
 - **Depende de:** nenhum módulo de negócio.
-- **Testes:** mapeamento de cada variante; classe recuperável/fatal.
+- **Testes:** inline (`error::testes`).
 - **Risco:** médio.
 
 ## `observability`
 
-- **Responsabilidade:** expor `/metrics` Prometheus (conexões, erros por tipo, bytes, latência) e logs só de metadados.
-- **API:** `metrics`, `log_meta`.
-- **Invariantes:** nunca payload/PII em log (`AGENTS.md` §5, item 7); fonte externa `LAC-POR-06`; nomes de métrica são implementação.
-- **Depende de:** `transport`, `session`, `error`.
-- **Testes:** métricas presentes; log sem payload.
+- **Responsabilidade:** contadores Prometheus do transporte (conexões, bytes, erros, timeouts, recusas, malformados).
+- **API:** `Metricas::novas/conexao_aberta/conexao_fechada/bytes_entrada/bytes_saida/erro/timeout/recusa/malformado/render`.
+- **Invariantes:** render Prometheus sem payload/PII; nomes de métrica são implementação.
+- **Depende de:** `error`.
+- **Testes:** inline (`observability::testes`) e `tests/integracao.rs`.
 - **Risco:** baixo.
+
+## `probe`
+
+- **Responsabilidade:** sonda TCP de saúde (`GET /health`) usada por `wyd-server` e `wyd-admin`.
+- **API:** `status_ok(linha)`; `sondar(endereco) -> std::io::Result<bool>`.
+- **Invariantes:** aceita somente linha de status `200`; erro de I/O volta ao chamador.
+- **Depende de:** `std::net`.
+- **Testes:** inline (`probe::tests`).
+- **Risco:** baixo.
+
+## Removidos na `N0` (decisão B de 2026-12-14)
+
+- `reconnect`: removido; a política de reconexão volta com a sessão de jogo na `N4`.
+- `routing`: removido; o roteamento pertence ao `wyd-server`.
+
+## Limites e erros públicos (`N0`, 2026-12-15)
+
+| Escopo | Limite hoje | Onde | Estado |
+|---|---|---|---|
+| Conexão por conta | 1 sessão viva; segunda recusada | `dominio::sessao::Registro` (`session` compatibilidade) | implementado e testado sem socket |
+| Bloco de leitura/escrita | `MAX_BLOCO = 64 KiB` | `transport` (limite em `modelo/limite`) | implementado e testado |
+| Quadro local | `MAX_QUADRO = 60 KiB` | `validacao/quadro` (`validation` compatibilidade) | harness local; layout real bloqueado |
+| Fila de saída | capacidade do chamador; zero inválido | `dominio::pressao::FilaSaida` (`backpressure` compatibilidade) | implementado e testado |
+| Taxa por sessão | `LimiteTaxa::novo(taxa, capacidade)` | `dominio::taxa` (`rate_limit` compatibilidade) | forma decidida (`Q-NET-1 = A`); valor em `LNET-01` |
+| Conexões por IP | `ConexoesPorIp::novo(maximo)` | `dominio::taxa` (`rate_limit` compatibilidade) | forma decidida; valor em `LNET-01` |
+| Timeout | por operação (`ler_com_timeout(prazo)`) | `transport` | implementado; valor de produção em `LNET-01` |
+| Build do cliente | `7662` | `protocol_bridge` | implementado e testado |
+
+**Concorrência medida:** `tests/carga.rs` abre 32 conexões concorrentes em loopback e exige p95 abaixo de
+2 s (teto de segurança do teste, não valor de produção). `dominio::sessao::testes` (2 testes síncronos
+sem socket), `session::testes` e `tests/integracao.rs`
+(`duas_conexoes_concorrentes_da_mesma_conta_nao_coexistem`, com `tokio::join!`) provam a recusa da segunda
+sessão da mesma conta sem `sleep`.
+
+**Erros públicos de `error::Erro`:**
+
+| Variante | Código | Uso |
+|---|---|---|
+| `Io` | `E_IO` | falha de socket |
+| `SessaoRevogada` | `E_SESSION` | sessão revogada ou fila fechada |
+| `SessaoDuplicada` | `E_SESSION` | segunda sessão viva da conta |
+| `SessaoDesconhecida` | `E_SESSION` | revogação de id ausente |
+| `Transicao` | `E_SESSION` | transição inválida de estado |
+| `BuildIncompativel` | `E_HANDSHAKE` | build diferente de `7662` |
+| `AcimaDoLimite` | `E_FRAME` | bloco/quadro acima do teto |
+| `LimiteExcedido` | `E_LIMIT` | conexões por IP ou taxa |
+| `PacoteMalformado` | `E_FRAME` | cabeçalho/corpo inválido no harness local |
+| `Timeout` | `E_TIMEOUT` | prazo de leitura/escrita |
+| `FilaCheia` | `E_BACKPRESSURE` | overflow da fila de saída |
+
+`LNET-01` continua aberta: os parâmetros de produção (taxa, teto por IP, fila e prazo) dependem da
+medição em loopback com `wyd-bots` contra o Compose; nenhum valor foi inventado.
 
 ## Árvore de código e de teste
 
 ```text
-src/                      # planejamento; código real mora em wyd-net/ (raiz) ou crates/wyd-net/
-├── transport/            # aceite, leitura, escrita, fechamento, timeout
-├── session/              # identidade, versão, uma sessão por conta
-├── protocol-bridge/      # codec + dispatch
-├── routing/              # roteamento por Type, ordem FIFO
-├── validation/           # limites por conexão/IP/shard/timeout
-├── backpressure/         # fluxo de saída, overflow
-├── reconnect/            # queda, cleanup, reabertura
-├── error/                # taxonomia do transporte
-└── observability/        # /metrics, logs de metadados
-tests/
-├── unitario/            # transport, session, error (Rust)
-├── contrato/            # contrato com wyd-protocol e wyd-core
-├── integracao/          # conexão real, buffer parcial, timeout
-├── sistema/             # portas falsas, backpressure
-├── e2e/                 # ponta a ponta com codec real
-└── propriedade/         # fuzz de buffer
+crates/wyd-net/src/
+├── lib.rs
+├── error/mod.rs
+├── observability/mod.rs
+├── probe.rs
+├── protocol_bridge/mod.rs
+├── transport/mod.rs
+├── modelo/
+│   ├── identidade.rs
+│   ├── limite.rs
+│   └── mod.rs
+├── dominio/
+│   ├── sessao.rs
+│   ├── taxa.rs
+│   ├── pressao.rs
+│   └── mod.rs
+├── validacao/
+│   ├── quadro.rs
+│   └── mod.rs
+├── backpressure/mod.rs   # compatibilidade
+├── rate_limit/mod.rs     # compatibilidade
+├── session/mod.rs        # compatibilidade
+└── validation/mod.rs     # compatibilidade
+crates/wyd-net/tests/
+├── carga.rs
+└── integracao.rs
 ```
 
-*Página de arquitetura. As unidades existem em `crates/wyd-net/src/` (11 `.rs`, 41 funções públicas,
-2 alvos e blocos `#[test]`); o handshake continua bloqueado por `LPRT-03`/`LPRT-06`.*
+*Página de arquitetura. As unidades existem em `crates/wyd-net/src/` (19 `.rs`, 48 funções públicas,
+23 blocos `#[test]`/`#[tokio::test]` em `src/`, 2 alvos `integracao`/`carga` e 36 testes verdes no
+crate); o handshake continua bloqueado por `LPRT-03`/`LPRT-06`.*

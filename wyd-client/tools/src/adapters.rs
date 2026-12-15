@@ -13,7 +13,7 @@ use std::fs;
 use std::path::{Path, PathBuf};
 
 use wyd_launcher::serverlist::{build, build_sn, decode, parse_sn, Entrada};
-use wyd_server::capture::sha256_hex;
+use wyd_server::adaptador::captura::ecap::sha256_hex;
 
 /// Nome do adaptador aceito por `--adapter`.
 pub const ADAPTADOR: &str = "serverlist-7662";

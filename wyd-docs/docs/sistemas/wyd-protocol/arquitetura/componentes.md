@@ -2,7 +2,7 @@
 > Público: Desenvolvedor do `wyd-protocol`
 > Dono: equipe do wyd-protocol
 
-**Estado:** proposto. Codec, wire, payloads, erros e hardening implementados (`V`: 24 `.rs`, 35 funções públicas, 3 alvos `[[test]]`, 4 arquivos `.rs` de teste e 79 testes). As unidades abaixo descrevem o código realizado; o handshake real continua sem golden.
+**Estado:** vigente (2026-12-15); `P0` executado. Codec, wire, payloads, erros e hardening implementados (`V`: 24 `.rs`, 35 funções públicas, 3 alvos `[[test]]`, 4 arquivos `.rs` de teste e 79 testes). As unidades abaixo descrevem o código realizado; o handshake real continua sem golden.
 
 ## `wire`
 
@@ -53,6 +53,49 @@
 - **Testes:** `Opcode::from_wire` para todas as variantes e ausência de duplicata em `hardening_codec`.
 - **Risco:** alto — tabela divergente quebra o fio.
 
+## Inventário de pacotes (`P0`, 2026-12-15)
+
+Fonte: `ported_opcodes()` e `declared_len()` em `crates/wyd-protocol/src/payload/mod.rs`; `Opcode::ALL` em `wire/generated/opcode_table.rs`; tamanhos são o frame inteiro (12 B de `HEADER` + corpo). `V` = layout portado e testado com bytes sintéticos; `H` = sem captura aceita, como o catálogo de goldens registra (`goldens/catalogo.md` §1).
+
+| Opcode (`wire`) | Payload | `WIRE_LEN` | Origem do layout | Fixture | Testes | Estado |
+|---|---|---:|---|---|---|---|
+| `_MSG_AccountLogin` (`0x020D`) | `AccountLogin` | 116 | `Basedef.h` v7662; `contrato-do-codec.md` §1; ADR-0020 (versão em +92) | `account_login.json` (sintética) | inline `auth`; `golden_account_login`; `golden_handshake_offsets_confirmam_a_adr_0020`; `roundtrip` | `V` / `H` captura |
+| `_MSG_AccountSecure` (`0x0FDE`) | `AccountSecure` | 32 | `Basedef.h` v7662 | — | inline `auth`; `roundtrip` (`secure`) | `V` / `H` captura |
+| `_MSG_CreateCharacter` (`0x020F`) | `CreateCharacter` | 36 | `Basedef.h` v7662 | `create_character.json` (sintética) | inline `character`; `golden_create_character`; `roundtrip` | `V` / `H` captura |
+| `_MSG_DeleteCharacter` (`0x0211`) | `DeleteCharacter` | 44 | `Basedef.h` v7662 | — | inline `character`; `roundtrip` (`delete`) | `V` / `H` captura |
+| `_MSG_CharacterLogin` (`0x0213`) | `CharacterLogin` | 20 (cliente 7662: 36) | `Basedef.h` v7662; `WIRE_LEN_CLIENTE` = 36 medido no cliente 7662 | `character_login.json` (sintética) | inline `character` (inclui 36 B); `golden_character_login`; `roundtrip` | `V` / `H` captura |
+| `_MSG_Action` (`0x036C`) | `Action` | 52 | `Basedef.h` v7662 | `action.json` (sintética) | inline `movement`; `golden_action`; `roundtrip`; `limites::decode_checked_requires_matching_opcode_and_size` | `V` / `H` captura |
+| `_MSG_UseItem` (`0x0373`) | `UseItem` | 34 | `Basedef.h` v7662 | — | inline `inventory`; `roundtrip` | `V` / `H` captura |
+| `_MSG_Quest` (`0x028B`) | `Quest` | 20 | `origin/main` `_MSG_Quest.cpp` (`MSG_STANDARDPARM2`) | — | inline `quest` | `V` / `H` captura |
+| `_MSG_TradingItem` (`0x0376`) | `TradingItem` | 20 | `Basedef.h` v7662 | — | inline `inventory`; `roundtrip` | `V` / `H` captura |
+| `_MSG_Buy` (`0x0379`) | `Buy` | 22 | `Basedef.h` v7662 | — | inline `commerce`; `roundtrip` | `V` / `H` captura |
+| `_MSG_Sell` (`0x037A`) | `Sell` | 18 | `Basedef.h` v7662 | — | inline `commerce`; `roundtrip` | `V` / `H` captura |
+| `_MSG_ShopList` (`0x017C`) | `ShopList` | 236 | `Basedef.h` v7662 (`struct MSG_ShopList`) | — | inline `commerce` | `V` / `H` captura |
+| `_MSG_REQShopList` (`0x027B`) | `REQShopList` | 16 | `Basedef.h` v7662 (`struct MSG_REQShopList`) | — | inline `commerce` | `V` / `H` captura |
+| `_MSG_ApplyBonus` (`0x0277`) | `ApplyBonus` | 18 | `Basedef.h` v7662 | — | inline `inventory`; `roundtrip` | `V` / `H` captura |
+| `_MSG_SendItem` (`0x0182`) | `SendItem` | 24 | `Basedef.h` v7662; handler do 7662 (`0x5104f1`) e `EncodeSendItemBody` | — | inline `inventory` | `V` / `H` captura |
+| `_MSG_MessagePanel` (`0x0101`) | `MessagePanel` | 140 | `Basedef.h` v7662 | — | inline `ui`; `roundtrip` | `V` / `H` captura |
+| `_MSG_MessageChat` (`0x0333`) | `MessageChat` | 140 | `WYD.exe 0x4695b3`; mesmo recorte do painel | `header_only.json` (só cabeçalho) | inline `ui` | `V` / `H` captura |
+| `_MSG_UpdateWeather` (`0x018B`) | `UpdateWeather` | 16 | `Basedef.h` v7662 | — | inline `ui`; `roundtrip` | `V` / `H` captura |
+| `_MSG_Attack` (`0x0367`) | `AttackFull = Attack<13>` | 164 (`60 + 8×13`) | `Basedef.h` (`struct MSG_Attack`); `protocol-spec` §3.5; cliente 7662 manda 168 B (4 B de trailer tolerados na decodificação) | — | inline `combat` (inclui frame 168 B); `roundtrip` | `V` / `H` captura |
+| `_MSG_AttackOne` (`0x039D`) | `AttackOne = Attack<1>` | 68 (`60 + 8×1`) | `Basedef.h`; `protocol-spec` §3.5 | — | inline `combat`; `roundtrip` | `V` / `H` captura |
+| `_MSG_AttackTwo` (`0x039E`) | `AttackTwo = Attack<2>` | 76 (`60 + 8×2`) | `Basedef.h`; `protocol-spec` §3.5 | — | inline `combat`; `roundtrip` | `V` / `H` captura |
+| `_MSG_CreateMob` (`0x0364`) | `CreateMob` | 232 | `Basedef.h`; porte Go 7662 (`createmob.go`, offsets fixados em teste) | — | inline `scene` | `V` / `H` captura |
+| `_MSG_RemoveMob` (`0x0165`) | `RemoveMob` | 16 | `Basedef.h` v7662 (`HEADER.ID` = id da entidade) | — | inline `scene` | `V` / `H` captura |
+
+**O que fica sem layout (`H`):** `Opcode::ALL` tem 198 entradas; 23 têm layout portado e **175** retornam `PayloadError::Unported` em `require_ported` (`declared_len` = `None`). Exemplo mantido no teste: `_MSG_Trade` (`Trade`). Nenhum handshake é inventado aqui: `tests/fixtures/cliente/captura-handshake.json` registra execução de 2026-11-08 com `"conexoes": []`, sem bytes de captura; `LPRT-03`/`LPRT-06` continuam bloqueando a prova de fio. `tests/contrato/limites.rs::ported_opcodes_are_exactly_the_implemented_layouts` fixa o total 23.
+
+### Fixtures do crate (`V`, 2026-12-15)
+
+| Arquivo | Conteúdo | Origem | Estado |
+|---|---|---|---|
+| `cliente/account_login.json` | frame sintético de 116 B, campos de login | `node tools/client/captura.mjs --gen` | sintética; não é captura |
+| `cliente/action.json` | frame sintético de 52 B | mesma geração | sintética; não é captura |
+| `cliente/character_login.json` | frame sintético de 20 B | mesma geração | sintética; não é captura |
+| `cliente/create_character.json` | frame sintético de 36 B | mesma geração | sintética; não é captura |
+| `cliente/header_only.json` | frame sintético de 12 B (só `HEADER`) | mesma geração | sintética; não é captura |
+| `cliente/captura-handshake.json` | `"conexoes": []` (nenhum byte de rede) | execução de 2026-11-08 em loopback | sem conteúdo; `H` |
+
 ## Árvore de código e de teste
 
 ```text
@@ -73,12 +116,13 @@ crates/wyd-protocol/
 │   │   └── generated/         # keyword_table.rs
 │   └── payload/               # 23 layouts + helpers de char[N]
 └── tests/
-    ├── common/mod.rs          # factory de pacote selado
-    ├── golden/pacotes.rs      # goldens sintéticos
-    ├── integracao/roundtrip.rs # testes de roundtrip
-    ├── hardening.rs           # testes de hardening
+    ├── comum/mod.rs           # factory de pacote selado
+    ├── contrato/pacotes.rs    # goldens sintéticos (10)
+    ├── contrato/limites.rs    # hardening (8)
+    ├── integracao/roundtrip.rs # roundtrip (4)
     └── fixtures/cliente/      # JSON sintético, sem captura real
 ```
 
 *Página de arquitetura. As unidades existem em `crates/wyd-protocol/src/`; nenhum golden de captura
-foi aceito e `LPRT-03`/`LPRT-06` continuam bloqueando a prova de fio.*
+foi aceito e `LPRT-03`/`LPRT-06` continuam bloqueando a prova de fio. A matriz `P0` acima registra
+os 23 layouts portados, as fixtures e o que segue `H`.*
