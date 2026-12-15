@@ -44,7 +44,7 @@ Detalhamento dos níveis A–E em `fontes.md`.
 
 O schema real é o de `crates/wyd-db/migrations/` e o catálogo de tabelas é de
 [`../wyd-db/ddl-confirmado.md`](../wyd-db/ddl-confirmado.md) e
-[`../wyd-db/docs/dicionario-dados/`](../wyd-db/docs/dicionario-dados/). Este manual não é dono de
+[`dicionario-dados/`](../../wyd-docs/docs/sistemas/wyd-db/dicionario-dados/index.md). Este manual não é dono de
 contagem de migration nem de tabela: linha de seed muda com a série nova.
 
 Números que este manual usa e que **só existem** no nosso dado: prêmios de nível por classe

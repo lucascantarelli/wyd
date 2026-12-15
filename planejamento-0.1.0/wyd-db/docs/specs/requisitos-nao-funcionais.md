@@ -1,7 +1,7 @@
 > Pergunta: "com que qualidade o banco precisa operar, e o que ainda não tem limiar aprovado?"
 > Público: Produto / gestão, QA e quem opera
 > Dono: equipe do `wyd-db`
-> Base: `AGENTS.md` §8; `docs/planos/plano-de-qualidade-e-gates.md` §1; `docs/guia-teste/gates-e-anti-skip.md`; `docs/guia-administrador/configuracao.md` §2–§3; `docs/guia-desenvolvedor/pool-e-transacoes.md` §1 e §3; `docs/arquitetura/retencao-e-capacidade.md`; `docs/arquitetura/seguranca.md`; `docs/roadmap/WYDDB-040.md`; `specs/regras/capacidades.md` §2–§6; `pendencias-de-fechamento.md` §6.6.7 (`Q-BLK-07` = A), §6.6.22.5 (`Q-BLK-19` = A) e §6.6.26 (`Q-BLK-24` = A)
+> Base: `AGENTS.md` §8; `docs/planos/plano-de-qualidade-e-gates.md` §1; `docs/guia-teste/gates-e-anti-skip.md`; `docs/guia-administrador/configuracao.md` §2–§3; `docs/guia-desenvolvedor/pool-e-transacoes.md` §1 e §3; `docs/arquitetura/retencao-e-capacidade.md`; `docs/arquitetura/seguranca.md`; issue [#121](https://github.com/lucascantarelli/wyd/issues/121); `specs/regras/capacidades.md` §2–§6; `pendencias-de-fechamento.md` §6.6.7 (`Q-BLK-07` = A), §6.6.22.5 (`Q-BLK-19` = A) e §6.6.26 (`Q-BLK-24` = A)
 > Revisado em: 2026-12-02
 
 **Estado:** proposto (2026-11-24)
@@ -106,8 +106,8 @@ existe. A forma da métrica continua p95, não média; leitura de personagem, n�
 | Métrica | tempo entre o início do processo `wyd-db` e a primeira conexão **do pool** (`acquire`), não a primeira conexão aceita por listener |
 | Limiar | **não aprovado** |
 | Como medir | sonda `crates/wyd-db/src/bin/wyd-db-boot.rs` (`t0` na primeira instrução de `main`, `t1` no primeiro `acquire()`); marco e registro datado em `specs/alvos/sistema-pg.md` §2 |
-| Reprova | fixar prazo de boot sem medição, ou publicar o número medido como limiar; [`WYDDB-040`](../roadmap/WYDDB-040.md) cita o boot no DoD **sem prazo** |
-| Fonte | `WYDDB-040.md` (boot citado, sem número) |
+| Reprova | fixar prazo de boot sem medição, ou publicar o número medido como limiar; [`WYDDB-040`](https://github.com/lucascantarelli/wyd/issues/121) cita o boot no DoD **sem prazo** |
+| Fonte | issue [#121](https://github.com/lucascantarelli/wyd/issues/121) (boot citado, sem número) |
 
 **Por que o número não é limiar:** a medição existe desde 2026-12-02 e vive em `specs/alvos/sistema-pg.md`
 §2, porque tempo de boot depende de volume, host e rede; publicar teto exigiria decisão do dono, e nenhum

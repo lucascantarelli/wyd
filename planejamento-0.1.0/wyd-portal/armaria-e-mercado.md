@@ -1,7 +1,7 @@
 > Pergunta: "como a armaria e o mercado global entram na `0.1.0` do portal, com que decisão, banco, contrato e ordem?"
 > Público: produto, arquitetura e desenvolvedor novo
 > Dono: produto (escopo) com arquitetura (fronteira)
-> Base: `docs/specs/requisitos.md` §4; `docs/roadmap/roadmap.md` F7–F11; `docs/arquitetura/{fronteira,consumo-do-banco,rotas-e-permissoes}.md`; `lacunas.md`; `wyd-db/armaria-e-mercado.md`; `M16`, `M17`, `M21`, `M25`
+> Base: `docs/specs/requisitos.md` §4; `docs/planos/reorganizacao-em-camadas.md`; `docs/arquitetura/{fronteira,consumo-do-banco,rotas-e-permissoes}.md`; `lacunas.md`; `wyd-db/armaria-e-mercado.md`; `M16`, `M17`, `M21`, `M25`
 > Revisado em: 2026-11-23
 
 **Estado:** decidido (2026-11-22) — D1–D10 fixadas pelo texto da missão de produto; pacote de
@@ -226,7 +226,7 @@ nada além: sem `account_id`, e-mail, IP, sessão ou ouro; personagem com `delet
 
 ## 6. Fatiamento
 
-O dono da ordem é `docs/roadmap/roadmap.md`; aqui fica só o recorte e o motivo.
+O dono da ordem é `docs/planos/reorganizacao-em-camadas.md`; aqui fica só o recorte e o motivo.
 
 | Fatia | Entrega | Prova mínima |
 |---|---|---|

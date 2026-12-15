@@ -135,7 +135,7 @@ Nada disso entra no git: `.exe`, `.bin` e captura de tela são artefato local, c
 
 1. Nomeie a pasta `evidencias/AAAA-MM-DD-lista-de-servidores/` e liste no topo da `ficha.md` o
    `sha256` de **todos** os arquivos dela.
-2. Comente na issue `#147` (dona de `WYDLCH-F2`) com: link da pasta, data, máquina, o `sha256` do
+2. Comente na issue `#147` (a dona da lista de canais no `wyd-launcher`) com: link da pasta, data, máquina, o `sha256` do
    `WYD.exe` e o veredito de `Q-LC-1`/`Q-LC-2` em uma linha cada.
 3. O QA designado faz a **segunda leitura** na mesma pasta e assina a ficha (`LCLI-03`); quem
    capturou não assina a segunda leitura.

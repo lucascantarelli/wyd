@@ -3,7 +3,7 @@
 > Pergunta: "`object.bin` é uma tabela de nomes de mapa com charset próprio, como o DoD supunha?"
 > Público: pesquisa (RE), `wyd-client`, curadoria do `wyd-db` e QA
 > Dono: equipe do `wyd-client`
-> Base: `docs/roadmap/WYDCLI-F3.md`; `registro-do-cliente.md`; `docs/specs/formato-itemlist-e-itemname.md`
+> Base: `docs/specs/requisitos.md` (`RF-CLI-007`); `registro-do-cliente.md`; `docs/specs/formato-itemlist-e-itemname.md`
 > Revisado em: 2026-12-03
 
 **Estado:** proposto (2026-12-03) — medição (`V`) que **refuta** a premissa "nomes de mapa" do item

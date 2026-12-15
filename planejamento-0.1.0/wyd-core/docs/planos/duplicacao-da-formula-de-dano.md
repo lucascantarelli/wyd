@@ -5,7 +5,7 @@
 > Público: arquitetura, dono do `wyd-core`, dono do `wyd-sim` e revisores
 > Dono: `wyd-core` (código e lacuna `LCORE-05`); a fronteira `core` × `sim` já é decidida em `LCORE-03`
 > Base: `lacunas.md` (`LCORE-03`, `LCORE-05`); `docs/specs/requisitos.md` (`RF-CORE-004`);
-> `wyd-core-0.1.0.md` §2 (C3) e §3.1; `docs/roadmap/WYDCORE-F2.md`; `crates/wyd-core/src/combat/mod.rs`;
+> `wyd-core-0.1.0.md` §2 (C3) e §3.1; `docs/planos/reorganizacao-em-camadas.md`; `crates/wyd-core/src/combat/mod.rs`;
 > `crates/wyd-sim/src/damage/mod.rs`; `crates/wyd-sim/src/arithmetic/mod.rs`; `AGENTS.md` §5 (itens 4, 5, 8 e 10)
 > Revisado em: 2026-12-05
 
@@ -105,7 +105,7 @@ e não deixa nada para divergir.
 | 1 | `crates/wyd-core/Cargo.toml` | `[dependencies]` com `wyd-sim = { path = "../wyd-sim" }`, no formato dos outros crates |
 | 2 | `crates/wyd-core/src/combat/mod.rs` | saem `Bps`, `mul_bps`, `DamageInput`, `attack_power`, `effective_defense`, `damage_after_absorb` e `damage_chain`; entram `pub use wyd_sim::arithmetic::{mul_bps, Bps}` e `pub use wyd_sim::damage::{...}`; `AttackRules` e `Durability` ficam |
 | 3 | testes do `core` | os 4 de fórmula saem (o `sim` já prova fixture 250, entrada neutra/absorção e perfuração); fica **um** teste de paridade que chama a fórmula pelo caminho do `core` e compara com `wyd_sim::damage::fixture_250()` = **250**, para que qualquer mudança no `sim` derrube o teste do `core` |
-| 4 | `docs/roadmap/WYDCORE-F2.md` | a evidência do DoD deixa de citar `crates/wyd-core/src/combat/mod.rs::fixture_derivada_da_cadeia_documentada` e passa a citar o teste de paridade; o texto "cálculo de dano" vira "aplicação do dano do `sim`" |
+| 4 | critério de pronto da entrega do `wyd-core` (a página `WYDCORE-F2` saiu na poda de 2026-12-14) | a evidência do DoD deixa de citar `crates/wyd-core/src/combat/mod.rs::fixture_derivada_da_cadeia_documentada` e passa a citar o teste de paridade; o texto "cálculo de dano" vira "aplicação do dano do `sim`" |
 | 5 | `wyd-core-0.1.0.md` §4 e `docs/specs/requisitos.md` | `RF-CORE-004` ganha a prova (paridade + ausência das 4 funções no `core`); a contagem de arquivos/testes do sistema é reconferida |
 
 **Verificação mínima da execução** (`V`, a rodar no PR):
@@ -142,7 +142,7 @@ arredondamento diferente do simulado — e os testes continuam verdes nos dois l
 
 | Página | O que muda |
 |---|---|
-| `docs/roadmap/WYDCORE-F2.md` | evidência do DoD e o texto do entregável |
+| critério de pronto da entrega do `wyd-core` | evidência do DoD e o texto do entregável |
 | `wyd-core-0.1.0.md` §4 | arquivos e contagem de testes do sistema |
 | `docs/specs/requisitos.md` | `RF-CORE-004` com prova de "sem duplicata" |
 | `lacunas.md` | `LCORE-05` fechada com a evidência |
@@ -164,7 +164,7 @@ fórmula. B, C e D foram recusadas.
 | 1. `Cargo.toml` | `wyd-sim = { path = "../wyd-sim" }` em `[dependencies]` |
 | 2. `combat/mod.rs` | **265 → 120 linhas**; saíram `Bps`, `mul_bps`, `DamageInput` e as 4 funções; ficaram `pub use wyd_sim::arithmetic::{mul_bps, Bps}`, `pub use wyd_sim::damage::{...}` (inclui `STAT_SOURCE`), `AttackRules` e `Durability` |
 | 3. testes do `core` | testes do módulo → 4: `formula_reexportada_e_a_do_sim`, `entrada_neutra_e_absorcao_saturam`, alcance e durabilidade; `cargo test -p wyd-core --lib` = **verdes** |
-| 4. `WYDCORE-F2.md` | DoD aponta `formula_reexportada_e_a_do_sim`; bloco "Evidência de execução (2026-12-05)" acrescentado |
+| 4. critério de pronto da entrega | o DoD aponta `formula_reexportada_e_a_do_sim`; bloco "Evidência de execução (2026-12-05)" acrescentado |
 | 5. `wyd-core-0.1.0.md` / `requisitos.md` | `RF-CORE-004` ganhou a linha **Prova** |
 | Verificação 2 | `grep -n 'fn attack_power\|fn effective_defense\|fn damage_after_absorb\|fn damage_chain\|struct DamageInput\|struct Bps\|fn mul_bps' crates/wyd-core/src/combat/mod.rs` → **sem saída** |
 | Verificação 3 | `cargo tree -p wyd-core` → `wyd-core → wyd-sim`, sem ciclo (`wyd-sim` não depende do `core`) |

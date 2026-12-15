@@ -1,25 +1,57 @@
 # `planejamento-0.1.0/` — índice mestre
 
-> Pergunta: "onde eu entro nesta pasta, o que é estado vigente, o que é dono de quê e o que mudou na
-> reorganização de 2026-12-14?"
+> Pergunta: "onde eu entro nesta pasta, qual é a fonte de 2026-12-14, o que é dono de quê e o que saiu
+> na limpeza?"
 > Público: donos de sistema, arquitetura, desenvolvimento, QA e agentes
 > Dono: arquitetura (este índice); o estado de cada sistema tem o dono citado
-> Base: `AGENTS.md`; [`status-planejamento.md`](status-planejamento.md); [`wyd-0.1.0.md`](wyd-0.1.0.md)
+> Base: `AGENTS.md`; [`GAP_INVENTORY.md`](GAP_INVENTORY.md); [`checklist-aceite-donos.md`](checklist-aceite-donos.md)
 > Revisado em: 2026-12-14
 
-**Estado:** aceito (2026-12-14). Este arquivo substitui a leitura de "abrir a pasta e ver o que tem".
-Ele não repete contagem de página nem decisão: aponta o dono de cada uma.
+**Estado:** aceito (2026-12-14). Este arquivo é o ponto de entrada da pasta. Ele não repete contagem
+nem decisão: aponta o dono de cada uma.
 
-## 1. Ordem de leitura
+## 1. A fonte de 2026-12-14 (17 arquivos)
+
+O planejamento vigente é este conjunto. Fora dele, a pasta tem registro datado, `lacunas.md` e o que
+foi atualizado depois de 2026-12-01.
+
+| # | Arquivo | O que decide |
+|---:|---|---|
+| 1 | [`wyd-admin/docs/planos/reorganizacao-em-camadas.md`](wyd-admin/docs/planos/reorganizacao-em-camadas.md) | camadas, fases e critério de saída do `wyd-admin` |
+| 2 | [`wyd-bots/docs/planos/reorganizacao-em-camadas.md`](wyd-bots/docs/planos/reorganizacao-em-camadas.md) | camadas, fases e critério de saída do `wyd-bots` |
+| 3 | [`wyd-core/docs/planos/reorganizacao-em-camadas.md`](wyd-core/docs/planos/reorganizacao-em-camadas.md) | camadas, fases e critério de saída do `wyd-core` |
+| 4 | [`wyd-launcher/docs/planos/reorganizacao-em-camadas.md`](wyd-launcher/docs/planos/reorganizacao-em-camadas.md) | camadas, fases e critério de saída do `wyd-launcher` |
+| 5 | [`wyd-launcher/docs/planos/reorganizacao-da-ui-em-camadas.md`](wyd-launcher/docs/planos/reorganizacao-da-ui-em-camadas.md) | camadas da UI do launcher (`wyd-launcher-ui`) |
+| 6 | [`wyd-net/docs/planos/reorganizacao-em-camadas.md`](wyd-net/docs/planos/reorganizacao-em-camadas.md) | camadas, fases e critério de saída do `wyd-net` |
+| 7 | [`wyd-ops/docs/planos/reorganizacao-de-skills.md`](wyd-ops/docs/planos/reorganizacao-de-skills.md) | organização das skills do agente |
+| 8 | [`wyd-portal/docs/planos/reorganizacao-em-camadas.md`](wyd-portal/docs/planos/reorganizacao-em-camadas.md) | camadas, fases e critério de saída do `wyd-portal` (plano aceito) |
+| 9 | [`wyd-protocol/docs/planos/reorganizacao-em-camadas.md`](wyd-protocol/docs/planos/reorganizacao-em-camadas.md) | camadas, fases `P0`–`P5` e critério de saída do `wyd-protocol` |
+| 10 | [`wyd-server/docs/planos/reorganizacao-em-camadas.md`](wyd-server/docs/planos/reorganizacao-em-camadas.md) | camadas, fases e critério de saída do `wyd-server` |
+| 11 | [`wyd-sim/docs/planos/reorganizacao-em-camadas.md`](wyd-sim/docs/planos/reorganizacao-em-camadas.md) | camadas, fases e critério de saída do `wyd-sim` |
+| 12 | [`wyd-db/docs/planos/proposta-reorganizacao-em-camadas.md`](wyd-db/docs/planos/proposta-reorganizacao-em-camadas.md) | domínio, porta, aplicação e adaptador do banco |
+| 13 | [`wyd-db/docs/planos/proposta-auditoria-do-banco.md`](wyd-db/docs/planos/proposta-auditoria-do-banco.md) | série nova, integridade e segurança do banco |
+| 14 | [`wyd-db/docs/planos/plano-seeds-dev.md`](wyd-db/docs/planos/plano-seeds-dev.md) | dado de desenvolvimento dos seeds |
+| 15 | [`GAP_INVENTORY.md`](GAP_INVENTORY.md) | gap, pendência e contagem medidos em 2026-12-14 |
+| 16 | [`checklist-aceite-donos.md`](checklist-aceite-donos.md) | aceite documental dos oito planos e as 25 decisões de 2026-12-14 |
+| 17 | [`wyd/README.md`](wyd/README.md) | manual de domínio do jogo (29 páginas em `wyd/`) |
+
+Leitura derivada, sem ser segundo dono: [`revisao-dos-oito-planos.md`](revisao-dos-oito-planos.md),
+[`matriz-de-contratos-entre-os-oito-planos.md`](matriz-de-contratos-entre-os-oito-planos.md),
+[`decisoes-de-aceite-dos-oito-planos.md`](decisoes-de-aceite-dos-oito-planos.md),
+[`escopo-da-0-1-0-nos-oito-planos.md`](escopo-da-0-1-0-nos-oito-planos.md) e
+[`medicao-de-cobertura-dos-oito.md`](medicao-de-cobertura-dos-oito.md): auditoria dos planos da tabela.
+
+### 1.1 Ordem de leitura
 
 | Se você quer… | Abra |
 |---|---|
+| o que está pendente e a contagem medida | [`GAP_INVENTORY.md`](GAP_INVENTORY.md) |
 | o estado do projeto inteiro, com o que falta | [`status-planejamento.md`](status-planejamento.md) |
 | o panorama, as fases e o critério de saída da `0.1.0` | [`wyd-0.1.0.md`](wyd-0.1.0.md) |
-| o que está pendente, por sistema, e de quem é a decisão | [`GAP_INVENTORY.md`](GAP_INVENTORY.md) |
-| a rodada de aceite dos oito planos de camadas | [`checklist-aceite-donos.md`](checklist-aceite-donos.md) e [`revisao-dos-oito-planos.md`](revisao-dos-oito-planos.md) |
+| a rodada de aceite dos oito planos | [`checklist-aceite-donos.md`](checklist-aceite-donos.md) |
 | o manual de domínio do jogo (classes, itens, refino, guerras…) | [`wyd/README.md`](wyd/README.md) |
-| o plano de um sistema | o dashboard `<sistema>-0.1.0.md` da pasta dele |
+| o plano de um sistema | [`wyd-core/docs/planos/reorganizacao-em-camadas.md`](wyd-core/docs/planos/reorganizacao-em-camadas.md) e os demais da tabela §1 |
+| o histórico do que foi apagado | [`LIMPEZA-2026-12-14.md`](LIMPEZA-2026-12-14.md) |
 
 ## 2. O que cada pasta é
 
@@ -38,42 +70,70 @@ Ele não repete contagem de página nem decisão: aponta o dono de cada uma.
 | `wyd-launcher/` | launcher Tauri: manifesto, patch, `serverlist.bin`, `Config.bin` | `wyd-launcher/wyd-launcher-0.1.0.md` |
 | `wyd-client/` | medição e captura do cliente real | `wyd-client/wyd-client-0.1.0.md` |
 | `wyd-docs/` | publicação do site (Zensical) | `GAP_INVENTORY.md` |
-| `wyd-ops/` | CI, gate, GitHub, imagens e operação | `wyd-ops/wyd-ops-0.1.0.md` |
+| `wyd-ops/` | CI, GitHub, imagens e operação | `wyd-ops/wyd-ops-0.1.0.md` |
 
-Cada pasta de sistema tem o mesmo molde: dashboard `<sistema>-0.1.0.md`, `lacunas.md`, `docs/` com
-`planos/`, `specs/`, `roadmap/` e `arquitetura/`.
+Cada pasta de sistema tem dashboard `<sistema>-0.1.0.md`, `lacunas.md`, `docs/planos/`, `docs/specs/`
+e `docs/arquitetura/`. A pasta `docs/roadmap/` **não existe mais** (§4).
 
 ## 3. Onde mora cada verdade
 
 | Assunto | Dono | Os outros |
 |---|---|---|
 | escopo e alvo da versão | [`wyd-0.1.0.md`](wyd-0.1.0.md) §4 | citam |
-| estado do planejamento e o que falta | [`status-planejamento.md`](status-planejamento.md) | citam |
+| gap, pendência e contagem medida | [`GAP_INVENTORY.md`](GAP_INVENTORY.md) | citam |
+| plano de camadas e fase de cada sistema | o `reorganizacao-em-camadas.md` do sistema (§1) | citam |
+| aceite dos oito planos e as 25 decisões | [`checklist-aceite-donos.md`](checklist-aceite-donos.md) | citam |
+| ordem de produção e fase do projeto | `wyd-ops/docs/planos/planejamento-do-projeto.md` | citam |
+| domínio do jogo (classes, itens, economia…) | `wyd/` | citam |
 | lacuna, dono e prazo | `<sistema>/lacunas.md` §1 | citam |
 | decisão estrutural | `wyd-docs/docs/sistemas/wyd-ops/arquitetura/adr/index.md` | citam |
 | série de migrations e catálogo | `crates/wyd-db/migrations/` e `wyd-db/ddl-confirmado.md` | citam |
 | formato do fio | `crates/wyd-protocol/` e o plano do sistema | citam |
 | organização de pastas | `wyd-docs/docs/sistemas/wyd-ops/estrutura-de-pastas-e-modulos.md` | citam |
-| CI, gate e imagem | `wyd-docs/docs/sistemas/wyd-ops/devops/index.md` | citam |
+| CI e imagem | `wyd-docs/docs/sistemas/wyd-ops/devops/index.md` | citam |
 | documentação publicada de um sistema | `wyd-docs/docs/sistemas/<sistema>/` | citam |
-| plano, roadmap e proposta de um sistema | `planejamento-0.1.0/<sistema>/docs/` | citam |
+| trabalho fatiado por issue | o GitHub (#82–#121 no `wyd-db`, `#129`–`#189` e `#230` nas fatias) | citam |
 
 Regra de ouro: **um fato, um dono.** Se dois arquivos podem divergir sobre o mesmo número, um está
 errado por construção (`AGENTS.md` §5.5).
 
-## 3.1 Árvore única da documentação (`V`, 2026-12-14)
+## 4. O que saiu na limpeza de 2026-12-14
+
+O registro completo, com a lista de cada arquivo, está em
+[`LIMPEZA-2026-12-14.md`](LIMPEZA-2026-12-14.md). O resumo:
+
+| § | O que saiu |
+|---|---|
+| §8.10 | o **gate de documentação** inteiro (`wyd-ops/src/wyd_ops/gate/`, testes e docs), por `ADR-OPS-0023`; a verificação de documento passou a ser `make doc-build` (Zensical `--strict`) |
+| §8.11–§8.19 | poda sistema por sistema: `wyd-admin`, `wyd-bots`, `wyd-net`, `wyd-sim`, `wyd-server`, `wyd-docs`, `wyd-launcher`, `wyd-protocol`, `wyd-portal` |
+| §8.20 | `wyd-client`: 6 páginas de roadmap, `metricas.md` e `plano-de-testes.md` |
+| §8.21 | `docs/roadmap/` de `wyd-db`, `wyd-ops` e `wyd-core`; citações a fatias e a páginas apagadas trocadas pelo dono novo; citações de gate nos 17 arquivos trocadas por `make doc-build` |
+
+Critério da poda: fica o que descreve 2026-12-14 ou foi atualizado depois de 2026-12-01; sai roadmap
+de fatia entregue, métrica de novembro e plano que descrevia ferramenta ou árvore que não existe.
+
+O que isso muda para quem lê:
+
+1. **Não existe mais página de fatia nem de roadmap por sistema.** O trabalho fatiado está nas issues
+   do GitHub; a ordem e o critério de saída estão no plano de camadas do sistema (§1).
+2. **Não existe mais página de código para cada arquivo-fonte do `wyd-db`.** A árvore real é
+   `crates/wyd-db/src/`; a responsabilidade das camadas é da
+   [`proposta-reorganizacao-em-camadas.md`](wyd-db/docs/planos/proposta-reorganizacao-em-camadas.md).
+3. **Não existe gate de documentação.** `make doc-build` monta e valida o site; link quebrado e
+   âncora inexistente reprovam o build.
+4. **Log de pesquisa datado não fica na pasta.** O manual de domínio, em `wyd/`, guarda a conclusão.
+5. **Existe uma árvore só de documentação publicada:** `wyd-docs/docs/sistemas/` (§5).
+
+## 5. Árvore única da documentação (`V`, 2026-12-14)
 
 A documentação de cada sistema vive em **uma** árvore: `wyd-docs/docs/sistemas/<sistema>/`. Ela é a
-fonte; o `planejamento-0.1.0/<sistema>/docs/` guarda só o que **não** é publicado — plano, roadmap,
-proposta, dasboard e `lacunas.md`.
-
-A prova está no próprio repositório:
+fonte; o `planejamento-0.1.0/<sistema>/docs/` guarda só o que **não** é publicado — plano, proposta,
+dashboard e `lacunas.md`.
 
 | Evidência | O que prova |
 |---|---|
 | `wyd-docs/zensical.toml`: `docs_dir = "docs"`, `edit_uri = "edit/develop/wyd-docs/docs/"`, `strict = true` | o gerador lê só `wyd-docs/docs`; link quebrado reprova o build |
-| `wyd-ops/src/wyd_ops/docs/build.py`: "o site publica apenas `wyd-docs/docs/` … o `planejamento-0.1.0/` não entra no build" | não existe cópia de planejamento para o site |
-| `wyd-ops/src/wyd_ops/gate/documentacao.py` linhas 16–17: `SITE = "wyd-docs/docs"`, `DOCS = f"{SITE}/sistemas"` | o gate trata essa pasta como a árvore real da documentação |
+| `Makefile`: `doc-build` = `zensical build --clean --strict` em `wyd-docs/` | a verificação de documento é nativa do Zensical |
 | `AGENTS.md` §5.3: o índice de ADR aceito está em `wyd-docs/docs/sistemas/wyd-ops/arquitetura/adr/index.md` | ADR é publicado, não é cópia de planejamento |
 | nenhum gerador copia `planejamento-0.1.0/*/docs/` para o site | a árvore de planejamento não é gerada nem publicada |
 
@@ -81,24 +141,7 @@ Consequência prática: página publicada nasce e morre em `wyd-docs/docs/sistem
 aponta para ela, não a reproduz. O relatório da reorganização está em
 [`LIMPEZA-2026-12-14.md`](LIMPEZA-2026-12-14.md) §6.
 
-## 4. O que mudou em 2026-12-14
-
-A pasta passou por uma limpeza. O resumo, com critério, contagem e o que ficou pendente, está em
-[`LIMPEZA-2026-12-14.md`](LIMPEZA-2026-12-14.md).
-
-O que isso muda para quem lê:
-
-1. **Não existe mais página de código para cada arquivo-fonte do `wyd-db`.** A árvore real é
-   `crates/wyd-db/src/`; a responsabilidade das camadas é do plano
-   [`wyd-db/docs/planos/proposta-reorganizacao-em-camadas.md`](wyd-db/docs/planos/proposta-reorganizacao-em-camadas.md).
-2. **Não existe página de migration para número que não existe.** O dono do estado da série é
-   [`wyd-db/migrations-checklist.md`](wyd-db/migrations-checklist.md); o índice é
-   [`wyd-db/migrations/index.md`](wyd-db/migrations/index.md).
-3. **Log de pesquisa datado não fica na pasta.** O manual de domínio, em `wyd/`, guarda a conclusão.
-4. **Existe uma árvore só de documentação publicada.** É `wyd-docs/docs/sistemas/` — ver §3.1. Cópia
-de página publicada dentro do planejamento é defeito, não conveniência.
-
-## 5. Regras de escrita
+## 6. Regras de escrita
 
 Formato de página, marcação de evidência (`V`, `H`, `P`) e o que reprova uma página estão em
 `wyd-docs/docs/sistemas/wyd-db/convencoes.md`. As invariantes do repositório estão em `AGENTS.md` §5.

@@ -130,7 +130,7 @@ liberar tráfego. **Custo:** startup condicionado aos três. **Fontes:** `lacuna
 
 **Recomendação: A.** O comportamento já foi decidido pelo gate; o que falta é implementar. **Custo:**
 nenhum novo; a issue `WYDDB-021` continua dona da sequência. **Fontes:** `lacunas.md` `LSRV-04`;
-`wyd-server-0.1.0.md` §6; `wyd-db/docs/roadmap/WYDDB-021.md`. **Recusa B** por criar política que a
+`wyd-server-0.1.0.md` §6; issue [#102](https://github.com/lucascantarelli/wyd/issues/102). **Recusa B** por criar política que a
 fonte deixou fora do escopo; **C** por não fechar o registro do servidor.
 
 **Resposta do dono em 2026-11-23: A.** `LSRV-04` fechada como execução.

@@ -3,8 +3,9 @@
 > Pergunta: "como o filtro por categoria do equipamento em `/personagem/[id]` decide o grupo de um item,
 > o que a opção sem categoria faz com os itens sem `kind_slug`, e quanto custa cada opção?"
 > Público: produto, `wyd-portal` e revisor
-> Base: `docs/specs/requisitos.md` (`RF-POR-022`); `docs/roadmap/WYDPOR-F7.md` §Filtro (dono do mapa
-> slot→categoria); `armaria-e-mercado.md` A5; banco da stack medido em 2026-12-11
+> Base: `docs/specs/requisitos.md` (`RF-POR-022`); `SLOT_GROUPS` em
+> `wyd-portal/src/app/personagem/[id]/page.tsx` (dono do mapa slot→categoria); `armaria-e-mercado.md` A5;
+> banco da stack medido em 2026-12-11
 > Revisado em: 2026-12-11
 
 **Estado:** aceito (2026-12-11) — opção **A** adotada e implementada no PR #518, com o slot 15 na
@@ -16,9 +17,9 @@ instrução de execução; a comparação fica registrada para quem reabrir o as
 **Cobre:** a regra que decide a categoria de um item equipado, o efeito da opção "sem categoria" e o
 custo de cada opção.
 
-**Não decide:** o mapa slot→categoria vigente — o dono é `WYDPOR-F7.md` §Filtro, e a tabela de §3 aqui
-é leitura daquele bloco; a ordenação (`?ordem=`), já entregue; `?slot=` e `?grau=`, entregues em
-2026-12-11 por `WYDPOR-F7.md` §Filtro, porque `RF-POR-022` pede as duas entradas.
+**Não decide:** o mapa slot→categoria vigente — o dono é `SLOT_GROUPS`, e a tabela de §3 aqui
+é leitura dele; a ordenação (`?ordem=`), já entregue; `?slot=` e `?grau=`, entregues em
+2026-12-11 porque `RF-POR-022` pede as duas entradas.
 
 ## 2. O que o código faz hoje (`V`, 2026-12-11)
 
@@ -34,8 +35,8 @@ custo de cada opção.
 
 ## 3. O mapa slot→categoria vigente
 
-**Dono:** `WYDPOR-F7.md` §Filtro. A tabela abaixo é a leitura daquele bloco, que por sua vez descreve
-`SLOT_GROUPS`; mudar um dos três é mudar o filtro do jogador.
+**Dono:** `SLOT_GROUPS` em `wyd-portal/src/app/personagem/[id]/page.tsx`. A tabela abaixo é a
+leitura dele; mudar um dos dois é mudar o filtro do jogador.
 
 | Categoria | Slots | Observação |
 |---|---|---|
@@ -105,7 +106,7 @@ Custo medido em arquivos tocados; o esforço é estimativa (`P`) para um par de 
 
 | Opção | Regra | “Sem categoria” | Arquivos e testes | Esforço (`P`) | Risco |
 |---|---|---|---|---|---|
-| **A. Manter o slot** e dar nome ao que está fora **(adotada)** | categoria = grupo de slot | vira a quarta opção “Item especial”, com 1 slot | `page.tsx` (1 opção no `select`, ~15 linhas) + E2E (~5 asserções) + `WYDPOR-F7.md` §Filtro | baixo | item em slot 15 deixa de ser invisível ao filtro; nenhuma regra nova |
+| **A. Manter o slot** e dar nome ao que está fora **(adotada)** | categoria = grupo de slot | vira a quarta opção “Item especial”, com 1 slot | `page.tsx` (1 opção no `select`, ~15 linhas) + E2E (~5 asserções) + `SLOT_GROUPS` | baixo | item em slot 15 deixa de ser invisível ao filtro; nenhuma regra nova |
 | **B. Tipo primeiro, slot como queda** | `kind_slug` mapeado; nulo cai no grupo de slot | vazia, porque todo item cai em algum grupo | `page.tsx` (~30 linhas, mapa tipo→categoria + queda) + E2E (~10) + página F7 | médio | dois itens iguais com categorias diferentes conforme o tipo esteja ou não catalogado |
 | **C. Só `kind_slug`, com “Sem categoria”** | `kind_slug` mapeado; nulo fica sem grupo | os 1532 itens de tipo nulo | `page.tsx` (~25 linhas) + E2E (~12, o fixture 9003 muda de grupo) + F7 | médio | esconde 47,6% do catálogo de qualquer categoria; `cash`/`material`/`quest` precisam de destino |
 | **D. Dois eixos** (grupo de slot **e** tipo) | dois `select` combinados por `AND` | os dois eixos podem ser “sem” | `page.tsx` (~60 linhas) + E2E (~20) + F7 + `RF-POR-022` (entrada muda) | alto | formulário com dois filtros para 16 linhas; exige emendar o requisito |
@@ -140,4 +141,4 @@ execução: o slot 15 deixa de ficar fora do formulário e passa a ser a quarta 
 - **O que fica fora desta decisão:** se o tipo virar eixo, o caminho é um segundo filtro declarado,
   com emenda de requisito, e não a troca da fonte da categoria. Nada aqui está pendente de aprovação.
 
-`WYDPOR-F7.md` §Filtro cita a opção adotada e continua dono do mapa.
+`SLOT_GROUPS` implementa a opção adotada e continua dono do mapa.

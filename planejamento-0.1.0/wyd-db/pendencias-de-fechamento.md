@@ -433,7 +433,7 @@ fecha, o que apenas prepara e o que continua dependendo de terceiro.
 | **Aceite da série (`M33`) + `serie-e-regras`** | **1/28 páginas aceitas**; **34 atos** de aceite; **28 páginas de migration** já escritas; inicia `0001` e a onda A; **0 lacunas** | **0 das 19** | aceite e porta de entrada da série | nenhum terceiro; é ato do dono com revisão por par | 34 atos × 0,5–1 h = **17–34 h**, mais `serie-e-regras` | **Segunda opção** |
 | **Expandir propostas de outros sistemas** | **0–1 lacuna** alcançável (`LCLI-02`; `LCLI-03` é execução); **0 páginas do `wyd-db`** | **0** | nada além do próprio sistema | direitos do cliente (`LCLI-05`) e ficha assinada; não há pergunta de desenho isolada | baixo retorno; não medido | **Retorno marginal** |
 
-**Reauditoria de 2026-11-25.** `A20` e `M21` já têm a condição de saída cumprida do lado do planejamento: as telas e rotas do segundo fator (`/admin/seguranca`) e o mapa de 50 rotas do portal estão em `wyd-docs/docs/sistemas/wyd-portal/arquitetura/rotas-e-permissoes.md`, com as fatias `WYDPOR-F0`–`F11`. O que falta nas duas é execução, não decisão nem documento. As três seguem `externa`: em 2026-11-25 o titular aceitou a recomendação de **não reclassificar** `A20`/`M21` até a execução, e `A11` continua externa de fato, porque depende da captura no cliente 7662.
+**Reauditoria de 2026-11-25.** `A20` e `M21` já têm a condição de saída cumprida do lado do planejamento: as telas e rotas do segundo fator (`/admin/seguranca`) e o mapa de 50 rotas do portal estão em `wyd-docs/docs/sistemas/wyd-portal/arquitetura/rotas-e-permissoes.md`, com o plano de camadas do `wyd-portal`. O que falta nas duas é execução, não decisão nem documento. As três seguem `externa`: em 2026-11-25 o titular aceitou a recomendação de **não reclassificar** `A20`/`M21` até a execução, e `A11` continua externa de fato, porque depende da captura no cliente 7662.
 
 **O que a tabela não conta como página destravada.** `Q-RET-6` não torna nenhuma das páginas bloqueadas
 escrevível sozinha: a página `planos/plano-de-manutencao.md` depende do conjunto de rotinas, não só
@@ -966,7 +966,7 @@ fora de escopo dela) nem `WYDDB-005` (driver).
 
 **(f) Fonte fechada:** `docs/guia-administrador/configuracao.md` (lacuna declarada do pool; `lock_timeout`
 10 s); `src/migrate/adapter/pg.md` e `src/provision/adapter/pg.md` (pools = 1);
-`docs/roadmap/WYDDB-021.md` (DoD do shutdown); `WYDDB-026.md` e `WYDDB-005.md` (pool fora de escopo);
+issue [#102](https://github.com/lucascantarelli/wyd/issues/102) (DoD do shutdown); issue [#107](https://github.com/lucascantarelli/wyd/issues/107) e issue [#86](https://github.com/lucascantarelli/wyd/issues/86) (pool fora de escopo);
 `docs/guia-desenvolvedor/portas-e-contratos.md` §2 (“o mesmo pool”, sem tamanho); `AGENTS.md` §6 (um
 processo por canal); defaults do `sqlx` (`PoolOptions::new`: 10 / 30 s / 10 min / 30 min) e do PostgreSQL 17
 (`max_connections` 100, `superuser_reserved_connections` 3 → 97).
@@ -1004,7 +1004,7 @@ há?”**
 | `SKIP`/`#[ignore]` novo | **0** (reprova) | `gates-e-anti-skip.md` | `V` |
 | conexões simultâneas | teto **97** utilizáveis; uso **não medido** | default do PostgreSQL 17 | `V` (teto) / ausência (uso) |
 | latência p95 | **não medida**; nenhum limiar aprovado | `retencao-e-capacidade.md` (“Existe limiar de latência ou capacidade? **não**”) | ausência |
-| tempo de boot | **não medido**; `WYDDB-040` fala de boot sem prazo | `roadmap/WYDDB-040.md` | ausência |
+| tempo de boot | **não medido**; `WYDDB-040` fala de boot sem prazo | issue [#121](https://github.com/lucascantarelli/wyd/issues/121) | ausência |
 | tempo da suíte | regra “teto próprio”, **sem número** | `testes-de-sistema.md` §Tempo limite | ausência |
 
 **(b) Opções reais**
@@ -1075,7 +1075,7 @@ quantas das 109 tabelas estavam sob algum requisito (hoje **16 de 109**, §6.6.2
 | blocos `UC-DB` | **3** (`001`–`003`; `004` aparece só como “próximo livre”) | `docs/specs/casos-de-uso.md` | `V` |
 | blocos `RNF-DB` | **5** (`001`–`005`), criados em 2026-11-24 por `Q-BLK-07` = A | `docs/specs/requisitos-nao-funcionais.md` | `V` |
 | **linhas da matriz** | **31** = 16 + 7 + 5 + 3 | soma | `V` |
-| tabelas e views do catálogo | **109** tabelas e **2** views | `docs/roadmap/WYDDB-040.md`, DoD do catálogo | `V` |
+| tabelas e views do catálogo | **109** tabelas e **2** views | issue [#121](https://github.com/lucascantarelli/wyd/issues/121), DoD do catálogo | `V` |
 | tabelas nomeadas por um `RF` | **7** de 109 | `grep` dos nomes `game.*` em `requisitos-funcionais.md`, únicos | `V` |
 | páginas de domínio com “Requisitos atendidos” | **1** de **19** | `docs/dicionario-dados/dominio-*.md` | `V` |
 | portas do crate | **7** (5 de `migrate` + 2 de `provision`) + **C4** | `portas-e-contratos.md` §1–§2 e §4 | `V` |
@@ -1127,7 +1127,7 @@ passaria a ter destino na matriz.
 `docs/specs/requisitos-funcionais.md` (campo “Tabela e porta” em 16 de 16); `docs/specs/regras-de-negocio.md`
 (“Onde é garantida” em 7 de 7); `docs/specs/casos-de-uso.md` (“Requisitos cobertos” em 3 de 3);
 `docs/guia-desenvolvedor/portas-e-contratos.md` §1–§2 e §4 (7 portas + C4); `docs/roadmap/WYDDB-*.md`
-(40 páginas, 0 citando requisito); `docs/roadmap/WYDDB-040.md` (109 tabelas e 2 views);
+(40 páginas, 0 citando requisito); issue [#121](https://github.com/lucascantarelli/wyd/issues/121) (109 tabelas e 2 views);
 `wyd-db-0.1.0.md` §5.3 (todo requisito tem “destino na matriz”), §6.5 (molde das 5 colunas) e §11 (critério
 de conclusão); `lacunas.md` `M33` (aceite).
 
@@ -1427,9 +1427,9 @@ Duas passadas, ambas lendo o arquivo e não a memória do pacote: §6.6.4–§6.
 
 | Citação | O que o arquivo diz | Resultado |
 |---|---|---|
-| `roadmap/WYDDB-021.md` | “usa o timeout já configurado, sem inventar número” | confere |
-| `roadmap/WYDDB-026.md` | “Não definir threshold de pool, disco ou latência; não criar dashboard.” | confere |
-| `roadmap/WYDDB-005.md` | “Não escolher driver, pool ou política de conexão” | confere |
+| issue [#102](https://github.com/lucascantarelli/wyd/issues/102) | “usa o timeout já configurado, sem inventar número” | confere |
+| issue [#107](https://github.com/lucascantarelli/wyd/issues/107) | “Não definir threshold de pool, disco ou latência; não criar dashboard.” | confere |
+| issue [#86](https://github.com/lucascantarelli/wyd/issues/86) | “Não escolher driver, pool ou política de conexão” | confere |
 | `guia-desenvolvedor/portas-e-contratos.md` §2 | “Um único adapter implementa as duas portas com o mesmo pool.” | confere |
 | `guia-administrador/configuracao.md` | “Pool, timeout de query e tamanho de conexão: não há desenho documentado” | confere |
 | `arquitetura/retencao-e-capacidade.md` | “Existe limiar de latência ou capacidade? **não**” | confere |

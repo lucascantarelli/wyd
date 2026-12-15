@@ -21,7 +21,7 @@ páginas abaixo respondem perguntas específicas.
 | saber de onde vêm CPU/RAM/latência, logs, painéis e telemetria do launcher | `arquitetura/monitoramento.md` |
 | ver requisitos com critério de aceitação | `specs/requisitos.md` |
 | entender o que o prompt pediu e o que virou decisão | `specs/analise-do-prompt.md` |
-| saber a ordem de construção e o DoD | `roadmap/roadmap.md` |
+| saber a ordem de construção e o DoD | `planos/index.md` |
 | ver o que ainda não está decidido | `lacunas.md` (na raiz do sistema, fora deste site) |
 
 ## 2. O que este planejamento assume
@@ -83,11 +83,9 @@ Este mapa garante que toda página de `docs/` seja alcançável a partir deste �
 
 ### planos
 
+- `reorganizacao-em-camadas` (`planejamento-0.1.0/wyd-portal/docs/planos/reorganizacao-em-camadas.md`)
+- `metricas` (`planejamento-0.1.0/wyd-portal/docs/planos/metricas.md`)
 - `unitário + contrato + integração` (`planejamento-0.1.0/wyd-portal/docs/planos/plano-de-testes.md`)
-
-### roadmap
-
-- `roadmap` (`planejamento-0.1.0/wyd-portal/docs/roadmap/roadmap.md`)
 
 ### specs
 

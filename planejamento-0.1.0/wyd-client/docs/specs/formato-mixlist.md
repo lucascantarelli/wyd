@@ -3,7 +3,7 @@
 > Pergunta: "qual é o layout medido de `Mixlist.bin` e quais pares de ingredientes ele contém?"
 > Público: pesquisa (RE), `wyd-client`, curadoria do `wyd-db` e QA
 > Dono: equipe do `wyd-client`
-> Base: `docs/roadmap/WYDCLI-F3.md`; `registro-do-cliente.md`; `docs/specs/formato-itemlist-e-itemname.md`
+> Base: `docs/specs/requisitos.md` (`RF-CLI-007`); `registro-do-cliente.md`; `docs/specs/formato-itemlist-e-itemname.md`
 > Revisado em: 2026-12-03
 
 **Estado:** proposto (2026-12-03) — duas tabelas medidas (`V`); a primeira tem payload e pares fechados,

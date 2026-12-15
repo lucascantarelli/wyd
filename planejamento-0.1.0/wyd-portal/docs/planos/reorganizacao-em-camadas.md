@@ -380,7 +380,7 @@ teste.
 
 | Fase | Entrega | Critério de saída |
 |---|---|---|
-| `P0` verdade e limpeza | apaga os três módulos mortos (cache, monitoramento, observabilidade vazios); alinha portal, dublê E2E e docs ao caminho plano; documenta a `0039` | `npm run typecheck` verde; portal com `typecheck` verde; `uv run --project wyd-ops wyd-ops gate fast` verde |
+| `P0` verdade e limpeza | apaga os três módulos mortos (cache, monitoramento, observabilidade vazios); alinha portal, dublê E2E e docs ao caminho plano; documenta a `0039` | `npm run typecheck` verde; portal com `typecheck` verde; `make doc-build` verde |
 | `P1` testes primeiro | `src/contrato/*` → `tests/contrato/`; `planejamento.mjs` dividido por assunto; `tests/comum/` criado; CI atualizado | `npm run test:unit`, `npm run test:integration` e `npm run test:contrato:abuso` verdes; cobertura não cai |
 | `P2` domínio | extrai `dominio/*` puro, arquivo por assunto; `bff/dominio/*` fica só como fachada temporária | teste de unidade cobre cada regra extraída; nenhum `pg` em `dominio` |
 | `P3` aplicação e HTTP | portas, casos de uso, `adaptadores/entrada/http/*`, `bootstrap/*`; `bff/` deixa de existir | cada handler com um motivo para mudar; `Rota` com identificador tipado |
@@ -554,11 +554,10 @@ As decisões estão respondidas, mas aceite de página exige o registro que as t
    §3.1 diz `tests/comum/`, e `crates/wyd-db/tests/comum/` já usa essa pasta (`V`, 2026-12-11);
    `ajustes-devops.md` §5.3 diz `tests/suporte/`. Duas pastas para a mesma factory é defeito de
    dono, e `P1` depende da correção de `ajustes-devops.md`.
-8. **Gate rápido verde depois de `P0`.** A árvore atual tem módulo morto e migration sem página; o
-   aceite do plano pressupõe a árvore que o plano descreve, não a que está no working tree. O alvo
-   `make gate-fast` que `AGENTS.md` §9 cita não existe no `Makefile` (`V`, 2026-12-11): o comando
-   efetivo é `uv run --project wyd-ops wyd-ops gate fast`, e a divergência é defeito a corrigir no
-   dono do `AGENTS.md`.
+8. **Documentação e build verdes depois de `P0`.** A árvore atual tem módulo morto e migration sem
+   página; o aceite do plano pressupõe a árvore que o plano descreve, não a que está no working
+   tree. O gate `wyd-ops gate` foi removido em 2026-12-14 (`ADR-OPS-0023`); a verificação de
+   documento é `make doc-build` (Zensical `--strict`).
 9. **Decisão sobre o `pg` sem SQL na produção.** `G4` mantém o nome do alvo; falta o dono confirmar
    que a feature de banco passa a significar "alvo que exige PostgreSQL" e que `pg` vira dependência
    de desenvolvimento (consequência direta de `G1`, mas é mudança de manifesto e de CI).

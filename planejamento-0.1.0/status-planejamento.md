@@ -1,5 +1,11 @@
 # Status do planejamento — WYD 0.1.0
 
+> **Documento histórico (2026-11-25 a 2026-12-04).** As seções §1–§16 descrevem o estado daquelas
+> datas e citam o gate `wyd-ops` e o CLI `wyd-ops/src/wyd_ops/`, removidos em 2026-12-14
+> (`ADR-OPS-0023`); `wyd-client/tools` também não existe na árvore desde então. O estado corrente do
+> planejamento é de `GAP_INVENTORY.md` (medição), `checklist-aceite-donos.md` (aceite dos oito planos,
+> fechado em 2026-12-15) e `revisao-do-planejamento-2026-12-15.md` (revisão e pendências reais).
+
 > **Marco atual:** `0.1.0` (stage 0). **Alvo:** `1.0.0`.
 >
 > **Escopo do marco (2026-12-06):** produção, VPS, contrato, backup e deploy de produção ficam
@@ -9,9 +15,9 @@
 > Público: Produto, arquitetura, desenvolvimento e agentes
 > Dono: arquitetura (consolidação) — cada item tem dono próprio citado
 > Base: missão "Fechar todo o planejamento do projeto"; `AGENTS.md`; `planejamento-0.1.0/wyd-ops/auditoria-de-organizacao.md`
-> Revisado em: 2026-12-04
+> Revisado em: 2026-12-04 (histórico; ver aviso acima)
 
-**Estado:** **parcial** (2026-11-26; medições de código, GitHub e testes atualizadas em 2026-12-04). Relatório consolidado do planejamento; não substitui os documentos donos. O planejamento **não está fechado**: os itens de código/testes da §2 seguem `Parcial`, um é `Contínuo` e um é `N/A`; o mapeamento do GitHub e a verificação automatizada de skills fecharam em 2026-11-26 (§14). O que falta deixou de ser pergunta de desenho: é prova externa, release ou decisão de dono. A lista está na §9.
+**Estado:** **histórico** (registro de 2026-11-25 a 2026-12-04; não é o estado corrente). **Parcial** em 2026-11-26; medições de código, GitHub e testes atualizadas em 2026-12-04. Relatório consolidado do planejamento; não substitui os documentos donos. O planejamento **não está fechado**: os itens de código/testes da §2 seguem `Parcial`, um é `Contínuo` e um é `N/A`; o mapeamento do GitHub e a verificação automatizada de skills fecharam em 2026-11-26 (§14). O que falta deixou de ser pergunta de desenho: é prova externa, release ou decisão de dono. A lista está na §9.
 
 ## 1. Legenda
 
@@ -210,8 +216,6 @@ registrada em 2026-12-04, sem evidência documental do titular.
 
 ## 6. Sugestões (melhorias/otimizações/refatorações)
 
-- Renomear `wyd-portal/docs/roadmap/roadmap.md` para padrão único (wyd-db usa `index.md`+`fases.md`+
-  `WYDDB-nnn.md`). Definir um padrão único para todos os sistemas.
 - Criar `docs/planos/metricas.md` nos demais sistemas: o `wyd-db` fechou o seu em 2026-11-29 e o
   `wyd-docs` já tinha o seu.
 - Manter o backlog de candidatos a ADR em `docs/arquitetura/adr/candidatos.md`; não criar ADR sem decisão aprovada.
@@ -246,7 +250,7 @@ e 10 páginas `ADM-nn` no `wyd-admin` —, cada uma com cabeçalho de 5 linhas, 
 `**Gate de verificação:**`, dependências, DoD observável, fora de escopo e bloco de skills
 (`skill_principal` + `skills_complementares`) na lista fechada de dezenove skills do
 `template-de-issue.md` §3. O inventário por sistema e a regra de numeração estão em
-`wyd-ops/docs/github-mapping.md` §7; os índices locais são o `docs/roadmap/index.md` de cada sistema
+`wyd-ops/docs/github-mapping.md` §7; os índices locais são o `docs/planos/index.md` de cada sistema
 (no `wyd-portal`, o `roadmap.md`). O inventário mapeia **122** issues: as **40** `WYDDB-nnn`, as **62** fatias (#129–#189 e a `WYDCLI-F3`,
 [#230](https://github.com/lucascantarelli/wyd/issues/230), criada em 2026-11-27), **10** de lacuna
 (#190–#199) e as **10** `ADM-nn` (#208–#217, todas fechadas); as tarefas operacionais #260 (camada de

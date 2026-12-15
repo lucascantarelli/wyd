@@ -3,7 +3,7 @@
 > Pergunta: "o que a primeira fatia de código entrega, como provamos que terminou e quem a executa?"
 > Público: Produto, arquitetura, desenvolvimento e QA
 > Dono: arquitetura (coordenação cross-sistema); `wyd-db` e `wyd-net` executam suas fatias
-> Base: `wyd-db/docs/roadmap/WYDDB-001.md`; `wyd-net/docs/planos/reorganizacao-em-camadas.md` (F0); `wyd-db/docs/guia-desenvolvedor/index.md`; `wyd-net/docs/arquitetura/componentes.md`; `wyd-net/docs/specs/requisitos.md`; `wyd-ops/docs/planos/plano-de-testes.md`
+> Base: issue [#82](https://github.com/lucascantarelli/wyd/issues/82); `wyd-net/docs/planos/reorganizacao-em-camadas.md` (F0); `wyd-db/docs/guia-desenvolvedor/index.md`; `wyd-net/docs/arquitetura/componentes.md`; `wyd-net/docs/specs/requisitos.md`; `wyd-ops/docs/planos/plano-de-testes.md`
 > Revisado em: 2026-11-26
 
 **Estado:** aceito (2026-11-26); execução e aceite do dono em 2026-11-26. Nenhum commit, push, deploy, issue ou segredo foi criado.
@@ -26,7 +26,7 @@ A fatia é aceita apenas se as duas partes forem verificadas no mesmo ciclo de r
 
 ## 3. Aceite da issue `WYDDB-001`
 
-Fonte: `wyd-db/docs/roadmap/WYDDB-001.md`.
+Fonte: issue [#82](https://github.com/lucascantarelli/wyd/issues/82).
 
 - **Entregável:** `crates/wyd-db/src/lib.rs` com `#![deny(missing_docs)]`; itens públicos documentados; baseline de formatação e lint registrado no guia do desenvolvedor.
 - **Aceitação:**
@@ -107,11 +107,11 @@ A issue criada no GitHub deve usar o template `tarefa.yml` e preencher o campo "
 
 ## 9. Referências cruzadas
 
-- `wyd-db`: `wyd-db/docs/roadmap/WYDDB-001.md`, `wyd-db/docs/guia-desenvolvedor/index.md`, `wyd-db/docs/guia-desenvolvedor/checklist-de-pr.md`.
+- `wyd-db`: issue [#82](https://github.com/lucascantarelli/wyd/issues/82), `wyd-db/docs/guia-desenvolvedor/index.md`, `wyd-db/docs/guia-desenvolvedor/checklist-de-pr.md`.
 - `wyd-db` ADRs aceitos: `wyd-db/docs/arquitetura/adr/adr-db-0001-provisionamento-de-papel-fora-da-serie.md`, `wyd-db/docs/arquitetura/adr/adr-db-0002-runner-de-migrations-proprio.md`.
 - `wyd-net`: `wyd-net/docs/planos/reorganizacao-em-camadas.md` (F0), `wyd-net/docs/arquitetura/componentes.md`, `wyd-net/docs/specs/requisitos.md` (`RF-NET-001`, `RF-NET-002`, `RNF-NET-005`), `wyd-net/lacunas.md` (`LNET-01` como medição, `LNET-02`, `LNET-03`, `LNET-04`).
 - `wyd-net` ADR aceito: `wyd-net/docs/arquitetura/adr/adr-net-0001-politica-de-limites.md` (política de limites; valores continuam pendentes de medição).
-- Operação e gate: `wyd-ops/docs/planos/plano-de-testes.md`, `wyd-ops/docs/roadmap/roadmap.md` (F0, F5), `wyd-ops/docs/specs/requisitos.md` (`RF-OPS-001`, `RF-OPS-007`).
+- Operação: `wyd-ops/docs/planos/plano-de-testes.md`, `wyd-ops/docs/planos/planejamento-do-projeto.md` (F0, F5), `wyd-ops/docs/specs/requisitos.md` (`RF-OPS-001`, `RF-OPS-007`).
 - Regras do projeto: `AGENTS.md` §5 (invariantes), §7 (fluxo), §8, §9 (CI e operação).
 
 ## 10. O que permanece aberto

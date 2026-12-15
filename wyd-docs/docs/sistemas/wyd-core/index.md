@@ -70,11 +70,7 @@ Este mapa garante que toda página de `docs/` seja alcançável a partir deste �
 ### planos
 
 - `plano-de-testes` (`planejamento-0.1.0/wyd-core/docs/planos/plano-de-testes.md`)
-
-### roadmap
-
-- `index` (`planejamento-0.1.0/wyd-core/docs/roadmap/index.md`)
-- `roadmap` (`planejamento-0.1.0/wyd-core/docs/roadmap/roadmap.md`)
+- `reorganizacao-em-camadas` (`planejamento-0.1.0/wyd-core/docs/planos/reorganizacao-em-camadas.md`)
 
 ### specs
 

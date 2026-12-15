@@ -23,7 +23,7 @@ para ler.
 | série e seeds | code `migrations/` e code `migrations-checklist.md` | 38 arquivos, 38 com página; seeds fora da série, em `crates/wyd-db/seeds/` |
 | arquitetura | [`arquitetura/`](../arquitetura/index.md) | fronteira, modelo, fluxo do dado, retenção e segurança |
 | guias | [`guia-desenvolvedor/`](../guia-desenvolvedor/index.md), [`guia-teste/`](../guia-teste/index.md), [`guia-administrador/`](index.md) | como fazer, por público |
-| roadmap | `roadmap/` (`planejamento-0.1.0/wyd-db/docs/roadmap/index.md`) | as 40 `WYDDB-nnn`, uma por issue, com DoD |
+| roadmap | issues do GitHub (#82–#121) | as 40 `WYDDB-nnn`, uma por issue, com DoD; as páginas saíram em 2026-12-14 (`LIMPEZA-2026-12-14.md` §8.21) |
 | código | code `crates/wyd-db/` | `Cargo.toml`, `src/dsn.rs`, runner e alvos de teste; a migration é aplicada em Postgres de teste, não em ambiente operado (2026-11-29) |
 
 Contagens não se repetem aqui: o censo e a data de cada número são de `wyd-db-0.1.0.md` §4, e o estado

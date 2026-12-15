@@ -83,7 +83,7 @@ fatia; um snapshot periódico reduziria mais a janela, mas custa I/O e job.
 
 **Recomendação: A.** É o único desenho que declara a perda e cabe no contrato de save em lote do
 `wyd-db`. **Custo:** uma janela de perda; o job de snapshot fica fora da primeira fatia. **Fontes:**
-`lacunas.md` `LCORE-02`; `wyd-0.1.0.md` X6; `wyd-db/docs/roadmap/WYDDB-017.md` e `WYDDB-021.md`;
+`lacunas.md` `LCORE-02`; `wyd-0.1.0.md` X6; issue [#98](https://github.com/lucascantarelli/wyd/issues/98) e issue [#102](https://github.com/lucascantarelli/wyd/issues/102);
 `wyd-core-0.1.0.md` §6. **Recusa B** por I/O; **C** por perda silenciosa.
 
 **Resposta do dono em 2026-11-23: A, com recorte de escopo.** O durável crítico é escrito antes do ack;

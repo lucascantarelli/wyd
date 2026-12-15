@@ -70,4 +70,4 @@ Os números 34, 109 e 2 são **planejados** (`P`) até a série ser aplicada e o
 - **Regra de jogo, balanceamento e economia:** são do `wyd-server`/`wyd-sim`; o banco só persiste.
 - **Preço, retenção final e catálogo comercial:** são decisões de produto registradas em `lacunas.md`.
 - **Números medidos de volume, latência e capacidade:** não existem antes da série.
-- **Prazo e custo:** não há estimativa aprovada; a fila de trabalho é de [`../roadmap/fases.md`](../roadmap/fases.md).
+- **Prazo e custo:** não há estimativa aprovada; a fila de trabalho é de [`../planos/index.md`](../planos/index.md).

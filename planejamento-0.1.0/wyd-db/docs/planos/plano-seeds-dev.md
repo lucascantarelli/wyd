@@ -126,7 +126,7 @@ tem comprador e vendedor distintos, e o saldo de cada conta fecha com o extrato.
 | `ops.config_revision` | 2 | duas revisões aplicadas, com autor (o DDL não tem estado de rascunho) |
 | `ops.config_change` | 6 | mudanças de taxa de refino e de drop nas duas revisões, com valor antigo e novo |
 
-## 7. Coerência que o gate confere
+## 7. Coerência que a verificação confere (`make db-seeds-check`)
 
 | Consulta | Esperado |
 |---|---|

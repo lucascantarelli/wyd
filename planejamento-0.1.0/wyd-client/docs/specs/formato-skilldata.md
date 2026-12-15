@@ -3,7 +3,7 @@
 > Pergunta: "qual é o layout medido de `SkillData.bin`, campo a campo, sem copiar o conteúdo do cliente?"
 > Público: pesquisa (RE), `wyd-client`, curadoria do `wyd-db` e QA
 > Dono: equipe do `wyd-client`
-> Base: `docs/roadmap/WYDCLI-F3.md`; `registro-do-cliente.md`; `docs/specs/formato-itemlist-e-itemname.md`
+> Base: `docs/specs/requisitos.md` (`RF-CLI-007`); `registro-do-cliente.md`; `docs/specs/formato-itemlist-e-itemname.md`
 > Revisado em: 2026-12-03
 
 **Estado:** proposto (2026-12-03) — estrutura e domínios medidos (`V`). Nenhum byte, nome ou registro do

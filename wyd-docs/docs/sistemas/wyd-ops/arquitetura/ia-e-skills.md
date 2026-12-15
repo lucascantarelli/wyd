@@ -67,7 +67,7 @@ a lista de skills, `.github/pull_request_template.md` para o registro); aqui est
 
 ### 4.1 Carregar a skill da issue
 
-Exemplo real — a fatia `WYDOPS-F5`, em `planejamento-0.1.0/wyd-ops/docs/roadmap/WYDOPS-F5.md`:
+Exemplo real — a fatia `WYDOPS-F5` (issue do GitHub), com a fase em `planejamento-0.1.0/wyd-ops/docs/planos/planejamento-do-projeto.md`:
 
 | Campo da página | Valor |
 |---|---|
@@ -252,7 +252,7 @@ Exemplo — o que a sessão seguinte precisa para retomar `WYDOPS-F5`:
     "observations": [
       "skill_principal: escrever-infra",
       "DoD: make gate verde e cobertura onde aplicável",
-      "dono do estado: planejamento-0.1.0/wyd-ops/docs/roadmap/WYDOPS-F5.md"
+      "dono do estado: planejamento-0.1.0/wyd-ops/docs/planos/planejamento-do-projeto.md"
     ]
   }]
 }

@@ -156,7 +156,7 @@ por Lucas Cantarelli (QA). Nenhum hash, nome ou data foi preenchido por suposiç
 | `docs/specs/requisitos-*.md`, `docs/specs/fluxos/*` | nada em decisão; dependem das ondas 2–5 |
 | `docs/arquitetura/seguranca-do-fio.md` | destravado por `LPRT-17` |
 | `docs/arquitetura/versionamento-e-compatibilidade.md` | alvo fixado (`LPRT-09`); falta a comparação entre builds |
-| `docs/roadmap/WYDPRT-nnn.md` | destravado por `LPRT-01` |
+| `docs/planos/reorganizacao-em-camadas.md` (fases `P1`–`P5`) | destravado por `LPRT-01` |
 
 **Não bloqueado:** `docs/index.md`, `docs/convencoes.md` e toda a onda 1 (método: guias, planos,
 prompts, skills). Na onda 2, `header.md` e `keyword-e-checksum.md` já têm forma decidida (`LPRT-02`,

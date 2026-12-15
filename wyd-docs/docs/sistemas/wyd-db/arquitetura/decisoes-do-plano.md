@@ -27,7 +27,7 @@ lacunas que já mencionam essas decisões.
 | `WYDDB-D-4` | uma página por arquivo da série nova (**34** arquivos, `0001`–`0034`), sem SQL na pasta | aprovada | 2026-11-22 | — (não registrado na fonte) | `plano-migrations.md` §3 | `P6` |
 | `WYDDB-D-5` | prefixos de ID de §9.1, independentes de qualquer numeração anterior | aprovada | 2026-11-22 | — (não registrado na fonte) | `wyd-db-0.1.0.md` §9.1 | — |
 | `WYDDB-D-6` | `docs/` é a fonte do site; `migrations/`, `src/`, `tests/`, `prompts/`, `skills/` não são publicados | aprovada | 2026-11-22 | — (não registrado na fonte) | — (não registrado na fonte) | — |
-| `WYDDB-D-7` | 40 issues iniciais distribuídas nas 7 fases de §6.10 | aprovada | 2026-11-22 | — (não registrado na fonte) | `docs/roadmap/fases.md` (`planejamento-0.1.0/wyd-db/docs/roadmap/fases.md`); `wyd-ops/docs/github-mapping.md` §7 | — |
+| `WYDDB-D-7` | 40 issues iniciais distribuídas nas 7 fases de §6.10 | aprovada | 2026-11-22 | — (não registrado na fonte) | `docs/planos/index.md` (`planejamento-0.1.0/wyd-db/docs/planos/index.md`); `wyd-ops/docs/github-mapping.md` §7 | — |
 | `WYDDB-D-8` | o teto de páginas autorais é o medido em `planos/metricas.md` (a série reescrita muda a contagem); página que não responder a §2 é descartada | aprovada | 2026-11-22 | — (não registrado na fonte) | `docs/planos/metricas.md` (`planejamento-0.1.0/wyd-db/docs/planos/metricas.md`) | — |
 
 **`D-7`:** o estado é `aprovada` porque o que foi aprovado é a **distribuição** das 40 issues; a

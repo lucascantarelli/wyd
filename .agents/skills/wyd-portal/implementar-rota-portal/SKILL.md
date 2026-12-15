@@ -34,7 +34,7 @@ description: Implementa página ou rota do portal WYD em Next.js com sessão, DT
 |---|---|---|
 | Dashboard | `planejamento-0.1.0/wyd-portal/wyd-portal-0.1.0.md` | estado e checklist do sistema |
 | Páginas | `wyd-docs/docs/sistemas/wyd-portal/` | contrato, telas, requisitos e `wyd-portal-prompt.md` |
-| Issues | `planejamento-0.1.0/wyd-portal/docs/roadmap/` | fatia, DoD e dependência |
+| Plano do sistema | `planejamento-0.1.0/wyd-portal/docs/planos/reorganizacao-em-camadas.md` | camadas, fases e critério de saída |
 | Lacunas | `planejamento-0.1.0/wyd-portal/lacunas.md` §1 | o que bloqueia a execução |
 | Código | `wyd-portal/` (Next.js): `src/dominio/`, `src/aplicacao/`, `src/adaptadores/` | aplicação do portal |
 | Gateway | `wyd-portal/src/adaptadores/saida/gateway/` e `crates/wyd-admin/src/adaptadores/entrada/http/portal/` | contrato HTTP que a tela consome |

@@ -305,7 +305,7 @@ Regras do desenho:
 
 | Fase | Entrega | Critério de saída |
 |---|---|---|
-| `P0` verdade e limpeza | apaga os dois módulos mortos; alinha portal, dublê E2E e docs ao caminho plano; documenta a `0039` | `cargo check --all-targets --features pg` verde; portal com `typecheck` verde; `uv run --project wyd-ops wyd-ops gate fast` verde |
+| `P0` verdade e limpeza | apaga os dois módulos mortos; alinha portal, dublê E2E e docs ao caminho plano; documenta a `0039` | `cargo check --all-targets --features pg` verde; portal com `typecheck` verde; `make doc-build` verde |
 | `P1` testes primeiro | `src/contrato/*` → `tests/contrato/`; `integracao_pg.rs` dividido em `moderacao`, `carteira` e `processo`; `tests/comum/` criado; CI atualizado | `cargo test --features pg --test sistema -- --test-threads=1` e `--test contrato` verdes; cobertura não cai |
 | `P2` domínio | extrai `dominio/*` puro, arquivo por assunto; `acoes/*` fica só como fachada temporária | teste de lib cobre cada regra extraída; nenhum `sqlx` em `dominio` |
 | `P3` aplicação e HTTP | portas, casos de uso, `adaptadores/entrada/http/*`, `bootstrap/*`; `http/mod.rs` deixa de existir | cada handler com um motivo para mudar; `Rota` com identificador tipado |
@@ -354,13 +354,12 @@ As decisões foram respondidas e o aceite veio em 2026-12-12. A lista abaixo gua
    para os assuntos de hoje. `D2` e `D4` mudam os dois.
 7. **Dono de `tests/comum/` definido.** `planejamento-0.1.0/wyd-ops/docs/planos/estrategia-de-testes.md`
    §3.1 diz `tests/comum/`, e `crates/wyd-db/tests/comum/` já usa essa pasta (`V`, 2026-12-11);
-   [ajustes-devops.md](../../../../ajustes-devops.md) §5.3 diz `tests/suporte/`. Duas pastas para a
+   o documento `ajustes-devops.md` (que saiu na poda de 2026-12-14) dizia `tests/suporte/`. Duas pastas para a
    mesma factory é defeito de dono, e `P1` depende da correção de `ajustes-devops.md`.
-8. **Gate rápido verde depois de `P0`.** A árvore atual tem módulo morto e migration sem página; o
-   aceite do plano pressupõe a árvore que o plano descreve, não a que está no working tree. O alvo
-   `make gate-fast` que `AGENTS.md` §9 cita não existe no `Makefile` (`V`, 2026-12-11): o comando
-   efetivo é `uv run --project wyd-ops wyd-ops gate fast`, e a divergência é defeito a corrigir no
-   dono do `AGENTS.md`.
+8. **Documentação e build verdes depois de `P0`.** A árvore atual tem módulo morto e migration sem
+   página; o aceite do plano pressupõe a árvore que o plano descreve, não a que está no working
+   tree. O gate `wyd-ops gate` foi removido em 2026-12-14 (`ADR-OPS-0023`); a verificação de
+   documento é `make doc-build` (Zensical `--strict`).
 9. **Decisão sobre o `pg` sem `sqlx` na produção.** `D4` mantém o nome do alvo; falta o dono confirmar
    que a feature `pg` passa a significar “alvo que exige PostgreSQL” e que `sqlx` vira dependência de
    desenvolvimento (consequência direta de `D1`, mas é mudança de manifesto e de CI).

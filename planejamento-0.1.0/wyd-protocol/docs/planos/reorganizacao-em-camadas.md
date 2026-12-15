@@ -23,7 +23,7 @@ A marcação é por sistema (opção A da §9.1 do checklist): o dono lê e marc
 | `Q7` cobertura | entrada nova na matriz, com `--ignore-filename-regex 'generated'` e piso de 85% na fase `P0` |
 | `Q11` teto | 300 linhas com guarda; 3 arquivos acima hoje viram dívida em `P2`–`P3` |
 | `Q13` GAP | citação por seção e item, lida em 2026-12-14 |
-| `Q17` gate | aceite documental; o gate roda na fase `P0` e no primeiro PR |
+| `Q17` verificação | aceite documental; a validação de documento é `make doc-build` (Zensical `--strict`) na fase `P0` e no primeiro PR |
 | `LPRT-03`/`LPRT-06` captura | decidido em 2026-12-14 (reposto): `LPRT-03` assume pronto e segue; `LPRT-06` espera a captura antes de implementar encoding. A captura é a opção A da §9.1 do checklist: o dono opera `ECAP` e o peer A1 com o cliente 7662 e registra data, operador e janela; a prova de byte entra com essa captura |
 
 **Estado do planejamento (`V`, 2026-12-14)**

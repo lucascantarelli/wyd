@@ -65,8 +65,8 @@ flowchart LR
 |---|---|---|
 | configuração | `wyd-docs/zensical.toml` | tema, cores, Markdown permitido, busca e `strict` |
 | identidade visual | `wyd-docs/docs/assets/stylesheets/wyd.css` | paleta da marca sobre o tema |
-| montagem | `wyd-ops/src/wyd_ops/docs/build.py` | prepara a área de trabalho e publica em `site/` |
-| gate do site | `wyd-ops/src/wyd_ops/gate/checks/links.py` | link, âncora, navegação, cabeçalho e sintaxe |
+| montagem | `make doc-build` (Zensical `--clean --strict`) | publica em `site/` e valida link e âncora |
+| validação | `zensical.toml` (`strict = true`) | o próprio gerador reprova link quebrado e âncora inexistente |
 | autoria | [`contribuir`](contribuir/index.md) | forma, processo e veredito de cada página |
 
 O `planejamento-0.1.0/` (dashboards, lacunas, roadmap, planos e specs) não é publicado: é a fonte de
@@ -93,11 +93,12 @@ planejamento, preservada no repositório.
 ## ▶️ Rodar localmente
 
 ```bash
-uv run --project wyd-ops wyd-ops docs build     # monta o site em wyd-docs/site
-make doc-build                                  # monta o site; link e âncora validados
-uv run --project wyd-ops zensical serve -f wyd-docs/zensical.toml   # prévia com recarga
-docker compose --profile gate run --rm gate     # caminho completo do CI (Linux)
+make doc-build    # monta o site em wyd-docs/site; link e âncora validados
+make doc-serve    # prévia local com recarga
 ```
+
+O build roda `cd wyd-docs && uv run zensical build --clean --strict`; não existe mais um CLI Python
+`wyd-ops` nem o perfil `gate` do Compose (removidos em 2026-12-14).
 
 > [!TIP] O build valida sozinho
 > `strict = true` no `zensical.toml` aborta o build em link quebrado ou âncora inexistente. Se o

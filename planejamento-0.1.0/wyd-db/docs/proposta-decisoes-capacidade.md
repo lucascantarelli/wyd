@@ -6,7 +6,7 @@
 > Dono: arquitetura + operação (o mesmo dono que `proposta-paginas.md` §6 dá à página)
 > Base: `lacunas.md` §2.3 (`M22`, `M25`, `M30`, `M32`) e §2.4; `wyd-db-0.1.0.md` §6.3 e §11;
 > `proposta-paginas.md` §6; `docs/planos/plano-de-documentacao.md` §2; `padrao-banco.md` `P-21`;
-> `ddl-confirmado.md` §5.1, §5.4, §5.5, §5.16, §5.33 e §5.34; `docs/roadmap/WYDDB-025.md`;
+> `ddl-confirmado.md` §5.1, §5.4, §5.5, §5.16, §5.33 e §5.34; issue [#106](https://github.com/lucascantarelli/wyd/issues/106);
 > `docs/arquitetura/fronteira-hot-cold.md`; `proposta-retencao-pendente.md` (os prazos; esta página
 > não os decide)
 > Revisado em: 2026-11-23
@@ -52,7 +52,7 @@ aberto. É esse item — não uma milestone numerada inventada — que esta pág
 | candidatos a partição | auditoria e sessão, "candidatos futuros" | `padrao-banco.md` `P-21` |
 | índices de expurgo já no DDL | `ix_person_session_expira`, `ix_audit_log_occurred`, `ix_delivery_queue_fechadas`; `ix_person_token_expira` é parcial (`WHERE used_at IS NULL`) | `ddl-confirmado.md` §4/§5.4/§5.16 |
 | índices que faltam | `pin_reset` por `expires_at`; `market_notification` por `read_at` | `ddl-confirmado.md` §5.5/§5.34; `proposta-retencao-pendente.md` §2 |
-| alerta | nenhum limiar ou alerta automático no `wyd-db`; "depende do `wyd-ops` e de medição" | `docs/roadmap/WYDDB-025.md` |
+| alerta | nenhum limiar ou alerta automático no `wyd-db`; "depende do `wyd-ops` e de medição" | issue [#106](https://github.com/lucascantarelli/wyd/issues/106) |
 | dono da operação | retenção, backup, reaper e limite de recurso | `lacunas.md` §0.3 |
 
 **Não há volume, crescimento por dia, bytes por linha, custo de vacuum nem latência medidos.** Todo
@@ -144,7 +144,7 @@ volume; não ter sinal nenhum deixa a página sem a última coluna que §6.3 ped
 **Recomendação: A.** Separa o que é regra (sinal e dono) do que é medição (limiar); `P-21` continua
 sendo a regra de partição, não um alerta. **Custo:** uma coluna qualitativa e uma condição de
 reavaliação; o limiar numérico fica para o `wyd-ops`, com a medição. **Fontes:**
-`docs/roadmap/WYDDB-025.md`; `lacunas.md` §0.3; `padrao-banco.md` `P-21`; `wyd-db-0.1.0.md` §6.3.
+issue [#106](https://github.com/lucascantarelli/wyd/issues/106); `lacunas.md` §0.3; `padrao-banco.md` `P-21`; `wyd-db-0.1.0.md` §6.3.
 **Recusa B** porque reusa um limiar de partição como alerta; **C** porque suprime a coluna.
 
 ## 5. O quadro que as três decisões produzem

@@ -3,7 +3,7 @@
 > Pergunta: "quais lacunas do `wyd-ops` estão abertas, quais fecharam e o que depende do dono ou de credencial externa?"
 > Público: arquitetura, `wyd-ops`, dono do produto e agentes
 > Dono: equipe do `wyd-ops`; aprovação de fronteira/contrato é da arquitetura
-> Base: `wyd-ops/auditoria-de-organizacao.md`; `wyd-ops/wyd-ops-0.1.0.md`; `docs/specs/requisitos.md`; `docs/roadmap/roadmap.md`; `docs/arquitetura/componentes.md`; `AGENTS.md` §5 e §9
+> Base: `wyd-ops/auditoria-de-organizacao.md`; `wyd-ops/wyd-ops-0.1.0.md`; `docs/specs/requisitos.md`; `docs/planos/planejamento-do-projeto.md`; `docs/arquitetura/componentes.md`; `AGENTS.md` §5 e §9
 > Revisado em: 2026-11-29
 
 **Estado:** proposto (2026-11-26). Este é o único lugar onde uma lacuna do `wyd-ops` tem dono, impacto, estado e desbloqueio. Cada linha termina em `fechada` (com a evidência no repositório) ou `bloqueada` (com o desbloqueio nomeado: item do pacote O1–O5 ou decisão do dono do sistema); nenhuma fica sem status. A criação deste arquivo fecha a lacuna de registro; não fecha fronteira, contrato, implementação ou decisão humana.
@@ -38,7 +38,7 @@ do dono do gate, com as seis formas restantes declaradas fora de escopo e o moti
 
 | ID | Pergunta | Por que importa | Dono | Estado |
 |---|---|---|---|---|
-| `OPS-01` | O `wyd-ops` tem dashboard, requisitos, plano de teste e roadmap com DoD? | sem esses artefatos o sistema não passa no checklist D-04 | arquitetura + `wyd-ops` | fechada (2026-11-25: `wyd-ops-0.1.0.md`, `docs/specs/requisitos.md` com 7 `RF-OPS` + 5 `RNF-OPS`, `docs/planos/plano-de-testes.md` e `docs/roadmap/index.md`/`roadmap.md` existem; gate verde) |
+| `OPS-01` | O `wyd-ops` tem dashboard, requisitos, plano de teste e roadmap com DoD? | sem esses artefatos o sistema não passa no checklist D-04 | arquitetura + `wyd-ops` | fechada (2026-11-25: `wyd-ops-0.1.0.md`, `docs/specs/requisitos.md` com 7 `RF-OPS` + 5 `RNF-OPS`, `docs/planos/plano-de-testes.md` e `docs/planos/planejamento-do-projeto.md` existem) |
 | `OPS-02` | O sistema tem registro único de lacuna e documentos sem afirmações obsoletas sobre artefatos ausentes? | sem registro, lacuna não tem dono; texto que diz "não existe" quando existe induz o agente ao erro | `wyd-ops` | fechada (2026-11-25: este `lacunas.md` criado; `wyd-ops-0.1.0.md` §4–§7, `docs/index.md` §"O que falta", `docs/arquitetura/componentes.md`, `docs/planos/plano-de-testes.md`, `docs/proposta-decisoes-ops.md` §2 e `docs/estrutura-de-pastas-e-modulos.md` alinhados; gate verde) |
 | `OPS-03` | A fronteira e os contratos O1–O5 estão aprovados pelos donos e pelos consumidores? | contrato sem aprovação produz duas implementações incompatíveis; O4 e O5 ainda não tinham ADR | arquitetura + `wyd-ops` + donos consumidores | fechada (2026-11-26: `OPS-03.1`–`OPS-03.3` fechadas em 2026-11-25; `OPS-03.4` formalizada em `ADR-OPS-0011` e `OPS-03.5` no `ADR-OPS-0007` revisado; implementação continua em F4/OPS-04) |
 | `OPS-04` | A hospedagem de produção (`Q-OPS-2` = A) foi aplicada com provedor, contrato, VPS e backup? | a decisão escolheu VPS paga, mas nada foi provisionado; produção não existe | dono do produto + `wyd-ops` | fechada (2026-12-06: decisão do dono — **produção não entra na 0.1.0** (opção C); `ADR-OPS-0002` mantido para 1.1+; provedor/região/backup/RPO/RTO não serão provisionados na 0.1.0; o que existe na 0.1.0 é homologação via free tier, conforme AGENTS.md §9. Desbloqueio restante = reabrir em 1.1 com valores definidos) |

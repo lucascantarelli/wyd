@@ -9,6 +9,11 @@
 **Estado:** aceito (2026-12-01, `Q-SKILL-3`; aplicado na mesma data). Planejamento; nenhum segredo,
 integração de produção ou configuração de cliente foi alterada.
 
+**Nota de 2026-12-14:** o gate `wyd-ops gate` foi removido em 2026-12-14 (`ADR-OPS-0023`); os domínios
+`skills`, `provas` e `links` citados abaixo não existem mais. A verificação de documento que resta é
+`make doc-build` (Zensical `--strict`), e a carga de skill é cobrada pelo registro no PR. O texto
+abaixo é o registro da data dele.
+
 ## 1. Diagnóstico
 
 A árvore chegou a 2026-12-01 com **44 `SKILL.md`** e uma lista fechada de **28 nomes**. O problema não era
@@ -92,13 +97,12 @@ registra o que não tem norma dona.
 ## 6. Como verificar
 
 ```bash
-make gate-fast                                   # skills, provas, caminhos, nomes, lacunas e contagens
-uv run --project wyd-ops wyd-ops gate check provas --root. --details
-uv run --project wyd-ops pytest wyd-ops/tests/test_skill_contract.py
+make doc-build                                   # Zensical --strict: link e âncora do site
 ```
 
-O gate prova a lista, os formulários, o roteador, o carregador e o caminho citado. A carga em si é ato do
-agente e continua cobrada pelo registro do PR; nenhum gate executa o agente.
+O gate — removido em 2026-12-14 (`ADR-OPS-0023`) — provava a lista, os formulários, o roteador, o
+carregador e o caminho citado. Hoje a verificação de documento é `make doc-build`; a carga de skill é
+ato do agente e continua cobrada pelo registro do PR.
 
 ## 7. Auditoria de critérios — confronto com as removidas
 

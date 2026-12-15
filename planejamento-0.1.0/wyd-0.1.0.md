@@ -659,7 +659,7 @@ depois da rodada e da captura é a primeira ficha assinada de `LCLI-03` e as med
 > `wyd-protocol` com comportamento, os demais com esqueleto (§1.1.1).
 
 O **cruzamento plano × código** — o que está implementado, o que é esqueleto e o que ainda não tem crate —
-está em [`mapa-de-gaps.md`](planejamento-0.1.0/GAP_INVENTORY.md), por sistema. Esta seção fica com o
+está em [`GAP_INVENTORY.md`](GAP_INVENTORY.md), por sistema. Esta seção fica com o
 desenho e a ordem; o mapa mede a distância até o código.
 
 ### 7.1 Responsabilidade por sistema

@@ -118,7 +118,7 @@ de dano/alcance, sem bloquear a F7.
 - **Dono:** `wyd-ops` + arquitetura. **Evidência:** resposta do dono a `ask_questions`, 2026-11-20;
   refletida em `docs/specs/requisitos.md` (`RF-POR-010`), `docs/arquitetura/consumo-do-banco.md`
   (§2/§8), `docs/arquitetura/rotas-e-permissoes.md` (§3/§6), `docs/arquitetura/fronteira.md` (§4/§8),
-  `docs/specs/analise-do-prompt.md` e `docs/roadmap/roadmap.md` (F4).
+  `docs/specs/analise-do-prompt.md` e `docs/planos/index.md` (F4).
 - **Reconfirmada em 2026-11-20, com a expansão do monitoramento:** as seis telas do portal legado
   (resumo, servidor, Prometheus, painéis, logs e telemetria do launcher) usam Prometheus, Loki e
   Grafana do `wyd-ops`; o dono recusou tabela de eventos em `portal` e recusou reduzir o escopo.
@@ -207,7 +207,7 @@ de dano/alcance, sem bloquear a F7.
 - **Fecha em:** 2026-11-23, com o “sim” do dono de operação à opção A. A implementação do agendador,
   do alerta e da rota do BFF continua pendente e não é condição para o fechamento da lacuna.
 - **Dono:** arquitetura + `wyd-ops`. **Evidência:** resposta do dono a `ask_questions`, 2026-11-23;
-  `RF-POR-025`; `roadmap.md` F9; `armaria-e-mercado.md` D4. **Revisado em:** 2026-11-23.
+  `RF-POR-025`; `docs/planos/reorganizacao-em-camadas.md`; `armaria-e-mercado.md` D4. **Revisado em:** 2026-11-23.
 
 ## 3. Lacunas fechadas
 
@@ -219,8 +219,8 @@ de dano/alcance, sem bloquear a F7.
 | `LAC-POR-04` | Rankings consultam `game` diretamente com `LIMIT` e cache de 60 s no BFF; nenhuma tabela/view materializada nova. | `docs/arquitetura/consumo-do-banco.md` §4 |
 | `LAC-POR-05` | MFA de staff: TOTP em `portal.person_authenticator`, ligado a `portal.person`, obrigatório para `admin`/`moderator`; `member` fora da `0.1.0`. | `planejamento-0.1.0/wyd-portal/docs/specs/requisitos.md` §1 (`RF-POR-013`) |
 | `LAC-POR-06` | Telemetria de canal vem da fonte externa: `/metrics` Prometheus do `wyd-server`, coletado pela pilha do `wyd-ops`; o portal consulta a API do Prometheus e mostra “não medido” quando falha. Nenhuma tabela. | `docs/arquitetura/consumo-do-banco.md` §2 |
-| `LAC-POR-08` | Ficha sem número inventado: durabilidade não existe no cliente e não vira coluna; dano e alcance só entram com origem provada. Enquanto não houver captura, `stat_source = 'effect_names'` e a ficha declara a estatística como não medida. | `armaria-e-mercado.md` D1; `docs/specs/requisitos.md` `RF-POR-021`; `docs/roadmap/roadmap.md` F7; `0009` §10 e `ddl-confirmado.md` §5.12 |
-| `LAC-POR-09` | O BFF do portal fecha o leilão vencido, com `SKIP LOCKED`, uma transação por anúncio e `Idempotency-Key` no `wyd-admin`; o `wyd-ops` agenda e alerta. Falha deixa o anúncio `ativo` e reentrante, sem transação nem devolução até o sucesso. | `lacunas.md` §2; `docs/proposta-decisoes-portal.md` §4–§5; `armaria-e-mercado.md` D4; `docs/roadmap/roadmap.md` F9 |
+| `LAC-POR-08` | Ficha sem número inventado: durabilidade não existe no cliente e não vira coluna; dano e alcance só entram com origem provada. Enquanto não houver captura, `stat_source = 'effect_names'` e a ficha declara a estatística como não medida. | `armaria-e-mercado.md` D1; `docs/specs/requisitos.md` `RF-POR-021`; `docs/planos/index.md` F7; `0009` §10 e `ddl-confirmado.md` §5.12 |
+| `LAC-POR-09` | O BFF do portal fecha o leilão vencido, com `SKIP LOCKED`, uma transação por anúncio e `Idempotency-Key` no `wyd-admin`; o `wyd-ops` agenda e alerta. Falha deixa o anúncio `ativo` e reentrante, sem transação nem devolução até o sucesso. | `lacunas.md` §2; `docs/proposta-decisoes-portal.md` §4–§5; `armaria-e-mercado.md` D4; `docs/planos/index.md` F9 |
 
 **Reconfirmação de 2026-11-20 (expansão do monitoramento):** as três decisões de arquitetura foram
 levadas de novo ao dono, com alternativas, e mantidas — ranking com `LIMIT` e cache de 60 s, TOTP em

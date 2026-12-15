@@ -24,7 +24,7 @@ A marcação é por sistema (opção A da §9.1 do checklist): o dono lê e marc
 | `Q10` `tests/` | fora do denominador da cobertura, como no `wyd-db` |
 | `Q11` teto | 300 linhas com guarda; nenhum arquivo acima hoje |
 | `Q13` GAP | citação por seção e item, lida em 2026-12-14 |
-| `Q17` gate | aceite documental; o gate roda na fase `C0` e no primeiro PR |
+| `Q17` verificação | aceite documental; a validação de documento é `make doc-build` (Zensical `--strict`) na fase `C0` e no primeiro PR |
 
 **Estado do planejamento (`V`, 2026-12-14)**
 

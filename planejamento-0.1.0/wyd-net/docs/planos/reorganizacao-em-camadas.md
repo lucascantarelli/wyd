@@ -3,7 +3,7 @@
 > Pergunta: "como o `wyd-net` separa política de sessão, caso de uso de conexão e adaptador Tokio, sem deixar arquivos vazios, sem duplicar protocolo e com testes reais de transporte?"
 > Público: desenvolvimento, arquitetura e QA do `wyd-net`
 > Dono: equipe do `wyd-net`
-> Base: [plano de testes](plano-de-testes.md); [métricas](metricas.md); [reorganização do `wyd-protocol`](../../../wyd-protocol/docs/planos/reorganizacao-em-camadas.md); [reorganização do `wyd-server`](../../../wyd-server/docs/planos/reorganizacao-em-camadas.md); [reorganização do `wyd-db`](../../../wyd-db/docs/planos/proposta-reorganizacao-em-camadas.md); [reorganização do `wyd-admin`](../../../wyd-admin/docs/planos/reorganizacao-em-camadas.md); [reorganização do `wyd-portal`](../../../wyd-portal/docs/planos/reorganizacao-em-camadas.md)
+> Base: [reorganização do `wyd-protocol`](../../../wyd-protocol/docs/planos/reorganizacao-em-camadas.md); [reorganização do `wyd-server`](../../../wyd-server/docs/planos/reorganizacao-em-camadas.md); [reorganização do `wyd-db`](../../../wyd-db/docs/planos/proposta-reorganizacao-em-camadas.md); [reorganização do `wyd-admin`](../../../wyd-admin/docs/planos/reorganizacao-em-camadas.md); [reorganização do `wyd-portal`](../../../wyd-portal/docs/planos/reorganizacao-em-camadas.md)
 > Revisado em: 2026-12-14
 
 **Estado:** proposta (2026-12-14). Nenhum código foi alterado; o aceite do dono libera a fase `N0`.
@@ -24,7 +24,7 @@ A marcação é por sistema (opção A da §9.1 do checklist): o dono lê e marc
 | `Q10` `tests/` | fora do denominador da cobertura, como no `wyd-db` |
 | `Q11` teto | 300 linhas com guarda; nenhum arquivo acima hoje |
 | `Q13` GAP | citação por seção e item, lida em 2026-12-14 |
-| `Q17` gate | aceite documental; o gate roda na fase `N0` e no primeiro PR |
+| `Q17` verificação | aceite documental; a validação de documento é `make doc-build` (Zensical `--strict`) na fase `N0` e no primeiro PR |
 | `LNET-01` limite | decidido em 2026-12-14 (reposto): esperar a medição antes da `N3`; sem valor provisório. A medição é a opção A da §9.1 do checklist: janela com o server no Compose e os bots em loopback, dono `wyd-bots` + `wyd-ops`; destrava a `N3` com valor medido |
 
 **Estado do planejamento (`V`, 2026-12-14)**
@@ -214,8 +214,7 @@ fase só fecha com o dono do número refletindo o crate.
 
 | Documento | O que registra | Quando atualizar |
 |---|---|---|
-| [`métricas`](metricas.md) | módulos, linhas e testes medidos | toda fase que mover ou dividir arquivo |
-| [`plano de testes`](plano-de-testes.md) | níveis, alvos e piso de cobertura | toda fase que criar alvo, teste ou meta |
+| [`métricas`](../../../wyd-ops/docs/planos/metricas.md) e o §6 deste plano | módulos, linhas e testes medidos; níveis, alvos e piso de cobertura | toda fase que mover, dividir ou criar teste |
 | [`componentes`](../../../../wyd-docs/docs/sistemas/wyd-net/arquitetura/componentes.md) | fronteira e mapa de módulos | toda fase que mudar camada ou nome público |
 | [`requisitos`](../specs/requisitos.md) | RF/RNF do transporte e da sessão | toda mudança de contrato público |
 | [`lacunas`](../../lacunas.md) | `LNET-01` e decisões do dono | toda decisão fechada ou medição nova |

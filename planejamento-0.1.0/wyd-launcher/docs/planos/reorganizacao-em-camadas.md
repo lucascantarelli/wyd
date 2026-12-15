@@ -24,7 +24,7 @@ A marcação é por sistema (opção A da §9.1 do checklist): o dono lê e marc
 | `Q11` teto | 300 linhas com guarda; os 4 arquivos acima hoje viram dívida em `L2`–`L4` |
 | `Q13` GAP | citação por seção e item, lida em 2026-12-14 |
 | `Q16` UI | a UI segue neste sistema, com plano próprio (§4 da árvore) |
-| `Q17` gate | aceite documental; o gate roda na fase `L0` e no primeiro PR |
+| `Q17` verificação | aceite documental; a validação de documento é `make doc-build` (Zensical `--strict`) na fase `L0` e no primeiro PR |
 | `LLCH-06` termo e atalho | decidido em 2026-12-14: o termo do portal é reusado, com a versão aceita gravada; o atalho usa o nome do produto |
 
 **Estado do planejamento (`V`, 2026-12-14)**

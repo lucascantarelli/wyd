@@ -461,7 +461,7 @@ produção.
 | `B2` modelagem e integridade | revisão por agregado, `CHECK`/`FK`/trigger que faltam, DDL confirmado | página de cada agregado aceita; `ddl-confirmado.md` atualizado |
 | `B3` série nova | `0001`–`00NN` só de estrutura, dado fora | `up`/`down`/`up` verde; `SCHEMA_VERSION` igual ao topo |
 | `B4` seeds | partição de §9.1, staff, personagens, mercado, conteúdo | base de dev completa; `dev.sql` atualizado |
-| `B5` segurança e docs | `GRANT` por schema, retenção, páginas e ADRs | `gate full` verde; nenhuma página citando estrutura antiga |
+| `B5` segurança e docs | `GRANT` por schema, retenção, páginas e ADRs | `make doc-build` verde; nenhuma página citando estrutura antiga |
 
 ## 14. O que falta para fechar
 

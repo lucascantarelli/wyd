@@ -57,7 +57,7 @@ não corrompe os dois arquivos de configuração quando aplicado a uma cópia by
 
 ## 5. Referências
 
-- Issue #134 (WYDCLI-F1) e [`WYDCLI-F1.md`](../roadmap/WYDCLI-F1.md).
-- [`WYDCLI-F2.md`](../roadmap/WYDCLI-F2.md) e `LCLI-03` em [`lacunas.md`](../../lacunas.md).
+- Issue #134, sobre patch e configuração do cliente.
+- `LCLI-02` e `LCLI-03` em [`lacunas.md`](../../lacunas.md).
 - [`roteiro-manual-de-captura-a1.md`](../planos/roteiro-manual-de-captura-a1.md) §4–§8.
 - `crates/wyd-launcher/src/serverlist.rs` e `wyd-client/tools/src/adapters.rs`.

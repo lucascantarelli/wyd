@@ -405,12 +405,12 @@ teste.
 
 | Fase | Entrega | Critério de saída |
 |---|---|---|
-| `W0` páginas | esta proposta aceita; `mapa-do-crate.md` atualizado; páginas de §8 da primeira leva escritas | `uv run --project wyd-ops wyd-ops gate fast` verde, sem código novo |
+| `W0` páginas | esta proposta aceita; `mapa-do-crate.md` atualizado; páginas de §8 da primeira leva escritas | `make doc-build` verde, sem código novo |
 | `W1` divisão do SQL | `repo/pg.rs` dividido em `repo/<agregado>.rs`, ainda sem porta | suíte PG verde sem mudança de teste |
 | `W2` renomeação | `migracao/` e `provisionamento/` com os nomes de §4, API pública renomeada, 36 páginas e 129 citações atualizadas, testes e binários ajustados | todos os alvos de teste verdes; nenhuma mudança de comportamento; `grep` sem caminho antigo em `src/` |
 | `W3` domínio, porta e adaptador | `modelo/`, `dominio/`, `porta/`, `adaptador/postgres/`, `pool/` e `UnidadeDeTrabalho`; `repo/` vira adaptador | cada agregado com cenário PG verde; `sqlx` fora de `dominio` e `porta` |
 | `W4` absorção | um agregado do admin por vez (§7) | `sqlx` do admin cai a cada entrega; nenhum cenário do admin muda de resultado |
-| `W5` limpeza | `repo/` removido, reexports ajustados, páginas antigas `substituído`, contagens remedidas | `cargo doc --no-deps` e `uv run --project wyd-ops wyd-ops gate full` verdes |
+| `W5` limpeza | `repo/` removido, reexports ajustados, páginas antigas `substituído`, contagens remedidas | `cargo doc --no-deps` e `make doc-build` verdes |
 
 `W1` reduz risco sem pedir decisão nova; `W2` é mecânica e vem antes de `W3` porque o caminho público
 novo é o que os adaptadores importam; `W4` só começa com `W3` fechada, um agregado por PR.
@@ -449,9 +449,9 @@ O admin não recebe `Transaction` nem `PgPool`. Sem `D7=A`, `D1` seria só mudan
    a regra de dependência; `D5` e `D6` mudam os dois na mesma entrega.
 8. **Dono de `tests/comum/` confirmado.** O crate já usa `tests/comum/` (`V`, 2026-12-11), mas
    `ajustes-devops.md` §5.3 ainda diz `tests/suporte/`; a divergência precisa de correção no dono.
-9. **Gate verde depois de `W1`.** A árvore atual reprova em `ambiente`, `provas` e `testes`
-   (`V`, 2026-12-11), por defeitos que já estavam antes desta proposta; o aceite pressupõe gate
-   verde, não árvore vermelha.
+9. **Verificação verde depois de `W1`.** A árvore atual reprovava em `ambiente`, `provas` e `testes`
+   (`V`, 2026-12-11), por defeitos que já estavam antes desta proposta; o gate foi removido em
+   2026-12-14 (`ADR-OPS-0023`) e a verificação de documento é `make doc-build`.
 
 Os nove foram fechados até 2026-12-12; esta página está `aceito` e `W0`–`W5` foram executados.
 
@@ -461,7 +461,7 @@ Os nove foram fechados até 2026-12-12; esta página está `aceito` e `W0`–`W5
 |---|---|---|
 | renomear 35 módulos e a API em um commit só | revisão impossível e conflito com trabalho em curso | `W2` é `git mv` + rename de símbolo, sem edição de lógica; revisão por pasta |
 | renomear e “melhorar” na mesma entrega | defeito novo escondido atrás de diff grande | proibido: `W2` não muda comportamento; melhoria é entrega com página |
-| citação antiga sobra em documento publicado | leitor segue caminho morto | `grep` de caminho antigo é critério de saída de `W2`; `gate caminhos` reprova citação morta |
+| citação antiga sobra em documento publicado | leitor segue caminho morto | `grep` de caminho antigo é critério de saída de `W2`; link quebrado reprova `make doc-build` |
 | mover 87 consultas de uma vez | cenário PostgreSQL quebra sem dizer qual consulta | `W4` move um agregado por vez |
 | transação com o ack do `wyd-server` | `kick`/`broadcast` publicam escrita antes do ack | a UoW do `wyd-db` expõe o mesmo contrato de 3,5 s; o cenário de concorrência é critério de `W4` |
 | duas cópias do mesmo SQL na transição | admin e `wyd-db` divergem na regra | uma entrega por agregado, sem cópia em `develop` |

@@ -170,7 +170,7 @@ leitura.
 | `LNET-01` | `Q-NET-1` = A em `ADR-NET-0001` (aceito) e execução autorizada em 2026-11-25 | esqueleto do transporte, escada de carga, `medicoes-lnet-01-lbot-03.md` §4.6 preenchido e teste de recusa por motivo | QA + `wyd-ops`/`wyd-net` |
 | `LBOT-03` | `Q-BOT-3` = A e execução autorizada em 2026-11-25 | esqueleto dos bots, execução datada e job de CI que reprova abaixo do congelado | QA + `wyd-ops`/`wyd-bots` |
 | `A20` | MFA obrigatório para staff antes de publicar (2026-11-18, reafirmado em 2026-11-25); segue `externa` | ADR de segurança do portal, fluxo de inscrição/recuperação e teste que recusa staff sem segundo fator | `wyd-portal` |
-| `M21` | fechar por fatia, rota a rota (2026-11-25); segue `externa` | telas das fatias `WYDPOR-F0`–`F11` com E2E verde e relatório de execução | `wyd-portal` |
+| `M21` | fechar por fatia, rota a rota (2026-11-25); segue `externa` | telas do portal (`rotas-e-permissoes.md`) com E2E verde e relatório de execução | `wyd-portal` |
 
 Duas dessas execuções não podem começar hoje: `LNET-01`/`LBOT-03` esperam a implementação do ambiente
 efêmero de `OPS-03.1`, cujo contrato já foi aprovado e está na

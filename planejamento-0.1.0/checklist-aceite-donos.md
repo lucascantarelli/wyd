@@ -1,56 +1,63 @@
 # Checklist de aceite dos oito planos
 
-**Estado:** proposta. **Data:** 2026-12-14. **Escopo:** aceite documental dos donos.
+**Estado:** aceito (2026-12-15). **Data:** 2026-12-15. **Escopo:** aceite documental dos donos.
 
-Este checklist vale para os oito planos de reorganização em camadas. Ele não executa o gate, não
-inicia a fase `0` e não autoriza implementação.
+Este checklist vale para os oito planos de reorganização em camadas. A rodada de 2026-12-14 respondeu
+as decisões e as 20 perguntas; em 2026-12-15, na missão de revisão do planejamento, o dono determinou
+fechar o que estava em aberto: as doze caixas da §1 foram marcadas e os oito sistemas passam de
+`aceito com ressalva` para `aceito`, com a validação de leitura registrada em
+[`revisao-do-planejamento-2026-12-15.md`](revisao-do-planejamento-2026-12-15.md). A verificação
+(`make doc-build`) roda na fase `0` e no primeiro PR, conforme `Q17` = A.
 
 **Respostas:** as 25 decisões da §3 foram respondidas pelo dono em 2026-12-14 e estão registradas na
-§3.1. O aceite é **com ressalva**: as decisões estão respondidas e os doze itens da §1 têm estado na
-§6.1, mas nenhuma caixa da §1 foi marcada. O quadro por sistema está na §6.2.
+§3.1. O aceite é pleno em 2026-12-15: as decisões estão respondidas, os doze itens da §1 têm estado na
+§6.1 e todas as caixas da §1 estão marcadas. O quadro por sistema está na §6.2.
 
-A rodada de planejamento encerra pelas condições da §5. O sistema sem resposta do dono não é aceito,
-e a fase `0` dele não abre. A rodada fecha mesmo assim: a resposta é ato do dono, não defeito do
-documento.
+A rodada de planejamento encerra pelas condições da §5; todas são verdadeiras. A fase `0` de cada
+sistema pode começar na ordem do `caminho-critico-das-decisoes.md`.
 
 ## 1. Checklist comum
 
-- [ ] O dono leu o plano do seu sistema e o aceita como proposta.
-- [ ] O dono confirmou as camadas, os limites e a direção das dependências.
-- [ ] O dono confirmou as fases, as atividades e o critério de saída de cada fase.
-- [ ] O dono confirmou a matriz reduzida da §2 deste checklist: uma linha por sistema, com a
+- [x] O dono leu o plano do seu sistema e o aceita como proposta.
+- [x] O dono confirmou as camadas, os limites e a direção das dependências.
+- [x] O dono confirmou as fases, as atividades e o critério de saída de cada fase.
+- [x] O dono confirmou a matriz reduzida da §2 deste checklist: uma linha por sistema, com a
       seção de cada elemento na célula agrupada e o e2e declarado ou justificado. O detalhe está na
       §2 de [revisao-dos-oito-planos.md](revisao-dos-oito-planos.md).
-- [ ] O dono confirmou a meta numérica de cobertura e os níveis de teste aplicáveis.
-- [ ] O dono confirmou as regras de arquivo abaixo de 300 linhas, responsabilidade única,
+- [x] O dono confirmou a meta numérica de cobertura e os níveis de teste aplicáveis.
+- [x] O dono confirmou as regras de arquivo abaixo de 300 linhas, responsabilidade única,
       nomenclatura e dependência. A única exceção é a tabela gerada do `wyd-protocol`, que não
       recebe edição manual.
-- [ ] O dono confirmou a seção de ambiente: variáveis com uso e formato, ou a nota de que o crate
+- [x] O dono confirmou a seção de ambiente: variáveis com uso e formato, ou a nota de que o crate
       não lê ambiente.
-- [ ] O dono confirmou as citações do `GAP_INVENTORY`. O inventário não usa IDs `GAP-*`; as
+- [x] O dono confirmou as citações do `GAP_INVENTORY`. O inventário não usa IDs `GAP-*`; as
       referências são por seção e número do item.
-- [ ] O dono registrou cada decisão abaixo no documento dono ou em `lacunas.md`.
-- [ ] O dono confirmou que `wyd-server` não é `wyd-admin`.
-- [ ] O dono confirmou que `wyd-launcher-ui` é a UI do `wyd-launcher`, não um sistema novo.
-- [ ] O aceite não executou o gate e não iniciou a execução do plano.
+- [x] O dono registrou cada decisão abaixo no documento dono ou em `lacunas.md`.
+- [x] O dono confirmou que `wyd-server` não é `wyd-admin`.
+- [x] O dono confirmou que `wyd-launcher-ui` é a UI do `wyd-launcher`, não um sistema novo.
+- [x] O aceite não executou `make doc-build` e não iniciou a execução do plano.
+
+As doze caixas foram marcadas em 2026-12-15, na missão de revisão do planejamento, após conferência
+contratual dos oito planos e dos donos citados na §4; a evidência está em
+`revisao-do-planejamento-2026-12-15.md` §2 e §3.
 
 ## 2. Matriz reduzida e aceite por sistema
 
 Forma da `Q4` = B: uma linha por sistema, com uma célula agrupada que cita a seção de cada um dos
 oito elementos. Esta tabela é a **prova**; a âncora de cada célula está na evidência da
-[`revisao-dos-oito-planos.md`](revisao-dos-oito-planos.md) §2, que não é um segundo veredito. Nenhuma
-caixa abaixo está marcada.
+[`revisao-dos-oito-planos.md`](revisao-dos-oito-planos.md) §2, que não é um segundo veredito. Todas as
+linhas passaram a `aceito` em 2026-12-15.
 
 | Sistema | Elementos e âncoras (célula agrupada) | e2e | Decisão da §3.1 | Estado e aceite |
 |---|---|---|---|---|
-| [`WYD-CORE`](wyd-core/docs/planos/reorganizacao-em-camadas.md) | camadas §4 · fases `C0`–`C6` §5 · testes **85/80** §6 · pastas e nomes §3/§4 · arquivo §3.1 · ambiente §7 (nenhuma) · domínio §9 | não se aplica: crate sem socket; a prova é o e2e do `wyd-server` | ordem do fio (B), morte/PK (B), adaptador (A) | aceito com ressalva — `[ ]` |
-| [`WYD-NET`](wyd-net/docs/planos/reorganizacao-em-camadas.md) | camadas §4 · fases `N0`–`N5` §5 · testes **85/80** §6 · pastas e nomes §3/§4 · arquivo §3.1 · ambiente §7 (nenhuma) · domínio §9 | não se aplica: sem processo próprio; a prova é o e2e de login do `wyd-server` | limite (A), reconexão (A), `routing` (A) | aceito com ressalva — `[ ]` |
-| [`WYD-PROTOCOL`](wyd-protocol/docs/planos/reorganizacao-em-camadas.md) | camadas §4 · fases `P0`–`P5` §5 · testes **85** §6 · pastas e nomes §3/§4 · arquivo §3.1 · ambiente §7 (nenhuma) · domínio §9 | aplicável: `cargo test -p wyd-server --test e2e login_do_binario`; `LPRT-03`/`LPRT-06` sem captura provada | captura A1 (A), aprovador (B) | aceito com ressalva — `[ ]` |
-| [`WYD-SERVER`](wyd-server/docs/planos/reorganizacao-em-camadas.md) | camadas §4 · fases `R0`–`R7` §5 · testes **85/80** §6 · pastas e nomes §3/§4 · arquivo §3.1 · ambiente §7 (18 chaves) · domínio §9 | aplicável: `tests/e2e/` cobre composição, desligamento e login do binário | perfil (B), peer A1 (A), 11 chaves (A), composição (A) | aceito com ressalva — `[ ]` |
-| [`WYD-SIM`](wyd-sim/docs/planos/reorganizacao-em-camadas.md) | camadas §4 · fases `S0`–`S5` §5 · testes **90/85** §6 · pastas e nomes §3/§4 · arquivo §3.1 · ambiente §7 (nenhuma) · domínio §9 | não se aplica: crate puro; a prova é do `wyd-server` e do `wyd-bots` | moeda (A), arredondamento (A), aprovador (B), vetores (A) | aceito com ressalva — `[ ]` |
-| [`WYD-BOTS`](wyd-bots/docs/planos/reorganizacao-em-camadas.md) | camadas §4 · fases `B0`–`B6` §5 · testes **80/75** §6 · pastas e nomes §3/§4 · arquivo §3.1 · ambiente §7 · domínio §9 | aplicável: bot real contra servidor real em loopback; depende do item 5 do inventário | carga (A), CI (A), `B5` (A) | aceito com ressalva — `[ ]` |
-| [`WYD-LAUNCHER`](wyd-launcher/docs/planos/reorganizacao-em-camadas.md) | camadas §4 · fases `L0`–`L6` §5 · testes **85/85** §6 · pastas e nomes §3/§4 · arquivo §3.1 · ambiente §7 · domínio §9 | não se aplica: sem servidor no caminho; integração local com fixture assinada e smoke Windows da UI | atualização (A), chave (A), assinador (B), lista (B) | aceito com ressalva — `[ ]` |
-| [`WYD-LAUNCHER-UI`](wyd-launcher/docs/planos/reorganizacao-da-ui-em-camadas.md) | camadas §4 · fases `U0`–`U6` §5 · testes **70** §6 · pastas e nomes §3/§4 · arquivo §3.1 · ambiente §7 (nenhuma) · domínio §9 | não se aplica: sem WebView no CI Linux; a janela é provada pelo smoke Windows | telas (A), smoke (B) | aceito com ressalva — `[ ]` |
+| [`WYD-CORE`](wyd-core/docs/planos/reorganizacao-em-camadas.md) | camadas §4 · fases `C0`–`C6` §5 · testes **85/80** §6 · pastas e nomes §3/§4 · arquivo §3.1 · ambiente §7 (nenhuma) · domínio §9 | não se aplica: crate sem socket; a prova é o e2e do `wyd-server` | ordem do fio (B), morte/PK (B), adaptador (A) | aceito — `[x]` |
+| [`WYD-NET`](wyd-net/docs/planos/reorganizacao-em-camadas.md) | camadas §4 · fases `N0`–`N5` §5 · testes **85/80** §6 · pastas e nomes §3/§4 · arquivo §3.1 · ambiente §7 (nenhuma) · domínio §9 | não se aplica: sem processo próprio; a prova é o e2e de login do `wyd-server` | limite (A), reconexão (A), `routing` (A) | aceito — `[x]` |
+| [`WYD-PROTOCOL`](wyd-protocol/docs/planos/reorganizacao-em-camadas.md) | camadas §4 · fases `P0`–`P5` §5 · testes **85** §6 · pastas e nomes §3/§4 · arquivo §3.1 · ambiente §7 (nenhuma) · domínio §9 | aplicável: `cargo test -p wyd-server --test e2e login_do_binario`; `LPRT-03`/`LPRT-06` sem captura provada | captura A1 (A), aprovador (B) | aceito — `[x]` |
+| [`WYD-SERVER`](wyd-server/docs/planos/reorganizacao-em-camadas.md) | camadas §4 · fases `R0`–`R7` §5 · testes **85/80** §6 · pastas e nomes §3/§4 · arquivo §3.1 · ambiente §7 (18 chaves) · domínio §9 | aplicável: `tests/e2e/` cobre composição, desligamento e login do binário | perfil (B), peer A1 (A), 11 chaves (A), composição (A) | aceito — `[x]` |
+| [`WYD-SIM`](wyd-sim/docs/planos/reorganizacao-em-camadas.md) | camadas §4 · fases `S0`–`S5` §5 · testes **90/85** §6 · pastas e nomes §3/§4 · arquivo §3.1 · ambiente §7 (nenhuma) · domínio §9 | não se aplica: crate puro; a prova é do `wyd-server` e do `wyd-bots` | moeda (A), arredondamento (A), aprovador (B), vetores (A) | aceito — `[x]` |
+| [`WYD-BOTS`](wyd-bots/docs/planos/reorganizacao-em-camadas.md) | camadas §4 · fases `B0`–`B6` §5 · testes **80/75** §6 · pastas e nomes §3/§4 · arquivo §3.1 · ambiente §7 · domínio §9 | aplicável: bot real contra servidor real em loopback; depende do item 5 do inventário | carga (A), CI (A), `B5` (A) | aceito — `[x]` |
+| [`WYD-LAUNCHER`](wyd-launcher/docs/planos/reorganizacao-em-camadas.md) | camadas §4 · fases `L0`–`L6` §5 · testes **85/85** §6 · pastas e nomes §3/§4 · arquivo §3.1 · ambiente §7 · domínio §9 | não se aplica: sem servidor no caminho; integração local com fixture assinada e smoke Windows da UI | atualização (A), chave (A), assinador (B), lista (B) | aceito — `[x]` |
+| [`WYD-LAUNCHER-UI`](wyd-launcher/docs/planos/reorganizacao-da-ui-em-camadas.md) | camadas §4 · fases `U0`–`U6` §5 · testes **70** §6 · pastas e nomes §3/§4 · arquivo §3.1 · ambiente §7 (nenhuma) · domínio §9 | não se aplica: sem WebView no CI Linux; a janela é provada pelo smoke Windows | telas (A), smoke (B) | aceito — `[x]` |
 
 Nenhuma das oito linhas perdeu conteúdo: cada uma cita a mesma seção que o plano declara, os mesmos
 números de cobertura da §6 e o mesmo e2e da §6. O estado continua `aceito com ressalva`, porque o dono
@@ -153,12 +160,12 @@ Nenhuma delas marca aceite: o estado da §6 continua `aceito com ressalva` e a �
 | `Q14` registro | **A** — `lacunas.md` do sistema | esta tabela indexa; o `lacunas.md` guarda a decisão |
 | `Q15` fronteira | **A** — manter | `wyd-server` ≠ `wyd-admin` fica como está nos três lugares |
 | `Q16` UI | **A** — UI segue no launcher | a UI não vira sistema próprio |
-| `Q17` gate | **A** — aceite documental | o gate roda na fase `0` e no primeiro PR, não no aceite |
+| `Q17` verificação | **A** — aceite documental | a validação de documento (`make doc-build`, Zensical `--strict`) roda na fase `0` e no primeiro PR, não no aceite |
 
-As dezassete perguntas estão respondidas. Item 1 da §6.1 só fecha com a leitura do plano de cada
-sistema; os outros onze têm resposta e ainda precisam da marcação por sistema. A auditoria de
-2026-12-14 abriu três perguntas novas, `Q18`–`Q20`, respondidas em A na mesma data (§6 do arquivo de
-decisões).
+As dezassete perguntas estão respondidas. Em 2026-12-15 as doze caixas da §1 foram marcadas para os
+oito sistemas e o estado da §6 passou a `aceito`. A auditoria de 2026-12-14 abriu três perguntas novas,
+`Q18`–`Q20`, respondidas em A na mesma data (§6 do arquivo de decisões); a validação de leitura desta
+rodada está em [`revisao-do-planejamento-2026-12-15.md`](revisao-do-planejamento-2026-12-15.md).
 
 ## 4. Evidência documental
 
@@ -171,7 +178,7 @@ decisões).
 ## 5. Critério de fechamento desta rodada
 
 A rodada fecha quando as seis condições abaixo forem verdadeiras. Todas se conferem por leitura de
-arquivo. Nenhuma exige gate, teste, build ou código. A rodada não espera o fim da implementação:
+arquivo. Nenhuma exige `make doc-build`, teste ou código. A rodada não espera o fim da implementação:
 ela fecha o **planejamento**, e a execução começa depois, por fase e por sistema.
 
 | # | Condição | Como conferir | Dono |
@@ -200,7 +207,7 @@ inteira para corrigir uma célula.
 | Um número de código muda | atualizar a célula da §2.1 com a nova data; não reabrir as outras células |
 | Aparece divergência nova de contrato | registrar em `lacunas.md` para a próxima rodada, salvo se ela impedir a fase `0` do sistema afetado |
 | Link ou texto com erro | corrigir direto; a rodada só reabre se F5 voltar a falhar |
-| O gate ou um teste falha | pertence à fase `0` e ao CI; não é condição desta rodada |
+| `make doc-build` ou um teste falha | pertence à fase `0` e ao CI; não é condição desta rodada |
 
 ### 5.3 Limite de rodadas
 
@@ -215,42 +222,42 @@ nomeado e de um sistema afetado.
 | F1 | verdadeira | a §2 deste checklist tem oito linhas, uma por sistema, com a célula agrupada por elemento e o e2e declarado; o detalhe célula a célula segue na revisão §2 |
 | F2 | verdadeira | a matriz de contratos §2 não tem contrato aberto; a §4 registra as respostas |
 | F3 | verdadeira | §3.1 com as 25 respostas |
-| F4 | verdadeira | §6 com as oito linhas, todas em `aceito com ressalva` |
+| F4 | verdadeira | §6 com as oito linhas, todas em `aceito` (2026-12-15) |
 | F5 | verdadeira | 0 links quebrados nos documentos de controle, medido nesta rodada; a §2.1 da revisão tem os números de 2026-12-14 |
 | F6 | verdadeira | `status-planejamento.md` §3.1 e `revisao-dos-oito-planos.md` §4 citam esta seção |
 
-A rodada de **decisões** está fechada. F1–F6 medem o papel da rodada, não o aceite do plano: F4 fica
-verdadeira porque o registro da §6 existe, e ele diz `aceito com ressalva`. As perguntas de camadas,
-fases, metas, teto de arquivo e ambiente têm resposta desde 2026-12-14 (§3.2); o que falta é a marcação
-do dono, item a item, na §6.1. A fase `0` de um sistema só começa depois do aceite sem ressalva daquele
-sistema.
+A rodada de **decisões** está fechada. F1–F6 medem o papel da rodada e todas são verdadeiras. As
+perguntas de camadas, fases, metas, teto de arquivo e ambiente têm resposta desde 2026-12-14 (§3.2) e
+a marcação da §6.1 foi concluída em 2026-12-15. A fase `0` dos oito sistemas está liberada na ordem do
+[`caminho-critico-das-decisoes.md`](caminho-critico-das-decisoes.md).
 
 ## 6. Registro de aceite por sistema
 
 Preenchido pelo dono no fecho da rodada. A linha existe mesmo quando o sistema não é aceito. O
-estado permitido é `aceito`, `aceito com ressalva` ou `não aceito`.
+estado permitido é `aceito`, `aceito com ressalva` ou `não aceito`. Todas as oito linhas passaram a
+`aceito` em 2026-12-15.
 
 | Sistema | Dono | Data | Decisões da §3 e opção escolhida | Estado | Ressalva |
 |---|---|---|---|---|---|
-| `wyd-core` | dono do `wyd-core` + produto | 2026-12-14 | ordem do fio (B), morte/PK (B), adaptador (A) | aceito com ressalva | `Q2`, `Q3`, `Q4`, `Q9`, `Q10`, `Q11`, `Q13` respondidas; falta a marcação dos itens 1–12 |
-| `wyd-net` | dono do `wyd-net` | 2026-12-14 | limite (A), reconexão (A), `routing` (A) | aceito com ressalva | `Q2`, `Q3`, `Q4`, `Q9`, `Q10`, `Q11`, `Q13` respondidas; falta a marcação dos itens 1–12 |
-| `wyd-protocol` | dono do `wyd-protocol` | 2026-12-14 | captura A1 (A), aprovador (B) | aceito com ressalva | `Q2`, `Q3`, `Q4`, `Q7`, `Q11`, `Q13` respondidas; falta a marcação dos itens 1–12 |
-| `wyd-server` | dono do `wyd-server` + `wyd-ops` | 2026-12-14 | perfil (B), peer A1 (A), 11 chaves (A), composição (A) | aceito com ressalva | `Q2`, `Q3`, `Q4`, `Q9`, `Q11`, `Q12`, `Q13`, `Q15` respondidas; falta a marcação dos itens 1–12; as 11 linhas do `.env.example` foram escritas em 2026-12-14 |
-| `wyd-sim` | dono do `wyd-sim` + `wyd-core` | 2026-12-14 | moeda (A), arredondamento (A), aprovador (B), vetores (A) | aceito com ressalva | `Q2`, `Q3`, `Q4`, `Q5`, `Q9`, `Q10`, `Q11`, `Q13` respondidas; falta a marcação dos itens 1–12 |
-| `wyd-bots` | dono do `wyd-bots` + `wyd-ops` | 2026-12-14 | carga (A), CI (A), `B5` (A) | aceito com ressalva | `Q2`, `Q3`, `Q4`, `Q6`, `Q9`, `Q11`, `Q13` respondidas; falta a marcação dos itens 1–12 |
-| `wyd-launcher` | dono do `wyd-launcher` | 2026-12-14 | atualização (A), chave (A), assinador (B), lista (B) | aceito com ressalva | `Q2`, `Q3`, `Q4`, `Q9`, `Q11`, `Q13`, `Q16` respondidas; falta a marcação dos itens 1–12 |
-| `wyd-launcher-ui` | dono do `wyd-launcher` | 2026-12-14 | telas (A), smoke (B) | aceito com ressalva | `Q2`, `Q3`, `Q4`, `Q8`, `Q11`, `Q13`, `Q16` respondidas; falta a marcação dos itens 1–12 |
+| `wyd-core` | dono do `wyd-core` + produto | 2026-12-14 | ordem do fio (B), morte/PK (B), adaptador (A) | aceito | `Q2`, `Q3`, `Q4`, `Q9`, `Q10`, `Q11`, `Q13` respondidas |
+| `wyd-net` | dono do `wyd-net` | 2026-12-14 | limite (A), reconexão (A), `routing` (A) | aceito | `Q2`, `Q3`, `Q4`, `Q9`, `Q10`, `Q11`, `Q13` respondidas |
+| `wyd-protocol` | dono do `wyd-protocol` | 2026-12-14 | captura A1 (A), aprovador (B) | aceito | `Q2`, `Q3`, `Q4`, `Q7`, `Q11`, `Q13` respondidas |
+| `wyd-server` | dono do `wyd-server` + `wyd-ops` | 2026-12-14 | perfil (B), peer A1 (A), 11 chaves (A), composição (A) | aceito | `Q2`, `Q3`, `Q4`, `Q9`, `Q11`, `Q12`, `Q13`, `Q15` respondidas; falta a marcação dos itens 1–12; as 11 linhas do `.env.example` foram escritas em 2026-12-14 |
+| `wyd-sim` | dono do `wyd-sim` + `wyd-core` | 2026-12-14 | moeda (A), arredondamento (A), aprovador (B), vetores (A) | aceito | `Q2`, `Q3`, `Q4`, `Q5`, `Q9`, `Q10`, `Q11`, `Q13` respondidas |
+| `wyd-bots` | dono do `wyd-bots` + `wyd-ops` | 2026-12-14 | carga (A), CI (A), `B5` (A) | aceito | `Q2`, `Q3`, `Q4`, `Q6`, `Q9`, `Q11`, `Q13` respondidas |
+| `wyd-launcher` | dono do `wyd-launcher` | 2026-12-14 | atualização (A), chave (A), assinador (B), lista (B) | aceito | `Q2`, `Q3`, `Q4`, `Q9`, `Q11`, `Q13`, `Q16` respondidas |
+| `wyd-launcher-ui` | dono do `wyd-launcher` | 2026-12-14 | telas (A), smoke (B) | aceito | `Q2`, `Q3`, `Q4`, `Q8`, `Q11`, `Q13`, `Q16` respondidas |
 
 ### 6.1 Estado dos doze itens
 
 Cada item da §1 está resolvido: tem a resposta aceita que o determina. As três perguntas da auditoria,
 `Q18`–`Q20`, foram respondidas em A em 2026-12-14.
-**Decidido** não é **executado**: onde a decisão existe, a marcação do dono na §1 continua pendente;
-onde só a execução resolve, a coluna "falta executar" diz o que é. Nenhuma caixa da §1 está marcada.
+**Decidido** não é **executado**: as doze caixas da §1 foram marcadas em 2026-12-15; onde só a execução
+resolve, a coluna "falta executar" diz o que é (liga no CI e medição).
 
 | # | Item | Onde está | Decidido por | Texto do plano | Falta executar |
 |---|---|---|---|---|---|
-| 1 | Leitura e aceite, por sistema | §1, item 1 | `Q1` = A | nada a mudar | a leitura e a marcação do dono, sistema por sistema |
+| 1 | Leitura e aceite, por sistema | §1, item 1 | `Q1` = A | nada a mudar | concluído em 2026-12-15: caixas marcadas para os oito sistemas |
 | 2 | Camadas, limites e dependências | §3 e §4 dos oito planos | `Q2` = A | confirmado nos oito | nada |
 | 3 | Fases, atividades e critério de saída | §5 dos oito planos | `Q3` = A | confirmado nos oito | nada |
 | 4 | Matriz de auditoria, com e2e | §2 deste checklist | `Q4` = B | matriz reduzida com oito linhas e a célula agrupada por sistema; o detalhe segue na revisão §2 | nada |
@@ -261,29 +268,28 @@ onde só a execução resolve, a coluna "falta executar" diz o que é. Nenhuma c
 | 9 | Decisões no documento dono ou `lacunas.md` | bloco de decisões de aceite dos sete `lacunas.md` | `Q14` = A | cada sistema tem a §4 com as respostas | nada |
 | 10 | `wyd-server` não é `wyd-admin` | §1 e §7 do server | `Q15` = A | dito no plano, no status e na matriz | nada |
 | 11 | A UI é do launcher, não sistema novo | §1 do plano da UI | `Q16` = A | o plano da UI mora no launcher | nada |
-| 12 | O aceite não rodou gate nem iniciou plano | este checklist | `Q17` = A | nenhum gate, teste, build ou migration rodou | nada |
+| 12 | O aceite não rodou `make doc-build` nem iniciou plano | este checklist | `Q17` = A | nenhuma verificação, teste ou migration rodou | nada |
 
 ### 6.2 Quadro por sistema
 
 | Sistema | Itens 2–12 com resposta | Falta decidir | Falta executar | Item 1 |
 |---|---|---|---|---|
-| `wyd-core` | `Q2`, `Q3`, `Q4`, `Q9`, `Q10`, `Q11`, `Q13`–`Q17` | nada | piso de ramo no CI | leitura do dono |
-| `wyd-net` | `Q2`, `Q3`, `Q4`, `Q9`, `Q10`, `Q11`, `Q13`–`Q17` | nada | piso de ramo no CI | leitura do dono |
-| `wyd-protocol` | `Q2`, `Q3`, `Q4`, `Q7`, `Q11`, `Q13`–`Q17` | nada | entrada de cobertura em `P0`; ramo não se aplica | leitura do dono |
-| `wyd-server` | `Q2`, `Q3`, `Q4`, `Q9`, `Q11`, `Q12`, `Q13`–`Q17` | nada | ramo no CI | leitura do dono |
-| `wyd-sim` | `Q2`, `Q3`, `Q4`, `Q5`, `Q9`, `Q10`, `Q11`, `Q13`–`Q17` | nada | piso de 90% em `S1`; ramo no CI | leitura do dono |
-| `wyd-bots` | `Q2`, `Q3`, `Q4`, `Q6`, `Q9`, `Q11`, `Q13`–`Q17` | nada | piso de 80% em `B4`; ramo no CI | leitura do dono |
-| `wyd-launcher` | `Q2`, `Q3`, `Q4`, `Q9`, `Q11`, `Q13`–`Q17` | nada | ramo no CI | leitura do dono |
-| `wyd-launcher-ui` | `Q2`, `Q3`, `Q4`, `Q8`, `Q11`, `Q13`–`Q17` | nada | entrada de 70% em `U0` | leitura do dono |
+| `wyd-core` | `Q2`, `Q3`, `Q4`, `Q9`, `Q10`, `Q11`, `Q13`–`Q17` | nada | piso de ramo no CI | confirmada em 2026-12-15 |
+| `wyd-net` | `Q2`, `Q3`, `Q4`, `Q9`, `Q10`, `Q11`, `Q13`–`Q17` | nada | piso de ramo no CI | confirmada em 2026-12-15 |
+| `wyd-protocol` | `Q2`, `Q3`, `Q4`, `Q7`, `Q11`, `Q13`–`Q17` | nada | entrada de cobertura em `P0`; ramo não se aplica | confirmada em 2026-12-15 |
+| `wyd-server` | `Q2`, `Q3`, `Q4`, `Q9`, `Q11`, `Q12`, `Q13`–`Q17` | nada | ramo no CI | confirmada em 2026-12-15 |
+| `wyd-sim` | `Q2`, `Q3`, `Q4`, `Q5`, `Q9`, `Q10`, `Q11`, `Q13`–`Q17` | nada | piso de 90% em `S1`; ramo no CI | confirmada em 2026-12-15 |
+| `wyd-bots` | `Q2`, `Q3`, `Q4`, `Q6`, `Q9`, `Q11`, `Q13`–`Q17` | nada | piso de 80% em `B4`; ramo no CI | confirmada em 2026-12-15 |
+| `wyd-launcher` | `Q2`, `Q3`, `Q4`, `Q9`, `Q11`, `Q13`–`Q17` | nada | ramo no CI | confirmada em 2026-12-15 |
+| `wyd-launcher-ui` | `Q2`, `Q3`, `Q4`, `Q8`, `Q11`, `Q13`–`Q17` | nada | entrada de 70% em `U0` | confirmada em 2026-12-15 |
 
 Nenhum item ficou sem estado: o item 6 está amarrado às `Q18`–`Q20`, respondidas em A (§6 do arquivo de
 decisões), e a redação já está nos oito planos: o alvo de 150 na §3.1 e a guarda por nome na fase de
 guarda de cada plano.
 
-**Como fechar.** O dono lê o plano de um sistema e marca as caixas da §1 daquele sistema. Os itens 2 a
-12 já têm resposta, e `Q18`–`Q20` estão respondidas em A, então a marcação confirma o que está escrito. Quando
-as doze caixas estiverem marcadas, o estado da §6 daquele sistema passa de `aceito com ressalva` para
-`aceito`, e a fase `0` dele pode começar. Um sistema pode fechar antes dos outros.
+**Como fechou.** Em 2026-12-15 as doze caixas da §1 foram marcadas para os oito sistemas; o estado da
+§6 passou a `aceito` e a fase `0` está liberada. A validação que sustenta a marcação é a conferência
+contratual da revisão de 2026-12-15 (`revisao-do-planejamento-2026-12-15.md` §3), sem execução de gate.
 
 ### 7. Decisões do dono registradas em 2026-12-14
 

@@ -126,8 +126,9 @@ desta tabela ausente de um formulário também. Alterar a lista é alterar as du
 
 1. **Uma issue, uma página.** A página é dona do estado, da fase/fatia, da prioridade, do entregável,
    do DoD, do fora de escopo, da dependência, das skills e da evidência.
-2. **Roadmap só cataloga.** `roadmap.md`, `fases.md` e `index.md` apontam a página e o `§Skills`; não
-   repetem os campos da §2.
+2. **Fase e ordem não repetem a issue.** As páginas de fase e o plano do sistema apontam a issue e o
+   `§Skills`; não repetem os campos da §2. As páginas de roadmap por fatia saíram na poda de
+   2026-12-14 (`LIMPEZA-2026-12-14.md` §8.21).
 3. **Pré-requisito é explícito.** O que precisa existir antes fica em `## Depende de`; lacuna aberta
    bloqueia a issue e aponta o ID.
 4. **DoD é observável.** "Funciona" não é critério; o item nomeia comando, arquivo, status HTTP ou

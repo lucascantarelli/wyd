@@ -67,7 +67,7 @@ grava a versão em `portal.person_consent.version` (`registerPerson`, em `wyd-po
 e `/conta/consentimentos` oferece novo aceite da mesma versão. O consentimento fica em
 `portal.person_consent`, com as linhas `terms` e `privacy` na versão `2026-12-03` (`GAP_INVENTORY`,
 verificação de 2026-12-13, dados de domínio dos seeds); a página de consentimentos é
-`/conta/consentimentos` (`wyd-portal/docs/roadmap/WYDPOR-F1.md`, Contexto). Publicar o texto é
+`/conta/consentimentos` (`wyd-docs/docs/sistemas/wyd-portal/arquitetura/rotas-e-permissoes.md`). Publicar o texto é
 trabalho de implementação, não decisão desta página.
 
 **Como a versão sobe.** Um único commit (1) cria `public/termos/<versao-nova>/` com os dois
@@ -119,7 +119,7 @@ seção "Termo do launcher".
   (`LLCH-06`) e em `planejamento-0.1.0/wyd-ops/docs/planos/decisoes-abertas.md` §3.
 - Versão e registro do termo em `portal.person_consent`: `GAP_INVENTORY.md`, verificação de
   2026-12-13 (dados de domínio dos seeds); página `/conta/consentimentos` em
-  `wyd-portal/docs/roadmap/WYDPOR-F1.md`, Contexto.
+  `wyd-docs/docs/sistemas/wyd-portal/arquitetura/rotas-e-permissoes.md`.
 - Caminho e versão do texto medidos em 2026-12-14: `termsVersion()` em `wyd-portal/src/infra/env.ts`;
   default `2026-12-03` no `.env.example` e no serviço `portal` do `docker-compose.yml`; escrita da
   versão em `portal.person_consent.version` por `registerPerson` (`wyd-portal/src/auth/auth.ts`).

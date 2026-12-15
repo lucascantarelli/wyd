@@ -3,9 +3,7 @@
 Instruções para agentes de IA e para quem entra no repositório sem contexto. Este arquivo vale para
 todo o repositório. Ele **não** repete regra de sistema: aponta o dono.
 
-**Estado:** planejamento e execução por fatias; **nada em produção**. Medições de **2026-11-19** e
-**2026-12-04**; estado dos sistemas recontado em **2026-12-04**; CI, imagem e job do portal
-comprovados em **2026-12-04** (PR #336).
+**Estado:** planejamento fechado em **2026-12-15** (oito planos aceitos em `planejamento-0.1.0/checklist-aceite-donos.md`; revisão em `planejamento-0.1.0/revisao-do-planejamento-2026-12-15.md`) e execução por fatias pronta para a fase `0`; **nada em produção**. Medições de **2026-11-19**, **2026-12-04** e **2026-12-15**; estado dos sistemas recontado em **2026-12-04** e conferido em **2026-12-15**; CI, imagem e job do portal comprovados em **2026-12-04** (PR #336).
 
 ---
 
@@ -60,7 +58,7 @@ nunca como fato, e só vira regra depois de reverificado na fonte nova.
 | `wyd-protocol` | 2º piloto aberto; teto de páginas em `planejamento-0.1.0/wyd-protocol/wyd-protocol-0.1.0.md` §4, escritas e lacunas em `planejamento-0.1.0/wyd-0.1.0.md` §1 e `planejamento-0.1.0/wyd-protocol/lacunas.md` §1; nenhum ADR |
 | `wyd-docs` | site Zensical 0.1.5 em `wyd-docs/` (config em `wyd-docs/zensical.toml`): páginas montadas e censo por estado em `wyd-docs-0.1.0.md` §9.1, build estrito e verificação verdes; lacunas com estado e dono em `planejamento-0.1.0/wyd-docs/lacunas.md` §1 |
 | Lacunas do `wyd-db` | registradas por estado em `planejamento-0.1.0/wyd-db/lacunas.md` §1 |
-| Código Rust | workspace Cargo único na raiz (`ADR-OPS-0001`, executado em 2026-12-04): **11 pacotes** (10 em `crates/` + `wyd-client/tools`) e **um** `Cargo.lock`; versão e versões de dependências em `[workspace.package]`/`[workspace.dependencies]`: `wyd-db` (lib + 9 alvos de teste: `sistema_pg`, `reversibilidade_pg`, `runner_pg`, `provision_pg`, `sistema_sessoes`, `sistema_stack_caps`, `contrato_migrations`, `contrato_api_migrate`, `contrato_api_provision`), `wyd-launcher` (manifesto, verificação, patch, canon, assinatura, `serverlist.bin`/`sn.bin`, `Config.bin` do jogo e abertura do `WYD.exe`) e `wyd-launcher-ui` (janela Tauri: página inicial estática, menu de configuração e botão Jogar); `wyd-admin` com comportamento (11 rotas de ação, 3 utilitárias; 108 testes de lib e 76 cenários PG); `wyd-server` expõe `/health`, `/ready`, `/serv00.htm`, a sonda UDP, `POST /internal/v1/control` (kick/broadcast com token, ack e auditoria), o ECAP (`wyd-capture-endpoint`) e o peer de A1 (`wyd-peer-a1`); `wyd-net` (F1–F4) tem transporte Tokio, sessão única, limites, backpressure, reconexão e métricas; `wyd-core` (F1–F4) tem tick/ECS, cena, combate, classes, IA, skills e quests; `wyd-sim` (F1–F3) tem fórmulas puras de dano, acerto, drop, economia, movimento, regeneração e progressão; `wyd-bots` (F1–F3) tem QA de processo, carga e convivência; `wyd-protocol` tem codec, opcodes e payloads gerados, mas **nenhum handshake provado por captura** (`LPRT-03`/`LPRT-06`); `wyd-client/tools` traz a CLI `wyd-captura`; `deprecated/crates/` segue **ignorado pelo git** (contagem em `planejamento-0.1.0/wyd-0.1.0.md` §1.4) |
+| Código Rust | workspace Cargo único na raiz (`ADR-OPS-0001`, executado em 2026-12-04): **11 pacotes** (10 em `crates/` + `wyd-client/tools`) e **um** `Cargo.lock`; versão e versões de dependências em `[workspace.package]`/`[workspace.dependencies]`: `wyd-db` (lib + 9 alvos de teste: `sistema_pg`, `reversibilidade_pg`, `runner_pg`, `provision_pg`, `sistema_sessoes`, `sistema_stack_caps`, `contrato_migrations`, `contrato_api_migrate`, `contrato_api_provision`), `wyd-launcher` (manifesto, verificação, patch, canon, assinatura, `serverlist.bin`/`sn.bin`, `Config.bin` do jogo e abertura do `WYD.exe`) e `wyd-launcher-ui` (janela Tauri: página inicial estática, menu de configuração e botão Jogar); `wyd-admin` com comportamento (11 rotas de ação, 3 utilitárias; 108 testes de lib e 76 cenários PG); `wyd-server` expõe `/health`, `/ready`, `/serv00.htm`, a sonda UDP, `POST /internal/v1/control` (kick/broadcast com token, ack e auditoria), o ECAP (`wyd-capture-endpoint`) e o peer de A1 (`wyd-peer-a1`); `wyd-net` (F1–F4) tem transporte Tokio, sessão única, limites, backpressure, reconexão e métricas; `wyd-core` (F1–F4) tem tick/ECS, cena, combate, classes, IA, skills e quests; `wyd-sim` (F1–F3) tem fórmulas puras de dano, acerto, drop, economia, movimento, regeneração e progressão; `wyd-bots` (F1–F3) tem QA de processo, carga e convivência; `wyd-protocol` tem codec, opcodes e payloads gerados, mas **nenhum handshake provado por captura** (`LPRT-03`/`LPRT-06`); `wyd-client/` **não existe na árvore** (medido em 2026-12-15; a CLI `wyd-captura` descrita nos planos de captura precisa ser restaurada) e `wyd-ops/src/` também não existe — restam `wyd-ops/scripts/` e os Dockerfiles; `deprecated/crates/` segue **ignorado pelo git** (contagem em `planejamento-0.1.0/wyd-0.1.0.md` §1.4) |
 | `wyd-portal` | Next.js com as fatias F0–F11 entregues (F0 `#160`; F1–F11 `#161`–`#171`; PR #336): 19 páginas e 22 rotas de API; domínio em `wyd-portal/src/dominio/`, casos de uso em `src/aplicacao/`, adaptadores (HTTP, gateway e cliente do `wyd-admin`) em `src/adaptadores/`, sessão/argon2/TOTP em `src/auth/` e composição em `src/bootstrap/`; nenhum `pg` em `src/` — o SQL vive no gateway `wyd-admin`. E2E contra PostgreSQL real, com o `wyd-admin` real e um gravador de chamadas: `test:e2e:assuntos` (9 arquivos por assunto), `test:e2e:planejamento` (F1–F11) e `tests/e2e/fronteira-papel.mjs` (`npm --prefix wyd-portal run test:e2e:fronteira`, papel `wyd_portal` provado pelo `42501`); carga de 10 mil anúncios **não** exercitada |
 | Raiz | `Cargo.toml` de workspace com membros explícitos e `default-members` sem a janela Tauri; **um** `Cargo.lock`; `rust-toolchain.toml` (1.100.1) e `Makefile` com alvos de workspace |
 | GitHub | público, `develop` padrão, Projects habilitado; o inventário de issues, o board `WYD 1.0.0`, as views e os campos medidos estão em `planejamento-0.1.0/wyd-ops/docs/github-mapping.md` §7 |
@@ -95,7 +93,7 @@ outro documento: cite a seção.
 `planejamento-0.1.0/wyd-0.1.0.md` §8 e na página autoritativa operacional
 `wyd-docs/docs/sistemas/wyd-ops/estrutura-de-pastas-e-modulos.md` §2.4 — não repita a tabela aqui. A
 verificação é a leitura da árvore contra §2.4; o gate que conferia isso foi removido em 2026-12-14
-(`ADR-OPS-0022`).
+(`ADR-OPS-0023`).
 7. **Segredo nunca aparece.** DSN, token, hash, senha e PIN são descritos por tipo e lugar. Não leia
    `.env`, não cole valor em documento, log, issue ou chat.
 8. **Não decida pelo time.** Melhoria, padrão novo, mudança de arquitetura, de escopo ou de
@@ -172,8 +170,10 @@ O agente carrega o que o projeto já definiu antes de escrever:
    `wyd-<sistema>/` — e são lidas inteiras (`SKILL.md` e os recursos que ele cita). O roteador é
    `.agents/skills/README.md`. Skill listada mas não carregada é defeito de execução.
 2. **Memória e raciocínio vêm do MCP, não de arquivo.** `V`, 2026-12-14: **dois servidores MCP
-   configurados, e os dois responderam** — `freebuff-memory` e `freebuff-sequential-thinking`
-   (comando, saída e data de cada um na Etapa 2.3). Leia `freebuff-memory` antes de executar
+configurados, e os dois responderam** — `freebuff-memory` e `freebuff-sequential-thinking`
+(comando, saída e data de cada um na Etapa 2.3). Em 2026-12-15 `read_graph` devolveu grafo vazio;
+`ia-e-skills.md` ainda cita `server-memory`/`C:\Users\Canta\wyd-memory.jsonl` (divergência registrada na
+revisão de 2026-12-15). Leia `freebuff-memory` antes de executar
    (`search_nodes`, `open_nodes`, `read_graph`) e grave o estado no fim (`add_observations`,
    `usar-memoria`); use `freebuff-sequential-thinking` (`sequentialthinking`) para plano com várias
    etapas (`pensar-em-etapas`). Nenhum dos dois substitui arquivo no repositório: decisão mora no
@@ -199,7 +199,7 @@ Falta nessa entrega uma skill de relatório antes/depois — padrão de antes e 
 `git diff --no-index` fora da árvore — para o mesmo retrabalho não voltar.
 
 Não há gate que prove carga de skill — a prova é o registro no PR e o resultado no diff. O gate de
-documentação que morava em `wyd-ops/src/wyd_ops/gate` foi removido em 2026-12-14 (`ADR-OPS-0022`).
+documentação que morava em `wyd-ops/src/wyd_ops/gate` foi removido em 2026-12-14 (`ADR-OPS-0023`).
 
 ### Etapa 2.2 — Paralelismo da sessão (obrigatório)
 
@@ -237,7 +237,7 @@ O que existe nesta instalação, medido em **2026-12-14**, com a prova de cada c
 | skills do projeto | `.agents/skills/` — 43 `SKILL.md` (18 em `comuns/`, 25 em `<sistema>/`), roteador em `.agents/skills/README.md` | `find .agents/skills -name SKILL.md \| wc -l` = 43 | **não** (é instrução da sessão atual, não processo separado) |
 | MCP | `freebuff-memory` (`npx -y @modelcontextprotocol/server-memory D:\mcp-memory`) e `freebuff-sequential-thinking` (`npx -y @modelcontextprotocol/server-sequential-thinking`), ambos no dispositivo `BritoCantarelli` | **funcionam**: `read_graph` com `observationLimit: 0` devolveu `{"entities": [], "relations": []}` — o grafo está **vazio** — e `sequentialthinking` com 1 passo devolveu `thoughtHistoryLength: 1`, `isError: false` | **não** (o grafo é dado do agente, fora do repositório) |
 | CLI externo de agente | `PATH` | `command -v` vazio para `claude`, `codex`, `gemini`, `aider`, `cursor-agent`, `codebuff` e `freebuff` | **não instalado** |
-| hook de sessão | `.freebuff/hooks/escopo-planejamento.sh` | hook dispara na sessão (`PreToolUse`/`PostToolUse`), não é sub-sessão | **não** |
+| hook de sessão | Settings → Hooks do cliente; `.freebuff/hooks/` **não existe** na árvore (medido em 2026-12-15) | hook dispara na sessão (`PreToolUse`/`PostToolUse`), não é sub-sessão | **não** |
 | comando em segundo plano | `process start` / `run_terminal_command` com `BACKGROUND` | roda processo do sistema, mas a edição de arquivo é regra da Etapa 4 (`write_file`/`str_replace`) | **não** para editar arquivo |
 
 **Conclusão medida:** nenhum canal desta instalação edita arquivo em paralelo. Hoje o paralelismo é o
@@ -303,14 +303,13 @@ escopo.
   nenhum hook declara esse estágio: `ruff`, `shellcheck` e o gate rodam no CI, não no hook.
   Instalação, uma vez por clone: `pre-commit install`. Hook não substitui gate.
 - **Onde mora o quê.** Orquestração de CI (permissão, `if:`, env, ordem, artefato) em
-  `.github/workflows/` e `.github/actions/*/action.yml`; lógica, coleta de API e formato no CLI
-  `wyd-ops/src/wyd_ops/` (Python), com teste em `wyd-ops/tests/` (`pytest`) — inclusive o estado da issue
-  e os metadados de PR; o relatório do run é a exceção que ficou em `wyd-ops/scripts/notificacao/*.mjs`,
-  com teste em `wyd-ops/tests/node/` (`node --test`). Composite não duplica regra: chama o CLI e falha
-  se ele não existir.
+  `.github/workflows/` e `.github/actions/*/action.yml`. O CLI Python `wyd-ops/src/wyd_ops/` e seus
+  testes **não existem mais** na árvore (medido em 2026-12-15; a limpeza de 2026-12-14 removeu o gate e
+  o build do site passou a ser nativo do Zensical); o que resta em `wyd-ops/` são os Dockerfiles e
+  `wyd-ops/scripts/` (inclusive `wyd-ops/scripts/notificacao/*.mjs`). Composite não duplica regra.
 - **Documentação valida sozinha.** `make doc-build` roda `zensical build --clean --strict` em
   `wyd-docs/`: link quebrado e âncora inexistente reprovam o build. Não há gate de documentação desde
-  2026-12-14 — o pacote `wyd-ops/src/wyd_ops/gate` foi removido por `ADR-OPS-0022`, e a verificação de
+  2026-12-14 — o pacote `wyd-ops/src/wyd_ops/gate` foi removido por `ADR-OPS-0023`, e a verificação de
   fato (caminho citado, alvo de teste, contagem) passou a ser leitura com evidência.
 - CI é feito de workflows por domínio e actions compostas em `.github/actions/`, com permissões
   mínimas, actions fixadas e cache. O estado real (workflows, gates obrigatórios, cache, limites do

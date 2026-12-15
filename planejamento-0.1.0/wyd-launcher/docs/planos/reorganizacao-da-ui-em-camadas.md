@@ -24,7 +24,7 @@ A marcação é por sistema (opção A da §9.1 do checklist): o dono lê e marc
 | `Q11` teto | 300 linhas com guarda; o `main.rs` de 1.137 linhas vira dívida em `U3` |
 | `Q13` GAP | citação por seção e item, lida em 2026-12-14 |
 | `Q16` UI | a janela segue no `wyd-launcher`, sem sistema novo |
-| `Q17` gate | aceite documental; o gate roda na fase `U0` e no primeiro PR |
+| `Q17` verificação | aceite documental; a validação de documento é `make doc-build` (Zensical `--strict`) na fase `U0` e no primeiro PR |
 
 **Estado do planejamento (`V`, 2026-12-14)**
 

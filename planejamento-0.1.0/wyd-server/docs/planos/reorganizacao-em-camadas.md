@@ -25,7 +25,7 @@ A marcação é por sistema (opção A da §9.1 do checklist): o dono lê e marc
 | `Q12` ambiente | 18 chaves no `.env.example`; as 11 que faltavam foram escritas em 2026-12-14 |
 | `Q13` GAP | citação por seção e item, lida em 2026-12-14 |
 | `Q15` fronteira | o server continua **server**, não `admin` (§7) |
-| `Q17` gate | aceite documental; o gate roda na fase `R0` e no primeiro PR |
+| `Q17` verificação | aceite documental; a validação de documento é `make doc-build` (Zensical `--strict`) na fase `R0` e no primeiro PR |
 
 **Estado do planejamento (`V`, 2026-12-14)**
 
@@ -371,4 +371,4 @@ Pronto quando: cada área tem camada e dono, arquivos grandes foram divididos, l
 nos dois canais, controle/métricas/health são provados na rede e o Compose sobe sem loop.
 
 Não entra: reescrever protocolo, implementar mundo, substituir `wyd-db`, criar uma segunda cópia
-de regra ou executar o gate.
+de regra ou mudar o CI.

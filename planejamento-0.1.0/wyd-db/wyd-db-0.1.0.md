@@ -97,7 +97,7 @@ regra nova só entra com decisão registrada (§9.3).
 | **Arquiteto** | "por que o banco é assim e onde estão as fronteiras?" | `arquitetura/` + `arquitetura/adr/` |
 | **DBA / operação** | "como faço backup, restauro, diagnostico lentidão e controlo retenção?" | `guia-administrador/` |
 | **QA / testador** | "o que precisa ser provado, com que dado e em qual alvo?" | `guia-teste/` + `tests/` |
-| **Produto / gestão** | "quais requisitos existem, o que falta e o que está em risco?" | `specs/` + `planos/` + `roadmap/` |
+| **Produto / gestão** | "quais requisitos existem, o que falta e o que está em risco?" | `specs/` + `planos/` + issues do GitHub |
 | **Auditor / segurança** | "onde ficam segredos, quem escreve o quê, o que é auditado?" | `arquitetura/seguranca.md` + `guia-administrador/configuracao.md` |
 | **Agente de IA** | "qual o procedimento exato para esta tarefa?" | `.agents/skills/wyd-db/` (as skills saíram desta pasta em 2026-11-29); `prompts/` segue planejado e não escrito |
 
@@ -251,10 +251,6 @@ planejamento-0.1.0/wyd-db/
 │   │   ├── riscos.md                            ▲
 │   │   ├── registro-de-execucao.md              ▲
 │   │   └── proposta-reorganizacao-em-camadas.md ▲
-│   ├── roadmap/
-│   │   ├── index.md                             ▲
-│   │   ├── fases.md                             ▲
-│   │   └── WYDDB-001..WYDDB-040.md              ▲
 │   ├── guia-desenvolvedor/
 │   │   ├── index.md                             ▲
 │   │   ├── setup-ambiente.md                    ▲
@@ -333,7 +329,7 @@ planejamento-0.1.0/wyd-db/
 ```
 
 **Totais do teto planejado** (a quebra medida corrente é a da nota “Medido agora”, abaixo): 1 plano diretor · 3 páginas de raiz em `docs/` · 17 em `arquitetura/` · 20 em
-`specs/` · 21 autorais + 109 de tabela em `dicionario-dados/` (escritas à mão, `M26`) · 11 em `planos/` · 42 em `roadmap/` ·
+`specs/` · 21 autorais + 109 de tabela em `dicionario-dados/` (escritas à mão, `M26`) · 11 em `planos/` · 0 em `roadmap/` (as 42 saíram em 2026-12-14) ·
 11 em `guia-desenvolvedor/` · 8 em `guia-administrador/` · 7 em `guia-teste/` · **5** em
 `guia-documentacao/` (eram 8 até 2026-11-24, quando `Q-BLK-01` retirou três páginas que repetiam
 `convencoes.md`) · 36 em `migrations/` (2 páginas de seção + 34 de migration) · 59 em `src/` · 13 em `tests/` (12 do teto + `alvos/runner-pg.md`) · 9 em `prompts/` (planejadas e **não
@@ -362,7 +358,8 @@ portas de navegação sem estado editorial — registro daquele lote.
 - **7 em `guia-teste/`**;
 - **5 em `guia-documentacao/`**;
 - **20 em `specs/`**;
-- **42 em `roadmap/`** (índice, fases e as 40 `WYDDB-nnn`). O lote 6 escreveu os 21 recortes e as 40 páginas de issue; os outros três índices que
+- **0 em `roadmap/`** — as 42 páginas (índice, fases e as 40 `WYDDB-nnn`) saíram em 2026-12-14
+(`LIMPEZA-2026-12-14.md` §8.21). O lote 6 escreveu os 21 recortes e as 40 páginas de issue; os outros três índices que
 eram título de uma linha — `roadmap`, `guia-desenvolvedor` e `guia-teste` — agora são páginas. Os dois
 lotes de `Q-PAG-1` escreveram as três páginas de personagem e as quatro de economia e custódia em
 2026-11-24. O lote C escreveu `guia-documentacao/imagens-e-evidencias.md`, `planos/plano-de-manutencao.md`,
@@ -459,14 +456,11 @@ Ver §6.8, onde estão o molde da página manual por tabela e a contagem das já
 
 Ver §6.9.
 
-### 5.6 `docs/roadmap/` — o trabalho fatiado em issues
+### 5.6 `docs/roadmap/` — removida em 2026-12-14
 
-- **Pergunta:** "qual é a próxima tarefa, o que ela entrega e como sei que terminou?"
-- **Fronteira:** uma página por issue `WYDDB-nnn`, com DoD verificável. Prioridade e fase ficam em
-  `fases.md` e em `planos/metricas.md`; issue não repete contagem.
-- **Regra:** issue só existe se seu DoD citar comando, arquivo ou documento de saída.
-
-Ver §6.10.
+O trabalho fatiado vive nas issues do GitHub (#82–#121), com o critério de pronto em cada issue; a
+ordem e as fases estão em `planos/index.md`. As 42 páginas saíram na poda (`LIMPEZA-2026-12-14.md`
+§8.21). Ver §6.10.
 
 ### 5.7 `docs/guia-desenvolvedor/` — como trabalhar no crate
 
@@ -703,7 +697,10 @@ não entra nesta pasta nem na contagem de §4 porque não é plano de execução
 os responsáveis e a base legal são decisão do produto, e a página não declara conformidade nem
 substitui revisão jurídica.
 
-### 6.10 `docs/roadmap/*.md`
+### 6.10 `docs/roadmap/*.md` — pasta removida em 2026-12-14
+
+> As páginas desta pasta saíram na poda de 2026-12-14 (`LIMPEZA-2026-12-14.md` §8.21); as issues
+> #82–#121 continuam no GitHub e a fase é de `planos/index.md`. O texto abaixo é o formato que valia.
 
 **`index.md`** — pergunta: "o que está aberto e em que ordem?". Obrigatório: fila por prioridade
 com coluna de esforço (`P`/`M`/`G`); o que está bloqueado e por quê; link para `fases.md` e
@@ -1065,7 +1062,7 @@ site: é rastro interno de procedência. Página escrita só a partir de código
 
 Mermaid, sempre com um tipo só por diagrama e legenda em português. Mapa de uso: contexto e
 componentes em `arquitetura/`, sequência em `specs/fluxos/`, estado em `specs/estados/`, ER em
-`arquitetura/modelo-*` e nas páginas de domínio, dependência de fase em `roadmap/fases.md`.
+`arquitetura/modelo-*` e nas páginas de domínio, dependência de fase em `planos/index.md`.
 
 ---
 
@@ -1126,7 +1123,7 @@ Mapa dos blocos — o que procurar onde:
 | `database/` | domínios, padrões de PostgreSQL, decisões de banco, identidade, conteúdo | `arquitetura/` e `specs/` |
 | `database/tabelas/` | uma página por tabela (gerada) | ponto de partida de cada domínio do dicionário |
 | `database/plan/` | extração bruta, dados e scripts de conferência | insumo de checagem; **não é decisão** |
-| `rust/` | portas, pool, migrations, filas, dívidas, issues, prioridades | `src/`, `guia-desenvolvedor/`, `roadmap/` |
+| `rust/` | portas, pool, migrations, filas, dívidas, issues, prioridades | `src/`, `guia-desenvolvedor/`, `planos/` e as issues do GitHub |
 | `tests/` | estratégia, mapa da suíte, fixtures | `guia-teste/` e `tests/` |
 
 Regras de uso:
@@ -1181,7 +1178,7 @@ de que a documentação não dependia dela.
 | `RNF-DB-nnn` | requisito não funcional | `RNF-DB-003` |
 | `UC-DB-nnn` | caso de uso | `UC-DB-007` |
 | `ADR-DB-nnn` | decisão de arquitetura | `ADR-DB-0001` |
-| `WYDDB-nnn` | issue do roadmap | `WYDDB-018` |
+| `WYDDB-nnn` | issue do GitHub | `WYDDB-018` |
 | `CAP-nn` | capacidade de teste | `CAP-04` |
 | `DOM-nn` | domínio do dicionário | `DOM-11` |
 | `RSK-nn` | risco | `RSK-06` |
@@ -1256,7 +1253,7 @@ A coluna **Arquivos** é a composição planejada de cada onda; o total medido d
 | **5. Histórico de schema** | `migrations/`: `index.md` + `serie-e-regras.md` (2) + 34 páginas, uma por arquivo de `0001` a `0034`; mais `arquitetura/migracoes` e `retencao-e-capacidade` | 38 | as 34 páginas de migration têm `down` e verificação, com nomes 1:1 conforme §6.15 e a série de `plano-migrations.md` §3; política da série em um único dono |
 | **6. Operação e processo** | `guia-administrador/` (8) + `planos/{index,implantacao,manutencao,qualidade,riscos,metricas}` | 14 | todo procedimento com "como confirmar" e "como reverter"; métricas com fonte |
 | **7. Dev e teste** | `guia-desenvolvedor/` (11) + `guia-teste/` (7) + `src/` (59) + `tests/` (12) | 89 | todo módulo com contrato e teste associado; todo alvo com página |
-| **8. Planejamento do trabalho** | `roadmap/` (índice e fases + 40 páginas `WYDDB-nnn`) + `planos/{documentacao,testes,dados,registro}` | 46 | 40 issues com DoD executável; fases com critério de saída |
+| **8. Planejamento do trabalho** | as 40 issues `WYDDB-nnn` no GitHub + `planos/{documentacao,testes,dados,registro}` | 4 | 40 issues com DoD executável; fases com critério de saída |
 | **9. Agente e publicação** | `prompts/` (9) + `skills/` (9) + navegação gerada na montagem (`build.py`) + as ADRs já aceitas ou encerradas (2 hoje) | 18 + ADRs | prompt e skill sem regra de negócio duplicada; site publica só `docs/` |
 
 **Total:** teto de páginas autorais revisado em `planos/metricas.md` depois de a série nova existir; as **109** páginas de tabela (`plano-migrations.md` §3), escritas à mão em lotes (`M26`), + 1 dado de apoio (`gerado/index.md`, índice auxiliar que não conta como página de tabela); as **109** estão escritas em 2026-11-22 — **nenhuma falta** e não há lote pendente.

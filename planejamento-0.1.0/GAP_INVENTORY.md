@@ -12,10 +12,26 @@ resto deste arquivo, ele é **registro datado** da verificação daquele dia, n�
 | Série de migrations | **38** `.sql`, `0001`–`0038` | `ls crates/wyd-db/migrations/*.sql \| wc -l` = 38 |
 | Páginas em `migrations/` | **40** `.md` = 38 páginas de migration + `index.md` + `serie-e-regras.md` | `ls planejamento-0.1.0/wyd-db/migrations/*.md \| wc -l` = 40 |
 | Seeds | **7** em `crates/wyd-db/seeds/`, **0** na série | `ls crates/wyd-db/seeds/`; os seis `00NN-seed-*` saíram em `B3` (2026-12-12) |
-| ADRs | **50** em disco, **13** índices, **0** fora do índice, **0** link de índice sem arquivo | script que casa cada `adr-*.md` com o `adr/index.md` do sistema |
+| ADRs | **51** em disco (`find wyd-docs/docs -name 'adr-*.md' \| wc -l`, remedido em 2026-12-15), **13** índices, **0** fora do índice, **0** link de índice sem arquivo | script que casa cada `adr-*.md` com o `adr/index.md` do sistema |
 | Verificador de links | **764** páginas, **1** link quebrado — o exemplo proposital de `estilo-e-linguagem.md:79` | `links-check.mjs` nas duas árvores |
 | Páginas órfãs | **0** (eram 2 em `wyd-client/docs/referencia/`) | script de menções; as duas foram ligadas em `programa-de-captura.md` §7 |
 | Gate da documentação | **removido** em 2026-12-14: 6.483 linhas e 14 domínios saíram, junto com 185 testes; `make doc-build` passou a validar o site | `ADR-OPS-0023`; `LIMPEZA-2026-12-14.md` §8.10 |
+
+## Gaps medidos em 2026-12-15 (revisão do planejamento)
+
+Ver `revisao-do-planejamento-2026-12-15.md`. Fatos novos que afetam o estado:
+
+- **`wyd-client/` ausente:** `ls wyd-client` falha e `git ls-files wyd-client | wc -l` = 0. A CLI
+  `wyd-captura` e o adaptador `serverlist-7662` descritos em `programa-de-captura.md` e
+  `roteiro-manual-de-captura-a1.md` não estão na árvore; a captura A1 precisa da CLI restaurada antes
+  de operar (`LCLI-03`/`LPRT-03`/`LPRT-06` seguem bloqueadas por prova, não por decisão).
+- **`wyd-ops/src/` ausente:** o CLI Python `wyd-ops` (gate e build do site) não existe na árvore;
+  `make doc-build` chama `uv run zensical` direto em `wyd-docs/`. Documentos que citam
+  `wyd-ops/src/wyd_ops/...` descrevem estado anterior à limpeza de 2026-12-14.
+- **`.freebuff/hooks/` ausente:** só existem `.freebuff/.gitignore` e `.freebuff/project-id`; hook de
+  sessão, se usado, fica em Settings → Hooks do cliente.
+- **MCP `freebuff-memory` vazio:** `read_graph` devolveu `{"entities": [], "relations": []}` em
+  2026-12-15; `ia-e-skills.md` ainda descreve `server-memory` com grafo em `C:\Users\Canta\wyd-memory.jsonl`.
 
 ## wyd-db
 
@@ -215,7 +231,7 @@ P0 (feito ✓) → P1 → P2 → P3 → P4 (feito ✓) → P5 (feito ✓) → P6
 
 ### Gaps / pendências
 1. **P4 (fronteira gateway, G1–G5) — CONCLUÍDO (2026-12-13).** G1 (leitura pública), G3 (sessão, `0035`), G2 (conta, CMS, painel, `0036`) e G4 (mercado, `0036`/`0037`) estão no `wyd-admin`: catálogo `Rota::Portal`, regra em `dominio/portal/`, SQL em `crates/wyd-db/src/adaptador/postgres/portal/` e `GRANT` em `0036_portal_gateway.sql` + `0037_portal_consent_rotacao.sql`. O portal não tem mais `pg` nem `.query(` em `src/`; o cliente único é `src/adaptadores/saida/gateway/portal.ts`. Testes: `wyd-admin --features pg --test sistema` 94/94, `portal_pg` 7/7, portal `typecheck`/`test:unit`/`build` verdes. O `wyd-portal/tests/comum/setup.mjs` não copia mais o SQL do `wyd-db`: sobe o `wyd-admin` real (`target/debug/wyd-admin`) e põe um gravador na frente dele, que anota `adminCalls`. As séries `test:e2e:assuntos` (9 arquivos) e `test:e2e:planejamento` passam contra o gateway de verdade.
-2. **P5 (limpeza e documentos) — CONCLUÍDO (2026-12-13).** O alias `assert` virou `afirmar` (17 arquivos de `src/`); `componentes.md`, `fronteira.md`, `monitoramento.md`, `consumo-do-banco.md`, `adr-por-0002`, `threat-model-auth-portal.md`, `WYDPOR-F4`, `WYDPOR-F7` e `wyd-portal-0.1.0.md` apontam para as camadas atuais; nenhuma página cita o caminho vivo `src/bff/dominio/`.
+2. **P5 (limpeza e documentos) — CONCLUÍDO (2026-12-13).** O alias `assert` virou `afirmar` (17 arquivos de `src/`); `componentes.md`, `fronteira.md`, `monitoramento.md`, `consumo-do-banco.md`, `adr-por-0002`, `threat-model-auth-portal.md`, as páginas de fatia `WYDPOR-F4` e `WYDPOR-F7` (removidas em 2026-12-14; o dono é `planejamento-0.1.0/wyd-portal/docs/planos/reorganizacao-em-camadas.md`) e `wyd-portal-0.1.0.md` apontam para as camadas atuais; nenhuma página cita o caminho vivo `src/bff/dominio/`.
 3. **P6 (guarda) — CONCLUÍDO (2026-12-13).** `tests/unidade/guarda.test.ts` tem 5 testes: camadas do `dominio`, IO no `dominio`, `pg`/SQL em todo `src/`, alias em inglês no `dominio` e módulo acima de 300 linhas. Reprovam com o nome do módulo.
 4. **Playwright UI E2E — CONCLUÍDO (2026-12-13).** `tests/e2e/ui.spec.ts` roda por `npm run test:ui`
    (`scripts/e2e.mjs` sobe o `wyd-admin` real e o portal em `127.0.0.1:3110`): login renderiza sem URL
@@ -412,7 +428,8 @@ inventário cobre DB/admin/portal sem fechar lacuna de outro sistema.
   `grep -rn '\bassert\b' wyd-portal/src` = 0. `DomainError` fica como nome da classe de erro interna.
 - **P5 — documentos.** `componentes.md` (camadas, tabela e árvore), `fronteira.md` (C4 e cliente real),
   `monitoramento.md`, `consumo-do-banco.md`, `adr-por-0002` (quatro pontos), `threat-model-auth-portal.md`,
-  `WYDPOR-F4`, `WYDPOR-F7`, `wyd-portal-0.1.0.md` e o plano de reorganização apontam para
+  as páginas de fatia `WYDPOR-F4` e `WYDPOR-F7` (removidas em 2026-12-14; o dono é o plano de
+  camadas do `wyd-portal`), `wyd-portal-0.1.0.md` e o plano de reorganização apontam para
   `src/dominio`, `src/aplicacao`, `src/adaptadores` e `src/bootstrap`. `grep -rn 'src/bff'` nas pastas de
   documentação e em `wyd-portal` = 0.
 - **P6 — guarda.** `tests/unidade/guarda.test.ts` tem 5 testes: import de camada no `dominio`; IO

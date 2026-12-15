@@ -268,7 +268,7 @@ não cobre.
 | `specs/visao-e-escolpo.md` | problema, escopo dentro/fora e o que a `0.1.0` entrega (`wyd-db-0.1.0.md` §1.2) | números só `P` até a série |
 | `specs/fluxos/carga-de-conteudo.md` | `content_version` (`0001`) e proveniência por dataset (`plano-migrations.md` §4) | a leitura no boot depende de `content.*` (13–27) e de `repo/content.rs` |
 | `planos/plano-de-testes.md` | escopo, 5 alvos planejados (`wyd-db-0.1.0.md` §6.17), ambiente e critério de saída da `0.1.0` (§6.9) | matriz `CAP-nn` não existe |
-| `roadmap/fases.md` | as 7 fases com escopo e critério de saída (`§6.10`) | `D-7` aprovada em 2026-11-22; a página foi escrita e as 40 issues têm DoD |
+| `planos/index.md` | as 7 fases com escopo e critério de saída (`§6.10`) | `D-7` aprovada em 2026-11-22; a página foi escrita e as 40 issues têm DoD |
 | `guia-desenvolvedor/index.md` | trilha de leitura e pré-requisitos | os "3 comandos que provam o ambiente" não existem |
 | `guia-desenvolvedor/setup-ambiente.md` | variáveis por nome (`src/provision/spec.md` §3) e banco local | ferramentas, versões e comandos |
 | `guia-desenvolvedor/mapa-do-crate.md` | árvore planejada e a regra de dependência (`§6.16`) | só `dsn` existe; o resto é `P` |

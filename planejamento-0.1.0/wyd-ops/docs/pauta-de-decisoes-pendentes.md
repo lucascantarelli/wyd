@@ -297,7 +297,7 @@ aberto, sem bloquear o seed.
 
 **O que é.** O segundo fator obrigatório para staff (`admin`/`moderator`) antes de o portal ir a público. O escopo e o DDL de `portal.person_authenticator` no lote `0031` já estão decididos; falta implementar as telas/rotas e os testes.
 
-**Por que está bloqueado e por quem.** A execução é da frente `wyd-portal`: sessão em `WYDPOR-F0`, middleware de papel em `F4` e a tela `/admin/seguranca` com recuperação em `F5`; o titular manteve a classificação `externa` até a execução. Depende do dono do portal + produto.
+**Por que está bloqueado e por quem.** A execução é da frente `wyd-portal` (fases de `planejamento-0.1.0/wyd-portal/docs/planos/reorganizacao-em-camadas.md`): sessão, middleware de papel e a tela `/admin/seguranca` com recuperação; o titular manteve a classificação `externa` até a execução. Depende do dono do portal + produto.
 
 **Evidência/artefato que falta.** `/admin/seguranca` e o fluxo TOTP de staff implementados, recuperação de staff testada, testes de admissão/recusa e a condição de “portal público” ligada a esse gate.
 
@@ -307,7 +307,7 @@ aberto, sem bloquear o seed.
 
 | Opção | O que é | Custo/risco/esforço | Recomendação |
 |---|---|---|---|
-| **A** | Implementar o MFA de staff em `WYDPOR-F0`/`F4`/`F5` e só abrir o portal público depois dos testes | custo de implementação; risco de atrasar o portal; esforço médio | **recomendada** |
+| **A** | Implementar o MFA de staff no `wyd-portal` e só abrir o portal público depois dos testes | custo de implementação; risco de atrasar o portal; esforço médio | **recomendada** |
 | B | Abrir o portal público sem MFA de staff e adicionar depois | custo baixo agora; risco de conta privilegiada sem segundo fator; esforço baixo | não recomendada |
 | C | Adiar o portal público até a fatia de segurança | custo de espera; risco de bloquear outras telas; esforço baixo | aceitável, mas A entrega o mesmo gate com escopo claro |
 
@@ -319,11 +319,11 @@ aberto, sem bloquear o seed.
 
 ### M21
 
-**O que é.** A implementação das telas e rotas do portal: área pública e administrativa (NOC, jogadores/contas, economia, conteúdo/CMS, launcher, logs e segurança), com configuração do servidor, monitoramento e dashboards. O escopo e as rotas já estão planejados; falta executar as fatias `WYDPOR-F0`–`F11`.
+**O que é.** A implementação das telas e rotas do portal: área pública e administrativa (NOC, jogadores/contas, economia, conteúdo/CMS, launcher, logs e segurança), com configuração do servidor, monitoramento e dashboards. O escopo e as rotas já estão planejados; falta executar as fases do plano de camadas do `wyd-portal`.
 
 **Por que está bloqueado e por quem.** A execução é da frente `wyd-portal`; a classificação `externa` foi mantida pelo titular até a execução. Depende do dono do portal + produto.
 
-**Evidência/artefato que falta.** Rotas e telas do §3 implementadas, testes de contrato/permissão, estados de erro e carregamento, e as fatias do roadmap com DoD fechado.
+**Evidência/artefato que falta.** Rotas e telas do §3 implementadas, testes de contrato/permissão, estados de erro e carregamento, e o critério de pronto das fases do plano de camadas.
 
 **Frescor (2026-12-07):** `grep -c 'path ===' 'wyd-portal/src/app/admin/[[...secao]]/page.tsx'` = 12 rotas; falta aceite/E2E, não implementação do zero.
 
@@ -331,15 +331,15 @@ aberto, sem bloquear o seed.
 
 | Opção | O que é | Custo/risco/esforço | Recomendação |
 |---|---|---|---|
-| **A** | Executar o escopo planejado de `WYDPOR-F0`–`F11`, priorizando segurança e operação | custo de implementação; risco de prazo; esforço alto | **recomendada** |
+| **A** | Executar o escopo planejado do `wyd-portal`, priorizando segurança e operação | custo de implementação; risco de prazo; esforço alto | **recomendada** |
 | B | Entregar um MVP com poucas telas e reclassificar o restante | custo menor; risco de mudar escopo já decidido; esforço médio | só com decisão explícita do dono |
 | C | Manter apenas o planejamento e não implementar o portal | custo zero agora; portal e administração continuam inexistentes; esforço zero | não fecha |
 
-**Por que A.** O escopo e as rotas já foram decididos e mapeados; executar as fatias evita reabrir a decisão. B é uma mudança de escopo, não uma opção de execução.
+**Por que A.** O escopo e as rotas já foram decididos e mapeados; executar o escopo evita reabrir a decisão. B é uma mudança de escopo, não uma opção de execução.
 
-**Pronto quando.** As rotas/telas do §3 estiverem implementadas e testadas; as fatias `WYDPOR-F0`–`F11` tiverem evidência de DoD; `M21` fechar no ledger do `wyd-db`.
+**Pronto quando.** As rotas/telas do §3 estiverem implementadas e testadas; as fases do [plano do portal](../../wyd-portal/docs/planos/reorganizacao-em-camadas.md) tiverem evidência de DoD; `M21` fechar no ledger do `wyd-db`.
 
-**Origem.** [`wyd-db/lacunas.md` §2.3](https://github.com/lucascantarelli/wyd/blob/develop/planejamento-0.1.0/wyd-db/lacunas.md); [`rotas-e-permissoes.md`](../../../wyd-docs/docs/sistemas/wyd-portal/arquitetura/rotas-e-permissoes.md); [`roadmap do portal`](../../wyd-portal/docs/roadmap/roadmap.md).
+**Origem.** [`wyd-db/lacunas.md` §2.3](https://github.com/lucascantarelli/wyd/blob/develop/planejamento-0.1.0/wyd-db/lacunas.md); [`rotas-e-permissoes.md`](../../../wyd-docs/docs/sistemas/wyd-portal/arquitetura/rotas-e-permissoes.md); [`plano do portal`](../../wyd-portal/docs/planos/reorganizacao-em-camadas.md).
 
 ### GOV-01
 
@@ -506,8 +506,8 @@ As perguntas abaixo são a forma curta de responder. Cada uma aponta para o item
 1. **`OPS-04`** — Você aprova medir 2–3 alternativas de VPS com cotação, backup e RPO/RTO antes de provisionar, em vez de escolher provedor sem esses dados? **Default recomendado: A (medir e decidir com dados; produção desligada até a aprovação).**
 2. **`OPS-05`** — **já respondida em 2026-11-26:** o board único tem 121 itens e 5 views; não requer nova resposta.
 3. **`LCLI-03`** — Você nomeia um operador distinto do QA para a primeira captura e assina a segunda leitura? **Default: A (nomear operador e assinar a ficha).**
-4. **`A20`** — Você confirma o MFA de staff como condição para o portal público e autoriza implementá-lo em `WYDPOR-F0`/`F4`/`F5`? **Default: A (implementar antes de abrir).**
-5. **`M21`** — Você mantém o escopo completo das telas/rotas do portal e autoriza executar `WYDPOR-F0`–`F11`? **Default: A (executar o escopo planejado).**
+4. **`A20`** — Você confirma o MFA de staff como condição para o portal público e autoriza implementá-lo no `wyd-portal`? **Default: A (implementar antes de abrir).**
+5. **`M21`** — Você mantém o escopo completo das telas/rotas do portal e autoriza executar o escopo planejado do portal? **Default: A (executar o escopo planejado).**
 6a. **`LCLI-05` — fechada em 2026-12-04:** uso técnico do cliente autorizado e pedido formal encerrado; a distribuição de conteúdo segue congelada. Não requer nova resposta.
 
 ### Runtime

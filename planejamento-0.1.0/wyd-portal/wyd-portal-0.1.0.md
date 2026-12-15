@@ -105,8 +105,6 @@ planejamento-0.1.0/wyd-portal/
     ├── planos/
     │   ├── plano-de-testes.md   # pirâmide, alvos, dado, isolamento (proposto, 2026-11-25)
     │   └── reorganizacao-em-camadas.md  # domínio, aplicação, adaptadores e infra (proposto, 2026-12-11)
-    └── roadmap/
-        └── roadmap.md           # fatias com DoD, publicadas como 12 issues
 ├── src/                      # árvore planejada e vazia (2026-11-25); código real mora em wyd-portal/
 └── tests/                    # árvore planejada e vazia (2026-11-25)
 ```
@@ -129,7 +127,7 @@ aqui são planejamento, não implementação.
 | ~~Planejar o `wyd-admin`~~ — **planejado** (`wyd-admin/docs/arquitetura/contrato-c4.md`) | arquitetura | forma do contrato C4 (rotas, payload, códigos) |
 | ~~Árvore de `src/` e `tests/` e plano de teste~~ — **fechados em 2026-11-25** | equipe do portal | `docs/arquitetura/componentes.md` e `docs/planos/plano-de-testes.md` |
 | Contrato de observabilidade do `wyd-ops` | `wyd-ops` | valor de URL/credencial, intervalo de coleta, retenção definitiva e dashboards; fontes e nomes estão em `docs/arquitetura/monitoramento.md` |
-| ~~Decidir armaria e mercado~~ — **decididas:** D1–D10 em 2026-11-22 | produto + arquitetura | `armaria-e-mercado.md`, `requisitos.md` §4, `roadmap.md` F7–F11; schema no lote `0034` (`LAC-ADM-07` fechada) |
+| ~~Decidir armaria e mercado~~ — **decididas:** D1–D10 em 2026-11-22 | produto + arquitetura | `armaria-e-mercado.md`, `requisitos.md` §4, `docs/planos/reorganizacao-em-camadas.md`; schema no lote `0034` (`LAC-ADM-07` fechada) |
 | ~~Executor da transferência de item~~ — **fechada em 2026-11-22** | arquitetura + `wyd-admin` | contrato nas quatro rotas do C4 (`contrato-c4.md` §4.9–§4.13) e fatia `ADM-10`; lote `0034` aprovado (`LAC-ADM-07` fechada); F8 espera aplicar a série |
 | ~~Origem de dano, alcance e durabilidade~~ — **fechada em 2026-11-22** | `wyd-server` + `wyd-db` | `LAC-POR-08`: ficha publica só o provado; durabilidade não existe; captura de dano/alcance em `P-POR-08` |
 | ~~Dono do fechamento de leilão~~ — **fechada em 2026-11-23** | arquitetura + `wyd-ops` | `LAC-POR-09`: BFF fecha com `SKIP LOCKED` e `Idempotency-Key`; `wyd-ops` agenda e alerta; falha deixa o anúncio reentrante |

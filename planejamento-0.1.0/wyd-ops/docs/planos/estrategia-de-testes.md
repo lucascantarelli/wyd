@@ -38,7 +38,7 @@ Regra: teste de linha não substitui capacidade provada. A matriz de rastreabili
 | `wyd-sim` | `wyd-sim/docs/planos/plano-de-testes.md` | 2 alvos (`contrato`, `propriedade`) |
 | `wyd-bots` | `wyd-bots/docs/planos/reorganizacao-em-camadas.md` §5 | 2 alvos (`contrato`, `sistema`) |
 | `wyd-protocol` | `wyd-protocol/docs/planos/plano-de-testes.md` | 2 alvos (`contrato`, `integracao`) |
-| `wyd-client/tools` | `wyd-client/docs/planos/plano-de-testes.md` | crate `wyd-captura`, membro do workspace; 1 alvo (`integracao`) |
+| `wyd-client/tools` | `wyd-client/docs/specs/requisitos.md` (`RNF-CLI`); o plano de teste saiu na poda de 2026-12-14 (`LIMPEZA-2026-12-14.md` §8.20) | crate `wyd-captura`, membro do workspace; 1 alvo (`integracao`) |
 | `wyd-launcher-ui` | `wyd-launcher/docs/planos/plano-de-testes.md` | sem alvo; só compila no Windows, então a pasta `tests/` espera o primeiro teste de UI |
 | `wyd-ops` | `wyd-ops/docs/planos/plano-de-testes.md` | suíte Python e Node em `wyd-ops/tests`; contrato, integração e sistema planejados, sem arquivo |
 

@@ -20,7 +20,7 @@ separa o que já foi decidido do que continua intenção, e diz o que o planejam
 | §5.1–§5.3 (público) | home, notícias, rankings, WYDpedia, atlas | `RF-POR-005` a `RF-POR-009` e rotas 1–13 |
 | §6.1–§6.3 (admin) | NOC, jogadores, economia, CMS, launcher, logs e monitoramento | `RF-POR-010` a `RF-POR-018` e rotas 23–43; as seis telas de monitoramento do legado têm paridade em `monitoramento.md` §7 |
 | §7 (padrões) | TypeScript estrito, `zod`, performance, SEO | `RNF-POR-001` a `RNF-POR-006` |
-| §8 (workflow) | cinco etapas de execução | `docs/roadmap/roadmap.md`, com as 12 fatias publicadas como issues |
+| §8 (workflow) | cinco etapas de execução | `docs/planos/reorganizacao-em-camadas.md`, com as 12 fatias publicadas como issues |
 | §9 (escopo 2026-11-20) | portal público **e** admin inteiro, admin configura o servidor | decisão `M21`; base deste plano |
 
 ## 2. O que já está decidido (e o plano só cita)
@@ -48,7 +48,7 @@ separa o que já foi decidido do que continua intenção, e diz o que o planejam
 | extrair e converter ativos de `client/` | `client/` não é fonte de planejamento e o material é `H`; extração é ferramenta, não schema | `wyd-client`/`wyd-ops`, quando autorizado |
 | gerar imagens e banners | produção de ativo, não decisão de sistema | fatia de design |
 | “popule com dados autênticos” | dado real de jogador não entra em planejamento; seed é do `wyd-db` | `0016`–`0027` |
-| fases 1–5 do workflow | ordem de execução; vira roadmap, não promessa de prazo | `roadmap.md` |
+| fases 1–5 do workflow | ordem de execução; vira fase do plano, não promessa de prazo | `docs/planos/reorganizacao-em-camadas.md` |
 
 **Nada disso foi descartado por gosto:** o plano só não transforma pedido de ferramenta em contrato
 sem dono.

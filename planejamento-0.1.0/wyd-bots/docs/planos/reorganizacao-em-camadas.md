@@ -3,7 +3,7 @@
 > Pergunta: "como o `wyd-bots` separa cenário, bot, ambiente, execução e relatório sem acoplar o teste ao processo real, e como os cenários cobrem os sistemas de jogo com resultado determinístico?"
 > Público: desenvolvimento, arquitetura e QA do `wyd-bots`
 > Dono: equipe do `wyd-bots`
-> Base: [plano de testes](plano-de-testes.md); [métricas](metricas.md); [manual de domínio](../../../wyd/README.md); [canais e cidadania](../../../wyd/canais-e-cidadania.md); [reorganização do `wyd-server`](../../../wyd-server/docs/planos/reorganizacao-em-camadas.md); [reorganização do `wyd-core`](../../../wyd-core/docs/planos/reorganizacao-em-camadas.md); [reorganização do `wyd-sim`](../../../wyd-sim/docs/planos/reorganizacao-em-camadas.md); [reorganização do `wyd-db`](../../../wyd-db/docs/planos/proposta-reorganizacao-em-camadas.md); [reorganização do `wyd-admin`](../../../wyd-admin/docs/planos/reorganizacao-em-camadas.md); [reorganização do `wyd-portal`](../../../wyd-portal/docs/planos/reorganizacao-em-camadas.md)
+> Base: [manual de domínio](../../../wyd/README.md); [canais e cidadania](../../../wyd/canais-e-cidadania.md); [reorganização do `wyd-server`](../../../wyd-server/docs/planos/reorganizacao-em-camadas.md); [reorganização do `wyd-core`](../../../wyd-core/docs/planos/reorganizacao-em-camadas.md); [reorganização do `wyd-sim`](../../../wyd-sim/docs/planos/reorganizacao-em-camadas.md); [reorganização do `wyd-db`](../../../wyd-db/docs/planos/proposta-reorganizacao-em-camadas.md); [reorganização do `wyd-admin`](../../../wyd-admin/docs/planos/reorganizacao-em-camadas.md); [reorganização do `wyd-portal`](../../../wyd-portal/docs/planos/reorganizacao-em-camadas.md)
 > Revisado em: 2026-12-14
 
 **Estado:** proposta (2026-12-14). Nenhum código foi alterado; o aceite do dono libera a fase `B0`.
@@ -24,7 +24,7 @@ A marcação é por sistema (opção A da §9.1 do checklist): o dono lê e marc
 | `Q9` ramo | piso de 75% lido do `lcov.info`, em passo novo |
 | `Q11` teto | 300 linhas com guarda; nenhum arquivo acima hoje |
 | `Q13` GAP | citação por seção e item, lida em 2026-12-14 |
-| `Q17` gate | aceite documental; o gate roda na fase `B0` e no primeiro PR |
+| `Q17` verificação | aceite documental; a validação de documento é `make doc-build` (Zensical `--strict`) na fase `B0` e no primeiro PR |
 
 **Estado do planejamento (`V`, 2026-12-14)**
 
@@ -208,8 +208,7 @@ fase só fecha com o dono do número refletindo o crate.
 
 | Documento | O que registra | Quando atualizar |
 |---|---|---|
-| [`métricas`](metricas.md) | módulos, linhas e testes medidos | toda fase que mover ou dividir arquivo |
-| [`plano de testes`](plano-de-testes.md) | níveis, alvos, carga e convivência | toda fase que criar alvo, cenário ou meta |
+| §6 deste plano | módulos, linhas e testes medidos; níveis, alvos, carga e convivência | toda fase que mover, dividir ou criar cenário |
 | [`componentes`](../../../../wyd-docs/docs/sistemas/wyd-bots/arquitetura/componentes.md) | fronteira e mapa de módulos | toda fase que mudar camada ou nome público |
 | [`decisões dos bots`](../proposta-decisoes-bots.md) | perfil de carga e escopo do CI | toda decisão do dono fechada |
 | [`lacunas`](../../lacunas.md) | `LBOT-*` e decisões abertas | toda decisão fechada ou medição nova |

@@ -115,8 +115,8 @@ Este mapa garante que toda página de `docs/` seja alcançável a partir deste �
 
 ### roadmap
 
-- `index` (`planejamento-0.1.0/wyd-ops/docs/roadmap/index.md`)
-- `roadmap` (`planejamento-0.1.0/wyd-ops/docs/roadmap/roadmap.md`)
+As páginas `index` e `roadmap` saíram em 2026-12-14 (`planejamento-0.1.0/LIMPEZA-2026-12-14.md` §8.21).
+A ordem e as etapas estão em `planejamento-0.1.0/wyd-ops/docs/planos/planejamento-do-projeto.md`.
 
 ### specs
 

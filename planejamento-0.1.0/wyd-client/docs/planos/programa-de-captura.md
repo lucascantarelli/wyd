@@ -106,7 +106,7 @@ sintético e de mundo; `F-*` precisam de um cliente que já entra. Cada versão 
 fecha com o golden da sua família, e o golden só existe depois da segunda leitura.
 
 O programa é a fonte do recorte; a sequência de versões é de `wyd-protocol-0.1.0.md` §9.1 e a
-distribuição por issue é de `docs/roadmap/fases.md`. Mudar a ordem de um cenário exige atualizar as
+distribuição por issue está no GitHub. Mudar a ordem de um cenário exige atualizar as
 duas páginas na mesma entrega.
 
 ## 7. Referência medida do cliente

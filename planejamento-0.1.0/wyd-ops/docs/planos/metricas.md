@@ -28,7 +28,7 @@ Comandos executados na raiz do repositório.
 | páginas autorais de `docs/` | **48** | `find wyd-docs/docs/sistemas/wyd-ops -name '*.md' -not -path '*/gerado/*' \| grep -v '/proposta-' \| wc -l` |
 | páginas totais em `docs/` | **49** | `find wyd-docs/docs/sistemas/wyd-ops -name '*.md' \| wc -l` |
 | páginas em `docs/planos/` | **9** | `find planejamento-0.1.0/wyd-ops/docs/planos -name '*.md' \| wc -l` |
-| páginas em `docs/roadmap/` | **8** | `find planejamento-0.1.0/wyd-ops/docs/roadmap -name '*.md' \| wc -l` |
+| páginas em `docs/roadmap/` | **0** — as 8 saíram na poda de 2026-12-14 (`LIMPEZA-2026-12-14.md` §8.21) | — |
 | scripts `.mjs` em `scripts/` | **6** | `find wyd-ops/scripts -name '*.mjs' \| wc -l` |
 | testes Node | **1** | `find wyd-ops/tests/node -name '*.mjs' \| wc -l` |
 | testes Python na raiz de `tests/` | **3** | `find wyd-ops/tests -maxdepth 1 -name 'test_*.py' \| wc -l` |

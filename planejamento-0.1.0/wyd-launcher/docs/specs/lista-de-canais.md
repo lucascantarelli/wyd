@@ -3,7 +3,7 @@
 > Pergunta: "como o launcher monta o `serverlist.bin`: o que vai na célula 0 de cada grupo, como um host ocupa 64 B e o que ele recusa antes de escrever?"
 > Público: desenvolvimento do launcher, `wyd-portal` (fonte da lista), `wyd-server` (presença), QA
 > Dono: equipe do `wyd-launcher`; **aceite do byte é do dono do sistema**
-> Base: `docs/proposta-decisoes-launcher.md` (`Q-LCH-2` = A); `lacunas.md` `LLCH-02`; `docs/specs/requisitos.md` `RF-LCH-005`; `docs/roadmap/WYDLCH-F2.md`; `crates/wyd-db/migrations/0007_game_session.sql`; `crates/wyd-db/migrations/0023_views.sql`
+> Base: `docs/proposta-decisoes-launcher.md` (`Q-LCH-2` = A); `lacunas.md` `LLCH-02`; `docs/specs/requisitos.md` `RF-LCH-005`; `docs/planos/reorganizacao-em-camadas.md`; `crates/wyd-db/migrations/0007_game_session.sql`; `crates/wyd-db/migrations/0023_views.sql`
 > Revisado em: 2026-12-06
 
 **Estado:** proposto (2026-12-02; Q-LC-1/2 aguardam captura; Q-LC-3/4 decididas em 2026-12-06) — **proposta de byte do autor desta página, não decisão do dono.**
@@ -14,9 +14,9 @@
 decisão do dono fecha está em §6, com o impacto declarado.
 
 **Nenhum código foi escrito:** `crates/wyd-launcher/src/` tem `canon`, `lib`, `manifest`, `patch`,
-`signature` e `verify` e **nenhum** módulo de lista de canais (`V`, 2026-12-02). A fatia
-[`WYDLCH-F2`](../roadmap/WYDLCH-F2.md) continua `proposto`, porque o `## DoD` dela depende desta
-página e a regra do repositório proíbe código antes do aceite (`AGENTS.md` §5.1).
+`signature` e `verify` e **nenhum** módulo de lista de canais (`V`, 2026-12-02). A entrega
+segue pendente, porque a regra do repositório proíbe código antes do aceite desta página
+(`AGENTS.md` §5.1); a fase e o critério de saída estão em `docs/planos/reorganizacao-em-camadas.md`.
 
 ## 1. O que já está decidido
 
@@ -30,7 +30,7 @@ Estes fatos não são propostos por esta página; ela os transcreve e aponta o d
 | F4 | O canal 0 é a **linha de status** do grupo: `ck_server_channel_jogavel` exige `max_players`, `maintenance` e `role` **nulos** no canal 0 e **preenchidos** nos canais 1–10 | mesmo arquivo, `ck_server_channel_jogavel` | `V`, 2026-12-02 |
 | F5 | A presença viva é `game.v_live_session`, que expõe `group_id` e `channel` das sessões com `released_at IS NULL` | `crates/wyd-db/migrations/0023_views.sql` linhas 9–23 | `V`, 2026-12-02 |
 | F6 | `RF-LCH-005` exige: "canal fora do ar oculto; cache local" | `docs/specs/requisitos.md` §RF-LCH-005 | `V` |
-| F7 | O `## DoD` da fatia F2 exige: "lista vazia mostra estado vazio" e "canal inválido é recusado" | `docs/roadmap/WYDLCH-F2.md` §DoD | `V` |
+| F7 | O critério de pronto da entrega exige: "lista vazia mostra estado vazio" e "canal inválido é recusado" | issue do `wyd-launcher` | `V` |
 
 A decisão `Q-LCH-2` fixou **fonte** e **dimensões**; ela mesma lista a página
 `docs/specs/lista-de-canais.md` como custo ainda não pago e **não** fixa o byte. É essa lacuna que esta
@@ -173,7 +173,7 @@ que a biblioteca mostra tela.
 - Lacuna: `LLCH-02` em `lacunas.md` §1 (fechada como decisão; o byte é o que esta página propõe).
 - Captura que fecha `Q-LC-1`/`Q-LC-2`: [`captura-da-lista-de-servidores.md`](../../../wyd-client/docs/specs/captura-da-lista-de-servidores.md).
 - Requisito: `RF-LCH-005` em `docs/specs/requisitos.md`; contrato L2.
-- Fatia: `docs/roadmap/WYDLCH-F2.md`; `docs/roadmap/roadmap.md`.
+- Fase: `docs/planos/reorganizacao-em-camadas.md`.
 - Fonte de dados: `crates/wyd-db/migrations/0007_game_session.sql` (`game.server_channel`) e
   `crates/wyd-db/migrations/0023_views.sql` (`game.v_live_session`).
 - Código atual do crate: `crates/wyd-launcher/src/lib.rs` (módulos `canon`, `manifest`, `patch`,

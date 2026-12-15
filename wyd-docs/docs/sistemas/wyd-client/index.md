@@ -76,8 +76,7 @@ fechadas em `specs/formato-inititem.md` (`planejamento-0.1.0/wyd-client/docs/spe
 cria item de chão. `c0`/`c1` são coordenadas, não índices; `c2` é o item; `c3` é a rotação. Não é loja
 de NPC, não é registro de minimapa, não é eixo de classe, e as divisões `4 × 24` e `6 × 16` estão
 refutadas. `LCLI-07` fechou em 2026-12-03; o ângulo visual de `Rotate` `0…3` fica aberto sem bloquear o
-seed. A frente de decodificação é a fatia `roadmap/WYDCLI-F3`
-(`planejamento-0.1.0/wyd-client/docs/roadmap/WYDCLI-F3.md`).
+seed. A frente de decodificação fechou com `LCLI-06` e `LCLI-07` em 2026-12-03.
 
 ## Limite desta documentação
 
@@ -107,12 +106,7 @@ Este mapa garante que toda página de `docs/` seja alcançável a partir deste �
 
 ### planos
 
-- `plano-de-testes` (`planejamento-0.1.0/wyd-client/docs/planos/plano-de-testes.md`)
-
-### roadmap
-
-- `index` (`planejamento-0.1.0/wyd-client/docs/roadmap/index.md`)
-- `roadmap` (`planejamento-0.1.0/wyd-client/docs/roadmap/roadmap.md`)
+- `programa-de-captura` (`planejamento-0.1.0/wyd-client/docs/planos/programa-de-captura.md`)
 
 ### specs
 

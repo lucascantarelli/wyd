@@ -153,5 +153,7 @@ no seed de mundo.
    nomeados; `c0`/`c1` são posições e não entram nessa resolução.
 
 Nenhum conteúdo do cliente é copiado para o repositório além de exemplo pontual: a distribuição segue
-congelada por decisão do dono em 2026-12-04 (`LCLI-05` fechada por uso, sem liberar distribuição). A continuação desta frente é a fatia [`../roadmap/WYDCLI-F3.md`](../roadmap/WYDCLI-F3.md)
-(issue [#230](https://github.com/lucascantarelli/wyd/issues/230)).
+congelada por decisão do dono em 2026-12-04 (`LCLI-05` fechada por uso, sem liberar distribuição). A
+frente de decodificação fechou com `LCLI-06` e `LCLI-07` em 2026-12-03 (issue
+[#230](https://github.com/lucascantarelli/wyd/issues/230), fechada); o requisito dono é
+[`requisitos.md`](requisitos.md) (`RF-CLI-007`).

@@ -25,7 +25,7 @@ A marcação é por sistema (opção A da §9.1 do checklist): o dono lê e marc
 | `Q10` `tests/` | fora do denominador da cobertura, como no `wyd-db` |
 | `Q11` teto | 300 linhas com guarda; nenhum arquivo acima hoje |
 | `Q13` GAP | citação por seção e item, lida em 2026-12-14 |
-| `Q17` gate | aceite documental; o gate roda na fase `S0` e no primeiro PR |
+| `Q17` verificação | aceite documental; a validação de documento é `make doc-build` (Zensical `--strict`) na fase `S0` e no primeiro PR |
 | `LSIM-08`–`LSIM-10` fórmulas | decididas em 2026-12-14: `LSIM-08` com parâmetro provisório; `LSIM-09` espera a fonte, que o dono entrega antes da `S3` (opção A da §9.1 do checklist), o que destrava a `S3`; `LSIM-10` na opção B, com o conteúdo entregando o divisor efetivo (`lacunas` §5) |
 
 **Estado do planejamento (`V`, 2026-12-14)**
