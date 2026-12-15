@@ -1,10 +1,8 @@
 > Pergunta: "por onde começo como desenvolvedor do `wyd-db` e o que já posso executar?"
 > Público: Desenvolvedor novo, revisor e autor de migration
 > Dono: equipe do `wyd-db`
-> Base: `wyd-db-0.1.0.md` §6.11; `docs/planos/proposta-reorganizacao-em-camadas.md`; `docs/planos/proposta-reorganizacao-em-camadas.md`; `plano-migrations.md` §9
-> Revisado em: 2026-11-22
 
-**Estado:** proposto (2026-11-22)
+**Estado:** proposto.
 
 O guia tem uma trilha curta: entender a fronteira, preparar o ambiente, achar o arquivo, usar a porta
 certa e provar com teste. Ele é para quem mexe no crate; instalação do banco e operação ficam no
@@ -29,8 +27,8 @@ certa e provar com teste. Ele é para quem mexe no crate; instalação do banco 
 | PostgreSQL 17 para o alvo de sistema | planejado; a versão é a de `padrao-banco.md` §1 |
 | Rust e Cargo | planejado; versão mínima não foi decidida em documento |
 | DSNs por papel | nomes em `docs/planos/proposta-reorganizacao-em-camadas.md` §3; valores são do ambiente |
-| crate `crates/wyd-db` | existe desde 2026-11-24 com `Cargo.toml`, `src/lib.rs` e `src/dsn.rs`; o resto da árvore é a de `wyd-db-0.1.0.md` §6.16 |
-| suíte de testes | o `Cargo.toml` declara **6** alvos (`sistema_pg`, `reversibilidade_pg`, `runner_pg`, `contrato_migrations`, `contrato_api_migrate`, `contrato_api_provision`) e a suíte soma **testes (medido em 2026-11-29) |
+| crate `crates/wyd-db` | existe com `Cargo.toml`, `src/lib.rs` e `src/dsn.rs`; o resto da árvore é a de `wyd-db-0.1.0.md` §6.16 |
+| suíte de testes | o `Cargo.toml` declara **6** alvos (`sistema_pg`, `reversibilidade_pg`, `runner_pg`, `contrato_migrations`, `contrato_api_migrate`, `contrato_api_provision`) e a suíte soma testes |
 
 ## 3. Os três comandos que provam o ambiente
 
@@ -57,7 +55,7 @@ O alvo de sistema (`sistema_pg`) continua exigindo um PostgreSQL 17 descartável
 | [`setup-ambiente.md`](setup-ambiente.md) | como preparo a máquina? | recorte: variáveis e banco; versões e comandos faltam |
 | [`mapa-do-crate.md`](mapa-do-crate.md) | o que é cada pasta? | recorte: árvore planejada |
 | [`portas-e-contratos.md`](portas-e-contratos.md) | que porta eu uso? | recorte: sete portas desenhadas |
-| [`pool-e-transacoes.md`](pool-e-transacoes.md) | como abro conexão e transação? | escrito (2026-11-24): pool, orçamento de 53/97, transação, isolamento e teste |
+| [`pool-e-transacoes.md`](pool-e-transacoes.md) | como abro conexão e transação? | escrito: pool, orçamento de 53/97, transação, isolamento e teste |
 | [`modelos-e-invariantes.md`](modelos-e-invariantes.md) | o que os tipos garantem? | recorte: tipos de identidade e runner |
 | [`como-escrever-teste.md`](como-escrever-teste.md) | que teste eu escrevo? | recorte: alvo e regra; fixture depende da suíte |
 | [`erros-e-logs.md`](erros-e-logs.md) | como o erro aparece? | recorte: `migrate` e `provision` |

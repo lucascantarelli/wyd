@@ -1,10 +1,8 @@
 > Pergunta: "por onde começo a ler o dicionário e qual página cobre cada assunto?"
 > Público: Desenvolvedor novo no `wyd-db`
 > Dono: equipe do wyd-db
-> Base: `ddl-confirmado.md` §1; `plano-migrations.md` §3; `migrations-checklist.md` §1.2
-> Revisado em: 2026-11-21
 
-**Estado:** proposto (2026-11-21) — DDL fechado, série não aplicada.
+**Estado:** proposto.
 
 O dicionário tem duas camadas: **domínio** (esta pasta) explica o assunto e as regras que atravessam
 tabelas; **tabela** (`gerado/<tabela>.md`) resume uma tabela e aponta para a página de `migrations/` dona
@@ -42,7 +40,7 @@ As 19 páginas cobrem **109 tabelas distintas**, uma menção por tabela — **n
 apenas aponta para lá. As cinco tabelas de `0030`/`0031` passaram a ter dono com a criação do 19º
 domínio, [conteúdo do portal](dominio-conteudo-portal.md), e as onze do mercado (`0034`) e a de
 idempotência (`0033`) entraram em [economia](dominio-economia.md) e [auditoria](dominio-auditoria.md)
-em 2026-11-22 — a segunda, por não ser tabela de dinheiro nem de conteúdo.
+ — a segunda, por não ser tabela de dinheiro nem de conteúdo.
 
 ## Catálogo
 

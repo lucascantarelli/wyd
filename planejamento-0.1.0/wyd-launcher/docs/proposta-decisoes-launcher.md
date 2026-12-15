@@ -46,13 +46,13 @@ respostas do dono (`Q-LCH-1`–`Q-LCH-4` = A).
 lacuna. O launcher e o cliente ainda não têm contrato fechado.
 
 **O que está em jogo.** Um formato legível e versionado permite verificar arquivo a arquivo; um
-formato binário é compacto, mas difícil de auditar; reutilizar o legado não tem prova.
+formato binário é compacto, mas difícil de auditar; reutilizar a referência não tem prova.
 
 | Opção | O que é | Consequência |
 |---|---|---|
 | **A (escolhida pelo dono)** | JSON versionado: lista de arquivos, `sha256` por arquivo, versão do patch e compatibilidade | auditável e simples; exige schema e canonização para assinar |
 | B | Formato binário compacto | menor e mais rápido; difícil de revisar e de evoluir sem ferramenta |
-| C | Reutilizar o manifesto do legado | começa com formato conhecido; não há prova de que cobre hash/versão/compatibilidade |
+| C | Reutilizar o manifesto de referência | começa com formato conhecido; não há prova de que cobre hash/versão/compatibilidade |
 
 **Recomendação: A.** É o menor formato que cumpre X11 e pode ser assinado por inteiro. **Custo:** um
 schema e uma canonização. **Fontes:** `lacunas.md` `LLCH-01`; `wyd-0.1.0.md` X11;
@@ -68,7 +68,7 @@ existe: `portal.launcher_release` guarda `channel` (`stable`/`beta`), `version` 
 | Alternativa | Por que foi descartada |
 |---|---|
 | B — binário compacto | exige codec e ferramenta de inspeção; não há ganho de tamanho que pague a auditabilidade |
-| C — texto do legado | não tem canal, `min_version`, URL nem assinatura; `deprecated/` não se copia (`AGENTS.md` §5, item 2) |
+| C — texto de referência | não tem canal, `min_version`, URL nem assinatura; `referência do jogo` não se copia (`AGENTS.md` §5, item 2) |
 
 **Custo do que A ainda exige, não implementado.** **1 página** em `docs/specs/manifesto-e-patch.md`
 (planejada em `wyd-launcher-0.1.0.md` §7), **1 JSON Schema**, **1 módulo**
@@ -80,7 +80,7 @@ existe: `portal.launcher_release` guarda `channel` (`stable`/`beta`), `version` 
 | Efeito | Fonte |
 |---|---|
 | fecha `LLCH-01` | `lacunas.md` §1 |
-| contrato L1 decidido e item 1 do gate cumprido | `wyd-launcher-0.1.0.md` §3 e §6 |
+| contrato L1 decidido e item 1 da verificação cumprido | `wyd-launcher-0.1.0.md` §3 e §6 |
 | `X11` passou a depender só de `LLCH-03` | `wyd-0.1.0.md` §7.3 |
 | libera `Q-LCH-3`, que assina o formato já fixado | §4 |
 
@@ -158,8 +158,8 @@ risco. **Custo:** gestão de chave. **Fontes:** `lacunas.md` `LLCH-03`; `AGENTS.
 **Resposta do dono em 2026-11-23: A.** O manifesto leva **assinatura Ed25519 destacada** sobre os bytes
 canônicos (RFC 8785), verificada **antes de aplicar**; o launcher embute a **chave pública** e o
 `key_id`, a **chave privada** fica só no secret do `wyd-ops`, e a assinatura é publicada como irmã
-`manifest.json.sig`. É o desenho que o legado já usava
-(`deprecated/crates/wyd-launcher/core/src/distribuicao.rs:4–12`), mas a nova implementação não copia
+`manifest.json.sig`. É o desenho que a referência já usava
+(`referência do jogo`), mas a nova implementação não copia
 código; a decisão fixa a política, não cria chave nem verificador. A rotação exige novo launcher com a
 nova chave pública (ou lista de chaves), sem migration.
 
@@ -179,7 +179,7 @@ assinatura é irmã do manifesto e `portal.launcher_release` já guarda `manifes
 | Efeito | Fonte |
 |---|---|
 | fecha `LLCH-03` | `lacunas.md` §1 |
-| contrato L5 decidido e item 2 do gate cumprido | `wyd-launcher-0.1.0.md` §3 e §6 |
+| contrato L5 decidido e item 2 da verificação cumprido | `wyd-launcher-0.1.0.md` §3 e §6 |
 | `X11` decidida: `LLCH-01` e `LLCH-03` fecharam | `wyd-0.1.0.md` §7.3 |
 | libera `Q-LCH-4`, que assina o pacote com a mesma chave | §4 |
 
@@ -208,7 +208,7 @@ se aplica ao pacote. **Custo:** pipeline e hosting. **Fontes:** `lacunas.md` `LL
 **Resposta do dono em 2026-11-23: A.** O launcher é distribuído como **instalador Tauri (NSIS)** com
 **updater Ed25519**, publicado em GitHub Releases pelo `wyd-ops`; o `/download` do portal lê
 `portal.launcher_release` (versão, URL do manifesto, hash, `min_version`) e o updater reutiliza o
-manifesto e a assinatura de L1/L5. Authenticode (certificado pago) fica fora do gate; a assinatura do
+manifesto e a assinatura de L1/L5. Authenticode (certificado pago) fica fora da verificação; a assinatura do
 updater é a mesma família Ed25519 de `Q-LCH-3`. Não é migration nem código.
 
 | Alternativa | Por que foi descartada |
@@ -220,7 +220,7 @@ updater é a mesma família Ed25519 de `Q-LCH-3`. Não é migration nem código.
 arquivos mínimos (`Cargo.toml`, `build.rs`, `tauri.conf.json`, `src/main.rs`, `web/index.html`,
 `capabilities/default.json`, além de ícones), **1 workflow** `.github/workflows/release.yml`, **1 feed**
 `latest.json` gerado, **1 secret** de assinatura e **1 rota** `/download` em `wyd-portal`; **0 migration**
-— a tabela `portal.launcher_release` já existe. O gate ainda deve `RF-LCH` e árvore de `src/` (itens 3–4).
+— a tabela `portal.launcher_release` já existe. A verificação ainda deve `RF-LCH` e árvore de `src/` (itens 3–4).
 
 **Efeito registrado (`V`, 2026-11-23).**
 
@@ -246,7 +246,7 @@ seria decidir a fronteira de um crate novo (que `AGENTS.md` §5.10 exige planeja
 arquivo) sem o `wyd-client` ter crate; quando ele nascer, o módulo migra sem mudar a API pública.
 
 **O que a decisão NÃO muda:** o `.wyt` continua sendo raster puro (§1 de
-`deprecated/docs/cliente/formatos.md`); o decodificador recusa bpp 8/16, não converte cor e não
+`referência do cliente 7662`); o decodificador recusa bpp 8/16, não converte cor e não
 interpreta controle — nada disso foi provado pela captura. O leiaute de fio do `wyd-protocol` segue
 bloqueado e não é tocado aqui.
 
@@ -264,7 +264,7 @@ e testes sintéticos mais um teste `#[ignore]` contra os `.wyt` reais do cliente
 
 ## 6. Registro da decisão
 
-**`Q-LCH-1`–`Q-LCH-4` foram respondidas; nenhuma lacuna continua aberta e nada foi aplicado.** A pauta em `../../wyd-ops/docs/pauta-de-decisoes-pendentes.md` registra a ordem formato → assinatura →
+**`Q-LCH-1`–`Q-LCH-4` foram respondidas; nenhuma lacuna continua aberta e nada foi aplicado.** A pauta em `../../checklist-aceite-donos.md` registra a ordem formato → assinatura →
 pacote, que era dependente nessa sequência; a recomendação não muda.
 
 | Pergunta | Lacuna | Resposta |

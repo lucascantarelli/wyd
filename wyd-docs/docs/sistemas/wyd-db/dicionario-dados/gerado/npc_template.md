@@ -1,10 +1,8 @@
 > Pergunta: "o que `content.npc_template` guarda do arquivo do NPC e por que o blob de 816 B não entra?"
 > Público: Desenvolvedor do `wyd-db` e revisor de schema
 > Dono: equipe do wyd-db
-> Base: `ddl-confirmado.md` §5.21; `migrations-checklist.md` §2; `plano-migrations.md` §3
-> Revisado em: 2026-11-22
 
-**Estado:** proposto (2026-11-22) — DDL confirmado, série não aplicada.
+**Estado:** proposto.
 
 ## Papel
 
@@ -62,7 +60,7 @@ Nenhum além da PK. Sem carimbos e sem trigger: import puro.
 
 ## Armadilha de leitura
 
-`source_size` aceita 756 e 920 além de 816 porque **222 linhas do legado declaram tamanho errado**
+`source_size` aceita 756 e 920 além de 816 porque **222 linhas de referência declaram tamanho errado**
 (`H`, `migrations/0016_content_world.md` §2). O `CHECK` registra o defeito em vez de escondê-lo: o
 tamanho aqui é o declarado na origem, não o medido no arquivo.
 

@@ -1,10 +1,8 @@
 > Pergunta: "o que `content.skill_catalog` guarda de cada skill do cliente e por que o vínculo de classe e linhagem pode ser nulo?"
 > Público: Desenvolvedor do `wyd-db` e revisor de schema
 > Dono: equipe do wyd-db
-> Base: `ddl-confirmado.md` §5.19; `migrations-checklist.md` §2; `plano-migrations.md` §3
-> Revisado em: 2026-11-22
 
-**Estado:** proposto (2026-11-22) — DDL confirmado, série não aplicada.
+**Estado:** proposto.
 
 ## Papel
 

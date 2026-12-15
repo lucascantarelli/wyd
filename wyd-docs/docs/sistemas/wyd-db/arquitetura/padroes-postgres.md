@@ -1,10 +1,8 @@
 > Pergunta: "qual é o padrão de modelagem — como se escolhe o tipo, quando criar índice, como concorrer e o que é proibido?"
 > Público: Arquiteto de schema e desenvolvedor que for mexer em `crates/wyd-db/migrations/`
 > Dono: equipe do `wyd-db`
-> Base: `padrao-banco.md` §0–§7, §11; `plano-migrations.md` §1–§2
-> Revisado em: 2026-11-18
 
-**Estado:** proposto (2026-11-18)
+**Estado:** proposto.
 
 Três níveis de afirmação convivem aqui, e cada um se reconhece:
 
@@ -120,8 +118,8 @@ Três garantias de concorrência têm decisão registrada:
 
 > [!NOTE] O que esta página **não** afirma sobre concorrência
 > `H` — não há decisão registrada para versionamento otimista de linha (coluna de versão): a série
-> não ganha coluna de versão por conta desta página. O consumo da fila de entrega **foi** decidido em
-> 2026-11-20 (`M25`): o dreno usa `SELECT … FOR UPDATE SKIP LOCKED` em transação curta e marca
+> não ganha coluna de versão por conta desta página. O consumo da fila de entrega **foi** decidido
+> (`M25`): o dreno usa `SELECT … FOR UPDATE SKIP LOCKED` em transação curta e marca
 > `claimed` antes de aplicar, com expurgo de `applied`/`failed` 30 dias após `closed_at` — o texto
 > dono é `ddl-confirmado.md` §5.16.
 

@@ -1,7 +1,7 @@
 > Pergunta: "qual plano eu leio, e qual vale agora?"
 > Público: Produto, arquitetura e operação do `wyd-db`
 > Dono: equipe do `wyd-db`
-> Base: `wyd-db-0.1.0.md` §6.9; `proposta-paginas.md` §6 e §8; `docs/convencoes.md`; `pendencias-de-fechamento.md` §6.6
+> Base: `wyd-db-0.1.0.md` §6.9; `proposta-paginas.md` §6 e §8; `docs/convencoes.md`; `lacunas.md` §6.6
 > Revisado em: 2026-12-13
 
 **Estado:** proposto (2026-11-22)
@@ -63,5 +63,5 @@ tabela.
 - **O aceite de uma mudança:** é de [`plano-de-qualidade-e-gates.md`](plano-de-qualidade-e-gates.md).
 - **O risco e o defeito:** são de [`riscos.md`](riscos.md).
 - **A contagem de páginas e o percentual:** são de [`metricas.md`](metricas.md) e do censo do site.
-- **O quadro de fechamento com ID, dono e desbloqueio:** é de `pendencias-de-fechamento.md`, na raiz de
+- **O quadro de fechamento com ID, dono e desbloqueio:** é de `lacunas.md`, na raiz de
   `planejamento-0.1.0/wyd-db/`; esta página só aponta os planos.

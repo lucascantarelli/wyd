@@ -52,7 +52,7 @@ O problema não é falta de pasta: é que a porta comum não dizia onde cada pr�
   `template-de-issue.md`; a página comum aponta e explica o fluxo.
   Efeito: um dono por fato; o site não disputa a fonte.
 - **B:** mover os padrões para uma página de processo em `wyd-docs/docs/contribuir/`, ainda planejada.
-  Efeito: duplica um fato que o gate e os formulários já referenciam; exige migração ampla.
+  Efeito: duplica um fato que a verificação e os formulários já referenciam; exige migração ampla.
 - **C:** manter só no GitHub, sem documentação pública.
   Efeito: o time perde a explicação; o template continua sendo a única entrada.
 

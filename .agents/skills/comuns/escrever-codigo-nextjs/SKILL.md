@@ -65,7 +65,6 @@ Contrato completo em `usar-ferramentas`.
 
 ## Como verificar
 
-
 <!-- prova-por-item: codigo-nextjs -->
 | Critério | Norma dona | Prova |
 |---|---|---|

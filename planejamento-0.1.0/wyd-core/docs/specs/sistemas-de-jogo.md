@@ -17,7 +17,7 @@
 | Fórmula e curva | `wyd-sim` | cálculo determinístico, fixture capturada e `stat_source` |
 | Transporte e sessão | `wyd-net`/`wyd-server` | pacote, sessão, rate-limit, canal e hardening |
 | Experiência e BFF | `wyd-portal` | rota, permissão, leilão, armaria e mercado |
-| Operação | `wyd-ops` | CI, imagem, ambiente, monitoramento, deploy e gate |
+| Operação | `wyd-ops` | CI, imagem, ambiente, monitoramento, deploy e verificação |
 
 Um sistema de jogo não é dono de sua própria tabela: o catálogo e o dado persistido continuam no `wyd-db`, e a fórmula continua no `wyd-sim`.
 

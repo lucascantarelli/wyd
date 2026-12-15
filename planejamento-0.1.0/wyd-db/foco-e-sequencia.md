@@ -1,7 +1,7 @@
 > Pergunta: "quais frentes internas do `wyd-db` estão abertas, quanto cada uma custa e de que terceiro depende — sem substituir o foco do projeto?"
 > Público: Dono do projeto, curadoria de conteúdo e equipe do `wyd-db`
 > Dono: equipe do `wyd-db`
-> Base: `migrations-checklist.md` §1–§4; `plano-migrations.md` §3–§4; `docs/planos/plano-de-dados-e-seeds.md` §2; `docs/planos/plano-de-testes.md` §5; `docs/specs/rastreabilidade.md`; `pendencias-de-fechamento.md` §1 e §6.6.20; `pedido-de-curadoria-dos-seeds.md`; `../wyd-0.1.0.md` §1
+> Base: `migrations-checklist.md` §1–§4; `plano-migrations.md` §3–§4; `docs/planos/plano-de-dados-e-seeds.md` §2; `docs/planos/plano-de-testes.md` §5; `docs/specs/rastreabilidade.md`; `lacunas.md` §1 e §6.6.20; `pedido-de-curadoria-dos-seeds.md`; `../wyd-0.1.0.md` §1
 > Revisado em: 2026-12-02
 
 **Estado:** proposto (2026-11-24)
@@ -41,7 +41,7 @@ condicionada aos seis arquivos e à série 34/34; o runner não aceita buraco (`
 Este documento mede as frentes do `wyd-db` e preserva as perguntas de seed: enumera as frentes abertas
 com o número que cada uma tem no arquivo dono e registra o custo/dependência de cada uma. Ele não é
 proposta de página nova nem seed: é medição e insumo. **A decisão de foco e a ordem do projeto são da
-página canônica §0.1.** O ranking de §6.6.20 de `pendencias-de-fechamento.md` continua sendo o registro
+página canônica §0.1.** O ranking de §6.6.20 de `lacunas.md` continua sendo o registro
 do lote G; aqui ele é apenas citado. Onde houver divergência, vale a página canônica.
 
 ## 1. As frentes abertas hoje, medidas
@@ -53,10 +53,10 @@ seção onde vivem.
 |---:|---|---|---|
 | **F1** | **Curadoria e medição do 7662** | **0** datasets parados: os seis seeds foram escritos em 2026-12-03 e aplicam na série (36 de 36 no ledger); **0** linhas `bloqueada` por dado; **0** por decisão; **0** por dependência; **0** páginas de migration faltando | `migrations-checklist.md` §3 e §4; `plano-de-dados-e-seeds.md` §2; `plano-migrations.md` §3–§4 |
 | **F2** | **Issues + suíte de testes** | **40** issues abertas (#82–#121), todas vinculadas; **13 de 13** páginas de `tests/`, todas `aceito` (a 13ª em 2026-11-25); matriz `CAP-nn` com **39** capacidades e **20** cobertas por teste executado (2026-11-27; eram **14** em 2026-11-25); **1** célula pendente na matriz (de `teste`; **36** `teste` já em `V` e outras **3** são `—` por regra); **31 de 40** linhas com página que nomeia o requisito (**9** sem página, **0** sem cenário) | `docs/roadmap/` (40 páginas `WYDDB-nnn`); `docs/planos/riscos.md` `R-5`; `wyd-db-0.1.0.md` §6.17; `rastreabilidade.md` §2; `plano-de-testes.md` §5 |
-| **F3** | **Aceite de página** | **109** atos pendentes: **102** em `docs/` e **6** em `migrations/` (**0** em `src/` e `tests/`); **139** páginas `aceito` (**50** em `docs/`, **33** de `migrations/`, **43** de `src/` e **13** de `tests/`); a série de **38** `.sql` já aplica do zero e cenários rodaram; as **33** páginas de `migrations/` foram aceitas em 2026-11-24 (a 31ª em 2026-12-06, a 32ª em 2026-12-08 e a 33ª em 2026-12-10) | contagem de `**Estado:**`; `wyd-db-0.1.0.md` §10 (11 itens por página); `proposta-decisoes-m33.md` §2; `pendencias-de-fechamento.md` §6.6.31 |
+| **F3** | **Aceite de página** | **109** atos pendentes: **102** em `docs/` e **6** em `migrations/` (**0** em `src/` e `tests/`); **139** páginas `aceito` (**50** em `docs/`, **33** de `migrations/`, **43** de `src/` e **13** de `tests/`); a série de **38** `.sql` já aplica do zero e cenários rodaram; as **33** páginas de `migrations/` foram aceitas em 2026-11-24 (a 31ª em 2026-12-06, a 32ª em 2026-12-08 e a 33ª em 2026-12-10) | contagem de `**Estado:**`; `wyd-db-0.1.0.md` §10 (11 itens por página); `proposta-decisoes-m33.md` §2; `lacunas.md` §6.6.31 |
 | **F4** | **Requisito das 109 tabelas** | **16 de 109** tabelas com `RF`/`RN`; o critério de §11.1 exige cobertura de todas | `rastreabilidade.md` §3.2; `wyd-db-0.1.0.md` §11.1 |
 | **F5** | **Expansão para outros sistemas** | **12** sistemas fora do `wyd-db`; **6** lacunas abertas + **1** proposta, todas de captura (protocol 2, client 2+1, net 1, bots 1); `wyd-protocol` com **5 de 131** páginas | `../wyd-0.1.0.md` §1.1; `AGENTS.md` §6 |
-| **F6** | **Perguntas ao dono** | **0** `Q-BLK` abertas (`17` a `24` respondidas em A em 2026-11-24; `20` e `22` na mesma data) + **0** de foco (`Q-FOCO-3` e `Q-FOCO-4` respondidas em A) + **4** de seed (§5 deste documento) = **4**; **0** lacunas abertas no `wyd-db` | `pendencias-de-fechamento.md` §6.6.22.5, §6.6.23, §6.6.24, §6.6.29 e §6.6.31; `../wyd-ops/docs/prioridade-do-projeto.md` §0.1, §7 e §10; `lacunas.md` §1 |
+| **F6** | **Perguntas ao dono** | **0** `Q-BLK` abertas (`17` a `24` respondidas em A em 2026-11-24; `20` e `22` na mesma data) + **0** de foco (`Q-FOCO-3` e `Q-FOCO-4` respondidas em A) + **4** de seed (§5 deste documento) = **4**; **0** lacunas abertas no `wyd-db` | `lacunas.md` §6.6.22.5, §6.6.23, §6.6.24, §6.6.29 e §6.6.31; `../wyd-ops/docs/prioridade-do-projeto.md` §0.1, §7 e §10; `lacunas.md` §1 |
 
 **O que os três zeros de F1 querem dizer:** o bloqueio dos seis não é de desenho nem de decisão — o DDL
 fechou em 2026-11-20/21 e os cinco lotes de 2026-11-21 foram aprovados. Sobrou **dado**: nenhuma linha
@@ -96,21 +96,21 @@ Os elos 1 e 2 estão entregues desde o lote H: as 12 páginas e a matriz de **39
 **13** cobertas; os elos 3 e 4 citam alvo escrito e cenários executados. O elo 5 (issues) é o
 passo 5 da ordem canônica, e não o próximo — `Q-BLK-17` foi respondida pela execução (a leva 1 começou por `tests/`)
 e `Q-BLK-20` e `22` foram respondidas em A em 2026-11-24, junto com `Q-FOCO-3` e `Q-FOCO-4` — `18`, `19` e `23` foram respondidas em A (o aceite libera o código; os
-seis `RNF` de gate zeraram a dívida da matriz; os cenários sem `CAP-nn` foram escritos).
+seis `RNF` de verificação zeraram a dívida da matriz; os cenários sem `CAP-nn` foram escritos).
 
 | Elo | O que entrega | Itens liberados | Fonte do limite |
 |---|---|---:|---|
 | 1 | as **12** páginas de `tests/` (index, fixtures, dados, `resources/README`, 5 alvos, 3 specs) | 12 páginas | `wyd-db-0.1.0.md` §6.17 |
 | 2 | `specs/regras/capacidades.md` com a matriz `CAP-nn → alvo → cenário → requisito` | 1 critério de saída (o item 6) | `plano-de-testes.md` §5 |
-| 3 | `P` deixa de ser promessa **nas 31 linhas com cenário escrito** | **31** linhas com `Página`; **9** seguem sem página — 2 de `wyd-server`, 1 de gate de CI e 6 de gate de série (`rastreabilidade.md` §3.4) | `rastreabilidade.md` §2 |
+| 3 | `P` deixa de ser promessa **nas 31 linhas com cenário escrito** | **31** linhas com `Página`; **9** seguem sem página — 2 de `wyd-server`, 1 de verificação de CI e 6 de verificação de série (`rastreabilidade.md` §3.4) | `rastreabilidade.md` §2 |
 | 4 | os **29** DoDs que citam teste passam a ter onde apontar | 29 issues | `docs/roadmap/` (medido no `## DoD`) |
-| 5 | as **40** issues em 3 lotes por onda, a partir das ondas 1–2 | 31 vínculos na coluna `issue` + PR ↔ issue | `pendencias-de-fechamento.md` §6.6.20 |
+| 5 | as **40** issues em 3 lotes por onda, a partir das ondas 1–2 | 31 vínculos na coluna `issue` + PR ↔ issue | `lacunas.md` §6.6.20 |
 
 **O que a leva não cobre:** **9** das **40** linhas seguem sem página que prove o requisito — **2** por serem
-de `wyd-server` (`RF-DB-015`, `RF-DB-016`), **1** por ser gate de CI (`RNF-DB-001`) e **6** por serem gate de
-série (`RNF-DB-008`–`013`, medidos pelo próprio gate) — e nenhuma por falta de cenário
+de `wyd-server` (`RF-DB-015`, `RF-DB-016`), **1** por ser verificação de CI (`RNF-DB-001`) e **6** por serem verificação de
+série (`RNF-DB-008`–`013`, medidos pelo próprio verificação) — e nenhuma por falta de cenário
 (`rastreabilidade.md` §3.4). Os **cenários que faltavam foram escritos em 2026-11-24 (`Q-BLK-23` = A,
-`pendencias-de-fechamento.md` §6.6.29), antes da leva de `migrations/`.
+`lacunas.md` §6.6.29), antes da leva de `migrations/`.
 
 **O que F2 não destrava:** código. A página de teste é planejamento; escrever executor de teste continua
 exigindo `aceita` (F3). F2 também não fecha nenhuma lacuna — o `wyd-db` não tem lacuna aberta.
@@ -139,7 +139,7 @@ em §6.6.20 — `Q-BLK-12` (testes antes das issues), `Q-BLK-13` (as 12 páginas
 lotes) — e não se repetem aqui.
 
 ### `Q-SEED-1` — as 4 cidades entram em qual dataset?
-**Sem arquivo no repositório:** `0020-seed-world.sql` — caminho planejado (ou nome do legado citado como referência); nenhum desses arquivos está versionado hoje.
+**Sem arquivo no repositório:** `0020-seed-world.sql` — caminho planejado (ou nome de referência citado como referência); nenhum desses arquivos está versionado hoje.
 
 **Medido.** As **4 cidades** aparecem na lista de contagens a preservar (`plano-migrations.md` §4) sem
 arquivo atribuído, e não há seed de economia entre os seis (`plano-de-dados-e-seeds.md` §2).
@@ -155,7 +155,7 @@ arquivo atribuído, e não há seed de economia entre os seis (`plano-de-dados-e
 ### `Q-SEED-2` — o que significam `grade` e `requirements` do item?
 
 **Medido.** As duas colunas existem em `content.item_catalog` (`ddl-confirmado.md` §5.18) e a semântica é
-`H` no dicionário: "semântica do legado, sem trace no planejamento novo".
+`H` no dicionário: "semântica de referência, sem trace no planejamento novo".
 
 - **A)** a curadoria entrega a **lista de valores observados** e o significado de cada faixa; o dicionário
   passa a descrever o que foi medido. **Recomendada:** fecha o `H` com dado, sem tocar no DDL.
@@ -239,7 +239,7 @@ O bloco 1 vira **oito tarefas**: uma de curadoria/medição (`C`) e uma de escri
 fica em `pedido-de-curadoria-dos-seeds.md` §3; esta seção não repete coluna nem valor.
 
 **Fonte comum:** cliente **7662 medido** e dataset em
-`deprecated/.agents/prompts/análises/wyd-db/database/plan/dados/` (`content-source.json` e
+`referência do jogo` (`content-source.json` e
 `manifest.json`), conforme `plano-migrations.md` §4. **Dono da medição:** curadoria de conteúdo com o
 dono do `wyd-db`. **Dono da escrita:** equipe do `wyd-db`. **Aceite final:** dono do `wyd-db`, com
 revisão por par, página a página (`M33`).
@@ -290,7 +290,7 @@ revisão por par, página a página (`M33`).
   a página será criada e o SQL só depois da medição.
 - **Dono:** equipe do `wyd-db`.
 - **Aceite:** página escrita e `aceita`; produção pela exceção `M34` com script descartável **fora do
-  repositório**; TSV, seed e `content_source` versionados; diff contra o seed legado com divergências
+  repositório**; TSV, seed e `content_source` versionados; diff contra o seed referência com divergências
   nomeadas; `item_effect` e `item_catalog` preenchidas; `content_source` de `0017` registrado pelo
   `0020`; `content_version` incrementado uma vez; nenhum `apply` antes do bloco 3.
 - **Depende de:** `B1-0017-C` e `B1-0016-E`.
@@ -302,7 +302,7 @@ revisão por par, página a página (`M33`).
 
 - **Fonte:** cliente 7662 medido; `SkillData.bin`, `resumo.json` e `content-source.json`; pedido §3.3.
 - **Contagem:** **154** = 151 skills + 3 Kersef; **63** com linhagem; **124 de 151** registros não vazios
-  no cliente; **63 `UPDATE` distintos** contra 69 no cabeçalho legado (`plano-migrations.md` §4).
+  no cliente; **63 `UPDATE` distintos** contra 69 no cabeçalha referência (`plano-migrations.md` §4).
 - **Dono:** curadoria de conteúdo + dono do `wyd-db`.
 - **Depende de:** `B1-0016-C`.
 - **Aceite:** `0018/skills.tsv`, `source.txt` e `ausentes.tsv`; `skill_index` único e ≤247; classe e
@@ -345,13 +345,13 @@ revisão por par, página a página (`M33`).
 - **Artefatos:** página `migrations/0020-seed-world.md` e SQL `crates/wyd-db/migrations/0020-seed-world.sql` — **sem arquivo no repositório em 2026-12-01**; a página será criada e o SQL só depois da medição.
 - **Dono:** equipe do `wyd-db`.
 - **Aceite:** página escrita e `aceita`; produção pela exceção `M34` com script descartável fora do
-  repositório; diff contra o seed legado; 12 tabelas de `content`, `game.city` com 4 cidades de `map_id`
+  repositório; diff contra o seed referência; 12 tabelas de `content`, `game.city` com 4 cidades de `map_id`
   nulo e sem `region_id`, 12 linhas de `content_source`; `content_version` incrementado uma vez; nenhum
   `apply` antes do bloco 3.
 - **Depende de:** `B1-0020-C` e `B1-0018-E`; `0019` já está fechado.
 - **Skill:** `escrever-migration`.
 
-**Gate do bloco:** a escrita é serial `B1-0016-E → B1-0017-E → B1-0018-E → B1-0020-E`; cada `E`
+**Verificação do bloco:** a escrita é serial `B1-0016-E → B1-0017-E → B1-0018-E → B1-0020-E`; cada `E`
 exige a `C` correspondente e a `E` anterior. A curadoria pode adiantar: `B1-0017-C` e `B1-0018-C`
 dependem só de `B1-0016-C`; `B1-0020-C` depende de `B1-0017-C`. Nenhuma tarefa marca
 `migrations-checklist.md` §3 como `concluída` antes de a página e o SQL serem aceitos. O bloco não muda

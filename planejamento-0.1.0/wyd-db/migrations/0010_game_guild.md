@@ -80,7 +80,7 @@ CREATE TABLE game.guild_member (
     CONSTRAINT ck_guild_member_papel CHECK (role IN ('leader', 'sub_leader', 'member'))
 );
 
--- Um personagem pertence a uma guilda só (regra do legado, garantida no banco).
+-- Um personagem pertence a uma guilda só (regra de referência, garantida no banco).
 CREATE UNIQUE INDEX ux_guild_member_personagem ON game.guild_member (character_id);
 -- Um líder por guilda, inclusive sob concorrência.
 CREATE UNIQUE INDEX ux_guild_member_lider ON game.guild_member (guild_id) WHERE role = 'leader';
@@ -171,7 +171,7 @@ DROP TABLE game.guild;
 |---|---|---|---|---|
 | `guild_id` | `BIGINT` | não | — | Guilda que declara a relação; FK `CASCADE`. |
 | `target_guild_id` | `BIGINT` | não | — | Guilda alvo; FK `CASCADE`, indexada. |
-| `kind` | `TEXT` | não | — | `ally` ou `hostile` (`H`, legado `kind` 1/2). |
+| `kind` | `TEXT` | não | — | `ally` ou `hostile` (`H`, referência `kind` 1/2). |
 | `created_at` / `updated_at` | `TIMESTAMPTZ` | não | `now()` | Marcas de tempo com trigger. |
 
 ### 6.4 `game.guild_tower`

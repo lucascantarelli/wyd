@@ -1,10 +1,8 @@
 > Pergunta: "como provo contra Postgres real?"
 > Público: Desenvolvedor do `wyd-db`
 > Dono: equipe do wyd-db
-> Base: `plano-migrations.md`, `docs/planos/proposta-reorganizacao-em-camadas.md`
-> Revisado em: 2026-11-18
 
-**Estado:** proposto (2026-11-18)
+**Estado:** proposto.
 
 Teste de sistema é o que roda contra um PostgreSQL de verdade, com a série aplicada. Ele existe
 para provar o que o teste de contrato não alcança: transação, privilégio, `CHECK` de verdade,
@@ -29,7 +27,7 @@ ausente, o teste falha nomeando a variável — nunca passa em silêncio. Ela n�
 nem por binário de produção: só pela suíte.
 
 > [!WARNING] Sem banco, sem verde
-> `SKIP` por variável ausente é reprovado pelo gate (`gates-e-anti-skip.md`). Um teste que não
+> `SKIP` por variável ausente é reprovado pela verificação (`gates-e-anti-skip.md`). Um teste que não
 > pode rodar é falha declarada com o motivo, não um resultado neutro.
 
 ## Paralelismo

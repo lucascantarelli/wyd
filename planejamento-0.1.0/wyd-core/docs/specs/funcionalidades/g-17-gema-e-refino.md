@@ -3,7 +3,7 @@
 > Pergunta: "como a gema transforma o item, o que a falha degrada e qual é o limite por peça?"
 > Público: Produto, arquitetura, desenvolvimento e QA
 > Dono: `wyd-sim` (fórmula) + `wyd-core` (aplicação no inventário)
-> Base: `planejamento-0.1.0/wyd-sim/lacunas.md` (`LSIM-06`); `planejamento-0.1.0/wyd-ops/docs/planos/decisoes-abertas.md` §3
+> Base: `planejamento-0.1.0/wyd-sim/lacunas.md` (`LSIM-06`); `planejamento-0.1.0/checklist-aceite-donos.md` §3
 > Revisado em: 2026-12-07
 
 **Estado:** aceito (2026-12-07). Escopo decidido pelo dono em 2026-12-06 (`LSIM-06`); sem código.
@@ -65,5 +65,5 @@ Os offsets de payload da gema ficam `H` até a captura. O servidor decide a apli
 ## 6. Evidência
 
 - Decisão do dono em 2026-12-06, registrada em `planejamento-0.1.0/wyd-sim/lacunas.md` (`LSIM-06`)
-  e em `planejamento-0.1.0/wyd-ops/docs/planos/decisoes-abertas.md` §3.
+  e em `planejamento-0.1.0/checklist-aceite-donos.md` §3.
 - Prova futura: fixture de taxa e teste de limite de gemas e de degradação.

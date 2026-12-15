@@ -1,10 +1,8 @@
 > Pergunta: "o que `game.character_quest` guarda do progresso e por que a quest não pode ser apagada com progresso vivo?"
 > Público: Desenvolvedor do `wyd-db` e revisor de schema
 > Dono: equipe do wyd-db
-> Base: `ddl-confirmado.md` §5.28; `migrations-checklist.md` §2; `plano-migrations.md` §3
-> Revisado em: 2026-11-22
 
-**Estado:** proposto (2026-11-22) — DDL confirmado, série não aplicada.
+**Estado:** proposto.
 
 ## Papel
 
@@ -37,7 +35,7 @@ na chave: a linha é a mesma enquanto a quest avança, e `step` muda por `UPDATE
   `ON UPDATE RESTRICT`, `ON DELETE CASCADE` — o progresso é filho possuído do personagem e some com ele.
 - **Saída, `RESTRICT` (1 FK):** `fk_character_quest_quest`: `quest_code → content.quest (code)`,
   `ON UPDATE RESTRICT`, `ON DELETE RESTRICT`. Apagar definição de quest com progresso vivo falha alto, em
-  vez de apagar progresso de jogador junto (a ficha do legado dizia `CASCADE`).
+  vez de apagar progresso de jogador junto (a ficha de referência dizia `CASCADE`).
 - **Entrada:** nenhuma; nenhuma tabela da série aponta para o progresso.
 - **Sem FK para `content.quest_step`:** o `step` guardado é um número, e o passo é filho da definição;
   uma FK composta obrigaria o progresso a apontar para um passo que pode ser reordenado no seed.
@@ -77,7 +75,7 @@ sem carimbo", porque nada no schema amarra os dois.
 - **Escreve:** `wyd_game` — `SELECT, INSERT, UPDATE, DELETE` herdados do default privilege de `game`
   (`0001_bootstrap.md` §7). Nenhum seed cria progresso: a escrita é do servidor em runtime.
 - **Leem:** `wyd_game`; o portal não tem `USAGE` em `game` e depende da view de `0029` (sem permissão
-  concedida, decisão de 2026-11-21). `wyd_admin` não recebe esta tabela em `0032`.
+  concedida por decisão). `wyd_admin` não recebe esta tabela em `0032`.
 
 ## Migration
 

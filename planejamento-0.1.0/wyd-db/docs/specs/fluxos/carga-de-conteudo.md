@@ -8,7 +8,7 @@
 
 O conteúdo é **frio e versionado**: migrations e seeds escrevem `content.*`; o jogo lê um corte no
 boot. O corte é a linha de `content_version` criada por `0001_bootstrap.sql` e preenchida pelos seeds.
-Esta página cobre a leitura inicial e a falha por versão; recarga a quente e ETL da base legada não
+Esta página cobre a leitura inicial e a falha por versão; recarga a quente e ETL da base referência não
 fazem parte do desenho.
 
 ## 1. Atores e gatilho
@@ -80,5 +80,5 @@ do `wyd_migrator` e acontece antes de o serviço atender.
 - **Depende de** contagens de seed conferidas em `plano-migrations.md` §4; os seis seeds
   (`0016`–`0018`, `0020`, `0023`, `0027`) foram aplicados em 2026-12-03 e as contagens são provadas por
   consulta no alvo `sistema_pg` (`seeds_pg`).
-- **Fora do recorte:** recarga a quente, cache distribuído, ETL da base legada e formato do catálogo
-  legado. Não há número de itens, tempo de boot ou TTL a inventar.
+- **Fora do recorte:** recarga a quente, cache distribuído, ETL da base referência e formato do catálogo
+  referência. Não há número de itens, tempo de boot ou TTL a inventar.

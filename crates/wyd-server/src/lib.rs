@@ -11,11 +11,9 @@
 #![deny(missing_docs)]
 #![forbid(unsafe_code)]
 
-pub mod auth;
 pub mod capture;
 pub mod channel;
 pub mod composition;
-pub mod config;
 pub mod control;
 pub mod delivery;
 pub mod feature_flags;

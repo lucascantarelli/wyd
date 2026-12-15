@@ -3,7 +3,7 @@
 > Pergunta: "quanto cabe no baú, quem acessa e o que o portal pode ver?"
 > Público: Produto, arquitetura, desenvolvimento e QA
 > Dono: `wyd-core` (regra) + `wyd-db` (schema)
-> Base: `planejamento-0.1.0/wyd-core/lacunas.md` (`LCORE-12`); `planejamento-0.1.0/wyd-ops/docs/planos/decisoes-abertas.md` §3
+> Base: `planejamento-0.1.0/wyd-core/lacunas.md` (`LCORE-12`); `planejamento-0.1.0/checklist-aceite-donos.md` §3
 > Revisado em: 2026-12-07
 
 **Estado:** aceito (2026-12-07). Escopo decidido pelo dono em 2026-12-06 (`LCORE-12`); sem código. O
@@ -61,5 +61,5 @@ o cliente só pede a movimentação.
 ## 6. Evidência
 
 - Decisão do dono em 2026-12-06, registrada em `planejamento-0.1.0/wyd-core/lacunas.md` (`LCORE-12`)
-  e em `planejamento-0.1.0/wyd-ops/docs/planos/decisoes-abertas.md` §3.
+  e em `planejamento-0.1.0/checklist-aceite-donos.md` §3.
 - Prova futura: teste de limite, de atomicidade da movimentação e de isolamento entre personagens.

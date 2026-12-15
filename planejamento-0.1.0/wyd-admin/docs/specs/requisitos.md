@@ -158,7 +158,7 @@
 |---|---|---|
 | `RNF-ADM-001` | Prazo: 5 s portal→admin, 2 s por transação, 1,5 s admin→server | teste de timeout com dublê lento |
 | `RNF-ADM-002` | Autenticação de serviço obrigatória; sem token, `401` | teste de contrato; mecanismo decidido em 2026-11-22 (`LAC-ADM-04`): token por ambiente, dois aceitos na rotação |
-| `RNF-ADM-003` | Cobertura mínima de 85% no gate | `cargo llvm-cov` no alvo |
+| `RNF-ADM-003` | Cobertura mínima de 85% na verificação | `cargo llvm-cov` no alvo |
 | `RNF-ADM-004` | Log estruturado com `trace_id`, ação e resultado; sem corpo sensível | inspeção de log no teste |
 | `RNF-ADM-005` | Concorrência otimista obrigatória em carteira e preço | dois clientes simultâneos: um `200`, um `409` |
 

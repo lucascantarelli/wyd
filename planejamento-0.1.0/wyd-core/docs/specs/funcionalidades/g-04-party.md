@@ -3,7 +3,7 @@
 > Pergunta: "como o grupo se forma, como o EXP e o drop são divididos e o que o cliente enxerga?"
 > Público: Produto, arquitetura, desenvolvimento e QA
 > Dono: `wyd-core` (regra) + `wyd-protocol` (fio)
-> Base: `planejamento-0.1.0/wyd-core/lacunas.md` (`LCORE-09`); `planejamento-0.1.0/wyd-ops/docs/planos/decisoes-abertas.md` §3
+> Base: `planejamento-0.1.0/wyd-core/lacunas.md` (`LCORE-09`); `planejamento-0.1.0/checklist-aceite-donos.md` §3
 > Revisado em: 2026-12-07
 
 **Estado:** aceito (2026-12-07). Escopo decidido pelo dono em 2026-12-06 (`LCORE-09`); sem código.
@@ -13,7 +13,7 @@ O grupo é pré-requisito de guerra e de conteúdo em grupo.
 
 Até oito membros com líder eleito e transferível; EXP rateada por nível e drop por rolagem
 individual; convite pelo líder, aceite do convidado e saída livre; vida e posição visíveis no
-mini-mapa para os membros; `MSG_Party*` mapeados do legado.
+mini-mapa para os membros; `MSG_Party*` mapeados de referência.
 
 ## 2. Requisitos
 
@@ -56,7 +56,7 @@ que precisa durar (posição, vida) já é estado do personagem.
 
 ## 4. Fio e payloads
 
-`MSG_Party*` do cliente 7662, com offsets do legado por ora; a validação por captura entra quando a
+`MSG_Party*` do cliente 7662, com offsets de referência por ora; a validação por captura entra quando a
 captura A1 existir. O convite e o aceite carregam identificadores, não regra.
 
 ## 5. Pendente de captura (`H`)
@@ -67,5 +67,5 @@ captura A1 existir. O convite e o aceite carregam identificadores, não regra.
 ## 6. Evidência
 
 - Decisão do dono em 2026-12-06, registrada em `planejamento-0.1.0/wyd-core/lacunas.md` (`LCORE-09`)
-  e em `planejamento-0.1.0/wyd-ops/docs/planos/decisoes-abertas.md` §3.
+  e em `planejamento-0.1.0/checklist-aceite-donos.md` §3.
 - Prova futura: teste de dois membros, de transferência de liderança e de rateio de EXP.

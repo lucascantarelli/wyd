@@ -61,14 +61,14 @@ cargo clippy --manifest-path crates/wyd-protocol/Cargo.toml --all-targets -- -D 
 cargo llvm-cov --manifest-path crates/wyd-protocol/Cargo.toml --fail-under-lines 85
 ```
 
-O alvo de 85% vem de `estrategia-de-testes.md` §6 e é medido no gate do sistema; cobertura de linha não substitui os sete comportamentos acima.
+O alvo de 85% vem de `estrategia-de-testes.md` §6 e é medido na verificação do sistema; cobertura de linha não substitui os sete comportamentos acima.
 
 ## CI, cobertura e monitoramento
 
 - **CI:** o job `esqueleto` de `.github/workflows/ci.yml` roda, para cada crate da matriz, `cargo fmt --check`, `clippy --all-targets -- -D warnings` e `cargo test --locked` (action `testes-rust`); o `cargo deny check` roda no job `audit e deny`.
-- **Cobertura:** o alvo é 85% por capacidade, medido no gate do sistema; nenhum job mede cobertura deste crate — o job `coverage-db` cobre `wyd-db` com PostgreSQL 17 e piso de 85% de linha (desde 2026-12-07) e o `cobertura` cobre `wyd-launcher` com o mesmo piso (medido em 2026-11-29). Cobertura de linha não substitui os comportamentos listados acima; `#[ignore]` exige issue dona e prazo.
+- **Cobertura:** o alvo é 85% por capacidade, medido na verificação do sistema; nenhum job mede cobertura deste crate — o job `coverage-db` cobre `wyd-db` com PostgreSQL 17 e piso de 85% de linha (desde 2026-12-07) e o `cobertura` cobre `wyd-launcher` com o mesmo piso (medido em 2026-11-29). Cobertura de linha não substitui os comportamentos listados acima; `#[ignore]` exige issue dona e prazo.
 - **Monitoramento:** Diff de golden, diff da tabela congelada e falha de roundtrip. O crate é puro e não expõe runtime; a prova é o job de CI e o catálogo de goldens, não uma métrica de servidor.
-- **Critério verificável:** o comando de teste e o gate de documentação exit 0; nenhuma falha é mascarada por `| tail`, `--no-fail-fast` ou `SKIP` silencioso.
+- **Critério verificável:** o comando de teste e a verificação de documentação exit 0; nenhuma falha é mascarada por `| tail`, `--no-fail-fast` ou `SKIP` silencioso.
 
 ## Critério de saída da `0.1.0`
 

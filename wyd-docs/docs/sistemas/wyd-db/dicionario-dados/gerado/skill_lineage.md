@@ -1,10 +1,8 @@
 > Pergunta: "o que `content.skill_lineage` guarda e por que o código de linhagem do personagem não tem FK para ela?"
 > Público: Desenvolvedor do `wyd-db` e revisor de schema
 > Dono: equipe do wyd-db
-> Base: `ddl-confirmado.md` §5.17; `migrations-checklist.md` §2; `plano-migrations.md` §3
-> Revisado em: 2026-11-22
 
-**Estado:** proposto (2026-11-22) — DDL confirmado, série não aplicada.
+**Estado:** proposto.
 
 ## Papel
 

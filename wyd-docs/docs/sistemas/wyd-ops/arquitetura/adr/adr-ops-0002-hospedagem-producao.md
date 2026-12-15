@@ -3,17 +3,14 @@
 > Pergunta: "qual decisão estrutural esta ADR registra e como verificá-la?"
 > Público: Arquitetura, `wyd-ops` e dono do produto
 > Dono: `wyd-ops` (com aprovação do dono do produto)
-> Base: `docs/proposta-decisoes-ops.md` §4 e §6; `proposta-gestao-github-e-ambientes.md` §7.3; `docs/devops/index.md`; `AGENTS.md` §9
-> Revisado em: 2026-12-06
 
-**Estado:** aceito (2026-11-25). `Q-OPS-2` = A aprovada pelo dono em 2026-11-24; provedor, contrato, VPS e backup ainda não aplicados.
+**Estado:** aceito.
 
-**Implementação:** [#438](https://github.com/lucascantarelli/wyd/issues/438)
-**Escopo do marco (2026-12-06):** produção fica **fora** da `0.1.0`; este ADR vale a partir da `1.1.0`.
+**Escopo do marco:** produção fica **fora** da `0.1.0`; este ADR vale a partir da `1.1.0`.
 
 ## Contexto
 
-O `wyd-ops` precisa de um host com processo persistente, porta TCP e estado em memória para o servidor de jogo. O free tier hiberna, expira ou não oferece compute suficiente; por isso não serve para produção de jogo (`AGENTS.md` §9). O runtime já decidido é `docker compose` em host com systemd, não Kubernetes (esta decisão; estado em `docs/devops/index.md`). Nada está publicado e não há custo, VPS ou backup medidos (`V`, 2026-11-25).
+O `wyd-ops` precisa de um host com processo persistente, porta TCP e estado em memória para o servidor de jogo. O free tier hiberna, expira ou não oferece compute suficiente; por isso não serve para produção de jogo (`AGENTS.md` §9). O runtime já decidido é `docker compose` em host com systemd, não Kubernetes (esta decisão; estado em `docs/devops/index.md`). Nada está publicado e não há custo, VPS ou backup medidos.
 
 ## Decisão
 

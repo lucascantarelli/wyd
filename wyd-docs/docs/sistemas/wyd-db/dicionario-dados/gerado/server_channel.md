@@ -1,15 +1,13 @@
 > Pergunta: "o que `game.server_channel` guarda e por que a série não semeia nenhuma linha?"
 > Público: Desenvolvedor do `wyd-db` e revisor de schema
 > Dono: equipe do wyd-db
-> Base: `ddl-confirmado.md` §5.5; `migrations-checklist.md` §2; `plano-migrations.md` §3
-> Revisado em: 2026-11-22
 
-**Estado:** proposto (2026-11-21) — DDL confirmado, série não aplicada.
+**Estado:** proposto.
 
 ## Papel
 
 Topologia de canais por instalação: grupo, canal, host e operação (`max_players`, `maintenance`, `role`)
-— uma linha por canal, fundida do legado (`M23`).
+— uma linha por canal, fundida de referência (`M23`).
 
 ## Colunas
 

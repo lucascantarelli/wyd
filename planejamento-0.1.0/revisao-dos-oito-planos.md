@@ -6,7 +6,7 @@
 > Base: os oito planos citados na §2; [checklist de aceite](checklist-aceite-donos.md); [GAP_INVENTORY](GAP_INVENTORY.md); planos de referência [db](wyd-db/docs/planos/proposta-reorganizacao-em-camadas.md), [admin](wyd-admin/docs/planos/reorganizacao-em-camadas.md) e [portal](wyd-portal/docs/planos/reorganizacao-em-camadas.md)
 > Revisado em: 2026-12-14
 
-**Estado:** aceito com ressalva (2026-12-14). Auditoria de leitura; nenhum código foi escrito e o gate não foi
+**Estado:** aceito com ressalva (2026-12-14). Auditoria de leitura; nenhum código foi escrito e a verificação não foi
 executado. O aceite do dono está no [checklist](checklist-aceite-donos.md) §6, com as 25 decisões
 respondidas na §3.1.
 
@@ -128,17 +128,17 @@ sem motivo nomeado.
 
 ## 5. O que esta revisão não cobriu
 
-- **Testes reais:** nenhum `cargo test`, `pytest` ou E2E foi executado. “Pronto” aqui não é prova de
+- **Testes reais:** nenhum teste executável ou E2E foi executado. “Pronto” aqui não é prova de
   comportamento.
 - **Cobertura medida:** nenhuma média de linha ou ramo foi medida; as metas são as dos planos e não
   foram verificadas contra o código. O método de medição, o recorte por crate e as diferenças entre a
   meta do plano e o piso do CI estão em
   [medicao-de-cobertura-dos-oito.md](medicao-de-cobertura-dos-oito.md).
-- **Gate:** `gate fast`, `gate full` e `check layout` não rodaram.
+- **Verificação:** `verificação`, `verificação` e `check layout` não rodaram.
 - **Captura de fio, smoke Windows e Compose:** `LPRT-03`/`LPRT-06`, o smoke da janela e a subida dos
   dois canais continuam sem prova nesta revisão.
 - **Contagem de testes por crate:** a revisão conferiu arquivos de `src`, não a contagem de testes do
-  `status-planejamento.md`, que continua no dono do número.
+  `checklist-aceite-donos.md`, que continua no dono do número.
 
 A prova de execução pertence às fases dos planos e ao CI. Esta página prova apenas que a
 documentação está completa para começar.

@@ -249,7 +249,7 @@ virar tela administrativa, é lote novo com `GRANT` explícito — este arquivo 
 permissão de escrita.
 
 ## 9. Prova de execução
-**Sem arquivo no repositório:** `psql -v ON_ERROR_STOP=1 -f 0013_content_taxonomy.sql` — caminho planejado (ou nome do legado citado como referência); nenhum desses arquivos está versionado hoje.
+**Sem arquivo no repositório:** `psql -v ON_ERROR_STOP=1 -f 0013_content_taxonomy.sql` — caminho planejado (ou nome de referência citado como referência); nenhum desses arquivos está versionado hoje.
 
 1. `psql -v ON_ERROR_STOP=1 -f 0013_content_taxonomy.sql` como `wyd_migrator` → `CREATE FUNCTION`, `CREATE TABLE` ×5, `CREATE TRIGGER` ×5.
 2. `SELECT count(*) FROM information_schema.tables WHERE table_schema = 'content';` → `6` (as 5 + `content_version` do `0001`).

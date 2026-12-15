@@ -51,7 +51,7 @@ vaga (`RN-DB-001`), não a pessoa (`RN-DB-003`). A vaga fechada e reutilizada é
 | 6 | — | tenta criar: falha por vaga, com erro nomeado |
 
 ## 3. Relação com `seeds/dev.sql`
-**Sem arquivo no repositório:** `resources/accounts.json` — caminho planejado (ou nome do legado citado como referência); nenhum desses arquivos está versionado hoje.
+**Sem arquivo no repositório:** `resources/accounts.json` — caminho planejado (ou nome de referência citado como referência); nenhum desses arquivos está versionado hoje.
 
 | Fonte | O que é | A suíte usa? |
 |---|---|---|
@@ -63,7 +63,7 @@ Seed de desenvolvimento nunca é dado de produção e nunca é dependência de t
 `seeds/dev.sql` aplicado depende de um ambiente que o CI não tem.
 
 ## 4. O que nunca entra
-**Sem arquivo no repositório:** `resources/accounts.json` — caminho planejado (ou nome do legado citado como referência); nenhum desses arquivos está versionado hoje.
+**Sem arquivo no repositório:** `resources/accounts.json` — caminho planejado (ou nome de referência citado como referência); nenhum desses arquivos está versionado hoje.
 
 - **Dado de jogador real**, conta, personagem, saldo ou e-mail de pessoa real.
 - **Segredo real:** senha ou token de qualquer ambiente; a única senha de teste será a fictícia

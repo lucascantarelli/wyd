@@ -1,10 +1,8 @@
 > Pergunta: "quais unidades de código o `wyd-launcher` tem, qual é a API de cada uma e o que ela não pode violar?"
 > Público: Desenvolvedor do `wyd-launcher`
 > Dono: equipe do wyd-launcher
-> Base: `wyd-launcher-0.1.0.md` §1, §2, §3, §6; `AGENTS.md` §6; `wyd-admin/docs/arquitetura/componentes.md` (molde, não conteúdo)
-> Revisado em: 2026-12-05
 
-**Estado:** proposto (2026-11-25); **núcleo implementado** (`V`, 8 `.rs`, 10 arquivos de teste). A árvore abaixo descreve as unidades realizadas; o empacotamento NSIS continua pendente.
+**Estado:** proposto.
 
 ## `manifest`
 
@@ -18,7 +16,7 @@
 ## `signature`
 
 - **Responsabilidade:** verificar assinatura Ed25519 destacada antes de aplicar.
-- **API:** `TrustStore::verify(key_id, manifest_json, manifest_json.sig) -> Result<(), SignatureError>`;
+- **API:** `TrustStore::verify(key_id, manifest_json, manifest_json.sig) -> Result<, SignatureError>`;
   o `.sig` é hex minúsculo de 64 bytes (`crates/wyd-launcher/src/signature.rs`).
 - **Invariantes:** chave pública + `key_id` no launcher; chave privada só no `wyd-ops`; verificação antes de aplicar.
 - **Depende de:** config.
@@ -26,7 +24,7 @@
   `crates/wyd-launcher/tests/unidade/ciclo-assinatura.rs`, que assina a forma canônica com a `SigningKey` de
   teste e verifica com o `TrustStore`.
 - **Outro lado:** o assinador de release é `crates/wyd-launcher/src/bin/wyd-manifest-sign.rs`
-  (2026-12-05) — usa a mesma canonização deste crate, lê a chave privada de
+  — usa a mesma canonização deste crate, lê a chave privada de
   `WYD_LAUNCHER_SIGNING_KEY` (secret) e é chamado pelo job `manifesto-assinado` em
   `.github/workflows/release.yml`; a chave privada nunca esteve no repositório. A rotação com
   sobreposição está em `planejamento-0.1.0/wyd-launcher/docs/specs/manifesto-e-patch.md` §3.2.

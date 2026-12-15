@@ -3,10 +3,8 @@
 > Pergunta: "quais tabelas a série cria, em qual arquivo e onde está a página do dicionário?"
 > Público: Desenvolvedor, QA e revisor
 > Dono: equipe do `wyd-db`
-> Base: `crates/wyd-db/migrations/`; `dicionario-dados/gerado/`; `WYDDB-029`
-> Revisado em: 2026-12-03
 
-**Estado:** aceito (2026-12-03) — 109 tabelas conferidas contra os `CREATE TABLE` da série e as páginas do dicionário.
+**Estado:** aceito.
 
 Este é o texto que o alvo `contrato_catalogo` lê. Cada linha liga a tabela criada pela série ao
 arquivo que a cria e à página que explica a tabela. O alvo reprova tabela ausente, schema divergente,

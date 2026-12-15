@@ -1,10 +1,8 @@
 > Pergunta: "o que `content.refine_gem_effect` guarda por gema e por que `item_index` é a chave?"
 > Público: Desenvolvedor do `wyd-db` e revisor de schema
 > Dono: equipe do wyd-db
-> Base: `ddl-confirmado.md` §5.22; `migrations-checklist.md` §2; `plano-migrations.md` §3
-> Revisado em: 2026-11-22
 
-**Estado:** proposto (2026-11-22) — DDL confirmado, série não aplicada.
+**Estado:** proposto.
 
 ## Papel
 

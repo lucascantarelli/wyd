@@ -34,7 +34,7 @@ description: Implementa robô de carga do WYD contra ambiente de teste, com cont
 | Lacunas | `planejamento-0.1.0/wyd-bots/lacunas.md` §1 | o que bloqueia a execução |
 | Código | `crates/wyd-bots/` | crate dos robôs de carga |
 | Teste | unidade no módulo; `crates/wyd-bots/tests/` quando a página abrir a pasta | prova |
-| Gate | `make doc-build` | verificação |
+| Documentação | `make doc-build` | build estrito do site (links e âncoras) |
 
 Fluxo de issue, prova de teste e revisão vêm de `executar-issue`, `escrever-testes` e
 `revisar-entrega`; esta skill só cobre o que é próprio do robô de carga.
@@ -43,7 +43,7 @@ Fluxo de issue, prova de teste e revisão vêm de `executar-issue`, `escrever-te
 
 - Rodada curta contra servidor local gera relatório completo.
 - Aumentar bots aumenta carga de forma monotônica até o limite declarado.
-- `cargo test --manifest-path crates/wyd-bots/Cargo.toml` verde (sem workspace na raiz, `-p` não resolve).
+- `cargo test -p wyd-bots` verde (workspace Cargo único na raiz).
 
 ## Quando parar e perguntar
 

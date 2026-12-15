@@ -1,13 +1,13 @@
 ---
 name: pensar-em-etapas
-description: Decompõe trabalho com várias etapas dependentes usando o MCP sequential-thinking, com revisão e ramificação explícitas, e converte o plano em comentário/PR. Use em issue de vários arquivos, decisão com trade-off ou investigação de causa desconhecida.
+description: Decompõe trabalho com várias etapas dependentes usando o MCP freebuff-sequential-thinking, com revisão e ramificação explícitas, e converte o plano em comentário/PR. Use em issue de vários arquivos, decisão com trade-off ou investigação de causa desconhecida.
 ---
 
 # Pensar em etapas
 
-O MCP `sequential-thinking` é um caderno de raciocínio revisável: um passo por chamada, com número,
-estimativa de total, revisão de passo anterior e ramificação de alternativa. Ele organiza a decisão;
-não é evidência e não substitui documento.
+O MCP `freebuff-sequential-thinking` é um caderno de raciocínio revisável: um passo por chamada, com
+número, estimativa de total, revisão de passo anterior e ramificação de alternativa. Ele organiza a
+decisão; não é evidência e não substitui documento.
 
 ## Quando usar
 
@@ -19,8 +19,10 @@ Não use para tarefa de um passo: chamada de MCP sem revisão real é cerimônia
 
 ## Pré-requisitos
 
-- `search_mcp_tools` confirma `sequential-thinking`; a ferramenta é `sequentialthinking`.
+- `search_mcp_tools` confirma `freebuff-sequential-thinking`; a ferramenta é `sequentialthinking`.
 - Objetivo escrito em uma frase e prova esperada já identificada.
+- Se o servidor não aparecer, faça os mesmos passos como lista numerada no PR e registre que o MCP
+ não estava disponível.
 
 ## Passos
 

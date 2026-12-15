@@ -1,10 +1,8 @@
 > Pergunta: "o que `game.arena_match` registra da partida e por que o placar não mora aqui?"
 > Público: Desenvolvedor do `wyd-db` e revisor de schema
 > Dono: equipe do wyd-db
-> Base: `ddl-confirmado.md` §5.28; `migrations-checklist.md` §2; `plano-migrations.md` §3
-> Revisado em: 2026-11-22
 
-**Estado:** proposto (2026-11-22) — DDL confirmado, série não aplicada.
+**Estado:** proposto.
 
 ## Papel
 
@@ -26,7 +24,7 @@ de fechada.
 
 ## Chave primária
 
-`pk_arena_match (id)` — identidade sintética (`P-03`); a ficha do legado usava `INTEGER`, e o canônico
+`pk_arena_match (id)` — identidade sintética (`P-03`); a ficha de referência usava `INTEGER`, e o canônico
 usa `BIGINT`. Não há chave natural: duas partidas do mesmo modo podem começar no mesmo instante.
 
 ## FKs de saída e de entrada
@@ -71,7 +69,7 @@ partida e grava o vencedor na ordem certa é o runtime.
 - **Escreve:** `wyd_game` — `SELECT, INSERT, UPDATE, DELETE` herdados do default privilege de `game`
   (`0001_bootstrap.md` §7). Nenhum seed cria partida.
 - **Leem:** `wyd_game`; o portal não tem `USAGE` em `game` e depende da view de `0029` (sem permissão
-  concedida, decisão de 2026-11-21). `wyd_admin` não recebe esta tabela em `0032`.
+  concedida por decisão). `wyd_admin` não recebe esta tabela em `0032`.
 
 ## Migration
 

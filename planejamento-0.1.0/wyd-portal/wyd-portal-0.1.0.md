@@ -10,14 +10,14 @@
 > `wyd-portal-prompt.md`, 148 linhas) e nenhuma página de planejamento. Nada de código existia em
 > `wyd-portal/` naquela data. Em **2026-12-04** o portal é um site Next.js com as 12 fatias F0–F11
 > entregues (PR #336; F0 `#160` e F1–F11 `#161`–`#171`): 19 páginas, 22 rotas de API, domínio em `src/dominio/` e casos de uso em `src/aplicacao/`,
-> E2E em `tests/e2e/planejamento.mjs` e job `portal / F1–F11` no CI.
+> E2E em `tests/e2e/planejamento.mjs` e job `portal` no CI.
 >
 > Referência, nunca fonte: o prompt do portal (`wyd-portal-prompt.md`) é **orientação de produto**
 > (`H`); o que vale é o que está decidido no planejamento novo e no `wyd-db`. A última lacuna,
 > `LAC-POR-09`, fechou em 2026-11-23; o portal está em **0 abertas, 0 propostas e 9 fechadas**.
 >
-> Estado do conjunto (`V`, 2026-11-29): [`status-planejamento.md`](../status-planejamento.md) ·
-> decisões do dono: [`pauta-de-decisoes-pendentes.md`](../wyd-ops/docs/pauta-de-decisoes-pendentes.md) ·
+> Estado do conjunto (`V`, 2026-11-29): [`checklist-aceite-donos.md`](../checklist-aceite-donos.md) ·
+> decisões do dono: [`checklist-aceite-donos.md`](../checklist-aceite-donos.md) ·
 > inventário de issues: [`github-mapping.md`](../wyd-ops/docs/github-mapping.md) · lacunas:
 > [`lacunas.md`](lacunas.md). As 12 fatias `WYDPOR` foram entregues (`V`, 2026-12-04): F0 `#160` e
 > F1–F11 `#161`–`#171` fechadas antes ou pelo PR #336.
@@ -96,7 +96,7 @@ planejamento-0.1.0/wyd-portal/
     │   ├── fronteira.md         # contrato com wyd-db e wyd-admin
     │   ├── rotas-e-permissoes.md# telas por rota e nível de acesso
     │   ├── consumo-do-banco.md  # o que cada tela lê e escreve
-    │   ├── monitoramento.md     # fontes, paridade com o legado e degradação
+    │   ├── monitoramento.md     # fontes, paridade com a referência e degradação
     │   └── componentes.md      # unidades de código do BFF (proposto, 2026-11-25)
     ├── proposta-gateway-central.md # gateway único: opções e fatias (proposto, 2026-12-11)
     ├── specs/
@@ -133,7 +133,7 @@ aqui são planejamento, não implementação.
 | ~~Dono do fechamento de leilão~~ — **fechada em 2026-11-23** | arquitetura + `wyd-ops` | `LAC-POR-09`: BFF fecha com `SKIP LOCKED` e `Idempotency-Key`; `wyd-ops` agenda e alerta; falha deixa o anúncio reentrante |
 | Gateway único e retirada do SQL do portal — **proposto em 2026-12-11** | dono + arquitetura | `docs/proposta-gateway-central.md`: opções A/B/C, recomendação B em fatias G1–G5; nada implementado |
 
-## 7. Gate
+## 7. Verificação
 
 ```bash
 # cabeçalho em toda página de docs/
@@ -141,17 +141,17 @@ grep -rL '^> Pergunta:' wyd-docs/docs/sistemas/wyd-portal --include='*.md'
 # nenhum código dentro do planejamento
 find planejamento-0.1.0/wyd-portal -type f \( -name '*.ts' -o -name '*.tsx' -o -name '*.sql' \)
 # site
-make gate        # CLI `wyd-ops`: monta o site, roda links e todos os domínios
+make doc-build        # Zensical --strict: monta o site e valida links e âncoras
 ```
 
-O `wyd-portal` **já está** na montagem do site (`wyd-ops/src/wyd_ops/docs/build.py`): o gate publicou
+O `wyd-portal` **já está** na montagem do site (`make doc-build`): a verificação publicou
   `sistemas/wyd-portal/` e passou em 2026-12-04 com o total e o censo medidos, declarados pelo dono em
   `planejamento-0.1.0/GAP_INVENTORY.md`. As páginas de `docs/` são publicadas; o
   dashboard e `lacunas.md` ficam na raiz do sistema e são citados por nome, não por link.
 
 ## 8. Estado da implementação (2026-12-04, `V`)
 
-As 12 fatias F0–F11 estão entregues no PR #336. O CI roda `portal / F1–F11` com `npm ci`, typecheck,
+As 12 fatias F0–F11 estão entregues no PR #336. O CI roda `portal` com `npm ci`, typecheck,
 build, criação de papéis, série de migrations e E2E contra PostgreSQL 17. O E2E cobre o domínio de
 conta/conteúdo/armaria/mercado com servidor HTTP falso do `wyd-admin` e TOTP real; a custódia real do
 binário administrativo, a carga de 10 mil anúncios e a paridade das seis telas de monitoramento não

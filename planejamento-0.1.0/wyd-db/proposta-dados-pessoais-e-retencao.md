@@ -281,7 +281,7 @@ As três `externa` do `wyd-db` (`lacunas.md` §1) não entram nas oito perguntas
 |---|---|---|
 | `A11` — charset e tamanho do login | captura do cliente 7662 | depende de captura de tráfego, que depende de endpoint e de sessão sintética (`LCLI-04`, `D3`–`D6`); nenhum documento do repositório traz o dado |
 | `A20` — MFA | telas e rotas do portal | escopo já decidido em 2026-11-18 (staff antes de público; `member` fora da 0.1.0) e DDL aprovado em `0031`; o que falta é a frente `wyd-portal` implementar, não uma decisão de `wyd-db` |
-| `M21` — telas do portal | a lista por tela | escopo decidido em 2026-11-20 (portal completo, legado como `H`); a lista nominal pertence ao planejamento do `wyd-portal`, que ainda não a escreveu |
+| `M21` — telas do portal | a lista por tela | escopo decidido em 2026-11-20 (portal completo, referência como `H`); a lista nominal pertence ao planejamento do `wyd-portal`, que ainda não a escreveu |
 
 ## 7. O que mudou com as respostas (2026-11-23)
 

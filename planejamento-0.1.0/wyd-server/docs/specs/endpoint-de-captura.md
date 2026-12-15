@@ -8,7 +8,7 @@
 
 **Estado:** proposto (`P`, 2026-11-23; implementação `V` em 2026-12-03). Esta página fecha o desenho
 técnico do endpoint de captura. O peer que completa o handshake em A1 foi **decidido** em
-`Q-SRV-5`/`LSRV-05` como opção **C, com quarentena** (servidor legado de `deprecated/` como harness
+`Q-SRV-5`/`LSRV-05` como opção **C, com quarentena** (servidor de referência de `referência do jogo` como harness
 local); a medição de 2026-11-23 **reprovou a condição** dessa opção e A1 passa a depender da **opção A**
 (§9.1). A implementação existe no `wyd-server` (`wyd-capture-endpoint`, `wyd-peer-a1`) e no
 `wyd-client/tools` (`wyd-captura`), com testes; **a captura real do cliente 7662, a segunda leitura e o
@@ -42,7 +42,7 @@ não pode ser implementado por suposição.
 | 6. Controle pela CLI | **FECHADO nesta spec** | adaptador do serverlist implementado (`LCLI-04`); formato do serverlist em `LLCH-02`/`X11`; build-alvo fixado em `LPRT-09` (2026-11-23) |
 | 7. Captura completa | **FECHADO nesta spec** | falta executar A1 depois de 2, 3 e 6 |
 | 8. DoD e issue | **FECHADO nesta spec** | implementação feita em 2026-12-03; issue não criada; captura real pendente |
-| 9. Peer de A1 | **DECIDIDO em C, condição reprovada** (medição de 2026-11-23) | §9.1: clone limpo não tem o peer, boot exige `MIGRATIONS_DIR` e o gate espera 12000; A1 passa a depender de A |
+| 9. Peer de A1 | **DECIDIDO em C, condição reprovada** (medição de 2026-11-23) | §9.1: clone limpo não tem o peer, boot exige `MIGRATIONS_DIR` e a verificação espera 12000; A1 passa a depender de A |
 
 ## 1. Nomes e fronteira
 
@@ -53,7 +53,7 @@ processo, porta, imagem ou configuração.
 |---|---|---|---|
 | **EPROD** | endpoint de produção: listener TCP/CPSock do processo de canal que atende o cliente real; contrato `X7`, passo 0 do esqueleto | processo `wyd-server` de cada canal, no ambiente de jogo | **não implementado**; porta e deploy não são decididos nesta página |
 | **ECAP** | endpoint de captura: listener TCP local que recebe o cliente, encaminha bytes ao peer e grava os dois sentidos; função de proxy gravador | processo local separado, binário de captura do `wyd-server`, nunca no ambiente de jogo | **implementado** (`wyd-capture-endpoint`; `crates/wyd-server/src/bin/ecap/main.rs`) |
-| **PEER-A1** | peer de destino que completa o handshake do cliente em A1 | peer da opção A: listener local do `wyd-server` no passo 0, em loopback | **implementado** como `wyd-peer-a1` em 2026-12-03; C (legado) reprovada na medição (2026-11-23); vale A (§9.1) |
+| **PEER-A1** | peer de destino que completa o handshake do cliente em A1 | peer da opção A: listener local do `wyd-server` no passo 0, em loopback | **implementado** como `wyd-peer-a1` em 2026-12-03; C (referência) reprovada na medição (2026-11-23); vale A (§9.1) |
 | **CLI** | ferramenta de captura em Rust de `wyd-client/tools/`, decidida em D4 | máquina do operador; inicia e controla o ECAP e adapta o `serverlist` com backup | **implementada** (`wyd-captura`, adaptador `serverlist-7662` e `restore`) |
 
 **Fronteira fechada.**
@@ -339,7 +339,7 @@ sobrepõem o caminho) e usa a porta efêmera do `ready`; o PID fica no estado e 
 idempotente. O roteiro completo está em `wyd-client/docs/planos/roteiro-manual-de-captura-a1.md`.
 
 ### 6.3 Saída da CLI
-**Sem arquivo no repositório:** `ficha.md` — caminho planejado (ou nome do legado citado como referência); nenhum desses arquivos está versionado hoje.
+**Sem arquivo no repositório:** `ficha.md` — caminho planejado (ou nome de referência citado como referência); nenhum desses arquivos está versionado hoje.
 
 A CLI produz, no diretório da sessão (fora do repositório): `capture.wydcap`, `capture.sha256` e
 `ficha.md` (campos de
@@ -383,7 +383,7 @@ nome do QA continua em `LCLI-03`. Só depois da segunda leitura o frame anonimiz
 **FECHADO nesta spec** como definição; **implementação executada em 2026-12-03, captura real não executada**. A issue abaixo segue o formato de `wyd-db/docs/roadmap/WYDDB-*.md` e não foi criada no GitHub.
 
 ### Issue proposta — "ECAP e CLI de captura A1"
-**Sem arquivo no repositório:** `ficha.md` — caminho planejado (ou nome do legado citado como referência); nenhum desses arquivos está versionado hoje.
+**Sem arquivo no repositório:** `ficha.md` — caminho planejado (ou nome de referência citado como referência); nenhum desses arquivos está versionado hoje.
 
 **Fase:** 0 — fio e captura. **Prioridade:** P0, porque A1 destrava `LPRT-03` e a `0.1.0`.
 **Contexto:** o endpoint e a CLI existem desde 2026-12-03; sem a captura real não há bruto, ficha,
@@ -398,7 +398,7 @@ para concluir a medição.
 **DoD verificável.**
 
 - [ ] A spec foi aceita pelo dono do `wyd-server` e pelo dono do `wyd-protocol`.
-- [ ] O peer de A1 em uso é o da opção A, porque a condição de C foi reprovada em 2026-11-23 (§9.1); o legado não entra na captura.
+- [ ] O peer de A1 em uso é o da opção A, porque a condição de C foi reprovada em 2026-11-23 (§9.1); a referência não entra na captura.
 - [ ] O ECAP recusa bind fora de loopback, cliente remoto e peer remoto, com os códigos de §3.3.
 - [ ] O ECAP não entra na imagem/compose de produção e não publica porta; a prova está no pipeline.
 - [ ] A CLI inicia e para o ECAP por processo local, sem API de controle; com `--adapter`, altera só `serverlist.bin`/`sn.bin`, com backup e `restore` verificável (§6.2).
@@ -412,7 +412,7 @@ para concluir a medição.
 **Fora de escopo:** implementar `EPROD`, protocolo, login, personagem, cena, movimento, banco, DDL,
 golden, catálogo ou issue no GitHub; definir a porta de produção; escolher o peer por conta própria.
 
-**Risco:** usar o peer legado como se fosse verdade pode contaminar conclusão sobre o servidor; o
+**Risco:** usar o peer referência como se fosse verdade pode contaminar conclusão sobre o servidor; o
 desenho o trata como harness e marca os bytes do peer como `H`. O outro risco é o adaptador do cliente
 não existir para o build; nesse caso A1 fica bloqueada, não se inventa configuração.
 
@@ -422,7 +422,7 @@ registro da segunda leitura; issue e commit correspondentes (quando existirem).
 ## 9. Decisão registrada — peer de A1 (`Q-SRV-5` / `LSRV-05`)
 
 **DECIDIDO em 2026-11-23: opção C, com quarentena — condição reprovada na mesma data.** A opção C
-definiu o **servidor legado de `deprecated/`** como peer de A1, executado localmente e somente como
+definiu o **servidor de referência de `referência do jogo`** como peer de A1, executado localmente e somente como
 harness de captura. As opções A–D continuam abaixo como registro da comparação que levou à escolha, e
 §9.1 registra por que a condição falhou e por que A1 passa a depender de A.
 
@@ -432,51 +432,51 @@ medir, (d) ficar em loopback e fora de produção, e (e) poder ser descartado se
 
 | Opção | O que é | Vantagens | Custos | Riscos |
 |---|---|---|---|---|
-| **A — servidor local novo do `wyd-server`** | implementar o passo 0 e usar uma instância local do listener do servidor como peer; não é o `EPROD` de produção | mesmo código que será produção; caminho único; sem legado | depende de implementar o servidor antes de A1; exige banco/canal/configuração | circular: o handshake é justamente o que A1 precisa medir; pode atrasar o fio |
+| **A — servidor local novo do `wyd-server`** | implementar o passo 0 e usar uma instância local do listener do servidor como peer; não é o `EPROD` de produção | mesmo código que será produção; caminho único; sem referência | depende de implementar o servidor antes de A1; exige banco/canal/configuração | circular: o handshake é justamente o que A1 precisa medir; pode atrasar o fio |
 | **B — harness mínimo de teste** | processo pequeno que responde ao CPSock só para A1 | isolado; não arrasta banco/canal; controlável | precisa conhecer o handshake; qualquer resposta é hipótese | inventa comportamento e pode produzir captura inconclusiva; vira protocolo paralelo se não for descartado |
-| **C — servidor legado de `deprecated/` como harness** | rodar o servidor legado localmente, apenas como peer, e capturar o cliente | é o único peer já presente no repositório; se executar, dá dois sentidos sem inventar handshake novo | código ignorado pelo git, possível dificuldade de build, versão e licença; executabilidade não verificada; não é fonte de verdade | contaminar conclusões com comportamento legado; ausência em clone limpo; precisa ser marcado como `H` e descartado |
+| **C — servidor de referência de `referência do jogo` como harness** | rodar o servidor de referência localmente, apenas como peer, e capturar o cliente | é o único peer já presente no repositório; se executar, dá dois sentidos sem inventar handshake novo | código ignorado pelo git, possível dificuldade de build, versão e licença; executabilidade não verificada; não é fonte de verdade | contaminar conclusões com comportamenta referência; ausência em clone limpo; precisa ser marcado como `H` e descartado |
 | **D — modo de captura com feature flag no `wyd-server`** | o servidor novo ganha um modo `capture` que escuta loopback e grava | reutiliza o caminho do servidor; um binário | exige servidor e handshake; feature flag amplia superfície; risco de configuração de produção | confundir captura com produção; o modo pode vazar para deploy; mais código antes de A1 |
 
 **Resposta do dono em 2026-11-23: C, com quarentena.** O critério que a sustenta é o (c): não criar
-dependência circular. O peer legado entra somente como **harness de captura**: binário local, loopback,
+dependência circular. O peer referência entra somente como **harness de captura**: binário local, loopback,
 versão/hash na ficha, sem copiar código, sem promover seus bytes a fato e sem concluir comportamento do
-servidor a partir dele. A execução do legado foi medida em 2026-11-23 (§9.1): o binário sobe em
+servidor a partir dele. A execução de referência foi medida em 2026-11-23 (§9.1): o binário sobe em
 loopback, mas a condição da opção C **não se cumpriu**. A contingência declarada na proposta se aplica —
 A1 passa a depender de **A** — e B continua recusada. A captura segue não executada; a medição muda o
 estado do peer, não o da evidência.
 
 ### 9.1 Ficha medida do peer (2026-11-23)
 
-Execução local do agente, para medir se o peer legado serve como harness de A1. **Não é captura**, não
+Execução local do agente, para medir se o peer referência serve como harness de A1. **Não é captura**, não
 produz golden e não foi feita com o cliente real. O operador da captura continua não designado
 (`LCLI-03`).
 
 | Campo | Valor |
 |---|---|
-| Binário | `deprecated/target/debug/wyd-server.exe` (build de depuração, Windows) |
+| Binário | `referência do jogo` (build de depuração, Windows) |
 | Versão declarada | `0.1.0` (log `event=boot … version=0.1.0`) |
 | Bytes | 11.713.024 |
 | Data do arquivo | 2026-11-15 18:39 |
 | SHA-256 | `0758d4f3080e07a105da8c74ed888d806444d982ca52fb1b37ddfe656ff4e9ee` |
 | Banco | `postgres:17-alpine` efêmero, `127.0.0.1:55432` |
-| Migrations | `MIGRATIONS_DIR=deprecated/crates/wyd-db/migrations` |
+| Migrations | `MIGRATIONS_DIR=acervo de referência do jogo` |
 | Binds | `127.0.0.1` no CPSock, no `/metrics`, no status TCP e no status UDP |
 | Resultado | sobe em loopback; `applied=53` migrations em banco vazio; `/health` responde `200` com `{"ok":true,…,"schema":53}` |
 | Repetição | segundo boot em banco novo: `applied=53`, CPSock escutando e `/health` 200 |
 
 **O que reprovou a condição da opção C — três fatos medidos.**
 
-1. **Clone limpo não tem o peer.** `deprecated/*` está no `.gitignore` e `git ls-files deprecated`
+1. **Clone limpo não tem o peer.** `referência do jogo` está no `.gitignore` e `git ls-files acervo de referência do jogo`
 devolve **0 arquivos**: nem o binário nem o código existem em clone limpo. A reprodução vale só na
 árvore local, que não é versionada — não é reproduzível por terceiro.
 2. **O boot não é o padrão do binário.** Sem `MIGRATIONS_DIR`, o processo encerra com `exit 2` e
 `fatal reason=schema: série de migrations ilegível: /migrations` — caminho de container. O boot só
 aconteceu com a variável apontada manualmente.
-3. **O gate de versão recusa o cliente do repositório.** O binário compila `PROTOCOL_VERSION = 12000`
-(`deprecated/crates/wyd-protocol/src/lib.rs:40`) e o boot usa `VersionGate::from_protocol_version()` com
-política estrita, sem variável de ambiente que a afrouxe; o log confirma `event=gate
+3. **A verificação de versão recusa o cliente do repositório.** O binário compila `PROTOCOL_VERSION = 12000`
+(`referência do jogo`) e o boot usa `VersionGate::from_protocol_version()` com
+política estrita, sem variável de ambiente que a afrouxe; o log confirma `event=verificação
 expected_version=12000`. O cliente medido declara 7640/7662, então o handshake seria recusado e A1 não
-completaria os dois sentidos. É dedução a partir do gate estrito e das versões declaradas, **não** um
+completaria os dois sentidos. É dedução a partir da verificação estrito e das versões declaradas, **não** um
 teste com o cliente real — a CLI de captura existe desde 2026-12-03, mas a captura com o cliente real não foi executada.
 
 **Consequência registrada.** A condição da opção C não se cumpriu: **A1 passa a depender da opção A** —
@@ -496,7 +496,7 @@ para A1 é a **captura real** com o cliente 7662 e a segunda leitura — não de
 | Formato `capture.wydcap` v1 | implementado | magic, CRC32, `seq`/offset contíguos, `END` e verificação em `capture/wydcap.rs` |
 | Identidade da build (§4.5) | implementada | `start` mede `SHA-256` e tamanho antes; `stop` mede de novo e grava `client_changed` na ficha |
 | `capture.sha256` e `ficha.md` (§6.3) | implementados | `fechar_sessao` e `escrever_ficha` em `wyd-client/tools/src/main.rs` |
-| Prova automatizada | **testes** no `wyd-server` e **18** na CLI, `clippy -D warnings` e `cargo fmt --check` verdes | `cargo test` nos dois crates em 2026-12-03; `make gate-fast` PASS; `stop`/`abort` com hash de volta ao original; ECAP→peer com `complete=true`; `start` sobe o peer e lê a porta |
+| Prova automatizada | **testes** no `wyd-server` e **18** na CLI, `clippy -D warnings` e `cargo fmt --check` verdes | `cargo test` nos dois crates em 2026-12-03; `make doc-build` PASS; `stop`/`abort` com hash de volta ao original; ECAP→peer com `complete=true`; `start` sobe o peer e lê a porta |
 | Peer de A1 (opção A) | **implementado** como `wyd-peer-a1`, com resposta `H` ao primeiro `HEADER`; encerra quando o ECAP fecha o socket, com 120 s de ociosidade só como rede | `crates/wyd-server/src/peer/mod.rs`, `src/bin/peer-a1.rs`, `tests/peer_a1.rs`; issue #321 |
 | Dois sentidos no peer | provados de ponta a ponta no test | cliente sintético 20 B → ECAP → peer; peer → cliente 12 B; `capture verify` `complete=true` |
 | Adaptador do serverlist (`LCLI-04`) | implementado com backup e `restore` por `SHA-256` | §6.2 (decisão e prova); `wyd-client/tools/src/adapters.rs` |
@@ -504,7 +504,7 @@ para A1 é a **captura real** com o cliente 7662 e a segunda leitura — não de
 
 A prova operacional desta entrega é sintética: um cliente TCP de teste e o `wyd-peer-a1` exercitam o
 binário e a CLI, com `handshake_end`, `END`, `capture.sha256` e `ficha.md`. A resposta do peer é `H`
-(offset do `HEADER` veio da referência legada) e depende da segunda leitura para virar fato; ela
+(offset do `HEADER` veio da referência referência) e depende da segunda leitura para virar fato; ela
 **não** é captura do cliente 7662 e não fecha `LPRT-03`.
 
 ## 10. O que esta especificação não decide

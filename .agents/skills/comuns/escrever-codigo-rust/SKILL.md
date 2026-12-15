@@ -28,7 +28,8 @@ sempre parametrizado e teste onde o manifesto do crate declara.
 - `rust-toolchain.toml` e o `crates/<crate>/Cargo.toml` lidos: edição, features e dependências são do
   manifesto, não da memória.
 - Página do sistema e requisito que a mudança atende.
-- Não existe workspace na raiz: todo comando usa `--manifest-path crates/<crate>/Cargo.toml`.
+- O workspace Cargo mora na raiz (`Cargo.toml` e `Cargo.lock`); use `-p <crate>` ou
+ `--manifest-path crates/<crate>/Cargo.toml` — o resultado é o mesmo.
 
 ## Passos
 
@@ -57,22 +58,21 @@ sempre parametrizado e teste onde o manifesto do crate declara.
 
 | Ferramenta | Uso | Limite |
 |---|---|---|
-| `cargo` (fmt, clippy, test, tree) | prova de compilação e dependência | sem workspace: sempre `--manifest-path` |
-| `sequential-thinking` | decompor mudança em três ou mais módulos | plano vai para o PR |
+| `cargo` (fmt, clippy, test, tree) | prova de compilação e dependência | workspace único na raiz; `-p` ou `--manifest-path` |
+| `freebuff-sequential-thinking` | decompor mudança em três ou mais módulos | plano vai para o PR |
 | GitHub | issue e PR do trabalho | sem push sem pedido |
-| `server-memory` | retomada do crate e da issue | pista, não fonte |
+| `freebuff-memory` | retomada do crate e da issue | pista, não fonte |
 
 Contrato completo em `usar-ferramentas`.
 
 ## Como verificar
 
-
 <!-- prova-por-item: codigo-rust -->
 | Critério | Norma dona | Prova |
 |---|---|---|
 | compila | `wyd-docs/docs/sistemas/wyd-ops/estrutura-de-pastas-e-modulos.md` §2.3 | `cargo build --manifest-path crates/wyd-db/Cargo.toml` |
-| sem lint | `wyd-docs/docs/contribuir/praticas-de-engenharia.md` §3 | `make lint` |
-| testado | `planejamento-0.1.0/wyd-ops/docs/planos/estrategia-de-testes.md` §2 | `make test` |
+| sem lint | `wyd-docs/docs/contribuir/praticas-de-engenharia.md` §3 | `make rust-lint` |
+| testado | `planejamento-0.1.0/wyd-ops/docs/planos/estrategia-de-testes.md` §2 | `make rust-test-unit` |
 | sem panic novo | `wyd-docs/docs/contribuir/praticas-de-engenharia.md` §3 | `cargo clippy --manifest-path crates/wyd-db/Cargo.toml --all-targets` |
 | SQL seguro | `wyd-docs/docs/sistemas/wyd-db/arquitetura/seguranca.md` §Ameaça considerada × controle | `git grep -n "format!" -- crates/wyd-db/src/` |
 | fronteira respeitada | `wyd-docs/docs/contribuir/praticas-de-engenharia.md` §3 | `cargo tree --manifest-path crates/wyd-core/Cargo.toml` |

@@ -5,7 +5,7 @@ publica essa árvore com o **Zensical**, a partir de `wyd-docs/zensical.toml`. C
 gerado ou no `.build` é trabalho perdido: o próximo build sobrescreve.
 
 > [!TIP] A regra está escrita, não aqui
-> As três normas do `wyd-docs` valem como regra desde 2026-11-19 (`V`): forma da página em
+> As três normas do `wyd-docs` valem como regra (`V`): forma da página em
 > [convenções](../sistemas/wyd-docs/convencoes.md), processo de autoria em
 > [guia do autor](../sistemas/wyd-docs/guia-autor/index.md) e veredito em
 > [revisão](../sistemas/wyd-docs/revisao.md). Esta página só diz onde cada pergunta é respondida.
@@ -17,8 +17,7 @@ gerado ou no `.build` é trabalho perdido: o próximo build sobrescreve.
 3. Confirme que a página está prevista na árvore do plano diretor — o guia do autor explica o teto.
 4. Escreva no sistema dono seguindo as convenções; use o [catálogo de exemplos](exemplos.md) quando
    precisar de aviso, aba, diagrama ou cartão.
-5. Rode `make doc-build` e `uv run --project wyd-ops wyd-ops docs build` — o build é estrito e
-   reprova link quebrado —, como o guia do autor manda.
+   5. Rode `make doc-build` — o build é estrito e reprova link quebrado —, como o guia do autor manda.
 6. Abra o PR e peça revisão a quem não escreveu — o critério está em revisão.
 
 ## Onde cada pergunta é respondida
@@ -27,7 +26,7 @@ gerado ou no `.build` é trabalho perdido: o próximo build sobrescreve.
 |---|---|
 | Que forma a página precisa ter: cabeçalho, estado, evidência, sintaxe, o que reprova? | [convenções](../sistemas/wyd-docs/convencoes.md) |
 | Que recurso de escrita existe, com que sintaxe e quando usar cada um? | [exemplos](exemplos.md) |
-| Como escrevo e entrego: teto, gate, PR, pedido de revisão? | [guia do autor](../sistemas/wyd-docs/guia-autor/index.md) |
+| Como escrevo e entrego: teto, verificação, PR, pedido de revisão? | [guia do autor](../sistemas/wyd-docs/guia-autor/index.md) |
 | O que o revisor confere e quando a página fica `aceito`? | [revisão](../sistemas/wyd-docs/revisao.md) |
 | Quais práticas valem para todo o projeto e qual é o dono de cada padrão? | [práticas de engenharia](praticas-de-engenharia.md) |
 | Quais padrões de issue, branch, label, milestone, MR, versão, teste e observabilidade valem hoje? | [padrões de engenharia](padroes-de-engenharia.md) |
@@ -35,5 +34,5 @@ gerado ou no `.build` é trabalho perdido: o próximo build sobrescreve.
 
 ## O que esta página não repete
 
-Cabeçalho de cinco linhas, tabela de sintaxe, comando do gate e critério de revisão moram nas três
+Cabeçalho de cinco linhas, tabela de sintaxe, comando de build e critério de revisão moram nas três
 normas. Se a norma mudar, esta página continua certa: ela aponta, não copia.

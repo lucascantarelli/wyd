@@ -1,9 +1,9 @@
 # `wyd-sim` — fórmulas com forma numérica em aberto (questionário)
 
-> Pergunta: "quais fórmulas da lista de `LSIM-01` ainda não têm forma numérica decidida nem provada no legado, e qual é a recomendação para cada uma?"
+> Pergunta: "quais fórmulas da lista de `LSIM-01` ainda não têm forma numérica decidida nem provada na referência, e qual é a recomendação para cada uma?"
 > Público: Produto, arquitetura e equipe do `wyd-sim`
 > Dono: produto + arquitetura
-> Base: `lacunas.md` `LSIM-01`, `LSIM-08`, `LSIM-09`, `LSIM-10`; `docs/proposta-decisoes-sim.md` §4; `deprecated/docs/wyd/economia.md` §4; `deprecated/docs/wyd/sistemas/drops.md` §1; `wyd-server/docs/planos/esqueleto-de-ponta-a-ponta.md` §2
+> Base: `lacunas.md` `LSIM-01`, `LSIM-08`, `LSIM-09`, `LSIM-10`; `docs/proposta-decisoes-sim.md` §4; `referência do jogo` §4; `referência do jogo` §1; `wyd-server/docs/planos/esqueleto-de-ponta-a-ponta.md` §2
 > Revisado em: 2026-12-07
 
 **Estado:** respondido pelo dono em 2026-12-14. `LSIM-08` segue a recomendação A, com o parâmetro
@@ -17,19 +17,19 @@ estimativa.
 
 | Fórmula | Forma implementada | Fonte da forma |
 |---|---|---|
-| dano físico | `base + atributo + equipamento` → skill → buff → crítico → defesa menos perfuração → resistência → absorção → saturação em zero | `deprecated/crates/wyd-sim/src/formula/damage.rs`; exemplo de 250 conferido à mão |
-| chance de acerto | `10 000 + acurácia − evasão`, limitada a `0..=10 000`; acerta quando `roll < chance` | `deprecated/crates/wyd-sim/src/formula/hit.rs` |
-| drop | divisor do slot: cai quando `roll % divisor == 0`; divisor `0` e `1` caem sempre | `deprecated/docs/wyd/sistemas/drops.md` §1, itens 3–4 (`TMSrv/MobKilled.cpp:2759-2887`, `Basedef.cpp:222-239`) |
+| dano físico | `base + atributo + equipamento` → skill → buff → crítico → defesa menos perfuração → resistência → absorção → saturação em zero | `referência do jogo`; exemplo de 250 conferido à mão |
+| chance de acerto | `10 000 + acurácia − evasão`, limitada a `0..=10 000`; acerta quando `roll < chance` | `referência do jogo` |
+| drop | divisor do slot: cai quando `roll % divisor == 0`; divisor `0` e `1` caem sempre | `referência do jogo` §1, itens 3–4 (`TMSrv/MobKilled.cpp:2759-2887`, `Basedef.cpp:222-239`) |
 
 As três têm fixture em `crates/wyd-sim/tests/fixtures/sim/` e alvo `cargo test -p wyd-sim`.
 
 A lista de `LSIM-01` também nomeia **uma fórmula de economia** e o **deslocamento puro** do passo 6. A
 decisão fixa que eles existem; **a expressão numérica de nenhum dos dois está escrita em fonte
-alguma** — nem no planejamento novo, nem no legado reverificado. É o que este questionário pede.
+alguma** — nem no planejamento novo, nem na referência reverificado. É o que este questionário pede.
 
 ## 2. `Q-SIM-5` — qual é a fórmula de economia? (`LSIM-08`)
 
-**Medido (`V`, 2026-12-07).** `deprecated/docs/wyd/economia.md` §4 registra **confirmado** apenas que o
+**Medido (`V`, 2026-12-07).** `referência do jogo` §4 registra **confirmado** apenas que o
 dono do castelo recebe **40% do imposto arrecadado nas três cidades**; o rateio por cidade está
 explicitamente **não confirmado**, e §5 traz a loja de NPC só em parte. O banco já tem coluna de taxa em
 bps (`tax_rate_bps`, `P-07`). Não existe tabela de preço nem fórmula de imposto no planejamento novo.
@@ -43,7 +43,7 @@ defeito que `LCORE-03` fechou.
 | B | Preço de loja de NPC com desconto por reputação | mais visível ao jogador; a base não está provada (só parcial em `economia.md` §5) |
 | C | Deixar economia fora da `0.1.0` | nenhum retrabalho; `LSIM-01` deixa de ser cumprida por inteiro |
 
-**Recomendação: A.** É a única regra de economia **confirmada** no legado; a entrada é o imposto bruto
+**Recomendação: A.** É a única regra de economia **confirmada** na referência; a entrada é o imposto bruto
 (calculado por quem arrecada, não pelo `sim`) e `share_bps` é conteúdo, então nenhum número de
 balanceamento nasce no código. `div_round` é o arredondamento único de `LSIM-04`. **Custo:** uma fórmula
 estreita. **Recusa B** por base não provada; **C** por contrariar `LSIM-01` sem decisão do dono.
@@ -52,8 +52,8 @@ estreita. **Recusa B** por base não provada; **C** por contrariar `LSIM-01` sem
 
 **Medido (`V`, 2026-12-07).** `wyd-server/docs/planos/esqueleto-de-ponta-a-ponta.md` §2 fixa só o
 **contrato**: o `sim` recebe entrada tipada (velocidade, tick, modificador de terreno) e devolve o
-deslocamento, sem colisão, sem relógio e sem RNG. Nenhum documento novo e nenhum módulo do legado
-publica a expressão; `deprecated/crates/` não tem cálculo de movimento próprio.
+deslocamento, sem colisão, sem relógio e sem RNG. Nenhum documento novo e nenhum módulo de referência
+publica a expressão; `referência do jogo` não tem cálculo de movimento próprio.
 
 **O que está em jogo.** O passo 6 do esqueleto só fecha se o número vier de função pura; escrever a
 expressão por conta própria seria inventar regra de jogo.

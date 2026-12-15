@@ -1,10 +1,8 @@
 > Pergunta: "quem pode o quê e o que é auditado?"
 > Público: Arquiteto de schema e operação
 > Dono: equipe do wyd-db
-> Base: `padrao-banco.md` §2, §8, `ddl-confirmado.md`, `docs/arquitetura/adr/adr-db-0001-provisionamento-de-papel-fora-da-serie.md`
-> Revisado em: 2026-11-23
 
-**Estado:** proposto (2026-11-18)
+**Estado:** proposto.
 
 A segurança do `wyd-db` é feita de três camadas que não se substituem: **privilégio** (quem pode
 tocar no quê), **hash** (o que não é reversível) e **auditoria** (o que fica registrado mesmo quando
@@ -26,7 +24,7 @@ privilégio de cluster e a série roda como `wyd_migrator`. O runner recusa cone
 `wyd_migrator`; a única saída é `WYD_MIGRATE_ALLOW_SUPERUSER=1`, restrita a desenvolvimento e
 sempre logada.
 
-`wyd_admin` entrou em 2026-11-21, quando o dono fechou `M27` na opção A + S1 + C1 + D1: a forma do
+`wyd_admin` entrou quando o dono fechou `M27` na opção A + S1 + C1 + D1: a forma do
 papel, o privilégio por tabela e o arquivo do `GRANT` estão na seção "Decisão — papel `wyd_admin`
 (`LAC-ADM-01`)", abaixo, que registra a escolha e as alternativas recusadas.
 
@@ -40,22 +38,21 @@ credencial, em §7.
 precisar de segredo de assinatura nenhum; se algum sobreviver, é do portal, e esta página não é o dono
 do nome.
 
-## Nota de privacidade — `identifier_hash` (`M32`, 2026-11-23)
+## Nota de privacidade — `identifier_hash`
 
 `ops.login_attempt.identifier_hash` é `sha256` do `email_fold`/`login_fold`, **sem segredo**. Isso
 impede listar endereços, mas não impede **confirmar** um candidato: quem suspeita do e-mail calcula o
-hash e compara. A decisão de 2026-11-23 (`M32`, `Q-DP-3`) mantém `M6` como está e trata o risco por
+hash e compara. A decisão (`M32`, `Q-DP-3`) mantém `M6` como está e trata o risco por
 duas vias já existentes: `wyd_game` e `wyd_portal` só têm `INSERT` na tabela, e a coluna não sai em
 export nem vira consulta de BI. Trocar a derivação para `HMAC-SHA256` fecharia o ataque e exigiria
 reabrir `M6` e criar segredo de hash no contrato de ambiente (`docs/planos/proposta-reorganizacao-em-camadas.md` §3 e §7).
 
-## Decisão — papel `wyd_admin` (`LAC-ADM-01`, 2026-11-21)
-**Sem arquivo no repositório:** `db/roles.sql` — caminho planejado (ou nome do legado citado como referência); nenhum desses arquivos está versionado hoje.
+## Decisão — papel `wyd_admin`
 
-**Estado: decidida em 2026-11-21 — A + S1 + C1 + D1.** O papel entrou em `ROLES`
+**Estado: decidida — A + S1 + C1 + D1.** O papel entrou em `ROLES`
 (`docs/planos/proposta-reorganizacao-em-camadas.md` §2) e no golden `db/roles.sql`; o `GRANT` é o `0026_admin_grants.sql`
 (`ddl-confirmado.md` §5.32, página `migrations/0026_admin_grants.md`). `M27` está fechada em
-`lacunas.md` §2.3 e `LAC-ADM-01` fechou com ela; `M28` fechou na mesma data com a redação **B**.
+`lacunas.md` §2.3 e `LAC-ADM-01` fechou com ela.
 
 **O que o serviço `wyd-admin` precisa.** As sete rotas de ação do C4 (`wyd-admin/docs/arquitetura/contrato-c4.md`
 §4) escrevem em sete tabelas de `game` e em `ops.audit_log`; `POST /broadcasts` (§4.5) não grava tabela
@@ -71,8 +68,8 @@ tabela. Nenhuma rota pede `DELETE`.
 | `game.session` | §4.4 | `SELECT`, `UPDATE` | `released_at`/`released_reason` só depois do ack |
 | `game.city` | §4.6 | `SELECT`, `UPDATE` | alíquota com `expected_tax_rate_bps` |
 | `game.item_price` | §4.7 | `SELECT`, `UPDATE` | preços com os dois `expected_*` |
-| `game.character_item` | §4.9–§4.13 (emenda de 2026-11-22) | `SELECT`, `INSERT`, `DELETE` | custódia: a instância sai da mochila e volta na entrega/devolução |
-| `game.character` | §4.9–§4.13 (emenda de 2026-11-22) | `SELECT` | conferir o titular do item antes de custodiá-lo |
+| `game.character_item` | §4.9–§4.13 | `SELECT`, `INSERT`, `DELETE` | custódia: a instância sai da mochila e volta na entrega/devolução |
+| `game.character` | §4.9–§4.13 | `SELECT` | conferir o titular do item antes de custodiá-lo |
 | `ops.audit_log` | todas | `INSERT` + `SELECT (id)` | auditoria da ação e retorno do `audit_id` |
 
 ### Decisões registradas e alternativas (M27)
@@ -81,7 +78,7 @@ tabela. Nenhuma rota pede `DELETE`.
 
 | Opção | Forma | Consequência |
 |---|---|---|
-| **A (decidida em 2026-11-21)** | `wyd_admin` com `LOGIN`, sem membership, senha própria por ambiente e DSN nova (`WYD_DB_URL_ADMIN`) | papel separado e atribuível; custo: mais um segredo a provisionar e rotacionar (`wyd-ops`) |
+| **A ** | `wyd_admin` com `LOGIN`, sem membership, senha própria por ambiente e DSN nova (`WYD_DB_URL_ADMIN`) | papel separado e atribuível; custo: mais um segredo a provisionar e rotacionar (`wyd-ops`) |
 | B (não escolhida) | `wyd_admin` sem `LOGIN`, com o processo do admin fazendo `SET ROLE` a partir de uma credencial existente | economizaria uma DSN, mas o runtime passaria a carregar a credencial mais ampla e o `SET ROLE` viraria parte do contrato |
 | C (recusada) | conceder a escrita em `game` a `wyd_game`, sem papel novo | ampliaria o runtime de jogo com escrita de staff e misturaria duas atribuições; contrariaria `ADR-DB-0001` e o princípio de credencial por runtime |
 
@@ -89,7 +86,7 @@ tabela. Nenhuma rota pede `DELETE`.
 
 | Opção | Forma | Consequência |
 |---|---|---|
-| **S1 (decidida em 2026-11-21)** | `SELECT` nas sete tabelas | cobre `expected_*`, `WHERE` e `RETURNING` sem depender de leitura em outra tabela; é o menor conjunto que faz o contrato funcionar |
+| **S1 ** | `SELECT` nas sete tabelas | cobre `expected_*`, `WHERE` e `RETURNING` sem depender de leitura em outra tabela; é o menor conjunto que faz o contrato funcionar |
 | S2 (não escolhida) | `SELECT` por coluna, só nas conferidas e devolvidas | reduziria a leitura, mas cada mudança de resposta do C4 viraria mudança de `GRANT` |
 | S3 (recusada) | nenhum `SELECT` | `RETURNING` e `expected_*` exigem leitura; sem ela, §4.1–§4.7 não fechariam |
 
@@ -97,110 +94,36 @@ tabela. Nenhuma rota pede `DELETE`.
 
 | Opção | Forma | Consequência |
 |---|---|---|
-| **C1 (decidida em 2026-11-21)** | `USAGE` em `ops` + `INSERT` em `ops.audit_log` + `SELECT (id)` | `USAGE` dá acesso ao schema, não às tabelas; o `SELECT (id)` permite devolver `audit_id`; nenhum DDL novo |
+| **C1** | `USAGE` em `ops` + `INSERT` em `ops.audit_log` + `SELECT (id)` | `USAGE` dá acesso ao schema, não às tabelas; o `SELECT (id)` permite devolver `audit_id`; nenhum DDL novo |
 | C2 (não escolhida) | função `SECURITY DEFINER` em `ops`, com `EXECUTE` para `wyd_admin` e sem `USAGE` em `ops` | tiraria do papel o `INSERT` direto, mas criaria objeto novo e um caminho de escrita a mais; exigiria DDL e revisão própria |
 | C3 (não escolhida) | `INSERT` sem `RETURNING` | dispensaria `SELECT` em `audit_log`, mas o `200` do C4 perderia `audit_id` — seria mudança de contrato, não de banco |
 
 #### 4. Onde o `GRANT` mora
-**Sem arquivo no repositório:** `db/roles.sql`, `roles.sql` — caminho planejado (ou nome do legado citado como referência); nenhum desses arquivos está versionado hoje.
 
 | Opção | Forma | Consequência |
 |---|---|---|
-| **D1 (decidida em 2026-11-21)** | arquivo novo `0026_admin_grants.sql` | não reabriu `0001`; a série passou de 31 para 32 arquivos e as citações de contagem e gates foram atualizadas na mesma entrega. Em 2026-11-22 o `0032` foi **emendado** com os `GRANT` da custódia (`character_item`, `character`) e a série fechou em **34 arquivos e 109 tabelas** |
-| D2 (não escolhida) | dentro de `0001_bootstrap.sql` | manteria a série em 31 arquivos (hoje **38**, medido em `crates/wyd-db/migrations/`) (à época, com `0030`/`0031`), mas reabriria o DDL de `0001`, que o registro trata como congelável |
+| **D1** | arquivo novo `0026_admin_grants.sql` | não reabriu `0001`; a série passou de 31 para 32 arquivos e as citações de contagem e checks foram atualizadas na mesma entrega. O `0032` foi **emendado** depois com os `GRANT` da custódia (`character_item`, `character`) e a série fechou em **34 arquivos e 109 tabelas** |
+| D2 (não escolhida) | dentro de `0001_bootstrap.sql` | manteria a série em 31 arquivos (hoje **38**, `crates/wyd-db/migrations/`) (à época, com `0030`/`0031`), mas reabriria o DDL de `0001`, que o registro trata como congelável |
 | D3 (recusada) | no `db/roles.sql` do provision | `docs/planos/proposta-reorganizacao-em-camadas.md` §1 exclui privilégio de schema da série dali; `roles.sql` cria papel e mexe em `public` |
 
 ### Decisão registrada
-**Sem arquivo no repositório:** `db/roles.sql` — caminho planejado (ou nome do legado citado como referência); nenhum desses arquivos está versionado hoje.
 
-**Decidido em 2026-11-21 pelo dono: A + S1 + C1 + D1.** Um papel `wyd_admin` com `LOGIN`, `USAGE` em `game` e em `ops`, `SELECT` e
+**Decidido pelo dono: A + S1 + C1 + D1.** Um papel `wyd_admin` com `LOGIN`, `USAGE` em `game` e em `ops`, `SELECT` e
 `INSERT`/`UPDATE` nas sete tabelas do C4, sem `DELETE`, mais `INSERT` e `SELECT (id)` em
 `ops.audit_log`; o `GRANT` entrou no arquivo novo `0032`. Isso mantém a escrita de staff separada da do jogo e do portal, não
 reabre DDL aprovado e não cria tabela.
 
-**Emenda de 2026-11-22 (`M31`):** a custódia de item do mercado (`ADM-10`, C4 §4.9–§4.13) escreve
+**Emenda (`M31`):** a custódia de item do mercado (`ADM-10`, C4 §4.9–§4.13) escreve
 `game.character_item` e lê `game.character`; sem os dois privilégios o contrato aprovado não executava.
 O `DELETE` existe **só** na mochila, porque tirar o item do inventário é a operação, e continua fora de
 todas as outras tabelas. `game.market_escrow` é escrita por `wyd_admin` e lida (nunca escrita) por
 `wyd_game` (`ddl-confirmado.md` §5.34).
 
-**O que a decisão mudou:** `ROLES` e o golden `db/roles.sql` (`docs/planos/proposta-reorganizacao-em-camadas.md`), a DSN nova
-(`WYD_DB_URL_ADMIN`) em `wyd-ops`, o arquivo `0032` (31 → 32 na série; hoje **38** arquivos, medidos em `crates/wyd-db/migrations/`, e `Tab.` 109, com a
-emenda da custódia), as citações de
-contagem dos dashboards e o teste de `wyd-admin` que hoje depende deste papel. **O que ela não muda:** tabela, coluna ou índice —
-as sete tabelas já existem.
+**Estado atual:** `ROLES` e o golden `db/roles.sql` (`docs/planos/proposta-reorganizacao-em-camadas.md`) incluem `wyd_admin`, a DSN nova é `WYD_DB_URL_ADMIN` e o `0032` tem os `GRANT` do papel. O papel não altera tabela, coluna nem índice.
 
-**O que fechou `LAC-ADM-01`:** o "sim" do dono a A/S1/C1/D1 (2026-11-21), o papel em `ROLES`, o `GRANT`
-no `0032`, `M27` fechada com data e a linha do `wyd-admin` apontando a decisão. `M28` fechou na mesma
-data, em rodada própria, com a redação **B** aplicada em §5.15 e em `0030` §8.
+A "API interna" nomeia o serviço `wyd-admin`. As quatro tabelas de `portal` de conteúdo são escritas pelo BFF do portal com `wyd_portal`; o `wyd-admin` não as escreve e, para `game` e `ops.audit_log`, usa o papel `wyd_admin` (`0032`), nunca `wyd_portal` para `game`. O DDL não mudou.
 
-**Divergência de prosa resolvida (`M28`, redação B):** `ddl-confirmado.md` §5.15 atribuía à "API
-interna" a credencial `wyd_portal` para uma escrita que não alcança `game` (`0001`). A redação B, de
-2026-11-21, corrigiu a prosa sem tocar DDL nem `GRANT` e não altera as decisões A + S1 + C1 + D1 de
-`M27`.
-
-### Redação aplicada para fechar `M28`
-
-As duas alternativas substituíam **só prosa** — nenhum `GRANT`, nenhuma linha de DDL. A **B** foi a
-escolhida e está aplicada; a **A** fica registrada como não escolhida. Os arquivos de DDL não mudaram.
-
-**`M28` fechou em 2026-11-21 com a redação B.** A "API interna" nomeia o serviço `wyd-admin`; as
-quatro tabelas de `portal` são escritas pelo BFF do portal com `wyd_portal`; o `wyd-admin` não as
-escreve e, para `game` e `ops.audit_log`, usa o papel de `M27` (`0032`), nunca `wyd_portal` para `game`.
-A redação A foi recusada por chamar o próprio BFF de "API interna" e divergir de `fronteira.md` §1–§2
-do `wyd-admin`.
-
-**Trechos de origem que a redação resolveu:**
-
-- `ddl-confirmado.md` §5.15: a oração que atribuía à "API interna" a credencial `wyd_portal` para estas
-  quatro tabelas foi substituída pela redação B.
-- `0024_portal_content.md` §5, antes sob o rótulo **"Escrita pelo `wyd-admin`"**: o rótulo e o parágrafo
-  passaram a **"Escrita pelo BFF do portal (não pelo `wyd-admin`)"**, com o papel de `M27` nomeado.
-
-#### Redação A — não escolhida — "API interna" é o BFF administrativo do portal
-
-**`ddl-confirmado.md` §5.15 diria:** "O papel `wyd_admin` existe para `game` e `ops.audit_log`
-  (`M27`, `0032`). Estas quatro tabelas de `portal` são escritas pelo **BFF administrativo do portal**,
-  com a credencial `wyd_portal`; essa credencial **não** alcança `game` (o `0001` não dá `USAGE` no
-  schema a `wyd_portal`); as ações do C4 em `game` continuam sendo do `wyd-admin` (`LAC-POR-01`)."
-
-**`0024_portal_content.md` §5, na redação A:** o rótulo passaria a **"Escrita pelo BFF do portal"** e o parágrafo seria:
-  "O papel `wyd_admin` existe para `game` e `ops.audit_log` (`M27`, `0032`). As rotas
-  `/admin/conteudo/*` e `/admin/launcher` usam a credencial `wyd_portal`; ela **não** cobre `game`, cujas
-  ações do C4 são do `wyd-admin` (`LAC-POR-01`)."
-
-**Efeito previsto se escolhida:** o texto identifica quem escreve as quatro tabelas sem sugerir que a mesma credencial serve ao
-C4. **Fontes:** `0030` §9 (as rotas `/admin/conteudo/*` e `/admin/launcher` escrevem com `wyd_portal`, e
-estas tabelas não são estado de jogo) e `fronteira.md` §7 do `wyd-admin` (o admin não escreve em
-`portal`); o C4 §4.8 aplica o mesmo limite às três tabelas de economia, não a estas quatro.
-
-#### Redação B — aplicada — "API interna" é o serviço `wyd-admin`
-
-**`ddl-confirmado.md` §5.15 diz:** "O papel `wyd_admin` existe para `game` e
-  `ops.audit_log` (`M27`, `0032`). Estas quatro tabelas de `portal` são escritas pelo **BFF do portal**
-  com a credencial `wyd_portal`; o serviço `wyd-admin` **não** as escreve. `wyd_portal` não serve para
-  `game` (o `0001` não dá `USAGE` no schema a `wyd_portal`)."
-
-**`0024_portal_content.md` §5, na redação B:** o rótulo passou a **"Escrita pelo BFF do portal (não pelo `wyd-admin`)"**
-  e o parágrafo ficou: "Estas quatro tabelas são escritas pelo BFF do portal com a credencial `wyd_portal`;
-  o `wyd-admin` não as escreve e, para `game` e `ops.audit_log`, tem papel próprio (`M27`, `0032`) e não
-  usa `wyd_portal` para `game`."
-
-**Efeito:** explicita a fronteira que `fronteira.md` §7 já declara ("o admin **não** escreve em
-`portal`") e nomeia o dono da escrita em `game`/`ops.audit_log`. **Custo aceito:** mexe também no
-rótulo e repete a fronteira no texto; o C4 §4.8 é precedente (tabela de `portal` é do BFF), não a
-fonte destas quatro.
-
-| Critério | Redação A | Redação B |
-|---|---|---|
-| "API interna" nomeia | BFF administrativo do portal | serviço `wyd-admin` |
-| Quem escreve as quatro tabelas | BFF, com `wyd_portal` | BFF, com `wyd_portal`; o texto diz que o admin não escreve |
-| Tamanho da edição | uma frase em §5.15 e o parágrafo de §8 | uma frase em §5.15, o rótulo e o parágrafo de §8 |
-
-Nas duas alternativas, o papel do `wyd-admin` em `game`/`ops.audit_log` já existe por `M27` (`0032`).
-A escolha foi a **B**, decidida em 2026-11-21; `M28` está fechada em `lacunas.md` §2.3.
-
-### Tabela criada depois da troca não herda o `GRANT` (2026-11-22)
+### Tabela criada depois da troca não herda o `GRANT`
 
 **Pergunta:** o `0032` precisa de `ALTER DEFAULT PRIVILEGES` para que uma tabela criada depois dele
 herde os privilégios do `wyd_admin`? **Decisão: não** — nem precisa, nem deve.
@@ -210,9 +133,9 @@ tabelas e `UPDATE` em seis (matriz acima), e `ops.audit_log` tem `INSERT` de tab
 coluna só. `ALTER DEFAULT PRIVILEGES` é uniforme por schema e não conhece coluna, então qualquer
 default que cubra as rotas futuras concede a mais nas tabelas em que a rota não pede aquele verbo.
 
-| Opção | Forma | Consequência | Medição (2026-11-22) |
+| Opção | Forma | Consequência | Medição |
 |---|---|---|---|
-| **A (decidida em 2026-11-22)** | sem `ALTER DEFAULT PRIVILEGES`; cada tabela nova traz o seu `GRANT` no arquivo que a cria | tabela nova sem `GRANT` responde `42501` ao `wyd_admin`: falha fechada, visível antes do tráfego | tabela criada por `wyd_migrator` sem `GRANT` — `SELECT`, `INSERT`, `UPDATE`, `DELETE` = `f` |
+| **A** | sem `ALTER DEFAULT PRIVILEGES`; cada tabela nova traz o seu `GRANT` no arquivo que a cria | tabela nova sem `GRANT` responde `42501` ao `wyd_admin`: falha fechada, visível antes do tráfego | tabela criada por `wyd_migrator` sem `GRANT` — `SELECT`, `INSERT`, `UPDATE`, `DELETE` = `f` |
 | B (recusada) | default `SELECT, INSERT, UPDATE` em `game` e `INSERT` em `ops` | toda tabela futura nasce gravável pelo staff, inclusive as que nenhuma rota do C4 alcança; o default não distingue `account_wallet` (sem `INSERT`) de `account_moderation` (com) | tabela nova com o default — `sel`/`ins`/`upd` = `t`/`t`/`t` em `game`, `f`/`t`/`f` em `ops` |
 | C (recusada) | default amplo + `REVOKE` no arquivo que cria cada tabela | volta a exigir trabalho por tabela e deixa uma janela em que o privilégio a mais existe; não economiza `GRANT`, só o inverte | — |
 
@@ -229,16 +152,10 @@ a rota falha no primeiro `INSERT`/`UPDATE` com `42501`, não em produção.
 dando os quatro verbos a `wyd_game` em `game` e a `wyd_portal` em `portal`, e `SELECT` a `wyd_read` em
 `ops` e `content` (`0001` §4). A exceção é o papel de staff, cujo privilégio é por tabela.
 
-**Medido em 2026-11-22** em PG 17.11 (`postgres:17-alpine`), com os três papéis, os dois schemas e os
-`GRANT USAGE` de `0001` reproduzidos: a tabela criada por `wyd_migrator` sem `GRANT` respondeu `f` aos
-quatro verbos para `wyd_admin`; com o default da opção B, a tabela nova nasceu com `SELECT`, `INSERT` e
-`UPDATE` em `game` e só `INSERT` em `ops`; e o default de coluna foi recusado com `0LP01 default
-privileges cannot be set for columns`.
-
 **Como verificar:** `has_table_privilege('wyd_admin', '<schema.tabela>', '<verbo>')` na tabela nova,
 tendo a matriz da seção "Decisão — papel `wyd_admin`" como lista fechada do que pode ser `true`.
 
-**Registrada:** `M29` em `lacunas.md` §2.3 (fechada em 2026-11-22); o escopo do `0032` fica em
+**Registrada:** `M29` em `lacunas.md` §2.3; o escopo do `0032` fica em
 `migrations/0026_admin_grants.md` §2 e a nota de DDL em `ddl-confirmado.md` §5.32.
 
 ## O que é hash e com que algoritmo
@@ -253,7 +170,7 @@ tendo a matriz da seção "Decisão — papel `wyd_admin`" como lista fechada do
 Parâmetro de custo é decisão de instalação, documentada; baixar o custo para "ficar rápido" é
 regressão de segurança, não ajuste de performance.
 
-## Política de credencial (decidida em 2026-11-19)
+## Política de credencial
 
 - **PIN de conta de jogo:** 4–6 dígitos, 5 falhas consecutivas bloqueiam por 10 minutos, desbloqueio
   só por tempo; `game.account.pin_failure_count` e `pin_locked_until` são os contadores.

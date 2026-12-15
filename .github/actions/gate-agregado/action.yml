@@ -1,4 +1,4 @@
-name: gate-agregado
+name: verificacao-agregada
 description: Falha se algum job da etapa não terminou em success; ignora job que só existe em pull_request.
 
 inputs:

@@ -43,7 +43,7 @@ O adaptador recusa `--listen` fora de loopback e porta diferente de `8281`, e a 
 | adaptador sintético | `cargo test --manifest-path wyd-client/tools/Cargo.toml --locked` | testes de unidade e de integração; grupo 1 aponta para loopback, resto preservado, `restore` byte-exato |
 | cópia dos bytes reais | o mesmo comando, quando `wyd-client/files/client` existe | teste condicional copia `serverlist.bin`/`sn.bin`, aplica, confere o grupo 1 e restaura os bytes originais; no CI a árvore não existe e o teste declara a ausência |
 | patch do launcher | `cargo test --manifest-path crates/wyd-launcher/Cargo.toml --locked` | manifesto e aplicação com rollback verdes |
-| gate curto | `make gate-fast` | PASS |
+| verificação curto | `make doc-build` | PASS |
 
 O teste condicional **não abre o cliente** e não substitui a captura real. Ele prova que o adaptador
 não corrompe os dois arquivos de configuração quando aplicado a uma cópia byte-exata.

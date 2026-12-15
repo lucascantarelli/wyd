@@ -3,7 +3,7 @@
 > Pergunta: "como a montaria entra na `0.1.0`, o que ela muda em combate e o que acontece quando morre?"
 > Público: Produto, arquitetura, desenvolvimento e QA
 > Dono: `wyd-core` (regra) + `wyd-db` (persistência)
-> Base: `planejamento-0.1.0/wyd-core/lacunas.md` (`LCORE-18`); `planejamento-0.1.0/wyd-ops/docs/planos/decisoes-abertas.md` §3
+> Base: `planejamento-0.1.0/wyd-core/lacunas.md` (`LCORE-18`); `planejamento-0.1.0/checklist-aceite-donos.md` §3
 > Revisado em: 2026-12-07
 
 **Estado:** aceito (2026-12-07). Escopo decidido pelo dono em 2026-12-06 (`LCORE-18`); sem código. A
@@ -13,7 +13,7 @@ interação de status da montaria é o ponto que a implementação precisa espec
 
 A montaria entra na `0.1.0`; pode ser usada em combate, tem status e altera números do jogador; o item
 tem durabilidade e a morte da montaria desmonta; a montaria equipada persiste e a aparência vem do
-item; `MSG_Mount*` é mapeado do legado.
+item; `MSG_Mount*` é mapeado de referência.
 
 ## 2. Requisitos
 
@@ -58,7 +58,7 @@ de inventário existente.
 
 ## 4. Fio e payloads
 
-`MSG_Mount*` do cliente 7662, com offsets do legado por ora. Montar, desmontar e morte são eventos do
+`MSG_Mount*` do cliente 7662, com offsets de referência por ora. Montar, desmontar e morte são eventos do
 servidor.
 
 ## 5. Pendente de captura (`H`)
@@ -69,5 +69,5 @@ servidor.
 ## 6. Evidência
 
 - Decisão do dono em 2026-12-06, registrada em `planejamento-0.1.0/wyd-core/lacunas.md` (`LCORE-18`)
-  e em `planejamento-0.1.0/wyd-ops/docs/planos/decisoes-abertas.md` §3.
+  e em `planejamento-0.1.0/checklist-aceite-donos.md` §3.
 - Prova futura: teste de montar/desmontar, de morte da montaria e de status na cadeia de dano.

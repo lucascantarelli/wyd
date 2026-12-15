@@ -46,12 +46,11 @@ Leitura derivada, sem ser segundo dono: [`revisao-dos-oito-planos.md`](revisao-d
 | Se você quer… | Abra |
 |---|---|
 | o que está pendente e a contagem medida | [`GAP_INVENTORY.md`](GAP_INVENTORY.md) |
-| o estado do projeto inteiro, com o que falta | [`status-planejamento.md`](status-planejamento.md) |
+| o estado do projeto inteiro, com o que falta | [`GAP_INVENTORY.md`](GAP_INVENTORY.md) e [`revisao-do-planejamento-2026-12-15.md`](revisao-do-planejamento-2026-12-15.md) |
 | o panorama, as fases e o critério de saída da `0.1.0` | [`wyd-0.1.0.md`](wyd-0.1.0.md) |
 | a rodada de aceite dos oito planos | [`checklist-aceite-donos.md`](checklist-aceite-donos.md) |
 | o manual de domínio do jogo (classes, itens, refino, guerras…) | [`wyd/README.md`](wyd/README.md) |
 | o plano de um sistema | [`wyd-core/docs/planos/reorganizacao-em-camadas.md`](wyd-core/docs/planos/reorganizacao-em-camadas.md) e os demais da tabela §1 |
-| o histórico do que foi apagado | [`LIMPEZA-2026-12-14.md`](LIMPEZA-2026-12-14.md) |
 
 ## 2. O que cada pasta é
 
@@ -97,32 +96,9 @@ e `docs/arquitetura/`. A pasta `docs/roadmap/` **não existe mais** (§4).
 Regra de ouro: **um fato, um dono.** Se dois arquivos podem divergir sobre o mesmo número, um está
 errado por construção (`AGENTS.md` §5.5).
 
-## 4. O que saiu na limpeza de 2026-12-14
+## 4. Documentação vigente
 
-O registro completo, com a lista de cada arquivo, está em
-[`LIMPEZA-2026-12-14.md`](LIMPEZA-2026-12-14.md). O resumo:
-
-| § | O que saiu |
-|---|---|
-| §8.10 | o **gate de documentação** inteiro (`wyd-ops/src/wyd_ops/gate/`, testes e docs), por `ADR-OPS-0023`; a verificação de documento passou a ser `make doc-build` (Zensical `--strict`) |
-| §8.11–§8.19 | poda sistema por sistema: `wyd-admin`, `wyd-bots`, `wyd-net`, `wyd-sim`, `wyd-server`, `wyd-docs`, `wyd-launcher`, `wyd-protocol`, `wyd-portal` |
-| §8.20 | `wyd-client`: 6 páginas de roadmap, `metricas.md` e `plano-de-testes.md` |
-| §8.21 | `docs/roadmap/` de `wyd-db`, `wyd-ops` e `wyd-core`; citações a fatias e a páginas apagadas trocadas pelo dono novo; citações de gate nos 17 arquivos trocadas por `make doc-build` |
-
-Critério da poda: fica o que descreve 2026-12-14 ou foi atualizado depois de 2026-12-01; sai roadmap
-de fatia entregue, métrica de novembro e plano que descrevia ferramenta ou árvore que não existe.
-
-O que isso muda para quem lê:
-
-1. **Não existe mais página de fatia nem de roadmap por sistema.** O trabalho fatiado está nas issues
-   do GitHub; a ordem e o critério de saída estão no plano de camadas do sistema (§1).
-2. **Não existe mais página de código para cada arquivo-fonte do `wyd-db`.** A árvore real é
-   `crates/wyd-db/src/`; a responsabilidade das camadas é da
-   [`proposta-reorganizacao-em-camadas.md`](wyd-db/docs/planos/proposta-reorganizacao-em-camadas.md).
-3. **Não existe gate de documentação.** `make doc-build` monta e valida o site; link quebrado e
-   âncora inexistente reprovam o build.
-4. **Log de pesquisa datado não fica na pasta.** O manual de domínio, em `wyd/`, guarda a conclusão.
-5. **Existe uma árvore só de documentação publicada:** `wyd-docs/docs/sistemas/` (§5).
+O planejamento mantém só o estado atual. O trabalho fatiado está nas issues do GitHub; a ordem e o critério de saída estão no plano de camadas de cada sistema (§1). A árvore real do `wyd-db` é `crates/wyd-db/src/`; a responsabilidade das camadas é da [`proposta-reorganizacao-em-camadas.md`](wyd-db/docs/planos/proposta-reorganizacao-em-camadas.md). O manual de domínio, em `wyd/`, guarda a conclusão da pesquisa. `make doc-build` monta e valida o site; link quebrado e âncora inexistente reprovam o build.
 
 ## 5. Árvore única da documentação (`V`, 2026-12-14)
 
@@ -138,8 +114,8 @@ dashboard e `lacunas.md`.
 | nenhum gerador copia `planejamento-0.1.0/*/docs/` para o site | a árvore de planejamento não é gerada nem publicada |
 
 Consequência prática: página publicada nasce e morre em `wyd-docs/docs/sistemas/`. O planejamento
-aponta para ela, não a reproduz. O relatório da reorganização está em
-[`LIMPEZA-2026-12-14.md`](LIMPEZA-2026-12-14.md) §6.
+aponta para ela, não a reproduz.
+
 
 ## 6. Regras de escrita
 

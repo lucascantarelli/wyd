@@ -1,11 +1,8 @@
 > Pergunta: "quais rotas o `wyd-admin` expõe, com que ator, qual efeito e qual ação de auditoria?"
 > Público: Desenvolvedor do `wyd-admin` e do BFF do portal
 > Dono: equipe do wyd-admin
-> Base: [contrato C4](../arquitetura/contrato-c4.md) §1–§6; `acoes.md` §Regra comum e §1–§8; `requisitos.md` `RN-ADM-001`
-> Revisado em: 2026-12-01
 
-**Estado:** proposto (2026-11-30; rotas medidas em 2026-12-01; log estruturado em 2026-12-01). As doze
-rotas de ação são atendidas por `crates/wyd-admin/`, e cada ação reconhecida emite um evento JSON sem
+**Estado:** proposto. As doze rotas de ação são atendidas por `crates/wyd-admin/`, e cada ação reconhecida emite um evento JSON sem
 PII. A tabela descreve o contrato e o efeito por rota; a forma exata continua no C4.
 
 Esta página é a **consulta rápida** por rota. Ela não repete payload, status, códigos de erro nem prazos:
@@ -19,7 +16,7 @@ envelope de erro, §6 para os prazos. O efeito no banco e a sequência SQL são 
 |---|---|---|---|
 | Rotas 1–7 | staff | `X-Staff-Person-Id` | `moderator` ou `admin`, por rota |
 | Rotas 8–11 | conta do jogador | `X-Actor-Account-Id` | titular da conta citada |
-| Todas | serviço do portal | `Authorization: Bearer` + `X-Trace-Id` | token por ambiente, decidido em 2026-11-22 |
+| Todas | serviço do portal | `Authorization: Bearer` + `X-Trace-Id` | token por ambiente |
 
 `Idempotency-Key` é obrigatória em `POST`/`PUT`; o escopo é `(chamador, método, rota-modelo, chave)` e a
 retenção é de 7 dias. A descrição completa dos cabeçalhos e do token está em
@@ -44,7 +41,7 @@ retenção é de 7 dias. A descrição completa dos cabeçalhos e do token está
 | 12 | `POST /accounts` | serviço do portal (`X-Person-Id`) | cria `game.account` + `game.account_wallet` com `coin = 0` | `admin.account.create` | C4 §4.14 |
 
 A rota 12 é de serviço: o portal autentica a pessoa e envia `X-Person-Id`; não aceita staff nem conta de
-jogador como ator e nasce da decisão do `ADR-POR-0002` para o `RF-POR-004` (§4.13 do C4).
+jogador como ator e nasce da decisão registrada no C4 §4.13 para o `RF-POR-004`.
 
 As rotas 4 e 5 exigem `WYD_SERVER_CONTROL_URLS`/`WYD_SERVER_CONTROL_TOKEN`; sem ack do processo do
 canal não há escrita local. As rotas 8–11 não chamam o `wyd-server` e não aceitam staff:

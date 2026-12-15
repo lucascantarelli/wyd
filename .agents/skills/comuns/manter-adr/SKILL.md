@@ -28,8 +28,8 @@ proposta.
    verificar**.
 4. Registre o que a decisão não cobre e o custo de reverter.
 5. Atualize o índice de ADRs e a lacuna/decisão correspondente com data e evidência.
-6. Se substituir um ADR, marque o antigo como `substituído` e linke o novo; não apague história.
-7. Rode o gate de documentação e confira links/âncoras.
+6. Se substituir um ADR, remova o antigo do índice e da árvore; a decisão vigente fica só no novo.
+7. Rode o build estrito da documentação (`make doc-build`) e confira links/âncoras.
 
 ## Como verificar
 
@@ -39,7 +39,7 @@ proposta.
 | ADR está no índice | linha no índice com ID, status, sistema e arquivo |
 | "como verificar" é executável | comando, arquivo ou teste nomeado |
 | não há duplicata | busca por ID e assunto no índice |
-| links resolvem | `make doc-build`/`gate-docs` verde |
+| links resolvem | `make doc-build` verde |
 
 ## Quando parar e perguntar
 
@@ -50,6 +50,6 @@ proposta.
 ## Armadilhas
 
 - Escrever ADR para toda escolha pequena.
-- Apagar ADR antigo em vez de superseder.
+- Manter ADR substituído na árvore ou no índice.
 - "Como verificar" genérico ("rodar testes").
 - Criar ADR sem atualizar índice e decisão dona.

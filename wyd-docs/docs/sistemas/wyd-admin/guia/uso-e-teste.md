@@ -1,15 +1,10 @@
 > Pergunta: "como executo o `wyd-admin` hoje, como chamo uma rota e como provo cada uma?"
 > Público: Desenvolvedor do `wyd-admin`, QA e revisor
 > Dono: equipe do wyd-admin
-> Base: `crates/wyd-admin/` (medido em 2026-12-01); [contrato C4](../arquitetura/contrato-c4.md); `plano-de-testes.md`
-> Revisado em: 2026-12-03
 
-**Estado:** proposto (2026-11-30; rotas de negócio medidas em 2026-12-01; log e cobertura em
-2026-12-01). O crate já tem pool, transação, autenticação de serviço, idempotência, as oito ações do
-contrato — moderação, carteira, canal, imposto, preço, kick, broadcast e custódia — e o log estruturado
-sem PII (ADM-09).
+**Estado:** proposto. O crate já tem pool, transação, autenticação de serviço, idempotência, as oito ações do contrato — moderação, carteira, canal, imposto, preço, kick, broadcast e custódia — e o log estruturado sem PII (ADM-09).
 
-## 1. Rodar o processo hoje (`V`, 2026-12-01)
+## 1. Rodar o processo hoje
 
 ```bash
 WYD_DB_URL_ADMIN='postgres://wyd_admin:test@127.0.0.1:5432/wyd' \
@@ -79,16 +74,16 @@ cargo llvm-cov --manifest-path crates/wyd-admin/Cargo.toml --features pg --all-t
 
 | Alvo | O que prova | Estado |
 |---|---|---|
-| unitários da lib | sonda, autenticação, validação, idempotência, log e cliente de controle | testes, dos quais 12 em `http`, `V` 2026-12-01 |
+| unitários da lib | sonda, autenticação, validação, idempotência, log e cliente de controle | testes, dos quais 12 em `http`, `V` |
 | `tests/contrato.rs` | envelope e status de cada rota | planejado |
 | `tests/sistema/integracao_pg.rs` | escrita, auditoria, rollback, replay e concorrência de conta e carteira | implementado; cenários em PostgreSQL 17 |
 | `tests/acoes.rs` | escrita, ledger, auditoria e rollback por ação | planejado |
 | `tests/idempotencia.rs` | replay, conflito e duas requisições simultâneas | planejado |
-| `tests/sistema/custodia.rs` | item em um lugar só, mochila cheia sem perda, estado inválido | implementado em 2026-12-01; cenários no assunto `custodia` |
-| `tests/sistema/canais.rs` | canal 0/faixa inválida, `404`, atualização com auditoria, replay e nenhum `INSERT` | implementado em 2026-12-01; cenários no assunto `canais` |
-| `tests/sistema/economia.rs` | imposto/preço com auditoria, faixa e `404`/`409`, replay, concorrência e rollback sem `INSERT` | implementado em 2026-12-01; cenários no assunto `economia` |
-| `tests/sistema/kick_broadcast.rs` | sem ack/timeout sem escrita, `200` com liberação e auditoria, `404`/`409`, broadcast sem tabela de jogo, replay e concorrência | implementado em 2026-12-01; cenários no assunto `kick_broadcast`, com dublê do `wyd-server` |
-| `tests/sistema/auditoria.rs` | `audit_id` ↔ linha de `ops.audit_log` ↔ replay sem duplicar, erro sem escrita e concorrência | implementado em 2026-12-01; cenários no assunto `auditoria` |
+| `tests/sistema/custodia.rs` | item em um lugar só, mochila cheia sem perda, estado inválido |; cenários no assunto `custodia` |
+| `tests/sistema/canais.rs` | canal 0/faixa inválida, `404`, atualização com auditoria, replay e nenhum `INSERT` |; cenários no assunto `canais` |
+| `tests/sistema/economia.rs` | imposto/preço com auditoria, faixa e `404`/`409`, replay, concorrência e rollback sem `INSERT` |; cenários no assunto `economia` |
+| `tests/sistema/kick_broadcast.rs` | sem ack/timeout sem escrita, `200` com liberação e auditoria, `404`/`409`, broadcast sem tabela de jogo, replay e concorrência |; cenários no assunto `kick_broadcast`, com dublê do `wyd-server` |
+| `tests/sistema/auditoria.rs` | `audit_id` ↔ linha de `ops.audit_log` ↔ replay sem duplicar, erro sem escrita e concorrência |; cenários no assunto `auditoria` |
 | `tests/papel.rs` | `401`/`403` e `GRANT` real do papel | coberto por `integracao_pg` e `src/contrato/auth.rs`; arquivo separado não existe |
 
 Regras de isolamento do `plano-de-testes.md`: banco efêmero por teste, fixture por factory (sem id mágico),
@@ -103,7 +98,7 @@ sem escrita parcial, papel errado, concorrência, timeout).
    (escrita, auditoria, rollback).
 3. Implementar a validação antes do banco: nenhuma transação abre com corpo inválido.
 4. Fechar a transação com a chave de idempotência e a auditoria no mesmo `COMMIT`.
-5. Rodar `cargo test --manifest-path crates/wyd-admin/Cargo.toml --all-targets` e o gate de documentação;
+5. Rodar `cargo test --manifest-path crates/wyd-admin/Cargo.toml --all-targets` e `make doc-build`;
    falha não é mascarada por filtro, `--no-fail-fast` ou `|| true`.
 
 O checklist de componentes (quem chama quem, o que não pode violar) está em
@@ -118,4 +113,4 @@ O checklist de componentes (quem chama quem, o que não pode violar) está em
   prova ponta a ponta de entrega.
 - **Coleta do log por um agregador:** o evento sai no `stdout`; o envio para um coletor externo é
   operação do `wyd-ops` e ainda não tem destino configurado. A cobertura, ao contrário, já é medida no
-  CI pelo job `coverage-admin` (87,78% de linha em 2026-12-01).
+  CI pelo job `coverage-admin`.

@@ -67,7 +67,7 @@ opção **B**. Vetores dourados: opção **A**. Nenhuma decisão desta seção s
 
 ## 5. O que esta matriz não prova
 
-- Nenhum teste, `cargo` ou gate rodou. “Alinhado” significa que os documentos dizem a mesma coisa,
+- Nenhum teste, `cargo` ou verificação rodou. “Alinhado” significa que os documentos dizem a mesma coisa,
   não que o código se comporta assim. A leitura de `crates/` em 2026-12-14 confirma a reexportação e
   os três vetores de dano, acerto e drop; não confirma o comportamento em execução.
 - Os vetores de economia não existem: `economy` saiu do crate em 2026-12-14 (decisão A) e volta na

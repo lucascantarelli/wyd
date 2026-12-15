@@ -40,7 +40,7 @@ Toda página de issue/fatia segue esta ordem. Campo opcional pode ser omitido; s
 **Fase:** <fase ou marco; quando houver>
 **Fatia:** <identificador da fatia; quando houver>
 **Prioridade:** <P1|P2|P3; quando definida>
-**Gate de verificação:** comandos do `## DoD` desta página + `make gate` na raiz; o PR só fecha com os dois verdes.
+**Verificação de verificação:** comandos do `## DoD` desta página + `make doc-build` na raiz; o PR só fecha com os dois verdes.
 
 ## Contexto
 
@@ -77,7 +77,7 @@ A lista fechada e a distinção entre skill em disco e cloud estão em
 
 ## Evidência ao fechar
 
-<saída dos comandos do DoD, arquivos e gate verde no PR>
+<saída dos comandos do DoD, arquivos e verificação verde no PR>
 ```
 
 ## 3. Skills — lista fechada
@@ -90,7 +90,7 @@ A lista tem 19 nomes: 15 de disco e 4 cloud. Ela é de **declaração** (`skill_
 |---|---|---|
 | `auditar-planejamento` | `.agents/skills/comuns/` (disco) | página, contagem, ADR ou afirmação sem evidência |
 | `escrever-codigo-nextjs` | `.agents/skills/comuns/` (disco) | rota, página, BFF ou server action do portal |
-| `escrever-codigo-python` | `.agents/skills/comuns/` (disco) | CLI, check de gate, script de operação |
+| `escrever-codigo-python` | `.agents/skills/comuns/` (disco) | CLI, check de verificação, script de operação |
 | `escrever-codigo-rust` | `.agents/skills/comuns/` (disco) | módulo, erro, async ou correção em crate |
 | `escrever-documentacao` | `.agents/skills/comuns/` (disco) | página, fluxo, diagrama e explicação técnica |
 | `escrever-infra` | `.agents/skills/comuns/` (disco) | Makefile, Compose, workflow, imagem e sinal |
@@ -110,7 +110,7 @@ A lista tem 19 nomes: 15 de disco e 4 cloud. Ela é de **declaração** (`skill_
 
 As skills em disco moram em `.agents/skills/` e as cloud são carregadas por `cloud_read_skill`;
 nenhuma página precisa repetir essa distinção. O inventário com caminho e verificação é de
-`verificacao-de-skills-e-integracoes.md` §2. Skill fora desta lista reprova o gate.
+`verificacao-de-skills-e-integracoes.md` §2. Skill fora desta lista reprova a verificação.
 
 `escrever-documentacao`, `escrever-infra` e `python-testing-patterns` **saíram da lista** em
 2026-12-01: tinham dono duplicado com `escrever-documentacao`, `escrever-infra` e `escrever-testes`.
@@ -118,7 +118,7 @@ Continuam disponíveis como referência cloud dentro dessas skills, mas a págin
 projeto, que é quem carrega a regra do WYD.
 
 **Uma lista, duas fontes.** A dona do valor é esta tabela. O campo `skill_principal` dos quatro
-formulários de `.github/ISSUE_TEMPLATE/` oferece exatamente estes nomes, e o gate `skills` compara as
+formulários de `.github/ISSUE_TEMPLATE/` oferece exatamente estes nomes, e a verificação `skills` compara as
 duas fontes nas duas direções: nome que o formulário oferece e esta tabela não tem reprova, e nome
 desta tabela ausente de um formulário também. Alterar a lista é alterar as duas fontes no mesmo PR.
 
@@ -128,37 +128,37 @@ desta tabela ausente de um formulário também. Alterar a lista é alterar as du
    do DoD, do fora de escopo, da dependência, das skills e da evidência.
 2. **Fase e ordem não repetem a issue.** As páginas de fase e o plano do sistema apontam a issue e o
    `§Skills`; não repetem os campos da §2. As páginas de roadmap por fatia saíram na poda de
-   2026-12-14 (`LIMPEZA-2026-12-14.md` §8.21).
+   2026-12-14 (`o corte documental` §8.21).
 3. **Pré-requisito é explícito.** O que precisa existir antes fica em `## Depende de`; lacuna aberta
    bloqueia a issue e aponta o ID.
 4. **DoD é observável.** "Funciona" não é critério; o item nomeia comando, arquivo, status HTTP ou
    teste.
-5. **Gate é único.** O gate da issue é o comando do `## DoD` mais `make gate` na raiz; o ciclo curto
-   usa `make gate-fast`.
+5. **Verificação é único.** A verificação da issue é o comando do `## DoD` mais `make doc-build` na raiz; o ciclo curto
+   usa `make doc-build`.
 6. **Número não se antecipa.** Issue do GitHub recebe número na criação; a página usa a chave da
    fatia ou o ID já registrado (`WYDDB-nnn` ou `ADM-nn`).
 7. **Sem cópia do padrão.** A página cita este template; não replica a explicação das skills.
 8. **Sem segredo ou dado de jogador.** A issue descreve tipo e lugar, nunca valor.
 9. **Formulário é entrada acionável.** Todo `.github/ISSUE_TEMPLATE/*.yml` declara `title:`,
-   `labels:` não vazio e os campos `skill_principal`, `mcp`, `integracoes` e `evidencia`; o gate
+   `labels:` não vazio e os campos `skill_principal`, `mcp`, `integracoes` e `evidencia`; a verificação
    `skills` reprova formulário sem eles, porque issue sem skill, sem serviço tocado ou sem prova de
    verificação não é executável.
 10. **Changelog segue o mesmo molde.** A entrada de changelog — tipo, área, breaking, PR, créditos e
    prova — é a da §13.1 de `devops/index.md`; release publica com `gh release create --generate-notes`
    e não inventa ferramenta nova.
 
-## 5. Gate de verificação
+## 5. Verificação de verificação
 
 ```bash
 # a partir da raiz
-make gate-fast          # layout, alvos, caminhos, skills, lacunas e workflows
-make gate               # build, links e todos os domínios (container)
+make doc-build          # layout, alvos, caminhos, skills, lacunas e workflows
+make doc-build               # build, links e todos os domínios (container)
 ```
 
-O gate `skills` confere o bloco `## Skills`, a linha `**Dono do valor:**`, a citação do roadmap, a
-lista fechada e a igualdade entre a §3 e o campo `skill_principal` dos quatro formulários. O gate
+A verificação `skills` confere o bloco `## Skills`, a linha `**Dono do valor:**`, a citação do roadmap, a
+lista fechada e a igualdade entre a §3 e o campo `skill_principal` dos quatro formulários. A verificação
 `links` confere a página publicada. Uma página de issue sem os campos da §2 reprova; a correção é no
-arquivo, não no gate.
+arquivo, não na verificação.
 
 ## 6. O que esta página não cobre
 

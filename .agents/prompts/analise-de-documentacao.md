@@ -6,7 +6,6 @@ reescreva o fato em outra página.
 ## Entrada
 
 - Páginas/diff e sistema dono.
-- Gate de documentação disponível.
 - Pergunta que a página deveria responder.
 
 ## O que pedir
@@ -18,7 +17,7 @@ reescreva o fato em outra página.
 > 2. Confira cada número/afirmação: comando, arquivo, data ou marca `V`/`H`/`P`.
 > 3. Procure fato repetido e aponte o dono e a cópia.
 > 4. Verifique links relativos, âncoras, mapa de páginas e navegação.
-> 5. Rode o gate e leia o primeiro erro, não o resumo.
+> 5. Rode `make doc-build` e leia o primeiro erro, não o resumo.
 > 6. Classifique: quebrado, divergente ou melhoria; dê a correção mínima e o arquivo:linha.
 >
 > Não corrija HTML gerado, não copie número de outra página, não crie link para arquivo não publicado,
@@ -31,6 +30,6 @@ reescreva o fato em outra página.
 
 Depois:
 
-- **Gate:** comando e resultado.
+- **Verificação:** comando e resultado.
 - **Não verificado:** site, link externo ou ambiente.
 - **Veredito:** publica / corrige / bloqueia.

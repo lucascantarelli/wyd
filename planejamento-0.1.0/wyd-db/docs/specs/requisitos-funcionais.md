@@ -1,7 +1,7 @@
 > Pergunta: "o que o banco precisa fazer no bloco de identidade, e como provar cada requisito?"
 > Público: Produto / gestão e arquitetura
 > Dono: equipe do `wyd-db`
-> Base: `rascunho-accounts.md` §2; `ddl-confirmado.md` §4, §5.1–§5.7, §5.16; `lacunas.md` §2; `migrations/0001_bootstrap.md` §4, §6 e §9; `migrations/0006_game_character.md`; `pendencias-de-fechamento.md` §6.6.26 (`Q-BLK-24` = A)
+> Base: `rascunho-accounts.md` §2; `ddl-confirmado.md` §4, §5.1–§5.7, §5.16; `lacunas.md` §2; `migrations/0001_bootstrap.md` §4, §6 e §9; `migrations/0006_game_character.md`; `lacunas.md` §6.6.26 (`Q-BLK-24` = A)
 > Revisado em: 2026-11-24
 
 **Estado:** proposto (2026-11-22)

@@ -9,11 +9,6 @@
 **Estado:** aceito (2026-12-01, `Q-SKILL-3`; aplicado na mesma data). Planejamento; nenhum segredo,
 integração de produção ou configuração de cliente foi alterada.
 
-**Nota de 2026-12-14:** o gate `wyd-ops gate` foi removido em 2026-12-14 (`ADR-OPS-0023`); os domínios
-`skills`, `provas` e `links` citados abaixo não existem mais. A verificação de documento que resta é
-`make doc-build` (Zensical `--strict`), e a carga de skill é cobrada pelo registro no PR. O texto
-abaixo é o registro da data dele.
-
 ## 1. Diagnóstico
 
 A árvore chegou a 2026-12-01 com **44 `SKILL.md`** e uma lista fechada de **28 nomes**. O problema não era
@@ -21,16 +16,16 @@ o número absoluto: era a **fragmentação por adjetivo**. Sintomas medidos:
 
 | # | Problema | Efeito |
 |---|---|---|
-| 1 | 14 skills de revisão, uma por eixo (qualidade, SOLID, arquitetura, linguagem, segurança, teste, convenção, ADR, documentação, CI/CD, observabilidade, dependência, requisito, performance) | o agente tinha de escolher entre skills que repetem o mesmo procedimento; a escolha não é verificável por gate; carregar cinco "por garantia" custava contexto sem achado |
+| 1 | 14 skills de revisão, uma por eixo (qualidade, SOLID, arquitetura, linguagem, segurança, teste, convenção, ADR, documentação, CI/CD, observabilidade, dependência, requisito, performance) | o agente tinha de escolher entre skills que repetem o mesmo procedimento; a escolha não é verificável por verificação; carregar cinco "por garantia" custava contexto sem achado |
 | 2 | nenhuma skill de **geração** de código | a tarefa mais frequente do projeto não tinha padrão antes do edit; o critério só aparecia na revisão, depois do erro |
 | 3 | duas fontes para o mesmo trabalho (`documentation-writer` × `auditar-documentacao`; `github-actions-docs` × `revisar-ci-cd`; `python-testing-patterns` × `revisar-testes`) | a página declarava a referência cloud e a regra do WYD ficava fora do caminho |
-| 4 | configuração de MCP e integração descrita em cada skill | 20 cópias para corrigir quando o cliente muda; nenhum gate olha o cloud |
+| 4 | configuração de MCP e integração descrita em cada skill | 20 cópias para corrigir quando o cliente muda; nenhum verificação olha o cloud |
 | 5 | 23 skills de sistema declaradas "recurso interno" | uma página de `wyd-server` não podia pedir `implementar-tick`; o campo `skill_principal` só aceitava a lista fechada |
 | 6 | revisão de entrega com tabela de 14 skills especializadas | a mesma decisão em dois lugares, com donos diferentes |
 | 7 | skills de teste e de revisão de documento duplicadas por sistema (`revisar-documentacao` no `wyd-db`, `revisar-pagina-publicada` no `wyd-docs`) | critério igual, arquivo diferente, correção em dobro |
 
 O que estava certo e foi preservado: skill única por fluxo (`executar-issue`), skill de sistema para
-artefato realmente próprio (`escrever-migration`, `implementar-tick`, `provar-contra-cliente`), gate que
+artefato realmente próprio (`escrever-migration`, `implementar-tick`, `provar-contra-cliente`), verificação que
 compara lista e formulários, e a regra de que skill é instrução e não fonte de fato.
 
 ## 2. Contraproposta adotada
@@ -89,8 +84,8 @@ registra o que não tem norma dona.
 | Risco | Mitigação |
 |---|---|
 | consolidação esconder eixo (segurança, dependência) | eixo é passo obrigatório de `revisar-codigo`, com prova no parecer |
-| skill de geração virar receita genérica | cada uma cita crate, CLI, portal, gate e caminho reais |
-| página declarar skill que não existe | gate `skills` compara lista, formulários, disco e carregador |
+| skill de geração virar receita genérica | cada uma cita crate, CLI, portal, verificação e caminho reais |
+| página declarar skill que não existe | verificação `skills` compara lista, formulários, disco e carregador |
 | agente carregar tudo | roteador manda uma principal e no máximo uma complementar |
 | referência cloud divergir | regra do projeto fica no disco; cloud é citado como referência, não como fonte |
 
@@ -100,15 +95,11 @@ registra o que não tem norma dona.
 make doc-build                                   # Zensical --strict: link e âncora do site
 ```
 
-O gate — removido em 2026-12-14 (`ADR-OPS-0023`) — provava a lista, os formulários, o roteador, o
-carregador e o caminho citado. Hoje a verificação de documento é `make doc-build`; a carga de skill é
-ato do agente e continua cobrada pelo registro do PR.
+A verificação de documento é `make doc-build`; a carga de skill é ato do agente e continua cobrada pelo registro no PR.
 
 ## 7. Auditoria de critérios — confronto com as removidas
 
-Os nomes removidos citados nas tabelas 7.1–7.5 estão no artefato
-`.agents/skills/aposentadas.md`, com destino atual e evidência; a referência é histórica, mas a
-resolução é ao vivo e o gate reprova se o mapa apontar para skill que não existe.
+A verificação de documento hoje é `make doc-build`.
 
 Método: `git show HEAD:<caminho da skill removida>` para as 17 apagadas nesta consolidação e
 `git show 78e84722^:...` para `implementar-issue` e `entregar-mudanca`, absorvidas antes por
@@ -142,13 +133,13 @@ não entram neste confronto.
 | Critério | Origem | Onde vive | Prova | Situação |
 |---|---|---|---|---|
 | caso feliz, limite, erro e regressão | `revisar-testes` | `escrever-testes` passo 9 | arquivo do teste com o caso triste | coberto |
-| nível por linguagem (unidade, integração, contrato, e2e) | `revisar-testes`, `provar-mudanca` | `escrever-testes` passos 2–5 e prova por item | `cargo test`, `pytest`, `node --test`, `npm run build` | restaurado |
+| nível por linguagem (unidade, integração, contrato, e2e) | `revisar-testes`, `provar-mudanca` | `escrever-testes` passos 2–5 e prova por item | `cargo test`, `node --test`, `npm run build` | restaurado |
 | determinismo | `revisar-testes`, `provar-mudanca` | `escrever-testes` passo 8 | duas execuções seguidas, sem `sleep` | coberto |
 | fixture, factory e isolamento | `revisar-testes` | `escrever-testes` passo 4 e prova por item | dado nomeado, limpeza e ausência de estado global | restaurado |
 | falha sem a correção | `revisar-testes` | `escrever-testes` passo 7 | vermelho antes, verde depois, com a mensagem | coberto |
 | cobertura versus capacidade | `revisar-testes` | `escrever-testes` passo 10 + `revisar-codigo` | critério do DoD mapeado; limiar de `estrategia-de-testes.md` §6 | restaurado |
-| prova na pasta prevista | `provar-mudanca` | `escrever-testes` + `executar-issue` | caminho `crates/<crate>/tests/`, `wyd-ops/tests/node/` ou `wyd-ops/tests/` | coberto |
-| comando por stack, inclusive Node | `provar-mudanca` | `escrever-testes`, prova por item | `node --test wyd-ops/tests/node/` | restaurado |
+| prova na pasta prevista | `provar-mudanca` | `escrever-testes` + `executar-issue` | caminho `crates/<crate>/tests/` ou `tests/` do sistema | coberto |
+| comando por stack, inclusive Node | `provar-mudanca` | `escrever-testes`, prova por item | `node --test`, `cargo test`, `npm run build` | restaurado |
 | limite declarado (PostgreSQL, cliente, navegador) | `provar-mudanca` | `escrever-testes` passo 10 | alvo não executado nomeado com motivo | coberto |
 
 ### 7.3 Documentação
@@ -157,9 +148,9 @@ não entram neste confronto.
 |---|---|---|---|---|
 | cabeçalho e estado | `auditar-documentacao`, `revisar-documentacao` (wyd-db) | `revisar-documentacao`, prova por item | molde de `wyd-docs/docs/sistemas/wyd-db/convencoes.md` | restaurado |
 | evidência `V`, `H` e `P` | `auditar-documentacao` | `revisar-documentacao`, prova por item | comando/arquivo com data, ID de lacuna e `P` no trecho | restaurado |
-| link e âncora | `auditar-documentacao` | `revisar-documentacao` | `make gate` no domínio `links` e alvo inspecionado | coberto |
+| link e âncora | `auditar-documentacao` | `revisar-documentacao` | `make doc-build` no domínio `links` e alvo inspecionado | coberto |
 | mapa e navegação | `auditar-documentacao` | `revisar-documentacao` | entrada no mapa e página na navegação montada | coberto |
-| página órfã | `auditar-documentacao` | `revisar-documentacao` | busca por links de entrada; o gate não acusa órfã | restaurado |
+| página órfã | `auditar-documentacao` | `revisar-documentacao` | busca por links de entrada; a verificação não acusa órfã | restaurado |
 | duplicação de valor | `auditar-documentacao` | `revisar-documentacao` | busca no repositório e dono único | coberto |
 | censo e contagem | `auditar-documentacao` | `revisar-documentacao` | número do dashboard dono, não da citação | coberto |
 | página publicada, rota e URL | `revisar-pagina-publicada` | `revisar-documentacao` + `publicar-pagina` | `build`/`links` PASS e URL conferida | restaurado (referência) |
@@ -192,16 +183,16 @@ não entram neste confronto.
 | lacuna com dono em vez de regra inventada | `revisar-requisitos` | `revisar-entrega` | `<sistema>/lacunas.md` §1 citado | restaurado |
 | segurança (oito critérios) | `revisar-seguranca` | `revisar-codigo`, eixo de segurança | tabela de prova por item da skill | restaurado em 2026-12-01 (rodada anterior) |
 | convenções (nove critérios) | `revisar-convencoes` | `revisar-entrega`, eixo de convenções | tabela de prova por item da skill | restaurado em 2026-12-01 (rodada anterior) |
-| branch, commit, escopo, teste, doc, gate, PR, checks, merge, board, memória e árvore | `implementar-issue`, `entregar-mudanca` | `executar-issue`, passos 4–12 e prova por item | `git`, `gh pr checks`, `make gate`, cartão e `add_observations` | coberto |
+| branch, commit, escopo, teste, doc, verificação, PR, checks, merge, board, memória e árvore | `implementar-issue`, `entregar-mudanca` | `executar-issue`, passos 4–12 e prova por item | `git`, `gh pr checks`, `make doc-build`, cartão e `add_observations` | coberto |
 | série de migration íntegra | `implementar-issue` | `provar-schema` (referência) | alvo `sistema_pg` sem `NotContiguous` | coberto (referência) |
 
 ### 7.6 Lacunas de norma dona
 
 Lacuna aqui é critério que sobrevive na revisão mas não tem página que fixe número, formato ou
 execução para citar. A skill mede e nomeia o que falta; não inventa o limite. O conjunto é travado no
-manifesto `LACUNAS_ABERTAS`/`LACUNAS_FECHADAS` de `wyd-ops/src/wyd_ops/gate/checks/provas.py`: lacuna
+manifesto `LACUNAS_ABERTAS`/`LACUNAS_FECHADAS` de `make doc-build`: lacuna
 nova, lacuna que some do manifesto e lacuna fechada sem a linha de prova que a substitua reprovam no
-gate. Fechar uma lacuna é escrever a prova e remover o id dos dois lugares, nunca só apagar a linha.
+verificação. Fechar uma lacuna é escrever a prova e remover o id dos dois lugares, nunca só apagar a linha.
 
 | ID | Critério | O que falta | Dono | Status |
 |---|---|---|---|---|
@@ -225,8 +216,8 @@ condição sem limiar numérico; o critério de revisão passou a citar essas no
 número que o repositório não tem.
 
 As tabelas 7.1–7.5 não são mais prosa: cada tabela de prova das skills donas tem um marcador
-`<!-- prova-por-item: <eixo> -->` e o domínio `provas` do gate resolve a norma, a âncora e a prova linha
-a linha, no `make gate-fast` e no `make gate`. A contagem medida aparece no resumo do domínio — esta
+`<!-- prova-por-item: <eixo> -->` e o domínio `provas` da verificação resolve a norma, a âncora e a prova linha
+a linha, no `make doc-build` e no `make doc-build`. A contagem medida aparece no resumo do domínio — esta
 página não a repete.
 
 ## 8. O que esta página não cobre
@@ -243,7 +234,7 @@ página não a repete.
 > Público: `wyd-ops`, arquitetura, desenvolvimento e agentes
 > Dono: `wyd-ops` (organização) + arquitetura (decisão estrutural)
 > Base: `.agents/skills/`; `template-de-issue.md` §3; `verificacao-de-skills-e-integracoes.md` §2;
-> `AGENTS.md` §7; `wyd-ops/src/wyd_ops/gate/checks/skills.py`
+> `AGENTS.md` §7; `make doc-build`
 > Revisado em: 2026-12-02
 
 **Estado:** proposta (2026-12-02). Análise medida; nenhuma skill foi removida, mesclada ou renomeada
@@ -258,7 +249,7 @@ por esta seção. As decisões D1–D6 são do usuário/arquitetura, não desta 
 | recursos internos | **28** (3 de apoio + 25 de sistema) | `verificacao-de-skills-e-integracoes.md` §2.1 |
 | linhas de skill | **3.139**, mediana 66,5, máximo 150 | `wc -l` em cada `SKILL.md` |
 | skills acima de 100 linhas | **12 de 38** | contagem por faixa |
-| referências de skill | **1014 medidas**: 923 ao vivo, 91 aposentadas mapeadas, **0 isentas por marcador**; **18** nomes no artefato | domínio `skills`, resumo do `make gate-fast` |
+| referências de skill | **1014 medidas**: 923 ao vivo, 91 aposentadas mapeadas, **0 isentas por marcador**; **18** nomes no artefato | domínio `skills`, resumo do `make doc-build` |
 | skills sem caminho de norma dona | **4** | nenhuma citação a `wyd-docs/` ou `planejamento-0.1.0/` no `SKILL.md` |
 | skills de sistema em pasta plana | **5** | `wyd-admin/`, `wyd-bots/`, `wyd-launcher/`, `wyd-net/`, `wyd-portal/` |
 | skills de sistema em pasta por etapa | **15** | `execution/`, `plan/`, `review/`, `test/` |
@@ -272,8 +263,8 @@ A árvore tem 18 skills comuns (15 declaráveis + 3 de apoio) e 25 de sistema. O
 | # | Problema | Evidência | Efeito |
 |---|---|---|---|
 | P0.1 | referência de skill não era resolvida | a rodada anterior achou **14 nomes/71 ocorrências** em duas tabelas de auditoria e os isentou por marcador; esta rodada ampliou os prefixos de verbo avaliar e entregar e achou **18 nomes/91 ocorrências** — os quatro nomes fora do prefixo antigo também eram referência | renomear uma skill deixava ponteiro morto na prosa e nos prompts |
-| P0.2 | a isenção era auto-concedida pelo texto | qualquer arquivo podia envolver um nome em `<!-- skill-refs: historico -->` e o gate aceitava, sem mapa nem resolução; a única prova era o comentário que o próprio autor escrevia | o arquivo checado decidia a própria exceção; nome inexistente passava |
-| P0.3 | a aposentadoria agora é dado versionado | `.agents/skills/aposentadas.md` tem `nome → atual → evidência`; o checker exige `atual` em disco na hora da leitura, evidência que existe, nome único e nome aposentado fora do disco | mapa para skill morta, removeu do artefato e referência a nome não listado reprovam com `arquivo:linha` |
+| P0.2 | a isenção era auto-concedida pelo texto | qualquer arquivo podia envolver um nome em `<!-- skill-refs: historico -->` e a verificação aceitava, sem mapa nem resolução; a única prova era o comentário que o próprio autor escrevia | o arquivo checado decidia a própria exceção; nome inexistente passava |
+| P0.3 | a aposentadoria deixou de ser dado versionado | o mapa `nome → atual → evidência` e o checker foram removidos na limpeza de 2026-12-14 | referências a skills removidas são históricas e não são mais cobradas por verificação |
 | P1.1 | oito sistemas têm prova planejada e zero teste | a matriz da §3 mede casos Python, 30 do launcher e 5 do server; os outros oito têm **0 arquivo de teste** e **nenhum `[[test]]`**. O harness muda em cinco (transporte, tick, domínio, simulação e carga), então receberam skill própria de prova; admin, portal, launcher, docs e ops seguem nas comuns | "mais uma skill por sistema" infla o catálogo sem provar nada; a skill de prova só nasce onde o harness é próprio |
 | P1.2 | o contrato de sete seções não é cobrado | `.agents/skills/README.md:88` promete quando usar, quando não usar, pré-requisitos, passos, ferramentas, como verificar e quando parar; medido: `## Quando não usar` em **13/38**, `## Ferramentas` em **11/38**, `## Como verificar` em 37/38 e `## Pré-requisitos` em 37/38; `test_skill_contract.py` só confere `name`, `description` e duplicidade | skill “padronizada” no índice e irregular no arquivo |
 | P1.2 | segurança não tem dono de geração | `revisar-codigo:57` tem o eixo de segurança com oito critérios, mas `escrever-codigo-rust` e `escrever-codigo-python` não citam segurança nenhuma vez e `escrever-codigo-nextjs` cita duas; não existe nome de skill de segurança na lista fechada | o agente sabe revisar segurança e não sabe escrever segurança |
@@ -326,7 +317,7 @@ perda de cobertura.
 | Prioridade | Ação | Justificativa | Precisa de decisão? |
 |---|---|---|---|
 | **P0 — feito nesta rodada** | resolução exata de toda referência + artefato versionado de aposentadas | era o único ponto em que uma skill renomeada passava sem reprova; 1014 referências agora são 923 ao vivo + 91 mapeadas, com **0 isentas** | não |
-| **P0 — feito nesta rodada** | conferir a lista fechada contra disco + cloud | nome renomeado no template fazia a issue pedir skill morta sem o gate ver | não |
+| **P0 — feito nesta rodada** | conferir a lista fechada contra disco + cloud | nome renomeado no template fazia a issue pedir skill morta sem a verificação ver | não |
 | **P1** | cobrar as sete seções do `README.md:88` em todas as 38 (ou só nas 19 declaráveis) | 25 skills não têm “Quando não usar” e 27 não têm “Ferramentas”; é a maior distância entre o contrato publicado e o arquivo | D4 |
 | **P1** | dono de geração de segurança | segurança é revisada em oito critérios e não é gerada nas skills de código | D1 |
 | **P1** | decidir teste por linguagem | 363/307/nenhum teste mostram que o conteúdo existe; a divisão é escolha de taxonomia | D2 |

@@ -1,10 +1,8 @@
 > Pergunta: "como instalo o `wyd-db` do zero e como confirmo cada passo?"
 > Público: Operação e DBA que instalam o banco
 > Dono: equipe do `wyd-db` com a operação
-> Base: `ADR-DB-0001`; `docs/planos/proposta-reorganizacao-em-camadas.md` §3–§4; `plano-migrations.md` §9; `plano-de-implantacao.md`
-> Revisado em: 2026-11-22
 
-**Estado:** proposto (2026-11-22)
+**Estado:** proposto.
 
 A instalação tem uma ordem que não pode ser trocada: **papéis → `public` → série → seed → serviço**. O
 provisionamento é uma vez por banco e fica fora da série; a série não cria papel nem credencial. Esta
@@ -22,7 +20,6 @@ decididos e não são inventados aqui.
 | cliente 7662 (opcional) | só para o corte vertical, não para instalar | o corte fica pendente, não vira “verde” |
 
 ## 2. Ordem
-**Sem arquivo no repositório:** `db/roles.sql` — caminho planejado (ou nome do legado citado como referência); nenhum desses arquivos está versionado hoje.
 
 1. **Renderizar os papéis.** `provision render` gera o texto de `db/roles.sql`; `render --check`
    compara com o arquivo versionado. O render é determinístico e não lê ambiente.
@@ -70,4 +67,4 @@ forem escritos. A confirmação é a lista real do ledger, não o número desta 
 - **Backup, restore e recuperação:** são de `backup-e-restore.md` e `recuperacao-de-desastre.md`,
   ainda bloqueados por política de operação.
 - **Rotação de senha e `pg_hba.conf`:** são do ambiente; `render` não toca credencial.
-- **Carga da base legada:** não decidida na `0.1.0`.
+- **Carga da base de referência:** não decidida na `0.1.0`.

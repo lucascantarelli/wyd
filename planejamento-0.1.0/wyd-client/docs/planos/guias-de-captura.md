@@ -4,7 +4,7 @@
 > Público: operador da captura, QA da segunda leitura e `wyd-protocol`
 > Dono: equipe do `wyd-client` (guias); a matriz e a ordem são de [`programa-de-captura.md`](programa-de-captura.md); o procedimento de A1 é de [`roteiro-manual-de-captura-a1.md`](roteiro-manual-de-captura-a1.md); os princípios são de [`como-capturar.md`](../../../../wyd-docs/docs/sistemas/wyd-protocol/goldens/como-capturar.md)
 > Base: ensaio a seco executado em 2026-12-04 nesta máquina; `endpoint-de-captura.md`; `lacunas.md` `LCLI-03`
-> Revisado em: 2026-12-04 (revisão dos 15 guias não executados; limites do legado citados em §3–§18)
+> Revisado em: 2026-12-04 (revisão dos 15 guias não executados; limites de referência citados em §3–§18)
 
 **Estado:** proposto (2026-12-04) — guias escritos e o caminho automático **provado em ensaio**; nenhuma
 captura do cliente real foi executada. O ensaio usou cliente sintético e está registrado em §19 com a
@@ -20,7 +20,7 @@ Cada cenário tem cinco blocos, sempre na mesma ordem:
 4. **Saída esperada** — o que aparece no terminal e nos arquivos, no formato que a CLI imprime.
 5. **Aceite** — o que precisa ser verdade para a captura contar como prova.
 
-Quando o legado classifica a ação como sem caminho no cliente, o guia troca o passo por um bloco
+Quando a referência classifica a ação como sem caminho no cliente, o guia troca o passo por um bloco
 **Limite provado**, com a fonte, em vez de instrução que não pode ser executada.
 
 Regra que vale para todos: **quem captura não assina** a segunda leitura (`D6`), e `verify` com
@@ -133,18 +133,18 @@ Arquivos: `capture.wydcap`, `capture.sha256`, `ficha.md`, `events.jsonl`, `origi
 
 1. Conectar e marcar `handshake_end` quando a tela sair da seleção de servidor (§1).
 2. Informar a senha e, se a conta tiver, a senha numérica (PIN): a ordem `canal → senha → senha numérica
-   → tela de personagem` é a registrada em `deprecated/docs/cliente/captura-selchar.md` §3 e no T4 de
+   → tela de personagem` é a registrada em `referência do cliente 7662` §3 e no T4 de
    `roteiro-teste-manual.md`; marcar `login` ao confirmar.
 3. Escolher o personagem e entrar, **sem outra ação**; marcar `tela-personagens` na lista e
    `mundo-carregado` quando a cena abrir.
-4. Conferir o observável do legado: personagem na posição salva, HP/MP visíveis e ausência de
-   “Falha ao conectar” (T6 de `deprecated/docs/cliente/roteiro-teste-manual.md`).
+4. Conferir o observável de referência: personagem na posição salva, HP/MP visíveis e ausência de
+   “Falha ao conectar” (T6 de `referência do cliente 7662`).
 
 **Saída esperada:** mesmo formato de `A1`; ficha com quatro marcas do operador além das do ECAP.
 
 **Aceite:** `complete=true` com `handshake_end`, e ficha com a posição e o HP/MP que a tela mostrava.
 Erro de render (`Error in Init Render Target Texture`) é ambiente gráfico: registrar separado do
-conteúdo, como o T6 do legado orienta; serve de pré-requisito para `B`/`C`.
+conteúdo, como o T6 de referência orienta; serve de pré-requisito para `B`/`C`.
 
 ## 6. `B` — nome de personagem com acentuação
 
@@ -154,7 +154,7 @@ conteúdo, como o T6 do legado orienta; serve de pré-requisito para `B`/`C`.
 
 **Passos do operador:** criar personagem com nome acentuado conhecido (ex.: `Ação`) e classe; marcar
 `nome-digitado` ao digitar. A confirmação é observável: **o personagem aparece na lista** com o nome
-literal — é o critério do T5 de `deprecated/docs/cliente/roteiro-teste-manual.md`; marcar `nome-aceito`
+literal — é o critério do T5 de `referência do cliente 7662`; marcar `nome-aceito`
 esse momento e copiar o nome para a ficha. O mesmo T5 registra o teto de 4 slots: se a criação for
 recusada, registrar a recusa em vez de insistir.
 
@@ -175,11 +175,11 @@ para nome de personagem; a conclusão é do `wyd-protocol` com o golden `G-text-
 marcar `chat-enviado` ao confirmar e `chat-exibido` quando a linha aparecer na janela; capturar a tela e
 copiar o texto literal. Depois, digitar uma linha longa **até o campo parar de aceitar** e registrar
 quantos caracteres couberam e se o excedente foi cortado ou recusado. O guia não fixa limite de campo: o
-frame `MessageChat` tem `text[128]` (`deprecated/docs/cliente/pacotes.md`), mas isso é payload, não o que
+frame `MessageChat` tem `text[128]` (`referência do cliente 7662`), mas isso é payload, não o que
 a caixa de texto aceita.
 
 O servidor trata `0x0333` (`MessageChat`, `/cp` e chat social) segundo a tabela de
-`deprecated/docs/cliente/mensagens-cliente-7662.md`; se a linha não aparecer, registrar o comportamento
+`referência do cliente 7662`; se a linha não aparecer, registrar o comportamento
 em vez de concluir encoding.
 
 **Saída esperada:** `complete=true`; ficha com as duas linhas literais, o número de caracteres aceito e
@@ -197,12 +197,12 @@ separada para a **recusa** (credencial inválida).
 
 **Passos do operador:** digitar usuário sintético e senha sintética; marcar `credencial-enviada` ao
 confirmar e `resposta` quando a tela responder — ou registrar que nada mudou. Se a conta tiver PIN, o
-cliente pede a senha numérica antes da lista (`deprecated/docs/cliente/captura-selchar.md` §3; T4 do
+cliente pede a senha numérica antes da lista (`referência do cliente 7662` §3; T4 do
 `roteiro-teste-manual.md`).
 
 Na sessão de recusa, registrar **o que a tela faz**, inclusive silêncio: o 7662 não desenha `0x0117`
 (`NewAccountFail`), e a recusa de senha pode ficar muda — é o `BUG-01`/`DIV-01` de
-`deprecated/docs/cliente/pacotes.md` e o T3 do `roteiro-teste-manual.md`. Não inventar texto de erro.
+`referência do cliente 7662` e o T3 do `roteiro-teste-manual.md`. Não inventar texto de erro.
 
 **Saída esperada:** `complete=true` nas duas sessões; ficha com usuário (nunca a senha) e o literal
 exibido, ou `sem mensagem visível`.
@@ -217,14 +217,14 @@ comportamento observado, mesmo que seja ausência de mensagem.
 **Passos automáticos:** `start --scenario F-personagem`; `stop`, `verify`, `restore`.
 
 **Passos do operador:** abrir a lista e conferir que os personagens da conta aparecem; selecionar um e
-entrar — o critério do T5 de `deprecated/docs/cliente/roteiro-teste-manual.md` é o roster refletir o
+entrar — o critério do T5 de `referência do cliente 7662` é o roster refletir o
 banco a cada volta. Marcar `lista-aberta` e `personagem-escolhido`. Em sessão separada, iniciar a
 criação e marcar `criacao-iniciada`; concluir só se a tela permitir, registrando o literal.
 
 **Saída esperada:** `complete=true`; ficha com o nome literal e o slot.
 
 **Aceite:** golden da família `personagem` provando lista, seleção e nome. A conferência dos 14 campos
-visíveis (nome, classe, nível, EXP, HP/MP, ouro, PvP, posição, slot, guilda) é a do T5 legado, e o
+visíveis (nome, classe, nível, EXP, HP/MP, ouro, PvP, posição, slot, guilda) é a do T5 referência, e o
 `STRUCT_SELCHAR` continua `rust-v1` até a captura `CLIENT-06`: campo trocado é achado, não correção.
 
 ## 10. `F-cena` — entrada e troca de mapa
@@ -235,7 +235,7 @@ visíveis (nome, classe, nível, EXP, HP/MP, ouro, PvP, posição, slot, guilda)
 
 **Passos do operador:** entrar no mundo e marcar `cena-carregada` quando a cena abrir. Se houver
 passagem a pé a partir do ponto inicial, atravessar e voltar, marcando `mapa-trocado` na ida e na volta;
-se não houver, registrar `sem passagem a pé` e não forçar teleporte — o legado não tem caminho de
+se não houver, registrar `sem passagem a pé` e não forçar teleporte — a referência não tem caminho de
 teleporte (`roteiro-teste-manual.md` §4).
 
 **Saída esperada:** `complete=true`; ficha com a coordenada visível antes e depois e o identificador de
@@ -253,18 +253,18 @@ mapa **se a tela exibir**. Nome de mapa não é garantido como rótulo: a ficha 
 
 **Passos do operador:** andar em linha reta, na diagonal e em volta de um NPC; tentar atravessar uma
 parede ou obstáculo. Marcar `andar-inicio` ao primeiro passo e `colisao` ao testar a parede. O
-comportamento esperado do legado é o personagem **atravessar**: colisão de jogador não existe
+comportamento esperado de referência é o personagem **atravessar**: colisão de jogador não existe
 (`DIV-10`/`PAR-MOV-02`, T8 do `roteiro-teste-manual.md`) — atravessar é achado registrado, não falha
 nova.
 
 `teleporte` não tem caminho no cliente (`roteiro-teste-manual.md` §0 e §4, “sem payload”), e `correr` não
-aparece como ação separada em nenhuma fonte legada: registrar as duas marcas só se a ação existir e for
+aparece como ação separada em nenhuma fonte referência: registrar as duas marcas só se a ação existir e for
 observada; caso contrário, registrar `ação não disponível`.
 
 **Saída esperada:** `complete=true`; ficha com a coordenada visível antes e depois de cada marca.
 
 **Aceite:** golden da família `movimento` com posição e a decisão do servidor; o orçamento de passo e a
-recusa de salto são os que o T8 do legado associa a `teleporte_forjado_nao_move_nem_publica`.
+recusa de salto são os que o T8 de referência associa a `teleporte_forjado_nao_move_nem_publica`.
 
 ## 12. `F-combate` — ataque, dano, morte e respawn
 
@@ -295,8 +295,8 @@ exato e o item equipado.
 oferecer; marcar `skill-usada` ao confirmar e `cooldown-fim` só se o cliente exibir o fim da recarga,
 copiando nome, custo e dano visíveis.
 
-**Limite provado:** o legado classifica `skill` como **“sem payload”** — não testável no cliente hoje
-(`deprecated/docs/cliente/roteiro-teste-manual.md` §0 e §4). A sessão pode terminar com `complete=true` no
+**Limite provado:** a referência classifica `skill` como **“sem payload”** — não testável no cliente hoje
+(`referência do cliente 7662` §0 e §4). A sessão pode terminar com `complete=true` no
 fio (o handshake aconteceu), mas não prova skill.
 
 **Saída esperada:** `complete=true` com as marcas que o operador conseguir produzir; ficha com o que a
@@ -316,7 +316,7 @@ entrar no inventário. Equipar o item e marcar `item-equipado`; usar um consumí
 Anotar nome e slot em cada marca.
 
 **Limite provado:** caixa no chão e pickup não existem — `CreateItem`/`GetItem`/`DecayItem` sem handler
-(`GAME-11`) e “caixa no chão não existe” no T10 de `deprecated/docs/cliente/roteiro-teste-manual.md`. Por
+(`GAME-11`) e “caixa no chão não existe” no T10 de `referência do cliente 7662`. Por
 isso `item-pego` só é marcado pelo item que entra na mochila, e `item-dropado` não tem ação
 correspondente hoje: registrar `drop no chão indisponível` em vez de tentar.
 
@@ -354,12 +354,12 @@ fica bloqueada por `CLIENT-10`, não por falta de guia.
 
 **Passos automáticos:** `start --scenario F-quest`; `stop`, `verify`, `restore`.
 
-**Passos do operador:** repetir o fluxo do T12 de `deprecated/docs/cliente/roteiro-teste-manual.md` e do
+**Passos do operador:** repetir o fluxo do T12 de `referência do cliente 7662` e do
 B2 de `roteiro-prova-visual-7662.md`: falar com o Treinador1 (2080, 2018) e aceitar a etapa, marcando
 `quest-aceita` quando a tela aceitar; matar o Gremlin Decoy, pegar a prova 451 e entregar ao treinador,
 marcando `progresso` a cada etapa; marcar `quest-concluida` na recompensa final.
 
-O literal que o legado registra para a aceitação é `Campo de Treinamento: etapa 1/4 (aceita)`; copiar o
+O literal que a referência registra para a aceitação é `Campo de Treinamento: etapa 1/4 (aceita)`; copiar o
 que a tela mostrar, mesmo que divirja — o texto do cliente é a evidência, não o do guia.
 
 **Saída esperada:** `complete=true`; ficha com o texto e o contador por fase.
@@ -374,7 +374,7 @@ que a tela mostrar, mesmo que divirja — o texto do cliente é a evidência, n�
 **Passos automáticos:** `start --scenario F-guilda` numa sessão; `stop`, `verify`, `restore`.
 
 **Limite provado:** guilda, party e duelo não estão implementados
-(`deprecated/docs/cliente/roteiro-teste-manual.md` §4) e uma sessão do ECAP aceita **um** cliente
+(`referência do cliente 7662` §4) e uma sessão do ECAP aceita **um** cliente
 (`capturar`, `crates/wyd-server/src/capture/ecap/mod.rs`): o adaptador grava o canal em `127.0.0.1` e
 `--listen` só aceita a porta fixa 8281
 (`wyd-client/tools/src/adapters.rs`), então duas sessões simultâneas colidem na mesma porta e no mesmo
@@ -400,7 +400,7 @@ existe** hoje.
 texto literal.
 
 **Limite provado:** o servidor trata `MessageChat` (`0x0333`) e `MessageWhisper` (`0x0334`), segundo a
-tabela de `deprecated/docs/cliente/mensagens-cliente-7662.md`, mas sussurro exige um segundo cliente e
+tabela de `referência do cliente 7662`, mas sussurro exige um segundo cliente e
 party não está implementada (`roteiro-teste-manual.md` §4); a sessão captura um cliente na porta fixa
 8281 (`crates/wyd-server/src/capture/ecap/mod.rs`, `capturar`; `wyd-client/tools/src/adapters.rs`).
 `sussurro` e `party` ficam sem execução até existir suporte a dois clientes — não abrir segunda sessão
@@ -496,7 +496,7 @@ verify_exit=3
 - não afirmam byte, encoding ou `KeyWord` — isso é conclusão do `wyd-protocol` após o golden;
 - não prometem que cada tela do cliente 7662 tem o rótulo descrito: o operador registra o literal na
   ficha e o guia não inventa conclusão;
-- não tratam skill, trade, drop no chão, party/guilda e teleporte como capturáveis: o legado os
+- não tratam skill, trade, drop no chão, party/guilda e teleporte como capturáveis: a referência os
   classifica como sem caminho no cliente (`roteiro-teste-manual.md` §0 e §4), e os guias registram a
   limitação em vez de passo inventado;
 - não cobrem os fluxos internos `game ↔ db` (`0.8.0`), que são golden de servidor.

@@ -1,92 +1,92 @@
 ---
 name: escrever-codigo-python
-description: Escreve ou altera Python no WYD seguindo o contrato do CLI wyd-ops — ruff, tipagem na fronteira, check puro e teste pytest determinístico. Use ao implementar comando, check de gate, script de operação ou corrigir código Python do repositório.
+description: Escreve ou altera Python no WYD quando ele existir no repositório — hoje só `crates/wyd-db/scripts/explain_cobertura.py` e o stub `wyd-docs/main.py`; não há CLI nem suíte de testes Python na árvore. Use ao revisar ou alterar script Python existente ou quando uma decisão aprovada criar Python novo.
 ---
 
 # Escrever código Python
 
-O Python do projeto é ferramenta de operação: CLI `wyd-ops`, checks de gate e scripts de apoio. Não é
-serviço de produção. Por isso a regra é menor e mais dura: função pura quando possível, dependência
-explícita, saída legível e teste que roda sem rede e sem Docker.
+Python não é serviço de produção neste repositório. Não há CLI nem suíte Python de operação. O que
+existe é: `crates/wyd-db/scripts/explain_cobertura.py` (script que mede leituras SQL via
+`docker compose exec db psql`) e o stub `wyd-docs/main.py`; o site usa `uv`/Zensical em `wyd-docs/`.
+Por isso a regra é menor e mais dura: função pura quando possível, dependência explícita, saída legível
+e teste/medição que rode sem rede.
 
 ## Quando usar
 
-- Comando, check de gate ou utilitário em `wyd-ops/src/wyd_ops/`.
-- Script de operação ou CI em `wyd-ops/scripts/`.
-- Correção de lint, tipagem, encoding ou subprocesso no Python do repositório.
-- Revisar Python antes do PR (com `revisar-codigo` no veredito).
+- Alterar ou revisar `crates/wyd-db/scripts/explain_cobertura.py` ou `wyd-docs/main.py`.
+- Implementar Python novo **depois** de decisão aprovada que fixe dono e caminho.
+- Corrigir encoding, `subprocess` ou tipagem em Python que exista na árvore.
 
 ## Quando não usar
 
 - Workflow ou Dockerfile: `escrever-infra`.
 - Página do site: `escrever-documentacao`.
-- Só teste: `escrever-testes`.
+- Testes de Rust/Next.js: `escrever-testes`.
+- Criar CLI ou automação Python de operação: decisão do dono antes.
 
 ## Pré-requisitos
 
-- `wyd-ops/pyproject.toml` lido: versão, ruff, pytest e dependências são do arquivo.
-- `uv run --project wyd-ops` é o executor; não crie ambiente virtual paralelo.
-- O dono do dado que o comando lê (documento, árvore, censo) identificado.
+- Arquivo real e dono identificados na
+ `wyd-docs/docs/sistemas/wyd-ops/estrutura-de-pastas-e-modulos.md` §2.4.
+- Ler o arquivo existente inteiro e a página do sistema que o usa.
+- Se a mudança tocar o script de cobertura, Docker Compose com o serviço `db` disponível; se tocar
+ `wyd-docs/main.py`, `wyd-docs/pyproject.toml` lido (`uv` é o executor do site).
 
 ## Passos
 
-1. **Módulo no lugar certo.** Domínio em `wyd-ops/src/wyd_ops/<dominio>/`; check em
-   `wyd-ops/src/wyd_ops/gate/checks/`; script de shell/CI em `wyd-ops/scripts/ci/`.
-2. **Assinatura explícita.** O check recebe o `Workspace` e devolve `CheckResult`; não use estado global
-   de módulo nem `chdir` para "facilitar". Efeito colateral só no `main`.
-3. **Tipagem na fronteira.** Anote parâmetro e retorno público; `from __future__ import annotations` no
-   topo como o resto do pacote. Dado externo (YAML, JSON, markdown) é validado antes de virar objeto.
-4. **Erro com contexto.** Exceção específica ou `CheckResult` reprovado com `arquivo:linha: motivo`.
-   `except Exception` só no topo do comando, para transformar em saída e código de retorno.
-5. **Sem `shell=True`.** `subprocess.run([...], check=True, text=True)`; caminho montado com `pathlib`,
-   nunca concatenado com `/`.
-6. **Encoding explícito.** `read_text(encoding="utf-8")` e `write_text(..., encoding="utf-8")`; saída de
-   console não depende de locale do Windows.
-7. **Determinismo.** Ordem de `glob`, `set` e dicionário é explícita (`sorted`); data e relógio entram por
-   parâmetro quando o resultado é comparado; nada de rede em teste unitário.
-8. **Stdlib primeiro.** Dependência nova só com justificativa e versão no `pyproject.toml`; o CLI roda no
-   job de gate, então peso e tempo contam.
-9. **Teste espelhando `src/`.** `pytest`, fixture pequena, marcador `integration` quando tocar a árvore
-   real ou subprocesso. Saída do check comparada por mensagem, não por "não vazio".
-10. **Rode o que o CI roda.** `ruff check`, `ruff format --check`, `pytest` e, quando o check mudou,
-    `make doc-build` — o comando real, não um equivalente inventado.
+1. **Fique no lugar que existe.** Hoje: script de banco em `crates/wyd-db/scripts/`; ferramenta do
+ site em `wyd-docs/`. Não crie módulo, pacote ou CLI novo fora de decisão registrada.
+2. **Assinatura explícita.** Anote parâmetro e retorno público; `from __future__ import annotations` no
+   topo como em `explain_cobertura.py`. Dado externo (YAML, JSON, saída de comando) é validado antes
+ de virar objeto.
+3. **Efeito colateral só no `main`.** Função pura para regra e leitura; `print` só na saída do
+ script; exceção específica e mensagem com contexto.
+4. **Sem `shell=True`.** `subprocess.run([...], text=True, capture_output=True, check=False)` e trate
+ o código de retorno como o script existente; caminho montado com `pathlib`, nunca concatenado com `/`.
+5. **Encoding explícito.** `read_text(encoding="utf-8")` e `write_text(..., encoding="utf-8")`; saída
+   de console não depende de locale do Windows.
+6. **Determinismo.** Ordem de `glob`, `set` e dicionário é explícita (`sorted`); data e relógio entram
+   por parâmetro quando o resultado é comparado; nada de rede em teste unitário.
+7. **Stdlib primeiro.** Dependência nova só com justificativa; hoje o Python do projeto usa só
+ biblioteca padrão. Dependências do site ficam em `wyd-docs/pyproject.toml` (grupo `dev`: Zensical).
+8. **Prove o que mudou.** Script de banco: rode o comando real contra o Compose e registre saída e
+ código de retorno; documente o que não rodou. Não invente alvo `make`.
+ Se introduzir teste Python, ele nasce com decisão sobre config/dependência.
 
 ## Ferramentas
 
 | Ferramenta | Uso | Limite |
 |---|---|---|
-| `ruff` | lint e formato, regras `E/F/W/I/UP/B` | supressão exige motivo no código |
-| `pytest` | unidade e integração marcada | sem rede; árvore real é `integration` |
-| `make doc-build` | prova do check no domínio real | não substitui teste da função |
-| `sequential-thinking` | decompor check com várias regras | plano no PR |
+| `python3` | executar, compilar e conferir script | sem suíte de testes Python configurada na árvore |
+| `docker compose` | subir o `db` e rodar `explain_cobertura.py` | não substitui prova de schema |
+| `uv` em `wyd-docs/` | comandos do site (`make doc-build` usa Zensical) | não é CLI do projeto |
+| `freebuff-sequential-thinking` | decompor mudança com várias etapas | plano no PR |
 | GitHub | issue e PR | sem push sem pedido |
 
 Contrato completo em `usar-ferramentas`.
 
 ## Como verificar
 
-
-<!-- prova-por-item: codigo-python -->
 | Critério | Norma dona | Prova |
 |---|---|---|
-| lint e formato | `wyd-docs/docs/contribuir/praticas-de-engenharia.md` §3 | `uv run --project wyd-ops ruff check wyd-ops` |
-| teste | `planejamento-0.1.0/wyd-ops/docs/planos/estrategia-de-testes.md` §2 | `make test-gate` |
-| check funciona no repo | `wyd-docs/docs/sistemas/wyd-ops/devops/index.md` §2 | `make doc-build` |
-| reprova o caso ruim | `planejamento-0.1.0/wyd-ops/docs/planos/estrategia-de-testes.md` §8 | `uv run --project wyd-ops pytest wyd-ops/tests` |
-| sem estado global | `wyd-docs/docs/contribuir/praticas-de-engenharia.md` §3 | `git grep -n "_WS" -- wyd-ops/src/` |
-| sem segredo | `wyd-docs/docs/sistemas/wyd-db/arquitetura/seguranca.md` §O que nunca é gravado | `git grep -n "DATABASE_URL" -- wyd-ops/src/` |
+| sintaxe e execução | arquivo alterado | `python3 -m py_compile <arquivo>` e execução real, se aplicável |
+| sem dependência oculta | `crates/wyd-db/scripts/explain_cobertura.py` | revisão de import + saída do comando |
+| site intacto (quando muda `wyd-docs/`) | `wyd-docs/pyproject.toml` e `make doc-build` | `make doc-build` verde |
+| sem segredo | `AGENTS.md` §5.7 | busca no diff e na saída |
+| sem estado global | `wyd-docs/docs/contribuir/praticas-de-engenharia.md` §3 | revisão de módulo e globais |
 
 ## Quando parar e perguntar
 
-- O comando precisa de dependência nova, serviço externo ou credencial.
-- A regra exige mudar o contrato do `CheckResult` ou o estágio do gate.
-- O comportamento diverge entre Windows e Linux por caminho ou encoding.
+- A mudança exige dependência nova, serviço externo ou credencial.
+ de arquitetura, não ajuste de script.
+- O comportamento diverge entre Windows/Linux por caminho ou encoding.
+- O script exige Docker/banco que não está disponível: registre a limitação, não invente resultado.
 
 ## Armadilhas
 
+- **Citar alvo `make` inexistente ou `ruff` configurado** sem conferir.
 - **Mutável como default** (`def f(x=[])`) e dataclass com lista compartilhada.
-- **`print` em vez de saída do CLI**: quebra cor, teste e redirecionamento.
+- **`print` em vez de saída do `main`**: quebra teste e redirecionamento.
 - **Caminho absoluto da máquina** no código ou na fixture.
-- **`except: pass`** que transforma falha de gate em verde.
-- **Regex gigante sem teste de caso real** — a fixture do repositório é o caso.
-- **Tempo e aleatoriedade reais** em teste que compara saída.
+- **`except: pass`** que esconde falha de medição.
+- **Regex gigante sem caso real** — a fixture do repositório é o caso.

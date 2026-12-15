@@ -11,7 +11,7 @@ oficial da `0.1.0`, sistema por sistema, para quem constrói, opera e testa o pr
 
 <div class="grid cards" markdown>
 
--   :material-account-hard-hat:{.lg.middle } **Quero contribuir**
+-:material-account-hard-hat:{.lg.middle } **Quero contribuir**
 
     ---
 
@@ -20,7 +20,7 @@ oficial da `0.1.0`, sistema por sistema, para quem constrói, opera e testa o pr
 
     [:octicons-arrow-right-24: Começar](contribuir/index.md)
 
--   :material-palette-swatch:{.lg.middle } **Quero ver exemplos**
+-:material-palette-swatch:{.lg.middle } **Quero ver exemplos**
 
     ---
 
@@ -29,7 +29,7 @@ oficial da `0.1.0`, sistema por sistema, para quem constrói, opera e testa o pr
 
     [:octicons-arrow-right-24: Ver exemplos](contribuir/exemplos.md)
 
--   :material-book-open-page-variant:{.lg.middle } **Quero entender o site**
+-:material-book-open-page-variant:{.lg.middle } **Quero entender o site**
 
     ---
 
@@ -37,7 +37,7 @@ oficial da `0.1.0`, sistema por sistema, para quem constrói, opera e testa o pr
 
     [:octicons-arrow-right-24: Abrir o guia](sistemas/wyd-docs/index.md)
 
--   :material-map-search:{.lg.middle } **Quero me localizar**
+-:material-map-search:{.lg.middle } **Quero me localizar**
 
     ---
 
@@ -49,8 +49,8 @@ oficial da `0.1.0`, sistema por sistema, para quem constrói, opera e testa o pr
 
 ## 🧱 Como o site é montado
 
-O site roda em **Zensical**, o gerador estático do time do Material for MkDocs, com uma única
-configuração versionada em `wyd-docs/zensical.toml`. A fonte é `wyd-docs/docs/`: cada página mora na
+O site roda em **Zensical**, um gerador estático com uma única configuração versionada em
+`wyd-docs/zensical.toml`. A fonte é `wyd-docs/docs/`: cada página mora na
 pasta do sistema dono e é publicada como está.
 
 ```mermaid
@@ -97,8 +97,7 @@ make doc-build    # monta o site em wyd-docs/site; link e âncora validados
 make doc-serve    # prévia local com recarga
 ```
 
-O build roda `cd wyd-docs && uv run zensical build --clean --strict`; não existe mais um CLI Python
-`wyd-ops` nem o perfil `gate` do Compose (removidos em 2026-12-14).
+O build roda `cd wyd-docs && uv run zensical build --clean --strict`.
 
 > [!TIP] O build valida sozinho
 > `strict = true` no `zensical.toml` aborta o build em link quebrado ou âncora inexistente. Se o
@@ -107,7 +106,7 @@ O build roda `cd wyd-docs && uv run zensical build --clean --strict`; não exist
 ## 🙅 O que este site não publica
 
 Plano diretor, `lacunas.md`, roadmap, planos, specs, `src/`, `tests/`, `prompts/` e `skills/` de cada
-sistema continuam internos. `deprecated/` e os arquivos do cliente também ficam fora: são referência
+sistema continuam internos.
 e binário proprietário.
 
 As regras do repositório para agentes e pessoas estão em `AGENTS.md`.

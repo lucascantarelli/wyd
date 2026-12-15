@@ -3,7 +3,7 @@
 > Pergunta: "como a guerra acontece na `0.1.0`, quem pontua e quem fica com o castelo?"
 > Público: Produto, arquitetura, desenvolvimento e QA
 > Dono: `wyd-core` (regra) + `wyd-db` (estado durável)
-> Base: `planejamento-0.1.0/wyd-core/lacunas.md` (`LCORE-07`); `planejamento-0.1.0/wyd-ops/docs/planos/decisoes-abertas.md` §3
+> Base: `planejamento-0.1.0/wyd-core/lacunas.md` (`LCORE-07`); `planejamento-0.1.0/checklist-aceite-donos.md` §3
 > Revisado em: 2026-12-07
 
 **Estado:** aceito (2026-12-07). Escopo decidido pelo dono em 2026-12-06 (`LCORE-07`); sem código.
@@ -55,7 +55,7 @@ viradas. O imposto é um crédito de economia com chave de idempotência, no mes
 
 ## 4. Fio e payloads
 
-O placar e o anúncio usam os canais existentes; os opcodes do legado para o placar de guerra ficam
+O placar e o anúncio usam os canais existentes; os opcodes de referência para o placar de guerra ficam
 `H` até a captura. O cliente não calcula dono nem imposto.
 
 ## 5. Pendente de captura (`H`)
@@ -66,5 +66,5 @@ O placar e o anúncio usam os canais existentes; os opcodes do legado para o pla
 ## 6. Evidência
 
 - Decisão do dono em 2026-12-06, registrada em `planejamento-0.1.0/wyd-core/lacunas.md` (`LCORE-07`)
-  e em `planejamento-0.1.0/wyd-ops/docs/planos/decisoes-abertas.md` §3.
+  e em `planejamento-0.1.0/checklist-aceite-donos.md` §3.
 - Prova futura: teste de janela, de virada por pontuação e de imposto idempotente.

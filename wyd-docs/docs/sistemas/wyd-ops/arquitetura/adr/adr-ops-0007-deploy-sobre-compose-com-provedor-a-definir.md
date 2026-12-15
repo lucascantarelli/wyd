@@ -2,13 +2,9 @@
 
 > Pergunta: "como planejar deploy sem escolher um provedor e sem simular ambiente publicado?"
 > Público: Arquitetura, operação e produto
-> Dono: `wyd-ops` (aprovado pelo dono em 2026-11-26)
-> Base: `ADR-OPS-0002` (hospedagem em VPS paga com Compose); decisão Q13 do plano de DevOps
-> Revisado em: 2026-11-26
+> Dono: `wyd-ops`
 
-**Estado:** aceito (2026-11-26).
-
-**Implementação:** [#423](https://github.com/lucascantarelli/wyd/issues/423)
+**Estado:** aceito.
 
 ## Contexto
 
@@ -18,9 +14,9 @@
 
 Não criar workflow de deploy nesta fase. Fixar o contrato: imagem imutável por digest/SHA, `docker compose` como runtime, smoke HTTP, rollback por tag anterior, OIDC em vez de chave de longa duração quando o provedor for escolhido. A implementação fica na F3, bloqueada pela escolha do fornecedor.
 
-## Contrato O5 — servidor e launcher (2026-11-26)
+## Contrato O5 — servidor e launcher
 
-O contrato O5 foi aprovado na forma em 2026-11-25; este ADR o registra sem criar workflow novo e sem
+O contrato O5 foi aprovado na forma; este ADR o registra sem criar workflow novo e sem
 contrariar a decisão acima.
 
 1. **Servidor:** runtime `docker compose` na VPS escolhida em `OPS-04`; artefato imutável por digest/SHA,
@@ -52,7 +48,7 @@ Não existe workflow de deploy com `environment: production`; `release.yml` só 
 
 ## Referências
 
-- Decisão do dono: Q13 do plano de DevOps (2026-11-26); O5 aprovado na forma em 2026-11-25
+- Decisão do dono: Q13 do plano de DevOps; O5 aprovado na forma
 - Lacuna fechada: `OPS-03.5` (`planejamento-0.1.0/wyd-ops/docs/lacunas.md` §4)
 - ADRs relacionadas: `adr-ops-0002-hospedagem-producao.md`, `adr-lch-0001-manifesto-canonico-assinado.md`
 - Página: `docs/devops/index.md` §"F3 — deploy" e §"F4 — segredos e deploy"

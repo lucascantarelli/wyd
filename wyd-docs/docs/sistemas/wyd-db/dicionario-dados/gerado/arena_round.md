@@ -1,10 +1,8 @@
 > Pergunta: "o que `game.arena_round` guarda de cada round e por que o desempate não é um round fora da faixa?"
 > Público: Desenvolvedor do `wyd-db` e revisor de schema
 > Dono: equipe do wyd-db
-> Base: `ddl-confirmado.md` §5.28; `migrations-checklist.md` §2; `plano-migrations.md` §3
-> Revisado em: 2026-11-22
 
-**Estado:** proposto (2026-11-22) — DDL confirmado, série não aplicada.
+**Estado:** proposto.
 
 ## Papel
 
@@ -72,7 +70,7 @@ próprio aqui.
 - **Escreve:** `wyd_game` — `SELECT, INSERT, UPDATE, DELETE` herdados do default privilege de `game`
   (`0001_bootstrap.md` §7). Nenhum seed cria round.
 - **Leem:** `wyd_game`; o portal não tem `USAGE` em `game` e depende da view de `0029` (sem permissão
-  concedida, decisão de 2026-11-21). `wyd_admin` não recebe esta tabela em `0032`.
+  concedida por decisão). `wyd_admin` não recebe esta tabela em `0032`.
 
 ## Migration
 

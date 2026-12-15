@@ -12,7 +12,7 @@ identidades distintas; conta fechada não se apaga e devolve sua vaga para a pes
 
 !!! note "Aplicado em 2026-11-24"
     O arquivo `crates/wyd-db/migrations/0005_game_account.sql` existe e a série aplicou do zero em PostgreSQL 17
-    nessa data, como `wyd_migrator` (`planejamento-0.1.0/wyd-db/pendencias-de-fechamento.md` §6.6.30). O
+    nessa data, como `wyd_migrator` (`planejamento-0.1.0/wyd-db/lacunas.md` §6.6.30). O
     DDL continua sendo o de `ddl-confirmado.md` §5.2, dono do texto; as provas de §9 não foram executadas uma a uma
     nesta leva.
 

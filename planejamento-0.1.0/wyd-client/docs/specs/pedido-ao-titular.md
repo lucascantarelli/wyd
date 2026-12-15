@@ -7,7 +7,7 @@
 > Revisado em: 2026-12-04
 
 **Estado:** proposto (2026-11-23; arquivado em 2026-12-04) — pacote em `P`, **não enviado**. Em 2026-12-04 o dono declarou o uso
-técnico do cliente 7662 autorizado e encerrou o pedido formal; esta minuta fica como registro histórico
+técnico do cliente 7662 autorizado e encerrou o pedido formal; esta minuta fica como registro do pedido
 e **não deve ser enviada**. O pacote de decisão que liga este pedido à captura A1 está em
 [`pacote-de-decisao-captura-a1.md`](pacote-de-decisao-captura-a1.md); ele registra a decisão, não
 substitui esta minuta e não autoriza distribuição. Nenhuma resposta foi recebida ou presumida. A
@@ -74,7 +74,7 @@ sobre o que está sendo considerado.
 
 - **Não** se pede o envio de arquivos, binários, assets, screenshots, logos ou conteúdo do cliente.
 - **Não** se pede aprovação de patch, release, publicação, captura ou operação do jogo; a resposta, se
-  vier, será apenas evidência para o registro e para o gate de release.
+  vier, será apenas evidência para o registro e para a verificação de release.
 - **Não** se pede cessão de direitos, exclusividade, renúncia, pagamento ou alteração de licença do
   projeto.
 - **Não** se pede conta, personagem, IP, chat, credencial, token, senha, PIN ou qualquer dado de jogador.
@@ -103,7 +103,7 @@ Cada linha autorizada, negada ou condicionada terá registro próprio, com os ca
 | Revisão jurídica | quem validou a forma e quando |
 | Estado | liberado, bloqueado ou pendente |
 
-O registro fica ligado ao gate de release (`Q-IP-6`): **sem registro completo, não há release**. Uma
+O registro fica ligado à verificação de release (`Q-IP-6`): **sem registro completo, não há release**. Uma
 resposta favorável para uma classe não libera outra. Uma resposta negativa ou parcial mantém os itens
 não cobertos fora do patch e da distribuição. O pedido foi **arquivado em 2026-12-04** e `LCLI-05`
 fechou por decisão de uso, sem evidência documental; a distribuição de conteúdo segue congelada.

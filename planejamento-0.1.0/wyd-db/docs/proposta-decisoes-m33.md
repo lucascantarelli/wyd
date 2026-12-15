@@ -44,7 +44,7 @@ onda); número ou fórmula de `metricas.md` (`M20`); retenção (`M22`), fila (`
 | `planos/metricas.md` | **escrito em 2026-11-29** | `docs/planos/index.md` |
 | `migrations/index.md` | **existe** (criado em 2026-11-23); era a 5ª onda de §11 | `migrations/index.md`; `wyd-db-0.1.0.md` §11 |
 | `serie-e-regras.md` | 5ª onda, fora da M33 | `wyd-db-0.1.0.md` §11 |
-| páginas aceitas | **1 de 28** na medição de 2026-11-23; **86** em 2026-11-29 (gate `censos`) | as duas linhas acima |
+| páginas aceitas | **1 de 28** na medição de 2026-11-23; **86** em 2026-11-29 (verificação `censos`) | as duas linhas acima |
 | DDL e índices de banco | **não tocados** por esta rodada | `migrations/` é documentação; nenhum `CREATE INDEX` entra |
 
 **Não há volume, prazo ou métrica a estimar nesta rodada.** As grandezas são contagens de arquivo, e
@@ -80,7 +80,7 @@ exceção, `aceito` deixa de existir para as 34 e o critério de §11.1 ("todas.
 | Opção | O que é | Consequência |
 |---|---|---|
 | **A (recomendada)** | `migrations/` segue a regra: `**Estado:** <estado> (data)` em todas; o checklist continua dono do estado do **arquivo** | uma linha em 27 páginas e uma frase de amarração em `convencoes.md` e no checklist; `aceito` passa a existir por página |
-| B | Exceção: a página de `migrations/` não tem linha; seu estado é o do checklist, e `convencoes.md` declara a exceção | `aceito` deixa de existir para as 34; §11.1 fica sem objeto; o gate de aceite precisa de caso especial |
+| B | Exceção: a página de `migrations/` não tem linha; seu estado é o do checklist, e `convencoes.md` declara a exceção | `aceito` deixa de existir para as 34; §11.1 fica sem objeto; a verificação de aceite precisa de caso especial |
 | C | Linha só a partir do `aceito` | estado implícito até a aprovação: quem lê não sabe se a página está proposta, esquecida ou reprovada |
 
 **Recomendação: A.** `concluída` no checklist significa "escrita e conferida", não "aprovada"; são
@@ -222,7 +222,7 @@ bloqueio de dado em bloqueio de schema; **C** porque troca critério verificáve
 - **Não escreve `metricas.md`** nem antecipa número: o dono do número medido é `M20`.
 - **Não reabre `M20`, `M22`, `M25`, `M30`, `M7`, `P-22`, `A12` nem `M32`.**
 - **Não decide o conteúdo de seed** (`0020`, `0023`, `0027`) nem a curadoria de conteúdo.
-- **Não muda o gate do site** nem o `gate/checks/links.py`: `migrations/` não é publicado, e a linha de estado
+- **Não muda a verificação do site** nem o `verificação automática`: `migrations/` não é publicado, e a linha de estado
   dessas páginas é regra de planejamento, não de renderização.
 - **Não cria índice de banco nem job:** o DDL não é tocado por esta rodada.
 
@@ -238,7 +238,7 @@ bloqueio de dado em bloqueio de schema; **C** porque troca critério verificáve
 | 6 | registro da resposta do dono e atualização do estado de `M33` | `lacunas.md` §2.3 e §1 | `wyd-db` |
 
 A medição de partida é a de `planejamento-0.1.0/GAP_INVENTORY.md` §1: cabeçalho
-`5/5` em 29 páginas, linha de estado em **2 de 29**, placeholder `0` e o gate do site em exit 0.
+`5/5` em 29 páginas, linha de estado em **2 de 29**, placeholder `0` e a verificação do site em exit 0.
 Depois da aplicação das 27 linhas, a linha de estado passa a **29 de 29** (as 27 novas + `0002` +
 `goldens/como-capturar.md`). O número 29 é contagem de arquivo (28 páginas de migration +
 `goldens/como-capturar.md`), não estimativa.

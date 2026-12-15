@@ -28,7 +28,7 @@ código tem de cumprir.
 Os logs de pesquisa datados (`pesquisa-wyd2-missao-fase1`…`fase7`, `pesquisa-internet-2026-11-10` e
 `pesquisa-campo-de-treinamento-2026-11-10/11`) foram removidos em 2026-12-14: eram diário de missão,
 não manual, e ficaram vencidos quando a série do banco e o cliente mudaram. O que sobreviveu deles
-está nas páginas acima. Registro em [`../LIMPEZA-2026-12-14.md`](../LIMPEZA-2026-12-14.md).
+está nas páginas acima. Registro em o corte documental.
 
 ## Confiança
 

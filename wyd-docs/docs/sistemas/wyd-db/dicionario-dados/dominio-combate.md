@@ -1,10 +1,8 @@
 > Pergunta: "o que define o inimigo e a chance de drop — stats, equipamento e multiplicador — e o que não é probabilidade?"
 > Público: Arquiteto de schema e desenvolvedor do `wyd-db`
 > Dono: equipe do wyd-db
-> Base: `ddl-confirmado.md` §5.25; `migrations-checklist.md` §2; `0020_content_combat.md`
-> Revisado em: 2026-11-21
 
-**Estado:** proposto (2026-11-21) — DDL fechado, série não aplicada.
+**Estado:** proposto.
 
 ## Propósito do domínio
 
@@ -35,7 +33,7 @@ erDiagram
 
 `mob_template_stat` usa o próprio `template_name` como PK (`P-04`), e `mob_template_equip` usa
 `(template_name, slot)` com `CASCADE`: o equipamento não existe sem o template. As FKs de item usam
-`RESTRICT` — decisão de 2026-11-21.
+`RESTRICT` — decisão.
 
 ## Ciclo de vida do dado
 
@@ -49,8 +47,7 @@ edição viva, quando existir, vai por `content_rate_override` com auditoria em 
 - **equipamento no slot do cliente:** `slot` 0–15 e `item_index` 0–32767.
 - **drop é peso, não porcentagem:** `weight > 0` e é comparado ao roll 1..1.000.000 do servidor.
 - **pilha coerente:** `min_qty > 0 AND max_qty >= min_qty`.
-- **multiplicador limitado:** `rate_bps BETWEEN 0 AND 1000000` — o teto de 1.000.000 aprovado em
-  2026-11-21 (10000 = 100%).
+- **multiplicador limitado:** `rate_bps BETWEEN 0 AND 1000000` — o teto de 1.000.000 (10000 = 100%).
 - **tipo de multiplicador finito:** o `CHECK` de `kind` fecha a lista de famílias.
 
 ## Armadilhas de leitura
@@ -66,11 +63,10 @@ edição viva, quando existir, vai por `content_rate_override` com auditoria em 
 
 ## `H` — semântica não verificada
 
-**Sem arquivo no repositório:** `0012-combate.sql` — caminho planejado (ou nome do legado citado como referência); nenhum desses arquivos está versionado hoje.
 
 | Ponto | Falta |
 |---|---|
-| faixas de defesa e resistência | ficha de `0012-combate.sql`, sem trace no planejamento novo |
+| faixas de defesa e resistência | ficha de `0012-combate.sql`, sem trace no especificação atual |
 | significado de cada `kind` de multiplicador | lista fechada no `CHECK`, semântica por família não verificada |
-| unidade de `exp_reward` e do ouro | herdada do legado; nenhum consumidor provado no planejamento novo |
+| unidade de `exp_reward` e do ouro | herdada de referência; nenhum consumidor provado no especificação atual |
 | se `weight` é comparado antes ou depois do multiplicador | ordem do cálculo é do runtime |

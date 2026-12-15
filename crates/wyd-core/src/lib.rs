@@ -8,15 +8,13 @@
 #![forbid(unsafe_code)]
 #![deny(missing_docs)]
 
+pub mod adaptador;
 pub mod ai;
 pub mod classes;
 pub mod combat;
 pub mod entities;
-pub mod events;
-pub mod observability;
-pub mod persistence;
+pub mod porta;
 pub mod quests;
 pub mod scene;
 pub mod skills;
 pub mod tick;
-pub mod validation;

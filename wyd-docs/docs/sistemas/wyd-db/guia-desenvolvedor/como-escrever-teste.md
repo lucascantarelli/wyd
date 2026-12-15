@@ -1,10 +1,8 @@
 > Pergunta: "que teste eu escrevo para esta mudança e o que ele não pode fazer?"
 > Público: Desenvolvedor e revisor de PR
 > Dono: equipe do `wyd-db`
-> Base: `wyd-db-0.1.0.md` §5.9, §6.13 e §6.17; `docs/guia-teste/`; `plano-de-testes.md`
-> Revisado em: 2026-11-22
 
-**Estado:** proposto (2026-11-22)
+**Estado:** proposto.
 
 Escolha o teste pelo **que ele prova**, não pelo arquivo que você mudou. Contrato prova forma sem
 banco; sistema prova comportamento contra PostgreSQL 17; unitário prova uma regra pura. O teste não
@@ -66,7 +64,7 @@ solução.
 
 ## 5. O que esta página não cobre
 
-- **Lista de cenários por alvo:** é de `specs/alvos/`, com seis páginas desde 2026-11-27.
+- **Lista de cenários por alvo:** é de `specs/alvos/`, com seis páginas.
 - **Cobertura percentual:** a regra é por capacidade, não por linha.
 - **Tempo esperado e paralelismo:** não medidos; a página de sistema declara o limite quando houver.
 - **Dado de produção:** nunca entra em fixture; o catálogo de contas de teste depende de `M19`.

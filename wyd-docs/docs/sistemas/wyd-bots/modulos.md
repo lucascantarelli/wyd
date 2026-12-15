@@ -3,10 +3,8 @@
 > Pergunta: "o que cada módulo do `wyd-bots` entrega, suas interfaces, dependências, testes, segurança, monitoramento e DoD?"
 > Público: Desenvolvimento e QA
 > Dono: `wyd-bots`
-> Base: `docs/arquitetura/componentes.md`; `docs/specs/requisitos.md`
-> Revisado em: 2026-11-25
 
-**Estado:** proposto (2026-11-25).
+**Estado:** proposto.
 
 ## Módulos
 
@@ -53,7 +51,7 @@
 ### fechamento
 - **Objetivo:** suíte, anti-skip, relatório.
 - **Escopo:** CI.
-- **Interfaces:** gate.
+- **Interfaces:** CI.
 - **Dependências:** anteriores.
 - **Testes:** sem `SKIP`.
 - **Segurança:** n/a.

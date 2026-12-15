@@ -1,10 +1,8 @@
 > Pergunta: "o que `content.quest_reward` paga por tipo e por que a linha tem `id` e único com NULLS NOT DISTINCT?"
 > Público: Desenvolvedor do `wyd-db` e revisor de schema
 > Dono: equipe do wyd-db
-> Base: `ddl-confirmado.md` §5.26; `migrations-checklist.md` §2; `plano-migrations.md` §3
-> Revisado em: 2026-11-22
 
-**Estado:** proposto (2026-11-22) — DDL confirmado, série não aplicada; o seed `0027` segue `bloqueada`.
+**Estado:** proposto.
 
 ## Papel
 
@@ -25,7 +23,7 @@ Sem carimbos e sem coluna de origem: definição de conteúdo, seed-only.
 
 ## Chave primária
 
-`pk_quest_reward (id)` — identidade sintética. A ficha do legado usava PK de quatro colunas com
+`pk_quest_reward (id)` — identidade sintética. A ficha de referência usava PK de quatro colunas com
 `item_index NOT NULL`, o que contradizia o próprio `CHECK`: ouro e EXP não têm item, e a PK obrigaria
 toda recompensa a ter um. A identidade resolve isso sem transformar `item_index` em sentinela.
 
@@ -70,7 +68,7 @@ negócio.
 `id` é identidade técnica, não chave de negócio: quem lê usa `(quest_code, kind, item_index)`, e citar
 `id` em contrato de API cria acoplamento a um número gerado. `amount` muda de unidade conforme `kind` —
 moeda, EXP, fama, ponto ou quantidade de item — e o schema não guarda a unidade: a conversão e a unidade
-de EXP/fama são `H`, herdadas do legado. `NULLS NOT DISTINCT` é sensível ao `kind`: `gold` e `exp` com
+de EXP/fama são `H`, herdadas de referência. `NULLS NOT DISTINCT` é sensível ao `kind`: `gold` e `exp` com
 `item_index NULL` são linhas diferentes e convivem.
 
 ## Papéis

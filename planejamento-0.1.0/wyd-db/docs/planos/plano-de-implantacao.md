@@ -33,11 +33,11 @@ aqui fica só qual etapa usa qual.
 |---|---|---|---|
 | 1 | provisionar papéis e `public` | `wyd-db provision apply` cria os seis papéis e aplica o bloco de `public` (dono: `src/provision/spec.md` §4); fora da série (`ADR-DB-0001`) | roda uma vez por **banco** — criar papel é no-op no cluster; reexecutar é no-op verificado |
 | 2 | aplicar a série | o runner valida o papel, pega o advisory lock e aplica `0001`…`0034` em transação por arquivo — é `0001` que cria os quatro schemas | aborta no primeiro erro; o ledger diz até onde chegou |
-| 3 | conteúdo | os seeds da própria série gravam o catálogo e fecham `content_version` | contagem divergente de `plano-migrations.md` §4 reprova o gate de conteúdo |
+| 3 | conteúdo | os seeds da própria série gravam o catálogo e fecham `content_version` | contagem divergente de `plano-migrations.md` §4 reprova a verificação de conteúdo |
 | 4 | serviços | jogo (`WYD_DB_URL_GAME`) e portal (`WYD_DB_URL_PORTAL`) sobem e rodam o preflight de conexão | preflight recusa papel errado em vez de degradar |
 | 5 | verificação | §"Verificação pós-implantação" | falha aqui é rollback, não "ajustar depois" |
 
-> [!WARNING] Dado legado é decisão aberta
+> [!WARNING] Dade referência é decisão aberta
 > Se existir base antiga a preservar, esta ordem **não** se aplica como está: entra uma etapa de
 > carga entre 2 e 3, com ETL e janela próprios. A `0.1.0` não decidiu isso ainda — está registrado
 > como pendência, e assumir "banco novo" sem essa decisão é o erro mais caro desta página.

@@ -1,36 +1,36 @@
 > Pergunta: "qual página de arquitetura eu leio para a minha dúvida?"
 > Público: Arquiteto de schema, desenvolvedor e revisor
 > Dono: equipe do `wyd-db`
-> Base: `wyd-db-0.1.0.md` §4 e §6.2; `docs/convencoes.md`; `proposta-paginas.md` §5–§6
-> Revisado em: 2026-11-24
 
-**Estado:** proposto (2026-11-22)
+**Estado:** proposto.
 
 A pasta de arquitetura responde **por que** o banco é assim: o que ele é, quem fala com ele, onde
 termina o tick, como o dado circula, como o modelo vira tabela e qual padrão vale. Ela não é o
 dicionário (que diz o que cada tabela significa) nem o guia de migration (que diz como escrever a
 próxima): quando a dúvida é “o que faço agora”, a página é outra.
 
-## 1. Mapa das 14 páginas
+## 1. Mapa das 16 páginas
 
 | Página | Pergunta que responde | Estado |
 |---|---|---|
 | [`visao-geral.md`](visao-geral.md) | o que é o `wyd-db` em 10 minutos? | escrita |
 | [`contexto-c4.md`](contexto-c4.md) | quem usa e com o que ele conversa? | escrita |
 | [`componentes-c4.md`](componentes-c4.md) | quais são as peças internas do crate? | escrita (recorte, §5) |
-| [`implantacao.md`](implantacao.md) | como isso roda? | escrita (2026-11-24) |
+| [`implantacao.md`](implantacao.md) | como isso roda? | escrita |
 | [`fronteira-hot-cold.md`](fronteira-hot-cold.md) | onde termina o tick e começa o banco? | escrita (recorte, §5) |
-| [`fluxo-de-dados.md`](fluxo-de-dados.md) | que dados entram, mudam e saem? | escrita (2026-11-24) |
-| [`modelo-conceitual.md`](modelo-conceitual.md) | quais entidades existem e como se relacionam? | escrita (2026-11-24) |
+| [`fluxo-de-dados.md`](fluxo-de-dados.md) | que dados entram, mudam e saem? | escrita |
+| [`modelo-conceitual.md`](modelo-conceitual.md) | quais entidades existem e como se relacionam? | escrita |
 | [`modelo-logico.md`](modelo-logico.md) | como o conceitual vira tabela? | escrita (recorte, §5) |
 | [`integridade-e-constraints.md`](integridade-e-constraints.md) | que regra o banco garante sozinho? | escrita |
 | [`padroes-postgres.md`](padroes-postgres.md) | qual é o padrão de modelagem? | escrita |
 | [`migracoes.md`](migracoes.md) | por que a série é assim? | escrita |
+| [`serie-e-seeds.md`](serie-e-seeds.md) | como a série e os seeds estão organizados e como provar integridade? | escrita |
+| [`indices-e-consultas.md`](indices-e-consultas.md) | quais leituras foram medidas e quais índices existem por prova? | escrita |
 | [`retencao-e-capacidade.md`](retencao-e-capacidade.md) | o que cresce e o que fazer com isso? | proposto (volume pendente de medição) |
 | [`seguranca.md`](seguranca.md) | quem pode o quê e o que é auditado? | escrita |
-| [`decisoes-do-plano.md`](decisoes-do-plano.md) | quais decisões `WYDDB-D-1`–`WYDDB-D-8` estão aprovadas e onde conferir? | escrita (2026-11-29) |
+| [`decisoes-do-plano.md`](decisoes-do-plano.md) | quais decisões `WYDDB-D-1`–`WYDDB-D-8` estão aprovadas e onde conferir? | escrita |
 
-Não resta página sem link: `implantacao.md` e `modelo-conceitual.md` foram escritas em 2026-11-24
+Não resta página sem link: `implantacao.md` e `modelo-conceitual.md` foram escritas
 (`Q-BLK-10` e `Q-BLK-11` = A) e viraram link; as três de recorte já existiam e por isso já eram link. O estado de recorte ou de não escrita é o de `proposta-paginas.md` §5–§6, dono da fila; esta página
 só o reflete. `retencao-e-capacidade.md` já existe como `proposto`, com volume pendente de
 medição; ela não é `aceita` e não fecha a Onda 5.
@@ -48,6 +48,8 @@ flowchart TB
     ML --> P["padrões"]
     P --> IC["integridade"]
     P --> M["migrações"]
+ M --> SS["série e seeds"]
+ M --> IQ["índices e consultas"]
     M --> R["retenção"]
     C --> S["segurança"]
     I --> A["ADR-DB"]

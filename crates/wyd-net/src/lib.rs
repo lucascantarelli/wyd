@@ -14,8 +14,6 @@ pub mod observability;
 pub mod probe;
 pub mod protocol_bridge;
 pub mod rate_limit;
-pub mod reconnect;
-pub mod routing;
 pub mod session;
 pub mod transport;
 pub mod validation;

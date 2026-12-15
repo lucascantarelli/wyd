@@ -38,8 +38,8 @@
 Cada grupo `G-01`–`G-20` tem página própria `aceito`; esta é a entrada de navegação.
 
 `planejamento-0.1.0/` não é publicado (decisão `LPDOC-08`), então o verificador de links do site
-(`gate check links`, que varre `site/**/*.html`) não alcança estas páginas. Quem as confere é
-`gate check caminhos`, que exige que toda citação em crase resolva no disco: os caminhos abaixo são
+(`verificação links`, que varre `site/**/*.html`) não alcança estas páginas. Quem as confere é
+`verificação caminhos`, que exige que toda citação em crase resolva no disco: os caminhos abaixo são
 escritos da raiz do repositório justamente para caírem nessa medição.
 
 | Grupo | Página |

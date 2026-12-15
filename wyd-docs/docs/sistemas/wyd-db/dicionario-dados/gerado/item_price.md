@@ -1,10 +1,8 @@
 > Pergunta: "o que `game.item_price` guarda e por que `npc_id` é obrigatório na chave?"
 > Público: Desenvolvedor do `wyd-db` e revisor de schema
 > Dono: equipe do wyd-db
-> Base: `ddl-confirmado.md` §5.14; `migrations-checklist.md` §2; `plano-migrations.md` §3
-> Revisado em: 2026-11-22
 
-**Estado:** proposto (2026-11-21) — DDL confirmado, série não aplicada.
+**Estado:** proposto.
 
 ## Papel
 

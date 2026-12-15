@@ -1,7 +1,7 @@
 > Pergunta: "o que roda todo dia, toda semana e todo mês no banco, com qual credencial, e como registro?"
 > Público: Operação e DBA do `wyd-db`
 > Dono: equipe do `wyd-db` com a operação
-> Base: `docs/arquitetura/retencao-e-capacidade.md`; `proposta-retencao-pendente.md` §9; `pendencias-de-fechamento.md` §6.6 (`Q-BLK-02`, aprovada em 2026-11-24); `guia-administrador/backup-e-restore.md`; `guia-administrador/index.md` §3
+> Base: `docs/arquitetura/retencao-e-capacidade.md`; `proposta-retencao-pendente.md` §9; `lacunas.md` §6.6 (`Q-BLK-02`, aprovada em 2026-11-24); `guia-administrador/backup-e-restore.md`; `guia-administrador/index.md` §3
 > Revisado em: 2026-11-24
 
 **Estado:** proposto (2026-11-24)

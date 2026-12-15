@@ -55,14 +55,14 @@ jobs:
           ref: ${{ github.event.repository.default_branch }}
           persist-credentials: false
 
-      # A sequência mora no CLI (`wyd-ops issue status`), o mesmo ambiente que os outros jobs usam.
+      # A sequência é aplicada pelo comando abaixo, no mesmo ambiente dos outros jobs.
       - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
         with:
           python-version: "3.15"
       - name: Instalar uv
         shell: bash
         run: python -m pip install --disable-pip-version-check "uv==0.11.26"
-      - name: Sincronizar o ambiente do CLI
+      - name: Sincronizar o ambiente Python
         shell: bash
         run: uv sync --project wyd-ops --frozen
       - name: Aplicar a sequência
@@ -98,15 +98,15 @@ jobs:
         with:
           ref: ${{ github.event_name == 'workflow_dispatch' && github.ref || github.event.repository.default_branch }}
           persist-credentials: false
-      # A regra mora no CLI (`wyd-ops pr metadata`), o mesmo instala e sincroniza o ambiente
-      # que o job de documentação usa: nada de Node aqui.
+      # A regra é aplicada pelo comando abaixo, no mesmo ambiente Python que o job de
+      # documentação usa: nada de Node aqui.
       - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
         with:
           python-version: "3.15"
       - name: Instalar uv
         shell: bash
         run: python -m pip install --disable-pip-version-check "uv==0.11.26"
-      - name: Sincronizar o ambiente do CLI
+      - name: Sincronizar o ambiente Python
         shell: bash
         run: uv sync --project wyd-ops --frozen
       - name: Rotular e vincular ao marco

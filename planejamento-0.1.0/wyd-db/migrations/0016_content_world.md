@@ -49,7 +49,7 @@ Triggers de `updated_at`: `npc_definition`, `game_setting`, `region`, `world_ite
 ## 3. Contratos que o arquivo fixa
 
 - `content_source` exige `sha256` em 64 hexadecimais e `size_bytes > 0`.
-- `npc_template.source_size` aceita só `756`, `816` ou `920`; o comentário do arquivo registra que 222 linhas do legado declaram tamanho errado (`H`).
+- `npc_template.source_size` aceita só `756`, `816` ou `920`; o comentário do arquivo registra que 222 linhas de referência declaram tamanho errado (`H`).
 - `npc_definition.id > 0`; `slug` segue `^[a-z][a-z0-9_]{1,63}$`; `generator_data` é objeto JSONB.
 - `npc_shop_item.item_index > 0`, sem FK para `item_catalog`: 22 casos do insumo citam índice que o catálogo não tem, um deles negativo (`H`).
 - `guard_spawn_reward.req_values` exige exatamente 8 posições e nenhum `NULL`.

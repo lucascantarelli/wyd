@@ -25,7 +25,7 @@ ECAP aceita o cliente, tenta conectar e encerra com `E_PEER`; a captura fica inc
 | Build-alvo | 7662, `WYD.exe` de 2.347.008 B | `Q-PRT-1`/`LPRT-09`; `registro-do-cliente.md` |
 | Porta do canal | **8281 fixa**; a célula do canal tem só o host | `X11`/`H4`; `serverlist.rs` |
 | Escuta do ECAP | `127.0.0.1:8281` (`--listen`) | `endpoint-de-captura.md` §2/§9.2 |
-| Peer | opção A, `wyd-peer-a1` em loopback, resposta `H` (legado reprovado em 2026-11-23) | §9.1/§9.2; issue #321 |
+| Peer | opção A, `wyd-peer-a1` em loopback, resposta `H` (referência reprovado em 2026-11-23) | §9.1/§9.2; issue #321 |
 | Adaptador | `serverlist-7662`, grava com backup e `restore` por `SHA-256` | §6.2/§9.2; `LCLI-04` |
 | Bruto | fora do repositório, 30 dias após a segunda leitura | D5/§4.4 |
 | Quem assina a segunda leitura | QA designado; **nunca** quem capturou | `LCLI-03`/`LPRT-10` |
@@ -34,7 +34,7 @@ ECAP aceita o cliente, tenta conectar e encerra com `E_PEER`; a captura fica inc
 
 1. Windows com o cliente 7662 em `wyd-client/files/client/` (árvore ignorada pelo git).
 2. Rust 1.100.1 (o `rust-toolchain.toml` da raiz) e Node 26 para conferir o `.bin` com o gerador de
-   referência do `deprecated`.
+   referência do `acervo de referência do jogo`.
 3. `wyd-peer-a1` compilado (§3) ao lado do `--ecap` — o `start` o sobe sozinho e lê a porta (não é preciso abrir outra janela).
 4. Porta 8281 livre: `netstat -ano | findstr :8281` não pode mostrar `LISTENING`. Fechar qualquer
    processo que a use (o cliente anterior, por exemplo).
@@ -90,7 +90,7 @@ os comandos de `status`/`mark`/`stop` em outra.
 ## 5. Conferir o que o cliente vai ler
 
 ```powershell
-node deprecated\tools\client\serverlist.mjs --print wyd-client\files\client\serverlist.bin
+node acervo de referência do jogo\tools\client\serverlist.mjs --print wyd-client\files\client\serverlist.bin
 ```
 
 Esperado: `1 0 http://.../serv00.htm` (célula de status preservada) e `1 1 127.0.0.1`; nenhuma outra

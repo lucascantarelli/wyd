@@ -65,7 +65,7 @@ body:
       label: Evidência de verificação
       description: Como a revisão confere sem abrir o código — saída do comando, link do run e do artefato.
       placeholder: |
-        gate: PASS (full, 42.7s)
+        make doc-build: PASS
         run: https://github.com/lucascantarelli/wyd/actions/runs/...
         artefato: resultado-ci / cobertura-wyd-launcher
     validations:

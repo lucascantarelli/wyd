@@ -56,11 +56,11 @@ zumbi sem defesa. A decisão é **como** o número entra.
 
 | Opção | O que é | Consequência |
 |---|---|---|
-| **A (recomendada)** | Medir primeiro em ambiente controlado; limite/timeout só entram no gate depois da medição, com data | nenhum número inventado; a defesa fica sem valor até a medição |
+| **A (recomendada)** | Medir primeiro em ambiente controlado; limite/timeout só entram na verificação depois da medição, com data | nenhum número inventado; a defesa fica sem valor até a medição |
 | B | Adotar um teto provisório por conexão/IP, explicitamente provisório | defesa imediata; o número não é medido e pode bloquear jogador legítimo |
 | C | Fixar agora conexões, ociosidade e rate-limit alvo | permite escrever o teste; o número não tem fonte |
 
-**Recomendação: A.** `AGENTS.md` §8 exige gate medido; o limite é decisão, não estimativa. **Custo:**
+**Recomendação: A.** `AGENTS.md` §8 exige verificação medido; o limite é decisão, não estimativa. **Custo:**
 nenhum limite numérico antes da medição. **Fontes:** `lacunas.md` `LNET-01`; `docs/index.md`;
 `AGENTS.md` §8. **Recusa C** por inventar número; **B** por tratar provisório como regra.
 
@@ -82,7 +82,7 @@ do shard. Nenhum número é inventado e a lacuna não fecha nesta decisão.
 **1 página** `docs/specs/limites-e-timeouts.md`, **1 `Cargo.toml`** em `crates/wyd-net`, **1 `src/lib.rs`**,
 **1 `src/limits/rate.rs`**, **1 `src/metrics.rs`**, **teste** `tests/integracao/flood.rs` e **1
 `Cargo.toml`** de workspace na raiz — **7 arquivos**; o timeout pode acrescentar `src/session/mod.rs` e
-levar a **8**. Nenhum workflow novo; o job de carga é o de `Q-BOT-1`. O gate do `wyd-net` continua devendo
+levar a **8**. Nenhum workflow novo; o job de carga é o de `Q-BOT-1`. A verificação do `wyd-net` continua devendo
 `RF-NET`, árvore de `src/`/`tests/` e plano de teste.
 
 **Efeito registrado (`V`, 2026-11-23).**
@@ -93,7 +93,7 @@ levar a **8**. Nenhum workflow novo; o job de carga é o de `Q-BOT-1`. O gate do
 | `LNET-01` continua aberta como medição | `lacunas.md` §1 |
 | resposta `Q-NET-1` encerrada; a seguinte foi `LAC-POR-09` | §6 |
 
-**Não fecha:** `LNET-01`, os valores, o crate, o teste, o `/metrics` novo, o `wyd-server`, o codec e o gate
+**Não fecha:** `LNET-01`, os valores, o crate, o teste, o `/metrics` novo, o `wyd-server`, o codec e a verificação
 do sistema. `LBOT-03` segue aberta como medição, mas passa a ter um caminho interpretável quando o perfil
 de teste for declarado.
 
@@ -120,7 +120,7 @@ por compatibilidade sem prova; **C** por ambiguidade.
 build não suportado com erro tipado. Negociar versão (B) exigiria tabela de compatibilidade e testes por
 versão, e não é o que a `0.1.0` faz. O formato do erro e o lugar da versão no fio não são desta página:
 o layout é de `wyd-protocol`. A lacuna fechou por decisão; o teste do handshake nasce com a
-implementação, no gate do sistema.
+implementação, na verificação do sistema.
 
 ### Q-NET-4 — O que o transporte expõe em métrica e log?
 
@@ -147,7 +147,7 @@ já decidiu que a telemetria vem de fonte externa e o portal mostra “não medi
 duas primeiras; log de payload contradiz a terceira. O transporte expõe **conexões, erros por tipo,
 bytes e latência** e registra **só metadados** (evento, sessão, tamanhos, caminho); nome, rótulo e
 unidade das métricas são implementação, não decisão pendente. A lacuna `LNET-04` fechou por essa regra;
-`LNET-01` não fecha, porque o valor do limite é medição (§4 `Q-NET-1`). A pauta em `../../wyd-ops/docs/pauta-de-decisoes-pendentes.md` e `../../lacunas.md`
+`LNET-01` não fecha, porque o valor do limite é medição (§4 `Q-NET-1`). A pauta em `../../checklist-aceite-donos.md` e `../../lacunas.md`
 registram as respostas.
 
 ## 5. Cobertura das lacunas

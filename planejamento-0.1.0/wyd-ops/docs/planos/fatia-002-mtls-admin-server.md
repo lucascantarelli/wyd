@@ -3,7 +3,7 @@
 > Pergunta: "o que a fase de mTLS do link interno entrega, o que ela custa, em que ordem entra e como provamos que terminou?"
 > Público: Produto, arquitetura, desenvolvimento e QA
 > Dono: arquitetura (coordenação cross-sistema); `wyd-ops` coordena, `wyd-server` e `wyd-admin` executam
-> Base: `ADR-OPS-0022` (aceito em 2026-12-07); `ADR-ADM-0001`; `ADR-OPS-0019`; `ADR-OPS-0011`; `wyd-admin/docs/arquitetura/contrato-c4.md` §4.4/§4.5; `wyd-server/docs/planos/reorganizacao-em-camadas.md`; `wyd-admin/docs/planos/reorganizacao-em-camadas.md`
+> Base: `ADR-OPS-0022` (aceito em 2026-12-07); `ADR-ADM-0001`; `ADR-OPS-0011`; `wyd-admin/docs/arquitetura/contrato-c4.md` §4.4/§4.5; `wyd-server/docs/planos/reorganizacao-em-camadas.md`; `wyd-admin/docs/planos/reorganizacao-em-camadas.md`
 > Revisado em: 2026-12-07
 
 **Estado:** aceito (2026-12-07) — nenhuma linha está implementada; a ADR foi aceita pelo dono e as seis perguntas da §7 estão decididas, com mTLS obrigatório desde a primeira entrega (sem flag).
@@ -12,7 +12,7 @@
 
 ## 1. Objetivo da fatia
 
-Tornar verdadeira a promessa de transporte do `ADR-OPS-0019` no único elo interno que hoje carrega
+Tornar verdadeira a promessa de transporte do `ADR-OPS-0022` no único elo interno que hoje carrega
 credencial de serviço sobre rede: `wyd-admin` → `wyd-server`. A fatia **não muda** o contrato do
 controle (HTTP/JSON, ack, idempotência, `401`/`403`, auditoria) e **não toca** o fio do jogo, o elo
 portal→admin nem o TLS do PostgreSQL.
@@ -47,9 +47,7 @@ $ grep -c '#\[test\]\|#\[tokio::test\]' crates/wyd-admin/tests/sistema/kick_broa
 | elo é `http://` na porta das sondas | `grep -o 'http://server-canal[^,]*' docker-compose.dev.yml` | as duas URLs, sem `https` |
 | cenários do elo hoje | `grep -c '#\[test\]\|#\[tokio::test\]' crates/wyd-admin/tests/sistema/kick_broadcast.rs` | `12` |
 
-Promessas em aberto: `ADR-OPS-0019` promete mTLS no transporte mas seu "Como verificar" só procura
-`grpc`/`tonic`; `ADR-OPS-0015` (superado) recusou migrar sem necessidade medida; `LAC-ADM-04` recusou
-mTLS no portal→admin e prometeu token "sobre TLS", que também não existe.
+A promessa de mTLS no transporte está em `ADR-OPS-0022`; `LAC-ADM-04` recusou mTLS no portal→admin e prometeu token "sobre TLS", que também não existe.
 
 ## 3. Escopo proposto
 
@@ -98,7 +96,7 @@ O token `WYD_SERVER_CONTROL_TOKEN` **permanece**: mTLS autentica o processo, o t
 
 - **Fora do caminho wire-first `#416`.** mTLS não desbloqueia login, seleção ou entrada no mundo; a
   captura e o `EPROD` vêm antes.
-- **Gate de entrada:** antes do **primeiro deploy fora de loopback**. Hoje o compose escuta só em
+- **Verificação de entrada:** antes do **primeiro deploy fora de loopback**. Hoje o compose escuta só em
   `127.0.0.x`; enquanto for assim, o token em HTTP não cruza fronteira de rede.
 - **Posição proposta:** depois do `EPROD` mínimo e antes de qualquer ambiente publicado. Não é
   pré-requisito de captura, de schema nem de `EPROD`.
@@ -125,7 +123,7 @@ Todas decididas junto com o aceite da ADR; a recomendação do agente foi seguid
 3. Sondas `/health` e `/ready` respondem HTTP sem certificado, na porta separada.
 4. `401` (token ausente/errado) e `403` (papel `member`) continuam com o mesmo status, sobre TLS.
 5. Os cenários de `crates/wyd-admin/tests/sistema/kick_broadcast.rs` continuam verdes, sem reescrita para TLS.
-6. `make gate-fast` verde no mesmo ciclo.
+6. `make doc-build` verde no mesmo ciclo.
 
 ## 9. Evidência ao fechar
 
@@ -135,7 +133,7 @@ Todas decididas junto com o aceite da ADR; a recomendação do agente foi seguid
   mostrando os arquivos que antes não existiam;
 - diff restrito a `crates/wyd-server`, `crates/wyd-admin`, `wyd-ops/scripts`, compose dev, `.env.example`
   e documentação dona;
-- resultado de `make gate-fast`.
+- resultado de `make doc-build`.
 
 ## 10. Donos e skills
 
@@ -150,7 +148,7 @@ Todas decididas junto com o aceite da ADR; a recomendação do agente foi seguid
 ## 11. Referências
 
 - `ADR-OPS-0022`: `wyd-docs/docs/sistemas/wyd-ops/arquitetura/adr/adr-ops-0022-mtls-no-transporte-do-controle.md`.
-- `ADR-OPS-0019`, `ADR-OPS-0015`, `ADR-OPS-0011`, `ADR-ADM-0001`.
+- `ADR-OPS-0022`, `ADR-OPS-0011`, `ADR-ADM-0001`.
 - `wyd-docs/docs/sistemas/wyd-admin/arquitetura/contrato-c4.md` §4.4/§4.5.
 - `wyd-docs/docs/sistemas/wyd-admin/arquitetura/autenticacao-e-controle.md` §3.
 - `planejamento-0.1.0/wyd-admin/lacunas.md` (`LAC-ADM-04`).

@@ -4,7 +4,7 @@ name: pages
 # existe em push de `develop` e em dispatch: dentro do `ci.yml` ele aparecia como
 # "pulado" em todo pull request, sem provar nada sobre o PR.
 #
-# O `gate-docs` continua no `ci.yml` e segue sendo o check obrigatório. O gate
+# O `gate-docs` continua no `ci.yml` e segue sendo o check obrigatório. A verificação
 # roda de novo aqui porque o `deploy-pages` só aceita artefato do próprio run:
 # `upload-pages-artifact` de outro workflow não é consumível.
 
@@ -41,7 +41,7 @@ jobs:
       - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
         with:
           python-version: "3.15"
-      - name: Gate do site (inclui testes dos verificadores)
+      - name: Verificação do site (inclui testes dos verificadores)
         uses: ./.github/actions/docs-check
       - name: Guardar artefato
         uses: actions/upload-pages-artifact@fc324d3547104276b827a68afc52ff2a11cc49c9 # v5.0.0

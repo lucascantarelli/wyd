@@ -1,16 +1,14 @@
 > Pergunta: "onde mora o dinheiro — cidade, preço, loja, imposto, cash e ledger — e como o saldo é provado?"
 > Público: Arquiteto de schema e desenvolvedor do `wyd-db`
 > Dono: equipe do wyd-db
-> Base: `ddl-confirmado.md` §5.2, §5.14, §5.34; `migrations-checklist.md` §2; `0011_game_economy.md`
-> Revisado em: 2026-11-22
 
-**Estado:** proposto (2026-11-22) — DDL fechado, série não aplicada.
+**Estado:** proposto.
 
 ## Propósito do domínio
 
 Economia é **quanto vale e quem paga**: preço de NPC, loja pessoal, imposto de cidade e o dinheiro
 "cash" do portal (compra, bônus diário, capa de reino). Onze tabelas de `0011` (dez) e `0005` (o ledger da
-conta, que fecha o saldo com motivo); desde 2026-11-22 o domínio também cobre o **mercado entre
+conta, que fecha o saldo com motivo); o domínio também cobre o **mercado entre
 jogadores** — as onze tabelas do lote `0034` (`M31`), que usam o mesmo crédito do portal.
 
 **Não cobre:** ouro do personagem (`game.character.coin`, em [personagem](dominio-personagem.md)),
@@ -52,7 +50,7 @@ carteira da conta ([acesso](dominio-acesso.md)), refino como custo (`dominio-ref
 | `portal.market_dispute` | disputa de uma transação, com desfecho e autor | `wyd_portal` | `wyd_portal`, `wyd_read` | `gerado/market_dispute.md` |
 | `game.market_escrow` | custódia do item fora do inventário, escrita pelo executor | `wyd_admin` | `wyd_admin`, `wyd_game`, `wyd_read` | `gerado/market_escrow.md` |
 
-As onze têm página em `gerado/` desde o lote 15 (`M26`, 2026-11-22), com estado `proposto`: o DDL está
+As onze têm página em `gerado/` desde o lote 15, com estado `proposto`: o DDL está
 fechado e a série não foi aplicada. `gerado/index.md` é o dono da contagem.
 
 Escreve e lê das dez primeiras são de `0011` §8, dono da permissão delas: `wyd_game` escreve as
@@ -147,7 +145,7 @@ do próprio schema: `daily_reward_claim.reward_item_id` tem FK `RESTRICT` para `
 
 | Ponto | Falta |
 |---|---|
-| motivos de `city_tax_ledger` | lista fechada, sem significado documentado no planejamento novo |
+| motivos de `city_tax_ledger` | lista fechada, sem significado documentado no especificação atual |
 | mapa da cidade | `map_id` nulo até trace do cliente |
 | regra de conversão crédito↔ouro | contrato do BFF; o schema só guarda o valor |
-| efeito de `duration_days` do item cash | semântica do legado, sem consumidor provado |
+| efeito de `duration_days` do item cash | semântica de referência, sem consumidor provado |

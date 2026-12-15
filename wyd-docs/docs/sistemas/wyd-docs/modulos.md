@@ -3,78 +3,54 @@
 > Pergunta: "o que cada módulo do `wyd-docs` entrega, suas interfaces, dependências, testes, segurança, monitoramento e DoD?"
 > Público: Desenvolvimento
 > Dono: `wyd-docs`
-> Base: `docs/arquitetura/componentes.md`; `docs/specs/requisitos.md`
-> Revisado em: 2026-11-25
 
-**Estado:** proposto (2026-11-25; módulo `gate` implementado em 2026-11-26).
+**Estado:** proposto.
 
-## Módulos
-
-### montagem
-- **Objetivo:** montar `.build/docs/` a partir de `wyd-docs/docs/` e gerar navegação.
-- **Escopo:** `wyd-ops/src/wyd_ops/docs/build.py`.
-- **Interfaces:** build.
-- **Dependências:** sistemas.
-- **Testes:** caminho relativo preservado; sem conteúdo interno.
-- **Segurança:** sem conteúdo interno publicado.
+## montagem
+- **Objetivo:** publicar `wyd-docs/docs/` com o Zensical.
+- **Escopo:** `wyd-docs/zensical.toml` e `make doc-build`.
+- **Interfaces:** build estrito; link e âncora reprovam.
+- **Dependências:** sistemas e páginas de `wyd-docs/docs/`.
+- **Testes:** `make doc-build` verde.
+- **Segurança:** nenhum conteúdo interno publicado.
 - **Monitoramento:** n/a.
-- **DoD:** build gera `.build/docs/`.
+- **DoD:** site gerado em `wyd-docs/site/`.
 
-### gate
-- **Objetivo:** orquestrar `full`, `fast` e `check` com resumo curto e `--json`.
-- **Escopo:** `wyd-ops/src/wyd_ops/cli.py`, `wyd-ops/src/wyd_ops/gate/workspace.py`, `Makefile` (`make doc-build`).
-- **Interfaces:** pass/fail e JSON; detalhes sob demanda.
-- **Dependências:** site gerado no full; checks nativos no fast.
-- **Testes:** um teste por domínio em `wyd-ops/tests/gate/checks/test_lacunas.py` e irmãos; `make test-gate`.
+## tema
+- **Objetivo:** tema, cores, busca e claro/escuro.
+- **Escopo:** `wyd-docs/zensical.toml` e `wyd-docs/docs/assets/stylesheets/wyd.css`.
+- **Interfaces:** configuração do Zensical.
+- **Dependências:** Zensical 0.1.x.
+- **Testes:** build estrito.
 - **Segurança:** n/a.
 - **Monitoramento:** n/a.
-- **DoD:** gate verde.
+- **DoD:** tema aplicado no site publicado.
 
-### checks
-- **Objetivo:** regras de layout, links, alvos, lacunas, contagens, censos, capacidades, hoje, skills e workflows; `_texto.py` guarda a leitura comum (linha lógica, frase e isenção por data).
-- **Escopo:** `wyd-ops/src/wyd_ops/gate/checks/*.py`.
-- **Interfaces:** pass/fail.
-- **Dependências:** `Workspace` compartilhado.
-- **Testes:** fixtures por domínio em `wyd-ops/tests/gate/fixtures_lacunas.py` e irmãos.
-- **Segurança:** n/a.
-- **Monitoramento:** n/a.
-- **DoD:** gate verde.
-
-### tema
-- **Objetivo:** tema Jinja (base.html, estilo.css, site.js, mermaid.js).
-- **Escopo:** templates + assets.
-- **Interfaces:** renderização.
-- **Dependências:** MkDocs 2.0.dev6.
-- **Testes:** claro/escuro.
-- **Segurança:** n/a.
-- **Monitoramento:** n/a.
-- **DoD:** tema próprio.
-
-### publicacao
+## publicacao
 - **Objetivo:** workflow de CI e GitHub Pages.
-- **Escopo:** `.github/workflows/ci.yml` (job `gate-docs`), `.github/workflows/pages.yml`, `.github/actions/docs-check/`.
-- **Interfaces:** push.
-- **Dependências:** wyd-ops.
-- **Testes:** build + verificação no CI.
+- **Escopo:** `.github/workflows/ci.yml` (job `imagem-docs`) e `.github/workflows/pages.yml`.
+- **Interfaces:** push em `develop` e dispatch.
+- **Dependências:** `make doc-build`.
+- **Testes:** build + publicação no CI.
 - **Segurança:** permissões mínimas.
-- **Monitoramento:** status de publicação.
-- **DoD:** rollback validado.
+- **Monitoramento:** status da publicação.
+- **DoD:** Pages publica `develop`.
 
-### redirects
-- **Objetivo:** mapa origem → destino.
-- **Escopo:** `redirects.tsv`.
-- **Interfaces:** stub de redirect.
-- **Dependências:** `wyd-ops/src/wyd_ops/gate/checks/links.py`.
-- **Testes:** redirect válido/inválido.
+## redirects
+- **Objetivo:** mapa origem → destino em `redirects.tsv`.
+- **Escopo:** `wyd-docs/redirects.tsv`.
+- **Interfaces:** redirect de página renomeada.
+- **Dependências:** build estrito.
+- **Testes:** link e redirect válidos.
 - **Segurança:** n/a.
 - **Monitoramento:** n/a.
-- **DoD:** origem duplicada reprova.
+- **DoD:** origem duplicada reprova na revisão.
 
-### metricas
+## metricas
 - **Objetivo:** definição e coleta da métrica do site.
-- **Escopo:** `docs/planos/metricas.md`.
+- **Escopo:** `planejamento-0.1.0/wyd-docs/docs/planos/metricas.md`.
 - **Interfaces:** número reproduzível.
-- **Dependências:** `wyd-ops/src/wyd_ops/gate/checks/contagens.py`.
+- **Dependências:** revisão.
 - **Testes:** métrica reproduzível.
 - **Segurança:** n/a.
 - **Monitoramento:** n/a.

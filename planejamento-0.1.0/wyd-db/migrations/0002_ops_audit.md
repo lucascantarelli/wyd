@@ -39,7 +39,7 @@ tentou autenticar e como falhou** (`login_attempt`) e **qual configuração pass
 antes e depois** (`config_revision` + `config_change`).
 
 ## 3. Pré-requisitos
-**Sem arquivo no repositório:** `db/roles.sql` — caminho planejado (ou nome do legado citado como referência); nenhum desses arquivos está versionado hoje.
+**Sem arquivo no repositório:** `db/roles.sql` — caminho planejado (ou nome de referência citado como referência); nenhum desses arquivos está versionado hoje.
 
 1. `db/roles.sql` aplicado por `wyd-db provision apply` — os papéis do cluster existem antes do `0001`.
 2. `0001_bootstrap` aplicado: `ops` existe, pertence a `wyd_owner`, e `wyd_game`/`wyd_portal` têm
@@ -64,7 +64,7 @@ CREATE TABLE ops.audit_log (
     actor_id    BIGINT,
     actor_ref   TEXT,
     action      TEXT NOT NULL,
-    -- Herdados do legado (TEXT). Virar JSONB é decisão que ninguém tomou; não entra por gosto.
+    -- Herdados de referência (TEXT). Virar JSONB é decisão que ninguém tomou; não entra por gosto.
     target      TEXT NOT NULL DEFAULT '',
     detail      TEXT NOT NULL DEFAULT '',
     CONSTRAINT pk_audit_log PRIMARY KEY (id),
@@ -214,7 +214,7 @@ Depois deste `down`, `ops` continua existindo (criado em `0001`) e vazio de tabe
 | `actor_id` | `BIGINT` | sim | — | `portal.person.id` ou `game.account.id`, conforme o tipo; sem FK, por desenho. |
 | `actor_ref` | `TEXT` | sim | — | Nome do processo quando `actor_kind = 'system'`. |
 | `action` | `TEXT` | não | — | Verbo auditado (ex.: `config.apply`, `person.suspend`). |
-| `target` | `TEXT` | não | `''` | Alvo legível do evento, herdado do legado como texto. |
+| `target` | `TEXT` | não | `''` | Alvo legível do evento, herdado de referência como texto. |
 | `detail` | `TEXT` | não | `''` | Detalhe livre do evento; nunca segredo. |
 
 ### 6.2 `ops.login_attempt`
@@ -301,7 +301,7 @@ histórico; ele não abre `audit_log` para o portal.
 
 ## 9. Prova de execução
 
-PG17 efêmero, sem tocar a série herdada. Supõe `provision apply` feito e conexão como `wyd_migrator`.
+PG17 efêmero, sem tocar as migrations aplicadas. Supõe `provision apply` feito e conexão como `wyd_migrator`.
 
 ```bash
 psql "$DSN" -v ON_ERROR_STOP=1 -f crates/wyd-db/migrations/0001_bootstrap.sql

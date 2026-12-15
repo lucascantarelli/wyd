@@ -33,7 +33,7 @@ description: Implementa cenário de simulação do WYD reproduzível — seed fi
 | Lacunas | `planejamento-0.1.0/wyd-sim/lacunas.md` §1 | o que bloqueia a execução |
 | Código | `crates/wyd-sim/` | crate da simulação |
 | Teste | unidade no módulo; `crates/wyd-sim/tests/` quando a página abrir a pasta | prova |
-| Gate | `make doc-build` | verificação |
+| Documentação | `make doc-build` | build estrito do site (links e âncoras) |
 
 Fluxo de issue, prova de teste e revisão vêm de `executar-issue`, `escrever-testes` e
 `revisar-entrega`; esta skill só cobre o que é próprio do cenário de simulação.
@@ -42,7 +42,7 @@ Fluxo de issue, prova de teste e revisão vêm de `executar-issue`, `escrever-te
 
 - Rodar duas vezes com a mesma seed devolve o mesmo resultado (golden).
 - Trocar a seed muda o resultado, mas não a ordem de grandeza.
-- `cargo test --manifest-path crates/wyd-sim/Cargo.toml` verde (sem workspace na raiz).
+- `cargo test -p wyd-sim` verde (workspace Cargo único na raiz).
 
 ## Quando parar e perguntar
 
@@ -53,4 +53,3 @@ Fluxo de issue, prova de teste e revisão vêm de `executar-issue`, `escrever-te
 
 - **Aleatoriedade sem seed** e conclusão que não se reproduz.
 - **Reimplementar a regra** dentro da simulação e divergir do servidor.
-- **Usar dado do `deprecated/`** como entrada.

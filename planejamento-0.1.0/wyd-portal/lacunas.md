@@ -40,7 +40,7 @@ de dano/alcance, sem bloquear a F7.
 - **Critério de pronto:** especificação `aceita` com `RF-POR` para ranking e para o pedido de compra,
   decisão registrada de quem entrega o item (fila drenada ou comando com idempotência) e teste de
   compra recusada/entregue. **Desbloqueio:** decisão do dono sobre (1)–(3).
-- **Estado:** fechada (2026-12-06). Decisões respondidas pelo dono: (1) ranking top N (100) por recorte (nível, fama, guilda, PvP), janela 'sempre' com cache 60s; (2) moeda premium comprada via provedor externo, saldo em portal, auditoria por pedido; (3) entrega via pedido drenado pelo wyd-admin com idempotência (consistente com LAC-POR-01/OW-6); (4) estorno devolve saldo, item não entregue reabre o pedido com alerta; (5) portal ganha portal.shop_catalog, portal.shop_order, portal.premium_balance; wyd-db fornece game.character. Nada foi implementado e nenhuma tabela foi criada ainda. Evidência: `planejamento-0.1.0/wyd-ops/docs/planos/decisoes-abertas.md`.
+- **Estado:** fechada (2026-12-06). Decisões respondidas pelo dono: (1) ranking top N (100) por recorte (nível, fama, guilda, PvP), janela 'sempre' com cache 60s; (2) moeda premium comprada via provedor externo, saldo em portal, auditoria por pedido; (3) entrega via pedido drenado pelo wyd-admin com idempotência (consistente com LAC-POR-01/OW-6); (4) estorno devolve saldo, item não entregue reabre o pedido com alerta; (5) portal ganha portal.shop_catalog, portal.shop_order, portal.premium_balance; wyd-db fornece game.character. Nada foi implementado e nenhuma tabela foi criada ainda. Evidência: `planejamento-0.1.0/checklist-aceite-donos.md`.
 - **Spec (`V`, 2026-12-07):** a página `planejamento-0.1.0/wyd-portal/docs/specs/g-18-ranking-e-cash-shop.md`
   está `aceito`; a parte "especificação `aceita`" do critério de pronto está cumprida e resta o teste
   de compra recusada/entregue.
@@ -104,22 +104,22 @@ de dano/alcance, sem bloquear a F7.
 - **O que fica fora desta decisão:** intervalo de coleta, retenção, dashboards e alertas são do
   `wyd-ops`; a rede e a credencial entre o BFF e a API de métricas são contrato do `wyd-ops` ainda
   sem forma publicada. O portal não substitui o Grafana: o NOC resume e o Grafana investiga.
-- **Paridade com o legado (`H`):** `deprecated/docs/arquitetura/adr/0018-telemetria-tracing.md` já
-  declara `/metrics` Prometheus, métricas `wyd_*` e `WYD_METRICS_ADDR`, e `deprecated/docker/monitoring/`
-  reúne Prometheus, Grafana, Loki, Alloy, Alertmanager e blackbox. A decisão **amplia** o legado: a
+- **Paridade com a referência (`H`):** `referência do jogo` já
+  declara `/metrics` Prometheus, métricas `wyd_*` e `WYD_METRICS_ADDR`, e `referência do jogo`
+  reúne Prometheus, Grafana, Loki, Alloy, Alertmanager e blackbox. A decisão **amplia** a referência: a
   mesma fonte passa a alimentar o NOC do portal, sem perder o que já existe.
 - **Opções apresentadas:** (1) fonte externa — `/metrics` Prometheus + pilha do `wyd-ops`, portal por
   API — **escolhida**; (2) tabela de série em `ops` alimentada por coletor — recusada por duplicar no
   banco uma medição que o Prometheus já guarda, com retenção própria e risco de divergir; (3) BFF
-  chamando o endpoint do servidor direto — recusada por não ter histórico nem a pilha que o legado já
+  chamando o endpoint do servidor direto — recusada por não ter histórico nem a pilha que a referência já
   opera.
 - **Por que:** uma medição, uma fonte e um dono; o portal ganha histórico e alerta sem criar schema e
-  sem perder função em relação ao legado.
+  sem perder função em relação à referência.
 - **Dono:** `wyd-ops` + arquitetura. **Evidência:** resposta do dono a `ask_questions`, 2026-11-20;
   refletida em `docs/specs/requisitos.md` (`RF-POR-010`), `docs/arquitetura/consumo-do-banco.md`
   (§2/§8), `docs/arquitetura/rotas-e-permissoes.md` (§3/§6), `docs/arquitetura/fronteira.md` (§4/§8),
   `docs/specs/analise-do-prompt.md` e `docs/planos/index.md` (F4).
-- **Reconfirmada em 2026-11-20, com a expansão do monitoramento:** as seis telas do portal legado
+- **Reconfirmada em 2026-11-20, com a expansão do monitoramento:** as seis telas do portal referência
   (resumo, servidor, Prometheus, painéis, logs e telemetria do launcher) usam Prometheus, Loki e
   Grafana do `wyd-ops`; o dono recusou tabela de eventos em `portal` e recusou reduzir o escopo.
   Contrato, paridade e degradação em `docs/arquitetura/monitoramento.md`; nenhuma tabela nova.

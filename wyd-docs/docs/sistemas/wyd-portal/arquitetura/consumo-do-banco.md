@@ -1,11 +1,8 @@
 > Pergunta: "o que a área administrativa consome do banco, com que operação e sob qual permissão?"
 > Público: Desenvolvedor novo e arquitetura
 > Dono: arquitetura + `wyd-db`
-> Base: `wyd-db/ddl-confirmado.md` §1/§2/§5.2/§5.5/§5.9–§5.14; `0001` (permissões); `0029` (views)
-> Revisado em: 2026-12-04
 
-**Estado:** aceito (2026-11-20); §3 corrigida em 2026-11-21 (`LAC-ADM-05`); §7.1 implementada em
-2026-12-04 (`V`, PR #336)
+**Estado:** aceito.
 
 O que a área administrativa consome do `wyd-db`, tela por tela. Tabela citada sem arquivo é dívida:
 as contagens confirmada/proposta estão em `plano-migrations.md` §3 e as que já têm DDL, em
@@ -16,7 +13,7 @@ as contagens confirmada/proposta estão em `plano-migrations.md` §3 e as que j�
 | Regra | Efeito |
 |---|---|
 | `wyd_portal` não tem `USAGE` em `game` (`P-17`) | leitura de jogo só pela view `game.v_live_session`/`portal.v_person_identity` (`0029`), quando existir |
-| Escrita administrativa em `game` | **bloqueada** por permissão; o BFF chama o `wyd-admin`, único executor (`LAC-POR-01`, decidida em 2026-11-20) |
+| Escrita administrativa em `game` | **bloqueada** por permissão; o BFF chama o `wyd-admin`, único executor (`LAC-POR-01`) |
 | Coluna “Escreve” de §2–§6 | nomeia a **tabela afetada**, não quem executa o SQL: tabela de `game` é escrita pelo `wyd-admin` (C4); tabela de `portal`/`ops`, pelo BFF |
 | Escrita em `portal` e `ops` | permitida ao `wyd_portal` pelo default privilege do `0001` |
 | toda mutação | grava `ops.audit_log` na mesma transação |
@@ -39,7 +36,7 @@ as contagens confirmada/proposta estão em `plano-migrations.md` §3 e as que j�
 **Limite declarado:** CPU, RAM, latência, logs, painéis e telemetria do launcher **não** vêm do banco.
 O NOC e as seis telas de monitoramento (38–43) leem do `wyd-db` sessão viva, capacidade configurada e
 ocupação; todo o resto vem das **APIs do Prometheus, do Loki e do Grafana** operadas pelo `wyd-ops`
-(`LAC-POR-06`, decidida e reconfirmada em 2026-11-20). O `/metrics` do `wyd-server` é a fonte, a pilha
+O `/metrics` do `wyd-server` é a fonte, a pilha
 coleta e retém, e o BFF consulta por HTTP — sem tabela de série em `portal` ou `ops`. Falha de consulta
 ou métrica ausente aparece como **“não medido”**, nunca `0`; a fonte e a degradação de cada número
 estão em `monitoramento.md` §2/§8.
@@ -54,7 +51,7 @@ estão em `monitoramento.md` §2/§8.
 | `/admin/contas/[id]` | `account`, `account_wallet`, `account_ledger`, `account_moderation`, `ops.login_attempt` | — (bloqueio/desbloqueio executado pelo `wyd-admin`, C4 §4.1) | `0005`, `0002` |
 | `/admin/seguranca` | `portal.person`, `person_session`, `account_moderation`, `person_authenticator` | `person_session` (revogar), `person_authenticator` (reset de staff); bloqueio/desbloqueio de conta pelo `wyd-admin` (C4 §4.1) | `0003`, `0004`, `0005`, `0031` |
 
-**Corrigido em 2026-11-21 (`LAC-ADM-05`, fechada no `wyd-admin`):** a escrita de
+**Corrigido (`LAC-ADM-05`, fechada no `wyd-admin`):** a escrita de
 `game.account_moderation` é do `wyd-admin`, nunca do portal. `P-17` nega `USAGE` em `game` a
 `wyd_portal`, e o C4 fixa `POST /accounts/{account_id}/moderation` como única via
 (`fronteira.md` §3; `wyd-admin/docs/arquitetura/contrato-c4.md` §4.1). Ler a moderação segue a via
@@ -91,11 +88,11 @@ Ajuste manual de saldo (`account_wallet.coin`) **não** é escrita direta de tel
 | `/admin/conteudo/noticias` | `portal.news`, `portal.banner`, `portal.guide` | mesma tabela, com estado de publicação e autor | `0030` |
 | `/admin/launcher` | `portal.launcher_release` | versão, notas e URL do manifesto assinado | `0030` |
 
-**Decidido em 2026-11-20 (`LAC-POR-02`, `LAC-POR-03`):** notícia, banner e guia são **três tabelas em
+**Decidido (`LAC-POR-02`, `LAC-POR-03`):** notícia, banner e guia são **três tabelas em
 `portal`** (`news`, `banner`, `guide`), e o launcher ganha **uma** tabela em `portal`
 (`launcher_release`) com versão, notas e URL do manifesto assinado — o binário e a assinatura ficam no
 `wyd-ops`. Essas **4 tabelas não existem nas 92 originais** de `plano-migrations.md` §3: o lote
-`0024_portal_content.sql` foi desenhado e aprovado em 2026-11-20 e está em
+`0024_portal_content.sql` foi desenhado e está em
 `crates/wyd-db/migrations/0024_portal_content.sql` (texto DDL em `ddl-confirmado.md` §5.15),
 com colunas, `PK`/`FK`, `DEFAULT`, índices e constraints. Com a aprovação, a série ficou em **30
 arquivos / 96 tabelas** naquela data; com os lotes `0031` a `0035`, são **35 arquivos / 109 tabelas**, e as cinco tabelas dos dois adendos têm DDL fechado. É o número que este planejamento cita.
@@ -122,7 +119,7 @@ nomeadas, sem `JSONB`. A tela não inventa “chave mágica”: lista as chaves 
 A lista por tela repete tabela entre telas; acima estão as **tabelas distintas** citadas: 26 de
 `portal`, todas com DDL, 19 de `game`, 4 de `ops` e 3 de
 `content` (2 com DDL e `npc_definition` prevista em `0019`), mais as 2 views de `0029` — **52 citadas,
-das quais 51 têm DDL fechado**, + 2 views, medido neste arquivo em 2026-11-22 (`character_learned_skill`
+das quais 51 têm DDL fechado**, + 2 views, medido neste arquivo (`character_learned_skill`
 entrou com a armaria e as 11 do mercado com o lote `0034`).
 
 O monitoramento **não acrescenta tabela**: presença vem da view `game.v_live_session`, e métrica, log,
@@ -133,9 +130,9 @@ subiu de 39 para **52 citadas** (51 com DDL).
 
 ### 7.1 Views da armaria (F7–F11)
 
-As quatro views **têm DDL** desde o PR #336, no próprio `0023_views.sql` (sem migration nova); por isso
-continuam fora da contagem de tabelas, mas não são mais proposta. As onze **tabelas** da armaria e do
-mercado entraram na tabela principal em 2026-11-22, com o lote `0034` (`M31`).
+As quatro views **têm DDL** no próprio `0023_views.sql` (sem migration nova); por isso
+continuam fora da contagem de tabelas. As onze **tabelas** da armaria e do
+mercado entraram na tabela principal, com o lote `0034` (`M31`).
 
 | Schema | Objetos |
 |---|---|
@@ -145,7 +142,7 @@ mercado entraram na tabela principal em 2026-11-22, com o lote `0034` (`M31`).
 
 | Assunto | Onde fecha |
 |---|---|
-| Forma do contrato HTTP do `wyd-admin` | proposto em 2026-11-22 em `wyd-admin/docs/arquitetura/contrato-c4.md` (inclui a custódia de item, §4.9–§4.13) |
+| Forma do contrato HTTP do `wyd-admin` | proposto em `wyd-admin/docs/arquitetura/contrato-c4.md` (inclui a custódia de item, §4.9–§4.13) |
 | Lote das 4 tabelas novas em `portal` | `wyd-db` (dono da série) |
 | Séries históricas de métricas | `wyd-ops` (Prometheus/Grafana); o portal só consulta a API (`LAC-POR-06`) |
 | DDL de `portal.person_authenticator` | fechado no lote `0031` (`ddl-confirmado.md` §5.20); mecanismo em `LAC-POR-05` |
@@ -154,4 +151,4 @@ mercado entraram na tabela principal em 2026-11-22, com o lote `0034` (`M31`).
 
 *Página de planejamento. As consultas vivem no gateway `wyd-admin` (`crates/wyd-admin`); o
 `wyd-portal` não tem `pg` em `src/` e o E2E chama o gateway contra PostgreSQL real. A carga de 10 mil
-anúncios no fechamento do mercado não foi medida (`V`, 2026-12-04).*
+anúncios no fechamento do mercado não foi medida.*

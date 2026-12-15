@@ -16,7 +16,8 @@ Não use para semear conteúdo de release: isso é seed da série, com dado medi
 
 - `wyd-docs/docs/sistemas/wyd-db/guia-teste/` e
   `planejamento-0.1.0/wyd-db/specs/dados-de-teste.md` (dono das fixtures).
-- PostgreSQL 17 de teste (`make db-up`) e a série aplicada (`provar-schema`, passo 1).
+- PostgreSQL 17 de teste (`docker compose up -d --wait db`) e a série aplicada (`provar-schema`, passo 1).
+ Use `docker compose up -d --wait db` e `docker compose run --rm db-init`.
 
 ## Passos
 
@@ -34,7 +35,7 @@ Não use para semear conteúdo de release: isso é seed da série, com dado medi
 ## Como verificar
 
 ```bash
-# sem psql no host: o harness usa `docker exec` do container do `make db-up`
+# sem psql no host: o harness usa `docker exec` do container do serviço `db`
 WYD_DB_TEST_CONTAINER=$(docker compose ps -q db) \
 WYD_DB_TEST_USER=postgres WYD_DB_TEST_DB=wyd \
   cargo test --manifest-path crates/wyd-db/Cargo.toml --test sistema -- --test-threads=1
@@ -47,7 +48,6 @@ que não há dependência de ordem.
 
 - O teste exige conteúdo real (item, skill, NPC) que não existe medido: registre a lacuna; não invente
   linha só para o teste passar.
-- A fixture só funciona com dado vindo do `deprecated/`: pare — nível 4 não entra, nem em teste.
 
 ## Armadilhas
 

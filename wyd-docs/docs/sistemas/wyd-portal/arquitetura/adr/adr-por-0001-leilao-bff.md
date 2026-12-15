@@ -3,16 +3,12 @@
 > Pergunta: "quem fecha o leilão e quem agenda/alerta?"
 > Público: Arquitetura e desenvolvimento
 > Dono: `wyd-portal`
-> Base: `wyd-docs/docs/sistemas/wyd-portal/...`; `LAC-POR-09` (fechada 2026-11-23)
-> Revisado em: 2026-11-25
 
-**Estado:** aceito (2026-11-25) — aprovado pelo dono.
-
-**Implementação:** [#433](https://github.com/lucascantarelli/wyd/issues/433)
+**Estado:** aceito.
 
 ## Contexto
 
-`LAC-POR-09` fechou em 2026-11-23: o BFF do portal fecha o leilão; o `wyd-ops` agenda e alerta.
+`LAC-POR-09` fechou: o BFF do portal fecha o leilão; o `wyd-ops` agenda e alerta.
 
 ## Decisão
 
@@ -36,4 +32,4 @@ responsabilidade do `wyd-ops`. Job idempotente com `SKIP LOCKED`.
 
 ## Referências
 
-- Lacuna: `LAC-POR-09` (fechada 2026-11-23).
+- Lacuna: `LAC-POR-09`.

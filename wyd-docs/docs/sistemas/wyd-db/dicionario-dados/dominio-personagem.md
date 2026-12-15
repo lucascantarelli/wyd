@@ -1,10 +1,8 @@
 > Pergunta: "o que é um personagem no banco, o que é estado dele e o que o schema garante?"
 > Público: Arquiteto de schema e desenvolvedor do `wyd-db`
 > Dono: equipe do wyd-db
-> Base: `ddl-confirmado.md` §5.10, §5.8; `migrations-checklist.md` §2; `0006_game_character.md`
-> Revisado em: 2026-11-21
 
-**Estado:** proposto (2026-11-21) — DDL fechado, série não aplicada.
+**Estado:** proposto.
 
 ## Propósito do domínio
 
@@ -82,5 +80,5 @@ nome de personagem apagado volta a ficar livre, e a vaga também.
 |---|---|
 | significado de `class` 0–5 | o mapa classe→nome vem de `content.game_class`; a correspondência numérica é do cliente |
 | `tier` (mortal→nightmare) | a sequência está registrada, mas a regra de progressão entre tiers não tem trace |
-| `special_1..4` e `flags` | campos do `STRUCT_MOB` sem consumidor provado no planejamento novo |
+| `special_1..4` e `flags` | campos do `STRUCT_MOB` sem consumidor provado no especificação atual |
 | `regen_hp`/`regen_mp` como taxa | unidade por tick não verificada |

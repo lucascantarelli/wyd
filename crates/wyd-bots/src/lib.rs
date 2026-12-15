@@ -7,10 +7,11 @@
 #![forbid(unsafe_code)]
 #![deny(missing_docs)]
 
+pub mod adaptador;
 pub mod coexistence_bot;
 pub mod config;
-pub mod environment;
 pub mod load_bot;
+pub mod porta;
 pub mod qa_bot;
 pub mod reporting;
 pub mod scenario_runner;

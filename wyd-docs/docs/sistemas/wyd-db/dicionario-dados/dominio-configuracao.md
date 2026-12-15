@@ -1,15 +1,13 @@
 > Pergunta: "onde mora o que é configurável — versão do conteúdo, revisão de configuração e ajuste de staff — e como o antes/depois é provado?"
 > Público: Arquiteto de schema e desenvolvedor do `wyd-db`
 > Dono: equipe do wyd-db
-> Base: `ddl-confirmado.md` §3, §5.9, §5.21, §5.22; `migrations-checklist.md` §2
-> Revisado em: 2026-11-21
 
-**Estado:** proposto (2026-11-21) — DDL fechado, série não aplicada.
+**Estado:** proposto.
 
 ## Propósito do domínio
 
 Configuração é **o que muda sem deploy**: a versão do conteúdo aplicado, o valor de uma chave de regra e
-o registro de quem mudou o quê. O desenho separa três coisas que o legado misturava:
+o registro de quem mudou o quê. O desenho separa três coisas que a referência misturava:
 
 1. **versão** — `content.content_version`, linha única, incrementa a cada seed aplicado;
 2. **valor** — em `content`, como `game_setting`/`game_matrix` (seed) e as tabelas de override de `0022`;
@@ -75,12 +73,12 @@ tabelas de `ops`.
   explícita.
 - `game_setting` e `game_matrix` são **seed-only**: o runtime não escreve `content`; a edição viva de
   taxa acontece nas tabelas de override (`0022`), que são as únicas com `UPDATE` para o portal.
-- `M21` (2026-11-20) colocou a edição na área administrativa do portal — o jogo lê, não configura.
+- `M21` colocou a edição na área administrativa do portal — o jogo lê, não configura.
 
 ## `H` — semântica não verificada
 
 | Ponto | Falta |
 |---|---|
 | catálogo de chaves de `game_setting` | cada chave só vira regra quando o runtime a consome; hoje não há lista fechada |
-| semântica de `game_matrix` por seção | blocos posicionais do legado, sem trace que prove o significado de cada índice |
+| semântica de `game_matrix` por seção | blocos posicionais de referência, sem trace que prove o significado de cada índice |
 | o que o staff edita na `0.1.0` | escopo da tela administrativa; o schema aceita qualquer alvo nomeado |

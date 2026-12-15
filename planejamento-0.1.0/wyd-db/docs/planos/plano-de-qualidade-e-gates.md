@@ -6,19 +6,19 @@
 
 **Estado:** proposto (2026-11-22)
 
-Um gate só vale se **reprova** alguma coisa. A regra da casa é curta: *constraint sem teste é
-comentário* (`padrao-banco.md` §10). O aceite da `0.1.0` é a soma de oito gates de série, dez itens
+Uma verificação só vale se **reprova** alguma coisa. A regra da casa é curta: *constraint sem teste é
+comentário* (`padrao-banco.md` §10). O aceite da `0.1.0` é a soma de oito checks de série, dez itens
 obrigatórios de página de migration, o contrato e o sistema, a fronteira entre papéis e a revisão de
 PR. Alguns têm comando; os que ainda não têm são conferência manual declarada, nunca “verde” por
 ausência.
 
-## 1. Gates de série (oito)
+## 1. Checks de série (oito)
 
-| Gate | O que prova | Comando ou prova | Reprova quando |
+| Verificação | O que prova | Comando ou prova | Reprova quando |
 |---|---|---|---|
 | estrutura | 38 arquivos contíguos; **0 tabela** ao fim do `down`, somando os 4 schemas | `psql` no PG17 efêmero: aplicar, `down` de todos, contar `pg_tables`/views | falta arquivo, há lacuna, sobra tabela ou view |
 | catálogo | 109 tabelas + 2 views no documento gerado, com schema, nota e fonte | `node tools/content/check-migrations.mjs` (previsto) e `contrato_catalogo` | tabela ausente, sem schema ou sem nota |
-| tipos | nenhum `serial`, `timestamp` sem fuso, `money`, `varchar` ou `enum` | conferência manual hoje; o gate automático é do PR de ferramentas | qualquer tipo proibido em coluna |
+| tipos | nenhum `serial`, `timestamp` sem fuso, `money`, `varchar` ou `enum` | conferência manual hoje; a verificação automático é do PR de ferramentas | qualquer tipo proibido em coluna |
 | constraints | 100% nomeadas; toda constraint tem teste que a viola e recebe o erro esperado | `contrato_migrations` + `sistema_pg` | constraint anônima ou invariante sem teste |
 | fronteira | `permission denied` para portal escrevendo em `game`; jogo não lê `portal.person` cru | `sistema_sessoes` e `psql` com a DSN de cada papel | a escrita passa ou a leitura crua funciona |
 | conteúdo | contagens de `plano-migrations.md` §4 idênticas às medidas; `content_version = 7` | consultas de contagem por dataset | qualquer contagem diverge ou a versão não fecha |
@@ -61,32 +61,32 @@ invariantes — `CAP-01` reprova na série viva, que tem seis furos
 | página | cabeçalho, `Base:` com fonte, número com data, estado no cabeçalho | revisão contra `docs/convencoes.md` | fonte ausente, número sem dono, placeholder |
 | PR | fmt, lint, teste, catálogo regenerado, issue vinculada, doc atualizada, sem segredo, sem `unwrap` novo em produção | revisão do checklist de `wyd-db-0.1.0.md` §6.11 | qualquer item aberto ou `unwrap` novo sem justificativa |
 
-## 5. Ordem e o que não é gate hoje
+## 5. Ordem e o que não é verificação hoje
 
 A ordem é a de `plano-migrations.md` §1: `provision render` → `provision apply` → `0001`…`0034` →
-catálogo → gates. O **corte vertical** de `0001`–`0007` é o primeiro gate que autoriza continuar; os
+catálogo → checks. O **corte vertical** de `0001`–`0007` é o primeiro verificação que autoriza continuar; os
 demais não substituem esse.
 
-O que **não** é gate hoje, e a página não finge que é:
+O que **não** é verificação hoje, e a página não finge que é:
 
 - o PR de ferramentas está em espera; `check-migrations` tem a contagem antiga cravada
   (`53 | 87`) e reprova a série nova por contagem, não por defeito;
 - `banco-parse` não lê schema qualificado, view nem `INET`, então o catálogo da série nova não é
   gerado por ele;
 - o `ci.yml` roda desde 2026-11-26 fmt, clippy, teste e cobertura de `wyd-db`/`wyd-launcher`; o que
-  falta é o gate de sistema por capacidade (`riscos.md` `R-3`, fechado);
+  falta é a verificação de sistema por capacidade (`riscos.md` `R-3`, fechado);
 - a suíte de contrato/sistema tem **6** alvos no `Cargo.toml` (verde em medidos em 2026-11-29), mas o
-gate anti-skip continua manual.
+verificação anti-skip continua manual.
 
-Enquanto isso, os gates de §1 são **conferência manual** registrada na revisão; quem assina a
+Enquanto isso, os checks de §1 são **conferência manual** registrada na revisão; quem assina a
 conferência responde por ela.
 
 ## 6. Exceção e quem aprova
 
-Não existe exceção silenciosa. Um gate que não pode rodar é **falha declarada com o motivo**, não
+Não existe exceção silenciosa. Uma verificação que não pode rodar é **falha declarada com o motivo**, não
 resultado neutro. Abrir exceção exige decisão do dono do `wyd-db`, com data, motivo e o que a
-substitui até o gate voltar; a decisão entra no registro de risco ou na issue que a motivou. Sem esse
-registro, o gate reprova.
+substitui até a verificação voltar; a decisão entra no registro de risco ou na issue que a motivou. Sem esse
+registro, a verificação reprova.
 
 ## 7. O que esta página não cobre
 

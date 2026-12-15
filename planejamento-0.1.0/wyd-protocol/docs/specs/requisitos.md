@@ -43,7 +43,7 @@ Requisito sem critério de aceitação é intenção. Numeração `RF-PRT-nnn` (
 ### RF-PRT-006 — Gerar catálogo de opcodes reprodutível
 - **Entrada:** tabela versionada.
 - **Saída:** `Opcode` enum + `KEY_TABLE`.
-- **Aceitação:** saída determinística; diff no CI; total medido do gerador, nunca herdado do legado.
+- **Aceitação:** saída determinística; diff no CI; total medido do gerador, nunca herdado de referência.
 - **Contrato:** `LPRT-01`, `LPRT-16`, `LPRT-20`.
 
 ## Requisitos não funcionais
@@ -54,7 +54,7 @@ Requisito sem critério de aceitação é intenção. Numeração `RF-PRT-nnn` (
 | RNF-PRT-002 | Sem `unsafe` na leitura do fio | varredura de código sem `unsafe` |
 | RNF-PRT-003 | Sem panic em decode | fuzz não panica em nenhum input até o limite |
 | RNF-PRT-004 | Tempo de decode dentro do orçamento | medição por mensagem, P99 declarado |
-| RNF-PRT-005 | Cobertura mínima de 85% por capacidade | gate de cobertura com código gerado fora da métrica de linha |
+| RNF-PRT-005 | Cobertura mínima de 85% por capacidade | verificação de cobertura com código gerado fora da métrica de linha |
 | RNF-PRT-006 | Robustez contra input malicioso | limites de tamanho e profundidade aplicados |
 
 *Página de planejamento. O codec implementa RF-PRT-001 a RF-PRT-006 no código; a aceitação por byte de cliente continua pendente de captura (`LPRT-03`/`LPRT-06`).*

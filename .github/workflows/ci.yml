@@ -3,7 +3,7 @@ name: ci
 # Um run por evento, um aviso no fim.
 #
 # Todo o pipeline de PR/push fica neste arquivo, com estágios ligados por `needs`. Os
-# jobs de gate são planos de propósito: reusable workflow renomeia o check para
+# jobs agregadores são planos de propósito: reusable workflow renomeia o check para
 # `code / gate-code`, e o ruleset de `develop` exige os nomes exatos `gate-code`,
 # `gate-db`, `gate-docs` e `gate-security`. Só existe um job de aviso por run, e ele é o
 # último estágio: lê a lista inteira de jobs pela API e publica uma notificação só. Esse
@@ -12,7 +12,7 @@ name: ci
 # chamador `coverage` e os checks `cobertura / <crate>` continuam com o mesmo nome.
 #
 # A agenda semanal roda o mesmo arquivo: o advisory envelhece sem commit, e o run
-# agendado reaproveita os mesmos gates em vez de duplicar jobs num segundo workflow.
+# agendado reaproveita os mesmos checks em vez de duplicar jobs num segundo workflow.
 # Os jobs de imagem são a exceção: na agenda eles não buildam, porque build sem
 # publicação não prova nada do que a pessoa vai usar no dia seguinte — o fresco do
 # digest pinado é do `images.yml`.
@@ -58,8 +58,7 @@ jobs:
           # Núcleo portátil: formatação do launcher roda em Linux como os demais.
           - crate: wyd-launcher
             os: ubuntu-latest
-          # Os sete sistemas que nasceram como esqueleto já têm comportamento; entram
-          # aqui em vez de num job próprio (o antigo `esqueleto` saiu em 2026-12-04).
+          # Sistemas com comportamento: entram na mesma matriz, sem job próprio.
           - crate: wyd-protocol
             os: ubuntu-latest
           - crate: wyd-net
@@ -173,7 +172,7 @@ jobs:
       - name: Testes dos scripts
         run: node --test wyd-ops/tests/node/*.test.mjs
 
-      # O `requires-python` do CLI é `>=3.15`, e o uv 0.11.26 não traz build 3.15
+      # O `requires-python` do projeto é `>=3.15`, e o uv 0.11.26 não traz build 3.15
       # na lista embutida de downloads: sem um interpretador no PATH, o `uv sync`
       # morre com "No interpreter found for Python >=3.15" (run de 2026-11-30). O
       # `setup-python` resolve antes, como no job `gate-docs`.
@@ -202,7 +201,7 @@ jobs:
       - name: Shellcheck dos scripts de CI
         run: bash wyd-ops/scripts/ci/shellcheck.sh
 
-      # A prova do domínio `testes` (`make prova-testes`) perturba cada citação real e
+      # A prova do domínio `testes` perturba cada citação real e
       # exige que o check reprove. Ficava só à mão e podia envelhecer calada. Cabe
       # aqui porque o `gate-code` agrega este job (`needs: [... scripts ...]`): o custo
       # já entra em todo PR de qualquer forma, então o lugar certo é onde o ambiente
@@ -213,11 +212,10 @@ jobs:
         shell: bash
         run: uv run --project wyd-ops --frozen wyd-ops gate prova --root .
 
-  # Cobertura em reusable (P4 da auditoria do CI): os três jobs antigos (`coverage`,
-  # `coverage-db` e `coverage-admin`) moram em `_cobertura.yml`, com matriz por crate e
-  # uma publicação de artefato por job. O nome do check continua `cobertura / <crate>`
-  # porque o chamador se chama `cobertura`. Este job é o único nome que o `gate-code`
-  # agrega: se qualquer entrada da matriz falhar, `needs.coverage.result` falha.
+  # Cobertura em reusable: os jobs moram em `_cobertura.yml`, com matriz por crate e uma
+  # publicação de artefato por job. O nome do check é `cobertura / <crate>` porque o
+  # chamador se chama `cobertura`. Este job é o único nome que o `gate-code` agrega: se
+  # qualquer entrada da matriz falhar, `needs.coverage.result` falha.
   coverage:
     name: cobertura
     needs: verify
@@ -305,9 +303,8 @@ jobs:
         run: cargo test -p wyd-launcher --locked
 
   # A janela Tauri (WebView2 + MSVC) só compila no Windows, e é o único job que publica o
-  # executável do jogador. A prova de build reproduzível saiu daqui em 2026-12-09: corrigida,
-  # ela reprovou — dois builds diferem em 24 bytes — e a prova deixou de existir por decisão
-  # do dono. O script fica em `wyd-ops/scripts/reproducible/` como medição, não como gate.
+  # executável do jogador. O script em `wyd-ops/scripts/reproducible/` fica como medição,
+  # fora do CI: o executável não é reproduzível byte a byte.
   launcher_release:
     name: launcher / release
     needs: verify
@@ -585,7 +582,7 @@ jobs:
       - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
         with:
           python-version: "3.15"
-      - name: Gate do site (inclui testes dos verificadores)
+      - name: Verificação do site (inclui testes dos verificadores)
         uses: ./.github/actions/docs-check
 
   analise:
@@ -765,7 +762,7 @@ jobs:
         with:
           persist-credentials: false
       # `dependency-review` só existe em pull_request: o agregado o ignora em push e
-      # em schedule, que é o comportamento que o laço antigo tinha à mão.
+      # em schedule.
       - uses: ./.github/actions/gate-agregado
         with:
           jobs: analise=${{ needs.analise.result }} portal=${{ needs.portal.result }} dependency-review=${{ needs.dependency-review.result }} workflow-lint=${{ needs.workflow-lint.result }}
@@ -793,8 +790,7 @@ jobs:
             ${{ env.IMAGE }}:develop
             ${{ env.IMAGE }}:latest
           publicar: ${{ env.PUBLISH_IMAGE }}
-          # `docs-image` é o nome antigo do job (hoje `imagem-docs`); fica como chave
-          # do cache `type=gha` para não invalidar as entradas já publicadas.
+          # Chave fixa do cache `type=gha` para manter as entradas já publicadas.
           cache-scope: docs-image
           # O runtime refaz `apt-get`, então não pode vir do cache de camada.
           sem-cache-estagio: runtime

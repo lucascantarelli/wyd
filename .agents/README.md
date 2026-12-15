@@ -3,12 +3,10 @@
 > Pergunta: "onde ficam as skills, os prompts e a memória do agente, e o que é versionado?"
 > Público: agentes de IA e quem mantém o repositório
 > Dono: `wyd-ops` (organização) + arquitetura
-> Base: `AGENTS.md` §7–§10; `wyd-docs/docs/sistemas/wyd-ops/arquitetura/ia-e-skills.md`
-> Revisado em: 2026-12-01
 
-**Estado:** proposto (2026-11-25; skills consolidadas na árvore única em 2026-11-29; revisão reduzida a
-quatro donos e geração por linguagem em 2026-12-01). A organização canônica — quais skills existem,
-quando carregar cada uma e o que fica fora do git — é de
+**Estado:** proposto.
+
+A organização canônica — quais skills existem, quando carregar cada uma e o que fica fora do git — é de
 `wyd-docs/docs/sistemas/wyd-ops/arquitetura/ia-e-skills.md` §1–§4; este arquivo só orienta quem abre a
 pasta.
 
@@ -18,7 +16,7 @@ pasta.
 |---|---|---|
 | `skills/` | skills do projeto: `comuns/` (ciclo de issue, geração, revisão, teste, memória, raciocínio, auditoria, arquitetura e ferramentas) e `wyd-<sistema>/` (o artefato daquele sistema); o `README.md` de `skills/` é o roteador | sim |
 | `prompts/` | prompts de cenário e o `README.md` de uso | sim |
-| `memory/` | **não existe mais** — a memória do agente é o grafo do MCP `server-memory`, fora do repositório | n/a |
+| `freebuff/` | `README.md` — índice de consulta do agente (RAG): donos, ferramentas nativas do Freebuff, MCP e limites | sim |
 
 ## Como usar
 

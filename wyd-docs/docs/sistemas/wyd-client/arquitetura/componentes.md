@@ -1,10 +1,8 @@
 > Pergunta: "quais unidades de código o `wyd-client` tem, qual é a API de cada uma e o que ela não pode violar?"
 > Público: Desenvolvedor do `wyd-client`
 > Dono: equipe do wyd-client
-> Base: `wyd-client-0.1.0.md` §1, §2, §3, §6; `AGENTS.md` §6; `wyd-admin/docs/arquitetura/componentes.md` (molde, não conteúdo)
-> Revisado em: 2026-12-04
 
-**Estado:** proposto (2026-11-25); **CLI de captura implementada em 2026-12-04** (`V`, `wyd-client/tools`). A árvore abaixo descreve unidades de responsabilidade; a captura real do cliente 7662 continua pendente.
+**Estado:** proposto.
 
 ## `build-identity`
 
@@ -17,7 +15,7 @@
 
 ## `capture-tool`
 
-- **Responsabilidade:** ferramenta específica em `wyd-client/tools/` (CLI Rust) que orquestra captura, normaliza evidência.
+- **Responsabilidade:** CLI Rust `wyd-captura` em `wyd-client/tools/` que orquestra a captura via ECAP e verifica a sessão; a captura real ainda depende do cliente 7662, operador e segunda leitura.
 - **API:** `capture(scenario) -> CaptureResult`.
 - **Invariantes:** escopo estreito; não implementa proxy/servidor/protocolo; só ambiente controlado; sem dado de jogador.
 - **Depende de:** `wyd-server` (ECAP), `wyd-protocol`.
@@ -53,7 +51,7 @@
 
 ## `patch-content`
 
-- **Responsabilidade:** conteúdo do patch e `strdef.bin` (lista fechada em `registro-do-cliente.md` §5.1; `LCLI-02` fechada em 2026-11-25).
+- **Responsabilidade:** conteúdo do patch e `strdef.bin`.
 - **API:** `list_patch_files() -> Vec<File>`.
 - **Invariantes:** patch descreve exatamente os arquivos; sem redistribuição sem autorização.
 - **Depende de:** `wyd-launcher` (contrato).
@@ -81,9 +79,9 @@
 ## Árvore de código e de teste
 
 ```text
-src/                      # planejamento; código real mora em wyd-client/ (raiz) ou tools/
+src/ # planejamento; o código real não existe na árvore
 ├── build-identity/       # versão + hash
-├── capture-tool/         # CLI Rust (wyd-client/tools/)
+├── capture-tool/ # CLI Rust implementada em wyd-client/tools/
 ├── anonymization/        # remoção de PII
 ├── ficha/                # ficha de captura
 ├── golden/               # registro de golden
@@ -99,6 +97,5 @@ tests/
 └── propriedade/         # fuzz de manifesto
 ```
 
-*Página de arquitetura. A CLI `wyd-captura` existe em `wyd-client/tools` (3 `.rs` e 1 alvo de teste);
-o binário do cliente 7662 continua fora do git; o uso técnico foi autorizado por decisão do dono em
-2026-12-04 e a captura real depende de operador e segunda leitura (`LCLI-03`).*
+*Página de arquitetura. A CLI `wyd-captura` está em `wyd-client/tools/` (membro do workspace, 33 testes verdes em 2026-12-15); o binário do cliente 7662 continua fora do git; o uso técnico foi autorizado por decisão do
+dono e a captura real depende de operador e segunda leitura (`LCLI-03`).*

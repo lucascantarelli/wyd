@@ -2,7 +2,7 @@
 
 Base de conhecimento para o que o jogador chama de "servidor" dentro do WYD e para tudo que
 depende disso (cidadania, bônus, guildas donas de cidade, canal novato). Fonte primária é o
-cliente oficial `client/` e o legado `Source/Code` (hoje histórico); onde a evidência é de
+cliente oficial `client/` e a referência `Source/Code` (hoje histórico); onde a evidência é de
 terceiro — o WYD Global/Raid Hut em funcionamento — está marcado como **referência**, nunca como
 requisito nosso.
 
@@ -15,7 +15,7 @@ requisito nosso.
 
 Consequência prática: dois canais não se distinguem por porta — cada um precisa de um **IP
 próprio** na `8281`, porque o cliente fixa a porta. O que muda entre canais é o `ServerIndex`
-(zero-based) do processo, usado como identidade em três lugares do legado:
+(zero-based) do processo, usado como identidade em três lugares de referência:
 
 - `Citizen = ServerIndex + 1` (cidadania, `_MSG_Quest.cpp:2436`);
 - NPC de outra cidade recusa o serviço (`Server.cpp:2891`, `Citizen != ServerIndex + 1`);
@@ -57,10 +57,10 @@ se referenciam a ele por posição (`novato + 1`).
 | **invasão de Noatun** ocorre no canal *seguinte* ao novato | <https://wydglobal.raidhut.com/pt-br/2119> |
 
 Não confundir com o **evento de novato** (EXP extra para nível baixo, flag
-`world_event_config.newbie_event_enabled` ou `/gm +newbiehour` no legado): evento é do servidor
+`world_event_config.newbie_event_enabled` ou `/gm +newbiehour` na referência): evento é do servidor
 inteiro; canal novato é do canal.
 
-No legado **não existe flag "novato"**: PvP é decidido por mapa/zona (`AttributeMap`,
+Na referência **não existe flag "novato"**: PvP é decidido por mapa/zona (`AttributeMap`,
 `Regions.txt`). Portanto canal verde = configuração do processo (mesmos mapas, PvP desligado e
 loja permitida), aplicada por `-novice-channel`/`W2PP_NOVICE_CHANNEL` no desenho Go antigo.
 
@@ -101,7 +101,7 @@ processo daquele canal.
 4. Bônus de cidadania **efetivamente aplicado** no cálculo de drop antes de vender cidadania.
    **Feito (GAME-10) como parâmetro:** `game_setting` (`Channel Settings.citizen_bonus_bps`,
    default `0`, teto 50%) entra em `Gameplay::loot*` pelo argumento `citizen`; o cidadão usa a
-   taxa corrigida (`peso + peso × bônus`), o visitante fica na taxa do legado. Sem número com
+   taxa corrigida (`peso + peso × bônus`), o visitante fica na taxa de referência. Sem número com
    fonte o default `0` mantém o drop idêntico ao original — nenhuma taxa foi inventada. Falta
    **quem** é cidadão persistido (`MobExtra.Citizen`): hoje a cidadania é derivada do canal
    (checklist 2.1), então todo personagem no canal é cidadão dele.
@@ -131,10 +131,10 @@ saem daí (implementadas em 2026-11-08):
 
 - **uma sessão viva por conta** — `character_session` (migration `0030`): o índice parcial
   `character_session_uma_por_conta` recusa a segunda entrada enquanto a primeira vive, em
-  qualquer canal do grupo. É o `_MSG_DBAlreadyPlaying` do legado resolvido por constraint, não
+  qualquer canal do grupo. É o `_MSG_DBAlreadyPlaying` de referência resolvido por constraint, não
   por checagem em memória (canais são processos distintos);
 - **trânsito é relogar, sem perder nada** — sair libera a sessão (`released_at`) e a entrada no
-  outro canal relê o personagem do banco; nada é copiado. O legado precisava de
+  outro canal relê o personagem do banco; nada é copiado. A referência precisava de
   `_MSG_DBServerChange` (`0x0814`) / `_MSG_DBCNFServerChange` (`0x052A`) porque **cada canal tinha
   o próprio DB**; com um Postgres por grupo, trocar de canal não move dado;
 - **sessão órfã não prende jogador** — `renewed_at` é renovado enquanto o cliente está conectado;
@@ -148,7 +148,7 @@ cena.
 ## 6. Fontes
 
 - Cliente oficial `client/7662`: `serverlist.bin`, `sn.bin` (nomes + contadores) — `docs/cliente/formatos.md` §4.
-- Legado C++ (`Source/Code`): `Basedef.cpp:6874` (formato), `_MSG_Quest.cpp:2433-2437` (cidadania),
+- Código de referência C++ (`Source/Code`): `Basedef.cpp:6874` (formato), `_MSG_Quest.cpp:2433-2437` (cidadania),
   `Server.cpp:2891`, `ProcessDBMessage.cpp:760-790` (id de guilda por canal), `Language.txt:423/432/426/501`.
 - Documento histórico da `main` (`docs/migration/canais.md`) — decodificação do `sn.bin` e do
   cálculo de canal por dia (`0x46d6ce-0x46d9cc`); preservado aqui porque a árvore Go saiu do repositório.

@@ -19,7 +19,7 @@ Este documento define o baseline de segurança, monitoramento e deploy. Ele não
 | Segredos | nunca em código, documento, log, issue ou chat; só secret do GitHub ou `.env` local ignorado | varredura de segredo no repositório |
 | DSN/token/hash/senha/PIN | descritos por tipo e lugar, nunca por valor | revisão de documento e código |
 | Dependências Rust | `cargo audit` e `cargo deny` bloqueantes | `ci.yml` / `analise` |
-| Dependências Python do site | `pip-audit` e hash para `mkdocs==2.0.dev6` em item separado | workflow ou gate a definir |
+| Dependências Python do site | ``pip-audit` e hash para as dependências do site Zensical em item separado | workflow ou verificação a definir |
 | Supply chain | actions pinadas por SHA; permissões mínimas; runner GitHub-hosted em PR | revisão de workflow |
 | Logs | sem payload, PII, token ou DSN | varredura de log e revisão |
 | Branch e release | `develop` padrão, `main` release; deploy/release/push exigem pedido explícito | `github-mapping.md` e política do projeto |
@@ -51,11 +51,11 @@ Fonte: `wyd-ops/docs/specs/requisitos.md` (`RF-OPS-004`, `RNF-OPS-004`).
 
 Fonte: `wyd-ops/docs/index.md` (decisão de hospedagem); `wyd-ops/docs/prioridade-do-projeto.md` (`D-05`, `D-06`).
 
-## 5. Gates e verificação
+## 5. Checks e verificação
 
-| Gate | Comando/evidência | Bloqueante? |
+| Verificação | Comando/evidência | Bloqueante? |
 |---|---|---|
-| gate de documentação | `docker compose --profile gate run --rm gate` | sim |
+| verificação de documentação | `make doc-build` | sim |
 | segurança de dependências | `cargo audit`, `cargo deny` | sim |
 | varredura de segredo | a definir | sim |
 | build da imagem | `docker build` | sim quando o caminho for tocado |

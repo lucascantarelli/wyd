@@ -112,7 +112,7 @@ ainda não tem o módulo, mas a regra não está mais em aberto.
 
 | ID | Dúvida | O que a resolve | Impacto se ficar aberta |
 |---|---|---|---|
-| `Q-LC-1` | O cliente lê a célula 0 como **código** ou como **texto**? Ele exibe os 10 grupos ou só os que têm host? | [captura do cliente](../../../wyd-client/docs/specs/captura-da-lista-de-servidores.md) (variantes `V1`–`V5`; **decisão de 2026-12-06: B — captura nova**, sem exceção do legado) | `E5` continua proposta até a ficha datada; o launcher escreve 1 byte + zeros, que é seguro para as duas leituras, mas o significado exibido não está provado |
+| `Q-LC-1` | O cliente lê a célula 0 como **código** ou como **texto**? Ele exibe os 10 grupos ou só os que têm host? | [captura do cliente](../../../wyd-client/docs/specs/captura-da-lista-de-servidores.md) (variantes `V1`–`V5`; **decisão de 2026-12-06: B — captura nova**, sem exceção de referência) | `E5` continua proposta até a ficha datada; o launcher escreve 1 byte + zeros, que é seguro para as duas leituras, mas o significado exibido não está provado |
 | `Q-LC-2` | O cliente precisa de **porta** junto do host? Se sim, qual e de onde vem? | [captura do cliente](../../../wyd-client/docs/specs/captura-da-lista-de-servidores.md) (`P1`/`P2`; **decisão de 2026-12-06: B — captura nova**) | enquanto aberta, o launcher grava só o host (`E8`); um cliente que exija porta não conecta |
 | `Q-LC-3` | O `status_url` (≤ 32 caracteres, `F3`) vai para o cliente ou é só do launcher/portal? | **decisão de 2026-12-06: A — só launcher/portal** | o cliente **não** recebe `status_url`; nenhuma célula nova e o formato não muda |
 | `Q-LC-4` | Qual é a política de atualização do cache (TTL, gatilho, versão da lista)? | **decisão de 2026-12-06: A** — TTL de 300 s; gatilho no start, no TTL, no botão **Atualizar** e na mudança de `list_version`; versão em `serverlist.cache.json` (sidecar), não no binário | a política está fixada; `E3`/§5 não escrevem lista velha sem registro |
@@ -123,7 +123,7 @@ decisão B (captura nova) e pela decisão A (TTL/gatilho/versão) desta data.
 
 O [procedimento de captura](../../../wyd-client/docs/specs/captura-da-lista-de-servidores.md) existe e
 está `proposto` (2026-12-02), sem execução. **Decisão de 2026-12-06: B — captura nova.** A opção A
-(aceitar a medição de 2026-11-08 do legado como exceção) foi **recusada**; o procedimento e a ficha
+(aceitar a medição de 2026-11-08 de referência como exceção) foi **recusada**; o procedimento e a ficha
 datada continuam sendo o caminho de fechamento.
 
 **Regra de aceite com dúvida aberta:** esta página só vira `aceito` quando `Q-LC-1`/`Q-LC-2` fecharem
@@ -134,11 +134,11 @@ respondidas em 2026-12-06 (A/A) e não bloqueiam o byte.
 ## 7. DoD de aceite desta página
 
 - [ ] o dono aceita ou corrige **cada** escolha `E1`–`E9`, com a correção escrita nesta página
-- [ ] `Q-LC-1` e `Q-LC-2` fechadas por [captura](../../../wyd-client/docs/specs/captura-da-lista-de-servidores.md) com ficha datada — **decisão de 2026-12-06: B**; a opção A (legado de 2026-11-08) foi recusada
+- [ ] `Q-LC-1` e `Q-LC-2` fechadas por [captura](../../../wyd-client/docs/specs/captura-da-lista-de-servidores.md) com ficha datada — **decisão de 2026-12-06: B**; a opção A (referência de 2026-11-08) foi recusada
 - [ ] `Q-LC-3` e `Q-LC-4` respondidas — **decisão de 2026-12-06: A/A** (só launcher/portal; TTL 300 s + gatilho + `list_version`)
 - [ ] a fixture byte-exata do `serverlist.bin` (hexdump de referência) anexada à página ou citada em
       `crates/wyd-launcher/tests/fixtures/` — **planejada, não escrita**
-- [ ] `make gate-fast` verde com esta página no censo
+- [ ] `make doc-build` verde com esta página no censo
 
 ## 8. Prova planejada para a fatia F2
 

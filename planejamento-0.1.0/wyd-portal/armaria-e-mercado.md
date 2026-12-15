@@ -34,7 +34,7 @@ dono; o fechamento de leilão foi decidido em `LAC-POR-09` e não aguarda mais a
 | M4 | transações seguras e registradas | `RF-POR-027` | `market_transaction`, `market_ledger` | F8 |
 | M5 | reputação do vendedor | `RF-POR-029` | `market_review`, `market_reputation` | F10 |
 | M6 | notificações de oferta, lance e venda | `RF-POR-030` | `market_notification` | F9, F10 |
-| M7 | acesso a todos os jogadores | `RF-POR-031` | rotas sem gate | F8 |
+| M7 | acesso a todos os jogadores | `RF-POR-031` | rotas sem verificação | F8 |
 | M8 | taxa e comissão | `RF-POR-028` | `market_fee_rule` | F8 |
 | M9 | consistência e atualização em tempo real | `RNF-POR-008` | view + janela declarada | F7, F8 |
 | M10 | antifraude | `RF-POR-033` | ledger append-only + `audit_log` | F11 |

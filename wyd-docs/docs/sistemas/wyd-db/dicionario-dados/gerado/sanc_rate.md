@@ -1,10 +1,8 @@
 > Pergunta: "o que `content.sanc_rate` guarda por pó e índice de refino e o que significa uma célula ausente?"
 > Público: Desenvolvedor do `wyd-db` e revisor de schema
 > Dono: equipe do wyd-db
-> Base: `ddl-confirmado.md` §5.22; `migrations-checklist.md` §2; `plano-migrations.md` §3
-> Revisado em: 2026-11-22
 
-**Estado:** proposto (2026-11-22) — DDL confirmado, série não aplicada.
+**Estado:** proposto.
 
 ## Papel
 
@@ -58,7 +56,7 @@ Nenhum além do índice da PK, que cobre a busca por `(powder, refine_index)` e 
 
 O intervalo daqui é **0–15**, enquanto `content.refine_rate.step` vai de **1 a 15**: os dois "passos" não
 são o mesmo domínio, e comparar tabela a tabela pelo número cru erra a linha. `powder` é conjunto
-fechado **proposto**: os três valores vêm da ficha do legado (`H`), não de enum verificado no cliente.
+fechado **proposto**: os três valores vêm da ficha de referência (`H`), não de enum verificado no cliente.
 E o override de `0022` tem precedência: ler só esta tabela ignora a operação.
 
 ## Papéis

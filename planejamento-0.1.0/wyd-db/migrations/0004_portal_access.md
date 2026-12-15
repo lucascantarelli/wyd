@@ -13,7 +13,7 @@ cliente 7662 nunca autentica por aqui.
 
 !!! note "Aplicado em 2026-11-24"
     O arquivo `crates/wyd-db/migrations/0004_portal_access.sql` existe e a série aplicou do zero em PostgreSQL 17
-    nessa data, como `wyd_migrator` (`planejamento-0.1.0/wyd-db/pendencias-de-fechamento.md` §6.6.30). O
+    nessa data, como `wyd_migrator` (`planejamento-0.1.0/wyd-db/lacunas.md` §6.6.30). O
     DDL continua sendo o de `ddl-confirmado.md` §4, dono do texto; as provas de §9 não foram executadas uma a uma
     nesta leva.
 
@@ -42,7 +42,7 @@ limite de tentativas — de modo que recuperar senha, verificar e-mail e trocar 
 tabelas parecidas com três regras diferentes.
 
 ## 3. Pré-requisitos
-**Sem arquivo no repositório:** `db/roles.sql` — caminho planejado (ou nome do legado citado como referência); nenhum desses arquivos está versionado hoje.
+**Sem arquivo no repositório:** `db/roles.sql` — caminho planejado (ou nome de referência citado como referência); nenhum desses arquivos está versionado hoje.
 
 1. `db/roles.sql` aplicado por `wyd-db provision apply` (papéis do cluster) — sem ele, o `0001` falha
    em `AUTHORIZATION`.
@@ -239,7 +239,7 @@ reset de ambiente, não ao fluxo normal.
 
 ## 9. Prova de execução
 
-PG17 efêmero, sem tocar a série herdada. Pressupõe `provision apply` feito e a conexão como
+PG17 efêmero, sem tocar as migrations aplicadas. Pressupõe `provision apply` feito e a conexão como
 `wyd_migrator` (com outro papel, os default privileges não valem e as provas 10–12 mentem).
 
 ```bash
@@ -279,7 +279,7 @@ chega a `ck_person_session_sinal`: quem reprova primeiro é `ck_person_session_v
 vencida, `last_seen_at` dentro dela), 5b move só `expires_at` e 5c tenta o toque. A prova vale pelo
 nome da constraint no erro, não só pelo SQLSTATE.
 
-A prova 13 é o gate do arquivo: `down` que levasse uma tabela de `0003` junto seria defeito, e o
+A prova 13 é a verificação do arquivo: `down` que levasse uma tabela de `0003` junto seria defeito, e o
 `DROP SCHEMA` sem `CASCADE` do `0001` denunciaria o mesmo problema mais adiante.
 
 ## 10. O que este arquivo não decide

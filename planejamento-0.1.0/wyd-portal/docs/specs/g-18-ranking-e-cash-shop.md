@@ -3,7 +3,7 @@
 > Pergunta: "como o ranking é lido e como a moeda premium compra e entrega sem duplicar?"
 > Público: Produto, arquitetura, desenvolvimento e QA
 > Dono: `wyd-portal` (BFF e páginas)
-> Base: `planejamento-0.1.0/wyd-portal/lacunas.md` (`LAC-POR-10`); `planejamento-0.1.0/wyd-ops/docs/planos/decisoes-abertas.md` §3
+> Base: `planejamento-0.1.0/wyd-portal/lacunas.md` (`LAC-POR-10`); `planejamento-0.1.0/checklist-aceite-donos.md` §3
 > Revisado em: 2026-12-07
 
 **Estado:** aceito (2026-12-07). Escopo decidido pelo dono em 2026-12-06 (`LAC-POR-10`); sem código.
@@ -69,5 +69,5 @@ com o cliente do jogo.
 ## 6. Evidência
 
 - Decisão do dono em 2026-12-06, registrada em `planejamento-0.1.0/wyd-portal/lacunas.md`
-  (`LAC-POR-10`) e em `planejamento-0.1.0/wyd-ops/docs/planos/decisoes-abertas.md` §3.
+  (`LAC-POR-10`) e em `planejamento-0.1.0/checklist-aceite-donos.md` §3.
 - Prova futura: teste de crédito idempotente, de entrega por fila e de isolamento por pessoa.

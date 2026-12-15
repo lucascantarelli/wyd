@@ -1,10 +1,8 @@
 > Pergunta: "quando uma imagem é necessária e como ela prova algo sem vazar dado?"
 > Público: Quem escreve ou revisa página do `wyd-db`
 > Dono: equipe do `wyd-db`
-> Base: `docs/convencoes.md` §Recursos do site; `wyd-ops/src/wyd_ops/docs/build.py`; `AGENTS.md` §5, item 7 e §7; `wyd-db-0.1.0.md` §6.14; `lacunas.md` `M32`
-> Revisado em: 2026-11-24
 
-**Estado:** proposto (2026-11-24)
+**Estado:** proposto.
 
 Captura de tela **não é prova**: a prova de uma página desta árvore é comando e saída, ou arquivo e linha
 (`docs/convencoes.md` §Marcações de evidência). Imagem entra quando o objeto é visual e o texto não o
@@ -15,12 +13,12 @@ o contrato de leitura continua em [`convencoes.md`](../convencoes.md).
 
 | Fato | Medição | Fonte |
 |---|---|---|
-| imagens nas páginas | **0** ocorrências de `![` em `docs/` | `grep -rn '!\[' docs --include='*.md'`, 2026-11-24 |
-| o que a montagem copia | a árvore de `wyd-docs/docs/` inteira (`shutil.copytree`, ignorando `__pycache__`, `*.pyc` e `navegacao.html`) e os arquivos do tema (`base.html`, `estilo.css`, `site.js`, `mermaid.js`) | `wyd-ops/src/wyd_ops/docs/build.py` (`_copiar_fonte` e `_copiar_tema`) |
-| verificação de link | resolve `src` local do HTML gerado, como `href` | `wyd-ops/src/wyd_ops/gate/checks/links.py` |
+| imagens nas páginas | **0** ocorrências de `![` em `docs/` | `grep -rn '!\[' docs --include='*.md'` |
+| o que o site publica | a árvore de `wyd-docs/docs/` inteira, sem filtro por extensão | `make doc-build` (Zensical) |
+| verificação de link | o build estrito reprova `href` local que não resolve | `make doc-build` (`strict = true`) |
 
-**Consequência:** um `.png` colocado em `docs/` **é copiado** para `.build/docs/` junto com a árvore — a
-montagem não filtra extensão. A política desta página (§3) segue proposta e é do **`wyd-docs`**; enquanto ela
+**Consequência:** um `.png` colocado em `docs/` **é publicado** pelo Zensical junto com a árvore — o
+build não filtra extensão. A política desta página (§3) segue proposta e é do **`wyd-docs`**; enquanto ela
 não for aceita, imagem não entra em `docs/`: entra como caminho em `code` com a
 marca “planejamento”, igual a link para `migrations/` ou `src/` (`convencoes.md` §Links e citações).
 
@@ -72,7 +70,7 @@ legível por trás.
 
 ## 6. O que esta página não decide
 
-- **Se a montagem vai copiar imagem:** é do `wyd-docs` (`build.py`); a cópia é da árvore inteira, sem filtro por extensão (§1).
+- **Se o site publica imagem:** é do `wyd-docs` (`make doc-build`); a publicação é da árvore inteira, sem filtro por extensão (§1).
 - **A regra de diagrama:** é de `convencoes.md` §Diagramas; esta página não repete tipo nem sintaxe.
 - **A política de dado pessoal:** é de `proposta-dados-pessoais-e-retencao.md` e `M32`; aqui só se aplica o
   que já está decidido.

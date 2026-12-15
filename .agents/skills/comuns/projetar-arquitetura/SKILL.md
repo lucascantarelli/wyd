@@ -49,7 +49,6 @@ o autor ao lado. Decisão que muda contrato vira ADR (`manter-adr`), não coment
 
 ## Prova por item
 
-
 <!-- prova-por-item: arquitetura -->
 | Critério | Norma dona | Prova |
 |---|---|---|
@@ -66,7 +65,7 @@ o autor ao lado. Decisão que muda contrato vira ADR (`manter-adr`), não coment
 
 | Ferramenta | Uso | Limite |
 |---|---|---|
-| `sequential-thinking` | comparar alternativas com `branchFromThought` | o plano aprovado vai para a página/ADR |
+| `freebuff-sequential-thinking` | comparar alternativas com `branchFromThought` | o plano aprovado vai para a página/ADR |
 | `excalidraw-diagram-generator` (cloud) | diagrama solto para discussão | o publicado é Mermaid no documento dono |
 | `code_search` / `cargo tree` | provar dependência e acoplamento reais | leitura, não decisão |
 | GitHub | issue de arquitetura e ADR no PR | sem push/deploy por esta skill |

@@ -3,7 +3,7 @@
 > Pergunta: "quando é dia, quando é noite e o que isso muda na regra?"
 > Público: Produto, arquitetura, desenvolvimento e QA
 > Dono: `wyd-core` (relógio e efeito) + `wyd-sim` (fase determinística)
-> Base: `planejamento-0.1.0/wyd-core/lacunas.md` (`LCORE-16`); `planejamento-0.1.0/wyd-ops/docs/planos/decisoes-abertas.md` §3
+> Base: `planejamento-0.1.0/wyd-core/lacunas.md` (`LCORE-16`); `planejamento-0.1.0/checklist-aceite-donos.md` §3
 > Revisado em: 2026-12-07
 
 **Estado:** aceito (2026-12-07). Escopo decidido pelo dono em 2026-12-06 (`LCORE-16`); sem código.
@@ -49,7 +49,7 @@ Nenhuma tabela nova: a fase é derivada do instante. Duração e transição viv
 
 ## 4. Fio e payloads
 
-A fase viaja em pacote próprio ou no de ambiente; o opcode do legado fica `H` até a captura. O
+A fase viaja em pacote próprio ou no de ambiente; o opcode de referência fica `H` até a captura. O
 cliente só aplica o que recebe.
 
 ## 5. Pendente de captura (`H`)
@@ -60,5 +60,5 @@ cliente só aplica o que recebe.
 ## 6. Evidência
 
 - Decisão do dono em 2026-12-06, registrada em `planejamento-0.1.0/wyd-core/lacunas.md` (`LCORE-16`)
-  e em `planejamento-0.1.0/wyd-ops/docs/planos/decisoes-abertas.md` §3.
+  e em `planejamento-0.1.0/checklist-aceite-donos.md` §3.
 - Prova futura: teste de fase por instante (determinístico) e de ausência de efeito em dano.

@@ -11,7 +11,7 @@
 
 ## 1. Objetivo da fatia
 
-Abrir o primeiro código de produção do WYD 0.1.0 sem mudar regra de jogo, schema, fronteira ou operação. A fatia é deliberadamente pequena: ela prova que os dois crates nascem com o contrato mínimo de qualidade e que o gate de sistema consegue verificar esse nascimento.
+Abrir o primeiro código de produção do WYD 0.1.0 sem mudar regra de jogo, schema, fronteira ou operação. A fatia é deliberadamente pequena: ela prova que os dois crates nascem com o contrato mínimo de qualidade e que a verificação de sistema consegue verificar esse nascimento.
 
 O foco é baseline, não funcionalidade. Se esta fatia crescer para migration, sessão TCP, codec ou CI real, ela deixa de ser a primeira fatia e deve ser reaberta como outra issue.
 
@@ -35,7 +35,7 @@ Fonte: issue [#82](https://github.com/lucascantarelli/wyd/issues/82).
   - `cargo clippy --all-targets -- -D warnings` passa no commit de referência.
   - `guia-desenvolvedor/index.md` deixa de afirmar que os três comandos não existem, se essa afirmação ainda estiver presente.
   - Nenhum `unsafe` novo entra sem bloco de segurança justificado.
-- **Risco declarado:** o baseline pode virar gate decorativo se rodar só no PR inicial; o checklist de PR deve cobrar repetição.
+- **Risco declarado:** o baseline pode virar verificação decorativo se rodar só no PR inicial; o checklist de PR deve cobrar repetição.
 - **Dependência:** nenhuma; é a primeira issue da fase 1 do `wyd-db`.
 
 ## 4. Aceite da issue `WYDNET-001`
@@ -62,11 +62,11 @@ A fatia cruzada é aceita somente quando todos os itens abaixo estiverem verdade
 4. Nenhum segredo, DSN, token, hash, senha ou PIN aparece em código, log, documento, issue ou chat.
 5. A documentação dona dos dois sistemas foi atualizada na mesma entrega.
 6. A revisão foi feita por alguém que não escreveu o código da fatia.
-7. O gate do sistema permanece verde: `docker compose --profile gate run --rm gate` → `censos: medidas e citações coincidem`.
+7. A verificação do sistema permanece verde: `make doc-build` → `censos: medidas e citações coincidem`.
 
 Se qualquer item falhar, a fatia não é aceita e a falha é registrada como defeito ou lacuna, não como "parcial".
 
-## 6. Checklist do gate de sistema
+## 6. Checklist da verificação de sistema
 
 | Item | Condição de aprovação | Condição de reprovação |
 |---|---|---|
@@ -76,7 +76,7 @@ Se qualquer item falhar, a fatia não é aceita e a falha é registrada como def
 | segurança | varredura de segredo limpa | qualquer segredo ou dado de jogador aparece |
 | documentação | a página dona foi atualizada | documentação fica para "depois" |
 | revisão | revisão de quem não escreveu registrada | autoaprovação sem registro |
-| gate de censos | `censos: medidas e citações coincidem` | divergência de censo ou link quebrado |
+| verificação de censos | `censos: medidas e citações coincidem` | divergência de censo ou link quebrado |
 
 ## 7. Modelo de evidência ao fechar
 
@@ -87,7 +87,7 @@ Cada issue e a fatia cruzada devem produzir, no mesmo PR ou na evidência regist
 - saída literal de `cargo clippy --all-targets -- -D warnings`;
 - diff de `src/lib.rs` e do guia do desenvolvedor afetado;
 - lista de arquivos alterados e confirmação de que todos pertencem ao escopo;
-- resultado de `docker compose --profile gate run --rm gate`;
+- resultado de `make doc-build`;
 - nome ou papel de quem revisou, sem ser o autor.
 
 Evidência sem comando e saída não fecha a issue. "Testei localmente" não é evidência.
@@ -100,7 +100,7 @@ Evidência sem comando e saída não fecha a issue. "Testei localmente" não é 
 | equipe `wyd-net` | executar e provar `WYDNET-001` | `planejar-sistema`, `auditar-planejamento` |
 | arquitetura | aprovar baseline, escopo e fronteira | `auditar-planejamento` |
 | QA | repetir comandos, verificar evidência e anti-skip | `auditar-planejamento` |
-| frente `wyd-ops` | fornecer ambiente efêmero e gate quando a fatia exigir | `planejar-sistema` |
+| frente `wyd-ops` | fornecer ambiente efêmero e verificação quando a fatia exigir | `planejar-sistema` |
 | agente de redação | atualizar guia e páginas donas sem duplicar fato | `escrever-documentacao` |
 
 A issue criada no GitHub deve usar o template `tarefa.yml` e preencher o campo "Skills que o agente deve carregar" com os valores acima. A criação da issue, milestone ou board continua sendo ato explícito e não é feita por este artefato.
@@ -124,7 +124,7 @@ A issue criada no GitHub deve usar o template `tarefa.yml` e preencher o campo "
 ## 11. Como esta página fecha
 
 - O arquivo responde à pergunta do cabeçalho.
-- O escopo, o aceite, o gate e a evidência são verificáveis por comando ou arquivo.
+- O escopo, o aceite, a verificação e a evidência são verificáveis por comando ou arquivo.
 - Os donos e skills estão nomeados por papel.
 - As referências cruzadas apontam para documentos donos, não para cópia de fato.
 - Nenhum número de censo do `wyd-db` foi citado; portanto esta página não altera a medição vigente.

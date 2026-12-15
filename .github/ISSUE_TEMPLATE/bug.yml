@@ -67,8 +67,7 @@ body:
       label: Como reproduzir
       description: Comando exato ou passos numerados. "Às vezes" não é reprodução.
       placeholder: |
-        1. uv sync --project wyd-ops
-        2. make doc-build
+        1. make doc-build
     validations:
       required: true
 

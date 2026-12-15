@@ -1,10 +1,8 @@
 > Pergunta: "o que é um canal de jogo, quem o opera e o que o schema garante sobre ele?"
 > Público: Arquiteto de schema e desenvolvedor do `wyd-db`
 > Dono: equipe do wyd-db
-> Base: `ddl-confirmado.md` §5.5; `migrations-checklist.md` §2; `0007_game_session.md`
-> Revisado em: 2026-11-21
 
-**Estado:** proposto (2026-11-21) — DDL fechado, série não aplicada.
+**Estado:** proposto.
 
 ## Propósito do domínio
 
@@ -44,8 +42,8 @@ FK de saída em `server_channel` — nada em `game` é dono de um canal.
 | mudança | staff/operação ajusta `max_players`, `maintenance` e `role`; `updated_at` é carimbado por trigger |
 | morte | não há `DELETE` previsto: canal desativado é `enabled = false` |
 
-**Decisão de 2026-11-18 (`M23`):** `channel_capacity` e `channel_role` do legado foram fundidas nesta
-tabela. Eram 1:1 com a topologia e existiam só porque o legado proibia `ALTER TABLE` no `up`; numa série
+**Decisão (`M23`):** `channel_capacity` e `channel_role` de referência foram fundidas nesta
+tabela. Eram 1:1 com a topologia e existiam só porque a referência proibia `ALTER TABLE` no `up`; numa série
 criada do zero, os três campos nascem no `CREATE TABLE`.
 
 ## O que o schema garante
@@ -65,7 +63,7 @@ criada do zero, os três campos nascem no `CREATE TABLE`.
   precisa filtrar `channel BETWEEN 1 AND 10`.
 - capacidade, manutenção e papel são **anuláveis de propósito**; `NULL` ali não é dado faltando, é a
   linha de status.
-- `max_players` é dado de operação (1000 no legado), não constante de código.
+- `max_players` é dado de operação (1000 na referência), não constante de código.
 - **não** existe seed de canal na série: dois ambientes com o mesmo `host` numa migration seria mentira
   sobre o segundo. O `down` do `0007` não apaga canal porque o `up` não cria.
 
@@ -75,4 +73,4 @@ criada do zero, os três campos nascem no `CREATE TABLE`.
 |---|---|
 | papel `verde` além de "sem PvP" | trace do servidor 7662; hoje só o nome e a ausência de PvP estão registrados |
 | valor real de capacidade por canal | medição de operação; o número não é regra de schema |
-| uso de `status_url` pelo launcher/portal | contrato do `serv00.htm` não foi reverificado no planejamento novo |
+| uso de `status_url` pelo launcher/portal | contrato do `serv00.htm` não foi reverificado no especificação atual |

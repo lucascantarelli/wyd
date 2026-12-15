@@ -88,12 +88,12 @@ Regra do repositório: entrada de rede nunca causa `panic!`; erro tipado por fro
 
 ## 4. Custo em mana, delay e alcance
 
-O catálogo legado (`skill_catalog`, **154 linhas** após a curadoria Kersef) traz o comportamento de cada skill:
+O catáloga referência (`skill_catalog`, **154 linhas** após a curadoria Kersef) traz o comportamento de cada skill:
 
 | Coluna | Significado | Unidade |
 |---|---|---|
 | `skill_index` | índice no `SkillData` do cliente | — |
-| `name` | nome legado (pode ter mojibake) | — |
+| `name` | nome referência (pode ter mojibake) | — |
 | `skill_point` | custo de aprendizado | pontos |
 | `mana_spent` | mana por uso | MP |
 | `delay_ticks` | recarga | ticks do servidor |
@@ -155,5 +155,5 @@ não dedução.
   próximo login gera personagem "acima do teto" e o cliente recalcula dano errado.
 - **`aggressive`** errado transforma skill de suporte em flag de PK: o jogador vira
   assassino por curar o aliado. É o erro mais caro possível nessa tabela.
-- **Nomes legados com mojibake** (20 em `npc_template`, vários em skill) não devem ser
+- **Nomes referência com mojibake** (20 em `npc_template`, vários em skill) não devem ser
   "corrigidos" por chute: `name_recovered` existe para isso.

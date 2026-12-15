@@ -1,10 +1,8 @@
 > Pergunta: "o que os tipos do `wyd-db` garantem antes de o SQL ser executado?"
 > Público: Desenvolvedor do crate e revisor de contrato
 > Dono: equipe do `wyd-db`
-> Base: `docs/planos/proposta-reorganizacao-em-camadas.md` §2–§4; `src/dsn.md`; `padrao-banco.md` §4; `proposta-paginas.md` §5
-> Revisado em: 2026-11-22
 
-**Estado:** proposto (2026-11-22)
+**Estado:** proposto.
 
 Os tipos de identidade e de migration existem para que o valor inválido não chegue ao banco. Esta
 página cobre os tipos com invariante publicado: `GameLogin`, `GamePassword`, `NumericPin`, `Dsn`,
@@ -47,7 +45,7 @@ mesma de `Dsn`.
 | `MIGRATION_LOCK_KEY` | `0x5759_4404` | `docs/planos/proposta-reorganizacao-em-camadas.md` §5; chave estável do lock |
 | `SERVER_MAJOR` | 17 | `docs/planos/proposta-reorganizacao-em-camadas.md` §9; não é configurável |
 | `lock_timeout` padrão | 10 s | `docs/planos/proposta-reorganizacao-em-camadas.md` §5; faixa 1 s..=10 min |
-| `SCHEMA_VERSION` | 36 | `plano-migrations.md` §2; valor da troca, não da série herdada |
+| `SCHEMA_VERSION` | 36 | `plano-migrations.md` §2; valor da troca |
 
 Nenhum desses números é uma decisão desta página: cada linha cita o dono. Um valor novo exige
 alteração na fonte e, quando for contrato, revisão de ADR.

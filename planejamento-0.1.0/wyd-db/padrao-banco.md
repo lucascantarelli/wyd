@@ -9,7 +9,7 @@
 > plural. O resto do padrão segue **proposta** até a série existir e passar o corte vertical.
 >
 > **O que ele resolve:** a divergência entre dois modelos-alvo que hoje convivem no repositório —
-> o dossiê (`deprecated/.agents/prompts/análises/wyd-db/database/`, 4 schemas, 31 arquivos, ~128 tabelas) e o
+> o dossiê (`referência do jogo`, 4 schemas, 31 arquivos, ~128 tabelas) e o
 > rascunho de identidade (então com 1 schema `public`, 50 arquivos, 90 tabelas — hoje reduzido a
 > histórico de requisitos). Este padrão fica com
 > o **melhor dos dois**: os 4 schemas do dossiê e o DDL de identidade do rascunho (índice total,
@@ -141,7 +141,7 @@ Limite: 63 bytes. Se o nome passar, corte o sufixo de colunas — nunca o prefix
 | token | `TEXT` com `CHECK (token_hash ~ '^[0-9a-f]{64}$')` | token em claro |
 
 **Segredo com limite de fio:** hash não prova comprimento. O limite do protocolo (senha **12 bytes**,
-PIN **6 bytes**, login **16 bytes** — `deprecated/crates/wyd-protocol/src/payload/auth.rs`) é imposto por
+PIN **6 bytes**, login **16 bytes** — `referência do jogo`) é imposto por
 **tipo de domínio na borda** (`GamePassword`, `NumericPin`, `GameLogin`), e o banco só guarda o hash.
 Aceitar senha de 40 caracteres no banco é aceitar uma senha que o cliente 7662 nunca digita.
 
@@ -210,7 +210,7 @@ Adicionar trigger/function/view exige: (a) linha nesta tabela, (b) teste que pro
 ---
 
 ## 8. Papéis e permissões
-**Sem arquivo no repositório:** `db/roles.sql` — caminho planejado (ou nome do legado citado como referência); nenhum desses arquivos está versionado hoje.
+**Sem arquivo no repositório:** `db/roles.sql` — caminho planejado (ou nome de referência citado como referência); nenhum desses arquivos está versionado hoje.
 
 **Papéis** ficam fora das migrations (`db/roles.sql`, gerado por `wyd-db provision render` e aplicado
 por `provision apply` uma vez por banco — papel é do cluster e não vai no `pg_dump`). **Schemas,
@@ -229,7 +229,7 @@ membership são de
 invariantes de idempotência. Remoção de papel é ato manual auditado, fora daquela página.
 Provisionamento (`render|plan|apply|check`) e por que papel fica fora da série: ADR-DB-0001. Senha e
 `pg_hba` não entram no artefato (`spec.md` §7).
-Escrever o bloco `CREATE ROLE` à mão é divergência: o gate de CI compara `db/roles.sql` com `render`.
+Escrever o bloco `CREATE ROLE` à mão é divergência: a verificação de CI compara `db/roles.sql` com `render`.
 
 O DDL de schema e de permissão **não se copia aqui**: o dono do texto dos quatro schemas é
 `ddl-confirmado.md` §3 e a página que o executa é `0001_bootstrap.md` §4 (efeitos tabelados em §7);
@@ -296,7 +296,7 @@ que não tem outra dona. Este ponteiro troca de destino então, e não recupera 
 
 ---
 
-## 10. Testes e gates
+## 10. Testes e checks
 
 | Camada | Prova |
 |---|---|

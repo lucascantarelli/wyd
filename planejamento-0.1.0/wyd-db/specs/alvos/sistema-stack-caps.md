@@ -37,7 +37,7 @@ alvos e cenários.
 | `anti_skip` | varredura do código de teste do caminho de aceite | zero `#[ignore]`, zero `SKIP`, zero filtro silencioso | ocorrência nomeada com arquivo e linha |
 | `env_sem_database_url` | varredura do crate e dos binários | nenhuma leitura de `DATABASE_URL` | leitura encontrada, com arquivo e linha |
 
-Os dois primeiros são `CAP-22` e `CAP-23`; o terceiro é o complemento estático do mesmo gate `ambiente`
+Os dois primeiros são `CAP-22` e `CAP-23`; o terceiro é o complemento estático do mesmo verificação `ambiente`
 e roda sem banco.
 
 ## 3. Conferência da matriz
@@ -63,11 +63,11 @@ conexão, e é o que impede a matriz de envelhecer calada. O alvo também execut
 
 ## 5. Como interpretar a falha
 
-- **`skipped` em vez de erro:** o gate anti-skip está frouxo; corrigir o alvo, não o teste.
+- **`skipped` em vez de erro:** a verificação anti-skip está frouxo; corrigir o alvo, não o teste.
 - **Exit 0 sem rodar:** mesmo defeito, no nível do runner.
-- **`DATABASE_URL` lida em algum lugar:** quebra `RNF-DB-013` (gate `ambiente`) e vaza
+- **`DATABASE_URL` lida em algum lugar:** quebra `RNF-DB-013` (verificação `ambiente`) e vaza
   configuração para fora da DSN por papel.
-- **Matriz com `CAP` órfã:** capacidade sem alvo — o gate de §1 de
+- **Matriz com `CAP` órfã:** capacidade sem alvo — a verificação de §1 de
   `../../docs/guia-teste/gates-e-anti-skip.md` reprova por desenho.
 
 ## 6. Tempo esperado
@@ -78,8 +78,8 @@ conexão, e é o que impede a matriz de envelhecer calada. O alvo também execut
 
 | Dúvida | O que a resolve | Dono |
 |---|---|---|
-| onde a cobertura de 85% (`RNF-DB-001`) é medida? | não é alvo Rust: o gate de cobertura é do CI, que hoje é stub (`../../docs/planos/plano-de-qualidade-e-gates.md`) | `wyd-ops` |
-| a conferência da matriz roda como teste deste alvo ou como script de gate? | **Respondida em 2026-12-02:** roda como teste deste alvo (leitura de texto, sem banco); o gate `capacidades` do `wyd-ops` continua conferindo `[[test]]` e arquivo | autor do alvo |
+| onde a cobertura de 85% (`RNF-DB-001`) é medida? | não é alvo Rust: a verificação de cobertura é do CI, que hoje é stub (`../../docs/planos/plano-de-qualidade-e-gates.md`) | `wyd-ops` |
+| a conferência da matriz roda como teste deste alvo ou como script de verificação? | **Respondida em 2026-12-02:** roda como teste deste alvo (leitura de texto, sem banco); a verificação `capacidades` do `wyd-ops` continua conferindo `[[test]]` e arquivo | autor do alvo |
 
 ## 8. O que este alvo não prova
 

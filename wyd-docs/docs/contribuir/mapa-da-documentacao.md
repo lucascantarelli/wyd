@@ -3,10 +3,8 @@
 > Pergunta: "o que é documentação comum do projeto, o que é específico de cada sistema e onde procurar?"
 > Público: Desenvolvimento, operação, arquitetura, QA e agentes
 > Dono: `wyd-ops` (organização); cada sistema é dono da própria pasta
-> Base: `wyd-docs/docs/sistemas/wyd-ops/estrutura-de-pastas-e-modulos.md`; `AGENTS.md`; `planejamento-0.1.0/wyd-ops/docs/planos/template-de-issue.md`
-> Revisado em: 2026-12-01
 
-**Estado:** proposto (2026-12-01)
+**Estado:** proposto.
 
 O site publica `wyd-docs/docs/`. O planejamento vive em `planejamento-0.1.0/`. O mapa abaixo separa o
 que serve a qualquer sistema do que só faz sentido no sistema dono; ele não move página nem cria uma
@@ -38,7 +36,7 @@ contrato ou do teste daquele sistema para agir.
 | Sistema | Porta | O que o leitor encontra |
 |---|---|---|
 | `wyd-db` | `wyd-docs/docs/sistemas/wyd-db/index.md` | schema, migrations, dicionário, runner |
-| `wyd-ops` | `wyd-docs/docs/sistemas/wyd-ops/index.md` | operação, CI, ambiente, gate, segredo |
+| `wyd-ops` | `wyd-docs/docs/sistemas/wyd-ops/index.md` | operação, CI, ambiente, verificação, segredo |
 | `wyd-docs` | `wyd-docs/docs/sistemas/wyd-docs/index.md` | site, tema, autoria, publicação |
 | `wyd-protocol` | `wyd-docs/docs/sistemas/wyd-protocol/index.md` | pacote, opcode, layout, captura |
 | `wyd-net` | `wyd-docs/docs/sistemas/wyd-net/index.md` | transporte, sessão, limites |
@@ -58,7 +56,7 @@ inventa pasta.
 
 1. Fato novo de um sistema nasce na pasta do sistema; só sobe para comum quando serve a mais de um.
 2. Página comum aponta o dono; não copia número, limiar, cabeçalho ou comando.
-3. Página nova entra no mapa da pasta/sistema e no índice; página órfã reprova no gate.
+3. Página nova entra no mapa da pasta/sistema e no índice; página órfã reprova no build.
 4. Mover pasta exige decisão registrada e atualização de links, navegação e referências do planejamento.
 5. Decisão estrutural vira ADR; prática operacional vira norma do `wyd-ops`.
 

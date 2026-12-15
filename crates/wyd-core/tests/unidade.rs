@@ -10,6 +10,9 @@
 #[path = "unidade/classes.rs"]
 mod classes;
 
+#[path = "unidade/portas.rs"]
+mod portas;
+
 #[path = "unidade/skills_quests.rs"]
 mod skills_quests;
 

@@ -5,7 +5,7 @@ description: Revisa página publicada ou de planejamento no WYD — cabeçalho, 
 
 # Revisar documentação
 
-Documento se revisa contra o molde, o dono e o que o gate consegue provar. Forma errada é bloqueio;
+Documento se revisa contra o molde, o dono e o que o build estrito consegue provar. Forma errada é bloqueio;
 texto sem fonte é bloqueio; opinião de estilo é sugestão. O parecer nomeia a página, o problema, o dono do
 valor e a correção.
 
@@ -27,7 +27,7 @@ valor e a correção.
 
 - Molde de página e cabeçalho em `wyd-docs/docs/sistemas/wyd-db/convencoes.md`.
 - Dono declarado no cabeçalho e a página do sistema a que ela pertence.
-- Gate disponível: `make doc-build` no ciclo, `make doc-build` para build e links.
+- Build da documentação disponível: `make doc-build` (Zensical `--strict`: links e âncoras).
 
 ## Passos
 
@@ -40,7 +40,7 @@ valor e a correção.
 4. **Confira valor de outro dono.** Contagem de migration, limiar de cobertura, número de sistemas, lista
    de ADR e formato de cabeçalho são citados por link e §, nunca republicados.
 5. **Resolva link e navegação.** Link relativo funciona no GitHub e no site; página nova está no mapa da
-   pasta e aparece na navegação montada. Página fora do mapa não é alcançável e o gate não avisa.
+   pasta e aparece na navegação montada. Página fora do mapa não é alcançável e o build estrito não avisa.
 6. **Cheque duplicação e órfã.** Mesmo fato em dois donos é divergência futura; página que ninguém aponta
    é órfã, mesmo com link interno válido.
 7. **Confira o site montado.** `make doc-build` gera build e links; título legível, sistema certo, sem 404.
@@ -49,11 +49,10 @@ valor e a correção.
    ordem, título, exemplo. Entregue `página | problema | dono | correção`.
 9. **Não reescreva o texto inteiro.** Correção mínima no dono; quando o problema é estrutural, proponha a
    divisão da página em vez de reescrever por gosto.
-10. **Feche com o gate.** `make doc-build` verde na árvore revisada; se o build não rodou, diga que a prova é
-    parcial.
+10. **Feche com o build estrito.** `make doc-build` verde na árvore revisada; se o build não rodou, diga
+    que a prova é parcial.
 
 ## Prova por item
-
 
 <!-- prova-por-item: documentacao -->
 | Critério | Norma dona | Prova |
@@ -76,8 +75,8 @@ valor e a correção.
 
 | Ferramenta | Uso | Limite |
 |---|---|---|
-| `make doc-build` | forma, caminhos, contagens, links internos | não monta o site |
-| `make doc-build` | build do site e links | exige Docker |
+| `make doc-build` | build Zensical `--strict`: links, âncoras e forma | não prova que o texto está correto |
+| `make doc-serve` | prévia local do site | não é prova de build |
 | `documentation-writer` (cloud) | critério de redação | o molde do projeto vence |
 | `code_search` | achar o dono real de um valor | leitura |
 | GitHub | issue, PR e página publicada | sem push sem pedido |
@@ -106,6 +105,6 @@ Contrato completo em `usar-ferramentas`.
 
 - **Aprovar pelo visual** sem conferir dono e fonte.
 - **Link relativo que só abre no GitHub.**
-- **Página órfã** com links internos válidos: o gate não acusa.
+- **Página órfã** com links internos válidos: o build estrito não acusa.
 - **Contagem copiada** de outro documento e já vencida.
 - **Reescrever a página inteira** quando o defeito era um parágrafo.

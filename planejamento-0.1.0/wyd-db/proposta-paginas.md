@@ -6,34 +6,6 @@
 
 **Estado:** proposta (2026-11-18), com o censo de páginas remedido em 2026-11-24 e recontado em 2026-11-29: **145** páginas autorais com corpo, **0 bloqueadas** e `planos/metricas.md` escrita.
 
-> **Revisão de 2026-11-24 (lote C e teto em 144):** `Q-BLK-01` retirou do teto três páginas de
-> `guia-documentacao/` que repetiam `docs/convencoes.md` — `markdown-e-mkdocs.md`, `diagramas.md` e
-> `links-referencias-e-ids.md` — e o lote C escreveu `guia-documentacao/imagens-e-evidencias.md`,
-> `planos/plano-de-manutencao.md`, `guia-administrador/backup-e-restore.md` e
-> `guia-administrador/recuperacao-de-desastre.md`. O teto autoral vai a **144**; o censo no worktree em
-> 2026-11-24, depois do lote D (`Q-BLK-04` e `Q-BLK-05` em A): **137** páginas com corpo em `docs/`,
-> **0 escrevíveis**, **0 de recorte** e **7 bloqueadas**. O **lote E** (`Q-BLK-06` e `Q-BLK-07` em A)
-> escreveu `guia-desenvolvedor/pool-e-transacoes.md` e `specs/requisitos-nao-funcionais.md` na mesma data:
-> **143** páginas com corpo, **0 escrevíveis**, **0 de recorte** e **1 bloqueada**. O **lote F** (`Q-BLK-08` a
-> `Q-BLK-11` em A, 2026-11-24) escreveu `specs/rastreabilidade.md`, `specs/stakeholders.md`,
-> `arquitetura/implantacao.md` e `arquitetura/modelo-conceitual.md`. O registro da decisão e da execução está
-> em `pendencias-de-fechamento.md` §6.6 a §6.6.19.
->
-> **Revisão de 2026-11-24, antes do lote C (dois lotes de `Q-PAG-1` escritos):** o lote A escreveu
-> `specs/fluxos/criacao-e-selecao-de-personagem.md`, `specs/fluxos/carregamento-e-save.md` e
-> `specs/estados/personagem.md`; o lote B escreveu `specs/fluxos/concessao-de-grant.md`,
-> `specs/fluxos/compra-e-credito.md`, `specs/estados/grant.md` e `specs/estados/item-e-refino.md`.
-> O censo no worktree em 2026-11-24: **128** páginas com corpo em `docs/`, **28 de 34** em
-> `migrations/` e **37 de 59** em `src/`. O que falta escrever fica em
-> **0 escrevíveis**, **0 de recorte** e **19 bloqueadas** — **147** páginas autorais, o teto de
-> `wyd-db-0.1.0.md` §4 com o 19º domínio.
->
-> **Revisão de 2026-11-23 (lotes 1–6 escritos):** os lotes 1–5 fecharam 58 páginas; o lote 6 escreveu
-> os **21 recortes** e as **40 páginas `WYDDB-nnn`**, além de transformar o índice do roadmap em
-> página. O censo no `HEAD` em 2026-11-23: **121** páginas com corpo em `docs/`, **28 de 34** em
-> `migrations/` e **37 de 59** em `src/`. O que faltava escrever ficava em **0 escrevíveis**, **0 de
-> recorte** e **26 bloqueadas** — **147** páginas autorais, o teto de `wyd-db-0.1.0.md` §4 com o 19º
-> domínio. A revisão anterior (19 domínios, 36 páginas) fica no histórico do git.
 
 Esta página é a ponte entre as seis fontes de planejamento e a árvore de `docs/` de
 `wyd-db-0.1.0.md` §4. Ela responde uma pergunta só: **das 146 páginas autorais de `docs/`, quantas já
@@ -53,10 +25,10 @@ cada seção de cada uma aterrissa; a página que não recebe nada é página qu
 
 Duas regras valem para as três colunas:
 
-1. **Dado do legado não é fonte de decisão.** Contagem, volume e comportamento da série herdada não
+1. **Dado de referência não é fonte de decisão.** Contagem, volume e comportamento da outra série não
    entram como afirmação; o número permitido é o **medido** (`crates/wyd-db/migrations/`: 38 arquivos,
    109 tabelas, `SCHEMA_VERSION = 34` na troca) ou o **medido depois** da série (`M20`). Página que só
-   existiria para descrever o legado não entra — é o caso de `guia-teste/dados-de-teste.md`.
+   existiria para descrever a referência não entra — é o caso de `guia-teste/dados-de-teste.md`.
 2. **Nada de valor redigitado.** A página cita a seção dona. `padrao-banco.md` §1 enuncia a decisão de
    forma; a página de arquitetura cita "P-03" e não recopia o DDL.
 
@@ -66,7 +38,7 @@ Duas regras valem para as três colunas:
 |---|---|---|---|
 | `padrao-banco.md` | forma: `P-01`…`P-22`, nomes, tipos, integridade, índices, o **modelo** de permissão (a tabela de quem pode o quê é de `seguranca.md`) | `arquitetura/` (5 páginas), `guia-desenvolvedor/` (3) | a série existir e as páginas citarem o catálogo |
 | `ddl-confirmado.md` | texto DDL de `0001`, `0003`, `0004` e `0007` + 6 tabelas em arquivo `parcial` | `migrations/` (5 páginas), dicionário (2), `integridade-e-constraints` | a série for escrita; o texto passa a ser o dos `.sql` |
-| `plano-migrations.md` | ordem, escopo, seeds, gates e riscos da série | `migrations/` (2), `planos/` (4), `arquitetura/migracoes` | a série for aplicada e `metricas.md` medir |
+| `plano-migrations.md` | ordem, escopo, seeds, checks e riscos da série | `migrations/` (2), `planos/` (4), `arquitetura/migracoes` | a série for aplicada e `metricas.md` medir |
 | `migrations-checklist.md` | estado por arquivo e derivação do estado de tabela (§1.2) | `migrations/index.md`, `planos/metricas.md`, dicionário | a série existir; o estado passa a vir do ledger |
 | `lacunas.md` | o que falta, com dono e marco | `specs/restricoes-e-premissas.md`, `planos/riscos.md`, ADRs, `specs/estados/*` | as 3 linhas externas fecharem |
 | `rascunho-accounts.md` | requisitos de identidade (`R1`–`R16`), multibox, defeitos que não voltam | `specs/requisitos-funcionais.md`, `regras-de-negocio.md`, `estados/*` | `R1`–`R16` virarem `RF-DB-nnn` |
@@ -108,7 +80,7 @@ auxiliar das 109 páginas por tabela, fora desta contagem, e não entra nas 132.
 
 ## 3. Mapa de diluição das seis fontes
 
-### 3.1 `padrao-banco.md` → arquitetura, guia do dev, gates
+### 3.1 `padrao-banco.md` → arquitetura, guia do dev, checks
 
 | Seção | Aterrissa em |
 |---|---|
@@ -122,7 +94,7 @@ auxiliar das 109 páginas por tabela, fora desta contagem, e não entra nas 132.
 | §7 triggers, funções e views | `padroes-postgres.md` + `migrations/0001_bootstrap.md` (a função) |
 | §8 papéis e permissões | a **tabela de quem pode o quê** é de `seguranca.md` (escrita); §8 fica com o **modelo de permissão** que ela não explica (`USAGE` × *default privileges*, leitura só por view, append-only por permissão, exceção de `public`, RLS fora); efeito por papel em `migrations/0001_bootstrap.md`, com o DDL gerado de `src/provision/spec.md` (não copiado) |
 | §9 migrations | **já é ponteiro, não fonte**: as regras da série são de `plano-migrations.md` §2 (→ `migrations/serie-e-regras.md`, quando existir) e o porquê, de `arquitetura/migracoes.md` §2 (escrito). A linha de `expand`/`contract` — operação futura — fica em §9 até `serie-e-regras` nascer |
-| §testes e gates | `planos/plano-de-qualidade-e-gates.md` + `guia-teste/testes-de-contrato.md` |
+| §testes e checks | `planos/plano-de-qualidade-e-gates.md` + `guia-teste/testes-de-contrato.md` |
 | §11 antipadrões | `arquitetura/padroes-postgres.md` §7 agrupa em quatro **famílias de defeito**; a lista nominal continua aqui (§11) — lista única, as outras páginas citam |
 | §12 dívida documental | morre com a árvore de planejamento — é registro de pagamento, não conteúdo |
 | §13 fontes externas | nota de rodapé das páginas de destino |
@@ -153,7 +125,7 @@ declarando o dono; `falta` — há página escrita enunciando o conteúdo e a se
 
 | Seção | Aterrissa em | Nota |
 |---|---|---|
-| §1 ferramentas que recusam o desenho | `guia-desenvolvedor/como-adicionar-tabela.md` §6 (estado `V` do gate, escrito) + `plano-de-implantacao.md` §Pré-requisitos + `planos/riscos.md` (escrito) | **existe** (nota de §1) |
+| §1 ferramentas que recusam o desenho | `guia-desenvolvedor/como-adicionar-tabela.md` §6 (estado `V` da verificação, escrito) + `plano-de-implantacao.md` §Pré-requisitos + `planos/riscos.md` (escrito) | **existe** (nota de §1) |
 | §2 formato e numeração | `migrations/serie-e-regras.md` (regra, a escrever) + `arquitetura/migracoes.md` §2 (porquê, escrito) | **existe** (nota de §2) |
 | §3 a série (34/109) | `migrations/index.md` (lista) + `dicionario-dados/index.md` (contagem `P`) | — |
 | §3.1 por que esta ordem | `migrations/serie-e-regras.md` | — |
@@ -161,7 +133,7 @@ declarando o dono; `falta` — há página escrita enunciando o conteúdo e a se
 | §4 seeds | `planos/plano-de-dados-e-seeds.md` | — |
 | §5 o que sai e o que entra | `arquitetura/modelo-logico.md` (recorte) | — |
 | §6 troca da série | `arquitetura/migracoes.md` (escrito) + `planos/plano-de-implantacao.md` (escrito) — nenhum dos dois enuncia a troca | — |
-| §7 gates | `planos/plano-de-qualidade-e-gates.md` | — |
+| §7 checks | `planos/plano-de-qualidade-e-gates.md` | — |
 | §8 riscos | `planos/riscos.md` | — |
 | §9 ordem de execução | `planos/plano-de-implantacao.md` §Ordem (escrito) + `planos/plano-de-documentacao.md` | **existe** (nota de §9) |
 | §10 o que não decide | `specs/restricoes-e-premissas.md` (as três de produto) | — |
@@ -280,17 +252,17 @@ não cobre.
 | `guia-administrador/diagnostico.md` | migration travada e lock de sessão com chave própria (`src/migrate/spec.md` §5) | pool saturado, disco e conexões: sem medição |
 | `guia-teste/index.md` | os 5 alvos planejados e o que cada um prova | a suíte não existe; comando único é `P` |
 | `guia-teste/piramide-e-alvos.md` | níveis unitário, contrato e sistema, e o que cada nível pode tocar (`wyd-db-0.1.0.md` §6.13) | custo e tempo por nível não medidos |
-| `guia-teste/gates-e-anti-skip.md` | `SKIP` proibido (`wyd-db-0.1.0.md` §5.9); como o gate detecta e cobertura por capacidade, não por linha (§6.13) | matriz de capacidades |
-| `guia-documentacao/estrutura-e-navegacao.md` | nome de arquivo (`P8`), uma página por pasta com `index.md`, árvore citada de `§4` | `nav` do mkdocs: não existe config |
+| `guia-teste/gates-e-anti-skip.md` | `SKIP` proibido (`wyd-db-0.1.0.md` §5.9); como a verificação detecta e cobertura por capacidade, não por linha (§6.13) | matriz de capacidades |
+| `guia-documentacao/estrutura-e-navegacao.md` | nome de arquivo (`P8`), uma página por pasta com `index.md`, árvore citada de `§4` | nav do Zensical: configurada em `zensical.toml` |
 | `guia-documentacao/revisao-e-publicacao.md` | fluxo de revisão e checklist de pronto (`§10`) | a publicação é do `wyd-docs` (`LPDOC`), não desta pasta; a página fecharia só o fluxo de revisão |
 
 ## 6. Páginas bloqueadas (0)
 
 Agrupadas pelo bloqueio — o dono e o marco são os de `lacunas.md`. O registro de fechamento, com o
-caminho de cada página, dono e o que ela desbloqueia, está em `pendencias-de-fechamento.md` §5; esta
+caminho de cada página, dono e o que ela desbloqueia, está em `lacunas.md` §5; esta
 seção continua sendo a dona da fila e do motivo do bloqueio.
 
-**O que fazer com cada grupo está em §6.6 de `pendencias-de-fechamento.md`** (proposto em 2026-11-24):
+**O que fazer com cada grupo está em §6.6 de `lacunas.md`** (proposto em 2026-11-24):
 o pacote de decisões que transforma cada bloqueio em pergunta fechada, com recomendação, evidência,
 quantas páginas caem e pré-requisito. **`Q-BLK-01` a `Q-BLK-11` foram aprovadas em 2026-11-24**, todas em
 A: os lotes C, D, E e F escreveram as páginas que cada uma liberava, e esta fila está em **0** desde
@@ -303,8 +275,7 @@ concessão de grant, compra e crédito, estado de grant e estado de item e refin
 o DDL fechado de `0006`/`0009`, `0011`/`0012` e `0021`, e o contrato C4; a fila caiu de **26** para
 **19** e as dependências externas de cada uma ficaram declaradas na própria página.
 
-**Saíram da lista em 2026-11-24 (lote C):** três páginas de `guia-documentacao/` **retiradas do teto** por
-`Q-BLK-01` — `markdown-e-mkdocs.md`, `diagramas.md` e `links-referencias-e-ids.md`, porque o conteúdo já
+`Q-BLK-01` — as páginas de Markdown, diagrama e links, porque o conteúdo já
 é de `docs/convencoes.md` — e quatro **escritas**: `guia-documentacao/imagens-e-evidencias.md`,
 `planos/plano-de-manutencao.md`, `guia-administrador/backup-e-restore.md` e
 `guia-administrador/recuperacao-de-desastre.md`. O teto caiu de **147 para 144** e a fila de **19 para
@@ -420,7 +391,7 @@ ondas.
 5. **Não substitui `metricas.md`.** Ela diz o que dá para escrever; quanto está escrito continua sendo
    contagem de página com cabeçalho, como em §2.
 6. **Não decide o bloqueio.** As perguntas fechadas, com recomendação, impacto e ordem, estão em
-   `pendencias-de-fechamento.md` §6.6; esta proposta só diz de que fonte cada página depende.
+   `lacunas.md` §6.6; esta proposta só diz de que fonte cada página depende.
 
 ---
 

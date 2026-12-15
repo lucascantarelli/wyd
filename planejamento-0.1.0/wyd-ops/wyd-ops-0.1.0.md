@@ -6,8 +6,8 @@
 > Base: `wyd-ops/docs/index.md`; `AGENTS.md` §6; `wyd-portal/docs/specs/requisitos.md` (molde, não conteúdo)
 > Revisado em: 2026-11-29
 >
-> Estado do conjunto: [`status-planejamento.md`](../status-planejamento.md) · decisões do dono:
-> [`pauta-de-decisoes-pendentes.md`](docs/pauta-de-decisoes-pendentes.md) · inventário de issues:
+> Estado do conjunto: [`checklist-aceite-donos.md`](../checklist-aceite-donos.md) · decisões do dono:
+> [`checklist-aceite-donos.md`](checklist-aceite-donos.md) · inventário de issues:
 > [`github-mapping.md`](docs/github-mapping.md) · lacunas: [`lacunas.md`](docs/lacunas.md) (`V`, 2026-11-29) · plano de execução do projeto: [`planejamento-do-projeto.md`](docs/planos/planejamento-do-projeto.md).
 
 **Estado:** proposto (2026-11-25). Abertura inicial: fronteira, contratos e lacunas nomeadas.
@@ -17,9 +17,9 @@
 
 ## 1. O que ele faz
 
-É o dono de CI, imagem, ambiente, monitoramento, segredos, deploy e gate do projeto. Compõe o ambiente
+É o dono de CI, imagem, ambiente, monitoramento, segredos, deploy e verificação do projeto. Compõe o ambiente
 efêmero do CI (Postgres + servidor descartáveis), publica o site e o servidor, coleta métricas e executa
-o gate que falha de verdade.
+a verificação que falha de verdade.
 
 ## 2. O que ele **não** faz
 
@@ -59,12 +59,12 @@ do inventário de segredos no ambiente de produção. Os contratos O1–O5 estã
 organização está fechado: dashboard, `RF-OPS`, plano de teste e roadmap existem. O registro vive em
 `docs/lacunas.md` §4.
 
-## 6. Gate para sair do papel
+## 6. Verificação para sair do papel
 
 1. `RF-OPS` numerados com critério verificável (feito).
 2. Árvore de `src/` e `tests/` planejada (feito).
 3. Plano de teste com alvos, dado, isolamento e comando (feito).
-4. Gate verde: `docker compose --profile gate run --rm gate`.
+4. Verificação verde: `make doc-build`.
 5. Fronteira e contratos O1–O5 aprovados (feito em 2026-11-25; O4/O5 formalizados em 2026-11-26);
    falta a implementação de F3/F4, dependente de `OPS-04`.
 

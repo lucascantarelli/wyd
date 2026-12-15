@@ -99,7 +99,7 @@ Medido por busca e leitura no código nesta data. Só entra o que tem arquivo e 
 
 | Relação | Evidência no código | Estado |
 |---|---|---|
-| `net` → `protocol` | `src/protocol_bridge/mod.rs` fixa `BUILD_ALVO = 7662` e **não** importa `wyd-protocol` | a ponte é só gate de build; byte de fio fica no protocolo |
+| `net` → `protocol` | `src/protocol_bridge/mod.rs` fixa `BUILD_ALVO = 7662` e **não** importa `wyd-protocol` | a ponte é só verificação de build; byte de fio fica no protocolo |
 | `server` → `net` | `crates/wyd-server/src/health/mod.rs:14` reexporta `wyd_net::probe::{sondar, status_ok}`; `crates/wyd-server/Cargo.toml` declara `wyd-net` | único uso medido no servidor |
 | `server` → socket de login | `crates/wyd-server/src/login/mod.rs:121` abre `std::net::TcpListener`; `crates/wyd-server/src/login/wire.rs:105` lê o quadro | o login **não** usa o transporte do net |
 | `net` → Tokio e `std` | `src/transport/mod.rs:11` usa `tokio::net`; `src/probe.rs:9` usa `std::net` | IO confinado nesses dois módulos |

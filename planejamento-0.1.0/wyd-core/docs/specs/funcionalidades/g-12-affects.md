@@ -3,7 +3,7 @@
 > Pergunta: "como um affect dura, empilha e entra na cadeia de dano?"
 > Público: Produto, arquitetura, desenvolvimento e QA
 > Dono: `wyd-core` (aplicação) + `wyd-sim` (cálculo)
-> Base: `planejamento-0.1.0/wyd-core/lacunas.md` (`LCORE-17`); `planejamento-0.1.0/wyd-ops/docs/planos/decisoes-abertas.md` §3
+> Base: `planejamento-0.1.0/wyd-core/lacunas.md` (`LCORE-17`); `planejamento-0.1.0/checklist-aceite-donos.md` §3
 > Revisado em: 2026-12-07
 
 **Estado:** aceito (2026-12-07). Escopo decidido pelo dono em 2026-12-06 (`LCORE-17`); sem código. O
@@ -13,7 +13,7 @@ affect é a peça entre a skill e o dano; sem ordem definida, o resultado diverg
 
 Duração em segundos, empilhamento por tipo com máximo e dispel por skill ou item; `buff_bps` entra na
 cadeia de dano como multiplicador; aplicação por skill, item e clima; `MSG_Affect*` mapeado do
-legado; buffs persistem e sobrevivem a relogar.
+referência; buffs persistem e sobrevivem a relogar.
 
 ## 2. Requisitos
 
@@ -55,7 +55,7 @@ O affect ativo é estado do personagem e persiste com o tempo restante. A defini
 
 ## 4. Fio e payloads
 
-`MSG_Affect*` do cliente 7662, com offsets do legado por ora. O servidor decide aplicação e
+`MSG_Affect*` do cliente 7662, com offsets de referência por ora. O servidor decide aplicação e
 expiração; o cliente só desenha o ícone e o tempo.
 
 ## 5. Pendente de captura (`H`)
@@ -66,5 +66,5 @@ expiração; o cliente só desenha o ícone e o tempo.
 ## 6. Evidência
 
 - Decisão do dono em 2026-12-06, registrada em `planejamento-0.1.0/wyd-core/lacunas.md` (`LCORE-17`)
-  e em `planejamento-0.1.0/wyd-ops/docs/planos/decisoes-abertas.md` §3.
+  e em `planejamento-0.1.0/checklist-aceite-donos.md` §3.
 - Prova futura: fixture de empilhamento no `wyd-sim` e teste de expiração e de persistência.

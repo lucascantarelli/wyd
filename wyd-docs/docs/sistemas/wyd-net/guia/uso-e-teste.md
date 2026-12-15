@@ -1,13 +1,10 @@
 > Pergunta: "como executo e testo o `wyd-net` hoje, e o que preciso provar quando o transporte existir?"
 > Público: Desenvolvedor do `wyd-net`, QA e operação
 > Dono: equipe do wyd-net
-> Base: `crates/wyd-net/` (medido em 2026-12-04); `plano-de-testes.md`; `requisitos.md`; `lacunas.md`
-> Revisado em: 2026-12-04
 
-**Estado:** proposto (2026-11-30); **F1–F4 implementadas em 2026-12-04** (`V`, PR #335). A seção 1
-descreve o que roda hoje; as seções 2 e 4 descrevem o contrato e o que ainda depende de captura.
+**Estado:** proposto. F1–F4 implementadas. A seção 1 descreve o que roda hoje; as seções 2 e 4 descrevem o contrato e o que ainda depende de captura.
 
-## 1. Rodar e testar hoje (`V`, 2026-12-04)
+## 1. Rodar e testar hoje
 
 ```bash
 cargo test --manifest-path crates/wyd-net/Cargo.toml --all-targets
@@ -55,7 +52,7 @@ roda `cargo llvm-cov --all-targets` com piso de **85% de linha** (`--fail-under-
 Só depois de existir transporte e cenário de carga: a escada roda no CI efêmero, o valor medido entra no
 código e a lacuna fecha com data e artefato. A política já está fechada — balde por conexão, teto por IP,
 teto por shard, timeouts e recusa contada por motivo — e o número **não** pode ser inventado nem herdado do
-legado.
+referência.
 
 ## 5. O que ainda não dá para fazer
 

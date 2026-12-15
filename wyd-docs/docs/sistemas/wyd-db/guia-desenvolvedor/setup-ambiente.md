@@ -1,10 +1,8 @@
 > Pergunta: "o que preciso ter na máquina para desenvolver o `wyd-db` e o que ainda não foi decidido?"
 > Público: Desenvolvedor novo
 > Dono: equipe do `wyd-db`
-> Base: `docs/planos/proposta-reorganizacao-em-camadas.md` §3; `docs/planos/proposta-reorganizacao-em-camadas.md` §9; `plano-migrations.md` §7; `guia-administrador/configuracao.md`
-> Revisado em: 2026-11-22
 
-**Estado:** proposto (2026-11-22)
+**Estado:** proposto.
 
 O ambiente tem duas partes: ferramentas que ainda não têm versão aprovada e **variáveis por papel**,
 que já têm nome e dono. Esta página não inventa versão de Rust, imagem de container, porta local ou
@@ -53,7 +51,7 @@ do container; isso satisfaz `CREATEROLE` e posse do banco, mas **não** é o pap
 ## 4. Como rodar a suíte
 
 Os comandos existem; o `Cargo.toml` declara `sistema_pg`, `reversibilidade_pg`, `runner_pg`,
-`contrato_api_migrate` e `contrato_api_provision` (2026-11-27). O caminho é:
+`contrato_api_migrate` e `contrato_api_provision`. O caminho é:
 
 ```text
 cargo test -p wyd-db --lib --test contrato   # sem banco
@@ -62,7 +60,7 @@ WYD_DB_TEST_URL=... cargo test -p wyd-db --test sistema
 
 A segunda linha exige um banco descartável e falha nomeando a variável quando ela falta; não há `SKIP`
 por ambiente ausente. `cargo test -p wyd-db` sem `--test` roda também os três alvos PostgreSQL e
-falha sem a DSN — é o que o `make test` evita ao listar a `lib` e os dois contratos. O comando por
+falha sem a DSN — é o que `cargo test -p wyd-db --lib --test contrato` evita ao listar a `lib` e os dois contratos. O comando por
 alvo está em `tests/index.md` §3.
 
 ## 5. Erros comuns de setup

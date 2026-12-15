@@ -1,10 +1,8 @@
 > Pergunta: "o que `ops.login_attempt` guarda de cada tentativa de autenticação e por que não há e-mail nem login em claro?"
 > Público: Desenvolvedor do `wyd-db` e revisor de schema
 > Dono: equipe do wyd-db
-> Base: `ddl-confirmado.md` §5.4; `migrations-checklist.md` §2; `plano-migrations.md` §3
-> Revisado em: 2026-11-21
 
-**Estado:** proposto (2026-11-21) — DDL confirmado, série não aplicada.
+**Estado:** proposto.
 
 ## Papel
 

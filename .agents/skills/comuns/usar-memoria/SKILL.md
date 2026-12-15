@@ -1,13 +1,12 @@
 ---
 name: usar-memoria
-description: Lê e grava a memória do projeto no MCP server-memory — entidade, observação atômica e relação — para a sessão seguinte retomar sem reinvestigar. Use no início de qualquer execução e no fim, antes de encerrar a tarefa.
+description: Lê e grava a memória do projeto no MCP freebuff-memory — entidade, observação atômica e relação — para a sessão seguinte retomar sem reinvestigar. Use no início de qualquer execução e no fim, antes de encerrar a tarefa.
 ---
 
 # Usar memória
 
-A memória do agente é um grafo no MCP `server-memory` (entidades, relações e observações). Ela
-substitui os arquivos locais de memória: não existe mais `.agents/memory/` versionado nem ignorado.
-Memória é **pista de retomada**, não fonte de verdade — o fato mora no documento dono.
+A memória do agente é um grafo no MCP `freebuff-memory` (entidades, relações e observações). Memória
+é **pista de retomada**, não fonte de verdade — o fato mora no documento dono.
 
 ## Quando usar
 
@@ -17,46 +16,44 @@ Memória é **pista de retomada**, não fonte de verdade — o fato mora no docu
 
 ## Pré-requisitos
 
-- `search_mcp_tools` confirma `server-memory` disponível; se não estiver, registre o bloqueio e siga
-  com os documentos — nada no projeto depende do MCP para funcionar.
+- `search_mcp_tools` confirma `freebuff-memory` disponível; a ferramenta é chamada por
+ `call_mcp_tool`. Se o servidor não estiver disponível, registre o bloqueio e siga com os documentos
+  — nada no projeto depende do MCP para funcionar.
 - Saber o sistema e o número da issue/PR, que dão o nome das entidades.
 
 ## Passos
 
-1. **Leia antes de agir.** Comece pela visão barata: `read_graph` com `observationLimit: 0` — devolve
-   nome, tipo e a contagem de observações de cada entidade, sem o corpo — e siga com `open_nodes` nos
+1. **Leia antes de agir.** Comece pela visão barata: `read_graph` com `observationLimit: 0` devolve
+   nome, tipo e a contagem de observações de cada entidade, sem o corpo. Siga com `open_nodes` nos
    nomes que interessam. `search_nodes` casa nome, tipo **e** observação: entidade que não cita a
-   palavra não volta (buscar `WYD` perde `issue:243`), então para pegar a família inteira consulte pelo
-   prefixo do nome (`projeto:`, `sistema:`, `issue:`, `mcp:`). `read_graph` sem `observationLimit` só
+   palavra não volta (buscar `WYD` perde `issue:243`), então para pegar a família inteira consulte
+   pelo prefixo do nome (`projeto:`, `sistema:`, `issue:`). `read_graph` sem `observationLimit` só
    quando precisar do grafo inteiro — cresce com o uso e é caro.
 2. **Nomeie a entidade por tipo e chave estável.** `projeto:WYD`, `sistema:wyd-db`,
-   `issue:243`, `pr:243`, `skill:executar-issue`, `decisao:ADR-OPS-0010`. Nome inventado por sessão
+   `issue:243`, `pr:243`, `skill:executar-issue`, `decisao:ADR-OPS-0001`. Nome inventado por sessão
    cria duplicata e o grafo perde utilidade.
-3. **Grave observação atômica, com data e dono.** Uma frase, um fato:
-   `2026-11-29: skills movidas para .agents/skills; dono do fluxo é ia-e-skills.md §4`.
-   Sem data, sem dono ou com três fatos na mesma linha, a observação envelhece sem avisar.
+3. **Grave observação atômica, com dono.** Uma frase, um fato:
+   `skill:usar-memoria — dono do fluxo é ia-e-skills.md §4`.
+   Sem dono ou com três fatos na mesma linha, a observação fica ambígua.
 4. **Ligue com relação em voz ativa.** `create_relations` com `relationType` como
    `pertence a`, `bloqueia`, `substitui`, `depende de`. Relação sem as duas pontas existentes não
    entra.
-5. **Corrija em vez de acumular.** Fato que mudou: `add_observations` com a nova data e
+5. **Corrija em vez de acumular.** Fato que mudou: `add_observations` com a observação nova e
    `delete_observations` na linha vencida. Memória com duas verdades é pior que memória vazia.
+ `create_entities` não atualiza entidade existente: use `add_observations`; para apagar uma entidade
+ inteira, `delete_entities`.
 6. **Nunca grave segredo.** DSN, token, hash de jogador, senha e PIN ficam fora; descreva tipo e lugar.
 7. **Feche a sessão com o estado real.** No fim: issue, PR, commit, checks, o que ficou aberto e o
    próximo passo. Se nada mudou, não invente observação.
 
 ## Onde mora o grafo
 
-O grafo é um `.jsonl` fora do repositório; caminho, configuração e motivo de o caminho ter de ser
-absoluto têm dono em `wyd-docs/docs/sistemas/wyd-ops/arquitetura/ia-e-skills.md` §4.3 — esta skill
-cita, não repete.
-
-Aviso operacional: escrita com `ENOENT` em `memory.lock` e leitura devolvendo grafo vazio em projeto
-já executado são configuração errada, não grafo novo — confira `MEMORY_FILE_PATH` antes de recriar
-entidade e reinicie o cliente depois de corrigir. O valor canônico e o motivo de ser absoluto são da
-§4.3; a regra é que o `env` do config do cliente e a variável de usuário `MEMORY_FILE_PATH`
-(ambiente do Windows) apontem para o **mesmo** arquivo — camadas divergentes abrem grafos diferentes
-e a memória "desaparece" sem erro. Confira as duas antes de concluir que o grafo foi perdido;
-relançar só o servidor não basta, o cliente lê a especificação na subida.
+O grafo é do servidor MCP no dispositivo do cliente (`BritoCantarelli`), **fora do repositório** — não
+há arquivo `.jsonl` versionado nem configuração de MCP em `.agents/` ou `.freebuff/`. Configuração e
+caminho são do cliente; o contrato e o inventário das ferramentas estão em
+`wyd-docs/docs/sistemas/wyd-ops/arquitetura/ia-e-skills.md` §3 e §4.3. Se o servidor aparecer vazio
+num projeto já usado, confira com `read_graph(observationLimit: 0)` e registre o estado no fim; não
+presuma que o grafo foi perdido nem tente recriar configuração do cliente por conta própria.
 
 ## Modelo mínimo do grafo
 
@@ -68,6 +65,12 @@ relançar só o servidor não basta, o cliente lê a especificação na subida.
 | `pr:243` | pull request | branch, checks, merge, o que ficou pendente |
 | `skill:executar-issue` | skill | caminho do `<skill>/SKILL.md`, quando carregar |
 | `decisao:ADR-*` | decisão | ID, dono, data e o que ela fecha |
+
+## Ferramentas confirmadas
+
+`search_mcp_tools`, `open_nodes` (`names`, `observationLimit`), `search_nodes` (`query`, `limit`,
+`observationLimit`), `read_graph` (`entityTypes`, `observationLimit`), `create_entities`,
+`add_observations`, `create_relations`, `delete_entities`, `delete_observations`, `delete_relations`.
 
 ## Como verificar
 
@@ -92,3 +95,4 @@ relançar só o servidor não basta, o cliente lê a especificação na subida.
 - **Sessão que termina sem gravar nada** — a próxima recomeça do zero e reinvestiga.
 - **`read_graph` inteiro a cada passo** — sem `observationLimit: 0` ele gasta contexto com o corpo de
 todas as observações; a visão barata é `read_graph(observationLimit: 0)`.
+- **Chamar `create_entities` com nome existente** — a entidade é ignorada e a observação não entra.

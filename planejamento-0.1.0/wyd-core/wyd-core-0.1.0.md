@@ -6,8 +6,8 @@
 > Base: `wyd-protocol-0.1.0.md` §1.4/§1.2; `LPRT-18`; `wyd-ops/proposta-versoes-e-cobertura-funcional.md` §7.2; `AGENTS.md` §6
 > Revisado em: 2026-11-29
 >
-> Estado do conjunto: [`status-planejamento.md`](../status-planejamento.md) · decisões do dono:
-> [`pauta-de-decisoes-pendentes.md`](../wyd-ops/docs/pauta-de-decisoes-pendentes.md) · inventário de
+> Estado do conjunto: [`checklist-aceite-donos.md`](../checklist-aceite-donos.md) · decisões do dono:
+> [`checklist-aceite-donos.md`](../checklist-aceite-donos.md) · inventário de
 > issues: [`github-mapping.md`](../wyd-ops/docs/github-mapping.md) · lacunas: [`lacunas.md`](lacunas.md)
 > (`V`, 2026-11-29).
 
@@ -187,7 +187,7 @@ C4; ambas foram decididas em 2026-11-23.
 `LCORE-02`/`LCORE-04` fixaram a fronteira de persistência em §3.2 (classificação C6 e porta C4). O que
 falta é implementar a porta, o adapter e o teste de contrato, não decidir.
 
-## 6. Gate para sair do papel
+## 6. Verificação para sair do papel
 
 1. Catálogo funcional do primeiro domínio escrito, com prova (`wyd-0.1.0.md` §4.2).
 2. `lacunas.md` sem bloqueio para os requisitos da primeira versão.

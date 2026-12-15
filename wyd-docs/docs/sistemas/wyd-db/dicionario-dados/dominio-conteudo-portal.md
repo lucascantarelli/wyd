@@ -1,10 +1,8 @@
 > Pergunta: "o que o portal publica — notícia, banner, guia, versão do launcher — e como o segundo fator do staff é guardado?"
 > Público: Arquiteto de schema e desenvolvedor do `wyd-db`
 > Dono: equipe do wyd-db
-> Base: `ddl-confirmado.md` §5.15, §5.20; `migrations-checklist.md` §2; `0024_portal_content.md`, `0025_portal_mfa.md`
-> Revisado em: 2026-11-21
 
-**Estado:** proposto (2026-11-21) — DDL fechado, série não aplicada.
+**Estado:** proposto.
 
 ## Propósito do domínio
 
@@ -12,7 +10,7 @@ Este domínio é **o que o portal publica e como o staff se autentica**: conteú
 banner, guia), a versão que o launcher baixa e o segundo fator TOTP do staff. Cinco tabelas de `portal`,
 todas escritas pelo BFF — nenhuma é escrita pelo jogo.
 
-É o **19º domínio**, criado em 2026-11-21 para cobrir as cinco tabelas dos adendos `0030` e `0031`, que
+É o **19º domínio**, criado para cobrir as cinco tabelas dos adendos `0030` e `0031`, que
 são posteriores à lista original dos 18. O segundo fator entra aqui por decisão do dono: é peça de
 segurança do portal, sem domínio de jogo correspondente.
 
@@ -88,7 +86,7 @@ canal, então publicar a próxima exige revogar a vigente na mesma transação.
 | Ponto | Falta |
 |---|---|
 | significado de `stable` × `beta` na operação | regra de distribuição é do `wyd-ops`, sem medição |
-| efeito real de `min_version` | contrato do launcher não reverificado no planejamento novo |
+| efeito real de `min_version` | contrato do launcher não reverificado no especificação atual |
 | quem publica (papel exigido) | o schema não restringe papel de `portal.person`; é regra do BFF |
 | retenção de linha revogada do fator | sem prazo na `0.1.0`; política é do `wyd-ops` |
 | i18n de notícia/guia | não há coluna de idioma; se a `0.1.0` é só pt-BR, é decisão de produto |

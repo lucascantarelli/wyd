@@ -18,7 +18,7 @@
 |---|---|---|
 | Milestones | 13 criados: `M0`–`M5` (nº 1–6) + `F1`–`F7` (nº 7–13) | `proposta-gestao-github-e-ambientes.md` §10 |
 | Campos do project `WYD 0.1.0` | `Sistema` (13), `Fase` (0–5), `Prioridade` (P0–P3), `Marco` (M0–M5), `Status` | idem |
-| Labels | 13 `area/*`, 3 `estado/*`, `origem/legado`, 2 `risco/*` | idem |
+| Labels | 13 `area/*`, 3 `estado/*`, `origem/referência`, 2 `risco/*` | idem |
 | Issues | **40** `WYDDB` (#82–#121) no project `WYD 0.1.0` | `wyd-0.1.0.md` §1.4 |
 | Série de versões | só no `wyd-protocol`, `0.1.0` → `1.0.0` | `wyd-protocol-0.1.0.md` §9.1 |
 
@@ -65,7 +65,7 @@ Sequência aprovada (não executada):
 
 1. criar as labels `fase/0` … `fase/5`, preservando os nomes `M0`–`M5` no texto da label;
 2. criar 10 milestones `v0.1.0` … `v1.0.0`, com o critério de fechamento citado de §9.1 do plano do
-   protocolo para as versões dele e, para as demais, o gate do sistema dono;
+   protocolo para as versões dele e, para as demais, a verificação do sistema dono;
 3. trocar o campo `Marco` por `Versão` no project e nos 4 formulários de issue, mantendo `Fase`;
 4. fechar os 6 milestones `M0`–`M5` — sem deleção, para o histórico continuar legível;
 5. atualizar as referências a `M0`–`M5` em `wyd-0.1.0.md` §4, na proposta de gestão e no README do
@@ -97,7 +97,7 @@ inventário, sprint é caixa de tempo sem conteúdo verificável.
 
 Proposta, se o dono quiser cadência: usar `Iteration` no project **se o campo existir na conta** —
 verificar na criação, não presumir — e nomear sprint por versão e foco (`v0.3.0 — movimento`). O
-sprint não substitui o gate da versão e não recebe data neste documento.
+sprint não substitui a verificação da versão e não recebe data neste documento.
 
 ---
 
@@ -110,7 +110,7 @@ sprint não substitui o gate da versão e não recebe data neste documento.
 skills, refinamento, guerras, cidadania, estados especiais, montarias, invocações, transformações,
 magias, quests ou guildas — nem contagem, nem fluxo, nem prova.
 
-O que dá para afirmar hoje: o `deprecated/` tem código legado de parte disso (referência `H`, nível 4
+O que dá para afirmar hoje: o `referência do jogo` tem código de referência de parte disso (referência `H`, nível 4
 de `AGENTS.md` §3) e o `wyd-client/files/` tem o cliente, ignorado pelo git. **Nenhuma das duas é
 fonte de verdade**; a fonte é o cliente 7662 medido, como já decidido em `LPRT-04`.
 
@@ -129,7 +129,7 @@ comportamento:
 | `versão` | em que versão da série entra |
 | `estado` | `H`, `P` ou `aceito` — `aceito` só com prova e segunda leitura |
 
-**Gate da `0.1.0`:** todas as entradas `aceito`, com fluxo e prova; nenhuma entrada aberta. O total é
+**Verificação da `0.1.0`:** todas as entradas `aceito`, com fluxo e prova; nenhuma entrada aberta. O total é
 medido pelo catálogo, não estimado antes do levantamento.
 
 ### 7.2 Onde o catálogo mora — decidido em 2026-11-20
@@ -169,7 +169,7 @@ afirmar que existem no cliente: toda entrada nasce `H` até a leitura.
 ### 7.4 Como levantar sem inventar
 
 1. escolher um domínio e listar o que o **cliente** expõe (mensagens, telas, arquivos de configuração);
-2. comparar com o legado, marcando cada achado como `H` e citando arquivo:linha;
+2. comparar com a referência, marcando cada achado como `H` e citando arquivo:linha;
 3. capturar um fluxo por funcionalidade, com o procedimento de `goldens/como-capturar.md`;
 4. escrever a entrada com prova, dono, fluxo e versão;
 5. só então a funcionalidade entra no board como issue, com DoD.
@@ -195,8 +195,8 @@ Sem esse levantamento não existe plano de sprint honesto para a `0.1.0` — só
 | 1 | eixo de versão no board | **decidida:** milestone por versão, migração única; campo `Versão` só como substituto se a execução atrasar | operação |
 | 2 | reformular `M0`–`M5` | **decidida:** sim, em migração única enquanto não há issue | operação + produto |
 | 3 | dono do catálogo funcional | **decidida:** dividir — `wyd-core` (comportamento) + `wyd-sim` (fórmulas) + `wyd-db` (conteúdo), sem sistema novo | arquitetura |
-| 4 | fonte de verdade do catálogo | **decidida:** cliente 7662 medido; legado e `w2pp` só `H` | produto + arquitetura |
-| 5 | alvo da `0.1.0` | **declarada:** “jogo completo”, com gate de cobertura 100%; falta registrar no panorama | produto |
+| 4 | fonte de verdade do catálogo | **decidida:** cliente 7662 medido; referência e `w2pp` só `H` | produto + arquitetura |
+| 5 | alvo da `0.1.0` | **declarada:** “jogo completo”, com verificação de cobertura 100%; falta registrar no panorama | produto |
 
 ## 10. O que ainda falta para executar
 

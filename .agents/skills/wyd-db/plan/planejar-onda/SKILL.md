@@ -25,8 +25,8 @@ Não use para uma issue isolada: ela já cabe em `executar-issue`, a skill comum
    motivo não entra.
 3. **Separe o que depende de dado medido** e ponha fora da onda, com o motivo — não empurre seed sem
    medição para "fechar a onda".
-4. **Escreva o critério de pronto da onda**: comando que roda no fim e prova o conjunto (gate, série
-   aplicando do zero, censo fechando).
+4. **Escreva o critério de pronto da onda**: comando que roda no fim e prova o conjunto (testes, série
+   aplicando do zero, build estrito da documentação, censo fechando).
 5. **Dimensione**: onda grande demais se divide por arquivo, não por "fase 2".
 6. **Só então abra as issues**, uma por arquivo, citando a onda e o critério.
 

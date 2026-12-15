@@ -13,7 +13,7 @@ primeira captura real **não** existe. Não há crate `crates/wyd-client`: o cli
 `RNF-CLI`** estão em `docs/specs/requisitos.md`.
 
 O que fechou depois de 2026-12-01: `LCLI-06` e `LCLI-07` em 2026-12-03 (semântica dos enums do
-`ItemList` e papel das colunas do `InitItem.bin`, provados no legado do servidor) e `LCLI-05` em
+`ItemList` e papel das colunas do `InitItem.bin`, provados na referência do servidor) e `LCLI-05` em
 2026-12-04 (uso técnico do cliente 7662 autorizado pelo dono; publicação e redistribuição de conteúdo
 continuam congeladas). `LCLI-04` foi decidida em 2026-11-23 (opção A) e executada: o `ECAP`, o peer de
 A1 e a CLI foram entregues em 2026-12-03. **`LCLI-03` segue bloqueada** — falta a primeira ficha
@@ -21,7 +21,7 @@ assinada, com o nome do operador.
 
 **Poda de 2026-12-14:** 8 páginas saíram (o roadmap `WYDCLI-F0`–`F3` com `index.md` e `roadmap.md`,
 `docs/planos/metricas.md` e `docs/planos/plano-de-testes.md`); o motivo e a lista estão em
-[`../LIMPEZA-2026-12-14.md`](../LIMPEZA-2026-12-14.md) §8.20. Restam **22** páginas nesta pasta.
+o corte documental §8.20. Restam **22** páginas nesta pasta.
 
 ## 1. O que ele faz
 
@@ -34,7 +34,7 @@ Duas coisas, nesta ordem de maturidade:
    (`strdef.bin`, assets, patch). A lista do patch está fechada (`LCLI-02`); a distribuição de
    conteúdo segue congelada.
 
-O que ele **não** é: fonte de verdade. O `deprecated/` e a árvore local do cliente são referência
+O que ele **não** é: fonte de verdade. O `referência do jogo` e a árvore local do cliente são referência
 (nível 4 de `AGENTS.md` §3); a fonte é a captura datada.
 
 ## 2. O que ele **não** faz
@@ -81,10 +81,10 @@ Números do cliente e dos binários moram em `registro-do-cliente.md`; esta pág
   segunda leitura; o fechamento é no `wyd-protocol`.
 
 `docs/planos/programa-de-captura.md` e `docs/planos/roteiro-manual-de-captura-a1.md` descrevem a
-captura; ambos são proposta escrita e não executada. `docs/referencia/captura-e-cliente-legado.md`
-(2026-12-14) registra o que o legado ainda explica, como `H`.
+captura; ambos são proposta escrita e não executada. `docs/referencia/captura-e-cliente-referência.md`
+(2026-12-14) registra o que a referência ainda explica, como `H`.
 
-## 6. Gate para sair do papel
+## 6. Verificação para sair do papel
 
 1. Registro medido do cliente (feito em 2026-11-22) e primeira captura datada com ficha.
 2. Ferramenta de captura entregue em `wyd-client/tools/`: `ECAP`, peer de A1 e CLI, desde

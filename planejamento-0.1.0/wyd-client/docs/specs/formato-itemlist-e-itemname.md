@@ -11,7 +11,7 @@ o cliente 7662 de `wyd-client/files/client/`. Todos os 140 bytes do registro do 
 `Itemname` estão atribuídos aqui; nenhum offset fica sem dono. O layout e os enums de estrutura
 (ordem dos requisitos, id de efeito, bits de `pos`, `extra` como índice e nome vencedor do servidor)
 estão provados nas §2.6, §2.7 e §2.9. A **política de curadoria** de `grade`, `unique` e nome vencedor
-está fechada em §2.9, §3.4 e §4; `LCLI-06` fecha em 2026-12-03. O resíduo é só o que o legado não lê
+está fechada em §2.9, §3.4 e §4; `LCLI-06` fecha em 2026-12-03. O resíduo é só o que a referência não lê
 (`unique` 145…148, blocos altos de `extra`, cauda), preservado como `H` e sem valor semeado.
 
 ## 1. Como a medição foi feita
@@ -26,7 +26,7 @@ Toda a página vem de leitura direta dos dois `.bin`, com script descartável fo
 4. Conferir com três provas independentes: conta do arquivo (`registros × tamanho + cauda = bytes`),
    round-trip byte a byte e coerência de domínio campo a campo (§2.4–§2.9).
 
-A hipótese inicial de layout veio da análise antiga em `deprecated/` (nível 4, `AGENTS.md` §3). Ela
+A hipótese inicial de layout veio da análise antiga em `referência do jogo` (nível 4, `AGENTS.md` §3). Ela
 **não** entra como fato: dois pontos dela não se reproduzem neste build — o preenchimento do
 `ItemList` não é `0x5A` (é o zero codificado por XOR) e as porcentagens de `Pos`/`Extra`/`Grade`
 descritas lá não batem com a contagem medida aqui (§2.9, §2.10). O que vale nesta página é o que a
@@ -110,7 +110,7 @@ chave do seed é `item_index`, não o nome: 488 nomes se repetem em 1.367 slots 
 
 A ordem dos quatro atributos é a do bloco contíguo `@72…@79` e está **provada** pelo servidor: a
 `STRUCT_ITEMLIST` declara `ReqLvl`, `ReqStr`, `ReqInt`, `ReqDex` e `ReqCon` nessa ordem
-(`deprecated/tmp/upstream/w2pp/Source/Code/Basedef.h:1162`), e o parser de `itemlist.csv` lê os cinco
+(`referência do jogo`), e o parser de `itemlist.csv` lê os cinco
 campos na mesma sequência (`Basedef.cpp:5643`). Logo `@70` é nível, `@72` força, `@74` inteligência,
 `@76` destreza e `@78` constituição — sem hipótese de ordem.
 
@@ -144,7 +144,7 @@ São **53 ids distintos** no bloco inteiro. Observações que fecham a estrutura
   pequena: é sentinela.
 
 O **id** está fechado: `0` é ausência de efeito (`EF_NONE` comentado em
-`deprecated/tmp/upstream/w2pp/Source/Code/ItemEffect.h:1`), e `1…127` são os códigos `EF_*` do mesmo
+`referência do jogo`), e `1…127` são os códigos `EF_*` do mesmo
 arquivo (`EF_LEVEL=1` … `EF_NOTRADE=127`). O conjunto observado tem 55 ids, todos dentro de `1…127`,
 exceto o outlier **648** do slot 3; o valor é o parâmetro do efeito (`cValue` em `STRUCT_ITEM`,
 `Basedef.h:500`). O que cada efeito faz é do servidor (`Server.cpp:1777` chama `SetItemBonus`), não do
@@ -205,7 +205,7 @@ conjunto de flags; os blocos e o byte alto continuam opacos e não são semeados
 1, 1, 1, 3). `grade` **não** é o mesmo enum de `EF_GRADE0…5` (`ItemEffect.h`: 100…105) nem o refino
 de `EF_GRADE`; o servidor usa `Grade == 5…8` para os bônus de equipamento (`CMob.cpp:831-840`),
 enquanto `STRUCT_ITEMLIST.Grade` nomeia `1 = Normal`, `2 = Mistico`, `3 = Arcano` e `4 = Le`
-(`Basedef.h:1185`). `0` é sem grau; `9+` (32 linhas no seed) não tem nome nem consumo no legado e fica
+(`Basedef.h:1185`). `0` é sem grau; `9+` (32 linhas no seed) não tem nome nem consumo na referência e fica
 como inteiro opaco, sem rótulo de raridade. O slot 1.712 é anomalia do binário; o catálogo canônico
 traz `0` e o seed grava `0`.
 

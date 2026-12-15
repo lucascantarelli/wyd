@@ -92,7 +92,7 @@ camada estão em `../docs/guia-teste/piramide-e-alvos.md`; o que cada um **não*
 cada página de `alvos/`.
 
 ### 2.1 Porta de entrada — as 13 páginas
-**Sem arquivo no repositório:** `accounts.json` — caminho planejado (ou nome do legado citado como referência); nenhum desses arquivos está versionado hoje.
+**Sem arquivo no repositório:** `accounts.json` — caminho planejado (ou nome de referência citado como referência); nenhum desses arquivos está versionado hoje.
 
 O critério de pronto exige que toda página esteja linkada no índice da pasta (`../wyd-db-0.1.0.md` §10,
 item 10). As doze abaixo são as demais páginas de `tests/`; esta porta fecha a décima terceira — são
@@ -157,7 +157,7 @@ As duas perguntas do dono que decidiam o que esta pasta autoriza estão respondi
 
 | Dúvida | O que a resolve | Dono |
 |---|---|---|
-| o aceite das 12 páginas libera o código dos cinco alvos, ou o código espera a issue no GitHub? | `Q-BLK-18` — **A** em 2026-11-24: o aceite libera e a issue registra o vínculo no lote da onda (`../pendencias-de-fechamento.md` §6.6.27) | dono do `wyd-db` |
+| o aceite das 12 páginas libera o código dos cinco alvos, ou o código espera a issue no GitHub? | `Q-BLK-18` — **A** em 2026-11-24: o aceite libera e a issue registra o vínculo no lote da onda (`../lacunas.md` §6.6.27) | dono do `wyd-db` |
 | a leva de aceite começa por `tests/` ou por `migrations/`? | `Q-BLK-17` — **fechada em A pela execução** (2026-11-24): a leva 1 começou por `tests/`, por razão itens/ato de 7,3 contra 1,1 | dono do `wyd-db` |
 
 Com as duas respondidas, o código foi liberado e **todos os 5 alvos planejados** estão em

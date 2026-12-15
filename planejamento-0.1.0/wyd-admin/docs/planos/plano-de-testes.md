@@ -72,16 +72,16 @@ Os sete assuntos viram um alvo só (`V`, 2026-12-11): `tests/sistema.rs` declara
 filtro: `--test sistema custodia`, `--test sistema canais`, e assim por diante. A feature `pg`
 continua no manifesto; a exigência dela mora em cada assunto (`#![cfg(feature = "pg")]`).
 
-O alvo de 85% vem de `estrategia-de-testes.md` §6 e é medido no gate do sistema; cobertura de linha não
+O alvo de 85% vem de `estrategia-de-testes.md` §6 e é medido na verificação do sistema; cobertura de linha não
 substitui os seis comportamentos acima. Medido em 2026-12-01 com os alvos PostgreSQL: **87,78% de
 linha** (5.495 linhas).
 
 ## CI, cobertura e monitoramento
 
 - **CI:** o job `esqueleto` de `.github/workflows/ci.yml` roda, para cada crate da matriz, `cargo fmt --check`, `clippy --all-targets -- -D warnings` e `cargo test --locked` (action `testes-rust`); o `cargo deny check` roda no job `audit e deny`.
-- **Cobertura:** o alvo é 85% por capacidade, medido no gate do sistema; o job `coverage-admin` de `.github/workflows/ci.yml` sobe PostgreSQL 17, aplica a série e roda `cargo llvm-cov --features pg --all-targets --fail-under-lines 85`, publicando resumo e LCOV. O job `coverage-db` cobre `wyd-db` com PostgreSQL 17 e piso de 85% de linha desde 2026-12-07, e o `cobertura` cobre `wyd-launcher` com o mesmo piso (medido em 2026-11-29). Cobertura de linha não substitui os comportamentos listados acima; `#[ignore]` exige issue dona e prazo.
+- **Cobertura:** o alvo é 85% por capacidade, medido na verificação do sistema; o job `coverage-admin` de `.github/workflows/ci.yml` sobe PostgreSQL 17, aplica a série e roda `cargo llvm-cov --features pg --all-targets --fail-under-lines 85`, publicando resumo e LCOV. O job `coverage-db` cobre `wyd-db` com PostgreSQL 17 e piso de 85% de linha desde 2026-12-07, e o `cobertura` cobre `wyd-launcher` com o mesmo piso (medido em 2026-11-29). Cobertura de linha não substitui os comportamentos listados acima; `#[ignore]` exige issue dona e prazo.
 - **Monitoramento:** Log estruturado por ação com `trace_id`, contadores por rota/status e latência por ação. O painel do `wyd-ops` alerta em `5xx`, `504` e falha de escrita; o limiar numérico é medido no ambiente efêmero e não é inventado aqui.
-- **Critério verificável:** o comando de teste e o gate de documentação exit 0; nenhuma falha é mascarada por `| tail`, `--no-fail-fast` ou `SKIP` silencioso.
+- **Critério verificável:** o comando de teste e a verificação de documentação exit 0; nenhuma falha é mascarada por `| tail`, `--no-fail-fast` ou `SKIP` silencioso.
 
 ## Critério de saída da `0.1.0`
 

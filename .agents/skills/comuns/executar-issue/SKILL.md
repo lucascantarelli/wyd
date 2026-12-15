@@ -5,9 +5,8 @@ description: Executa uma issue do WYD de ponta a ponta — memória, skills, pla
 
 # Executar issue
 
-Skill única de execução. Ela substitui a skill histórica de implementação (que existia só no `wyd-db`) e
-`entregar-mudanca` (que existia só no `wyd-ops`): o fluxo é o mesmo para qualquer sistema e muda
-apenas o dono do conteúdo, que vem da página da issue.
+Skill única de execução para qualquer sistema: o fluxo é o mesmo e muda apenas o dono do conteúdo,
+que vem da página da issue.
 
 A forja do projeto é o **GitHub** (issue, PR, run, board). Trocar de forja é decisão do dono, não
 ajuste de execução. O contrato de MCP, integração e prova é de `usar-ferramentas`: esta skill diz o
@@ -52,9 +51,9 @@ não código.
 
 ## Passos
 
-0. **Leia a memória antes de tudo.** `search_nodes` com o sistema e o número da issue; `open_nodes`
-   com os nomes exatos que voltarem. `read_graph` só quando o grafo estiver vazio ou você precisar
-   dele inteiro — é caro. Memória é pista, não fonte: o que divergir da página, a página vence.
+0. **Leia a memória antes de tudo.** No MCP `freebuff-memory`, use `search_nodes` com o sistema e o
+   número da issue e `open_nodes` com os nomes exatos que voltarem; `read_graph(observationLimit: 0)`
+   é a visão barata do grafo. Memória é pista, não fonte: o que divergir da página, a página vence.
 1. **Identifique a issue e o dono.** `gh issue view --json number,title,body,labels,state,milestone`
    e siga o link da página dona em `planejamento-0.1.0/<sistema>/docs/roadmap/`. Se a página não
    existe ou não está `aceita`, pare: planejar vem antes de codar.
@@ -65,21 +64,23 @@ não código.
    `revisar-entrega` antes do merge. A revisão profunda é uma só: `revisar-codigo` para diff de código,
    `revisar-documentacao` para página e `revisar-infra` para pipeline ou sinal. A skill de sistema que a
    página não nomeia chega pelo roteador `.agents/skills/README.md`, que diz qual serve à área da issue.
-3. **Planeje com `sequential-thinking`.** De três a sete passos: escopo, dono do fato, prova do DoD,
-   risco, ponto de parada. Use `isRevision`/`revisesThought` quando um passo anterior estiver errado e
-   `branchFromThought` para comparar alternativas. O plano aprovado vai para o comentário da issue ou
-   o PR; nada cita "pensamento 3" como evidência.
+3. **Planeje com `freebuff-sequential-thinking`.** Use a ferramenta `sequentialthinking` em três a
+ sete passos: escopo, dono do fato, prova do DoD, risco, ponto de parada. Use
+   `isRevision`/`revisesThought` quando um passo anterior estiver errado e `branchFromThought` para
+   comparar alternativas. O plano aprovado vai para o comentário da issue ou o PR; nada cita
+   "pensamento 3" como evidência.
 4. **Marque o estado.** Label `estado/em-andamento` na issue e cartão em `In Progress`. Comentário
    curto com o plano e o que ficou fora de escopo.
 5. **Crie a branch** a partir de `develop`: `feat/<issue>-<slug>` ou `fix/...`. Nunca commit direto
-   em `develop`; um assunto por commit.
+   em `develop`; um assunto por commit. Para mais de um agente ou troca de branch sem `git stash`,
+ crie um worktree conforme `usar-ferramentas` §Branch e worktree (exige árvore limpa ou stash).
 6. **Implemente só o escopo.** Melhoria vista de passagem vira issue nova. Teste nasce na pasta
-   prevista pelo sistema (`crates/<crate>/tests/`, `wyd-ops/tests/node/`, `wyd-ops/tests/`),
+   prevista pelo sistema dono (`crates/<crate>/tests/`, `wyd-portal/tests/`, `crates/wyd-db/tests/`),
    nunca no root. Use `escrever-testes` para escolher o nível e escrever a prova.
 7. **Atualize a documentação dona na mesma entrega** — página do item, dicionário gerado, censo do
    dashboard, `<sistema>/lacunas.md`. "Atualizo depois" é página divergente.
-8. **Rode o gate curto** antes de abrir PR: `make doc-build`. Falha é conserto na causa, não
-   supressão de check.
+8. **Rode a verificação de documentação** antes de abrir PR: `make doc-build`. Falha é conserto na
+   causa, não supressão de check.
 9. **Abra o PR** com o corpo do template: resumo, issue, escopo, **skills carregadas, MCP usado,
    integrações tocadas e como foi verificado** (comando e saída, não adjetivo).
 10. **Acompanhe o CI sem travar o terminal.** `gh pr checks` pontual; `--watch` estoura o limite.
@@ -91,13 +92,12 @@ não código.
 11. **Revise antes de mergear.** Carregue `revisar-entrega` e, conforme o diff, `revisar-codigo`,
     `revisar-documentacao` ou `revisar-infra`: escopo, segredo, evidência, teste, doc. Squash merge só
     com `mergeStateStatus = CLEAN`; nunca force-push.
-12. **Feche o ciclo.** `make doc-build` completo na `develop` atualizada; comentário na issue com
-    evidência (commit, checks, gate); label `estado/em-revisao` quando depende de teste do dono,
-    senão `Done`; cartão na coluna certa. **Por último, atualize a memória** (`add_observations`):
+12. **Feche o ciclo.** `make doc-build` na `develop` atualizada; comentário na issue com evidência
+    (commit, checks, build); label `estado/em-revisao` quando depende de teste do dono, senão `Done`;
+    cartão na coluna certa. **Por último, atualize a memória** (`freebuff-memory`, `add_observations`):
     issue, PR, commit, o que ficou aberto e o próximo passo.
 
 ## Como verificar
-
 
 <!-- prova-por-item: execucao-issue -->
 | Critério | Norma dona | Prova |
@@ -106,10 +106,10 @@ não código.
 | skills certas carregadas | `planejamento-0.1.0/wyd-ops/docs/planos/template-de-issue.md` §3 | `.agents/skills/README.md` |
 | revisão profunda feita | `.agents/skills/comuns/revisar-codigo/SKILL.md` §Eixo de segurança — prova por item | `.agents/skills/comuns/revisar-codigo/SKILL.md` |
 | código compila e passa | `wyd-docs/docs/contribuir/praticas-de-engenharia.md` §5 | `make doc-build` |
-| teste no lugar certo | `wyd-docs/docs/sistemas/wyd-ops/estrutura-de-pastas-e-modulos.md` §2.3 | `wyd-ops/tests/` |
+| teste no lugar certo | `wyd-docs/docs/sistemas/wyd-ops/estrutura-de-pastas-e-modulos.md` §2.3 | caminho do teste no diff |
 | checks verdes | `wyd-docs/docs/sistemas/wyd-ops/devops/index.md` §7 | `gh pr checks` |
 | merge feito | `planejamento-0.1.0/wyd-ops/docs/github-mapping.md` §4 | `git log --oneline -1` |
-| gate completo | `wyd-docs/docs/sistemas/wyd-ops/devops/index.md` §2 | `make doc-build` |
+| build estrito da documentação | `wyd-docs/docs/sistemas/wyd-ops/devops/index.md` §2 | `make doc-build` |
 | issue coerente | `planejamento-0.1.0/wyd-ops/docs/github-mapping.md` §2 | `gh issue view` |
 | branch e commits no padrão | `planejamento-0.1.0/wyd-ops/docs/github-mapping.md` §3 | `git log --oneline develop..HEAD` |
 | issue classificada | `planejamento-0.1.0/wyd-ops/docs/planos/template-de-issue.md` §2 | `gh issue view` |
@@ -131,7 +131,6 @@ não código.
 - **Executar sem ler a memória** e repetir investigação já feita — ou pior, contradizer a página.
 - **Terminar sem atualizar a memória**: a próxima sessão recomeça do zero.
 - **Teste fora da pasta prevista** e teste no root — erro recorrente e cobrado.
-- **Importar do `deprecated/`** para destravar: proibido; o legado é nível 4.
 - **Marcar como concluído** o que só foi compilado: diga o que verificou e o que não.
 - **`--watch` no `gh pr checks`** e polling em laço apertado.
 - **`PROJECT_TOKEN` ausente** no workflow: o board não se atualiza sozinho; conferir o cartão faz

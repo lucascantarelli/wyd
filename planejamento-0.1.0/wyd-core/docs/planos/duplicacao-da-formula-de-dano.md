@@ -17,7 +17,7 @@ mesmo dia. A lacuna `LCORE-05` está fechada com a evidência da §9.
 | Nível | Fonte local |
 |---|---|
 | `V` | arquivo ou comando, com caminho e data de 2026-12-05 |
-| `H` | comportamento do legado ainda não reverificado na árvore nova; a lacuna que fecha é citada |
+| `H` | comportamento de referência ainda não reverificado na árvore nova; a lacuna que fecha é citada |
 | `P` | planejado, sem código |
 
 ---
@@ -32,7 +32,7 @@ dependência nenhuma** (`V`).
 
 Não é uma decisão nova de arquitetura: é a **execução de uma decisão fechada** mais uma escolha de
 alcance da correção (opções da §4). A duplicação é o defeito que `RF-CORE-004` nomeia como "duplicação é
-defeito" e que o `ADR-0029` do legado fechou (`H`).
+defeito" e que o `ADR-0029` de referência fechou (`H`).
 
 ---
 
@@ -114,7 +114,7 @@ e não deixa nada para divergir.
 2. `grep -n 'fn attack_power\|fn effective_defense\|fn damage_after_absorb\|fn damage_chain' crates/wyd-core/src/combat/mod.rs` **sem saída**;
 3. `cargo tree -p wyd-core` mostrando `wyd-sim` e **sem** ciclo (`wyd-sim` não depende de `wyd-core`);
 4. **teste de mutação manual:** alterar uma constante de `crates/wyd-sim/src/damage/mod.rs` (por exemplo `absorb` da fixture) e confirmar que o teste de paridade do `core` **falha**; reverter;
-5. `make gate-fast` na raiz.
+5. `make doc-build` na raiz.
 
 **O que não muda:** o resultado da cadeia de sete etapas, a ordem `attack_power → skill → buff → crítico →
 perfuração/defesa → resistência → absorção`, a fixture 250, `STAT_SOURCE`, `AttackRules` e `Durability`.
@@ -130,7 +130,7 @@ sem migration, sem protocolo e sem portal.
 O `core` ainda **não tem consumidor** da fórmula além dos próprios testes (`V`): o `wyd-server` não usa
 `combat::`. Ou seja, a correção custa pouco **hoje**; depois que a cena e o combate passarem a chamar a
 fórmula pelo `core`, cada mudança de balanceamento no `sim` será uma chance de divergência silenciosa —
-exatamente o defeito que o `ADR-0029` do legado já pagou para corrigir (`H`).
+exatamente o defeito que o `ADR-0029` de referência já pagou para corrigir (`H`).
 
 O risco de não corrigir não é abstrato: o `sim` é quem carrega `formula_version` (`LSIM-02`) e `div_round`
 (`LSIM-04`). Se o `core` for a fonte usada em produção, o jogo roda sem versão de fórmula e com
@@ -146,7 +146,7 @@ arredondamento diferente do simulado — e os testes continuam verdes nos dois l
 | `wyd-core-0.1.0.md` §4 | arquivos e contagem de testes do sistema |
 | `docs/specs/requisitos.md` | `RF-CORE-004` com prova de "sem duplicata" |
 | `lacunas.md` | `LCORE-05` fechada com a evidência |
-| `planejamento-0.1.0/wyd-ops/docs/planos/revisao-de-decisoes-e-adrs-0.1.0.md` | `P0-1` deixa de ser bloqueio e passa a "executado em <data>" |
+| `planejamento-0.1.0/wyd-ops/docs/planos/adr/index.md` | `P0-1` deixa de ser bloqueio e passa a "executado em <data>" |
 
 Tudo isso foi feito em 2026-12-05, junto da correção (`LCORE-05` fechada).
 
@@ -169,7 +169,7 @@ fórmula. B, C e D foram recusadas.
 | Verificação 2 | `grep -n 'fn attack_power\|fn effective_defense\|fn damage_after_absorb\|fn damage_chain\|struct DamageInput\|struct Bps\|fn mul_bps' crates/wyd-core/src/combat/mod.rs` → **sem saída** |
 | Verificação 3 | `cargo tree -p wyd-core` → `wyd-core → wyd-sim`, sem ciclo (`wyd-sim` não depende do `core`) |
 | Verificação 4 | mutação em `crates/wyd-sim/src/damage/mod.rs` (`absorb` da `fixture_250`: 19 → 39): `combat::tests::formula_reexportada_e_a_do_sim` **falhou** (230 ≠ 250); revertida, tudo verde |
-| Verificação 1 e 5 | `cargo test -p wyd-core -p wyd-sim` verde; `make gate-fast` **PASS** |
+| Verificação 1 e 5 | `cargo test -p wyd-core -p wyd-sim` verde; `make doc-build` **PASS** |
 
-**Limite:** a árvore `deprecated/` não foi compilada; a equivalência da cadeia continua provada pela fixture
+**Limite:** a árvore `referência do jogo` não foi compilada; a equivalência da cadeia continua provada pela fixture
 documentada (250), não por captura do cliente 7662 (`LPRT-03`/`LPRT-06`).

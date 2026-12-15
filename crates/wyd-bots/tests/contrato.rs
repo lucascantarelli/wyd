@@ -1,6 +1,10 @@
 //! Contrato público dos bots: configuração, relatório e executor.
 
+use std::time::Instant;
+
+use wyd_bots::adaptador::ambiente::local::AmbienteLocal;
 use wyd_bots::config::{Alvo, PerfilCarga};
+use wyd_bots::porta::ambiente::PortaDeAmbiente;
 use wyd_bots::reporting::RelatorioCarga;
 use wyd_bots::scenario_runner::{executar, Cenario};
 
@@ -23,6 +27,15 @@ fn carga_invalida_nao_abre_conexao() {
         ..PerfilCarga::referencia()
     };
     assert!(executar(Cenario::Carga(perfil), Alvo::local()).is_err());
+}
+
+#[test]
+fn ambiente_local_entrega_alvo_e_relogio() {
+    let alvo = Alvo::parse("127.0.0.1:7100").expect("alvo válido");
+    let ambiente = AmbienteLocal::novo(alvo);
+    assert_eq!(ambiente.alvo(), alvo);
+    let antes = Instant::now();
+    assert!(ambiente.agora() >= antes);
 }
 
 #[test]

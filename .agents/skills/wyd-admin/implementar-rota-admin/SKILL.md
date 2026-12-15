@@ -35,7 +35,7 @@ description: Implementa rota do backoffice WYD com autenticação, autorização
 | Lacunas | `planejamento-0.1.0/wyd-admin/lacunas.md` §1 | o que bloqueia a execução |
 | Código | `crates/wyd-admin/` | crate do backoffice |
 | Teste | unidade no módulo; `crates/wyd-admin/tests/` quando a página abrir a pasta | prova |
-| Gate | `make doc-build` | verificação |
+| Documentação | `make doc-build` | build estrito do site (links e âncoras) |
 
 Fluxo de issue, prova de teste e revisão vêm de `executar-issue`, `escrever-testes` e
 `revisar-entrega`; esta skill só cobre o que é próprio da rota administrativa.
@@ -44,8 +44,7 @@ Fluxo de issue, prova de teste e revisão vêm de `executar-issue`, `escrever-te
 
 - `401` sem sessão, `403` com papel errado, `200` com papel certo — os três casos testados.
 - Log de auditoria gerado na escrita, com alvo e autor.
-- `cargo test --manifest-path crates/wyd-admin/Cargo.toml` verde (não existe Cargo.toml de workspace na
-  raiz; `cargo test -p wyd-admin` falha).
+  - `cargo test -p wyd-admin` verde (workspace Cargo único na raiz).
 
 ## Quando parar e perguntar
 

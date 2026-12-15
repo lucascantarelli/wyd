@@ -1,10 +1,9 @@
 # wyd-db — referência por tabela
 
-**Estado:** **109 de 109** páginas escritas (2026-11-22) — o dicionário está **completo**. A produção foi
 manual, em lotes (`M26`), sem gerador: cada página resume a tabela e aponta para a página de `migrations/`
 dona da forma. Este índice lista as páginas de `plano-migrations.md` §3, todas existentes.
 
-**Páginas de migration não publicadas (`V`, 2026-11-22):** as 28 páginas escritas (de 34 em
+**Páginas de migration não publicadas:** as 28 páginas escritas (de 34 em
 `migrations-checklist.md` §2; as outras 6 seguem `bloqueada`) ficam em
 `planejamento-0.1.0/wyd-db/migrations/`, o lugar que `convencoes.md` lhes dá. O site monta só
 `planejamento-0.1.0/<sistema>/docs/`, então essas páginas ficam de fora — falta publicação, não árvore.
@@ -84,7 +83,7 @@ no build.
 | `content.world_item_seed` | [world_item_seed](world_item_seed.md) | `0016_content_world` |
 | `content.guild_zone` | [guild_zone](guild_zone.md) | `0016_content_world` |
 
-As 11 páginas restantes fecharam o arquivo em 2026-11-22; a forma das 13 está em
+As 11 páginas restantes fecharam o arquivo; a forma das 13 está em
 `0016_content_world.md`.
 
 ## Lote 4 — entrega assíncrona (`0012`), 1 tabela
@@ -116,7 +115,7 @@ As 11 páginas restantes fecharam o arquivo em 2026-11-22; a forma das 13 está 
 | `content.item_kind` | [item_kind](item_kind.md) | `0013_content_taxonomy` |
 | `content.item_effect` | [item_effect](item_effect.md) | `0013_content_taxonomy` |
 
-As cinco fecharam em 2026-11-22; a forma delas está em `migrations/0013_content_taxonomy.md`, e a
+As cinco fecharam; a forma delas está em `migrations/0013_content_taxonomy.md`, e a
 função `content.fn_fold` do mesmo arquivo não tem página própria (não é tabela).
 
 ## Lote 8 — catálogo de skill e regras de refino (`0015` + `0021`), 5 tabelas

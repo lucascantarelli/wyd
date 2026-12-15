@@ -29,12 +29,12 @@ Esta é a matriz `CAP-nn → alvo → cenário → requisito` que o plano de tes
 | `CAP-nn` | propriedade observável do banco, com resultado esperado | esta página |
 | alvo | o `Cargo.toml` de teste que a executa | `../index.md` §2 |
 | cenário | caso nomeado dentro do alvo, com entrada e resultado | `../alvos/` |
-| requisito | `RF`/`RN`/`RNF-DB` que a capacidade atende; a propriedade da série é enunciada por `RNF-DB-008` a `RNF-DB-013`, um por gate de `../../docs/planos/plano-de-qualidade-e-gates.md` §1 | `../../docs/specs/` (texto) e `../../docs/planos/plano-de-qualidade-e-gates.md` §1 (prova) |
+| requisito | `RF`/`RN`/`RNF-DB` que a capacidade atende; a propriedade da série é enunciada por `RNF-DB-008` a `RNF-DB-013`, um por verificação de `../../docs/planos/plano-de-qualidade-e-gates.md` §1 | `../../docs/specs/` (texto) e `../../docs/planos/plano-de-qualidade-e-gates.md` §1 (prova) |
 | **onde é provada** | a **página** que descreve o cenário e o alvo escrito que o executa | coluna desta matriz |
 
 **Duas regras, e nenhuma delas é preferência:**
 
-1. **Capacidade sem cenário é falha**, não pendência: o gate de §2 de
+1. **Capacidade sem cenário é falha**, não pendência: a verificação de §2 de
    `../../docs/guia-teste/gates-e-anti-skip.md` reprova.
 2. **Cenário sem capacidade é falha** também: teste que não prova `CAP-nn` não entra no caminho de
    aceite (`RNF-DB-003`).
@@ -48,7 +48,7 @@ cobertas** — e as outras 12 seguem planejadas, sem trocar "planejado" por "cob
 
 ## 2. Contrato — `contrato` (7)
 
-| CAP | Capacidade observável | Cenário | Requisito ou gate | Onde é provada |
+| CAP | Capacidade observável | Cenário | Requisito ou verificação | Onde é provada |
 |---|---|---|---|---|
 | `CAP-01` | a série tem 38 arquivos, `0001`–`0038`, sem furo nem repetição | `serie_contigua` | `RNF-DB-008` | `alvos/contrato-migrations.md` · `contrato` |
 | `CAP-02` | o `down` de cada arquivo derruba exatamente o que o seu `up` criou | `down_completo` | `RNF-DB-008` | `alvos/contrato-migrations.md` · `contrato` |
@@ -60,13 +60,13 @@ cobertas** — e as outras 12 seguem planejadas, sem trocar "planejado" por "cob
 
 ## 3. Contrato — `contrato` (1)
 
-| CAP | Capacidade observável | Cenário | Requisito ou gate | Onde é provada |
+| CAP | Capacidade observável | Cenário | Requisito ou verificação | Onde é provada |
 |---|---|---|---|---|
 | `CAP-08` | o documento de catálogo e a série descrevem as mesmas **109** tabelas e **2** views, com schema | `catalogo_igual_a_serie` | `RNF-DB-011` | `alvos/contrato-catalogo.md` · `contrato` (mede as 109 tabelas; as 2 views ficam em `sistema`) |
 
 ## 4. Sistema — `sistema` (27)
 
-| CAP | Capacidade observável | Cenário | Requisito ou gate | Onde é provada |
+| CAP | Capacidade observável | Cenário | Requisito ou verificação | Onde é provada |
 |---|---|---|---|---|
 | `CAP-09` | aplicar a série, reaplicar sem efeito e detectar drift no ledger | `apply_reapply_drift` | `RNF-DB-008` | `alvos/sistema-pg.md` · `sistema` |
 | `CAP-10` | vaga de conta é 1..5 e a fechada é reutilizada | `vaga_de_conta` | `RN-DB-001` | `alvos/sistema-pg.md` · `sistema` |
@@ -97,7 +97,7 @@ cobertas** — e as outras 12 seguem planejadas, sem trocar "planejado" por "cob
 | `CAP-39` | o tempo de boot do processo até a primeira conexão **do pool** é medido e registrado, sem prazo afirmado | `tempo_de_boot` | `RNF-DB-005` | `alvos/sistema-pg.md` · `sistema` |
 
 **O mapeamento de `CAP-17`–`CAP-19` foi fixado em 2026-11-24** por `Q-BLK-24` = A
-(`../../pendencias-de-fechamento.md` §6.6.26): cada capacidade aponta o requisito que a enuncia —
+(`../../lacunas.md` §6.6.26): cada capacidade aponta o requisito que a enuncia —
 `RNF-DB-006` (concorrência de escrita), `RF-DB-017` (versão única de conteúdo) e `RNF-DB-007` (espera por
 conexão e reuso). Os três `RNF` que estavam aqui antes (`002`, `004`, `005`) medem outra coisa — espera de
 DDL, p95 e tempo de boot — e ficaram sem capacidade naquele dia; voltaram em 2026-11-24 como `CAP-37`–`CAP-39`.
@@ -112,14 +112,14 @@ e de boot não existe (`../../docs/specs/requisitos-nao-funcionais.md` §4–§5
 
 ## 5. Sistema — `sistema` (2)
 
-| CAP | Capacidade observável | Cenário | Requisito ou gate | Onde é provada |
+| CAP | Capacidade observável | Cenário | Requisito ou verificação | Onde é provada |
 |---|---|---|---|---|
 | `CAP-20` | portal recebe `permission denied` ao escrever em `game` | `fronteira_por_papel` | `RNF-DB-012` | `alvos/sistema-sessoes.md` · `sistema` |
-| `CAP-21` | leitura cruzada só por view, e auditoria recusa `UPDATE`/`DELETE` | `leitura_por_view` | `RF-DB-011` + gate `fronteira` | `alvos/sistema-sessoes.md` · `sistema` |
+| `CAP-21` | leitura cruzada só por view, e auditoria recusa `UPDATE`/`DELETE` | `leitura_por_view` | `RF-DB-011` + verificação `fronteira` | `alvos/sistema-sessoes.md` · `sistema` |
 
 ## 6. A suíte sobre a suíte — `sistema` (2)
 
-| CAP | Capacidade observável | Cenário | Requisito ou gate | Onde é provada |
+| CAP | Capacidade observável | Cenário | Requisito ou verificação | Onde é provada |
 |---|---|---|---|---|
 | `CAP-22` | DSN ausente falha nomeando a variável e nenhum binário lê `DATABASE_URL` | `dsn_nomeada` | `RNF-DB-013` | `alvos/sistema-stack-caps.md` · `sistema` |
 | `CAP-23` | nenhum `SKIP` ou `#[ignore]` no caminho de aceite | `anti_skip` | `RNF-DB-003` | `alvos/sistema-stack-caps.md` · `sistema` |
@@ -133,13 +133,13 @@ e de boot não existe (`../../docs/specs/requisitos-nao-funcionais.md` §4–§5
 | capacidades na matriz | **39** | §2–§6 |
 | cobertas por teste executado | **27** | `crates/wyd-db/tests/sistema/sistema_pg.rs`: verdes em 2026-11-24 + `CAP-37` em `runner` (verde desde 2026-11-25, no caso `cap37_segunda_execucao_espera_no_advisory_lock`; remedido em 2026-11-27, job `pg / runner` do run `45994297544`) + `CAP-01`–`CAP-07` em `contrato` (série viva de 35 arquivos, testes verdes em 2026-12-03) + `CAP-20`–`CAP-21` em `sistema` e `CAP-22`–`CAP-23` em `sistema` (4 e testes verdes em 2026-12-02, PG 17 do container `wyd-repo-pg`) + `CAP-38` em `sistema` (200 leituras de `repo::characters::load` na mesma base, 2026-12-02; p95 8040–8844 µs em três execuções, sem limiar) + `CAP-39` em `sistema` (sonda `wyd-db-boot`, 5 processos por execução, perfis de depuração e release em 2026-12-02; números em `alvos/sistema-pg.md` §2, sem limiar) |
 | com requisito nomeado (`RF`/`RN`/`RNF`) | **39** | `CAP-01`–`CAP-39` |
-| governadas por gate solto | **0** | as 11 que citavam gate passaram a citar `RNF-DB-008`–`013` (`Q-BLK-19` = A) |
+| governadas por verificação solto | **0** | as 11 que citavam verificação passaram a citar `RNF-DB-008`–`013` (`Q-BLK-19` = A) |
 | alvos | **6** | `../index.md` §2 — `unidade`, `contrato`, `sistema`, `reversibilidade`, `runner` e `provision`; a matriz cita 3 alvos (`contrato`, `sistema` e `runner`) |
 | domínio sem capacidade no banco | `RF-DB-015` e `RF-DB-016` | são regra de `wyd-server`, não do banco (`../../docs/specs/rastreabilidade.md` §2.1) |
 
-**A dívida de gate solto foi fechada em 2026-11-24** (`Q-BLK-19` = A): as 11 capacidades que provavam
-propriedade da série sem requisito numerado passaram a citar `RNF-DB-008` a `RNF-DB-013`, um por gate.
-Nenhuma capacidade ficou sem requisito, e nenhum limiar novo foi inventado — o limiar é o do gate.
+**A dívida de verificação solto foi fechada em 2026-11-24** (`Q-BLK-19` = A): as 11 capacidades que provavam
+propriedade da série sem requisito numerado passaram a citar `RNF-DB-008` a `RNF-DB-013`, um por verificação.
+Nenhuma capacidade ficou sem requisito, e nenhum limiar novo foi inventado — o limiar é o da verificação.
 
 ### 7.1 Capacidade com lugar escrito — e a que não tem ambiente
 
@@ -184,7 +184,7 @@ O alvo que a matriz não cita também não tem linha de `CAP` própria: `reversi
 1. a propriedade é observável e tem resultado esperado verificável;
 2. ganha `CAP-nn` novo — número não se reutiliza, nem depois de retirada;
 3. ganha cenário em um alvo e a linha em `../alvos/` daquele alvo;
-4. aponta requisito (`RF`/`RN`/`RNF`) — propriedade da série usa `RNF-DB-008`–`013`, não o nome do gate;
+4. aponta requisito (`RF`/`RN`/`RNF`) — propriedade da série usa `RNF-DB-008`–`013`, não o nome da verificação;
 5. só é declarada coberta quando o cenário roda e passa, com a evidência registrada na issue.
 
 ## 9. Dúvidas abertas

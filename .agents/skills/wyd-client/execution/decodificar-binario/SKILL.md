@@ -1,6 +1,6 @@
 ---
 name: decodificar-binario
-description: Deduz e documenta o layout de um arquivo binário do cliente WYD (registro, campo, offset) sem reutilizar código do legado, provando o layout pela estrutura do arquivo. Use quando o dado não existe em arquivo texto e é preciso medi-lo, como em ItemList.bin, SkillData.bin ou InitItem.bin.
+description: Deduz e documenta o layout de um arquivo binário do cliente WYD (registro, campo, offset) sem reutilizar código de referência, provando o layout pela estrutura do arquivo. Use quando o dado não existe em arquivo texto e é preciso medi-lo, como em ItemList.bin, SkillData.bin ou InitItem.bin.
 ---
 
 # Decodificar binário
@@ -12,7 +12,7 @@ description: Deduz e documenta o layout de um arquivo binário do cliente WYD (r
 
 ## Pré-requisitos
 
-- Identidade do arquivo medida (`execution/medir-cliente`).
+- Identidade do arquivo medida (`medir-cliente`), com o arquivo real no caminho local informado pelo dono.
 - Página de planejamento do sistema que vai consumir o dado (o layout não nasce no `wyd-db`).
 
 ## Passos
@@ -44,7 +44,6 @@ description: Deduz e documenta o layout de um arquivo binário do cliente WYD (r
 
 ## Armadilhas
 
-- **Reaproveitar decodificador do `deprecated/`** — proibido: o legado é nível 4.
 - **Preencher campo sem evidência** para o layout "fechar".
 - **Confundir arquivo com tabela** e declarar contagem que não existe.
 - **Guardar binário ou print** no repositório como se fosse medição.

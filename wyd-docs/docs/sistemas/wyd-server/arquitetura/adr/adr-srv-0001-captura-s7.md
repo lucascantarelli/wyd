@@ -3,17 +3,13 @@
 > Pergunta: "qual o estado da captura S7 do `wyd-server` e como verificá-la?"
 > Público: Arquitetura e desenvolvimento
 > Dono: `wyd-server`
-> Base: `planejamento-0.1.0/wyd-server/wyd-server-0.1.0.md`
-> Revisado em: 2026-11-25
 
-**Estado:** aceito (2026-11-25) — aprovado pelo dono.
-
-**Implementação:** [#440](https://github.com/lucascantarelli/wyd/issues/440)
+**Estado:** aceito.
 
 ## Contexto
 
 `LSRV-05` está em estado C com condição reprovada (peer de A1, implementação pendente). A captura
-S7 (A1 autorizada 2026-11-23) ainda não foi executada.
+S7 ainda não foi executada.
 
 ## Decisão
 

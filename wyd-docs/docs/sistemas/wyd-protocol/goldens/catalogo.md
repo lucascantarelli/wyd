@@ -3,16 +3,14 @@
 > Pergunta: "que prova de fio existe hoje, quantos goldens são e o que cada um prova?"
 > Público: QA, pesquisa do cliente, desenvolvimento do `wyd-protocol`
 > Dono: equipe do `wyd-protocol`
-> Base: `wyd-protocol-0.1.0.md` §6.7 e §7; `docs/goldens/como-capturar.md` §7; `lacunas.md` `LPRT-03`/`LPRT-06`; contrato `X7` em `wyd-0.1.0.md`
-> Revisado em: 2026-12-04
 
-**Estado:** proposto (2026-11-25); catálogo **vazio por medição em 2026-12-04**: não existe golden de captura aceito. O crate e a suíte existem (`tests/contrato/pacotes.rs` tem testes **sintéticos**), mas nenhum byte de cliente foi aceito neste catálogo. Este é o **dono único** do total e da cobertura por família; nenhuma outra página repete o número.
+**Estado:** aceito.
 
 ## 1. Regra do total
 
 O total é a contagem de linhas da tabela de §3, e só isso: um golden entra aqui quando a captura foi aceita e o ID `G-<familia>-<nn>` foi alocado (`wyd-protocol-0.1.0.md` §7). Captura em andamento **não** conta; ficha sem aceite fica em `lacunas.md`, não nesta tabela.
 
-| Grandeza | Valor (2026-11-25) | Como foi medido |
+| Grandeza | Valor | Como foi medido |
 |---|---:|---|
 | goldens aceitos | **0** | nenhuma linha em §3 |
 | famílias com prova | **0** de 5 | §2, coluna "provas" |
@@ -33,9 +31,9 @@ As cinco famílias são as do plano (`wyd-protocol-0.1.0.md` §3). Nenhuma tem p
 
 ## 3. Catálogo
 
-| ID | Família | Opcode | Origem | Data | O que prova |
-|---|---|---|---|---|---|
-| — | — | — | — | — | **nenhum golden aceito**: a tabela fica vazia até a primeira aceitação |
+| ID | Família | Opcode | Origem | O que prova |
+|---|---|---|---|---|
+| — | — | — | — | **nenhum golden aceito**: a tabela fica vazia até a primeira aceitação |
 
 O ID `G-<familia>-<nn>` nasce na aceitação, não na captura: é o catálogo que o aloca, e o número não é reaproveitado depois de aceito. A ficha de origem completa (bytes, ambiente, operador, segunda leitura) fica fora do repositório, no campo 8 de `como-capturar.md` §7.
 
@@ -58,7 +56,7 @@ O ID `G-<familia>-<nn>` nasce na aceitação, não na captura: é o catálogo qu
 
 | Item | Estado | Destrava |
 |---|---|---|
-| captura A1 (handshake e enquadramento) | autorizada em 2026-11-23, **não executada** | operador e segunda leitura; sem eles nenhum ID é alocado |
+| captura A1 (handshake e enquadramento) | autorizada, **não executada** | operador e segunda leitura; sem eles nenhum ID é alocado |
 | captura B/C (payloads e texto) | **não executada** | mesma janela de captura; `LPRT-06` |
 | `tests/golden/` com frame anonimizado | não existe | primeira captura aceita |
 | teste que consome golden de captura | não existe | a suíte cobre fixtures sintéticas; falta o frame anonimizado com segunda leitura |

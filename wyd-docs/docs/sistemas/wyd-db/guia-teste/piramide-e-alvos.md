@@ -1,10 +1,8 @@
 > Pergunta: "que tipo de teste eu escrevo e o que cada nível pode tocar?"
 > Público: Desenvolvedor e QA
 > Dono: equipe do `wyd-db`
-> Base: `wyd-db-0.1.0.md` §6.13 e §6.17; `plano-de-testes.md`; `padrao-banco.md` §10
-> Revisado em: 2026-11-22
 
-**Estado:** proposto (2026-11-22)
+**Estado:** proposto.
 
 A pirâmide do `wyd-db` tem três níveis dentro do crate e um E2E fora dele. O nível não é status: é o
 que o teste **pode tocar**. Unitário não toca banco nem disco; contrato lê a série como texto; sistema
@@ -56,7 +54,7 @@ duração.
 
 ## 5. O que esta página não cobre
 
-- **Cenários de cada alvo:** são de `specs/alvos/`, com seis páginas de alvo desde 2026-11-27.
+- **Cenários de cada alvo:** são de `specs/alvos/`, com seis páginas de alvo.
 - **Fixtures e factories:** são de [`fixtures-e-factories.md`](fixtures-e-factories.md) e do harness
   `tests/comum/mod.rs`.
 - **Matriz de capacidades:** é de `specs/regras/capacidades.md`; o anti-skip está em

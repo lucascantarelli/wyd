@@ -36,7 +36,7 @@ description: Implementa ou ajusta o transporte do servidor WYD — aceitação d
 | Lacunas | `planejamento-0.1.0/wyd-net/lacunas.md` §1 | o que bloqueia a execução |
 | Código | `crates/wyd-net/` | crate do transporte |
 | Teste | unidade no módulo; `crates/wyd-net/tests/` quando a página abrir a pasta | prova |
-| Gate | `make doc-build` | verificação |
+| Documentação | `make doc-build` | build estrito do site (links e âncoras) |
 
 Fluxo de issue, prova de teste e revisão vêm de `executar-issue`, `escrever-testes` e
 `revisar-entrega`; esta skill só cobre o que é próprio do transporte.
@@ -45,7 +45,7 @@ Fluxo de issue, prova de teste e revisão vêm de `executar-issue`, `escrever-te
 
 - Teste com servidor falso e cliente falso: pacote válido, pacote truncado, pacote acima do limite.
 - Queda de conexão no meio do pacote não vaza tarefa nem memória.
-- `cargo test --manifest-path crates/wyd-net/Cargo.toml` verde (não há workspace na raiz).
+- `cargo test -p wyd-net` verde (workspace Cargo único na raiz).
 
 ## Quando parar e perguntar
 

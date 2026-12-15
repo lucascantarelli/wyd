@@ -14,7 +14,7 @@ Imp, Griupan e Trajes)"*. **B**.
 O mesmo slot recebe o **Círculo Divino Puro**, usado para resetar uma linha de skill — ou seja,
 o slot aceita tanto item de efeito passivo quanto item de uso em NPC. **B**.
 
-**Slot provado: `Equip[13]`** (índice **13** do `Equip[16]`). Fonte primária: servidor legado
+**Slot provado: `Equip[13]`** (índice **13** do `Equip[16]`). Fonte primária: servidor de referência
 (`Source/TMSrv/.../Functions.cpp`) — `GetTeamAlive` conta "estar de Nyerds" por
 `player->Equip[13].Index == 769`, e o timer de fada entrega com `SendItem(cId, EQUIP, 13, Item)`.
 O guia de servidor (**B**) confirma a mesma posição ("espalhe no slot familiar"). Logo, Nyerds,
@@ -64,7 +64,7 @@ mecânica sem fonte.
 
 | Requisito | Estado |
 |---|---|
-| slot Familiar no `Equip[16]` | **provado: índice 13** (legado: `Equip[13].Index == 769` para Nyerds e `SendItem(..., EQUIP, 13,...)` para fada) |
+| slot Familiar no `Equip[16]` | **provado: índice 13** (referência: `Equip[13].Index == 769` para Nyerds e `SendItem(..., EQUIP, 13,...)` para fada) |
 | Nyerds: HP/MP 100% no respawn | regra clara; depende do respawn de personagem (FASE-04) |
 | Nyerds refinável | já cabe no refino existente; falta o item no catálogo |
 | Imp/Griupan: efeito passivo | **bloqueado** — sem fonte do bônus |

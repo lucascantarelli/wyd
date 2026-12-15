@@ -1,10 +1,8 @@
 > Pergunta: "quais parâmetros existem, o que cada um faz e onde ele é lido?"
 > Público: Operação e quem instala o `wyd-db`
 > Dono: equipe do `wyd-db` com a operação
-> Base: `docs/planos/proposta-reorganizacao-em-camadas.md` §3 e §7; `docs/planos/proposta-reorganizacao-em-camadas.md` §7 e §9; `docs/arquitetura/seguranca.md`; `lacunas.md` `M24` e `M27`
-> Revisado em: 2026-11-22
 
-**Estado:** proposto (2026-11-22)
+**Estado:** proposto.
 
 O contrato de ambiente do `wyd-db` tem uma regra que vale mais que a lista: **cada processo lê só a
 DSN do seu papel**, e DSN ausente é erro que **nomeia a variável** — nunca um `localhost` silencioso.
@@ -25,14 +23,13 @@ em runtime sem ninguém notar (`docs/planos/proposta-reorganizacao-em-camadas.md
 | `WYD_DB_TEST_URL` | DSN do `wyd_migrator` em banco descartável | nenhum | sim, para a suíte de sistema | suíte de teste |
 
 > [!WARNING] A DSN do `wyd_admin` ainda não está na tabela do contrato
-> A decisão `M27` (2026-11-21) criou o papel `wyd_admin` com DSN própria, `WYD_DB_URL_ADMIN`,
+> A decisão `M27` criou o papel `wyd_admin` com DSN própria, `WYD_DB_URL_ADMIN`,
 > nomeada em [`seguranca.md`](../arquitetura/seguranca.md) e em `lacunas.md` `M27`. A tabela de
-> `docs/planos/proposta-reorganizacao-em-camadas.md` §3, de 2026-11-18, tem seis linhas e **ainda não inclui essa sétima
+> `docs/planos/proposta-reorganizacao-em-camadas.md` §3, tem seis linhas e **ainda não inclui essa sétima
 > variável**. Esta página lista a linha com a marca de decisão, mas não corrige o contrato: a
 > correção é de `docs/planos/proposta-reorganizacao-em-camadas.md` §3, na próxima revisão dele.
 
 ## 2. Variáveis de instalação e do runner
-**Sem arquivo no repositório:** `spec.rs` — caminho planejado (ou nome do legado citado como referência); nenhum desses arquivos está versionado hoje.
 
 | Parâmetro | Efeito | Default | Obrigatório | Onde é lido |
 |---|---|---|---|---|
@@ -52,8 +49,7 @@ qualquer uma das duas é commit com `ADR-DB-0002` revista, não variável nova.
 
 ## 3. Pool e timeouts da conexão
 
-**Nenhum destes é variável de ambiente.** São parâmetros do driver (`sqlx`) e do servidor, declarados em
-2026-11-24 pela decisão `Q-BLK-06` = A: o que já acontece ganha dono em vez de virar estimativa.
+**Nenhum destes é variável de ambiente.** São parâmetros do driver (`sqlx`) e do servidor, declarados pela decisão `Q-BLK-06` = A: o que já acontece ganha dono em vez de virar estimativa.
 
 | Parâmetro | Valor | Onde é lido | Dono do valor |
 |---|---:|---|---|
@@ -75,7 +71,6 @@ que mostra a folga — **53 de 97**, com 4 pools de runtime, runner, provision e
 > Fixar um prazo é decisão nova, com número que ainda não foi medido.
 
 ## 4. DSN e segredo por nome
-**Sem arquivo no repositório:** `db/roles.sql` — caminho planejado (ou nome do legado citado como referência); nenhum desses arquivos está versionado hoje.
 
 | O que | Onde vive | Regra |
 |---|---|---|

@@ -35,9 +35,9 @@ regra do item.
 
 ---
 
-## 2. O que o código legado prova (fonte primária)
+## 2. O que o código de referência prova (fonte primária)
 
-Do servidor legado (`Source/TMSrv/.../Functions.cpp`):
+Do servidor de referência (`Source/TMSrv/.../Functions.cpp`):
 
 | Prova | Trecho | O que estabelece |
 |---|---|---|
@@ -46,10 +46,10 @@ Do servidor legado (`Source/TMSrv/.../Functions.cpp`):
 | Contador é data/hora decrescente | `EFV3--` (com `EFV3 = 59` ao virar), `EFV2--` (com `EFV2 = 24`), `EFV1--` → `AmountMinus` | **três bytes** de tempo no próprio item: horas/minutos/segundos (ou dias/horas/min) |
 | Expirou ⇒ item some | `AmountMinus(Item)` + `SendItem(...)` | expiração é **destrutiva**, não desequipa |
 | Outras faixas com prazo | `3980–3989`, `4152–4158` | itens temporais usam o mesmo esquema de `EFV1..3` |
-| Havia "fada" em outro slot no legado | `TimeLimitCheck` recebe `Fairy` como parâmetro e age em `EQUIP, 13` | a checagem é por **slot**, não por nome |
+| Havia "fada" em outro slot na referência | `TimeLimitCheck` recebe `Fairy` como parâmetro e age em `EQUIP, 13` | a checagem é por **slot**, não por nome |
 
-O que o legado **não** prova: o valor do bônus. Os percentuais (32/16/50/18) vêm de guia oficial de
-servidor (**B**), não de constante lida no binário — o legado guarda bônus em tabela de servidor.
+O que a referência **não** prova: o valor do bônus. Os percentuais (32/16/50/18) vêm de guia oficial de
+servidor (**B**), não de constante lida no binário — a referência guarda bônus em tabela de servidor.
 
 ---
 
@@ -75,7 +75,7 @@ Ordem correta no abate (servidor autoridade):
 5. o que sobrar sem fada, ou item fora da lista dela, segue a regra normal: **caixa no chão**
    (30 s do dono → aberto → 3 min).
 
-Ponto delicado: **auto-venda não pode ser silenciosa**. O legado não tem esse sistema; a fada é
+Ponto delicado: **auto-venda não pode ser silenciosa**. A referência não tem esse sistema; a fada é
 mecânica de servidor moderno (**B**). Para auditoria, cada venda automática precisa de log
 (`event=autosell`, item, qty, gold) — sem isso, jogador perde item sem rastro.
 
@@ -84,8 +84,8 @@ mecânica de servidor moderno (**B**). Para auditoria, cada venda automática pr
 ## 4. Duração — o detalhe que mais erra
 
 - O prazo **só corre equipada** ("Tempo não é gasto a não ser que seja equipada", **C**, coerente
-  com o legado: o timer é chamado no laço do jogador em jogo).
-- Expirar **destrói** o item (legado: `AmountMinus`), não devolve ao inventário.
+  com a referência: o timer é chamado no laço do jogador em jogo).
+- Expirar **destrói** o item (referência: `AmountMinus`), não devolve ao inventário.
 - Trocar de fada **não** acumula: cada item tem seu contador.
 - Duração é **por item**, não por tipo: existe Fada Verde de 3 dias (NP) e de 3 horas (50 Moedas
   de Ouro). Modelar duração no item (`game_setting`/`item_catalog`), nunca no `kind`.
@@ -96,7 +96,7 @@ mecânica de servidor moderno (**B**). Para auditoria, cada venda automática pr
 
 | Requisito | Onde | Estado |
 |---|---|---|
-| slot Familiar = `Equip[13]` | `crates/wyd-core/src/ecs/components.rs` (`EQUIP_SLOTS` 16) | **provado no legado**; constante nomeada falta |
+| slot Familiar = `Equip[13]` | `crates/wyd-core/src/ecs/components.rs` (`EQUIP_SLOTS` 16) | **provado na referência**; constante nomeada falta |
 | bônus de drop/EXP da fada | `crates/wyd-server/src/gameplay.rs` (`effective_rate`) | hoje só gema de diamante (+8%) |
 | duração com contador no item | `character_items` (flags/efeitos) | **não existe**; precisa de 3 bytes ou data |
 | auto-venda de não agrupável | caminho de loot | **não existe** |
@@ -111,7 +111,7 @@ Issue: `roadmap-rust/issues/GAME-14-fadas-bonus-e-auto-coleta.md`.
 
 | Ponto | Status |
 |---|---|
-| constante de bônus (32/16/50/18) no código legado | **não está no cliente**; é tabela de servidor → `game_setting` |
+| constante de bônus (32/16/50/18) no código de referência | **não está no cliente**; é tabela de servidor → `game_setting` |
 | faixa exata de índices das fadas (3900–3908 lido; azul/verde/vermelha/dourada mapeiam para quais?) | **UNVERIFIED** item a item |
 | lista de itens que cada fada agrupa | **C** (publicada só parcialmente) |
 | fada e morte do jogador (prazo corre morto?) | **UNVERIFIED** |

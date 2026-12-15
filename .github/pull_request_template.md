@@ -16,7 +16,7 @@ Closes #
 - [ ] Documentação de planejamento
 - [ ] Site (`wyd-docs`)
 - [ ] CI, scripts ou configuração
-- [ ] Código de produção (só depois do gate de planejamento)
+- [ ] Código de produção (só depois do aceite do planejamento)
 - [ ] Correção de bug ou regressão
 - [ ] Refatoração sem mudança de comportamento
 

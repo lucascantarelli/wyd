@@ -218,7 +218,7 @@ a suíte.
 ## 6. Dúvidas abertas
 
 **Nenhuma em 2026-11-24.** As duas que esta página registrava fecharam pela decisão `Q-BLK-24` = A
-(`../../pendencias-de-fechamento.md` §6.6.26), e ficam aqui para o rastro:
+(`../../lacunas.md` §6.6.26), e ficam aqui para o rastro:
 
 | Dúvida fechada | Como fechou |
 |---|---|

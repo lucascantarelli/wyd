@@ -19,8 +19,8 @@ Não crie ADR sem aprovação do dono.
 > 3. Confira contexto, decisão, consequências, o que não cobre e como verificar.
 > 4. Confira se o ADR é estrutural; prática geral não vira ADR.
 > 5. Verifique índice, links, status e decisão/lacuna correspondente.
-> 6. Se substituir, marque o antigo e linke o novo; não apague história.
-> 7. Rode o gate de documentação.
+> 6. Se substituir, remova o antigo do índice e da árvore.
+> 7. Rode `make doc-build`.
 >
 > Não aceite decisão sem "sim" do dono; não duplique ADR; não escreva "como verificar" genérico; não
 > mova pasta.
@@ -33,5 +33,5 @@ Não crie ADR sem aprovação do dono.
 Depois:
 
 - **Pendência:** aprovação, alternativa ou evidência.
-- **Não verificado:** link, índice ou gate.
+- **Não verificado:** link ou índice.
 - **Veredito:** aceito / proposto / substituído / não é ADR.

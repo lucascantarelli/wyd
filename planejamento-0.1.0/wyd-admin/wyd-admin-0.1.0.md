@@ -60,4 +60,4 @@ cargo nextest run -p wyd-admin --tests
 ```
 
 O registro do que saiu desta árvore em 2026-12-14 está em
-[`LIMPEZA-2026-12-14.md`](../LIMPEZA-2026-12-14.md).
+o corte documental.

@@ -1,31 +1,23 @@
 # ADR-LCH-0002 — Dois crates irmãos em `crates/`, não um grupo `wyd-launcher/{core,ui}`
 
-> Pergunta: "por que a `0.1.0` tem `wyd-launcher` e `wyd-launcher-ui` lado a lado, e não o grupo `core/ui` do
-> `ADR-0030` do legado, e como isso se verifica?"
+> Pergunta: "por que a `0.1.0` tem `wyd-launcher` e `wyd-launcher-ui` lado a lado, e não um grupo `core/ui`, e como isso se verifica?"
 > Público: Arquitetura, `wyd-launcher`, `wyd-ops` (CI) e revisores
 > Dono: equipe do `wyd-launcher` (com aprovação de arquitetura)
-> Base: `ADR-0030` do `deprecated`; `ADR-OPS-0001` (workspace Cargo único); `Cargo.toml` da raiz; `.github/workflows/ci.yml`;
 > `crates/wyd-launcher/`; `crates/wyd-launcher-ui/`
-> Revisado em: 2026-12-05
 
-**Estado:** aceito (2026-12-06) — **diverge do `ADR-0030` do legado** e adota a divergência, aprovada pelo dono em 2026-12-06.
-**Implementação:** [#398](https://github.com/lucascantarelli/wyd/issues/398)
+**Estado:** aceito.
 
 ## Contexto
 
-O `ADR-0030` do `deprecated` (aceito em 2026-11-15) transformou `crates/wyd-launcher/` em **grupo de pacotes**,
-com `core/` e `ui/` dentro, sem `Cargo.toml` próprio no grupo (`H`: leitura do ADR do legado). O motivo
-declarado era tirar a janela Tauri de `apps/launcher-ui/`, que era membro do workspace fora de `crates/` e
-obrigava um `COPY` extra nos Dockerfiles.
+A `0.1.0` mantém dois crates irmãos em `crates/`: `wyd-launcher` e `wyd-launcher-ui`. A alternativa
+seria um grupo de pacotes com `core/` e `ui/` dentro.
 
-A `0.1.0` manteve dois crates irmãos e **não registrou a troca**:
-
-| Fato | Medição (`V`, 2026-12-05) |
+| Fato | Estado atual |
 |---|---|
 | Crates | `crates/wyd-launcher/Cargo.toml` (pacote `wyd-launcher`) e `crates/wyd-launcher-ui/Cargo.toml` (pacote `wyd-launcher-ui`) |
 | Workspace | os dois são `members` explícitos na raiz; **só** `crates/wyd-launcher` está em `default-members` |
 | Janela Tauri | compila só em Windows (WebView2 + MSVC, conforme o comentário do job em `.github/workflows/ci.yml`); o job `launcher / windows-latest` roda `cargo test -p wyd-launcher` e `cargo build -p wyd-launcher-ui --release` |
-| Nomes de pacote | iguais aos do legado (`wyd-launcher`, `wyd-launcher-ui`), então `cargo -p`, `--bin WYDLauncher` e `release.yml` seguem válidos |
+| Nomes de pacote | `wyd-launcher` e `wyd-launcher-ui`; `cargo -p`, `--bin WYDLauncher` e `release.yml` usam esses nomes |
 
 O ganho que o `ADR-0030` buscava — tirar crate Rust de `apps/` — já está garantido pela regra de árvore da
 `0.1.0`: os dois crates moram em `crates/`, sem exceção. O que o grupo acrescentaria é um nível de pasta que
@@ -52,10 +44,8 @@ proposta, não estado.
 
 | Alternativa | Por que não |
 |---|---|
-| Adotar o grupo `crates/wyd-launcher/{core,ui}` | adiciona nível de pasta, muda caminho de manifesto e exige gate que varra dois níveis — para zero ganho de build |
+| Adotar o grupo `crates/wyd-launcher/{core,ui}` | adiciona nível de pasta, muda caminho de manifesto e exige verificação que varra dois níveis — para zero ganho de build |
 | Um crate só, com a janela como `bin` opcional | a janela Tauri é Windows-only; um crate único levaria WebView2/MSVC ao `default-members` |
-| Mover a UI de volta para `apps/` | é o desenho que o próprio `ADR-0030` corrigiu |
-| Manter como está e não registrar | é o estado atual: a troca existe sem decisão, e `0030` fica como decisão do legado sem resposta |
 
 ## Como verificar
 
@@ -78,7 +68,6 @@ reverte a decisão sem registro.
 
 ## Referências
 
-- `deprecated/docs/arquitetura/adr/0030-*.md` — decisão substituída (nível 4, `H`).
 - `ADR-OPS-0001` — workspace Cargo único, `members`/`default-members` explícitos.
 - `crates/wyd-launcher/Cargo.toml`, `crates/wyd-launcher-ui/Cargo.toml`, `.github/workflows/ci.yml` (job `launcher`).
 - Índice: `wyd-docs/docs/sistemas/wyd-ops/arquitetura/adr/index.md` §2.1.

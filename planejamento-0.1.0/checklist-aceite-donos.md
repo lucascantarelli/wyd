@@ -60,8 +60,8 @@ linhas passaram a `aceito` em 2026-12-15.
 | [`WYD-LAUNCHER-UI`](wyd-launcher/docs/planos/reorganizacao-da-ui-em-camadas.md) | camadas §4 · fases `U0`–`U6` §5 · testes **70** §6 · pastas e nomes §3/§4 · arquivo §3.1 · ambiente §7 (nenhuma) · domínio §9 | não se aplica: sem WebView no CI Linux; a janela é provada pelo smoke Windows | telas (A), smoke (B) | aceito — `[x]` |
 
 Nenhuma das oito linhas perdeu conteúdo: cada uma cita a mesma seção que o plano declara, os mesmos
-números de cobertura da §6 e o mesmo e2e da §6. O estado continua `aceito com ressalva`, porque o dono
-ainda não marcou a caixa de leitura (item 1 da §6.1).
+números de cobertura da §6 e o mesmo e2e da §6. O estado passou a `aceito` em 2026-12-15, quando as caixas da §1
+foram marcadas para os oito sistemas.
 
 ## 3. Decisões dos donos, com opções e impacto
 
@@ -140,7 +140,8 @@ Registro único das 25 respostas. Cada linha fecha a decisão correspondente da 
 ## 3.2 Respostas de aceite (2026-12-14)
 
 Respostas às perguntas de [`decisoes-de-aceite-dos-oito-planos.md`](decisoes-de-aceite-dos-oito-planos.md).
-Nenhuma delas marca aceite: o estado da §6 continua `aceito com ressalva` e a §1 continua com 0 caixas.
+Na data de 2026-12-14 nenhuma delas marcava aceite: o estado da §6 estava em `aceito com ressalva` e a §1
+tinha 0 caixas; em 2026-12-15 as caixas foram marcadas e o estado passou a `aceito`.
 
 | Pergunta | Resposta | O que muda |
 |---|---|---|
@@ -170,7 +171,7 @@ rodada está em [`revisao-do-planejamento-2026-12-15.md`](revisao-do-planejament
 ## 4. Evidência documental
 
 - [WYD-CORE](wyd-core/docs/planos/reorganizacao-em-camadas.md), [WYD-NET](wyd-net/docs/planos/reorganizacao-em-camadas.md), [WYD-PROTOCOL](wyd-protocol/docs/planos/reorganizacao-em-camadas.md), [WYD-SERVER](wyd-server/docs/planos/reorganizacao-em-camadas.md), [WYD-SIM](wyd-sim/docs/planos/reorganizacao-em-camadas.md), [WYD-BOTS](wyd-bots/docs/planos/reorganizacao-em-camadas.md), [WYD-LAUNCHER](wyd-launcher/docs/planos/reorganizacao-em-camadas.md) e [WYD-LAUNCHER-UI](wyd-launcher/docs/planos/reorganizacao-da-ui-em-camadas.md).
-- Índice dos planos: [status-planejamento.md](status-planejamento.md), seção `3.1`.
+- Índice dos planos: [README.md](README.md) §1.
 - Revisão substancial e veredito por projeto: [revisao-dos-oito-planos.md](revisao-dos-oito-planos.md).
 - GAPs: [GAP_INVENTORY.md](GAP_INVENTORY.md), “Próximos passos medidos” itens 3 e 5; “Gaps / pendências” 5 do `wyd-admin`, 5 do `wyd-portal` e 10 do `wyd-db`.
 - Fronteiras: `wyd-server` é `server`, não `wyd-admin`; `wyd-launcher-ui` é a UI do `wyd-launcher`.
@@ -188,7 +189,7 @@ ela fecha o **planejamento**, e a execução começa depois, por fase e por sist
 | F3 | Cada uma das 25 decisões tem estado: a opção escolhida, ou `sem resposta` com a data | §6, na célula de decisões do sistema, com o nome da decisão e a opção, por exemplo `reconexão = A`, `routing = sem resposta` | donos |
 | F4 | Cada um dos oito sistemas tem registro de aceite na §6, mesmo que o registro seja `não aceito` | §6 com as oito linhas preenchidas | donos |
 | F5 | A última leitura não acha link quebrado nem número divergente | script de links com `0` quebrados e §2.1 da revisão remedida | arquitetura |
-| F6 | O fecho está escrito no status e na revisão | `status-planejamento.md` §3.1 e `revisao-dos-oito-planos.md` §4 citam esta seção | arquitetura |
+| F6 | O fecho está escrito no status e na revisão | `revisao-dos-oito-planos.md` §4 cita esta seção | arquitetura |
 
 ### 5.1 Regra do fim
 
@@ -224,7 +225,7 @@ nomeado e de um sistema afetado.
 | F3 | verdadeira | §3.1 com as 25 respostas |
 | F4 | verdadeira | §6 com as oito linhas, todas em `aceito` (2026-12-15) |
 | F5 | verdadeira | 0 links quebrados nos documentos de controle, medido nesta rodada; a §2.1 da revisão tem os números de 2026-12-14 |
-| F6 | verdadeira | `status-planejamento.md` §3.1 e `revisao-dos-oito-planos.md` §4 citam esta seção |
+| F6 | verdadeira | `revisao-dos-oito-planos.md` §4 cita esta seção |
 
 A rodada de **decisões** está fechada. F1–F6 medem o papel da rodada e todas são verdadeiras. As
 perguntas de camadas, fases, metas, teto de arquivo e ambiente têm resposta desde 2026-12-14 (§3.2) e
@@ -289,7 +290,7 @@ guarda de cada plano.
 
 **Como fechou.** Em 2026-12-15 as doze caixas da §1 foram marcadas para os oito sistemas; o estado da
 §6 passou a `aceito` e a fase `0` está liberada. A validação que sustenta a marcação é a conferência
-contratual da revisão de 2026-12-15 (`revisao-do-planejamento-2026-12-15.md` §3), sem execução de gate.
+contratual da revisão de 2026-12-15 (`revisao-do-planejamento-2026-12-15.md` §3), sem execução de verificação.
 
 ### 7. Decisões do dono registradas em 2026-12-14
 
@@ -318,11 +319,11 @@ arquivo dono foi atualizado.
 
 | Item | Pergunta feita | Opções oferecidas | Resposta literal do dono | Procedência |
 |---|---|---|---|---|
-| `LPRT-03` | "`LPRT-03` (handshake): como tratar a falta da prova de byte do cliente 7662?" | A — "Assumir pronto e seguir (Recommended)"; B — "Esperar a captura antes da P0"; C — "Usar os bytes do legado como prova provisória" | "Assumir pronto e seguir (Recommended)" = **A** | pergunta refeita nesta conversa, 2026-12-14, cabeçalho "LPRT-03" |
-| `LPRT-06` | "`LPRT-06` (encoding e terminador): como tratar a falta da prova de byte?" | A — "Assumir pronto e seguir, com `H` (Recommended)"; B — "Esperar a captura antes de implementar encoding"; C — "Assumir o encoding do legado como provisório" | "Esperar a captura antes de implementar encoding" = **B** | pergunta refeita nesta conversa, 2026-12-14, cabeçalho "LPRT-06" |
-| `LNET-01` | "`LNET-01` (limite por canal): qual valor o `wyd-net` usa antes da medição?" | A — "Valor inicial provisório com plano de medição (Recommended)"; B — "Esperar a medição antes da N3"; C — "Usar o limite do legado como valor" | "Esperar a medição antes da N3" = **B** | pergunta refeita nesta conversa, 2026-12-14, cabeçalho "LNET-01" |
-| `LSIM-08` | "`LSIM-08` (economia): que forma numérica o `sim` usa na `0.1.0`?" | A — "Parâmetro provisório, marcado a calibrar (Recommended)"; B — "Esperar a fonte antes de implementar"; C — "Usar a fórmula do legado" | "Parâmetro provisório, marcado a calibrar (Recommended)" = **A** | pergunta refeita nesta conversa, 2026-12-14, cabeçalho "LSIM-08" |
-| `LSIM-09` | "`LSIM-09` (deslocamento): que forma numérica o `sim` usa na `0.1.0`?" | A — "Delta provisório, marcado a calibrar (Recommended)"; B — "Esperar a fonte antes de implementar"; C — "Usar o delta do legado" | "Esperar a fonte antes de implementar" = **B** | pergunta refeita nesta conversa, 2026-12-14, cabeçalho "LSIM-09" |
+| `LPRT-03` | "`LPRT-03` (handshake): como tratar a falta da prova de byte do cliente 7662?" | A — "Assumir pronto e seguir (Recommended)"; B — "Esperar a captura antes da P0"; C — "Usar os bytes de referência como prova provisória" | "Assumir pronto e seguir (Recommended)" = **A** | pergunta refeita nesta conversa, 2026-12-14, cabeçalho "LPRT-03" |
+| `LPRT-06` | "`LPRT-06` (encoding e terminador): como tratar a falta da prova de byte?" | A — "Assumir pronto e seguir, com `H` (Recommended)"; B — "Esperar a captura antes de implementar encoding"; C — "Assumir o encoding de referência como provisório" | "Esperar a captura antes de implementar encoding" = **B** | pergunta refeita nesta conversa, 2026-12-14, cabeçalho "LPRT-06" |
+| `LNET-01` | "`LNET-01` (limite por canal): qual valor o `wyd-net` usa antes da medição?" | A — "Valor inicial provisório com plano de medição (Recommended)"; B — "Esperar a medição antes da N3"; C — "Usar o limite de referência como valor" | "Esperar a medição antes da N3" = **B** | pergunta refeita nesta conversa, 2026-12-14, cabeçalho "LNET-01" |
+| `LSIM-08` | "`LSIM-08` (economia): que forma numérica o `sim` usa na `0.1.0`?" | A — "Parâmetro provisório, marcado a calibrar (Recommended)"; B — "Esperar a fonte antes de implementar"; C — "Usar a fórmula de referência" | "Parâmetro provisório, marcado a calibrar (Recommended)" = **A** | pergunta refeita nesta conversa, 2026-12-14, cabeçalho "LSIM-08" |
+| `LSIM-09` | "`LSIM-09` (deslocamento): que forma numérica o `sim` usa na `0.1.0`?" | A — "Delta provisório, marcado a calibrar (Recommended)"; B — "Esperar a fonte antes de implementar"; C — "Usar o delta de referência" | "Esperar a fonte antes de implementar" = **B** | pergunta refeita nesta conversa, 2026-12-14, cabeçalho "LSIM-09" |
 | termo e versão (`LLCH-06`) | "Termo do launcher (`LLCH-06`): de onde vem o texto?" | A — "Reusa o termo e a versão do portal (Recommended)"; B — "Texto próprio do launcher"; C — "Sem termo na 0.1.0" | "Reusa o termo e a versão do portal (Recommended)" = **A** | pergunta refeita nesta conversa, 2026-12-14, cabeçalho "Termo" |
 | rótulo do atalho (`LLCH-06`) | "Rótulo do atalho (`LLCH-06`): que nome o atalho usa?" | A — "Nome do produto (Recommended)"; B — "Nome curto \"WYD\""; C — "Nome editável pelo usuário" | "Nome do produto (Recommended)" = **A** | pergunta refeita nesta conversa, 2026-12-14, cabeçalho "Atalho" |
 | `LSIM-10` | "O que \"completo, 100% implementado\" exige para a taxa efetiva de drop (`LSIM-10`) na `0.1.0`?" | A — todo o cálculo no `sim`, com parâmetros provisórios; B — o conteúdo entrega o divisor efetivo; C — cálculo no `sim` só depois da captura | "O conteúdo entrega o divisor efetivo (Recommended)" = **B** | pergunta feita nesta conversa, 2026-12-14, cabeçalho "LSIM-10 sentido" |
@@ -338,7 +339,7 @@ recomendada é a que a pergunta ofereceu; a linha "Escolhida" é a resposta lite
 |---|---|---|
 | A — assumir pronto e seguir | a fase `P0` anda e a prova fica pendente | o handshake segue `H`; retrabalho quando a captura chegar |
 | B — esperar a captura antes da `P0` | nenhuma fase começa sem o golden | bloqueia protocolo e e2e do server até a janela |
-| C — bytes do legado como prova provisória | uma fixture entra no lugar do golden | não prova o cliente real; valida o legado, que não é fonte de verdade |
+| C — bytes de referência como prova provisória | uma fixture entra no lugar do golden | não prova o cliente real; valida a referência, que não é fonte de verdade |
 
 **Recomendada: A. Escolhida: A.**
 
@@ -348,7 +349,7 @@ recomendada é a que a pergunta ofereceu; a linha "Escolhida" é a resposta lite
 |---|---|---|
 | A — assumir pronto, com `H` | encoding e terminador seguem como hipótese | texto e terminador podem mudar com a captura, com retrabalho de payload |
 | B — esperar a captura antes de implementar encoding | o encoding só entra com o golden | segura a fase de payloads até a janela |
-| C — encoding do legado como provisório | o comportamento antigo vira hipótese | o legado não é fonte de verdade; a divergência aparece só no cliente real |
+| C — encoding de referência como provisório | o comportamento antigo vira hipótese | a referência não é fonte de verdade; a divergência aparece só no cliente real |
 
 **Recomendada: A. Escolhida: B.**
 
@@ -358,7 +359,7 @@ recomendada é a que a pergunta ofereceu; a linha "Escolhida" é a resposta lite
 |---|---|---|
 | A — valor inicial provisório com plano de medição | a `N3` anda com um número declarado | a fase usa número não medido até a janela de carga |
 | B — esperar a medição antes da `N3` | a fase só começa com o número medido | bloqueia o teste de recusa e a fase até a janela |
-| C — limite do legado como valor | o número antigo entra como inicial | número sem fonte nova; o teste prova valor que ninguém mediu |
+| C — limite de referência como valor | o número antigo entra como inicial | número sem fonte nova; o teste prova valor que ninguém mediu |
 
 **Recomendada: A. Escolhida: B.**
 
@@ -368,7 +369,7 @@ recomendada é a que a pergunta ofereceu; a linha "Escolhida" é a resposta lite
 |---|---|---|
 | A — parâmetro provisório, marcado a calibrar | a `S1` anda com vetor e versão da fórmula | coeficiente sem fonte publicada; cada ajuste muda vetores |
 | B — esperar a fonte antes de implementar | a fórmula só entra com fonte provada | a `S1` espera e a economia fica fora da `0.1.0` |
-| C — fórmula do legado | a fórmula antiga vira ponto de partida | sem fonte nova; a divergência pode ficar escondida |
+| C — fórmula de referência | a fórmula antiga vira ponto de partida | sem fonte nova; a divergência pode ficar escondida |
 
 **Recomendada: A. Escolhida: A.**
 
@@ -378,7 +379,7 @@ recomendada é a que a pergunta ofereceu; a linha "Escolhida" é a resposta lite
 |---|---|---|
 | A — delta provisório, marcado a calibrar | o delta entra com vetor e versão | número sem fonte publicada; a calibração vem depois |
 | B — esperar a fonte antes de implementar | o deslocamento só entra com fonte provada | a `S1` espera e o movimento fica fora |
-| C — delta do legado | o número antigo vira hipótese | sem fonte nova; o teste prova número que pode mudar |
+| C — delta de referência | o número antigo vira hipótese | sem fonte nova; o teste prova número que pode mudar |
 
 **Recomendada: A. Escolhida: B.**
 
@@ -456,5 +457,5 @@ As quatro entradas pendentes da §9 foram decididas pelo dono em 2026-12-14, tod
 | fonte da expressão de `LSIM-09` | **A** — o dono entrega a fonte antes da `S3` | `wyd-sim/lacunas.md` §6; dono do sim | `S3` entra com `economy` e `movement` |
 | marcação das 96 caixas (12 × 8) da §1 | **A** — o dono lê e marca sistema por sistema | este checklist, §1 | a fase `0` de cada sistema abre quando a linha dele estiver marcada |
 
-Nenhuma das quatro muda a contagem da §3.1 nem o estado `aceito com ressalva`: a marcação da §1
-continua vazia até o dono marcar.
+Nenhuma das quatro muda a contagem da §3.1. A marcação da §1 foi concluída em 2026-12-15 (todas as
+linhas da §6 em `aceito`), e as quatro decisões seguem registradas nos donos citados.

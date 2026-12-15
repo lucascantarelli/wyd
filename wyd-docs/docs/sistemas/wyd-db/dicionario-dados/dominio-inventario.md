@@ -1,10 +1,8 @@
 > Pergunta: "onde ficam os itens do personagem e do baú, o que é refino neles e o que o schema impede?"
 > Público: Arquiteto de schema e desenvolvedor do `wyd-db`
 > Dono: equipe do wyd-db
-> Base: `ddl-confirmado.md` §5.12; `migrations-checklist.md` §2; `0009_game_inventory.md`
-> Revisado em: 2026-11-21
 
-**Estado:** proposto (2026-11-21) — DDL fechado, série não aplicada.
+**Estado:** proposto.
 
 ## Propósito do domínio
 
@@ -60,7 +58,7 @@ da conta de jogo (`account_id → account`, `CASCADE`), não do personagem — d
   conta (1–5). Três "slots" diferentes no schema.
 - `item_index` não tem FK nesta tabela: a ordem da série põe `content.item_catalog` em `0014`, depois de
   `0009`. A integridade é do seed e da aplicação, e a FK futura é decisão registrada, não esquecimento.
-- `flags` é campo do `STRUCT_ITEM` sem semântica documentada no planejamento novo.
+- `flags` é campo do `STRUCT_ITEM` sem semântica documentada no especificação atual.
 - `refine_pity` não guarda histórico de tentativa: é contador, e o histórico é evento de jogo.
 - `ancient` não é refinamento: é marca do item, e muda a regra de gema.
 
@@ -68,6 +66,6 @@ da conta de jogo (`account_id → account`, `CASCADE`), não do personagem — d
 
 | Ponto | Falta |
 |---|---|
-| `flags` bit a bit | `STRUCT_ITEM` do cliente, sem trace no planejamento novo |
+| `flags` bit a bit | `STRUCT_ITEM` do cliente, sem trace no especificação atual |
 | regra de `pity` (quando sobe, quando zera) | contador é schema; a regra é do runtime e não foi reverificada |
 | gema em item `ancient` sem refino 10 | o `CHECK` permite; a regra de jogo por trás não tem trace |

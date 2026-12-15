@@ -8,7 +8,7 @@
 > em 2026-12-04, com execução datada de 64 conexões (P50 46 ms, P95 63 ms, P99 65 ms, 0 erros) e um
 > job de CI que repete o perfil com piso P95 <= 500 ms. O fio de jogo, a escada de 1–200 conexões e as
 > recusas por motivo continuam bloqueados por `LPRT-03`/EPROD e não são prometidos. A pauta em
-> `../wyd-ops/docs/pauta-de-decisoes-pendentes.md` §2 e os documentos donos registram as respostas.
+> `../checklist-aceite-donos.md` §2 e os documentos donos registram as respostas.
 
 ## 0. Como ler
 
@@ -30,10 +30,10 @@ sistema aprova.
 
 | ID | Pergunta | Por que importa | Dono | Estado |
 |---|---|---|---|---|
-| `LBOT-01` | Em que ambiente o bot roda: efêmero do CI, homologação ou máquina local? | bot em produção simula jogador real e distorce métrica; bot em CI efêmero precisa de servidor completo, que ainda não existe | `wyd-ops` + arquitetura | fechada (2026-11-23: decisão do dono, `Q-BOT-1` opção **A** — o ambiente alvo é o **job de CI em runner hospedado**, com Postgres e servidor descartáveis por execução e sem estado entre cenários; o contrato B2 passa a `CI efêmero` e o replay pode ser gate de PR; homologação fica só como paliativo declarado, com data e dono, até a fatia do `wyd-server` caber no job; não implementa o job, o servidor, a fixture nem o bot; registro em `docs/proposta-decisoes-bots.md` §4 e §6) |
+| `LBOT-01` | Em que ambiente o bot roda: efêmero do CI, homologação ou máquina local? | bot em produção simula jogador real e distorce métrica; bot em CI efêmero precisa de servidor completo, que ainda não existe | `wyd-ops` + arquitetura | fechada (2026-11-23: decisão do dono, `Q-BOT-1` opção **A** — o ambiente alvo é o **job de CI em runner hospedado**, com Postgres e servidor descartáveis por execução e sem estado entre cenários; o contrato B2 passa a `CI efêmero` e o replay pode ser verificação de PR; homologação fica só como paliativo declarado, com data e dono, até a fatia do `wyd-server` caber no job; não implementa o job, o servidor, a fixture nem o bot; registro em `docs/proposta-decisoes-bots.md` §4 e §6) |
 | `LBOT-02` | Como nasce a conta e o personagem sintético de cada cenário? | conta real ou banco compartilhado produz teste não reprodutível e risco de dado pessoal | `wyd-db` + QA | fechada (2026-11-23: decisão do dono, `Q-BOT-2` opção **A** — **seed declarativo** em `crates/wyd-db/seeds/dev.sql`, aplicado depois das migrations no banco recriado por execução; o seed grava 5 linhas em 5 tabelas (`portal.person`, `game.account`, `content.content_version`, `game.character`, `game.server_channel`), com hash Argon2id de `dev-only`; não é migration, a série de 34 arquivos e o `SCHEMA_VERSION` não mudam, os seis seeds de conteúdo continuam bloqueados e o arquivo é dev-only (`M19`); registro em `docs/proposta-decisoes-bots.md` §4 e §6) |
-| `LBOT-03` | Qual é o limiar de carga (conexões, duração, latência aceitável) e o que reprova? | limiar sem medição vira promessa; `AGENTS.md` §8 exige gate medido | QA + `wyd-ops` | fechada no escopo de processo (2026-12-04: 64 conexões, 0 erros, P50 46 ms, P95 63 ms, P99 65 ms, máximo 65 ms em execução local datada; o job `bots-carga` repete o perfil no CI com piso P95 <= 500 ms e artefato. A escada de jogo e as recusas por motivo continuam dependentes de `LPRT-03`/EPROD; registro em `../wyd-ops/docs/planos/medicoes-lnet-01-lbot-03.md` §4.6.1) |
-| `LBOT-04` | O que uma execução falha entrega: log, captura, trace ou nada? | sem artefato a falha não é reproduzível e o custo do teste não se paga | QA | fechada (2026-11-23: **derivada das regras vigentes, sem escolha do usuário** — o gate do sistema já exige “log + captura” por execução falha e proíbe segredo de jogador (`wyd-bots-0.1.0.md` §6, itens 4–5), e `AGENTS.md` §5, item 7 e `P-22` restringem o artefato a metadados/frame anonimizado; registro em `docs/proposta-decisoes-bots.md` §4 e §6) |
+| `LBOT-03` | Qual é o limiar de carga (conexões, duração, latência aceitável) e o que reprova? | limiar sem medição vira promessa; `AGENTS.md` §8 exige verificação medido | QA + `wyd-ops` | fechada no escopo de processo (2026-12-04: 64 conexões, 0 erros, P50 46 ms, P95 63 ms, P99 65 ms, máximo 65 ms em execução local datada; o job `bots-carga` repete o perfil no CI com piso P95 <= 500 ms e artefato. A escada de jogo e as recusas por motivo continuam dependentes de `LPRT-03`/EPROD; registro em `../wyd-ops/docs/planos/medicoes-lnet-01-lbot-03.md` §4.6.1) |
+| `LBOT-04` | O que uma execução falha entrega: log, captura, trace ou nada? | sem artefato a falha não é reproduzível e o custo do teste não se paga | QA | fechada (2026-11-23: **derivada das regras vigentes, sem escolha do usuário** — a verificação do sistema já exige “log + captura” por execução falha e proíbe segredo de jogador (`wyd-bots-0.1.0.md` §6, itens 4–5), e `AGENTS.md` §5, item 7 e `P-22` restringem o artefato a metadados/frame anonimizado; registro em `docs/proposta-decisoes-bots.md` §4 e §6) |
 
 ## 3. O que não é lacuna deste sistema
 
@@ -78,6 +78,6 @@ plano registra as mesmas respostas no bloco **Início do planejamento (2026-12-1
 | `Q11` teto | **A** — 300, alvo 150, guarda | nenhum arquivo de `src/` passa de 300 hoje; a guarda entra na fase `B6` |
 | `Q13` GAP | **A** — seção e item | citação mantém seção, número e data |
 | `Q14` registro | **A** — `lacunas.md` + §3.2 | esta tabela é o registro da decisão |
-| `Q17` gate | **A** — aceite documental | o gate roda na fase `B0` e no primeiro PR |
+| `Q17` verificação | **A** — aceite documental | a verificação roda na fase `B0` e no primeiro PR |
 | `Q18` alvo | **A** — meta de leitura | o alvo de 150 está na §3.1 deste plano, sem reprovar arquivo |
 | `Q19` guarda | **A** — teste na fase de guarda | a guarda que reprova por nome de módulo está na fase `B6` |

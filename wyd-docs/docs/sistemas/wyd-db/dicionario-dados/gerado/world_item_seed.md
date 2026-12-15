@@ -1,14 +1,12 @@
 > Pergunta: "o que `content.world_item_seed` guarda do item no chão e o que garante que o seed não duplica?"
 > Público: Desenvolvedor do `wyd-db` e revisor de schema
 > Dono: equipe do wyd-db
-> Base: `ddl-confirmado.md` §5.21; `migrations-checklist.md` §2; `plano-migrations.md` §3
-> Revisado em: 2026-11-22
 
-**Estado:** proposto (2026-11-22) — DDL confirmado, série não aplicada.
+**Estado:** proposto.
 
 ## Papel
 
-Item no chão por mapa e coordenada. O legado **não tinha coluna de mapa**; sem ela o item não tem
+Item no chão por mapa e coordenada. O referência **não tinha coluna de mapa**; sem ela o item não tem
 lugar, então `map_id` entra no desenho novo com o mesmo domínio de `game.city.map_id`.
 
 ## Colunas
@@ -16,7 +14,7 @@ lugar, então `map_id` entra no desenho novo com o mesmo domínio de `game.city.
 | Coluna | Tipo | Nulo | Default | Observação |
 |---|---|---|---|---|
 | `id` | `BIGINT` identity | não | — | identidade; o insumo não tem chave |
-| `map_id` | `SMALLINT` | não | — | mapa do item no chão; não existia no legado |
+| `map_id` | `SMALLINT` | não | — | mapa do item no chão; não existia na referência |
 | `item_index` | `INTEGER` | não | — | item no chão (FK) |
 | `pos_x` / `pos_y` | `SMALLINT` | não | — | coordenada do item |
 | `rotate` | `SMALLINT` | não | `0` | rotação/ângulo do item no mapa |

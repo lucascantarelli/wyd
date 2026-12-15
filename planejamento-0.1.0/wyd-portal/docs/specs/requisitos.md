@@ -95,7 +95,7 @@ renumera o que já existe.
   nenhum card de CPU/RAM/latência é servido por tabela de `portal`/`ops`.
 - **Contrato:** C1 + C3 + C4 (`0005`–`0007`) para estado e configuração; telemetria por API HTTP do
   `wyd-ops`, sem tabela no `wyd-db` (`LAC-POR-06`, decidida e reconfirmada em 2026-11-20). O detalhe de
-  cada fonte, com paridade às telas do legado, está em `monitoramento.md` e nas rotas 38–43.
+  cada fonte, com paridade às telas de referência, está em `monitoramento.md` e nas rotas 38–43.
 
 ### RF-POR-011 — Jogadores, contas e moderação
 - **Entrada:** busca por nome, login ou e-mail.
@@ -273,9 +273,9 @@ banco, em `wyd-db/armaria-e-mercado.md`.
 ### RF-POR-031 — Acesso irrestrito ao mercado
 - **Entrada:** conta do portal com sessão válida.
 - **Saída:** vitrine, compra e venda liberadas.
-- **Aceitação:** nenhum gate de nível, tier, classe ou tempo de jogo; conta de jogo recém-criada compra e
+- **Aceitação:** nenhum verificação de nível, tier, classe ou tempo de jogo; conta de jogo recém-criada compra e
   vende; a única exigência é sessão de portal; `member` não recebe restrição adicional.
-- **Contrato:** rotas 45–50 de `rotas-e-permissoes.md` (acrescentadas em 2026-11-22); nenhum gate de
+- **Contrato:** rotas 45–50 de `rotas-e-permissoes.md` (acrescentadas em 2026-11-22); nenhum verificação de
   nível ou classe no servidor.
 
 ### RF-POR-032 — Disputa e suporte
@@ -303,7 +303,7 @@ banco, em `wyd-db/armaria-e-mercado.md`.
 | RNF-POR-003 | Acessibilidade mínima AA nos dois temas | contraste ≥ 4.5:1 no texto e foco visível em todos os controles |
 | RNF-POR-004 | Página pública responde em menos de 1 s no P95 local | medição no E2E com orçamento de 1000 ms |
 | RNF-POR-005 | Mutação administrativa é atômica com a auditoria | falha injetada no `audit_log` desfaz a mutação |
-| RNF-POR-006 | Cobertura mínima de 85% no portal | gate de cobertura do workspace |
+| RNF-POR-006 | Cobertura mínima de 85% no portal | verificação de cobertura do workspace |
 | RNF-POR-007 | Credencial e URL interna de observabilidade nunca chegam ao navegador | varredura de resposta HTML/JSON sem `PROMETHEUS_URL`, `LOKI_URL`, `GRAFANA_URL` e sem segredo |
 | RNF-POR-008 | Armaria e mercado refletem o dado com janela declarada | cada tela declara o instante da leitura e a janela de cache (≤ 60 s, como `RF-POR-007`); escrita aparece no carregamento seguinte |
 | RNF-POR-009 | Mercado escala com muitas transações | vitrine e busca com índice e cursor; `p95` ≤ 300 ms na listagem e ≤ 2 s no fechamento, medidos com 10 mil anúncios; fechamento concorrente não liquida duas vezes; atraso do fechamento tem métrica e alerta |

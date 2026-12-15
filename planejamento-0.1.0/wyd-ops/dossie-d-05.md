@@ -22,10 +22,10 @@ A pergunta é decidível em A/B/C, e a resposta registrada é **A**. Ela não de
 primeiro, não muda o foco D-01 (`wyd-db`) e não autoriza código.
 
 ## 2. Evidência conferida no repositório
-**Sem arquivo no repositório:** `ls Cargo.toml` — caminho planejado (ou nome do legado citado como referência); nenhum desses arquivos está versionado hoje.
+**Sem arquivo no repositório:** `ls Cargo.toml` — caminho planejado (ou nome de referência citado como referência); nenhum desses arquivos está versionado hoje.
 
-Escopo da medição: árvore viva, excluindo `deprecated/`, `wyd-client/files/`, `.build/` e `.git/`.
-O legado foi medido à parte e não é fonte de decisão (`AGENTS.md` §3).
+Escopo da medição: árvore viva, excluindo `referência do jogo`, `wyd-client/files/`, `.build/` e `.git/`.
+A referência foi medido à parte e não é fonte de decisão (`AGENTS.md` §3).
 
 | Fato | Medida em 2026-11-25 | Como foi medido |
 |---|---:|---|
@@ -42,10 +42,10 @@ O legado foi medido à parte e não é fonte de decisão (`AGENTS.md` §3).
 | canal do CI | **`stable` implícito** na medição de 2026-11-25; hoje a action `setup-rust` instala `1.100.1` | o então `code.yml` usava `rustup component add`, não instalava toolchain; `runs-on: ubuntu-latest` |
 | comandos `cargo` com `--manifest-path` no então `code.yml` | **6** | fmt, clippy, teste de lib, cobertura (2 comandos) e teste de schema |
 | imagens externas sem digest | **2 nomes distintos** (`python:3.15-slim`, `postgres:17`) | Dockerfile do site e `docker run` do então `code.yml` |
-| referências de imagem sem digest | **6** | 2 estágios Python, 1 PostgreSQL e 3 tags GHCR (`latest`, `dev`, `gate`) |
-| imagens Rust no Compose/gate | **0** | `gate` usa somente Python; nenhum `Dockerfile` Rust |
+| referências de imagem sem digest | **6** | 2 estágios Python, 1 PostgreSQL e 3 tags GHCR (`latest`, `dev`, `verificação`) |
+| imagens Rust no Compose/verificação | **0** | `verificação` usa somente Python; nenhum `Dockerfile` Rust |
 | manifesto Python | **1** (`wyd-docs/requirements.txt`, removido; hoje `wyd-ops/pyproject.toml`) | `git ls-files` |
-| `deprecated/` (legado ignorado) | 12 `Cargo.toml`, 2 `Cargo.lock`, 1 `rust-toolchain.toml`, 2 `Makefile` | busca separada com `-maxdepth 5`; **não** é árvore viva |
+| `referência do jogo` (referência ignorado) | 12 `Cargo.toml`, 2 `Cargo.lock`, 1 `rust-toolchain.toml`, 2 `Makefile` | busca separada com `-maxdepth 5`; **não** é árvore viva |
 
 ### 2.1 Correção de números anteriores
 
@@ -53,10 +53,10 @@ A frase “até nove locks” **não descreve o presente**: hoje existe **um** `
 `wyd-db`. O número **9** é apenas o teto se os **8 crates vazios** virarem crates independentes e cada
 um ganhar seu próprio lock. O dossiê usa “1 hoje; até 9 se B for seguido”, não “9 hoje”.
 
-### 2.2 O que o gate e o Compose fazem hoje
+### 2.2 O que a verificação e o Compose fazem hoje
 
-- `docker compose --profile gate run --rm gate` constrói apenas o estágio Python do site e roda
-  os testes dos verificadores e o CLI `wyd-ops gate full` (montagem, MkDocs, links e todos os
+- `make doc-build` constrói apenas o estágio Python do site e roda
+  o build estrito `make doc-build` (Zensical, links e âncoras
   domínios). **Não
   compila Rust** e não depende de `Cargo.toml`.
 - O Rust era compilado diretamente no runner do então `code.yml`, com `cargo... --manifest-path
@@ -66,7 +66,7 @@ um ganhar seu próprio lock. O dossiê usa “1 hoje; até 9 se B for seguido”
   `Cargo.toml`, `Cargo.lock`, `rust-toolchain.toml` ou `Makefile` **na raiz** não estava na lista de
   gatilhos; o `ci.yml` de hoje não filtra `paths` e roda em todo push/PR.
 - `python:3.15-slim` aparece em dois estágios do Dockerfile e `postgres:17` no então `code.yml`; nenhum dos
-  dois está fixado por digest. As três tags GHCR (`latest`, `dev`, `gate`) também não usam digest.
+  dois está fixado por digest. As três tags GHCR (`latest`, `dev`, `verificação`) também não usam digest.
 
 ## 3. Opções
 
@@ -87,7 +87,7 @@ A justificativa é a evidência, não a simetria:
 2. **O custo de B cresce exatamente onde o projeto vai entrar.** O próximo crate (`wyd-protocol` ou
    outro Rust) repetiria lock, toolchain e configuração; com os 8 vazios, o teto é **9** locks.
 3. **O job de segurança de então não sobrevivia a B sem mudança.** Ele escolhia o primeiro
-   `Cargo.lock`; com vários crates, os demais não seriam auditados — o `analise` de hoje percorre todos. A não é só organização: evita um gate cego.
+   `Cargo.lock`; com vários crates, os demais não seriam auditados — o `analise` de hoje percorre todos. A não é só organização: evita uma verificação cego.
 4. **O CI já está no limite de comandos repetidos.** São **6** `--manifest-path` apontando para
    `crates/wyd-db` no então `code.yml`; um Makefile/workspace pode reduzir isso a comandos únicos, mas
    os gatilhos precisavam incluir a raiz (o `ci.yml` de hoje não filtra `paths`).
@@ -95,7 +95,7 @@ A justificativa é a evidência, não a simetria:
    fixá-las, alinhado ao princípio de reprodutibilidade já aceito em D-02 para ações por SHA.
 
 **A não fecha** as 6 lacunas abertas + 1 proposta (captura/direitos/medição), não muda D-01 e não
-autoriza código. Ela apenas define a estrutura que o segundo crate e o gate vão usar.
+autoriza código. Ela apenas define a estrutura que o segundo crate e a verificação vão usar.
 
 ## 5. Impacto em bloqueios, lacunas e frentes
 
@@ -103,14 +103,14 @@ autoriza código. Ela apenas define a estrutura que o segundo crate e o gate vã
 |---|---|---|---|
 | workspace | 1 workspace, 1 lock, 1 toolchain | 9 configurações possíveis; 1 lock hoje | parcial; lock/toolchain podem divergir |
 | segundo crate Rust | destravado com o workspace pronto | pode nascer, mas repete lock/toolchain | depende do que o híbrido escolher |
-| gate `ci.yml` | trocar os comandos `--manifest-path` pelos de workspace; audit/deny no lock único | `analise` já varre todos os locks (`crates/*/Cargo.lock`) | atualização parcial, com risco de comando local ≠ CI |
+| verificação `ci.yml` | trocar os comandos `--manifest-path` pelos de workspace; audit/deny no lock único | `analise` já varre todos os locks (`crates/*/Cargo.lock`) | atualização parcial, com risco de comando local ≠ CI |
 | imagens por digest | 2 imagens externas fixadas; 3 tags GHCR passam a ter política | tags continuam | tags podem continuar |
 | D-04 / organização | não reabre a auditoria; `wyd-db` e `wyd-admin` seguem os únicos organizados; `wyd-portal` continua independente de D-05 | igual | igual |
 | D-01 / `wyd-db` | **não bloqueia** o passo 2 (`migrations/serie-e-regras.md`); o foco de execução continua no `wyd-db` | igual | igual |
 | lacunas abertas | **0** fechadas; as 6 + 1 dependem de captura/direitos/medição | 0 | 0 |
 | frentes liberadas | segundo crate e todos os crates Rust; `wyd-protocol` pode ser implementado depois do planejamento | cada crate isolado, sem padrão comum | liberação parcial, com dívida de versões |
 
-**Impacto no gate de documentação:** **nenhum**. O `gate` continua Python e as contagens publicadas
+**Impacto na verificação de documentação:** **nenhum**. O `verificação` continua Python e as contagens publicadas
 seguem 309 páginas / 307 fontes / 141 atos / 79 aceitas / 64 células / 0 Q-BLK (medição de 2026-11-25). A mudança de A é no
 `ci.yml` e na raiz, não no site.
 

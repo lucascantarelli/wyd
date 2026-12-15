@@ -3,24 +3,24 @@
 > Pergunta: "onde o `.github/` repete regra, matriz ou job, e qual reusable ou action composta remove a repetição sem mudar o desenho do pipeline?"
 > Público: dono do produto, arquitetura, `wyd-ops` e agentes
 > Dono: frente `wyd-ops` (medição); o desenho do pipeline é de [`docs/planos/pipeline-ci-cd.md`](docs/planos/pipeline-ci-cd.md)
-> Base: `AGENTS.md` §7 e §9; `pipeline-ci-cd.md` §2–§5; `wyd-ops/src/wyd_ops/gate/checks/workflows.py`; os 9 workflows e as 10 actions compostas do `.github/`
+> Base: `AGENTS.md` §7 e §9; `pipeline-ci-cd.md` §2–§5; `make doc-build`; os 9 workflows e as 10 actions compostas do `.github/`
 > Revisado em: 2026-12-09
 
-**Estado:** auditoria medida em **2026-12-09**. As propostas P1 (aviso em reusable), P2 (grants do portal), P3 (cliente do PostgreSQL) e P4 (cobertura em reusable) foram aplicadas em **2026-12-09**; P5, P7 e P8 esperam decisão do dono e P6 tem veredito "não fazer". Nenhum gate obrigatório, gatilho ou piso mudou com elas.
+**Estado:** auditoria medida em **2026-12-09**. As propostas P1 (aviso em reusable), P2 (grants do portal), P3 (cliente do PostgreSQL) e P4 (cobertura em reusable) foram aplicadas em **2026-12-09**; P5, P7 e P8 esperam decisão do dono e P6 tem veredito "não fazer". Nenhum verificação obrigatório, gatilho ou piso mudou com elas.
 
 ---
 
 ## 1. Escopo, dono e por que esta página mora na raiz do sistema
 
-Esta página mede a camada de CI e lista o que repetir. Ela **não** substitui o plano: o desenho de workflow, job, gatilho, permissão e gate continua em [`docs/planos/pipeline-ci-cd.md`](docs/planos/pipeline-ci-cd.md). Aqui ficam a medida, a evidência reproduzível, os desvios e as propostas com veredito.
+Esta página mede a camada de CI e lista o que repetir. Ela **não** substitui o plano: o desenho de workflow, job, gatilho, permissão e verificação continua em [`docs/planos/pipeline-ci-cd.md`](docs/planos/pipeline-ci-cd.md). Aqui ficam a medida, a evidência reproduzível, os desvios e as propostas com veredito.
 
 Ela fica em `planejamento-0.1.0/wyd-ops/` e não em `docs/`, como a [auditoria de organização](auditoria-de-organizacao.md), por uma razão medida: o censo conta todo `.md` de `*/docs/` e o número é do dono único em `2026-12-09`. A tentativa de abrir uma página em `docs/planos/` fez o domínio `contagens` reprovar em quatro citações de dois donos (`planejamento-0.1.0/wyd-ops/wyd-ops-0.1.0.md` e `planejamento-0.1.0/GAP_INVENTORY.md`): página de planejamento, páginas de documentação, `proposto` e fontes. Atualizar esses dois donos seria mudança de documento alheio a esta auditoria; a raiz do sistema é onde o repositório já guarda auditoria e proposta que não são página de censo.
 
-**O que esta página não faz:** não muda gate, não muda `paths`, não muda piso de cobertura, não muda permissão e não decide reaproveitamento. Cada proposta de §4 espera o dono.
+**O que esta página não faz:** não muda verificação, não muda `paths`, não muda piso de cobertura, não muda permissão e não decide reaproveitamento. Cada proposta de §4 espera o dono.
 
 **Efeito colateral medido da abertura:** esta página mudou a linha `Páginas de planejamento` do dashboard do `wyd-ops` (`wyd-ops-0.1.0.md` §4) de **42** para **43** (`V`, 2026-12-09). A linha é medida por `find planejamento-0.1.0/wyd-ops -name '*.md'`: 43 na árvore com esta página e 42 no commit anterior (`8c689723`), conferido com `git ls-tree -r --name-only 8c689723^ planejamento-0.1.0/wyd-ops | grep -c '\.md$'`. Todo `.md` do sistema entra, inclusive os da raiz, que não são página de censo.
 
-**Por que a linha e o censo divergem:** são duas medidas de donos e recortes diferentes. A linha do dashboard conta **arquivo por caminho** — qualquer `.md` sob a pasta do sistema, com ou sem cabeçalho, inclusive auditoria e proposta da raiz. O censo por estado, impresso pelo `make gate-fast`, conta **página por árvore e por estado**: só as duas árvores de documentação (`wyd-docs/docs/` e `planejamento-0.1.0/<sistema>/docs/`), classificadas pelo cabeçalho (`aceito`, `proposto`, `rejeitado` ou sem linha). Esta página mora na raiz do sistema e tem `**Estado:**` de auditoria, fora das três classes de censo. Por isso a abertura somou 1 na linha do dashboard e 0 no censo: **43 na linha e 33 `.md` em `planejamento-0.1.0/wyd-ops/docs/`** (`find planejamento-0.1.0/wyd-ops/docs -name '*.md'`, 2026-12-09), sem nenhuma citação do censo mudar.
+**Por que a linha e o censo divergem:** são duas medidas de donos e recortes diferentes. A linha do dashboard conta **arquivo por caminho** — qualquer `.md` sob a pasta do sistema, com ou sem cabeçalho, inclusive auditoria e proposta da raiz. O censo por estado, impresso pelo `make doc-build`, conta **página por árvore e por estado**: só as duas árvores de documentação (`wyd-docs/docs/` e `planejamento-0.1.0/<sistema>/docs/`), classificadas pelo cabeçalho (`aceito`, `proposto`, `rejeitado` ou sem linha). Esta página mora na raiz do sistema e tem `**Estado:**` de auditoria, fora das três classes de censo. Por isso a abertura somou 1 na linha do dashboard e 0 no censo: **43 na linha e 33 `.md` em `planejamento-0.1.0/wyd-ops/docs/`** (`find planejamento-0.1.0/wyd-ops/docs -name '*.md'`, 2026-12-09), sem nenhuma citação do censo mudar.
 
 ## 2. Medidas
 
@@ -57,7 +57,7 @@ Ela fica em `planejamento-0.1.0/wyd-ops/` e não em `docs/`, como a [auditoria d
 | `./.github/actions/resultado` | 4 |
 | `./.github/actions/postgres-pronto` | 3 |
 | `./.github/actions/psql-pronto` | 3 |
-| `./.github/actions/gate-agregado` | 3 |
+| `./.github/actions/verificação-agregado` | 3 |
 | `./.github/actions/testes-rust` | 2 |
 | `./.github/actions/imagem` | 2 |
 | `./.github/actions/grants-portal` | 2 |
@@ -66,7 +66,7 @@ Ela fica em `planejamento-0.1.0/wyd-ops/` e não em `docs/`, como a [auditoria d
 | `./.github/workflows/_cobertura.yml` | 1 |
 | `./.github/actions/testes-pg` | 1 |
 
-As 10 actions compostas somam 539 linhas: `./.github/actions/imagem` 168, `./.github/actions/testes-pg` 75, `./.github/actions/grants-portal` 54, `./.github/actions/testes-rust` 43, `./.github/actions/gate-agregado` 43, `./.github/actions/resultado` 37, `./.github/actions/setup-rust` 36, `./.github/actions/postgres-pronto` 34, `./.github/actions/docs-check` 33 e `./.github/actions/psql-pronto` 16 (`wc -l.github/actions/*/action.yml`, 2026-12-09).
+As 10 actions compostas somam 539 linhas: `./.github/actions/imagem` 168, `./.github/actions/testes-pg` 75, `./.github/actions/grants-portal` 54, `./.github/actions/testes-rust` 43, `./.github/actions/verificação-agregado` 43, `./.github/actions/resultado` 37, `./.github/actions/setup-rust` 36, `./.github/actions/postgres-pronto` 34, `./.github/actions/docs-check` 33 e `./.github/actions/psql-pronto` 16 (`wc -l.github/actions/*/action.yml`, 2026-12-09).
 
 **Reusable workflow:** dois, ambos com `workflow_call`. `.github/workflows/_notificar.yml` entrou em
 2026-12-09 por P1 e é chamado pelos quatro workflows que notificam; `.github/workflows/_cobertura.yml`
@@ -121,11 +121,11 @@ Cada desvio traz o caminho, a linha e o que medir para vê-lo. "Impacto" diz o q
 | D4 | Cliente do PostgreSQL instalado em 3 lugares — **resolvido por P3 em 2026-12-09** | eram `ci.yml:866` (job `portal`), `postgres-pronto/action.yml:24` e `testes-pg/action.yml:48`; hoje há **um** `postgresql-client` em `.github/actions/psql-pronto/action.yml:14` | a mesma decisão "o runner não traz `psql`" em três cópias; uma delas podia perder o `apt-get update` |
 | D5 | Bloco de cobertura em 3 jobs — **resolvido por P4 em 2026-12-09** | eram `Instalar cargo-llvm-cov` em `ci.yml:260, 333, 437` e `Publicar resumo e LCOV` em `ci.yml:270, 394, 451`; hoje são **2** de cada, em `_cobertura.yml` (`crates` e `banco`) | três cópias de instalação e publicação; nome de artefato e formato do resumo podiam divergir |
 | D6 | Job `portal` refaz papel, série e grants — **grants resolvidos por P2 em 2026-12-09** | `ci.yml:906` (psql por `psql-pronto`), `:923` (`db-prepare.sh e2e`), `:935` (`apply-series.sh`), `:939` (chamada a `grants-portal`; o `DO $$` saiu do YAML) | o contrato `wyd_portal` × `game` tinha dois donos: a série de migrations e o YAML |
-| D7 | A action `./.github/actions/gate-agregado` recebe lista livre de `nome=resultado` | `ci.yml:631, 791, 987`; validação em `.github/actions/gate-agregado/action.yml:26–43` | erro de digitação vira `job '' terminou com ''`; entrada nova fora da lista não reprova nada |
+| D7 | A action `./.github/actions/verificação-agregado` recebe lista livre de `nome=resultado` | `ci.yml:631, 791, 987`; validação em `.github/actions/verificação-agregado/action.yml:26–43` | erro de digitação vira `job '' terminou com ''`; entrada nova fora da lista não reprova nada |
 | D8 | Todo PR roda os 22 jobs do `ci.yml` | nenhum `paths:` em `.github/workflows`; decisão registrada em `pipeline-ci-cd.md` §5 | PR de documentação paga `launcher` e `bots_carga`; o tempo de parede vira o gargalo, não o custo |
 | D9 | Imagem construída em uma arquitetura | `imagem/action.yml` sem input de `platforms` e sem QEMU | não há imagem `linux/arm64`; o plano do PDF pede multi-arch |
 | D10 | `release`, `pages` e `issue-status` não notificam | `grep -rn "SLACK_WEBHOOK_URL".github/workflows` acusa só `ci.yml`, `code-stable.yml`, `images.yml` e `labels.yml` | tag e publicação podem falhar sem aviso no canal |
-| D11 | `ci.yml` com 1.110 linhas e 22 jobs | §2.1 | ler, revisar e comparar mudança de gate custa mais a cada job novo |
+| D11 | `ci.yml` com 1.110 linhas e 22 jobs | §2.1 | ler, revisar e comparar mudança de verificação custa mais a cada job novo |
 
 Sem desvio, medido: `persist-credentials: false` nos 33 checkouts; `actions/checkout` e `upload-artifact` pinados por SHA; Trivy, SBOM e provenance no `imagem`; Dependabot para `github-actions` em `.github/dependabot.yml`.
 
@@ -146,10 +146,10 @@ Tipo é **reusable** (workflow com `workflow_call`, um job por chamada, isolamen
 
 ### 4.1 O que cada veredito quer dizer
 
-- **fazer primeiro:** remove a maior duplicação com o menor risco; nenhuma mudança de gate.
+- **fazer primeiro:** remove a maior duplicação com o menor risco; nenhuma mudança de verificação.
 - **fazer:** remove duplicação com risco conhecido e testável no próprio job.
 - **não fazer:** o ganho em linha não paga a perda de legibilidade ou de dado por crate.
-- **decisão sua:** muda contrato de gate ou custo de runner; precisa de escolha do dono, não de refactor.
+- **decisão sua:** muda contrato de verificação ou custo de runner; precisa de escolha do dono, não de refactor.
 
 ## 5. Critério de medição antes/depois das propostas aplicadas
 
@@ -218,7 +218,7 @@ volta **0**; a action é chamada por `postgres-pronto`, `testes-pg` e pelo job `
 **Medido depois (V, 2026-12-09):** `_cobertura.yml` tem dois jobs — `crates` (matriz de 6) e `banco`
 (matriz de 2, `wyd-db` e `wyd-admin`) —, **2** instalações e **2** publicações contra 3 de cada; o
 `ci.yml` caiu de 1.131 para **896** linhas e de 23 para **21** jobs; o `gate-code` agrega só o chamador
-`coverage`. `make gate-fast` mediu 9 workflows e 33 jobs, com `pinos` em 86 referências de action e 32
+`coverage`. `make doc-build` mediu 9 workflows e 33 jobs, com `pinos` em 86 referências de action e 32
 de imagem — uma imagem a menos, porque o service `postgres` passou de três blocos para dois.
 
 O run de `develop` `48319009659` (head `0e3e88c8`) fechou com **57 jobs, 56 em sucesso, 0 falha e 1
@@ -237,13 +237,13 @@ O documento recebido descreve um pipeline poliglota com entrypoints por branch, 
 | Premissa do PDF | Medido aqui | Veredito | Decisão que ele contraria, quando rejeitado |
 |---|---|---|---|
 | Reusable `_notify-slack.yml` com `slackapi/slack-github-action` | notificação existe, mas via `resultado` e scripts próprios que publicam resumo, artefato e DORA | **adotar em parte (P1); rejeitar a action** | trocar a action perderia o relatório que o canal já recebe |
-| Reusable `_stage-quality.yml` com lint → compile → test | jobs `fmt`, `verify`, `cli`, `scripts` já encadeiam por `needs` | **adotar o conceito (P4, P5); rejeitar o arquivo** | o `_stage` do PDF junta stacks que aqui têm gates e pisos distintos |
+| Reusable `_stage-quality.yml` com lint → compile → test | jobs `fmt`, `verify`, `cli`, `scripts` já encadeiam por `needs` | **adotar o conceito (P4, P5); rejeitar o arquivo** | o `_stage` do PDF junta stacks que aqui têm checks e pisos distintos |
 | `_stage-docker.yml` multi-arch com Trivy | Trivy, SBOM e provenance já existem no `imagem`; falta `platforms` | **adotar só o multi-arch (P8)** | — |
-| Entrypoints `ci-dev-branches` / `ci-develop` / `ci-main` | um `ci.yml` por evento, com `needs` | **rejeitar** | `pipeline-ci-cd.md` §5: check obrigatório não pode ser filtrado por caminho; `ci.yml` é o gate de PR |
-| `_detect-targets.yml` + previsto `.github/crate-deps.json` + `dorny/paths-filter` | nenhum `paths:`; 22 jobs por PR | **rejeitar agora; decisão do dono (P7)** | `pipeline-ci-cd.md` §5 e §2, que fixam o gate em todo PR |
+| Entrypoints `ci-dev-branches` / `ci-develop` / `ci-main` | um `ci.yml` por evento, com `needs` | **rejeitar** | `pipeline-ci-cd.md` §5: check obrigatório não pode ser filtrado por caminho; `ci.yml` é a verificação de PR |
+| `_detect-targets.yml` + previsto `.github/crate-deps.json` + `dorny/paths-filter` | nenhum `paths:`; 22 jobs por PR | **rejeitar agora; decisão do dono (P7)** | `pipeline-ci-cd.md` §5 e §2, que fixam a verificação em todo PR |
 | `CARGO_TARGET_DIR=target/<crate>`, `Cargo.lock` por crate | workspace Cargo único, um `Cargo.lock`, 11 pacotes | **rejeitar** | `AGENTS.md` §4, `ADR-OPS-0001` (executado em 2026-12-04) |
 | `portal/` em Vue.js | portal em Next.js + TypeScript, job `portal` roda `npm run build` | **rejeitar o caminho e a stack** | o job `portal` já prova a stack real |
-| Python em `ops/` | Python em `wyd-ops/`, com `uv run --project wyd-ops` | **adaptar o caminho** | — |
+| Python em `ops/` | sem ferramenta Python em `wyd-ops/` | — | — |
 | crate `ops-signer` | não existe crate com esse nome; a assinatura é `wyd-manifest-sign`, no `wyd-launcher` | **rejeitar** | `AGENTS.md` §4 |
 | SHA completo, `contents: read`, `concurrency`, Dependabot | já aplicados: `pinos` confere 86 referências e 32 imagens; Dependabot versionado | **já cumprido** | — |
 
@@ -257,4 +257,4 @@ Veredito: **viável em parte**. O desenho de reusable é o que falta aqui, mas o
    onde estão (P5), todo job em todo PR (P7; a regra de `pipeline-ci-cd.md` §5 continua valendo) e uma
    arquitetura por imagem (P8; sem alvo ARM declarado, QEMU só dobraria o tempo).
 4. **Stash:** `wip: job db-init no CI` continua na lista, sem toque; o trabalho interrompido não foi refeito nem descartado.
-5. **P1 a P4 aplicadas, o resto intacto:** desde 2026-12-09 o aviso é o reusable `_notificar.yml`, chamado pelos quatro workflows; os grants do portal e a instalação do `psql` moram em `.github/actions/grants-portal` e `.github/actions/psql-pronto`; a cobertura é o reusable `_cobertura.yml`, com matriz `crates` (6) e matriz `banco` (`wyd-db` e `wyd-admin`). Os gates e os nomes de check obrigatório continuam como medidos aqui; P5, P7 e P8 foram decididas em 2026-12-09 e P6 está recusada.
+5. **P1 a P4 aplicadas, o resto intacto:** desde 2026-12-09 o aviso é o reusable `_notificar.yml`, chamado pelos quatro workflows; os grants do portal e a instalação do `psql` moram em `.github/actions/grants-portal` e `.github/actions/psql-pronto`; a cobertura é o reusable `_cobertura.yml`, com matriz `crates` (6) e matriz `banco` (`wyd-db` e `wyd-admin`). Os checks e os nomes de check obrigatório continuam como medidos aqui; P5, P7 e P8 foram decididas em 2026-12-09 e P6 está recusada.

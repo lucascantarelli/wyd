@@ -1,14 +1,12 @@
 > Pergunta: "como isso roda — em quantos hosts, com quantos containers, em que porta e sob qual supervisor?"
 > Público: Quem instala, quem opera e quem revisa o Compose
 > Dono: equipe do `wyd-db`
-> Base: `contexto-c4.md` §3; `../planos/plano-de-implantacao.md`; `../guia-administrador/instalacao.md`; `../guia-administrador/configuracao.md` §3; `../guia-desenvolvedor/pool-e-transacoes.md` §2; `../../pendencias-de-fechamento.md` §6.6.9
-> Revisado em: 2026-11-24
 
-**Estado:** proposto (2026-11-24)
+**Estado:** proposto.
 
 Esta página responde "como isso roda?" no nível 4 do C4: **1 host**, PostgreSQL 17 em **1 container** com
 **1 volume** nomeado, **5432 fora da rede interna não publicada**, runner e `provision` como one-shot, e o
-`restart: unless-stopped` do Compose como supervisor. A decisão `Q-BLK-10` = A (2026-11-24) fixou esse
+`restart: unless-stopped` do Compose como supervisor. A decisão `Q-BLK-10` = A fixou esse
 recorte; ela fecha o vazio que [`../guia-administrador/instalacao.md`](../guia-administrador/instalacao.md)
 declarava ("instalação de serviço, porta, volume, imagem e tempo: não há desenho aprovado").
 
@@ -74,9 +72,9 @@ têm medição que as sustente — o orçamento de conexões cabe em um host (§
 `systemd`, `supervisord` nem cron dentro do container: um supervisor a mais seria um segundo dono do
 mesmo restart.
 
-**Volume:** **1** volume nomeado, `pgdata`, montado no diretório de dados do cluster. O dado não vive no
+**Volume:1** volume nomeado, `pgdata`, montado no diretório de dados do cluster. O dado não vive no
 container: recriar o container preserva o banco, e apagar o volume apaga o banco — o que é a fronteira de
-`Q-BLK-03` (backup no storage do mesmo provedor da VPS, 2026-11-24).
+`Q-BLK-03`.
 
 **Porta:** `5432` **não** é publicada no host. Os consumidores falam com o banco pela rede interna do
 Compose, pelo nome do serviço; o operador usa `docker compose exec` e a DSN `READ`. Publicar a porta

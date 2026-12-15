@@ -28,8 +28,8 @@ description: Escreve a spec de um pacote do protocolo WYD com opcode, layout de 
 
 - O layout reproduz o tamanho do pacote capturado, byte a byte.
 - Decodificar a amostra devolve valores plausíveis para o domínio.
-- Página citada no índice e sem link quebrado (`make doc-build` ou `make doc-build`;
-  o `make doc-build` não roda `links` nem monta o site).
+- Página citada no índice e sem link quebrado (`make doc-build`; o build Zensical `--strict` reprova
+ link e âncora).
 
 ## Quando parar e perguntar
 
@@ -39,5 +39,5 @@ description: Escreve a spec de um pacote do protocolo WYD com opcode, layout de 
 ## Armadilhas
 
 - **Inventar campo** para o layout fechar.
-- **Copiar spec do legado** — nível 4, proibido.
+- **Copiar spec de referência** — nível 4, proibido.
 - **Esquecer endianness** e "funcionar" só no exemplo escolhido.

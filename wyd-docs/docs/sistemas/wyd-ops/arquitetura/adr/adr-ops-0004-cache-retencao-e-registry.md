@@ -2,13 +2,9 @@
 
 > Pergunta: "o que cachear, por quanto tempo guardar artefato e onde publicar imagem sem custo?"
 > Público: Arquitetura, desenvolvimento e operação
-> Dono: `wyd-ops` (aprovado pelo dono em 2026-11-26)
-> Base: documentação oficial de billing/cache do GitHub Actions; `docs/planos/pipeline-ci-cd.md`
-> Revisado em: 2026-11-26
+> Dono: `wyd-ops`
 
-**Estado:** aceito (2026-11-26).
-
-**Implementação:** [#420](https://github.com/lucascantarelli/wyd/issues/420)
+**Estado:** aceito.
 
 ## Contexto
 
@@ -18,7 +14,7 @@ Repositório público tem runners padrão gratuitos, mas cache de 10 GB por repo
 
 - Rust: `Swatinem/rust-cache` com chave por crate (poda automática), SHA pinado.
 - Cobertura: somente `coverage-summary.txt` e `lcov.info`, `retention-days: 7`; o HTML é gerado sob demanda.
-- Python: **sem cache de `uv` hoje** — o `gate-docs` instala `uv==0.11.26` por `pip` e roda `uv sync --frozen` sobre `wyd-ops/uv.lock`, o manifesto do CLI, a cada execução; não há `actions/cache` nem `cache:` no `setup-python` guardando essa resolução. O que se decide cachear, quando houver cache, é o `uv` chaveado por `wyd-ops/uv.lock`.
+- Python: **sem cache de `uv` hoje** — o `gate-docs` executa a verificação de documentação sem cache de resolução; não há `actions/cache` nem `cache:` no `setup-python`.
 - Imagem: GHCR com `SHA` sempre, `develop` e `latest` em `develop`; Buildx com cache `type=gha`, `provenance` e `sbom`; bases por digest e Dependabot Docker/Docker Compose. Enquanto `main` estiver arquivada, `latest` acompanha `develop`; no release 0.1.0 a política migra para `main`. Imagem pública é gratuita; se virar privada, a cota de Packages se aplica.
 - Nenhum cache/artefato guarda segredo.
 
@@ -42,6 +38,6 @@ Repositório público tem runners padrão gratuitos, mas cache de 10 GB por repo
 
 ## Referências
 
-- Decisões do dono: Q3 e Q6 do plano de DevOps (2026-11-26)
+- Decisões do dono: Q3 e Q6 do plano de DevOps
 - Documentação: dependency caching e billing do GitHub Actions
 - Workflows: `ci.yml` (jobs `clippy+unit`, `cobertura` e `imagem-docs`)

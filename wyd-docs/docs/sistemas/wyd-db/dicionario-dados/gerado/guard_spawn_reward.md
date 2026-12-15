@@ -1,13 +1,10 @@
 > Pergunta: "o que `content.guard_spawn_reward` guarda de cada exigência do guarda e o que o CHECK realmente garante?"
 > Público: Desenvolvedor do `wyd-db` e revisor de schema
 > Dono: equipe do wyd-db
-> Base: `ddl-confirmado.md` §5.21; `migrations-checklist.md` §2; `plano-migrations.md` §3
-> Revisado em: 2026-11-22
 
-**Estado:** proposto (2026-11-22) — DDL confirmado, série não aplicada.
+**Estado:** proposto.
 
 ## Papel
-**Sem arquivo no repositório:** `Guard.txt` — caminho planejado (ou nome do legado citado como referência); nenhum desses arquivos está versionado hoje.
 
 Exigência do guarda por slot de 0 a 7, com oito números posicionais. A tabela não nomeia as oito
 posições: o bloco do `Guard.txt` não tem semântica provada, e inventar nome seria promover hipótese a

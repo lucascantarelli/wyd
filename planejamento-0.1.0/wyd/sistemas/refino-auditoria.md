@@ -1,21 +1,21 @@
-# Refino +0..+15 — auditoria público × legado (`origin/main`) × Rust
+# Refino +0..+15 — auditoria público × referência (`origin/main`) × Rust
 
 Auditoria de 2026-11-08. Responde a três perguntas: **o que já temos bate com as fontes
-públicas?**, **bate com o OpenWYD (legado)?** e **o que o legado tem que ainda não portamos?**
+públicas?**, **bate com o OpenWYD (referência)?** e **o que a referência tem que ainda não portamos?**
 
 Fontes conferidas nesta auditoria:
 
 | Lado | Onde |
 |---|---|
 | Público | Central Kersef (*Refining System +0 to +11*, *Refining +10*, *Armas Ancient*, *Refinação +12 a +15*), WYD International (*Server Information*, *Celestial/God2 Rates*), wiki Fandom (**403** em 2026-11-10), WYD Brazuca, guia WYDGalahan 2009 (5% no +12) |
-| Legado | `origin/main`: `Source/Code/TMSrv/_MSG_UseItem.cpp`, `_MSG_CombineItem*.cpp`, `tmserver/content/Common/Settings/{SancRate,RefineRate,CompRate}.txt` |
+| Referência | `origin/main`: `Source/Code/TMSrv/_MSG_UseItem.cpp`, `_MSG_CombineItem*.cpp`, `tmserver/content/Common/Settings/{SancRate,RefineRate,CompRate}.txt` |
 | Nosso | `crates/wyd-sim/src/formula/refine.rs`, `crates/wyd-db/migrations/{0009,0022,0025,0026}*.sql`, `crates/wyd-core/src/systems/*` |
 
 ---
 
 ## 1. Escada +0..+15, lado a lado
 
-| Passo | Público | Legado (`origin/main`) | Nosso banco (`refine_rate`) | Nosso `wyd-sim` |
+| Passo | Público | Referência (`origin/main`) | Nosso banco (`refine_rate`) | Nosso `wyd-sim` |
 |---|---|---|---|---|
 | +0→+1 … +8→+9 | 90/85/80/75/70/65/60/55/50% | **outra régua**: tabela `SancRate` por pó + piedade (ver §2); tetos 6 (Ori) e 9 (Lac) | 9000…5000 bps, `kind='dust'` | `refine_success_bps(1..=9)` ✅ |
 | +9→+10 | 30% (faixa publicada 30–40%) | **Ailyn**: `1 + 4 × ChanceBase(10)` = **41%** no `CompRate.txt`, 50 kk | 3000 bps, `kind='compose'` | `refine_success_bps(10)` ✅ |
@@ -31,7 +31,7 @@ Fontes conferidas nesta auditoria:
 
 ### Piedade (pity) — mecânica que não existia no nosso lado
 
-O legado não usa a escada publicada: cada tentativa com pó soma a **piedade** do item
+A referência não usa a escada publicada: cada tentativa com pó soma a **piedade** do item
 (`BASE_GetItemSancSuccess`, guardada no mesmo `cValue` do refino) à célula da tabela.
 
 - Peso por ponto de piedade (`g_pSuccessRate`), indexado por **nível+1**:
@@ -44,7 +44,7 @@ O legado não usa a escada publicada: cada tentativa com pó soma a **piedade** 
 
 ## 2. Tabela `SancRate` — o erro que a auditoria encontrou no nosso seed
 
-O legado **não** lê o arquivo como tabela completa: `content.SancRate` começa do default
+A referência **não** lê o arquivo como tabela completa: `content.SancRate` começa do default
 compilado (`Basedef.cpp g_pSancRate`) e o `SancRate.txt` **só sobrescreve os índices que
 lista**. A leitura é em `nível + 1` (o slot 0 não é usado).
 
@@ -73,32 +73,32 @@ Sem elas, +5→+6 (Ori) e +9→+10 (Lac) ficariam sem taxa — quando o valor re
 
 ## 3. Divergências registradas (não são bugs de leitura)
 
-| ID | Ponto | Público | Legado | Decisão no nosso código |
+| ID | Ponto | Público | Referência | Decisão no nosso código |
 |---|---|---|---|---|
-| D-R1 | Escada +0..+9 | 90…50% | ~100% até +5 e caindo, com piedade | `refine_rate` = público (config do servidor); `sanc_rate` = legado; os dois coexistem |
+| D-R1 | Escada +0..+9 | 90…50% | ~100% até +5 e caindo, com piedade | `refine_rate` = público (config do servidor); `sanc_rate` = referência; os dois coexistem |
 | D-R2 | +9→+10 | 30% (30–40%) | Ailyn 41% (`1 + 4×10`) | seed = 30% (doc §3); sim aceita qualquer base via `AnctRules`/`refine_rate` |
 | D-R3 | +10→+11 | 3%; Lac 100 = 100% | 15% fixo; Lac 100 = 100% | seed = 3% (público); sim reproduz **os dois** caminhos |
 | D-R4 | +12..+15 | **5/3/2/1%** (guia 2009) vs **4/3/2/1%** (centrais atuais) + pedras + bênçãos | base 100 + runas/penalidades, falha comentada | seed atual = 4/3/2/1% (público atual), alvo 5/3/2/1%; sim implementa a régua; ramo Odin no backlog |
 | D-R5 | Anct base | 5% | 1% | `AnctRules::PUBLISHED` e `::LEGACY`, explícitos |
 | D-R6 | Bênção por refino | 1/1/2/3/4/5/6/7/8/10% (WYD Intl) **ou** 2/3/4/5/6/7/8/10/12/15% (Kersef) | não existe (usa pedra secreta) | código usa a primeira (`BLESSING_BONUS_BPS`); default documentado passou à do Kersef (2…15%) — P-10 |
 | D-R7 | Jóia como taxa | páginas citam +4/+8/+15/+32% | jóia **não** entra na taxa: escolhe o efeito/gema | **não implementado** — falta fonte primária; registrado em §6 |
-| D-R8 | Refino de **brinco/acessório** | WYD Int: **15%** (+9→+10) e **10%** (+10→+11), **destrói**; WYD Global Bahamut: **40%** até +9 e **5%** de +9 a +11, **não destrói** | não existe no legado (acessório não refina) | **não implementado** — nenhuma fonte da era oficial; no 7662 fica UNVERIFIED e sem linha no seed |
+| D-R8 | Refino de **brinco/acessório** | WYD Int: **15%** (+9→+10) e **10%** (+10→+11), **destrói**; WYD Global Bahamut: **40%** até +9 e **5%** de +9 a +11, **não destrói** | não existe na referência (acessório não refina) | **não implementado** — nenhuma fonte da era oficial; no 7662 fica UNVERIFIED e sem linha no seed |
 
 ---
 
-## 4. O que o legado tem e ainda não está no Rust
+## 4. O que a referência tem e ainda não está no Rust
 
 Status: ✅ implementado · 🟡 fórmula pronta em `wyd-sim`, falta fiação de jogo · ⬜ ausente.
 
-| Sistema | Fonte legada | O que faz | Status |
+| Sistema | Fonte referência | O que faz | Status |
 |---|---|---|---|
 | Pó + piedade + tetos | `_MSG_UseItem.cpp:802-976`, `SancRate.txt`, `RefineRate.txt` | taxa, +1 por sucesso, piedade, recusas, +10→+11 mantendo a gema | 🟡 `powder_*`/`RefinePolicy` |
 | Ovos de montaria | `_MSG_UseItem.cpp:890-951` | ovo 2300–2329 choca em +30, `EF_INCUBATE`/`EF_INCUDELAY`, cooldown | ⬜ |
 | Tintura → Feijão Mágico | `_MSG_UseItem.cpp` (ramo tintura) | 3397–3406 → 3407–3416, determinístico | ⬜ |
 | Recusa `EF_NOSANC` (126) | `_MSG_UseItem.cpp:178` | item que nunca refina | ⬜ |
-| Ramo **selado** do pó | `_MSG_UseItem.cpp:224` (adiado no legado) | `rand()%115` com −15, destrói em falha | ⬜ (só a regra de falha) |
+| Ramo **selado** do pó | `_MSG_UseItem.cpp:224` (adiado na referência) | `rand()%115` com −15, destrói em falha | ⬜ (só a regra de falha) |
 | Ramos celestial/HC, pedras arch, brincos +10..14 | `_MSG_UseItem.cpp:385/514/716` (adiados) | destruição/rebaixamento na falha | ⬜ |
-| Anct (Compositor) | `_MSG_CombineItem.cpp`, `combine/match.go:MatchAnct/AnctResult` | taxa 1% + 2/4/10, joia+`Extra`, resultado +7, gates de pos/itemlevel/mobtype | 🟡 taxa; match/resultado ⬜ |
+| Anct (Compositor) | `_MSG_CombineItem.cpp`, `combine/match.go:MatchAnct/AnctResult` | taxa 1% + 2/4/10, joia+`Extra`, resultado +7, checks de pos/itemlevel/mobtype | 🟡 taxa; match/resultado ⬜ |
 | Ailyn (+10) | `_MSG_CombineItemAilyn.cpp`, `MatchAilyn` | 2 itens +9 iguais + 4 jóias + Pedra do Sábio + 50 kk; resultado herda efeitos do 2º, sanc 10, gema = joia−2441 | ⬜ |
 | Tiny | `MatchTiny`, `_MSG_CombineItem.cpp` | base 15 + itemlevel×5, 100 kk, falha destrói o alvo | ⬜ |
 | Agatha | `MatchAgatha` | base 15 + grade×5 + (itemlevel 5 → 30) | ⬜ |
@@ -121,17 +121,17 @@ Status: ✅ implementado · 🟡 fórmula pronta em `wyd-sim`, falta fiação de
   de +10 (`apply_gem` + `refine_gem_effect` + `tests/golden/gema_seed.rs`).
 - **40 × (nível − 9)** para perfuração/absorção; **8%** drop e **2%** EXP fixos.
 - **15 passos** em `refine_rate` com família `dust`/`compose` e fonte por linha.
-- **Escada +0..+9 publicada** e tetos do legado (6/9/10/11) agora explícitos.
+- **Escada +0..+9 publicada** e tetos de referência (6/9/10/11) agora explícitos.
 
 ## 6. O que continua UNVERIFIED
 
 | Ponto | Por quê |
 |---|---|
-| Jóia como bônus de taxa (+4/+8/+15/+32%) | páginas citam o número, mas o legado não usa jóia na taxa e não há tabela primária; não virou código |
+| Jóia como bônus de taxa (+4/+8/+15/+32%) | páginas citam o número, mas a referência não usa jóia na taxa e não há tabela primária; não virou código |
 | Chance de destruição com Pacote de Lac ("6%") | a fonte diz "pequena chance" sem número; o 6% não tem origem primária confirmada |
 | Fórmula do refino sobre atributos (1,9× no +9) | afirmação pública sem tabela por peça |
 | Taxa do +10→+11 em servidores oficiais | 3% × 15% × 5% são três configurações; o nosso seed adota 3% e registra as outras |
-| Ramo de falha do `+12+` do legado | está comentado no código vivo; portar o comentário seria inventar |
+| Ramo de falha do `+12+` de referência | está comentado no código vivo; portar o comentário seria inventar |
 
 ## 7. Evidência
 
@@ -140,5 +140,5 @@ Status: ✅ implementado · 🟡 fórmula pronta em `wyd-sim`, falta fiação de
 - `crates/wyd-sim/tests/golden/refino_seed.rs` — a fórmula contra `0022`/`0025`/`0026`: 15 passos e
   36 células, leitura em `nível+1`, passos especiais fora da tabela.
 - `crates/wyd-db/migrations/0026_seed_sanc_rate_defaults.sql` — 8 células de default compilado.
-- Gates: `cargo test -p wyd-sim`, `cargo test --workspace`, `check-migrations`,
+- Checks: `cargo test -p wyd-sim`, `cargo test --workspace`, `check-migrations`,
   `gen-catalogo-banco --check`, `verify-schema` (registrados em `docs/rust/03-progresso.md`).

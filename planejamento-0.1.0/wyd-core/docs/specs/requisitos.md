@@ -67,7 +67,7 @@ Requisito sem critério de aceitação é intenção. Numeração `RF-CORE-nnn` 
 | RNF-CORE-002 | Sem SQL no core | grep limpo |
 | RNF-CORE-003 | Sem I/O no `wyd-sim` | grep limpo |
 | RNF-CORE-004 | UoW atômica | teste de sistema |
-| RNF-CORE-005 | Cobertura mínima de 85% por capacidade | gate de cobertura |
+| RNF-CORE-005 | Cobertura mínima de 85% por capacidade | verificação de cobertura |
 | RNF-CORE-006 | Sem payload/PII em log | varredura de log |
 
 *Página de planejamento. **`RF-CORE-001` e `RF-CORE-002` têm código desde 2026-12-02**

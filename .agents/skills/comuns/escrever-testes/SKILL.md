@@ -28,7 +28,7 @@ mocka o banco não prova migration, e E2E que repete a unidade só deixa o CI le
 - Critério de aceite escrito, com entrada e saída esperada.
 - Nível de teste previsto na página do sistema e em
   `planejamento-0.1.0/wyd-ops/docs/planos/estrategia-de-testes.md` (limiar e pirâmide são do documento).
-- Ferramenta disponível: `cargo test`, `pytest` ou `npm run build`; runner de Next.js não existe hoje.
+- Ferramenta disponível: `cargo test`/`cargo nextest`, alvos `make rust-test-*`, `make next-test-*` e `npm` do portal; não há suíte Python de projeto na árvore.
 
 ## Passos
 
@@ -42,10 +42,11 @@ mocka o banco não prova migration, e E2E que repete a unidade só deixa o CI le
 3. **Rust.** `#[cfg(test)]` no módulo para unidade; `crates/<crate>/tests/` quando o `Cargo.toml` já
    declara o alvo. Teste que exige PostgreSQL usa a feature `pg` e a variável de conexão documentada;
    sem a credencial, o alvo não roda e isso é limitação registrada, não teste pulado em silêncio.
-4. **Python.** `pytest` em `wyd-ops/tests/`, espelhando `src/`; fixture pequena e literal; marcador
-   `integration` quando tocar árvore real ou subprocesso; `make test-gate` no fechamento.
-5. **Next.js.** Não há runner configurado: a prova mínima é `npm run build` e conferência de contrato da
-   rota; introduzir Vitest/Playwright é decisão registrada, não efeito de um teste isolado.
+ Não há suíte de testes Python configurada. Python no repositório é
+ `crates/wyd-db/scripts/explain_cobertura.py` e `wyd-docs/main.py`; script novo com teste Python
+ exige decisão e local definidos pelo dono.
+5. **Next.js.** Use os alvos do Makefile: `make next-test-unit`, `make next-test-integration` e
+ `make next-test-e2e`; o build é `make next-build`. A suíte mora em `wyd-portal/tests/`.
 6. **Um comportamento por teste.** Arrange/act/assert curto; nome descreve o comportamento, não o método.
    Teste que verifica cinco coisas falha uma vez e esconde quatro.
 7. **Falhe sem a correção.** Rode o teste antes do conserto e confirme a mensagem; depois da correção,
@@ -59,33 +60,30 @@ mocka o banco não prova migration, e E2E que repete a unidade só deixa o CI le
 
 ## Prova por item
 
-
 <!-- prova-por-item: testes -->
 | Critério | Norma dona | Prova |
 |---|---|---|
-| unidade Rust | `planejamento-0.1.0/wyd-ops/docs/planos/estrategia-de-testes.md` §2 | `cargo test --manifest-path crates/wyd-db/Cargo.toml` |
-| integração Rust | `planejamento-0.1.0/wyd-ops/docs/planos/estrategia-de-testes.md` §2 | `crates/wyd-db/tests/sistema/` |
+| unidade Rust | `planejamento-0.1.0/wyd-ops/docs/planos/estrategia-de-testes.md` §2 | `make rust-test-unit` |
+| integração Rust | `planejamento-0.1.0/wyd-ops/docs/planos/estrategia-de-testes.md` §2 | `make rust-test-integration` |
 | contrato | `planejamento-0.1.0/wyd-ops/docs/planos/estrategia-de-testes.md` §3 | `crates/wyd-db/tests/contrato/` |
-| unidade Python | `planejamento-0.1.0/wyd-ops/docs/planos/estrategia-de-testes.md` §2 | `make test-gate` |
-| integração Python | `planejamento-0.1.0/wyd-ops/docs/planos/estrategia-de-testes.md` §7 | `wyd-ops/tests/` |
-| script de CI (Node) | `planejamento-0.1.0/wyd-ops/docs/planos/estrategia-de-testes.md` §3 | `node --test wyd-ops/tests/node/` |
-| Next.js | `planejamento-0.1.0/wyd-ops/docs/planos/estrategia-de-testes.md` §3 | `npm run build` e `LAC-SKILL-05` |
-| determinismo | `planejamento-0.1.0/wyd-ops/docs/planos/estrategia-de-testes.md` §8 | `make test-gate` |
-| fixture e factory | `planejamento-0.1.0/wyd-ops/docs/planos/estrategia-de-testes.md` §4 | `wyd-ops/tests/gate/arvore.py` |
-| falha sem a correção | `planejamento-0.1.0/wyd-ops/docs/planos/estrategia-de-testes.md` §8 | `make test-gate` |
+| Next.js | `planejamento-0.1.0/wyd-ops/docs/planos/estrategia-de-testes.md` §3 | `make next-test-unit` / `make next-test-integration` / `make next-test-e2e` |
+| determinismo | `planejamento-0.1.0/wyd-ops/docs/planos/estrategia-de-testes.md` §8 | duas execuções de `cargo nextest run --workspace` com o mesmo resultado |
+| fixture e factory | `planejamento-0.1.0/wyd-ops/docs/planos/estrategia-de-testes.md` §4 | `crates/<crate>/tests/` (factory do sistema) |
+| falha sem a correção | `planejamento-0.1.0/wyd-ops/docs/planos/estrategia-de-testes.md` §8 | teste vermelho antes, verde depois, no PR |
 | rastreabilidade do DoD | `planejamento-0.1.0/wyd-ops/docs/planos/template-de-issue.md` §2 | `gh issue view` |
-| cobertura | `planejamento-0.1.0/wyd-ops/docs/planos/estrategia-de-testes.md` §6 | `make test-gate` |
-| não executado | `planejamento-0.1.0/wyd-ops/docs/planos/estrategia-de-testes.md` §11 | `make test-gate` |
+| cobertura | `planejamento-0.1.0/wyd-ops/docs/planos/estrategia-de-testes.md` §6 | `make rust-cov` |
+| não executado | `planejamento-0.1.0/wyd-ops/docs/planos/estrategia-de-testes.md` §11 | lista no PR/comentário da issue |
 
 ## Ferramentas
 
 | Ferramenta | Uso | Limite |
 |---|---|---|
-| `cargo test` | unidade e integração Rust | sempre `--manifest-path`, `--locked` no CI |
-| `pytest` / `make test-gate` | Python e contrato do gate | sem rede em unidade |
-| `make test` | suíte de crates do repositório | pg exige credencial |
+| `cargo test` / `cargo nextest` | unidade, integração e doc Rust | `--locked` no CI; workspace na raiz |
+| `make rust-test-unit` / `make rust-test-integration` | atalhos do Makefile | integração usa PostgreSQL; sem credencial, registre |
+| `make next-test-*` | unidade, integração e e2e do portal | requer o ambiente do portal |
+| `python3` | script Python existente (`explain_cobertura.py`) | sem suíte de testes Python configurada |
 | `provar-contra-cliente` | pacote contra cliente real | fora do escopo desta skill |
-| `sequential-thinking` | decidir nível de prova com trade-off | plano no PR |
+| `freebuff-sequential-thinking` | decidir nível de prova com trade-off | plano no PR |
 
 Contrato completo em `usar-ferramentas`.
 

@@ -62,7 +62,7 @@ Requisito sem critério de aceitação é intenção. Numeração `RF-SIM-nnn` (
 | RNF-SIM-002 | Aritmética inteira | sem f64 em estado/economia |
 | RNF-SIM-003 | Overflow verificado | teste de overflow |
 | RNF-SIM-004 | Sem I/O/estado/RNG/relógio | grep limpo |
-| RNF-SIM-005 | Cobertura mínima de 85% por capacidade | gate de cobertura |
+| RNF-SIM-005 | Cobertura mínima de 85% por capacidade | verificação de cobertura |
 | RNF-SIM-006 | Sem número inventado | valor sem fonte é `H` |
 
 *Página de planejamento. `RF-SIM-001`–`003` e `RF-SIM-006`–`007` têm implementação e vetor em

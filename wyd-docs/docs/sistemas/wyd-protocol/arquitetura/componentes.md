@@ -1,12 +1,8 @@
 > Pergunta: "quais unidades de código o `wyd-protocol` tem, qual é a API de cada uma e o que ela não pode violar?"
 > Público: Desenvolvedor do `wyd-protocol`
 > Dono: equipe do wyd-protocol
-> Base: `wyd-protocol-0.1.0.md` §1.4, §5.2, §6.2; `crates/wyd-protocol/src` (medido em 2026-12-04)
-> Revisado em: 2026-12-04
 
-**Estado:** proposto (2026-11-25); **codec, wire, payloads, erros e hardening implementados em
-2026-12-04** (`V`, 24 `.rs`, 35 funções públicas, 3 alvos `[[test]]`, 4 arquivos `.rs` de teste e 79
-testes). As unidades abaixo descrevem o código realizado; o handshake real continua sem golden.
+**Estado:** proposto. Codec, wire, payloads, erros e hardening implementados (`V`: 24 `.rs`, 35 funções públicas, 3 alvos `[[test]]`, 4 arquivos `.rs` de teste e 79 testes). As unidades abaixo descrevem o código realizado; o handshake real continua sem golden.
 
 ## `wire`
 
@@ -52,7 +48,7 @@ testes). As unidades abaixo descrevem o código realizado; o handshake real cont
 
 - **Responsabilidade:** tabelas congeladas (`Opcode`, `KEY_TABLE`) e sua origem.
 - **API:** `Opcode` (198 variantes), `Flow`, `KEY_TABLE` (512 bytes).
-- **Invariantes:** gerado fica fora da métrica de linha (`LPRT-15`); total medido do gerador, nunca herdado do legado (198 é piso); a tabela é congelada e não se regenera sem ADR.
+- **Invariantes:** gerado fica fora da métrica de linha (`LPRT-15`); total medido do gerador, nunca herdado de referência (198 é piso); a tabela é congelada e não se regenera sem ADR.
 - **Depende de:** nenhum (dados).
 - **Testes:** `Opcode::from_wire` para todas as variantes e ausência de duplicata em `hardening_codec`.
 - **Risco:** alto — tabela divergente quebra o fio.

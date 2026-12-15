@@ -1,11 +1,9 @@
 > Pergunta: "que porta eu uso para ler a série, gravar ledger, pegar lock ou aplicar um script?"
 > Público: Desenvolvedor do runner e do provisionamento
 > Dono: equipe do `wyd-db`
-> Base: `docs/planos/proposta-reorganizacao-em-camadas.md` §10; `docs/planos/proposta-reorganizacao-em-camadas.md` §5; `wyd-db-0.1.0.md` §6.16.1–§6.16.2;
 > `wyd-core-0.1.0.md` §3.2
-> Revisado em: 2026-11-23
 
-**Estado:** proposto (2026-11-22)
+**Estado:** proposto.
 
 Existem **sete portas desenhadas** no runner/provisionamento e **uma porta de repositório com
 contrato**, a C4 do core. As demais portas de jogo (conta, conteúdo, controle, mercado, moderação)
@@ -61,7 +59,7 @@ texto. Um único adapter implementa as duas portas com o mesmo pool.
 - **Erros de porta:** `SourceError`, `LedgerError`, `SqlError`, `LockError`, `CatalogError` e
   `ScriptError` são tipos do módulo; a página de erro de cada módulo é a dona da variante e do código.
 
-## 5. Porta C4 do core (2026-11-23)
+## 5. Porta C4 do core
 
 **Quem é dono.** O `wyd-core` define a forma de `CoreRepository`, `UnitOfWork`, `StoreError` e dos
 snapshots. O `wyd-db` implementa o adaptador em `adaptador/postgres/`, é dono do SQL, da transação e do mapeamento de

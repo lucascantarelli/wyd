@@ -3,22 +3,20 @@
 > Pergunta: "o que cada módulo do `wyd-ops` entrega, suas interfaces, dependências, testes, segurança, monitoramento e DoD?"
 > Público: Desenvolvimento e operação
 > Dono: `wyd-ops`
-> Base: `docs/arquitetura/componentes.md`; `docs/specs/requisitos.md`
-> Revisado em: 2026-11-25
 
-**Estado:** proposto (2026-11-25).
+**Estado:** proposto.
 
 ## Módulos
 
 ### ci
-- **Objetivo:** pipelines de CI (build, teste, cobertura, gate de docs).
+- **Objetivo:** pipelines de CI (build, teste, cobertura, verificação de docs).
 - **Escopo:** workflows em `.github/workflows/`.
 - **Interfaces:** PR/push em `develop`/`main`.
 - **Dependências:** todos os sistemas.
 - **Testes:** workflow verde em PR; permissões mínimas; pin por SHA.
 - **Segurança:** permissões mínimas; segredos só em secret store.
 - **Monitoramento:** status do workflow.
-- **DoD:** `ci.yml` com todos os `gate-*` verdes, além de `pages.yml`, `code-stable.yml`, `images.yml`, `release.yml` e `issue-status.yml`; `full-workflow.yml` removido em 2026-11-26.
+- **DoD:** `ci.yml` com todos os checks obrigatórios verdes, além de `pages.yml`, `code-stable.yml`, `images.yml`, `release.yml` e `issue-status.yml`.
 
 ### imagem
 - **Objetivo:** imagem Docker do servidor e do site.
@@ -28,7 +26,7 @@
 - **Testes:** build reproduzível; smoke test.
 - **Segurança:** sem segredo na imagem.
 - **Monitoramento:** tamanho/camadas.
-- **DoD:** `pull` funciona; imagem `:SHA`/`:develop`/`:latest` publicada em `develop` (2026-11-26, run `45827609542`) e smoke 200.
+- **DoD:** `pull` funciona; imagem `:SHA`/`:develop`/`:latest` publicada em `develop` e smoke 200.
 
 ### ambiente
 - **Objetivo:** ambientes dev/homologação/produção e provisionamento.
@@ -70,22 +68,12 @@
 - **Monitoramento:** status de deploy.
 - **DoD:** rollback validado.
 
-### gate
-- **Objetivo:** comando de gate do projeto.
-- **Escopo:** `docker compose --profile gate`.
-- **Interfaces:** container `gate`.
-- **Dependências:** todos.
-- **Testes:** gate verde; censos coincidem.
-- **Segurança:** n/a.
-- **Monitoramento:** n/a.
-- **DoD:** `censos: medidas e citações coincidem`.
-
 ### dashboard
 - **Objetivo:** dashboard do sistema (`wyd-ops-0.1.0.md`).
 - **Escopo:** documento dono.
 - **Interfaces:** leitura humana.
 - **Dependências:** todos.
-- **Testes:** gate de contagem.
+- **Testes:** verificação de contagem.
 - **Segurança:** n/a.
 - **Monitoramento:** n/a.
 - **DoD:** D-04 fechado.

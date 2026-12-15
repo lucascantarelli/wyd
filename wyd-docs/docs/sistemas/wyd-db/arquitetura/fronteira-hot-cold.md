@@ -1,10 +1,8 @@
 > Pergunta: "o que é estado quente, o que é estado frio e por onde a escrita atravessa a fronteira?"
 > Público: Arquiteto, desenvolvedor do jogo e da operação
 > Dono: equipe do `wyd-db`
-> Base: `padrao-banco.md` §0, §2 e `P-17`; `ddl-confirmado.md` §5.16 e §5.29; `plano-migrations.md` §3
-> Revisado em: 2026-11-23
 
-**Estado:** proposto (2026-11-22)
+**Estado:** proposto.
 
 A fronteira hot/cold é uma **regra de escrita**, não uma tecnologia de cache. O estado quente é o que
 o jogo altera a cada sessão e lê no caminho crítico; o frio é conteúdo versionado, auditoria e dado

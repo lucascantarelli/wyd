@@ -102,7 +102,7 @@ Requisito sem critério de aceitação é intenção. Numeração `RF-LCH-nnn` (
 | RNF-LCH-001 | Sem segredo no binário | varredura de binário |
 | RNF-LCH-002 | Manifesto verificável | assinatura Ed25519 |
 | RNF-LCH-003 | Patch atômico | falha de hash aborta |
-| RNF-LCH-004 | Cobertura mínima de 85% por capacidade | gate de cobertura |
+| RNF-LCH-004 | Cobertura mínima de 85% por capacidade | verificação de cobertura |
 | RNF-LCH-005 | Sem PII em log | varredura de log |
 
 *Página de planejamento. `RF-LCH-001`–`RF-LCH-004`, `RF-LCH-008`–`RF-LCH-010` têm código; `RF-LCH-005`–`RF-LCH-007` (canais remotos, notícias e atualização do próprio launcher) seguem sem implementação.*

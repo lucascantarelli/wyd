@@ -1,7 +1,7 @@
 # Requisitos do subsistema de identidade — histórico da 0.1.0
 
 > **Estado: histórico de requisitos. Este arquivo não é o desenho do banco.**
-> Ele guarda o que o sistema **precisa continuar fazendo** (medido no legado), o comportamento de
+> Ele guarda o que o sistema **precisa continuar fazendo** (medido na referência), o comportamento de
 > multibox que a cultura do jogo exige e a lista de defeitos que a reescrita não reproduz. Nada aqui
 > define coluna, constraint, nome de tabela nem ordem de arquivo.
 >
@@ -17,7 +17,7 @@
 ## 1. Como ler
 
 O arquivo responde quatro perguntas: **o que o jogo já faz** (§2), **o que a cultura de multibox
-exige** (§3), **o que o legado faz de errado e não volta** (§4) e **quais transições de estado são
+exige** (§3), **o que a referência faz de errado e não volta** (§4) e **quais transições de estado são
 legais** (§5). A §6 diz onde cada decisão da versão antiga vive hoje; a §8 mapeia as seções que
 saíram.
 
@@ -31,9 +31,9 @@ conta, tokens de recuperação, sessão viva de jogo.
 **Fora (outros donos):** personagens, cofre, fila de entrega, recompensa diária, razão de donate,
 auditoria, conteúdo, canais.
 
-## 2. Inventário de requisitos (o que o legado prova que precisa existir)
+## 2. Inventário de requisitos (o que a referência prova que precisa existir)
 
-**Sem arquivo no repositório:** `0003-inventario.sql`, `0030-sessao-unica.sql`, `0028-estado-de-jogo.sql`, `0031-moderacao.sql`, `0006-delivery-queue.sql`, `0053-pin-reset-token.sql`, `0005-auditoria.sql` — caminho planejado (ou nome do legado citado como referência); nenhum desses arquivos está versionado hoje.
+**Sem arquivo no repositório:** `0003-inventario.sql`, `0030-sessao-unica.sql`, `0028-estado-de-jogo.sql`, `0031-moderacao.sql`, `0006-delivery-queue.sql`, `0053-pin-reset-token.sql`, `0005-auditoria.sql` — caminho planejado (ou nome de referência citado como referência); nenhum desses arquivos está versionado hoje.
 
 Medido no código atual; cada linha vira requisito. Não é desenho.
 
@@ -77,7 +77,7 @@ restrição de troca entre contas do mesmo IP vale apenas em evento competitivo,
 conclusão de `docs/wyd/multiconta.md` §"Controles recomendados".
 
 **O que estourava, medido:** o transporte limita conexões por IP com `WYD_MAX_CONNECTIONS_PER_IP`
-padrão 6 (`deprecated/crates/wyd-server/src/cpsock/limits.rs`), comentado como "multiboxing custa 4–5". Com 5
+padrão 6 (`referência do jogo`), comentado como "multiboxing custa 4–5". Com 5
 contas por pessoa, uma pessoa sozinha ocupa 5 vagas e a segunda pessoa do mesmo NAT não entra. Pior:
 a vaga é reservada no `accept`, **antes do login** (`IpSlot::reservar`), então conexão abandonada
 consome vaga até o `Drop`. Piso do parâmetro: `5 × pessoas_por_IP + margem` — recomendação `D10`.
@@ -85,10 +85,10 @@ consome vaga até o `Drop`. Piso do parâmetro: `5 × pessoas_por_IP + margem` �
 **Enunciação (2026-11-18):** o que o **banco** garante sobre sessão e o que fica como política de
 transporte está em `docs/arquitetura/integridade-e-constraints.md` §6, com a linha de `R16` citada.
 Aqui ficam as quatro regras de sessão (por conta, nunca por pessoa, por IP ou por processo), o limite
-por IP medido e o que o legado prova — a fonte daquela classificação. O requisito numerado é outro:
+por IP medido e o que a referência prova — a fonte daquela classificação. O requisito numerado é outro:
 `R16`, em §2. Requisito novo de sessão entra em §2; a classificação de onde ele vive, na página.
 
-## 4. Defeitos do legado que a reescrita não reproduz
+## 4. Defeitos de referência que a reescrita não reproduz
 
 Não são requisito, são dívida.
 
@@ -154,7 +154,7 @@ Não virou regra, e não deve virar sem captura no cliente 7662:
 |---|---|
 | §2 requisitos | §2 (idêntico, com a coluna de destino atualizada) |
 | §7.1 multibox e limite por IP | §3 |
-| §13.2 defeitos do legado | §4 |
+| §13.2 defeitos de referência | §4 |
 | §6 estados (pessoa, conta, sessão) | §5 (compactado; destino final `docs/specs/estados/`) |
 | §12 `D1`–`D14` | §6 |
 | §4, §7 (DDL de identidade e sessão) | `ddl-confirmado.md` §4, §5.1, §5.2, §5.5 |

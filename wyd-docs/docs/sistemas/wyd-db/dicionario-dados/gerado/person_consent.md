@@ -1,10 +1,8 @@
 > Pergunta: "o que `portal.person_consent` prova e por que a versão do documento é guardada?"
 > Público: Desenvolvedor do `wyd-db` e revisor de schema
 > Dono: equipe do wyd-db
-> Base: `ddl-confirmado.md` §5.7; `migrations-checklist.md` §2; `plano-migrations.md` §3
-> Revisado em: 2026-11-21
 
-**Estado:** proposto (2026-11-21) — DDL confirmado, série não aplicada.
+**Estado:** proposto.
 
 ## Papel
 

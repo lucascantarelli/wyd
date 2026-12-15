@@ -1,24 +1,22 @@
 > Pergunta: "o que cresce no `wyd-db` e o que fazer com isso?"
 > Público: Arquiteto de schema, operação e revisor de capacidade
 > Dono: arquitetura + operação
-> Base: `wyd-db-0.1.0.md` §6.3; `padrao-banco.md` `P-21`; `ddl-confirmado.md` §4, §5.1–§5.7, §5.9, §5.16, §5.33 e §5.34; `proposta-retencao-pendente.md` §2–§4; `proposta-dados-pessoais-e-retencao.md` §5.2; `proposta-decisoes-capacidade.md` §4; `lacunas.md` `M20`, `M22`, `M25`, `M30` e `M32`; `docs/planos/plano-de-documentacao.md` §2
-> Revisado em: 2026-11-24
 
-**Estado:** proposto (2026-11-23)
+**Estado:** proposto.
 
-**Volume:** **pendente de medição (`M20`)**. Nenhum volume por tabela, crescimento por dia, bytes por
+**Volume:pendente de medição (`M20`)**. Nenhum volume por tabela, crescimento por dia, bytes por
 linha, custo de vacuum, latência ou limiar de alerta foi medido no repositório. A matriz abaixo é
 estrutural: ela registra o que o DDL e as decisões já fixam e deixa a lacuna de volume visível em cada
 linha. Este documento **não** é `aceito` e não fecha a Onda 5.
 
-**`Q-CAP-2`:** decidida em **A** pelo responsável em 2026-11-23 — a forma é a **matriz por tabela
+**`Q-CAP-2`:** decidida em **A** pelo responsável — a forma é a **matriz por tabela
 crescente**. Ela está **aplicada** nesta versão para as populações de identidade/sessão, operação e
 mercado/custódia; os grupos fora desse escopo estão declarados em §3.4, sem omissão silenciosa. A
 página continua `proposto` e nenhuma coluna de volume foi preenchida.
 
 Três níveis de afirmação convivem aqui:
 
-- **`V`** — lido no DDL ou na decisão citada, em 2026-11-23; vale para o fato daquela linha, não para
+- **`V`** — lido no DDL ou na decisão citada; vale para o fato daquela linha, não para
   uma estimativa de volume.
 - **`H`** — lacuna aberta, com o ID ou a pergunta que a fecha; não é uma escolha diferente.
 - **`P`** — planejado e ainda não executado; descreve intenção, não comportamento em produção.
@@ -36,7 +34,7 @@ Três níveis de afirmação convivem aqui:
 | Qual é o limiar de partição? | **`~10 M` linhas por tempo**, decisão de `P-21`, **não medição** | `padrao-banco.md` `P-21` |
 | Quando a medição de volume acontece? | **depois da série**; `planos/metricas.md` (`planejamento-0.1.0/wyd-db/docs/planos/metricas.md`) já existe e declara volume e latência como não medidos | `lacunas.md` `M20`; `planos/plano-de-documentacao.md` §2 |
 
-**O que esta página não faz:** não estima volume por analogia com o legado e não transforma o teto
+**O que esta página não faz:** não estima volume por analogia com a referência e não transforma o teto
 estrutural de uma linha viva em volume. O teto de `3` tokens por pessoa, por exemplo, é uma regra de
 unicidade; o histórico de emissões continua sem medição.
 
@@ -74,7 +72,7 @@ unidade estrutural que a tabela acumula, não uma taxa: nenhum evento/dia foi me
 | `portal.person_authenticator` | cadastro e revogação de fator TOTP | 1 ativo por `(person, kind)`; histórico sem teto | **não declarada**; sem expurgo automático; prazo, se existir, é política de `wyd-ops` (`ddl-confirmado.md` §5.20) | sem expurgo automático | `ux_person_authenticator_ativo` e `ix_person_authenticator_person`; sem índice por `revoked_at` | não classificada na fonte | volume, taxa, bytes, vacuum, latência e limiar: **não medidos (`M20`)** |
 | `portal.person_session` | sessão do portal, com histórico por login | sem teto único; N sessões | 30 dias após `expires_at` (`M22`) | decisão; `DELETE`/job pendente | `ix_person_session_expira` (`expires_at`) | frio de identidade | volume, taxa, bytes, vacuum, latência e limiar: **não medidos (`M20`)** |
 | `portal.person_token` | emissão de token de cerimônia | 3 por pessoa, um vivo por `purpose` | 30 dias após `expires_at`, usado ou não (`Q-RET-1`) | decisão; índice completo e `DELETE` pendentes | `ix_person_token_expira` é parcial (`WHERE used_at IS NULL`) | frio de identidade | volume, taxa, bytes, vacuum, latência e limiar: **não medidos (`M20`)** |
-| `portal.person_consent` | versão de consentimento por pessoa | 3 por pessoa, um vivo por `kind` | **decidida (`Q-RET-3 = A`, 2026-11-24): ciclo de vida da pessoa** | sem expurgo por tempo; a prova sobrevive ao fechamento | `ix_person_consent_pessoa` não é por tempo | frio de identidade | volume, taxa, bytes, vacuum, latência e limiar: **não medidos (`M20`)** |
+| `portal.person_consent` | versão de consentimento por pessoa | 3 por pessoa, um vivo por `kind` | **decidida: ciclo de vida da pessoa** | sem expurgo por tempo; a prova sobrevive ao fechamento | `ix_person_consent_pessoa` não é por tempo | frio de identidade | volume, taxa, bytes, vacuum, latência e limiar: **não medidos (`M20`)** |
 | `game.session` | conexão de jogo, com histórico por sessão | 1 viva por conta e 1 por personagem; histórico sem teto | 365 dias após `released_at` (`M22`) | decisão; índice e `DELETE`/job pendentes | índices vivos (`ux_session_viva_*`, `ix_session_reaper`); não há índice de expurgo por `released_at` | quente enquanto viva; histórica depois de liberada | volume, taxa, bytes, vacuum, latência e limiar: **não medidos (`M20`)** |
 | `game.pin_reset` | pedido de reset de PIN | sem teto; uma linha por pedido | 30 dias após `expires_at`, usado ou não (`Q-RET-4`) | decisão; índice e `DELETE` pendentes; TTL é `B1` | `ix_pin_reset_account` não é por `expires_at` | não classificada na fonte | volume, taxa, bytes, vacuum, latência e limiar: **não medidos (`M20`)** |
 
@@ -95,7 +93,7 @@ taxa.
 
 ### 3.3 Mercado e custódia
 
-As onze tabelas de `M31` têm política decidida em `Q-RET-6 = A` (2026-11-24); a aplicação (índice, job
+As onze tabelas de `M31` têm política decidida em `Q-RET-6 = A`; a aplicação (índice, job
 e preservação legal) continua pendente. O DDL tem índices de
 consulta, mas nenhum deles foi criado para expurgo por tempo; `market_notification` não tem índice para
 linha já lida. A tabela `game.market_escrow` é a única de `game` neste bloco. Para **toda linha**, as
@@ -104,17 +102,17 @@ medições de volume, taxa, bytes, vacuum, latência e limiar são **não medida
 
 | Tabela | Cresce por | Teto vivo | Retenção | Aplicação | Índice de expurgo | Faixa | Medições |
 |---|---|---|---|---|---|---|---|
-| `portal.market_wallet` | uma carteira por conta | 1 por conta | **decidida (A, 2026-11-24)** | sem expurgo por tempo; preservação legal pendente | PK `account_id`; sem índice por tempo | não classificada na fonte | volume, taxa, bytes, vacuum, latência e limiar: **não medidos (`M20`)** |
-| `portal.market_ledger` | lançamento financeiro | sem teto; um por lançamento | **decidida (A, 2026-11-24)** | sem expurgo por tempo; preservação legal pendente | `ix_market_ledger_conta_criado` é de consulta, não de expurgo | não classificada na fonte | volume, taxa, bytes, vacuum, latência e limiar: **não medidos (`M20`)** |
-| `portal.market_fee_rule` | nova regra de taxa | sem teto; uma por vigência | **decidida (A, 2026-11-24)** | sem expurgo por tempo; preservação legal pendente | `uq_market_fee_rule_vigencia`; sem índice por tempo | não classificada na fonte | volume, taxa, bytes, vacuum, latência e limiar: **não medidos (`M20`)** |
-| `portal.market_listing` | anúncio criado | sem teto; um por anúncio | **decidida (A, 2026-11-24)** | sem expurgo por tempo; preservação legal pendente | índices por status/prazo, não por expurgo | não classificada na fonte | volume, taxa, bytes, vacuum, latência e limiar: **não medidos (`M20`)** |
-| `portal.market_bid` | lance em anúncio | sem teto; um por lance | **decidida (A, 2026-11-24)** | sem expurgo por tempo; preservação legal pendente | `ix_market_bid_listing_criado` é de consulta | não classificada na fonte | volume, taxa, bytes, vacuum, latência e limiar: **não medidos (`M20`)** |
-| `portal.market_transaction` | transação concluída | 1 por anúncio | **decidida (A, 2026-11-24)** | sem expurgo por tempo; preservação legal pendente | índices por comprador/vendedor, não por expurgo | não classificada na fonte | volume, taxa, bytes, vacuum, latência e limiar: **não medidos (`M20`)** |
-| `portal.market_review` | avaliação de transação | 1 por transação | **decidida (A, 2026-11-24)** | sem expurgo por tempo; preservação legal pendente | `uq_market_review_transaction`; sem índice por tempo | não classificada na fonte | volume, taxa, bytes, vacuum, latência e limiar: **não medidos (`M20`)** |
-| `portal.market_reputation` | uma reputação por conta | 1 por conta | **decidida (A, 2026-11-24)** | sem expurgo por tempo; preservação legal pendente | PK `account_id`; sem índice por tempo | não classificada na fonte | volume, taxa, bytes, vacuum, latência e limiar: **não medidos (`M20`)** |
-| `portal.market_notification` | notificação de anúncio, transação ou disputa | sem teto; uma por evento | **decidida (A, 2026-11-24)** | lida: 90 dias após `read_at`; não lida: nunca; índice por `read_at` e job pendentes | `ix_market_notification_conta_nao_lida` só cobre não lida | não classificada na fonte | volume, taxa, bytes, vacuum, latência e limiar: **não medidos (`M20`)** |
-| `portal.market_dispute` | disputa aberta | sem teto; uma por disputa | **decidida (A, 2026-11-24)** | sem expurgo por tempo; preservação legal pendente | `ix_market_dispute_estado_aberta` só cobre aberta | não classificada na fonte | volume, taxa, bytes, vacuum, latência e limiar: **não medidos (`M20`)** |
-| `game.market_escrow` | custódia de item por operação | sem teto; uma por operação | **decidida (A, 2026-11-24)** | sem expurgo por tempo; preservação legal pendente | `ix_market_escrow_estado` cobre estado, não expurgo por tempo | não classificada na fonte | volume, taxa, bytes, vacuum, latência e limiar: **não medidos (`M20`)** |
+| `portal.market_wallet` | uma carteira por conta | 1 por conta | **decidida ** | sem expurgo por tempo; preservação legal pendente | PK `account_id`; sem índice por tempo | não classificada na fonte | volume, taxa, bytes, vacuum, latência e limiar: **não medidos (`M20`)** |
+| `portal.market_ledger` | lançamento financeiro | sem teto; um por lançamento | **decidida ** | sem expurgo por tempo; preservação legal pendente | `ix_market_ledger_conta_criado` é de consulta, não de expurgo | não classificada na fonte | volume, taxa, bytes, vacuum, latência e limiar: **não medidos (`M20`)** |
+| `portal.market_fee_rule` | nova regra de taxa | sem teto; uma por vigência | **decidida ** | sem expurgo por tempo; preservação legal pendente | `uq_market_fee_rule_vigencia`; sem índice por tempo | não classificada na fonte | volume, taxa, bytes, vacuum, latência e limiar: **não medidos (`M20`)** |
+| `portal.market_listing` | anúncio criado | sem teto; um por anúncio | **decidida ** | sem expurgo por tempo; preservação legal pendente | índices por status/prazo, não por expurgo | não classificada na fonte | volume, taxa, bytes, vacuum, latência e limiar: **não medidos (`M20`)** |
+| `portal.market_bid` | lance em anúncio | sem teto; um por lance | **decidida ** | sem expurgo por tempo; preservação legal pendente | `ix_market_bid_listing_criado` é de consulta | não classificada na fonte | volume, taxa, bytes, vacuum, latência e limiar: **não medidos (`M20`)** |
+| `portal.market_transaction` | transação concluída | 1 por anúncio | **decidida ** | sem expurgo por tempo; preservação legal pendente | índices por comprador/vendedor, não por expurgo | não classificada na fonte | volume, taxa, bytes, vacuum, latência e limiar: **não medidos (`M20`)** |
+| `portal.market_review` | avaliação de transação | 1 por transação | **decidida ** | sem expurgo por tempo; preservação legal pendente | `uq_market_review_transaction`; sem índice por tempo | não classificada na fonte | volume, taxa, bytes, vacuum, latência e limiar: **não medidos (`M20`)** |
+| `portal.market_reputation` | uma reputação por conta | 1 por conta | **decidida ** | sem expurgo por tempo; preservação legal pendente | PK `account_id`; sem índice por tempo | não classificada na fonte | volume, taxa, bytes, vacuum, latência e limiar: **não medidos (`M20`)** |
+| `portal.market_notification` | notificação de anúncio, transação ou disputa | sem teto; uma por evento | **decidida ** | lida: 90 dias após `read_at`; não lida: nunca; índice por `read_at` e job pendentes | `ix_market_notification_conta_nao_lida` só cobre não lida | não classificada na fonte | volume, taxa, bytes, vacuum, latência e limiar: **não medidos (`M20`)** |
+| `portal.market_dispute` | disputa aberta | sem teto; uma por disputa | **decidida ** | sem expurgo por tempo; preservação legal pendente | `ix_market_dispute_estado_aberta` só cobre aberta | não classificada na fonte | volume, taxa, bytes, vacuum, latência e limiar: **não medidos (`M20`)** |
+| `game.market_escrow` | custódia de item por operação | sem teto; uma por operação | **decidida ** | sem expurgo por tempo; preservação legal pendente | `ix_market_escrow_estado` cobre estado, não expurgo por tempo | não classificada na fonte | volume, taxa, bytes, vacuum, latência e limiar: **não medidos (`M20`)** |
 
 ### 3.4 Fora desta matriz, sem omissão silenciosa
 
@@ -183,7 +181,7 @@ dado vive e quem o escreve; a retenção continua nas fontes de §3.
 
 ## 8. Sinal e dono — decidido em `Q-CAP-3 = A`
 
-**Decisão do responsável em 2026-11-23: A — sinal, dono e condição de medição, sem limiar numérico.**
+**Decisão do responsável: A — sinal, dono e condição de medição, sem limiar numérico.**
 Não há sistema de alerta no `wyd-db`, e `WYDDB-025` proíbe criar limiar, painel ou SLO sem medição. O
 único número disponível é o `~10 M` de `P-21`, que é **limiar de partição**, não de alerta.
 
@@ -195,16 +193,15 @@ limiar numérico de alerta foi aprovado, e esta página não inventa um.
 
 ## 9. O que esta página não cobre
 
-- **A rotina de expurgo, o backup, o reaper e o restore:** o executor dos expurgos foi decidido em
-  2026-11-24 (`Q-BLK-02` = `cron` do host no Compose) e o backup ganhou destino, RPO de 24 h e RTO de 4 h
+  - **A rotina de expurgo, o backup, o reaper e o restore:** o executor dos expurgos foi decidido (`Q-BLK-02` = `cron` do host no Compose) e o backup ganhou destino, RPO de 24 h e RTO de 4 h
   (`Q-BLK-03`); `Q-RET-7 = A` já fixava 30 dias de cópia diária, rotação, criptografia fora do host e
   restore trimestral. O que **não** existe: contrato e região do destino, credencial administrativa
   nominal, ensaio de restore e os próprios jobs — a rotina escrita está em
   `planos/plano-de-manutencao.md` (`planejamento-0.1.0/wyd-db/docs/planos/plano-de-manutencao.md`) e o procedimento, em
   [`guia-administrador/backup-e-restore.md`](../guia-administrador/backup-e-restore.md).
-- **A validação jurídica de `Q-DP-2`:** o dono definiu em 2026-11-24 o artefato **parecer jurídico
+- **A validação jurídica de `Q-DP-2`:** o dono definiu o artefato **parecer jurídico
 escrito, por finalidade**; o parecer **não existe** e `Q-DP-2/validação` continua pendente. `Q-RET-3`
-foi decidida em A pelo dono na mesma data, por ciclo de vida, **sem** transformar essa dispensa em
+foi decidida em A pelo dono, por ciclo de vida, **sem** transformar essa dispensa em
 validação jurídica; esta página não declara base legal.
 - **O prazo das categorias `pendente`:** está em
   `proposta-retencao-pendente.md` (`planejamento-0.1.0/wyd-db/docs/proposta-retencao-pendente.md`), não aqui. Não resta categoria de
@@ -231,9 +228,9 @@ Até lá, a ausência de número é uma **lacuna declarada**, não um zero e nã
 ## 11. Como verificar esta página
 
 - Os nomes de tabela, colunas e índices vêm de `ddl-confirmado.md` §4, §5.1–§5.7, §5.9, §5.16,
-  §5.33 e §5.34 (lido em 2026-11-23).
+  §5.33 e §5.34.
 - Os prazos e a ausência de expurgo vêm de `M22`, `M25`, `M30`, `Q-RET-1`, `Q-RET-2`, `Q-RET-4` e
-  `Q-RET-5`; `Q-RET-3`, `Q-RET-6` e `Q-RET-7` foram decididas (A, 2026-11-24), com aplicação pendente
+  `Q-RET-5`; `Q-RET-3`, `Q-RET-6` e `Q-RET-7` foram decididas, com aplicação pendente
   para `Q-RET-6/7`; **não resta categoria de retenção aberta**.
 - A regra de partição e a retenção declarada vêm de `padrao-banco.md` `P-21`.
 - A ausência de volume, limiar e custo de vacuum vem de

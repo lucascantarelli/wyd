@@ -7,7 +7,7 @@
 > fixou a **política** de limites em 2026-11-23, formalizada em `ADR-NET-0001` (aceito em 2026-11-25);
 > `LNET-01` continua **bloqueada como medição** do valor final — não há conexão, latência nem recusa
 > medidas —; a **autorização de execução foi dada em 2026-11-25** (opção A do bloco), registrada na
-> [`pauta de decisões`](../wyd-ops/docs/pauta-de-decisoes-pendentes.md) (dono: QA + `wyd-ops`); falta executar. A pauta em `../wyd-ops/docs/pauta-de-decisoes-pendentes.md` §2 e os documentos donos registram as
+> [`pauta de decisões`](../checklist-aceite-donos.md) (dono: QA + `wyd-ops`); falta executar. A pauta em `../checklist-aceite-donos.md` §2 e os documentos donos registram as
 > respostas.
 
 ## 0. Como ler
@@ -81,7 +81,7 @@ plano registra as mesmas respostas no bloco **Início do planejamento (2026-12-1
 | `Q11` teto | **A** — 300, alvo 150, guarda | nenhum arquivo de `src/` passa de 300 hoje; a guarda entra na fase `N5` |
 | `Q13` GAP | **A** — seção e item | citação mantém seção, número e data |
 | `Q14` registro | **A** — `lacunas.md` + §3.2 | esta tabela é o registro da decisão |
-| `Q17` gate | **A** — aceite documental | o gate roda na fase `N0` e no primeiro PR |
+| `Q17` verificação | **A** — aceite documental | a verificação roda na fase `N0` e no primeiro PR |
 | `Q18` alvo | **A** — meta de leitura | o alvo de 150 está na §3.1 deste plano, sem reprovar arquivo |
 | `Q19` guarda | **A** — teste na fase de guarda | a guarda que reprova por nome de módulo está na fase `N5` |
 

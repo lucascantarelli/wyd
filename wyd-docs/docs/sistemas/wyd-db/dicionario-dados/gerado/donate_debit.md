@@ -1,10 +1,8 @@
 > Pergunta: "o que `portal.donate_debit` registra e por que o motivo é fechado em dois valores?"
 > Público: Desenvolvedor do `wyd-db` e revisor de schema
 > Dono: equipe do wyd-db
-> Base: `ddl-confirmado.md` §5.14; `migrations-checklist.md` §2; `plano-migrations.md` §3
-> Revisado em: 2026-11-21
 
-**Estado:** proposto (2026-11-21) — DDL confirmado, série não aplicada.
+**Estado:** proposto.
 
 ## Papel
 

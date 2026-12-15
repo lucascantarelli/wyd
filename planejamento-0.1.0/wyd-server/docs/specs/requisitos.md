@@ -60,7 +60,7 @@ Requisito sem critério de aceitação é intenção. Numeração `RF-SRV-nnn` (
 | RNF-SRV-002 | Prontidão correta | ready 503 sem condição; o boot até a primeira conexão **aceita** é medido nesta fatia (`WYDSRV-F1`), não no `wyd-db` |
 | RNF-SRV-003 | Segurança do elo | 401 sem token |
 | RNF-SRV-004 | Encerramento sem perda | teste de shutdown |
-| RNF-SRV-005 | Cobertura mínima de 85% por capacidade | gate de cobertura |
+| RNF-SRV-005 | Cobertura mínima de 85% por capacidade | verificação de cobertura |
 | RNF-SRV-006 | Sem PII em log | varredura de log |
 
 *Página de planejamento. Nenhum requisito foi implementado.*

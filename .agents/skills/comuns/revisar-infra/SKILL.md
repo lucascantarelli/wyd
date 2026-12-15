@@ -24,7 +24,7 @@ executado.
 
 ## Pré-requisitos
 
-- `wyd-docs/docs/sistemas/wyd-ops/devops/index.md` e `ADR-OPS-0010` abertos.
+- `wyd-docs/docs/sistemas/wyd-ops/devops/index.md` aberto.
 - Run real ou `docker compose config` disponível; sem execução, a revisão é leitura e deve dizer isso.
 - Baseline de observabilidade do sistema (sinal, limiar, dono) na página.
 
@@ -36,8 +36,8 @@ executado.
    segredo. `write-all` é bloqueio.
 3. **Pin e proveniência.** Action por SHA com comentário de versão; imagem com tag por SHA, provenance e
    SBOM; `:latest` só de `develop`.
-4. **Gate único.** Job chama `make doc-build`, não comando paralelo que o ambiente local não
-   reproduz.
+4. **Verificação de documentação única.** Job de documentação chama `make doc-build`, não comando
+ paralelo que o ambiente local não reproduz.
 5. **Cache e concorrência.** Chave por lockfile, sem segredo no cache, `concurrency` cancelando run velho;
    cache que serve artefato de outro commit é bloqueio.
 6. **Caminho de falha.** O que acontece quando o job falha, quando a imagem não sobe e quando o rollback é
@@ -52,7 +52,6 @@ executado.
 
 ## Prova por item
 
-
 <!-- prova-por-item: devops -->
 | Critério | Norma dona | Prova |
 |---|---|---|
@@ -60,9 +59,9 @@ executado.
 | action e imagem fixadas | `wyd-docs/docs/sistemas/wyd-ops/devops/index.md` §5 | `make doc-build` |
 | check obrigatório | `wyd-docs/docs/sistemas/wyd-ops/devops/index.md` §2 | `.github/workflows/ci.yml` |
 | cache e artefato | `wyd-docs/docs/sistemas/wyd-ops/devops/index.md` §4 | `.github/workflows/ci.yml` |
-| gate único | `wyd-docs/docs/sistemas/wyd-ops/devops/index.md` §12.1 | `make doc-build` |
+| build estrito da documentação | `wyd-docs/docs/sistemas/wyd-ops/devops/index.md` §12.1 | `make doc-build` |
 | falha | `wyd-docs/docs/sistemas/wyd-ops/devops/index.md` §9 | `gh run view` |
-| deploy, smoke e rollback | `wyd-docs/docs/sistemas/wyd-ops/devops/index.md` §3 | `make rollback` |
+| deploy, smoke e rollback | `wyd-docs/docs/sistemas/wyd-ops/devops/index.md` §3 | tag anterior sobe com `TAG=<sha> docker compose up -d --no-build` |
 | notificação | `wyd-docs/docs/sistemas/wyd-ops/devops/index.md` §7 | `.github/actions/resultado/action.yml` |
 | sintaxe do workflow | `wyd-docs/docs/sistemas/wyd-ops/devops/index.md` §2 | `actionlint` |
 | log | `wyd-docs/docs/sistemas/wyd-ops/devops/index.md` §7 | `docker compose config` |
@@ -77,7 +76,7 @@ executado.
 |---|---|---|
 | `gh run view --log-failed` | primeira falha real do run | sem `--watch` em laço |
 | `docker compose config` | validar Compose sem subir | não prova runtime |
-| `make doc-build` | domínio de workflow e layout | full para site e imagem |
+| `make doc-build` | build estrito do site (links e âncoras) | não prova pipeline nem imagem |
 | Slack (integração) | conferir notificação no canal | leitura; envio só com pedido |
 | `github-actions-docs` (cloud) | sintaxe e permissão oficiais | a regra do projeto é a página dona |
 
@@ -91,14 +90,14 @@ Contrato completo em `usar-ferramentas`.
 | permissão mínima | bloco `permissions` revisado job a job |
 | action fixada | SHA com versão comentada |
 | imagem serve | smoke HTTP na tag publicada |
-| rollback existe | `make rollback` provado contra tag existente |
+| rollback existe | `TAG=<sha> docker compose up -d --no-build` provado contra tag existente |
 | sinal útil | amostra de log/métrica e alerta com dono |
 | notificação chegou | mensagem no canal, não só `gh` verde |
 
 ## Quando parar e perguntar
 
 - A mudança exige secret novo, runner self-hosted ou serviço pago.
-- O gate obrigatório de branch protection muda.
+- O check obrigatório de branch protection muda.
 - O alerta depende de limiar que nenhum documento mediu.
 - A revisão pede publicar, promover ou fazer deploy.
 

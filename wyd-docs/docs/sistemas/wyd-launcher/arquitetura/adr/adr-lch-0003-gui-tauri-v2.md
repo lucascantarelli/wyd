@@ -3,26 +3,20 @@
 > Pergunta: \"por que a `0.1.0` mantém a GUI do launcher em Tauri v2, e como isso se verifica?\"
 > Público: Arquitetura, `wyd-launcher` e `wyd-launcher-ui`
 > Dono: equipe do `wyd-launcher` (com aprovação de arquitetura)
-> Base: `deprecated/docs/arquitetura/adr/0007-gui-launcher-tauri.md`; `planejamento-0.1.0/wyd-ops/docs/planos/revisao-de-decisoes-e-adrs-0.1.0.md` §4; `wyd-docs/docs/sistemas/wyd-ops/arquitetura/adr/index.md`
-> Revisado em: 2026-12-05
 
-**Estado:** aceito (2026-12-06) — **adota** a decisão do `deprecated` (`0007`, nível 4, `H`), aprovada pelo dono em 2026-12-06.
-**Implementação:** [#410](https://github.com/lucascantarelli/wyd/issues/410)
+**Estado:** aceito.
 
 ## Contexto
 
-O `deprecated` decidiu que a **GUI do launcher usa Tauri v2** (`H`: leitura do ADR `0007`). A `0.1.0`
-tem `crates/wyd-launcher-ui` e o launcher em `crates/wyd-launcher`, mas **sem ADR** e sem paridade de
-recursos com o launcher antigo (P1-3, `V`).
+A GUI do launcher usa Tauri v2 em `crates/wyd-launcher-ui`, com o launcher em `crates/wyd-launcher`.
 
-Medição (`V`, 2026-12-05):
+Estado atual:
 
-| Fato | Medição |
+| Fato | Estado atual |
 |---|---|
 | GUI Tauri v2 | `crates/wyd-launcher-ui` |
 | Launcher | `crates/wyd-launcher` |
-| ADR de GUI Tauri na `0.1.0` | **nenhum** (só `ADR-LCH-0001` manifesto, `ADR-LCH-0002` dois crates) |
-| Paridade de recursos com launcher antigo | **não medida** (P1-3) |
+| Paridade de recursos | não medida (`P1-3`) |
 
 ## Decisão
 
@@ -61,7 +55,6 @@ A decisão entra em vigor quando existir ADR aceito e matriz de paridade de recu
 
 ## Referências
 
-- `deprecated/docs/arquitetura/adr/0007-gui-launcher-tauri.md` (nível 4, `H`).
-- `planejamento-0.1.0/wyd-ops/docs/planos/revisao-de-decisoes-e-adrs-0.1.0.md` §4.
+- `planejamento-0.1.0/wyd-ops/docs/planos/adr/index.md` §4.
 - `ADR-LCH-0001` (manifesto canônico); `ADR-LCH-0002` (dois crates irmãos).
 - Índice: `wyd-docs/docs/sistemas/wyd-ops/arquitetura/adr/index.md` §2.1.

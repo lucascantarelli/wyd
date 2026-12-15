@@ -3,7 +3,7 @@
 > Pergunta: "como o jogador e o NPC andam pelo mapa sem atravessar parede?"
 > Público: Produto, arquitetura, desenvolvimento e QA
 > Dono: `wyd-core` (movimento) + `wyd-sim` (custo determinístico)
-> Base: `planejamento-0.1.0/wyd-core/lacunas.md` (`LCORE-15`); `planejamento-0.1.0/wyd-ops/docs/planos/decisoes-abertas.md` §3
+> Base: `planejamento-0.1.0/wyd-core/lacunas.md` (`LCORE-15`); `planejamento-0.1.0/checklist-aceite-donos.md` §3
 > Revisado em: 2026-12-07
 
 **Estado:** aceito (2026-12-07). Escopo decidido pelo dono em 2026-12-06 (`LCORE-15`); sem código.
@@ -65,5 +65,5 @@ cliente pode prever o movimento, mas não decide a colisão.
 ## 6. Evidência
 
 - Decisão do dono em 2026-12-06, registrada em `planejamento-0.1.0/wyd-core/lacunas.md` (`LCORE-15`)
-  e em `planejamento-0.1.0/wyd-ops/docs/planos/decisoes-abertas.md` §3.
+  e em `planejamento-0.1.0/checklist-aceite-donos.md` §3.
 - Prova futura: teste de passo bloqueado, de empilhamento e de rota sem saída.

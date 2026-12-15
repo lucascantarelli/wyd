@@ -3,7 +3,7 @@
 > Pergunta: "fada e familiar são o mesmo sistema, o que cada um faz e como evoluem?"
 > Público: Produto, arquitetura, desenvolvimento e QA
 > Dono: `wyd-core` (regra) + `wyd-sim` (bônus)
-> Base: `planejamento-0.1.0/wyd-core/lacunas.md` (`LCORE-19`); `planejamento-0.1.0/wyd-ops/docs/planos/decisoes-abertas.md` §3
+> Base: `planejamento-0.1.0/wyd-core/lacunas.md` (`LCORE-19`); `planejamento-0.1.0/checklist-aceite-donos.md` §3
 > Revisado em: 2026-12-07
 
 **Estado:** aceito (2026-12-07). Escopo decidido pelo dono em 2026-12-06 (`LCORE-19`); sem código.
@@ -65,5 +65,5 @@ de cada tipo e seus bônus vivem no conteúdo.
 ## 6. Evidência
 
 - Decisão do dono em 2026-12-06, registrada em `planejamento-0.1.0/wyd-core/lacunas.md` (`LCORE-19`)
-  e em `planejamento-0.1.0/wyd-ops/docs/planos/decisoes-abertas.md` §3.
+  e em `planejamento-0.1.0/checklist-aceite-donos.md` §3.
 - Prova futura: teste de slot único, de evolução por EXP e de bônus de drop.

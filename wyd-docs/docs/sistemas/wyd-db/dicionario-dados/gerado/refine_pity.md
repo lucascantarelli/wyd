@@ -1,10 +1,8 @@
 > Pergunta: "o que `game.refine_pity` guarda e por que a piedade morre junto com o item?"
 > Público: Desenvolvedor do `wyd-db` e revisor de schema
 > Dono: equipe do wyd-db
-> Base: `ddl-confirmado.md` §5.12; `migrations-checklist.md` §2; `plano-migrations.md` §3
-> Revisado em: 2026-11-21
 
-**Estado:** proposto (2026-11-21) — DDL confirmado, série não aplicada.
+**Estado:** proposto.
 
 ## Papel
 

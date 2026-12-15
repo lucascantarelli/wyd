@@ -33,7 +33,7 @@ de linha — a linha envelhece a cada edição, a seção não.
 | 7 | Triggers, funções e views | — (citada em `padroes-postgres.md` §1, `integridade-e-constraints.md` §6) | — |
 | 8 | Papéis e permissões | `docs/arquitetura/seguranca.md` | **existe** (nota de §8) |
 | 9 | Migrations | `docs/arquitetura/migracoes.md` §2 e §4 | **ponteiro** (nota de §9) |
-| 10 | Testes e gates | — (regra daqui; `integridade-e-constraints.md` §7 e `testes-de-sistema.md` citam) | — |
+| 10 | Testes e checks | — (regra daqui; `integridade-e-constraints.md` §7 e `testes-de-sistema.md` citam) | — |
 | 11 | Antipadrões proibidos | `docs/arquitetura/padroes-postgres.md` §7 (agrupa por sintoma; a lista é daqui) | **—** (nota removida em 2026-11-18) |
 | 12 | Dívida documental | — | — |
 | 13 | Fontes | — (citada como origem de plataforma em `padroes-postgres.md` e `integridade-e-constraints.md`) | — |
@@ -42,7 +42,7 @@ de linha — a linha envelhece a cada edição, a seção não.
 
 | § | Título | Página que enuncia | Nota |
 |---|---|---|---|
-| 1 | Ferramentas que recusam o desenho | `como-adicionar-tabela.md` §6 (estado `V` do gate) e `plano-de-implantacao.md` §Pré-requisitos | **existe** (nota de §1) |
+| 1 | Ferramentas que recusam o desenho | `como-adicionar-tabela.md` §6 (estado `V` da verificação) e `plano-de-implantacao.md` §Pré-requisitos | **existe** (nota de §1) |
 | 1.1 | O que muda em cada arquivo | — | — |
 | 1.2 | Duas séries convivem | — (citada em `adr-db-0002`, Contexto) | — |
 | 1.3 | Critério de pronto do PR | — (citada em `como-adicionar-tabela.md` §6) | — |
@@ -53,7 +53,7 @@ de linha — a linha envelhece a cada edição, a seção não.
 | 4 | Seeds: 26 viram 6 | — (citada em `como-adicionar-migration.md` §Regra da série, `plano-de-implantacao.md` §Ordem) | — |
 | 5 | O que sai e o que entra | — | — |
 | 6 | Troca da série | — (destino escrito `plano-de-implantacao.md` não enuncia a troca) | — |
-| 7 | Gates de aceite | — (delegado, não reenunciado: `como-adicionar-migration.md` §Gate) | — |
+| 7 | Checks de aceite | — (delegado, não reenunciado: `como-adicionar-migration.md` §Verificação) | — |
 | 8 | Riscos | — (`planos/riscos.md` não escrito) | — |
 | 9 | Ordem de execução | `docs/planos/plano-de-implantacao.md` §Ordem | **existe** (nota de §9) |
 | 10 | O que este plano não decide | — | — |
@@ -114,7 +114,7 @@ de linha — a linha envelhece a cada edição, a seção não.
 | 1 | Como ler | — | — |
 | 2 | Inventário de requisitos (`R1`–`R16`) | — (citada em `integridade-e-constraints.md` §6; `specs/` não escrito) | — |
 | 3 | Multibox, auto-attack e limite por IP | `docs/arquitetura/integridade-e-constraints.md` §6 | **existe** (nota de §3) |
-| 4 | Defeitos do legado | — (`specs/regras-de-negocio.md` não escrito) | — |
+| 4 | Defeitos de referência | — (`specs/regras-de-negocio.md` não escrito) | — |
 | 5 | Estados que o desenho exige | — (`specs/estados/` não escrito) | — |
 | 6 | Decisões `D1`–`D14` | — (a tabela declara dono por linha, em `Onde vive hoje`) | — |
 | 7 | O que continua UNVERIFIED | — | — |
@@ -140,7 +140,7 @@ três seguintes são mapas ou propostas sem seção enunciada por página de `do
 ## Achados
 
 1. **Nenhuma seção está em `falta`.** A última era `plano-migrations.md` §1, fechada em 2026-11-18
-   com nota que separa o que as páginas já enunciam — o estado do gate (`V`) e a conferência manual,
+   com nota que separa o que as páginas já enunciam — o estado da verificação (`V`) e a conferência manual,
    em `como-adicionar-tabela.md` §6, e o que a implantação assume sem ele, em
    `plano-de-implantacao.md` §Pré-requisitos — do que continua sendo da seção: os defeitos de cada
    ferramenta e o critério de pronto de §1.3.

@@ -54,7 +54,7 @@ renomear o que já existe.
 `area/wyd-db`, `area/wyd-ops`, `area/wyd-portal`, `area/wyd-launcher` e `area/wyd-client`. Duas curtas
 ficam, porque o nome curto diz melhor o que cobrem: `area/docs` (o site mais a raiz de
 `planejamento-0.1.0/`, não só o sistema `wyd-docs`) e `area/ci` (`.github/`, e CI não é sistema). O
-catálogo de `wyd-ops/src/wyd_ops/pr/metadata.py` fica com 15 áreas — as 13 de
+catálogo de `make doc-build` fica com 15 áreas — as 13 de
 `estrutura-de-pastas-e-modulos.md` §3, mais `area/ci` e `area/wyd-ops-signer`, o crate sem sistema
 correspondente — e 27 prefixos. A medição de 2026-11-30 que sustentou a decisão: **0 issues**
 carregavam as curtas, porque as 84 issues com `area/*` já usavam `area/wyd-*`; a renomeação não
@@ -81,29 +81,29 @@ primeiro PR que tocar o crate, por `_garantir_label`.
 
 **Cor e descrição (2026-11-30): o catálogo espelha as labels reais.** As `area/wyd-*` do repositório
 foram criadas em bloco com `#1d76db` e a descrição `Sistema wyd-<sistema>`; o catálogo de `AREAS` em
-`wyd-ops/src/wyd_ops/pr/metadata.py` usa esses valores nas áreas 1:1 e, nas duas exceções, `#1d76db` com
+`make doc-build` usa esses valores nas áreas 1:1 e, nas duas exceções, `#1d76db` com
 a descrição do que o prefixo cobre. A cor e a descrição do catálogo valem **só para label
 recém-criada**: `_garantir_label` faz `POST /labels` e trata o `422` como "já existe" — e o `422` não atualiza cor nem descrição da label existente. Trocar
 cor ou descrição de label já criada é `PATCH /labels/{nome}`, ato separado no GitHub e pendente de
 pedido explícito; enquanto não acontecer, catálogo e repositório concordam porque o catálogo copia o
 repositório, não o contrário. **Alinhamento executado em 2026-11-30 (pedido do dono).** A auditoria do mesmo dia mostrou a cópia
 faltando nas duas exceções — `area/ci` estava `5319e7` e `area/docs` estava `0e8a16` com a descrição
-`site MkDocs e planejamento publicado` —, então as duas foram alinhadas **ao catálogo** com
-`PATCH /labels/{nome}`: `1d76db` em ambas, descrições `workflows, actions e scripts de CI` e `site MkDocs
+`site Zensical e planejamento publicado` —, então as duas foram alinhadas **ao catálogo** com
+`PATCH /labels/{nome}`: `1d76db` em ambas, descrições `workflows, actions e scripts de CI` e `site Zensical
 e a raiz de planejamento-0.1.0/`. O GitHub é o lado que muda porque o catálogo é o que o teste
 `ConvencaoDoGitHubTests` trava, com cor única e as duas exceções de descrição; copiar `5319e7` e
 `0e8a16` para `AREAS` quebraria esse guarda. Hoje as 14 labels existentes concordam em cor e descrição
 com `AREAS`; a única área sem label é `area/wyd-ops-signer`, que nasce por `_garantir_label` no primeiro
 PR do crate (`V`, 2026-11-30, `gh api`).
 
-**Conferência sob demanda: `wyd-ops labels drift`.** O gate não pega essa divergência — ele roda sem
+**Conferência sob demanda: `wyd-ops labels drift`.** A verificação não pega essa divergência — ele roda sem
 rede e sem token —, então o CLI ganhou um comando que relê as 15 áreas e compara com o repositório em
 quatro dimensões: cor, descrição, presença e uso. Cada divergência sai com nome, cor e descrição dos dois
 lados e o uso medido, incluindo duas que o catálogo não cobre sozinho: label `area/*` no GitHub fora de
 `AREAS` (resíduo de renomeação) e área do catálogo que nenhum item carrega. É **só leitura** — `GET
 /labels` e `GET /issues?state=all`, paginados —, lista **todas** as divergências e sai `1` quando existe
 pelo menos uma; nenhuma escrita é feita, e por isso não substitui o `PATCH` que alinha. Fica fora do
-`gate fast` de propósito: um check que chama a API transformaria o ciclo curto em dependência de rede.
+`verificação` de propósito: um check que chama a API transformaria o ciclo curto em dependência de rede.
 Quem roda a leitura é o `labels.yml` semanal (segunda, 07:30 UTC), com o `notificar resultado` dos
 outros sinais — a conferência deixa de depender de alguém lembrar do comando.
 
@@ -118,7 +118,7 @@ em `develop`; até lá, o catálogo do GitHub tem uma curta a mais do que `AREAS
 ## 2.2 Transição automática de estado (2026-11-26)
 
 O workflow `.github/workflows/issue-status.yml` executa `wyd-ops issue status`
-(`wyd-ops/src/wyd_ops/issue/status.py`) em eventos de issue e de PR. Labels são a fonte de verdade; o campo `Status` do Project `WYD 0.1.0`
+(`make doc-build`) em eventos de issue e de PR. Labels são a fonte de verdade; o campo `Status` do Project `WYD 0.1.0`
 (nº 10) é espelho e só é atualizado se o secret `PROJECT_TOKEN` existir (PAT com escopo `project`).
 
 | Evento | Label aplicada | Status do Project |
@@ -141,7 +141,7 @@ o script não reprocessa evento de label que ele mesmo gerou (`github-actions[bo
 payload do evento; `pull_request_target` não faz checkout do código do PR; sem `PROJECT_TOKEN`, o
 board fica manual e o log avisa. A sequência não tem label de entrega — `Done` é `Status` do Project —,
 então issue fechada preserva a última label (no fluxo, `estado/em-revisao`) e mantém o `Status` em Done.
-A decisão está em `ADR-OPS-0009`, regras 10–12; a prova é `node --test wyd-ops/tests/node/*.test.mjs`.
+A regra de transição de label e board está neste documento.
 
 ## 3. Branch
 
@@ -155,7 +155,7 @@ A decisão está em `ADR-OPS-0009`, regras 10–12; a prova é `node --test wyd-
 - Um PR por issue. Título repete o da issue.
 - Corpo: contexto, entregável, DoD, evidência (saída de comando), arquivos alterados.
 - Checklist do template em `.github/pull_request_template.md`.
-- Gate do sistema e gate de docs verdes antes de abrir.
+- Verificação do sistema e verificação de docs verdes antes de abrir.
 
 ## 5. Milestones e Projects
 
@@ -205,7 +205,7 @@ no GitHub: as **40** `WYDDB`, as **62** fatias (#129–#189 e a #230, `WYDCLI-F3
 #208–#217. Além delas, **10** issues de lacuna (#190–#199) existem e não fazem parte do inventário de
 fatias. Cada issue
 criada nasceu com `area/<sistema>`, `estado/proposta` e `fase/<n>` (quando a página tem fase),
-documento de origem com link para `develop`, `**Gate de verificação:**`, DoD observável e o bloco `## Skills`. O board
+documento de origem com link para `develop`, `**Verificação de verificação:**`, DoD observável e o bloco `## Skills`. O board
 nº 10 tem os 121 itens, com `Sistema`, `Status`, `Fase`, `Prioridade` e `Marco` preenchidos.
 
 **Atualização de 2026-11-29 (`V`).** O repositório tem **122 issues** — 117 abertas e 5 fechadas —, e o

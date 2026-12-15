@@ -268,7 +268,7 @@ Uma linha por módulo de hoje. "Origem" é o que existe (`V`); "destino" é arqu
 | `bff/dominio/erros.ts` | `dominio/erro.ts` + `adaptadores/entrada/http/erro.ts` | alias em inglês removido |
 | `bff/api.ts`, `http.ts`, `env.ts` | `adaptadores/entrada/http/*` + `bootstrap/configuracao.ts` | transporte e ambiente separados |
 | `src/banco/db.ts` | `adaptadores/saida/banco/adapter.ts` (até G5) | pool e consultas nomeadas |
-| `src/admin/client.ts` | `adaptadores/saida/admin/cliente.ts` | cliente HTTP do wyd-admin |
+| cliente HTTP de admin | `adaptadores/saida/admin/cliente.ts` | cliente HTTP do wyd-admin |
 | `src/admin/leitura.ts` | `adaptadores/saida/admin/cliente.ts` | leitura alinhada ao caminho plano (G3) |
 | `src/auth/*` | `auth/` + `dominio/pessoa/*` | regra pura de sessão e TOTP |
 | `src/app/api/*/route.ts` | `adaptadores/entrada/http/*.ts` | handler só traduz HTTP ↔ caso de uso |
@@ -364,7 +364,7 @@ O que a renomeação obriga a mexer, e nada além disso:
 |---|---|
 | `bff/dominio/*` | extrai `dominio/*` puro; SQL sai para `adaptadores/saida/banco/` |
 | `src/banco/db.ts` | vira `adaptadores/saida/banco/adapter.ts` |
-| `src/admin/client.ts` e `leitura.ts` | viram `adaptadores/saida/admin/cliente.ts` |
+| cliente HTTP de admin e leitura | viram `adaptadores/saida/admin/cliente.ts` |
 | `src/auth/*` | regra pura em `dominio/pessoa/*`; IO em `adaptadores/` |
 | `src/app/api/*/route.ts` | despacho tipado em `adaptadores/entrada/http/*` |
 | `src/cache/.gitkeep`, `src/monitoramento/.gitkeep`, `src/observabilidade/.gitkeep` | implementação real em `infra/*` |
@@ -523,7 +523,7 @@ decisão é do dono e muda a fronteira; não é um ajuste de Compose.
 
 ---
 
-## 10. O que faltava para aceitar `G1`–`G4` (histórico; fechado em 2026-12-13)
+## 10. Critérios atendidos para o aceite de `G1`–`G4`
 
 As decisões estão respondidas, mas aceite de página exige o registro que as torna executáveis. Falta:
 
@@ -548,7 +548,7 @@ As decisões estão respondidas, mas aceite de página exige o registro que as t
    liberaram `W0`.
 6. **`componentes.md` e `plano-de-testes.md` atualizados — CONCLUÍDO (2026-12-13, `V`).**
    `componentes.md` descreve as camadas `dominio`, `aplicacao`, `adaptadores` e `bootstrap`; o E2E
-   sobe o `wyd-admin` real. `fronteira.md`, `monitoramento.md`, `consumo-do-banco.md`, o ADR-POR-0002
+   sobe o `wyd-admin` real. `fronteira.md`, `monitoramento.md`, `consumo-do-banco.md`
    e os roadmaps apontam para os mesmos caminhos.
 7. **Dono de `tests/comum/` definido.** `planejamento-0.1.0/wyd-ops/docs/planos/estrategia-de-testes.md`
    §3.1 diz `tests/comum/`, e `crates/wyd-db/tests/comum/` já usa essa pasta (`V`, 2026-12-11);
@@ -556,8 +556,7 @@ As decisões estão respondidas, mas aceite de página exige o registro que as t
    dono, e `P1` depende da correção de `ajustes-devops.md`.
 8. **Documentação e build verdes depois de `P0`.** A árvore atual tem módulo morto e migration sem
    página; o aceite do plano pressupõe a árvore que o plano descreve, não a que está no working
-   tree. O gate `wyd-ops gate` foi removido em 2026-12-14 (`ADR-OPS-0023`); a verificação de
-   documento é `make doc-build` (Zensical `--strict`).
+   tree. A verificação de documento é `make doc-build` (Zensical `--strict`).
 9. **Decisão sobre o `pg` sem SQL na produção.** `G4` mantém o nome do alvo; falta o dono confirmar
    que a feature de banco passa a significar "alvo que exige PostgreSQL" e que `pg` vira dependência
    de desenvolvimento (consequência direta de `G1`, mas é mudança de manifesto e de CI).

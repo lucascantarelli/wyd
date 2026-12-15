@@ -24,7 +24,7 @@ sistema.
 | lista e seleção de personagem | criação/edição de personagem: não é necessária para entrar e andar |
 | entrada na cena com estado inicial | combate, inventário, chat e comércio: famílias de `0.4.0`–`0.7.0` (`wyd-protocol-0.1.0.md` §9.1) |
 | um passo com resultado observável | durabilidade da posição: `game.character` não tem coluna de coordenada atual — só `recall_x`/`recall_y` (`wyd-db/migrations/0006_game_character.md` §6.1, `V` 2026-11-22); `LCORE-02` decidiu que posição é durável eventual com checkpoint no release, mas a fatia não prova save e o schema da posição continua futuro |
-| ciclo de vida da sessão: aberta e liberada | dois canais no mesmo gate; o segundo entra depois da primeira fatia (`LSRV-02`) |
+| ciclo de vida da sessão: aberta e liberada | dois canais no mesmo verificação; o segundo entra depois da primeira fatia (`LSRV-02`) |
 | — | patch, launcher e serverlist: `X11` decidida em 2026-11-23 (JSON canônico + Ed25519), implementação pendente; carga e convivência: onda E, com ambiente e conta decididos em 2026-11-23 (`LBOT-01`/`LBOT-02`) |
 
 A consequência prática: **a fatia não prova save**. Ela prova que o fio, a sessão e a entidade em memória
@@ -79,7 +79,7 @@ sistema.
 | 7 | `movimento` | servidor → cliente | resultado do passo | posição resultante, mais o `ClientTick` | `0.3.0` |
 
 O **envelope** não é opcode e não entra na contagem: `HEADER` de 12 bytes, `Size`, `KeyWord` e `CheckSum`. Os 12
-bytes vêm do baseline do legado (nota de abertura de `wyd-protocol-0.1.0.md`; `H` para o codec novo) e são
+bytes vêm do baseline de referência (nota de abertura de `wyd-protocol-0.1.0.md`; `H` para o codec novo) e são
 provados pelo golden do fio, não por esta página.
 Se a captura mostrar que o handshake tem mais de uma mensagem, o mínimo sobe — a página registra o número de
 partida, não um teto.
@@ -101,7 +101,7 @@ cena que ainda não existem.
 | E | um passo e o resultado recebido | `movimento` | 2 | `0.3.0` |
 
 **Mínimo da fatia:** cenários (6 capturas, porque A tem A1 e A2) e **7 goldens de mensagem**, mais os **3
-goldens do fio** que o gate da `0.1.0` já exige (`wyd-protocol-0.1.0.md` §9.1). Medido em 2026-11-23:
+goldens do fio** que a verificação da `0.1.0` já exige (`wyd-protocol-0.1.0.md` §9.1). Medido em 2026-11-23:
 **0 capturas e 0 goldens** (`V`, `registro-do-cliente.md` §7). Nenhum ID `G-<familia>-<nn>` é alocado
 aqui: o ID nasce na aceitação, no `goldens/catalogo.md`, que ainda não existe (`goldens/como-capturar.md` §7).
 
@@ -134,7 +134,7 @@ hoje os 10 crates de `crates/` têm `Cargo.toml` e código (medido em 2026-11-29
 | C4 | a lista e a seleção são da conta autenticada | a lista é o conjunto de `game.character` da conta com `deleted_at IS NULL` (`A14`); depois da seleção, `game.session.character_id` deixa de ser nulo na **mesma** linha |
 | C5 | entrar e andar produz o resultado esperado | a resposta do passo traz a posição resultante com o deslocamento esperado, e duas execuções do mesmo replay produzem o mesmo resultado; posição é de memória e a fatia **não** afirma persistência |
 | C6 | a sessão é liberada com motivo | ao desconectar, a linha recebe `released_at` e `released_reason = 'disconnect'` (`A10`, `A14`); o reaper (60 s, órfã acima de 180 s) não é critério desta fatia |
-| C7 | isolamento de canal (condicionado) | o mesmo fluxo no canal 2, sem estado compartilhado entre canais; `LSRV-02` decidiu 2 canais, mas C7 fica fora do gate da primeira fatia até o segundo ser implementado |
+| C7 | isolamento de canal (condicionado) | o mesmo fluxo no canal 2, sem estado compartilhado entre canais; `LSRV-02` decidiu 2 canais, mas C7 fica fora da verificação da primeira fatia até o segundo ser implementado |
 
 **Não são critério:** taxa de quadros, latência, número de jogadores, combate, balanceamento, aparência da tela.
 Medir qualquer um deles aqui seria ampliar a fatia.
@@ -167,7 +167,7 @@ Enquanto `LPRT-03` não fechar, C1 não existe; com `ECAP` e `PEER-A1` implement
 `LSIM-04`.
 - Não decide schema de posição: a classificação e a frequência estão em `LCORE-02`/`X6`; a fatia não prova save.
 - Não aloca ID de golden nem cria issue, ADR, prazo ou responsável nominal.
-- Não muda o gate de nenhuma onda: a onda C continua com o gate de `wyd-0.1.0.md` §7.7, e esta página apenas
+- Não muda a verificação de nenhuma onda: a onda C continua com a verificação de `wyd-0.1.0.md` §7.7, e esta página apenas
   detalha a fatia que o serve.
 - Não fixa o próprio endereço: se o time decidir que a fatia pertence ao panorama ou a outro sistema, o conteúdo
   e os IDs citados continuam válidos — muda o endereço, não a prova.

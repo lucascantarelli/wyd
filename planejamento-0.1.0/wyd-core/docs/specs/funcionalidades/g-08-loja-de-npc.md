@@ -3,7 +3,7 @@
 > Pergunta: "de onde vêm o catálogo e o preço da loja, e como a compra não furta o jogador?"
 > Público: Produto, arquitetura, desenvolvimento e QA
 > Dono: `wyd-core` (regra) + `wyd-db` (catálogo)
-> Base: `planejamento-0.1.0/wyd-core/lacunas.md` (`LCORE-13`); `planejamento-0.1.0/wyd-ops/docs/planos/decisoes-abertas.md` §3
+> Base: `planejamento-0.1.0/wyd-core/lacunas.md` (`LCORE-13`); `planejamento-0.1.0/checklist-aceite-donos.md` §3
 > Revisado em: 2026-12-07
 
 **Estado:** aceito (2026-12-07). Escopo decidido pelo dono em 2026-12-06 (`LCORE-13`); sem código. A
@@ -13,7 +13,7 @@ loja é a torneira da economia: preço e estoque têm dono definido.
 
 Tabela `game.npc_shop` com NPC, item, preço, estoque e reposição por timer; venda ao NPC pelo preço
 base e compra por 50% do base; o texto do diálogo vem do conteúdo e o servidor envia a string;
-validação de saldo no servidor com transação atômica; `MSG_Shop*` e `MSG_Dialog*` mapeados do legado.
+validação de saldo no servidor com transação atômica; `MSG_Shop*` e `MSG_Dialog*` mapeados de referência.
 
 ## 2. Requisitos
 
@@ -57,7 +57,7 @@ conteúdo versionado, não linha de banco. A migração nasce depois desta pági
 
 ## 4. Fio e payloads
 
-`MSG_Shop*` e `MSG_Dialog*` do cliente 7662, com offsets do legado por ora. A validação por captura
+`MSG_Shop*` e `MSG_Dialog*` do cliente 7662, com offsets de referência por ora. A validação por captura
 entra quando a captura A1 existir.
 
 ## 5. Pendente de captura (`H`)
@@ -68,5 +68,5 @@ entra quando a captura A1 existir.
 ## 6. Evidência
 
 - Decisão do dono em 2026-12-06, registrada em `planejamento-0.1.0/wyd-core/lacunas.md` (`LCORE-13`)
-  e em `planejamento-0.1.0/wyd-ops/docs/planos/decisoes-abertas.md` §3.
+  e em `planejamento-0.1.0/checklist-aceite-donos.md` §3.
 - Prova futura: teste de compra/venda com saldo, de estoque zerado e de concorrência.

@@ -3,13 +3,11 @@
 > Pergunta: "quais padrões de processo e engenharia o projeto aplica hoje, qual arquivo é dono de cada um e o que ainda está em decisão?"
 > Público: Desenvolvimento, operação, arquitetura, QA e agentes
 > Dono: `wyd-ops` (processo); cada sistema é dono do critério técnico
-> Base: `AGENTS.md` §7 e §9; `planejamento-0.1.0/wyd-ops/docs/github-mapping.md`; `planejamento-0.1.0/wyd-ops/docs/planos/template-de-issue.md`; `.github/pull_request_template.md`; `wyd-docs/docs/sistemas/wyd-ops/devops/index.md`; `wyd-docs/docs/sistemas/wyd-docs/convencoes.md`; `wyd-docs/docs/sistemas/wyd-docs/guia-autor/index.md`; `wyd-docs/docs/sistemas/wyd-docs/revisao.md`
-> Revisado em: 2026-12-01
 
-**Estado:** proposto (2026-12-01)
+**Estado:** proposto.
 
 Este é o documento único dos padrões de processo. Ele **aponta o dono** de cada regra; não copia
-contagem, limiar, lista de label ou comando de gate. Onde o projeto ainda não decidiu, o item está
+contagem, limiar, lista de label ou comando de verificação. Onde o projeto ainda não decidiu, o item está
 marcado como decisão aberta e ligado ao questionário
 `planejamento-0.1.0/wyd-ops/docs/planos/organizacao-da-documentacao.md`.
 
@@ -30,7 +28,7 @@ marcado como decisão aberta e ligado ao questionário
 
 O formulário de entrada é um dos quatro de `.github/ISSUE_TEMPLATE/`; a página `WYD*.md` é a
 especificação quando existe. Campos obrigatórios e a forma do DoD são de
-`template-de-issue.md` §2. Skill fora da lista fechada reprova o gate.
+`template-de-issue.md` §2. Skill fora da lista fechada reprova a verificação.
 
 Regras que valem para qualquer issue:
 
@@ -86,19 +84,19 @@ Label nova é ato explícito; o catálogo e o repositório são conferidos por `
 
 ## 6. Milestones
 
-Fonte: `github-mapping.md` §5; milestones reais consultados em 2026-12-01.
+Fonte: `github-mapping.md` §5; milestones reais consultados.
 
 - `M0`–`M5` são os marcos do projeto; `M<n> — <nome>` é o formato.
 - `F1`–`F7` são milestones do plano do `wyd-db`; não são marcos gerais.
 - As 14 issues de skill desta entrega usam `M4 — 1.0.0`, porque são critérios de qualidade que
-  precisam estar fechados antes do release; o dono confirmou o marco em 2026-12-01 (`Q-PROC-3` = A).
+  precisam estar fechados antes do release; o dono confirmou o marco (`Q-PROC-3` = A).
 - Issue sem milestone continua válida quando o trabalho não pertence a um marco; não invente
   milestone para preencher campo.
 
 ## 7. Épico e subtarefa
 
 Fonte: `planejamento-0.1.0/wyd-ops/docs/github-mapping.md` §5; `.github/ISSUE_TEMPLATE/planejamento.yml`
-e `tarefa.yml`. Decidido pelo dono em 2026-12-01 (`Q-PROC-1` = A).
+e `tarefa.yml`. Decidido pelo dono (`Q-PROC-1` = A).
 
 - O épico entra pelo formulário de planejamento (`planejamento.yml`); não há quinto formulário.
 - A subtarefa é uma issue de `tarefa.yml` com DoD próprio, filha do épico; a relação pai/filha é
@@ -143,7 +141,7 @@ Fonte: `wyd-docs/docs/sistemas/wyd-docs/convencoes.md` (forma), `guia-autor/inde
 ## 11. Observabilidade
 
 Fonte: `wyd-docs/docs/sistemas/wyd-ops/devops/index.md`; requisitos em
-`planejamento-0.1.0/wyd-ops/docs/specs/requisitos.md`. Decidido pelo dono em 2026-12-01
+`planejamento-0.1.0/wyd-ops/docs/specs/requisitos.md`. Decidido pelo dono
 (`Q-PROC-2` = A): baseline transversal mínimo, com o detalhe técnico no F4 e no plano de cada sistema.
 
 | Elemento | O que a página comum exige | Onde fica o detalhe |
@@ -160,9 +158,8 @@ Fonte: `wyd-docs/docs/sistemas/wyd-ops/devops/index.md`; requisitos em
 
 ## 12. Skills e issues
 
-A revisão foi consolidada em quatro donos em 2026-12-01 (`Q-SKILL-3`): `revisar-codigo`,
-`revisar-documentacao`, `revisar-infra` e `revisar-entrega`. As issues de rastreabilidade criadas em
-2026-12-01 e o destino de cada uma depois da consolidação são de
+A revisão foi consolidada em quatro donos (`Q-SKILL-3`): `revisar-codigo`,
+`revisar-documentacao`, `revisar-infra` e `revisar-entrega`. As issues de rastreabilidade criadas e o destino de cada uma depois da consolidação são de
 `planejamento-0.1.0/wyd-ops/docs/planos/verificacao-de-skills-e-integracoes.md` §2.2; esta página não
 duplica os links das issues.
 
@@ -176,9 +173,9 @@ Cada issue aponta para:
 
 | ID | Pergunta | Decisão | Onde está refletida |
 |---|---|---|---|
-| `Q-PROC-1` | épico/subtarefa usa os formulários atuais ou um formulário novo? | **A, 2026-12-01:** `planejamento.yml` para o épico e `tarefa.yml` filha com DoD próprio, sem formulário novo | §7 |
-| `Q-PROC-2` | observabilidade é transversal, por sistema ou dentro do F4? | **A, 2026-12-01:** baseline transversal mínimo; detalhe no F4 e no plano do sistema | §11 |
-| `Q-PROC-3` | issue de processo entra em `M4` ou fica sem milestone? | **A, 2026-12-01:** mantém `M4 — 1.0.0` | §6 |
+| `Q-PROC-1` | épico/subtarefa usa os formulários atuais ou um formulário novo? | **A:** `planejamento.yml` para o épico e `tarefa.yml` filha com DoD próprio, sem formulário novo | §7 |
+| `Q-PROC-2` | observabilidade é transversal, por sistema ou dentro do F4? | **A:** baseline transversal mínimo; detalhe no F4 e no plano do sistema | §11 |
+| `Q-PROC-3` | issue de processo entra em `M4` ou fica sem milestone? | **A:** mantém `M4 — 1.0.0` | §6 |
 
 Nenhuma decisão de processo desta página está aberta. Pergunta nova continua no questionário
 `planejamento-0.1.0/wyd-ops/docs/planos/organizacao-da-documentacao.md` §3, que guarda as opções e o

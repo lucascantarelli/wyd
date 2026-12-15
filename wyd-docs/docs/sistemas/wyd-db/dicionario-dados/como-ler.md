@@ -1,10 +1,8 @@
 > Pergunta: "como leio uma página do dicionário, o que cada marca significa e quem manda quando o texto e o DDL divergem?"
 > Público: Desenvolvedor novo e revisor de documentação do `wyd-db`
 > Dono: equipe do wyd-db
-> Base: `wyd-db-0.1.0.md` §6.8, §10; `docs/convencoes.md`; `lacunas.md` §2.3 (`M26`)
-> Revisado em: 2026-11-21
 
-**Estado:** proposto (2026-11-21) — as páginas por tabela são escritas à mão; quantas das 109 existem diz
+**Estado:** proposto.
 [`gerado/index.md`](gerado/index.md), dono único da contagem.
 
 ## Duas camadas, um dono cada
@@ -65,7 +63,7 @@ existe para evitar.
 
 ## Como as páginas nascem
 
-**Escritas à mão, em lotes** (`M26`, 2026-11-21): sem gerador, sem `Makefile` e sem script. Um lote por
+**Escritas à mão, em lotes**: sem gerador, sem `Makefile` e sem script. Um lote por
 faixa de `migrations/`, ao fim do DDL do arquivo, e cada página entra conferida contra a página de
 `migrations/` dona da forma. `gerado/index.md` é o índice auxiliar, fora da contagem das 109.
 

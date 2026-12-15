@@ -1,16 +1,14 @@
 > Pergunta: "quais peças internas do `wyd-db` executam migrations e provisionamento, e como elas se ligam?"
 > Público: Arquiteto, desenvolvedor do crate e revisor de PR
 > Dono: equipe do `wyd-db`
-> Base: `docs/planos/proposta-reorganizacao-em-camadas.md` §10; `docs/planos/proposta-reorganizacao-em-camadas.md` §5; `wyd-db-0.1.0.md` §6.16
-> Revisado em: 2026-11-23
 
-**Estado:** proposto (2026-11-22)
+**Estado:** proposto.
 
 Esta página é o C4 de componentes (nível 3) de **dois módulos executáveis**: `src/migracao/` e
 `src/provisionamento/`. O resto do crate (`dominio`, `modelo`, `pool`, `porta`, `aplicacao`,
 `adaptador`) tem contrato de componente na
 [`guia-desenvolvedor/mapa-do-crate.md`](../guia-desenvolvedor/mapa-do-crate.md); ele não é
-desenhado aqui. A árvore antiga (`migrate/`, `provision/`, `repo/`, `transfer/`) não existe mais. O contexto e os containers estão em
+desenhado aqui. O contexto e os containers estão em
 [`contexto-c4.md`](contexto-c4.md).
 
 ## 1. Componentes do runner
@@ -57,7 +55,6 @@ flowchart LR
 | fachada | `mod.rs`, `config.rs`, `error.rs` | montar `run`, validar `MigrateConfig`, fechar a taxonomia de erro | não lê ambiente; o binário monta a configuração |
 
 ## 2. Componentes do provisionamento
-**Sem arquivo no repositório:** `domain/spec.rs`, `domain/observed.rs`, `domain/plan.rs`, `port/catalog.rs`, `port/script.rs` — caminho planejado (ou nome do legado citado como referência); nenhum desses arquivos está versionado hoje.
 
 ```mermaid
 flowchart LR

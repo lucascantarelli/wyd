@@ -1,10 +1,8 @@
 > Pergunta: "o que `content.mob_template_equip` guarda por template e slot e por que o item vem do catálogo?"
 > Público: Desenvolvedor do `wyd-db` e revisor de schema
 > Dono: equipe do wyd-db
-> Base: `ddl-confirmado.md` §5.25; `migrations-checklist.md` §2; `plano-migrations.md` §3
-> Revisado em: 2026-11-22
 
-**Estado:** proposto (2026-11-22) — DDL confirmado, série não aplicada.
+**Estado:** proposto.
 
 ## Papel
 
@@ -51,7 +49,7 @@ uma leitura do runtime, não uma garantia do banco.
 | `ck_mob_template_equip_slot` | `slot` fora de 0–15 |
 | `ck_mob_template_equip_item` | `item_index` fora de 0–32767 |
 
-O domínio 0–32767 é o do catálogo (`0014`), não a faixa 0–6499 citada na ficha do legado: a faixa do
+O domínio 0–32767 é o do catálogo (`0014`), não a faixa 0–6499 citada na ficha de referência: a faixa do
 cliente é do loader, e o banco aceita o domínio que o catálogo já usa.
 
 ## Índices

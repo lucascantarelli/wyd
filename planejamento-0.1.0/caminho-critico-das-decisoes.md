@@ -7,7 +7,7 @@
 > Revisado em: 2026-12-14
 
 **Estado:** proposta (2026-12-14). A ordem abaixo é recomendação, não regra. Nada foi executado: nenhum
-gate, teste ou plano rodou. Responder fora de ordem não quebra nada; só deixa trabalho parado.
+verificação, teste ou plano rodou. Responder fora de ordem não quebra nada; só deixa trabalho parado.
 
 ## 1. Como ler esta página
 
@@ -142,7 +142,7 @@ pergunta; ela não muda o critério de fecho.
 
 ## 8. O que esta página não prova
 
-- Nenhum gate, teste ou build rodou. A ordem é leitura dos planos, não medição de tempo.
+- Nenhum verificação, teste ou build rodou. A ordem é leitura dos planos, não medição de tempo.
 - As fases citadas são as dos planos. Se um plano mudar de fase, esta página precisa ser corrigida.
 - A ordem não é obrigatória. Um dono pode responder antes da vez dele; só não pode responder no lugar
   de outro dono.

@@ -19,7 +19,7 @@ prova e correção mínima; o que não muda corretude, segurança ou contrato é
 - Revisar página, contagem ou ADR: `revisar-documentacao` ou `auditar-planejamento`.
 - Revisar workflow, Compose ou imagem: `revisar-infra`.
 - Fechar a entrega inteira (escopo, DoD, issue, board): `revisar-entrega` decide e esta skill cobre o código.
-- Formatação que `rustfmt`, `ruff` ou o formatador do projeto resolve.
+- Formatação que `rustfmt`, o formatador do portal ou o formatador do projeto resolve.
 
 ## Pré-requisitos
 
@@ -56,16 +56,15 @@ prova e correção mínima; o que não muda corretude, segurança ou contrato é
 
 ### Eixo de segurança — prova por item
 
-
 <!-- prova-por-item: qualidade-design -->
 | Critério | Norma dona | Prova |
 |---|---|---|
 | identidade e autorização | `wyd-docs/docs/sistemas/wyd-db/arquitetura/seguranca.md` §Papéis do banco | `crates/wyd-db/tests/contrato/` |
 | entrada não confiável | `wyd-docs/docs/sistemas/wyd-db/arquitetura/seguranca.md` §Ameaça considerada × controle | `cargo test --manifest-path crates/wyd-db/Cargo.toml` |
 | segredo | `wyd-docs/docs/sistemas/wyd-db/arquitetura/seguranca.md` §O que nunca é gravado | `git grep -n "password" -- crates/` |
-| criptografia | `wyd-docs/docs/sistemas/wyd-db/arquitetura/seguranca.md` §Política de credencial (decidida em 2026-11-19) | `crates/wyd-db/src/identidade.rs` |
-| aleatoriedade | `wyd-docs/docs/sistemas/wyd-db/arquitetura/seguranca.md` §Política de credencial (decidida em 2026-11-19) | `cargo test --manifest-path crates/wyd-db/Cargo.toml` |
-| comparação de segredo | `wyd-docs/docs/sistemas/wyd-db/arquitetura/seguranca.md` §Política de credencial (decidida em 2026-11-19) | `cargo test --manifest-path crates/wyd-db/Cargo.toml` |
+| criptografia | `wyd-docs/docs/sistemas/wyd-db/arquitetura/seguranca.md` §Política de credencial | `crates/wyd-db/src/identidade.rs` |
+| aleatoriedade | `wyd-docs/docs/sistemas/wyd-db/arquitetura/seguranca.md` §Política de credencial | `cargo test --manifest-path crates/wyd-db/Cargo.toml` |
+| comparação de segredo | `wyd-docs/docs/sistemas/wyd-db/arquitetura/seguranca.md` §Política de credencial | `cargo test --manifest-path crates/wyd-db/Cargo.toml` |
 | TLS | `wyd-docs/docs/sistemas/wyd-db/arquitetura/seguranca.md` §Ameaça considerada × controle | `cargo tree --manifest-path crates/wyd-admin/Cargo.toml` |
 | gestão de chave | `wyd-docs/docs/sistemas/wyd-db/arquitetura/seguranca.md` §O que nunca é gravado | `git grep -n "SIGNING_KEY" -- crates/` |
 
@@ -74,14 +73,13 @@ a tabela da página de segurança do banco, com custo decidido na instalação.
 
 ### Eixo de qualidade e design — prova por item
 
-
 <!-- prova-por-item: performance-dependencias -->
 | Critério | Norma dona | Prova |
 |---|---|---|
-| complexidade e ramos | `wyd-docs/docs/contribuir/praticas-de-engenharia.md` §3 | `make test` e `cargo clippy --manifest-path crates/wyd-db/Cargo.toml --all-targets` |
+| complexidade e ramos | `wyd-docs/docs/contribuir/praticas-de-engenharia.md` §3 | `make rust-test-unit` e `cargo clippy --manifest-path crates/wyd-db/Cargo.toml --all-targets` |
 | duplicação | `wyd-docs/docs/contribuir/praticas-de-engenharia.md` §3 | `git diff --stat` |
 | código morto | `wyd-docs/docs/contribuir/praticas-de-engenharia.md` §3 | `cargo build --manifest-path crates/wyd-db/Cargo.toml` |
-| refatoração segura | `wyd-docs/docs/contribuir/praticas-de-engenharia.md` §3 | `make test` |
+| refatoração segura | `wyd-docs/docs/contribuir/praticas-de-engenharia.md` §3 | `make rust-test-unit` |
 | SRP | `wyd-docs/docs/contribuir/praticas-de-engenharia.md` §3 | `git diff --stat` |
 | OCP | `wyd-docs/docs/contribuir/praticas-de-engenharia.md` §3 | `git diff --stat` |
 | LSP | `wyd-docs/docs/contribuir/praticas-de-engenharia.md` §3 | `cargo test --manifest-path crates/wyd-db/Cargo.toml` |
@@ -93,14 +91,13 @@ a tabela da página de segurança do banco, com custo decidido na instalação.
 
 ### Eixo de teste, performance, dependência e observabilidade — prova por item
 
-
 <!-- prova-por-item: seguranca -->
 | Critério | Norma dona | Prova |
 |---|---|---|
-| caso e nível | `planejamento-0.1.0/wyd-ops/docs/planos/estrategia-de-testes.md` §2 | `make test` |
-| falha sem correção | `planejamento-0.1.0/wyd-ops/docs/planos/estrategia-de-testes.md` §8 | `make test` |
-| determinismo | `planejamento-0.1.0/wyd-ops/docs/planos/estrategia-de-testes.md` §4 | `make test-gate` |
-| cobertura vs capacidade | `planejamento-0.1.0/wyd-ops/docs/planos/estrategia-de-testes.md` §6 | `make test-gate` |
+| caso e nível | `planejamento-0.1.0/wyd-ops/docs/planos/estrategia-de-testes.md` §2 | `make rust-test-unit` |
+| falha sem correção | `planejamento-0.1.0/wyd-ops/docs/planos/estrategia-de-testes.md` §8 | `make rust-test-unit` |
+| determinismo | `planejamento-0.1.0/wyd-ops/docs/planos/estrategia-de-testes.md` §4 | duas execuções de `cargo nextest run --workspace` |
+| cobertura vs capacidade | `planejamento-0.1.0/wyd-ops/docs/planos/estrategia-de-testes.md` §6 | `make rust-cov` |
 | baseline de performance | `wyd-docs/docs/contribuir/praticas-de-engenharia.md` §7 | `git diff --stat` e `LAC-SKILL-04` |
 | ganho medido | `wyd-docs/docs/contribuir/praticas-de-engenharia.md` §7 | `git diff --stat` |
 | versão e CVE | `wyd-docs/docs/sistemas/wyd-ops/devops/index.md` §5.1 | `cargo audit` |
@@ -115,10 +112,10 @@ a tabela da página de segurança do banco, com custo decidido na instalação.
 | Ferramenta | Uso | Limite |
 |---|---|---|
 | `git diff` / `gh pr diff` | delimitar o que revisar | revisão não é leitura do repositório inteiro |
-| `cargo clippy`, `ruff`, `tsc`/build | primeiro erro real | lint verde não é corretude |
+| `cargo clippy`, `npm run lint`/`typecheck`/build | primeiro erro real | lint verde não é corretude |
 | `cargo audit`, `cargo deny` | CVE, licença e duplicata | comando e data no parecer |
 | `cargo tree` | fronteira e dependência | leitura |
-| `sequential-thinking` | diff grande com muitos eixos | achados vão para o PR |
+| `freebuff-sequential-thinking` | diff grande com muitos eixos | achados vão para o PR |
 
 Contrato completo em `usar-ferramentas`.
 

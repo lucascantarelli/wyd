@@ -1,11 +1,8 @@
 > Pergunta: "quais unidades de código o `wyd-portal` tem, qual é a API de cada uma e o que ela não pode violar?"
 > Público: Desenvolvedor do `wyd-portal`
 > Dono: equipe do wyd-portal
-> Base: [fronteira.md](fronteira.md); [rotas-e-permissoes.md](rotas-e-permissoes.md); [consumo-do-banco.md](consumo-do-banco.md); [monitoramento.md](monitoramento.md); `wyd-admin/docs/arquitetura/componentes.md` (molde, não conteúdo)
-> Revisado em: 2026-12-04
 
-**Estado:** proposto (2026-11-25); implementado em 2026-12-04 (`V`, PR #336). O portal é Next.js
-(TypeScript) e a árvore abaixo descreve unidades de responsabilidade; os arquivos reais estão em
+**Estado:** proposto. O portal é Next.js (TypeScript) e a árvore abaixo descreve unidades de responsabilidade; os arquivos reais estão em
 `wyd-portal/src/`.
 
 ## `auth`
@@ -62,7 +59,7 @@
 - **Testes:** captura de log em teste de contrato; varredura de segredo.
 - **Risco:** baixo — mas log com PII é incidente, não bug cosmético.
 
-## Implementação em 2026-12-04 (`V`)
+## Implementação (`V`)
 
 | Unidade | Arquivo real | O que existe |
 |---|---|---|

@@ -1,19 +1,15 @@
 > Pergunta: "qual é o contrato do codec — tipos, entradas, saídas, erros e limites — e o que ainda não é fato?"
 > Público: Desenvolvedor do `wyd-protocol`, `wyd-net` e `wyd-core`
 > Dono: equipe do wyd-protocol
-> Base: [componentes](../arquitetura/componentes.md); `requisitos.md` `RF-PRT`/`RNF-PRT`; `lacunas.md` §2; plano diretor §1.4
-> Revisado em: 2026-12-04
 
-**Estado:** proposto (2026-11-30); **superfície implementada em 2026-12-04** (`V`, 24 `.rs`, 35
-funções públicas, 3 alvos e testes). O que falta é o golden de captura que prova os offsets do
-handshake (`LPRT-03`/`LPRT-06`).
+**Estado:** proposto. Superfície implementada (`V`: 24 `.rs`, 35 funções públicas, 3 alvos e testes). O que falta é o golden de captura que prova os offsets do handshake (`LPRT-03`/`LPRT-06`).
 
 Esta página é a **consulta rápida** do contrato do crate. Ela não é dona de offset, largura ou terminador:
 esses fatos pertencem às páginas de `wire/` e `payloads/` e só valem com golden — nenhuma delas existe
 ainda (`wyd-protocol-0.1.0.md` §4 é teto). O que falta provar está em §3; quando a falta é decisão, o
 `LPRT-nn` está nomeado; quando é byte, o que falta é golden.
 
-## 1. Superfície implementada (`V`, 2026-12-04)
+## 1. Superfície implementada
 
 | Unidade | API realizada | Invariante |
 |---|---|---|
@@ -21,7 +17,7 @@ ainda (`wyd-protocol-0.1.0.md` §4 é teto). O que falta provar está em §3; qu
 | `codec` | `decode_in_place`, `encode_in_place`, `check_checksum`, `verify_checksum`, `ChecksumPolicy`, `ChecksumOutcome` | `Strict` recusa divergência; `Tolerant` preserva `Mismatch`; stateless, sem I/O, sem `unsafe` |
 | `payload` | `WirePayload::decode_checked`, `require_ported`, `is_ported`, `ported_opcodes`, `declared_len`, `nul_trimmed`, `write_fixed_string`, `fixed_string` | 23 layouts portados; opcode/tamanho errados são recusados; string é `char[N]` cru, sem UTF-8 |
 | `error` | `ProtocolError`, `ErrorClass`, `ProtocolError::class` | recuperável × fatal; o crate classifica, `wyd-net` reage |
-| `generated` | `Opcode` (198), `Flow`, `Opcode::ALL`, `Opcode::accepts`, `KEY_TABLE` | tabela congelada; direção vem da tabela; total não é herdado do legado |
+| `generated` | `Opcode` (198), `Flow`, `Opcode::ALL`, `Opcode::accepts`, `KEY_TABLE` | tabela congelada; direção vem da tabela; total não é herdado de referência |
 
 ### 1.1 Enquadramento e stream
 
@@ -102,7 +98,7 @@ fn react(error: &ProtocolError) {
 }
 ```
 
-A taxonomia foi decidida em 2026-11-20 (`LPRT-13`): quatro fronteiras (`Header`, `Frame`, `Transform`,
+A taxonomia foi decidida (`LPRT-13`): quatro fronteiras (`Header`, `Frame`, `Transform`,
 `Payload`) e nenhuma reação de conexão decidida dentro do crate.
 
 ## 2. Fronteira com os consumidores
@@ -116,13 +112,13 @@ A taxonomia foi decidida em 2026-11-20 (`LPRT-13`): quatro fronteiras (`Header`,
 | `wyd-client` | nada — o crate não fala com o cliente | captura de referência e `strdef.bin` para nome de mensagem | `wyd-ops` (processo de captura) |
 
 Regra da fronteira: **payloads atravessam tipados e validados**; se um consumidor precisa de offset, o
-contrato está incompleto (`LPRT-18`, 2026-11-20).
+contrato está incompleto.
 
 ## 3. Decidido × provado
 
 | Assunto | Decidido (data) | Código | Prova de captura |
 |---|---|---|---|
-| Checksum divergente | recusar em `Strict` (`LPRT-02`, 2026-11-20) | `check_checksum` + `hardening_codec` | falta golden de frame corrompido |
+| Checksum divergente | recusar em `Strict` | `check_checksum` + `hardening_codec` | falta golden de frame corrompido |
 | Leitura do fio | explícita, sem `unsafe` (`LPRT-05`) | `Header`/`Frame` + testes de offset | offsets seguem `H` (`LPRT-03`) |
 | Limite de frame | `Size = 8192` aceito; acima, erro (`LPRT-07`) | `validate_size` + `hardening_codec` | borda exige golden (`LPRT-10`) |
 | `Type` desconhecido | `UnknownType`; reação é de `wyd-net` (`LPRT-08`) | `inspect`/`inspect_exact` | falta golden de opcode real |

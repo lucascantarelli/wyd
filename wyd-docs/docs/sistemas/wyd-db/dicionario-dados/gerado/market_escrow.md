@@ -1,10 +1,8 @@
 > Pergunta: "o que `game.market_escrow` guarda do item em custódia e por que quem escreve é o executor, não o jogo?"
 > Público: Desenvolvedor do `wyd-db` e revisor de schema
 > Dono: equipe do wyd-db
-> Base: `ddl-confirmado.md` §5.34; `migrations-checklist.md` §2; `plano-migrations.md` §3
-> Revisado em: 2026-11-22
 
-**Estado:** proposto (2026-11-22) — DDL confirmado, série não aplicada.
+**Estado:** proposto.
 
 ## Papel
 
@@ -25,7 +23,7 @@ em que o item deixa de existir no inventário.
 | `ancient` | `BOOLEAN` | não | — | retrato de `character_item` (`0009`) |
 | `gem_effect` | `SMALLINT` | não | — | efeito de gema |
 | `gem_value` | `SMALLINT` | não | — | valor de gema |
-| `flags` | `INTEGER` | não | — | bits herdados do legado |
+| `flags` | `INTEGER` | não | — | bits herdados de referência |
 | `state` | `TEXT` | não | `'retido'` | estado da custódia |
 | `listing_ref` | `BIGINT` | sim | — | `portal.market_listing.id`; sem FK |
 | `transaction_ref` | `BIGINT` | sim | — | `portal.market_transaction.id`; sem FK |

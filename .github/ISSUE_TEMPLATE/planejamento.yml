@@ -91,7 +91,7 @@ body:
         - label: "🧪 Afirmação sem `V` — precisa de comando e data ou vira `H` com lacuna"
         - label: "🔁 Duplicação de fato — número/regra que já tem dono em outra página"
         - label: "🏗️ Muda fronteira de sistema — exige decisão registrada"
-        - label: "📉 Contagem que o gate confere — precisa de fonte, comando e data"
+        - label: "📉 Contagem conferida pela verificação — precisa de fonte, comando e data"
 
   - type: dropdown
     id: marco
@@ -162,7 +162,7 @@ body:
       options:
         - label: A página está prevista na árvore do plano diretor do sistema.
           required: true
-        - label: O conteúdo não é cópia de `deprecated/`.
+        - label: O conteúdo não é cópia de documentação antiga.
           required: true
         - label: Cada afirmação tem `V` (com data) ou `H` com o ID da lacuna.
           required: true

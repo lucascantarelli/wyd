@@ -65,7 +65,7 @@ o roadmap da família; a §10 continua valendo.
 | `wyd-bots` | nada fora do escopo | §10 exclui carga de produção; a carga é cenário de CI, não de servidor publicado |
 | `wyd-launcher` | nada fora do escopo | §10 exclui login CPSock, regra de jogo, servidor de patch novo, painel e protocolo; o assinador roda no fluxo de release que já existe |
 | `wyd-launcher-ui` | só a opção A5 | §10 exclui reimplementar manifesto, patch, assinatura, login, combate e portal |
-| `wyd-server` | só A2 e A4 | §10 exclui reescrever protocolo, mundo, segunda cópia de regra e o gate; as fases ficam em login, canal, ECAP, peer, controle e saúde |
+| `wyd-server` | só A2 e A4 | §10 exclui reescrever protocolo, mundo, segunda cópia de regra e a verificação; as fases ficam em login, canal, ECAP, peer, controle e saúde |
 | `wyd-protocol` | só A3, que é contradição de texto | §10 exclui socket, sessão, autenticação, gerador novo, captura e regra de jogo |
 | `wyd-core` | A1 | §10 exclui rede, SQL, login, protocolo, launcher, portal, balanceamento e G01–G17 em massa |
 
@@ -81,7 +81,7 @@ sistema.
 
 ## 6. O que esta página não prova
 
-- Nenhum gate, teste ou build rodou. A conferência é de texto.
+- Nenhum verificação, teste ou build rodou. A conferência é de texto.
 - A versão de cada família vem do mapa do protocolo; se o mapa mudar, os achados A1 e A5 mudam.
 - A página cobre os oito planos de camadas, não os roadmaps por versão. Um roadmap pode ter escopo
   próprio e mais amplo, e isso não é defeito deste plano.

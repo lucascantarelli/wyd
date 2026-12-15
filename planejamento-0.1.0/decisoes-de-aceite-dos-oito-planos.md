@@ -93,7 +93,7 @@ motivo. **Estado: respondida em 2026-12-14 — opção A.**
 com justificativa?
 
 **Base.** **Proposta nova.** Os três planos de referência não têm matriz 8×8; eles usam checklist de
-aceite e gate.
+aceite e verificação.
 
 | Opção | O que acontece | Efeito |
 |---|---|---|
@@ -230,7 +230,7 @@ chave é do processo que a lê, a linha é do `wyd-ops`" já está na matriz de 
 |---|---|---|
 | A (recomendada) | As 18 linhas entram no `.env.example` com uso, formato e onde, escritas pelo `wyd-ops` | fecha a lacuna e o deploy fica conferível |
 | B | Só o plano §7 documenta; o `.env.example` fica como está | nada muda; a divergência volta na primeira subida |
-| C | Gerar o `.env.example` a partir do código | some a divergência; exige ferramenta nova no gate |
+| C | Gerar o `.env.example` a partir do código | some a divergência; exige ferramenta nova na verificação |
 
 **Recomendada: A.** É a decisão já tomada para as 11 chaves e a regra da matriz. **Estado: respondida em 2026-12-14 — opção A (18 linhas no `.env.example`, escritas pelo `wyd-ops`).**
 
@@ -269,7 +269,7 @@ inventário não usa IDs `GAP-*`.
 
 **Pergunta.** A distinção entre `wyd-server` e `wyd-admin` precisa de reforço na documentação?
 
-**Base.** A distinção está no `status-planejamento.md` §3.1 e na matriz de contratos.
+**Base.** A distinção está no plano do server e na matriz de contratos.
 
 | Opção | O que acontece | Efeito |
 |---|---|---|
@@ -284,7 +284,7 @@ inventário não usa IDs `GAP-*`.
 
 **Pergunta.** A UI continua tratada como parte do launcher, sem sistema próprio?
 
-**Base.** Decisão registrada no `status-planejamento.md` §3.1 e no plano da UI.
+**Base.** Decisão registrada no plano da UI.
 
 | Opção | O que acontece | Efeito |
 |---|---|---|
@@ -294,24 +294,21 @@ inventário não usa IDs `GAP-*`.
 
 **Recomendada: A.** É a fronteira atual e não cria sistema novo sem motivo. **Estado: respondida em 2026-12-14 — opção A (UI segue no launcher).**
 
-### Q17 — Regra de fecho: o aceite roda o gate?
+### Q17 — Regra de fecho: o aceite roda a verificação?
 
-**Pergunta.** O aceite de um plano exige gate verde ou é ato documental?
+**Pergunta.** O aceite de um plano exige verificação verde ou é ato documental?
 
-**Base.** O plano do `wyd-db` diz que "o aceite pressupõe gate verde". A missão desta rodada diz
-"não executar o gate". As duas coisas divergem.
+**Base.** O plano do `wyd-db` diz que "o aceite pressupõe verificação verde". A missão desta rodada diz
+"não executar a verificação". As duas coisas divergem.
 
 | Opção | O que acontece | Efeito |
 |---|---|---|
-| A (recomendada) | Aceite documental; o gate roda na fase `0` do sistema | segue a regra desta rodada; o gate fica para a execução |
-| B | Gate verde antes do aceite, como no `wyd-db` | prova mais; contraria a regra desta rodada |
-| C | Gate só no primeiro PR da fase `0` | meio-termo; o aceite não espera, a execução sim |
+| A (recomendada) | Aceite documental; a verificação roda na fase `0` do sistema | segue a regra desta rodada; a verificação fica para a execução |
+| B | Verificação verde antes do aceite, como no `wyd-db` | prova mais; contraria a regra desta rodada |
+| C | Verificação só no primeiro PR da fase `0` | meio-termo; o aceite não espera, a execução sim |
 
-**Recomendada: A.** É a regra que a missão fixou e a única que não exige rodar o gate agora.
-**Estado: respondida em 2026-12-14 — opção A (aceite documental; gate na fase `0`).**
-
-As duas regras, o conflito e o efeito em cada um dos oito sistemas estão em
-[`gate-e-aceite-dos-oito-planos.md`](gate-e-aceite-dos-oito-planos.md).
+**Recomendada: A.** É a regra que a missão fixou e a única que não exige rodar a verificação agora.
+**Estado: respondida em 2026-12-14 — opção A (aceite documental; verificação na fase `0`).**
 
 ## 5. O que este registro não faz
 
@@ -352,7 +349,7 @@ só testam importação e atualizam documento. Onde a guarda de 300 linhas entra
 | Opção | O que acontece | Efeito |
 |---|---|---|
 | A (recomendada) | Teste na fase de guarda de cada plano: lista o módulo acima de 300 e reprova pelo nome | cumpre a `Q11`; custo: oito planos ganham um teste novo e o gerado do protocol precisa de dispensa explícita |
-| B | A checagem fica no gate do `wyd-ops`, fora destes planos | um lugar só para a regra; custo: depende do backlog de outro sistema e a fase `0` fica sem prova |
+| B | A checagem fica na verificação do `wyd-ops`, fora destes planos | um lugar só para a regra; custo: depende do backlog de outro sistema e a fase `0` fica sem prova |
 | C | Revisão manual, sem teste automático | nada a escrever; custo: a regra volta a depender de memória e quebra em silêncio |
 
 **Recomendada: A.** É o que a `Q11` prometeu e cabe na fase que já existe em cada plano.

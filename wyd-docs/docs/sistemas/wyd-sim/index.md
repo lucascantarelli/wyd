@@ -3,10 +3,8 @@
 > Pergunta: "o que o `wyd-sim` calcula e por que ele é separado do `wyd-core`?"
 > Público: Desenvolvedor novo, QA e produto
 > Dono: equipe do wyd-sim
-> Base: `wyd-ops/proposta-versoes-e-cobertura-funcional.md` §7.2; `wyd-protocol-0.1.0.md` §1.2
-> Revisado em: 2026-12-04
 
-**Estado:** proposto (2026-11-22); **F1–F3 implementadas** em 2026-12-04 (`V`, PR #335)
+**Estado:** proposto.
 
 O `wyd-sim` concentra o **cálculo** do jogo em funções puras e determinísticas: dano, chance, curva
 de nível, experiência, drop e cooldown. Foi separado do `wyd-core` para que a regra (quando aplicar)
@@ -29,14 +27,14 @@ precisa de um valor do mundo, ele entra como parâmetro.
 
 ## O que falta
 
-Nenhuma pergunta está aberta em `lacunas.md`: as quatro lacunas fecharam pelo dono em 2026-11-23.
+Nenhuma pergunta está aberta em `lacunas.md`: as quatro lacunas fecharam pelo dono.
 A versão do cálculo (`LSIM-02`) foi decidida por `Q-SIM-2` = A — cada fórmula carrega `formula_version`
 próprio, registrado no cabeçalho do fixture junto do `content_version` usado. A localização/formato dos
 vetores (`LSIM-03`) foi decidida por `Q-SIM-3` = A: fixtures JSON versionadas em
 `tests/fixtures/sim/<formula>.json`, com entrada, saída esperada e identificador da versão de fórmula; os
 arquivos ainda não foram implementados. A lista de fórmulas (`LSIM-01`, fatia vertical com vetor por
 fórmula, incluindo o deslocamento puro) e a política aritmética (`LSIM-04`: aritmética inteira, percentual
-em bps, sem escala global, `f64` só em exibição) fecharam na mesma data. As fórmulas puras de dano,
+em bps, sem escala global, `f64` só em exibição) fecharam. As fórmulas puras de dano,
 acerto, drop, economia, movimento, regeneração e xp existem em 12 `.rs`, com 2 alvos (`contrato`,
 `propriedade`) e blocos `#[test]`; a tabela de EXP vem do conteúdo, não é inventada. O que falta é a
 fixture JSON por fórmula e o vetor dourado de balanceamento. Esta página não afirma coeficiente, curva
@@ -49,8 +47,8 @@ nem faixa de dano.
 
 ## Decisões em aberto
 
-Nenhuma: `LSIM-01`–`LSIM-04` foram decididas pelo dono em 2026-11-23, com o registro em
-`Decisões do `wyd-sim`` (`planejamento-0.1.0/wyd-sim/docs/proposta-decisoes-sim.md`), e não são reabertas. A decisão de `LSIM-03` não
+Nenhuma: `LSIM-01`–`LSIM-04` foram decididas pelo dono, com o registro em
+`Decisões do `wyd-sim (`planejamento-0.1.0/wyd-sim/docs/proposta-decisoes-sim.md`), e não são reabertas. A decisão de `LSIM-03` não
 significa que fixtures já existam, e `LSIM-02` não escreve fórmula. O estado de cada lacuna continua em
 `lacunas.md`.
 

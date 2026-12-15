@@ -1,10 +1,8 @@
 > Pergunta: "o que `content.game_system` guarda e por que nenhuma tabela da série aponta para ela?"
 > Público: Desenvolvedor do `wyd-db` e revisor de schema
 > Dono: equipe do wyd-db
-> Base: `ddl-confirmado.md` §5.17; `migrations-checklist.md` §2; `plano-migrations.md` §3
-> Revisado em: 2026-11-22
 
-**Estado:** proposto (2026-11-22) — DDL confirmado, série não aplicada.
+**Estado:** proposto.
 
 ## Papel
 
@@ -35,7 +33,7 @@ nome exibido.
 - **Saída:** nenhuma. O schema `content` não aponta para `game`/`portal` (`plano-migrations.md` §3.1,
   item 5).
 - **Entrada:** nenhuma. `grep 'REFERENCES content.game_system'` em `ddl-confirmado.md` não acha nada
-  (`V`, 2026-11-22) — diferente das quatro irmãs do mesmo lote, que são alvo de `0014`, `0015`, `0021`
+  — diferente das quatro irmãs do mesmo lote, que são alvo de `0014`, `0015`, `0021`
   e `0026`. Consumidor de runtime desta taxonomia não está provado no planejamento (`H`).
 
 ## Unicidade

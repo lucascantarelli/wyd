@@ -168,7 +168,7 @@ DROP TABLE game.character_skill;
 | Coluna | Tipo | Nulo | Default | O que é | Origem |
 |---|---|---|---|---|---|
 | `character_id` | `BIGINT` | não | — | Dono da skill; FK `CASCADE`. | `0006` |
-| `skill_index` | `SMALLINT` | não | — | Índice da skill no cliente, 0–247. Sem FK: catálogo em `0015`. | `H` (legado `character_skills`) |
+| `skill_index` | `SMALLINT` | não | — | Índice da skill no cliente, 0–247. Sem FK: catálogo em `0015`. | `H` (referência `character_skills`) |
 | `mastery` | `SMALLINT` | não | `0` | Pontos de maestria, 0–320; o teto por classe é regra de jogo. | `H` |
 | `learned_at` | `TIMESTAMPTZ` | não | `now()` | Quando a skill foi comprada. | lote `0008` |
 | `updated_at` | `TIMESTAMPTZ` | não | `now()` | Última alteração, mantida pelo trigger. | `A9` |
@@ -197,7 +197,7 @@ DROP TABLE game.character_skill;
 |---|---|---|---|---|---|
 | `character_id` | `BIGINT` | não | — | Dono do afeto. | `0006` |
 | `affect_type` | `SMALLINT` | não | — | Tipo numérico do afeto; sem FK (semântica `H`). | `H` |
-| `value` | `SMALLINT` | não | — | Intensidade do efeito, no sinal do legado. | `H` |
+| `value` | `SMALLINT` | não | — | Intensidade do efeito, no sinal de referência. | `H` |
 | `level` | `INTEGER` | não | `0` | Nível/grau do efeito. | `H` |
 | `remaining_ticks` | `BIGINT` | não | `0` | Ticks restantes; o tick de 8 s é regra de código, não coluna. | `H` |
 | `created_at` / `updated_at` | `TIMESTAMPTZ` | não | `now()` | Marcas de tempo com trigger. | `A9` |

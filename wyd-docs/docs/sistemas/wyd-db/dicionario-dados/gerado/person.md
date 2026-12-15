@@ -1,10 +1,8 @@
 > Pergunta: "o que `portal.person` guarda, o que o schema garante sobre status e por que o e-mail fechado é anonimizado?"
 > Público: Desenvolvedor do `wyd-db` e revisor de schema
 > Dono: equipe do wyd-db
-> Base: `ddl-confirmado.md` §5.1; `migrations-checklist.md` §2; `plano-migrations.md` §3
-> Revisado em: 2026-11-21
 
-**Estado:** proposto (2026-11-21) — DDL confirmado, série não aplicada.
+**Estado:** proposto.
 
 ## Papel
 

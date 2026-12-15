@@ -1,10 +1,8 @@
 > Pergunta: "o que é o `wyd-db` em 10 minutos?"
 > Público: todos os públicos de §2 do plano diretor — é a visão de conjunto
 > Dono: equipe do `wyd-db`
-> Base: `wyd-db-0.1.0.md` §1.2 e §6.17; `plano-migrations.md` §2–§4; `padrao-banco.md` §0–§2; `docs/planos/proposta-reorganizacao-em-camadas.md`
-> Revisado em: 2026-11-22
 
-**Estado:** proposto (2026-11-22)
+**Estado:** proposto.
 
 O `wyd-db` é a **persistência do WYD em PostgreSQL 17**: o schema, a série de migrations que o cria,
 as portas de domínio e o adapter que fala SQL, o pool, as filas de transferência e a carga de
@@ -25,7 +23,7 @@ schema por domínio, com escrita separada e leitura cruzada só por view.
 |---|---|
 | o estado vivo do jogo: conta, personagem, item, clã, economia, quests, arena | a regra de jogo executada no tick — ela é do servidor |
 | identidade e PII em `portal`: pessoa, perfil, consentimento, sessão, token | e-mail ou hash de senha fora de `portal`; `game` referencia `person_id`, não copia |
-| conteúdo versionado: catálogo, mundo, regras, mapas, quests e eventos | dado de jogador real; a `0.1.0` não tem carga de base legada decidida |
+| conteúdo versionado: catálogo, mundo, regras, mapas, quests e eventos | dado de jogador real; a `0.1.0` não tem carga de base de referência decidida |
 | operação: auditoria, tentativa de login, configuração, fila de entrega, idempotência | segredo de assinatura ou token em claro; só hash (`sha256`) |
 | o ledger da série e o `content_version` | backup, retenção executada ou topologia de canal — são do ambiente |
 
@@ -47,15 +45,15 @@ página não promete modelo de executor, número de workers nem política de poo
 
 ## 4. Os números, com fonte e data
 
-| Número | O que conta | Fonte | Data | Estado |
-|---:|---|---|---|---|
-| **34** | arquivos da série da `0.1.0` | `plano-migrations.md` §3 | 2026-11-22 | `P` |
-| **109** | tabelas criadas pela série | `plano-migrations.md` §3 | 2026-11-22 | `P` |
-| **36** | `SCHEMA_VERSION` na troca (hoje a série herdada mantém **53**) | `plano-migrations.md` §2 e §6 | 2026-12-06 | `P` |
-| **2** | views de leitura cruzada | `plano-migrations.md` §3 | 2026-11-22 | `P` |
-| **5** | alvos de teste do crate | `wyd-db-0.1.0.md` §6.17 | 2026-11-22 | `P` |
+| Número | O que conta | Fonte | Estado |
+|---:|---|---|---|
+| **34** | arquivos da série da `0.1.0` | `plano-migrations.md` §3 | `P` |
+| **109** | tabelas criadas pela série | `plano-migrations.md` §3 | `P` |
+| **36** | `SCHEMA_VERSION` na troca | `plano-migrations.md` §2 e §6 | `P` |
+| **2** | views de leitura cruzada | `plano-migrations.md` §3 | `P` |
+| **5** | alvos de teste do crate | `wyd-db-0.1.0.md` §6.17 | `P` |
 
-Nenhum desses números foi medido em catálogo: a série nova ainda **não foi aplicada**, e o número
+Nenhum desses números foi catálogo: a série nova ainda **não foi aplicada**, e o número
 real sai do catálogo depois que ela existir. Quem é dono da contagem é `plano-migrations.md` §3; esta
 página **cita**, não redigita. Contagem de página da documentação é outra coisa e fica no censo do
 site.
@@ -80,7 +78,7 @@ O recorte de atores, credenciais e do que o banco **não** decide é
 - **Runtime assíncrono do crate:** o uso de Tokio no adapter está descrito; o modelo do resto do
   crate não está em documento.
 - **Números medidos:** os cinco da §4 são `P` até a série ser aplicada e o catálogo lido.
-- **Carga de base legada:** a `0.1.0` não decidiu ETL nem janela para dado antigo; a página de
+- **Carga de base de referência:** a `0.1.0` não decidiu ETL nem janela para os dados de referência; a página de
   implantação declara a pendência.
 - **Seis seeds:** os arquivos `0016`–`0018`, `0020`, `0023` e `0027` esperam dado de origem
   verificado; o plano deles é

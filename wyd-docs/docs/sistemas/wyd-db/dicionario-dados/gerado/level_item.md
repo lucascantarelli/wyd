@@ -1,13 +1,10 @@
 > Pergunta: "o que `content.level_item` guarda do LevelItem.txt e como classe e nível se combinam?"
 > Público: Desenvolvedor do `wyd-db` e revisor de schema
 > Dono: equipe do wyd-db
-> Base: `ddl-confirmado.md` §5.21; `migrations-checklist.md` §2; `plano-migrations.md` §3
-> Revisado em: 2026-11-22
 
-**Estado:** proposto (2026-11-22) — DDL confirmado, série não aplicada.
+**Estado:** proposto.
 
 ## Papel
-**Sem arquivo no repositório:** `LevelItem.txt` — caminho planejado (ou nome do legado citado como referência); nenhum desses arquivos está versionado hoje.
 
 Item entregue por nível e classe, na ordem do arquivo `LevelItem.txt`. `ordinal` é a ordem depois de
 deduplicar o bloco repetido do insumo; não é o nível nem a sequência. Não guarda a entrega ao

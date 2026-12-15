@@ -1,6 +1,6 @@
 ---
 name: auditar-planejamento
-description: Audita documento de planejamento do WYD atrás de afirmação sem evidência, contagem sem fonte, ADR inventado, cópia do projeto legado e dono duplicado. Use antes de aceitar uma página, depois de um lote de documentos, quando um número parecer herdado do `deprecated` ou quando o número de ADRs crescer sem decisão registrada.
+description: Audita documento de planejamento do WYD atrás de afirmação sem evidência, contagem sem fonte, ADR inventado e dono duplicado. Use antes de aceitar uma página, depois de um lote de documentos ou quando o número de ADRs crescer sem decisão registrada.
 ---
 
 # Auditar planejamento
@@ -12,7 +12,7 @@ description: Audita documento de planejamento do WYD atrás de afirmação sem e
 - Quando uma contagem não bate com o código ou com a pasta.
 - Quando aparece ADR, requisito ou regra que ninguém lembra de ter aprovado.
 
-Não use para revisar código Rust: ainda não há código de produção.
+Não use para revisar código Rust ou Next.js: para diff de código, use `revisar-codigo`.
 
 ## Pré-requisitos
 
@@ -64,18 +64,18 @@ grep -rnE '\b(34|109|144|53|87|40)\b' planejamento-0.1.0 --include='*.md' | grep
 ```
 
 Número repetido em duas páginas sem citação do dono é achado. As contagens planejadas da 0.1.0 e as
-medidas do legado têm dono em `planejamento-0.1.0/wyd-db/plano-migrations.md` §3 e no cabeçalho
-“Medido no dia” do mesmo arquivo; a skill não repete os valores, e contagem do legado nunca é
+medidas de referência têm dono em `planejamento-0.1.0/wyd-db/plano-migrations.md` §3 e no cabeçalho
+“Medido no dia” do mesmo arquivo; a skill não repete os valores, e contagem de referência nunca é
 apresentada como estado atual.
 
-### 5. Procurar contaminação do legado
+### 5. Procurar contaminação de referência
 
 Sinais típicos:
 
 - tabela no plural (`accounts`, `characters`) como se fosse o desenho novo;
 - `public` como schema de domínio;
 - `SERIAL`, `timestamp` sem fuso, `money`, `ENUM` nativo;
-- contagem de issues/crates do README antigo;
+- contagem de issues/crates no README;
 - migration numerada fora da série do plano (`plano-migrations.md` §3, dono da série);
 - texto que descreve “como funciona hoje” sem `V` no código novo.
 
@@ -106,8 +106,8 @@ Uma linha por achado, ordenada por severidade:
 
 | Severidade | Arquivo:linha | O que está escrito | Evidência contrária | Ação |
 |---|---|---|---|---|
-| crítica | `…:12` | “ADR-DB-0005 decide…” | não há arquivo nem decisão | remover ou abrir decisão com o dono |
-| alta | `…:40` | contagem do legado como se fosse o estado atual | `plano-migrations.md` §3 | citar o dono |
+| crítica | `…:12` | “ADR-DB-0006 decide…” | não há arquivo nem decisão | remover ou abrir decisão com o dono |
+| alta | `…:40` | contagem de referência como se fosse o estado atual | `plano-migrations.md` §3 | citar o dono |
 | média | `…:8` | afirmação sem marca | — | marcar `H` com ID |
 
 Termine com: **o que foi medido**, **o que não foi possível medir** e **quantos achados por

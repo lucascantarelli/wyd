@@ -5,13 +5,13 @@ description: Escreve infraestrutura do WYD — Makefile, Compose, Dockerfile, wo
 
 # Escrever infra
 
-Infraestrutura aqui é uma camada só: `make` como fachada, `wyd-ops` como CLI, Compose como ambiente e
-`ci.yml` como agregador. Arquivo novo é exceção justificada. O que não tem rollback e sinal não está
-pronto, mesmo que o YAML esteja verde.
+Infraestrutura aqui é uma camada só: `make` como fachada, Compose como ambiente e `ci.yml` como
+agregador. Arquivo novo é exceção
+justificada. O que não tem rollback e sinal não está pronto, mesmo que o YAML esteja verde.
 
 ## Quando usar
 
-- Criar ou alterar job, workflow, action composta ou script em `wyd-ops/scripts/ci/`.
+- Criar ou alterar job, workflow, action composta ou script em `wyd-ops/scripts/` (hoje `db-init.sh`, monitoring e `notificacao/*.mjs`).
 - Dockerfile, `docker-compose*.yml`, alvo do `Makefile`.
 - Log, métrica, trace, alerta, dashboard ou notificação de Slack.
 - Corrigir workflow vermelho, permissão ampla, action sem pin ou imagem sem smoke.
@@ -25,7 +25,7 @@ pronto, mesmo que o YAML esteja verde.
 ## Pré-requisitos
 
 - `wyd-docs/docs/sistemas/wyd-ops/devops/index.md` lido: estado real de CI, imagem e deploy.
-- `ADR-OPS-0010` e `planejamento-0.1.0/wyd-ops/docs/planos/pipeline-ci-cd.md` abertos.
+- `planejamento-0.1.0/wyd-ops/docs/planos/pipeline-ci-cd.md` aberto.
 - Baseline de observabilidade do sistema (sinal, limiar, dono) na página, não inventado no YAML.
 
 ## Passos
@@ -37,14 +37,15 @@ pronto, mesmo que o YAML esteja verde.
    recebe segredo nem permissão de escrita.
 3. **Action por SHA.** `uses: owner/action@<sha> # vX.Y.Z`; action nova é decisão registrada, não
    conveniência de marketplace.
-4. **Gate em um ponto.** Job que verifica chama `make doc-build`; não invente comando novo no
-   YAML que o gate local não executa igual.
+4. **Verificação de documentação em um ponto.** Job que verifica documentação chama `make doc-build`;
+ não invente comando equivalente no YAML.
 5. **Cache e concorrência declarados.** `concurrency` cancela run velho; cache tem chave por lockfile e
    não guarda segredo. Custo do plano gratuito é restrição de desenho.
 6. **Imagem com prova.** `build:` não entra no Compose base; `docker-compose.override.yml` é de dev
    (build, `:dev`, `restart: "no"`) e `docker-compose.monitoring.yml` é opt-in. Publicação leva tag por
    SHA, provenance/SBOM e smoke HTTP antes de promover `:latest`.
-7. **Rollback antes do deploy.** `make rollback TAG=<sha>` provado contra tag existente; rollback que
+7. **Rollback antes do deploy.** Rollback por tag (`TAG=<sha> docker compose up -d --no-build`) provado
+ contra tag existente; use `TAG=<sha> docker compose up -d --no-build`; rollback que
    nunca rodou não é plano.
 8. **Segredo só em secret.** Nome no workflow, valor no secret do repositório/ambiente; nunca em YAML,
    log, artefato, issue ou chat. Notificação usa a action `resultado` e o secret já previsto, sem
@@ -57,7 +58,6 @@ pronto, mesmo que o YAML esteja verde.
 
 ## Critérios de geração — prova por item
 
-
 <!-- prova-por-item: devops -->
 | Critério | Norma dona | Prova |
 |---|---|---|
@@ -67,10 +67,10 @@ pronto, mesmo que o YAML esteja verde.
 | contexto de build | `wyd-docs/docs/sistemas/wyd-ops/devops/index.md` §3 | `docker compose config` |
 | Compose base sem `build:` | `wyd-docs/docs/sistemas/wyd-ops/devops/index.md` §12.1 | `docker compose config` |
 | healthcheck e dependência | `wyd-docs/docs/sistemas/wyd-ops/devops/index.md` §3 | `docker-compose.yml` |
-| Make como fachada | `wyd-docs/docs/sistemas/wyd-ops/devops/index.md` §12.1 | `make doc-build` |
+| Make como fachada | `wyd-docs/docs/sistemas/wyd-ops/devops/index.md` §12.1 | `make help` |
 | workflow e action | `wyd-docs/docs/sistemas/wyd-ops/devops/index.md` §12.1 | `.github/workflows/ci.yml` |
 | reusable workflow | `wyd-docs/docs/sistemas/wyd-ops/devops/index.md` §12.1 | `.github/workflows/ci.yml` |
-| imagem publicada | `wyd-docs/docs/sistemas/wyd-ops/devops/index.md` §3 | `make rollback` |
+| imagem publicada | `wyd-docs/docs/sistemas/wyd-ops/devops/index.md` §3 | tag publicada com smoke HTTP e rollback por tag |
 | Slack | `wyd-docs/docs/sistemas/wyd-ops/devops/index.md` §7 | `.github/actions/resultado/action.yml` |
 | monitoramento | `wyd-docs/docs/sistemas/wyd-ops/devops/index.md` §7 | `docker compose config` |
 | script de CI | `wyd-docs/docs/sistemas/wyd-ops/devops/index.md` §12.1 | `.github/workflows/ci.yml` |
@@ -82,7 +82,7 @@ Workflow e imagem em profundidade continuam em `operar-ci-e-imagem`; esta skill 
 
 | Ferramenta | Uso | Limite |
 |---|---|---|
-| `make doc-build` | prova local do domínio e do site | full exige Docker |
+| `make doc-build` | build estrito do site (links e âncoras) | não prova o conteúdo nem o runtime |
 | `docker compose config` | validar Compose sem subir | não prova runtime |
 | `gh run list` / `gh run view --log-failed` | run real e primeira falha | sem `--watch` em laço |
 | Slack (integração) | conferir a mensagem do canal após o run | leitura; envio só com pedido |
@@ -105,7 +105,7 @@ Contrato completo em `usar-ferramentas`.
 ## Quando parar e perguntar
 
 - A mudança exige runner self-hosted, secret novo, serviço pago ou aumento de retenção.
-- O gate obrigatório de branch protection muda.
+- O check obrigatório de branch protection muda.
 - A publicação é de produção, release ou push: só com pedido explícito.
 - O alerta exige limiar que nenhum documento mediu.
 

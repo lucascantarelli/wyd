@@ -3,17 +3,13 @@
 > Pergunta: "quem aprova e quem publica o site?"
 > Público: Arquitetura e desenvolvimento
 > Dono: `wyd-docs`
-> Base: `planejamento-0.1.0/wyd-docs/lacunas.md`; `LPDOC-08` (fechada 2026-11-19)
-> Revisado em: 2026-11-25
 
-**Estado:** aceito (2026-11-25) — aprovado pelo dono.
-
-**Implementação:** [#442](https://github.com/lucascantarelli/wyd/issues/442)
+**Estado:** aceito.
 
 ## Contexto
 
-`LPDOC-08` fechou em 2026-11-19: arquitetura aprova o sistema novo (nome, fronteira e entrada na montagem
-do site, hoje `wyd-ops/src/wyd_ops/docs/build.py`); documentação publica.
+`LPDOC-08` fechou: arquitetura aprova o sistema novo (nome, fronteira e entrada na montagem
+do site, hoje o Zensical com `make doc-build`); documentação publica.
 
 ## Decisão
 
@@ -22,7 +18,7 @@ separados.
 
 ## Consequências
 
-- Positivas: gate de qualidade antes de publicar.
+- Positivas: build estrito de qualidade antes de publicar.
 - Negativas: mais um passo no fluxo.
 
 ## Alternativas consideradas
@@ -37,4 +33,4 @@ separados.
 
 ## Referências
 
-- Lacuna: `LPDOC-08` (fechada 2026-11-19).
+- Lacuna: `LPDOC-08`.

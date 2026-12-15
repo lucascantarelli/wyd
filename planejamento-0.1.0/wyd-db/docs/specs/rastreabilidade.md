@@ -8,7 +8,7 @@
 
 Esta página responde "quem atende este requisito?" para os **40** requisitos nomeados do banco: **17**
 `RF`, **7** `RN`, **13** `RNF` e **3** `UC`. Em 2026-11-24, `Q-BLK-24` = A acrescentou `RNF-DB-006`,
-`RNF-DB-007` e `RF-DB-017`, e `Q-BLK-19` = A acrescentou `RNF-DB-008` a `RNF-DB-013` — um por gate de
+`RNF-DB-007` e `RF-DB-017`, e `Q-BLK-19` = A acrescentou `RNF-DB-008` a `RNF-DB-013` — um por verificação de
 série que governava capacidade na matriz. Ela é matriz, não enunciado — o texto de cada requisito
 continua na página dona, e a coluna, o tipo e o `CHECK` continuam no dicionário e na migration. A decisão
 `Q-BLK-08` = A (2026-11-24) fixou a forma: **5** colunas, com `teste` como **alvo planejado** e `issue` como
@@ -61,7 +61,7 @@ corrigiu em 15 linhas que apontavam `sistema-pg` só por serem de natureza `sist
 | `sistema` | `sistema_pg` para as linhas que a matriz `CAP-nn` nomeia; `sistema_sessoes` quando a linha prova papel ou fronteira (`RF-DB-011`) | `specs/alvos/sistema-pg.md`; `specs/alvos/sistema-sessoes.md` em `RF-DB-011`; `—` quando nenhuma `CAP-nn` nomeia a linha | a natureza sozinha não decide: quem decide é o cenário escrito |
 | `integração` | `sistema_pg` quando a matriz `CAP-nn` nomeia a linha (`RF-DB-005`, `RF-DB-009`) | `specs/alvos/sistema-pg.md` em todas as linhas de `integração` (`RF-DB-007` e `RF-DB-008` ganharam `CAP-27` e `CAP-28`) | não existe alvo `integração` entre os cinco; a verificação roda no alvo de sistema que a cobre |
 | `contrato` | `contrato_migrations` ou `contrato_catalogo` | `specs/alvos/contrato-migrations.md` ou `specs/alvos/contrato-catalogo.md` | nenhuma linha usa `contrato` hoje |
-| `gate` | `sistema_stack_caps` (`RNF-DB-003`), o gate de cobertura no CI (`RNF-DB-001`) e o gate de série de `RNF-DB-008` a `RNF-DB-013` | `specs/alvos/sistema-stack-caps.md`; `—` em `RNF-DB-001` e nos seis de série | `RNF-DB-001` não é alvo Rust e os seis de série são conferência do gate (`plano-de-qualidade-e-gates.md` §1) |
+| `verificação` | `sistema_stack_caps` (`RNF-DB-003`), a verificação de cobertura no CI (`RNF-DB-001`) e a verificação de série de `RNF-DB-008` a `RNF-DB-013` | `specs/alvos/sistema-stack-caps.md`; `—` em `RNF-DB-001` e nos seis de série | `RNF-DB-001` não é alvo Rust e os seis de série são conferência da verificação (`plano-de-qualidade-e-gates.md` §1) |
 | `instrumentação` | `sistema_pg` (`CAP-19`, `CAP-38`) | `specs/alvos/sistema-pg.md` | espera por conexão e reuso, `RNF-DB-007`; p95 medido e registrado, `RNF-DB-004` |
 | `boot` | `sistema_pg` (`CAP-18`, `CAP-39`) | `specs/alvos/sistema-pg.md` | versão única de conteúdo, `RF-DB-017`; tempo de boot medido e registrado, `RNF-DB-005` |
 
@@ -71,7 +71,7 @@ corrigiu em 15 linhas que apontavam `sistema-pg` só por serem de natureza `sist
 `004`, `007`, `008`, `010`, `012`, `013`; `RN-DB-006`, `007`; `UC-DB-001`–`003`; `RNF-DB-002`, `004`, `005`),
 **1** aponta `specs/alvos/sistema-sessoes.md` (`RF-DB-011`), **1** aponta `specs/alvos/sistema-stack-caps.md`
 (`RNF-DB-003`) e **9** não têm página: **2** de outro sistema (`RF-DB-015` e `RF-DB-016`, `wyd-server`), **1**
-de gate de CI (`RNF-DB-001`) e **6** de gate de série (`RNF-DB-008`–`013`). Nenhuma das 40 usa as páginas de
+de verificação de CI (`RNF-DB-001`) e **6** de verificação de série (`RNF-DB-008`–`013`). Nenhuma das 40 usa as páginas de
 contrato: as duas provam a **forma** da série, não um requisito nomeado.
 
 **O que falta para `P` virar nome de teste:** nada de código. O aceite das 12 páginas de `tests/` existe
@@ -122,19 +122,19 @@ acima do que o requisito pede — a célula virou `V`.
 
 | ID | Enunciado (resumo) | Tabela | Porta | Teste | Página | Issue |
 |---|---|---|---|---|---|---|
-| `RNF-DB-001` | cobertura de linha ≥ 85% no código do banco | — | — | gate · `V` | — (gate de CI; medido **88,28%** — 2320 de 2628, só produção de `src/` — em 2026-12-07 no job `coverage-db`, piso bloqueante pela D-02 = B) | — (gate de CI já implementado; sem issue de roadmap) |
+| `RNF-DB-001` | cobertura de linha ≥ 85% no código do banco | — | — | verificação · `V` | — (verificação de CI; medido **88,28%** — 2320 de 2628, só produção de `src/` — em 2026-12-07 no job `coverage-db`, piso bloqueante pela D-02 = B) | — (verificação de CI já implementado; sem issue de roadmap) |
 | `RNF-DB-002` | espera máxima por DDL de `10 s`, com dois processos | — | — | sistema · `V` | `specs/alvos/sistema-pg.md` | #93 |
-| `RNF-DB-003` | teste que não roda é falha, não passa | — | — | gate · `V` | `specs/alvos/sistema-stack-caps.md` | #115 |
+| `RNF-DB-003` | teste que não roda é falha, não passa | — | — | verificação · `V` | `specs/alvos/sistema-stack-caps.md` | #115 |
 | `RNF-DB-004` | p95 da leitura de personagem, **a medir** | — | — | instrumentação · `V` | `specs/alvos/sistema-pg.md` | #190 |
 | `RNF-DB-005` | tempo de boot, **a medir** | — | — | boot · `V` | `specs/alvos/sistema-pg.md` | #191 |
 | `RNF-DB-006` | escrita concorrente sem `40P01` | — | — | sistema · `V` | `specs/alvos/sistema-pg.md` | #107 |
 | `RNF-DB-007` | espera por conexão finita em `30 s` e reuso | — | — | instrumentação · `V` | `specs/alvos/sistema-pg.md` | #94 |
-| `RNF-DB-008` | série contígua e reversível (gate `estrutura`) | — | — | gate · `V` | — (gate de série) | #121 |
-| `RNF-DB-009` | constraint nomeada e violada em teste (gate `constraints`) | — | — | gate · `V` | — (gate de série) | #121 |
-| `RNF-DB-010` | nenhum tipo proibido na série (gate `tipos`) | — | — | gate · `V` | — (gate de série) | #121 |
-| `RNF-DB-011` | catálogo e série com o mesmo schema (gate `catálogo`) | — | — | gate · `V` | — (gate de série) | #121 |
-| `RNF-DB-012` | fronteira entre papéis provada (gate `fronteira`) | — | — | gate · `V` | — (gate de série) | #121 |
-| `RNF-DB-013` | ambiente nomeado, sem default (gate `ambiente`) | — | — | gate · `V` | — (gate de série) | #121 |
+| `RNF-DB-008` | série contígua e reversível (verificação `estrutura`) | — | — | verificação · `V` | — (verificação de série) | #121 |
+| `RNF-DB-009` | constraint nomeada e violada em teste (verificação `constraints`) | — | — | verificação · `V` | — (verificação de série) | #121 |
+| `RNF-DB-010` | nenhum tipo proibido na série (verificação `tipos`) | — | — | verificação · `V` | — (verificação de série) | #121 |
+| `RNF-DB-011` | catálogo e série com o mesmo schema (verificação `catálogo`) | — | — | verificação · `V` | — (verificação de série) | #121 |
+| `RNF-DB-012` | fronteira entre papéis provada (verificação `fronteira`) | — | — | verificação · `V` | — (verificação de série) | #121 |
+| `RNF-DB-013` | ambiente nomeado, sem default (verificação `ambiente`) | — | — | verificação · `V` | — (verificação de série) | #121 |
 
 ### 2.4 Casos de uso — 3
 
@@ -164,7 +164,7 @@ A execução de 2026-11-24 cobriu `RF-DB-001`, `002`, `004`, `007`, `008`, `010`
 
 **Nenhuma das 40 linhas** segue em `P`: `RNF-DB-001` (cobertura de linha) foi medida em **88,28%**
 (2320 de 2628) em 2026-12-07 pelo job `coverage-db` — PostgreSQL 17, todos os alvos, `bin/` e `tests/`
-fora, só produção de `crates/wyd-db/src` —, contra os 85% que o requisito pede; o piso é bloqueante desde que o gate do sistema fechou (`D-02 = B`), e
+fora, só produção de `crates/wyd-db/src` —, contra os 85% que o requisito pede; o piso é bloqueante desde que a verificação do sistema fechou (`D-02 = B`), e
 elevar a cobertura exigiu código de teste novo, não só registro. As **3** restantes são `—` e estão em §3.4.
 
 ### 3.2 Sem requisito nomeado
@@ -206,7 +206,7 @@ tabela, DDL e dicionário, e nenhum `RF`/`RN` que o nomeie. `content.content_ver
 ### 3.3 Vínculo com a issue remota
 
 **As 40 linhas** citam número remoto ou motivo declarado: **36** apontam para a issue cujo Entregável
-materializa a tabela, a porta ou o gate, e **4** dizem por que não têm issue do `wyd-db`. O roadmap tem
+materializa a tabela, a porta ou a verificação, e **4** dizem por que não têm issue do `wyd-db`. O roadmap tem
 **40** issues `WYDDB` (#82–#121) e todas estão vinculadas a uma linha ou declaradas transversais em §3.5.
 Em 2026-11-26 `OPS-05` criou as **61 fatias** (#129–#189) e as **10 lacunas** (#190–#199); as lacunas
 abertas estão em §3.5.
@@ -214,12 +214,12 @@ abertas estão em §3.5.
 **A regra do vínculo é a tabela.** Quando a linha tem `Tabela`, o número é da issue que escreve a
 migration dona dessa tabela em `plano-migrations.md` §3: `#116` = `0001`; `#117` = `0002`;
 `#118` = `0003`–`0007`; `#119` = `0008`–`0012`; `#120` = `0013`–`0029`; `#121` = `0030`–`0034`.
-Quando a regra não é schema, o número é da issue que implementa a porta ou o gate: `#93` (advisory
+Quando a regra não é schema, o número é da issue que implementa a porta ou a verificação: `#93` (advisory
 lock), `#94` (runner), `#107` (sistema PG com dois processos), `#115` (anti-skip e matriz `CAP`).
 `#190` fechou em 2026-12-02 com a medição de `CAP-38`; `#191` é a lacuna de `CAP-39`, ainda aberta.
 
 **Sem número, com motivo:** `RF-DB-015` e `RF-DB-016` são regra do `wyd-server`; `RN-DB-003` é regra de
-cultura; `RNF-DB-001` é gate de CI já implementado, sem issue de roadmap. Nenhuma delas é lacuna fechada
+cultura; `RNF-DB-001` é verificação de CI já implementado, sem issue de roadmap. Nenhuma delas é lacuna fechada
 por documento — a célula diz por que o `wyd-db` não a executa.
 
 ### 3.4 Sem página de teste
@@ -229,8 +229,8 @@ por documento — a célula diz por que o `wyd-db` não a executa.
 | Motivo | Quantas | Quais | O que fecha |
 |---|---:|---|---|
 | regra de outro sistema | **2** | `RF-DB-015`, `RF-DB-016` | `wyd-server`, dono do fio |
-| gate de CI, não alvo Rust | **1** | `RNF-DB-001` | `wyd-ops` (gate de cobertura) |
-| gate de série, não cenário | **6** | `RNF-DB-008`–`RNF-DB-013` | o próprio gate (`../planos/plano-de-qualidade-e-gates.md` §1) |
+| verificação de CI, não alvo Rust | **1** | `RNF-DB-001` | `wyd-ops` (verificação de cobertura) |
+| verificação de série, não cenário | **6** | `RNF-DB-008`–`RNF-DB-013` | o próprio verificação (`../planos/plano-de-qualidade-e-gates.md` §1) |
 
 **Nenhuma linha com `P` fica sem cenário:** as **18** que seguem em `P` têm página, e **15** das **16** que
 ganharam cenário em 2026-11-24 com `Q-BLK-23` = A (`CAP-24` a `CAP-39`, em
@@ -277,8 +277,8 @@ Atualizar a matriz **não** cria requisito nem muda limiar: quem faz isso é a p
 - **Não enuncia requisito:** repete só o resumo; o texto, o limiar e o critério de aceitação ficam na
   página dona.
 - **Não cria issue nem escolhe onda:** a alocação é do roadmap e da fila de §4 de
-  `pendencias-de-fechamento.md`, na raiz do sistema.
-- **Não mede cobertura de código:** percentual de linha é do gate; aqui o que se conta é requisito sem
+  `lacunas.md`, na raiz do sistema.
+- **Não mede cobertura de código:** percentual de linha é da verificação; aqui o que se conta é requisito sem
   teste e tabela sem requisito.
 - **Não declara requisito coberto:** `P` é alvo previsto; cobertura só existe com teste executado.
 - **Não decide o que fazer com os 94:** o vazio é registrado aqui; transformá-lo em requisito é trabalho

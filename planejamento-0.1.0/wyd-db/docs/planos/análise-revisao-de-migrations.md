@@ -70,7 +70,7 @@ linhas (o seed saiu da série em `B3`, 2026-12-12; o dado vive em `crates/wyd-db
    cria as cinco contas de staff, nem personagens, nem itens, nem estado de mercado.
 3. **As variáveis do pedido não existem no código atual.** `WYD_ADMIN_EMAIL`, `WYD_ADMIN_ACCOUNTS`,
    `WYD_ADMIN_ACCOUNTS_PASSWORD`, `WYD_ADMIN_ACCOUNTS_PIN` e `WYD_SEED_STAFF` aparecem apenas em
-   `deprecated/` (`V`: `grep -rn 'WYD_SEED_STAFF' --include='*.rs'.`); o `.env.example` não as
+   `referência do jogo` (`V`: `grep -rn 'WYD_SEED_STAFF' --include='*.rs'.`); o `.env.example` não as
    declara.
 
 ---
@@ -179,8 +179,8 @@ A decisão é reescrever a série do zero, porque não há banco em produção (
 | conteúdo | catálogo e mundo entram por seed versionado, com `ON CONFLICT` por chave natural |
 | compatibilidade | nenhuma: a 0.1.0 não tem cliente antigo em produção |
 
-O que a série nova **não** faz: copiar DDL do `deprecated`. Cada tabela entra com página aceita e DDL
-confirmado; o legado é referência de comportamento, não fonte de estrutura.
+O que a série nova **não** faz: copiar DDL da referência do jogo. Cada tabela entra com página aceita e DDL
+confirmado; a referência é de comportamento, não fonte de estrutura.
 
 ---
 
@@ -252,7 +252,7 @@ digitação:
 | `WYD_ADMIN_ACCOUNTS` | `UU` duplicado | `WYD_ADMIN_ACCOUNTS` |
 | `WYD_ADMIN_ACCOUNTS_PASSWORD` | idem | `WYD_ADMIN_ACCOUNTS_PASSWORD` |
 | `WYD_ADMIN_ACCOUNTS_PIN` | idem | `WYD_ADMIN_ACCOUNTS_PIN` |
-| `WYD_SEED_STAFF=True` | booleano em texto; o legado usava `1`/`0` | `WYD_SEED_STAFF=1` |
+| `WYD_SEED_STAFF=True` | booleano em texto; a referência usava `1`/`0` | `WYD_SEED_STAFF=1` |
 
 Proposta: o contrato de variável nasce em `.env.example`, com tipo, padrão e quem lê; o seed roda no
 `db-init`, usa o padrão quando a variável não existe e recusa subir em produção sem valor
@@ -348,7 +348,7 @@ produção.
 | `B2` modelagem e integridade | revisão por agregado, `CHECK`/`FK`/trigger que faltam, DDL confirmado | página de cada agregado aceita; `ddl-confirmado.md` atualizado |
 | `B3` série nova | `0001`–`00NN` só de estrutura, dado fora | `up`/`down`/`up` verde; `SCHEMA_VERSION` igual ao topo |
 | `B4` seeds | partição de §9.1, staff, personagens, mercado, conteúdo | base de dev completa; `dev.sql` atualizado |
-| `B5` segurança e docs | `GRANT` por schema, retenção, páginas e ADRs | `gate full` verde; nenhuma página citando estrutura antiga |
+| `B5` segurança e docs | `GRANT` por schema, retenção, páginas e ADRs | `make doc-build` verde; nenhuma página citando estrutura antiga |
 
 ---
 

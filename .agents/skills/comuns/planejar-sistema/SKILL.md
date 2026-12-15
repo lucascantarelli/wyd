@@ -89,7 +89,7 @@ padrão). Issue sem DoD verificável — comando ou arquivo — não entra.
 ### 8. Fechar o dashboard
 
 `<sistema>-0.1.0.md` mede, não narra: quantas páginas por pasta, quantas escritas, quantos requisitos,
-quantas issues, qual gate. Número com fonte e data.
+quantas issues, qual verificação. Número com fonte e data.
 
 ## Como verificar
 
@@ -104,8 +104,8 @@ find planejamento-0.1.0/<sistema> -type f \( -name '*.rs' -o -name '*.sql' -o -n
 ls planejamento-0.1.0/<sistema>/docs/arquitetura/adr/ 2>/dev/null
 ```
 
-Depois, se o sistema publica no site, `uv run --project wyd-ops wyd-ops docs build` sem link quebrado
-(o Zensical roda com `strict`).
+Depois, se o sistema publica no site, rode `make doc-build` sem link quebrado (Zensical com
+`strict`).
 
 ## Quando parar e perguntar
 

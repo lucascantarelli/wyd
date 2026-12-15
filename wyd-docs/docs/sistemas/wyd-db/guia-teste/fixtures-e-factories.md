@@ -1,13 +1,11 @@
 > Pergunta: "como crio dado de teste sem estado global e sem id mágico?"
 > Público: Desenvolvedor e QA
 > Dono: equipe do `wyd-db`
-> Base: `AGENTS.md` §8; `pendencias-de-fechamento.md` §6.6.5 (`Q-BLK-05` = A, 2026-11-24); `docs/planos/plano-de-testes.md`; [`piramide-e-alvos.md`](piramide-e-alvos.md)
-> Revisado em: 2026-12-02
 
-**Estado:** aceito (2026-12-02) — a regra está escrita e as factories de `tests/comum/factory.rs` a executam.
+**Estado:** aceito.
 
 Factory é código de teste que cria o agregado inteiro e **devolve a chave**; fixture é o dado fixo que o
-teste não cria. A forma está definida aqui e as factories existem desde 2026-12-02 em
+teste não cria. A forma está definida aqui e as factories existem em
 `crates/wyd-db/tests/comum/factory.rs` — `pessoa`, `conta`, `personagem`, `sessao` e `grant`; `resgate`
 nasce com o primeiro teste que a exigir. O inventário real é de
 `planejamento-0.1.0/wyd-db/specs/fixtures-e-factories.md` §1, e o harness compartilhado continua em
@@ -32,9 +30,9 @@ cria a factory junto com o primeiro teste que o exigir, não antes.
 
 ## 2. Fixture de conteúdo
 
-- A base vem da **série** (`content_version` + `content_*`), não de cópia do legado.
+- A base vem da **série** (`content_version` + `content_*`), não de cópia de referência.
 - As **6 seeds presas ao cliente 7662 não são fixture**: carregam dado de origem e seguem bloqueadas
-  (`pendencias-de-fechamento.md` §4.2). Teste que depende delas não roda hoje.
+  (`lacunas.md` §4.2). Teste que depende delas não roda hoje.
 - Override é fixture de cenário: `content.*_override` entra com `COALESCE(override, base)` no loader, e o
   teste que cria override **apaga o override**, não a base.
 - Nenhuma fixture depende da ordem de aplicação: se o teste precisa de versão, ele cria a sua.

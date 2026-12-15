@@ -1,10 +1,8 @@
 > Pergunta: "o que `content.map_definition` guarda de um mapa e por que o retângulo da região fica em outra tabela?"
 > Público: Desenvolvedor do `wyd-db` e revisor de schema
 > Dono: equipe do wyd-db
-> Base: `ddl-confirmado.md` §5.24; `migrations-checklist.md` §2; `plano-migrations.md` §3
-> Revisado em: 2026-11-22
 
-**Estado:** proposto (2026-11-22) — DDL confirmado, série não aplicada.
+**Estado:** proposto.
 
 ## Papel
 
@@ -27,7 +25,7 @@ guarda conteúdo de mapa (NPC, item no chão, teleporte): cada um tem a sua tabe
 ## Chave primária
 
 `pk_map_definition (map_id)` — a chave natural do cliente, sem identidade própria (`P-04`). A faixa é
-`>= 0`: o teto 255 da ficha do legado não tem fonte no planejamento novo.
+`>= 0`: o teto 255 da ficha de referência não tem fonte no especificação atual.
 
 ## FKs de saída e de entrada
 
@@ -58,7 +56,7 @@ Sem carimbos e sem trigger: tabela base de seed, read-only em runtime.
 
 ## Armadilha de leitura
 
-Quais mapas têm cada flag é `H`: o planejamento novo não tem fonte para o valor por mapa
+Quais mapas têm cada flag é `H`: o especificação atual não tem fonte para o valor por mapa
 (`migrations/0019_content_maps.md` §7), então `false` significa "não preenchido", não "provado que o
 mapa não é PvP". O `map_id` também não tem teto, pelo mesmo motivo: a lista de mapas do 7662 segue
 UNVERIFIED e o 255 da ficha não foi reverificado.

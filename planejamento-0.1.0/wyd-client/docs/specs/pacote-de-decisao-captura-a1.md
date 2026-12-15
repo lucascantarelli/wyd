@@ -102,7 +102,7 @@ considera silêncio como autorização.
 | Evidência | documento ou ticket integral, com protocolo, data e identificação do signatário |
 | Condições | qualquer obrigação de atribuição, aviso ou restrição que o projeto deva cumprir |
 
-## 3. Decisões do dono antes do envio (histórico — superado em 2026-12-04)
+## 3. Decisões do dono registradas
 
 > **Não execute esta seção:** o pedido foi encerrado e o uso técnico foi autorizado em 2026-12-04. A
 tabela fica como registro da cadeia que levou à decisão.
@@ -192,7 +192,7 @@ cliente: registre o erro e não reutilize a pasta da sessão.
 ### 4.4 Conferir a lista antes de abrir o cliente
 
 ```powershell
-node deprecated\tools\client\serverlist.mjs --print "C:\caminho\autorizado\client\serverlist.bin"
+node acervo de referência do jogo\tools\client\serverlist.mjs --print "C:\caminho\autorizado\client\serverlist.bin"
 ```
 
 Esperado: a célula 0 do grupo 1 é uma URL de status e as células 1 e 2 do grupo 1 apontam para

@@ -1,13 +1,12 @@
 name: code-stable
 
-# Sinal de atualização, não gate de PR. O projeto fixa Rust 1.100.1 em
+# Sinal de atualização, não é um check de PR. O projeto fixa Rust 1.100.1 em
 # `rust-toolchain.toml`; este workflow roda a mesma suíte com `stable` uma vez por dia
 # para descobrir cedo o que a próxima toolchain vai quebrar. Falha aqui não bloqueia merge.
 #
-# Não há prova de build reproduzível aqui: ela existiu por um dia em 2026-12-09 e saiu
-# quando, já corrigida, reprovou — o executável do launcher não é reproduzível byte a byte
-# (dois builds diferem em 24 bytes). A medição está em `devops/index.md` §12.1 e o script
-# em `wyd-ops/scripts/reproducible/` fica como ferramenta, fora do CI.
+# Não há prova de build reproduzível aqui: o executável do launcher não é reproduzível byte a
+# byte. A medição está em `devops/index.md` §12.1 e o script em `wyd-ops/scripts/reproducible/`
+# fica como ferramenta, fora do CI.
 
 on:
   schedule:

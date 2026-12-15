@@ -273,9 +273,9 @@ DROP TABLE game.city;
 
 | Coluna | Tipo | Nulo | Default | O que é / origem |
 |---|---|---|---|---|
-| `code` | `TEXT` | não | — | PK legível (`noatun`, `hekalotia`), `H` do legado `city.code`. |
+| `code` | `TEXT` | não | — | PK legível (`noatun`, `hekalotia`), `H` de referência `city.code`. |
 | `name` | `TEXT` | não | — | Nome exibido, 1–32 (`H`). |
-| `map_id` | `SMALLINT` | sim | — | Mapa da cidade; nulo até prova de trace (`H`, legado marcava UNVERIFIED). |
+| `map_id` | `SMALLINT` | sim | — | Mapa da cidade; nulo até prova de trace (`H`, referência marcava UNVERIFIED). |
 | `is_capital` | `BOOLEAN` | não | `false` | Capital de reino (`H`). |
 | `tax_rate_bps` | `INTEGER` | não | `1000` | Imposto da loja pessoal em bps, 0–10000 (`H`, 1000 = 10%). |
 | `created_at` / `updated_at` | `TIMESTAMPTZ` | não | `now()` | Marcas com trigger (`A9`). |
@@ -314,7 +314,7 @@ DROP TABLE game.city;
 | `amount` | `BIGINT` | não | — | Valor recolhido, não negativo (`H`). |
 | `reason` | `TEXT` | não | — | `shop_sale`, `npc_sale`, `portal` ou `collection` (`H`). |
 | `collected_by` | `BIGINT` | sim | — | Personagem que recolheu; FK `SET NULL`. |
-| `occurred_at` | `TIMESTAMPTZ` | não | `now()` | Instante do lançamento (`H`, legado `at`). |
+| `occurred_at` | `TIMESTAMPTZ` | não | `now()` | Instante do lançamento (`H`, referência `at`). |
 
 ### 6.5 `portal.donate_shop_item`
 

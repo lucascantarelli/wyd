@@ -1,7 +1,7 @@
 > Pergunta: "com que qualidade o banco precisa operar, e o que ainda não tem limiar aprovado?"
 > Público: Produto / gestão, QA e quem opera
 > Dono: equipe do `wyd-db`
-> Base: `AGENTS.md` §8; `docs/planos/plano-de-qualidade-e-gates.md` §1; `docs/guia-teste/gates-e-anti-skip.md`; `docs/guia-administrador/configuracao.md` §2–§3; `docs/guia-desenvolvedor/pool-e-transacoes.md` §1 e §3; `docs/arquitetura/retencao-e-capacidade.md`; `docs/arquitetura/seguranca.md`; issue [#121](https://github.com/lucascantarelli/wyd/issues/121); `specs/regras/capacidades.md` §2–§6; `pendencias-de-fechamento.md` §6.6.7 (`Q-BLK-07` = A), §6.6.22.5 (`Q-BLK-19` = A) e §6.6.26 (`Q-BLK-24` = A)
+> Base: `AGENTS.md` §8; `docs/planos/plano-de-qualidade-e-gates.md` §1; `docs/guia-teste/gates-e-anti-skip.md`; `docs/guia-administrador/configuracao.md` §2–§3; `docs/guia-desenvolvedor/pool-e-transacoes.md` §1 e §3; `docs/arquitetura/retencao-e-capacidade.md`; `docs/arquitetura/seguranca.md`; issue [#121](https://github.com/lucascantarelli/wyd/issues/121); `specs/regras/capacidades.md` §2–§6; `lacunas.md` §6.6.7 (`Q-BLK-07` = A), §6.6.22.5 (`Q-BLK-19` = A) e §6.6.26 (`Q-BLK-24` = A)
 > Revisado em: 2026-12-02
 
 **Estado:** proposto (2026-11-24)
@@ -10,10 +10,10 @@
 nasce com **limiar só onde há fonte** e **“a medir”** onde não há. A leva de `Q-BLK-07` são **três** `RNF-DB`
 com número rastreável e **dois** com métrica declarada e sem limiar até `M20` executar; `Q-BLK-24`
 acrescenta **dois** blocos (§6 e §7), porque concorrência de escrita e espera por conexão não eram
-enunciadas por nenhum dos cinco anteriores; `Q-BLK-19` acrescenta **seis** (§8–§13), um por gate de série
+enunciadas por nenhum dos cinco anteriores; `Q-BLK-19` acrescenta **seis** (§8–§13), um por verificação de série
 que já governava capacidade na matriz. Nenhum número foi escolhido por estimativa: cinco já valem no
 projeto, dois ficam **a medir**, um — o limiar de `RNF-DB-006` — entra **declarado sem página de fonte**
-(§6), e os seis de §8–§13 são **limiares do gate que os mede** (0 violação ou 100 %), não número novo.
+(§6), e os seis de §8–§13 são **limiares da verificação que os mede** (0 violação ou 100 %), não número novo.
 
 **A regra que fecha a página:** medir e publicar um número **sem** limiar aprovado **reprova**. Quem quiser
 p95 ou tempo de boot com teto traz a medição para aprovação — não fixa o número na página.
@@ -22,7 +22,7 @@ p95 ou tempo de boot com teto traz a medição para aprovação — não fixa o 
 
 | Campo | Conteúdo |
 |---|---|
-| Métrica | percentual de cobertura por sistema, medida no gate |
+| Métrica | percentual de cobertura por sistema, medida na verificação |
 | Limiar | **≥ 85 %** por sistema |
 | Como medir | job `coverage-db` do `ci.yml`: PostgreSQL 17, todos os alvos de `wyd-db` no estado de banco que cada um exige e `cargo llvm-cov report --fail-under-lines 85` sobre o código de produção de `crates/wyd-db/src` — `bin/` e `tests/` fora (2026-12-07) |
 | Reprova | cobertura abaixo de 85 %, ou cobertura de linha apresentada como prova de capacidade |
@@ -34,7 +34,7 @@ comando do job, executado do zero na configuração final (com a série de 36 e 
 por consulta): **88,28%** de linha (**2320 de 2628**) sem os
 dois `bin/` e **80,20%** (2353 de 2934) contando-os; os dois `bin/` são composition root, provados por
 processo, como nos jobs de `wyd-bots`/`wyd-server`. O piso de 85% é atingido com **86 linhas** de folga, e a
-célula virou `V` em `rastreabilidade.md`: é o `D-02 = B` cumprido — o gate do sistema fechou e a cobertura
+célula virou `V` em `rastreabilidade.md`: é o `D-02 = B` cumprido — a verificação do sistema fechou e a cobertura
 que ele exige passou a ser medida e publicada, não reescrita.
 
 **Recorte medido, não declarado:** `cargo llvm-cov` descarta `--ignore-filename-regex` quando acompanhado
@@ -76,9 +76,9 @@ concorrente falha em vez de ficar pendurada. É o único limiar de tempo que o p
 
 | Campo | Conteúdo |
 |---|---|
-| Métrica | contagem de `SKIP`/`#[ignore]` novos no gate |
+| Métrica | contagem de `SKIP`/`#[ignore]` novos na verificação |
 | Limiar | **0** |
-| Como medir | regra do gate de teste, que reprova `SKIP` silencioso |
+| Como medir | regra da verificação de teste, que reprova `SKIP` silencioso |
 | Reprova | qualquer teste novo ignorado sem regra que o autorize |
 | Fonte | [`gates-e-anti-skip.md`](../../../../wyd-docs/docs/sistemas/wyd-db/guia-teste/gates-e-anti-skip.md) |
 
@@ -111,7 +111,7 @@ existe. A forma da métrica continua p95, não média; leitura de personagem, n�
 
 **Por que o número não é limiar:** a medição existe desde 2026-12-02 e vive em `specs/alvos/sistema-pg.md`
 §2, porque tempo de boot depende de volume, host e rede; publicar teto exigiria decisão do dono, e nenhum
-existe. O evento de boot que o planejamento menciona — “a série herdada não é lida no boot” — continua sendo
+existe. O evento de boot que o planejamento menciona — “a série de migrations não é lida no boot” — continua sendo
 **critério funcional**, não prazo. O boot "até a primeira conexão **aceita**" é do listener, e portanto da
 prontidão do `wyd-server` (`WYDSRV-F1`), não desta métrica.
 
@@ -155,83 +155,83 @@ declarado.
 disco — esses continuam fora de escopo por `WYDDB-026` (`pool-e-transacoes.md` §8). O orçamento de **53 de
 97** conexões é de §2 daquele guia; aqui só se exige que a espera termine.
 
-## 8. `RNF-DB-008` — a série é contígua e reversível (gate `estrutura`)
+## 8. `RNF-DB-008` — a série é contígua e reversível (verificação `estrutura`)
 
 | Campo | Conteúdo |
 |---|---|
 | Métrica | conformidade estrutural da série: `0001`…`0034` sem furo nem repetição; `down` de cada arquivo desfazendo o seu `up`; nenhuma `REFERENCES` para arquivo posterior; nenhum `INSERT` de seed antes do `CREATE TABLE` da tabela |
 | Limiar | **0** violação nas quatro condições; ao fim do `down` de todos, **0** tabela e **0** view nos quatro schemas |
-| Como medir | gate `estrutura` ([`plano-de-qualidade-e-gates.md`](../planos/plano-de-qualidade-e-gates.md) §1): `psql` no PG17 efêmero, aplicar, `down` de todos, contar `pg_tables`/views; e `contrato_migrations` (`serie_contigua`, `down_completo`, `fk_sem_futuro`, `seed_depois_da_tabela`, `apply_reapply_drift`) |
+| Como medir | verificação `estrutura` ([`plano-de-qualidade-e-gates.md`](../planos/plano-de-qualidade-e-gates.md) §1): `psql` no PG17 efêmero, aplicar, `down` de todos, contar `pg_tables`/views; e `contrato_migrations` (`serie_contigua`, `down_completo`, `fk_sem_futuro`, `seed_depois_da_tabela`, `apply_reapply_drift`) |
 | Reprova | arquivo faltando, lacuna na numeração, tabela ou view sobrando ao fim do `down`, FK apontando para frente, seed antes da tabela |
-| Fonte | gate `estrutura` de [`plano-de-qualidade-e-gates.md`](../planos/plano-de-qualidade-e-gates.md) §1; os **34** arquivos têm dono em `plano-migrations.md` §3 |
+| Fonte | verificação `estrutura` de [`plano-de-qualidade-e-gates.md`](../planos/plano-de-qualidade-e-gates.md) §1; os **34** arquivos têm dono em `plano-migrations.md` §3 |
 
-Governa **6** capacidades: `CAP-01`–`CAP-05` e `CAP-09` (`specs/regras/capacidades.md` §2 e §3). O gate já existia e já reprovava; o que faltava era o requisito que a matriz pudesse citar em vez
-do nome solto do gate (`Q-BLK-19` = A).
+Governa **6** capacidades: `CAP-01`–`CAP-05` e `CAP-09` (`specs/regras/capacidades.md` §2 e §3). A verificação já existia e já reprovava; o que faltava era o requisito que a matriz pudesse citar em vez
+do nome solto da verificação (`Q-BLK-19` = A).
 
-## 9. `RNF-DB-009` — toda constraint é nomeada e violável em teste (gate `constraints`)
+## 9. `RNF-DB-009` — toda constraint é nomeada e violável em teste (verificação `constraints`)
 
 | Campo | Conteúdo |
 |---|---|
 | Métrica | proporção de `PRIMARY KEY`, `UNIQUE`, `CHECK` e `FOREIGN KEY` com `CONSTRAINT nome`, e de constraints com um teste que as viole recebendo o erro esperado |
 | Limiar | **100 %** nomeadas e **0** constraint sem teste que a viole |
-| Como medir | gate `constraints` ([`plano-de-qualidade-e-gates.md`](../planos/plano-de-qualidade-e-gates.md) §1): `contrato_migrations` para o nome e `sistema_pg` para a violação com o SQLSTATE esperado |
+| Como medir | verificação `constraints` ([`plano-de-qualidade-e-gates.md`](../planos/plano-de-qualidade-e-gates.md) §1): `contrato_migrations` para o nome e `sistema_pg` para a violação com o SQLSTATE esperado |
 | Reprova | constraint anônima, ou invariante sem teste que a recuse |
-| Fonte | gate `constraints` de [`plano-de-qualidade-e-gates.md`](../planos/plano-de-qualidade-e-gates.md) §1; a regra “constraint sem teste é comentário” é de `padrao-banco.md` §10 |
+| Fonte | verificação `constraints` de [`plano-de-qualidade-e-gates.md`](../planos/plano-de-qualidade-e-gates.md) §1; a regra “constraint sem teste é comentário” é de `padrao-banco.md` §10 |
 
-Governa `CAP-06`. O limiar é **100 %/0** porque o gate não aceita parcial: constraint nomeada sem teste
+Governa `CAP-06`. O limiar é **100 %/0** porque a verificação não aceita parcial: constraint nomeada sem teste
 continua sendo invariante não provada.
 
-## 10. `RNF-DB-010` — nenhum tipo proibido na série (gate `tipos`)
+## 10. `RNF-DB-010` — nenhum tipo proibido na série (verificação `tipos`)
 
 | Campo | Conteúdo |
 |---|---|
 | Métrica | ocorrências de `serial`, `timestamp` sem fuso, `time`, `money`, `varchar` e `enum` em coluna da série |
 | Limiar | **0** ocorrência de qualquer um dos seis |
-| Como medir | gate `tipos` ([`plano-de-qualidade-e-gates.md`](../planos/plano-de-qualidade-e-gates.md) §1): conferência manual hoje; o gate automático é do PR de ferramentas, ainda em espera |
+| Como medir | verificação `tipos` ([`plano-de-qualidade-e-gates.md`](../planos/plano-de-qualidade-e-gates.md) §1): conferência manual hoje; a verificação automático é do PR de ferramentas, ainda em espera |
 | Reprova | qualquer tipo proibido em coluna, inclusive em tabela nova |
-| Fonte | gate `tipos` de [`plano-de-qualidade-e-gates.md`](../planos/plano-de-qualidade-e-gates.md) §1; a lista de tipos é a mesma de `padrao-banco.md` §4 |
+| Fonte | verificação `tipos` de [`plano-de-qualidade-e-gates.md`](../planos/plano-de-qualidade-e-gates.md) §1; a lista de tipos é a mesma de `padrao-banco.md` §4 |
 
-Governa `CAP-07`. A conferência manual é **falha declarada** enquanto o gate automático não existe —
+Governa `CAP-07`. A conferência manual é **falha declarada** enquanto a verificação automático não existe —
 não é “verde por ausência” ([`plano-de-qualidade-e-gates.md`](../planos/plano-de-qualidade-e-gates.md) §6).
 
-## 11. `RNF-DB-011` — catálogo e série descrevem o mesmo schema (gate `catálogo`)
-**Sem arquivo no repositório:** `dicionario-dados/banco-catalogo.md` — caminho planejado (ou nome do legado citado como referência); nenhum desses arquivos está versionado hoje.
+## 11. `RNF-DB-011` — catálogo e série descrevem o mesmo schema (verificação `catálogo`)
+**Sem arquivo no repositório:** `dicionario-dados/banco-catalogo.md` — caminho planejado (ou nome de referência citado como referência); nenhum desses arquivos está versionado hoje.
 
 | Campo | Conteúdo |
 |---|---|
 | Métrica | tabelas e views do documento gerado contra as da série, com schema, nota e fonte |
 | Limiar | **109** tabelas e **2** views idênticas entre documento e série; **0** divergência |
-| Como medir | gate `catálogo` ([`plano-de-qualidade-e-gates.md`](../planos/plano-de-qualidade-e-gates.md) §1): `node tools/content/check-migrations.mjs` (previsto) e `contrato_catalogo` |
+| Como medir | verificação `catálogo` ([`plano-de-qualidade-e-gates.md`](../planos/plano-de-qualidade-e-gates.md) §1): `node tools/content/check-migrations.mjs` (previsto) e `contrato_catalogo` |
 | Reprova | tabela ausente, tabela sem schema, tabela sem nota ou contagem divergente |
-| Fonte | gate `catálogo` de [`plano-de-qualidade-e-gates.md`](../planos/plano-de-qualidade-e-gates.md) §1; as **109** tabelas e **2** views têm dono em `plano-migrations.md` §3; a página do catálogo é `Q-BLK-20` |
+| Fonte | verificação `catálogo` de [`plano-de-qualidade-e-gates.md`](../planos/plano-de-qualidade-e-gates.md) §1; as **109** tabelas e **2** views têm dono em `plano-migrations.md` §3; a página do catálogo é `Q-BLK-20` |
 
 Governa `CAP-08`, que hoje **não tem ambiente**: o documento `dicionario-dados/banco-catalogo.md` não
 existe e o leitor atual não entende `CREATE TABLE esquema.tabela` (`specs/alvos/contrato-catalogo.md` §3).
-O requisito existe e é verificável no dia em que o gate rodar; o que não existe é o insumo. Em 2026-11-24,
+O requisito existe e é verificável no dia em que a verificação rodar; o que não existe é o insumo. Em 2026-11-24,
 `Q-BLK-20` = **A** declarou `CAP-08` **não executável na `0.1.0`**; o requisito segue válido para depois da
 release, quando o dicionário e o leitor existirem.
 
-## 12. `RNF-DB-012` — a fronteira entre papéis é provada (gate `fronteira`)
+## 12. `RNF-DB-012` — a fronteira entre papéis é provada (verificação `fronteira`)
 
 | Campo | Conteúdo |
 |---|---|
 | Métrica | escrita de um papel em schema de outro, e leitura cruzada fora de view |
 | Limiar | **0** escrita cruzada aceita (todo `INSERT`/`UPDATE`/`DELETE` de `wyd_portal` em `game` devolve `42501`) e **0** leitura crua de `portal.person` pelo papel de jogo |
-| Como medir | gate `fronteira` ([`plano-de-qualidade-e-gates.md`](../planos/plano-de-qualidade-e-gates.md) §1): `sistema_sessoes` e `psql` com a DSN de cada papel |
+| Como medir | verificação `fronteira` ([`plano-de-qualidade-e-gates.md`](../planos/plano-de-qualidade-e-gates.md) §1): `sistema_sessoes` e `psql` com a DSN de cada papel |
 | Reprova | a escrita passa, ou a leitura crua funciona |
-| Fonte | gate `fronteira` de [`plano-de-qualidade-e-gates.md`](../planos/plano-de-qualidade-e-gates.md) §1; o mapa de privilégio por papel é de [`seguranca.md`](../../../../wyd-docs/docs/sistemas/wyd-db/arquitetura/seguranca.md) |
+| Fonte | verificação `fronteira` de [`plano-de-qualidade-e-gates.md`](../planos/plano-de-qualidade-e-gates.md) §1; o mapa de privilégio por papel é de [`seguranca.md`](../../../../wyd-docs/docs/sistemas/wyd-db/arquitetura/seguranca.md) |
 
-Governa `CAP-20`; `CAP-21` já tem requisito próprio (`RF-DB-011`) e usa o mesmo gate como prova adicional.
+Governa `CAP-20`; `CAP-21` já tem requisito próprio (`RF-DB-011`) e usa o mesmo verificação como prova adicional.
 
-## 13. `RNF-DB-013` — o ambiente é nomeado, não adivinhado (gate `ambiente`)
+## 13. `RNF-DB-013` — o ambiente é nomeado, não adivinhado (verificação `ambiente`)
 
 | Campo | Conteúdo |
 |---|---|
 | Métrica | comportamento com a DSN ausente e leitura de `DATABASE_URL` pelo binário |
 | Limiar | **0** default silencioso e **0** leitura de `DATABASE_URL`; toda execução sem a variável falha **nomeando-a** |
-| Como medir | gate `ambiente` ([`plano-de-qualidade-e-gates.md`](../planos/plano-de-qualidade-e-gates.md) §1): executar sem a variável e conferir a mensagem; busca por `DATABASE_URL` no código |
+| Como medir | verificação `ambiente` ([`plano-de-qualidade-e-gates.md`](../planos/plano-de-qualidade-e-gates.md) §1): executar sem a variável e conferir a mensagem; busca por `DATABASE_URL` no código |
 | Reprova | erro genérico, default silencioso ou leitura de `DATABASE_URL` |
-| Fonte | gate `ambiente` de [`plano-de-qualidade-e-gates.md`](../planos/plano-de-qualidade-e-gates.md) §1; os nomes das variáveis têm dono em `src/provision/spec.md` §3 |
+| Fonte | verificação `ambiente` de [`plano-de-qualidade-e-gates.md`](../planos/plano-de-qualidade-e-gates.md) §1; os nomes das variáveis têm dono em `src/provision/spec.md` §3 |
 
 Governa `CAP-22`. O limiar não fixa o texto da mensagem: exige que ela **nomeie** a variável faltante.
 
@@ -250,7 +250,7 @@ tem dono.
 | segurança | papel por serviço, segredo por tipo e lugar, `42501` provado | [`seguranca.md`](../../../../wyd-docs/docs/sistemas/wyd-db/arquitetura/seguranca.md) |
 | capacidade | teto de **97** conexões e orçamento de **53** | [`pool-e-transacoes.md`](../../../../wyd-docs/docs/sistemas/wyd-db/guia-desenvolvedor/pool-e-transacoes.md) §2 |
 | retenção | prazos por categoria, já decididos | [`retencao-e-capacidade.md`](../../../../wyd-docs/docs/sistemas/wyd-db/arquitetura/retencao-e-capacidade.md) |
-| gate de série | `RNF-DB-008` a `RNF-DB-013`: forma, constraints, tipos, catálogo, fronteira e ambiente | esta página; prova em [`plano-de-qualidade-e-gates.md`](../planos/plano-de-qualidade-e-gates.md) §1 |
+| verificação de série | `RNF-DB-008` a `RNF-DB-013`: forma, constraints, tipos, catálogo, fronteira e ambiente | esta página; prova em [`plano-de-qualidade-e-gates.md`](../planos/plano-de-qualidade-e-gates.md) §1 |
 
 Nenhuma dessas linhas cria requisito que não esteja enunciado acima: cada uma aponta o dono. O que esta página acrescenta é o
 **limiar com número** e a **pendência declarada** — nada além.

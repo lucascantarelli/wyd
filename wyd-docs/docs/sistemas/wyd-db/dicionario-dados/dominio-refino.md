@@ -1,10 +1,8 @@
 > Pergunta: "como refino, SANC, composição, gema e acessório são representados, e como o staff sobrescreve a base?"
 > Público: Arquiteto de schema e desenvolvedor do `wyd-db`
 > Dono: equipe do wyd-db
-> Base: `ddl-confirmado.md` §5.22, §5.23; `migrations-checklist.md` §2
-> Revisado em: 2026-11-21
 
-**Estado:** proposto (2026-11-21) — DDL fechado, série não aplicada; o seed `0023` segue `bloqueada`.
+**Estado:** proposto.
 
 ## Propósito do domínio
 
@@ -78,8 +76,8 @@ chave inexistente é impossível; apagar a linha base leva a edição junto.
 
 | Ponto | Falta |
 |---|---|
-| famílias e semântica de `refine_rate.step` | ficha do legado, sem trace no planejamento novo |
+| famílias e semântica de `refine_rate.step` | ficha de referência, sem trace no especificação atual |
 | exaustividade das células de `sanc_rate` | regra de "célula ausente" no runtime |
-| famílias/chaves de `combine_value` | lista medida no legado, sem confirmação |
+| famílias/chaves de `combine_value` | lista medida na referência, sem confirmação |
 | receitas, transições e bônus do acessório | origem posterior ao 7662; sem regra oficial |
 | por que o staff edita cada família | operação; nenhum uso medido |

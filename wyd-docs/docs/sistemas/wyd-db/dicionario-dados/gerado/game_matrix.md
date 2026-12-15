@@ -1,13 +1,10 @@
 > Pergunta: "o que `content.game_matrix` guarda e por que cada linha é um array em vez de colunas nomeadas?"
 > Público: Desenvolvedor do `wyd-db` e revisor de schema
 > Dono: equipe do wyd-db
-> Base: `ddl-confirmado.md` §5.21; `migrations-checklist.md` §2; `plano-migrations.md` §3
-> Revisado em: 2026-11-21
 
-**Estado:** proposto (2026-11-21) — DDL confirmado, série não aplicada.
+**Estado:** proposto.
 
 ## Papel
-**Sem arquivo no repositório:** `gameconfig.txt` — caminho planejado (ou nome do legado citado como referência); nenhum desses arquivos está versionado hoje.
 
 Bloco numérico do `gameconfig.txt` na ordem do arquivo: uma linha por posição `(seção, bloco, linha)`, sem
 nome de coluna para cada número.

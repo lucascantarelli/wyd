@@ -13,7 +13,7 @@ Requisito sem critério de aceitação é intenção. Numeração `RF-OPS-nnn` (
 ### RF-OPS-001 — Executar CI em PR
 - **Entrada:** PR tocando código/docs.
 - **Saída:** workflow verde.
-- **Aceitação:** build, teste, cobertura, gate de docs.
+- **Aceitação:** build, teste, cobertura, verificação de docs.
 - **Contrato:** `ci`.
 
 ### RF-OPS-002 — Construir imagem reproduzível
@@ -46,11 +46,11 @@ Requisito sem critério de aceitação é intenção. Numeração `RF-OPS-nnn` (
 - **Aceitação:** permissões mínimas; rollback validado.
 - **Contrato:** `deploy`, `LPDOC-01`.
 
-### RF-OPS-007 — Executar gate do projeto
-- **Entrada:** `docker compose --profile gate`.
+### RF-OPS-007 — Executar verificação do projeto
+- **Entrada:** `docker compose `.
 - **Saída:** verde.
 - **Aceitação:** censos coincidem.
-- **Contrato:** `gate`.
+- **Contrato:** `verificação`.
 
 ## Requisitos não funcionais
 
@@ -60,6 +60,6 @@ Requisito sem critério de aceitação é intenção. Numeração `RF-OPS-nnn` (
 | RNF-OPS-002 | Terceiros pinados por SHA | varredura |
 | RNF-OPS-003 | Sem segredo no repo | varredura |
 | RNF-OPS-004 | Sem payload/PII em log | varredura de log |
-| RNF-OPS-005 | Cobertura mínima de 85% onde aplicável | gate de cobertura |
+| RNF-OPS-005 | Cobertura mínima de 85% onde aplicável | verificação de cobertura |
 
 *Página de planejamento. Nenhum requisito foi implementado.*

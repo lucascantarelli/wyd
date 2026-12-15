@@ -12,12 +12,12 @@ de versão do conteúdo. Tudo que vem depois pressupõe este arquivo aplicado.
 
 !!! note "Aplicado em 2026-11-24"
     O arquivo `crates/wyd-db/migrations/0001_bootstrap.sql` existe e a série aplicou do zero em PostgreSQL 17
-    nessa data, como `wyd_migrator` (`planejamento-0.1.0/wyd-db/pendencias-de-fechamento.md` §6.6.30). O
+    nessa data, como `wyd_migrator` (`planejamento-0.1.0/wyd-db/lacunas.md` §6.6.30). O
     DDL continua sendo o de `ddl-confirmado.md` §3, dono do texto; as provas de §9 não foram executadas uma a uma
     nesta leva.
 
 ## 1. Identificação
-**Sem arquivo no repositório:** `db/roles.sql` — caminho planejado (ou nome do legado citado como referência); nenhum desses arquivos está versionado hoje.
+**Sem arquivo no repositório:** `db/roles.sql` — caminho planejado (ou nome de referência citado como referência); nenhum desses arquivos está versionado hoje.
 
 | Campo | Valor |
 |---|---|
@@ -39,7 +39,7 @@ depois por `wyd_migrator` já nasça com o privilégio certo — mais a função
 linha que registra a versão do conteúdo.
 
 ## 3. Pré-requisitos de ambiente
-**Sem arquivo no repositório:** `db/roles.sql` — caminho planejado (ou nome do legado citado como referência); nenhum desses arquivos está versionado hoje.
+**Sem arquivo no repositório:** `db/roles.sql` — caminho planejado (ou nome de referência citado como referência); nenhum desses arquivos está versionado hoje.
 
 Os seis papéis de cluster — `wyd_owner`, `wyd_migrator`, `wyd_game`, `wyd_portal`, `wyd_admin` e
 `wyd_read` — precisam existir **antes** deste arquivo, junto com a membership `wyd_migrator` →
@@ -62,7 +62,7 @@ porque o runner cria o ledger em `public` antes do primeiro arquivo e, no PG15+,
 `prepare` com `42501`, antes de chegar a este arquivo.
 
 ## 4. DDL do `up`
-**Sem arquivo no repositório:** `db/roles.sql` — caminho planejado (ou nome do legado citado como referência); nenhum desses arquivos está versionado hoje.
+**Sem arquivo no repositório:** `db/roles.sql` — caminho planejado (ou nome de referência citado como referência); nenhum desses arquivos está versionado hoje.
 
 Arquivo completo, pronto para colar. Os marcadores `-- migrate:up` e `-- migrate:down` ficam sozinhos
 na linha porque o runner os procura assim.
@@ -199,7 +199,7 @@ DROP TABLE content.content_version;
 DROP FUNCTION ops.fn_set_updated_at();
 
 -- Sem CASCADE de propósito: se sobrar objeto de outro arquivo aqui, o down falha alto em vez de
--- apagar o que não é dele. É o gate de que cada arquivo derruba o próprio `up`.
+-- apagar o que não é dele. É a verificação de que cada arquivo derruba o próprio `up`.
 DROP SCHEMA ops;
 DROP SCHEMA portal;
 DROP SCHEMA game;
@@ -229,7 +229,7 @@ sem que ninguém soubesse que ela ficou.
 
 ## 9. Prova de execução
 
-PG17 efêmero, sem tocar a série herdada nem o banco de desenvolvimento de ninguém. A prova supõe o
+PG17 efêmero, sem tocar as migrations aplicadas nem o banco de desenvolvimento de ninguém. A prova supõe o
 pré-requisito de §3 já aplicado (`wyd-db provision apply`) e a conexão sendo **`wyd_migrator`** — o
 preflight do runner (`src/migrate/spec.md` §7) recusa qualquer outro papel; com outro papel, os default
 privileges de §7 não valem e as provas 6–8 mentem.
@@ -256,11 +256,11 @@ psql "$DSN" -v ON_ERROR_STOP=1 -f crates/wyd-db/migrations/0001_bootstrap.sql
 | 14 | `USAGE` de `ops` para quem só acrescenta | `SELECT has_schema_privilege('wyd_game','ops','USAGE'), has_schema_privilege('wyd_portal','ops','USAGE');` | `t \| t` — é o que faz o `GRANT INSERT` de `0002` valer |
 | 15 | o `down` não fecha o ledger | aplicar o bloco `-- migrate:down` e então `SELECT count(*) FROM public.schema_migrations;` | `0` — **não** `42501`: prova que o `USAGE` do migrator em `public` não vem da série |
 
-A prova 13 (up → down → up) é o gate de verdade deste arquivo: ele só existe depois que `0001`–`0007`
+A prova 13 (up → down → up) é a verificação de verdade deste arquivo: ele só existe depois que `0001`–`0007`
 estiverem inteiros, porque até lá os outros schemas têm menos objeto do que terão.
 
 ## 10. O que este arquivo não decide
-**Sem arquivo no repositório:** `db/roles.sql` — caminho planejado (ou nome do legado citado como referência); nenhum desses arquivos está versionado hoje.
+**Sem arquivo no repositório:** `db/roles.sql` — caminho planejado (ou nome de referência citado como referência); nenhum desses arquivos está versionado hoje.
 
 | Assunto | Onde é decidido |
 |---|---|

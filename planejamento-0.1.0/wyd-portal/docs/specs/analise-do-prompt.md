@@ -18,7 +18,7 @@ separa o que já foi decidido do que continua intenção, e diz o que o planejam
 | §3 (descoberta) | auditar Next.js, extrair ativos de `client/`, pesquisar referências | diagnóstico de implementação, não de planejamento; ver §3 abaixo |
 | §4 (design system) | tema claro/escuro, tipografia, motion, imagens geradas | `RNF-POR-003` (contraste/foco) e decisão de UI na fatia de implementação |
 | §5.1–§5.3 (público) | home, notícias, rankings, WYDpedia, atlas | `RF-POR-005` a `RF-POR-009` e rotas 1–13 |
-| §6.1–§6.3 (admin) | NOC, jogadores, economia, CMS, launcher, logs e monitoramento | `RF-POR-010` a `RF-POR-018` e rotas 23–43; as seis telas de monitoramento do legado têm paridade em `monitoramento.md` §7 |
+| §6.1–§6.3 (admin) | NOC, jogadores, economia, CMS, launcher, logs e monitoramento | `RF-POR-010` a `RF-POR-018` e rotas 23–43; as seis telas de monitoramento de referência têm paridade em `monitoramento.md` §7 |
 | §7 (padrões) | TypeScript estrito, `zod`, performance, SEO | `RNF-POR-001` a `RNF-POR-006` |
 | §8 (workflow) | cinco etapas de execução | `docs/planos/reorganizacao-em-camadas.md`, com as 12 fatias publicadas como issues |
 | §9 (escopo 2026-11-20) | portal público **e** admin inteiro, admin configura o servidor | decisão `M21`; base deste plano |

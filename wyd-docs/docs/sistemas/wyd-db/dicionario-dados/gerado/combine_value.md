@@ -1,10 +1,8 @@
 > Pergunta: "o que `content.combine_value` guarda por família e chave e por que cada linha tem só uma unidade?"
 > Público: Desenvolvedor do `wyd-db` e revisor de schema
 > Dono: equipe do wyd-db
-> Base: `ddl-confirmado.md` §5.22; `migrations-checklist.md` §2; `plano-migrations.md` §3
-> Revisado em: 2026-11-22
 
-**Estado:** proposto (2026-11-22) — DDL confirmado, série não aplicada.
+**Estado:** proposto.
 
 ## Papel
 
@@ -60,7 +58,7 @@ Nenhum além do índice da PK, que cobre a busca por `(family, key)` e a FK do o
 Uma linha com `rate_bps` **e** `coin` não existe por construção, então "somar taxa e custo" é leitura
 errada: são unidades alternativas, e o tipo de valor é decidido por qual coluna está preenchida. `coin`
 está na menor unidade da moeda — a conversão é do runtime. E família/chave não são enums: o conjunto é
-da ficha do legado (`H`), sem verificação no cliente.
+da ficha de referência (`H`), sem verificação no cliente.
 
 ## Papéis
 

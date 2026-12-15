@@ -1,10 +1,8 @@
 > Pergunta: "que recurso de escrita esta documentação usa, com que sintaxe e quando vale a pena?"
 > Público: quem escreve ou revisa páginas publicadas
 > Dono: equipe do wyd-docs
-> Base: `wyd-docs/zensical.toml`; `convencoes.md`
-> Revisado em: 2026-12-06
 
-**Estado:** aceito (2026-12-06)
+**Estado:** aceito.
 
 # Exemplos — o catálogo do que a página pode usar
 
@@ -48,13 +46,13 @@ conteúdo que o leitor precisa ler em sequência.
 === "Linux ou macOS"
 
     ```bash
-    uv run --project wyd-ops wyd-ops docs build
+ make doc-build
     ```
 
-=== "Windows (Git Bash)"
+=== "Windows (WSL)"
 
     ```bash
-    uv run --project wyd-ops wyd-ops docs build
+ wsl -- bash -lc 'make doc-build'
     ```
 
 ## 🧜 Diagramas: relação que a tabela não mostra
@@ -64,7 +62,7 @@ Um diagrama por relação. Fluxo é `flowchart`; troca entre componentes é `seq
 
 ```mermaid
 flowchart LR
-  P["Página no sistema dono"] --> G["gate: forma e link"]
+  P["Página no sistema dono"] --> G["revisão: forma e link"]
   G --> B["build: strict"]
   B --> S["site publicado"]
 ```
@@ -76,9 +74,9 @@ seção, um por título, nunca no meio da frase.
 
 | Uso | Sintaxe | Exemplo |
 |---|---|---|
-| ícone Material | `:material-database:` | :material-database: banco |
-| ícone Lucide | `:lucide-terminal:` | :lucide-terminal: terminal |
-| ícone Octicons | `:octicons-check-16:` | :octicons-check-16: conferido |
+| ícone Material | `:material-database:` |:material-database: banco |
+| ícone Lucide | `:lucide-terminal:` |:lucide-terminal: terminal |
+| ícone Octicons | `:octicons-check-16:` |:octicons-check-16: conferido |
 | emoji Unicode | direto no texto | 🗄️ 🧪 ⚙️ |
 
 ## 🔗 Link, caminho e âncora
@@ -91,8 +89,8 @@ seção, um por título, nunca no meio da frase.
 | fonte externa | link com o nome do documento, não "clique aqui" |
 
 > [!WARNING] Link para fora de `docs/` reprova
-> O gate confere cada link do site gerado. Se o alvo não é publicado, ele vira caminho em `code` —
-> trocar por link só para o build passar é o erro que o próprio gate precisa pegar.
+> O build estrito confere cada link do site gerado. Se o alvo não é publicado, ele vira caminho em `code` —
+> trocar por link só para o build passar é o erro que a própria verificação precisa pegar.
 
 ## 📊 Tabela: comparar, não listar
 
@@ -123,7 +121,7 @@ Cartão é para **navegação**, não para texto corrido: cada cartão leva a um
 
 <div class="grid cards" markdown>
 
--   :material-file-document-check:{.lg.middle } **Forma da página**
+-:material-file-document-check:{.lg.middle } **Forma da página**
 
     ---
 
@@ -131,11 +129,11 @@ Cartão é para **navegação**, não para texto corrido: cada cartão leva a um
 
     [:octicons-arrow-right-24: Convenções](../sistemas/wyd-docs/convencoes.md)
 
--   :material-account-edit:{.lg.middle } **Processo de autoria**
+-:material-account-edit:{.lg.middle } **Processo de autoria**
 
     ---
 
-    Teto de páginas, gate, PR e pedido de revisão.
+    Teto de páginas, verificação, PR e pedido de revisão.
 
     [:octicons-arrow-right-24: Guia do autor](../sistemas/wyd-docs/guia-autor/index.md)
 

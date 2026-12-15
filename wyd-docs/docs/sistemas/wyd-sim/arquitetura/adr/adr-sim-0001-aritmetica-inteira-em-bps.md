@@ -2,24 +2,15 @@
 
 > Pergunta: "com que números o `wyd-sim` calcula, e como o resultado é reproduzível entre plataformas?"
 > Público: Arquitetura, desenvolvimento do sim e do core, QA
-> Dono: equipe do `wyd-sim` (decisão do dono em 2026-11-23)
-> Base: `docs/proposta-decisoes-sim.md` §4 (`Q-SIM-4`); `lacunas.md` `LSIM-04`; `wyd-db/padrao-banco.md` `P-07`; `wyd-sim-0.1.0.md` §2
-> Revisado em: 2026-11-23
+> Dono: equipe do `wyd-sim`
 
-**Estado:** aceito (2026-11-23) — aprovado pelo dono em `Q-SIM-4` = A.
-
-**Implementação:** [#434](https://github.com/lucascantarelli/wyd/issues/434)
+**Estado:** aceito.
 
 ## Contexto
 
 `LSIM-04` estava aberta: não havia política aritmética, e `f64` diverge entre plataformas, quebrando o
 determinismo que é a garantia central do sistema ("mesma entrada, mesma saída"). O banco já fixa
 dinheiro inteiro (`P-07`).
-
-**Medido em 2026-11-23:** vida, AC e dano são `INTEGER`/`SMALLINT` em `game.character_scores`
-(`wyd-db/migrations/0006_game_character.md`), o dano de arena é `BIGINT` (`0028`), dinheiro é inteiro na
-menor unidade e percentual é bps inteiro (`0011`, `0021`, `0034`); **nenhuma** migration escrita tem
-coluna `NUMERIC`, `REAL`, `DOUBLE` ou `FLOAT` — a busca só encontra essas palavras em prosa.
 
 ## Decisão
 
@@ -61,13 +52,13 @@ específica que comprovadamente precise de sub-unidade, com a escala declarada n
 ## Como verificar
 
 A decisão está em vigor quando as fixtures de `tests/fixtures/sim/<formula>.json` trouxerem entrada,
-saída esperada e o cabeçalho `formula_version`/`content_version`, e quando o gate do sistema recusar
+saída esperada e o cabeçalho `formula_version`/`content_version`, e quando a verificação do sistema recusar
 `f64` em caminho de estado. **Hoje nenhuma fórmula, vetor ou fixture existe** — a decisão fixa a
 aritmética, não o cálculo.
 
 ## Referências
 
-- Decisão: `Q-SIM-4` = A (2026-11-23), em `docs/proposta-decisoes-sim.md` §4.
+- Decisão: `Q-SIM-4` = A, em `docs/proposta-decisoes-sim.md` §4.
 - Lacuna fechada: `LSIM-04`.
-- Especificação: `wyd-sim-0.1.0.md` §2 e §6 (itens 2 e 3 do gate).
+- Especificação: `wyd-sim-0.1.0.md` §2 e §6 (itens 2 e 3 da verificação).
 - Fonte do dinheiro inteiro: `wyd-db/padrao-banco.md` `P-07`.

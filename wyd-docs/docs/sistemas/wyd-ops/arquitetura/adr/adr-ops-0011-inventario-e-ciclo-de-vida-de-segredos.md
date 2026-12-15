@@ -2,17 +2,13 @@
 
 > Pergunta: "quais segredos existem, quem emite, quem consome, onde ficam e como rotacionam?"
 > Público: Arquitetura, operação, segurança e desenvolvimento
-> Dono: `wyd-ops` (decisão aprovada pelo dono em 2026-11-25)
-> Base: `docs/lacunas.md` §4 (`OPS-03.4`); `LAC-ADM-03` §3.3; `LAC-ADM-04`; `ADR-LCH-0001`; `.github/workflows/release.yml`; `docs/planos/baseline-seguranca-monitoramento-deploy.md`
-> Revisado em: 2026-11-26
+> Dono: `wyd-ops`
 
-**Estado:** aceito (2026-11-26).
-
-**Implementação:** [#427](https://github.com/lucascantarelli/wyd/issues/427)
+**Estado:** aceito.
 
 ## Contexto
 
-O contrato O4 foi aprovado na forma em 2026-11-25: inventário, emissor, consumidor, armazenamento e
+O contrato O4 foi aprovado na forma: inventário, emissor, consumidor, armazenamento e
 rotação, com segredo de controle, DSN, chave de assinatura e token de serviço separados. O que faltava
 era o registro da decisão. `LAC-ADM-03` §3.3 cobre só o token admin → servidor; `LAC-ADM-04` cobre o
 token portal → admin; a chave de assinatura e os tokens de automação vivem nos workflows, sem inventário
@@ -36,8 +32,8 @@ rotação.
 4. **Rotação por gatilho, sem periodicidade inventada:** compromisso, troca de detentor ou de
    consumidor, mudança de escopo/ambiente e antes do primeiro deploy de produção. Tokens de serviço usam
    dois valores durante a troca (`..._NEXT`), como já decidido em `LAC-ADM-04`.
-5. **Ausência de token opcional não bloqueia o gate:** `PROJECT_TOKEN` desliga só o espelho do Project;
-   `SLACK_WEBHOOK_URL` desliga só o aviso. O gate continua valendo.
+5. **Ausência de token opcional não bloqueia o CI:** `PROJECT_TOKEN` desliga só o espelho do Project;
+   `SLACK_WEBHOOK_URL` desliga só o aviso. O CI continua valendo.
 6. **`GITHUB_TOKEN` não é inventário:** é efêmero por job, emitido pelo GitHub, e não é armazenado.
 
 | Classe | Nome hoje | Emissor | Consumidor | Armazenamento | Gatilho de rotação |
@@ -82,7 +78,7 @@ rotação.
 ## Referências
 
 - Lacuna fechada: `OPS-03.4` (`planejamento-0.1.0/wyd-ops/docs/lacunas.md` §4)
-- Decisão do dono: aprovação de O4 na forma em 2026-11-25
+- Decisão do dono: aprovação de O4 na forma
 - ADRs relacionadas: `ADR-OPS-0007` (deploy), `ADR-LCH-0001` (assinatura do launcher)
 - Documentos donos: `wyd-docs/docs/sistemas/wyd-admin/arquitetura/autenticacao-e-controle.md` §2 e §3.3;
   `wyd-docs/docs/sistemas/wyd-launcher/arquitetura/adr/adr-lch-0001-manifesto-canonico-assinado.md`;

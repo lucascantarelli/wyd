@@ -3,7 +3,7 @@
 > Pergunta: "como a troca entre dois jogadores acontece sem duplicar item?"
 > Público: Produto, arquitetura, desenvolvimento e QA
 > Dono: `wyd-core` (regra) + `wyd-protocol` (fio)
-> Base: `planejamento-0.1.0/wyd-core/lacunas.md` (`LCORE-11`); `planejamento-0.1.0/wyd-ops/docs/planos/decisoes-abertas.md` §3
+> Base: `planejamento-0.1.0/wyd-core/lacunas.md` (`LCORE-11`); `planejamento-0.1.0/checklist-aceite-donos.md` §3
 > Revisado em: 2026-12-07
 
 **Estado:** aceito (2026-12-07). A decisão do dono em 2026-12-06 foi "capturar e implementar"
@@ -64,5 +64,5 @@ porta de domínio, sem payload.
 ## 6. Evidência
 
 - Decisão do dono em 2026-12-06, registrada em `planejamento-0.1.0/wyd-core/lacunas.md` (`LCORE-11`)
-  e em `planejamento-0.1.0/wyd-ops/docs/planos/decisoes-abertas.md` §3.
+  e em `planejamento-0.1.0/checklist-aceite-donos.md` §3.
 - Prova futura: teste de atomicidade com falha no meio e teste de oferta alterada após confirmação.

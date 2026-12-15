@@ -202,6 +202,6 @@ continua dependendo de `M20`.
 
 **Nota de escopo (2026-11-24):** a decisão `Q-DP-2/artefato` — parecer jurídico escrito, por
 finalidade — é de retenção/jurídico e está registrada em
-`pendencias-de-fechamento.md` §3.3.1. Ela **não reabre** nenhuma
+`lacunas.md` §3.3.1. Ela **não reabre** nenhuma
 das três decisões de capacidade: `Q-CAP-1`, `Q-CAP-2` e `Q-CAP-3` continuam resolvidas; 0 decisões de
 capacidade abertas.

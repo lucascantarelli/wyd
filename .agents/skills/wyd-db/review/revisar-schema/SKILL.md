@@ -1,6 +1,6 @@
 ---
 name: revisar-schema
-description: Revisa DDL de uma migration do wyd-db contra o padrão do banco — tipo, FK, CHECK, índice, permissão e nome — antes do merge. Use ao abrir PR que cria ou altera tabela, ao revisar PR de outra pessoa, ou quando o gate acusa constraint sem teste.
+description: Revisa DDL de uma migration do wyd-db contra o padrão do banco — tipo, FK, CHECK, índice, permissão e nome — antes do merge. Use ao abrir PR que cria ou altera tabela, ao revisar PR de outra pessoa, ou quando falta teste que prove a constraint.
 ---
 
 # Revisar schema
@@ -8,7 +8,7 @@ description: Revisa DDL de uma migration do wyd-db contra o padrão do banco —
 ## Quando usar
 
 - PR cria/altera tabela, coluna, constraint, índice ou `GRANT`.
-- O gate aponta DDL sem prova.
+- A revisão ou o CI aponta DDL sem prova.
 
 Não use para revisar texto de planejamento: isso é `review/revisar-documentacao`.
 
@@ -40,8 +40,8 @@ Não use para revisar texto de planejamento: isso é `review/revisar-documentaca
 ## Como verificar
 
 ```bash
-make db-up
-# aplica a série até o arquivo e depois roda o down dele
+docker compose up -d --wait db
+# aplica a série até o arquivo e depois roda o down dele (use docker compose up -d --wait db)
 WYD_DB_TEST_URL=... cargo test --manifest-path crates/wyd-db/Cargo.toml
 make doc-build
 ```
@@ -57,7 +57,7 @@ O ciclo `up → down → up` tem de fechar sem `ERROR`; o runner tem de aceitar 
 
 ## Armadilhas
 
-- **Ajustar o schema ao dataset herdado** em vez de medir o dado novo.
+- **Ajustar o schema aos dados de referência** em vez de medir o dado novo.
 - **CHECK que só existe no comentário** e volta como defeito em produção.
 - **`down` vazio** (aceito no `up`, reprovado no ciclo).
 - **Constraint sem teste que a prove** — o par constraint × prova é o que fecha a revisão.

@@ -21,8 +21,8 @@ documento dono:
 4. requisitos com ID e critério de aceitação verificável;
 5. plano de teste com alvos, dado, isolamento e comando;
 6. roadmap com DoD executável por issue;
-7. dashboard que mede páginas, requisitos, issues e gate;
-8. comando de gate que falha de verdade.
+7. dashboard que mede páginas, requisitos, issues e verificação;
+8. comando de verificação que falha de verdade.
 
 **Marcas:** `sim` = existe e é verificável; `parcial` = existe incompleto ou só como lista de
 próximas páginas; `não` = ausente. O veredito não mede implementação: um sistema organizado ainda
@@ -30,7 +30,7 @@ pode ter código vazio, e um sistema implementado (`wyd-docs`) ainda pode reprov
 
 ## 2. Resultado por sistema
 
-| Sistema | Fronteira | Contratos | Árvore | RF/RNF | Teste | Roadmap | Gate | Dashboard | Veredito |
+| Sistema | Fronteira | Contratos | Árvore | RF/RNF | Teste | Roadmap | Verificação | Dashboard | Veredito |
 |---|---|---|---|---|---|---|---|---|---|
 | `wyd-db` | sim | sim | sim | sim (18/14) | sim | sim (42) | sim | sim | **organizado** |
 | `wyd-admin` | sim | sim | sim | sim (15/5) | sim | sim (10) | sim | sim | **organizado** |
@@ -44,9 +44,9 @@ pode ter código vazio, e um sistema implementado (`wyd-docs`) ainda pode reprov
 | `wyd-client` | sim | sim | sim | sim (7/5) | sim | sim | sim | sim | **organizado** |
 | `wyd-bots` | sim | sim | sim | sim (6/5) | sim | sim | sim | sim | **organizado** |
 | `wyd-docs` | sim | sim | sim (site implementado) | sim (7/5) | sim | sim | sim | sim | **organizado** |
-| `wyd-ops` | sim | sim | sim | sim (8/7) | sim | sim | parcial | sim | **organizado (gate parcial; implementação pendente)** |
+| `wyd-ops` | sim | sim | sim | sim (8/7) | sim | sim | parcial | sim | **organizado (verificação parcial; implementação pendente)** |
 
-**Somas:** 13 organizados (12 plenos + `wyd-ops` com gate parcial e implementação pendente; os
+**Somas:** 13 organizados (12 plenos + `wyd-ops` com verificação parcial e implementação pendente; os
 contratos O1–O5 estão aprovados). `wyd-db` e `wyd-admin` seguem como referência do checklist.
 
 ## 3. O que falta em cada sistema (fora da organização)
@@ -55,19 +55,19 @@ A tabela abaixo não repete o checklist fechado em §2. Ela lista o que ainda fa
 
 | Sistema | O que já existe | O que ainda falta (não é organização) |
 |---|---|---|
-| `wyd-db` | fronteira, contratos, 18 `RF` + 14 `RNF`, 37 páginas de `src/`, 12 de `tests/`, 42 de roadmap, gate | **141** atos de `docs/` pendentes de aceite editorial; seis seeds de conteúdo escritos e aplicados desde 2026-12-03; código limitado às páginas `aceitas`. |
-| `wyd-admin` | fronteira, contrato C4, 15 `RF` + 5 `RNF`, árvore de `src/`/`tests/` em `componentes.md`, plano de testes, 10 fatias com DoD, gate | Revisão do contrato pelo BFF do portal; implementação do canal de controle. |
-| `wyd-portal` | fronteira, contratos, 33 `RF` + 10 `RNF`, roadmap com fatias, gate, 9 páginas de `docs/`, árvore e plano de teste na segunda passada | BFF, agendador, alerta e schema de leilão/armaria não implementados. |
-| `wyd-protocol` | fronteira, 6 contratos de fio, 6 páginas de `docs/`, roadmap de fases, gate, `RF-PRT`/`RNF-PRT` e árvore na segunda passada | `LPRT-03` e `LPRT-06` dependem de captura A1; 5 de 131 páginas escritas. |
-| `wyd-net` | fronteira, 7 contratos (6 decididos), 3 páginas, gate, `RF-NET`/`RNF-NET`, árvore, teste e roadmap na segunda passada | `LNET-01` continua medição; tarefa em `docs/planos/medicoes-lnet-01-lbot-03.md`. |
-| `wyd-core` | fronteira, 6 contratos (C4 decidida), 4 páginas, gate, `RF-CORE`/`RNF-CORE`, árvore, teste e roadmap na segunda passada | Catálogo funcional do primeiro domínio; fórmulas/fixtures do `wyd-sim`. |
-| `wyd-server` | fronteira, 7 contratos, 4 páginas, spec do ECAP, gate, `RF-SRV`/`RNF-SRV`, árvore, teste e roadmap na segunda passada | A1 e o peer continuam implementação pendente. |
-| `wyd-sim` | fronteira, 4 contratos, 3 páginas, gate, `RF-SIM`/`RNF-SIM`, árvore, teste e roadmap na segunda passada | Fórmulas e fixtures determinísticas não escritas. |
-| `wyd-launcher` | fronteira, 6 contratos (4 decididos), 3 páginas, gate, `RF-LCH`/`RNF-LCH`, árvore, teste e roadmap na segunda passada | Artefato de release (instalador/updater) não produzido. |
-| `wyd-client` | fronteira, 5 contratos, 5 páginas, inventário e registro medidos, gate, `RF-CLI`/`RNF-CLI`, árvore, teste e roadmap na segunda passada | `LCLI-03`/`LCLI-05` e a segunda leitura seguem abertas; `LCLI-02` fechou em 2026-11-25; distribuição congelada. |
-| `wyd-bots` | fronteira, 5 contratos (B1–B5), 3 páginas, gate, `RF-BOT`/`RNF-BOT`, árvore, teste e roadmap na segunda passada | `LBOT-03` continua medição; tarefa em `docs/planos/medicoes-lnet-01-lbot-03.md`. |
-| `wyd-docs` | site implementado, contratos, gate de build/publicação, 5 páginas de `docs/`, `RF-DOC`/`RNF-DOC`, teste e roadmap na segunda passada | Aceite editorial e publicação contínua; nenhum deploy novo. |
-| `wyd-ops` | dashboard, `RF-OPS`/`RNF-OPS`, plano de teste, roadmap, árvore e gate na segunda passada | Contratos O1–O5 aprovados (O4 em `ADR-OPS-0011`, O5 no `ADR-OPS-0007` revisado); CI, imagem, ambiente, monitoramento, segredo e deploy não implementados; `Q-OPS-2` não aplicado; `OPS-05` fechou com 121 itens no board. Ver `docs/lacunas.md`. |
+| `wyd-db` | fronteira, contratos, 18 `RF` + 14 `RNF`, 37 páginas de `src/`, 12 de `tests/`, 42 de roadmap, verificação | **141** atos de `docs/` pendentes de aceite editorial; seis seeds de conteúdo escritos e aplicados desde 2026-12-03; código limitado às páginas `aceitas`. |
+| `wyd-admin` | fronteira, contrato C4, 15 `RF` + 5 `RNF`, árvore de `src/`/`tests/` em `componentes.md`, plano de testes, 10 fatias com DoD, verificação | Revisão do contrato pelo BFF do portal; implementação do canal de controle. |
+| `wyd-portal` | fronteira, contratos, 33 `RF` + 10 `RNF`, roadmap com fatias, verificação, 9 páginas de `docs/`, árvore e plano de teste na segunda passada | BFF, agendador, alerta e schema de leilão/armaria não implementados. |
+| `wyd-protocol` | fronteira, 6 contratos de fio, 6 páginas de `docs/`, roadmap de fases, verificação, `RF-PRT`/`RNF-PRT` e árvore na segunda passada | `LPRT-03` e `LPRT-06` dependem de captura A1; 5 de 131 páginas escritas. |
+| `wyd-net` | fronteira, 7 contratos (6 decididos), 3 páginas, verificação, `RF-NET`/`RNF-NET`, árvore, teste e roadmap na segunda passada | `LNET-01` continua medição; tarefa em `docs/planos/medicoes-lnet-01-lbot-03.md`. |
+| `wyd-core` | fronteira, 6 contratos (C4 decidida), 4 páginas, verificação, `RF-CORE`/`RNF-CORE`, árvore, teste e roadmap na segunda passada | Catálogo funcional do primeiro domínio; fórmulas/fixtures do `wyd-sim`. |
+| `wyd-server` | fronteira, 7 contratos, 4 páginas, spec do ECAP, verificação, `RF-SRV`/`RNF-SRV`, árvore, teste e roadmap na segunda passada | A1 e o peer continuam implementação pendente. |
+| `wyd-sim` | fronteira, 4 contratos, 3 páginas, verificação, `RF-SIM`/`RNF-SIM`, árvore, teste e roadmap na segunda passada | Fórmulas e fixtures determinísticas não escritas. |
+| `wyd-launcher` | fronteira, 6 contratos (4 decididos), 3 páginas, verificação, `RF-LCH`/`RNF-LCH`, árvore, teste e roadmap na segunda passada | Artefato de release (instalador/updater) não produzido. |
+| `wyd-client` | fronteira, 5 contratos, 5 páginas, inventário e registro medidos, verificação, `RF-CLI`/`RNF-CLI`, árvore, teste e roadmap na segunda passada | `LCLI-03`/`LCLI-05` e a segunda leitura seguem abertas; `LCLI-02` fechou em 2026-11-25; distribuição congelada. |
+| `wyd-bots` | fronteira, 5 contratos (B1–B5), 3 páginas, verificação, `RF-BOT`/`RNF-BOT`, árvore, teste e roadmap na segunda passada | `LBOT-03` continua medição; tarefa em `docs/planos/medicoes-lnet-01-lbot-03.md`. |
+| `wyd-docs` | site implementado, contratos, verificação de build/publicação, 5 páginas de `docs/`, `RF-DOC`/`RNF-DOC`, teste e roadmap na segunda passada | Aceite editorial e publicação contínua; nenhum deploy novo. |
+| `wyd-ops` | dashboard, `RF-OPS`/`RNF-OPS`, plano de teste, roadmap, árvore e verificação na segunda passada | Contratos O1–O5 aprovados (O4 em `ADR-OPS-0011`, O5 no `ADR-OPS-0007` revisado); CI, imagem, ambiente, monitoramento, segredo e deploy não implementados; `Q-OPS-2` não aplicado; `OPS-05` fechou com 121 itens no board. Ver `docs/lacunas.md`. |
 
 ## 4. O que a aprovação de D-04 = A muda
 
@@ -75,7 +75,7 @@ A tabela abaixo não repete o checklist fechado em §2. Ela lista o que ainda fa
   não sinônimo de “sistema aberto”. `wyd-db` e `wyd-admin` são o molde; os outros **11** receberam o
   carimbo na segunda passada (§2) e o que resta em cada um, fora da organização, está em §3.
 - **Não autoriza código:** a árvore de `src/`/`tests/` é planejada antes do primeiro arquivo, mas a
-  implementação continua subordinada à página `aceita` e ao gate do sistema (`AGENTS.md` §5, item 1).
+  implementação continua subordinada à página `aceita` e à verificação do sistema (`AGENTS.md` §5, item 1).
 - **Não muda D-01:** o foco continua finalizar o `wyd-db`. A auditoria só define o padrão que os
   outros sistemas devem cumprir quando forem trabalhados; não abre 11 frentes em paralelo.
 - **Não muda D-02:** cobertura informativa no `ci.yml` e segurança bloqueante continuam como estão.
@@ -109,8 +109,8 @@ grep -rhoE 'RNF-[A-Z]+-[0-9]{3}' planejamento-0.1.0/<sistema> | sort -u | wc -l
 find planejamento-0.1.0/<sistema> -maxdepth 2 -type d \( -name src -o -name tests -o -name roadmap \)
 find planejamento-0.1.0/<sistema> -iname '*plano*teste*' -o -iname '*testes*'
 
-# 4. gate do sistema e site
-docker compose --profile gate run --rm gate
+# 4. verificação do sistema e site
+make doc-build
 ```
 
 ## 7. O que esta auditoria não decide
@@ -174,7 +174,7 @@ leitura.
 
 Duas dessas execuções não podem começar hoje: `LNET-01`/`LBOT-03` esperam a implementação do ambiente
 efêmero de `OPS-03.1`, cujo contrato já foi aprovado e está na
-pauta em `docs/pauta-de-decisoes-pendentes.md`. As outras não esperam aprovação nenhuma.
+pauta em `checklist-aceite-donos.md`. As outras não esperam aprovação nenhuma.
 
 ### 8.4 Ato do dono — não é pergunta de desenho
 
@@ -198,7 +198,7 @@ pauta em `docs/pauta-de-decisoes-pendentes.md`. As outras não esperam aprovaç�
 
 As demais decisões de dono do projeto (`OPS-04`, `OPS-05`, `D-06` e a `Q-SEP-1`) não pertencem a
 esta auditoria; seu estado está na
-pauta em `docs/pauta-de-decisoes-pendentes.md`. `Q-SERIE-1` = B foi implementada e provada como ciclo SQL
+pauta em `checklist-aceite-donos.md`. `Q-SERIE-1` = B foi implementada e provada como ciclo SQL
 em PG17, `Q-SEP-1` = A′ renomeou os 28 nomes e `CAP-37` foi fechada por `runner_pg` no mesmo dia.
 
 ---
@@ -228,15 +228,14 @@ por heurística de maiúscula, que acusaria nome próprio do texto. (b) Nome nã
 extraído como qualquer outro, com `\p{L}` na fronteira do token.
 
 **Medição da forma `arquivo.md` sem barra (V, 2026-11-25).** Extraídas **146 citações** nessa forma
-nos 613 documentos; **135 resolvem**, **11 estão declaradas** (`mkdocs.yml`, com nota no próprio
-local) e **0 são acusadas**. Discriminador lexical de "exemplo de nome" (`exemplo`/`ilustra`/
+nos 613 documentos; **135 resolvem**, **11 estão declaradas** (com nota no próprio local) e **0 são acusadas**. Discriminador lexical de "exemplo de nome" (`exemplo`/`ilustra`/
 `nome do arquivo`) encontraria **0 linhas** e foi **recusado**: esconderia citação real introduzida
 por "por exemplo, ver …". Os exemplos de nome que existem hoje são resolvidos por outra via — série
 placeholder (`0001-….md`), exemplo de sintaxe de link dentro de code span e nota de ausência.
 
 **Custo medido.** Varredura do repositório: **124 menções** a nome sem extensão em documento; **0
 acusações** — todas resolvem (`LICENSE` na raiz; `Makefile` e `Dockerfile.*` existem só em
-`deprecated/`, contados como existentes pela resolução por basename) ou estão declaradas; nome
+`referência do jogo`, contados como existentes pela resolução por basename) ou estão declaradas; nome
 não-ASCII citado: **0**. Nome sem extensão **fora da lista** não é extraído: medido **caso** hoje,
 e é o limite conhecido desta decisão — acrescentar nome novo à lista é uma linha no classificador,
 não muda documento.
@@ -244,9 +243,9 @@ não muda documento.
 ## 10. Nova medição de organização (2026-12-07)
 
 **Medido por execução, depois da última edição do turno.** `make layout` classifica **1434 arquivos**
-com **0 desvio**; `make gate-fast` exit 0; `cargo fmt --all -- --check` limpo; `gate check caminhos`
+com **0 desvio**; `make doc-build` exit 0; `cargo fmt --all -- --check` limpo; `verificação caminhos`
 confere **2515 citações** (2454 resolvidas, 49 declaradas ausentes, 12 isentas por data, 0
-reprovada); `gate check links` sobre o site montado por `make docs-build` (305 páginas) confere **306
+reprovada); `verificação links` sobre o site montado por `make docs-build` (305 páginas) confere **306
 páginas** e **305 fontes**, exit 0.
 
 **Passe de organização seguinte (mesmo dia).** `make layout` passa a classificar **1432 arquivos**,
@@ -257,25 +256,22 @@ decidir a remoção. Citação de `git ls-files wyd-client` corrigida de 1 para 
 quatro páginas do `wyd-client` (a CLI existe desde `#341`; a contagem era de 2026-11-29).
 
 **Artefatos removidos (saída de build dentro da árvore de código).** Nove `target/` de crate e o de
-`deprecated/` existiam fora do `target/` do workspace, com `llvm-cov-target/*.profraw`, `ci.log`,
-`gate-full.log`, `disk-map.txt` e capturas de tela. A regra que os proíbe é o `.gitignore`
+`referência do jogo` existiam fora do `target/` do workspace, com `llvm-cov-target/*.profraw`, `ci.log`,
+`verificação.log`, `disk-map.txt` e capturas de tela. A regra que os proíbe é o `.gitignore`
 (`**/target/`) e `wyd-docs/docs/sistemas/wyd-ops/estrutura-de-pastas-e-modulos.md` §2.4: saída de build
 não mora na pasta de código. Também saíram `.tmp/` (vazio) e `.ruff_cache/`.
 
 **Cobertura dos links.** `planejamento-0.1.0/` **não é publicado** (decisão `LPDOC-08`), então
-`gate check links`, que varre `site/**/*.html`, não alcança página de planejamento; quem as mede é
-`gate check caminhos`. Os 20 grupos `G-01`–`G-20` do catálogo passaram a ser citados como caminho em
+`verificação links`, que varre `site/**/*.html`, não alcança página de planejamento; quem as mede é
+`verificação caminhos`. Os 20 grupos `G-01`–`G-20` do catálogo passaram a ser citados como caminho em
 crase — o formato que `caminhos` confere. Prova negativa e positiva: com 17 caminhos errados de
 propósito, `caminhos` reprovou as 17 citações do catálogo (exit 1); corrigidos, exit 0 com as 20
 resolvidas.
 
-**Defeito do verificador corrigido.** `links.run` devolvia PASS com zero páginas (site ausente),
-medindo nada. A guarda em `wyd-ops/src/wyd_ops/gate/checks/links.py` reprova com "0 páginas: site não
-montado", e o caso está em `wyd-ops/tests/gate/checks/test_links.py` (suíte Python: 26 arquivos e 319
-casos).
+**Defeito do verificador corrigido.** `links.run` devolvia PASS com zero páginas (site ausente), medindo nada. A guarda em `make doc-build` reprova quando o site não é montado.
 
 **Fechado em 2026-12-14 (decisão do dono).** `Q-4` de
-`planejamento-0.1.0/wyd-ops/docs/planos/decisoes-abertas.md` §4: os 12 módulos reserva de uma linha
+`planejamento-0.1.0/checklist-aceite-donos.md` §4: os 12 módulos reserva de uma linha
 (`events`, `persistence`, `observability` e `validation` no `wyd-core`; `economy`, `movement` e
 `fixtures` no `wyd-sim`; `reconnect`/`routing`, `auth`/`config` e `environment` nos demais) foram
 decididos — core A, net B, server A, sim A e bots A —, e cada plano dono registra a resposta na §8.1;

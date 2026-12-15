@@ -22,9 +22,9 @@ description: Atualiza o manifesto de patch do launcher WYD com caminho, papel, t
    documento dono.
 3. **Não versione binário**: o que entra no git é o manifesto e a medição, nunca o `.exe`/`.zip`.
 4. **Verifique pelo código**: o launcher compara tamanho e hash; teste com arquivo alterado deve falhar.
-5. **Teste pelo manifesto do crate**: `cargo test --manifest-path crates/wyd-launcher/Cargo.toml` — o
+5. **Teste pelo manifesto do crate**: `cargo test -p wyd-launcher` (workspace Cargo único na raiz) — o
    núcleo é Rust puro e roda em Linux (matriz `ubuntu-latest`); só o empacotamento NSIS futuro exige
-   Windows. `cargo test -p wyd-launcher` não resolve sem workspace.
+   Windows.
 
 ## Recursos do projeto
 
@@ -36,7 +36,7 @@ description: Atualiza o manifesto de patch do launcher WYD com caminho, papel, t
 | Lacunas | `planejamento-0.1.0/wyd-launcher/lacunas.md` §1 | o que bloqueia a execução |
 | Código | `crates/wyd-launcher/` | crate do launcher |
 | Teste | `crates/wyd-launcher/tests/` | verificação de manifesto e integridade |
-| Gate | `make doc-build` | verificação |
+| Documentação | `make doc-build` | build estrito do site (links e âncoras) |
 
 Fluxo de issue, prova de teste e revisão vêm de `executar-issue`, `escrever-testes` e
 `revisar-entrega`; esta skill só cobre o que é próprio do manifesto de patch.

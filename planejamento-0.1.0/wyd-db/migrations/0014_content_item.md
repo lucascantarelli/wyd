@@ -199,7 +199,7 @@ três papéis de leitura.
 | `wyd_migrator` | dono da tabela e único com `INSERT`: aplica este arquivo e o seed `0017`. |
 
 ## 9. Prova de execução
-**Sem arquivo no repositório:** `psql -v ON_ERROR_STOP=1 -f 0014_content_item.sql` — caminho planejado (ou nome do legado citado como referência); nenhum desses arquivos está versionado hoje.
+**Sem arquivo no repositório:** `psql -v ON_ERROR_STOP=1 -f 0014_content_item.sql` — caminho planejado (ou nome de referência citado como referência); nenhum desses arquivos está versionado hoje.
 
 1. `psql -v ON_ERROR_STOP=1 -f 0014_content_item.sql` como `wyd_migrator` → `CREATE TABLE`, `CREATE FUNCTION`, `CREATE TRIGGER` ×2, `CREATE INDEX` ×3.
 2. `SELECT count(*) FROM information_schema.tables WHERE table_schema = 'content';` → `7` (as 5 do `0013` + `content_version` + esta).
@@ -219,7 +219,7 @@ três papéis de leitura.
 | Os 3.220 itens: nome, categoria, efeitos, preço, grau e requisitos | `crates/wyd-db/seeds/conteudo.sql` (o antigo `0017_seed_item_catalog` saiu da série em `B3`, 2026-12-12) |
 | Mapeamento grau → letra (N/M/A/Le) | **fechado em 2026-12-03** (`LCLI-06`): `1=Normal`, `2=Mistico`, `3=Arcano`, `4=Le` (`Basedef.h:1185`); `5..8` é o bloco de bônus (`CMob.cpp:831-840`) e `9+` fica opaco. O `0014.sql` guarda o número; o comentário inline antigo é histórico e a correção do comentário fica na `#319`. |
 | Visual do cliente (`IndexMesh`, `IndexTexture`, `IndexVisualEffect`) | migração aditiva, se um consumidor provar uso |
-| `nUnique`, `nPos`, `Extra` | `nUnique`/`nPos` têm semântica provada no legado, mas o catálogo só guarda `grade`; `Extra` segue opaco e não vira coluna. |
+| `nUnique`, `nPos`, `Extra` | `nUnique`/`nPos` têm semântica provada na referência, mas o catálogo só guarda `grade`; `Extra` segue opaco e não vira coluna. |
 | FK de `character_item`, `vault_item`, `item_price` e `delivery_queue` para cá | migração aditiva; os três arquivos fecharam sem FK por ordem |
 | Sets e bônus de conjunto | sem decisão registrada |
 | Tradução dos nomes | fora da `0.1.0`: o `name` é pt-BR |

@@ -1,10 +1,8 @@
 > Pergunta: "o que `content.npc_shop_item` guarda da loja de um NPC e por que não há FK para o item?"
 > Público: Desenvolvedor do `wyd-db` e revisor de schema
 > Dono: equipe do wyd-db
-> Base: `ddl-confirmado.md` §5.21; `migrations-checklist.md` §2; `plano-migrations.md` §3
-> Revisado em: 2026-11-22
 
-**Estado:** proposto (2026-11-22) — DDL confirmado, série não aplicada.
+**Estado:** proposto.
 
 ## Papel
 
@@ -53,7 +51,7 @@ Nenhum além da PK — a leitura é sempre pela loja. Sem carimbos e sem trigger
 
 **Não existe FK para `item_catalog`, e isso é decisão, não esquecimento:** o insumo de loja cita item que
 o catálogo do cliente não tem — casos, um deles negativo (`H`, pendência em
-`migrations/0016_content_world.md` ). O `CHECK (item_index > 0)` recusa o negativo, e o seed de `0020`
+`migrations/0016_content_world.md`). O `CHECK (item_index > 0)` recusa o negativo, e o seed de `0020`
 reporta o que falta em vez de o lote falhar na carga.
 
 ## Papéis

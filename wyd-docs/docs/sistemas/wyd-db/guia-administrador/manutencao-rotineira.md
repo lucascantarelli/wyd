@@ -1,17 +1,15 @@
 > Pergunta: "o que faço por rotina, com qual credencial e onde fica o registro?"
 > Público: Operação
 > Dono: equipe do `wyd-db` com a operação
-> Base: `pendencias-de-fechamento.md` §6.6.2 (`Q-BLK-02` = A) e §6.6.4 (`Q-BLK-04` = A, 2026-11-24); `docs/proposta-retencao-pendente.md` (`Q-RET-1/2/4/6`); [`configuracao.md`](configuracao.md); [`sustentacao.md`](sustentacao.md)
-> Revisado em: 2026-11-24
 
-**Estado:** proposto (2026-11-24)
+**Estado:** proposto.
 
 Rotina é o que roda **sem decisão nova**. O que depende de medição (`M20`) ou de credencial nomeada
 entra como pendência declarada (§8), não como tarefa com número inventado.
 
 ## 1. Quem executa, com qual credencial
 
-**Decidido em 2026-11-24:** operador do banco (função, [`sustentacao.md`](sustentacao.md) §3) rodando
+**Decidido:** operador do banco (função, [`sustentacao.md`](sustentacao.md) §3) rodando
 por `cron` do host, no Compose (`Q-BLK-02` = A). Sem `pg_cron`, sem extensão e sem agendador dentro do
 banco.
 
@@ -38,7 +36,7 @@ banco.
 **Fora do calendário, porque falta aplicação:** `portal.person_session` (30 dias após `expires_at`,
 `M22`) e `game.session` (365 dias após `released_at`, `M22`) têm prazo decidido, mas o índice e o
 `DELETE` de expurgo ainda não existem — as cinco aplicações de retenção pendentes estão listadas em
-`pendencias-de-fechamento.md` §4.3. Rodar o expurgo sem índice seria varredura de tabela grande: não é
+`lacunas.md` §4.3. Rodar o expurgo sem índice seria varredura de tabela grande: não é
 rotina, é obra.
 
 ## 3. Vacuum e estatística

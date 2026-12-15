@@ -3,7 +3,7 @@
 > Pergunta: "quais eventos entram, como são agendados e o que sobrevive ao reinício?"
 > Público: Produto, arquitetura, desenvolvimento e QA
 > Dono: `wyd-core` (regra) + `wyd-ops` (agendamento)
-> Base: `planejamento-0.1.0/wyd-core/lacunas.md` (`LCORE-20`); `planejamento-0.1.0/wyd-ops/docs/planos/decisoes-abertas.md` §3
+> Base: `planejamento-0.1.0/wyd-core/lacunas.md` (`LCORE-20`); `planejamento-0.1.0/checklist-aceite-donos.md` §3
 > Revisado em: 2026-12-07
 
 **Estado:** aceito (2026-12-07). Escopo decidido pelo dono em 2026-12-06 (`LCORE-20`); sem código. O
@@ -59,7 +59,7 @@ recompensa vivem no conteúdo.
 ## 4. Fio e payloads
 
 Os eventos usam os canais existentes para anúncio e os pacotes de cena para o BR; opcodes próprios do
-legado ficam `H` até a captura.
+referência ficam `H` até a captura.
 
 ## 5. Pendente de captura (`H`)
 
@@ -69,5 +69,5 @@ legado ficam `H` até a captura.
 ## 6. Evidência
 
 - Decisão do dono em 2026-12-06, registrada em `planejamento-0.1.0/wyd-core/lacunas.md` (`LCORE-20`)
-  e em `planejamento-0.1.0/wyd-ops/docs/planos/decisoes-abertas.md` §3.
+  e em `planejamento-0.1.0/checklist-aceite-donos.md` §3.
 - Prova futura: teste de agendamento, de recompensa idempotente e de reinício no meio do evento.

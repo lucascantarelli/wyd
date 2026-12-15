@@ -1,17 +1,15 @@
 > Pergunta: "que dados entram, mudam e saem, e onde eles podem se perder ou ficar parados?"
 > Público: Arquiteto de schema, desenvolvedor de jogo/portal/admin e operação
 > Dono: equipe do `wyd-db`
-> Base: `migrations/0023_views.md` §3; `migrations/0012_ops_delivery.md` §8; `migrations/0027_ops_idempotency.md`; `migrations/0018_content_overrides.md` §2; `docs/arquitetura/fronteira-hot-cold.md` §1–§3; `docs/arquitetura/contexto-c4.md` §2; `docs/dicionario-dados/gerado/index.md`
-> Revisado em: 2026-11-24
 
-**Estado:** proposto (2026-11-24)
+**Estado:** proposto.
 
 Esta página é o **mapa geral de dados**: quem produz, por onde passa e onde termina. Ela não repete o passo
 a passo de cada caso — isso é de `specs/fluxos/` — nem a regra de escrita de cada schema, que é de
 [`fronteira-hot-cold.md`](fronteira-hot-cold.md). O que ela acrescenta é a tabela origem → caminho →
 destino, a classificação do dado e o **ponto de perda** de cada caminho.
 
-## 1. O que existe hoje (medido)
+## 1. O que existe hoje
 
 | Fato | Medição | Fonte |
 |---|---:|---|
@@ -63,7 +61,7 @@ flowchart LR
 
 As setas para `v_live_session` e `v_person_identity` são **desenho, não leitura ativa**: as duas views
 existem desde `0029`, mas `0001` não dá `USAGE` no schema cruzado e `0029` não tem `GRANT` — a permissão
-ficou sem decisão em 2026-11-21 (`0023_views.md` §3). O caminho está declarado e **não funciona hoje**.
+ficou sem decisão (`0023_views.md` §3). O caminho está declarado e **não funciona hoje**.
 
 ## 3. Origem → caminho → destino
 
@@ -111,7 +109,7 @@ tabela de regra efetiva: as duas seriam uma segunda verdade.
 | escrow sem desfecho | item 8 | contrato do `wyd-admin` e `LAC-POR-01` |
 | replay além da janela | item 11 | `M30` fixou 7 dias; ampliar exige decisão, não código |
 | recarga de conteúdo | item 12 | `padrao-banco.md` §2; contrato de reload não desenhado (`fronteira-hot-cold.md` §3) |
-| leitura cruzada bloqueada | itens 15–16 | decisão de fronteira pendente desde 2026-11-21 (`0023_views.md` §3) |
+| leitura cruzada bloqueada | itens 15–16 | decisão de fronteira pendente (`0023_views.md` §3) |
 | ação sem trilha | item 14 | atomicidade entre ação e trilha não decidida (`H`); `WYDDB-019` é o precedente de ordem |
 
 Nenhuma dessas situações tem prazo, volume ou custo medido: `M20` continua pendente, e esta página não

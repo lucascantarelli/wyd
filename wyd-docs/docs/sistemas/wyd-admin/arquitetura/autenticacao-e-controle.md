@@ -1,12 +1,9 @@
 > Pergunta: "como o BFF do portal prova ao `wyd-admin` que o chamador é ele, e como o admin pede kick e broadcast ao `wyd-server`?"
 > Público: Arquitetura, `wyd-ops`, `wyd-admin` e quem for planejar o `wyd-server`
 > Dono: arquitetura (decisão); `wyd-admin` (forma do elo portal → admin)
-> Base: `contrato-c4.md` §1, §4.4, §4.5 e §7; `lacunas.md` `LAC-ADM-03` e `LAC-ADM-04`; `RNF-ADM-001`/`RNF-ADM-002`; `AGENTS.md` §5, item 8
-> Revisado em: 2026-11-22
 
-**Estado:** aceito (2026-11-22) — **decidido pelo dono em 2026-11-22**, nas duas opções
-recomendadas: **token de serviço por ambiente com dois valores na rotação** (`LAC-ADM-04`, §2) e
-**HTTP interno síncrono com ack** (`LAC-ADM-03`, §3). As duas lacunas fecharam na mesma data em
+**Estado:** aceito — **decidido pelo dono**, nas duas opções recomendadas: **token de serviço por ambiente com dois valores na rotação** (`LAC-ADM-04`, §2) e
+**HTTP interno síncrono com ack** (`LAC-ADM-03`, §3). As duas lacunas fecharam em
 `lacunas.md`; `ADM-02` e `ADM-08` deixaram de estar bloqueadas por decisão. Nenhuma das duas exige
 tabela, `GRANT` ou migration — a série segue em 34 arquivos e 109 tabelas.
 
@@ -22,8 +19,7 @@ portal (`0003`/`0004`, `LAC-POR-05`). E nenhum dos dois é rota pública — o a
 internet e o endpoint de controle mora na rede interna (`wyd-ops`).
 
 Fronteira de confiança, explicitada porque é o que a decisão compra: **o admin não autentica pessoa**. Ele
-confia em `X-Staff-Person-Id` porque quem o envia é o único detentor do token de serviço — a decisão de
-2026-11-22 (A) não assina o ator; ela autentica o chamador. Se o token vazar, o atacante não ganha "ser o
+confia em `X-Staff-Person-Id` porque quem o envia é o único detentor do token de serviço — a decisão (A) não assina o ator; ela autentica o chamador. Se o token vazar, o atacante não ganha "ser o
 staff 42": ganha "ser o BFF", que é mais amplo. Foi esse o risco ponderado na escolha, e é ele que
 justifica a rotação em dois passos de §2.3.
 
@@ -42,7 +38,7 @@ justifica a rotação em dois passos de §2.3.
 
 | # | Forma | Custo de 0.1.0 | Impede | Não impede | Veredito |
 |---|---|---|---|---|---|
-| **A** | **Token de serviço estático por ambiente** em `Authorization: Bearer`, sobre TLS interno, com **dois valores aceitos** durante a rotação | um segredo por ambiente no `wyd-ops`; nenhuma infra nova; ~20 linhas no componente `auth` | chamada sem token; chamada de outro ambiente (token diferente); token de banco usado como API | nada contra token vazado, exceto a rotação; não amarra o corpo ao chamador | **decidida em 2026-11-22** |
+| **A** | **Token de serviço estático por ambiente** em `Authorization: Bearer`, sobre TLS interno, com **dois valores aceitos** durante a rotação | um segredo por ambiente no `wyd-ops`; nenhuma infra nova; ~20 linhas no componente `auth` | chamada sem token; chamada de outro ambiente (token diferente); token de banco usado como API | nada contra token vazado, exceto a rotação; não amarra o corpo ao chamador | **decidida** |
 | B | mTLS: o BFF apresenta certificado de cliente emitido por CA interna | PKI interna (emissão, distribuição, expiração e revogação) + validação no admin | tudo o que A impede, **e** não depende de segredo copiável | o mesmo: vazamento do certificado continua sendo "ser o BFF" | não escolhida: melhor tecnicamente, caro demais para o único chamador de 0.1.0 |
 | C | HMAC por requisição (`X-Signature` sobre método + rota + `sha256(corpo)` + `X-Staff-Person-Id` + timestamp) | código nos dois lados + janela de relógio; para anti-replay de `GET`, cache com estado | token vazado sozinho não basta (falta a chave de assinatura); corpo e ator amarrados | ainda é um segredo compartilhado; acrescenta o cache de nonce que a 0.1.0 não tem | não escolhida: evolução de A, não substituto |
 | D | OIDC client credentials com JWT verificado por JWKS | um provedor de identidade de serviço (novo componente e novo custo) | tudo de B, com rotação automática | — | recusada: fora de escopo — o stack é Postgres + 1 serviço por canal |
@@ -79,15 +75,14 @@ rotacionar `WYD_ADMIN_SERVICE_TOKEN` + `WYD_ADMIN_SERVICE_TOKEN_NEXT` por ambien
    `GET /actions/{key}` (§6).
 4. O destinatário é o **processo de um canal**, que pode estar fora do ar enquanto o resto do servidor
    responde.
-5. O lado de lá não tem plano: `planejamento-0.1.0/wyd-server/` e `wyd-net/` estão **vazios** (verificado
-   em 2026-11-22). Quem fecha a forma do endpoint é o plano do `wyd-server`; esta decisão define só o
+5. O lado de lá não tem plano: `planejamento-0.1.0/wyd-server/` e `wyd-net/` estão **vazios** (verificado). Quem fecha a forma do endpoint é o plano do `wyd-server`; esta decisão define só o
    **modelo de transporte** que ele terá de cumprir.
 
 ### 3.2 Opções
 
 | # | Forma | Ack | Custo | O que muda no banco | Veredito |
 |---|---|---|---|---|---|
-| **A** | **HTTP interno síncrono**: admin chama `POST /internal/v1/control` no processo do canal; `200` devolve `{delivered_to}`; o mapa canal → URL vem de **configuração do `wyd-ops`**, não de tabela | imediato, dentro de 1,5 s | um endpoint novo no `wyd-server`; nada de infra | **nada** — 34 arquivos / 109 tabelas continuam | **decidida em 2026-11-22** |
+| **A** | **HTTP interno síncrono**: admin chama `POST /internal/v1/control` no processo do canal; `200` devolve `{delivered_to}`; o mapa canal → URL vem de **configuração do `wyd-ops`**, não de tabela | imediato, dentro de 1,5 s | um endpoint novo no `wyd-server`; nada de infra | **nada** — 34 arquivos / 109 tabelas continuam | **decidida** |
 | B | **Fila de comando em `ops`** (`ops.server_command`), dreno com `SELECT … FOR UPDATE SKIP LOCKED` como `0012`; o processo confirma por `UPDATE` | no próximo tick (assíncrono) | tabela, dreno, expurgo e reconciliação | **+1 tabela e +1 arquivo** (110 / 35) e a promessa do C4 §4.4 vira "assíncrono com prazo" | não escolhida: fica como reserva se o processo precisar receber comando com o servidor HTTP fora; reabrir exige decisão nova no `wyd-db` |
 | C | Broker externo (NATS/Redis pub-sub) | imediato | serviço novo, com portas, credencial e operação próprias | nada | recusada: o stack é Postgres + processos; free tier não paga mais uma dependência |
 
@@ -117,12 +112,12 @@ autenticação pelo segredo, ack com contagem e erro tipado. **Nenhuma tabela, `
 
 ## 4. Decisão registrada
 
-| Lacuna | Decidido em 2026-11-22 | O que fica fora |
+| Lacuna | Decidido | O que fica fora |
 |---|---|---|
 | `LAC-ADM-04` | **opção A**: token de serviço por ambiente, dois valores aceitos na rotação | mTLS (B), HMAC por requisição (C) e OIDC (D) não foram escolhidos; voltar a eles exige decisão nova |
 | `LAC-ADM-03` | **opção A**: HTTP interno síncrono `POST /internal/v1/control` com ack `200` | fila `ops.server_command` (B) e broker (C) não foram escolhidas; B abriria lacuna de schema no `wyd-db`, com lote e contagem próprios |
 
-O "sim" foi dado pelo dono em 2026-11-22 para as duas recomendações, e as lacunas fecharam na mesma
+O "sim" foi dado pelo dono para as duas recomendações, e as lacunas fecharam na mesma
 data em `lacunas.md`. Escrever `ops.server_command` continua fora desta página: se a opção B for reaberta,
 a tabela nasce no `wyd-db`, com decisão registrada lá, como as anteriores (`M30`, `M31`).
 

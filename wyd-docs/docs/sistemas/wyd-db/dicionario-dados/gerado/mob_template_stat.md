@@ -1,10 +1,8 @@
 > Pergunta: "o que `content.mob_template_stat` guarda de cada template de mob e por que a chave é o nome do template?"
 > Público: Desenvolvedor do `wyd-db` e revisor de schema
 > Dono: equipe do wyd-db
-> Base: `ddl-confirmado.md` §5.25; `migrations-checklist.md` §2; `plano-migrations.md` §3
-> Revisado em: 2026-11-22
 
-**Estado:** proposto (2026-11-22) — DDL confirmado, série não aplicada.
+**Estado:** proposto.
 
 ## Papel
 
@@ -69,7 +67,7 @@ Nenhum além do índice da PK. A FK usa a própria PK como prefixo e não há co
 
 ## Armadilha de leitura
 
-O teto `level <= 400` é o mesmo do personagem, não uma faixa medida do mob: a ficha do legado só dava a
+O teto `level <= 400` é o mesmo do personagem, não uma faixa medida do mob: a ficha de referência só dava a
 coluna, e a faixa é `H`. `exp_reward` e as duas colunas de ouro não têm unidade provada no planejamento
 novo (`H`) — são BIGINT de conteúdo, e quem converte é o runtime. Zero em `gold_max` com `gold_min` zero
 significa "sem ouro", não "não configurado"; `mob_template_stat` não tem flag de completude.

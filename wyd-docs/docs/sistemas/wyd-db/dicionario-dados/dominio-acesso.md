@@ -1,10 +1,8 @@
 > Pergunta: "quais tabelas cuidam de acesso — pessoa, conta, credencial e sessão — e como se relacionam?"
 > Público: Arquiteto de schema e desenvolvedor do `wyd-db`
 > Dono: equipe do wyd-db
-> Base: `ddl-confirmado.md` §4, §5.1, §5.2, §5.5, §5.6, §5.7
-> Revisado em: 2026-11-18
 
-**Estado:** proposto (2026-11-18)
+**Estado:** proposto.
 
 Esqueleto de página: as nove tabelas e as relações estão fechadas; a série ainda não foi aplicada. O que não estiver escrito aqui **não** é omissão de redação — é
 dicionário ainda não gerado.
@@ -62,12 +60,12 @@ dono único da derivação: as tabelas de `0003`, `0004`, `0005` e `0007` estão
 schema, não de serviço: `0001` §7 concede `USAGE` em `game` a `wyd_game` e `wyd_read`, e `0005` §8 registra
 `wyd_portal` **sem** `USAGE` ali. A prova é o item "portal não cruza fronteira" de `0005` §9:
 `SET ROLE wyd_portal; SELECT * FROM game.account;` responde `42501 permission denied for schema game`.
-A view não escapa disso — `0029` §8.3 decidiu, em 2026-11-21, nascer sem `GRANT`, e o §9.4 da mesma
+A view não escapa disso — `0029` §8.3 decidiu, nascer sem `GRANT`, e o §9.4 da mesma
 página espera o mesmo `42501`. Resta uma pergunta que esta página não responde: `A7` decidiu que a
 conta de jogo **nasce no portal** depois do `email_verify`, mas nenhuma migration dá ao portal caminho
 de escrita em `game`, então quem escreve ali hoje é `wyd_game` e a criação pelo portal ainda não tem
-prova de execução. `M27` e `M28` fecharam em 2026-11-21: a escrita de staff em `game` é do `wyd_admin`
-(`0032`) e a "API interna" é o serviço `wyd-admin` (redação B). `game.pin_reset` continua escrito pelo
+prova de execução. `M27` e `M28` fecharam: a escrita de staff em `game` é do `wyd_admin`
+(`0032`) e a "API interna" é o serviço `wyd-admin`. `game.pin_reset` continua escrito pelo
 portal no desenho e cai na mesma pergunta; a célula continua com o papel porque a criação pelo portal
 segue sem prova de execução.
 
@@ -75,8 +73,8 @@ segue sem prova de execução.
 é `planejado` como o resto, mas não pode virar SQL antes de `0006` — esta página não antecipa essa
 forma.
 
-As páginas `gerado/<tabela>.md` existem (**109/109**, 2026-11-22): são escritas à mão em lotes
-(`M26`, decidida em 2026-11-21), sem gerador, e cada uma aponta para a página de `migrations/` como
+As páginas `gerado/<tabela>.md` existem: são escritas à mão em lotes
+(`M26`), sem gerador, e cada uma aponta para a página de `migrations/` como
 dona da forma. A contagem e o lote de cada página estão em [`gerado/index.md`](gerado/index.md), dono
 único do número; esta página só cita a forma
 ([`../convencoes.md`](../convencoes.md) §*Nota de enunciação*).
@@ -144,7 +142,7 @@ da mesma página.
 
 ## Requisitos atendidos
 
-Os IDs nasceram em 2026-11-22 em `requisitos-funcionais` (`planejamento-0.1.0/wyd-db/docs/specs/requisitos-funcionais.md`) e
+Os IDs nasceram em `requisitos-funcionais` (`planejamento-0.1.0/wyd-db/docs/specs/requisitos-funcionais.md`) e
 `regras-de-negocio` (`planejamento-0.1.0/wyd-db/docs/specs/regras-de-negocio.md`). O que este domínio cobre e já tem ID:
 
 - criação, limite e fechamento de conta por vaga: `RF-DB-001`, `RF-DB-012`; `RN-DB-001`;

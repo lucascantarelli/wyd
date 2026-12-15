@@ -19,9 +19,7 @@ sendo de `../src/migrate/spec.md`. Se esta nota divergir de qualquer um dos dois
 divergência é defeito desta página. O runner foi implementado em **2026-11-25** (`crates/wyd-db/src/migrate/`) e o **ato 3** foi fechado
 no escopo de biblioteca/portas falsas. Em **2026-12-03** a série de 36 arquivos (hoje **38**, medido em `crates/wyd-db/migrations/`) foi materializada,
 com os seis seeds; em **2026-12-07** ela foi reaplicada do zero pelo runner (36 no ledger, 109 tabelas,
-`content_version = 7`; `down` volta a zero e o `down` até 35 volta pela 36). `SCHEMA_VERSION`
-continua **53** até a troca de série; o boot ainda usa a série herdada. O registro exato está em §8, §9.2
-e em `../src/migrate/spec.md` §15.
+`content_version = 7`; `down` volta a zero e o `down` até 35 volta pela 36). `SCHEMA_VERSION` acompanha o topo da série e o runner não muda a constante por conta própria. O registro exato está em §8, §9.2 e em `../src/migrate/spec.md` §15.
 
 ## 1. Ordem: uma sequência só, crescente e contígua
 
@@ -114,8 +112,7 @@ não de evolução (`../plano-migrations.md` §2).
 transação por arquivo, apagando a linha correspondente do ledger; é o reset de desenvolvimento, nunca
 `DROP SCHEMA … CASCADE`.
 
-`SCHEMA_VERSION` só passa a **36** na troca de série; enquanto a série herdada roda, a constante
-continua **53**. O runner não muda a constante por conta própria.
+`SCHEMA_VERSION` acompanha o topo da série; o runner não muda a constante por conta própria.
 
 ## 2. Ledger: `public.schema_migrations`
 
@@ -387,7 +384,7 @@ drift, down (até versão e até vazio), falha no meio, papel inválido e lock o
 runner **contra portas falsas**, não o PostgreSQL, o binário, o boot nem a série real.
 
 **Cobertura não executada:** `cargo test --manifest-path crates/wyd-db/Cargo.toml --test sistema`
-(exige `WYD_DB_TEST_CONTAINER` e PostgreSQL 17), o gate de documentação em container e qualquer teste
+(exige `WYD_DB_TEST_CONTAINER` e PostgreSQL 17), a verificação de documentação em container e qualquer teste
 do binário/CLI. A cobertura desta nota é explicitamente **lib/fakes**, não de sistema com PostgreSQL.
 
 **Série no ato 3:** `crates/wyd-db/migrations/` tinha **28** arquivos `.sql`, **28** com `-- migrate:up`
@@ -412,7 +409,7 @@ provados por `runner_pg`, que fecha `CAP-37` (§9.2).
 |---|---|---|---|
 | **A — forward-only declarado** — aceitar `down` ausente apenas com um marcador explícito de migração irreversível (por arquivo ou declaração da série) | o runner aceita os 28 arquivos e a aplicação/`CAP-37` pode andar; não exige escrever 28 rollbacks | perde o rollback dessas versões: a correção passa a ser para frente ou restore de backup; muda `ADR-DB-0002`/spec §2 e remove a prova `down_completo`; risco de incidente maior | contrato + parser + testes + 28 marcações (ou uma declaração de série): **1–2 sessões** (estimativa `H`, não medida) |
 | **B — escrever `down` real para os 28** — derivar cada reversão da página da migration, revisar e provar no PG17 | mantém o contrato e o reset; destrava a série, `down --to`, o ciclo de idempotência e os testes de sistema; nenhuma exceção permanente | um `down` errado pode destruir dado se for executado; exige revisão por arquivo e ambiente descartável; não há produção hoje, então o risco é de implementação, não de incidente imediato | 28 blocos SQL + 28 verificações + testes de sistema: **2–4 sessões** (estimativa `H`, não medida) |
-| **C — baseline** — marcar os 28 como já aplicados no ledger/manifesto e exigir `down` só dos arquivos novos | evita reexecutar a série já materializada e separa o passado do próximo arquivo; preserva o contrato para o futuro | o baseline pode declarar “schema atual” sem provar a forma/checksum; esconde drift e não cria rollback para o passado; ainda exige uma exceção para os arquivos legados sem `down` | mecanismo de baseline + conferência dos 28 checksums/schema: **1 sessão + testes** (estimativa `H`), com exceção permanente |
+| **C — baseline** — marcar os 28 como já aplicados no ledger/manifesto e exigir `down` só dos arquivos novos | evita reexecutar a série já materializada e separa o passado do próximo arquivo; preserva o contrato para o futuro | o baseline pode declarar “schema atual” sem provar a forma/checksum; esconde drift e não cria rollback para o passado; ainda exige uma exceção para os arquivos referência sem `down` | mecanismo de baseline + conferência dos 28 checksums/schema: **1 sessão + testes** (estimativa `H`), com exceção permanente |
 
 **Recomendação única: B.** O projeto ainda não tem produção, as 28 páginas já documentam a reversão e a
 ADR/`spec` tratam `down` como invariante do contrato. A opção A troca uma dívida de autoria por uma
@@ -434,9 +431,9 @@ escolheu **A′** e a renomeação foi aplicada. Registro: `planejamento-0.1.0/w
 
 **A premissa de A não se sustentava (`V`, 2026-11-25).** O parser separa `NNNN` do resto por `-` **ou**
 `_`, mas o sufixo passa por `Slug`, que aceita apenas `[a-z0-9_]` e exige letra minúscula na primeira
-posição (`src/migrate/migration/version.rs` §`Slug::new`). Consequência medida nos nomes legados:
+posição (`src/migrate/migration/version.rs` §`Slug::new`). Consequência medida nos nomes referência:
 
-| Nome legado | Resultado de `file::parse` | Por quê |
+| Nome referência | Resultado de `file::parse` | Por quê |
 |---|---|---|
 | `0001-bootstrap` | `Ok` | o slug `bootstrap` não tem hífen |
 | `0002-ops-audit` | `Err(BadSlug)` — `caractere inválido '-' na posição 3` | o slug `ops-audit` tem hífen |

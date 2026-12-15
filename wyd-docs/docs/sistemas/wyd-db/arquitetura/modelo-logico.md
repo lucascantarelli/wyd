@@ -1,10 +1,8 @@
 > Pergunta: "como as 109 tabelas se organizam em agregados e como o modelo conceitual vira tabela?"
 > Público: Arquiteto de dados, desenvolvedor e revisor de migration
 > Dono: equipe do `wyd-db`
-> Base: `ddl-confirmado.md` §5; `plano-migrations.md` §3; `docs/dicionario-dados/` (19 domínios); `padrao-banco.md` §1–§3
-> Revisado em: 2026-11-22
 
-**Estado:** proposto (2026-11-22)
+**Estado:** proposto.
 
 O modelo lógico tem **109 tabelas e 2 views** planejadas, distribuídas em quatro schemas. Esta página
 dá o mapa dos agregados e a regra de passagem do conceitual para o físico; a coluna, o tipo e a
@@ -69,8 +67,8 @@ defeito a corrigir (`convencoes.md`).
 
 - **ER completo das 109 tabelas:** o dicionário tem uma página por tabela e 19 páginas de domínio;
   repetir o ER aqui criaria uma segunda fonte de cardinalidade — a fonte é
-  [`modelo-conceitual.md`](modelo-conceitual.md), escrita em 2026-11-24.
+  [`modelo-conceitual.md`](modelo-conceitual.md), escrita.
 - **Coluna, nulidade, default, CHECK e índice:** são do DDL e da página da migration.
 - **Volume, retenção e partição:** dependem de medição da série; a página de retenção está bloqueada.
-- **Modelo conceitual independente:** escrito em 2026-11-24 (`Q-BLK-11` = A); este recorte continua usando
+- **Modelo conceitual independente:** escrito (`Q-BLK-11` = A); este recorte continua usando
   os agregados que já têm DDL fechado, e a cardinalidade de lá é a fonte.

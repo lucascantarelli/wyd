@@ -1,19 +1,15 @@
 > Pergunta: "o que `content.guard_spawn` guarda do Guard.txt e por que a exigência fica em outra tabela?"
 > Público: Desenvolvedor do `wyd-db` e revisor de schema
 > Dono: equipe do wyd-db
-> Base: `ddl-confirmado.md` §5.21; `migrations-checklist.md` §2; `plano-migrations.md` §3
-> Revisado em: 2026-11-22
 
-**Estado:** proposto (2026-11-22) — DDL confirmado, série não aplicada.
+**Estado:** proposto.
 
 ## Papel
-**Sem arquivo no repositório:** `Guard.txt` — caminho planejado (ou nome do legado citado como referência); nenhum desses arquivos está versionado hoje.
 
 Guarda por índice do `Guard.txt`, ligado ao NPC que o representa. Guarda só a cabeça do registro: a
 exigência de itens é linha filha, em `guard_spawn_reward`.
 
 ## Colunas
-**Sem arquivo no repositório:** `Guard.txt` — caminho planejado (ou nome do legado citado como referência); nenhum desses arquivos está versionado hoje.
 
 | Coluna | Tipo | Nulo | Default | Observação |
 |---|---|---|---|---|

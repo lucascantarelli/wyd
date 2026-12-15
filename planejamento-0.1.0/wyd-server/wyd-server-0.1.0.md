@@ -52,4 +52,4 @@ make doc-build                          # link e âncora do site
 ```
 
 O registro do que saiu desta árvore em 2026-12-14 está em
-[`LIMPEZA-2026-12-14.md`](../LIMPEZA-2026-12-14.md) §8.15.
+o corte documental §8.15.

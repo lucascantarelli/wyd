@@ -1,18 +1,15 @@
 > Pergunta: "o que o `wyd-net` é hoje, o que a conexão decide e o que ainda falta medir?"
 > Público: Desenvolvedor novo, arquitetura e operação
 > Dono: equipe do wyd-net
-> Base: `crates/wyd-net/` (medido em 2026-12-04); `wyd-net-0.1.0.md` §3; `lacunas.md` §1
-> Revisado em: 2026-12-04
 
-**Estado:** proposto (2026-11-22); **F1–F4 implementadas** em 2026-12-04 (`V`, PR #335) e `LNET-01`
-segue **bloqueada como medição** de fio.
+**Estado:** proposto. F1–F4 implementadas; `LNET-01` segue **bloqueada como medição** de fio.
 
 O `wyd-net` é o **transporte TCP do CPSock**: aceita a conexão, mantém o socket, entrega ao codec do
 `wyd-protocol` o buffer daquela conexão e devolve ao `wyd-core` a mensagem já tipada. Ele decide o que
 acontece com a **conexão** — timeout, limite, ordem e reação a erro — e não decide o que a mensagem
 significa.
 
-## 1. O que existe hoje (`V`, 2026-11-30)
+## 1. O que existe hoje
 
 | Medida | Valor | Como foi medido |
 |---|---:|---|
@@ -23,7 +20,7 @@ significa.
 | Alvos de teste com arquivo | 2 (`integracao`, `carga`) | `find crates/wyd-net/tests -name '*.rs'` |
 | Blocos `#[test]` | 25 | `grep -rhoE '#\[(tokio::)?test\]' crates/wyd-net` |
 | Requisitos propostos (`RF`/`RNF`) | 8 / 6 | `planejamento-0.1.0/wyd-net/docs/specs/requisitos.md` |
-| Fatias de roadmap | 5 (`F0`–`F4`), entregues | GitHub; as páginas de fatia saíram em 2026-12-14 |
+| Fatias de roadmap | 5 (`F0`–`F4`), entregues | GitHub; as páginas de fatia saíram |
 | Lacunas | 4: 3 fechadas, 1 bloqueada como medição | `planejamento-0.1.0/wyd-net/lacunas.md` §1 |
 
 Os 11 módulos têm comportamento: `transport` (Tokio), `session` (sessão única e revogação),
@@ -35,12 +32,12 @@ produção ligado ao codec real: o handshake continua bloqueado por `LPRT-03`/`L
 ## 2. Decidido × aberto
 
 **Decidido** (`V`, com data): o build-alvo **7662** é imposto no handshake, com erro tipado para build não
-suportado (`LNET-02` / `Q-NET-2` = A, 2026-11-23); uma sessão viva por conta, com a segunda conexão recusada
+suportado; uma sessão viva por conta, com a segunda conexão recusada
 (`LNET-03`, `R6`/`D9`); ordem FIFO por conexão, sem paralelismo de despacho (`LPRT-12`); a classificação do
 erro é do codec e a reação é da conexão (`LPRT-13`); `UnknownType` não derruba a conexão sozinho (`LPRT-08`);
 mensagem cruza tipada, sem offset cru (`LPRT-18`); a política de limites é a **A** — balde por conexão, teto
-por IP, teto por shard, timeouts e recusa contada por motivo (`ADR-NET-0001`, aceito em 2026-11-25); a
-observabilidade expõe `/metrics` e log só de metadados (`LNET-04`, 2026-11-23).
+por IP, teto por shard, timeouts e recusa contada por motivo (`ADR-NET-0001`); a
+observabilidade expõe `/metrics` e log só de metadados.
 
 **Aberto:** os **valores** de limite, timeout ocioso e rate-limit. `LNET-01` está bloqueada como medição e
 não há conexão, latência ou recusa medidas — nenhuma página afirma número. A tabela completa dos contratos

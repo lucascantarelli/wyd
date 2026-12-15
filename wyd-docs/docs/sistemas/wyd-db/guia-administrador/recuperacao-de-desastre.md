@@ -1,10 +1,8 @@
 > Pergunta: "perdi o banco ou o dado saiu errado — o que faço, em que ordem e em quanto tempo?"
 > Público: Operação e DBA do `wyd-db`
 > Dono: equipe do `wyd-db` com a operação
-> Base: `backup-e-restore.md`; `proposta-retencao-pendente.md` §9; `pendencias-de-fechamento.md` §6.6 (`Q-BLK-03`); `ADR-DB-0001`; `docs/arquitetura/migracoes.md`; `wyd-db-0.1.0.md` §6.15
-> Revisado em: 2026-11-24
 
-**Estado:** proposto (2026-11-24)
+**Estado:** proposto.
 
 Recuperação de desastre é a decisão **antes** do incidente: qual cenário é qual, o que se restaura e o que se
 corrige, e em quanto tempo. O procedimento de cópia e de restore não se repete aqui — ele é de
@@ -17,7 +15,7 @@ corrige, e em quanto tempo. O procedimento de cópia e de restore não se repete
 | RPO | **24 h** | o que foi escrito depois da última cópia diária se perde; aceitar isso é parte da decisão |
 | RTO | **4 h** | do reconhecimento do incidente ao banco validado e liberado para os processos |
 
-Os dois números vêm de `Q-BLK-03` (2026-11-24) e são os mesmos de `backup-e-restore.md` §1 — esta página
+Os dois números vêm de `Q-BLK-03` e são os mesmos de `backup-e-restore.md` §1 — esta página
 não recalcula. Ultrapassar 4 h no ensaio trimestral é desvio a registrar em
 `riscos.md` (`planejamento-0.1.0/wyd-db/docs/planos/riscos.md`), não um número novo.
 
@@ -74,7 +72,7 @@ não o diagnóstico interno (`AGENTS.md` §5, item 7).
 
 - **O que fazer quando uma migration já rodou em produção:** a regra é da
   `migrations/serie-e-regras.md`, que **não existe** no worktree (é página da 5ª onda,
-  `pendencias-de-fechamento.md` §4.3). Até ela existir, migration destrutiva em produção é decisão do dono,
+  `lacunas.md` §4.3). Até ela existir, migration destrutiva em produção é decisão do dono,
   caso a caso, com o `down` do próprio arquivo como insumo (`wyd-db-0.1.0.md` §6.15).
 - **A cópia, a retenção e o ensaio:** são de [`backup-e-restore.md`](backup-e-restore.md).
 - **O agendamento da cópia:** é de `plano-de-manutencao.md` (`planejamento-0.1.0/wyd-db/docs/planos/plano-de-manutencao.md`).

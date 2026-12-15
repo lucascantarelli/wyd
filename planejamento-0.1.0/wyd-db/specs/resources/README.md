@@ -23,7 +23,7 @@ marca `■` da árvore de `../../wyd-db-0.1.0.md` §6.17 vale para os três iten
 `contrato_catalogo` hoje: ele depende do documento de catálogo, não de fixture.
 
 ## 1. O que existe
-**Sem arquivo no repositório:** `accounts.json` — caminho planejado (ou nome do legado citado como referência); nenhum desses arquivos está versionado hoje.
+**Sem arquivo no repositório:** `accounts.json` — caminho planejado (ou nome de referência citado como referência); nenhum desses arquivos está versionado hoje.
 
 | Caminho | O que é | Consumidor | Precisa de banco |
 |---|---|---|---|
@@ -32,7 +32,7 @@ marca `■` da árvore de `../../wyd-db-0.1.0.md` §6.17 vale para os três iten
 | `serie/invalida/<defeito>/` | uma série por defeito, cada uma violando **um** invariante (7 pastas, 9 arquivos) | `contrato_migrations` | não |
 
 ## 2. `accounts.json`
-**Sem arquivo no repositório:** `accounts.json` — caminho planejado (ou nome do legado citado como referência); nenhum desses arquivos está versionado hoje.
+**Sem arquivo no repositório:** `accounts.json` — caminho planejado (ou nome de referência citado como referência); nenhum desses arquivos está versionado hoje.
 
 Array JSON, um objeto por conta, com os campos abaixo e nada além:
 
@@ -75,7 +75,7 @@ parâmetro `--dir` nem variável de ambiente, para o alvo ser determinístico
 `0004_fixture_seed_item` (o único `INSERT`, em arquivo com `_seed_`).
 
 ## 4. A regra do dado fictício
-**Sem arquivo no repositório:** `accounts.json` — caminho planejado (ou nome do legado citado como referência); nenhum desses arquivos está versionado hoje.
+**Sem arquivo no repositório:** `accounts.json` — caminho planejado (ou nome de referência citado como referência); nenhum desses arquivos está versionado hoje.
 
 1. **Nada de valor real:** nome de pessoa, e-mail, telefone, senha ou token de qualquer ambiente.
 2. **Nada de dado do cliente:** contagem, preço ou nome de item do 7662 é conteúdo de seed, não recurso
@@ -86,7 +86,7 @@ parâmetro `--dir` nem variável de ambiente, para o alvo ser determinístico
    teste e aparece no PR.
 
 ## 5. Dúvidas abertas
-**Sem arquivo no repositório:** `accounts.json` — caminho planejado (ou nome do legado citado como referência); nenhum desses arquivos está versionado hoje.
+**Sem arquivo no repositório:** `accounts.json` — caminho planejado (ou nome de referência citado como referência); nenhum desses arquivos está versionado hoje.
 
 | Dúvida | O que a resolve | Dono |
 |---|---|---|

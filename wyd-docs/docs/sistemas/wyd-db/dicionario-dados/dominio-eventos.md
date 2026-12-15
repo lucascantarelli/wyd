@@ -1,10 +1,8 @@
 > Pergunta: "como um evento é definido, quando ele acontece e o que o jogo guarda de participação, Kefra e castelo?"
 > Público: Arquiteto de schema e desenvolvedor do `wyd-db`
 > Dono: equipe do wyd-db
-> Base: `ddl-confirmado.md` §5.26, §5.28; `migrations-checklist.md` §2
-> Revisado: 2026-11-21
 
-**Estado:** proposto (2026-11-21) — DDL fechado, série não aplicada; o seed `0027` segue `bloqueada`.
+**Estado:** proposto.
 
 ## Propósito do domínio
 
@@ -76,4 +74,4 @@ erDiagram
 | calendário do 7662 | dias, horários e fusos não reconferidos na fonte (seed `0027` bloqueado) |
 | efeito de `every_n_weeks` | regra de repetição no runtime |
 | significado de cada `kind` de evento | lista fechada, semântica por tipo não verificada |
-| contadores de `kefra_state` | colunas do legado, sem trace |
+| contadores de `kefra_state` | colunas de referência, sem trace |

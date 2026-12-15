@@ -3,20 +3,14 @@
 > Pergunta: "quem é dono do SQL que o `wyd-admin` escreve, e como isso se verifica?"
 > Público: Arquitetura, `wyd-admin` e `wyd-db`
 > Dono: equipe do `wyd-admin` (com aprovação de arquitetura e do `wyd-db`)
-> Base: `planejamento-0.1.0/wyd-admin/docs/planos/banco.md` (página apagada em 2026-12-14; fica no git); [`proposta-reorganizacao-em-camadas.md`](../../../../../../planejamento-0.1.0/wyd-admin/docs/planos/reorganizacao-em-camadas.md); [`ADR-DB-0006`](../../../wyd-db/arquitetura/adr/adr-db-0006-camadas-e-nomes-em-portugues.md)
-> Revisado em: 2026-12-11
 
-**Estado:** aceito (2026-12-11) — aprovado pelo dono em 2026-12-11.
+**Estado:** aceito.
 
-**Implementação:** concluída em 2026-12-12 (`P4`): `sqlx` removido das dependências de produção do `wyd-admin`; acesso ao banco encapsulado em `wyd_db::Pool` (`pool()` retorna `&wyd_db::Pool`, portas do `wyd-db` consomem `.inner()`); `grep -rn 'sqlx::' crates/wyd-admin/src/` retorna zero resultados. Issue vinculada: pendente (autorização para abrir no GitHub não confirmada; duas contas conectadas).
-
-**Cópia:** nenhuma. Esta página é a única. A cópia de leitura que vivia em
-`planejamento-0.1.0/wyd-admin/docs/arquitetura/adr/` foi removida em 2026-12-14: duas cópias
-divergentes do mesmo ADR violam "um fato, um dono".
+**Cópia:** nenhuma. Esta página é a única.
 
 ## Contexto
 
-O `wyd-admin` escreve SQL direto. A medição de 2026-12-11 mostra 87 chamadas `sqlx::query*` em 16
+O `wyd-admin` escreve SQL direto. A medição mostra 87 chamadas `sqlx::query*` em 16
 módulos de `src/` (`V`: `grep -rn 'sqlx::query' crates/wyd-admin/src`), e o crate **não** depende de
 `wyd-db` (`V`: `grep -n 'wyd-db' crates/wyd-admin/Cargo.toml` sem resultado). O pool, a transação, o
 `SET LOCAL` de prazo e o registro de idempotência moram no próprio admin.
@@ -25,8 +19,7 @@ O mesmo crate guarda as tabelas que o admin escreve: a série e o DDL são do `w
 PostgreSQL do admin testam contra elas. O resultado é uma fronteira invertida: o dono do schema não é
 dono do SQL que escreve no schema.
 
-A página `banco.md` (aceita em
-2026-12-01, registra o desenho atual: repositórios SQL, pool e transação no admin. Esta ADR muda esse
+A página `banco.md` registra o desenho atual: repositórios SQL, pool e transação no admin. Esta ADR muda esse
 desenho e, se aceita, obriga a página a ser revisada ou substituída.
 
 ## Decisão
@@ -35,10 +28,10 @@ O SQL que escreve em `game`, `ops` e `portal` pertence ao `wyd-db`. O `wyd-db` e
 agregado, adaptador PostgreSQL e `UnidadeDeTrabalho`; o `wyd-admin` consome a porta, abre uma unidade
 por mutação e não importa `sqlx`.
 
-A árvore que realiza a decisão está na
-[`proposta-reorganizacao-em-camadas.md`](../../../../../../planejamento-0.1.0/wyd-admin/docs/planos/reorganizacao-em-camadas.md)
-§4, e o desenho do lado do `wyd-db` está na
-[`proposta de reorganização do wyd-db`](../../../../../../planejamento-0.1.0/wyd-db/docs/planos/proposta-reorganizacao-em-camadas.md).
+A árvore que realiza a decisão está em
+`planejamento-0.1.0/wyd-admin/docs/planos/reorganizacao-em-camadas.md` §4, e o desenho do lado do
+`wyd-db` está em `planejamento-0.1.0/wyd-db/docs/planos/proposta-reorganizacao-em-camadas.md`.
+Esses planos não são publicados no site; o caminho fica em `code span`, como registro da data.
 
 ## Consequências
 
@@ -71,8 +64,6 @@ A árvore que realiza a decisão está na
 
 ## Referências
 
-- Decisão: `D1` da proposta do `wyd-admin`, respondida em 2026-12-11.
-- Página que perde a decisão: `planejamento-0.1.0/wyd-admin/docs/planos/banco.md` (aceita em 2026-12-01;
-  apagada em 2026-12-14 — `LIMPEZA-2026-12-14.md` §8.11; o texto fica no git).
+- Decisão: `D1` da proposta do `wyd-admin`, respondida.
 - ADR irmã: `ADR-DB-0006` (camadas e nomes do `wyd-db`).
-- Série: `crates/wyd-db/migrations/0033_gateway_read_grants.sql` (`V`, 2026-12-11), ainda sem página na série.
+- Série: `crates/wyd-db/migrations/0033_gateway_read_grants.sql`, ainda sem página na série.

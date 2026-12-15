@@ -1,10 +1,8 @@
 > Pergunta: "a migration está travada ou o schema divergiu; como confirmo e o que faço?"
 > Público: Operação e DBA de plantão
 > Dono: equipe do `wyd-db` com a operação
-> Base: `docs/planos/proposta-reorganizacao-em-camadas.md` §3–§7 e §11; `guia-administrador/configuracao.md`; `plano-de-qualidade-e-gates.md`
-> Revisado em: 2026-12-02
 
-**Estado:** aceito (2026-12-02) — ensaio de lock e drift registrado em §2.1
+**Estado:** aceito.
 
 O diagnóstico deste recorte cobre **lock de migration e ledger divergente**. Pool saturado, disco,
 conexões e latência não têm medição nem limiar aprovado; a página não inventa um número. O princípio é
@@ -50,7 +48,7 @@ WHERE l.locktype = 'advisory'
 Não use `pg_terminate_backend` em sessão desconhecida: o lock pode estar protegendo uma aplicação de
 arquivo no meio. O lock não é reentrante e não é “liberado” por `unlock` exposto na porta.
 
-### 2.1 Ensaio registrado (2026-12-02)
+### 2.1 Ensaio registrado
 
 **O que foi simulado:** banco descartável `wyd_runner` no container `wyd-repo-pg` (PostgreSQL 17), papel
 `wyd_migrator` com `LOGIN` temporário; nenhuma sessão de produção foi tocada. O binário de teste abriu o

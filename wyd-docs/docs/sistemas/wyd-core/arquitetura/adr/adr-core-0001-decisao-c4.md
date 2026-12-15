@@ -3,16 +3,12 @@
 > Pergunta: "qual decisão estrutural C4 do `wyd-core` está registrada e como verificá-la?"
 > Público: Arquitetura e desenvolvimento
 > Dono: `wyd-core`
-> Base: `planejamento-0.1.0/wyd-core/wyd-core-0.1.0.md`
-> Revisado em: 2026-11-25
 
-**Estado:** aceito (2026-11-25) — aprovado pelo dono.
-
-**Implementação:** [#430](https://github.com/lucascantarelli/wyd/issues/430)
+**Estado:** aceito.
 
 ## Contexto
 
-A decisão `C4` foi registrada como decidida em 2026-11-23 no dashboard do `wyd-core`. Esta ADR
+A decisão `C4` foi registrada como no dashboard do `wyd-core`. Esta ADR
 formaliza o registro; o detalhe da decisão vive no documento dono.
 
 ## Decisão
@@ -37,4 +33,4 @@ Leitura de `wyd-core-0.1.0.md` seção de contratos + `lacunas.md`.
 
 ## Referências
 
-- Decisão: `C4` (decidida 2026-11-23).
+- Decisão: `C4`.

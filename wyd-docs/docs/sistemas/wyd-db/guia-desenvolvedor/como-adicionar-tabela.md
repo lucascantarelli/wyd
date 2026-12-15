@@ -1,17 +1,15 @@
 > Pergunta: "como modelo e adiciono uma tabela nova sem quebrar o padrão nem a série?"
 > Público: Desenvolvedor novo
 > Dono: equipe do `wyd-db`
-> Base: `padrao-banco.md` §1–§6, §10–§11; `plano-migrations.md` §1–§4; `migrations-checklist.md` §5; `lacunas.md` §1 (`M7`, `M23`)
-> Revisado em: 2026-11-18
 
-**Estado:** proposto (2026-11-18)
+**Estado:** proposto.
 
 Quatro níveis de afirmação convivem aqui:
 
 - **`P`** — o procedimento descreve a série da `0.1.0`, que não foi escrita; nenhum comando desta
   página foi executado.
 - **`H`** — ausência de decisão, dita na seção em que o assunto aparece.
-- **`V`** — o estado do gate, verificável no documento de planejamento citado.
+- **`V`** — o estado da verificação, verificável no documento de planejamento citado.
 - **sem marca** — comportamento do PostgreSQL em si (o índice não cobre o lado filho da FK).
 
 Esta página é o **procedimento**. A regra de cada escolha (que tipo, que índice, por quê) mora em
@@ -105,22 +103,21 @@ Quem revisa confere, nesta ordem, e reprova no primeiro item que falhar:
 Regra da casa: **constraint sem teste é comentário** (`padrao-banco.md` §10). Tabela que só o autor
 sabe violar não está pronta.
 
-## 6. Gate
+## 6. Verificação
 
-O gate automático da série **não existe hoje** (`V` — `plano-migrations.md` §1): o PR de ferramentas
-está adiado por decisão do dono, e `banco-parse`/`check-migrations` ainda não leem nome qualificado nem
-`INET`. Enquanto isso, a conferência dos 8 itens de §5 é **manual**, e nenhum dos comandos abaixo foi
-executado (`P`):
+A conferência dos 8 itens de §5 é **manual**. O PR de ferramentas está adiado por decisão do dono, e
+`banco-parse`/`check-migrations` ainda não leem nome qualificado nem `INET`. Nenhum dos comandos abaixo
+foi executado (`P`):
 
 ```bash
 # planejado — não executado nesta árvore
 node tools/content/check-migrations.mjs
-make migrations-apply        # up → down → up
+cargo test -p wyd-db --test reversibilidade_pg # up → down → up
 # catálogo e páginas por tabela não entram: ferramenta não aprovada e produção em `M26`
 ```
 
 Quando o PR for autorizado, o critério de pronto dele é o de `plano-migrations.md` §1.3, e a partir daí
-os três comandos viram gate de PR em `checklist-de-pr.md` (planejado).
+os três comandos entram no `checklist-de-pr.md` (planejado).
 
 ## 7. O que esta página não decide
 

@@ -2,14 +2,14 @@
 > Público: Curadoria de conteúdo, dono do cliente 7662 e equipe do `wyd-db`
 > Dono: equipe do `wyd-db` com a curadoria de conteúdo
 > Base: `plano-migrations.md` §4; `docs/planos/plano-de-dados-e-seeds.md` §2–§3; `migrations-checklist.md` §3; `ddl-confirmado.md` §5.17–§5.26; seções `H` de `docs/dicionario-dados/`
-> Revisado em: 2026-11-24; medição dos seeds legados em 2026-11-27
+> Revisado em: 2026-11-24; medição dos seeds referência em 2026-11-27
 
 **Estado:** proposto (2026-11-24; §1 medido em 2026-11-27)
 
 Este documento é o **pedido de curadoria** dos seis seeds que seguem `bloqueada`: `0016`, `0017`,
 `0018`, `0020`, `0023` e `0027`. Ele diz, arquivo por arquivo, **o que reconferir** no cliente 7662,
 **em que unidade** e **em que formato a medição volta** — e não contém nenhuma linha de seed nem
-nenhum valor estimado. Desde 2026-11-27 registra também, em §1, a **medição dos seeds legados**: ela é
+nenhum valor estimado. Desde 2026-11-27 registra também, em §1, a **medição dos seeds referência**: ela é
 o ponto de partida do diff, não substitui a reconferência no cliente que este pedido exige. O que está
 escrito aqui é pedido, não resultado.
 
@@ -34,7 +34,7 @@ eles, e o risco é `R-6` (`docs/planos/riscos.md`).
 | 23 | `0023-seed-rules.sql` | regras | 14 passos de refino, 4 gemas, SANC, combine, acessório | 158 (15 + 4 + 36 + 36 + 67) | **15 × 14 passos**: o passo 11 (+10→+11, Poeira de Lac) ficou fora da conta declarada; gemas **4 = 4**, sem divergência |
 | 27 | `0027-seed-quests-events.sql` | quests e eventos | "cadeia" de quests do 7662, 3 `world_event` + agenda, 2 arenas | 16 (1 quest + 4 passos + 3 recompensas + 3 eventos + 3 agendas + 2 arenas) | a cadeia medida é **1 quest**; as **4 cidades** não entram neste seed (destino em `proposta-decisoes-seeds.md` `Q-M34-3`) |
 
-A coluna **medida** vem dos seeds legados e do dataset do 7662, ambos em `deprecated/`, e tem a mesma
+A coluna **medida** vem dos seeds referência e do dataset do 7662, ambos em `referência do jogo`, e tem a mesma
 data da revisão (`V`, 2026-11-27). Ela não fecha a lacuna: a reconferência no cliente continua sendo a
 entrega de §4, e a diferença que sobrar volta nomeada, não ajustada.
 
@@ -142,7 +142,7 @@ carrega. A contagem deixa de ser sem dono: dono `0020`, 4 linhas, e a origem fic
 (`docs/wyd/economia.md` e `decisoes-servidor.md` §3), sem `sha256` de dataset.
 
 ## 4. Formato de entrega da medição
-**Sem arquivo no repositório:** `source.txt` — caminho planejado (ou nome do legado citado como referência); nenhum desses arquivos está versionado hoje.
+**Sem arquivo no repositório:** `source.txt` — caminho planejado (ou nome de referência citado como referência); nenhum desses arquivos está versionado hoje.
 
 A entrega é **uma pasta por dataset** (`0016/`, `0017/`, `0018/`, `0020/`, `0023/`, `0027/`), cada uma
 com três arquivos:
@@ -169,7 +169,7 @@ com três arquivos:
    e o `path` diz qual é.
 
 ## 5. Como o `wyd-db` confere e o que muda quando a entrega chega
-**Sem arquivo no repositório:** `source.txt` — caminho planejado (ou nome do legado citado como referência); nenhum desses arquivos está versionado hoje.
+**Sem arquivo no repositório:** `source.txt` — caminho planejado (ou nome de referência citado como referência); nenhum desses arquivos está versionado hoje.
 
 | Passo | O que acontece | Falha se |
 |---|---|---|

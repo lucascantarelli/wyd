@@ -257,14 +257,14 @@ Duas consequências para o código, medidas agora:
    resto = 1, conteúdo de pack em mapa separado), com testes. **Alimentada do banco**: a consulta
    `item_stack_caps` lê a view `item_stack_cap`, que extrai `EF_AMOUNT` do array plano de `fields`
    (não de `->>`), e o core só copia `(índice, teto, conteúdo)` no boot.
-2. **`EF_AMOUNT` é conteúdo de pack, não teto.** O legado multiplica o preço pelo `EF_AMOUNT`
+2. **`EF_AMOUNT` é conteúdo de pack, não teto.** A referência multiplica o preço pelo `EF_AMOUNT`
    com o comentário *"itens no pack"*; no catálogo os 94 valores são 5 (37×), 10 (24×), 20 (12×),
    100 (15×), 1 (3×) e 120 (3×) — kits, pacotes e restos ".x N". Em poção, `effects[0]` é a **cura**
    (50/200/300): derivar pilha daí seria errado por dois motivos independentes.
 
 ### Bags / expansão de inventário
 
-`BAG_SLOTS` = 64 fixos (`Carry[64]` do legado): 64 é o **tamanho do array no fio**, não limite de
+`BAG_SLOTS` = 64 fixos (`Carry[64]` de referência): 64 é o **tamanho do array no fio**, não limite de
 jogo. Servidores que vendem expansão usam a "Bolsa do Andarilho" (item de conveniência); o WYD
 Brazuca declara "inventário LIVRE (não temos bolsa do andarilho)". **UNVERIFIED:** como o 7662
 representa slot extra — o `STRUCT_MOB` tem 64 posições de `Carry`, então expansão provavelmente é

@@ -3,7 +3,7 @@
 > Pergunta: "quais comportamentos do launcher original entram e quais ficam de fora?"
 > Público: Produto, arquitetura, desenvolvimento e QA
 > Dono: `wyd-launcher`
-> Base: `planejamento-0.1.0/wyd-launcher/lacunas.md` (`LLCH-06`); `planejamento-0.1.0/wyd-ops/docs/planos/decisoes-abertas.md` §3
+> Base: `planejamento-0.1.0/wyd-launcher/lacunas.md` (`LLCH-06`); `planejamento-0.1.0/checklist-aceite-donos.md` §3
 > Revisado em: 2026-12-14
 
 **Estado:** aceito (2026-12-07). Escopo decidido pelo dono em 2026-12-06 (`LLCH-06`); sem código. O
@@ -116,7 +116,7 @@ seção "Termo do launcher".
 ## 6. Evidência
 
 - Decisão do dono em 2026-12-06, registrada em `planejamento-0.1.0/wyd-launcher/lacunas.md`
-  (`LLCH-06`) e em `planejamento-0.1.0/wyd-ops/docs/planos/decisoes-abertas.md` §3.
+  (`LLCH-06`) e em `planejamento-0.1.0/checklist-aceite-donos.md` §3.
 - Versão e registro do termo em `portal.person_consent`: `GAP_INVENTORY.md`, verificação de
   2026-12-13 (dados de domínio dos seeds); página `/conta/consentimentos` em
   `wyd-docs/docs/sistemas/wyd-portal/arquitetura/rotas-e-permissoes.md`.

@@ -106,15 +106,15 @@ O que continua verdadeiro da medição anterior:
 
 ## 6. O que o servidor prova — `LCLI-07` fechada
 
-A struct e o carregador do servidor estão no código legado de referência, mas o que se usa aqui é o
+A struct e o carregador do servidor estão no código de referência de referência, mas o que se usa aqui é o
 **nome e o caminho de uso** que o próprio servidor declara, não um valor de dado copiado:
 
 | Fonte | O que declara |
 |---|---|
-| `deprecated/tmp/upstream/w2pp/Source/Code/Basedef.h:1188` | `STRUCT_INITITEM { short PosX; short PosY; short ItemIndex; short Rotate; }` |
-| `deprecated/tmp/upstream/w2pp/Source/Code/Basedef.cpp:6507` | `BASE_WriteInitItem` grava `InitItem.bin` com XOR `0xFF` |
-| `deprecated/tmp/upstream/w2pp/Source/Code/Basedef.cpp:6536` | `BASE_ReadInitItem` lê a cauda do `WYD.exe`, aplica XOR `0xFF` e para em `PosX <= 0` |
-| `deprecated/tmp/upstream/w2pp/Source/Code/TMSrv/Server.cpp:7961` | para cada linha, copia `ItemIndex` para `Item.sIndex` e chama `CreateItem(PosX, PosY, &Item, Rotate, 1)` |
+| `referência do jogo` | `STRUCT_INITITEM { short PosX; short PosY; short ItemIndex; short Rotate; }` |
+| `referência do jogo` | `BASE_WriteInitItem` grava `InitItem.bin` com XOR `0xFF` |
+| `referência do jogo` | `BASE_ReadInitItem` lê a cauda do `WYD.exe`, aplica XOR `0xFF` e para em `PosX <= 0` |
+| `referência do jogo` | para cada linha, copia `ItemIndex` para `Item.sIndex` e chama `CreateItem(PosX, PosY, &Item, Rotate, 1)` |
 
 Consequência, toda `V`:
 

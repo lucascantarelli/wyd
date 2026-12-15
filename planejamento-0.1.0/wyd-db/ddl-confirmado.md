@@ -122,7 +122,7 @@ soma de §1 fica em **34 arquivos e 109 tabelas**.
 ---
 
 ## 3. `0001_bootstrap.sql` — DDL fechado
-**Sem arquivo no repositório:** `db/roles.sql` — caminho planejado (ou nome do legado citado como referência); nenhum desses arquivos está versionado hoje.
+**Sem arquivo no repositório:** `db/roles.sql` — caminho planejado (ou nome de referência citado como referência); nenhum desses arquivos está versionado hoje.
 
 Cria os 4 schemas, as permissões de schema, a função de `updated_at` e a linha de versão do
 conteúdo. **Nenhuma tabela de domínio nasce aqui** — é o único arquivo que pode rodar antes de tudo.
@@ -184,7 +184,7 @@ DROP TABLE content.content_version;
 DROP FUNCTION ops.fn_set_updated_at();
 
 -- Sem CASCADE de propósito: se sobrar objeto de outro arquivo aqui, o down falha alto em vez de
--- apagar o que não é dele. É o gate de que cada arquivo derruba o próprio `up`.
+-- apagar o que não é dele. É a verificação de que cada arquivo derruba o próprio `up`.
 DROP SCHEMA ops;
 DROP SCHEMA portal;
 DROP SCHEMA game;
@@ -195,7 +195,7 @@ DROP SCHEMA content;
 
 **Quatro detalhes que não são estilo:**
 
-1. `content_version` é herdada da `0007` do legado (`id SMALLINT CHECK (id = 1)`, `version`, `note`,
+1. `content_version` é herdada da `0007` de referência (`id SMALLINT CHECK (id = 1)`, `version`, `note`,
    `applied_at`). O desenho não foi rediscutido; só ganhou schema, PK nomeada e CHECKs nomeados.
 2. `INSERT` em coluna identity **não** exige `GRANT` na sequence — o `SERIAL` exigiria. É a
    justificativa prática de `P-03` além da correção de padrão (medido em PG15/17, out/2026[^1]).
@@ -615,7 +615,7 @@ CREATE TABLE ops.audit_log (
     actor_id    BIGINT,
     actor_ref   TEXT,
     action      TEXT NOT NULL,
-    -- Herdados do legado (TEXT). Virar JSONB é decisão que ninguém tomou; não entra por gosto.
+    -- Herdados de referência (TEXT). Virar JSONB é decisão que ninguém tomou; não entra por gosto.
     target      TEXT NOT NULL DEFAULT '',
     detail      TEXT NOT NULL DEFAULT '',
     CONSTRAINT pk_audit_log PRIMARY KEY (id),
@@ -704,7 +704,7 @@ fechados.
 
 ### 5.5 Bloco `0007` — `server_channel` e `game.session` (DDL fechado em 2026-11-18; fundido em 2026-11-18 por `M23`)
 
-Três decisões fecharam o arquivo, todas a partir do legado medido.
+Três decisões fecharam o arquivo, todas a partir de referência medido.
 
 **`A10` — revisada em 2026-11-19 por `A14`: existe `released_reason`.** Quem libera a sessão é o
 **canal**, no disconnect, e o **reaper** (varredura de 60 s, `stale` de 180 s) quando o processo cai
@@ -717,14 +717,14 @@ diferentes e não se substituem.
 
 **Chave de `game.server_channel` — composta `(group_id, channel)`.** É a topologia real do jogo, não
 uma escolha de modelagem: grupo é a instalação do servidor, `channel` 1–10 são os canais jogáveis do
-`8281` e `channel = 0` é a linha de status do `serv00.htm` (legado `0029`, `0040`, `0041`, e
+`8281` e `channel = 0` é a linha de status do `serv00.htm` (referência `0029`, `0040`, `0041`, e
 `docs/glossario.md`). **Um processo por canal** é o modelo de execução do servidor, não escolha de
 modelagem — por isso `game.session` carrega o par e a FK composta, em vez de um id sintético que não
 significaria nada para o cliente 7662.
 
 **`M23` — `channel_capacity` e `channel_role` fundidas em `server_channel`.** As duas tabelas eram 1:1
 com a topologia (mesma PK, mesma FK, mesma linha), não tinham ciclo de vida próprio e existiam por
-**uma razão só**: o legado proibia `ALTER TABLE` no `up`, então `max_players`/`maintenance` (`0040`) e
+**uma razão só**: a referência proibia `ALTER TABLE` no `up`, então `max_players`/`maintenance` (`0040`) e
 `role` (`0041`) não podiam nascer na tabela original. Os dois arquivos dizem isso literalmente
 ("Tabela própria em vez de `ALTER TABLE server_channel`"). Numa série criada do zero o motivo não
 existe: os três campos entram no `CREATE TABLE` e o schema perde duas tabelas e duas FKs — nenhuma
@@ -747,8 +747,8 @@ CREATE TABLE game.server_channel (
     host        TEXT NOT NULL,
     status_url  TEXT NOT NULL DEFAULT '',
     enabled     BOOLEAN NOT NULL DEFAULT true,
-    -- Operação do canal, fundida do legado 0040/0041 (`M23`): 1 linha por canal, não 3 tabelas 1:1.
-    -- 1000 = `MAX_USER` do legado (0040); o número é dado de operação, não constante de código.
+    -- Operação do canal, fundida de referência 0040/0041 (`M23`): 1 linha por canal, não 3 tabelas 1:1.
+    -- 1000 = `MAX_USER` de referência (0040); o número é dado de operação, não constante de código.
     -- Sem DEFAULT: a linha de status (`channel = 0`) precisa de NULL nos três (ver CHECK abaixo).
     max_players INTEGER,
     maintenance BOOLEAN,
@@ -757,7 +757,7 @@ CREATE TABLE game.server_channel (
     created_at  TIMESTAMPTZ NOT NULL DEFAULT now(),
     updated_at  TIMESTAMPTZ NOT NULL DEFAULT now(),
     CONSTRAINT pk_server_channel PRIMARY KEY (group_id, channel),
-    -- Grupo é a instalação; canal 0 é a linha de status, 1–10 são canais jogáveis (legado 0029).
+    -- Grupo é a instalação; canal 0 é a linha de status, 1–10 são canais jogáveis (referência 0029).
     CONSTRAINT ck_server_channel_grupo CHECK (group_id BETWEEN 0 AND 9),
     CONSTRAINT ck_server_channel_canal CHECK (channel BETWEEN 0 AND 10),
     CONSTRAINT ck_server_channel_host CHECK (host <> ''),
@@ -768,7 +768,7 @@ CREATE TABLE game.server_channel (
      OR (channel > 0 AND max_players IS NOT NULL AND maintenance IS NOT NULL AND role IS NOT NULL)
     ),
     CONSTRAINT ck_server_channel_max CHECK (max_players >= 0),
-    -- Dois papéis de canal no jogo; `verde` é o canal de novato, sem PvP (legado 0041).
+    -- Dois papéis de canal no jogo; `verde` é o canal de novato, sem PvP (referência 0041).
     CONSTRAINT ck_server_channel_role CHECK (role IN ('normal', 'verde'))
 );
 
@@ -837,7 +837,7 @@ DROP TABLE game.server_channel;
 
 **Seed: `game.server_channel` não é semeada pela série.** Grupo, `host` e `status_url` são dado de
 **instalação**, não conteúdo: cada ambiente tem os seus, e dois ambientes com o mesmo `host` na
-migration é mentira sobre o segundo. O seed do legado (`0029`) grava `192.168.100.3`/`.4` dentro do
+migration é mentira sobre o segundo. O seed de referência (`0029`) grava `192.168.100.3`/`.4` dentro do
 `up`, e `AGENTS.md` §7 já proíbe versionar `serverlist.bin` com IP privado — o mesmo argumento vale
 para uma migration. As linhas nascem de operação — mesmo caminho de `db/roles.sql`, aplicado por
 ambiente — e `0007` não as cria.
@@ -853,10 +853,10 @@ VALUES (1, 0, '127.0.0.1', 'http://127.0.0.1/serv00.htm', NULL,  NULL,  NULL),
        (1, 2, '127.0.0.1', '',                        1000,  false, 'verde');
 ```
 
-**Contrato do port de capacidade — mudou, e não é só de schema.** No legado, **ausência de linha**
+**Contrato do port de capacidade — mudou, e não é só de schema.** Na referência, **ausência de linha**
 em `channel_capacity` significava permissivo (`ChannelCapacity::permissive()`, 1000 e sem
-manutenção — leitura do legado em
-`deprecated/.agents/prompts/análises/wyd-db/rust/03-portas-e-contratos.md`). Fundida a tabela, canal válido **sempre** tem
+manutenção — leitura de referência em
+`referência do jogo`). Fundida a tabela, canal válido **sempre** tem
 linha (PK própria, mais a FK de `game.session`), e `NULL` só existe no `channel = 0`. O contrato
 passa a ser: (1) linha ausente = canal inexistente, **erro**, nunca permissivo; (2) `max_players`
 nulo = linha de status, que conexão de jogador não consulta; (3) a leitura por `(group_id, channel)`
@@ -1281,7 +1281,7 @@ proposta. `0006` passa a `pronta`, as cinco tabelas entram no total de §1 e o a
     entram na conta de §1.
 
 Origem de cada campo: `STRUCT_MOB`/`STRUCT_SCORE` do cliente 7662 (`H`), a tabela `characters` do
-legado e as tabelas de progressão `character_lineage`/`character_skills`/`character_affects`/
+referência e as tabelas de progressão `character_lineage`/`character_skills`/`character_affects`/
 `character_chaos` (`H`, referência, nunca cópia). `A14` mantém o soft-delete só em `game.character`.
 
 ```sql
@@ -1415,7 +1415,7 @@ conferida contra este texto; as cinco tabelas entram no total de §1.
     entram na conta de §1.
 
 Origem de cada campo: `STRUCT_ITEM` do cliente 7662 (`H`), as tabelas `character_items`/`vault_items`
-(`0003_inventario.sql` do legado, `H`) e `refine_pity` (`0043_piedade_refino.sql`, `H`). O catálogo de
+(`0003_inventario.sql` de referência, `H`) e `refine_pity` (`0043_piedade_refino.sql`, `H`). O catálogo de
 item (`content.item_catalog`) é de `0014` e não aparece aqui.
 
 ```sql
@@ -1516,7 +1516,7 @@ conta.
 
 | # | Escolha de forma | O que o lote fixa |
 |---|---|---|
-| 1 | Baú é da conta ou do personagem | da **conta** (`vault_item.account_id`), como no legado |
+| 1 | Baú é da conta ou do personagem | da **conta** (`vault_item.account_id`), como na referência |
 | 2 | Personagem e baú compartilham tabela | **não**: duas tabelas com as mesmas colunas de item, donos diferentes |
 | 3 | Quantidade/durabilidade | `qty` por linha (empilhamento); durabilidade não existe no cliente e não vira coluna |
 | 4 | Limite de slots | personagem 0–79 (16 equip + 64 carry); baú 0–127 |
@@ -1529,14 +1529,14 @@ conferida contra este texto.
 
 ### 5.13 Lote `0010` — `guild`, `guild_member`, `guild_relation` e `guild_tower` (DDL confirmado em 2026-11-20)
 
-**Sem arquivo no repositório:** `0028-estado-de-jogo.sql` — caminho planejado (ou nome do legado citado como referência); nenhum desses arquivos está versionado hoje.
+**Sem arquivo no repositório:** `0028-estado-de-jogo.sql` — caminho planejado (ou nome de referência citado como referência); nenhum desses arquivos está versionado hoje.
 
 !!! note "Aprovado em 2026-11-20"
     O dono aprovou o lote na rodada de perguntas de 2026-11-20, na opção **"Sim, aprovar como está"**,
     depois de escolher as quatro formas de §5.13. O texto abaixo é o DDL confirmado e as quatro tabelas
     entram na conta de §1.
 
-Origem de cada campo: `guilds`/`guild_members` do legado (`0004_guildas.sql`, `H`),
+Origem de cada campo: `guilds`/`guild_members` de referência (`0004_guildas.sql`, `H`),
 `guild_relations`/`guild_tower` (`0028-estado-de-jogo.sql`, `H`), `STRUCT_MOB.Guild` e
 `GuildLevel` e `STRUCT_GUILDINFO` do cliente 7662 (`H`). Não há FK para `content`: zona de guilda é
 `0019`.
@@ -1573,7 +1573,7 @@ CREATE TABLE game.guild_member (
     CONSTRAINT ck_guild_member_papel CHECK (role IN ('leader', 'sub_leader', 'member'))
 );
 
--- Um personagem pertence a uma guilda só (regra do legado, garantida no banco).
+-- Um personagem pertence a uma guilda só (regra de referência, garantida no banco).
 CREATE UNIQUE INDEX ux_guild_member_personagem ON game.guild_member (character_id);
 -- Um líder por guilda, inclusive sob concorrência.
 CREATE UNIQUE INDEX ux_guild_member_lider ON game.guild_member (guild_id) WHERE role = 'leader';
@@ -1651,14 +1651,14 @@ já conferida contra este texto.
 
 ### 5.14 Lote `0011` — economia: `city`, `item_price`, `personal_shop`, `city_tax_ledger` e as seis de cash (DDL confirmado em 2026-11-20)
 
-**Sem arquivo no repositório:** `0010-economia.sql`, `0028-estado-de-jogo.sql`, `0042-credito-donate.sql`, `0045-donate-debito.sql` — caminho planejado (ou nome do legado citado como referência); nenhum desses arquivos está versionado hoje.
+**Sem arquivo no repositório:** `0010-economia.sql`, `0028-estado-de-jogo.sql`, `0042-credito-donate.sql`, `0045-donate-debito.sql` — caminho planejado (ou nome de referência citado como referência); nenhum desses arquivos está versionado hoje.
 
 !!! note "Aprovado em 2026-11-20"
     O dono aprovou o lote na rodada de perguntas de 2026-11-20, na opção **"Sim, aprovar como está"**,
     depois de escolher as quatro formas de §5.14. O texto abaixo é o DDL confirmado e as dez tabelas
     entram na conta de §1.
 
-Origem de cada campo: `city`, `item_price`, `personal_shop` e `city_tax_ledger` do legado
+Origem de cada campo: `city`, `item_price`, `personal_shop` e `city_tax_ledger` de referência
 (`0010-economia.sql`, `H`); `donate_shop_item` e `daily_reward_item` (`0010-economia.sql`, `H`);
 `kingdom_cape_price` e `daily_reward_claim` (`0028-estado-de-jogo.sql`, `H`); `donate_credit`
 (`0042-credito-donate.sql`, `H`) e `donate_debit` (`0045-donate-debito.sql`, `H`). `A19` mantém 6
@@ -2425,12 +2425,12 @@ completa em `migrations/0013_content_taxonomy.md` §10.
 Uma tabela, 3.220 linhas no seed de `0017` (`plano-migrations.md` §3). É o alvo das FKs que `0009`,
 `0011` e `0012` deixaram para trás por ordem de arquivo, e a tabela que a wydpedia do portal lê.
 
-**O que a fonte oferece.** `STRUCT_ITEMLIST` (`deprecated/tmp/upstream/w2pp/Source/Code/Basedef.h:1162`,
+**O que a fonte oferece.** `STRUCT_ITEMLIST` (`referência do jogo`,
 lido em 2026-11-20) declara `Name`, `IndexMesh`, `IndexTexture`, `IndexVisualEffect`, `ReqLvl`,
 `ReqStr`, `ReqInt`, `ReqDex`, `ReqCon`, `stEffect[MAX_STATICEFFECT]`, `Price`, `nUnique`, `nPos`,
 `Extra` e `Grade`; `STRUCT_ITEM` (`:500`) declara `sIndex` e três pares efeito/valor. **Ficam fora**
 `IndexMesh`, `IndexTexture` e `IndexVisualEffect` (o cliente renderiza por eles; nem o servidor nem o
-portal da `0.1.0` os leem) e `nUnique`, `nPos` e `Extra` (sem semântica documentada no legado e sem
+portal da `0.1.0` os leem) e `nUnique`, `nPos` e `Extra` (sem semântica documentada na referência e sem
 consumidor). Não são `H` de schema: o lote não inventa significado para eles, e campo fora não é
 dívida — entra em migração aditiva quando um consumidor provar uso, como `plano-migrations.md` §4
 permite.
@@ -2548,7 +2548,7 @@ Uma tabela, 154 linhas no seed de `0018` — 151 do cliente e 3 da Kersef (`plan
 Fecha o catálogo que `0008` deixou sem FK: `game.character_skill.skill_index` é `SMALLINT` 0–247 e o
 catálogo cobre só parte desses índices, então a FK continua fora por decisão, não por esquecimento.
 
-**O que a fonte oferece.** `STRUCT_SPELL` (`deprecated/tmp/upstream/w2pp/Source/Code/Basedef.h:1110`,
+**O que a fonte oferece.** `STRUCT_SPELL` (`referência do jogo`,
 lido em 2026-11-20) declara `SkillPoint`, `TargetType`, `ManaSpent`, `Delay`, `Range`,
 `InstanceType/Value`, `TickType/Value`, `AffectType/Value/Time`, `Act[8]`, `InstanceAttribute`,
 `TickAttribute`, `Aggressive`, `MaxTarget`, `bParty`, `AffectResist` e `Passive`; o parser de
@@ -2757,7 +2757,7 @@ regra do padrão é decisão do dono do padrão.
 
 ### 5.21 Lote `0019` — mundo do conteúdo: 13 tabelas (DDL confirmado em 2026-11-20)
 
-**Sem arquivo no repositório:** `0008-conteudo-mundo.sql` — caminho planejado (ou nome do legado citado como referência); nenhum desses arquivos está versionado hoje.
+**Sem arquivo no repositório:** `0008-conteudo-mundo.sql` — caminho planejado (ou nome de referência citado como referência); nenhum desses arquivos está versionado hoje.
 
 !!! note "Aprovado em 2026-11-20"
     O dono respondeu as seis decisões de forma em 2026-11-20, nas opções recomendadas (chave natural
@@ -2773,13 +2773,13 @@ As 13 tabelas de `plano-migrations.md` §3: `content_source`, `npc_template`, `n
 de `content` sem consumidor no jogo já fechado.
 
 **O que a fonte oferece, e o que é hipótese.** A lista de tabelas é `P` (`plano-migrations.md` §3,
-linha 19). A **forma** não tem documento de coluna no planejamento novo: vem das fichas do legado em
-`deprecated/.agents/prompts/análises/wyd-db/database/tabelas/` (geradas do
+linha 19). A **forma** não tem documento de coluna no planejamento novo: vem das fichas de referência em
+`referência do jogo` (geradas do
 `0008-conteudo-mundo.sql`, nível 4), lidas em 2026-11-20 como **hipótese de conteúdo** e nunca como
 verdade. Duas exceções: `content_source`, cujas colunas estão em `plano-migrations.md` §4
 (`path`, `sha256`, tamanho, linhas), e `guild_zone`, citada por `0010` (`0010_game_guild.md` §11).
 Por isso **toda coluna nova deste lote é `H`** — o cabeçalho de cada tabela diz de qual arquivo do
-legado ela veio, e a página `0016_content_world.md` marca linha a linha. O que está provado é a
+referência ela veio, e a página `0016_content_world.md` marca linha a linha. O que está provado é a
 existência, o schema e a ordem; o nome de cada campo é proposta.
 
 **Seis decisões de forma (respondidas em 2026-11-20).**
@@ -2819,8 +2819,8 @@ aposentados ou editados sem `DELETE`; as tabelas de import puro não têm carimb
 ```sql
 -- 0016_content_world: mundo do cliente — proveniência, NPC/gerador, loja de NPC, item de nível,
 -- guarda, mercador, configuração/matriz do gameconfig, região, item de chão e zona de guilda.
--- As 13 tabelas são as de `plano-migrations.md` §3; a forma vem das fichas de tabela do legado
--- (`deprecated/.agents/prompts/análises/wyd-db/database/tabelas/`, geradas do `0008-conteudo-mundo.sql`)
+-- As 13 tabelas são as de `plano-migrations.md` §3; a forma vem das fichas de tabela de referência
+-- (`referência do jogo`, geradas do `0008-conteudo-mundo.sql`)
 -- e é hipótese `H` até a aprovação do dono — exceto `content_source`, cujas colunas estão em
 -- `plano-migrations.md` §4, e `guild_zone`, citada por `0010`.
 -- FK só para tabela já fechada (`content.npc_template`, `content.npc_definition`, `content.item_catalog`);
@@ -2846,7 +2846,7 @@ CREATE TABLE content.content_source (
 
 -- `blob` do STRUCT_MOB (816 B) fica fora: nenhum consumidor da 0.1.0 lê o binário, e o `sha256`
 -- mais `source_size` preservam a prova do insumo. `source_size` mantém 756/920 porque 222 linhas do
--- legado declaram tamanho errado (H) — o CHECK registra o defeito em vez de escondê-lo.
+-- referência declaram tamanho errado (H) — o CHECK registra o defeito em vez de escondê-lo.
 CREATE TABLE content.npc_template (
     template_name     TEXT NOT NULL,
     file_name         TEXT NOT NULL,
@@ -3057,7 +3057,7 @@ CREATE TABLE content.region (
     CONSTRAINT ck_region_origem CHECK (source_line > 0)
 );
 
--- Itens no chão por mapa. O legado não tinha a coluna de mapa; sem ela o item não tem lugar, então
+-- Itens no chão por mapa. A referência não tinha a coluna de mapa; sem ela o item não tem lugar, então
 -- `map_id` entra com o mesmo domínio de `game.city.map_id` (`0011`). O único dá idempotência ao seed.
 CREATE TABLE content.world_item_seed (
     id          BIGINT GENERATED ALWAYS AS IDENTITY,
@@ -3166,7 +3166,7 @@ normalização de `mob_merc.items` em tabela filha é lote futuro, não este; o 
 
 O escopo (cinco nomes e ordem) é `plano-migrations.md` §3, linha 21: `refine_rate`,
 `refine_gem_effect`, `sanc_rate`, `combine_value` e `accessory_refine_rule`. As quatro primeiras fichas
-são fontes do legado para `0009_refino.sql`; `accessory_refine_rule` vem de `0037_config_editavel.sql`
+são fontes de referência para `0009_refino.sql`; `accessory_refine_rule` vem de `0037_config_editavel.sql`
 mais regras Bahamut/Kersef. São nível 4: hipótese de conteúdo, não decisão. O dado novo do plano sobre
 o acessório explicita que é posterior ao cliente 7662 e não tem regra oficial confirmada.
 
@@ -3195,7 +3195,7 @@ Sem `COMMENT ON`, como toda a série; a semântica fica nesta página.
 
 ```sql
 -- 0017_content_rules: regras base de refino, SANC, composição, gemas e acessórios.
--- Forma proposta a partir das fichas do legado em deprecated/.agents/prompts/análises/wyd-db/database/tabelas/;
+-- Forma proposta a partir das fichas de referência em acervo de referência do jogoálises/wyd-db/database/tabelas/;
 -- toda semântica histórica não explicitada no planejamento novo permanece H, nunca fato por cópia.
 -- Não usa COMMENT ON: a série documenta semântica nas páginas de migration.
 -- Tabelas base são seed-only e read-only em runtime; overrides das três tabelas previstas ficam em 0022.
@@ -3319,7 +3319,7 @@ três tabelas contam em §1, o lote está `concluída` em `migrations-checklist.
 estava escrita e conferida.
 
 O escopo (três nomes e ordem) é `plano-migrations.md` §3, linha 22: `refine_rate_override`,
-`sanc_rate_override` e `combine_value_override`. As fichas vêm de `0037_config_editavel.sql` no legado,
+`sanc_rate_override` e `combine_value_override`. As fichas vêm de `0037_config_editavel.sql` na referência,
 a mesma origem do acessório de §5.22: são nível 4, hipótese de conteúdo, não decisão. As bases foram
 fechadas em 2026-11-20 (`ddl-confirmado.md` §5.22), e o `0002` (§5.9) fechou `ops.config_revision` e
 `ops.config_change`, que é onde a autoria e o antes/depois da edição vivem.
@@ -3345,9 +3345,9 @@ seed-only/read-only. A área administrativa do portal é o único runtime que ed
 `wyd_portal`; o `down` revoga antes de derrubar as tabelas. `wyd_game` e `wyd_read` continuam com o
 `SELECT` herdado do default, sem privilégio novo.
 
-**H explícitas.** Permanecem `H`: por que o staff edita cada família e com que frequência; se o legado
+**H explícitas.** Permanecem `H`: por que o staff edita cada família e com que frequência; se a referência
 editava `percent` e o novo lê bps (a conversão é do contrato de leitura, não dado copiado); famílias e
-chaves de `combine_value_override`; e a semântica de `notes`/`content_source` do legado, que não são
+chaves de `combine_value_override`; e a semântica de `notes`/`content_source` de referência, que não são
 copiadas — proveniência do seed pertence a `content.content_source` (`0019`) e a edição viva a `ops`.
 Como em §5.22, aprovar o desenho não promove nenhuma dessas colunas a `P`.
 
@@ -3355,7 +3355,7 @@ Sem `COMMENT ON`, como toda a série; a semântica fica nesta página e na pági
 
 ```sql
 -- 0018_content_overrides: edição do staff sobre refino, SANC e composição.
--- Forma proposta a partir das fichas do legado em deprecated/.agents/prompts/análises/wyd-db/database/tabelas/;
+-- Forma proposta a partir das fichas de referência em acervo de referência do jogoálises/wyd-db/database/tabelas/;
 -- toda semântica histórica não explicitada no planejamento novo permanece H, nunca fato por cópia.
 -- Não usa COMMENT ON: a série documenta semântica nas páginas de migration.
 -- Override sem linha base é impossível; apagar a linha de override é o reset para o valor da base.
@@ -3431,7 +3431,7 @@ runtime; os valores dos seeds (`0023`); e se `0025` reusa este mesmo padrão par
     deixou em `H`.
 
 O escopo — dois nomes e a ordem — é `plano-migrations.md` §3, linha 24: `map_definition` e
-`teleport_route`. As duas fichas vêm de `0011_rotas_mundo.sql` do legado (nível 4): dão coluna e faixa,
+`teleport_route`. As duas fichas vêm de `0011_rotas_mundo.sql` de referência (nível 4): dão coluna e faixa,
 não decisão. O planejamento novo decide a forma; a semântica histórica que ninguém reverificou
 continua `H`.
 
@@ -3464,7 +3464,7 @@ precedente mais novo de conteúdo base.
 
 ```sql
 -- 0019_content_maps: definição de mapa e rota de teleporte por coordenada.
--- Forma proposta a partir das fichas do legado em deprecated/.agents/prompts/análises/wyd-db/database/tabelas/;
+-- Forma proposta a partir das fichas de referência em acervo de referência do jogoálises/wyd-db/database/tabelas/;
 -- toda semântica histórica não explicitada no planejamento novo permanece H, nunca fato por cópia.
 -- Não usa COMMENT ON: a série documenta semântica nas páginas de migration.
 -- Tabela base seed-only e read-only em runtime: mapa e rota são dado, não estado de personagem.
@@ -3572,7 +3572,7 @@ depois de responder as seis formas acima. Nenhuma coluna mudou depois da propost
 passam a contar em §1, o `0024` fica `concluída` e a página já estava escrita e conferida contra este
 texto.
 
-**O que este lote não decide:** o significado de cada flag por mapa (as três colunas são `H`: o legado
+**O que este lote não decide:** o significado de cada flag por mapa (as três colunas são `H`: a referência
 não prova onde `is_pvp`/`is_safe`/`is_dungeon` valem); a lista de mapas do 7662 (`mundo.md` §6,
 UNVERIFIED — a tabela recebe o dado, não o inventa); a lista de teleportes por NPC (UNVERIFIED); o
 preço em item (`req_item_index` é índice, não valor); o bloqueio de teleporte durante cerco, que é
@@ -3590,7 +3590,7 @@ contam em §1, o lote está `concluída` em `migrations-checklist.md` §2 e a p�
 
 O escopo — quatro nomes e a ordem — é `plano-migrations.md` §3, linha 25: `mob_template_stat`,
 `mob_template_equip`, `drop_rate_override` e `content_rate_override`. As fichas vêm de
-`0012_combate.sql` do legado (nível 4): dão coluna e faixa, não decisão.
+`0012_combate.sql` de referência (nível 4): dão coluna e faixa, não decisão.
 
 **Filhos do template.** `mob_template_stat` usa o próprio `template_name` como PK (`P-04`) e
 `mob_template_equip` usa `(template_name, slot)`, com `ON DELETE CASCADE`: o stat e o equipamento não
@@ -3614,7 +3614,7 @@ multiplicador em basis points (10000 = 100%). O nome diz “override” porque o
 
 ```sql
 -- 0020_content_combat: stats, equipamento e multiplicadores de combate e drop.
--- Forma proposta a partir das fichas do legado em deprecated/.agents/prompts/análises/wyd-db/database/tabelas/;
+-- Forma proposta a partir das fichas de referência em acervo de referência do jogoálises/wyd-db/database/tabelas/;
 -- toda semântica histórica não explicitada no planejamento novo permanece H, nunca fato por cópia.
 -- Não usa COMMENT ON: a série documenta semântica nas páginas de migration.
 -- Tabelas base seed-only e read-only em runtime; nenhum GRANT novo (0001 já concede SELECT em content).
@@ -3729,7 +3729,7 @@ do `STRUCT_MOB`, que a ficha declara não feita (`H`); e se `content_rate_overri
 
 ### 5.26 Lote `0026` — quests, eventos e arena: seis tabelas de conteúdo (DDL confirmado em 2026-11-21)
 
-**Sem arquivo no repositório:** `0013-quests.sql` — caminho planejado (ou nome do legado citado como referência); nenhum desses arquivos está versionado hoje.
+**Sem arquivo no repositório:** `0013-quests.sql` — caminho planejado (ou nome de referência citado como referência); nenhum desses arquivos está versionado hoje.
 
 **Aprovado em 2026-11-21**, com as duas escolhas abertas respondidas pelo dono: `start_minute SMALLINT`
 em `event_schedule` e `id` identity com `UNIQUE NULLS NOT DISTINCT` em `quest_reward`. As seis tabelas
@@ -3738,7 +3738,7 @@ contam em §1, o lote está `concluída` em `migrations-checklist.md` §2 e a p�
 
 O escopo — seis nomes e a ordem — é `plano-migrations.md` §3, linha 26: `quest`, `quest_step`,
 `quest_reward`, `world_event`, `event_schedule` e `arena`. As fichas vêm de `0013-quests.sql`,
-`0014_eventos.sql` e `0015_arena.sql` do legado (nível 4).
+`0014_eventos.sql` e `0015_arena.sql` de referência (nível 4).
 
 **Chaves naturais.** `quest`, `world_event` e `arena` têm `code` legível e estável como PK, sem
 identidade (`P-04`), com o mesmo formato de slug de `0019`. `quest_step` usa `(quest_code, step)` e
@@ -3768,7 +3768,7 @@ runtime.
 
 ```sql
 -- 0021_content_quests_events: quests, agenda de eventos e arena como definição.
--- Forma proposta a partir das fichas do legado em deprecated/.agents/prompts/análises/wyd-db/database/tabelas/;
+-- Forma proposta a partir das fichas de referência em acervo de referência do jogoálises/wyd-db/database/tabelas/;
 -- toda semântica histórica não explicitada no planejamento novo permanece H, nunca fato por cópia.
 -- Não usa COMMENT ON: a série documenta semântica nas páginas de migration.
 -- Tabelas base seed-only e read-only em runtime; nenhum GRANT novo (0001 já concede SELECT em content).
@@ -3962,7 +3962,7 @@ execução de evento, que é
 
 ### 5.28 Lote `0028` — progresso de quest, eventos e arena no jogo (DDL confirmado em 2026-11-21)
 
-**Sem arquivo no repositório:** `0013-quests.sql` — caminho planejado (ou nome do legado citado como referência); nenhum desses arquivos está versionado hoje.
+**Sem arquivo no repositório:** `0013-quests.sql` — caminho planejado (ou nome de referência citado como referência); nenhum desses arquivos está versionado hoje.
 
 **Aprovado em 2026-11-21.** As quatro escolhas de forma já eram decididas pelo canônico e o dono
 aprovou o conjunto sem alterá-las. As sete tabelas contam em §1, o lote está `concluída` em
@@ -3971,7 +3971,7 @@ conferida.
 
 O escopo — sete nomes e a ordem — é `plano-migrations.md` §3, linha 28: `character_quest`,
 `event_participation`, `kefra_state`, `castle_state`, `arena_match`, `arena_round` e `arena_score`.
-As fichas vêm de `0013-quests.sql`, `0014_eventos.sql` e `0015_arena.sql` do legado (nível 4), e são o
+As fichas vêm de `0013-quests.sql`, `0014_eventos.sql` e `0015_arena.sql` de referência (nível 4), e são o
 único bloco de `game` que referencia `content` — por isso fecha depois de `0026`.
 
 **Estado de jogador, não conteúdo.** Aqui a linha é escrita pelo servidor enquanto o jogo roda:
@@ -3996,7 +3996,7 @@ participação e estado de Kefra/castelo apenas perdem a referência.
 
 ```sql
 -- 0022_game_quests_events: progresso de quest, histórico de evento, estado de Kefra/castelo e arena.
--- Forma proposta a partir das fichas do legado em deprecated/.agents/prompts/análises/wyd-db/database/tabelas/;
+-- Forma proposta a partir das fichas de referência em acervo de referência do jogoálises/wyd-db/database/tabelas/;
 -- toda semântica histórica não explicitada no planejamento novo permanece H, nunca fato por cópia.
 -- Não usa COMMENT ON: a série documenta semântica nas páginas de migration.
 -- Estado de jogador: escreve só o servidor; o portal lê pelas views de 0029. Nenhum GRANT novo.
@@ -4274,7 +4274,7 @@ monitoramento (`wyd-portal`, `LAC-POR-06`); se a view ganha `security_invoker` (
 acima); e a criação de view materializada, que `P-17` proíbe até haver medição.
 
 ### 5.32 Lote `0032` — `GRANT`s do papel `wyd_admin` (DDL confirmado em 2026-11-21)
-**Sem arquivo no repositório:** `db/roles.sql` — caminho planejado (ou nome do legado citado como referência); nenhum desses arquivos está versionado hoje.
+**Sem arquivo no repositório:** `db/roles.sql` — caminho planejado (ou nome de referência citado como referência); nenhum desses arquivos está versionado hoje.
 
 **Decidido em 2026-11-21 (`M27`, opção A + S1 + C1 + D1).** O papel nasce fora da série, em
 `db/roles.sql` (`src/provision/spec.md` §2 e §4); este arquivo só concede. **Sem tabela, sem índice e
@@ -4334,7 +4334,7 @@ não concede privilégio de schema da série (`src/provision/spec.md` §1). O `0
 `ops.audit_log` (`0002`). Tabela criada depois da troca **não** herda estes privilégios: não há
 `ALTER DEFAULT PRIVILEGES` aqui (decisão `M29`, 2026-11-22; regra em `docs/arquitetura/seguranca.md`).
 
-**Fechado fora deste lote:** `M28` — decidida em 2026-11-21 na redação B: a "API interna" de §5.15 e de
+**Fechado fora deste lote:** `M28` — decidida em 2026-11-21: a "API interna" de §5.15 e de
 `migrations/0024_portal_content.md` §5 é o serviço `wyd-admin`; as quatro tabelas de `portal` ficam com
 o BFF do portal. A correção é só de prosa, sem `GRANT` nem DDL.
 
@@ -4853,7 +4853,7 @@ escreve a série errada.
 
 **Consequência operacional declarada:** `INET` e nome qualificado são exatamente o que
 `banco-parse`/`check-migrations` ainda não leem (`plano-migrations.md` §1). Com o PR de ferramentas
-adiado, esses gates **não** validam esta série — qualquer contagem deles sobre a série nova é
+adiado, esses checks **não** validam esta série — qualquer contagem deles sobre a série nova é
 falsa, não é regressão.
 
 ---
@@ -4884,7 +4884,7 @@ psql "$DSN" -v ON_ERROR_STOP=1 -f crates/wyd-db/migrations/0004_portal_access.sq
 | `updated_at` anda | `UPDATE portal.person SET role = 'member' WHERE id = 1;` e reler `updated_at` | valor maior que o `created_at` |
 | vaga | duas `INSERT` de `slot = 1` na mesma pessoa | `23505` em `ux_account_slot` |
 
-O ciclo `up → down → up` só passa a valer como gate quando `0001`–`0007` existirem inteiros; com a
+O ciclo `up → down → up` só passa a valer como verificação quando `0001`–`0007` existirem inteiros; com a
 série parcial, o teste de "0 tabela ao fim do `down`" não tem o que medir.
 
 ---
@@ -4914,10 +4914,10 @@ Três decisões do dono, na mesma rodada em que `A7`, `A21` e `P3` fecharam:
 
 1. **Estado de jogo em colunas nomeadas.** `0006` e `0008`–`0012`: cada campo do `STRUCT_MOB` vira
    coluna tipada na tabela dona, em `snake_case`, com origem declarada na página; sem `JSONB` de
-   atributos e sem espelhar tabela do legado.
+   atributos e sem espelhar tabela de referência.
 2. **`content` redesenhado.** `0013`–`0027`: o schema é escrito no padrão vigente, com o cliente 7662
-   como fonte e o legado só como `H`; cada campo declara origem, e cada tabela tem constraint
-   nomeada, índice e permissão como as já fechadas. Não há espelho 1:1 do legado.
+   como fonte e a referência só como `H`; cada campo declara origem, e cada tabela tem constraint
+   nomeada, índice e permissão como as já fechadas. Não há espelho 1:1 de referência.
 3. **Fechamento em lote.** Um arquivo da série por lote: o DDL de cada lote entra **neste arquivo** só
    depois do "sim" do dono, e é daqui que a página de migration copia, nunca de paráfrase. A ordem é
    a da série (`plano-migrations.md` §3); cada lote traz colunas, constraints nomeadas, índices,

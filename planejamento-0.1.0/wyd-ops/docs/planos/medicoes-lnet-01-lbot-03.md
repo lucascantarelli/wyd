@@ -147,7 +147,7 @@ alcance é declarado para não transformar prontidão em login.
 
 **Limite:** a escada de 1–200 conexões por 60 s, o P99 de jogo e as recusas por motivo continuam
 sem medição porque dependem do CPSock/`EPROD`. `LNET-01` continua aberta; `LBOT-03` fecha apenas no
-escopo de processo (conexões, duração curta, latência e taxa de sucesso), com o job de CI como gate.
+escopo de processo (conexões, duração curta, latência e taxa de sucesso), com o job de CI como verificação.
 
 ## 5. Critérios de aceite
 
@@ -162,7 +162,7 @@ A tarefa só é aceita quando todos os itens forem verdadeiros:
 7. **Artefato seguro:** relatório e captura não contêm payload, credencial, nome de personagem, e-mail ou dado de jogador (`AGENTS.md` §5, item 7).
 8. **Rastreável:** o relatório aponta para o log da execução, o commit e a data; o log é retido pelo período definido em `wyd-ops`.
 9. **Revisão:** arquitetura revisou o método e o resultado; o dono aprovou o congelamento.
-10. **Fechamento:** `LNET-01` e `LBOT-03` são atualizadas em `lacunas.md` com data, valores, ambiente e link do relatório; o gate do sistema passa.
+10. **Fechamento:** `LNET-01` e `LBOT-03` são atualizadas em `lacunas.md` com data, valores, ambiente e link do relatório; a verificação do sistema passa.
 
 ## 6. Entregáveis
 
@@ -173,7 +173,7 @@ A tarefa só é aceita quando todos os itens forem verdadeiros:
 | contadores de limite/timeout | `crates/wyd-net` (implementação futura) | `wyd-net` |
 | relatório de medição | página dona + log da execução | QA + arquitetura |
 | valores congelados | `wyd-net/lacunas.md` e `wyd-bots/lacunas.md` | dono do sistema |
-| evidência de gate | `docker compose --profile gate run --rm gate` | `wyd-ops` |
+| evidência de verificação | `make doc-build` | `wyd-ops` |
 
 ## 7. Fora de escopo
 
@@ -192,7 +192,7 @@ A tarefa só é aceita quando todos os itens forem verdadeiros:
 | limite por IP mascarar o shard | usar origens distintas ou declarar o perfil |
 | P99 instável | duas execuções e janela de estabilização |
 | artefato com PII | scrubbing e retenção fora do git |
-| número usado como gate antes da aprovação | estado `exploratório` até o dono congelar |
+| número usado como verificação antes da aprovação | estado `exploratório` até o dono congelar |
 
 ## 9. Cruzamento com auditoria e especificação
 
@@ -205,7 +205,7 @@ A tarefa só é aceita quando todos os itens forem verdadeiros:
 | `wyd-net/docs/proposta-decisoes-net.md` §4 | política de `Q-NET-1` = A |
 | `wyd-bots/docs/proposta-decisoes-bots.md` §4 | política de `Q-BOT-3` = A |
 | `wyd-0.1.0.md` §7.5 e §7.6 | ligação e estado de teste/medição |
-| `AGENTS.md` §5, §8 e §9 | evidência, gate medido e operação |
+| `AGENTS.md` §5, §8 e §9 | evidência, verificação medido e operação |
 
 ## 10. Skills que o agente deve carregar
 

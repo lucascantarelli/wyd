@@ -1,10 +1,8 @@
 > Pergunta: "o que `content.content_source` prova sobre cada arquivo importado?"
 > Público: Desenvolvedor do `wyd-db` e revisor de schema
 > Dono: equipe do wyd-db
-> Base: `ddl-confirmado.md` §5.21; `migrations-checklist.md` §2; `plano-migrations.md` §3 e §4
-> Revisado em: 2026-11-22
 
-**Estado:** proposto (2026-11-22) — DDL confirmado, série não aplicada.
+**Estado:** proposto.
 
 ## Papel
 
@@ -32,7 +30,7 @@ linhas de proveniência concorrentes.
 ## FKs de saída e de entrada
 
 - **Saída:** nenhuma.
-- **Entrada:** nenhuma. Nenhuma constraint da série referencia esta tabela (`V`, 2026-11-22: nenhum
+- **Entrada:** nenhuma. Nenhuma constraint da série referencia esta tabela (`V`: nenhum
   `REFERENCES content.content_source` nas páginas de `migrations/`). As páginas de `0021`, `0024` e
   `0026` dizem que a proveniência fica aqui, mas por convenção de prosa, sem FK.
 

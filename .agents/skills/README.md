@@ -5,6 +5,8 @@ Uma skill por **produto de trabalho**, não por adjetivo. Comum serve a qualquer
 
 Regra de carga: **uma principal por tarefa** e no máximo uma complementar, escolhida pelo risco real.
 Carregar três skills de revisão "por garantia" é o defeito que este roteador existe para evitar.
+Ferramentas nativas do Freebuff, MCP (`freebuff-memory`, `freebuff-sequential-thinking`), integrações
+GitHub/Slack e fluxo de branch/worktree têm contrato em `usar-ferramentas`.
 
 O inventário de quem existe, onde vive e como é verificado é de
 `planejamento-0.1.0/wyd-ops/docs/planos/verificacao-de-skills-e-integracoes.md`; a regra de uso e o
@@ -95,23 +97,20 @@ Toda skill tem **quando usar**, **quando não usar**, **pré-requisitos**, **pas
 **como verificar** e **quando parar e perguntar**. Passo que não pode ser verificado não entra; exemplo é
 real do repositório.
 
-Contrato do arquivo, cobrado por `wyd-ops/tests/test_skill_contract.py`:
+Contrato do arquivo, conferido em leitura e revisão:
 
 - `SKILL.md` com frontmatter `name` igual ao nome da pasta e `description` que diz quando usar;
 - pasta nova entra neste roteador no mesmo commit;
 - **skill de sistema nova entra na tabela dos carregadores** no mesmo commit: toda skill fora da lista
   fechada é recurso interno e precisa de linha `Skill | Carregador nomeado` na §2.1 de
-  `planejamento-0.1.0/wyd-ops/docs/planos/verificacao-de-skills-e-integracoes.md`; sem ela o gate
-  `skills` reprova (`recursos_internos`), e skill sem carregador existe no disco sem chegar a agente
-  nenhum;
+  `planejamento-0.1.0/wyd-ops/docs/planos/verificacao-de-skills-e-integracoes.md`; sem carregador
+  nomeado a skill existe no disco sem chegar a agente nenhum;
 - **o carregador cita a skill que carrega**, por nome ou por este roteador (`.agents/skills/README.md`):
   linha na tabela sem citação é promessa, não caminho;
 - skill citada na lista fechada de `template-de-issue.md` §3 existe aqui ou é cloud skill declarada;
 - **toda referência por nome resolve**: token em crase com prefixo de verbo de skill
   (`revisar-…`, `escrever-…`) em documento, prompt ou configuração tem de ser exatamente uma skill
-  em disco ou uma cloud declarada; o gate `skills` reprova nome renomeado. Nome aposentado só é
-  aceito se estiver em `.agents/skills/aposentadas.md`, com `atual` existente em disco e
-  evidência real; não há isenção por marcador no texto;
+  em disco ou uma cloud declarada;
 - nenhum nome de skill duplicado na árvore.
 
 O agente monta o registro na abertura da sessão. Skill criada ou movida no meio da sessão só aparece na
@@ -122,5 +121,5 @@ lista depois de reabrir; o índice acima é a conferência que não depende diss
 - **Skill** = como executar, com passos e critério de parada.
 - **Prompt** (`.agents/prompts/`) = o que pedir a um agente, com entrada e saída.
 - **Ferramenta** (`usar-ferramentas`) = qual MCP, integração ou medição prova o resultado.
-- **Memória** = grafo do MCP `server-memory` (`usar-memoria`); não há mais arquivo local.
+- **Memória** = grafo do MCP `freebuff-memory` (`usar-memoria`); não há arquivo local de memória.
 - **Planejamento** (`planejamento-0.1.0/<sistema>/`) = conteúdo oficial do sistema.

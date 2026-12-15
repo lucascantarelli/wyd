@@ -38,9 +38,9 @@ Regra: teste de linha não substitui capacidade provada. A matriz de rastreabili
 | `wyd-sim` | `wyd-sim/docs/planos/plano-de-testes.md` | 2 alvos (`contrato`, `propriedade`) |
 | `wyd-bots` | `wyd-bots/docs/planos/reorganizacao-em-camadas.md` §5 | 2 alvos (`contrato`, `sistema`) |
 | `wyd-protocol` | `wyd-protocol/docs/planos/plano-de-testes.md` | 2 alvos (`contrato`, `integracao`) |
-| `wyd-client/tools` | `wyd-client/docs/specs/requisitos.md` (`RNF-CLI`); o plano de teste saiu na poda de 2026-12-14 (`LIMPEZA-2026-12-14.md` §8.20) | crate `wyd-captura`, membro do workspace; 1 alvo (`integracao`) |
+| `wyd-client/tools` | `wyd-client/docs/specs/requisitos.md` (`RNF-CLI`); o plano de teste saiu na poda de 2026-12-14 (`o corte documental` §8.20) | crate `wyd-captura`, membro do workspace; 1 alvo (`integracao`) |
 | `wyd-launcher-ui` | `wyd-launcher/docs/planos/plano-de-testes.md` | sem alvo; só compila no Windows, então a pasta `tests/` espera o primeiro teste de UI |
-| `wyd-ops` | `wyd-ops/docs/planos/plano-de-testes.md` | suíte Python e Node em `wyd-ops/tests`; contrato, integração e sistema planejados, sem arquivo |
+| `wyd-ops` | `wyd-ops/docs/planos/plano-de-testes.md` | scripts Node em `wyd-ops/scripts/`; contrato, integração e sistema planejados, sem arquivo |
 
 A contagem de testes de cada sistema mora em `ajustes-devops.md` §5.6, com a data da medição; esta
 tabela descreve estrutura, que muda com o código, não com a suíte.
@@ -119,21 +119,21 @@ e entrega (`hardening.rs`). A tabela acima deixa o nível no arquivo do alvo e o
   cada teste e só aparece rodando: a última medição dessa divisão mora em `ajustes-devops.md` §5.6,
   com a data, e em nenhum outro lugar.
 
-## 6. Cobertura e gates
+## 6. Cobertura e checks
 
-- Cobertura mínima de 85% por sistema, medida no gate do sistema.
-- No `ci.yml`, a cobertura de `wyd-db` passou a ser **bloqueante** no job `coverage-db` em 2026-12-07 (PostgreSQL 17, todos os alvos por estado de banco, piso de 85% de linha), com o gate do sistema fechado — `D-02 = B` executada; a medição de então ficou em 61,90% sem os dois `bin/`, e o job reprovava até a cobertura subir. A lacuna fechou em 2026-12-07 com o alvo `unidade` e o caso de recusa de grant em `sistema_pg`: **88,28%** (2320 de 2628, remedido depois das seeds) no mesmo recorte, com `bin/` e `tests/` fora e o filtro aplicado no relatório do job — o recorte é só código de produção de `crates/wyd-db/src`. O arquivo `src/identidade.rs`, que só tinha `#[cfg(test)]` inline (fora do recorte de integração), passou a ser coberto por `tests/unidade/identidade.rs`. O `wyd-launcher` aplica o mesmo piso desde 2026-11-27 (`wyd-launcher/docs/planos/plano-de-testes.md` §Cobertura).
+- Cobertura mínima de 85% por sistema, medida na verificação do sistema.
+- No `ci.yml`, a cobertura de `wyd-db` passou a ser **bloqueante** no job `coverage-db` em 2026-12-07 (PostgreSQL 17, todos os alvos por estado de banco, piso de 85% de linha), com a verificação do sistema fechado — `D-02 = B` executada; a medição de então ficou em 61,90% sem os dois `bin/`, e o job reprovava até a cobertura subir. A lacuna fechou em 2026-12-07 com o alvo `unidade` e o caso de recusa de grant em `sistema_pg`: **88,28%** (2320 de 2628, remedido depois das seeds) no mesmo recorte, com `bin/` e `tests/` fora e o filtro aplicado no relatório do job — o recorte é só código de produção de `crates/wyd-db/src`. O arquivo `src/identidade.rs`, que só tinha `#[cfg(test)]` inline (fora do recorte de integração), passou a ser coberto por `tests/unidade/identidade.rs`. O `wyd-launcher` aplica o mesmo piso desde 2026-11-27 (`wyd-launcher/docs/planos/plano-de-testes.md` §Cobertura).
 - `cargo audit` e `cargo deny` são bloqueantes desde já.
-- Para Python do site (`mkdocs==2.0.dev6`), usar `pip-audit`/hash em item separado; não entra em `cargo audit`.
-- Gate de documentação (`docker compose --profile gate run --rm gate`) continua obrigatório e independente de cobertura.
+- Para as dependências Python do site (Zensical), usar `pip-audit`/hash em item separado; não entra em `cargo audit`.
+- Verificação de documentação (`make doc-build`) continua obrigatório e independente de cobertura.
 - Cobertura de linha não substitui capacidade provada: 12 de 39 capacidades do `wyd-db` ainda não têm teste executado (2026-12-02).
 
 ## 7. Integração com CI
 
 | Etapa | Onde | O que roda |
 |---|---|---|
-| PR | `ci.yml` | gate editorial e censos (`gate-docs`); fmt e `clippy+unit` por crate, cobertura (`wyd-db` e `wyd-launcher` com piso de 85% de linha) e audit/deny; build e fumaça da imagem do site (`imagem-docs`) |
-| sistema | gate do sistema (a fechar) | cobertura bloqueante, capacidades e rastreabilidade |
+| PR | `ci.yml` | verificação editorial e censos (`gate-docs`); fmt e `clippy+unit` por crate, cobertura (`wyd-db` e `wyd-launcher` com piso de 85% de linha) e audit/deny; build e fumaça da imagem do site (`imagem-docs`) |
+| sistema | verificação do sistema (a fechar) | cobertura bloqueante, capacidades e rastreabilidade |
 | release | a definir | deploy em staging, rollback e smoke |
 
 Fonte: `pipeline-ci-cd.md` §3–§4.
@@ -164,15 +164,15 @@ Fonte: `wyd-ops/docs/arquitetura/ia-e-skills.md`.
 | Referência | Relação com este documento |
 |---|---|
 | `wyd-ops/auditoria-de-organizacao.md` §2–§3 | 13 sistemas organizados; `wyd-ops` tem os contratos O1–O5 aprovados; este padrão não fecha a organização por si só |
-| `wyd-ops/docs/specs/requisitos.md` (`RF-OPS-001`, `RF-OPS-003`, `RF-OPS-004`, `RF-OPS-007`, `RNF-OPS-005`) | CI, ambiente efêmero, monitoramento, gate e cobertura |
-| `wyd-ops/docs/arquitetura/componentes.md` (`ci`, `ambiente`, `monitoramento`, `gate`) | unidades e invariantes de teste de infraestrutura |
+| `wyd-ops/docs/specs/requisitos.md` (`RF-OPS-001`, `RF-OPS-003`, `RF-OPS-004`, `RF-OPS-007`, `RNF-OPS-005`) | CI, ambiente efêmero, monitoramento, verificação e cobertura |
+| `wyd-ops/docs/arquitetura/componentes.md` (`ci`, `ambiente`, `monitoramento`, `verificação`) | unidades e invariantes de teste de infraestrutura |
 | `wyd-ops/docs/planos/plano-de-testes.md` | alvos de teste por nível no `wyd-ops` |
 | `wyd-db/docs/guia-teste/` | padrão de teste do piloto (parcial) |
 | `AGENTS.md` §8 | cobertura mínima, pirâmide, proibições e E2E |
 
 ## 11. Decisões abertas (não decididas por este documento)
 
-1. **Escopo da cobertura bloqueante** — respondida em 2026-12-07: `D-02 = B` executada no job `coverage-db` (por sistema, ao declarar o gate fechado), com o `wyd-launcher` já fechando o piso no próprio crate desde 2026-11-27.
+1. **Escopo da cobertura bloqueante** — respondida em 2026-12-07: `D-02 = B` executada no job `coverage-db` (por sistema, ao declarar a verificação fechado), com o `wyd-launcher` já fechando o piso no próprio crate desde 2026-11-27.
 2. **Dono da fixture central** — quem mantém `tests/common/`.
    - Opções: A) sistema dono do domínio; B) `wyd-ops` como padrão transversal; C) biblioteca compartilhada em crate comum.
    - Recomendação: A para dado de domínio; B para padrão e convenção.
@@ -187,6 +187,6 @@ Fonte: `wyd-ops/docs/arquitetura/ia-e-skills.md`.
 
 - Plano de teste específico de cada sistema.
 - Implementação de teste, fixture, mock ou stub.
-- Gate de documentação em si.
+- Verificação de documentação em si.
 - Baseline de segurança, monitoramento e deploy: ver `baseline-seguranca-monitoramento-deploy.md`.
 - Pipeline de CI/CD detalhado: ver `pipeline-ci-cd.md`.

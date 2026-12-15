@@ -17,15 +17,15 @@ estar escrito aqui: regra entra por `game_setting`/catálogo + teste.
 
 ---
 
-## 1. O que o binário e o código legado provam
+## 1. O que o binário e o código de referência provam
 
 `STRUCT_ITEM`/`st_Item` tem **8 bytes**: `short sIndex` + `Effect[3]`, cada efeito
 `{u8 Index; u8 Value}`. O efeito `EF_AMOUNT` é o **índice 61** (`0x3D`), e o `Value` é **1 byte**.
 
 | Prova | Onde | O que estabelece |
 |---|---|---|
-| `Effect[i].Index == 61` decrementa `Value` | servidor legado, `Functions.cpp::AmountMinus` | `EF_AMOUNT = 61`; consumir uma unidade é `Value--` |
-| `ReturnItemAmount` devolve o `Value` de `EF_AMOUNT` como `INT8` | idem | quantidade é **1 byte** (0–255, lido com sinal no legado — `>127` estoura) |
+| `Effect[i].Index == 61` decrementa `Value` | servidor de referência, `Functions.cpp::AmountMinus` | `EF_AMOUNT = 61`; consumir uma unidade é `Value--` |
+| `ReturnItemAmount` devolve o `Value` de `EF_AMOUNT` como `INT8` | idem | quantidade é **1 byte** (0–255, lido com sinal na referência — `>127` estoura) |
 | `GetCoinOnItens` multiplica o preço pelo `EF_AMOUNT` | idem, com o comentário *"Caso esteja em pack, multiplica o preço pago pelo número de itens no pack"* | **`EF_AMOUNT` é conteúdo de pack**, não teto de pilha |
 | `GetItemPointer`: `EQUIP` 0–15, `INVENTORY` 0–63, `CARGO` 0–127 | idem | mochila = **64** slots; baú/cargo = **128** |
 | `CreateItem` do cliente recebe `STRUCT_ITEM` em +0x12 com `stEffect[0] = 3D 78` | `docs/cliente/pacotes.md` §"Caixa de item" | 120 (`0x78`) cabe no mesmo byte de quantidade |
@@ -52,7 +52,7 @@ par posicional (`EF_AMOUNT` seguido do valor).
 | `stackable = false` | **1.320** |
 | `stackable` nulo (todas sem `kind`) | **1.532** |
 | `stackable = true` **sem** `EF_AMOUNT` | **333** |
-| dos 94 com `EF_AMOUNT`: `stackable = true` | **35** — os outros **59** têm `stackable` nulo e só empilham pela fonte `legado:ef_amount` |
+| dos 94 com `EF_AMOUNT`: `stackable = true` | **35** — os outros **59** têm `stackable` nulo e só empilham pela fonte `referência:ef_amount` |
 
 Os 94 com `EF_AMOUNT` são, quase todos, **embalagem**: `Kit_de_Cura_(5_M.)`, `Kit_de_Cura_(10_XG.)`,
 `Kit_de_Mana_(20_XG.)`, `Pão_5_Unidades`, `Pergaminho_de_Portal(10)`, `Resto_de_Oriharucon`. Ou
@@ -120,7 +120,7 @@ Números que circulam e que **não** são teto de pilha:
 | `Poeira de Lac x10` | **quantidade dropada** de uma vez | WYD Global, patch 15/10/2020 (**B**) |
 
 Regra de implementação: receita consome `qty` **de uma pilha**; se a pilha não tem o total, a receita
-falha — o servidor pode procurar em várias pilhas do mesmo item (comportamento do legado em
+falha — o servidor pode procurar em várias pilhas do mesmo item (comportamento de referência em
 `FindOcurrences`, que varre o inventário coletando `Index` iguais), mas **nunca** soma além do teto
 para "criar" uma pilha maior.
 
@@ -130,7 +130,7 @@ para "criar" uma pilha maior.
 
 | Fato | Evidência |
 |---|---|
-| Mochila = `Carry[64]` no `STRUCT_MOB`; baú/cargo = **128** | servidor legado `GetItemPointer` (**fonte primária**) |
+| Mochila = `Carry[64]` no `STRUCT_MOB`; baú/cargo = **128** | servidor de referência `GetItemPointer` (**fonte primária**) |
 | Servidores modernos expandem para **120 slots** apresentados como **40 slots × 3 cargos**, com itens "travados" (cadeado) liberados quando há espaço | WYDGalahan, 2009 (**D**) |
 | "Bolsa do Andarilho" é item de conveniência de servidor privado; há servidor que se anuncia "inventário LIVRE" (sem bolsa) | WYD Brazuca (**C**) |
 | WYD Global 2026 resolve cosméticos com **inventário virtual** (30 slots web), não com mais `Carry` | WYD Global, roadmap 2º semestre 2026 (**B**) |

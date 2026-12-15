@@ -1,7 +1,7 @@
 > Pergunta: "o dono pode assinar as 12 páginas de `tests/`, e o que exatamente ele assina em cada uma?"
 > Público: dono do `wyd-db` (quem assina), QA e quem revisa a leva de aceite
 > Dono: equipe do `wyd-db`; **a assinatura é do dono**
-> Base: `tests/` (12 páginas); `pendencias-de-fechamento.md` §6.6.23 e §6.6.25; `wyd-db-0.1.0.md` §10, item 9; medição de 2026-11-24
+> Base: `tests/` (12 páginas); `lacunas.md` §6.6.23 e §6.6.25; `wyd-db-0.1.0.md` §10, item 9; medição de 2026-11-24
 > Revisado em: 2026-11-24
 
 **Estado:** cumprida (2026-11-24) — o dono aprovou `Q-BLK-21` em **A**, as correções de §4 foram aplicadas
@@ -10,7 +10,7 @@ antes da assinatura e as 12 páginas estão `aceito (2026-11-24)`. O registro es
 > **Atualizado em 2026-11-24, depois desta revisão:** `Q-BLK-20` = A foi decidida e `CAP-08` está
 > declarada não executável; as 27 páginas de `migrations/` foram aceitas e `crates/wyd-db/` já tem
 > `Cargo.toml`, `src/dsn.rs` e `tests/sistema/sistema_pg.rs`. O retrato de §1 (“os cinco alvos não existem”,
-> “0 de 23 capacidades”) é o daquele dia; o vigente está em `pendencias-de-fechamento.md` §6.6.31 e em
+> “0 de 23 capacidades”) é o daquele dia; o vigente está em `lacunas.md` §6.6.31 e em
 > `specs/regras/capacidades.md` §7.
 
 ## 1. O que a assinatura é — e o que ela não é
@@ -45,9 +45,9 @@ correções de §4. Nenhuma página foi promovida por esta tabela.
 
 | # | Página | O que ela afirma | Evidência real que existe | O que **não** tem prova demonstrável | Veredito |
 |---:|---|---|---|---|---|
-| 1 | `specs/regras/capacidades.md` | matriz de 23 `CAP`, 0 cobertas, 12 com requisito nomeado, 11 governadas por gate | 23 linhas `CAP-` no próprio arquivo; `plano-migrations.md` §7 (gates); `rastreabilidade.md` §2 (34 linhas) | nada além do que a página já declara: "coberta" é 0 por ausência de suíte | **assinar** — matriz declarada, não promessa de verde |
+| 1 | `specs/regras/capacidades.md` | matriz de 23 `CAP`, 0 cobertas, 12 com requisito nomeado, 11 governadas por verificação | 23 linhas `CAP-` no próprio arquivo; `plano-migrations.md` §7 (checks); `rastreabilidade.md` §2 (34 linhas) | nada além do que a página já declara: "coberta" é 0 por ausência de suíte | **assinar** — matriz declarada, não promessa de verde |
 | 2 | `alvos/contrato-migrations.md` | 34 arquivos, 7 `CAP`, cenários e 8 fixtures | `plano-migrations.md` §1 (34 arquivos, 109 tabelas); `migrations/` tem 29 páginas; `migrations-checklist.md` | **0 `.sql`** e **0 fixtures**: a "série viva" e `resources/serie/` não existem. A frase "a contagem é conferida contra a série viva e contra a fixture" está no presente sem objeto | **assinar após correção de redação** — "é conferida" → "será conferida"; os cenários só rodam depois da leva de `migrations/` |
-| 3 | `alvos/contrato-catalogo.md` | `CAP-08` compara catálogo × série: 109 tabelas e 2 views | `plano-migrations.md` §7 (gate `catálogo`); `ddl-confirmado.md` §1 (109); dicionário com 110 arquivos (109 + índice) | `docs/dicionario-dados/banco-catalogo.md` não existe; o leitor atual não enxerga `CREATE TABLE esquema.tabela`; **e `Q-BLK-20`** (declarar `CAP-08` pós-`0.1.0`?) está aberta | **não assinar ainda** — assinar fixa a página antes da decisão que a governa; se `Q-BLK-20` = A, assina-se como não executável |
+| 3 | `alvos/contrato-catalogo.md` | `CAP-08` compara catálogo × série: 109 tabelas e 2 views | `plano-migrations.md` §7 (verificação `catálogo`); `ddl-confirmado.md` §1 (109); dicionário com 110 arquivos (109 + índice) | `docs/dicionario-dados/banco-catalogo.md` não existe; o leitor atual não enxerga `CREATE TABLE esquema.tabela`; **e `Q-BLK-20`** (declarar `CAP-08` pós-`0.1.0`?) está aberta | **não assinar ainda** — assinar fixa a página antes da decisão que a governa; se `Q-BLK-20` = A, assina-se como não executável |
 | 4 | `alvos/sistema-pg.md` | 11 `CAP` e cenários contra PG17 real | DDL das páginas da série: `0005` `ck_account_slot_range`; `0001` §9 prova 9 (`ck_content_version_linha_unica`, `id = 2` → `23514`); `0007` `ux_session_viva_por_conta`; `0011` `uq_daily_reward_claim_dia`; `0006` `fk_character_content_version`; `RNF-DB-006/007` e `RF-DB-017` | nenhum cenário rodou; sem `.sql`, "contra PG17 real" é plano | **assinar** — é o alvo que mais se apoia em DDL já fechado |
 | 5 | `alvos/sistema-sessoes.md` | `CAP-20/21`: fronteira por papel, leitura por view, auditoria append-only | `seguranca.md` §"Papéis do banco" (6 papéis); `implantacao.md` §1, passo 2; `0023_views.md`; `0026_admin_grants.md` | privilégios não aplicados (0 `.sql`); §6 pergunta quem concede a auditoria (provisionamento ou `0032`) | **assinar** — a dúvida é `H` declarada, do autor do alvo |
 | 6 | `alvos/sistema-stack-caps.md` | `CAP-22/23` e a conferência da matriz (23) | matriz com 23 linhas; o CI de código é stub (`AGENTS.md` §4) | nada executa; a forma da conferência (teste ou script) não está decidida (§7) | **assinar** |
@@ -102,12 +102,12 @@ os **cenários sem prova.
 
 - **Decisão do dono:** `Q-BLK-21` = **A** — o dono revisou e assinou as **12** páginas em 2026-11-24, por
   aprovação registrada na sessão da mesma data. O repositório não guarda nome no cabeçalho; a assinatura é
-  o estado datado, e o registro fica em `pendencias-de-fechamento.md` §6.6.23.
+  o estado datado, e o registro fica em `lacunas.md` §6.6.23.
 - **Efeito:** as 12 passaram a `**Estado:** aceito (2026-11-24)`; `tests/` tem **12 `aceito`** e **0
   `proposto`**. O sistema tinha **15** páginas `aceito` naquele momento (2 ADRs + `migrations/0002` + as 12).
 - **Censo:** os atos de aceite pendentes caíram em **12** (as 12 páginas de `tests/` saíram da fila) e o
   valor vigente naquele momento era **205** (**168** em 2026-11-24, após o aceite das 37 de `src/`; hoje
-  **138**, `pendencias-de-fechamento.md` §6.6.22.1): 141 `docs/` + 37 `src/` + 27 `migrations/` + **0** `tests/`. As **23** capacidades continuam **0 cobertas** — aceite de página não
+  **138**, `lacunas.md` §6.6.22.1): 141 `docs/` + 37 `src/` + 27 `migrations/` + **0** `tests/`. As **23** capacidades continuam **0 cobertas** — aceite de página não
   cobre capacidade.
 - **O que a assinatura não fez:** nenhum `.rs` nasceu, nenhum teste rodou, `Q-BLK-18` e `Q-BLK-20` seguem
   abertas e nenhuma página fora de `tests/` mudou de estado.

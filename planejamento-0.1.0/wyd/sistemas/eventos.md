@@ -33,7 +33,7 @@ Ou seja: **ligar um evento de drop é UPDATE em duas linhas**, não deploy. Isso
 original e deve ser preservado — o servidor de produção não pode depender de reinício para
 abrir evento.
 
-> `evstart` com **4 valores** é o motivo de a coluna ser `value_text`: o legado não cabe em
+> `evstart` com **4 valores** é o motivo de a coluna ser `value_text`: a referência não cabe em
 > `value_int`. Ver `modelo-banco.md` §6.7.
 
 ---

@@ -60,7 +60,7 @@ Requisito sem critério de aceitação é intenção. Numeração `RF-CLI-nnn` (
 | RNF-CLI-001 | Sem dado de jogador em artefato | varredura de PII |
 | RNF-CLI-002 | Captura reproduzível | ficha assinada |
 | RNF-CLI-003 | Golden com origem | rejeição sem origem |
-| RNF-CLI-004 | Cobertura mínima de 85% por capacidade | gate de cobertura |
+| RNF-CLI-004 | Cobertura mínima de 85% por capacidade | verificação de cobertura |
 | RNF-CLI-005 | Sem segredo no binário | varredura |
 
 *Página de planejamento. Nenhum requisito foi implementado.*

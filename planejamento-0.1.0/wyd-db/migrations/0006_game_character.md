@@ -12,7 +12,7 @@ aprendidas em `0008`, guilda em `0010`, e conteúdo nos arquivos `0013` em diant
 
 !!! note "Aplicado em 2026-11-24"
     O arquivo `crates/wyd-db/migrations/0006_game_character.sql` existe e a série aplicou do zero em PostgreSQL 17
-    nessa data, como `wyd_migrator` (`planejamento-0.1.0/wyd-db/pendencias-de-fechamento.md` §6.6.30). O
+    nessa data, como `wyd_migrator` (`planejamento-0.1.0/wyd-db/lacunas.md` §6.6.30). O
     DDL continua sendo o de `ddl-confirmado.md` §5.10, dono do texto; as provas de §9 não foram executadas uma a uma
     nesta leva.
 
@@ -219,7 +219,7 @@ DROP TABLE game.character;
 |---|---|---|---|---|
 | `id` | `BIGINT` identity | não | identity | Identificador interno do personagem. |
 | `account_id` | `BIGINT` | não | — | Dono da conta de jogo, FK `CASCADE`. |
-| `slot` | `SMALLINT` | não | — | Vaga 0–3 por conta (`H`, legado/cliente). |
+| `slot` | `SMALLINT` | não | — | Vaga 0–3 por conta (`H`, referência/cliente). |
 | `name` | `TEXT` | não | — | Nome visível, 1–16 chars (`H`). |
 | `name_fold` | `TEXT` gerada | não | `lower(btrim(name))` | Chave dobrada para unicidade entre vivos. |
 | `class` | `SMALLINT` | não | `0` | Classe 0–5 (`STRUCT_MOB.Class`, `H`). |

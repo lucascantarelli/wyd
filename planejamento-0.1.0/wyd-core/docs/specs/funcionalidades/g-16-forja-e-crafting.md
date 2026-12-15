@@ -3,7 +3,7 @@
 > Pergunta: "qual é a fórmula da forja, o que a falha custa e como se prova o resultado?"
 > Público: Produto, arquitetura, desenvolvimento e QA
 > Dono: `wyd-sim` (fórmula) + `wyd-core` (aplicação)
-> Base: `planejamento-0.1.0/wyd-sim/lacunas.md` (`LSIM-05`); `planejamento-0.1.0/wyd-ops/docs/planos/decisoes-abertas.md` §3
+> Base: `planejamento-0.1.0/wyd-sim/lacunas.md` (`LSIM-05`); `planejamento-0.1.0/checklist-aceite-donos.md` §3
 > Revisado em: 2026-12-07
 
 **Estado:** aceito (2026-12-07). Escopo decidido pelo dono em 2026-12-06 (`LSIM-05`); sem código. Sem
@@ -56,7 +56,7 @@ forjado, no inventário. Nenhuma tabela nova.
 
 ## 4. Fio e payloads
 
-O pedido de forja carrega item e receita; o resultado é do servidor. Opcodes do legado ficam `H` até a
+O pedido de forja carrega item e receita; o resultado é do servidor. Opcodes de referência ficam `H` até a
 captura.
 
 ## 5. Pendente de captura (`H`)
@@ -67,5 +67,5 @@ captura.
 ## 6. Evidência
 
 - Decisão do dono em 2026-12-06, registrada em `planejamento-0.1.0/wyd-sim/lacunas.md` (`LSIM-05`)
-  e em `planejamento-0.1.0/wyd-ops/docs/planos/decisoes-abertas.md` §3.
+  e em `planejamento-0.1.0/checklist-aceite-donos.md` §3.
 - Prova futura: fixture com seed fixa e teste de custo consumido na falha.

@@ -324,11 +324,11 @@ seguro com a rede de testes no lugar.
 | mover 87 consultas de uma vez | cenário PostgreSQL quebra sem dizer qual consulta | `P4` move um agregado por vez, com o cenário do agregado verde antes do próximo |
 | transação com o ack do `wyd-server` | `kick`/`broadcast` publicam escrita antes do ack ou duplicam envio | a UoW do `wyd-db` expõe o mesmo contrato de 3,5 s; o cenário de concorrência é critério de saída de `P4` |
 | `#![deny(missing_docs)]` em módulo novo | build quebra por item público sem comentário | documentar no mesmo commit; `cargo doc --no-deps` no critério de saída |
-| a página `banco.md` (aceita em 2026-12-01) afirmava o contrário de `D1` | duas páginas donas do mesmo fato | resolvido em 2026-12-14: a página saiu (`LIMPEZA-2026-12-14.md` §8.11) e o histórico fica no git |
+| a página `banco.md` (aceita em 2026-12-01) afirmava o contrário de `D1` | duas páginas donas do mesmo fato | resolvido em 2026-12-14: a página saiu (`o corte documental` §8.11) e o histórico fica no git |
 | portal e admin mudam em PRs diferentes | site em produção chama rota que sumiu | `P0` muda portal, dublê E2E e docs no mesmo PR |
 | série de migrations sem página | `0039` aplicada sem `ddl-confirmado.md` | item 3 de §10 |
 
-## 10. O que faltava para aceitar `D1`–`D4` (histórico; fechado em 2026-12-12)
+## 10. Critérios atendidos para o aceite de `D1`–`D4`
 
 As decisões foram respondidas e o aceite veio em 2026-12-12. A lista abaixo guarda o que o fechou:
 
@@ -358,8 +358,7 @@ As decisões foram respondidas e o aceite veio em 2026-12-12. A lista abaixo gua
    mesma factory é defeito de dono, e `P1` depende da correção de `ajustes-devops.md`.
 8. **Documentação e build verdes depois de `P0`.** A árvore atual tem módulo morto e migration sem
    página; o aceite do plano pressupõe a árvore que o plano descreve, não a que está no working
-   tree. O gate `wyd-ops gate` foi removido em 2026-12-14 (`ADR-OPS-0023`); a verificação de
-   documento é `make doc-build` (Zensical `--strict`).
+   tree. A verificação de documento é `make doc-build` (Zensical `--strict`).
 9. **Decisão sobre o `pg` sem `sqlx` na produção.** `D4` mantém o nome do alvo; falta o dono confirmar
    que a feature `pg` passa a significar “alvo que exige PostgreSQL” e que `sqlx` vira dependência de
    desenvolvimento (consequência direta de `D1`, mas é mudança de manifesto e de CI).

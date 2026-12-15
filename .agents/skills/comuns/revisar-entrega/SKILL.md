@@ -47,7 +47,7 @@ skill própria, e esta as chama em vez de repetir o conteúdo delas.
 6. **Teste.** Comportamento novo ou corrigido tem teste no nível certo, na pasta do sistema, e falha sem
    a correção. Prova frágil se resolve com `escrever-testes`, não com asserção enfraquecida.
 7. **Documentação dona.** Página da issue, dashboard, dicionário, censo ou lacuna mudaram na mesma
-   entrega quando o fato mudou? Documentação "depois" é dívida que o gate cobra.
+   entrega quando o fato mudou? Documentação "depois" é dívida que a revisão cobra.
 8. **Segredo.** Nenhum DSN, token, hash, senha ou PIN no diff, log, PR ou descrição. Valor de `.env` não
    é lido nem citado.
 9. **CI e notificação.** `gh pr checks` sem `fail`/`pending`, log do job que falhou lido, e mensagem
@@ -60,25 +60,23 @@ skill própria, e esta as chama em vez de repetir o conteúdo delas.
 
 ## Convenções — prova por item
 
-
 <!-- prova-por-item: convencoes -->
 | Critério | Norma dona | Prova |
 |---|---|---|
-| nome e pasta do arquivo | `wyd-docs/docs/sistemas/wyd-ops/estrutura-de-pastas-e-modulos.md` §2.4 | `make layout` |
-| nada executável em `planejamento-0.1.0/` | `AGENTS.md` §5 | `make layout` |
+| nome e pasta do arquivo | `wyd-docs/docs/sistemas/wyd-ops/estrutura-de-pastas-e-modulos.md` §2.4 | `git diff --name-only` e leitura contra a página |
+| nada executável em `planejamento-0.1.0/` | `AGENTS.md` §5 | `git diff --name-only` e leitura da árvore |
 | página com cabeçalho e estado | `wyd-docs/docs/sistemas/wyd-db/convencoes.md` §Cabeçalho de página | `make doc-build` |
 | título e corpo da issue | `planejamento-0.1.0/wyd-ops/docs/github-mapping.md` §1 | `gh issue view` |
 | título e corpo do PR | `planejamento-0.1.0/wyd-ops/docs/github-mapping.md` §4 | `.github/pull_request_template.md` |
 | branch | `planejamento-0.1.0/wyd-ops/docs/github-mapping.md` §3 | `git branch --show-current` |
 | commit | `.agents/skills/comuns/executar-issue/SKILL.md` §Passos | `git log --oneline develop..HEAD` e `LAC-SKILL-02` |
 | label e milestone | `planejamento-0.1.0/wyd-ops/docs/github-mapping.md` §2 | `gh issue view` |
-| o gate concorda | `wyd-docs/docs/sistemas/wyd-ops/devops/index.md` §2 | `make doc-build` |
+| o build estrito concorda | `wyd-docs/docs/sistemas/wyd-ops/devops/index.md` §2 | `make doc-build` |
 
-Convenção sem norma escrita é observação, não bloqueio. Onde a norma e o gate divergem, o achado é a
-divergência: conserte a causa, não o gate.
+Convenção sem norma escrita é observação, não bloqueio. Onde a norma e o check divergem, o achado é a
+divergência: conserte a causa, não o check.
 
 ## Requisito e rastreabilidade — prova por item
-
 
 <!-- prova-por-item: requisitos -->
 | Critério | Norma dona | Prova |
@@ -107,7 +105,7 @@ divergência: conserte a causa, não o gate.
 | `wyd-bots` | conta isolada, limite de taxa, relatório estável | `implementar-bot` |
 | `wyd-sim` | seed fixa, entrada versionada, saída comparável | `implementar-simulacao` |
 | `wyd-docs` | link, âncora, navegação, censo e página órfã | `publicar-pagina`, `revisar-documentacao` |
-| `wyd-ops` | permissão mínima, action fixada, gate único, custo do plano gratuito | `revisar-infra`, `operar-ci-e-imagem` |
+| `wyd-ops` | permissão mínima, action fixada, build de documentação, custo do plano gratuito | `revisar-infra`, `operar-ci-e-imagem` |
 
 ## Como verificar
 
@@ -120,7 +118,7 @@ divergência: conserte a causa, não o gate.
 | sem segredo | busca no diff por nome de variável e padrão de chave |
 | checks verdes | `gh pr checks` sem `fail`/`pending` |
 | notificação entregue | mensagem do canal lida |
-| gate verde | `make doc-build` no ciclo, `make doc-build` no fechamento |
+| build estrito verde | `make doc-build` na árvore revisada |
 
 ## Quando parar e perguntar
 
@@ -131,7 +129,7 @@ divergência: conserte a causa, não o gate.
 
 ## Armadilhas
 
-- **Revisar só o título e o check verde.** O check prova o que o gate mede, não o escopo.
+- **Revisar só o título e o check verde.** O check prova o que o build/CI mede, não o escopo.
 - **Aceitar `#[ignore]`, `continue-on-error` ou asserção enfraquecida** para destravar.
 - **Aprovar sem veredito** e deixar o autor adivinhar o que falta.
 - **Revisar depois do merge** — aí já é correção, não revisão.

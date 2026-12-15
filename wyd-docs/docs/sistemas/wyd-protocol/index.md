@@ -1,12 +1,8 @@
 > Pergunta: "o que o `wyd-protocol` é hoje, o que está decidido sobre o fio e o que ainda falta provar?"
 > Público: Desenvolvedor novo, QA e pesquisa do cliente
 > Dono: equipe do wyd-protocol
-> Base: `crates/wyd-protocol/` (medido em 2026-12-04); `wyd-protocol-0.1.0.md` §1; `lacunas.md` §1
-> Revisado em: 2026-12-04
 
-**Estado:** proposto (2026-11-19); **codec, wire e payloads implementados em 2026-12-04** (`V`, 24
-arquivos `.rs`, 35 funções públicas, 3 alvos e testes). **2 lacunas seguem bloqueadas como prova**
-(`LPRT-03`/`LPRT-06`).
+**Estado:** proposto. Implementação (`V`: 24 arquivos `.rs`, 35 funções públicas, 3 alvos e testes). **2 lacunas seguem bloqueadas como prova** (`LPRT-03`/`LPRT-06`).
 
 O `wyd-protocol` é o crate que transforma bytes do CPSock em tipos e tipos em bytes: `HEADER`, enquadramento
 por `Size`, ofuscação por `pKeyWord`, checksum e catálogo de `Type`. Ele não abre socket, não guarda sessão
@@ -17,7 +13,7 @@ O layout do fio é imposto pelo **cliente 7662**, binário externo e proprietár
 separa o que foi **decidido** do que foi **provado**: decisão do dono não é prova de byte, e afirmação de
 offset, largura ou terminador sem golden continua `H`, com o `LPRT-nn` que a fecha.
 
-## 1. O que existe hoje (`V`, 2026-12-04)
+## 1. O que existe hoje
 
 | Medida | Valor | Como foi medido |
 |---|---:|---|
@@ -36,7 +32,7 @@ offset, largura ou terminador sem golden continua `H`, com o `LPRT-nn` que a fec
 
 ## 2. Decidido × provado
 
-As decisões que mais afetam o uso — build-alvo **7662** (`LPRT-09`, 2026-11-23), checksum estrito,
+As decisões que mais afetam o uso — build-alvo **7662**, checksum estrito,
 leitura explícita sem `unsafe` e payload tipado — estão detalhadas, com data e ID, no
 [contrato do codec](referencia/contrato-do-codec.md) §3.
 

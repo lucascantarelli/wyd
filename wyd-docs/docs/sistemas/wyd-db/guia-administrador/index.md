@@ -1,10 +1,8 @@
 > Pergunta: "o que eu, administrador, preciso saber e com qual credencial?"
 > Público: Operação, DBA e quem assume o banco
 > Dono: equipe do `wyd-db` com a operação
-> Base: `wyd-db-0.1.0.md` §6.12; `docs/arquitetura/seguranca.md`; `padrao-banco.md` §8; `docs/planos/proposta-reorganizacao-em-camadas.md` §3; `configuracao.md`; `pendencias-de-fechamento.md` §6.6
-> Revisado em: 2026-11-24
 
-**Estado:** proposto (2026-11-22)
+**Estado:** proposto.
 
 O guia do administrador é para quem **instala, configura, protege e recupera** o banco — não para quem
 modela tabela nem para quem escreve regra de jogo. Ele diz o que fazer, com qual credencial e como confirmar
@@ -17,11 +15,11 @@ permissão, em `padrao-banco.md` §8.
 |---|---|---|
 | [`instalacao.md`](instalacao.md) | como instalo do zero? | escrito |
 | [`configuracao.md`](configuracao.md) | quais parâmetros existem? | escrito |
-| [`backup-e-restore.md`](backup-e-restore.md) | como protejo e recupero o dado? | escrito (2026-11-24) |
+| [`backup-e-restore.md`](backup-e-restore.md) | como protejo e recupero o dado? | escrito |
 | [`diagnostico.md`](diagnostico.md) | está lento ou travado, e agora? | escrito |
-| [`manutencao-rotineira.md`](manutencao-rotineira.md) | o que fazer por rotina? | escrito (2026-11-24) |
-| [`recuperacao-de-desastre.md`](recuperacao-de-desastre.md) | perdi o banco, e agora? | escrito (2026-11-24) |
-| [`sustentacao.md`](sustentacao.md) | como assumo este projeto? | escrito (2026-11-24) |
+| [`manutencao-rotineira.md`](manutencao-rotineira.md) | o que fazer por rotina? | escrito |
+| [`recuperacao-de-desastre.md`](recuperacao-de-desastre.md) | perdi o banco, e agora? | escrito |
+| [`sustentacao.md`](sustentacao.md) | como assumo este projeto? | escrito |
 
 As sete páginas existem: a pasta está no teto de 8 com o `index`. O estado de cada uma é o de
 `proposta-paginas.md` §6, dono da fila; esta página só o reflete.
@@ -50,8 +48,7 @@ As sete páginas existem: a pasta está no teto de 8 com o `index`. O estado de 
 | vacuum e manutenção | credencial administrativa do ambiente; `wyd_owner` é `NOLOGIN` | `vacuum`, expurgo e análise | `seguranca.md`; `planos/plano-de-manutencao.md` §2 |
 
 A credencial administrativa **não tem nome fixado** no contrato desta árvore: o DSN de cada tarefa
-administrativa é ato do operador do ambiente até `configuracao.md` ou uma decisão de operação fixá-lo
-(`Q-BLK-04` = A, 2026-11-24: inventário por função, credencial nominal fora). Ausência declarada, não
+administrativa é ato do operador do ambiente até `configuracao.md` ou uma decisão de operação fixá-lo. Ausência declarada, não
 permissão implícita — quem opera está em [`sustentacao.md`](sustentacao.md) §3.
 
 ## 4. Ordem de leitura
@@ -73,5 +70,5 @@ A ordem de **implantação** (banco → schema → seed → serviço) é de
   [`retencao-e-capacidade.md`](../arquitetura/retencao-e-capacidade.md).
 - **A rotina que executa a retenção:** é de `plano-de-manutencao.md` (`planejamento-0.1.0/wyd-db/docs/planos/plano-de-manutencao.md`);
   o guia de manutenção rotineira ainda não existe e não é pré-requisito de nada.
-- **O aceite de uma mudança:** é de
-  `plano-de-qualidade-e-gates.md` (`planejamento-0.1.0/wyd-db/docs/planos/plano-de-qualidade-e-gates.md`).
+- **O aceite de uma mudança:** é das regras de qualidade do `wyd-db` em
+  `planejamento-0.1.0/wyd-db/docs/planos/index.md`.

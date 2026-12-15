@@ -3,10 +3,8 @@
 > Pergunta: "para que servem os bots e o que cada um prova?"
 > Público: QA, arquitetura e operação
 > Dono: equipe do wyd-bots
-> Base: `wyd-protocol-0.1.0.md` §1.4; `AGENTS.md` §8
-> Revisado em: 2026-12-04
 
-**Estado:** proposto (2026-11-22); **F1–F3 implementadas** em 2026-12-04 (`V`, PR #335)
+**Estado:** proposto.
 
 O `wyd-bots` usa o mesmo codec do servidor em modo cliente para três papéis: **QA de fio** (fluxo
 ponta a ponta), **carga** (N conexões com perfil declarado) e **convivência** (presença sintética
@@ -25,12 +23,12 @@ contrato.
 
 ## O que falta
 
-A política do limiar de carga (`Q-BOT-3` = A) foi decidida em 2026-11-23, mas a lacuna `LBOT-03`
+A política do limiar de carga (`Q-BOT-3` = A) foi, mas a lacuna `LBOT-03`
 continua **bloqueada como medição**, porque ainda não há número, conexão nem latência medidos. O ambiente alvo
-(`LBOT-01`) fechou em 2026-11-23 pela resposta do dono (`Q-BOT-1` = A): CI efêmero em runner hospedado,
+(`LBOT-01`) fechou pela resposta do dono (`Q-BOT-1` = A): CI efêmero em runner hospedado,
 com servidor descartável por execução. A conta e o personagem sintéticos (`LBOT-02`) fecharam na mesma
 data (`Q-BOT-2` = A): seed declarativo em `crates/wyd-db/seeds/dev.sql`, aplicado no banco recriado por
-execução. O artefato de falha (`LBOT-04`) fechou na mesma data por regra vigente, porque o gate já exigia
+execução. O artefato de falha (`LBOT-04`) fechou por regra vigente, porque a verificação já exigia
 log + captura e `AGENTS.md` §5, item 7/`P-22` fixam a higiene. F1–F3 entregaram QA de processo, carga
 concorrente e convivência em 9 `.rs`, com 2 alvos (`contrato`, `sistema`) e blocos `#[test]`; o job
 `bots / carga de processo` roda no CI. **Não há carga de fio**: ela depende de `LPRT-03`/EPROD, e
@@ -46,7 +44,7 @@ de sucesso do jogo.
 As quatro perguntas do sistema foram respondidas ou derivadas: `Q-BOT-1` e `Q-BOT-2` = A, `Q-BOT-3` =
 A (política de medição) e `Q-BOT-4` por regra vigente. `LBOT-01`, `LBOT-02` e `LBOT-04` fecharam;
 `LBOT-03` **continua bloqueada como medição**, sem número inventado. O estado de cada lacuna está em
-`lacunas.md`; a pauta em `../../wyd-ops/docs/pauta-de-decisoes-pendentes.md` reúne a ordem das respostas.
+`lacunas.md`; a pauta em `../../checklist-aceite-donos.md` reúne a ordem das respostas.
 
 ## Mapa de páginas
 

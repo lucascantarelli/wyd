@@ -21,7 +21,7 @@ produto.
 
 - D-05 = A registrada em `prioridade-do-projeto.md` e no `dossie-d-05.md`.
 - Na baseline de 2026-11-25, o crate `crates/wyd-db` era o único membro real e os outros 8 diretórios só tinham `.gitkeep`; **medido em 2026-11-29**, os 10 diretórios de `crates/` têm `Cargo.toml` e `src/`, e a raiz continua sem workspace.
-- Este plano não aceita página do `wyd-db`, não abre issue, não cria crate e não muda o gate de
+- Este plano não aceita página do `wyd-db`, não abre issue, não cria crate e não muda a verificação de
   documentação.
 - A execução deve preservar `planejamento-0.1.0/` como documentação: nenhum `.rs`, `.sql`, `.py` ou
   script executável será criado lá.
@@ -33,11 +33,11 @@ produto.
 | **0** | Baseline | Registrar `rustc --version`, `cargo --version`, `git status`, os 9 diretórios de crate, o único `Cargo.lock` e os comandos atuais do `ci.yml` no registro de execução. | Baselines anexados com data; nenhuma alteração de arquivo. |
 | **1** | Workspace | Criar `Cargo.toml` na raiz com `[workspace]`, membros explícitos (`crates/wyd-db` primeiro) e `resolver = "2"`. Não usar `crates/*` enquanto os 8 diretórios não tiverem manifesto. | `cargo metadata --no-deps` lista **1** membro; `cargo test --workspace` acha o crate existente. |
 | **2** | Lock único | Gerar o lock na raiz a partir do workspace; remover o lock do crate depois de comparar as entradas e verificar que não há dependência externa inesperada. | Existe **1** `Cargo.lock` na raiz; `find crates -name Cargo.lock` vazio; `cargo audit --file Cargo.lock` funciona. |
-| **3** | Toolchain | Criar `rust-toolchain.toml` com canal exato (baseline medido: **1.100.0**) e componentes `rustfmt`, `clippy` e `llvm-tools-preview`. Atualização de versão é PR próprio, com data e gate. | `rustup show active-toolchain` usa o canal do arquivo; `cargo fmt`/`clippy` rodam sem instalação manual no CI. |
-| **4** | Makefile | Criar alvos `fmt`, `lint`, `test`, `audit`, `deny` e `gate`, todos com comandos de workspace e sem segredo. | `make fmt`, `make lint`, `make test`, `make audit`, `make deny` e `make gate` executam o mesmo comando documentado. |
+| **3** | Toolchain | Criar `rust-toolchain.toml` com canal exato (baseline medido: **1.100.0**) e componentes `rustfmt`, `clippy` e `llvm-tools-preview`. Atualização de versão é PR próprio, com data e verificação. | `rustup show active-toolchain` usa o canal do arquivo; `cargo fmt`/`clippy` rodam sem instalação manual no CI. |
+| **4** | Makefile | Criar alvos `fmt`, `lint`, `test`, `audit`, `deny` e `verificação`, todos com comandos de workspace e sem segredo. | `make fmt`, `make lint`, `make test`, `make audit`, `make deny` e `make doc-build` executam o mesmo comando documentado. |
 | **5** | CI | Atualizar `.github/workflows/ci.yml`: trocar os comandos `--manifest-path` do crate pelos de workspace e apontar `analise` para o manifesto/lock da raiz (o workflow não filtra `paths`, então arquivo de raiz já dispara o run). | Workflow dispara por mudança de configuração da raiz; fmt, clippy, testes, cobertura, audit e deny rodam no workspace. |
 | **6** | Imagens por digest | Resolver os digests de `python:3.15-slim` e `postgres:17` no registro e fixá-los no Dockerfile/`ci.yml`; para o GHCR do site, publicar o digest da imagem e usar digest no caminho de deploy, mantendo tags só como conveniência local. Não inventar digest. | Nenhum `FROM`/`image:` de runtime fica por tag; o digest usado está registrado no plano de execução e no comentário da imagem. |
-| **7** | Verificação | Rodar os comandos de §4 e o gate de documentação; comparar contagens com 309 páginas / 307 fontes / 141 atos / 79 aceitas / 64 células / 0 Q-BLK (baseline de 2026-11-25). | Todos os comandos verdes; contagens iguais às publicadas; `git diff --check` limpo. |
+| **7** | Verificação | Rodar os comandos de §4 e a verificação de documentação; comparar contagens com 309 páginas / 307 fontes / 141 atos / 79 aceitas / 64 células / 0 Q-BLK (baseline de 2026-11-25). | Todos os comandos verdes; contagens iguais às publicadas; `git diff --check` limpo. |
 | **8** | Rollback | Se o workspace falhar, reverter o `Cargo.toml`/lock/toolchain/Makefile, restaurar o lock do crate e reverter o `ci.yml`; nenhum dado é migrado. | `git status` limpo e `cargo test` do crate volta ao estado anterior. |
 
 ## 4. Comandos de verificação
@@ -55,8 +55,8 @@ cargo test --workspace
 cargo audit --file Cargo.lock
 cargo deny --config wyd-ops/deny.toml check advisories bans licenses sources
 
-# gate de documentação (não compila Rust)
-docker compose --profile gate run --rm gate
+# verificação de documentação (não compila Rust)
+make doc-build
 
 # higiene
 git diff --check
@@ -70,7 +70,7 @@ git diff --check
 - `.github/workflows/ci.yml` cobre fmt, clippy, testes, cobertura, audit e deny no workspace e
   dispara quando a configuração da raiz muda.
 - `python:3.15-slim` e `postgres:17` fixados por digest; GHCR com digest no caminho de deploy.
-- Gate de documentação continua como na baseline de 2026-11-25: **309 páginas / 307 fontes / 141 atos /
+- Verificação de documentação continua como na baseline de 2026-11-25: **309 páginas / 307 fontes / 141 atos /
   79 aceitas / 64 células / 0 Q-BLK**.
 - Nenhum código de produto, issue, commit ou PR criado por este plano.
 
@@ -82,7 +82,7 @@ git diff --check
 | O `analise` voltar a auditar um lock só | Hoje ele percorre `crates/*/Cargo.lock`; depois do workspace, apontar para o `Cargo.lock` da raiz e verificar no job. |
 | O lock da raiz misturar dependências futuras | O crate atual não tem dependências; revisar o diff do lock antes de remover o lock do crate. |
 | Imagem por tag continuar em algum caminho | Auditar `FROM`/`image:` no Dockerfile, Compose e workflow; digest resolvido no registro, nunca inventado. |
-| O workspace quebrar o gate de documentação | O gate é Python e não lê Cargo; rodar o gate depois da migração e comparar as contagens. |
+| O workspace quebrar a verificação de documentação | A verificação é Python e não lê Cargo; rodar a verificação depois da migração e comparar as contagens. |
 
 ## 7. O que este plano não faz
 

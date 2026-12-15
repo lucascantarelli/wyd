@@ -8,7 +8,7 @@ name: notificar
 # `with.workflow` e o secret.
 #
 # O nome do check passa a ser `notificar resultado / relatorio do run`. Isso é aceitável
-# porque o aviso não é gate: o ruleset exige `gate-code`, `gate-db`, `gate-docs` e
+# porque o aviso não é check obrigatório: o ruleset exige `gate-code`, `gate-db`, `gate-docs` e
 # `gate-security`, e esses continuam planos em `ci.yml` (decisão em `devops/index.md` §12.1).
 #
 # O secret entra por nome, não por `secrets: inherit`: o chamador decide o que expõe.

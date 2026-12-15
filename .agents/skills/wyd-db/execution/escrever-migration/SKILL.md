@@ -7,7 +7,7 @@ description: Escreve ou corrige um arquivo da série de migrations do wyd-db, co
 
 ## Quando usar
 
-- A issue é de um arquivo da série (`0001`–`0034`) e a página dele em
+- A issue é de um arquivo da série existente em `crates/wyd-db/migrations/` e a página dele em
   `planejamento-0.1.0/wyd-db/migrations/` está `aceita`.
 - O DDL já fechado em `planejamento-0.1.0/wyd-db/ddl-confirmado.md` precisa virar arquivo.
 - O runner recusa a série porque falta arquivo ou porque um marcador está fora do lugar.
@@ -20,20 +20,20 @@ própria (§4 de `plano-migrations.md`) e o arquivo não nasce sem medição.
 - `planejamento-0.1.0/wyd-db/plano-migrations.md` §2 (formato), §3 (arquivo por arquivo) e §4 (seeds).
 - `wyd-docs/docs/sistemas/wyd-db/arquitetura/padroes-postgres.md` (o DDL nasce dele);
   `ddl-confirmado.md` §5.x é a fonte literal do bloco.
-- Docker disponível: `make db-up` sobe o serviço `db` (PostgreSQL 17, base `wyd`, em
-  `127.0.0.1:5432`, usuário `postgres`, senha `test`).
+- Docker disponível e `.env` local: `docker compose up -d --wait db` sobe o serviço `db` (PostgreSQL 17,
+ base `wyd`, em `127.0.0.1:5432`). Use `docker compose up -d --wait db` e `docker compose run --rm db-init`.
 - Árvore limpa em `develop` e issue com DoD acordado.
 
 ## Passos
 
 1. **Confirme a posição.** `ls crates/wyd-db/migrations/` tem de estar contíguo de `0001` ao último
-   arquivo existente; a série inteira fecha em **34** arquivos. Buraco no meio quebra o runner antes
-   de qualquer SQL rodar.
+ arquivo existente; a contagem é do `planejamento-0.1.0/wyd-db/plano-migrations.md` §3 (não repita
+ número). Buraco no meio quebra o runner antes de qualquer SQL rodar.
 2. **Copie o DDL do `ddl-confirmado.md` sem alterar.** Mudança de DDL vai primeiro para a página e
    para o `ddl-confirmado.md`; o arquivo não é lugar de decidir.
 3. **Escreva `up` e `down` no mesmo arquivo**, com os marcadores `-- migrate:up` e `-- migrate:down`
-   **sozinhos na linha**. `wyd-ops/scripts/ci/apply-series.sh` valida isso e falha com código 4 (dois
-   `up`), 5 (ordem errada) ou 6 (marcador faltando).
+ **sozinhos na linha**. O runner do `wyd-db` recusa arquivo sem marcador ou com marcador fora de
+ ordem.
 4. **`down` é a reversão exata na ordem inversa**: trigger antes da tabela, FK antes da tabela alvo,
    função por último. `down` que só “não faz nada” reprova o ciclo.
 5. **Sem `ALTER` em arquivo já publicado.** Enquanto a série não entrou em produção, o DDL é
@@ -45,7 +45,7 @@ própria (§4 de `plano-migrations.md`) e o arquivo não nasce sem medição.
 8. **Prove na série real**, do zero:
 
    ```bash
-   make db-up
+ docker compose up -d --wait db
 
    # papéis que o preflight do runner exige (idempotente)
    for r in wyd_owner wyd_migrator wyd_game wyd_portal wyd_admin wyd_read; do
@@ -62,19 +62,13 @@ própria (§4 de `plano-migrations.md`) e o arquivo não nasce sem medição.
    done
    ```
 
-   Com `psql` instalado no host (é o caso do CI, que instala `postgresql-client`), o caminho
-   canônico é o script da operação:
-
-   ```bash
-   PGHOST=127.0.0.1 PGPORT=5432 PGUSER=postgres PGPASSWORD=test PGDATABASE=wyd \
-     bash wyd-ops/scripts/ci/apply-series.sh
-   ```
+   Com `psql` instalado no host, rode o mesmo laço por `docker compose exec`.
 
 ## Como verificar
 
 | Passo | Comando | Espera |
 |---|---|---|
-| série inteira aplica do zero | laço acima em banco vazio | nenhum `ERROR`; 28 arquivos hoje |
+| série inteira aplica do zero | laço acima em banco vazio | nenhum `ERROR`; último arquivo da série em `plano-migrations.md` §3 |
 | série contígua (o runner recusa buraco com `NotContiguous`) | `WYD_DB_TEST_CONTAINER=$(docker compose ps -q db) cargo test --manifest-path crates/wyd-db/Cargo.toml --test sistema -- --test-threads=1` | verde, sem `NotContiguous` |
 | ciclo | `WYD_DB_TEST_CONTAINER=$(docker compose ps -q db) cargo test --manifest-path crates/wyd-db/Cargo.toml --test reversibilidade -- --test-threads=1` | `verde`: 1 ciclo real em PG17 + 2 conferências textuais |
 | página e árvore | `make doc-build` | verde |
@@ -83,19 +77,18 @@ própria (§4 de `plano-migrations.md`) e o arquivo não nasce sem medição.
 
 - O DDL do `ddl-confirmado.md` não cabe no dado real: **constraint não se afrouxa sozinha** — é
   decisão do dono, registrada na página e no `ddl-confirmado.md`.
-- A correção exige arquivo **novo** na série: a contagem de 34 arquivos muda e a série deixa de ser a
-  mesma que `plano-migrations.md` §3 descreve (`plano-migrations.md` §6 trata da troca de série).
+- A correção exige arquivo **novo** na série: a contagem (`plano-migrations.md` §3) muda e a série
+  deixa de ser a mesma (`plano-migrations.md` §6 trata da troca de série).
 - Aparece valor de conteúdo para semear: pare. Seed exige medição na fonte, não linha inventada nem
-  cópia de `deprecated/`.
 
 ## Armadilhas
 
-- **Trazer DDL ou dado do `deprecated/`.** Nível 4 inspira, nível 1 decide; o banco novo foi modelado
-  do zero e nada do legado entra por script, dump ou cópia.
-- **Relaxar `CHECK`/FK para o dataset herdado passar.** Primeiro o dado é medido, depois o schema é
+  do zero e nada de referência entra por script, dump ou cópia.
+- **Relaxar `CHECK`/FK para dado de referência passar.** Primeiro o dado é medido, depois o schema é
   decidido.
 - **Marcador com texto na mesma linha** (`-- migrate:up -- nota`) — o bloco não é encontrado e o
   arquivo aplica vazio sem erro.
 - **`down` invertendo o `up` na mesma ordem** — `DROP TABLE` antes do `DROP TRIGGER` falha.
 - **Teste novo no root**: teste do crate vai em `crates/wyd-db/tests/` (`sistema/`, `contrato/`,
-  `comum/`, `resources/`); teste de série/CI/script vai em `wyd-ops/tests/node/`.
+  `comum/`, `resources/`); teste de série/CI/script vai na pasta do sistema dono
+ (`estrutura-de-pastas-e-modulos.md` §2.4).

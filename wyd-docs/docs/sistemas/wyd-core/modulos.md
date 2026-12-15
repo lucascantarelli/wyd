@@ -3,10 +3,8 @@
 > Pergunta: "o que cada módulo do `wyd-core` entrega, suas interfaces, dependências, testes, segurança, monitoramento e DoD?"
 > Público: Desenvolvimento
 > Dono: `wyd-core`
-> Base: `docs/arquitetura/componentes.md`; `docs/specs/requisitos.md`
-> Revisado em: 2026-11-25
 
-**Estado:** proposto (2026-11-25).
+**Estado:** proposto.
 
 ## Módulos
 

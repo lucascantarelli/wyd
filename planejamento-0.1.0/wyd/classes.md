@@ -78,7 +78,7 @@ nasce com `CP_NEUTRO = 0x4B` (75 = CP 0) — é esse byte que define a cor do no
 `Resist=-11`).
 
 O que o Rust **sobrescreve** por cima do template: nome, `Class`, `Coin`/`Exp` (do banco),
-`SPX/SPY` (ponto de save persistido, igual ao `sm.PosX = sm.mob.SPX` do legado), `Level`,
+`SPX/SPY` (ponto de save persistido, igual ao `sm.PosX = sm.mob.SPX` de referência), `Level`,
 `MaxHp/MaxMp/Hp/Mp`, `Str/Int/Dex/Con` (`BaseSIDCHM` + incrementos) e `ScoreBonus`/`SkillBonus`.
 
 **Inventário persistido (entrega de 2026-11-10).** A criação copia o `Equip`/`Carry` do
@@ -112,7 +112,7 @@ login deriva de `(Con − base) × 2`, então banco e pacote continuam idêntico
 (`docs/arquitetura/protocolo.md` §5.2).
 
 **Maestria (tipo 1).** `SpecialBonus` é gasto em `Special[0..3]` (Str/Int/Dex/Con) com dois
-tetos do legado: `3 × (nível + 1) ÷ 2` por atributo e 200 — 255 quando a skill de linha
+tetos de referência: `3 × (nível + 1) ÷ 2` por atributo e 200 — 255 quando a skill de linha
 correspondente já foi aprendida (`Detail` 1/2/3 → bits 7/15/23). Fica em `character_special`
 e volta no `STRUCT_MOB` (`BaseScore`/`CurrentScore.Special`). O `Special[4]` do
 `_MSG_UpdateScore` é a sentinela `0xCC` do `SendScore`, não a maestria. **Fora:** o ganho de

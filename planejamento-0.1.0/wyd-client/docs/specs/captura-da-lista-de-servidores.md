@@ -3,14 +3,14 @@
 > Pergunta: "como capturar do cliente 7662, com evidência datada, o significado da célula 0 do `serverlist.bin` e a porta em que cada canal é discado, fechando `Q-LC-1` e `Q-LC-2`?"
 > Público: QA, dono do `wyd-client`, dono do `wyd-launcher`, `wyd-protocol` (segunda leitura)
 > Dono: equipe do `wyd-client` (procedimento); as perguntas `Q-LC-1`/`Q-LC-2` são do `wyd-launcher`
-> Base: `planejamento-0.1.0/wyd-launcher/docs/specs/lista-de-canais.md`; `lacunas.md` `LCLI-03`/`LCLI-04`; `registro-do-cliente.md` §2; `deprecated/docs/cliente/formatos.md` §3–§4.1; `deprecated/crates/wyd-launcher/core/src/serverlist.rs`
+> Base: `planejamento-0.1.0/wyd-launcher/docs/specs/lista-de-canais.md`; `lacunas.md` `LCLI-03`/`LCLI-04`; `registro-do-cliente.md` §2; `referência do cliente 7662` §3–§4.1; `referência do jogo`
 > Revisado em: 2026-12-06
 
 **Estado:** proposto (2026-12-02) — **procedimento escrito e não executado; decisão B (captura nova) em 2026-12-06.**
 
 Nenhuma linha desta página afirma o que o cliente faz: as tabelas de §4 e §9 têm a coluna de
 resultado **vazia por construção**, e é assim que elas ficam até existir ficha assinada. O que o
-legado mapeia entra como **hipótese (`H`)**, com arquivo e linha de onde saiu; a captura é o que
+referência mapeia entra como **hipótese (`H`)**, com arquivo e linha de onde saiu; a captura é o que
 fecha `Q-LC-1` e `Q-LC-2`. Um resultado sem screenshot e sem log é falha de procedimento, não
 evidência.
 
@@ -21,32 +21,32 @@ evidência.
 | `Q-LC-1` | A célula 0 de cada grupo é lida como **código** ou como **texto** (URL)? O cliente mostra os 10 grupos ou só os preenchidos? | [§6 de `lista-de-canais.md`](../../../wyd-launcher/docs/specs/lista-de-canais.md#6-o-que-continua-aberto) | variantes `V1`–`V5` desta página, com tela e log |
 | `Q-LC-2` | O cliente **disca uma porta fixa** ou lê porta do host? De onde vem a porta? | [mesma seção](../../../wyd-launcher/docs/specs/lista-de-canais.md#6-o-que-continua-aberto) | variantes `P1`–`P2`, com log de listener |
 
-O legado não fecha nenhuma das duas: `AGENTS.md` §3 põe `deprecated/` no nível 4, que **inspira e
+A referência não fecha nenhuma das duas: `AGENTS.md` §3 põe `referência do jogo` no nível 4, que **inspira e
 não decide**. Um comportamento medido lá em 2026-11-08 é `H` até ser reproduzido aqui com data,
 máquina, cliente e artefato anexados.
 
 **Disciplina de captura que vale aqui:** `LCLI-03` (o operador é nomeado na ficha e a segunda
 leitura é de outra pessoa, o QA designado — nunca quem capturou) e `LCLI-04` (a ferramenta nova de
 captura em `wyd-client/tools/` **existe desde 2026-12-03**: `wyd-captura start|mark|status|stop|abort|restore|verify`;
-o passo a passo manual abaixo continua como procedimento de evidência e o harness do legado serve só
+o passo a passo manual abaixo continua como procedimento de evidência e o harness de referência serve só
 como referência operacional). Esta captura é **pré-login**: não abre conta, não
 digita senha e não grava sessão de jogador.
 
-## 2. O que o legado mapeia (hipótese, com a fonte lida)
+## 2. O que a referência mapeia (hipótese, com a fonte lida)
 
-Tudo nesta tabela foi **lido no código/documento legado em 2026-12-02** e continua sendo `H`: a
-árvore `deprecated/` é nível 4 (`AGENTS.md` §3), então **inspira e não decide**. A coluna "H" é o que
+Tudo nesta tabela foi **lido no código/documento de referência em 2026-12-02** e continua sendo `H`: a
+árvore `referência do jogo` é nível 4 (`AGENTS.md` §3), então **inspira e não decide**. A coluna "H" é o que
 ainda precisa da captura; nenhuma linha desta página é leitura verificada do cliente.
 
-| # | Hipótese sobre o cliente 7662 | De onde saiu (legado) | O que a refutaria |
+| # | Hipótese sobre o cliente 7662 | De onde saiu (referência) | O que a refutaria |
 |---|---|---|---|
-| `H1` | Grade `10 × 11 × 64 B` = 7040 B, ordem grupo-maior (`(grupo × 11 + canal) × 64`), célula ASCII terminada em NUL | `deprecated/crates/wyd-launcher/core/src/serverlist.rs` (`GROUP_COUNT`, `CHANNEL_COUNT`, `ADDR_LEN`, `build`/`decode`); `deprecated/docs/cliente/formatos.md` §4 | arquivo de outro tamanho ou deslocamento que a tela leia |
+| `H1` | Grade `10 × 11 × 64 B` = 7040 B, ordem grupo-maior (`(grupo × 11 + canal) × 64`), célula ASCII terminada em NUL | `referência do jogo` (`GROUP_COUNT`, `CHANNEL_COUNT`, `ADDR_LEN`, `build`/`decode`); `referência do cliente 7662` §4 | arquivo de outro tamanho ou deslocamento que a tela leia |
 | `H2` | Cada byte da célula é **somado** de `obfuscationKey[63 - i]` na geração e subtraído na leitura | `serverlist.rs` (`OBFUSCATION_KEY`, `build`, `decode`); `formatos.md` §4 | um `.bin` em ASCII puro que a tela leia |
 | `H3` | Célula 0 = **URL de status** (`http://host/serv00.htm`), no máximo **32 caracteres**; acima disso o cliente não lista nada | `formatos.md` §4 (`32 caracteres` medido); `serverlist.rs` (`STATUS_URL_MAX`) | `V2`/`V4` listando canais sem URL, ou `V3` listando com 33 |
 | `H4` | Células 1..10 = **host do canal**; a porta é **8281 fixa** e porta dentro da célula é inválida | `formatos.md` §4; `serverlist.rs` (`ChannelWithPort`) | `P1` com sonda chegando em outra porta, ou `P2` conectando |
 | `H5` | Quem decide **quais linhas** a tela desenha é o `sn.bin` (143 B: 11 nomes de 9 B + 11 `int32` LE no offset 99; slot 0 reservado com contador `canais + 1`, slot `N` com contador `N + 1` = grupo `N`) | `formatos.md` §3 | tela desenhando linha que o `sn.bin` não pediu, ou ignorando a que pediu |
 | `H6` | O cliente faz `GET` da célula 0 na porta **80** (WinInet, uma leitura de 0x400 B) e o corpo é **numérico** por canal, lido por `sscanf("%d")`; vírgula quebra a leitura | `formatos.md` §4.1 | corpo `0\n0\n` não aparecendo, ou CSV funcionando |
-| `H7` | Antes do TCP, o cliente manda um datagrama UDP de **4 bytes** (`01 02 03 04`) ao host do canal e só habilita `Conectar` com o eco | `formatos.md` §4.1; `deprecated/tools/client/captura-sessao.ps1` (listeners 8281 + 80) | `Conectar` habilitado sem eco, ou sonda em outra porta |
+| `H7` | Antes do TCP, o cliente manda um datagrama UDP de **4 bytes** (`01 02 03 04`) ao host do canal e só habilita `Conectar` com o eco | `formatos.md` §4.1; `referência do jogo` (listeners 8281 + 80) | `Conectar` habilitado sem eco, ou sonda em outra porta |
 
 ## 3. Ambiente e pré-requisitos
 
@@ -54,7 +54,7 @@ ainda precisa da captura; nenhuma linha desta página é leitura verificada do c
 |---|---|
 | Cliente | cópia de `wyd-client/files/client` (payload local, fora do git); `WYD.exe` com `sha256` `04c9d2a1235cba57f7b588347fae935a2466824ddf9d7d92e541e0cc8a27ddf8`, igual ao `registro-do-cliente.md` §2 — conferir **antes** e registrar |
 | Máquina | Windows com o cliente funcional; anotar versão do Windows, data/hora com fuso e nome da máquina |
-| Privilégio | `H`: o cliente declara `requireAdministrator` no manifesto (harness legado); abrir elevado de qualquer forma |
+| Privilégio | `H`: o cliente declara `requireAdministrator` no manifesto (harness de referência); abrir elevado de qualquer forma |
 | Porta 80 | livre na máquina, ou redirecionada; o `serv00.htm` é servido nela (`H6`) |
 | Endereços | `127.0.0.1` e aliases de loopback (`127.0.0.2`, `127.0.0.3`) para um host por canal (`H4`) |
 | Isolamento | sem conta real, sem servidor de produção, sem tráfego de terceiros; a captura para na tela de servidores (pré-login) |
@@ -65,17 +65,17 @@ ainda precisa da captura; nenhuma linha desta página é leitura verificada do c
 Os valores abaixo são **entradas de teste**, não resultado. `127.0.0.1/serv00.htm` tem 31
 caracteres; `http://127.0.0.1:8080/serv00.htm` tem 33 — é o par que testa o limite de 32 (`H3`).
 
-| ID | Célula 0 | Canais 1..2 | `sn.bin` | Hipótese testada | Predição do legado (`H`) | Resultado (preencher na captura) |
+| ID | Célula 0 | Canais 1..2 | `sn.bin` | Hipótese testada | Predição de referência (`H`) | Resultado (preencher na captura) |
 |---|---|---|---|---|---|---|
 | `V1` | `http://127.0.0.1/serv00.htm` (31) e HTTP 200 com corpo `0\n0\n` | `127.0.0.1`, `127.0.0.2` | slot 0 = 3; slot 1 = 2 | linha de canal aparece e o contador vem do corpo | duas linhas de canal, contador `0`, `Conectar` habilita só com eco UDP | |
 | `V2` | `0` (não é URL) | iguais a `V1` | igual a `V1` | célula 0 **não** é código numérico disfarçado | canais continuam listados; coluna de status fica inválida/vazia | |
 | `V3` | `http://127.0.0.1:8080/serv00.htm` (33) | iguais a `V1` | igual a `V1` | limite de 32 caracteres | **nada** é listado | |
-| `V4` | vazia (64 zeros) | iguais a `V1` | igual a `V1` | célula 0 é obrigatória? | legado não mede — observar sem predição | |
+| `V4` | vazia (64 zeros) | iguais a `V1` | igual a `V1` | célula 0 é obrigatória? | referência não mede — observar sem predição | |
 | `V5` | grupo 1 e grupo 2 com URL de 31 cada | grupo 1: `.1`/`.2`; grupo 2: `.3`/`.4` | slot 0 = 3; slot 1 = 2; slot 2 = 3 | quantos grupos a tela mostra | dois servidores listados, cada um com dois canais | |
 | `P1` | como `V1` | só `127.0.0.1` | slot 0 = 2; slot 1 = 2 | porta do canal (`H4`) | sonda UDP `01 02 03 04` chega em **8281**, não em 8299 | |
-| `P2` | como `V1` | `127.0.0.1:8299` (fora do validador legado) | slot 0 = 2; slot 1 = 2 | porta dentro da célula é parseada? | nenhuma sonda, ou sonda em 8281 (host inválido) | |
+| `P2` | como `V1` | `127.0.0.1:8299` (fora do validador de referência) | slot 0 = 2; slot 1 = 2 | porta dentro da célula é parseada? | nenhuma sonda, ou sonda em 8281 (host inválido) | |
 
-`V2`, `V3`, `V4` e `P2` **não passam** pelo validador do gerador legado (ele recusa URL não-`http`,
+`V2`, `V3`, `V4` e `P2` **não passam** pelo validador do gerador de referência (ele recusa URL não-`http`,
 URL acima de 32 e host com `:`). Para essas variantes, gere o `.bin` com o mesmo algoritmo de `H1`/
 `H2` a partir de um diretório temporário e anexe o texto do gerador à ficha:
 
@@ -96,8 +96,8 @@ onde key é a tabela de 64 bytes de `OBFUSCATION_KEY`
 2. **Subir os observadores.** Um servidor HTTP em `127.0.0.1:80` servindo `serv00.htm` com o corpo
    `0\n0\n` (uma linha por canal, conforme `H6`) e **dois** listeners UDP — `8281` e `8299` — que
    gravam, por datagrama, hora, IP:porta de origem e os bytes em hex. Guarde o log de acesso HTTP.
-3. **Gerar a variante.** Para `V1`, `V5` e `P1`, use o gerador de referência do legado
-   (`deprecated/tools/client/serverlist.mjs`) sobre um registro `<grupo> <canal> <endereço>` no
+3. **Gerar a variante.** Para `V1`, `V5` e `P1`, use o gerador de referência de referência
+   (`referência do jogo`) sobre um registro `<grupo> <canal> <endereço>` no
    diretório temporário, com `--out` e `--sn-out`. Para as demais, use o gerador mínimo de §4.
    Registre o `sha256` dos arquivos gerados **antes** de instalar.
 4. **Instalar com backup.** Copie a variante para `client/serverlist.bin` e o `sn.bin`
@@ -106,7 +106,7 @@ onde key é a tabela de 64 bytes de `OBFUSCATION_KEY`
    e **screenshot** com o relógio do sistema visível (ou o carimbo do arquivo). Para `P1`/`P2`,
    selecionar o canal e clicar em `Conectar` para disparar o TCP, mantendo os listeners no ar.
 6. **Fechar o cliente**, parar os listeners e os logs, e **decodificar** o que ficou instalado:
-   `node deprecated/tools/client/serverlist.mjs --print client/serverlist.bin` e
+   `node acervo de referência do jogo --print client/serverlist.bin` e
    `--sn client/sn.bin`; salve as duas saídas como texto.
 7. **Restaurar** os originais de `originais/` e conferir que os `sha256` voltaram aos do passo 1.
 8. **Preencher a ficha** (§9) com o que foi observado em cada variante e conferir que cada linha tem
@@ -209,18 +209,18 @@ O que ficou inconclusivo e por quê:
 - Não substitui a ferramenta de `LCLI-04`: enquanto ela não existir, este é um procedimento manual,
   e a ficha é o artefato que a futura ferramenta deve produzir.
 
-## 11. Decisão do dono — o legado de 2026-11-08 não vale como evidência
+## 11. Decisão do dono — a referência de 2026-11-08 não vale como evidência
 
-`deprecated/docs/cliente/formatos.md` registra uma **medição de 2026-11-08** no cliente 7662: URL de
+`referência do cliente 7662` registra uma **medição de 2026-11-08** no cliente 7662: URL de
 31 caracteres lista, URL de 36 não lista e `host:porta` na célula não conecta. Isso responde
 `Q-LC-1`/`Q-LC-2` na prática, mas a fonte está no nível 4 de `AGENTS.md` §3: **inspira, não decide**.
-**Decisão do dono (2026-12-06): B — exigir a captura nova.** A opção A (aceitar o legado de
+**Decisão do dono (2026-12-06): B — exigir a captura nova.** A opção A (aceitar a referência de
 2026-11-08) foi **recusada**; a formulação anterior — "segue em aberto" — fica **superada em
 2026-12-06**; esta página registra a decisão e mantém o procedimento como o caminho de fechamento.
 
 | Opção | O que acontece | Custo | Efeito |
 |---|---|---|---|
-| **A — aceitar o legado como exceção (recusada em 2026-12-06)** | registrar a medição de 2026-11-08 como evidência aceita por decisão, com data e link do documento legado, e fechar `Q-LC-1`/`Q-LC-2` sem captura nova | nenhuma execução; exige a decisão escrita e a segunda leitura de quem aceitar | as perguntas fecham por exceção, não por verificação desta árvore; este procedimento continua valendo para o build real e para o futuro |
+| **A — aceitar a referência como exceção (recusada em 2026-12-06)** | registrar a medição de 2026-11-08 como evidência aceita por decisão, com data e link do documento de referência, e fechar `Q-LC-1`/`Q-LC-2` sem captura nova | nenhuma execução; exige a decisão escrita e a segunda leitura de quem aceitar | as perguntas fecham por exceção, não por verificação desta árvore; este procedimento continua valendo para o build real e para o futuro |
 | **B — exigir a captura nova (decidida em 2026-12-06)** | executar §4–§7 neste repositório e fechar as perguntas com ficha datada e segunda leitura | uma sessão de captura com o cliente elevado, porta 80 e os dois listeners UDP; uma revisão do QA | as perguntas fecham com observação datada desta árvore, que é o caminho que esta página descreve |
 
 A decisão existe: **B**. `Q-LC-1` e `Q-LC-2` seguem abertas até a ficha datada e nenhuma linha desta
@@ -232,7 +232,7 @@ página afirma o comportamento do cliente.
 `Q-LC-1` e `Q-LC-2` seguem abertas, a proposta de byte de `lista-de-canais.md` segue `P` e esta
 página fica `proposto` até a primeira captura.
 
-**2026-12-06:** decisão B — captura nova; a medição de 2026-11-08 do legado **não** é exceção. O
+**2026-12-06:** decisão B — captura nova; a medição de 2026-11-08 de referência **não** é exceção. O
 procedimento continua não executado; `Q-LC-1`/`Q-LC-2` seguem abertas até a ficha assinada.
 
 ## Referências
@@ -240,6 +240,6 @@ procedimento continua não executado; `Q-LC-1`/`Q-LC-2` seguem abertas até a fi
 - Perguntas e proposta de byte: [`lista-de-canais.md`](../../../wyd-launcher/docs/specs/lista-de-canais.md) §6 e §9.
 - Cliente medido: `planejamento-0.1.0/wyd-client/registro-do-cliente.md` §2.
 - Captura e segunda leitura: `lacunas.md` `LCLI-03`, `LCLI-04`, `LPRT-10`.
-- Legado (referência, nível 4): `deprecated/docs/cliente/formatos.md` §3–§4.1;
-  `deprecated/crates/wyd-launcher/core/src/serverlist.rs`;
-  `deprecated/tools/client/serverlist.mjs`; `deprecated/tools/client/captura-sessao.ps1`.
+- Referência do jogo (nível 4): `referência do cliente 7662` §3–§4.1;
+  `referência do jogo`;
+  `referência do jogo`; `referência do jogo`.

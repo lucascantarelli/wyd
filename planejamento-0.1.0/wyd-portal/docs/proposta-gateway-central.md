@@ -1,7 +1,7 @@
 > Pergunta: "vale tirar o SQL direto do `wyd-portal` e concentrar toda a comunicação em um gateway?"
 > Público: arquitetura e equipes do `wyd-portal`, `wyd-admin` e `wyd-server`
 > Dono: arquitetura
-> Base: `arquitetura/fronteira.md` §3/§7; `ADR-POR-0002`; `wyd-admin/docs/arquitetura/fronteira.md` §1/§4; `AGENTS.md` §5, itens 8 e 10
+> Base: `arquitetura/fronteira.md` §3/§7; `wyd-admin/docs/arquitetura/fronteira.md` §1/§4; `AGENTS.md` §5, itens 8 e 10
 > Revisado em: 2026-12-11
 
 **Estado:** proposto (2026-12-11) — decisão aprovada pelo dono em 2026-12-11 (opção B, em fases, com a
@@ -24,7 +24,7 @@ O navegador nunca fala com o PostgreSQL: quem fala é o servidor do portal. A fr
 | leitura de `portal`, `content` e `ops` | BFF do portal | `grep -rl 'from "@/banco/db"' wyd-portal/src` = 14 arquivos; `59` leituras de `portal`, `13` de `content` e `4` de `ops` (`FROM`/`JOIN`) |
 | escrita em `portal` e `ops` | BFF do portal | 50 comandos: `30 UPDATE portal.`, `18 INSERT INTO portal.` e `2 INSERT INTO ops.` |
 | leitura de estado de jogo | BFF, pelas views de `portal` | `SELECT … FROM portal.v_*`; `wyd_portal` não tem `USAGE` em `game` (`0001_bootstrap.sql` §13–§15) |
-| escrita em `game` e ação de staff | `wyd-admin`, por HTTP | `wyd-portal/src/admin/client.ts`; `POST /accounts`, `PUT /channels/{grupo}/{canal}` |
+| escrita em `game` e ação de staff | `wyd-admin`, por HTTP | `wyd-portal/src/adaptadores/saida/admin/cliente.ts`; `POST /accounts`, `PUT /channels/{grupo}/{canal}` |
 | comando no processo de jogo | `wyd-server`, por HTTP | `POST /internal/v1/control` (`crates/wyd-server/src/control/mod.rs`) |
 | entrega de item e ouro | fila `ops.delivery_queue` | worker em `crates/wyd-server/src/delivery/mod.rs` |
 
@@ -109,7 +109,7 @@ O que a decisão muda, e onde:
 
 | Documento | Estado hoje | Muda em |
 |---|---|---|
-| `docs/arquitetura/fronteira.md` §3/§7 e `ADR-POR-0002` | escrita em `portal` é do BFF (`LAC-POR-01`); portal lê por SQL | G2 e G5 — a escrita de `portal` passa a ser do gateway e o portal fica sem `USAGE` |
+| `docs/arquitetura/fronteira.md` §3/§7 | escrita em `portal` é do BFF (`LAC-POR-01`); portal lê por SQL | G2 e G5 — a escrita de `portal` passa a ser do gateway e o portal fica sem `USAGE` |
 | `docs/arquitetura/consumo-do-banco.md` | tabela tela → tabela lida por SQL | G1 e G2 — passa a nomear rota do gateway |
 | `wyd-admin/docs/arquitetura/contrato-c4.md` | 14 rotas, só de ação | página nova de contrato de leitura (G1), antes de qualquer código |
 | `.env.example` e `README.md` | chamam o `wyd-admin` de gateway, sem serviço no Compose | G5 — variáveis de topologia batem com o processo real |

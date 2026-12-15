@@ -3,10 +3,8 @@
 > Pergunta: "o que o `wyd-server` é, o que ele já deve ao `wyd-admin` e por onde começo a ler?"
 > Público: Desenvolvedor novo, arquitetura e operação
 > Dono: equipe do wyd-server
-> Base: `wyd-admin/docs/arquitetura/autenticacao-e-controle.md` §3; `LAC-POR-06`; `docs/specs/endpoint-de-captura.md`
-> Revisado em: 2026-12-04
 
-**Estado:** proposto (2026-11-22); **F1–F3 implementadas** em 2026-12-04 (`V`, PR #335)
+**Estado:** proposto.
 
 O `wyd-server` compõe o processo do servidor e roda **um processo por canal**: abre o bind do CPSock,
 monta o `wyd-net` sobre o `wyd-core`, publica saúde e prontidão e recebe comando administrativo. É
@@ -24,12 +22,12 @@ o dono da topologia e do ciclo de vida do processo; a regra de jogo é do `wyd-c
 
 ## A obrigação que ele já tem
 
-O canal de controle foi **decidido em 2026-11-22** (`LAC-ADM-03`, opção A): o `wyd-admin` chama
+O canal de controle foi **decidido** (`LAC-ADM-03`, opção A): o `wyd-admin` chama
 `POST /internal/v1/control` no processo do canal, autentica com segredo próprio e só grava
 `released_at`/`audit_log` **depois** do ack `200` com `{delivered_to}`. Processo fora do ar é `503`
 sem escrita.
 
-**Implementado em 2026-12-04 (`V`):** `crates/wyd-server/src/control/mod.rs` atende
+**Implementado (`V`):** `crates/wyd-server/src/control/mod.rs` atende
 `POST /internal/v1/control` no mesmo listener das sondas, com `Authorization: Bearer`, recusa `401`
 sem token, `403` para papel `member`, `405` para método errado, `413` acima de 8 KiB e corpo JSON
 inválido `400`; o comando entra numa fila local e só então o `200 {"delivered_to":1}` é devolvido, com
@@ -42,7 +40,7 @@ contrato com dublê; não há teste ponta a ponta contra um canal com jogador re
 
 A primeira prova deste sistema não é uma feature: é a fatia mínima **login → entrada no mundo → um passo**,
 com as mensagens, os goldens e os critérios de ponta a ponta registrados em
-`planos/esqueleto-de-ponta-a-ponta.md` (`planejamento-0.1.0/wyd-server/docs/planos/esqueleto-de-ponta-a-ponta.md`) (proposta, 2026-11-23). Ela
+`planos/esqueleto-de-ponta-a-ponta.md` (`planejamento-0.1.0/wyd-server/docs/planos/esqueleto-de-ponta-a-ponta.md`). Ela
 depende do handshake provado por captura; a topologia mínima já está decidida (`LSRV-01`, `LSRV-02`),
 mas enquanto `LPRT-03` não fechar, nenhum byte desta fatia é afirmável. A captura local é o `ECAP`, não
 o endpoint de produção (`EPROD`): a distinção está em
@@ -50,13 +48,12 @@ o endpoint de produção (`EPROD`): a distinção está em
 
 ## O que falta
 
-As cinco lacunas fecharam em 2026-11-23. `Q-SRV-5` foi respondida na **opção C, com quarentena**, mas a
-medição do peer **reprovou a condição**: o binário legado sobe em loopback, porém não existe em clone
-limpo, depende de `MIGRATIONS_DIR` manual e compila gate de versão 12000 contra o cliente 7640/7662.
+As cinco lacunas fecharam. `Q-SRV-5` foi respondida na **opção C, com quarentena**, mas a
+medição do peer **reprovou a condição**: o binário de referência sobe em loopback, porém não existe em clone
+limpo, depende de `MIGRATIONS_DIR` manual e compila verificação de versão 12000 contra o cliente 7640/7662.
 **A1 passa a depender da opção A**, com o peer do próprio `wyd-server`. O `ECAP` e o peer foram
-implementados em 2026-12-03 (`wyd-capture-endpoint`, `wyd-peer-a1`) e a CLI em `wyd-client/tools`
-(`wyd-captura`); a implementação do recorte A1 está entregue e os testes passam. **A1 foi autorizada em
-2026-11-23 (resposta A)** — captura real e segunda leitura pendentes; `LPRT-03` só fecha após a segunda
+implementados (`wyd-capture-endpoint`, `wyd-peer-a1`); a CLI `wyd-captura` foi restaurada em
+`wyd-client/tools/` em 2026-12-15; a implementação do recorte A1 está entregue e os testes passam. **A1 foi autorizada (resposta A)** — captura real e segunda leitura pendentes; `LPRT-03` só fecha após a segunda
 leitura, e `LPRT-06` continua nas capturas B/C.
 
 ## Limite desta documentação
@@ -65,11 +62,11 @@ leitura, e `LPRT-06` continua nas capturas B/C.
 
 ## Decisões
 
-As cinco lacunas fecharam em 2026-11-23: `LSRV-01` e `LSRV-02` (composição e canais), `LSRV-03`
+As cinco lacunas fecharam: `LSRV-01` e `LSRV-02` (composição e canais), `LSRV-03`
 (`ready` com socket + banco + tick), `LSRV-04` (shutdown como execução; `WYDDB-021` dona da sequência) e
-`LSRV-05` (peer de A1: C com quarentena, condição reprovada em 2026-11-23; A1 depende de A e foi
-autorizada na mesma data). O registro está em
-`Decisões do `wyd-server`` (`planejamento-0.1.0/wyd-server/docs/proposta-decisoes-server.md`); o estado de cada lacuna continua em `lacunas.md`.
+`LSRV-05` (peer de A1: C com quarentena, condição reprovada; A1 depende de A e foi
+autorizada). O registro está em
+Decisões do `wyd-server` (`planejamento-0.1.0/wyd-server/docs/proposta-decisoes-server.md`); o estado de cada lacuna continua em `lacunas.md`.
 
 ## Mapa de páginas
 

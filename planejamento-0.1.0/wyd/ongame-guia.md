@@ -249,7 +249,7 @@ ovos/âmagos, Griupan, Refinações, Skill Soul, Drops 7.54, Celestial.
 ## Divergências registradas (não decidir no código)
 
 - Primeiros passos 100%: o guia dá Ori 100% até +2 e Lac 100% até +4; o
-  `SancRate.txt` legado e os seeds (`0022_seed_refino`, `0025/0026_sanc_rate`)
+  `SancRate.txt` referência e os seeds (`0022_seed_refino`, `0025/0026_sanc_rate`)
   usam a escada 90/85/80/… — ver `docs/wyd/sistemas/refino.md` §2, que já
   registra isso como configuração de servidor.
 - +10 com jóias +4/+8/+15/+32% (guia) vs 30% base em composição (seed) —

@@ -1,21 +1,19 @@
 > Pergunta: "como uma página é revisada, aprovada e publicada sem quebrar link ou ID?"
 > Público: Autor, revisor e mantenedor do site
 > Dono: equipe do `wyd-db`
-> Base: `wyd-db-0.1.0.md` §7 e §10; `convencoes.md`; `wyd-ops/src/wyd_ops/docs/build.py`; `wyd-ops/src/wyd_ops/gate/checks/links.py`
-> Revisado em: 2026-11-22
 
-**Estado:** proposto (2026-11-22)
+**Estado:** proposto.
 
 A revisão tem dois donos: o autor revisa conteúdo e fonte; o `wyd-docs` revisa build, link e
-publicação. A página só é considerada pronta quando o gate local passa e o revisor consegue refazer o
-caminho sem adivinhar. Publicar no GitHub Pages é do `wyd-docs`, não desta pasta.
+publicação. A página só é considerada pronta quando o build estrito passa e o revisor consegue refazer
+o caminho sem adivinhar. Publicar no GitHub Pages é do `wyd-docs`, não desta pasta.
 
 ## 1. Fluxo de revisão
 
 ```mermaid
 flowchart LR
     A["autor escreve"] --> B["revisão por par"]
-    B -->|"conteúdo e fonte"| C["gate local de docs"]
+    B -->|"conteúdo e fonte"| C["build estrito do site"]
     C -->|"link, âncora, sintaxe"| D["PR"]
     D --> E["merge em develop"]
     E --> F["publicação do wyd-docs"]
@@ -23,7 +21,7 @@ flowchart LR
 
 1. O autor escreve com cabeçalho de 5 campos, `**Estado:**` e fonte no `Base:`.
 2. Um par revisa pergunta, fronteira, links e números; não reescreve a página no lugar do autor.
-3. O autor roda o gate local e corrige na origem, não no artefato.
+3. O autor roda o build estrito e corrige na origem, não no artefato.
 4. O PR descreve o que mudou e a evidência; o merge é squash.
 5. O `wyd-docs` publica o que está em `develop`; a página não publica a si mesma.
 
@@ -38,15 +36,13 @@ flowchart LR
 - [ ] Nada de `TODO`, placeholder ou seção de enfeite.
 - [ ] Nenhum segredo, DSN, token ou PII.
 - [ ] O conteúdo não duplica `convencoes.md` nem o dono de outra pasta.
-- [ ] O gate de docs passou após a última edição.
+- [ ] O build estrito (`make doc-build`) passou após a última edição.
 
-## 3. Gate local
+## 3. Build estrito
 
-O gate é o do CLI `wyd-ops` (`make doc-build`): montagem (`wyd-ops/src/wyd_ops/docs/build.py`, `mkdocs build`) e
-`wyd-ops/src/wyd_ops/gate/checks/links.py`, seguidos de `contagens.py`, `censos.py` e `alvos.py` da mesma pasta. Ele verifica link, âncora, navegação, sintaxe 1.x,
-censo por estado, contagens da série e os quatro censos citados entre páginas (atos de aceite,
-páginas aceitas, células pendentes e `Q-BLK` abertas). Um build que gera HTML sem os verificadores
-**não** é gate completo.
+O site é montado pelo Zensical com `make doc-build` (`zensical build --clean --strict`). O build
+reprova link quebrado e âncora inexistente. A conferência de contagem e de censo é leitura/revisão,
+não build.
 
 | Falha | Correção |
 |---|---|
@@ -72,4 +68,4 @@ muda é a confiança na fonte, não a existência do código.
 - **Publicação, URL, Pages e rollback:** são do `wyd-docs` (`LPDOC`), não desta pasta.
 - **Aprovação de arquitetura:** é de `lacunas.md`/ADR, não do revisor de texto.
 - **Sintaxe e estilo linha a linha:** são de `estilo-e-linguagem.md` e `convencoes.md`.
-- **CI real:** o gate local é manual; o workflow de docs é do `wyd-docs`.
+- **CI real:** o build local é manual; o workflow de docs é do `wyd-docs`.

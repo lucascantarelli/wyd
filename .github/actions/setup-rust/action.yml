@@ -4,8 +4,8 @@ description: Instala a toolchain padrão (ou a informada) e restaura o cache do 
 inputs:
   crate:
     description: >-
-      Mantido para os chamadores antigos; com o workspace único (ADR-OPS-0001) o cache é
-      sempre o `target/` da raiz. Ignorado pelo cache.
+      Mantido para compatibilidade com os chamadores; com o workspace único (ADR-OPS-0001) o
+      cache é sempre o `target/` da raiz. Ignorado pelo cache.
     required: false
     default: ""
   path:
@@ -19,7 +19,7 @@ inputs:
   chave-compartilhada:
     description: >-
       Segmento da chave de cache que substitui o id do job. Use um valor por entrada de matriz; sem
-      valor, a chave continua a do job, como antes.
+      valor, a chave é a do job.
     required: false
     default: ""
 
@@ -28,7 +28,7 @@ runs:
   steps:
     # A versão padrão também está em rust-toolchain.toml; o input explícito garante
     # que o job não dependa do toolchain pré-instalado no runner. O job noturno
-    # passa `stable` para antecipar quebra sem alterar o gate do PR.
+    # passa `stable` para antecipar quebra sem alterar o check do PR.
     - uses: dtolnay/rust-toolchain@683b588c487a69d01f6c6ddf40f036ff682cc2c8 # v1
       with:
         toolchain: ${{ inputs.toolchain }}
@@ -40,8 +40,8 @@ runs:
       with:
         workspaces: . -> target
         cache-on-failure: false
-        # Vazio o action usa o id do job, como antes desta mudança (o `shared-key` substitui
-        # esse segmento, não o acompanha). Preenchido, cada entrada de matriz ganha a própria
+        # Vazio o action usa o id do job (o `shared-key` substitui esse segmento, não o
+        # acompanha). Preenchido, cada entrada de matriz ganha a própria
         # chave — sem isso, seis jobs salvam na mesma chave e a primeira gravação decide o
         # conteúdo que todos restauram.
         shared-key: ${{ inputs.chave-compartilhada }}

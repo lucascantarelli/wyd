@@ -23,7 +23,7 @@ verde.
 | forma da série e do catálogo, sem banco | teste de balanceamento ou regra de jogo |
 | comportamento contra PostgreSQL 17 real | teste de interface do portal ou do cliente |
 | isolamento por papel e por sessão | carga, stress e capacidade sem volume medido |
-| ciclo `up` → `down` → `up` | ETL da base legada |
+| ciclo `up` → `down` → `up` | ETL da base referência |
 | contrato do runner com portas falsas | CI real, enquanto o workflow não existir |
 
 ## 2. Alvos planejados
@@ -86,12 +86,12 @@ plano **não** mede é cobertura por linha, tempo de execução ou custo por alv
 - **Teste de carga, stress e capacidade:** não há volume nem limiar aprovado.
 - **Teste de interface e E2E:** pertencem aos sistemas consumidores, não ao crate.
 - **CI real:** é de `../../../wyd-ops/docs/devops/index.md`, implementado em F0+F1 (2026-11-26); o
-  gate local de docs não substitui teste do crate.
+  verificação local de docs não substitui teste do crate.
 - **Cobertura percentual:** a regra de aceite é por capacidade, não por linha; o percentual existe só como **piso bloqueante** do CI, não como prova de capacidade.
 
 ## CI, cobertura e monitoramento
 
-- **CI:** o job `clippy+unit` de `.github/workflows/ci.yml` roda `cargo fmt --manifest-path crates/wyd-db/Cargo.toml -- --check`, `cargo clippy --manifest-path crates/wyd-db/Cargo.toml --all-targets -- -D warnings` e `cargo test --manifest-path crates/wyd-db/Cargo.toml --lib --test contrato`; os três alvos PostgreSQL são do job `pg` e o `cargo deny check` é do job `audit e deny`. O PR para `develop` e `main` só passa com os gates verdes.
+- **CI:** o job `clippy+unit` de `.github/workflows/ci.yml` roda `cargo fmt --manifest-path crates/wyd-db/Cargo.toml -- --check`, `cargo clippy --manifest-path crates/wyd-db/Cargo.toml --all-targets -- -D warnings` e `cargo test --manifest-path crates/wyd-db/Cargo.toml --lib --test contrato`; os três alvos PostgreSQL são do job `pg` e o `cargo deny check` é do job `audit e deny`. O PR para `develop` e `main` só passa com os checks verdes.
 - **Cobertura:** o job `coverage-db` mede todos os alvos com PostgreSQL 17 e aplica `cargo llvm-cov report --fail-under-lines 85` sobre o código de produção de `crates/wyd-db/src` — `bin/` e `tests/` fora, no passo do relatório; medição de 2026-12-07, com o job executado do zero: **88,28%** de linha (2320 de 2628). A cobertura de linha não substitui os comportamentos listados acima e `#[ignore]` exige issue dona e prazo.
 - **Monitoramento:** Pool em uso, latência por consulta, conexões esperando, locks, tamanho e crescimento por tabela, além do ledger de migrations. Log sem DSN, SQL de jogador ou payload; alerta de pool esgotado e migration divergente.
-- **Critério verificável:** o comando de teste e o gate de documentação exit 0; nenhuma falha é mascarada por `| tail`, `--no-fail-fast` ou `SKIP` silencioso.
+- **Critério verificável:** o comando de teste e a verificação de documentação exit 0; nenhuma falha é mascarada por `| tail`, `--no-fail-fast` ou `SKIP` silencioso.

@@ -53,7 +53,7 @@ Requisito sem critério de aceitação é intenção. Numeração `RF-BOT-nnn` (
 | RNF-BOT-001 | Sem segredo de jogador | varredura de config |
 | RNF-BOT-002 | Isolamento entre execuções | ambiente descartável |
 | RNF-BOT-003 | Sem `sleep` como sincronização | revisão de código |
-| RNF-BOT-004 | Cobertura mínima de 85% por capacidade | gate de cobertura |
+| RNF-BOT-004 | Cobertura mínima de 85% por capacidade | verificação de cobertura |
 | RNF-BOT-005 | Relatório reproduzível | log + captura |
 
 *Página de planejamento. Nenhum requisito foi implementado.*

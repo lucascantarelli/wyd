@@ -50,13 +50,13 @@ dado (`wyd-db`), formatação (`wyd-portal`/`wyd-protocol`).
 resposta abaixo, e a cobertura da 0.1.0 continua "não medido" (`wyd-0.1.0.md` §1.5). Nada foi
 executado.
 
-**O que está em jogo.** "Todas as fórmulas do legado" não tem lista; esperar o catálogo bloqueia;
+**O que está em jogo.** "Todas as fórmulas de referência" não tem lista; esperar o catálogo bloqueia;
 uma fatia vertical prova o contrato com o core e cresce.
 
 | Opção | O que é | Consequência |
 |---|---|---|
 | **A (recomendada)** | Fatia vertical: dano físico, chance de acerto, drop e uma fórmula de economia, cada uma com vetor | prova o contrato X4 e a aritmética; cobertura parcial declarada |
-| B | Lista completa do legado | cobre mais; sem catálogo, o tamanho e a prova são indefinidos |
+| B | Lista completa de referência | cobre mais; sem catálogo, o tamanho e a prova são indefinidos |
 | C | Esperar o catálogo | nenhum retrabalho; o sim fica sem fórmula |
 
 **Recomendação: A.** É o menor conjunto que prova determinismo e a fronteira com o core; o catálogo
@@ -174,7 +174,7 @@ definido depois por `LSIM-02` (`Q-SIM-2` = A: `formula_version` + `content_versi
 não cria fixtures nem código.
 
 **Justificativa de prioridade registrada antes da resposta.** `Q-SIM-3` foi priorizada porque era a
-única decisão pendente do `sim` necessária ao gate da onda B — "determinismo provado por vetor"
+única decisão pendente do `sim` necessária à verificação da onda B — "determinismo provado por vetor"
 (`wyd-0.1.0.md` §7.7) — depois de fecharem `LSIM-01` e `LSIM-04`. Isso não dizia que A1 não desbloqueia
 uma onda: a autorização e implementação da captura A1 destravam a onda C. As demais pendências têm
 outras dependências: `LAC-POR-09` é da onda D/F9; `Q-LCH-*` (`X11`) e `Q-BOT-*` (`X13`) são da onda E e
@@ -188,8 +188,8 @@ registrada acima, `Q-SIM-3` deixou de estar pendente; `Q-SIM-2`, a seguinte, foi
 | Alternativa | Por que foi descartada |
 |---|---|
 | B — vetor inline no teste | o mesmo vetor precisa servir ao teste do `sim`, à revisão de QA e ao contrato com o `core`; inline duplica e some quando o teste é refatorado |
-| C — vetor fora do repositório | não é versionado nem auditável, e `AGENTS.md` §5, item 4 exige prova verificável por arquivo; a prova ficaria fora do que o gate lê |
-| D — só teste de propriedade, sem vetor | não atende ao gate da onda B, que pede determinismo provado por vetor, não propriedade genérica |
+| C — vetor fora do repositório | não é versionado nem auditável, e `AGENTS.md` §5, item 4 exige prova verificável por arquivo; a prova ficaria fora do que a verificação lê |
+| D — só teste de propriedade, sem vetor | não atende à verificação da onda B, que pede determinismo provado por vetor, não propriedade genérica |
 
 **Efeito da resposta registrada em `LSIM-02` e `LSIM-03`.**
 
@@ -260,7 +260,7 @@ regra única registrada acima é o que mantém o resultado reproduzível. A deci
 |---|---|
 | fecha `LSIM-04` | `lacunas.md` §1 |
 | remove a metade aritmética do bloqueio de `X4`, que ficou dependendo da lista (`LSIM-01`) | `wyd-0.1.0.md` §7.3 |
-| cumpre o item 2 do gate do sistema | `wyd-sim-0.1.0.md` §6 |
+| cumpre o item 2 da verificação do sistema | `wyd-sim-0.1.0.md` §6 |
 | fixa a aritmética do passo 6 do esqueleto (deslocamento puro) | `wyd-server/docs/planos/esqueleto-de-ponta-a-ponta.md` §2, passo 6 |
 | fixa o critério numérico para o estado do `core`, o inteiro do fio e a exibição do portal | `wyd-db/padrao-banco.md` `P-07`; `AGENTS.md` §8 |
 
@@ -286,7 +286,7 @@ As três foram respondidas em 2026-12-14; [`questionario-formulas-em-aberto.md`]
 **As quatro perguntas respondidas em 2026-11-23.** `LSIM-01`–`LSIM-04` fecharam na opção A. As respostas
 `Q-SIM-2` e `Q-SIM-3` fecharam decisões documentais — versão da fórmula e local/formato dos vetores —, não
 implementaram fórmulas, vetores ou fixtures. O registro de `LSIM-02`/`LSIM-03` está em `../../lacunas.md` e na
-pauta em `../../wyd-ops/docs/pauta-de-decisoes-pendentes.md`.
+pauta em `../../checklist-aceite-donos.md`.
 
 | Pergunta | Lacuna | Resposta |
 |---|---|---|

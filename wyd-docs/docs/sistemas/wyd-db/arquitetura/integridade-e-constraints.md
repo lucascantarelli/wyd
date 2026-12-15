@@ -1,10 +1,8 @@
 > Pergunta: "que regra o banco garante sozinho, e o que fica de propósito para o código?"
 > Público: Arquiteto de schema e desenvolvedor que for mexer em `crates/wyd-db/migrations/`
 > Dono: equipe do `wyd-db`
-> Base: `padrao-banco.md` §5, §8, §10; `ddl-confirmado.md` §1, §5; `lacunas.md` §1, §2.1–§2.3
-> Revisado em: 2026-11-18
 
-**Estado:** proposto (2026-11-18)
+**Estado:** proposto.
 
 Três níveis de afirmação convivem aqui:
 

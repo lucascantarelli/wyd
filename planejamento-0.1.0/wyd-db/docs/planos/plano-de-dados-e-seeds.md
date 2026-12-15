@@ -25,19 +25,11 @@ ainda não foi reconferido.
 | dado conferido na fonte, com contagem e `sha256` | linha inventada para “fechar” uma tabela |
 | executa uma vez, com `content_version` incrementado | rotina que roda a cada boot |
 
-A série herdada tinha **26 arquivos de seed**, dos quais **7 eram patch** (`seed_campo_*`,
-`seed_correcao_catalogo_game12_15`, `seed_sem_duplicatas`, `seed_campo_nomes`,
-`seed_limpeza_fixtures_campo`). Patch de dado é dívida do dado de origem, não da série: a `0.1.0`
-não os reproduz. A decisão de **não ter gerador** é de 2026-11-21 — os seis arquivos são escritos à
-mão, como qualquer outra migration, quando a fonte estiver conferida (`plano-migrations.md` §4).
+Os seeds atuais vivem em `crates/wyd-db/seeds/` e são escritos à mão quando a fonte estiver conferida (`plano-migrations.md` §4); patch de dado não faz parte da série de migrations.
 
 ## 2. Os sete arquivos de seed
 
-O seed **não mora na série de migrations**. Em `B3` (2026-12-12) os seis arquivos de seed saíram de
-`crates/wyd-db/migrations/` e o dado passou a `crates/wyd-db/seeds/`, sem marcador `migrate:up` e sem
-linha no ledger (`V`, 2026-12-14; `ls crates/wyd-db/seeds/`). A lista dos seis antigos
-(`0016-seed-taxonomy`, `0017-seed-item-catalog`, `0018-seed-skill-catalog`, `0020-seed-world`,
-`0023-seed-rules`, `0027-seed-quests-events`) é **histórica**: nenhum deles existe como arquivo.
+O seed **não mora na série de migrations**: os sete arquivos vivem em `crates/wyd-db/seeds/`, sem marcador `migrate:up` e sem linha no ledger (`V`, 2026-12-14; `ls crates/wyd-db/seeds/`).
 
 | Arquivo | Dataset |
 |---|---|
@@ -65,7 +57,7 @@ inclui. As contagens de `conteudo.sql` foram reconferidas na fonte em 2026-12-03
 | contagem | 3.220 itens, 55 efeitos, 154 skills (63 com linhagem), 1.991 templates, 6.100 NPCs, 6.706 lojas, 161 `level_item`, 52 regiões, 49 itens de chão, 14 passos de refino, 4 gemas, 4 cidades, 2 arenas, 3 eventos | `plano-migrations.md` §4 |
 
 `sha256` e `row_count` são a prova de que o arquivo veio da fonte certa e não foi editado depois. Um
-seed sem esses dois valores é linha sem procedência, e o gate de conteúdo reprova.
+seed sem esses dois valores é linha sem procedência, e a verificação de conteúdo reprova.
 
 ## 4. Dado de jogo × configuração do dono
 
@@ -104,7 +96,7 @@ O `down` de seed é de **desenvolvimento**; em produção o plano A é restore, 
 ([`plano-de-implantacao.md`](plano-de-implantacao.md) §Rollback).
 
 ## 7. O que nunca entra em produção
-**Sem arquivo no repositório:** `resources/accounts.json` — caminho planejado (ou nome do legado citado como referência); nenhum desses arquivos está versionado hoje.
+**Sem arquivo no repositório:** `resources/accounts.json` — caminho planejado (ou nome de referência citado como referência); nenhum desses arquivos está versionado hoje.
 
 - **Dado de jogador real**, conta, personagem ou saldo — o seed é conteúdo, não carga de base.
 - **Senha ou segredo real**: a única senha de seed é `dev-only`, e só em desenvolvimento.

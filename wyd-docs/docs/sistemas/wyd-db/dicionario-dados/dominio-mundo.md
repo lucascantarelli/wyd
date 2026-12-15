@@ -1,10 +1,8 @@
-> Pergunta: "o que descreve o mundo — mapas, NPCs, regiões, spawns e rotas — e o que é import do legado?"
+> Pergunta: "o que descreve o mundo — mapas, NPCs, regiões, spawns e rotas — e o que é import de referência?"
 > Público: Arquiteto de schema e desenvolvedor do `wyd-db`
 > Dono: equipe do wyd-db
-> Base: `ddl-confirmado.md` §5.21, §5.24; `migrations-checklist.md` §2; `0016_content_world.md`, `0019_content_maps.md`
-> Revisado em: 2026-11-21
 
-**Estado:** proposto (2026-11-21) — DDL fechado, série não aplicada.
+**Estado:** proposto.
 
 ## Propósito do domínio
 
@@ -83,14 +81,14 @@ têm `enabled`/`updated_at` porque são aposentados ou editados sem `DELETE`.
 - `npc_template` guarda o arquivo, **não** o `STRUCT_MOB` de 816 B: o blob não tem consumidor na `0.1.0`.
 - `game_matrix.row_values` e `guard_spawn_reward.req_values` são arrays posicionais, não JSON.
 - `guild_zone` é só **definição**; estado de guerra fica em `game` ([social](dominio-social.md)).
-- **quase todo campo deste lote é `H`**: a forma veio das fichas do legado, e aprovar o desenho não
+- **quase todo campo deste lote é `H`**: a forma veio das fichas de referência, e aprovar o desenho não
   promove a semântica a fato.
 
 ## `H` — semântica não verificada
 
 | Ponto | Falta |
 |---|---|
-| nome e significado de cada coluna de `0019` | trace do servidor 7662; a ficha do legado é hipótese |
+| nome e significado de cada coluna de `0019` | trace do servidor 7662; a ficha de referência é hipótese |
 | conteúdo de `generator_data`, `extras` e `items` | estrutura interna heterogênea, sem consumidor provado |
-| codificação `cp949-as-latin1` | conversão do legado; só a origem está registrada |
+| codificação `cp949-as-latin1` | conversão de referência; só a origem está registrada |
 | por que `npc_shop_item` cita item fora do catálogo | casos medidos no insumo, sem explicação |

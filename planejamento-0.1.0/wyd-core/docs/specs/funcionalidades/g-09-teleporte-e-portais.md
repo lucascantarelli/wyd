@@ -3,7 +3,7 @@
 > Pergunta: "quais destinos existem, o que custa teleportar e como o destino não engole o jogador?"
 > Público: Produto, arquitetura, desenvolvimento e QA
 > Dono: `wyd-core` (regra)
-> Base: `planejamento-0.1.0/wyd-core/lacunas.md` (`LCORE-14`); `planejamento-0.1.0/wyd-ops/docs/planos/decisoes-abertas.md` §3
+> Base: `planejamento-0.1.0/wyd-core/lacunas.md` (`LCORE-14`); `planejamento-0.1.0/checklist-aceite-donos.md` §3
 > Revisado em: 2026-12-07
 
 **Estado:** aceito (2026-12-07). Escopo decidido pelo dono em 2026-12-06 (`LCORE-14`); sem código.
@@ -54,7 +54,7 @@ A lista de destinos e o custo vivem no conteúdo. Nenhuma tabela nova.
 
 ## 4. Fio e payloads
 
-O teleporte usa os pacotes de posição existentes; opcodes específicos do legado ficam `H` até a
+O teleporte usa os pacotes de posição existentes; opcodes específicos de referência ficam `H` até a
 captura. O cliente não calcula destino nem custo.
 
 ## 5. Pendente de captura (`H`)
@@ -65,5 +65,5 @@ captura. O cliente não calcula destino nem custo.
 ## 6. Evidência
 
 - Decisão do dono em 2026-12-06, registrada em `planejamento-0.1.0/wyd-core/lacunas.md` (`LCORE-14`)
-  e em `planejamento-0.1.0/wyd-ops/docs/planos/decisoes-abertas.md` §3.
+  e em `planejamento-0.1.0/checklist-aceite-donos.md` §3.
 - Prova futura: teste de destino válido e inválido, de custo consumido uma vez e de célula ocupada.

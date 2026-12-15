@@ -42,7 +42,6 @@ grep -rlE '^\*\*Estado:\*\*' planejamento-0.1.0 --include='*.md' | wc -l
 # código e workspace
 find crates -maxdepth 2 -type f | sort
 ls Cargo.toml rust-toolchain.toml Makefile 2>/dev/null
-git ls-files deprecated | wc -l
 
 # CI
 find .github -type f | sort
@@ -50,7 +49,7 @@ grep -nE 'runs-on|uses:|run:' .github/workflows/*.yml 2>/dev/null
 ```
 
 Para GitHub, leia via integração (somente leitura): repositório, issues, milestones e projects.
-Registre a data da consulta; a API muda sem commit.
+Registre o resultado da consulta; a API muda sem commit.
 
 ## Saída obrigatória
 
@@ -67,5 +66,5 @@ Depois:
 
 - Corrigir documento de sistema durante a auditoria.
 - Fechar lacuna, renomear tabela, criar ADR ou “ajustar” contagem no texto.
-- Usar número do legado como estado atual.
+- Usar número de referência como estado atual.
 - Escrever no GitHub.

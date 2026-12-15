@@ -28,7 +28,7 @@ Comandos executados na raiz do repositório.
 | páginas autorais de `docs/` | **14** | `find wyd-docs/docs/sistemas/wyd-launcher -name '*.md' -not -path '*/gerado/*' \| grep -v '/proposta-' \| wc -l` |
 | páginas totais em `docs/` | **15** | `find wyd-docs/docs/sistemas/wyd-launcher -name '*.md' \| wc -l` |
 | páginas em `docs/planos/` | **2** | `find planejamento-0.1.0/wyd-launcher/docs/planos -name '*.md' \| wc -l` |
-| páginas em `docs/roadmap/` | **0** — as 6 saíram em 2026-12-14 (`LIMPEZA-2026-12-14.md` §8.17) | — |
+| páginas em `docs/roadmap/` | **0** — as 6 saíram em 2026-12-14 (`o corte documental` §8.17) | — |
 | arquivos `.rs` em `crates/wyd-launcher/src` | **5** | `find crates/wyd-launcher/src -name '*.rs' \| wc -l` |
 | arquivos `.rs` em `crates/wyd-launcher/tests/` | **10** (2026-12-04) | `find crates/wyd-launcher/tests -name '*.rs' \| wc -l` |
 | testes `#[test]` nos alvos | ver `ajustes-devops.md` §5.6 | `grep -rho '#\[test\]' crates/wyd-launcher/tests \| wc -l` |

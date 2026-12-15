@@ -1,14 +1,12 @@
 > Pergunta: "como capturo a prova que fecha `LPRT-03` e `LPRT-06` e registra a build de `LPRT-09`?"
 > Público: frente `wyd-client`, pesquisa (RE) e QA
 > Dono: equipe do wyd-protocol
-> Base: `lacunas.md` §0.4, §2 e §3; `wyd-protocol-0.1.0.md` §6.7 e §9.1; processo de `LPRT-10`; `ECAP` (`planejamento-0.1.0/wyd-server/docs/specs/endpoint-de-captura.md`)
-> Revisado em: 2026-11-23
 
-**Estado:** proposto (2026-11-20)
+**Estado:** proposto.
 
 Este é o procedimento operacional das **duas lacunas que ainda faltam** no `wyd-protocol` —
 `LPRT-03` (origem da semente de ofuscação no handshake) e `LPRT-06` (encoding, tamanho e terminador de
-string) — mais o registro da build de `LPRT-09`, cujo alvo já foi decidido em 2026-11-23. O processo de
+string) — mais o registro da build de `LPRT-09`, cujo alvo já foi. O processo de
 captura e aprovação foi decidido em `LPRT-10`; esta página diz **o que fazer em cada uma**, não o que
 foi medido.
 
@@ -22,7 +20,7 @@ duas lacunas de captura está fechada: `LPRT-03` e `LPRT-06` seguem `aberta` em 
 `H` até a ficha datada e a segunda leitura. O alvo de `LPRT-09` está decidido, mas a versão declarada
 pelo binário só será confirmada pela leitura. Captura feita não é captura aceita.
 
-**A1 autorizada em 2026-11-23 (resposta A):** o peer da opção A, o `ECAP` e a CLI foram autorizados; a
+**A1 autorizada (resposta A):** o peer da opção A, o `ECAP` e a CLI foram autorizados; a
 captura ainda não foi executada. `LPRT-03` só fecha depois da captura completa e da segunda leitura;
 `LPRT-06` continua nas capturas B/C.
 
@@ -36,7 +34,7 @@ Uma captura só vale como prova quando entrega as quatro partes juntas:
    (nome, chat, versão);
 4. **a segunda leitura**: outra pessoa refaz a medição a partir do bruto e da ficha, sem falar com
    quem capturou, e concorda com o que foi anotado. Quem assina é **QA designado; o dono do
-   `wyd-protocol` é suplente, nunca quem capturou** (D6/LCLI-03, 2026-11-23). O QA designado está
+   `wyd-protocol` é suplente, nunca quem capturou**. O QA designado está
    nomeado em `LCLI-03`, e o nome entra na ficha.
 
 Falta uma das quatro: a captura é registro, não prova, e a lacuna continua aberta.
@@ -56,7 +54,7 @@ Falta uma das quatro: a captura é registro, não prova, e a lacuna continua abe
    isso o byte não é atribuível ao alvo fixado, e a leitura de `LPRT-09` fica incompleta para ele.
 6. **Bruto não entra no repositório.** O bruto pode conter conta, personagem e endereço; ele fica fora
    do repositório, em local restrito registrado na ficha, e é descartado **30 dias após a segunda
-   leitura** (D5, 2026-11-23). O repositório recebe só o frame anonimizado e a ficha resumida.
+   leitura**. O repositório recebe só o frame anonimizado e a ficha resumida.
 7. **Medir não é concluir.** A ficha registra o observado ("o campo recebeu estes bytes", "o valor
    apareceu neste ponto do fluxo"), nunca a causa ("a semente vem do cliente"). A conclusão é escrita
    na página dona, depois da segunda leitura, com o ID do golden.
@@ -65,22 +63,21 @@ Falta uma das quatro: a captura é registro, não prova, e a lacuna continua abe
    `endpoint-de-captura.md` (`planejamento-0.1.0/wyd-server/docs/specs/endpoint-de-captura.md`). Captura de tráfego
    de produção é frente de `wyd-ops` e não está descrita aqui.
 
-**Onde cada uma entra na série.** A ordem e o gate são de §9.1 do plano diretor, que é o dono deles;
+**Onde cada uma entra na série.** A ordem e a verificação são de §9.1 do plano diretor, que é o dono deles;
 aqui fica só o efeito para a captura.
 
 | Captura | Precisa estar aceita | Por quê |
 |---|---|---|
 | `LPRT-03` e os goldens do fio | antes de a `0.1.0` fechar | a primeira fatia é o fio sem payload, e ela só fecha com o handshake medido e o byte provado |
 | `LPRT-06` | antes de a família `personagem` entrar (`0.2.0`) | nome de personagem já atravessa o fio como string; encoding e terminador precisam estar fechados antes |
-| `LPRT-09` | alvo decidido em 2026-11-23; a leitura acompanha todas as capturas | toda captura é amarrada a uma build; sem build identificada, o byte não é atribuível ao alvo fixado |
+| `LPRT-09` | alvo; a leitura acompanha todas as capturas | toda captura é amarrada a uma build; sem build identificada, o byte não é atribuível ao alvo fixado |
 
 ## 3. `LPRT-03` — handshake e origem da `KeyWord`
-**Sem arquivo no repositório:** `keyword-e-checksum.md` — caminho planejado (ou nome do legado citado como referência); nenhum desses arquivos está versionado hoje.
 
 **Cenário A1 — handshake.** Abrir o cliente contra o `ECAP` e capturar do primeiro byte até o fim do
 handshake, sem outra ação; registrar a build usada. O peer de A1 foi decidido em `Q-SRV-5` (C, com
-quarentena), mas a condição foi reprovada em 2026-11-23; a captura usa o peer da opção A. **Cenário A2 — mundo.** Repetir a sessão e chegar ao mundo, sem outra ação, para
-confirmar o handshake no fluxo (A1/A2, 2026-11-23).
+quarentena), mas a condição foi reprovada; a captura usa o peer da opção A. **Cenário A2 — mundo.** Repetir a sessão e chegar ao mundo, sem outra ação, para
+confirmar o handshake no fluxo.
 
 **O que capturar.** O fluxo dos dois sentidos desde antes de qualquer resposta do servidor; a ordem e o
 intervalo relativo entre o primeiro bloco do cliente e o primeiro bloco do servidor; o tamanho de cada
@@ -90,7 +87,7 @@ bloco; e o instante em que a tela muda de estado (conexão aceita, lista de pers
 
 - se existe, no fluxo do cliente, um campo candidato a semente, e em que ponto do fluxo ele aparece;
 - se o servidor devolve o mesmo valor ou um valor derivado, e em que ponto;
-- se o candidato coincide, byte a byte, com algum par da tabela citada no legado (`lacunas.md` §0.4) —
+- se o candidato coincide, byte a byte, com algum par da tabela citada na referência (`lacunas.md` §0.4) —
   a comparação é por igualdade, sem supor que o cliente use a mesma tabela;
 - se o candidato aparece antes ou depois da transformação de ofuscação, e o que permite afirmar isso;
 - qual seria o offset do campo dentro do frame, **derivado da fronteira do frame**, não do pacote.
@@ -104,7 +101,6 @@ origem da semente continua `H`.
 não está identificada — mesmo que o valor "pareça" reconhecível.
 
 ## 4. `LPRT-06` — texto acentuado
-**Sem arquivo no repositório:** `payloads/tipos-e-encoding.md` — caminho planejado (ou nome do legado citado como referência); nenhum desses arquivos está versionado hoje.
 
 **Cenário.** Com um personagem de teste criado para a captura, enviar texto conhecido: um nome com
 acentuação, uma linha de chat com acentuação e uma linha que preencha o campo até o limite aceito pelo
@@ -131,7 +127,6 @@ terminador seguem `H`.
 mesmo instante, ou o frame não pôde ser isolado do resto do fluxo.
 
 ## 5. `LPRT-09` — build do cliente
-**Sem arquivo no repositório:** `versionamento-e-compatibilidade.md` — caminho planejado (ou nome do legado citado como referência); nenhum desses arquivos está versionado hoje.
 
 **Cenário.** Duas vias, e cada uma vale como registro próprio: (a) leitura do binário — nome do
 arquivo, data e hash, e o ponto onde a versão aparece; (b) captura do pacote de boas-vindas ou do
@@ -143,14 +138,14 @@ fluxo em que a versão aparece, se aparecer; e a build anterior, se houver, para
 **O que medir, sem concluir.**
 
 - qual versão o cliente declara, e por qual das duas vias isso foi lido;
-- se o valor declarado coincide com as duas referências já registradas (`APP_VERSION` do legado e a
+- se o valor declarado coincide com as duas referências já registradas (`APP_VERSION` de referência e a
   versão provável do repositório), ou diverge das duas;
 - o que muda entre as builds que toque cabeçalho, flags ou catálogo — só o que a comparação mostrar,
   sem completar por dedução.
 
 **Fecha quando.** Há registro datado que identifica a build e a fonte da leitura; a segunda leitura
 confere; e `versionamento-e-compatibilidade.md` (ainda **a escrever**) e o catálogo citam o registro. O alvo está **decidido**
-desde 2026-11-23 (`Q-PRT-1`: 7662 + SHA-256); o que a leitura confirma é a versão declarada pelo binário.
+ (`Q-PRT-1`: 7662 + SHA-256); o que a leitura confirma é a versão declarada pelo binário.
 
 **Inconclusiva se.** A build não pôde ser identificada ou o trecho lido não declara versão alguma.
 
@@ -196,7 +191,7 @@ fora do repositório e uma cópia resumida acompanha o frame anonimizado.
 | entrada pública: ID, família, opcode, origem, data e o que prova | [`catalogo.md`](catalogo.md) | equipe do wyd-protocol |
 | execução pendente e estado | ficha de captura e `lacunas.md` §1 | `lacunas.md` |
 
-**Retenção e segunda leitura (2026-11-23).** O bruto fica em acesso restrito, fora do repositório, e
+**Retenção e segunda leitura.** O bruto fica em acesso restrito, fora do repositório, e
 é descartado 30 dias após a segunda leitura (D5). A segunda leitura é feita por QA designado, com o
 dono do `wyd-protocol` como suplente, nunca por quem capturou (D6); o QA designado está nomeado em
 `LCLI-03`, e nome e data entram no campo 11 na primeira ficha. O catálogo
@@ -220,7 +215,7 @@ Captura que não responde a pergunta é resultado, não fracasso: registra-se o 
 ficou sem resposta, com o motivo, e a lacuna continua aberta. Nada do que ficou parcial entra em
 página de `wire/`, `payloads/` ou no catálogo — valor parcial em página é defeito bloqueante.
 
-Se o observado contrariar uma decisão de 2026-11-20, o caminho não é ajustar a página: a discussão
+Se o observado contrariar uma decisão, o caminho não é ajustar a página: a discussão
 reabre em `lacunas.md`, com a evidência nova, e o dono decide de novo.
 
 ## 10. Cenários por família
@@ -248,7 +243,7 @@ com o procedimento; o programa fica com o recorte. Os cenários são:
 | `F-chat` | `ui-e-chat` | `0.7.0` |
 
 Cada cenário segue o processo de §2 e a ficha de §7; nenhum deles cria regra nova de captura. As
-famílias `habilidades` e `guilda-e-guerra` foram decididas em 2026-12-04 (`D-CAP-3` = A) e entram no
+famílias `habilidades` e `guilda-e-guerra` foram decididas (`D-CAP-3` = A) e entram no
 catálogo com golden próprio.
 
 ## 11. O que esta página não faz

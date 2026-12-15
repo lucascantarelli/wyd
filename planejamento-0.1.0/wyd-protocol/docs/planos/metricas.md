@@ -31,7 +31,7 @@ Comandos executados na raiz do repositório.
 | total de páginas de documentação do sistema | **25** | soma das duas linhas anteriores |
 | páginas com cabeçalho de 5 campos | **25** | `grep -rl '^> Pergunta:'` nas duas árvores |
 | páginas em `docs/planos/` | **2** | `find planejamento-0.1.0/wyd-protocol/docs/planos -name '*.md' \| wc -l` |
-| páginas em `docs/roadmap/` | **0** — as 12 saíram em 2026-12-14 (`LIMPEZA-2026-12-14.md` §8.18) | — |
+| páginas em `docs/roadmap/` | **0** — as 12 saíram em 2026-12-14 (`o corte documental` §8.18) | — |
 | arquivos `.rs` em `crates/wyd-protocol/src` | **24** | `find crates/wyd-protocol/src -name '*.rs' \| wc -l` |
 | funções públicas no crate | **35** | `grep -rho 'pub fn ' crates/wyd-protocol/src \| wc -l` |
 | alvos `[[test]]` no `Cargo.toml` | **3** | `grep -c '\[\[test\]\]' crates/wyd-protocol/Cargo.toml` |
@@ -52,7 +52,7 @@ Os testes são de lib, 10 de `golden_pacotes`, 8 de `hardening_codec` e 4 de
 - **Golden de captura:** o catálogo continua com 0 de 5 famílias provadas por byte de cliente
   (`goldens/catalogo.md` §1).
 - **Cobertura:** nenhum job mede cobertura deste crate.
-- **Gerador:** `tools/protocol/gen-protocol.mjs` existe apenas em `deprecated/` e não está
+- **Gerador:** `tools/protocol/gen-protocol.mjs` existe apenas em `referência do jogo` e não está
   versionado nesta árvore; a tabela de 198 opcodes está congelada no crate.
 
 ## 4. Quando atualizar

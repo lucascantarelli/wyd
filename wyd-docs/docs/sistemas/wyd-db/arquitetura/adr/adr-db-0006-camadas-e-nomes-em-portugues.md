@@ -3,29 +3,22 @@
 > Pergunta: "por que o crate passa a ter `migracao/` e `provisionamento/` em português, e como se prova que nada mudou de comportamento?"
 > Público: Arquitetura e desenvolvimento do `wyd-db`
 > Dono: equipe do `wyd-db`
-> Base: [`convenções`](../../convencoes.md); [`mapa-do-crate`](../../guia-desenvolvedor/mapa-do-crate.md); [`proposta-reorganizacao-em-camadas.md`](../../../../../../planejamento-0.1.0/wyd-db/docs/planos/proposta-reorganizacao-em-camadas.md) §4; [`ADR-ADM-0003`](../../../wyd-admin/arquitetura/adr/adr-adm-0003-sql-administrativo-no-wyd-db.md)
-> Revisado em: 2026-12-11
 
-**Estado:** aceito (2026-12-11) — aprovado pelo dono em 2026-12-11.
+**Estado:** aceito.
 
-**Implementação:** — (issue a abrir com o início de `W2`; decisão aceita, sem implementação iniciada)
-
-**Cópia:** nenhuma. Esta página é a única. A cópia de leitura que vivia em
-`planejamento-0.1.0/wyd-db/docs/arquitetura/adr/` foi removida em 2026-12-14: duas cópias divergentes
-do mesmo ADR violam "um fato, um dono".
+**Cópia:** nenhuma. Esta página é a única.
 
 ## Contexto
 
 O crate já separa camadas: `migrate/` e `provision/` têm modelo puro, porta, aplicação e adaptador, e
-[`mapa-do-crate`](../../guia-desenvolvedor/mapa-do-crate.md) §2 fixa a regra de dependência (`V`,
-2026-12-11). O vocabulário, porém, está dividido: o crate tem `identidade.rs` e `dsn.rs` em português,
+[`mapa-do-crate`](../../guia-desenvolvedor/mapa-do-crate.md) §2 fixa a regra de dependência (`V`). O vocabulário, porém, está dividido: o crate tem `identidade.rs` e `dsn.rs` em português,
 e `migrate/`, `provision/`, `repo/` e quase todos os tipos públicos em inglês.
 
-Na mesma data, o dono escolheu `D2` = **A** para o `wyd-admin` — identificadores em português — e
+O dono escolheu `D2` = **A** para o `wyd-admin` — identificadores em português — e
 `D6` = **B** para cá: renomear `migrate/` e `provision/` e a API pública correspondente. Sem esta
 ADR, a decisão fica só na proposta e o crate continua com dois idiomas.
 
-Custo medido (`V`, 2026-12-11): a renomeação toca 35 módulos, 36 páginas de planejamento, 129
+Custo medido: a renomeação toca 35 módulos, 36 páginas de planejamento, 129
 citações na documentação publicada, 7 alvos de teste e os dois binários. Nenhuma dessas peças muda de
 comportamento.
 
@@ -34,9 +27,8 @@ comportamento.
 O `wyd-db` usa português nos nomes de módulo, camada, tipo, função e constante que ele mesmo define.
 `migrate/` vira `migracao/`, com `serie/`, `porta/`, `aplicacao/` e `adaptador/`; `provision/` vira
 `provisionamento/`, com `dominio/`, `porta/`, `aplicacao/` e `adaptador/`. O mapa completo de módulos e
-símbolos está na
-[`proposta-reorganizacao-em-camadas.md`](../../../../../../planejamento-0.1.0/wyd-db/docs/planos/proposta-reorganizacao-em-camadas.md)
-§4.
+símbolos está em `planejamento-0.1.0/wyd-db/docs/planos/proposta-reorganizacao-em-camadas.md` §4
+(o plano não é publicado no site; o caminho fica em `code span`).
 
 Ficam **fora** da renomeação, por serem contrato de operação ou de banco: o texto SQL da série, os
 nomes de papel (`wyd_owner`, `wyd_migrator`, …), os subcomandos do binário `wyd-db` e suas opções, as
@@ -65,16 +57,14 @@ consagrada não se traduz: `Sql` e `Dsn` continuam como estão.
 
 | Prova | Comando |
 |---|---|
-| nenhum caminho antigo no crate | `grep -rn 'mod migrate\|mod provision' crates/wyd-db/src` sem resultado |
-| nenhum símbolo antigo no crate | `grep -rn 'MigrateError\|ProvisionError\|AdvisoryLock\|Checksum' crates/wyd-db/src` sem resultado |
-| comportamento igual | `cargo test --manifest-path crates/wyd-db/Cargo.toml --all-targets` verde, com o mesmo conjunto de testes de antes |
-| série intacta | `git diff --stat -- 'crates/wyd-db/migrations'` vazio na entrega do rename |
-| documentação sem caminho morto | `uv run --project wyd-ops wyd-ops gate check caminhos --root.` verde |
-| páginas antigas apontam para a nova | cada página de `src/migrate/` e `src/provision/` com `**Estado:** substituído` e link |
+| camadas em português | `find crates/wyd-db/src -maxdepth 1 -type d` lista `dominio`, `modelo`, `porta`, `aplicacao`, `adaptador`, `migracao` e `provisionamento` |
+| comportamento preservado | `cargo test --manifest-path crates/wyd-db/Cargo.toml --all-targets` verde |
+| série intacta | `git diff --stat -- 'crates/wyd-db/migrations'` vazio na entrega |
+| documentação sem caminho morto | revisão dos caminhos citados nas páginas do `wyd-db` |
 
 ## Referências
 
-- Decisão: `D6` = B, respondida pelo dono em 2026-12-11.
+- Decisão: `D6` = B, respondida pelo dono.
 - Proposta que detalha nomes e alternativas: `planejamento-0.1.0/wyd-db/docs/planos/proposta-reorganizacao-em-camadas.md` §4.
 - ADR irmã: `ADR-ADM-0003` (SQL administrativo no `wyd-db`).
 - Regra de dependência vigente: `wyd-docs/docs/sistemas/wyd-db/guia-desenvolvedor/mapa-do-crate.md` §2.

@@ -122,7 +122,7 @@ para sessão expirada, e cobre a janela de reenvio de `B1` (3 reenvios/h) com fo
 **Resolvida pelo dono (2026-11-23): A — 30 dias após `expires_at`, usado ou não, em expurgo diário.**
 O registro está em §9 e a linha de `proposta-dados-pessoais-e-retencao.md` §5.2 passa a `decidido`. O
 índice completo e o `DELETE` ainda **não** foram criados: a aplicação é `wyd-db` (índice/migration) e
-`wyd-ops` (job), com o custo de 2–4 h + 1 sessão declarado em `pendencias-de-fechamento.md` §4.3.
+`wyd-ops` (job), com o custo de 2–4 h + 1 sessão declarado em `lacunas.md` §4.3.
 
 ### Q-RET-2 — Quanto tempo `ops.login_attempt` guarda linha?
 
@@ -145,7 +145,7 @@ diário; nenhum índice novo. **Fontes:** `ddl-confirmado.md` §5.4 (índice e c
 **Resolvida pelo dono (2026-11-23): A — 30 dias após `occurred_at`, em expurgo diário.** O registro
 está em §9 e a linha de `proposta-dados-pessoais-e-retencao.md` §5.2 passa a `decidido`. O índice
 `ix_login_attempt_occurred` já existe; o `DELETE` e o job ainda **não**, com dono `wyd-ops` e custo
-de 1 sessão em `pendencias-de-fechamento.md` §4.3.
+de 1 sessão em `lacunas.md` §4.3.
 
 ### Q-RET-3 — Quanto tempo `portal.person_consent` guarda linha?
 
@@ -189,7 +189,7 @@ diário. **Fontes:** `ddl-confirmado.md` §5.5; `B1` e `M22` em `lacunas.md`.
 **Resolvida pelo dono (2026-11-23): A — 30 dias após `expires_at`, usado ou não, em expurgo diário.**
 O registro está em §9 e a linha de `proposta-dados-pessoais-e-retencao.md` §5.2 passa a `decidido`.
 O índice por `expires_at`, a migration e o `DELETE`/job ainda **não** existem; a aplicação é `wyd-db`
-(índice/migration) e `wyd-ops` (job), com o custo de 2–4 h + 1 sessão em `pendencias-de-fechamento.md`
+(índice/migration) e `wyd-ops` (job), com o custo de 2–4 h + 1 sessão em `lacunas.md`
 §4.3. O TTL dos pedidos continua em `B1`, onda 6.
 
 ### Q-RET-5 — `ops.config_revision` e `config_change` têm prazo? (resolvida por evidência em 2026-11-23)
@@ -296,7 +296,7 @@ apagar a linha viva não apaga a cópia, e a `M32` já decidiu que nada promete 
 A aplicação de `person_token` (`Q-RET-1`), `login_attempt` (`Q-RET-2`), `pin_reset` (`Q-RET-4`) e
 `market_notification` (`Q-RET-6`) está autorizada; o índice completo, o índice por `expires_at`, os
 `DELETE` diários e os jobs são as linhas `Q-RET-1/aplicação`, `Q-RET-2/aplicação`,
-`Q-RET-4/aplicação` e `Q-RET-6/aplicação` de `pendencias-de-fechamento.md` §4.3. `Q-RET-3` não cria
+`Q-RET-4/aplicação` e `Q-RET-6/aplicação` de `lacunas.md` §4.3. `Q-RET-3` não cria
 job: a retenção é o ciclo de vida da pessoa.
 
 ## 8. O que continua bloqueado depois desta rodada
@@ -327,7 +327,7 @@ validação jurídica separada. Nenhum índice ou job foi criado.
 | `Q-RET-7` | **A — 30 dias de cópia diária; rotação, criptografia fora do host e restore trimestral** | 2026-11-24 |
 
 **Aplicação de `Q-RET-7` (2026-11-24):** as duas variáveis que faltavam foram decididas em
-`pendencias-de-fechamento.md` §6.6 — **`Q-BLK-03`**: destino no **storage de objeto do mesmo provedor da
+`lacunas.md` §6.6 — **`Q-BLK-03`**: destino no **storage de objeto do mesmo provedor da
 VPS**, fora do host, com **RPO de 24 h** e **RTO de 4 h**. O procedimento está em
 `docs/guia-administrador/backup-e-restore.md` e o cenário de perda total, em
 `docs/guia-administrador/recuperacao-de-desastre.md`. Contrato, região, credencial administrativa e ensaio

@@ -66,7 +66,7 @@ Requisito sem critério de aceitação é intenção. Numeração `RF-NET-nnn` (
 | RNF-NET-002 | Sem panic em buffer malicioso | fuzz não panica |
 | RNF-NET-003 | Ordem por conexão sob carga | teste de carga preserva ordem |
 | RNF-NET-004 | Backpressure sem bloqueio indefinido | overflow fecha em tempo limitado |
-| RNF-NET-005 | Cobertura mínima de 85% por capacidade | gate de cobertura |
+| RNF-NET-005 | Cobertura mínima de 85% por capacidade | verificação de cobertura |
 | RNF-NET-006 | Observabilidade sem PII | varredura de log |
 
 *Página de planejamento. Nenhum requisito foi implementado.*

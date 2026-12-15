@@ -3,7 +3,7 @@
 > Pergunta: "como o `wyd-db` fica organizado em domínio, porta, aplicação e adaptador para receber as escritas e leituras do `wyd-admin`, com que nomes, e em que ordem isso é refeito sem tocar no schema?"
 > Público: desenvolvimento, arquitetura e QA do `wyd-db`
 > Dono: equipe do `wyd-db`
-> Base: [plano diretor](../../wyd-db-0.1.0.md); [plano de testes](plano-de-testes.md); [plano de qualidade e gates](plano-de-qualidade-e-gates.md); [`mapa-do-crate`](../../../../wyd-docs/docs/sistemas/wyd-db/guia-desenvolvedor/mapa-do-crate.md); [`convenções`](../../../../wyd-docs/docs/sistemas/wyd-db/convencoes.md); [`reorganização do wyd-admin`](../../../wyd-admin/docs/planos/reorganizacao-em-camadas.md)
+> Base: [plano diretor](../../wyd-db-0.1.0.md); [plano de testes](plano-de-testes.md); [plano de qualidade e checks](plano-de-qualidade-e-gates.md); [`mapa-do-crate`](../../../../wyd-docs/docs/sistemas/wyd-db/guia-desenvolvedor/mapa-do-crate.md); [`convenções`](../../../../wyd-docs/docs/sistemas/wyd-db/convencoes.md); [`reorganização do wyd-admin`](../../../wyd-admin/docs/planos/reorganizacao-em-camadas.md)
 > Revisado em: 2026-12-11
 
 **Estado:** aceito (2026-12-12). W2 (renomeação) concluído em 2026-12-11. W3 (domínio, porta, adaptador, aplicação) concluído em 2026-12-12. W4 (absorção) concluída em 2026-12-12: todos os agregados (conta, moderação, carteira, canal, economia, conteudo, controle, mercado) absorvidos em wyd-db; admin/banco/*.rs são adaptadores finos que delegam ao wyd_db::porta; sqlx removido de src/ (0 referências reais). W5 concluído em 2026-12-13: `repo/` não existe, a guarda de 300 linhas está verde e o maior módulo de `src/` tem 300 linhas (`porta/controle/mod.rs`).
@@ -426,7 +426,7 @@ novo é o que os adaptadores importam; `W4` só começa com `W3` fechada, um agr
 
 O admin não recebe `Transaction` nem `PgPool`. Sem `D7=A`, `D1` seria só mudança de pasta.
 
-## 12. O que faltava para aceitar esta proposta (histórico; fechado em 2026-12-12)
+## 12. Critérios atendidos para o aceite desta proposta
 
 1. **“Sim” do dono a esta revisão.** `D5`–`D7` estão respondidas; falta o aceite da página, que muda
    o estado para `aceito` e libera `W0`. O aceite inclui a confirmação da tabela de nomes de §4.3,
@@ -450,8 +450,7 @@ O admin não recebe `Transaction` nem `PgPool`. Sem `D7=A`, `D1` seria só mudan
 8. **Dono de `tests/comum/` confirmado.** O crate já usa `tests/comum/` (`V`, 2026-12-11), mas
    `ajustes-devops.md` §5.3 ainda diz `tests/suporte/`; a divergência precisa de correção no dono.
 9. **Verificação verde depois de `W1`.** A árvore atual reprovava em `ambiente`, `provas` e `testes`
-   (`V`, 2026-12-11), por defeitos que já estavam antes desta proposta; o gate foi removido em
-   2026-12-14 (`ADR-OPS-0023`) e a verificação de documento é `make doc-build`.
+   (`V`, 2026-12-11), por defeitos que já estavam antes desta proposta; a verificação de documento é `make doc-build`.
 
 Os nove foram fechados até 2026-12-12; esta página está `aceito` e `W0`–`W5` foram executados.
 

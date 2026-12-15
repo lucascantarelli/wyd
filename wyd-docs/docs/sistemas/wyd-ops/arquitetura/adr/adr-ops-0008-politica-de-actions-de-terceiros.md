@@ -2,13 +2,9 @@
 
 > Pergunta: "quando uma action de terceiro pode entrar no pipeline e como ela é mantida?"
 > Público: Arquitetura, desenvolvimento e segurança
-> Dono: `wyd-ops` (aprovado pelo dono em 2026-11-26)
-> Base: `docs/planos/pipeline-ci-cd.md` §5; configuração do repositório no GitHub
-> Revisado em: 2026-11-26
+> Dono: `wyd-ops`
 
-**Estado:** aceito (2026-11-26). A configuração do repositório foi aplicada na mesma data: `sha_pinning_required=true`, `allowed_actions=selected` e allowlist com GitHub + `Swatinem/rust-cache`, `taiki-e/install-action`, `dtolnay/rust-toolchain` e `docker/*`.
-
-**Implementação:** [#424](https://github.com/lucascantarelli/wyd/issues/424)
+**Estado:** aceito.
 
 ## Contexto
 
@@ -18,7 +14,7 @@ O repositório já usava `taiki-e/install-action` e passou a usar `Swatinem/rust
 
 1. Toda action de terceiro entra por SHA completo, com versão em comentário.
 2. A allowlist do repositório é restrita a GitHub + as actions auditadas: `Swatinem/rust-cache`, `taiki-e/install-action`, `dtolnay/rust-toolchain`, `docker/*` quando usadas.
-3. Dependabot `github-actions` semanal é obrigatório; atualização de SHA passa por PR e pelo gate.
+3. Dependabot `github-actions` semanal é obrigatório; atualização de SHA passa por PR e pelos checks obrigatórios.
 4. Preferir `run:` a uma action nova quando o comando é simples (login, curl, jq).
 5. `sha_pinning_required` fica ligado.
 
@@ -38,9 +34,9 @@ O repositório já usava `taiki-e/install-action` e passou a usar `Swatinem/rust
 
 ## Como verificar
 
-`gh api repos/lucascantarelli/wyd/actions/permissions` mostra `sha_pinning_required: true` e `allowed_actions: selected`; `gh api repos/lucascantarelli/wyd/actions/permissions/selected-actions` mostra a allowlist; todo `uses:` de terceiro tem SHA completo (inclusive o commit `d1527c8...` do `rust-cache`); Dependabot existe; o PR de atualização roda o gate.
+`gh api repos/lucascantarelli/wyd/actions/permissions` mostra `sha_pinning_required: true` e `allowed_actions: selected`; `gh api repos/lucascantarelli/wyd/actions/permissions/selected-actions` mostra a allowlist; todo `uses:` de terceiro tem SHA completo (inclusive o commit `d1527c8...` do `rust-cache`); Dependabot existe; o PR de atualização roda os checks obrigatórios.
 
 ## Referências
 
-- Decisão do dono: Q9 do plano de DevOps (2026-11-26)
+- Decisão do dono: Q9 do plano de DevOps
 - Arquivos: `.github/dependabot.yml`, workflows, configuração do repositório

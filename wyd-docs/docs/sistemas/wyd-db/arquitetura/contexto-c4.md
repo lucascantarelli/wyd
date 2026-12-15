@@ -1,10 +1,8 @@
 > Pergunta: "quem usa o `wyd-db` e com o que ele conversa?"
 > Público: Arquiteto de schema, desenvolvedor e operação
 > Dono: equipe do `wyd-db`
-> Base: `padrao-banco.md` §0 e §2; `docs/arquitetura/seguranca.md`; `docs/planos/proposta-reorganizacao-em-camadas.md` §3; `plano-migrations.md` §3
-> Revisado em: 2026-11-22
 
-**Estado:** proposto (2026-11-22)
+**Estado:** proposto.
 
 O `wyd-db` é **um banco PostgreSQL 17** com quatro schemas — `content`, `game`, `portal` e `ops` — e
 **três fronteiras de escrita** aplicadas pelo próprio banco: o jogo escreve o estado vivo, o portal

@@ -6,8 +6,8 @@
 > Base: `wyd-protocol-0.1.0.md` §1.2; `wyd-ops/proposta-versoes-e-cobertura-funcional.md` §7.2; `AGENTS.md` §6
 > Revisado em: 2026-11-29
 >
-> Estado do conjunto: [`status-planejamento.md`](../status-planejamento.md) · decisões do dono:
-> [`pauta-de-decisoes-pendentes.md`](../wyd-ops/docs/pauta-de-decisoes-pendentes.md) · inventário de
+> Estado do conjunto: [`checklist-aceite-donos.md`](../checklist-aceite-donos.md) · decisões do dono:
+> [`checklist-aceite-donos.md`](../checklist-aceite-donos.md) · inventário de
 > issues: [`github-mapping.md`](../wyd-ops/docs/github-mapping.md) · lacunas: [`lacunas.md`](lacunas.md)
 > (`V`, 2026-11-29).
 
@@ -76,13 +76,13 @@ exibição. As decisões estão em `docs/proposta-decisoes-sim.md` §4.
 `FORMULA_VERSION: u32` próprio e fixture em `crates/wyd-sim/tests/fixtures/sim/`, carregada pelo alvo
 `tests/contrato/fixtures.rs`  — `cargo test -p wyd-sim` soma testes. O drop implementado é a
 regra do **7662** (divisor, `roll % divisor == 0`), não a variante de 1..1.000.000 por item que o módulo
-do `deprecated` adotava citando a mesma seção. `economy`, `movement` e a taxa efetiva de drop não têm
+do `acervo de referência do jogo` adotava citando a mesma seção. `economy`, `movement` e a taxa efetiva de drop não têm
 forma numérica em fonte alguma: viraram `LSIM-08`–`LSIM-10`, com recomendação em
 `docs/questionario-formulas-em-aberto.md`, e **não** foram inventados. O dono respondeu em
 2026-12-14; os parâmetros de economia seguem provisórios (`LSIM-08`), o deslocamento espera a fonte
 (`LSIM-09`), e em `LSIM-10` o conteúdo entrega o divisor efetivo, sem cálculo de escala no `sim`.
 
-## 6. Gate para sair do papel
+## 6. Verificação para sair do papel
 
 1. ~~Primeira fórmula escrita com exemplo numérico e origem citada~~ — **cumprido em 2026-12-07** para
 dano, acerto e drop, com vetor em `tests/fixtures/sim/` e fixture carregada pelo alvo de teste. As duas
@@ -94,7 +94,7 @@ fórmulas restantes da lista (`LSIM-01`) não têm expressão decidida: `LSIM-08
 5. Nenhum número de balanceamento inventado: valor sem fonte é `H` com lacuna.
 
 ## 7. Próximas páginas
-**Sem arquivo no repositório:** `docs/guia-teste/vetores-deterministicos.md` — caminho planejado (ou nome do legado citado como referência); nenhum desses arquivos está versionado hoje.
+**Sem arquivo no repositório:** `docs/guia-teste/vetores-deterministicos.md` — caminho planejado (ou nome de referência citado como referência); nenhum desses arquivos está versionado hoje.
 
 `docs/arquitetura/fronteira.md`, `docs/specs/formulas/` (uma página por família de cálculo),
 `docs/guia-teste/vetores-deterministicos.md` e `docs/roadmap/` com DoD.

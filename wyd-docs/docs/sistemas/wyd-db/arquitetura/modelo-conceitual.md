@@ -1,14 +1,12 @@
 > Pergunta: "quais entidades existem e como se relacionam, antes de virarem tabela?"
 > Público: Arquiteto de dados, desenvolvedor e revisor de migration
 > Dono: equipe do `wyd-db`
-> Base: `../dicionario-dados/index.md` (19 domínios); `modelo-logico.md` §1 e §3; `ddl-confirmado.md` §5; `fronteira-hot-cold.md`
-> Revisado em: 2026-11-24
 
-**Estado:** proposto (2026-11-24)
+**Estado:** proposto.
 
 Esta página responde "quais entidades existem e como se relacionam?" — **19** domínios, **109** tabelas,
 **5** agregados e as cardinalidades que o modelo lógico usa. Ela não tem coluna, tipo nem `CHECK`: a forma
-física é do dicionário e da migration. A decisão `Q-BLK-11` = A (2026-11-24) fixou o recorte por domínio:
+física é do dicionário e da migration. A decisão `Q-BLK-11` = A fixou o recorte por domínio:
 cada bloco é o assunto que o dicionário já trata como dono.
 
 ## 1. Como ler
@@ -16,7 +14,7 @@ cada bloco é o assunto que o dicionário já trata como dono.
 - **Entidade** é o conceito com identidade e ciclo de vida; **tabela** é a forma que ele tomou. Uma
   entidade sem ciclo de vida não vira tabela — vira coluna (`padrao-banco.md` §1 `P-02`/`P-03`).
 - **Cardinalidade** é `1—1`, `1—N` ou `N—N`, e só aparece aqui quando já está no DDL ou no modelo lógico.
-  Este é o **dono** da cardinalidade; [`modelo-logico.md`](modelo-logico.md) §4 deixou de repeti-la.
+  Este é o **dono** da cardinalidade.
 - **Agregado** é o conjunto que muda junto e é lido junto: conta, personagem, clã, conteúdo e operação.
 - **`N—N` vira tabela de ligação**, com PK composta e, quando tem atributo, vira entidade — regra de
   [`modelo-logico.md`](modelo-logico.md) §2.

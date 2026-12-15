@@ -1,14 +1,11 @@
 > Pergunta: "como executo o `wyd-protocol` hoje, como uso o codec e como provo uma família de bytes?"
 > Público: Desenvolvedor do `wyd-protocol`, QA e pesquisa do cliente
 > Dono: equipe do wyd-protocol
-> Base: `crates/wyd-protocol/` (medido em 2026-12-04); `plano-de-testes.md`; `goldens/como-capturar.md`; `lacunas.md` §2
-> Revisado em: 2026-12-04
 
-**Estado:** proposto (2026-11-30); **codec, wire e payloads implementados em 2026-12-04** (`V`, 24
-`.rs`, 35 funções públicas, 3 alvos e testes). A seção 1 descreve o que roda hoje; a seção 3
+**Estado:** proposto. Superfície implementada (`V`: 24 `.rs`, 35 funções públicas, 3 alvos e testes). A seção 1 descreve o que roda hoje; a seção 3
 descreve a prova que ainda falta.
 
-## 1. Rodar e testar hoje (`V`, 2026-12-04)
+## 1. Rodar e testar hoje
 
 ```bash
 cargo test --manifest-path crates/wyd-protocol/Cargo.toml --locked
@@ -19,11 +16,10 @@ cargo clippy --manifest-path crates/wyd-protocol/Cargo.toml --all-targets -- -D 
 O crate tem 24 arquivos `.rs` (`codec`, `error`, `wire`, `payload` e tabelas geradas) e 35 funções
 públicas. A suíte soma **testes**: de lib, 10 de `golden_pacotes`, 8 de `hardening_codec` e 4 de
 `integracao_roundtrip`. Os fixtures são sintéticos e versionados; não são golden de captura e não provam
-o handshake. O crate é biblioteca pura: sem binário, servidor ou comando de captura — a CLI fica em
-`wyd-client/tools`.
+o handshake. O crate é biblioteca pura: sem binário, servidor ou comando de captura — a CLI `wyd-captura` não
+existe na árvore.
 
-Não existe `Cargo.toml` de workspace na raiz — por isso todo comando usa `--manifest-path` ou é rodado
-dentro de `crates/wyd-protocol/`.
+O workspace Cargo é único na raiz; os comandos usam `--manifest-path` ou `cargo test -p wyd-protocol`.
 
 ## 2. Usar o codec
 
@@ -89,9 +85,8 @@ do código, provar roundtrip e fuzz e, na mesma entrega, atualizar o catálogo e
 
 ## 4. O que ainda não dá para fazer
 
-- **Capturar:** a captura A1 está autorizada desde 2026-11-23 e não executada; o ECAP e o peer A1
+- **Capturar:** a captura A1 está autorizada e não executada; o ECAP e o peer A1
   existem, mas faltam operador nomeado e segunda leitura (`LPRT-03`, `LPRT-06`).
 - **Medir cobertura:** nenhum job mede cobertura deste crate; o job `esqueleto` do CI roda fmt, clippy e
   teste.
-- **Regenerar o catálogo:** o gerador `gen-protocol.mjs` está apenas em `deprecated/`; a tabela de 198
   opcodes está congelada no crate e não é regenerada nesta árvore.

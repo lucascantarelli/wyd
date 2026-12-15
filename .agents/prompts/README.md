@@ -23,13 +23,13 @@ Um prompt diz **o que pedir** a um agente: entrada, passos, saída e critério d
 ## Regras
 
 1. Prompt é específico do WYD. Nada de "escreva documentação de qualidade".
-2. Todo prompt declara o que **não** fazer (escrever no GitHub, fechar lacuna, copiar legado).
+2. Todo prompt declara o que **não** fazer (escrever no GitHub, fechar lacuna, copiar referência).
 3. Saída tem formato fixo: tabela, lista ou arquivo — nunca "um resumo".
 4. Prompt que depende de decisão não pede para decidir: pede para registrar a decisão pendente com
    dono.
 5. Não duplique skill: se o prompt precisar de 10 passos de execução, ele aponta a skill.
 
-## Fronteira com o legado
+## Fronteira com a referência
 
-`.agents/prompts/análises` no projeto antigo é **referência**, não planejamento novo. Não copie
+`.agents/prompts/análises` é **referência**, não especificação atual. Não copie
 prompt de lá; reescreva para a `0.1.0`.

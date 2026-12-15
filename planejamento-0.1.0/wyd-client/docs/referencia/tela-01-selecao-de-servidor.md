@@ -3,7 +3,7 @@
 > Pergunta: "como a tela de seleção de servidor do cliente 7662 desenha o grupo e os canais quando o `serverlist.bin` publica dois canais com status local?"
 > Público: QA, dono do `wyd-client`, `wyd-launcher`, `wyd-protocol` (segunda leitura)
 > Dono: equipe do `wyd-client`
-> Base: `planejamento-0.1.0/wyd-client/docs/specs/captura-da-lista-de-servidores.md`; `deprecated/docs/cliente/formatos.md` §4–§4.1; `deprecated/crates/wyd-db/migrations/0029_canal_de_servidor.sql`, `0040_capacidade_canal.sql`, `0041_papel_do_canal.sql`
+> Base: `planejamento-0.1.0/wyd-client/docs/specs/captura-da-lista-de-servidores.md`; `referência do cliente 7662` §4–§4.1; `referência do jogo`, `0040_capacidade_canal.sql`, `0041_papel_do_canal.sql`
 > Revisado em: 2026-12-03
 
 **Estado:** proposto (2026-12-03) — print medido em uma sessão e um build; a página ainda não passou pelo aceite do sistema.
@@ -32,9 +32,9 @@
 
 - **Não prova login, handshake nem entrada no mundo.** A tela seguinte e o CPSock não foram
   exercitados nesta medição.
-- **Não prova o papel `verde`.** O cliente não recebe `role`; no legado, `normal`/`verde` é
+- **Não prova o papel `verde`.** O cliente não recebe `role`; na referência, `normal`/`verde` é
   configuração do processo por canal (`0029`, `0040`, `0041`) e só muda PvP, loja pessoal e bônus.
-- **Não prova dois hosts distintos.** Nesta sessão os dois canais apontam para `127.0.0.1`; o legado
+- **Não prova dois hosts distintos.** Nesta sessão os dois canais apontam para `127.0.0.1`; a referência
   usava IPs diferentes (`.3` normal, `.4` verde) e a mesma porta 8281.
 - **Não prova contador.** Com zero sessões o valor é `0`; a renderização de número > 0 continua sem
   medição.

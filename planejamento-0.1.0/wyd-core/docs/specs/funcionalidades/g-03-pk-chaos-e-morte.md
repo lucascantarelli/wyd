@@ -3,7 +3,7 @@
 > Pergunta: "quem pode matar quem, o que o chaos muda e o que se perde ao morrer?"
 > Público: Produto, arquitetura, desenvolvimento e QA
 > Dono: `wyd-core` (regra) + `wyd-client` (captura dos valores)
-> Base: `planejamento-0.1.0/wyd-core/lacunas.md` (`LCORE-08`); `planejamento-0.1.0/wyd-ops/docs/planos/decisoes-abertas.md` §3
+> Base: `planejamento-0.1.0/wyd-core/lacunas.md` (`LCORE-08`); `planejamento-0.1.0/checklist-aceite-donos.md` §3
 > Revisado em: 2026-12-07
 
 **Estado:** aceito (2026-12-07). Escopo decidido pelo dono em 2026-12-06 (`LCORE-08`); sem código. Os
@@ -53,7 +53,7 @@ tempo de flag, os percentuais de EXP e as chances de drop por faixa.
 
 ## 4. Fio e payloads
 
-O estado de PK e a faixa de chaos precisam chegar ao cliente; os opcodes do legado ficam `H` até a
+O estado de PK e a faixa de chaos precisam chegar ao cliente; os opcodes de referência ficam `H` até a
 captura. O servidor decide a punição e o cliente só apresenta o resultado.
 
 ## 5. Pendente de captura (`H`)
@@ -65,5 +65,5 @@ captura. O servidor decide a punição e o cliente só apresenta o resultado.
 ## 6. Evidência
 
 - Decisão do dono em 2026-12-06, registrada em `planejamento-0.1.0/wyd-core/lacunas.md` (`LCORE-08`)
-  e em `planejamento-0.1.0/wyd-ops/docs/planos/decisoes-abertas.md` §3.
+  e em `planejamento-0.1.0/checklist-aceite-donos.md` §3.
 - Prova futura: teste de flag expirando, de faixa subindo por disparidade e de penalidade por faixa.

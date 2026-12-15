@@ -29,7 +29,7 @@ ainda diz "Proposta em aberto".
 |---|---|---|
 | lacunas formais | **5** — 4 fechadas, 1 bloqueada (aplicação de `Q-OPS-2`); o board do GitHub fechou em 2026-11-26 | `docs/lacunas.md` §1 |
 | `RF-OPS`, roadmap e plano de teste | **existem** desde 2026-11-25 | `docs/specs/requisitos.md`; `docs/roadmap/`; `docs/planos/plano-de-testes.md` |
-| CI real | **implementado em F0+F1 (2026-11-26)**; seis workflows e quatro gates ativos | `AGENTS.md` §4/§9; `wyd-ops/docs/devops/index.md` |
+| CI real | **implementado em F0+F1 (2026-11-26)**; seis workflows e quatro checks ativos | `AGENTS.md` §4/§9; `wyd-ops/docs/devops/index.md` |
 | produção | **nada publicado**; free tier não serve | `wyd-ops/proposta-gestao-github-e-ambientes.md` §7.3 |
 | custo de hospedagem | **não medido** | idem |
 

@@ -2,16 +2,14 @@
 
 > **Estado: série materializada, aplicada e é a única.** Os **38 arquivos** estão em
 > `crates/wyd-db/migrations/` e a cadeia aplica do zero em PostgreSQL 17 (`0001`–`0037`, 109 tabelas,
-> `down` volta a zero). A série herdada saiu na troca; os **7 seeds** vivem em
+> `down` volta a zero). A série atual é a única; os **7 seeds** vivem em
 > `crates/wyd-db/seeds/`, fora da série. O `db-init` aplica **três** deles (`conteudo.sql`,
 > `dev.sql`, `staff.sql`) só com `WYD_DB_SEED=1`; `admin`, `mercado`, `personagens` e `portal`
 > são stubs vazios, sem `INSERT`.
 >
 > **Assina:** `padrao-banco.md` (schemas, nomes, tipos, constraints, roles, migrations).
-> **Substitui como fonte da série:** `09-banco-novo-serie-0001.md` (31 arquivos, 66 tabelas novas) e a
-> lista de 50 arquivos que vivia em `rascunho-accounts.md` §11 — seção removida em 2026-11-17, quando
-> o rascunho foi reduzido a histórico de requisitos.
-> **Medido em 2026-11-17 (série herdada, histórica):** 53 migrations, 87 tabelas, 625 colunas.
+> **Fonte da série:** `crates/wyd-db/migrations/`.
+> **Medido em 2026-12-15:** 38 arquivos, 109 tabelas; 7 seeds em `crates/wyd-db/seeds/`.
 
 Números deste plano são **medidos na série materializada** (`V`, 2026-12-14): **38 arquivos `NNNN_*.sql`
 (0001–0037), 109 tabelas e 7 seeds**. Os 109 `CREATE TABLE` são contados por
@@ -33,13 +31,13 @@ três, e falham em silêncio ou com erro obscuro.
 
 > **Decisão de 2026-11-17 (dono): o PR de ferramentas está fora desta rodada.** Nenhum arquivo de
 > `tools/` é alterado e as ferramentas não são adotadas por enquanto. A série é escrita à mão contra
-> `padrao-banco.md`, e os gates de §7 viram **conferência manual** até o PR ser autorizado. §1.3 não
+> `padrao-banco.md`, e os checks de §7 viram **conferência manual** até o PR ser autorizado. §1.3 não
 > some: vira o critério do dia em que ele for liberado.
 >
 > **Decisão de 2026-11-20 (dono): o PR de ferramentas está liberado** — as mudanças de §1.1 são o
 > escopo dele. **Ferramenta não é pré-requisito do DDL** (corrigido em 2026-11-21): a série é escrita e
 > conferida à mão, como já era desde 2026-11-17, e a ordem de aplicação é `provision render` →
-> `provision apply` → `0001`…`0034` → catálogo → gates. O PR de ferramentas, quando autorizado, entra
+> `provision apply` → `0001`…`0034` → catálogo → checks. O PR de ferramentas, quando autorizado, entra
 > antes do **catálogo**; nenhum arquivo `.sql` espera por ele.
 >
 > **Decisão de 2026-11-21 (dono): não há gerador de seed.** Os sete arquivos de seed são escritos à
@@ -63,16 +61,16 @@ três, e falham em silêncio ou com erro obscuro.
 | Arquivo | O que muda | Por quê |
 |---|---|---|
 | `tools/content/banco-parse.mjs` | regex de `CREATE TABLE`, `REFERENCES`, `CREATE INDEX … ON` aceitando `schema.tabela`; `TIPOS` com `INET` e `NUMERIC(p,s)`; captura de `CREATE VIEW`/`CREATE TRIGGER` | hoje `CREATE TABLE game.account (` **não casa** e a tabela desaparece do catálogo sem erro |
-| `tools/content/check-migrations.mjs` | mesmas regexes; `DROP TABLE` qualificado; contagens documentadas lidas de `banco-fontes.mjs` (hoje `{ migrations: 53, tables: 87 }` fixo); gates novos: constraint sem nome, tipo proibido (`serial`, `timestamp`, `money`, `varchar`) | sem isso a série nova reprova por contagem e o gate não pega o que o padrão proíbe |
+| `tools/content/check-migrations.mjs` | mesmas regexes; `DROP TABLE` qualificado; contagens documentadas lidas de `banco-fontes.mjs` (hoje `{ migrations: 53, tables: 87 }` fixo); checks novos: constraint sem nome, tipo proibido (`serial`, `timestamp`, `money`, `varchar`) | sem isso a série nova reprova por contagem e a verificação não pega o que o padrão proíbe |
 | `tools/content/pg.mjs` + `migrate-cycle.mjs` | `resetSchema` derrubando **todos** os schemas de app; contagens por `table_schema <> 'pg_catalog'`; `afterDown = 0` somando schemas; `search_path` explícito | hoje reset e contagem são `public`-only: `down` deixaria tabela em `game` e o teste passaria |
-| `crates/wyd-db/tests/contrato_catalogo.rs` (planejado) | nomes qualificados; contagem de arquivos da série; regra "seed só em tabela já criada" com schema | é o gate doc ↔ SQL |
+| `crates/wyd-db/tests/contrato_catalogo.rs` (planejado) | nomes qualificados; contagem de arquivos da série; regra "seed só em tabela já criada" com schema | é a verificação doc ↔ SQL |
 | `tools/content/banco-fontes.mjs` + `gen-catalogo-banco.mjs` | campo `schema` por tabela; seções de view/função/trigger/role | o catálogo gerado é contrato de leitura humana |
 | `tools/content/verify-schema.mjs` | `information_schema` por schema; coluna `schema` no relatório | prova banco real ↔ documento |
 | `docker-compose.yml` / bootstrap | `db/roles.sql` gerado por `provision render` e aplicado por `provision apply` antes das migrations; conexões com role própria | permissão é o que faz a fronteira valer, e o arquivo não é escrito à mão |
 
 **Ordem:** `provision render` (gera `db/roles.sql`) → `provision apply` → `0001` → … → `0034` →
-catálogo → gates. As ferramentas de §1.1 não entram nessa fila: são conferência automatizada do que já
-existe e só rodam se o PR for autorizado — até lá, os gates de §7 são conferência manual.
+catálogo → checks. As ferramentas de §1.1 não entram nessa fila: são conferência automatizada do que já
+existe e só rodam se o PR for autorizado — até lá, os checks de §7 são conferência manual.
 
 ### 1.1 O que muda em cada arquivo, concretamente
 
@@ -96,13 +94,13 @@ com "tabela inexistente", erro no lugar errado). Mudanças:
   `CREATE TRIGGER trg_x … ON schema.tabela` entram no modelo, porque §7 do padrão os declara e o
   catálogo tem de publicá-los.
 - **Função**: `CREATE FUNCTION (schema\.)?fn_x`.
-- **Gate de constraint anônima**: elemento do corpo que casa `^(PRIMARY KEY|UNIQUE|CHECK|FOREIGN KEY)`
+- **Verificação de constraint anônima**: elemento do corpo que casa `^(PRIMARY KEY|UNIQUE|CHECK|FOREIGN KEY)`
   mas não começa com `CONSTRAINT nome` reprova (P-13). Hoje passa em silêncio e vira nome truncado
   pelo Postgres.
 
 **`tools/content/check-migrations.mjs`** — mesmas regexes qualificadas em `CREATE TABLE`, `DROP TABLE`
 e `REFERENCES`; `DOCUMENTED` deixa de ser `{ migrations: 53, tables: 87 }` fixo e é lido de
-`banco-fontes.mjs` (uma fonte só, por série). Gates novos: constraint anônima (acima), tipo proibido
+`banco-fontes.mjs` (uma fonte só, por série). Checks novos: constraint anônima (acima), tipo proibido
 em posição de coluna (`serial`, `bigserial`, `timestamp` sem fuso, `time`, `money`, `varchar`, `enum`)
 e todo `INSERT` em arquivo sem `_seed_` no nome.
 
@@ -137,7 +135,7 @@ leitura são de `src/migrate/spec.md` §3, a localização em `public` é a exce
 **`crates/wyd-db/tests/contrato/{catalogo,migrations}.rs`** — leem `crates/wyd-db/migrations` fixo e
 casam por nome simples; passam a ler `WYD_MIGRATIONS_DIR`, que **definem** para `crates/wyd-db/migrations`
 — sem default próprio: o default de `/migrations` é do binário (`src/provision/spec.md` §3) — e casar por
-`schema.tabela`. O gate doc ↔ SQL continua exigindo que toda tabela do SQL esteja no catálogo e vice-versa.
+`schema.tabela`. A verificação doc ↔ SQL continua exigindo que toda tabela do SQL esteja no catálogo e vice-versa.
 
 **`tools/content/banco-fontes.mjs` + `gen-catalogo-banco.mjs` + `verify-schema.mjs`** — campo `schema`
 por tabela, seções de view/função/trigger/papel, e `banco-catalogo.md` com a coluna `schema`; o
@@ -152,7 +150,7 @@ provisiona) e **uma conexão por serviço**: cada serviço recebe a DSN do seu p
 **Fixture do PR**: `crates/wyd-db/tests/contrato/fixtures/serie-schema/` com 2 arquivos mínimos
 (`0001` cria os 4 schemas e `game.account`; `0002` cria `content.item_kind` + uma view) e o par
 negativo (`0003` com constraint anônima, `timestamp` e `varchar`). O teste prova três coisas: o parser
-**vê** `game.account`, o gate **reprova** os três vícios, e a série real (53 arquivos) continua com o
+**vê** `game.account`, a verificação **reprova** os três vícios, e a série real (53 arquivos) continua com o
 mesmo resultado de antes do PR.
 
 ### 1.2 Uma série só (a troca foi feita)
@@ -162,38 +160,7 @@ mesmo resultado de antes do PR.
 | 0.1.0 | `crates/wyd-db/migrations/` | **viva**: `0001`–`0037`, 109 tabelas, aplicada do zero em 2026-12-13 |
 | seeds | `crates/wyd-db/seeds/` | **fora da série**: 7 arquivos, sem `migrate:up`/`migrate:down`; o `db-init` aplica `conteudo.sql`, `dev.sql` e `staff.sql` só com `WYD_DB_SEED=1`, e `admin`, `mercado`, `personagens` e `portal` são stubs vazios |
 
-A série herdada de 53 arquivos saiu na troca (`B3`); o histórico do git é o rollback dela. Não há mais
-branch `serie-0.1.0` nem contagem `{ migrations: 53, tables: 87 }` cravada em ferramenta: o contrato
-`contrato_migrations` espera **37** arquivos e o `runner_pg` aplica os 37.
-
-### 1.3 Critério de pronto do PR de ferramentas
-
-1. `node tools/content/check-migrations.mjs` na série herdada: `53 | 87`, os mesmos problemas de hoje
-   (nenhum), zero regressão.
-2. `node tools/content/check-migrations.mjs --dir crates/wyd-db/tests/contrato/fixtures/serie-schema`
-   passa na fixture boa e **reprova** cada vício da fixture ruim com mensagem própria.
-3. `cargo test -p wyd-db --lib --test contrato` verde (os dois testes de contrato leem a série viva).
-4. `make migrations-apply` (up/down/up) verde com a série herdada **depois** das mudanças de `pg.mjs`
-   — é o teste de que o reset multi-schema não quebrou o ciclo antigo.
-5. `make docs-check` verde.
-
-Só depois disso se escreve SQL. Enquanto 1–5 não fecham, qualquer migration nova é escrita contra um
-leitor que a ignora.
-
-**Estado (2026-11-21): em espera por decisão do dono.** O PR não foi executado; 1–5 continuam sendo
-o aceite dele e **não** são pré-requisito de nenhum arquivo da série. Consequência aceita:
-`make migrations-check` reprova na série nova por contagem (`{ migrations: 53, tables: 87 }` cravado
-em `tools/content/check-migrations.mjs`) e `banco-parse` não enxerga `CREATE TABLE game.account (`
-— nenhum dos dois vira gate da série nova enquanto isso, e o corte vertical de §3.2 é provado por
-`psql` direto no PG17 efêmero.
-
-**Enunciação (2026-11-18):** o **estado** do gate — que ele não existe hoje (`V`) — e o que fazer
-enquanto isso (conferência manual dos oito itens) são lidos em
-`docs/guia-desenvolvedor/como-adicionar-tabela.md` §6; o que a implantação assume do binário e da série
-sem ele está em `docs/planos/plano-de-implantacao.md` §Pré-requisitos. Aqui ficam os **defeitos de cada
-ferramenta** e o **critério de pronto** de §1.3, que é o aceite do PR quando ele for autorizado.
-
----
+O histórico do git é o rollback da série. Não há branch nem contagem fixa em ferramenta: o contrato `contrato_migrations` e o `runner_pg` leem a série viva.
 
 ## 2. Formato e numeração
 
@@ -201,7 +168,7 @@ ferramenta** e o **critério de pronto** de §1.3, que é o aceite do PR quando 
   vazios, sem transação própria nem comando não transacional — é do runner: `src/migrate/spec.md` §2.
   Aqui ficam só as regras da **série**.
 - `crates/wyd-db/migrations/NNNN_dominio.sql`, 4 dígitos, **contíguo**, sem lacunas; a numeração
-  e a ordem são deste plano (§3). O diretório é o mesmo da série herdada; o runner o recebe por
+  e a ordem são deste plano (§3). O diretório é `crates/wyd-db/migrations/`; o runner o recebe por
   `WYD_MIGRATIONS_DIR` (`src/migrate/spec.md` §9) e não depende do nome da pasta.
 - `-- migrate:up` e `-- migrate:down` **sozinhos na linha**; `CREATE TABLE schema.tabela (` na linha e
   `);` sozinho no fim — o parser do catálogo depende disso e quebra alto fora desse estilo.
@@ -349,11 +316,9 @@ aplica `conteudo.sql`, `dev.sql` e `staff.sql`, e os outros quatro são stubs va
 
 ---
 
-## 4. Seeds: 26 arquivos herdados viraram 7
+## 4. Seeds: sete arquivos fora da série
 
-A série herdada tem **26 arquivos de seed**, dos quais **7 são patch** (`seed_campo_*`,
-`seed_correcao_catalogo_game12_15`, `seed_sem_duplicatas`, `seed_campo_nomes`,
-`seed_limpeza_fixtures_campo`). Patch de dado é dívida do dado de origem, não da série.
+Os sete seeds atuais vivem em `crates/wyd-db/seeds/` e são escritos à mão quando a fonte estiver conferida; patch de dado não faz parte da série.
 
 | Regra | Efeito |
 |---|---|
@@ -368,9 +333,9 @@ linhagem), 1.991 templates, 6.100 NPCs, 6.706 slots de loja, 161 `level_item`, 5
 de chão, 14 passos de refino, 4 gemas, 4 cidades (no `0020`, `Q-M34-3`), 2 arenas e 3 eventos (no
 `0027`), `content_version = 7`.
 
-**Medição dos seeds legados (2026-11-27).** As contagens acima são as **declaradas** em 2026-11-08/15;
-a medição abaixo é a que os arquivos de seed legados (`deprecated/crates/wyd-db/migrations/`) e o
-dataset do 7662 (`deprecated/.agents/prompts/análises/wyd-db/database/plan/dados/`) sustentam hoje
+**Medição dos seeds referência (2026-11-27).** As contagens acima são as **declaradas** em 2026-11-08/15;
+a medição abaixo é a que os arquivos de seed referência (`referência do jogo`) e o
+dataset do 7662 (`referência do jogo`) sustentam hoje
 (`V`, 2026-11-27). Onde as duas divergem, a diferença está nomeada; nenhuma contagem é ajustada por
 média.
 
@@ -390,7 +355,7 @@ seeds de volume (`0017` e `0020`) e **383** nos quatro curados.
 (A em `Q-M34-1`), com script **descartável** (A em `Q-M34-2`): o script roda fora do repositório e o
 que fica versionado é o TSV, o seed e a linha de `content_source`. Valem as condições de
 `proposta-decisoes-seeds.md` §5 — só os dois arquivos; só linha medida; ausência em `ausentes.tsv`;
-diff contra o seed legado; nada de valor por default, média ou "parecido"; revisão do dono; a exceção
+diff contra o seed referência; nada de valor por default, média ou "parecido"; revisão do dono; a exceção
 expira quando os dois arquivos existirem. A regra continua valendo para `0016`, `0018`, `0023` e
 `0027`. As **4 cidades** entram em `game.city` pelo `0020` (A em `Q-M34-3`), com `map_id` nulo e sem
 `region_id`; o `0027` não as carrega.
@@ -439,20 +404,16 @@ só no portal e `game.account.person_id NOT NULL` é a fronteira. As três fecha
 
 ## 6. Troca da série: concluída
 
-A troca foi feita na `B3` (2026-12-12): a série herdada de 53 arquivos saiu, os 33 restantes foram
-renumerados para `0001`–`0033` e o dado saiu da série para `crates/wyd-db/seeds/`. A cauda `0034`–`0037`
-entrou depois (`0034_custodia_listing_ref`, `0035_sessao_portal`, `0036_portal_gateway` e
-`0037_portal_consent_rotacao`). Hoje a série viva tem **38 arquivos** e o rollback é `git revert` do
-commit da troca ou a tag `pre-serie-0.1.0`.
+A série viva tem **38 arquivos** (`0001`–`0038`) em `crates/wyd-db/migrations/`; o rollback é `git revert` do commit da série ou a tag `pre-serie-0.1.0`. O dado de conteúdo vive em `crates/wyd-db/seeds/`.
 
 O que a troca deixou fora da série: os 7 seeds (`admin`, `conteudo`, `dev`, `mercado`, `personagens`,
 `portal`, `staff`). O `db-init` aplica `conteudo.sql`, `dev.sql` e `staff.sql` só com `WYD_DB_SEED=1`
 (o `docker-compose.override.yml` liga essa variável); `admin`, `mercado`, `personagens` e `portal` são
 stubs vazios. Nenhum deles tem marcador de migration nem linha no ledger.
 
-## 7. Gates de aceite da série
+## 7. Checks de aceite da série
 
-| Gate | Critério |
+| Verificação | Critério |
 |---|---|
 | estrutura | 38 arquivos contíguos; 0 tabela ao fim do `down` (somando os 4 schemas) |
 | catálogo | 109 tabelas + 2 views no documento gerado, todas com schema, nota e fonte |
@@ -471,7 +432,7 @@ stubs vazios. Nenhum deles tem marcador de migration nem linha no ledger.
 |---|---|---|
 | Ferramentas não atualizadas antes do SQL | tabela "desaparece" do catálogo sem erro; `down` verde falso | adiado por decisão do dono (2026-11-17); mitigação enquanto isso = conferência manual de §7 e contagem por `psql` no PG17 efêmero; o PR (§1.3) volta quando autorizado |
 | `search_path` ausente na conexão do servidor | query de `game.account` cai na tabela homônima de outro schema (ou falha) | schema explícito em toda query ou role com `search_path` fixo; teste de fronteira |
-| Big bang sem build verde até `0007` | semanas sem `cargo test` útil | corte vertical de §3.2 como primeiro gate |
+| Big bang sem build verde até `0007` | semanas sem `cargo test` útil | corte vertical de §3.2 como primeiro verificação |
 | Conteúdo escrito antes do corte vertical | retrabalho se o modelo de conta mudar | conteúdo é independente: só começa depois de `0001`–`0007` verdes |
 | Seed escrito divergir do medido | perda silenciosa de itens/NPCs | conferir contagem e `sha256` por dataset em `content_source` antes de escrever o arquivo |
 | Renomear 87 tabelas antigas | links e docs quebrados | catálogo gerado + `check-docs-consistency` + `modelo-banco.md` na mesma entrega |
@@ -481,7 +442,7 @@ stubs vazios. Nenhum deles tem marcador de migration nem linha no ledger.
 ---
 
 ## 9. Etapas de código (a execução da série)
-**Sem arquivo no repositório:** `db/roles.sql` — caminho planejado (ou nome do legado citado como referência); nenhum desses arquivos está versionado hoje.
+**Sem arquivo no repositório:** `db/roles.sql` — caminho planejado (ou nome de referência citado como referência); nenhum desses arquivos está versionado hoje.
 
 1. **[adiado em 2026-11-17]** PR de ferramentas (`banco-parse`, `check-migrations`, `pg`, `catalogo.rs`,
    `src/migrate/`)

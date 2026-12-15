@@ -1,10 +1,8 @@
 > Pergunta: "como leio estas páginas e o que cada marca significa?"
 > Público: Desenvolvedor novo
 > Dono: equipe do wyd-db
-> Base: —
-> Revisado em: 2026-11-23
 
-**Estado:** proposto (2026-11-25)
+**Estado:** proposto.
 
 Esta página é o contrato de **leitura** da documentação do `wyd-db`. Ela diz o que cada marca
 significa e o que você tem direito de concluir de uma frase. As regras de **escrita** ficam em
@@ -19,7 +17,7 @@ significa e o que você tem direito de concluir de uma frase. As regras de **esc
 
 | Marca | Significa | O que você pode concluir |
 |---|---|---|
-| `V` | verificado por comando, arquivo, schema ou banco, com caminho e data | o fato foi medido nesta árvore; pode apoiar decisão |
+| `V` | verificado por comando, arquivo, schema ou banco, com caminho ou comando | o fato foi verificado nesta árvore; pode apoiar decisão |
 | `H` | hipótese explícita | não é regra; a página diz o que falta para fechar |
 | `P` | planejado: a coisa ainda não existe | descreve intenção; não conte com isso no código |
 
@@ -29,7 +27,7 @@ depois.
 
 ## Níveis de afirmação na página
 
-Toda página que mistura planejamento, hipótese e fato medido abre com a legenda dos níveis, antes da
+Toda página que mistura planejamento, hipótese e fato verificado abre com a legenda dos níveis, antes da
 primeira afirmação. Ela existe hoje em duas formas — "Três níveis de afirmação convivem aqui" em
 `padroes-postgres.md` e `integridade-e-constraints.md`, com `V` acrescentado em
 `como-adicionar-tabela.md` — e as demais páginas usam as marcas sem declarar o que "sem marca" quer
@@ -86,7 +84,7 @@ Em `migrations/`, a linha de estado da página é da própria página; o estado 
 | Estado | Significa |
 |---|---|
 | `pronto` | coluna, tipo e constraint existem na migration aplicada (`schema_migrations` com o checksum vigente); a página de `gerado/`, quando existir, só reflete isso |
-| `provisório` | existe, mas há decisão pendente ou valor herdado do legado sem confirmação; a página diz qual |
+| `provisório` | existe, mas há decisão pendente ou valor herdado de referência sem confirmação; a página diz qual |
 | `planejado` | prevista e ainda não aplicada ao schema |
 
 Esta página define **o significado** das três palavras, não o valor de cada tabela. A **derivação** —
@@ -102,13 +100,12 @@ formato:
 ```text
 <N> migrations (crates/wyd-db/migrations/, AAAA-MM-DD)
 <N> tabelas (crates/wyd-db/migrations/, AAAA-MM-DD)
-6 alvos de teste planejados, 3 declarados (crates/wyd-db/Cargo.toml, 2026-11-25)
+6 alvos de teste planejados, 3 declarados
 SCHEMA_VERSION = <N> (crates/wyd-db/src/lib.rs:29, AAAA-MM-DD)
 ```
 
-Os exemplos acima eram `53`, `87` e `53` enquanto a série herdada estava vigente. Com a série
-reescrita do zero (plano diretor §1.2), o número só entra **depois** da medição: `N` sem data é
-hipótese, não exemplo.
+Os valores acima são apenas referência de formato. Com a série reescrita do zero (plano diretor
+§1.2), o número só entra **depois** da medição: `N` sem valor medido é hipótese, não exemplo.
 
 Se a página gerada, a migration e o texto discordarem, **a migration prevalece**. A divergência é
 defeito registrado, não interpretação: corrija a origem, nunca o número no texto.
@@ -180,8 +177,7 @@ Quatro regras que a nota não pode quebrar:
 Tabela que enuncia regra, decisão ou estado de outro dono termina com uma coluna que nomeia esse dono.
 É o que impede a linha de virar parágrafo de regra: a linha diz **o quê**, a coluna diz **onde mora**.
 O nome é **`Regra em`** (`padroes-postgres.md` §1 e §7, `como-adicionar-tabela.md` §1,
-`integridade-e-constraints.md` §3). As variantes `Enunciada em` e `Regra de origem` foram convergidas
-em 2026-11-18, sem mudança de conteúdo.
+`integridade-e-constraints.md` §3). As variantes `Enunciada em` e `Regra de origem` foram convergidas, sem mudança de conteúdo.
 
 **Forma:** última coluna, cabeçalho `Regra em`, célula com dono **e seção** — `padrao-banco.md` §5,
 item 3; `integridade-e-constraints.md` §3; `M7` quando a decisão está em `lacunas.md`.
@@ -210,16 +206,13 @@ Regras:
 ## Cabeçalho de página
 
 Todo arquivo começa com cinco linhas. O plano (§7) dizia "bloco de cabeçalho de 4 linhas" e listava
-cinco campos; `P1` decidiu, em 2026-11-19, que valem os cinco campos, e o plano já usa esse número.
+cinco campos; `P1` decidiu, que valem os cinco campos, e o plano já usa esse número.
 
-A convenção pede as cinco linhas; o gate prova duas. O `#` título pode preceder o bloco — é o padrão
+A convenção pede as cinco linhas; a verificação prova duas. O `#` título pode preceder o bloco — é o padrão
 dos ADRs —, mas o bloco não pode faltar. `_checar_cabecalho` (`links.py`) varre
 `wyd-docs/docs/sistemas/`, exceto `index.md` e o que está em `gerado/`, e aceita o `> Pergunta:` só
 nas **5 primeiras linhas** e o `**Estado:**` nas **15 primeiras**; cabeçalho abaixo disso — inclusive
 no fim do arquivo — reprova. `Público`, `Dono`, `Base` e `Revisado em` não são verificados por ele.
-
-Medição de 2026-12-07 sobre esse conjunto (155 páginas): 94 abrem com o bloco, 61 com o `#` título
-antes dele, nenhuma sem cabeçalho. Reprodução:
 
 ```bash
 cd wyd-docs/docs && for f in $(find sistemas -name '*.md' -not -path '*/gerado/*' ! -name 'index.md'); do
@@ -318,11 +311,6 @@ Regra para o próximo diagrama:
 
 ## Recursos do site (o conjunto do Zensical)
 
-**Superado em 2026-12-06.** Até 2026-11-19 a página só podia usar o que o MkDocs 2.0 renderizava sem
-plugin. O site agora roda em **Zensical** (`V`: `zensical 0.1.5`, 2026-12-06), e o conjunto vigente é
-o de `wyd-docs/zensical.toml`. Usar o recurso certo é parte da página, não enfeite: regra escrita em
-parágrafo onde cabia um aviso está escondida do leitor.
-
 | Recurso | Sintaxe | Uso obrigatório quando |
 |---|---|---|
 | Aviso | `> [!TIP]`, `> [!NOTE]`, `> [!WARNING]`, `> [!DANGER]` (tipo em maiúscula) | regra, risco, decisão ou resumo de seção — cor por tipo: `tip` verde, `warning` âmbar, `danger` vermelho, `note` neutro |
@@ -336,11 +324,9 @@ parágrafo onde cabia um aviso está escondida do leitor.
 | Mermaid | cerca `mermaid` | qualquer diagrama (seção acima) |
 | Link interno | caminho relativo `page.md` | outra página publicada de `docs/` |
 
-Admonition `!!!`, aba `=== "…"`, detalhe `???`, attr-list `{ … }`, grade de cartões e ícone
-`:material-…:` **voltaram a valer** em 2026-12-06 com o Zensical; a proibição de 2026-11-19 era do
-MkDocs 2.0 sem plugin. O material antigo tinha sido convertido em GFM em 2026-11-19 (`LPDOC-14`) e
-não precisa voltar. O cartão do tema antigo (`<div class="cartoes">`) saiu de uso: a grade nativa
-ocupa o lugar dele.
+O conjunto vigente de marcação é o de `wyd-docs/zensical.toml`: admonition `!!!`, aba `=== "…"`,
+detalhe `???`, attr-list `{ … }`, grade de cartões e ícone `:material-…:`. A grade nativa de cartões é o
+padrão.
 
 Página que desenha diagrama em bloco `text`, ou que lista em parágrafo o que deveria ser
 tabela/aviso, volta para rascunho na revisão.
@@ -374,6 +360,5 @@ pendência de fechamento.
 
 ## Quando a página está errada
 
-Registre o defeito com página, trecho e fonte correta. O destino é `planos/riscos.md` (criado em
-2026-11-20), que é o dono do registro, do defeito e do risco; a issue do roadmap (`WYDDB-nnn`) só
+Registre o defeito com página, trecho e fonte correta. O destino é `planos/riscos.md`, que é o dono do registro, do defeito e do risco; a issue do roadmap (`WYDDB-nnn`) só
 existe depois da página, então não serve de registro provisório.

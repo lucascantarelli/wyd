@@ -1,15 +1,13 @@
 > Pergunta: "de onde vêm CPU, RAM, latência, logs, painéis e telemetria do launcher que o staff vê no portal, e o que acontece quando a fonte falha?"
 > Público: Desenvolvedor novo, operação e arquitetura
 > Dono: arquitetura + `wyd-ops`
-> Base: `LAC-POR-06` (2026-11-20); `deprecated/wyd-portal/src/server/monitoring.ts` (referência); `deprecated/docs/rust/06-observabilidade-runbooks.md` (referência); `docs/arquitetura/consumo-do-banco.md`
-> Revisado em: 2026-12-04
 
-**Estado:** aceito (2026-11-20); parcialmente implementado em 2026-12-04 (`V`, PR #336)
+**Estado:** aceito.
 
-O portal legado já operava um conjunto de telas de monitoramento e o planejamento da `0.1.0` **não pode
-entregar menos**: cada tela, número e ação do legado tem rota, fonte e degradação declaradas aqui. O que
+O portal referência já operava um conjunto de telas de monitoramento e o planejamento da `0.1.0` **não pode
+entregar menos**: cada tela, número e ação de referência tem rota, fonte e degradação declaradas aqui. O que
 muda é a fronteira — o BFF do portal consulta as fontes por HTTP, e **nenhuma série de métrica, log ou
-evento de launcher vira tabela** (`LAC-POR-06`, reconfirmada em 2026-11-20).
+evento de launcher vira tabela**.
 
 ## 1. As seis telas
 
@@ -43,9 +41,8 @@ aplicado, como manda `RF-POR-010`.
 | Painéis | `/api/health` e `/api/search?type=dash-db` | catálogo vazio com o erro do Grafana |
 | Telemetria do launcher | agregado em processo por `versão + operação` | “nenhum evento ainda”, com a janela desde o boot |
 
-`V` (medido em 2026-11-20): as consultas e os nomes de métrica acima são os do portal legado, em
-`deprecated/wyd-portal/src/server/monitoring.ts`, `loki.ts` e `grafana.ts`, e batem com o contrato de
-`deprecated/docs/arquitetura/adr/0018-telemetria-tracing.md`. `P`: na `0.1.0` eles são reimplementados
+`V`: as consultas e os nomes de métrica acima são os do portal referência, em
+`P`: na `0.1.0` eles são reimplementados
 no BFF novo, sem copiar código.
 
 ## 3. Telemetria do launcher (pública, anônima)
@@ -53,7 +50,6 @@ no BFF novo, sem copiar código.
 O launcher não tem sessão; o evento chega sem autenticação e o contrato é **fechado**: versão, build do
 cliente, operação (`check`, `config`, `patch`, `launch`), sucesso, duração em ms, número de arquivos e
 até dez falhas com nome de arquivo e motivo enumerado. Corpo limitado, sem texto livre, sem login, IP ou
-caminho — o `H` do legado que serve de referência é `deprecated/wyd-portal/src/server/launcher-telemetria.ts`.
 
 - A resposta é `204` sem corpo: o launcher **nunca** depende dela para abrir o jogo.
 - A agregação vive no processo do BFF (mapa limitado, descartes contados); cada evento aceito também
@@ -61,8 +57,6 @@ caminho — o `H` do legado que serve de referência é `deprecated/wyd-portal/s
 - Nenhuma tabela, nenhum vínculo com jogador. A tela 43 é `staff`; a ingestão é pública e limitada.
 
 ## 4. Variáveis de ambiente
-
-Nomes herdados do legado (`V`, `deprecated/wyd-portal/README.md`), para a operação não reaprender:
 
 | Variável | Uso | Segredo |
 |---|---|---|
@@ -98,15 +92,14 @@ em `docs/`, nunca no navegador, nunca em log (`AGENTS.md` §5, item 7).
 | Telemetria do launcher | agregado em processo (desde o boot) + linhas no Loki por 14 dias | `wyd-ops` |
 | Portal | **nenhuma** série, nenhum expurgo: o portal não guarda métrica, log ou evento | — |
 
-`V` (medido em 2026-11-20): `deprecated/docker-compose.yml` (retenção do Prometheus) e
-`deprecated/docker/monitoring/loki/loki.yml` (14 dias). Os valores são da pilha de referência; a
+Os valores são da pilha de referência; a
 retenção definitiva é contrato do `wyd-ops`.
 
-## 7. Paridade com o legado
+## 7. Paridade com a referência
 
-Toda função do legado tem destino na `0.1.0`; nada foi descartado por conveniência.
+Toda função de referência tem destino na `0.1.0`; nada foi descartado por conveniência.
 
-| Função do legado (`V`, 2026-11-20) | Na `0.1.0` |
+| Função de referência | Na `0.1.0` |
 |---|---|
 | Resumo com estado das quatro fontes e motor por canal | rota 38 |
 | Detalhe por canal com handshakes, sessões, RSS e orçamento | rota 39 |
@@ -151,7 +144,7 @@ Regra única: **falha de uma fonte nunca zera número de outra, e ausência de m
 4. `POST /api/launcher/telemetria` com campo extra ou corpo acima do limite → `400`/`413`, sem gravar.
 5. Nenhuma resposta contém URL interna de Prometheus/Loki/Grafana nem credencial.
 
-## 11. O que foi implementado em 2026-12-04 (`V`)
+## 11. O que foi verificado (`V`)
 
 O portal tem **uma** consulta externa (`externalMetrics`, em `wyd-portal/src/aplicacao/caso_de_uso/admin.ts`) e a
 tela `/admin/[[...secao]]` a apresenta em `monitoramento/{jogadores,economia,logs,eventos,launcher,alertas}`.

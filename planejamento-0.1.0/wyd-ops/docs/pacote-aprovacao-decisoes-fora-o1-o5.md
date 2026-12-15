@@ -76,7 +76,7 @@ ADR.
 Textos curtos derivados de §2–§5 e de `docs/lacunas.md` §4, para copiar e enviar ao dono indicado.
 Cada item é o desbloqueio citado em `docs/lacunas.md` §4, que aponta `§7.1`–`§7.4` e não repete a
 pergunta. A visão consolidada de todas as decisões pendentes do projeto é a
-pauta de decisões em `pauta-de-decisoes-pendentes.md`; ela aponta de volta para cada item desta seção. **Nenhuma foi enviada**: não houve issue, e-mail, Slack ou qualquer outro canal. A repetição
+pauta de decisões em `checklist-aceite-donos.md`; ela aponta de volta para cada item desta seção. **Nenhuma foi enviada**: não houve issue, e-mail, Slack ou qualquer outro canal. A repetição
 da pergunta e do impacto é intencional, porque a mensagem precisa se sustentar fora do repositório; o
 registro continua sendo `docs/lacunas.md` §4 e um "sim" dito na conversa só vale depois de registrado lá.
 
@@ -84,7 +84,7 @@ registro continua sendo `docs/lacunas.md` §4 e um "sim" dito na conversa só va
 
 **Para:** dono do produto · **Assunto:** Duas aprovações em aberto fora dos contratos O1–O5 (sim/não)
 
-*Registro consolidado: [pauta de decisões pendentes](pauta-de-decisoes-pendentes.md).*
+*Registro consolidado: [pauta de decisões pendentes](checklist-aceite-donos.md).*
 
 > Preciso do seu sim/não em dois itens que ficaram fora do pacote O1–O5. **OPS-04** — provedor de VPS,
 > contrato, região, rotina de backup e RPO/RTO da hospedagem `Q-OPS-2` = A: a decisão já existe em
@@ -104,7 +104,7 @@ registro continua sendo `docs/lacunas.md` §4 e um "sim" dito na conversa só va
 
 **Para:** arquitetura + equipe do `wyd-db` · **Assunto:** Compatibilidade dos nomes das migrations (A′/B′/C′)
 
-*Registro consolidado: [pauta de decisões pendentes](pauta-de-decisoes-pendentes.md).*
+*Registro consolidado: [pauta de decisões pendentes](checklist-aceite-donos.md).*
 
 > A arquitetura e o `wyd-db` escolhem como resolver **`Q-SEP-1` revisitada**, agora que `Q-SERIE-1` = B
 > está implementada e provada como ciclo SQL em PG17? **A′** renomear os 28 arquivos para `_`
@@ -119,7 +119,7 @@ registro continua sendo `docs/lacunas.md` §4 e um "sim" dito na conversa só va
 
 **Para:** QA + equipe do `wyd-ops` · **Assunto:** Autorização de execução das medições `LNET-01` e `LBOT-03` (sim/não)
 
-*Registro consolidado: [pauta de decisões pendentes](pauta-de-decisoes-pendentes.md).*
+*Registro consolidado: [pauta de decisões pendentes](checklist-aceite-donos.md).*
 
 > QA e `wyd-ops` autorizam a implementação mínima de servidor e bot e a execução de
 > `docs/planos/medicoes-lnet-01-lbot-03.md` no CI efêmero, para congelar os valores de `LNET-01` e
@@ -132,7 +132,7 @@ registro continua sendo `docs/lacunas.md` §4 e um "sim" dito na conversa só va
 
 **Para:** produto + revisão jurídica · **Assunto:** Liberação de distribuição e classificação jurídica do cliente (sim/não)
 
-*Registro consolidado: [pauta de decisões pendentes](pauta-de-decisoes-pendentes.md).*
+*Registro consolidado: [pauta de decisões pendentes](checklist-aceite-donos.md).*
 
 > O produto e a revisão jurídica confirmam que há liberação do titular para distribuir o cliente e para
 > a classificação jurídica de `LCLI-02` e `LCLI-05`? É direito e contrato, não arquitetura, então não

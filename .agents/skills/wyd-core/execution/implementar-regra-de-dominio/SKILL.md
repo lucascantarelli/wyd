@@ -33,7 +33,7 @@ description: Implementa regra de domínio do WYD em código puro — sem I/O, se
 | Lacunas | `planejamento-0.1.0/wyd-core/lacunas.md` §1 | o que bloqueia a execução |
 | Código | `crates/wyd-core/` | crate de regra pura |
 | Teste | teste de tabela no próprio módulo; `crates/wyd-core/tests/` quando a página abrir a pasta | prova |
-| Gate | `make doc-build` | verificação |
+| Documentação | `make doc-build` | build estrito do site (links e âncoras) |
 
 Fluxo de issue, prova de teste e revisão vêm de `executar-issue`, `escrever-testes` e
 `revisar-entrega`; esta skill só cobre o que é próprio da regra de domínio.

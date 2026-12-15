@@ -1,5 +1,6 @@
-# Fórmulas e curvas puras (dano, acerto, drop, economia, movimento, regeneração e
-# progressão) do `wyd-sim`. O plano e as fixtures são de `planejamento-0.1.0/wyd-sim/`.
+# Fórmulas e curvas puras (dano, acerto, drop, regeneração e progressão) do `wyd-sim`.
+# Economia e movimento ficam fora até `S3` (`LSIM-08`/`LSIM-09`). O plano e as fixtures
+# são de `planejamento-0.1.0/wyd-sim/`.
 [package]
 name = "wyd-sim"
 version.workspace = true

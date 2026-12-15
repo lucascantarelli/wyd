@@ -1,10 +1,8 @@
 > Pergunta: "o que `content.drop_rate_override` guarda do drop e por que `weight` não é porcentagem?"
 > Público: Desenvolvedor do `wyd-db` e revisor de schema
 > Dono: equipe do wyd-db
-> Base: `ddl-confirmado.md` §5.25; `migrations-checklist.md` §2; `plano-migrations.md` §3
-> Revisado em: 2026-11-22
 
-**Estado:** proposto (2026-11-22) — DDL confirmado, série não aplicada.
+**Estado:** proposto.
 
 ## Papel
 
@@ -23,7 +21,7 @@ seed-only e read-only em runtime.
 | `max_qty` | `SMALLINT` | não | `1` | pilha máxima, `>= min_qty` |
 
 Sem carimbos e sem proveniência por linha; `content_source` é de `0019`, e observação livre não vira
-coluna — `notes` da ficha do legado ficou fora (`ddl-confirmado.md` §5.25).
+coluna — `notes` da ficha de referência ficou fora (`ddl-confirmado.md` §5.25).
 
 ## Chave primária
 
@@ -37,7 +35,7 @@ templates são duas linhas independentes; não há tabela de drop com `id` próp
   template não há drop.
 - **Saída, `RESTRICT` (1 FK):** `fk_drop_rate_override_item`:
   `item_index → content.item_catalog (item_index)`, `ON UPDATE RESTRICT`, `ON DELETE RESTRICT`. Decisão
-  do dono em 2026-11-21, contra o `CASCADE` da ficha: o catálogo é conteúdo e a regra é de combate, e
+  do dono, contra o `CASCADE` da ficha: o catálogo é conteúdo e a regra é de combate, e
   item apagado não leva regra de drop em silêncio.
 - **Entrada:** nenhuma; nenhuma tabela da série aponta para `drop_rate_override`.
 

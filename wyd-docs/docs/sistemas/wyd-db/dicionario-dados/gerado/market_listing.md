@@ -1,10 +1,8 @@
 > Pergunta: "o que `portal.market_listing` guarda de um anúncio — o retrato da instância, o preço e a custódia?"
 > Público: Desenvolvedor do `wyd-db` e revisor de schema
 > Dono: equipe do wyd-db
-> Base: `ddl-confirmado.md` §5.34; `migrations-checklist.md` §2; `plano-migrations.md` §3
-> Revisado em: 2026-11-22
 
-**Estado:** proposto (2026-11-22) — DDL confirmado, série não aplicada.
+**Estado:** proposto.
 
 ## Papel
 
@@ -26,7 +24,7 @@ item do inventário. O item em si não está aqui: está em `game.market_escrow`
 | `ancient` | `BOOLEAN` | não | `false` | retrato de `character_item` (`0009`) |
 | `gem_effect` | `SMALLINT` | não | `0` | efeito de gema retratado |
 | `gem_value` | `SMALLINT` | não | `0` | valor de gema retratado |
-| `flags` | `INTEGER` | não | `0` | bits herdados do legado |
+| `flags` | `INTEGER` | não | `0` | bits herdados de referência |
 | `kind` | `TEXT` | não | — | `venda` ou `leilao` |
 | `price` | `BIGINT` | não | — | preço de saída, `> 0` |
 | `buyout_price` | `BIGINT` | sim | — | compra imediata do leilão, `>= price` |

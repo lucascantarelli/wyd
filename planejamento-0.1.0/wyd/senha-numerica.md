@@ -39,7 +39,7 @@ O catálogo já portado tem o pacote e o tamanho; o que falta é o handler.
 | `0x0FDE` | `_MSG_AccountSecure` | C→J tentativa · J→C aceite | leva a senha numérica |
 | `0x0FDF` | `_MSG_AccountSecureFail` | J→C | recusa da senha numérica |
 
-Corpo de 32 B, medido no legado (`docs/arquitetura/protocolo.md` §5, `Basedef.h:1586`):
+Corpo de 32 B, medido na referência (`docs/arquitetura/protocolo.md` §5, `Basedef.h:1586`):
 `numeric_token[6]` no `+12`, `unknown[10]` no `+18`, `change_numeric: i32` no `+28`.
 Já existe tipo Rust com teste de tamanho: `crates/wyd-protocol/src/payload/auth.rs`
 (`AccountSecure::WIRE_LEN == 32`, opcode 4062/`0x0FDE` em `crates/wyd-protocol/src/lib.rs:90`).
@@ -95,7 +95,7 @@ fechado com a implementação abaixo.
 Sem PIN o fluxo do cliente oficial para na tela de personagem, e a seleção de personagem que já
 temos (resultado no banco, corpo UNVERIFIED) nunca é alcançada em condições reais. É o primeiro item
 ⬜ do mapa de funcionalidades e depende só de nós — não de captura nova, porque o layout de 32 B já
-está medido no legado.
+está medido na referência.
 
 ## Persistência do bloqueio (2026-11-09)
 

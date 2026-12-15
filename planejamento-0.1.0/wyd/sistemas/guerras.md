@@ -215,7 +215,7 @@ guild_member (guild_id, character_id, rank)
 city_war_bet (id, guild_id, city_id, gold, placed_at, closed)
 city_war (id, city_id, starts_at, ends_at, winner_guild_id)
 siege (id, castle_id, starts_at, ends_at, round, attacking_guild_id, defending_guild_id)
-siege_object (id, siege_id, kind, x, y, hp)      -- gates, Tower of Thor
+siege_object (id, siege_id, kind, x, y, hp)      -- checks, Tower of Thor
 siege_score (siege_id, guild_id, points, updated_at)
 kingdom_war (id, channel, starts_at, ends_at, winner_kingdom)
 tax_ledger (id, source, city_id, amount, guild_id, at)

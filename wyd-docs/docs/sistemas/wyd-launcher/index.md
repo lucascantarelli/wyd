@@ -3,10 +3,8 @@
 > Pergunta: "o que o launcher faz antes do jogo abrir e de quem ele depende?"
 > Público: Desenvolvedor novo, produto e operação
 > Dono: equipe do wyd-launcher
-> Base: `wyd-portal/docs/arquitetura/fronteira.md` §2; `AGENTS.md` §6
-> Revisado em: 2026-11-25
 
-**Estado:** proposto (2026-11-22)
+**Estado:** proposto.
 
 O `wyd-launcher` é a aplicação desktop (Tauri) que coloca o cliente no estado certo antes de abrir:
 confere integridade dos arquivos, aplica patch publicado, mostra notícias e a lista de canais, e
@@ -24,7 +22,7 @@ inicia o jogo. É o dono do manifesto, do patch e da integridade do lado do joga
 
 ## O que falta
 
-**Nenhuma pergunta aberta.** As quatro lacunas fecharam em 2026-11-23: o formato do manifesto
+**Nenhuma pergunta aberta.** As quatro lacunas fecharam: o formato do manifesto
 (`LLCH-01`, `Q-LCH-1` = A: JSON versionado e canônico com `sha256` por arquivo), a lista de canais
 (`LLCH-02`, `Q-LCH-2` = A: portal/publicação com cache local, lendo `game.server_channel`), a assinatura
 (`LLCH-03`, `Q-LCH-3` = A: Ed25519 destacado, verificado antes de aplicar) e a distribuição (`LLCH-04`,
@@ -37,7 +35,7 @@ publicada nem artefato implementado.
 - Não promete atualização automática implementada: `LLCH-04` decidiu o desenho, mas o updater não existe.
 ## Decisões registradas
 
-As quatro decisões — `LLCH-01`–`LLCH-04` — estão em `Decisões do `wyd-launcher`` (`planejamento-0.1.0/wyd-launcher/docs/proposta-decisoes-launcher.md`); todas fecharam por resposta do dono (`Q-LCH-1`–`Q-LCH-4` = A) e o estado de cada lacuna continua em `lacunas.md`.
+As quatro decisões — `LLCH-01`–`LLCH-04` — estão em `Decisões do `wyd-launcher (`planejamento-0.1.0/wyd-launcher/docs/proposta-decisoes-launcher.md`); todas fecharam por resposta do dono (`Q-LCH-1`–`Q-LCH-4` = A) e o estado de cada lacuna continua em `lacunas.md`.
 
 ## Mapa de páginas
 

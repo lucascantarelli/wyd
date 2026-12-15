@@ -1,10 +1,8 @@
 > Pergunta: "como leio uma página de fio e o que cada marca significa?"
 > Público: Desenvolvedor novo
 > Dono: equipe do wyd-protocol
-> Base: —
-> Revisado em: 2026-11-19
 
-**Estado:** proposto (2026-11-19)
+**Estado:** proposto.
 
 Esta página é o contrato de **leitura** da documentação do `wyd-protocol`. As marcações de evidência
 do projeto (`V`, `H`, `P`) valem aqui como valem no `wyd-db`; o que esta página acrescenta são as
@@ -28,13 +26,12 @@ regras que só existem quando a afirmação é sobre **byte**.
 Toda afirmação de layout carrega a origem, no formato:
 
 ```text
-V — golden G-auth-01 (tests/golden/, capturado 2026-11-20 do cliente 7662)
-V — cliente 7662, leitura em 0x0040A1C2 (registro de RE, 2026-11-22)
+V — golden G-auth-01
+V — cliente 7662, leitura em 0x0040A1C2
 H — LPRT-06 (sem captura de string acentuada)
 ```
 
 Três origens são aceitas: **golden**, **captura** e **leitura do cliente**. As três exigem data.
-"O legado faz assim" não é origem: `deprecated/crates/wyd-protocol/` é nível 4 de `AGENTS.md` §3,
 inspira a pergunta e não responde por ela.
 
 ## Direção é parte da afirmação
@@ -64,12 +61,12 @@ reprova.
 Número sem fonte e data é hipótese. Formato:
 
 ```text
-198 opcodes no legado (deprecated/crates/wyd-protocol/src/wire/generated/opcode_table.rs, 2026-11-19)
-12 bytes de HEADER (deprecated/crates/wyd-protocol/src/wire/header.rs:18, 2026-11-19)
+198 opcodes na referência
+12 bytes de HEADER
 ```
 
-Números do legado descrevem o que a reescrita substitui; não são meta da `0.1.0`. Os **198 são o
-baseline do legado**, piso de cobertura do catálogo novo — não o total alvo nem o total publicado. O
+Números de referência descrevem o que a reescrita substitui; não são meta da `0.1.0`. Os **198 são o
+baseline de referência**, piso de cobertura do catálogo novo — não o total alvo nem o total publicado. O
 escopo foi decidido em `LPRT-01` (cobertura integral do inventário, entregue em versões menores até a
 `0.1.0`); o total publicado é o que `docs/wire/tabela-de-opcodes.md` (a escrever) medir do catálogo gerado, com
 versão e data — a página **ainda não existe** e é teto de `wyd-protocol-0.1.0.md` §4.
@@ -87,14 +84,10 @@ Link relativo para fora de `docs/` reprova: o site publica só `docs/`.
 
 ## Sintaxe da página
 
-A página publicada usa o conjunto do **Zensical** (`V`: `zensical 0.1.5`, 2026-12-06), configurado
+A página publicada usa o conjunto do **Zensical**, configurado
 em `wyd-docs/zensical.toml`: GFM (parágrafo, lista, tabela, cerca de código com linguagem, nota de
 rodapé), citação `[!TIPO]` como aviso, aba, cartões da grade nativa e ícones. O catálogo com exemplo
 de cada recurso é [exemplos](../../contribuir/exemplos.md).
-
-**Superado em 2026-12-06:** a regra de 2026-11-19 limitava a página ao que o MkDocs 2.0 sem plugin
-renderizava e mandava reprovar `!!!`, aba, `attr_list`, grade e ícone; aquela lista era da ferramenta
-antiga.
 
 | Recurso | Sintaxe | Quando usar |
 |---|---|---|
@@ -107,8 +100,7 @@ antiga.
 | Ícone e emoji | `:material-…:`, `🗄️` | sinalizar tipo; um por título |
 | Diagrama | cerca `mermaid` | relação que a tabela não mostra (seção abaixo) |
 
-O cartão do tema antigo (`<div class="cartoes">`) reprova no gate; a grade nativa ocupa o lugar
-dele desde 2026-12-06.
+A grade nativa de cartões é o padrão.
 
 ## Diagramas
 

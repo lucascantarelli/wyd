@@ -62,7 +62,7 @@ mesmo nome. Antes, elas descreviam a numeração anterior à renumeração de 20
 
 A regra vale para o futuro: página de migration nasce só quando o `.sql` daquele número existe, com o
 mesmo nome, e descreve o arquivo real. O registro da remoção das páginas antigas está em
-[`../../LIMPEZA-2026-12-14.md`](../../LIMPEZA-2026-12-14.md).
+o corte documental.
 
 ## 3. Resíduo conhecido no cabeçalho do `.sql`
 

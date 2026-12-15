@@ -57,7 +57,7 @@ Cada seção tem uma pergunta fechada e um conjunto de donos. **Sim** aprova o c
 Textos curtos derivados de §2–§6 e de `docs/lacunas.md` §4, para copiar e enviar ao dono indicado.
 Cada item é o desbloqueio citado em `docs/lacunas.md` §4: o registro aponta `§7.1`–`§7.7` e não
 repete a pergunta. A visão consolidada de todas as decisões pendentes do projeto é a
-pauta de decisões em `pauta-de-decisoes-pendentes.md`; ela aponta de volta para cada item desta seção.
+pauta de decisões em `checklist-aceite-donos.md`; ela aponta de volta para cada item desta seção.
 **Nenhuma foi enviada**: não houve issue, e-mail, Slack ou qualquer outro canal. A repetição da pergunta
 e do impacto é intencional: a mensagem precisa se sustentar sozinha fora deste repositório, e o registro
 continua sendo `docs/lacunas.md` §4. Um "sim" dito na conversa só vale depois de registrado lá.
@@ -66,7 +66,7 @@ continua sendo `docs/lacunas.md` §4. Um "sim" dito na conversa só vale depois 
 
 **Para:** arquitetura · **Assunto:** Aprovação dos contratos O1–O5 do `wyd-ops` (sim/não)
 
-*Registro consolidado: [pauta de decisões pendentes](pauta-de-decisoes-pendentes.md).*
+*Registro consolidado: [pauta de decisões pendentes](checklist-aceite-donos.md).*
 
 > Preciso do seu sim/não em cinco contratos do `wyd-ops`. Cada um pede a forma do contrato; as políticas
 > já estão decididas. **O1** — Postgres e servidor descartáveis por execução do bot, com ciclo de vida,
@@ -86,7 +86,7 @@ continua sendo `docs/lacunas.md` §4. Um "sim" dito na conversa só vale depois 
 
 **Para:** dono do produto · **Assunto:** Aprovação do contrato O5 — deploy de servidor e launcher (sim/não)
 
-*Registro consolidado: [pauta de decisões pendentes](pauta-de-decisoes-pendentes.md).*
+*Registro consolidado: [pauta de decisões pendentes](checklist-aceite-donos.md).*
 
 > Você aprova o contrato **O5** — staging, gatilho, aprovação, artefato e rollback de servidor e launcher,
 > com rollback por comando e dono definidos? É decisão nova, exige ADR depois do sim e antes do primeiro
@@ -97,7 +97,7 @@ continua sendo `docs/lacunas.md` §4. Um "sim" dito na conversa só vale depois 
 
 **Para:** equipe do `wyd-ops` · **Assunto:** Confirmação dos contratos O1–O5 (sim/não)
 
-*Registro consolidado: [pauta de decisões pendentes](pauta-de-decisoes-pendentes.md).*
+*Registro consolidado: [pauta de decisões pendentes](checklist-aceite-donos.md).*
 
 > Como dono dos cinco contratos, você confirma **O1 a O5** na forma do pacote, junto com a arquitetura e os
 > consumidores? O1–O3 não reabrem as políticas de origem; O4 e O5 abrem ADR depois do sim. Se algum ficar
@@ -109,7 +109,7 @@ continua sendo `docs/lacunas.md` §4. Um "sim" dito na conversa só vale depois 
 
 **Para:** equipe do `wyd-bots` · **Assunto:** Aprovação do contrato O1 — ambiente efêmero (sim/não)
 
-*Registro consolidado: [pauta de decisões pendentes](pauta-de-decisoes-pendentes.md).*
+*Registro consolidado: [pauta de decisões pendentes](checklist-aceite-donos.md).*
 
 > O `wyd-bots` aprova o contrato **O1** — Postgres e servidor descartáveis por execução, com ciclo de vida,
 > cleanup e artefato por execução, sem estado global entre cenários? A política já está decidida em
@@ -120,7 +120,7 @@ continua sendo `docs/lacunas.md` §4. Um "sim" dito na conversa só vale depois 
 
 **Para:** equipe do `wyd-server` · **Assunto:** Aprovação do contrato O2 — métricas e logs (sim/não)
 
-*Registro consolidado: [pauta de decisões pendentes](pauta-de-decisoes-pendentes.md).*
+*Registro consolidado: [pauta de decisões pendentes](checklist-aceite-donos.md).*
 
 > O `wyd-server` aprova o contrato **O2** — `/metrics` Prometheus e logs de metadados, com nomes e labels de
 > métrica, intervalo de coleta, retenção e schema de log definidos, sem payload nem PII? A política já está
@@ -131,7 +131,7 @@ continua sendo `docs/lacunas.md` §4. Um "sim" dito na conversa só vale depois 
 
 **Para:** equipe do `wyd-net` · **Assunto:** Aprovação do contrato O2 — métricas e logs (sim/não)
 
-*Registro consolidado: [pauta de decisões pendentes](pauta-de-decisoes-pendentes.md).*
+*Registro consolidado: [pauta de decisões pendentes](checklist-aceite-donos.md).*
 
 > O `wyd-net` aprova o contrato **O2** — `/metrics` Prometheus e logs de metadados, com nomes e labels de
 > métrica, intervalo de coleta, retenção e schema de log definidos, sem payload nem PII? A política já está
@@ -142,7 +142,7 @@ continua sendo `docs/lacunas.md` §4. Um "sim" dito na conversa só vale depois 
 
 **Para:** equipe do `wyd-docs` · **Assunto:** Aprovação do contrato O3 — publicação do site (sim/não)
 
-*Registro consolidado: [pauta de decisões pendentes](pauta-de-decisoes-pendentes.md).*
+*Registro consolidado: [pauta de decisões pendentes](checklist-aceite-donos.md).*
 
 > O `wyd-docs` aprova o contrato **O3** — publicação do artefato estático no Pages por workflow, com janela de
 > publicação, aprovação e rollback ensaiado? A decisão de que publicar é ato à parte já existe em

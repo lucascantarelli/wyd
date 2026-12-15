@@ -1,10 +1,8 @@
 > Pergunta: "o que o banco registra sobre o que aconteceu — ação de staff e tentativa de login — e o que ele não registra?"
 > Público: Arquiteto de schema e desenvolvedor do `wyd-db`
 > Dono: equipe do wyd-db
-> Base: `ddl-confirmado.md` §5.3, §5.4, §5.8, §5.33; `migrations-checklist.md` §2; `0002_ops_audit.md`
-> Revisado em: 2026-11-22
 
-**Estado:** proposto (2026-11-22) — DDL fechado, série não aplicada.
+**Estado:** proposto.
 
 ## Propósito do domínio
 
@@ -14,7 +12,7 @@ tabelas:
 - `ops.audit_log` — "quem fez o quê, quando", para ação de pessoa, conta ou processo.
 - `ops.login_attempt` — "quantas tentativas falharam para este identificador", para abuso e suporte.
 - `ops.idempotency_record` — "esta ação já rodou com esta chave, e o que ela devolveu", para o contrato
-do `wyd-admin` (`M30`, 2026-11-22).
+do `wyd-admin`.
 
 Nenhuma das três é estado de jogo: elas **sobrevivem** ao ator. Por isso não há FK para `portal.person`
 nem para `game.account` — apagar ou fechar o ator não pode apagar a prova.
@@ -48,7 +46,7 @@ trocar privilégio, não só rodar SQL.
 
 ## Armadilhas de leitura
 
-- `audit_log.target` e `detail` são `TEXT` herdado do legado, **não** `JSONB`. Virar JSONB é decisão que
+- `audit_log.target` e `detail` são `TEXT` herdado de referência, **não** `JSONB`. Virar JSONB é decisão que
   ninguém tomou; consulta não pode assumir estrutura dentro deles.
 - `unknown_identifier` é registrado **de propósito**: é o sinal de enumeração de contas, e o hash de um
   endereço inexistente não é dado pessoal de ninguém.
@@ -64,9 +62,9 @@ Decisão `M22` (§5.8), não schema: `ops.audit_log` **730 dias**, append-only; 
 após `expires_at` e `game.session` 365 dias após `released_at`. Nenhum `DELETE` de runtime está
 previsto; o expurgo é de operação.
 
-`ops.login_attempt` tem decisão própria (`Q-RET-2`, 2026-11-23): **30 dias após `occurred_at`**, por
+`ops.login_attempt` tem decisão própria: **30 dias após `occurred_at`**, por
 expurgo diário de operação. O índice `ix_login_attempt_occurred` já existe; o `DELETE`/job ainda não,
-com dono `wyd-ops` e custo de 1 sessão em `pendencias-de-fechamento.md` §4.3.
+com dono `wyd-ops` e custo de 1 sessão em `lacunas.md` §4.3.
 
 `ops.idempotency_record` tem decisão própria (`M30`): **7 dias após `created_at`**, qualquer estado, por
 expurgo diário de operação. O piso é a janela de replay de 24 h do chamador (`M17`) e o teto é o custo de
@@ -89,5 +87,5 @@ guarda o corpo por 7 dias para responder replay. Quem precisa da trilha consulta
 | vocabulário de `action` | catálogo fechado de ações ainda não existe; hoje só `session_released` está citado |
 | conteúdo de `target`/`detail` por ação | formato por ação é do código que escreve, não do banco |
 
-A janela de retenção de `login_attempt` deixou de ser lacuna em 2026-11-23: `Q-RET-2` fixou 30 dias
+A janela de retenção de `login_attempt` deixou de ser lacuna: `Q-RET-2` fixou 30 dias
 após `occurred_at` (§Retenção).

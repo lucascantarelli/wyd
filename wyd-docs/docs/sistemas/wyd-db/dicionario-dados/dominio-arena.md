@@ -1,10 +1,8 @@
 > Pergunta: "como a arena é definida e como partida, round e placar se encaixam?"
 > Público: Arquiteto de schema e desenvolvedor do `wyd-db`
 > Dono: equipe do wyd-db
-> Base: `ddl-confirmado.md` §5.26, §5.28; `migrations-checklist.md` §2
-> Revisado em: 2026-11-21
 
-**Estado:** proposto (2026-11-21) — DDL fechado, série não aplicada.
+**Estado:** proposto.
 
 ## Propósito do domínio
 
@@ -72,7 +70,7 @@ erDiagram
 
 | Ponto | Falta |
 |---|---|
-| regra de vitória por modo | `0015_arena.sql` do legado, sem reverificação |
+| regra de vitória por modo | `0015_arena.sql` de referência, sem reverificação |
 | efeito de `respawns` e `round_ms` | runtime, não schema |
 | `min_level` e elegibilidade | regra de entrada não verificada |
 | desempate | quando `is_tiebreak` é usado não tem trace |

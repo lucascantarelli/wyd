@@ -1,10 +1,8 @@
 > Pergunta: "o que `content.teleport_route` guarda de uma rota e o que impede duas rotas iguais?"
 > Público: Desenvolvedor do `wyd-db` e revisor de schema
 > Dono: equipe do wyd-db
-> Base: `ddl-confirmado.md` §5.24; `migrations-checklist.md` §2; `plano-migrations.md` §3
-> Revisado em: 2026-11-22
 
-**Estado:** proposto (2026-11-22) — DDL confirmado, série não aplicada.
+**Estado:** proposto.
 
 ## Papel
 
@@ -79,7 +77,7 @@ A coordenada aceita vai a 32767, não a 4095: o teto menor é regra do loader do
 (`migrations/0019_content_maps.md` §5), e uma rota com `x = 4000` é aceita. `coin` é ouro do
 **personagem** (`game.character.coin`), não a carteira da conta nem o cash do portal — o débito é do
 runtime, contra a linha do personagem, e o lote guarda só o preço. `req_level` não tem teto porque o
-legado não prova nenhum.
+referência não prova nenhum.
 
 ## Papéis
 

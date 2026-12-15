@@ -124,7 +124,7 @@ entre soma de arquivos e espaço em disco.
 O [pacote do pedido](pedido-ao-titular.md) no escopo B está em `docs/specs/pedido-ao-titular.md`. Este inventário é anexo
 técnico do pedido, não autorização: o destinatário, o objeto, o que se pede e o que não se pede estão
 naquele pacote. A resposta será registrada por item, com origem, autorização, escopo, prazo, aprovador e
-destino, e passará pelo gate de release (`Q-IP-6`).
+destino, e passará pela verificação de release (`Q-IP-6`).
 
 O uso técnico foi autorizado por decisão do dono em 2026-12-04; **nada** deste inventário autoriza
 patch, release, publicação ou redistribuição, e a distribuição de conteúdo continua congelada.

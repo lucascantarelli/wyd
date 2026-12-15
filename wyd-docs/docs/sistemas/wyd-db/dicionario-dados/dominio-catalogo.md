@@ -1,10 +1,8 @@
 > Pergunta: "quais catálogos o jogo lê — taxonomias, item e skill — e o que é chave natural neles?"
 > Público: Arquiteto de schema e desenvolvedor do `wyd-db`
 > Dono: equipe do wyd-db
-> Base: `ddl-confirmado.md` §5.17, §5.18, §5.19; `migrations-checklist.md` §2
-> Revisado em: 2026-11-21
 
-**Estado:** proposto (2026-11-21) — DDL fechado, série não aplicada; os três seeds seguem `bloqueada`.
+**Estado:** proposto.
 
 ## Propósito do domínio
 
@@ -75,7 +73,7 @@ fonte. As três páginas de migration desses seeds seguem `bloqueada`; o DDL est
 
 | Ponto | Falta |
 |---|---|
-| contagens do seed | 3.220 itens e 154 skills são de 2026-11-08/15, não reconferidas na fonte |
+| contagens do seed | 3.220 itens e 154 skills são /15, não reconferidas na fonte |
 | mapa dos 55 `EF_*` | se coincide com todo slug habilitado de `item_effect` |
-| `grade` e `requirements` | semântica do legado, sem trace no planejamento novo |
+| `grade` e `requirements` | semântica de referência, sem trace no especificação atual |
 | por que 3 skills vêm da Kersef | origem medida, significado não |

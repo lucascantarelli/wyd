@@ -126,21 +126,21 @@ como verifica; não autoriza publicá-lo.
 Qualquer afirmação das colunas da direita exige **captura datada** ou leitura de conteúdo com fonte
 declarada, não inferência a partir desta tabela.
 
-## 6.1 Evidência estática local e auditoria de `deprecated` (2026-11-26)
+## 6.1 Evidência estática local e auditoria de `acervo de referência do jogo` (2026-11-26)
 
 **Escopo medido:** análise offline do `WYD.exe` local e leitura de amostras de assets. Isso não executa
-o cliente, não captura tráfego e não valida comportamento em runtime. A pasta `deprecated/` é ignorada
+o cliente, não captura tráfego e não valida comportamento em runtime. A pasta `referência do jogo` é ignorada
 pelo git e continua sendo referência de investigação, não fonte normativa (`AGENTS.md` §3).
 
 **Reprodução da análise do executável** (Node v26.13.0 e `objdump` disponível nesta estação):
 
 ```bash
-cd deprecated
+cd acervo de referência do jogo
 node tools/client/analyse.mjs../wyd-client/files/client/WYD.exe
 ```
 
 O comando terminou com exit 0 e conferiu o executável contra o build-alvo 7662 já registrado em §4.
-Gerou localmente `deprecated/docs/cliente/gerado/{pe,strings,evidencia,formatos}.json` e
+Gerou localmente `referência do cliente 7662` e
 `ancoras.txt`; esses arquivos ficam sob uma árvore ignorada, não são evidência versionada e não
 substituem este registro.
 
@@ -153,7 +153,7 @@ substituem este registro.
 | Candidatos de limite | padrão imediato `0x2000` encontrado em seis posições | são candidatos estáticos, não prova isolada de regra de enquadramento |
 
 **Amostras de assets**, lidas sem exportar ou versionar conteúdo. Comando reproduzível, a partir de
-`deprecated/`:
+`referência do jogo`:
 
 ```bash
 node --input-type=module -e "import { analyseFormats } from './tools/client/formats.mjs'; console.log(JSON.stringify(analyseFormats({root:'../wyd-client/files/client'}), null, 2));"
@@ -169,19 +169,19 @@ node --input-type=module -e "import { analyseFormats } from './tools/client/form
 | `client/sn.bin` | leitura por NUL encontra rótulos; primeiro byte `0xd6` não explicado | primeiro byte continua não verificado |
 | `client/serverlist.bin` | 7.040 bytes; tentativas do analisador não produziram estrutura textual coerente | layout permanece opaco; grupo, índice, IP e porta não foram provados |
 
-**Auditoria dos artefatos legados de captura:** `deprecated/tools/client/captura.mjs` declara que gera
+**Auditoria dos artefatos referência de captura:** `referência do jogo` declara que gera
 fixtures sintéticas; a validação `node tools/client/captura.mjs --check` terminou 0 e aceitou 5/5 desses
-fixtures como válidos para o codec. Isso não é prova de comportamento do cliente. O arquivo legado
-`deprecated/crates/wyd-protocol/tests/fixtures/cliente/captura-handshake.json` tem `conexoes: []`, não
+fixtures como válidos para o codec. Isso não é prova de comportamento do cliente. O arquiva referência
+`referência do jogo` tem `conexoes: []`, não
 contém `frames` nem bytes capturados, e registra endereço `0.0.0.0:8281`; portanto não comprova handshake
-nem é golden. O conversor `deprecated/tools/client/captura-live.mjs` também oferece modos de servidor
+nem é golden. O conversor `referência do jogo` também oferece modos de servidor
 falso e proxy para um alvo configurável, com armazenamento de fluxo bruto; ele não implementa o
 contrato ECAP aprovado para A1 e **não foi executado** nesta medição.
 
 **Conclusão e rastreabilidade:** há evidência estática reproduzida sobre a identidade do executável,
 alguns endereços/instruções e amostras de formatos; não há evidência dinâmica de comunicação cliente–servidor.
 Os resultados que sugerem layout ou semântica permanecem `H` vinculadas a `LPRT-03`/`LPRT-06`, e dados
-que aparecem só no legado não são promovidos a regra. A captura completa continua dependendo do aceite
+que aparecem só na referência não são promovidos a regra. A captura completa continua dependendo do aceite
 técnico do ECAP, da implementação do peer A + ECAP + CLI, do operador nomeado em `LCLI-03` e da segunda
 leitura prevista em `goldens/como-capturar.md`. Esta seção não aceita o mapa funcional nem fecha qualquer
 lacuna.
@@ -225,9 +225,7 @@ CPSock** ou **aprovação escrita para uma sessão com credencial sintética**, 
 login antes de qualquer artefato. Nem a conta nem o peer existem no repositório; o nome do operador na
 ficha continua pendente em `LCLI-03`. Sem uma das duas, `LPRT-03`/`LPRT-06` não têm bruto.
 
-**Evidência datada deste estado (2026-11-26):**
-`wyd-docs/docs/sistemas/wyd-ops/devops/evidencias-de-depreciacao.md` §4 e
-`planejamento-0.1.0/wyd-ops/inventario-depreciacao.tsv` (CAP-01 e CAP-02).
+**Evidência do estado:** `planejamento-0.1.0/wyd-ops/inventario-depreciacao.tsv` (CAP-01 e CAP-02).
 
 ## 8. Como re-medir
 

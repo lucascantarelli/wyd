@@ -6,9 +6,11 @@
 use std::process::ExitCode;
 use std::time::Duration;
 
+use wyd_bots::adaptador::ambiente::local::AmbienteLocal;
 use wyd_bots::coexistence_bot;
 use wyd_bots::config::{Alvo, PerfilCarga};
 use wyd_bots::load_bot;
+use wyd_bots::porta::ambiente::PortaDeAmbiente;
 use wyd_bots::qa_bot::{self, CENARIO_PROCESSO};
 use wyd_bots::reporting::RelatorioCarga;
 
@@ -51,8 +53,9 @@ fn ler_conexoes(padrao: usize) -> usize {
 
 /// `qa`: um passo por rota de processo, com relatório em texto.
 fn cenario_qa(alvo: Alvo) -> ExitCode {
-    let relatorio = qa_bot::executar(alvo, &CENARIO_PROCESSO, PRAZO);
-    println!("{}", relatorio.texto());
+    let ambiente = AmbienteLocal::novo(alvo);
+    let relatorio = qa_bot::executar(ambiente.alvo(), &CENARIO_PROCESSO, PRAZO);
+    ambiente.escrever(&relatorio.texto());
     if relatorio.passou() {
         ExitCode::SUCCESS
     } else {

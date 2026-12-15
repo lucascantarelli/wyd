@@ -54,7 +54,7 @@ o passo 5; uma lista fixa inventada não tem prova.
 | Opção | O que é | Consequência |
 |---|---|---|
 | **A (recomendada)** | A `0.1.0` continua jogo completo; o escopo é o catálogo medido no 7662, e o primeiro domínio é entrar na cena com posição/estado inicial, sem inventário, combate ou chat | preserva a meta e libera o passo 5; a lista completa continua execução, não bloqueio de A1 |
-| B | Cortar a `0.1.0` para o recorte do esqueleto; catálogo completo vira 1.1 | core desbloqueia agora; muda `wyd-0.1.0.md` §1.5/§4.2 e o gate de 100% |
+| B | Cortar a `0.1.0` para o recorte do esqueleto; catálogo completo vira 1.1 | core desbloqueia agora; muda `wyd-0.1.0.md` §1.5/§4.2 e a verificação de 100% |
 | C | Lista funcional fixa fornecida pelo dono agora | lista imediata; sem medição no 7662 e com risco de conflito |
 | D | Esperar o catálogo completo antes do passo 5 | nenhum retrabalho; o esqueleto e o caminho do fio ficam parados |
 

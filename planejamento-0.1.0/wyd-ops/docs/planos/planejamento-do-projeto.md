@@ -3,7 +3,7 @@
 > Pergunta: "qual é a ordem real de execução do projeto, o que bloqueia cada passo, quem responde por ele e como se prova que o passo saiu do caminho?"
 > Público: produto, arquitetura, operador da captura, QA da segunda leitura, equipes dos 13 sistemas e agentes
 > Dono: `wyd-ops` (processo e ordem); cada etapa cita o sistema dono da tarefa e a página dona do número
-> Base: `planejamento-0.1.0/wyd-0.1.0.md`; `planejamento-0.1.0/status-planejamento.md`; `planejamento-0.1.0/wyd-client/docs/planos/programa-de-captura.md`; `planejamento-0.1.0/wyd-client/docs/planos/guias-de-captura.md`; `planejamento-0.1.0/wyd-client/docs/planos/roteiro-manual-de-captura-a1.md`; `planejamento-0.1.0/wyd-client/docs/specs/pacote-de-decisao-captura-a1.md`; `planejamento-0.1.0/wyd-server/docs/specs/endpoint-de-captura.md`; `planejamento-0.1.0/wyd-protocol/wyd-protocol-0.1.0.md` §9.1; medições de 2026-12-04
+> Base: `planejamento-0.1.0/wyd-0.1.0.md`; `planejamento-0.1.0/checklist-aceite-donos.md`; `planejamento-0.1.0/wyd-client/docs/planos/programa-de-captura.md`; `planejamento-0.1.0/wyd-client/docs/planos/guias-de-captura.md`; `planejamento-0.1.0/wyd-client/docs/planos/roteiro-manual-de-captura-a1.md`; `planejamento-0.1.0/wyd-client/docs/specs/pacote-de-decisao-captura-a1.md`; `planejamento-0.1.0/wyd-server/docs/specs/endpoint-de-captura.md`; `planejamento-0.1.0/wyd-protocol/wyd-protocol-0.1.0.md` §9.1; medições de 2026-12-04
 > Revisado em: 2026-12-04
 
 **Estado:** proposto (2026-12-04) — plano de execução consolidado, escrito sobre o estado medido do
@@ -28,16 +28,16 @@ passo a passo. O censo é de `planejamento-0.1.0/GAP_INVENTORY.md`, a matriz é 
 
 | Grandeza | Medida | Fonte |
 |---|---:|---|
-| Páginas no censo | **534** = **276 publicadas** + **258 de planejamento** | `wyd-docs-0.1.0.md` §9.1 (dono único), gate `contagens` |
+| Páginas no censo | **534** = **276 publicadas** + **258 de planejamento** | `wyd-docs-0.1.0.md` §9.1 (dono único), verificação `contagens` |
 | Estado editorial | **164 `aceito`** · **369 `proposto`** · 0 sem linha | idem |
-| Páginas montadas no site | **281** | gate `links`/`build` |
-| Páginas de issue | **112** | `status-planejamento.md` §8 |
-| Lacunas no ledger | **121** = 114 fechadas + 7 bloqueadas | `status-planejamento.md` §8; gate `lacunas` |
+| Páginas montadas no site | **281** | verificação `links`/`build` |
+| Páginas de issue | **112** | `checklist-aceite-donos.md` §8 |
+| Lacunas no ledger | **121** = 114 fechadas + 7 bloqueadas | `checklist-aceite-donos.md` §8; verificação `lacunas` |
 | Issues abertas na API | **16** = 3 `estado/bloqueada` + 11 `estado/aceita` + 2 `estado/proposta` | `gh issue list`, 2026-12-04 |
 
 As 7 lacunas bloqueadas são `LPRT-03`, `LPRT-06`, `LCLI-03`, `LNET-01`, `A11`, `A20` e `M21`. Cinco
 delas (`LPRT-03`, `LPRT-06`, `LCLI-03`, `A11` e a janela de captura) dependem da captura do cliente;
-`LNET-01` é medição autorizada e `A20`/`M21` são telas e rotas do portal (`status-planejamento.md` §9).
+`LNET-01` é medição autorizada e `A20`/`M21` são telas e rotas do portal (`checklist-aceite-donos.md` §9).
 
 ### 2.2 O cliente e o pré-voo
 
@@ -45,7 +45,7 @@ delas (`LPRT-03`, `LPRT-06`, `LCLI-03`, `A11` e a janela de captura) dependem da
 |---|---|---|
 | `WYD.exe` 7662 | **2.347.008 B**, SHA-256 `04c9d2a1235cba57f7b588347fae935a2466824ddf9d7d92e541e0cc8a27ddf8` | `sha256sum`/`stat` em `wyd-client/files/client/WYD.exe`; confere com `registro-do-cliente.md` §4 |
 | `serverlist.bin` | **7.040 B**, SHA-256 `d835aef985d7256683f5370a526bf783c72a611cccb62eba714e483370e8cec0` | idem; original, sem adaptação |
-| Conteúdo do `serverlist.bin` | grupo 1: célula 0 `http://192.168.100.3/serv00.htm`, canal 1 `192.168.100.3`, canal 2 `192.168.100.4` | `node deprecated/tools/client/serverlist.mjs --print` |
+| Conteúdo do `serverlist.bin` | grupo 1: célula 0 `http://192.168.100.3/serv00.htm`, canal 1 `192.168.100.3`, canal 2 `192.168.100.4` | `node acervo de referência do jogo --print` |
 | `sn.bin` | **143 B**, SHA-256 `6ab77fae68f77b29d53f1375c6eaeabe85728b21b8a8f0013d0bf99513cd047a` | `sha256sum` |
 | `wyd-capture-endpoint.exe` | **817.664 B** | `stat` em `crates/wyd-server/target/debug/` |
 | `wyd-peer-a1.exe` | **358.912 B** | idem |
@@ -82,7 +82,7 @@ caminho automático com cliente sintético (`guias-de-captura.md` §19), não es
 
 | Item | Estado | Fonte |
 |---|---|---|
-| Catálogo de opcodes | **198** opcodes congelados; **103** são comparados pelo build 7662 | `deprecated/docs/cliente/pacotes.md` §"O que o build 7662 realmente trata" |
+| Catálogo de opcodes | **198** opcodes congelados; **103** são comparados pelo build 7662 | `referência do cliente 7662` §"O que o build 7662 realmente trata" |
 | Layouts no crate | **23 layouts** implementados na `0.1.0` | `wyd-protocol-0.1.0.md` §9.1 |
 | Versões fechadas por captura | **0**; a `0.1.0` é pré-requisito de captura, não entrega provada | idem |
 | `ECAP` e peer A1 | implementados (loopback, porta 8281, `serv00.htm` na 80, sonda UDP, um cliente por sessão) | `endpoint-de-captura.md` §2.1/§9.2 |
@@ -94,7 +94,7 @@ caminho automático com cliente sintético (`guias-de-captura.md` §19), não es
 
 `planejamento-0.1.0/wyd-client/docs/planos/guias-de-captura.md` está **modificado e não commitado** no
 working tree (181 inserções, 68 remoções): é a revisão dos 15 guias não executados, com a regra de
-`handshake_end`, os limites provados do legado e o ensaio de §19. Este plano usa o **conteúdo do working
+`handshake_end`, os limites provados de referência e o ensaio de §19. Este plano usa o **conteúdo do working
 tree** — a regra de `handshake_end`, os limites de dois clientes e a saída do ensaio —, não o de `HEAD`.
 Nada foi commitado nem enviado. O item `B8` da §4 fecha essa pendência.
 
@@ -107,10 +107,10 @@ Nada foi commitado nem enviado. O item `B8` da §4 fecha essa pendência.
 | B3 | **Sem servidor jogável não há A2 nem `F-*`**: o peer A1 só responde 12 B e `validar_peer` recusa peer fora de loopback | `crates/wyd-server/src/capture/ecap/mod.rs`; `endpoint-de-captura.md` §2/§9.2 | Implementar o passo 0 e o esqueleto mínimo (§4 E6/E7): listener jogável, login, lista/seleção, cena e um passo | `wyd-server` | A2 com `complete=true` e tela no mundo; golden do fio |
 | B4 | **O passo 0/`EPROD` não tem issue aberta** e o plano do `wyd-server` não o nomeia | `gh issue list` (16 abertas, nenhuma de `EPROD`); `wyd-server/docs/planos/reorganizacao-em-camadas.md` | Abrir issue com DoD e página aceita antes do código (`AGENTS.md` §5.1/§5.8) | decisão do usuário autoriza; `wyd-server` escreve | issue criada, com dependência de `LPRT-03` e critério de A2 |
 | B5 | **Dois clientes não coexistem**: uma sessão do ECAP aceita um cliente e o adaptador grava `127.0.0.1`; a porta do cliente é fixa em 8281 | `crates/wyd-server/src/capture/ecap/mod.rs` (`capturar`); `wyd-client/tools/src/adapters.rs` (`PORTA_DO_CLIENTE`, `validar_listen`) | Estender o adaptador/CLI para uma segunda escuta de loopback (`127.0.0.2:8281`) com `serverlist.bin` próprio, ou decidir outra forma de dois clientes | `wyd-client` + `wyd-server` | duas sessões simultâneas, ambas `complete=true`, com troca/sussurro observados |
-| B6 | **Funções sem pacote no fio** não são capturáveis: skill, mix, baú, drop no chão, party/guilda/duelo, PvP, teleporte e clima | `deprecated/docs/cliente/roteiro-teste-manual.md` §0/§4; `guias-de-captura.md` §13–§18 | Implementar handler e payload por família nas fatias `0.4.0`–`0.7.0` antes de capturar a família | `wyd-server`/`wyd-core`/`wyd-protocol` | golden da família com ação observada, não evidência negativa |
-| B7 | **O 7662 não desenha `0x0117`**, então a recusa de senha pode ser muda | `deprecated/docs/cliente/pacotes.md` §"O que o build 7662 realmente trata"; `guias-de-captura.md` §8 | Não afirmar `0x0117`: registrar o literal exibido ou `sem mensagem visível` na ficha da recusa | operador + QA | ficha de `F-login` com o comportamento observado |
+| B6 | **Funções sem pacote no fio** não são capturáveis: skill, mix, baú, drop no chão, party/guilda/duelo, PvP, teleporte e clima | `referência do cliente 7662` §0/§4; `guias-de-captura.md` §13–§18 | Implementar handler e payload por família nas fatias `0.4.0`–`0.7.0` antes de capturar a família | `wyd-server`/`wyd-core`/`wyd-protocol` | golden da família com ação observada, não evidência negativa |
+| B7 | **O 7662 não desenha `0x0117`**, então a recusa de senha pode ser muda | `referência do cliente 7662` §"O que o build 7662 realmente trata"; `guias-de-captura.md` §8 | Não afirmar `0x0117`: registrar o literal exibido ou `sem mensagem visível` na ficha da recusa | operador + QA | ficha de `F-login` com o comportamento observado |
 | B8 | **A revisão dos guias não está commitada** | §2.5; `git status --porcelain` | Commit único da revisão, depois da revisão do dono | decisão do usuário | `git status` sem a modificação; hash do commit citado |
-| B9 | **Censo divergente fora da seção dona**: `wyd-0.1.0.md` §1.1.1 ainda cita 528/531 páginas e 255/366, contra 534/258/369 de §9.1 | as duas seções citadas | Reconciliar as citações com §9.1 sem mover o dono do número | `wyd-docs` | gate `contagens` PASS com as citações iguais |
+| B9 | **Censo divergente fora da seção dona**: `wyd-0.1.0.md` §1.1.1 ainda cita 528/531 páginas e 255/366, contra 534/258/369 de §9.1 | as duas seções citadas | Reconciliar as citações com §9.1 sem mover o dono do número | `wyd-docs` | verificação `contagens` PASS com as citações iguais |
 
 ## 4. Próximas etapas, em ordem
 
@@ -172,13 +172,13 @@ E5 é a única etapa fora da cadeia: depende de E3 e não bloqueia ninguém.
 | Payloads de autenticação e personagem sem prova de encoding | `wyd-protocol/lacunas.md` `LPRT-06` | E9 |
 | Peer A1 só responde 12 B e não encaminha ao servidor | `roteiro-manual-de-captura-a1.md` §"Peer"; `endpoint-de-captura.md` §9.2 | E7/E8 |
 | Um cliente por sessão e adaptador preso a `127.0.0.1` | `crates/wyd-server/src/capture/ecap/mod.rs` (`capturar`); `wyd-client/tools/src/adapters.rs` (`PORTA_DO_CLIENTE`) | E13 |
-| `CreateItem`/`GetItem`/`DecayItem` sem handler (drop no chão) | `deprecated/docs/cliente/roteiro-teste-manual.md` §4; `guias-de-captura.md` §14 | E14 |
+| `CreateItem`/`GetItem`/`DecayItem` sem handler (drop no chão) | `referência do cliente 7662` §4; `guias-de-captura.md` §14 | E14 |
 | Trade jogador↔jogador sem captura (layout 156 B × 154 B) | `roteiro-teste-manual.md` §4 (`CLIENT-10`); `guias-de-captura.md` §15 | E13/E14 |
 | Party, guilda, duelo, PvP/PK e guerra não implementados | `roteiro-teste-manual.md` §4; `guias-de-captura.md` §17 | E15 |
 | Skill, mix, baú, teleporte e clima sem payload | `roteiro-teste-manual.md` §4; `guias-de-captura.md` §13/§11 | E12/E11 |
 | Regen de HP/MP e respawn de NPC fora do tick | `roteiro-teste-manual.md` §4 (`N-4`, `N-5`) | E12 |
 | Colisão de jogador ausente no servidor | `roteiro-teste-manual.md` §4 (`DIV-10`/`PAR-MOV-02`) | E11 |
-| 23 layouts para um catálogo de 198 opcodes | `wyd-protocol-0.1.0.md` §9.1; `deprecated/docs/cliente/pacotes.md` | E10–E17 |
+| 23 layouts para um catálogo de 198 opcodes | `wyd-protocol-0.1.0.md` §9.1; `referência do cliente 7662` | E10–E17 |
 
 ## 7. Gaps de projeto
 
@@ -192,7 +192,7 @@ E5 é a única etapa fora da cadeia: depende de E3 e não bloqueia ninguém.
 | `#321` (peer A1) segue aberta com o peer implementado | `gh issue list`; `endpoint-de-captura.md` §9.2 | decisão do usuário + `wyd-server` |
 | Passo 0 sem issue e sem página aceita | B4 | E6 |
 | Censo citado de forma divergente no panorama | B9 | `wyd-docs` |
-| 6 seeds do cliente 7662 faltando no `wyd-db` | `status-planejamento.md` §9; `WYDDB-037`/`WYDDB-040` | trilha paralela do `wyd-db` |
+| 6 seeds do cliente 7662 faltando no `wyd-db` | `checklist-aceite-donos.md` §9; `WYDDB-037`/`WYDDB-040` | trilha paralela do `wyd-db` |
 | `LCLI-03` sem ficha assinada | `wyd-client/lacunas.md` §2 | E2/E3 |
 
 ## 8. Mapa da captura — telas e comunicações

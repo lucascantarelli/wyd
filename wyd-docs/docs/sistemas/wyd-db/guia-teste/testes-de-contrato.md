@@ -1,10 +1,8 @@
 > Pergunta: "como provo que o schema e o catálogo batem, sem abrir conexão?"
 > Público: Desenvolvedor do `wyd-db` e revisor de migration
 > Dono: equipe do `wyd-db`
-> Base: `padrao-banco.md` §10; `plano-migrations.md` §1.1, §1.3 e §7; `migrations-checklist.md` §5; `docs/planos/proposta-reorganizacao-em-camadas.md` §2
-> Revisado em: 2026-11-22
 
-**Estado:** proposto (2026-11-22)
+**Estado:** proposto.
 
 Teste de contrato é o que prova a **forma** da série sem PostgreSQL: os arquivos são contíguos, cada
 `down` derruba o que o seu `up` criou, nenhuma FK aponta para arquivo posterior, seed só aparece
@@ -25,7 +23,7 @@ resultado dependente de quem executa (`specs/regras/contrato.md` regra 7).
 nome simples e **não enxerga** `CREATE TABLE game.account (`; por isso o contrato da série nova ainda
 não roda nesse leitor e é conferência manual até o PR de ferramentas
 (`plano-migrations.md` §1.1 e §1.3) — esse limite é do leitor de catálogo, que é `contrato_catalogo`.
-O alvo `contrato_migrations` roda desde 2026-11-27 e não usa esse leitor: nove testes em 0,09 s, sem
+O alvo `contrato_migrations` roda e não usa esse leitor: nove testes em 0,09 s, sem
 banco (`specs/alvos/contrato-migrations.md` §1).
 
 ## 2. O que ele reprova
@@ -69,7 +67,7 @@ O contrato é a primeira barreira, não a prova final: um schema pode passar nel
 
 ## 5. Estado e o que não cobre
 
-- **Alvo:** `contrato_migrations` está declarado no `Cargo.toml` desde 2026-11-27 e roda em
+- **Alvo:** `contrato_migrations` está declarado no `Cargo.toml` e roda em
   `tests/contrato/contrato_migrations.rs`; `CAP-02`–`CAP-07` passam na série viva, `CAP-01` não —
   faltam `0016`, `0017`, `0018`, `0020`, `0023` e `0027` (`specs/alvos/contrato-migrations.md` §1).
 - **Leitor:** o parser atual não entende schema qualificado, view nem `INET`; até o PR de

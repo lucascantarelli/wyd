@@ -28,7 +28,7 @@ GRANT SELECT, INSERT ON game.account TO wyd_admin;
 GRANT INSERT ON game.account_wallet TO wyd_admin;
 ```
 
-O provisionamento de conta de jogo é do `wyd-admin` (`RF-POR-004`, `ADR-POR-0002`): ele grava a conta e a carteira com saldo zero na mesma transação. O portal não escreve em `game`; ele chama `POST /accounts`.
+O provisionamento de conta de jogo é do `wyd-admin` (`RF-POR-004`): ele grava a conta e a carteira com saldo zero na mesma transação. O portal não escreve em `game`; ele chama `POST /accounts`.
 
 - `INSERT` na carteira **acrescenta** ao que `0026` já deu (`SELECT`, `UPDATE`).
 - Não há `UPDATE` nem `DELETE` em `game.account` para o admin.

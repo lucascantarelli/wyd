@@ -1,10 +1,8 @@
 > Pergunta: "que contas e que dado existem para testar, e o que nunca pode ser usado?"
 > Público: Desenvolvedor, QA e operação
 > Dono: equipe do `wyd-db` com QA
-> Base: `AGENTS.md` §8; `lacunas.md` `M19`; `pendencias-de-fechamento.md` §6.6.5 (`Q-BLK-05` = A, 2026-11-24); `docs/planos/plano-de-dados-e-seeds.md`
-> Revisado em: 2026-11-24
 
-**Estado:** proposto (2026-11-24)
+**Estado:** proposto.
 
 Cinco contas cobrem os cinco papéis que o teste precisa provar. O seed de desenvolvimento ainda **não
 existe** (code `seeds/dev.sql` é planejado) e a senha única é a decidida em `M19` — esta página não
@@ -34,7 +32,7 @@ distintos, e juntá-los faria o teste atribuir ao staff uma ação que só `admi
 - A senha única de desenvolvimento é a de `lacunas.md` `M19`; o valor mora no seed ou no `.env`, nunca
   nesta página, em log ou em fixture versionada (`AGENTS.md` §5, item 7).
 - Não usa valor do cliente 7662: as 6 seeds da série são dado de origem e seguem bloqueadas
-  (`pendencias-de-fechamento.md` §4.2).
+  (`lacunas.md` §4.2).
 
 ## 3. Como provisionar
 
@@ -44,7 +42,7 @@ distintos, e juntá-los faria o teste atribuir ao staff uma ação que só `admi
 | 2 | aplicar a série | ledger com uma entrada por arquivo da série |
 | 3 | aplicar `seeds/dev.sql` | 5 contas e 1 personagem por conta de jogo |
 | 4 | conferir a contagem declarada no próprio seed | contagem igual à do arquivo |
-| 5 | rodar a suíte | alvos verdes; o `Cargo.toml` declara **6** alvos desde 2026-11-27, e `contrato_catalogo`, `sistema_sessoes` e `sistema_stack_caps` seguem `P` (medido em 2026-11-29) |
+| 5 | rodar a suíte | alvos verdes; o `Cargo.toml` declara **6** alvos, e `contrato_catalogo`, `sistema_sessoes` e `sistema_stack_caps` seguem `P` |
 
 A DSN de provisionamento é `WYD_DB_TEST_URL` (`wyd_migrator`, banco descartável —
 [`testes-de-sistema.md`](testes-de-sistema.md), seção “DSN de teste”). Recriar o banco entre execuções é o padrão, não a
@@ -63,5 +61,5 @@ exceção.
 
 - **Os nomes das contas:** ficam no `seeds/dev.sql` quando ele existir; esta página não inventa login.
 - **O formato do seed e a ferramenta que o aplica:** decisão da onda de código.
-- **Cobertura, gate e regra de `SKIP`:** é [`gates-e-anti-skip.md`](gates-e-anti-skip.md).
+- **Cobertura, verificação e regra de `SKIP`:** é [`gates-e-anti-skip.md`](gates-e-anti-skip.md).
 - **Quantas contas o `wyd-bots` cria por cenário:** é do planejamento do `wyd-bots` (`Q-BOT-2`).

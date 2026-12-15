@@ -153,8 +153,8 @@ DROP TABLE game.character_item;
 | `slot` | `SMALLINT` | não | — | Slot 0–79: 0–15 equip, 16–79 carry (`H`, `Equip`/`Carry` do `STRUCT_MOB`). |
 | `item_index` | `INTEGER` | não | — | Índice do item no cliente (`STRUCT_ITEM.sIndex`, `H`); sem FK, catálogo em `0014`. |
 | `qty` | `INTEGER` | não | `1` | Quantidade empilhada, no mínimo 1. |
-| `flags` | `INTEGER` | não | `0` | Flags de instância do legado (`character_items.flags`, `H`); semântica a reverificar. |
-| `refine` | `SMALLINT` | não | `0` | Nível de refino 0–15 (`H`, legado `refine`). |
+| `flags` | `INTEGER` | não | `0` | Flags de instância de referência (`character_items.flags`, `H`); semântica a reverificar. |
+| `refine` | `SMALLINT` | não | `0` | Nível de refino 0–15 (`H`, referência `refine`). |
 | `ancient` | `BOOLEAN` | não | `false` | Item Ancient, exceção da regra de gema (`H`). |
 | `gem_effect` | `SMALLINT` | não | `0` | Efeito da gema, 0–4 (`H`, `EF_SANC`). |
 | `gem_value` | `SMALLINT` | não | `0` | Valor da gema, não negativo; anda junto com o efeito. |
@@ -165,7 +165,7 @@ DROP TABLE game.character_item;
 | Coluna | Tipo | Nulo | Default | O que é / origem |
 |---|---|---|---|---|
 | `account_id` | `BIGINT` | não | — | Dono; FK `CASCADE` para `game.account` (`0005`). |
-| `slot` | `SMALLINT` | não | — | Slot do baú 0–127 (`H`, legado `vault_items`). |
+| `slot` | `SMALLINT` | não | — | Slot do baú 0–127 (`H`, referência `vault_items`). |
 | `item_index` | `INTEGER` | não | — | Índice do item no cliente; sem FK. |
 | `qty` / `flags` / `refine` / `ancient` / `gem_effect` / `gem_value` | mesmos tipos de `character_item` | não | 1 / 0 / 0 / false / 0 / 0 | Mesmas regras de instância do item. |
 | `created_at` / `updated_at` | `TIMESTAMPTZ` | não | `now()` | Marcas de tempo com trigger. |
@@ -176,7 +176,7 @@ DROP TABLE game.character_item;
 |---|---|---|---|---|
 | `character_id` | `BIGINT` | não | — | Dono do slot; parte da FK composta. |
 | `slot` | `SMALLINT` | não | — | Slot do inventário do personagem; FK composta fecha com `character_item`. |
-| `pity` | `SMALLINT` | não | `0` | Tentativas sem sucesso, 0–20 (`H`, legado `0043`). |
+| `pity` | `SMALLINT` | não | `0` | Tentativas sem sucesso, 0–20 (`H`, referência `0043`). |
 | `created_at` / `updated_at` | `TIMESTAMPTZ` | não | `now()` | Marcas de tempo com trigger. |
 
 ## 7. Contratos e invariantes
@@ -246,7 +246,7 @@ As cinco escolhas de forma foram decididas com o lote em 2026-11-20:
 
 | # | Escolha | O que o lote fixa |
 |---|---|---|
-| 1 | Baú da conta ou do personagem | da **conta** (`vault_item.account_id`), como no legado |
+| 1 | Baú da conta ou do personagem | da **conta** (`vault_item.account_id`), como na referência |
 | 2 | Personagem e baú na mesma tabela | **não**: duas tabelas com as mesmas colunas de item |
 | 3 | Quantidade e durabilidade | `qty` por linha (empilhamento); durabilidade não vira coluna |
 | 4 | Limite de slots | personagem 0–79; baú 0–127 |

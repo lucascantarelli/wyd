@@ -1,7 +1,7 @@
 > Pergunta: "como um personagem nasce, como nome e vaga são reservados e como a sessão passa a apontar para ele?"
 > Público: Produto / gestão e arquitetura
 > Dono: equipe do `wyd-db`
-> Base: `migrations/0006_game_character.md` §3–§7; `migrations/0007_game_session.md` §6.2 e §7; `migrations/0009_game_inventory.md` §4; `guia-desenvolvedor/portas-e-contratos.md` §5; `lacunas.md` `A14`; `pendencias-de-fechamento.md` §4.2
+> Base: `migrations/0006_game_character.md` §3–§7; `migrations/0007_game_session.md` §6.2 e §7; `migrations/0009_game_inventory.md` §4; `guia-desenvolvedor/portas-e-contratos.md` §5; `lacunas.md` `A14`; `lacunas.md` §4.2
 > Revisado em: 2026-11-24
 
 **Estado:** proposto (2026-11-24)

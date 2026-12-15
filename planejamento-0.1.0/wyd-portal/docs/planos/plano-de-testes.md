@@ -66,13 +66,13 @@ com `npm run test:ui` (`npx playwright test` sob o script que sobe o ambiente).
 
 ## CI, cobertura e monitoramento
 
-- **CI:** o job `portal / F1–F11` de `.github/workflows/ci.yml` roda `npm run typecheck`,
+- **CI:** o job `portal` de `.github/workflows/ci.yml` roda `npm run typecheck`,
   `npm run test:contrato:abuso`, `npm run build`, `npm run test:e2e:planejamento`, `make e2e-fronteira` e
   `npm run test:ui` contra PostgreSQL 17, com `chromium` instalado no passo do UI E2E; o job `imagem`
   constrói a imagem. `npm test` e `npm run test:coverage` ainda não existem no `package.json` e não têm job.
-- **Cobertura:** o alvo é 85% (`RNF-POR-006`), medido no gate do sistema; `npm run test:coverage` ainda não existe no `package.json` e não há job de cobertura para o portal.
+- **Cobertura:** o alvo é 85% (`RNF-POR-006`), medido na verificação do sistema; `npm run test:coverage` ainda não existe no `package.json` e não há job de cobertura para o portal.
 - **Monitoramento:** Latência e status por rota, `trace_id`, erros de BFF, cache hit/miss e falha das fontes Prometheus/Loki. A página `arquitetura/monitoramento.md` é o dono; fonte fora aparece como “não medido”, nunca como zero.
-- **Critério verificável:** o comando de teste e o gate de documentação exit 0; nenhuma falha é mascarada por `| tail`, `--no-fail-fast` ou `SKIP` silencioso.
+- **Critério verificável:** o comando de teste e a verificação de documentação exit 0; nenhuma falha é mascarada por `| tail`, `--no-fail-fast` ou `SKIP` silencioso.
 
 ## Critério de saída da `0.1.0`
 

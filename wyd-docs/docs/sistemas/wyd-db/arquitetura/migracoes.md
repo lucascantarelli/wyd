@@ -1,17 +1,15 @@
 > Pergunta: "por que a série e o runner têm estas regras — ledger por versão, checksum do arquivo inteiro, transação por arquivo, lock com chave própria e `down` obrigatório?"
 > Público: Arquiteto de schema e desenvolvedor que for mexer em `crates/wyd-db/src/migracao/` ou na série
 > Dono: equipe do `wyd-db`
-> Base: `docs/planos/proposta-reorganizacao-em-camadas.md` §2–§6, `plano-migrations.md` §2, `adr/adr-db-0002-runner-de-migrations-proprio.md`
-> Revisado em: 2026-11-18
 
-**Estado:** proposto (2026-11-18)
+**Estado:** proposto.
 
 Esta página responde **por que** as regras existem. O **contrato** — assinatura, tipo, variante de
 erro e código de saída — mora em `crates/wyd-db/src/migracao/`, no plano de camadas do `wyd-db`
 (`planejamento-0.1.0/wyd-db/docs/planos/proposta-reorganizacao-em-camadas.md`) e no
 `plano-migrations.md`, e esta página só o cita ([`../convencoes.md`](../convencoes.md) §*Nota de
 enunciação*). A série e o módulo existem no repositório: **38 arquivos** em
-`crates/wyd-db/migrations/` e o runner em `src/migracao/` (`V`, 2026-12-14).
+`crates/wyd-db/migrations/` e o runner em `src/migracao/`.
 
 ## 1. Duas perguntas que não se misturam
 
@@ -68,7 +66,7 @@ Um arquivo aplicado é **imutável**, e o checksum é o que transforma essa fras
   são conteúdo; um só é o que o editor acrescenta.
 - **Consequência aceita**: corrigir um comentário num arquivo já aplicado é erro de checksum, e o
   caminho é arquivo novo. É desconfortável de propósito — reescrever o passado é o que o ledger existe
-  para impedir. A alternativa (confiar em disciplina) já falhou na série herdada.
+  para impedir. A alternativa (confiar em disciplina) não protege.
 
 Contrato em `docs/planos/proposta-reorganizacao-em-camadas.md` §4 e `docs/planos/proposta-reorganizacao-em-camadas.md`; o fluxo de detecção está em
 `docs/planos/proposta-reorganizacao-em-camadas.md`.
@@ -102,10 +100,8 @@ trabalho inteiro — não a uma instrução.
 
 - **Lock de sessão (`pg_advisory_lock`), não de transação**: a sessão atravessa uma transação por
   arquivo; o lock `xact` seria liberado entre arquivos e outro processo entraria no meio.
-- **Chave própria, `0x5759_4404`**, e não a herdada (`0x5759_4401`): binário antigo e novo não devem
-  serializar entre si durante a troca de série — eles não aplicam o mesmo formato de ledger, e
-  compartilhar o lock daria a falsa impressão de que um espera pelo outro com segurança. O custo é
-  aceito e registrado na ADR: durante a janela de troca, os dois não se enxergam.
+- **Chave própria, `0x5759_4404`**: evita colisão com locks de outras ferramentas; o custo é aceito
+  e registrado na ADR.
 - **Espera limitada**: `lock_timeout` configurável, padrão curto; estourou, o erro diz "outro processo
   está migrando; verifique `pg_locks`". Boot pendurado é pior que boot que falha com instrução.
 - **Sem `unlock` na porta**: liberar é devolver a conexão dedicada. Expor `unlock` permitiria liberar
@@ -141,7 +137,7 @@ Regra de série em `plano-migrations.md` §2; forma e recusa do parser em `docs/
 | `down` opcional | reversão não testada e arquivo que ninguém consegue desfazer |
 | `BEGIN`/`COMMIT` dentro do `.sql` | a série fecharia o que o runner abriu e a atomicidade deixaria de ser do contrato |
 | `CREATE INDEX CONCURRENTLY`, `VACUUM`, `ALTER TYPE … ADD VALUE` | não rodam dentro de transação; a mensagem precisa dizer isso, não falhar por acidente |
-| baseline por schema pré-existente | "já tem tabela, então já está aplicado" é como a série herdada marcou tudo sem executar |
+| baseline por schema pré-existente | "já tem tabela, então já está aplicado" marca tudo como aplicado sem executar |
 | `ALTER TABLE` corretivo no `up` | série de instalação, não de evolução: desenho errado se conserta na origem |
 
 As três primeiras linhas são contrato do runner (`docs/planos/proposta-reorganizacao-em-camadas.md` §3–§6); a de baseline e a de
@@ -175,7 +171,7 @@ arquivo, ADR.
 | transação, `search_path` e commit | `docs/planos/proposta-reorganizacao-em-camadas.md` §6 + `docs/planos/proposta-reorganizacao-em-camadas.md` e `docs/planos/proposta-reorganizacao-em-camadas.md` |
 | comandos, `down --to` e códigos de saída | `docs/planos/proposta-reorganizacao-em-camadas.md` §8 e §11 + `docs/planos/proposta-reorganizacao-em-camadas.md` |
 | a decisão estrutural e o que ela custa | [`ADR-DB-0002`](adr/adr-db-0002-runner-de-migrations-proprio.md) |
-| numeração, ordem, seeds e gates da série | `plano-migrations.md` §2–§4 e §7 |
+| numeração, ordem, seeds e checks da série | `plano-migrations.md` §2–§4 e §7 |
 
 ## 6. O que reabre a decisão
 

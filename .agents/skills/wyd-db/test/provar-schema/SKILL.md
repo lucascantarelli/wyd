@@ -16,14 +16,11 @@ antes — a prova mede o schema, não a existência da linha.
 
 ## Pré-requisitos
 
-- Docker disponível: `make db-up` sobe o serviço `db` (PostgreSQL 17, base `wyd`, `127.0.0.1:5432`,
-  `postgres`/`test`). `make db-down` derruba.
-- Papéis criados por `wyd-ops/scripts/ci/db-prepare.sh` (`wyd_owner`, `wyd_migrator`, `wyd_game`,
-  `wyd_portal`, `wyd_admin`, `wyd_read`) — o preflight do runner recusa outro papel. Sem `psql` no
-  host o script não roda direto; o caminho que funciona é dentro do container:
-  `docker compose exec -T -e PGDATABASE=wyd -e PGUSER=postgres db bash -s -- nologin < wyd-ops/scripts/ci/db-prepare.sh`
-  (troque `nologin` por `migrator` para o `runner_pg`). Sem os papéis, o `up` do ciclo morre em
-  `role "wyd_owner" does not exist` (medido 2026-11-27).
+- Docker disponível e `.env` local: `docker compose up -d --wait db` sobe o serviço `db` (PostgreSQL 17,
+ base `wyd`, `127.0.0.1:5432`). Use `docker compose up -d --wait db` e `docker compose run --rm db-init`.
+- Papéis e série: o serviço `db-init` do Compose provisiona os papéis, aplica a série e carrega o seed
+  de dev (`docker compose run --rm db-init`). Sem os papéis, o `up` do ciclo morre em
+  `role "wyd_owner" does not exist`; rode o `db-init` antes.
 - Série contígua em `crates/wyd-db/migrations/`.
 
 ## Passos
@@ -31,7 +28,7 @@ antes — a prova mede o schema, não a existência da linha.
 1. **Camada estrutural** — banco vazio, série aplicada em ordem, sem `ERROR`:
 
    ```bash
-   make db-up
+ docker compose up -d --wait db
    for r in wyd_owner wyd_migrator wyd_game wyd_portal wyd_admin wyd_read; do
      docker compose exec -T db psql -U postgres -d wyd -qtAc \
        "SELECT 1 FROM pg_roles WHERE rolname='$r'" | grep -q 1 ||
@@ -44,8 +41,7 @@ antes — a prova mede o schema, não a existência da linha.
    done
    ```
 
-   Com `psql` no host, use o caminho canônico:
-   `PGHOST=127.0.0.1 PGPORT=5432 PGUSER=postgres PGPASSWORD=test PGDATABASE=wyd bash wyd-ops/scripts/ci/apply-series.sh`.
+   Com `psql` no host, use o mesmo laço via `docker compose exec`.
 
 2. **Camada de contrato** — o que a página promete existe com o tipo prometido:
    `docker compose exec -T db psql -U postgres -d wyd -c '\d content.<tabela>'`, contagem de índices e
@@ -55,7 +51,7 @@ antes — a prova mede o schema, não a existência da linha.
    variável é `WYD_DB_TEST_CONTAINER` (é o caminho de quem não tem `psql`, como esta máquina):
 
    ```bash
-   # local, sem psql instalado: usa o container do make db-up
+   # local, sem psql instalado: usa o container do serviço db
    WYD_DB_TEST_CONTAINER=$(docker compose ps -q db) \
    WYD_DB_TEST_USER=postgres WYD_DB_TEST_DB=wyd \
      cargo test --manifest-path crates/wyd-db/Cargo.toml --test sistema -- --test-threads=1
@@ -66,8 +62,8 @@ antes — a prova mede o schema, não a existência da linha.
      cargo test --manifest-path crates/wyd-db/Cargo.toml --test sistema -- --test-threads=1
    ```
 
-   Os três alvos não têm o mesmo caminho de conexão. Medido em 2026-11-27 na base `wyd` do
-   `make db-up`:
+   Os três alvos não têm o mesmo caminho de conexão. Medido na base `wyd` do serviço
+ `db` (hoje `docker compose up -d --wait db`):
 
    | Alvo | Caminho aceito | Comando | Espera |
    |---|---|---|---|
@@ -77,9 +73,9 @@ antes — a prova mede o schema, não a existência da linha.
 
    O `runner_pg` fala `sqlx` e lê **apenas** `WYD_DB_TEST_URL`; ele não aceita
    `WYD_DB_TEST_CONTAINER`. Com só a variável de container, os casos falham em 0,01 s com
-   "WYD_DB_TEST_URL não definida". Ele exige o banco preparado com `db-prepare.sh migrator` (papel
-   `wyd_migrator` com `LOGIN`) e não aplica a série; `reversibilidade_pg` aplica a série e desfaz, por
-   isso precisa dos papéis do bloco de pré-requisitos.
+   "WYD_DB_TEST_URL não definida". Ele exige o banco preparado com o papel `wyd_migrator` com `LOGIN`
+   (o `db-init` provisiona os papéis) e não aplica a série; `reversibilidade_pg` aplica a série e
+   desfaz, por isso precisa dos papéis do bloco de pré-requisitos.
 4. **Camada de ciclo** — aplicar `down` e aplicar `up` de novo devolve o mesmo estado; se sobrar
    objeto, o `down` está incompleto.
 5. **Registre a evidência** na página (§ prova de execução) e no comentário da issue: comando, saída
@@ -90,8 +86,8 @@ antes — a prova mede o schema, não a existência da linha.
 | Alegação | Prova |
 |---|---|
 | série sobe do zero | laço do passo 1 sem `ERROR`; contagem de arquivo e tabela fica com `plano-migrations.md` §3 |
-| ordem aceita pelo runner | `runner_pg` verde **por `WYD_DB_TEST_URL`** (casos, 31 s em 2026-11-27), sem `NotContiguous` |
-| `down` reverte | `reversibilidade_pg` verde (casos, 45 s em 2026-11-27); `to_regclass('content.<tabela>')` nulo depois do `down` |
+| ordem aceita pelo runner | `runner_pg` verde **por `WYD_DB_TEST_URL`**, sem `NotContiguous` |
+| `down` reverte | `reversibilidade_pg` verde; `to_regclass('content.<tabela>')` nulo depois do `down` |
 | nada quebrou no resto | `make doc-build` |
 
 ## Quando parar e perguntar
@@ -109,6 +105,6 @@ antes — a prova mede o schema, não a existência da linha.
 - **Tentar `runner_pg` pelo container**: esse alvo não lê `WYD_DB_TEST_CONTAINER`; ele para em
   "WYD_DB_TEST_URL não definida" e nenhum dos casos roda, sem aviso de ambiente incompleto.
 - **Rodar `reversibilidade_pg` em banco sem os papéis**: o `up` morre em `role "wyd_owner" does not
-  exist`; rode `db-prepare.sh nologin` (dentro do container, se não houver `psql` no host) antes.
+ exist`; rode `docker compose run --rm db-init` antes do ciclo.
 - **Concluir pelo `up`**: sem o ciclo, `down` quebrado passa.
-- **`make doc-build` completo em vez de `make doc-build`** a cada passo: use o curto no ciclo e o completo ao fim.
+- **Usar `make doc-build` como prova de schema**: ele só prova o site (links e âncoras); a prova do banco é o ciclo e os alvos `cargo`.

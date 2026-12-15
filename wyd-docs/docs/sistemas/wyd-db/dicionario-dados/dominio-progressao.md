@@ -1,10 +1,8 @@
 > Pergunta: "como o personagem progride — skills, linhagem, afetos e chaos — e o que o banco guarda de cada um?"
 > Público: Arquiteto de schema e desenvolvedor do `wyd-db`
 > Dono: equipe do wyd-db
-> Base: `ddl-confirmado.md` §5.11, §5.19; `migrations-checklist.md` §2; `0008_game_skills.md`
-> Revisado em: 2026-11-21
 
-**Estado:** proposto (2026-11-21) — DDL fechado, série não aplicada.
+**Estado:** proposto.
 
 ## Propósito do domínio
 
@@ -77,7 +75,7 @@ continua fora por decisão (§5.19), não por esquecimento.
 
 | Ponto | Falta |
 |---|---|
-| mapa `category` 0–3 → nome | vem do cliente; o planejamento novo não reverificou |
+| mapa `category` 0–3 → nome | vem do cliente; o especificação atual não reverificou |
 | regra de maestria por classe acima do teto global | `mastery_cap` é 320 por default; a regra de redução é do runtime |
-| efeito de cada `affect_type` | tabela de efeitos do legado, sem trace no planejamento novo |
+| efeito de cada `affect_type` | tabela de efeitos de referência, sem trace no especificação atual |
 | efeito de `cp` fora da faixa | -75..75 é faixa do cliente; o que acontece no limite é regra de jogo |

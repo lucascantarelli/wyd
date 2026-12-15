@@ -1,11 +1,8 @@
 > Pergunta: "quais unidades de código o `wyd-admin` tem, qual é a API de cada uma e o que ela não pode violar?"
 > Público: Desenvolvedor do `wyd-admin`
 > Dono: equipe do wyd-admin
-> Base: [contrato C4](contrato-c4.md); `ações` (`planejamento-0.1.0/wyd-admin/docs/specs/acoes.md`); `crates/wyd-admin/` (medido em 2026-12-01)
-> Revisado em: 2026-12-01
 
-**Estado:** proposto (2026-11-21; árvore real medida em 2026-12-01). O crate tem 33 arquivos `.rs`,
-testes de lib e seis alvos PostgreSQL; as 11 rotas de ação e as três utilitárias são atendidas.
+**Estado:** proposto. O crate tem 33 arquivos `.rs`, testes de lib e seis alvos PostgreSQL; as 11 rotas de ação e as três utilitárias são atendidas.
 
 ## `http`
 
@@ -112,7 +109,7 @@ testes de lib e seis alvos PostgreSQL; as 11 rotas de ação e as três utilitá
 
 ## Árvore de código e de teste
 
-Medida em 2026-12-01: 33 arquivos `.rs` em `src/`, 8.776 linhas; seis arquivos em `tests/`, 4.314
+Medida: 33 arquivos `.rs` em `src/`, 8.776 linhas; seis arquivos em `tests/`, 4.314
 linhas; cenários PostgreSQL.
 
 ```text
@@ -136,6 +133,5 @@ tests/
 └── auditoria.rs         # audit_id e replay (4)
 ```
 
-Os alvos `contrato.rs`, `acoes.rs`, `idempotencia.rs` e `papel.rs` que o plano original previa não
-existem como arquivos separados: a cobertura equivalente está nos módulos `src/contrato/*` e nos seis
+Os alvos `contrato.rs`, `acoes.rs`, `idempotencia.rs` e `papel.rs` não existem como arquivos separados: a cobertura equivalente está nos módulos `src/contrato/*` e nos seis
 alvos acima. Criar arquivo novo só se uma capacidade deixar de ser provada por esses alvos.

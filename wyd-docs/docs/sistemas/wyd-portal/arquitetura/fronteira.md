@@ -1,15 +1,12 @@
 > Pergunta: "onde o portal termina e onde começam o `wyd-db` e o `wyd-admin`, e o que cada um pode exigir do outro?"
 > Público: Desenvolvedor novo e arquitetura
 > Dono: arquitetura
-> Base: `M21` (`wyd-db/lacunas.md` §2.3); `wyd-db/ddl-confirmado.md` §1/§2; `AGENTS.md` §5/§6; `wyd-portal-prompt.md` §5/§6
-> Revisado em: 2026-12-04
 
-**Estado:** aceito (2026-11-20); armaria e mercado no escopo em 2026-11-22; implementação conferida
-em 2026-12-04 (`V`)
+**Estado:** aceito — implementação conferida (`V`).
 
 O portal é a única superfície onde pessoa e staff tocam o sistema fora do cliente 7662. Ele **não**
 decide regra de jogo: lê estado e pede operação. Este texto fixa a fronteira, e o contrato de escrita
-de estado de jogo foi decidido em 2026-11-20 (`LAC-POR-01`): **quem escreve em `game` é o
+de estado de jogo foi decidido (`LAC-POR-01`): **quem escreve em `game` é o
 `wyd-admin`**, nunca o BFF do portal.
 
 ## 1. O que o portal faz
@@ -17,7 +14,7 @@ de estado de jogo foi decidido em 2026-11-20 (`LAC-POR-01`): **quem escreve em `
 1. Autentica pessoa no portal (e-mail/senha, sessão revogável e tokens de cerimônia) e mantém a
    conta de jogo ligada à pessoa.
 2. Serve o portal público: home, notícias, rankings, WYDpedia, atlas, **armaria pública do personagem**
-   e **mercado global com leilão em crédito do portal** (F7–F11, decididos em 2026-11-22), com conteúdo
+   e **mercado global com leilão em crédito do portal**, com conteúdo
    do schema `content` e agregados do jogo.
 3. Serve a área administrativa: NOC, jogadores e contas, economia, CMS, launcher, logs, segurança e as
    seis telas de monitoramento, além da configuração do servidor com trilha de auditoria (`M21`).
@@ -31,7 +28,7 @@ de estado de jogo foi decidido em 2026-11-20 (`LAC-POR-01`): **quem escreve em `
 | protocolo de fio CPSock, opcodes e offsets | `wyd-protocol` |
 | sessão de jogo e topologia de canal | `wyd-server` (estado em `game.session`/`server_channel`) |
 | DDL, migrations, adapters e pool | `wyd-db` |
-| API interna de staff, jobs e ações privilegiadas | `wyd-admin` (C4 proposto em 2026-11-22) |
+| API interna de staff, jobs e ações privilegiadas | `wyd-admin` |
 | patch, manifesto e integridade de arquivo do cliente | `wyd-launcher` / `wyd-ops` |
 | hospedagem, backup, monitoração de infraestrutura | `wyd-ops` |
 
@@ -45,11 +42,11 @@ de estado de jogo foi decidido em 2026-11-20 (`LAC-POR-01`): **quem escreve em `
 | C4 | Escrita em `game` e ação no processo (kick, broadcast, manutenção, ajuste de saldo) | portal → `wyd-admin` | HTTP/JSON interno com timeout, chave de idempotência e erro tipado | `4xx` de validação, `5xx` de execução; nenhum é traduzido em escrita local | arquitetura + `wyd-admin` |
 | C5 | Conteúdo de catálogo (`content.*`) | portal → banco | leitura; escrita só via CMS, com revisão | — | portal + `wyd-db` |
 
-**C4 foi decidido em 2026-11-20 (`LAC-POR-01`).** O `wyd-admin` é o **único executor** de escrita em
+**C4 foi decidido (`LAC-POR-01`).** O `wyd-admin` é o **único executor** de escrita em
 `game`; o portal chama a API interna e não tem credencial de banco. O portal fala com o gateway por
 `src/adaptadores/saida/gateway/portal.ts` e o cliente do `wyd-admin` vive em
 `src/adaptadores/saida/admin/cliente.ts`; o E2E sobe o binário real do `wyd-admin` e não usa mais
-servidor falso. O fechamento de leilão vencido (`LAC-POR-09`, fechada em 2026-11-23) usa esse mesmo
+servidor falso. O fechamento de leilão vencido usa esse mesmo
 C4: o `wyd-admin` executa o lote e o `wyd-ops` agenda/alerta, sem escrita direta em `game`. `P-17`
 continua valendo: o portal não lê `game` direto e recebe os dados pelas rotas do gateway.
 
@@ -94,10 +91,10 @@ continua valendo: o portal não lê `game` direto e recebe os dados pelas rotas 
 | Assunto | Onde fecha |
 |---|---|
 | Forma do contrato HTTP do `wyd-admin` (rotas, payload, códigos) | planejamento do `wyd-admin`, ainda inexistente |
-| Tabelas de CMS e de launcher no `wyd-db` | lote `0030` aprovado em 2026-11-20: 4 tabelas em `portal`; série **35 arquivos / 109 tabelas** (`lacunas.md` §3) |
+| Tabelas de CMS e de launcher no `wyd-db` | lote `0030`: 4 tabelas em `portal`; série **35 arquivos / 109 tabelas** (`lacunas.md` §3) |
 | Autenticação de staff com segundo fator | decidido em `LAC-POR-05` (TOTP em `portal.person_authenticator`), com DDL no lote `0031` (`ddl-confirmado.md` §5.20) |
-| Telemetria de CPU/RAM/latência, logs e painéis | decidido em `LAC-POR-06` (reconfirmada em 2026-11-20): Prometheus, Loki e Grafana do `wyd-ops`; portal consulta a API — fonte e degradação em `monitoramento.md` |
+| Telemetria de CPU/RAM/latência, logs e painéis | decidido em `LAC-POR-06`: Prometheus, Loki e Grafana do `wyd-ops`; portal consulta a API — fonte e degradação em `monitoramento.md` |
 | Forma do contrato de métricas (URL, credencial, intervalo, retenção) | `monitoramento.md` §4/§6 fixa nomes e fontes; o valor e a retenção definitiva são do `wyd-ops` |
 
 *Página de planejamento. As rotas, os componentes e as consultas existem em `wyd-portal/`; a custódia
-real do `wyd-admin` e a produção continuam fora do que foi exercitado (`V`, 2026-12-04).*
+real do `wyd-admin` e a produção continuam fora do que foi exercitado.*

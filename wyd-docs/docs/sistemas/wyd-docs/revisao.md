@@ -1,14 +1,12 @@
 > Pergunta: "o que o revisor confere, o que bloqueia e como o veredito fica registrado?"
 > Público: Revisor de documentação e autor que vai receber a revisão
 > Dono: equipe do wyd-docs
-> Base: `wyd-docs-0.1.0.md` §9; `wyd-ops/proposta-gestao-github-e-ambientes.md` §3.7; `lacunas.md` §1
-> Revisado em: 2026-11-19
 
-**Estado:** aceito (2026-11-19)
+**Estado:** aceito.
 
 # wyd-docs — critério de revisão
 
-**Norma aceita pelo dono de `documentação` em 2026-11-19 (`V`; fase 3 em `wyd-docs-0.1.0.md`
+**Norma aceita pelo dono de `documentação` (`V`; fase 3 em `wyd-docs-0.1.0.md`
 §9).** Este é o critério de revisão do site; o critério de cada sistema dono continua valendo
 para o conteúdo dele — por exemplo `wyd-docs/docs/sistemas/wyd-db/convencoes.md` e `wyd-docs/docs/sistemas/wyd-protocol/convencoes.md`.
 
@@ -24,7 +22,7 @@ para o conteúdo dele — por exemplo `wyd-docs/docs/sistemas/wyd-db/convencoes.
 | Autor não aprova o próprio PR | obrigatório | `wyd-ops` §3.7 |
 | Quem revisa | alguém que não escreveu a página, com acesso ao sistema dono | `wyd-ops` §3.7 |
 | Quantos | uma leitura | `wyd-ops` §3.7 |
-| Aprovação exigida pelo ruleset | **nenhuma** (`required_approving_review_count: 0`) | ruleset `develop — PR obrigatório`, medido em 2026-11-19 |
+| Aprovação exigida pelo ruleset | **nenhuma** (`required_approving_review_count: 0`) | ruleset `develop — PR obrigatório` |
 | Efeito | página fica `proposto` até a segunda leitura | §4, adiante |
 
 O ruleset não exige aprovação porque não há segundo revisor fixo; a decisão está registrada em
@@ -45,7 +43,7 @@ conforme §3.
 ### 2.2 Evidência
 
 O que cada marca exige é de `convencoes.md` §5, e número com fonte e data, sem cópia do dono, é de
-§5.1. O que é só da revisão: nenhuma conclusão se apoia em `deprecated/` como se fosse fato
+§5.1.
 (`AGENTS.md` §3).
 
 ### 2.3 Dono e escopo
@@ -59,7 +57,7 @@ O que cada marca exige é de `convencoes.md` §5, e número com fonte e data, se
 
 - ☐ a lacuna correspondente foi atualizada no mesmo PR, se a página fechou decisão;
 - ☐ o plano do sistema aponta a página, se ela é nova;
-- ☐ o gate foi rodado e a saída está no PR;
+- ☐ o build estrito (`make doc-build`) foi rodado e a saída está no PR;
 - ☐ o PR tem um assunto só.
 
 ## 3. Três vereditos
@@ -87,9 +85,9 @@ typo, link ou data de revisão não reabre o estado.
 ## 5. O que a revisão não é
 
 - Não é revisão literária: estilo é do autor, desde que a afirmação seja verificável.
-- Não substitui o gate: `wyd-ops/src/wyd_ops/gate/checks/links.py` verde é pré-requisito, não veredito.
+- Não substitui o build estrito: `make doc-build` verde é pré-requisito, não veredito.
 - Não decide lacuna: revisor aponta; quem decide é o dono nomeado em `lacunas.md` — inclusive
-  página `proposto` no ar, decidida em 2026-11-19 com aviso visível (`LPDOC-03`).
+  página `proposto` no ar, com aviso visível (`LPDOC-03`).
 - Não cria ADR nem fecha decisão estrutural.
 
 ## 6. O que esta página não decide

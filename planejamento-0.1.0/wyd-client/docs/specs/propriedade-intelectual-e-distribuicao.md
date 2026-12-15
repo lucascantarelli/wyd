@@ -69,7 +69,7 @@ O responsável por direitos está nomeado; as políticas de `Q-IP-3`–`Q-IP-6` 
 | `Q-IP-3` | No repositório público, **só hash, metadado e referência externa** | registrar metadados e referências; avançar o inventário documentado | conteúdo, trecho, screenshot, logo ou binário do cliente no git |
 | `Q-IP-4` | **GPL v2** para código original; binários, assets e configurações do cliente **explicitamente excluídos**; exclusões registradas no release | licenciar o código original sob GPL v2; declarar a exclusão | aplicar a GPL a material de terceiros; distribuir ativo do cliente |
 | `Q-IP-5` | **Nenhum logo, arte ou screenshot do cliente** até autorização escrita; identidade original e referência nominativa | identidade visual original; citar o nome de forma nominativa | usar marca, arte ou screenshot do cliente |
-| `Q-IP-6` | Release **bloqueada** sem registro por item com origem, autorização, escopo, prazo, aprovador e destino; validação jurídica posterior da forma | construir o registro e o gate de release | aprovar release sem registro completo ou sem escopo comprovado |
+| `Q-IP-6` | Release **bloqueada** sem registro por item com origem, autorização, escopo, prazo, aprovador e destino; validação jurídica posterior da forma | construir o registro e a verificação de release | aprovar release sem registro completo ou sem escopo comprovado |
 
 ### 8.1 Escopo do pedido ao titular (`Q-IP-2`) — 2026-11-23
 
@@ -87,6 +87,6 @@ O responsável por direitos está nomeado; as políticas de `Q-IP-3`–`Q-IP-6` 
 | Pacote do pedido ao titular no escopo B | `wyd-client` | [`pedido-ao-titular.md`](pedido-ao-titular.md), **arquivado e não enviado**; decisão de uso de 2026-12-04 | não envia, não presume resposta e não anexa conteúdo do cliente |
 | Lista do patch com caminhos, hashes e versão | `wyd-client` + `wyd-launcher` | lista fechada em `registro-do-cliente.md` §5.1, manifesto `patch-1.0.0.json` e verificador em `crates/wyd-launcher`; **feita em 2026-11-25** | inclusão e publicação só depois de `Q-IP-1`/`Q-IP-2` com evidência; o inventário da árvore não é esta lista |
 | Lista de usos pretendidos de marca/screenshot no portal, launcher e docs | `wyd-portal` + `wyd-launcher` | inventário de usos, sem publicar | nenhum logo/arte/screenshot até `Q-IP-5` |
-| Template do registro de evidência ligado ao gate de release | `wyd-client` + `wyd-ops` | campos de §4 + bloqueio de release | revisão jurídica valida a forma; sem registro não há release |
+| Template do registro de evidência ligado à verificação de release | `wyd-client` + `wyd-ops` | campos de §4 + bloqueio de release | revisão jurídica valida a forma; sem registro não há release |
 
 Esses passos não são lacunas nem perguntas; `LCLI-05` fechou por decisão de uso, não por eles, e eles não autorizam distribuição. O inventário e o pacote do pedido existem desde 2026-11-23; o pedido foi encerrado em 2026-12-04 e os demais passos seguem pendentes para uma distribuição futura.

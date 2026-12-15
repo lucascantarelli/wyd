@@ -2,22 +2,13 @@
 
 > Pergunta: "contra qual build do cliente o layout do fio é provado, e o que acontece com os outros?"
 > Público: Arquitetura, desenvolvimento do protocolo e QA de fio
-> Dono: equipe do `wyd-protocol` (decisão do dono em 2026-11-23)
-> Base: `docs/proposta-decisoes-protocol.md` §4 (`Q-PRT-1`); `lacunas.md` `LPRT-09`; `wyd-client/registro-do-cliente.md` §4; `goldens/como-capturar.md` §5
-> Revisado em: 2026-11-23
+> Dono: equipe do `wyd-protocol`
 
-**Estado:** aceito (2026-11-23) — aprovado pelo dono em `Q-PRT-1` = A.
-
-**Implementação:** [#439](https://github.com/lucascantarelli/wyd/issues/439)
+**Estado:** aceito.
 
 ## Contexto
 
 Sem build fixo, offset e opcode ficam ambíguos e "o build mais recente" não tem prova de layout.
-
-**Medido em 2026-11-23 (`V`):** o `WYD.exe` do repositório herdado tem **2.347.008 bytes** e SHA-256
-completo registrado em `wyd-client/registro-do-cliente.md` §4; esse era o único build com medição no
-registro. A ficha de toda captura identifica a build usada (`goldens/como-capturar.md` §5), e `LNET-02`
-declarava depender deste identificador.
 
 ## Decisão
 
@@ -49,7 +40,7 @@ recusar layout de outro build. **Hoje nenhum byte foi capturado:** `LPRT-03` (or
 
 ## Referências
 
-- Decisão: `Q-PRT-1` = A (2026-11-23), em `docs/proposta-decisoes-protocol.md` §4.
+- Decisão: `Q-PRT-1` = A, em `docs/proposta-decisoes-protocol.md` §4.
 - Lacuna fechada: `LPRT-09`.
 - Especificação: `wyd-protocol-0.1.0.md` §3 e §8; `goldens/como-capturar.md` §5.
-- Medição do binário: `wyd-client/registro-do-cliente.md` §4.
+- Medição do binário: `planejamento-0.1.0/wyd-client/registro-do-cliente.md` §4.

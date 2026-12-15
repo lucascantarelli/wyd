@@ -1,13 +1,11 @@
 > Pergunta: "como protejo o banco e como recupero o dado, com que frequência e com que prazo?"
 > Público: Operação e DBA do `wyd-db`
 > Dono: equipe do `wyd-db` com a operação
-> Base: `proposta-retencao-pendente.md` §9 (`Q-RET-7 = A`); `pendencias-de-fechamento.md` §6.6 (`Q-BLK-03`, aprovada em 2026-11-24); `ADR-DB-0001`; `docs/arquitetura/seguranca.md`; `docs/planos/proposta-reorganizacao-em-camadas.md` §3; `configuracao.md`
-> Revisado em: 2026-11-24
 
-**Estado:** proposto (2026-11-24)
+**Estado:** proposto.
 
 A política já estava decidida (`Q-RET-7 = A`); faltavam **onde** a cópia mora e **qual prazo** ela promete.
-As duas coisas foram respondidas em 2026-11-24 (`Q-BLK-03`). Esta página é a dona do procedimento de
+As duas coisas foram respondidas (`Q-BLK-03`). Esta página é a dona do procedimento de
 cópia e restauração; a rotina que a agenda é de `plano-de-manutencao.md` (`planejamento-0.1.0/wyd-db/docs/planos/plano-de-manutencao.md`)
 e o cenário de perda total é de
 [`recuperacao-de-desastre.md`](recuperacao-de-desastre.md).
@@ -18,10 +16,10 @@ e o cenário de perda total é de
 |---|---|---|
 | frequência | **1 cópia por dia** | `Q-RET-7 = A` |
 | retenção | **30 dias**, com rotação | `Q-RET-7 = A` |
-| destino | **storage de objeto do mesmo provedor da VPS**, fora do host | `Q-BLK-03`, 2026-11-24 |
+| destino | **storage de objeto do mesmo provedor da VPS**, fora do host | `Q-BLK-03` |
 | criptografia | em repouso no destino, **fora do host**; a chave não mora no mesmo host do banco | `Q-RET-7 = A` |
-| RPO | **24 h** — perda máxima aceita é o último dia | `Q-BLK-03`, 2026-11-24 |
-| RTO | **4 h** — do incidente ao banco validado | `Q-BLK-03`, 2026-11-24 |
+| RPO | **24 h** — perda máxima aceita é o último dia | `Q-BLK-03` |
+| RTO | **4 h** — do incidente ao banco validado | `Q-BLK-03` |
 | ensaio de restore | **trimestral**, com RTO medido | `Q-RET-7 = A` |
 | credencial | administrativa do ambiente, **não fixada** no contrato da árvore | `guia-administrador/index.md` §3 |
 

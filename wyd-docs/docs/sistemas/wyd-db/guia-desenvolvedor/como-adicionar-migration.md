@@ -1,10 +1,8 @@
 > Pergunta: "como crio a próxima migration?"
 > Público: Desenvolvedor novo
 > Dono: equipe do wyd-db
-> Base: `plano-migrations.md`, `padrao-banco.md`
-> Revisado em: 2026-11-18
 
-**Estado:** proposto (2026-11-18)
+**Estado:** proposto.
 
 A série da `0.1.0` é escrita do zero e o arquivo novo é sempre o **próximo número livre**. Nada
 entra no schema por fora dela — nem `ALTER` manual, nem script de operação, nem "ajuste rápido" no
@@ -20,7 +18,7 @@ grupo coeso de tabelas.
 | `up` e `down` no mesmo arquivo (`plano-migrations.md` §2) | o `down` prova que o `up` é desfazível; separá-los deixa o segundo apodrecer |
 | DDL consolidado: o arquivo cria a tabela inteira, sem `ALTER` | série de instalação, não de evolução; `plano-migrations.md` §2 |
 | toda instrução qualificada (`schema.tabela`), 100% das constraints nomeadas | o schema é lido por quatro papéis; nome implícito é nome que ninguém acha (`padrao-banco.md` §1 `P-01`, §3 `P-13`) |
-| tipos de `padrao-banco.md` §4 (`bigint`, `timestamptz`, `text`, `bytea`; `numeric` só para grandeza exata não monetária, `P-07`) | `serial`/`timestamp`/`money`/`varchar`/`enum` são reprovados pelo gate |
+| tipos de `padrao-banco.md` §4 (`bigint`, `timestamptz`, `text`, `bytea`; `numeric` só para grandeza exata não monetária, `P-07`) | `serial`/`timestamp`/`money`/`varchar`/`enum` são reprovados pela verificação |
 | seed no mesmo arquivo, com `down` que restaura o estado anterior | `plano-migrations.md` §4; seed órfão não tem rollback |
 | dependência só para arquivo **anterior** | FK para tabela futura não aplica e não tem `down` (`plano-migrations.md` §2) |
 
@@ -32,8 +30,8 @@ grupo coeso de tabelas.
    ordem que aplica sem erro. Coluna sem decisão fechada não entra: abre lacuna em `lacunas.md`.
 3. **`down`.** Espelhe na ordem inversa — índices, depois dados, depois a tabela. Confira que
    rodar `up` → `down` → `up` deixa o banco idêntico.
-4. **Gate local.** Rode o gate de `plano-migrations.md` §7 (estrutura, tipos, constraints,
-   catálogo) e `make check` quando o `Makefile` da série existir.
+4. **Verificação local.** Rode a conferência de `plano-migrations.md` §7 (estrutura, tipos, constraints,
+ catálogo) e `cargo test -p wyd-db --test reversibilidade_pg`.
 5. **Catálogo e dicionário.** Não são pré-requisito: as 109 páginas por tabela são escritas à mão em
    lotes (`M26`, `lacunas.md` §2.3) e não há gerador aprovado.
 6. **Página.** Abra a página da migration no molde de `wyd-db-0.1.0.md` §7.2 e registre linha em
@@ -61,13 +59,13 @@ de conexão) em `docs/planos/proposta-reorganizacao-em-camadas.md` §2–§3.
 
 ## Catálogo e dicionário: o que existe hoje
 
-O catálogo (`docs/dicionario-dados/banco-catalogo.md`) depende do PR de ferramentas e não existe; as
+O catálogo (`docs/dicionario-dados/banco-catalogo.md`) ainda não existe; as
 páginas `gerado/<tabela>.md` são escritas à mão em lotes (`M26`, `lacunas.md` §2.3), também sem
 gerador. Até as duas coisas existirem, a forma de cada tabela mora na página de `migrations/` — e
 conferir o DDL contra o banco é o passo de `plano-migrations.md` §7, feito à mão.
 
-## Gate
+## Aceite
 
 O aceite é o de `plano-migrations.md` §7 — nenhum arquivo é "pronto" por aplicar sem erro. Enquanto
-o linter da série não existir, os critérios de tipos e de nome de constraint são conferidos à mão e
+não houver verificação automática da série, os critérios de tipos e de nome de constraint são conferidos à mão e
 o resultado fica na página da migration.

@@ -10,18 +10,6 @@
 > `0.1.0`. Não há transcrição, cópia nem link para documentação anterior: o que existir aqui é a
 > versão final, revisada e detalhada.
 >
-> Baseline **da série herdada**, medido em 2026-11-17: `crates/wyd-db/` com **53 migrations**,
-> **24 arquivos Rust**, **6 alvos de teste** planejados (3 declarados no `Cargo.toml`), **1 seed de desenvolvimento**; schema
-> com **87 tabelas** e **625 colunas**, medidos em 2026-11-17 pelo `make banco-catalogo` do legado —
-> artefato gerado e **não versionado** nesta árvore; o catálogo novo (`banco-catalogo.md`) fica
-> pós-`0.1.0` por `Q-BLK-20` = A. Esses números descrevem o que a reescrita **substitui**,
-> não o alvo: a contagem vigente é a medida depois da escrita e vive em `planos/metricas.md`.
->
-> Estado do conjunto (`V`, 2026-11-29): [`status-planejamento.md`](../status-planejamento.md) ·
-> decisões do dono: [`pauta-de-decisoes-pendentes.md`](../wyd-ops/docs/pauta-de-decisoes-pendentes.md) ·
-> inventário de issues: [`github-mapping.md`](../wyd-ops/docs/github-mapping.md) · lacunas:
-> [`lacunas.md`](lacunas.md).
-
 ---
 
 ## 0. Como ler este documento
@@ -58,7 +46,7 @@ PostgreSQL 17 e Rust — de modo que:
    segunda cópia do schema;
 4. **desenvolvedor, administrador, testador e operação** tenham guias próprios, com comandos que
    funcionam;
-5. a documentação seja **publicável** como site (mkdocs) sem reescrita.
+5. a documentação seja **publicável** como site (Zensical) sem reescrita.
 
 ### 1.2 Escopo da `0.1.0`
 
@@ -71,7 +59,7 @@ PostgreSQL 17 e Rust — de modo que:
 | requisitos e regras que o banco precisa cumprir | regra de jogo implementada no tick |
 | documentação de teste do crate (contrato e sistema) | harness E2E de cliente/bots |
 
-**Série reescrita:** a `0.1.0` não documenta uma série herdada — ela define a série escrita do zero. Cada arquivo é escrito inteiro, uma vez, criando as tabelas completas do seu domínio; nenhum arquivo altera tabela criada por outro. A decisão e o desenho estão em `plano-migrations.md` §3 e em `padrao-banco.md` §11 (a ADR da fronteira
+**Série reescrita:** a `0.1.0` define a série escrita do zero. Cada arquivo é escrito inteiro, uma vez, criando as tabelas completas do seu domínio; nenhum arquivo altera tabela criada por outro. A decisão e o desenho estão em `plano-migrations.md` §3 e em `padrao-banco.md` §11 (a ADR da fronteira
 pessoa × conta ainda não tem número).
 
 **Fronteira de honestidade:** o que não for verificável em código, banco, comando ou artefato
@@ -124,14 +112,14 @@ linha desta tabela não é escrita.
 5. **Hipótese não vira requisito.** Campo de semântica desconhecida fica marcado `H` e a página diz
    o que falta para fechar.
 6. **Português do Brasil, `snake_case` em identificador técnico, Mermaid em todo fluxo.** Diagrama
-   que não renderiza no mkdocs é defeito, não estilo.
+   que não renderiza no Zensical é defeito, não estilo.
 7. **Sem duplicação de árvore de código.** Nada de espelhar arquivo `.rs` um a um: página por
    unidade de responsabilidade (§6.16), com contrato e invariantes, não tradução de código.
    **Exceção declarada:** `src/migrate/` e `src/provision/` têm uma página por arquivo de código
    (§6.16.1 e §6.16.2), porque cada arquivo é uma unidade implementável isolada — parser, porta,
    adapter — e o dono pediu que a implementação saia só da documentação.
 8. **Sem conteúdo de enfeite.** Proibido: seção "Introdução" que repete o título, tabela de
-   conteúdo manual (o mkdocs gera), placeholder `TODO`, captura de tela sem texto alternativo,
+   conteúdo manual (o site gera), placeholder `TODO`, captura de tela sem texto alternativo,
    "em construção", adjetivo sem medida ("rápido", "robusto").
 9. **Nada de código, migration, script ou teste dentro de `planejamento-0.1.0/wyd-db/`.** Esta
    árvore é documentação; artefato executável nasce em `crates/` ou `tools/`.
@@ -347,7 +335,7 @@ por tabela, escritas à mão desde `M26`) e **40 em `migrations/`** (2 páginas 
 desta árvore — escrever uma página **não muda nenhum deles**; muda o estado no cabeçalho e a
 medição de `planos/metricas.md`. **Medido em 2026-11-24 (histórico):** 143 páginas com corpo em `docs/`, 139 com `**Estado:**` e 4
 portas de navegação sem estado editorial — registro daquele lote.
-**Medido agora (gate de contagens, `V`, 2026-12-11):** **267 páginas em `docs/`**, todas com `**Estado:**`, por pasta:
+**Medido agora (verificação de contagens, `V`, 2026-12-11):** **267 páginas em `docs/`**, todas com `**Estado:**`, por pasta:
 
 - **7 na raiz**;
 - **23 em `arquitetura/`**;
@@ -359,7 +347,7 @@ portas de navegação sem estado editorial — registro daquele lote.
 - **5 em `guia-documentacao/`**;
 - **20 em `specs/`**;
 - **0 em `roadmap/`** — as 42 páginas (índice, fases e as 40 `WYDDB-nnn`) saíram em 2026-12-14
-(`LIMPEZA-2026-12-14.md` §8.21). O lote 6 escreveu os 21 recortes e as 40 páginas de issue; os outros três índices que
+(`o corte documental` §8.21). O lote 6 escreveu os 21 recortes e as 40 páginas de issue; os outros três índices que
 eram título de uma linha — `roadmap`, `guia-desenvolvedor` e `guia-teste` — agora são páginas. Os dois
 lotes de `Q-PAG-1` escreveram as três páginas de personagem e as quatro de economia e custódia em
 2026-11-24. O lote C escreveu `guia-documentacao/imagens-e-evidencias.md`, `planos/plano-de-manutencao.md`,
@@ -387,7 +375,7 @@ estão escritos: as páginas novas contam nas 144 acima, e as três retiradas do
 existem como arquivo.
 
 **O fechamento da frente:** o que ainda falta, com ID, dono, custo estimado e o que cada item
-desbloqueia, está em [`pendencias-de-fechamento.md`](pendencias-de-fechamento.md). Ele não cria lacuna
+desbloqueia, está em [`lacunas.md`](lacunas.md). Ele não cria lacuna
 e não renumera ID; a fila de páginas continua sendo a de `proposta-paginas.md` §6.
 
 ---
@@ -403,7 +391,7 @@ Cada pasta tem um dono, uma pergunta e uma fronteira. O que não cabe na frontei
 - **Dono:** equipe do `wyd-db`.
 - **Fronteira:** só conteúdo aprovado entra. Rascunho com dúvida aberta fica marcado `H` e cita a
   decisão pendente em `specs/restricoes-e-premissas.md`.
-- **Publicação:** é a fonte do site mkdocs. Nenhum link sai de `docs/` para `migrations/`, `src/`,
+- **Publicação:** é a fonte do site Zensical. Nenhum link sai de `docs/` para `migrations/`, `src/`,
   `tests/`, `prompts/` ou `skills/` sem a marca "planejamento" — o site não publica essas pastas.
 
 Arquivos de raiz:
@@ -459,7 +447,7 @@ Ver §6.9.
 ### 5.6 `docs/roadmap/` — removida em 2026-12-14
 
 O trabalho fatiado vive nas issues do GitHub (#82–#121), com o critério de pronto em cada issue; a
-ordem e as fases estão em `planos/index.md`. As 42 páginas saíram na poda (`LIMPEZA-2026-12-14.md`
+ordem e as fases estão em `planos/index.md`. As 42 páginas saíram na poda (`o corte documental`
 §8.21). Ver §6.10.
 
 ### 5.7 `docs/guia-desenvolvedor/` — como trabalhar no crate
@@ -493,7 +481,7 @@ Ver §6.13.
 ### 5.10 `docs/guia-documentacao/` — como se escreve esta documentação
 
 - **Pergunta:** "como crio, escrevo, diagramo, linko e publico uma página deste projeto?"
-- **Fronteira:** padrão de escrita e uso do mkdocs. Regra de negócio não entra: ela vive em
+- **Fronteira:** padrão de escrita e uso do Zensical. Regra de negócio não entra: ela vive em
   `specs/`. Regra de **leitura** (as marcações `V`/`H`/`P`) fica em `convencoes.md`, que este guia
   cita em vez de repetir.
 - **Regra:** todo padrão tem exemplo certo e exemplo errado; e só se documenta recurso que o site
@@ -685,7 +673,7 @@ dois lugares que podem divergir.
 | `plano-de-implantacao.md` | "como isto entra no ar?" | pré-requisitos; ordem (banco → schema → seed → serviço); janela; verificação pós-implantação; rollback; comunicação |
 | `plano-de-dados-e-seeds.md` | "que dado inicial existe?" | origem de cada seed; o que é dado de jogo × configuração do dono; como atualizar; como reverter; o que nunca entra em produção |
 | `plano-de-manutencao.md` | "o que fazer toda semana/mês?" | rotina (verificação, vacuum, backup, revisão de crescimento); sinais de degradação; quem faz; registro |
-| `plano-de-qualidade-e-gates.md` | "quando uma mudança é aceita?" | gate por área (schema, doc, teste, migration); comando de cada gate; condição de reprovação; exceção e quem aprova |
+| `plano-de-qualidade-e-gates.md` | "quando uma mudança é aceita?" | verificação por área (schema, doc, teste, migration); comando de cada verificação; condição de reprovação; exceção e quem aprova |
 | `metricas.md` | "quanto já está pronto?" | **dono único dos números**: painel por área, item a item, com fonte e data; fórmula do percentual; o que a métrica não mede |
 | `riscos.md` | "o que pode dar errado?" | um item por risco com probabilidade, impacto, sinal de que aconteceu, antídoto, dono; risco aceito declarado |
 | `registro-de-execucao.md` | "o que já foi entregue?" | uma linha por entrega: data, item, comando/arquivo, resultado. Sem narrativa |
@@ -699,7 +687,7 @@ substitui revisão jurídica.
 
 ### 6.10 `docs/roadmap/*.md` — pasta removida em 2026-12-14
 
-> As páginas desta pasta saíram na poda de 2026-12-14 (`LIMPEZA-2026-12-14.md` §8.21); as issues
+> As páginas desta pasta saíram na poda de 2026-12-14 (`o corte documental` §8.21); as issues
 > #82–#121 continuam no GitHub e a fase é de `planos/index.md`. O texto abaixo é o formato que valia.
 
 **`index.md`** — pergunta: "o que está aberto e em que ordem?". Obrigatório: fila por prioridade
@@ -737,7 +725,7 @@ Distribuição das 40 páginas `WYDDB-nnn` por fase. As páginas desta entrega u
 | `portas-e-contratos.md` | "que porta eu uso?" | uma seção por porta: propósito, métodos, garantias, erros possíveis, quem implementa, quem chama; tabela de decisão "preciso de X → uso Y" |
 | `modelos-e-invariantes.md` | "o que os tipos garantem?" | por tipo: campos, faixa válida, invariante, validação no construtor, o que o banco reforça; tabela de constantes (slots, máscaras, tetos) com a origem da regra |
 | `pool-e-transacoes.md` | "como abro conexão e transação?" | configuração e defaults; timeout e saturação; quando usar transação; isolamento; como não vazar conexão; teste que cobre |
-| `como-adicionar-migration.md` | "como crio a próxima migration?" | regra da série; passo a passo; o que nunca fazer (`ALTER` no `up`, seed antes do DDL, FK para tabela futura); como regenerar catálogo e dicionário; gate |
+| `como-adicionar-migration.md` | "como crio a próxima migration?" | regra da série; passo a passo; o que nunca fazer (`ALTER` no `up`, seed antes do DDL, FK para tabela futura); como regenerar catálogo e dicionário; verificação |
 | `como-adicionar-tabela.md` | "como modelo uma tabela nova?" | checklist de modelagem (nome, chave, nulidade, CHECK, índice, FK, retenção); quando é 1:1 e quando é coluna; como documentar (domínio + gerado); revisão exigida |
 | `como-escrever-teste.md` | "que teste eu escrevo?" | escolha do alvo (contrato × sistema); fixture e factory; proibição de id mágico e `sleep`; como provar isolamento; padrão de nome |
 | `erros-e-logs.md` | "como o erro aparece?" | taxonomia de erro; o que vai para log e o que nunca vai; correlação; o que o operador vê; como não vazar segredo em `Display`/`Debug` |
@@ -766,28 +754,20 @@ Distribuição das 40 páginas `WYDDB-nnn` por fase. As páginas desta entrega u
 | `dados-de-teste.md` | "que dado existe para teste?" | catálogo de contas de teste (papel, o que cada uma prova); seed de desenvolvimento; como provisionar; o que nunca usar em produção |
 | `testes-de-contrato.md` | "como provo que o schema e o catálogo batem?" | o que é contrato; como o teste lê as migrations; o que ele reprova; como corrigir quando falha |
 | `testes-de-sistema.md` | "como provo contra Postgres real?" | subida do banco; DSN de teste; paralelismo; isolamento entre testes; tempo limite; como evitar flaky |
-| `gates-e-anti-skip.md` | "como impeço teste que não roda?" | regra de `SKIP` proibido; como o gate detecta; matriz de capacidades; critério de cobertura por capacidade (não por linha) |
+| `gates-e-anti-skip.md` | "como impeço teste que não roda?" | regra de `SKIP` proibido; como a verificação detecta; matriz de capacidades; critério de cobertura por capacidade (não por linha) |
 
 ### 6.14 `docs/guia-documentacao/*.md`
 
 | Arquivo | Pergunta | Seções obrigatórias |
 |---|---|---|
 | `index.md` | "qual regra eu procuro?" | mapa dos **4** guias por tarefa (criar, escrever, ilustrar, revisar) e o ponteiro para `convencoes.md` §Links e citações, §Diagramas e §Recursos do site; estado de cada um |
-| `estrutura-e-navegacao.md` | "onde este assunto mora?" | árvore e o que pertence a cada pasta; padrão de nome de arquivo (`kebab-case`, sem acento); quando criar seção × página; regra de `index.md` por pasta; como a árvore vira navegação na montagem (`wyd-ops/src/wyd_ops/docs/build.py`) |
+| `estrutura-e-navegacao.md` | "onde este assunto mora?" | árvore e o que pertence a cada pasta; padrão de nome de arquivo (`kebab-case`, sem acento); quando criar seção × página; regra de `index.md` por pasta; como a árvore vira navegação na montagem (`make doc-build`) |
 | `estilo-e-linguagem.md` | "como escrevo?" | voz e tempo verbal; tamanho de frase e de página; o que evitar (adjetivo sem medida, "basta", "simplesmente"); termos preferidos × proibidos; 5 pares de exemplo certo × errado com frase real |
 | `imagens-e-evidencias.md` | "como provo com imagem?" | quando a imagem é necessária; por que a montagem não publica imagem hoje; nome e pasta; texto alternativo obrigatório; peso e formato; o que nunca aparece na captura (dado de jogador, segredo) |
-| `revisao-e-publicacao.md` | "como isto é aprovado e publicado?" | fluxo de revisão; checklist do critério de pronto; gate de link e de build; o que muda entre rascunho e publicado; histórico da página |
+| `revisao-e-publicacao.md` | "como isto é aprovado e publicado?" | fluxo de revisão; checklist do critério de pronto; verificação de link e de build; o que muda entre rascunho e publicado; histórico da página |
 
-**Três páginas desta tabela foram retiradas do teto em 2026-11-24 (`Q-BLK-01`):** `markdown-e-mkdocs.md`,
-`diagramas.md` e `links-referencias-e-ids.md`. O conteúdo delas já é de `docs/convencoes.md` §Recursos do
-site, §Diagramas e §Links e citações, e escrever as duas versões criaria dois donos para o mesmo fato. O
-teto da pasta caiu de **8 para 5**; a página `imagens-e-evidencias.md` ficou e foi escrita na mesma data.
 
 ### 6.15 `migrations/*.md`
-**Nomes antigos, sem arquivo:** `0016-seed-taxonomy`, `0017-seed-item-catalog`,
-`0018-seed-skill-catalog`, `0020-seed-world`, `0023-seed-rules` e `0027-seed-quests-events` são
-históricos — saíram da série em `B3` (2026-12-12) e o dado vive em `crates/wyd-db/seeds/`.
-
 **`index.md`** — pergunta: "qual migration criou o quê?". Obrigatório: tabela da série na ordem, com
 `arquivo → páginas de tabela criadas → seed (sim/não) → observação`; total com fonte e data; regra
 de que a coluna atual se lê em `gerado/`.
@@ -825,11 +805,10 @@ dela não correspondiam à série nova (lá o primeiro arquivo era de identidade
 é schemas + `content_version`) e continuam no histórico do git, não como vocabulário vigente.
 
 **Série fechada (decisão `B2`, `plano-migrations.md` §3):** 38 arquivos, contíguos de `0001` a
-`0038`. `0001` absorve `0001`/`0031`/`0034`/`0053` da série herdada e `0030`
-vira `0007`, de modo que **quatro** arquivos do legado deixam de existir como arquivo próprio.
+`0038`. vira `0007`, de modo que **quatro** arquivos de referência deixam de existir como arquivo próprio.
 
 ### 6.16 `src/*.md`
-**Sem arquivo no repositório:** `lib.md`, `model-person.md`, `src/model/person.rs`, `model-game-account.md`, `src/model/game_account.rs`, `model-session.md`, `src/model/session.rs`, `model-character.md`, `model-guild.md`, `model-audit.md`, `pool-config.md`, `pool-pg.md`, `repo-people.md`, `src/repo/people.rs`, `repo-game-accounts.md`, `src/repo/game_accounts.rs`, `repo-portal-sessions.md`, `src/repo/portal_sessions.rs`, `repo-characters.md`, `repo-sessions.md`, `repo-audit.md`, `repo-grants.md`, `repo-economy.md`, `repo-config.md`, `repo-content.md`, `repo-pin-reset.md`, `repo-pg.md`, `transfer-save.md` — caminho planejado (ou nome do legado citado como referência); nenhum desses arquivos está versionado hoje.
+**Sem arquivo no repositório:** `lib.md`, `model-person.md`, `src/model/person.rs`, `model-game-account.md`, `src/model/game_account.rs`, `model-session.md`, `src/model/session.rs`, `model-character.md`, `model-guild.md`, `model-audit.md`, `pool-config.md`, `pool-pg.md`, `repo-people.md`, `src/repo/people.rs`, `repo-game-accounts.md`, `src/repo/game_accounts.rs`, `repo-portal-sessions.md`, `src/repo/portal_sessions.rs`, `repo-characters.md`, `repo-sessions.md`, `repo-audit.md`, `repo-grants.md`, `repo-economy.md`, `repo-config.md`, `repo-content.md`, `repo-pin-reset.md`, `repo-pg.md`, `transfer-save.md` — caminho planejado (ou nome de referência citado como referência); nenhum desses arquivos está versionado hoje.
 
 **`index.md`** — pergunta: "qual página cobre o arquivo que estou lendo?". Obrigatório: árvore de
 `crates/wyd-db/src/` com uma linha por arquivo e link; quais arquivos não têm página (`model`, `pool`,
@@ -906,7 +885,7 @@ leitura é a da tabela.
 | 21 | `migrate/adapter/fs.md` | `adapter/fs.rs` | "como o diretório da série é lido?" |
 
 #### 6.16.2 `src/provision/` — 13 páginas planejadas, uma por arquivo
-**Sem arquivo no repositório:** `src/provision/mod.rs`, `domain/mod.rs`, `domain/spec.rs`, `observed.rs`, `script.rs` — caminho planejado (ou nome do legado citado como referência); nenhum desses arquivos está versionado hoje.
+**Sem arquivo no repositório:** `src/provision/mod.rs`, `domain/mod.rs`, `domain/spec.rs`, `observed.rs`, `script.rs` — caminho planejado (ou nome de referência citado como referência); nenhum desses arquivos está versionado hoje.
 
 Mesmo formato de §6.16.1; desenho de origem em `src/provision/spec.md` §5.
 
@@ -952,7 +931,7 @@ Arquivos sem página própria: `src/model/mod.rs`, `src/pool/mod.rs`, `src/repo/
 `src/transfer/mod.rs` — são reexport; descritos em uma linha no `index.md`.
 
 ### 6.17 `tests/*.md`
-**Sem arquivo no repositório:** `resources/accounts.json` — caminho planejado (ou nome do legado citado como referência); nenhum desses arquivos está versionado hoje.
+**Sem arquivo no repositório:** `resources/accounts.json` — caminho planejado (ou nome de referência citado como referência); nenhum desses arquivos está versionado hoje.
 
 **`index.md`** — pergunta: "como a suíte está montada?". Obrigatório: árvore de
 `crates/wyd-db/tests/`; tabela `alvo (Cargo.toml) → arquivo → tipo → precisa de banco?`; como rodar
@@ -986,7 +965,7 @@ passar?". `contrato.md` (regras que não precisam de banco), `sistema.md` (regra
 Postgres real e como isolar), `capacidades.md` (matriz `CAP-nn → alvo → cenário → requisito`).
 
 ### 6.18 `prompts/*.md`
-**Sem arquivo no repositório:** `plan/analise-de-requisito.md`, `plan/planejamento-de-issue.md`, `execution/execucao-de-issue.md`, `execution/escrita-de-migration.md`, `review/revisao-de-codigo.md`, `review/revisao-de-documentacao.md`, `test/execucao-de-testes.md`, `test/revisao-de-testes.md` — caminho planejado (ou nome do legado citado como referência); nenhum desses arquivos está versionado hoje.
+**Sem arquivo no repositório:** `plan/analise-de-requisito.md`, `plan/planejamento-de-issue.md`, `execution/execucao-de-issue.md`, `execution/escrita-de-migration.md`, `review/revisao-de-codigo.md`, `review/revisao-de-documentacao.md`, `test/execucao-de-testes.md`, `test/revisao-de-testes.md` — caminho planejado (ou nome de referência citado como referência); nenhum desses arquivos está versionado hoje.
 
 **Páginas planejadas: nenhuma escrita** (`docs/prompts/` não existe no repositório). Todas seguem o
 mesmo formato: **quando usar**, **entrada necessária**, **o que pedir** (passos), **critério de
@@ -1254,7 +1233,7 @@ A coluna **Arquivos** é a composição planejada de cada onda; o total medido d
 | **6. Operação e processo** | `guia-administrador/` (8) + `planos/{index,implantacao,manutencao,qualidade,riscos,metricas}` | 14 | todo procedimento com "como confirmar" e "como reverter"; métricas com fonte |
 | **7. Dev e teste** | `guia-desenvolvedor/` (11) + `guia-teste/` (7) + `src/` (59) + `tests/` (12) | 89 | todo módulo com contrato e teste associado; todo alvo com página |
 | **8. Planejamento do trabalho** | as 40 issues `WYDDB-nnn` no GitHub + `planos/{documentacao,testes,dados,registro}` | 4 | 40 issues com DoD executável; fases com critério de saída |
-| **9. Agente e publicação** | `prompts/` (9) + `skills/` (9) + navegação gerada na montagem (`build.py`) + as ADRs já aceitas ou encerradas (2 hoje) | 18 + ADRs | prompt e skill sem regra de negócio duplicada; site publica só `docs/` |
+| **9. Agente e publicação** | `prompts/` (9) + `skills/` (9) + navegação gerada na montagem (`make doc-build`) + as ADRs já aceitas ou encerradas (2 hoje) | 18 + ADRs | prompt e skill sem regra de negócio duplicada; site publica só `docs/` |
 
 **Total:** teto de páginas autorais revisado em `planos/metricas.md` depois de a série nova existir; as **109** páginas de tabela (`plano-migrations.md` §3), escritas à mão em lotes (`M26`), + 1 dado de apoio (`gerado/index.md`, índice auxiliar que não conta como página de tabela); as **109** estão escritas em 2026-11-22 — **nenhuma falta** e não há lote pendente.
 
@@ -1269,7 +1248,7 @@ A release de documentação fecha quando **todas** forem verdadeiras ao mesmo te
 - todas as páginas contadas em `planos/metricas.md` (autorais + **109** geradas) estão `aceito` ou
   `retirado` com justificativa;
 - nenhuma página cita número sem fonte e data;
-- nenhum link relativo sem destino (`mkdocs build --strict` verde);
+- nenhum link relativo sem destino (`make doc-build` verde);
 - toda página tem `Base:` preenchido e coerente com o que foi escrito;
 - `planos/metricas.md` bate com a contagem real da árvore;
 - `RF`/`RN`/`RNF` cobrem todas as tabelas e a matriz de rastreabilidade não tem lacuna sem dono.

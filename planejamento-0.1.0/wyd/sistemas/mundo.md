@@ -179,7 +179,7 @@ Três dificuldades, coerentes com `maxNightmare = 3` em `game_setting`.
    inexistente; é o que falta para o jogador não ficar preso.
 3. **Colisão** vem do `AttributeMap.dat` do cliente (`docs/cliente/`), não do banco.
 4. **Spawn de monstro** por região, com `min_group`/`max_group` de `npc_definition`.
-5. **Gate de war zone**: durante cerco, negar passagem pelo portão interno.
+5. **Verificação de war zone**: durante cerco, negar passagem pelo portão interno.
 
 ### Bug clássico de teleporte
 

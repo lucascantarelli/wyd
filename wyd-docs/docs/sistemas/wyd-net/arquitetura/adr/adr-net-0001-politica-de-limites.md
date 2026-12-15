@@ -3,16 +3,12 @@
 > Pergunta: "qual política de limites o `wyd-net` adota e como verificá-la?"
 > Público: Arquitetura e desenvolvimento
 > Dono: `wyd-net`
-> Base: `planejamento-0.1.0/wyd-net/docs/proposta-decisoes-net.md`; `wyd-net-0.1.0.md`
-> Revisado em: 2026-11-25
 
-**Estado:** aceito (2026-11-25) — aprovado pelo dono.
-
-**Implementação:** [#437](https://github.com/lucascantarelli/wyd/issues/437)
+**Estado:** aceito.
 
 ## Contexto
 
-A decisão `Q-NET-1 = A` foi tomada em 2026-11-23 (política de limites), mas o número concreto
+A decisão `Q-NET-1 = A` foi tomada (política de limites), mas o número concreto
 (`LNET-01`) segue aberto como medição. Esta ADR registra a política; o valor numérico é medição.
 
 ## Decisão

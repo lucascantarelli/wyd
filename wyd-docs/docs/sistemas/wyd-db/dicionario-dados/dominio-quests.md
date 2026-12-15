@@ -1,10 +1,8 @@
 > Pergunta: "como uma quest é definida, como o passo e a recompensa se ligam a ela e como o progresso do jogador é guardado?"
 > Público: Arquiteto de schema e desenvolvedor do `wyd-db`
 > Dono: equipe do wyd-db
-> Base: `ddl-confirmado.md` §5.26, §5.28; `migrations-checklist.md` §2
-> Revisado em: 2026-11-21
 
-**Estado:** proposto (2026-11-21) — DDL fechado, série não aplicada; o seed `0027` segue `bloqueada`.
+**Estado:** proposto.
 
 ## Propósito do domínio
 
@@ -36,7 +34,7 @@ erDiagram
 
 `quest_step` e `quest_reward` são filhos possuídos (`CASCADE`). `character_quest` aponta para
 `content.quest` com **`RESTRICT`**: apagar definição com progresso dependente falha alto, em vez de levar
-o progresso junto (a ficha do legado dizia `CASCADE`).
+o progresso junto (a ficha de referência dizia `CASCADE`).
 
 ## Ciclo de vida do dado
 
@@ -76,7 +74,7 @@ o progresso junto (a ficha do legado dizia `CASCADE`).
 | Ponto | Falta |
 |---|---|
 | cadeia de quests do 7662 | contagem e ordem não verificadas na fonte (seed `0027` bloqueado) |
-| semântica de `requires` | formato do pré-requisito no legado, sem trace |
+| semântica de `requires` | formato do pré-requisito na referência, sem trace |
 | efeito de `cooldown_seconds` por tipo | runtime, não schema |
 | conclusão de quest diária | regra de reset do dia não verificada |
 | ligação entre conclusão e progresso | não há `CHECK` que amarre `completed_at` a `progress` ou ao último passo; quem marca é o runtime |

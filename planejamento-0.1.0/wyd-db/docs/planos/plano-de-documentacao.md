@@ -45,7 +45,7 @@ saída.
 | **6. Operação e processo** | Onda 5 fechada | `guia-administrador/` (8) + `planos/{index,implantacao,manutencao,qualidade,riscos,metricas}` | todo procedimento com “como confirmar” e “como reverter”; métricas com fonte |
 | **7. Dev e teste** | Ondas 4–5 fechadas | `guia-desenvolvedor/` (11) + `guia-teste/` (7) + `src/` (59) + `tests/` (12) | todo módulo com contrato e teste associado; todo alvo com página |
 | **8. Planejamento do trabalho** | Onda 3 + requisitos com ID | `roadmap/` (2 + 40) + `planos/{documentacao,testes,dados,registro}` | 40 issues com DoD executável; fases com critério de saída |
-| **9. Agente e publicação** | Onda 8 fechada | `prompts/` (9) + `skills/` (9) + navegação do `wyd-ops docs build` + ADRs encerradas | prompt e skill sem regra de negócio duplicada; o site publica só `docs/` |
+| **9. Agente e publicação** | Onda 8 fechada | `prompts/` (9) + `skills/` (9) + navegação do `make doc-build` + ADRs encerradas | prompt e skill sem regra de negócio duplicada; o site publica só `docs/` |
 
 As dependências duras são as de §11: Onda 3 depende de 1–2; Onda 4 depende de 2; Onda 7 depende de
 4–5; Onda 8 depende de 3. A Onda 5 depende do DDL, não de uma página de operação; a Onda 9 depende de
@@ -71,7 +71,7 @@ de `Q-PAG-1` escreveram as três páginas de personagem e as quatro de economia 
 144), porque repetiam `convencoes.md`; `arquitetura/fluxo-de-dados.md` fechou a última página da fila que
 não dependia de decisão nem de medição. O **lote D** escreveu quatro páginas de operação e teste e o **lote E**
 escreveu `guia-desenvolvedor/pool-e-transacoes.md` e `specs/requisitos-nao-funcionais.md`, também em
-2026-11-24. O registro está em `pendencias-de-fechamento.md` §6.6, §6.6.17 e §6.6.18.
+2026-11-24. O registro está em `lacunas.md` §6.6, §6.6.17 e §6.6.18.
 
 **Por que esta página veio depois dos lotes:** `§4` não tinha mais escrevível e, em `§6`,
 `plano-de-documentacao.md` era o primeiro item cuja condição de bloqueio já estava resolvida
@@ -124,17 +124,15 @@ presumida pelo autor.
 | 9 | molde do tipo | página de migration segue os dez itens de `migrations-checklist.md` §5 e o DDL tem `-- migrate:up`/`-- migrate:down`; página de plano segue §6.9 | falta seção obrigatória, `down` ou prova de execução |
 | 10 | revisão por par | alguém que não escreveu leu o diff e registrou o veredito | página sem segunda leitura |
 
-Depois dos dez itens, o gate do site é a prova final: `wyd-ops docs build` e o check `links`,
-`gate/checks/contagens.py`, `gate/checks/censos.py` e `gate/checks/alvos.py` precisam sair com **exit 0**. O comando e o container são os de
-`wyd-docs-0.1.0.md` §7.1; a página não repete a linha de comando.
+Depois dos dez itens, a verificação do site é `make doc-build` (Zensical `--strict`), que precisa sair com **exit 0**.
 
 ## 6. Revisão por par
 
 A revisão é a de `AGENTS.md` §7 e do [`checklist de PR`](../../../../wyd-docs/docs/sistemas/wyd-db/guia-desenvolvedor/checklist-de-pr.md):
 **quem escreveu não aprova a própria página**.
 
-1. O autor escreve, roda o gate e abre o PR com a página, a fonte de cada número e o resultado do
-   gate.
+1. O autor escreve, roda a verificação e abre o PR com a página, a fonte de cada número e o resultado do
+   verificação.
 2. O revisor — que não escreveu — lê o diff contra §5 e registra os achados com página, trecho e a
    fonte correta.
 3. O autor corrige no mesmo PR; achado que ele não aceita é respondido com a fonte que o sustenta.

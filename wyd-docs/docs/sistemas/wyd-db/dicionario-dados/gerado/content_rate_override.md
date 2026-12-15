@@ -1,10 +1,8 @@
 > Pergunta: "o que `content.content_rate_override` multiplica por família e por que 10000 não é 100% do teto?"
 > Público: Desenvolvedor do `wyd-db` e revisor de schema
 > Dono: equipe do wyd-db
-> Base: `ddl-confirmado.md` §5.25; `migrations-checklist.md` §2; `plano-migrations.md` §3
-> Revisado em: 2026-11-22
 
-**Estado:** proposto (2026-11-22) — DDL confirmado, série não aplicada.
+**Estado:** proposto.
 
 ## Papel
 
@@ -44,7 +42,7 @@ Só a PK: não há duas linhas para a mesma família.
 | `ck_content_rate_override_kind` | `kind` fora de `exp`, `drop`, `gold` e `skill_point` |
 | `ck_content_rate_override_rate` | `rate_bps` fora de 0–1.000.000 |
 
-O teto foi respondido pelo dono em 2026-11-21: **1.000.000** bps, que é 10.000% — margem para
+O teto foi respondido pelo dono: **1.000.000** bps, que é 10.000% — margem para
 multiplicador alto sem trocar o tipo. `rate_bps = 0` é aceito e significa multiplicador nulo, distinto de
 ausência de linha, que significa "sem override".
 

@@ -3,10 +3,8 @@
 > Pergunta: "quais práticas valem para todo o projeto e onde está o dono de cada padrão?"
 > Público: Desenvolvimento, operação, arquitetura, QA e agentes
 > Dono: `wyd-ops` (visão comum); cada sistema é dono do artefato e do critério específico
-> Base: `AGENTS.md`; `wyd-docs/docs/sistemas/wyd-ops/estrutura-de-pastas-e-modulos.md`; `wyd-docs/docs/sistemas/wyd-ops/devops/index.md`; `wyd-docs/docs/sistemas/wyd-ops/arquitetura/adr/index.md`; `planejamento-0.1.0/wyd-ops/docs/github-mapping.md`; `planejamento-0.1.0/wyd-ops/docs/planos/template-de-issue.md`
-> Revisado em: 2026-12-01
 
-**Estado:** proposto (2026-12-01)
+**Estado:** proposto.
 
 Esta página é a porta comum. Ela não substitui a norma dona nem repete contagem, limiar, cabeçalho ou
 comando: aponta a página que decide. Se a norma mudar, esta visão continua correta porque não copiou o
@@ -49,7 +47,7 @@ Decisão estrutural não se resolve em revisão de código: vira ADR ou issue pr
 - Segurança: o eixo de segurança de `revisar-codigo` cobre identidade, autorização, entrada, segredo,
   criptografia e superfície de ataque. O achado precisa de cenário e teste de negação.
 - Dependência: o eixo de dependência de `revisar-codigo` cobre versão, duplicata, licença, CVE e plano de upgrade. Não se
-  atualiza lockfile sem ler o diff e provar o gate. Patch seguro pode entrar no PR; major/minor com
+  atualiza lockfile sem ler o diff e provar a verificação. Patch seguro pode entrar no PR; major/minor com
   breaking change vira issue própria, com changelog e rollback.
 - Política, auditoria e permissão de CI: `wyd-docs/docs/sistemas/wyd-ops/devops/index.md`.
 - Segredo não aparece em documento, log, issue, PR ou chat; o valor nunca é lido nem citado.
@@ -60,7 +58,7 @@ Decisão estrutural não se resolve em revisão de código: vira ADR ou issue pr
   cada sistema é dono dos alvos, do dado e do comando.
 - `escrever-testes` escolhe o nível e confere caso, fixture, determinismo e cobertura de capacidade.
 - Teste que não falha sem a correção não prova a correção. Teste que só compila não conta.
-- Proibido `#[ignore]`, `skip` ou asserção enfraquecida para destravar o gate.
+- Proibido `#[ignore]`, `skip` ou asserção enfraquecida para destravar a verificação.
 
 ## 6. ADR e documentação
 
@@ -109,4 +107,4 @@ norma dona, não esta visão.
 
 - Conteúdo técnico de sistema, schema, protocolo ou componente.
 - Criação de issue, label, milestone, board ou release.
-- Limiar, contagem, comando de gate ou formato de cabeçalho: cada um tem dono citado acima.
+- Limiar, contagem, comando de verificação ou formato de cabeçalho: cada um tem dono citado acima.

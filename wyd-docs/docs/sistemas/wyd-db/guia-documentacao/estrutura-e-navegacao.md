@@ -1,10 +1,8 @@
 > Pergunta: "onde este assunto mora, como o arquivo se chama e como a pasta vira navegação?"
 > Público: Autor e revisor de documentação
 > Dono: equipe do `wyd-db`
-> Base: `wyd-db-0.1.0.md` §4, §6.14 e `P8`; `convencoes.md`; `wyd-ops/src/wyd_ops/docs/build.py`
-> Revisado em: 2026-11-22
 
-**Estado:** proposto (2026-11-22)
+**Estado:** proposto.
 
 A árvore é organizada por **pergunta do leitor**, não por tipo de arquivo. Cada pasta tem um `index.md`
 que é a porta; a navegação é gerada a partir da árvore real, não de uma lista manual. O nome do arquivo
@@ -40,9 +38,9 @@ Uma página que responde a duas perguntas está no lugar errado ou é duas pági
 
 ## 3. Como a árvore vira navegação
 
-`wyd-ops/src/wyd_ops/docs/build.py` copia a árvore publicada de `wyd-docs/docs/` para
-`.build/docs/` e roda o Zensical. A navegação é gerada da própria árvore, com o título de cada
-página: `index.md` primeiro, depois páginas por nome e subpastas. Não há `nav:` escrito à mão.
+O Zensical lê a árvore publicada de `wyd-docs/docs/` e gera o site. A navegação é gerada da própria
+árvore, com o título de cada página: `index.md` primeiro, depois páginas por nome e subpastas. Não há
+`nav:` escrito à mão.
 
 Consequências:
 
@@ -51,7 +49,7 @@ Consequências:
 | cria uma pasta sem `index.md` | mostra a pasta, mas não tem porta de leitura |
 | renomeia um arquivo | quebra o link antigo; não há redirect automático |
 | usa acento no nome | gera URL inconsistente; o padrão proíbe |
-| cria link para fora de `docs/` | o verificador acusa destino inexistente no site |
+| cria link para fora de `docs/` | o build estrito acusa destino inexistente no site |
 | usa sintaxe fora do `zensical.toml` | pode não renderizar; o conjunto permitido é o da configuração |
 
 Não existe `nav` escrito à mão nesta árvore; a configuração (tema, Markdown, validação) é de
@@ -70,6 +68,6 @@ Não existe `nav` escrito à mão nesta árvore; a configuração (tema, Markdow
 
 - **Publicação no GitHub Pages:** é do `wyd-docs`; o fluxo de revisão está em
   [`revisao-e-publicacao.md`](revisao-e-publicacao.md).
-- **Sintaxe de Markdown/MkDocs:** é de `estilo-e-linguagem.md` e das convenções; esta página não a
+- **Sintaxe de Markdown/Zensical:** é de `estilo-e-linguagem.md` e das convenções; esta página não a
   redigita.
 - **Diagramas e imagens:** continuam bloqueados por duplicação com `convencoes.md`.

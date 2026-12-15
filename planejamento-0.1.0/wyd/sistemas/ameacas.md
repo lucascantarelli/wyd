@@ -45,7 +45,7 @@
 | **B14** | Duração de habilidades alta demais | **ABERTO** | `formula/effect.rs` modela duração/maestria, mas a política de `AffectDuration` do Go (÷4, piso/teto) não foi portada. | Portar a política e testar a curva monotônica no catálogo real; `GAME-19`. |
 | **B15** | Escudo Dourado curto demais | **ABERTO** | Mesmo caminho de B14: `TimedEffect` existe, mas não há aplicação de affect no fio. | Testar skill 85 e cauda curta após B14; `GAME-19`. |
 | **B16** | Amunra +9 dá 100 em vez de 200 | **ABERTO** | O refino/piedade está no fio (`refino_piedade.rs`), mas o multiplicador `(sanc+10)/10` e a promoção 9→10 de acessório não estão implementados no cálculo de equipamento Rust. | Implementar `itemAbilityRefined` + isenções + `EF_RUNSPEED`; `GAME-19`/`GAME-05`. |
-| **B17** | Samaritano não aumenta HP/CON | **ABERTO** | Não há affect 24 no servidor Rust; `formula/effect.rs` é genérico e não substitui a regra `v = Level*3/4 + Value`, `MaxHP += 2v`, `AffCon += v`. | Implementar affect 24 com gate `IsPlayer` e remoção no primeiro golpe; `GAME-19`. |
+| **B17** | Samaritano não aumenta HP/CON | **ABERTO** | Não há affect 24 no servidor Rust; `formula/effect.rs` é genérico e não substitui a regra `v = Level*3/4 + Value`, `MaxHP += 2v`, `AffCon += v`. | Implementar affect 24 com verificação `IsPlayer` e remoção no primeiro golpe; `GAME-19`. |
 
 ### Resumo da matriz
 
@@ -276,7 +276,7 @@ reutilizável.
 1. **Comportamento:** cliente alterado para mudar dano, velocidade ou inventário.
 2. **Versão:** 7662; Rust alvo.
 3. **Causa:** confiar em valores calculados no cliente.
-4. **Evidência:** dano/EXP/inventário são autoritativos no núcleo (`autoridade.rs`, `inventario.rs`); checksum/version gate no handshake.
+4. **Evidência:** dano/EXP/inventário são autoritativos no núcleo (`autoridade.rs`, `inventario.rs`); checksum/version verificação no handshake.
 5. **Impacto:** trapaça e economia paralela.
 6. **Sistema:** cliente/protocolo.
 7. **Condições:** binário modificado falando com o servidor.

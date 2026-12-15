@@ -3,10 +3,8 @@
 > Pergunta: "o que cada módulo do `wyd-client` entrega, suas interfaces, dependências, testes, segurança, monitoramento e DoD?"
 > Público: Desenvolvimento
 > Dono: `wyd-client`
-> Base: `docs/specs/requisitos.md`; `docs/specs/mapa-de-funcionalidades.md`
-> Revisado em: 2026-11-25
 
-**Estado:** proposto (2026-11-25).
+**Estado:** proposto.
 
 ## Módulos
 
@@ -53,7 +51,7 @@
 ### fechamento
 - **Objetivo:** lacunas fechadas, documentação final, suíte.
 - **Escopo:** `lacunas.md`.
-- **Interfaces:** gate.
+- **Interfaces:** CI e entrega.
 - **Dependências:** anteriores.
 - **Testes:** cobertura ≥ 85% onde aplicável.
 - **Segurança:** n/a.

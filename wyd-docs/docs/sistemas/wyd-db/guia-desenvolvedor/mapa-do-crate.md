@@ -1,12 +1,10 @@
 > Pergunta: "o que é cada pasta do crate e quem pode importar quem?"
 > Público: Desenvolvedor novo e revisor de PR
 > Dono: equipe do `wyd-db`
-> Base: árvore medida em `crates/wyd-db/src/` (2026-12-14); `wyd-db-0.1.0.md` §6.16; `docs/planos/proposta-reorganizacao-em-camadas.md`
-> Revisado em: 2026-12-14
 
-**Estado:** aceito (2026-12-14). A árvore abaixo é a **real**: foi medida com `find crates/wyd-db/src -name '*.rs'`.
-A página descrevia a árvore anterior à reorganização em camadas (`migrate/`, `provision/`, `porta/`,
-`transfer/`), que não existe mais. Contagem por pasta: `adaptador` 60 arquivos, `migracao` 32,
+**Estado:** aceito.
+
+Contagem por pasta: `adaptador` 60 arquivos, `migracao` 32,
 `provisionamento` 13, `dominio` 10, `aplicacao` 5, `bin` 4, `modelo` 3, `pool` 3, `porta` 3, e as
 raízes `lib.rs`, `erro.rs`, `dsn.rs` e `identidade.rs`.
 
@@ -65,7 +63,7 @@ crates/wyd-db/src/
 | `provisionamento/app/` | `domain`, `port`, `erro` | `adapter`, `sqlx` |
 
 A regra vale por guarda de teste: `dominio`, `porta` e `aplicacao` não podem conter `sqlx`, `PgPool`,
-`PgConnection`, `.begin(` nem `.commit(` — `grep` medido em **0** em 2026-12-14, e a guarda
+`PgConnection`, `.begin(` nem `.commit(` — `grep` **0**, e a guarda
 `dominio_porta_aplicacao_sem_sqlx` reprova a entrega que violar.
 
 ## 3. Onde cada coisa mora

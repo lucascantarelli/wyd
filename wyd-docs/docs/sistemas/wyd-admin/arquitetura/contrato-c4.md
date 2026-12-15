@@ -1,14 +1,11 @@
 > Pergunta: "qual é a forma exata do contrato C4 — rotas, payload, idempotência, códigos de erro e prazos?"
 > Público: Desenvolvedor do `wyd-admin` e do BFF do portal
 > Dono: `wyd-admin` (forma), arquitetura (direção)
-> Base: `wyd-portal/docs/arquitetura/fronteira.md` §3 (C4); `LAC-POR-01` (2026-11-20); `ddl-confirmado.md` §5.2/§5.5/§5.14; `wyd-db/armaria-e-mercado.md` §5 (custódia de item)
-> Revisado em: 2026-12-01
 
-**Estado:** proposto (2026-11-21); custódia de item acrescentada em 2026-11-22 (§4.9–§4.12); log
-estruturado implementado em 2026-12-01 (ADM-09). A direção do C4 está decidida; esta forma aguarda
+**Estado:** proposto. Log estruturado implementado (ADM-09). A direção do C4 está decidida; esta forma aguarda
 aprovação.
 
-**Implementação medida em 2026-12-01 (`V`):** as 11 rotas de ação e as três utilitárias são atendidas
+**Implementação (`V`):** as 11 rotas de ação e as três utilitárias são atendidas
 pelo crate; a suíte tem testes de lib e cenários PostgreSQL, com 87,78% de linha. Não há
 divergência de forma conhecida: `/health` devolve `{"status":"ok"}`, coberto pelo teste de contrato
 `health_tem_a_forma_do_c4`. O dono da forma continua sendo este C4, que segue proposto até a aprovação
@@ -32,8 +29,7 @@ token, cabeçalho e PII não entram no evento; a trilha de negócio é `ops.audi
 ação. `/health` e `/ready` não geram evento.
 
 O admin **não** autentica pessoa: confia no token de serviço e no `X-Staff-Person-Id` afirmado pelo
-portal, que é a autoridade de quem é o staff. O mecanismo do token foi **decidido em 2026-11-22**
-(`LAC-ADM-04`, opção A): **token de serviço por ambiente**, em `Authorization: Bearer` sobre TLS, com
+portal, que é a autoridade de quem é o staff. O mecanismo do token foi **decidido** (`LAC-ADM-04`, opção A): **token de serviço por ambiente**, em `Authorization: Bearer` sobre TLS, com
 dois valores aceitos durante a rotação e comparação em tempo constante
 ([autenticação e controle](autenticacao-e-controle.md) §2). Nas rotas de custódia a confiança é a mesma —
 token de serviço do portal — mas o ator declarado é a **conta do jogador**, e o admin confere, na mesma
@@ -49,11 +45,11 @@ transação, que o personagem citado pertence a essa conta (`game.character.acco
 | Mesma chave, mesmo corpo, concluída | devolve **status e corpo gravados**, com `Idempotency-Replayed: true` |
 | Mesma chave, corpo diferente | `409 ADM_IDEMPOTENCY_KEY_REUSED` |
 | Mesma chave, ainda em execução | `409 ADM_IDEMPOTENCY_IN_PROGRESS`, `Retry-After: 1` |
-| Retenção do registro | **7 dias** após a criação (`M30`, 2026-11-22; `LAC-ADM-06` fechada) |
+| Retenção do registro | **7 dias** após a criação |
 
 O corpo é comparado por `sha256` do JSON canônico (chaves ordenadas, sem espaço). O registro é **durável e
 transacional com a ação**: mora em `ops.idempotency_record` (`0033`, `ddl-confirmado.md` §5.33; `LAC-ADM-02`
-fechada em 2026-11-22). A linha nasce `in_progress` **dentro da transação da ação** e é fechada nela como
+fechada). A linha nasce `in_progress` **dentro da transação da ação** e é fechada nela como
 `completed` ou `failed`; o `COMMIT` nunca publica `in_progress`. Duas consequências que a implementação
 assume:
 
@@ -286,7 +282,7 @@ auditoria do admin.
   `Idempotency-Replayed: true`.
 - Erros: `409 ADM_ACCOUNT_LIMIT` (sexta conta), `409 ADM_LOGIN_TAKEN`, `409 ADM_IDEMPOTENCY_IN_PROGRESS`,
   `404 ADM_NOT_FOUND` (pessoa), `422 ADM_RULE_VIOLATION` (login ou hash inválido).
-- Fonte da decisão: `ADR-POR-0002`; a conta nasce sem sessão, item, personagem ou saldo.
+- A conta nasce sem sessão, item, personagem ou saldo.
 
 ### 4.13 Invariantes das rotas de custódia
 
@@ -324,9 +320,9 @@ repetindo com chave nova.
 | Assunto | Onde fecha |
 |---|---|
 | Papel de banco e `GRANT` de escrita em `game` | `LAC-ADM-01` |
-| Onde o registro de idempotência mora | **fechado em 2026-11-22** (`LAC-ADM-02` e `LAC-ADM-06`): `ops.idempotency_record` (`0033`, `ddl-confirmado.md` §5.33), com retenção de 7 dias |
-| Canal real com o `wyd-server` (formato, porta, ack) | **decidido em 2026-11-22** (`LAC-ADM-03`, opção A): HTTP interno síncrono com ack — `autenticacao-e-controle.md` §3; o formato do endpoint é do plano do `wyd-server` |
-| Token de serviço, mTLS e assinatura do ator | **decidido em 2026-11-22** (`LAC-ADM-04`, opção A): token de serviço por ambiente com rotação de dois valores — `autenticacao-e-controle.md` §2 |
-| Dono da escrita de `account_moderation` | **fechado em 2026-11-21** (`LAC-ADM-05`): é este contrato, §4.1; o `wyd-portal` corrigiu `consumo-do-banco.md` §3 e só lê |
-| Schema de `game.market_escrow` e das tabelas `portal.market_*` | **fechado em 2026-11-22** (`LAC-ADM-07`): lote `0028_portal_market.sql`, onze tabelas (`ddl-confirmado.md` §5.34), com os `GRANT` da custódia no `0032` emendado |
+| Onde o registro de idempotência mora | **fechado** (`LAC-ADM-02` e `LAC-ADM-06`): `ops.idempotency_record` (`0033`, `ddl-confirmado.md` §5.33), com retenção de 7 dias |
+| Canal real com o `wyd-server` (formato, porta, ack) | **decidido** (`LAC-ADM-03`, opção A): HTTP interno síncrono com ack — `autenticacao-e-controle.md` §3; o formato do endpoint é do plano do `wyd-server` |
+| Token de serviço, mTLS e assinatura do ator | **decidido** (`LAC-ADM-04`, opção A): token de serviço por ambiente com rotação de dois valores — `autenticacao-e-controle.md` §2 |
+| Dono da escrita de `account_moderation` | **fechado** (`LAC-ADM-05`): é este contrato, §4.1; o `wyd-portal` corrigiu `consumo-do-banco.md` §3 e só lê |
+| Schema de `game.market_escrow` e das tabelas `portal.market_*` | **fechado** (`LAC-ADM-07`): lote `0028_portal_market.sql`, onze tabelas (`ddl-confirmado.md` §5.34), com os `GRANT` da custódia no `0032` emendado |
 | Verificação de que o personagem pertence à conta declarada | **fechado nesta proposta:** `game.character.account_id` lido na mesma transação; divergência é `403` |

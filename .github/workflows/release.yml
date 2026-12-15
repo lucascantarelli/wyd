@@ -5,9 +5,8 @@ name: release
 # O job `manifesto-assinado` fecha a lacuna `LLCH-05` (registro em
 # `planejamento-0.1.0/wyd-launcher/lacunas.md`): a assinatura é produzida aqui pelo binário
 # `crates/wyd-launcher/src/bin/wyd-manifest-sign.rs` — do próprio crate que verifica, para não
-# existir uma segunda implementação de RFC 8785 para divergir (foi por duplicar a canonização que o
-# `crates/wyd-ops-signer` saiu em 2026-12-04). Em produção a chave privada vem do secret
-# `WYD_LAUNCHER_SIGNING_KEY` e nunca entra no repositório; a pública mora na variable
+# existir uma segunda implementação de RFC 8785 para divergir. Em produção a chave privada vem do
+# secret `WYD_LAUNCHER_SIGNING_KEY` e nunca entra no repositório; a pública mora na variable
 # `WYD_MANIFEST_PUBLIC_KEY`, o mesmo valor que o executável embute em compile-time. Sem os dois a
 # release falha: publicar manifesto sem assinatura violaria `LLCH-03`, e publicar um que o
 # executável não confere não protege ninguém.

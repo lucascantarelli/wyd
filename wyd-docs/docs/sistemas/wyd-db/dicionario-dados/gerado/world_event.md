@@ -1,10 +1,8 @@
 > Pergunta: "o que `content.world_event` define do evento e o que a tabela não guarda de horário?"
 > Público: Desenvolvedor do `wyd-db` e revisor de schema
 > Dono: equipe do wyd-db
-> Base: `ddl-confirmado.md` §5.26; `migrations-checklist.md` §2; `plano-migrations.md` §3
-> Revisado em: 2026-11-22
 
-**Estado:** proposto (2026-11-22) — DDL confirmado, série não aplicada; o seed `0027` segue `bloqueada`.
+**Estado:** proposto.
 
 ## Papel
 

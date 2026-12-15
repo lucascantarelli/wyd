@@ -1,10 +1,8 @@
 > Pergunta: "o que `content.mob_merc` guarda do mercenário e por que os itens ficam em JSON?"
 > Público: Desenvolvedor do `wyd-db` e revisor de schema
 > Dono: equipe do wyd-db
-> Base: `ddl-confirmado.md` §5.21; `migrations-checklist.md` §2; `plano-migrations.md` §3
-> Revisado em: 2026-11-22
 
-**Estado:** proposto (2026-11-22) — DDL confirmado, série não aplicada.
+**Estado:** proposto.
 
 ## Papel
 
@@ -33,7 +31,7 @@ consumidor provado.
   template de mercador não é apagado em silêncio.
 - **Entrada:** nenhuma.
 - **Sem FK cruzada com `npc_definition`:** o `generator_index` daqui e o de lá usam o mesmo vocabulário
-  de índice, mas nenhuma constraint liga os dois (`V`, 2026-11-22: o único de `npc_definition` é
+  de índice, mas nenhuma constraint liga os dois (`V`: o único de `npc_definition` é
   `(map_id, generator_index)`, local àquela tabela).
 
 ## Unicidade
