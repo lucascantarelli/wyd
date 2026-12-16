@@ -62,8 +62,9 @@ texto. Um único adapter implementa as duas portas com o mesmo pool.
 ## 5. Porta C4 do core
 
 **Quem é dono.** O `wyd-core` define a forma de `CoreRepository`, `UnitOfWork`, `StoreError` e dos
-snapshots. O `wyd-db` implementa o adaptador em `adaptador/postgres/`, é dono do SQL, da transação e do mapeamento de
-constraint. O `wyd-server` compõe e injeta o adapter; o core não importa `wyd-db` nem `sqlx`.
+snapshots. O `wyd-db` implementa o adaptador em `crates/wyd-db/src/adaptador/postgres/core_repository/`
+(`AdaptadorCore::de(Pool)`), é dono do SQL, da transação e do mapeamento de constraint. O `wyd-server`
+compõe e injeta o adapter; o core não importa `wyd-db` nem `sqlx`.
 
 | Operação | Entrada | Saída | Obrigação do adapter |
 |---|---|---|---|
@@ -73,8 +74,10 @@ constraint. O `wyd-server` compõe e injeta o adapter; o core não importa `wyd-
 
 **Operações da UoW.** `OpenSession` cria a sessão viva; `SelectCharacter` grava `character_id` somente
 com sessão viva, ainda sem personagem, da mesma conta e personagem não excluído; `ReleaseSession`
-grava `released_at`/`released_reason` uma vez e é idempotente para o mesmo motivo. A primeira fatia usa
-uma operação de escrita por comando; a UoW aceita mais de uma quando a atomicidade é necessária.
+grava `released_at`/`released_reason` uma vez e é idempotente para o mesmo motivo;
+`SaveCharacterPosition` grava `pos_x`/`pos_y` do personagem selecionado e vinculado à sessão/conta,
+recusando posição fora de `SMALLINT` não negativo com `InvariantViolation::InvalidPosition`. A primeira
+fatia usa uma operação de escrita por comando; a UoW aceita mais de uma quando a atomicidade é necessária.
 
 **Fronteira.** A UoW do core é uma transação de `game`; não cruza `portal`, `ops` ou `content` na
 primeira fatia. Uma falha desfaz todas as operações anteriores; não há commit parcial. `P-17` continua
@@ -83,17 +86,29 @@ sendo a view de leitura entre domínios; C4 não dá ao core acesso à tabela in
 **Erros.** O adapter mapeia constraint para o erro tipado do core, sem devolver SQLSTATE, linha ou
 SQL: sessão viva duplicada (`23505` em `ux_session_viva_por_conta`/`ux_session_viva_por_personagem`) e
 demais invariantes viram `InvariantViolation`; FK/CHECK (`23503`/`23514`) viram `InvariantViolation`
-com o motivo correspondente; estado que mudou vira `VersionConflict`; alvo que sumiu vira `NotFound`;
+com o motivo correspondente, incluindo `ck_character_posicao*` para `InvalidPosition`; estado que mudou vira `VersionConflict`; alvo que sumiu vira `NotFound`;
 conexão/timeout/concorrência antes do commit vira `Unavailable`; commit cujo resultado não chegou vira
 `CommitUncertain`, que exige nova leitura do core, nunca retry cego.
+
+**Implementação (`V`, 2026-12-16).** `crates/wyd-db/src/adaptador/postgres/core_repository/` implementa
+`CoreRepository` sobre `sqlx::PgPool` com `AdaptadorCore::de(Pool)`. A porta é síncrona: dentro de runtime
+async o adaptador usa `block_in_place` + `Handle::block_on` (runtime multi-thread, como o do `wyd-server`;
+current-thread devolve `Unavailable { retryable: false }`) e fora de runtime abre runtime local. `commit`
+abre uma transação com `statement_timeout=2s` e `lock_timeout=1500ms`, aplica as operações na ordem, relê
+o estado final da última sessão afetada e desfaz tudo em qualquer falha; constraint/erro do driver vira
+`StoreError` sem SQLSTATE; falhas sem SQLSTATE só são retentáveis para pool/IO (`RowNotFound` e
+`Protocol` ficam `Unavailable { retryable: false }`); erro no `COMMIT` vira `CommitUncertain`. Provado em
+`tests/sistema/core_repository.rs` (8 cenários, incluindo a gravação de `pos_x`/`pos_y` pelo
+checkpoint; alvo `sistema`: 68 verdes em PostgreSQL 17 descartável).
+Nenhuma gravação no tick (`LCORE-02`): a porta só grava por `commit` explícito.
 
 **Proibições.** O core não contém SQL, nome de tabela, conexão, transação ou tipo de linha; o `sim` não
 importa a porta. O adapter é o único ponto de SQL. A prova é o grep em `wyd-core-0.1.0.md` §3.2 e o
 teste de contrato com repositório falso, além do teste de integração que prova commit/rollback.
 
-**Limite.** C4 cobre sessão, seleção de personagem e liberação; não cobre pessoa, item, economia,
-posição persistida nem transferência em lote. Essas portas continuam sem contrato e não são inferidas
-de C4.
+**Limite.** C4 cobre sessão, seleção de personagem, liberação e atualização de posição do personagem
+selecionado (`pos_x`/`pos_y`); não cobre pessoa, item, economia, cena nem transferência em lote.
+Essas portas continuam sem contrato e não são inferidas de C4.
 
 ## 6. O que este guia não cobre
 

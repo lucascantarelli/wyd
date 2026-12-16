@@ -1,4 +1,7 @@
-//! Apoio comum dos e2e de login CPSock: monta `_MSG_AccountLogin` e lê a resposta do processo real.
+#![allow(dead_code)]
+
+//! Apoio comum dos e2e e do teste de sistema de login CPSock: monta `_MSG_AccountLogin` e lê a
+//! resposta do processo real.
 //!
 //! Os testes de instância única e dos dois canais usam os mesmos bytes do cliente e a mesma sonda
 //! de conexão; cada arquivo de caso cuida só do processo e das asserções que lhe pertencem.
@@ -9,7 +12,7 @@ use std::time::Duration;
 
 use wyd_protocol::codec::keyword::{decode_in_place, encode_in_place};
 use wyd_protocol::payload::auth::AccountLogin;
-use wyd_protocol::payload::WirePayload;
+use wyd_protocol::payload::{CharacterLogin, WirePayload};
 use wyd_protocol::wire::frame::INITCODE;
 use wyd_protocol::wire::header::{Header, HEADER_SIZE};
 use wyd_protocol::PROTOCOL_VERSION;
@@ -114,4 +117,59 @@ pub(crate) fn trocar_e_manter(endereco: &str, conta: &str, senha: &str) -> (Resp
         },
         stream,
     )
+}
+
+/// Monta `_MSG_CharacterLogin` de 36 B como o cliente 7662 envia (slot/force + cauda zerada).
+pub(crate) fn frame_character_login(slot: i32, force: i32) -> Vec<u8> {
+    let mut frame = vec![0u8; CharacterLogin::WIRE_LEN_CLIENTE];
+    frame[12..16].copy_from_slice(&slot.to_le_bytes());
+    frame[16..20].copy_from_slice(&force.to_le_bytes());
+    Header {
+        size: CharacterLogin::WIRE_LEN_CLIENTE as u16,
+        key_word: 0,
+        checksum: 0,
+        message_type: CharacterLogin::OPCODE.wire(),
+        id: 1,
+        client_tick: 0,
+    }
+    .encode(&mut frame)
+    .expect("cabeçalho");
+    encode_in_place(&mut frame, 0).expect("ofuscação");
+    frame
+}
+
+/// Lê um frame completo já desofuscado (sem sonda de FIN).
+pub(crate) fn ler_resposta(stream: &mut TcpStream) -> Resposta {
+    let mut head = [0u8; HEADER_SIZE];
+    stream.read_exact(&mut head).expect("cabeçalho da resposta");
+    let size = usize::from(u16::from_le_bytes([head[0], head[1]]));
+    let mut pacote = vec![0u8; size];
+    pacote[..HEADER_SIZE].copy_from_slice(&head);
+    if size > HEADER_SIZE {
+        stream
+            .read_exact(&mut pacote[HEADER_SIZE..])
+            .expect("corpo da resposta");
+    }
+    decode_in_place(&mut pacote).expect("desofusca");
+    Resposta {
+        conexao_aberta: true,
+        opcode: u16::from_le_bytes([pacote[4], pacote[5]]),
+        pacote,
+    }
+}
+
+/// Manda `INITCODE` + login e lê até o servidor fechar; resposta vazia prova que não houve pacote.
+pub(crate) fn enviar_login_e_ler_ate_fechar(endereco: &str, conta: &str, senha: &str) -> Vec<u8> {
+    let frame = frame_login(conta, senha);
+    let mut stream = TcpStream::connect(endereco).expect("conecta no login");
+    stream
+        .set_read_timeout(Some(Duration::from_secs(10)))
+        .expect("timeout");
+    stream.write_all(&INITCODE.to_le_bytes()).expect("initcode");
+    stream.write_all(&frame).expect("login");
+    let mut resposta = Vec::new();
+    stream
+        .read_to_end(&mut resposta)
+        .expect("lê até o servidor fechar");
+    resposta
 }

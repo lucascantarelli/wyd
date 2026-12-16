@@ -25,7 +25,7 @@ use crate::infra::log::Evento;
 /// Cada rota fora das sondas só existe com o estado que ela consome: sem
 /// `idempotencia` não há `GET /actions/{key}`, sem `moderacao` não há
 /// `POST /accounts/{id}/moderation`. É o que separa a sonda de fumaça
-/// ([`avaliar`]) do contrato completo.
+/// ([`avaliar_com_estado`]) do contrato completo.
 pub struct EstadoMemoria<'a> {
     idempotencia: Option<&'a mut RegistroIdempotencia>,
     moderacao: Option<&'a mut RepositorioModeracao>,

@@ -144,3 +144,153 @@ O crate tem 68 `.rs`, 19 arquivos de teste e 158 testes verdes (113 lib, 0 main,
 `wyd_server::adaptador::captura::ecap` com reexportações mínimas no ECAP; os testes da CLI passaram.
 Nenhuma lacuna de captura mudou (`LCLI-03`, `LPRT-03` e `LPRT-06` seguem dependentes do `WYD.exe`
 real). Nenhuma lacuna nova foi aberta e nenhum CI foi alterado.
+
+## 9. Checkpoint no release do harness (2026-12-16)
+
+`bootstrap/composicao::MotorDoCanal::liberar_sessao` liga `Simulacao::checkpoint` ao release de cada
+tarefa de conexão concluída e ao shutdown do harness; mundo vazio é no-op no `Simulacao::checkpoint`
+sem chamar a porta e falha do checkpoint vira `Erro::Persistencia`. O módulo de testes foi
+separado em `bootstrap/composicao/testes.rs` (7 testes; 3 com dublê de `PortaDePersistencia` sem `sleep`),
+e `motor_do_canal_consome_eventos_do_tick_sem_acumular` prova que o tick de boot e 100 avanços não
+deixam eventos no barramento, pois `saida` publica `tick` em todo tick; `iniciar` usa o mesmo `avancar`
+do runtime, então boot e conexão drenam pelo mesmo caminho; `tick_nao_grava_e_release_grava_checkpoint_com_duble`
+prova zero chamadas à porta de persistência no boot e em 100 avanços, com a única gravação no
+checkpoint do release; o crate ficou com 76 `.rs`, 21 arquivos de teste, 182 testes verdes com `pg` desligado (189 com `--features pg`, 7 sistema) e todos os módulos com até 300 linhas. Nenhuma lacuna
+de captura real mudou (`LCLI-03`, `LPRT-03` e `LPRT-06` seguem abertas); nenhum CI foi alterado.
+
+## 10. Persistência real de sessão/personagem no login (2026-12-16)
+
+O login CPSock passou a abrir e liberar sessão real quando `WYD_DB_URL_GAME` está configurada: nova porta
+`porta::repositorio_sessao::RepositorioSessao`, caso de uso `aplicacao::sessao_persistida::SessoesDoCanal`
+(com `abrir_para_login`, `selecionar_personagem` e `liberar_sessao`; a leitura de
+sessão/personagem fica na porta `RepositorioSessao`) e adaptador de produção `adaptador::saida::postgres::sessao::SessaoPostgres` sobre o
+adaptador C4 do `wyd-db` (`AdaptadorCore::conta_por_login`, novo método público para resolver a conta pelo
+login normalizado). O login aceito abre `game.session` antes do `CNFAccountLogin`; ao fim da conexão a
+sessão é liberada com `ReleaseReason::Disconnect` (grava `released_at` e motivo). Falha de conexão ou de
+gravação impede publicar o login e vira `Erro::Persistencia` no CPSock; sem DSN o comportamento anterior
+é preservado (o e2e existente não depende de banco). O pool é montado de forma preguiçosa
+(`SessaoPostgres::abrir` só falha em runtime/URL inválidos): banco indisponível não derruba o bind do
+login; o cliente TCP conecta e a tentativa de login encerra sem CNF, com `Erro::Persistencia` no log do
+processo. Oito testes com dublê em
+`aplicacao/sessao_persistida/testes.rs`, três testes sem banco em `adaptador/saida/postgres/sessao.rs` e
+seis testes do CPSock em `adaptador/entrada/cpsock/testes_sessao.rs` provam abertura, seleção, leitura,
+release, diagnóstico explícito e bloqueio do CNF em falha, sem `sleep`. O teste de integração `tests/sistema/sessao_pg.rs`
+(feature `pg`, PostgreSQL 17 descartável: 3 verdes, com `migrate: 38 aplicada(s)`) exercita o adaptador
+de produção e o caso de uso reais, incluindo consulta direta a `game.session`. O teste de processo
+`tests/sistema/sessao_processo_pg.rs` (feature `pg`, 3 testes verdes em PostgreSQL 17 descartável)
+sobe o binário real, conecta cliente CPSock via TCP, faz login e confere em `game.session` a sessão
+viva e a liberação com `released_reason = 'disconnect'`; também prova gravação recusada (sessão viva
+duplicada) e banco indisponível, ambos encerrando a conexão sem `CNFAccountLogin`. A sincronização
+usa log do processo e socket, sem `sleep`, e cada teste apaga as próprias fixtures. Sem
+`WYD_SERVER_TEST_URL`/`WYD_DB_TEST_DSN` os testes `pg` retornam sem rodar. O crate tem 76 `.rs`, 22
+arquivos de teste e 183 testes verdes com `pg` desligado (137 lib, 0 main, 19 contrato, 9 e2e, 18
+integração); com `--features pg` são 190 (7 de sistema). Mundo jogável, mensagem de fio de seleção
+(`LPRT-06`) e consumo de controle pelo loop de sessão continuam fora; nenhuma lacuna de captura real
+mudou e nenhum CI foi alterado.
+
+## 11. Release do CPSock ligado ao checkpoint real (2026-12-16)
+
+O release de sessão do CPSock passou a acionar `SessoesDoCanal::liberar_sessao`, que recebe checkpoint
+opcional via `com_checkpoint` e chama `CheckpointDeSessao::executar` antes de liberar o repositório
+(mesmo se o checkpoint falhar). A porta `porta::checkpoint::CheckpointDeSessao` devolve
+`RelatorioCheckpoint { gravadas }` e é implementada por `MotorDoCanal` (harness), que chama
+`Simulacao::checkpoint`; em produção, `SessoesDoCanal::com_checkpoint_e_relatorio` recebe
+`RelatorioDePosicoes` de `CheckpointPostgres` (contagem de gravações por `SessionId`), então uma
+entidade de outra sessão no mundo não mascara a falta de posição da sessão liberada; `com_checkpoint`
+sem recorte (dublês) usa a contagem global de `RelatorioCheckpoint`. `CheckpointPostgres`
+(`adaptador::saida::postgres::checkpoint`) implementa `PortaDePersistencia` sobre `SessaoPostgres` e o
+`AdaptadorCore` real, com `vincular(sessão, conta, personagem)` e gravação via `SaveCharacterPosition`.
+Se a sessão tem personagem selecionado e o checkpoint não foi injetado ou não gravou posição da própria
+sessão, `liberar_sessao` devolve `ErroSessaoPersistida::CheckpointAusente`/`CheckpointSemPosicao` (e ainda
+libera o repositório);
+o CPSock transforma isso em `Erro::Persistencia` e o log existente `result=encerrada
+motivo=persistência de sessão: ...` mostra o diagnóstico, sem no-op silencioso. Vínculo ausente em
+entidade do mundo continua virando `ErroSessaoPersistida::Checkpoint` com a falha tipada. Em produção,
+`bootstrap::servicos::preparar_persistencia` compartilha o mesmo `SessaoPostgres` entre sessão e
+checkpoint quando `WYD_DB_URL_GAME` existe (sem DSN, adaptadores em memória); o teste unitário
+`bootstrap::servicos::testes::bootstrap_usa_checkpoint_real_sobre_o_mesmo_sessao_postgres` prova que a
+montagem usa o checkpoint real sobre o mesmo `Arc<SessaoPostgres>` do CPSock, e `MotorDoCanal::spawn`
+insere entidade no mundo compartilhado. No passo 0 do CPSock ainda não há personagem selecionado no fio
+nem entidades no mundo, então o checkpoint real é no-op nesse fluxo; a gravação real de posição foi
+provada em PostgreSQL 17 descartável pelo release real de `SessoesDoCanal` com personagem selecionado
+via `selecionar_personagem`, entidade via `MotorDoCanal::spawn` e `CheckpointPostgres::vincular`,
+lendo `game.character.pos_x/pos_y/version` e `game.session` em
+`tests/sistema/sessao_pg.rs::release_real_do_cpsock_persiste_posicao_pelo_checkpoint`; o cenário sem
+posição persistida devolve diagnóstico explícito em
+`tests/sistema/sessao_pg.rs::release_real_sem_posicao_persistida_devolve_diagnostico_explicito`, inclusive
+com outra sessão real no mundo cujo personagem é gravado pelo checkpoint, e os dublês de
+`cpsock/testes_sessao.rs` cobrem `CheckpointAusente`/`CheckpointSemPosicao` e a chegada do erro no
+CPSock. Os testes de composição sincronizam por canal/fila sem `sleep`, e `executar_em` aguarda as
+tarefas em voo e drena a fila também quando o checkpoint falha, antes de devolver `Erro::Persistencia`
+(verificado no teste de falha com `fila.pendentes() == 0`). A prova ponta a ponta com seleção e entrada em cena pelo fio CPSock continua bloqueada
+por `LCLI-03`, `LPRT-03` e `LPRT-06` (captura real), sem fingir que está coberta. O crate tem 76 `.rs`,
+22 arquivos de teste e 183 testes verdes com `pg` desligado (137 lib, 0 main, 19 contrato, 9 e2e, 18
+integração); com `--features pg` são 190 (7 de sistema). Nenhum CI foi alterado.
+
+## 12. Login CPSock com PostgreSQL no Compose (2026-12-16)
+
+O e2e `tests/e2e/login_com_dsn.rs` (`login_real_com_dsn_abre_sessao_consulta_personagem_e_grava_release`)
+exercita o login CPSock real contra servidor já em execução (Compose/processo real) com
+`WYD_SERVER_TEST_URL`/`WYD_DB_TEST_DSN` e `WYD_E2E_CPSOCK_BIND`. Ele confere `CNFAccountLogin`, a linha viva
+de `game.session` da conta autenticada, consulta o personagem da conta pelo adaptador de produção
+(`SessaoPostgres`/`carregar_personagem` com `wyd_game`) e, ao fechar o socket, espera em `game.session`
+`released_at` preenchido com `released_reason = 'disconnect'` (leitura do banco e do socket, sem `sleep`);
+apaga só a sessão criada pelo teste e retorna sem rodar sem DSN. Sem DSN o teste imprime a ausência e
+passa; com DSN, o comando que o executa é o que prova o fluxo. A prova foi executada contra uma stack
+Compose descartável (`COMPOSE_PROJECT_NAME=wyd-persist-review`, rede/volume próprios, imagens atuais
+`wyd/server:persist-review` e `wyd/wyd-db:persist-review`, `migrate: 38 aplicada(s)`, `db-init` com seeds)
+com o canal 1 healthy em `127.0.0.1:18281`: o login `teste01` respondeu `CNFAccountLogin`, o processo
+registrou `result=aceito account=teste01`, os quatro personagens do seed estavam ativos (o primeiro foi
+lido pelo adaptador de produção) e o release `disconnect` foi gravado; a stack descartável, o volume, a
+rede e as imagens foram removidos ao fim. O crate ficou com 76 `.rs` em `src/`, 22 arquivos de teste e
+183 testes verdes com `pg` desligado (137 lib, 0 main, 19 contrato, 9 e2e, 18 integração); com
+`--features pg` são 190 (7 de sistema). A seleção/entrada em cena pelo fio CPSock foi implementada e
+provada em 2026-12-16 (§13); nenhum CI foi alterado.
+
+## 13. Seleção de personagem e entrada em cena pelo fio CPSock (2026-12-16)
+
+O fluxo CPSock pós-login fechou `LCLI-03`, `LPRT-03` e `LPRT-06` como decisão de escopo/registro, sem
+fingir golden de captura:
+
+- **`wyd-protocol` (26 layouts, 35 `.rs`, 88 testes):** `payload/selection.rs` traz `CNFAccountLogin`
+  (2008 B, com `SelChar` 840 B, `StructScore` 48 B e `StructItem` 8 B), `CharacterLoginFail` (12 B) e
+  `SelChar`/`StructScore`/`StructItem`; `payload/mob.rs` traz `StructMob` (816 B) e `CNFCharacterLogin`
+  (1832 B). `CharacterLogin` aceita corpo de 20 B e 36 B (slot em @12, `force` em @16), conforme o
+  cliente 7662. `tests/contrato/limites.rs` cobre os 26 layouts, inclusive payload header-only.
+- **`wyd-db`/`wyd-core`:** `modelo/personagem.rs` (`ItemResumo`, `ScoreResumo`, `PersonagemResumo`) e
+  `adaptador/postgres/personagem/lista.rs` consultam personagens e itens da conta; `RepositorioSessao`
+  ganhou `listar_personagens`, implementado em `SessaoPostgres` e nos dublês. `AdaptadorCore::listar_personagens`
+  entrega os dados para o `CNFAccountLogin` e para a entrada em cena.
+- **`wyd-server`:** `dominio/encodacao.rs` codifica nomes em `CP1252` com `\0` estrito (caractere fora da
+  tabela é recusado; nome de conta truncado em 16 B; nome de personagem estrito).
+  `adaptador/entrada/cpsock/resposta.rs` envia/ofusca e define os corpos; `resposta_selecao.rs` monta
+  `CNFAccountLogin`, `CNFCharacterLogin` e `CreateMob`; `selecao.rs` mantém o loop pós-login, trata
+  `CharacterLogin`, grava `character_id` na mesma sessão via `SessoesDoCanal::selecionar_personagem` e
+  devolve `CNFCharacterLogin` (ID 30000) + `CreateMob` (`CreateType=2`, `HEADER.ID=30000`, `mob_id=client_id`
+  determinístico `(session_id & 0x7fff)`, 0→1). Sonda header-only de 12 B após o login é tolerada sem
+  resposta (mantém o contrato dos e2e existentes); `CharacterLoginFail` (12 B) cobre slot inválido.
+  `testes_resposta.rs` (85 linhas) e `testes_selecao.rs` (254 linhas) cobrem montagem, CP1252 e fluxo pelo
+  fio, inclusive `CharacterLoginFail`.
+- **Prova e2e real:** `tests/e2e/login_com_dsn.rs` estende o login CPSock real (Compose/processo com
+  DSN) para decodificar `CNFAccountLogin`, selecionar `Caçadora` no slot 3, ler `CNFCharacterLogin` e
+  `CreateMob`, conferir `game.session.character_id` na mesma linha viva e o release `disconnect` ao
+  fechar o socket, sem `sleep`. Executado contra a stack Compose descartável
+  (`COMPOSE_PROJECT_NAME=wyd-persist-review`, PostgreSQL 17, `migrate: 38 aplicada(s)`, canal 1 healthy
+  em `127.0.0.1:18281`, imagem `wyd/server:persist-review` reconstruída com a árvore final), o teste
+  passou (`1 passed`) e o log do servidor registrou `result=em_cena sessao=79 conta=1 personagem=1 slot=3
+  client_id=79`; depois o release gravou `released_reason = 'disconnect'` e o diagnóstico esperado
+  `CheckpointSemPosicao` (mundo/movimento fora do escopo) apareceu como aviso. Stack, volume, rede,
+  imagens e arquivos temporários foram removidos ao fim; nenhuma stack `wyd-*` antiga foi tocada.
+- **Testes e checks:** sem PostgreSQL, `wyd-db --lib --test contrato` (121 + 17) e os demais crates
+  passaram (servidor: 146 lib, 19 contrato, 9 e2e, 18 integração = 192; `pg` desligado); com PostgreSQL,
+  `wyd-db --test sistema` (68), `wyd-server --features pg --test sistema` (8) e `--test e2e` (9) passaram.
+  O crate tem 82 `.rs` em `src/` (10339 linhas; maior `aplicacao/sessao_persistida/testes.rs`, 300), 22
+  arquivos de teste e 192 testes com `pg` desligado (200 com `--features pg`, 8 de sistema). O e2e
+  `login_com_dsn` retorna sem rodar sem DSN. `cargo fmt --all --check`,
+  `cargo clippy --all-targets --all-features -- -D warnings`, `make doc-build` e `git diff --check` verdes.
+  No release, `SessoesDoCanal` chama `RelatorioDePosicoes::limpar_sessao` e `CheckpointPostgres`
+  descarta os vínculos (`alvos`) e a contagem (`gravadas`) da sessão liberada, preservando as demais,
+  inclusive quando o repositório falha (3 testes novos); `sessao_pg` ganhou o 4º teste real, provando que 100 ticks com entidade vinculada não alteram `game.character` antes do release e que o checkpoint explícito grava no release. A captura real do `WYD.exe`
+  (`LCLI-03`/`LPRT-03`/`LPRT-06` como golden) segue evidência operacional pendente; o release após
+  seleção sem entidade/mundo continua emitindo `CheckpointSemPosicao` e grava `disconnect`. Nenhum CI
+  foi alterado.

@@ -4,7 +4,7 @@
 > Público: Desenvolvedor novo, arquitetura e operação
 > Dono: equipe do wyd-server
 
-**Estado:** plano de camadas concluído (2026-12-15); `R0`–`R7` aplicados, com `tests/contrato/importacao.rs`, guarda de 300 linhas reprovando pelo nome do módulo, `.env.example` revisado e 158 testes verdes.
+**Estado:** plano de camadas concluído (2026-12-15); `R0`–`R7` aplicados, com `tests/contrato/importacao.rs`, guarda de 300 linhas reprovando pelo nome do módulo e `.env.example` revisado; em 2026-12-16, o checkpoint do release de sessão foi ligado em `bootstrap/composicao` e no release do CPSock (`CheckpointDeSessao`, `CheckpointPostgres` sobre o adaptador C4 real, com dublês nos testes), a persistência real de sessão/personagem entrou no login CPSock (`RepositorioSessao`, `SessoesDoCanal`, `SessaoPostgres`) e o **fluxo de seleção de personagem e entrada em cena pelo fio CPSock** foi implementado (`dominio/encodacao.rs` CP1252, `cpsock/resposta_selecao.rs`/`selecao.rs`, `CNFAccountLogin` com lista da conta, `CharacterLogin` → `CNFCharacterLogin` + `CreateMob`, `CharacterLoginFail`, `listar_personagens` no `wyd-db`); o e2e `tests/e2e/login_com_dsn.rs` provou login, seleção de `Caçadora` slot 3, entrada em cena, `game.session.character_id` persistido e release `disconnect` em Compose descartável com PostgreSQL real, sem `sleep` (log `result=em_cena sessao=79 conta=1 personagem=1 slot=3 client_id=79`). O crate tem 82 `.rs` em `src/` (10339 linhas), 22 arquivos de teste, 192 testes verdes com `pg` desligado (146 lib, 19 contrato, 9 e2e, 18 integração) e 200 com `--features pg` (8 de sistema, incluindo processo real + TCP, release com posição/diagnóstico sem posição, 100 ticks sem gravar antes do release e gravação pelo checkpoint explícito em `sessao_pg.rs`); o `MotorDoCanal` drena e descarta os eventos do barramento no boot e a cada avanço, o bootstrap compartilha o checkpoint real e o relatório de posições por sessão no mesmo `SessaoPostgres` do CPSock (`bootstrap::servicos::testes`), e no release `CheckpointPostgres::limpar_sessao` descarta os vínculos/gravações da sessão liberada sem afetar as demais. `LCLI-03`/`LPRT-03`/`LPRT-06` fecharam como decisão de escopo/registro; a captura real do `WYD.exe` segue evidência operacional pendente.
 
 O `wyd-server` compõe o processo do servidor e roda **um processo por canal**: abre o bind do CPSock,
 monta o `wyd-net` sobre o `wyd-core`, publica saúde e prontidão e recebe comando administrativo. É
@@ -47,7 +47,8 @@ A primeira prova deste sistema não é uma feature: é a fatia mínima **login �
 com as mensagens, os goldens e os critérios de ponta a ponta registrados em
 `planos/esqueleto-de-ponta-a-ponta.md` (`planejamento-0.1.0/wyd-server/docs/planos/esqueleto-de-ponta-a-ponta.md`). Ela
 depende do handshake provado por captura; a topologia mínima já está decidida (`LSRV-01`, `LSRV-02`),
-mas enquanto `LPRT-03` não fechar, nenhum byte desta fatia é afirmável. A captura local é o `ECAP`, não
+e `LPRT-03`/`LPRT-06` fecharam em 2026-12-16 como decisão de escopo/registro com seleção e entrada em
+cena implementadas e provadas no e2e real; a captura real do `WYD.exe` segue pendente para golden. A captura local é o `ECAP`, não
 o endpoint de produção (`EPROD`): a distinção está em
 `specs/endpoint-de-captura.md` (`planejamento-0.1.0/wyd-server/docs/specs/endpoint-de-captura.md`).
 
@@ -58,8 +59,7 @@ medição do peer **reprovou a condição**: o binário de referência sobe em l
 limpo, depende de `MIGRATIONS_DIR` manual e compila verificação de versão 12000 contra o cliente 7640/7662.
 **A1 passa a depender da opção A**, com o peer do próprio `wyd-server`. O `ECAP` e o peer foram
 implementados (`wyd-capture-endpoint`, `wyd-peer-a1`); a CLI `wyd-captura` foi restaurada em
-`wyd-client/tools/` em 2026-12-15; a implementação do recorte A1 está entregue e os testes passam. **A1 foi autorizada (resposta A)** — captura real e segunda leitura pendentes; `LPRT-03` só fecha após a segunda
-leitura, e `LPRT-06` continua nas capturas B/C.
+`wyd-client/tools/` em 2026-12-15; a implementação do recorte A1 está entregue e os testes passam. **A1 foi autorizada (resposta A)** — captura real e segunda leitura pendentes como evidência operacional; `LPRT-03`/`LPRT-06` fecharam como decisão de escopo/registro em 2026-12-16.
 
 ## Limite desta documentação
 

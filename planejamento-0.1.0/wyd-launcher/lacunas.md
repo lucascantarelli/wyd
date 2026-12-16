@@ -64,4 +64,6 @@ planos do launcher e da UI registram as mesmas respostas no bloco **Início do p
 | `Q16` UI | **A** — UI segue no launcher | a UI não vira sistema próprio |
 | `Q17` verificação | **A** — aceite documental | a verificação roda na fase `L0` e no primeiro PR |
 | `Q18` alvo | **A** — meta de leitura | o alvo de 150 está no §3.1 dos dois planos do launcher |
-| `Q19` guarda | **A** — teste na fase de guarda | a guarda por nome de módulo está em `L6` (executada em `tests/contrato/importacao.rs`), e em `U6` para a UI |
+| `Q19` guarda | **A** — teste na fase de guarda | a guarda por nome de módulo está em `L6` (executada em `tests/contrato/importacao.rs`) e em `U6` para a UI, executada em `crates/wyd-launcher-ui/tests/guardas.rs` (`ui_so_importa_api_do_launcher_e_a_borda_tauri_fica_no_adaptador`, `nenhum_modulo_de_src_passa_de_300_linhas` e `apenas_a_borda_de_adaptador_registra_comandos_tauri`), com árvore sintética 300/301 reprovando pelo nome; 58 testes UI verdes no Linux em 2026-12-16 |
+
+**Fila da UI em 2026-12-16:** `U6` fechou a guarda/documentação final (58 testes UI, 3 arquivos de teste, 1556 linhas; `src/` com 13 `.rs` e 873 linhas). `U5` (smoke Windows/WebView) foi pulado por bloqueio de Windows/MSVC/WebView2; a limitação de CI Linux sem WebView está registrada no plano de testes e no plano da UI §6. O próximo item não bloqueado da fila é `C4` do `wyd-core`.

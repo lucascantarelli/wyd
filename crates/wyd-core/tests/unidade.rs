@@ -1,7 +1,8 @@
-//! Alvo `unidade` — catálogo, skills, quests e tick determinístico, tudo em memória.
+//! Alvo `unidade` — catálogo, skills, quests, tick determinístico e guardas de camada, tudo em memória.
 //!
-//! O crate é puro: nenhum alvo abre socket, arquivo ou banco. Os assuntos ficam em `tests/unidade/`
-//! e entram por `#[path] mod`; o Cargo descobre este arquivo e o `Cargo.toml` não tem `[[test]]`.
+//! O crate não abre socket nem banco; a guarda da `C6` lê `src/` e `Cargo.toml` com `std::fs`.
+//! Os assuntos ficam em `tests/unidade/` e entram por `#[path] mod`; o Cargo descobre este arquivo
+//! e o `Cargo.toml` não tem `[[test]]`.
 //!
 //! Contrato e integração do `wyd-core` não existem como alvo porque a fronteira do crate é a API
 //! pública exercitada aqui. Quando um cenário precisar de `wyd-server` ou de banco, ele pertence ao
@@ -13,8 +14,14 @@ mod classes;
 #[path = "unidade/combate.rs"]
 mod combate;
 
+#[path = "unidade/guardas.rs"]
+mod guardas;
+
 #[path = "unidade/portas.rs"]
 mod portas;
+
+#[path = "unidade/sessao.rs"]
+mod sessao;
 
 #[path = "unidade/skills_quests.rs"]
 mod skills_quests;

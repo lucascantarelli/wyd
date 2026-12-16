@@ -71,6 +71,25 @@ pub(crate) async fn character_apply_save(
     .await
 }
 
+/// Grava a posição eventual do personagem vivo da conta e invalida a versão anterior.
+pub(crate) async fn character_position_update(
+    conn: &mut PgConnection,
+    character_id: i64,
+    account_id: i64,
+    pos_x: i16,
+    pos_y: i16,
+) -> Result<Option<i64>, sqlx::Error> {
+    sqlx::query_scalar(
+        "UPDATE game.character\n            SET pos_x = $3, pos_y = $4, version = version + 1\n          WHERE id = $1 AND account_id = $2 AND deleted_at IS NULL\n      RETURNING id",
+    )
+    .bind(character_id)
+    .bind(account_id)
+    .bind(pos_x)
+    .bind(pos_y)
+    .fetch_optional(&mut *conn)
+    .await
+}
+
 /// Atualiza a linha 1:1 de status; `0` significa que o personagem não tem a linha.
 pub(crate) async fn character_status_update(
     conn: &mut PgConnection,

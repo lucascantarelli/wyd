@@ -38,7 +38,7 @@ garantias e os donos estão na [referência de contratos](../referencia/contrato
 | unitários de `transport`, `dominio/sessao`, `dominio/taxa`, `dominio/pressao`, `error` | aceite, timeout, identidade, taxonomia e política pura sem socket | inline nos módulos (23 blocos em `src/`) |
 | `tests/integracao.rs` | conexão real, sessão única concorrente, timeout, fila fechada, EOF, taxa e quadro inválido | existe (12 testes) |
 | `tests/carga.rs` | concorrência, backpressure e overflow | existe |
-| `tests/e2e/` | fio ponta a ponta com codec real | bloqueado por `LPRT-03` |
+| `tests/e2e/` | fio ponta a ponta com codec real | sem golden de captura real; o fluxo CPSock é coberto no `wyd-server` |
 | `tests/propriedade/` | fuzz de buffer sem panic | não existe |
 
 O que cada teste precisa provar (nove comportamentos, da ordem FIFO à recusa da segunda conexão) está na
@@ -59,6 +59,6 @@ número **não** pode ser inventado nem herdado do referência.
 
 ## 5. O que ainda não dá para fazer
 
-- **Conectar ao cliente:** o handshake real depende de `LPRT-03`/`LPRT-06`; o enquadramento local não é prova de fio.
+- **Conectar ao cliente:** o handshake real segue sem golden de captura (`LPRT-03`/`LPRT-06` fechadas como escopo/registro em 2026-12-16); o enquadramento local não é prova de fio.
 - **Afirmar limite:** `LNET-01` bloqueada como medição; nenhuma página publica timeout, teto ou P99.
 - **Rodar o fluxo ponta a ponta:** depende do codec real e da captura aceita; `wyd-core` tem comportamento, mas o fio não foi provado.

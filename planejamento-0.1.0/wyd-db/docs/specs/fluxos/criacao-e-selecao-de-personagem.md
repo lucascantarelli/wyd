@@ -2,7 +2,7 @@
 > Público: Produto / gestão e arquitetura
 > Dono: equipe do `wyd-db`
 > Base: `migrations/0006_game_character.md` §3–§7; `migrations/0007_game_session.md` §6.2 e §7; `migrations/0009_game_inventory.md` §4; `guia-desenvolvedor/portas-e-contratos.md` §5; `lacunas.md` `A14`; `lacunas.md` §4.2
-> Revisado em: 2026-11-24
+> Revisado em: 2026-11-24; adaptador C4 implementado em 2026-12-16
 
 **Estado:** proposto (2026-11-24)
 
@@ -27,7 +27,7 @@ disparam a criação não estão decididos aqui.
 |---|---|---|---|
 | Conta de jogo (`game.account`) | criação de uma linha de personagem | linha em `game.character`; satélites e inventário não são automáticos | o **solicitante** e a rota não estão decididos; C4 não tem operação de criação |
 | Pessoa autenticada, via cliente 7662 | sessão de jogo aberta | `game.session` nasce com `character_id` nulo | o handshake é do fluxo de login, não desta página |
-| `wyd-core` | seleção do personagem | `SelectCharacter` grava `character_id` na sessão viva | a operação é C4; o adapter que a executa não existe |
+| `wyd-core` | seleção do personagem | `SelectCharacter` grava `character_id` na sessão viva | a operação é C4; `AdaptadorCore` em `crates/wyd-db/src/adaptador/postgres/core_repository/` a executa desde 2026-12-16 |
 
 ## 1. Criação — o que o schema fixa
 
@@ -148,7 +148,7 @@ inventário: C4 não tem `load_inventory`, e `0009` não define um contrato de c
 | operação, rota e tela de criação | C4 cobre sessão e seleção, não criação | produto + arquitetura, onda 3 |
 | satélites e inventário iniciais | o schema permite a linha sem eles; nenhum documento decide o conjunto inicial | produto + arquitetura |
 | política de nome e vaga | o DDL impõe faixa e unicidade; não há regra de menor vaga, reserva ou palavra proibida para personagem | produto |
-| mapa e posição iniciais | `game.character` não tem mapa nem coordenada atual; só `recall_x`/`recall_y` | schema futuro, declarado em `carregamento-e-save.md` |
+| mapa e posição iniciais | `game.character` tem `pos_x`/`pos_y` desde `0035` (além de `recall_x`/`recall_y`); ainda não há mapa nem operação de criação/posição inicial | schema de mapa futuro, declarado em `carregamento-e-save.md` |
 | restauração de personagem apagado | `A14` decide soft-delete, não um fluxo de restauração | produto + arquitetura |
 
 ## Rastreabilidade

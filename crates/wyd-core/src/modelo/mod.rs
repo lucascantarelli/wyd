@@ -6,4 +6,7 @@
 pub mod atributos;
 pub mod id;
 pub mod mundo;
+pub mod personagem;
 pub mod posicao;
+pub mod sessao;
+pub mod sorteio;

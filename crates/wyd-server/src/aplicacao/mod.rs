@@ -7,3 +7,4 @@ pub mod autenticar_conta;
 pub mod drenar_entrega;
 pub mod executar_controle;
 pub mod publicar_status;
+pub mod sessao_persistida;

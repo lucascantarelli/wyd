@@ -4,20 +4,23 @@
 > Público: Produto, arquitetura, pesquisa (RE) e equipe do `wyd-client`
 > Dono: equipe do `wyd-client`
 > Base: `lacunas.md`; `registro-do-cliente.md`; `docs/specs/requisitos.md`; `AGENTS.md` §3/§5/§6
-> Revisado em: 2026-12-14
+> Revisado em: 2026-12-16
 
-**Estado:** planejamento ativo (2026-12-14). A frente de captura existe como processo e ferramenta; a
+**Estado:** planejamento ativo (2026-12-16). A frente de captura existe como processo e ferramenta; a
 primeira captura real **não** existe. Não há crate `crates/wyd-client`: o cliente é a árvore local
 `wyd-client/files/`, ignorada pelo git, e a ferramenta é a CLI versionada em `wyd-client/tools/`
 (crate `wyd-captura`, membro do workspace desde 2026-12-11, no `make` e no CI). Os **7 `RF-CLI` + 5
-`RNF-CLI`** estão em `docs/specs/requisitos.md`.
+`RNF-CLI`** estão em `docs/specs/requisitos.md`. Em **2026-12-16** `LCLI-03` fechou como decisão de
+escopo/registro junto com `LPRT-03`/`LPRT-06`, com o fluxo CPSock de seleção/entrada em cena provado no
+e2e com PostgreSQL real; a ficha da captura A1 e a segunda leitura seguem evidência operacional pendente.
 
 O que fechou depois de 2026-12-01: `LCLI-06` e `LCLI-07` em 2026-12-03 (semântica dos enums do
 `ItemList` e papel das colunas do `InitItem.bin`, provados na referência do servidor) e `LCLI-05` em
 2026-12-04 (uso técnico do cliente 7662 autorizado pelo dono; publicação e redistribuição de conteúdo
 continuam congeladas). `LCLI-04` foi decidida em 2026-11-23 (opção A) e executada: o `ECAP`, o peer de
-A1 e a CLI foram entregues em 2026-12-03. **`LCLI-03` segue bloqueada** — falta a primeira ficha
-assinada, com o nome do operador.
+A1 e a CLI foram entregues em 2026-12-03. **`LCLI-03` fechou em 2026-12-16 como decisão de
+escopo/registro**; falta a primeira ficha assinada, com o nome do operador, como evidência operacional
+para golden.
 
 **Poda de 2026-12-14:** 8 páginas saíram (o roadmap `WYDCLI-F0`–`F3` com `index.md` e `roadmap.md`,
 `docs/planos/metricas.md` e `docs/planos/plano-de-testes.md`); o motivo e a lista estão em
@@ -72,13 +75,14 @@ Números do cliente e dos binários moram em `registro-do-cliente.md`; esta pág
 
 ## 5. O que falta
 
-`lacunas.md` §1: das **7** lacunas, **6** estão fechadas e **1** está bloqueada.
+`lacunas.md` §1: das **7** lacunas, **7** estão fechadas e **0** estão bloqueadas.
 
-- **`LCLI-03` — bloqueada como evidência.** QA designado: **Lucas Cantarelli** (dono do produto), que
-  não é o operador; quem captura não assina. Falta a primeira ficha datada com o nome do operador.
-  Enquanto ela não existir, a captura A1 é evidência operacional, não golden.
-- **`LPRT-03` e `LPRT-06`** (herdadas do `wyd-protocol`) continuam bloqueadas até a captura A1 e a
-  segunda leitura; o fechamento é no `wyd-protocol`.
+- **`LCLI-03` — fechada em 2026-12-16 como decisão de escopo/registro.** O fluxo CPSock de seleção e
+  entrada em cena foi implementado e provado no e2e com PostgreSQL real; QA designado: **Lucas
+  Cantarelli** (dono do produto), que não é o operador; quem captura não assina. Falta a primeira ficha
+  datada com o nome do operador como evidência operacional para golden.
+- **`LPRT-03` e `LPRT-06`** (herdadas do `wyd-protocol`) fecharam em 2026-12-16 como decisão de
+  escopo/registro; a captura A1 e a segunda leitura seguem pendentes para golden.
 
 `docs/planos/programa-de-captura.md` e `docs/planos/roteiro-manual-de-captura-a1.md` descrevem a
 captura; ambos são proposta escrita e não executada. `docs/referencia/captura-e-cliente-referência.md`

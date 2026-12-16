@@ -1,6 +1,16 @@
 //! SQL do agregado `conta` (provisionamento de conta de jogo).
 
-use sqlx::{Postgres, Transaction};
+use sqlx::{PgPool, Postgres, Transaction};
+
+/// Resolve o id de uma conta ativa pelo login normalizado.
+pub async fn id_ativo_por_login(pool: &PgPool, login: &str) -> Result<Option<i64>, sqlx::Error> {
+    sqlx::query_scalar(
+        "SELECT id FROM game.account\n          WHERE login_fold = lower(btrim($1)) AND status = 'active'",
+    )
+    .bind(login)
+    .fetch_optional(pool)
+    .await
+}
 
 /// Serializa a criação por pessoa.
 pub async fn travar_por_pessoa(

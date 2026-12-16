@@ -32,7 +32,7 @@ backpressure e descarte de quadro malformado; F3 as métricas; F4 fechou a suít
 testes de integração: duas sessões concorrentes da mesma conta, timeout tipado, fila fechada preservando
 pendentes, desligamento com EOF, taxa excedida e quadro inválido. A `N2` extraiu o domínio puro e provou
 a regra de sessão sem socket em `dominio/sessao.rs` (2 testes síncronos). Não há listener de produção
-ligado ao codec real: o handshake continua bloqueado por `LPRT-03`/`LPRT-06`.
+ligado ao codec real: o handshake real segue sem golden de captura (`LPRT-03`/`LPRT-06` fechadas como decisão de escopo/registro em 2026-12-16).
 
 ## 2. Decidido × aberto
 

@@ -2,7 +2,7 @@
 > Público: QA, desenvolvedor, arquiteto e operação
 > Dono: equipe do `wyd-db`
 > Base: `wyd-db-0.1.0.md` §6.17 e §6.9; `plano-migrations.md` §7; `docs/guia-teste/`; `plano-de-qualidade-e-gates.md`
-> Revisado em: 2026-11-29
+> Revisado em: 2026-11-29; adaptador C4 medido em 2026-12-16
 
 **Estado:** proposto (2026-11-22)
 
@@ -40,6 +40,8 @@ Os cinco nomes são os de `wyd-db-0.1.0.md` §6.17. O `Cargo.toml` declara **6**
 `reversibilidade_pg`, `runner_pg`, `contrato_migrations`, `contrato_api_migrate` e `contrato_api_provision` —;
 dos cinco nomes da tabela, só `sistema_pg` e `contrato_migrations` têm arquivo (medido em 2026-11-29).
 A coluna “precisa de banco” separa o que pode rodar sem PostgreSQL do que exige um banco descartável.
+
+**Medido em 2026-12-16 (`V`).** O alvo `sistema` (`tests/sistema.rs`, 7 assuntos em `tests/sistema/`) fechou **68 testes verdes** em PostgreSQL 17 descartável, com **8 cenários** do adaptador `CoreRepository` em `tests/sistema/core_repository.rs` (leituras e ausência, login ativo/caixa/espaços/conta fechada, casos de uso do core, canal zero/inexistente e conta inválida, UoW com duas sessões, rollback total, recusas de seleção, posição fora de faixa/excluída/sessão liberada, liberação idempotente e checkpoint gravando a posição do personagem selecionado). O crate declara `wyd-core` para implementar a porta C4; `cargo test -p wyd-db --lib` fechou **121 testes**.
 
 ## 3. Matriz capacidade × alvo
 

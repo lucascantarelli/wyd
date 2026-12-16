@@ -2,7 +2,7 @@
 > Público: Desenvolvedor do `wyd-protocol`, `wyd-net` e `wyd-core`
 > Dono: equipe do wyd-protocol
 
-**Estado:** vigente (2026-12-15); `P0`, `P1` e `P2` executados. Superfície implementada (`V`: 33 `.rs`, 36 funções públicas, 2 alvos de integração e 83 testes). O que falta é o golden de captura que prova os offsets do handshake (`LPRT-03`/`LPRT-06`).
+**Estado:** vigente (2026-12-16); `P0`, `P1` e `P2` executados. Superfície implementada (`V`: 35 `.rs`, 44 funções públicas, 2 alvos de integração, 26 layouts e 88 testes). `LPRT-03`/`LPRT-06` fecharam em 2026-12-16 como decisão de escopo/registro; o que falta é o golden de captura real do `WYD.exe`.
 
 Esta página é a **consulta rápida** do contrato do crate. Ela não é dona de offset, largura ou terminador:
 esses fatos pertencem às páginas de `wire/` e `payloads/` e só valem com golden — nenhuma delas existe
@@ -15,7 +15,7 @@ ainda (`wyd-protocol-0.1.0.md` §4 é teto). O que falta provar está em §3; qu
 |---|---|---|
 | `wire` | `Header`, `ValidFrame`, `Header::decode_checked`, `FrameBuffer`, `split_frame`, `split_frame_exact`, `inspect`, `inspect_exact`, `validate_size` | `HEADER_SIZE = 12`; `Size` em `[12, 8192]`; frame parcial é estado; bytes excedentes são erro em `*_exact` |
 | `codec` | `decode_in_place`, `encode_in_place`, `check_checksum`, `verify_checksum`, `ChecksumPolicy`, `ChecksumOutcome` | `Strict` recusa divergência; `Tolerant` preserva `Mismatch`; stateless, sem I/O, sem `unsafe` |
-| `payload` | `WirePayload::decode_checked`, `require_ported`, `is_ported`, `ported_opcodes`, `declared_len`, `nul_trimmed`, `write_fixed_string`, `fixed_string` | 23 layouts portados; opcode/tamanho errados são recusados; string é `char[N]` cru, sem UTF-8 |
+| `payload` | `WirePayload::decode_checked`, `require_ported`, `is_ported`, `ported_opcodes`, `declared_len`, `nul_trimmed`, `write_fixed_string`, `fixed_string` | 26 layouts portados; opcode/tamanho errados são recusados; string é `char[N]` cru, sem UTF-8 (o servidor codifica nomes em `CP1252` com `\0`) |
 | `error` | `ProtocolError`, `ErrorClass`, `ProtocolError::class` | recuperável × fatal; o crate classifica, `wyd-net` reage |
 | `generated` | `Opcode` (198), `Flow`, `Opcode::ALL`, `Opcode::accepts`, `KEY_TABLE` | tabela congelada; direção vem da tabela; total não é herdado de referência |
 
@@ -119,19 +119,20 @@ contrato está incompleto.
 | Assunto | Decidido (data) | Código | Prova de captura |
 |---|---|---|---|
 | Checksum divergente | recusar em `Strict` | `check_checksum` + `limites` | falta golden de frame corrompido |
-| Leitura do fio | explícita, sem `unsafe` (`LPRT-05`) | `Header`/`Frame` + testes de offset | offsets seguem `H` (`LPRT-03`) |
+| Leitura do fio | explícita, sem `unsafe` (`LPRT-05`) | `Header`/`Frame` + testes de offset | offsets do legado; golden de captura real pendente (`LPRT-03` fechada como escopo/registro) |
 | Limite de frame | `Size = 8192` aceito; acima, erro (`LPRT-07`) | `validate_size` + `limites` | borda exige golden (`LPRT-10`) |
 | `Type` desconhecido | `UnknownType`; reação é de `wyd-net` (`LPRT-08`) | `inspect`/`inspect_exact` | falta golden de opcode real |
-| Payload | tipado e validado; bytes crus não saem (`LPRT-18`) | 23 layouts + roundtrip | golden por família (`LPRT-06`) |
+| Payload | tipado e validado; bytes crus não saem (`LPRT-18`) | 26 layouts + roundtrip | golden por família (captura real pendente; `LPRT-06` fechada como escopo/registro) |
 | Ofuscação | XOR por tabela; não é criptografia (`LPRT-17`) | `encode_in_place`/`decode_in_place` | falta exemplo de captura |
-| Strings | sem transcodificação; `char[N]` (`LPRT-06`) | `fixed_string`/`write_fixed_string` | **bloqueada como prova** |
-| `KeyWord` | recebida do chamador (`LPRT-03`) | 256 valores em `limites` | **bloqueada como prova** |
+| Strings | sem transcodificação no codec; `char[N]` e servidor em `CP1252` com `\0` (`LPRT-06`) | `fixed_string`/`write_fixed_string` + `dominio/encodacao.rs` | captura real pendente (`LPRT-06` fechada como escopo/registro) |
+| `KeyWord` | recebida do chamador (`LPRT-03`) | 256 valores em `limites` | captura real pendente (`LPRT-03` fechada como escopo/registro) |
 | Catálogo | 198 opcodes congelados; total medido do gerador | `Opcode::ALL` | gerador não versionado nesta árvore |
 
-As duas linhas bloqueadas não têm captura: o ECAP e o peer A1 existem, mas não há operação com o
-cliente 7662 nem segunda leitura de QA. O desbloqueio nomeado está em `lacunas.md` §2. As demais linhas
-com “falta golden” não são lacuna aberta: a decisão fechou e o código existe; o que falta é o byte de
-captura pelo processo de `LPRT-10`.
+`LPRT-03` e `LPRT-06` fecharam em 2026-12-16 como decisão de escopo/registro, com a seleção e a entrada
+em cena implementadas e provadas no e2e do `wyd-server`; o ECAP e o peer A1 existem, mas não há operação
+com o cliente 7662 nem segunda leitura de QA. O que falta é o byte de captura pelo processo de `LPRT-10`,
+com operador distinto e segunda leitura, para aceitar goldens; as demais linhas com “falta golden” não
+são lacuna aberta.
 
 ## 4. O que esta referência não decide
 

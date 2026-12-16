@@ -2,16 +2,30 @@
 > Público: desenvolvimento, arquitetura e QA do `wyd-server`
 > Dono: equipe do `wyd-server`
 > Base: [`reorganizacao-em-camadas.md`](docs/planos/reorganizacao-em-camadas.md); [`esqueleto-de-ponta-a-ponta.md`](docs/planos/esqueleto-de-ponta-a-ponta.md); [`metricas.md`](docs/planos/metricas.md); [`lacunas.md`](lacunas.md); `crates/wyd-server/`
-> Revisado em: 2026-12-15
+> Revisado em: 2026-12-16
 
-**Estado:** execução (2026-12-15). As fatias `F1`–`F3` foram entregues em **2026-12-04**: `/health`, `/ready`,
+**Estado:** execução (2026-12-16). As fatias `F1`–`F3` foram entregues em **2026-12-04**: `/health`, `/ready`,
 `/serv00.htm`, sonda UDP, `POST /internal/v1/control` (kick/broadcast com token, ack e auditoria), o
 ECAP e o peer de A1. O plano de reorganização em camadas foi aceito em 2026-12-15; `R0`, `R1`, `R2`,
 `R3`, `R4`, `R5`, `R6` e `R7` estão aplicados (domínio puro, aplicação/portas, adaptadores em `adaptador/`, `infra/` e
 `bootstrap/`, login nos dois canais, `wyd-core` ligado em `bootstrap/composicao`, contas no bootstrap,
 healthcheck `--ready`, Compose com cinco serviços healthy e prova de ponta a ponta dos dois canais e do
-portal com 158 testes verdes); a `R7` fechou as guardas de importação e de teto por nome, revisou o
-`.env.example` e atualizou as páginas do servidor.
+portal). A `R7` fechou as guardas de importação e de teto por nome, revisou o `.env.example` e atualizou
+as páginas do servidor. Em 2026-12-16, o checkpoint do release foi ligado em `bootstrap/composicao` e no release do CPSock
+(`CheckpointDeSessao`/`CheckpointPostgres` sobre o adaptador C4 real, com dublês nos testes), a
+persistência real de sessão/personagem entrou no login CPSock (`RepositorioSessao`, `SessoesDoCanal`,
+`SessaoPostgres`), e o fluxo de **seleção de personagem e entrada em cena pelo fio CPSock** foi fechado
+(`CNFAccountLogin` com lista da conta, `CharacterLogin` → `CNFCharacterLogin` + `CreateMob`, CP1252,
+`log` em `resposta_selecao.rs`/`selecao.rs`, `listar_personagens` no `wyd-db`), com e2e real em Compose
+descartável (`WYD_SERVER_TEST_URL`/DSN PostgreSQL 17): login, seleção de `Caçadora` slot 3, entrada em
+cena e sessão persistida (`game.session.character_id` e release `disconnect`), sem `sleep`. O crate tem
+82 `.rs` em `src/`, 22 arquivos de teste, 192 testes verdes com `pg` desligado (146 lib, 19 contrato, 9
+e2e, 18 integração) e 200 com `--features pg` (8 sistema). O release limpa em `CheckpointPostgres` os
+vínculos/gravações da sessão liberada (`limpar_sessao`) sem afetar as demais. Em PostgreSQL real, 100 avanços de tick com entidade vinculada não alteram `game.character` antes do release e o checkpoint explícito grava a posição no release (`tests/sistema/sessao_pg.rs`). O release com personagem selecionado sem
+checkpoint/posição devolve `CheckpointAusente`/`CheckpointSemPosicao` com recorte por sessão
+(`RelatorioDePosicoes`), e o teste de `bootstrap::servicos` prova que a montagem usa o checkpoint real no
+mesmo `SessaoPostgres` do CPSock e injeta esse relatório. `LCLI-03`, `LPRT-03` e `LPRT-06` estão
+fechadas como decisão de escopo/registro; a captura real do `WYD.exe` segue evidência operacional pendente.
 
 ## 1. Escopo
 
@@ -36,10 +50,24 @@ As medições de módulo, teste e canal estão na §2 do
   “Não medido”; a `R7` adicionou o teste de importação entre camadas, provou a reprovação da guarda de
   300 linhas pelo nome do módulo e revisou o `.env.example` e as páginas.
 - **Passo 0 / `EPROD`**: o login CPSock real está implementado e provado nos dois canais, com recusas de
-  credencial e estado inválidos (`tests/e2e/login_dois_canais.rs`); mundo, personagem, seleção e sessão
-  persistida continuam fora.
-- **Handshake de fio** (`LPRT-03`/`LPRT-06`): o cenário de fio fica em `H` até a captura; `LCLI-03`
-  também bloqueia a operação com `WYD.exe` real.
+  credencial e estado inválidos (`tests/e2e/login_dois_canais.rs`); com `WYD_DB_URL_GAME`, o login abre a
+  sessão persistida antes do CNF e libera com motivo no fim da conexão, e o caso de uso `SessoesDoCanal`
+  seleciona personagem via `SessaoPostgres`; a porta expõe `listar_personagens`, `carregar_sessao` e
+  `carregar_personagem`; o release real com personagem selecionado
+  e entidade via `MotorDoCanal::spawn` grava `game.character.pos_x/pos_y/version` pelo `CheckpointPostgres`
+  sobre o `AdaptadorCore` real (testes reais em `tests/sistema/sessao_pg.rs` e
+  `tests/sistema/sessao_processo_pg.rs`, feature `pg`), e o release com personagem selecionado sem
+  checkpoint/posição devolve `CheckpointAusente`/`CheckpointSemPosicao` (diagnóstico explícito também no
+  log do CPSock), com `bootstrap::servicos::testes` provando o checkpoint real no mesmo
+  `SessaoPostgres`. O fluxo de seleção/entrada em cena pelo fio CPSock está implementado: depois do login,
+  o servidor envia a lista de personagens no `CNFAccountLogin`, aceita `CharacterLogin` (20/36 B), grava
+  `character_id` na mesma sessão, devolve `CNFCharacterLogin` (1832 B) e `CreateMob` (232 B), e o e2e
+  `tests/e2e/login_com_dsn.rs` prova login, seleção de `Caçadora` slot 3, entrada em cena e release
+  `disconnect` contra Compose com PostgreSQL 17 real (sem `sleep`). Ainda continuam fora o loop de
+  movimento/mundo e o consumo de controle pelo loop de sessão; o release após seleção sem entidade/mundo
+  emite `CheckpointSemPosicao` e grava `disconnect`.
+- **Handshake de fio** (`LPRT-03`/`LPRT-06`): fechadas em 2026-12-16 como decisão de escopo/registro; a
+  captura real do `WYD.exe` (`LCLI-03`) segue evidência operacional pendente para golden.
 
 ## 4. Páginas do sistema
 

@@ -4,7 +4,7 @@
 
 **Estado:** aceito.
 
-Contagem por pasta: `adaptador` 60 arquivos, `migracao` 32,
+Contagem por pasta: `adaptador` 67 arquivos, `migracao` 32,
 `provisionamento` 13, `dominio` 10, `aplicacao` 5, `bin` 4, `modelo` 3, `pool` 3, `porta` 3, e as
 raízes `lib.rs`, `erro.rs`, `dsn.rs` e `identidade.rs`.
 
@@ -30,6 +30,7 @@ crates/wyd-db/src/
 │   └── postgres/          SQL e driver
 │       ├── personagem/ · concessao/ · portal/ · conta.rs · economia.rs
 │       ├── entrega.rs · idempotencia.rs · resumo.rs
+│       ├── core_repository/ adaptador do contrato C4 (leitura e UoW)
 │       └── gateway/       SQL dos agregados servidos ao `wyd-admin` e ao portal
 │           ├── canal.rs · carteira.rs · entrega.rs · idempotencia.rs · personagem.rs · sessao.rs
 │           ├── conta/ · conteudo/ · controle/ · economia/ · mercado/ · moderacao/
@@ -54,7 +55,7 @@ crates/wyd-db/src/
 | `dominio/`, `modelo/` | `core`/`std`, tipos irmãos | `sqlx`, `PgPool`, `.begin(`, `.commit(`, `std::fs`, `std::env` |
 | `porta/` | `dominio`, `modelo`, `std` | `sqlx`, driver, `adaptador` |
 | `aplicacao/` | `dominio`, `porta`, `modelo`, `erro` | `adaptador`, `sqlx`, transação crua, `std::env` |
-| `adaptador/` | `porta`, `dominio`, `modelo`, `sqlx`, `tokio` | `aplicacao` |
+| `adaptador/` | `porta`, `dominio`, `modelo`, `sqlx`, `tokio`, `wyd-core` (porta C4) | `aplicacao` |
 | `migracao/migration/` | `core`/`std` | `std::fs`, `std::env`, `port`, `app`, `adapter`, `sqlx` |
 | `migracao/port/` | `migration`, `std` | `std::fs`, `std::env`, `app`, `adapter`, `sqlx` |
 | `migracao/app/` | `migration`, `port`, `erro`, `dsn` | `adapter`, `sqlx`, `std::env` |
@@ -81,6 +82,7 @@ A regra vale por guarda de teste: `dominio`, `porta` e `aplicacao` não podem co
 | fila de entrega | `aplicacao/entregar_fila.rs` + `adaptador/postgres/entrega.rs` |
 | save em lote, CAS e transação | `aplicacao/salvar_personagem/` + `adaptador/postgres/gateway/salvar_personagem/` |
 | SQL lido pelo `wyd-admin` e pelo portal | `adaptador/postgres/gateway/` |
+| adaptador PostgreSQL do contrato C4 | `adaptador/postgres/core_repository/` (`AdaptadorCore`) |
 | tipo que atravessa o crate | `dsn.rs`, `erro.rs`, `identidade.rs` ou `modelo/` |
 
 ## 4. O que esta página não cobre

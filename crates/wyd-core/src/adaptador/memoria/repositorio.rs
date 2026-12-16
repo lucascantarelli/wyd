@@ -21,15 +21,17 @@ impl RepositorioEmMemoria {
     pub fn novo() -> Self {
         Self::default()
     }
+
+    /// Entidade guardada pelo identificador; ausência é `None`.
+    #[must_use]
+    pub fn carregar(&self, id: EntityId) -> Option<Entidade> {
+        self.registros.get(&id).copied()
+    }
 }
 
 impl PortaDePersistencia for RepositorioEmMemoria {
     fn salvar(&mut self, id: EntityId, entidade: Entidade) -> Result<(), ErroPersistencia> {
         self.registros.insert(id, entidade);
         Ok(())
-    }
-
-    fn carregar(&self, id: EntityId) -> Result<Option<Entidade>, ErroPersistencia> {
-        Ok(self.registros.get(&id).copied())
     }
 }

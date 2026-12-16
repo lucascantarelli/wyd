@@ -2,7 +2,7 @@
 > Público: Desenvolvedor do `wyd-protocol`
 > Dono: equipe do wyd-protocol
 
-**Estado:** vigente (2026-12-15); `P0`, `P1` e `P2` executados. Modelo, quadro, codec, payloads, erros e hardening implementados (`V`: 33 `.rs`, 36 funções públicas, 2 alvos de integração, 6 arquivos `.rs` de teste e 83 testes). As unidades abaixo descrevem o código realizado; o handshake real continua sem golden.
+**Estado:** vigente (2026-12-16); `P0`, `P1` e `P2` executados. Modelo, quadro, codec, payloads, erros e hardening implementados (`V`: 35 `.rs`, 44 funções públicas, 2 alvos de integração, 6 arquivos `.rs` de teste e 88 testes: 64 lib, 20 contrato e 4 integração). Os 26 layouts incluem os payloads de seleção/entrada em cena (`CNFAccountLogin`, `CNFCharacterLogin`, `CharacterLoginFail`); `LPRT-03`/`LPRT-06` fecharam em 2026-12-16 como decisão de escopo/registro e a captura real do `WYD.exe` segue operacional pendente, sem golden aceito.
 
 ## `modelo`
 
@@ -43,10 +43,10 @@
 ## `payload`
 
 - **Responsabilidade:** decodificar e codificar o payload de cada mensagem por família, com faixa e nulidade.
-- **API:** `WirePayload` (`OPCODE`, `WIRE_LEN`, `decode`, `encode_into`, `decode_checked`) e helpers definidos em `quadro::campos`, expostos por `quadro::validacao` e reexportados por `payload`; 23 tipos portados; `require_ported`, `is_ported`, `ported_opcodes`, `declared_len`; `payload/mod.rs` com 169 linhas.
+- **API:** `WirePayload` (`OPCODE`, `WIRE_LEN`, `decode`, `encode_into`, `decode_checked`) e helpers definidos em `quadro::campos`, expostos por `quadro::validacao` e reexportados por `payload`; 26 tipos portados; `require_ported`, `is_ported`, `ported_opcodes`, `declared_len`; `payload/mod.rs` com 180 linhas.
 - **Invariantes:** payload tipado e validado; bytes crus não saem do crate (`LPRT-18`); campo sem proveniência reprova; string é bytes de tamanho fixo, sem transcodificação (`LPRT-06`); `write_fixed_string` não copia parcialmente em erro; nenhum payload lê socket nem faz IO.
 - **Depende de:** `modelo`, `quadro`, `error`.
-- **Testes:** `roundtrip` cobre os 23 layouts; `limites` cobre string fixa, `decode_checked` e o contrato de erro/tamanho de todos os 23 payloads; golden por família ainda não existe.
+- **Testes:** `roundtrip` cobre os 26 layouts; `limites` cobre string fixa, `decode_checked` e o contrato de erro/tamanho de todos os 26 payloads (inclusive `CharacterLoginFail` header-only); golden por família ainda não existe.
 - **Risco:** alto — cada família é uma superfície de compatibilidade.
 
 ## `error`
@@ -78,6 +78,9 @@ Fonte: `ported_opcodes()` e `declared_len()` em `crates/wyd-protocol/src/payload
 | `_MSG_CreateCharacter` (`0x020F`) | `CreateCharacter` | 36 | `Basedef.h` v7662 | `create_character.json` (sintética) | inline `character`; `golden_create_character`; `roundtrip` | `V` / `H` captura |
 | `_MSG_DeleteCharacter` (`0x0211`) | `DeleteCharacter` | 44 | `Basedef.h` v7662 | — | inline `character`; `roundtrip` (`delete`) | `V` / `H` captura |
 | `_MSG_CharacterLogin` (`0x0213`) | `CharacterLogin` | 20 (cliente 7662: 36) | `Basedef.h` v7662; `WIRE_LEN_CLIENTE` = 36 medido no cliente 7662 | `character_login.json` (sintética) | inline `character` (inclui 36 B); `golden_character_login`; `roundtrip` | `V` / `H` captura |
+| `_MSG_CNFAccountLogin` (`0x010A`) | `CNFAccountLogin` | 2008 | `Basedef.h` v7662; `selchar.go` do porte Go 7662 (`SelChar` 840 B, `StructScore` 48 B, `StructItem` 8 B) | — | inline `selection`; `roundtrip`; `limites` | `V` / `H` captura |
+| `_MSG_CNFCharacterLogin` (`0x0114`) | `CNFCharacterLogin` | 1832 | `Basedef.h` v7662; `mob.go` do porte Go 7662 (`StructMob` 816 B) | — | inline `mob`; `roundtrip`; `limites` | `V` / `H` captura |
+| `_MSG_CharacterLoginFail` (`0x0119`) | `CharacterLoginFail` | 12 | `Basedef.h` v7662 (header-only) | — | inline `selection`; `roundtrip`; `limites` (inclui header-only) | `V` / `H` captura |
 | `_MSG_Action` (`0x036C`) | `Action` | 52 | `Basedef.h` v7662 | `action.json` (sintética) | inline `movement`; `golden_action`; `roundtrip`; `limites::every_ported_payload_rejects_truncation_size_and_wrong_opcode` | `V` / `H` captura |
 | `_MSG_UseItem` (`0x0373`) | `UseItem` | 34 | `Basedef.h` v7662 | — | inline `inventory`; `roundtrip` | `V` / `H` captura |
 | `_MSG_Quest` (`0x028B`) | `Quest` | 20 | `origin/main` `_MSG_Quest.cpp` (`MSG_STANDARDPARM2`) | — | inline `quest`; `roundtrip` | `V` / `H` captura |
@@ -97,9 +100,9 @@ Fonte: `ported_opcodes()` e `declared_len()` em `crates/wyd-protocol/src/payload
 | `_MSG_CreateMob` (`0x0364`) | `CreateMob` | 232 | `Basedef.h`; porte Go 7662 (`createmob.go`, offsets fixados em teste) | — | inline `scene`; `roundtrip` | `V` / `H` captura |
 | `_MSG_RemoveMob` (`0x0165`) | `RemoveMob` | 16 | `Basedef.h` v7662 (`HEADER.ID` = id da entidade) | — | inline `scene`; `roundtrip` | `V` / `H` captura |
 
-A `P1` fechou o contrato de erro dos 23 payloads em `limites::every_ported_payload_rejects_truncation_size_and_wrong_opcode`, o limite de `Size` em `limites::max_frame_size_is_accepted_and_absurd_sizes_are_rejected`, o codec em `limites::codec_rejects_invalid_size_and_truncated_frame` e o roundtrip no fio dos 23 em `integracao::every_ported_payload_survives_the_wire`. A `P2` extraiu `modelo/` e `quadro/`, separou leitura de validação, criou `write_frame` com contrato de erro e reduziu `payload/mod.rs` a 169 linhas; nenhum payload importa socket ou IO.
+A `P1` fechou o contrato de erro dos 26 payloads em `limites::every_ported_payload_rejects_truncation_size_and_wrong_opcode`, o limite de `Size` em `limites::max_frame_size_is_accepted_and_absurd_sizes_are_rejected`, o codec em `limites::codec_rejects_invalid_size_and_truncated_frame` e o roundtrip no fio dos 26 em `integracao::every_ported_payload_survives_the_wire`. A `P2` extraiu `modelo/` e `quadro/`, separou leitura de validação, criou `write_frame` com contrato de erro e manteve `payload/mod.rs` em 180 linhas; nenhum payload importa socket ou IO.
 
-**O que fica sem layout (`H`):** `Opcode::ALL` tem 198 entradas; 23 têm layout portado e **175** retornam `PayloadError::Unported` em `require_ported` (`declared_len` = `None`). Exemplo mantido no teste: `_MSG_Trade` (`Trade`). Nenhum handshake é inventado aqui: `tests/fixtures/cliente/captura-handshake.json` registra execução de 2026-11-08 com `"conexoes": []`, sem bytes de captura; `LPRT-03`/`LPRT-06` continuam bloqueando a prova de fio. `tests/contrato/limites.rs::ported_opcodes_are_exactly_the_implemented_layouts` fixa o total 23.
+**O que fica sem layout (`H`):** `Opcode::ALL` tem 198 entradas; 26 têm layout portado e **172** retornam `PayloadError::Unported` em `require_ported` (`declared_len` = `None`). Exemplo mantido no teste: `_MSG_Trade` (`Trade`). Nenhum handshake é inventado aqui: `tests/fixtures/cliente/captura-handshake.json` registra execução de 2026-11-08 com `"conexoes": []`, sem bytes de captura; `LPRT-03`/`LPRT-06` fecharam em 2026-12-16 como decisão de escopo/registro, com a captura real do `WYD.exe` como evidência operacional pendente. `tests/contrato/limites.rs::ported_opcodes_are_exactly_the_implemented_layouts` fixa o total 26.
 
 ### Fixtures do crate (`V`, 2026-12-15)
 
@@ -134,7 +137,7 @@ crates/wyd-protocol/
 │   │   ├── keyword.rs         # ofuscação
 │   │   ├── checksum.rs        # política e resultado
 │   │   └── generated/         # keyword_table.rs
-│   └── payload/               # 23 layouts + índice de tamanhos (169 linhas em mod.rs)
+│   └── payload/               # 26 layouts + índice de tamanhos (180 linhas em mod.rs)
 └── tests/
     ├── comum/mod.rs           # factory de pacote selado
     ├── contrato.rs
@@ -145,7 +148,7 @@ crates/wyd-protocol/
     └── fixtures/cliente/      # JSON sintético, sem captura real
 ```
 
-*Página de arquitetura. As unidades existem em `crates/wyd-protocol/src/` (33 `.rs`, 36 funções públicas,
-23 layouts portados e 83 testes verdes); nenhum golden de captura foi aceito e `LPRT-03`/`LPRT-06`
-continuam bloqueando a prova de fio. A matriz `P0` acima registra os 23 layouts portados, as fixtures
-e o que segue `H`.*
+*Página de arquitetura. As unidades existem em `crates/wyd-protocol/src/` (35 `.rs`, 44 funções públicas,
+26 layouts portados e 88 testes verdes); nenhum golden de captura foi aceito; `LPRT-03`/`LPRT-06`
+fecharam como decisão de escopo/registro em 2026-12-16 e a captura real do `WYD.exe` segue evidência
+operacional pendente. A matriz `P0` acima registra os 26 layouts portados, as fixtures e o que segue `H`.*

@@ -11,31 +11,41 @@ use wyd_protocol::wire::frame::INITCODE;
 use wyd_protocol::PROTOCOL_VERSION;
 
 use crate::aplicacao::autenticar_conta::{self, ErroAutenticacao, PedidoLogin};
+use crate::aplicacao::sessao_persistida::SessoesDoCanal;
 use crate::dominio::login::Desfecho;
 use crate::porta::contas::FonteContas;
 
 use super::leitura::ler_frame;
 use super::resposta::{self, REGISTRO_DA_RECUSA};
-use super::{Erro, JANELA_DE_ERRO, OCIOSIDADE_SESSAO, PRAZO_HANDSHAKE};
+use super::selecao;
+use super::{Erro, JANELA_DE_ERRO, PRAZO_HANDSHAKE};
 
 /// Sobe o listener e atende conexões para sempre, uma thread por conexão.
 ///
 /// Erro de bind volta antes de aceitar qualquer conexão; erro de uma conexão é logado e não
 /// derruba o processo.
-pub fn servir(bind: &str, contas: Arc<dyn FonteContas>) -> Result<(), Erro> {
+pub fn servir(
+    bind: &str,
+    contas: Arc<dyn FonteContas>,
+    sessoes: Option<Arc<SessoesDoCanal>>,
+) -> Result<(), Erro> {
     let listener = TcpListener::bind(bind).map_err(Erro::Io)?;
     log_listening(bind, contas.as_ref());
-    atender_listener(listener, contas)
+    atender_listener(listener, contas, sessoes)
 }
 
 /// Serve um listener já aberto; o bootstrap usa depois de marcar o bind como pronto.
-pub fn servir_listener(listener: TcpListener, contas: Arc<dyn FonteContas>) -> Result<(), Erro> {
+pub fn servir_listener(
+    listener: TcpListener,
+    contas: Arc<dyn FonteContas>,
+    sessoes: Option<Arc<SessoesDoCanal>>,
+) -> Result<(), Erro> {
     let bind = listener
         .local_addr()
         .map(|endereco| endereco.to_string())
         .unwrap_or_else(|_| String::from("?"));
     log_listening(&bind, contas.as_ref());
-    atender_listener(listener, contas)
+    atender_listener(listener, contas, sessoes)
 }
 
 fn log_listening(bind: &str, contas: &dyn FonteContas) {
@@ -49,14 +59,23 @@ fn log_listening(bind: &str, contas: &dyn FonteContas) {
     );
 }
 
-fn atender_listener(listener: TcpListener, contas: Arc<dyn FonteContas>) -> Result<(), Erro> {
+fn atender_listener(
+    listener: TcpListener,
+    contas: Arc<dyn FonteContas>,
+    sessoes: Option<Arc<SessoesDoCanal>>,
+) -> Result<(), Erro> {
     for conexao in listener.incoming() {
         match conexao {
             Ok(stream) => {
                 let contas = Arc::clone(&contas);
-                std::thread::spawn(move || match atender(stream, contas.as_ref()) {
-                    Ok(desfecho) => log("info", "login", &resumo(&desfecho)),
-                    Err(erro) => log("warn", "login", &format!("result=encerrada motivo={erro}")),
+                let sessoes = sessoes.clone();
+                std::thread::spawn(move || {
+                    match atender(stream, contas.as_ref(), sessoes.as_deref()) {
+                        Ok(desfecho) => log("info", "login", &resumo(&desfecho)),
+                        Err(erro) => {
+                            log("warn", "login", &format!("result=encerrada motivo={erro}"))
+                        }
+                    }
                 });
             }
             Err(erro) => log(
@@ -72,7 +91,11 @@ fn atender_listener(listener: TcpListener, contas: Arc<dyn FonteContas>) -> Resu
 /// Atende **uma** conexão até a recusa, a aceitação ou o fim da sessão.
 ///
 /// Devolve o desfecho do login; conexão que morre no meio volta como [`Erro`].
-pub fn atender(mut stream: TcpStream, contas: &dyn FonteContas) -> Result<Desfecho, Erro> {
+pub fn atender(
+    mut stream: TcpStream,
+    contas: &dyn FonteContas,
+    sessoes: Option<&SessoesDoCanal>,
+) -> Result<Desfecho, Erro> {
     stream.set_read_timeout(Some(PRAZO_HANDSHAKE))?;
     stream.set_nodelay(true).ok();
 
@@ -102,9 +125,56 @@ pub fn atender(mut stream: TcpStream, contas: &dyn FonteContas) -> Result<Desfec
         PROTOCOL_VERSION,
     ) {
         Ok(Desfecho::Aceita { sessao }) => {
-            let corpo = resposta::corpo_cnf(sessao.login());
-            resposta::responder_cnf(&mut stream, pedido.key_word, &corpo)?;
-            manter_sessao(stream);
+            let aberta = match sessoes {
+                Some(sessoes) => Some(
+                    sessoes
+                        .abrir_para_login(sessao.login(), sessao.client_version())
+                        .map_err(|erro| Erro::Persistencia(erro.to_string()))?,
+                ),
+                None => None,
+            };
+            let personagens = match (sessoes, aberta) {
+                (Some(sessoes), Some(aberta)) => {
+                    match sessoes.listar_personagens(aberta.account_id) {
+                        Ok(lista) => lista,
+                        Err(erro) => {
+                            let _ = sessoes.liberar_sessao(
+                                aberta.session_id,
+                                wyd_core::modelo::sessao::ReleaseReason::Disconnect,
+                            );
+                            return Err(Erro::Persistencia(erro.to_string()));
+                        }
+                    }
+                }
+                _ => Vec::new(),
+            };
+            let corpo = match resposta::corpo_cnf(sessao.login(), &personagens) {
+                Ok(corpo) => corpo,
+                Err(erro) => {
+                    if let (Some(sessoes), Some(aberta)) = (sessoes, aberta) {
+                        let _ = sessoes.liberar_sessao(
+                            aberta.session_id,
+                            wyd_core::modelo::sessao::ReleaseReason::Disconnect,
+                        );
+                    }
+                    return Err(erro);
+                }
+            };
+            let envio = match resposta::responder_cnf(&mut stream, pedido.key_word, &corpo) {
+                Ok(()) => selecao::manter(&mut stream, sessoes, aberta, &personagens),
+                Err(erro) => Err(erro),
+            };
+            let liberacao = match (sessoes, aberta) {
+                (Some(sessoes), Some(aberta)) => sessoes
+                    .liberar_sessao(
+                        aberta.session_id,
+                        wyd_core::modelo::sessao::ReleaseReason::Disconnect,
+                    )
+                    .map_err(|erro| Erro::Persistencia(erro.to_string())),
+                _ => Ok(()),
+            };
+            envio?;
+            liberacao?;
             Ok(Desfecho::Aceita { sessao })
         }
         Ok(Desfecho::Recusada { login, motivo }) => {
@@ -140,30 +210,6 @@ fn janela_de_erro(stream: &mut TcpStream) {
     }
 }
 
-/// Depois do `CNF` a seleção ainda não é servida: consome os frames até o cliente sair e loga o
-/// que chegou. Nenhuma resposta é inventada — o passo 0 termina aqui, por contrato.
-fn manter_sessao(mut stream: TcpStream) {
-    let _ = stream.set_read_timeout(Some(OCIOSIDADE_SESSAO));
-    loop {
-        let mut head = [0u8; 12];
-        match stream.read_exact(&mut head) {
-            Ok(()) => {
-                let size = u16::from_le_bytes([head[0], head[1]]);
-                log(
-                    "info",
-                    "login",
-                    &format!("result=tolerado camada=selecao size={size}"),
-                );
-                let mut resto = vec![0u8; usize::from(size).saturating_sub(12)];
-                if !resto.is_empty() && stream.read_exact(&mut resto).is_err() {
-                    break;
-                }
-            }
-            Err(_) => break,
-        }
-    }
-}
-
 fn resumo(desfecho: &Desfecho) -> String {
     match desfecho {
         Desfecho::Aceita { sessao } => format!("result=aceito account={}", sessao.login()),
@@ -176,6 +222,6 @@ fn resumo(desfecho: &Desfecho) -> String {
 }
 
 /// Log estruturado de uma linha, mesmo formato do resto do processo.
-fn log(nivel: &str, evento: &str, campos: &str) {
+pub(super) fn log(nivel: &str, evento: &str, campos: &str) {
     println!("level={nivel} event={evento} {campos}");
 }

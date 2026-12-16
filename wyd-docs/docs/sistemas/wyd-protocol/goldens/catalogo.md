@@ -15,7 +15,7 @@ O total é a contagem de linhas da tabela de §3, e só isso: um golden entra aq
 | goldens aceitos | **0** | nenhuma linha em §3 |
 | famílias com prova | **0** de 5 | §2, coluna "provas" |
 | goldens de captura em `tests/golden/` | **0** | nenhuma ficha aceita; `pacotes.rs` é teste sintético, não golden de catálogo |
-| capturas executadas | **0** | `LPRT-03` e `LPRT-06` seguem `bloqueada` em `lacunas.md` §2 |
+| capturas executadas | **0** | `LPRT-03` e `LPRT-06` fecharam como decisão de escopo/registro em 2026-12-16 (`lacunas.md` §2); a captura real segue evidência operacional pendente |
 
 ## 2. Cobertura por família
 

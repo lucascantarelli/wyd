@@ -1,6 +1,8 @@
 //! SQL, um arquivo por agregado.
 pub mod concessao;
 pub mod conta;
+/// Adaptador PostgreSQL do contrato C4 (`CoreRepository`).
+pub mod core_repository;
 /// Agregado de economia (carteira, nível, item).
 pub mod economia;
 /// Agregado de entrega (fila de entrega).

@@ -1,0 +1,177 @@
+//! Resumo de personagem para a tela de seleção e a entrada em cena.
+//!
+//! O `wyd-db` lê as tabelas de personagem/status/scores/itens e devolve este
+//! resumo; o `wyd-server` o converte para os payloads CPSock sem conhecer SQL.
+
+use crate::modelo::id::{AccountId, CharacterId};
+
+/// Item de equipamento ou mochila no resumo do personagem.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Default)]
+pub struct ItemResumo {
+    /// Índice do item no cliente (`STRUCT_ITEM.sIndex`).
+    pub index: i16,
+    /// Nível de refino (0–15).
+    pub refine: u8,
+    /// Marca de item Ancient.
+    pub ancient: bool,
+    /// Efeito de gema (0–4).
+    pub gem_effect: u8,
+    /// Valor da gema.
+    pub gem_value: u8,
+}
+
+impl ItemResumo {
+    /// Slot vazio.
+    pub const VAZIO: Self = Self {
+        index: 0,
+        refine: 0,
+        ancient: false,
+        gem_effect: 0,
+        gem_value: 0,
+    };
+}
+
+/// `STRUCT_SCORE` já resolvido para o personagem.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Default)]
+pub struct ScoreResumo {
+    /// Nível.
+    pub level: i32,
+    /// Armadura.
+    pub ac: i32,
+    /// Dano.
+    pub damage: i32,
+    /// Byte de mercador.
+    pub merchant: u8,
+    /// Velocidade de corrida.
+    pub attack_run: u8,
+    /// Direção.
+    pub direction: u8,
+    /// Taxa de caos.
+    pub chaos_rate: u8,
+    /// HP máximo.
+    pub max_hp: i32,
+    /// MP máximo.
+    pub max_mp: i32,
+    /// HP atual.
+    pub hp: i32,
+    /// MP atual.
+    pub mp: i32,
+    /// Força.
+    pub strength: i16,
+    /// Inteligência.
+    pub intelligence: i16,
+    /// Destreza.
+    pub dexterity: i16,
+    /// Constituição.
+    pub constitution: i16,
+    /// Especiais.
+    pub special: [i16; 4],
+}
+
+/// Fotografia do personagem usada na seleção e na entrada em cena.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct PersonagemResumo {
+    /// Identificador do personagem.
+    pub character_id: CharacterId,
+    /// Conta dona.
+    pub account_id: AccountId,
+    /// Vaga (0–3).
+    pub slot: i16,
+    /// Nome em texto (o servidor codifica em CP1252 no fio).
+    pub name: String,
+    /// Classe do cliente.
+    pub class: i16,
+    /// Nível.
+    pub level: i32,
+    /// Experiência.
+    pub exp: i64,
+    /// Moeda do personagem.
+    pub coin: i64,
+    /// Magia.
+    pub magic: i32,
+    /// Máscara de skills aprendidas.
+    pub learned_skill_mask: i64,
+    /// Pontos de score livres.
+    pub score_bonus: i32,
+    /// Pontos de especial livres.
+    pub special_bonus: i32,
+    /// Pontos de skill livres.
+    pub skill_bonus: i32,
+    /// Crítico.
+    pub critical: i16,
+    /// Save mana.
+    pub save_mana: i16,
+    /// Ponto salvo em X.
+    pub recall_x: i16,
+    /// Ponto salvo em Y.
+    pub recall_y: i16,
+    /// Posição atual em X.
+    pub pos_x: i16,
+    /// Posição atual em Y.
+    pub pos_y: i16,
+    /// HP atual.
+    pub hp: i32,
+    /// MP atual.
+    pub mp: i32,
+    /// HP máximo.
+    pub hp_max: i32,
+    /// MP máximo.
+    pub mp_max: i32,
+    /// Regeneração de HP.
+    pub regen_hp: i16,
+    /// Regeneração de MP.
+    pub regen_mp: i16,
+    /// Resistências (fogo, gelo, trovão, magia).
+    pub resist: [i16; 4],
+    /// Score base.
+    pub base_score: ScoreResumo,
+    /// Score corrente.
+    pub current_score: ScoreResumo,
+    /// Especiais (`Special[4]`).
+    pub special: [i16; 4],
+    /// Atalhos de skill (`ShortSkill[4]`).
+    pub short_skill: [u8; 4],
+    /// Equipamentos (`Equip[16]`).
+    pub equip: [ItemResumo; 16],
+    /// Mochila (`Carry[64]`).
+    pub carry: [ItemResumo; 64],
+}
+
+impl Default for PersonagemResumo {
+    fn default() -> Self {
+        Self {
+            character_id: CharacterId::novo(0),
+            account_id: AccountId::novo(0),
+            slot: 0,
+            name: String::new(),
+            class: 0,
+            level: 1,
+            exp: 0,
+            coin: 0,
+            magic: 0,
+            learned_skill_mask: 0,
+            score_bonus: 0,
+            special_bonus: 0,
+            skill_bonus: 0,
+            critical: 0,
+            save_mana: 0,
+            recall_x: 0,
+            recall_y: 0,
+            pos_x: 0,
+            pos_y: 0,
+            hp: 0,
+            mp: 0,
+            hp_max: 0,
+            mp_max: 0,
+            regen_hp: 0,
+            regen_mp: 0,
+            resist: [0; 4],
+            base_score: ScoreResumo::default(),
+            current_score: ScoreResumo::default(),
+            special: [0; 4],
+            short_skill: [0; 4],
+            equip: [ItemResumo::VAZIO; 16],
+            carry: [ItemResumo::VAZIO; 64],
+        }
+    }
+}

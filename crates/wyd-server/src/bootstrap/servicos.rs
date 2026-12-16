@@ -9,11 +9,15 @@ use std::sync::Arc;
 use crate::adaptador::entrada::cpsock;
 use crate::adaptador::entrada::http::{metricas as http_metricas, saude::Prontidao};
 use crate::adaptador::saida::arquivo::Contas;
+use crate::adaptador::saida::postgres::checkpoint::CheckpointPostgres;
+use crate::adaptador::saida::postgres::sessao::{url_do_ambiente, SessaoPostgres};
 use crate::adaptador::saida::postgres::{Config as DeliveryConfig, Dreno, DSN_ENV};
+use crate::aplicacao::sessao_persistida::SessoesDoCanal;
 use crate::dominio::canal::{
-    FeatureFlags, FEATURE_DELIVERY, FEATURE_GAME, FEATURE_LOGIN, FEATURE_METRICS,
+    Canal, FeatureFlags, FEATURE_DELIVERY, FEATURE_GAME, FEATURE_LOGIN, FEATURE_METRICS,
 };
 use crate::infra::metricas::ServiceMetrics;
+use crate::porta::checkpoint::{CheckpointDeSessao, RelatorioDePosicoes};
 
 use super::composicao::{self, MotorDoCanal};
 use super::configuracao::Login;
@@ -60,8 +64,14 @@ fn drenar(config: DeliveryConfig) {
     });
 }
 
-/// Sobe o login CPSock quando a flag está ligada e o arquivo de contas abre.
-pub(super) fn subir_login(flags: &FeatureFlags, login: &Login, prontidao: Arc<Prontidao>) {
+/// Sobe o login CPSock quando a flag está ligada, o arquivo de contas abre e a persistência
+/// opcional (DSN `WYD_DB_URL_GAME`) conecta.
+pub(super) fn subir_login(
+    flags: &FeatureFlags,
+    login: &Login,
+    prontidao: Arc<Prontidao>,
+    sessoes: Option<Arc<SessoesDoCanal>>,
+) {
     if !flags.is_enabled(FEATURE_LOGIN) {
         eprintln!("event=info motivo=feature_desligada flag=login");
         return;
@@ -82,7 +92,7 @@ pub(super) fn subir_login(flags: &FeatureFlags, login: &Login, prontidao: Arc<Pr
             let bind = login.bind.clone();
             prontidao.marcar();
             std::thread::spawn(move || {
-                if let Err(erro) = cpsock::servir_listener(listener, fonte) {
+                if let Err(erro) = cpsock::servir_listener(listener, fonte, sessoes) {
                     eprintln!("event=fatal motivo=bind-login endereco={bind} erro={erro}");
                 }
             });
@@ -94,6 +104,59 @@ pub(super) fn subir_login(flags: &FeatureFlags, login: &Login, prontidao: Arc<Pr
             )
         }
     }
+}
+
+/// Prepara a persistência do canal: sem DSN o motor usa adaptadores em memória; com DSN, o
+/// pool é compartilhado entre sessão e checkpoint e criado sem abrir TCP no boot.
+pub(super) fn preparar_persistencia(
+    canal: &Canal,
+) -> Result<(MotorDoCanal, Option<Arc<SessoesDoCanal>>), String> {
+    let montada = montar_persistencia(canal, url_do_ambiente().as_deref())?;
+    Ok((montada.motor, montada.sessoes))
+}
+
+struct PersistenciaMontada {
+    motor: MotorDoCanal,
+    sessoes: Option<Arc<SessoesDoCanal>>,
+    #[cfg(test)]
+    adaptador: Option<Arc<SessaoPostgres>>,
+    #[cfg(test)]
+    checkpoint: Option<CheckpointPostgres>,
+}
+
+fn montar_persistencia(canal: &Canal, url: Option<&str>) -> Result<PersistenciaMontada, String> {
+    let Some(url) = url else {
+        return Ok(PersistenciaMontada {
+            motor: MotorDoCanal::do_canal(canal),
+            sessoes: None,
+            #[cfg(test)]
+            adaptador: None,
+            #[cfg(test)]
+            checkpoint: None,
+        });
+    };
+    let adaptador = Arc::new(SessaoPostgres::abrir(url)?);
+    let checkpoint = CheckpointPostgres::nova(Arc::clone(&adaptador));
+    #[cfg(test)]
+    let (adaptador_teste, checkpoint_teste) =
+        (Some(Arc::clone(&adaptador)), Some(checkpoint.clone()));
+    let relatorio: Arc<dyn RelatorioDePosicoes> = Arc::new(checkpoint.clone());
+    let motor = MotorDoCanal::com_persistencia(canal, checkpoint);
+    let checkpoint_motor: Arc<dyn CheckpointDeSessao> = Arc::new(motor.clone());
+    let sessoes = Arc::new(SessoesDoCanal::com_checkpoint_e_relatorio(
+        adaptador,
+        *canal,
+        checkpoint_motor,
+        relatorio,
+    ));
+    Ok(PersistenciaMontada {
+        motor,
+        sessoes: Some(sessoes),
+        #[cfg(test)]
+        adaptador: adaptador_teste,
+        #[cfg(test)]
+        checkpoint: checkpoint_teste,
+    })
 }
 
 /// Sobe o canal de jogo quando a flag está ligada; o bind é reservado antes de marcar prontidão.
@@ -186,4 +249,48 @@ pub(super) fn subir_metricas(
             eprintln!("event=fatal motivo=bind-metrics endereco={bind} erro={erro}");
         }
     });
+}
+
+#[cfg(test)]
+mod testes {
+    use super::*;
+    use crate::aplicacao::sessao_persistida::ErroSessaoPersistida;
+    use crate::porta::repositorio_sessao::RepositorioSessao;
+    use wyd_core::modelo::atributos::Entidade;
+    use wyd_core::modelo::id::SessionId;
+    use wyd_core::modelo::sessao::ReleaseReason;
+    use wyd_core::porta::persistencia::ErroPersistencia;
+
+    #[test]
+    fn bootstrap_usa_checkpoint_real_sobre_o_mesmo_sessao_postgres() {
+        let canal = Canal::novo(1, 1).expect("canal");
+        let montada = montar_persistencia(&canal, Some("postgres://127.0.0.1:1/wyd"))
+            .expect("monta persistência");
+        let adaptador = montada.adaptador.expect("adaptador de produção");
+        let checkpoint = montada.checkpoint.expect("checkpoint de produção");
+        assert!(checkpoint.compartilha_sessao(&adaptador));
+        let sessoes = montada.sessoes.expect("sessões de produção");
+        assert!(sessoes.tem_relatorio());
+        let repo_concreto = Arc::clone(&adaptador);
+        let repo: Arc<dyn RepositorioSessao> = repo_concreto;
+        assert!(sessoes.usa_repositorio(&repo));
+        let sem_dsn = montar_persistencia(&canal, None).expect("sem DSN monta memória");
+        assert!(sem_dsn.sessoes.is_none());
+        assert!(sem_dsn.adaptador.is_none());
+        let id = montada.motor.spawn(Entidade::default());
+        let erro = sessoes
+            .liberar_sessao(SessionId::novo(1), ReleaseReason::Disconnect)
+            .expect_err("checkpoint real recusa entidade sem vínculo");
+        match erro {
+            ErroSessaoPersistida::Checkpoint(falhas) => {
+                assert_eq!(falhas.len(), 1);
+                assert_eq!(falhas[0].entidade, id);
+                assert!(matches!(
+                    &falhas[0].motivo,
+                    ErroPersistencia::Invalida(m) if m.contains("sem personagem vinculado")
+                ));
+            }
+            outro => panic!("esperado Checkpoint real, veio {outro:?}"),
+        }
+    }
 }

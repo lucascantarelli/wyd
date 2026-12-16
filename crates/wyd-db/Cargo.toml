@@ -15,8 +15,11 @@ serde.workspace = true
 serde_json.workspace = true
 sqlx.workspace = true
 thiserror.workspace = true
+# O adaptador do contrato C4 implementa `wyd_core::porta::CoreRepository`.
+wyd-core = { path = "../wyd-core" }
 # `time` entra com o flush de shutdown (`WYDDB-021`): o prazo do chamador precisa de `timeout`.
-tokio = { workspace = true, features = ["rt", "macros", "sync", "time"] }
+# `rt-multi-thread` libera a ponte síncrona do adaptador C4 (`block_in_place`).
+tokio = { workspace = true, features = ["rt", "rt-multi-thread", "macros", "sync", "time"] }
 
 [dev-dependencies]
 tempfile.workspace = true

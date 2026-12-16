@@ -4,7 +4,7 @@
 
 **Estado:** proposto.
 O crate tem 19 arquivos `.rs` em `src/` e **48 funções públicas** (medido em 2026-12-15); a `N2` extraiu `modelo/` e `dominio/` puros sem Tokio; o handshake real continua bloqueado por
-`LPRT-03`/`LPRT-06`. A tabela descreve a fronteira acordada e o ponto onde o código a realiza.
+`LPRT-03`/`LPRT-06` (fechadas como decisão de escopo/registro em 2026-12-16; a captura real do `WYD.exe` segue operacional pendente). A tabela descreve a fronteira acordada e o ponto onde o código a realiza.
 
 Esta página é a **consulta rápida** dos contratos entre sistemas. O detalhe de unidade de código é de
 [componentes](../arquitetura/componentes.md); o que o `wyd-protocol` garante do fio é do contrato do codec

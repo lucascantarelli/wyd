@@ -7,7 +7,7 @@
 //! de `arquitetura/componentes.md`; o golden por família ainda não existe.
 //!
 //! O contrato comum (erro, `WirePayload`, campo little-endian, string fixa e a
-//! macro de layout) mora em [`crate::quadro::campos`] e é exposto por
+//! macro de layout) mora em `crate::quadro::campos` e é exposto por
 //! [`crate::quadro::validacao`] e reexportado aqui para os consumidores dos
 //! tipos de payload. Este módulo guarda apenas os tipos, os reexports e o
 //! índice de tamanhos portados.
@@ -28,9 +28,11 @@ pub mod character;
 pub mod combat;
 pub mod commerce;
 pub mod inventory;
+pub mod mob;
 pub mod movement;
 pub mod quest;
 pub mod scene;
+pub mod selection;
 pub mod ui;
 
 pub use auth::{AccountLogin, AccountSecure};
@@ -38,9 +40,11 @@ pub use character::{CharacterLogin, CreateCharacter, DeleteCharacter};
 pub use combat::{Attack, AttackFull, AttackOne, AttackTwo, TargetDamage};
 pub use commerce::{Buy, ReqShopList, Sell, ShopList};
 pub use inventory::{ApplyBonus, SendItem, TradingItem, UseItem};
+pub use mob::{CNFCharacterLogin, StructMob};
 pub use movement::Action;
 pub use quest::Quest;
 pub use scene::{CreateMob, RemoveMob};
+pub use selection::{CNFAccountLogin, CharacterLoginFail, SelChar, StructItem, StructScore};
 pub use ui::{MessageChat, MessagePanel, UpdateWeather};
 
 /// Exige layout documentado para o opcode (etapa payload do pipeline).
@@ -72,6 +76,9 @@ pub fn declared_len(opcode: crate::modelo::Opcode) -> Option<usize> {
     use crate::modelo::Opcode;
     match opcode {
         Opcode::AccountLogin => Some(AccountLogin::WIRE_LEN),
+        Opcode::CNFAccountLogin => Some(CNFAccountLogin::WIRE_LEN),
+        Opcode::CNFCharacterLogin => Some(CNFCharacterLogin::WIRE_LEN),
+        Opcode::CharacterLoginFail => Some(CharacterLoginFail::WIRE_LEN),
         Opcode::CreateCharacter => Some(CreateCharacter::WIRE_LEN),
         Opcode::DeleteCharacter => Some(DeleteCharacter::WIRE_LEN),
         Opcode::CharacterLogin => Some(CharacterLogin::WIRE_LEN),
@@ -158,6 +165,9 @@ mod tests {
         assert_eq!(declared_len(Opcode::AttackTwo), Some(76));
         assert_eq!(declared_len(Opcode::MessagePanel), Some(140));
         assert_eq!(declared_len(Opcode::MessageChat), Some(140));
+        assert_eq!(declared_len(Opcode::CNFAccountLogin), Some(2008));
+        assert_eq!(declared_len(Opcode::CNFCharacterLogin), Some(1832));
+        assert_eq!(declared_len(Opcode::CharacterLoginFail), Some(12));
         assert_eq!(declared_len(Opcode::War), None);
     }
 

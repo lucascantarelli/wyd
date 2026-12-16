@@ -2,7 +2,7 @@
 > Público: QA e desenvolvedor do `wyd-server`
 > Dono: equipe do wyd-server
 > Base: `AGENTS.md` §8; `wyd-server-0.1.0.md` §6; `wyd-protocol/docs/planos/plano-de-testes.md` (molde, não conteúdo)
-> Revisado em: 2026-12-15
+> Revisado em: 2026-12-16
 
 **Estado:** ativo (2026-12-15); os alvos existem e rodam no workspace.
 
@@ -10,17 +10,17 @@
 
 | Nível | Alvo | O que prova | Dado |
 |---|---|---|---|
-| Unitário | `src/**` (`#[cfg(test)]`) | canal, token, health, feature flag, validação, recusa tipada do login, regras puras de `dominio/`, casos de uso de `aplicacao/` com dublês, preparo de contas/`--ready` e motor do core na composição | memória |
+| Unitário | `src/**` (`#[cfg(test)]`) | canal, token, health, feature flag, validação, recusa tipada do login, regras puras de `dominio/`, casos de uso de `aplicacao/` com dublês (inclui sessão persistida), preparo de contas/`--ready`, motor do core na composição e checkpoint do release com dublê de persistência | memória |
 | Contrato | `tests/contrato.rs` (`status`, `monitoramento`, `dominio`, `adaptadores`, `importacao`) | corpo do `serv00.htm`, sonda UDP, métricas, alvos do Compose, canais/contas/DSN/`--ready` da R5, URLs de métricas do portal e de controle dos canais da R6, fronteira pura de `src/dominio/`, camadas `aplicacao/`/`porta/`, módulos da R4, ligação do core, teto de 300 linhas em `src/` e grafo de importação entre camadas | arquivo e tabela versionados |
 | Integração | `tests/integracao.rs` (`controle_http`, `http_status`, `ecap`, `peer_a1`) | listeners em `127.0.0.1` | socket local |
-| Sistema | `tests/sistema.rs` (`delivery`) | dreno de `ops.delivery_queue` em PostgreSQL 17 | banco com a série |
-| E2E | `tests/e2e.rs` (`processo`, `composicao`, `login_do_binario`, `login_dois_canais`; apoio `login_comum`) | binário real: `/health`, restart, tick do core no início, login em instância única e nos dois canais com portas distintas, além de `/ready`, `/metrics` e controle kick/broadcast nos dois canais | processo filho |
+| Sistema | `tests/sistema.rs` (`delivery`, `sessao_pg`, `sessao_processo_pg`) | dreno de `ops.delivery_queue`, sessão/personagem persistidos e processo real com cliente CPSock via TCP contra PostgreSQL 17 (feature `pg`) | banco com a série |
+| E2E | `tests/e2e.rs` (`processo`, `composicao`, `login_do_binario`, `login_dois_canais`, `login_com_dsn`; apoio `suporte/login_comum`) | binário real: `/health`, restart, tick do core no início, login em instância única e nos dois canais com portas distintas, login com DSN anexado a processo/Compose, seleção de personagem e entrada em cena pelo fio (`CNFAccountLogin` → `CharacterLogin` → `CNFCharacterLogin` + `CreateMob`), sessão persistida e release `disconnect`, além de `/ready`, `/metrics` e controle kick/broadcast nos dois canais | processo filho/servidor |
 | Propriedade | (n/a) | — | — |
 
 Fechado em 2026-12-11: quatro alvos. Os dez arquivos soltos viraram assuntos, e cada alvo diz o nível
 que ele prova.
 
-**Medido em 2026-12-15 (`V`):** 19 arquivos em `crates/wyd-server/tests/` (alvos `contrato`, `e2e`, `integracao` e `sistema`); `tests/contrato/dominio.rs` guarda a fronteira pura de `src/dominio/` e as bordas de `aplicacao/`/`porta/` (3 testes da `R3`); `tests/contrato/adaptadores.rs` (4 testes da `R4`/`R5`/`R7`) confere os módulos da árvore (inclui `bootstrap/contas.rs`), `wyd-core` na composição, a ausência dos módulos antigos e reprova qualquer `.rs` de `src/` acima de 300 linhas pelo nome do módulo; `tests/contrato/importacao.rs` (2 testes da `R7`) guarda o grafo de importação entre camadas e reprova uma árvore sintética com import proibido; `tests/contrato/monitoramento.rs` confere os dois canais, contas, feature flags, DSN `wyd_game` e `--ready` no Compose/Dockerfile, e na `R6` a URL de métricas do portal e as URLs de controle dos dois canais (19 testes de contrato no total); `tests/e2e/login_do_binario.rs` cobre os quatro casos do login CPSock real em instância única; `tests/e2e/login_dois_canais.rs` sobe os canais 1 e 2 como processos distintos, com portas efêmeras e o mesmo arquivo de contas, e prova credencial certa/errada, conta inexistente, seleção tolerada, recusas de estado inválido, health/ready/métricas 200, kick/broadcast 200 e 401 com token errado nos dois canais; `tests/e2e/login_comum.rs` centraliza os helpers de login usados pelos dois e2e; `tests/e2e/processo.rs` prova `event=start` com `core_tick=1`; `tests/e2e/composicao.rs` prova que cada conexão avança um tick do core e que o restart drena a fila, esperando eventos na fila em vez de `sleep`; `tests/sistema/delivery_pg.rs` é o alvo PostgreSQL (feature `pg`). 158 testes verdes no crate (113 lib, 0 main, 19 contrato, 8 e2e, 18 integração; `pg` desligado), dos quais 20 são unitários do domínio e 14 são testes de casos de uso da aplicação com dublês.
+**Medido em 2026-12-16 (`V`):** 22 arquivos em `crates/wyd-server/tests/` (alvos `contrato`, `e2e`, `integracao` e `sistema`); `tests/contrato/dominio.rs` guarda a fronteira pura de `src/dominio/` e as bordas de `aplicacao/`/`porta/` (3 testes da `R3`); `tests/contrato/adaptadores.rs` (4 testes da `R4`/`R5`/`R7`) confere os módulos da árvore (inclui `bootstrap/contas.rs`), `wyd-core` na composição, a ausência dos módulos antigos e reprova qualquer `.rs` de `src/` acima de 300 linhas pelo nome do módulo; `tests/contrato/importacao.rs` (2 testes da `R7`) guarda o grafo de importação entre camadas e reprova uma árvore sintética com import proibido; `tests/contrato/monitoramento.rs` confere os dois canais, contas, feature flags, DSN `wyd_game` e `--ready` no Compose/Dockerfile, e na `R6` a URL de métricas do portal e as URLs de controle dos dois canais (19 testes de contrato no total); `tests/e2e/login_do_binario.rs` cobre os quatro casos do login CPSock real em instância única; `tests/e2e/login_com_dsn.rs` exercita o login real contra servidor já em execução (Compose/processo) com `WYD_SERVER_TEST_URL`/`WYD_DB_TEST_DSN` e `WYD_E2E_CPSOCK_BIND`, conferindo sessão viva em `game.session`, personagem consultado via `SessaoPostgres`/`carregar_personagem` (`wyd_game`), seleção de `Caçadora` slot 3 pelo fio (`CharacterLogin`), respostas `CNFCharacterLogin` (1832 B) + `CreateMob` (232 B), `game.session.character_id` na mesma sessão e release `disconnect` lendo banco/socket sem `sleep`; `tests/e2e/login_dois_canais.rs` sobe os canais 1 e 2 como processos distintos, com portas efêmeras e o mesmo arquivo de contas, e prova credencial certa/errada, conta inexistente, seleção tolerada, recusas de estado inválido, health/ready/métricas 200, kick/broadcast 200 e 401 com token errado nos dois canais; `tests/suporte/login_comum.rs` centraliza os helpers de login usados pelos e2e de login e pelo teste de sistema; `tests/e2e/processo.rs` prova `event=start` com `core_tick=1`; `tests/e2e/composicao.rs` prova que cada conexão avança um tick do core e que o restart drena a fila, esperando eventos na fila em vez de `sleep`; `tests/sistema/delivery_pg.rs`, `tests/sistema/sessao_pg.rs` e `tests/sistema/sessao_processo_pg.rs` são os alvos PostgreSQL (feature `pg`). 192 testes verdes no crate (146 lib, 0 main, 19 contrato, 9 e2e, 18 integração; `pg` desligado), dos quais 20 são unitários do domínio e 20 são testes de casos de uso da aplicação com dublês; com `--features pg` são 200 (8 de sistema: 1 de entrega, 4 de sessão/personagem/diagnóstico e 3 do processo real). Sem `WYD_SERVER_TEST_URL`/`WYD_DB_TEST_DSN`, os testes `pg` retornam sem rodar (limitação registrada).
 
 A `R3` cobriu os quatro casos de uso com dublês em `src/aplicacao/` (aceite e recusa de login, versão fora do gate, sessão inválida; controle com fila/auditoria falsas, corpo grande, token, papel, corpo inválido e fila indisponível; dreno com lote e erro do repositório; status com métricas falsas) e ligou `/serv00.htm` ao `PublicarStatus`, provado também em `tests/integracao/http_status.rs` com o `ServiceMetrics` real.
 
@@ -35,6 +35,58 @@ A `R7` fechou as guardas de arquitetura: `tests/contrato/importacao.rs` (2 teste
 (4 testes) prova que a guarda de teto reprova pelo nome do módulo acima de 300 linhas em árvore
 sintética e mantém todo o `src/` dentro do teto. O `.env.example` foi revisado e as páginas, métricas
 e este plano foram atualizados; nenhum CI foi alterado.
+
+Em 2026-12-16, `bootstrap/composicao` passou a chamar `Simulacao::checkpoint` no release de cada
+conexão concluída e no shutdown; mundo vazio é no-op no core, sem chamar a porta, e falha do checkpoint
+vira `Erro::Persistencia`, com as tarefas em voo aguardadas e a fila drenada antes de propagar. O arquivo `bootstrap/composicao/testes.rs` tem 7 testes; 3 usam dublê de `PortaDePersistencia` sem
+`sleep`, e `motor_do_canal_consome_eventos_do_tick_sem_acumular` prova que o tick de boot e 100
+avanços não deixam eventos no barramento (o tick publica `tick` em `saida`). O teste de dublê
+`tick_nao_grava_e_release_grava_checkpoint_com_duble` prova zero chamadas a `salvar` (o ponto de commit
+do adaptador real) no tick de boot e em 100 avanços, e uma única gravação no checkpoint do release. O
+módulo foi separado em arquivo próprio (`composicao.rs` 299 linhas, `testes.rs` 283) para manter o teto
+de 300.
+Na mesma data, a persistência real de sessão/personagem entrou no caminho de produção do login CPSock:
+`porta::repositorio_sessao::RepositorioSessao`, `aplicacao::sessao_persistida::SessoesDoCanal` (8 testes
+com dublê: abertura, seleção, leitura, liberação, erros e checkpoint no release com sucesso/falha),
+`porta::checkpoint::CheckpointDeSessao` (devolve `RelatorioCheckpoint { gravadas }`) e `RelatorioDePosicoes` (recorte por sessão, implementado por `CheckpointPostgres`), `adaptador::saida::postgres::sessao::SessaoPostgres` (3 testes sem
+banco) e `adaptador::saida::postgres::checkpoint::CheckpointPostgres` (2 testes sem banco, sobre o adaptador
+C4 real); `adaptador/entrada/cpsock/testes_sessao.rs` tem 6 testes com dublê (login aceito abre/libera, falha
+ao abrir impede o CNF, release do login aciona o checkpoint e diagnóstico explícito de checkpoint ausente/sem posição). `bootstrap::servicos::testes` (1 teste) prova que `preparar_persistencia` monta o checkpoint real no mesmo `Arc<SessaoPostgres>` do CPSock e injeta `RelatorioDePosicoes`. `tests/sistema/sessao_pg.rs` exercita o
+adaptador e o caso de uso reais contra PostgreSQL 17 descartável (4 verdes, `migrate: 38 aplicada(s)`), abre/
+consulta/seleciona/libera sessão e personagem, confere `game.session` diretamente, prova o release real
+de `SessoesDoCanal` com personagem selecionado, entidade via `MotorDoCanal::spawn` e
+`CheckpointPostgres::vincular` pela cadeia `CheckpointPostgres`/`AdaptadorCore` real, lendo
+`game.character.pos_x/pos_y/version` em `release_real_do_cpsock_persiste_posicao_pelo_checkpoint`, e o
+diagnóstico explícito sem posição em `release_real_sem_posicao_persistida_devolve_diagnostico_explicito`, inclusive com outra sessão real no mundo gravada pelo checkpoint; `ticks_com_entidade_vinculada_nao_gravam_antes_do_release_e_checkpoint_grava_no_release` prova que 100 avanços de tick com entidade vinculada deixam `game.character` intacto (posição nula, versão 0) e que o checkpoint explícito grava a posição e incrementa a versão no release, limpando a contagem da sessão. `tests/sistema/sessao_processo_pg.rs` (feature `pg`, 3 testes)
+sobe o processo real do `wyd-server` contra PostgreSQL 17 descartável, conecta o cliente CPSock via TCP
+e prova login com sessão viva em `game.session`, liberação com `released_reason = 'disconnect'` ao
+fechar o socket, gravação recusada sem `CNFAccountLogin` e banco indisponível sem `CNFAccountLogin`; a
+sincronização usa log do processo e leitura do socket, sem `sleep`, e cada teste limpa as próprias
+fixtures. O pool do `SessaoPostgres::abrir` é preguiçoso para o listener aceitar TCP com banco fora e
+falhar o login com `Erro::Persistencia`. O e2e `tests/e2e/login_com_dsn.rs` (1 teste) exercita o login real contra servidor já em execução
+(Compose/processo real) com `WYD_SERVER_TEST_URL`/`WYD_DB_TEST_DSN`, `WYD_E2E_CPSOCK_BIND`; confere
+sessão viva em `game.session`, consulta o personagem da conta via `SessaoPostgres`/`carregar_personagem`
+(`wyd_game`) e, ao fechar o socket, espera o release `released_at`/`released_reason = 'disconnect'` lendo
+o banco e o socket, sem `sleep`. A execução foi feita em stack Compose descartável (`migrate: 38 aplicada(s)`, canal 1 healthy em
+`127.0.0.1:18281`), com o processo registrando `result=aceito account=teste01` e, no fluxo estendido de
+seleção/entrada em cena, `result=em_cena sessao=79 conta=1 personagem=1 slot=3 client_id=79`; o teste
+confere `CNFAccountLogin` com `Caçadora` e `coin=500_000`, seleciona o slot 3, lê `CNFCharacterLogin` e
+`CreateMob`, verifica `game.session.character_id` na mesma linha viva e o release `disconnect`; sem DSN o
+teste retorna sem rodar.
+
+A `sonda` header-only de 12 B após o login continua tolerada sem resposta (`login_do_binario` e
+`login_dois_canais`); o `CharacterLoginFail` (12 B) cobre slot inválido e a seleção válida responde pelos
+payloads novos (`testes_resposta.rs` 85 linhas e `testes_selecao.rs` 254 linhas, 20 testes CPSock no
+total).
+
+O crate ficou com 82 `.rs` em `src/` (10339 linhas; maior `aplicacao/sessao_persistida/testes.rs`, 300),
+22 arquivos de teste e 192 testes verdes com `pg` desligado (146 lib, 0 main, 19 contrato, 9 e2e, 18
+integração) e 200 com `--features pg` (8 de sistema). Os 3 testes de limpeza cobrem
+`CheckpointPostgres::limpar_sessao` (remove alvos/gravações da sessão liberada e preserva as demais)
+e a chamada no release de `SessoesDoCanal`, inclusive em erro do repositório; o quarto teste real de
+`sessao_pg` prova em PostgreSQL 17 que avanços de tick não alteram `game.character` antes do release e
+que o checkpoint explícito grava no release. A captura real do
+`WYD.exe` segue evidência operacional pendente.
 
 ## O que cada teste precisa provar
 

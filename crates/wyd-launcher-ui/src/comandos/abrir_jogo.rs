@@ -1,0 +1,52 @@
+//! Corpo do comando Jogar: aplica a configuração da tela e abre o cliente pelo núcleo.
+
+use std::path::Path;
+
+use wyd_launcher::api::EntradaConfig;
+
+use crate::adaptador::caminho::registrar_log;
+use crate::api_local;
+use crate::comandos::verificar::logar_integridade;
+use crate::erro::MensagemDeErro;
+use crate::estado::EstadoDaTela;
+
+/// Caminho do botão Jogar: aplica a configuração da janela e abre o cliente.
+///
+/// Ordem deliberada — **integridade → plano → configuração → processo** —, para que uma pasta
+/// errada não deixe `Config.bin` para trás e para que o cliente, que lê a configuração no boot,
+/// já suba com o que está no formulário (sem depender de o jogador ter clicado em Salvar).
+pub fn jogar_em(dir: &Path, exe: &str, entrada: Option<&EntradaConfig>) -> Result<String, String> {
+    match api_local().jogar_com_observador(dir, exe, entrada, |conferencia| {
+        logar_integridade(dir, conferencia);
+    }) {
+        Ok(aberto) => {
+            registrar_log(dir, &format!("jogar: cliente iniciado PID {}", aberto.pid));
+            Ok(format!(
+                "cliente iniciado (PID {}) em {}{}",
+                aberto.pid,
+                aberto.dir.display(),
+                if aberto.configuracao_aplicada {
+                    " — configuração da janela aplicada"
+                } else {
+                    ""
+                }
+            ))
+        }
+        // Se o launcher rodar sem elevação (atalho com "executar como administrador"
+        // desligado), o Windows recusa a criação do processo com 740; a mensagem curta
+        // fica em `erro.rs` junto com o registro de log.
+        Err(erro) => {
+            let mensagem = MensagemDeErro::de(&erro);
+            registrar_log(dir, mensagem.registro_jogo());
+            Err(mensagem.texto().to_string())
+        }
+    }
+}
+
+/// Corpo do comando `jogar`: usa a pasta e o executável do estado atual da tela.
+pub fn jogar_da_tela(
+    tela: &EstadoDaTela,
+    entrada: Option<&EntradaConfig>,
+) -> Result<String, String> {
+    jogar_em(tela.dir(), tela.exe(), entrada)
+}

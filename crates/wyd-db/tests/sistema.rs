@@ -31,3 +31,6 @@ mod sistema_requisitos;
 
 #[path = "sistema/sistema_stack_caps.rs"]
 mod sistema_stack_caps;
+
+#[path = "sistema/core_repository.rs"]
+mod core_repository;

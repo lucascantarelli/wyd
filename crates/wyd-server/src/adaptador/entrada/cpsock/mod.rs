@@ -11,9 +11,17 @@
 
 mod leitura;
 mod resposta;
+mod resposta_selecao;
+mod selecao;
 mod servidor;
 #[cfg(test)]
 mod testes;
+#[cfg(test)]
+mod testes_resposta;
+#[cfg(test)]
+mod testes_selecao;
+#[cfg(test)]
+mod testes_sessao;
 
 use std::time::Duration;
 
@@ -44,6 +52,8 @@ pub enum Erro {
     },
     /// Opcode que o login não atende.
     Opcode(u16),
+    /// Persistência de sessão recusou ou falhou ao abrir/liberar a sessão.
+    Persistencia(String),
 }
 
 impl std::fmt::Display for Erro {
@@ -56,6 +66,7 @@ impl std::fmt::Display for Erro {
                 write!(f, "versão {recebida} fora do gate (esperado {esperada})")
             }
             Self::Opcode(opcode) => write!(f, "opcode sem handler no login: {opcode:#06x}"),
+            Self::Persistencia(motivo) => write!(f, "persistência de sessão: {motivo}"),
         }
     }
 }

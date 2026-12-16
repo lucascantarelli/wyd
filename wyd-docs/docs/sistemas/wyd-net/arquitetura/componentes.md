@@ -47,7 +47,7 @@
 - **Invariantes:** somente build `7662` é aceito; qualquer outro retorna `BuildIncompativel`; bytes crus não saem do crate.
 - **Depende de:** `error`.
 - **Testes:** inline (`aceita_somente_o_build_alvo`).
-- **Risco:** alto — é o ponto de tradução fio ↔ domínio; handshake real bloqueado por `LPRT-03`/`LPRT-06`.
+- **Risco:** alto — é o ponto de tradução fio ↔ domínio; o handshake real segue sem golden de captura (`LPRT-03`/`LPRT-06` fechadas como decisão de escopo/registro em 2026-12-16).
 
 ## `validation` (compatibilidade), `validacao/quadro` e `modelo/limite`
 
@@ -179,4 +179,4 @@ crates/wyd-net/tests/
 
 *Página de arquitetura. As unidades existem em `crates/wyd-net/src/` (19 `.rs`, 48 funções públicas,
 23 blocos `#[test]`/`#[tokio::test]` em `src/`, 2 alvos `integracao`/`carga` e 36 testes verdes no
-crate); o handshake continua bloqueado por `LPRT-03`/`LPRT-06`.*
+crate); o handshake real segue sem golden de captura (lacunas `LPRT-03`/`LPRT-06` fechadas como decisão de escopo/registro em 2026-12-16).*

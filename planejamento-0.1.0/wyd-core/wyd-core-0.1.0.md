@@ -4,22 +4,30 @@
 > Público: Produto, arquitetura e equipe do `wyd-core`
 > Dono: equipe do `wyd-core`
 > Base: `wyd-protocol-0.1.0.md` §1.4/§1.2; `LPRT-18`; `wyd-ops/proposta-versoes-e-cobertura-funcional.md` §7.2; `AGENTS.md` §6
-> Revisado em: 2026-12-15
+> Revisado em: 2026-12-16
 >
 > Estado do conjunto: [`checklist-aceite-donos.md`](../checklist-aceite-donos.md) · decisões do dono:
 > [`checklist-aceite-donos.md`](../checklist-aceite-donos.md) · inventário de
 > issues: [`github-mapping.md`](../wyd-ops/docs/github-mapping.md) · lacunas: [`lacunas.md`](lacunas.md)
 > (`V`, 2026-11-29).
 
-**Estado:** em implementação (2026-12-15). Abertura em 2026-11-22; F1–F4 entregaram tick/ECS, cena,
-combate, classes, IA, skills e quests. O plano de camadas foi aceito
-em 2026-12-15 e as fases `C0`, `C1` e `C2` foram aplicadas no mesmo dia: portas e adaptadores em memória,
-matriz regra → módulo → teste → fonte, `modelo/` e `dominio/` por assunto (classe separada de habilidade,
-domínio sem porta/adaptador) e 40 testes verdes (20 lib, 20 unidade em 6 arquivos); `C3`–`C6`
-seguem pendentes. Os **8 `RF-CORE` + 6 `RNF-CORE`** estão em `docs/specs/requisitos.md` e o roadmap tem
-DoD por fatia desde 2026-11-25. O catálogo funcional completo ainda não existe (`wyd-0.1.0.md` §1.5),
-mas o escopo de `LCORE-01` foi decidido em 2026-11-23: `0.1.0` é o catálogo completo, e o primeiro
-domínio é a entrada na cena.
+**Estado:** em implementação (2026-12-16). Abertura em 2026-11-22; F1–F4 entregaram tick/ECS, cena,
+combate, classes, IA, skills e quests. O plano de camadas foi aceito em 2026-12-15 e as fases `C0`,
+`C1` e `C2` foram aplicadas no mesmo dia; `C3`, `C4` e `C6` foram aplicadas em 2026-12-16. A `C0`
+criou portas/adaptadores em memória e a matriz regra → módulo → teste → fonte; a `C2` separou
+`modelo/` e `dominio/` por assunto; a `C3` levou a orquestração para `aplicacao/tick.rs` e os seis
+sistemas para `sistema/*.rs`, com `tick/mod.rs` como fachada; a `C4` injetou eventos, persistência e
+relógio por `Simulacao::com_portas` (preservando `Simulacao::nova`), com eventos/relógio no tick e
+persistência no checkpoint explícito do release (`LCORE-02`), sem gravação por tick; a `C6` entregou
+`tests/unidade/guardas.rs` (6 testes) com importação entre camadas/domínio, termos proibidos
+(drivers, I/O e SQL), dependência de produção restrita a `wyd-sim` no `Cargo.toml` e teto de 300 por
+nome. Números atuais em [`métricas`](docs/planos/metricas.md): 56 `.rs` em `src/` (2464 linhas,
+maior 208), 8 arquivos de teste (1987 linhas) e 64 testes verdes (20 lib + 44 unidade). O plano de
+camadas está concluído; `C5` está bloqueada por `LPRT-03`/captura e catálogo/curadoria do `wyd-db`, e
+não há próximo item desbloqueado no `wyd-core`. Os **8 `RF-CORE` + 6 `RNF-CORE`** estão em
+`docs/specs/requisitos.md` e o roadmap tem DoD por fatia desde 2026-11-25. O catálogo funcional
+completo ainda não existe (`wyd-0.1.0.md` §1.5), mas o escopo de `LCORE-01` foi decidido em
+2026-11-23: `0.1.0` é o catálogo completo, e o primeiro domínio é a entrada na cena.
 
 ## 1. O que ele faz
 
@@ -78,6 +86,20 @@ pré-condição, consumir sorteio, aplicar efeito no mundo, emitir evento ou per
 
 ### 3.2 Fronteira de persistência (`LCORE-02`/`LCORE-04`, 2026-11-23)
 
+**Estado no código (2026-12-16).** A porta de entidades `PortaDePersistencia` (`salvar`,
+`C0`) continua injetada em `Simulacao` e chamada por `Simulacao::checkpoint` no release da sessão
+(`C4`/`LCORE-02`), sem gravação por tick, com `RepositorioEmMemoria::carregar` como leitura do
+adaptador de teste e todas as falhas do checkpoint devolvidas em ordem. O contrato C4 desta seção foi
+implementado no `wyd-core`: `CoreRepository` (`load_session`, `load_character`, `commit`),
+`UnitOfWork` (`OpenSession`, `SelectCharacter`, `ReleaseSession`, `SaveCharacterPosition`), `SessionSnapshot`,
+`CharacterSnapshot`, `CommitReceipt`, `StoreError`/`InvariantViolation` e os casos de uso de sessão
+em `aplicacao/sessao.rs` (incluindo `salvar_posicao_personagem`); testes com repositório falso em
+`tests/unidade/sessao.rs` (11 testes) provam ausência `None`, ordem/atomicidade da UoW, recusa de
+pré-condição sem `commit`, gravação e recusa de posição, idempotência da liberação e `CommitUncertain`
+com nova leitura. O adaptador PostgreSQL que implementa `CoreRepository` foi entregue no `wyd-db` em
+2026-12-16 em `adaptador/postgres/core_repository/` (8 cenários PostgreSQL no alvo `sistema`); esta
+decisão não cria coluna nem DDL.
+
 **Regra C6 — classificação do estado.** Todo estado do core pertence a uma das três classes abaixo.
 A classe decide quando o estado é gravado e qual perda é aceitável; ela não decide schema, coluna ou
 frequência de job.
@@ -93,10 +115,11 @@ durável + `content_version`, ele é **durável**; se for reconstruível, é **m
 classificação falha fechada como **durável crítico**. Todo estado novo entra nesta tabela antes de
 aparecer em código; a classificação não é inferida pela tabela do banco.
 
-**Posição hoje.** `game.character` não tem coluna de coordenada atual — só `recall_x`/`recall_y`
-(`wyd-db/migrations/0006_game_character.md` §6.1, `V` 2026-11-22). A posição é **durável eventual**,
-mas a primeira fatia não prova save e esta decisão **não cria coluna**. O checkpoint de posição no
-release depende de schema futuro; não se inventa DDL aqui.
+**Posição hoje.** `game.character` tem `pos_x`/`pos_y` desde `0035`, separadas de `recall_x`/`recall_y`
+(`wyd-db/migrations/0006_game_character.md` §6.1 e `0035_game_character_save.md`); a posição é
+**durável eventual**. A UoW tem `SaveCharacterPosition` (gravada em `salvar_posicao_personagem` e mapeada
+pelo adaptador C4) e o checkpoint de release existe (`CheckpointPostgres` no `wyd-server`); o CPSock passo 0
+ainda não seleciona personagem nem tem entidades no mundo, então o checkpoint real é no-op nesse fluxo.
 
 **Contrato C4 — porta `CoreRepository`.** O core define a forma da porta; o `wyd-db` implementa o
 adapter. A composição do `wyd-server` injeta o adapter no core. O core não importa `wyd-db`, `sqlx`,
@@ -113,7 +136,7 @@ conexão, transação, linha ou nome de tabela.
 `released_reason`. `CharacterSnapshot` contém `character_id`, `account_id`, `deleted_at`,
 `content_version` e os campos de estado que a regra do primeiro domínio exigir; não é uma entidade
 lazy nem um registro de tabela. `CommitReceipt` devolve `session_id`, `character_id`, `released_at` e
-o estado final observado.
+o estado final observado, construído a partir de `SessionSnapshot` (`From<SessionSnapshot>`).
 
 **`UnitOfWork` e operações transacionais.** A unidade de trabalho é do core: ele escolhe as operações,
 a ordem e o conteúdo. O `wyd-db` é dono da transação, do commit/rollback, do isolamento, da execução
@@ -125,6 +148,7 @@ na ordem recebida e do mapeamento de constraint para erro. O core não recebe `b
 | `OpenSession` | cria a sessão viva com `account_id`, canal, `client_version` e `character_id` nulo; devolve o `session_id` gerado pelo banco | conta já tem sessão viva, canal inexistente, versão inválida ou FK inválida |
 | `SelectCharacter` | grava `character_id` somente se a sessão está viva, ainda sem personagem, pertence à conta e o personagem não está excluído | sessão ausente, já liberada, já com personagem, personagem de outra conta ou excluído |
 | `ReleaseSession` | grava `released_at` e `released_reason` uma vez; repetir a mesma liberação é idempotente e não sobrescreve o instante | sessão ausente ou já liberada com motivo diferente |
+| `SaveCharacterPosition` | grava a posição `SMALLINT` não negativa do personagem selecionado na sessão viva e devolve o estado final observado | sessão ausente, liberada ou com outro personagem, personagem indisponível/excluído ou posição fora de `SMALLINT` |
 
 A primeira fatia usa **uma operação de escrita por comando**, mas a UoW aceita mais de uma operação
 quando a atomicidade entre elas for necessária. Todas as operações de C4 vivem em `game`; nenhuma UoW
@@ -132,9 +156,10 @@ do core cruza `portal`, `ops` ou `content` na primeira fatia. Uma falha em qualq
 todas as anteriores: não existe commit parcial.
 
 **Leitura e erro.** `load_session` e `load_character` são leituras independentes; não abrem uma
-transação longa nem garantem snapshot comum entre duas chamadas. A ausência é `None`; o core decide se
-ela é sessão inexistente, personagem não pertencente à conta ou personagem excluído. O adapter não
-devolve linha crua e não expõe SQLSTATE ao core.
+transação longa nem garantem snapshot comum entre duas chamadas. A ausência é `None`; o core a converte em
+`NotFound` para sessão inexistente ou em `CharacterNotAvailable` quando `load_character` não devolve o
+personagem (outra conta ou excluído, conforme o contrato da porta). O adapter não devolve linha crua e
+não expõe SQLSTATE ao core.
 
 | Erro tipado | Quando | Efeito no core |
 |---|---|---|
@@ -147,7 +172,8 @@ devolve linha crua e não expõe SQLSTATE ao core.
 **Proibições verificáveis.**
 
 1. O core não contém `sqlx`, `SELECT`, `INSERT`, `UPDATE`, `DELETE`, `game.` ou nome de tabela; a
-   única porta de persistência é `CoreRepository`.
+   porta de escrita de sessão/personagem é `CoreRepository`, e a porta de entidades
+   `PortaDePersistencia` (`C0`) atende ao checkpoint explícito de `LCORE-02`, sem SQL.
 2. O `sim` não importa `CoreRepository`, `UnitOfWork`, `StoreError`, snapshot nem qualquer tipo de
    persistência; ele continua função pura de entrada/saída.
 3. O core não faz I/O fora da porta: sem arquivo, socket, pool ou conexão; o relógio e o RNG continuam
@@ -172,14 +198,14 @@ devolve linha crua e não expõe SQLSTATE ao core.
 política de retry do adapter e tabelas de outros domínios. A classificação de estado é C6; a porta é
 C4; ambas foram decididas em 2026-11-23.
 
-**Organização (D-04 = A): fechada em 2026-11-25.** A auditoria (`wyd-ops/auditoria-de-organizacao.md`) listava para este sistema: árvore de `src/`/`tests/` ausente, `RF-CORE`/`RNF-CORE` não numerados, plano de teste próprio ausente, roadmap parcial. Fechado em 2026-11-25 com `src/.gitkeep` + `tests/.gitkeep`, `docs/arquitetura/componentes.md`, `docs/planos/plano-de-testes.md`, `docs/specs/requisitos.md` (8 `RF-CORE` + 6 `RNF-CORE`) e `docs/roadmap/` (index.md + roadmap.md com DoD por fatia). `LCORE-01`–`LCORE-04` já fechadas; `C0`/`C1`/`C2` aplicadas em 2026-12-15 (40 testes verdes); `C3`–`C6` pendentes.
+**Organização (D-04 = A): fechada em 2026-11-25.** A auditoria (`wyd-ops/auditoria-de-organizacao.md`) listava para este sistema: árvore de `src/`/`tests/` ausente, `RF-CORE`/`RNF-CORE` não numerados, plano de teste próprio ausente, roadmap parcial. Fechado em 2026-11-25 com `src/.gitkeep` + `tests/.gitkeep`, `docs/arquitetura/componentes.md`, `docs/planos/plano-de-testes.md`, `docs/specs/requisitos.md` (8 `RF-CORE` + 6 `RNF-CORE`) e `docs/roadmap/` (index.md + roadmap.md com DoD por fatia). `LCORE-01`–`LCORE-04` já fechadas; `C0`/`C1`/`C2` aplicadas em 2026-12-15 e `C3`/`C4`/`C6` aplicadas em 2026-12-16 (64 testes verdes); o contrato C4 `CoreRepository`/`UnitOfWork` da §3.2 foi implementado em 2026-12-16; `C5` bloqueada por `LPRT-03`/captura e catálogo/curadoria do `wyd-db`; plano de camadas concluído, sem próximo item desbloqueado no `wyd-core`.
 
 ## 4. Estado medido (`V`, 2026-11-22; páginas recontadas em 2026-11-29)
 
 | Medida | Valor | Comando |
 |---|---:|---|
 | Páginas de planejamento | 33 | `find planejamento-0.1.0/wyd-core -name '*.md'` (2026-12-07) |
-| Arquivos de código | 41 `.rs` em `src/` + 6 arquivos em `tests/` | `find` (2026-12-15); 46 funções públicas e 40 testes verdes (20 lib, 20 unidade) |
+| Arquivos de código | 56 `.rs` em `src/` + 8 arquivos em `tests/` | `find` (2026-12-16); 72 funções `pub fn`, 2464 linhas em `src/` (maior 208), 1987 linhas em `tests/`, 64 testes verdes (20 lib, 44 unidade; `tick.rs` 12, `portas.rs` 4, `guardas.rs` 6, `sessao.rs` 11) |
 | Funcionalidades catalogadas | 0 | `wyd-0.1.0.md` §1.5: catálogo não existe |
 | Issues no GitHub | 5 abertas | `gh issue list --label area/wyd-core --state all`, 2026-11-29 (5 abertas, 0 fechadas) |
 
@@ -188,8 +214,17 @@ C4; ambas foram decididas em 2026-11-23.
 `lacunas.md` é o dono do estado: `LCORE-01`–`LCORE-04` fecharam em 2026-11-23 e `LCORE-05` fechou em 2026-12-05 (fórmula de dano única); `LCORE-06` fechou em 2026-12-06 com seis decisões de escopo de guilda respondidas pelo dono; `LCORE-07`–`LCORE-20` abriram em 2026-12-05 para as áreas `G-02`–`G-15` do catálogo de gaps (guerra, PK, party, chat, trade, baú, loja, teleporte, colisão, clima, affects, montaria, fadas e eventos), todas **bloqueadas** em decisão do dono. `LCORE-01` fixou escopo
 (catálogo completo; primeiro domínio: entrada na cena), `LCORE-03` fixou a fronteira `core` × `sim` e
 `LCORE-02`/`LCORE-04` fixaram a fronteira de persistência em §3.2 (classificação C6 e porta C4). A
-porta e os adaptadores em memória foram criados na `C0`, e `C1`/`C2` aplicaram 40 testes verdes;
-o que falta é o catálogo funcional completo e a prova de fluxo com o fio real (`LPRT-03`).
+porta e os adaptadores em memória foram criados na `C0`; `C1`/`C2`/`C3`/`C4`/`C6` e o contrato C4 de
+sessão/personagem aplicaram 64 testes verdes, a `C4` ligou eventos/relógio ao tick e deixou a persistência
+de entidades em `Simulacao::checkpoint` no release, sem gravação por tick, com dublês e sem relógio real,
+a `C6` fechou a guarda de importação, termos (drivers, I/O e SQL), dependência do `Cargo.toml` e teto de
+300, e o contrato `CoreRepository`/`UnitOfWork` da §3.2 foi implementado em `porta/core_repository.rs`,
+`modelo/sessao.rs` e `aplicacao/sessao.rs` com 11 testes de dublê; o adaptador PostgreSQL do contrato
+C4 já foi entregue no `wyd-db` em `adaptador/postgres/core_repository/`. O que falta é o catálogo funcional
+completo, a `C5` (bloqueada por `LPRT-03`/captura e catálogo/curadoria do `wyd-db`) e a prova de fluxo
+com o fio real (`LPRT-03`);
+não há próximo item desbloqueado no `wyd-core` (a fila externa depende de `U5`/Windows, `N3`/`LNET-01`,
+`S3`/`LSIM-09`, `P3`/`P4`/`B4`/`B5`/captura A1 e `B2`–`B4` do `wyd-db`/dono).
 
 ## 6. Verificação para sair do papel
 

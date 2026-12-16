@@ -4,8 +4,10 @@
 //! autenticação. Os adaptadores concretos (arquivo de contas, pool PostgreSQL e fila em memória)
 //! são injetados pelo bootstrap ou pela borda.
 
+pub mod checkpoint;
 pub mod contas;
 pub mod controle;
 pub mod metricas;
 pub mod relogio;
 pub mod repositorio_entrega;
+pub mod repositorio_sessao;

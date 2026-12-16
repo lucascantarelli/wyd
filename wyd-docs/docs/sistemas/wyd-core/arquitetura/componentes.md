@@ -2,23 +2,23 @@
 > Público: Desenvolvedor do `wyd-core`
 > Dono: equipe do wyd-core
 
-**Estado:** implementado em 2026-12-15 (`C0`, `C1` e `C2` aplicadas; nenhum marcador vazio; `modelo/` e `dominio/` por assunto com wrappers de compatibilidade; 40 testes verdes).
+**Estado:** implementado em 2026-12-16 (`C0`, `C1`, `C2`, `C3`, `C4` e `C6` aplicadas; o contrato C4 `CoreRepository`/`UnitOfWork` foi implementado em `modelo/sessao.rs`, `porta/core_repository.rs` e `aplicacao/sessao.rs`; nenhum marcador vazio; `modelo/` e `dominio/` por assunto com wrappers de compatibilidade; `aplicacao/tick.rs` e `sistema/*.rs` com a orquestração e um sistema por arquivo; `tests/unidade/guardas.rs` fecha importação, termos proibidos (drivers, I/O e SQL), dependência de produção do `Cargo.toml` e teto de 300 por nome; a persistência de entidades fica em `Simulacao::checkpoint` explícito no release (`LCORE-02`), sem gravação por tick, e o contrato C4 cobre sessão/personagem (incluindo `SaveCharacterPosition`) com dublês; 56 `.rs` em `src/`, 2464 linhas, maior 208, 72 funções `pub fn`; 64 testes verdes: 20 lib + 44 unidade em 8 arquivos; `tick.rs` 12, `portas.rs` 4, `guardas.rs` 6 e `sessao.rs` 11; `PortaDePersistencia` restrita a `salvar` e `RepositorioEmMemoria::carregar` no adaptador de teste; números em `planejamento-0.1.0/wyd-core/docs/planos/metricas.md`).
 
 ## `modelo` e `dominio` (`C2`)
 
-- **Responsabilidade:** tipos de valor em `modelo/{id,atributos,posicao,mundo}.rs` e regra pura por assunto em `dominio/{personagem,combate,habilidade,missao,cena,ia}`.
-- **Invariantes:** `modelo` não contém regra; `dominio` não importa `porta`, `adaptador`, `tokio` ou `sqlx`; a fórmula de dano continua vindo do `wyd-sim`.
+- **Responsabilidade:** tipos de valor em `modelo/{id,atributos,posicao,mundo,sessao,sorteio}.rs` e regra pura por assunto em `dominio/{personagem,combate,habilidade,missao,cena,ia}`.
+- **Invariantes:** `modelo` não contém regra; `dominio` não importa `porta`, `adaptador`, `tokio` ou `sqlx`; a fórmula de dano continua vindo do `wyd-sim`; a guarda da `C6` em `tests/unidade/guardas.rs` verifica essas proibições e o teto de 300 no estado atual.
 - **Depende de:** `wyd-sim` (somente no reexport de dano), `modelo`.
 - **Testes:** inline nos módulos de domínio e em `tests/unidade/`.
 - **Risco:** alto — é a regra de jogo pura.
 
-## `tick`
+## `aplicacao/tick` e `sistema` (`C3`/`C4`, 2026-12-16)
 
-- **Responsabilidade:** avançar a simulação em passos discretos, determinísticos, com semente fixa.
-- **API:** `Sorteio::novo/proximo/estado`; `Simulacao::nova/cena/mundo/mundo_mut/tick/avancar/resumo`.
-- **Invariantes:** sem `sleep`, relógio ou I/O; mesma semente → mesma sequência; ordem por `BTreeMap` de `EntityId`.
-- **Depende de:** `modelo` e `dominio/cena` (os caminhos `entities`/`scene` reexportam); as portas de eventos e persistência existem desde a `C0`; a ligação no tick fica para `C3`/`C4`.
-- **Testes:** `tests/unidade/tick.rs` (determinismo, semente, limites, regressão, cena vazia e semente zero).
+- **Responsabilidade:** `aplicacao/tick.rs` (194 linhas) orquestra o tick na ordem fixa `ORDEM_DOS_SISTEMAS` e injeta as portas via `Simulacao::com_portas`; `sistema/` executa um passo por arquivo: `mod.rs` (160) define `ContextoDoSistema`, `NomeDoSistema`, `ErroDoSistema`, `ErroRegistrado` e o despacho; `entrada.rs` (15) consome o sorteio e lê o relógio; `movimento.rs` (41) aplica deslocamento com soma verificada e limite da cena; `combate.rs` (13), `habilidade.rs` (13) e `ia.rs` (13) são passos explícitos sem regra de jogo nesta fatia (`C5`); `saida.rs` (17) publica o evento `tick` (`C4`), sem gravar persistência (`LCORE-02`).
+- **API:** `Simulacao::{nova,com_portas,cena,mundo,mundo_mut,tick,avancar,checkpoint,ordem_do_ultimo_tick,erros_do_ultimo_tick,instante_do_ultimo_tick,drenar_eventos,resumo}`; `Sorteio::{novo,proximo,estado}` em `modelo/sorteio.rs` (41) e reexportado por `aplicacao::tick`; a fachada `tick/mod.rs` (7) preserva `wyd_core::tick::{Simulacao, Sorteio}` (usada pelo `wyd-server`).
+- **Invariantes:** sem `sleep`, relógio real, SQL ou I/O de sistema; `Simulacao::nova` usa adaptadores em memória e relógio zero (API e resumo de regressão preservados); `Simulacao::com_portas` aceita portas/relógio falsos (`Send + 'static`) e mantém o motor `Send` para o `wyd-server`; mesma semente → mesma sequência; ordem por `BTreeMap` de `EntityId`; `entrada` lê o relógio uma vez por tick e `saida` publica `Evento { assunto: "tick", origem: None }` sem gravar persistência; `Simulacao::checkpoint` grava as entidades em ordem determinística no release da sessão (`LCORE-02`), devolve todas as falhas em ordem como `FalhaDePersistencia` sem impedir as gravações seguintes e é no-op em mundo vazio; o tick não chama `checkpoint`; erro de um sistema (`DeslocamentoInvalido` por overflow de `i32`) é registrado em `erros_do_ultimo_tick` e não interrompe o lote nem os sistemas seguintes.
+- **Depende de:** `modelo` (`mundo`, `sorteio`), `dominio/cena`, `porta/{eventos,persistencia,relogio}` e `adaptador/memoria` (padrões de `nova`); as portas são injetadas por `com_portas`, eventos/relógio são consumidos por `entrada`/`saida` no tick e a persistência por `Simulacao::checkpoint` (`C4`/`LCORE-02`).
+- **Testes:** `tests/unidade/tick.rs` (12: determinismo, semente, limites, regressão, cena vazia/semente zero, ordem/resultado, `erro_de_sistema_nao_interrompe_o_lote`, `tick_liga_relogio_e_eventos_falsos_sem_gravar_persistencia`, `checkpoint_grava_entidades_em_ordem_deterministica`, `falha_de_persistencia_no_checkpoint_nao_para_as_seguintes` e `checkpoint_devolve_todas_as_falhas_em_ordem_deterministica`).
 - **Risco:** alto — tick é a espinha dorsal.
 
 ## `entities` (compatibilidade) e `modelo`
@@ -89,23 +89,71 @@
 
 ## `porta/eventos` e `adaptador/memoria/barramento`
 
-- **Responsabilidade:** porta de eventos internos e barramento em memória determinístico (`C0`).
+- **Responsabilidade:** porta de eventos internos e barramento em memória determinístico (`C0`), ligada ao `saida` do tick na `C4`.
 - **API:** `Evento { assunto, origem }`; `PortaDeEventos::{publicar, drenar}`; `BarramentoEmMemoria::novo`.
 - **Invariantes:** FIFO; sem payload pessoal; sem paralelismo de despacho.
 - **Depende de:** `modelo` apenas para `EntityId` (compatibilidade em `entities`).
-- **Testes:** `tests/unidade/portas.rs::barramento_preserva_ordem_e_drena`.
+- **Testes:** `tests/unidade/portas.rs::barramento_preserva_ordem_e_drena` e `tests/unidade/tick.rs::tick_liga_relogio_e_eventos_falsos_sem_gravar_persistencia`.
 - **Fonte:** decisão do dono de 2026-12-14 (`checklist-aceite-donos.md` §3.2; plano §8.1, opção A). Não é regra de manual.
 - **Risco:** baixo.
 
 ## `porta/persistencia` e `adaptador/memoria/repositorio`
 
-- **Responsabilidade:** porta de persistência de entidades e repositório em memória para teste (`C0`).
-- **API:** `ErroPersistencia::{Indisponivel, Invalida}`; `PortaDePersistencia::{salvar, carregar}`; `RepositorioEmMemoria::novo`.
-- **Invariantes:** sem `sqlx`, SQL ou driver; ausência é `Ok(None)`; salvar o mesmo id substitui; `BTreeMap` determinístico.
+- **Responsabilidade:** porta de persistência de entidades e repositório em memória para teste (`C0`), injetada em `Simulacao` e chamada por `Simulacao::checkpoint` no release da sessão (`C4`/`LCORE-02`), nunca no tick.
+- **API:** `ErroPersistencia::{Indisponivel, Invalida}`; `FalhaDePersistencia { entidade, motivo }`; `PortaDePersistencia::salvar`; `RepositorioEmMemoria::{novo, carregar}`; `Simulacao::checkpoint`.
+- **Invariantes:** sem `sqlx`, SQL ou driver; `RepositorioEmMemoria::carregar` devolve `None` para id ausente; salvar o mesmo id substitui; `BTreeMap` determinístico; o tick não grava; o checkpoint grava em ordem determinística, devolve todas as falhas em ordem como `FalhaDePersistencia` sem impedir as gravações seguintes e é no-op em mundo vazio.
 - **Depende de:** `modelo` (compatibilidade em `entities`).
-- **Testes:** `tests/unidade/portas.rs` (guardar, atualizar, ausente).
-- **Fonte:** decisão do dono de 2026-12-14 (`checklist-aceite-donos.md` §3.2; plano §8.1, opção A); adaptador de memória é só de teste/simulação.
+- **Testes:** `tests/unidade/portas.rs` (guardar, atualizar, ausente) e `tests/unidade/tick.rs::{tick_liga_relogio_e_eventos_falsos_sem_gravar_persistencia, checkpoint_grava_entidades_em_ordem_deterministica, falha_de_persistencia_no_checkpoint_nao_para_as_seguintes, checkpoint_devolve_todas_as_falhas_em_ordem_deterministica}`.
+- **Fonte:** decisão do dono de 2026-12-14 (`checklist-aceite-donos.md` §3.2; plano §8.1, opção A) e `LCORE-02` (checkpoint no release, sem checkpoint periódico); adaptador de memória é só de teste/simulação.
+- **Escopo:** a porta de entidades é `PortaDePersistencia` (`C0`), chamada no checkpoint explícito; o contrato C4 de sessão/personagem (`CoreRepository`/`UnitOfWork`) foi implementado em 2026-12-16 e está documentado na seção seguinte, sem substituir o checkpoint de entidades.
 - **Risco:** alto — fronteira de persistência.
+
+## `modelo/sessao`, `porta/core_repository` e `aplicacao/sessao` (contrato C4, 2026-12-16)
+
+- **Responsabilidade:** o core define a forma dos snapshots de sessão/personagem, da unidade de trabalho, do recibo e dos erros tipados; `aplicacao/sessao.rs` escolhe a operação, valida o que já pode decidir pelo estado lido e chama `commit`; o adaptador do `wyd-db` é dono da transação, do SQL e do mapeamento de constraint.
+- **API:** `SessionId`, `AccountId`, `CharacterId` (IDs fortes em `modelo/id.rs`); `ReleaseReason`; `SessionSnapshot`; `CharacterSnapshot`; `CommitReceipt`; `Operacao::{OpenSession, SelectCharacter, ReleaseSession, SaveCharacterPosition}`; `UnitOfWork::{nova, acrescentar, operacoes}`; `CoreRepository::{load_session, load_character, commit}`; `StoreError::{NotFound, VersionConflict, InvariantViolation, Unavailable, CommitUncertain}`; `InvariantViolation` (inclui `InvalidPosition`); `abrir_sessao`, `selecionar_personagem`, `salvar_posicao_personagem`, `liberar_sessao`.
+- **Invariantes:** sem SQL, driver, linha ou conexão no core; ausência é `Ok(None)`; `commit` recebe as operações na ordem e a UoW é atômica (falha desfaz todas); a pré-condição que o core já rejeita não chama `commit`; a liberação repetida com o mesmo motivo é idempotente e não sobrescreve o instante; `CommitUncertain` exige nova leitura de `load_session`/`load_character` e nunca reenvia a UoW; `SaveCharacterPosition` exige personagem selecionado e posição `SMALLINT` não negativa (`InvalidPosition` caso contrário); `PortaDePersistencia` e `Simulacao::checkpoint` seguem sem gravação por tick (`LCORE-02`).
+- **Depende de:** `modelo/id`, `modelo/sessao` e `porta/core_repository`; nenhum crate externo; sem `wyd-db` ou `sqlx`.
+- **Testes:** `tests/unidade/sessao.rs` (11 testes com repositório falso: `ausencia_de_sessao_e_personagem_e_none_nunca_erro`, `commit_recebe_operacoes_na_ordem_e_grava_as_duas`, `unidade_de_trabalho_falha_sem_gravar_nenhuma_operacao`, `pre_condicao_do_core_rejeita_sem_chamar_commit`, `selecao_e_liberacao_gravam_a_operacao_e_devolvem_o_estado_final`, `salvar_posicao_grava_apos_selecao_e_devolve_sessao`, `salvar_posicao_recusa_sessao_sem_personagem_sem_commit`, `commit_incerto_exige_nova_leitura_e_nao_reenvia_unidade`, `liberacao_repetida_do_mesmo_motivo_e_idempotente`, `abertura_duplicada_de_conta_vira_already_live` e `erro_de_leitura_propaga_sem_chamar_commit`).
+- **Fonte:** `wyd-core-0.1.0.md` §3.2 (`LCORE-02`/`LCORE-04`); `wyd-db/docs/guia-desenvolvedor/portas-e-contratos.md` §5; `RF-CORE-006`.
+- **Escopo:** o contrato cobre sessão, seleção de personagem, liberação e gravação de posição do personagem selecionado; não cobre pessoa, inventário, economia, cena nem criação de personagem. O adaptador PostgreSQL que implementa `CoreRepository` foi entregue no `wyd-db` em 2026-12-16 em `adaptador/postgres/core_repository/`, com 8 cenários PostgreSQL no alvo `sistema`; nenhum DDL foi alterado.
+- **Risco:** alto — fronteira de persistência.
+
+## `porta/relogio` e `adaptador/memoria/relogio` (`C4`)
+
+- **Responsabilidade:** porta de leitura do instante em milissegundos e relógio determinístico em memória; o core não lê relógio real.
+- **API:** `Relogio::agora_ms`; `RelogioEmMemoria::{novo, em, definir_ms, avancar_ms}` e `RelogioEmMemoria::agora_ms`.
+- **Invariantes:** leitura por `&self` com `Cell`; `definir_ms`/`avancar_ms` explícitos (saturação em `u64`); sem `SystemTime`, `Instant` ou relógio real no core; cada tick lê uma vez e guarda em `instante_do_ultimo_tick`.
+- **Depende de:** nenhum.
+- **Testes:** `tests/unidade/portas.rs::relogio_em_memoria_avanca_sem_relogio_real` e `tests/unidade/tick.rs::tick_liga_relogio_e_eventos_falsos_sem_gravar_persistencia` (relógio falso com dois instantes).
+- **Fonte:** decisão do dono de 2026-12-14 (plano §4/§5, `C4`); contrato técnico `RF-CORE-001`/`RF-CORE-008`.
+- **Risco:** baixo.
+
+## Guardas de camadas e teto (`C6`, 2026-12-16)
+
+- **Responsabilidade:** `tests/unidade/guardas.rs` (6 testes) varre todos os `.rs` de `src/` e o
+  `Cargo.toml` e valida importação entre camadas/domínio, termos proibidos (drivers, I/O e SQL),
+  dependência de produção restrita a `wyd-sim` e teto de 300 linhas por módulo.
+- **Regras:** `modelo` só importa `modelo`; `dominio` importa `dominio`/`modelo` e `wyd_sim`; `porta`
+  importa `porta`/`modelo`/`dominio`; `adaptador` importa `adaptador`/`modelo`/`porta`; `aplicacao`
+  importa `aplicacao`/`dominio`/`modelo`/`porta`/`sistema` e `adaptador` somente via `adaptador::memoria`;
+  `sistema` importa `sistema`/`dominio`/`modelo`/`porta`; fachadas de topo e `lib.rs` reexportam apenas
+  camadas internas permitidas; termos proibidos (drivers como `sqlx`/`tokio`, I/O
+  `std::net`/`env`/`fs`/`process`/`time`/`io` e SQL `SELECT`/`INSERT`/`UPDATE`/`DELETE` e DDL
+  `CREATE TABLE`/`DROP TABLE`/`ALTER TABLE`/`TRUNCATE TABLE`) reprovam em qualquer camada; `Cargo.toml [dependencies]` só aceita `wyd-sim`; `wyd_sim` só é
+  aceito em `dominio/`.
+- **Invariantes:** a guarda falha de fato em árvore/manifesto sintéticos: 300 linhas passam, 301 reprovam
+  pelo nome (`dominio/grande.rs (301 linhas)`), `dominio` → `porta`, `modelo` → `dominio`, `porta` →
+  `adaptador`, `aplicacao` → `adaptador` fora de `memoria`, `sqlx`/`tokio`/`std::net`, `SELECT` e
+  dependência extra/driver no `Cargo.toml` reprovam pelo arquivo/linha; comentários e blocos
+  `#[cfg(test)]` ficam fora da varredura; o estado atual de `src/` e `Cargo.toml` não tem violação e
+  nenhum arquivo de `src/` passa de 300.
+- **Depende de:** nenhum crate extra; os testes leem `src/` e `Cargo.toml` com `std::fs`.
+- **Testes:** `src_nao_quebra_importacao_entre_camadas`,
+  `guarda_de_importacao_reprova_camada_termo_e_sql`, `src_fica_no_teto_de_300_linhas`,
+  `guarda_de_teto_reprova_pelo_nome_do_modulo`, `dependencias_de_producao_ficam_so_em_wyd_sim` e
+  `guarda_de_dependencia_reprova_driver_e_dependencia_extra`.
+- **Risco:** baixo — guarda de arquitetura, sem regra de jogo.
 
 ## Módulos removidos na `C0`
 
@@ -116,7 +164,8 @@
 
 | Regra | Módulo | Teste | Fonte |
 |---|---|---|---|
-| Tick determinístico e ordem do ECS | `tick`, `modelo/mundo` (compat. `entities`) | `tests/unidade/tick.rs` + inline | `H` — contrato técnico `RF-CORE-001/002`; manual não define tick |
+| Tick determinístico e ordem do ECS | `aplicacao/tick`, `sistema`, `modelo/mundo` (compat. `entities`/`tick`) | `tests/unidade/tick.rs` + inline | `H` — contrato técnico `RF-CORE-001/002`; manual não define tick |
+| Ordem e erro no lote do tick | `aplicacao/tick`, `sistema/{mod,entrada,movimento,combate,habilidade,ia,saida}` | `tests/unidade/tick.rs::{sistemas_rodam_na_ordem_fixa_e_o_resultado_fica_estavel, erro_de_sistema_nao_interrompe_o_lote, tick_liga_relogio_e_eventos_falsos_sem_gravar_persistencia}` | `H` — contrato técnico `RF-CORE-001/002` (`C3`/`C4`) |
 | Limites da cena | `dominio/cena` (compat. `scene`) | `tests/unidade/tick.rs::posicao_e_limitada_a_cena` + `tests/unidade/combate.rs::cena_limita_bordas_e_dimensao_zero` | `H` — catálogo de mapas/colisão bloqueado (`RF-CORE-003`) |
 | Quatro classes, ficha, estilo e HP/MP | `dominio/personagem` (compat. `classes`) | `tests/unidade/classes.rs` + inline | `deprecated/docs/wyd/classes.md` §1.1 |
 | Linhagens | `dominio/habilidade` (compat. `skills`) | `tests/unidade/skills_quests.rs::oitava_guarda_a_linhagem_da_nona` + `linhagem_comportamento` | `deprecated/docs/wyd/skills.md` §1–§2; catálogo das 12 linhagens `H` |
@@ -125,23 +174,29 @@
 | Cadeia de dano | `dominio/combate` (compat. `combat`, reexporta `wyd-sim`) | inline `formula_reexportada_e_a_do_sim` + fixtures do sim | `deprecated/docs/wyd/skills.md` §5; `deprecated/crates/wyd-sim/src/formula/damage.rs` §3.2.1 |
 | Alcance Chebyshev e durabilidade | `dominio/combate` (compat. `combat`) | inline `dominio::combate` + `tests/unidade/combate.rs` | `H` — sem página de manual; `RF-CORE-004` |
 | IA de mob | `dominio/ia` (compat. `ai`) | inline `dominio::ia::decisao::tests` + `tests/unidade/combate.rs::morte_zera_durabilidade_e_encerra_ia` | `H` — política mínima sem página de manual |
-| Eventos internos | `porta/eventos`, `adaptador/memoria/barramento` | `tests/unidade/portas.rs` | Decisão `C0` de 2026-12-14 (contrato técnico) |
-| Persistência de entidades | `porta/persistencia`, `adaptador/memoria/repositorio` | `tests/unidade/portas.rs` | Decisão `C0` de 2026-12-14 (contrato técnico) |
+| Eventos internos | `porta/eventos`, `adaptador/memoria/barramento`, `sistema/saida` | `tests/unidade/portas.rs` + `tests/unidade/tick.rs::tick_liga_relogio_e_eventos_falsos_sem_gravar_persistencia` | Decisão `C0` de 2026-12-14 (contrato técnico); ligado no tick na `C4` |
+| Persistência de entidades | `porta/persistencia`, `adaptador/memoria/repositorio`, `aplicacao/tick` | `tests/unidade/portas.rs` + `tests/unidade/tick.rs::{tick_liga_relogio_e_eventos_falsos_sem_gravar_persistencia, checkpoint_grava_entidades_em_ordem_deterministica, falha_de_persistencia_no_checkpoint_nao_para_as_seguintes, checkpoint_devolve_todas_as_falhas_em_ordem_deterministica}` | Decisão `C0` de 2026-12-14 (`LCORE-02`: checkpoint no release, sem checkpoint periódico); ligado no release na `C4` |
+| Contrato C4 de sessão/personagem | `modelo/sessao`, `porta/core_repository`, `aplicacao/sessao` | `tests/unidade/sessao.rs` (11 testes com repositório falso) | `wyd-core-0.1.0.md` §3.2 (`LCORE-02`/`LCORE-04`, `RF-CORE-006`), implementado em 2026-12-16 |
+| Relógio e instante do tick | `porta/relogio`, `adaptador/memoria/relogio`, `sistema/entrada` | `tests/unidade/portas.rs::relogio_em_memoria_avanca_sem_relogio_real` + `tests/unidade/tick.rs::tick_liga_relogio_e_eventos_falsos_sem_gravar_persistencia` | `H` — contrato técnico `RF-CORE-001` (`C4`) |
 
 ## Árvore de código e de teste
 
 ```text
 crates/wyd-core/src/
 ├── lib.rs
-├── tick/mod.rs
-├── adaptador/memoria/{mod,barramento,repositorio}.rs
-├── porta/{mod,eventos,persistencia}.rs
+├── tick/mod.rs         # fachada de compatibilidade
+├── aplicacao/{mod,sessao,tick}.rs
+├── sistema/{mod,entrada,movimento,combate,habilidade,ia,saida}.rs
+├── adaptador/memoria/{mod,barramento,relogio,repositorio}.rs
+├── porta/{mod,core_repository,eventos,persistencia,relogio}.rs
 ├── modelo/
 │   ├── mod.rs
 │   ├── id.rs
 │   ├── atributos.rs
 │   ├── posicao.rs
-│   └── mundo.rs
+│   ├── mundo.rs
+│   ├── sessao.rs
+│   └── sorteio.rs
 ├── dominio/
 │   ├── mod.rs
 │   ├── personagem/{mod,classe,linhagem,progressao}.rs
@@ -162,11 +217,11 @@ crates/wyd-core/tests/
 └── unidade/
     ├── classes.rs
     ├── combate.rs
+    ├── guardas.rs
     ├── portas.rs
+    ├── sessao.rs
     ├── skills_quests.rs
     └── tick.rs
 ```
 
-*Página de arquitetura. As unidades existem em `crates/wyd-core/src/` (41 `.rs`, 46 funções públicas,
-20 blocos `#[test]` em `src/`, 1 alvo `unidade` com 5 assuntos e 6 arquivos de teste, e 40 testes
-verdes no crate); a prova de fio continua bloqueada por `LPRT-03`.*
+*Página de arquitetura. As unidades existem em `crates/wyd-core/src/` (56 `.rs`, 2464 linhas, 72 funções `pub fn`, maior `dominio/habilidade/mod.rs` com 208 linhas, 20 blocos `#[test]` em `src/`, 1 alvo `unidade` com 7 assuntos e 8 arquivos de teste com 1987 linhas, e 64 testes verdes no crate: 20 lib + 44 unidade; `tick.rs` 12, `portas.rs` 4, `guardas.rs` 6 e `sessao.rs` 11; números em `planejamento-0.1.0/wyd-core/docs/planos/metricas.md`); o plano de camadas está concluído, o contrato C4 `CoreRepository`/`UnitOfWork` foi implementado em 2026-12-16, `C5` está bloqueada por `LPRT-03`/captura e catálogo/curadoria do `wyd-db`, não há próximo item desbloqueado no `wyd-core`, e a prova de fio continua bloqueada por `LPRT-03`.*

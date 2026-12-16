@@ -117,7 +117,7 @@ pub trait WirePayload: Sized {
 
 /// Leitura/escrita little-endian de um campo do pacote.
 ///
-/// `read` só é chamado depois de [`check_len`] confirmar o tamanho do pacote, e
+/// `read` só é chamado depois de `check_len` confirmar o tamanho do pacote, e
 /// todo offset é menor que o tamanho declarado — logo não há acesso fora do buffer.
 pub trait WireField: Sized {
     /// Tamanho do campo em bytes.

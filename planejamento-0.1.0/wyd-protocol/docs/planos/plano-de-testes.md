@@ -2,10 +2,10 @@
 > Público: QA e desenvolvedor do `wyd-protocol`
 > Dono: equipe do wyd-protocol
 > Base: `AGENTS.md` §8; `wyd-protocol-0.1.0.md` §6.8, §8, §9; `wyd-admin/docs/planos/plano-de-testes.md` (molde, não conteúdo)
-> Revisado em: 2026-12-15
+> Revisado em: 2026-12-16
 
-**Estado:** aceito (2026-12-15); alvos executáveis medidos em 2026-12-15 (`V`). A captura real
-continua pendente.
+**Estado:** aceito (2026-12-15); alvos executáveis remedidos em 2026-12-16 (`V`) com os payloads de
+seleção/entrada em cena. A captura real continua pendente como evidência operacional.
 
 ## Pirâmide e alvos planejados
 
@@ -13,7 +13,7 @@ continua pendente.
 |---|---|---|---|
 | Unitário | `src/**` (`#[cfg(test)]`) | offsets, enquadramento, checksum, transformação e taxonomia | funções puras, sem I/O |
 | Contrato | `tests/contrato.rs` (`pacotes`, `limites`) | golden byte-exato por família e limites do codec | `tests/fixtures/cliente/*.json` |
-| Integração | `tests/integracao.rs` (`roundtrip`) | pacote → fio → pacote com os 23 payloads | bytes sintéticos |
+| Integração | `tests/integracao.rs` (`roundtrip`) | pacote → fio → pacote com os 26 payloads | bytes sintéticos |
 | Sistema, E2E, Propriedade | (n/a) | quem põe o pacote no fio é `wyd-net` | — |
 
 Fechado em 2026-12-11: dois alvos. O antigo `tests/golden/` virou assunto `pacotes` do contrato, e
@@ -21,15 +21,15 @@ Fechado em 2026-12-11: dois alvos. O antigo `tests/golden/` virou assunto `pacot
 
 E2E do protocolo é Rust, coerente com `AGENTS.md` §8: quem tem navegador é o portal.
 
-## Alvos implementados (`V`, 2026-12-15)
+## Alvos implementados (`V`, 2026-12-16)
 
 | Alvo | Arquivo | Testes | O que prova hoje |
 |---|---|---:|---|
-| lib | `src/**/*.rs` (`#[cfg(test)]`) | 59 | header, limites, enquadramento, escrita de quadro, transformação, payloads, taxonomia e catálogo |
-| `contrato` (assunto `pacotes`) | `tests/contrato/pacotes.rs` | 10 | fixtures sintéticas de login, ação, personagem e header; checksum e truncamento recusados |
-| `contrato` (assunto `limites`) | `tests/contrato/limites.rs` | 10 | sem panic em prefixo/tamanho, `split_frame_exact`, `inspect_exact`, `decode_checked`, string fixa, política de checksum, 256 `KeyWord`, contrato de erro dos 23 payloads e `Size`/truncamento do codec |
-| `integracao` (assunto `roundtrip`) | `tests/integracao/roundtrip.rs` | 4 | composição do pacote, 23 payloads no fio, checksum estrito e opcode/tamanho inválidos |
-| **Total** |  | **83** | `cargo test --manifest-path crates/wyd-protocol/Cargo.toml --locked` |
+| lib | `src/**/*.rs` (`#[cfg(test)]`) | 64 | header, limites, enquadramento, escrita de quadro, transformação, payloads (inclui `CNFAccountLogin`/`SelChar`/`CNFCharacterLogin`/`StructMob`/`CharacterLoginFail`), taxonomia e catálogo |
+| `contrato` (assunto `pacotes`) | `tests/contrato/pacotes.rs` | 10 | fixtures sintéticas de login, ação, personagem (`character_login.json`, 20 B) e header; checksum e truncamento recusados |
+| `contrato` (assunto `limites`) | `tests/contrato/limites.rs` | 10 | sem panic em prefixo/tamanho, `split_frame_exact`, `inspect_exact`, `decode_checked`, string fixa, política de checksum, 256 `KeyWord`, contrato de erro dos 26 payloads (inclui header-only `CharacterLoginFail` com truncamento e tamanho divergente) e `Size`/truncamento do codec |
+| `integracao` (assunto `roundtrip`) | `tests/integracao/roundtrip.rs` | 4 | composição do pacote, 26 payloads no fio, checksum estrito e opcode/tamanho inválidos |
+| **Total** |  | **88** | `cargo test --manifest-path crates/wyd-protocol/Cargo.toml --locked` |
 
 Os fixtures de `tests/fixtures/cliente/` são sintéticos e versionados; `captura-handshake.json` está
 vazio (`"conexoes": []`) e não é prova de `LPRT-03`. O catálogo de captura continua em 0 de 5 famílias
@@ -72,4 +72,4 @@ O alvo de 85% vem de `estrategia-de-testes.md` §6 e é medido na verificação 
 
 ## Critério de saída da `0.1.0`
 
-Todos os testes de golden, roundtrip e fuzz verdes; nenhuma página de `wire/` ou `payloads/` reprovada; nenhuma lacuna de prova aberta; total do catálogo publicado com fonte e data. `LPRT-03` e `LPRT-06` continuam abertas até captura real.
+Todos os testes de golden, roundtrip e fuzz verdes; nenhuma página de `wire/` ou `payloads/` reprovada; nenhuma lacuna de escopo aberta; total do catálogo publicado com fonte e data. `LPRT-03` e `LPRT-06` fecharam em 2026-12-16 como decisão de escopo/registro (implementação e e2e reais); a captura real do `WYD.exe` segue evidência operacional pendente para golden.

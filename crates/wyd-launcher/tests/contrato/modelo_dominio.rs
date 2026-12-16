@@ -18,6 +18,15 @@ use wyd_launcher::dominio::verificacao::{
 use wyd_launcher::modelo::canal::SnInfo;
 use wyd_launcher::modelo::manifesto::FileEntry;
 
+/// Caminho de `caminho` relativo a `raiz`, para as guardas reportarem pelo nome.
+pub(super) fn relativo(raiz: &Path, caminho: &Path) -> String {
+    caminho
+        .strip_prefix(raiz)
+        .unwrap_or(caminho)
+        .to_string_lossy()
+        .replace('\\', "/")
+}
+
 /// Fontes `.rs` sob `dir`, em ordem estável para as guardas reportarem pelo nome.
 pub(super) fn arquivos_rust(dir: &Path) -> Vec<PathBuf> {
     let mut saida = Vec::new();
@@ -78,6 +87,7 @@ pub(super) fn violacoes_de_pureza(raiz: &Path, camadas: &[&str]) -> (usize, Vec<
         );
         for arquivo in arquivos {
             visitados += 1;
+            let nome = relativo(raiz, &arquivo);
             let texto = std::fs::read_to_string(&arquivo).expect("ler fonte");
             for (numero, linha) in texto.lines().enumerate() {
                 let codigo = linha.trim();
@@ -96,11 +106,7 @@ pub(super) fn violacoes_de_pureza(raiz: &Path, camadas: &[&str]) -> (usize, Vec<
                     .chain(extras.iter().copied())
                 {
                     if codigo.contains(proibido) {
-                        violacoes.push(format!(
-                            "{}:{} usa `{proibido}`: {codigo}",
-                            arquivo.display(),
-                            numero + 1
-                        ));
+                        violacoes.push(format!("{nome}:{} usa `{proibido}`: {codigo}", numero + 1));
                     }
                 }
             }

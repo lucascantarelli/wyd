@@ -50,8 +50,8 @@ estado que o ledger já é dono.
 | `Q-OPS-2` = A | wyd-ops | VPS paga com processo persistente e Compose | | wyd-ops | proposta-decisoes-ops.md; ADR-OPS-0002 |
 | `LNET-01` | wyd-net | limites (medição) | **aberta como medição** (política decidida) | wyd-net | proposta-decisoes-net.md |
 | `LSRV-05` | wyd-server | captura (peer de A1) | decidido | wyd-server | wyd-server-0.1.0.md |
-| `LPRT-03`,`LPRT-06` | wyd-protocol | captura do cliente 7662 | **bloqueados como prova** (política decidida) | wyd-protocol | lacunas.md |
-| `LCLI-02`,`LCLI-03`,`LCLI-05` | wyd-client | uso/distribuição | `LCLI-02` fechada; `LCLI-03` bloqueada (segunda leitura); `LCLI-05` fechada por decisão de uso, sem evidência documental | wyd-client | lacunas.md |
+| `LPRT-03`,`LPRT-06` | wyd-protocol | captura do cliente 7662 | **fechadas em 2026-12-16 como decisão de escopo/registro**; captura real do `WYD.exe` segue evidência operacional pendente | wyd-protocol | lacunas.md |
+| `LCLI-02`,`LCLI-03`,`LCLI-05` | wyd-client | uso/distribuição | `LCLI-02` fechada; `LCLI-03` fechada em 2026-12-16 como decisão de escopo/registro; `LCLI-05` fechada por decisão de uso, sem evidência documental | wyd-client | lacunas.md |
 | `LBOT-03` | wyd-bots | carga (medição) | **aberta como medição** (política decidida) | wyd-bots | lacunas.md |
 | `LPDOC-12` | wyd-docs | Windows |; ADR | wyd-docs | lacunas.md |
 | `Q-IP-1`,`Q-IP-2` | wyd-client | pedido externo iniciado | decididos | wyd-client | lacunas.md |

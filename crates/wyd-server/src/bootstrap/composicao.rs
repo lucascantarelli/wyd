@@ -6,16 +6,22 @@
 //! fila pendente é drenada — o resumo prova as três coisas.
 
 use std::collections::VecDeque;
-use std::sync::{Arc, Mutex};
+use std::sync::{Arc, Mutex, MutexGuard};
 use std::time::Duration;
 
 use tokio::net::TcpListener;
 use tokio::sync::watch;
 use tokio::task::JoinSet;
+use wyd_core::adaptador::memoria::barramento::BarramentoEmMemoria;
+use wyd_core::adaptador::memoria::relogio::RelogioEmMemoria;
+use wyd_core::modelo::atributos::Entidade;
+use wyd_core::modelo::id::EntityId;
+use wyd_core::porta::persistencia::{FalhaDePersistencia, PortaDePersistencia};
 use wyd_core::scene::Cena;
 use wyd_core::tick::Simulacao;
 
 use crate::dominio::canal::Canal;
+use crate::porta::checkpoint::{CheckpointDeSessao, RelatorioCheckpoint};
 
 /// Erro de composição.
 #[derive(Debug)]
@@ -24,6 +30,8 @@ pub enum Erro {
     Io(std::io::Error),
     /// Capacidade inválida da fila.
     FilaInvalida,
+    /// Falha do checkpoint explícito no release da sessão.
+    Persistencia(Vec<FalhaDePersistencia>),
 }
 
 impl std::fmt::Display for Erro {
@@ -31,6 +39,9 @@ impl std::fmt::Display for Erro {
         match self {
             Self::Io(e) => write!(f, "E_IO: {e}"),
             Self::FilaInvalida => write!(f, "E_QUEUE: capacidade invalida"),
+            Self::Persistencia(falhas) => {
+                write!(f, "E_PERSIST: {} falha(s) no checkpoint", falhas.len())
+            }
         }
     }
 }
@@ -43,10 +54,10 @@ impl From<std::io::Error> for Erro {
     }
 }
 
-/// Motor determinístico do canal: uma `Simulacao` do `wyd-core` ligada ao processo.
-#[derive(Debug)]
+/// Motor determinístico do canal: uma `Simulacao` do `wyd-core` compartilhada pelo processo.
+#[derive(Debug, Clone)]
 pub struct MotorDoCanal {
-    simulacao: Simulacao,
+    simulacao: Arc<Mutex<Simulacao>>,
 }
 
 impl MotorDoCanal {
@@ -56,28 +67,92 @@ impl MotorDoCanal {
     /// processo sem inventar mapa ou regra de jogo (`LCORE-01`, `S5`).
     #[must_use]
     pub fn do_canal(canal: &Canal) -> Self {
-        let semente = ((canal.group_id().max(0) as u64) << 8) | (canal.channel().max(0) as u64);
-        let nome = format!("canal-{}-{}", canal.group_id(), canal.channel());
-        let mut simulacao = Simulacao::nova(semente, Cena::nova(nome, 0, 0));
-        simulacao.avancar();
-        Self { simulacao }
+        let (semente, nome) = semente_e_nome(canal);
+        Self::iniciar(Simulacao::nova(semente, Cena::nova(nome, 0, 0)))
     }
 
-    /// Aplica um tick e devolve o número dele.
+    /// Cria o motor com a persistência injetada no checkpoint explícito de release; o tick só altera memória.
+    #[must_use]
+    pub fn com_persistencia(
+        canal: &Canal,
+        persistencia: impl PortaDePersistencia + Send + 'static,
+    ) -> Self {
+        let (semente, nome) = semente_e_nome(canal);
+        Self::iniciar(Simulacao::com_portas(
+            semente,
+            Cena::nova(nome, 0, 0),
+            BarramentoEmMemoria::novo(),
+            persistencia,
+            RelogioEmMemoria::novo(),
+        ))
+    }
+
+    fn iniciar(simulacao: Simulacao) -> Self {
+        let mut motor = Self {
+            simulacao: Arc::new(Mutex::new(simulacao)),
+        };
+        motor.avancar();
+        motor
+    }
+
+    fn simulacao(&self) -> MutexGuard<'_, Simulacao> {
+        self.simulacao
+            .lock()
+            .unwrap_or_else(std::sync::PoisonError::into_inner)
+    }
+
+    /// Grava o checkpoint explícito (`LCORE-02`) no release da sessão.
+    ///
+    /// Mundo vazio é no-op no próprio `Simulacao::checkpoint`; a porta não é chamada.
+    pub fn liberar_sessao(&self) -> Result<(), Vec<FalhaDePersistencia>> {
+        self.checkpoint_do_mundo().map(|_| ())
+    }
+
+    fn checkpoint_do_mundo(&self) -> Result<RelatorioCheckpoint, Vec<FalhaDePersistencia>> {
+        let mut simulacao = self.simulacao();
+        let gravadas = simulacao.mundo().iter().count();
+        simulacao
+            .checkpoint()
+            .map(|()| RelatorioCheckpoint { gravadas })
+    }
+
+    /// Aplica um tick, consome os eventos do barramento em memória e devolve o número dele.
     pub fn avancar(&mut self) -> u64 {
-        self.simulacao.avancar()
+        let mut simulacao = self.simulacao();
+        let tick = simulacao.avancar();
+        let _ = simulacao.drenar_eventos();
+        tick
     }
 
     /// Ticks já aplicados.
     #[must_use]
     pub fn ticks(&self) -> u64 {
-        self.simulacao.tick()
+        self.simulacao().tick()
     }
 
     /// Resumo determinístico do estado do core.
     #[must_use]
     pub fn resumo(&self) -> String {
-        self.simulacao.resumo()
+        self.simulacao().resumo()
+    }
+
+    /// Insere uma entidade no mundo compartilhado do canal e devolve o identificador.
+    #[must_use]
+    pub fn spawn(&self, entidade: Entidade) -> EntityId {
+        let mut simulacao = self.simulacao();
+        simulacao.mundo_mut().spawn(entidade)
+    }
+}
+
+fn semente_e_nome(canal: &Canal) -> (u64, String) {
+    let semente = ((canal.group_id().max(0) as u64) << 8) | (canal.channel().max(0) as u64);
+    let nome = format!("canal-{}-{}", canal.group_id(), canal.channel());
+    (semente, nome)
+}
+
+impl CheckpointDeSessao for MotorDoCanal {
+    fn executar(&self) -> Result<RelatorioCheckpoint, Vec<FalhaDePersistencia>> {
+        self.checkpoint_do_mundo()
     }
 }
 
@@ -160,6 +235,7 @@ pub async fn executar_em(
 ) -> Result<Resumo, Erro> {
     let mut tarefas = JoinSet::new();
     let mut conexoes = 0u64;
+    let mut falha = None;
     loop {
         if *parar.borrow() {
             break;
@@ -192,11 +268,26 @@ pub async fn executar_em(
                     });
                 });
             }
+            concluida = tarefas.join_next(), if !tarefas.is_empty() => {
+                if concluida.is_some() {
+                    if let Err(falhas) = motor.liberar_sessao() {
+                        falha = Some(falhas);
+                        break;
+                    }
+                }
+            }
         }
     }
     drop(listener);
-    while tarefas.join_next().await.is_some() {}
+    while tarefas.join_next().await.is_some() {
+        if let Err(falhas) = motor.liberar_sessao() {
+            falha.get_or_insert(falhas);
+        }
+    }
     let drenados = fila.drenar().len();
+    if let Some(falhas) = falha {
+        return Err(Erro::Persistencia(falhas));
+    }
     Ok(Resumo {
         conexoes,
         drenados,
@@ -205,81 +296,4 @@ pub async fn executar_em(
 }
 
 #[cfg(test)]
-mod testes {
-    use super::*;
-    use tokio::io::AsyncWriteExt;
-
-    fn motor() -> MotorDoCanal {
-        MotorDoCanal::do_canal(&Canal::novo(1, 1).expect("canal"))
-    }
-
-    #[test]
-    fn motor_do_canal_roda_o_tick_do_core_e_e_deterministico() {
-        let canal = Canal::novo(1, 1).expect("canal");
-        let mut primeiro = MotorDoCanal::do_canal(&canal);
-        let mut segundo = MotorDoCanal::do_canal(&Canal::novo(1, 1).expect("canal"));
-        assert_eq!(primeiro.ticks(), 1);
-        assert_eq!(primeiro.avancar(), 2);
-        assert_eq!(segundo.avancar(), 2);
-        assert_eq!(primeiro.resumo(), segundo.resumo());
-        assert!(primeiro.resumo().starts_with("tick=2;"));
-        assert_ne!(
-            primeiro.resumo(),
-            MotorDoCanal::do_canal(&Canal::novo(1, 2).expect("canal")).resumo()
-        );
-    }
-
-    #[tokio::test]
-    async fn shutdown_drena_e_restart_sobe_de_novo() {
-        let fila = Arc::new(FilaEntrega::nova(8).unwrap());
-        let (parar, receptor) = watch::channel(false);
-        let listener = TcpListener::bind("127.0.0.1:0").await.unwrap();
-        let endereco = listener.local_addr().unwrap();
-        let servidor = tokio::spawn({
-            let fila = Arc::clone(&fila);
-            async move { executar_em(listener, fila, motor(), receptor).await }
-        });
-        let mut cliente = tokio::net::TcpStream::connect(endereco).await.unwrap();
-        cliente.write_all(b"ping").await.unwrap();
-        drop(cliente);
-        tokio::time::timeout(Duration::from_secs(5), async {
-            while fila.pendentes() < 1 {
-                tokio::task::yield_now().await;
-            }
-        })
-        .await
-        .unwrap();
-        parar.send(true).unwrap();
-        let resumo = servidor.await.unwrap().unwrap();
-        assert_eq!(resumo.conexoes, 1);
-        assert_eq!(resumo.drenados, 1);
-        assert_eq!(resumo.ticks, 2);
-        assert_eq!(fila.pendentes(), 0);
-
-        let listener = TcpListener::bind("127.0.0.1:0").await.unwrap();
-        let (parar2, receptor2) = watch::channel(false);
-        let servidor2 = tokio::spawn({
-            let fila = Arc::clone(&fila);
-            async move { executar_em(listener, fila, motor(), receptor2).await }
-        });
-        parar2.send(true).unwrap();
-        let segundo = servidor2.await.unwrap().unwrap();
-        assert_eq!(segundo.conexoes, 0);
-        assert_eq!(segundo.ticks, 1);
-    }
-
-    #[test]
-    fn fila_recusa_overflow_e_capacidade_zero() {
-        let fila = FilaEntrega::nova(1).unwrap();
-        assert!(fila.enfileirar(Evento {
-            conexao: 1,
-            bytes: 1
-        }));
-        assert!(!fila.enfileirar(Evento {
-            conexao: 2,
-            bytes: 1
-        }));
-        assert!(FilaEntrega::nova(0).is_err());
-        assert_eq!(fila.capacidade(), 1);
-    }
-}
+mod testes;

@@ -36,9 +36,10 @@ pub use modelo::{
 };
 pub use payload::{
     declared_len, is_ported, ported_opcodes, require_ported, AccountLogin, AccountSecure, Action,
-    ApplyBonus, Attack, AttackFull, AttackOne, AttackTwo, Buy, CharacterLogin, CreateCharacter,
-    DeleteCharacter, MessagePanel, ReqShopList, Sell, SendItem, ShopList, TargetDamage,
-    TradingItem, UpdateWeather, UseItem,
+    ApplyBonus, Attack, AttackFull, AttackOne, AttackTwo, Buy, CNFAccountLogin, CNFCharacterLogin,
+    CharacterLogin, CharacterLoginFail, CreateCharacter, CreateMob, DeleteCharacter, MessagePanel,
+    RemoveMob, ReqShopList, SelChar, Sell, SendItem, ShopList, StructItem, StructMob, StructScore,
+    TargetDamage, TradingItem, UpdateWeather, UseItem,
 };
 pub use quadro::{
     fixed_string, inspect, inspect_exact, nul_trimmed, split_frame, split_frame_exact,
@@ -143,7 +144,7 @@ mod tests {
 ///
 /// Compatibilidade: o pacote antigo é só cabeçalho (12 B); o novo é cabeçalho + 1 B. Quem
 /// ignora o trailer continua lendo o opcode normalmente, e quem o lê sem o byte cai em
-/// [`CodigoRecusa::Desconhecido`] (0). Nunca muda o caminho de sucesso.
+/// [`motivo::CodigoRecusa::Desconhecido`] (0). Nunca muda o caminho de sucesso.
 pub mod motivo {
     /// Motivo enviado imediatamente após o `HEADER` do pacote de recusa.
     #[derive(Debug, Clone, Copy, PartialEq, Eq)]

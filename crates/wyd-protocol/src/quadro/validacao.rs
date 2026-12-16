@@ -1,7 +1,7 @@
 //! Validação de quadro e contrato de payload.
 //!
 //! Valida `Size`, resolve o opcode e expõe o contrato comum de payload vindo de
-//! [`super::campos`]. A leitura dos bytes fica em [`super::leitura`].
+//! `super::campos`. A leitura dos bytes fica em [`super::leitura`].
 
 use core::fmt;
 

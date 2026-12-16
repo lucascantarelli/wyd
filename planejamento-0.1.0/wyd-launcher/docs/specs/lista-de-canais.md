@@ -4,7 +4,7 @@
 > Público: desenvolvimento do launcher, `wyd-portal` (fonte da lista), `wyd-server` (presença), QA
 > Dono: equipe do `wyd-launcher`; **aceite do byte é do dono do sistema**
 > Base: `docs/proposta-decisoes-launcher.md` (`Q-LCH-2` = A); `lacunas.md` `LLCH-02`; `docs/specs/requisitos.md` `RF-LCH-005`; `docs/planos/reorganizacao-em-camadas.md`; `crates/wyd-db/migrations/0007_game_session.sql`; `crates/wyd-db/migrations/0023_views.sql`
-> Revisado em: 2026-12-15
+> Revisado em: 2026-12-16
 
 **Estado:** proposta de byte (2026-12-02) com implementação F2/L1 existente (2026-12-15): `Q-LC-1`/`Q-LC-2` aguardam captura do cliente; `Q-LC-3`/`Q-LC-4` decididas em 2026-12-06. O byte da célula 0 e a porta do host ainda são **proposta do autor desta página, não decisão do dono**; não bloqueiam `L1`–`L6`.
 
@@ -21,7 +21,10 @@ valida comprimento e coordenadas; as regras de conteúdo de `E9` (vazio/ASCII/du
 atômica `E4` e o fluxo de cache/portal de §5 não estão aplicados. A célula 0 recebe texto/URL na
 fixture dourada (`0 0 http://status.teste/serv00.htm`); a proposta `E5` de 1 byte de estado não está
 aplicada e aguarda `Q-LC-1`/`Q-LC-2` por captura. A fase e o critério de saída estão em
-`docs/planos/reorganizacao-em-camadas.md`.
+`docs/planos/reorganizacao-em-camadas.md`. A revisão da `U6` da janela (2026-12-16) confirma que a
+UI **não** implementa lista de canais nem inventa código/porta: `web/` não lê canal, `src/` só chama
+`wyd_launcher::api` e `Q-LC-1`/`Q-LC-2` seguem aguardando captura do cliente; nenhum campo `E5`/`E8`
+foi alterado e a UI permanece só com estado/configuração/jogar.
 
 ## 1. O que já está decidido
 

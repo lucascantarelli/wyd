@@ -43,6 +43,8 @@ o CLI passaram a ser exercitados de verdade.
 | Data | Item | Comando ou arquivo | Resultado | Prova |
 |---|---|---|---|---|
 | 2026-12-08 | ciclo `up → down → up` da série de 36 arquivos, com os seis seeds dentro | `./target/debug/wyd-db migrate up`, `migrate down` e `migrate up` contra `db-test` (PostgreSQL 17, tmpfs), `WYD_MIGRATIONS_DIR=crates/wyd-db/migrations` e `WYD_MIGRATE_DSN` com o papel `wyd_migrator` | `36 aplicada(s), 0 pulada(s)`; o `down` deixa ledger `0`, 0 tabela em `content`/`game` e nenhum dos quatro schemas; o segundo `up` aplica `36` e devolve as mesmas **18.756 linhas** em 77 tabelas, `content_version = 7` | `migrations-checklist.md` §4 (medição de 2026-12-08) |
+| 2026-12-16 | Adaptador PostgreSQL do contrato C4 (`CoreRepository`) | `crates/wyd-db/src/adaptador/postgres/core_repository/`; `WYD_DB_TEST_URL=postgres://postgres:test@127.0.0.1:55435/wyd WYD_DB_TEST_DSN=postgres://postgres:test@127.0.0.1:55435/wyd cargo test -p wyd-db --test sistema -- --test-threads=1` e `cargo test -p wyd-db --lib` | `ok`; 68 testes no alvo `sistema` (8 do adaptador C4) e 121 na lib, em PostgreSQL 17 descartável | `tests/sistema/core_repository.rs`; `crates/wyd-db/src/adaptador/postgres/core_repository/` |
+| 2026-12-16 | `SaveCharacterPosition` no contrato C4 e na UoW para o checkpoint de release | `crates/wyd-db/src/adaptador/postgres/core_repository/commit/operacoes.rs` e `personagem/fns.rs::character_position_update`; `WYD_MIGRATIONS_DIR=crates/wyd-db/migrations cargo test -p wyd-db --test sistema` | `ok`; 8 cenários C4 (68 no alvo `sistema`), incluindo a gravação de `pos_x`/`pos_y` do personagem selecionado | `tests/sistema/core_repository.rs::checkpoint_grava_posicao_do_personagem_selecionado` |
 
 ## 4. O que entra e o que não entra
 

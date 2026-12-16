@@ -1,4 +1,4 @@
-use sqlx::PgConnection;
+use sqlx::{PgConnection, Row};
 
 /// Destino do efeito de item ou nível.
 pub(crate) struct CharacterDestination {
@@ -104,6 +104,33 @@ pub(crate) struct ShortSkillSaveRow {
     pub(crate) slot_4: i16,
 }
 
+/// Estado mínimo do personagem travado para a seleção.
+pub(crate) struct CharacterSelectionRow {
+    pub(crate) account_id: i64,
+    pub(crate) deleted: bool,
+}
+
+/// Trava o personagem e devolve conta e exclusão para a seleção.
+pub(crate) async fn character_selection_state(
+    conn: &mut PgConnection,
+    character_id: i64,
+) -> Result<Option<CharacterSelectionRow>, sqlx::Error> {
+    let found = sqlx::query(
+        "SELECT account_id, (deleted_at IS NOT NULL) AS deleted\n           FROM game.character\n          WHERE id = $1\n          FOR UPDATE",
+    )
+    .bind(character_id)
+    .fetch_optional(&mut *conn)
+    .await?;
+    found
+        .map(|line| {
+            Ok(CharacterSelectionRow {
+                account_id: line.try_get("account_id")?,
+                deleted: line.try_get("deleted")?,
+            })
+        })
+        .transpose()
+}
+
 /// Lê o personagem pela chave `(id, account_id)`, ignorando excluído.
 pub(crate) async fn character_load(
     conn: &mut PgConnection,
@@ -122,3 +149,5 @@ pub(crate) async fn character_load(
 
 mod fns;
 pub(crate) use fns::*;
+mod lista;
+pub(crate) use lista::personagens_por_conta;

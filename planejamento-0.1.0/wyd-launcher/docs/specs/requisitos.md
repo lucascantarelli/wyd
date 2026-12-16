@@ -4,7 +4,7 @@
 > Base: `wyd-launcher-0.1.0.md` §1, §3, §6; `wyd-portal/docs/specs/requisitos.md` (molde, não conteúdo)
 > Revisado em: 2026-11-25
 
-**Estado:** vigente (2026-12-15; decisão de 2026-11-25); `RF-LCH-009` e `RF-LCH-010` acrescentados em 2026-12-04 e `RF-LCH-009` auditado campo a campo no binário em 2026-12-05. `LLCH-01`–`LLCH-04` fechadas; núcleo e janela implementados e cobertos pela L1/L2/L3/L4/L5/L6 (158 testes verdes no launcher + 21 na UI em 2026-12-15; `modelo/`, `dominio/`, `aplicacao/`, portas, adaptadores e API fina em camadas; guarda de importação e teto de 300 em `tests/contrato/importacao.rs`), instalador/updater pendentes.
+**Estado:** vigente (2026-12-16; decisão de 2026-11-25); `RF-LCH-009` e `RF-LCH-010` acrescentados em 2026-12-04 e `RF-LCH-009` auditado campo a campo no binário em 2026-12-05. `LLCH-01`–`LLCH-04` fechadas; núcleo e janela implementados e cobertos pela L1/L2/L3/L4/L5/L6 e pelas U1–U4 da UI (158 testes verdes no launcher + 55 na UI em 2026-12-16; `modelo/`, `dominio/`, `aplicacao/`, portas, adaptadores e API fina em camadas; `EstadoDaTela` explícito e transições cobertas em `tests/estado.rs`; `tests/comando.rs` cobre parsing, recusa, códigos/registros de erro, página em HTML/CSS/JS separados com acessibilidade e os cinco corpos de comando sem WebView; `main.rs` com 65 linhas, página em `web/` com 3 arquivos e 478 linhas, e guarda de importação/teto em `tests/contrato/importacao.rs`), instalador/updater e smoke Windows (`U5`) pendentes.
 
 Requisito sem critério de aceitação é intenção. Numeração `RF-LCH-nnn` (funcional) e `RNF-LCH-nnn` (não funcional).
 

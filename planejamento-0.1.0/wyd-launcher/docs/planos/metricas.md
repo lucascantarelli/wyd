@@ -4,7 +4,7 @@
 > Base: `docs/planos/plano-de-testes.md`; `lacunas.md`
 > Revisado em: 2026-12-16; números remedidos em 2026-12-16
 
-**Estado:** aceito (2026-12-15) — as fases `L0`, `L1`, `L2`, `L3`, `L4`, `L5` e `L6` foram executadas; o painel abaixo foi remedido em 2026-12-16.
+**Estado:** aceito (2026-12-15) — as fases `L0`, `L1`, `L2`, `L3`, `L4`, `L5` e `L6` foram executadas e as fases `U1`/`U2`/`U3`/`U4`/`U6` da UI foram executadas em 2026-12-16; o painel abaixo foi remedido em 2026-12-16; o smoke Windows/WebView (`U5`) segue bloqueado por Windows/MSVC/WebView2 e foi pulado; o próximo item não bloqueado da fila é `C4` do `wyd-core`.
 
 # `wyd-launcher` — métrica do planejamento
 
@@ -39,6 +39,11 @@ Comandos executados na raiz do repositório.
 | testes `#[test]` em `tests/` | **91** | `grep -rc '#\[test\]' crates/wyd-launcher/tests` |
 | total de testes `#[test]` | **158** (11 unidade, 52 contrato, 28 integração, 67 lib) | soma das duas linhas anteriores |
 | alvos `[[test]]` no `Cargo.toml` | **0** (descoberta automática) | `grep -c '\[\[test\]\]' crates/wyd-launcher/Cargo.toml` |
+| arquivos `.rs` em `crates/wyd-launcher-ui/src` | **13** (873 linhas; maior `estado.rs`, 253; `main.rs` 65, `lib.rs` 22, `erro.rs` 81; `comandos/` 288 em 6 arquivos: `mod` 10, `verificar` 95, `atualizar` 64, `configurar` 38, `escolher_pasta` 29, `abrir_jogo` 52; `adaptador/` 164 em 3 arquivos: `mod` 4, `caminho` 59, `tauri` 101) | `find crates/wyd-launcher-ui/src -name '*.rs' \| wc -l` |
+| arquivos da página em `crates/wyd-launcher-ui/web` | **3** (478 linhas: `index.html` 111, `estilo.css` 136, `tela.js` 231; `U4`, 2026-12-16) | `find crates/wyd-launcher-ui/web -type f \| wc -l` |
+| arquivos `.rs` em `crates/wyd-launcher-ui/tests` | **3** (1556 linhas: `estado.rs` 319, `comando.rs` 1045, `guardas.rs` 192; `U6`, 2026-12-16) | `find crates/wyd-launcher-ui/tests -name '*.rs' \| wc -l` |
+| testes `#[test]` da UI | **58** (13 em `tests/estado.rs`, 42 em `tests/comando.rs`, 3 em `tests/guardas.rs`, 0 inline em `src/`; `cargo test -p wyd-launcher-ui`, verde no Linux em 2026-12-16) | `grep -rc '#\[test\]' crates/wyd-launcher-ui/src crates/wyd-launcher-ui/tests` |
+| guarda da UI | `tests/guardas.rs` (3 testes): importação `wyd_launcher::api`/Tauri só na borda, borda única de `#[tauri::command]` e teto de 300 reprovando por nome em árvore sintética 300/301 | `cargo test -p wyd-launcher-ui --test guardas` |
 
 ## 3. O que a métrica não mede
 

@@ -16,7 +16,6 @@ use crate::dominio::canal::{
 };
 use crate::infra::metricas::ServiceMetrics;
 
-use super::composicao::MotorDoCanal;
 use super::{configuracao, contas, servicos};
 
 /// Executa o bootstrap inteiro; `Err` carrega o código de saída que o processo devolve.
@@ -40,11 +39,17 @@ pub fn subir() -> Result<(), ExitCode> {
         .filter(|flag| flags.is_enabled(flag))
         .count();
     let prontidao = Arc::new(Prontidao::nova(esperados));
+    let (motor, sessoes) = match servicos::preparar_persistencia(&canal) {
+        Ok(par) => par,
+        Err(erro) => {
+            eprintln!("event=fatal motivo=persistencia_canal erro={erro}");
+            return Err(ExitCode::FAILURE);
+        }
+    };
     match contas::preparar(&flags, &login, &credenciais) {
-        Ok(()) => servicos::subir_login(&flags, &login, Arc::clone(&prontidao)),
+        Ok(()) => servicos::subir_login(&flags, &login, Arc::clone(&prontidao), sessoes),
         Err(erro) => eprintln!("{erro}"),
     }
-    let motor = MotorDoCanal::do_canal(&canal);
     let core_tick = motor.ticks();
     servicos::subir_game(&flags, game_bind, Arc::clone(&prontidao), motor);
     let metricas = Arc::new(ServiceMetrics::new(CANAIS_DA_INSTALACAO));

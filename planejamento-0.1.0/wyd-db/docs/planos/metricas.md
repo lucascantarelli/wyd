@@ -53,7 +53,8 @@ repositório, em 2026-11-29. As linhas cujo dono era a verificação usavam o co
 | migrations escritas | **35 `.sql` de 35 planejadas** | `find crates/wyd-db/migrations -name '*.sql' \| wc -l` | `plano-migrations.md` §3 |
 | páginas em `migrations/` | **37** (35 migrations + `index` + `serie-e-regras`) | `find planejamento-0.1.0/wyd-db/migrations -maxdepth 1 -name '*.md' \| wc -l` | esta página |
 | páginas em `src/` | **43 de 59** | `find planejamento-0.1.0/wyd-db/src -name '*.md' \| wc -l` | esta página |
-| arquivos `.rs` no crate | **48** (2026-12-04) | `find crates/wyd-db/src -name '*.rs' \| wc -l` | esta página |
+| arquivos `.rs` no crate | **144** (2026-12-16) | `find crates/wyd-db/src -name '*.rs' \| wc -l` | esta página |
+| linhas `.rs` em `src/` | **15.936** (2026-12-16) | `find crates/wyd-db/src -name '*.rs' -exec cat {} + \| wc -l` | esta página |
 | páginas em `specs/` | **13 de 13** | `find planejamento-0.1.0/wyd-db/specs -name '*.md' \| wc -l` | esta página |
 | alvos de teste declarados | **10** (2026-12-04) | `grep -c '\[\[test\]\]' crates/wyd-db/Cargo.toml` | `Cargo.toml` |
 | testes na lib | ver `ajustes-devops.md` §5.6 | `cargo test --manifest-path crates/wyd-db/Cargo.toml --lib` | esta página |

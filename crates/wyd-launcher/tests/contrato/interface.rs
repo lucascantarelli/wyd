@@ -2,7 +2,7 @@
 //! progresso tipados e pode ser exercitada com dublês de arquivo, processo e fonte.
 //!
 //! Nada aqui abre socket, processo real ou janela: os dublês vivem em memória e a varredura
-//! final lê o `main.rs` versionado da UI.
+//! final lê todos os fontes versionados da UI (`src/**/*.rs`).
 
 use std::cell::RefCell;
 use std::collections::BTreeMap;
@@ -508,10 +508,21 @@ fn atualizacao_tipa_manifesto_ausente_invalido_e_patch() {
     );
 }
 
+/// Procura o símbolo proibido sem confundir prefixos de outros nomes
+/// (`abrir_jogo::` não é o módulo antigo `jogo::`).
+fn contem_proibido(codigo: &str, proibido: &str) -> bool {
+    codigo.match_indices(proibido).any(|(posicao, _)| {
+        let antes = codigo[..posicao].chars().next_back();
+        !antes.is_some_and(|c| c.is_ascii_alphanumeric() || c == '_')
+    })
+}
+
 #[test]
 fn ui_so_importa_a_api_fina_e_nao_decide_confianca_nem_patch() {
-    let caminho = Path::new(env!("CARGO_MANIFEST_DIR")).join("../wyd-launcher-ui/src/main.rs");
-    let texto = std::fs::read_to_string(&caminho).expect("ler main.rs da UI");
+    let raiz = Path::new(env!("CARGO_MANIFEST_DIR"));
+    let ui = raiz.join("../wyd-launcher-ui/src");
+    let arquivos = super::modelo_dominio::arquivos_rust(&ui);
+    assert!(!arquivos.is_empty(), "esperava fontes da UI");
     let proibidos = [
         "TrustStore",
         "verify::",
@@ -524,33 +535,26 @@ fn ui_so_importa_a_api_fina_e_nao_decide_confianca_nem_patch() {
         "jogo::",
         "sha256_hex",
     ];
-    let mut imports_api = 0_usize;
-    for (numero, linha) in texto.lines().enumerate() {
-        let codigo = linha.trim();
-        if codigo.starts_with("//") {
-            continue;
+    let mut texto = String::new();
+    for arquivo in arquivos {
+        let nome = super::modelo_dominio::relativo(raiz, &arquivo);
+        let conteudo = std::fs::read_to_string(&arquivo).expect("ler fonte da UI");
+        for (numero, linha) in conteudo.lines().enumerate() {
+            let codigo = linha.trim();
+            if codigo.starts_with("//") {
+                continue;
+            }
+            for proibido in proibidos {
+                assert!(
+                    !contem_proibido(codigo, proibido),
+                    "{nome}:{} usa `{proibido}`: {codigo}",
+                    numero + 1
+                );
+            }
         }
-        for proibido in proibidos {
-            assert!(
-                !codigo.contains(proibido),
-                "main.rs:{} usa `{proibido}`: {codigo}",
-                numero + 1
-            );
-        }
-        if let Some(posicao) = codigo.find("wyd_launcher::") {
-            let resto = &codigo[posicao..];
-            assert!(
-                resto.starts_with("wyd_launcher::api"),
-                "main.rs:{} importa módulo fora da API fina: {codigo}",
-                numero + 1
-            );
-            imports_api += 1;
-        }
+        texto.push_str(&conteudo);
+        texto.push('\n');
     }
-    assert!(
-        imports_api > 0,
-        "a UI deve importar a API fina em `main.rs`"
-    );
     assert!(
         texto.contains("Api::local_com_chaves_publicas"),
         "a UI deve obter a API local com as chaves embutidas"

@@ -6,6 +6,7 @@
 
 pub mod canal;
 pub mod controle;
+pub mod encodacao;
 pub mod entrega;
 pub mod login;
 pub mod sessao;

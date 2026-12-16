@@ -2,12 +2,17 @@
 > Público: desenvolvimento, arquitetura e QA do `wyd-launcher`
 > Dono: equipe do `wyd-launcher`
 > Base: [`reorganizacao-em-camadas.md`](docs/planos/reorganizacao-em-camadas.md); [`reorganizacao-da-ui-em-camadas.md`](docs/planos/reorganizacao-da-ui-em-camadas.md); [`metricas.md`](docs/planos/metricas.md); [`lacunas.md`](lacunas.md); `crates/wyd-launcher/`
-> Revisado em: 2026-12-15
+> Revisado em: 2026-12-16
 
 **Estado:** execução. As fatias `F1`–`F3` foram entregues em **2026-12-04**: launcher funcional com
 atualização por manifesto e patch, verificação de integridade e UI. Os dois planos de reorganização em
 camadas foram aceitos em **2026-12-15**; no mesmo dia as fases `L0`, `L1`, `L2`, `L3`, `L4`, `L5` e `L6`
-foram executadas (158 testes verdes no launcher e 21 na UI); o próximo item da fila é `U1` da UI.
+foram executadas (158 testes verdes no launcher e 21 na UI naquele marco). As fases `U1`, `U2`, `U3`, `U4` e `U6`
+da UI foram executadas em **2026-12-16** (58 testes verdes na UI no Linux: 13 de estado + 42 de
+comando + 3 guardas; `main.rs` com 65 linhas; página em `web/{index.html,estilo.css,tela.js}` com
+478 linhas; `tests/guardas.rs` fecha importação/borda Tauri/teto 300 por nome); o smoke Windows/WebView
+(`U5`) está bloqueado por Windows/MSVC/WebView2 e foi pulado; o próximo item não bloqueado da fila é
+`C4` do `wyd-core`.
 
 ## 1. Escopo
 
@@ -50,11 +55,37 @@ As medições de módulo, teste e cobertura estão na §2 do
   (`modelo/configuracao.rs`, `dominio/verificacao.rs`, `dominio/assinatura.rs`) foram divididos em
   14 módulos ≤300 sem mudar fachadas nem comportamento; 68 `.rs` em `src/` (4905 linhas), 22 `.rs`
   de teste e 158 testes verdes no launcher (67 lib, 11 unidade, 52 contrato, 28 integração) + 21 na
-  UI. A fila do launcher fecha em `L0`–`L6`; o próximo item é `U1` da UI.
+  UI. A fila do launcher fecha em `L0`–`L6`.
+- **`U1` da UI**: feita em 2026-12-16; `tests/estado.rs` (5 testes) e `tests/comando.rs` (7 testes)
+  exercitam estado, parsing, campo obrigatório/extra, mensagem de erro e o corpo do Salvar sem
+  WebView; `src/lib.rs`, `src/estado.rs`, `src/erro.rs` e `src/comandos/configurar.rs` formam a
+  superfície testável inicial (33 testes naquele marco).
+- **`U2` da UI**: feita em 2026-12-16; `EstadoDaTela` explícito (`Carregando`/`Pronta` com
+  `concluir`, `recarregar`, `trocar_pasta` e `TransicaoInvalida`) integrado ao estado gerenciado do
+  `main.rs`, e códigos, textos e registros de `ErroApi` centralizados em `erro.rs` (sem `match` de
+  erro no `main.rs`). `tests/estado.rs` (13 testes) e `tests/comando.rs` (9 testes) cobrem todas as
+  transições válidas/recusadas e os logs/códigos de erro. `cargo test -p wyd-launcher-ui` está verde
+  no Linux com 43 testes naquele marco.
+- **`U3` da UI**: feita em 2026-12-16; os cinco comandos foram divididos em
+  `src/comandos/{verificar,atualizar,configurar,escolher_pasta,abrir_jogo}.rs`, a borda Tauri em
+  `src/adaptador/tauri.rs` e os caminhos/log em `src/adaptador/caminho.rs`; `main.rs` ficou com 65
+  linhas (só composição) e os 21 testes inline foram movidos para `tests/comando.rs`, que ganhou
+  casos reais de `estado`, `escolher_pasta`, `salvar`, `jogar`, `--check` e guarda de IO direto.
+  `cargo test -p wyd-launcher-ui` está verde no Linux com 58 testes (13 estado + 42 comando + 3 guardas, sem
+  inline).
+- **`U4` da UI**: feita em 2026-12-16; a página foi separada em `web/index.html` (111 linhas),
+  `web/estilo.css` (136) e `web/tela.js` (231), 478 linhas no total, sem estilo/script/evento inline.
+  O HTML ganhou rótulos `for`, link para pular, `:focus-visible`, regiões `status` com `aria-live`,
+  `aria-busy`, `aria-valuetext`, movimento reduzido e nenhuma credencial; 4 testes novos de página
+  em `tests/comando.rs` cobrem o vínculo HTML/CSS/JS, os ids/rótulos, a acessibilidade e os cinco
+  comandos IPC. A página foi revisada em Chromium local (servidor estático) com árvore de
+  acessibilidade, sem substituir o smoke Windows (`U5`).
 - **Canais** (`Q-LC-1`/`Q-LC-2`): a lista de canais espera captura de tráfego do cliente; não bloqueia
   `L1`–`L6`.
 - **Manifesto e patch**: o formato está escrito; a origem das versões segue em `lacunas.md`.
-- **UI** (`U1`–`U6`) e empacotamento/updater (`LLCH-04`): só a UI tem código de estado inicial; NSIS e
+- **UI** (`U5`–`U6`) e empacotamento/updater (`LLCH-04`): `U1`–`U4` e `U6` foram feitas (58 testes
+  verdes na UI, `tests/guardas.rs` fechou importação/borda/teto 300); `U5` (smoke Windows/WebView)
+  está bloqueado por Windows/MSVC/WebView2 e foi pulado, com limitação de CI Linux registrada; NSIS e
   updater não existem.
 
 ## 5. Páginas do sistema

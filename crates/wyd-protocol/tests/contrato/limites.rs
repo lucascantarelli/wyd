@@ -11,10 +11,10 @@ use wyd_protocol::{
     decode_in_place, encode_in_place, fixed_string, inspect, inspect_exact, is_ported,
     ported_opcodes, split_frame, split_frame_exact, validate_size, write_fixed_string,
     AccountLogin, AccountSecure, Action, ApplyBonus, AttackFull, AttackOne, AttackTwo, Buy,
-    CharacterLogin, ChecksumPolicy, CreateCharacter, DeleteCharacter, FrameError, Header,
-    HeaderError, MessagePanel, Opcode, PayloadError, ProtocolError, ReqShopList, Sell, SendItem,
-    ShopList, TradingItem, TransformError, UpdateWeather, UseItem, WirePayload, HEADER_SIZE,
-    MAX_MESSAGE_SIZE,
+    CNFAccountLogin, CNFCharacterLogin, CharacterLogin, CharacterLoginFail, ChecksumPolicy,
+    CreateCharacter, DeleteCharacter, FrameError, Header, HeaderError, MessagePanel, Opcode,
+    PayloadError, ProtocolError, ReqShopList, Sell, SendItem, ShopList, TradingItem,
+    TransformError, UpdateWeather, UseItem, WirePayload, HEADER_SIZE, MAX_MESSAGE_SIZE,
 };
 
 const SIZES_ABSURDOS: [u16; 4] = [0, 11, 8193, u16::MAX];
@@ -82,21 +82,35 @@ fn contrato_de_erro_do_payload<T: WirePayload>() -> u16 {
             if expected == T::OPCODE && got == outro.wire()
     ));
 
-    let mut tamanho_errado = frame.clone();
-    tamanho_errado[..2].copy_from_slice(&(HEADER_SIZE as u16).to_le_bytes());
+    let (mut tamanho_errado, tamanho) = if T::WIRE_LEN == HEADER_SIZE {
+        let mut maior = vec![0u8; HEADER_SIZE + 1];
+        maior[..HEADER_SIZE].copy_from_slice(&frame);
+        (maior, HEADER_SIZE + 1)
+    } else {
+        (frame.clone(), HEADER_SIZE)
+    };
+    tamanho_errado[..2].copy_from_slice(&(tamanho as u16).to_le_bytes());
     assert!(matches!(
         T::decode_checked(&tamanho_errado),
         Err(ProtocolError::Payload(PayloadError::BadLength { expected, got }))
-            if expected == T::WIRE_LEN && got == HEADER_SIZE
+            if expected == T::WIRE_LEN && got == tamanho
     ));
 
-    assert!(matches!(
-        T::decode_checked(&frame[..T::WIRE_LEN - 1]),
-        Err(ProtocolError::Header(HeaderError::FrameIncomplete {
-            declared,
-            available
-        })) if declared == T::WIRE_LEN && available == T::WIRE_LEN - 1
-    ));
+    if T::WIRE_LEN == HEADER_SIZE {
+        assert!(matches!(
+            T::decode_checked(&frame[..HEADER_SIZE - 1]),
+            Err(ProtocolError::Header(HeaderError::BufferTooShort { needed, got }))
+                if needed == HEADER_SIZE && got == HEADER_SIZE - 1
+        ));
+    } else {
+        assert!(matches!(
+            T::decode_checked(&frame[..T::WIRE_LEN - 1]),
+            Err(ProtocolError::Header(HeaderError::FrameIncomplete {
+                declared,
+                available
+            })) if declared == T::WIRE_LEN && available == T::WIRE_LEN - 1
+        ));
+    }
 
     T::OPCODE.wire()
 }
@@ -105,6 +119,9 @@ fn contrato_de_erro_do_payload<T: WirePayload>() -> u16 {
 fn every_ported_payload_rejects_truncation_size_and_wrong_opcode() {
     let mut cobertos = vec![
         contrato_de_erro_do_payload::<AccountLogin>(),
+        contrato_de_erro_do_payload::<CNFAccountLogin>(),
+        contrato_de_erro_do_payload::<CNFCharacterLogin>(),
+        contrato_de_erro_do_payload::<CharacterLoginFail>(),
         contrato_de_erro_do_payload::<AccountSecure>(),
         contrato_de_erro_do_payload::<CreateCharacter>(),
         contrato_de_erro_do_payload::<DeleteCharacter>(),
@@ -225,8 +242,11 @@ fn opcode_all_has_no_duplicate_or_unresolved_entry() {
 #[test]
 fn ported_opcodes_are_exactly_the_implemented_layouts() {
     let ported: Vec<_> = ported_opcodes().collect();
-    assert_eq!(ported.len(), 23, "layouts portados atuais");
+    assert_eq!(ported.len(), 26, "layouts portados atuais");
     assert!(ported.contains(&Opcode::AccountLogin));
+    assert!(ported.contains(&Opcode::CNFAccountLogin));
+    assert!(ported.contains(&Opcode::CNFCharacterLogin));
+    assert!(ported.contains(&Opcode::CharacterLoginFail));
     assert!(ported.contains(&Opcode::Action));
     assert!(is_ported(Opcode::AccountLogin));
     assert!(!is_ported(Opcode::Trade));

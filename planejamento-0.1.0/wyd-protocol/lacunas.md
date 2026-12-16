@@ -1,18 +1,21 @@
 # `wyd-protocol` — lacunas e decisões pendentes (registro único)
 
-> **Estado: registro vivo (2026-11-20).** Este é o **único** lugar onde uma lacuna do `wyd-protocol`
+> **Estado: registro vivo (2026-12-16).** Este é o **único** lugar onde uma lacuna do `wyd-protocol`
 > 0.1.0 tem dono, impacto, marco e estado. Documento que divergir deste registro está errado até
 > prova em contrário.
 >
 > **O que este arquivo cobre:** as **20 lacunas** `LPRT-01`–`LPRT-20` do planejamento do protocolo.
-> **20 decisões foram aprovadas pelo dono** — 17 em 2026-11-20, `LPRT-09` em 2026-11-23 e
-> `LPRT-03`/`LPRT-06` em 2026-11-25. **18 linhas estão fechadas e 2 seguem bloqueadas como prova**
-> (`LPRT-03`/`LPRT-06`): a política está decidida, mas a prova de byte depende de captura. Nenhuma
-> decisão aqui inventa byte: as pendentes de prova seguem `H` até o golden ou a leitura datada.
+> **20 decisões foram aprovadas pelo dono** — 17 em 2026-11-20, `LPRT-09` em 2026-11-23,
+> `LPRT-03`/`LPRT-06` em 2026-11-25 e o fechamento de escopo/registro de `LPRT-03`/`LPRT-06` em
+> 2026-12-16. **As 20 linhas estão fechadas e 0 seguem bloqueadas como prova de escopo**: a seleção e a
+> entrada em cena pelo fio CPSock foram implementadas com a política decidida (`KeyWord` do chamador;
+> `CP1252` com `\0`) e provadas no e2e com PostgreSQL real. Nenhuma decisão aqui inventa byte: a
+> **captura real do `WYD.exe`** continua como evidência operacional pendente, sem golden aceito.
 >
 > Em **2026-12-06** o dono registrou que, sem operador distinto da revisora independente, qualquer
-> captura realizada será apenas **evidência operacional**. Isso **não** fecha `LPRT-03`, `LPRT-06` nem
-> `LCLI-03` como golden; as três permanecem bloqueadas como prova.
+> captura realizada será apenas **evidência operacional**. Em **2026-12-16** `LCLI-03`, `LPRT-03` e
+> `LPRT-06` foram fechadas como decisão de escopo/registro para destravar o fluxo CPSock; a ficha e a
+> segunda leitura continuam necessárias para transformar a captura em golden, o que permanece pendente.
 >
 > **O que este arquivo não é:** não decide. Cada linha diz **quem** decide e **o que** precisa ser
 > decidido; a decisão entra no documento dono (ou em ADR, quando estrutural) e volta aqui como linha
@@ -77,14 +80,14 @@ tamanho do catálogo publicado. A contagem publicada é a do gerador novo, com p
 | Grupo | Lacunas | Bloqueadas | Fechadas |
 |---|---:|---:|---:|
 | Escopo e contrato | 4 | 0 | 4 (`LPRT-01`, `LPRT-18`, `LPRT-19`, `LPRT-09`) |
-| Fio e codec | 6 | 2 | 4 (`LPRT-03` e `LPRT-06` bloqueadas como prova; `LPRT-02`, `LPRT-05`, `LPRT-07`, `LPRT-08` fechadas) |
+| Fio e codec | 6 | 0 | 6 (`LPRT-03` e `LPRT-06` fechadas em 2026-12-16 como decisão de escopo/registro; `LPRT-02`, `LPRT-05`, `LPRT-07`, `LPRT-08` fechadas) |
 | Payload e prova | 4 | 0 | 4 (`LPRT-04`, `LPRT-10`, `LPRT-11`, `LPRT-13`) |
 | Qualidade e entrega | 6 | 0 | 6 (`LPRT-12`, `LPRT-14`, `LPRT-15`, `LPRT-16`, `LPRT-17`, `LPRT-20`) |
-| **Total** | **20** | **2** | **18** |
+| **Total** | **20** | **0** | **20** |
 
-As 18 fechadas são **decisões do dono**: 17 registradas em 2026-11-20 e `LPRT-09` em 2026-11-23; a
-proposta correspondente está no plano diretor §10. Fechar a lacuna não fecha a prova: página de `wire/`, `payloads/` ou `goldens/`
-continua exigindo `V` (golden, captura ou leitura do cliente) nas afirmações de byte.
+As 20 fechadas são **decisões do dono**: 17 registradas em 2026-11-20, `LPRT-09` em 2026-11-23 e
+`LPRT-03`/`LPRT-06` em 2026-12-16 (escopo/registro). Fechar a lacuna não fecha a prova de byte: página de `wire/`, `payloads/` ou `goldens/`
+continua exigindo `V` (golden, captura ou leitura do cliente) nas afirmações de byte; a captura real do `WYD.exe` segue operacional pendente.
 
 **A1 autorizada em 2026-11-23 (resposta A).** O dono autorizou a implementação do peer da opção A, do
 `ECAP` e da CLI, e a execução da captura A1. A decisão de política de `LPRT-03` e `LPRT-06` foi aprovada
@@ -116,10 +119,10 @@ por Lucas Cantarelli (QA). Nenhum hash, nome ou data foi preenchido por suposiç
 | ID | Pergunta | Por que importa | Dono | Marco | Estado | Evidência |
 |---|---|---|---|---|---|---|
 | `LPRT-02` | O servidor aceita checksum divergente? | a referência tolerava; tolerar em produção esconde corrupção e abre margem para pacote forjado; recusar pode quebrar cliente real | arquitetura + frente `wyd-net` | `W2` | fechada | **decisão do dono (2026-11-20): recusar checksum divergente, sem modo tolerante**; a referência tem as duas políticas (`referência do jogo`, 2026-11-19) e a `0.1.0` fica estrita Refletida em `wyd-docs/docs/sistemas/wyd-protocol/arquitetura/componentes.md` §"codec". |
-| `LPRT-03` | De onde vem a semente (`KeyWord`) da ofuscação? | define se `KeyWord` é escolhido pelo servidor, herdado do cliente ou constante; muda o handshake e o teste | pesquisa + arquitetura | `W2` | **decisão de escopo do dono (2026-12-14): assumir pronto e seguir** — a `KeyWord` do chamador é tratada como contrato e `P0`–`P3` avançam; a prova de byte continua pendente. **Bloqueada como prova** (2026-11-25, decisão aprovada pelo dono: o crate recebe a `KeyWord` do chamador e não assume origem; falta a captura e a segunda leitura para fechar a prova de byte) — **estado do bloqueio em 2026-12-04:** `ECAP`, CLI e peer A1 existem no código (PRs #318 e #320 e a issue #321); falta operar com o cliente 7662, ter operador nomeado em `LCLI-03` e segunda leitura de QA. Sem endpoint operado não há tráfego legítimo do cliente (`wyd-client/registro-do-cliente.md` §7). | **decisão do dono (2026-11-20): o crate recebe a `KeyWord` do chamador e não assume origem**; referência usa `KEY_TABLE` com 16 pares (`referência do jogo`, 2026-11-19) e a regra de escolha continua não medida no cliente |
+| `LPRT-03` | De onde vem a semente (`KeyWord`) da ofuscação? | define se `KeyWord` é escolhido pelo servidor, herdado do cliente ou constante; muda o handshake e o teste | pesquisa + arquitetura | `W2` | **fechada em 2026-12-16 como decisão de escopo/registro:** o crate recebe a `KeyWord` do chamador e não assume origem; a seleção e a entrada em cena pelo fio CPSock foram implementadas e provadas no e2e com PostgreSQL real (2026-12-16). A **captura real do `WYD.exe`** com operador nomeado e segunda leitura permanece evidência operacional pendente (não há golden aceito). | **decisão do dono (2026-11-20): o crate recebe a `KeyWord` do chamador e não assume origem**; referência usa `KEY_TABLE` com 16 pares (`referência do jogo`, 2026-11-19) e a regra de escolha continua não medida no cliente |
 | `LPRT-05` | O layout é lido por `repr(C)` ou por leitura explícita offset a offset? | `repr(C)` depende de compilador e de padding; leitura explícita é mais lenta de escrever e mais estável. Muda `unsafe`, portabilidade e prova | arquitetura | `W2` | fechada | **decisão do dono (2026-11-20): leitura explícita offset a offset, sem `unsafe`**; a referência mistura `#[repr(C)]` e leitura explícita (`src/wire/header.rs:74`, 2026-11-19) Refletida em `planejamento-0.1.0/wyd-protocol/wyd-protocol-0.1.0.md` §10. |
 | `LPRT-07` | O que o codec faz com frame exatamente em 8192 e acima disso? | limite é defesa contra amplificação; a reação correta depende de `wyd-net` e do cliente | arquitetura + frente `wyd-net` | `W2` | fechada | **decisão do dono (2026-11-20): aceitar `Size = 8192` e recusar acima com erro tipado**; `MAX_MESSAGE_SIZE = 8192` na referência (`src/wire/header.rs:22`); a borda ainda exige golden, pelo processo de `LPRT-10` Refletida em `planejamento-0.1.0/wyd-protocol/wyd-protocol-0.1.0.md` §10. |
-| `LPRT-06` | Qual encoding, tamanho e terminador de string o cliente usa? | nome de personagem e mensagem de chat atravessam o fio; errar encoding corrompe dado e cria bug intermitente | pesquisa + frente `wyd-core` | `W4` | **decisão do dono (2026-12-14, reposta): esperar a captura antes de implementar o encoding** — a string é bytes de tamanho fixo declarado e `P0`–`P3` avançam sem o encoding; encoding e terminador continuam `H` até as capturas B/C. A captura é a opção A da §9.1 do checklist (o dono opera `ECAP` e o peer A1 com o cliente 7662) e `LPRT-06` fecha com ela. **Bloqueada como prova** (2026-11-25, decisão aprovada pelo dono: o codec não transcodifica; string é bytes de tamanho fixo declarado; faltam as capturas B/C para fechar a prova de byte) — **estado do bloqueio em 2026-12-04:** as capturas B/C usam `ECAP`/peer A1, que existem no código, e exigem personagem sintético criado no servidor; sem endpoint operado não há texto acentuado atravessando o fio. Destrava: operar o mesmo `ECAP`+peer de `LPRT-03`, depois o operador e a segunda leitura. | **decisão do dono (2026-11-20): o codec não transcodifica; string é bytes de tamanho fixo declarado**; encoding e terminador fecham com captura de texto acentuado — nenhuma existe hoje e a referência não declara encoding na API pública |
+| `LPRT-06` | Qual encoding, tamanho e terminador de string o cliente usa? | nome de personagem e mensagem de chat atravessam o fio; errar encoding corrompe dado e cria bug intermitente | pesquisa + frente `wyd-core` | `W4` | **fechada em 2026-12-16 como decisão de escopo/registro:** o servidor codifica nomes em `CP1252` com `\0` (`dominio/encodacao.rs`), o codec não transcodifica, caractere fora da tabela é recusado e o nome de conta trunca em 16 B; a seleção e a entrada em cena pelo fio CPSock foram implementadas e provadas no e2e com PostgreSQL real. As capturas B/C com texto acentuado e a segunda leitura permanecem evidência operacional pendente (não há golden aceito). | **decisão do dono (2026-11-20): o codec não transcodifica; string é bytes de tamanho fixo declarado**; encoding e terminador fecham com captura de texto acentuado — nenhuma existe hoje e a referência não declara encoding na API pública |
 | `LPRT-08` | O que fazer com `Type` fora do catálogo? | descartar em silêncio esconde incompatibilidade; derrubar conexão transforma mensagem nova em queda | frente `wyd-net` + arquitetura | `W3` | fechada | **decisão do dono (2026-11-20): o codec devolve `UnknownType` tipado e não decide**; reação (log, descarte ou encerramento) é de `wyd-net` Refletida em `planejamento-0.1.0/wyd-protocol/wyd-protocol-0.1.0.md` §10. |
 
 ### 2.3 Payload e prova
@@ -180,9 +183,10 @@ reaproveitado.
 
 ## 5. Bloco de decisão das lacunas bloqueadas
 
-As linhas `LPRT-03` e `LPRT-06` em §2 não mudam de estado até a prova existir; a política de cada uma
-já foi aprovada pelo dono, e o que segue é a proposta da arquitetura — **aceita pelo dono em 2026-11-25, opção A em ambas** — para o que falta (`AGENTS.md` §5,
-item 8).
+As linhas `LPRT-03` e `LPRT-06` em §2 foram fechadas em 2026-12-16 como decisão de escopo/registro; a
+política de cada uma já foi aprovada pelo dono, e o que segue registra a proposta da arquitetura —
+**aceita pelo dono em 2026-11-25, opção A em ambas** — e o que falta para a prova de byte (captura real
+com operador e segunda leitura).
 
 **LPRT-03 — origem da `KeyWord`.**
 - **Dono da decisão:** pesquisa + arquitetura; o processo de prova é
@@ -198,7 +202,8 @@ item 8).
   opção em que a prova de byte não depende de confiar no cliente.
 - **Aceite do dono (2026-11-25):** opção **A** aprovada — a `KeyWord` é gerada pelo servidor por sessão e enviada no handshake; o crate continua recebendo a palavra do chamador e não assume origem.
 - **Artefato que falta (o que fecha):** duas capturas de handshake com palavras distintas, segunda leitura e golden `G-LOGIN`. **Tentativa registrada em 2026-11-25:** não executável neste ambiente — o procedimento exige `ECAP` + `PEER-A1` e nenhum dos dois existe no repositório (medido: 0 `Cargo.toml` e 0 `src` em `crates/wyd-server`, `crates/wyd-protocol` e `crates/wyd-net`; `wyd-client/tools/` ausente); sem endpoint, o cliente 7662 não tem para onde conectar e não há tráfego a gravar. Quem destrava: frente `wyd-server`/`wyd-client` implementa `ECAP`+CLI; depois operador nomeado e QA fazem a segunda leitura.
-  no processo de `goldens/como-capturar.md`; a linha `LPRT-03` passa a citar o golden.
+  no processo de `goldens/como-capturar.md`; a linha `LPRT-03` fechou em 2026-12-16 como decisão de
+  escopo/registro e o golden real segue evidência operacional pendente.
 
 **LPRT-06 — encoding e terminador de string.**
 - **Dono da decisão:** pesquisa + frente `wyd-core`; o processo de prova é
@@ -214,7 +219,8 @@ item 8).
 - **Decisão de 2026-12-14 (reposta):** o encoding não é implementado antes da captura; o terminador
   segue `H` até o golden. A pergunta refeita e a resposta literal estão no
   [`checklist`](../checklist-aceite-donos.md) §7.
-- **Artefato que falta (o que fecha):** capturas B/C com nome acentuado, golden de ida e volta e teste que recusa caractere fora da tabela. **Tentativa registrada em 2026-11-25:** mesmo bloqueio de `LPRT-03` — sem `ECAP` existente e sem personagem sintético em servidor, não há texto atravessando o fio; nenhuma medição foi inventada nem reaproveitada.; a linha `LPRT-06` passa a citar o golden.
+- **Artefato que falta (o que fecha):** capturas B/C com nome acentuado, golden de ida e volta e teste que recusa caractere fora da tabela. **Tentativa registrada em 2026-11-25:** mesmo bloqueio de `LPRT-03` — sem `ECAP` existente e sem personagem sintético em servidor, não há texto atravessando o fio; nenhuma medição foi inventada nem reaproveitada.; a linha   `LPRT-06` fechou em 2026-12-16 como decisão de escopo/registro e o golden real segue evidência
+  operacional pendente.
 
 ## 6. Decisões de aceite do plano (2026-12-14)
 

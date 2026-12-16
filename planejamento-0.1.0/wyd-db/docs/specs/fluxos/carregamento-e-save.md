@@ -2,16 +2,19 @@
 > Público: Desenvolvedor novo e arquitetura
 > Dono: equipe do `wyd-db`
 > Base: `guia-desenvolvedor/portas-e-contratos.md` §5; `migrations/0006_game_character.md` §4–§6; `migrations/0007_game_session.md` §6.2; `migrations/0009_game_inventory.md` §4; issue [#98](https://github.com/lucascantarelli/wyd/issues/98); `../../arquitetura/fronteira-hot-cold.md` §3–§4
-> Revisado em: 2026-12-02
+> Revisado em: 2026-12-02; adaptador C4 remedido em 2026-12-16
 
-**Estado:** aceito (2026-12-02) — versão otimista e posição decididas em 2026-12-02 (opção A) e
-implementadas em `crates/wyd-db/src/repo/characters.rs`, `crates/wyd-db/src/transfer/save/` e na
-migration `0029_game_character_save.sql`.
+**Estado:** aceito (2026-12-02) — versão otimista e posição decididas em 2026-12-02 (opção A); save em
+lote implementado em `adaptador/postgres/gateway/salvar_personagem/` e na migration
+`0029_game_character_save.sql`; adaptador PostgreSQL da porta C4 implementado em 2026-12-16 em
+`crates/wyd-db/src/adaptador/postgres/core_repository/`.
 
 Carga e save são operações de **C4**, não de SQL solto: o core lê por `load_session` e
 `load_character`, altera estado em memória e grava somente por `commit(UnitOfWork)`. O save em lote é
 `WYDDB-017` e foi implementado em 2026-12-02. A posição é durável eventual e ganhou colunas próprias
 (`pos_x`/`pos_y`), separadas de `recall_x`/`recall_y`, que continuam sendo a posição da gema estelar.
+A operação `SaveCharacterPosition` da UoW grava essa posição do personagem selecionado no checkpoint de
+release; o `SaveCharacterPosition` recusa posição inválida com `InvariantViolation::InvalidPosition`.
 
 ## Níveis de afirmação
 
@@ -83,8 +86,11 @@ operação de escrita separada; a leitura do personagem não altera `game.sessio
    `NotFound`, `VersionConflict`, `InvariantViolation`, `Unavailable` ou `CommitUncertain`.
 4. A primeira fatia usa uma operação de escrita por comando, mas a UoW aceita mais de uma quando a
    atomicidade é necessária. O `wyd-db` é dono da transação; o core é dono da ordem e do conteúdo.
-5. O adapter de leitura está implementado em `repo/characters.rs` e `repo/sessions.rs`; o SQL fica
-   concentrado em `repo/pg.rs` (`WYDDB-016`). O save é `transfer/save/` (`WYDDB-017`).
+5. O adapter do contrato C4 está implementado em `crates/wyd-db/src/adaptador/postgres/core_repository/`
+   (`AdaptadorCore`): `load_session`/`load_character` usam o SQL de `adaptador/postgres/{sessao,personagem}/`;
+   `commit` abre uma transação e aplica `OpenSession`/`SelectCharacter`/`ReleaseSession`/`SaveCharacterPosition`
+   na ordem, com rollback total em falha (`V`, 2026-12-16, 8 cenários em `tests/sistema/core_repository.rs`).
+   O save em lote continua em `adaptador/postgres/gateway/salvar_personagem/` (`WYDDB-017`).
 
 ## 4. Save em lote — planejado, não fechado
 
@@ -140,7 +146,7 @@ que o fechamento da sessão grava item. O contrato dessa parte ainda não existe
 | Tabela | Operação nesta porta | Fonte |
 |---|---|---|
 | `game.session` | leitura em `load_session`; escrita por `SelectCharacter`/`ReleaseSession` | `0007` |
-| `game.character` | leitura em `load_character`; escrita por UoW de personagem | `0006` |
+| `game.character` | leitura em `load_character`; escrita por UoW de personagem; `SaveCharacterPosition` grava `pos_x`/`pos_y` | `0006`, `0035` |
 | `game.character_status`, `character_scores`, `character_special`, `character_short_skill` | o conjunto incluído no snapshot não está fechado | `0006`; lacuna declarada |
 | `game.character_item`, `vault_item`, `refine_pity` | fora de C4; sem `load_inventory` ou save de item | `0009` |
 | `content.content_version` | o snapshot carrega o identificador; não há operação de conteúdo nesta porta | `0001`/`0016` |
@@ -166,7 +172,7 @@ fronteira hot/cold fica em `../../arquitetura/fronteira-hot-cold.md`.
 
 | Item | Tipo | Por que não está fechado | Dono / marco |
 |---|---|---|---|
-| adapter de C4 e `repo/pg.rs` | interna | leitura e save implementados em 2026-12-02 | `WYDDB-016`/`WYDDB-017` |
+| adaptador C4 | interna | implementado em 2026-12-16 em `adaptador/postgres/core_repository/` (leitura, commit transacional, idempotência, posição e mapeamento tipado), com 8 cenários em `tests/sistema/core_repository.rs` | fechada para C4 (`WYDDB-016`) |
 | conjunto exato de `CharacterSnapshot` | interna | “campos que a regra do primeiro domínio exigir” não enumerado; o snapshot carrega as colunas de `0006`/`0035` | `wyd-core` + `wyd-db` |
 | versão otimista | schema | resolvida em 2026-12-02: `version` com CAS (`0035`) | fechada |
 | posição e cena atuais | schema | posição resolvida em `0035` (`pos_x`/`pos_y`); **cena** continua sem coluna | schema futuro, `LCORE-02` |

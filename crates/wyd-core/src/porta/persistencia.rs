@@ -15,11 +15,20 @@ pub enum ErroPersistencia {
     Invalida(String),
 }
 
+/// Falha de uma entidade durante o checkpoint de persistência.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct FalhaDePersistencia {
+    /// Entidade que não foi gravada.
+    pub entidade: EntityId,
+    /// Erro tipado devolvido pela porta.
+    pub motivo: ErroPersistencia,
+}
+
 /// Porta de persistência de entidades do core.
+///
+/// O checkpoint do release grava cada entidade por esta porta; leitura fica com o adaptador
+/// concreto que precisar consultar o que foi gravado.
 pub trait PortaDePersistencia {
     /// Salva a entidade pelo identificador; salvar o mesmo id substitui o valor anterior.
     fn salvar(&mut self, id: EntityId, entidade: Entidade) -> Result<(), ErroPersistencia>;
-
-    /// Carrega a entidade pelo identificador; ausência é `Ok(None)`.
-    fn carregar(&self, id: EntityId) -> Result<Option<Entidade>, ErroPersistencia>;
 }

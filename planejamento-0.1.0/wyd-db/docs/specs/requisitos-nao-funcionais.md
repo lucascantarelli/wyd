@@ -91,7 +91,7 @@ de cobertura. A matriz de capacidades (`gates-e-anti-skip.md`) é quem diz o que
 |---|---|
 | Métrica | **p95** da consulta de leitura de personagem, na porta C4, em banco com volume de teste conhecido |
 | Limiar | **não aprovado** — nenhum limiar de latência existe no projeto |
-| Como medir | cenário `p95_leitura_personagem` em `specs/alvos/sistema-pg.md` §2: 200 leituras de `repo::characters::load` depois de 20 de aquecimento, com volume declarado; o número vive lá |
+| Como medir | cenário `p95_leitura_personagem` em `specs/alvos/sistema-pg.md` §2: 200 leituras de `porta::personagem::carregar` depois de 20 de aquecimento, com volume declarado; o número vive lá |
 | Reprova | **medir e publicar número como se fosse limiar**, ou trocar a métrica por média sem dizer |
 | Fonte | [`retencao-e-capacidade.md`](../../../../wyd-docs/docs/sistemas/wyd-db/arquitetura/retencao-e-capacidade.md) (“Existe limiar de latência ou capacidade? **não**”) |
 

@@ -4,14 +4,15 @@
 > Base: `AGENTS.md` §8; `wyd-launcher-0.1.0.md` §6; `wyd-protocol/docs/planos/plano-de-testes.md` (molde, não conteúdo)
 > Revisado em: 2026-12-16
 
-**Estado:** vigente (2026-12-16) — `L1`, `L2`, `L3`, `L4`, `L5` e `L6` executados; a suíte está implementada, sem `#[ignore]`; a última cobertura medida no CI foi 89,70% de linha em 2026-12-03 (não remedida nesta entrega).
+**Estado:** vigente (2026-12-16) — `L1`, `L2`, `L3`, `L4`, `L5` e `L6` executados e `U1`/`U2`/`U3`/`U4`/`U6` da UI executadas em 2026-12-16 (58 testes verdes na UI no Linux; `tests/guardas.rs` fechou importação/borda/teto); a suíte está implementada, sem `#[ignore]`; a última cobertura medida no CI foi 89,70% de linha em 2026-12-03 (não remedida nesta entrega); `U5` (smoke Windows/WebView) está bloqueado por Windows e foi pulado; próximo item não bloqueado da fila: `C4` do `wyd-core`.
 
 ## Pirâmide e alvos
 
 | Nível | Alvo | O que prova | Dado |
 |---|---|---|---|
 | Unitário | `tests/unidade.rs` | canonização RFC 8785, ciclo de assinatura em memória, vetor SHA-256 e decodificação `.wyt` | funções puras |
-| Contrato | `tests/contrato.rs` | manifesto, assinatura, `Config.bin`, `serverlist.bin` dourado (encoder/decoder), schema publicado, guarda de pureza `modelo`/`domínio`/`aplicação` (sem `adaptador`/`api`), guarda de importação entre camadas e teto de 300 linhas reprovando por nome, casos de uso com dublês de porta, adaptadores implementando as portas e fronteira da API fina da UI com dublês, erro/progresso tipados e varredura do `main.rs` e da UI | JSON, `.sig`, `.bin`, schema e fontes versionadas |
+| Guarda (UI) | `tests/guardas.rs` | fronteira de importação da UI (`wyd_launcher::api`; Tauri só em `adaptador/tauri.rs` e borda importada por `main.rs`), borda única de `#[tauri::command]` e teto de 300 linhas reprovando pelo nome (árvore sintética 300/301) | fontes versionadas e árvore sintética |
+| Contrato | `tests/contrato.rs` | manifesto, assinatura, `Config.bin`, `serverlist.bin` dourado (encoder/decoder), schema publicado, guarda de pureza `modelo`/`domínio`/`aplicação` (sem `adaptador`/`api`), guarda de importação entre camadas e teto de 300 linhas reprovando por nome, casos de uso com dublês de porta, adaptadores implementando as portas e fronteira da API fina da UI com dublês, erro/progresso tipados e varredura dos fontes da UI | JSON, `.sig`, `.bin`, schema e fontes versionadas |
 | Integração | `tests/integracao.rs` | patch em disco e com dublê de `Fonte`, download por HTTP local, assinador como processo e roundtrip do `serverlist` | arquivos temporários, socket local, processo |
 | Sistema | (n/a) | — | — |
 | E2E | (n/a) | app nativo | — |
@@ -26,7 +27,35 @@ em `tests/<alvo>.rs` e sem `[[test]]` no manifesto; o assunto de cada um entra p
 | `contrato` | `schema`, `serverlist_golden`, `assinatura`, `manifesto`, `config_jogo`, `modelo_dominio`, `aplicacao`, `adaptadores`, `interface`, `importacao` | 52 |
 | `integracao` | `atualizacao`, `assinador`, `patch`, `patch_duble`, `serverlist_integracao` | 28 |
 
-Os testes dos alvos mais os 67 de `src/` dão **158 testes** e **0** `#[ignore]`. A `L1` acrescentou
+Os testes dos alvos mais os 67 de `src/` dão **158 testes** e **0** `#[ignore]` no launcher.
+
+**UI (`wyd-launcher-ui`, `U1`–`U4` e `U6`, 2026-12-16):** **3 alvos** descobertos automaticamente e
+**58 testes** verdes no Linux com `cargo test -p wyd-launcher-ui`: 13 em `tests/estado.rs`, 42
+em `tests/comando.rs` e 3 em `tests/guardas.rs`, sem testes inline em `src/`. `tests/estado.rs` prova as transições de
+`EstadoDaTela` (`Carregando`/`Pronta`, `concluir`, `recarregar`, `trocar_pasta`), cada transição
+válida e recusada, as mensagens de `TransicaoInvalida`, o estado padrão/config salva/fallback,
+integridade, serialização dos DTOs e um fluxo real que recarrega após salvar e troca pasta.
+`tests/comando.rs` reúne os 21 casos que estavam inline em `main.rs` (Salvar posição/ida-volta,
+Jogar, página estática, argumentos, DTOs de modos/estado, integridade e manifesto/Atualizar), os 9
+casos de parsing, erro e Salvar da `U1`/`U2` e os novos casos da `U3`: `estado_em` recarrega
+config real, `escolher_pasta_em` troca/cancela/recusa durante carga, `salvar_da_tela` e
+`jogar_da_tela` usam o estado, `resultado_check` resume o `--check` e os módulos de `src/comandos/`
+não usam IO direto nem Tauri. A `U4` acrescentou 4 testes de página que leem `web/index.html`,
+`web/estilo.css` e `web/tela.js`: HTML liga CSS/JS externos sem estilo, script ou evento inline;
+ids usados pelo JS existem no HTML e os controles têm rótulo `for`; foco visível, link para pular,
+regiões de status, `aria-live`/`aria-busy`/`aria-valuetext` e `prefers-reduced-motion` estão presentes;
+os cinco comandos IPC são chamados e não há credencial nos três arquivos. A página tem 478 linhas
+(111 HTML + 136 CSS + 231 JS) e foi revisada visualmente em Chromium local (servidor estático) com
+árvore de acessibilidade, sem substituir o smoke Windows (`U5`). A guarda de importação do núcleo (`tests/contrato/importacao.rs`)
+distingue o crate irmão `wyd_launcher_ui` de `wyd_launcher::*` fora de `api` e continua provando a
+fronteira em árvore sintética; a guarda de interface (`tests/contrato/interface.rs`) varre todos os
+fontes da UI. `main.rs` ficou com 65 linhas e nenhum arquivo de `src/` passa de 300. A `U6` acrescentou
+`tests/guardas.rs` (3 testes) provando em árvore sintética que a fronteira de importação e a borda
+Tauri reprovam pelo nome do módulo e que `nenhum_modulo_de_src_passa_de_300_linhas` reprova
+`src/comandos/grande.rs (301 linhas)` enquanto aceita 300; a guarda de `#[tauri::command]` confirma
+que só `src/adaptador/tauri.rs` registra os cinco comandos. WebView/Windows segue para o smoke da
+`U5`, bloqueado por Windows/MSVC/WebView2 e pulado nesta fila; a cobertura de 70% da UI não foi
+remedida nesta entrega; o próximo item não bloqueado da fila é `C4` do `wyd-core`. A `L1` acrescentou
 os vetores e recusas de `Config.bin` (`contrato/config_jogo.rs`), o vetor SHA-256
 (`unidade/hash.rs`), o encoder do `serverlist` igual ao golden, recusas de grupo/canal/slot/nome e
 o patch com dublê da porta `Fonte` (`integracao/patch_duble.rs`, sem socket). A `L2` acrescentou
@@ -35,7 +64,7 @@ o patch com dublê da porta `Fonte` (`integracao/patch_duble.rs`, sem socket). A
 integridade e canais com bytes/grade em memória. A `L3` acrescentou `contrato/aplicacao.rs` (9):
 varre `modelo`, `dominio` e `aplicacao` contra as mesmas chamadas proibidas e prova verificação,
 patch (sucesso, recusa e rollback), configuração e abertura com dublês em memória das portas
-`Arquivo`, `Fonte` e `Processo`. A `L4` acrescentou `contrato/adaptadores.rs` (3): confere que os adaptadores concretos implementam as portas, que os drivers ficam em `src/adaptador/` e que não leem confiança nem ambiente; o relógio é substituído por dublê, e `ArquivoLocal` e `FonteDeDiretorio` são exercitados em diretório temporário. A `L5` acrescentou `contrato/interface.rs` (6): prova a API fina com `ArquivoMemoria`, `ProcessoFalso` e `FabricaFonte`/`Fonte` falsas — assinatura válida/inválida pelo fixture, assinatura ausente e UTF-8 inválido, estado e configuração pelas portas, abertura na ordem integridade → plano → configuração → processo com erros tipados (plano, divergência, elevação 740 e abertura), observador da integridade chamado uma única vez, atualização com `Progresso` tipado, `PlanoAtualizacao::assinatura_ausente` e recusa de patch —, e varre `crates/wyd-launcher-ui/src/main.rs` proibindo `TrustStore`, `verify`, `patch::aplicar`, `FonteHttp` e módulos antigos, garantindo que a UI importa só `wyd_launcher::api`. As guardas de pureza de `modelo_dominio.rs` e `aplicacao.rs` compartilham a varredura (`modelo_dominio.rs`) e proíbem `adaptador`/`api`, relógio, macros de ambiente e, em `modelo`/`domínio`, também `porta`/`aplicacao`. A `L6` acrescentou `contrato/importacao.rs` (3): varre `src/modelo`, `src/dominio` e `src/aplicacao` contra `crate::adaptador`/`adaptador::`/`crate::api`/`api::`, varre todos os `.rs` de `crates/wyd-launcher-ui/src` garantindo que só `wyd_launcher::api` é importado e reprova nomeando qualquer arquivo de `crates/wyd-launcher/src` acima de 300 linhas; os três arquivos acima do teto (`modelo/configuracao.rs` 679, `dominio/verificacao.rs` 391 e `dominio/assinatura.rs` 304) foram divididos em 14 módulos, todos ≤300 (maior `dominio/canonizacao.rs`, 262), preservando os 67 testes de `src/` e as fachadas. Antes eram 12
+`Arquivo`, `Fonte` e `Processo`. A `L4` acrescentou `contrato/adaptadores.rs` (3): confere que os adaptadores concretos implementam as portas, que os drivers ficam em `src/adaptador/` e que não leem confiança nem ambiente; o relógio é substituído por dublê, e `ArquivoLocal` e `FonteDeDiretorio` são exercitados em diretório temporário. A `L5` acrescentou `contrato/interface.rs` (6): prova a API fina com `ArquivoMemoria`, `ProcessoFalso` e `FabricaFonte`/`Fonte` falsas — assinatura válida/inválida pelo fixture, assinatura ausente e UTF-8 inválido, estado e configuração pelas portas, abertura na ordem integridade → plano → configuração → processo com erros tipados (plano, divergência, elevação 740 e abertura), observador da integridade chamado uma única vez, atualização com `Progresso` tipado, `PlanoAtualizacao::assinatura_ausente` e recusa de patch —, e varre `crates/wyd-launcher-ui/src/main.rs` proibindo `TrustStore`, `verify`, `patch::aplicar`, `FonteHttp` e módulos antigos; a fronteira de importação de toda a UI fica em `importacao.rs`. As guardas de pureza de `modelo_dominio.rs` e `aplicacao.rs` compartilham a varredura (`modelo_dominio.rs`) e proíbem `adaptador`/`api`, relógio, macros de ambiente e, em `modelo`/`domínio`, também `porta`/`aplicacao`. A `L6` acrescentou `contrato/importacao.rs` (3): prova em árvore sintética que a guarda de pureza/importação (`modelo_dominio.rs`) reprova pelo nome o arquivo que importa `adaptador`/`api` (a varredura atual das camadas fica em `modelo_dominio.rs`/`aplicacao.rs`), varre todos os `.rs` de `crates/wyd-launcher-ui/src` garantindo que só `wyd_launcher::api` é importado (com prova sintética) e reprova nomeando qualquer arquivo de `crates/wyd-launcher/src` acima de 300 linhas (com prova sintética do teto); os três arquivos acima do teto (`modelo/configuracao.rs` 679, `dominio/verificacao.rs` 391 e `dominio/assinatura.rs` 304) foram divididos em 14 módulos, todos ≤300 (maior `dominio/canonizacao.rs`, 262), preservando os 67 testes de `src/` e as fachadas. Antes eram 12
 arquivos soltos, 14 binários e testes: o `patch_1_0_0.rs` saiu em 2026-12-11, com a decisão do
 §5.4 de `ajustes-devops.md`, e levou os seus testes. Nenhum comportamento planejado ficou sem
 alvo; a pasta `tests/propriedade/` continua só planejada, e o domínio `antiskip` da verificação reprova
@@ -54,8 +83,8 @@ A paridade com os arquivos reais do cliente 7662 — inclusive os `.wyt` de `wyd
 5. **Canais:** canal inválido recusado e lista vazia com estado vazio; canal fora do ar oculto e cache local (regra de `Q-LC-4`) seguem pendentes de implementação.
 6. **Sem segredo no binário:** varredura de binário.
 7. **Updater:** update disponível/indisponível.
-8. **Fronteira da UI:** a UI importa só `wyd_launcher::api`, recebe erro e progresso tipados e não verifica assinatura nem aplica patch.
-9. **Camadas e teto:** `modelo`, `dominio` e `aplicacao` não importam `adaptador` nem `api`; nenhum arquivo de `src/` passa de 300 linhas e a guarda reprova pelo nome do módulo.
+8. **Fronteira da UI:** a UI importa só `wyd_launcher::api` do launcher, recebe erro e progresso tipados e não verifica assinatura nem aplica patch; `tests/estado.rs` e `tests/comando.rs` exercitam `EstadoDaTela`, transições válidas/recusadas, parsing, erro, logs e os cinco corpos de comando sem WebView, `tests/guardas.rs` prova a importação e a borda Tauri em árvore sintética, e a guarda de importação aceita o crate irmão `wyd_launcher_ui`.
+9. **Camadas e teto:** `modelo`, `dominio` e `aplicacao` não importam `adaptador` nem `api`; nenhum arquivo de `src/` do launcher nem da UI passa de 300 linhas e as guardas reprovam pelo nome do módulo (`tests/guardas.rs` na UI).
 
 ## Isolamento
 
@@ -96,6 +125,7 @@ cargo llvm-cov --manifest-path crates/wyd-launcher/Cargo.toml --fail-under-lines
 
 - **CI:** o job `clippy+unit` de `.github/workflows/ci.yml` roda `cargo fmt --manifest-path crates/wyd-launcher/Cargo.toml -- --check`, `cargo clippy --manifest-path crates/wyd-launcher/Cargo.toml --all-targets -- -D warnings` e `cargo test --manifest-path crates/wyd-launcher/Cargo.toml --locked --all-targets` em `ubuntu-latest`; `cargo deny` cobre o crate no job `audit e deny` do mesmo workflow. O núcleo é Rust puro (sem Tauri nem `cfg(windows)`), então fmt, clippy e teste rodam em Linux; só o empacotamento NSIS do instalador, quando existir, exige Windows.
 - **Cobertura:** `cargo llvm-cov --fail-under-lines 85` é o piso, aplicado pelo job `cobertura` do `ci.yml` em `ubuntu-latest` desde 2026-11-27; medição de 2026-12-03: 89,70% de linha (981 linhas, 101 não cobertas). A cobertura de linha não substitui os comportamentos listados acima e `#[ignore]` exige issue dona e prazo. `wyd-db` passou a ter piso bloqueante no job `coverage-db` desde 2026-12-07 (`D-02 = B` executada).
+- **Limitação de CI da UI (`U6`, 2026-12-16):** o CI Linux não compila a janela Tauri/WebView2 com MSVC; `cargo test -p wyd-launcher-ui` e `cargo check -p wyd-launcher-ui` rodaram no Linux, mas não provam janela, diálogo, WebView nem empacotamento Windows. O smoke Windows/WebView (`U5`) foi pulado por bloqueio de Windows/MSVC/WebView2 e precisa de registro em máquina Windows antes da release.
 - **Monitoramento:** Resultado da verificação de manifesto, hash divergente, falha de assinatura e update aplicado. Log local sem token nem conteúdo do jogador; não há telemetria remota por desenho.
 - **Critério verificável:** o comando de teste e a verificação de documentação exit 0; nenhuma falha é mascarada por `| tail`, `--no-fail-fast` ou `SKIP` silencioso.
 

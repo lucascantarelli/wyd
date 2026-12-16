@@ -14,13 +14,14 @@ use wyd_protocol::PROTOCOL_VERSION;
 use super::resposta::{CORPO_CNF, ID_SELCHAR};
 use super::{atender, servir, Erro};
 use crate::adaptador::saida::arquivo::contas;
+use crate::aplicacao::sessao_persistida::SessoesDoCanal;
 
-fn contas_de_teste() -> Arc<contas::Contas> {
+pub(super) fn contas_de_teste() -> Arc<contas::Contas> {
     let hash = contas::hash_de_senha("teste1234").expect("hash");
     Arc::new(contas::Contas::de_texto(&format!("teste01:{hash}\n")).expect("fonte"))
 }
 
-fn frame_login(conta: &str, senha: &str) -> Vec<u8> {
+pub(super) fn frame_login(conta: &str, senha: &str) -> Vec<u8> {
     frame_login_com(
         conta,
         senha,
@@ -59,7 +60,7 @@ fn frame_login_com(conta: &str, senha: &str, versao: i32, opcode: u16) -> Vec<u8
     frame
 }
 
-fn par_tcp() -> (TcpStream, TcpStream) {
+pub(super) fn par_tcp() -> (TcpStream, TcpStream) {
     let listener = TcpListener::bind("127.0.0.1:0").expect("porta");
     let endereco = listener.local_addr().expect("endereço");
     let cliente = TcpStream::connect(endereco).expect("conecta");
@@ -77,7 +78,7 @@ fn recusa_estado(initcode: &[u8; 4], frame: &[u8]) -> Erro {
     if !frame.is_empty() {
         cliente.write_all(frame).expect("frame");
     }
-    let erro = atender(servidor, contas.as_ref()).expect_err("estado inválido deve falhar");
+    let erro = atender(servidor, contas.as_ref(), None).expect_err("estado inválido deve falhar");
     let mut sonda = [0u8; 1];
     let lidos = cliente.read(&mut sonda).expect("leitura");
     assert_eq!(lidos, 0, "fechou sem resposta depois do erro");
@@ -85,13 +86,20 @@ fn recusa_estado(initcode: &[u8; 4], frame: &[u8]) -> Erro {
 }
 
 fn subir(contas: Arc<contas::Contas>) -> String {
+    subir_com(contas, None)
+}
+
+pub(super) fn subir_com(
+    contas: Arc<contas::Contas>,
+    sessoes: Option<Arc<SessoesDoCanal>>,
+) -> String {
     let sonda = TcpListener::bind("127.0.0.1:0").expect("porta");
     let endereco = sonda.local_addr().expect("endereço");
     drop(sonda);
     let bind = endereco.to_string();
     let alvo = bind.clone();
     std::thread::spawn(move || {
-        let _ = servir(&alvo, contas);
+        let _ = servir(&alvo, contas, sessoes);
     });
     let inicio = Instant::now();
     while TcpStream::connect(&bind).is_err() {
@@ -104,7 +112,7 @@ fn subir(contas: Arc<contas::Contas>) -> String {
     bind
 }
 
-fn trocar(bind: &str, frame: Vec<u8>) -> (u8, u16, Vec<u8>) {
+pub(super) fn trocar(bind: &str, frame: Vec<u8>) -> (u8, u16, Vec<u8>) {
     let mut stream = TcpStream::connect(bind).expect("conecta");
     stream
         .set_read_timeout(Some(Duration::from_secs(5)))
