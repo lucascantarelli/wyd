@@ -26,12 +26,7 @@ pub fn verificar(
 /// Hexadecimal minúsculo — a única forma aceita para assinatura e chave pública.
 #[must_use]
 pub fn hexadecimal(bytes: &[u8]) -> String {
-    use std::fmt::Write as _;
-    let mut saida = String::with_capacity(bytes.len() * 2);
-    for byte in bytes {
-        let _ = write!(saida, "{byte:02x}");
-    }
-    saida
+    crate::dominio::hexadecimal(bytes)
 }
 
 /// `Ok(bytes)` só para hexadecimal minúsculo do tamanho exato, com espaço nas pontas tolerado;

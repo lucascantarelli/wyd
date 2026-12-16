@@ -1,4 +1,4 @@
-//! Abertura do cliente (`WYD.exe`) — fachada do adaptador local.
+//! Abertura do cliente (`WYD.exe`) — fachada do caso de uso com adaptadores locais.
 //!
 //! O caso de uso mora em [`crate::aplicacao::abrir_jogo`] e recebe as portas
 //! [`crate::porta::arquivo::Arquivo`] e [`crate::porta::processo::Processo`]. Esta fachada
@@ -23,7 +23,7 @@ pub fn abrir(plano: &Plano) -> Result<Aberto, JogoError> {
     caso::abrir(&ProcessoLocal, plano)
 }
 
-/// Caminho completo usado pela janela: planejar → abrir.
+/// Caminho completo da fachada e dos testes: planejar → abrir.
 pub fn iniciar(dir: &Path, exe: &str, extras: &[String]) -> Result<Aberto, JogoError> {
     caso::iniciar(&ArquivoLocal, &ProcessoLocal, dir, exe, extras)
 }

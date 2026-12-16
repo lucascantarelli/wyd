@@ -2,7 +2,8 @@
 //!
 //! O caso de uso mora em [`crate::aplicacao::aplicar_atualizacao`] e recebe [`Fonte`] e
 //! [`crate::porta::arquivo::Arquivo`] por injeção. Esta fachada mantém a assinatura histórica
-//! [`aplicar`] com o adaptador [`ArquivoLocal`] e a fonte de diretório [`FonteDeDiretorio`].
+//! [`aplicar`] com o adaptador [`ArquivoLocal`]; [`FonteDeDiretorio`] fica reexportada como fonte
+//! pronta para pacote local.
 //!
 //! O crate não baixa nada: a fonte é uma porta implementada pelo chamador — [`FonteDeDiretorio`]
 //! cobre o pacote já baixado e os testes, e `http::FonteHttp` cobre o download. O conteúdo do

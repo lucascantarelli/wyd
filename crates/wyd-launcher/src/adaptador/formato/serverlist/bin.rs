@@ -1,6 +1,6 @@
 //! Codec da grade 10×11×64 do `serverlist.bin`.
 
-use super::{ServerlistError, ADDR_LEN, BIN_SIZE, OBFUSCATION_KEY};
+use super::{texto_celula, ServerlistError, ADDR_LEN, BIN_SIZE, OBFUSCATION_KEY};
 use crate::modelo::canal::{Entrada, CHANNEL_COUNT, GROUP_COUNT};
 
 /// Codifica a grade 10×11×64 com ofuscação por célula.
@@ -54,8 +54,7 @@ pub fn decode(bin: &[u8]) -> Result<Vec<Vec<String>>, ServerlistError> {
             for i in 0..ADDR_LEN {
                 bytes[i] = bin[slot + i].wrapping_sub(OBFUSCATION_KEY[ADDR_LEN - 1 - i]);
             }
-            let end = bytes.iter().position(|&b| b == 0).unwrap_or(ADDR_LEN);
-            *cell = String::from_utf8_lossy(&bytes[..end]).to_string();
+            *cell = texto_celula(&bytes);
         }
     }
     Ok(grid)

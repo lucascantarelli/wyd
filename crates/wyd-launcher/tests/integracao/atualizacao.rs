@@ -190,7 +190,6 @@ fn bytes_divergentes_recusam_o_patch_sem_escrever() {
 
 #[test]
 fn arquivo_sem_url_e_recusado_com_o_caminho() {
-    let (_porta, _rotas) = servidor(vec![]);
     let bytes = b"x";
     let mut manifesto = manifesto("http://127.0.0.1:9", &[("client/a.bin", bytes.as_slice())]);
     manifesto.files[0].url = None;

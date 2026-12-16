@@ -3,12 +3,12 @@
 > Pergunta: "como o manifesto do patch é escrito, canonizado, assinado e verificado antes de o launcher tocar no cliente?"
 > Público: desenvolvimento do launcher, `wyd-client` (produz o patch), `wyd-ops` (assina e publica), segurança
 > Dono: equipe do `wyd-launcher`
-> Base: `docs/arquitetura/adr/adr-lch-0001-manifesto-canonico-assinado.md`; `lacunas.md` `LLCH-01`/`LLCH-03`; `docs/specs/patch-1.0.0.json`; `crates/wyd-launcher/src/modelo/manifesto.rs`; `crates/wyd-launcher/src/dominio/verificacao.rs`; `crates/wyd-launcher/src/verify.rs`; `wyd-client/registro-do-cliente.md` §5.1
+> Base: `docs/arquitetura/adr/adr-lch-0001-manifesto-canonico-assinado.md`; `lacunas.md` `LLCH-01`/`LLCH-03`; `docs/specs/patch-1.0.0.json`; `crates/wyd-launcher/src/modelo/manifesto.rs`; `crates/wyd-launcher/src/dominio/verificacao/`; `crates/wyd-launcher/src/verify.rs`; `wyd-client/registro-do-cliente.md` §5.1
 > Revisado em: 2026-12-15
 
 **Estado:** vigente (2026-12-15; decisão de 2026-11-25). O formato e a ordem de verificação estão fixados pelo `ADR-LCH-0001`. **Têm código** a leitura de forma, a conferência de hash, a canonização RFC 8785 e, desde 2026-12-02, a aplicação com rollback
-(`crates/wyd-launcher/src/dominio/canonizacao.rs`, fachada `canon.rs`, vetor do RFC em `tests/unidade/rfc8785.rs`); desde a `L1` (2026-12-15) os vetores, recusas e o rollback também têm testes de contrato/integração com dublê da porta `Fonte` (`tests/contrato/config_jogo.rs`, `tests/integracao/patch_duble.rs`, `tests/unidade/hash.rs`); a `L2` (2026-12-15) separou `modelo/` e `dominio/` puros com fachadas de topo e guarda `tests/contrato/modelo_dominio.rs`; a `L3` (2026-12-15) extraiu as portas (`Fonte`, `Arquivo`, `Processo`, `Relogio`), os casos de uso em `aplicacao/` e o adaptador `ArquivoLocal`, preservando a API pública, com a guarda `tests/contrato/aplicacao.rs`; a `L4` (2026-12-15) moveu HTTP, fonte de diretório, processo, relógio e formatos para `adaptador/`, manteve fachadas/API e adicionou `tests/contrato/adaptadores.rs`; a `L5` (2026-12-15) criou a API fina em `src/api/` (`Api::com_portas`, `ErroApi`, `Progresso` e `PlanoAtualizacao` tipados) e migrou a UI para importar só `wyd_launcher::api`, com `tests/contrato/interface.rs`; a assinatura Ed25519 tem
-verificação (`crates/wyd-launcher/src/dominio/assinatura.rs`, fachada `signature.rs`), assinador de release
+(`crates/wyd-launcher/src/dominio/canonizacao.rs`, fachada `canon.rs`, vetor do RFC em `tests/unidade/rfc8785.rs`); desde a `L1` (2026-12-15) os vetores, recusas e o rollback também têm testes de contrato/integração com dublê da porta `Fonte` (`tests/contrato/config_jogo.rs`, `tests/integracao/patch_duble.rs`, `tests/unidade/hash.rs`); a `L2` (2026-12-15) separou `modelo/` e `dominio/` puros com fachadas de topo e guarda `tests/contrato/modelo_dominio.rs`; a `L3` (2026-12-15) extraiu as portas (`Fonte`, `Arquivo`, `Processo`, `Relogio`), os casos de uso em `aplicacao/` e o adaptador `ArquivoLocal`, preservando a API pública, com a guarda `tests/contrato/aplicacao.rs`; a `L4` (2026-12-15) moveu HTTP, fonte de diretório, processo, relógio e formatos para `adaptador/`, manteve fachadas/API e adicionou `tests/contrato/adaptadores.rs`; a `L5` (2026-12-15) criou a API fina em `src/api/` (`Api::com_portas`, `ErroApi`, `Progresso` e `PlanoAtualizacao` tipados) e migrou a UI para importar só `wyd_launcher::api`, com `tests/contrato/interface.rs`; a `L6` (2026-12-15) dividiu `modelo/configuracao.rs`, `dominio/verificacao.rs` e `dominio/assinatura.rs` em 14 módulos ≤300 com fachadas preservadas e criou `tests/contrato/importacao.rs` (importação entre camadas, UI só `api` e teto de 300 reprovando por nome); a assinatura Ed25519 tem
+verificação (`crates/wyd-launcher/src/dominio/assinatura/`, fachada `signature.rs`), assinador de release
 (`crates/wyd-launcher/src/bin/wyd-manifest-sign.rs`) e passo no `.github/workflows/release.yml` — a
 chave e a rotação estão em §3.1 e §3.2.
 
@@ -22,11 +22,11 @@ O manifesto é um arquivo JSON UTF-8 com seis campos de topo e uma lista de arqu
 |---|---|---|---|
 | `schema` | inteiro | exatamente `1`; valor novo exige código novo, não fallback | `SCHEMA` em `modelo/manifesto.rs` |
 | `channel` | string | `stable` ou `beta`, os mesmos de `portal.launcher_release.channel` | `CHANNELS` em `modelo/manifesto.rs` |
-| `version` | string | não vazio; é o semver da release | `Manifest::validate` em `dominio/verificacao.rs` |
+| `version` | string | não vazio; é o semver da release | `Manifest::validate` em `dominio/verificacao/` |
 | `client_build` | string | SHA-256 do build do cliente: 64 dígitos hex minúsculos | `Manifest::validate` |
 | `min_version` | string | não vazio; versão mínima que aceita o patch | `Manifest::validate` |
 | `files[]` | lista | não vazia; cada item tem `path`, `size`, `sha256` e, opcionalmente, `url` | `FileEntry` em `modelo/manifesto.rs` |
-| `files[].path` | string | relativo à raiz do cliente, separador `/`, sem `..`, sem raiz absoluta, sem letra de unidade, sem `\` | `is_relative_path` em `dominio/verificacao.rs` |
+| `files[].path` | string | relativo à raiz do cliente, separador `/`, sem `..`, sem raiz absoluta, sem letra de unidade, sem `\` | `is_relative_path` em `dominio/verificacao/manifesto.rs` |
 | `files[].size` | inteiro | tamanho em bytes | `FileEntry` |
 | `files[].sha256` | string | 64 dígitos hex minúsculos | `is_sha256` |
 | `files[].url` | string | ausente ou `https://…`; ausente enquanto não há host de release publicado | `Manifest::validate` |
@@ -76,7 +76,7 @@ do crate.
 - **Chave privada:** só no secret do `wyd-ops`; nunca no binário, no repositório nem no manifesto.
 - **Rotação:** exige executável novo que confie na chave nova — a pública aceita **lista**, e é a sobreposição que evita bloquear quem ainda não atualizou; não exige migration, e `portal.launcher_release.manifest_sha256` continua sendo o registro de publicação. Procedimento em §3.2.
 
-**Verificação implementada em 2026-11-25** em `crates/wyd-launcher/src/dominio/assinatura.rs` (fachada `signature.rs` desde a `L2`)
+**Verificação implementada em 2026-11-25** em `crates/wyd-launcher/src/dominio/assinatura/` (fachada `signature.rs` desde a `L2`; dividido em módulos na `L6`)
 (`TrustStore::verify` e `verificar`): canonicaliza o manifesto, decodifica o `.sig` com
 `hex_fixo::<64>`, confere com a chave pública Ed25519 do `key_id` e falha em `SignatureError`
 (`UnknownKey`, `SignatureEncoding`, `KeyEncoding`, `PublicKey`, `Invalid`, `Canon`). O mesmo
@@ -193,9 +193,10 @@ Divergência é **resultado**, não erro de execução: o launcher recusa o patc
 | patch real sem divergência contra `wyd-client/files` | alvo `patch` — sai com o `patch_1_0_0.rs` (2026-12-11) | **não roda mais** |
 | download por URL (servidor local) e aplicação com rollback | `crates/wyd-launcher/tests/integracao/atualizacao.rs` | verde  |
 | porta de arquivo/fonte/processo e casos de uso sem I/O direto | `crates/wyd-launcher/tests/contrato/aplicacao.rs` | verde (9 testes; dublês em memória) |
-| API fina da UI com dublês, erro e progresso tipados | `crates/wyd-launcher/tests/contrato/interface.rs` | verde (6 testes: assinatura, estado/configuração, jogar, atualização, erros tipados e varredura do `main.rs`) |
+| API fina da UI com dublês, erro e progresso tipados | `crates/wyd-launcher/tests/contrato/interface.rs` | verde (6 testes: assinatura válida/inválida/ausente e UTF-8 inválido, estado/configuração, jogar com observador único, atualização, erros tipados e varredura do `main.rs`) |
 | UI importa só `wyd_launcher::api` e não verifica assinatura nem aplica patch | `tests/contrato/interface.rs` + 21 testes de `wyd-launcher-ui` | verde |
-| adaptadores implementam as portas e drivers ficam em `src/adaptador/` | `crates/wyd-launcher/tests/contrato/adaptadores.rs` | verde (3 testes; relógio com dublê) |
+| importação entre camadas, UI só `api` e teto de 300 por nome | `crates/wyd-launcher/tests/contrato/importacao.rs` | verde (3 testes; `L6`) |
+| adaptadores implementam as portas e drivers ficam em `src/adaptador/` | `crates/wyd-launcher/tests/contrato/adaptadores.rs` | verde (3 testes; relógio com dublê; arquivo e fonte de diretório em diretório temporário) |
 | canonização estável e igual ao vetor RFC 8785 | `crates/wyd-launcher/tests/unidade/rfc8785.rs` | verde  |
 | assinatura válida, inválida e chave errada | `crates/wyd-launcher/tests/contrato/assinatura.rs` | verde  |
 | ciclo completo: assinatura de teste → `TrustStore` do launcher | `crates/wyd-launcher/tests/unidade/ciclo-assinatura.rs` | verde  |

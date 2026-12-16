@@ -4,7 +4,7 @@ use std::path::{Path, PathBuf};
 
 use crate::aplicacao::abrir_jogo::{self, JogoError};
 
-use super::estado::SituacaoIntegridade;
+use super::estado::{Integridade, SituacaoIntegridade};
 use super::{Api, EntradaConfig, ErroApi};
 
 /// Relatório tipado de uma abertura bem-sucedida pela janela.
@@ -32,7 +32,22 @@ impl Api {
         exe: &str,
         entrada: Option<&EntradaConfig>,
     ) -> Result<JogoAberto, ErroApi> {
+        self.jogar_com_observador(dir, exe, entrada, |_| {})
+    }
+
+    /// Caminho do botão Jogar que observa a conferência de integridade uma única vez.
+    ///
+    /// A conferência é feita uma vez e `observador` recebe o resultado antes da decisão de
+    /// abertura; a janela registra o log sem repetir a leitura dos arquivos.
+    pub fn jogar_com_observador(
+        &self,
+        dir: &Path,
+        exe: &str,
+        entrada: Option<&EntradaConfig>,
+        observador: impl FnOnce(&Integridade),
+    ) -> Result<JogoAberto, ErroApi> {
         let integridade = self.integridade(dir);
+        observador(&integridade);
         if integridade.situacao == SituacaoIntegridade::Divergente {
             return Err(ErroApi::IntegridadeDivergente {
                 detalhe: integridade.detalhe,

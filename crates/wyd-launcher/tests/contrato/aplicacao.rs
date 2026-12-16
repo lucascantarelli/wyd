@@ -21,24 +21,16 @@ use wyd_launcher::porta::arquivo::Arquivo;
 use wyd_launcher::porta::fonte_http::Fonte;
 use wyd_launcher::porta::processo::Processo;
 
-struct ArquivoMemoria {
+#[derive(Default)]
+pub(super) struct ArquivoMemoria {
     arquivos: RefCell<BTreeMap<PathBuf, Vec<u8>>>,
     escritas: RefCell<Vec<PathBuf>>,
     recusar_escrita_em: RefCell<Option<String>>,
-}
-
-impl Default for ArquivoMemoria {
-    fn default() -> Self {
-        Self {
-            arquivos: RefCell::new(BTreeMap::new()),
-            escritas: RefCell::new(Vec::new()),
-            recusar_escrita_em: RefCell::new(None),
-        }
-    }
+    recusar_leitura_em: RefCell<Option<String>>,
 }
 
 impl ArquivoMemoria {
-    fn guardar(&self, caminho: &str, bytes: &[u8]) {
+    pub(super) fn guardar(&self, caminho: &str, bytes: &[u8]) {
         self.guardar_path(Path::new(caminho), bytes);
     }
 
@@ -59,10 +51,22 @@ impl ArquivoMemoria {
     fn recusar_escrita_contendo(&self, trecho: &str) {
         *self.recusar_escrita_em.borrow_mut() = Some(trecho.to_string());
     }
+
+    fn recusar_leitura_contendo(&self, trecho: &str) {
+        *self.recusar_leitura_em.borrow_mut() = Some(trecho.to_string());
+    }
 }
 
 impl Arquivo for ArquivoMemoria {
     fn ler(&self, caminho: &Path) -> io::Result<Option<Vec<u8>>> {
+        if let Some(trecho) = self.recusar_leitura_em.borrow().as_deref() {
+            if caminho.to_string_lossy().contains(trecho) {
+                return Err(io::Error::new(
+                    io::ErrorKind::PermissionDenied,
+                    "falha simulada de leitura",
+                ));
+            }
+        }
         Ok(self.arquivos.borrow().get(caminho).cloned())
     }
 
@@ -132,17 +136,40 @@ impl Fonte for FonteMemoria {
     }
 }
 
-#[derive(Default)]
-struct ProcessoFalso {
+pub(super) struct ProcessoFalso {
     chamadas: RefCell<Vec<(PathBuf, Vec<String>, PathBuf)>>,
-    falhar: bool,
+    erro: Option<i32>,
+    pid: u32,
+}
+
+impl Default for ProcessoFalso {
+    fn default() -> Self {
+        Self::ok()
+    }
 }
 
 impl ProcessoFalso {
+    pub(super) fn ok() -> Self {
+        Self {
+            chamadas: RefCell::new(Vec::new()),
+            erro: None,
+            pid: 4242,
+        }
+    }
+
     fn com_falha() -> Self {
         Self {
             chamadas: RefCell::new(Vec::new()),
-            falhar: true,
+            erro: Some(1),
+            pid: 0,
+        }
+    }
+
+    pub(super) fn com_erro(codigo: i32) -> Self {
+        Self {
+            chamadas: RefCell::new(Vec::new()),
+            erro: Some(codigo),
+            pid: 0,
         }
     }
 
@@ -153,83 +180,28 @@ impl ProcessoFalso {
 
 impl Processo for ProcessoFalso {
     fn iniciar(&self, programa: &Path, argumentos: &[String], diretorio: &Path) -> io::Result<u32> {
-        if self.falhar {
-            return Err(io::Error::other("processo recusado pelo dublê"));
-        }
         self.chamadas.borrow_mut().push((
             programa.to_path_buf(),
             argumentos.to_vec(),
             diretorio.to_path_buf(),
         ));
-        Ok(4242)
-    }
-}
-
-fn arquivos(dir: &Path) -> Vec<PathBuf> {
-    let mut saida = Vec::new();
-    let mut pendentes = vec![dir.to_path_buf()];
-    while let Some(atual) = pendentes.pop() {
-        for entrada in std::fs::read_dir(&atual).expect("ler diretório da camada") {
-            let caminho = entrada.expect("entrada").path();
-            if caminho.is_dir() {
-                pendentes.push(caminho);
-            } else if caminho.extension().is_some_and(|ext| ext == "rs") {
-                saida.push(caminho);
-            }
+        if let Some(codigo) = self.erro {
+            return Err(io::Error::from_raw_os_error(codigo));
         }
+        Ok(self.pid)
     }
-    saida
 }
 
 #[test]
 fn modelo_dominio_e_aplicacao_nao_chamam_rede_arquivo_processo_ou_ambiente() {
     let raiz = Path::new(env!("CARGO_MANIFEST_DIR")).join("src");
-    let proibidos = [
-        "std::fs",
-        "std::net",
-        "std::process",
-        "std::env",
-        "reqwest",
-        "File::",
-        "OpenOptions",
-        "TcpListener",
-        "TcpStream",
-        "UdpSocket",
-        "Command::",
-        "fs::",
-        "crate::adaptador",
-        "adaptador::",
-        "crate::api",
-        "api::",
-    ];
-    let mut total = 0_usize;
-    for camada in ["modelo", "dominio", "aplicacao"] {
-        let mut visitados = 0_usize;
-        for arquivo in arquivos(&raiz.join(camada)) {
-            visitados += 1;
-            let texto = std::fs::read_to_string(&arquivo).expect("ler fonte");
-            for (numero, linha) in texto.lines().enumerate() {
-                let codigo = linha.trim();
-                // Comentários de documentação podem citar o que a camada não usa.
-                if codigo.starts_with("//") {
-                    continue;
-                }
-                for proibido in proibidos {
-                    assert!(
-                        !codigo.contains(proibido),
-                        "{}:{} usa `{proibido}`: {codigo}",
-                        arquivo.display(),
-                        numero + 1
-                    );
-                }
-            }
-        }
-        assert!(
-            visitados > 0,
-            "esperava arquivos em src/{camada}, li {visitados}"
-        );
-        total += visitados;
-    }
+    let (total, violacoes) =
+        super::modelo_dominio::violacoes_de_pureza(&raiz, &["modelo", "dominio", "aplicacao"]);
+    assert!(
+        violacoes.is_empty(),
+        "camada de aplicação com I/O ou importação proibida:\n{}",
+        violacoes.join("\n")
+    );
     assert!(total >= 15, "esperava as três camadas, li {total} arquivos");
 }
 
@@ -290,6 +262,11 @@ fn verificar_manifesto_classifica_divergencias_pela_porta_de_arquivo() {
         ]
     );
     assert!(arquivo.escritas().is_empty());
+
+    arquivo.recusar_leitura_contendo("a.bin");
+    let erro = verificar_manifesto::verificar(&manifest, &arquivo, raiz)
+        .expect_err("erro de leitura deve propagar");
+    assert_eq!(erro.kind(), io::ErrorKind::PermissionDenied);
 }
 
 #[test]
@@ -312,6 +289,15 @@ fn aplicar_atualizacao_confere_grava_e_limpa_backup() {
     assert!(!arquivo.existe(Path::new("/raiz/client/a.txt.wyd-bak")));
     assert!(!arquivo.existe(Path::new("/raiz/client/.a.txt.0.wyd-tmp")));
     assert!(!arquivo.existe(Path::new("/raiz/sub/.b.txt.1.wyd-tmp")));
+
+    let vazio = aplicar_atualizacao::aplicar(
+        &manifesto(Vec::new()),
+        &mut FonteMemoria::default(),
+        &ArquivoMemoria::default(),
+        raiz,
+    )
+    .expect("manifesto vazio");
+    assert!(vazio.is_empty());
 }
 
 #[test]
@@ -430,6 +416,27 @@ fn preparar_configuracao_le_grava_e_guarda_backup_pela_porta() {
         preparar_configuracao::ler(raiz, &arquivo).expect("lê"),
         novo
     );
+
+    let escritas_antes = arquivo.escritas().len();
+    arquivo.recusar_leitura_contendo(preparar_configuracao::FILE_NAME);
+    assert!(matches!(
+        preparar_configuracao::ler(raiz, &arquivo),
+        Err(ConfigError::Io(_))
+    ));
+    let (padrao, motivo) = preparar_configuracao::ler_ou_padrao(raiz, &arquivo);
+    assert_eq!(padrao, ConfigJogo::padrao());
+    assert!(motivo.unwrap_or_default().contains("recusado"));
+    let mut outro = ConfigJogo::padrao();
+    outro.definir_som(33).expect("som");
+    assert!(matches!(
+        preparar_configuracao::salvar(raiz, &outro, &arquivo),
+        Err(ConfigError::Io(_))
+    ));
+    assert_eq!(
+        arquivo.escritas().len(),
+        escritas_antes,
+        "falha de leitura não pode reescrever o arquivo"
+    );
 }
 
 #[test]
@@ -457,6 +464,8 @@ fn abrir_jogo_planeja_e_inicia_pelas_portas() {
     assert_eq!(plano.dir(), raiz);
     assert_eq!(plano.exe(), raiz.join(abrir_jogo::EXE_PADRAO));
     assert_eq!(plano.extras(), extras.as_slice());
+    let aparado = abrir_jogo::planejar(&arquivo, raiz, "  WYD.exe  ", &[]).expect("aparado");
+    assert_eq!(aparado.exe(), raiz.join(abrir_jogo::EXE_PADRAO));
 
     let processo = ProcessoFalso::default();
     let aberto = abrir_jogo::abrir(&processo, &plano).expect("abre");
@@ -481,7 +490,7 @@ fn abrir_jogo_recusa_nome_invalido_ausente_e_falha_de_processo() {
     let raiz = Path::new("/jogo");
     let arquivo = ArquivoMemoria::default();
     arquivo.guardar("/jogo/WYD.exe", b"exe");
-    for ruim in ["../WYD.exe", "sub/WYD.exe", "C:\\WYD.exe", "..", ""] {
+    for ruim in ["../WYD.exe", "sub/WYD.exe", "C:\\WYD.exe", "..", "a..b", ""] {
         assert!(
             matches!(
                 abrir_jogo::planejar(&arquivo, raiz, ruim, &[]),
@@ -498,6 +507,26 @@ fn abrir_jogo_recusa_nome_invalido_ausente_e_falha_de_processo() {
     let processo = ProcessoFalso::com_falha();
     assert!(matches!(
         abrir_jogo::abrir(&processo, &plano),
+        Err(abrir_jogo::JogoError::Io(_))
+    ));
+    assert!(matches!(
+        abrir_jogo::iniciar(
+            &ArquivoMemoria::default(),
+            &ProcessoFalso::ok(),
+            raiz,
+            abrir_jogo::EXE_PADRAO,
+            &[]
+        ),
+        Err(abrir_jogo::JogoError::Ausente(_))
+    ));
+    assert!(matches!(
+        abrir_jogo::iniciar(
+            &arquivo,
+            &ProcessoFalso::com_falha(),
+            raiz,
+            abrir_jogo::EXE_PADRAO,
+            &[]
+        ),
         Err(abrir_jogo::JogoError::Io(_))
     ));
 }

@@ -6,8 +6,8 @@
 
 **Estado:** execução. As fatias `F1`–`F3` foram entregues em **2026-12-04**: launcher funcional com
 atualização por manifesto e patch, verificação de integridade e UI. Os dois planos de reorganização em
-camadas foram aceitos em **2026-12-15**; no mesmo dia as fases `L0`, `L1`, `L2`, `L3`, `L4` e `L5`
-foram executadas (155 testes verdes no launcher e 21 na UI) e `L6` segue pendente.
+camadas foram aceitos em **2026-12-15**; no mesmo dia as fases `L0`, `L1`, `L2`, `L3`, `L4`, `L5` e `L6`
+foram executadas (158 testes verdes no launcher e 21 na UI); o próximo item da fila é `U1` da UI.
 
 ## 1. Escopo
 
@@ -44,11 +44,15 @@ As medições de módulo, teste e cobertura estão na §2 do
 - **`L5`**: feita em 2026-12-15; API fina em `src/api/` (`Api::com_portas` para dublês, `ErroApi` e
   `Progresso`/`PlanoAtualizacao` tipados) e UI importando só `wyd_launcher::api`, sem verificar
   assinatura nem aplicar patch; `tests/contrato/interface.rs` prova a fronteira; 155 testes no
-  launcher e 21 na UI.
-- **`L6`**: guarda de importação/teto de 300 linhas e divisão dos três arquivos acima do teto seguem
-  pendentes; é o próximo item da fila.
+  launcher e 21 na UI naquele marco.
+- **`L6`**: feita em 2026-12-15; `tests/contrato/importacao.rs` guarda importações entre camadas, a
+  fronteira da UI e o teto de 300 linhas reprovando pelo nome, e os três arquivos acima do teto
+  (`modelo/configuracao.rs`, `dominio/verificacao.rs`, `dominio/assinatura.rs`) foram divididos em
+  14 módulos ≤300 sem mudar fachadas nem comportamento; 68 `.rs` em `src/` (4905 linhas), 22 `.rs`
+  de teste e 158 testes verdes no launcher (67 lib, 11 unidade, 52 contrato, 28 integração) + 21 na
+  UI. A fila do launcher fecha em `L0`–`L6`; o próximo item é `U1` da UI.
 - **Canais** (`Q-LC-1`/`Q-LC-2`): a lista de canais espera captura de tráfego do cliente; não bloqueia
-  `L1`–`L5`.
+  `L1`–`L6`.
 - **Manifesto e patch**: o formato está escrito; a origem das versões segue em `lacunas.md`.
 - **UI** (`U1`–`U6`) e empacotamento/updater (`LLCH-04`): só a UI tem código de estado inicial; NSIS e
   updater não existem.

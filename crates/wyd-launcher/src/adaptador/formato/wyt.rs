@@ -1,7 +1,7 @@
 //! Decodificador do `.wyt` — raster cru da interface do cliente 7662.
 //!
-//! O leiaute é o medido em `deprecated/docs/cliente/formatos.md` §1 (captura de 2026-11-09,
-//! 256/259 arquivos fecham a fórmula): magic `WT10`, versão `0x00020000`, largura em
+//! O leiaute é o medido no cliente 7662 (captura de 2026-11-09, 256/259 arquivos fecham a
+//! fórmula): magic `WT10`, versão `0x00020000`, largura em
 //! `0x10`, altura em `0x12`, bits por pixel em `0x14` (24 = BGR, 32 = BGRA), pixels a
 //! partir de `0x16` (22) e 8 bytes finais zero. O arquivo é **raster puro**: não há texto,
 //! fonte, posição de controle nem evento — o `WYD.exe` desenha tudo por cima.

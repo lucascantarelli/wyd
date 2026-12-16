@@ -6,7 +6,7 @@
 > Base: `docs/proposta-decisoes-launcher.md` (`Q-LCH-2` = A); `lacunas.md` `LLCH-02`; `docs/specs/requisitos.md` `RF-LCH-005`; `docs/planos/reorganizacao-em-camadas.md`; `crates/wyd-db/migrations/0007_game_session.sql`; `crates/wyd-db/migrations/0023_views.sql`
 > Revisado em: 2026-12-15
 
-**Estado:** proposta de byte (2026-12-02) com implementação F2/L1 existente (2026-12-15): `Q-LC-1`/`Q-LC-2` aguardam captura do cliente; `Q-LC-3`/`Q-LC-4` decididas em 2026-12-06. O byte da célula 0 e a porta do host ainda são **proposta do autor desta página, não decisão do dono**; não bloqueiam `L1`–`L5`.
+**Estado:** proposta de byte (2026-12-02) com implementação F2/L1 existente (2026-12-15): `Q-LC-1`/`Q-LC-2` aguardam captura do cliente; `Q-LC-3`/`Q-LC-4` decididas em 2026-12-06. O byte da célula 0 e a porta do host ainda são **proposta do autor desta página, não decisão do dono**; não bloqueiam `L1`–`L6`.
 
 **Autor da proposta:** agente, a pedido do dono, em 2026-12-02. **Quem aceita:** dono do
 `wyd-launcher`. Tudo o que é escolha de byte está marcado como **proposta** (§2–§5) e numerado

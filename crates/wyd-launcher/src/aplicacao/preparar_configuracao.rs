@@ -72,7 +72,7 @@ pub fn salvar(
 ) -> Result<Gravacao, ConfigError> {
     let destino = dir.join(FILE_NAME);
     let bytes = cfg.to_bytes();
-    let anterior = arquivo.ler(&destino).ok().flatten();
+    let anterior = arquivo.ler(&destino).map_err(ConfigError::Io)?;
     if anterior.as_deref() == Some(bytes.as_slice()) {
         return Ok(Gravacao {
             path: destino,

@@ -29,9 +29,10 @@ pub use atualizacao::{FabricaFonte, PlanoAtualizacao};
 pub use configuracao::EntradaConfig;
 pub use erro::ErroApi;
 pub use estado::{Integridade, ManifestoLocal, SituacaoIntegridade};
+pub use jogo::JogoAberto;
 pub use tela::{ConfigEstado, Estado, ModoEstado};
 
-pub(crate) use atualizacao::FabricaHttp;
+use atualizacao::FabricaHttp;
 
 /// Ponto de entrada da janela no núcleo do launcher.
 ///

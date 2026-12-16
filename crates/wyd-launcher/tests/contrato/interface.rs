@@ -7,114 +7,19 @@
 use std::cell::RefCell;
 use std::collections::BTreeMap;
 use std::io;
-use std::path::{Path, PathBuf};
+use std::path::Path;
 use std::rc::Rc;
 
 use wyd_launcher::api::{
-    Api, EntradaConfig, ErroApi, FabricaFonte, ManifestoLocal, Progresso, SituacaoIntegridade,
+    Api, EntradaConfig, ErroApi, FabricaFonte, JogoAberto, ManifestoLocal, Progresso,
+    SituacaoIntegridade,
 };
 use wyd_launcher::dominio::assinatura::PublicKey;
 use wyd_launcher::dominio::integridade::sha256_hex;
 use wyd_launcher::modelo::manifesto::FileEntry;
-use wyd_launcher::porta::arquivo::Arquivo;
 use wyd_launcher::porta::fonte_http::Fonte;
-use wyd_launcher::porta::processo::Processo;
 
-#[derive(Default)]
-struct ArquivoMemoria {
-    arquivos: RefCell<BTreeMap<PathBuf, Vec<u8>>>,
-    escritas: RefCell<Vec<PathBuf>>,
-}
-
-impl ArquivoMemoria {
-    fn guardar(&self, caminho: &str, bytes: &[u8]) {
-        self.arquivos
-            .borrow_mut()
-            .insert(PathBuf::from(caminho), bytes.to_vec());
-    }
-}
-
-impl Arquivo for ArquivoMemoria {
-    fn ler(&self, caminho: &Path) -> io::Result<Option<Vec<u8>>> {
-        Ok(self.arquivos.borrow().get(caminho).cloned())
-    }
-
-    fn escrever(&self, caminho: &Path, bytes: &[u8]) -> io::Result<()> {
-        self.escritas.borrow_mut().push(caminho.to_path_buf());
-        self.arquivos
-            .borrow_mut()
-            .insert(caminho.to_path_buf(), bytes.to_vec());
-        Ok(())
-    }
-
-    fn criar_diretorios(&self, _caminho: &Path) -> io::Result<()> {
-        Ok(())
-    }
-
-    fn renomear(&self, origem: &Path, destino: &Path) -> io::Result<()> {
-        let mut mapa = self.arquivos.borrow_mut();
-        let bytes = mapa
-            .remove(origem)
-            .ok_or_else(|| io::Error::new(io::ErrorKind::NotFound, "origem ausente"))?;
-        mapa.insert(destino.to_path_buf(), bytes);
-        Ok(())
-    }
-
-    fn substituir(&self, origem: &Path, destino: &Path) -> io::Result<()> {
-        self.renomear(origem, destino)
-    }
-
-    fn remover(&self, caminho: &Path) -> io::Result<()> {
-        self.arquivos.borrow_mut().remove(caminho);
-        Ok(())
-    }
-
-    fn existe(&self, caminho: &Path) -> bool {
-        self.arquivos.borrow().contains_key(caminho)
-    }
-
-    fn eh_arquivo(&self, caminho: &Path) -> bool {
-        self.arquivos.borrow().contains_key(caminho)
-    }
-}
-
-struct ProcessoFalso {
-    chamadas: RefCell<Vec<(PathBuf, Vec<String>, PathBuf)>>,
-    erro: Option<i32>,
-    pid: u32,
-}
-
-impl ProcessoFalso {
-    fn ok() -> Self {
-        Self {
-            chamadas: RefCell::new(Vec::new()),
-            erro: None,
-            pid: 4242,
-        }
-    }
-
-    fn com_erro(codigo: i32) -> Self {
-        Self {
-            chamadas: RefCell::new(Vec::new()),
-            erro: Some(codigo),
-            pid: 0,
-        }
-    }
-}
-
-impl Processo for ProcessoFalso {
-    fn iniciar(&self, programa: &Path, argumentos: &[String], diretorio: &Path) -> io::Result<u32> {
-        self.chamadas.borrow_mut().push((
-            programa.to_path_buf(),
-            argumentos.to_vec(),
-            diretorio.to_path_buf(),
-        ));
-        if let Some(codigo) = self.erro {
-            return Err(io::Error::from_raw_os_error(codigo));
-        }
-        Ok(self.pid)
-    }
-}
+use super::aplicacao::{ArquivoMemoria, ProcessoFalso};
 
 struct FonteFalsa {
     arquivos: BTreeMap<String, Vec<u8>>,
@@ -275,7 +180,7 @@ fn manifesto_confia_assinatura_valida_e_recusa_assinatura_ruim() {
         arquivo,
         ProcessoFalso::ok(),
         FabricaFalsa::new(&[]),
-        vec![chave],
+        vec![chave.clone()],
     );
     match api.manifesto(dir) {
         ManifestoLocal::Invalido(detalhe) => {
@@ -289,6 +194,64 @@ fn manifesto_confia_assinatura_valida_e_recusa_assinatura_ruim() {
     };
     assert!(matches!(erro, ErroApi::ManifestoInvalido { .. }));
     assert!(erro.to_string().starts_with("manifesto reprovado:"));
+
+    let arquivo = ArquivoMemoria::default();
+    arquivo.guardar("/jogo/manifest.json", json.as_bytes());
+    let api = api_com(
+        arquivo,
+        ProcessoFalso::ok(),
+        FabricaFalsa::new(&[]),
+        vec![chave.clone()],
+    );
+    match api.manifesto(dir) {
+        ManifestoLocal::Confiavel {
+            assinado,
+            assinatura_ausente,
+            ..
+        } => {
+            assert!(assinado);
+            assert!(assinatura_ausente);
+        }
+        outro => panic!("manifesto sem .sig deveria ser confiável com aviso: {outro:?}"),
+    }
+    let plano = api.preparar_atualizacao(dir).expect("plano sem .sig");
+    assert!(plano.assinado());
+    assert!(plano.assinatura_ausente());
+    let integridade = api.integridade(dir);
+    assert!(integridade.assinado);
+    assert!(integridade.assinatura_ausente);
+    assert_eq!(integridade.selo(), "assinado");
+
+    let arquivo = ArquivoMemoria::default();
+    arquivo.guardar("/jogo/manifest.json", &[0xff, 0xfe]);
+    let api = api_com(
+        arquivo,
+        ProcessoFalso::ok(),
+        FabricaFalsa::new(&[]),
+        vec![chave.clone()],
+    );
+    match api.manifesto(dir) {
+        ManifestoLocal::Invalido(detalhe) => {
+            assert!(detalhe.contains("manifesto ilegível"), "{detalhe}");
+        }
+        outro => panic!("UTF-8 inválido no manifesto deveria reprovar: {outro:?}"),
+    }
+
+    let arquivo = ArquivoMemoria::default();
+    arquivo.guardar("/jogo/manifest.json", json.as_bytes());
+    arquivo.guardar("/jogo/manifest.json.sig", &[0xff]);
+    let api = api_com(
+        arquivo,
+        ProcessoFalso::ok(),
+        FabricaFalsa::new(&[]),
+        vec![chave],
+    );
+    match api.manifesto(dir) {
+        ManifestoLocal::Invalido(detalhe) => {
+            assert!(detalhe.contains("assinatura ilegível"), "{detalhe}");
+        }
+        outro => panic!("UTF-8 inválido na assinatura deveria reprovar: {outro:?}"),
+    }
 }
 
 #[test]
@@ -350,9 +313,14 @@ fn jogar_usa_as_portas_e_devolve_erros_tipados() {
         FabricaFalsa::new(&[]),
         Vec::new(),
     );
-    let aberto = api
-        .jogar(dir, "WYD.exe", Some(&entrada_teste()))
+    let observadas = Rc::new(RefCell::new(Vec::new()));
+    let destino = Rc::clone(&observadas);
+    let aberto: JogoAberto = api
+        .jogar_com_observador(dir, "WYD.exe", Some(&entrada_teste()), move |conferencia| {
+            destino.borrow_mut().push(conferencia.situacao)
+        })
         .expect("abrir");
+    assert_eq!(*observadas.borrow(), vec![SituacaoIntegridade::Ausente]);
     assert_eq!(aberto.pid, 4242);
     assert!(aberto.configuracao_aplicada);
     assert_eq!(aberto.dir, Path::new("/jogo"));
@@ -390,10 +358,20 @@ fn jogar_usa_as_portas_e_devolve_erros_tipados() {
         FabricaFalsa::new(&[]),
         Vec::new(),
     );
-    let erro = match api.jogar(dir, "WYD.exe", Some(&entrada_teste())) {
-        Err(erro) => erro,
-        Ok(_) => panic!("integridade divergente não abre"),
-    };
+    let observadas = Rc::new(RefCell::new(Vec::new()));
+    let destino = Rc::clone(&observadas);
+    let erro =
+        match api.jogar_com_observador(dir, "WYD.exe", Some(&entrada_teste()), move |conferencia| {
+            destino.borrow_mut().push(conferencia.situacao)
+        }) {
+            Err(erro) => erro,
+            Ok(_) => panic!("integridade divergente não abre"),
+        };
+    assert_eq!(
+        *observadas.borrow(),
+        vec![SituacaoIntegridade::Divergente],
+        "a conferência é observada uma única vez antes da recusa"
+    );
     match erro {
         ErroApi::IntegridadeDivergente { detalhe } => {
             assert!(detalhe.contains("divergente"), "{detalhe}");

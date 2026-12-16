@@ -2,16 +2,16 @@
 > Público: QA e desenvolvedor do `wyd-launcher`
 > Dono: equipe do wyd-launcher
 > Base: `AGENTS.md` §8; `wyd-launcher-0.1.0.md` §6; `wyd-protocol/docs/planos/plano-de-testes.md` (molde, não conteúdo)
-> Revisado em: 2026-12-15
+> Revisado em: 2026-12-16
 
-**Estado:** vigente (2026-12-15) — `L1`, `L2`, `L3`, `L4` e `L5` executados; a suíte está implementada, sem `#[ignore]`; a última cobertura medida no CI foi 89,70% de linha em 2026-12-03 (não remedida nesta entrega).
+**Estado:** vigente (2026-12-16) — `L1`, `L2`, `L3`, `L4`, `L5` e `L6` executados; a suíte está implementada, sem `#[ignore]`; a última cobertura medida no CI foi 89,70% de linha em 2026-12-03 (não remedida nesta entrega).
 
 ## Pirâmide e alvos
 
 | Nível | Alvo | O que prova | Dado |
 |---|---|---|---|
 | Unitário | `tests/unidade.rs` | canonização RFC 8785, ciclo de assinatura em memória, vetor SHA-256 e decodificação `.wyt` | funções puras |
-| Contrato | `tests/contrato.rs` | manifesto, assinatura, `Config.bin`, `serverlist.bin` dourado (encoder/decoder), schema publicado, guarda de pureza `modelo`/`domínio`/`aplicação` (sem `adaptador`/`api`), casos de uso com dublês de porta, adaptadores implementando as portas e fronteira da API fina da UI com dublês, erro/progresso tipados e varredura do `main.rs` | JSON, `.sig`, `.bin`, schema e fontes versionadas |
+| Contrato | `tests/contrato.rs` | manifesto, assinatura, `Config.bin`, `serverlist.bin` dourado (encoder/decoder), schema publicado, guarda de pureza `modelo`/`domínio`/`aplicação` (sem `adaptador`/`api`), guarda de importação entre camadas e teto de 300 linhas reprovando por nome, casos de uso com dublês de porta, adaptadores implementando as portas e fronteira da API fina da UI com dublês, erro/progresso tipados e varredura do `main.rs` e da UI | JSON, `.sig`, `.bin`, schema e fontes versionadas |
 | Integração | `tests/integracao.rs` | patch em disco e com dublê de `Fonte`, download por HTTP local, assinador como processo e roundtrip do `serverlist` | arquivos temporários, socket local, processo |
 | Sistema | (n/a) | — | — |
 | E2E | (n/a) | app nativo | — |
@@ -23,10 +23,10 @@ em `tests/<alvo>.rs` e sem `[[test]]` no manifesto; o assunto de cada um entra p
 | Alvo | Assuntos | Testes |
 |---|---|---:|
 | `unidade` | `rfc8785`, `ciclo-assinatura`, `hash`, `wyt` | 11 |
-| `contrato` | `schema`, `serverlist_golden`, `assinatura`, `manifesto`, `config_jogo`, `modelo_dominio`, `aplicacao`, `adaptadores`, `interface` | 49 |
+| `contrato` | `schema`, `serverlist_golden`, `assinatura`, `manifesto`, `config_jogo`, `modelo_dominio`, `aplicacao`, `adaptadores`, `interface`, `importacao` | 52 |
 | `integracao` | `atualizacao`, `assinador`, `patch`, `patch_duble`, `serverlist_integracao` | 28 |
 
-Os testes dos alvos mais os 67 de `src/` dão **155 testes** e **0** `#[ignore]`. A `L1` acrescentou
+Os testes dos alvos mais os 67 de `src/` dão **158 testes** e **0** `#[ignore]`. A `L1` acrescentou
 os vetores e recusas de `Config.bin` (`contrato/config_jogo.rs`), o vetor SHA-256
 (`unidade/hash.rs`), o encoder do `serverlist` igual ao golden, recusas de grupo/canal/slot/nome e
 o patch com dublê da porta `Fonte` (`integracao/patch_duble.rs`, sem socket). A `L2` acrescentou
@@ -35,7 +35,7 @@ o patch com dublê da porta `Fonte` (`integracao/patch_duble.rs`, sem socket). A
 integridade e canais com bytes/grade em memória. A `L3` acrescentou `contrato/aplicacao.rs` (9):
 varre `modelo`, `dominio` e `aplicacao` contra as mesmas chamadas proibidas e prova verificação,
 patch (sucesso, recusa e rollback), configuração e abertura com dublês em memória das portas
-`Arquivo`, `Fonte` e `Processo`. A `L4` acrescentou `contrato/adaptadores.rs` (3): confere que os adaptadores concretos implementam as portas, que os drivers ficam em `src/adaptador/` e que não leem confiança nem ambiente; o relógio é substituído por dublê. A `L5` acrescentou `contrato/interface.rs` (6): prova a API fina com `ArquivoMemoria`, `ProcessoFalso` e `FabricaFonte`/`Fonte` falsas — assinatura válida/inválida pelo fixture, estado e configuração pelas portas, abertura na ordem integridade → plano → configuração → processo com erros tipados (plano, divergência, elevação 740 e abertura), atualização com `Progresso` tipado e recusa de patch —, e varre `crates/wyd-launcher-ui/src/main.rs` proibindo `TrustStore`, `verify`, `patch::aplicar`, `FonteHttp` e módulos antigos, garantindo que a UI importa só `wyd_launcher::api`. As guardas de pureza de `modelo_dominio.rs` e `aplicacao.rs` passaram a proibir também `adaptador` e `api`. Antes eram 12
+`Arquivo`, `Fonte` e `Processo`. A `L4` acrescentou `contrato/adaptadores.rs` (3): confere que os adaptadores concretos implementam as portas, que os drivers ficam em `src/adaptador/` e que não leem confiança nem ambiente; o relógio é substituído por dublê, e `ArquivoLocal` e `FonteDeDiretorio` são exercitados em diretório temporário. A `L5` acrescentou `contrato/interface.rs` (6): prova a API fina com `ArquivoMemoria`, `ProcessoFalso` e `FabricaFonte`/`Fonte` falsas — assinatura válida/inválida pelo fixture, assinatura ausente e UTF-8 inválido, estado e configuração pelas portas, abertura na ordem integridade → plano → configuração → processo com erros tipados (plano, divergência, elevação 740 e abertura), observador da integridade chamado uma única vez, atualização com `Progresso` tipado, `PlanoAtualizacao::assinatura_ausente` e recusa de patch —, e varre `crates/wyd-launcher-ui/src/main.rs` proibindo `TrustStore`, `verify`, `patch::aplicar`, `FonteHttp` e módulos antigos, garantindo que a UI importa só `wyd_launcher::api`. As guardas de pureza de `modelo_dominio.rs` e `aplicacao.rs` compartilham a varredura (`modelo_dominio.rs`) e proíbem `adaptador`/`api`, relógio, macros de ambiente e, em `modelo`/`domínio`, também `porta`/`aplicacao`. A `L6` acrescentou `contrato/importacao.rs` (3): varre `src/modelo`, `src/dominio` e `src/aplicacao` contra `crate::adaptador`/`adaptador::`/`crate::api`/`api::`, varre todos os `.rs` de `crates/wyd-launcher-ui/src` garantindo que só `wyd_launcher::api` é importado e reprova nomeando qualquer arquivo de `crates/wyd-launcher/src` acima de 300 linhas; os três arquivos acima do teto (`modelo/configuracao.rs` 679, `dominio/verificacao.rs` 391 e `dominio/assinatura.rs` 304) foram divididos em 14 módulos, todos ≤300 (maior `dominio/canonizacao.rs`, 262), preservando os 67 testes de `src/` e as fachadas. Antes eram 12
 arquivos soltos, 14 binários e testes: o `patch_1_0_0.rs` saiu em 2026-12-11, com a decisão do
 §5.4 de `ajustes-devops.md`, e levou os seus testes. Nenhum comportamento planejado ficou sem
 alvo; a pasta `tests/propriedade/` continua só planejada, e o domínio `antiskip` da verificação reprova
@@ -55,6 +55,7 @@ A paridade com os arquivos reais do cliente 7662 — inclusive os `.wyt` de `wyd
 6. **Sem segredo no binário:** varredura de binário.
 7. **Updater:** update disponível/indisponível.
 8. **Fronteira da UI:** a UI importa só `wyd_launcher::api`, recebe erro e progresso tipados e não verifica assinatura nem aplica patch.
+9. **Camadas e teto:** `modelo`, `dominio` e `aplicacao` não importam `adaptador` nem `api`; nenhum arquivo de `src/` passa de 300 linhas e a guarda reprova pelo nome do módulo.
 
 ## Isolamento
 

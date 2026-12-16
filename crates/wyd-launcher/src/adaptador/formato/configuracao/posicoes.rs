@@ -1,7 +1,9 @@
 //! Posições de `Config.bin`: `short Config[14]` após o cabeçalho de 2 bytes.
 
-const QUANTIDADE: usize = 14;
+use crate::modelo::configuracao::TAMANHO;
+
 const INICIO: usize = 2;
+const QUANTIDADE: usize = (TAMANHO - INICIO) / 2;
 
 pub(super) fn ler(bytes: &[u8]) -> [i16; QUANTIDADE] {
     let mut bruto = [0i16; QUANTIDADE];

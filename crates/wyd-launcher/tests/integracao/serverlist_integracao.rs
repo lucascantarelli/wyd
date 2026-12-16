@@ -47,6 +47,18 @@ fn sn_roundtrip_com_identidade() {
     assert_eq!(info.counters[1], 2);
     assert_eq!(info.counters[2], 3);
     assert_eq!(channel_row_count(&info), 2);
+
+    let mut um_so = BTreeMap::new();
+    um_so.insert(1, "WYD".to_string());
+    let mut anterior = info.clone();
+    anterior.first_byte = 0x42;
+    anterior.counters[0] = 4;
+    let reescrito = build_sn(&[1], Some(&anterior), &um_so).unwrap();
+    let segundo = parse_sn(&reescrito).unwrap();
+    assert_eq!(segundo.first_byte, 0x42);
+    assert_eq!(segundo.counters[0], 4);
+    assert_eq!(segundo.names[1], "WYD");
+    assert_eq!(segundo.names[2], "");
 }
 
 #[test]
@@ -85,6 +97,13 @@ fn build_rejeita_endereco_longo() {
     }];
     let grid = decode(&build(&limite).expect("63 bytes cabem")).expect("decodifica");
     assert_eq!(grid[0][0], "a".repeat(63));
+    assert!(matches!(
+        build(&[]),
+        Err(ServerlistError::TamanhoInvalido {
+            esperado: 1,
+            obtido: 0
+        })
+    ));
 }
 
 #[test]

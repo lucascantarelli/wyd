@@ -31,11 +31,16 @@ fn recusa_schema_desconhecido() {
 #[test]
 fn recusa_caminho_que_escapa_da_raiz() {
     for caminho in [
+        "",
+        ".",
         "../fora.bin",
         "/absoluto.bin",
         "C:/windows.bin",
         "a\\b.bin",
         "a//b.bin",
+        "a/./b.bin",
+        "a/../b.bin",
+        "a/",
     ] {
         let texto = manifesto(&arquivo(caminho, HASH));
         assert!(
@@ -70,6 +75,11 @@ fn recusa_hash_fora_do_formato() {
             "aceitou {hash}"
         );
     }
+    let texto = manifesto(&arquivo("a.bin", HASH)).replacen(HASH, "abc", 1);
+    assert!(matches!(
+        Manifest::from_json(&texto),
+        Err(ManifestError::ClientBuild(_))
+    ));
 }
 
 #[test]
@@ -93,20 +103,27 @@ fn recusa_url_que_nao_e_https() {
 
 #[test]
 fn recusa_versao_fora_do_semver() {
-    for versao in ["1.0", "1.0.0.0", "v1.0.0", "1.0.x"] {
-        let texto = manifesto(&arquivo("a.bin", HASH)).replace(
-            "\"version\":\"1.0.0\"",
-            &format!("\"version\":\"{versao}\""),
+    for campo in ["version", "min_version"] {
+        for versao in ["1.0", "1.0.0.0", "v1.0.0", "1.0.x"] {
+            let texto = manifesto(&arquivo("a.bin", HASH)).replace(
+                &format!("\"{campo}\":\"1.0.0\""),
+                &format!("\"{campo}\":\"{versao}\""),
+            );
+            assert!(
+                matches!(
+                    Manifest::from_json(&texto),
+                    Err(ManifestError::Semver { campo: nome, .. }) if nome == campo
+                ),
+                "aceitou {versao} em {campo}"
+            );
+        }
+        let vazio = manifesto(&arquivo("a.bin", HASH)).replace(
+            &format!("\"{campo}\":\"1.0.0\""),
+            &format!("\"{campo}\":\"   \""),
         );
-        assert!(
-            matches!(
-                Manifest::from_json(&texto),
-                Err(ManifestError::Semver {
-                    campo: "version",
-                    ..
-                })
-            ),
-            "aceitou {versao}"
+        assert_eq!(
+            Manifest::from_json(&vazio),
+            Err(ManifestError::Empty(campo))
         );
     }
 }
@@ -131,7 +148,9 @@ fn recusa_campo_desconhecido() {
 fn reconhece_semver() {
     assert!(is_semver("1.0.0"));
     assert!(is_semver("10.20.30"));
+    assert!(!is_semver(""));
     assert!(!is_semver("1.0"));
+    assert!(!is_semver("1..0"));
     assert!(!is_semver("1.0.0-rc1"));
 }
 
@@ -139,5 +158,6 @@ fn reconhece_semver() {
 fn reconhece_sha256_canonico() {
     assert!(is_sha256(HASH));
     assert!(!is_sha256(&HASH.to_uppercase()));
+    assert!(!is_sha256(&HASH[..63]));
     assert!(!is_sha256(""));
 }

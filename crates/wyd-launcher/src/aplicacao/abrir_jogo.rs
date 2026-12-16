@@ -112,7 +112,6 @@ pub fn planejar(
     if nome.is_empty()
         || nome.contains('/')
         || nome.contains('\\')
-        || nome == ".."
         || nome.contains("..")
         || Path::new(nome).is_absolute()
     {
@@ -141,7 +140,7 @@ pub fn abrir(processo: &dyn Processo, plano: &Plano) -> Result<Aberto, JogoError
     })
 }
 
-/// Caminho completo usado pela janela: planejar → abrir.
+/// Caminho completo da fachada e dos testes: planejar → abrir.
 pub fn iniciar(
     arquivo: &dyn Arquivo,
     processo: &dyn Processo,

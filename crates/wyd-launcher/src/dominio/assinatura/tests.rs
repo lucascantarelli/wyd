@@ -78,18 +78,36 @@ fn recusa_chave_fora_do_formato() {
         super::verificar(MANIFESTO, &sig, &chave),
         Err(SignatureError::KeyEncoding(_))
     ));
+    let ponto_invalido = PublicKey {
+        key_id: "fora-da-curva".to_string(),
+        // y = 2 em little-endian não é ponto da curva Ed25519.
+        hex: format!("02{}", "00".repeat(31)),
+    };
+    assert!(matches!(
+        super::verificar(MANIFESTO, &sig, &ponto_invalido),
+        Err(SignatureError::PublicKey(_))
+    ));
 }
 
 #[test]
 fn trust_store_recusa_chave_desconhecida() {
     let (assinador, chave) = par(7);
     let sig = assinar(&assinador, MANIFESTO);
-    let store = TrustStore::new([chave]);
+    let store = TrustStore::new([chave.clone()]);
     assert_eq!(
         store.verify("nao-existe", MANIFESTO, &sig),
         Err(SignatureError::UnknownKey("nao-existe".to_string()))
     );
     assert_eq!(store.keys().len(), 1);
+
+    let (_, outra) = par(9);
+    let duplicada = PublicKey {
+        key_id: chave.key_id.clone(),
+        hex: outra.hex,
+    };
+    let store = TrustStore::new([chave.clone(), duplicada]);
+    assert_eq!(store.verify(&chave.key_id, MANIFESTO, &sig), Ok(()));
+    assert_eq!(store.keys().len(), 2);
 }
 
 #[test]

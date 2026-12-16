@@ -1,6 +1,6 @@
 //! Download dos arquivos do patch (`RF-LCH-003`, `ADR-LCH-0001` §4).
 //!
-//! O módulo `patch` diz de onde vêm os bytes ([`Fonte`]); este é o lado que o jogador usa:
+//! A porta [`Fonte`] diz de onde vêm os bytes; este é o lado que o jogador usa:
 //! baixa a `url` declarada em cada arquivo do manifesto por HTTPS, com tempo limite, lendo o
 //! corpo em blocos para o progresso ser visível. A conferência de tamanho e `sha256` continua
 //! sendo de [`crate::aplicacao::aplicar_atualizacao`] — aqui só se entrega bytes; patch
@@ -116,14 +116,13 @@ impl Fonte for FonteHttp {
         }
 
         self.indice += 1;
-        let resposta = self.cliente.get(url).send().map_err(erro_io)?;
+        let mut resposta = self.cliente.get(url).send().map_err(erro_io)?;
         let codigo = resposta.status();
         if !codigo.is_success() {
             return Err(io::Error::other(format!("{url}: HTTP {codigo}")));
         }
 
         self.avisar(arquivo, 0);
-        let mut resposta = resposta;
         let mut bytes = Vec::with_capacity(arquivo.size.min(RESERVA_MAXIMA) as usize);
         let mut bloco = [0_u8; BLOCO];
         loop {
@@ -172,6 +171,7 @@ mod tests {
         assert!(url_permitida("https://exemplo.invalid/a.bin"));
         assert!(url_permitida("http://127.0.0.1:8080/a.bin"));
         assert!(url_permitida("http://localhost/a.bin"));
+        assert!(url_permitida("http://[::1]:8080/a.bin"));
     }
 
     #[test]

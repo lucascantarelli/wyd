@@ -39,7 +39,7 @@
 //!    que o cliente recortaria silenciosamente é [`ConfigError::Valor`]. O valor que já estava
 //!    no arquivo não passa por essa checagem: só quem chama um `definir_*` é cobrado.
 //!
-//! O codec binário fica em [`crate::adaptador::formato::configuracao`] e a leitura/gravação
+//! O codec binário fica em `adaptador/formato/configuracao` e a leitura/gravação
 //! atômica com backup em [`crate::aplicacao::preparar_configuracao`]; este módulo não chama
 //! `std::fs`.
 

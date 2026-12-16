@@ -6,33 +6,20 @@
 //! fachadas nem para as camadas puras.
 
 use std::fs;
-use std::path::{Path, PathBuf};
+use std::io;
+use std::path::Path;
 use std::time::Instant;
 
+use super::modelo_dominio::arquivos_rust;
 use wyd_launcher::adaptador::arquivo::{ArquivoLocal, FonteDeDiretorio};
 use wyd_launcher::adaptador::http::FonteHttp;
 use wyd_launcher::adaptador::processo::ProcessoLocal;
 use wyd_launcher::adaptador::relogio::RelogioLocal;
+use wyd_launcher::modelo::manifesto::FileEntry;
 use wyd_launcher::porta::arquivo::Arquivo;
 use wyd_launcher::porta::fonte_http::Fonte;
 use wyd_launcher::porta::processo::Processo;
 use wyd_launcher::porta::relogio::Relogio;
-
-fn arquivos(dir: &Path) -> Vec<PathBuf> {
-    let mut saida = Vec::new();
-    let mut pendentes = vec![dir.to_path_buf()];
-    while let Some(atual) = pendentes.pop() {
-        for entrada in fs::read_dir(&atual).expect("ler diretório do adaptador") {
-            let caminho = entrada.expect("entrada").path();
-            if caminho.is_dir() {
-                pendentes.push(caminho);
-            } else if caminho.extension().is_some_and(|ext| ext == "rs") {
-                saida.push(caminho);
-            }
-        }
-    }
-    saida
-}
 
 #[test]
 fn adaptadores_implementam_as_portas_e_substituem_o_duble() {
@@ -60,6 +47,48 @@ fn adaptadores_implementam_as_portas_e_substituem_o_duble() {
     let marco = Instant::now();
     assert_eq!(medir(&RelogioFixo(marco)), marco);
     assert!(medir(&RelogioLocal) >= marco);
+
+    let dir = tempfile::tempdir().expect("temporário");
+    let arquivo = ArquivoLocal;
+    let caminho = dir.path().join("a.bin");
+    assert_eq!(arquivo.ler(&caminho).expect("lê ausente"), None);
+    arquivo.escrever(&caminho, b"um").expect("escreve");
+    assert!(arquivo.existe(&caminho));
+    assert!(arquivo.eh_arquivo(&caminho));
+    assert_eq!(arquivo.ler(&caminho).expect("lê"), Some(b"um".to_vec()));
+    let origem = dir.path().join("origem.bin");
+    arquivo.escrever(&origem, b"dois").expect("escreve origem");
+    arquivo.substituir(&origem, &caminho).expect("substitui");
+    assert_eq!(
+        arquivo.ler(&caminho).expect("lê substituído"),
+        Some(b"dois".to_vec())
+    );
+    assert!(!arquivo.existe(&origem));
+    let nova_pasta = dir.path().join("sub");
+    arquivo
+        .criar_diretorios(&nova_pasta)
+        .expect("cria diretório");
+    assert!(nova_pasta.is_dir());
+    let renomeado = dir.path().join("renomeado.bin");
+    arquivo.renomear(&caminho, &renomeado).expect("renomeia");
+    assert_eq!(arquivo.ler(&caminho).expect("lê antigo"), None);
+    arquivo.remover(&renomeado).expect("remove");
+    assert!(!arquivo.existe(&renomeado));
+
+    let pacote = dir.path().join("pacote");
+    fs::create_dir_all(&pacote).expect("cria pacote");
+    fs::write(pacote.join("a.bin"), b"bytes").expect("fixture");
+    let mut entrada = FileEntry {
+        path: "a.bin".to_string(),
+        size: 5,
+        sha256: String::new(),
+        url: None,
+    };
+    let mut fonte = FonteDeDiretorio::new(&pacote);
+    assert_eq!(fonte.ler(&entrada).expect("lê diretório"), b"bytes");
+    entrada.path = "ausente.bin".to_string();
+    let erro = fonte.ler(&entrada).expect_err("arquivo ausente");
+    assert_eq!(erro.kind(), io::ErrorKind::NotFound);
 }
 
 #[test]
@@ -104,6 +133,11 @@ fn detalhes_concretos_vivem_em_src_adaptador() {
         relogio.contains("Instant::now"),
         "driver de relógio fora do adaptador"
     );
+    let fonte = fs::read_to_string(raiz.join("arquivo/fonte_diretorio.rs")).expect("ler fonte");
+    assert!(
+        fonte.contains("fs::read"),
+        "driver da fonte de diretório fora do adaptador"
+    );
 }
 
 #[test]
@@ -118,7 +152,7 @@ fn adaptadores_nao_decidem_confianca_nem_leem_ambiente() {
         "verificar_manifesto",
     ];
     let mut visitados = 0_usize;
-    for arquivo in arquivos(&raiz) {
+    for arquivo in arquivos_rust(&raiz) {
         visitados += 1;
         let texto = fs::read_to_string(&arquivo).expect("ler fonte do adaptador");
         for (numero, linha) in texto.lines().enumerate() {

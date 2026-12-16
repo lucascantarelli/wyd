@@ -1,4 +1,4 @@
-//! Leitura e gravação do `Config.bin` — fachada do adaptador local.
+//! Leitura e gravação do `Config.bin` — fachada do caso de uso com adaptador local.
 //!
 //! O modelo, a tabela de modos e a validação de faixa moram em
 //! [`crate::modelo::configuracao`]; o caso de uso mora em

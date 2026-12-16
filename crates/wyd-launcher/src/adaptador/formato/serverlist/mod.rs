@@ -1,11 +1,11 @@
 //! Formato do `serverlist.bin` (7040 B) e do `sn.bin` (143 B) do cliente 7662.
 //!
-//! Porte fiel do gerador de referência do legado (`serverlist.mjs`) e do leiaute medido em
-//! `deprecated/docs/cliente/formatos.md` §3–§4. Cada célula de 64 B é ASCII terminado em NUL com
-//! cada byte somado de [`OBFUSCATION_KEY[63 - i]`]; decodificar é subtrair a mesma tabela na
-//! ordem invertida. O modelo (`Entrada`, `CanalJogo`, `SnInfo`) e as regras puras ficam em
-//! [`crate::modelo::canal`] e [`crate::dominio::lista_servidores`]; este adaptador guarda o
-//! codec binário.
+//! Porte fiel do gerador de referência do legado (`serverlist.mjs`) e do leiaute medido no
+//! cliente 7662, fixado em `tests/fixtures/serverlist/golden-7662.bin`. Cada célula de 64 B é
+//! ASCII terminado em NUL com cada byte somado de [`OBFUSCATION_KEY[63 - i]`]; decodificar é
+//! subtrair a mesma tabela na ordem invertida. O modelo (`Entrada`, `CanalJogo`, `SnInfo`) e as
+//! regras puras ficam em [`crate::modelo::canal`] e [`crate::dominio::lista_servidores`]; este
+//! adaptador guarda o codec binário.
 
 mod bin;
 mod erro;
@@ -30,6 +30,12 @@ pub const NAME_LEN: usize = 9;
 pub const SN_SLOTS: usize = 11;
 /// Offset dos contadores no `sn.bin`.
 pub const COUNTER_OFFSET: usize = 99;
+
+/// Converte uma célula terminada em NUL em texto (UTF-8 tolerante).
+fn texto_celula(bytes: &[u8]) -> String {
+    let fim = bytes.iter().position(|&b| b == 0).unwrap_or(bytes.len());
+    String::from_utf8_lossy(&bytes[..fim]).into_owned()
+}
 
 /// Tabela estática que o legado soma a cada byte (`Basedef.cpp:6927`).
 pub const OBFUSCATION_KEY: [u8; ADDR_LEN] = [

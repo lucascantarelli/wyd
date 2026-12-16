@@ -58,10 +58,10 @@ planos do launcher e da UI registram as mesmas respostas no bloco **Início do p
 | `Q4` matriz | **B** — matriz reduzida | a prova cita a revisão §2 por sistema |
 | `Q8` D4, UI | **A** — entrada sem WebView | a UI do launcher ganha entrada com piso de 70% na fase `U0` |
 | `Q9` ramo | **A** — piso pelo `lcov.info` | a meta de 85% de ramo passa a ter passo |
-| `Q11` teto | **A** — 300, alvo 150, guarda | os arquivos de `src/` acima do teto viram dívida em `L2`–`L6`; após a `L5` restam os mesmos 3 (`modelo/configuracao.rs` 679, `dominio/verificacao.rs` 391, `dominio/assinatura.rs` 304); a API foi dividida em arquivos de até 243 linhas |
+| `Q11` teto | **A** — 300, alvo 150, guarda | os arquivos de `src/` acima do teto viraram dívida em `L2`–`L6` e foram divididos na `L6` (`modelo/configuracao/` 696, `dominio/verificacao/` 421 e `dominio/assinatura/` 324 em 14 módulos, todos ≤300; maior `dominio/canonizacao.rs`, 262); a API foi dividida em arquivos de até 240 linhas (`api/estado.rs`); a guarda em `tests/contrato/importacao.rs` reprova pelo nome |
 | `Q13` GAP | **A** — seção e item | citação mantém seção, número e data |
 | `Q14` registro | **A** — `lacunas.md` + §3.2 | esta tabela é o registro da decisão |
 | `Q16` UI | **A** — UI segue no launcher | a UI não vira sistema próprio |
 | `Q17` verificação | **A** — aceite documental | a verificação roda na fase `L0` e no primeiro PR |
 | `Q18` alvo | **A** — meta de leitura | o alvo de 150 está no §3.1 dos dois planos do launcher |
-| `Q19` guarda | **A** — teste na fase de guarda | a guarda por nome de módulo está em `L6`, e em `U6` para a UI |
+| `Q19` guarda | **A** — teste na fase de guarda | a guarda por nome de módulo está em `L6` (executada em `tests/contrato/importacao.rs`), e em `U6` para a UI |

@@ -10,7 +10,7 @@
 
 **Estado:** decisões de 2026-11-23 em execução (2026-12-15). `Q-LCH-1`–`Q-LCH-4` foram respondidas
 pelo dono (= A, §4); o manifesto, a canonização, a assinatura, o patch e a lista de canais têm código e
-testes (`wyd-launcher` com 155 testes verdes e `wyd-launcher-ui` com 21 em 2026-12-15, `L0`–`L5` executados); instalador NSIS e updater não existem, e o
+testes (`wyd-launcher` com 158 testes verdes e `wyd-launcher-ui` com 21 em 2026-12-15, `L0`–`L6` executados); instalador NSIS e updater não existem, e o
 conteúdo de canais (`Q-LC-1`/`Q-LC-2`) aguarda captura do cliente. Os números da §2 são medições
 históricas de 2026-11-29; o painel atual está em `docs/planos/metricas.md`.
 

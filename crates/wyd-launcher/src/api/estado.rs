@@ -52,15 +52,19 @@ pub struct Integridade {
     pub assinatura_ausente: bool,
 }
 
+fn selo(assinado: bool) -> &'static str {
+    if assinado {
+        "assinado"
+    } else {
+        "não assinado"
+    }
+}
+
 impl Integridade {
     /// Selo textual de assinatura usado nos logs.
     #[must_use]
     pub fn selo(&self) -> &'static str {
-        if self.assinado {
-            "assinado"
-        } else {
-            "não assinado"
-        }
+        selo(self.assinado)
     }
 }
 
@@ -150,11 +154,8 @@ impl Api {
             };
             if let Some(sig_texto) = sig_texto {
                 let store = TrustStore::new(self.chaves.iter().cloned());
-                let key_id = manifesto
-                    .key_id
-                    .clone()
-                    .unwrap_or_else(|| "default".to_string());
-                if let Err(erro) = store.verify(&key_id, &texto_json, &sig_texto) {
+                let key_id = manifesto.key_id.as_deref().unwrap_or("default");
+                if let Err(erro) = store.verify(key_id, &texto_json, &sig_texto) {
                     return ManifestoLocal::Invalido(format!("assinatura inválida: {erro}"));
                 }
             }
@@ -202,21 +203,18 @@ impl Api {
         };
 
         match verificar_manifesto::verificar(&manifesto, self.arquivo.as_ref(), dir) {
-            Ok(relatorio) if relatorio.is_ok() => {
-                let selo = if assinado {
-                    "assinado"
-                } else {
-                    "não assinado"
-                };
-                Integridade {
-                    situacao: SituacaoIntegridade::Ok,
-                    detalhe: format!("{} arquivo(s) íntegro(s) ({selo})", relatorio.checked),
-                    arquivos: relatorio.checked,
-                    divergencias: 0,
-                    assinado,
-                    assinatura_ausente,
-                }
-            }
+            Ok(relatorio) if relatorio.is_ok() => Integridade {
+                situacao: SituacaoIntegridade::Ok,
+                detalhe: format!(
+                    "{} arquivo(s) íntegro(s) ({})",
+                    relatorio.checked,
+                    selo(assinado)
+                ),
+                arquivos: relatorio.checked,
+                divergencias: 0,
+                assinado,
+                assinatura_ausente,
+            },
             Ok(relatorio) => Integridade {
                 situacao: SituacaoIntegridade::Divergente,
                 detalhe: format!(

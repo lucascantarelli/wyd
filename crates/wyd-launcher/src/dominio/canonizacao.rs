@@ -2,8 +2,8 @@
 //!
 //! O `ADR-LCH-0001` fixa RFC 8785: UTF-8 sem BOM, sem espaço insignificante, chaves ordenadas por
 //! unidade de código UTF-16, números na forma do `Number::toString` do ECMAScript e sem quebra de
-//! linha final. Este módulo implementa só a transformação — quem assina e quem verifica entram com
-//! `LLCH-03`.
+//! linha final. Este módulo implementa só a transformação; assinar e verificar a assinatura vivem
+//! em [`crate::dominio::assinatura`].
 //!
 //! Limites declarados: o `serde_json` descarta chave repetida na leitura (a última vence), então
 //! documento com chave duplicada não é recusado aqui; número que não cabe em `f64` exato é recusado
@@ -221,8 +221,12 @@ mod tests {
             (json!(1.0), "1"),
             (json!(0.1), "0.1"),
             (json!(-0.0), "0"),
+            (json!(-1.5), "-1.5"),
+            (json!(-0.000001), "-0.000001"),
             (json!(1e21), "1e+21"),
+            (json!(-1e21), "-1e+21"),
             (json!(1e-7), "1e-7"),
+            (json!(1.5e-7), "1.5e-7"),
             (json!(1e300), "1e+300"),
             (json!(1e-300), "1e-300"),
             (json!(1500.0), "1500"),

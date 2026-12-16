@@ -11,7 +11,7 @@
 //! Este módulo não conhece filesystem nem HTTP: recebe [`Fonte`] e [`Arquivo`] por injeção.
 
 use std::io;
-use std::path::Path;
+use std::path::{Path, PathBuf};
 
 use thiserror::Error;
 
@@ -75,9 +75,9 @@ pub enum PatchError {
 
 /// Um arquivo já commitado, com o que é preciso para desfazer.
 struct Feito {
-    destino: std::path::PathBuf,
-    backup: Option<std::path::PathBuf>,
-    temporario: std::path::PathBuf,
+    destino: PathBuf,
+    backup: Option<PathBuf>,
+    temporario: PathBuf,
 }
 
 /// Aplica o manifesto sob `raiz`, lendo os bytes de `fonte` e usando `arquivo` como filesystem.
@@ -144,7 +144,8 @@ pub fn aplicar(
     })
 }
 
-/// Commita um arquivo; em falha devolve o caminho e o erro, sem desfazer sozinho.
+/// Commita um arquivo já validado na conferência; em falha devolve o caminho e o erro, sem
+/// desfazer sozinho.
 fn commitar(
     arquivo: &dyn Arquivo,
     raiz: &Path,
@@ -153,12 +154,6 @@ fn commitar(
     indice: usize,
     feitos: &mut Vec<Feito>,
 ) -> Result<(), (String, io::Error)> {
-    if !integridade::caminho_dentro_da_raiz(relativo) {
-        return Err((
-            relativo.to_string(),
-            io::Error::new(io::ErrorKind::InvalidInput, "caminho fora da raiz"),
-        ));
-    }
     let destino = raiz.join(relativo);
     let pai = destino.parent().ok_or_else(|| {
         (

@@ -1,4 +1,4 @@
-//! Verificação do manifesto contra o disco (`LCLI-02`) — fachada do adaptador local.
+//! Verificação do manifesto contra o disco (`LCLI-02`) — fachada do caso de uso com adaptador local.
 //!
 //! O caso de uso mora em [`crate::aplicacao::verificar_manifesto`] e recebe a porta
 //! [`crate::porta::arquivo::Arquivo`]. Esta fachada mantém a assinatura histórica

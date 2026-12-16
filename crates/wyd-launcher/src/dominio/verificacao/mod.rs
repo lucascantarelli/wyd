@@ -5,7 +5,8 @@
 //! repetem ou se um hash não é SHA-256, o manifesto é recusado antes de tocar no disco.
 //!
 //! A comparação com bytes medidos também é pura: [`conferir_bytes`] e [`conferir_medicao`]
-//! classificam divergência sem abrir arquivo. Quem lê o disco é o módulo de topo [`crate::verify`].
+//! classificam divergência sem abrir arquivo. A leitura do disco fica no adaptador, injetado pela
+//! fachada [`mod@crate::verify`].
 
 mod erro;
 mod manifesto;

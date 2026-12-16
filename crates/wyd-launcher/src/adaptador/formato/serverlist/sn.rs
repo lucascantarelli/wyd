@@ -2,7 +2,7 @@
 
 use std::collections::BTreeMap;
 
-use super::{ServerlistError, COUNTER_OFFSET, NAME_LEN, SN_SIZE, SN_SLOTS};
+use super::{texto_celula, ServerlistError, COUNTER_OFFSET, NAME_LEN, SN_SIZE, SN_SLOTS};
 use crate::dominio::lista_servidores::channel_row_count;
 use crate::modelo::canal::SnInfo;
 
@@ -17,9 +17,7 @@ pub fn parse_sn(buf: &[u8]) -> Result<SnInfo, ServerlistError> {
     let mut names = Vec::with_capacity(SN_SLOTS);
     for slot in 0..SN_SLOTS {
         let start = slot * NAME_LEN;
-        let slice = &buf[start..start + NAME_LEN];
-        let end = slice.iter().position(|&b| b == 0).unwrap_or(NAME_LEN);
-        names.push(String::from_utf8_lossy(&slice[..end]).to_string());
+        names.push(texto_celula(&buf[start..start + NAME_LEN]));
     }
     let mut counters = Vec::with_capacity(SN_SLOTS);
     for slot in 0..SN_SLOTS {

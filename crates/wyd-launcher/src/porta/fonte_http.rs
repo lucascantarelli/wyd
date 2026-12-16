@@ -1,7 +1,8 @@
 //! Porta de aquisição dos arquivos do patch.
 //!
-//! O launcher real baixa por HTTPS (`crate::http::FonteHttp`); o teste lê de diretório ou de um
-//! dublê. A aplicação recebe esta porta e não conhece `reqwest`.
+//! O launcher real baixa por HTTPS ([`crate::adaptador::http::FonteHttp`], exposto pela fachada
+//! [`crate::http`]); [`crate::adaptador::arquivo::FonteDeDiretorio`] lê de diretório e os testes
+//! usam dublês. A aplicação recebe esta porta e não conhece `reqwest`.
 
 use std::io;
 

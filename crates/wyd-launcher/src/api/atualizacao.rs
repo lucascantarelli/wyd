@@ -24,7 +24,7 @@ pub trait FabricaFonte {
 }
 
 /// Fábrica concreta da API local: `FonteHttp` em blocos com progresso.
-pub(crate) struct FabricaHttp;
+pub(super) struct FabricaHttp;
 
 impl FabricaFonte for FabricaHttp {
     fn criar(
@@ -41,12 +41,13 @@ impl FabricaFonte for FabricaHttp {
 
 /// Manifesto já aprovado pela forma e, quando havia chave, pela assinatura.
 ///
-/// A janela só lê `total` e `assinado` para log; o manifesto e o download continuam dentro
-/// da API.
+/// A janela só lê `total`, `assinado` e `assinatura_ausente` para log; o manifesto e o
+/// download continuam dentro da API.
 pub struct PlanoAtualizacao {
-    pub(crate) manifesto: Manifest,
+    manifesto: Manifest,
     total: usize,
     assinado: bool,
+    assinatura_ausente: bool,
 }
 
 impl PlanoAtualizacao {
@@ -61,6 +62,12 @@ impl PlanoAtualizacao {
     pub fn assinado(&self) -> bool {
         self.assinado
     }
+
+    /// `true` quando havia chave, mas `manifest.json.sig` não existia.
+    #[must_use]
+    pub fn assinatura_ausente(&self) -> bool {
+        self.assinatura_ausente
+    }
 }
 
 impl Api {
@@ -69,12 +76,12 @@ impl Api {
     /// Manifesto ausente ou reprovado vira erro tipado; a janela não decide confiança nem lê
     /// assinatura.
     pub fn preparar_atualizacao(&self, dir: &Path) -> Result<PlanoAtualizacao, ErroApi> {
-        let (manifesto, assinado) = match self.manifesto(dir) {
+        let (manifesto, assinado, assinatura_ausente) = match self.manifesto(dir) {
             ManifestoLocal::Confiavel {
                 manifesto,
                 assinado,
-                ..
-            } => (manifesto, assinado),
+                assinatura_ausente,
+            } => (manifesto, assinado, assinatura_ausente),
             ManifestoLocal::Ausente(detalhe) => {
                 return Err(ErroApi::ManifestoAusente { detalhe });
             }
@@ -87,12 +94,13 @@ impl Api {
             manifesto,
             total,
             assinado,
+            assinatura_ausente,
         })
     }
 
     /// Baixa os arquivos do plano e aplica o patch conferindo tamanho e `sha256`.
     ///
-    /// A conferência e o rollback ficam em [`aplicacao::aplicar_atualizacao`]; a fonte entrega
+    /// A conferência e o rollback ficam em [`crate::aplicacao::aplicar_atualizacao`]; a fonte entrega
     /// os bytes e recebe o observador de progresso tipado. Erro de hash, tamanho ou fonte volta
     /// tipado em [`ErroApi`] sem deixar arquivo parcial na pasta.
     pub fn aplicar_atualizacao(

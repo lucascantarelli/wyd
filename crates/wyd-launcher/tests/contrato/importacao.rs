@@ -5,26 +5,11 @@
 //! `adaptador` nem `api`; a janela só importa `wyd_launcher::api`; nenhum arquivo de `src/`
 //! passa de 300 linhas.
 
-use std::path::{Path, PathBuf};
+use std::path::Path;
+
+use super::modelo_dominio::arquivos_rust;
 
 const TETO_DE_LINHAS: usize = 300;
-
-fn arquivos_rust(dir: &Path) -> Vec<PathBuf> {
-    let mut saida = Vec::new();
-    let mut pendentes = vec![dir.to_path_buf()];
-    while let Some(atual) = pendentes.pop() {
-        for entrada in std::fs::read_dir(&atual).expect("ler diretório da guarda") {
-            let caminho = entrada.expect("entrada da guarda").path();
-            if caminho.is_dir() {
-                pendentes.push(caminho);
-            } else if caminho.extension().is_some_and(|ext| ext == "rs") {
-                saida.push(caminho);
-            }
-        }
-    }
-    saida.sort();
-    saida
-}
 
 fn relativo(raiz: &Path, caminho: &Path) -> String {
     caminho

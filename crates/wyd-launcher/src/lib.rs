@@ -16,7 +16,8 @@
 //!
 //! O lado do jogador fica em dois módulos: [`config_jogo`] lê e grava o `Config.bin`
 //! (resolução, som, música, brilho e efeitos) e [`jogo`] abre o `WYD.exe` com a pasta do
-//! jogo como diretório de trabalho. A janela (`crates/wyd-launcher-ui`) só chama os dois.
+//! jogo como diretório de trabalho. A janela (`crates/wyd-launcher-ui`) chama a fronteira fina
+//! [`api`].
 //!
 //! As camadas puras são [`modelo`], [`dominio`] e [`aplicacao`]; [`porta`] define os contratos de
 //! saída e [`adaptador`] guarda HTTP, filesystem, processo, relógio e formatos binários. Os

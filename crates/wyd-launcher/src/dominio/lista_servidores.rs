@@ -1,8 +1,8 @@
 //! Regras puras da lista de servidores/canais.
 //!
 //! Validação de grupo/canal, extração de canais conectáveis e linhas preenchidas operam só sobre
-//! os tipos de [`crate::modelo::canal`]. O formato binário continua em [`crate::serverlist`] até a
-//! fase `L4`.
+//! os tipos de [`crate::modelo::canal`]. O formato binário mora no adaptador de formato;
+//! [`crate::serverlist`] é a fachada pública.
 
 use crate::modelo::canal::{CanalJogo, SnInfo, CHANNEL_COUNT, GROUP_COUNT};
 
@@ -20,38 +20,27 @@ pub fn filled(grid: &[Vec<String>]) -> Vec<String> {
 }
 
 /// Erro de validação de canal.
-#[derive(Debug, PartialEq, Eq)]
+#[derive(Debug, PartialEq, Eq, thiserror::Error)]
 pub enum ListaError {
     /// Canal fora de `1..CHANNEL_COUNT`.
+    #[error("canal {canal} fora do intervalo")]
     CanalForaDoIntervalo {
         /// Canal pedido.
         canal: usize,
     },
     /// Grupo fora de `0..GROUP_COUNT`.
+    #[error("grupo {grupo} fora do intervalo")]
     GrupoForaDoIntervalo {
         /// Grupo pedido.
         grupo: usize,
     },
     /// Canal 0 é a URL de status, não um canal conectável.
+    #[error("grupo {grupo}: canal 0 é a célula de status")]
     CelulaDeStatus {
         /// Grupo dono da célula de status.
         grupo: usize,
     },
 }
-
-impl std::fmt::Display for ListaError {
-    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
-        match self {
-            Self::CanalForaDoIntervalo { canal } => write!(f, "canal {canal} fora do intervalo"),
-            Self::GrupoForaDoIntervalo { grupo } => write!(f, "grupo {grupo} fora do intervalo"),
-            Self::CelulaDeStatus { grupo } => {
-                write!(f, "grupo {grupo}: canal 0 é a célula de status")
-            }
-        }
-    }
-}
-
-impl std::error::Error for ListaError {}
 
 /// Recusa grupo/canal inválido antes de qualquer tentativa de conexão.
 ///
@@ -93,5 +82,7 @@ pub fn canais_do_grid(grid: &[Vec<String>]) -> Vec<CanalJogo> {
 
 /// Canais desenhados pelo cliente: `contadores[0] - 1`.
 pub fn channel_row_count(sn: &SnInfo) -> usize {
-    (sn.counters[0] - 1).max(0) as usize
+    sn.counters
+        .first()
+        .map_or(0, |&contador| contador.saturating_sub(1).max(0) as usize)
 }

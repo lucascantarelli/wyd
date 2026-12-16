@@ -4,7 +4,7 @@
 > Base: `wyd-launcher-0.1.0.md` §1, §3, §6; `wyd-portal/docs/specs/requisitos.md` (molde, não conteúdo)
 > Revisado em: 2026-11-25
 
-**Estado:** vigente (2026-12-15; decisão de 2026-11-25); `RF-LCH-009` e `RF-LCH-010` acrescentados em 2026-12-04 e `RF-LCH-009` auditado campo a campo no binário em 2026-12-05. `LLCH-01`–`LLCH-04` fechadas; núcleo e janela implementados e cobertos pela L1/L2/L3/L4/L5 (155 testes verdes no launcher + 21 na UI em 2026-12-15; `modelo/`, `dominio/`, `aplicacao/`, portas, adaptadores e API fina em camadas), instalador/updater pendentes.
+**Estado:** vigente (2026-12-15; decisão de 2026-11-25); `RF-LCH-009` e `RF-LCH-010` acrescentados em 2026-12-04 e `RF-LCH-009` auditado campo a campo no binário em 2026-12-05. `LLCH-01`–`LLCH-04` fechadas; núcleo e janela implementados e cobertos pela L1/L2/L3/L4/L5/L6 (158 testes verdes no launcher + 21 na UI em 2026-12-15; `modelo/`, `dominio/`, `aplicacao/`, portas, adaptadores e API fina em camadas; guarda de importação e teto de 300 em `tests/contrato/importacao.rs`), instalador/updater pendentes.
 
 Requisito sem critério de aceitação é intenção. Numeração `RF-LCH-nnn` (funcional) e `RNF-LCH-nnn` (não funcional).
 
@@ -64,7 +64,7 @@ Requisito sem critério de aceitação é intenção. Numeração `RF-LCH-nnn` (
   o cliente sem argumentos (`jogo::iniciar(dir, exe, &[])`) e o formato que o `WYD.exe` esperaria
   não foi medido.
 - **Contrato:** L4/L5; ordem integridade → plano → configuração → processo em `api/jogo.rs`
-  (`Api::jogar`, chamado por `jogar_em` na UI); contrato em `tests/contrato/interface.rs`.
+  (`Api::jogar_com_observador`, chamado por `jogar_em` na UI; `Api::jogar` delega); contrato em `tests/contrato/interface.rs`.
 - **Código:** `crates/wyd-launcher/src/aplicacao/abrir_jogo.rs` sobre `Arquivo`/`Processo`, adaptadores `adaptador/arquivo/` e `adaptador/processo/`, fachada `jogo.rs`, API `api/jogo.rs` e `crates/wyd-launcher-ui` consumindo só `wyd_launcher::api` (`V`, 2026-12-15).
 
 ### RF-LCH-009 — Editar a configuração do jogo
@@ -87,7 +87,7 @@ Requisito sem critério de aceitação é intenção. Numeração `RF-LCH-nnn` (
   está no arquivo, como os demais campos fora da tela.
 - **Contrato:** layout `SaveUpdatAndConfig` (`short Version; short Config[14]`), medido no cliente
   7662; default sem arquivo `[7,2,100,100,-1,57,2,1,1,1,0,0,0,1]` (`0x54a22b`–`0x54a2b2`).
-- **Código:** `crates/wyd-launcher/src/modelo/configuracao.rs` (modelo e validação puros), `adaptador/formato/configuracao/` (codec de 30/32 B), `aplicacao/preparar_configuracao.rs` (leitura/gravação pela porta `Arquivo`) e `config_jogo.rs` (fachada) (`V`, 2026-12-15).
+- **Código:** `crates/wyd-launcher/src/modelo/configuracao/` (modelo e validação puros, dividido em `mod`, `erro`, `jogo`, `modos` e `tests` na `L6`), `adaptador/formato/configuracao/` (codec de 30/32 B), `aplicacao/preparar_configuracao.rs` (leitura/gravação pela porta `Arquivo`) e `config_jogo.rs` (fachada) (`V`, 2026-12-15).
 
 ### RF-LCH-010 — Janela com página inicial, configuração e Jogar
 - **Entrada:** pasta do jogo resolvida (`--dir`, `WYD_LAUNCHER_DIR` ou a pasta do executável).

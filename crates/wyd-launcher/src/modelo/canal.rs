@@ -1,8 +1,7 @@
 //! Modelo da lista de servidores/canais do cliente 7662.
 //!
-//! Só os tipos e dimensões da grade. O encode/decode do `serverlist.bin` e do `sn.bin` continua
-//! no adaptador de formato até a fase `L4`; as regras de canal vivem em
-//! [`crate::dominio::lista_servidores`].
+//! Só os tipos e dimensões da grade. O encode/decode do `serverlist.bin` e do `sn.bin` mora no
+//! adaptador de formato; as regras de canal vivem em [`crate::dominio::lista_servidores`].
 
 /// Quantidade de grupos (servidores) que o cliente lista.
 pub const GROUP_COUNT: usize = 10;

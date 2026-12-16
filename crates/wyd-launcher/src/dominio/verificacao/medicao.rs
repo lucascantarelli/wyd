@@ -79,7 +79,7 @@ pub fn conferir_medicao(arquivo: &FileEntry, tamanho: u64, sha256: &str) -> Opti
 
 /// Confere bytes em memória contra o `size` e o `sha256` declarados; `None` quando bate.
 ///
-/// `None` em `bytes` representa arquivo ausente. É a forma pura da regra de [`crate::verify`].
+/// `None` em `bytes` representa arquivo ausente. É a forma pura da regra de [`crate::verify()`].
 pub fn conferir_bytes(arquivo: &FileEntry, bytes: Option<&[u8]>) -> Option<Divergence> {
     let Some(bytes) = bytes else {
         return Some(Divergence::Missing {

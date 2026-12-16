@@ -4,7 +4,7 @@
 > Público: Desenvolvedor novo, produto e operação
 > Dono: equipe do wyd-launcher
 
-**Estado:** vigente (2026-12-15); `L0`, `L1`, `L2`, `L3`, `L4` e `L5` executados no plano de camadas (155 testes verdes no launcher e 21 na UI; `L6` pendente).
+**Estado:** vigente (2026-12-15); `L0`, `L1`, `L2`, `L3`, `L4`, `L5` e `L6` executados no plano de camadas (158 testes verdes no launcher e 21 na UI; nenhum arquivo de `src/` acima de 300 linhas; próximo item: `U1` da UI).
 
 O `wyd-launcher` é a aplicação desktop (Tauri) que coloca o cliente no estado certo antes de abrir:
 confere integridade dos arquivos, aplica patch publicado, mostra notícias e a lista de canais, e

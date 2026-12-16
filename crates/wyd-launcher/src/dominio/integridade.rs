@@ -1,7 +1,7 @@
 //! Hash e conferência de integridade — puros, sem arquivo nem rede.
 //!
-//! É a regra única para comparar um arquivo com `size` e `sha256` declarados no manifesto: o
-//! `verify` (disco) e `patch::aplicar` (fonte) chamam este módulo em vez de repetir a comparação.
+//! É a regra única para comparar um arquivo com `size` e `sha256` declarados no manifesto: a
+//! verificação do manifesto e a aplicação do patch chamam este módulo em vez de repetir a comparação.
 
 use std::path::{Component, Path};
 
@@ -9,23 +9,12 @@ use sha2::{Digest, Sha256};
 
 use crate::modelo::manifesto::FileEntry;
 
-/// Converte o digest em 64 dígitos hexadecimais minúsculos.
-fn hex(bytes: &[u8]) -> String {
-    use std::fmt::Write as _;
-
-    let mut saida = String::with_capacity(bytes.len() * 2);
-    for byte in bytes {
-        let _ = write!(saida, "{byte:02x}");
-    }
-    saida
-}
-
 /// `sha256` de `bytes` em 64 dígitos hexadecimais minúsculos.
 ///
 /// Público porque é o mesmo cálculo que a aplicação do patch (`RF-LCH-003`) confere antes
 /// de escrever, e o consumidor não deve reimplementar o formato.
 pub fn sha256_hex(bytes: &[u8]) -> String {
-    hex(&Sha256::digest(bytes))
+    super::hexadecimal(&Sha256::digest(bytes))
 }
 
 /// Divergência entre o declarado no manifesto e o medido.

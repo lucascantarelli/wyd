@@ -33,7 +33,7 @@ impl ConfigJogo {
         }
     }
 
-    /// Reconstrói a partir dos 14 valores crus (usado pela janela e pelos testes).
+    /// Reconstrói a partir dos 14 valores crus, validando as faixas do cliente.
     pub fn com_valores(valores: [i16; 14]) -> Result<Self, ConfigError> {
         let mut cfg = Self::padrao();
         cfg.bruto = valores;
@@ -47,7 +47,8 @@ impl ConfigJogo {
         if modo < 1 || modo as usize > MODOS.len() {
             return Err(ConfigError::ModoInvalido(modo as u8));
         }
-        for (indice, (campo, faixa)) in CAMPOS.iter().enumerate() {
+        // O índice 0 tem erro próprio (`ModoInvalido`); a faixa genérica cobre os demais.
+        for (indice, (campo, faixa)) in CAMPOS.iter().enumerate().skip(1) {
             let valor = self.bruto[indice];
             if !faixa.contem(valor) {
                 return Err(ConfigError::Valor {
@@ -55,12 +56,6 @@ impl ConfigJogo {
                     valor: i64::from(valor),
                 });
             }
-        }
-        if !(0..=2).contains(&self.bruto[13]) {
-            return Err(ConfigError::Valor {
-                campo: "câmera",
-                valor: i64::from(self.bruto[13]),
-            });
         }
         Ok(())
     }
@@ -143,19 +138,11 @@ impl ConfigJogo {
     }
 
     /// Altera um slot só se o valor couber na faixa do campo.
-    fn definir(
-        &mut self,
-        indice: usize,
-        campo: &'static str,
-        valor: i64,
-    ) -> Result<(), ConfigError> {
-        let faixa = if indice == 0 {
-            Faixa::nova(1, MODOS.len() as i16)
-        } else {
-            CAMPOS[indice].1
-        };
-        if !faixa.contem(valor as i16) || valor < i64::from(i16::MIN) || valor > i64::from(i16::MAX)
-        {
+    fn definir(&mut self, indice: usize, valor: i64) -> Result<(), ConfigError> {
+        let (campo, faixa) = CAMPOS[indice];
+        let minimo = i64::from(faixa.min);
+        let maximo = i64::from(faixa.max);
+        if !(minimo..=maximo).contains(&valor) {
             return Err(ConfigError::Valor { campo, valor });
         }
         self.bruto[indice] = valor as i16;
@@ -164,48 +151,48 @@ impl ConfigJogo {
 
     /// Troca o modo de vídeo (`1..=11`).
     pub fn definir_modo_video(&mut self, indice: u8) -> Result<(), ConfigError> {
-        self.definir(0, "modo de vídeo", i64::from(indice))
+        self.definir(0, i64::from(indice))
     }
 
     /// Troca a suavização (`0..=2`).
     pub fn definir_suavizacao(&mut self, valor: u8) -> Result<(), ConfigError> {
-        self.definir(1, "suavização", i64::from(valor))
+        self.definir(1, i64::from(valor))
     }
 
     /// Troca o volume dos efeitos (`0..=100`).
     pub fn definir_som(&mut self, valor: u8) -> Result<(), ConfigError> {
-        self.definir(2, "som", i64::from(valor))
+        self.definir(2, i64::from(valor))
     }
 
     /// Troca o volume da música (`0..=100`).
     pub fn definir_musica(&mut self, valor: u8) -> Result<(), ConfigError> {
-        self.definir(3, "música", i64::from(valor))
+        self.definir(3, i64::from(valor))
     }
 
     /// Troca o brilho (`0..=100`).
     pub fn definir_brilho(&mut self, valor: u8) -> Result<(), ConfigError> {
-        self.definir(5, "brilho", i64::from(valor))
+        self.definir(5, i64::from(valor))
     }
 
     /// Escolhe o cursor: `1` sistema, `2` jogo (`0x54a52c`).
     pub fn definir_cursor(&mut self, valor: u8) -> Result<(), ConfigError> {
-        self.definir(6, "cursor", i64::from(valor))
+        self.definir(6, i64::from(valor))
     }
 
     /// Liga/desliga a câmera giratória (`0`/`1`; o cliente trata `>0` como ligada).
     pub fn definir_camera_giratoria(&mut self, ligada: bool) -> Result<(), ConfigError> {
-        self.definir(10, "câmera giratória", i64::from(u8::from(ligada)))
+        self.definir(10, i64::from(u8::from(ligada)))
     }
 
     /// Escolhe janela (`true`) ou tela cheia (`false`).
     pub fn definir_janela(&mut self, janela: bool) -> Result<(), ConfigError> {
-        self.definir(8, "janela", i64::from(u8::from(janela)))
+        self.definir(8, i64::from(u8::from(janela)))
     }
 
     /// Liga/desliga a aceleração DXT.
     pub fn definir_dxt(&mut self, ligado: bool) -> Result<(), ConfigError> {
         // Grava 0 para ligado, como o cliente lê.
-        self.definir(11, "dxt", i64::from(u8::from(!ligado)))
+        self.definir(11, i64::from(u8::from(!ligado)))
     }
 
     /// Valores crus das 14 posições, para diagnóstico e para a janela.

@@ -33,9 +33,7 @@ use std::path::{Path, PathBuf};
 
 use serde::Serialize;
 use tauri::{Emitter, Manager};
-use wyd_launcher::api::{
-    self, Api, EntradaConfig, ErroApi, ManifestoLocal, SituacaoIntegridade, EXE_PADRAO,
-};
+use wyd_launcher::api::{self, Api, EntradaConfig, ErroApi, SituacaoIntegridade, EXE_PADRAO};
 
 /// Estado resolvido no boot: a pasta do jogo e o nome do executável.
 struct Estado {
@@ -131,25 +129,11 @@ fn api() -> Api {
     Api::local_com_chaves_publicas(option_env!("WYD_MANIFEST_PUBLIC_KEY"))
 }
 
-/// Manifesto local já passado pela confiança do núcleo; a janela só registra o resultado.
-fn ler_manifesto(dir: &Path) -> ManifestoLocal {
-    let resultado = api().manifesto(dir);
-    match &resultado {
-        ManifestoLocal::Invalido(detalhe) => {
-            registrar_log(dir, &format!("integridade: {detalhe}"));
-        }
-        ManifestoLocal::Confiavel {
-            assinatura_ausente: true,
-            ..
-        } => registrar_log(dir, "integridade: manifest.json sem .sig (não assinado)"),
-        _ => {}
-    }
-    resultado
-}
+const AVISO_SEM_SIG: &str = "integridade: manifest.json sem .sig (não assinado)";
 
 fn logar_integridade(dir: &Path, integridade: &api::Integridade) {
     if integridade.assinatura_ausente {
-        registrar_log(dir, "integridade: manifest.json sem .sig (não assinado)");
+        registrar_log(dir, AVISO_SEM_SIG);
     }
     match integridade.situacao {
         SituacaoIntegridade::Ok => registrar_log(
@@ -174,12 +158,10 @@ fn logar_integridade(dir: &Path, integridade: &api::Integridade) {
     }
 }
 
-fn integridade(dir: &Path) -> IntegridadeDto {
-    let conferencia = api().integridade(dir);
-    logar_integridade(dir, &conferencia);
+fn integridade_dto(conferencia: &api::Integridade) -> IntegridadeDto {
     IntegridadeDto {
         estado: conferencia.situacao.as_str().to_string(),
-        detalhe: conferencia.detalhe,
+        detalhe: conferencia.detalhe.clone(),
         arquivos: conferencia.arquivos,
     }
 }
@@ -203,11 +185,7 @@ fn estado_do_dir(dir: &Path, exe: &str) -> EstadoDto {
                 altura: modo.altura,
             })
             .collect(),
-        integridade: IntegridadeDto {
-            estado: estado.integridade.situacao.as_str().to_string(),
-            detalhe: estado.integridade.detalhe,
-            arquivos: estado.integridade.arquivos,
-        },
+        integridade: integridade_dto(&estado.integridade),
         avisos: estado.avisos,
     }
 }
@@ -258,7 +236,9 @@ fn salvar(
 /// errada não deixe `Config.bin` para trás e para que o cliente, que lê a configuração no boot,
 /// já suba com o que está no formulário (sem depender de o jogador ter clicado em Salvar).
 fn jogar_em(dir: &Path, exe: &str, entrada: Option<&EntradaConfig>) -> Result<String, String> {
-    match api().jogar(dir, exe, entrada) {
+    match api().jogar_com_observador(dir, exe, entrada, |conferencia| {
+        logar_integridade(dir, conferencia);
+    }) {
         Ok(aberto) => {
             registrar_log(dir, &format!("jogar: cliente iniciado PID {}", aberto.pid));
             Ok(format!(
@@ -346,29 +326,8 @@ fn atualizar_em(app: &tauri::AppHandle) -> Result<String, String> {
         e.dir.clone()
     };
     let api = api();
-    let plano = match api.preparar_atualizacao(&dir) {
-        Ok(plano) => plano,
-        Err(ErroApi::ManifestoInvalido { detalhe }) => {
-            registrar_log(&dir, &format!("integridade: {detalhe}"));
-            return Err(format!("manifesto reprovado: {detalhe}"));
-        }
-        Err(erro) => return Err(erro.to_string()),
-    };
-    registrar_log(
-        &dir,
-        &format!(
-            "atualizar: {} arquivo(s) declarados ({})",
-            plano.total(),
-            if plano.assinado() {
-                "assinado"
-            } else {
-                "não assinado"
-            }
-        ),
-    );
-
     let janela = app.clone();
-    let aplicado = match api.aplicar_atualizacao(&plano, &dir, move |progresso| {
+    atualizar_em_com(&api, &dir, move |progresso| {
         // A página pode estar fechando; falha de emissão não interrompe o patch.
         let _ = janela.emit(
             "patch-progresso",
@@ -380,15 +339,50 @@ fn atualizar_em(app: &tauri::AppHandle) -> Result<String, String> {
                 bytes: progresso.bytes,
             },
         );
-    }) {
+    })
+}
+
+/// Corpo do Atualizar com a API e o observador de progresso injetados, para ser exercitado
+/// nos testes sem `AppHandle`.
+fn atualizar_em_com(
+    api: &Api,
+    dir: &Path,
+    progresso: impl FnMut(api::Progresso) + 'static,
+) -> Result<String, String> {
+    let plano = match api.preparar_atualizacao(dir) {
+        Ok(plano) => plano,
+        Err(erro) => {
+            if let ErroApi::ManifestoInvalido { detalhe } = &erro {
+                registrar_log(dir, &format!("integridade: {detalhe}"));
+            }
+            return Err(erro.to_string());
+        }
+    };
+    if plano.assinatura_ausente() {
+        registrar_log(dir, AVISO_SEM_SIG);
+    }
+    registrar_log(
+        dir,
+        &format!(
+            "atualizar: {} arquivo(s) declarados ({})",
+            plano.total(),
+            if plano.assinado() {
+                "assinado"
+            } else {
+                "não assinado"
+            }
+        ),
+    );
+
+    let aplicado = match api.aplicar_atualizacao(&plano, dir, progresso) {
         Ok(aplicado) => aplicado,
         Err(erro) => {
-            registrar_log(&dir, &format!("atualizar: {erro}"));
+            registrar_log(dir, &format!("atualizar: {erro}"));
             return Err(erro.to_string());
         }
     };
     registrar_log(
-        &dir,
+        dir,
         &format!(
             "atualizar: {} arquivo(s) aplicado(s)",
             aplicado.caminhos.len()
@@ -507,6 +501,7 @@ mod tests {
     use super::*;
     use std::fs;
     use std::sync::atomic::{AtomicU64, Ordering};
+    use wyd_launcher::api::ManifestoLocal;
 
     fn tmpdir(tag: &str) -> PathBuf {
         static N: AtomicU64 = AtomicU64::new(0);
@@ -527,6 +522,12 @@ mod tests {
         (0..14)
             .map(|i| i16::from_le_bytes([bytes[2 + i * 2], bytes[3 + i * 2]]))
             .collect()
+    }
+
+    fn integridade(dir: &Path) -> IntegridadeDto {
+        let conferencia = api().integridade(dir);
+        logar_integridade(dir, &conferencia);
+        integridade_dto(&conferencia)
     }
 
     fn entrada_teste() -> EntradaConfig {
@@ -647,6 +648,12 @@ mod tests {
         // abertura falha com erro legível — sem panic e sem silêncio.
         let dir = tmpdir("jogar-aplica");
         fs::write(dir.join(EXE_PADRAO), b"exe falso").expect("exe");
+        fs::write(dir.join("tabela.bin"), b"conteudo").expect("arquivo");
+        fs::write(
+            dir.join("manifest.json"),
+            r#"{"schema":1,"channel":"stable","version":"1.0.0","client_build":"0000000000000000000000000000000000000000000000000000000000000000","min_version":"0.9.0","files":[{"path":"tabela.bin","size":8,"sha256":"92359bb294288000958de4f1f20d5778681b14bfe2f0868104f79230942a6984"}]}"#,
+        )
+        .expect("manifesto");
         let entrada = EntradaConfig {
             modo_video: 8,
             som: 30,
@@ -672,6 +679,10 @@ mod tests {
         assert_eq!(v[10], 0, "câmera giratória desligada");
         let log = fs::read_to_string(dir.join("WYDLauncher.log")).expect("log");
         assert!(log.contains("jogar:"), "a falha fica registrada: {log}");
+        assert!(
+            log.contains("integridade: ok (1 arquivo(s), não assinado)"),
+            "o Jogar registra a integridade conferida: {log}"
+        );
         fs::remove_dir_all(&dir).ok();
     }
 
@@ -689,6 +700,11 @@ mod tests {
         assert!(
             !dir.join("Config.bin").exists(),
             "integridade reprovada não grava configuração"
+        );
+        let log = fs::read_to_string(dir.join("WYDLauncher.log")).expect("log");
+        assert!(
+            log.contains("integridade: divergente (1 de 1)"),
+            "o Jogar registra a divergência conferida: {log}"
         );
         fs::remove_dir_all(&dir).ok();
     }
@@ -949,7 +965,7 @@ mod tests {
         );
         fs::write(dir.join("manifest.json"), &json).expect("manifesto");
 
-        match ler_manifesto(&dir) {
+        match api().manifesto(&dir) {
             ManifestoLocal::Confiavel {
                 manifesto,
                 assinado,
@@ -964,6 +980,42 @@ mod tests {
         }
         assert_eq!(integridade(&dir).estado, "ok");
         fs::remove_dir_all(&dir).ok();
+
+        // O log do Atualizar cobre manifesto inválido e `.sig` ausente sem reler o arquivo.
+        let dir_invalido = tmpdir("atualizar-log-invalido");
+        fs::write(dir_invalido.join("manifest.json"), "{nao json").expect("manifesto");
+        let erro = atualizar_em_com(&api(), &dir_invalido, |_| {}).expect_err("inválido");
+        assert!(erro.starts_with("manifesto reprovado:"), "{erro}");
+        let log = fs::read_to_string(dir_invalido.join("WYDLauncher.log")).expect("log");
+        assert!(
+            log.contains("integridade: manifesto inválido:"),
+            "o Atualizar registra o manifesto inválido: {log}"
+        );
+        fs::remove_dir_all(&dir_invalido).ok();
+
+        let dir_sem_sig = tmpdir("atualizar-log-sem-sig");
+        let json = r#"{"schema":1,"channel":"stable","version":"1.0.0","client_build":"0000000000000000000000000000000000000000000000000000000000000000","min_version":"0.9.0","files":[{"path":"tabela.bin","size":8,"sha256":"92359bb294288000958de4f1f20d5778681b14bfe2f0868104f79230942a6984"}]}"#;
+        fs::write(dir_sem_sig.join("manifest.json"), json).expect("manifesto");
+        let chave = api::PublicKey {
+            key_id: "default".to_string(),
+            hex: include_str!("../../wyd-launcher/tests/fixtures/assinatura/chave-publica.hex")
+                .trim()
+                .to_string(),
+        };
+        let api_assinada = Api::local(vec![chave]);
+        let erro = atualizar_em_com(&api_assinada, &dir_sem_sig, |_| {})
+            .expect_err("manifesto sem url falha antes de baixar");
+        assert!(erro.contains("fonte do patch falhou"), "{erro}");
+        let log = fs::read_to_string(dir_sem_sig.join("WYDLauncher.log")).expect("log");
+        assert!(
+            log.contains(AVISO_SEM_SIG),
+            "o aviso de .sig ausente fica no log do Atualizar: {log}"
+        );
+        assert!(
+            log.contains("atualizar: 1 arquivo(s) declarados (assinado)"),
+            "o Atualizar registra o manifesto confiável sem .sig: {log}"
+        );
+        fs::remove_dir_all(&dir_sem_sig).ok();
     }
 
     #[test]
@@ -976,6 +1028,26 @@ mod tests {
         fs::create_dir_all(&dir).expect("tmp");
         let conferencia = integridade(&dir);
         assert_eq!(conferencia.estado, "ausente");
+        fs::remove_dir_all(&dir).ok();
+
+        // Com chave embutida e `.sig` ausente, o aviso continua no log da UI.
+        let dir = tmpdir("assinatura-ausente-log");
+        logar_integridade(
+            &dir,
+            &api::Integridade {
+                situacao: SituacaoIntegridade::Ok,
+                detalhe: "1 arquivo(s) íntegro(s) (assinado)".to_string(),
+                arquivos: 1,
+                divergencias: 0,
+                assinado: true,
+                assinatura_ausente: true,
+            },
+        );
+        let log = fs::read_to_string(dir.join("WYDLauncher.log")).expect("log");
+        assert!(
+            log.contains("integridade: manifest.json sem .sig (não assinado)"),
+            "o aviso de .sig ausente fica registrado: {log}"
+        );
         fs::remove_dir_all(&dir).ok();
     }
 }

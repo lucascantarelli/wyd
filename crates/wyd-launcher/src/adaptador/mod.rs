@@ -5,7 +5,7 @@
 //! domínio e na aplicação.
 
 pub mod arquivo;
-pub mod formato;
+pub(crate) mod formato;
 pub mod http;
 pub mod processo;
 pub mod relogio;

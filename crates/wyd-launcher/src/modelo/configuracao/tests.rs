@@ -130,6 +130,25 @@ fn valores_que_o_cliente_recortaria_recusam() {
             outro => panic!("esperava recusa de `{campo}`, veio {outro:?}"),
         }
     }
+
+    let mut brutos = PADRAO;
+    brutos[2] = 101;
+    assert!(matches!(
+        ConfigJogo::com_valores(brutos),
+        Err(ConfigError::Valor {
+            campo: "som",
+            valor: 101
+        })
+    ));
+    let mut brutos = PADRAO;
+    brutos[13] = 3;
+    assert!(matches!(
+        ConfigJogo::com_valores(brutos),
+        Err(ConfigError::Valor {
+            campo: "câmera",
+            valor: 3
+        })
+    ));
 }
 
 #[test]

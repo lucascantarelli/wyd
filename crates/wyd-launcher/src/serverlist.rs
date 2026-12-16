@@ -1,6 +1,6 @@
 //! Formato do `serverlist.bin` e do `sn.bin` — fachada do adaptador de formato.
 //!
-//! O codec binário mora em [`crate::adaptador::formato::serverlist`]; o modelo (`Entrada`,
+//! O codec binário mora em `adaptador/formato/serverlist`; o modelo (`Entrada`,
 //! `CanalJogo`, `SnInfo`, dimensões) em [`crate::modelo::canal`] e as regras puras em
 //! [`crate::dominio::lista_servidores`]. Esta fachada mantém os caminhos públicos históricos.
 
