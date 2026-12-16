@@ -13,11 +13,13 @@ use crate::adaptador::saida::postgres::checkpoint::CheckpointPostgres;
 use crate::adaptador::saida::postgres::sessao::{url_do_ambiente, SessaoPostgres};
 use crate::adaptador::saida::postgres::{Config as DeliveryConfig, Dreno, DSN_ENV};
 use crate::aplicacao::sessao_persistida::SessoesDoCanal;
+use crate::bootstrap::presenca::PresencaDoCanal;
 use crate::dominio::canal::{
     Canal, FeatureFlags, FEATURE_DELIVERY, FEATURE_GAME, FEATURE_LOGIN, FEATURE_METRICS,
 };
 use crate::infra::metricas::ServiceMetrics;
 use crate::porta::checkpoint::{CheckpointDeSessao, RelatorioDePosicoes};
+use crate::porta::mundo::PresencaNoMundo;
 
 use super::composicao::{self, MotorDoCanal};
 use super::configuracao::Login;
@@ -141,14 +143,14 @@ fn montar_persistencia(canal: &Canal, url: Option<&str>) -> Result<PersistenciaM
     let (adaptador_teste, checkpoint_teste) =
         (Some(Arc::clone(&adaptador)), Some(checkpoint.clone()));
     let relatorio: Arc<dyn RelatorioDePosicoes> = Arc::new(checkpoint.clone());
-    let motor = MotorDoCanal::com_persistencia(canal, checkpoint);
+    let motor = MotorDoCanal::com_persistencia(canal, checkpoint.clone());
     let checkpoint_motor: Arc<dyn CheckpointDeSessao> = Arc::new(motor.clone());
-    let sessoes = Arc::new(SessoesDoCanal::com_checkpoint_e_relatorio(
-        adaptador,
-        *canal,
-        checkpoint_motor,
-        relatorio,
-    ));
+    let presenca: Arc<dyn PresencaNoMundo> =
+        Arc::new(PresencaDoCanal::nova(motor.clone(), checkpoint));
+    let sessoes = Arc::new(
+        SessoesDoCanal::com_checkpoint_e_relatorio(adaptador, *canal, checkpoint_motor, relatorio)
+            .com_mundo(presenca),
+    );
     Ok(PersistenciaMontada {
         motor,
         sessoes: Some(sessoes),
@@ -252,45 +254,4 @@ pub(super) fn subir_metricas(
 }
 
 #[cfg(test)]
-mod testes {
-    use super::*;
-    use crate::aplicacao::sessao_persistida::ErroSessaoPersistida;
-    use crate::porta::repositorio_sessao::RepositorioSessao;
-    use wyd_core::modelo::atributos::Entidade;
-    use wyd_core::modelo::id::SessionId;
-    use wyd_core::modelo::sessao::ReleaseReason;
-    use wyd_core::porta::persistencia::ErroPersistencia;
-
-    #[test]
-    fn bootstrap_usa_checkpoint_real_sobre_o_mesmo_sessao_postgres() {
-        let canal = Canal::novo(1, 1).expect("canal");
-        let montada = montar_persistencia(&canal, Some("postgres://127.0.0.1:1/wyd"))
-            .expect("monta persistência");
-        let adaptador = montada.adaptador.expect("adaptador de produção");
-        let checkpoint = montada.checkpoint.expect("checkpoint de produção");
-        assert!(checkpoint.compartilha_sessao(&adaptador));
-        let sessoes = montada.sessoes.expect("sessões de produção");
-        assert!(sessoes.tem_relatorio());
-        let repo_concreto = Arc::clone(&adaptador);
-        let repo: Arc<dyn RepositorioSessao> = repo_concreto;
-        assert!(sessoes.usa_repositorio(&repo));
-        let sem_dsn = montar_persistencia(&canal, None).expect("sem DSN monta memória");
-        assert!(sem_dsn.sessoes.is_none());
-        assert!(sem_dsn.adaptador.is_none());
-        let id = montada.motor.spawn(Entidade::default());
-        let erro = sessoes
-            .liberar_sessao(SessionId::novo(1), ReleaseReason::Disconnect)
-            .expect_err("checkpoint real recusa entidade sem vínculo");
-        match erro {
-            ErroSessaoPersistida::Checkpoint(falhas) => {
-                assert_eq!(falhas.len(), 1);
-                assert_eq!(falhas[0].entidade, id);
-                assert!(matches!(
-                    &falhas[0].motivo,
-                    ErroPersistencia::Invalida(m) if m.contains("sem personagem vinculado")
-                ));
-            }
-            outro => panic!("esperado Checkpoint real, veio {outro:?}"),
-        }
-    }
-}
+mod testes;

@@ -19,6 +19,8 @@ pub(super) struct Pedido {
     pub opcode: Option<Opcode>,
     /// Pacote inteiro em claro, `HEADER` incluso.
     pub pacote: Vec<u8>,
+    /// `ClientTick` declarado no cabeçalho do pedido.
+    pub client_tick: u32,
 }
 
 /// Lê um frame inteiro e devolve o pacote em claro.
@@ -48,5 +50,6 @@ pub(super) fn ler_frame(stream: &mut TcpStream) -> Result<Pedido, Erro> {
         key_word: cabecalho.key_word,
         opcode: Opcode::from_wire(cabecalho.message_type),
         pacote,
+        client_tick: cabecalho.client_tick,
     })
 }

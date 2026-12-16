@@ -295,5 +295,6 @@ pub async fn executar_em(
     })
 }
 
+mod mundo;
 #[cfg(test)]
 mod testes;

@@ -118,11 +118,11 @@ pub(super) fn corpo_cnf(login: &str, personagens: &[PersonagemResumo]) -> Result
 }
 
 fn posicao(personagem: &PersonagemResumo) -> (i16, i16) {
-    if personagem.pos_x != 0 || personagem.pos_y != 0 {
-        (personagem.pos_x, personagem.pos_y)
-    } else {
-        (personagem.recall_x, personagem.recall_y)
-    }
+    let ponto = personagem.posicao_inicial();
+    (
+        i16::try_from(ponto.x).unwrap_or(0),
+        i16::try_from(ponto.y).unwrap_or(0),
+    )
 }
 
 /// Monta o `CNFCharacterLogin` do personagem selecionado.

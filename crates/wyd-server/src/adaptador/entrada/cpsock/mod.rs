@@ -17,6 +17,8 @@ mod servidor;
 #[cfg(test)]
 mod testes;
 #[cfg(test)]
+mod testes_movimento;
+#[cfg(test)]
 mod testes_resposta;
 #[cfg(test)]
 mod testes_selecao;

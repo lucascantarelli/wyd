@@ -4,6 +4,7 @@
 //! resumo; o `wyd-server` o converte para os payloads CPSock sem conhecer SQL.
 
 use crate::modelo::id::{AccountId, CharacterId};
+use crate::modelo::posicao::Ponto;
 
 /// Item de equipamento ou mochila no resumo do personagem.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Default)]
@@ -135,6 +136,18 @@ pub struct PersonagemResumo {
     pub equip: [ItemResumo; 16],
     /// Mochila (`Carry[64]`).
     pub carry: [ItemResumo; 64],
+}
+
+impl PersonagemResumo {
+    /// Posição inicial para a entrada em cena: posição salva ou ponto de retorno.
+    #[must_use]
+    pub fn posicao_inicial(&self) -> Ponto {
+        if self.pos_x != 0 || self.pos_y != 0 {
+            Ponto::novo(i32::from(self.pos_x), i32::from(self.pos_y))
+        } else {
+            Ponto::novo(i32::from(self.recall_x), i32::from(self.recall_y))
+        }
+    }
 }
 
 impl Default for PersonagemResumo {

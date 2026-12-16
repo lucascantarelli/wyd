@@ -2,7 +2,7 @@
 //!
 //! `processo` sobe, responde `/health` e reinicia; `composicao` exercita o ciclo de canal sem vazar;
 //! `login` sobe o binário e manda os quatro casos de `_MSG_AccountLogin`; `login_com_dsn` exercita o
-//! login real contra servidor já em execução (Compose/processo) com PostgreSQL e DSN; `login_comum`
+//! login real contra servidores já em execução (Compose/processo) nos dois canais com PostgreSQL e DSN; `login_comum`
 //! concentra os helpers de login usados pelos e2e de login. É a prova da fiação do `main`.
 //!
 //! O Cargo descobre este arquivo, então o `Cargo.toml` não tem `[[test]]`.

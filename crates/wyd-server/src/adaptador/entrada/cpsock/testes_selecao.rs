@@ -19,9 +19,10 @@ use wyd_protocol::wire::opcode::Opcode;
 use super::testes::{contas_de_teste, frame_login, subir_com};
 use crate::aplicacao::sessao_persistida::SessoesDoCanal;
 use crate::dominio::canal::Canal;
+use crate::porta::mundo::PresencaNoMundo;
 use crate::porta::repositorio_sessao::RepositorioSessao;
 
-struct RepoSelecao {
+pub(super) struct RepoSelecao {
     personagens: Vec<PersonagemResumo>,
     selecionados: Mutex<Vec<(u64, u64)>>,
     aviso: Mutex<Option<mpsc::Sender<String>>>,
@@ -103,7 +104,7 @@ impl RepositorioSessao for RepoSelecao {
     }
 }
 
-fn personagem(slot: i16, nome: &str, id: u64) -> PersonagemResumo {
+pub(super) fn personagem(slot: i16, nome: &str, id: u64) -> PersonagemResumo {
     let mut p = PersonagemResumo {
         character_id: CharacterId::novo(id),
         account_id: AccountId::novo(7),
@@ -125,7 +126,7 @@ fn personagem(slot: i16, nome: &str, id: u64) -> PersonagemResumo {
     p
 }
 
-fn frame_character_login(slot: i32, force: i32) -> Vec<u8> {
+pub(super) fn frame_character_login(slot: i32, force: i32) -> Vec<u8> {
     let mut frame = vec![0u8; CharacterLogin::WIRE_LEN_CLIENTE];
     Header {
         size: frame.len() as u16,
@@ -143,7 +144,7 @@ fn frame_character_login(slot: i32, force: i32) -> Vec<u8> {
     frame
 }
 
-fn ler_resposta(stream: &mut TcpStream) -> (u16, Vec<u8>) {
+pub(super) fn ler_resposta(stream: &mut TcpStream) -> (u16, Vec<u8>) {
     let mut head = [0u8; HEADER_SIZE];
     stream.read_exact(&mut head).expect("cabeçalho");
     let size = usize::from(u16::from_le_bytes([head[0], head[1]]));
@@ -158,7 +159,7 @@ fn ler_resposta(stream: &mut TcpStream) -> (u16, Vec<u8>) {
     (u16::from_le_bytes([pacote[4], pacote[5]]), pacote)
 }
 
-fn abrir_login(bind: &str) -> (TcpStream, Vec<u8>) {
+pub(super) fn abrir_login(bind: &str) -> (TcpStream, Vec<u8>) {
     let mut stream = TcpStream::connect(bind).expect("conecta");
     stream
         .set_read_timeout(Some(Duration::from_secs(5)))
@@ -186,6 +187,27 @@ fn servidor(
         Arc::clone(&repo) as Arc<dyn RepositorioSessao>,
         Canal::novo(1, 1).expect("canal"),
     ));
+    let bind = subir_com(contas_de_teste(), Some(sessoes));
+    (bind, repo, rx)
+}
+
+pub(super) fn servidor_com_presenca(
+    personagens: Vec<PersonagemResumo>,
+    presenca: Arc<dyn PresencaNoMundo>,
+) -> (String, Arc<RepoSelecao>, mpsc::Receiver<String>) {
+    let (tx, rx) = mpsc::channel();
+    let repo = Arc::new(RepoSelecao {
+        personagens,
+        selecionados: Mutex::new(Vec::new()),
+        aviso: Mutex::new(Some(tx)),
+    });
+    let sessoes = Arc::new(
+        SessoesDoCanal::nova(
+            Arc::clone(&repo) as Arc<dyn RepositorioSessao>,
+            Canal::novo(1, 1).expect("canal"),
+        )
+        .com_mundo(presenca),
+    );
     let bind = subir_com(contas_de_teste(), Some(sessoes));
     (bind, repo, rx)
 }

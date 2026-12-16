@@ -8,12 +8,13 @@ use std::net::TcpStream;
 
 use wyd_core::modelo::id::SessionId;
 use wyd_core::modelo::personagem::PersonagemResumo;
-use wyd_protocol::payload::CharacterLogin;
+use wyd_core::modelo::posicao::Ponto;
+use wyd_protocol::payload::{Action, CharacterLogin, WirePayload};
 use wyd_protocol::wire::opcode::Opcode;
 
 use crate::aplicacao::sessao_persistida::{SessaoAberta, SessoesDoCanal};
 
-use super::leitura::ler_frame;
+use super::leitura::{ler_frame, Pedido};
 use super::resposta;
 use super::servidor::log;
 use super::{Erro, OCIOSIDADE_SESSAO};
@@ -36,6 +37,80 @@ fn recusar(stream: &mut TcpStream, key_word: u8, motivo: &str) -> Result<(), Err
     resposta::responder_falha_selecao(stream, key_word)
 }
 
+fn i16_coordenada(valor: i32) -> i16 {
+    i16::try_from(valor).unwrap_or(if valor < 0 { i16::MIN } else { i16::MAX })
+}
+
+fn tratar_action(
+    stream: &mut TcpStream,
+    sessoes: Option<&SessoesDoCanal>,
+    aberta: Option<SessaoAberta>,
+    pedido: &Pedido,
+) -> Result<(), Erro> {
+    let Some(aberta) = aberta else {
+        log(
+            "warn",
+            "login",
+            "result=movimento_recusado motivo=sessao_ausente",
+        );
+        return Ok(());
+    };
+    let Some(sessoes) = sessoes else {
+        log(
+            "warn",
+            "login",
+            "result=movimento_recusado motivo=sessao_ausente",
+        );
+        return Ok(());
+    };
+    let action = match Action::decode_checked(&pedido.pacote) {
+        Ok(action) => action,
+        Err(erro) => {
+            log(
+                "warn",
+                "login",
+                &format!("result=movimento_recusado motivo=corpo_invalido erro={erro}"),
+            );
+            return Ok(());
+        }
+    };
+    let destino = Ponto::novo(i32::from(action.target_x), i32::from(action.target_y));
+    let resultado = match sessoes.mover_personagem(aberta.session_id, destino) {
+        Ok(posicao) => posicao,
+        Err(erro) => {
+            log(
+                "warn",
+                "login",
+                &format!(
+                    "result=movimento_recusado sessao={} erro={erro}",
+                    aberta.session_id.get()
+                ),
+            );
+            return Ok(());
+        }
+    };
+    let x = i16_coordenada(resultado.x);
+    let y = i16_coordenada(resultado.y);
+    let resposta_passo = Action {
+        pos_x: x,
+        pos_y: y,
+        target_x: x,
+        target_y: y,
+        ..action
+    };
+    resposta::responder_action(stream, pedido.key_word, pedido.client_tick, &resposta_passo)?;
+    log(
+        "info",
+        "login",
+        &format!(
+            "result=passo sessao={} pos_x={x} pos_y={y} client_tick={}",
+            aberta.session_id.get(),
+            pedido.client_tick
+        ),
+    );
+    Ok(())
+}
+
 fn selecionar(
     stream: &mut TcpStream,
     sessoes: Option<&SessoesDoCanal>,
@@ -55,6 +130,9 @@ fn selecionar(
         Err(erro) => return Err(erro),
     };
     let opcode = pedido.opcode;
+    if opcode == Some(Opcode::Action) {
+        return tratar_action(stream, sessoes, aberta, &pedido);
+    }
     if opcode != Some(Opcode::CharacterLogin) {
         let tamanho = pedido.pacote.len();
         log(

@@ -1,0 +1,34 @@
+//! Porta de presença do personagem da sessão no mundo compartilhado do canal.
+//!
+//! O caso de uso de sessão não conhece `Simulacao`, `MotorDoCanal` nem `CheckpointPostgres`: ele só
+//! precisa entrar com o personagem na cena, pedir um passo validado pelo core e sair no release.
+
+use wyd_core::modelo::id::{AccountId, CharacterId, SessionId};
+use wyd_core::modelo::posicao::Ponto;
+
+/// Presença de uma sessão selecionada no mundo do canal.
+pub trait PresencaNoMundo: Send + Sync {
+    /// Cria a entidade da sessão/personagem no mundo e a vincula ao checkpoint.
+    ///
+    /// # Errors
+    ///
+    /// Devolve uma descrição de falha quando o vínculo não pode ser registrado.
+    fn entrar(
+        &self,
+        sessao: SessionId,
+        conta: AccountId,
+        personagem: CharacterId,
+        posicao: Ponto,
+    ) -> Result<(), String>;
+
+    /// Remove a entidade da sessão do mundo e descarta seus vínculos de checkpoint.
+    fn sair(&self, sessao: SessionId);
+
+    /// Aplica um passo ao personagem da sessão e avança a cena, devolvendo a posição resultante.
+    ///
+    /// # Errors
+    ///
+    /// Devolve uma descrição de falha quando a sessão não está no mundo ou o passo não pode ser
+    /// aplicado.
+    fn mover(&self, sessao: SessionId, destino: Ponto) -> Result<Ponto, String>;
+}

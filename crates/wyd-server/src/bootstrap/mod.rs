@@ -3,5 +3,6 @@
 pub mod composicao;
 mod configuracao;
 mod contas;
+pub mod presenca;
 pub mod processo;
 mod servicos;

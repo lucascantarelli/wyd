@@ -15,7 +15,10 @@ use wyd_core::porta::persistencia::FalhaDePersistencia;
 
 use crate::dominio::canal::Canal;
 use crate::porta::checkpoint::{CheckpointDeSessao, RelatorioDePosicoes};
+use crate::porta::mundo::PresencaNoMundo;
 use crate::porta::repositorio_sessao::RepositorioSessao;
+
+mod mundo;
 
 /// Sessão persistida aberta para uma conexão autenticada.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -49,6 +52,8 @@ pub enum ErroSessaoPersistida {
         /// Personagem selecionado na sessão.
         personagem: CharacterId,
     },
+    /// Falha ao sincronizar a sessão com o mundo do canal.
+    Mundo(String),
 }
 
 impl fmt::Display for ErroSessaoPersistida {
@@ -71,6 +76,7 @@ impl fmt::Display for ErroSessaoPersistida {
                 sessao.get(),
                 personagem.get()
             ),
+            Self::Mundo(motivo) => write!(f, "mundo da sessão: {motivo}"),
         }
     }
 }
@@ -90,6 +96,7 @@ pub struct SessoesDoCanal {
     canal: Canal,
     checkpoint: Option<Arc<dyn CheckpointDeSessao>>,
     relatorio: Option<Arc<dyn RelatorioDePosicoes>>,
+    presenca: Option<Arc<dyn PresencaNoMundo>>,
 }
 
 impl SessoesDoCanal {
@@ -101,6 +108,7 @@ impl SessoesDoCanal {
             canal,
             checkpoint: None,
             relatorio: None,
+            presenca: None,
         }
     }
 
@@ -118,6 +126,7 @@ impl SessoesDoCanal {
             canal,
             checkpoint: Some(checkpoint),
             relatorio: None,
+            presenca: None,
         }
     }
 
@@ -134,6 +143,7 @@ impl SessoesDoCanal {
             canal,
             checkpoint: Some(checkpoint),
             relatorio: Some(relatorio),
+            presenca: None,
         }
     }
 
@@ -193,6 +203,7 @@ impl SessoesDoCanal {
             .ok_or(StoreError::NotFound)?;
         self.repositorio
             .selecionar_personagem(sessao, conta, personagem)?;
+        self.entrar_no_mundo(sessao, conta, personagem)?;
         Ok(())
     }
 
@@ -233,6 +244,7 @@ impl SessoesDoCanal {
             .repositorio
             .liberar_sessao(sessao, motivo)
             .map_err(ErroSessaoPersistida::from);
+        self.sair_do_mundo(sessao);
         if let Some(relatorio) = &self.relatorio {
             relatorio.limpar_sessao(sessao);
         }
@@ -267,6 +279,12 @@ impl SessoesDoCanal {
     #[cfg(test)]
     pub(crate) fn tem_relatorio(&self) -> bool {
         self.relatorio.is_some()
+    }
+
+    /// Verifica se o bootstrap injetou a presença de mundo (teste de composição).
+    #[cfg(test)]
+    pub(crate) fn tem_mundo(&self) -> bool {
+        self.presenca.is_some()
     }
 }
 

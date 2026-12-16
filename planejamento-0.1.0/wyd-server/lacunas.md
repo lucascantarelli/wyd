@@ -281,16 +281,58 @@ fingir golden de captura:
   client_id=79`; depois o release gravou `released_reason = 'disconnect'` e o diagnóstico esperado
   `CheckpointSemPosicao` (mundo/movimento fora do escopo) apareceu como aviso. Stack, volume, rede,
   imagens e arquivos temporários foram removidos ao fim; nenhuma stack `wyd-*` antiga foi tocada.
+  Em 2026-12-16 o teste foi ampliado para os dois canais (`WYD_E2E_CPSOCK_BIND_CANAL1` e
+  `WYD_E2E_CPSOCK_BIND_CANAL2`): em Compose descartável nos canais 1 e 2
+  (`127.0.0.1:18281` e `127.0.0.1:18282`), os dois registraram `result=em_cena` e release
+  `disconnect`, e o teste passou sem `sleep`.
 - **Testes e checks:** sem PostgreSQL, `wyd-db --lib --test contrato` (121 + 17) e os demais crates
   passaram (servidor: 146 lib, 19 contrato, 9 e2e, 18 integração = 192; `pg` desligado); com PostgreSQL,
   `wyd-db --test sistema` (68), `wyd-server --features pg --test sistema` (8) e `--test e2e` (9) passaram.
-  O crate tem 82 `.rs` em `src/` (10339 linhas; maior `aplicacao/sessao_persistida/testes.rs`, 300), 22
-  arquivos de teste e 192 testes com `pg` desligado (200 com `--features pg`, 8 de sistema). O e2e
-  `login_com_dsn` retorna sem rodar sem DSN. `cargo fmt --all --check`,
+  No marco da §13, o crate tinha 82 `.rs` em `src/` (10339 linhas; maior `aplicacao/sessao_persistida/testes.rs`, 300), 22
+  arquivos de teste e 192 testes com `pg` desligado (200 com `--features pg`, 8 de sistema); a §14 atualiza o estado
+  atual e substitui a ressalva de release sem vínculo. O e2e
+  `login_com_dsn` retorna sem rodar sem DSN ou sem `WYD_E2E_CPSOCK_BIND_CANAL1`/`WYD_E2E_CPSOCK_BIND_CANAL2` explícitos (uma DSN de teste sozinha não aponta para servidor externo alheio); em 2026-12-16 foi executado sem skip contra Compose descartável com PostgreSQL 17 e os dois canais saudáveis, passando (`V`). `cargo fmt --all --check`,
   `cargo clippy --all-targets --all-features -- -D warnings`, `make doc-build` e `git diff --check` verdes.
   No release, `SessoesDoCanal` chama `RelatorioDePosicoes::limpar_sessao` e `CheckpointPostgres`
   descarta os vínculos (`alvos`) e a contagem (`gravadas`) da sessão liberada, preservando as demais,
   inclusive quando o repositório falha (3 testes novos); `sessao_pg` ganhou o 4º teste real, provando que 100 ticks com entidade vinculada não alteram `game.character` antes do release e que o checkpoint explícito grava no release. A captura real do `WYD.exe`
-  (`LCLI-03`/`LPRT-03`/`LPRT-06` como golden) segue evidência operacional pendente; o release após
-  seleção sem entidade/mundo continua emitindo `CheckpointSemPosicao` e grava `disconnect`. Nenhum CI
+  (`LCLI-03`/`LPRT-03`/`LPRT-06` como golden) segue evidência operacional pendente. Nenhum CI
   foi alterado.
+
+## 14. Vínculo de produção, Action/movimento e checkpoint de duas sessões (2026-12-16)
+
+- **Vínculo em produção (sem depender do fio):** `porta::mundo::PresencaNoMundo` define `entrar`, `sair` e
+  `mover`; `bootstrap::presenca::PresencaDoCanal` implementa a porta sobre o mesmo `MotorDoCanal` e
+  `CheckpointPostgres` e é injetado em `SessoesDoCanal::com_mundo` por `bootstrap::servicos::preparar_persistencia`.
+  A seleção chama `entrar` com `PersonagemResumo::posicao_inicial()` (posição salva ou recall), cria a entidade no
+  mundo e chama `CheckpointPostgres::vincular`; o release chama `sair`, faz despawn e `limpar_sessao`.
+  `bootstrap::presenca::testes` (3 testes sem banco) cobre entrada, passo com tick/limite da cena e saída sem
+  entidade órfã; `bootstrap::servicos::testes` confere `tem_mundo()`.
+- **Release seguro para duas sessões:** `CheckpointPostgres::limpar_sessao` remove alvos e contagem da sessão e
+  registra os ids em `liberadas`; `salvar` ignora entidade de sessão já liberada retornando `Ok(())` sem contar
+  gravação; `vincular` limpa o id de `liberadas`. Assim a entidade ainda no mundo compartilhado não faz o próximo
+  checkpoint falhar com vínculo ausente. `tests/sistema/sessao_pg.rs::duas_sessoes_liberadas_em_sequencia_sem_entidade_orfa_no_checkpoint`
+  prova em PostgreSQL real duas sessões selecionadas, liberadas em sequência, com posição/versão gravadas e mundo
+  vazio ao fim.
+- **Action/movimento no CPSock:** `leitura.rs` lê `client_tick`; `selecao.rs::tratar_action` decodifica `Action`
+  e chama `SessoesDoCanal::mover_personagem`; `MotorDoCanal::mover_para` calcula o deslocamento até o destino,
+  avança um tick em `Simulacao::avancar` (o core limita à cena 0×0 e drena eventos) e zera o deslocamento. A
+  resposta é `Action` com `pos_x/pos_y` e `target_x/target_y` iguais ao resultado, `HEADER.ID=30000` e
+  `ClientTick` ecoado; falha vira `ErroSessaoPersistida::Mundo` e log `result=movimento_recusado`. A fórmula do
+  deslocamento (`LSIM-09`) continua bloqueada por fonte (`H`): o passo usa o destino do `Action` com validação e
+  limite do core, sem inventar fórmula. `testes_movimento.rs` cobre o fio; `testes_selecao.rs` ganhou os helpers
+  compartilhados.
+- **E2E real atualizado:** `tests/e2e/login_com_dsn.rs` aceita `WYD_E2E_CPSOCK_BIND_CANAL1` ou o apelido
+  `WYD_E2E_CPSOCK_BIND` para o canal 1 e `WYD_E2E_CPSOCK_BIND_CANAL2` para o canal 2; envia `Action` (tick 77,
+  destino `(7,9)`), confere resposta `(0,0)` com `ID=30000` e tick ecoado, e verifica que o release grava
+  `game.character.pos_x/pos_y=(0,0)` e incrementa `version` (checkpoint real não-no-op). Executado sem skip em
+  2026-12-16 contra Compose descartável (`COMPOSE_PROJECT_NAME=wyd-movement`, PostgreSQL 17, `migrate: 38
+  aplicada(s)`, canal 1 em `127.0.0.1:18281`, canal 2 em `127.0.0.1:18282`, `WYD_E2E_CPSOCK_BIND=127.0.0.1:18281`):
+  `1 passed`, logs `result=passo sessao=1/2 ... pos_x=0 pos_y=0 client_tick=77` nos dois canais, sem
+  `CheckpointSemPosicao`; `tests/sistema.rs` com feature `pg` passou 9/9. Stack, volume, rede, imagens e override
+  temporário foram removidos ao fim; a stack `wyd-*` original não foi tocada.
+- **Contagens e checks:** 89 `.rs` em `src/` (10985 linhas; maior `bootstrap/composicao.rs` e
+  `aplicacao/sessao_persistida/testes.rs`, 300), 22 arquivos de teste, 196 testes verdes sem `pg` (150 lib, 0 main,
+  19 contrato, 9 e2e, 18 integração) e 205 com `--features pg` (9 sistema). `cargo fmt --all --check`, `cargo clippy
+  --all-targets --all-features -- -D warnings`, `make doc-build` e `git diff --check` verdes; nenhum CI foi alterado;
+  sem commit/push. Mundo jogável/catálogo de mapas, fórmula `LSIM-09` e loop completo de conversa continuam fora.

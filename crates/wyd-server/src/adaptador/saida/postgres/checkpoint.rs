@@ -4,7 +4,7 @@
 //! pelo adaptador PostgreSQL do contrato C4 (`CoreRepository`), através do caso de uso
 //! do core. O servidor não conhece SQL nem tabela: compõe a porta com `SessaoPostgres`.
 
-use std::collections::HashMap;
+use std::collections::{HashMap, HashSet};
 use std::sync::{Arc, Mutex};
 
 use wyd_core::modelo::atributos::Entidade;
@@ -29,6 +29,7 @@ pub struct CheckpointPostgres {
     sessao: Arc<SessaoPostgres>,
     alvos: Arc<Mutex<HashMap<EntityId, Alvo>>>,
     gravadas: Arc<Mutex<HashMap<SessionId, usize>>>,
+    liberadas: Arc<Mutex<HashSet<EntityId>>>,
 }
 
 impl CheckpointPostgres {
@@ -39,6 +40,7 @@ impl CheckpointPostgres {
             sessao,
             alvos: Arc::new(Mutex::new(HashMap::new())),
             gravadas: Arc::new(Mutex::new(HashMap::new())),
+            liberadas: Arc::new(Mutex::new(HashSet::new())),
         }
     }
 
@@ -65,15 +67,35 @@ impl CheckpointPostgres {
                     personagem,
                 },
             );
+        if let Ok(mut liberadas) = self.liberadas.lock() {
+            liberadas.remove(&entidade);
+        }
         Ok(())
     }
 
     /// Remove os vínculos e a contagem de gravações da sessão liberada, preservando as demais.
+    ///
+    /// As entidades removidas passam a ser ignoradas em checkpoints seguintes: se o mundo ainda
+    /// as mantiver antes do despawn, o release de outra sessão não falha com alvo ausente.
     pub fn limpar_sessao(&self, sessao: SessionId) {
-        self.alvos
-            .lock()
-            .unwrap_or_else(std::sync::PoisonError::into_inner)
-            .retain(|_, alvo| alvo.sessao != sessao);
+        let mut removidas = Vec::new();
+        {
+            let mut alvos = self
+                .alvos
+                .lock()
+                .unwrap_or_else(std::sync::PoisonError::into_inner);
+            alvos.retain(|id, alvo| {
+                if alvo.sessao == sessao {
+                    removidas.push(*id);
+                    false
+                } else {
+                    true
+                }
+            });
+        }
+        if let Ok(mut liberadas) = self.liberadas.lock() {
+            liberadas.extend(removidas);
+        }
         self.gravadas
             .lock()
             .unwrap_or_else(std::sync::PoisonError::into_inner)
@@ -103,7 +125,17 @@ impl CheckpointPostgres {
 
 impl PortaDePersistencia for CheckpointPostgres {
     fn salvar(&mut self, id: EntityId, entidade: Entidade) -> Result<(), ErroPersistencia> {
-        let alvo = self.alvo(id)?;
+        let alvo = match self.alvo(id) {
+            Ok(alvo) => alvo,
+            Err(erro) => {
+                let ignorada = self
+                    .liberadas
+                    .lock()
+                    .map(|ids| ids.contains(&id))
+                    .unwrap_or(false);
+                return if ignorada { Ok(()) } else { Err(erro) };
+            }
+        };
         let resultado = self.sessao.em_contexto(|| {
             let mut repositorio = self.sessao.core();
             wyd_core::aplicacao::sessao::salvar_posicao_personagem(
@@ -219,12 +251,10 @@ mod testes {
 
         assert_eq!(porta.gravadas_da_sessao(liberada), 0);
         assert_eq!(porta.gravadas_da_sessao(outra), 1);
-        let erro_liberada = porta
-            .salvar(id_liberada, ent_liberada)
-            .expect_err("alvo removido");
-        assert!(
-            matches!(erro_liberada, ErroPersistencia::Invalida(_)),
-            "{erro_liberada:?}"
+        assert_eq!(
+            porta.salvar(id_liberada, ent_liberada),
+            Ok(()),
+            "entidade de sessão liberada é ignorada no próximo checkpoint"
         );
         let erro_outra = porta.salvar(id_outra, ent_outra).expect_err("sem banco");
         assert!(

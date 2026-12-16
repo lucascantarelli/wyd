@@ -12,8 +12,13 @@ está medido sem captura nova; o passo 0 tem login CPSock provado pelos bytes me
 2026-12-15) e, desde 2026-12-16, a persistência de sessão/personagem no login/release, a lista de
 personagens, a seleção e a entrada em cena pelo fio CPSock estão implementadas e provadas com PostgreSQL
 real (inclusive no e2e `tests/e2e/login_com_dsn.rs` em Compose descartável, sem `sleep`; `V`, 2026-12-16).
-Movimento/mundo e o loop de conversa de jogo continuam fora; `LCLI-03`/`LPRT-03`/`LPRT-06` fecharam como
-decisão de escopo/registro e a captura real do `WYD.exe` segue evidência operacional pendente.
+O passo 6 (`Action`/movimento) e o vínculo de produção entre entidade e sessão/personagem no
+`CheckpointPostgres` estão implementados e provados com PostgreSQL real (inclusive e2e, sem `sleep`; `V`,
+2026-12-16): a seleção cria a entidade na posição inicial e vincula, o release faz despawn/limpa a sessão e
+grava a posição resultante pelo checkpoint, com duas sessões liberadas em sequência seguras. Catálogo de
+mapas/cena jogável, fórmula do deslocamento (`LSIM-09`, `H`) e loop completo de conversa continuam fora;
+`LCLI-03`/`LPRT-03`/`LPRT-06` fecharam como decisão de escopo/registro e a captura real do `WYD.exe` segue
+evidência operacional pendente.
 
 ## 1. O que a fatia prova — e o que fica fora
 
@@ -28,18 +33,18 @@ sistema.
 | autenticação de conta de jogo | cadastro e login web: `wyd-portal` (auto-cadastro decidido em `A7`); a fatia usa conta sintética do seed de desenvolvimento |
 | lista e seleção de personagem | criação/edição de personagem: não é necessária para entrar e andar |
 | entrada na cena com estado inicial | combate, inventário, chat e comércio: famílias de `0.4.0`–`0.7.0` (`wyd-protocol-0.1.0.md` §9.1) |
-| um passo com resultado observável | save de posição nesta fatia: `game.character` já tem `pos_x`/`pos_y` desde `0035` (separadas de `recall_x`/`recall_y`), o checkpoint de release existe (`CheckpointDeSessao`/`CheckpointPostgres`) e a gravação real foi provada no release real de `SessoesDoCanal` com personagem selecionado (`tests/sistema/sessao_pg.rs`), com diagnóstico explícito (`CheckpointAusente`/`CheckpointSemPosicao` por sessão, e `Checkpoint(falhas)` para vínculo ausente) e teste de bootstrap do adaptador compartilhado e do recorte por sessão; o passo do esqueleto não prova save (o CPSock passo 0 não seleciona personagem no fio nem tem entidades no mundo) |
+| um passo com resultado observável | fórmula do deslocamento e mapa: `Action` chega pelo CPSock, `MotorDoCanal::mover_para` usa o destino validado/limitado pelo core (`Simulacao::avancar`, cena 0×0) e avança 1 tick; `LSIM-09` continua bloqueada por fonte (`H`), sem fórmula inventada; save de posição no release agora é provado pelo checkpoint real (posição/versão em `game.character`), e catálogo de mapas/cena jogável segue fora |
 | ciclo de vida da sessão: aberta e liberada | dois canais no mesmo verificação; o segundo entra depois da primeira fatia (`LSRV-02`) |
 | — | patch, launcher e serverlist: `X11` decidida em 2026-11-23 (JSON canônico + Ed25519), implementação pendente; carga e convivência: onda E, com ambiente e conta decididos em 2026-11-23 (`LBOT-01`/`LBOT-02`) |
 
-A consequência prática: **a fatia não prova save**. Ela prova que o fio, a sessão e a entidade em memória
-existem e que o cliente recebe o resultado do passo. O schema de posição e o checkpoint de release já
-existem (`0035`, `SaveCharacterPosition`, `CheckpointPostgres`), com prova em PostgreSQL descartável do
-release real de `SessoesDoCanal` com personagem selecionado e entidade via `MotorDoCanal::spawn`, e
-verificação unitária do bootstrap usando o mesmo `SessaoPostgres`; provar save de movimento nesta fatia
-continua fora de escopo. A seleção/entrada em cena pelo fio CPSock foi implementada e provada em
-2026-12-16 (e2e real com PostgreSQL, sem `sleep`), com `LPRT-06`/`LPRT-03` fechadas como escopo/registro;
-a captura real do `WYD.exe` permanece evidência operacional pendente.
+A consequência prática: a fatia prova fio, sessão, entidade em memória, o passo recebido pelo cliente e a
+posição resultante gravada no release pelo `CheckpointPostgres` (posição/versão em `game.character`, também
+no e2e real). O vínculo de produção `PresencaDoCanal` → `SessoesDoCanal::com_mundo` cria a entidade na
+posição inicial e vincula; o release faz despawn, limpa a sessão e trata duas sessões liberadas em sequência
+(`liberadas`/`salvar`). O que não é provado é a fórmula do deslocamento (`LSIM-09`, `H`) nem mapa jogável;
+a seleção/entrada em cena e o passo `Action` foram implementados e provados em 2026-12-16 (e2e real com
+PostgreSQL, sem `sleep`), com `LPRT-06`/`LPRT-03` fechadas como escopo/registro; a captura real do `WYD.exe`
+permanece evidência operacional pendente.
 
 ## 2. A sequência mínima
 
@@ -48,14 +53,14 @@ de §3.
 
 | # | O que precisa acontecer | Contrato | Estado hoje | O que falta |
 |---|---|---|---|---|
-| 0 | um processo abre TCP no canal jogável e aceita a conexão do cliente | `X7` | composição, canais, `ready` e shutdown decididos (`LSRV-01`–`LSRV-04`); processo com sondas e login CPSock provado nos canais 1 e 2 (`tests/e2e/login_dois_canais.rs`, 2026-12-15), Compose com cinco serviços healthy na R5 (`docker compose up -d`, 2026-12-15) e prova R6 na stack: login correto/errado nos dois canais, health/ready/métricas e kick/broadcast 200 de dentro da rede, monitoramento do portal sem “Não medido” (`V`, 2026-12-15) | nada de decisão; falta mundo (passos 1–7) |
+| 0 | um processo abre TCP no canal jogável e aceita a conexão do cliente | `X7` | composição, canais, `ready` e shutdown decididos (`LSRV-01`–`LSRV-04`); processo com sondas e login CPSock provado nos canais 1 e 2 (`tests/e2e/login_dois_canais.rs`, 2026-12-15), Compose com cinco serviços healthy na R5 (`docker compose up -d`, 2026-12-15) e prova R6 na stack: login correto/errado nos dois canais, health/ready/métricas e kick/broadcast 200 de dentro da rede, monitoramento do portal sem “Não medido” (`V`, 2026-12-15) | nada de decisão; passos 1–5 feitos; falta captura real e mapa/fórmula (passos 6–7 parciais) |
 | 1 | o cliente e o servidor trocam o handshake CPSock (enquadramento, ofuscação, checksum) | `X1` | forma decidida; login CPSock do passo 0 usa os bytes medidos do legado; `LPRT-03`/`LPRT-06` fechadas como escopo/registro em 2026-12-16 | golden do fio (captura real do `WYD.exe` pendente) |
 | 2 | a conta de jogo autentica | `X3`, `X5` | login CPSock do passo 0 implementado e provado nos dois canais; `CNFAccountLogin` leva a lista de personagens da conta; build-alvo fixado (`LPRT-09`) | captura real do `WYD.exe` para golden (evidência operacional pendente) |
 | 3 | o servidor devolve a lista de personagens da conta | `X3`, `X5` | implementado em 2026-12-16: `listar_personagens` no `wyd-db`/`RepositorioSessao` e `CNFAccountLogin` (2008 B, `SelChar` 840 B) montado com `CP1252` | nada de decisão; captura real permanece pendente |
 | 4 | a seleção grava `character_id` na mesma sessão | `X5` | implementado em 2026-12-16: `CharacterLogin` (20/36 B, slot @12) → `SessoesDoCanal::selecionar_personagem` → `CNFCharacterLogin` (1832 B; `CharacterLoginFail` 12 B para slot inválido), com `character_id` persistido na mesma linha de `game.session` e provado no e2e real `tests/e2e/login_com_dsn.rs` | nada de decisão; captura real pendente |
-| 5 | o personagem entra na cena com estado inicial | `X3` | implementado em 2026-12-16: `CNFCharacterLogin` (`ID 30000`, `StructMob` 816 B) + `CreateMob` (`CreateType=2`, `HEADER.ID=30000`, `mob_id=client_id`) enviados pelo `selecao.rs`, verificados pelo fio no e2e real | estado de mundo/cena jogável e movimento continuam fora |
-| 6 | um passo muda a posição e o resultado chega ao cliente | `X2`, `X3` | `LCORE-03` decidida: sim calcula deslocamento puro; core valida, resolve colisão, aplica e emite | implementar a chamada pura; fórmula incluída em `LSIM-01`; local/formato do vetor decididos em `LSIM-03` (`Q-SIM-3` = A), fixture ainda não implementada |
-| 7 | a sessão é liberada com `released_at` e motivo | `X5` | decidido (`A10`, `A14`); `liberar_sessao` grava `released_at`/motivo e o login CPSock libera a sessão persistida com `ReleaseReason::Disconnect` ao fim da conexão (2026-12-16), provado no processo real + PostgreSQL + cliente TCP em `tests/sistema/sessao_processo_pg.rs` e no Compose descartável pelo e2e `tests/e2e/login_com_dsn.rs` (login, seleção, entrada em cena, sessão persistida e release `disconnect`, sem `sleep`) | seleção de fio ligada ao loop; falta mundo/movimento |
+| 5 | o personagem entra na cena com estado inicial | `X3` | implementado em 2026-12-16: `CNFCharacterLogin` (`ID 30000`, `StructMob` 816 B) + `CreateMob` (`CreateType=2`, `HEADER.ID=30000`, `mob_id=client_id`) enviados pelo `selecao.rs`, verificados pelo fio no e2e real; a seleção cria a entidade em `posicao_inicial()` via `PresencaDoCanal` e vincula no `CheckpointPostgres` | catálogo de mapas/cena jogável e fórmula do deslocamento (`LSIM-09`, `H`) continuam fora |
+| 6 | um passo muda a posição e o resultado chega ao cliente | `X2`, `X3` | implementado em 2026-12-16: `Action` do CPSock → `SessoesDoCanal::mover_personagem` → `PresencaDoCanal::mover` → `MotorDoCanal::mover_para`, que usa o destino, avança 1 tick em `Simulacao::avancar` (o core limita à cena 0×0 e drena eventos) e responde `Action` com posição resultante/target, `HEADER.ID=30000` e `ClientTick` ecoado; testes unitários, CPSock, PostgreSQL e e2e (`pos_x/pos_y=(0,0)`) | fórmula do deslocamento (`LSIM-09`, `H`) e mapa jogável; `LSIM-01`/`LSIM-03` continuam sem inventar fórmula |
+| 7 | a sessão é liberada com `released_at` e motivo | `X5` | decidido (`A10`, `A14`); `liberar_sessao` grava `released_at`/motivo e o login CPSock libera a sessão persistida com `ReleaseReason::Disconnect` ao fim da conexão (2026-12-16), provado no processo real + PostgreSQL + cliente TCP em `tests/sistema/sessao_processo_pg.rs` e no Compose descartável pelo e2e `tests/e2e/login_com_dsn.rs` (login, seleção, entrada em cena, passo `Action`, sessão persistida e release `disconnect`, sem `sleep`) | vínculo de produção e despawn no release (`PresencaDoCanal`/`SessoesDoCanal::com_mundo`), com `CheckpointPostgres::limpar_sessao` registrando `liberadas` para o próximo checkpoint; duas sessões liberadas em sequência provadas em `tests/sistema/sessao_pg.rs`; mundo jogável completo e fórmula `LSIM-09` seguem fora |
 
 ### 2.1 Regra `core` × `sim` aplicada ao passo 6 (`LCORE-03`, 2026-11-23)
 
@@ -122,9 +127,9 @@ aqui: o ID nasce na aceitação, no `goldens/catalogo.md`, que ainda não existe
 | `X1` codec do fio | todo byte passa por ele, handshake inclusive | decidido (`LPRT-18`, `LPRT-08`, `LPRT-13`) | prova de byte pelos goldens |
 | `X2` ordem por conexão | o passo não pode chegar antes da entrada na cena | decidido (`LPRT-12`) | teste de duas mensagens na mesma conexão |
 | `X3` payload tipado | login, personagem, cena e movimento | forma decidida; payload aberto | captura por família (`LPRT-04`, `LPRT-06`) |
-| `X5` leitura e persistência | conta, personagens e `game.session` | decidido (`LCORE-04`) e implementado em 2026-12-16 (`CoreRepository`, `AdaptadorCore`, `SessaoPostgres`, `CheckpointPostgres`, `listar_personagens`), com seleção/entrada em cena provadas pelo fio no e2e real | captura real do `WYD.exe` para golden; a fatia não prova save |
-| `X6` estado durável × memória | **fora**: a fatia não prova save | decidido (`LCORE-02`); `pos_x`/`pos_y` desde `0035` e checkpoint de release implementado em 2026-12-16 | provar save de movimento nesta fatia continua fora de escopo |
-| `X7` composição do processo | um processo por canal, um canal nesta fatia | decidido (`LSRV-01`, `LSRV-02`) e composto em `bootstrap/composicao` + Compose da R5 | nada de decisão; falta mundo (passos 1–7) |
+| `X5` leitura e persistência | conta, personagens e `game.session` | decidido (`LCORE-04`) e implementado em 2026-12-16 (`CoreRepository`, `AdaptadorCore`, `SessaoPostgres`, `CheckpointPostgres`, `listar_personagens`), com seleção/entrada em cena e vínculo de produção `PresencaDoCanal` provados pelo fio e em PostgreSQL real | captura real do `WYD.exe` para golden; fórmula/mapa completos seguem fora |
+| `X6` estado durável × memória | save de posição no release | decidido (`LCORE-02`); `pos_x`/`pos_y` desde `0035`, `CheckpointPostgres` grava posição/versão resultantes no release (inclusive no e2e real) e `limpar_sessao`/`liberadas` protegem o próximo checkpoint; 100 ticks não gravam antes do release | persistência contínua durante o jogo e mapa jogável ficam fora; fórmula `LSIM-09` (`H`) |
+| `X7` composição do processo | um processo por canal, um canal nesta fatia | decidido (`LSRV-01`, `LSRV-02`) e composto em `bootstrap/composicao` + Compose da R5 | nada de decisão; falta catálogo de mapas e captura real (passos 6–7 parciais) |
 | `X12` captura como prova | origem de todos os goldens | processo e D3–D6 decididos; `ECAP` especificado; peer pela opção A (C reprovada); 0 capturas | implementar `ECAP`, a CLI (`LCLI-04`) e o peer de A; capturar A1 |
 
 Fora de `X`, a fatia depende de `N1`, `N2` e `N4` (`wyd-net`), `C1`, `C2` e `C4` (`wyd-core`) e `S5` (`wyd-server`);
@@ -137,10 +142,12 @@ sem `SKIP` e sem captura nova para o replay. O passo 0 já tem login CPSock, hea
 provados nos dois canais (`tests/e2e/login_dois_canais.rs`, R6); a persistência de sessão/personagem, a
 seleção e a entrada em cena pelo fio CPSock foram implementadas e provadas em PostgreSQL real
 (`tests/sistema/sessao_pg.rs`, `tests/sistema/sessao_processo_pg.rs` e `tests/e2e/login_com_dsn.rs` no
-Compose descartável, sem `sleep`; 2026-12-16). C3, C4 e C6 estão provados no fluxo real; C1 continua
-dependente do golden de captura real (`LPRT-03` fechada como escopo/registro, captura operacional
-pendente), C2 depende do replay do golden e C5 depende de mundo/movimento. C7 está provado para login,
-recusas, health/ready/métricas e controle nos dois canais; falta repetir C1, C2 e C5.
+Compose descartável, sem `sleep`; 2026-12-16). C3, C4 e C6 estão provados no fluxo real; C5 está provado para o passo observável na cena 0×0 (resposta
+`Action` com posição resultante e `ClientTick`, posição/versão gravadas no release), mas não para o
+deslocamento esperado de um mapa real (`LSIM-09`, `H`); C1 continua dependente do golden de captura real
+(`LPRT-03` fechada como escopo/registro, captura operacional pendente) e C2 depende do replay do golden.
+C7 está provado para login, recusas, health/ready/métricas, controle e passo `Action` nos dois canais; falta
+repetir C1 e C2 (golden/captura) e C5 em mapa real.
 
 | # | Critério | Como se observa |
 |---|---|---|
@@ -148,7 +155,7 @@ recusas, health/ready/métricas e controle nos dois canais; falta repetir C1, C2
 | C2 | o handshake aceita o declarado e recusa o resto | replay do golden de login no servidor local cria sessão com `game.session.client_version` igual à versão da build capturada; byte alterado é recusado com erro tipado e **nada** é gravado (`N2`, `N3`) |
 | C3 | o login cria exatamente uma sessão viva | `game.session` nasce com `account_id`, `group_id`/`channel` e `client_version`; credencial errada não cria linha; a segunda sessão viva da mesma conta é recusada por `ux_session_viva_por_conta` (`23505`) |
 | C4 | a lista e a seleção são da conta autenticada | a lista é o conjunto de `game.character` da conta com `deleted_at IS NULL` (`A14`); depois da seleção, `game.session.character_id` deixa de ser nulo na **mesma** linha |
-| C5 | entrar e andar produz o resultado esperado | a resposta do passo traz a posição resultante com o deslocamento esperado, e duas execuções do mesmo replay produzem o mesmo resultado; posição é de memória e a fatia **não** afirma persistência |
+| C5 | entrar e andar produz o resultado esperado | a resposta `Action` traz a posição resultante com o destino validado/limitado pelo core (cena 0×0 hoje), o `ClientTick` ecoado e o release grava posição/versão pelo `CheckpointPostgres`; duas execuções do mesmo replay produzem o mesmo resultado; deslocamento esperado em mapa real depende de `LSIM-09` (`H`) e de catálogo de mapas |
 | C6 | a sessão é liberada com motivo | ao desconectar, a linha recebe `released_at` e `released_reason = 'disconnect'` (`A10`, `A14`); o reaper (60 s, órfã acima de 180 s) não é critério desta fatia |
 | C7 | isolamento de canal | login, recusas, health/ready/métricas e controle kick/broadcast repetidos no canal 2 em processo próprio, sem estado compartilhado (`tests/e2e/login_dois_canais.rs`, 2026-12-15) e na stack real na R6 (`V`, 2026-12-15); a persistência de sessão/personagem foi provada no adaptador/caso de uso e no processo real em PostgreSQL descartável (2026-12-16); falta repetir C1–C6 (captura, mundo e fio) no canal 2 |
 
@@ -181,7 +188,7 @@ Enquanto `LPRT-03` não fechar, C1 não existe; com `ECAP` e `PEER-A1` implement
 - Não fixa porta de `EPROD`; `ready` e encerramento estão decididos (`LSRV-03`, `LSRV-04`), e a sequência do shutdown é de `WYDDB-021`. O `ECAP` usa loopback e porta efêmera, separado de `EPROD`. Composição e canais já estão decididos (`LSRV-01`, `LSRV-02`).
 - Não fixa a fórmula de movimento: a fronteira está decidida (`LCORE-03`), mas velocidade e colisão seguem a fórmula de `LSIM-01` e a implementação do core; a aritmética é a de
 `LSIM-04`.
-- Não altera o schema de posição posterior a `0035`: a classificação e a frequência estão em `LCORE-02`/`X6`; a fatia não prova save.
+- Não altera o schema de posição posterior a `0035`: a classificação e a frequência estão em `LCORE-02`/`X6`; o save provado é o do release pelo `CheckpointPostgres`, não a persistência contínua durante o jogo.
 - Não aloca ID de golden nem cria issue, ADR, prazo ou responsável nominal.
 - Não muda a verificação de nenhuma onda: a onda C continua com a verificação de `wyd-0.1.0.md` §7.7, e esta página apenas
   detalha a fatia que o serve.
@@ -197,7 +204,7 @@ Enquanto `LPRT-03` não fechar, C1 não existe; com `ECAP` e `PEER-A1` implement
 | 3 | captura B e C, com `LPRT-06` antes da C | idem | `0.2.0`, passos 2–4 |
 | 4 | capturas D e E | idem | `0.3.0`, passos 5–6 |
 | 5 | replay dos 7 goldens no bot, em CI | `wyd-bots` + `wyd-ops` | C2–C6 como regressão |
-| 6 | repetir o fluxo no canal 2 | `wyd-server` | C7; login e recusas já feitos em 2026-12-15, falta mundo/C1–C6 |
+| 6 | repetir o fluxo no canal 2 | `wyd-server` | C7 provado para login, recusas, health/ready/métricas, controle e passo `Action` nos dois canais (2026-12-16); falta repetir C1/C2 (golden/captura) e C5 em mapa real |
 
 Cada etapa fecha em issue própria, com DoD copiado do critério que ela serve. Esta página não cria issue
 (`AGENTS.md` §5, item 9).

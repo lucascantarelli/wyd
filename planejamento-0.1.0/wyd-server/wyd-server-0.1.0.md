@@ -19,13 +19,22 @@ persistência real de sessão/personagem entrou no login CPSock (`RepositorioSes
 `log` em `resposta_selecao.rs`/`selecao.rs`, `listar_personagens` no `wyd-db`), com e2e real em Compose
 descartável (`WYD_SERVER_TEST_URL`/DSN PostgreSQL 17): login, seleção de `Caçadora` slot 3, entrada em
 cena e sessão persistida (`game.session.character_id` e release `disconnect`), sem `sleep`. O crate tem
-82 `.rs` em `src/`, 22 arquivos de teste, 192 testes verdes com `pg` desligado (146 lib, 19 contrato, 9
-e2e, 18 integração) e 200 com `--features pg` (8 sistema). O release limpa em `CheckpointPostgres` os
-vínculos/gravações da sessão liberada (`limpar_sessao`) sem afetar as demais. Em PostgreSQL real, 100 avanços de tick com entidade vinculada não alteram `game.character` antes do release e o checkpoint explícito grava a posição no release (`tests/sistema/sessao_pg.rs`). O release com personagem selecionado sem
-checkpoint/posição devolve `CheckpointAusente`/`CheckpointSemPosicao` com recorte por sessão
-(`RelatorioDePosicoes`), e o teste de `bootstrap::servicos` prova que a montagem usa o checkpoint real no
-mesmo `SessaoPostgres` do CPSock e injeta esse relatório. `LCLI-03`, `LPRT-03` e `LPRT-06` estão
-fechadas como decisão de escopo/registro; a captura real do `WYD.exe` segue evidência operacional pendente.
+89 `.rs` em `src/`, 22 arquivos de teste, 196 testes verdes com `pg` desligado (150 lib, 19 contrato, 9
+e2e, 18 integração) e 205 com `--features pg` (9 sistema). O vínculo de produção foi ligado sem depender do
+fio: `porta::mundo::PresencaNoMundo` é implementado por `bootstrap::presenca::PresencaDoCanal` (sobre o mesmo
+`MotorDoCanal`/`CheckpointPostgres`) e injetado em `SessoesDoCanal::com_mundo` por `bootstrap::servicos`; a
+seleção cria a entidade em `PersonagemResumo::posicao_inicial()` e chama `CheckpointPostgres::vincular`, e o
+release faz despawn e `limpar_sessao`. `CheckpointPostgres::limpar_sessao` remove vínculos/gravações da sessão
+liberada e registra os ids em `liberadas`; `salvar` ignora entidade de sessão já liberada, então duas sessões
+liberadas em sequência não falham por entidade órfã (`tests/sistema/sessao_pg.rs`). Em PostgreSQL real, 100
+avanços de tick com entidade vinculada não alteram `game.character` antes do release e o checkpoint grava a
+posição no release. O CPSock trata `Action`: `MotorDoCanal::mover_para` aplica o destino, avança um tick (o
+core limita à cena 0×0), drena eventos e responde com posição resultante, `HEADER.ID=30000` e `ClientTick`
+ecoado; erro vira `ErroSessaoPersistida::Mundo` e log `result=movimento_recusado`. O release com personagem
+selecionado sem checkpoint/posição continua devolvendo `CheckpointAusente`/`CheckpointSemPosicao` com recorte
+por sessão (`RelatorioDePosicoes`). `LCLI-03`, `LPRT-03` e `LPRT-06` estão fechadas como decisão de
+escopo/registro; a captura real do `WYD.exe` segue evidência operacional pendente; a fórmula do deslocamento
+(`LSIM-09`) segue bloqueada por fonte (`H`).
 
 ## 1. Escopo
 
@@ -63,9 +72,16 @@ As medições de módulo, teste e canal estão na §2 do
   o servidor envia a lista de personagens no `CNFAccountLogin`, aceita `CharacterLogin` (20/36 B), grava
   `character_id` na mesma sessão, devolve `CNFCharacterLogin` (1832 B) e `CreateMob` (232 B), e o e2e
   `tests/e2e/login_com_dsn.rs` prova login, seleção de `Caçadora` slot 3, entrada em cena e release
-  `disconnect` contra Compose com PostgreSQL 17 real (sem `sleep`). Ainda continuam fora o loop de
-  movimento/mundo e o consumo de controle pelo loop de sessão; o release após seleção sem entidade/mundo
-  emite `CheckpointSemPosicao` e grava `disconnect`.
+  `disconnect` nos dois canais contra Compose com PostgreSQL 17 real (sem `sleep`). O vínculo de produção entre entidade e
+  sessão/personagem está ligado no `CheckpointPostgres` sem depender do fio (`PresencaDoCanal` via
+  `SessoesDoCanal::com_mundo`): a seleção cria a entidade na posição inicial e vincula, o release faz
+  despawn e limpa a sessão, e `limpar_sessao` registra ids liberados que `salvar` ignora, cobrindo duas
+  sessões liberadas em sequência (`tests/sistema/sessao_pg.rs`). O CPSock trata `Action`: o passo usa o
+  destino com validação/limite do core (`Simulacao::avancar`), avança um tick e responde `Action` com
+  `HEADER.ID=30000`, posição resultante e `ClientTick` ecoado; o e2e `login_com_dsn` valida o passo e confirma
+  que o release grava posição/versão no checkpoint real (sem `CheckpointSemPosicao`). Ainda continuam fora o
+  catálogo de mapas/cena jogável, a fórmula do deslocamento (`LSIM-09`, `H`) e o consumo de controle pelo
+  loop de sessão.
 - **Handshake de fio** (`LPRT-03`/`LPRT-06`): fechadas em 2026-12-16 como decisão de escopo/registro; a
   captura real do `WYD.exe` (`LCLI-03`) segue evidência operacional pendente para golden.
 

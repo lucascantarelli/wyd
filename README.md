@@ -147,7 +147,9 @@ manualmente e não sobrescreva um `.env.local` existente sem backup.
 | Testes PostgreSQL | `WYD_TEST_ADMIN_URL` | `wyd-portal/tests/e2e/fronteira-papel.mjs` | — | DSN superusuário do E2E de fronteira; presente, o E2E usa o banco do job. |
 | Testes PostgreSQL | `WYD_ADMIN_BIN` | `wyd-portal/tests/e2e/fronteira-papel.mjs` | — | Binário do `wyd-admin` no E2E de fronteira; vazio usa `target/debug/wyd-admin`. |
 | Testes PostgreSQL | `WYD_RUNNER_PG_FILHO` | `crates/wyd-db/tests/runner/runner_pg.rs` | — | Marca o processo filho do caso de runner; não definir à mão. |
-| Testes PostgreSQL | `WYD_E2E_CPSOCK_BIND` | `crates/wyd-server/tests/e2e/login_do_binario.rs` | `127.0.0.1:8281` | Porta do binário do `wyd-server` no E2E de login. |
+| Testes PostgreSQL | `WYD_E2E_CPSOCK_BIND` | `crates/wyd-server/tests/e2e/login_do_binario.rs`, `crates/wyd-server/tests/e2e/login_com_dsn.rs` | `127.0.0.1:8281` (só em `login_do_binario`) | Porta do login no E2E do binário único; em `login_com_dsn` isolado é apelido para o canal 1 quando `WYD_E2E_CPSOCK_BIND_CANAL1` está ausente. |
+| Testes PostgreSQL | `WYD_E2E_CPSOCK_BIND_CANAL1` | `crates/wyd-server/tests/e2e/login_com_dsn.rs` | — | Endereço explícito do canal 1 no E2E com DSN; tem precedência sobre `WYD_E2E_CPSOCK_BIND` e evita colidir com `login_do_binario` na suíte completa. |
+| Testes PostgreSQL | `WYD_E2E_CPSOCK_BIND_CANAL2` | `crates/wyd-server/tests/e2e/login_com_dsn.rs` | — | Endereço explícito do canal 2 no E2E com DSN; obrigatório para executar os dois canais, para não falar com servidor externo alheio ao banco. |
 | Testes PostgreSQL | `WYD_E2E_ANEXAR` | `crates/wyd-server/tests/e2e/login_do_binario.rs` | — | Anexa o E2E de login a um processo já aberto em vez de subir outro. |
 | Compose e imagens | `COMPOSE_PROJECT_NAME` | `docker-compose.yml` | `wyd` | Prefixo dos containers; o `db-test` vira `wyd-db-test-1`. |
 | Compose e imagens | `POSTGRES_USER` | `docker-compose.yml` | `wyd_admin` | Dono do PostgreSQL de desenvolvimento; entra no DSN do `gateway` e do `db-init`. |

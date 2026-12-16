@@ -9,7 +9,7 @@ use std::io::Write;
 use std::net::TcpStream;
 
 use wyd_protocol::codec::keyword::encode_in_place;
-use wyd_protocol::payload::{CNFCharacterLogin, CreateMob, WirePayload};
+use wyd_protocol::payload::{Action, CNFCharacterLogin, CreateMob, WirePayload};
 use wyd_protocol::wire::header::{Header, HEADER_SIZE};
 use wyd_protocol::wire::opcode::Opcode;
 
@@ -67,7 +67,7 @@ pub(super) fn responder_cnf_personagem(
     key_word: u8,
     cnf: &CNFCharacterLogin,
 ) -> Result<(), Erro> {
-    responder_payload(stream, key_word, ID_CENA, cnf)
+    responder_payload_com_tick(stream, key_word, ID_CENA, 0, cnf)
 }
 
 /// `_MSG_CreateMob` do próprio personagem entrando na cena.
@@ -76,7 +76,17 @@ pub(super) fn responder_create_mob(
     key_word: u8,
     mob: &CreateMob,
 ) -> Result<(), Erro> {
-    responder_payload(stream, key_word, ID_CENA, mob)
+    responder_payload_com_tick(stream, key_word, ID_CENA, 0, mob)
+}
+
+/// `_MSG_Action` com a posição resultante e o `ClientTick` do pedido.
+pub(super) fn responder_action(
+    stream: &mut TcpStream,
+    key_word: u8,
+    client_tick: u32,
+    action: &Action,
+) -> Result<(), Erro> {
+    responder_payload_com_tick(stream, key_word, ID_CENA, client_tick, action)
 }
 
 /// Monta `HEADER` + corpo, ofusca com `key_word` e escreve.
@@ -107,10 +117,11 @@ fn responder(
 }
 
 /// Monta um payload tipado completo (cabeçalho + corpo), ofusca e escreve.
-fn responder_payload<T: WirePayload>(
+fn responder_payload_com_tick<T: WirePayload>(
     stream: &mut TcpStream,
     key_word: u8,
     id: u16,
+    client_tick: u32,
     payload: &T,
 ) -> Result<(), Erro> {
     let size =
@@ -122,7 +133,7 @@ fn responder_payload<T: WirePayload>(
         checksum: 0,
         message_type: T::OPCODE.wire(),
         id,
-        client_tick: 0,
+        client_tick,
     }
     .encode(&mut frame)
     .map_err(|e| Erro::Frame(e.to_string()))?;

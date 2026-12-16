@@ -8,6 +8,7 @@ pub mod checkpoint;
 pub mod contas;
 pub mod controle;
 pub mod metricas;
+pub mod mundo;
 pub mod relogio;
 pub mod repositorio_entrega;
 pub mod repositorio_sessao;
