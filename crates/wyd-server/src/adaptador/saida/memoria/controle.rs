@@ -1,7 +1,8 @@
 //! Adaptador em memória das portas de fila e auditoria do controle.
 
 use std::collections::VecDeque;
-use std::sync::Mutex;
+use std::sync::{Condvar, Mutex};
+use std::time::Duration;
 
 use crate::dominio::controle::{Auditoria, Comando};
 use crate::porta::controle::{AuditoriaControle, ErroFilaControle, FilaControle};
@@ -10,15 +11,18 @@ use crate::porta::controle::{AuditoriaControle, ErroFilaControle, FilaControle};
 #[derive(Debug, Default)]
 pub struct MemoriaControle {
     pendentes: Mutex<VecDeque<Comando>>,
+    disponivel: Condvar,
     auditoria: Mutex<Vec<Auditoria>>,
 }
 
 impl FilaControle for MemoriaControle {
     fn enfileirar(&self, comando: Comando) -> Result<(), ErroFilaControle> {
-        self.pendentes
+        let mut fila = self
+            .pendentes
             .lock()
-            .map_err(|_| ErroFilaControle::Indisponivel)?
-            .push_back(comando);
+            .map_err(|_| ErroFilaControle::Indisponivel)?;
+        fila.push_back(comando);
+        self.disponivel.notify_all();
         Ok(())
     }
 
@@ -31,6 +35,25 @@ impl FilaControle for MemoriaControle {
             .lock()
             .map(|mut fila| fila.drain(..).collect())
             .unwrap_or_default()
+    }
+
+    fn aguardar(&self, prazo: Duration) -> Vec<Comando> {
+        let guarda = self
+            .pendentes
+            .lock()
+            .unwrap_or_else(std::sync::PoisonError::into_inner);
+        let mut guarda = if guarda.is_empty() {
+            match self
+                .disponivel
+                .wait_timeout_while(guarda, prazo, |fila| fila.is_empty())
+            {
+                Ok((guarda, _)) => guarda,
+                Err(poison) => poison.into_inner().0,
+            }
+        } else {
+            guarda
+        };
+        guarda.drain(..).collect()
     }
 }
 

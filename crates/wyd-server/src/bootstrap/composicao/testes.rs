@@ -2,8 +2,6 @@ use super::*;
 use std::sync::{Arc, Mutex};
 use tokio::io::AsyncWriteExt;
 use tokio::sync::mpsc::{self, UnboundedSender};
-use wyd_core::adaptador::memoria::barramento::BarramentoEmMemoria;
-use wyd_core::adaptador::memoria::relogio::RelogioEmMemoria;
 use wyd_core::entities::{Entidade, EntityId};
 use wyd_core::porta::persistencia::{ErroPersistencia, PortaDePersistencia};
 
@@ -42,19 +40,6 @@ impl PortaDePersistencia for PersistenciaFalsa {
 
 fn motor() -> MotorDoCanal {
     MotorDoCanal::do_canal(&Canal::novo(1, 1).expect("canal"))
-}
-
-fn motor_com_persistencia(canal: &Canal, persistencia: PersistenciaFalsa) -> MotorDoCanal {
-    let semente = ((canal.group_id().max(0) as u64) << 8) | (canal.channel().max(0) as u64);
-    let nome = format!("canal-{}-{}", canal.group_id(), canal.channel());
-    let simulacao = Simulacao::com_portas(
-        semente,
-        Cena::nova(nome, 0, 0),
-        BarramentoEmMemoria::novo(),
-        persistencia,
-        RelogioEmMemoria::novo(),
-    );
-    MotorDoCanal::iniciar(simulacao)
 }
 
 #[test]
@@ -163,7 +148,7 @@ async fn tick_nao_grava_e_release_grava_checkpoint_com_duble() {
     };
     let salvas = Arc::clone(&persistencia.salvas);
     let canal = Canal::novo(1, 1).expect("canal");
-    let mut motor = motor_com_persistencia(&canal, persistencia);
+    let mut motor = MotorDoCanal::com_persistencia(&canal, persistencia);
     assert!(
         salvas.lock().expect("salvas").is_empty(),
         "tick de boot não pode gravar"
@@ -204,7 +189,7 @@ async fn tick_nao_grava_e_release_grava_checkpoint_com_duble() {
 async fn release_sem_estado_persistido_nao_grava() {
     let (persistencia, salvas) = PersistenciaFalsa::nova();
     let canal = Canal::novo(1, 1).expect("canal");
-    let motor = motor_com_persistencia(&canal, persistencia);
+    let motor = MotorDoCanal::com_persistencia(&canal, persistencia);
     let fila = Arc::new(FilaEntrega::nova(8).expect("fila"));
     let fila_servidor = Arc::clone(&fila);
     let (parar, receptor) = watch::channel(false);
@@ -243,7 +228,7 @@ async fn falha_de_persistencia_no_release_vira_erro() {
         ..PersistenciaFalsa::default()
     };
     let canal = Canal::novo(1, 1).expect("canal");
-    let motor = motor_com_persistencia(&canal, persistencia);
+    let motor = MotorDoCanal::com_persistencia(&canal, persistencia);
     let id = motor
         .simulacao
         .lock()

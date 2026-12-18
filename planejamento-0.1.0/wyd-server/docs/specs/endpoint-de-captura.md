@@ -16,9 +16,9 @@ golden não foram executados** (§9.2). A spec permanece `proposta` como documen
 
 **A1 autorizada em 2026-11-23 (resposta A):** implementar o peer da opção A com handshake mínimo local, o
 `ECAP` e a CLI, e executar a captura A1. O peer, o `ECAP` e a CLI foram implementados em 2026-12-03; a
-captura A1 real continua pendente. A autorização **não** fecha `LPRT-03` nem `LPRT-06`: `LPRT-03` só
-fecha após captura completa, segunda leitura e golden; `LPRT-06` continua dependente das capturas B/C e
-do seed sintético.
+captura A1 real continua pendente. `LPRT-03` e `LPRT-06` fecharam em 2026-12-16 como decisão de
+escopo/registro; a captura completa, a segunda leitura e o golden seguem evidência operacional pendente
+(as capturas B/C dependem do seed sintético).
 
 ## 0. Como ler: FECHADO e ABERTO
 
@@ -72,6 +72,12 @@ processo, porta, imagem ou configuração.
 login, seleção de personagem, protocolo, golden, segunda leitura e publicação. Esses itens continuam
 nos sistemas donos.
 
+**Nota de 2026-12-17 (`lacunas.md` §22/§23):** o listener CPSock do processo de produção já ecoa a sonda
+UDP de 4 bytes na mesma porta TCP/UDP (`status::servir_sonda_udp`; `8281/udp`/`8282/udp` no override do
+Compose) e o Compose de dev publica `/serv00.htm` do canal 1 em `127.0.0.1:80` (`WYD_SERVER_STATUS_PORT`)
+e o canal 2 no alias `127.0.0.2:8281` TCP+UDP. Isso não fecha o `EPROD` completo nem o deploy/ingresso de
+produção, que continuam fora desta especificação.
+
 ## 2. Topologia
 
 **FECHADO nesta spec**, com a ressalva do peer.
@@ -87,12 +93,13 @@ CLI  --stdin/stdout (processo filho)-->  ECAP
 
 | Pergunta | Resposta desta spec | Estado |
 |---|---|---|
-| Quem escuta | `ECAP`, em `127.0.0.1`, TCP, com porta escolhida pelo sistema (`bind` na porta 0) | **FECHADO** |
-| Em que endereço/porta | somente loopback; efêmera (`:0`) por padrão, publicada no evento `ready`, ou fixa **`8281`** com `--listen` (é a porta que o cliente 7662 disca) | **FECHADO** |
+| Quem escuta | `ECAP`, em IP de loopback (padrão `127.0.0.1`; outro `127.0.0.x` via `--listen` para um segundo cliente), TCP, com porta escolhida pelo sistema (`bind` na porta 0) | **FECHADO** |
+| Em que endereço/porta | somente loopback; o IP vem de `--listen`; efêmera (`:0`) por padrão, publicada no evento `ready`, ou fixa **`8281`** com `--listen` (é a porta que o cliente 7662 disca) | **FECHADO** |
 | Quem é o peer | `PEER-A1`, obrigatoriamente loopback: o peer da opção A (`wyd-peer-a1`, do `wyd-server`), porque a condição de C foi reprovada em 2026-11-23 | **C REPROVADA; A implementada em 2026-12-03** |
 | Quem inicia | a CLI inicia o `ECAP` como processo filho; o **operador** abre o `WYD.exe` (a CLI não executa o cliente) | **FECHADO** |
 | Quem encerra | o operador pela CLI; o `ECAP` também encerra em erro fatal, EOF bilateral, timeout ou sinal | **FECHADO** |
 | Conexões aceitas | exatamente uma conexão de cliente por processo; listener fecha após o primeiro `accept` | **FECHADO** |
+| Dois clientes simultâneos | duas sessões ECAP em IPs de loopback distintos (`127.0.0.1:8281` e `127.0.0.2:8281`), cada uma com seu `serverlist.bin`/`sn.bin` em diretório de cliente próprio; cada processo continua aceitando um cliente | **FECHADO; implementado em 2026-12-17** |
 | Duração | sessão máxima de 120 s; sem cliente em 30 s, encerra; ociosa por 20 s após o primeiro byte, encerra | **FECHADO** |
 | Desconexão | meia-fechamento propagado; drena o outro sentido por até 5 s; registra `client_eof`/`peer_eof`; fecha | **FECHADO** |
 | Segundo cliente | recusado e registrado; não reinicia a sessão; exige novo processo | **FECHADO** |
@@ -112,8 +119,8 @@ de captura, o `ECAP` publica os dois serviços locais:
 
 | Serviço | Bind | Comportamento | Prova |
 |---|---|---|---|
-| Sonda UDP | mesmo endereço/porta do `--listen` (na captura real, `127.0.0.1:8281`; TCP e UDP convivem) | devolve o datagrama recebido sem alteração, para a origem | `eco_udp_devolve_o_mesmo_datagrama` |
-| Status HTTP | `127.0.0.1:80`, **somente** quando a porta de `--listen` é `8281` | responde `200` com corpo `0\n0\n` (um contador por canal, sem vírgula); portas efêmeras dos testes não disputam a 80 | `serv00_responde_dois_contadores_sem_virgula`, `status_so_e_publicado_na_captura_real` |
+| Sonda UDP | mesmo endereço/porta do `--listen` (na captura real, `127.0.0.1:8281` ou `127.0.0.2:8281` no segundo cliente; TCP e UDP convivem) | devolve o datagrama recebido sem alteração, para a origem | `eco_udp_devolve_o_mesmo_datagrama` |
+| Status HTTP | `<IP de loopback do --listen>:80` (não um `127.0.0.1` fixo), **somente** quando a porta de `--listen` é `8281` | responde `200` com corpo `0\n0\n` (um contador por canal, sem vírgula); cada IP de loopback publica o próprio status, permitindo duas sessões simultâneas; portas efêmeras dos testes não disputam a 80 | `serv00_responde_dois_contadores_sem_virgula`, `status_so_e_publicado_na_captura_real`, `status_publica_no_mesmo_ip_de_loopback_da_escuta` |
 
 O bind da 80 é parte do contrato porque é dela que o cliente busca o `serv00.htm`; se a porta estiver
 ocupada, o `ECAP` falha com `E_BIND` em vez de subir uma captura em que o cliente mostraria `Inexistente`.
@@ -153,7 +160,8 @@ controle em TCP, não há autenticação de jogador e não há TLS: o limite é 
 
 1. A CLI valida `--capture-root` fora do repositório, o caminho do cliente e o peer loopback.
 2. A CLI inicia o `ECAP` com `--capture-root`, `--peer`, `--scenario` e `--listen`; o `ECAP` abre o
-   listener em `127.0.0.1:0` (padrão) ou em `127.0.0.1:8281` (captura real do cliente 7662).
+   listener no IP de loopback e porta de `--listen` (`127.0.0.1:0` padrão, `127.0.0.1:8281` na captura
+   real do cliente 7662 ou `127.0.0.2:8281` no segundo cliente).
 3. O `ECAP` emite em stdout uma linha JSON `ready` com `listen`, `session_id`, caminho do bruto e
    versão. A CLI só continua depois de `ready`.
 4. Com `--adapter`, a CLI grava `serverlist.bin`/`sn.bin` apontando para o `listen`, depois de guardar
@@ -273,7 +281,7 @@ implementação. Enquanto o item não tiver prova, o `ECAP` não é considerado 
 
 | Requisito | Como o desenho garante | Como será provado |
 |---|---|---|
-| escutar somente loopback | bind fixo em `127.0.0.1`; não aceita `0.0.0.0`, `::`, hostname ou interface de rede | teste que tenta `--listen 0.0.0.0` e espera `E_BIND`; `netstat`/`ss` mostra só `127.0.0.1` |
+| escutar somente loopback | bind no IP de loopback recebido em `--listen` (padrão `127.0.0.1`; `127.0.0.x` para o segundo cliente); não aceita `0.0.0.0`, `::`, hostname ou interface de rede | teste que tenta `--listen 0.0.0.0` e espera `E_BIND`; `netstat`/`ss` mostra só endereços de loopback |
 | recusar cliente remoto | após `accept`, confere `peer_addr.ip().is_loopback()`; se falso, fecha e marca `E_SECURITY` | conectar de outro host/interface e receber fechamento; captura não é criada |
 | recusar peer remoto | resolve o peer e exige IP loopback; DNS e endereço remoto são `E_PEER` | teste com IP de rede e com hostname; espera recusa antes de gravar |
 | não confundir com produção | binário separado `wyd-capture-endpoint`; não entra na imagem/compose de jogo; sem porta publicada; banner `ECAP` e `mode=capture` | `docker compose config` de produção não contém o binário nem a porta; inspeção da imagem; teste de startup com perfil de produção recusa |
@@ -328,8 +336,11 @@ JSONL, e não expõe API de controle. O canal de dados do jogo nunca passa pela 
 O adaptador é escolhido por `--adapter` (`serverlist-7662`), é implementação de `LCLI-04` e conhece o
 arquivo de servidor do build; o formato é o do launcher (`LLCH-02`/`X11`) e o build-alvo está fixado
 em `LPRT-09` (2026-11-23). Como o cliente 7662 disca **8281 fixa**, a CLI recusa `--adapter` com
-`--listen` em outra porta; o ECAP escuta `--listen 127.0.0.1:8281` e o adaptador grava só o host na
-célula do canal, preservando a célula de status e o resto da grade.
+`--listen` em outra porta e exige IPv4 de loopback; o adaptador grava o host nas células 1 e 2 e a URL
+`http://<host>/serv00.htm` na célula 0 do grupo 1, preservando os outros grupos e canais. Para dois
+clientes simultâneos, cada cliente usa seu próprio diretório (`--client-dir`) com backup próprio e uma
+escuta de loopback distinta (`--listen 127.0.0.2:8281` no segundo); o ECAP publica o status no mesmo IP.
+Cada processo ECAP continua aceitando um cliente.
 
 O cliente é aberto **pelo operador** a partir da própria árvore adaptada; a CLI não executa o
 `WYD.exe`. Sem `--peer`, o `start` sobe o peer ao lado do `--ecap` (`--peer-bin`/`WYD_PEER_BIN`
@@ -371,7 +382,7 @@ que zero ou com `seq` faltando é incompleto, não "quase completo".
 
 **Inconclusiva para A1** se: não houver `handshake_end`; um dos sentidos estiver vazio; o peer não
 responder ao CPSock; o build/hash não estiver identificado; ou o `END` faltar. Nesses casos a captura
-é registro, não prova, e `LPRT-03` continua aberta.
+é registro, não prova, e o golden de `LPRT-03` continua pendente (`LPRT-03` fechada como escopo/registro em 2026-12-16).
 
 **Segunda leitura.** A captura completa não é aceita por quem capturou. QA designado (ou o dono do
 `wyd-protocol` como suplente) refaz a medição a partir do bruto e da ficha, conforme `LPRT-10` e D6; o
@@ -491,7 +502,7 @@ para A1 é a **captura real** com o cliente 7662 e a segunda leitura — não de
 
 | Item | Estado | Evidência |
 |---|---|---|
-| ECAP (`wyd-capture-endpoint`) | implementado, com `--listen` loopback fixo (8281) ou efêmero | `crates/wyd-server/src/bin/ecap/main.rs`, `crates/wyd-server/src/adaptador/captura/ecap/` (`mod.rs`, `sessao.rs`, `config.rs`, `validar_listen`, `wydcap/{mod,formato,gravador,leitura}.rs`, `hash.rs`) |
+| ECAP (`wyd-capture-endpoint`) | implementado, com `--listen` de IP de loopback (`127.0.0.1` ou `127.0.0.x`, ex. `127.0.0.2` no segundo cliente) e porta 8281 ou efêmera | `crates/wyd-server/src/bin/ecap/main.rs`, `crates/wyd-server/src/adaptador/captura/ecap/` (`mod.rs`, `sessao.rs`, `config.rs`, `escuta.rs`, `validar_listen`, `wydcap/{mod,formato,gravador,leitura}.rs`, `hash.rs`) |
 | CLI de captura | implementada, com adaptador `serverlist-7662`, `restore` automático em `stop`/`abort` e `restore` sob demanda | `wyd-client/tools/` (`wyd-captura start|mark|status|stop|abort|restore|verify`, `src/adapters.rs`) |
 | Formato `capture.wydcap` v1 | implementado | magic, CRC32, `seq`/offset contíguos, `END` e verificação em `adaptador/captura/ecap/wydcap/` |
 | Identidade da build (§4.5) | implementada | `start` mede `SHA-256` e tamanho antes; `stop` mede de novo e grava `client_changed` na ficha |

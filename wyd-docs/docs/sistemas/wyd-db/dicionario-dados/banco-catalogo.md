@@ -1,4 +1,4 @@
-# Catálogo de banco — 109 tabelas
+# Catálogo de banco — 110 tabelas
 
 > Pergunta: "quais tabelas a série cria, em qual arquivo e onde está a página do dicionário?"
 > Público: Desenvolvedor, QA e revisor
@@ -61,6 +61,7 @@ arquivo divergente e página sem `## Papel`.
 | `game.arena_round` | `0022_game_quests_events.sql` | [`gerado/arena_round.md`](gerado/arena_round.md) |
 | `game.arena_score` | `0022_game_quests_events.sql` | [`gerado/arena_score.md`](gerado/arena_score.md) |
 | `game.castle_state` | `0022_game_quests_events.sql` | [`gerado/castle_state.md`](gerado/castle_state.md) |
+| `game.channel_handoff` | `0039_channel_handoff.sql` | [`gerado/channel_handoff.md`](gerado/channel_handoff.md) |
 | `game.character` | `0006_game_character.sql` | [`gerado/character.md`](gerado/character.md) |
 | `game.character_affect` | `0008_game_skills.sql` | [`gerado/character_affect.md`](gerado/character_affect.md) |
 | `game.character_chaos` | `0008_game_skills.sql` | [`gerado/character_chaos.md`](gerado/character_chaos.md) |
@@ -122,4 +123,4 @@ arquivo divergente e página sem `## Papel`.
 | `portal.person_session` | `0004_portal_access.sql` | [`gerado/person_session.md`](gerado/person_session.md) |
 | `portal.person_token` | `0004_portal_access.sql` | [`gerado/person_token.md`](gerado/person_token.md) |
 
-Total: **109** tabelas; a série tem 35 arquivos `.sql`.
+Total: **110** tabelas; a série tem 39 arquivos `.sql`.

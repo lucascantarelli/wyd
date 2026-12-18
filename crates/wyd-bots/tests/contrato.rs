@@ -1,9 +1,15 @@
 //! Contrato público dos bots: configuração, portas, relatório e cenário.
+//!
+//! O submódulo `guardas` cobre importação entre camadas e teto de 300 linhas (`B6`).
+
+#[path = "contrato/guardas.rs"]
+mod guardas;
 
 use std::sync::Arc;
 use std::time::{Duration, Instant};
 
 use wyd_bots::adaptador::ambiente::local::AmbienteLocal;
+use wyd_bots::adaptador::relatorio::{json, texto};
 use wyd_bots::aplicacao::executar_cenario::{executar, Resultado};
 use wyd_bots::modelo::cenario::{Cenario, PerfilCarga};
 use wyd_bots::porta::ambiente::{Alvo, PortaDeAmbiente};
@@ -60,8 +66,8 @@ fn ambiente_local_entrega_alvo_e_relogio() {
 fn relatorio_tem_hash_estavel_e_sem_corpo() {
     let a = RelatorioCarga::novo(4, 4, 0, vec![1, 2, 3, 4]);
     let b = RelatorioCarga::novo(4, 4, 0, vec![4, 3, 2, 1]);
-    assert_eq!(a.hash(), b.hash());
-    assert!(!a.json().contains("corpo"));
+    assert_eq!(json::hash(&a), json::hash(&b));
+    assert!(!json::formatar(&a).contains("corpo"));
     assert_eq!(a.p95_ms, 4);
 }
 
@@ -147,10 +153,10 @@ fn cenario_invalido_falha_antes_do_socket() {
 fn relatorio_fixo_tem_json_texto_e_hash_estaveis() {
     let carga = RelatorioCarga::novo(4, 3, 1, vec![40, 10, 30, 20]);
     assert_eq!(
-        carga.json(),
+        json::formatar(&carga),
         "{\"conexoes\":4,\"sucesso\":3,\"erros\":1,\"erro_bps\":2500,\"p50_ms\":20,\"p95_ms\":40,\"p99_ms\":40,\"max_ms\":40}"
     );
-    assert_eq!(carga.hash(), 0x938f_a6b9_9b02_2851);
+    assert_eq!(json::hash(&carga), 0x938f_a6b9_9b02_2851);
 
     let qa = RelatorioQa {
         passos: vec![
@@ -170,8 +176,8 @@ fn relatorio_fixo_tem_json_texto_e_hash_estaveis() {
         falha: None,
     };
     assert_eq!(
-        qa.texto(),
+        texto::formatar(&qa),
         "rota=/health;esperado=200;obtido=200;latencia_ms=3\nrota=/ready;esperado=200;obtido=200;latencia_ms=4\n"
     );
-    assert_eq!(qa.hash(), 0x4233_1397_6701_01b7);
+    assert_eq!(texto::hash(&qa), 0x4233_1397_6701_01b7);
 }

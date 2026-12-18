@@ -127,7 +127,7 @@ As populações abaixo não entram na matriz porque a fonte não lhes dá reten�
 | conteúdo e economia do portal | as **10** tabelas `portal.*` restantes | conteúdo, catálogo, configuração ou lançamento de economia; não há retenção por evento/tempo decidida | não medidos (`M20`); `daily_reward_claim` é evento, mas não tem prazo declarado |
 
 **Contagem do escopo:** 25 tabelas com linha nominal em §3.1–§3.3; 84 nas três populações declaradas
-acima; 109 no DDL. A matriz não transforma ausência de política em política: onde a fonte não declara
+acima; 110 no DDL. A matriz não transforma ausência de política em política: onde a fonte não declara
 retenção, a linha diz `não declarada` ou `pendente`, não um prazo inventado.
 
 ## 4. Teto vivo não é volume
@@ -209,7 +209,7 @@ validação jurídica; esta página não declara base legal.
   legal continuam pendentes.
 - **O número medido e o percentual de prontidão:** são de `planos/metricas.md` (`planejamento-0.1.0/wyd-db/docs/planos/metricas.md`);
   o percentual de páginas está medido, e volume/latência seguem não medidos (`M20`).
-- **A matriz nominal das 109 tabelas:** a forma foi decidida em `Q-CAP-2 = A` e aplicada às 25 tabelas
+- **A matriz nominal das 110 tabelas:** a forma foi decidida em `Q-CAP-2 = A` e aplicada às 25 tabelas
   das populações de §3.1–§3.3; as 84 restantes estão declaradas em §3.4, não omitidas.
 - **O limiar de alerta:** `Q-CAP-3 = A` decidiu sinal + dono + condição de medição, sem limiar numérico;
   esta página não o inventa.

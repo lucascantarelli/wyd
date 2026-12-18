@@ -18,11 +18,14 @@ use crate::dominio::canal::{
     Canal, FeatureFlags, FEATURE_DELIVERY, FEATURE_GAME, FEATURE_LOGIN, FEATURE_METRICS,
 };
 use crate::infra::metricas::ServiceMetrics;
+use crate::infra::relogio::RelogioDeParedeSistema;
 use crate::porta::checkpoint::{CheckpointDeSessao, RelatorioDePosicoes};
+use crate::porta::controle::FilaControle;
+use crate::porta::conversa::ConversaNoCanal;
 use crate::porta::mundo::PresencaNoMundo;
 
 use super::composicao::{self, MotorDoCanal};
-use super::configuracao::Login;
+use super::configuracao::{self, Login};
 
 /// Sobe o dreno de `ops.delivery_queue` quando a flag está ligada e há DSN configurada.
 pub(super) fn subir_delivery(flags: &FeatureFlags) {
@@ -73,6 +76,8 @@ pub(super) fn subir_login(
     login: &Login,
     prontidao: Arc<Prontidao>,
     sessoes: Option<Arc<SessoesDoCanal>>,
+    controle: Option<Arc<dyn FilaControle>>,
+    metricas: Arc<ServiceMetrics>,
 ) {
     if !flags.is_enabled(FEATURE_LOGIN) {
         eprintln!("event=info motivo=feature_desligada flag=login");
@@ -91,10 +96,19 @@ pub(super) fn subir_login(
                     return;
                 }
             };
+            let rede = match cpsock::RedeCpsock::medido(metricas.rede()) {
+                Ok(rede) => rede,
+                Err(erro) => {
+                    eprintln!("event=fatal motivo=rede-login erro={erro}");
+                    return;
+                }
+            };
             let bind = login.bind.clone();
             prontidao.marcar();
             std::thread::spawn(move || {
-                if let Err(erro) = cpsock::servir_listener(listener, fonte, sessoes) {
+                if let Err(erro) =
+                    cpsock::servir_listener_com_rede(listener, fonte, sessoes, controle, rede)
+                {
                     eprintln!("event=fatal motivo=bind-login endereco={bind} erro={erro}");
                 }
             });
@@ -109,18 +123,26 @@ pub(super) fn subir_login(
 }
 
 /// Prepara a persistência do canal: sem DSN o motor usa adaptadores em memória; com DSN, o
-/// pool é compartilhado entre sessão e checkpoint e criado sem abrir TCP no boot.
-pub(super) fn preparar_persistencia(
-    canal: &Canal,
-) -> Result<(MotorDoCanal, Option<Arc<SessoesDoCanal>>), String> {
+/// pool é compartilhado entre sessão, checkpoint e a sonda de prontidão, criado sem abrir TCP
+/// no boot.
+pub(super) struct PersistenciaDoProcesso {
+    pub(super) motor: MotorDoCanal,
+    pub(super) sessoes: Option<Arc<SessoesDoCanal>>,
+    pub(super) banco: Option<Arc<SessaoPostgres>>,
+}
+
+pub(super) fn preparar_persistencia(canal: &Canal) -> Result<PersistenciaDoProcesso, String> {
     let montada = montar_persistencia(canal, url_do_ambiente().as_deref())?;
-    Ok((montada.motor, montada.sessoes))
+    Ok(PersistenciaDoProcesso {
+        motor: montada.motor,
+        sessoes: montada.sessoes,
+        banco: montada.adaptador,
+    })
 }
 
 struct PersistenciaMontada {
     motor: MotorDoCanal,
     sessoes: Option<Arc<SessoesDoCanal>>,
-    #[cfg(test)]
     adaptador: Option<Arc<SessaoPostgres>>,
     #[cfg(test)]
     checkpoint: Option<CheckpointPostgres>,
@@ -131,31 +153,34 @@ fn montar_persistencia(canal: &Canal, url: Option<&str>) -> Result<PersistenciaM
         return Ok(PersistenciaMontada {
             motor: MotorDoCanal::do_canal(canal),
             sessoes: None,
-            #[cfg(test)]
             adaptador: None,
             #[cfg(test)]
             checkpoint: None,
         });
     };
     let adaptador = Arc::new(SessaoPostgres::abrir(url)?);
+    let banco = Some(Arc::clone(&adaptador));
     let checkpoint = CheckpointPostgres::nova(Arc::clone(&adaptador));
     #[cfg(test)]
-    let (adaptador_teste, checkpoint_teste) =
-        (Some(Arc::clone(&adaptador)), Some(checkpoint.clone()));
+    let checkpoint_teste = Some(checkpoint.clone());
     let relatorio: Arc<dyn RelatorioDePosicoes> = Arc::new(checkpoint.clone());
     let motor = MotorDoCanal::com_persistencia(canal, checkpoint.clone());
     let checkpoint_motor: Arc<dyn CheckpointDeSessao> = Arc::new(motor.clone());
     let presenca: Arc<dyn PresencaNoMundo> =
         Arc::new(PresencaDoCanal::nova(motor.clone(), checkpoint));
+    let conversa: Arc<dyn ConversaNoCanal> = Arc::new(cpsock::CentralDeConversa::nova());
     let sessoes = Arc::new(
         SessoesDoCanal::com_checkpoint_e_relatorio(adaptador, *canal, checkpoint_motor, relatorio)
-            .com_mundo(presenca),
+            .com_mundo(presenca)
+            .com_conversa(conversa)
+            .com_chave_de_troca(configuracao::chave_de_troca_do_ambiente())
+            .com_papel_sobrescrito(configuracao::papel_sobrescrito_do_ambiente())
+            .com_relogio(Arc::new(RelogioDeParedeSistema)),
     );
     Ok(PersistenciaMontada {
         motor,
         sessoes: Some(sessoes),
-        #[cfg(test)]
-        adaptador: adaptador_teste,
+        adaptador: banco,
         #[cfg(test)]
         checkpoint: checkpoint_teste,
     })

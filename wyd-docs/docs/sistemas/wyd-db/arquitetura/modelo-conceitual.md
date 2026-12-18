@@ -109,7 +109,7 @@ fila e por trilha, não por escrita cruzada.
 - **Não define coluna, tipo, nulidade, default, `CHECK` ou índice:** é do DDL e da página da migration.
 - **Não repete o modelo lógico:** agregado por schema, chave e ação de FK ficam em
   [`modelo-logico.md`](modelo-logico.md).
-- **Não redesenha 109 tabelas uma a uma:** o dicionário tem uma página por tabela; aqui há o mapa por
+- **Não redesenha 110 tabelas uma a uma:** o dicionário tem uma página por tabela; aqui há o mapa por
   domínio e a cardinalidade.
 - **Não decide retenção, partição nem volume:** dependem de medição da série, e a página de retenção
   continua bloqueada.

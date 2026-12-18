@@ -53,6 +53,9 @@ __pycache__/
 
 .tmp/
 
+# Material local da CA de desenvolvimento do controle (mTLS); gerar com wyd-ops/scripts/ca/gerar.sh
+/.certs/
+
 # Artefatos gerados do portal TypeScript e do Playwright
 /wyd-portal/*.tsbuildinfo
 /wyd-portal/playwright-report/

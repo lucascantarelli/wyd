@@ -106,6 +106,22 @@ fn composicao_liga_o_wyd_core() {
     );
 }
 
+#[test]
+fn composicao_liga_o_wyd_sim() {
+    let cargo = std::fs::read_to_string(Path::new(env!("CARGO_MANIFEST_DIR")).join("Cargo.toml"))
+        .expect("lê Cargo.toml");
+    assert!(
+        cargo.contains("wyd-sim = { path = \"../wyd-sim\" }"),
+        "wyd-sim não declarado no Cargo.toml"
+    );
+    let mundo = std::fs::read_to_string(src().join("bootstrap/composicao/mundo.rs"))
+        .expect("lê bootstrap/composicao/mundo.rs");
+    assert!(
+        mundo.contains("wyd_sim::movement") && mundo.contains("TERRENO_NEUTRO_BPS"),
+        "MotorDoCanal não consome o deslocamento do wyd-sim"
+    );
+}
+
 fn modulos_acima_do_teto(raiz: &Path, teto: usize) -> Result<(), String> {
     let mut arquivos = Vec::new();
     arquivos_rs(raiz, &mut arquivos);

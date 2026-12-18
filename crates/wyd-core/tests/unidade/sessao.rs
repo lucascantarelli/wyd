@@ -9,7 +9,8 @@ use std::cell::RefCell;
 use std::collections::BTreeMap;
 
 use wyd_core::aplicacao::sessao::{
-    abrir_sessao, liberar_sessao, salvar_posicao_personagem, selecionar_personagem,
+    abrir_sessao, abrir_sessao_com_troca, liberar_sessao, salvar_posicao_personagem,
+    selecionar_personagem,
 };
 use wyd_core::modelo::id::{AccountId, CharacterId, SessionId};
 use wyd_core::modelo::posicao::Ponto;
@@ -23,6 +24,7 @@ struct Estado {
     sessoes: BTreeMap<SessionId, SessionSnapshot>,
     personagens: BTreeMap<(CharacterId, AccountId), CharacterSnapshot>,
     posicoes: BTreeMap<CharacterId, Ponto>,
+    handoffs: BTreeMap<[u8; 32], (i16, i16, i64)>,
     proxima_sessao: u64,
 }
 
@@ -88,6 +90,40 @@ impl RepositorioFalso {
         CommitReceipt::from(sessao.clone())
     }
 
+    fn abrir_sessao(
+        &mut self,
+        account_id: AccountId,
+        group_id: i16,
+        channel: i16,
+        client_version: i32,
+    ) -> Result<CommitReceipt, StoreError> {
+        let ja_viva = self
+            .estado
+            .sessoes
+            .values()
+            .any(|sessao| sessao.account_id == account_id && sessao.esta_viva());
+        if ja_viva {
+            return Err(StoreError::InvariantViolation(
+                InvariantViolation::AlreadyLive,
+            ));
+        }
+        self.estado.proxima_sessao += 1;
+        let id = SessionId::novo(self.estado.proxima_sessao);
+        let sessao = SessionSnapshot {
+            session_id: id,
+            account_id,
+            character_id: None,
+            group_id,
+            channel,
+            client_version,
+            opened_at_ms: 1_000,
+            released_at_ms: None,
+            released_reason: None,
+        };
+        self.estado.sessoes.insert(id, sessao.clone());
+        Ok(Self::recibo(&sessao))
+    }
+
     fn aplicar(&mut self, operacao: &Operacao) -> Result<CommitReceipt, StoreError> {
         match operacao {
             Operacao::OpenSession {
@@ -95,32 +131,24 @@ impl RepositorioFalso {
                 group_id,
                 channel,
                 client_version,
+            } => self.abrir_sessao(*account_id, *group_id, *channel, *client_version),
+            Operacao::OpenSessionWithHandoff {
+                account_id,
+                group_id,
+                channel,
+                client_version,
+                digest,
+                expires_at,
             } => {
-                let ja_viva = self
-                    .estado
-                    .sessoes
-                    .values()
-                    .any(|sessao| sessao.account_id == *account_id && sessao.esta_viva());
-                if ja_viva {
+                if self.estado.handoffs.contains_key(digest) {
                     return Err(StoreError::InvariantViolation(
-                        InvariantViolation::AlreadyLive,
+                        InvariantViolation::HandoffAlreadyConsumed,
                     ));
                 }
-                self.estado.proxima_sessao += 1;
-                let id = SessionId::novo(self.estado.proxima_sessao);
-                let sessao = SessionSnapshot {
-                    session_id: id,
-                    account_id: *account_id,
-                    character_id: None,
-                    group_id: *group_id,
-                    channel: *channel,
-                    client_version: *client_version,
-                    opened_at_ms: 1_000,
-                    released_at_ms: None,
-                    released_reason: None,
-                };
-                self.estado.sessoes.insert(id, sessao.clone());
-                Ok(Self::recibo(&sessao))
+                self.estado
+                    .handoffs
+                    .insert(*digest, (*group_id, *channel, *expires_at));
+                self.abrir_sessao(*account_id, *group_id, *channel, *client_version)
             }
             Operacao::SelectCharacter {
                 session_id,
@@ -667,4 +695,85 @@ fn erro_de_leitura_propaga_sem_chamar_commit() {
 
     assert_eq!(erro, StoreError::Unavailable { retryable: true });
     assert!(repo.commits().is_empty());
+}
+
+#[test]
+fn abertura_com_handoff_usa_uma_unica_uow_e_consome_digest() {
+    let mut repo = RepositorioFalso::novo();
+    let digest = [0x77; 32];
+
+    let recibo = abrir_sessao_com_troca(&mut repo, AccountId::novo(1), 2, 3, 7662, digest, 9_999)
+        .expect("abre com handoff");
+
+    assert_eq!(repo.commits().len(), 1);
+    assert_eq!(
+        repo.commits()[0],
+        vec![Operacao::OpenSessionWithHandoff {
+            account_id: AccountId::novo(1),
+            group_id: 2,
+            channel: 3,
+            client_version: 7662,
+            digest,
+            expires_at: 9_999,
+        }]
+    );
+    assert_eq!(repo.estado.handoffs.get(&digest), Some(&(2, 3, 9_999)));
+    assert_eq!(recibo.estado_final.channel, 3);
+    assert_eq!(repo.estado.sessoes.len(), 1);
+}
+
+#[test]
+fn handoff_ja_consumido_recusa_sem_retry_e_sem_sessao_extra() {
+    let mut repo = RepositorioFalso::novo();
+    let digest = [0x78; 32];
+    let _ = abrir_sessao_com_troca(&mut repo, AccountId::novo(1), 1, 2, 7662, digest, 9_999)
+        .expect("primeiro consumo");
+
+    let erro = abrir_sessao_com_troca(&mut repo, AccountId::novo(2), 1, 2, 7662, digest, 9_999)
+        .unwrap_err();
+
+    assert_eq!(
+        erro,
+        StoreError::InvariantViolation(InvariantViolation::HandoffAlreadyConsumed)
+    );
+    assert_eq!(
+        repo.commits().len(),
+        2,
+        "uma tentativa por chamada, sem retry"
+    );
+    assert_eq!(repo.estado.sessoes.len(), 1);
+    assert!(repo.estado.handoffs.contains_key(&digest));
+}
+
+#[test]
+fn falha_depois_do_consumo_desfaz_handoff_e_sessao() {
+    let mut repo = RepositorioFalso::novo();
+    repo.semear_sessao(sessao_viva(9, 90));
+    let digest = [0x79; 32];
+
+    let erro = abrir_sessao_com_troca(&mut repo, AccountId::novo(90), 1, 1, 7662, digest, 9_999)
+        .unwrap_err();
+
+    assert_eq!(
+        erro,
+        StoreError::InvariantViolation(InvariantViolation::AlreadyLive)
+    );
+    assert!(!repo.estado.handoffs.contains_key(&digest));
+    assert_eq!(repo.estado.sessoes.len(), 1);
+    assert_eq!(repo.commits().len(), 1);
+}
+
+#[test]
+fn commit_incerto_na_abertura_com_handoff_nao_reenvia_unidade() {
+    let mut repo = RepositorioFalso::novo();
+    repo.erro_commit = Some(StoreError::CommitUncertain);
+    let digest = [0x7a; 32];
+
+    let erro = abrir_sessao_com_troca(&mut repo, AccountId::novo(1), 1, 1, 7662, digest, 9_999)
+        .unwrap_err();
+
+    assert_eq!(erro, StoreError::CommitUncertain);
+    assert_eq!(repo.commits().len(), 1);
+    assert!(!repo.estado.handoffs.contains_key(&digest));
+    assert!(repo.estado.sessoes.is_empty());
 }

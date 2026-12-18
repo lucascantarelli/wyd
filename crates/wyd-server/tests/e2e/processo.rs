@@ -4,7 +4,7 @@ use std::io::{BufRead, BufReader, Read, Write};
 use std::net::{TcpListener, TcpStream};
 use std::process::{Child, Command, Stdio};
 use std::sync::mpsc;
-use std::time::Duration;
+use std::time::{Duration, Instant};
 
 fn porta() -> u16 {
     let listener = TcpListener::bind("127.0.0.1:0").expect("porta");
@@ -23,7 +23,7 @@ fn comando(health: u16, metrics: u16, game: u16) -> Command {
         .env("WYD_SERVER_HEALTH_BIND", format!("127.0.0.1:{health}"))
         .env("WYD_SERVER_METRICS_BIND", format!("127.0.0.1:{metrics}"))
         .env("WYD_SERVER_GAME_BIND", format!("127.0.0.1:{game}"))
-        .env("WYD_SERVER_FEATURES", "-login,-delivery")
+        .env("WYD_SERVER_FEATURES", "-login,-delivery,-control")
         .env("WYD_SERVER_CONTROL_TOKEN", "segredo-local")
         .stdout(Stdio::null())
         .stderr(Stdio::null());
@@ -156,6 +156,57 @@ fn processo_anuncia_tick_do_core_no_inicio() {
 }
 
 #[test]
+fn ready_reprova_503_com_banco_configurado_inacessivel_sem_sleep() {
+    let health = porta();
+    let metrics = porta();
+    let game = porta();
+    let mut filho = comando(health, metrics, game)
+        .env(
+            "WYD_DB_URL_GAME",
+            "postgres://wyd_game:test@127.0.0.1:1/wyd",
+        )
+        .stdout(Stdio::piped())
+        .spawn()
+        .expect("sobe");
+    let stdout = filho.stdout.take().expect("stdout");
+    let (tx, rx) = mpsc::channel::<String>();
+    let leitor = std::thread::spawn(move || {
+        for linha in BufReader::new(stdout).lines().map_while(Result::ok) {
+            if tx.send(linha).is_err() {
+                break;
+            }
+        }
+    });
+    let prazo = Instant::now() + Duration::from_secs(20);
+    loop {
+        let restante = prazo
+            .checked_duration_since(Instant::now())
+            .expect("processo não anunciou event=start em 20 s");
+        match rx.recv_timeout(restante) {
+            Ok(linha) if linha.contains("event=start") => {
+                assert!(linha.contains("bind="), "{linha}");
+                break;
+            }
+            Ok(_) => continue,
+            Err(_) => panic!("processo não anunciou event=start em 20 s"),
+        }
+    }
+    let resposta = loop {
+        let resposta = requisitar(health, "GET", "/ready", "", None);
+        if !resposta.is_empty() {
+            break resposta;
+        }
+        assert!(Instant::now() < prazo, "processo não abriu /ready em 20 s");
+        std::thread::yield_now();
+    };
+    assert!(resposta.starts_with("HTTP/1.1 503"), "{resposta}");
+    assert!(resposta.ends_with("{\"pronto\":false}"), "{resposta}");
+    filho.kill().expect("kill");
+    filho.wait().expect("wait");
+    let _ = leitor.join();
+}
+
+#[test]
 fn control_desligado_recusa_mesmo_com_token() {
     let health = porta();
     let metrics = porta();
@@ -168,15 +219,35 @@ fn control_desligado_recusa_mesmo_com_token() {
         .spawn()
         .expect("sobe");
     esperar(health);
-    let corpo = "{\"action\":\"kick\",\"session_id\":1}";
     let resposta = requisitar(
         health,
-        "POST",
+        "GET",
         "/internal/v1/control",
-        corpo,
+        "",
         Some("segredo-local"),
     );
-    assert!(resposta.starts_with("HTTP/1.1 401"), "{resposta}");
+    assert!(resposta.starts_with("HTTP/1.1 404"), "{resposta}");
     filho.kill().expect("kill");
     filho.wait().expect("wait");
+}
+
+#[test]
+fn control_ligado_falha_fechado_sem_material_tls() {
+    let health = porta();
+    let metrics = porta();
+    let game = porta();
+    let saida = comando(health, metrics, game)
+        .env("WYD_SERVER_FEATURES", "-login,-delivery")
+        .env_remove("WYD_SERVER_CONTROL_TLS_CERT")
+        .env_remove("WYD_SERVER_CONTROL_TLS_KEY")
+        .env_remove("WYD_SERVER_CONTROL_TLS_CA")
+        .stderr(Stdio::piped())
+        .output()
+        .expect("roda o wyd-server");
+    assert!(!saida.status.success(), "processo deveria falhar fechado");
+    let stderr = String::from_utf8_lossy(&saida.stderr);
+    assert!(
+        stderr.contains("motivo=controle_tls_config"),
+        "stderr sem erro de configuracao TLS: {stderr}"
+    );
 }

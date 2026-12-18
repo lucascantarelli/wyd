@@ -2,7 +2,7 @@
 > Público: Desenvolvedor do `wyd-protocol`, `wyd-net` e `wyd-core`
 > Dono: equipe do wyd-protocol
 
-**Estado:** vigente (2026-12-16); `P0`, `P1` e `P2` executados. Superfície implementada (`V`: 35 `.rs`, 44 funções públicas, 2 alvos de integração, 26 layouts e 88 testes). `LPRT-03`/`LPRT-06` fecharam em 2026-12-16 como decisão de escopo/registro; o que falta é o golden de captura real do `WYD.exe`.
+**Estado:** vigente (2026-12-18); `P0`–`P5` executados, plano de camadas concluído e gerador versionado `LPRT-16` entregue. Superfície implementada (`V`: 40 `.rs` em `src/` — 37 da biblioteca e 3 do comando gerador —, 10 `.rs` de teste, 3 alvos, 49 funções públicas, 28 layouts e 111 testes). `LPRT-03`/`LPRT-06` fecharam em 2026-12-16 como decisão de escopo/registro; a `P3` renomeou codec/payloads por assunto em português e preservou os bytes sintéticos; a `P4` isolou `gerado/` com teste de integridade, a `P5` adicionou propriedade/fuzz de tamanho e guardas de IO e de 300 linhas e o gerador versionado lê `entrada/7662/` com teste de diff. O que falta é o golden de captura real do `WYD.exe` (A1), sem dados inventados.
 
 Esta página é a **consulta rápida** do contrato do crate. Ela não é dona de offset, largura ou terminador:
 esses fatos pertencem às páginas de `wire/` e `payloads/` e só valem com golden — nenhuma delas existe
@@ -14,10 +14,10 @@ ainda (`wyd-protocol-0.1.0.md` §4 é teto). O que falta provar está em §3; qu
 | Unidade | API realizada | Invariante |
 |---|---|---|
 | `wire` | `Header`, `ValidFrame`, `Header::decode_checked`, `FrameBuffer`, `split_frame`, `split_frame_exact`, `inspect`, `inspect_exact`, `validate_size` | `HEADER_SIZE = 12`; `Size` em `[12, 8192]`; frame parcial é estado; bytes excedentes são erro em `*_exact` |
-| `codec` | `decode_in_place`, `encode_in_place`, `check_checksum`, `verify_checksum`, `ChecksumPolicy`, `ChecksumOutcome` | `Strict` recusa divergência; `Tolerant` preserva `Mismatch`; stateless, sem I/O, sem `unsafe` |
-| `payload` | `WirePayload::decode_checked`, `require_ported`, `is_ported`, `ported_opcodes`, `declared_len`, `nul_trimmed`, `write_fixed_string`, `fixed_string` | 26 layouts portados; opcode/tamanho errados são recusados; string é `char[N]` cru, sem UTF-8 (o servidor codifica nomes em `CP1252` com `\0`) |
-| `error` | `ProtocolError`, `ErrorClass`, `ProtocolError::class` | recuperável × fatal; o crate classifica, `wyd-net` reage |
-| `generated` | `Opcode` (198), `Flow`, `Opcode::ALL`, `Opcode::accepts`, `KEY_TABLE` | tabela congelada; direção vem da tabela; total não é herdado de referência |
+| `codec` | `codec::{ofuscacao,checksum,numero}`; `decode_in_place`, `encode_in_place`, `check_checksum`, `verify_checksum`, `ChecksumPolicy`, `ChecksumOutcome`, `WireField` | `Strict` recusa divergência; `Tolerant` preserva `Mismatch`; stateless, sem I/O, sem `unsafe` |
+| `payload` | `WirePayload::decode_checked`, `require_ported`, `is_ported`, `ported_opcodes`, `declared_len`, `nul_trimmed`, `write_fixed_string`, `fixed_string`; módulos por assunto em português | 28 layouts portados; opcode/tamanho errados são recusados; string é `char[N]` cru, sem UTF-8 (o servidor codifica nomes em `CP1252` com `\0`) |
+| `erro` | `ProtocolError`, `ErrorClass`, `ProtocolError::class` | recuperável × fatal; o crate classifica, `wyd-net` reage |
+| `gerado` | `gerado::{opcodes,palavras}`; `Opcode` (198), `Flow`, `Opcode::ALL`, `Opcode::accepts`, `KEY_TABLE` | tabela congelada em `src/gerado/`; gerador versionado `wyd-protocol-gerar` (`src/bin/gerar/`) lê `entrada/7662/` (versão 7662) e verifica diff com `--verificar`; direção vem da tabela; `tests/contrato/gerado.rs` fixa o digest FNV-1a e o diff |
 
 ### 1.1 Enquadramento e stream
 
@@ -67,7 +67,7 @@ use wyd_protocol::{is_ported, ported_opcodes, require_ported, Action, Opcode, Wi
 let action = Action::decode_checked(&clear_frame)?;
 let len = require_ported(Opcode::Action)?;
 assert!(is_ported(Opcode::Action));
-assert_eq!(ported_opcodes().count(), 23);
+assert_eq!(ported_opcodes().count(), 28);
 ```
 
 ### 1.4 String `char[N]`
@@ -122,11 +122,11 @@ contrato está incompleto.
 | Leitura do fio | explícita, sem `unsafe` (`LPRT-05`) | `Header`/`Frame` + testes de offset | offsets do legado; golden de captura real pendente (`LPRT-03` fechada como escopo/registro) |
 | Limite de frame | `Size = 8192` aceito; acima, erro (`LPRT-07`) | `validate_size` + `limites` | borda exige golden (`LPRT-10`) |
 | `Type` desconhecido | `UnknownType`; reação é de `wyd-net` (`LPRT-08`) | `inspect`/`inspect_exact` | falta golden de opcode real |
-| Payload | tipado e validado; bytes crus não saem (`LPRT-18`) | 26 layouts + roundtrip | golden por família (captura real pendente; `LPRT-06` fechada como escopo/registro) |
+| Payload | tipado e validado; bytes crus não saem (`LPRT-18`) | 28 layouts + roundtrip | golden por família (captura real pendente; `LPRT-06` fechada como escopo/registro) |
 | Ofuscação | XOR por tabela; não é criptografia (`LPRT-17`) | `encode_in_place`/`decode_in_place` | falta exemplo de captura |
 | Strings | sem transcodificação no codec; `char[N]` e servidor em `CP1252` com `\0` (`LPRT-06`) | `fixed_string`/`write_fixed_string` + `dominio/encodacao.rs` | captura real pendente (`LPRT-06` fechada como escopo/registro) |
 | `KeyWord` | recebida do chamador (`LPRT-03`) | 256 valores em `limites` | captura real pendente (`LPRT-03` fechada como escopo/registro) |
-| Catálogo | 198 opcodes congelados; total medido do gerador | `Opcode::ALL` | gerador não versionado nesta árvore |
+| Catálogo | 198 opcodes congelados; total medido do gerador | `Opcode::ALL` em `gerado/opcodes.rs` | gerador versionado em `src/bin/gerar/` sobre `entrada/7662/`; integridade e diff fixados em `tests/contrato/gerado.rs` |
 
 `LPRT-03` e `LPRT-06` fecharam em 2026-12-16 como decisão de escopo/registro, com a seleção e a entrada
 em cena implementadas e provadas no e2e do `wyd-server`; o ECAP e o peer A1 existem, mas não há operação
@@ -146,7 +146,7 @@ são lacuna aberta.
 
 ## 5. Erros: o que o chamador pode assumir
 
-1. **Nenhum panic em decode** (`RNF-PRT-003`): entrada hostil até o limite produz erro, não queda; `limites` percorre todo prefixo e todo `Size` válido.
+1. **Nenhum panic em decode** (`RNF-PRT-003`): entrada hostil até o limite produz erro, não queda; `limites` percorre todo prefixo e todo `Size` válido; `tests/propriedade.rs` cobre tamanhos válidos/inválidos e bytes aleatórios com PRNG determinístico, e `tests/contrato/guardas.rs` prova que `src/` não faz IO fora do comando em `src/bin/gerar/` e não passa de 300 linhas fora de `src/gerado/`.
 2. **Nenhum `unsafe`** na leitura do fio (`RNF-PRT-002`); o crate declara `unsafe_code = "forbid"`.
 3. **Determinismo** (`RNF-PRT-001`): o mesmo input produz o mesmo output em qualquer plataforma.
 4. **Erro classificado**: `ProtocolError::class` diz se é recuperável ou fatal; a política de conexão não é dele.

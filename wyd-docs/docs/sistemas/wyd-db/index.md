@@ -154,7 +154,7 @@ sistema está em `lacunas.md`, na raiz de `planejamento-0.1.0/wyd-db/`.
 ## 📦 Escopo desta edição
 
 > [!NOTE] O que está documentado e o que fica fora
-> **Dentro:** o schema da série 0.1.0 (`crates/wyd-db/migrations/`, 38 arquivos — contagem de
+> **Dentro:** o schema da série 0.1.0 (`crates/wyd-db/migrations/`, 39 arquivos — contagem de
 > arquivos, tabelas e `SCHEMA_VERSION` em `plano-migrations.md` §3), o crate `wyd-db`
 > (portas, adapter, pool, migrations, filas), o seed de desenvolvimento, a operação do banco e os
 > requisitos que ele precisa cumprir.
@@ -188,7 +188,7 @@ Este mapa garante que toda página de `docs/` seja alcançável a partir deste �
 
 ### migrations
 
-A série tem uma página por arquivo, de `0001` a `0038`, com o mesmo nome do `.sql`. O índice dono da
+A série tem uma página por arquivo, de `0001` a `0039`, com o mesmo nome do `.sql`. O índice dono da
 lista é `planejamento-0.1.0/wyd-db/migrations/index.md`.
 
 ### roadmap

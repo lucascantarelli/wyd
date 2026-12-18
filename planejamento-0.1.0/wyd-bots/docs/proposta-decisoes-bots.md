@@ -42,7 +42,7 @@ decidida em `Q-BOT-3` = A, mas a lacuna **não fecha** até a primeira medição
 | Item | Decisão vigente | Fonte | Efeito |
 |---|---|---|---|
 | codec em modo cliente | o bot usa o mesmo `encode`/`decode`, sem atalho de teste | `wyd-bots-0.1.0.md` §3 B1 | a lacuna não é de codec |
-| cobertura e anti-skip | 85% por sistema, sem `SKIP` silencioso | `AGENTS.md` §8 | o relatório de falha não pode esconder cenário |
+| cobertura e anti-skip | 80% de linha e 75% de ramo por sistema (decisão `Q6`/`Q9`), sem `SKIP` silencioso | `lacunas.md` `Q6`/`Q9`; `AGENTS.md` §8 | o relatório de falha não pode esconder cenário; o piso do CI ainda depende da entrada de CI do bots (CI intacto) |
 
 ## 4. Decisões
 
@@ -176,10 +176,10 @@ Nenhum número é inventado e a lacuna não fecha nesta decisão.
 | B — teto de infraestrutura | mede a capacidade do processo/ambiente, não o comportamento do jogo; pode bloquear jogador legítimo e é refeito |
 | C — número fixado agora | não tem fonte; vira promessa sem `V`, contra `AGENTS.md` §5, item 4 e §8 |
 
-**Custo do que A ainda exige, não implementado.** **0 migration, 0 tabela, 0 coluna.** Na implementação:
+**Custo do que A ainda exigia em 2026-11-23 (histórico; o workspace, a CLI e o cenário de processo já existem).** **0 migration, 0 tabela, 0 coluna.** Na data, a implementação pedia:
 **1 página** `docs/specs/cenarios.md`, **1 `Cargo.toml`** em `crates/wyd-bots`, **1 `src/scenario.rs`**,
 **1 CLI** (`src/main.rs`), **1 `Cargo.toml`** de workspace na raiz e **1 job** em `.github/workflows/`;
-**6 arquivos novos**, além do seed de `Q-BOT-2`. A verificação item 1 (primeiro cenário) e `RF-BOT` continuam
+**6 arquivos novos**, além do seed de `Q-BOT-2`. Na data, a verificação item 1 (primeiro cenário) e `RF-BOT` continuavam
 pendentes; o `Q-NET-1` continua sendo pré-requisito para interpretar o teto por IP/conexão.
 
 **Efeito registrado (`V`, 2026-11-23).**

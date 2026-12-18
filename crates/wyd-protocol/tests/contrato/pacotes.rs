@@ -204,7 +204,7 @@ fn golden_handshake_offsets_confirmam_a_adr_0020() {
     );
     assert_eq!(clear[4..], payload[4..], "Type/ID/Tick e corpo claros");
 
-    // Offsets declarados em `crates/wyd-protocol/src/payload/auth.rs:8-14`.
+    // Offsets declarados em `crates/wyd-protocol/src/payload/autenticacao.rs:8-14`.
     assert_eq!(
         &payload[12..24],
         b"SYNTHETIC\x00\x00\x00",
@@ -238,6 +238,38 @@ fn golden_handshake_offsets_confirmam_a_adr_0020() {
         i32::from(wyd_protocol::PROTOCOL_VERSION)
     );
     assert_eq!(login.client_version, 12_000);
+}
+
+/// P3: os módulos em português preservam os mesmos bytes das fixtures.
+#[test]
+fn modulos_em_portugues_preservam_os_bytes_das_fixtures() {
+    use wyd_protocol::codec::ofuscacao::{decode_in_place, encode_in_place};
+    use wyd_protocol::payload::autenticacao::AccountLogin as LoginDeConta;
+
+    let (wire, payload) = load_fixture("account_login");
+    let mut clear = wire.clone();
+    let computed = decode_in_place(&mut clear).expect("desofuscação");
+    let (header, _) = split_frame(&clear).expect("cabeçalho claro");
+    verify_checksum(computed, header.checksum, ChecksumPolicy::Strict).expect("checksum");
+    let login = LoginDeConta::decode(&clear).expect("login pelo módulo renomeado");
+    assert_eq!(login.account_name_bytes(), b"GOLDEN");
+    assert_eq!(
+        login,
+        AccountLogin::decode(&payload).expect("mesmo contrato")
+    );
+
+    let mut body = vec![0u8; LoginDeConta::WIRE_LEN];
+    login.encode_into(&mut body).expect("tamanho correto");
+    let mut out = vec![0u8; wire.len()];
+    Header {
+        key_word: header.key_word,
+        ..header
+    }
+    .encode(&mut out[..HEADER_SIZE])
+    .expect("cabeçalho cabe");
+    out[HEADER_SIZE..].copy_from_slice(&body[HEADER_SIZE..]);
+    encode_in_place(&mut out, header.key_word).expect("selagem");
+    assert_eq!(out, wire, "bytes da fixture preservados após a P3");
 }
 
 #[test]

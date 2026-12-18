@@ -8,3 +8,9 @@ pub trait Relogio: Send + Sync + fmt::Debug {
     /// Instante atual do relógio.
     fn agora(&self) -> Instant;
 }
+
+/// Relógio de parede em segundos Unix (validade da troca de canal).
+pub trait RelogioDeParede: Send + Sync {
+    /// Segundos desde 1970-01-01 UTC.
+    fn agora_segundos(&self) -> i64;
+}

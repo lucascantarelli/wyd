@@ -28,12 +28,24 @@ wyd-protocol = { path = "../wyd-protocol" }
 wyd-db = { path = "../wyd-db" }
 # O core entra no processo pela composição do canal na R4 (`S5`); regra de mundo fica no crate.
 wyd-core = { path = "../wyd-core" }
+# O passo do canal consome o deslocamento puro do sim (`LSIM-09`, passo 6).
+wyd-sim = { path = "../wyd-sim" }
 # Senha do jogo só com hash resistente (`argon2id`), igual ao banco (`game.account`).
 argon2.workspace = true
+hmac.workspace = true
 # `getrandom` habilita `OsRng` para o sal do hash gerado por `--hash-senha`.
 password-hash.workspace = true
+rustls.workspace = true
+serde_json.workspace = true
+sha2.workspace = true
 sqlx.workspace = true
+# Listener de controle administrativo sobre mTLS (ADR-OPS-0022).
+tokio-rustls.workspace = true
 tokio = { workspace = true, features = ["rt-multi-thread", "macros", "net", "io-util", "sync", "time", "signal"] }
+
+[dev-dependencies]
+# CA efêmera do teste de handshake TLS (FATIA-002).
+rcgen.workspace = true
 
 [features]
 # Liga o alvo de integração do dreno contra PostgreSQL 17 já migrado.

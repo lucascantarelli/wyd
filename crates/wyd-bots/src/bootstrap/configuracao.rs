@@ -1,7 +1,8 @@
-//! Leitura de configuração do processo (`B3`).
+//! Leitura de configuração do processo (`B3`/`B5`).
 //!
-//! O bootstrap é o único lugar que lê `WYD_BOTS_*`; o alvo e o perfil seguem
-//! tipos puros nas camadas internas. Nenhum segredo de jogador entra aqui.
+//! O bootstrap é o único lugar que lê `WYD_BOTS_*`; o alvo, o perfil e os
+//! cenários seguem tipos puros nas camadas internas. As credenciais de teste
+//! ficam nesta camada e nunca entram em relatório.
 
 use crate::porta::ambiente::Alvo;
 
@@ -29,6 +30,22 @@ pub fn limite_p95_do_ambiente() -> Option<u64> {
     std::env::var("WYD_BOTS_P95_MS")
         .ok()
         .and_then(|valor| valor.parse().ok())
+}
+
+/// Credencial de teste de `WYD_BOTS_CONTA` e `WYD_BOTS_SENHA`.
+///
+/// A mensagem de erro nomeia só a variável assumida, nunca o valor.
+pub fn credencial_do_ambiente() -> Result<(String, String), String> {
+    let conta =
+        std::env::var("WYD_BOTS_CONTA").map_err(|_| String::from("WYD_BOTS_CONTA ausente"))?;
+    let senha =
+        std::env::var("WYD_BOTS_SENHA").map_err(|_| String::from("WYD_BOTS_SENHA ausente"))?;
+    if conta.is_empty() || senha.is_empty() {
+        return Err(String::from(
+            "WYD_BOTS_CONTA e WYD_BOTS_SENHA precisam ser não vazios",
+        ));
+    }
+    Ok((conta, senha))
 }
 
 #[cfg(test)]

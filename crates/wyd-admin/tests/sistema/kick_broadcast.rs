@@ -4,19 +4,25 @@
 //!
 //! Exige `WYD_ADMIN_TEST_URL` (superusuário, prepara fixtures) e
 //! `WYD_DB_URL_ADMIN` (runtime `wyd_admin`). O `wyd-server` é substituído por
-//! um dublê que implementa [`ControleRemoto`]: o alvo prova o ack, a ausência
-//! dele, o timeout, o replay e a concorrência sem depender de um processo de
-//! jogo que ainda não existe.
+//! um servidor TLS 1.3 local com CA efêmera (`rcgen`) e certificado de cliente
+//! obrigatório; os cenários usam o [`ClienteControle`] real com destino
+//! `https://`, CA e identidade de cliente, provando o ack, a ausência dele, o
+//! timeout, o replay e a concorrência sobre o contrato mTLS da `FATIA-002`.
 
 use async_trait::async_trait;
 use sqlx::postgres::PgPoolOptions;
 use sqlx::PgPool;
 use std::sync::atomic::{AtomicUsize, Ordering};
-use std::sync::Mutex;
+use std::sync::{Arc, Mutex};
 use std::time::Duration;
+use tokio::io::{AsyncRead, AsyncReadExt, AsyncWrite, AsyncWriteExt};
+use tokio::net::{TcpListener, TcpStream};
 use tokio::sync::Mutex as AsyncMutex;
+use tokio_rustls::TlsAcceptor;
 use wyd_admin::adaptadores::entrada::http::autenticacao::ConfigAuth;
 use wyd_admin::adaptadores::entrada::http::despacho::avaliar_com_banco_e_controle;
+use wyd_admin::adaptadores::saida::wyd_server::cliente_controle::ClienteControle;
+use wyd_admin::adaptadores::saida::wyd_server::configuracao::ConfigControle;
 use wyd_admin::aplicacao::porta::controle_remoto::ControleRemoto;
 use wyd_admin::bootstrap::banco::{Banco, PedidoBroadcast, PedidoKick, ResultadoAcao};
 use wyd_admin::dominio::controle::expulsao::CorpoKick;
@@ -25,6 +31,8 @@ use wyd_admin::dominio::controle::transmissao::EscopoBroadcast;
 use wyd_admin::dominio::controle::{ErroControle, ErroTransporteControle};
 use wyd_admin::dominio::papel::Papel;
 
+use crate::comum::tls::{configuracao_servidor, MaterialTls};
+
 static SERIAL: AsyncMutex<()> = AsyncMutex::const_new(());
 const HASH: &str = "$argon2id$v=19$m=8,t=1,p=1$c2FsdA==$Zml4dHVyZQ";
 const ROTA_KICK: &str = "/sessions/{id}/kick";
@@ -32,6 +40,7 @@ const ROTA_BROADCAST: &str = "/broadcasts";
 const CORPO_KICK: &str = r#"{"note":"manutenção"}"#;
 const CORPO_BROADCAST: &str =
     r#"{"message":"Servidor reinicia em 5 minutos","scope":{"group_id":1,"channel":2}}"#;
+const TOKEN_CONTROLE: &str = "segredo-de-teste";
 
 #[derive(Debug, Clone, Copy)]
 enum Modo {
@@ -54,14 +63,14 @@ enum Comando {
     },
 }
 
-struct FakeControle {
+struct EstadoServidor {
     modo: Mutex<Modo>,
     kicks: AtomicUsize,
     broadcasts: AtomicUsize,
     comandos: Mutex<Vec<Comando>>,
 }
 
-impl FakeControle {
+impl EstadoServidor {
     fn novo(modo: Modo) -> Self {
         Self {
             modo: Mutex::new(modo),
@@ -70,52 +79,56 @@ impl FakeControle {
             comandos: Mutex::new(Vec::new()),
         }
     }
+}
+
+/// Cliente real do admin apontando para um servidor TLS 1.3 com CA efêmera.
+struct ControleTls {
+    cliente: ClienteControle,
+    estado: Arc<EstadoServidor>,
+}
+
+impl ControleTls {
+    async fn subir(modo: Modo) -> Self {
+        let material = MaterialTls::gerar();
+        let estado = Arc::new(EstadoServidor::novo(modo));
+        let aceitador = TlsAcceptor::from(configuracao_servidor(&material));
+        let url_1_1 =
+            iniciar_servidor(aceitador.clone(), Arc::clone(&estado), 1, 1, "canal 1:1").await;
+        let url_1_2 = iniciar_servidor(aceitador, Arc::clone(&estado), 1, 2, "canal 1:2").await;
+        let config =
+            ConfigControle::de_texto(&format!("1:1={url_1_1},1:2={url_1_2}"), TOKEN_CONTROLE)
+                .expect("destinos https:// validos")
+                .com_tls(material.ca, material.client_cert, material.client_key);
+        let cliente = ClienteControle::novo(config).expect("cliente mTLS do controle");
+        Self { cliente, estado }
+    }
 
     fn definir_modo(&self, modo: Modo) {
-        *self.modo.lock().unwrap() = modo;
+        *self.estado.modo.lock().unwrap() = modo;
     }
 
     fn kicks(&self) -> usize {
-        self.kicks.load(Ordering::SeqCst)
+        self.estado.kicks.load(Ordering::SeqCst)
     }
 
     fn broadcasts(&self) -> usize {
-        self.broadcasts.load(Ordering::SeqCst)
+        self.estado.broadcasts.load(Ordering::SeqCst)
     }
 
     fn comandos(&self) -> Vec<Comando> {
-        self.comandos.lock().unwrap().clone()
-    }
-
-    async fn responder(&self) -> Result<u32, ErroTransporteControle> {
-        let modo = *self.modo.lock().unwrap();
-        match modo {
-            Modo::Ok(n) => Ok(n),
-            Modo::Atrasado(n, ms) => {
-                tokio::time::sleep(Duration::from_millis(ms)).await;
-                Ok(n)
-            }
-            Modo::Falha => Err(ErroTransporteControle::Indisponivel),
-            Modo::Timeout => Err(ErroTransporteControle::Timeout),
-        }
+        self.estado.comandos.lock().unwrap().clone()
     }
 }
 
 #[async_trait]
-impl ControleRemoto for FakeControle {
+impl ControleRemoto for ControleTls {
     async fn kick(
         &self,
         group_id: i16,
         channel: i16,
         session_id: i64,
     ) -> Result<u32, ErroTransporteControle> {
-        self.kicks.fetch_add(1, Ordering::SeqCst);
-        self.comandos.lock().unwrap().push(Comando::Kick {
-            group_id,
-            channel,
-            session_id,
-        });
-        self.responder().await
+        self.cliente.kick(group_id, channel, session_id).await
     }
 
     async fn broadcast(
@@ -123,13 +136,202 @@ impl ControleRemoto for FakeControle {
         escopo: EscopoBroadcast,
         message: &str,
     ) -> Result<u32, ErroTransporteControle> {
-        self.broadcasts.fetch_add(1, Ordering::SeqCst);
-        self.comandos.lock().unwrap().push(Comando::Broadcast {
-            escopo,
-            message: message.to_string(),
-        });
-        self.responder().await
+        self.cliente.broadcast(escopo, message).await
     }
+}
+
+async fn iniciar_servidor(
+    aceitador: TlsAcceptor,
+    estado: Arc<EstadoServidor>,
+    group_id: i16,
+    channel: i16,
+    rotulo: &'static str,
+) -> String {
+    let listener = TcpListener::bind("127.0.0.1:0").await.expect(rotulo);
+    let endereco = listener.local_addr().expect("endereco");
+    tokio::spawn(async move {
+        loop {
+            let Ok((conexao, _)) = listener.accept().await else {
+                break;
+            };
+            let aceitador = aceitador.clone();
+            let estado = Arc::clone(&estado);
+            tokio::spawn(async move {
+                let _ = atender_requisicao(aceitador, conexao, estado, group_id, channel).await;
+            });
+        }
+    });
+    format!("https://{endereco}/internal/v1/control")
+}
+
+async fn atender_requisicao(
+    aceitador: TlsAcceptor,
+    conexao: TcpStream,
+    estado: Arc<EstadoServidor>,
+    group_id: i16,
+    channel: i16,
+) -> Result<(), ()> {
+    let mut socket = tokio::time::timeout(Duration::from_secs(2), aceitador.accept(conexao))
+        .await
+        .map_err(|_| {})?
+        .map_err(|_| {})?;
+    let bruto = ler_requisicao(&mut socket).await.map_err(|_| {})?;
+    if !registrar_comando(&bruto, &estado, group_id, channel) {
+        responder(&mut socket, 400, 0).await;
+        return Err(());
+    }
+    let modo = *estado.modo.lock().unwrap();
+    match modo {
+        Modo::Ok(n) => responder(&mut socket, 200, n).await,
+        Modo::Atrasado(n, ms) => {
+            tokio::time::sleep(Duration::from_millis(ms)).await;
+            responder(&mut socket, 200, n).await;
+        }
+        Modo::Falha => responder(&mut socket, 503, 0).await,
+        Modo::Timeout => {
+            tokio::time::sleep(Duration::from_millis(1700)).await;
+            responder(&mut socket, 200, 0).await;
+        }
+    }
+    Ok(())
+}
+
+async fn ler_requisicao<S>(socket: &mut S) -> std::io::Result<String>
+where
+    S: AsyncRead + AsyncWrite + Unpin,
+{
+    let mut dados = Vec::new();
+    let mut buffer = [0u8; 4096];
+    loop {
+        let n = socket.read(&mut buffer).await?;
+        if n == 0 {
+            break;
+        }
+        dados.extend_from_slice(&buffer[..n]);
+        if let Some(fim) = dados.windows(4).position(|janela| janela == b"\r\n\r\n") {
+            let cabecalhos = String::from_utf8_lossy(&dados[..fim + 4]).to_string();
+            let tamanho = cabecalhos
+                .lines()
+                .find_map(|linha| {
+                    let (nome, valor) = linha.split_once(':')?;
+                    nome.trim()
+                        .eq_ignore_ascii_case("content-length")
+                        .then(|| valor.trim().parse::<usize>().ok())
+                        .flatten()
+                })
+                .unwrap_or(0);
+            while dados.len() < fim + 4 + tamanho {
+                let n = socket.read(&mut buffer).await?;
+                if n == 0 {
+                    break;
+                }
+                dados.extend_from_slice(&buffer[..n]);
+            }
+            break;
+        }
+    }
+    Ok(String::from_utf8_lossy(&dados).into_owned())
+}
+
+fn registrar_comando(bruto: &str, estado: &EstadoServidor, group_id: i16, channel: i16) -> bool {
+    let (cabecalhos, corpo) = match bruto.split_once("\r\n\r\n") {
+        Some(par) => par,
+        None => return false,
+    };
+    let mut linhas = cabecalhos.lines();
+    if linhas.next() != Some("POST /internal/v1/control HTTP/1.1") {
+        return false;
+    }
+    let autorizado = linhas.any(|linha| {
+        let Some((nome, valor)) = linha.split_once(':') else {
+            return false;
+        };
+        nome.trim().eq_ignore_ascii_case("authorization")
+            && valor.trim() == format!("Bearer {TOKEN_CONTROLE}")
+    });
+    if !autorizado {
+        return false;
+    }
+    let Ok(valor) = serde_json::from_str::<serde_json::Value>(corpo) else {
+        return false;
+    };
+    match valor.get("action").and_then(serde_json::Value::as_str) {
+        Some("kick") => {
+            let Some(session_id) = valor.get("session_id").and_then(serde_json::Value::as_i64)
+            else {
+                return false;
+            };
+            estado.kicks.fetch_add(1, Ordering::SeqCst);
+            estado.comandos.lock().unwrap().push(Comando::Kick {
+                group_id,
+                channel,
+                session_id,
+            });
+            true
+        }
+        Some("broadcast") => {
+            let Some(message) = valor.get("message").and_then(serde_json::Value::as_str) else {
+                return false;
+            };
+            let Some(scope) = valor.get("scope") else {
+                return false;
+            };
+            let escopo = if scope.get("all").and_then(serde_json::Value::as_bool) == Some(true) {
+                EscopoBroadcast::Todos
+            } else {
+                let Some(grupo_corpo) = scope
+                    .get("group_id")
+                    .and_then(serde_json::Value::as_i64)
+                    .and_then(|valor| i16::try_from(valor).ok())
+                else {
+                    return false;
+                };
+                let Some(canal_corpo) = scope
+                    .get("channel")
+                    .and_then(serde_json::Value::as_i64)
+                    .and_then(|valor| i16::try_from(valor).ok())
+                else {
+                    return false;
+                };
+                if grupo_corpo != group_id || canal_corpo != channel {
+                    return false;
+                }
+                EscopoBroadcast::Canal {
+                    group_id: grupo_corpo,
+                    channel: canal_corpo,
+                }
+            };
+            estado.broadcasts.fetch_add(1, Ordering::SeqCst);
+            estado.comandos.lock().unwrap().push(Comando::Broadcast {
+                escopo,
+                message: message.to_string(),
+            });
+            true
+        }
+        _ => false,
+    }
+}
+
+async fn responder<S>(socket: &mut S, status: u16, entregues: u32)
+where
+    S: AsyncWrite + Unpin,
+{
+    let razao = match status {
+        200 => "OK",
+        503 => "Service Unavailable",
+        _ => "Bad Request",
+    };
+    let corpo = if status == 200 {
+        format!("{{\"delivered_to\":{entregues}}}")
+    } else {
+        String::from("{\"erro\":\"falha\"}")
+    };
+    let resposta = format!(
+        "HTTP/1.1 {status} {razao}\r\nContent-Type: application/json\r\nContent-Length: {}\r\nConnection: close\r\n\r\n{corpo}",
+        corpo.len()
+    );
+    let _ = socket.write_all(resposta.as_bytes()).await;
+    let _ = socket.flush().await;
 }
 
 struct Cenario {
@@ -279,7 +481,7 @@ fn requisicao(metodo_rota: &str, corpo: &str, staff: i64, chave: &str, token: &s
 async fn kick_sem_ack_nao_grava_nada() {
     let _serial = SERIAL.lock().await;
     let c = preparar().await;
-    let fake = FakeControle::novo(Modo::Falha);
+    let fake = ControleTls::subir(Modo::Falha).await;
 
     let erro = c
         .banco
@@ -327,7 +529,7 @@ async fn kick_sem_ack_nao_grava_nada() {
 async fn kick_com_ack_grava_liberacao_e_auditoria() {
     let _serial = SERIAL.lock().await;
     let c = preparar().await;
-    let fake = FakeControle::novo(Modo::Ok(1));
+    let fake = ControleTls::subir(Modo::Ok(1)).await;
 
     let resposta = c
         .banco
@@ -390,7 +592,7 @@ async fn kick_com_ack_grava_liberacao_e_auditoria() {
 async fn kick_de_sessao_ausente_e_404_sem_chamar_controle() {
     let _serial = SERIAL.lock().await;
     let c = preparar().await;
-    let fake = FakeControle::novo(Modo::Ok(1));
+    let fake = ControleTls::subir(Modo::Ok(1)).await;
 
     let erro = c
         .banco
@@ -424,7 +626,7 @@ async fn kick_de_sessao_ja_liberada_e_409_sem_chamar_controle() {
     .execute(&c.setup)
     .await
     .unwrap();
-    let fake = FakeControle::novo(Modo::Ok(1));
+    let fake = ControleTls::subir(Modo::Ok(1)).await;
 
     let erro = c
         .banco
@@ -448,7 +650,7 @@ async fn kick_de_sessao_ja_liberada_e_409_sem_chamar_controle() {
 async fn kick_http_exige_moderador_e_replay_nao_reenvia() {
     let _serial = SERIAL.lock().await;
     let c = preparar().await;
-    let fake = FakeControle::novo(Modo::Ok(1));
+    let fake = ControleTls::subir(Modo::Ok(1)).await;
     let config = ConfigAuth::com_token("moderator-token", Papel::Moderator);
     let req = requisicao(
         &format!("POST /sessions/{}/kick", c.sessao),
@@ -509,7 +711,7 @@ async fn kick_http_exige_moderador_e_replay_nao_reenvia() {
 async fn kick_concorrente_com_mesma_chave_executa_uma_vez() {
     let _serial = SERIAL.lock().await;
     let c = preparar().await;
-    let fake = FakeControle::novo(Modo::Atrasado(1, 150));
+    let fake = ControleTls::subir(Modo::Atrasado(1, 150)).await;
     let pedido = pedido_kick(c.sessao, c.staff, "chave-kick-teste-0009");
 
     let (a, b) = tokio::join!(
@@ -533,7 +735,7 @@ async fn kick_concorrente_com_mesma_chave_executa_uma_vez() {
 async fn kick_concorrente_com_chaves_diferentes_deixa_uma_vencer() {
     let _serial = SERIAL.lock().await;
     let c = preparar().await;
-    let fake = FakeControle::novo(Modo::Atrasado(1, 150));
+    let fake = ControleTls::subir(Modo::Atrasado(1, 150)).await;
     let a = pedido_kick(c.sessao, c.staff, "chave-kick-teste-0010");
     let b = pedido_kick(c.sessao, c.staff, "chave-kick-teste-0011");
 
@@ -557,7 +759,7 @@ async fn kick_concorrente_com_chaves_diferentes_deixa_uma_vencer() {
 async fn broadcast_com_ack_audita_e_nao_escreve_tabela_de_jogo() {
     let _serial = SERIAL.lock().await;
     let c = preparar().await;
-    let fake = FakeControle::novo(Modo::Ok(2));
+    let fake = ControleTls::subir(Modo::Ok(2)).await;
     let sessões = contar(&c.setup, "SELECT count(*) FROM game.session").await;
     let canais = contar(&c.setup, "SELECT count(*) FROM game.server_channel").await;
 
@@ -618,7 +820,7 @@ async fn broadcast_com_ack_audita_e_nao_escreve_tabela_de_jogo() {
 async fn broadcast_sem_ack_nao_audita() {
     let _serial = SERIAL.lock().await;
     let c = preparar().await;
-    let fake = FakeControle::novo(Modo::Falha);
+    let fake = ControleTls::subir(Modo::Falha).await;
 
     let erro = c
         .banco
@@ -662,7 +864,7 @@ async fn broadcast_sem_ack_nao_audita() {
 async fn broadcast_replay_nao_reenvia_nem_duplica_auditoria() {
     let _serial = SERIAL.lock().await;
     let c = preparar().await;
-    let fake = FakeControle::novo(Modo::Ok(3));
+    let fake = ControleTls::subir(Modo::Ok(3)).await;
     let pedido = pedido_broadcast(c.staff, "chave-broadcast-0004", CORPO_BROADCAST);
 
     let primeira = c
@@ -703,7 +905,7 @@ async fn broadcast_replay_nao_reenvia_nem_duplica_auditoria() {
 async fn broadcast_http_recusa_escopo_ou_mensagem_invalidos_sem_chamar_controle() {
     let _serial = SERIAL.lock().await;
     let c = preparar().await;
-    let fake = FakeControle::novo(Modo::Ok(1));
+    let fake = ControleTls::subir(Modo::Ok(1)).await;
     let config = ConfigAuth::com_token("moderator-token", Papel::Moderator);
 
     for (corpo, chave) in [
@@ -739,7 +941,7 @@ async fn broadcast_http_recusa_escopo_ou_mensagem_invalidos_sem_chamar_controle(
 async fn broadcast_http_exige_moderador_e_grava_a_rota() {
     let _serial = SERIAL.lock().await;
     let c = preparar().await;
-    let fake = FakeControle::novo(Modo::Ok(4));
+    let fake = ControleTls::subir(Modo::Ok(4)).await;
     let config = ConfigAuth::com_token("moderator-token", Papel::Moderator);
     let req = requisicao(
         "POST /broadcasts",

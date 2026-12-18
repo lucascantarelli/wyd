@@ -4,8 +4,8 @@
 //! Tudo aqui é derivado de fonte canônica verificável:
 //! - `wyd-docs/docs/sistemas/wyd-protocol/referencia/contrato-do-codec.md`
 //!   (superfície, limites e o que ainda não é fato);
-//! - `crates/wyd-protocol/src/wire/generated/opcode_table.rs` (198 constantes `_MSG_*`, tabelas congeladas; fonte histórica Basedef.h v7662);
-//! - `crates/wyd-protocol/src/codec/generated/keyword_table.rs` (tabela `pKeyWord[512]`).
+//! - `crates/wyd-protocol/src/gerado/opcodes.rs` (198 constantes `_MSG_*`, tabelas congeladas; fonte histórica Basedef.h v7662);
+//! - `crates/wyd-protocol/src/gerado/palavras.rs` (tabela `pKeyWord[512]`).
 //!
 //! Árvore normativa em `wyd-docs/docs/sistemas/wyd-protocol/arquitetura/componentes.md`.
 //!
@@ -18,7 +18,8 @@
 #![deny(missing_docs)]
 
 pub mod codec;
-pub mod error;
+pub mod erro;
+pub mod gerado;
 pub mod modelo;
 pub mod payload;
 pub mod quadro;
@@ -28,7 +29,7 @@ pub use codec::{
     check_checksum, decode_in_place, encode_in_place, verify_checksum, ChecksumOutcome,
     ChecksumPolicy, TransformError, KEYWORD_OFFSET,
 };
-pub use error::{ErrorClass, ProtocolError};
+pub use erro::{ErrorClass, ProtocolError};
 pub use modelo::{
     Flow, Header, HeaderError, Opcode, APP_VERSION, FLAG_CLIENT2GAME, FLAG_DB2GAME, FLAG_DB2NP,
     FLAG_GAME2CLIENT, FLAG_GAME2DB, FLAG_NEW, FLAG_NP2DB, HEADER_SIZE, INITCODE, MAX_MESSAGE_SIZE,
@@ -37,9 +38,10 @@ pub use modelo::{
 pub use payload::{
     declared_len, is_ported, ported_opcodes, require_ported, AccountLogin, AccountSecure, Action,
     ApplyBonus, Attack, AttackFull, AttackOne, AttackTwo, Buy, CNFAccountLogin, CNFCharacterLogin,
-    CharacterLogin, CharacterLoginFail, CreateCharacter, CreateMob, DeleteCharacter, MessagePanel,
-    RemoveMob, ReqShopList, SelChar, Sell, SendItem, ShopList, StructItem, StructMob, StructScore,
-    TargetDamage, TradingItem, UpdateWeather, UseItem,
+    CharacterLogin, CharacterLoginFail, CreateCharacter, CreateMob, DBCNFServerChange,
+    DeleteCharacter, MessagePanel, MessageWhisper, RemoveMob, ReqShopList, SelChar, Sell, SendItem,
+    ShopList, StructItem, StructMob, StructScore, TargetDamage, TradingItem, UpdateWeather,
+    UseItem,
 };
 pub use quadro::{
     fixed_string, inspect, inspect_exact, nul_trimmed, split_frame, split_frame_exact,

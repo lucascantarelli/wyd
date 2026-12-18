@@ -4,7 +4,7 @@
 > Público: donos dos oito sistemas, QA e quem mexe no CI
 > Dono: arquitetura (método) — a meta de cada crate é do plano do sistema; o piso do CI é de `wyd-ops`
 > Base: [`_cobertura.yml`](../.github/workflows/_cobertura.yml); §6 de cada um dos oito planos; [`estrategia-de-testes.md`](wyd-ops/docs/planos/estrategia-de-testes.md); [matriz de contratos](matriz-de-contratos-entre-os-oito-planos.md) (contrato 11)
-> Revisado em: 2026-12-14
+> Revisado em: 2026-12-17
 
 **Estado:** proposta (2026-12-14). Documento de método: nada foi executado, nenhum número foi medido
 nesta rodada e o CI não foi alterado. Os valores citados vêm da leitura do workflow e dos planos, não
@@ -51,7 +51,7 @@ verifique.
 |---|---|---|---|
 | `wyd-core` | `src/` inteiro, `--all-targets` | nada declarado | o recorte atual não exclui `tests/` nem binário; não há `bin/` hoje |
 | `wyd-net` | `src/` inteiro, `--all-targets` | nada declarado | idem; o crate não tem binário |
-| `wyd-protocol` | `src/` escrito à mão | `wire/generated/` (tabela de 1.488 linhas) | tabela gerada não recebe edição manual; `--ignore-filename-regex 'generated'` é o comando do plano |
+| `wyd-protocol` | `src/` escrito à mão | `src/gerado/` (tabelas geradas; `opcodes.rs` com 1.488 linhas) | tabela gerada não recebe edição manual; `--ignore-filename-regex 'gerado'` é o comando do plano; a `P4` isolou o caminho em 2026-12-17 e a `P5` adicionou a guarda de IO/dependências e de 300 linhas com `src/gerado/` dispensado |
 | `wyd-server` | `src/` sem `bin/`, `main.rs` e `bootstrap/` | composition root | o bootstrap é provado por processo (e2e), não por linha |
 | `wyd-sim` | `src/` inteiro, `--all-targets` | nada declarado | crate puro; as fixtures são `.json` e não entram como código |
 | `wyd-bots` | `src/` sem `bin/` e `main.rs` | composition root | o binário de carga é provado por execução |
@@ -78,7 +78,7 @@ Estas metas não se medem por percentual. Cada uma tem prova própria e a linha 
 | 100% dos opcodes públicos | `wyd-protocol` | caso de sucesso, recusa e limite por opcode, na tabela escrita à mão |
 | 100% das funções públicas de política | `wyd-net` | sessão, taxa, fila e reconexão, uma por teste |
 | 100% das rotas e sondas | `wyd-server` | health, ready, serv00, controle e métricas, com caso 200 e caso de erro |
-| 100% dos vetores de contrato | `wyd-sim` | `tests/contrato/fixtures.rs` lê `tests/fixtures/sim/*.json`: 8 de dano, 7 de acerto, 9 de drop (24 no total) |
+| 100% dos vetores de contrato | `wyd-sim` | `tests/contrato/fixtures.rs` lê `tests/fixtures/sim/*.json`: 8 de dano, 7 de acerto, 9 de drop, 7 de economia e 8 de movimento (39 no total; `V`, 2026-12-17) |
 | 100% dos cenários acordados | `wyd-bots` | um cenário por linha da lista acordada, com resultado, recusa e relatório |
 | 100% dos caminhos de assinatura, hash e patch | `wyd-launcher` | teste de recusa por caminho |
 | 100% das transições e comandos | `wyd-launcher-ui` | transição e comando, cada um com caso válido e recusa |
@@ -92,7 +92,7 @@ não só por linha. A linha do crate pode subir com teste de cenário sem cobrir
 |---|---|---|---|---|
 | D1 | `wyd-sim` meta 90, piso 85 | o CI aprova 85 e o plano pede 90 | **A** — piso sobe para 90 (`Q5`) | `S1`: piso da entrada em 90 |
 | D2 | `wyd-bots` meta 80, piso 85 | o CI exige mais do que a meta | **A** — piso desce para 80 (`Q6`) | `B4`: piso da entrada em 80 |
-| D3 | `wyd-protocol` sem entrada | a meta de 85% não é medida em lugar nenhum | **A** — entrada com o gerado fora (`Q7`) | `P0`: `--ignore-filename-regex 'generated'` |
+| D3 | `wyd-protocol` sem entrada | a meta de 85% não é medida em lugar nenhum | **A** — entrada com o gerado fora (`Q7`) | `P0`: `--ignore-filename-regex 'gerado'` (caminho isolado na `P4`) |
 | D4 | `wyd-launcher-ui` sem entrada | a meta de 70% não é medida | **A** — entrada sem WebView (`Q8`) | `U0`: entrada com estado, comando e erro |
 | D5 | ramo sem passo em seis crates | 80/85/75% de ramo não são verificados | **A** — piso lido do `lcov.info` (`Q9`) | passo novo no CI de cada crate, lendo `BRF`/`BRH` |
 | D6 | `tests/` dentro da conta em `core`, `net`, `sim` | teste novo pode "subir" a cobertura | **A** — `tests/` fora (`Q10`) | regex de `tests/` no relatório dos três crates |

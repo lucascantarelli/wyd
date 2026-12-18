@@ -14,8 +14,6 @@ use tokio::sync::watch;
 use tokio::task::JoinSet;
 use wyd_core::adaptador::memoria::barramento::BarramentoEmMemoria;
 use wyd_core::adaptador::memoria::relogio::RelogioEmMemoria;
-use wyd_core::modelo::atributos::Entidade;
-use wyd_core::modelo::id::EntityId;
 use wyd_core::porta::persistencia::{FalhaDePersistencia, PortaDePersistencia};
 use wyd_core::scene::Cena;
 use wyd_core::tick::Simulacao;
@@ -134,13 +132,6 @@ impl MotorDoCanal {
     #[must_use]
     pub fn resumo(&self) -> String {
         self.simulacao().resumo()
-    }
-
-    /// Insere uma entidade no mundo compartilhado do canal e devolve o identificador.
-    #[must_use]
-    pub fn spawn(&self, entidade: Entidade) -> EntityId {
-        let mut simulacao = self.simulacao();
-        simulacao.mundo_mut().spawn(entidade)
     }
 }
 

@@ -9,8 +9,8 @@
 //! provada por `runner_pg`. Separação textual também mantém este alvo independente de `Slug`.
 //!
 //! O container vem de `WYD_DB_TEST_CONTAINER` e precisa estar **vazio**, com os papéis de
-//! `db/roles.sql` criados. O ciclo é: aplica os 38 `up`; grava dado real em duas tabelas; aplica os
-//! 38 `down` em ordem decrescente; confere que os quatro schemas sumiram; reaplica os 38 `up` e
+//! `db/roles.sql` criados. O ciclo é: aplica os 39 `up`; grava dado real em duas tabelas; aplica os
+//! 39 `down` em ordem decrescente; confere que os quatro schemas sumiram; reaplica os 39 `up` e
 //! compara o inventário de objetos com o do primeiro `up`, que tem de ser idêntico.
 
 #[path = "../comum/mod.rs"]

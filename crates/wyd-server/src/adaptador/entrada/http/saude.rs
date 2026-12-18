@@ -3,26 +3,21 @@
 //! A sonda de saúde é do `wyd-net` (`probe`), o mesmo dono que o `wyd-admin` usa (`ORG-03`);
 //! o `pub use` mantém `sondar` e `status_ok` junto do adaptador HTTP.
 
-use std::io::{BufRead, BufReader, Write};
-use std::net::TcpStream;
 use std::sync::atomic::{AtomicUsize, Ordering};
+use std::sync::Arc;
 
 use crate::aplicacao::publicar_status::PublicarStatus;
 use crate::porta::metricas::Metricas;
+use crate::porta::prontidao::SondaDeProntidao;
 
-pub use wyd_net::probe::{sondar, status_ok};
+pub use wyd_net::probe::{sondar, sondar_caminho, status_ok};
 
 /// Sonda `/ready` por TCP, usada pelo `HEALTHCHECK` do container.
 ///
 /// Devolve `Ok(true)` somente quando a linha de status é 200; conexão recusada ou
 /// resposta 503 voltam como `Ok(false)`/erro para o chamador reprovar o container.
 pub(crate) fn sondar_prontidao(endereco: &str) -> std::io::Result<bool> {
-    let mut conexao = TcpStream::connect(endereco)?;
-    conexao.write_all(b"GET /ready HTTP/1.1\r\nHost: localhost\r\nConnection: close\r\n\r\n")?;
-    let mut leitor = BufReader::new(conexao);
-    let mut linha = String::new();
-    leitor.read_line(&mut linha)?;
-    Ok(status_ok(&linha))
+    sondar_caminho(endereco, "/ready")
 }
 
 /// Resposta HTTP mínima de uma sonda: estado numérico e corpo JSON fixo.
@@ -64,11 +59,13 @@ impl Resposta {
 /// Prontidão compartilhada entre o bootstrap e o listener das sondas.
 ///
 /// O `/ready` só responde 200 depois que todas as partes esperadas (por exemplo, os
-/// listeners habilitados de login, jogo e métricas) chamarem [`Prontidao::marcar`].
-#[derive(Debug)]
+/// listeners habilitados de login, jogo e métricas) chamarem [`Prontidao::marcar`] e,
+/// quando houver sonda dinâmica, o banco estiver alcançável e o tick do core estiver rodando
+/// (`LSRV-03`).
 pub struct Prontidao {
     esperados: usize,
     prontos: AtomicUsize,
+    sonda: Option<Arc<dyn SondaDeProntidao>>,
 }
 
 impl Prontidao {
@@ -78,6 +75,17 @@ impl Prontidao {
         Self {
             esperados,
             prontos: AtomicUsize::new(0),
+            sonda: None,
+        }
+    }
+
+    /// Cria o estado com a verificação dinâmica de banco e tick do processo.
+    #[must_use]
+    pub fn com_sonda(esperados: usize, sonda: Arc<dyn SondaDeProntidao>) -> Self {
+        Self {
+            esperados,
+            prontos: AtomicUsize::new(0),
+            sonda: Some(sonda),
         }
     }
 
@@ -86,10 +94,15 @@ impl Prontidao {
         self.prontos.fetch_add(1, Ordering::AcqRel);
     }
 
-    /// Verdadeiro quando todas as partes esperadas marcaram.
+    /// Verdadeiro quando todas as partes esperadas marcaram e a sonda dinâmica, se houver,
+    /// confirma banco alcançável e tick rodando.
     #[must_use]
     pub fn esta_pronta(&self) -> bool {
         self.prontos.load(Ordering::Acquire) >= self.esperados
+            && self
+                .sonda
+                .as_ref()
+                .is_none_or(|sonda| sonda.tick_rodando() && sonda.banco_alcancavel())
     }
 }
 
@@ -175,82 +188,4 @@ pub fn alvo_sonda(endereco: &str) -> String {
 }
 
 #[cfg(test)]
-mod testes {
-    use super::*;
-
-    #[test]
-    fn health_responde_200() {
-        let resposta = avaliar("GET /health HTTP/1.1", false, &[]);
-        assert_eq!(resposta.status, 200);
-        assert_eq!(resposta.corpo, "{\"ok\":true}");
-    }
-
-    #[test]
-    fn ready_depende_do_estado() {
-        assert_eq!(avaliar("GET /ready HTTP/1.1", true, &[]).status, 200);
-        assert_eq!(avaliar("GET /ready HTTP/1.1", false, &[]).status, 503);
-    }
-
-    #[test]
-    fn prontidao_exige_todas_as_partes() {
-        let prontidao = Prontidao::nova(2);
-        assert!(!prontidao.esta_pronta());
-        prontidao.marcar();
-        assert!(!prontidao.esta_pronta());
-        prontidao.marcar();
-        assert!(prontidao.esta_pronta());
-    }
-
-    #[test]
-    fn prontidao_sem_partes_esperadas_ja_esta_pronta() {
-        assert!(Prontidao::nova(0).esta_pronta());
-    }
-
-    #[test]
-    fn rota_desconhecida_e_metodo_invalido() {
-        assert_eq!(avaliar("GET /admin HTTP/1.1", true, &[]).status, 404);
-        assert_eq!(avaliar("POST /health HTTP/1.1", true, &[]).status, 405);
-    }
-
-    #[test]
-    fn status_ok_reconhece_somente_200() {
-        assert!(status_ok("HTTP/1.1 200 OK\r\n"));
-        assert!(!status_ok("HTTP/1.1 503 Service Unavailable\r\n"));
-        assert!(!status_ok(""));
-    }
-
-    #[test]
-    fn wire_tem_cabecalho_e_tamanho() {
-        let wire = avaliar("GET /health HTTP/1.1", true, &[]).para_wire();
-        assert!(wire.starts_with("HTTP/1.1 200 OK\r\n"));
-        assert!(wire.contains("Content-Length: 11\r\n"));
-        assert!(wire.ends_with("{\"ok\":true}"));
-    }
-
-    #[test]
-    fn sonda_local_troca_bind_de_todas_as_interfaces() {
-        assert_eq!(alvo_sonda("0.0.0.0:7101"), "127.0.0.1:7101");
-        assert_eq!(alvo_sonda("[::]:7102"), "127.0.0.1:7102");
-        assert_eq!(alvo_sonda("127.0.0.2:7102"), "127.0.0.2:7102");
-    }
-
-    #[test]
-    fn sonda_ready_consulta_ready_e_reprova_503() {
-        let listener = std::net::TcpListener::bind("127.0.0.1:0").expect("porta livre");
-        let endereco = listener.local_addr().expect("endereço").to_string();
-        let servidor = std::thread::spawn(move || {
-            let (mut conexao, _) = listener.accept().expect("conexão");
-            let mut pedido = String::new();
-            {
-                let mut leitor = BufReader::new(&conexao);
-                leitor.read_line(&mut pedido).expect("pedido");
-            }
-            assert!(pedido.starts_with("GET /ready"), "pedido: {pedido}");
-            conexao
-                .write_all(b"HTTP/1.1 503 Service Unavailable\r\n\r\n")
-                .expect("resposta");
-        });
-        assert!(!sondar_prontidao(&endereco).expect("conexão aceita"));
-        servidor.join().expect("thread da sonda");
-    }
-}
+mod testes;

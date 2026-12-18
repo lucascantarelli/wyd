@@ -1,7 +1,7 @@
 //! Integração do ECAP: loopback-only, recusa de raiz no repositório e captura bidirecional.
 
 use std::io::{Read, Write};
-use std::net::{IpAddr, TcpListener, TcpStream};
+use std::net::{IpAddr, SocketAddr, TcpListener, TcpStream};
 use std::path::{Path, PathBuf};
 use std::sync::mpsc;
 use std::time::{Duration, SystemTime, UNIX_EPOCH};
@@ -67,6 +67,10 @@ fn listen_fora_de_loopback_e_recusado() {
     assert!(validar_listen("[::]:8281").is_err());
     assert!(validar_listen("localhost:8281").is_err());
     assert_eq!(validar_listen("127.0.0.1:8281").unwrap().port(), 8281);
+    assert_eq!(
+        validar_listen("127.0.0.2:8281").unwrap().ip().to_string(),
+        "127.0.0.2"
+    );
 }
 
 #[test]
@@ -96,6 +100,98 @@ fn escuta_na_porta_fixa_publicada_no_ready() {
     sessao.join().unwrap().unwrap();
     let _ = ack.recv_timeout(Duration::from_secs(5));
     let _ = std::fs::remove_dir_all(&raiz);
+}
+
+struct SessaoViva {
+    listen: String,
+    tx_ctrl: mpsc::Sender<Comando>,
+    rx_ev: mpsc::Receiver<Evento>,
+    join: std::thread::JoinHandle<Result<Resumo, wyd_server::adaptador::captura::ecap::Erro>>,
+    raiz: PathBuf,
+}
+
+fn subir_sessao(ip: [u8; 4], nome: &str, peer_addr: SocketAddr) -> SessaoViva {
+    let raiz = raiz_temp(nome);
+    let mut cfg = config_escuta(&raiz);
+    cfg.peer = peer_addr.to_string();
+    cfg.listen = format!("{}.{}.{}.{}:0", ip[0], ip[1], ip[2], ip[3]);
+    let (tx_ctrl, rx_ctrl) = mpsc::channel();
+    let (tx_ev, rx_ev) = mpsc::channel();
+    let join = std::thread::spawn(move || capturar(cfg, rx_ctrl, tx_ev));
+    let listen = loop {
+        match rx_ev.recv_timeout(Duration::from_secs(5)).unwrap() {
+            Evento::Ready { listen, .. } => break listen,
+            _ => continue,
+        }
+    };
+    SessaoViva {
+        listen,
+        tx_ctrl,
+        rx_ev,
+        join,
+        raiz,
+    }
+}
+
+fn peer_eco(ip: [u8; 4]) -> SocketAddr {
+    let peer = TcpListener::bind((IpAddr::from(ip), 0)).unwrap();
+    let addr = peer.local_addr().unwrap();
+    std::thread::spawn(move || {
+        if let Ok((mut s, _)) = peer.accept() {
+            let mut buf = [0u8; 16];
+            if let Ok(n) = s.read(&mut buf) {
+                let _ = s.write_all(&buf[..n]);
+                let _ = s.flush();
+            }
+            std::thread::sleep(Duration::from_millis(600));
+        }
+    });
+    addr
+}
+
+#[test]
+fn duas_sessoes_em_loopbacks_distintos_coexistem() {
+    let peer_a = peer_eco([127, 0, 0, 1]);
+    let peer_b = peer_eco([127, 0, 0, 2]);
+    let a = subir_sessao([127, 0, 0, 1], "dois-a", peer_a);
+    let b = subir_sessao([127, 0, 0, 2], "dois-b", peer_b);
+    assert!(a.listen.starts_with("127.0.0.1:"), "listen={}", a.listen);
+    assert!(b.listen.starts_with("127.0.0.2:"), "listen={}", b.listen);
+
+    for (sessao, carga) in [(&a, b"um01".as_slice()), (&b, b"dois".as_slice())] {
+        let mut cliente = TcpStream::connect(&sessao.listen).unwrap();
+        cliente.write_all(carga).unwrap();
+        cliente.flush().unwrap();
+        let mut eco = vec![0u8; carga.len()];
+        cliente.read_exact(&mut eco).unwrap();
+        assert_eq!(eco, carga);
+        sessao
+            .tx_ctrl
+            .send(Comando::Mark("handshake_end".into()))
+            .unwrap();
+    }
+
+    let ack_a = parar(&a.tx_ctrl);
+    let ack_b = parar(&b.tx_ctrl);
+    let resumo_a = a.join.join().unwrap().unwrap();
+    let resumo_b = b.join.join().unwrap().unwrap();
+    assert_eq!(
+        ack_a.recv_timeout(Duration::from_secs(5)).unwrap(),
+        resumo_a
+    );
+    assert_eq!(
+        ack_b.recv_timeout(Duration::from_secs(5)).unwrap(),
+        resumo_b
+    );
+    for (rotulo, resumo) in [("a", &resumo_a), ("b", &resumo_b)] {
+        assert!(resumo.completo, "sessao={rotulo} motivo={}", resumo.motivo);
+        assert!(resumo.bytes_c2s > 0, "sessao={rotulo}");
+        assert!(resumo.bytes_s2c > 0, "sessao={rotulo}");
+    }
+    drop(a.rx_ev);
+    drop(b.rx_ev);
+    let _ = std::fs::remove_dir_all(&a.raiz);
+    let _ = std::fs::remove_dir_all(&b.raiz);
 }
 
 #[test]

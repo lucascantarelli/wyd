@@ -2,9 +2,9 @@
 > Público: produto/gestão, arquitetura, `wyd-server` e quem acompanha o fechamento
 > Dono: equipe do `wyd-server`
 > Base: `docs/planos/plano-de-testes.md`; `docs/planos/esqueleto-de-ponta-a-ponta.md`; `lacunas.md`
-> Revisado em: 2026-12-16; números remedidos em 2026-12-16 (vínculo de produção, Action/movimento e duas sessões)
+> Revisado em: 2026-12-18; números remedidos em 2026-12-18 (prontidão de banco e tick no `/ready`)
 
-**Estado:** vigente (2026-12-16) — números remedidos após vínculo de produção, Action/movimento e e2e real; o aceite é do dono.
+**Estado:** vigente (2026-12-18) — números remedidos após `LSRV-03` no `/ready` (`SondaDeProntidao`/`DependenciasDoProcesso`), vínculo de produção, Action/movimento, revisão de falhas, limpeza na saída/reentrada e e2e real; o aceite é do dono.
 
 # `wyd-server` — métrica do planejamento
 
@@ -19,7 +19,7 @@ módulos, rotas de saúde e testes. Não mede login, seleção, movimento nem ca
 | módulos `.rs`, rotas de saúde e alvos de teste | cobertura de linha |
 | estado das lacunas do sistema | latência, jogadores e carga |
 
-## 2. Painel medido em 2026-12-16 (`V`)
+## 2. Painel medido em 2026-12-18 (`V`)
 
 Comandos executados na raiz do repositório.
 
@@ -29,42 +29,55 @@ Comandos executados na raiz do repositório.
 | páginas totais em `docs/` | **16** | `find wyd-docs/docs/sistemas/wyd-server -name '*.md' \| wc -l` |
 | páginas em `docs/planos/` | **3** | `find planejamento-0.1.0/wyd-server/docs/planos -name '*.md' \| wc -l` |
 | páginas em `docs/roadmap/` | **0** — as 6 saíram em 2026-12-14 (`o corte documental` §8.15) | — |
-| arquivos `.rs` em `crates/wyd-server/src` | **89** | `find crates/wyd-server/src -name '*.rs' \| wc -l` |
-| linhas em `crates/wyd-server/src` | **10985** | `find crates/wyd-server/src -name '*.rs' -print0 \| xargs -0 wc -l \| tail -1` |
-| funções públicas | **116** | `grep -rho 'pub fn ' crates/wyd-server/src \| wc -l` |
+| arquivos `.rs` em `crates/wyd-server/src` | **140** | `find crates/wyd-server/src -name '*.rs' \| wc -l` |
+| linhas em `crates/wyd-server/src` | **19462** | `find crates/wyd-server/src -name '*.rs' -print0 \| xargs -0 wc -l \| tail -1` |
+| funções públicas | **167** | `grep -rho 'pub fn ' crates/wyd-server/src \| wc -l` |
 | alvos `[[test]]` no `Cargo.toml` | **0** | `grep -c '\[\[test\]\]' crates/wyd-server/Cargo.toml` |
-| arquivos em `crates/wyd-server/tests/` | **22** | `find crates/wyd-server/tests -type f \| wc -l` |
-| blocos `#[test]`/`#[tokio::test]` em `src/` | **150** | `grep -rn '#\[test\]\|#\[tokio::test\]' crates/wyd-server/src \| wc -l` |
-| testes verdes no crate | **196** | `cargo test -p wyd-server` (150 lib, 0 main, 19 contrato, 9 e2e, 18 integração; `pg` desligado); com `--features pg`, +9 de sistema = 205 |
+| arquivos em `crates/wyd-server/tests/` | **25** | `find crates/wyd-server/tests -type f \| wc -l` |
+| blocos `#[test]`/`#[tokio::test]` em `src/` | **246** | `grep -rn '#\[test\]\|#\[tokio::test\]' crates/wyd-server/src \| wc -l` |
+| testes verdes no crate | **302** | `cargo test -p wyd-server --all-targets` (246 lib, 0 main, 21 contrato, 5 `controle_tls`, 11 e2e, 19 integração; `pg` desligado); com `--features pg`, +14 de sistema que retornam sem DSN = 316 |
 
 Existem o binário de composição, `/health` + `/ready` em `src/adaptador/entrada/http/saude.rs`,
 `POST /internal/v1/control` em `src/adaptador/entrada/http/controle.rs`, `wyd-capture-endpoint`,
-`wyd-peer-a1`, a sonda UDP, o harness de composição em `src/bootstrap/composicao.rs` e o domínio puro
+`wyd-peer-a1`, a sonda UDP (ecoada pelo listener CPSock de produção e pelo ECAP na mesma porta TCP/UDP), o harness de composição em `src/bootstrap/composicao.rs` e o domínio puro
 `src/dominio/{canal,sessao,login,controle,entrega}.rs` (20 testes unitários, `R2`), os casos de uso
 `src/aplicacao/{autenticar_conta,executar_controle,drenar_entrega,publicar_status}.rs` (14 testes
-unitários com dublês, `R3`) mais `src/aplicacao/sessao_persistida.rs` (`testes.rs`, 8 testes com dublês)
-e as `src/porta/{contas,repositorio_entrega,controle,relogio,metricas,repositorio_sessao,checkpoint,mundo}.rs`
-(contratos sem borda, `R3`/sessão). O adaptador `adaptador/saida/postgres/sessao.rs` implementa
-`RepositorioSessao` sobre o contrato C4 do `wyd-db` e tem 3 testes sem banco; o CPSock tem 6 testes de
+unitários com dublês, `R3`) mais `src/aplicacao/sessao_persistida.rs` (`testes.rs` e `testes_limpeza.rs`, 12 testes com dublês)
+e as `src/porta/{contas,repositorio_entrega,controle,relogio,metricas,repositorio_sessao,checkpoint,mundo,prontidao}.rs`
+(contratos sem borda, `R3`/sessão). Em 2026-12-18 o `/ready` passou a exigir banco alcançável e tick
+rodando além dos listeners (`porta::prontidao::SondaDeProntidao`,
+`bootstrap::prontidao::DependenciasDoProcesso`, `SessaoPostgres::banco_alcancavel` com `SELECT 1` de
+até 1 s e `Prontidao::com_sonda`; sem DSN o modo em memória não reprova; `lacunas.md` §25). O adaptador
+`adaptador/saida/postgres/sessao.rs` implementa
+`RepositorioSessao` sobre o contrato C4 do `wyd-db` e tem 4 testes sem banco; o CPSock tem 6 testes de
 sessão em `cpsock/testes_sessao.rs` (inclui diagnóstico explícito de `CheckpointAusente`/`CheckpointSemPosicao`); `MotorDoCanal`
 implementa `CheckpointDeSessao` e `CheckpointPostgres` implementa `PortaDePersistencia` sobre
-`SessaoPostgres` + `AdaptadorCore` (3 testes sem banco), com `RelatorioCheckpoint` no contrato e
+`SessaoPostgres` + `AdaptadorCore` (7 testes sem banco, incluindo substituição do alvo na reentrada,
+preservação de alvo revinculado, revalidação de gravação tardia e `desvincular`), com `RelatorioCheckpoint` no contrato e
 `RelatorioDePosicoes` para contar gravações por sessão; no release, `SessoesDoCanal` chama
-`limpar_sessao` e `CheckpointPostgres` descarta os vínculos e a contagem da sessão liberada,
+`limpar_sessao` e `CheckpointPostgres` descarta, sob o mesmo lock, os vínculos e a contagem da sessão liberada,
 preservando as demais (inclusive quando o repositório falha). Em 2026-12-16 o vínculo de produção foi
-ligado sem depender do fio: `bootstrap/presenca.rs` (`PresencaDoCanal`, 3 testes sem banco) implementa
-`porta::mundo::PresencaNoMundo`, é montado em `bootstrap/servicos.rs` (262 linhas, 1 teste) sobre o mesmo
+ligado sem depender do fio: `bootstrap/presenca.rs` (`PresencaDoCanal`, 6 testes sem banco) implementa
+`porta::mundo::PresencaNoMundo`, é montado em `bootstrap/servicos.rs` (282 linhas, 1 teste) sobre o mesmo
 `MotorDoCanal`/`CheckpointPostgres` e injetado em `SessoesDoCanal::com_mundo`; a seleção cria a entidade em
 `PersonagemResumo::posicao_inicial()` e chama `CheckpointPostgres::vincular`, e o release faz despawn e
-`limpar_sessao`. `CheckpointPostgres::limpar_sessao` também registra os ids em `liberadas` e `salvar` ignora
-entidade de sessão já liberada (protegendo o próximo checkpoint); `vincular` limpa o registro. O CPSock
-trata `Action`: `MotorDoCanal::mover_para` aplica o destino, avança 1 tick (o core limita à cena 0×0), drena
-eventos e responde `Action` com posição resultante, `HEADER.ID=30000` e `ClientTick` ecoado
-(`testes_movimento.rs`, 1 teste); a fórmula do deslocamento segue `LSIM-09` bloqueada por fonte. A `R4` moveu CPSock, HTTP, arquivo, memória, PostgreSQL, ECAP e peer para
+`limpar_sessao`. `PresencaDoCanal::entrar` desvincula o alvo anterior na reentrada e `sair` desvincula a entidade
+e limpa a sessão. `CheckpointPostgres::limpar_sessao` remove alvos e contagem sem reter ids de entidades; o
+despawn no mundo acontece antes da limpeza. O CPSock
+trata `Action`: `Action.speed` vira `velocidade` e o destino atravessa
+`SessoesDoCanal::mover_personagem_com_velocidade`/`PresencaDoCanal::mover_com_velocidade` até
+`MotorDoCanal::mover_para_com_velocidade`, que consome `wyd_sim::movement::deslocamento(velocidade, 1,
+TERRENO_NEUTRO_BPS)` (`FORMULA_VERSION = 1`), limita cada eixo pelo passo, avança 1 tick (o core limita à
+cena 0×0 e drena eventos) e responde `Action` com posição resultante, `HEADER.ID=30000` e `ClientTick`
+ecoado (`testes_movimento.rs`, 2 testes, incluindo falhas sem resposta; 7 testes unitários em
+`bootstrap::composicao::mundo::testes` provam fórmula/cap, velocidade zero, sentido negativo, `mover_para`,
+saturação, velocidade máxima no destino, entidade ausente sem tick e drenagem de eventos;
+`bootstrap::presenca::testes` cobre a velocidade; `composicao_liga_o_wyd_sim` guarda a ligação).
+A `R4` moveu CPSock, HTTP, arquivo, memória, PostgreSQL, ECAP e peer para
 `src/adaptador/`, separou `src/infra/{log,metricas}.rs` e `src/bootstrap/{configuracao,composicao,processo,servicos}.rs`,
 e ligou o `wyd-core` em `bootstrap/composicao` (`MotorDoCanal` cria `Simulacao` e avança tick no boot e por
 conexão). A guarda `tests/contrato/dominio.rs` cobre `dominio/`/`aplicacao/`/`porta/`; `tests/contrato/adaptadores.rs`
-cobre os módulos da árvore, a ligação do core e o teto de 300 linhas (maior módulo: `peer/mod.rs`, 297).
+cobre os módulos da árvore, a ligação do core e do sim e o teto de 300 linhas (maiores arquivos: `adaptador/entrada/cpsock/testes_troca/repo.rs` e `adaptador/captura/peer/mod.rs`, 297).
 A `R5` adicionou `bootstrap/contas.rs` (6 testes unitários, 277 linhas), o `--ready` no healthcheck do
 container (2 testes de parsing em `bootstrap/configuracao`, 1 em `saude`) e o contrato de Compose/Dockerfile
 em `tests/contrato/monitoramento.rs`; o stack foi observado com os cinco serviços healthy. A `R6` ampliou
@@ -75,7 +88,7 @@ canais, respostas 200 de health/ready/métricas/controle de dentro da rede e a p
 do portal sem “Não medido”. A `R7` adicionou `tests/contrato/importacao.rs` (2 testes do grafo de
 imports entre camadas) e ampliou `tests/contrato/adaptadores.rs` (4 testes; a guarda de teto reprova
 pelo nome do módulo em árvore sintética), além de revisar o `.env.example` e as páginas do servidor;
-são 22 arquivos de teste; o estado atual é 196 testes verdes (205 com `--features pg`), como no painel. Em 2026-12-16, `bootstrap/composicao` ligou
+são 25 arquivos em `tests/`; o estado atual é 302 testes verdes (246 lib, 0 main, 21 contrato, 5 `controle_tls`, 11 e2e, 19 integração; 316 com `--features pg`, 14 de sistema), como no painel. A revisão da N3 do `wyd-net` (2026-12-17) adicionou o recuo de aceite no listener CPSock e 3 testes em `cpsock/testes_rede.rs` (10 no módulo). Em 2026-12-16, `bootstrap/composicao` ligou
 `Simulacao::checkpoint` ao release de cada conexão concluída e ao shutdown (mundo vazio é no-op no core,
 sem chamar a porta), com 3 testes unitários de dublê de `PortaDePersistencia` em `bootstrap/composicao/testes.rs`
 (checkpoint grava, mundo vazio não grava, falha vira `Erro::Persistencia`; `tick_nao_grava_e_release_grava_checkpoint_com_duble`
@@ -86,43 +99,68 @@ CPSock, com testes de dublê (sucesso, falha e diagnóstico), e `CheckpointDeSes
 `CheckpointPostgres` (`PortaDePersistencia`) levam o release ao `AdaptadorCore` real; na mesma data o login CPSock passou a abrir/liberar sessão real
 via `RepositorioSessao`/`SessoesDoCanal`/`SessaoPostgres` quando há DSN, com `tests/sistema/sessao_pg.rs`
 (feature `pg`, 5 verdes, incluindo `duas_sessoes_liberadas_em_sequencia_sem_entidade_orfa_no_checkpoint`) exercitando o adaptador e o caso de uso contra PostgreSQL 17 descartável e
-provando o release real de `SessoesDoCanal` com personagem selecionado (`selecionar_personagem`, entidade
-via `MotorDoCanal::spawn`, `CheckpointPostgres::vincular`), lendo `game.character.pos_x/pos_y/version`, e
+provando o release real de `SessoesDoCanal` com personagem selecionado pela presença de produção
+(`PresencaDoCanal`) na posição inicial persistida, lendo `game.character.pos_x/pos_y/version`, e
 o diagnóstico explícito `CheckpointSemPosicao` sem posição da própria sessão, inclusive com outra
 sessão real no mundo; o teste `ticks_com_entidade_vinculada_nao_gravam_antes_do_release_e_checkpoint_grava_no_release`
-prova que 100 avanços de tick com entidade vinculada não alteram `game.character` antes do release e que o
-checkpoint explícito grava o estado pós-tick no release; `bootstrap::servicos::testes` (1 teste) prova que a montagem de produção usa o
+prova que 100 avanços de tick com entidade vinculada pela presença de produção não alteram `game.character`
+antes do release e que o checkpoint explícito grava o estado pós-tick e remove a entidade do mundo no release; `bootstrap::servicos::testes` (1 teste) prova que a montagem de produção usa o
 checkpoint real sobre o mesmo `Arc<SessaoPostgres>` do CPSock e injeta `RelatorioDePosicoes`. O processo real do binário, cliente CPSock via TCP e PostgreSQL 17 são
-provados por `tests/sistema/sessao_processo_pg.rs` (3 verdes: login/sessão viva/release `disconnect`,
-gravação recusada sem CNF e banco indisponível sem CNF; sincronização por log e socket, sem `sleep`, com
+provados por `tests/sistema/sessao_processo_pg.rs` (5 verdes: login/sessão viva/release `disconnect`,
+gravação recusada sem CNF, banco indisponível sem CNF, relogin que recupera a sessão/posição do checkpoint e troca de canal `/srv` 1→2→1; sincronização por log e socket, sem `sleep`, com
 limpeza das fixtures); o pool de `SessaoPostgres::abrir` é preguiçoso, então banco fora não derruba o
-bind do login. Sem `WYD_SERVER_TEST_URL`/`WYD_DB_TEST_DSN`, os 9 testes `pg` retornam sem rodar. Em 2026-12-16, os 9 testes de sistema rodaram sem skip contra PostgreSQL 17.12 descartável com a série aplicada (`migrate: 38 aplicada(s)`) e passaram (`V`). O crate
-tem **89 `.rs` em `src/` (10985 linhas; maior `bootstrap/composicao.rs` e `aplicacao/sessao_persistida/testes.rs`, 300), 22 arquivos
-de teste, 196 testes verdes com `pg` desligado e 205 com `--features pg` (9 de sistema)**. O fluxo
+bind do login. Sem `WYD_SERVER_TEST_URL`/`WYD_DB_TEST_DSN`, os 14 testes `pg` retornam sem rodar. Em 2026-12-16, os 10 testes de sistema então existentes rodaram sem skip contra PostgreSQL 17.12 descartável (container isolado, série aplicada com `migrate: 38 aplicada(s)`) e passaram (`V`); em 2026-12-17, os 14 testes de sistema rodaram sem skip contra PostgreSQL 17 descartável (`migrate: 39 aplicada(s)`, 7 seeds) e passaram (`V`), incluindo `processo_real_troca_de_canal_reloga_no_canal_2_com_mesmo_personagem`, `processo_real_rejeita_token_reutilizado_inclusive_apos_reinicio_do_destino`, `processo_real_recusa_troca_para_canal_desabilitado_ou_incompativel` e `processo_real_falha_de_abertura_nao_consome_token_para_nova_tentativa` (cenário atômico da `Q-CORE-5`; `lacunas.md` §21); o e2e `login_com_dsn` também passou sem skip em 2026-12-17 (`1 passed`) contra PostgreSQL 17 descartável (`migrate: 39 aplicada(s)`) e dois processos reais do `wyd-server` nos canais 1 e 2 (`127.0.0.1:18283` e `127.0.0.1:18284`, com `WYD_DB_URL_GAME` no papel `wyd_game`), com `result=em_cena` e `result=passo ... pos_x=0 pos_y=0 client_tick=77` nos dois canais e sem `CheckpointSemPosicao`; a espera fecha a escrita do socket, espera o EOF do servidor após o release e lê o banco, sem `sleep`. O crate
+tem **140 `.rs` em `src/` (19462 linhas; maior `adaptador/entrada/cpsock/testes_rede.rs` 300, `adaptador/entrada/cpsock/testes_troca/repo.rs` e `adaptador/captura/peer/mod.rs` 297), 167 funções públicas, 25 arquivos em `tests/`, 302 testes verdes com `pg` desligado (246 lib, 0 main, 21 contrato, 5 `controle_tls`, 11 e2e, 19 integração) e 316 com `--features pg` (14 de sistema)**. O listener CPSock do processo de produção ecoa a sonda UDP de 4 bytes na mesma porta TCP/UDP desde 2026-12-17 (`status::servir_sonda_udp`; `8281/udp`/`8282/udp` no override do Compose; teste `listener_cpsock_ecoa_sonda_udp_na_mesma_porta_do_tcp` em `cpsock/testes_rede.rs`, 10 no módulo com recuo de aceite e liberação de vaga/cota na revisão da N3; `lacunas.md` §22). No Compose de dev, o override publica `/serv00.htm` do canal 1 em `127.0.0.1:80` (`WYD_SERVER_STATUS_PORT`) e o canal 2 no alias `127.0.0.2:8281` TCP+UDP (`lacunas.md` §23; contrato `override_publica_status_na_porta_80_e_alias_do_cliente_7662` em `tests/contrato/monitoramento.rs`, com `WYD_SERVER_STATUS_PORT=80` no `.env.example`). A troca de canal em jogo (`/srv <n>`) foi implementada com token HMAC-SHA256 de uso único (TTL 120 s), consumo durável/atômico em `game.channel_handoff` (`0039`), validação de `game.server_channel` (papel, `enabled`, `maintenance`, `max_players`), release da origem com checkpoint e relogin no destino sem senha, preservando personagem/posição/sessão única; em 2026-12-17 a opção A da `Q-CORE-5` passou consumo e abertura para a mesma transação (`Operacao::OpenSessionWithHandoff` do C4 via `RepositorioSessao::abrir_sessao_com_troca`): falha de abertura desfaz os dois e o token continua disponível, replay devolve `TrocaJaUsada` e `CommitUncertain` não reenvia a UoW, sem compensação (`lacunas.md` §21); os testes CPSock em memória e os e2e reais entre dois processos/PostgreSQL cobrem 1→2→1, replay no mesmo processo e após reinício do destino, canal desabilitado/manutenção/lotado e rollback atômico. O gate de ações de jogo (`adaptador/entrada/cpsock/acoes.rs`) aplica `normal`/`verde` antes dos handlers de jogo: no `normal` libera `Attack`/`AttackOne`/`AttackTwo`/`PKMode`/`ReqRanking` e recusa `SendAutoTrade`/`ReqTradeList`/`ReqBuy`/`CreateMobTrade`; no `verde` recusa o PvP e libera a loja pessoal; a recusa responde `MessagePanel` e mantém a sessão viva; os handlers de dano e loja ainda não existem. A conversa de jogo completa de `G-05` (`_MSG_MessageChat`, `0x0333`) foi implementada em
+2026-12-17 em `dominio/conversa.rs` + `conversa/{linha,alcance,filtro,testes}.rs`, `porta/conversa.rs`,
+`aplicacao/sessao_persistida/{conversa,mundo}.rs`, `adaptador/entrada/cpsock/{chat,conversa}.rs` e
+`adaptador/saida/postgres/sessao.rs` sobre `atributos_de_chat` do `wyd-db`: sete canais (local, global, party,
+guilda, sussurro, grito e GM), alcance por raio (local 18/grito 36, `H`), membros de party/guilda, par do
+sussurro, staff no GM, mute por sessão, filtro por sessão (`/filtro on|off`), erros com `MessagePanel` sem
+entrega, sessão preservada e texto fora do log, sem persistência (`testes_conversa.rs`, 11 testes de fio em
+`testes_conversa/{repo,suporte,canais,erros}.rs`; `dominio::conversa`, 7 testes unitários). O consumo de
+controle (`kick`/`broadcast`) entrou no CPSock em 2026-12-17 (`lacunas.md` §18): JSON real do admin com
+`scope` objeto, `EscopoBroadcast` tipado, `FilaControle::aguardar`, `SessoesDeControle`,
+`ConsumirControle` e `CentralDeControle`; broadcast `MessagePanel` CP1252/128 B no escopo do processo e kick
+só no alvo com `ReleaseReason::Admin` (idempotente com o admin), sem logar texto/token (5 testes de domínio,
+2 de aplicação, 1 unitário e 4 de fio em `testes_controle.rs`/`testes_controle/repo.rs`). A party em
+produção fica `None` até existir o subsistema de party; raios/termos/prefixo/limite seguem `H` até a captura
+`F-chat`/C. O fluxo
 pós-login de seleção/entrada em cena está implementado em `dominio/encodacao.rs`, `adaptador/entrada/cpsock/resposta_selecao.rs`,
 `selecao.rs` e `resposta.rs`: `CNFAccountLogin` leva a lista de personagens (2008 B), `CharacterLogin`
 (20/36 B) grava `character_id` na sessão e devolve `CNFCharacterLogin` (1832 B) + `CreateMob` (232 B),
 com `CP1252` estrito e `listar_personagens` no adaptador PostgreSQL; o CPSock também trata `Action`
 (destino, avanço de 1 tick, resposta com posição resultante e `ClientTick`), e `tests/e2e/login_com_dsn.rs`
-(`WYD_E2E_CPSOCK_BIND_CANAL1` com apelido `WYD_E2E_CPSOCK_BIND` e `WYD_E2E_CPSOCK_BIND_CANAL2`) foi estendido e provou seleção de `Caçadora` slot 3,
+(`WYD_E2E_CPSOCK_BIND_CANAL1` e `WYD_E2E_CPSOCK_BIND_CANAL2`, explícitos e distintos) foi estendido e provou seleção de `Caçadora` slot 3,
 entrada em cena, passo `Action` (tick 77, destino `(7,9)`, resultado `(0,0)` na cena 0×0), sessão persistida e release `disconnect`
-gravando a posição/versão do checkpoint nos dois canais em Compose descartável com
-PostgreSQL 17 real, sem `sleep` (`V`, 2026-12-16). O login CPSock real (`_MSG_AccountLogin` → `0x011C`/`0x010A`,
+gravando a posição/versão do checkpoint nos dois canais contra PostgreSQL 17 descartável e dois processos reais do `wyd-server`, sem `sleep` (`V`, 2026-12-16). O login CPSock real (`_MSG_AccountLogin` → `0x011C`/`0x010A`,
 `adaptador/entrada/cpsock`, `V` 2026-12-15) é provado nos dois canais com recusa de credencial e estado
-inválidos em `tests/e2e/login_dois_canais.rs` (`V` 2026-12-15). O listener de jogo trata o passo `Action`, mas
-ainda não tem catálogo de mapas/cena jogável nem a fórmula de deslocamento (`LSIM-09`, `H`), e o loop de conversa
-completo segue fora; o processo sobe com `modo=eprod-passo0`.
+inválidos em `tests/e2e/login_dois_canais.rs` (`V` 2026-12-15). O listener de jogo trata o passo `Action` e, desde 2026-12-17, consome o deslocamento puro do `wyd-sim`
+(`LSIM-09`, `FORMULA_VERSION = 1`, terreno neutro) com a velocidade do `Action.speed` e limite por eixo
+(`lacunas.md` §19); a cena 0×0 continua limitando a posição no core. Ainda não há catálogo de
+mapas/cena jogável, que é o próximo item em aberto da fila do servidor, bloqueado por fonte/curadoria
+(`wyd-db` e dono de arquitetura precisam fornecer o catálogo), junto da captura real A1 (`WYD.exe`),
+bloqueada por operador/ambiente (cliente real com operador distinto e segunda leitura). O consumo de
+`economy/repasse` foi decidido em 2026-12-17 pela opção A: fica fora do `wyd-server` (§9 do plano de
+camadas diz que economia não é regra do server) e o passo 6 fecha com o movimento (`lacunas.md` §19); a
+integração do subsistema de party e a captura `F-chat` fecham as dependências registradas de `G-05`, já
+implementada em 2026-12-17; o processo sobe com `modo=eprod-passo0`. O ECAP/CLI passaram a suportar duas
+sessões simultâneas em loopbacks distintos (`127.0.0.1:8281` e `127.0.0.2:8281`), cada uma com seu
+`serverlist.bin` próprio, em 2026-12-17 (`lacunas.md` §20).
 
 ## 3. O que a métrica não mede
 
 - **Seleção de fio, entrada em cena, movimento e conversa de jogo:** seleção, entrada em cena e passo
   `Action` estão implementados e provados no e2e com PostgreSQL real (`CNFAccountLogin`, `CNFCharacterLogin`,
   `CreateMob`, `Action` com `ClientTick`, `game.session.character_id`, posição/versão gravadas no release;
-  `V`, 2026-12-16); catálogo de mapas/cena jogável, fórmula do deslocamento (`LSIM-09`, `H`) e o loop de conversa
-  de jogo completo continuam fora. O roteiro continua em [`esqueleto-de-ponta-a-ponta.md`](esqueleto-de-ponta-a-ponta.md) §7.
+  `V`, 2026-12-16); catálogo de mapas/cena jogável continua fora e é o próximo item bloqueado da fila; o consumo da fórmula de
+  deslocamento (`LSIM-09`) no passo 6 entrou em 2026-12-17 (`lacunas.md` §19); a conversa de jogo completa de `G-05` via `MessageChat` entrou
+  em 2026-12-17 (`lacunas.md` §17) e o consumo de `kick`/`broadcast` pelo CPSock entrou na §18, com party em
+  produção `None` até existir o subsistema de party e valores `H` pendentes da captura `F-chat`/C. O roteiro continua em [`esqueleto-de-ponta-a-ponta.md`](esqueleto-de-ponta-a-ponta.md) §7.
 - **`ECAP` e peer A1:** existem como harness de captura; a CLI `wyd-captura` foi restaurada em
-  `wyd-client/tools/` (2026-12-15); `LCLI-03`/`LPRT-03`/`LPRT-06` fecharam como decisão de
-  escopo/registro em 2026-12-16 e a captura real do `WYD.exe` segue evidência operacional pendente.
+  `wyd-client/tools/` em 2026-12-15 e recebeu o suporte a dois clientes simultâneos em loopbacks
+  distintos em 2026-12-17 (34 testes verdes; `lacunas.md` §20); `LCLI-03`/`LPRT-03`/`LPRT-06` fecharam
+  como decisão de escopo/registro em 2026-12-16 e a captura real do `WYD.exe` segue evidência
+  operacional pendente.
 - **Cobertura:** medida no lote do PR #335 (2026-12-04, 87,52 % com `bin`/`main` ignorados); não há piso
   bloqueante próprio deste crate.
 

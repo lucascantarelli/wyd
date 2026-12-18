@@ -109,14 +109,14 @@ A issue criada no GitHub deve usar o template `tarefa.yml` e preencher o campo "
 
 - `wyd-db`: issue [#82](https://github.com/lucascantarelli/wyd/issues/82), `wyd-db/docs/guia-desenvolvedor/index.md`, `wyd-db/docs/guia-desenvolvedor/checklist-de-pr.md`.
 - `wyd-db` ADRs aceitos: `wyd-db/docs/arquitetura/adr/adr-db-0001-provisionamento-de-papel-fora-da-serie.md`, `wyd-db/docs/arquitetura/adr/adr-db-0002-runner-de-migrations-proprio.md`.
-- `wyd-net`: `wyd-net/docs/planos/reorganizacao-em-camadas.md` (F0), `wyd-net/docs/arquitetura/componentes.md`, `wyd-net/docs/specs/requisitos.md` (`RF-NET-001`, `RF-NET-002`, `RNF-NET-005`), `wyd-net/lacunas.md` (`LNET-01` como medição, `LNET-02`, `LNET-03`, `LNET-04`).
-- `wyd-net` ADR aceito: `wyd-net/docs/arquitetura/adr/adr-net-0001-politica-de-limites.md` (política de limites; valores continuam pendentes de medição).
+- `wyd-net`: `wyd-net/docs/planos/reorganizacao-em-camadas.md` (F0), `wyd-net/docs/arquitetura/componentes.md`, `wyd-net/docs/specs/requisitos.md` (`RF-NET-001`, `RF-NET-002`, `RNF-NET-005`), `wyd-net/lacunas.md` (`LNET-01` medida em 2026-12-17, `LNET-02`, `LNET-03`, `LNET-04`).
+- `wyd-net` ADR aceito: `wyd-net/docs/arquitetura/adr/adr-net-0001-politica-de-limites.md` (política de limites; valores medidos em 2026-12-17 em `medicoes-lnet-01-lbot-03.md` §4.6.2).
 - Operação: `wyd-ops/docs/planos/plano-de-testes.md`, `wyd-ops/docs/planos/planejamento-do-projeto.md` (F0, F5), `wyd-ops/docs/specs/requisitos.md` (`RF-OPS-001`, `RF-OPS-007`).
 - Regras do projeto: `AGENTS.md` §5 (invariantes), §7 (fluxo), §8, §9 (CI e operação).
 
 ## 10. O que permanece aberto
 
-- A política de limites do `wyd-net` está decidida, mas `LNET-01` continua aberta como medição; esta fatia não fecha esse número.
+- A política de limites do `wyd-net` está decidida, `LNET-01` fechou pela medição em 2026-12-17 e o número foi aplicado pela `N3` em 2026-12-17 no listener CPSock do `wyd-server` (verificação na §4.6.3 de `medicoes-lnet-01-lbot-03.md`).
 - A captura de protocolo (`LPRT-03`, `LPRT-06`) não é pré-requisito desta fatia e não deve ser inventada para fazê-la passar.
 - A criação de issues, milestones, boards, commits, push, deploy ou segredos continua exigindo autorização explícita.
 - Esta fatia não declara versão completa, não fecha o `wyd-db` e não inicia sessão TCP.

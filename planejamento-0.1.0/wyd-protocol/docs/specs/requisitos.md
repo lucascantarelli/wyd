@@ -2,7 +2,7 @@
 > Público: Desenvolvedor novo, produto e QA
 > Dono: produto
 > Base: `wyd-protocol-0.1.0.md` §1.1, §1.4; `wyd-portal/docs/specs/requisitos.md` (molde, não conteúdo)
-> Revisado em: 2026-11-25
+> Revisado em: 2026-12-17
 
 **Estado:** proposto (2026-11-25). Requisitos derivados do plano diretor; números de byte exigem golden (`LPRT-10`).
 
@@ -43,7 +43,7 @@ Requisito sem critério de aceitação é intenção. Numeração `RF-PRT-nnn` (
 ### RF-PRT-006 — Gerar catálogo de opcodes reprodutível
 - **Entrada:** tabela versionada.
 - **Saída:** `Opcode` enum + `KEY_TABLE`.
-- **Aceitação:** saída determinística; diff no CI; total medido do gerador, nunca herdado de referência.
+- **Aceitação:** saída determinística; entrada versionada em `entrada/7662/`; diff verificado por `wyd-protocol-gerar -- --verificar` e `tests/contrato/gerado.rs`; total medido do gerador, nunca herdado de referência. Implementado em 2026-12-17 (`LPRT-16`).
 - **Contrato:** `LPRT-01`, `LPRT-16`, `LPRT-20`.
 
 ## Requisitos não funcionais
@@ -57,4 +57,4 @@ Requisito sem critério de aceitação é intenção. Numeração `RF-PRT-nnn` (
 | RNF-PRT-005 | Cobertura mínima de 85% por capacidade | verificação de cobertura com código gerado fora da métrica de linha |
 | RNF-PRT-006 | Robustez contra input malicioso | limites de tamanho e profundidade aplicados |
 
-*Página de planejamento. O codec implementa RF-PRT-001 a RF-PRT-006 no código; a aceitação por byte de cliente continua pendente de captura (`LPRT-03`/`LPRT-06`).*
+*Página de planejamento. O codec implementa RF-PRT-001 a RF-PRT-006 no código, incluindo o gerador versionado de RF-PRT-006 (`LPRT-16`); a aceitação por byte de cliente continua pendente de captura (`LPRT-03`/`LPRT-06`).*

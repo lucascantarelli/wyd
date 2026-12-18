@@ -372,8 +372,9 @@ Justificativa objetiva:
 <o que sustenta o veredito, em uma ou duas frases; não escrever conclusão de protocolo>
 ```
 
-Consequência: `LPRT-03` continua aberta até o golden anonimizado ser aceito no catálogo. O veredito
-**concorda** é pré-condição para o golden, não fecha a lacuna sozinho.
+Consequência: `LPRT-03` fechou em 2026-12-16 como decisão de escopo/registro; o golden anonimizado e sua
+aceitação no catálogo seguem evidência operacional pendente. O veredito **concorda** é pré-condição
+para o golden, não fecha a lacuna sozinho.
 
 ## 7. Independência e assinatura
 

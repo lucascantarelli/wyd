@@ -102,7 +102,7 @@ tabela. Nenhuma rota pede `DELETE`.
 
 | Opção | Forma | Consequência |
 |---|---|---|
-| **D1** | arquivo novo `0026_admin_grants.sql` | não reabriu `0001`; a série passou de 31 para 32 arquivos e as citações de contagem e checks foram atualizadas na mesma entrega. O `0032` foi **emendado** depois com os `GRANT` da custódia (`character_item`, `character`) e a série fechou em **34 arquivos e 109 tabelas** |
+| **D1** | arquivo novo `0026_admin_grants.sql` | não reabriu `0001`; a série passou de 31 para 32 arquivos e as citações de contagem e checks foram atualizadas na mesma entrega. O `0032` foi **emendado** depois com os `GRANT` da custódia (`character_item`, `character`); a série fechou em **34 arquivos e 109 tabelas** naquela data e hoje tem **39 arquivos e 110 tabelas** (`0039_channel_handoff`) |
 | D2 (não escolhida) | dentro de `0001_bootstrap.sql` | manteria a série em 31 arquivos (hoje **38**, `crates/wyd-db/migrations/`) (à época, com `0030`/`0031`), mas reabriria o DDL de `0001`, que o registro trata como congelável |
 | D3 (recusada) | no `db/roles.sql` do provision | `docs/planos/proposta-reorganizacao-em-camadas.md` §1 exclui privilégio de schema da série dali; `roles.sql` cria papel e mexe em `public` |
 

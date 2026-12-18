@@ -97,5 +97,5 @@ tests/
 └── propriedade/         # fuzz de manifesto
 ```
 
-*Página de arquitetura. A CLI `wyd-captura` está em `wyd-client/tools/` (membro do workspace, 33 testes verdes em 2026-12-15); o binário do cliente 7662 continua fora do git; o uso técnico foi autorizado por decisão do
+*Página de arquitetura. A CLI `wyd-captura` está em `wyd-client/tools/` (membro do workspace, 39 testes verdes em 2026-12-18, com suporte a duas sessões de ECAP em loopbacks distintos e guarda que recusa `--client-dir` já adaptado ou compartilhado entre duas sessões antes de gravar o backup); o binário do cliente 7662 continua fora do git; o uso técnico foi autorizado por decisão do
 dono e a captura real depende de operador e segunda leitura; `LCLI-03` fechou como decisão de escopo/registro em 2026-12-16 e a captura real segue evidência operacional pendente.*

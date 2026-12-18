@@ -6,6 +6,7 @@
 
 pub mod atributos;
 pub mod dano;
+pub mod dinheiro;
 pub mod item;
 pub mod nivel;
 pub mod rodada;

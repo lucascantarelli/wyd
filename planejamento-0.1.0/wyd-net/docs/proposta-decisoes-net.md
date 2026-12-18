@@ -6,13 +6,16 @@
 > Dono: equipe do `wyd-net`
 > Base: `lacunas.md` (`LNET-01`–`LNET-04`); `docs/index.md`; `wyd-net-0.1.0.md` §1–§6;
 > `wyd-0.1.0.md` §7.1, §7.3 (X1–X3) e §7.6; `AGENTS.md` §5, item 7 e §8
-> Revisado em: 2026-11-29
+> Revisado em: 2026-12-18
 
-**Estado:** proposto (2026-11-23). **Nenhuma pergunta aguarda o dono**: `Q-NET-1` e `Q-NET-2` foram
+**Estado:** proposto (2026-11-23), atualizado pela medição de 2026-12-17. **Nenhuma pergunta aguarda o dono**: `Q-NET-1` e `Q-NET-2` foram
 respondidas (= A), `LNET-03` fechou pela regra `R6`/`D9`/`ux_session_viva_por_conta` e `LNET-04` por
-**regra vigente** (`Q-NET-4` = A, derivada em §4), sem escolha do usuário. `LNET-01` continua **aberta
-como medição**: a política foi decidida, o valor não. Nada foi implementado. **Nenhum número desta página
-é medição**: não há conexões, latência nem carga medidas; todo limite numérico é decisão proposta.
+**regra vigente** (`Q-NET-4` = A, derivada em §4), sem escolha do usuário. `LNET-01` foi **medida e
+fechada em 2026-12-17** em loopback no Compose (`../wyd-ops/docs/planos/medicoes-lnet-01-lbot-03.md`
+§4.6.2): handshake 10,085 s, ocioso 120,769 s, taxa sustentada 486–493 req/s por conexão e saturação no
+par (1, 10) conexões em origem única; a `N3` foi aplicada em 2026-12-17 no listener CPSock do
+`wyd-server` com recusa tipada e teste de motivo (verificação na §4.6.3 da medição). Os números de limite
+abaixo citam essa execução datada; os demais são decisão proposta.
 
 ## 1. Fronteira
 
@@ -20,7 +23,8 @@ como medição**: a política foi decidida, o valor não. Nada foi implementado.
 de versão), fechada em 2026-11-23 por `Q-NET-2` = A; `LNET-03` (modelo de sessão), fechada pela regra
 `R6`/`D9`/`ux_session_viva_por_conta`; e `LNET-04` (observabilidade), fechada por decisão derivada das
 regras vigentes (§4). Em todas, o transporte implementa; não escolhe. A política de `LNET-01` foi
-decidida em `Q-NET-1` = A, mas a lacuna **não fecha** até a primeira medição no CI efêmero.
+decidida em `Q-NET-1` = A e a lacuna **fechou pela medição em loopback de 2026-12-17** (opção A da
+§9.1 do checklist), que substitui a menção antiga ao CI efêmero.
 
 **Não decide:** byte/opcode/ofuscação (`wyd-protocol`), regra de jogo (`wyd-core`/`wyd-sim`), processo
 por canal (`wyd-server`), sessão persistida (`wyd-db`).
@@ -29,9 +33,9 @@ por canal (`wyd-server`), sessão persistida (`wyd-db`).
 
 | Fato | Medição | Fonte |
 |---|---|---|
-| lacunas do sistema | **1 aberta, 0 propostas, 3 fechadas** | `lacunas.md` §1 |
-| arquivos de código | **0** em 2026-11-23; **12** em 2026-11-29 (esqueleto, sem comportamento) | `wyd-net-0.1.0.md` §4 |
-| conexões, carga e latência | **nada medido** | `docs/index.md`; `wyd-0.1.0.md` §7.6 |
+| lacunas do sistema | **0 aberta, 0 propostas, 4 fechadas** (2026-12-17) | `lacunas.md` §1 |
+| arquivos de código | **35** `.rs` em `src/` (2775 linhas, 89 funções públicas; medido em 2026-12-18) | `reorganizacao-em-camadas.md` §2 |
+| conexões, carga e latência | **medidos em 2026-12-17** em loopback no Compose (`medicoes-lnet-01-lbot-03.md` §4.6.2) | `docs/index.md`; `wyd-0.1.0.md` §7.6 |
 | contratos herdados | `LPRT-13`, `LPRT-08`, `LPRT-12`, `LPRT-18` decididos | `docs/index.md` |
 | teste alvo | duas conexões sem vazamento; `bots` conectando | `wyd-0.1.0.md` §7.6 |
 
@@ -48,8 +52,11 @@ por canal (`wyd-server`), sessão persistida (`wyd-db`).
 
 ### Q-NET-1 — Qual limite, timeout e rate-limit?
 
-**Medido.** Não há conexões, latência, abuso nem timeout medidos; `LNET-01` está aberta e o plano diz
-que "sem número, o limite vira opinião".
+**Medido (2026-12-17).** `LNET-01` fechou em loopback no Compose: escada 1–200 conexões × 60 s × 2
+(ultimo ponto saudável 1, primeiro ponto de saturação 10 em origem única), taxa sustentada de 486–493
+req/s por conexão, timeouts de handshake 10,085 s e ocioso 120,769 s, 0 erros/recusas; detalhe em
+`../wyd-ops/docs/planos/medicoes-lnet-01-lbot-03.md` §4.6.2. Antes dessa execução o plano dizia que
+"sem número, o limite vira opinião".
 
 **O que está em jogo.** Fixar números agora é promessa sem fonte; não ter limite deixa abuso e conexão
 zumbi sem defesa. A decisão é **como** o número entra.
@@ -90,12 +97,17 @@ levar a **8**. Nenhum workflow novo; o job de carga é o de `Q-BOT-1`. A verific
 | Efeito | Fonte |
 |---|---|
 | política do contrato N6 decidida | `wyd-net-0.1.0.md` §3 |
-| `LNET-01` continua aberta como medição | `lacunas.md` §1 |
+| `LNET-01` fechada pela medição de 2026-12-17 | `lacunas.md` §2; `medicoes-lnet-01-lbot-03.md` §4.6.2 |
 | resposta `Q-NET-1` encerrada; a seguinte foi `LAC-POR-09` | §6 |
 
-**Não fecha:** `LNET-01`, os valores, o crate, o teste, o `/metrics` novo, o `wyd-server`, o codec e a verificação
-do sistema. `LBOT-03` segue aberta como medição, mas passa a ter um caminho interpretável quando o perfil
-de teste for declarado.
+**Fechado pela execução de 2026-12-17:** `LNET-01` e os valores medidos; a aplicação dos tetos no
+esqueleto, o teste de recusa por motivo e a ligação dos contadores foram aplicados na `N3`/`N4`
+(2026-12-17; verificação em `../wyd-ops/docs/planos/medicoes-lnet-01-lbot-03.md` §4.6.3/§4.6.4) e a
+`N5` (guarda de importação/300 linhas e documentação) fechou em 2026-12-17; a revisão da `N4`
+(2026-12-18) aplicou o prazo ocioso medido à escrita do `EscritorTokio` e de `ConexaoDeRede::escrever`, cobriu EOF prematuro em `ler_exato`, eliminou a isenção da escrita crua com `Transporte::escrever_com_timeout` como única escrita na porta, primitivo único `escrever_na_metade_com_prazo` compartilhado por `ConexaoTokio::escrever(dados, prazo)` e `EscritorTokio`, `ConexaoTokio::escritor` interno (`pub(crate)`) e `SessaoDeRede::escrever` com prazo derivado da fase do perfil, fechou a sonda em `Transporte::escrever_com_timeout`/`ler_com_timeout` com `PerfilDeRede::medido().timeout_handshake_ms` e `sondar_caminho` para `/ready`, removeu a escrita crua dos testes da sonda e de `tests/adaptador_tokio.rs`, confirmou `cargo check -p wyd-net -p wyd-server -p wyd-admin --all-targets` = 0 e deixou 78 testes verdes (10 em `tests/rede.rs`), 35 `.rs`/2775 linhas/89 funções públicas, `tests/` com 7 `.rs`/2673 linhas, e a cobertura da N5 de 2026-12-17 não remedida
+após a revisão; o plano de camadas `N0`–`N5` está concluído e não há próximo item executável
+desbloqueado na fila. `LBOT-03` mantém fechado o escopo de processo; o fio de jogo segue dependente de
+`LPRT-03`/EPROD.
 
 ### Q-NET-2 — A versão do protocolo é negociada ou imposta pelo build?
 
@@ -124,8 +136,9 @@ implementação, na verificação do sistema.
 
 ### Q-NET-4 — O que o transporte expõe em métrica e log?
 
-**Medido.** Não há métrica nem log de transporte; `wyd-ops` opera por Prometheus/Loki e `AGENTS.md`
-§5.7 proíbe payload/credencial em log. A lacuna está aberta.
+**Medido (2026-12-18).** O transporte expõe contadores Prometheus em `observability::Metricas`
+(`/metrics` do `wyd-server`) e logs só de metadados; `wyd-ops` opera por Prometheus/Loki e `AGENTS.md`
+§5.7 proíbe payload/credencial em log. `LNET-04` fechou pela regra vigente (opção A derivada).
 
 **O que está em jogo.** Métrica de conexão/erro/latência ajuda a operar; log de payload viola
 segredo/PII; sem métrica, o NOC fica cego.
@@ -154,7 +167,7 @@ registram as respostas.
 
 | Lacuna | Pergunta | Situação |
 |---|---|---|
-| `LNET-01` | `Q-NET-1` | **aberta como medição** (2026-11-23): política A decidida — balde/porte/total/timeout com recusa tipada; valores só após a primeira execução no CI efêmero. |
+| `LNET-01` | `Q-NET-1` | **fechada pela medição em 2026-12-17**: política A; escada 1–200 × 60 s × 2 em loopback no Compose; handshake 10,085 s, ocioso 120,769 s, taxa 486–493 req/s por conexão, par (1, 10) conexões em origem única, 0 recusas; `medicoes-lnet-01-lbot-03.md` §4.6.2. |
 | `LNET-02` | `Q-NET-2` | fechada em 2026-11-23 (A): impor o build-alvo 7662 no handshake, com erro tipado para build não suportado; o transporte implementa, não escolhe. |
 | `LNET-03` | — | fechada em 2026-11-23: a regra `R6`/`D9` e `ux_session_viva_por_conta` fixam uma sessão por conta e recusam a segunda; `wyd-db/rascunho-accounts.md` §2 (`R6`) e §6 (`D9`); §3 proíbe limite por IP como identidade. O transporte implementa, não escolhe. |
 | `LNET-04` | `Q-NET-4` | fechada em 2026-11-23 (A): **derivada das regras vigentes, sem escolha do usuário** — métricas de conexão/erro/bytes/latência em `/metrics` (`X10`), fonte externa (`LAC-POR-06`) e log só de metadados, sem payload/PII (`AGENTS.md` §5, item 7). |
@@ -163,11 +176,11 @@ registram as respostas.
 
 **`Q-NET-1` e `Q-NET-2` respondidas e `Q-NET-4` derivada em 2026-11-23.** `LNET-02` fechou na opção A;
 `LNET-04` fechou por **regra vigente** (A derivada, §4), sem escolha do usuário; `Q-NET-1` = A fixou a
-política de `LNET-01`, que continua `aberta` como medição. `LNET-03` está `fechada` pela regra de sessão
-já existente. Nada foi implementado: o transporte só executa o que aqui foi decidido.
+política de `LNET-01`, que **fechou pela medição de 2026-12-17**. `LNET-03` está `fechada` pela regra de sessão
+já existente. A `N3` aplica os valores medidos e o teste de recusa; a política não é reaberta.
 
 | Pergunta | Lacuna | Resposta |
 |---|---|---|
-| `Q-NET-1` | `LNET-01` | A — **medir e congelar** (2026-11-23): forma do N6 fechada (balde/porte/total/timeout, recusa tipada, contador e fechamento); valores só após a primeira execução no CI efêmero; `LNET-01` continua aberta como medição |
+| `Q-NET-1` | `LNET-01` | A — **medida e fechada em 2026-12-17**: forma do N6 fechada (balde/porte/total/timeout, recusa tipada, contador e fechamento); valores em `medicoes-lnet-01-lbot-03.md` §4.6.2 (handshake 10,085 s, ocioso 120,769 s, taxa 486–493 req/s, saturação (1, 10) conexões em origem única, 0 recusas) |
 | `Q-NET-2` | `LNET-02` | A — impor o build-alvo 7662 no handshake, com erro tipado para build não suportado (2026-11-23) |
 | `Q-NET-4` | `LNET-04` | A — **derivada das regras vigentes, sem escolha do usuário** (2026-11-23): métricas de conexão/erro/bytes/latência em `/metrics` e log só de metadados, sem payload/PII |

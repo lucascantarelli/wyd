@@ -6,15 +6,21 @@
 
 **Estado:** proposto (2026-11-22)
 
-O ambiente de desenvolvimento tem **sete seeds** fora da série: `conteudo.sql`, `dev.sql` e `staff.sql`
-já trazem dado, e `portal.sql`, `personagens.sql`, `mercado.sql` e `admin.sql` são stubs vazios. O
-dado desses quatro é de [`plano-seeds-dev.md`](plano-seeds-dev.md).
+O ambiente de desenvolvimento tem **sete seeds** fora da série, todos com dado (`V`, 2026-12-17):
+`conteudo.sql` (18.945 linhas), `dev.sql`, `staff.sql`, `portal.sql`, `personagens.sql`, `mercado.sql`
+e `admin.sql`. O dado dos quatro de ambiente foi liberado pelo
+[`plano-seeds-dev.md`](plano-seeds-dev.md), aceito em 2026-12-13, e é aplicado pelo `db-init` só com
+`WYD_DB_SEED=1`.
 
-A série da `0.1.0` tem **seis datasets de conteúdo**, um por arquivo seed, e **nenhum seed de patch**. Seed não
-é dado de jogador: é o conteúdo que o jogo lê no boot — catálogo, mundo, regras, quests e eventos —
-gravado na mesma série que cria as tabelas, imediatamente depois do DDL do domínio. Esta página é o
-plano desses seis arquivos; ela **não** contém as linhas de nenhum deles, porque o dado de origem
-ainda não foi reconferido.
+**Verificação 2026-12-17 (`V`):** os sete seeds foram carregados nessa ordem em PostgreSQL 17
+descartável com a série `0001`–`0039` aplicada e `cargo test -p wyd-db --test sistema` passou **71/71**
+(0 falhas).
+
+A série da `0.1.0` tem **seis datasets de conteúdo**, um por seção de `seeds/conteudo.sql`, e **nenhum
+seed de patch**. Seed não é dado de jogador: é o conteúdo que o jogo lê no boot — catálogo, mundo,
+regras, quests e eventos — reunido em `seeds/conteudo.sql` fora da série de migrations. Esta página é o
+plano desses seis datasets; ela **não** contém as linhas, porque o dado vive nos arquivos de `seeds/`
+(reconferido em 2026-12-03).
 
 ## 1. O que é seed e o que não é
 
@@ -53,7 +59,7 @@ inclui. As contagens de `conteudo.sql` foram reconferidas na fonte em 2026-12-03
 | `content_source` | cada dataset grava `path`, `sha256`, `size_bytes` e `row_count`; a proveniência acompanha o seed | `plano-migrations.md` §4 |
 | `content_version` | incrementa **uma vez por seed aplicado**; fecha em **7** na `0.1.0` | `plano-migrations.md` §4 e §7 |
 | idempotência | `ON CONFLICT DO NOTHING` **só** onde o dataset é reaplicável; o seed roda uma vez | `plano-migrations.md` §4 |
-| ordem | cada seed vem imediatamente depois do DDL do domínio, nunca no fim da série | `plano-migrations.md` §2 |
+| ordem | os seis datasets de conteúdo vivem em `seeds/conteudo.sql`, fora da série; o `db-init` aplica `conteudo.sql` antes dos seis seeds de ambiente | `plano-seeds-dev.md` §2; `wyd-ops/scripts/db-init.sh` |
 | contagem | 3.220 itens, 55 efeitos, 154 skills (63 com linhagem), 1.991 templates, 6.100 NPCs, 6.706 lojas, 161 `level_item`, 52 regiões, 49 itens de chão, 14 passos de refino, 4 gemas, 4 cidades, 2 arenas, 3 eventos | `plano-migrations.md` §4 |
 
 `sha256` e `row_count` são a prova de que o arquivo veio da fonte certa e não foi editado depois. Um
@@ -63,15 +69,14 @@ seed sem esses dois valores é linha sem procedência, e a verificação de cont
 
 | Tipo | Exemplo | Onde mora | Quem escreve |
 |---|---|---|---|
-| conteúdo | item, skill, NPC, mapa, quest, evento | `content.*`, por seed da série | curadoria, via migration |
+| conteúdo | item, skill, NPC, mapa, quest, evento | `content.*`, por `seeds/conteudo.sql` | curadoria, via seed fora da série |
 | configuração do ambiente | canal (`grupo`, `host`, `maintenance`), DSN, topologia | `game.server_channel` e ambiente | operação, fora do seed |
 | dado de desenvolvimento | conta de teste, senha `dev-only` (`M19`) | `seeds/dev.sql` | desenvolvedor, só em desenvolvimento |
 | dado de jogador | conta real, personagem, item possuído, saldo | `game`/`portal`, em runtime | jogo e portal, nunca seed |
 
-`game.server_channel` **não** é semeado: as linhas do corte vertical vêm da fixture de
-`ddl-confirmado.md` §5.5, porque grupo, host e URL de status são dado de instalação
-(`plano-migrations.md` §3.2). O seed de desenvolvimento usa a senha fixa `dev-only`, decidida em
-`M19`, e ela **nunca** vale fora de desenvolvimento.
+`game.server_channel` é semeado só em desenvolvimento por `seeds/dev.sql`; o host real de cada canal
+continua dado de operação por ambiente (`plano-migrations.md` §3.2). O seed de desenvolvimento usa a
+senha fixa `dev-only`, decidida em `M19`, e ela **nunca** vale fora de desenvolvimento.
 
 ## 5. Como atualizar
 

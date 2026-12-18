@@ -2,9 +2,9 @@
 > Público: QA e desenvolvedor do `wyd-portal`
 > Dono: equipe do wyd-portal
 > Base: `AGENTS.md` §8; [fronteira.md](../../../../wyd-docs/docs/sistemas/wyd-portal/arquitetura/fronteira.md); [rotas-e-permissoes.md](../../../../wyd-docs/docs/sistemas/wyd-portal/arquitetura/rotas-e-permissoes.md); [componentes.md](../../../../wyd-docs/docs/sistemas/wyd-portal/arquitetura/componentes.md); `wyd-admin/docs/planos/plano-de-testes.md` (molde, não conteúdo)
-> Revisado em: 2026-12-07
+> Revisado em: 2026-12-17
 
-**Estado:** proposto (2026-11-25; revisado em 2026-12-07). Parte dos alvos já tem arquivo e roda no CI; integração, tela e cobertura continuam planejadas.
+**Estado:** vigente (2026-12-17). Os alvos unitário, contrato, integração, sistema e E2E/UI têm arquivos no portal (21 arquivos em `tests/`, `V`, 2026-12-17), reorganizados nas fases `P1`–`P7`; a cobertura de linha segue não medida (sem `npm test` com cobertura).
 
 ## Pirâmide e alvos
 

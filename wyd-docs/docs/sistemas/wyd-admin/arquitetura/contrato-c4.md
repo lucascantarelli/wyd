@@ -160,9 +160,9 @@ existe para staff. Elas não chamam o `wyd-server`.
 
 - `note` opcional, até 200 caracteres; é validada, mas **não** vai para o banco nem para o log:
   texto livre é canal de PII. O evento registra só ação, rota, resultado e `audit_id`.
-- Efeito: pede o encerramento ao `wyd-server` por `POST /internal/v1/control` no processo do canal
-  ([autenticação e controle](autenticacao-e-controle.md) §3); **só depois do ack** grava `released_at` e
-  `released_reason = 'admin'`; audita.
+- Efeito: pede o encerramento ao `wyd-server` por `POST /internal/v1/control` no processo do canal,
+  sobre **mTLS TLS 1.3 obrigatório** (`ADR-OPS-0022`, ([autenticação e controle](autenticacao-e-controle.md) §3));
+  **só depois do ack** grava `released_at` e `released_reason = 'admin'`; audita.
 - `200`: `{ "session_id": 88, "released_at": "…", "audit_id": 9003 }`.
 - Erros: `404`, `409 ADM_SESSION_NOT_ALIVE`, `503 ADM_SERVER_UNAVAILABLE`, `504 ADM_UPSTREAM_TIMEOUT`
   (estado incerto: consulte `GET /actions/{key}`).
@@ -175,7 +175,7 @@ existe para staff. Elas não chamam o `wyd-server`.
 
 - `message`: 1–200 caracteres, texto puro (sem HTML).
 - `scope`: `{group_id, channel}` ou `{ "all": true }`.
-- Efeito: envia ao `wyd-server` pelo mesmo controle do §4.4 e audita; **não** grava tabela de jogo.
+- Efeito: envia ao `wyd-server` pelo mesmo controle mTLS do §4.4 e audita; **não** grava tabela de jogo.
 - `200`: `{ "delivered_to": 1, "audit_id": 9004 }`.
 - Erros: `503`, `504`, `422` (escopo inválido).
 
@@ -307,7 +307,7 @@ auditoria do admin.
 |---|---|---|
 | portal → admin | 5 s total | só com a mesma `Idempotency-Key` |
 | admin → banco | 2 s por transação | nenhuma automática; erro 500/503 |
-| admin → `wyd-server` | 1,5 s | nenhuma; 504 e reconciliação pela chave |
+| admin → `wyd-server` | 1,5 s | nenhuma; 504 e reconciliação pela chave; transporte mTLS TLS 1.3 obrigatório (`ADR-OPS-0022`) e handshake recusado vira `503` sem escrita |
 
 `GET` pode ser repetido livremente. `POST`/`PUT` só se repete com a mesma chave e o mesmo corpo.
 
@@ -321,7 +321,7 @@ repetindo com chave nova.
 |---|---|
 | Papel de banco e `GRANT` de escrita em `game` | `LAC-ADM-01` |
 | Onde o registro de idempotência mora | **fechado** (`LAC-ADM-02` e `LAC-ADM-06`): `ops.idempotency_record` (`0033`, `ddl-confirmado.md` §5.33), com retenção de 7 dias |
-| Canal real com o `wyd-server` (formato, porta, ack) | **decidido** (`LAC-ADM-03`, opção A): HTTP interno síncrono com ack — `autenticacao-e-controle.md` §3; o formato do endpoint é do plano do `wyd-server` |
+| Canal real com o `wyd-server` (formato, porta, ack) | **decidido** (`LAC-ADM-03`, opção A): HTTP interno síncrono com ack, sobre mTLS TLS 1.3 obrigatório no `ADR-OPS-0022` — `autenticacao-e-controle.md` §3; o formato do endpoint é do plano do `wyd-server` |
 | Token de serviço, mTLS e assinatura do ator | **decidido** (`LAC-ADM-04`, opção A): token de serviço por ambiente com rotação de dois valores — `autenticacao-e-controle.md` §2 |
 | Dono da escrita de `account_moderation` | **fechado** (`LAC-ADM-05`): é este contrato, §4.1; o `wyd-portal` corrigiu `consumo-do-banco.md` §3 e só lê |
 | Schema de `game.market_escrow` e das tabelas `portal.market_*` | **fechado** (`LAC-ADM-07`): lote `0028_portal_market.sql`, onze tabelas (`ddl-confirmado.md` §5.34), com os `GRANT` da custódia no `0032` emendado |

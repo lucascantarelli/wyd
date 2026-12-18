@@ -2,34 +2,40 @@
 > Público: QA e desenvolvedor do `wyd-protocol`
 > Dono: equipe do wyd-protocol
 > Base: `AGENTS.md` §8; `wyd-protocol-0.1.0.md` §6.8, §8, §9; `wyd-admin/docs/planos/plano-de-testes.md` (molde, não conteúdo)
-> Revisado em: 2026-12-16
+> Revisado em: 2026-12-18
 
-**Estado:** aceito (2026-12-15); alvos executáveis remedidos em 2026-12-16 (`V`) com os payloads de
-seleção/entrada em cena. A captura real continua pendente como evidência operacional.
+**Estado:** aceito (2026-12-15); alvos executáveis remedidos em 2026-12-18 (`V`) após as fases `P3`,
+`P4` e `P5`, o gerador versionado `LPRT-16` e o rename `error.rs` → `erro.rs`; o plano `P0`–`P5` está concluído. A captura real continua
+pendente como evidência operacional; o gerador tem comando, entrada versionada e teste de diff.
 
 ## Pirâmide e alvos planejados
 
 | Nível | Alvo planejado | O que prova | Dado |
 |---|---|---|---|
 | Unitário | `src/**` (`#[cfg(test)]`) | offsets, enquadramento, checksum, transformação e taxonomia | funções puras, sem I/O |
-| Contrato | `tests/contrato.rs` (`pacotes`, `limites`) | golden byte-exato por família e limites do codec | `tests/fixtures/cliente/*.json` |
-| Integração | `tests/integracao.rs` (`roundtrip`) | pacote → fio → pacote com os 26 payloads | bytes sintéticos |
-| Sistema, E2E, Propriedade | (n/a) | quem põe o pacote no fio é `wyd-net` | — |
+| Contrato | `tests/contrato.rs` (`pacotes`, `limites`, `gerado`, `guardas`) | golden byte-exato sintético, limites do codec, integridade das tabelas, IO/dependências e teto de 300 | fixtures sintéticas, bytes em memória e leitura do próprio crate |
+| Integração | `tests/integracao.rs` (`roundtrip`) | pacote → fio → pacote com os 28 payloads | bytes sintéticos |
+| Propriedade | `tests/propriedade.rs` | `Size` válido ida/volta, inválido com erro tipado e bytes aleatórios sem panic | PRNG xorshift determinístico |
+| Sistema/E2E | `crates/wyd-server/tests/e2e/login_do_binario.rs` (consumidor) | bytes do crate no binário real do servidor | processo + socket TCP |
 
-Fechado em 2026-12-11: dois alvos. O antigo `tests/golden/` virou assunto `pacotes` do contrato, e
-`hardening_codec` virou assunto `limites` — os dois provam contrato, não nível diferente.
+A `P5` (2026-12-17) separou o alvo `propriedade` (`tests/propriedade.rs`) e o assunto `guardas` do
+contrato; o gerador versionado (`LPRT-16`, 2026-12-17) acrescentou o teste de diff em `gerado` e a
+dispensa restrita da pureza em `guardas`; em 2026-12-18 a guarda `modulo_de_erro_usa_nome_em_portugues` fechou o rename `error.rs` → `erro.rs`; `tests/golden/` continua vazio e `pacotes` cobre fixtures sintéticas.
 
 E2E do protocolo é Rust, coerente com `AGENTS.md` §8: quem tem navegador é o portal.
 
-## Alvos implementados (`V`, 2026-12-16)
+## Alvos implementados (`V`, 2026-12-18)
 
 | Alvo | Arquivo | Testes | O que prova hoje |
 |---|---|---:|---|
-| lib | `src/**/*.rs` (`#[cfg(test)]`) | 64 | header, limites, enquadramento, escrita de quadro, transformação, payloads (inclui `CNFAccountLogin`/`SelChar`/`CNFCharacterLogin`/`StructMob`/`CharacterLoginFail`), taxonomia e catálogo |
-| `contrato` (assunto `pacotes`) | `tests/contrato/pacotes.rs` | 10 | fixtures sintéticas de login, ação, personagem (`character_login.json`, 20 B) e header; checksum e truncamento recusados |
-| `contrato` (assunto `limites`) | `tests/contrato/limites.rs` | 10 | sem panic em prefixo/tamanho, `split_frame_exact`, `inspect_exact`, `decode_checked`, string fixa, política de checksum, 256 `KeyWord`, contrato de erro dos 26 payloads (inclui header-only `CharacterLoginFail` com truncamento e tamanho divergente) e `Size`/truncamento do codec |
-| `integracao` (assunto `roundtrip`) | `tests/integracao/roundtrip.rs` | 4 | composição do pacote, 26 payloads no fio, checksum estrito e opcode/tamanho inválidos |
-| **Total** |  | **88** | `cargo test --manifest-path crates/wyd-protocol/Cargo.toml --locked` |
+| lib | `src/**/*.rs` (`#[cfg(test)]`) | 68 | header, limites, enquadramento, escrita de quadro, transformação (`codec::ofuscacao`), payloads em português (inclui `CNFAccountLogin`/`SelChar`/`CNFCharacterLogin`/`StructMob`/`CharacterLoginFail`/`MessageWhisper`/`DBCNFServerChange`), taxonomia, catálogo e tamanho/valores congelados de `gerado` |
+| `contrato` (assunto `pacotes`) | `tests/contrato/pacotes.rs` | 11 | fixtures sintéticas de login, ação, personagem (`character_login.json`, 20 B) e header; checksum e truncamento recusados; `modulos_em_portugues_preservam_os_bytes_das_fixtures` prova os mesmos bytes após a `P3` |
+| `contrato` (assunto `limites`) | `tests/contrato/limites.rs` | 10 | sem panic em prefixo/tamanho, `split_frame_exact`, `inspect_exact`, `decode_checked`, string fixa, política de checksum, 256 `KeyWord`, contrato de erro dos 28 payloads (inclui header-only `CharacterLoginFail` com truncamento e tamanho divergente) e `Size`/truncamento do codec |
+| `contrato` (assunto `gerado`) | `tests/contrato/gerado.rs` | 5 | digest FNV-1a dos 198 opcodes e de `KEY_TABLE`, pasta `src/gerado/` isolada com `mod.rs`/`opcodes.rs`/`palavras.rs`, ausência das pastas antigas, metadados de gerador/versão/comando, diff zerado de `wyd-protocol-gerar --verificar` contra `entrada/7662/`, reprovação de tabela divergente e de uso/entrada inválida do comando |
+| `contrato` (assunto `guardas`) | `tests/contrato/guardas.rs` + `guardas/regras.rs` | 8 | varredura real de `src/`: 26 termos de IO/rede/processo/ambiente e dependência de produção; dispensa restrita a `src/bin/gerar/` e teto de 300 em `src/` com `src/gerado/` dispensado (prova sintética 300 aceito, 301/302 reprovados, ordem determinística); nome em português do módulo de erro (`src/erro.rs`, sem `src/error.rs`) |
+| `integracao` (assunto `roundtrip`) | `tests/integracao/roundtrip.rs` | 6 | composição do pacote, 28 payloads no fio, checksum estrito e opcode/tamanho inválidos (`payload::comercio::MAX_SHOPLIST`, `modulos_em_portugues_sobrevivem_ao_fio` e `tabelas_geradas_em_gerado_alimentam_o_fio` após a `P3`/`P4`) |
+| `propriedade` | `tests/propriedade.rs` | 3 | `Size` válido em ida/volta (128 casos + bordas 12/8192), inválido com erro tipado em todas as fronteiras e bytes aleatórios sem panic; xorshift determinístico |
+| **Total** |  | **111** | `cargo test --manifest-path crates/wyd-protocol/Cargo.toml --locked` |
 
 Os fixtures de `tests/fixtures/cliente/` são sintéticos e versionados; `captura-handshake.json` está
 vazio (`"conexoes": []`) e não é prova de `LPRT-03`. O catálogo de captura continua em 0 de 5 famílias
@@ -43,7 +49,12 @@ vazio (`"conexoes": []`) e não é prova de `LPRT-03`. O catálogo de captura co
 4. **Frame no limite:** `Size = 8192` aceito, acima recusado com erro tipado (`LPRT-07`).
 5. **Opcode desconhecido:** devolve `UnknownType`, não queda (`LPRT-08`).
 6. **Roundtrip:** encode(decode(x)) == x para todo frame válido.
-7. **Gerador reprodutível:** saída determinística, diff no CI (`LPRT-16`).
+7. **Gerador reprodutível:** saída determinística, diff verificado por `wyd-protocol-gerar --verificar` e reprovado em `tests/contrato/gerado.rs` (`LPRT-16`, implementado em 2026-12-17).
+
+A `P5` cobre o que é verificável sem captura: o roundtrip dos 28 layouts, a propriedade/fuzz de
+tamanho e as guardas de IO e de 300 linhas. O gerador versionado (`LPRT-16`) cobre a reprodução e o
+diff das tabelas a partir de `entrada/7662/`; a paridade byte-exata com o cliente 7662 e os goldens
+continuam condicionados à captura A1. Nenhum dado foi inventado.
 
 ## Isolamento
 
@@ -57,8 +68,11 @@ vazio (`"conexoes": []`) e não é prova de `LPRT-03`. O catálogo de captura co
 
 ```bash
 cargo test --manifest-path crates/wyd-protocol/Cargo.toml --locked
+cargo test --manifest-path crates/wyd-protocol/Cargo.toml --all-targets
 cargo clippy --manifest-path crates/wyd-protocol/Cargo.toml --all-targets -- -D warnings
-cargo llvm-cov --manifest-path crates/wyd-protocol/Cargo.toml --fail-under-lines 85
+cargo run --manifest-path crates/wyd-protocol/Cargo.toml --bin wyd-protocol-gerar -- --verificar
+cargo test -p wyd-server --test e2e login_do_binario
+cargo llvm-cov --manifest-path crates/wyd-protocol/Cargo.toml --ignore-filename-regex 'gerado' --fail-under-lines 85
 ```
 
 O alvo de 85% vem de `estrategia-de-testes.md` §6 e é medido na verificação do sistema; cobertura de linha não substitui os sete comportamentos acima.
@@ -72,4 +86,4 @@ O alvo de 85% vem de `estrategia-de-testes.md` §6 e é medido na verificação 
 
 ## Critério de saída da `0.1.0`
 
-Todos os testes de golden, roundtrip e fuzz verdes; nenhuma página de `wire/` ou `payloads/` reprovada; nenhuma lacuna de escopo aberta; total do catálogo publicado com fonte e data. `LPRT-03` e `LPRT-06` fecharam em 2026-12-16 como decisão de escopo/registro (implementação e e2e reais); a captura real do `WYD.exe` segue evidência operacional pendente para golden.
+Todos os testes de golden, roundtrip e fuzz verdes; nenhuma página de `wire/` ou `payloads/` reprovada; nenhuma lacuna de escopo aberta; total do catálogo publicado com fonte e data. `LPRT-03` e `LPRT-06` fecharam em 2026-12-16 como decisão de escopo/registro (implementação e e2e reais); a `P5` fechou roundtrip/propriedade/guardas e o gerador versionado `LPRT-16` fechou o diff/reprodução em 2026-12-17; a captura real do `WYD.exe` (A1) segue pendente, sem dados inventados.

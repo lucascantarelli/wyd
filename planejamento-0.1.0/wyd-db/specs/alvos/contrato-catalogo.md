@@ -25,7 +25,7 @@ medidas por `sistema_sessoes`; este alvo não as duplica.
 
 | `CAP` | Capacidade | Cenário |
 |---|---|---|
-| `CAP-08` | catálogo e série descrevem as mesmas 109 tabelas e 2 views, com schema | `catalogo_vivo_bate_com_a_serie_e_com_as_paginas` |
+| `CAP-08` | catálogo e série descrevem as mesmas 110 tabelas e 2 views, com schema | `catalogo_vivo_bate_com_a_serie_e_com_as_paginas` |
 
 O cenário cobre a metade das **tabelas**; as 2 views continuam na matriz como pendência declarada,
 porque o catálogo publicado lista tabelas, não views. `CAP-08` não é declarada coberta por inteiro.
@@ -48,7 +48,7 @@ migration (`CAP-06`/`CAP-07` cobrem a forma). Comparar coluna aqui seria um segu
 |---|---|---|
 | documento de catálogo | **existe**: `banco-catalogo.md`, 109 linhas | lado esquerdo presente |
 | leitor de catálogo | o alvo lê `CREATE TABLE` com schema qualificado e `CREATE TABLE` sem schema reprova | lado da série lido |
-| 109 tabelas | medidas na série e no catálogo | a prova é o teste, não a contagem manual |
+| 110 tabelas | medidas na série e no catálogo | a prova é o teste, não a contagem manual |
 
 **Consequência declarada:** o alvo roda sem PostgreSQL e passa 4/4; a página não cita verde que não
 existe.

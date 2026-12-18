@@ -69,7 +69,7 @@ glossário é o dono do significado; esta página só decide a preferência de e
 | Errado | Certo | Por quê |
 |---|---|---|
 | “O banco é robusto e rápido.” | “`permission denied` para portal escrevendo em `game` (`plano-migrations.md` §7).” | adjetivo sem medida não prova nada; a frase certa nomeia o efeito e a fonte |
-| “A série tem 109 tabelas.” | “34 arquivos e 109 tabelas.” | número sem fonte e sem data é hipótese, não fato |
+| “A série tem 109 tabelas.” | “39 arquivos e 110 tabelas.” | número sem fonte e sem data é hipótese, não fato |
 | “Basta rodar a migration.” | “A ordem é `provision render` → `provision apply` → `0001`…`0034` (`plano-migrations.md` §1).” | “basta” esconde pré-requisito; a frase certa dá a ordem |
 | “A série nova já roda.” | “A troca da série está decidida e a execução pendente (`plano-migrations.md` §6).” | presente do indicativo sem `V` afirma o que não aconteceu |
 | “Veja `[spec](../src/migracao/spec.md)`” (**exemplo errado**: o destino **não existe**, link quebrado de propósito). | “`crates/wyd-db/src/migracao/` (código).” | link relativo para fora de `docs/` quebra no site; caminho em `code` não é link |

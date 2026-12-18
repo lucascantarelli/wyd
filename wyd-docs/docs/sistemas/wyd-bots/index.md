@@ -4,7 +4,7 @@
 > Público: QA, arquitetura e operação
 > Dono: equipe do wyd-bots
 
-**Estado:** vigente (2026-12-15); `B0`, `B1`, `B2` e `B3` aplicadas.
+**Estado:** vigente (2026-12-17); `B0`–`B6` aplicadas (a `B5` no contrato CPSock disponível; a `B6` fechou guardas e documentação; revisão de 2026-12-17 ampliou os testes de protocolo do cliente CPSock).
 
 O `wyd-bots` usa o mesmo codec do servidor em modo cliente para três papéis: **QA de fio** (fluxo
 ponta a ponta), **carga** (N conexões com perfil declarado) e **convivência** (presença sintética
@@ -23,8 +23,9 @@ contrato.
 
 ## O que falta
 
-A política do limiar de carga (`Q-BOT-3` = A) foi, mas a lacuna `LBOT-03`
-continua **bloqueada como medição**, porque ainda não há número, conexão nem latência medidos. O ambiente alvo
+A política do limiar de carga (`Q-BOT-3` = A) fechou e `LBOT-03` fechou no **escopo de processo**
+(execução datada local e job `bots-carga` com piso P95 <= 500 ms); a escada de jogo e as recusas por
+motivo seguem bloqueadas por `LPRT-03`/captura. O ambiente alvo
 (`LBOT-01`) fechou pela resposta do dono (`Q-BOT-1` = A): CI efêmero em runner hospedado,
 com servidor descartável por execução. A conta e o personagem sintéticos (`LBOT-02`) fecharam na mesma
 data (`Q-BOT-2` = A): seed declarativo em `crates/wyd-db/seeds/dev.sql`, aplicado no banco recriado por
@@ -34,12 +35,29 @@ log + captura e `AGENTS.md` §5, item 7/`P-22` fixam a higiene. F1–F3 entregar
 expectativa, a `B1` ampliou contrato e sistema, a `B2` extraiu `modelo/` e `dominio/` puros (sem rede,
 relógio ou ambiente) e a `B3` criou `porta/{ambiente,cliente_jogo,relogio,saida_relatorio}`,
 `adaptador/cliente/http`, `aplicacao/{executar_cenario,executar_carga,executar_convivencia}` e
-`bootstrap/{configuracao,processo}`, com `main.rs` fino e leitura de `WYD_BOTS_*` só no bootstrap:
-são 37 testes verdes (19 lib, 7 contrato, 11 sistema), com relatórios fixos, limites de perfil, servidor falso
-com status variados, falha isolada, dublês de cliente/relógio e despacho dos três cenários; cenários de processo não sorteiam.
-O crate tem 27 `.rs` em `src/` (29 com os testes), 27 funções públicas e 2 alvos (`contrato`, `sistema`) e nenhum módulo acima de 300 linhas (maior `reporting/mod.rs`, 163); o job `bots / carga de processo` roda no CI. **Não há carga de fio**: ela depende
-de `LPRT-03`/EPROD, e `LBOT-03` segue bloqueada como medição. Esta página não afirma conexões
-simultâneas, latência nem taxa de sucesso do jogo.
+`bootstrap/{configuracao,processo}`, com `main.rs` fino e leitura de `WYD_BOTS_*` só no bootstrap.
+Em 2026-12-16 a `B4` trouxe o cliente CPSock de login (`porta/cliente_cpsock` +
+`adaptador/cliente/cpsock`, usando `wyd-protocol`), provado contra o adaptador real do `wyd-server` em
+loopback (`tests/cpsock.rs`, aceite e recusa, sem `sleep`), e separou o formato texto/JSON e o hash em
+`adaptador/relatorio/{texto,json}`. No mesmo dia a `B5` cobriu o contrato CPSock disponível: login e
+movimento (seleção de personagem + passo `Action`) em `modelo/cenario`, `aplicacao/{executar_login,
+executar_movimento}`, `porta/cliente_cpsock`, `adaptador/cliente/cpsock` e CLI `login`/`movimento` em
+`bootstrap/jogo`; `tests/jogo.rs` prova feliz, recusa e isolamento contra `atender` real do `wyd-server`
+em loopback, sem `sleep`, o caminho feliz da CLI `login`/`movimento` e recusa de argumento inválido/credencial ausente da CLI sem expor senha. A `B6` fechou a guarda em `tests/contrato/guardas.rs` (4 testes): importação
+entre camadas (inclui `lib.rs`/`main.rs`), dependências/termos por camada (inclui `sqlx`) e teto de
+300 linhas que reprova pelo nome em prova sintética 300/301 (`dominio/grande.rs (301 linhas)`). O plano `B0`–`B6` está concluído e não há próximo
+item desbloqueado no `wyd-bots`. Combate, skill, item, trade, quest, morte e canal ficam `H` em
+`LBOT-05`. São 68 testes verdes (31 lib, 11 contrato, 10 cpsock, 5 jogo, 11 sistema), com relatórios fixos,
+limites de perfil, servidor falso com status variados, falha isolada, dublês de cliente/relógio, despacho
+dos cenários, guardas de importação/teto e erros de protocolo no cliente CPSock (checksum, `Size`,
+`CNFAccountLogin`, opcode, `AlreadyPlaying`, seleção recusada, corpo inválido, `ClientTick` divergente,
+login recusado no movimento, opcodes inesperados e corpos inválidos de recusa/`CreateMob`/`Action`);
+cenários de processo não sorteiam. O crate tem 35 `.rs` em
+`src/` (2339 linhas; 41 com os testes, incluindo a fixture `tests/jogo/suporte.rs`; 6 `.rs` de teste com
+1816 linhas), 39 funções públicas e 4 alvos (`contrato`, `cpsock`, `jogo`, `sistema`) e nenhum módulo
+acima de 300 linhas (maior `adaptador/cliente/cpsock.rs`, 288); o job `bots / carga de processo` roda no
+CI, que permanece intacto nesta fila. **Não há carga de fio** e `LBOT-03` segue bloqueada como medição
+de jogo. Esta página não afirma conexões simultâneas, latência nem taxa de sucesso do jogo.
 
 ## Limite desta documentação
 

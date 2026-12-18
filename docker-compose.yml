@@ -94,12 +94,18 @@ services:
     environment:
       WYD_SERVER_GROUP_ID: "${WYD_SERVER_GROUP_ID:-1}"
       WYD_SERVER_CHANNEL: "1"
+      WYD_SERVER_CROSSOVER_KEY: ${WYD_SERVER_CROSSOVER_KEY:-}
       WYD_SERVER_HEALTH_BIND: 0.0.0.0:${WYD_SERVER_CANAL1_PORT:-7101}
       WYD_SERVER_METRICS_BIND: 0.0.0.0:${WYD_SERVER_METRICS_CANAL1_PORT:-9898}
       WYD_SERVER_GAME_BIND: 0.0.0.0:7200
       WYD_SERVER_CPSOCK_BIND: 0.0.0.0:${WYD_SERVER_LOGIN_CANAL1_PORT:-8281}
+      WYD_SERVER_CONTROL_BIND: 0.0.0.0:${WYD_SERVER_CONTROL_CANAL1_PORT:-7111}
+      WYD_SERVER_CONTROL_TLS_CERT: /run/wyd/certs/server.crt
+      WYD_SERVER_CONTROL_TLS_KEY: /run/wyd/certs/server.key
+      WYD_SERVER_CONTROL_TLS_CA: /run/wyd/certs/ca.crt
       WYD_SERVER_CONTROL_TOKEN: ${WYD_SERVER_CONTROL_TOKEN:-}
       WYD_SERVER_ACCOUNTS: ${WYD_SERVER_ACCOUNTS:-/tmp/wyd/contas.dev}
+      WYD_SERVER_ACCOUNTS_SEED: ${WYD_SERVER_ACCOUNTS_SEED:-}
       WYD_SERVER_LOGIN_USER: ${WYD_SERVER_LOGIN_USER:-}
       WYD_SERVER_LOGIN_PASSWORD: ${WYD_SERVER_LOGIN_PASSWORD:-}
       WYD_SERVER_FEATURES: ${WYD_SERVER_FEATURES:-login,game,metrics,control,delivery}
@@ -107,6 +113,20 @@ services:
       WYD_DB_URL_GAME: postgres://wyd_game:${POSTGRES_PASSWORD}@db:5432/${POSTGRES_DB}
       WYD_SERVER_DELIVERY_INTERVAL_MS: ${WYD_SERVER_DELIVERY_INTERVAL_MS:-1000}
       WYD_SERVER_DELIVERY_BATCH: ${WYD_SERVER_DELIVERY_BATCH:-64}
+    volumes:
+      # Material de dev gerado por `wyd-ops/scripts/ca/gerar.sh`; `ca.key` não é montada.
+      - type: bind
+        source: ./.certs/server.crt
+        target: /run/wyd/certs/server.crt
+        read_only: true
+      - type: bind
+        source: ./.certs/server.key
+        target: /run/wyd/certs/server.key
+        read_only: true
+      - type: bind
+        source: ./.certs/ca.crt
+        target: /run/wyd/certs/ca.crt
+        read_only: true
     networks:
       - wyd
     deploy:
@@ -129,12 +149,18 @@ services:
     environment:
       WYD_SERVER_GROUP_ID: "${WYD_SERVER_GROUP_ID:-1}"
       WYD_SERVER_CHANNEL: "2"
+      WYD_SERVER_CROSSOVER_KEY: ${WYD_SERVER_CROSSOVER_KEY:-}
       WYD_SERVER_HEALTH_BIND: 0.0.0.0:${WYD_SERVER_CANAL2_PORT:-7102}
       WYD_SERVER_METRICS_BIND: 0.0.0.0:${WYD_SERVER_METRICS_CANAL2_PORT:-9899}
       WYD_SERVER_GAME_BIND: 0.0.0.0:7200
       WYD_SERVER_CPSOCK_BIND: 0.0.0.0:${WYD_SERVER_LOGIN_CANAL2_PORT:-8282}
+      WYD_SERVER_CONTROL_BIND: 0.0.0.0:${WYD_SERVER_CONTROL_CANAL2_PORT:-7112}
+      WYD_SERVER_CONTROL_TLS_CERT: /run/wyd/certs/server.crt
+      WYD_SERVER_CONTROL_TLS_KEY: /run/wyd/certs/server.key
+      WYD_SERVER_CONTROL_TLS_CA: /run/wyd/certs/ca.crt
       WYD_SERVER_CONTROL_TOKEN: ${WYD_SERVER_CONTROL_TOKEN:-}
       WYD_SERVER_ACCOUNTS: ${WYD_SERVER_ACCOUNTS:-/tmp/wyd/contas.dev}
+      WYD_SERVER_ACCOUNTS_SEED: ${WYD_SERVER_ACCOUNTS_SEED:-}
       WYD_SERVER_LOGIN_USER: ${WYD_SERVER_LOGIN_USER:-}
       WYD_SERVER_LOGIN_PASSWORD: ${WYD_SERVER_LOGIN_PASSWORD:-}
       WYD_SERVER_FEATURES: ${WYD_SERVER_FEATURES:-login,game,metrics,control,delivery}
@@ -142,6 +168,19 @@ services:
       WYD_DB_URL_GAME: postgres://wyd_game:${POSTGRES_PASSWORD}@db:5432/${POSTGRES_DB}
       WYD_SERVER_DELIVERY_INTERVAL_MS: ${WYD_SERVER_DELIVERY_INTERVAL_MS:-1000}
       WYD_SERVER_DELIVERY_BATCH: ${WYD_SERVER_DELIVERY_BATCH:-64}
+    volumes:
+      - type: bind
+        source: ./.certs/server.crt
+        target: /run/wyd/certs/server.crt
+        read_only: true
+      - type: bind
+        source: ./.certs/server.key
+        target: /run/wyd/certs/server.key
+        read_only: true
+      - type: bind
+        source: ./.certs/ca.crt
+        target: /run/wyd/certs/ca.crt
+        read_only: true
     networks:
       - wyd
     deploy:
@@ -171,8 +210,25 @@ services:
       WYD_ADMIN_SERVICE_TOKEN: ${WYD_ADMIN_SERVICE_TOKEN:-}
       # Dentro da rede o destino é o nome do serviço e a porta interna de cada
       # processo. O `.env` mantém os valores de host (127.0.0.1).
-      WYD_SERVER_CONTROL_URLS: 1:1=http://server-canal-1:${WYD_SERVER_CANAL1_PORT:-7101}/internal/v1/control,1:2=http://server-canal-2:${WYD_SERVER_CANAL2_PORT:-7102}/internal/v1/control
+      WYD_SERVER_CONTROL_URLS: 1:1=https://server-canal-1:${WYD_SERVER_CONTROL_CANAL1_PORT:-7111}/internal/v1/control,1:2=https://server-canal-2:${WYD_SERVER_CONTROL_CANAL2_PORT:-7112}/internal/v1/control
       WYD_SERVER_CONTROL_TOKEN: ${WYD_SERVER_CONTROL_TOKEN:-}
+      WYD_SERVER_CONTROL_TLS_CA: /run/wyd/certs/ca.crt
+      WYD_SERVER_CONTROL_TLS_CLIENT_CERT: /run/wyd/certs/client.crt
+      WYD_SERVER_CONTROL_TLS_CLIENT_KEY: /run/wyd/certs/client.key
+    volumes:
+      # CA e identidade de cliente do admin; `ca.key` não é montada.
+      - type: bind
+        source: ./.certs/ca.crt
+        target: /run/wyd/certs/ca.crt
+        read_only: true
+      - type: bind
+        source: ./.certs/client.crt
+        target: /run/wyd/certs/client.crt
+        read_only: true
+      - type: bind
+        source: ./.certs/client.key
+        target: /run/wyd/certs/client.key
+        read_only: true
     networks:
       - wyd
     deploy:

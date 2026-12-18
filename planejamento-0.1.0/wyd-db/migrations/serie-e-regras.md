@@ -10,21 +10,21 @@
 
 Esta é a nota transversal do **ato 2** do `wyd-db`. Ela reúne, numa leitura só, as quatro regras que
 amarram a série ao runner: **ordem**, **ledger**, **idempotência** e **drift**. Não é uma migration numerada,
-não entra na contagem de 36 arquivos/109 tabelas e não é um ato de aceite de página numerada; por isso
+não entra na contagem de 39 arquivos/110 tabelas e não é um ato de aceite de página numerada; por isso
 seu nome não começa por `NNNN`.
 
 A página não substitui os donos: a lista de arquivos e a numeração continuam sendo de
 `../plano-migrations.md` §3; o contrato de descoberta, ledger, checksum, transação e comandos continua
 sendo de `../src/migrate/spec.md`. Se esta nota divergir de qualquer um dos dois, vale o dono, e a
 divergência é defeito desta página. O runner foi implementado em **2026-11-25** (`crates/wyd-db/src/migrate/`) e o **ato 3** foi fechado
-no escopo de biblioteca/portas falsas. Em **2026-12-03** a série de 36 arquivos (hoje **38**, medido em `crates/wyd-db/migrations/`) foi materializada,
+no escopo de biblioteca/portas falsas. Em **2026-12-03** a série de 36 arquivos (hoje **39**, medido em `crates/wyd-db/migrations/`) foi materializada,
 com os seis seeds; em **2026-12-07** ela foi reaplicada do zero pelo runner (36 no ledger, 109 tabelas,
 `content_version = 7`; `down` volta a zero e o `down` até 35 volta pela 36). `SCHEMA_VERSION` acompanha o topo da série e o runner não muda a constante por conta própria. O registro exato está em §8, §9.2 e em `../src/migrate/spec.md` §15.
 
 ## 1. Ordem: uma sequência só, crescente e contígua
 
-A série viva é **38 arquivos**, de `0001` a `0038`, sem buraco e sem duplicata (`V`, 2026-12-14, contagem em
-`crates/wyd-db/migrations/`). A ordem abaixo é uma leitura da série em 2026-12-14, conferida com o
+A série viva é **39 arquivos**, de `0001` a `0039`, sem buraco e sem duplicata (`V`, 2026-12-17, contagem em
+`crates/wyd-db/migrations/`). A ordem abaixo é uma leitura da série em 2026-12-17, conferida com o
 diretório; a lista canônica continua sendo a do diretório e a de `../plano-migrations.md` §3.
 
 ```text
@@ -66,6 +66,7 @@ diretório; a lista canônica continua sendo a do diretório e a de `../plano-mi
 0036_portal_gateway.sql
 0037_portal_consent_rotacao.sql
 0038_market_listing_vendedor_criado.sql
+0039_channel_handoff.sql
 ```
 
 Os seis arquivos de seed saíram da série em `B3` (2026-12-12) e não existem no diretório; a série
@@ -347,8 +348,8 @@ autoriza alterar o desenho para "facilitar" o teste.
 
 ## 7. O que esta página não decide
 
-- **Não é uma migration da série** e não entra em `migrations-checklist.md` §2, na contagem de 38
-  arquivos, nem nas 109 tabelas nem nos 108 atos.
+- **Não é uma migration da série** e não entra em `migrations-checklist.md` §2, na contagem de 39
+  arquivos, nem nas 110 tabelas nem nos 108 atos.
 - **Não é dona da ordem**: a lista canônica, a numeração e o escopo de cada arquivo são de
   `../plano-migrations.md` §3; aqui há uma leitura consolidada para o runner.
 - **Não é dona do contrato do runner**: assinaturas, variantes de erro, forma do ledger, checksum,
@@ -397,11 +398,11 @@ renomeado nesta rodada. O `down` dos 28 foi escrito depois, em 2026-11-25 (§9.2
 
 ## 9. Brief de decisão — a série sem `down` (decidida em 2026-11-25)
 
-O bloqueio original — **28 arquivos sem `down`** à época (hoje a série tem 38) — foi resolvido:
+O bloqueio original — **28 arquivos sem `down`** à época (hoje a série tem 39) — foi resolvido:
 `Q-SERIE-1 = B` foi decidido e os 28 `down` foram escritos e provados no PG17 (§9.2). A nomenclatura
 também foi resolvida: `Q-SEP-1` = A′ foi escolhida e os 28 arquivos foram renomeados para
 `NNNN_slug_com_underscores.sql` (§9.1). A contiguidade, que ainda faltava em 2026-11-25 por causa dos
-seis seeds, também está fechada: os 38 arquivos vão de `0001` a `0038`, sem furo (`V`, 2026-12-14). O
+seis seeds, também está fechada: os 39 arquivos vão de `0001` a `0039`, sem furo (`V`, 2026-12-17). O
 ciclo SQL por `psql` prova a reversibilidade do schema; a porta, o ledger e o advisory lock são
 provados por `runner_pg`, que fecha `CAP-37` (§9.2).
 

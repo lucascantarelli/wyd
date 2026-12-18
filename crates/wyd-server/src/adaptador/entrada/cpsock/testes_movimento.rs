@@ -4,21 +4,21 @@ use std::time::{Duration, Instant};
 
 use wyd_core::modelo::id::{AccountId, CharacterId, SessionId};
 use wyd_core::modelo::posicao::Ponto;
-use wyd_protocol::codec::keyword::encode_in_place;
+use wyd_protocol::codec::ofuscacao::encode_in_place;
 use wyd_protocol::payload::{Action, WirePayload};
-use wyd_protocol::wire::header::Header;
+use wyd_protocol::wire::header::{Header, HEADER_SIZE};
 use wyd_protocol::wire::opcode::Opcode;
 
-use super::testes_selecao::{
-    abrir_login, frame_character_login, ler_resposta, personagem, servidor_com_presenca,
-};
+use super::testes::{abrir_login, frame_character_login, ler_resposta};
+use super::testes_selecao::{personagem, servidor_com_presenca};
 use crate::porta::mundo::PresencaNoMundo;
 
 #[derive(Default)]
 struct PresencaFalsa {
     entradas: Mutex<Vec<(u64, u64, Ponto)>>,
-    movimentos: Mutex<Vec<(u64, Ponto)>>,
+    movimentos: Mutex<Vec<(u64, Ponto, u32)>>,
     saidas: Mutex<Vec<u64>>,
+    recusar_movimento: bool,
 }
 
 impl PresencaNoMundo for PresencaFalsa {
@@ -41,10 +41,22 @@ impl PresencaNoMundo for PresencaFalsa {
     }
 
     fn mover(&self, sessao: SessionId, destino: Ponto) -> Result<Ponto, String> {
+        self.mover_com_velocidade(sessao, destino, 0)
+    }
+
+    fn mover_com_velocidade(
+        &self,
+        sessao: SessionId,
+        destino: Ponto,
+        velocidade: u32,
+    ) -> Result<Ponto, String> {
         self.movimentos
             .lock()
             .expect("movimentos")
-            .push((sessao.get(), destino));
+            .push((sessao.get(), destino, velocidade));
+        if self.recusar_movimento {
+            return Err(String::from("movimento recusado"));
+        }
         Ok(destino)
     }
 }
@@ -75,13 +87,40 @@ fn frame_action(pos_x: i16, pos_y: i16, target_x: i16, target_y: i16, tick: u32)
     frame
 }
 
+fn frame_action_sem_corpo() -> Vec<u8> {
+    let mut frame = vec![0u8; HEADER_SIZE];
+    Header {
+        size: HEADER_SIZE as u16,
+        key_word: 0,
+        checksum: 0,
+        message_type: Opcode::Action.wire(),
+        id: 1,
+        client_tick: 5,
+    }
+    .encode(&mut frame)
+    .expect("cabeçalho Action inválido");
+    encode_in_place(&mut frame, 0).expect("ofuscação Action inválida");
+    frame
+}
+
+fn aguardar_saida(presenca: &PresencaFalsa, sessao: u64) {
+    let prazo = Instant::now() + Duration::from_secs(5);
+    loop {
+        if *presenca.saidas.lock().expect("saídas") == vec![sessao] {
+            break;
+        }
+        assert!(Instant::now() < prazo, "saída da sessão não registrada");
+        std::thread::yield_now();
+    }
+}
+
 #[test]
 fn selecao_entra_no_mundo_e_action_responde_com_tick_e_posicao() {
     let presenca = Arc::new(PresencaFalsa::default());
     let mut escolhido = personagem(3, "Caçadora", 33);
     escolhido.pos_x = 4;
     escolhido.pos_y = 5;
-    let (bind, _repo, liberacao) = servidor_com_presenca(vec![escolhido], presenca.clone());
+    let (bind, liberacao) = servidor_com_presenca(vec![escolhido], presenca.clone());
     let (mut stream, _) = abrir_login(&bind);
     stream
         .write_all(&frame_character_login(3, 1))
@@ -111,7 +150,8 @@ fn selecao_entra_no_mundo_e_action_responde_com_tick_e_posicao() {
     assert_eq!(resposta.speed, 4);
     assert_eq!(
         *presenca.movimentos.lock().expect("movimentos"),
-        vec![(11, Ponto::novo(9, 8))]
+        vec![(11, Ponto::novo(9, 8), 4)],
+        "a velocidade do Action chega à presença no mundo"
     );
 
     drop(stream);
@@ -121,12 +161,55 @@ fn selecao_entra_no_mundo_e_action_responde_com_tick_e_posicao() {
             .expect("release no fim da conexão"),
         "11:Disconnect"
     );
-    let prazo = Instant::now() + Duration::from_secs(5);
-    loop {
-        if *presenca.saidas.lock().expect("saídas") == vec![11] {
-            break;
-        }
-        assert!(Instant::now() < prazo, "saída da sessão não registrada");
-        std::thread::yield_now();
-    }
+    aguardar_saida(&presenca, 11);
+}
+
+#[test]
+fn action_invalido_e_movimento_recusado_nao_respondem_e_sessao_continua() {
+    let presenca = Arc::new(PresencaFalsa {
+        recusar_movimento: true,
+        ..PresencaFalsa::default()
+    });
+    let escolhido = personagem(3, "Caçadora", 33);
+    let (bind, liberacao) = servidor_com_presenca(vec![escolhido], presenca.clone());
+    let (mut stream, _) = abrir_login(&bind);
+    stream
+        .write_all(&frame_character_login(3, 1))
+        .expect("CharacterLogin");
+    assert_eq!(
+        ler_resposta(&mut stream).0,
+        Opcode::CNFCharacterLogin.wire()
+    );
+    assert_eq!(ler_resposta(&mut stream).0, Opcode::CreateMob.wire());
+
+    stream
+        .write_all(&frame_action_sem_corpo())
+        .expect("Action inválido");
+    stream
+        .write_all(&frame_action(0, 0, 9, 8, 78))
+        .expect("Action recusado");
+    stream
+        .write_all(&frame_character_login(3, 1))
+        .expect("segundo CharacterLogin");
+    assert_eq!(
+        ler_resposta(&mut stream).0,
+        Opcode::CNFCharacterLogin.wire(),
+        "falhas de Action não emitem resposta"
+    );
+    assert_eq!(ler_resposta(&mut stream).0, Opcode::CreateMob.wire());
+    assert_eq!(
+        *presenca.movimentos.lock().expect("movimentos"),
+        vec![(11, Ponto::novo(9, 8), 4)],
+        "corpo inválido não chega ao mundo"
+    );
+    assert_eq!(presenca.entradas.lock().expect("entradas").len(), 2);
+
+    drop(stream);
+    assert_eq!(
+        liberacao
+            .recv_timeout(Duration::from_secs(5))
+            .expect("release no fim da conexão"),
+        "11:Disconnect"
+    );
+    aguardar_saida(&presenca, 11);
 }

@@ -4,90 +4,31 @@
 //! de personagem e a liberação no fim da conexão. O adaptador de banco fica atrás da porta
 //! [`RepositorioSessao`]; o domínio de login continua decidindo credencial e versão.
 
-use std::fmt;
 use std::sync::Arc;
 
 use wyd_core::modelo::id::{AccountId, CharacterId, SessionId};
 use wyd_core::modelo::personagem::PersonagemResumo;
 use wyd_core::modelo::sessao::ReleaseReason;
 use wyd_core::porta::core_repository::StoreError;
-use wyd_core::porta::persistencia::FalhaDePersistencia;
 
 use crate::dominio::canal::Canal;
+use crate::dominio::canal_regras::PapelDoCanal;
+use crate::dominio::conversa::PresencaDeChat;
+use crate::dominio::encodacao::codificar_cp1252;
 use crate::porta::checkpoint::{CheckpointDeSessao, RelatorioDePosicoes};
+use crate::porta::conversa::ConversaNoCanal;
 use crate::porta::mundo::PresencaNoMundo;
+use crate::porta::relogio::RelogioDeParede;
 use crate::porta::repositorio_sessao::RepositorioSessao;
 
+mod conversa;
+mod erros;
 mod mundo;
+mod troca;
 
-/// Sessão persistida aberta para uma conexão autenticada.
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
-pub struct SessaoAberta {
-    /// Identificador da linha em `game.session`.
-    pub session_id: SessionId,
-    /// Conta dona da sessão resolvida pelo login.
-    pub account_id: AccountId,
-}
-
-/// Falha ao persistir a sessão de jogo.
-#[derive(Debug, Clone, PartialEq, Eq)]
-pub enum ErroSessaoPersistida {
-    /// Login autenticado não corresponde a uma conta ativa no banco.
-    ContaAusente,
-    /// A porta de persistência recusou ou não conseguiu concluir a operação.
-    Persistencia(StoreError),
-    /// O checkpoint explícito do release devolveu falhas de persistência.
-    Checkpoint(Vec<FalhaDePersistencia>),
-    /// Sessão com personagem selecionado liberada sem checkpoint injetado.
-    CheckpointAusente {
-        /// Sessão liberada.
-        sessao: SessionId,
-        /// Personagem selecionado na sessão.
-        personagem: CharacterId,
-    },
-    /// Sessão com personagem selecionado cujo checkpoint não gravou posição.
-    CheckpointSemPosicao {
-        /// Sessão liberada.
-        sessao: SessionId,
-        /// Personagem selecionado na sessão.
-        personagem: CharacterId,
-    },
-    /// Falha ao sincronizar a sessão com o mundo do canal.
-    Mundo(String),
-}
-
-impl fmt::Display for ErroSessaoPersistida {
-    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
-        match self {
-            Self::ContaAusente => write!(f, "conta ausente no banco"),
-            Self::Persistencia(erro) => write!(f, "{erro:?}"),
-            Self::Checkpoint(falhas) => {
-                write!(f, "checkpoint da sessão: {} falha(s)", falhas.len())
-            }
-            Self::CheckpointAusente { sessao, personagem } => write!(
-                f,
-                "checkpoint ausente na sessão {} com personagem {} selecionado",
-                sessao.get(),
-                personagem.get()
-            ),
-            Self::CheckpointSemPosicao { sessao, personagem } => write!(
-                f,
-                "nenhuma posição persistida no checkpoint da sessão {} com personagem {} selecionado",
-                sessao.get(),
-                personagem.get()
-            ),
-            Self::Mundo(motivo) => write!(f, "mundo da sessão: {motivo}"),
-        }
-    }
-}
-
-impl std::error::Error for ErroSessaoPersistida {}
-
-impl From<StoreError> for ErroSessaoPersistida {
-    fn from(erro: StoreError) -> Self {
-        Self::Persistencia(erro)
-    }
-}
+pub use erros::{ErroSessaoPersistida, SessaoAberta};
+use troca::erro_de_abertura;
+pub use troca::TrocaEmitida;
 
 /// Sessões persistidas de um processo de canal.
 #[derive(Clone)]
@@ -97,6 +38,10 @@ pub struct SessoesDoCanal {
     checkpoint: Option<Arc<dyn CheckpointDeSessao>>,
     relatorio: Option<Arc<dyn RelatorioDePosicoes>>,
     presenca: Option<Arc<dyn PresencaNoMundo>>,
+    conversa: Option<Arc<dyn ConversaNoCanal>>,
+    pub(super) chave_troca: Option<Arc<str>>,
+    pub(super) papel_sobrescrito: Option<PapelDoCanal>,
+    pub(super) relogio: Option<Arc<dyn RelogioDeParede>>,
 }
 
 impl SessoesDoCanal {
@@ -109,6 +54,10 @@ impl SessoesDoCanal {
             checkpoint: None,
             relatorio: None,
             presenca: None,
+            conversa: None,
+            chave_troca: None,
+            papel_sobrescrito: None,
+            relogio: None,
         }
     }
 
@@ -127,6 +76,10 @@ impl SessoesDoCanal {
             checkpoint: Some(checkpoint),
             relatorio: None,
             presenca: None,
+            conversa: None,
+            chave_troca: None,
+            papel_sobrescrito: None,
+            relogio: None,
         }
     }
 
@@ -138,39 +91,40 @@ impl SessoesDoCanal {
         checkpoint: Arc<dyn CheckpointDeSessao>,
         relatorio: Arc<dyn RelatorioDePosicoes>,
     ) -> Self {
-        Self {
-            repositorio,
-            canal,
-            checkpoint: Some(checkpoint),
-            relatorio: Some(relatorio),
-            presenca: None,
-        }
+        let mut sessoes = Self::com_checkpoint(repositorio, canal, checkpoint);
+        sessoes.relatorio = Some(relatorio);
+        sessoes
     }
 
     /// Abre a sessão de login para a conta ativa do login autenticado.
     ///
     /// # Errors
     ///
-    /// [`ErroSessaoPersistida::ContaAusente`] quando o login não tem conta ativa no banco e
+    /// [`ErroSessaoPersistida::ContaAusente`] quando o login não tem conta ativa no banco,
+    /// [`ErroSessaoPersistida::CanalRecusado`] quando o canal recusa a entrada e
     /// [`ErroSessaoPersistida::Persistencia`] quando a porta recusa ou falha.
     pub fn abrir_para_login(
         &self,
         login: &str,
         versao_cliente: i32,
     ) -> Result<SessaoAberta, ErroSessaoPersistida> {
-        let conta = self
+        let (conta, regras, origem) = self.resolver_conta_e_canal(login)?;
+        let sessao = self
             .repositorio
-            .conta_por_login(login)?
-            .ok_or(ErroSessaoPersistida::ContaAusente)?;
-        let sessao = self.repositorio.abrir_sessao(
-            conta,
-            self.canal.group_id(),
-            self.canal.channel(),
-            versao_cliente,
-        )?;
+            .abrir_sessao(
+                conta,
+                self.canal.group_id(),
+                self.canal.channel(),
+                versao_cliente,
+            )
+            .map_err(erro_de_abertura)?;
         Ok(SessaoAberta {
             session_id: sessao.session_id,
             account_id: sessao.account_id,
+            login: login.trim().to_ascii_lowercase(),
+            slot_permitido: None,
+            papel: regras.papel,
+            origem_papel: origem,
         })
     }
 
@@ -190,21 +144,42 @@ impl SessoesDoCanal {
     ///
     /// # Errors
     ///
-    /// [`ErroSessaoPersistida::Persistencia`] com o erro tipado da porta.
+    /// [`ErroSessaoPersistida::Persistencia`] quando a porta recusa ou falha.
     pub fn selecionar_personagem(
         &self,
         sessao: SessionId,
         personagem: CharacterId,
     ) -> Result<(), ErroSessaoPersistida> {
-        let conta = self
+        let snapshot = self
             .repositorio
             .carregar_sessao(sessao)?
-            .map(|snapshot| snapshot.account_id)
-            .ok_or(StoreError::NotFound)?;
+            .ok_or(ErroSessaoPersistida::Persistencia(StoreError::NotFound))?;
+        let conta = snapshot.account_id;
         self.repositorio
             .selecionar_personagem(sessao, conta, personagem)?;
-        self.entrar_no_mundo(sessao, conta, personagem)?;
+        let resumo = self.entrar_no_mundo(sessao, conta, personagem)?;
+        if let Some(resumo) = resumo.filter(|_| self.tem_conversa()) {
+            let atributos = self.repositorio.atributos_de_chat(personagem, conta)?;
+            let nome = codificar_cp1252(&resumo.name)
+                .map_err(|erro| ErroSessaoPersistida::Conversa(erro.to_string()))?;
+            self.registrar_na_conversa(
+                sessao,
+                PresencaDeChat {
+                    nome,
+                    posicao: resumo.posicao_inicial(),
+                    party: atributos.party,
+                    guilda: atributos.guilda,
+                    staff: atributos.staff,
+                },
+            );
+        }
         Ok(())
+    }
+
+    /// Canal deste processo.
+    #[must_use]
+    pub fn canal(&self) -> Canal {
+        self.canal
     }
 
     /// Libera a sessão uma vez com o motivo informado.
@@ -244,6 +219,7 @@ impl SessoesDoCanal {
             .repositorio
             .liberar_sessao(sessao, motivo)
             .map_err(ErroSessaoPersistida::from);
+        self.sair_da_conversa(sessao);
         self.sair_do_mundo(sessao);
         if let Some(relatorio) = &self.relatorio {
             relatorio.limpar_sessao(sessao);

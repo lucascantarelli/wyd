@@ -4,7 +4,6 @@
 //! servidor só encadeia os casos de uso do `wyd-core` e cumpre a porta
 //! [`RepositorioSessao`]. A conexão de produção usa `WYD_DB_URL_GAME` (`wyd_game`).
 
-use std::env;
 use std::time::Duration;
 
 use sqlx::postgres::PgPoolOptions;
@@ -13,20 +12,16 @@ use tokio::runtime::Runtime;
 use wyd_core::modelo::id::{AccountId, CharacterId, SessionId};
 use wyd_core::modelo::personagem::PersonagemResumo;
 use wyd_core::modelo::sessao::{CharacterSnapshot, ReleaseReason, SessionSnapshot};
-use wyd_core::porta::core_repository::{CoreRepository, StoreError};
+use wyd_core::porta::core_repository::{CoreRepository, InvariantViolation, StoreError};
 use wyd_db::adaptador::postgres::core_repository::AdaptadorCore;
 use wyd_db::pool::Pool;
 
-use super::entrega::DSN_ENV;
-use crate::porta::repositorio_sessao::RepositorioSessao;
+mod ambiente;
+pub use ambiente::url_do_ambiente;
 
-/// DSN do papel `wyd_game` para sessão/personagem; vazia ou ausente desliga a persistência.
-#[must_use]
-pub fn url_do_ambiente() -> Option<String> {
-    let url = env::var(DSN_ENV).ok()?;
-    let url = url.trim();
-    (!url.is_empty()).then(|| url.to_owned())
-}
+use crate::dominio::canal_regras::{ConfiguracaoDoCanal, EstadoDoCanal, PapelDoCanal};
+use crate::dominio::conversa::AtributosDeChat;
+use crate::porta::repositorio_sessao::RepositorioSessao;
 
 /// Adaptador PostgreSQL de sessão/personagem do canal.
 pub struct SessaoPostgres {
@@ -88,6 +83,27 @@ impl SessaoPostgres {
         }
     }
 
+    /// Verdadeiro quando o banco configurado responde a `SELECT 1` em até 1 s.
+    ///
+    /// Não registra DSN nem erro do driver; devolve só o estado para a sonda `/ready`.
+    #[must_use]
+    pub fn banco_alcancavel(&self) -> bool {
+        match &self.runtime {
+            Some(runtime) => runtime.block_on(banco_responde(&self.pool)),
+            None => match tokio::runtime::Handle::try_current() {
+                Ok(handle)
+                    if matches!(
+                        handle.runtime_flavor(),
+                        tokio::runtime::RuntimeFlavor::MultiThread
+                    ) =>
+                {
+                    tokio::task::block_in_place(|| handle.block_on(banco_responde(&self.pool)))
+                }
+                _ => false,
+            },
+        }
+    }
+
     pub(super) fn core(&self) -> AdaptadorCore {
         AdaptadorCore::de(Pool::de(self.pool.clone()))
     }
@@ -98,6 +114,15 @@ impl SessaoPostgres {
             None => operacao(),
         }
     }
+}
+
+async fn banco_responde(pool: &PgPool) -> bool {
+    tokio::time::timeout(
+        Duration::from_secs(1),
+        sqlx::query_scalar::<_, i32>("SELECT 1").fetch_one(pool),
+    )
+    .await
+    .is_ok_and(|resultado| resultado.is_ok())
 }
 
 impl RepositorioSessao for SessaoPostgres {
@@ -166,87 +191,66 @@ impl RepositorioSessao for SessaoPostgres {
     fn listar_personagens(&self, conta: AccountId) -> Result<Vec<PersonagemResumo>, StoreError> {
         self.em_contexto(|| self.core().listar_personagens(conta))
     }
+
+    fn abrir_sessao_com_troca(
+        &self,
+        conta: AccountId,
+        grupo: i16,
+        canal: i16,
+        versao_cliente: i32,
+        digest: [u8; 32],
+        expira_em: i64,
+    ) -> Result<SessionSnapshot, StoreError> {
+        self.em_contexto(|| {
+            let mut repositorio = self.core();
+            wyd_core::aplicacao::sessao::abrir_sessao_com_troca(
+                &mut repositorio,
+                conta,
+                grupo,
+                canal,
+                versao_cliente,
+                digest,
+                expira_em,
+            )
+            .map(|recibo| recibo.estado_final)
+        })
+    }
+
+    fn atributos_de_chat(
+        &self,
+        personagem: CharacterId,
+        conta: AccountId,
+    ) -> Result<AtributosDeChat, StoreError> {
+        let lidos = self.em_contexto(|| self.core().atributos_de_chat(personagem, conta))?;
+        let padrao = AtributosDeChat::padrao();
+        Ok(lidos.map_or(padrao, |banco| AtributosDeChat {
+            party: None,
+            guilda: banco.guilda.and_then(|id| u64::try_from(id).ok()),
+            staff: banco.staff,
+        }))
+    }
+
+    fn estado_do_canal(&self, grupo: i16, canal: i16) -> Result<Option<EstadoDoCanal>, StoreError> {
+        self.em_contexto(|| {
+            let Some(linha) = self.core().canal_do_grupo(grupo, canal)? else {
+                return Ok(None);
+            };
+            let papel = PapelDoCanal::de_texto(&linha.role)
+                .ok_or(StoreError::InvariantViolation(InvariantViolation::Other))?;
+            let sessoes_vivas = u32::try_from(linha.sessoes_vivas)
+                .map_err(|_| StoreError::InvariantViolation(InvariantViolation::Other))?;
+            Ok(Some(EstadoDoCanal {
+                configuracao: ConfiguracaoDoCanal {
+                    enabled: linha.enabled,
+                    max_players: linha.max_players,
+                    maintenance: linha.maintenance,
+                    papel,
+                },
+                sessoes_vivas,
+            }))
+        })
+    }
 }
 
 #[cfg(test)]
-mod testes {
-    use std::time::Duration;
-
-    use super::*;
-
-    fn sem_servidor() -> SessaoPostgres {
-        let runtime = tokio::runtime::Builder::new_multi_thread()
-            .worker_threads(1)
-            .enable_all()
-            .build()
-            .expect("runtime");
-        let pool = runtime.block_on(async {
-            PgPoolOptions::new()
-                .max_connections(1)
-                .acquire_timeout(Duration::from_millis(100))
-                .connect_lazy("postgres://127.0.0.1:1/wyd")
-                .expect("pool")
-        });
-        SessaoPostgres {
-            pool,
-            runtime: Some(runtime),
-        }
-    }
-
-    #[tokio::test]
-    async fn conectar_sem_servidor_devolve_erro() {
-        assert!(SessaoPostgres::conectar("postgres://127.0.0.1:1/wyd")
-            .await
-            .is_err());
-    }
-
-    #[test]
-    fn abrir_sem_servidor_falha_na_primeira_consulta() {
-        let adaptador = SessaoPostgres::abrir("postgres://127.0.0.1:1/wyd")
-            .expect("pool preguiçoso não exige servidor no boot");
-        let indisponivel = |erro: StoreError| {
-            assert!(matches!(erro, StoreError::Unavailable { .. }), "{erro:?}");
-        };
-        indisponivel(adaptador.conta_por_login("teste01").expect_err("conta"));
-        let curto = sem_servidor();
-        indisponivel(
-            curto
-                .abrir_sessao(AccountId::novo(1), 1, 1, 7662)
-                .expect_err("abertura"),
-        );
-        indisponivel(
-            curto
-                .selecionar_personagem(SessionId::novo(1), AccountId::novo(1), CharacterId::novo(1))
-                .expect_err("seleção"),
-        );
-        indisponivel(
-            curto
-                .liberar_sessao(SessionId::novo(1), ReleaseReason::Disconnect)
-                .expect_err("liberação"),
-        );
-        indisponivel(
-            curto
-                .carregar_sessao(SessionId::novo(1))
-                .expect_err("leitura de sessão"),
-        );
-        indisponivel(
-            curto
-                .carregar_personagem(CharacterId::novo(1), AccountId::novo(1))
-                .expect_err("leitura de personagem"),
-        );
-        indisponivel(
-            curto
-                .listar_personagens(AccountId::novo(1))
-                .expect_err("listagem de personagens"),
-        );
-    }
-
-    #[test]
-    fn abrir_com_url_invalida_devolve_erro_sem_vazar_dsn() {
-        let erro = SessaoPostgres::abrir("postgres://usuario:segredo@[::1/wyd")
-            .err()
-            .expect("URL inválida falha no boot");
-        assert!(erro.contains("URL inválida"), "{erro}");
-        assert!(!erro.contains("segredo"), "{erro}");
-    }
-}
+mod testes;

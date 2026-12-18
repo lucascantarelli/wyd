@@ -38,7 +38,7 @@ pub struct ServiceMetrics {
     channels: u64,
     status_requests: AtomicU64,
     health_failures: AtomicU64,
-    net: wyd_net::observability::Metricas,
+    net: Arc<wyd_net::observability::Metricas>,
 }
 
 impl ServiceMetrics {
@@ -58,8 +58,14 @@ impl ServiceMetrics {
             channels: channels as u64,
             status_requests: AtomicU64::new(0),
             health_failures: AtomicU64::new(0),
-            net: wyd_net::observability::Metricas::novas(),
+            net: Arc::new(wyd_net::observability::Metricas::novas()),
         }
+    }
+
+    /// Métricas de rede compartilhadas com o listener CPSock.
+    #[must_use]
+    pub fn rede(&self) -> Arc<wyd_net::observability::Metricas> {
+        Arc::clone(&self.net)
     }
 
     /// Texto Prometheus do processo.

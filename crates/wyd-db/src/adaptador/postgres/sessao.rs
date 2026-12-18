@@ -13,6 +13,14 @@ pub(crate) struct SessionRow {
     pub(crate) released_reason: Option<String>,
 }
 
+/// Linha de `game.server_channel` travada para admissão de sessão.
+pub(crate) struct ChannelRuleRow {
+    pub(crate) enabled: bool,
+    pub(crate) max_players: Option<i32>,
+    pub(crate) maintenance: Option<bool>,
+    pub(crate) role: Option<String>,
+}
+
 /// Estado mínimo da sessão travada para as operações da UoW.
 pub(crate) struct SessionLockRow {
     pub(crate) account_id: i64,
@@ -70,6 +78,46 @@ pub(crate) async fn session_lock(
             })
         })
         .transpose()
+}
+
+/// Trava a linha do canal para serializar a checagem de capacidade.
+pub(crate) async fn channel_lock(
+    conn: &mut PgConnection,
+    group_id: i16,
+    channel: i16,
+) -> Result<Option<ChannelRuleRow>, sqlx::Error> {
+    let found = sqlx::query(
+        "SELECT enabled, max_players, maintenance, role\n           FROM game.server_channel\n          WHERE group_id = $1 AND channel = $2 AND channel > 0\n          FOR UPDATE",
+    )
+    .bind(group_id)
+    .bind(channel)
+    .fetch_optional(&mut *conn)
+    .await?;
+    found
+        .map(|line| {
+            Ok(ChannelRuleRow {
+                enabled: line.try_get("enabled")?,
+                max_players: line.try_get("max_players")?,
+                maintenance: line.try_get("maintenance")?,
+                role: line.try_get("role")?,
+            })
+        })
+        .transpose()
+}
+
+/// Conta as sessões vivas do grupo e canal no instante da transação.
+pub(crate) async fn channel_live_sessions(
+    conn: &mut PgConnection,
+    group_id: i16,
+    channel: i16,
+) -> Result<i64, sqlx::Error> {
+    sqlx::query_scalar(
+        "SELECT count(*)::bigint\n           FROM game.session\n          WHERE group_id = $1 AND channel = $2 AND released_at IS NULL",
+    )
+    .bind(group_id)
+    .bind(channel)
+    .fetch_one(&mut *conn)
+    .await
 }
 
 /// Abre uma sessão viva com personagem nulo e devolve o identificador gerado.

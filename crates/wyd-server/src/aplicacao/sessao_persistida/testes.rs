@@ -40,7 +40,6 @@ impl RepositorioSessao for RepositorioFalso {
         self.anotar(format!("conta:{login}"));
         Ok(self.conta)
     }
-
     fn abrir_sessao(
         &self,
         conta: AccountId,
@@ -54,7 +53,6 @@ impl RepositorioSessao for RepositorioFalso {
             None => Err(StoreError::Unavailable { retryable: false }),
         }
     }
-
     fn selecionar_personagem(
         &self,
         sessao: SessionId,
@@ -72,7 +70,6 @@ impl RepositorioSessao for RepositorioFalso {
             None => Ok(()),
         }
     }
-
     fn liberar_sessao(&self, sessao: SessionId, motivo: ReleaseReason) -> Result<(), StoreError> {
         self.anotar(format!("liberar:{}:{motivo:?}", sessao.get()));
         match &self.erro {
@@ -80,7 +77,6 @@ impl RepositorioSessao for RepositorioFalso {
             None => Ok(()),
         }
     }
-
     fn carregar_sessao(&self, sessao: SessionId) -> Result<Option<SessionSnapshot>, StoreError> {
         self.anotar(format!("carregar:{}", sessao.get()));
         match &self.erro {
@@ -88,7 +84,6 @@ impl RepositorioSessao for RepositorioFalso {
             None => Ok(self.sessao.clone().filter(|item| item.session_id == sessao)),
         }
     }
-
     fn carregar_personagem(
         &self,
         personagem: CharacterId,
@@ -97,7 +92,6 @@ impl RepositorioSessao for RepositorioFalso {
         self.anotar(format!("personagem:{}:{}", personagem.get(), conta.get()));
         Ok(None)
     }
-
     fn listar_personagens(&self, conta: AccountId) -> Result<Vec<PersonagemResumo>, StoreError> {
         self.anotar(format!("listar:{}", conta.get()));
         Ok(self.personagens.clone())
@@ -142,6 +136,10 @@ fn abre_sessao_no_canal_e_versao_do_login() {
         SessaoAberta {
             session_id: SessionId::novo(11),
             account_id: conta,
+            login: String::from("teste01"),
+            slot_permitido: None,
+            papel: crate::dominio::canal_regras::PapelDoCanal::Normal,
+            origem_papel: crate::dominio::canal_regras::OrigemDoPapel::Banco,
         }
     );
     assert_eq!(
@@ -153,16 +151,9 @@ fn abre_sessao_no_canal_e_versao_do_login() {
     );
 }
 
-#[test]
-fn login_sem_conta_ativa_nao_chama_abertura() {
-    let repo = Arc::new(RepositorioFalso::default());
-    let erro = servico(Arc::clone(&repo))
-        .abrir_para_login("sumido", 7662)
-        .expect_err("conta ausente");
-    assert_eq!(erro, ErroSessaoPersistida::ContaAusente);
-    assert_eq!(erro.to_string(), "conta ausente no banco");
-    assert_eq!(repo.chamadas(), vec![String::from("conta:sumido")]);
-}
+mod canal;
+mod extra;
+mod token;
 
 #[test]
 fn falha_da_porta_vira_erro_de_persistencia() {

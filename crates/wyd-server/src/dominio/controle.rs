@@ -1,7 +1,58 @@
 //! Regras puras do controle administrativo: comandos, token e papel.
 
+use serde_json::Value;
+
 /// Maior corpo JSON aceito pelo controle.
 pub const MAX_CORPO: usize = 8 * 1024;
+/// Tamanho máximo da mensagem de broadcast, em caracteres (contrato do admin).
+pub const MENSAGEM_MAX: usize = 200;
+/// Menor grupo aceito no escopo de canal (`game.server_channel`).
+pub const GRUPO_MIN: i16 = 0;
+/// Maior grupo aceito no escopo de canal (`game.server_channel`).
+pub const GRUPO_MAX: i16 = 9;
+/// Menor canal jogável aceito no escopo (`game.server_channel`).
+pub const CANAL_MIN: i16 = 1;
+/// Maior canal jogável aceito no escopo (`game.server_channel`).
+pub const CANAL_MAX: i16 = 10;
+
+/// Escopo de entrega de um broadcast.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum EscopoBroadcast {
+    /// Todos os jogadores conectados ao processo.
+    Todos,
+    /// Somente quando o processo é o canal informado.
+    Canal {
+        /// Grupo da instalação.
+        grupo: i16,
+        /// Canal jogável.
+        canal: i16,
+    },
+}
+
+impl EscopoBroadcast {
+    /// Confere as faixas do contrato de canal.
+    #[must_use]
+    pub fn valido(self) -> bool {
+        match self {
+            Self::Todos => true,
+            Self::Canal { grupo, canal } => {
+                (GRUPO_MIN..=GRUPO_MAX).contains(&grupo) && (CANAL_MIN..=CANAL_MAX).contains(&canal)
+            }
+        }
+    }
+
+    /// `true` quando o escopo alcança o processo do grupo/canal informado.
+    #[must_use]
+    pub fn alcanca(self, grupo: i16, canal: i16) -> bool {
+        match self {
+            Self::Todos => true,
+            Self::Canal {
+                grupo: alvo_grupo,
+                canal: alvo_canal,
+            } => alvo_grupo == grupo && alvo_canal == canal,
+        }
+    }
+}
 
 /// Comando aceito e ainda não aplicado ao canal.
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -15,8 +66,8 @@ pub enum Comando {
     Broadcast {
         /// Texto da mensagem.
         message: String,
-        /// Escopo recebido (`all`, `group_id:channel` ou `channel`).
-        escopo: String,
+        /// Escopo já validado e tipado.
+        escopo: EscopoBroadcast,
     },
 }
 
@@ -31,6 +82,12 @@ pub enum ErroComando {
     SessaoInvalida,
     /// `message` de broadcast vazia.
     MensagemVazia,
+    /// `message` acima do limite do contrato.
+    MensagemLonga,
+    /// `scope` fora das formas aceitas ou com coordenadas inválidas.
+    EscopoInvalido,
+    /// JSON malformado ou corpo que não é objeto.
+    CorpoInvalido,
 }
 
 /// Registro de auditoria em memória do processo.
@@ -45,32 +102,45 @@ pub struct Auditoria {
 }
 
 impl Comando {
-    /// Interpreta o corpo JSON simples usado pelo controle.
+    /// Interpreta o corpo JSON do controle, incluindo o `scope` objeto do `wyd-admin`.
     ///
     /// # Errors
     ///
-    /// [`ErroComando`] quando falta campo, a ação é desconhecida, a sessão é inválida ou a
-    /// mensagem de broadcast é vazia.
+    /// [`ErroComando`] quando o JSON é inválido, falta campo, a ação é desconhecida, a sessão
+    /// é inválida, a mensagem ou o escopo violam o contrato.
     pub fn de_json(corpo: &str) -> Result<Self, ErroComando> {
-        let acao = campo(corpo, "action").ok_or(ErroComando::CampoAusente)?;
-        match acao.as_str() {
+        let valor: Value = serde_json::from_str(corpo).map_err(|_| ErroComando::CorpoInvalido)?;
+        let objeto = valor.as_object().ok_or(ErroComando::CorpoInvalido)?;
+        let acao = match objeto.get("action") {
+            Some(Value::String(texto)) => texto.as_str(),
+            Some(_) => return Err(ErroComando::AcaoDesconhecida),
+            None => return Err(ErroComando::CampoAusente),
+        };
+        match acao {
             "kick" => {
-                let sessao = campo(corpo, "session_id").ok_or(ErroComando::CampoAusente)?;
+                let sessao = objeto.get("session_id").ok_or(ErroComando::CampoAusente)?;
                 let session_id = sessao
-                    .parse::<u64>()
-                    .map_err(|_| ErroComando::SessaoInvalida)?;
-                if session_id == 0 {
-                    return Err(ErroComando::SessaoInvalida);
-                }
+                    .as_u64()
+                    .filter(|id| *id > 0)
+                    .ok_or(ErroComando::SessaoInvalida)?;
                 Ok(Self::Kick { session_id })
             }
             "broadcast" => {
-                let message = campo(corpo, "message").ok_or(ErroComando::CampoAusente)?;
-                if message.is_empty() {
+                let message = objeto
+                    .get("message")
+                    .and_then(Value::as_str)
+                    .ok_or(ErroComando::CampoAusente)?;
+                if message.trim().is_empty() {
                     return Err(ErroComando::MensagemVazia);
                 }
-                let escopo = campo(corpo, "scope").unwrap_or_else(|| String::from("all"));
-                Ok(Self::Broadcast { message, escopo })
+                if message.chars().count() > MENSAGEM_MAX {
+                    return Err(ErroComando::MensagemLonga);
+                }
+                let escopo = escopo_de(objeto.get("scope"))?;
+                Ok(Self::Broadcast {
+                    message: message.to_string(),
+                    escopo,
+                })
             }
             _ => Err(ErroComando::AcaoDesconhecida),
         }
@@ -83,6 +153,65 @@ impl Comando {
             Self::Kick { .. } => "kick",
             Self::Broadcast { .. } => "broadcast",
         }
+    }
+}
+
+fn escopo_de(valor: Option<&Value>) -> Result<EscopoBroadcast, ErroComando> {
+    let Some(valor) = valor else {
+        return Ok(EscopoBroadcast::Todos);
+    };
+    let escopo = match valor {
+        Value::String(texto) => match texto.as_str() {
+            "all" => EscopoBroadcast::Todos,
+            outro => {
+                let (grupo, canal) = outro.split_once(':').ok_or(ErroComando::EscopoInvalido)?;
+                return escopo_de_canal(grupo, canal);
+            }
+        },
+        Value::Object(mapa) => {
+            let todos = mapa.get("all");
+            let grupo = mapa.get("group_id");
+            let canal = mapa.get("channel");
+            match (todos, grupo, canal) {
+                (Some(Value::Bool(true)), None, None) => EscopoBroadcast::Todos,
+                (None, Some(grupo), Some(canal)) => {
+                    let grupo = grupo
+                        .as_i64()
+                        .and_then(|valor| i16::try_from(valor).ok())
+                        .ok_or(ErroComando::EscopoInvalido)?;
+                    let canal = canal
+                        .as_i64()
+                        .and_then(|valor| i16::try_from(valor).ok())
+                        .ok_or(ErroComando::EscopoInvalido)?;
+                    let escopo = EscopoBroadcast::Canal { grupo, canal };
+                    if !escopo.valido() {
+                        return Err(ErroComando::EscopoInvalido);
+                    }
+                    escopo
+                }
+                _ => return Err(ErroComando::EscopoInvalido),
+            }
+        }
+        _ => return Err(ErroComando::EscopoInvalido),
+    };
+    if !escopo.valido() {
+        return Err(ErroComando::EscopoInvalido);
+    }
+    Ok(escopo)
+}
+
+fn escopo_de_canal(grupo: &str, canal: &str) -> Result<EscopoBroadcast, ErroComando> {
+    let grupo = grupo
+        .parse::<i16>()
+        .map_err(|_| ErroComando::EscopoInvalido)?;
+    let canal = canal
+        .parse::<i16>()
+        .map_err(|_| ErroComando::EscopoInvalido)?;
+    let escopo = EscopoBroadcast::Canal { grupo, canal };
+    if escopo.valido() {
+        Ok(escopo)
+    } else {
+        Err(ErroComando::EscopoInvalido)
     }
 }
 
@@ -100,21 +229,6 @@ pub fn papel_permitido(papel: Option<&str>) -> bool {
     !papel.is_some_and(|valor| valor.eq_ignore_ascii_case("member"))
 }
 
-fn campo(corpo: &str, nome: &str) -> Option<String> {
-    let chave = format!("\"{nome}\"");
-    let inicio = corpo.find(&chave)? + chave.len();
-    let resto = corpo[inicio..].trim_start();
-    let resto = resto.strip_prefix(':')?.trim_start();
-    if let Some(resto) = resto.strip_prefix('"') {
-        let fim = resto.find('"')?;
-        return Some(resto[..fim].to_string());
-    }
-    let fim = resto
-        .find(|c: char| c == ',' || c == '}' || c.is_whitespace())
-        .unwrap_or(resto.len());
-    Some(resto[..fim].to_string())
-}
-
 fn iguais(a: &str, b: &str) -> bool {
     if a.len() != b.len() {
         return false;
@@ -126,74 +240,5 @@ fn iguais(a: &str, b: &str) -> bool {
 }
 
 #[cfg(test)]
-mod testes {
-    use super::*;
-
-    #[test]
-    fn interpreta_kick_e_broadcast_com_escopo_padrao() {
-        assert_eq!(
-            Comando::de_json("{\"action\":\"kick\",\"session_id\":88}"),
-            Ok(Comando::Kick { session_id: 88 })
-        );
-        assert_eq!(
-            Comando::de_json("{\"action\":\"broadcast\",\"message\":\"oi\"}"),
-            Ok(Comando::Broadcast {
-                message: String::from("oi"),
-                escopo: String::from("all"),
-            })
-        );
-        assert_eq!(
-            Comando::de_json("{\"action\":\"broadcast\",\"message\":\"oi\",\"scope\":\"1:2\"}"),
-            Ok(Comando::Broadcast {
-                message: String::from("oi"),
-                escopo: String::from("1:2"),
-            })
-        );
-    }
-
-    #[test]
-    fn recusa_campos_e_valores_invalidos_com_motivo_tipado() {
-        assert_eq!(Comando::de_json("{}"), Err(ErroComando::CampoAusente));
-        assert_eq!(
-            Comando::de_json("{\"action\":\"nada\"}"),
-            Err(ErroComando::AcaoDesconhecida)
-        );
-        assert_eq!(
-            Comando::de_json("{\"action\":\"kick\"}"),
-            Err(ErroComando::CampoAusente)
-        );
-        assert_eq!(
-            Comando::de_json("{\"action\":\"kick\",\"session_id\":0}"),
-            Err(ErroComando::SessaoInvalida)
-        );
-        assert_eq!(
-            Comando::de_json("{\"action\":\"kick\",\"session_id\":\"x\"}"),
-            Err(ErroComando::SessaoInvalida)
-        );
-        assert_eq!(
-            Comando::de_json("{\"action\":\"broadcast\"}"),
-            Err(ErroComando::CampoAusente)
-        );
-        assert_eq!(
-            Comando::de_json("{\"action\":\"broadcast\",\"message\":\"\"}"),
-            Err(ErroComando::MensagemVazia)
-        );
-    }
-
-    #[test]
-    fn token_vazio_fecha_e_token_certo_autoriza() {
-        assert!(!autorizar_token("", ""));
-        assert!(!autorizar_token("segredo", ""));
-        assert!(!autorizar_token("outro", "segredo"));
-        assert!(!autorizar_token("segredx", "segredo"));
-        assert!(autorizar_token(" segredo ", "segredo"));
-    }
-
-    #[test]
-    fn papel_member_e_negado_e_ausente_ou_admin_e_permitido() {
-        assert!(!papel_permitido(Some("member")));
-        assert!(!papel_permitido(Some("MEMBER")));
-        assert!(papel_permitido(None));
-        assert!(papel_permitido(Some("admin")));
-    }
-}
+#[path = "controle_testes.rs"]
+mod testes;

@@ -44,7 +44,7 @@ Tabela de campo sem direção reprova.
 
 | O que | Dono | Regra |
 |---|---|---|
-| `Opcode`, flags, `KEY_TABLE` | gerador versionado | valor não se digita à mão em página; a linha cita o gerador |
+| `Opcode`, flags, `KEY_TABLE` | gerador versionado `wyd-protocol-gerar` em `src/bin/gerar/` com entrada `entrada/7662/`; tabela congelada em `src/gerado/` (versão 7662) | valor não se digita à mão em página; a linha cita `src/gerado/mod.rs`, o teste de diff e o teste de integridade |
 | nome de mensagem, família, observação | texto | toda linha aponta payload e golden |
 | offset, tipo, tamanho, faixa | página de payload | quatro colunas obrigatórias, com proveniência |
 

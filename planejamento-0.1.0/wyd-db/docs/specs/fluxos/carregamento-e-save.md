@@ -88,8 +88,8 @@ operação de escrita separada; a leitura do personagem não altera `game.sessio
    atomicidade é necessária. O `wyd-db` é dono da transação; o core é dono da ordem e do conteúdo.
 5. O adapter do contrato C4 está implementado em `crates/wyd-db/src/adaptador/postgres/core_repository/`
    (`AdaptadorCore`): `load_session`/`load_character` usam o SQL de `adaptador/postgres/{sessao,personagem}/`;
-   `commit` abre uma transação e aplica `OpenSession`/`SelectCharacter`/`ReleaseSession`/`SaveCharacterPosition`
-   na ordem, com rollback total em falha (`V`, 2026-12-16, 8 cenários em `tests/sistema/core_repository.rs`).
+   `commit` abre uma transação e aplica `OpenSession`/`OpenSessionWithHandoff`/`SelectCharacter`/`ReleaseSession`/`SaveCharacterPosition`
+   na ordem, com rollback total em falha (13 cenários em `tests/sistema/core_repository.rs`, incluindo o handoff atômico desde 2026-12-17).
    O save em lote continua em `adaptador/postgres/gateway/salvar_personagem/` (`WYDDB-017`).
 
 ## 4. Save em lote — planejado, não fechado
@@ -172,7 +172,7 @@ fronteira hot/cold fica em `../../arquitetura/fronteira-hot-cold.md`.
 
 | Item | Tipo | Por que não está fechado | Dono / marco |
 |---|---|---|---|
-| adaptador C4 | interna | implementado em 2026-12-16 em `adaptador/postgres/core_repository/` (leitura, commit transacional, idempotência, posição e mapeamento tipado), com 8 cenários em `tests/sistema/core_repository.rs` | fechada para C4 (`WYDDB-016`) |
+| adaptador C4 | interna | implementado em 2026-12-16 em `adaptador/postgres/core_repository/` (leitura, commit transacional, idempotência, posição e mapeamento tipado), com 13 cenários em `tests/sistema/core_repository.rs` | fechada para C4 (`WYDDB-016`) |
 | conjunto exato de `CharacterSnapshot` | interna | “campos que a regra do primeiro domínio exigir” não enumerado; o snapshot carrega as colunas de `0006`/`0035` | `wyd-core` + `wyd-db` |
 | versão otimista | schema | resolvida em 2026-12-02: `version` com CAS (`0035`) | fechada |
 | posição e cena atuais | schema | posição resolvida em `0035` (`pos_x`/`pos_y`); **cena** continua sem coluna | schema futuro, `LCORE-02` |

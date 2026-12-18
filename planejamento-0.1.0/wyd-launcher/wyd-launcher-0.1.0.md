@@ -11,8 +11,12 @@ foram executadas (158 testes verdes no launcher e 21 na UI naquele marco). As fa
 da UI foram executadas em **2026-12-16** (58 testes verdes na UI no Linux: 13 de estado + 42 de
 comando + 3 guardas; `main.rs` com 65 linhas; página em `web/{index.html,estilo.css,tela.js}` com
 478 linhas; `tests/guardas.rs` fecha importação/borda Tauri/teto 300 por nome); o smoke Windows/WebView
-(`U5`) está bloqueado por Windows/MSVC/WebView2 e foi pulado; o próximo item não bloqueado da fila é
-`C4` do `wyd-core`.
+(`U5`) está bloqueado por Windows/MSVC/WebView2 e foi pulado; não há item pendente não bloqueado no launcher; a `N3`, a `N4` e a `N5` do `wyd-net` foram fechadas em 2026-12-17 (perfil medido de `LNET-01` no listener
+CPSock, recusa tipada, adaptador Tokio consumido pelo CPSock e guarda de importação/300 linhas em
+`tests/guardas.rs` + `tests/guardas/regras.rs`; 68 testes verdes, cobertura 89,03% linhas/89,77% regiões e
+verificação na §4.6.3/§4.6.4); o plano `N0`–`N5` está concluído e não há próximo item executável
+desbloqueado na fila. `Q-LC-1/2/4`,
+`G-19`, `U5` e `LLCH-04` seguem com os bloqueios registrados na fila de 2026-12-17.
 
 ## 1. Escopo
 

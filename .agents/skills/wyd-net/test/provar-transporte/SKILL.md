@@ -32,7 +32,7 @@ Não use para regra de jogo (`implementar-regra-de-dominio`) nem para DDL (`prov
 |---|---|---|
 | Plano | `planejamento-0.1.0/wyd-net/docs/planos/reorganizacao-em-camadas.md` | alvos, casos e fases |
 | Código | `crates/wyd-net/` | transporte |
-| Testes | `crates/wyd-net/tests/` | prova, hoje vazia |
+| Testes | `crates/wyd-net/tests/` | 6 alvos (`adaptador_tokio`, `carga`, `guardas`, `integracao`, `rede`, `sessao`) + `tests/guardas/regras.rs`; 68 testes verdes; `tests/guardas.rs` fecha importação/camada, `tokio` de produção só em `adaptador/tokio`, IO/relógio fora do adaptador e teto de 300 em `src/` (árvore real e sintética) |
 | Protocolo | `wyd-protocol/docs/` | golden e layout |
 
 ## Como verificar
@@ -41,8 +41,7 @@ Não use para regra de jogo (`implementar-regra-de-dominio`) nem para DDL (`prov
 cargo test --manifest-path crates/wyd-net/Cargo.toml --all-targets
 ```
 
-Nenhum teste usa `sleep` como sincronização; timeout é explícito. `LNET-01` continua aberta até a
-medição de P99 e limite em CI efêmero.
+Nenhum teste usa `sleep` como sincronização; timeout é explícito. `LNET-01` fechou pela medição de P99 e limite em loopback no Compose em 2026-12-17 (`planejamento-0.1.0/wyd-ops/docs/planos/medicoes-lnet-01-lbot-03.md` §4.6.2); a `N3` foi fechada em 2026-12-17 com o perfil medido em `modelo/perfil.rs`, portas/aplicação, recusa tipada (`MotivoDeRecusa`) e testes de motivo em `tests/rede.rs` e `cpsock/testes_rede.rs` (verificação em loopback na §4.6.3); a `N4` moveu TCP/tasks/timeouts para `adaptador/tokio` (verificação na §4.6.4) e a `N5` fechou em 2026-12-17 a guarda de importação/300 linhas em `tests/guardas.rs` + `tests/guardas/regras.rs` (68 testes verdes no crate e cobertura de `src/` mantida em 89,03% linhas/89,77% regiões); o plano `N0`–`N5` está concluído e não há próximo item executável desbloqueado na fila.
 
 ## Quando parar e perguntar
 

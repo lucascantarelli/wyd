@@ -27,6 +27,16 @@ pub fn mul_bps(value: u32, bps: u32) -> u32 {
 /// O divisor zero é erro de chamada; `None` evita um pânico no meio do tick.
 #[must_use]
 pub fn div_round(numerador: u64, denominador: u64) -> Option<u64> {
+    div_round_u128(u128::from(numerador), u128::from(denominador))
+        .map(|valor| u64::try_from(valor).unwrap_or(u64::MAX))
+}
+
+/// Divide em `u128` com arredondamento meio-para-longe-do-zero, sem `f64`.
+///
+/// Usado pelas fórmulas que multiplicam entradas antes de dividir (`economia` e `movimento`).
+/// O divisor zero devolve `None`.
+#[must_use]
+pub fn div_round_u128(numerador: u128, denominador: u128) -> Option<u128> {
     if denominador == 0 {
         return None;
     }

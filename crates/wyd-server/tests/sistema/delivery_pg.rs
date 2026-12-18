@@ -11,28 +11,17 @@
 //! não credita de novo. A limpeza apaga só as fixtures deste teste, sem truncar dados de outros
 //! testes que compartilham a base. Sem `WYD_SERVER_TEST_URL`/`WYD_DB_TEST_DSN`, retorna sem rodar.
 
-use std::env;
 use std::time::Duration;
 
 use sqlx::postgres::PgPoolOptions;
 use sqlx::PgPool;
 use wyd_server::adaptador::saida::postgres::{Config, Dreno};
 
+use super::login_comum::{url_setup, url_wyd_game};
+
 const HASH: &str = "$argon2id$v=19$m=8,t=1,p=1$c2FsdA$Zml4dHVyZQ";
 const CHAVE_OK: &str = "00000000-0000-4000-8000-000000000001";
 const CHAVE_FALHA: &str = "00000000-0000-4000-8000-000000000002";
-
-fn url_setup() -> Option<String> {
-    env::var("WYD_SERVER_TEST_URL")
-        .or_else(|_| env::var("WYD_DB_TEST_DSN"))
-        .ok()
-}
-
-/// DSN que abre a conexão como superusuário e troca para `wyd_game` no startup.
-fn url_wyd_game(base: &str) -> String {
-    let separador = if base.contains('?') { '&' } else { '?' };
-    format!("{base}{separador}options=-c%20role%3Dwyd_game")
-}
 
 async fn limpar(pool: &PgPool) {
     sqlx::query("DELETE FROM ops.delivery_queue WHERE idempotency_key IN ($1::uuid, $2::uuid)")

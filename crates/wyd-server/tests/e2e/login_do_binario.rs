@@ -17,14 +17,17 @@
 //! `WYD_E2E_ANEXAR=1` não sobe binário nenhum: verifica um processo já rodando naquele
 //! endereço — é assim que a instância subida "como um usuário" com `contas.dev` é conferida.
 
-use std::io::{Read, Write};
 use std::net::TcpStream;
 use std::process::{Command, Stdio};
 use std::time::{Duration, Instant};
 
 use wyd_protocol::wire::header::HEADER_SIZE;
+use wyd_protocol::wire::opcode::Opcode;
 
-use super::login_comum::{trocar, trocar_e_manter, CONTA, SENHA};
+use super::login_comum::{
+    enviar_sonda_selecao_sem_resposta, trocar, trocar_e_manter, CONTA, CORPO_CNF,
+    LOGIN_COMPARTILHADO, SENHA,
+};
 
 /// Endereço do login: a porta que o cliente disca, salvo override explícito.
 fn endereco_do_login() -> String {
@@ -59,33 +62,20 @@ fn subir_binario(contas: &std::path::Path, endereco: &str) -> std::process::Chil
 
 /// A seleção pós-`CNF` não é respondida: o passo 0 termina no login.
 fn selecao_nao_e_respondida(endereco: &str) {
-    // 4. depois do `CNF`, a seleção é tolerada e NÃO respondida: o passo 0 termina no login.
     let (aceito2, mut sessao) = trocar_e_manter(endereco, CONTA, SENHA);
-    assert_eq!(aceito2.opcode, 0x010a);
-    sessao
-        .set_read_timeout(Some(Duration::from_secs(2)))
-        .expect("timeout da seleção");
-    // `HEADER` de 12 B com `Size = 12`: o formato que `manter_sessao` consome (não decodifica opcode).
-    sessao
-        .write_all(&[12, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0])
-        .expect("frame de seleção");
-    let mut sonda = [0u8; 1];
-    match sessao.read(&mut sonda) {
-        Ok(0) => panic!("o servidor fechou a sessão depois do login"),
-        Ok(n) => panic!("o passo 0 respondeu {n} byte(s) à seleção; ele não serve seleção"),
-        Err(erro)
-            if matches!(
-                erro.kind(),
-                std::io::ErrorKind::WouldBlock | std::io::ErrorKind::TimedOut
-            ) => {}
-        Err(erro) => panic!("erro inesperado depois do login: {erro}"),
-    }
+    assert_eq!(aceito2.opcode, Opcode::CNFAccountLogin.wire());
+    enviar_sonda_selecao_sem_resposta(&mut sessao, Duration::from_secs(2), "login_do_binario");
 }
 
 #[test]
 fn os_quatro_casos_de_login_no_binario_real() {
     let endereco = endereco_do_login();
     let anexar = std::env::var("WYD_E2E_ANEXAR").is_ok();
+    let _guard = anexar.then(|| {
+        LOGIN_COMPARTILHADO
+            .lock()
+            .unwrap_or_else(std::sync::PoisonError::into_inner)
+    });
     // Instância de fora: não cria arquivo, não sobe filho e não mata nada.
     let dir = std::env::temp_dir().join(format!("wyd-login-{}", std::process::id()));
     let mut filho = if anexar {
@@ -101,7 +91,8 @@ fn os_quatro_casos_de_login_no_binario_real() {
     // 1. senha incorreta: a recusa que o cliente desenha (registro 12).
     let senha_errada = trocar(&endereco, CONTA, "errada1234");
     assert_eq!(
-        senha_errada.opcode, 0x011c,
+        senha_errada.opcode,
+        Opcode::AlreadyPlaying.wire(),
         "senha errada usa AlreadyPlaying"
     );
     assert_eq!(
@@ -122,7 +113,11 @@ fn os_quatro_casos_de_login_no_binario_real() {
     // 2. conta inexistente: os MESMOS bytes. O cliente tem um só texto de falha de credencial
     //    (registro 12 do strdef.bin, ver `login/wire.rs`); distinguir na tela exige outro cliente.
     let conta_inexistente = trocar(&endereco, "naoexiste01", SENHA);
-    assert_eq!(conta_inexistente.opcode, 0x011c, "conta inexistente também");
+    assert_eq!(
+        conta_inexistente.opcode,
+        Opcode::AlreadyPlaying.wire(),
+        "conta inexistente também"
+    );
     assert_eq!(conta_inexistente.pacote.len(), HEADER_SIZE);
     assert_eq!(
         conta_inexistente.pacote, senha_errada.pacote,
@@ -133,10 +128,11 @@ fn os_quatro_casos_de_login_no_binario_real() {
     // 3. credencial certa: `_MSG_CNFAccountLogin` de 2008 B com roster.
     let aceito = trocar(&endereco, CONTA, SENHA);
     assert_eq!(
-        aceito.opcode, 0x010a,
+        aceito.opcode,
+        Opcode::CNFAccountLogin.wire(),
         "credencial certa usa CNFAccountLogin"
     );
-    assert_eq!(aceito.pacote.len(), HEADER_SIZE + 1996);
+    assert_eq!(aceito.pacote.len(), HEADER_SIZE + CORPO_CNF);
     assert_eq!(
         u16::from_le_bytes([aceito.pacote[6], aceito.pacote[7]]),
         30002,

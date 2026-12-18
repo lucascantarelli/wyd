@@ -1,11 +1,13 @@
-//! Controle HTTP no mesmo listener das sondas (`LAC-ADM-03`).
+//! Sondas HTTP separadas do controle TLS (`LAC-ADM-03`, `ADR-OPS-0022`).
+//!
+//! O bind das sondas publica só `/health`, `/ready` e `/serv00.htm` sem certificado; o caminho
+//! do controle responde `404` ali e só existe no listener TLS próprio.
 
 use std::io::{Read, Write};
 use std::net::{TcpListener, TcpStream};
-use std::sync::Arc;
 use std::time::Duration;
 
-use wyd_server::adaptador::entrada::http::{controle::Controle, servir_com_controle};
+use wyd_server::adaptador::entrada::http::servir_sondas;
 
 fn porta_livre() -> String {
     let listener = TcpListener::bind("127.0.0.1:0").expect("porta");
@@ -25,27 +27,12 @@ fn requisitar(endereco: &str, bruto: &str) -> String {
     resposta
 }
 
-fn post(corpo: &str, token: Option<&str>, papel: Option<&str>) -> String {
-    let auth = token
-        .map(|t| format!("Authorization: Bearer {t}\r\n"))
-        .unwrap_or_default();
-    let papel = papel
-        .map(|p| format!("X-WYD-Role: {p}\r\n"))
-        .unwrap_or_default();
-    format!(
-        "POST /internal/v1/control HTTP/1.1\r\nHost: localhost\r\n{auth}X-Trace-Id: t9\r\n{papel}Content-Length: {}\r\nConnection: close\r\n\r\n{corpo}",
-        corpo.len()
-    )
-}
-
 #[test]
-fn controle_convive_com_health_e_audita() {
+fn sondas_respondem_http_e_controle_nao_existe_no_bind_das_sondas() {
     let endereco = porta_livre();
-    let controle = Arc::new(Controle::novo("segredo", 8192));
-    let para_servidor = Arc::clone(&controle);
     let bind = endereco.clone();
     std::thread::spawn(move || {
-        let _ = servir_com_controle(&bind, true, vec![0; 2], para_servidor);
+        let _ = servir_sondas(&bind, true, vec![0; 2]);
     });
 
     let mut saude = String::new();
@@ -60,41 +47,21 @@ fn controle_convive_com_health_e_audita() {
         }
         std::thread::sleep(Duration::from_millis(25));
     }
-    assert!(saude.starts_with("HTTP/1.1 200 OK"));
+    assert!(saude.starts_with("HTTP/1.1 200 OK"), "{saude}");
+    assert!(saude.ends_with("{\"ok\":true}"), "{saude}");
 
-    let ok = requisitar(
+    let ready = requisitar(
         &endereco,
-        &post(
-            "{\"action\":\"kick\",\"session_id\":7}",
-            Some("segredo"),
-            None,
-        ),
+        "GET /ready HTTP/1.1\r\nHost: localhost\r\nConnection: close\r\n\r\n",
     );
-    assert!(ok.starts_with("HTTP/1.1 200 OK"), "{ok}");
-    assert!(ok.contains("{\"delivered_to\":1}"));
-    assert_eq!(controle.auditoria().len(), 1);
+    assert!(ready.starts_with("HTTP/1.1 200 OK"), "{ready}");
 
-    let sem_token = requisitar(
+    let controle = requisitar(
         &endereco,
-        &post("{\"action\":\"kick\",\"session_id\":7}", None, None),
+        "GET /internal/v1/control HTTP/1.1\r\nHost: localhost\r\nConnection: close\r\n\r\n",
     );
     assert!(
-        sem_token.starts_with("HTTP/1.1 401 Unauthorized"),
-        "{sem_token}"
+        controle.starts_with("HTTP/1.1 404 Not Found"),
+        "controle nao pode ser servido no bind das sondas: {controle}"
     );
-
-    let sem_permissao = requisitar(
-        &endereco,
-        &post(
-            "{\"action\":\"kick\",\"session_id\":7}",
-            Some("segredo"),
-            Some("member"),
-        ),
-    );
-    assert!(
-        sem_permissao.starts_with("HTTP/1.1 403 Forbidden"),
-        "{sem_permissao}"
-    );
-    assert_eq!(controle.pendentes(), 1);
-    assert_eq!(controle.auditoria().len(), 1);
 }

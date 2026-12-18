@@ -6,7 +6,9 @@
 mod comum;
 
 use comum::sealed_packet;
-use wyd_protocol::payload::{CreateMob, MessageChat, Quest, RemoveMob};
+use wyd_protocol::payload::{
+    CreateMob, DBCNFServerChange, MessageChat, MessageWhisper, Quest, RemoveMob,
+};
 use wyd_protocol::{
     decode_in_place, encode_in_place, fixed_string, inspect, inspect_exact, is_ported,
     ported_opcodes, split_frame, split_frame_exact, validate_size, write_fixed_string,
@@ -138,6 +140,8 @@ fn every_ported_payload_rejects_truncation_size_and_wrong_opcode() {
         contrato_de_erro_do_payload::<SendItem>(),
         contrato_de_erro_do_payload::<MessagePanel>(),
         contrato_de_erro_do_payload::<MessageChat>(),
+        contrato_de_erro_do_payload::<MessageWhisper>(),
+        contrato_de_erro_do_payload::<DBCNFServerChange>(),
         contrato_de_erro_do_payload::<UpdateWeather>(),
         contrato_de_erro_do_payload::<AttackFull>(),
         contrato_de_erro_do_payload::<AttackOne>(),
@@ -242,12 +246,14 @@ fn opcode_all_has_no_duplicate_or_unresolved_entry() {
 #[test]
 fn ported_opcodes_are_exactly_the_implemented_layouts() {
     let ported: Vec<_> = ported_opcodes().collect();
-    assert_eq!(ported.len(), 26, "layouts portados atuais");
+    assert_eq!(ported.len(), 28, "layouts portados atuais");
     assert!(ported.contains(&Opcode::AccountLogin));
     assert!(ported.contains(&Opcode::CNFAccountLogin));
     assert!(ported.contains(&Opcode::CNFCharacterLogin));
     assert!(ported.contains(&Opcode::CharacterLoginFail));
     assert!(ported.contains(&Opcode::Action));
+    assert!(ported.contains(&Opcode::MessageWhisper));
+    assert!(ported.contains(&Opcode::DBCNFServerChange));
     assert!(is_ported(Opcode::AccountLogin));
     assert!(!is_ported(Opcode::Trade));
 }

@@ -10,7 +10,9 @@ use wyd_sim::damage::{
     STAT_SOURCE,
 };
 use wyd_sim::drop::{drops, SlotDivisor};
+use wyd_sim::economy::{repasse, Dinheiro, SHARE_PADRAO_BPS};
 use wyd_sim::hash::fnv1a;
+use wyd_sim::movement::{deslocamento, TERRENO_NEUTRO_BPS};
 use wyd_sim::regen::{apply_to, per_tick, RegenAccumulator};
 use wyd_sim::scenario::{executar, hash_hex, Cenario};
 use wyd_sim::version::{Versoes, CONTENT_VERSION, FORMULA_VERSION};
@@ -195,10 +197,46 @@ fn aritmetica_cobre_divisao_por_zero_arredondamento_e_overflow() {
     assert_eq!(div_round(5, 2), Some(3));
     assert_eq!(div_round(3, 2), Some(2));
     assert_eq!(div_round(0, 7), Some(0));
+    assert_eq!(div_round(u64::MAX, 1), Some(u64::MAX));
     assert_eq!(mul_bps(10, 500), 0);
     assert_eq!(mul_bps(u32::MAX, 20_000), u32::MAX);
     assert_eq!(Bps::new(20_000).clamp(Bps::ZERO, Bps::FULL), Bps::FULL);
     assert_eq!(Bps::from_percent(u32::MAX).raw(), u32::MAX);
+}
+
+#[test]
+fn economia_cobre_zero_arredondamento_e_overflow() {
+    assert_eq!(
+        repasse(Dinheiro::new(1_000), SHARE_PADRAO_BPS).unidades(),
+        400
+    );
+    assert_eq!(repasse(Dinheiro::ZERO, SHARE_PADRAO_BPS).unidades(), 0);
+    assert_eq!(repasse(Dinheiro::new(1_000), Bps::ZERO).unidades(), 0);
+    assert_eq!(repasse(Dinheiro::new(1), Bps::new(5_000)).unidades(), 1);
+    assert_eq!(repasse(Dinheiro::new(1), Bps::new(4_999)).unidades(), 0);
+    assert_eq!(
+        repasse(Dinheiro::new(u64::MAX), Bps::FULL).unidades(),
+        u64::MAX
+    );
+    assert_eq!(
+        repasse(Dinheiro::new(u64::MAX), Bps::new(u32::MAX)).unidades(),
+        u64::MAX
+    );
+}
+
+#[test]
+fn movimento_cobre_zero_terreno_arredondamento_e_overflow() {
+    assert_eq!(deslocamento(5, 2, TERRENO_NEUTRO_BPS), 10);
+    assert_eq!(deslocamento(5, 2, Bps::new(5_000)), 5);
+    assert_eq!(deslocamento(0, 10, TERRENO_NEUTRO_BPS), 0);
+    assert_eq!(deslocamento(10, 0, TERRENO_NEUTRO_BPS), 0);
+    assert_eq!(deslocamento(10, 1, Bps::ZERO), 0);
+    assert_eq!(deslocamento(1, 1, Bps::new(5_000)), 1);
+    assert_eq!(deslocamento(1, 1, Bps::new(4_999)), 0);
+    assert_eq!(
+        deslocamento(u32::MAX, u32::MAX, Bps::new(u32::MAX)),
+        u64::MAX
+    );
 }
 
 #[test]

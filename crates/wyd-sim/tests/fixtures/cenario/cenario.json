@@ -1,0 +1,17 @@
+{
+  "formula_version": 1,
+  "content_version": 7,
+  "entrada": {
+    "seed": 42,
+    "rounds": 12,
+    "ataque": 120,
+    "defesa": 30,
+    "vida": 1000,
+    "chance_bps": 8500
+  },
+  "esperado": {
+    "hash": "cf856b3680e44e50",
+    "vida_final": 10,
+    "texto": "formula_version=1;content_version=7\nseed=42;rounds=12;ataque=120;defesa=30;vida_inicial=1000;chance_bps=8500\nround=1;acertou=true;dano=90;vida=910\nround=2;acertou=true;dano=90;vida=820\nround=3;acertou=true;dano=90;vida=730\nround=4;acertou=true;dano=90;vida=640\nround=5;acertou=true;dano=90;vida=550\nround=6;acertou=true;dano=90;vida=460\nround=7;acertou=true;dano=90;vida=370\nround=8;acertou=true;dano=90;vida=280\nround=9;acertou=false;dano=0;vida=280\nround=10;acertou=true;dano=90;vida=190\nround=11;acertou=true;dano=90;vida=100\nround=12;acertou=true;dano=90;vida=10\nvida_final=10\n"
+  }
+}

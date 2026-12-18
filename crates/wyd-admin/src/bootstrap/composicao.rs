@@ -43,12 +43,15 @@ impl fmt::Display for ErroComposicao {
 impl std::error::Error for ErroComposicao {}
 
 /// Monta o grafo a partir da configuração já lida.
+///
+/// O cliente de controle é montado antes do banco para que material TLS ausente
+/// ou inválido derrube o boot sem depender de conexão PostgreSQL.
 pub async fn montar(config: &Configuracao) -> Result<Composicao, ErroComposicao> {
+    let controle = ClienteControle::novo(config.controle.clone())
+        .map_err(|erro| ErroComposicao::Controle(ErroConfiguracao::Controle(erro)))?;
     let banco = Banco::conectar(&config.dsn)
         .await
         .map_err(|erro| ErroComposicao::Banco(erro.to_string()))?;
-    let controle = ClienteControle::novo(config.controle.clone())
-        .map_err(|_| ErroComposicao::Controle(ErroConfiguracao::DsnAusente))?;
     let auth = ConfigAuth::new(config.tokens.clone());
     if !auth.tem_papel(crate::dominio::papel::Papel::Admin) {
         return Err(ErroComposicao::AuthAusente);

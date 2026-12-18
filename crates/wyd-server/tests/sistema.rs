@@ -20,3 +20,6 @@ mod sessao_pg;
 
 #[path = "sistema/sessao_processo_pg.rs"]
 mod sessao_processo_pg;
+
+#[path = "sistema/troca_canal_pg.rs"]
+mod troca_canal_pg;

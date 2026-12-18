@@ -76,8 +76,9 @@ Requisito sem critério de aceitação é intenção. Numeração `RF-CORE-nnn` 
 (2026-12-16) ligou eventos e relógio ao tick com adaptador em memória e deixou a persistência em
 `Simulacao::checkpoint` explícito no release (`LCORE-02`), sem gravação por tick, com testes com
 dublês e sem relógio real (`RF-CORE-008`). O contrato de sessão/personagem `CoreRepository`/`UnitOfWork` de `RF-CORE-006` foi implementado em
-2026-12-16 em `modelo/sessao.rs`, `porta/core_repository.rs` e `aplicacao/sessao.rs`, com 11 testes de
+2026-12-16 em `modelo/sessao.rs`, `porta/core_repository.rs` e `aplicacao/sessao.rs`, com 15 testes de
 dublê em `tests/unidade/sessao.rs` (ausência `None`, UoW atômica, pré-condição sem `commit`, gravação e
-recusa de posição, idempotência e `CommitUncertain` com nova leitura sem reenvio); o adaptador PostgreSQL
-foi entregue no `wyd-db` em 2026-12-16 em `adaptador/postgres/core_repository/` (8 cenários PostgreSQL
-no alvo `sistema`). `RF-CORE-003` depende do catálogo de mapas e `RF-CORE-005` de regra de IA desta fatia.*
+recusa de posição, idempotência e `CommitUncertain` com nova leitura sem reenvio, e a UoW única do
+handoff `OpenSessionWithHandoff` com rollback e replay sem retry); o adaptador PostgreSQL
+foi entregue no `wyd-db` em 2026-12-16 em `adaptador/postgres/core_repository/` (13 cenários PostgreSQL
+no alvo `sistema` em 2026-12-17, incluindo o consumo atômico de `game.channel_handoff`). `RF-CORE-003` depende do catálogo de mapas e `RF-CORE-005` de regra de IA desta fatia.*

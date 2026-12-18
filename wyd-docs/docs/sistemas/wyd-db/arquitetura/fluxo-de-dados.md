@@ -92,7 +92,7 @@ cada uma. O destino cita o schema ou o grupo, e a coluna de classe usa a defini�
 | Classe | Definição nesta árvore | Exemplos com fonte |
 |---|---|---|
 | **efêmero** | vive no processo e não tem tabela; se o processo cai, não há o que restaurar | estado do personagem em memória entre a seleção e o save (`carregamento-e-save.md` §4); a “sessão viva” é a **linha** `game.session` com `released_at IS NULL`, não um objeto em memória |
-| **persistente** | tem tabela com DDL fechado e sobrevive ao processo | as 109 tabelas: `game` (36), `portal` (26), `content` (41), `ops` (6) |
+| **persistente** | tem tabela com DDL fechado e sobrevive ao processo | as 110 tabelas: `game` (37), `portal` (26), `content` (41), `ops` (6) |
 | **derivado** | não tem tabela própria ou não é a fonte do valor; é calculado na leitura ou espelhado no ato da escrita | as 2 views; o extrato de cash (`donate_credit`/`donate_debit`); o valor efetivo de regra (`COALESCE(override, base)`); `account_ledger.balance_after`, espelho do saldo no lançamento |
 
 Regra prática: **o derivado não é fonte** — quem lê view, valor efetivo de override ou extrato está lendo

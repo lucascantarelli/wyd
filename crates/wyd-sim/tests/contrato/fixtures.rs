@@ -10,16 +10,20 @@ use wyd_sim::accuracy::{hit_chance_bps, hits, FORMULA_VERSION as ACCURACY_VERSIO
 use wyd_sim::arithmetic::Bps;
 use wyd_sim::damage::{damage_chain, DamageInput, FORMULA_VERSION as DAMAGE_VERSION};
 use wyd_sim::drop::{drops, SlotDivisor, FORMULA_VERSION as DROP_VERSION};
+use wyd_sim::economy::{repasse, Dinheiro, FORMULA_VERSION as ECONOMY_VERSION};
+use wyd_sim::movement::{deslocamento, FORMULA_VERSION as MOVEMENT_VERSION};
 use wyd_sim::version::CONTENT_VERSION;
 
-use crate::comum::{booleano, dir, ler, numero, vetores};
+use crate::comum::{booleano, dir, ler, numero, numero_u64, vetores};
 
-/// As três fórmulas decididas que têm fixture nesta árvore. `economy` e `movement` ficam fora
-/// do crate até a `S3` (`LSIM-08`/`LSIM-09`; decisão A da §8.1 do plano de camadas).
-const FIXTURES: [(&str, u32); 3] = [
+/// As cinco fórmulas decididas que têm fixture nesta árvore (`S3` fechou com `economy` e
+/// `movement`; `LSIM-08`/`LSIM-09`).
+const FIXTURES: [(&str, u32); 5] = [
     ("accuracy.json", ACCURACY_VERSION),
     ("damage.json", DAMAGE_VERSION),
     ("drop.json", DROP_VERSION),
+    ("economy.json", ECONOMY_VERSION),
+    ("movement.json", MOVEMENT_VERSION),
 ];
 
 /// O diretório tem exatamente as fixtures das fórmulas decididas — nenhuma a menos.
@@ -70,17 +74,17 @@ fn cabecalho_declara_versoes_e_origem() {
                 .unwrap_or_else(|| panic!("{nome}: campo {campo} ausente"));
             assert!(!valor.trim().is_empty(), "{nome}: {campo} vazio");
         }
+        let origem = fixture["origem"].as_str().expect("origem");
         assert!(
-            fixture["origem"]
-                .as_str()
-                .expect("origem")
-                .contains("deprecated/"),
-            "{nome}: a origem precisa citar a fonte provada"
+            origem.contains("deprecated/")
+                || origem.contains("LSIM-08")
+                || origem.contains("LSIM-09"),
+            "{nome}: a origem precisa citar a fonte decidida"
         );
     }
 }
 
-/// O número de vetores de cada fixture é o documentado (24 no total). Apagar um vetor reprova aqui,
+/// O número de vetores de cada fixture é o documentado (39 no total). Apagar um vetor reprova aqui,
 /// então a contagem citada no planejamento não pode encolher sem que o teste perceba.
 #[test]
 fn cada_fixture_tem_o_numero_de_vetores_documentado() {
@@ -88,6 +92,8 @@ fn cada_fixture_tem_o_numero_de_vetores_documentado() {
         ("accuracy.json", 7usize),
         ("damage.json", 8),
         ("drop.json", 9),
+        ("economy.json", 7),
+        ("movement.json", 8),
     ] {
         let fixture = ler(nome);
         assert_eq!(
@@ -171,5 +177,46 @@ fn vetores_de_drop_batem_com_a_regra_do_divisor() {
             numero(entrada, "roll", id),
         );
         assert_eq!(caiu, booleano(&vetor, "saida", id), "drop: vetor {id}");
+    }
+}
+
+#[test]
+fn vetores_de_economia_batem_com_o_repasse() {
+    let fixture = ler("economy.json");
+    let lista = vetores("economy.json", &fixture);
+    assert!(!lista.is_empty(), "economy.json sem vetores");
+    for vetor in lista {
+        let id = vetor["id"].as_str().expect("id");
+        let entrada = &vetor["entrada"];
+        let calculado = repasse(
+            Dinheiro::new(numero_u64(entrada, "imposto_bruto", id)),
+            Bps::new(numero(entrada, "share_bps", id)),
+        );
+        assert_eq!(
+            calculado.unidades(),
+            numero_u64(&vetor, "saida", id),
+            "economia: vetor {id}"
+        );
+    }
+}
+
+#[test]
+fn vetores_de_movimento_batem_com_o_deslocamento() {
+    let fixture = ler("movement.json");
+    let lista = vetores("movement.json", &fixture);
+    assert!(!lista.is_empty(), "movement.json sem vetores");
+    for vetor in lista {
+        let id = vetor["id"].as_str().expect("id");
+        let entrada = &vetor["entrada"];
+        let calculado = deslocamento(
+            numero(entrada, "velocidade", id),
+            numero(entrada, "ticks", id),
+            Bps::new(numero(entrada, "terreno_bps", id)),
+        );
+        assert_eq!(
+            calculado,
+            numero_u64(&vetor, "saida", id),
+            "movimento: vetor {id}"
+        );
     }
 }

@@ -194,14 +194,15 @@ registro fixa é o **estado**:
 | Passo | Situação | Depende de |
 |---|---|---|
 | identidade do build-alvo | medida e promovida a alvo em 2026-11-23 | `Q-PRT-1`/`LPRT-09` (decidida); `LCLI-01` fecha nela |
-| ferramenta de gravação de tráfego | não existe; pasta e escopo aprovados | `LCLI-04` (D3–D6 decididos; implementação pendente) |
-| endpoint que aceita a conexão do cliente | não existe — nenhum servidor roda esta versão | `wyd-server` / listener sob nosso controle |
-| ficha de origem + anonimização | processo decidido (`LPRT-10`); QA designado: **Lucas Cantarelli** (dono do produto), que **não é o operador**; quem captura não assina; o nome do operador entra na ficha quando ela existir | `LCLI-03` |
-| primeira captura aceita | **0 capturas** (tentativa medida em 2026-11-26 sem conexão CPSock; §7.1) | os quatro itens acima |
+| ferramenta de gravação de tráfego | existe: CLI `wyd-captura` em `wyd-client/tools/`, restaurada em 2026-12-15 e membro do workspace (39 testes; suporte a duas sessões em loopbacks distintos desde 2026-12-17; guarda de `--client-dir` já adaptado ou compartilhado entre sessões desde 2026-12-18) | `LCLI-04` (D3–D6 decididos; implementação entregue) |
+| endpoint que aceita a conexão do cliente | existe: peer da opção A, `ECAP` e CLI no `wyd-server` (`lacunas.md` §5/§6); captura ainda não executada | operador/ambiente |
+| ficha de origem + anonimização | processo decidido (`LPRT-10`); QA designado: **Lucas Cantarelli** (dono do produto), que **não é o operador**; quem captura não assina; o nome do operador entra na ficha quando ela existir | `LCLI-03` fechada em 2026-12-16 como registro |
+| primeira captura aceita | **0 capturas** (tentativa medida em 2026-11-26 sem conexão CPSock; §7.1) | operador nomeado, ficha datada, `capture.wydcap`/`capture.sha256` e segunda leitura |
 
-Enquanto o passo 3 não existir, não há como produzir tráfego legítimo do cliente: gravar bytes exige
-algo do outro lado do socket. Por isso `LPRT-03` e `LPRT-06` seguem abertas — e por isso nenhuma delas
-foi respondida por estimativa. `LPRT-09` não esperou captura: fechou por decisão de alvo em 2026-11-23.
+O endpoint e a ferramenta existem; a captura ainda não foi executada. Por isso `LPRT-03` e `LPRT-06`
+foram fechadas em 2026-12-16 como decisão de escopo/registro, mas a prova de byte e o golden seguem
+pendentes até a ficha datada e a segunda leitura; nenhuma delas foi respondida por estimativa. `LPRT-09`
+não esperou captura: fechou por decisão de alvo em 2026-11-23.
 
 ### 7.1 Tentativa de captura real (2026-11-26, medida e sem captura)
 

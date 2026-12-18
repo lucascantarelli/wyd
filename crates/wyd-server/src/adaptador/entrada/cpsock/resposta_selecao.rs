@@ -72,6 +72,16 @@ fn score_para_wire(score: &ScoreResumo) -> StructScore {
     }
 }
 
+fn score_corrente(personagem: &PersonagemResumo) -> StructScore {
+    let mut score = score_para_wire(&personagem.current_score);
+    score.level = personagem.level;
+    score.max_hp = personagem.hp_max;
+    score.max_mp = personagem.mp_max;
+    score.hp = personagem.hp;
+    score.mp = personagem.mp;
+    score
+}
+
 fn selchar_de_personagens(personagens: &[PersonagemResumo]) -> Result<SelChar, Erro> {
     let mut sel = SelChar::default();
     for personagem in personagens {
@@ -82,13 +92,7 @@ fn selchar_de_personagens(personagens: &[PersonagemResumo]) -> Result<SelChar, E
         sel.spx[slot] = personagem.recall_x;
         sel.spy[slot] = personagem.recall_y;
         nome_em_campo(&mut sel.name[slot], &personagem.name)?;
-        let mut score = score_para_wire(&personagem.current_score);
-        score.level = personagem.level;
-        score.max_hp = personagem.hp_max;
-        score.max_mp = personagem.mp_max;
-        score.hp = personagem.hp;
-        score.mp = personagem.mp;
-        sel.score[slot] = score;
+        sel.score[slot] = score_corrente(personagem);
         for (index, item) in personagem.equip.iter().enumerate() {
             sel.equip[slot][index] = item_para_wire(*item);
         }
@@ -151,7 +155,7 @@ pub(super) fn cnf_personagem(
     mob.spx = personagem.recall_x;
     mob.spy = personagem.recall_y;
     mob.base_score = score_para_wire(&personagem.base_score);
-    mob.current_score = score_para_wire(&personagem.current_score);
+    mob.current_score = score_corrente(personagem);
     for (index, item) in personagem.equip.iter().enumerate() {
         mob.equip[index] = item_para_wire(*item);
     }
@@ -193,7 +197,7 @@ pub(super) fn create_mob(personagem: &PersonagemResumo, client_id: u16) -> Resul
             0
         };
     }
-    let score = &personagem.current_score;
+    let score = score_corrente(personagem);
     Ok(CreateMob {
         pos_x: u16_de_i16(pos_x),
         pos_y: u16_de_i16(pos_y),
@@ -211,10 +215,10 @@ pub(super) fn create_mob(personagem: &PersonagemResumo, client_id: u16) -> Resul
         attack_run: score.attack_run,
         direction: score.direction,
         chaos_rate: score.chaos_rate,
-        max_hp: personagem.hp_max,
-        max_mp: personagem.mp_max,
-        hp: personagem.hp,
-        mp: personagem.mp,
+        max_hp: score.max_hp,
+        max_mp: score.max_mp,
+        hp: score.hp,
+        mp: score.mp,
         strength: score.strength,
         intelligence: score.intelligence,
         dexterity: score.dexterity,

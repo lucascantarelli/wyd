@@ -3,9 +3,9 @@ use std::net::{TcpListener, TcpStream};
 use std::sync::Arc;
 use std::time::{Duration, Instant};
 
-use wyd_protocol::codec::keyword::encode_in_place;
-use wyd_protocol::payload::auth::AccountLogin;
-use wyd_protocol::payload::WirePayload;
+use wyd_protocol::codec::ofuscacao::{decode_in_place, encode_in_place};
+use wyd_protocol::payload::autenticacao::AccountLogin;
+use wyd_protocol::payload::{CharacterLogin, WirePayload};
 use wyd_protocol::wire::frame::INITCODE;
 use wyd_protocol::wire::header::{Header, HEADER_SIZE};
 use wyd_protocol::wire::opcode::Opcode;
@@ -15,6 +15,7 @@ use super::resposta::{CORPO_CNF, ID_SELCHAR};
 use super::{atender, servir, Erro};
 use crate::adaptador::saida::arquivo::contas;
 use crate::aplicacao::sessao_persistida::SessoesDoCanal;
+use crate::porta::controle::FilaControle;
 
 pub(super) fn contas_de_teste() -> Arc<contas::Contas> {
     let hash = contas::hash_de_senha("teste1234").expect("hash");
@@ -30,7 +31,7 @@ pub(super) fn frame_login(conta: &str, senha: &str) -> Vec<u8> {
     )
 }
 
-fn frame_login_com(conta: &str, senha: &str, versao: i32, opcode: u16) -> Vec<u8> {
+pub(super) fn frame_login_com(conta: &str, senha: &str, versao: i32, opcode: u16) -> Vec<u8> {
     let mut nome = [0u8; 16];
     let n = conta.len().min(16);
     nome[..n].copy_from_slice(&conta.as_bytes()[..n]);
@@ -93,13 +94,21 @@ pub(super) fn subir_com(
     contas: Arc<contas::Contas>,
     sessoes: Option<Arc<SessoesDoCanal>>,
 ) -> String {
+    subir_com_controle(contas, sessoes, None)
+}
+
+pub(super) fn subir_com_controle(
+    contas: Arc<contas::Contas>,
+    sessoes: Option<Arc<SessoesDoCanal>>,
+    controle: Option<Arc<dyn FilaControle>>,
+) -> String {
     let sonda = TcpListener::bind("127.0.0.1:0").expect("porta");
     let endereco = sonda.local_addr().expect("endereço");
     drop(sonda);
     let bind = endereco.to_string();
     let alvo = bind.clone();
     std::thread::spawn(move || {
-        let _ = servir(&alvo, contas, sessoes);
+        let _ = servir(&alvo, contas, sessoes, controle);
     });
     let inicio = Instant::now();
     while TcpStream::connect(&bind).is_err() {
@@ -129,12 +138,66 @@ pub(super) fn trocar(bind: &str, frame: Vec<u8>) -> (u8, u16, Vec<u8>) {
             .read_exact(&mut pacote[HEADER_SIZE..])
             .expect("corpo da resposta");
     }
-    wyd_protocol::codec::keyword::decode_in_place(&mut pacote).expect("desofusca");
+    wyd_protocol::codec::ofuscacao::decode_in_place(&mut pacote).expect("desofusca");
     (
         pacote[2],
         u16::from_le_bytes([pacote[4], pacote[5]]),
         pacote,
     )
+}
+
+pub(super) fn ler_resposta(stream: &mut TcpStream) -> (u16, Vec<u8>) {
+    let mut head = [0u8; HEADER_SIZE];
+    stream.read_exact(&mut head).expect("cabeçalho");
+    let size = usize::from(u16::from_le_bytes([head[0], head[1]]));
+    let mut pacote = vec![0u8; size];
+    pacote[..HEADER_SIZE].copy_from_slice(&head);
+    if size > HEADER_SIZE {
+        stream
+            .read_exact(&mut pacote[HEADER_SIZE..])
+            .expect("corpo");
+    }
+    decode_in_place(&mut pacote).expect("desofusca");
+    (u16::from_le_bytes([pacote[4], pacote[5]]), pacote)
+}
+
+pub(super) fn frame_character_login_com_tamanho(tamanho: usize, slot: i32, force: i32) -> Vec<u8> {
+    let mut frame = vec![0u8; tamanho];
+    Header {
+        size: frame.len() as u16,
+        key_word: 0,
+        checksum: 0,
+        message_type: Opcode::CharacterLogin.wire(),
+        id: 1,
+        client_tick: 0,
+    }
+    .encode(&mut frame)
+    .expect("cabeçalho");
+    if tamanho >= CharacterLogin::WIRE_LEN {
+        frame[12..16].copy_from_slice(&slot.to_le_bytes());
+        frame[16..20].copy_from_slice(&force.to_le_bytes());
+    }
+    encode_in_place(&mut frame, 0).expect("ofuscação");
+    frame
+}
+
+pub(super) fn frame_character_login(slot: i32, force: i32) -> Vec<u8> {
+    frame_character_login_com_tamanho(CharacterLogin::WIRE_LEN_CLIENTE, slot, force)
+}
+
+pub(super) fn abrir_login(bind: &str) -> (TcpStream, Vec<u8>) {
+    let mut stream = TcpStream::connect(bind).expect("conecta");
+    stream
+        .set_read_timeout(Some(Duration::from_secs(5)))
+        .expect("timeout");
+    stream.write_all(&INITCODE.to_le_bytes()).expect("initcode");
+    stream
+        .write_all(&frame_login("teste01", "teste1234"))
+        .expect("login");
+    let (opcode, pacote) = ler_resposta(&mut stream);
+    assert_eq!(opcode, Opcode::CNFAccountLogin.wire());
+    assert_eq!(pacote.len(), HEADER_SIZE + super::resposta::CORPO_CNF);
+    (stream, pacote)
 }
 
 #[test]

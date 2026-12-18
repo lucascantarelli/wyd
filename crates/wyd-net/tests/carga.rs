@@ -2,11 +2,12 @@
 //!
 //! O teste usa o transporte real, não uma simulação: 32 clientes concorrentes abrem
 //! socket, escrevem um bloco e fecham. O limite de 2 s é um teto de segurança do teste;
-//! o número de produção continua pendente de `LNET-01`.
+//! o perfil medido de `LNET-01` está em `modelo::perfil::PerfilDeRede::medido`.
 
-use std::time::Instant;
+use std::time::{Duration, Instant};
 
 use tokio::net::TcpStream;
+use wyd_net::modelo::perfil::PerfilDeRede;
 use wyd_net::transport::{Conexao, Listener};
 
 #[tokio::test(flavor = "multi_thread", worker_threads = 4)]
@@ -30,8 +31,9 @@ async fn p95_de_32_conexoes_fica_abaixo_do_teto() {
         clientes.push(tokio::spawn(async move {
             let inicio = Instant::now();
             let stream = TcpStream::connect(endereco).await.expect("conecta");
-            let mut conexao = Conexao::nova(stream);
-            conexao.escrever(b"ping").await.expect("escreve");
+            let mut conexao = Conexao::nova(stream).expect("envolve socket");
+            let prazo = Duration::from_millis(PerfilDeRede::medido().timeout_ocioso_ms);
+            conexao.escrever(b"ping", prazo).await.expect("escreve");
             u64::try_from(inicio.elapsed().as_millis()).unwrap_or(u64::MAX)
         }));
     }

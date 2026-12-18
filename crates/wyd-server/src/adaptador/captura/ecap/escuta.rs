@@ -8,10 +8,10 @@ use super::tempo::agora_utc;
 use super::tipos::Erro;
 use super::wydcap::Cabecalho;
 
-/// Porta do `serv00.htm` local: só a captura real (8281) publica o status; as portas efêmeras
-/// dos testes não disputam a 80.
-pub(super) fn porta_de_status(listen: SocketAddr) -> Option<u16> {
-    (listen.port() == 8281).then_some(80)
+/// Endereço do `serv00.htm` local: o mesmo IP de loopback do `--listen`, na porta 80, somente na
+/// captura real (8281). Duas sessões em IPs de loopback distintos publicam cada uma o seu status.
+pub(super) fn endereco_de_status(listen: SocketAddr) -> Option<SocketAddr> {
+    (listen.port() == 8281).then(|| SocketAddr::new(listen.ip(), 80))
 }
 
 /// Abre TCP e UDP na **mesma** porta.
@@ -56,12 +56,15 @@ pub(super) fn abrir_escuta(
 
 /// Sobe os serviços de apoio: eco UDP da sonda e, na captura real, o `serv00.htm` na 80.
 pub(super) fn publicar_apoio(listen: SocketAddr, sonda: UdpSocket) -> Result<(), Erro> {
-    std::thread::spawn(move || eco_udp(sonda));
     // A célula 0 do `serverlist.bin` é a URL de status, buscada na porta 80. Só a captura real
-    // (8281) serve o `serv00.htm`; portas efêmeras dos testes não disputam a 80.
-    if let Some(porta) = porta_de_status(listen) {
-        let status = TcpListener::bind(("127.0.0.1", porta))
-            .map_err(|e| Erro::Bind(format!("status 127.0.0.1:{porta}: {e}")))?;
+    // (8281) serve o `serv00.htm`; portas efêmeras dos testes não disputam a 80. O bind usa o IP
+    // de loopback de `--listen` (ex.: `127.0.0.2` na segunda sessão), não um `127.0.0.1` fixo.
+    // O bind vem antes de subir o eco UDP: se o status falhar, a sonda é descartada sem thread.
+    let status = endereco_de_status(listen)
+        .map(|addr| TcpListener::bind(addr).map_err(|e| Erro::Bind(format!("status {addr}: {e}"))))
+        .transpose()?;
+    std::thread::spawn(move || crate::status::servir_sonda_udp(sonda));
+    if let Some(status) = status {
         std::thread::spawn(move || servir_status(status));
     }
     Ok(())
@@ -82,14 +85,6 @@ pub(super) fn cabecalho(cfg: &Config, listen: SocketAddr, sessao: &str) -> Cabec
         listen_endpoint: listen.to_string(),
         operator: cfg.operator.clone(),
         capture_tool_version: "0.1.0".into(),
-    }
-}
-
-/// Eco da sonda UDP do cliente: devolve o mesmo datagrama para a origem.
-fn eco_udp(socket: UdpSocket) {
-    let mut buf = [0u8; 64];
-    while let Ok((n, origem)) = socket.recv_from(&mut buf) {
-        let _ = socket.send_to(&buf[..n], origem);
     }
 }
 
@@ -115,20 +110,33 @@ mod testes {
     use std::net::{TcpListener, TcpStream, UdpSocket};
     use std::time::Duration;
 
-    use super::{eco_udp, porta_de_status, servir_status};
+    use super::{endereco_de_status, servir_status};
+    use crate::status::servir_sonda_udp;
 
     #[test]
     fn status_so_e_publicado_na_captura_real() {
-        assert_eq!(porta_de_status("127.0.0.1:8281".parse().unwrap()), Some(80));
-        assert_eq!(porta_de_status("127.0.0.1:0".parse().unwrap()), None);
-        assert_eq!(porta_de_status("127.0.0.1:9999".parse().unwrap()), None);
+        assert_eq!(
+            endereco_de_status("127.0.0.1:8281".parse().unwrap()),
+            Some("127.0.0.1:80".parse().unwrap())
+        );
+        assert_eq!(endereco_de_status("127.0.0.1:0".parse().unwrap()), None);
+        assert_eq!(endereco_de_status("127.0.0.1:9999".parse().unwrap()), None);
+    }
+
+    #[test]
+    fn status_publica_no_mesmo_ip_de_loopback_da_escuta() {
+        assert_eq!(
+            endereco_de_status("127.0.0.2:8281".parse().unwrap()),
+            Some("127.0.0.2:80".parse().unwrap())
+        );
+        assert_eq!(endereco_de_status("127.0.0.2:0".parse().unwrap()), None);
     }
 
     #[test]
     fn eco_udp_devolve_o_mesmo_datagrama() {
         let socket = UdpSocket::bind("127.0.0.1:0").unwrap();
         let endereco = socket.local_addr().unwrap();
-        std::thread::spawn(move || eco_udp(socket));
+        std::thread::spawn(move || servir_sonda_udp(socket));
 
         let cliente = UdpSocket::bind("127.0.0.1:0").unwrap();
         cliente

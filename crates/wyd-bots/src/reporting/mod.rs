@@ -1,12 +1,10 @@
 //! Relatórios de execução (`RF-BOT-004`) sem payload e sem PII.
 //!
-//! O relatório carrega contagem, latências e hash estável do próprio texto. Nenhum corpo
-//! de resposta, cabeçalho de autenticação ou identificador de jogador entra no artefato.
-//! A avaliação de aprovação é pura e vive em [`crate::dominio::veredito`].
-
-use std::fmt::Write as _;
-
-use wyd_sim::hash::fnv1a;
+//! O relatório carrega contagem, latências e aprovação; o formato texto/JSON e
+//! o hash ficam nos adaptadores em [`crate::adaptador::relatorio`] (`B4`).
+//! Nenhum corpo de resposta, cabeçalho de autenticação ou identificador de
+//! jogador entra no artefato. A avaliação de aprovação é pura e vive em
+//! [`crate::dominio::veredito`].
 
 pub use crate::modelo::passo::PassoQa;
 
@@ -55,21 +53,6 @@ impl RelatorioCarga {
         let total = self.conexoes.max(1);
         u32::try_from(self.erros.saturating_mul(10_000) / total).unwrap_or(10_000)
     }
-
-    /// JSON canônico, uma linha.
-    #[must_use]
-    pub fn json(&self) -> String {
-        format!(
-            "{{\"conexoes\":{},\"sucesso\":{},\"erros\":{},\"erro_bps\":{},\"p50_ms\":{},\"p95_ms\":{},\"p99_ms\":{},\"max_ms\":{}}}",
-            self.conexoes, self.sucesso, self.erros, self.erro_bps(), self.p50_ms, self.p95_ms, self.p99_ms, self.max_ms
-        )
-    }
-
-    /// Hash FNV-1a do relatório.
-    #[must_use]
-    pub fn hash(&self) -> u64 {
-        fnv1a(self.json().as_bytes())
-    }
 }
 
 /// Resultado de um cenário de QA.
@@ -87,33 +70,61 @@ impl RelatorioQa {
     pub fn passou(&self) -> bool {
         crate::dominio::veredito::qa_passou(&self.passos, self.falha.as_deref())
     }
+}
 
-    /// Texto determinístico.
+/// Resultado do cenário de login CPSock (`B5`), sem conta nem senha.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct RelatorioLogin {
+    /// `true` quando o roteiro espera aceite; `false` quando espera recusa.
+    pub esperado_aceito: bool,
+    /// Desfecho observado; `None` quando houve erro de transporte ou protocolo.
+    pub obtido_aceito: Option<bool>,
+    /// Latência em milissegundos.
+    pub latencia_ms: u64,
+    /// Falha encontrada, se houver.
+    pub falha: Option<String>,
+}
+
+impl RelatorioLogin {
+    /// Cenário passou?
     #[must_use]
-    pub fn texto(&self) -> String {
-        let mut out = String::new();
-        for passo in &self.passos {
-            let _ = writeln!(
-                out,
-                "rota={};esperado={};obtido={};latencia_ms={}",
-                passo.rota,
-                passo.esperado,
-                passo
-                    .obtido
-                    .map_or_else(|| "erro".to_string(), |s| s.to_string()),
-                passo.latencia_ms
-            );
-        }
-        if let Some(falha) = &self.falha {
-            let _ = writeln!(out, "falha={falha}");
-        }
-        out
+    pub fn passou(&self) -> bool {
+        crate::dominio::veredito::login_aprovado(
+            self.esperado_aceito,
+            self.obtido_aceito,
+            self.falha.as_deref(),
+        )
     }
+}
 
-    /// Hash FNV-1a do texto.
+/// Resultado do cenário de movimento CPSock (`B5`), sem conta nem senha.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct RelatorioMovimento {
+    /// `true` quando o roteiro espera o passo concluído; `false` quando espera recusa.
+    pub esperado_concluido: bool,
+    /// Desfecho observado; `None` quando houve erro de transporte ou protocolo.
+    pub obtido_concluido: Option<bool>,
+    /// `ClientTick` ecoado, quando o passo foi concluído.
+    pub tick: Option<u32>,
+    /// Posição resultante em X, quando o passo foi concluído.
+    pub pos_x: Option<i16>,
+    /// Posição resultante em Y, quando o passo foi concluído.
+    pub pos_y: Option<i16>,
+    /// Latência em milissegundos.
+    pub latencia_ms: u64,
+    /// Falha encontrada, se houver.
+    pub falha: Option<String>,
+}
+
+impl RelatorioMovimento {
+    /// Cenário passou?
     #[must_use]
-    pub fn hash(&self) -> u64 {
-        fnv1a(self.texto().as_bytes())
+    pub fn passou(&self) -> bool {
+        crate::dominio::veredito::movimento_aprovado(
+            self.esperado_concluido,
+            self.obtido_concluido,
+            self.falha.as_deref(),
+        )
     }
 }
 
@@ -136,7 +147,6 @@ mod tests {
         assert_eq!(relatorio.p95_ms, 10);
         assert_eq!(relatorio.p99_ms, 10);
         assert_eq!(relatorio.erro_bps(), 1_000);
-        assert!(relatorio.json().contains("\"p95_ms\":10"));
     }
 
     #[test]
@@ -158,6 +168,31 @@ mod tests {
             falha: None,
         };
         assert!(!relatorio.passou());
-        assert!(relatorio.texto().contains("obtido=503"));
+    }
+
+    #[test]
+    fn login_e_movimento_aprovam_so_com_desfecho_esperado() {
+        let login = RelatorioLogin {
+            esperado_aceito: false,
+            obtido_aceito: Some(false),
+            latencia_ms: 2,
+            falha: None,
+        };
+        assert!(login.passou());
+        let movimento = RelatorioMovimento {
+            esperado_concluido: true,
+            obtido_concluido: Some(true),
+            tick: Some(7),
+            pos_x: Some(1),
+            pos_y: Some(2),
+            latencia_ms: 3,
+            falha: None,
+        };
+        assert!(movimento.passou());
+        assert!(!RelatorioMovimento {
+            obtido_concluido: Some(false),
+            ..movimento
+        }
+        .passou());
     }
 }

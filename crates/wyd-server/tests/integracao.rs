@@ -1,8 +1,9 @@
 //! Alvo `integracao` — listeners locais e colaboração entre módulos.
 //!
-//! `controle_http` exercita o controle no mesmo listener das sondas; `http_status` liga a rota ao
-//! módulo de status; `ecap` cobre a captura bidirecional; `peer_a1` liga o ECAP ao peer local. Tudo em
-//! `127.0.0.1`, sem banco.
+//! `controle_http` prova que o bind das sondas serve só HTTP e devolve `404` no caminho do
+//! controle; o controle TLS tem alvo próprio (`controle_tls`). `http_status` liga a rota ao
+//! módulo de status; `ecap` cobre a captura bidirecional; `peer_a1` liga o ECAP ao peer local.
+//! Tudo em `127.0.0.1`, sem banco.
 //!
 //! O Cargo descobre este arquivo, então o `Cargo.toml` não tem `[[test]]`.
 

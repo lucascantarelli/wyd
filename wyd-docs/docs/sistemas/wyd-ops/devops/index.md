@@ -38,7 +38,15 @@ make rust-test-unit # testes unitários
 make rust-test-integration # testes de integração
 docker compose up -d --wait db # banco de desenvolvimento
 docker compose run --rm db-init # aplica a série
+wyd-ops/scripts/ca/gerar.sh # material de dev do mTLS do controle em .certs/ (ignorado)
+docker compose up -d --wait # stack de dev; portas de controle TLS em 7111/7112 no loopback
 ```
+
+O controle `admin → server` exige mTLS TLS 1.3 (`ADR-OPS-0022`): rode `wyd-ops/scripts/ca/gerar.sh`
+antes de subir o Compose (o bind mount por arquivo precisa existir). As sondas `/health`/`/ready` e o
+`/serv00.htm` seguem HTTP em `7101`/`7102` e na porta 80; o controle vive em `7111`/`7112` (loopback) e
+as portas internas dos containers são `https://server-canal-1:7111` e `https://server-canal-2:7112`.
+Trocar material exige restart dos processos; `ca.key` não é montada nos containers.
 
 Rollback por tag publicada:
 

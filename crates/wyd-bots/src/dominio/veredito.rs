@@ -1,4 +1,4 @@
-//! Veredito puro de QA, carga e convivência (`B2`).
+//! Veredito puro de QA, carga, convivência e cenários de jogo (`B2`/`B5`).
 
 use crate::modelo::expectativa::Expectativa;
 use crate::modelo::passo::PassoQa;
@@ -28,6 +28,30 @@ pub fn carga_aprovada(erros: usize, p95_ms: u64, limite_p95_ms: Option<u64>) -> 
 #[must_use]
 pub fn convivencia_aprovada(falhos: usize) -> bool {
     falhos == 0
+}
+
+/// O cenário de login passou? Exige desfecho igual ao esperado e sem falha.
+#[must_use]
+pub fn login_aprovado(
+    esperado_aceito: bool,
+    obtido_aceito: Option<bool>,
+    falha: Option<&str>,
+) -> bool {
+    desfecho_aprovado(esperado_aceito, obtido_aceito, falha)
+}
+
+/// O cenário de movimento passou? Exige desfecho igual ao esperado e sem falha.
+#[must_use]
+pub fn movimento_aprovado(
+    esperado_concluido: bool,
+    obtido_concluido: Option<bool>,
+    falha: Option<&str>,
+) -> bool {
+    desfecho_aprovado(esperado_concluido, obtido_concluido, falha)
+}
+
+fn desfecho_aprovado(esperado: bool, obtido: Option<bool>, falha: Option<&str>) -> bool {
+    falha.is_none() && obtido == Some(esperado)
 }
 
 #[cfg(test)]
@@ -69,5 +93,17 @@ mod tests {
     fn convivencia_reprova_com_falho() {
         assert!(convivencia_aprovada(0));
         assert!(!convivencia_aprovada(1));
+    }
+
+    #[test]
+    fn cenario_de_jogo_exige_desfecho_esperado_e_sem_falha() {
+        assert!(login_aprovado(true, Some(true), None));
+        assert!(login_aprovado(false, Some(false), None));
+        assert!(!login_aprovado(true, Some(false), None));
+        assert!(!login_aprovado(false, None, None));
+        assert!(!login_aprovado(true, Some(true), Some("erro")));
+        assert!(movimento_aprovado(true, Some(true), None));
+        assert!(movimento_aprovado(false, Some(false), None));
+        assert!(!movimento_aprovado(true, Some(false), None));
     }
 }

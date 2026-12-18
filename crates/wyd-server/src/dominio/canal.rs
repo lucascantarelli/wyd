@@ -73,6 +73,13 @@ impl Canal {
         let porta = 7100 + i32::from(self.channel) - 1;
         format!("127.0.0.1:{porta}")
     }
+
+    /// Bind local padrão do controle TLS: `127.0.0.1:7111` no canal 1, `:7112` no
+    /// canal 2. O Compose sobrescreve com `0.0.0.0` dentro do container.
+    pub fn bind_controle_padrao(&self) -> String {
+        let porta = 7110 + i32::from(self.channel);
+        format!("127.0.0.1:{porta}")
+    }
 }
 
 /// Conjunto de feature flags efetivas do processo.
@@ -165,6 +172,14 @@ mod testes {
     fn bind_padrao_e_um_por_canal() {
         assert_eq!(Canal::novo(1, 1).unwrap().bind_padrao(), "127.0.0.1:7100");
         assert_eq!(Canal::novo(1, 2).unwrap().bind_padrao(), "127.0.0.1:7101");
+        assert_eq!(
+            Canal::novo(1, 1).unwrap().bind_controle_padrao(),
+            "127.0.0.1:7111"
+        );
+        assert_eq!(
+            Canal::novo(1, 2).unwrap().bind_controle_padrao(),
+            "127.0.0.1:7112"
+        );
     }
 
     #[test]

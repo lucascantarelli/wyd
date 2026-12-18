@@ -1,6 +1,7 @@
 //! Aplicação de cada operação da UoW dentro da transação aberta.
 
 use super::super::erros::map_erro_sql;
+use super::super::handoff;
 use super::super::mapeamento::{i64_de_u64, motivo_de_texto, texto_de_motivo};
 use crate::adaptador::postgres::{personagem, sessao};
 use sqlx::PgConnection;
@@ -21,6 +22,25 @@ pub(super) async fn aplicar(
             channel,
             client_version,
         } => abrir(conn, *account_id, *group_id, *channel, *client_version).await,
+        Operacao::OpenSessionWithHandoff {
+            account_id,
+            group_id,
+            channel,
+            client_version,
+            digest,
+            expires_at,
+        } => {
+            abrir_com_troca(
+                conn,
+                *account_id,
+                *group_id,
+                *channel,
+                *client_version,
+                *digest,
+                *expires_at,
+            )
+            .await
+        }
         Operacao::SelectCharacter {
             session_id,
             account_id,
@@ -47,9 +67,73 @@ async fn abrir(
 ) -> Result<i64, StoreError> {
     let aid = i64_de_u64(account_id.get())
         .ok_or(StoreError::InvariantViolation(InvariantViolation::Other))?;
+    admitir_canal(conn, group_id, channel).await?;
     sessao::session_open(conn, aid, group_id, channel, client_version)
         .await
         .map_err(|e| map_erro_sql(&e))
+}
+
+async fn abrir_com_troca(
+    conn: &mut PgConnection,
+    account_id: AccountId,
+    group_id: i16,
+    channel: i16,
+    client_version: i32,
+    digest: [u8; 32],
+    expires_at: i64,
+) -> Result<i64, StoreError> {
+    if !handoff::consumir(conn, digest, group_id, channel, expires_at).await? {
+        return Err(StoreError::InvariantViolation(
+            InvariantViolation::HandoffAlreadyConsumed,
+        ));
+    }
+    abrir(conn, account_id, group_id, channel, client_version).await
+}
+
+async fn admitir_canal(
+    conn: &mut PgConnection,
+    group_id: i16,
+    channel: i16,
+) -> Result<(), StoreError> {
+    let Some(canal) = sessao::channel_lock(conn, group_id, channel)
+        .await
+        .map_err(|e| map_erro_sql(&e))?
+    else {
+        return Err(StoreError::InvariantViolation(
+            InvariantViolation::ChannelNotFound,
+        ));
+    };
+    let max_players = canal
+        .max_players
+        .ok_or(StoreError::InvariantViolation(InvariantViolation::Other))?;
+    let maintenance = canal
+        .maintenance
+        .ok_or(StoreError::InvariantViolation(InvariantViolation::Other))?;
+    let role = canal
+        .role
+        .ok_or(StoreError::InvariantViolation(InvariantViolation::Other))?;
+    if !matches!(role.as_str(), "normal" | "verde") || max_players < 0 {
+        return Err(StoreError::InvariantViolation(InvariantViolation::Other));
+    }
+    if !canal.enabled {
+        return Err(StoreError::InvariantViolation(
+            InvariantViolation::ChannelDisabled,
+        ));
+    }
+    if maintenance {
+        return Err(StoreError::InvariantViolation(
+            InvariantViolation::ChannelMaintenance,
+        ));
+    }
+    let vivas = sessao::channel_live_sessions(conn, group_id, channel)
+        .await
+        .map_err(|e| map_erro_sql(&e))?;
+    if vivas >= i64::from(max_players) {
+        return Err(StoreError::InvariantViolation(
+            InvariantViolation::ChannelFull,
+        ));
+    }
+    Ok(())
 }
 
 async fn selecionar(

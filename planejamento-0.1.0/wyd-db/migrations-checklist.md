@@ -5,7 +5,7 @@
 > Revisado em: 2026-12-08
 
 Este é o **único controle** do andamento da documentação da série `migrations/`. Ele diz, para
-cada um dos 38 arquivos planejados, qual página deve existir, quantas tabelas o arquivo cria (`—` quando
+cada um dos 39 arquivos planejados, qual página deve existir, quantas tabelas o arquivo cria (`—` quando
 o arquivo é só seed) e se há bloqueio para escrevê-la. O plano (`plano-migrations.md`) é o dono da
 **ordem e do escopo**; o texto DDL fechado é dono de `ddl-confirmado.md`; a **decisão** de cada
 bloqueio é dona de `lacunas.md`. Aqui não se decide nada: aqui se acompanha.
@@ -81,7 +81,7 @@ aplica a derivação por domínio e cita esta seção, nunca o valor. Aqui ficam
 tabela e o **estado de cada arquivo** (§2). Regra nova de derivação entra só aqui; estado novo (a
 palavra) é decisão de `convencoes` e aparece nas duas na mesma entrega.
 
-## 2. Checklist (38 arquivos; 109 tabelas)
+## 2. Checklist (39 arquivos; 110 tabelas)
 
 O `0012` fechou em 2026-11-20 com o desenho de `ddl-confirmado.md` §5.16 e a decisão `M25` (dreno por
 `SKIP LOCKED`, expurgo de 30 dias), e o `0030` fechou na mesma data, com o desenho de §5.15 aprovado
@@ -150,6 +150,7 @@ não foi copiado para a página.
 | 37 | `0037_portal_read_views.md` (histórico; hoje [0031](migrations/0031_portal_read_views.md)) | — | `concluída` | — (`P-17`, 2026-12-08: `portal.v_home_stats` e `portal.v_ranking`, duas views de leitura com `GRANT` a `wyd_portal`/`wyd_read`, sem `USAGE` em `game`; página escrita e conferida) |
 | 38 | `0038_portal_game_read_views.md` (histórico; hoje [0032](migrations/0032_portal_game_read_views.md)) | — | `concluída` | — (`P-17`, 2026-12-10: dez views em `portal` para ficha, conta do jogador, armaria, mercado, staff e painel, com `GRANT` a `wyd_portal` e a `wyd_read` nas públicas, sem `USAGE` em `game`; `42501` reproduzido antes, com o papel real, e ausente depois) |
 | 39 | `0039_gateway_read_grants.md` (histórico; hoje [0033](migrations/0033_gateway_read_grants.md)) | — | `concluída` | — (G1, 2026-12-12: `GRANT USAGE` em `portal`/`content` e `SELECT` nos objetos de leitura ao `wyd_admin`; depois da renumeração de `B3` é `0033_gateway_read_grants.sql`, com página em `migrations/0033_gateway_read_grants.md`, escrita em 2026-12-13) |
+| 40 | `0039_channel_handoff.md` | 1 | `concluída` | — (2026-12-17: `game.channel_handoff` para consumo durável/atômico do digest do token de troca de canal; página escrita contra o `.sql` real) |
 
 ### 2.1 Série renumerada em 2026-12-12 (`B3`)
 
@@ -157,7 +158,7 @@ não foi copiado para a página.
 `27` (= `0016-seed-taxonomy`, `0017-seed-item-catalog`, `0018-seed-skill-catalog`, `0020-seed-world`,
 `0023-seed-rules` e `0027-seed-quests-events`) descreviam `.sql` e páginas que não existem mais: `B3`
 removeu os seis seeds da série em 2026-12-12 e o dado passou a `crates/wyd-db/seeds/conteudo.sql`. A
-lista viva de 38 arquivos é a de `crates/wyd-db/migrations/` e a de [`migrations/index.md`](migrations/index.md).
+lista viva de 39 arquivos é a de `crates/wyd-db/migrations/` e a de [`migrations/index.md`](migrations/index.md).
 
 `B3` removeu os seis arquivos de seed da série e renumerou os 33 restantes para `0001`–`0033`. Os nomes
 das linhas acima são os da numeração anterior; os arquivos vivos são os de `crates/wyd-db/migrations/`.
@@ -194,16 +195,16 @@ o token, que é rota e emissor, não coluna).
 
 | Medida | Valor | Fonte |
 |---|---:|---|
-| Arquivos planejados | 38 | medido em `crates/wyd-db/migrations/` (38 `.sql`, 2026-12-14); a contagem planejada antiga, de 39, é histórico e não vale mais |
-| Tabelas planejadas | 109 | soma da coluna `Tab.` acima |
+| Arquivos planejados | 39 | medido em `crates/wyd-db/migrations/` (39 `.sql`, 2026-12-17); a série passou de 38 para 39 com a `0039` |
+| Tabelas planejadas | 110 | soma da coluna `Tab.` acima |
 | Arquivos de seed | 0 na série | saíram dela em `B3`; hoje são 7 arquivos em `crates/wyd-db/seeds/` |
-| Páginas `concluída` hoje | 38 | `0001` a `0038`; as seis páginas de seed não existem mais |
+| Páginas `concluída` hoje | 39 | `0001` a `0039`; as seis páginas de seed não existem mais |
 | Páginas `pronta` (a escrever) | 0 | — |
 | Arquivos aguardando aprovação | 0 | os cinco lotes de 2026-11-21 foram aprovados |
 | Arquivos com DDL parcial | 0 | — |
 | Arquivos bloqueados | 0 | — (a aceitação editorial é estado da página, não do arquivo) |
-| Soma que fecha | 38 | 38 `concluída` + 0 `pronta` + 0 `aguardando aprovação` + 0 `parcial` + 0 `bloqueada` |
-| Tabelas com DDL fechado | 109 de 109 | `ddl-confirmado.md` §1 |
+| Soma que fecha | 39 | 39 `concluída` + 0 `pronta` + 0 `aguardando aprovação` + 0 `parcial` + 0 `bloqueada` |
+| Tabelas com DDL fechado | 110 de 110 | `ddl-confirmado.md` §1 |
 | Tabelas desenhadas e não confirmadas | 0 | — (as 20 de `0022`, `0025`, `0026` e `0028` foram aprovadas em 2026-11-21 e as 12 de `0033`/`0034` em 2026-11-22) |
 
 **Medido em 2026-12-06:** a série tem 36 arquivos `.sql`; a cadeia aplica do zero em PostgreSQL 17

@@ -34,7 +34,11 @@ sha2.workspace = true
 tokio = { workspace = true, features = ["rt-multi-thread", "macros", "net", "io-util", "time"] }
 
 [dev-dependencies]
+# Servidor TLS efêmero dos testes do cliente de controle (FATIA-002).
+rcgen.workspace = true
+rustls.workspace = true
 sqlx.workspace = true
+tokio-rustls.workspace = true
 
 [lints.rust]
 unsafe_code = "forbid"

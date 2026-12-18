@@ -1,11 +1,14 @@
 # `wyd-core` — lacunas e decisões pendentes (registro único)
 
-> **Estado: registro vivo (2026-12-06).** Único lugar onde uma lacuna do `wyd-core` tem dono,
+> **Estado: registro vivo (2026-12-17).** Único lugar onde uma lacuna do `wyd-core` tem dono,
 > impacto e estado. `LCORE-01`–`LCORE-04` fecharam em 2026-11-23; `LCORE-05` abriu e fechou em
 > 2026-12-05 pela opção **A** aprovada pelo dono; `LCORE-06` fechou em 2026-12-06 com seis decisões de
 > escopo de guilda respondidas pelo dono; `LCORE-07`–`LCORE-20` abriram em 2026-12-05 para as
 > áreas de jogo `G-02`–`G-15` do catálogo de gaps e fecharam em 2026-12-06 com as decisões de escopo
-> respondidas pelo dono (restrição: tudo implementado na 0.1.0).
+> respondidas pelo dono (restrição: tudo implementado na 0.1.0). `LCORE-22` abriu, fechou e foi
+> implementada em 2026-12-17 pela opção **A** aprovada pelo dono: operação de UoW que combina o
+> token de troca de canal e a abertura da sessão (`OpenSessionWithHandoff`/`HandoffAlreadyConsumed`,
+> sem compensação no servidor; entrega em `docs/proposta-decisoes-core.md` §4 `Q-CORE-5`).
 
 ## 0. Como ler
 
@@ -19,10 +22,10 @@ execução ou evidência; a linha nomeia o desbloqueio — dono e documento). Do
 | Escopo e catálogo | 1 | 0 | 1 |
 | Modelo de estado | 1 | 0 | 1 |
 | Fronteira com `wyd-sim` | 2 | 0 | 2 |
-| Persistência | 1 | 0 | 1 |
+| Persistência | 2 | 0 | 2 |
 | Catálogo funcional ausente (`G-01`–`G-15`) | 15 | 0 | 15 |
 | Qualidade (`Q-4`) | 1 | 0 | 1 |
-| **Total** | **21** | **0** | **21** |
+| **Total** | **22** | **0** | **22** |
 
 ## 2. Lacunas
 
@@ -56,6 +59,7 @@ não a `0.1.0` inteira. A lista do catálogo continua sendo execução, não uma
 | `LCORE-19` | **Fadas e familiares (`G-14`)**: escopo? Decisões: (1) fada e familiar são o mesmo sistema?; (2) efeito (buff passivo, cura, drop); (3) slot e limite; (4) persistência e evolução; (5) o que é `H` até captura. | é conteúdo clássico do WYD2 e não tem nenhuma linha no projeto | `wyd-core` + `wyd-sim` | **fechada** (2026-12-06: decisão do dono — (1) sistemas separados (fada e familiar distintos); (2) buff passivo + bônus de drop; (3) 1 slot ativo por personagem; (4) persiste (equipado) + evolução por EXP/nível; (5) offsets de payload (MSG_Companion*) ficam H até captura. Desbloqueio restante = spec `aceita` ou fora de escopo registrado. Evidência: `planejamento-0.1.0/checklist-aceite-donos.md`) |
 | `LCORE-20` | **Eventos: Kefra, invasão e Battle Royale (`G-15`)**: quais entram e como são agendados? Decisões: (1) lista de eventos da `0.1.0`; (2) agendamento (conteúdo, operação ou cron); (3) recompensa e anúncio; (4) BR é sistema próprio ou variação de cena; (5) estado durável do evento. | `events` hoje é reserva de 1 linha; sem decisão, cada evento inventa um ciclo | `wyd-core` + `wyd-ops` | **fechada** (2026-12-06: decisão do dono — (1) Kefra + invasão + Battle Royale; (2) agendamento por conteúdo (cron configurável pelo ops); (3) recompensa em item/EXP + anúncio global; (4) BR é variação de cena (reusa sistema de cena); (5) estado durável: agendamento, participantes, resultado. Desbloqueio restante = spec aceita por evento escolhido, com agendamento e teste. Evidência: `planejamento-0.1.0/checklist-aceite-donos.md`) |
 | `LCORE-21` | **Eventos: persistência e ack (`Q-4`)**: eventos exigem persistência/ack ou ficam fire-and-forget? | define contrato de evento e perda aceitável; sem decisão cada consumidor inventa um | `wyd-core` | **fechada** (2026-12-06: decisão do dono, opção recomendada — manter fire-and-forget, documentado; evento que exigir durabilidade vira comando persistido via nova ADR). Evidência: `planejamento-0.1.0/checklist-aceite-donos.md` §Q-4 |
+| `LCORE-22` | **UoW de troca de canal**: o consumo do token em `game.channel_handoff` deve entrar na mesma `UnitOfWork` da abertura da sessão (`OpenSessionWithHandoff`), em vez de duas transações com compensação no servidor? | a compensação cobre falhas normais, mas deixa residual para queda do processo e `CommitUncertain`; a alternativa atômica muda o contrato C4 e o adaptador PostgreSQL | `arquitetura + wyd-core + wyd-db` | **fechada** (2026-12-17: decisão do dono, opção **A**; contrato C4 com `Operacao::OpenSessionWithHandoff`/`InvariantViolation::HandoffAlreadyConsumed` e implementação entregue em 2026-12-17 no `wyd-core`, `wyd-db` e `wyd-server`, com 68 testes core, 73 de sistema db em PostgreSQL 17 e 276/290 no server; compensação removida; evidência em `docs/proposta-decisoes-core.md` §4 `Q-CORE-5`) |
 
 **Decisão de fronteira (2026-11-23).** `wyd-sim` só contém função total, pura e determinística
 `entrada tipada imutável -> saída tipada`: não recebe `World`, sessão, banco, relógio ou RNG, não muta
@@ -67,6 +71,18 @@ completa e a prova estão em `wyd-core-0.1.0.md` §3.1.
 `planejamento-0.1.0/wyd-core/docs/specs/funcionalidades/`. O "desbloqueio restante = spec `aceita`"
 das linhas `LCORE-06`–`LCORE-20` passa a ser só payload/captura do cliente 7662 e o teste de cada
 regra.
+
+**Bloqueios vigentes (`V`, 2026-12-17).** `G-01`–`G-17` estão fora do loop da `C5` por decisão de
+escopo registrada em `catalogo-funcional.md` §4.1 e `escopo-da-0-1-0-nos-oito-planos.md` §3.1
+(roadmap `0.3.0`–`0.6.0` ou sem família no mapa). `G-05` foi implementado no `wyd-server` em
+2026-12-17 (§17 de `wyd-server/lacunas.md`), com `H` de raio/termos/prefixo/limite até `F-chat`/C e
+party em produção pendente do subsistema de party. Onde há regra a implementar, o bloqueio é a captura
+A1 (`WYD.exe` 7662; offsets/payloads `H`) ou o catálogo/curadoria de mapas do `wyd-db` (`LCORE-15`);
+`G-16`/`G-17` dependem de `G-20` (saída de referência do `rand()` do MSVC do cliente 7662,
+`wyd-sim/lacunas.md` §2). `C5` segue bloqueada por `LPRT-03`/captura e pelo catálogo/curadoria; não há
+item executável no `wyd-core`. A `LCORE-22` foi decidida e implementada em 2026-12-17 pela opção A da
+`Q-CORE-5` (UoW atômica de troca de canal com `OpenSessionWithHandoff`; entrega em
+`docs/proposta-decisoes-core.md` §4). Ela não bloqueia `C5`.
 
 ## 3. O que não é lacuna deste sistema
 

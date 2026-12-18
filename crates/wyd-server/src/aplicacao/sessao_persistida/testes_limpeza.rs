@@ -2,13 +2,16 @@ use std::sync::{Arc, Mutex};
 
 use super::*;
 use crate::porta::checkpoint::{CheckpointDeSessao, RelatorioCheckpoint, RelatorioDePosicoes};
+use crate::porta::mundo::PresencaNoMundo;
 use wyd_core::modelo::personagem::PersonagemResumo;
+use wyd_core::modelo::posicao::Ponto;
 use wyd_core::modelo::sessao::{CharacterSnapshot, SessionSnapshot};
 use wyd_core::porta::persistencia::FalhaDePersistencia;
 
 struct RepositorioFalso {
     erro: Option<StoreError>,
     liberacoes: Mutex<Vec<SessionId>>,
+    sessao: Option<SessionSnapshot>,
 }
 
 impl RepositorioSessao for RepositorioFalso {
@@ -45,8 +48,8 @@ impl RepositorioSessao for RepositorioFalso {
         }
     }
 
-    fn carregar_sessao(&self, _sessao: SessionId) -> Result<Option<SessionSnapshot>, StoreError> {
-        Ok(None)
+    fn carregar_sessao(&self, sessao: SessionId) -> Result<Option<SessionSnapshot>, StoreError> {
+        Ok(self.sessao.clone().filter(|item| item.session_id == sessao))
     }
 
     fn carregar_personagem(
@@ -96,11 +99,65 @@ fn servico(repo: Arc<RepositorioFalso>, relatorio: Arc<RelatorioFalso>) -> Sesso
     )
 }
 
+fn snapshot(sessao: SessionId, conta: AccountId) -> SessionSnapshot {
+    SessionSnapshot {
+        session_id: sessao,
+        account_id: conta,
+        character_id: None,
+        group_id: 1,
+        channel: 2,
+        client_version: 7662,
+        opened_at_ms: 1,
+        released_at_ms: None,
+        released_reason: None,
+    }
+}
+
+#[derive(Default)]
+struct PresencaFalsa {
+    entradas: Mutex<Vec<(SessionId, Ponto)>>,
+    saidas: Mutex<Vec<SessionId>>,
+}
+
+impl PresencaNoMundo for PresencaFalsa {
+    fn entrar(
+        &self,
+        sessao: SessionId,
+        _conta: AccountId,
+        _personagem: CharacterId,
+        posicao: Ponto,
+    ) -> Result<(), String> {
+        self.entradas
+            .lock()
+            .expect("entradas")
+            .push((sessao, posicao));
+        Ok(())
+    }
+
+    fn sair(&self, sessao: SessionId) {
+        self.saidas.lock().expect("saídas").push(sessao);
+    }
+
+    fn mover(&self, _sessao: SessionId, destino: Ponto) -> Result<Ponto, String> {
+        Ok(destino)
+    }
+
+    fn mover_com_velocidade(
+        &self,
+        _sessao: SessionId,
+        destino: Ponto,
+        _velocidade: u32,
+    ) -> Result<Ponto, String> {
+        Ok(destino)
+    }
+}
+
 #[test]
 fn liberacao_limpa_entradas_da_sessao_no_relatorio() {
     let repo = Arc::new(RepositorioFalso {
         erro: None,
         liberacoes: Mutex::new(Vec::new()),
+        sessao: None,
     });
     let relatorio = Arc::new(RelatorioFalso::default());
     let servico = servico(Arc::clone(&repo), Arc::clone(&relatorio));
@@ -122,6 +179,7 @@ fn liberacao_com_erro_do_repositorio_ainda_limpa_entradas() {
     let repo = Arc::new(RepositorioFalso {
         erro: Some(StoreError::Unavailable { retryable: false }),
         liberacoes: Mutex::new(Vec::new()),
+        sessao: None,
     });
     let relatorio = Arc::new(RelatorioFalso::default());
     let servico = servico(Arc::clone(&repo), Arc::clone(&relatorio));
@@ -137,6 +195,67 @@ fn liberacao_com_erro_do_repositorio_ainda_limpa_entradas() {
     ));
     assert_eq!(
         relatorio.limpezas.lock().expect("lock").as_slice(),
+        &[sessao]
+    );
+}
+
+#[test]
+fn mover_sem_presenca_injetada_devolve_mundo_ausente() {
+    let repo = Arc::new(RepositorioFalso {
+        erro: None,
+        liberacoes: Mutex::new(Vec::new()),
+        sessao: None,
+    });
+    let servico = servico(repo, Arc::new(RelatorioFalso::default()));
+    let erro = servico
+        .mover_personagem(SessionId::novo(7), Ponto::novo(1, 2))
+        .expect_err("sem presença");
+    assert!(
+        matches!(erro, ErroSessaoPersistida::Mundo(ref m) if m.contains("mundo ausente")),
+        "{erro:?}"
+    );
+}
+
+#[test]
+fn selecao_sem_personagem_na_listagem_nao_entra_no_mundo() {
+    let sessao = SessionId::novo(7);
+    let conta = AccountId::novo(1);
+    let repo = Arc::new(RepositorioFalso {
+        erro: None,
+        liberacoes: Mutex::new(Vec::new()),
+        sessao: Some(snapshot(sessao, conta)),
+    });
+    let presenca = Arc::new(PresencaFalsa::default());
+    let servico = servico(repo, Arc::new(RelatorioFalso::default())).com_mundo(presenca.clone());
+    let erro = servico
+        .selecionar_personagem(sessao, CharacterId::novo(33))
+        .expect_err("personagem fora da listagem");
+    assert!(
+        matches!(erro, ErroSessaoPersistida::Mundo(ref m) if m.contains("ausente na listagem")),
+        "{erro:?}"
+    );
+    assert!(presenca.entradas.lock().expect("entradas").is_empty());
+}
+
+#[test]
+fn liberacao_com_erro_do_repositorio_ainda_sai_do_mundo() {
+    let sessao = SessionId::novo(8);
+    let repo = Arc::new(RepositorioFalso {
+        erro: Some(StoreError::Unavailable { retryable: false }),
+        liberacoes: Mutex::new(Vec::new()),
+        sessao: None,
+    });
+    let presenca = Arc::new(PresencaFalsa::default());
+    let servico = servico(repo, Arc::new(RelatorioFalso::default())).com_mundo(presenca.clone());
+    let erro = servico
+        .liberar_sessao(sessao, ReleaseReason::Disconnect)
+        .expect_err("erro do repositório");
+    assert!(matches!(
+        erro,
+        ErroSessaoPersistida::Persistencia(StoreError::Unavailable { .. })
+    ));
+    assert_eq!(
+        presenca.saidas.lock().expect("saídas").as_slice(),
         &[sessao]
     );
 }

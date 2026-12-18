@@ -1,18 +1,25 @@
 #![allow(dead_code)]
 
-//! Apoio comum dos e2e e do teste de sistema de login CPSock: monta `_MSG_AccountLogin` e lê a
-//! resposta do processo real.
+//! Apoio comum dos e2e e dos testes de sistema: monta frames CPSock, lê respostas do processo real
+//! e oferece os helpers de DSN, pool e runtime PostgreSQL usados pelos dois alvos.
 //!
-//! Os testes de instância única e dos dois canais usam os mesmos bytes do cliente e a mesma sonda
-//! de conexão; cada arquivo de caso cuida só do processo e das asserções que lhe pertencem.
+//! Os testes de instância única, dos dois canais e do processo real usam os mesmos bytes do
+//! cliente, a mesma seleção de personagem e a mesma preparação de banco; cada arquivo de caso
+//! cuida só do processo e das asserções que lhe pertencem.
 
+use std::env;
 use std::io::{Read, Write};
 use std::net::TcpStream;
+use std::sync::Mutex;
 use std::time::Duration;
 
-use wyd_protocol::codec::keyword::{decode_in_place, encode_in_place};
-use wyd_protocol::payload::auth::AccountLogin;
-use wyd_protocol::payload::{CharacterLogin, WirePayload};
+use sqlx::postgres::PgPoolOptions;
+use sqlx::PgPool;
+use wyd_protocol::codec::ofuscacao::{decode_in_place, encode_in_place};
+use wyd_protocol::payload::autenticacao::AccountLogin;
+use wyd_protocol::payload::{
+    Action, CNFCharacterLogin, CharacterLogin, CreateMob, MessageWhisper, WirePayload,
+};
 use wyd_protocol::wire::frame::INITCODE;
 use wyd_protocol::wire::header::{Header, HEADER_SIZE};
 use wyd_protocol::PROTOCOL_VERSION;
@@ -20,6 +27,9 @@ use wyd_protocol::PROTOCOL_VERSION;
 pub(crate) const CONTA: &str = "teste01";
 pub(crate) const SENHA: &str = "teste1234";
 pub(crate) const CORPO_CNF: usize = 1996;
+
+/// Serializa os e2e que podem usar a mesma conta em um servidor externo.
+pub(crate) static LOGIN_COMPARTILHADO: Mutex<()> = Mutex::new(());
 
 /// Monta `_MSG_AccountLogin` com versão e opcode explícitos (ofuscado, `KeyWord` 0).
 pub(crate) fn montar_login(conta: &str, senha: &str, versao: i32, opcode: u16) -> Vec<u8> {
@@ -80,7 +90,11 @@ pub(crate) fn trocar(endereco: &str, conta: &str, senha: &str) -> Resposta {
 
 /// Como [`trocar`], mas devolve o soquete aberto para medir o que vem depois do `CNF`.
 pub(crate) fn trocar_e_manter(endereco: &str, conta: &str, senha: &str) -> (Resposta, TcpStream) {
-    let frame = frame_login(conta, senha);
+    trocar_frame_e_manter(endereco, frame_login(conta, senha))
+}
+
+/// Manda um frame de login já montado (senha ou token) e devolve a resposta e o soquete.
+pub(crate) fn trocar_frame_e_manter(endereco: &str, frame: Vec<u8>) -> (Resposta, TcpStream) {
     let mut stream = TcpStream::connect(endereco).expect("conecta no login");
     stream
         .set_read_timeout(Some(Duration::from_secs(10)))
@@ -119,6 +133,127 @@ pub(crate) fn trocar_e_manter(endereco: &str, conta: &str, senha: &str) -> (Resp
     )
 }
 
+/// DSN de teste fornecida pelo ambiente (`WYD_SERVER_TEST_URL` ou `WYD_DB_TEST_DSN`).
+pub(crate) fn url_setup() -> Option<String> {
+    env::var("WYD_SERVER_TEST_URL")
+        .or_else(|_| env::var("WYD_DB_TEST_DSN"))
+        .ok()
+}
+
+/// DSN que abre a conexão como superusuário e troca para `wyd_game` no startup.
+pub(crate) fn url_wyd_game(base: &str) -> String {
+    let separador = if base.contains('?') { '&' } else { '?' };
+    format!("{base}{separador}options=-c%20role%3Dwyd_game")
+}
+
+/// Runtime de teste único para os helpers síncronos dos e2e e dos testes de sistema.
+pub(crate) fn runtime() -> tokio::runtime::Runtime {
+    tokio::runtime::Builder::new_multi_thread()
+        .worker_threads(2)
+        .enable_all()
+        .build()
+        .expect("runtime de teste")
+}
+
+/// Abre o pool de preparo de fixtures como superusuário.
+pub(crate) fn abrir_pool(runtime: &tokio::runtime::Runtime, base: &str) -> PgPool {
+    runtime.block_on(async {
+        PgPoolOptions::new()
+            .max_connections(2)
+            .connect(base)
+            .await
+            .expect("conectar como superusuario")
+    })
+}
+
+/// Monta `_MSG_AccountLogin` com o token de troca no campo `zero`.
+pub(crate) fn frame_login_token(conta: &str, token: &str) -> Vec<u8> {
+    let mut nome = [0u8; 16];
+    let n = conta.len().min(16);
+    nome[..n].copy_from_slice(&conta.as_bytes()[..n]);
+    let mut zero = [0u8; 52];
+    let t = token.len().min(52);
+    zero[..t].copy_from_slice(&token.as_bytes()[..t]);
+    let login = AccountLogin {
+        account_password: [0u8; 12],
+        account_name: nome,
+        zero,
+        client_version: i32::from(PROTOCOL_VERSION),
+        db_need_save: 1,
+        adapter_name: [0; 4],
+    };
+    let mut frame = vec![0u8; AccountLogin::WIRE_LEN];
+    login.encode_into(&mut frame).expect("corpo");
+    Header {
+        size: AccountLogin::WIRE_LEN as u16,
+        key_word: 0,
+        checksum: 0,
+        message_type: AccountLogin::OPCODE.wire(),
+        id: 1,
+        client_tick: 0,
+    }
+    .encode(&mut frame)
+    .expect("cabeçalho");
+    encode_in_place(&mut frame, 0).expect("ofuscação");
+    frame
+}
+
+/// Monta `_MSG_MessageWhisper` de 160 B com destinatário e texto.
+pub(crate) fn frame_whisper(destinatario: &str, texto: &str) -> Vec<u8> {
+    let mut whisper = MessageWhisper {
+        mob_name: [0u8; 16],
+        text: [0u8; 128],
+        color: [0u8; 4],
+    };
+    let nome = destinatario.as_bytes();
+    let n = nome.len().min(16);
+    whisper.mob_name[..n].copy_from_slice(&nome[..n]);
+    let argumento = texto.as_bytes();
+    let m = argumento.len().min(128);
+    whisper.text[..m].copy_from_slice(&argumento[..m]);
+    let mut frame = vec![0u8; MessageWhisper::WIRE_LEN];
+    Header {
+        size: MessageWhisper::WIRE_LEN as u16,
+        key_word: 0,
+        checksum: 0,
+        message_type: MessageWhisper::OPCODE.wire(),
+        id: 1,
+        client_tick: 0,
+    }
+    .encode(&mut frame)
+    .expect("cabeçalho");
+    whisper.encode_into(&mut frame).expect("corpo");
+    encode_in_place(&mut frame, 0).expect("ofuscação");
+    frame
+}
+
+/// Envia a sonda header-only de 12 B depois do login e exige que o servidor não responda nem feche.
+pub(crate) fn enviar_sonda_selecao_sem_resposta(
+    stream: &mut TcpStream,
+    timeout: Duration,
+    rotulo: &str,
+) {
+    stream
+        .set_read_timeout(Some(timeout))
+        .expect("timeout da seleção");
+    stream
+        .write_all(&[12, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0])
+        .expect("frame de seleção");
+    let mut sonda = [0u8; 1];
+    match stream.read(&mut sonda) {
+        Ok(0) => panic!("{rotulo}: o servidor fechou a sessão depois do login"),
+        Ok(n) => {
+            panic!("{rotulo}: o passo 0 respondeu {n} byte(s) à seleção; ele não serve seleção")
+        }
+        Err(erro)
+            if matches!(
+                erro.kind(),
+                std::io::ErrorKind::WouldBlock | std::io::ErrorKind::TimedOut
+            ) => {}
+        Err(erro) => panic!("{rotulo}: erro inesperado depois do login: {erro}"),
+    }
+}
+
 /// Monta `_MSG_CharacterLogin` de 36 B como o cliente 7662 envia (slot/force + cauda zerada).
 pub(crate) fn frame_character_login(slot: i32, force: i32) -> Vec<u8> {
     let mut frame = vec![0u8; CharacterLogin::WIRE_LEN_CLIENTE];
@@ -136,6 +271,68 @@ pub(crate) fn frame_character_login(slot: i32, force: i32) -> Vec<u8> {
     .expect("cabeçalho");
     encode_in_place(&mut frame, 0).expect("ofuscação");
     frame
+}
+
+/// Monta `_MSG_Action` com destino e `ClientTick`.
+pub(crate) fn frame_action(
+    pos_x: i16,
+    pos_y: i16,
+    target_x: i16,
+    target_y: i16,
+    tick: u32,
+) -> Vec<u8> {
+    let action = Action {
+        pos_x,
+        pos_y,
+        effect: 0,
+        speed: 4,
+        route: [0u8; 24],
+        target_x,
+        target_y,
+    };
+    let mut frame = vec![0u8; Action::WIRE_LEN];
+    action.encode_into(&mut frame).expect("corpo Action");
+    Header {
+        size: Action::WIRE_LEN as u16,
+        key_word: 0,
+        checksum: 0,
+        message_type: Action::OPCODE.wire(),
+        id: 1,
+        client_tick: tick,
+    }
+    .encode(&mut frame)
+    .expect("cabeçalho Action");
+    encode_in_place(&mut frame, 0).expect("ofuscação Action");
+    frame
+}
+
+/// Envia `CharacterLogin` e recebe `CNFCharacterLogin` + `CreateMob`, conferindo opcode,
+/// tamanho e `HEADER.ID=30000` das duas respostas.
+pub(crate) fn selecionar_personagem(
+    stream: &mut TcpStream,
+    slot: i32,
+) -> (CNFCharacterLogin, CreateMob) {
+    stream
+        .set_read_timeout(Some(Duration::from_secs(10)))
+        .expect("timeout de seleção");
+    stream
+        .write_all(&frame_character_login(slot, 1))
+        .expect("CharacterLogin");
+    let cnf = ler_resposta(stream);
+    assert_eq!(
+        cnf.opcode,
+        CNFCharacterLogin::OPCODE.wire(),
+        "seleção deve emitir CNFCharacterLogin"
+    );
+    assert_eq!(cnf.pacote.len(), CNFCharacterLogin::WIRE_LEN);
+    assert_eq!(u16::from_le_bytes([cnf.pacote[6], cnf.pacote[7]]), 30000);
+    let cnf = CNFCharacterLogin::decode_checked(&cnf.pacote).expect("CNFCharacterLogin");
+    let mob = ler_resposta(stream);
+    assert_eq!(mob.opcode, CreateMob::OPCODE.wire());
+    assert_eq!(mob.pacote.len(), CreateMob::WIRE_LEN);
+    assert_eq!(u16::from_le_bytes([mob.pacote[6], mob.pacote[7]]), 30000);
+    let mob = CreateMob::decode_checked(&mob.pacote).expect("CreateMob");
+    (cnf, mob)
 }
 
 /// Lê um frame completo já desofuscado (sem sonda de FIN).
@@ -156,6 +353,26 @@ pub(crate) fn ler_resposta(stream: &mut TcpStream) -> Resposta {
         opcode: u16::from_le_bytes([pacote[4], pacote[5]]),
         pacote,
     }
+}
+
+/// Linha de `game.session` usada pelos testes de processo: id, conta, grupo, canal, versão,
+/// se foi liberada, motivo do release e personagem selecionado.
+pub(crate) type LinhaSessao = (i64, i64, i16, i16, i32, bool, Option<String>, Option<i64>);
+
+/// Lê a sessão mais recente da conta em `game.session`.
+pub(crate) async fn sessao_por_conta(pool: &PgPool, account_id: i64) -> LinhaSessao {
+    sqlx::query_as(
+        "SELECT id, account_id, group_id, channel, client_version,
+                released_at IS NOT NULL, released_reason, character_id
+           FROM game.session
+          WHERE account_id = $1
+          ORDER BY id DESC
+          LIMIT 1",
+    )
+    .bind(account_id)
+    .fetch_one(pool)
+    .await
+    .expect("linha de game.session")
 }
 
 /// Manda `INITCODE` + login e lê até o servidor fechar; resposta vazia prova que não houve pacote.

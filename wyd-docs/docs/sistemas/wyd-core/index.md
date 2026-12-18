@@ -4,7 +4,7 @@
 > Público: Desenvolvedor novo, arquitetura e QA
 > Dono: equipe do wyd-core
 
-**Estado:** vigente (2026-12-16); `C0`, `C1`, `C2`, `C3`, `C4` e `C6` aplicadas; o contrato C4 `CoreRepository`/`UnitOfWork` foi implementado em 2026-12-16; `C5` bloqueada por `LPRT-03`/captura e catálogo/curadoria do `wyd-db`; o plano de camadas está concluído e não há próximo item desbloqueado no `wyd-core`.
+**Estado:** vigente (2026-12-17); `C0`, `C1`, `C2`, `C3`, `C4` e `C6` aplicadas; o contrato C4 `CoreRepository`/`UnitOfWork` foi implementado em 2026-12-16 e ampliado com `OpenSessionWithHandoff`/`HandoffAlreadyConsumed` em 2026-12-17 (`Q-CORE-5`, opção A); `C5` bloqueada por `LPRT-03`/captura e catálogo/curadoria do `wyd-db`; o plano de camadas está concluído e não há próximo item desbloqueado no `wyd-core`.
 
 O `wyd-core` é a simulação do mundo em memória: tick, entidades, cena, combate e IA. Recebe a
 mensagem já tipada do `wyd-net`, aplica a regra do jogo, chama o cálculo do `wyd-sim` e pede ao
@@ -34,10 +34,10 @@ combate, guerra, guilda e estados — e não do cálculo nem do fio.
 As quatro lacunas fecharam: escopo (`LCORE-01`), estado em memória × durável
 (`LCORE-02`), fronteira `core` × `sim` (`LCORE-03`) e porta de persistência (`LCORE-04`). A
 implementação avançou em F1–F4 e nas fases de camadas `C0`–`C4` e `C6` (2026-12-15/16), com o contrato
-C4 `CoreRepository`/`UnitOfWork` (com `SaveCharacterPosition`) implementado em 2026-12-16: 56 `.rs` em `src/` (2464 linhas; maior
-208), 72 funções públicas e 1 alvo de teste `unidade` (`classes`, `combate`, `guardas`, `portas`,
-`sessao`, `skills_quests`, `tick`; 7 assuntos e 8 arquivos, 64 testes verdes: 20 lib + 44 unidade;
-`tick.rs` 12, `portas.rs` 4, `guardas.rs` 6, `sessao.rs` 11; números em
+C4 `CoreRepository`/`UnitOfWork` (com `SaveCharacterPosition` e `OpenSessionWithHandoff` desde a `Q-CORE-5` em 2026-12-17): 57 `.rs` em `src/` (2715 linhas; maior
+242), 74 funções públicas e 1 alvo de teste `unidade` (`classes`, `combate`, `guardas`, `portas`,
+`sessao`, `skills_quests`, `tick`; 7 assuntos e 8 arquivos, 68 testes verdes: 20 lib + 48 unidade;
+`tick.rs` 12, `portas.rs` 4, `guardas.rs` 6, `sessao.rs` 15; números em
 `planejamento-0.1.0/wyd-core/docs/planos/metricas.md`). A `C0` resolveu os quatro marcadores
 (eventos/persistência viraram porta + adaptador em memória; `observability` e `validation` saíram). A
 `C2` extraiu `modelo/` e `dominio/` por assunto; a `C3` moveu a orquestração para `aplicacao/tick.rs` e
@@ -48,13 +48,13 @@ deixou `PortaDePersistencia` só com `salvar`, `RepositorioEmMemoria::carregar` 
 múltiplas falhas reportadas em ordem; a `C6` fechou a guarda de importação, termos proibidos
 (drivers, I/O e SQL), dependência de produção do `Cargo.toml` e teto de 300 por nome. O contrato C4
 adicionou `CoreRepository` (`load_session`, `load_character`, `commit`), `UnitOfWork`
-(`OpenSession`, `SelectCharacter`, `ReleaseSession`, `SaveCharacterPosition`), snapshots, recibo, `StoreError` e os casos de uso
-de sessão (`abrir_sessao`, `selecionar_personagem`, `salvar_posicao_personagem`, `liberar_sessao`), provados por 11 testes de dublê
-em `tests/unidade/sessao.rs`; o adaptador PostgreSQL foi entregue no `wyd-db` em 2026-12-16 em `adaptador/postgres/core_repository/` (8 cenários PostgreSQL no alvo `sistema`). Colisão de tiles
+(`OpenSession`, `OpenSessionWithHandoff`, `SelectCharacter`, `ReleaseSession`, `SaveCharacterPosition`), snapshots, recibo, `StoreError`/`HandoffAlreadyConsumed` e os casos de uso
+de sessão (`abrir_sessao`, `abrir_sessao_com_troca`, `selecionar_personagem`, `salvar_posicao_personagem`, `liberar_sessao`), provados por 15 testes de dublê
+em `tests/unidade/sessao.rs`; o adaptador PostgreSQL foi entregue no `wyd-db` em 2026-12-16 em `adaptador/postgres/core_repository/` (13 cenários no `core_repository.rs` em 2026-12-17, incluindo handoff atômico). Colisão de tiles
 segue `H`. O plano de camadas está concluído; a `C5` está bloqueada por `LPRT-03`/captura e
 catálogo/curadoria do `wyd-db`, e não há próximo item desbloqueado no `wyd-core` (a fila externa segue
-com `U5`/Windows, `N3`/`LNET-01`, `S3`/`LSIM-09`, `P3`/`P4`/`B4`/`B5`/captura A1 e `B2`–`B4` do
-`wyd-db`/dono). O que falta é catálogo funcional completo (`wyd-0.1.0.md` §1.5) e a prova de fluxo com o fio real; `LPRT-03` continua bloqueando o handshake. Nenhum
+com `U5`/Windows, `N3` do `wyd-net` (desbloqueada pela medição `LNET-01` em 2026-12-17), `P3`/`P4`/`B4`/`B5`/captura A1 e `B2`–`B4` do
+`wyd-db`/dono; a `S3`/`LSIM-09` do `wyd-sim` fechou em 2026-12-17). O que falta é catálogo funcional completo (`wyd-0.1.0.md` §1.5) e a prova de fluxo com o fio real; `LPRT-03` continua bloqueando o handshake. Nenhum
 número de conteúdo foi inventado.
 
 ## Limite desta documentação

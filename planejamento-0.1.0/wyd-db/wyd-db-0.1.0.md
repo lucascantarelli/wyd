@@ -52,7 +52,7 @@ PostgreSQL 17 e Rust — de modo que:
 
 | Dentro | Fora |
 |---|---|
-| a série de migrations **reescrita do zero** para a `0.1.0`, com a identidade em `0001_bootstrap.sql` (schemas + `content_version`) e `0003_portal_person.sql` (pessoa), e os demais domínios escritos inteiros na mesma série: **38 arquivos**, **109 tabelas** e `SCHEMA_VERSION = 36` na troca — **planejado** em 2026-11-17, revisto em 2026-11-22 (`0033`/`0034`), em 2026-12-02 (`0035`), em 2026-12-06 (`0036`) e em 2026-12-10 (`0037`/`0038`, views que não criam tabela), dono único `plano-migrations.md` §3 | desenho de domínio que a identidade não decide: personagem, inventário, economia, conteúdo |
+| a série de migrations **reescrita do zero** para a `0.1.0`, com a identidade em `0001_bootstrap.sql` (schemas + `content_version`) e `0003_portal_person.sql` (pessoa), e os demais domínios escritos inteiros na mesma série: **39 arquivos**, **110 tabelas** e `SCHEMA_VERSION = 39` na troca — **planejado** em 2026-11-17, revisto em 2026-11-22 (`0033`/`0034`), em 2026-12-02 (`0035`), em 2026-12-06 (`0036`), em 2026-12-10 (`0037`/`0038`, views que não criam tabela) e em 2026-12-17 (`0039`, `game.channel_handoff`), dono único `plano-migrations.md` §3 | desenho de domínio que a identidade não decide: personagem, inventário, economia, conteúdo |
 | o crate `crates/wyd-db` (portas, adapter, pool, migrations runner, filas) | `wyd-core`, `wyd-server`, `wyd-net`, `wyd-admin`, portal |
 | o seed de desenvolvimento (`seeds/dev.sql`) | dados de jogador reais |
 | operação do banco (instalação, backup, retenção, diagnóstico) | operação do jogo e do portal |
@@ -322,11 +322,11 @@ planejamento-0.1.0/wyd-db/
 `guia-documentacao/` (eram 8 até 2026-11-24, quando `Q-BLK-01` retirou três páginas que repetiam
 `convencoes.md`) · 36 em `migrations/` (2 páginas de seção + 34 de migration) · 59 em `src/` · 13 em `tests/` (12 do teto + `alvos/runner-pg.md`) · 9 em `prompts/` (planejadas e **não
 escritas**: a pasta não existe)
-→ **teto de páginas autorais + 109 de tabela + 1 dado de apoio**, mais este plano diretor. As skills
+→ **teto de páginas autorais + 110 de tabela + 1 dado de apoio**, mais este plano diretor. As skills
 do sistema saíram desta pasta em 2026-11-29 e vivem em `.agents/skills/wyd-db/`.
 
-**Fonte dos números (2026-11-18):** os totais que **derivam da série** — **109 páginas de tabela** (uma
-por tabela, escritas à mão desde `M26`) e **40 em `migrations/`** (2 páginas de seção + 38 arquivos) — são **planejados** e vêm de
+**Fonte dos números (2026-12-17):** os totais que **derivam da série** — **110 páginas de tabela** (uma
+por tabela, escritas à mão desde `M26`) e **41 em `migrations/`** (2 páginas de seção + 39 arquivos) — são **medidos** e vêm de
 `plano-migrations.md` §3, dono único da contagem. O **teto autoral** e o número **medido** são de
 `planos/metricas.md`, escrito em 2026-11-29; ele já mede páginas, e volume/latência continuam pendentes de
 `M20`. Nenhum total desta seção é medição.
@@ -779,7 +779,7 @@ do `down` de seed; o comando de cada camada de verificação (estrutural, contra
 ciclo); o que fazer quando uma migration já rodou em produção. O **porquê** de cada regra fica em
 `arquitetura/migracoes.md` e nos ADRs correspondentes.
 
-**38 páginas `NNNN_<slug>.md`**, uma por arquivo da série (a lista, a ordem e o link de cada página são
+**39 páginas `NNNN_<slug>.md`**, uma por arquivo da série (a lista, a ordem e o link de cada página são
 de [`migrations/index.md`](migrations/index.md), dono único da tabela; esta seção não repete a lista) —
 pergunta: "o que este arquivo faz e como reverto?". Formato fixo:
 `objetivo` (1–3 linhas), `tabelas criadas/alteradas` (com link para `gerado/`), `seeds inseridos`
@@ -795,7 +795,7 @@ A lista abaixo registra os 34 pares; o estado de escrita de cada página é acom
 `migrations-checklist.md`.
 
 A tabela `arquivo → página` saiu desta seção: o dono é [`migrations/index.md`](migrations/index.md),
-que lista os 38 pares com link e não pode divergir desta página. As páginas dos seis seeds antigos
+que lista os 39 pares com link e não pode divergir desta página. As páginas dos seis seeds antigos
 (`0016-seed-taxonomy`, `0017-seed-item-catalog`, `0018-seed-skill-catalog`, `0020-seed-world`,
 `0023-seed-rules`, `0027-seed-quests-events`) não existem: os arquivos saíram da série em `B3`
 (2026-12-12) e o dado vive em `crates/wyd-db/seeds/`.
@@ -804,8 +804,8 @@ A tabela de slugs da **série do rascunho descartada** saiu desta seção quando
 dela não correspondiam à série nova (lá o primeiro arquivo era de identidade; aqui `0001_bootstrap.sql`
 é schemas + `content_version`) e continuam no histórico do git, não como vocabulário vigente.
 
-**Série fechada (decisão `B2`, `plano-migrations.md` §3):** 38 arquivos, contíguos de `0001` a
-`0038`. vira `0007`, de modo que **quatro** arquivos de referência deixam de existir como arquivo próprio.
+**Série fechada (decisão `B2`, `plano-migrations.md` §3):** 39 arquivos, contíguos de `0001` a
+`0039`. vira `0007`, de modo que **quatro** arquivos de referência deixam de existir como arquivo próprio.
 
 ### 6.16 `src/*.md`
 **Sem arquivo no repositório:** `lib.md`, `model-person.md`, `src/model/person.rs`, `model-game-account.md`, `src/model/game_account.rs`, `model-session.md`, `src/model/session.rs`, `model-character.md`, `model-guild.md`, `model-audit.md`, `pool-config.md`, `pool-pg.md`, `repo-people.md`, `src/repo/people.rs`, `repo-game-accounts.md`, `src/repo/game_accounts.rs`, `repo-portal-sessions.md`, `src/repo/portal_sessions.rs`, `repo-characters.md`, `repo-sessions.md`, `repo-audit.md`, `repo-grants.md`, `repo-economy.md`, `repo-config.md`, `repo-content.md`, `repo-pin-reset.md`, `repo-pg.md`, `transfer-save.md` — caminho planejado (ou nome de referência citado como referência); nenhum desses arquivos está versionado hoje.
@@ -1228,14 +1228,14 @@ A coluna **Arquivos** é a composição planejada de cada onda; o total medido d
 | **1. Fundação** | `convencoes`, `glossario`, `docs/index`, `arquitetura/{index,visao-geral,contexto-c4,fronteira-hot-cold}`, `guia-documentacao/` (5) | 12 | vocabulário fechado; fronteira Hot×Cold aprovada; toda página futura já tem molde **e** regra de escrita |
 | **2. Modelo** | `arquitetura/{componentes-c4,implantacao,fluxo-de-dados,modelo-conceitual,modelo-logico,integridade-e-constraints,padroes-postgres,seguranca}` | 8 | ER conceitual e lógico revisados; constraints conferidas contra o catálogo |
 | **3. Requisitos** | `specs/` completo: 9 páginas + 6 fluxos + 5 estados | 20 | todo `RF`/`RN`/`RNF` com critério de aceitação e destino na matriz |
-| **4. Dicionário** | `dicionario-dados/` (2 + 19) + as 109 páginas por tabela, escritas à mão em lotes (`M26`, 2026-11-21) | 21 + 109 | **109 tabelas cobertas** em 2026-11-22; `gerado/index.md` é índice auxiliar, fora da contagem; sem gerador; **109 das 109 escritas**, fila vazia |
+| **4. Dicionário** | `dicionario-dados/` (2 + 19) + as 109 páginas por tabela, escritas à mão em lotes (`M26`, 2026-11-21) | 21 + 109 | **110 tabelas cobertas** em 2026-12-17; `gerado/index.md` é índice auxiliar, fora da contagem; sem gerador; **109 das 109 escritas**, fila vazia |
 | **5. Histórico de schema** | `migrations/`: `index.md` + `serie-e-regras.md` (2) + 34 páginas, uma por arquivo de `0001` a `0034`; mais `arquitetura/migracoes` e `retencao-e-capacidade` | 38 | as 34 páginas de migration têm `down` e verificação, com nomes 1:1 conforme §6.15 e a série de `plano-migrations.md` §3; política da série em um único dono |
 | **6. Operação e processo** | `guia-administrador/` (8) + `planos/{index,implantacao,manutencao,qualidade,riscos,metricas}` | 14 | todo procedimento com "como confirmar" e "como reverter"; métricas com fonte |
 | **7. Dev e teste** | `guia-desenvolvedor/` (11) + `guia-teste/` (7) + `src/` (59) + `tests/` (12) | 89 | todo módulo com contrato e teste associado; todo alvo com página |
 | **8. Planejamento do trabalho** | as 40 issues `WYDDB-nnn` no GitHub + `planos/{documentacao,testes,dados,registro}` | 4 | 40 issues com DoD executável; fases com critério de saída |
 | **9. Agente e publicação** | `prompts/` (9) + `skills/` (9) + navegação gerada na montagem (`make doc-build`) + as ADRs já aceitas ou encerradas (2 hoje) | 18 + ADRs | prompt e skill sem regra de negócio duplicada; site publica só `docs/` |
 
-**Total:** teto de páginas autorais revisado em `planos/metricas.md` depois de a série nova existir; as **109** páginas de tabela (`plano-migrations.md` §3), escritas à mão em lotes (`M26`), + 1 dado de apoio (`gerado/index.md`, índice auxiliar que não conta como página de tabela); as **109** estão escritas em 2026-11-22 — **nenhuma falta** e não há lote pendente.
+**Total:** teto de páginas autorais revisado em `planos/metricas.md` depois de a série nova existir; as **110** páginas de tabela (`plano-migrations.md` §3), escritas à mão em lotes (`M26`), + 1 dado de apoio (`gerado/index.md`, índice auxiliar que não conta como página de tabela); as **110** estão escritas em 2026-12-17 — **nenhuma falta** e não há lote pendente.
 
 **Dependências duras:** Onda 3 depende de 1–2 (requisito cita entidade do modelo); Onda 4 depende
 de 2 (domínio cita entidade); Onda 7 depende de 4–5 (módulo cita tabela e migration); Onda 8
@@ -1265,10 +1265,10 @@ mesmos estados da coluna “Recomendação”.
 
 | # | Decisão | Recomendação | Bloqueia |
 |---|---|---|---|
-| `D-1` | escopo da `0.1.0` = série reescrita do zero, com a identidade em `0001_bootstrap.sql` (schemas + `content_version`) e `0003_portal_person.sql` (pessoa), e os demais domínios escritos inteiros na mesma ordem: **38 arquivos**, **109 tabelas** e `SCHEMA_VERSION = 36` na troca — planejado, fonte `plano-migrations.md` §3 (recontado em 2026-11-22, `M30`/`M31`, em 2026-12-02, `0035`, em 2026-12-06, `0036`, e em 2026-12-10, `0037`/`0038`) | **aprovada em 2026-11-19** (§1.2) | Ondas 2–9 |
-| `D-2` | dicionário em duas camadas: 19 páginas de domínio + **109** geradas | **aprovada em 2026-11-22** | Onda 4 |
+| `D-1` | escopo da `0.1.0` = série reescrita do zero, com a identidade em `0001_bootstrap.sql` (schemas + `content_version`) e `0003_portal_person.sql` (pessoa), e os demais domínios escritos inteiros na mesma ordem: **39 arquivos**, **110 tabelas** e `SCHEMA_VERSION = 39` na troca — planejado, fonte `plano-migrations.md` §3 (recontado em 2026-11-22, `M30`/`M31`, em 2026-12-02, `0035`, em 2026-12-06, `0036`, em 2026-12-10, `0037`/`0038`, e em 2026-12-17, `0039`) | **aprovada em 2026-11-19** (§1.2) | Ondas 2–9 |
+| `D-2` | dicionário em duas camadas: 19 páginas de domínio + **110** geradas | **aprovada em 2026-11-22** | Onda 4 |
 | `D-3` | **revista em 2026-11-18:** 58 páginas de módulo (§6.16) — 24 no restante do crate e, em `src/migrate/` e `src/provision/`, **uma página por arquivo** (34), com `mod.rs` incluído; o espelho 1:1 continua proibido no resto do crate | **aprovada em 2026-11-22** | Onda 7 |
-| `D-4` | uma página por arquivo da série nova (**34** arquivos, `0001`–`0034`), sem SQL na pasta | **aprovada em 2026-11-22** | Onda 5 |
+| `D-4` | uma página por arquivo da série nova (**39** arquivos, `0001`–`0039`), sem SQL na pasta | **aprovada em 2026-11-22** | Onda 5 |
 | `D-5` | prefixos de ID de §9.1, independentes de qualquer numeração anterior | **aprovada em 2026-11-22** | Ondas 3 e 8 |
 | `D-6` | `docs/` é a fonte do site; `migrations/`, `src/`, `tests/`, `prompts/`, `skills/` não são publicados | **aprovada em 2026-11-22** | Onda 9 |
 | `D-7` | 40 issues iniciais distribuídas nas 7 fases de §6.10 | **distribuição aprovada em 2026-11-22**; as 40 páginas `WYDDB-nnn` com DoD existem e as issues #82–#121 foram criadas no board | Onda 8 |

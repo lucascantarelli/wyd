@@ -1,11 +1,9 @@
 //! Compatibilidade com os caminhos históricos de `wire/`.
 //!
 //! A implementação mora em [`crate::modelo`] e [`crate::quadro`]; este módulo
-//! mantém os reexports usados por consumidores existentes e abriga a tabela
-//! gerada até a fase `P4`.
+//! mantém os reexports usados por consumidores existentes.
 
 pub mod frame;
-pub mod generated;
 pub mod header;
 pub mod opcode;
 pub mod stream;

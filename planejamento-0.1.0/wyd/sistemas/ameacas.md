@@ -185,13 +185,13 @@ reutilizável.
 1. **Comportamento:** atacar fora de zona, forjar alvo/duelo ou explorar penalidade.
 2. **Versão:** 7662 / Go; Rust alvo.
 3. **Causa:** regra de PVP no cliente ou ausência de validação de mapa.
-4. **Evidência:** `channels::ChannelRules::pvp_allowed` testado em `canal_verde.rs`; não há combate PVP no fio.
+4. **Evidência:** `dominio/canal_regras.rs` (`pvp_permitido(mapa_pvp) = papel == normal && mapa_pvp`) e o gate do CPSock (`adaptador/entrada/cpsock/acoes.rs`) recusam `Attack`/`AttackOne`/`AttackTwo`/`PKMode`/`ReqRanking` no canal verde com `MessagePanel`; `testes_acoes` prova o fio no canal normal e no verde; não há handler de dano/combate.
 5. **Impacto:** PK sem penalidade, farm de pontos.
 6. **Sistema:** PVP/PK.
 7. **Condições:** ataque entre jogadores em mapa verde ou fora de zona.
 8. **Prevenção:** política por mapa no servidor e validação de alvo.
-9. **Validação:** teste de recusa em mapa verde existe para política; falta o fluxo de combate.
-10. **Proteção atual:** **PARCIAL** — política de canal testada, combate PVP aberto (`GAME-05`).
+9. **Validação:** teste de fio recusa PvP no canal verde e libera no normal; falta o fluxo de combate/dano.
+10. **Proteção atual:** **PARCIAL** — gate de canal bloqueia os opcodes de PvP fora do canal normal; combate PvP segue sem handler de dano (`GAME-05`).
 
 ### T11 — Exploits de skills
 
@@ -237,13 +237,13 @@ reutilizável.
 1. **Comportamento:** duplicar sessão entre canais, trocar de canal em combate ou forjar reino.
 2. **Versão:** 7662 / Go; Rust alvo.
 3. **Causa:** sessão/estado não transferido atomicamente.
-4. **Evidência:** `character_session` única (`0030`), `claim_session`/`release` transacionais e `sessao_unica.rs`; a troca de canal propriamente dita não existe.
+4. **Evidência:** `game.session` única (`0007`), `claim_session`/`release` transacionais, `sessao_unica.rs`, a troca em jogo `/srv` com token HMAC de uso único e consumo durável em `game.channel_handoff` (`0039`) na mesma transação da abertura (`Operacao::OpenSessionWithHandoff`, contrato C4), release da origem, relogin no destino e rollback de consumo e sessão em falha de abertura (`dominio/troca_canal.rs`, `cpsock/troca.rs`, `aplicacao/sessao_persistida/troca.rs`, testes CPSock em memória e e2e real entre dois processos/PostgreSQL).
 5. **Impacto:** personagem em dois canais e duplicação.
 6. **Sistema:** sessão/canais.
 7. **Condições:** duas conexões da mesma conta ou transferência concorrente.
-8. **Prevenção:** sessão única no banco e transferência com lease.
-9. **Validação:** teste de mesma conta em dois canais (`sessao_unica.rs`); falta o fluxo de troca.
-10. **Proteção atual:** **PARCIAL** — sessão única PASSA; transferência aberta (checklist 4.26).
+8. **Prevenção:** sessão única no banco, token assinado com expiração de 120 s e consumo durável/atômico do digest em `game.channel_handoff` na mesma transação da abertura da sessão (`OpenSessionWithHandoff`), validação de conta/grupo/canal/slot e das regras do canal destino (`enabled`, `maintenance`, `max_players`, papel), release da origem antes do relogin e rollback de consumo e sessão em falha de abertura antes do commit (`AlreadyLive`, canal desabilitado/manutenção/lotado ou erro de banco); `CommitUncertain` mantém estado binário (consumo + sessão ou nenhum) e não reenvia a UoW; não há compensação no servidor.
+9. **Validação:** `sessao_unica.rs`, `testes_troca` (CPSock em memória), `processo_real_troca_de_canal_reloga_no_canal_2_com_mesmo_personagem` (1→2→1 em dois processos + PostgreSQL), `processo_real_rejeita_token_reutilizado_inclusive_apos_reinicio_do_destino`, `processo_real_recusa_troca_para_canal_desabilitado_ou_incompativel`, `processo_real_falha_de_abertura_nao_consome_token_para_nova_tentativa`, os testes de `testes/token.rs`, `tests/unidade/sessao.rs` (handoff atômico) e os cenários de handoff em `tests/sistema/core_repository.rs` (`abertura_com_handoff_consome_e_abre_na_mesma_transacao`, `falha_de_abertura_desfaz_o_consumo_do_handoff`, `consumo_concorrente_do_handoff_so_abre_uma_sessao`).
+10. **Proteção atual:** **PARCIAL** — sessão única, troca 1→2/2→1 com estado preservado, replay durável (inclusive após reinício), regras do canal destino e consumo/abertura atômicos com rollback em falha de abertura PASSAM; falta bloquear troca em combate (não há handler de combate no fio).
 
 ### T15 — Abuso de sessões
 

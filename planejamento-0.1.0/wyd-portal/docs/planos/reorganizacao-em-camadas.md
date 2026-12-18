@@ -7,7 +7,10 @@
 > Revisado em: 2026-12-14
 
 **Estado:** aceito (2026-12-14). O aceite anterior, de 2026-12-12, liberou `P0`–`P6`; o aceite de
-2026-12-14 liberou a `P7`, que foi executada no mesmo dia. §8.1 registra a prova.
+2026-12-14 liberou a `P7`, que foi executada no mesmo dia. §8.1 registra a prova. Em 2026-12-17 (`V`)
+não há fase pendente neste plano; `G-18` (cash shop/provedor externo) e `P-POR-08` (captura A1 de
+dano/alcance) não são fases deste plano e seguem bloqueados externamente (`lacunas.md` `LAC-POR-10`;
+`g-18-ranking-e-cash-shop.md`).
 
 O histórico de 2026-12-12 avançou: os três módulos mortos (`src/cache`, `src/monitoramento`,
 `src/observabilidade`, apenas `.gitkeep`) foram removidos; caminho plano aplicado em `leitura.ts`

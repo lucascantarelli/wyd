@@ -138,8 +138,11 @@ datada continuam sendo o caminho de fechamento.
 **Regra de aceite com dúvida aberta:** esta página só vira `aceito` quando `Q-LC-1`/`Q-LC-2` fecharem
 por captura datada (`E5`/`E8` valem como `P` até lá); a opção de aceitar o risco foi recusada em
 2026-12-06. Sem a ficha, ela fica `proposto` quanto ao byte. A implementação da F2 já existe e a `L1`
-(2026-12-15) fixou seus testes; a pendência é de aceite do byte, não de código. `Q-LC-3` e `Q-LC-4` foram
-respondidas em 2026-12-06 (A/A) e não bloqueiam o byte.
+(2026-12-15) fixou seus testes. **Verificação 2026-12-17 (`V`):** a pendência não é só de aceite do byte —
+`Q-LC-4` fixou a política (TTL 300 s, gatilhos e `serverlist.cache.json`), mas o fluxo §5 de
+consulta/cache ao portal não existe, o portal não tem rota pública de canais (22 rotas de API, só
+`/api/admin/canais`) e `E1`–`E9` seguem proposta até o aceite do dono e a captura datada de `Q-LC-1`/`Q-LC-2`.
+`Q-LC-3`/`Q-LC-4` foram respondidas em 2026-12-06 (A/A) e a política não está mais em aberto.
 
 ## 7. DoD de aceite desta página
 

@@ -13,7 +13,7 @@ dentro da série; eles saíram na fase `B3` e a série ficou só com estrutura.
 
 | Elemento | Regra |
 |---|---|
-| numeração | `NNNN_slug.sql`, contígua, `0001` em diante; a série atual tem 38 arquivos |
+| numeração | `NNNN_slug.sql`, contígua, `0001` em diante; a série atual tem 39 arquivos |
 | versão | `SCHEMA_VERSION` em `crates/wyd-db/src/lib.rs` igual ao maior número da série; o contrato compara os dois |
 | ledger | `schema_migrations` com versão, slug, checksum e `applied_at`; checksum cobre `up` e `down` |
 | reversão | todo arquivo tem `down`; o ciclo `up → down → up` é provado por `reversibilidade_pg` |
@@ -83,9 +83,9 @@ Valores de senha e PIN de desenvolvimento são variáveis (`WYD_SEED_STAFF_PASSW
 | aplicação e ledger | `cargo test -p wyd-db --test sistema` | aplicação em PostgreSQL 17 e estado do ledger |
 | ida e volta | `cargo test -p wyd-db --test reversibilidade` | `up → down → up` em banco separado |
 | seeds | `cargo test -p wyd-db --test sistema` (`seeds_pg`) | contagens reconciliadas: 3.220 itens, 154 skills, 52 regiões, 6.111 NPCs, 6.704 `npc_shop_item`, 159 `level_item` |
-| auditoria executável | `crates/wyd-db/scripts/auditoria.sql` | ledger em 38, 109 tabelas, FKs validadas, PK em toda tabela, grants e contagens |
+| auditoria executável | `crates/wyd-db/scripts/auditoria.sql` | ledger em 39, 110 tabelas, FKs validadas, PK em toda tabela, grants e contagens |
 | cobertura de consultas | `crates/wyd-db/scripts/explain_cobertura.py` | 67 leituras distintas, 0 falhas de `PREPARE`/`EXPLAIN` |
-| deploy local | `make db-deploy-check` | volume novo, 38 migrations, sete seeds, admin e portal no ar |
+| deploy local | `make db-deploy-check` | volume novo, 39 migrations, sete seeds, admin e portal no ar |
 
 As contagens de seed vêm de `planejamento-0.1.0/GAP_INVENTORY.md`; o dono do
 número é o próprio seed carregado e o teste `seeds_pg`.

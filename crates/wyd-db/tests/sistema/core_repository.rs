@@ -8,9 +8,10 @@
 
 use std::sync::atomic::{AtomicU64, Ordering};
 
-use sqlx::PgPool;
+use sqlx::{PgPool, Row};
 use wyd_core::aplicacao::sessao::{
-    abrir_sessao, liberar_sessao, salvar_posicao_personagem, selecionar_personagem,
+    abrir_sessao, abrir_sessao_com_troca, liberar_sessao, salvar_posicao_personagem,
+    selecionar_personagem,
 };
 use wyd_core::modelo::id::{AccountId, CharacterId, SessionId};
 use wyd_core::modelo::posicao::Ponto;
@@ -65,7 +66,11 @@ impl Cenario {
 async fn garantir_canal(pool: &PgPool) {
     sqlx::query(
         "INSERT INTO game.server_channel (group_id, channel, host, max_players, maintenance, role)
-         VALUES (1, 1, '127.0.0.1', 10, false, 'normal') ON CONFLICT DO NOTHING",
+         VALUES (1, 1, '127.0.0.1', 1000, false, 'normal')
+         ON CONFLICT (group_id, channel) DO UPDATE
+            SET enabled = true, maintenance = false,
+                max_players = GREATEST(game.server_channel.max_players, 1000),
+                role = 'normal'",
     )
     .execute(pool)
     .await
@@ -673,5 +678,369 @@ fn liberacao_direta_e_idempotente_e_recusa_motivo_diferente() {
         .await
         .expect("contagem");
         assert_eq!(no_banco, 1);
+    });
+}
+
+#[test]
+fn canal_do_grupo_le_configuracao_e_sessoes_vivas() {
+    executar(async {
+        let pool = comum_pool().await;
+        sqlx::query(
+            "INSERT INTO game.server_channel (group_id, channel, host, max_players, maintenance, role)
+             VALUES (1, 9, '127.0.0.1', 5, false, 'verde')
+             ON CONFLICT (group_id, channel) DO UPDATE
+                SET enabled = true, maintenance = false, max_players = 5, role = 'verde'",
+        )
+        .execute(&pool)
+        .await
+        .expect("canal verde de teste");
+        let c = novo_personagem(&pool).await;
+        let mut repo = AdaptadorCore::de(Pool::de(pool.clone()));
+        assert_eq!(
+            repo.canal_do_grupo(1, 9).expect("canal"),
+            Some(wyd_db::adaptador::postgres::core_repository::CanalBanco {
+                enabled: true,
+                max_players: 5,
+                maintenance: false,
+                role: String::from("verde"),
+                sessoes_vivas: 0,
+            })
+        );
+        let aberta = abrir_sessao(&mut repo, c.conta(), 1, 9, 7662).expect("abrir no canal 9");
+        let lido = repo.canal_do_grupo(1, 9).expect("canal").expect("existe");
+        assert_eq!(lido.role, "verde");
+        assert_eq!(lido.sessoes_vivas, 1);
+        assert_eq!(repo.canal_do_grupo(1, 0).expect("canal zero"), None);
+        liberar_sessao(&mut repo, aberta.session_id, ReleaseReason::Disconnect).expect("liberar");
+        assert_eq!(
+            repo.canal_do_grupo(1, 9)
+                .expect("canal")
+                .expect("existe")
+                .sessoes_vivas,
+            0
+        );
+    });
+}
+
+async fn token_existe(pool: &PgPool, digest: [u8; 32]) -> bool {
+    sqlx::query_scalar::<_, i64>(
+        "SELECT count(*) FROM game.channel_handoff WHERE token_digest = $1",
+    )
+    .bind(digest.as_slice())
+    .fetch_one(pool)
+    .await
+    .expect("consultar consumo do token")
+        == 1
+}
+
+async fn token_campos(pool: &PgPool, digest: [u8; 32]) -> (i16, i16, i64) {
+    let linha = sqlx::query(
+        "SELECT group_id, channel, expires_at FROM game.channel_handoff WHERE token_digest = $1",
+    )
+    .bind(digest.as_slice())
+    .fetch_one(pool)
+    .await
+    .expect("consultar campos do token");
+    (
+        linha.get("group_id"),
+        linha.get("channel"),
+        linha.get("expires_at"),
+    )
+}
+
+async fn sessoes_da_conta(pool: &PgPool, account_id: i64) -> i64 {
+    sqlx::query_scalar("SELECT count(*) FROM game.session WHERE account_id = $1")
+        .bind(account_id)
+        .fetch_one(pool)
+        .await
+        .expect("contar sessões da conta")
+}
+
+async fn limpar_handoffs(pool: &PgPool, digests: &[[u8; 32]]) {
+    for item in digests {
+        sqlx::query("DELETE FROM game.channel_handoff WHERE token_digest = $1")
+            .bind(item.as_slice())
+            .execute(pool)
+            .await
+            .expect("limpar token de teste");
+    }
+}
+
+#[test]
+fn abertura_com_handoff_consome_e_abre_na_mesma_transacao() {
+    executar(async {
+        let pool = comum_pool().await;
+        garantir_canal(&pool).await;
+        let c = novo_personagem(&pool).await;
+        let outro = novo_personagem(&pool).await;
+        let digest = [0x5a; 32];
+        let antigo = [0x5c; 32];
+        let recente = [0x5d; 32];
+        let agora = sqlx::query_scalar::<_, i64>("SELECT EXTRACT(EPOCH FROM now())::bigint")
+            .fetch_one(&pool)
+            .await
+            .expect("agora do banco");
+        let expira = agora + 3_600;
+        let expira_antigo = agora - 86_400 - 60;
+        let expira_recente = agora - 3_600;
+        limpar_handoffs(&pool, &[digest, antigo, recente]).await;
+        sqlx::query(
+            "INSERT INTO game.channel_handoff (token_digest, group_id, channel, expires_at)
+             VALUES ($1, 1, 1, $2), ($3, 1, 1, $4)",
+        )
+        .bind(antigo.as_slice())
+        .bind(expira_antigo)
+        .bind(recente.as_slice())
+        .bind(expira_recente)
+        .execute(&pool)
+        .await
+        .expect("semear tokens expirados");
+
+        let mut repo = AdaptadorCore::de(Pool::de(pool.clone()));
+        let recibo = abrir_sessao_com_troca(&mut repo, c.conta(), 1, 1, 7662, digest, expira)
+            .expect("abre sessão consumindo handoff");
+        assert_eq!(recibo.estado_final.account_id, c.conta());
+        assert_eq!(recibo.estado_final.channel, 1);
+        assert!(recibo.estado_final.esta_viva());
+        assert_eq!(sessoes_da_conta(&pool, c.account_id).await, 1);
+        assert!(token_existe(&pool, digest).await);
+        assert_eq!(
+            token_campos(&pool, digest).await,
+            (1, 1, expira),
+            "consumo grava grupo, canal e expiração do token"
+        );
+        assert!(
+            !token_existe(&pool, antigo).await,
+            "limpeza remove linha com expiração vencida há mais de 1 dia"
+        );
+        assert!(
+            token_existe(&pool, recente).await,
+            "limpeza preserva linha expirada há menos de 1 dia"
+        );
+
+        let erro = abrir_sessao_com_troca(&mut repo, c.conta(), 1, 1, 7662, digest, expira)
+            .expect_err("replay recusado");
+        assert_eq!(
+            erro,
+            StoreError::InvariantViolation(InvariantViolation::HandoffAlreadyConsumed)
+        );
+        assert_eq!(
+            sessoes_da_conta(&pool, c.account_id).await,
+            1,
+            "replay não abre sessão extra"
+        );
+
+        let mut outro_processo = AdaptadorCore::de(Pool::de(pool.clone()));
+        let erro = abrir_sessao_com_troca(
+            &mut outro_processo,
+            outro.conta(),
+            1,
+            1,
+            7662,
+            digest,
+            expira,
+        )
+        .expect_err("novo adaptador enxerga o consumo durável");
+        assert_eq!(
+            erro,
+            StoreError::InvariantViolation(InvariantViolation::HandoffAlreadyConsumed)
+        );
+        assert_eq!(sessoes_da_conta(&pool, outro.account_id).await, 0);
+
+        limpar_handoffs(&pool, &[digest, antigo, recente]).await;
+    });
+}
+
+#[test]
+fn falha_de_abertura_desfaz_o_consumo_do_handoff() {
+    executar(async {
+        let pool = comum_pool().await;
+        garantir_canal(&pool).await;
+        let c = novo_personagem(&pool).await;
+        let mut repo = AdaptadorCore::de(Pool::de(pool.clone()));
+        abrir_sessao(&mut repo, c.conta(), 1, 1, 7662).expect("sessão viva da conta");
+        let digest = [0x5f; 32];
+        let expira = 9_999;
+        limpar_handoffs(&pool, &[digest]).await;
+
+        let erro = abrir_sessao_com_troca(&mut repo, c.conta(), 1, 1, 7662, digest, expira)
+            .expect_err("conta já viva");
+        assert_eq!(
+            erro,
+            StoreError::InvariantViolation(InvariantViolation::AlreadyLive)
+        );
+        assert!(
+            !token_existe(&pool, digest).await,
+            "AlreadyLive desfaz o consumo na mesma transação"
+        );
+        assert_eq!(sessoes_da_conta(&pool, c.account_id).await, 1);
+
+        let desabilitado = novo_personagem(&pool).await;
+        let cheio = novo_personagem(&pool).await;
+        for (canal, enabled, maintenance, max_players, esperado) in [
+            (6, false, false, 10, InvariantViolation::ChannelDisabled),
+            (7, true, true, 10, InvariantViolation::ChannelMaintenance),
+            (8, true, false, 0, InvariantViolation::ChannelFull),
+        ] {
+            sqlx::query(
+                "INSERT INTO game.server_channel (group_id, channel, host, enabled, max_players, maintenance, role)
+                 VALUES (1, $1, '127.0.0.1', $4, $2, $3, 'normal')
+                 ON CONFLICT (group_id, channel) DO UPDATE
+                    SET enabled = $4, maintenance = $3, max_players = $2, role = 'normal'",
+            )
+            .bind(canal)
+            .bind(max_players)
+            .bind(maintenance)
+            .bind(enabled)
+            .execute(&pool)
+            .await
+            .expect("canal de recusa");
+            let digest = [0x60 + canal as u8; 32];
+            limpar_handoffs(&pool, &[digest]).await;
+            let erro = abrir_sessao_com_troca(
+                &mut repo,
+                desabilitado.conta(),
+                1,
+                canal,
+                7662,
+                digest,
+                expira,
+            )
+            .expect_err("canal deve recusar");
+            assert_eq!(
+                erro,
+                StoreError::InvariantViolation(esperado),
+                "canal {canal}"
+            );
+            assert!(
+                !token_existe(&pool, digest).await,
+                "canal {canal} desfaz o consumo na mesma transação"
+            );
+            assert_eq!(sessoes_da_conta(&pool, desabilitado.account_id).await, 0);
+            limpar_handoffs(&pool, &[digest]).await;
+        }
+
+        sqlx::query(
+            "UPDATE game.server_channel SET max_players = 10 WHERE group_id = 1 AND channel = 8",
+        )
+        .execute(&pool)
+        .await
+        .expect("liberar capacidade");
+        let retry = [0x68; 32];
+        limpar_handoffs(&pool, &[retry]).await;
+        abrir_sessao_com_troca(&mut repo, cheio.conta(), 1, 8, 7662, retry, expira)
+            .expect("retry após falha reutiliza o token");
+        assert!(token_existe(&pool, retry).await);
+        assert_eq!(sessoes_da_conta(&pool, cheio.account_id).await, 1);
+
+        let uow = novo_personagem(&pool).await;
+        let digest_uow = [0x69; 32];
+        limpar_handoffs(&pool, &[digest_uow]).await;
+        let unidade = UnitOfWork::nova(Operacao::OpenSessionWithHandoff {
+            account_id: uow.conta(),
+            group_id: 1,
+            channel: 1,
+            client_version: 7662,
+            digest: digest_uow,
+            expires_at: expira,
+        })
+        .acrescentar(Operacao::SelectCharacter {
+            session_id: SessionId::novo(u64::MAX),
+            account_id: uow.conta(),
+            character_id: uow.personagem(),
+        });
+        let erro = repo.commit(unidade).expect_err("operação seguinte falha");
+        assert_eq!(erro, StoreError::NotFound);
+        assert!(
+            !token_existe(&pool, digest_uow).await,
+            "falha depois do consumo dentro da UoW desfaz o handoff"
+        );
+        assert_eq!(sessoes_da_conta(&pool, uow.account_id).await, 0);
+
+        limpar_handoffs(&pool, &[digest, retry, digest_uow]).await;
+    });
+}
+
+#[test]
+fn consumo_concorrente_do_handoff_so_abre_uma_sessao() {
+    executar(async {
+        let pool = comum_pool().await;
+        garantir_canal(&pool).await;
+        let primeiro = novo_personagem(&pool).await;
+        let segundo = novo_personagem(&pool).await;
+        let digest = [0x5b; 32];
+        let expira = 9_999;
+        limpar_handoffs(&pool, &[digest]).await;
+        let repo_a = AdaptadorCore::de(Pool::de(pool.clone()));
+        let repo_b = AdaptadorCore::de(Pool::de(pool.clone()));
+        let conta_a = primeiro.conta();
+        let conta_b = segundo.conta();
+        let (a, b) = tokio::join!(
+            tokio::spawn(async move {
+                let mut repo = repo_a;
+                abrir_sessao_com_troca(&mut repo, conta_a, 1, 1, 7662, digest, expira)
+            }),
+            tokio::spawn(async move {
+                let mut repo = repo_b;
+                abrir_sessao_com_troca(&mut repo, conta_b, 1, 1, 7662, digest, expira)
+            }),
+        );
+        let resultados = [a.expect("tarefa A"), b.expect("tarefa B")];
+        assert_eq!(
+            resultados.iter().filter(|item| item.is_ok()).count(),
+            1,
+            "apenas uma abertura vence: {resultados:?}"
+        );
+        for resultado in resultados {
+            if let Err(erro) = resultado {
+                assert_eq!(
+                    erro,
+                    StoreError::InvariantViolation(InvariantViolation::HandoffAlreadyConsumed)
+                );
+            }
+        }
+        assert_eq!(
+            sessoes_da_conta(&pool, primeiro.account_id).await
+                + sessoes_da_conta(&pool, segundo.account_id).await,
+            1,
+            "apenas uma sessão é aberta para o token"
+        );
+        assert!(token_existe(&pool, digest).await);
+        limpar_handoffs(&pool, &[digest]).await;
+    });
+}
+
+#[test]
+fn abertura_recusa_canal_desabilitado_em_manutencao_e_lotado() {
+    executar(async {
+        let pool = comum_pool().await;
+        let c = novo_personagem(&pool).await;
+        let mut repo = AdaptadorCore::de(Pool::de(pool.clone()));
+        for (canal, enabled, maintenance, max_players, esperado) in [
+            (6, false, false, 10, InvariantViolation::ChannelDisabled),
+            (7, true, true, 10, InvariantViolation::ChannelMaintenance),
+            (8, true, false, 0, InvariantViolation::ChannelFull),
+        ] {
+            sqlx::query(
+                "INSERT INTO game.server_channel (group_id, channel, host, enabled, max_players, maintenance, role)
+                 VALUES (1, $1, '127.0.0.1', $4, $2, $3, 'normal')
+                 ON CONFLICT (group_id, channel) DO UPDATE
+                    SET enabled = $4, maintenance = $3, max_players = $2, role = 'normal'",
+            )
+            .bind(canal)
+            .bind(max_players)
+            .bind(maintenance)
+            .bind(enabled)
+            .execute(&pool)
+            .await
+            .expect("canal de recusa");
+            let erro =
+                abrir_sessao(&mut repo, c.conta(), 1, canal, 7662).expect_err("canal deve recusar");
+            assert_eq!(
+                erro,
+                StoreError::InvariantViolation(esperado),
+                "canal {canal}"
+            );
+        }
     });
 }

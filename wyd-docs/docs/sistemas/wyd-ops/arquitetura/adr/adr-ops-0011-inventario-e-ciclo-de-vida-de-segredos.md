@@ -39,6 +39,9 @@ rotação.
 | Classe | Nome hoje | Emissor | Consumidor | Armazenamento | Gatilho de rotação |
 |---|---|---|---|---|---|
 | Controle admin → servidor | `WYD_SERVER_CONTROL_TOKEN` | `wyd-admin` (operador) | `wyd-server` | secret de ambiente/GitHub; `.env` local ignorado | troca de operador, compromisso ou mudança de topologia |
+| mTLS — CA interna | `WYD_SERVER_CONTROL_TLS_CA` (`ca.crt`) e `ca.key` | `wyd-ops/scripts/ca/gerar.sh` (dev/CI; self-signed) | `wyd-server` (verifica cliente) e `wyd-admin` (verifica servidor); `ca.key` só no host/emissor | `ca.key` fica 0600 em `.certs/` (ignorado) e nunca é montado; produção no secret store do ambiente (`OPS-04`) | compromisso da CA, troca de emissor ou antes do primeiro deploy de produção; trocar CA exige novo material e restart dos dois processos |
+| mTLS — servidor do controle | `WYD_SERVER_CONTROL_TLS_CERT` (`server.crt`) e `WYD_SERVER_CONTROL_TLS_KEY` (`server.key`) | `wyd-ops/scripts/ca/gerar.sh` assinado pela CA interna | `wyd-server` | `.certs/server.key` local ignorado (0644 no dev para o uid do container; produção no secret store); Compose monta read-only por arquivo | compromisso da chave, expiração do certificado ou troca de CA; rotação por restart (`ADR-OPS-0022`) |
+| mTLS — cliente do controle | `WYD_SERVER_CONTROL_TLS_CLIENT_CERT` (`client.crt`) e `WYD_SERVER_CONTROL_TLS_CLIENT_KEY` (`client.key`) | `wyd-ops/scripts/ca/gerar.sh` assinado pela CA interna | `wyd-admin` | `.certs/client.key` local ignorado (0644 no dev para o uid do container; produção no secret store); Compose monta read-only por arquivo | compromisso da chave, expiração do certificado ou troca de CA; rotação por restart (`ADR-OPS-0022`) |
 | Serviço portal → admin | `WYD_ADMIN_SERVICE_TOKEN` (+ `_NEXT` na troca) | `wyd-admin` | BFF `wyd-portal` | secret de ambiente/GitHub; `.env` local ignorado | compromisso, mudança de escopo ou rotação com dois valores |
 | Assinatura do launcher | `WYD_LAUNCHER_SIGNING_KEY` | `wyd-launcher` | `release.yml` | GitHub Actions secret | compromisso ou troca do detentor; chave pública no manifesto |
 | Automação GitHub (opcional) | `PROJECT_TOKEN` | GitHub (PAT com escopo `project`) | `issue-status.yml` | GitHub Actions secret | mudança de escopo ou compromisso; ausência só desliga o espelho |
@@ -74,6 +77,9 @@ rotação.
   continuam funcionando sem `PROJECT_TOKEN`/`SLACK_WEBHOOK_URL`.
 - `docs/lacunas.md` §4 registra `OPS-03.4` fechada com esta ADR; nenhum segredo de produção existe
   enquanto `OPS-04` estiver adiada.
+- `wyd-ops/scripts/ca/gerar.sh` gera o material de dev em `.certs/` (ignorado pelo Git); o Compose
+  monta `ca.crt`, `server.crt`/`server.key` e `client.crt`/`client.key` read-only e não monta `ca.key`;
+  o diretório só contém material de desenvolvimento.
 
 ## Referências
 

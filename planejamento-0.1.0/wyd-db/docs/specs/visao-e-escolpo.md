@@ -27,8 +27,8 @@ ambiente.
 | Dentro da `0.1.0` | Fora da `0.1.0` |
 |---|---|
 | PostgreSQL 17, quatro schemas e `public` vazio | topologia de réplica, cache ou event bus |
-| 38 arquivos de migration e `SCHEMA_VERSION = 36` | carga/ETL da base referência |
-| 109 tabelas e 2 views de leitura cruzada | relatório de BI, dashboard e tela de operação |
+| 39 arquivos de migration e `SCHEMA_VERSION = 39` | carga/ETL da base referência |
+| 110 tabelas e 2 views de leitura cruzada | relatório de BI, dashboard e tela de operação |
 | runner `status`/`apply`/`down`, ledger, checksum e lock | interface de linha de comando além dos subcomandos documentados |
 | provisionamento de seis papéis e `public` | rotação de senha e `pg_hba.conf` do ambiente |
 | portas de `migrate`/`provision` e C4 do core (`CoreRepository`) | demais contratos de `repo/` (pessoa, item, economia) que ainda não existem |
@@ -53,14 +53,14 @@ As premissas de produto ainda abertas ficam em
 
 ## 4. O que a `0.1.0` entrega
 
-1. **Schema instalável:** a série contígua de 38 arquivos, com `down` por arquivo e ledger.
+1. **Schema instalável:** a série contígua de 39 arquivos, com `down` por arquivo e ledger.
 2. **Papéis provisionáveis:** seis papéis, `public` sem escrita pública e uma DSN por papel.
 3. **Fronteira aplicada:** escrita separada por schema e leitura cruzada por duas views.
 4. **Runner verificável:** `status`, `apply`, `down` e `--check`, com drift e lock explícitos.
 5. **Documentação operável:** dicionário, guia do desenvolvedor, guia do administrador e guia de teste
    nos recortes que têm fonte; o que depende de medição fica declarado.
 
-Os números 34, 109 e 2 são **planejados** (`P`) até a série ser aplicada e o catálogo medido; a fonte é
+Os números 39, 110 e 2 são **medidos** (`V`, 2026-12-17) na série aplicada; a fonte é
 `plano-migrations.md` §3, não esta página. O mapa de dados começa em
 [`../dicionario-dados/index.md`](../../../../wyd-docs/docs/sistemas/wyd-db/dicionario-dados/index.md); a ordem de implantação é de
 [`../planos/plano-de-implantacao.md`](../planos/plano-de-implantacao.md).

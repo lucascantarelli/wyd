@@ -98,6 +98,12 @@ rotacionar `WYD_ADMIN_SERVICE_TOKEN` + `WYD_ADMIN_SERVICE_TOKEN_NEXT` por ambien
   token portal → admin — audiências diferentes não compartilham segredo. O `wyd-server` recusa comando
   sem ele (o `401` é do processo do jogo, não do admin); o admin nunca manda `X-Staff-Person-Id` para o
   processo do jogo, só o resumo da ação.
+- **Transporte mTLS obrigatório (`ADR-OPS-0022`):** o elo `admin → server` usa TLS 1.3 com certificado
+  de cliente emitido por CA interna (`WYD_SERVER_CONTROL_TLS_CA`, `_CLIENT_CERT`, `_CLIENT_KEY` no admin;
+  `_TLS_CERT`, `_TLS_KEY`, `_TLS_CA` no servidor). Sem handshake válido não há HTTP e nada entra na fila;
+  o token continua autorizando o comando. As sondas `/health`/`/ready`/`/serv00.htm` seguem HTTP no bind
+  separado (`WYD_SERVER_HEALTH_BIND`) e o controle vive em `WYD_SERVER_CONTROL_BIND` (7111/7112 no
+  Compose). Rotação é restart; `http://` é recusado no admin e material ausente/inválido derruba o boot.
 - **Broadcast idempotente pelo lado do admin:** repetir a chave não reenvia; o `200` com
   `delivered_to` é o resultado gravado no registro de idempotência (`0033`).
 - **Timeout é incerto, não sucesso:** `504` deixa a sessão como estava e a reconciliação é
@@ -114,7 +120,7 @@ autenticação pelo segredo, ack com contagem e erro tipado. **Nenhuma tabela, `
 
 | Lacuna | Decidido | O que fica fora |
 |---|---|---|
-| `LAC-ADM-04` | **opção A**: token de serviço por ambiente, dois valores aceitos na rotação | mTLS (B), HMAC por requisição (C) e OIDC (D) não foram escolhidos; voltar a eles exige decisão nova |
+| `LAC-ADM-04` | **opção A**: token de serviço por ambiente, dois valores aceitos na rotação | mTLS (B), HMAC por requisição (C) e OIDC (D) não foram escolhidos para o portal→admin; voltar a eles exige decisão nova. O elo `admin → server` tem mTLS próprio pelo `ADR-OPS-0022` (`FATIA-002`) |
 | `LAC-ADM-03` | **opção A**: HTTP interno síncrono `POST /internal/v1/control` com ack `200` | fila `ops.server_command` (B) e broker (C) não foram escolhidas; B abriria lacuna de schema no `wyd-db`, com lote e contagem próprios |
 
 O "sim" foi dado pelo dono para as duas recomendações, e as lacunas fecharam na mesma
@@ -132,7 +138,8 @@ a tabela nasce no `wyd-db`, com decisão registrada lá, como as anteriores (`M3
 | admin → server | processo do canal parado | `503 ADM_SERVER_UNAVAILABLE` e **nenhuma** escrita de `released_at` |
 | admin → server | ack recebido | `released_at` e `released_reason = 'admin'` gravados, `audit_id` no `200` |
 | admin → server | timeout | `504`; `GET /actions/{key}` devolve o desfecho real; sessão inalterada |
-| admin → server | comando sem o segredo do elo | `401` no processo do jogo |
+| admin → server | comando sem o segredo do elo | `401` no processo do jogo, sobre TLS |
+| admin → server | handshake sem certificado de cliente, CA errada ou hostname errado | falha antes do HTTP; nenhum comando na fila e `503` no admin |
 
 ## 6. O que esta página não decide
 

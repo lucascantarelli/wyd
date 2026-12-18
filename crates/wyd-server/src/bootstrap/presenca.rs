@@ -36,7 +36,7 @@ impl PresencaDoCanal {
     fn entidade_da_sessao(&self, sessao: SessionId) -> Result<EntityId, String> {
         self.entidades
             .lock()
-            .map_err(|_| String::from("registro de presença indisponível"))?
+            .unwrap_or_else(std::sync::PoisonError::into_inner)
             .get(&sessao)
             .copied()
             .ok_or_else(|| format!("sessão {} sem entidade no mundo", sessao.get()))
@@ -59,12 +59,14 @@ impl PresencaNoMundo for PresencaDoCanal {
             self.motor.despawn(id);
             return Err(erro);
         }
-        let mut entidades = self
+        let anterior = self
             .entidades
             .lock()
-            .map_err(|_| String::from("registro de presença indisponível"))?;
-        if let Some(anterior) = entidades.insert(sessao, id) {
+            .unwrap_or_else(std::sync::PoisonError::into_inner)
+            .insert(sessao, id);
+        if let Some(anterior) = anterior {
             self.motor.despawn(anterior);
+            self.checkpoint.desvincular(anterior);
         }
         Ok(())
     }
@@ -73,10 +75,11 @@ impl PresencaNoMundo for PresencaDoCanal {
         let removida = self
             .entidades
             .lock()
-            .ok()
-            .and_then(|mut entidades| entidades.remove(&sessao));
+            .unwrap_or_else(std::sync::PoisonError::into_inner)
+            .remove(&sessao);
         if let Some(id) = removida {
             self.motor.despawn(id);
+            self.checkpoint.desvincular(id);
         }
         self.checkpoint.limpar_sessao(sessao);
     }
@@ -84,6 +87,17 @@ impl PresencaNoMundo for PresencaDoCanal {
     fn mover(&self, sessao: SessionId, destino: Ponto) -> Result<Ponto, String> {
         let id = self.entidade_da_sessao(sessao)?;
         self.motor.mover_para(id, destino)
+    }
+
+    fn mover_com_velocidade(
+        &self,
+        sessao: SessionId,
+        destino: Ponto,
+        velocidade: u32,
+    ) -> Result<Ponto, String> {
+        let id = self.entidade_da_sessao(sessao)?;
+        self.motor
+            .mover_para_com_velocidade(id, destino, velocidade)
     }
 }
 

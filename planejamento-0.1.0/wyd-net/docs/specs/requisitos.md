@@ -2,9 +2,9 @@
 > Público: Desenvolvedor novo, produto e QA
 > Dono: produto
 > Base: `wyd-net-0.1.0.md` §1, §3, §6; `wyd-portal/docs/specs/requisitos.md` (molde, não conteúdo)
-> Revisado em: 2026-11-25
+> Revisado em: 2026-12-17
 
-**Estado:** proposto (2026-11-25). Requisitos derivados da abertura; `LNET-01` mantém valores de limite como medição aberta.
+**Estado:** proposto (2026-11-25); `LNET-01` medida e fechada em 2026-12-17 e aplicada pelo listener CPSock desde a `N3`.
 
 Requisito sem critério de aceitação é intenção. Numeração `RF-NET-nnn` (funcional) e `RNF-NET-nnn` (não funcional); não se renumera o que já existe.
 
@@ -13,7 +13,7 @@ Requisito sem critério de aceitação é intenção. Numeração `RF-NET-nnn` (
 ### RF-NET-001 — Aceitar e manter conexão TCP por socket
 - **Entrada:** conexão TCP na porta do canal.
 - **Saída:** sessão por socket aberta.
-- **Aceitação:** aceite registrado; fechamento libera recursos; sem compartilhamento entre conexões.
+- **Aceitação:** aceite registrado; erro de aceite persistente espera com recuo exponencial limitado (50 ms–1 s), é logado com tentativa/espera e volta a aceitar quando o erro cessa, sem esconder o erro; fechamento libera recursos, inclusive vaga total e cota por IP no listener real; sem compartilhamento entre conexões.
 - **Contrato:** N1, N6.
 
 ### RF-NET-002 — Entregar buffer ao codec e devolver mensagem tipada
@@ -49,7 +49,7 @@ Requisito sem critério de aceitação é intenção. Numeração `RF-NET-nnn` (
 ### RF-NET-007 — Aplicar limites e rate-limit
 - **Entrada:** conexão, IP, shard.
 - **Saída:** aceite ou recusa tipada + contador + fechamento.
-- **Aceitação:** forma fechada por `Q-NET-1` = A; valores medidos no CI efêmero (`LNET-01` aberta).
+- **Aceitação:** forma fechada por `Q-NET-1` = A; valores medidos em loopback no Compose em 2026-12-17 (`LNET-01` fechada, §4.6.2 de `medicoes-lnet-01-lbot-03.md`) e aplicados pelo listener CPSock desde a `N3`.
 - **Contrato:** N6, `LNET-01`.
 
 ### RF-NET-008 — Expor observabilidade sem payload
@@ -69,4 +69,4 @@ Requisito sem critério de aceitação é intenção. Numeração `RF-NET-nnn` (
 | RNF-NET-005 | Cobertura mínima de 85% por capacidade | verificação de cobertura |
 | RNF-NET-006 | Observabilidade sem PII | varredura de log |
 
-*Página de planejamento. Nenhum requisito foi implementado.*
+*Página de requisitos. O estado de implementação é o de `wyd-net-0.1.0.md`; os valores de limite vêm de `LNET-01`. Os aliases públicos `PRAZO_HANDSHAKE`/`OCIOSIDADE_SESSAO` apenas derivam das constantes donas de `PerfilDeRede`; `ConexoesPorIp` delega a `RegistroDeConexoes`, ponto único da contagem e da recusa.*

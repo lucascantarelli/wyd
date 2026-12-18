@@ -30,13 +30,26 @@ impl fmt::Debug for ClienteControle {
 
 impl ClienteControle {
     /// Constrói o cliente a partir da configuração já validada.
+    ///
+    /// Com destinos, exige o material TLS (CA raiz e identidade de cliente) e
+    /// recusa qualquer URL que não seja `https://`; sem ele o boot falha.
     pub fn novo(config: ConfigControle) -> Result<Self, ErroConfigControle> {
         let http = if config.destinos.is_empty() {
             None
         } else {
+            let tls = config.tls.as_ref().ok_or(ErroConfigControle::TlsAusente)?;
+            let ca = reqwest::Certificate::from_pem(&tls.ca_pem)
+                .map_err(|_| ErroConfigControle::TlsInvalido)?;
+            let mut identidade_pem = tls.cert_pem.clone();
+            identidade_pem.extend_from_slice(&tls.key_pem);
+            let identidade = reqwest::Identity::from_pem(&identidade_pem)
+                .map_err(|_| ErroConfigControle::TlsInvalido)?;
             Some(
                 reqwest::Client::builder()
                     .timeout(PRAZO_CONTROLE)
+                    .https_only(true)
+                    .add_root_certificate(ca)
+                    .identity(identidade)
                     .build()
                     .map_err(|_| ErroConfigControle::Cliente)?,
             )
@@ -50,6 +63,7 @@ impl ClienteControle {
             config: ConfigControle {
                 token: String::new(),
                 destinos: BTreeMap::new(),
+                tls: None,
             },
             http: None,
         }

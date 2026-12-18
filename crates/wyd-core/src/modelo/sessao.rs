@@ -111,6 +111,26 @@ pub enum Operacao {
         /// Versão do cliente que abriu a sessão.
         client_version: i32,
     },
+    /// Consome o handoff e cria a sessão viva na mesma unidade de trabalho.
+    ///
+    /// O adaptador consome `game.channel_handoff` pelo digest antes de admitir
+    /// o canal e abrir a sessão; digest já consumido é
+    /// `InvariantViolation::HandoffAlreadyConsumed`. Qualquer falha desfaz o
+    /// consumo e a sessão juntos.
+    OpenSessionWithHandoff {
+        /// Conta dona da sessão.
+        account_id: AccountId,
+        /// Grupo do canal.
+        group_id: i16,
+        /// Canal dentro do grupo.
+        channel: i16,
+        /// Versão do cliente que abriu a sessão.
+        client_version: i32,
+        /// Digest SHA-256 do token de troca de canal.
+        digest: [u8; 32],
+        /// Validade do token em segundos desde a época UNIX.
+        expires_at: i64,
+    },
     /// Seleciona o personagem em uma sessão viva ainda sem personagem.
     SelectCharacter {
         /// Sessão alvo da seleção.

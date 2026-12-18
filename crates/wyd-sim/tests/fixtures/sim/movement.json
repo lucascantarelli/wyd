@@ -1,0 +1,57 @@
+{
+  "formula": "deslocamento",
+  "formula_version": 1,
+  "content_version": 7,
+  "origem": "decisão do dono adotada em 2026-12-17 (LSIM-09): expressão A do questionario-formulas-em-aberto.md §3 — delta = div_round(velocidade × ticks × terreno_bps, 10 000), uma vez, inteiro; terreno neutro = 10 000 (100%).",
+  "casos_de_erro": "Nenhum: entradas são inteiros sem sinal; velocidade ou ticks zero devolvem zero; produto acima de u64 satura em u64::MAX.",
+  "vetores": [
+    {
+      "id": "terreno-neutro",
+      "descricao": "Velocidade 5 por 2 ticks em terreno neutro desloca 10.",
+      "entrada": { "velocidade": 5, "ticks": 2, "terreno_bps": 10000 },
+      "saida": 10
+    },
+    {
+      "id": "terreno-metade",
+      "descricao": "Terreno 5 000 bps aplica metade do delta.",
+      "entrada": { "velocidade": 5, "ticks": 2, "terreno_bps": 5000 },
+      "saida": 5
+    },
+    {
+      "id": "terreno-acentuado",
+      "descricao": "Terreno 15 000 bps aumenta o delta: 4 × 3 × 1,5 = 18.",
+      "entrada": { "velocidade": 4, "ticks": 3, "terreno_bps": 15000 },
+      "saida": 18
+    },
+    {
+      "id": "arredonda-metade",
+      "descricao": "1 × 1 × 5 000 / 10 000 = 0,5: arredonda para 1.",
+      "entrada": { "velocidade": 1, "ticks": 1, "terreno_bps": 5000 },
+      "saida": 1
+    },
+    {
+      "id": "arredonda-abaixo-da-metade",
+      "descricao": "1 × 1 × 4 999 / 10 000 = 0,4999: arredonda para 0.",
+      "entrada": { "velocidade": 1, "ticks": 1, "terreno_bps": 4999 },
+      "saida": 0
+    },
+    {
+      "id": "velocidade-zero",
+      "descricao": "Velocidade zero não anda.",
+      "entrada": { "velocidade": 0, "ticks": 10, "terreno_bps": 10000 },
+      "saida": 0
+    },
+    {
+      "id": "ticks-zero",
+      "descricao": "Zero ticks não anda.",
+      "entrada": { "velocidade": 10, "ticks": 0, "terreno_bps": 10000 },
+      "saida": 0
+    },
+    {
+      "id": "satura-overflow",
+      "descricao": "u32::MAX × u32::MAX × u32::MAX bps satura em u64::MAX, sem overflow silencioso.",
+      "entrada": { "velocidade": 4294967295, "ticks": 4294967295, "terreno_bps": 4294967295 },
+      "saida": 18446744073709551615
+    }
+  ]
+}

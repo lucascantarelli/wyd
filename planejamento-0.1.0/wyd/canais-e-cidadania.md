@@ -64,15 +64,21 @@ Na referência **não existe flag "novato"**: PvP é decidido por mapa/zona (`At
 `Regions.txt`). Portanto canal verde = configuração do processo (mesmos mapas, PvP desligado e
 loja permitida), aplicada por `-novice-channel`/`W2PP_NOVICE_CHANNEL` no desenho Go antigo.
 
-**No Rust (GAME-10)** o papel é dado do canal: tabela `channel_role` (migration `0041`,
-seed `1 = normal`, `2 = verde`), sobrescrita por processo em `WYD_SERVER_CHANNEL_ROLE`
-(`normal`/`verde`; valor desconhecido é ignorado e vale o banco). O processo resolve o papel no
-boot (`channels::effective_role`), publica em `GET /health` (`role`, `pvp`, `shop`) e loga
-`event=channel role=… source=banco|env`. A política vive em `channels::ChannelRules`:
-`pvp_allowed(map_allows_pvp)` e `personal_shop_allowed()` — o canal só **restringe** o PvP do
-mapa, nunca libera além dele. Os handlers de PvP (checklist 4.5) e de loja pessoal (7.2) ainda
-não existem no fio; até lá a regra é provada como política (`tests/integracao/canal_verde.rs`), sem pacote
-inventado.
+**No Rust** o papel é dado do canal: tabela `game.server_channel` (migration `0007`, colunas
+`enabled`, `maintenance`, `max_players` e `role` `normal`/`verde`; no ambiente de desenvolvimento
+os testes semeiam `1 = normal` e `2 = verde`), sobrescrita por processo em
+`WYD_SERVER_CHANNEL_ROLE` (`normal`/`verde`; valor desconhecido é ignorado e vale o banco). O
+processo resolve o papel no login e registra `result=canal papel=… source=banco|env`. A política
+pura vive em `dominio/canal_regras.rs`: `pvp_permitido(mapa_pvp) = papel == normal && mapa_pvp` e
+`loja_pessoal_permitida() = papel == verde` — o canal só **restringe** o PvP do mapa, nunca libera
+além dele. A admissão no banco (`enabled`, `maintenance`, `max_players` com lock da linha do canal)
+recusa a sessão com `ChannelDisabled`, `ChannelMaintenance` ou `ChannelFull`. O gate do CPSock
+(`adaptador/entrada/cpsock/acoes.rs`) aplica a política antes dos handlers de jogo: no canal
+`normal` libera os opcodes de PvP (`Attack`/`AttackOne`/`AttackTwo`, `PKMode`, `ReqRanking`) e
+recusa a loja pessoal (`SendAutoTrade`, `ReqTradeList`, `ReqBuy`, `CreateMobTrade`) com
+`MessagePanel`; no canal `verde` recusa o PvP e deixa a loja pessoal passar. Os handlers de
+dano/combate (checklist 4.5) e de loja (7.2) ainda não existem; o gate fecha a superfície de fio
+sem inventar pacote e pode ser revalidado quando o mapa/combate chegar.
 
 ## 4. Guildas donas de cidade (por canal)
 
@@ -99,7 +105,7 @@ processo daquele canal.
 3. Canal novato como flag por processo (PvP desligado, loja permitida) e o conjunto de eventos
    presos a ele — não como rotação diária escolhida por nós.
 4. Bônus de cidadania **efetivamente aplicado** no cálculo de drop antes de vender cidadania.
-   **Feito (GAME-10) como parâmetro:** `game_setting` (`Channel Settings.citizen_bonus_bps`,
+   **Feito como parâmetro:** `game_setting` (`Channel Settings.citizen_bonus_bps`,
    default `0`, teto 50%) entra em `Gameplay::loot*` pelo argumento `citizen`; o cidadão usa a
    taxa corrigida (`peso + peso × bônus`), o visitante fica na taxa de referência. Sem número com
    fonte o default `0` mantém o drop idêntico ao original — nenhuma taxa foi inventada. Falta
@@ -127,16 +133,33 @@ Quais linhas *aparecem* é decisão do `sn.bin` do cliente (`%s-%d` por slot), n
 ### 5.2 Sessão única e trânsito entre canais
 
 Canal é mundo separado, mas o personagem é **um só** e mora no Postgres do grupo. Três regras
-saem daí (implementadas em 2026-11-08):
+saem daí (sessão única e retomada implementadas em 2026-11-08; troca em jogo em 2026-12-17):
 
-- **uma sessão viva por conta** — `character_session` (migration `0030`): o índice parcial
-  `character_session_uma_por_conta` recusa a segunda entrada enquanto a primeira vive, em
-  qualquer canal do grupo. É o `_MSG_DBAlreadyPlaying` de referência resolvido por constraint, não
-  por checagem em memória (canais são processos distintos);
-- **trânsito é relogar, sem perder nada** — sair libera a sessão (`released_at`) e a entrada no
-  outro canal relê o personagem do banco; nada é copiado. A referência precisava de
-  `_MSG_DBServerChange` (`0x0814`) / `_MSG_DBCNFServerChange` (`0x052A`) porque **cada canal tinha
-  o próprio DB**; com um Postgres por grupo, trocar de canal não move dado;
+- **uma sessão viva por conta** — `game.session` (migration `0007`): os índices únicos parciais
+  `ux_session_viva_por_conta` e `ux_session_viva_por_personagem` recusam a segunda entrada enquanto a
+  primeira vive, em qualquer canal do grupo. É o `_MSG_DBAlreadyPlaying` de referência resolvido por
+  constraint, não por checagem em memória (canais são processos distintos);
+- **trânsito é relogar, sem perder nada** — o jogador envia `/srv <canal>` (`_MSG_MessageWhisper`,
+  `0x0334`); o processo de origem valida o destino em `game.server_channel`, emite token
+  HMAC-SHA256 de uso único (TTL 120 s, formato legado no campo `zero[52]`), responde
+  `_MSG_DBCNFServerChange` (`0x052A`, 80 B) e fecha a conexão; o cliente reloga no canal destino com
+  o token em `AccountLogin.zero[52]`, sem senha. O destino valida assinatura/expiração/conta/grupo/
+  canal/slot, exige o mesmo slot, revalida `game.server_channel` (papel, `enabled`, `maintenance`,
+  `max_players`) e relê o personagem do Postgres; o release da origem grava o checkpoint
+  (posição/versão) e libera `game.session`, e a nova sessão exige essa liberação. Nada é copiado
+  entre processos; o banco compartilha identidade e persistência, não a cena. A chave HMAC é
+  `WYD_SERVER_CROSSOVER_KEY`, igual em todos os canais do grupo; ausente ou vazia, `/srv` responde
+  troca desativada. O digest SHA-256 do token é consumido em `game.channel_handoff` (migration
+  `0039`) pela operação `OpenSessionWithHandoff` do contrato C4: a limpeza das linhas expiradas há
+  mais de 1 dia (`INSERT ... ON CONFLICT DO NOTHING` + `WITH` de limpeza) e a abertura da sessão
+  acontecem na mesma transação. Consumo e sessão são duráveis e atômicos, sobrevivem ao reinício do
+  processo destino e barram replay durante a validade de 120 s. Se a abertura falhar antes do commit
+  (sessão viva, canal desabilitado/manutenção/lotado ou erro de banco), o rollback desfaz o consumo e
+  a sessão juntos, e o mesmo token continua válido para nova tentativa; replay devolve
+  `HandoffAlreadyConsumed`/`TrocaJaUsada`. Em `CommitUncertain` o estado observável é binário (consumo
+  + sessão existem, ou nenhum dos dois existe) e o servidor não reenvia a operação. Não há compensação
+  nem `devolver_troca`/`devolver_token`/`TrocaNaoCompensada`; a decisão e a prova estão em `Q-CORE-5`
+  (`wyd-core/docs/proposta-decisoes-core.md` §4; `lacunas.md` §21).
 - **sessão órfã não prende jogador** — `renewed_at` é renovado enquanto o cliente está conectado;
   processo que morre sem liberar tem a sessão retomada após `WYD_SERVER_SESSION_STALE_SECS`
   (default 180 s).

@@ -6,6 +6,41 @@
 
 use std::fmt;
 
+/// Motivo estável de recusa de admissão, taxa, capacidade ou prazo (`Q-NET-1 = A`).
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum MotivoDeRecusa {
+    /// Balde de fichas por conexão esgotado.
+    RateLimited,
+    /// Teto de conexões simultâneas do IP esgotado.
+    TooManyPerIp,
+    /// Teto total de conexões do shard esgotado.
+    TooManyTotal,
+    /// Handshake não terminou no prazo medido.
+    TimeoutHandshake,
+    /// Sessão autenticada ficou ociosa além do prazo medido.
+    TimeoutIdle,
+}
+
+impl MotivoDeRecusa {
+    /// Nome estável usado em log e métrica, sem payload ou endereço pessoal.
+    #[must_use]
+    pub const fn como_str(self) -> &'static str {
+        match self {
+            Self::RateLimited => "RateLimited",
+            Self::TooManyPerIp => "TooManyPerIp",
+            Self::TooManyTotal => "TooManyTotal",
+            Self::TimeoutHandshake => "TimeoutHandshake",
+            Self::TimeoutIdle => "TimeoutIdle",
+        }
+    }
+}
+
+impl fmt::Display for MotivoDeRecusa {
+    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+        f.write_str(self.como_str())
+    }
+}
+
 /// Erro do transporte ou da sessão.
 #[derive(Debug)]
 pub enum Erro {
@@ -28,11 +63,11 @@ pub enum Erro {
         /// Tamanho máximo.
         maximo: usize,
     },
-    /// Limite de conexões, sessões ou taxa excedido.
-    LimiteExcedido {
-        /// Escopo do limite (`conexoes_por_ip`, `taxa_por_sessao`).
-        escopo: &'static str,
-        /// Valor máximo permitido.
+    /// Conexão ou operação recusada por limite, capacidade ou prazo.
+    Recusa {
+        /// Motivo estável da recusa.
+        motivo: MotivoDeRecusa,
+        /// Teto ou prazo em milissegundos/requisições, conforme o motivo.
         maximo: u32,
     },
     /// Quadro com cabeçalho inválido; o payload não é interpretado.
@@ -40,7 +75,7 @@ pub enum Erro {
         /// Motivo estável, sem conteúdo do pacote.
         motivo: &'static str,
     },
-    /// Operação excedeu o prazo.
+    /// Operação excedeu o prazo de I/O.
     Timeout {
         /// Nome da operação.
         operacao: &'static str,
@@ -50,6 +85,22 @@ pub enum Erro {
         /// Capacidade da fila.
         maximo: usize,
     },
+    /// Parâmetro de configuração inválido.
+    Configuracao {
+        /// Campo inválido.
+        campo: &'static str,
+    },
+}
+
+impl Erro {
+    /// Motivo estável quando o erro é uma recusa tipada.
+    #[must_use]
+    pub fn motivo(&self) -> Option<MotivoDeRecusa> {
+        match self {
+            Self::Recusa { motivo, .. } => Some(*motivo),
+            _ => None,
+        }
+    }
 }
 
 impl fmt::Display for Erro {
@@ -66,12 +117,21 @@ impl fmt::Display for Erro {
             Self::AcimaDoLimite { recebido, maximo } => {
                 write!(f, "E_FRAME: {recebido} bytes acima do limite {maximo}")
             }
-            Self::LimiteExcedido { escopo, maximo } => {
-                write!(f, "E_LIMIT: {escopo} acima de {maximo}")
+            Self::Recusa { motivo, maximo }
+                if matches!(
+                    motivo,
+                    MotivoDeRecusa::TimeoutHandshake | MotivoDeRecusa::TimeoutIdle
+                ) =>
+            {
+                write!(f, "E_TIMEOUT: {motivo} ({maximo} ms)")
+            }
+            Self::Recusa { motivo, maximo } => {
+                write!(f, "E_LIMIT: {motivo} acima de {maximo}")
             }
             Self::PacoteMalformado { motivo } => write!(f, "E_FRAME: malformado ({motivo})"),
             Self::Timeout { operacao } => write!(f, "E_TIMEOUT: {operacao}"),
             Self::FilaCheia { maximo } => write!(f, "E_BACKPRESSURE: fila cheia ({maximo})"),
+            Self::Configuracao { campo } => write!(f, "E_CONFIG: {campo} inválido"),
         }
     }
 }
@@ -102,15 +162,33 @@ mod testes {
         .to_string()
         .contains("10 bytes"));
         assert_eq!(
-            Erro::LimiteExcedido {
-                escopo: "taxa",
-                maximo: 10
+            Erro::Recusa {
+                motivo: MotivoDeRecusa::RateLimited,
+                maximo: 486
             }
             .to_string(),
-            "E_LIMIT: taxa acima de 10"
+            "E_LIMIT: RateLimited acima de 486"
+        );
+        assert_eq!(
+            Erro::Recusa {
+                motivo: MotivoDeRecusa::TimeoutHandshake,
+                maximo: 10_000
+            }
+            .to_string(),
+            "E_TIMEOUT: TimeoutHandshake (10000 ms)"
         );
         assert!(!Erro::PacoteMalformado { motivo: "tamanho" }
             .to_string()
             .contains("payload"));
+    }
+
+    #[test]
+    fn motivo_tipado_so_aparece_em_recusa() {
+        let erro = Erro::Recusa {
+            motivo: MotivoDeRecusa::TooManyPerIp,
+            maximo: 10,
+        };
+        assert_eq!(erro.motivo(), Some(MotivoDeRecusa::TooManyPerIp));
+        assert_eq!(Erro::SessaoRevogada.motivo(), None);
     }
 }

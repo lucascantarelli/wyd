@@ -26,8 +26,8 @@ cada seção de cada uma aterrissa; a página que não recebe nada é página qu
 Duas regras valem para as três colunas:
 
 1. **Dado de referência não é fonte de decisão.** Contagem, volume e comportamento da outra série não
-   entram como afirmação; o número permitido é o **medido** (`crates/wyd-db/migrations/`: 38 arquivos,
-   109 tabelas, `SCHEMA_VERSION = 34` na troca) ou o **medido depois** da série (`M20`). Página que só
+   entram como afirmação; o número permitido é o **medido** (`crates/wyd-db/migrations/`: 39 arquivos,
+   110 tabelas, `SCHEMA_VERSION = 39` na troca) ou o **medido depois** da série (`M20`). Página que só
    existiria para descrever a referência não entra — é o caso de `guia-teste/dados-de-teste.md`.
 2. **Nada de valor redigitado.** A página cita a seção dona. `padrao-banco.md` §1 enuncia a decisão de
    forma; a página de arquitetura cita "P-03" e não recopia o DDL.
@@ -236,7 +236,7 @@ não cobre.
 |---|---|---|
 | `arquitetura/componentes-c4.md` | `migrate` (21 arquivos) e `provision` (13) têm desenho por arquivo em `src/migrate/spec.md` §10 e `src/provision/spec.md` §5 | o resto do crate (`model`, `pool`, `repo`, `transfer`) só tem nome de página |
 | `arquitetura/fronteira-hot-cold.md` | o princípio (regra de jogo fora do banco, `padrao-banco.md` §0) e as duas views de leitura cruzada (`P-17`, §7) | a ponte única depende de `ops.delivery_queue`, desenhada e aprovada em `ddl-confirmado.md` §5.16 |
-| `arquitetura/modelo-logico.md` | ER das 109 tabelas com DDL fechado + as 2 views | todas as tabelas têm coluna desenhada e aprovada desde 2026-11-21 |
+| `arquitetura/modelo-logico.md` | ER das 110 tabelas com DDL fechado + as 2 views | todas as tabelas têm coluna desenhada e aprovada desde 2026-11-21 |
 | `specs/visao-e-escolpo.md` | problema, escopo dentro/fora e o que a `0.1.0` entrega (`wyd-db-0.1.0.md` §1.2) | números só `P` até a série |
 | `specs/fluxos/carga-de-conteudo.md` | `content_version` (`0001`) e proveniência por dataset (`plano-migrations.md` §4) | a leitura no boot depende de `content.*` (13–27) e de `repo/content.rs` |
 | `planos/plano-de-testes.md` | escopo, 5 alvos planejados (`wyd-db-0.1.0.md` §6.17), ambiente e critério de saída da `0.1.0` (§6.9) | matriz `CAP-nn` não existe |

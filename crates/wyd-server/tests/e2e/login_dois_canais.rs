@@ -9,7 +9,8 @@
 //!
 //! Em cada canal também prova `GET /health` e `GET /ready` com 200, `GET /metrics` com 200 e as
 //! métricas Prometheus, e `POST /internal/v1/control` de `kick` e `broadcast` com 200 e
-//! `delivered_to:1`; token errado recebe 401. O controle roda no mesmo listener das sondas.
+//! `delivered_to:1` sobre mTLS; token errado recebe 401. O controle roda em bind TLS próprio
+//! (`ADR-OPS-0022`) e o bind das sondas devolve 404 para o caminho do controle.
 //!
 //! A espera de subida usa a linha `event=start` do stdout, que só sai depois do bind síncrono dos
 //! listeners; não há `sleep` de sincronização.
@@ -23,7 +24,7 @@ use std::sync::{Arc, Mutex};
 use std::thread::JoinHandle;
 use std::time::{Duration, Instant};
 
-use wyd_protocol::payload::auth::AccountLogin;
+use wyd_protocol::payload::autenticacao::AccountLogin;
 use wyd_protocol::payload::WirePayload;
 use wyd_protocol::wire::frame::INITCODE;
 use wyd_protocol::wire::header::HEADER_SIZE;
@@ -31,8 +32,10 @@ use wyd_protocol::wire::opcode::Opcode;
 use wyd_protocol::PROTOCOL_VERSION;
 
 use super::login_comum::{
-    frame_login, montar_login, trocar, trocar_e_manter, CONTA, CORPO_CNF, SENHA,
+    enviar_sonda_selecao_sem_resposta, frame_login, montar_login, trocar, trocar_e_manter, CONTA,
+    CORPO_CNF, SENHA,
 };
+use super::tls_comum::{configuracao_padrao, requisitar_tls, CaminhosTls, MaterialTls};
 
 const SEGREDO_CONTROLE: &str = "segredo-e2e-controle";
 
@@ -46,17 +49,20 @@ struct Servidor {
     login: String,
     health: String,
     metrics: String,
+    control: String,
+    material: MaterialTls,
     leitor_stdout: Option<JoinHandle<()>>,
     leitor_stderr: Option<JoinHandle<()>>,
     stderr: Arc<Mutex<String>>,
 }
 
 impl Servidor {
-    fn subir(canal: i16, contas: &Path) -> Self {
+    fn subir(canal: i16, contas: &Path, tls: &CaminhosTls, material: &MaterialTls) -> Self {
         let login = format!("127.0.0.1:{}", porta());
         let health = format!("127.0.0.1:{}", porta());
         let metrics = format!("127.0.0.1:{}", porta());
         let game = format!("127.0.0.1:{}", porta());
+        let control = format!("127.0.0.1:{}", porta());
         let mut comando = Command::new(env!("CARGO_BIN_EXE_wyd-server"));
         comando
             .env("WYD_SERVER_GROUP_ID", "1")
@@ -65,6 +71,10 @@ impl Servidor {
             .env("WYD_SERVER_METRICS_BIND", &metrics)
             .env("WYD_SERVER_GAME_BIND", &game)
             .env("WYD_SERVER_CPSOCK_BIND", &login)
+            .env("WYD_SERVER_CONTROL_BIND", &control)
+            .env("WYD_SERVER_CONTROL_TLS_CERT", &tls.server_cert)
+            .env("WYD_SERVER_CONTROL_TLS_KEY", &tls.server_key)
+            .env("WYD_SERVER_CONTROL_TLS_CA", &tls.ca)
             .env("WYD_SERVER_ACCOUNTS", contas)
             .env(
                 "WYD_SERVER_FEATURES",
@@ -107,11 +117,13 @@ impl Servidor {
             login: login.clone(),
             health: health.clone(),
             metrics: metrics.clone(),
+            control: control.clone(),
+            material: material.clone(),
             leitor_stdout: Some(leitor_stdout),
             leitor_stderr: Some(leitor_stderr),
             stderr: buffer_stderr,
         };
-        esperar_inicio(&rx, &servidor, canal, &login);
+        esperar_inicio(&rx, &servidor, canal, &login, &control);
         servidor
     }
 
@@ -144,7 +156,13 @@ impl Drop for Servidor {
     }
 }
 
-fn esperar_inicio(rx: &Receiver<String>, servidor: &Servidor, canal: i16, login: &str) {
+fn esperar_inicio(
+    rx: &Receiver<String>,
+    servidor: &Servidor,
+    canal: i16,
+    login: &str,
+    control: &str,
+) {
     let prazo = Instant::now() + Duration::from_secs(20);
     loop {
         let restante = prazo
@@ -159,6 +177,10 @@ fn esperar_inicio(rx: &Receiver<String>, servidor: &Servidor, canal: i16, login:
                 assert!(
                     linha.contains(&format!("login={login} ")),
                     "linha de início sem login={login}: {linha}"
+                );
+                assert!(
+                    linha.contains(&format!("control={control} ")),
+                    "linha de início sem control={control}: {linha}"
                 );
                 return;
             }
@@ -242,23 +264,7 @@ fn provar_credenciais(endereco: &str, canal: &str) {
         "{canal}: sessão aceita continua aberta"
     );
 
-    sessao
-        .set_read_timeout(Some(Duration::from_millis(600)))
-        .expect("timeout da seleção");
-    sessao
-        .write_all(&[12, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0])
-        .expect("frame de seleção");
-    let mut sonda = [0u8; 1];
-    match sessao.read(&mut sonda) {
-        Ok(0) => panic!("{canal}: fechou a sessão depois do login"),
-        Ok(n) => panic!("{canal}: respondeu {n} byte(s) à seleção"),
-        Err(erro)
-            if matches!(
-                erro.kind(),
-                std::io::ErrorKind::WouldBlock | std::io::ErrorKind::TimedOut
-            ) => {}
-        Err(erro) => panic!("{canal}: erro inesperado depois do login: {erro}"),
-    }
+    enviar_sonda_selecao_sem_resposta(&mut sessao, Duration::from_millis(600), canal);
 }
 
 fn requisitar_http(
@@ -293,17 +299,21 @@ fn get(endereco: &str, rota: &str) -> String {
     requisitar_http(endereco, "GET", rota, "", None)
 }
 
-fn post_controle(endereco: &str, token: Option<&str>, corpo: &str) -> String {
+fn post_controle(servidor: &Servidor, token: Option<&str>, corpo: &str) -> String {
     let cabecalhos = token
         .map(|token| format!("Authorization: Bearer {token}\r\nX-Trace-Id: r6-e2e\r\n"))
         .unwrap_or_default();
-    requisitar_http(
-        endereco,
-        "POST",
-        "/internal/v1/control",
-        &cabecalhos,
-        Some(corpo),
+    let requisicao = format!(
+        "POST /internal/v1/control HTTP/1.1\r\nHost: localhost\r\nContent-Length: {}\r\nConnection: close\r\n{cabecalhos}\r\n{corpo}",
+        corpo.len()
+    );
+    requisitar_tls(
+        &servidor.control,
+        configuracao_padrao(&servidor.material),
+        "localhost",
+        &requisicao,
     )
+    .unwrap_or_else(|erro| panic!("controle TLS em {}: {erro}", servidor.control))
 }
 
 fn provar_sondas_e_controle(servidor: &Servidor, canal: &str) {
@@ -324,6 +334,16 @@ fn provar_sondas_e_controle(servidor: &Servidor, canal: &str) {
         "{canal}: corpo /ready"
     );
 
+    let serv00 = get(&servidor.health, "/serv00.htm");
+    assert!(
+        serv00.starts_with("HTTP/1.1 200 OK"),
+        "{canal}: /serv00.htm: {serv00}"
+    );
+    assert!(
+        serv00.ends_with("0\n0\n") && !serv00.contains(','),
+        "{canal}: corpo /serv00.htm sem vírgula e um contador por canal: {serv00}"
+    );
+
     let metrics = get(&servidor.metrics, "/metrics");
     assert!(
         metrics.starts_with("HTTP/1.1 200 OK"),
@@ -338,8 +358,14 @@ fn provar_sondas_e_controle(servidor: &Servidor, canal: &str) {
         "{canal}: /metrics sem canais publicados"
     );
 
+    let nao_servido = requisitar_http(&servidor.health, "GET", "/internal/v1/control", "", None);
+    assert!(
+        nao_servido.starts_with("HTTP/1.1 404 Not Found"),
+        "{canal}: controle nao pode existir no bind das sondas: {nao_servido}"
+    );
+
     let kick = post_controle(
-        &servidor.health,
+        servidor,
         Some(SEGREDO_CONTROLE),
         "{\"action\":\"kick\",\"session_id\":7}",
     );
@@ -350,9 +376,9 @@ fn provar_sondas_e_controle(servidor: &Servidor, canal: &str) {
     );
 
     let broadcast = post_controle(
-        &servidor.health,
+        servidor,
         Some(SEGREDO_CONTROLE),
-        "{\"action\":\"broadcast\",\"message\":\"prova R6\",\"scope\":\"all\"}",
+        "{\"action\":\"broadcast\",\"message\":\"prova R6\",\"scope\":{\"all\":true}}",
     );
     assert!(
         broadcast.starts_with("HTTP/1.1 200 OK"),
@@ -364,7 +390,7 @@ fn provar_sondas_e_controle(servidor: &Servidor, canal: &str) {
     );
 
     let negado = post_controle(
-        &servidor.health,
+        servidor,
         Some("token-errado"),
         "{\"action\":\"kick\",\"session_id\":7}",
     );
@@ -451,8 +477,12 @@ fn provar_estados_invalidos(endereco: &str, canal: &str) {
 #[test]
 fn cliente_completa_login_nos_dois_canais_e_recusa_invalidos() {
     let (_pasta, contas) = preparar_contas();
-    let mut canal_1 = Servidor::subir(1, &contas);
-    let mut canal_2 = Servidor::subir(2, &contas);
+    let material = MaterialTls::padrao();
+    let certs_dir = std::env::temp_dir().join(format!("wyd-login-tls-{}", std::process::id()));
+    let _ = std::fs::remove_dir_all(&certs_dir);
+    let tls = material.escrever_em(&certs_dir);
+    let mut canal_1 = Servidor::subir(1, &contas, &tls, &material);
+    let mut canal_2 = Servidor::subir(2, &contas, &tls, &material);
 
     for (rotulo, endereco) in [("canal 1", &canal_1.login), ("canal 2", &canal_2.login)] {
         provar_credenciais(endereco, rotulo);

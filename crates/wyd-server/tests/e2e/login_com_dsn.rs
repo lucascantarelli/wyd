@@ -7,99 +7,41 @@
 //! lê `CNFCharacterLogin` + `CreateMob`, envia um passo `Action` (posição resultante limitada à cena
 //! e `ClientTick` ecoado), confere a seleção persistida em `game.session` e, ao fechar o socket,
 //! espera o release gravado com `released_reason = 'disconnect'` e a posição do personagem gravada
-//! pelo checkpoint real. A espera lê o banco e o socket, sem `sleep`.
+//! pelo checkpoint real. A espera fecha a escrita do socket e lê até o EOF do servidor após o
+//! release, sem `sleep`; depois confere o banco.
 //!
 //! Sem `WYD_SERVER_TEST_URL`/`WYD_DB_TEST_DSN` ou sem os endereços explícitos dos dois canais
-//! (`WYD_E2E_CPSOCK_BIND_CANAL1` e `WYD_E2E_CPSOCK_BIND_CANAL2`; o canal 1 aceita ainda
-//! `WYD_E2E_CPSOCK_BIND` como apelido quando executado isoladamente), retorna sem rodar: uma DSN de
-//! teste sozinha não pode apontar para um servidor externo alheio ao banco. A conta e a senha são as
-//! do seed de dev (`teste01`/`teste1234`). Apaga só a linha de sessão criada por este teste em cada
-//! canal.
+//! (`WYD_E2E_CPSOCK_BIND_CANAL1` e `WYD_E2E_CPSOCK_BIND_CANAL2`), retorna sem rodar: uma DSN de
+//! teste sozinha não pode apontar para um servidor externo alheio ao banco nem para o endereço do
+//! `login_do_binario`. A conta e a senha são as do seed de dev (`teste01`/`teste1234`). Apaga só a
+//! linha de sessão criada por este teste em cada canal e confere que ela saiu do banco.
 
 use std::env;
-use std::io::Write;
-use std::time::{Duration, Instant};
+use std::io::{Read, Write};
+use std::net::{Shutdown, TcpStream};
+use std::time::Duration;
 
-use sqlx::postgres::PgPoolOptions;
 use sqlx::PgPool;
 use wyd_core::modelo::id::{AccountId, CharacterId};
-use wyd_protocol::codec::keyword::encode_in_place;
-use wyd_protocol::payload::{Action, CNFAccountLogin, CNFCharacterLogin, CreateMob, WirePayload};
+use wyd_protocol::payload::{Action, CNFAccountLogin, CreateMob, WirePayload};
 use wyd_protocol::wire::header::{Header, HEADER_SIZE};
-use wyd_protocol::wire::opcode::Opcode;
 use wyd_protocol::PROTOCOL_VERSION;
 use wyd_server::adaptador::saida::postgres::SessaoPostgres;
 use wyd_server::porta::repositorio_sessao::RepositorioSessao;
 
-use super::login_comum::{frame_character_login, ler_resposta, trocar_e_manter, CONTA, SENHA};
+use super::login_comum::{
+    abrir_pool, frame_action, ler_resposta, runtime, selecionar_personagem, sessao_por_conta,
+    trocar_e_manter, url_setup, url_wyd_game, CONTA, CORPO_CNF, LOGIN_COMPARTILHADO, SENHA,
+};
 
-fn url_setup() -> Option<String> {
-    env::var("WYD_SERVER_TEST_URL")
-        .or_else(|_| env::var("WYD_DB_TEST_DSN"))
-        .ok()
-}
+const ENV_CANAL_1: &str = "WYD_E2E_CPSOCK_BIND_CANAL1";
+const ENV_CANAL_2: &str = "WYD_E2E_CPSOCK_BIND_CANAL2";
 
 fn endereco_explicito(variavel: &str) -> Option<String> {
     env::var(variavel)
         .ok()
         .filter(|valor| !valor.trim().is_empty())
 }
-
-fn endereco_canal_1() -> Option<String> {
-    endereco_explicito("WYD_E2E_CPSOCK_BIND_CANAL1")
-        .or_else(|| endereco_explicito("WYD_E2E_CPSOCK_BIND"))
-}
-
-fn url_wyd_game(base: &str) -> String {
-    let separador = if base.contains('?') { '&' } else { '?' };
-    format!("{base}{separador}options=-c%20role%3Dwyd_game")
-}
-
-fn frame_action(pos_x: i16, pos_y: i16, target_x: i16, target_y: i16, tick: u32) -> Vec<u8> {
-    let action = Action {
-        pos_x,
-        pos_y,
-        effect: 0,
-        speed: 4,
-        route: [0u8; 24],
-        target_x,
-        target_y,
-    };
-    let mut frame = vec![0u8; Action::WIRE_LEN];
-    action.encode_into(&mut frame).expect("corpo Action");
-    Header {
-        size: Action::WIRE_LEN as u16,
-        key_word: 0,
-        checksum: 0,
-        message_type: Opcode::Action.wire(),
-        id: 1,
-        client_tick: tick,
-    }
-    .encode(&mut frame)
-    .expect("cabeçalho Action");
-    encode_in_place(&mut frame, 0).expect("ofuscação Action");
-    frame
-}
-
-fn runtime() -> tokio::runtime::Runtime {
-    tokio::runtime::Builder::new_multi_thread()
-        .worker_threads(2)
-        .enable_all()
-        .build()
-        .expect("runtime de teste")
-}
-
-fn abrir_pool(runtime: &tokio::runtime::Runtime, base: &str) -> PgPool {
-    runtime.block_on(async {
-        PgPoolOptions::new()
-            .max_connections(2)
-            .connect(base)
-            .await
-            .expect("conectar como superusuario")
-    })
-}
-
-type LinhaSessao = (i64, i64, i16, i16, i32, bool, Option<String>, Option<i64>);
 
 fn conferir_sessao_viva(
     runtime: &tokio::runtime::Runtime,
@@ -108,35 +50,24 @@ fn conferir_sessao_viva(
     canal: i16,
     rotulo: &str,
 ) -> (i64, Vec<(i64, String, i16)>) {
-    runtime.block_on(async {
-        let sessao: LinhaSessao = sqlx::query_as(
-            "SELECT id, account_id, group_id, channel, client_version,
-                    released_at IS NOT NULL, released_reason, character_id
-               FROM game.session
-              WHERE account_id = $1
-              ORDER BY id DESC
-              LIMIT 1",
-        )
-        .bind(account_id)
-        .fetch_one(setup)
-        .await
-        .expect("linha de game.session");
-        assert_eq!(sessao.1, account_id, "{rotulo}: conta da sessão");
-        assert_eq!(
-            (sessao.2, sessao.3, sessao.4),
-            (1, canal, i32::from(PROTOCOL_VERSION)),
-            "{rotulo}: sessão aberta no canal {canal} com a versão do cliente"
-        );
-        assert!(!sessao.5, "{rotulo}: sessão recém-aberta está viva");
-        assert!(
-            sessao.6.is_none(),
-            "{rotulo}: sessão viva não tem motivo de release"
-        );
-        assert!(
-            sessao.7.is_none(),
-            "{rotulo}: login ainda não escolheu personagem"
-        );
-        let personagens: Vec<(i64, String, i16)> = sqlx::query_as(
+    let sessao = runtime.block_on(sessao_por_conta(setup, account_id));
+    assert_eq!(sessao.1, account_id, "{rotulo}: conta da sessão");
+    assert_eq!(
+        (sessao.2, sessao.3, sessao.4),
+        (1, canal, i32::from(PROTOCOL_VERSION)),
+        "{rotulo}: sessão aberta no canal {canal} com a versão do cliente"
+    );
+    assert!(!sessao.5, "{rotulo}: sessão recém-aberta está viva");
+    assert!(
+        sessao.6.is_none(),
+        "{rotulo}: sessão viva não tem motivo de release"
+    );
+    assert!(
+        sessao.7.is_none(),
+        "{rotulo}: login ainda não escolheu personagem"
+    );
+    let personagens: Vec<(i64, String, i16)> = runtime.block_on(async {
+        sqlx::query_as(
             "SELECT id, name, slot FROM game.character
               WHERE account_id = $1 AND deleted_at IS NULL
               ORDER BY slot",
@@ -144,72 +75,63 @@ fn conferir_sessao_viva(
         .bind(account_id)
         .fetch_all(setup)
         .await
-        .expect("personagens da conta");
-        (sessao.0, personagens)
-    })
+        .expect("personagens da conta")
+    });
+    (sessao.0, personagens)
 }
 
-fn esperar_release(setup: &PgPool, session_id: i64) -> (bool, Option<String>) {
-    let runtime = runtime();
-    runtime.block_on(async {
-        let prazo = Instant::now() + Duration::from_secs(10);
-        loop {
-            let linha: (bool, Option<String>) = sqlx::query_as(
-                "SELECT released_at IS NOT NULL, released_reason FROM game.session WHERE id = $1",
-            )
-            .bind(session_id)
-            .fetch_one(setup)
-            .await
-            .expect("reler sessão liberada");
-            if linha.0 {
-                return linha;
-            }
-            assert!(
-                Instant::now() < prazo,
-                "release da sessão {session_id} não gravado em 10 s"
-            );
-            tokio::task::yield_now().await;
-        }
-    })
+fn fechar_sessao_e_esperar_release(stream: &mut TcpStream, rotulo: &str) {
+    stream.shutdown(Shutdown::Write).expect("encerrar escrita");
+    stream
+        .set_read_timeout(Some(Duration::from_secs(10)))
+        .expect("timeout de release");
+    let mut resto = [0u8; 1];
+    match stream.read(&mut resto) {
+        Ok(0) => {}
+        Ok(_) => panic!("{rotulo}: bytes inesperados depois do passo"),
+        Err(erro) => panic!("{rotulo}: servidor não fechou a conexão após o release: {erro}"),
+    }
 }
 
 fn conferir_selecao_persistida(
     runtime: &tokio::runtime::Runtime,
     setup: &PgPool,
+    account_id: i64,
     session_id: i64,
     character_id: i64,
+    rotulo: &str,
 ) {
-    runtime.block_on(async {
-        let linha: (Option<i64>, bool) = sqlx::query_as(
-            "SELECT character_id, released_at IS NOT NULL FROM game.session WHERE id = $1",
-        )
-        .bind(session_id)
-        .fetch_one(setup)
-        .await
-        .expect("sessão após seleção");
-        assert_eq!(
-            linha.0,
-            Some(character_id),
-            "personagem persistido na sessão"
-        );
-        assert!(!linha.1, "sessão continua viva depois da entrada em cena");
-    });
+    let sessao = runtime.block_on(sessao_por_conta(setup, account_id));
+    assert_eq!(
+        sessao.0, session_id,
+        "{rotulo}: mesma sessão após a seleção"
+    );
+    assert_eq!(
+        sessao.7,
+        Some(character_id),
+        "{rotulo}: personagem persistido na sessão"
+    );
+    assert!(
+        !sessao.5,
+        "{rotulo}: sessão continua viva depois da entrada em cena"
+    );
 }
 
 fn provar_canal(
     runtime: &tokio::runtime::Runtime,
     setup: &PgPool,
-    base: &str,
+    adaptador: &SessaoPostgres,
     endereco: &str,
     canal: i16,
     rotulo: &str,
 ) {
     let (aceito, mut stream) = trocar_e_manter(endereco, CONTA, SENHA);
     assert_eq!(
-        aceito.opcode, 0x010a,
+        aceito.opcode,
+        CNFAccountLogin::OPCODE.wire(),
         "{rotulo}: login real deve emitir CNFAccountLogin"
     );
-    assert_eq!(aceito.pacote.len(), HEADER_SIZE + 1996, "{rotulo}");
+    assert_eq!(aceito.pacote.len(), HEADER_SIZE + CORPO_CNF, "{rotulo}");
     let cnf = CNFAccountLogin::decode_checked(&aceito.pacote).expect("CNFAccountLogin");
     assert_eq!(cnf.unknow_28, 1, "{rotulo}");
     assert_eq!(cnf.sel.name[3][..8], *b"Ca\xe7adora", "{rotulo}");
@@ -231,8 +153,6 @@ fn provar_canal(
     let (primeiro_id, _, _) = personagens[0];
     let conta = AccountId::novo(u64::try_from(account_id).expect("conta positiva"));
     let personagem = CharacterId::novo(u64::try_from(primeiro_id).expect("personagem positivo"));
-    let adaptador =
-        SessaoPostgres::abrir(&url_wyd_game(base)).expect("abrir adaptador de produção");
     let consultado = adaptador
         .carregar_personagem(personagem, conta)
         .expect("consultar personagem pelo papel wyd_game")
@@ -246,58 +166,20 @@ fn provar_canal(
         .find(|(_, nome, slot)| *slot == 3 && nome == "Caçadora")
         .expect("Caçadora na vaga 3 do seed");
     let cacadora_id = cacadora.0;
-    let (_pos_antes_x, _pos_antes_y, versao_antes): (Option<i16>, Option<i16>, i64) = runtime
-        .block_on(async {
-            sqlx::query_as("SELECT pos_x, pos_y, version FROM game.character WHERE id = $1")
-                .bind(cacadora_id)
-                .fetch_one(setup)
-                .await
-                .expect("personagem antes do passo")
-        });
-    stream
-        .set_read_timeout(Some(Duration::from_secs(10)))
-        .expect("timeout de seleção");
-    stream
-        .write_all(&frame_character_login(3, 1))
-        .expect("CharacterLogin");
-    let cnf_personagem = ler_resposta(&mut stream);
-    assert_eq!(
-        cnf_personagem.opcode,
-        CNFCharacterLogin::OPCODE.wire(),
-        "{rotulo}: seleção deve emitir CNFCharacterLogin"
-    );
-    assert_eq!(
-        cnf_personagem.pacote.len(),
-        CNFCharacterLogin::WIRE_LEN,
-        "{rotulo}"
-    );
-    assert_eq!(
-        u16::from_le_bytes([cnf_personagem.pacote[6], cnf_personagem.pacote[7]]),
-        30000,
-        "{rotulo}"
-    );
-    let cnf_cena =
-        CNFCharacterLogin::decode_checked(&cnf_personagem.pacote).expect("CNFCharacterLogin");
+    let versao_antes: i64 = runtime.block_on(async {
+        sqlx::query_scalar("SELECT version FROM game.character WHERE id = $1")
+            .bind(cacadora_id)
+            .fetch_one(setup)
+            .await
+            .expect("versão do personagem antes do passo")
+    });
+    let (cnf_cena, create) = selecionar_personagem(&mut stream, 3);
     assert_eq!(&cnf_cena.mob.mob_name[..8], b"Ca\xe7adora", "{rotulo}");
     assert_eq!(cnf_cena.slot, 3, "{rotulo}");
     assert!(cnf_cena.client_id > 0, "{rotulo}");
     assert_eq!(cnf_cena.mob.equip[0].index, 1553, "{rotulo}");
     assert_eq!(cnf_cena.mob.current_score.level, 250, "{rotulo}");
     assert_eq!(cnf_cena.mob.coin, 500_000, "{rotulo}");
-
-    let mob = ler_resposta(&mut stream);
-    assert_eq!(
-        mob.opcode,
-        CreateMob::OPCODE.wire(),
-        "{rotulo}: entrada em cena deve emitir CreateMob"
-    );
-    assert_eq!(mob.pacote.len(), CreateMob::WIRE_LEN, "{rotulo}");
-    assert_eq!(
-        u16::from_le_bytes([mob.pacote[6], mob.pacote[7]]),
-        30000,
-        "{rotulo}"
-    );
-    let create = CreateMob::decode_checked(&mob.pacote).expect("CreateMob");
     assert_eq!(
         create.create_type,
         CreateMob::CREATE_JUST_ENTERED,
@@ -338,15 +220,24 @@ fn provar_canal(
     );
     assert_eq!((passo.target_x, passo.target_y), (0, 0), "{rotulo}");
 
-    conferir_selecao_persistida(runtime, setup, session_id, cacadora_id);
+    conferir_selecao_persistida(runtime, setup, account_id, session_id, cacadora_id, rotulo);
 
-    drop(stream);
-    let (liberada, motivo) = esperar_release(setup, session_id);
-    assert!(liberada, "{rotulo}: release grava released_at");
+    fechar_sessao_e_esperar_release(&mut stream, rotulo);
+    let liberada = runtime.block_on(sessao_por_conta(setup, account_id));
     assert_eq!(
-        motivo.as_deref(),
+        liberada.0, session_id,
+        "{rotulo}: sessão liberada é a mesma da seleção"
+    );
+    assert!(liberada.5, "{rotulo}: release grava released_at");
+    assert_eq!(
+        liberada.6.as_deref(),
         Some("disconnect"),
         "{rotulo}: motivo do release"
+    );
+    assert_eq!(
+        liberada.7,
+        Some(cacadora_id),
+        "{rotulo}: personagem permanece na sessão liberada"
     );
     let (pos_depois_x, pos_depois_y, versao_depois): (Option<i16>, Option<i16>, i64) = runtime
         .block_on(async {
@@ -372,29 +263,42 @@ fn provar_canal(
             .execute(setup)
             .await
             .expect("limpar sessão do teste");
+        let restantes: i64 = sqlx::query_scalar("SELECT count(*) FROM game.session WHERE id = $1")
+            .bind(session_id)
+            .fetch_one(setup)
+            .await
+            .expect("conferir sessão removida");
+        assert_eq!(restantes, 0, "{rotulo}: sessão do teste removida");
     });
 }
 
 #[test]
 fn login_real_com_dsn_abre_sessao_consulta_personagem_e_grava_release() {
     let Some(base) = url_setup() else {
-        eprintln!("WYD_SERVER_TEST_URL ausente: login_com_dsn não executado");
+        eprintln!("WYD_SERVER_TEST_URL/WYD_DB_TEST_DSN ausente: login_com_dsn não executado");
         return;
     };
-    let Some(canal_1) = endereco_canal_1() else {
-        eprintln!(
-            "WYD_E2E_CPSOCK_BIND_CANAL1/WYD_E2E_CPSOCK_BIND ausente: login_com_dsn não executado"
-        );
+    let Some(canal_1) = endereco_explicito(ENV_CANAL_1) else {
+        eprintln!("{ENV_CANAL_1} ausente: login_com_dsn não executado");
         return;
     };
-    let Some(canal_2) = endereco_explicito("WYD_E2E_CPSOCK_BIND_CANAL2") else {
-        eprintln!("WYD_E2E_CPSOCK_BIND_CANAL2 ausente: login_com_dsn não executado");
+    let Some(canal_2) = endereco_explicito(ENV_CANAL_2) else {
+        eprintln!("{ENV_CANAL_2} ausente: login_com_dsn não executado");
         return;
     };
+    assert_ne!(
+        canal_1, canal_2,
+        "os canais 1 e 2 exigem endereços distintos"
+    );
+    let _guard = LOGIN_COMPARTILHADO
+        .lock()
+        .unwrap_or_else(std::sync::PoisonError::into_inner);
     let runtime = runtime();
     let setup = abrir_pool(&runtime, &base);
+    let adaptador =
+        SessaoPostgres::abrir(&url_wyd_game(&base)).expect("abrir adaptador de produção");
 
     for (rotulo, canal, endereco) in [("canal 1", 1, canal_1), ("canal 2", 2, canal_2)] {
-        provar_canal(&runtime, &setup, &base, &endereco, canal, rotulo);
+        provar_canal(&runtime, &setup, &adaptador, &endereco, canal, rotulo);
     }
 }

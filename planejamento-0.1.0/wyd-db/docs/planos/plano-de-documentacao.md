@@ -40,7 +40,7 @@ saída.
 | **1. Fundação** | nada; é o vocabulário inicial | 15 páginas: `convencoes`, `glossario`, `docs/index`, o núcleo de `arquitetura/` e o guia de documentação | vocabulário fechado; fronteira Hot×Cold aprovada; toda página futura tem molde e regra de escrita |
 | **2. Modelo** | Onda 1 fechada | 8 páginas de `arquitetura/`: componentes, implantação, fluxo, modelos e padrões | ER conceitual e lógico revisados; constraints conferidas contra o catálogo |
 | **3. Requisitos** | Ondas 1–2 fechadas | `specs/` completo: 9 páginas de topo, 6 fluxos e 5 estados | todo `RF`/`RN`/`RNF` com critério de aceitação e destino na matriz |
-| **4. Dicionário** | Onda 2 fechada + DDL fechado | 21 páginas de domínio + as 109 páginas por tabela, escritas à mão | **109 tabelas cobertas**; `gerado/index.md` é índice auxiliar, fora da contagem |
+| **4. Dicionário** | Onda 2 fechada + DDL fechado | 21 páginas de domínio + as 110 páginas por tabela, escritas à mão | **110 tabelas cobertas**; `gerado/index.md` é índice auxiliar, fora da contagem |
 | **5. Histórico de schema** | Onda 2 fechada + DDL fechado | `migrations/` (índice, regras e 34 páginas) + `arquitetura/migracoes` + `retencao-e-capacidade` | 34 páginas com `down` e verificação, nomes 1:1; política da série em um único dono |
 | **6. Operação e processo** | Onda 5 fechada | `guia-administrador/` (8) + `planos/{index,implantacao,manutencao,qualidade,riscos,metricas}` | todo procedimento com “como confirmar” e “como reverter”; métricas com fonte |
 | **7. Dev e teste** | Ondas 4–5 fechadas | `guia-desenvolvedor/` (11) + `guia-teste/` (7) + `src/` (59) + `tests/` (12) | todo módulo com contrato e teste associado; todo alvo com página |

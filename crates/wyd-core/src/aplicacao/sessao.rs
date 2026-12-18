@@ -33,6 +33,38 @@ pub fn abrir_sessao<R: CoreRepository + ?Sized>(
     executar(repositorio, unidade, Releitura::Nenhuma)
 }
 
+/// Abre uma sessão viva consumindo o handoff de troca de canal na mesma transação.
+///
+/// A UoW contém uma única operação `OpenSessionWithHandoff`; o adaptador consome
+/// o digest e abre a sessão atomicamente. Consumo duplicado devolve
+/// `InvariantViolation::HandoffAlreadyConsumed` sem chamar `commit` de novo, e
+/// `CommitUncertain` não reenvia a operação.
+///
+/// # Errors
+///
+/// Propaga o erro tipado do adaptador: handoff já consumido, sessão viva
+/// duplicada, canal inexistente/desabilitado/manutenção/lotado, indisponibilidade
+/// ou incerteza de commit.
+pub fn abrir_sessao_com_troca<R: CoreRepository + ?Sized>(
+    repositorio: &mut R,
+    account_id: AccountId,
+    group_id: i16,
+    channel: i16,
+    client_version: i32,
+    digest: [u8; 32],
+    expires_at: i64,
+) -> Result<CommitReceipt, StoreError> {
+    let unidade = UnitOfWork::nova(Operacao::OpenSessionWithHandoff {
+        account_id,
+        group_id,
+        channel,
+        client_version,
+        digest,
+        expires_at,
+    });
+    executar(repositorio, unidade, Releitura::Nenhuma)
+}
+
 /// Seleciona um personagem em uma sessão viva ainda sem personagem.
 ///
 /// A leitura da sessão e do personagem decide o que já é possível recusar no

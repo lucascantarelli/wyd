@@ -2,14 +2,22 @@
 > Público: desenvolvimento, arquitetura e QA do `wyd-protocol`
 > Dono: equipe do `wyd-protocol`
 > Base: [`reorganizacao-em-camadas.md`](docs/planos/reorganizacao-em-camadas.md); [`metricas.md`](docs/planos/metricas.md); [`requisitos.md`](docs/specs/requisitos.md); [`lacunas.md`](lacunas.md); `crates/wyd-protocol/`
-> Revisado em: 2026-12-16
+> Revisado em: 2026-12-18
 
-**Estado:** execução. O catálogo tem 198 opcodes e 26 layouts de payload portados; o build-alvo é
+**Estado:** execução. O catálogo tem 198 opcodes e 28 layouts de payload portados; o build-alvo é
 **7662** (`ADR-PRT-0001`). Nenhuma das 5 famílias de golden de captura foi aceita. O plano de camadas
 foi aceito em 2026-12-15 e as fases `P0`, `P1` e `P2` foram executadas; em 2026-12-16 entraram os
-payloads de seleção/entrada em cena (`CNFAccountLogin`, `CNFCharacterLogin`, `CharacterLoginFail`) e a
-suíte ficou com 88 testes verdes (64 lib, 20 contrato, 4 integração; 35 `.rs` em `src/`, 44 funções
-públicas); `P3`–`P5` seguem pendentes.
+payloads de seleção/entrada em cena (`CNFAccountLogin`, `CNFCharacterLogin`, `CharacterLoginFail`) e os
+de troca de canal (`MessageWhisper`, `DBCNFServerChange`); a `P3` em 2026-12-17 migrou codec e payloads
+para módulos por assunto em português, a `P4` isolou `src/gerado/` e fixou a integridade, e a `P5`
+fechou roundtrip dos 28 layouts, propriedade/fuzz de tamanho e guardas de IO e de 300 linhas; o gerador
+versionado (`LPRT-16`) foi implementado em 2026-12-17 como comando `wyd-protocol-gerar` em
+`src/bin/gerar/`, com entrada em `entrada/7662/` e teste de diff. A suíte ficou com 111 testes verdes
+(68 lib, 34 contrato, 6 integração, 3 propriedade; 40 `.rs` em `src/`, 10 `.rs` de teste, 3 alvos de
+teste, 49 funções públicas); o plano `P0`–`P5` está concluído e o complemento `LPRT-16` foi entregue
+sem nova fase. Em 2026-12-18 o último pendente do mapa de migração foi fechado: `src/error.rs` virou
+`src/erro.rs`, `lib.rs` reexporta `erro::{ErrorClass, ProtocolError}` e a guarda de contrato
+`modulo_de_erro_usa_nome_em_portugues` reprova a volta de `error.rs`.
 
 ## 1. Escopo
 
@@ -28,17 +36,25 @@ As medições de módulo, teste e catálogo estão na §2 do
 |---|---|
 | Camadas | `dominio`, `aplicacao`, `adaptadores`, `infra`, `bootstrap` |
 | Fases | `P0`–`P5` |
-| Cobertura | 85% na fase `P0`, sem os arquivos `generated` |
+| Cobertura | 85% na fase `P0`, sem os arquivos `gerado/` |
 | Teto de arquivo | 300 linhas com guarda; nenhum arquivo manual acima do teto; tabela gerada é exceção |
 
 ## 4. O que falta
 
-- **Aceite do plano**: concluído em 2026-12-15; `P0`, `P1` e `P2` executadas e ampliadas em 2026-12-16
-  (26 layouts, 88 testes: 64 lib, 20 contrato, 4 integração); `P3`–`P5` pendentes.
+- **Aceite do plano**: concluído em 2026-12-15; `P0`–`P5` executadas em 2026-12-15/17 (28 layouts; 110
+  testes: 68 lib, 34 contrato, 6 integração, 3 propriedade; 40 `.rs` em `src/`, 10 `.rs` de teste e 3 alvos),
+  com o rename `error.rs` → `erro.rs` fechado em 2026-12-18 e guarda de nome em `guardas.rs`,
+  sem inventar handshake, preservando os bytes das fixtures sintéticas, isolando `gerado/` e entregando
+  guardas de IO/dependências e de 300 linhas; o gerador próprio `LPRT-16` foi entregue em 2026-12-17 com
+  comando `wyd-protocol-gerar`, entrada `entrada/7662/` e teste de diff; não há fase `P6` definida no
+  planejamento atual do protocolo.
 - **Goldens de captura**: 0 de 5 famílias aceitas; sem captura, o cenário de fio continua em `H`.
 - **Lacunas de prova**: `LPRT-03` e `LPRT-06` fecharam em 2026-12-16 como decisão de escopo/registro
   (`lacunas.md` §1: 20 fechadas, 0 bloqueadas); a captura real do `WYD.exe` segue evidência operacional
   pendente para golden.
+- **Condicionais externos**: a paridade real em golden depende da captura A1 (operador, ficha datada e
+  segunda leitura; 0 de 5 famílias aceitas); o gerador próprio versionado (`LPRT-16`) e o teste de diff já
+  existem no crate, em `src/bin/gerar/` e `entrada/7662/`; nenhum dado é inventado.
 
 ## 5. Páginas do sistema
 

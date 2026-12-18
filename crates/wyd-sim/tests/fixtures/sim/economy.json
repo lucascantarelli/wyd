@@ -1,0 +1,51 @@
+{
+  "formula": "repasse",
+  "formula_version": 1,
+  "content_version": 7,
+  "origem": "decisão do dono de 2026-12-14 (LSIM-08; checklist-aceite-donos.md §7.2.4; questionario-formulas-em-aberto.md §2): repasse ao dono do castelo = div_round(imposto_bruto × share_bps, 10 000), com share_bps do conteúdo e 4 000 (40%) como primeiro valor provado na referência do jogo.",
+  "casos_de_erro": "Nenhum: share_bps é entrada do conteúdo em bps; produto acima de u64 satura em u64::MAX; share_bps zero devolve zero.",
+  "vetores": [
+    {
+      "id": "quarenta-por-cento",
+      "descricao": "Imposto de 1 000 com o primeiro valor provado (4 000 bps = 40%) devolve 400.",
+      "entrada": { "imposto_bruto": 1000, "share_bps": 4000 },
+      "saida": 400
+    },
+    {
+      "id": "imposto-zero",
+      "descricao": "Imposto zero não gera repasse.",
+      "entrada": { "imposto_bruto": 0, "share_bps": 4000 },
+      "saida": 0
+    },
+    {
+      "id": "share-zero",
+      "descricao": "Share zero devolve zero.",
+      "entrada": { "imposto_bruto": 1000, "share_bps": 0 },
+      "saida": 0
+    },
+    {
+      "id": "share-cem-por-cento",
+      "descricao": "Share 10 000 bps devolve o imposto inteiro.",
+      "entrada": { "imposto_bruto": 123, "share_bps": 10000 },
+      "saida": 123
+    },
+    {
+      "id": "arredonda-metade",
+      "descricao": "1 × 5 000 / 10 000 = 0,5: arredonda para 1 (meio para longe do zero).",
+      "entrada": { "imposto_bruto": 1, "share_bps": 5000 },
+      "saida": 1
+    },
+    {
+      "id": "arredonda-abaixo-da-metade",
+      "descricao": "1 × 4 999 / 10 000 = 0,4999: arredonda para 0.",
+      "entrada": { "imposto_bruto": 1, "share_bps": 4999 },
+      "saida": 0
+    },
+    {
+      "id": "satura-overflow",
+      "descricao": "u64::MAX com 100% satura em u64::MAX, sem overflow silencioso.",
+      "entrada": { "imposto_bruto": 18446744073709551615, "share_bps": 10000 },
+      "saida": 18446744073709551615
+    }
+  ]
+}

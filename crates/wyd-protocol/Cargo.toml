@@ -12,5 +12,9 @@ publish.workspace = true
 name = "wyd_protocol"
 path = "src/lib.rs"
 
+[[bin]]
+name = "wyd-protocol-gerar"
+path = "src/bin/gerar/main.rs"
+
 [lints.rust]
 unsafe_code = "forbid"

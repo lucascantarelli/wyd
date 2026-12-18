@@ -4,6 +4,7 @@
 //! conhecer listener TCP, rota HTTP, driver SQL ou arquivo concreto.
 
 pub mod autenticar_conta;
+pub mod consumir_controle;
 pub mod drenar_entrega;
 pub mod executar_controle;
 pub mod publicar_status;

@@ -6,18 +6,19 @@
 > Base: `lacunas.md` (`LPRT-03`, `LPRT-06`, `LPRT-09`, `LPRT-10`); `docs/convencoes.md`;
 > `docs/goldens/como-capturar.md`; `wyd-client/registro-do-cliente.md`;
 > `wyd-0.1.0.md` §7.1, §7.3 (X12) e §7.6; `AGENTS.md` §5, item 8 e §8
-> Revisado em: 2026-11-29
+> Revisado em: 2026-12-17
 
-**Estado:** proposto (2026-11-23). **Uma pergunta de decisão** (`LPRT-09`), **respondida em 2026-11-23
+**Estado:** vigente (2026-12-17). **Uma pergunta de decisão** (`LPRT-09`), **respondida em 2026-11-23
 na opção A**: build-alvo é o cliente **7662**, identificado por versão e SHA-256 completos. `LPRT-03` e
-`LPRT-06` seguem medição/execução, cobertas pelo procedimento de `goldens/como-capturar.md`. Nada além do
-registro foi aplicado: não há captura, golden nem código.
+`LPRT-06` fecharam em 2026-12-16 como decisão de escopo/registro; a captura A1 e os goldens seguem
+evidência operacional pendente (0 de 5 famílias aceitas). O crate foi implementado (`P0`–`P5` e o gerador versionado `LPRT-16` em 2026-12-17, 40 `.rs`
+em `src/`, 111 testes verdes, 28 layouts portados).
 
 ## 1. Fronteira
 
-**Fecha:** build-alvo (`LPRT-09`), decidido em 2026-11-23. **Não fecha:** `LPRT-03` (origem da
-`KeyWord`) e `LPRT-06` (encoding/terminador), que são medição e execução do procedimento, não escolha de
-desenho.
+**Fecha:** build-alvo (`LPRT-09`), decidido em 2026-11-23. `LPRT-03` (origem da `KeyWord`) e `LPRT-06`
+(encoding/terminador) fecharam em 2026-12-16 como decisão de escopo/registro; a captura real e o golden
+seguem evidência operacional pendente.
 
 **Não decide:** o processo de captura (`LPRT-10`, decidido), a ferramenta (`LCLI-04`, decidida), o
 socket (`wyd-net`), a regra (`wyd-core`/`wyd-sim`) nem o manifesto (`wyd-launcher`).
@@ -26,8 +27,8 @@ socket (`wyd-net`), a regra (`wyd-core`/`wyd-sim`) nem o manifesto (`wyd-launche
 
 | Fato | Medição | Fonte |
 |---|---|---|
-| lacunas abertas | **2** (`LPRT-03`, `LPRT-06`), ambas de medição; nenhuma pergunta de desenho | `lacunas.md` §1 |
-| capturas existentes | **0** (2026-11-29; `ECAP`/`PEER-A1` continuam inexistentes) | `docs/index.md`; `goldens/como-capturar.md` |
+| lacunas abertas | **0**; `LPRT-03` e `LPRT-06` fecharam em 2026-12-16 como decisão de escopo/registro (`V`, 2026-12-17) | `lacunas.md` §1 |
+| capturas existentes | **0** (2026-12-17; `ECAP` e peer A1 implementados no `wyd-server`; captura A1 não executada) | `lacunas.md`; `GAP_INVENTORY.md` |
 | goldens escritos | **1** — o procedimento, não um frame | `docs/index.md` |
 | build-alvo | **decidido em 2026-11-23: cliente 7662**, identificado por versão e SHA-256 completos | §4 `Q-PRT-1`; `lacunas.md` `LPRT-09` |
 | hash de `WYD.exe` | SHA-256 completo medido em 2026-11-22 | `wyd-client/registro-do-cliente.md` §4 |
@@ -84,19 +85,18 @@ como decisão de alvo.
 | Lacuna | Pergunta | Situação |
 |---|---|---|
 | `LPRT-09` | `Q-PRT-1` | fechada (A, 2026-11-23): alvo 7662 + SHA-256 completo; outro build não suportado |
-| `LPRT-03` | — | aberta no registro; medição/execução. O crate já recebe a `KeyWord` do chamador e não assume origem; falta capturar o handshake, não escolher desenho. Procedimento em `goldens/como-capturar.md` §3. |
-| `LPRT-06` | — | aberta no registro; medição/execução. O codec já não transcodifica e a string é bytes de tamanho fixo; falta medir encoding/terminador. Procedimento em `goldens/como-capturar.md` §4. |
+| `LPRT-03` | — | fechada em 2026-12-16 como decisão de escopo/registro; o crate recebe a `KeyWord` do chamador e não assume origem; a captura do handshake em golden segue evidência operacional pendente (`goldens/como-capturar.md` §3). |
+| `LPRT-06` | — | fechada em 2026-12-16 como decisão de escopo/registro; o codec não transcodifica e a string é bytes de tamanho fixo; a medição de encoding/terminador em golden segue evidência operacional pendente (`goldens/como-capturar.md` §4). |
 
 ## 6. Registro da decisão
 
-**Respondida em 2026-11-23.** `LPRT-09` fechou na opção A; `LPRT-03` e `LPRT-06` continuam medição
-pendente, sem pergunta de desenho. Nada além do registro foi aplicado. A decisão antecede a
-conclusividade de A1 — é o que permite à ficha nomear a build — e remove o bloqueio de build que
-`LNET-02` citava; não decide se a versão é negociada ou imposta — essa política foi decidida depois em
-`Q-NET-2` = A (2026-11-23): a sessão impõe o build no handshake —, nem substitui a leitura que confirma a
-versão declarada. **A1 foi autorizada em 2026-11-23 (resposta A):** peer da opção A, `ECAP` e CLI
-autorizados; a captura não foi executada; `LPRT-03` só fecha após a segunda leitura e `LPRT-06` continua
-nas capturas B/C.
+**Respondida em 2026-11-23.** `LPRT-09` fechou na opção A; `LPRT-03` e `LPRT-06` fecharam em
+2026-12-16 como decisão de escopo/registro, com a captura real e o golden seguindo evidência
+operacional pendente. A decisão antecede a conclusividade de A1 — é o que permite à ficha nomear a
+build — e remove o bloqueio de build que `LNET-02` citava; não decide se a versão é negociada ou
+imposta — essa política foi decidida depois em `Q-NET-2` = A (2026-11-23): a sessão impõe o build no
+handshake —, nem substitui a leitura que confirma a versão declarada. **A1 foi autorizada em 2026-11-23 (resposta A):** peer da opção A, `ECAP` e CLI foram implementados (`P0`–`P5` e gerador versionado, 111 testes);
+a captura A1 não foi executada.
 
 | Pergunta | Lacuna | Resposta |
 |---|---|---|

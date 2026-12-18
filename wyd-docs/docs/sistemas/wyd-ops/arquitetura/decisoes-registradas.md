@@ -48,7 +48,7 @@ estado que o ledger já é dono.
 | `ADR-BOT-0001` | wyd-bots | ambiente CI efêmero com seed descartável | aceito | wyd-bots | adr/ |
 | `D-05` = A | wyd-ops | workspace, toolchain, Makefile, lock único e digests | | wyd-ops | dossie-d-05.md; ADR-OPS-0001 |
 | `Q-OPS-2` = A | wyd-ops | VPS paga com processo persistente e Compose | | wyd-ops | proposta-decisoes-ops.md; ADR-OPS-0002 |
-| `LNET-01` | wyd-net | limites (medição) | **aberta como medição** (política decidida) | wyd-net | proposta-decisoes-net.md |
+| `LNET-01` | wyd-net | limites (medição) | **fechada pela medição de 2026-12-17** (política decidida; valores em `medicoes-lnet-01-lbot-03.md` §4.6.2) | wyd-net | lacunas.md; proposta-decisoes-net.md |
 | `LSRV-05` | wyd-server | captura (peer de A1) | decidido | wyd-server | wyd-server-0.1.0.md |
 | `LPRT-03`,`LPRT-06` | wyd-protocol | captura do cliente 7662 | **fechadas em 2026-12-16 como decisão de escopo/registro**; captura real do `WYD.exe` segue evidência operacional pendente | wyd-protocol | lacunas.md |
 | `LCLI-02`,`LCLI-03`,`LCLI-05` | wyd-client | uso/distribuição | `LCLI-02` fechada; `LCLI-03` fechada em 2026-12-16 como decisão de escopo/registro; `LCLI-05` fechada por decisão de uso, sem evidência documental | wyd-client | lacunas.md |
@@ -80,7 +80,7 @@ estado que o ledger já é dono.
 As respostas às decisões registradas ficam indexadas na §2. `Q-SERIE-1` = B foi
 implementada e provada como ciclo SQL em PG17; `Q-SEP-1` = A′ foi aplicada (28 nomes com `_`) e
 `Q-ALVO-1`–`03` fecharam `CAP-37` com o alvo `runner_pg`; `OPS-05` foi
-(121 issues e board de 121 itens). O restante é execução (`LNET-01`/`LBOT-03`), segunda leitura (`LCLI-03`)
+(121 issues e board de 121 itens). O restante é execução (`N3` do `wyd-net`; escada de jogo de `LBOT-03`), segunda leitura (`LCLI-03`)
 ou adiamento declarado (`OPS-04`); O4/O5 foram formalizados em `ADR-OPS-0011` e no `ADR-OPS-0007`
 revisado.
 Pauta canônica: `checklist-aceite-donos.md`; estado e dono: `lacunas.md` §4. Esta página não

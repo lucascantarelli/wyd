@@ -1,10 +1,10 @@
-> Pergunta: "como as 109 tabelas se organizam em agregados e como o modelo conceitual vira tabela?"
+> Pergunta: "como as 110 tabelas se organizam em agregados e como o modelo conceitual vira tabela?"
 > Público: Arquiteto de dados, desenvolvedor e revisor de migration
 > Dono: equipe do `wyd-db`
 
 **Estado:** proposto.
 
-O modelo lógico tem **109 tabelas e 2 views** planejadas, distribuídas em quatro schemas. Esta página
+O modelo lógico tem **110 tabelas e 2 views** medidas, distribuídas em quatro schemas. Esta página
 dá o mapa dos agregados e a regra de passagem do conceitual para o físico; a coluna, o tipo e a
 constraint de cada tabela ficam no dicionário e na página da migration, que são os donos da forma.
 O ER completo, tabela a tabela, não é redesenhado aqui.
@@ -65,7 +65,7 @@ defeito a corrigir (`convencoes.md`).
 
 ## 4. O que esta página não cobre
 
-- **ER completo das 109 tabelas:** o dicionário tem uma página por tabela e 19 páginas de domínio;
+- **ER completo das 110 tabelas:** o dicionário tem uma página por tabela e 19 páginas de domínio;
   repetir o ER aqui criaria uma segunda fonte de cardinalidade — a fonte é
   [`modelo-conceitual.md`](modelo-conceitual.md), escrita.
 - **Coluna, nulidade, default, CHECK e índice:** são do DDL e da página da migration.

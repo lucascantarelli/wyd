@@ -4,7 +4,7 @@
 > Base: `AGENTS.md` §8; `wyd-launcher-0.1.0.md` §6; `wyd-protocol/docs/planos/plano-de-testes.md` (molde, não conteúdo)
 > Revisado em: 2026-12-16
 
-**Estado:** vigente (2026-12-16) — `L1`, `L2`, `L3`, `L4`, `L5` e `L6` executados e `U1`/`U2`/`U3`/`U4`/`U6` da UI executadas em 2026-12-16 (58 testes verdes na UI no Linux; `tests/guardas.rs` fechou importação/borda/teto); a suíte está implementada, sem `#[ignore]`; a última cobertura medida no CI foi 89,70% de linha em 2026-12-03 (não remedida nesta entrega); `U5` (smoke Windows/WebView) está bloqueado por Windows e foi pulado; próximo item não bloqueado da fila: `C4` do `wyd-core`.
+**Estado:** vigente (2026-12-16) — `L1`, `L2`, `L3`, `L4`, `L5` e `L6` executados e `U1`/`U2`/`U3`/`U4`/`U6` da UI executadas em 2026-12-16 (58 testes verdes na UI no Linux; `tests/guardas.rs` fechou importação/borda/teto); a suíte está implementada, sem `#[ignore]`; a última cobertura medida no CI foi 89,70% de linha em 2026-12-03 (não remedida nesta entrega); `U5` (smoke Windows/WebView) está bloqueado por Windows e foi pulado; não há item não bloqueado no launcher; a `N3`, a `N4` e a `N5` do `wyd-net` foram fechadas em 2026-12-17 (perfil medido de `LNET-01` no listener CPSock, recusa tipada, adaptador Tokio consumido pelo CPSock e guarda de importação/300 linhas em `tests/guardas.rs` + `tests/guardas/regras.rs`; 68 testes verdes, cobertura 89,03% linhas/89,77% regiões e verificação na §4.6.3/§4.6.4 de `medicoes-lnet-01-lbot-03.md`); o plano `N0`–`N5` está concluído e não há próximo item executável desbloqueado na fila, e `Q-LC-1/2/4`/`G-19` seguem bloqueados por captura, aceite de byte/rota pública de canais e texto do portal/Windows.
 
 ## Pirâmide e alvos
 
@@ -55,7 +55,7 @@ Tauri reprovam pelo nome do módulo e que `nenhum_modulo_de_src_passa_de_300_lin
 `src/comandos/grande.rs (301 linhas)` enquanto aceita 300; a guarda de `#[tauri::command]` confirma
 que só `src/adaptador/tauri.rs` registra os cinco comandos. WebView/Windows segue para o smoke da
 `U5`, bloqueado por Windows/MSVC/WebView2 e pulado nesta fila; a cobertura de 70% da UI não foi
-remedida nesta entrega; o próximo item não bloqueado da fila é `C4` do `wyd-core`. A `L1` acrescentou
+remedida nesta entrega; não há item não bloqueado no launcher; os itens abertos seguem com os bloqueios de 2026-12-17 (`Q-LC-1/2/4`, `G-19`, `U5`, `LLCH-04`). A `L1` acrescentou
 os vetores e recusas de `Config.bin` (`contrato/config_jogo.rs`), o vetor SHA-256
 (`unidade/hash.rs`), o encoder do `serverlist` igual ao golden, recusas de grupo/canal/slot/nome e
 o patch com dublê da porta `Fonte` (`integracao/patch_duble.rs`, sem socket). A `L2` acrescentou

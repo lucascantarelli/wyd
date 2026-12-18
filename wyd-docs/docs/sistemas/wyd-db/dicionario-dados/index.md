@@ -35,7 +35,7 @@ que lote cada uma entrou, diz [`gerado/index.md`](gerado/index.md), dono único 
 
 ## Cobertura
 
-As 19 páginas cobrem **109 tabelas distintas**, uma menção por tabela — **nenhuma fica sem domínio**.
+As 19 páginas cobrem **110 tabelas distintas**, uma menção por tabela — **nenhuma fica sem domínio**.
 `game.account_moderation` pertence a [moderação](dominio-moderacao.md), e [acesso](dominio-acesso.md)
 apenas aponta para lá. As cinco tabelas de `0030`/`0031` passaram a ter dono com a criação do 19º
 domínio, [conteúdo do portal](dominio-conteudo-portal.md), e as onze do mercado (`0034`) e a de
@@ -44,7 +44,7 @@ idempotência (`0033`) entraram em [economia](dominio-economia.md) e [auditoria]
 
 ## Catálogo
 
-O [catálogo de banco](banco-catalogo.md) liga cada uma das 109 tabelas ao arquivo da série que a cria
+O [catálogo de banco](banco-catalogo.md) liga cada uma das 110 tabelas ao arquivo da série que a cria
 e à página `gerado/<tabela>.md`. Ele é o texto lido pelo alvo `contrato_catalogo` da `WYDDB-029`; a
 série é a fonte dos `CREATE TABLE` e o catálogo não inventa tabela.
 

@@ -1,18 +1,20 @@
 //! Envio das respostas CPSock: recusa, `CNFAccountLogin`, `CNFCharacterLogin`,
-//! `CreateMob` e `CharacterLoginFail`.
+//! `CreateMob`, `Action`, `MessageChat`, `MessagePanel` e `CharacterLoginFail`.
 //!
-//! Toda resposta sai ofuscada com o `KeyWord` do frame de entrada. A montagem dos
-//! corpos fica em [`super::resposta_selecao`]; aqui ficam só cabeçalho, ofuscação
-//! e escrita no socket.
+//! Toda resposta sai ofuscada com o `KeyWord` informado e escrita pelo
+//! [`Escritor`] serializado da conexão. A montagem dos corpos de seleção fica em
+//! [`super::resposta_selecao`]; aqui ficam só cabeçalho, ofuscação e escrita.
 
-use std::io::Write;
-use std::net::TcpStream;
+use std::time::Duration;
 
-use wyd_protocol::codec::keyword::encode_in_place;
-use wyd_protocol::payload::{Action, CNFCharacterLogin, CreateMob, WirePayload};
+use wyd_protocol::codec::ofuscacao::encode_in_place;
+use wyd_protocol::payload::{
+    Action, CNFCharacterLogin, CreateMob, DBCNFServerChange, MessageChat, MessagePanel, WirePayload,
+};
 use wyd_protocol::wire::header::{Header, HEADER_SIZE};
 use wyd_protocol::wire::opcode::Opcode;
 
+use super::conexao::Escritor;
 use super::Erro;
 
 pub(super) use super::resposta_selecao::{cnf_personagem, corpo_cnf, create_mob};
@@ -30,9 +32,9 @@ pub(super) const REGISTRO_DA_RECUSA: &str =
 const ID_RESPOSTA_SIMPLES: u16 = 1;
 
 /// `_MSG_AlreadyPlaying` header-only — a recusa que a tela de login do cliente desenha.
-pub(super) fn responder_recusa(stream: &mut TcpStream, key_word: u8) -> Result<(), Erro> {
+pub(super) fn responder_recusa(escritor: &Escritor, key_word: u8) -> Result<(), Erro> {
     responder(
-        stream,
+        escritor,
         key_word,
         Opcode::AlreadyPlaying,
         ID_RESPOSTA_SIMPLES,
@@ -41,9 +43,9 @@ pub(super) fn responder_recusa(stream: &mut TcpStream, key_word: u8) -> Result<(
 }
 
 /// `_MSG_CharacterLoginFail` (`0x0119`) header-only de 12 B.
-pub(super) fn responder_falha_selecao(stream: &mut TcpStream, key_word: u8) -> Result<(), Erro> {
+pub(super) fn responder_falha_selecao(escritor: &Escritor, key_word: u8) -> Result<(), Erro> {
     responder(
-        stream,
+        escritor,
         key_word,
         Opcode::CharacterLoginFail,
         ID_RESPOSTA_SIMPLES,
@@ -52,46 +54,105 @@ pub(super) fn responder_falha_selecao(stream: &mut TcpStream, key_word: u8) -> R
 }
 
 /// `_MSG_CNFAccountLogin` com o corpo de 1996 B e a lista de personagens.
-pub(super) fn responder_cnf(
-    stream: &mut TcpStream,
-    key_word: u8,
-    corpo: &[u8],
-) -> Result<(), Erro> {
+pub(super) fn responder_cnf(escritor: &Escritor, key_word: u8, corpo: &[u8]) -> Result<(), Erro> {
     debug_assert_eq!(corpo.len(), CORPO_CNF);
-    responder(stream, key_word, Opcode::CNFAccountLogin, ID_SELCHAR, corpo)
+    responder(
+        escritor,
+        key_word,
+        Opcode::CNFAccountLogin,
+        ID_SELCHAR,
+        corpo,
+    )
 }
 
 /// `_MSG_CNFCharacterLogin` com o personagem selecionado.
 pub(super) fn responder_cnf_personagem(
-    stream: &mut TcpStream,
+    escritor: &Escritor,
     key_word: u8,
     cnf: &CNFCharacterLogin,
 ) -> Result<(), Erro> {
-    responder_payload_com_tick(stream, key_word, ID_CENA, 0, cnf)
+    responder_payload_com_tick(escritor, key_word, ID_CENA, 0, cnf)
 }
 
 /// `_MSG_CreateMob` do próprio personagem entrando na cena.
 pub(super) fn responder_create_mob(
-    stream: &mut TcpStream,
+    escritor: &Escritor,
     key_word: u8,
     mob: &CreateMob,
 ) -> Result<(), Erro> {
-    responder_payload_com_tick(stream, key_word, ID_CENA, 0, mob)
+    responder_payload_com_tick(escritor, key_word, ID_CENA, 0, mob)
 }
 
 /// `_MSG_Action` com a posição resultante e o `ClientTick` do pedido.
 pub(super) fn responder_action(
-    stream: &mut TcpStream,
+    escritor: &Escritor,
     key_word: u8,
     client_tick: u32,
     action: &Action,
 ) -> Result<(), Erro> {
-    responder_payload_com_tick(stream, key_word, ID_CENA, client_tick, action)
+    responder_payload_com_tick(escritor, key_word, ID_CENA, client_tick, action)
+}
+
+/// `_MSG_DBCNFServerChange` com a conta e o token opaco da troca de canal.
+pub(super) fn responder_server_change(
+    escritor: &Escritor,
+    key_word: u8,
+    id: u16,
+    payload: &DBCNFServerChange,
+) -> Result<(), Erro> {
+    responder_payload_com_tick(escritor, key_word, id, 0, payload)
+}
+
+fn montar_painel(texto: &str) -> Result<MessagePanel, Erro> {
+    let mut painel = MessagePanel { text: [0u8; 128] };
+    crate::dominio::encodacao::preencher_nome_truncado(&mut painel.text, texto)
+        .map_err(|erro| Erro::Frame(erro.to_string()))?;
+    Ok(painel)
+}
+
+/// `_MSG_MessagePanel` com mensagem curta em CP1252 para o cliente.
+pub(super) fn responder_mensagem_painel(
+    escritor: &Escritor,
+    key_word: u8,
+    texto: &str,
+) -> Result<(), Erro> {
+    let painel = montar_painel(texto)?;
+    responder_payload_com_tick(escritor, key_word, 0, 0, &painel)
+}
+
+/// `_MSG_MessagePanel` de broadcast com teto de espera da escrita.
+pub(super) fn responder_mensagem_painel_com_limite(
+    escritor: &Escritor,
+    key_word: u8,
+    texto: &str,
+    limite: Duration,
+) -> Result<(), Erro> {
+    let painel = montar_painel(texto)?;
+    escrever_payload_com_tick(escritor, key_word, 0, 0, &painel, Some(limite))
+}
+
+/// `_MSG_MessageChat` com a linha social entregue ao cliente.
+pub(super) fn responder_mensagem_chat(
+    escritor: &Escritor,
+    key_word: u8,
+    chat: &MessageChat,
+) -> Result<(), Erro> {
+    responder_payload_com_tick(escritor, key_word, 0, 0, chat)
+}
+
+/// `_MSG_MessageChat` de chat com teto de espera da escrita.
+pub(super) fn responder_mensagem_chat_com_limite(
+    escritor: &Escritor,
+    key_word: u8,
+    chat: &MessageChat,
+    limite: Duration,
+) -> Result<(), Erro> {
+    escrever_payload_com_tick(escritor, key_word, 0, 0, chat, Some(limite))
 }
 
 /// Monta `HEADER` + corpo, ofusca com `key_word` e escreve.
 fn responder(
-    stream: &mut TcpStream,
+    escritor: &Escritor,
     key_word: u8,
     opcode: Opcode,
     id: u16,
@@ -112,17 +173,27 @@ fn responder(
     .map_err(|e| Erro::Frame(e.to_string()))?;
     frame[HEADER_SIZE..].copy_from_slice(corpo);
     encode_in_place(&mut frame, key_word).map_err(|e| Erro::Frame(e.to_string()))?;
-    stream.write_all(&frame).map_err(Erro::Io)?;
-    stream.flush().map_err(Erro::Io)
+    escritor.escrever(&frame)
 }
 
 /// Monta um payload tipado completo (cabeçalho + corpo), ofusca e escreve.
 fn responder_payload_com_tick<T: WirePayload>(
-    stream: &mut TcpStream,
+    escritor: &Escritor,
     key_word: u8,
     id: u16,
     client_tick: u32,
     payload: &T,
+) -> Result<(), Erro> {
+    escrever_payload_com_tick(escritor, key_word, id, client_tick, payload, None)
+}
+
+fn escrever_payload_com_tick<T: WirePayload>(
+    escritor: &Escritor,
+    key_word: u8,
+    id: u16,
+    client_tick: u32,
+    payload: &T,
+    limite: Option<Duration>,
 ) -> Result<(), Erro> {
     let size =
         u16::try_from(T::WIRE_LEN).map_err(|_| Erro::Frame("resposta grande".to_string()))?;
@@ -141,6 +212,8 @@ fn responder_payload_com_tick<T: WirePayload>(
         .encode_into(&mut frame)
         .map_err(|e| Erro::Frame(e.to_string()))?;
     encode_in_place(&mut frame, key_word).map_err(|e| Erro::Frame(e.to_string()))?;
-    stream.write_all(&frame).map_err(Erro::Io)?;
-    stream.flush().map_err(Erro::Io)
+    match limite {
+        Some(limite) => escritor.escrever_com_limite(&frame, limite),
+        None => escritor.escrever(&frame),
+    }
 }

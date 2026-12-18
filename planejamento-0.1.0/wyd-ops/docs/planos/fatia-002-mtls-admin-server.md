@@ -4,11 +4,11 @@
 > Público: Produto, arquitetura, desenvolvimento e QA
 > Dono: arquitetura (coordenação cross-sistema); `wyd-ops` coordena, `wyd-server` e `wyd-admin` executam
 > Base: `ADR-OPS-0022` (aceito em 2026-12-07); `ADR-ADM-0001`; `ADR-OPS-0011`; `wyd-admin/docs/arquitetura/contrato-c4.md` §4.4/§4.5; `wyd-server/docs/planos/reorganizacao-em-camadas.md`; `wyd-admin/docs/planos/reorganizacao-em-camadas.md`
-> Revisado em: 2026-12-07
+> Revisado em: 2026-12-18
 
-**Estado:** aceito (2026-12-07) — nenhuma linha está implementada; a ADR foi aceita pelo dono e as seis perguntas da §7 estão decididas, com mTLS obrigatório desde a primeira entrega (sem flag).
+**Estado:** implementado em 2026-12-18 pela **opção B** aprovada pelo dono (sem alterar CI; o teste de handshake gera a CA efêmera com `rcgen`). O código do servidor e do admin, o script `wyd-ops/scripts/ca/gerar.sh`, o Compose/`.env.example` e o inventário `ADR-OPS-0011` entraram juntos; mTLS é obrigatório desde a primeira entrega (sem flag). Fica adiado por restrição de CI o job de CI com CA efêmera (item da opção A).
 **Aceite:** **há**, em 2026-12-07 (ADR-OPS-0022 e §7 desta fatia).
-**Issue:** [#443](https://github.com/lucascantarelli/wyd/issues/443) — executa a fatia.
+**Issue:** [#443](https://github.com/lucascantarelli/wyd/issues/443) — reaberta em 2026-12-18 para corrigir o estado de "concluída" sem DoD.
 
 ## 1. Objetivo da fatia
 
@@ -31,12 +31,14 @@ $ grep -rln 'rustls\|Tls' crates/wyd-admin/src crates/wyd-server/src | wc -l
 0
 $ grep -rn '\.pem\|certificad\|openssl\|rcgen' docker-compose*.yml wyd-ops/scripts | wc -l
 0
-$ grep -o 'http://server-canal[^,]*' docker-compose.dev.yml
+$ grep -o 'http://server-canal[^,]*' docker-compose.yml
 http://server-canal-1:7101/internal/v1/control
 http://server-canal-2:7102/internal/v1/control
 $ grep -c '#\[test\]\|#\[tokio::test\]' crates/wyd-admin/tests/sistema/kick_broadcast.rs
 12
 ```
+
+> A medição acima é a linha de base de 2026-12-07 (o arquivo citado na época, `docker-compose.dev.yml`, não existe mais: hoje o Compose é `docker-compose.yml` + `docker-compose.override.yml`). O estado pós-execução de 2026-12-18 está no §12 e em `ADR-OPS-0022`.
 
 | Premissa | Comando (2026-12-07) | Resultado |
 |---|---|---|
@@ -44,7 +46,7 @@ $ grep -c '#\[test\]\|#\[tokio::test\]' crates/wyd-admin/tests/sistema/kick_broa
 | nenhum listener TLS | `grep -rln 'TlsAcceptor\|rustls\|ServerConfig' crates/*/src \| wc -l` | `0` |
 | admin/server sem TLS | `grep -rln 'rustls\|Tls' crates/wyd-admin/src crates/wyd-server/src \| wc -l` | `0` |
 | nenhum material de certificado | `grep -rn '\.pem\|certificad\|openssl\|rcgen' docker-compose*.yml wyd-ops/scripts \| wc -l` | `0` |
-| elo é `http://` na porta das sondas | `grep -o 'http://server-canal[^,]*' docker-compose.dev.yml` | as duas URLs, sem `https` |
+| elo é `http://` na porta das sondas | `grep -o 'http://server-canal[^,]*' docker-compose.yml` (linha de base) | as duas URLs, sem `https` |
 | cenários do elo hoje | `grep -c '#\[test\]\|#\[tokio::test\]' crates/wyd-admin/tests/sistema/kick_broadcast.rs` | `12` |
 
 A promessa de mTLS no transporte está em `ADR-OPS-0022`; `LAC-ADM-04` recusou mTLS no portal→admin e prometeu token "sobre TLS", que também não existe.
@@ -63,16 +65,19 @@ O token `WYD_SERVER_CONTROL_TOKEN` **permanece**: mTLS autentica o processo, o t
 
 ## 4. O que muda em cada sistema
 
-- **`wyd-server`:** `crates/wyd-server/src/adaptador/entrada/http/controle.rs` passa a atender conexões TLS; a composição em
-  `crates/wyd-server/src/adaptador/entrada/http/saude.rs` separa o bind das sondas do bind do controle; configuração nova
-  (`WYD_SERVER_CONTROL_TLS_CERT`, `_KEY`, `_CA`) validada no start. Handshake recusado não vira `401`:
-  não há HTTP. Fila, ack, limite de corpo e auditoria ficam idênticos.
-- **`wyd-admin`:** `crates/wyd-admin/src/server/mod.rs` monta o cliente com `reqwest::Identity` e CA
-  raiz; `PRAZO_CONTROLE` e a soma de `delivered_to` não mudam; falha de handshake continua saindo como
-  `503` para o chamador, sem gravar `released_at`.
-- **`wyd-ops`:** material de certificado nasce de script único (CA + servidor + cliente), montado
-  read-only no `docker-compose.dev.yml`; `.env.example` ganha as variáveis por tipo, nunca valor; CI
-  gera CA efêmera por execução; segredos seguem o `ADR-OPS-0011`.
+- **`wyd-server` (implementado):** `crates/wyd-server/src/adaptador/entrada/http/controle_tls.rs` atende o
+  controle em listener TLS 1.3 próprio (`WYD_SERVER_CONTROL_BIND`), com `WYD_SERVER_CONTROL_TLS_CERT`, `_KEY` e
+  `_CA` validados no start (`bootstrap/controle_tls.rs`); as sondas seguem HTTP no bind separado de
+  `WYD_SERVER_HEALTH_BIND`. Handshake recusado não vira `401`: não há HTTP. Fila, ack, limite de corpo e
+  auditoria ficam idênticos.
+- **`wyd-admin` (implementado):** `crates/wyd-admin/src/adaptadores/saida/wyd_server/{configuracao,cliente_controle}.rs`
+  montam o cliente com `reqwest::Identity` e CA raiz, exigem `https://` no mapa e recusam boot sem material TLS;
+  `PRAZO_CONTROLE` e a soma de `delivered_to` não mudam; falha de handshake continua saindo como `503` para o
+  chamador, sem gravar `released_at`.
+- **`wyd-ops` (implementado):** `wyd-ops/scripts/ca/gerar.sh` gera CA + servidor + cliente (material de dev em
+  `.certs/`, montado read-only por arquivo no `docker-compose.yml`/`docker-compose.override.yml`, sem expor
+  `ca.key`); `.env.example` ganhou as variáveis por tipo, nunca valor; o teste de handshake gera a CA efêmera
+  com `rcgen` em processo (opção B, sem job de CI nesta passada); segredos seguem o `ADR-OPS-0011`.
 - **`wyd-portal`:** nenhuma linha. Se o dono decidir incluir o elo portal→admin (pergunta 1), o custo é
   uma segunda fatia, não esta.
 - **`wyd-db`:** nenhuma linha. TLS do PostgreSQL é assunto de conexão, não deste elo.
@@ -83,10 +88,12 @@ O token `WYD_SERVER_CONTROL_TOKEN` **permanece**: mTLS autentica o processo, o t
   Dependências novas: `rustls`, `tokio-rustls` e `rcgen` (teste).
 - **Testes:** 1 alvo de integração TLS com CA efêmera — 1 positivo (ack `200 {delivered_to}`) e 3
   negativos (sem certificado, CA errada, hostname errado).
-- **Custo escondido — os cenários de `kick_broadcast.rs` NÃO são reescritos.** Eles cobrem ack,
-  `503`, timeout e soma de `delivered_to` contra um servidor falso HTTP. Reescrevê-los para TLS não
-  acrescenta cobertura de contrato e é o maior custo escondido da fase; o handshake é provado no alvo
-  novo do `wyd-server`, e o elo continua provado pelos cenários no fake HTTP.
+- **Custo escondido — cenários de `kick_broadcast.rs` reescritos na entrega.** A previsão original era
+  mantê-los num servidor falso HTTP; na execução de 2026-12-18 eles passaram a exercitar o
+  `ClienteControle` real com destinos `https://`, CA e identidade de cliente sobre um servidor TLS 1.3
+  local com CA efêmera (`rcgen`) e certificado de cliente obrigatório, mantendo ack, `503`, timeout,
+  soma de `delivered_to`, replay e concorrência. O handshake do `wyd-server` continua provado no alvo
+  `controle_tls`, e o elo é provado cenário a cenário contra PostgreSQL 17 real (`--features pg`).
 - **Infra e docs:** compose dev, job de CI, `contrato-c4` §6/autenticação, `devops`, `.env.example`,
   este ADR e esta página. Sem impacto em schema ou migration.
 - **Ordem de grandeza:** 1 fatia conjunta (server + admin) e ~0,5 fatia de ops. Nenhuma estimativa é
@@ -122,13 +129,17 @@ Todas decididas junto com o aceite da ADR; a recomendação do agente foi seguid
    três falham no handshake e **nenhum** comando entra na fila.
 3. Sondas `/health` e `/ready` respondem HTTP sem certificado, na porta separada.
 4. `401` (token ausente/errado) e `403` (papel `member`) continuam com o mesmo status, sobre TLS.
-5. Os cenários de `crates/wyd-admin/tests/sistema/kick_broadcast.rs` continuam verdes, sem reescrita para TLS.
+5. Os cenários de `crates/wyd-admin/tests/sistema/kick_broadcast.rs` exercitam o `ClienteControle` real
+   sobre HTTPS/mTLS (CA efêmera em `rcgen`, certificado de cliente obrigatório) e ficam verdes contra
+   PostgreSQL 17 real: `cargo test -p wyd-admin --features pg --test sistema kick_broadcast -- --test-threads=1`
+   (12/12; alvo `sistema` 97/97).
 6. `make doc-build` verde no mesmo ciclo.
 
 ## 9. Evidência ao fechar
 
 - saída literal dos testes de handshake (1 positivo + 3 negativos);
-- saída literal de `cargo test -p wyd-admin --test sistema kick_broadcast` com os cenários;
+- saída literal de `cargo test -p wyd-admin --features pg --test sistema kick_broadcast -- --test-threads=1`
+  com os cenários (12/12 em PostgreSQL 17 descartável, e alvo `sistema` 97/97);
 - `grep -rln 'TlsAcceptor' crates/wyd-server/src` e `grep -rn 'Identity' crates/wyd-admin/src`
   mostrando os arquivos que antes não existiam;
 - diff restrito a `crates/wyd-server`, `crates/wyd-admin`, `wyd-ops/scripts`, compose dev, `.env.example`
@@ -158,15 +169,22 @@ Todas decididas junto com o aceite da ADR; a recomendação do agente foi seguid
 
 ## 12. O que permanece aberto
 
-O **aceite está fechado**: a ADR foi aceita pelo dono em 2026-12-07 e as seis perguntas da §7 estão
-decididas — inclusive a pergunta 5, em **(a) mTLS já, sem flag de desligamento**. O que resta é
-**execução**, não decisão:
+O **aceite está fechado** (2026-12-07) e a execução entrou em 2026-12-18 pela **opção B** aprovada pelo
+	dono (sem alterar CI):
 
-- Nenhuma linha da fatia está implementada; é o que a issue [#443](https://github.com/lucascantarelli/wyd/issues/443)
-  conduz, com o `## DoD` da §8 como critério de pronto.
-- O material de CA, certificado e chave entra junto com a primeira entrega (decisão 4 da §7: script
-  self-signed, sem `step-ca`); rotação é restart (decisão 3), então não há recarga a quente a projetar.
-- Handshake positivo e os três negativos (sem certificado, CA errada, hostname errado) são
-  pré-requisito do primeiro deploy fora de loopback, não de um passo posterior.
-- O elo portal→admin segue no token (`LAC-ADM-04`) e o fio do jogo segue sem TLS por desenho — fora de
-  escopo pela decisão 1 da §7.
+- **Feito na entrega:** listener TLS 1.3 do controle com certificado de cliente obrigatório; cliente do
+  admin com CA raiz + identidade `https://`; script `wyd-ops/scripts/ca/gerar.sh`; Compose/override com
+  material read-only e portas de controle `7111`/`7112`; `.env.example`; inventário `ADR-OPS-0011`; alvo
+  `crates/wyd-server/tests/controle_tls.rs` (1 positivo + 3 negativos, sondas HTTP separadas e 401/403
+  sobre TLS); issue [#443](https://github.com/lucascantarelli/wyd/issues/443) reaberta.
+- **Verificação `pg` fechada em 2026-12-18:** `crates/wyd-admin/tests/comum/tls.rs` gera CA/servidor/
+  cliente efêmeros (`rcgen`) e servidor TLS 1.3 com `WebPkiClientVerifier`; `kick_broadcast.rs` usa dois
+  destinos `https://` (`1:1` e `1:2`) com `ClienteControle` real, token, CA e identidade de cliente. Em
+  PostgreSQL 17.12 descartável (`provision apply` = 7 passos; `migrate up` = 39 aplicadas), o filtro
+  `kick_broadcast` passou 12/12 e o alvo `sistema` completo passou 97/97, com `fmt`, `clippy -D warnings`
+  e `git diff --check` verdes.
+- **Adiado por restrição de CI:** o job de CI com CA efêmera (item da opção A). O teste de handshake gera
+  a CA efêmera com `rcgen` e roda no job de teste existente; incluir o job novo exige autorização de CI
+  em etapa separada.
+- **Fora de escopo (inalterado):** o elo portal→admin segue no token (`LAC-ADM-04`) e o fio do jogo
+  segue sem TLS por desenho (decisão 1 da §7). Rotação é restart (decisão 3).

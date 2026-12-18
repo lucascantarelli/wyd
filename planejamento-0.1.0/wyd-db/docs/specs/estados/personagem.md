@@ -122,7 +122,7 @@ suportado**.
 
 | Item | Tipo | O que falta | Dono / marco |
 |---|---|---|---|
-| operação de exclusão de personagem | contrato | as operações de UoW de C4 são `OpenSession`, `SelectCharacter` e `ReleaseSession`; não há `DeleteCharacter` | produto + arquitetura, onda 3 |
+| operação de exclusão de personagem | contrato | as operações de UoW de C4 são `OpenSession`, `OpenSessionWithHandoff`, `SelectCharacter`, `ReleaseSession` e `SaveCharacterPosition`; não há `DeleteCharacter` | produto + arquitetura, onda 3 |
 | atomicidade exclusão + liberação da sessão | implementação | `A14` decide o efeito, não o mecanismo nem a transação | `wyd-core` + `wyd-db` |
 | restauração | produto | operação, guarda de nome/vaga, auditoria e permissão | produto + arquitetura |
 | regra de progressão entre `tier`s | regra de jogo | a sequência de `tier` está no `CHECK`; a progressão não tem trace | `wyd-core`/`wyd-sim`, `H` |

@@ -23,29 +23,33 @@ pub use crate::quadro::validacao::{
     fixed_string, nul_trimmed, write_fixed_string, PayloadError, WireField, WirePayload,
 };
 
-pub mod auth;
-pub mod character;
-pub mod combat;
-pub mod commerce;
-pub mod inventory;
-pub mod mob;
-pub mod movement;
+pub mod autenticacao;
+pub mod cena;
+pub mod combate;
+pub mod comercio;
+pub mod entrada_em_cena;
+pub mod estado_personagem;
+pub mod interface;
+pub mod inventario;
+pub mod movimento;
+pub mod personagem;
 pub mod quest;
-pub mod scene;
-pub mod selection;
-pub mod ui;
+pub mod selecao;
+pub mod troca_de_canal;
 
-pub use auth::{AccountLogin, AccountSecure};
-pub use character::{CharacterLogin, CreateCharacter, DeleteCharacter};
-pub use combat::{Attack, AttackFull, AttackOne, AttackTwo, TargetDamage};
-pub use commerce::{Buy, ReqShopList, Sell, ShopList};
-pub use inventory::{ApplyBonus, SendItem, TradingItem, UseItem};
-pub use mob::{CNFCharacterLogin, StructMob};
-pub use movement::Action;
+pub use autenticacao::{AccountLogin, AccountSecure};
+pub use cena::{CreateMob, RemoveMob};
+pub use combate::{Attack, AttackFull, AttackOne, AttackTwo, TargetDamage};
+pub use comercio::{Buy, ReqShopList, Sell, ShopList};
+pub use entrada_em_cena::CNFCharacterLogin;
+pub use estado_personagem::StructMob;
+pub use interface::{MessageChat, MessagePanel, UpdateWeather};
+pub use inventario::{ApplyBonus, SendItem, TradingItem, UseItem};
+pub use movimento::Action;
+pub use personagem::{CharacterLogin, CreateCharacter, DeleteCharacter, StructItem, StructScore};
 pub use quest::Quest;
-pub use scene::{CreateMob, RemoveMob};
-pub use selection::{CNFAccountLogin, CharacterLoginFail, SelChar, StructItem, StructScore};
-pub use ui::{MessageChat, MessagePanel, UpdateWeather};
+pub use selecao::{CNFAccountLogin, CharacterLoginFail, SelChar};
+pub use troca_de_canal::{DBCNFServerChange, MessageWhisper};
 
 /// Exige layout documentado para o opcode (etapa payload do pipeline).
 ///
@@ -95,6 +99,8 @@ pub fn declared_len(opcode: crate::modelo::Opcode) -> Option<usize> {
         Opcode::AccountSecure => Some(AccountSecure::WIRE_LEN),
         Opcode::MessagePanel => Some(MessagePanel::WIRE_LEN),
         Opcode::MessageChat => Some(MessageChat::WIRE_LEN),
+        Opcode::MessageWhisper => Some(MessageWhisper::WIRE_LEN),
+        Opcode::DBCNFServerChange => Some(DBCNFServerChange::WIRE_LEN),
         Opcode::UpdateWeather => Some(UpdateWeather::WIRE_LEN),
         Opcode::Attack => Some(AttackFull::WIRE_LEN),
         Opcode::AttackOne => Some(AttackOne::WIRE_LEN),
@@ -120,8 +126,8 @@ where
 
 #[cfg(test)]
 mod tests {
-    use super::auth::AccountLogin;
-    use super::movement::Action;
+    use super::autenticacao::AccountLogin;
+    use super::movimento::Action;
     use super::*;
 
     #[test]
@@ -165,6 +171,8 @@ mod tests {
         assert_eq!(declared_len(Opcode::AttackTwo), Some(76));
         assert_eq!(declared_len(Opcode::MessagePanel), Some(140));
         assert_eq!(declared_len(Opcode::MessageChat), Some(140));
+        assert_eq!(declared_len(Opcode::MessageWhisper), Some(160));
+        assert_eq!(declared_len(Opcode::DBCNFServerChange), Some(80));
         assert_eq!(declared_len(Opcode::CNFAccountLogin), Some(2008));
         assert_eq!(declared_len(Opcode::CNFCharacterLogin), Some(1832));
         assert_eq!(declared_len(Opcode::CharacterLoginFail), Some(12));

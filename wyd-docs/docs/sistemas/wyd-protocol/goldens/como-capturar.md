@@ -2,11 +2,16 @@
 > Público: frente `wyd-client`, pesquisa (RE) e QA
 > Dono: equipe do wyd-protocol
 
-**Estado:** proposto.
+**Estado:** procedimento vigente para a evidência operacional pendente (2026-12-17).
 
-Este é o procedimento operacional das **duas lacunas que ainda faltam** no `wyd-protocol` —
 `LPRT-03` (origem da semente de ofuscação no handshake) e `LPRT-06` (encoding, tamanho e terminador de
-string) — mais o registro da build de `LPRT-09`, cujo alvo já foi. O processo de
+string) foram fechadas em 2026-12-16 como decisão de escopo/registro (`lacunas.md`), com a política
+aprovada e o fluxo CPSock implementado; a captura real do `WYD.exe` 7662 com ficha datada e segunda
+leitura continua pendente e é o que transforma a captura em golden aceito. A prova das 5 famílias de
+golden (0 aceitas) depende dessa captura; a `P3` foi executada em 2026-12-17 sem inventar handshake e
+a `P4` e a `P5` foram executadas em 2026-12-17, fechando o plano `P0`–`P5` (roundtrip, propriedade/fuzz
+agora existem; golden continua `H`). O gerador versionado `LPRT-16` foi implementado em 2026-12-17
+(`src/bin/gerar/` + `entrada/7662/` + teste de diff) e a captura A1 segue pendente; o processo de
 captura e aprovação foi decidido em `LPRT-10`; esta página diz **o que fazer em cada uma**, não o que
 foi medido.
 
@@ -15,14 +20,15 @@ As três não entram na mesma fatia: a captura de `LPRT-03` e os goldens do fio 
 como string. A ordem é de `LPRT-10` e de §9.1 do plano diretor; esta página registra o efeito dela
 para a captura e não a redefine.
 
-**Esta página não afirma byte nenhum.** Nenhuma captura existe, nenhum golden foi aceito e nenhuma das
-duas lacunas de captura está fechada: `LPRT-03` e `LPRT-06` seguem `aberta` em `lacunas.md` e continuam
-`H` até a ficha datada e a segunda leitura. O alvo de `LPRT-09` está decidido, mas a versão declarada
-pelo binário só será confirmada pela leitura. Captura feita não é captura aceita.
+**Esta página não afirma byte nenhum.** Nenhuma captura existe e nenhum golden foi aceito; a evidência
+de bytes segue `H` até a ficha datada e a segunda leitura. As decisões de política de `LPRT-03` e
+`LPRT-06` foram fechadas em 2026-12-16, mas a prova de byte depende da captura real; o alvo de
+`LPRT-09` está decidido, mas a versão declarada pelo binário só será confirmada pela leitura. Captura
+feita não é captura aceita.
 
-**A1 autorizada (resposta A):** o peer da opção A, o `ECAP` e a CLI foram autorizados; a
-captura ainda não foi executada. `LPRT-03` só fecha depois da captura completa e da segunda leitura;
-`LPRT-06` continua nas capturas B/C.
+**A1 autorizada (resposta A):** o peer da opção A, o `ECAP` e a CLI foram autorizados e implementados;
+a captura ainda não foi executada. A prova de byte de `LPRT-03` e `LPRT-06` só entra com a captura
+completa, as capturas B/C e a segunda leitura; até lá o golden permanece pendente.
 
 ## 1. O que a captura precisa entregar
 

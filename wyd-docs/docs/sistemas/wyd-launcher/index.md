@@ -4,7 +4,7 @@
 > Público: Desenvolvedor novo, produto e operação
 > Dono: equipe do wyd-launcher
 
-**Estado:** vigente (2026-12-16); `L0`, `L1`, `L2`, `L3`, `L4`, `L5` e `L6` executados no plano de camadas e `U1`–`U4`/`U6` executadas na UI (158 testes verdes no launcher e 58 na UI; 13 `.rs` em `src/` da UI com 873 linhas, maior 253, `main.rs` com 65 linhas; página em `web/{index.html,estilo.css,tela.js}` com 478 linhas; `tests/guardas.rs` fecha importação/borda/teto 300; `U5` smoke Windows/WebView bloqueado por Windows/MSVC/WebView2 e pulado; próximo item não bloqueado da fila: `C4` do `wyd-core`).
+**Estado:** vigente (2026-12-16); `L0`, `L1`, `L2`, `L3`, `L4`, `L5` e `L6` executados no plano de camadas e `U1`–`U4`/`U6` executadas na UI (158 testes verdes no launcher e 58 na UI; 13 `.rs` em `src/` da UI com 873 linhas, maior 253, `main.rs` com 65 linhas; página em `web/{index.html,estilo.css,tela.js}` com 478 linhas; `tests/guardas.rs` fecha importação/borda/teto 300; `U5` smoke Windows/WebView bloqueado por Windows/MSVC/WebView2 e pulado; não há item não bloqueado no launcher; próximo item em aberto da fila: `S3` do `wyd-sim`, bloqueada por `LSIM-09`).
 
 O `wyd-launcher` é a aplicação desktop (Tauri) que coloca o cliente no estado certo antes de abrir:
 confere integridade dos arquivos, aplica patch publicado, mostra notícias e a lista de canais, e

@@ -22,10 +22,18 @@ pub enum InvariantViolation {
     CharacterDeleted,
     /// O canal informado não existe.
     ChannelNotFound,
+    /// O canal existe, mas está desabilitado (`enabled = false`).
+    ChannelDisabled,
+    /// O canal existe, mas está em manutenção.
+    ChannelMaintenance,
+    /// O canal atingiu `max_players` sessões vivas.
+    ChannelFull,
     /// O motivo de liberação não é aceito.
     InvalidReleaseReason,
     /// A posição não cabe no domínio persistido do personagem.
     InvalidPosition,
+    /// O digest do handoff de troca de canal já foi consumido.
+    HandoffAlreadyConsumed,
     /// Outra constraint ou invariante sem motivo específico.
     Other,
 }

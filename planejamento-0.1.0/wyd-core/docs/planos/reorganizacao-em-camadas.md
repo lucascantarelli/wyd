@@ -6,7 +6,7 @@
 > Base: [plano de testes](plano-de-testes.md); [métricas](metricas.md); [manual de domínio](../../../wyd/README.md); [classes](../../../wyd/classes.md); [progressão](../../../wyd/progressao.md); [economia](../../../wyd/economia.md); [itens](../../../wyd/itens.md); [reorganização do `wyd-sim`](../../../wyd-sim/docs/planos/reorganizacao-em-camadas.md); [reorganização do `wyd-protocol`](../../../wyd-protocol/docs/planos/reorganizacao-em-camadas.md); [reorganização do `wyd-server`](../../../wyd-server/docs/planos/reorganizacao-em-camadas.md); [reorganização do `wyd-db`](../../../wyd-db/docs/planos/proposta-reorganizacao-em-camadas.md); [reorganização do `wyd-admin`](../../../wyd-admin/docs/planos/reorganizacao-em-camadas.md); [reorganização do `wyd-portal`](../../../wyd-portal/docs/planos/reorganizacao-em-camadas.md)
 > Revisado em: 2026-12-16
 
-**Estado:** aceito (2026-12-15). As fases `C0`–`C4` e `C6` foram aplicadas entre 2026-12-15 e 2026-12-16; o plano de camadas está concluído e o contrato C4 de sessão/personagem (`CoreRepository`/`UnitOfWork` da §3.2 de `wyd-core-0.1.0.md`) foi implementado em 2026-12-16. A `C6` entregou `tests/unidade/guardas.rs` (6 testes) com importação entre camadas/domínio, termos proibidos (drivers, I/O e SQL), dependência de produção restrita a `wyd-sim` no `Cargo.toml` e teto de 300 por nome de módulo; o contrato C4 entregou `modelo/sessao.rs`, `porta/core_repository.rs`, `aplicacao/sessao.rs` e `tests/unidade/sessao.rs` (11 testes com repositório falso); `tests/unidade.rs` tem 7 assuntos e 8 arquivos. Os números medidos ficam em [`métricas`](metricas.md) e o histórico por fase na tabela da §5. `C5` segue bloqueada pelo fio/captura (`LPRT-03`) e pelo catálogo/curadoria do `wyd-db`; não há próximo item desbloqueado no `wyd-core`.
+**Estado:** aceito (2026-12-15). As fases `C0`–`C4` e `C6` foram aplicadas entre 2026-12-15 e 2026-12-16; o plano de camadas está concluído e o contrato C4 de sessão/personagem (`CoreRepository`/`UnitOfWork` da §3.2 de `wyd-core-0.1.0.md`) foi implementado em 2026-12-16. A `C6` entregou `tests/unidade/guardas.rs` (6 testes) com importação entre camadas/domínio, termos proibidos (drivers, I/O e SQL), dependência de produção restrita a `wyd-sim` no `Cargo.toml` e teto de 300 por nome de módulo; o contrato C4 entregou `modelo/sessao.rs`, `porta/core_repository.rs`, `aplicacao/sessao.rs` e `tests/unidade/sessao.rs` (15 testes com repositório falso); `tests/unidade.rs` tem 7 assuntos e 8 arquivos. Os números medidos ficam em [`métricas`](metricas.md) e o histórico por fase na tabela da §5. `C5` segue bloqueada pelo fio/captura (`LPRT-03`) e pelo catálogo/curadoria do `wyd-db`; não há próximo item desbloqueado no `wyd-core`.
 
 **Início do planejamento (2026-12-14).** As 17 perguntas de aceite foram respondidas
 ([`checklist-aceite-donos.md`](../../../checklist-aceite-donos.md) §3.2). O plano foi aceito em
@@ -71,7 +71,7 @@ find crates/wyd-core/tests -type f
 | módulos acima de 300 linhas | nenhum |
 | módulos de uma linha | nenhum (os quatro marcadores foram resolvidos na `C0`) |
 | dependência de produção | `wyd-sim` (verificada pela guarda `C6` no `Cargo.toml`) |
-| testes | `tests/unidade.rs` com `classes`, `combate`, `guardas`, `portas`, `sessao`, `skills_quests` e `tick`; 64 testes verdes (20 lib, 44 unidade em 8 arquivos, 1987 linhas; `tick.rs` tem 12, `portas.rs` 4, `guardas.rs` 6 e `sessao.rs` 11) (medido em 2026-12-16) |
+| testes | `tests/unidade.rs` com `classes`, `combate`, `guardas`, `portas`, `sessao`, `skills_quests` e `tick`; 68 testes verdes (20 lib, 48 unidade em 8 arquivos, 2096 linhas; `tick.rs` tem 12, `portas.rs` 4, `guardas.rs` 6 e `sessao.rs` 15) (medido em 2026-12-17) |
 
 ### 2.1 Cobertura funcional visível
 
@@ -87,7 +87,7 @@ find crates/wyd-core/tests -type f
 | IA | `dominio/ia` + `ai` (compatibilidade) | percepção e decisão separadas |
 | eventos | `porta/eventos` + `adaptador/memoria/barramento` | porta e adaptador em memória (`C0`); publicados no tick por `saida` (`C4`) |
 | persistência | `porta/persistencia` + `adaptador/memoria/repositorio` | porta de entidades (`salvar`) e adaptador em memória (`novo`/`carregar`) (`C0`); injetada em `Simulacao` e gravada no checkpoint explícito `Simulacao::checkpoint` no release (`C4`/`LCORE-02`), sem gravação por tick |
-| contrato C4 de sessão/personagem | `modelo/sessao`, `porta/core_repository`, `aplicacao/sessao` | `CoreRepository` (`load_session`, `load_character`, `commit`), `UnitOfWork` (`OpenSession`, `SelectCharacter`, `ReleaseSession`, `SaveCharacterPosition`), snapshots, recibo, `StoreError` e casos de uso; 11 testes com repositório falso em `tests/unidade/sessao.rs` (2026-12-16); o adaptador PostgreSQL foi entregue no `wyd-db` em 2026-12-16 (`adaptador/postgres/core_repository/`) |
+| contrato C4 de sessão/personagem | `modelo/sessao`, `porta/core_repository`, `aplicacao/sessao` | `CoreRepository` (`load_session`, `load_character`, `commit`), `UnitOfWork` (`OpenSession`, `OpenSessionWithHandoff`, `SelectCharacter`, `ReleaseSession`, `SaveCharacterPosition`), snapshots, recibo, `StoreError`/`HandoffAlreadyConsumed` e casos de uso (inclui `abrir_sessao_com_troca`); 15 testes com repositório falso em `tests/unidade/sessao.rs` (2026-12-17); o adaptador PostgreSQL foi entregue no `wyd-db` em 2026-12-16 (`adaptador/postgres/core_repository/`), com handoff atômico em 2026-12-17 |
 | relógio | `porta/relogio` + `adaptador/memoria/relogio` | porta e adaptador determinístico em memória (`C4`); ligado à `entrada` do tick |
 | guardas de camada e teto | `tests/unidade/guardas.rs` | varredura real de `src/`/`Cargo.toml` e árvore/manifesto sintéticos (300/301, imports, SQL e dependência proibida) desde a `C6` |
 | observabilidade | removido | métrica é do `wyd-server` (`C0`) |
@@ -245,9 +245,7 @@ Uma linha por módulo de hoje. “Origem” é o que existe (`V`, §2); “desti
 a do fio (decisão do dono de 2026-12-14, opção B), e a fatia depende do servidor e do banco. Os treze
 sistemas fora do loop ficam no roadmap da versão da família, não nesta fase. `C5` está bloqueada por
 `LPRT-03`/captura A1 e pelo catálogo/curadoria do `wyd-db`; a `C6` foi concluída em 2026-12-16 e
-fecha o plano de camadas, sem próximo item desbloqueado no `wyd-core`. A fila externa segue com `U5`
-da UI bloqueado por Windows/MSVC/WebView2, `N3` esperando `LNET-01`, `S3` esperando `LSIM-09`,
-`P3`/`P4` e `B4`/`B5` dependendo da captura A1 e `B2`–`B4` do `wyd-db` dependendo do dono. Na `C4`, a
+fecha o plano de camadas, sem próximo item desbloqueado no `wyd-core`. A fila externa segue sem item de camadas desbloqueado: `U5` da UI está bloqueado por Windows/MSVC/WebView2; `N3`/`N4`/`N5` do `wyd-net` e `P3`/`P4`/`P5` do `wyd-protocol` foram concluídos em 2026-12-17; `B4`/`B5`/`B6` do `wyd-bots` foram aplicados em 2026-12-16; `B2`–`B4` do `wyd-db` foram entregues e `B5` não tem pendência executável no repositório; a captura A1 e o catálogo/curadoria seguem dependentes de operador/ambiente e do `wyd-db`. Na `C4`, a
 porta `PortaDePersistencia` de entidades (`C0`) fica injetada em `Simulacao` e a gravação ocorre no
 checkpoint explícito do release (`LCORE-02`), não no tick.
 
@@ -256,11 +254,11 @@ checkpoint explícito do release (`LCORE-02`), não no tick.
 `ReleaseReason`, `SessionSnapshot`, `CharacterSnapshot`, `CommitReceipt`, `Operacao`, `UnitOfWork`),
 `porta/core_repository.rs` (84 linhas; `CoreRepository::{load_session, load_character, commit}`,
 `StoreError` e `InvariantViolation`) e `aplicacao/sessao.rs` (210 linhas; `abrir_sessao`,
-`selecionar_personagem`, `salvar_posicao_personagem`, `liberar_sessao`), com `tests/unidade/sessao.rs` (11 testes de dublê:
+`selecionar_personagem`, `salvar_posicao_personagem`, `liberar_sessao`), com `tests/unidade/sessao.rs` (15 testes de dublê:
 ausência `None`, ordem e atomicidade da UoW, recusa de pré-condição sem `commit`, validação e gravação de
 posição, idempotência da liberação, `CommitUncertain` com nova leitura de sessão/personagem sem reenvio e erros tipados). A
 porta de entidades e o checkpoint explícito de `LCORE-02` seguem preservados; o adaptador PostgreSQL do
-contrato C4 foi entregue no `wyd-db` em 2026-12-16 (`adaptador/postgres/core_repository/`, 8 cenários
+contrato C4 foi entregue no `wyd-db` em 2026-12-16 (`adaptador/postgres/core_repository/`, 13 cenários
 PostgreSQL no alvo `sistema`), sem SQL no core e sem alteração de DDL. `C5` continua bloqueada e não há próximo item
 desbloqueado no `wyd-core`.
 
@@ -286,7 +284,7 @@ fase só fecha com o dono do número refletindo o crate.
 | regressão | `tests/unidade/tick.rs` | resumo fixo do tick não muda sem página nova |
 | e2e (não se aplica) | — | o crate não abre socket; a prova ponta a ponta é o e2e do `wyd-server` |
 
-**Medido em 2026-12-16 (`V`):** 64 testes verdes (20 inline em `src/`, 44 no alvo `unidade` em 8 arquivos, 1987 linhas; `tests/unidade/tick.rs` com 12, incluindo múltiplas falhas de checkpoint em ordem; `tests/unidade/sessao.rs` com 11 testes do contrato C4); o painel e os comandos estão em [`métricas`](metricas.md) e o detalhe por fase na §5. A guarda `C6` prova em árvore/manifesto sintéticos 300/301, camadas bloqueadas, SQL e dependência extra. A API `wyd_core::tick::Simulacao` e o resumo de regressão (`tick=3;sorteio=142435135655313518;...`) seguem preservados.
+**Medido em 2026-12-17 (`V`):** 68 testes verdes (20 inline em `src/`, 48 no alvo `unidade` em 8 arquivos, 2096 linhas; `tests/unidade/tick.rs` com 12, incluindo múltiplas falhas de checkpoint em ordem; `tests/unidade/sessao.rs` com 15 testes do contrato C4); o painel e os comandos estão em [`métricas`](metricas.md) e o detalhe por fase na §5. A guarda `C6` prova em árvore/manifesto sintéticos 300/301, camadas bloqueadas, SQL e dependência extra. A API `wyd_core::tick::Simulacao` e o resumo de regressão (`tick=3;sorteio=142435135655313518;...`) seguem preservados.
 
 Não duplicar teste do `wyd-sim`: o core testa a **decisão** e a **ordem**, não recalcula a curva.
 

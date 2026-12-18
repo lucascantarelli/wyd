@@ -1,6 +1,6 @@
 # `wyd-protocol` — lacunas e decisões pendentes (registro único)
 
-> **Estado: registro vivo (2026-12-16).** Este é o **único** lugar onde uma lacuna do `wyd-protocol`
+> **Estado: registro vivo (2026-12-18).** Este é o **único** lugar onde uma lacuna do `wyd-protocol`
 > 0.1.0 tem dono, impacto, marco e estado. Documento que divergir deste registro está errado até
 > prova em contrário.
 >
@@ -11,6 +11,17 @@
 > entrada em cena pelo fio CPSock foram implementadas com a política decidida (`KeyWord` do chamador;
 > `CP1252` com `\0`) e provadas no e2e com PostgreSQL real. Nenhuma decisão aqui inventa byte: a
 > **captura real do `WYD.exe`** continua como evidência operacional pendente, sem golden aceito.
+> Em **2026-12-17** a fase `P3` do plano de camadas foi executada com as fixtures sintéticas e
+> preservou os bytes sem mudar opcode; a `P4` isolou `src/gerado/`, documentou o gerador histórico,
+> a versão 7662 e o comando de verificação e fixou a integridade das tabelas em teste; a `P5` fechou
+> roundtrip dos 28 payloads, propriedade/fuzz de tamanho e guardas de IO/dependências e de 300 linhas,
+> concluindo o plano `P0`–`P5`; o gerador próprio versionado (`LPRT-16`) foi implementado em
+> **2026-12-17** como comando `wyd-protocol-gerar` em `src/bin/gerar/`, com entrada em `entrada/7662/`,
+> saída determinística e teste de diff em `tests/contrato/gerado.rs`; a captura A1 segue necessária
+> apenas para a prova em golden. Em **2026-12-18** o módulo de erro passou de `src/error.rs` para
+> `src/erro.rs` (reexportado por `lib.rs`), com a guarda de contrato
+> `modulo_de_erro_usa_nome_em_portugues`; o mapa de migração do plano foi fechado e as lacunas
+> continuam todas fechadas, sem decisão aberta.
 >
 > Em **2026-12-06** o dono registrou que, sem operador distinto da revisora independente, qualquer
 > captura realizada será apenas **evidência operacional**. Em **2026-12-16** `LCLI-03`, `LPRT-03` e
@@ -131,7 +142,7 @@ por Lucas Cantarelli (QA). Nenhum hash, nome ou data foi preenchido por suposiç
 |---|---|---|---|---|---|---|
 | `LPRT-04` | Qual é a fonte de verdade do layout de payload: cliente, captura ou referência? | é a lacuna que decide se o projeto copia a referência ou reverifica o fio; sem ela nenhuma página de `payloads/` é `aceita` | arquitetura + pesquisa | `W4` | fechada | **decisão do dono (2026-11-20): cliente + captura são a fonte de verdade; a referência é só `H`**; nenhuma página de `payloads/` é `aceita` sem golden por família; a referência tem payloads por família, sem proveniência por campo (`src/payload/*`, 2026-11-19) Refletida em `planejamento-0.1.0/wyd-protocol/wyd-protocol-0.1.0.md` §10. |
 | `LPRT-10` | Como um golden é capturado, anonimizado e aprovado? | golden é a unidade de prova do sistema; sem processo, prova vira opinião e dado de jogador pode vazar | frente `wyd-client` + QA + arquitetura | `W5` | fechada | **processo aprovado pelo dono (2026-11-20):** captura datada, anonimização de conta/nome/IP, ID `G-<familia>-<nn>` em `tests/golden/`, origem registrada e segunda leitura antes de aceitar; a execução das capturas continua pendente; a referência tem testes de golden sem registro de origem (`referência do jogo`, 2026-11-19) Refletida em `wyd-docs/docs/sistemas/wyd-protocol/goldens/como-capturar.md` §"Regras que valem para as três". |
-| `LPRT-11` | Qual é a semântica de `FLAG_NEW` e das flags de direção no roteamento? | valor de fio é composto por flag; interpretar errado faz mensagem cair no fluxo errado | arquitetura + frente `wyd-net` | `W3` | fechada | **decisão do dono (2026-11-20): as flags de direção roteiam; `FLAG_NEW` é marcador de versão e não roteia; combinação inválida é erro tipado**; posição de bit segue sem leitura no cliente (7 flags na referência, `opcode_table.rs:9-15`, 2026-11-19) Refletida em `planejamento-0.1.0/wyd-protocol/wyd-protocol-0.1.0.md` §10. |
+| `LPRT-11` | Qual é a semântica de `FLAG_NEW` e das flags de direção no roteamento? | valor de fio é composto por flag; interpretar errado faz mensagem cair no fluxo errado | arquitetura + frente `wyd-net` | `W3` | fechada | **decisão do dono (2026-11-20): as flags de direção roteiam; `FLAG_NEW` é marcador de versão e não roteia; combinação inválida é erro tipado**; posição de bit segue sem leitura no cliente (7 flags na referência, `opcodes.rs:11-23`, 2026-11-19) Refletida em `planejamento-0.1.0/wyd-protocol/wyd-protocol-0.1.0.md` §10. |
 | `LPRT-13` | Qual é a taxonomia final de erro e o mapeamento para reação na conexão? | erro do codec precisa de decisão única; duplicar em `wyd-net` cria duas políticas | arquitetura + frente `wyd-net` | `W6` | fechada | **decisão do dono (2026-11-20): `HeaderError`, `TransformError` e `PayloadError`, cada um classificado em recuperável ou fatal; o crate classifica e `wyd-net` decide a reação**; a referência tem as três famílias e nenhum mapeamento escrito Refletida em `planejamento-0.1.0/wyd-protocol/wyd-protocol-0.1.0.md` §10. |
 
 ### 2.4 Qualidade e entrega
@@ -141,7 +152,7 @@ por Lucas Cantarelli (QA). Nenhum hash, nome ou data foi preenchido por suposiç
 | `LPRT-12` | Quem garante ordem entre mensagens de uma conexão? | se o codec permite paralelismo, o consumidor precisa saber; ordem é requisito de combate e inventário | arquitetura + frente `wyd-net` | `W6` | fechada | **decisão do dono (2026-11-20): a ordem por conexão é garantida por `wyd-net`; o codec é stateless e agnóstico de ordem**; a `0.1.0` ainda não tem código de rede Refletida em `planejamento-0.1.0/wyd-protocol/wyd-protocol-0.1.0.md` §10. |
 | `LPRT-14` | Qual é o escopo de fuzz/propriedade e quanto tempo roda no CI? | decode de bytes hostis é a superfície mais exposta do servidor; fuzz sem orçamento não roda | arquitetura + frente `wyd-ops` | `W5` | fechada | **decisão do dono (2026-11-20): propriedade curta em cada PR + fuzz com teto de tempo em execução agendada**; o agendamento é `P` até o CI deixar de ser stub (`.github/workflows/` não tem job de fuzz; `planejamento-0.1.0/wyd-0.1.0.md` §1.4) |
 | `LPRT-15` | Como medir 85% num crate com tabela gerada? | tabela gerada infla cobertura e esconde caminho sem teste; a meta é por capacidade, não por linha | arquitetura + QA | `W5` | fechada | **decisão do dono (2026-11-20): código gerado fica fora da métrica de linha e cada variante é provada em matriz de capacidade**; `AGENTS.md` §8 fixa 85% sem regra de exclusão, que passa a ser esta | Refletida em `planejamento-0.1.0/wyd-protocol/wyd-protocol-0.1.0.md` §10.
-| `LPRT-16` | O gerador de `Opcode`/`KEY_TABLE` é próprio e reprodutível? | tabela congelada que ninguém sabe regenerar vira arqueologia; gerador de referência está arquivado | arquitetura | `W3` | fechada | **decisão do dono (2026-11-20): gerador próprio no repositório, entrada versionada, saída determinística e diff verificado no CI**; a referência cita `tools/protocol/gen-protocol.mjs` congelado (`opcode_table.rs:4`, 2026-11-19) Refletida em `planejamento-0.1.0/wyd-protocol/wyd-protocol-0.1.0.md` §10. |
+| `LPRT-16` | O gerador de `Opcode`/`KEY_TABLE` é próprio e reprodutível? | tabela congelada que ninguém sabe regenerar vira arqueologia; gerador de referência está arquivado | arquitetura | `W3` | fechada | **decisão do dono (2026-11-20): gerador próprio no repositório, entrada versionada, saída determinística e diff verificado no CI**; a referência cita `tools/protocol/gen-protocol.mjs` congelado (`opcodes.rs:4`, 2026-11-19); a `P4` isolou as tabelas em `src/gerado/` e documentou o gerador histórico fora da árvore; em **2026-12-17** o gerador próprio foi implementado em `src/bin/gerar/` (comando `wyd-protocol-gerar`) com entrada versionada em `entrada/7662/{opcodes.tsv,palavras.txt}`, saída determinística, `--verificar` com diff e teste em `tests/contrato/gerado.rs`; a guarda de pureza dispensa apenas `src/bin/gerar/`. Refletida em `planejamento-0.1.0/wyd-protocol/wyd-protocol-0.1.0.md` §10. |
 | `LPRT-17` | Como o projeto declara que a ofuscação **não** é criptografia? | leitor pode assumir sigilo; precisa estar escrito, com o que a transformação impede e o que não impede | arquitetura + segurança | `W7` | fechada | **decisão do dono (2026-11-20): declarar ofuscação (XOR por tabela), não criptografia, sem confidencialidade nem integridade, e checksum não é MAC**; `referência do jogo`, 2026-11-19 Refletida em `planejamento-0.1.0/wyd-protocol/wyd-protocol-0.1.0.md` §10. |
 | `LPRT-20` | O catálogo de opcodes publicado é gerado ou escrito? | catálogo mantido à mão diverge do código na primeira mudança, e o inventário de referência (`lacunas.md` §0.4) não dimensiona o catálogo novo | arquitetura + frente `wyd-docs` | `W8` | fechada | **decisão do dono (2026-11-20): catálogo escrito à mão, citando os valores da tabela gerada**; mantém a `LPDOC-10` (não publicar catálogo gerado na `0.1.0`) e fica destravada por `LPRT-01` (cobertura integral do inventário de referência, sem teto em 198); o total publicado é medido do gerador, na versão Refletida em `wyd-docs/docs/sistemas/wyd-protocol/convencoes.md` §"Catálogo gerado × semântica escrita". |
 
@@ -233,14 +244,14 @@ plano registra as mesmas respostas no bloco **Início do planejamento (2026-12-1
 | `Q2` camadas | **A** — confirmar | camadas e ausência de dependência valem |
 | `Q3` fases | **A** — confirmar | `P0`–`P5` e o critério de saída valem |
 | `Q4` matriz | **B** — matriz reduzida | a prova cita a revisão §2 por sistema |
-| `Q7` cobertura | **A** — entrada com o gerado fora | a matriz do CI ganha `--ignore-filename-regex 'generated'` e piso de 85% na fase `P0` |
-| `Q11` teto | **A** — 300, alvo 150, guarda | na aceitação (2026-12-15) havia 2 arquivos escritos à mão acima do teto (`payload/mod.rs` 424, `wire/frame.rs` 307); a `P2` (2026-12-15) reduziu `payload/mod.rs` a 169 linhas e dividiu o enquadramento em `modelo/limites.rs` + `quadro/*`, sem arquivo manual acima de 300; `wire/generated/opcode_table.rs` (1.488) é a exceção declarada, fora do teto e da cobertura |
+| `Q7` cobertura | **A** — entrada com o gerado fora | a matriz do CI ganha `--ignore-filename-regex 'gerado'` e piso de 85% na fase `P0` (caminho isolado na `P4`) |
+| `Q11` teto | **A** — 300, alvo 150, guarda | na aceitação (2026-12-15) havia 2 arquivos escritos à mão acima do teto (`payload/mod.rs` 424, `wire/frame.rs` 307); a `P2` (2026-12-15) reduziu `payload/mod.rs` a 188 linhas e dividiu o enquadramento em `modelo/limites.rs` + `quadro/*`; a `P3` (2026-12-17) dividiu `selecao`/`estado_personagem`/`entrada_em_cena` e a `P4` isolou `gerado/`; a `P5` (2026-12-17) adicionou a guarda em `tests/contrato/guardas.rs` + `guardas/regras.rs`, que varre `src/` e dispensa `src/gerado/`; sem arquivo manual acima de 300; `gerado/opcodes.rs` (1.489) é a exceção declarada, fora do teto e da cobertura; os arquivos do comando gerador em `src/bin/gerar/` entram no teto e ficam ≤300 |
 | `Q13` GAP | **A** — seção e item | citação mantém seção, número e data |
 | `Q14` registro | **A** — `lacunas.md` + §3.2 | esta tabela é o registro da decisão |
 | `Q17` verificação | **A** — aceite documental | a verificação roda na fase `P0` e no primeiro PR |
 | `Q18` alvo | **A** — meta de leitura | o alvo de 150 está na §3.1 deste plano, sem reprovar arquivo |
-| `Q19` guarda | **A** — teste na fase de guarda | a guarda que reprova por nome de módulo está na fase `P5` |
-| `Q20` gerado | **A** — exceção declarada | `wire/generated/opcode_table.rs` fica fora do teto e da cobertura |
+| `Q19` guarda | **A** — teste na fase de guarda | a guarda que reprova por nome de módulo foi implementada em `tests/contrato/guardas.rs` na `P5` (2026-12-17) |
+| `Q20` gerado | **A** — exceção declarada | `gerado/opcodes.rs` fica fora do teto e da cobertura; a `P4` isolou `gerado/` em 2026-12-17 e a `P5` dispensa `src/gerado/` na guarda de 300 |
 
 ## 7. Decisão registrada — como obter a captura
 
@@ -249,5 +260,5 @@ plano registra as mesmas respostas no bloco **Início do planejamento (2026-12-1
 
 **Execução decidida em 2026-12-14 (segunda rodada, opção A, checklist §9.1):** o dono opera `ECAP` e o
 peer A1 com o cliente 7662 e registra a captura com data, operador e janela. Dono: `wyd-client`
-(operador) + `wyd-protocol` (segunda leitura). O que isso destrava: `P3`/`P4` ganham bytes reais e
+(operador) + `wyd-protocol` (segunda leitura). O que isso destrava: a prova em golden ganha bytes reais e
 `LPRT-06` fecha com a captura; `LPRT-03` deixa de ser só assumido quando a prova de byte entrar.

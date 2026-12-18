@@ -5,10 +5,12 @@
 //! `{"delivered_to":1}` depois que o comando entrou na fila local; a auditoria
 //! registra ação e trace, nunca o token ou o corpo.
 
+use std::time::Duration;
+
 use crate::adaptador::saida::memoria::controle::MemoriaControle;
 use crate::aplicacao::executar_controle::{ExecutarControle, PedidoControle, ResultadoControle};
 pub use crate::dominio::controle::{Auditoria, Comando, MAX_CORPO};
-use crate::porta::controle::{AuditoriaControle, FilaControle};
+use crate::porta::controle::{AuditoriaControle, ErroFilaControle, FilaControle};
 
 use super::saude::Resposta;
 
@@ -98,6 +100,24 @@ impl Controle {
     #[must_use]
     pub fn auditoria(&self) -> Vec<Auditoria> {
         self.memoria.listar()
+    }
+}
+
+impl FilaControle for Controle {
+    fn enfileirar(&self, comando: Comando) -> Result<(), ErroFilaControle> {
+        FilaControle::enfileirar(&self.memoria, comando)
+    }
+
+    fn pendentes(&self) -> usize {
+        FilaControle::pendentes(&self.memoria)
+    }
+
+    fn drenar(&self) -> Vec<Comando> {
+        FilaControle::drenar(&self.memoria)
+    }
+
+    fn aguardar(&self, prazo: Duration) -> Vec<Comando> {
+        FilaControle::aguardar(&self.memoria, prazo)
     }
 }
 
@@ -210,12 +230,32 @@ mod testes {
         assert_eq!(
             controle
                 .atender(&req(
-                    "{\"action\":\"broadcast\",\"message\":\"oi\",\"scope\":\"1:2\"}",
+                    "{\"action\":\"broadcast\",\"message\":\"oi\",\"scope\":{\"group_id\":1,\"channel\":2}}",
                     "segredo",
                     None
                 ))
                 .status,
             200
+        );
+        assert_eq!(
+            controle
+                .atender(&req(
+                    "{\"action\":\"broadcast\",\"message\":\"oi\",\"scope\":{\"all\":true}}",
+                    "segredo",
+                    None
+                ))
+                .status,
+            200
+        );
+        assert_eq!(
+            controle
+                .atender(&req(
+                    "{\"action\":\"broadcast\",\"message\":\"oi\",\"scope\":{\"group_id\":10,\"channel\":2}}",
+                    "segredo",
+                    None
+                ))
+                .status,
+            400
         );
         assert_eq!(
             controle

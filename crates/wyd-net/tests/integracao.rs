@@ -6,7 +6,8 @@ use std::time::Duration;
 use tokio::net::TcpStream;
 use tokio::sync::oneshot;
 use wyd_net::backpressure::FilaSaida;
-use wyd_net::error::Erro;
+use wyd_net::error::{Erro, MotivoDeRecusa};
+use wyd_net::modelo::perfil::PerfilDeRede;
 use wyd_net::observability::Metricas;
 use wyd_net::rate_limit::{ConexoesPorIp, LimiteTaxa};
 use wyd_net::session::Registro;
@@ -65,7 +66,10 @@ fn teto_por_ip_e_backpressure_sao_explicitos() {
     conexoes.abrir(ip()).unwrap();
     assert!(matches!(
         conexoes.abrir(ip()),
-        Err(Erro::LimiteExcedido { .. })
+        Err(Erro::Recusa {
+            motivo: MotivoDeRecusa::TooManyPerIp,
+            ..
+        })
     ));
     conexoes.fechar(ip());
 
@@ -82,9 +86,10 @@ fn metricas_renderizam_contadores_sem_payload() {
     metricas.bytes_saida(8);
     metricas.erro();
     metricas.timeout();
-    metricas.recusa();
+    metricas.recusa(MotivoDeRecusa::TooManyPerIp);
     metricas.malformado();
     let texto = metricas.render();
+    assert!(texto.contains("wyd_net_rejections_by_reason_total{reason=\"TooManyPerIp\"} 1"));
     assert!(texto.contains("wyd_net_connections_open 1"));
     assert!(texto.contains("wyd_net_bytes_in_total 4"));
     assert!(texto.contains("wyd_net_malformed_frames_total 1"));
@@ -117,7 +122,7 @@ async fn leitura_sem_dados_expira_com_timeout_tipado() {
     let endereco = listener.local_addr().unwrap();
     let (avisa, espera) = oneshot::channel();
     let cliente = tokio::spawn(async move {
-        let conexao = Conexao::nova(TcpStream::connect(endereco).await.unwrap());
+        let conexao = Conexao::nova(TcpStream::connect(endereco).await.unwrap()).unwrap();
         espera.await.unwrap();
         drop(conexao);
     });
@@ -157,10 +162,11 @@ async fn encerrar_entrega_eof_sem_perder_bytes() {
     let endereco = listener.local_addr().unwrap();
     let servidor = tokio::spawn(async move {
         let mut conexao = listener.accept().await.unwrap();
-        conexao.escrever(b"fim").await.unwrap();
+        let prazo = Duration::from_millis(PerfilDeRede::medido().timeout_ocioso_ms);
+        conexao.escrever(b"fim", prazo).await.unwrap();
         conexao.encerrar().await.unwrap();
     });
-    let mut cliente = Conexao::nova(TcpStream::connect(endereco).await.unwrap());
+    let mut cliente = Conexao::nova(TcpStream::connect(endereco).await.unwrap()).unwrap();
     let mut recebido = Vec::new();
     let mut buf = [0u8; 8];
     loop {

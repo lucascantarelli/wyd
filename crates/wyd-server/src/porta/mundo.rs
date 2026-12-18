@@ -21,7 +21,7 @@ pub trait PresencaNoMundo: Send + Sync {
         posicao: Ponto,
     ) -> Result<(), String>;
 
-    /// Remove a entidade da sessão do mundo e descarta seus vínculos de checkpoint.
+    /// Remove a entidade da sessão do mundo.
     fn sair(&self, sessao: SessionId);
 
     /// Aplica um passo ao personagem da sessão e avança a cena, devolvendo a posição resultante.
@@ -31,4 +31,17 @@ pub trait PresencaNoMundo: Send + Sync {
     /// Devolve uma descrição de falha quando a sessão não está no mundo ou o passo não pode ser
     /// aplicado.
     fn mover(&self, sessao: SessionId, destino: Ponto) -> Result<Ponto, String>;
+
+    /// Aplica um passo com a velocidade declarada pelo cliente e avança a cena.
+    ///
+    /// # Errors
+    ///
+    /// Devolve uma descrição de falha quando a sessão não está no mundo ou o passo não pode ser
+    /// aplicado.
+    fn mover_com_velocidade(
+        &self,
+        sessao: SessionId,
+        destino: Ponto,
+        velocidade: u32,
+    ) -> Result<Ponto, String>;
 }

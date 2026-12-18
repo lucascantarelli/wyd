@@ -15,6 +15,16 @@ path = "src/main.rs"
 # O hash FNV-1a do relatório é do `wyd-sim` (`hash`); o `wyd-bots` não mantém cópia
 # (`ORG-03`).
 wyd-sim = { path = "../wyd-sim" }
+# O cliente CPSock da `B4` usa o codec e os payloads do `wyd-protocol`, sem duplicar
+# layout do fio.
+wyd-protocol = { path = "../wyd-protocol" }
+
+[dev-dependencies]
+# O teste de integração do login CPSock (`B4`) roda o adaptador real do servidor
+# em loopback, sem subir processo nem banco. A `B5` usa os tipos de sessão e
+# personagem do core nas fixtures de movimento.
+wyd-core = { path = "../wyd-core" }
+wyd-server = { path = "../wyd-server" }
 
 [lints.rust]
 unsafe_code = "forbid"

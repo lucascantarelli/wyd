@@ -2,8 +2,10 @@
 //!
 //! `start` sobe o binário `wyd-capture-endpoint` (loopback-only) e, sem `--peer`, sobe também o
 //! `wyd-peer-a1`, lendo a porta efêmera do `ready` (o `--peer` continua como override). Opcionalmente
-//! adapta o `serverlist.bin`/`sn.bin` do cliente 7662 para o ECAP em `127.0.0.1:8281` (`--adapter
-//! serverlist-7662`, `LCLI-04`) e grava o estado da sessão; `restore` repõe os originais com
+//! adapta o `serverlist.bin`/`sn.bin` do cliente 7662 para o ECAP em loopback na porta fixa 8281
+//! (`--adapter serverlist-7662`, `LCLI-04`; outro IP de loopback, como `127.0.0.2`, via `--listen`
+//! atende um segundo cliente com seu próprio `serverlist.bin`; `--dois-canais` grava o canal 1 em
+//! `127.0.0.1` e o canal 2 em `127.0.0.2` para a troca de canal) e grava o estado da sessão; `restore` repõe os originais com
 //! conferência de `SHA-256`;
 //! `mark`, `status`, `stop` e `abort` falam com o canal de controle loopback — `status` imprime o
 //! estado vivo (cliente conectado, bytes por sentido, marcas e tempo decorrido); `verify` lê e
@@ -42,6 +44,10 @@ fn posicional(args: &[String]) -> Option<String> {
     args.get(1).filter(|a| !a.starts_with('-')).cloned()
 }
 
+fn dois_canais_pedido(args: &[String]) -> bool {
+    args.iter().any(|a| a == "--dois-canais")
+}
+
 fn dir_sessao(args: &[String]) -> Result<PathBuf, String> {
     if let Some(d) = flag(args, "--session-dir") {
         return Ok(PathBuf::from(d));
@@ -49,6 +55,40 @@ fn dir_sessao(args: &[String]) -> Result<PathBuf, String> {
     let raiz = flag(args, "--capture-root").ok_or("--capture-root ou --session-dir")?;
     let sessao = flag(args, "--session-id").unwrap_or_else(|| "sessao".into());
     Ok(Path::new(&raiz).join(sessao))
+}
+
+fn mesmo_caminho(a: &Path, b: &Path) -> bool {
+    match (std::fs::canonicalize(a), std::fs::canonicalize(b)) {
+        (Ok(ca), Ok(cb)) => ca == cb,
+        _ => a == b,
+    }
+}
+
+/// Devolve o ID da outra sessão aberta que já registra o mesmo `client_dir`.
+fn client_dir_em_outra_sessao(raiz: &Path, sessao: &str, client_dir: &Path) -> Option<String> {
+    let entradas = std::fs::read_dir(raiz).ok()?;
+    for entrada in entradas.flatten() {
+        let dir = entrada.path();
+        if dir.file_name().and_then(|n| n.to_str()) == Some(sessao) {
+            continue;
+        }
+        let pares = estado(&dir.join("cli-state.json"));
+        let Some(cliente_dir) = campo(&pares, "client_dir")
+            .map(|s| json_unesc(&s))
+            .filter(|s| !s.is_empty())
+        else {
+            continue;
+        };
+        if dir.join("ficha.md").exists() {
+            continue;
+        }
+        if mesmo_caminho(Path::new(&cliente_dir), client_dir) {
+            let outro = campo(&pares, "session_id")
+                .unwrap_or_else(|| entrada.file_name().to_string_lossy().into_owned());
+            return Some(outro);
+        }
+    }
+    None
 }
 
 fn estado(caminho: &Path) -> Vec<(String, String)> {
@@ -308,12 +348,30 @@ fn iniciar(args: &[String]) -> Result<(), String> {
     let listen = flag(args, "--listen")
         .unwrap_or_else(|| format!("127.0.0.1:{}", adapters::PORTA_DO_CLIENTE));
     let adaptador = flag(args, "--adapter");
-    if let Some(nome) = adaptador.as_deref() {
+    let dois_canais = dois_canais_pedido(args);
+    if dois_canais && adaptador.is_none() {
+        return Err("--dois-canais exige --adapter serverlist-7662".into());
+    }
+    let dir_cliente = if let Some(nome) = adaptador.as_deref() {
         if nome != adapters::ADAPTADOR {
             return Err(format!("adaptador desconhecido: {nome}"));
         }
         adapters::validar_listen(&listen)?;
-    }
+        let dir_cliente = flag(args, "--client-dir")
+            .map(PathBuf::from)
+            .or_else(|| Path::new(&cliente).parent().map(Path::to_path_buf))
+            .ok_or("--client-dir não pôde ser inferido de --client")?;
+        adapters::validar_client_dir(&dir_cliente)?;
+        if let Some(outro) = client_dir_em_outra_sessao(Path::new(&raiz), &sessao, &dir_cliente) {
+            return Err(format!(
+                "{}: --client-dir compartilhado entre duas sessões (já está na sessão {outro}); cada sessão precisa de um client-dir próprio para o backup não gravar serverlist.bin já apontando para loopback",
+                dir_cliente.display()
+            ));
+        }
+        Some(dir_cliente)
+    } else {
+        None
+    };
     // Sem `--peer`, o peer sobe aqui e a porta efêmera vem do `ready`: o operador não abre outra
     // janela nem copia endereço. `--peer` continua sendo o override para um peer já em execução.
     let mut peer_filho = None;
@@ -382,12 +440,17 @@ fn iniciar(args: &[String]) -> Result<(), String> {
     let eventos = dir.join("events.jsonl").display().to_string();
     let preparo = match adaptador.as_deref() {
         Some(_) => {
-            let dir_cliente = flag(args, "--client-dir")
-                .map(PathBuf::from)
-                .or_else(|| Path::new(&cliente).parent().map(Path::to_path_buf))
+            let dir_cliente = dir_cliente
+                .as_deref()
                 .ok_or("--client-dir não pôde ser inferido de --client")?;
-            let host = listen_efetivo.split(':').next().unwrap_or("127.0.0.1");
-            match adapters::preparar(&dir_cliente, &dir.join("originais"), host) {
+            let resultado = adapters::host_do_listen(&listen_efetivo).and_then(|host| {
+                if dois_canais {
+                    adapters::preparar_dois_canais(dir_cliente, &dir.join("originais"), &host)
+                } else {
+                    adapters::preparar(dir_cliente, &dir.join("originais"), &host)
+                }
+            });
+            match resultado {
                 Ok(p) => Some(p),
                 Err(e) => {
                     let _ = filho.kill();
@@ -797,6 +860,16 @@ mod testes {
         assert_eq!(campo(&pares, "pid").as_deref(), Some("7"));
         assert_eq!(campo(&pares, "control").as_deref(), Some("127.0.0.1:5556"));
         assert!(campo(&pares, "ausente").is_none());
+    }
+
+    #[test]
+    fn reconhece_flag_de_dois_canais() {
+        assert!(dois_canais_pedido(&[
+            "wyd-captura".into(),
+            "start".into(),
+            "--dois-canais".into()
+        ]));
+        assert!(!dois_canais_pedido(&["wyd-captura".into(), "start".into()]));
     }
 
     #[test]
@@ -1281,6 +1354,58 @@ mod testes {
         std::fs::write(raiz.join("sessao/capture.wydcap"), b"antigo").unwrap();
         let erro = iniciar(&args).unwrap_err();
         assert!(erro.contains("já existe captura"), "erro: {erro}");
+        let _ = std::fs::remove_dir_all(&raiz);
+    }
+
+    #[test]
+    fn start_recusa_client_dir_ja_adaptado_ou_compartilhado_entre_sessoes() {
+        let raiz =
+            std::env::temp_dir().join(format!("wyd-captura-clientdir-{}", std::process::id()));
+        let _ = std::fs::remove_dir_all(&raiz);
+        std::fs::create_dir_all(&raiz).unwrap();
+        let cliente_dir = cliente_para_adaptar(&raiz);
+        let cliente = cliente_dir.join("WYD.exe");
+        std::fs::write(&cliente, b"build-7662").unwrap();
+        let base = |sessao: &str| {
+            vec![
+                "wyd-captura".to_string(),
+                "start".to_string(),
+                "--capture-root".to_string(),
+                raiz.display().to_string(),
+                "--session-id".to_string(),
+                sessao.to_string(),
+                "--client".to_string(),
+                cliente.display().to_string(),
+                "--client-dir".to_string(),
+                cliente_dir.display().to_string(),
+                "--adapter".to_string(),
+                adapters::ADAPTADOR.to_string(),
+                "--peer".to_string(),
+                "127.0.0.1:9".to_string(),
+                "--ecap".to_string(),
+                "nao-existe".to_string(),
+            ]
+        };
+
+        let sessao_aberta = raiz.join("s1");
+        std::fs::create_dir_all(&sessao_aberta).unwrap();
+        std::fs::write(
+            sessao_aberta.join("cli-state.json"),
+            format!(
+                "{{\"session_id\":\"s1\",\"client_dir\":\"{}\"}}",
+                json_str(&cliente_dir.display().to_string())
+            ),
+        )
+        .unwrap();
+        let erro = iniciar(&base("s2")).unwrap_err();
+        assert!(
+            erro.contains("compartilhado entre duas sessões"),
+            "erro: {erro}"
+        );
+
+        adapters::preparar(&cliente_dir, &raiz.join("originais"), "127.0.0.1").unwrap();
+        let erro = iniciar(&base("s3")).unwrap_err();
+        assert!(erro.contains("já adaptado"), "erro: {erro}");
         let _ = std::fs::remove_dir_all(&raiz);
     }
 

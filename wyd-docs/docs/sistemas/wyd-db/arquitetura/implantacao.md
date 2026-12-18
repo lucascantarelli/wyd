@@ -86,7 +86,7 @@ exporia o cluster à rede do provedor sem ganho — não há cliente fora do hos
 |---|---|---|
 | Docker com Compose v2 | — | `docker-compose.yml` do repositório |
 | PostgreSQL 17 como única major suportada | 17 | `../guia-administrador/instalacao.md` §1 |
-| 4 schemas, 109 tabelas, 2 views após o passo 3 | 109 / 2 | `../dicionario-dados/index.md`; `modelo-logico.md` §1 |
+| 4 schemas, 110 tabelas, 2 views após o passo 3 | 110 / 2 | `../dicionario-dados/index.md`; `modelo-logico.md` §1 |
 | conexões simultâneas previstas | 53 de 97 | `../guia-desenvolvedor/pool-e-transacoes.md` §2 |
 | variáveis de conexão | 7 (1 `WYD_PROVISION_DSN` + 6 `WYD_DB_URL_*`) | `../guia-administrador/configuracao.md` §3 |
 
@@ -115,7 +115,7 @@ repositório existir, ela é o dono da imagem e do `build`; esta continua dona d
 |---|---|---|
 | versão do servidor | `SELECT version()` | não for 17 |
 | schemas | `\dn` | faltar `portal`, `game`, `content` ou `ops` |
-| objeto | contagem de tabelas e views | não fechar 109 e 2 |
+| objeto | contagem de tabelas e views | não fechar 110 e 2 |
 | série | ledger do runner | contiguidade ou checksum divergir |
 | conteúdo | `SELECT` da versão corrente | houver mais de um `content_version` ativo |
 | provisionamento | rodar `provision` de novo | alterar qualquer coisa |

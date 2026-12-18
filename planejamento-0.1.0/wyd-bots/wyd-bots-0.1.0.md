@@ -2,14 +2,33 @@
 > Público: QA, arquitetura e desenvolvimento do `wyd-bots`
 > Dono: equipe do `wyd-bots`
 > Base: [`reorganizacao-em-camadas.md`](docs/planos/reorganizacao-em-camadas.md); [`lacunas.md`](lacunas.md); [`requisitos.md`](docs/specs/requisitos.md); [`proposta-decisoes-bots.md`](docs/proposta-decisoes-bots.md); `crates/wyd-bots/`
-> Revisado em: 2026-12-15
+> Revisado em: 2026-12-17
 
 **Estado:** execução. As fatias `F1`–`F3` foram entregues em **2026-12-04** (QA de processo, carga e
 convivência). O plano de camadas foi aceito em 2026-12-15 e a fase `B0` foi aplicada no mesmo dia:
 `environment` virou porta + adaptador local e a matriz de cenários foi publicada; a `B1` foi aplicada
 também em 2026-12-15, a `B2` extraiu `modelo/` e `dominio/` puros e a `B3` criou portas, `aplicacao/` e
-`bootstrap/` com execução por dublê e falha isolada (37 testes verdes: 19 lib, 7 contrato, 11 sistema);
-`B4`–`B6` seguem pendentes.
+`bootstrap/` com execução por dublê e falha isolada. A `B4` foi aplicada em 2026-12-16: o cliente CPSock
+de login entrou em `porta/cliente_cpsock` + `adaptador/cliente/cpsock`, provado contra o adaptador real
+do `wyd-server` em loopback (`tests/cpsock.rs`, aceite e recusa, sem `sleep`), e o formato texto/JSON e
+o hash saíram de `reporting` para `adaptador/relatorio/{texto,json}`. A `B5` foi aplicada em 2026-12-16
+no contrato disponível: cenários de login e movimento (seleção + `Action`) em
+`modelo/cenario`, `aplicacao/{executar_login,executar_movimento}`, `porta/cliente_cpsock` +
+`adaptador/cliente/cpsock` e CLI `login`/`movimento` em `bootstrap/jogo`, provados contra o adaptador
+real do `wyd-server` em loopback com feliz, recusa e isolamento sem `sleep` (`tests/jogo.rs`);
+combate, skill, item, trade, quest, morte e canal ficam `H` em `LBOT-05`. A `B6` foi aplicada em
+2026-12-16: `tests/contrato/guardas.rs` (4 testes, registrado em `tests/contrato.rs`) guarda importação
+entre camadas (inclui `lib.rs`/`main.rs`), dependências/termos por camada (inclui `sqlx`) e o teto de
+300 linhas que reprova pelo nome, com prova sintética de 300 aceito/301 reprovado
+(`dominio/grande.rs (301 linhas)`). São 68 testes verdes (31 lib, 11 contrato,
+10 cpsock, 5 jogo, 11 sistema; 35 `.rs` em `src/` com 2339 linhas, maior `adaptador/cliente/cpsock.rs`
+com 288 linhas; 6 `.rs` de teste com 1816 linhas); `tests/jogo.rs` também prova argumento inválido e
+credencial ausente da CLI sem expor senha, além do caminho feliz da CLI `login`/`movimento`. A revisão
+de 2026-12-17 acrescentou 9 testes no total: 6 de protocolo no cliente CPSock (checksum, tamanho/opcode,
+`AlreadyPlaying`, seleção recusada, corpo inválido e tick divergente), 2 de erro de `mover` (login
+recusado/opcodes inesperados e corpos inválidos) e 1 da CLI feliz de `login`/`movimento`, total 68. O plano `B0`–`B6` está concluído e não há próximo
+item desbloqueado no `wyd-bots`; `LBOT-05` segue `H`, `LBOT-03` segue como medição de jogo e a captura
+real segue pendência operacional. O piso de cobertura do CI não foi alterado nesta fila (CI intacto).
 
 ## 1. Escopo
 
@@ -19,7 +38,7 @@ Robôs de QA: cenário, bot, ambiente, execução e relatório, sem acoplar o te
 ## 2. O que existe
 
 As medições de módulo, teste e cobertura estão na §2 do
-[`reorganizacao-em-camadas.md`](docs/planos/reorganizacao-em-camadas.md) (`V`, 2026-12-14). Esta página
+[`reorganizacao-em-camadas.md`](docs/planos/reorganizacao-em-camadas.md) (`V`, 2026-12-16). Esta página
 não repete número.
 
 ## 3. Decisões do dono (2026-12-14)
@@ -45,9 +64,24 @@ não repete número.
   `adaptador/cliente/http` e `aplicacao/{executar_cenario,executar_carga,executar_convivencia}` criados;
   `bootstrap/{configuracao,processo}` lê `WYD_BOTS_*` e compõe as portas; `main.rs` ficou fino; dublês de
   cliente/relógio provam execução sem socket e falha de um bot sem derrubar o lote; módulos antigos removidos.
-- **`B4`–`B5`**: cliente CPSock e cenários de jogo (login primeiro), bloqueados por `EPROD`/`LPRT-03` na
-  parte de fio; `B6` (guarda de importação/teto e docs) segue após a `B5`.
-- **EPROD/`LPRT-03`** para o cenário de fio — sem captura do handshake, o cenário fica em `H`.
+- **`B4` feita (2026-12-16):** 42 testes verdes (22 lib, 7 contrato, 2 cpsock, 11 sistema); cliente
+  CPSock de login (com `wyd-protocol` e sem `HEADER` à mão), servidor real em loopback e relatório
+  texto/JSON em adaptadores; `reporting` ficou com dados e aprovação. O piso de 80% no CI não foi
+  alterado nesta fila (CI intacto).
+- **`B5` feita (2026-12-16) no contrato disponível:** no marco da B5, 53 testes verdes (31 lib, 7 contrato, 2 cpsock,
+  2 jogo, 11 sistema); cenários `login` e `movimento` com feliz, recusa e isolamento contra o CPSock
+  real do `wyd-server` em loopback, sem `sleep`; relatórios texto sem conta/senha; combate, skill,
+  item, trade, quest, morte e canal ficam `H` (`LBOT-05`) porque o servidor ainda não oferece contrato
+  de fio para essas famílias.
+- **`B6` feita (2026-12-16):** no marco da B6, 59 testes verdes (31 lib, 11 contrato, 2 cpsock, 4 jogo, 11 sistema),
+  6 `.rs` de teste (1422 linhas) e `cargo doc --no-deps` verde; `tests/contrato/guardas.rs` guarda
+  importação entre camadas, dependências/termos por camada e o teto de 300 linhas que reprova pelo nome
+  (`dominio/grande.rs (301 linhas)` na árvore sintética de 300/301); métricas, plano de testes e manual
+  (`modulos.md`) atualizados. O plano `B0`–`B6` está concluído e não há próximo item executável no
+  `wyd-bots`; o piso de 80% no CI segue pendente fora desta fila (CI intacto).
+- **Captura real e fio completo** seguem evidência operacional pendente (`LCLI-03`/`LPRT-03` fechadas
+  como decisão de escopo/registro); `LBOT-03` continua bloqueada como medição de jogo e `LBOT-05` segue
+  bloqueada para combate, skill, item, trade, quest, morte e canal sem contrato de fio.
 
 ## 5. Páginas do sistema
 
@@ -57,12 +91,17 @@ não repete número.
 | [`lacunas.md`](lacunas.md) | registro de lacuna e decisão |
 | [`requisitos.md`](docs/specs/requisitos.md) | contrato de cenário e de relatório |
 | [`proposta-decisoes-bots.md`](docs/proposta-decisoes-bots.md) | registro das decisões `Q-BOT-*` |
+| [`modulos.md`](../../wyd-docs/docs/sistemas/wyd-bots/modulos.md) | módulos e manual de uso da CLI |
 
 ## 6. Como verificar
 
 ```bash
-cargo nextest run -p wyd-bots --tests        # alvos contrato e sistema
+cargo fmt --all --check
+cargo clippy --all-targets --all-features -- -D warnings
+cargo test -p wyd-bots                        # 68 testes: lib, contrato, cpsock, jogo e sistema
+cargo doc --no-deps
 make doc-build                                # link e âncora do site
+git diff --check
 ```
 
 O registro do que saiu desta árvore em 2026-12-14 está em

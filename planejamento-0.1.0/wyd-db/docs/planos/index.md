@@ -8,9 +8,9 @@
 
 Plano é **decisão de como fazer**, não decisão de arquitetura: ele diz a ordem, o critério de saída e
 quem executa, e não substitui o dono do schema, da migration ou do requisito. Esta página é o mapa
-dos onze planos da pasta e responde qual deles governa a fase atual.
+dos doze planos da pasta e responde qual deles governa a fase atual.
 
-## 1. Os onze planos
+## 1. Os doze planos
 
 | Plano | Pergunta | Estado |
 |---|---|---|
@@ -24,12 +24,12 @@ dos onze planos da pasta e responde qual deles governa a fase atual.
 | [`riscos.md`](riscos.md) | o que pode dar errado? | escrito |
 | [`registro-de-execucao.md`](registro-de-execucao.md) | o que já foi entregue? | escrito |
 | [`proposta-reorganizacao-em-camadas.md`](proposta-reorganizacao-em-camadas.md) | como o crate se divide em domínio, porta, aplicação e adaptador? | proposto (2026-12-11; `D5`–`D7` respondidas) |
-| [`proposta-auditoria-do-banco.md`](proposta-auditoria-do-banco.md) | o banco está modelado, indexado, íntegro e seguro, e como ficam a série nova e os seeds? | proposto (2026-12-11) |
-| [`plano-seeds-dev.md`](plano-seeds-dev.md) | que dado de desenvolvimento entra nos quatro seeds de ambiente, com vínculo? | proposto (2026-12-13) |
+| [`proposta-auditoria-do-banco.md`](proposta-auditoria-do-banco.md) | o banco está modelado, indexado, íntegro e seguro, e como ficam a série nova e os seeds? | **aceito (2026-12-12)**; `B1`–`B4` entregues, `B5` sem pendência executável (2026-12-17) |
+| [`plano-seeds-dev.md`](plano-seeds-dev.md) | que dado de desenvolvimento entra nos quatro seeds de ambiente, com vínculo? | **aceito (2026-12-13)**; quatro seeds aplicados pelo `db-init` |
 
-As onze páginas estão escritas: as duas propostas de 2026-12-11 e a de seeds de 2026-12-13 estão em
-revisão, e as demais fecharam até 2026-11-29, quando `metricas.md` fechou a penúltima com o número
-medido. O estado de recorte ou de escrita é o de `proposta-paginas.md` §6; esta página só o reflete.
+As doze páginas estão escritas: a auditoria foi aceita em 2026-12-12, o plano de seeds em 2026-12-13 e
+a proposta de reorganização em camadas registra `W0`–`W5` concluídas; as demais fecharam até
+2026-11-29. O estado de recorte ou de escrita é o de `proposta-paginas.md` §6; esta página só o reflete.
 
 ## 2. Qual plano é vigente
 

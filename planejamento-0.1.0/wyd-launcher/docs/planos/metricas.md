@@ -4,7 +4,7 @@
 > Base: `docs/planos/plano-de-testes.md`; `lacunas.md`
 > Revisado em: 2026-12-16; números remedidos em 2026-12-16
 
-**Estado:** aceito (2026-12-15) — as fases `L0`, `L1`, `L2`, `L3`, `L4`, `L5` e `L6` foram executadas e as fases `U1`/`U2`/`U3`/`U4`/`U6` da UI foram executadas em 2026-12-16; o painel abaixo foi remedido em 2026-12-16; o smoke Windows/WebView (`U5`) segue bloqueado por Windows/MSVC/WebView2 e foi pulado; o próximo item não bloqueado da fila é `C4` do `wyd-core`.
+**Estado:** aceito (2026-12-15) — as fases `L0`, `L1`, `L2`, `L3`, `L4`, `L5` e `L6` foram executadas e as fases `U1`/`U2`/`U3`/`U4`/`U6` da UI foram executadas em 2026-12-16; o painel abaixo foi remedido em 2026-12-16; o smoke Windows/WebView (`U5`) segue bloqueado por Windows/MSVC/WebView2 e foi pulado; não há item não bloqueado no launcher; a `N3`, a `N4` e a `N5` do `wyd-net` foram fechadas em 2026-12-17 (perfil medido de `LNET-01` no listener CPSock, recusa tipada, adaptador Tokio consumido pelo CPSock e guarda de importação/300 linhas em `tests/guardas.rs` + `tests/guardas/regras.rs`; 68 testes verdes, cobertura 89,03% linhas/89,77% regiões e verificação na §4.6.3/§4.6.4); o plano `N0`–`N5` está concluído e não há próximo item executável desbloqueado na fila.
 
 # `wyd-launcher` — métrica do planejamento
 

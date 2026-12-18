@@ -5,17 +5,24 @@
 //! no seu módulo — `configuracao` lê o ambiente e responde `--health`/`--hash-senha`; `servicos`
 //! sobe as threads de dreno, login, jogo e métricas. Este arquivo só encadeia a ordem.
 
+use std::net::TcpListener;
 use std::process::ExitCode;
 use std::sync::Arc;
 
+use rustls::ServerConfig;
+
 use crate::adaptador::entrada::http::controle::Controle;
-use crate::adaptador::entrada::http::{saude::Prontidao, servir_com_controle_estado};
+use crate::adaptador::entrada::http::controle_tls as http_controle_tls;
+use crate::adaptador::entrada::http::{saude::Prontidao, servir_sondas_estado};
 use crate::dominio::canal::{
     Canal, FeatureFlags, CANAIS_DA_INSTALACAO, FEATURE_CONTROL, FEATURE_GAME, FEATURE_LOGIN,
     FEATURE_METRICS,
 };
 use crate::infra::metricas::ServiceMetrics;
+use crate::porta::controle::FilaControle;
 
+use super::controle_tls as tls_controle;
+use super::prontidao::DependenciasDoProcesso;
 use super::{configuracao, contas, servicos};
 
 /// Executa o bootstrap inteiro; `Err` carrega o código de saída que o processo devolve.
@@ -29,6 +36,7 @@ pub fn subir() -> Result<(), ExitCode> {
         return configuracao::imprimir_hash(&senha);
     }
     let flags = configuracao::flags_do_ambiente();
+    let controle_tls = preparar_controle_tls(&flags, &canal)?;
     servicos::subir_delivery(&flags);
     let login = configuracao::login_do_ambiente();
     let credenciais = configuracao::credenciais_do_ambiente();
@@ -38,30 +46,92 @@ pub fn subir() -> Result<(), ExitCode> {
         .into_iter()
         .filter(|flag| flags.is_enabled(flag))
         .count();
-    let prontidao = Arc::new(Prontidao::nova(esperados));
-    let (motor, sessoes) = match servicos::preparar_persistencia(&canal) {
+    let controle = controle_do_processo(&flags);
+    let fila: Arc<dyn FilaControle> = Arc::clone(&controle) as Arc<dyn FilaControle>;
+    let servicos::PersistenciaDoProcesso {
+        motor,
+        sessoes,
+        banco,
+    } = match servicos::preparar_persistencia(&canal) {
         Ok(par) => par,
         Err(erro) => {
             eprintln!("event=fatal motivo=persistencia_canal erro={erro}");
             return Err(ExitCode::FAILURE);
         }
     };
+    let sonda = Arc::new(DependenciasDoProcesso::nova(banco, motor.clone()));
+    let prontidao = Arc::new(Prontidao::com_sonda(esperados, sonda));
+    let metricas = Arc::new(ServiceMetrics::new(CANAIS_DA_INSTALACAO));
     match contas::preparar(&flags, &login, &credenciais) {
-        Ok(()) => servicos::subir_login(&flags, &login, Arc::clone(&prontidao), sessoes),
+        Ok(()) => servicos::subir_login(
+            &flags,
+            &login,
+            Arc::clone(&prontidao),
+            sessoes,
+            Some(fila),
+            Arc::clone(&metricas),
+        ),
         Err(erro) => eprintln!("{erro}"),
     }
     let core_tick = motor.ticks();
     servicos::subir_game(&flags, game_bind, Arc::clone(&prontidao), motor);
-    let metricas = Arc::new(ServiceMetrics::new(CANAIS_DA_INSTALACAO));
     servicos::subir_metricas(
         &flags,
         &metricas_bind,
         Arc::clone(&metricas),
         Arc::clone(&prontidao),
     );
-    let controle = controle_do_processo(&flags);
-    anunciar_inicio(&canal, &endereco, &metricas_bind, &login, core_tick);
-    servir_sondas(&canal, &endereco, controle, prontidao, metricas)
+    let controle_bind = controle_tls.as_ref().map(|(bind, _, _)| bind.clone());
+    if let Some((bind, listener, configuracao)) = controle_tls {
+        let controle_servidor = Arc::clone(&controle);
+        std::thread::spawn(move || {
+            if let Err(erro) =
+                http_controle_tls::servir_listener(listener, configuracao, controle_servidor)
+            {
+                eprintln!("event=fatal motivo=controle_tls endereco={bind} erro={erro}");
+            }
+        });
+    }
+    anunciar_inicio(
+        &canal,
+        &endereco,
+        controle_bind.as_deref(),
+        &metricas_bind,
+        &login,
+        core_tick,
+    );
+    servir_sondas(&canal, &endereco, prontidao, metricas)
+}
+
+type ControleTlsPronto = (String, TcpListener, Arc<ServerConfig>);
+
+/// Valida material TLS e reserva o bind do controle quando a feature `control` está ligada.
+fn preparar_controle_tls(
+    flags: &FeatureFlags,
+    canal: &Canal,
+) -> Result<Option<ControleTlsPronto>, ExitCode> {
+    if !flags.is_enabled(FEATURE_CONTROL) {
+        return Ok(None);
+    }
+    let config = tls_controle::do_ambiente(canal).map_err(|erro| {
+        eprintln!("event=fatal motivo=controle_tls_config erro={erro}");
+        ExitCode::FAILURE
+    })?;
+    let configuracao =
+        http_controle_tls::carregar_configuracao(&config.cert, &config.key, &config.ca).map_err(
+            |erro| {
+                eprintln!("event=fatal motivo=controle_tls_material erro={erro}");
+                ExitCode::FAILURE
+            },
+        )?;
+    let listener = TcpListener::bind(&config.bind).map_err(|erro| {
+        eprintln!(
+            "event=fatal motivo=bind-controle endereco={} erro={erro}",
+            config.bind
+        );
+        ExitCode::FAILURE
+    })?;
+    Ok(Some((config.bind, listener, configuracao)))
 }
 
 /// Controle HTTP só sobe com a flag `control`; desligado, nenhum comando é aceito.
@@ -78,14 +148,16 @@ fn controle_do_processo(flags: &FeatureFlags) -> Arc<Controle> {
 fn anunciar_inicio(
     canal: &Canal,
     endereco: &str,
+    controle: Option<&str>,
     metricas: &str,
     login: &configuracao::Login,
     core_tick: u64,
 ) {
     println!(
-        "event=start modo=eprod-passo0 group={} channel={} bind={endereco} metrics={metricas} login={} contas={} core_tick={core_tick}",
+        "event=start modo=eprod-passo0 group={} channel={} bind={endereco} control={} metrics={metricas} login={} contas={} core_tick={core_tick}",
         canal.group_id(),
         canal.channel(),
+        controle.unwrap_or("off"),
         login.bind,
         login.contas
     );
@@ -95,25 +167,19 @@ fn anunciar_inicio(
 fn servir_sondas(
     canal: &Canal,
     endereco: &str,
-    controle: Arc<Controle>,
     prontidao: Arc<Prontidao>,
     metricas: Arc<ServiceMetrics>,
 ) -> Result<(), ExitCode> {
-    servir_com_controle_estado(
-        endereco,
-        prontidao,
-        vec![0; CANAIS_DA_INSTALACAO],
-        controle,
-        metricas,
+    servir_sondas_estado(endereco, prontidao, vec![0; CANAIS_DA_INSTALACAO], metricas).map_err(
+        |erro| {
+            eprintln!(
+                "event=fatal motivo=bind group={} channel={} endereco={endereco} erro={erro}",
+                canal.group_id(),
+                canal.channel()
+            );
+            ExitCode::FAILURE
+        },
     )
-    .map_err(|erro| {
-        eprintln!(
-            "event=fatal motivo=bind group={} channel={} endereco={endereco} erro={erro}",
-            canal.group_id(),
-            canal.channel()
-        );
-        ExitCode::FAILURE
-    })
 }
 
 #[cfg(test)]

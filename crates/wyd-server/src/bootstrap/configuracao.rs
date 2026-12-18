@@ -5,6 +5,7 @@ use std::process::ExitCode;
 
 use crate::adaptador::entrada::http::saude;
 use crate::dominio::canal::{Canal, FeatureFlags};
+use crate::dominio::canal_regras::PapelDoCanal;
 
 /// Bind do login CPSock e arquivo de contas, cada um com o seu padrão de desenvolvimento.
 pub(super) struct Login {
@@ -20,11 +21,16 @@ pub(super) struct Credenciais {
     pub(super) usuario: String,
     /// Senha da conta de dev (`WYD_SERVER_LOGIN_PASSWORD`); só o hash é gravado.
     pub(super) senha: String,
+    /// Arquivo de declaração `login:hash-argon2id` (`WYD_SERVER_ACCOUNTS_SEED`); quando presente,
+    /// o bootstrap cria todas as contas declaradas no destino ausente.
+    pub(super) seed: Option<String>,
 }
 
 /// Nomes das variáveis de credencial de desenvolvimento.
 pub(super) const USUARIO_ENV: &str = "WYD_SERVER_LOGIN_USER";
 pub(super) const SENHA_ENV: &str = "WYD_SERVER_LOGIN_PASSWORD";
+/// Arquivo de declaração com todas as contas a criar no destino ausente.
+pub(super) const CONTAS_SEED_ENV: &str = "WYD_SERVER_ACCOUNTS_SEED";
 
 /// Canal da instância, lido de `WYD_SERVER_GROUP_ID` e `WYD_SERVER_CHANNEL`.
 pub(super) fn canal_do_ambiente() -> Result<Canal, ExitCode> {
@@ -129,7 +135,39 @@ pub(super) fn credenciais_do_ambiente() -> Credenciais {
     Credenciais {
         usuario: env::var(USUARIO_ENV).unwrap_or_default(),
         senha: env::var(SENHA_ENV).unwrap_or_default(),
+        seed: seed_de(env::var(CONTAS_SEED_ENV).ok()),
     }
+}
+
+fn seed_de(valor: Option<String>) -> Option<String> {
+    valor
+        .map(|texto| texto.trim().to_owned())
+        .filter(|texto| !texto.is_empty())
+}
+
+/// Chave HMAC compartilhada para o token de troca de canal (`WYD_SERVER_CROSSOVER_KEY`).
+pub(super) const CHAVE_DE_TROCA_ENV: &str = "WYD_SERVER_CROSSOVER_KEY";
+/// Papel sobrescrito do canal (`WYD_SERVER_CHANNEL_ROLE`).
+pub(super) const PAPEL_DO_CANAL_ENV: &str = "WYD_SERVER_CHANNEL_ROLE";
+
+/// Chave de troca do ambiente; vazia ou ausente desliga a troca de canal.
+pub(super) fn chave_de_troca_do_ambiente() -> Option<String> {
+    chave_de_troca_de(env::var(CHAVE_DE_TROCA_ENV).ok())
+}
+
+fn chave_de_troca_de(valor: Option<String>) -> Option<String> {
+    valor
+        .map(|texto| texto.trim().to_owned())
+        .filter(|texto| !texto.is_empty())
+}
+
+/// Papel sobrescrito do canal; valor desconhecido é ignorado.
+pub(super) fn papel_sobrescrito_do_ambiente() -> Option<PapelDoCanal> {
+    papel_sobrescrito_de(env::var(PAPEL_DO_CANAL_ENV).ok())
+}
+
+fn papel_sobrescrito_de(valor: Option<String>) -> Option<PapelDoCanal> {
+    valor.and_then(|texto| PapelDoCanal::de_texto(&texto))
 }
 
 /// Bind das métricas Prometheus.
@@ -164,8 +202,34 @@ mod testes {
     }
 
     #[test]
+    fn le_chave_e_papel_do_ambiente_sem_expor_valor() {
+        assert_eq!(
+            chave_de_troca_de(Some("  segredo-de-teste  ".into())),
+            Some(String::from("segredo-de-teste"))
+        );
+        assert_eq!(chave_de_troca_de(Some("   ".into())), None);
+        assert_eq!(chave_de_troca_de(None), None);
+        assert_eq!(
+            papel_sobrescrito_de(Some("VERDE".into())),
+            Some(PapelDoCanal::Verde)
+        );
+        assert_eq!(papel_sobrescrito_de(Some("pvp".into())), None);
+        assert_eq!(papel_sobrescrito_de(None), None);
+    }
+
+    #[test]
     fn argumento_desconhecido_nao_e_sonda() {
         assert_eq!(sonda_em(["--outro".into()]), None);
         assert_eq!(sonda_em(Vec::<String>::new()), None);
+    }
+
+    #[test]
+    fn le_seed_de_contas_do_ambiente() {
+        assert_eq!(
+            seed_de(Some("  /tmp/contas.seed  ".into())),
+            Some(String::from("/tmp/contas.seed"))
+        );
+        assert_eq!(seed_de(Some("   ".into())), None);
+        assert_eq!(seed_de(None), None);
     }
 }

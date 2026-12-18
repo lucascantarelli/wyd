@@ -37,8 +37,8 @@ mede cada uma no banco recriado:
 | leituras distintas medidas | 67 |
 | falhas de `PREPARE`/`EXPLAIN` | 0 |
 | leitura acima de 2 ms | 0 |
-| `Seq Scan` restantes | catálogo `pg_namespace` e `schema_migrations` (38 linhas) |
-| índice novo justificado | 1 (`ix_market_listing_vendedor_criado`, migration `0038`) |
+| `Seq Scan` restantes | catálogo `pg_namespace` e `schema_migrations` (39 linhas) |
+| índice novo justificado | 2 (`ix_market_listing_vendedor_criado`, migration `0038`; `ix_channel_handoff_expira`, migration `0039`) |
 
 A consulta `meus` do portal (listagem do vendedor) foi medida com 5.000 anúncios sintéticos:
 antes, `Seq Scan` de 5.000 linhas com `Sort` em 4,354 ms; depois do índice
@@ -50,9 +50,10 @@ antes, `Seq Scan` de 5.000 linhas com `Sort` em 4,354 ms; depois do índice
 |---|---|---|---|
 | `ix_market_escrow_listing_retido` | `game.market_escrow` | `0034_custodia_listing_ref.sql` | `recusar_custodia_repetida` (Q4) |
 | `ix_market_listing_vendedor_criado` | `game.market_listing` | `0038_market_listing_vendedor_criado.sql` | `meus` (listagem do vendedor) |
+| `ix_channel_handoff_expira` | `game.channel_handoff` | `0039_channel_handoff.sql` | limpeza de tokens expirados há mais de 1 dia (`expires_at`) |
 
 Os demais índices vêm das chaves primárias, únicas e das FKs já documentadas no dicionário de dados;
-a série tem 38 arquivos e o `down` de cada índice novo o remove.
+a série tem 39 arquivos e o `down` de cada índice novo o remove.
 
 ## 5. Como repetir a medição
 

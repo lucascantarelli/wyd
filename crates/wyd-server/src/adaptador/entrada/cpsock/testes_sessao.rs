@@ -31,7 +31,6 @@ impl RepositorioSessao for SessaoFalsa {
     fn conta_por_login(&self, login: &str) -> Result<Option<AccountId>, StoreError> {
         Ok((login == "teste01").then_some(self.conta))
     }
-
     fn abrir_sessao(
         &self,
         conta: AccountId,
@@ -52,7 +51,6 @@ impl RepositorioSessao for SessaoFalsa {
             released_reason: None,
         })
     }
-
     fn selecionar_personagem(
         &self,
         _sessao: SessionId,
@@ -61,7 +59,6 @@ impl RepositorioSessao for SessaoFalsa {
     ) -> Result<(), StoreError> {
         Ok(())
     }
-
     fn liberar_sessao(&self, sessao: SessionId, motivo: ReleaseReason) -> Result<(), StoreError> {
         if let Ok(mut guarda) = self.aviso.lock() {
             if let Some(aviso) = guarda.take() {
@@ -70,7 +67,6 @@ impl RepositorioSessao for SessaoFalsa {
         }
         Ok(())
     }
-
     fn carregar_sessao(&self, sessao: SessionId) -> Result<Option<SessionSnapshot>, StoreError> {
         Ok(self.sessao.clone().filter(|item| item.session_id == sessao))
     }

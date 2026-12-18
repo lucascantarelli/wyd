@@ -2,7 +2,7 @@
 > Público: Produto, arquitetura, desenvolvimento e QA do `wyd-admin`
 > Dono: equipe do `wyd-admin`
 > Base: [`reorganizacao-em-camadas.md`](docs/planos/reorganizacao-em-camadas.md); [`lacunas.md`](lacunas.md); [`plano-de-testes.md`](docs/planos/plano-de-testes.md); `crates/wyd-admin/`
-> Revisado em: 2026-12-14
+> Revisado em: 2026-12-17
 
 **Estado:** execução. A fase 1 foi entregue (fatias `ADM-01`–`ADM-10`, issues #208–#217, 2026-12-01) e a
 reorganização em camadas está **aceita** (2026-12-12), com `P0`–`P6` concluídos na mesma data.
@@ -14,15 +14,15 @@ de conta, carteira, canal, imposto, preço e custódia de item do mercado global
 `POST /internal/v1/control` no `wyd-server`, de forma síncrona, com ack. O admin não tem tela, não atende
 navegador e não escreve em `portal`.
 
-## 2. O que existe (`V`, 2026-12-11)
+## 2. O que existe (`V`, 2026-12-17)
 
 | Fato | Medição |
 |---|---|
-| `src/` | 55 módulos `.rs`, 12.276 linhas |
-| Chamadas `sqlx::query*` | 87, em 16 módulos |
-| Módulos acima de 300 linhas | 17; o maior é `src/http/mod.rs` (824) |
-| `tests/` | 5.075 linhas; `tests/sistema/integracao_pg.rs` sozinho tem 1.206 |
-| Dependência de `wyd-db` | nenhuma no `Cargo.toml` — a árvore em camadas ainda não foi aplicada ao código |
+| `src/` | 125 arquivos `.rs`, 12.967 linhas |
+| Chamadas `sqlx::query*` | 0 — o SQL, o pool e a transação pertencem ao `wyd-db` |
+| Módulos acima de 300 linhas | 0; os maiores são `adaptadores/entrada/http/conteudo/dto/detalhe.rs` (281) e `adaptadores/entrada/http/despacho.rs` (278) |
+| `tests/` | 29 arquivos `.rs`, 6.555 linhas |
+| Dependência de `wyd-db` | `wyd-db = { path = "../wyd-db" }` no `Cargo.toml` (linha 27); árvore em camadas aplicada (`P0`–`P6`) |
 
 ## 3. Decisões do dono (2026-12-11)
 
@@ -35,11 +35,13 @@ navegador e não escreve em `portal`.
 
 ## 4. O que falta
 
-- **ADR da `D1`.** Mudar a fronteira `wyd-admin` × `wyd-db` exige ADR aceito, e ele não existe
-  (`reorganizacao-em-camadas.md` §10, item 1).
-- **Aplicar as camadas ao código.** A árvore de `src/` ainda é a das fatias, não a das camadas.
-- **Custódia real do binário admin e carga de 10 mil anúncios** — lacunas do `wyd-portal`
-  (`LAC-POR-09`/`LAC-POR-10`), que dependem deste crate.
+- **Nenhuma pendência de camadas ou lacuna no `wyd-admin`.** A `D1` está registrada em `ADR-ADM-0003`
+  (aceita em 2026-12-12; a migration `0033` documenta a fronteira) e `P0`–`P6` fecharam os nove
+  critérios de §10 do plano.
+- **Dependências externas (fora do crate):** custódia real do binário admin e carga de 10 mil anúncios
+  (`LAC-POR-09`/`LAC-POR-10` no `wyd-portal`; o agendador de fechamento de leilão é operação do
+  `wyd-ops`); `G-18` (cash shop) depende de provedor externo de pagamento escolhido e credenciais
+  (`RF-POR-002`) e das tabelas `portal.shop_*`/`portal.premium_balance` no `wyd-db`.
 
 ## 5. Páginas do sistema
 
@@ -54,8 +56,8 @@ navegador e não escreve em `portal`.
 ## 6. Como verificar
 
 ```bash
-grep -rn 'sqlx::query' crates/wyd-admin/src | wc -l   # 87 em 2026-12-11; o alvo da D1 é zero
-grep -n 'wyd-db' crates/wyd-admin/Cargo.toml          # vazio hoje; a D1 adiciona
+grep -rn 'sqlx::query' crates/wyd-admin/src | wc -l   # 0 em 2026-12-17 (D1 aplicada)
+grep -n 'wyd-db' crates/wyd-admin/Cargo.toml          # 1 dependência de caminho (linha 27)
 cargo nextest run -p wyd-admin --tests
 ```
 

@@ -5,8 +5,11 @@
 //! decisões tipadas.
 
 pub mod canal;
+pub mod canal_regras;
 pub mod controle;
+pub mod conversa;
 pub mod encodacao;
 pub mod entrega;
 pub mod login;
 pub mod sessao;
+pub mod troca_canal;

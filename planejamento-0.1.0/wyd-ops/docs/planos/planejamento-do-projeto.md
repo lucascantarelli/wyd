@@ -83,10 +83,10 @@ caminho automático com cliente sintético (`guias-de-captura.md` §19), não es
 | Item | Estado | Fonte |
 |---|---|---|
 | Catálogo de opcodes | **198** opcodes congelados; **103** são comparados pelo build 7662 | `referência do cliente 7662` §"O que o build 7662 realmente trata" |
-| Layouts no crate | **23 layouts** implementados na `0.1.0` | `wyd-protocol-0.1.0.md` §9.1 |
+| Layouts no crate | **28 layouts** implementados na `0.1.0` (`V`, 2026-12-17) | `GAP_INVENTORY.md`; `wyd-protocol-0.1.0.md` §9.1 |
 | Versões fechadas por captura | **0**; a `0.1.0` é pré-requisito de captura, não entrega provada | idem |
-| `ECAP` e peer A1 | implementados (loopback, porta 8281, `serv00.htm` na 80, sonda UDP, um cliente por sessão) | `endpoint-de-captura.md` §2.1/§9.2 |
-| `EPROD` (listener jogável) | **não implementado**; o passo 0 do esqueleto "falta o processo" | `esqueleto-de-ponta-a-ponta.md` §2; `endpoint-de-captura.md` §1 |
+| `ECAP` e peer A1 | implementados (loopback, porta 8281, `serv00.htm` na 80 no IP da escuta, sonda UDP, um cliente por sessão; duas sessões simultâneas em IPs de loopback distintos desde 2026-12-17; desde 2026-12-17 o listener CPSock de produção do `wyd-server` também ecoa a sonda UDP de 4 bytes na mesma porta TCP/UDP e o Compose de dev publica `/serv00.htm` em `127.0.0.1:80` e o canal 2 no alias `127.0.0.2:8281` TCP+UDP, `wyd-server/lacunas.md` §22/§23) | `endpoint-de-captura.md` §2.1/§9.2 |
+| `EPROD` (listener jogável) | passo 0/login CPSock, seleção/entrada em cena, persistência, movimento, sonda UDP de produção, `/serv00.htm` na porta 80 e alias `127.0.0.2:8281` do canal 2 no Compose de dev implementados em 2026-12-16/17 (288/302 testes; e2e com PostgreSQL real; revisão da N3 do `wyd-net` com recuo de aceite e liberação real de vaga/cota); falta a cena jogável com catálogo de mapas e o deploy/ingresso de produção do `EPROD` | `wyd-server/lacunas.md` §17–§23; `GAP_INVENTORY.md` |
 | Peer A1 | responde ao primeiro `HEADER` com outro `HEADER` de 12 B; não leva o cliente ao login nem ao mundo | `roteiro-manual-de-captura-a1.md` §"Peer"; `endpoint-de-captura.md` §9.2 |
 | Fluxos de jogo | login, personagem, cena, movimento, combate, inventário, comércio, quest, guilda e chat **sem captura** | `programa-de-captura.md` §1/§3 |
 
@@ -104,9 +104,9 @@ Nada foi commitado nem enviado. O item `B8` da §4 fecha essa pendência.
 |---|---|---|---|---|---|
 | B1 | **O cliente não discou** nas 5 sessões reais de 2026-12-03: 0 byte nos dois sentidos e nenhum `client_connected` | §2.3; `ficha.md`/`events.jsonl` das sessões | Sessão de diagnóstico (§4 E1): subir `start` com janela maior (`WYD_CAPTURE_SEM_CLIENTE_SECS`), conferir `serv00.htm` na 80, as escutas TCP/UDP em 8281 e a grade do `serverlist.bin`, e abrir o cliente elevado no prazo | operador (Lucas) + `wyd-server` | `status` com `client=true` e `c2s>0`; ou `events.jsonl` com a recusa exata do cliente, registrada |
 | B2 | **Operador e QA divergem entre páginas**: `programa-de-captura.md` §5 e `D-CAP-1` dizem que o dono opera e o dono do `wyd-protocol` assina; `wyd-client/lacunas.md` `LCLI-03` diz que Lucas assina e **não** é o operador | §2.2 acima; as duas páginas citadas | Vale a decisão mais nova (`D-CAP-1` = A, 2026-12-04): Lucas opera, dono do `wyd-protocol` assina; corrigir o texto de `LCLI-03` na mesma entrega | decisão do usuário; `wyd-client` registra | ficha com operador e QA nomeados, diferentes; `LCLI-03` sem a frase antiga |
-| B3 | **Sem servidor jogável não há A2 nem `F-*`**: o peer A1 só responde 12 B e `validar_peer` recusa peer fora de loopback | `crates/wyd-server/src/adaptador/captura/ecap/mod.rs`; `endpoint-de-captura.md` §2/§9.2 | Implementar o passo 0 e o esqueleto mínimo (§4 E6/E7): listener jogável, login, lista/seleção, cena e um passo | `wyd-server` | A2 com `complete=true` e tela no mundo; golden do fio |
+| B3 | **A2/`F-*` dependem da captura real e da cena jogável**: o fluxo CPSock de login, seleção/entrada em cena e movimento já está implementado e provado em e2e com PostgreSQL real (2026-12-16/17), mas o peer A1 de captura não encaminha ao mundo e o catálogo de mapas/cena jogável segue pendente | `wyd-server/lacunas.md` §17–§21; `GAP_INVENTORY.md` | Executar a captura A1 e operar a cena jogável com mapas/curadoria | `wyd-server` + `wyd-db` | A2 com `complete=true` e tela no mundo; golden do fio |
 | B4 | **O passo 0/`EPROD` não tem issue aberta** e o plano do `wyd-server` não o nomeia | `gh issue list` (16 abertas, nenhuma de `EPROD`); `wyd-server/docs/planos/reorganizacao-em-camadas.md` | Abrir issue com DoD e página aceita antes do código (`AGENTS.md` §5.1/§5.8) | decisão do usuário autoriza; `wyd-server` escreve | issue criada, com dependência de `LPRT-03` e critério de A2 |
-| B5 | **Dois clientes não coexistem**: uma sessão do ECAP aceita um cliente e o adaptador grava `127.0.0.1`; a porta do cliente é fixa em 8281 | `crates/wyd-server/src/adaptador/captura/ecap/mod.rs` (`capturar`); `wyd-client/tools/src/adapters.rs` (`PORTA_DO_CLIENTE`, `validar_listen`) | Estender o adaptador/CLI para uma segunda escuta de loopback (`127.0.0.2:8281`) com `serverlist.bin` próprio, ou decidir outra forma de dois clientes | `wyd-client` + `wyd-server` | duas sessões simultâneas, ambas `complete=true`, com troca/sussurro observados |
+| B5 | **Dois clientes não coexistem** — **resolvido em 2026-12-17; complementado em 2026-12-18:** cada sessão do ECAP continua aceitando um cliente; o adaptador passou a gravar o IP de loopback de `--listen` nas células de canal e na URL de status, e o ECAP publica o status no mesmo IP; duas sessões simultâneas usam `127.0.0.1:8281` e `127.0.0.2:8281`, cada uma com seu `serverlist.bin`/`sn.bin` em diretórios de cliente distintos; `--dois-canais` grava o canal 1 em `127.0.0.1` e o canal 2 em `127.0.0.2` e o `bootstrap/contas` cria todas as contas declaradas em `WYD_SERVER_ACCOUNTS_SEED` quando o destino não existe | `crates/wyd-server/src/adaptador/captura/ecap/{escuta.rs,mod.rs}`; `wyd-client/tools/src/{adapters.rs,main.rs}`; `crates/wyd-server/src/bootstrap/contas.rs`; `endpoint-de-captura.md` §2.1/§6.2 | Estender o adaptador/CLI para uma segunda escuta de loopback (`127.0.0.2:8281`) com `serverlist.bin` próprio | `wyd-client` + `wyd-server` | código e testes verdes (duas sessões simultâneas em loopbacks distintos, ambas `complete=true`); `serverlist.bin` misto e contas declaradas sem passo manual; procedimento operacional de dois clientes reais com `/srv`/`/w` em `planejamento-0.1.0/wyd-client/docs/planos/roteiro-manual-de-captura-a1.md` §12 (2026-12-18, não executado); falta a execução real e a segunda leitura |
 | B6 | **Funções sem pacote no fio** não são capturáveis: skill, mix, baú, drop no chão, party/guilda/duelo, PvP, teleporte e clima | `referência do cliente 7662` §0/§4; `guias-de-captura.md` §13–§18 | Implementar handler e payload por família nas fatias `0.4.0`–`0.7.0` antes de capturar a família | `wyd-server`/`wyd-core`/`wyd-protocol` | golden da família com ação observada, não evidência negativa |
 | B7 | **O 7662 não desenha `0x0117`**, então a recusa de senha pode ser muda | `referência do cliente 7662` §"O que o build 7662 realmente trata"; `guias-de-captura.md` §8 | Não afirmar `0x0117`: registrar o literal exibido ou `sem mensagem visível` na ficha da recusa | operador + QA | ficha de `F-login` com o comportamento observado |
 | B8 | **A revisão dos guias não está commitada** | §2.5; `git status --porcelain` | Commit único da revisão, depois da revisão do dono | decisão do usuário | `git status` sem a modificação; hash do commit citado |
@@ -132,15 +132,15 @@ Cada etapa tem dependência explícita, responsável e gatilho. As issues `WYDPR
 | E10 | `F-login` e `F-personagem` | Credencial (com PIN, se houver), recusa observada, lista/seleção/criação | E9; issue #173 (`0.2.0`) | operador + QA + `wyd-protocol` | golden `autenticacao` e `personagem`; recusa registrada sem inventar texto |
 | E11 | `F-cena` e `F-movimento` | Entrada/troca de mapa, andar, correr, colisão e teleporte | E10; #174 (`0.3.0`) | operador + QA | goldens `cena-e-mundo` e `movimento`; teleporte como limite se não houver caminho |
 | E12 | `F-combate` e `F-habilidades` | Ataque, dano, morte/respawn; usar habilidade e cooldown | E11; #175 (`0.4.0`) | operador + QA | goldens `combate` e `habilidades`; sem concluir fórmula |
-| E13 | Dois clientes | Estender adaptador/CLI para segunda escuta de loopback com `serverlist.bin` próprio | E12 (servidor e fio prontos) | `wyd-client` + `wyd-server` | duas sessões simultâneas `complete=true`, com troca e sussurro |
+| E13 | Dois clientes — **implementação feita em 2026-12-17; complementada em 2026-12-18** | Estender adaptador/CLI para segunda escuta de loopback com `serverlist.bin` próprio, `--dois-canais` (canal 1 `127.0.0.1`, canal 2 `127.0.0.2`) e bootstrap de contas a partir de `WYD_SERVER_ACCOUNTS_SEED` | E12 (servidor e fio prontos) | `wyd-client` + `wyd-server` | duas sessões simultâneas `complete=true` provadas em teste sintético (`127.0.0.1:8281` e `127.0.0.2:8281`); `serverlist.bin` misto e contas declaradas gerados sem passo manual; procedimento de troca e sussurro com dois clientes reais em `planejamento-0.1.0/wyd-client/docs/planos/roteiro-manual-de-captura-a1.md` §12 (2026-12-18, não executado); execução real e segunda leitura seguem pendentes do operador |
 | E14 | `F-inventario` e `F-comercio` | Pegar/equipar/usar; compra/venda; troca entre dois clientes | E13; #176 (`0.5.0`) | operador + QA | goldens `inventario` e `comercio`; drop no chão como `GAME-11` |
 | E15 | `F-quest` e `F-guilda` | Aceitar/progredir/concluir; criar/convidar/guerra com dois clientes | E14; #177 (`0.6.0`) | operador + QA + `wyd-server` | goldens `quest-e-eventos` e `guilda-e-guerra`; guilda só com handler |
 | E16 | `F-chat` | Geral, sussurro e party | E15; #178 (`0.7.0`) | operador + QA | golden `ui-e-chat`; party só com suporte a dois clientes |
 | E17 | Fechamento do protocolo | Fluxos internos `game ↔ db`/`db ↔ np`, matriz de capacidade, fuzz e congelamento | E16; #179–#181 (`0.8.0`–`0.1.0`) | `wyd-protocol` + `wyd-db` + `wyd-server` | catálogo medido do gerador, goldens por família, nenhuma lacuna de prova aberta |
 
 **Trilhas paralelas que não seguram a captura:** `LNET-01` (medição autorizada, QA + `wyd-ops`),
-`A20`/`M21` (telas e rotas do portal, `wyd-portal`), as 6 seeds do cliente 7662 e a troca da série do
-`wyd-db` (`WYDDB-037`/`WYDDB-040`, #118/#121, `estado/bloqueada`), `WYDDB-F4` (#158, segredos e deploy),
+`A20`/`M21` (telas e rotas do portal, `wyd-portal`), os sete seeds do `wyd-db` (`B4` aceito) e a série
+renumerada do `wyd-db` (`WYDDB-037`/`WYDDB-040`, #118/#121), `WYDDB-F4` (#158, segredos e deploy),
 `WYDDOC-F3` (#144, publicação) e a reconciliação `main`/`develop` (#294). Nenhuma delas produz a prova
 de fio e nenhuma é pré-requisito de E2.
 
@@ -167,18 +167,18 @@ E5 é a única etapa fora da cadeia: depende de E3 e não bloqueia ninguém.
 
 | Gap | Evidência no repositório | Etapa que fecha |
 |---|---|---|
-| Listener jogável (`EPROD`, passo 0) ausente | `esqueleto-de-ponta-a-ponta.md` §2 ("falta o processo"); `endpoint-de-captura.md` §1 | E6/E7 |
-| Login, lista/seleção, cena e passo sem implementação | `esqueleto-de-ponta-a-ponta.md` §2, passos 2–7 | E7 |
+| Listener jogável (`EPROD`) parcial: login CPSock, seleção/entrada em cena e movimento implementados (2026-12-16/17); cena jogável com catálogo de mapas pendente | `wyd-server/lacunas.md` §17–§21; `GAP_INVENTORY.md` | E6/E7 |
+| Login, lista/seleção e passo implementados em 2026-12-16/17 (e2e com PostgreSQL real; movimento via `LSIM-09`); cena jogável com mapas pendente | `wyd-server/lacunas.md` §17–§21; `tests/e2e/login_com_dsn.rs` | E7/E8 |
 | Payloads de autenticação e personagem sem prova de encoding | `wyd-protocol/lacunas.md` `LPRT-06` | E9 |
 | Peer A1 só responde 12 B e não encaminha ao servidor | `roteiro-manual-de-captura-a1.md` §"Peer"; `endpoint-de-captura.md` §9.2 | E7/E8 |
-| Um cliente por sessão e adaptador preso a `127.0.0.1` | `crates/wyd-server/src/adaptador/captura/ecap/mod.rs` (`capturar`); `wyd-client/tools/src/adapters.rs` (`PORTA_DO_CLIENTE`) | E13 |
+| Dois clientes simultâneos implementados em 2026-12-17 em loopbacks distintos (`127.0.0.1:8281`/`127.0.0.2:8281`), com `--dois-canais` e bootstrap de contas a partir de `WYD_SERVER_ACCOUNTS_SEED` em 2026-12-18; falta a prova operacional com dois clientes reais | `crates/wyd-server/src/adaptador/captura/ecap/`; `wyd-client/tools/`; `crates/wyd-server/src/bootstrap/contas.rs` | E13 |
 | `CreateItem`/`GetItem`/`DecayItem` sem handler (drop no chão) | `referência do cliente 7662` §4; `guias-de-captura.md` §14 | E14 |
 | Trade jogador↔jogador sem captura (layout 156 B × 154 B) | `roteiro-teste-manual.md` §4 (`CLIENT-10`); `guias-de-captura.md` §15 | E13/E14 |
-| Party, guilda, duelo, PvP/PK e guerra não implementados | `roteiro-teste-manual.md` §4; `guias-de-captura.md` §17 | E15 |
+| Party, guilda, duelo, PvP/PK e guerra não implementados (`G-01`–`G-15` fora do loop da 0.1.0; `G-05` chat implementado no servidor em 2026-12-17) | `roteiro-teste-manual.md` §4; `guias-de-captura.md` §17 | E15 |
 | Skill, mix, baú, teleporte e clima sem payload | `roteiro-teste-manual.md` §4; `guias-de-captura.md` §13/§11 | E12/E11 |
 | Regen de HP/MP e respawn de NPC fora do tick | `roteiro-teste-manual.md` §4 (`N-4`, `N-5`) | E12 |
 | Colisão de jogador ausente no servidor | `roteiro-teste-manual.md` §4 (`DIV-10`/`PAR-MOV-02`) | E11 |
-| 23 layouts para um catálogo de 198 opcodes | `wyd-protocol-0.1.0.md` §9.1; `referência do cliente 7662` | E10–E17 |
+| 28 layouts para um catálogo de 198 opcodes | `wyd-protocol-0.1.0.md` §9.1; `referência do cliente 7662` | E10–E17 |
 
 ## 7. Gaps de projeto
 
@@ -192,8 +192,8 @@ E5 é a única etapa fora da cadeia: depende de E3 e não bloqueia ninguém.
 | `#321` (peer A1) segue aberta com o peer implementado | `gh issue list`; `endpoint-de-captura.md` §9.2 | decisão do usuário + `wyd-server` |
 | Passo 0 sem issue e sem página aceita | B4 | E6 |
 | Censo citado de forma divergente no panorama | B9 | `wyd-docs` |
-| 6 seeds do cliente 7662 faltando no `wyd-db` | `checklist-aceite-donos.md` §9; `WYDDB-037`/`WYDDB-040` | trilha paralela do `wyd-db` |
-| `LCLI-03` sem ficha assinada | `wyd-client/lacunas.md` §2 | E2/E3 |
+| 7 seeds no `wyd-db` (`crates/wyd-db/seeds/`, B4 aceito em 2026-12-13) | `GAP_INVENTORY.md`; `checklist-aceite-donos.md` §9 | trilha paralela do `wyd-db` |
+| `LCLI-03` fechada como decisão de escopo/registro em 2026-12-16; ficha assinada e captura A1 pendentes | `wyd-client/lacunas.md` §2 | E2/E3 |
 
 ## 8. Mapa da captura — telas e comunicações
 

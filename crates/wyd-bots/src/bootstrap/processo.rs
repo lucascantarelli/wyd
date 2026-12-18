@@ -1,5 +1,4 @@
-//! Processo da CLI dos bots (`qa`, `carga` e `convivencia`) contra um alvo de
-//! processo (`B3`).
+//! Processo da CLI dos bots (`qa`, `carga`, `convivencia`, `login` e `movimento`).
 //!
 //! A composição lê o ambiente, monta o cliente HTTP e o relógio local e entrega
 //! portas à aplicação. A regra de cenário e a decisão de aprovação ficam fora
@@ -12,10 +11,11 @@ use std::time::Duration;
 
 use crate::adaptador::ambiente::local::AmbienteLocal;
 use crate::adaptador::cliente::http::ClienteHttp;
+use crate::adaptador::relatorio::{json, texto};
 use crate::aplicacao::executar_carga;
 use crate::aplicacao::executar_cenario::executar_qa;
 use crate::aplicacao::executar_convivencia;
-use crate::bootstrap::configuracao;
+use crate::bootstrap::{configuracao, jogo};
 use crate::dominio::veredito::{carga_aprovada, convivencia_aprovada};
 use crate::modelo::cenario::PerfilCarga;
 use crate::modelo::passo::CENARIO_PROCESSO;
@@ -46,6 +46,8 @@ pub fn executar() -> ExitCode {
         "qa" => cenario_qa(&ambiente, cliente, relogio),
         "carga" => cenario_carga(&ambiente, cliente, relogio),
         "convivencia" => cenario_convivencia(&ambiente, cliente),
+        "login" => jogo::login(alvo),
+        "movimento" => jogo::movimento(alvo, args),
         outro => cenario_desconhecido(outro),
     }
 }
@@ -64,7 +66,7 @@ fn cenario_qa(
     relogio: Arc<dyn PortaDeRelogio>,
 ) -> ExitCode {
     let relatorio = executar_qa(cliente.as_ref(), relogio.as_ref(), &CENARIO_PROCESSO, PRAZO);
-    ambiente.escrever(&relatorio.texto());
+    ambiente.escrever(&texto::formatar(&relatorio));
     if relatorio.passou() {
         ExitCode::SUCCESS
     } else {
@@ -84,7 +86,7 @@ fn cenario_carga(
     };
     match executar_carga::executar(cliente, relogio, perfil) {
         Ok(relatorio) => {
-            ambiente.escrever(&relatorio.json());
+            ambiente.escrever(&json::formatar(&relatorio));
             avaliar_carga(&relatorio)
         }
         Err(erro) => {

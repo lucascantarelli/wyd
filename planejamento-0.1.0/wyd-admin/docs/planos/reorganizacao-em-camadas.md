@@ -6,9 +6,9 @@
 > Base: [plano de testes](plano-de-testes.md); [componentes](../../../../wyd-docs/docs/sistemas/wyd-admin/arquitetura/componentes.md); [`contrato C4`](../../../../wyd-docs/docs/sistemas/wyd-admin/arquitetura/contrato-c4.md); [`reorganização do wyd-db`](../../../wyd-db/docs/planos/proposta-reorganizacao-em-camadas.md)
 > Revisado em: 2026-12-11
 
-**Estado:** aceito (2026-12-12). P0–P6 concluídos em 2026-12-12: sqlx removido das deps de produção, ADR-ADM-0003 atualizado, docs (`componentes.md`, `plano-de-testes.md`) atualizados — `banco.md` saiu na poda de 2026-12-14, tests/guarda.rs criado (3 testes). Portal path corrigido (`/leitura` prefixo removido). As quatro decisões de arquitetura que esta página aplica foram
-respondidas pelo dono em 2026-12-11 (§1) e ainda não estão registradas em ADR nem na série de
-migrations; §10 lista o que falta para o aceite.
+**Estado:** aceito (2026-12-12). P0–P6 concluídos em 2026-12-12: sqlx removido das deps de produção, ADR-ADM-0003 atualizado, docs (`componentes.md`, `plano-de-testes.md`) atualizados — `banco.md` saiu na poda de 2026-12-14, tests/guarda.rs criado (3 testes). Portal path corrigido (`/leitura` prefixo removido). As quatro decisões de arquitetura foram
+respondidas pelo dono em 2026-12-11 (§1) e os nove critérios de §10 foram fechados até 2026-12-12; a
+`ADR-ADM-0003` e a migration `0033` estão documentadas. Não há fase ou lacuna pendente no `wyd-admin`.
 
 **Níveis de afirmação nesta página**
 

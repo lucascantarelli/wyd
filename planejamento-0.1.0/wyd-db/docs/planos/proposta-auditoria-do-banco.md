@@ -11,6 +11,8 @@
 aponta para a página dona e para a fase que a executa. A §12 está resolvida com padrões de
 desenvolvimento; a medição da `B1` está em §4, com saída real de `EXPLAIN`.
 
+**Execução medida em 2026-12-17 (`V`):** o aceite de 2026-12-12 destravou as fases. `B1` foi medido em 2026-12-11, `B2` entregou o índice de custódia em `0034_custodia_listing_ref.sql` (2026-12-12), `B3` renumerou a série e tirou os seeds para `crates/wyd-db/seeds/` (2026-12-12), e `B4` entregou os sete seeds (`plano-seeds-dev` aceito em 2026-12-13). `B5` não tem pendência executável no repositório: os `GRANT`s estão na série, `make doc-build` fica verde e a rotina operacional de expurgo é do `wyd-ops`; `E1`–`E3` têm padrões registrados que não bloqueiam. Em 2026-12-17 os sete seeds foram carregados na ordem do `db-init` em PostgreSQL 17 descartável depois das 39 migrations, e `cargo test -p wyd-db --test sistema` passou **71/71** (0 falhas).
+
 **Níveis de afirmação nesta página**
 
 | Nível | Cobre, nesta página | Fonte |
@@ -26,13 +28,13 @@ desenvolvimento; a medição da `B1` está em §4, com saída real de `EXPLAIN`.
 
 | Entrega do pedido | Onde fica | Estado hoje |
 |---|---|---|
-| modelagem: tabelas, relações, constraints e índices | esta página §3 e §4; DDL em `ddl-confirmado.md` | 109 tabelas medidas; revisão por agregado a fazer |
+| modelagem: tabelas, relações, constraints e índices | esta página §3 e §4; DDL em `ddl-confirmado.md` | 110 tabelas medidas; revisão por agregado a fazer |
 | otimização de consultas e índices | esta página §4 | 6 consultas do código medidas com `EXPLAIN (ANALYZE, BUFFERS)`; 1 índice falta |
 | integridade e consistência | esta página §5; DDL e trigger em `padrao-banco.md` | 433 `CHECK`, 100 `REFERENCES` e 46 triggers |
 | segurança e acesso | esta página §6; papéis em `provisionamento/` | 6 papéis e `GRANT` por schema |
 | boas práticas do PostgreSQL | esta página §7; `padrao-banco.md` | regra escrita, auditoria não feita |
-| série nova de migrations | [`plano-migrations.md`](../../plano-migrations.md) + esta página §8 | **38 arquivos** (`0001`–`0038`), sem dado dentro da série |
-| seeds completos | [`plano-de-dados-e-seeds.md`](plano-de-dados-e-seeds.md) + esta página §9 | `seeds/dev.sql` com 50 linhas |
+| série nova de migrations | [`plano-migrations.md`](../../plano-migrations.md) + esta página §8 | **39 arquivos** (`0001`–`0039`), sem dado dentro da série |
+| seeds completos | [`plano-de-dados-e-seeds.md`](plano-de-dados-e-seeds.md) + esta página §9 | sete seeds em `crates/wyd-db/seeds/`; carregados em PostgreSQL 17 descartável e provados por `cargo test -p wyd-db --test sistema` (71/71, 2026-12-17) |
 
 Antes de escrever qualquer DDL novo, a página dona do assunto precisa estar `aceita`. Esta proposta não
 substitui `plano-migrations.md`, `plano-de-dados-e-seeds.md` nem `ddl-confirmado.md`: ela aponta o que
@@ -45,7 +47,7 @@ Comandos na raiz do repositório. Medição por `grep` nos **37** arquivos de `c
 | Fato | Medição |
 |---|---|
 | série aplicada | **37** arquivos `NNNN_*.sql`, do `0001_bootstrap` ao `0037_portal_consent_rotacao` |
-| tabelas | 109 `CREATE TABLE` |
+| tabelas | 110 `CREATE TABLE` |
 | views | 18 `CREATE VIEW`, incluindo as de leitura do portal |
 | relações | 100 `REFERENCES` |
 | validação | 433 `CHECK (` |
@@ -399,8 +401,9 @@ Proposta: o contrato de variável nasce em `.env.example`, com tipo, padrão e q
 explícito. Senha e PIN entram como hash argon2id gerado no momento do seed, nunca em texto no arquivo
 versionado.
 
-`dev.sql` cria canais e uma pessoa; a atualização para as cinco contas de staff, personagens e itens é
-a entrega da fase `B4`, depois do aceite desta página.
+`dev.sql` cria canais e uma pessoa; a atualização para as cinco contas de staff, personagens e itens
+foi entregue na fase `B4` (`seeds/staff.sql`, `seeds/personagens.sql`, `seeds/portal.sql`,
+`seeds/mercado.sql`, `seeds/admin.sql`; `plano-seeds-dev.md` aceito em 2026-12-13).
 
 ## 11. ADRs, documentação e limpeza
 
@@ -458,21 +461,16 @@ produção.
 |---|---|---|
 | `B0` aceite | esta página aceita; §12 já resolvida, §12.1 com padrões | página `aceito` |
 | `B1` medição de consulta | `EXPLAIN` das consultas do admin e do portal sobre base semeada | **feita em 2026-12-11**: 6 consultas medidas (§4), 1 índice ausente |
-| `B2` modelagem e integridade | revisão por agregado, `CHECK`/`FK`/trigger que faltam, DDL confirmado | página de cada agregado aceita; `ddl-confirmado.md` atualizado |
-| `B3` série nova | `0001`–`00NN` só de estrutura, dado fora | `up`/`down`/`up` verde; `SCHEMA_VERSION` igual ao topo |
-| `B4` seeds | partição de §9.1, staff, personagens, mercado, conteúdo | base de dev completa; `dev.sql` atualizado |
-| `B5` segurança e docs | `GRANT` por schema, retenção, páginas e ADRs | `make doc-build` verde; nenhuma página citando estrutura antiga |
+| `B2` modelagem e integridade | revisão por agregado, `CHECK`/`FK`/trigger que faltam, DDL confirmado | **entregue (2026-12-12):** `ix_market_escrow_listing_retido` em `0034_custodia_listing_ref.sql`; `ddl-confirmado.md` atualizado |
+| `B3` série nova | `0001`–`00NN` só de estrutura, dado fora | **entregue (2026-12-12):** série renumerada, seis seeds fora para `crates/wyd-db/seeds/`, `SCHEMA_VERSION` = 39 |
+| `B4` seeds | partição de §9.1, staff, personagens, mercado, conteúdo | **entregue (2026-12-13/14):** sete seeds em `crates/wyd-db/seeds/`; `plano-seeds-dev.md` aceito em 2026-12-13 |
+| `B5` segurança e docs | `GRANT` por schema, retenção, páginas e ADRs | **sem pendência executável no `wyd-db` (2026-12-17):** `GRANT`s na série e `make doc-build` verde; a rotina operacional de expurgo é do `wyd-ops` |
 
 ## 14. O que falta para fechar
 
-1. **“Sim” do dono a esta página** — é o único item que destrava `B2`, `B3` e `B4`. A §12 já está
-   resolvida e não volta como pergunta.
-2. **Resposta às três escalações de §12.1** (`E1`–`E3`); sem resposta, valem os padrões escritos lá.
-3. **`0039` documentada** na série, como já pede a página do `wyd-admin` §10.
-4. **Índice de custódia:** `ix_market_escrow_listing_retido` entra em `ddl-confirmado.md` na `B2`, com
-   nova medição antes e depois.
-5. **Cobertura da medição:** as consultas restantes do `wyd-admin` e as leituras do portal entram na
-   mesma tabela de §4.2 durante a `B2`.
-6. **Ordem das fases:** `B3` só depois de `B2`; série nova sem modelo revisado repete o defeito.
-
-Com o aceite, a `B2` começa. Nenhuma migration, seed ou `dev.sql` muda antes disso.
+1. **“Sim” do dono** — dado em 2026-12-12; a formulação que condicionava `B2`–`B4` ao aceite está superada.
+2. **`E1`–`E3`** — continuam com os padrões de §12.1; nenhum bloqueia o trabalho.
+3. **`0039_channel_handoff.sql`** — está na série e documentada em `migrations/0039_channel_handoff.md`.
+4. **Índice de custódia** — entregue em `0034_custodia_listing_ref.sql` (2026-12-12).
+5. **`B5`** — `GRANT`s e páginas estão no repositório; a rotina de expurgo é operação do `wyd-ops` (fora do `wyd-db`).
+6. **Ordem das fases** — `B1`–`B4` executadas na ordem registrada; não há fase pendente executável no `wyd-db`.

@@ -50,7 +50,7 @@ cobertas** — e as outras 12 seguem planejadas, sem trocar "planejado" por "cob
 
 | CAP | Capacidade observável | Cenário | Requisito ou verificação | Onde é provada |
 |---|---|---|---|---|
-| `CAP-01` | a série tem 38 arquivos, `0001`–`0038`, sem furo nem repetição | `serie_contigua` | `RNF-DB-008` | `alvos/contrato-migrations.md` · `contrato` |
+| `CAP-01` | a série tem 39 arquivos, `0001`–`0039`, sem furo nem repetição | `serie_contigua` | `RNF-DB-008` | `alvos/contrato-migrations.md` · `contrato` |
 | `CAP-02` | o `down` de cada arquivo derruba exatamente o que o seu `up` criou | `down_completo` | `RNF-DB-008` | `alvos/contrato-migrations.md` · `contrato` |
 | `CAP-03` | nenhuma `REFERENCES` aponta para tabela criada em arquivo posterior | `fk_sem_futuro` | `RNF-DB-008` | `alvos/contrato-migrations.md` · `contrato` |
 | `CAP-04` | `INSERT` de seed só aparece em arquivo posterior ao `CREATE TABLE` da tabela | `seed_depois_da_tabela` | `RNF-DB-008` | `alvos/contrato-migrations.md` · `contrato` |
@@ -62,7 +62,7 @@ cobertas** — e as outras 12 seguem planejadas, sem trocar "planejado" por "cob
 
 | CAP | Capacidade observável | Cenário | Requisito ou verificação | Onde é provada |
 |---|---|---|---|---|
-| `CAP-08` | o documento de catálogo e a série descrevem as mesmas **109** tabelas e **2** views, com schema | `catalogo_igual_a_serie` | `RNF-DB-011` | `alvos/contrato-catalogo.md` · `contrato` (mede as 109 tabelas; as 2 views ficam em `sistema`) |
+| `CAP-08` | o documento de catálogo e a série descrevem as mesmas **110** tabelas e **2** views, com schema | `catalogo_igual_a_serie` | `RNF-DB-011` | `alvos/contrato-catalogo.md` · `contrato` (mede as 110 tabelas; as 2 views ficam em `sistema`) |
 
 ## 4. Sistema — `sistema` (27)
 
@@ -150,7 +150,7 @@ não silenciado.
 | Situação | Quantas | Quais |
 |---|---:|---|
 | com página e alvo escritos | **39** | todas: `CAP-01`–`CAP-07` em `alvos/contrato-migrations.md`; `CAP-08` em `alvos/contrato-catalogo.md`; `CAP-09`–`CAP-19` e `CAP-24`–`CAP-39` em `alvos/sistema-pg.md`; `CAP-20`–`CAP-21` em `alvos/sistema-sessoes.md`; `CAP-22`–`CAP-23` em `alvos/sistema-stack-caps.md` |
-| com alvo escrito e **sem ambiente hoje** | **0** | nenhum: `CAP-08` passou a ter documento e alvo em 2026-12-03; o alvo mede as 109 tabelas e as 2 views continuam em `sistema` |
+| com alvo escrito e **sem ambiente hoje** | **0** | nenhum: `CAP-08` passou a ter documento e alvo em 2026-12-03; o alvo mede as 110 tabelas e as 2 views continuam em `sistema` |
 | com cenário executado e verde | **27** | `CAP-24`–`CAP-36` em `sistema` (verdes em 2026-11-24), `CAP-37` em `runner` (verde desde 2026-11-25; 7/7 em 2026-11-27), `CAP-01`–`CAP-07` em `contrato` (verdes em 2026-12-03), `CAP-20`–`CAP-21` em `sistema` (4/4 em 2026-12-02), `CAP-22`–`CAP-23` em `sistema` (6/6 em 2026-12-02) e `CAP-38` e `CAP-39` em `sistema` (medidos em 2026-12-02) |
 | com cenário escrito e **sem código que o execute** | **0** | nenhuma: `CAP-39` passou a rodar em 2026-12-02 pela sonda `wyd-db-boot` |
 

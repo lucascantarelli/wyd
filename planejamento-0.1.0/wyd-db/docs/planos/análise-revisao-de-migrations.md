@@ -49,7 +49,7 @@ Medição por `grep` nos **37** arquivos de `crates/wyd-db/migrations/` e em `cr
 | Fato | Medição | Comando |
 |---|---|---|
 | série aplicada | **37** arquivos `NNNN_*.sql`, do `0001_bootstrap` ao `0037_portal_consent_rotacao` | `ls crates/wyd-db/migrations/*.sql \| wc -l` |
-| tabelas | 109 `CREATE TABLE` | `grep -c 'CREATE TABLE' crates/wyd-db/migrations/*.sql` |
+| tabelas | 110 `CREATE TABLE` | `grep -c 'CREATE TABLE' crates/wyd-db/migrations/*.sql` |
 | views | 18 `CREATE VIEW`, incluindo as de leitura do portal | `grep -c 'CREATE VIEW' crates/wyd-db/migrations/*.sql` |
 | relações | 100 `REFERENCES` | `grep -c 'REFERENCES' crates/wyd-db/migrations/*.sql` |
 | validação | 433 `CHECK (` | `grep -c 'CHECK (' crates/wyd-db/migrations/*.sql` |

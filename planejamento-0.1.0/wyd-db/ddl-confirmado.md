@@ -33,15 +33,15 @@ de `lacunas.md` em **2026-11-18** (§2.2 de lá): as duas já eram decisão aber
 | Nível | Quantos | Quais |
 |---|---:|---|
 | arquivos 100% | **27** | `0001_bootstrap.sql`, `0002_ops_audit.sql`, `0003_portal_person.sql`, `0004_portal_access.sql`, `0005_game_account.sql`, `0006_game_character.sql`, `0007_game_session.sql`, `0008_game_skills.sql`, `0009_game_inventory.sql`, `0010_game_guild.sql`, `0011_game_economy.sql`, `0012_ops_delivery.sql`, `0013_content_taxonomy.sql`, `0014_content_item.sql`, `0015_content_skill.sql`, `0016_content_world.sql`, `0017_content_rules.sql`, `0018_content_overrides.sql`, `0019_content_maps.sql`, `0020_content_combat.sql`, `0021_content_quests_events.sql`, `0022_game_quests_events.sql`, `0023_views.sql`, `0024_portal_content.sql`, `0025_portal_mfa.sql`, `0027_ops_idempotency.sql`, `0028_portal_market.sql` |
-| tabelas com DDL fechado no total | **109** | 1 de `0001` + 4 de `0002` + 3 de `0003` + 2 de `0004` + 5 de `0005` + 5 de `0006` + 2 de `0007` + 5 de `0008` + 3 de `0009` + 4 de `0010` + 10 de `0011` + 1 de `0012` + 5 de `0013` + 1 de `0014` + 1 de `0015` + 13 de `0019` + 5 de `0021` + 3 de `0022` + 2 de `0024` + 4 de `0025` + 6 de `0026` + 7 de `0028` + 4 de `0030` + 1 de `0031` + 1 de `0033` + 11 de `0034` |
+| tabelas com DDL fechado no total | **110** | 1 de `0001` + 4 de `0002` + 3 de `0003` + 2 de `0004` + 5 de `0005` + 5 de `0006` + 2 de `0007` + 5 de `0008` + 3 de `0009` + 4 de `0010` + 10 de `0011` + 1 de `0012` + 5 de `0013` + 1 de `0014` + 1 de `0015` + 13 de `0019` + 5 de `0021` + 3 de `0022` + 2 de `0024` + 4 de `0025` + 6 de `0026` + 7 de `0028` + 4 de `0030` + 1 de `0031` + 1 de `0033` + 11 de `0034` + 1 de `0039` |
 | tabelas desenhadas e **sem aprovação** | **0** | as 20 de §5.23, §5.25, §5.26 e §5.28 foram aprovadas em 2026-11-21 e as 12 de §5.33/§5.34 em 2026-11-22; o `0029` é view e não conta |
-| tabelas da série | 109 | `plano-migrations.md` §3 (92 originais + 4 do adendo `0030` + 1 do adendo `0031` + 1 do `0033` + 11 do `0034`) |
+| tabelas da série | 110 | `plano-migrations.md` §3 (92 originais + 4 do adendo `0030` + 1 do adendo `0031` + 1 do `0033` + 11 do `0034` + 1 do adendo `0039`) |
 
 Estado de **documentação** e de **aplicação** não é daqui: esta página só diz se o DDL está fechado.
 Quem deriva `planejado`/`provisório`/`pronto` do estado do arquivo é `migrations-checklist.md` §1.2,
 dono único. A coluna `Estado` de §2 cita esse checklist arquivo a arquivo, sem escala própria.
 
-**109 de 109** têm DDL fechado. A série fechada tem **38 arquivos**, de `0001` a `0038`: `0001` a `0024`
+**110 de 110** têm DDL fechado. A série fechada tem **39 arquivos**, de `0001` a `0039`: `0001` a `0024`
 mais os lotes `0025`, `0026`,
 `0028` e `0029`, os adendos `0030` e `0031` e os lotes `0033` e `0034` de 2026-11-22; a
 rodada de 2026-11-21 fechou as 20 tabelas que estavam desenhadas sem aprovação (§5.23, §5.25, §5.26 e
@@ -70,7 +70,7 @@ aprovados em 2026-11-21, com as escolhas de forma registradas no fim de cada se�
 
 ---
 
-## 2. Veredito por arquivo (38 arquivos; a coluna `#` é a numeração histórica)
+## 2. Veredito por arquivo (39 arquivos; a coluna `#` é a numeração histórica)
 
 O estado de cada linha é o de `migrations-checklist.md` §2, citado por arquivo: a derivação é o mapa
 de §1.2 daquele documento, e a coluna `Estado` de lá é a dona. Esta página não mantém escala própria —
@@ -1893,7 +1893,7 @@ conferida contra este texto.
 
 !!! note "Aprovado em 2026-11-20"
     O dono aprovou o desenho na rodada de perguntas de 2026-11-20, na opção **"Sim, aprovar o desenho
-    como está"**. As quatro tabelas entram na conta de §1 (49 de 96 na época; hoje 109 de 109), a série passa a
+    como está"**. As quatro tabelas entram na conta de §1 (49 de 96 na época; hoje 110 de 109), a série passa a
     `0024_portal_content.sql` como 30º arquivo e a página `migrations/0024_portal_content.md` está
     `concluída` no checklist.
 
@@ -2541,7 +2541,7 @@ DROP FUNCTION content.fn_item_catalog_effects();
     O dono aprovou as três escolhas de forma na rodada de perguntas de 2026-11-20, nas opções
     recomendadas: **`delay` e `affect_time` gravados brutos** (o runtime converte), **`class_slug` e
     `lineage_slug` anuláveis** com FK (`NULL` = vínculo não provado) e **`skill_index SMALLINT` como
-    PK** (0–247). A tabela entra na conta de §1 (75 na época, com alvo de 97; hoje 109) e a página `migrations/0015_content_skill.md`
+    PK** (0–247). A tabela entra na conta de §1 (75 na época, com alvo de 97; hoje 110) e a página `migrations/0015_content_skill.md`
     fica `concluída` no checklist.
 
 Uma tabela, 154 linhas no seed de `0018` — 151 do cliente e 3 da Kersef (`plano-migrations.md` §3).
@@ -2639,7 +2639,7 @@ DROP TABLE content.skill_catalog;
     O dono aprovou as duas escolhas de forma na rodada de perguntas de 2026-11-20, nas opções
     recomendadas: **`id` identity com único parcial `(person_id, kind) WHERE revoked_at IS NULL`** e
     **revogação com `revoked_at` + `secret_encrypted = NULL`**. Também aprovou o desenho completo na
-    opção "Sim, aprovar o desenho como está". A tabela entra na conta de §1 (75 na época, com alvo de 97; hoje 109) e a página
+    opção "Sim, aprovar o desenho como está". A tabela entra na conta de §1 (75 na época, com alvo de 97; hoje 110) e a página
     `migrations/0025_portal_mfa.md` fica `concluída` no checklist.
 
 Uma tabela. Fecha a última peça de DDL que o `wyd-portal` pedia: a forma que `A20` reservou
@@ -2765,7 +2765,7 @@ regra do padrão é decisão do dono do padrão.
     definição, FK de item em duas das três tabelas e `map_id` em `world_item_seed`) e **revisou as
     colunas `H` antes de aprovar**: `merchant`, `eff1..eff3`/`effv1..effv3`, os cinco blocos crus,
     `rotate` e o grupo de gerador do NPC foram mantidos. As 13 tabelas entram na conta de §1
-    (75 na época, com alvo de 97; hoje 109) e a página `migrations/0016_content_world.md` fica `concluída` no checklist.
+    (75 na época, com alvo de 97; hoje 110) e a página `migrations/0016_content_world.md` fica `concluída` no checklist.
 
 As 13 tabelas de `plano-migrations.md` §3: `content_source`, `npc_template`, `npc_definition`,
 `npc_shop_item`, `level_item`, `guard_spawn`, `guard_spawn_reward`, `mob_merc`, `game_setting`,
@@ -3161,7 +3161,7 @@ normalização de `mob_merc.items` em tabela filha é lote futuro, não este; o 
 
 !!! note "Aprovado em 2026-11-20"
     O dono respondeu as decisões de forma e deu o "sim" ao conjunto em 2026-11-20. As cinco tabelas
-    entram na conta de §1 (75 na época, com alvo de 97; hoje 109) e a página `migrations/0017_content_rules.md` fica `concluída` no
+    entram na conta de §1 (75 na época, com alvo de 97; hoje 110) e a página `migrations/0017_content_rules.md` fica `concluída` no
     checklist. As colunas seguem `H` até trace do servidor: aprovar o desenho não as promove a `P`.
 
 O escopo (cinco nomes e ordem) é `plano-migrations.md` §3, linha 21: `refine_rate`,
@@ -4901,7 +4901,7 @@ série parcial, o teste de "0 tabela ao fim do `down`" não tem o que medir.
 5. **Não fecha** `0003`/`0005` por ter as tabelas com DDL fechado: arquivo é unidade de aplicação; meio
    arquivo não roda.
 
-**Próximo passo de desenho:** nenhum. As 109 tabelas da série têm coluna desenhada e aprovada, e o que
+**Próximo passo de desenho:** nenhum. As 110 tabelas da série têm coluna desenhada e aprovada, e o que
 resta `bloqueada` são os seis seeds, presos na verificação do dado de origem (`migrations-checklist.md`
 §3). O corte vertical de `plano-migrations.md` §3.2 é execução, não desenho: ele passa quando os oito
 primeiros arquivos forem escritos e aplicados em PG17 efêmero.
@@ -4954,4 +4954,28 @@ Consequências:
 
 ---
 
-*Planejamento. Nenhum SQL foi executado e nenhum arquivo de `crates/` foi criado ou alterado.*
+## 10. Adendo `0039_channel_handoff.sql` (2026-12-17)
+
+A `0039` cria `game.channel_handoff` para o consumo durável/atômico do digest SHA-256 do token de
+troca de canal (`/srv`):
+
+```sql
+CREATE TABLE game.channel_handoff (
+    token_digest BYTEA NOT NULL,
+    group_id     SMALLINT NOT NULL,
+    channel      SMALLINT NOT NULL,
+    expires_at   BIGINT NOT NULL,
+    consumed_at  TIMESTAMPTZ NOT NULL DEFAULT now(),
+    CONSTRAINT pk_channel_handoff PRIMARY KEY (token_digest),
+    CONSTRAINT ck_channel_handoff_digest CHECK (octet_length(token_digest) = 32),
+    CONSTRAINT ck_channel_handoff_grupo CHECK (group_id BETWEEN 0 AND 9),
+    CONSTRAINT ck_channel_handoff_canal CHECK (channel BETWEEN 1 AND 10),
+    CONSTRAINT ck_channel_handoff_expira CHECK (expires_at > 0)
+);
+CREATE INDEX ix_channel_handoff_expira ON game.channel_handoff (expires_at);
+```
+
+O arquivo tem `up`/`down` próprios e foi aplicado em PostgreSQL 17 descartável em 2026-12-17 (`V`). A
+página de migration é [`migrations/0039_channel_handoff.md`](migrations/0039_channel_handoff.md).
+
+*Planejamento. O DDL da série está materializado em `crates/wyd-db/migrations/`; o adendo `0039` foi aplicado em PostgreSQL 17 descartável.*

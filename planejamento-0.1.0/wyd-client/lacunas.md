@@ -82,8 +82,9 @@ segue `LPRT-10` e nunca grava bruto com dados de jogador no repositório.
 
 **A1 autorizada em 2026-11-23 (resposta A).** O dono autorizou implementar o peer da opção A com handshake
 mínimo local, o `ECAP` e a CLI, e executar a captura A1. A CLI existe desde 2026-12-03; a captura real não foi
-executada. `LPRT-03` continua bloqueada até a segunda leitura; `LPRT-06` continua dependente das capturas
-B/C e do seed sintético. Nenhuma lacuna deste sistema fecha com a autorização.
+executada. `LPRT-03`/`LPRT-06` fecharam em 2026-12-16 como decisão de escopo/registro; a captura A1 e as
+capturas B/C com seed sintético seguem evidência operacional pendente. Nenhuma lacuna deste sistema fecha
+com a autorização.
 
 **O desenho técnico do ECAP e o peer de A1 estão fora de D3–D6.** D3 continua sendo a decisão de
 princípio do proxy gravador local, D4 a CLI Rust, D5 o bruto fora do repositório e D6 a segunda leitura.
@@ -96,9 +97,9 @@ A localização e o dono de `wyd-client/tools/` estão decididos; D3–D6 també
 o peer de A1 e a CLI `wyd-captura` existem desde 2026-12-03 (a CLI foi restaurada no workspace em
 2026-12-15); o próximo trabalho é executar a captura A1 com operador e segunda leitura. Em 2026-11-23 o dono escolheu que **QA designado**
 assina a segunda leitura e assumiu ele próprio a função: **Lucas Cantarelli** (dono do produto); o dono do
-`wyd-protocol` é suplente. `LCLI-03` continua bloqueada porque o nome só entra na primeira ficha assinada;
-`wyd-protocol` valida a conformidade do frame com `LPRT-10`, e uma pessoa diferente de quem capturou faz
-a segunda leitura.
+`wyd-protocol` é suplente. `LCLI-03` fechou em 2026-12-16 como decisão de escopo/registro; a primeira
+ficha assinada (com o nome do operador) segue evidência operacional pendente; `wyd-protocol` valida a
+conformidade do frame com `LPRT-10`, e uma pessoa diferente de quem capturou faz a segunda leitura.
 
 **Salvaguardas adotadas para A:** (1) usar apenas conta e personagem de teste, com valores sintéticos;
 nunca abrir sessão de produção nem capturar tráfego de terceiros; (2) usar servidor local ou proxy sob

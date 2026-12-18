@@ -1,13 +1,16 @@
 //! Arquivo de contas de desenvolvimento do login CPSock.
 //!
 //! O binário prepara o arquivo `login:hash-argon2id` no start quando o login está ligado: se o
-//! caminho já existe e não está vazio, ele é usado sem alteração; se não existe, a conta de dev
-//! vem de `WYD_SERVER_LOGIN_USER`/`WYD_SERVER_LOGIN_PASSWORD` e só o hash é gravado. Nunca entra
-//! senha em claro no arquivo nem em log.
+//! caminho já existe e não está vazio, ele é usado sem alteração; se não existe, as contas vêm do
+//! arquivo declarado em `WYD_SERVER_ACCOUNTS_SEED` (todas as linhas `login:hash`) ou, sem ele, da
+//! conta única de `WYD_SERVER_LOGIN_USER`/`WYD_SERVER_LOGIN_PASSWORD`; só o hash é gravado. Nunca
+//! entra senha em claro no arquivo nem em log.
 
 use std::fs::{self, OpenOptions};
 use std::io::Write;
 use std::path::{Path, PathBuf};
+
+use argon2::password_hash::phc::PasswordHash;
 
 use crate::adaptador::saida::arquivo::hash_de_senha;
 use crate::dominio::canal::{FeatureFlags, FEATURE_LOGIN};
@@ -26,7 +29,8 @@ enum Estado {
 /// # Errors
 ///
 /// Devolve a linha `event=fatal ...` quando o arquivo existente está vazio, falta credencial de
-/// desenvolvimento ou o hash/escrita falha; o chamador registra a linha e mantém o login desligado.
+/// desenvolvimento, o arquivo de declaração está ausente/vazio/inválido ou o hash/escrita falha; o
+/// chamador registra a linha e mantém o login desligado.
 pub(super) fn preparar(
     flags: &FeatureFlags,
     login: &Login,
@@ -35,42 +39,64 @@ pub(super) fn preparar(
     if !flags.is_enabled(FEATURE_LOGIN) {
         return Ok(());
     }
-    let usuario = &credenciais.usuario;
-    let senha = &credenciais.senha;
-    match garantir_arquivo(Path::new(&login.contas), usuario, senha)? {
+    let estado = match credenciais.seed.as_deref() {
+        Some(seed) => garantir_arquivo_do_seed(Path::new(&login.contas), Path::new(seed))?,
+        None => garantir_arquivo(
+            Path::new(&login.contas),
+            &credenciais.usuario,
+            &credenciais.senha,
+        )?,
+    };
+    match estado {
         Estado::Existentes => eprintln!(
             "event=info motivo=contas_existentes arquivo={}",
             login.contas
         ),
-        Estado::Geradas => eprintln!(
-            "event=info motivo=contas_geradas arquivo={} usuario={usuario}",
-            login.contas
-        ),
+        Estado::Geradas => {
+            if credenciais.seed.is_some() {
+                eprintln!(
+                    "event=info motivo=contas_geradas arquivo={} origem=seed",
+                    login.contas
+                );
+            } else {
+                eprintln!(
+                    "event=info motivo=contas_geradas arquivo={} usuario={}",
+                    login.contas, credenciais.usuario
+                );
+            }
+        }
     }
     Ok(())
 }
 
+fn verificar_existente(caminho: &Path) -> Result<Option<Estado>, String> {
+    if !caminho.exists() {
+        return Ok(None);
+    }
+    let metadata = fs::metadata(caminho).map_err(|erro| {
+        format!(
+            "event=fatal motivo=contas_ilegiveis arquivo={} erro={erro}",
+            caminho.display()
+        )
+    })?;
+    if !metadata.is_file() {
+        return Err(format!(
+            "event=fatal motivo=contas_invalidas arquivo={}",
+            caminho.display()
+        ));
+    }
+    if metadata.len() == 0 {
+        return Err(format!(
+            "event=fatal motivo=contas_vazias arquivo={}",
+            caminho.display()
+        ));
+    }
+    Ok(Some(Estado::Existentes))
+}
+
 fn garantir_arquivo(caminho: &Path, usuario: &str, senha: &str) -> Result<Estado, String> {
-    if caminho.exists() {
-        let metadata = fs::metadata(caminho).map_err(|erro| {
-            format!(
-                "event=fatal motivo=contas_ilegiveis arquivo={} erro={erro}",
-                caminho.display()
-            )
-        })?;
-        if !metadata.is_file() {
-            return Err(format!(
-                "event=fatal motivo=contas_invalidas arquivo={}",
-                caminho.display()
-            ));
-        }
-        if metadata.len() == 0 {
-            return Err(format!(
-                "event=fatal motivo=contas_vazias arquivo={}",
-                caminho.display()
-            ));
-        }
-        return Ok(Estado::Existentes);
+    if let Some(estado) = verificar_existente(caminho)? {
+        return Ok(estado);
     }
 
     if usuario.is_empty() || senha.is_empty() {
@@ -87,6 +113,70 @@ fn garantir_arquivo(caminho: &Path, usuario: &str, senha: &str) -> Result<Estado
         return Err("event=fatal motivo=hash_invalido".to_string());
     }
 
+    criar_pasta(caminho)?;
+    escrever_temporario(caminho, &format!("{usuario}:{hash}\n"))?;
+    Ok(Estado::Geradas)
+}
+
+fn garantir_arquivo_do_seed(caminho: &Path, seed: &Path) -> Result<Estado, String> {
+    if let Some(estado) = verificar_existente(caminho)? {
+        return Ok(estado);
+    }
+    let texto = fs::read_to_string(seed).map_err(|erro| {
+        format!(
+            "event=fatal motivo=contas_seed_ilegivel arquivo={} erro={erro}",
+            seed.display()
+        )
+    })?;
+    let mut linhas = Vec::new();
+    for (indice, linha) in texto.lines().enumerate() {
+        let linha = linha.trim();
+        if linha.is_empty() || linha.starts_with('#') {
+            continue;
+        }
+        let (login, hash) = linha.split_once(':').ok_or_else(|| {
+            format!(
+                "event=fatal motivo=contas_seed_invalido arquivo={} linha={} motivo=esperado_login_hash",
+                seed.display(),
+                indice + 1
+            )
+        })?;
+        let login = login.trim();
+        let hash = hash.trim();
+        if !usuario_valido(login) {
+            return Err(format!(
+                "event=fatal motivo=usuario_invalido arquivo={} linha={}",
+                seed.display(),
+                indice + 1
+            ));
+        }
+        if !hash.starts_with("$argon2id$") || PasswordHash::new(hash).is_err() {
+            return Err(format!(
+                "event=fatal motivo=hash_invalido arquivo={} linha={}",
+                seed.display(),
+                indice + 1
+            ));
+        }
+        linhas.push(format!("{login}:{hash}\n"));
+    }
+    if linhas.is_empty() {
+        return Err(format!(
+            "event=fatal motivo=contas_seed_vazio arquivo={}",
+            seed.display()
+        ));
+    }
+    criar_pasta(caminho)?;
+    escrever_temporario(caminho, &linhas.concat())?;
+    Ok(Estado::Geradas)
+}
+
+fn usuario_valido(usuario: &str) -> bool {
+    !usuario.is_empty()
+        && usuario.len() <= 16
+        && !usuario.chars().any(|c| c == ':' || c.is_control())
+}
+
+fn criar_pasta(caminho: &Path) -> Result<(), String> {
     if let Some(pai) = caminho.parent() {
         if !pai.as_os_str().is_empty() {
             fs::create_dir_all(pai).map_err(|erro| {
@@ -97,14 +187,7 @@ fn garantir_arquivo(caminho: &Path, usuario: &str, senha: &str) -> Result<Estado
             })?;
         }
     }
-    escrever_temporario(caminho, &format!("{usuario}:{hash}\n"))?;
-    Ok(Estado::Geradas)
-}
-
-fn usuario_valido(usuario: &str) -> bool {
-    !usuario.is_empty()
-        && usuario.len() <= 16
-        && !usuario.chars().any(|c| c == ':' || c.is_control())
+    Ok(())
 }
 
 fn temporario_de(caminho: &Path) -> PathBuf {
@@ -147,132 +230,4 @@ fn escrever_temporario(caminho: &Path, conteudo: &str) -> Result<(), String> {
 }
 
 #[cfg(test)]
-mod testes {
-    use super::*;
-    use crate::adaptador::saida::arquivo::Contas;
-    use crate::porta::contas::FonteContas;
-    use std::env;
-    use std::sync::atomic::{AtomicUsize, Ordering};
-
-    static SEQ: AtomicUsize = AtomicUsize::new(0);
-
-    struct Pasta(PathBuf);
-
-    impl Pasta {
-        fn nova() -> Self {
-            let numero = SEQ.fetch_add(1, Ordering::Relaxed);
-            let caminho =
-                env::temp_dir().join(format!("wyd-server-contas-{}-{numero}", std::process::id()));
-            let _ = fs::remove_dir_all(&caminho);
-            fs::create_dir_all(&caminho).expect("pasta temporária");
-            Self(caminho)
-        }
-
-        fn contas(&self) -> PathBuf {
-            self.0.join("contas.dev")
-        }
-    }
-
-    impl Drop for Pasta {
-        fn drop(&mut self) {
-            let _ = fs::remove_dir_all(&self.0);
-        }
-    }
-
-    #[test]
-    fn cria_arquivo_com_hash_argon2id_e_sem_senha_em_claro() {
-        let pasta = Pasta::nova();
-        let caminho = pasta.contas();
-        assert!(matches!(
-            garantir_arquivo(&caminho, "teste01", "senha-secreta"),
-            Ok(Estado::Geradas)
-        ));
-        let texto = fs::read_to_string(&caminho).expect("arquivo gerado");
-        assert!(texto.starts_with("teste01:$argon2id$"), "{texto}");
-        assert!(!texto.contains("senha-secreta"), "{texto}");
-        let fonte = Contas::de_arquivo(&caminho).expect("fonte");
-        let autenticada = fonte
-            .conferir("teste01", b"senha-secreta\0")
-            .expect("conta gerada autentica");
-        assert_eq!(autenticada.login(), "teste01");
-        assert!(!temporario_de(&caminho).exists());
-        #[cfg(unix)]
-        {
-            use std::os::unix::fs::PermissionsExt;
-            let modo = fs::metadata(&caminho)
-                .expect("metadata")
-                .permissions()
-                .mode();
-            assert_eq!(modo & 0o077, 0, "arquivo de contas deve ser privado");
-        }
-    }
-
-    #[test]
-    fn preserva_arquivo_existente_sem_sobrescrever() {
-        let pasta = Pasta::nova();
-        let caminho = pasta.contas();
-        fs::write(&caminho, "existente\n").expect("arquivo prévio");
-        assert!(matches!(
-            garantir_arquivo(&caminho, "teste01", "outra"),
-            Ok(Estado::Existentes)
-        ));
-        assert_eq!(
-            fs::read_to_string(&caminho).expect("conteúdo"),
-            "existente\n"
-        );
-    }
-
-    #[test]
-    fn arquivo_vazio_falha() {
-        let pasta = Pasta::nova();
-        let caminho = pasta.contas();
-        fs::write(&caminho, "").expect("arquivo vazio");
-        let erro = garantir_arquivo(&caminho, "teste01", "senha").expect_err("deve falhar");
-        assert!(erro.contains("motivo=contas_vazias"), "{erro}");
-    }
-
-    #[test]
-    fn credencial_ausente_falha_sem_criar_arquivo() {
-        let pasta = Pasta::nova();
-        for (indice, (usuario, senha)) in [("", "senha"), ("teste01", "")].into_iter().enumerate() {
-            let caminho = pasta.0.join(format!("contas-{indice}.dev"));
-            let erro = garantir_arquivo(&caminho, usuario, senha).expect_err("deve falhar");
-            assert!(erro.contains("motivo=credencial_ausente"), "{erro}");
-            assert!(!caminho.exists());
-        }
-    }
-
-    #[test]
-    fn usuario_invalido_falha() {
-        let pasta = Pasta::nova();
-        let caminho = pasta.contas();
-        for usuario in ["com:dois", "linha\nquebrada", "12345678901234567"] {
-            let erro = garantir_arquivo(&caminho, usuario, "senha").expect_err("deve falhar");
-            assert!(erro.contains("motivo=usuario_invalido"), "{erro}");
-            assert!(!caminho.exists());
-        }
-    }
-
-    #[test]
-    fn preparar_respeita_flag_de_login() {
-        let pasta = Pasta::nova();
-        let caminho = pasta.contas();
-        let login = Login {
-            bind: "127.0.0.1:0".to_string(),
-            contas: caminho.to_string_lossy().into_owned(),
-        };
-        let credenciais = Credenciais {
-            usuario: "teste01".to_string(),
-            senha: "senha-secreta".to_string(),
-        };
-        let desligado = FeatureFlags::with_tokens(&["-login"]);
-        assert!(preparar(&desligado, &login, &credenciais).is_ok());
-        assert!(!caminho.exists());
-
-        let ligado = FeatureFlags::with_tokens(&["login"]);
-        assert!(preparar(&ligado, &login, &credenciais).is_ok());
-        let texto = fs::read_to_string(&caminho).expect("arquivo gerado");
-        assert!(texto.starts_with("teste01:$argon2id$"), "{texto}");
-        assert!(!texto.contains("senha-secreta"), "{texto}");
-    }
-}
+mod testes;

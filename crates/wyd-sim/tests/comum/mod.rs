@@ -32,6 +32,14 @@ pub fn numero(valor: &Value, chave: &str, fixture: &str) -> u32 {
         .unwrap_or_else(|_| panic!("{fixture}: {chave} fora de u32"))
 }
 
+/// Extrai um inteiro `u64` de campo obrigatório.
+pub fn numero_u64(valor: &Value, chave: &str, fixture: &str) -> u64 {
+    valor
+        .get(chave)
+        .and_then(Value::as_u64)
+        .unwrap_or_else(|| panic!("{fixture}: campo {chave} ausente ou não inteiro"))
+}
+
 /// Extrai um booleano de campo obrigatório.
 pub fn booleano(entrada: &Value, chave: &str, fixture: &str) -> bool {
     entrada

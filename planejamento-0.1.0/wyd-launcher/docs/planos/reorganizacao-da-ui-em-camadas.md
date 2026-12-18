@@ -236,7 +236,10 @@ MSVC; `cargo test -p wyd-launcher-ui` e `cargo check -p wyd-launcher-ui` foram e
 nesta entrega, mas não provam janela, diálogo, WebView nem empacotamento Windows. O smoke Windows /
 WebView (`U5`) foi pulado por bloqueio de ambiente e precisa ser registrado em máquina Windows antes
 da release da janela. A cobertura de 70% ainda não foi remedida nesta entrega; o próximo item da UI
-é `U5` (bloqueado por Windows) e o próximo item não bloqueado da fila é `C4` do `wyd-core`.
+é `U5` (bloqueado por Windows/MSVC/WebView2) e não há item não bloqueado no launcher. O próximo item
+executável da fila global é a `N3` do `wyd-net`, desbloqueada pela medição `LNET-01` de 2026-12-17
+(a `S3` do `wyd-sim` fechou em 2026-12-17); `LLCH-04` depende de Windows/NSIS
+e `Q-LC-1/2/4`/`G-19` dependem de captura, aceite de byte/rota de canais e texto do portal.
 
 Metas de cobertura: **70% de linha** para estado, comandos e tratamento de erro sem WebView, com
 `cargo llvm-cov -p wyd-launcher-ui`; **100% das transições de estado** e **100% dos comandos** com

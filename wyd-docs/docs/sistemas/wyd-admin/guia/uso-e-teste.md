@@ -7,9 +7,14 @@
 ## 1. Rodar o processo hoje
 
 ```bash
+# Material de dev do mTLS (ADR-OPS-0022): gera .certs/{ca,server,client}.{crt,key}
+wyd-ops/scripts/ca/gerar.sh
 WYD_DB_URL_ADMIN='postgres://wyd_admin:test@127.0.0.1:5432/wyd' \
-  WYD_SERVER_CONTROL_URLS='1:1=http://127.0.0.1:7101/internal/v1/control' \
+  WYD_SERVER_CONTROL_URLS='1:1=https://127.0.0.1:7111/internal/v1/control' \
   WYD_SERVER_CONTROL_TOKEN='segredo-do-elo' \
+  WYD_SERVER_CONTROL_TLS_CA='.certs/ca.crt' \
+  WYD_SERVER_CONTROL_TLS_CLIENT_CERT='.certs/client.crt' \
+  WYD_SERVER_CONTROL_TLS_CLIENT_KEY='.certs/client.key' \
   cargo run --manifest-path crates/wyd-admin/Cargo.toml            # sobe em 127.0.0.1:7600
 WYD_DB_URL_ADMIN='postgres://wyd_admin:test@127.0.0.1:5432/wyd' \
   WYD_GATEWAY_BIND=127.0.0.1:7610 cargo run --manifest-path crates/wyd-admin/Cargo.toml
@@ -39,16 +44,26 @@ Cada ação reconhecida emite uma linha JSON no `stdout` com `event`, `service`,
 e `/ready` não geram linha. A nota do kick é validada, mas não é persistida nem registrada.
 
 O kick e o broadcast precisam do elo com o `wyd-server`: `WYD_SERVER_CONTROL_URLS` mapeia
-`grupo:canal` para o endpoint completo de controle e `WYD_SERVER_CONTROL_TOKEN` é o segredo desse
-elo. Sem destinos configurados, as duas rotas respondem `503 ADM_SERVER_UNAVAILABLE` sem escrita. A
-URL malformada é fatal na subida; o teste unitário do cliente sobe um servidor HTTP local e prova
-corpo, `Authorization` e soma de `delivered_to`.
+`grupo:canal` para o endpoint completo de controle (`https://`) e `WYD_SERVER_CONTROL_TOKEN` é o segredo
+desse elo. O transporte é **mTLS TLS 1.3 obrigatório** (`ADR-OPS-0022`): o admin apresenta
+`WYD_SERVER_CONTROL_TLS_CLIENT_CERT`/`_CLIENT_KEY` e confia em `WYD_SERVER_CONTROL_TLS_CA`; URL `http://`,
+URL malformada ou material TLS ausente/inválido é fatal na subida. Sem destinos configurados, as duas
+rotas respondem `503 ADM_SERVER_UNAVAILABLE` sem escrita; handshake recusado também vira `503` sem
+escrita. O consumo no CPSock (`kick`/`broadcast`) existe desde 2026-12-17, o passo 6 do `wyd-server`
+consome o deslocamento puro do `wyd-sim` (`LSIM-09`) desde o mesmo dia e o próximo item da fila do
+servidor, catálogo de mapas/cena jogável, está bloqueado por fonte/curadoria (`wyd-server/lacunas.md`
+§19); `economy/repasse` foi decidido em 2026-12-17 pela opção A e fica fora do `wyd-server` (não há
+fluxo de economia definido no planejamento do servidor). O teste unitário do cliente sobe um servidor
+TLS local com CA efêmera (`rcgen`) e prova corpo, `Authorization`, identidade de cliente e soma de
+`delivered_to`.
 
 No Compose de desenvolvimento o `gateway` recebe
-`WYD_SERVER_CONTROL_URLS=1:1=http://server-canal-1:7101/internal/v1/control,1:2=http://server-canal-2:7102/internal/v1/control`
-e o token local. **Isso ainda não torna kick/broadcast funcionais:** o endpoint de controle do
-`wyd-server` não existe, então a chamada real responde `503`; a lacuna está registrada em
-[`wyd-server` — visão geral](../../wyd-server/index.md) e em `crates/wyd-server/src/control/mod.rs`.
+`WYD_SERVER_CONTROL_URLS=1:1=https://server-canal-1:7111/internal/v1/control,1:2=https://server-canal-2:7112/internal/v1/control`,
+o token local e os caminhos `/run/wyd/certs/{ca.crt,client.crt,client.key}` montados read-only de
+`.certs/` (gerado por `wyd-ops/scripts/ca/gerar.sh`; `ca.key` não é montada). O listener TLS do controle
+vive em `crates/wyd-server/src/adaptador/entrada/http/controle_tls.rs` (bind `7111`/`7112`; sondas
+seguem HTTP em `7101`/`7102`) e o CPSock consome a fila enquanto o listener está no ar (ver
+[`wyd-server` — visão geral](../../wyd-server/index.md)).
 
 ## 2. Chamar uma rota
 
@@ -106,11 +121,12 @@ O checklist de componentes (quem chama quem, o que não pode violar) está em
 
 ## 5. O que ainda não dá para fazer
 
-- **Kick e broadcast contra um processo real do `wyd-server`:** o endpoint de controle é obrigação do
-  plano daquele sistema e ainda não existe; o elo do admin está implementado contra a decisão
-  `LAC-ADM-03` e provado com dublê e com um servidor HTTP local. O Compose dev já tem as URLs e o
-  token, mas um `POST /internal/v1/control` no canal recebe `405`; o gateway devolve `503` e não há
-  prova ponta a ponta de entrega.
+- **Kick e broadcast contra um processo real do `wyd-server`:** o endpoint `POST /internal/v1/control`
+  existe e responde `200` com `delivered_to`; o consumo pelo CPSock entrou em 2026-12-17 (`lacunas.md`
+  §18): `broadcast` entrega `MessagePanel` em CP1252 no escopo do processo e `kick` encerra a sessão alvo
+  com release `Admin`. O elo do admin segue provado com dublê/servidor local e o consumo tem testes de fio
+  no CPSock em memória; falta apenas a prova ponta a ponta com processo real + PostgreSQL + cliente
+  `WYD.exe` (operador/ambiente) e o gateway dev sem `503`.
 - **Coleta do log por um agregador:** o evento sai no `stdout`; o envio para um coletor externo é
   operação do `wyd-ops` e ainda não tem destino configurado. A cobertura, ao contrário, já é medida no
   CI pelo job `coverage-admin`.

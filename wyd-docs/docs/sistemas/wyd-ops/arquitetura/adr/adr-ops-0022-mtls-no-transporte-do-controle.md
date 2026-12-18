@@ -4,7 +4,7 @@
 > Público: Arquitetura, `wyd-ops`, `wyd-admin` e `wyd-server`
 > Dono: `wyd-ops` (com aprovação de `wyd-admin` e `wyd-server`)
 
-**Estado:** aceito.
+**Estado:** aceito e implementado em 2026-12-18 pela `FATIA-002` (opção B aprovada pelo dono, sem alterar CI; o teste de handshake gera a CA efêmera com `rcgen`).
 **Fatia:** `planejamento-0.1.0/wyd-ops/docs/planos/fatia-002-mtls-admin-server.md` (aceita; fora do caminho wire-first).
 
 ## Contexto
@@ -25,7 +25,7 @@ $ grep -rln 'rustls\|Tls' crates/wyd-admin/src crates/wyd-server/src | wc -l
 0
 $ grep -rn '\.pem\|certificad\|openssl\|rcgen' docker-compose*.yml wyd-ops/scripts | wc -l
 0
-$ grep -o 'http://server-canal[^,]*' docker-compose.dev.yml
+$ grep -o 'http://server-canal[^,]*' docker-compose.yml
 http://server-canal-1:7101/internal/v1/control
 http://server-canal-2:7102/internal/v1/control
 $ grep -c '#\[test\]\|#\[tokio::test\]' crates/wyd-admin/tests/sistema/kick_broadcast.rs
@@ -40,8 +40,10 @@ O que a medição prova, item por item:
 | **nenhum** listener TLS em `crates/*/src` | `grep -rln 'TlsAcceptor\|rustls\|ServerConfig' crates/*/src \| wc -l` | `0` |
 | admin/server não tocam TLS no código | `grep -rln 'rustls\|Tls' crates/wyd-admin/src crates/wyd-server/src \| wc -l` | `0` |
 | **nenhum** material de certificado | `grep -rn '\.pem\|certificad\|openssl\|rcgen' docker-compose*.yml wyd-ops/scripts \| wc -l` | `0` |
-| elo real é `http://` na porta das sondas | `grep -o 'http://server-canal[^,]*' docker-compose.dev.yml` | as duas URLs acima, sem `https` |
+| elo real é `http://` na porta das sondas | `grep -o 'http://server-canal[^,]*' docker-compose.yml` (linha de base) | as duas URLs acima, sem `https` |
 | cenários atuais do elo | `grep -c '#\[test\]\|#\[tokio::test\]' crates/wyd-admin/tests/sistema/kick_broadcast.rs` | `12` |
+
+> A linha de base acima é de 2026-12-07; o arquivo `docker-compose.dev.yml` citado na época foi substituído por `docker-compose.yml` + `docker-compose.override.yml`. A entrega de 2026-12-18 está no §"Estado da entrega".
 
 Estado das promessas:
 
@@ -119,14 +121,21 @@ grep -rln 'TlsAcceptor' crates/wyd-server/src
 grep -rn 'Identity\|add_root_certificate' crates/wyd-admin/src
 # 3. handshake: positivo + negativos (sem cert, CA errada, hostname errado)
 cargo test -p wyd-server --test controle_tls
-# 4. o contrato não mudou
-cargo test -p wyd-admin --test sistema kick_broadcast
+# 4. o contrato não mudou (cenários sobre HTTPS/mTLS real; exige PostgreSQL 17 e DSNs de teste)
+cargo test -p wyd-admin --features pg --test sistema kick_broadcast -- --test-threads=1
 # 5. build do site
 make doc-build
 ```
 
 O DoD completo — handshake positivo e negativos, ack `200`, `401`/`403` preservados, sondas verdes sem
 certificado — é o `## DoD` da fatia: `planejamento-0.1.0/wyd-ops/docs/planos/fatia-002-mtls-admin-server.md`.
+
+## Estado da entrega (2026-12-18)
+
+- `wyd-server`: `adaptador/entrada/http/controle_tls.rs` + `bootstrap/controle_tls.rs`; listener TLS 1.3 no bind `WYD_SERVER_CONTROL_BIND` (padrão `127.0.0.1:7111`/`7112`) com `WebPkiClientVerifier` sobre `WYD_SERVER_CONTROL_TLS_CA`; falha fechada no boot sem certificado/chave/CA; sondas seguem HTTP em `WYD_SERVER_HEALTH_BIND` e respondem `404` no caminho do controle.
+- `wyd-admin`: `adaptadores/saida/wyd_server/{configuracao,cliente_controle}.rs` exigem `https://`, CA e identidade de cliente (`WYD_SERVER_CONTROL_TLS_CA`, `_CLIENT_CERT`, `_CLIENT_KEY`); sem material o boot falha; handshake recusado continua `503`.
+- `wyd-ops`: `wyd-ops/scripts/ca/gerar.sh` gera CA/servidor/cliente de dev em `.certs/` (montado read-only por arquivo; `ca.key` não é montada), Compose/override publicam o controle em `7111`/`7112` e `.env.example`/`ADR-OPS-0011` estão atualizados. O job de CI com CA efêmera (opção A) fica adiado por restrição de CI.
+- Verificação `pg` (2026-12-18): `crates/wyd-admin/tests/comum/tls.rs` gera a CA servidor/cliente efêmeros (`rcgen`) e um servidor TLS 1.3 com cliente obrigatório; `kick_broadcast.rs` exercita o `ClienteControle` real em dois destinos `https://` (`1:1`/`1:2`) com token, CA e identidade de cliente. Contra PostgreSQL 17.12 descartável, `kick_broadcast` passou 12/12 e o alvo `sistema` 97/97.
 
 ## Referências
 

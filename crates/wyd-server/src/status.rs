@@ -7,6 +7,8 @@
 //! isso o corpo é separado por `\n`, nunca por `,`. A sonda UDP de 4 bytes
 //! (`01 02 03 04`) é ecoada na mesma porta do CPSock (TCP e UDP convivem).
 
+use std::net::UdpSocket;
+
 pub use crate::aplicacao::publicar_status::{online_por_canal, render_status_body};
 
 /// Eco da sonda UDP: devolve os bytes recebidos sem alteração.
@@ -19,6 +21,22 @@ pub fn eco_udp(datagrama: &[u8]) -> Vec<u8> {
 
 /// Constante da sonda UDP do cliente 7662.
 pub const SONDA_UDP: [u8; 4] = [0x01, 0x02, 0x03, 0x04];
+
+/// Ecoa cada datagrama recebido para a origem, sem alterar os bytes.
+///
+/// Roda em thread própria presa ao socket; usada pelo CPSock de produção e pelo ECAP.
+pub fn servir_sonda_udp(socket: UdpSocket) {
+    let mut buf = [0u8; 64];
+    loop {
+        match socket.recv_from(&mut buf) {
+            Ok((n, origem)) => {
+                let _ = socket.send_to(&buf[..n], origem);
+            }
+            Err(erro) if erro.kind() == std::io::ErrorKind::Interrupted => continue,
+            Err(_) => break,
+        }
+    }
+}
 
 #[cfg(test)]
 mod testes {

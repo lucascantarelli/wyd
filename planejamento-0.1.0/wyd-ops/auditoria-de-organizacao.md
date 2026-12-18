@@ -55,17 +55,17 @@ A tabela abaixo não repete o checklist fechado em §2. Ela lista o que ainda fa
 
 | Sistema | O que já existe | O que ainda falta (não é organização) |
 |---|---|---|
-| `wyd-db` | fronteira, contratos, 18 `RF` + 14 `RNF`, 37 páginas de `src/`, 12 de `tests/`, 42 de roadmap, verificação | **141** atos de `docs/` pendentes de aceite editorial; seis seeds de conteúdo escritos e aplicados desde 2026-12-03; código limitado às páginas `aceitas`. |
-| `wyd-admin` | fronteira, contrato C4, 15 `RF` + 5 `RNF`, árvore de `src/`/`tests/` em `componentes.md`, plano de testes, 10 fatias com DoD, verificação | Revisão do contrato pelo BFF do portal; implementação do canal de controle. |
-| `wyd-portal` | fronteira, contratos, 33 `RF` + 10 `RNF`, roadmap com fatias, verificação, 9 páginas de `docs/`, árvore e plano de teste na segunda passada | BFF, agendador, alerta e schema de leilão/armaria não implementados. |
-| `wyd-protocol` | fronteira, 6 contratos de fio, 6 páginas de `docs/`, roadmap de fases, verificação, `RF-PRT`/`RNF-PRT` e árvore na segunda passada | `LPRT-03` e `LPRT-06` dependem de captura A1; 5 de 131 páginas escritas. |
-| `wyd-net` | fronteira, 7 contratos (6 decididos), 3 páginas, verificação, `RF-NET`/`RNF-NET`, árvore, teste e roadmap na segunda passada | `LNET-01` continua medição; tarefa em `docs/planos/medicoes-lnet-01-lbot-03.md`. |
-| `wyd-core` | fronteira, 6 contratos (C4 decidida), 4 páginas, verificação, `RF-CORE`/`RNF-CORE`, árvore, teste e roadmap na segunda passada | Catálogo funcional do primeiro domínio; fórmulas/fixtures do `wyd-sim`. |
-| `wyd-server` | fronteira, 7 contratos, 4 páginas, spec do ECAP, verificação, `RF-SRV`/`RNF-SRV`, árvore, teste e roadmap na segunda passada | A1 e o peer continuam implementação pendente. |
-| `wyd-sim` | fronteira, 4 contratos, 3 páginas, verificação, `RF-SIM`/`RNF-SIM`, árvore, teste e roadmap na segunda passada | Fórmulas e fixtures determinísticas não escritas. |
-| `wyd-launcher` | fronteira, 6 contratos (4 decididos), 3 páginas, verificação, `RF-LCH`/`RNF-LCH`, árvore, teste e roadmap na segunda passada | Artefato de release (instalador/updater) não produzido. |
-| `wyd-client` | fronteira, 5 contratos, 5 páginas, inventário e registro medidos, verificação, `RF-CLI`/`RNF-CLI`, árvore, teste e roadmap na segunda passada | `LCLI-03`/`LCLI-05` e a segunda leitura seguem abertas; `LCLI-02` fechou em 2026-11-25; distribuição congelada. |
-| `wyd-bots` | fronteira, 5 contratos (B1–B5), 3 páginas, verificação, `RF-BOT`/`RNF-BOT`, árvore, teste e roadmap na segunda passada | `LBOT-03` continua medição; tarefa em `docs/planos/medicoes-lnet-01-lbot-03.md`. |
+| `wyd-db` | fronteira, contratos, 18 `RF` + 14 `RNF`, 37 páginas de `src/`, 12 de `tests/`, 42 de roadmap, verificação | `W0`–`W5` e `B0`–`B5` concluídos (`V`, 2026-12-17): 146 `.rs` em `src/` (16.422 linhas), 39 migrations, 110 tabelas, 7 seeds (`B4` aceito em 2026-12-13), `SCHEMA_VERSION = 39`; sem pendência executável no repositório; `A11`/`A20`/`M21` dependem de captura/titular. |
+| `wyd-admin` | fronteira, contrato C4, 15 `RF` + 5 `RNF`, árvore de `src/`/`tests/` em `componentes.md`, plano de testes, 10 fatias com DoD, verificação | `P0`–`P6` concluídos em 2026-12-12 (`V`, 2026-12-17): 125 `.rs` em `src/` (12.967 linhas), 29 arquivos de teste, 0 chamadas `sqlx` em `src/`, nenhum módulo acima de 300 linhas; dependências externas: custódia real/carga de anúncios (`LAC-POR-09`/`LAC-POR-10`) e `G-18`. |
+| `wyd-portal` | fronteira, contratos, 33 `RF` + 10 `RNF`, roadmap com fatias, verificação, 9 páginas de `docs/`, árvore e plano de teste na segunda passada | `P0`–`P7` concluídos em 2026-12-12/14 (`V`, 2026-12-17): 19 páginas Next.js, 22 rotas de API, 128 arquivos em `src/`; `G-18` (cash shop) bloqueado por provedor externo/tabelas ausentes; `A20`/`M21` seguem `EXT`; `LAC-POR-09` (agendador de leilão) é operação do `wyd-ops`. |
+| `wyd-protocol` | fronteira, 6 contratos de fio, 6 páginas de `docs/`, roadmap de fases, verificação, `RF-PRT`/`RNF-PRT` e árvore na segunda passada | `P0`–`P5` executadas em 2026-12-17 (`V`): 37 `.rs` em `src/` (5833 linhas), 10 `.rs` de teste, 106 testes verdes, 28 layouts; `LPRT-03`/`LPRT-06` fechadas em 2026-12-16 como decisão de escopo/registro; captura A1 e golden seguem evidência operacional pendente. |
+| `wyd-net` | fronteira, 7 contratos (6 decididos), 3 páginas, verificação, `RF-NET`/`RNF-NET`, árvore, teste e roadmap na segunda passada | `LNET-01` fechada pela medição em 2026-12-17 (`medicoes-lnet-01-lbot-03.md` §4.6.2); `N3` fechada em 2026-12-17 (portas/aplicação, perfil medido no listener CPSock, recusa tipada, 50 testes verdes e cobertura); `N4` fechada em 2026-12-17 (adaptador Tokio consumido pelo CPSock; revisão da `N4` em 2026-12-18 corrigiu o prazo total do handshake, adicionou testes, ajustou o listener CPSock, aplicou o prazo ocioso medido à escrita do `EscritorTokio` e de `ConexaoDeRede::escrever` e cobriu EOF prematuro em `ler_exato`; a revisão da escrita em 2026-12-18 fechou a isenção da escrita crua (porta só com `escrever_com_timeout`, primitivo único `escrever_na_metade_com_prazo`, `ConexaoTokio::escritor` interno, `EscritorTokio::escrever_com_limite` limitado ao perfil e `SessaoDeRede::escrever` por fase); a revisão no workspace (2026-12-18) fechou a sonda em `Transporte::escrever_com_timeout`/`ler_com_timeout` com `timeout_handshake_ms` e `sondar_caminho` para `/ready`, removeu a escrita crua dos testes da sonda e de `tests/adaptador_tokio.rs` e confirmou `cargo check -p wyd-net -p wyd-server -p wyd-admin --all-targets` = 0; 78 testes verdes no estado atual, 35 `.rs`/2775 linhas/89 funções públicas, cobertura de 2026-12-17 em 89,03% linhas/89,77% regiões não remedida após as revisões e loopback na §4.6.4); `N5` fechada em 2026-12-17 (guarda de importação/300 linhas em `tests/guardas.rs` + `tests/guardas/regras.rs`, 68 testes na `N5` e 78 no estado atual e cobertura da N5 de 2026-12-17); a revisão da N3 do `wyd-net` (2026-12-17) fechou o recuo de aceite do listener CPSock e a prova real de liberação de vaga/cota em `cpsock/testes_rede.rs` (10 testes), com `ConexoesPorIp` delegando a `RegistroDeConexoes` e aliases de timeout derivados de `PerfilDeRede`; plano `N0`–`N5` concluído e sem próximo item executável desbloqueado. |
+| `wyd-core` | fronteira, 6 contratos (C4 decidida), 4 páginas, verificação, `RF-CORE`/`RNF-CORE`, árvore, teste e roadmap na segunda passada | `C0`–`C4`, `C6` e `Q-CORE-5`/`LCORE-22` concluídos (`V`, 2026-12-17): 57 `.rs` em `src/` (2715 linhas), 8 testes, 68 verdes; `C5` segue bloqueada por captura A1/catálogo de mapas; catálogo funcional completo em descoberta. |
+| `wyd-server` | fronteira, 7 contratos, 4 páginas, spec do ECAP, verificação, `RF-SRV`/`RNF-SRV`, árvore, teste e roadmap na segunda passada | `R0`–`R7` concluídos; login CPSock real, seleção/entrada em cena, persistência de sessão/personagem e movimento (`LSIM-09`) implementados (`V`, 2026-12-17: 132 `.rs`, 281 testes sem `pg`/295 com `pg`, 73 de sistema db em PG17; sonda UDP do CPSock de produção ativa com `8281/udp`/`8282/udp` no Compose e teste em `cpsock/testes_rede.rs` (10 no módulo, com recuo de aceite e liberação de vaga/cota na revisão da N3); `/serv00.htm` publicado em `127.0.0.1:80` e canal 2 no alias `127.0.0.2:8281` TCP+UDP no Compose de dev, com contrato em `monitoramento.rs` e e2e `/serv00.htm`; `lacunas.md` §22/§23); ECAP/peer implementados; captura A1 e golden seguem evidência operacional pendente; `F-chat`/C e party pendentes. |
+| `wyd-sim` | fronteira, 4 contratos, 3 páginas, verificação, `RF-SIM`/`RNF-SIM`, árvore, teste e roadmap na segunda passada | `S0`–`S5` concluídas em 2026-12-17 (`V`): 36 `.rs` em `src/` (1321 linhas), 70 testes verdes, 39 vetores em 5 fórmulas (`damage`, `accuracy`, `drop`, `economy`, `movement`); `G-16`/`G-17`/`G-20` seguem fora do plano de camadas e dependem de captura/conteúdo. |
+| `wyd-launcher` | fronteira, 6 contratos (4 decididos), 3 páginas, verificação, `RF-LCH`/`RNF-LCH`, árvore, teste e roadmap na segunda passada | `L0`–`L6` e `U1`–`U4`/`U6` concluídos (`V`, 2026-12-17: 158 testes + 58 da UI, 68 `.rs` no launcher e 13 na UI); `U5` bloqueado por Windows/MSVC/WebView2; `LLCH-04` (instalador NSIS + updater) pendente. |
+| `wyd-client` | fronteira, 5 contratos, 5 páginas, inventário e registro medidos, verificação, `RF-CLI`/`RNF-CLI`, árvore, teste e roadmap na segunda passada | `LCLI-01`–`LCLI-07` fechadas (7 fechadas, 0 bloqueadas; `V`, 2026-12-17); CLI `wyd-captura` implementada em `wyd-client/tools/` (39 testes; guarda de `--client-dir` já adaptado ou compartilhado entre duas sessões abertas desde 2026-12-18) e ECAP/peer no `wyd-server`; captura A1, ficha e segunda leitura seguem evidência operacional pendente; distribuição congelada. |
+| `wyd-bots` | fronteira, 5 contratos (B1–B5), 3 páginas, verificação, `RF-BOT`/`RNF-BOT`, árvore, teste e roadmap na segunda passada | `B0`–`B6` aplicadas em 2026-12-15/16 (`V`, 2026-12-17: 35 `.rs`, 68 testes verdes); `LBOT-05` bloqueada para combate/skill/item/trade/quest/morte/canal (`H`); `LBOT-03` (escada de jogo) pendente de `LPRT-03`/EPROD em `docs/planos/medicoes-lnet-01-lbot-03.md`. |
 | `wyd-docs` | site implementado, contratos, verificação de build/publicação, 5 páginas de `docs/`, `RF-DOC`/`RNF-DOC`, teste e roadmap na segunda passada | Aceite editorial e publicação contínua; nenhum deploy novo. |
 | `wyd-ops` | dashboard, `RF-OPS`/`RNF-OPS`, plano de teste, roadmap, árvore e verificação na segunda passada | Contratos O1–O5 aprovados (O4 em `ADR-OPS-0011`, O5 no `ADR-OPS-0007` revisado); CI, imagem, ambiente, monitoramento, segredo e deploy não implementados; `Q-OPS-2` não aplicado; `OPS-05` fechou com 121 itens no board. Ver `docs/lacunas.md`. |
 
@@ -88,10 +88,10 @@ A tabela abaixo não repete o checklist fechado em §2. Ela lista o que ainda fa
 | Ordem sugerida | Sistema | Ação | Por que primeiro |
 |---:|---|---|---|
 | 1 | `wyd-db` | fechar o aceite editorial dos 108 atos e revisar os seeds bloqueados | é o piloto e o foco D-01 |
-| 2 | `wyd-server`/`wyd-protocol` | concluir A1, captura e peer; fechar `LPRT-03`/`LPRT-06` | destrava o fio e o runtime |
-| 3 | `wyd-net`/`wyd-bots` | executar `docs/planos/medicoes-lnet-01-lbot-03.md` e congelar os valores | as políticas estão decididas; falta medição |
-| 4 | `wyd-core`/`wyd-sim` | escrever o catálogo do primeiro domínio e as fórmulas/fixtures | a onda jogável depende das regras |
-| 5 | `wyd-portal`/`wyd-admin`/`wyd-launcher`/`wyd-client` | implementar BFF, canal de controle, release e respeitar direitos | são frentes de produto e distribuição |
+| 2 | `wyd-server`/`wyd-protocol` | executar a captura A1 e o golden (`LPRT-03`/`LPRT-06` fechadas como escopo/registro; `ECAP`/peer implementados em 2026-12-16/17) | destrava a prova de fio e o runtime |
+| 3 | `wyd-net`/`wyd-bots` | medição `LNET-01` concluída em 2026-12-17; resta a escada de jogo de `LBOT-03` (`LPRT-03`/EPROD) | `N0`–`N5` concluídos; falta a medição de jogo |
+| 4 | `wyd-core`/`wyd-sim` | `C5` bloqueada por captura/catálogo de mapas; `S0`–`S5` concluídas com fórmulas/fixtures (39 vetores) | a onda jogável depende do catálogo e da captura |
+| 5 | `wyd-portal`/`wyd-admin`/`wyd-launcher`/`wyd-client` | `P0`–`P7`/`P0`–`P6` concluídos; faltam release/instalador (`LLCH-04`) e captura A1; respeitar direitos | são frentes de produto e distribuição |
 | 6 | `wyd-docs`/`wyd-ops` | aceite editorial, aplicação de `OPS-04` — O1–O5 e o board (`OPS-05`) já estão fechados | são processos; não bloqueiam a onda jogável, mas fecham operação e publicação |
 
 ## 6. Como reproduzir a medição
@@ -156,39 +156,50 @@ Tentei executar as duas capturas e o ambiente não as comporta; o bloqueio está
 - `LPRT-06` depende do mesmo endpoint mais um personagem sintético criado em servidor, que também não
   existe.
 
-Nenhuma medição foi inventada nem reaproveitada de número antigo; as duas linhas continuam
-`bloqueada como prova`, com o bloqueio escrito na coluna de estado de `wyd-protocol/lacunas.md` §2.
-**Quem destrava:** a frente `wyd-server`/`wyd-client` implementa `ECAP` + CLI (autorizado desde
-2026-11-23); em seguida o operador nomeado em `LCLI-03` executa a captura e o QA designado faz a segunda
-leitura.
+Nenhuma medição foi inventada nem reaproveitada de número antigo naquele marco. **Atualização
+(2026-12-17):** o `ECAP`, o peer A1 e a CLI `wyd-captura` foram implementados; `LPRT-03`, `LPRT-06` e
+`LCLI-03` fecharam em 2026-12-16 como decisão de escopo/registro; a captura A1, o golden e a segunda
+leitura seguem evidência operacional pendente. **Quem destrava:** o operador executa a captura A1 e o QA
+designado faz a segunda leitura.
 
 ### 8.3 Execução pendente — decisão dada, falta o artefato
 
 | Linha | O que já está decidido (data) | Artefato que falta | Quem executa |
 |---|---|---|---|
 | `A11` | ASCII estrito `[A-Za-z0-9_]` em 1–16 bytes (2026-11-25) | captura `G-LOGIN` com acento, segunda leitura, golden, `CHECK` no DDL e teste de borda | `wyd-server` + `wyd-client`, no mesmo `ECAP` de §8.2 |
-| `LNET-01` | `Q-NET-1` = A em `ADR-NET-0001` (aceito) e execução autorizada em 2026-11-25 | esqueleto do transporte, escada de carga, `medicoes-lnet-01-lbot-03.md` §4.6 preenchido e teste de recusa por motivo | QA + `wyd-ops`/`wyd-net` |
+| `LNET-01` | `Q-NET-1` = A em `ADR-NET-0001` (aceito) e execução autorizada em 2026-11-25 | medição concluída em 2026-12-17 (`medicoes-lnet-01-lbot-03.md` §4.6.2); `N3` aplicou o perfil medido no listener CPSock e o teste de recusa por motivo em 2026-12-17; `N4` fechou o adaptador Tokio consumido pelo CPSock em 2026-12-17 (§4.6.4); `N5` fechou a guarda de importação/300 linhas em 2026-12-17 (§5 do plano; 68 testes na `N5` e 78 no estado atual após as revisões em 2026-12-18 e cobertura da N5 de 2026-12-17 não remedida após as revisões); plano concluído e sem próximo item executável desbloqueado | QA + `wyd-ops`/`wyd-net` |
 | `LBOT-03` | `Q-BOT-3` = A e execução autorizada em 2026-11-25 | esqueleto dos bots, execução datada e job de CI que reprova abaixo do congelado | QA + `wyd-ops`/`wyd-bots` |
 | `A20` | MFA obrigatório para staff antes de publicar (2026-11-18, reafirmado em 2026-11-25); segue `externa` | ADR de segurança do portal, fluxo de inscrição/recuperação e teste que recusa staff sem segundo fator | `wyd-portal` |
 | `M21` | fechar por fatia, rota a rota (2026-11-25); segue `externa` | telas do portal (`rotas-e-permissoes.md`) com E2E verde e relatório de execução | `wyd-portal` |
 
-Duas dessas execuções não podem começar hoje: `LNET-01`/`LBOT-03` esperam a implementação do ambiente
-efêmero de `OPS-03.1`, cujo contrato já foi aprovado e está na
-pauta em `checklist-aceite-donos.md`. As outras não esperam aprovação nenhuma.
+Em 2026-12-17 `LNET-01` foi medida em loopback no Compose (stack isolada, sem depender do ambiente
+efêmero de `OPS-03.1`) e fechou; a `N3` aplicou os tetos no listener CPSock do `wyd-server` com recusa
+tipada por motivo, cobertura das unidades novas e verificação em loopback na §4.6.3 da medição; a `N4`
+colocou TCP/tasks/timeouts em `adaptador/tokio` e passou o listener CPSock a consumir `ListenerTokio`/
+`ConexaoDeRede` sem duplicar o perfil; a revisão da `N4` (2026-12-18) corrigiu o prazo total do handshake,
+adicionou testes de handshake lento e de serialização de escritores concorrentes, reordenou a criação de
+runtime/listener no CPSock, trocou `key_word` para `Acquire`/`Release`, aplicou o prazo ocioso medido à escrita do `EscritorTokio` e de `ConexaoDeRede::escrever` e cobriu EOF prematuro em `ler_exato`; a revisão da escrita (2026-12-18) tornou `ConexaoTokio::escritor` interno, unificou a escrita no primitivo `escrever_na_metade_com_prazo` e cobriu o bloqueio em socket real com prazo de 50 ms e falha em <1 s; a sonda passou a usar `Transporte` com `timeout_handshake_ms` e `sondar_caminho` para `/ready`, e `cargo check -p wyd-net -p wyd-server -p wyd-admin --all-targets` = 0; a suíte tem 78 testes verdes
+(29 lib, 17 `adaptador_tokio`, 12 integração, 10 rede, 4 sessão, 1 carga), `src/` tem 35 `.rs`/2775 linhas/89 funções públicas (maior `adaptador/tokio/servidor.rs`, 273), `tests/` tem 7 `.rs`/2673 linhas e
+a cobertura `llvm-cov` de 2026-12-17 (89,03% linhas/89,77% regiões) não foi remedida após as revisões; a
+`N5` fechou em 2026-12-17 com `tests/guardas.rs` (5 testes) + `tests/guardas/regras.rs`, 68 testes na `N5`
+e 78 no estado atual, e o plano de camadas do `wyd-net` está concluído sem próximo item executável
+desbloqueado na fila. A
+escada de jogo de `LBOT-03` segue pendente de `LPRT-03`/EPROD. As outras linhas não esperam aprovação
+nenhuma.
 
 ### 8.4 Ato do dono — não é pergunta de desenho
 
 | Ato | Por que não é escolha | Onde está |
 |---|---|---|
-| nomear o operador da primeira ficha de captura (`LCLI-03`) | a cadeia de aceite já está decidida — revisor **Lucas Cantarelli**, operador distinto — e falta só o nome; a ficha depende do `ECAP` de §8.2 | `wyd-client/lacunas.md` §4 |
+| nomear o operador da primeira ficha de captura (`LCLI-03`) | a cadeia de aceite já está decidida — revisor **Lucas Cantarelli**, operador distinto — e `LCLI-03` fechou como escopo/registro em 2026-12-16; falta o nome do operador na ficha e executar a captura A1 (`ECAP`/peer já implementados) | `wyd-client/lacunas.md` §4 |
 | enviar o pedido ao titular (`Q-IP-1`/`Q-IP-2`, `LCLI-05`) | o pedido está redigido e aprovado para envio; falta confirmar signatário e abrir o ticket | `wyd-client/docs/specs/pedido-ao-titular.md` §7 |
 
 ### 8.5 Dependência de terceiro
 
 - **Resposta do titular** (`Q-IP-1`/`Q-IP-2`): única saída de `LCLI-05`; sem ela não existe o parecer
   datado de `registro-do-cliente.md` §6 e a distribuição continua congelada.
-- **`ECAP`/`PEER-A1`**: não é terceiro, é implementação nossa — mas é pré-requisito das capturas de
-  §8.2 e da ficha de `LCLI-03`.
+- **`ECAP`/`PEER-A1`**: não é terceiro; foram implementados em 2026-12-16 e são pré-requisito das
+  capturas de §8.2 e da ficha de `LCLI-03` (fechada como escopo/registro).
 
 ### 8.6 A escolha real do dono nesta auditoria
 

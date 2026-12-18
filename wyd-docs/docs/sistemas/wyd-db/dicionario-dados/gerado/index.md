@@ -228,8 +228,17 @@ Dez em `portal` e uma em `game`: crédito, extrato append-only, taxa versionada,
 instância, lance, liquidação com dinheiro conservado, avaliação, reputação, aviso e disputa; e a custódia
 do item, escrita pelo `wyd_admin` com `INSERT`/`UPDATE` e **sem** `DELETE`.
 
+## Lote 16 — troca de canal (`0039`), 1 tabela
+
+| Tabela | Página | Migration |
+|---|---|---|
+| `game.channel_handoff` | [channel_handoff](channel_handoff.md) | `0039_channel_handoff` |
+
+Consumo durável do digest SHA-256 do token de troca de canal (`/srv`): a PK garante um único consumo
+por digest e a linha sobrevive ao reinício do processo destino.
+
 ## Fila restante
 
-**Nenhuma.** As 109 tabelas de `plano-migrations.md` §3 têm página, e nenhuma das 34 migrations fica sem
+**Nenhuma.** As 110 tabelas de `plano-migrations.md` §3 têm página, e nenhuma das 39 migrations fica sem
 dono coberto: os seeds `0016`–`0018`, `0020`, `0023` e `0027` não criam tabela e não entram na contagem.
 Cada lote novo, se a série mudar, é proposto por arquivo de migration, como o de `0019`.

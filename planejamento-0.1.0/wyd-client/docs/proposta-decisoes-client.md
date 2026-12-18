@@ -5,14 +5,15 @@
 > Dono: equipe do `wyd-client`
 > Base: `lacunas.md` (`LCLI-01`–`LCLI-07`); `registro-do-cliente.md`; `docs/index.md`;
 > `wyd-0.1.0.md` §7.1, §7.3 (X11, X12) e §7.6; `AGENTS.md` §5, itens 6 e 7, e §8
-> Revisado em: 2026-12-03
+> Revisado em: 2026-12-17
 
 **Estado:** proposto (2026-11-23); **decisão de uso do cliente 7662 registrada em 2026-12-04**. `Q-CLI-3`
 foi respondida (= A) e o nome do QA foi definido em 2026-11-23; `Q-CLI-2` foi respondida em 2026-11-25
 (A) e `LCLI-02` **fechou** com lista medida, manifesto e verificador. `LCLI-01` é a mesma decisão de
 `LPRT-09` e não é duplicada; `LCLI-04` já foi decidida. **`LCLI-05` fechou em 2026-12-04 por decisão de
 uso**, sem pedido formal e sem evidência documental do titular; a distribuição de conteúdo continua
-congelada. `LCLI-03` segue bloqueada até a ficha assinada. `LCLI-07` **fechou em 2026-12-03** com
+congelada. `LCLI-03` fechou em 2026-12-16 como decisão de escopo/registro; a primeira ficha assinada
+da captura A1 segue evidência operacional pendente. `LCLI-07` **fechou em 2026-12-03** com
 `STRUCT_INITITEM`/`CreateItem` e `LCLI-06` **fechou na mesma data** com a política de `grade`
 (`N/M/A/Le`), `unique` como código de comportamento e nome vencedor `ItemList.Name`, aplicada ao seed
 `0017`; o resíduo (`unique` 145…148 e blocos de `extra`) fica opaco e não é semeado. `LCLI-06` era o
@@ -24,8 +25,8 @@ número é medição.
 ## 1. Fronteira
 
 **Fecha:** `LCLI-02` (conteúdo e versionamento do patch) e `LCLI-03` (aprovador da segunda leitura;
-nome definido em 2026-11-23 e local do registro já fixado por `LPRT-10`, falta a primeira ficha
-assinada).
+nome definido em 2026-11-23, local do registro fixado por `LPRT-10`; fechada em 2026-12-16 como decisão
+de escopo/registro, com a primeira ficha assinada seguindo evidência operacional pendente).
 **Não duplica:** `LCLI-01` (build-alvo e identidade) é `LPRT-09` vista do lado do cliente; a pergunta
 `Q-PRT-1` é o dono único.
 
@@ -37,20 +38,20 @@ hospedagem (`wyd-ops`).
 
 | Fato | Medição | Fonte |
 |---|---|---|
-| lacunas do sistema | **7** em 2026-12-03: 5 fechadas (`LCLI-01`, `LCLI-02`, `LCLI-04`, `LCLI-06`, `LCLI-07`) e 2 bloqueadas (`LCLI-03`, `LCLI-05`) | `lacunas.md` §2 |
+| lacunas do sistema | **7** em 2026-12-16: **7 fechadas e 0 bloqueadas** (`LCLI-03`/`LCLI-05` fecharam como escopo/registro e decisão de uso) (`V`, 2026-12-17) | `lacunas.md` §2 |
 | build-alvo | **decidido em 2026-11-23** (`Q-PRT-1`/`LPRT-09`): cliente 7662, versão + SHA-256 | `registro-do-cliente.md` §4 |
 | tamanho de `WYD.exe` | **2.347.008 bytes** | `registro-do-cliente.md` |
 | hash de `WYD.exe` | SHA-256 completo medido em 2026-11-22; promovido a identidade do alvo em 2026-11-23 | idem |
 | arquivos do cliente versionados no git | **0** de conteúdo do cliente; a CLI versionada tem **6** arquivos em `git ls-files wyd-client` (2026-12-07) | `registro-do-cliente.md` §3 |
 | capturas existentes | **0** (2026-11-29; a tentativa de 2026-11-26 não conectou) | `docs/index.md` |
-| código do cliente | **0** — não há crate nem `tools/` implementado (2026-11-29) | `lacunas.md`; `AGENTS.md` §5, item 6 |
+| código do cliente | CLI `wyd-captura` em `wyd-client/tools/` implementada (`V`, 2026-12-17: 39 testes verdes; desde 2026-12-17 com duas sessões ECAP simultâneas; guarda de `--client-dir` já adaptado ou compartilhado entre sessões desde 2026-12-18); ECAP e peer A1 implementados no `wyd-server`; não há crate do cliente; captura A1 não executada | `GAP_INVENTORY.md`; `lacunas.md` |
 
 ## 3. Já decidido — não reabrir
 
 | Item | Decisão vigente | Fonte | Efeito |
 |---|---|---|---|
-| ferramenta de captura | **opção A**: ferramenta específica em `wyd-client/tools/`, ainda não criada | `lacunas.md` `LCLI-04` | não se pergunta de novo |
-| processo de captura | bytes + ficha + anonimização + segunda leitura, com registro em `tests/golden/` | `LPRT-10`; `goldens/como-capturar.md` | o local está fixado; `LCLI-03` tem nome definido e espera a primeira ficha |
+| ferramenta de captura | **opção A**: CLI `wyd-captura` em `wyd-client/tools/` implementada (39 testes; ECAP/peer no `wyd-server`) | `lacunas.md` `LCLI-04` | não se pergunta de novo; falta executar a captura A1 |
+| processo de captura | bytes + ficha + anonimização + segunda leitura, com registro em `tests/golden/` | `LPRT-10`; `goldens/como-capturar.md` | o local está fixado; `LCLI-03` fechou como escopo/registro e a primeira ficha (com o nome do operador) segue evidência operacional pendente |
 | dado de jogador | captura só sintética, sem produção/terceiros | `LCLI-04`; `LPRT-10` | nenhuma opção pode usar conta real |
 
 ## 4. Decisões
@@ -97,7 +98,8 @@ independente da captura, preserva essa separação sem transformar o dono do art
 
 **Resposta do dono em 2026-11-23: A — QA designado assina; dono do `wyd-protocol` é suplente.** O QA
 designado é **Lucas Cantarelli** (dono do produto), que assumiu a função na mesma data e **não é o
-operador**; `LCLI-03` continua aberta até a primeira ficha assinada, com o nome do operador. O local já está fixado: frame e ficha em
+operador**; `LCLI-03` fechou em 2026-12-16 como decisão de escopo/registro e a primeira ficha assinada
+(com o nome do operador) segue evidência operacional pendente. O local já está fixado: frame e ficha em
 `tests/golden/`, entrada pública no catálogo do `wyd-protocol`
 (`../../wyd-protocol/docs/goldens/catalogo.md`), bruto fora do repositório (D5).
 
@@ -142,16 +144,16 @@ cada uma autoriza e não autoriza está na página própria, §8.
 |---|---|---|
 | `LCLI-01` | — | fechada em 2026-11-23 pela decisão de `LPRT-09`/`Q-PRT-1` (cliente 7662 + SHA-256); não duplicada aqui |
 | `LCLI-02` | `Q-CLI-2` | fechada (2026-11-25, executada) |
-| `LCLI-03` | `Q-CLI-3` | aberta; papel A decidido e QA definido (**Lucas Cantarelli**, dono do produto, que não é o operador); falta a primeira ficha assinada com o nome do operador; local fixado por `LPRT-10` |
-| `LCLI-04` | — | fechada em 2026-11-23 (opção A); D3–D6 decididos; implementação pendente |
+| `LCLI-03` | `Q-CLI-3` | fechada em 2026-12-16 como decisão de escopo/registro; papel A decidido e QA definido (**Lucas Cantarelli**, dono do produto, que não é o operador); a primeira ficha assinada (com o nome do operador) e a captura A1 seguem evidência operacional pendente; local fixado por `LPRT-10` |
+| `LCLI-04` | — | fechada em 2026-11-23 (opção A); D3–D6 decididos; CLI `wyd-captura` implementada em `wyd-client/tools/` (39 testes) e ECAP/peer implementados no `wyd-server`; captura A1 não executada |
 | `LCLI-05` | `Q-IP-1`–`Q-IP-6` | **fechada por decisão de uso (2026-12-04)**; responsável nominal e distribuição de conteúdo congelada; `Q-IP-3`–`Q-IP-6` decididas, pedido de `Q-IP-1`/`Q-IP-2` arquivado, sem evidência documental; `LCLI-02` fechada em 2026-11-25 |
 
 ## 6. Registro da decisão
 
 **Parcialmente respondida em 2026-11-23.** `Q-CLI-3` escolheu A (QA designado; dono do `wyd-protocol`
 suplente) e o nome foi definido: **Lucas Cantarelli** (dono do produto, que não é o operador; o operador
-entra na ficha). `LCLI-03` continua `aberta` até a primeira ficha assinada; a captura pode ser executada,
-não aceita. `Q-IP-3`–`Q-IP-6` foram decididas; em **2026-12-04** o dono fechou `LCLI-05` por decisão de
+entra na ficha). `LCLI-03` fechou em 2026-12-16 como decisão de escopo/registro; a primeira ficha assinada
+segue evidência operacional pendente e a captura pode ser executada, ainda não aceita. `Q-IP-3`–`Q-IP-6` foram decididas; em **2026-12-04** o dono fechou `LCLI-05` por decisão de
 uso e arquivou o pedido de `Q-IP-1`/`Q-IP-2`, sem evidência do titular; `LCLI-02` fechou em 2026-11-25
 pela opção A executada; `LCLI-01` fechou em 2026-11-23 com
 `LPRT-09` (`Q-PRT-1`, opção A).
@@ -161,8 +163,8 @@ pela opção A executada; `LCLI-01` fechou em 2026-11-23 com
 | `Q-CLI-2` | `LCLI-02` | A — dados + launcher próprio, executado em 2026-11-25 |
 | `Q-CLI-3` | `LCLI-03` | A — QA designado; suplente `wyd-protocol`; **Lucas Cantarelli** (dono do produto) assina |
 | `Q-IP-1`–`Q-IP-6` | `LCLI-05` | `Q-IP-3`–`Q-IP-6` = A (política); `Q-IP-1`/`Q-IP-2` = pedido arquivado em 2026-12-04; `LCLI-05` fechada por decisão de uso; `LCLI-02` fechada em 2026-11-25 |
-| A1 | — (não é lacuna) | A — peer da opção A + `ECAP` + CLI + captura, autorizada em 2026-11-23; implementação e captura pendentes |
+| A1 | — (não é lacuna) | A — peer da opção A + `ECAP` + CLI + captura, autorizada em 2026-11-23; implementação entregue (`ECAP`/peer no `wyd-server`, CLI `wyd-captura` com 39 testes); captura A1 pendente de operação |
 
-**A1 autorizada em 2026-11-23.** A resposta A não reabre `LCLI-02`/`LCLI-03`/`LCLI-05` e não fecha
-`LPRT-03` ou `LPRT-06`: ela autoriza o peer da opção A, o `ECAP` e a CLI, e a execução da captura A1.
-`LPRT-03` só fecha após a segunda leitura; `LPRT-06` continua nas capturas B/C com seed sintético.
+**A1 autorizada em 2026-11-23.** A resposta A não reabre `LCLI-02`/`LCLI-03`/`LCLI-05`: ela autoriza o
+peer da opção A, o `ECAP` e a CLI, e a execução da captura A1. `LPRT-03`/`LPRT-06` fecharam em 2026-12-16
+como decisão de escopo/registro; a captura real e o golden seguem evidência operacional pendente.

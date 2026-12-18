@@ -71,7 +71,7 @@ planejamento-0.1.0/      # fonte de verdade nível 1: 13 sistemas, um por pasta
 └── <sistema>/           # por sistema: dashboard, lacunas.md e docs/
 wyd-docs/ # site Zensical (config, páginas e projeto uv; build via make doc-build)
 wyd-portal/              # Next.js: app em src/app, módulos do plano, tests/ e public/
-wyd-ops/                 # 4 Dockerfiles, scripts/ (ci/) e deny.toml
+wyd-ops/                 # 5 Dockerfiles e scripts/ (db-init, ca, monitoring, notificacao)
 crates/wyd-db/ # crate com comportamento: Cargo.toml, src/, tests/ e 38 .sql
 crates/wyd-admin/        # API interna: 11 rotas de ação, banco, idempotência, log e testes PG
 crates/                  # 10 pacotes do workspace único; a janela Tauri é wyd-launcher-ui
@@ -107,49 +107,57 @@ manualmente e não sobrescreva um `.env.local` existente sem backup.
 | Portal (Next.js) | `WYD_ADMIN_URL` | `wyd-portal/src/adaptadores/saida/admin/cliente.ts` | `http://127.0.0.1:7600` | Base HTTP do `wyd-admin` (contrato C4). Sem ela, custódia responde 503. |
 | Portal (Next.js) | `WYD_ADMIN_TOKEN` | `wyd-portal/src/adaptadores/saida/admin/cliente.ts` | — | Token de serviço que o portal apresenta ao `wyd-admin`; em produção use `WYD_ADMIN_SERVICE_TOKEN`. |
 | Portal (Next.js) | `WYD_OPS_METRICS_URL` | `wyd-portal/src/aplicacao/caso_de_uso/admin.ts` | — | Fonte das métricas de `/admin/monitoramento`; vazia, a tela mostra `não medido`. |
-| Gateway (`wyd-admin`) | `WYD_GATEWAY_BIND` | `crates/wyd-admin/src/main.rs` | `127.0.0.1:7600` | Bind das sondas e das rotas do contrato; o container fixa `0.0.0.0:7600`. |
-| Gateway (`wyd-admin`) | `WYD_DB_URL_ADMIN` | `crates/wyd-admin/src/main.rs` | — | Obrigatória: sem ela o processo recusa subir (`event=fatal motivo=dsn_ausente`). |
-| Gateway (`wyd-admin`) | `WYD_ADMIN_SERVICE_TOKEN` | `crates/wyd-admin/src/http/mod.rs` | — | Token de serviço com papel `admin` (rotação: `_NEXT` vale ao mesmo tempo). |
-| Gateway (`wyd-admin`) | `WYD_ADMIN_SERVICE_TOKEN_NEXT` | `crates/wyd-admin/src/http/mod.rs` | — | Segundo token de `admin` durante a rotação; vazio, só o atual vale. |
-| Gateway (`wyd-admin`) | `WYD_ADMIN_SERVICE_TOKEN_MODERATOR` | `crates/wyd-admin/src/http/mod.rs` | — | Token com papel `moderator`: moderação, kick e broadcast. |
-| Gateway (`wyd-admin`) | `WYD_ADMIN_SERVICE_TOKEN_MEMBER` | `crates/wyd-admin/src/http/mod.rs` | — | Token com papel `member`, existe para provar o 403 nas rotas de staff. |
-| Gateway (`wyd-admin`) | `WYD_SERVER_CONTROL_URLS` | `crates/wyd-admin/src/server/mod.rs` | — | Mapa `grupo:canal=URL` do controle do `wyd-server`; malformado é fatal. |
-| Gateway (`wyd-admin`) | `WYD_SERVER_CONTROL_TOKEN` | `crates/wyd-admin/src/server/mod.rs` | — | Bearer do endpoint interno de kick/broadcast; o mesmo valor no `wyd-server`. |
-| Servidor (`wyd-server`) | `WYD_SERVER_GROUP_ID` | `crates/wyd-server/src/channel/mod.rs` | `1` | Grupo do canal desta instância (identidade no `game.server_channel`). |
-| Servidor (`wyd-server`) | `WYD_SERVER_CHANNEL` | `crates/wyd-server/src/channel/mod.rs` | `1` | Número do canal; define IP e portas padrão quando os binds não vêm. |
-| Servidor (`wyd-server`) | `WYD_SERVER_HEALTH_BIND` | `crates/wyd-server/src/bootstrap/sondas.rs` | `127.0.0.1:7101` | `/health`, `/ready` e `/serv00.htm`; vazio usa o bind padrão do canal. |
-| Servidor (`wyd-server`) | `WYD_SERVER_METRICS_BIND` | `crates/wyd-server/src/bootstrap/sondas.rs` | `127.0.0.1:9898` | `/metrics` do Prometheus. |
-| Servidor (`wyd-server`) | `WYD_SERVER_GAME_BIND` | `crates/wyd-server/src/bootstrap/sondas.rs` | `127.0.0.1:7200` | Listener TCP de jogo (o cliente 7662 ainda usa a porta fixa dele). |
-| Servidor (`wyd-server`) | `WYD_SERVER_CPSOCK_BIND` | `crates/wyd-server/src/bootstrap/sondas.rs` | `127.0.0.1:8281` | Bind do login CPSock. |
-| Servidor (`wyd-server`) | `WYD_SERVER_ACCOUNTS` | `crates/wyd-server/src/bootstrap/sondas.rs` | `crates/wyd-server/contas.dev` | Arquivo `login:hash-argon2id` do login; o hash se gera com `--hash-senha`. |
-| Servidor (`wyd-server`) | `WYD_SERVER_FEATURES` | `crates/wyd-server/src/feature_flags.rs` | — | Lista separada por vírgula; prefixo `-` desliga (`-login,-metrics`). Vazio liga o padrão. |
-| Servidor (`wyd-server`) | `WYD_DB_URL_GAME` | `crates/wyd-server/src/delivery/mod.rs` | — | DSN do papel de jogo para drenar `ops.delivery_queue`; vazio, o worker não sobe. |
-| Servidor (`wyd-server`) | `WYD_SERVER_DELIVERY_INTERVAL_MS` | `crates/wyd-server/src/delivery/mod.rs` | `1000` | Intervalo do dreno da fila de entrega, em milissegundos. |
-| Servidor (`wyd-server`) | `WYD_SERVER_DELIVERY_BATCH` | `crates/wyd-server/src/delivery/mod.rs` | `64` | Itens por ciclo do dreno. |
-| Servidor (`wyd-server`) | `WYD_CAPTURE_SEM_CLIENTE_SECS` | `crates/wyd-server/src/capture/ecap/mod.rs` | `30` | Prazo do ECAP até o primeiro cliente. |
-| Servidor (`wyd-server`) | `WYD_CAPTURE_OCIOSO_SECS` | `crates/wyd-server/src/capture/ecap/mod.rs` | `20` | Prazo sem tráfego antes de o ECAP encerrar a sessão. |
-| Servidor (`wyd-server`) | `WYD_CAPTURE_MAX_SESSAO_SECS` | `crates/wyd-server/src/capture/ecap/mod.rs` | `120` | Teto de duração de uma sessão de captura. |
+| Gateway (`wyd-admin`) | `WYD_GATEWAY_BIND` | `crates/wyd-admin/src/bootstrap/configuracao.rs` | `127.0.0.1:7600` | Bind das sondas e das rotas do contrato; o container fixa `0.0.0.0:7600`. |
+| Gateway (`wyd-admin`) | `WYD_DB_URL_ADMIN` | `crates/wyd-admin/src/bootstrap/configuracao.rs` | — | Obrigatória: sem ela o processo recusa subir (`event=fatal motivo=dsn_ausente`). |
+| Gateway (`wyd-admin`) | `WYD_ADMIN_SERVICE_TOKEN` | `crates/wyd-admin/src/bootstrap/configuracao.rs` | — | Token de serviço com papel `admin` (rotação: `_NEXT` vale ao mesmo tempo). |
+| Gateway (`wyd-admin`) | `WYD_ADMIN_SERVICE_TOKEN_NEXT` | `crates/wyd-admin/src/bootstrap/configuracao.rs` | — | Segundo token de `admin` durante a rotação; vazio, só o atual vale. |
+| Gateway (`wyd-admin`) | `WYD_ADMIN_SERVICE_TOKEN_MODERATOR` | `crates/wyd-admin/src/bootstrap/configuracao.rs` | — | Token com papel `moderator`: moderação, kick e broadcast. |
+| Gateway (`wyd-admin`) | `WYD_ADMIN_SERVICE_TOKEN_MEMBER` | `crates/wyd-admin/src/bootstrap/configuracao.rs` | — | Token com papel `member`, existe para provar o 403 nas rotas de staff. |
+| Gateway (`wyd-admin`) | `WYD_SERVER_CONTROL_URLS` | `crates/wyd-admin/src/adaptadores/saida/wyd_server/configuracao.rs` | — | Mapa `grupo:canal=https://URL` do controle do `wyd-server`; `http://` ou malformado é fatal. |
+| Gateway (`wyd-admin`) | `WYD_SERVER_CONTROL_TOKEN` | `crates/wyd-admin/src/adaptadores/saida/wyd_server/configuracao.rs` | — | Bearer do endpoint interno de kick/broadcast; o mesmo valor no `wyd-server`. |
+| Gateway (`wyd-admin`) | `WYD_SERVER_CONTROL_TLS_CA` | `crates/wyd-admin/src/adaptadores/saida/wyd_server/configuracao.rs` | — | CA interna (PEM) que verifica o servidor; obrigatória com destinos. |
+| Gateway (`wyd-admin`) | `WYD_SERVER_CONTROL_TLS_CLIENT_CERT` | `crates/wyd-admin/src/adaptadores/saida/wyd_server/configuracao.rs` | — | Certificado de cliente (PEM) apresentado ao controle; obrigatório com destinos. |
+| Gateway (`wyd-admin`) | `WYD_SERVER_CONTROL_TLS_CLIENT_KEY` | `crates/wyd-admin/src/adaptadores/saida/wyd_server/configuracao.rs` | — | Chave privada do cliente do controle; obrigatória com destinos. |
+| Servidor (`wyd-server`) | `WYD_SERVER_GROUP_ID` | `crates/wyd-server/src/bootstrap/configuracao.rs` | `1` | Grupo do canal desta instância (identidade no `game.server_channel`). |
+| Servidor (`wyd-server`) | `WYD_SERVER_CHANNEL` | `crates/wyd-server/src/bootstrap/configuracao.rs` | `1` | Número do canal; define IP e portas padrão quando os binds não vêm. |
+| Servidor (`wyd-server`) | `WYD_SERVER_HEALTH_BIND` | `crates/wyd-server/src/bootstrap/configuracao.rs` | `127.0.0.1:7100` (+canal) | Só sondas HTTP `/health`, `/ready` e `/serv00.htm`; o controle não é servido aqui. |
+| Servidor (`wyd-server`) | `WYD_SERVER_CONTROL_BIND` | `crates/wyd-server/src/bootstrap/controle_tls.rs` | `127.0.0.1:7111`/`7112` | Bind TLS 1.3 do controle administrativo; só existe com a flag `control`. |
+| Servidor (`wyd-server`) | `WYD_SERVER_CONTROL_TLS_CERT` | `crates/wyd-server/src/bootstrap/controle_tls.rs` | — | Certificado PEM do servidor do controle; ausente derruba o boot (falha fechada). |
+| Servidor (`wyd-server`) | `WYD_SERVER_CONTROL_TLS_KEY` | `crates/wyd-server/src/bootstrap/controle_tls.rs` | — | Chave PEM do certificado do servidor do controle; ausente derruba o boot. |
+| Servidor (`wyd-server`) | `WYD_SERVER_CONTROL_TLS_CA` | `crates/wyd-server/src/bootstrap/controle_tls.rs` | — | CA interna (PEM) dos certificados de cliente; ausente derruba o boot. |
+| Servidor (`wyd-server`) | `WYD_SERVER_METRICS_BIND` | `crates/wyd-server/src/bootstrap/configuracao.rs` | `127.0.0.1:9898` | `/metrics` do Prometheus. |
+| Servidor (`wyd-server`) | `WYD_SERVER_GAME_BIND` | `crates/wyd-server/src/bootstrap/configuracao.rs` | `127.0.0.1:7200` | Listener TCP de jogo (o cliente 7662 ainda usa a porta fixa dele). |
+| Servidor (`wyd-server`) | `WYD_SERVER_CPSOCK_BIND` | `crates/wyd-server/src/bootstrap/configuracao.rs` | `127.0.0.1:8281` | Bind do login CPSock. |
+| Servidor (`wyd-server`) | `WYD_SERVER_ACCOUNTS` | `crates/wyd-server/src/bootstrap/configuracao.rs` | `crates/wyd-server/contas.dev` | Arquivo `login:hash-argon2id` do login; o hash se gera com `--hash-senha`. |
+| Servidor (`wyd-server`) | `WYD_SERVER_ACCOUNTS_SEED` | `crates/wyd-server/src/bootstrap/configuracao.rs` | — | Arquivo `login:hash-argon2id` com todas as contas criadas no destino ausente; uma conta por linha, `#` comenta. |
+| Servidor (`wyd-server`) | `WYD_SERVER_FEATURES` | `crates/wyd-server/src/bootstrap/configuracao.rs` | — | Lista separada por vírgula; prefixo `-` desliga (`-login,-metrics`). Vazio liga o padrão. |
+| Servidor (`wyd-server`) | `WYD_DB_URL_GAME` | `crates/wyd-server/src/adaptador/saida/postgres/entrega.rs` | — | DSN do papel de jogo para drenar `ops.delivery_queue`; vazio, o worker não sobe. |
+| Servidor (`wyd-server`) | `WYD_SERVER_DELIVERY_INTERVAL_MS` | `crates/wyd-server/src/adaptador/saida/postgres/entrega.rs` | `1000` | Intervalo do dreno da fila de entrega, em milissegundos. |
+| Servidor (`wyd-server`) | `WYD_SERVER_DELIVERY_BATCH` | `crates/wyd-server/src/adaptador/saida/postgres/entrega.rs` | `64` | Itens por ciclo do dreno. |
+| Servidor (`wyd-server`) | `WYD_CAPTURE_SEM_CLIENTE_SECS` | `crates/wyd-server/src/adaptador/captura/ecap/config.rs` | `30` | Prazo do ECAP até o primeiro cliente. |
+| Servidor (`wyd-server`) | `WYD_CAPTURE_OCIOSO_SECS` | `crates/wyd-server/src/adaptador/captura/ecap/config.rs` | `20` | Prazo sem tráfego antes de o ECAP encerrar a sessão. |
+| Servidor (`wyd-server`) | `WYD_CAPTURE_MAX_SESSAO_SECS` | `crates/wyd-server/src/adaptador/captura/ecap/config.rs` | `120` | Teto de duração de uma sessão de captura. |
 | Banco e migrations | `WYD_DB_URL` | `wyd-ops/scripts/db-init.sh` | — | DSN do bootstrap do desenvolvimento: provisionamento, senha `test` dos papéis de runtime (`wyd_portal` incluso), série e seed DEV-ONLY. |
-| Banco e migrations | `WYD_PROVISION_DSN` | `crates/wyd-db/src/bin/wyd-db.rs` | — | Exigida por `wyd-db provision plan\|apply\|check`. |
-| Banco e migrations | `WYD_MIGRATE_DSN` | `crates/wyd-db/src/bin/wyd-db.rs` | — | Exigida por `wyd-db migrate up\|down`; o `db-init` do Compose aponta para `wyd_migrator`, para os `ALTER DEFAULT PRIVILEGES` de `0001` valerem. |
-| Banco e migrations | `WYD_MIGRATIONS_DIR` | `crates/wyd-db/src/bin/wyd-db.rs` | `crates/wyd-db/migrations` | Pasta da série `.sql` aplicada pelo runner. |
-| Banco e migrations | `WYD_MIGRATE_ALLOW_SUPERUSER` | `crates/wyd-db/src/bin/wyd-db.rs` | `0` | `1` autoriza migrations por superusuário. O `db-init` do Compose não precisa: aplica a série como `wyd_migrator`; o CI também não. |
+| Banco e migrations | `WYD_PROVISION_DSN` | `crates/wyd-db/src/bin/wyd-db/provisionar.rs` | — | Exigida por `wyd-db provision plan\|apply\|check`. |
+| Banco e migrations | `WYD_MIGRATE_DSN` | `crates/wyd-db/src/bin/wyd-db/cli.rs` | — | Exigida por `wyd-db migrate up\|down`; o `db-init` do Compose aponta para `wyd_migrator`, para os `ALTER DEFAULT PRIVILEGES` de `0001` valerem. |
+| Banco e migrations | `WYD_MIGRATIONS_DIR` | `crates/wyd-db/src/bin/wyd-db/cli.rs` | `crates/wyd-db/migrations` | Pasta da série `.sql` aplicada pelo runner. |
+| Banco e migrations | `WYD_MIGRATE_ALLOW_SUPERUSER` | `crates/wyd-db/src/bin/wyd-db/cli.rs` | `0` | `1` autoriza migrations por superusuário. O `db-init` do Compose não precisa: aplica a série como `wyd_migrator`; o CI também não. |
 | Banco e migrations | `WYD_DB_BOOT_DSN` | `crates/wyd-db/src/bin/wyd-db-boot.rs` | — | DSN do boot do banco (`wyd-db-boot`). |
 | Banco e migrations | `WYD_DB_BOOT_FASES` | `crates/wyd-db/src/bin/wyd-db-boot.rs` | `0` | `1` liga o modo de fases do boot. |
 | Testes PostgreSQL | `WYD_DB_TEST_URL` | `crates/wyd-db/tests/comum/mod.rs` | — | DSN do `db-test` lido pelo `psql` do host (modo CI). |
-| Testes PostgreSQL | `WYD_DB_TEST_DSN` | `crates/wyd-db/tests/comum/pg.rs` | — | Nome próprio do caminho `sqlx`; `WYD_DB_TEST_URL` continua aceito. |
+| Testes PostgreSQL | `WYD_DB_TEST_DSN` | `crates/wyd-db/tests/comum/pg.rs`, `crates/wyd-server/tests/suporte/login_comum.rs` | — | Nome próprio do caminho `sqlx`; `WYD_DB_TEST_URL` continua aceito no `wyd-db`; no `wyd-server` é fallback de `WYD_SERVER_TEST_URL`. |
 | Testes PostgreSQL | `WYD_DB_TEST_CONTAINER` | `crates/wyd-db/tests/comum/mod.rs` | — | Container do `db-test` para o `psql` via `docker exec` (modo local). |
 | Testes PostgreSQL | `WYD_DB_TEST_USER` | `crates/wyd-db/tests/comum/mod.rs` | `postgres` | Usuário do `psql` quando o DSN não o traz. |
 | Testes PostgreSQL | `WYD_DB_TEST_DB` | `crates/wyd-db/tests/comum/mod.rs` | `wyd` | Banco do `psql` quando o DSN não o traz. |
 | Testes PostgreSQL | `WYD_DB_TEST_PORT` | `docker-compose.override.yml` | `55432` | Porta publicada em loopback pelo serviço `db-test` (tmpfs). |
 | Testes PostgreSQL | `WYD_ADMIN_TEST_URL` | `crates/wyd-admin/tests/sistema/conta.rs` | — | DSN superusuário para os alvos PG do `wyd-admin`. |
-| Testes PostgreSQL | `WYD_SERVER_TEST_URL` | `crates/wyd-server/tests/sistema/delivery_pg.rs` | — | DSN superusuário do alvo `delivery_pg` do `wyd-server`. |
+| Testes PostgreSQL | `WYD_SERVER_TEST_URL` | `crates/wyd-server/tests/suporte/login_comum.rs` | — | DSN superusuário dos alvos PostgreSQL/E2E do `wyd-server` (`delivery_pg`, `sessao_pg`, `sessao_processo_pg`, `troca_canal_pg` e `login_com_dsn`); `WYD_DB_TEST_DSN` também é aceito. |
 | Testes PostgreSQL | `WYD_TEST_ADMIN_URL` | `wyd-portal/tests/e2e/fronteira-papel.mjs` | — | DSN superusuário do E2E de fronteira; presente, o E2E usa o banco do job. |
 | Testes PostgreSQL | `WYD_ADMIN_BIN` | `wyd-portal/tests/e2e/fronteira-papel.mjs` | — | Binário do `wyd-admin` no E2E de fronteira; vazio usa `target/debug/wyd-admin`. |
 | Testes PostgreSQL | `WYD_RUNNER_PG_FILHO` | `crates/wyd-db/tests/runner/runner_pg.rs` | — | Marca o processo filho do caso de runner; não definir à mão. |
-| Testes PostgreSQL | `WYD_E2E_CPSOCK_BIND` | `crates/wyd-server/tests/e2e/login_do_binario.rs`, `crates/wyd-server/tests/e2e/login_com_dsn.rs` | `127.0.0.1:8281` (só em `login_do_binario`) | Porta do login no E2E do binário único; em `login_com_dsn` isolado é apelido para o canal 1 quando `WYD_E2E_CPSOCK_BIND_CANAL1` está ausente. |
-| Testes PostgreSQL | `WYD_E2E_CPSOCK_BIND_CANAL1` | `crates/wyd-server/tests/e2e/login_com_dsn.rs` | — | Endereço explícito do canal 1 no E2E com DSN; tem precedência sobre `WYD_E2E_CPSOCK_BIND` e evita colidir com `login_do_binario` na suíte completa. |
-| Testes PostgreSQL | `WYD_E2E_CPSOCK_BIND_CANAL2` | `crates/wyd-server/tests/e2e/login_com_dsn.rs` | — | Endereço explícito do canal 2 no E2E com DSN; obrigatório para executar os dois canais, para não falar com servidor externo alheio ao banco. |
+| Testes PostgreSQL | `WYD_E2E_CPSOCK_BIND` | `crates/wyd-server/tests/e2e/login_do_binario.rs` | `127.0.0.1:8281` | Porta do login no E2E do binário único; não é lida por `login_com_dsn`. |
+| Testes PostgreSQL | `WYD_E2E_CPSOCK_BIND_CANAL1` | `crates/wyd-server/tests/e2e/login_com_dsn.rs` | — | Endereço explícito do canal 1 no E2E com DSN; obrigatório, junto com o canal 2, para executar e não falar com o endereço de `login_do_binario` na suíte completa. |
+| Testes PostgreSQL | `WYD_E2E_CPSOCK_BIND_CANAL2` | `crates/wyd-server/tests/e2e/login_com_dsn.rs` | — | Endereço explícito do canal 2 no E2E com DSN; obrigatório, junto com o canal 1, para executar os dois canais e não falar com servidor externo alheio ao banco. |
 | Testes PostgreSQL | `WYD_E2E_ANEXAR` | `crates/wyd-server/tests/e2e/login_do_binario.rs` | — | Anexa o E2E de login a um processo já aberto em vez de subir outro. |
 | Compose e imagens | `COMPOSE_PROJECT_NAME` | `docker-compose.yml` | `wyd` | Prefixo dos containers; o `db-test` vira `wyd-db-test-1`. |
 | Compose e imagens | `POSTGRES_USER` | `docker-compose.yml` | `wyd_admin` | Dono do PostgreSQL de desenvolvimento; entra no DSN do `gateway` e do `db-init`. |
@@ -158,19 +166,21 @@ manualmente e não sobrescreva um `.env.local` existente sem backup.
 | Compose e imagens | `WYD_DB_PORT` | `docker-compose.yml` | `5432` | Porta do `db` em loopback. |
 | Compose e imagens | `WYD_GATEWAY_PORT` | `docker-compose.yml` | `7600` | Porta do `gateway` no host (perfil `stack`). |
 | Compose e imagens | `WYD_PORTAL_PORT` | `docker-compose.yml` | `3000` | Porta do portal no host (perfil `stack`). |
-| Compose e imagens | `WYD_SERVER_CANAL1_PORT` | `docker-compose.yml` | `7101` | Porta de sondas do canal 1 em `127.0.0.2`. |
-| Compose e imagens | `WYD_SERVER_STATUS_PORT` | `docker-compose.yml` | `7101` | Porta do status do grupo em `127.0.0.1` (`/serv00.htm`). |
+| Compose e imagens | `WYD_SERVER_CANAL1_PORT` | `docker-compose.yml` | `7101` | Porta de sondas do canal 1 em loopback e no container. |
+| Compose e imagens | `WYD_SERVER_STATUS_PORT` | `docker-compose.override.yml` | `80` | Porta 80 do host em `127.0.0.1` que publica `/serv00.htm` do canal 1 para o cliente 7662. |
 | Compose e imagens | `WYD_SERVER_METRICS_CANAL1_PORT` | `docker-compose.yml` | `9898` | Porta de `/metrics` do canal 1. |
-| Compose e imagens | `WYD_SERVER_CANAL2_PORT` | `docker-compose.yml` | `7102` | Porta de sondas do canal 2 em `127.0.0.3`. |
+| Compose e imagens | `WYD_SERVER_CANAL2_PORT` | `docker-compose.yml` | `7102` | Porta de sondas do canal 2 em loopback e no container. |
 | Compose e imagens | `WYD_SERVER_METRICS_CANAL2_PORT` | `docker-compose.yml` | `9899` | Porta de `/metrics` do canal 2. |
 | Compose e imagens | `WYD_PROMETHEUS_PORT` | `docker-compose.monitoring.yml` | `9090` | Prometheus em loopback (perfil `monitoring`). |
 | Compose e imagens | `WYD_LOKI_PORT` | `docker-compose.monitoring.yml` | `3100` | Loki em loopback. |
 | Compose e imagens | `WYD_GRAFANA_PORT` | `docker-compose.monitoring.yml` | `3001` | Grafana em loopback, anônimo `Viewer` e formulário desabilitado. |
 | Launcher e bots | `WYD_LAUNCHER_DIR` | `crates/wyd-launcher-ui/src/main.rs` | — | Pasta do cliente; vazia usa a do executável (`--dir` ganha da variável). |
 | Launcher e bots | `WYD_LAUNCHER_EXE` | `crates/wyd-launcher-ui/src/main.rs` | `WYD.exe` | Executável aberto pelo botão Jogar (`--exe` ganha da variável). |
-| Launcher e bots | `WYD_BOTS_ALVO` | `crates/wyd-bots/src/main.rs` | `127.0.0.1:7100` | Endereço que os bots de QA atacam (sonda de saúde por padrão). |
-| Launcher e bots | `WYD_BOTS_CONEXOES` | `crates/wyd-bots/src/main.rs` | — | Conexões do perfil de carga; vazio usa o perfil de referência. |
-| Launcher e bots | `WYD_BOTS_P95_MS` | `crates/wyd-bots/src/main.rs` | — | Teto de p95 aceito no perfil de carga; ultrapassar reprova o relatório. |
+| Launcher e bots | `WYD_BOTS_ALVO` | `crates/wyd-bots/src/bootstrap/configuracao.rs` | `127.0.0.1:7100` | Endereço que os bots de QA atacam (sonda de saúde por padrão). |
+| Launcher e bots | `WYD_BOTS_CONEXOES` | `crates/wyd-bots/src/bootstrap/configuracao.rs` | — | Conexões do perfil de carga; vazio usa o perfil de referência. |
+| Launcher e bots | `WYD_BOTS_P95_MS` | `crates/wyd-bots/src/bootstrap/configuracao.rs` | — | Teto de p95 aceito no perfil de carga; ultrapassar reprova o relatório. |
+| Launcher e bots | `WYD_BOTS_CONTA` | `crates/wyd-bots/src/bootstrap/configuracao.rs` | — | Conta de teste para `login` e `movimento`; obrigatória nesses comandos. |
+| Launcher e bots | `WYD_BOTS_SENHA` | `crates/wyd-bots/src/bootstrap/configuracao.rs` | — | Senha de teste para `login` e `movimento`; obrigatória nesses comandos e nunca entra em relatório. |
 | Só no CI | `SLACK_CI_WEBHOOK` | `.github/workflows/ci.yml` (secret) | — | Webhook do relatório do run; sem ele o job de notificação só registra. |
 | Só no CI | `PROJECT_TOKEN` | `.github/workflows/issue-status.yml` (secret) | — | PAT que sincroniza o Project V2 com o estado das issues; sem ele o job só espelha em log. |
 | Só no CI | `WYD_LAUNCHER_SIGNING_KEY` | `.github/workflows/release.yml` (secret) | — | Chave de assinatura do manifesto do launcher; nunca no repositório. |

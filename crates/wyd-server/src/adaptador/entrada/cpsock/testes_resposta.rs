@@ -1,43 +1,13 @@
 use super::resposta;
 use super::resposta_selecao::{cnf_personagem, corpo_cnf, create_mob};
-use wyd_core::modelo::id::{AccountId, CharacterId};
-use wyd_core::modelo::personagem::PersonagemResumo;
+use super::testes_selecao::personagem;
 use wyd_protocol::payload::{CNFAccountLogin, CreateMob, WirePayload};
 use wyd_protocol::wire::header::HEADER_SIZE;
 use wyd_protocol::wire::opcode::Opcode;
 
-fn personagem(slot: i16, nome: &str) -> PersonagemResumo {
-    let mut p = PersonagemResumo {
-        character_id: CharacterId::novo(33),
-        account_id: AccountId::novo(7),
-        slot,
-        name: nome.to_owned(),
-        class: 3,
-        level: 250,
-        exp: 6_250_000,
-        coin: 500_000,
-        hp: 31_100,
-        mp: 10_050,
-        hp_max: 31_100,
-        mp_max: 10_050,
-        ..PersonagemResumo::default()
-    };
-    p.current_score.level = 250;
-    p.current_score.max_hp = 31_100;
-    p.current_score.max_mp = 10_050;
-    p.current_score.hp = 31_100;
-    p.current_score.mp = 10_050;
-    p.current_score.strength = 72;
-    p.current_score.intelligence = 60;
-    p.current_score.dexterity = 135;
-    p.current_score.constitution = 93;
-    p.equip[0].index = 1553;
-    p
-}
-
 #[test]
 fn corpo_cnf_tem_o_layout_medido_e_selchar_preenchido() {
-    let corpo = corpo_cnf("teste01", &[personagem(3, "Caçadora")]).expect("corpo");
+    let corpo = corpo_cnf("teste01", &[personagem(3, "Caçadora", 33)]).expect("corpo");
     assert_eq!(corpo.len(), resposta::CORPO_CNF);
     assert_eq!(&corpo[16..20], &1u32.to_le_bytes(), "Unknow_28 = 1");
     assert_eq!(
@@ -57,24 +27,78 @@ fn corpo_cnf_tem_o_layout_medido_e_selchar_preenchido() {
 
 #[test]
 fn personagem_em_cena_tem_nome_cp1252_e_create_type_2() {
-    let p = personagem(3, "Caçadora");
+    let p = personagem(3, "Caçadora", 33);
     let cnf = cnf_personagem(&p, 3, 11).expect("cnf");
     assert_eq!(&cnf.mob.mob_name[..8], b"Ca\xe7adora");
     assert_eq!(cnf.slot, 3);
     assert_eq!(cnf.client_id, 11);
     assert_eq!(cnf.mob.equip[0].index, 1553);
+    assert_eq!(cnf.mob.current_score.hp, 31_100);
     let mob = create_mob(&p, 11).expect("create mob");
     assert_eq!(mob.create_type, CreateMob::CREATE_JUST_ENTERED);
     assert_eq!(mob.mob_id, 11);
     assert_eq!(&mob.mob_name[..8], b"Ca\xe7adora");
     assert_eq!(mob.equip[0], 1553);
+    assert_eq!(mob.max_hp, 31_100);
 }
 
 #[test]
-fn corpo_cnf_trunca_o_nome_no_campo_de_16() {
-    let corpo = corpo_cnf("conta_com_nome_longo", &[]).expect("corpo");
-    assert_eq!(&corpo[1888..1904], b"conta_com_nome_l");
+fn corpo_cnf_trunca_o_nome_no_campo_de_16_em_cp1252() {
+    let corpo = corpo_cnf("AçãoAçãoAçãoAçãoX", &[]).expect("corpo");
+    assert_eq!(
+        &corpo[1888..1904],
+        b"A\xe7\xe3oA\xe7\xe3oA\xe7\xe3oA\xe7\xe3o"
+    );
     assert_eq!(corpo.len(), resposta::CORPO_CNF);
+}
+
+#[test]
+fn respostas_de_selecao_recusam_nome_fora_do_cp1252_ou_longo() {
+    let fora = personagem(3, "名前", 33);
+    let erro = corpo_cnf("teste01", std::slice::from_ref(&fora)).expect_err("cnf");
+    assert!(
+        matches!(
+            erro,
+            super::Erro::Frame(ref motivo)
+                if motivo.starts_with("CP1252:") && motivo.contains("fora do CP1252")
+        ),
+        "cnf: {erro:?}"
+    );
+    let erro = cnf_personagem(&fora, 3, 11).expect_err("cnf personagem");
+    assert!(
+        matches!(erro, super::Erro::Frame(ref motivo) if motivo.starts_with("CP1252:")),
+        "cnf personagem: {erro:?}"
+    );
+    let erro = create_mob(&fora, 11).expect_err("create mob");
+    assert!(
+        matches!(erro, super::Erro::Frame(ref motivo) if motivo.starts_with("CP1252:")),
+        "create mob: {erro:?}"
+    );
+    let erro = corpo_cnf("名前", &[]).expect_err("conta");
+    assert!(
+        matches!(erro, super::Erro::Frame(ref motivo) if motivo.starts_with("CP1252:")),
+        "conta: {erro:?}"
+    );
+
+    let longo = personagem(3, "PersonagemNomeLongo", 33);
+    let erro = cnf_personagem(&longo, 3, 11).expect_err("cnf longo");
+    assert!(
+        matches!(
+            erro,
+            super::Erro::Frame(ref motivo)
+                if motivo.contains("CP1252:") && motivo.contains("não cabe no campo de 16")
+        ),
+        "cnf longo: {erro:?}"
+    );
+    let erro = create_mob(&longo, 11).expect_err("create mob longo");
+    assert!(
+        matches!(
+            erro,
+            super::Erro::Frame(ref motivo)
+                if motivo.contains("CP1252:") && motivo.contains("não cabe no campo de 16")
+        ),
+        "create mob longo: {erro:?}"
+    );
 }
 
 #[test]

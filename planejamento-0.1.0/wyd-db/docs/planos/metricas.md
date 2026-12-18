@@ -24,7 +24,7 @@ existe desde 2026-11-29 e está em §2.
 | Mede | Não mede |
 |---|---|
 | páginas autorais de `docs/` escritas contra o teto aprovado | volume por tabela, bytes, taxa de crescimento, `vacuum`, latência em produção (`M20`) |
-| tabelas com DDL e página (109) | cobertura por linha de código ou percentual de teste |
+| tabelas com DDL e página (110) | cobertura por linha de código ou percentual de teste |
 | migrations escritas contra as planejadas | custo de infraestrutura, RPO/RTO (`OPS-04`) |
 | atos de aceite, páginas `aceito`, células `Teste` pendentes | tráfego, audiência e uso do portal |
 | capacidades cobertas por teste executado | qualidade do texto: forma e veredito são de `convencoes.md` |
@@ -49,7 +49,7 @@ repositório, em 2026-11-29. As linhas cujo dono era a verificação usavam o co
 | páginas do teto escritas | **144 de 144** | §3 desta página | esta página |
 | páginas em `docs/planos/` | **10 de 10** | `find planejamento-0.1.0/wyd-db/docs/planos -name '*.md' \| wc -l` | esta página |
 | páginas de `dicionario-dados/` (autorais) | **22** | `find wyd-docs/docs/sistemas/wyd-db/dicionario-dados -maxdepth 1 -name '*.md' \| wc -l` | esta página |
-| tabelas com DDL e página | **109** | domínio `contagens` da verificação: `Tab.` 109, `DDL` 109 | `plano-migrations.md` §3 |
+| tabelas com DDL e página | **110** | domínio `contagens` da verificação: `Tab.` 110, `DDL` 110 | `plano-migrations.md` §3 |
 | migrations escritas | **35 `.sql` de 35 planejadas** | `find crates/wyd-db/migrations -name '*.sql' \| wc -l` | `plano-migrations.md` §3 |
 | páginas em `migrations/` | **37** (35 migrations + `index` + `serie-e-regras`) | `find planejamento-0.1.0/wyd-db/migrations -maxdepth 1 -name '*.md' \| wc -l` | esta página |
 | páginas em `src/` | **43 de 59** | `find planejamento-0.1.0/wyd-db/src -name '*.md' \| wc -l` | esta página |

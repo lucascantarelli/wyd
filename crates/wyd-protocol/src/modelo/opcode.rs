@@ -2,10 +2,10 @@
 //!
 //! Todo o conteúdo é CONGELADO (tabelas versionadas; fonte histórica Basedef.h v7662).
 //! O gerador histórico está em `deprecated/tools/protocol/gen-protocol.mjs`, fora do
-//! que é versionado; a fonte canônica vive em [`crate::wire::generated::opcode_table`] e
-//! aqui só há re-export com documentação.
+//! que é versionado; a fonte canônica vive em [`crate::gerado::opcodes`] e aqui só há
+//! re-export com documentação.
 
-pub use crate::wire::generated::opcode_table::{
+pub use crate::gerado::opcodes::{
     Flow, Opcode, FLAG_CLIENT2GAME, FLAG_DB2GAME, FLAG_DB2NP, FLAG_GAME2CLIENT, FLAG_GAME2DB,
     FLAG_NEW, FLAG_NP2DB,
 };

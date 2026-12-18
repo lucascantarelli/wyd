@@ -72,7 +72,10 @@ compõe e injeta o adapter; o core não importa `wyd-db` nem `sqlx`.
 | `load_character` | identificador do personagem e da conta | `Option<CharacterSnapshot>` ou erro tipado | ler personagem da conta; outra conta/excluído é `None` |
 | `commit` | `UnitOfWork` | `CommitReceipt` ou erro tipado | abrir uma transação, executar as operações na ordem, commitar ou desfazer; não expor `begin`/`rollback` |
 
-**Operações da UoW.** `OpenSession` cria a sessão viva; `SelectCharacter` grava `character_id` somente
+**Operações da UoW.** `OpenSession` cria a sessão viva; `OpenSessionWithHandoff` consome o digest em
+`game.channel_handoff` (limpeza + `INSERT ... ON CONFLICT DO NOTHING`) e abre a sessão na mesma
+transação, devolvendo `InvariantViolation::HandoffAlreadyConsumed` quando o digest já existe;
+`SelectCharacter` grava `character_id` somente
 com sessão viva, ainda sem personagem, da mesma conta e personagem não excluído; `ReleaseSession`
 grava `released_at`/`released_reason` uma vez e é idempotente para o mesmo motivo;
 `SaveCharacterPosition` grava `pos_x`/`pos_y` do personagem selecionado e vinculado à sessão/conta,
@@ -85,12 +88,13 @@ sendo a view de leitura entre domínios; C4 não dá ao core acesso à tabela in
 
 **Erros.** O adapter mapeia constraint para o erro tipado do core, sem devolver SQLSTATE, linha ou
 SQL: sessão viva duplicada (`23505` em `ux_session_viva_por_conta`/`ux_session_viva_por_personagem`) e
-demais invariantes viram `InvariantViolation`; FK/CHECK (`23503`/`23514`) viram `InvariantViolation`
+demais invariantes viram `InvariantViolation` (inclui `HandoffAlreadyConsumed` por `rows_affected == 0`
+no consumo do handoff); FK/CHECK (`23503`/`23514`) viram `InvariantViolation`
 com o motivo correspondente, incluindo `ck_character_posicao*` para `InvalidPosition`; estado que mudou vira `VersionConflict`; alvo que sumiu vira `NotFound`;
 conexão/timeout/concorrência antes do commit vira `Unavailable`; commit cujo resultado não chegou vira
 `CommitUncertain`, que exige nova leitura do core, nunca retry cego.
 
-**Implementação (`V`, 2026-12-16).** `crates/wyd-db/src/adaptador/postgres/core_repository/` implementa
+**Implementação (`V`, 2026-12-17).** `crates/wyd-db/src/adaptador/postgres/core_repository/` implementa
 `CoreRepository` sobre `sqlx::PgPool` com `AdaptadorCore::de(Pool)`. A porta é síncrona: dentro de runtime
 async o adaptador usa `block_in_place` + `Handle::block_on` (runtime multi-thread, como o do `wyd-server`;
 current-thread devolve `Unavailable { retryable: false }`) e fora de runtime abre runtime local. `commit`
@@ -98,16 +102,17 @@ abre uma transação com `statement_timeout=2s` e `lock_timeout=1500ms`, aplica 
 o estado final da última sessão afetada e desfaz tudo em qualquer falha; constraint/erro do driver vira
 `StoreError` sem SQLSTATE; falhas sem SQLSTATE só são retentáveis para pool/IO (`RowNotFound` e
 `Protocol` ficam `Unavailable { retryable: false }`); erro no `COMMIT` vira `CommitUncertain`. Provado em
-`tests/sistema/core_repository.rs` (8 cenários, incluindo a gravação de `pos_x`/`pos_y` pelo
-checkpoint; alvo `sistema`: 68 verdes em PostgreSQL 17 descartável).
+`tests/sistema/core_repository.rs` (13 cenários em 2026-12-17, incluindo a gravação de `pos_x`/`pos_y`
+pelo checkpoint e o handoff atômico com replay, rollback e concorrência; alvo `sistema`: 73 cenários no total; o cenário novo de handoff está entre os 13 de `core_repository.rs` e a execução completa em PostgreSQL 17 descartável passou 73/73 em 2026-12-17).
 Nenhuma gravação no tick (`LCORE-02`): a porta só grava por `commit` explícito.
 
 **Proibições.** O core não contém SQL, nome de tabela, conexão, transação ou tipo de linha; o `sim` não
 importa a porta. O adapter é o único ponto de SQL. A prova é o grep em `wyd-core-0.1.0.md` §3.2 e o
 teste de contrato com repositório falso, além do teste de integração que prova commit/rollback.
 
-**Limite.** C4 cobre sessão, seleção de personagem, liberação e atualização de posição do personagem
-selecionado (`pos_x`/`pos_y`); não cobre pessoa, item, economia, cena nem transferência em lote.
+**Limite.** C4 cobre sessão, handoff de troca de canal, seleção de personagem, liberação e atualização
+de posição do personagem selecionado (`pos_x`/`pos_y`); não cobre pessoa, item, economia, cena nem
+transferência em lote.
 Essas portas continuam sem contrato e não são inferidas de C4.
 
 ## 6. O que este guia não cobre

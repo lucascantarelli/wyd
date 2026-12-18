@@ -4,11 +4,13 @@
 > Público: operador da captura, QA da segunda leitura e `wyd-protocol`
 > Dono: equipe do `wyd-client` (guias); a matriz e a ordem são de [`programa-de-captura.md`](programa-de-captura.md); o procedimento de A1 é de [`roteiro-manual-de-captura-a1.md`](roteiro-manual-de-captura-a1.md); os princípios são de [`como-capturar.md`](../../../../wyd-docs/docs/sistemas/wyd-protocol/goldens/como-capturar.md)
 > Base: ensaio a seco executado em 2026-12-04 nesta máquina; `endpoint-de-captura.md`; `lacunas.md` `LCLI-03`
-> Revisado em: 2026-12-04 (revisão dos 15 guias não executados; limites de referência citados em §3–§18)
+> Revisado em: 2026-12-18 (procedimento de dois clientes reais apontado para o roteiro §12; limites de referência citados em §3–§18)
 
 **Estado:** proposto (2026-12-04) — guias escritos e o caminho automático **provado em ensaio**; nenhuma
 captura do cliente real foi executada. O ensaio usou cliente sintético e está registrado em §19 com a
-saída real.
+saída real. O procedimento de dois clientes reais com o servidor real está em
+[`roteiro-manual-de-captura-a1.md`](roteiro-manual-de-captura-a1.md) §12 (escrito em 2026-12-18, não
+executado).
 
 ## 1. Como ler cada guia
 
@@ -337,11 +339,12 @@ o literal. O T14 do `roteiro-teste-manual.md` fixa o observável da compra (`Sho
 ouro, recusa sem ouro) e registra que a UI da loja no 7662 ainda é pendência (`DIV-09`).
 
 **Limite provado:** troca jogador↔jogador não é capturável hoje: o layout de 156 B × 154 B está sem
-captura (`CLIENT-10`), trade/party/guilda não estão implementados (`roteiro-teste-manual.md` §4) e o
-adaptador fixa a porta 8281 para um cliente por sessão — `--listen` só aceita `127.0.0.1:8281`
-(`wyd-client/tools/src/adapters.rs`, `PORTA_DO_CLIENTE`/`validar_listen`). Com `--adapter serverlist-7662`
-a CLI recusa outra porta; `troca-inicio`/`troca-fim` ficam sem execução até existir suporte a dois
-clientes.
+captura (`CLIENT-10`) e trade/party/guilda não estão implementados (`roteiro-teste-manual.md` §4). O
+suporte a dois clientes no ECAP/CLI foi implementado em 2026-12-17: cada sessão usa seu próprio diretório
+de cliente (`--client-dir`) — a CLI recusa o mesmo `--client-dir` em duas sessões abertas ou um diretório já adaptado, para o backup não gravar `serverlist.bin` apontando para loopback — e uma escuta de loopback distinta (`127.0.0.1:8281` e `127.0.0.2:8281`),
+com `serverlist.bin` próprio; `--listen` continua exigindo a porta fixa 8281 e cada processo ECAP aceita
+um cliente. `troca-inicio`/`troca-fim` ficam sem execução até existir o handler e a captura do layout, não
+por falta de suporte a dois clientes.
 
 **Saída esperada:** `complete=true`; ficha com os valores por marca.
 
@@ -369,16 +372,17 @@ que a tela mostrar, mesmo que divirja — o texto do cliente é a evidência, n�
 
 ## 17. `F-guilda` — criar, convidar e guerra
 
-**Pré-requisito:** `F-quest`; suporte a **dois** clientes na mesma captura, que **não existe** hoje.
+**Pré-requisito:** `F-quest`; dois clientes na mesma captura (suporte a duas sessões ECAP em loopbacks
+distintos implementado em 2026-12-17; procedimento de dois clientes reais em
+[`roteiro-manual-de-captura-a1.md`](roteiro-manual-de-captura-a1.md) §12, execução pendente do operador).
 
 **Passos automáticos:** `start --scenario F-guilda` numa sessão; `stop`, `verify`, `restore`.
 
 **Limite provado:** guilda, party e duelo não estão implementados
-(`referência do cliente 7662` §4) e uma sessão do ECAP aceita **um** cliente
-(`capturar`, `crates/wyd-server/src/adaptador/captura/ecap/mod.rs`): o adaptador grava o canal em `127.0.0.1` e
-`--listen` só aceita a porta fixa 8281
-(`wyd-client/tools/src/adapters.rs`), então duas sessões simultâneas colidem na mesma porta e no mesmo
-`serverlist.bin`. Não existe `--listen` diferente por sessão.
+(`referência do cliente 7662` §4), então a captura segue como evidência negativa. Desde 2026-12-17 o
+ECAP/CLI suportam duas sessões simultâneas: cada uma usa um IP de loopback distinto (`127.0.0.1:8281` e
+`127.0.0.2:8281`), seu próprio diretório de cliente (`--client-dir`) — a CLI recusa `--client-dir` já adaptado ou compartilhado entre duas sessões abertas — e seu `serverlist.bin`/`sn.bin`
+próprios; cada processo ECAP continua aceitando **um** cliente.
 
 **Passos do operador:** abrir a interface de guilda, se houver, e registrar o que ela mostra; marcar
 `guilda-criada`/`convite`/`guerra` **somente** se a ação for observada. O esperado é não haver caminho:
@@ -391,26 +395,34 @@ captura com dois clientes; a sessão de hoje é registro, não prova.
 
 ## 18. `F-chat` — canais, sussurro e party
 
-**Pré-requisito:** `C`; para sussurro e party, dois clientes na mesma captura — suporte que **não
-existe** hoje.
+**Pré-requisito:** `C`; para sussurro e party, dois clientes na mesma captura (duas sessões ECAP em
+loopbacks distintos e `serverlist.bin` misto gerado pelo adaptador com `--dois-canais`; procedimento
+de dois clientes reais em [`roteiro-manual-de-captura-a1.md`](roteiro-manual-de-captura-a1.md) §12,
+execução pendente do operador).
 
-**Passos automáticos:** `start --scenario F-chat`; `stop`, `verify`, `restore`.
+**Passos automáticos:** `start --scenario F-chat` (com `--adapter serverlist-7662 --dois-canais` em
+cada cliente, quando houver dois); `stop`, `verify`, `restore`.
 
 **Passos do operador:** falar no chat comum e marcar `chat-geral` quando a linha aparecer, copiando o
-texto literal.
+texto literal. Para o sussurro, o alvo do `/w` é um único token (sem espaço): use um personagem cujo
+nome não tenha espaço (por exemplo `Aprendiz` ou `Guardião`), não `[GM] Artur`.
 
 **Limite provado:** o servidor trata `MessageChat` (`0x0333`) e `MessageWhisper` (`0x0334`), segundo a
-tabela de `referência do cliente 7662`, mas sussurro exige um segundo cliente e
-party não está implementada (`roteiro-teste-manual.md` §4); a sessão captura um cliente na porta fixa
-8281 (`crates/wyd-server/src/adaptador/captura/ecap/mod.rs`, `capturar`; `wyd-client/tools/src/adapters.rs`).
-`sussurro` e `party` ficam sem execução até existir suporte a dois clientes — não abrir segunda sessão
-com `--adapter`: a CLI recusa outra porta.
+tabela de `referência do cliente 7662`; party não está implementada (`roteiro-teste-manual.md` §4). O
+ECAP/CLI passaram a suportar duas sessões simultâneas em 2026-12-17 e, em 2026-12-18, o adaptador
+ganhou `--dois-canais` (canal 1 `127.0.0.1`, canal 2 `127.0.0.2`) e o `bootstrap/contas` passou a
+criar todas as contas declaradas em `WYD_SERVER_ACCOUNTS_SEED`; o sussurro pode ser capturado com
+dois clientes em diretórios distintos e escutas `127.0.0.1:8281`/`127.0.0.2:8281` (cada processo ECAP
+captura um cliente). O procedimento real com o servidor nos canais 1 e 2, incluindo `/srv 2` e `/w`,
+está em [`roteiro-manual-de-captura-a1.md`](roteiro-manual-de-captura-a1.md) §12 (escrito em
+2026-12-18, não executado); a execução real segue pendente do operador.
 
 **Saída esperada:** `complete=true`; ficha com o texto literal de `chat-geral` e, se houver, o
 comportamento observado ao tentar sussurrar.
 
-**Aceite:** golden da família `ui-e-chat` com texto acentuado no chat comum; sussurro e party ficam
-bloqueados pelo suporte a dois clientes, não pelo guia.
+**Aceite:** golden da família `ui-e-chat` com texto acentuado no chat comum; o sussurro fica pendente
+da execução real com dois clientes (procedimento em §12 do roteiro) e a party fica bloqueada pela
+ausência de handler no servidor, não pelo guia.
 
 ## 19. Ensaio a seco executado em 2026-12-04
 

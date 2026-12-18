@@ -2,9 +2,9 @@
 > Público: Desenvolvedor novo, produto e QA
 > Dono: produto
 > Base: `wyd-bots-0.1.0.md` §1, §3, §6; `wyd-portal/docs/specs/requisitos.md` (molde, não conteúdo)
-> Revisado em: 2026-11-25
+> Revisado em: 2026-12-17
 
-**Estado:** proposto (2026-11-25). Requisitos derivados da abertura; `LBOT-01`/`LBOT-02`/`LBOT-04` fechadas, `LBOT-03` aberta como medição.
+**Estado:** vigente (2026-12-17). Requisitos derivados da abertura; `LBOT-01`/`LBOT-02`/`LBOT-04` fechadas, `LBOT-03` segue como medição de jogo e `LBOT-05` bloqueada para famílias sem contrato de fio; `B0`–`B6` aplicadas.
 
 Requisito sem critério de aceitação é intenção. Numeração `RF-BOT-nnn` (funcional) e `RNF-BOT-nnn` (não funcional).
 
@@ -14,7 +14,7 @@ Requisito sem critério de aceitação é intenção. Numeração `RF-BOT-nnn` (
 - **Entrada:** cenário declarado.
 - **Saída:** sucesso/falha.
 - **Aceitação:** login + entrada na cena; critério de sucesso verificável.
-- **Contrato:** B1, B2.
+- **Contrato:** B1, B2, B5.
 
 ### RF-BOT-002 — Executar carga com perfil declarado
 - **Entrada:** perfil, duração, degraus.
@@ -53,7 +53,7 @@ Requisito sem critério de aceitação é intenção. Numeração `RF-BOT-nnn` (
 | RNF-BOT-001 | Sem segredo de jogador | varredura de config |
 | RNF-BOT-002 | Isolamento entre execuções | ambiente descartável |
 | RNF-BOT-003 | Sem `sleep` como sincronização | revisão de código |
-| RNF-BOT-004 | Cobertura mínima de 85% por capacidade | verificação de cobertura |
+| RNF-BOT-004 | Cobertura mínima de 80% de linha e 75% de ramo por capacidade | verificação por `cargo llvm-cov`/`lcov.info`; piso do CI ainda não alterado (depende da entrada de CI do bots, CI intacto) |
 | RNF-BOT-005 | Relatório reproduzível | log + captura |
 
-*Página de planejamento. Nenhum requisito foi implementado.*
+*Página de requisitos. Implementados nas fases `B0`–`B6`; o que segue fora está em `LBOT-03`/`LBOT-05`.*

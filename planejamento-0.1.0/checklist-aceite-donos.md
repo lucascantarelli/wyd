@@ -76,7 +76,7 @@ A ordem recomendada de resposta, o que cada decisão destrava e as ondas por don
 | `wyd-core` | Prioridade de G01–G17 | A: ordem do `GAP_INVENTORY`; B: ordem do fio (login → cena → combate → quest); C: ordem por risco de jogador | define a ordem das fases `C1`–`C6`; não muda camadas | fases `C1`–`C6` | dono do `wyd-core` |
 | `wyd-core` | Política de morte e PK | A: respawn sem perda; B: perda de XP/item conforme o manual; C: configurável por canal | muda regra em `dominio/` e a fixture de regressão; B exige página nova no manual | `C3` | dono do `wyd-core` + produto |
 | `wyd-core` | Papel do adaptador em memória | A: só teste; B: também simulação; C: produção local | em B/C o adaptador ganha contrato e teste de integração próprios | `C1` | dono do `wyd-core` |
-| `wyd-net` | Limite de conexões por processo | A: fixo por canal; B: derivado do limite do sistema; C: configurável com valor padrão | define a forma do limite; `LNET-01` segue aberta até a medição e o teste de carga usa o valor medido; a §7 ganha a chave escolhida | `N3` | dono do `wyd-net` + QA |
+| `wyd-net` | Limite de conexões por processo | A: fixo por canal; B: derivado do limite do sistema; C: configurável com valor padrão | define a forma do limite; `LNET-01` fechou pela medição de 2026-12-17 (loopback no Compose; `medicoes-lnet-01-lbot-03.md` §4.6.2) e o teste de carga usa o valor medido; a §7 ganha a chave escolhida | `N3` | dono do `wyd-net` + QA |
 | `wyd-net` | Política de reconexão | A: nova sessão substitui a antiga; B: recusa até o timeout; C: fila de espera | muda `session/` e o teste de concorrência | `N2` | dono do `wyd-net` |
 | `wyd-net` | Dono do `routing` | A: fica no net com contrato; B: vai para o server; C: sai do escopo | muda a §4 e a fase `N2` | `N2` | dono do `wyd-net` + `wyd-server` |
 | `wyd-protocol` | Captura que fecha o handshake | A: captura A1; B: A1 e A2; C: captura do peer A1 | fecha `LPRT-03`/`LPRT-06`; define `P0` e `P4` | `P0` | dono do `wyd-protocol` + `wyd-client` |
@@ -155,7 +155,7 @@ tinha 0 caixas; em 2026-12-15 as caixas foram marcadas e o estado passou a `acei
 | `Q8` D4, UI | **A** — entrada sem WebView | entrada nova com recorte de estado, comando e erro na fase `U0` |
 | `Q9` D5, ramo | **A** — piso lido do `lcov.info` | passo novo que lê `BRF`/`BRH` nos crates com meta de ramo |
 | `Q10` D6, `tests/` | **A** — `tests/` fora do denominador | regex de `tests/` no relatório de `core`, `net` e `sim` |
-| `Q11` teto | **A** — 300, alvo 150, guarda e dívida por fase | hoje são **12** arquivos acima de 300 em `src/`: **11 escritos à mão** (`protocol` 2, `server` 4, `launcher` 4, UI 1) e **1 gerado** (`opcode_table.rs`, exceção declarada); cada arquivo escrito à mão vira dívida na fase do sistema |
+| `Q11` teto | **A** — 300, alvo 150, guarda e dívida por fase | hoje é **1** arquivo acima de 300 em `src/`: **0 escritos à mão** e **1 gerado** (`protocol/src/gerado/opcodes.rs`, exceção declarada, 2026-12-17); os 11 manuais foram divididos nas fases de cada sistema |
 | `Q12` ambiente | **A** — 18 linhas no `.env.example` | as 11 linhas que faltavam foram escritas em 2026-12-14, com uso, formato e onde |
 | `Q13` GAP | **A** — seção e item, com data | a citação continua sem IDs e ganha a data da leitura |
 | `Q14` registro | **A** — `lacunas.md` do sistema | esta tabela indexa; o `lacunas.md` guarda a decisão |
@@ -302,9 +302,9 @@ opções, a recomendada e o custo de cada uma estão na §7.2.
 |---|---|---|
 | `LPRT-03` | `wyd-protocol` | assumir pronto e seguir; prova de byte pendente |
 | `LPRT-06` | `wyd-protocol` | **esperar a captura antes de implementar encoding**; terminador segue `H` |
-| `LNET-01` | `wyd-net` | **esperar a medição antes da `N3`**; sem valor provisório |
+| `LNET-01` | `wyd-net` | **esperar a medição antes da `N3`**; sem valor provisório — medição executada em 2026-12-17 (loopback no Compose; `medicoes-lnet-01-lbot-03.md` §4.6.2), lacuna fechada e `N3` aplicada em 2026-12-17 com o perfil medido no CPSock e recusa tipada (verificação na §4.6.3); `N4` fechada em 2026-12-17 (adaptador Tokio consumido pelo CPSock; revisão da `N4` em 2026-12-18 corrigiu o prazo total do handshake, adicionou testes, aplicou o prazo ocioso medido à escrita do `EscritorTokio` e de `ConexaoDeRede::escrever` e cobriu EOF prematuro em `ler_exato`; a revisão da escrita (2026-12-18) fechou a isenção da escrita crua com porta só em `escrever_com_timeout`, primitivo único `escrever_na_metade_com_prazo`, `ConexaoTokio::escritor` interno e `SessaoDeRede::escrever` por fase; 78 testes verdes no estado atual, cobertura de 2026-12-17 não remedida após as revisões e verificação na §4.6.4); `N5` fechada em 2026-12-17 (guarda de importação/300 linhas em `tests/guardas.rs` + `tests/guardas/regras.rs`, 68 testes na `N5` e 78 no estado atual); plano `N0`–`N5` concluído e sem próximo item executável desbloqueado |
 | `LSIM-08` | `wyd-sim` | parâmetro provisório (recomendação A) |
-| `LSIM-09` | `wyd-sim` | **esperar a fonte antes de implementar**; sem delta provisório |
+| `LSIM-09` | `wyd-sim` | **esperar a fonte antes de implementar**; sem delta provisório — superada em 2026-12-17 pela entrega da expressão A e fechamento da `S3` |
 | `LSIM-10` | `wyd-sim` | **B** — o conteúdo entrega o divisor efetivo e o `sim` o aplica |
 | termo e versão (`LLCH-06`) | `wyd-launcher` | reusa o termo e a versão do portal |
 | rótulo do atalho (`LLCH-06`) | `wyd-launcher` | nome do produto |
@@ -383,6 +383,11 @@ recomendada é a que a pergunta ofereceu; a linha "Escolhida" é a resposta lite
 
 **Recomendada: A. Escolhida: B.**
 
+**Atualização (2026-12-17):** o dono adotou a expressão A do
+[`questionario-formulas-em-aberto.md`](../wyd-sim/docs/questionario-formulas-em-aberto.md) §3 como
+fonte/decisão final (`delta = div_round(velocidade × ticks × terreno_bps, 10 000)`, terreno neutro
+`10 000`), e a `S3` do `wyd-sim` fechou no mesmo dia com `economy` e `movement`.
+
 **7.2.6 termo do launcher (`LLCH-06`)**
 
 | Opção | O que muda | Custo e consequência |
@@ -458,4 +463,14 @@ As quatro entradas pendentes da §9 foram decididas pelo dono em 2026-12-14, tod
 | marcação das 96 caixas (12 × 8) da §1 | **A** — o dono lê e marca sistema por sistema | este checklist, §1 | a fase `0` de cada sistema abre quando a linha dele estiver marcada |
 
 Nenhuma das quatro muda a contagem da §3.1. A marcação da §1 foi concluída em 2026-12-15 (todas as
-linhas da §6 em `aceito`), e as quatro decisões seguem registradas nos donos citados.
+linhas da §6 em `aceito`), e as quatro decisões seguem registradas nos donos citados. Em 2026-12-17 o
+dono entregou a fonte de `LSIM-09` como a expressão A do questionário; a lacuna fechou e a `S3` do
+`wyd-sim` foi executada no mesmo dia (`wyd-sim/lacunas.md` §2/§6). Em 2026-12-17 a janela de medição
+de `LNET-01` (opção A da §9.1) foi executada com o server no Compose e o cliente/bot em loopback; os
+números e o método estão em `wyd-ops/docs/planos/medicoes-lnet-01-lbot-03.md` §4.6.2, `LNET-01`
+fechou; a `N3` do `wyd-net` foi aplicada em 2026-12-17 com o perfil medido no listener CPSock e recusa
+tipada por motivo, e a `N4` (adaptador Tokio consumido pelo CPSock) fechou em 2026-12-17 com 63 testes
+na `N4` (78 no estado atual após as revisões de 2026-12-18, com timeout de escrita pelo prazo ocioso, EOF prematuro em `ler_exato`, primitivo único de escrita, `ConexaoTokio::escritor` interno e revisão da escrita por fase), cobertura de 2026-12-17 não remedida
+após a revisão e verificação em loopback na §4.6.4; a `N5` (guarda de importação/300 linhas e
+documentação) fechou em 2026-12-17 com 68 testes na `N5` e 78 no estado atual, e o plano `N0`–`N5` está
+concluído sem próximo item executável desbloqueado na fila.

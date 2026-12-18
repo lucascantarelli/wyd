@@ -142,6 +142,10 @@ mod testes {
                 .map(|mut fila| fila.drain(..).collect())
                 .unwrap_or_default()
         }
+
+        fn aguardar(&self, _prazo: std::time::Duration) -> Vec<Comando> {
+            self.drenar()
+        }
     }
 
     #[derive(Default)]

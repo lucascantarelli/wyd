@@ -13,9 +13,11 @@
 //! `ops.audit_log`), o kick (`game.session` + `ops.audit_log`) e a custódia
 //! (`game.character_item` + `game.market_escrow` + `ops.audit_log`) são
 //! persistidas na mesma transação. O broadcast audita sem escrever tabela de
-//! jogo. O cliente do `wyd-server` fala HTTP síncrono com ack e prazo de 1,5 s
-//! (`server`); as URLs vêm de `WYD_SERVER_CONTROL_URLS` e o segredo de
-//! `WYD_SERVER_CONTROL_TOKEN`.
+//! jogo. O cliente do `wyd-server` fala HTTP/JSON síncrono com ack e prazo de 1,5 s
+//! sobre **mTLS obrigatório** (`ADR-OPS-0022`): as URLs `https://` vêm de
+//! `WYD_SERVER_CONTROL_URLS`, o segredo de `WYD_SERVER_CONTROL_TOKEN` e o material do
+//! cliente de `WYD_SERVER_CONTROL_TLS_CA`, `_CLIENT_CERT` e `_CLIENT_KEY`.
+//! Material ausente ou inválido derruba o boot; handshake recusado vira `503`.
 //!
 //! Desde a fatia `G1` (`proposta-gateway-central.md`) o processo também é o **gateway de leitura**
 //! do portal: `GET /stats`, `/news`, `/guides`, `/ranking`, `/launcher`, `/items/{item_index}`,

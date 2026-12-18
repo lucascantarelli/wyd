@@ -6,7 +6,7 @@
 mod comum;
 
 use comum::{open_packet, sealed_packet};
-use wyd_protocol::payload::commerce::MAX_SHOPLIST;
+use wyd_protocol::payload::comercio::MAX_SHOPLIST;
 use wyd_protocol::payload::{CreateMob, MessageChat, Quest, RemoveMob};
 use wyd_protocol::{
     decode_in_place, encode_in_place, split_frame, validate_size, verify_checksum, AccountLogin,
@@ -359,6 +359,43 @@ fn confere_ataques() {
         ],
     };
     confere_ida_e_volta(&two, 23, 50);
+}
+
+#[test]
+fn modulos_em_portugues_sobrevivem_ao_fio() {
+    use wyd_protocol::payload::autenticacao::AccountLogin as LoginDeConta;
+    use wyd_protocol::payload::personagem::CreateCharacter as CriarPersonagem;
+
+    let login: LoginDeConta = account_login_sample();
+    confere_ida_e_volta(&login, 30, 99);
+    let criar = CriarPersonagem {
+        slot: 2,
+        mob_name: *b"Kae\0\0\0\0\0\0\0\0\0\0\0\0\0",
+        mob_class: 3,
+    };
+    confere_ida_e_volta(&criar, 31, 100);
+}
+
+#[test]
+fn tabelas_geradas_em_gerado_alimentam_o_fio() {
+    use wyd_protocol::gerado::{opcodes, palavras};
+
+    assert_eq!(opcodes::Opcode::ALL.len(), 198);
+    assert_eq!(palavras::KEY_TABLE.len(), 512);
+    let login = account_login_sample();
+    for key_word in [0u8, palavras::KEY_TABLE[0], 255] {
+        let mut wire = sealed_packet(&login, 7, 42, key_word);
+        let (header, decoded): (Header, AccountLogin) = open_packet(&mut wire);
+        assert_eq!(header.message_type, opcodes::Opcode::AccountLogin.wire());
+        assert_eq!(decoded, login);
+    }
+    for opcode in [
+        opcodes::Opcode::AccountLogin,
+        opcodes::Opcode::Action,
+        opcodes::Opcode::BATTLEWOTE,
+    ] {
+        assert_eq!(opcodes::Opcode::from_wire(opcode.wire()), Some(opcode));
+    }
 }
 
 #[test]

@@ -26,6 +26,28 @@ impl PerfilCarga {
     }
 }
 
+/// Cenário de login: feliz (`esperado_aceito`) ou recusa.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct CenarioLogin {
+    /// `true` espera `CNFAccountLogin`; `false` espera `AlreadyPlaying`.
+    pub esperado_aceito: bool,
+}
+
+/// Cenário de movimento: login, seleção de vaga e um passo `Action`.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct CenarioMovimento {
+    /// Vaga do personagem na tela de seleção.
+    pub slot: i16,
+    /// `ClientTick` enviado no passo.
+    pub tick: u32,
+    /// Destino em X.
+    pub destino_x: i16,
+    /// Destino em Y.
+    pub destino_y: i16,
+    /// `true` espera o passo respondido; `false` espera recusa de seleção.
+    pub esperado_concluido: bool,
+}
+
 /// Cenário disponível.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum Cenario {

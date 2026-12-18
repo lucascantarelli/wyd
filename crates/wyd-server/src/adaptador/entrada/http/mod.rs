@@ -1,6 +1,7 @@
-//! HTTP de entrada: sondas, status, controle administrativo e métricas.
+//! HTTP de entrada: sondas, status, controle administrativo (TLS) e métricas.
 
 pub mod controle;
+pub mod controle_tls;
 pub mod metricas;
 pub mod saude;
 
@@ -10,14 +11,12 @@ use std::sync::Arc;
 
 use crate::porta::metricas::Metricas;
 
-use controle::Controle;
 use saude::{MetricasNulas, Prontidao};
 
 fn atender(
     mut conexao: TcpStream,
     prontidao: &Prontidao,
     contagens: &[usize],
-    controle: Option<&Controle>,
     metricas: &dyn Metricas,
 ) -> std::io::Result<()> {
     let pronto = prontidao.esta_pronta();
@@ -46,45 +45,33 @@ fn atender(
         leitor.read_exact(&mut corpo)?;
         bruto.push_str(&String::from_utf8_lossy(&corpo));
     }
-    let caminho = linha.split_whitespace().nth(1).unwrap_or("");
-    let resposta = if caminho == "/internal/v1/control" {
-        controle.map_or_else(
-            || saude::avaliar_interna(linha.trim_end(), pronto, contagens, metricas),
-            |controle| controle.atender(&bruto),
-        )
-    } else {
-        saude::avaliar_interna(linha.trim_end(), pronto, contagens, metricas)
-    };
+    let resposta = saude::avaliar_interna(linha.trim_end(), pronto, contagens, metricas);
     conexao.write_all(resposta.para_wire().as_bytes())?;
     conexao.flush()
 }
 
-/// Escuta `endereco` publicando sondas e o controle administrativo no mesmo listener.
-pub fn servir_com_controle(
-    endereco: &str,
-    pronto: bool,
-    contagens: Vec<usize>,
-    controle: Arc<Controle>,
-) -> std::io::Result<()> {
+/// Escuta `endereco` publicando só as sondas HTTP (`/health`, `/ready`, `/serv00.htm`).
+pub fn servir_sondas(endereco: &str, pronto: bool, contagens: Vec<usize>) -> std::io::Result<()> {
     let prontidao = Prontidao::nova(1);
     if pronto {
         prontidao.marcar();
     }
-    servir_com_controle_estado(
+    servir_sondas_estado(
         endereco,
         Arc::new(prontidao),
         contagens,
-        controle,
         Arc::new(MetricasNulas),
     )
 }
 
-/// Escuta `endereco` lendo a prontidão e publicando sondas, controle e métricas.
-pub fn servir_com_controle_estado(
+/// Escuta `endereco` lendo a prontidão e publicando só as sondas HTTP e `/serv00.htm`.
+///
+/// O controle administrativo vive noutro listener, com TLS e certificado de cliente
+/// obrigatório (`controle_tls`); nesta porta ele responde `404` e não aceita comando.
+pub fn servir_sondas_estado(
     endereco: &str,
     prontidao: Arc<Prontidao>,
     contagens: Vec<usize>,
-    controle: Arc<Controle>,
     metricas: Arc<dyn Metricas>,
 ) -> std::io::Result<()> {
     let listener = TcpListener::bind(endereco)?;
@@ -92,17 +79,10 @@ pub fn servir_com_controle_estado(
         match conexao {
             Ok(conexao) => {
                 let contagens = contagens.clone();
-                let controle = Arc::clone(&controle);
                 let prontidao = Arc::clone(&prontidao);
                 let metricas = Arc::clone(&metricas);
                 std::thread::spawn(move || {
-                    let _ = atender(
-                        conexao,
-                        &prontidao,
-                        &contagens,
-                        Some(&controle),
-                        metricas.as_ref(),
-                    );
+                    let _ = atender(conexao, &prontidao, &contagens, metricas.as_ref());
                 });
             }
             Err(_) => continue,

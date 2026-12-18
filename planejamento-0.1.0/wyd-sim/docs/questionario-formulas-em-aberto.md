@@ -4,14 +4,15 @@
 > Público: Produto, arquitetura e equipe do `wyd-sim`
 > Dono: produto + arquitetura
 > Base: `lacunas.md` `LSIM-01`, `LSIM-08`, `LSIM-09`, `LSIM-10`; `docs/proposta-decisoes-sim.md` §4; `referência do jogo` §4; `referência do jogo` §1; `wyd-server/docs/planos/esqueleto-de-ponta-a-ponta.md` §2
-> Revisado em: 2026-12-07
+> Revisado em: 2026-12-17
 
 **Estado:** respondido pelo dono em 2026-12-14. `LSIM-08` segue a recomendação A, com o parâmetro
-declarado provisório e a calibrar; em `LSIM-09`, o dono decidiu esperar a fonte antes de implementar,
-sem delta provisório. Em `LSIM-10`, a resposta "completo, 100% implementado"
-foi esclarecida na opção B: o conteúdo entrega o divisor efetivo e o `sim` só o aplica; o cálculo da
-escala fica fora do crate. Nenhuma fórmula foi implementada e nenhum coeficiente foi escolhido por
-estimativa.
+declarado provisório e a calibrar; em `LSIM-09`, o dono decidiu em 2026-12-14 esperar a fonte antes de
+implementar e, em 2026-12-17, adotou a expressão A como fonte/decisão final. Em `LSIM-10`, a resposta
+"completo, 100% implementado" foi esclarecida na opção B: o conteúdo entrega o divisor efetivo e o
+`sim` só o aplica; o cálculo da escala fica fora do crate. As três (economia, movimento e taxa
+efetiva de drop) foram implementadas ou fechadas na `S3` em 2026-12-17; nenhum coeficiente foi
+escolhido por estimativa.
 
 ## 1. O que já está provado e implementado (`V`, 2026-12-07)
 
@@ -71,7 +72,13 @@ passo 6 sem número.
 
 **Resposta do dono (2026-12-14, pergunta refeita no [`checklist`](../../checklist-aceite-donos.md)
 §7.1):** esperar a fonte antes de implementar; a opção A deste bloco **não** foi adotada, e o passo 6
-fica sem cálculo até a fonte provar a expressão. Nenhum delta provisório foi fixado.
+ficou sem cálculo até a fonte provar a expressão. Nenhum delta provisório foi fixado.
+
+**Adoção (2026-12-17):** o dono adotou a expressão A deste bloco como fonte/decisão final —
+`delta = div_round(velocidade × ticks × terreno_bps, 10 000)`, uma vez, inteiro, terreno neutro
+`10 000` (100%). Implementada na `S3` em `dominio/movimento.rs::deslocamento`, com fixture
+`tests/fixtures/sim/movement.json` (8 vetores) e fachada `movement`; a `S3` também entrou com
+`economy` (`LSIM-08`, fixture `economy.json`, 7 vetores).
 
 ## 4. `Q-SIM-7` — a taxa efetiva de drop (escala e bônus) entra na `0.1.0`? (`LSIM-10`)
 
@@ -94,5 +101,5 @@ final.
 1. A resposta vira linha fechada em `lacunas.md`, com data e evidência, como em `LSIM-01`–`LSIM-07`.
 2. A fórmula decidida ganha spec em `docs/specs/formulas/`, `formula_version` próprio (`LSIM-02`) e
    fixture em `crates/wyd-sim/tests/fixtures/sim/<formula>.json` (`LSIM-03`).
-3. Até lá, `economy` e `movement` ficam fora do crate (decisão A de 2026-12-14, §8.1 do plano de
-   camadas) e voltam na `S3`; um esqueleto declarado não é fórmula.
+3. As fórmulas voltaram na `S3` (2026-12-17): `economy` e `movement` estão em `dominio/` com
+   fixtures `economy.json` e `movement.json`, `formula_version` próprio e teste de contrato.

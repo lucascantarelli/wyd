@@ -62,6 +62,14 @@ fn compose_configura_dois_canais_com_contas_e_healthcheck_real() {
         "WYD_SERVER_METRICS_BIND: 0.0.0.0:${WYD_SERVER_METRICS_CANAL2_PORT:-9899}",
         "WYD_SERVER_CPSOCK_BIND: 0.0.0.0:${WYD_SERVER_LOGIN_CANAL1_PORT:-8281}",
         "WYD_SERVER_CPSOCK_BIND: 0.0.0.0:${WYD_SERVER_LOGIN_CANAL2_PORT:-8282}",
+        "WYD_SERVER_CONTROL_BIND: 0.0.0.0:${WYD_SERVER_CONTROL_CANAL1_PORT:-7111}",
+        "WYD_SERVER_CONTROL_BIND: 0.0.0.0:${WYD_SERVER_CONTROL_CANAL2_PORT:-7112}",
+        "WYD_SERVER_CONTROL_TLS_CERT: /run/wyd/certs/server.crt",
+        "WYD_SERVER_CONTROL_TLS_KEY: /run/wyd/certs/server.key",
+        "WYD_SERVER_CONTROL_TLS_CA: /run/wyd/certs/ca.crt",
+        "source: ./.certs/server.crt",
+        "source: ./.certs/server.key",
+        "source: ./.certs/ca.crt",
     ] {
         assert!(compose.contains(trecho), "compose sem {trecho}");
     }
@@ -91,10 +99,30 @@ fn compose_configura_dois_canais_com_contas_e_healthcheck_real() {
         "WYD_SERVER_METRICS_CANAL2_PORT",
         "WYD_SERVER_LOGIN_CANAL1_PORT",
         "WYD_SERVER_LOGIN_CANAL2_PORT",
+        "WYD_SERVER_CONTROL_CANAL1_PORT",
+        "WYD_SERVER_CONTROL_CANAL2_PORT",
     ] {
         assert!(
             override_.contains(porta),
             "override sem porta publicada: {porta}"
+        );
+    }
+    for trecho in [
+        "127.0.0.1:${WYD_SERVER_CONTROL_CANAL1_PORT:-7111}:${WYD_SERVER_CONTROL_CANAL1_PORT:-7111}",
+        "127.0.0.1:${WYD_SERVER_CONTROL_CANAL2_PORT:-7112}:${WYD_SERVER_CONTROL_CANAL2_PORT:-7112}",
+    ] {
+        assert!(
+            override_.contains(trecho),
+            "override sem porta de controle publicada: {trecho}"
+        );
+    }
+    for trecho in [
+        "127.0.0.1:${WYD_SERVER_LOGIN_CANAL1_PORT:-8281}:${WYD_SERVER_LOGIN_CANAL1_PORT:-8281}/udp",
+        "127.0.0.1:${WYD_SERVER_LOGIN_CANAL2_PORT:-8282}:${WYD_SERVER_LOGIN_CANAL2_PORT:-8282}/udp",
+    ] {
+        assert!(
+            override_.contains(trecho),
+            "override sem sonda UDP publicada: {trecho}"
         );
     }
     let dockerfile = ler("wyd-ops/wyd-server.Dockerfile");
@@ -105,11 +133,36 @@ fn compose_configura_dois_canais_com_contas_e_healthcheck_real() {
 }
 
 #[test]
+fn override_publica_status_na_porta_80_e_alias_do_cliente_7662() {
+    let override_ = ler("docker-compose.override.yml");
+    for trecho in [
+        "127.0.0.1:${WYD_SERVER_STATUS_PORT:-80}:${WYD_SERVER_CANAL1_PORT:-7101}",
+        "127.0.0.2:8281:${WYD_SERVER_LOGIN_CANAL2_PORT:-8282}",
+        "127.0.0.2:8281:${WYD_SERVER_LOGIN_CANAL2_PORT:-8282}/udp",
+    ] {
+        assert!(
+            override_.contains(trecho),
+            "override sem publicação para o cliente 7662: {trecho}"
+        );
+    }
+    let env = ler(".env.example");
+    assert!(
+        env.contains("WYD_SERVER_STATUS_PORT=80"),
+        ".env.example sem WYD_SERVER_STATUS_PORT=80"
+    );
+}
+
+#[test]
 fn compose_liga_metricas_do_portal_e_controle_dos_dois_canais() {
     let compose = ler("docker-compose.yml");
     for trecho in [
         "WYD_OPS_METRICS_URL: http://server-canal-1:${WYD_SERVER_METRICS_CANAL1_PORT:-9898}/metrics",
-        "WYD_SERVER_CONTROL_URLS: 1:1=http://server-canal-1:${WYD_SERVER_CANAL1_PORT:-7101}/internal/v1/control,1:2=http://server-canal-2:${WYD_SERVER_CANAL2_PORT:-7102}/internal/v1/control",
+        "WYD_SERVER_CONTROL_URLS: 1:1=https://server-canal-1:${WYD_SERVER_CONTROL_CANAL1_PORT:-7111}/internal/v1/control,1:2=https://server-canal-2:${WYD_SERVER_CONTROL_CANAL2_PORT:-7112}/internal/v1/control",
+        "WYD_SERVER_CONTROL_TLS_CA: /run/wyd/certs/ca.crt",
+        "WYD_SERVER_CONTROL_TLS_CLIENT_CERT: /run/wyd/certs/client.crt",
+        "WYD_SERVER_CONTROL_TLS_CLIENT_KEY: /run/wyd/certs/client.key",
+        "source: ./.certs/client.crt",
+        "source: ./.certs/client.key",
     ] {
         assert!(compose.contains(trecho), "compose sem {trecho}");
     }

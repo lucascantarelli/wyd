@@ -17,8 +17,8 @@ para ler.
 | lacunas | `lacunas.md` | dono, estado e prazo de cada lacuna |
 | fila de páginas | `proposta-paginas.md` | quantas páginas autorais existem, escritas e bloqueadas |
 | fechamento | `lacunas.md` | o que falta, quem decide e o pacote `Q-BLK` |
-| dicionário | [`dicionario-dados/`](../dicionario-dados/index.md) | 109 tabelas em 19 domínios |
-| série e seeds | code `migrations/` e code `migrations-checklist.md` | 38 arquivos, 38 com página; seeds fora da série, em `crates/wyd-db/seeds/` |
+| dicionário | [`dicionario-dados/`](../dicionario-dados/index.md) | 110 tabelas em 19 domínios |
+| série e seeds | code `migrations/` e code `migrations-checklist.md` | 39 arquivos, 39 com página; seeds fora da série, em `crates/wyd-db/seeds/` |
 | arquitetura | [`arquitetura/`](../arquitetura/index.md) | fronteira, modelo, fluxo do dado, retenção e segurança |
 | guias | [`guia-desenvolvedor/`](../guia-desenvolvedor/index.md), [`guia-teste/`](../guia-teste/index.md), [`guia-administrador/`](index.md) | como fazer, por público |
 | roadmap | issues do GitHub | as 40 `WYDDB-nnn`, uma por issue, com DoD; as páginas saíram |

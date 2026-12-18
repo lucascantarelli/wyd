@@ -17,7 +17,7 @@ use std::time::SystemTime;
 use sqlx::postgres::PgPoolOptions;
 use sqlx::PgPool;
 use wyd_core::modelo::atributos::Entidade;
-use wyd_core::modelo::id::{AccountId, CharacterId};
+use wyd_core::modelo::id::{AccountId, CharacterId, SessionId};
 use wyd_core::modelo::posicao::Ponto;
 use wyd_core::modelo::sessao::ReleaseReason;
 use wyd_server::adaptador::saida::postgres::{CheckpointPostgres, SessaoPostgres};
@@ -28,19 +28,10 @@ use wyd_server::dominio::canal::Canal;
 use wyd_server::porta::checkpoint::{CheckpointDeSessao, RelatorioDePosicoes};
 use wyd_server::porta::repositorio_sessao::RepositorioSessao;
 
+use super::login_comum::{url_setup, url_wyd_game};
+
 const HASH: &str = "$argon2id$v=19$m=8,t=1,p=1$c2FsdA$Zml4dHVyZQ";
 static SEQ: AtomicU64 = AtomicU64::new(0);
-
-pub(crate) fn url_setup() -> Option<String> {
-    std::env::var("WYD_SERVER_TEST_URL")
-        .or_else(|_| std::env::var("WYD_DB_TEST_DSN"))
-        .ok()
-}
-
-pub(crate) fn url_wyd_game(base: &str) -> String {
-    let separador = if base.contains('?') { '&' } else { '?' };
-    format!("{base}{separador}options=-c%20role%3Dwyd_game")
-}
 
 fn tag() -> String {
     let n = SEQ.fetch_add(1, Ordering::SeqCst);
@@ -71,11 +62,16 @@ impl Cenario {
 pub(crate) async fn semear(pool: &PgPool) -> Cenario {
     sqlx::query(
         "INSERT INTO game.server_channel (group_id, channel, host, max_players, maintenance, role)
-         VALUES (1, 1, '127.0.0.1', 10, false, 'normal') ON CONFLICT DO NOTHING",
+         VALUES (1, 1, '127.0.0.1', 1000, false, 'normal'),
+                (1, 2, '127.0.0.1', 1000, false, 'verde')
+         ON CONFLICT (group_id, channel) DO UPDATE
+            SET enabled = true, maintenance = false,
+                max_players = GREATEST(game.server_channel.max_players, 1000),
+                role = EXCLUDED.role",
     )
     .execute(pool)
     .await
-    .expect("canal de teste");
+    .expect("canais de teste");
     let marca = tag();
     let login = format!("s{marca}");
     let person_id: i64 = sqlx::query_scalar(
@@ -152,6 +148,73 @@ fn preparar() -> Option<Preparo> {
         setup,
         cenario,
     })
+}
+
+pub(crate) type Posicao = (Option<i16>, Option<i16>, i64);
+
+pub(crate) fn posicao_personagem(
+    runtime: &tokio::runtime::Runtime,
+    setup: &PgPool,
+    character_id: i64,
+) -> Posicao {
+    runtime.block_on(async {
+        sqlx::query_as("SELECT pos_x, pos_y, version FROM game.character WHERE id = $1")
+            .bind(character_id)
+            .fetch_one(setup)
+            .await
+            .expect("posição do personagem")
+    })
+}
+
+fn sessao_gravada(
+    runtime: &tokio::runtime::Runtime,
+    setup: &PgPool,
+    session_id: SessionId,
+) -> (Option<i64>, Option<String>) {
+    let id = i64::try_from(session_id.get()).expect("sessão cabe em BIGINT");
+    runtime.block_on(async {
+        sqlx::query_as("SELECT character_id, released_reason FROM game.session WHERE id = $1")
+            .bind(id)
+            .fetch_one(setup)
+            .await
+            .expect("linha real de game.session")
+    })
+}
+
+struct Montagem {
+    checkpoint: CheckpointPostgres,
+    motor: MotorDoCanal,
+    relatorio: Arc<dyn RelatorioDePosicoes>,
+    servico: SessoesDoCanal,
+}
+
+fn montar_servico(base: &str, com_presenca: bool) -> Montagem {
+    let sessao = Arc::new(
+        SessaoPostgres::abrir(&url_wyd_game(base)).expect("abrir sessão de produção como wyd_game"),
+    );
+    let porta: Arc<dyn RepositorioSessao> = Arc::clone(&sessao) as Arc<dyn RepositorioSessao>;
+    let canal = Canal::novo(1, 1).expect("canal");
+    let checkpoint = CheckpointPostgres::nova(Arc::clone(&sessao));
+    let motor = MotorDoCanal::com_persistencia(&canal, checkpoint.clone());
+    let relatorio: Arc<dyn RelatorioDePosicoes> = Arc::new(checkpoint.clone());
+    let servico = SessoesDoCanal::com_checkpoint_e_relatorio(
+        porta,
+        canal,
+        Arc::new(motor.clone()) as Arc<dyn CheckpointDeSessao>,
+        Arc::clone(&relatorio),
+    );
+    let servico = if com_presenca {
+        let presenca = Arc::new(PresencaDoCanal::nova(motor.clone(), checkpoint.clone()));
+        servico.com_mundo(presenca)
+    } else {
+        servico
+    };
+    Montagem {
+        checkpoint,
+        motor,
+        relatorio,
+        servico,
+    }
 }
 
 pub(crate) async fn limpar(pool: &PgPool, cenario: &Cenario) {
@@ -278,60 +341,39 @@ fn release_real_do_cpsock_persiste_posicao_pelo_checkpoint() {
         eprintln!("WYD_SERVER_TEST_URL ausente: sessao_pg não executado");
         return;
     };
-    let sessao = Arc::new(
-        SessaoPostgres::abrir(&url_wyd_game(&base))
-            .expect("abrir sessão de produção como wyd_game"),
-    );
-    let porta: Arc<dyn RepositorioSessao> = Arc::clone(&sessao) as Arc<dyn RepositorioSessao>;
-    let canal = Canal::novo(1, 1).expect("canal");
-    let checkpoint = CheckpointPostgres::nova(Arc::clone(&sessao));
-    let motor = MotorDoCanal::com_persistencia(&canal, checkpoint.clone());
-    let relatorio: Arc<dyn RelatorioDePosicoes> = Arc::new(checkpoint.clone());
-    let servico = SessoesDoCanal::com_checkpoint_e_relatorio(
-        Arc::clone(&porta),
-        canal,
-        Arc::new(motor.clone()) as Arc<dyn CheckpointDeSessao>,
-        relatorio,
-    );
+    runtime.block_on(async {
+        sqlx::query(
+            "UPDATE game.character SET pos_x = 321, pos_y = 654, version = 0 WHERE id = $1",
+        )
+        .bind(cenario.character_id)
+        .execute(&setup)
+        .await
+        .expect("posição inicial persistida do personagem");
+    });
+    let Montagem { motor, servico, .. } = montar_servico(&base, true);
     let aberta = servico
         .abrir_para_login(&cenario.login, 7662)
         .expect("abrir sessão real");
     servico
         .selecionar_personagem(aberta.session_id, cenario.personagem())
         .expect("selecionar personagem real");
-    let id = motor.spawn(Entidade {
-        posicao: Ponto::novo(321, 654),
-        deslocamento: Ponto::novo(0, 0),
-        vida: 100,
-    });
-    checkpoint
-        .vincular(id, aberta.session_id, cenario.conta(), cenario.personagem())
-        .expect("vincular entidade");
+    assert!(
+        motor.resumo().contains(":321,654:"),
+        "seleção cria a entidade na posição inicial persistida: {}",
+        motor.resumo()
+    );
 
     servico
         .liberar_sessao(aberta.session_id, ReleaseReason::Disconnect)
         .expect("release real com checkpoint");
 
-    let gravado: (Option<i16>, Option<i16>, i64) = runtime.block_on(async {
-        sqlx::query_as("SELECT pos_x, pos_y, version FROM game.character WHERE id = $1")
-            .bind(cenario.character_id)
-            .fetch_one(&setup)
-            .await
-            .expect("posição gravada no personagem")
-    });
+    let gravado = posicao_personagem(&runtime, &setup, cenario.character_id);
     assert_eq!(
         gravado,
         (Some(321), Some(654), 1),
         "release real grava posição e incrementa a versão"
     );
-    let sessao_db: (Option<i64>, Option<String>) = runtime.block_on(async {
-        let id = i64::try_from(aberta.session_id.get()).expect("sessão cabe em BIGINT");
-        sqlx::query_as("SELECT character_id, released_reason FROM game.session WHERE id = $1")
-            .bind(id)
-            .fetch_one(&setup)
-            .await
-            .expect("linha real de game.session")
-    });
+    let sessao_db = sessao_gravada(&runtime, &setup, aberta.session_id);
     assert_eq!(
         sessao_db,
         (Some(cenario.character_id), Some(String::from("disconnect")))
@@ -351,28 +393,13 @@ fn ticks_com_entidade_vinculada_nao_gravam_antes_do_release_e_checkpoint_grava_n
         eprintln!("WYD_SERVER_TEST_URL ausente: sessao_pg não executado");
         return;
     };
-    let sessao = Arc::new(
-        SessaoPostgres::abrir(&url_wyd_game(&base))
-            .expect("abrir sessão de produção como wyd_game"),
-    );
-    let porta: Arc<dyn RepositorioSessao> = Arc::clone(&sessao) as Arc<dyn RepositorioSessao>;
-    let canal = Canal::novo(1, 1).expect("canal");
-    let checkpoint = CheckpointPostgres::nova(Arc::clone(&sessao));
-    let mut motor = MotorDoCanal::com_persistencia(&canal, checkpoint.clone());
-    let relatorio: Arc<dyn RelatorioDePosicoes> = Arc::new(checkpoint.clone());
-    let servico = SessoesDoCanal::com_checkpoint_e_relatorio(
-        Arc::clone(&porta),
-        canal,
-        Arc::new(motor.clone()) as Arc<dyn CheckpointDeSessao>,
-        Arc::clone(&relatorio),
-    );
-    let aberta = servico
-        .abrir_para_login(&cenario.login, 7662)
-        .expect("abrir sessão real");
-    servico
-        .selecionar_personagem(aberta.session_id, cenario.personagem())
-        .expect("selecionar personagem real");
-    // Estado já persistido no banco, diferente do estado em memória pós-tick.
+    let Montagem {
+        mut motor,
+        relatorio,
+        servico,
+        ..
+    } = montar_servico(&base, true);
+    // Estado já persistido no banco; a seleção cria a entidade na posição inicial persistida.
     runtime.block_on(async {
         sqlx::query("UPDATE game.character SET pos_x = 10, pos_y = 20, version = 3 WHERE id = $1")
             .bind(cenario.character_id)
@@ -380,19 +407,16 @@ fn ticks_com_entidade_vinculada_nao_gravam_antes_do_release_e_checkpoint_grava_n
             .await
             .expect("posição pré-existente do personagem")
     });
-    let id = motor.spawn(Entidade {
-        posicao: Ponto::novo(123, 456),
-        deslocamento: Ponto::novo(0, 0),
-        vida: 100,
-    });
-    checkpoint
-        .vincular(id, aberta.session_id, cenario.conta(), cenario.personagem())
-        .expect("vincular entidade");
-    let inicial = format!("{}:123,456:0,0;", id.get());
+    let aberta = servico
+        .abrir_para_login(&cenario.login, 7662)
+        .expect("abrir sessão real");
+    servico
+        .selecionar_personagem(aberta.session_id, cenario.personagem())
+        .expect("selecionar personagem real");
+    let inicial = motor.resumo();
     assert!(
-        motor.resumo().contains(&inicial),
-        "entidade nasce em memória em (123, 456): {}",
-        motor.resumo()
+        inicial.contains(":10,20:"),
+        "entidade nasce no mundo na posição persistida em (10, 20): {inicial}"
     );
 
     let ticks_iniciais = motor.ticks();
@@ -401,24 +425,17 @@ fn ticks_com_entidade_vinculada_nao_gravam_antes_do_release_e_checkpoint_grava_n
     }
     assert_eq!(motor.ticks(), ticks_iniciais + 100);
     // A cena do canal é 0×0 até o catálogo de mapas; o tick limita a posição a (0, 0).
-    let pos_tick = format!("{}:0,0:0,0;", id.get());
+    let pos_tick = motor.resumo();
     assert!(
-        motor.resumo().contains(&pos_tick) && !motor.resumo().contains(&inicial),
-        "estado em memória pós-tick difere do inicial: {}",
-        motor.resumo()
+        pos_tick.contains(":0,0:") && !pos_tick.contains(":10,20:"),
+        "estado em memória pós-tick difere do inicial: {pos_tick}"
     );
     assert_eq!(
         relatorio.gravadas_da_sessao(aberta.session_id),
         0,
         "tick não pode contar gravação de checkpoint"
     );
-    let antes_do_release: (Option<i16>, Option<i16>, i64) = runtime.block_on(async {
-        sqlx::query_as("SELECT pos_x, pos_y, version FROM game.character WHERE id = $1")
-            .bind(cenario.character_id)
-            .fetch_one(&setup)
-            .await
-            .expect("personagem intacto após ticks")
-    });
+    let antes_do_release = posicao_personagem(&runtime, &setup, cenario.character_id);
     assert_eq!(
         antes_do_release,
         (Some(10), Some(20), 3),
@@ -428,17 +445,17 @@ fn ticks_com_entidade_vinculada_nao_gravam_antes_do_release_e_checkpoint_grava_n
     servico
         .liberar_sessao(aberta.session_id, ReleaseReason::Disconnect)
         .expect("release real com checkpoint explícito");
-    let depois_do_release: (Option<i16>, Option<i16>, i64) = runtime.block_on(async {
-        sqlx::query_as("SELECT pos_x, pos_y, version FROM game.character WHERE id = $1")
-            .bind(cenario.character_id)
-            .fetch_one(&setup)
-            .await
-            .expect("posição gravada pelo checkpoint no release")
-    });
+    let depois_do_release = posicao_personagem(&runtime, &setup, cenario.character_id);
     assert_eq!(
         depois_do_release,
         (Some(0), Some(0), 4),
         "checkpoint explícito grava o estado pós-tick e incrementa a versão no release"
+    );
+    assert_eq!(
+        motor.resumo().split("mundo=").nth(1),
+        Some(""),
+        "release remove a entidade do mundo: {}",
+        motor.resumo()
     );
     assert_eq!(
         relatorio.gravadas_da_sessao(aberta.session_id),
@@ -460,21 +477,12 @@ fn release_real_sem_posicao_persistida_devolve_diagnostico_explicito() {
         eprintln!("WYD_SERVER_TEST_URL ausente: sessao_pg não executado");
         return;
     };
-    let sessao = Arc::new(
-        SessaoPostgres::abrir(&url_wyd_game(&base))
-            .expect("abrir sessão de produção como wyd_game"),
-    );
-    let porta: Arc<dyn RepositorioSessao> = Arc::clone(&sessao) as Arc<dyn RepositorioSessao>;
-    let canal = Canal::novo(1, 1).expect("canal");
-    let checkpoint = CheckpointPostgres::nova(Arc::clone(&sessao));
-    let motor = MotorDoCanal::com_persistencia(&canal, checkpoint.clone());
-    let relatorio: Arc<dyn RelatorioDePosicoes> = Arc::new(checkpoint.clone());
-    let servico = SessoesDoCanal::com_checkpoint_e_relatorio(
-        Arc::clone(&porta),
-        canal,
-        Arc::new(motor.clone()) as Arc<dyn CheckpointDeSessao>,
-        relatorio,
-    );
+    let Montagem {
+        checkpoint,
+        motor,
+        servico,
+        ..
+    } = montar_servico(&base, false);
     let aberta = servico
         .abrir_para_login(&cenario.login, 7662)
         .expect("abrir sessão real");
@@ -511,21 +519,9 @@ fn release_real_sem_posicao_persistida_devolve_diagnostico_explicito() {
     );
     assert!(erro.to_string().contains("nenhuma posição persistida"));
 
-    let posicao: (Option<i16>, Option<i16>, i64) = runtime.block_on(async {
-        sqlx::query_as("SELECT pos_x, pos_y, version FROM game.character WHERE id = $1")
-            .bind(cenario.character_id)
-            .fetch_one(&setup)
-            .await
-            .expect("posição intacta no personagem")
-    });
+    let posicao = posicao_personagem(&runtime, &setup, cenario.character_id);
     assert_eq!(posicao, (None, None, 0));
-    let posicao_outro: (Option<i16>, Option<i16>, i64) = runtime.block_on(async {
-        sqlx::query_as("SELECT pos_x, pos_y, version FROM game.character WHERE id = $1")
-            .bind(outro.character_id)
-            .fetch_one(&setup)
-            .await
-            .expect("posição da outra sessão gravada")
-    });
+    let posicao_outro = posicao_personagem(&runtime, &setup, outro.character_id);
     assert_eq!(
         posicao_outro,
         (Some(20), Some(30), 1),
@@ -534,26 +530,12 @@ fn release_real_sem_posicao_persistida_devolve_diagnostico_explicito() {
     servico
         .liberar_sessao(aberta_outro.session_id, ReleaseReason::Disconnect)
         .expect("release da outra sessão real");
-    let sessao_outro_db: (Option<i64>, Option<String>) = runtime.block_on(async {
-        let id = i64::try_from(aberta_outro.session_id.get()).expect("sessão cabe em BIGINT");
-        sqlx::query_as("SELECT character_id, released_reason FROM game.session WHERE id = $1")
-            .bind(id)
-            .fetch_one(&setup)
-            .await
-            .expect("linha real da outra sessão")
-    });
+    let sessao_outro_db = sessao_gravada(&runtime, &setup, aberta_outro.session_id);
     assert_eq!(
         sessao_outro_db,
         (Some(outro.character_id), Some(String::from("disconnect")))
     );
-    let sessao_db: (Option<i64>, Option<String>) = runtime.block_on(async {
-        let id = i64::try_from(aberta.session_id.get()).expect("sessão cabe em BIGINT");
-        sqlx::query_as("SELECT character_id, released_reason FROM game.session WHERE id = $1")
-            .bind(id)
-            .fetch_one(&setup)
-            .await
-            .expect("linha real de game.session")
-    });
+    let sessao_db = sessao_gravada(&runtime, &setup, aberta.session_id);
     assert_eq!(
         sessao_db,
         (Some(cenario.character_id), Some(String::from("disconnect")))
@@ -587,23 +569,12 @@ fn duas_sessoes_liberadas_em_sequencia_sem_entidade_orfa_no_checkpoint() {
             .await
             .expect("posição inicial da segunda sessão");
     });
-    let sessao = Arc::new(
-        SessaoPostgres::abrir(&url_wyd_game(&base))
-            .expect("abrir sessão de produção como wyd_game"),
-    );
-    let porta: Arc<dyn RepositorioSessao> = Arc::clone(&sessao) as Arc<dyn RepositorioSessao>;
-    let canal = Canal::novo(1, 1).expect("canal");
-    let checkpoint = CheckpointPostgres::nova(Arc::clone(&sessao));
-    let motor = MotorDoCanal::com_persistencia(&canal, checkpoint.clone());
-    let relatorio: Arc<dyn RelatorioDePosicoes> = Arc::new(checkpoint.clone());
-    let presenca = Arc::new(PresencaDoCanal::nova(motor.clone(), checkpoint));
-    let servico = SessoesDoCanal::com_checkpoint_e_relatorio(
-        Arc::clone(&porta),
-        canal,
-        Arc::new(motor.clone()) as Arc<dyn CheckpointDeSessao>,
-        Arc::clone(&relatorio),
-    )
-    .com_mundo(presenca);
+    let Montagem {
+        motor,
+        relatorio,
+        servico,
+        ..
+    } = montar_servico(&base, true);
 
     let primeira = servico
         .abrir_para_login(&cenario.login, 7662)
@@ -633,13 +604,7 @@ fn duas_sessoes_liberadas_em_sequencia_sem_entidade_orfa_no_checkpoint() {
         "entidade da segunda sessão preservada: {}",
         motor.resumo()
     );
-    let pos_primeira: (Option<i16>, Option<i16>, i64) = runtime.block_on(async {
-        sqlx::query_as("SELECT pos_x, pos_y, version FROM game.character WHERE id = $1")
-            .bind(cenario.character_id)
-            .fetch_one(&setup)
-            .await
-            .expect("posição da primeira sessão gravada")
-    });
+    let pos_primeira = posicao_personagem(&runtime, &setup, cenario.character_id);
     assert_eq!(pos_primeira, (Some(11), Some(22), 1));
 
     servico
@@ -650,13 +615,7 @@ fn duas_sessoes_liberadas_em_sequencia_sem_entidade_orfa_no_checkpoint() {
         Some(""),
         "mundo vazio depois dos dois releases"
     );
-    let pos_segunda: (Option<i16>, Option<i16>, i64) = runtime.block_on(async {
-        sqlx::query_as("SELECT pos_x, pos_y, version FROM game.character WHERE id = $1")
-            .bind(outro.character_id)
-            .fetch_one(&setup)
-            .await
-            .expect("posição da segunda sessão gravada")
-    });
+    let pos_segunda = posicao_personagem(&runtime, &setup, outro.character_id);
     assert_eq!(pos_segunda, (Some(33), Some(44), 2));
     assert_eq!(
         relatorio.gravadas_da_sessao(primeira.session_id),

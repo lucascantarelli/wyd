@@ -11,6 +11,8 @@ pub enum Recusa {
     ContaDesconhecida,
     /// A conta existe e a senha não confere.
     SenhaIncorreta,
+    /// O login trouxe um token de troca de canal inválido, expirado ou repetido.
+    TrocaInvalida,
 }
 
 impl Recusa {
@@ -20,6 +22,7 @@ impl Recusa {
         match self {
             Self::ContaDesconhecida => "conta_inexistente",
             Self::SenhaIncorreta => "senha_incorreta",
+            Self::TrocaInvalida => "troca_invalida",
         }
     }
 }

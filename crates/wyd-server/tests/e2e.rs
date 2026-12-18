@@ -13,6 +13,9 @@ mod composicao;
 #[path = "suporte/login_comum.rs"]
 mod login_comum;
 
+#[path = "suporte/tls_comum.rs"]
+mod tls_comum;
+
 #[path = "e2e/login_com_dsn.rs"]
 mod login_com_dsn;
 

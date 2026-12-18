@@ -4,7 +4,7 @@
 //! (`Q-ALVO-1` = A1, `Q-ALVO-2` = B1, `Q-ALVO-3` = papel de teste, decididas em 2026-11-25) e
 //! `specs/regras/capacidades.md` (`CAP-37`, `RNF-DB-002`).
 //!
-//! A série real é contígua desde 2026-12-03 (hoje 38 arquivos); o alvo continua aplicando uma
+//! A série real é contígua desde 2026-12-03 (hoje 39 arquivos); o alvo continua aplicando uma
 //! **fixture contígua** de quatro arquivos para isolar a porta do conteúdo da série. O que ele prova
 //! não depende de qual série roda: ledger real, transação por arquivo, `search_path = ''`, drift e o
 //! advisory lock em duas sessões. A série materializada é provada por
@@ -490,12 +490,12 @@ async fn serie_viva_aplica_do_zero_declara_versao_e_volta_pela_reversao() {
     let primeiro = aplicar(&cfg).await.expect("apply da série viva");
     assert_eq!(
         primeiro.applied.len(),
-        38,
-        "a série viva tem 38 arquivos; aplicadas: {:?}",
+        39,
+        "a série viva tem 39 arquivos; aplicadas: {:?}",
         primeiro.applied
     );
     assert_eq!(primeiro.pending, 0);
-    assert_eq!(ledger().await, (38, 38), "o ledger declara a versão 38");
+    assert_eq!(ledger().await, (39, 39), "o ledger declara a versão 39");
     assert_eq!(
         content_version().await,
         None,
@@ -505,41 +505,41 @@ async fn serie_viva_aplica_do_zero_declara_versao_e_volta_pela_reversao() {
     // Idempotência no ponto em que o projeto a exige: arquivo aplicado é pulado, ledger não duplica.
     let segundo = aplicar(&cfg).await.expect("reaplicação da série viva");
     assert!(segundo.applied.is_empty(), "nada a reaplicar");
-    assert_eq!(segundo.skipped, 38, "os 38 arquivos são pulados");
-    assert_eq!(ledger().await, (38, 38), "reaplicar não duplica o ledger");
+    assert_eq!(segundo.skipped, 39, "os 39 arquivos são pulados");
+    assert_eq!(ledger().await, (39, 39), "reaplicar não duplica o ledger");
 
-    // Reversão para a versão anterior e de volta: `0038` (índice do vendedor) sai e volta.
+    // Reversão para a versão anterior e de volta: `0039` (consumo do token) sai e volta.
     // Cada comando usa um adapter próprio: o `AdaptadorPostgres` segura o advisory lock até ser fechado,
     // e o pool do lock tem uma conexão só.
     let voltar = rodar(
         &cfg,
         Comando::Reverter {
-            to: Alvo::Versao(Versao::new(37).expect("versão 37")),
+            to: Alvo::Versao(Versao::new(38).expect("versão 38")),
         },
     )
     .await
-    .expect("down até 37");
-    assert_eq!(voltar.applied.len(), 1, "só a 0038 é desfeita");
-    assert_eq!(ledger().await, (37, 37), "o ledger para em 37");
+    .expect("down até 38");
+    assert_eq!(voltar.applied.len(), 1, "só a 0039 é desfeita");
+    assert_eq!(ledger().await, (38, 38), "o ledger para em 38");
 
     let volta = rodar(&cfg, Comando::Aplicar { dry_run: false })
         .await
-        .expect("apply de 0038 de volta");
+        .expect("apply de 0039 de volta");
     assert_eq!(
         volta
             .applied
             .iter()
             .map(|versao| versao.get())
             .collect::<Vec<_>>(),
-        vec![38],
-        "só a 0038 volta"
+        vec![39],
+        "só a 0039 volta"
     );
-    assert_eq!(ledger().await, (38, 38));
+    assert_eq!(ledger().await, (39, 39));
 
     let vazio = rodar(&cfg, Comando::Reverter { to: Alvo::Vazia })
         .await
         .expect("down até o vazio");
-    assert_eq!(vazio.applied.len(), 38, "os 38 arquivos são desfeitos");
+    assert_eq!(vazio.applied.len(), 39, "os 39 arquivos são desfeitos");
     assert_eq!(ledger().await, (0, 0), "o ledger esquece a série");
     assert_eq!(
         content_version().await,

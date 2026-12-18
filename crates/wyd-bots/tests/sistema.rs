@@ -6,7 +6,9 @@ use std::sync::atomic::{AtomicUsize, Ordering};
 use std::sync::Arc;
 use std::time::{Duration, Instant};
 
-use wyd_bots::adaptador::{ambiente::local::AmbienteLocal, cliente::http::ClienteHttp};
+use wyd_bots::adaptador::{
+    ambiente::local::AmbienteLocal, cliente::http::ClienteHttp, relatorio::texto,
+};
 use wyd_bots::aplicacao::{
     executar_carga::executar as carregar,
     executar_cenario::{executar, executar_qa, Resultado},
@@ -90,7 +92,7 @@ fn qa_do_processo_passa() {
         &CENARIO_PROCESSO,
         Duration::from_millis(500),
     );
-    assert!(relatorio.passou(), "{}", relatorio.texto());
+    assert!(relatorio.passou(), "{}", texto::formatar(&relatorio));
     assert_eq!(relatorio.passos.len(), 2);
     servidor.join().unwrap();
 }
