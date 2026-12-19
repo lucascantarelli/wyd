@@ -2,11 +2,15 @@
 > Público: arquitetura, produto e desenvolvedor novo
 > Dono: arquitetura
 > Base: `docs/arquitetura/fronteira.md`; `docs/arquitetura/consumo-do-banco.md`; `M21`; `AGENTS.md` §5, item 4
-> Revisado em: 2026-11-23
+> Revisado em: 2026-12-18
 
 **Estado:** aceito (2026-11-20); armaria e mercado abriram `LAC-POR-07` a `LAC-POR-09` em 2026-11-22.
 As três fecharam; `LAC-POR-09` fechou em 2026-11-23 pela opção **A**. `LAC-POR-10` abriu em 2026-12-05
 (ranking pago e cash shop, `G-18` do catálogo de gaps) e fechou em 2026-12-06 — **0 bloqueadas, 10 fechadas**.
+Em 2026-12-18 a revisão de endurecimento deu prazos de conexão, recebimento e total e teto de corpo
+ao cliente HTTP de saída (gateway, sessões, admin e métricas) e também endureceu o cliente TCP de
+controle de `wyd-client/tools` (`responder`), sem próximo candidato registrado da revisão completa;
+não é uma lacuna `LAC-POR-*`.
 
 Registro único de lacuna do `wyd-portal`. Lacuna sem dono não entra; lacuna fechada leva data e
 evidência. Este arquivo é o único lugar onde o ID da lacuna é definido — as páginas citam, não
@@ -266,3 +270,62 @@ duas da home e do ranking (`0037`, 2026-12-08) e as dez leituras de `game` do po
 3. Proposta técnica entra com opções e trade-off e fica `bloqueada` até o “sim” do dono; sem ele, não
    vira `fechada`.
 4. Aqui, a linha muda para `fechada` com data e link da evidência.
+
+## Revisão de 2026-12-18 — clientes HTTP de saída
+
+Os clientes HTTP do BFF (`adaptadores/saida/gateway/{leitura,portal,sessoes}.ts`,
+`adaptadores/saida/admin/cliente.ts` e `externalMetrics` em `aplicacao/caso_de_uso/admin.ts`) usavam
+`fetch` com `AbortSignal.timeout` só em alguns caminhos: `leitura.ts` não tinha prazo nenhum, e todos
+liam o corpo inteiro com `response.json()`/`text()` sem teto. Um gateway lento, que responde em
+conta-gotas ou envia corpo grande podia prender a tarefa ou crescer a memória do processo.
+
+A revisão criou `wyd-portal/src/adaptadores/saida/http/cliente.ts`, cliente HTTP/1.1 com `node:http`
+e `node:https`, e o aplicou a todos os caminhos de saída (gateway público, sessões, cliente do admin e
+métricas externas):
+
+- `ConfiguracaoHttp`/`configuracaoHttpPadrao()` com padrões: conexão 500 ms, recebimento 500 ms,
+  total 2 s, corpo 1 MiB e cabeçalho 16 KiB; ajuste por `WYD_HTTP_PRAZO_CONEXAO_MS`,
+  `WYD_HTTP_PRAZO_RECEBIMENTO_MS`, `WYD_HTTP_PRAZO_TOTAL_MS`, `WYD_HTTP_LIMITE_CORPO_BYTES` e
+  `WYD_HTTP_LIMITE_CABECALHO_BYTES`, além de configuração parcial explícita (`Partial<ConfiguracaoHttp>`)
+  em `requisitarHttp` e `GatewayLeitura`;
+- `ErroHttp` tipificado (`conexao`, `prazo_conexao`, `prazo_recebimento`, `prazo_total`,
+  `cabecalho_grande`, `resposta_grande`, `leitura`) com leitura em streaming: o corpo é
+  contado bloco a bloco e recusado ao passar do teto, sem acumular o excedente; prazos de conexão,
+  recebimento por bloco e total usam temporizadores que encerram a requisição;
+- mapeamento do erro: falha de transporte ou prazo de gateway e sessões vira
+  `DomainError("gateway_indisponivel", 503)` e a do cliente do admin vira
+  `DomainError("admin_indisponivel", 503)`, com `causa` preservando o `ErroHttp`; resposta 5xx do
+  gateway usa o `code` de `error.code` ou `gateway_indisponivel` e 4xx propaga o status; nas sessões,
+  `error.code` ausente, não-string ou vazio cai em `gateway_indisponivel`; `GatewayLeitura` mantém o
+  fallback (`null`/zeros) e `externalMetrics` devolve “não medido” (`fonte indisponível` ou
+  `fonte excedeu o limite`);
+- testes de unidade com servidores locais: `tests/unidade/gateway-http.test.ts` (13 casos: resposta
+  normal, corpo no limite e em dois blocos acima do limite, atraso de resposta, prazo total, envio
+  lento do corpo fora do prazo de recebimento, conexão recusada, handshake TLS no prazo de conexão,
+  resposta truncada, valores fracionários abaixo de 1, fechamento do socket com keep-alive,
+  mapeamento no gateway/admin e nas métricas) e `tests/unidade/gateway-sessoes.test.ts` (7 casos,
+  incluindo `error.code` ausente, não-string ou vazio em resposta 5xx) passam a usar listener local
+  em vez de `fetch` simulado; `npm run test:unit` fecha com 25 testes verdes em 3 arquivos, além de
+  `typecheck`, `lint:ci` e `format:check` verdes.
+- revisão de olhos frescos: o prazo de conexão em HTTPS agora aguarda `secureConnect` (o handshake TLS
+  não é mais classificado como `prazo_recebimento`), o prazo de recebimento só começa depois de o
+  corpo ser enviado (`finish`) e não é reiniciado se a resposta já começou, valores fracionários
+  abaixo de 1 caem no padrão em vez de truncar para zero, o tipo sem uso `escrita` saiu de
+  `TipoErroHttp`, `GatewayLeitura` passou a repassar a configuração sem mesclar padrões duas vezes e
+  o id da armaria é codificado no caminho; no gateway, o socket é destruído no fim normal (inclusive
+  com `Connection: keep-alive`) e em falha, `sessoes.ts` valida que `error.code` é string não vazia
+  (senão cai em `gateway_indisponivel`) e `pedir`/`pedirLista` compartilham a checagem de sucesso; a
+  resposta encerrada antes do `end` é tratada por `close` com `leitura`; os testes cobrem socket
+  fechado, keep-alive, envio lento do
+  corpo e resposta truncada.
+
+Em 2026-12-18 o cliente TCP de controle de `wyd-client/tools/src/main.rs` (`responder`) também foi
+endurecido, no módulo `src/controle.rs`: prazos configuráveis de conexão (500 ms), escrita (500 ms),
+leitura (15 s) e total (16 s), teto de resposta de 64 KiB, leitura em blocos sem `read_line` sem
+teto e `ErroControle` tipificado (`Endereco`, `Conexao`, `PrazoConexao`, `Escrita`, `PrazoEscrita`,
+`Leitura`, `PrazoLeitura`, `PrazoTotal`, `RespostaGrande`, `RespostaInvalida`), formatado com o
+endereço do canal na CLI. `src/controle.rs` traz 11 testes de borda (resposta vazia, timeout de
+leitura, total menor que a leitura, prazos zero, conexão recusada, escrita bloqueada, limite de
+resposta, UTF-8 inválido e mensagens estáveis) e `main.rs` acrescenta 1 (`responder` com prazo de
+leitura contextualizado); `cargo test -p wyd-captura` fecha com 51 testes verdes. Não há próximo
+candidato registrado da revisão completa (`GAP_INVENTORY.md`).

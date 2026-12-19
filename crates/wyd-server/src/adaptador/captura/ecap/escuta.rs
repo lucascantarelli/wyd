@@ -2,6 +2,7 @@
 
 use std::io::{Read, Write};
 use std::net::{SocketAddr, TcpListener, UdpSocket};
+use std::time::Duration;
 
 use super::config::Config;
 use super::tempo::agora_utc;
@@ -38,7 +39,7 @@ pub(super) fn abrir_escuta(
         let listener = match TcpListener::bind(addr) {
             Ok(listener) => listener,
             Err(e) if porta_fixa == 0 => {
-                ultimo = Some((addr, e));
+                ultimo = Some((addr, "tcp", e));
                 continue;
             }
             Err(e) => return Err(Erro::Bind(format!("{addr}: {e}"))),
@@ -46,12 +47,12 @@ pub(super) fn abrir_escuta(
         let listen = listener.local_addr()?;
         match UdpSocket::bind(listen) {
             Ok(sonda) => return Ok((listener, listen, sonda)),
-            Err(e) if porta_fixa == 0 => ultimo = Some((listen, e)),
+            Err(e) if porta_fixa == 0 => ultimo = Some((listen, "udp", e)),
             Err(e) => return Err(Erro::Bind(format!("udp {listen}: {e}"))),
         }
     }
-    let (listen, erro) = ultimo.expect("ao menos uma tentativa de bind");
-    Err(Erro::Bind(format!("udp {listen}: {erro}")))
+    let (listen, protocolo, erro) = ultimo.expect("ao menos uma tentativa de bind");
+    Err(Erro::Bind(format!("{protocolo} {listen}: {erro}")))
 }
 
 /// Sobe os serviços de apoio: eco UDP da sonda e, na captura real, o `serv00.htm` na 80.
@@ -92,7 +93,8 @@ pub(super) fn cabecalho(cfg: &Config, listen: SocketAddr, sessao: &str) -> Cabec
 fn servir_status(listener: TcpListener) {
     let corpo = crate::status::render_status_body(&[0, 0]);
     for conexao in listener.incoming() {
-        let Ok(mut conexao) = conexao else { break };
+        let Ok(mut conexao) = conexao else { continue };
+        let _ = conexao.set_read_timeout(Some(Duration::from_secs(2)));
         let mut pedido = [0u8; 1024];
         let _ = conexao.read(&mut pedido);
         let resposta = format!(
@@ -108,9 +110,9 @@ fn servir_status(listener: TcpListener) {
 mod testes {
     use std::io::{Read, Write};
     use std::net::{TcpListener, TcpStream, UdpSocket};
-    use std::time::Duration;
+    use std::time::{Duration, Instant};
 
-    use super::{endereco_de_status, servir_status};
+    use super::{abrir_escuta, endereco_de_status, servir_status};
     use crate::status::servir_sonda_udp;
 
     #[test]
@@ -133,6 +135,15 @@ mod testes {
     }
 
     #[test]
+    fn erro_de_bind_efemero_nomeia_o_protocolo_da_tentativa() {
+        let erro = abrir_escuta("192.0.2.1:0".parse().unwrap())
+            .expect_err("IP fora de interface local não deve casar");
+        let texto = erro.to_string();
+        assert!(texto.starts_with("E_BIND: tcp "), "erro: {texto}");
+        assert!(!texto.contains("udp"), "erro: {texto}");
+    }
+
+    #[test]
     fn eco_udp_devolve_o_mesmo_datagrama() {
         let socket = UdpSocket::bind("127.0.0.1:0").unwrap();
         let endereco = socket.local_addr().unwrap();
@@ -149,6 +160,41 @@ mod testes {
         let (n, origem) = cliente.recv_from(&mut buf).unwrap();
         assert_eq!(&buf[..n], &[0x01, 0x02, 0x03, 0x04]);
         assert_eq!(origem, endereco);
+    }
+
+    #[test]
+    fn conexao_ociosa_nao_bloqueia_outro_status_e_e_encerrada_pelo_timeout() {
+        let listener = TcpListener::bind("127.0.0.1:0").unwrap();
+        let endereco = listener.local_addr().unwrap();
+        std::thread::spawn(move || servir_status(listener));
+
+        let mut ocioso = TcpStream::connect(endereco).unwrap();
+        let inicio = Instant::now();
+        let mut cliente = TcpStream::connect(endereco).unwrap();
+        cliente
+            .set_read_timeout(Some(Duration::from_secs(5)))
+            .unwrap();
+        cliente
+            .write_all(b"GET /serv00.htm HTTP/1.1\r\nHost: 127.0.0.1\r\nConnection: close\r\n\r\n")
+            .unwrap();
+        let mut resposta = String::new();
+        cliente.read_to_string(&mut resposta).unwrap();
+        let decorrido = inicio.elapsed();
+        assert!(resposta.starts_with("HTTP/1.1 200 OK"));
+        assert!(resposta.ends_with("0\n0\n"));
+        assert!(
+            decorrido >= Duration::from_secs(1) && decorrido < Duration::from_secs(5),
+            "a conexão ociosa precisa segurar o atendimento só até o timeout: {decorrido:?}"
+        );
+
+        ocioso
+            .set_read_timeout(Some(Duration::from_secs(1)))
+            .unwrap();
+        let mut consumido = Vec::new();
+        ocioso
+            .read_to_end(&mut consumido)
+            .expect("o timeout deve encerrar a conexão ociosa");
+        assert!(String::from_utf8_lossy(&consumido).starts_with("HTTP/1.1 200 OK"));
     }
 
     #[test]

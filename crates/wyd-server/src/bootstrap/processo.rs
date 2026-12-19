@@ -13,7 +13,7 @@ use rustls::ServerConfig;
 
 use crate::adaptador::entrada::http::controle::Controle;
 use crate::adaptador::entrada::http::controle_tls as http_controle_tls;
-use crate::adaptador::entrada::http::{saude::Prontidao, servir_sondas_estado};
+use crate::adaptador::entrada::http::{saude::Prontidao, servir_sondas_em};
 use crate::dominio::canal::{
     Canal, FeatureFlags, CANAIS_DA_INSTALACAO, FEATURE_CONTROL, FEATURE_GAME, FEATURE_LOGIN,
     FEATURE_METRICS,
@@ -62,7 +62,7 @@ pub fn subir() -> Result<(), ExitCode> {
     let sonda = Arc::new(DependenciasDoProcesso::nova(banco, motor.clone()));
     let prontidao = Arc::new(Prontidao::com_sonda(esperados, sonda));
     let metricas = Arc::new(ServiceMetrics::new(CANAIS_DA_INSTALACAO));
-    match contas::preparar(&flags, &login, &credenciais) {
+    let login_efetivo = match contas::preparar(&flags, &login, &credenciais) {
         Ok(()) => servicos::subir_login(
             &flags,
             &login,
@@ -70,17 +70,20 @@ pub fn subir() -> Result<(), ExitCode> {
             sessoes,
             Some(fila),
             Arc::clone(&metricas),
-        ),
-        Err(erro) => eprintln!("{erro}"),
-    }
+        )?,
+        Err(erro) => {
+            eprintln!("{erro}");
+            None
+        }
+    };
     let core_tick = motor.ticks();
-    servicos::subir_game(&flags, game_bind, Arc::clone(&prontidao), motor);
-    servicos::subir_metricas(
+    let game_efetivo = servicos::subir_game(&flags, &game_bind, Arc::clone(&prontidao), motor)?;
+    let metricas_efetivo = servicos::subir_metricas(
         &flags,
         &metricas_bind,
         Arc::clone(&metricas),
         Arc::clone(&prontidao),
-    );
+    )?;
     let controle_bind = controle_tls.as_ref().map(|(bind, _, _)| bind.clone());
     if let Some((bind, listener, configuracao)) = controle_tls {
         let controle_servidor = Arc::clone(&controle);
@@ -92,15 +95,51 @@ pub fn subir() -> Result<(), ExitCode> {
             }
         });
     }
+    let listener_saude = match TcpListener::bind(&endereco) {
+        Ok(listener) => listener,
+        Err(erro) => {
+            eprintln!(
+                "event=fatal motivo=bind group={} channel={} endereco={endereco} erro={erro}",
+                canal.group_id(),
+                canal.channel()
+            );
+            return Err(ExitCode::FAILURE);
+        }
+    };
+    let endereco_saude = match listener_saude.local_addr() {
+        Ok(addr) => addr.to_string(),
+        Err(erro) => {
+            eprintln!("event=fatal motivo=local_addr-saude endereco={endereco} erro={erro}");
+            return Err(ExitCode::FAILURE);
+        }
+    };
+    let metricas_endereco = metricas_efetivo
+        .map(|addr| addr.to_string())
+        .unwrap_or(metricas_bind);
+    let game_endereco = game_efetivo
+        .map(|addr| addr.to_string())
+        .unwrap_or(game_bind);
+    let login_endereco = login_efetivo
+        .map(|addr| addr.to_string())
+        .unwrap_or_else(|| login.bind.clone());
     anunciar_inicio(
         &canal,
-        &endereco,
-        controle_bind.as_deref(),
-        &metricas_bind,
-        &login,
+        &EnderecosDoInicio {
+            saude: &endereco_saude,
+            controle: controle_bind.as_deref(),
+            metricas: &metricas_endereco,
+            game: &game_endereco,
+            login: &login_endereco,
+            contas: &login.contas,
+        },
         core_tick,
     );
-    servir_sondas(&canal, &endereco, prontidao, metricas)
+    servir_sondas_em(
+        listener_saude,
+        prontidao,
+        vec![0; CANAIS_DA_INSTALACAO],
+        metricas,
+    )
 }
 
 type ControleTlsPronto = (String, TcpListener, Arc<ServerConfig>);
@@ -131,7 +170,17 @@ fn preparar_controle_tls(
         );
         ExitCode::FAILURE
     })?;
-    Ok(Some((config.bind, listener, configuracao)))
+    let endereco = match listener.local_addr() {
+        Ok(addr) => addr.to_string(),
+        Err(erro) => {
+            eprintln!(
+                "event=fatal motivo=local_addr-controle endereco={} erro={erro}",
+                config.bind
+            );
+            return Err(ExitCode::FAILURE);
+        }
+    };
+    Ok(Some((endereco, listener, configuracao)))
 }
 
 /// Controle HTTP só sobe com a flag `control`; desligado, nenhum comando é aceito.
@@ -145,41 +194,27 @@ fn controle_do_processo(flags: &FeatureFlags) -> Arc<Controle> {
 }
 
 /// Linha única de início, com a identidade do canal e os binds efetivos.
-fn anunciar_inicio(
-    canal: &Canal,
-    endereco: &str,
-    controle: Option<&str>,
-    metricas: &str,
-    login: &configuracao::Login,
-    core_tick: u64,
-) {
-    println!(
-        "event=start modo=eprod-passo0 group={} channel={} bind={endereco} control={} metrics={metricas} login={} contas={} core_tick={core_tick}",
-        canal.group_id(),
-        canal.channel(),
-        controle.unwrap_or("off"),
-        login.bind,
-        login.contas
-    );
+struct EnderecosDoInicio<'a> {
+    saude: &'a str,
+    controle: Option<&'a str>,
+    metricas: &'a str,
+    game: &'a str,
+    login: &'a str,
+    contas: &'a str,
 }
 
-/// Sondas `/health` e `/ready`; bloqueia até falha de bind, que é o único desfecho de erro.
-fn servir_sondas(
-    canal: &Canal,
-    endereco: &str,
-    prontidao: Arc<Prontidao>,
-    metricas: Arc<ServiceMetrics>,
-) -> Result<(), ExitCode> {
-    servir_sondas_estado(endereco, prontidao, vec![0; CANAIS_DA_INSTALACAO], metricas).map_err(
-        |erro| {
-            eprintln!(
-                "event=fatal motivo=bind group={} channel={} endereco={endereco} erro={erro}",
-                canal.group_id(),
-                canal.channel()
-            );
-            ExitCode::FAILURE
-        },
-    )
+fn anunciar_inicio(canal: &Canal, enderecos: &EnderecosDoInicio<'_>, core_tick: u64) {
+    println!(
+        "event=start modo=eprod-passo0 group={} channel={} bind={} control={} metrics={} game={} login={} contas={} core_tick={core_tick}",
+        canal.group_id(),
+        canal.channel(),
+        enderecos.saude,
+        enderecos.controle.unwrap_or("off"),
+        enderecos.metricas,
+        enderecos.game,
+        enderecos.login,
+        enderecos.contas
+    );
 }
 
 #[cfg(test)]

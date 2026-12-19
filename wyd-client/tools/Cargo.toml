@@ -12,5 +12,6 @@ name = "wyd-captura"
 path = "src/main.rs"
 
 [dependencies]
+serde_json.workspace = true
 wyd-launcher = { path = "../../crates/wyd-launcher" }
 wyd-server = { path = "../../crates/wyd-server" }

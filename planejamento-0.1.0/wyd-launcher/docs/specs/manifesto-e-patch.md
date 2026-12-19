@@ -151,7 +151,7 @@ O launcher não aplica nada antes de a origem estar provada. A ordem é parte do
 
 | # | Passo | Mora em | Estado (2026-11-25) |
 |---|---|---|---|
-| 1 | baixar `manifest.json` e `manifest.json.sig` por HTTPS, com timeout | `porta/fonte_http.rs`, `adaptador/http/fonte.rs` e `api/atualizacao.rs` | **implementado** para arquivos do patch; a fonte HTTP fica no adaptador e a API fina a encapsula em `Api::aplicar_atualizacao` desde a `L5` |
+| 1 | baixar `manifest.json` e `manifest.json.sig` por HTTPS, com timeout; os arquivos do patch têm timeout e limite de corpo pelo `size` declarado | `porta/fonte_http.rs`, `adaptador/http/fonte.rs` e `api/atualizacao.rs` | **implementado** para arquivos do patch; a fonte HTTP fica no adaptador e a API fina a encapsula em `Api::aplicar_atualizacao` desde a `L5` |
 | 2 | canonizar o manifesto (RFC 8785) | `canon` | **implementado** (falta ligar ao passo 3) |
 | 3 | verificar a assinatura contra a pública do `key_id` | `signature` | **implementado** |
 | 4 | desserializar e validar a forma (§1) | `Manifest::from_json` | **implementado** |
@@ -164,7 +164,11 @@ A validação de forma vem **depois** da assinatura no desenho: um manifesto nã
 `porta::fonte_http::Fonte` (`crates/wyd-launcher/src/porta/fonte_http.rs`, desde a `L3`); o
 launcher usa `http::FonteHttp` (adaptador em `crates/wyd-launcher/src/adaptador/http/fonte.rs`, fachada `http.rs`), que implementa essa porta e baixa a `url` declarada em
 cada arquivo do manifesto por HTTPS — tempo limite de 30 s cobrindo conexão, cabeçalho e corpo,
-corpo lido em blocos de 64 KiB com progresso por arquivo e por bytes. `http://` é aceito apenas em
+corpo lido em blocos de 64 KiB com progresso por arquivo e por bytes. A leitura para no `size`
+declarado no manifesto (lê no máximo um byte além): corpo maior vira erro `InvalidData` da fonte
+(`PatchError::Fonte`), sem acumular o restante; o arquivo exatamente declarado continua aceito e a
+conferência de `size`/`sha256` em `aplicar_atualizacao` permanece a fronteira final (`V`, 2026-12-18).
+`http://` é aceito apenas em
 loopback (`127.0.0.1`, `localhost`, `::1`), para teste e espelho local; o manifesto publicado passa
 por `Manifest::validate`, que exige `https`. O botão **Atualizar** da janela chama
 `Api::preparar_atualizacao` e `Api::aplicar_atualizacao` (`crates/wyd-launcher/src/api/atualizacao.rs`)
@@ -172,7 +176,8 @@ com o manifesto aprovado pela forma e pela assinatura — o mesmo julgamento do 
 (`Api::manifesto` em `api/estado.rs`) —, e o progresso tipado (`Progresso`) chega à página pelo
 evento `patch-progresso`. A UI não chama `TrustStore`, `verify` nem `patch::aplicar`
 (`tests/contrato/interface.rs` varre todos os fontes da UI). `crates/wyd-launcher/tests/integracao/atualizacao.rs`
-cobre sucesso, hash divergente, arquivo sem `url`, `http` fora de loopback, `404` e tempo limite.
+cobre sucesso, hash divergente, arquivo sem `url`, `http` fora de loopback, `404`, tempo limite e
+corpo acima do tamanho declarado (7 testes).
 
 ### Relatório de integridade
 
@@ -191,10 +196,10 @@ Divergência é **resultado**, não erro de execução: o launcher recusa o patc
 |---|---|---|
 | forma do manifesto aceita e recusada nos dez casos | `cargo test -p wyd-launcher --all-targets` | verde (testes de unidade) |
 | patch real sem divergência contra `wyd-client/files` | alvo `patch` — sai com o `patch_1_0_0.rs` (2026-12-11) | **não roda mais** |
-| download por URL (servidor local) e aplicação com rollback | `crates/wyd-launcher/tests/integracao/atualizacao.rs` | verde  |
+| download por URL (servidor local), limite de corpo e aplicação com rollback | `crates/wyd-launcher/tests/integracao/atualizacao.rs` | verde (7 testes) |
 | porta de arquivo/fonte/processo e casos de uso sem I/O direto | `crates/wyd-launcher/tests/contrato/aplicacao.rs` | verde (9 testes; dublês em memória) |
 | API fina da UI com dublês, erro e progresso tipados | `crates/wyd-launcher/tests/contrato/interface.rs` | verde (6 testes: assinatura válida/inválida/ausente e UTF-8 inválido, estado/configuração, jogar com observador único, atualização, erros tipados e varredura dos fontes da UI) |
-| UI importa só `wyd_launcher::api` e não verifica assinatura nem aplica patch | `tests/contrato/interface.rs` + 58 testes de `wyd-launcher-ui` (13 estado + 42 comando + 3 guardas, sem inline, `U1`–`U4`/`U6` 2026-12-16) | verde |
+| UI importa só `wyd_launcher::api` e não verifica assinatura nem aplica patch | `tests/contrato/interface.rs` + 66 testes de `wyd-launcher-ui` (13 estado + 50 comando + 3 guardas, sem inline, `U1`–`U4`/`U6` 2026-12-16 e 8 novos em 2026-12-19) | verde |
 | guarda de importação provada em árvore sintética, UI só `api` e teto de 300 por nome | `crates/wyd-launcher/tests/contrato/importacao.rs` + `crates/wyd-launcher-ui/tests/guardas.rs` | verde (3 testes no launcher; 3 na UI, `U6`, com árvore sintética 300/301) |
 | adaptadores implementam as portas e drivers ficam em `src/adaptador/` | `crates/wyd-launcher/tests/contrato/adaptadores.rs` | verde (3 testes; relógio com dublê; arquivo e fonte de diretório em diretório temporário) |
 | canonização estável e igual ao vetor RFC 8785 | `crates/wyd-launcher/tests/unidade/rfc8785.rs` | verde  |
@@ -312,5 +317,5 @@ só recebe o plano já aprovado; `tests/integracao/atualizacao.rs` continua cobr
 - Manifesto medido: `docs/specs/patch-1.0.0.json`.
 - Lista do patch: `wyd-client/registro-do-cliente.md` §5.1.
 - Código: `crates/wyd-launcher/src/modelo/manifesto.rs`, `dominio/{verificacao,integridade,canonizacao,assinatura}.rs`, `porta/{fonte_http,arquivo,processo,relogio}.rs`, `aplicacao/{verificar_manifesto,aplicar_atualizacao,preparar_configuracao,abrir_jogo}.rs`, `adaptador/{http/fonte,arquivo/mod,arquivo/fonte_diretorio,processo/mod,relogio/mod,formato/wyt,formato/serverlist,formato/configuracao}`, fachadas `verify.rs`, `patch.rs`, `http.rs`, `jogo.rs`, `manifest.rs`, `canon.rs`, `signature.rs` e API fina `api/{mod,erro,estado,tela,configuracao,jogo,atualizacao}.rs`;
-  testes `tests/contrato/{manifesto,assinatura,schema,config_jogo,modelo_dominio,aplicacao,adaptadores,interface}.rs`, `tests/unidade/{rfc8785,ciclo-assinatura,hash,wyt}.rs` e `tests/integracao/{patch,patch_duble,atualizacao,assinador}.rs`.
+  testes `tests/contrato/{manifesto,assinatura,schema,config_jogo,modelo_dominio,aplicacao,adaptadores,interface,importacao,serverlist_golden}.rs`, `tests/unidade/{rfc8785,ciclo-assinatura,hash,wyt}.rs` e `tests/integracao/{patch,patch_duble,atualizacao,assinador,processo,serverlist_integracao}.rs`.
 - Contrato: `X11` em `wyd-0.1.0.md` §7.3; unidade `signature` em `docs/arquitetura/componentes.md`.

@@ -2,7 +2,7 @@
 > Público: Desenvolvedor do `wyd-net`, QA e operação
 > Dono: equipe do wyd-net
 
-**Estado:** vigente (2026-12-18). F1–F4 implementadas e `N0`/`N1`/`N2`/`N3`/`N4`/`N5` aplicadas; `LNET-01` medida em loopback no Compose em 2026-12-17 (`planejamento-0.1.0/wyd-ops/docs/planos/medicoes-lnet-01-lbot-03.md` §4.6.2), aplicada pelo listener CPSock do `wyd-server` desde a `N3` (verificação na §4.6.3), transportada pelo adaptador Tokio desde a `N4` (verificação na §4.6.4) e guardada pela `N5` (`tests/guardas.rs` + `tests/guardas/regras.rs`, 68 testes na `N5` e 78 no estado atual, cobertura da N5 de 2026-12-17 não remedida após as revisões em 2026-12-18); a revisão da `N3` (2026-12-17) adicionou o recuo de aceite no listener CPSock e testes reais de liberação de vaga/cota em `cpsock/testes_rede.rs` (10 testes), sem alterar `src/` do net. O plano `N0`–`N5` está concluído e não há próximo item executável desbloqueado na fila. A seção 1 descreve o que roda hoje; as seções 2 e 4 descrevem o contrato e o que ainda depende de captura.
+**Estado:** vigente (2026-12-18). F1–F4 implementadas e `N0`/`N1`/`N2`/`N3`/`N4`/`N5` aplicadas; `LNET-01` medida em loopback no Compose em 2026-12-17 (`planejamento-0.1.0/wyd-ops/docs/planos/medicoes-lnet-01-lbot-03.md` §4.6.2), aplicada pelo listener CPSock do `wyd-server` desde a `N3` (verificação na §4.6.3), transportada pelo adaptador Tokio desde a `N4` (verificação na §4.6.4) e guardada pela `N5` (`tests/guardas.rs` + `tests/guardas/regras.rs`, 68 testes na `N5` e 78 no estado atual, cobertura remedida em 2026-12-19 em 91,12% linhas/91,54% regiões/91,77% funções); a revisão da `N3` (2026-12-17) adicionou o recuo de aceite no listener CPSock e testes reais de liberação de vaga/cota em `cpsock/testes_rede.rs` (10 testes), sem alterar `src/` do net. O plano `N0`–`N5` está concluído e não há próximo item executável desbloqueado na fila. A seção 1 descreve o que roda hoje; as seções 2 e 4 descrevem o contrato e o que ainda depende de captura.
 
 ## 1. Rodar e testar hoje
 
@@ -12,7 +12,7 @@ cargo clippy --manifest-path crates/wyd-net/Cargo.toml --all-targets -- -D warni
 ```
 
 O crate tem 35 arquivos `.rs` em `src/` (2775 linhas, maior `adaptador/tokio/servidor.rs`, 273), 89 funções públicas,
-`tests/` com 7 `.rs`/2673 linhas,
+`tests/` com 7 `.rs`/2679 linhas,
 6 alvos (`tests/adaptador_tokio.rs`, `tests/carga.rs`, `tests/guardas.rs`, `tests/integracao.rs`,
 `tests/rede.rs` e `tests/sessao.rs`) + `tests/guardas/regras.rs` e 78 testes verdes (29 lib, 17
 `adaptador_tokio`, 1 carga, 5 guardas, 12 integração, 10 rede, 4 sessão). O adaptador Tokio (`adaptador/tokio`: TCP, runtime, relógio, sonda e `ConexaoDeRede`), a sessão
@@ -26,7 +26,7 @@ adicionou a guarda de importação/camadas, o confinamento do `tokio` em `adapta
 linhas em `src/` (reprovação por caminho/linha e pelo nome/contagem do módulo; árvore sintética 300
 aceito/301–302 reprovados). A revisão da `N4` (2026-12-18) corrigiu o prazo total do handshake, adicionou
 testes de handshake lento e de serialização de escritores concorrentes, reordenou a criação de
-runtime/listener no CPSock e trocou `key_word` para `Acquire`/`Release`; aplicou o prazo ocioso medido ao `EscritorTokio` e a `ConexaoDeRede::escrever` (timeout de escrita com `Erro::Timeout { operacao: "escrita" }` e fechamento do socket) e cobriu EOF prematuro em `ler_exato`; a revisão da escrita (2026-12-18) eliminou a isenção das primitivas cruas: `Transporte::escrever_com_timeout(dados, prazo)` é a única escrita na porta, o primitivo único `escrever_na_metade_com_prazo` concentra timeout e `Shutdown::Both` para `ConexaoTokio::escrever(dados, prazo)` e `EscritorTokio`, `ConexaoTokio::escritor` passou a `pub(crate)` (escritor público só em `ConexaoDeRede` com prazo ocioso do perfil), `EscritorTokio::escrever_com_limite` usa `min(prazo_ocioso, limite)` e `SessaoDeRede::escrever` deriva o prazo restante da fase e traduz o estouro para `Erro::Recusa`; a sonda (`adaptador/tokio/sonda.rs`) usa `conectar_com_prazo` e `Transporte::{escrever,ler}_com_timeout` com `PerfilDeRede::medido().timeout_handshake_ms`, atende `/health` e `/ready` por `sondar_caminho`, e os testes da sonda e de `tests/adaptador_tokio.rs` não usam escrita crua; `cargo check -p wyd-net -p wyd-server -p wyd-admin --all-targets` = 0; a suíte tem 78 testes verdes, `tests/` tem 7 `.rs`/2673 linhas e
+runtime/listener no CPSock e trocou `key_word` para `Acquire`/`Release`; aplicou o prazo ocioso medido ao `EscritorTokio` e a `ConexaoDeRede::escrever` (timeout de escrita com `Erro::Timeout { operacao: "escrita" }` e fechamento do socket) e cobriu EOF prematuro em `ler_exato`; a revisão da escrita (2026-12-18) eliminou a isenção das primitivas cruas: `Transporte::escrever_com_timeout(dados, prazo)` é a única escrita na porta, o primitivo único `escrever_na_metade_com_prazo` concentra timeout e `Shutdown::Both` para `ConexaoTokio::escrever(dados, prazo)` e `EscritorTokio`, `ConexaoTokio::escritor` passou a `pub(crate)` (escritor público só em `ConexaoDeRede` com prazo ocioso do perfil), `EscritorTokio::escrever_com_limite` usa `min(prazo_ocioso, limite)` e `SessaoDeRede::escrever` deriva o prazo restante da fase e traduz o estouro para `Erro::Recusa`; a sonda (`adaptador/tokio/sonda.rs`) usa `conectar_com_prazo` e `Transporte::{escrever,ler}_com_timeout` com `PerfilDeRede::medido().timeout_handshake_ms`, atende `/health` e `/ready` por `sondar_caminho`, e os testes da sonda e de `tests/adaptador_tokio.rs` não usam escrita crua; `cargo check -p wyd-net -p wyd-server -p wyd-admin --all-targets` = 0; a suíte tem 78 testes verdes, `tests/` tem 7 `.rs`/2679 linhas e
 `src/` tem 35 `.rs`/2775 linhas/89 funções públicas (maior `adaptador/tokio/servidor.rs`, 273). O crate
 não abre listener próprio; o handshake de fio segue sem golden de captura. Os comandos rodam no workspace
 com `cargo test -p wyd-net` e `cargo clippy -p wyd-net --all-targets -- -D warnings`. A cobertura foi medida
@@ -34,7 +34,7 @@ em 2026-12-17 (antes da revisão da `N4` de 2026-12-18) com `RUSTFLAGS="-Cinstru
 binários de teste do crate (lib + 6 alvos): `src/` 89,03% de linhas/89,77% de regiões/89,86% de funções;
 novos módulos `adaptador/tokio/servidor` 95,15%, `cliente` 90,91%, `conexao` 76,27%, `relogio` 100%,
 `sonda` 100% de linhas (e cobertura anterior das unidades da `N3`: `dominio/taxa` 93,1%, `drenar_saida`
-100%, `manter_sessao` 94,7%, `observability` 90,4–95,5%). Essa é a última medição da N5, antes das revisões da N3 e da N4; não foi remedida depois.
+100%, `manter_sessao` 94,7%, `observability` 90,4–95,5%). A medição acima é histórica (2026-12-17, anterior às revisões da `N3`/`N4`); remedida em 2026-12-19 com o mesmo método sobre os 7 binários, `src/` tem 91,12% linhas/91,54% regiões/91,77% funções (1475 linhas, 131 perdidas; 1631 regiões, 138 perdidas; 231 funções, 19 perdidas), acima do piso de 85% de linhas.
 
 ## 2. O fluxo de uma conexão quando existir (`P`)
 
@@ -89,7 +89,7 @@ aceito em 90 ms, 11ª conexão recusada com `TooManyTotal`, handshake ocioso fec
 recusada com `TooManyTotal` em 0,001 s, handshake fechado em 10,003 s com `TimeoutHandshake`, sessão ociosa
 fechada em 120,012 s com `TimeoutIdle` e escada HTTP 1/10/25/50/100/200 com 0 erros (a vazão/P99 de 10 s
 reproduz o patamar da medição de 60 s da §4.6.2 e difere da tabela curta da §4.6.3 por ambiente/cliente de
-execução, sem mudança no caminho HTTP). A `N5` fechou em 2026-12-17 sem alterar `src/`: a guarda em `tests/guardas.rs` + `tests/guardas/regras.rs` (5 testes) prova a árvore real sem violação e a árvore sintética com caminho/linha e teto de 300; 78 testes verdes no estado atual (68 na `N5`) e cobertura de `src/` da N5 de 2026-12-17 em 89,03% linhas/89,77% regiões (não remedida após as revisões em 2026-12-18).
+execução, sem mudança no caminho HTTP). A `N5` fechou em 2026-12-17 sem alterar `src/`: a guarda em `tests/guardas.rs` + `tests/guardas/regras.rs` (5 testes) prova a árvore real sem violação e a árvore sintética com caminho/linha e teto de 300; 78 testes verdes no estado atual (68 na `N5`) e cobertura de `src/` remedida em 2026-12-19 em 91,12% linhas/91,54% regiões/91,77% funções.
 
 ## 5. O que ainda não dá para fazer
 

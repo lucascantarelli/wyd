@@ -2,9 +2,9 @@
 > Público: QA e desenvolvedor do `wyd-portal`
 > Dono: equipe do wyd-portal
 > Base: `AGENTS.md` §8; [fronteira.md](../../../../wyd-docs/docs/sistemas/wyd-portal/arquitetura/fronteira.md); [rotas-e-permissoes.md](../../../../wyd-docs/docs/sistemas/wyd-portal/arquitetura/rotas-e-permissoes.md); [componentes.md](../../../../wyd-docs/docs/sistemas/wyd-portal/arquitetura/componentes.md); `wyd-admin/docs/planos/plano-de-testes.md` (molde, não conteúdo)
-> Revisado em: 2026-12-17
+> Revisado em: 2026-12-18
 
-**Estado:** vigente (2026-12-17). Os alvos unitário, contrato, integração, sistema e E2E/UI têm arquivos no portal (21 arquivos em `tests/`, `V`, 2026-12-17), reorganizados nas fases `P1`–`P7`; a cobertura de linha segue não medida (sem `npm test` com cobertura).
+**Estado:** vigente (2026-12-18). Os alvos unitário, contrato, integração, sistema e E2E/UI têm arquivos no portal (22 arquivos em `tests/`, `V`, 2026-12-18), reorganizados nas fases `P1`–`P7`; `npm run test:unit` roda 3 arquivos/25 testes verdes (inclui os clientes HTTP com servidores locais); a cobertura de linha segue não medida (`npm run test:cov` existe, sem job de cobertura no CI).
 
 ## Pirâmide e alvos
 
@@ -27,12 +27,15 @@ com `DATABASE_URL` do papel `wyd_portal` — `201` no cadastro de conta, `coin` 
 `INSERT` direto. O banco tem dois modos: `db-test` descartável no host e o PostgreSQL já
 preparado do job no CI, migrado como `wyd_migrator`.
 
-**O que existe (medido em 2026-12-07):** `wyd-portal/tests/` tem
-`contrato/abuso-auth-portal.mjs`, `e2e/planejamento.mjs`, `e2e/fronteira-papel.mjs` e `e2e/run.mjs`;
-`integracao/` e `acessibilidade/` têm só `.gitkeep`. Os scripts de `wyd-portal/package.json` são
-`test:e2e`, `test:e2e:planejamento`, `test:e2e:fronteira` e `test:contrato:abuso` — `npm test` e
-`test:coverage` não existem. `crates/wyd-portal` continua não existindo: o portal é o Next.js em
-`wyd-portal/`.
+**O que existe (medido em 2026-12-18):** `wyd-portal/tests/` tem 22 arquivos; `tests/unidade/` tem
+`guarda.test.ts` (5 testes), `gateway-sessoes.test.ts` (7 testes, incluindo `error.code` malformado)
+e `gateway-http.test.ts` (13 testes, servidores HTTP/TCP locais para prazos, envio lento do corpo,
+handshake TLS, teto de corpo, fechamento de socket e mapeamento de erro); `tests/contrato/`,
+`tests/e2e/` (13 arquivos) e `tests/comum/setup.mjs` completam os alvos. `tests/integracao/` e
+`tests/acessibilidade/` seguem com `.gitkeep`. O `package.json` declara `test`, `test:unit`,
+`test:integration`, `test:cov`, `test:contrato:abuso`, `test:e2e`, `test:e2e:planejamento`,
+`test:e2e:fronteira`, `test:ui` e `test:smoke`; `npm run test:unit` passou com 25 testes em 3
+arquivos. `crates/wyd-portal` continua não existindo: o portal é o Next.js em `wyd-portal/`.
 
 ## O que cada teste precisa provar
 
@@ -61,16 +64,18 @@ npm run test:e2e:planejamento   # E2E Node das fatias F1–F11, PostgreSQL real
 npm run test:e2e:fronteira      # fronteira de papel, portal e wyd-admin reais (make e2e-fronteira)
 ```
 
-Ainda sem arquivo ou script: `npm test` (unitário + integração) e `npm run test:coverage`. A tela roda
-com `npm run test:ui` (`npx playwright test` sob o script que sobe o ambiente).
+`npm run test:unit` cobre a unidade (25 testes em 3 arquivos, incluindo o cliente HTTP com prazos e
+teto de corpo); `npm run test:integration` existe e retorna sem alvos enquanto `tests/integracao/`
+tiver só `.gitkeep`. A tela roda com `npm run test:ui` (`npx playwright test` sob o script que sobe o
+ambiente).
 
 ## CI, cobertura e monitoramento
 
 - **CI:** o job `portal` de `.github/workflows/ci.yml` roda `npm run typecheck`,
   `npm run test:contrato:abuso`, `npm run build`, `npm run test:e2e:planejamento`, `make e2e-fronteira` e
   `npm run test:ui` contra PostgreSQL 17, com `chromium` instalado no passo do UI E2E; o job `imagem`
-  constrói a imagem. `npm test` e `npm run test:coverage` ainda não existem no `package.json` e não têm job.
-- **Cobertura:** o alvo é 85% (`RNF-POR-006`), medido na verificação do sistema; `npm run test:coverage` ainda não existe no `package.json` e não há job de cobertura para o portal.
+  constrói a imagem. `npm test` existe no `package.json`; o job do CI permanece intacto nesta fila.
+- **Cobertura:** o alvo é 85% (`RNF-POR-006`), medido na verificação do sistema; `npm run test:cov` existe no `package.json` e não há job de cobertura para o portal.
 - **Monitoramento:** Latência e status por rota, `trace_id`, erros de BFF, cache hit/miss e falha das fontes Prometheus/Loki. A página `arquitetura/monitoramento.md` é o dono; fonte fora aparece como “não medido”, nunca como zero.
 - **Critério verificável:** o comando de teste e a verificação de documentação exit 0; nenhuma falha é mascarada por `| tail`, `--no-fail-fast` ou `SKIP` silencioso.
 

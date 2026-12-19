@@ -1,9 +1,8 @@
 //! Catálogo de `Type`: `Opcode`, direção (`Flow`) e lookup.
 //!
 //! Todo o conteúdo é CONGELADO (tabelas versionadas; fonte histórica Basedef.h v7662).
-//! O gerador histórico está em `deprecated/tools/protocol/gen-protocol.mjs`, fora do
-//! que é versionado; a fonte canônica vive em [`crate::gerado::opcodes`] e aqui só há
-//! re-export com documentação.
+//! O gerador versionado é `wyd-protocol-gerar` (`src/bin/gerar/`); a fonte canônica vive
+//! em [`crate::gerado::opcodes`] e aqui só há re-export com documentação.
 
 pub use crate::gerado::opcodes::{
     Flow, Opcode, FLAG_CLIENT2GAME, FLAG_DB2GAME, FLAG_DB2NP, FLAG_GAME2CLIENT, FLAG_GAME2DB,

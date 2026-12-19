@@ -6,8 +6,7 @@
 //! entra pela porta [`ControleRemoto`], que este módulo cumpre sobre
 //! [`ControleRemoto`].
 
-use super::{Banco, PRAZO_TRANSACAO};
-use crate::adaptadores::saida::wyd_server::configuracao::PRAZO_CONTROLE;
+use super::{Banco, PRAZO_CONTROLE_TOTAL};
 use crate::aplicacao::porta::controle_remoto::ControleRemoto;
 use crate::dominio::controle::expulsao::CorpoKick;
 use crate::dominio::controle::expulsao::RespostaKick;
@@ -133,9 +132,8 @@ impl Banco {
     ) -> Result<ResultadoKick, ErroControle> {
         pedido.corpo.validar()?;
         let porta = AdaptadorControle(controle);
-        let prazo = PRAZO_TRANSACAO + PRAZO_CONTROLE;
         match timeout(
-            prazo,
+            PRAZO_CONTROLE_TOTAL,
             wyd_db::porta::controle::expulsar_sessao(
                 self.pool().inner(),
                 &porta,
@@ -180,9 +178,8 @@ impl Banco {
             }
             EscopoBroadcast::Todos => EscopoBroadcastDb::Todos,
         };
-        let prazo = PRAZO_TRANSACAO + PRAZO_CONTROLE;
         match timeout(
-            prazo,
+            PRAZO_CONTROLE_TOTAL,
             wyd_db::porta::controle::publicar_broadcast(
                 self.pool().inner(),
                 &porta,

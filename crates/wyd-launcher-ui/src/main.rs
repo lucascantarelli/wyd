@@ -26,10 +26,16 @@
 //! Modos de linha de comando (também usados pelo CI, que não abre janela):
 //! - `--dir <pasta>`: pasta do jogo (padrão: a pasta deste executável);
 //! - `--exe <nome>`: executável dentro da pasta (padrão `WYD.exe`);
-//! - `--check`: imprime o estado e sai com `0`/`1` (integridade divergente reprova).
+//! - `--check`: imprime o estado e sai com `0`/`1` (integridade divergente reprova);
+//! - `--executar-cliente-ajustado <programa> <pasta> <n> [argumentos]`: modo auxiliar interno
+//!   do botão Jogar para o cliente 7662 (aplica o ajuste de render target durante a execução,
+//!   imprime o PID do cliente e restaura o `WYD.exe` original quando ele termina).
 
 #![cfg_attr(not(debug_assertions), windows_subsystem = "windows")]
 #![deny(missing_docs)]
+
+use std::io::Write;
+use std::path::PathBuf;
 
 use wyd_launcher_ui::adaptador::caminho::{resolver_exe, resolver_pasta};
 use wyd_launcher_ui::adaptador::tauri as janela;
@@ -38,6 +44,30 @@ use wyd_launcher_ui::estado::EstadoDaTela;
 
 fn main() {
     let args: Vec<String> = std::env::args().collect();
+    if args.get(1).map(String::as_str) == Some("--executar-cliente-ajustado") {
+        let programa = args.get(2).map(PathBuf::from);
+        let diretorio = args.get(3).map(PathBuf::from);
+        let quantidade = args.get(4).and_then(|valor| valor.parse::<usize>().ok());
+        let extras: Vec<String> = args.iter().skip(5).cloned().collect();
+        let resultado = match (programa, diretorio, quantidade) {
+            (Some(programa), Some(diretorio), Some(quantidade)) if extras.len() == quantidade => {
+                wyd_launcher::api::executar_cliente_ajustado(
+                    &programa,
+                    &extras,
+                    &diretorio,
+                    |pid| {
+                        println!("{pid}");
+                        let _ = std::io::stdout().flush();
+                    },
+                )
+            }
+            _ => Err(std::io::Error::new(
+                std::io::ErrorKind::InvalidInput,
+                "argumentos do modo auxiliar do launcher inválidos",
+            )),
+        };
+        std::process::exit(if resultado.is_ok() { 0 } else { 1 });
+    }
     let dir = resolver_pasta(&args);
     let exe = resolver_exe(&args);
 

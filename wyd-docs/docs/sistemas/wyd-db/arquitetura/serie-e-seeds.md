@@ -31,7 +31,7 @@ Sete arquivos em `crates/wyd-db/seeds/`:
 
 | Arquivo | Conteúdo | Regra de idempotência |
 |---|---|---|
-| `dev.sql` | canais, sessão e o mínimo para subir | chave natural; roda sempre |
+| `dev.sql` | canais, sessão e o mínimo para subir | chave natural e identidade estável da conta de dev (troca de login atualiza a mesma conta); roda sempre |
 | `staff.sql` | pessoas de staff, contas de jogo e carteira de dev | lê `WYD_ADMIN_ACCOUNTS`; sem login fixo |
 | `personagens.sql` | personagem, atributos, status, skills, linhagem e equipamento | chave natural; roda sempre |
 | `conteudo.sql` | catálogo de itens, skills, mundo, NPCs e quests | só roda quando `content_version` **e** `item_catalog` estão vazios; sem marcador de `migrate:down` |
@@ -39,9 +39,16 @@ Sete arquivos em `crates/wyd-db/seeds/`:
 | `portal.sql` | notícia, guia, launcher, recompensa diária, perfil e consentimento | completa por chave natural |
 | `admin.sql` | fila, idempotência, auditoria e configuração de exemplo | completa por chave natural |
 
-Cada arquivo roda em ordem, não depende de id mágico e não guarda segredo: senha e PIN entram como
-hash `argon2id` calculado no seed. A variação de contas vem de ambiente (`WYD_ADMIN_ACCOUNTS`); o
+Cada arquivo roda em ordem, não depende de id mágico e não guarda segredo: senha e PIN chegam como
+hash `argon2id` calculado pelo `db-init` a partir do `.env`. A variação de contas vem de ambiente
+(`WYD_SERVER_LOGIN_USER` para a conta de desenvolvimento e `WYD_ADMIN_ACCOUNTS` para o staff); o
 `db-init` de desenvolvimento liga o seed por `WYD_DB_SEED=1` no override.
+
+Um banco que trocou `WYD_SERVER_LOGIN_USER` com a seed antiga pode ter a pessoa de fixture no login
+antigo e uma pessoa/conta vazia, sobra da seed antiga, no e-mail/login novo. Nesse caso o `dev.sql`
+reconhece a pessoa de fixture, falha antes de qualquer escrita e mostra os ids em conflito. A seed
+não apaga nem mescla pessoa/conta: o operador confere as linhas, remove ou renomeia a sobra em
+transação própria e reaplica as seeds.
 
 ## 3. Dados de personagem do staff
 

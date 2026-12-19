@@ -155,24 +155,22 @@ e a prova estão em `wyd-core-0.1.0.md` §3.2; a obrigação do adapter está em
 **Estado:** decidida e implementada em 2026-12-17 pela **opção A** (`LCORE-22` fechada). A decisão
 adotou no contrato C4 `Operacao::OpenSessionWithHandoff` e `InvariantViolation::HandoffAlreadyConsumed`;
 o `wyd-db` consome `game.channel_handoff` e abre a sessão na mesma transação; o `wyd-server` retirou
-`consumir_troca`/`devolver_troca`, `consumir_token`/`devolver_token` e
-`ErroSessaoPersistida::TrocaNaoCompensada` (`lacunas.md` §21 do `wyd-server`). A entrega está no fim
+a compensação e a exceção associada (`lacunas.md` §21 do `wyd-server`). A entrega está no fim
 desta seção.
 
 **Medido antes da decisão (`V`, 2026-12-17).** No fluxo anterior, `abrir_para_login_com_token`
 (`crates/wyd-server/src/aplicacao/sessao_persistida/troca.rs`) validava o token, chamava
-`RepositorioSessao::consumir_troca` (instrução autocommit em `game.channel_handoff` via
-`AdaptadorCore::consumir_token`) e só depois chamava `abrir_sessao` (UoW C4 com transação própria).
-Em erro antes do commit da abertura, o servidor compensava com `devolver_troca`
-(`AdaptadorCore::devolver_token`, `DELETE ... WHERE token_digest = $1`); com `CommitUncertain`, mantinha
-o consumo para barrar replay. O contrato C4 tinha `CoreRepository::{load_session, load_character,
+o consumo do handoff em instrução autocommit (`game.channel_handoff`) e só depois chamava
+`abrir_sessao` (UoW C4 com transação própria). Em erro antes do commit da abertura, o servidor
+compensava apagando o handoff consumido; com `CommitUncertain`, mantinha o consumo para barrar
+replay. O contrato C4 tinha `CoreRepository::{load_session, load_character,
 commit}`, `UnitOfWork` com `OpenSession`, `SelectCharacter`, `ReleaseSession` e
 `SaveCharacterPosition` (`crates/wyd-core/src/modelo/sessao.rs`). A tabela `game.channel_handoff`
 existe desde `0039` (`planejamento-0.1.0/wyd-db/migrations/0039_channel_handoff.md`).
 Essa separação deixava dois residuais: (1) queda do processo entre o consumo autocommit e o commit da
 abertura deixava o token consumido sem sessão; (2) `CommitUncertain` na abertura mantinha o token
-consumido mesmo quando o commit não chegava a valer, e a falha da própria devolução virava
-`TrocaNaoCompensada`. O contrato C4 anterior não prometia estado atômico entre token e sessão.
+consumido mesmo quando o commit não chegava a valer, e a falha da própria devolução virava um erro
+de compensação. O contrato C4 anterior não prometia estado atômico entre token e sessão.
 
 **O que está em jogo.** A troca de canal já fechou a origem; perder o token sem sessão confirmada no
 destino obriga o jogador a relogar com senha. A compensação resolve recusas e falhas normais, mas não
@@ -183,7 +181,7 @@ UoW fecha essa janela dentro do banco. O custo é ampliar o contrato C4 e o adap
 |---|---|---|---|
 | **A (recomendada)** | Nova variante `Operacao::OpenSessionWithHandoff { account_id, group_id, channel, client_version, digest, expires_at }`; `OpenSession` continua para login comum | `CoreRepository` e `commit` não mudam de assinatura; a UoW ganha uma operação; `InvariantViolation` ganha `HandoffAlreadyConsumed` | muda `wyd-core`, `wyd-db` e a porta do `wyd-server`; sem DDL nova; exige testes transacionais reais |
 | B | Duas operações na mesma UoW: `ConsumeChannelHandoff` antes de `OpenSession` | mesmo ganho atômico, reutilizando `OpenSession` | cresce a superfície; `commit` precisa tratar operação sem sessão e a ordem vira invariante de quem monta a UoW; permite consumo isolado por engano |
-| C | Manter o C4 atual e a compensação do servidor | nenhuma mudança | preserva os dois residuais e a deleção compensatória; `TrocaNaoCompensada` continua possível |
+| C | Manter o C4 atual e a compensação do servidor | nenhuma mudança | preserva os dois residuais e a deleção compensatória; um erro próprio de compensação continua possível |
 
 **Recomendação: A.** Uma operação nomeia a intenção (abrir sessão a partir de troca de canal), força a
 ordem no core sem expor duas operações acopláveis por engano e mantém SQL/DDL no adaptador. B serve se
@@ -216,9 +214,8 @@ preferível se o dono aceitar o residual de queda/`CommitUncertain` como operaci
 - **Casos de uso:** `aplicacao/sessao.rs` ganha `abrir_sessao_com_troca` (ou nome equivalente na
   implementação) que monta a UoW de uma operação; `abrir_sessao` continua para o login sem token.
 - **Consumidores:** `abrir_para_login_com_token` chama o caso de uso com digest e `expires_at`;
-  `RepositorioSessao::consumir_troca`/`devolver_troca`, `AdaptadorCore::consumir_token`/`devolver_token`
-  e `ErroSessaoPersistida::TrocaNaoCompensada` saíram na mesma entrega, sem protocolo novo e sem mudar
-  o token HMAC/TTL.
+  o consumo e a compensação anteriores saíram na mesma entrega, sem protocolo novo e sem mudar o token
+  HMAC/TTL.
 
 **O que se ganha contra o residual de `CommitUncertain` e queda do processo.**
 
@@ -227,8 +224,8 @@ preferível se o dono aceitar o residual de queda/`CommitUncertain` como operaci
    sessão existem juntos e o token não pode ser reusado. O residual atual de token queimado sem sessão
    na janela entre as duas transações desaparece.
 2. **Falha de admissão ou da abertura antes do commit:** o rollback desfaz o consumo e a sessão; o mesmo
-   token continua válido para nova tentativa. Não há chamada de compensação nem o erro
-   `TrocaNaoCompensada`; a recusa de canal continua a mesma.
+   token continua válido para nova tentativa. Não há chamada de compensação nem erro próprio de
+   compensação; a recusa de canal continua a mesma.
 3. **`CommitUncertain`:** a incerteza de saber se o commit foi reconhecido não desaparece — o banco pode
    ter aplicado a transação sem a resposta chegar. O que muda é que o estado observável é binário:
    consumo + sessão existem, ou nenhum dos dois existe. Uma nova tentativa com o mesmo token é segura
@@ -247,13 +244,12 @@ preferível se o dono aceitar o residual de queda/`CommitUncertain` como operaci
    para login comum; `sessao.rs` com 15 testes de dublê (4 novos) e 68 testes no crate.
 2. **`wyd-db`:** `handoff::consumir` recebe `&mut PgConnection` e roda dentro da transação de
    `commit` antes da admissão do canal e de `session_open`, com `INSERT ... ON CONFLICT DO NOTHING`,
-   retornando `HandoffAlreadyConsumed` quando não insere; `devolver_token` removido; 13 cenários em
+   retornando `HandoffAlreadyConsumed` quando não insere; compensação removida; 13 cenários em
    `tests/sistema/core_repository.rs` (replay, rollback e concorrência), 73 testes de sistema em
    PostgreSQL 17; sem migration nova (série `0039`).
-3. **`wyd-server`:** `RepositorioSessao::consumir_troca`/`devolver_troca` substituídos por
+3. **`wyd-server`:** o consumo e a compensação anteriores foram substituídos por
    `abrir_sessao_com_troca`; `abrir_para_login_com_token` mapeia `HandoffAlreadyConsumed` para
-   `TrocaJaUsada`; `AdaptadorCore::consumir_token`/`devolver_token` e
-   `ErroSessaoPersistida::TrocaNaoCompensada` removidos; testes de sessão/token atualizados; 277
+   `TrocaJaUsada`; compensação e exceção associada removidas; testes de sessão/token atualizados; 277
    testes sem `pg` e 291 com `--features pg` no estado atual (após a §22 do `wyd-server`).
 4. **Docs e registro:** `lacunas.md` (core/server), `wyd-core-0.1.0.md`, `0039_channel_handoff.md`,
    `GAP_INVENTORY.md`, `proximos-passos.md`, `portas-e-contratos.md`, páginas do site e

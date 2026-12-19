@@ -8,15 +8,30 @@ pub(super) fn primeira_linha(requisicao: &str) -> (&str, &str) {
     (partes.next().unwrap_or(""), partes.next().unwrap_or(""))
 }
 
-pub(super) fn content_length(headers: &str) -> Option<usize> {
-    headers.lines().find_map(|linha| {
-        let (nome, valor) = linha.split_once(':')?;
-        if nome.trim().eq_ignore_ascii_case("content-length") {
-            valor.trim().parse().ok()
-        } else {
-            None
+/// Erro de `Content-Length` ausente ou ambíguo no cabeçalho HTTP.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub(super) struct ContentLengthInvalido;
+
+pub(super) fn content_length(requisicao: &str) -> Result<Option<usize>, ContentLengthInvalido> {
+    let mut tamanho = None;
+    for linha in requisicao.lines().skip(1) {
+        let Some((nome, valor)) = linha.split_once(':') else {
+            continue;
+        };
+        if !nome.trim().eq_ignore_ascii_case("content-length") {
+            continue;
         }
-    })
+        let valor = valor.trim();
+        if valor.is_empty() || !valor.bytes().all(|byte| byte.is_ascii_digit()) {
+            return Err(ContentLengthInvalido);
+        }
+        let valor = valor.parse::<usize>().unwrap_or(usize::MAX);
+        if tamanho.is_some_and(|anterior| anterior != valor) {
+            return Err(ContentLengthInvalido);
+        }
+        tamanho = Some(valor);
+    }
+    Ok(tamanho)
 }
 
 pub(super) fn encontrar(dados: &[u8], agulha: &[u8]) -> Option<usize> {

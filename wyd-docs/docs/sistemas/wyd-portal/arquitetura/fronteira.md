@@ -46,7 +46,10 @@ de estado de jogo foi decidido (`LAC-POR-01`): **quem escreve em `game` é o
 `game`; o portal chama a API interna e não tem credencial de banco. O portal fala com o gateway por
 `src/adaptadores/saida/gateway/portal.ts` e o cliente do `wyd-admin` vive em
 `src/adaptadores/saida/admin/cliente.ts`; o E2E sobe o binário real do `wyd-admin` e não usa mais
-servidor falso. O fechamento de leilão vencido usa esse mesmo
+servidor falso. Em 2026-12-18 (`V`) os dois clientes, as sessões e `externalMetrics` passaram a usar
+`src/adaptadores/saida/http/cliente.ts`: conexão 500 ms, recebimento 500 ms, total 2 s, corpo 1 MiB e
+cabeçalho 16 KiB configuráveis (`WYD_HTTP_*`), leitura em streaming e `ErroHttp` tipificado mapeado
+para `DomainError` com `causa` (ou fallback “não medido” em leitura/métricas). O fechamento de leilão vencido usa esse mesmo
 C4: o `wyd-admin` executa o lote e o `wyd-ops` agenda/alerta, sem escrita direta em `game`. `P-17`
 continua valendo: o portal não lê `game` direto e recebe os dados pelas rotas do gateway.
 

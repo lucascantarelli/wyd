@@ -11,6 +11,10 @@
 //! estado vivo (cliente conectado, bytes por sentido, marcas e tempo decorrido); `verify` lê e
 //! valida o `capture.wydcap`. Nenhum comando envia bytes ao cliente ou interpreta o protocolo.
 //!
+//! `contas` lê o `.env` e grava `contas.seed`/`contas.dev` (`login:hash-argon2id`) a partir de
+//! `WYD_SERVER_LOGIN_*` e `WYD_ADMIN_ACCOUNTS*`; `--check` confere os dois arquivos contra o `.env`
+//! sem imprimir senha nem PIN.
+//!
 //! `start` mede `SHA-256` e tamanho do cliente **antes** de abrir a sessão (spec §4.5) e os envia no
 //! cabeçalho do bruto. `stop`/`abort` medem de novo, gravam `capture.sha256`, escrevem a `ficha.md`
 //! da sessão (§4.3 e §6.3) e **repõem** `serverlist.bin`/`sn.bin` do backup — o cliente não fica
@@ -20,17 +24,17 @@
 
 #![deny(missing_docs)]
 
-use std::io::{BufRead, BufReader, Write};
-use std::net::TcpStream;
+use std::io::{BufRead, BufReader};
 use std::path::{Path, PathBuf};
 use std::process::{Command, ExitCode, Stdio};
-use std::time::Duration;
 
 use wyd_server::adaptador::captura::ecap::{
     agora_utc, sha256_hex, verificar as verificar_captura, Resumo,
 };
 
 mod adapters;
+mod contas;
+mod controle;
 mod peer_process;
 
 fn flag(args: &[String], nome: &str) -> Option<String> {
@@ -138,19 +142,19 @@ fn campo(pares: &[(String, String)], chave: &str) -> Option<String> {
 }
 
 fn responder(args: &[String], comando: &str) -> Result<String, String> {
+    responder_com_config(args, comando, controle::ConfiguracaoControle::padrao())
+}
+
+fn responder_com_config(
+    args: &[String],
+    comando: &str,
+    config: controle::ConfiguracaoControle,
+) -> Result<String, String> {
     let dir = dir_sessao(args)?;
     let pares = estado(&dir.join("cli-state.json"));
-    let controle = campo(&pares, "control").ok_or("sessão sem canal de controle; rode `start`")?;
-    let mut s = TcpStream::connect(&controle).map_err(|e| format!("{controle}: {e}"))?;
-    // `stop` só responde com a captura finalizada; o limite evita travar se o ECAP sumir.
-    let _ = s.set_read_timeout(Some(Duration::from_secs(15)));
-    writeln!(s, "{comando}").map_err(|e| e.to_string())?;
-    s.flush().map_err(|e| e.to_string())?;
-    let mut resposta = String::new();
-    // O comando já foi entregue: se a sessão terminar antes do ack, a resposta vem vazia e quem
-    // precisa de dado (`status`) reprova por conta própria.
-    let _ = BufReader::new(&s).read_line(&mut resposta);
-    Ok(resposta.trim_end().to_string())
+    let endereco = campo(&pares, "control").ok_or("sessão sem canal de controle; rode `start`")?;
+    controle::responder(&endereco, comando, config)
+        .map_err(|erro| format!("canal de controle {endereco}: {erro}"))
 }
 
 fn enviar(args: &[String], comando: &str) -> Result<(), String> {
@@ -810,7 +814,8 @@ fn main() -> ExitCode {
     let args: Vec<String> = std::env::args().collect();
     let Some(cmd) = posicional(&args) else {
         eprintln!(
-            "uso: wyd-captura start|mark|stop|status|abort|restore|verify [--capture-root R] [--session-id S]\n\
+            "uso: wyd-captura start|mark|stop|status|abort|restore|verify|contas [--capture-root R] [--session-id S]\n\
+             contas --env .env --out-dir <diretório> [--check] gera/confere contas.seed e contas.dev a partir do .env\n\
              start sem --peer sobe wyd-peer-a1 (--peer-bin ou WYD_PEER_BIN; padrão: ao lado do --ecap)"
         );
         return ExitCode::from(2);
@@ -837,6 +842,7 @@ fn main() -> ExitCode {
             Ok(false) => return ExitCode::from(3),
             Err(e) => Err(e),
         },
+        "contas" => contas::executar(&args),
         outro => Err(format!("comando desconhecido: {outro}")),
     };
     match resultado {
@@ -851,6 +857,8 @@ fn main() -> ExitCode {
 #[cfg(test)]
 mod testes {
     use super::*;
+    use std::io::Write;
+    use std::time::Duration;
 
     #[test]
     fn le_estado_da_sessao() {
@@ -1155,6 +1163,42 @@ mod testes {
 
         enviar(&args_da_sessao(&dir, "mark"), "mark capture_start").unwrap();
         assert_eq!(servidor.join().unwrap().trim_end(), "mark capture_start");
+        let _ = std::fs::remove_dir_all(&dir);
+    }
+
+    #[test]
+    fn responder_reprova_canal_de_controle_sem_resposta_no_prazo() {
+        let listener = std::net::TcpListener::bind("127.0.0.1:0").unwrap();
+        let control = listener.local_addr().unwrap().to_string();
+        let (liberar, espera) = std::sync::mpsc::channel();
+        let servidor = std::thread::spawn(move || {
+            let (s, _) = listener.accept().unwrap();
+            let mut pedido = String::new();
+            let _ = BufReader::new(&s).read_line(&mut pedido);
+            let _ = espera.recv_timeout(Duration::from_secs(2));
+        });
+
+        let dir = std::env::temp_dir().join(format!("wyd-captura-prazo-{}", std::process::id()));
+        let _ = std::fs::remove_dir_all(&dir);
+        std::fs::create_dir_all(&dir).unwrap();
+        std::fs::write(
+            dir.join("cli-state.json"),
+            format!("{{\"control\":\"{control}\"}}"),
+        )
+        .unwrap();
+
+        let config = controle::ConfiguracaoControle {
+            prazo_leitura: Duration::from_millis(50),
+            prazo_total: Duration::from_secs(1),
+            ..controle::ConfiguracaoControle::padrao()
+        };
+        let erro =
+            responder_com_config(&args_da_sessao(&dir, "status"), "status", config).unwrap_err();
+        assert!(erro.contains("canal de controle"), "erro: {erro}");
+        assert!(erro.contains(&control), "erro: {erro}");
+        assert!(erro.contains("prazo de leitura esgotado"), "erro: {erro}");
+        let _ = liberar.send(());
+        servidor.join().unwrap();
         let _ = std::fs::remove_dir_all(&dir);
     }
 

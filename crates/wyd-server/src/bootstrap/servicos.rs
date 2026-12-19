@@ -3,8 +3,7 @@
 //! Nenhum deles bloqueia o processo: falha de bind ou de conexão vira linha `event=fatal` e a
 //! thread termina, deixando as sondas no ar — é o comportamento que o Compose espera.
 
-use std::path::PathBuf;
-use std::sync::Arc;
+use std::{net::SocketAddr, path::PathBuf, process::ExitCode, sync::Arc};
 
 use crate::adaptador::entrada::cpsock;
 use crate::adaptador::entrada::http::{metricas as http_metricas, saude::Prontidao};
@@ -78,10 +77,10 @@ pub(super) fn subir_login(
     sessoes: Option<Arc<SessoesDoCanal>>,
     controle: Option<Arc<dyn FilaControle>>,
     metricas: Arc<ServiceMetrics>,
-) {
+) -> Result<Option<SocketAddr>, ExitCode> {
     if !flags.is_enabled(FEATURE_LOGIN) {
         eprintln!("event=info motivo=feature_desligada flag=login");
-        return;
+        return Ok(None);
     }
     match Contas::de_arquivo(&PathBuf::from(&login.contas)) {
         Ok(fonte) => {
@@ -93,14 +92,21 @@ pub(super) fn subir_login(
                         "event=fatal motivo=bind-login endereco={} erro={erro}",
                         login.bind
                     );
-                    return;
+                    return Ok(None);
                 }
             };
+            let endereco = listener.local_addr().map_err(|erro| {
+                eprintln!(
+                    "event=fatal motivo=local_addr-login endereco={} erro={erro}",
+                    login.bind
+                );
+                ExitCode::FAILURE
+            })?;
             let rede = match cpsock::RedeCpsock::medido(metricas.rede()) {
                 Ok(rede) => rede,
                 Err(erro) => {
                     eprintln!("event=fatal motivo=rede-login erro={erro}");
-                    return;
+                    return Ok(None);
                 }
             };
             let bind = login.bind.clone();
@@ -112,12 +118,14 @@ pub(super) fn subir_login(
                     eprintln!("event=fatal motivo=bind-login endereco={bind} erro={erro}");
                 }
             });
+            Ok(Some(endereco))
         }
         Err(erro) => {
             eprintln!(
                 "event=fatal motivo=contas arquivo={} erro={erro}; login nao publicado",
                 login.contas
-            )
+            );
+            Ok(None)
         }
     }
 }
@@ -189,27 +197,32 @@ fn montar_persistencia(canal: &Canal, url: Option<&str>) -> Result<PersistenciaM
 /// Sobe o canal de jogo quando a flag está ligada; o bind é reservado antes de marcar prontidão.
 pub(super) fn subir_game(
     flags: &FeatureFlags,
-    bind: String,
+    bind: &str,
     prontidao: Arc<Prontidao>,
     motor: MotorDoCanal,
-) {
+) -> Result<Option<SocketAddr>, ExitCode> {
     if !flags.is_enabled(FEATURE_GAME) {
         eprintln!("event=info motivo=feature_desligada flag=game");
-        return;
+        return Ok(None);
     }
-    let listener = match std::net::TcpListener::bind(&bind) {
+    let listener = match std::net::TcpListener::bind(bind) {
         Ok(listener) => listener,
         Err(erro) => {
             eprintln!("event=fatal motivo=bind-game endereco={bind} erro={erro}");
-            return;
+            return Ok(None);
         }
     };
     if let Err(erro) = listener.set_nonblocking(true) {
         eprintln!("event=fatal motivo=bind-game endereco={bind} erro={erro}");
-        return;
+        return Ok(None);
     }
+    let endereco = listener.local_addr().map_err(|erro| {
+        eprintln!("event=fatal motivo=local_addr-game endereco={bind} erro={erro}");
+        ExitCode::FAILURE
+    })?;
     prontidao.marcar();
     std::thread::spawn(move || servir_game(listener, motor));
+    Ok(Some(endereco))
 }
 
 /// Runtime multi-thread do jogo: fila de entrega, sinal de parada e o loop de composição.
@@ -257,18 +270,22 @@ pub(super) fn subir_metricas(
     bind: &str,
     metricas: Arc<ServiceMetrics>,
     prontidao: Arc<Prontidao>,
-) {
+) -> Result<Option<SocketAddr>, ExitCode> {
     if !flags.is_enabled(FEATURE_METRICS) {
         eprintln!("event=info motivo=feature_desligada flag=metrics");
-        return;
+        return Ok(None);
     }
     let listener = match std::net::TcpListener::bind(bind) {
         Ok(listener) => listener,
         Err(erro) => {
             eprintln!("event=fatal motivo=bind-metrics endereco={bind} erro={erro}");
-            return;
+            return Ok(None);
         }
     };
+    let endereco = listener.local_addr().map_err(|erro| {
+        eprintln!("event=fatal motivo=local_addr-metrics endereco={bind} erro={erro}");
+        ExitCode::FAILURE
+    })?;
     prontidao.marcar();
     let bind = bind.to_owned();
     std::thread::spawn(move || {
@@ -276,6 +293,7 @@ pub(super) fn subir_metricas(
             eprintln!("event=fatal motivo=bind-metrics endereco={bind} erro={erro}");
         }
     });
+    Ok(Some(endereco))
 }
 
 #[cfg(test)]

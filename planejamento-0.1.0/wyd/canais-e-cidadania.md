@@ -158,7 +158,7 @@ saem daí (sessão única e retomada implementadas em 2026-11-08; troca em jogo 
   a sessão juntos, e o mesmo token continua válido para nova tentativa; replay devolve
   `HandoffAlreadyConsumed`/`TrocaJaUsada`. Em `CommitUncertain` o estado observável é binário (consumo
   + sessão existem, ou nenhum dos dois existe) e o servidor não reenvia a operação. Não há compensação
-  nem `devolver_troca`/`devolver_token`/`TrocaNaoCompensada`; a decisão e a prova estão em `Q-CORE-5`
+  nem rotas/erros de devolução do token; a decisão e a prova estão em `Q-CORE-5`
   (`wyd-core/docs/proposta-decisoes-core.md` §4; `lacunas.md` §21).
 - **sessão órfã não prende jogador** — `renewed_at` é renovado enquanto o cliente está conectado;
   processo que morre sem liberar tem a sessão retomada após `WYD_SERVER_SESSION_STALE_SECS`

@@ -48,8 +48,8 @@ consumo são atômicos na mesma instrução. Desde 2026-12-17 o consumo e a aber
 parte da mesma transação: `Operacao::OpenSessionWithHandoff` do contrato C4 chama essa instrução em
 `&mut PgConnection` antes de admitir o canal (`FOR UPDATE`) e executar `session_open`; digest já
 consumido devolve `HandoffAlreadyConsumed` e qualquer falha desfaz consumo e sessão juntos. O
-`wyd-server` não tem mais compensação (`devolver_troca`/`devolver_token`/`TrocaNaoCompensada` foram
-removidos; `lacunas.md` §21 do `wyd-server`). Em `CommitUncertain`, o estado observável é binário
+`wyd-server` não tem mais compensação nem o erro associado (`lacunas.md` §21 do `wyd-server`). Em
+`CommitUncertain`, o estado observável é binário
 (consumo + sessão existem, ou nenhum dos dois existe) e a UoW não é reenviada.
 
 ## 3. O `down`

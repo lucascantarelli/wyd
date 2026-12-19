@@ -8,7 +8,8 @@ use std::collections::BTreeMap;
 use std::fmt;
 use std::time::Duration;
 
-/// Prazo do ack do controle remoto (3,5 s de orçamento, 1,5 s por destino).
+/// Prazo do ack do controle remoto por destino (1,5 s); kick/broadcast têm
+/// orçamento total de 3,5 s (2 s de transação + 1,5 s de ack).
 pub const PRAZO_CONTROLE: Duration = Duration::from_millis(1500);
 
 /// Variável com a CA interna que assina o certificado do `wyd-server`.

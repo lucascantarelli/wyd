@@ -21,8 +21,8 @@ use tokio_rustls::TlsAcceptor;
 
 use super::controle::{Controle, MAX_CORPO};
 use super::saude::Resposta;
+use super::{MAX_CABECALHO, PRAZO_HTTP};
 
-const MAX_CABECALHO: usize = 16 * 1024;
 const PRAZO_HANDSHAKE: Duration = Duration::from_secs(5);
 
 /// Carrega certificado/chave do servidor e CA dos clientes e monta a configuração TLS 1.3.
@@ -122,7 +122,7 @@ pub fn servir_listener(
                 else {
                     return;
                 };
-                let _ = atender(fluxo, &controle).await;
+                let _ = tokio::time::timeout(PRAZO_HTTP, atender(fluxo, &controle)).await;
             });
         }
     })

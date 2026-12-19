@@ -1,12 +1,14 @@
 //! Canal de controle do ECAP, fluxo de eventos em JSONL e comandos vindos do stdin.
 
-use std::io::{BufRead, Write};
+use std::io::{BufRead, Read, Write};
 use std::net::TcpStream;
 use std::sync::mpsc;
 use std::time::Duration;
 
 use wyd_server::adaptador::captura::ecap::{Comando, Estado, Evento, Resumo};
 
+/// Teto de bytes lidos de uma linha do canal de controle.
+const MAX_LINHA_CONTROLE: usize = 4 * 1024;
 /// Espera máxima pela resposta de `status` no canal de controle.
 const ESPERA_STATUS: Duration = Duration::from_secs(2);
 /// Espera máxima pelo ack de `stop`/`abort`, que só chega depois do `END`.
@@ -154,12 +156,20 @@ fn encerrar(
 pub(super) fn atender(fluxo: TcpStream, tx: &mpsc::Sender<Comando>) {
     let mut s = fluxo;
     let _ = s.set_read_timeout(Some(ESPERA_COMANDO));
+    let _ = s.set_write_timeout(Some(ESPERA_COMANDO));
     let mut leitor = std::io::BufReader::new(match s.try_clone() {
         Ok(f) => f,
         Err(_) => return,
     });
     let mut linha = String::new();
-    if leitor.read_line(&mut linha).is_err() {
+    let lido = (&mut leitor)
+        .take(MAX_LINHA_CONTROLE as u64 + 1)
+        .read_line(&mut linha);
+    if lido.is_err() {
+        return;
+    }
+    if linha.len() > MAX_LINHA_CONTROLE {
+        let _ = writeln!(s, "{{\"event\":\"unknown\"}}");
         return;
     }
     let partes: Vec<&str> = linha.split_whitespace().collect();

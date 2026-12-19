@@ -4,11 +4,11 @@
 > Público: donos dos oito sistemas, QA e quem mexe no CI
 > Dono: arquitetura (método) — a meta de cada crate é do plano do sistema; o piso do CI é de `wyd-ops`
 > Base: [`_cobertura.yml`](../.github/workflows/_cobertura.yml); §6 de cada um dos oito planos; [`estrategia-de-testes.md`](wyd-ops/docs/planos/estrategia-de-testes.md); [matriz de contratos](matriz-de-contratos-entre-os-oito-planos.md) (contrato 11)
-> Revisado em: 2026-12-17
+> Revisado em: 2026-12-19
 
-**Estado:** proposta (2026-12-14). Documento de método: nada foi executado, nenhum número foi medido
-nesta rodada e o CI não foi alterado. Os valores citados vêm da leitura do workflow e dos planos, não
-de um run.
+**Estado:** proposta (2026-12-14); remedição local registrada em 2026-12-19 sem alterar o CI (§2).
+Documento de método: em 2026-12-14 nada foi executado, nenhum número foi medido e o CI não foi
+alterado; os valores daquela rodada vêm da leitura do workflow e dos planos, não de um run de CI.
 
 ## 1. Regra comum
 
@@ -38,8 +38,8 @@ regra de jogo funciona: a §4 cobre o que a linha não prova.
 | `wyd-server` | 85% linha, 80% ramo | 85% linha | linha bate; ramo sem passo |
 | `wyd-sim` | **90%** linha, 85% ramo | 85% linha | CI fica 5 pontos abaixo da meta; `Q5` manda subir o piso para 90% |
 | `wyd-bots` | **80%** linha, 75% ramo | 85% linha | CI exige 5 pontos acima da meta; `Q6` manda descer o piso para 80% |
-| `wyd-launcher` | 85% linha, 85% ramo | 85% linha | linha bate; ramo sem passo |
-| `wyd-launcher-ui` | 70% linha | **sem entrada** | não medido; `Q8` cria a entrada sem WebView |
+| `wyd-launcher` | 85% linha, 85% ramo | 85% linha | linha bate; medição local de 2026-12-19: 92,19% de linha (2574 linhas, 201 perdidas), 93,70% funções e 92,65% regiões; ramo sem passo |
+| `wyd-launcher-ui` | 70% linha | **sem entrada** | medição local de 2026-12-19: 93,96% de linha no recorte sem WebView (estado, comandos e erro; 280/298), acima da meta, e 75,47% no `src/` inteiro (320/424); `Q8` ainda cria a entrada no CI |
 
 O piso de 85% é um só para os seis crates. Nenhuma entrada aplica piso de ramo, porque
 `--fail-under-lines` só olha linha. As metas de ramo existem nos planos e não têm passo que as
@@ -93,7 +93,7 @@ não só por linha. A linha do crate pode subir com teste de cenário sem cobrir
 | D1 | `wyd-sim` meta 90, piso 85 | o CI aprova 85 e o plano pede 90 | **A** — piso sobe para 90 (`Q5`) | `S1`: piso da entrada em 90 |
 | D2 | `wyd-bots` meta 80, piso 85 | o CI exige mais do que a meta | **A** — piso desce para 80 (`Q6`) | `B4`: piso da entrada em 80 |
 | D3 | `wyd-protocol` sem entrada | a meta de 85% não é medida em lugar nenhum | **A** — entrada com o gerado fora (`Q7`) | `P0`: `--ignore-filename-regex 'gerado'` (caminho isolado na `P4`) |
-| D4 | `wyd-launcher-ui` sem entrada | a meta de 70% não é medida | **A** — entrada sem WebView (`Q8`) | `U0`: entrada com estado, comando e erro |
+| D4 | `wyd-launcher-ui` sem entrada | a meta de 70% não é medida no CI (medição local de 2026-12-19: 93,96% no recorte sem WebView) | **A** — entrada sem WebView (`Q8`) | `U0`: entrada com estado, comando e erro |
 | D5 | ramo sem passo em seis crates | 80/85/75% de ramo não são verificados | **A** — piso lido do `lcov.info` (`Q9`) | passo novo no CI de cada crate, lendo `BRF`/`BRH` |
 | D6 | `tests/` dentro da conta em `core`, `net`, `sim` | teste novo pode "subir" a cobertura | **A** — `tests/` fora (`Q10`) | regex de `tests/` no relatório dos três crates |
 

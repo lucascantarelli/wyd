@@ -420,3 +420,57 @@ fn mover_cpsock_recusa_corpos_invalidos_em_recusa_create_mob_e_action() {
     assert!(erro.contains("corpo do passo"), "{erro}");
     servidor.join().expect("servidor");
 }
+
+#[test]
+fn mover_cpsock_respeita_prazo_total_entre_fases() {
+    let action = Action {
+        pos_x: 7,
+        pos_y: 8,
+        effect: 0,
+        speed: 4,
+        route: [0u8; 24],
+        target_x: 7,
+        target_y: 8,
+    };
+    let listener = TcpListener::bind("127.0.0.1:0").expect("porta livre");
+    let endereco = listener.local_addr().expect("endereço");
+    let servidor = std::thread::spawn(move || {
+        let (mut stream, _) = listener.accept().expect("aceita");
+        let _ = stream.write_all(&montar_quadro(&CNFAccountLogin::default(), 0, 0));
+        std::thread::sleep(Duration::from_millis(250));
+        let _ = stream.write_all(&montar_quadro(&CNFCharacterLogin::default(), 0, 0));
+        std::thread::sleep(Duration::from_millis(250));
+        let _ = stream.write_all(&montar_quadro(&create_mob(), 0, 0));
+        let _ = stream.write_all(&montar_quadro(&action, 0, 77));
+    });
+    let erro = cliente(endereco)
+        .mover(
+            "teste01",
+            "teste1234",
+            cenario_movimento(),
+            Duration::from_millis(400),
+        )
+        .expect_err("prazo total deve vencer entre fases");
+    assert!(erro.contains("prazo total esgotado"), "{erro}");
+    servidor.join().expect("servidor");
+}
+
+#[test]
+fn login_cpsock_recusa_resposta_em_conta_gotas_alem_do_prazo_total() {
+    let listener = TcpListener::bind("127.0.0.1:0").expect("porta livre");
+    let endereco = listener.local_addr().expect("endereço");
+    let servidor = std::thread::spawn(move || {
+        let (mut stream, _) = listener.accept().expect("aceita");
+        for byte in montar_header_only(Opcode::AlreadyPlaying, 0) {
+            std::thread::sleep(Duration::from_millis(40));
+            if stream.write_all(&[byte]).is_err() {
+                return;
+            }
+        }
+    });
+    let erro = cliente(endereco)
+        .login("teste01", "teste1234", Duration::from_millis(150))
+        .expect_err("conta-gotas deve vencer o prazo total");
+    assert!(erro.contains("prazo total esgotado"), "{erro}");
+    servidor.join().expect("servidor");
+}

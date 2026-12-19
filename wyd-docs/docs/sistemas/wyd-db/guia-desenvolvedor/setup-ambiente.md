@@ -48,6 +48,12 @@ O mínimo é um PostgreSQL 17 descartável com quatro schemas e os papéis provi
 série, semear e só então apontar o serviço. O banco de desenvolvimento pode usar a DSN administrativa
 do container; isso satisfaz `CREATEROLE` e posse do banco, mas **não** é o papel de runtime.
 
+Trocar `WYD_SERVER_LOGIN_USER` e reaplicar as seeds atualiza a mesma pessoa e conta de dev. Um banco
+que trocou o login com a seed antiga pode ter a pessoa de fixture no login antigo e uma pessoa/conta
+vazia, sobra da seed antiga, no e-mail/login novos; o `dev.sql` falha antes de escrever, mostra os ids
+em conflito e pede resolução manual, sem apagar nem mesclar dados. A regra e o caso estão em
+[`../arquitetura/serie-e-seeds.md`](../arquitetura/serie-e-seeds.md) §2.
+
 ## 4. Como rodar a suíte
 
 Os comandos existem; o `Cargo.toml` declara `sistema_pg`, `reversibilidade_pg`, `runner_pg`,

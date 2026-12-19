@@ -2,9 +2,9 @@
 > Público: Desenvolvedor novo, produto e QA
 > Dono: produto
 > Base: `wyd-launcher-0.1.0.md` §1, §3, §6; `wyd-portal/docs/specs/requisitos.md` (molde, não conteúdo)
-> Revisado em: 2026-11-25
+> Revisado em: 2026-12-19
 
-**Estado:** vigente (2026-12-17; decisão de 2026-11-25); `RF-LCH-009` e `RF-LCH-010` acrescentados em 2026-12-04 e `RF-LCH-009` auditado campo a campo no binário em 2026-12-05. `LLCH-01`–`LLCH-04` fechadas; núcleo e janela implementados e cobertos pela L1/L2/L3/L4/L5/L6 e pelas U1–U4/U6 da UI (158 testes verdes no launcher + 58 na UI em 2026-12-16; `modelo/`, `dominio/`, `aplicacao/`, portas, adaptadores e API fina em camadas; `EstadoDaTela` explícito e transições cobertas em `tests/estado.rs`; `tests/comando.rs` cobre parsing, recusa, códigos/registros de erro, página em HTML/CSS/JS separados com acessibilidade e os cinco corpos de comando sem WebView; `main.rs` com 65 linhas, página em `web/` com 3 arquivos e 478 linhas, e guarda de importação/teto em `tests/contrato/importacao.rs`), instalador/updater e smoke Windows (`U5`) pendentes.
+**Estado:** vigente (2026-12-19; decisão de 2026-11-25); `RF-LCH-009` e `RF-LCH-010` acrescentados em 2026-12-04 e `RF-LCH-009` auditado campo a campo no binário em 2026-12-05. `LLCH-01`–`LLCH-04` fechadas; núcleo e janela implementados e cobertos pela L1/L2/L3/L4/L5/L6 e pelas U1–U4/U6 da UI (161 testes verdes no launcher + 66 na UI; em 2026-12-18 a fonte HTTP limita o corpo ao `size` declarado no manifesto; em 2026-12-19 a supervisão de processo passou a recolher o filho e desanexar os descritores padrão, `lacunas.md` §6; `modelo/`, `dominio/`, `aplicacao/`, portas, adaptadores e API fina em camadas; `EstadoDaTela` explícito e transições cobertas em `tests/estado.rs`; `tests/comando.rs` cobre parsing, recusa, códigos/registros de erro, página em HTML/CSS/JS separados com acessibilidade e os cinco corpos de comando sem WebView; `main.rs` com 65 linhas, página em `web/` com 3 arquivos e 478 linhas, e guarda de importação/teto em `tests/contrato/importacao.rs`), instalador/updater e smoke Windows (`U5`) pendentes.
 
 Requisito sem critério de aceitação é intenção. Numeração `RF-LCH-nnn` (funcional) e `RNF-LCH-nnn` (não funcional).
 
@@ -25,9 +25,9 @@ Requisito sem critério de aceitação é intenção. Numeração `RF-LCH-nnn` (
 ### RF-LCH-003 — Aplicar patch
 - **Entrada:** manifesto confiável (forma e assinatura) e `url` por arquivo.
 - **Saída:** arquivos atualizados.
-- **Aceitação:** hash conferido; falha de hash aborta antes de qualquer escrita; falha de escrita no meio desfaz o que já foi aplicado.
+- **Aceitação:** hash conferido; falha de hash aborta antes de qualquer escrita; falha de escrita no meio desfaz o que já foi aplicado; corpo acima do `size` declarado é erro da fonte sem acumular o restante (`V`, 2026-12-18).
 - **Contrato:** `LLCH-01`, L4.
-- **Código:** `crates/wyd-launcher/src/aplicacao/aplicar_atualizacao.rs` sobre as portas `Fonte` e `Arquivo`, com adaptadores em `adaptador/http/fonte.rs` e `adaptador/arquivo/mod.rs`; fachada `patch.rs` (`V`, 2026-12-15).
+- **Código:** `crates/wyd-launcher/src/aplicacao/aplicar_atualizacao.rs` sobre as portas `Fonte` e `Arquivo`, com adaptadores em `adaptador/http/fonte.rs` (limite pelo `size` declarado, `V`, 2026-12-18) e `adaptador/arquivo/mod.rs`; fachada `patch.rs`.
 
 ### RF-LCH-004 — Conferir integridade local
 - **Entrada:** arquivos locais.
@@ -62,7 +62,9 @@ Requisito sem critério de aceitação é intenção. Numeração `RF-LCH-nnn` (
   o executável, nome fora da pasta ou binário não executável é erro legível, sem abrir processo e
   sem deixar `Config.bin` na pasta errada. Passar o canal como argumento segue `P`: a janela abre
   o cliente sem argumentos (`jogo::iniciar(dir, exe, &[])`) e o formato que o `WYD.exe` esperaria
-  não foi medido.
+  não foi medido. O processo iniciado é independente do launcher (continua após a janela fechar),
+  não herda `stdin`/`stdout`/`stderr` e é recolhido ao terminar sem zumbi (`V`, 2026-12-19;
+  `lacunas.md` §6).
 - **Contrato:** L4/L5; ordem integridade → plano → configuração → processo em `api/jogo.rs`
   (`Api::jogar_com_observador`, chamado por `jogar_em` na UI; `Api::jogar` delega); contrato em `tests/contrato/interface.rs`.
 - **Código:** `crates/wyd-launcher/src/aplicacao/abrir_jogo.rs` sobre `Arquivo`/`Processo`, adaptadores `adaptador/arquivo/` e `adaptador/processo/`, fachada `jogo.rs`, API `api/jogo.rs` e `crates/wyd-launcher-ui` consumindo só `wyd_launcher::api` (`V`, 2026-12-15).

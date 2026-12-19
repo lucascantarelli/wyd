@@ -1,3 +1,7 @@
+import {
+	type ConfiguracaoHttp,
+	requisitarHttp,
+} from "@/adaptadores/saida/http/cliente";
 import { DomainError } from "@/dominio/erro";
 
 /**
@@ -8,7 +12,7 @@ import { DomainError } from "@/dominio/erro";
  */
 function config() {
 	const base = (process.env.WYD_ADMIN_URL ?? "http://127.0.0.1:3001").replace(
-		/\$$/,
+		/\/$/,
 		"",
 	);
 	const token = process.env.WYD_ADMIN_TOKEN?.trim();
@@ -32,54 +36,7 @@ function codigoDe(json: Record<string, unknown>): string | undefined {
 	return typeof erro?.code === "string" ? erro.code : undefined;
 }
 
-/** Chamada crua: devolve o status e o JSON, sem traduzir `4xx`. */
-export async function chamar(
-	method: "GET" | "POST" | "PUT" | "PATCH" | "DELETE",
-	path: string,
-	body?: Record<string, unknown>,
-): Promise<RespostaGateway> {
-	const { base, token } = config();
-	let response: Response;
-	try {
-		response = await fetch(`${base}${path}`, {
-			method,
-			headers: {
-				"content-type": "application/json",
-				authorization: `Bearer ${token}`,
-				"x-trace-id": `portal-${Date.now()}`,
-			},
-			body: body ? JSON.stringify(body) : undefined,
-			signal: AbortSignal.timeout(5_000),
-			cache: "no-store",
-		});
-	} catch {
-		throw new DomainError(
-			"gateway_indisponivel",
-			"serviço do portal indisponível",
-			503,
-		);
-	}
-	const json = (await response.json().catch(() => ({}))) as Record<
-		string,
-		unknown
-	>;
-	if (response.status >= 500) {
-		throw new DomainError(
-			codigoDe(json) ?? "gateway_indisponivel",
-			"serviço do portal indisponível",
-			503,
-		);
-	}
-	return { status: response.status, json };
-}
-
-/** Chamada que exige sucesso; devolve o corpo (`data` quando o envelope existe). */
-export async function pedir<T = Record<string, unknown>>(
-	method: "GET" | "POST" | "PUT" | "PATCH" | "DELETE",
-	path: string,
-	body?: Record<string, unknown>,
-): Promise<T> {
-	const { status, json } = await chamar(method, path, body);
+function exigirSucesso(status: number, json: Record<string, unknown>): void {
 	if (status >= 400) {
 		throw new DomainError(
 			codigoDe(json) ?? "gateway_recusou",
@@ -87,6 +44,67 @@ export async function pedir<T = Record<string, unknown>>(
 			status,
 		);
 	}
+}
+
+/** Chamada crua: devolve o status e o JSON, sem traduzir `4xx`. */
+export async function chamar(
+	method: "GET" | "POST" | "PUT" | "PATCH" | "DELETE",
+	path: string,
+	body?: Record<string, unknown>,
+	configuracao?: Partial<ConfiguracaoHttp>,
+): Promise<RespostaGateway> {
+	const { base, token } = config();
+	let resposta: { status: number; corpo: string };
+	try {
+		resposta = await requisitarHttp(
+			{
+				url: `${base}${path}`,
+				method,
+				headers: {
+					"content-type": "application/json",
+					authorization: `Bearer ${token}`,
+					"x-trace-id": `portal-${Date.now()}`,
+				},
+				body: body ? JSON.stringify(body) : undefined,
+			},
+			configuracao,
+		);
+	} catch (erro) {
+		throw new DomainError(
+			"gateway_indisponivel",
+			"serviço do portal indisponível",
+			503,
+			erro,
+		);
+	}
+	let json: Record<string, unknown> = {};
+	try {
+		const dados = JSON.parse(resposta.corpo);
+		if (dados && typeof dados === "object" && !Array.isArray(dados)) {
+			json = dados as Record<string, unknown>;
+		}
+	} catch {
+		json = {};
+	}
+	if (resposta.status >= 500) {
+		throw new DomainError(
+			codigoDe(json) ?? "gateway_indisponivel",
+			"serviço do portal indisponível",
+			503,
+		);
+	}
+	return { status: resposta.status, json };
+}
+
+/** Chamada que exige sucesso; devolve o corpo (`data` quando o envelope existe). */
+export async function pedir<T = Record<string, unknown>>(
+	method: "GET" | "POST" | "PUT" | "PATCH" | "DELETE",
+	path: string,
+	body?: Record<string, unknown>,
+	configuracao?: Partial<ConfiguracaoHttp>,
+): Promise<T> {
+	const { status, json } = await chamar(method, path, body, configuracao);
+	exigirSucesso(status, json);
 	const dados = json.data;
 	return (
 		dados !== null && typeof dados === "object" && !Array.isArray(dados)
@@ -100,14 +118,9 @@ export async function pedirLista<T = Record<string, unknown>>(
 	method: "GET" | "POST" | "PUT" | "PATCH" | "DELETE",
 	path: string,
 	body?: Record<string, unknown>,
+	configuracao?: Partial<ConfiguracaoHttp>,
 ): Promise<T[]> {
-	const { status, json } = await chamar(method, path, body);
-	if (status >= 400) {
-		throw new DomainError(
-			codigoDe(json) ?? "gateway_recusou",
-			"pedido recusado pelo gateway",
-			status,
-		);
-	}
+	const { status, json } = await chamar(method, path, body, configuracao);
+	exigirSucesso(status, json);
 	return (Array.isArray(json.data) ? json.data : []) as T[];
 }

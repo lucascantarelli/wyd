@@ -148,7 +148,10 @@ Regra única: **falha de uma fonte nunca zera número de outra, e ausência de m
 
 O portal tem **uma** consulta externa (`externalMetrics`, em `wyd-portal/src/aplicacao/caso_de_uso/admin.ts`) e a
 tela `/admin/[[...secao]]` a apresenta em `monitoramento/{jogadores,economia,logs,eventos,launcher,alertas}`.
-Quando a fonte falha, a tela escreve “Não medido: …” e não inventa número.
+Em 2026-12-18 a consulta passou a usar o cliente HTTP compartilhado (`src/adaptadores/saida/http/cliente.ts`),
+com prazos de conexão/recebimento/total, teto de corpo por streaming e `ErroHttp` tipificado; timeout
+vira “não medido” com `fonte indisponível` e excesso de corpo vira `fonte excedeu o limite`. Quando a
+fonte falha, a tela escreve “Não medido: …” e não inventa número.
 
 O que **não** foi implementado e continua sendo alvo desta página:
 

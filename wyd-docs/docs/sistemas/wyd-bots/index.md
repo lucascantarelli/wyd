@@ -4,7 +4,7 @@
 > Público: QA, arquitetura e operação
 > Dono: equipe do wyd-bots
 
-**Estado:** vigente (2026-12-17); `B0`–`B6` aplicadas (a `B5` no contrato CPSock disponível; a `B6` fechou guardas e documentação; revisão de 2026-12-17 ampliou os testes de protocolo do cliente CPSock).
+**Estado:** vigente (2026-12-18); `B0`–`B6` aplicadas (a `B5` no contrato CPSock disponível; a `B6` fechou guardas e documentação; revisão de 2026-12-17 ampliou os testes de protocolo do cliente CPSock; revisão de 2026-12-18 endureceu o cliente HTTP com prazos configuráveis, teto de corpo em streaming e erro tipificado, e o cliente CPSock com prazo total único).
 
 O `wyd-bots` usa o mesmo codec do servidor em modo cliente para três papéis: **QA de fio** (fluxo
 ponta a ponta), **carga** (N conexões com perfil declarado) e **convivência** (presença sintética
@@ -47,17 +47,24 @@ em loopback, sem `sleep`, o caminho feliz da CLI `login`/`movimento` e recusa de
 entre camadas (inclui `lib.rs`/`main.rs`), dependências/termos por camada (inclui `sqlx`) e teto de
 300 linhas que reprova pelo nome em prova sintética 300/301 (`dominio/grande.rs (301 linhas)`). O plano `B0`–`B6` está concluído e não há próximo
 item desbloqueado no `wyd-bots`. Combate, skill, item, trade, quest, morte e canal ficam `H` em
-`LBOT-05`. São 68 testes verdes (31 lib, 11 contrato, 10 cpsock, 5 jogo, 11 sistema), com relatórios fixos,
+`LBOT-05`. São 79 testes verdes (33 lib, 11 contrato, 12 cpsock, 5 jogo, 18 sistema), com relatórios fixos,
 limites de perfil, servidor falso com status variados, falha isolada, dublês de cliente/relógio, despacho
-dos cenários, guardas de importação/teto e erros de protocolo no cliente CPSock (checksum, `Size`,
+dos cenários, guardas de importação/teto, erros de protocolo no cliente CPSock (checksum, `Size`,
 `CNFAccountLogin`, opcode, `AlreadyPlaying`, seleção recusada, corpo inválido, `ClientTick` divergente,
-login recusado no movimento, opcodes inesperados e corpos inválidos de recusa/`CreateMob`/`Action`);
-cenários de processo não sorteiam. O crate tem 35 `.rs` em
-`src/` (2339 linhas; 41 com os testes, incluindo a fixture `tests/jogo/suporte.rs`; 6 `.rs` de teste com
-1816 linhas), 39 funções públicas e 4 alvos (`contrato`, `cpsock`, `jogo`, `sistema`) e nenhum módulo
-acima de 300 linhas (maior `adaptador/cliente/cpsock.rs`, 288); o job `bots / carga de processo` roda no
-CI, que permanece intacto nesta fila. **Não há carga de fio** e `LBOT-03` segue bloqueada como medição
-de jogo. Esta página não afirma conexões simultâneas, latência nem taxa de sucesso do jogo.
+login recusado no movimento, opcodes inesperados e corpos inválidos de recusa/`CreateMob`/`Action`),
+prazo total do CPSock (conta-gotas e atraso entre fases) e prazos/limites do cliente HTTP (corpo no
+limite e acima, resposta atrasada, envio lento, resposta truncada, `ErroHttp` tipificado e mapeamento
+no relatório de QA). O crate tem 37 `.rs` em `src/` (2719 linhas; 43 com os testes, incluindo a fixture
+`tests/jogo/suporte.rs`; 6 `.rs` de teste com 2120 linhas), 41 funções públicas e 4 alvos
+(`contrato`, `cpsock`, `jogo`, `sistema`) e nenhum módulo acima de 300 linhas (maior
+`adaptador/cliente/cpsock.rs`, 281); o job `bots / carga de processo` roda no CI, que permanece intacto
+nesta fila. **Não há carga de fio** e `LBOT-03` segue bloqueada como medição de jogo. Esta página não
+afirma conexões simultâneas, latência nem taxa de sucesso do jogo. Em 2026-12-18 os clientes HTTP de saída do `wyd-portal` (gateway, sessões, admin e
+métricas) também foram endurecidos; o cliente TCP de controle de `wyd-client/tools` (`responder`)
+também foi endurecido em 2026-12-18 (`src/controle.rs`), com prazos de conexão, escrita, leitura e
+total, teto de resposta e `ErroControle` tipificado; o cliente CPSock ganhou prazo total único em
+`adaptador/cliente/cpsock/prazo.rs` na mesma data, sem próximo candidato registrado da revisão
+completa.
 
 ## Limite desta documentação
 

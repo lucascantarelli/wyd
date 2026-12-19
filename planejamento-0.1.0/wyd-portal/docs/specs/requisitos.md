@@ -2,11 +2,12 @@
 > Público: Desenvolvedor novo, produto e QA
 > Dono: produto
 > Base: `M21`; `wyd-portal-prompt.md` §5/§6; `docs/arquitetura/rotas-e-permissoes.md`; `docs/arquitetura/consumo-do-banco.md`; `docs/arquitetura/monitoramento.md`
-> Revisado em: 2026-12-11
+> Revisado em: 2026-12-18
 
 **Estado:** aceito (2026-11-20); §4 (armaria e mercado) acrescentada em 2026-11-22 pela missão de produto;
 RF-POR-021 e RF-POR-025 alinhados às decisões de 2026-11-22; RF-POR-022 reescrito em 2026-12-11
-(sem cursor: a armaria tem 16 slots)
+(sem cursor: a armaria tem 16 slots); em 2026-12-18 os clientes HTTP de saída ganharam prazos e teto
+de corpo (`RNF-POR-011`).
 
 Requisito sem critério de aceitação é intenção. Cada bloco tem entrada, saída, critério verificável e
 o contrato que usa. Numeração `RF-POR-nnn` (funcional) e `RNF-POR-nnn` (não funcional); não se
@@ -308,6 +309,7 @@ banco, em `wyd-db/armaria-e-mercado.md`.
 | RNF-POR-008 | Armaria e mercado refletem o dado com janela declarada | cada tela declara o instante da leitura e a janela de cache (≤ 60 s, como `RF-POR-007`); escrita aparece no carregamento seguinte |
 | RNF-POR-009 | Mercado escala com muitas transações | vitrine e busca com índice e cursor; `p95` ≤ 300 ms na listagem e ≤ 2 s no fechamento, medidos com 10 mil anúncios; fechamento concorrente não liquida duas vezes; atraso do fechamento tem métrica e alerta |
 | RNF-POR-010 | Escrita do mercado é segura e rastreável | nenhuma escrita sem idempotência; `UPDATE`/`DELETE` revogados em `market_ledger`; 100% das decisões de staff em `audit_log` |
+| RNF-POR-011 | Clientes HTTP de saída (gateway, sessões, admin e métricas) têm prazos de conexão, recebimento e total e teto de corpo configuráveis, com erro tipificado | conexão 500 ms, recebimento 500 ms, total 2 s, corpo 1 MiB e cabeçalho 16 KiB por padrão, ajustáveis por `WYD_HTTP_*`; prazo vencido ou corpo acima do teto vira `ErroHttp` mapeado em `DomainError` com `causa` (ou fallback “não medido” em leitura/métricas); corpo é recusado em streaming sem acumular o excedente |
 
 ## 6. Rastreio rápido
 
@@ -327,4 +329,4 @@ banco, em `wyd-db/armaria-e-mercado.md`.
 | RF-POR-019 a 022 | `/personagem/[id]` | Views `game.v_character_*` e `content.v_item_sheet` (`wyd-db/armaria-e-mercado.md` §2) | `LAC-POR-08` fechada (2026-11-22); captura de dano/alcance em `P-POR-08` |
 | RF-POR-023 a 029 | `/mercado`, `/mercado/[id]`, `/mercado/minhas`, `/mercado/carteira` | `portal.market_*` (`§3`); `game.market_escrow` (`§3.11`); contrato `wyd-admin` C4 §4.9–§4.13 | `LAC-POR-07` fechada (2026-11-22); `LAC-POR-09` fechada (2026-11-23) |
 | RF-POR-030 a 033 | `/mercado/*`, `/admin/mercado` | `market_notification`, `market_dispute`, `audit_log` | — |
-| RNF-POR-008 a 010 | `/mercado*`, `/personagem/[id]` | índices de `§6`; `market_ledger` append-only | — |
+| RNF-POR-008 a 011 | `/mercado*`, `/personagem/[id]`; clientes HTTP de saída | índices de `§6`; `market_ledger` append-only; `src/adaptadores/saida/http/cliente.ts` | — |

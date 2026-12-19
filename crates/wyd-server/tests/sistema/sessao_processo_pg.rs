@@ -14,7 +14,7 @@
 //! descartável é o que prova o fluxo.
 
 use std::io::{BufRead, BufReader, Read, Write};
-use std::net::{TcpListener, TcpStream};
+use std::net::TcpStream;
 use std::path::{Path, PathBuf};
 use std::process::{Child, Command, Stdio};
 use std::sync::mpsc::{self, Receiver, RecvTimeoutError};
@@ -29,9 +29,9 @@ use wyd_protocol::payload::{
 use wyd_protocol::PROTOCOL_VERSION;
 
 use super::login_comum::{
-    abrir_pool, enviar_login_e_ler_ate_fechar, frame_login_token, frame_whisper, ler_resposta,
-    runtime, selecionar_personagem, sessao_por_conta, trocar_e_manter, trocar_frame_e_manter,
-    url_setup, url_wyd_game, SENHA,
+    abrir_pool, campo_da_linha, enviar_login_e_ler_ate_fechar, frame_login_token, frame_whisper,
+    ler_resposta, runtime, selecionar_personagem, sessao_por_conta, trocar_e_manter,
+    trocar_frame_e_manter, url_setup, url_wyd_game, SENHA,
 };
 use super::sessao_pg::{limpar, posicao_personagem, semear, Cenario};
 
@@ -54,11 +54,6 @@ pub(super) fn preparar_contas(login: &str) -> (PastaTemporaria, PathBuf) {
     let hash = wyd_server::adaptador::saida::arquivo::hash_de_senha(SENHA).expect("hash");
     std::fs::write(&contas, format!("{login}:{hash}\n")).expect("contas");
     (PastaTemporaria(dir), contas)
-}
-
-fn porta_fechada() -> u16 {
-    let listener = TcpListener::bind("127.0.0.1:0").expect("porta efêmera");
-    listener.local_addr().expect("endereço").port()
 }
 
 pub(super) struct Processo {
@@ -89,12 +84,11 @@ impl Processo {
         chave: Option<&str>,
         features: &str,
     ) -> Self {
-        let health = format!("127.0.0.1:{}", porta_fechada());
         let mut comando = Command::new(env!("CARGO_BIN_EXE_wyd-server"));
         comando
             .env("WYD_SERVER_GROUP_ID", "1")
             .env("WYD_SERVER_CHANNEL", canal.to_string())
-            .env("WYD_SERVER_HEALTH_BIND", &health)
+            .env("WYD_SERVER_HEALTH_BIND", "127.0.0.1:0")
             .env("WYD_SERVER_METRICS_BIND", "127.0.0.1:0")
             .env("WYD_SERVER_GAME_BIND", "127.0.0.1:0")
             .env("WYD_SERVER_CPSOCK_BIND", "127.0.0.1:0")
@@ -140,11 +134,13 @@ impl Processo {
             linhas: rx,
             stderr: buffer_stderr,
             login: String::new(),
-            health,
+            health: String::new(),
             leitor_stdout: Some(leitor_stdout),
             leitor_stderr: Some(leitor_stderr),
         };
-        processo.login = processo.esperar_listening();
+        let (health, login) = processo.esperar_enderecos();
+        processo.health = health;
+        processo.login = login;
         processo
     }
 
@@ -155,13 +151,35 @@ impl Processo {
             .unwrap_or_default()
     }
 
-    fn esperar_listening(&self) -> String {
-        let linha = self.esperar_linha("result=listening");
-        linha
-            .split_whitespace()
-            .find_map(|token| token.strip_prefix("bind="))
-            .map(str::to_owned)
-            .unwrap_or_else(|| panic!("linha de escuta sem bind=: {linha}"))
+    fn esperar_enderecos(&self) -> (String, String) {
+        let prazo = Instant::now() + Duration::from_secs(20);
+        let mut health = None;
+        let mut login = None;
+        loop {
+            let restante = prazo
+                .checked_duration_since(Instant::now())
+                .unwrap_or_else(|| panic!("processo não anunciou endereços em 20 s"));
+            match self.linhas.recv_timeout(restante) {
+                Ok(linha) if linha.contains("event=start") => {
+                    health = Some(campo_da_linha(&linha, "bind="));
+                }
+                Ok(linha) if linha.contains("result=listening") => {
+                    login = Some(campo_da_linha(&linha, "bind="));
+                }
+                Ok(_) => {}
+                Err(RecvTimeoutError::Timeout) => panic!(
+                    "processo não anunciou endereços em 20 s; stderr: {}",
+                    self.stderr()
+                ),
+                Err(RecvTimeoutError::Disconnected) => panic!(
+                    "processo encerrou antes dos endereços; stderr: {}",
+                    self.stderr()
+                ),
+            }
+            if let (Some(health), Some(login)) = (&health, &login) {
+                return (health.clone(), login.clone());
+            }
+        }
     }
 
     pub(super) fn esperar_linha(&self, alvo: &str) -> String {
@@ -655,7 +673,7 @@ fn processo_real_com_banco_indisponivel_nao_publica_cnf() {
         (marca ^ u64::from(std::process::id())) & 0xffff_ffff
     );
     let (_pasta, contas) = preparar_contas(&login);
-    let dsn = format!("postgres://wyd_game:test@127.0.0.1:{}/wyd", porta_fechada());
+    let dsn = String::from("postgres://wyd_game:test@127.0.0.1:1/wyd");
     let processo = Processo::subir(&contas, &dsn);
     let ready = http_get(&processo.health, "/ready");
     assert!(ready.starts_with("HTTP/1.1 503"), "{ready}");

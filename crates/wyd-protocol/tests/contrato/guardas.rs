@@ -195,13 +195,14 @@ fn manifesto_de_producao_nao_declara_dependencias() {
 
 #[test]
 fn guarda_de_dependencia_reprova_dependencia_de_producao() {
-    let sintetico = "[dependencies]\ntokio = \"1\"\n\n[dev-dependencies]\nserde_json = \"1\"\n\n[target.'cfg(unix)'.dependencies]\nrand = \"0.8\"\n";
+    let sintetico = "[dependencies]\ntokio = \"1\"\n\n[dev-dependencies]\nserde_json = \"1\"\n\n[target.'cfg(unix)'.dependencies]\nrand = \"0.8\"\n\n[target.'cfg(unix)'.build-dependencies]\ncc = \"1\"\n";
     let violacoes = violacoes_de_dependencias(sintetico);
     assert_eq!(
         violacoes,
         vec![
             "Cargo.toml:2 declara dependência de produção `tokio`",
             "Cargo.toml:8 declara dependência de produção `rand`",
+            "Cargo.toml:11 declara dependência de produção `cc`",
         ]
     );
     assert!(

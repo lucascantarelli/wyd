@@ -2,7 +2,7 @@
 > Público: desenvolvimento, arquitetura e QA do `wyd-launcher`
 > Dono: equipe do `wyd-launcher`
 > Base: [`reorganizacao-em-camadas.md`](docs/planos/reorganizacao-em-camadas.md); [`reorganizacao-da-ui-em-camadas.md`](docs/planos/reorganizacao-da-ui-em-camadas.md); [`metricas.md`](docs/planos/metricas.md); [`lacunas.md`](lacunas.md); `crates/wyd-launcher/`
-> Revisado em: 2026-12-16
+> Revisado em: 2026-12-19
 
 **Estado:** execução. As fatias `F1`–`F3` foram entregues em **2026-12-04**: launcher funcional com
 atualização por manifesto e patch, verificação de integridade e UI. Os dois planos de reorganização em
@@ -16,7 +16,13 @@ CPSock, recusa tipada, adaptador Tokio consumido pelo CPSock e guarda de importa
 `tests/guardas.rs` + `tests/guardas/regras.rs`; 68 testes verdes, cobertura 89,03% linhas/89,77% regiões e
 verificação na §4.6.3/§4.6.4); o plano `N0`–`N5` está concluído e não há próximo item executável
 desbloqueado na fila. `Q-LC-1/2/4`,
-`G-19`, `U5` e `LLCH-04` seguem com os bloqueios registrados na fila de 2026-12-17.
+`G-19`, `U5` e `LLCH-04` seguem com os bloqueios registrados na fila de 2026-12-17. Em
+**2026-12-18** a revisão de endurecimento limitou o corpo de `FonteHttp` ao `size` declarado no
+manifesto (`lacunas.md` §5), com 159 testes verdes naquele marco (67 lib, 11 unidade, 52 contrato, 29
+integração) e 58 na UI. Em **2026-12-19** a revisão de supervisão de processo (`lacunas.md` §6) fez
+`ProcessoLocal` desanexar `stdin`/`stdout`/`stderr` e recolher o filho em thread de fundo, com 2
+testes Linux em `tests/integracao/processo.rs`, totalizando 161 testes verdes no launcher (67 lib,
+11 unidade, 52 contrato, 31 integração) e 66 na UI (13 estado + 50 comando + 3 guardas; 8 novos em 2026-12-19).
 
 ## 1. Escopo
 
@@ -57,9 +63,9 @@ As medições de módulo, teste e cobertura estão na §2 do
 - **`L6`**: feita em 2026-12-15; `tests/contrato/importacao.rs` guarda importações entre camadas, a
   fronteira da UI e o teto de 300 linhas reprovando pelo nome, e os três arquivos acima do teto
   (`modelo/configuracao.rs`, `dominio/verificacao.rs`, `dominio/assinatura.rs`) foram divididos em
-  14 módulos ≤300 sem mudar fachadas nem comportamento; 68 `.rs` em `src/` (4905 linhas), 22 `.rs`
-  de teste e 158 testes verdes no launcher (67 lib, 11 unidade, 52 contrato, 28 integração) + 21 na
-  UI. A fila do launcher fecha em `L0`–`L6`.
+  14 módulos ≤300 sem mudar fachadas nem comportamento; 68 `.rs` em `src/` (4959 linhas hoje;
+  4905 na `L6`), 23 `.rs` de teste e 161 testes verdes no launcher (67 lib, 11 unidade, 52 contrato,
+  31 integração) + 66 na UI (21 na L6; 8 novos em 2026-12-19). A fila do launcher fecha em `L0`–`L6`.
 - **`U1` da UI**: feita em 2026-12-16; `tests/estado.rs` (5 testes) e `tests/comando.rs` (7 testes)
   exercitam estado, parsing, campo obrigatório/extra, mensagem de erro e o corpo do Salvar sem
   WebView; `src/lib.rs`, `src/estado.rs`, `src/erro.rs` e `src/comandos/configurar.rs` formam a
@@ -75,8 +81,8 @@ As medições de módulo, teste e cobertura estão na §2 do
   `src/adaptador/tauri.rs` e os caminhos/log em `src/adaptador/caminho.rs`; `main.rs` ficou com 65
   linhas (só composição) e os 21 testes inline foram movidos para `tests/comando.rs`, que ganhou
   casos reais de `estado`, `escolher_pasta`, `salvar`, `jogar`, `--check` e guarda de IO direto.
-  `cargo test -p wyd-launcher-ui` está verde no Linux com 58 testes (13 estado + 42 comando + 3 guardas, sem
-  inline).
+  `cargo test -p wyd-launcher-ui` estava verde naquele marco no Linux com 58 testes (13 estado + 42 comando + 3 guardas, sem
+  inline; 64 no estado atual).
 - **`U4` da UI**: feita em 2026-12-16; a página foi separada em `web/index.html` (111 linhas),
   `web/estilo.css` (136) e `web/tela.js` (231), 478 linhas no total, sem estilo/script/evento inline.
   O HTML ganhou rótulos `for`, link para pular, `:focus-visible`, regiões `status` com `aria-live`,
@@ -87,8 +93,8 @@ As medições de módulo, teste e cobertura estão na §2 do
 - **Canais** (`Q-LC-1`/`Q-LC-2`): a lista de canais espera captura de tráfego do cliente; não bloqueia
   `L1`–`L6`.
 - **Manifesto e patch**: o formato está escrito; a origem das versões segue em `lacunas.md`.
-- **UI** (`U5`–`U6`) e empacotamento/updater (`LLCH-04`): `U1`–`U4` e `U6` foram feitas (58 testes
-  verdes na UI, `tests/guardas.rs` fechou importação/borda/teto 300); `U5` (smoke Windows/WebView)
+- **UI** (`U5`–`U6`) e empacotamento/updater (`LLCH-04`): `U1`–`U4` e `U6` foram feitas (66 testes
+  verdes na UI no estado atual: 13 estado + 50 comando + 3 guardas; `tests/guardas.rs` fechou importação/borda/teto 300; 8 novos em 2026-12-19); `U5` (smoke Windows/WebView)
   está bloqueado por Windows/MSVC/WebView2 e foi pulado, com limitação de CI Linux registrada; NSIS e
   updater não existem.
 

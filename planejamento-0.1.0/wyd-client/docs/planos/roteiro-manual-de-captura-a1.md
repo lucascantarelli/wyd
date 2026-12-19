@@ -6,10 +6,12 @@
 > Público: operador da captura e QA que assina a segunda leitura
 > Dono: equipe do `wyd-client` (procedimento); endpoint e peer são do `wyd-server`; segunda leitura é de `wyd-protocol`/QA
 > Base: `planejamento-0.1.0/wyd-server/docs/specs/endpoint-de-captura.md` §2–§7 e §9.2; `lacunas.md` `LCLI-03`/`LCLI-04`/`LCLI-05`; `docs/specs/captura-da-lista-de-servidores.md`; issue #321 (peer de A1)
-> Revisado em: 2026-12-18 (seção 12: roteiro operacional de dois clientes reais com o servidor real)
+> Revisado em: 2026-12-19 (seção 12: roteiro operacional de dois clientes reais com o servidor real;
+> §12.2/§12.5: contas do CPSock e PIN lidos do `.env`; §6: execução real registrada após o ajuste de
+> render target — cliente abriu Login sem abrir socket)
 
 **Estado:** proposto (2026-12-03; seção 12 em 2026-12-18) — **preparação de §12.2–§12.3 feita em
-2026-12-18; §12.4–§12.7 não executados.** O checklist de decisão, direitos e evidência que antecede este roteiro está em
+2026-12-18, com contas/PIN do `.env` em 2026-12-19; §12.4–§12.7 não executados.** O checklist de decisão, direitos e evidência que antecede este roteiro está em
 [`pacote-de-decisao-captura-a1.md`](../specs/pacote-de-decisao-captura-a1.md); sem a autorização
 aplicável, este roteiro não começa. Nenhuma tabela aqui tem resultado preenchido: o resultado é a
 ficha da sessão, assinada pelo operador e relida por QA. A seção 12 documenta a próxima etapa
@@ -107,6 +109,12 @@ grupo 1 e os outros grupos ficam como no original. Se as células 0, 1 ou 2 não
    seleção de servidor.
 2. Selecione o grupo 1 e o canal 1 (`127.0.0.1`) e clique em `Conectar`. O cliente disca
    `127.0.0.1:8281`, onde o ECAP escuta; o ECAP retransmite ao peer da #321 e grava os dois sentidos.
+   **Medido em 2026-12-19:** com o render target destravado pelo `WYDLauncher.exe` novo, `Conectar`
+   abriu a tela de Login (`ID`/`Senha`) do cliente **sem abrir TCP** (`state=listening client=false
+   c2s=0 s2c=0`). O cliente não disca antes do envio do login, como já registrado em
+   `registro-do-cliente.md` §7.1–§7.2; vale o critério de parada de `pacote-de-decisao-captura-a1.md`
+   §6 (não digitar credencial). A sessão `a1-7662-2026-12-19-05` ficou como registro incompleto
+   (`complete=false reason=stop c2s=0 s2c=0 client_changed=false`, `verify` exit 3).
 3. Grave um vídeo curto da tela e um screenshot com o relógio do sistema visível.
 4. Quando a tela mostrar o fim do handshake (seleção de personagem/entrada no mundo), marque:
 
@@ -124,6 +132,12 @@ grupo 1 e os outros grupos ficam como no original. Se as células 0, 1 ou 2 não
 `stop` espera o `END`, grava `capture.sha256`, a `ficha.md` e **restaura `serverlist.bin`/`sn.bin`
 do backup** — o cliente não fica apontando para o loopback se você esquecer o passo seguinte. Se
 `complete=false`, a captura é registro, não prova: leia `reason` na ficha antes de repetir.
+
+**Feche o cliente antes do `stop`.** O launcher aplica o ajuste de render target no `WYD.exe` enquanto
+o cliente roda e restaura o original ao fechar; se o `stop` (ou um timeout `sem_cliente`) medir o
+arquivo com o cliente ainda aberto, a ficha grava `client_changed=true` e a sessão fica inválida
+(observado em `a1-7662-2026-12-19-04`). Com vários clientes do launcher, só o último a sair restaura;
+backup e travas estão em `guias-de-captura.md` §19.5.
 
 ## 7. Conferir a restauração do cliente
 
@@ -195,8 +209,9 @@ estão em [`pacote-de-decisao-captura-a1.md`](../specs/pacote-de-decisao-captura
 > `E14`–`E16`; não substitui a captura A1 nem a segunda leitura. Em 2026-12-18 os canais reais
 > subiram em `127.0.0.1:18281` e `127.0.0.1:18282`; os três `.exe` Windows
 > (`wyd-server.exe`, `wyd-capture-endpoint.exe`, `wyd-captura.exe`) foram compilados para
-> `target/debug/`; `contas.seed`/`contas.dev` têm `teste01` e `admin1`; §12.4–§12.7 dependem da
-> árvore do cliente 7662 e dos cliques do operador.
+> `target/debug/`; `contas.seed`/`contas.dev` são gerados pelo `wyd-captura contas` a partir do `.env`
+> (contas `WYD_SERVER_LOGIN_USER` e `WYD_ADMIN_ACCOUNTS`); §12.4–§12.7 dependem da árvore do
+> cliente 7662 e dos cliques do operador.
 
 ### 12.1 Topologia e o que cada peça faz
 
@@ -230,36 +245,43 @@ estão em [`pacote-de-decisao-captura-a1.md`](../specs/pacote-de-decisao-captura
    Use diretórios distintos por cliente: a CLI recusa o mesmo `--client-dir` em outra sessão aberta e
    recusa um `serverlist.bin` já apontando para loopback (restaure o backup antes de repetir a sessão).
 2. Duas contas ativas em `game.account`, cada uma com pelo menos um personagem em `game.character`.
-   O seed de dev traz `teste01` (senha `teste1234`, personagens `Aprendiz`, `Cavaleiro`, `Feiticeira`,
-   `Caçadora`). **Decisão desta execução (2026-12-18):** conta A = `teste01` / `Aprendiz`; conta B =
-   `admin1` / `Guardião`. A base atual tem `admin1`..`admin5` e não tem `staff1` (`staff1`..`staff5` é
-   só o exemplo padrão de `WYD_ADMIN_ACCOUNTS` em `.env.example`); por isso a conta B usa `admin1`. O
-   login `admin1` tem `[GM] Artur` (slot 0, com espaço no nome) e `Guardião` (slot 1); use `Guardião`,
-   um nome **sem espaço** (o `/w` lê o alvo como um único token). Para o PIN: `teste01` usa `1234`;
-   `admin1` usa o valor de `WYD_ADMIN_ACCOUNTS_PIN` configurado no ambiente do `db-init` (o seed grava
-   só o hash em `game.account.pin_hash`). Não registre o PIN de `admin1` na ficha, em log nem em
-   captura. Confira no banco:
+   O seed de dev cria a conta `WYD_SERVER_LOGIN_USER` (exemplo `teste01`), com senha
+   `WYD_SERVER_LOGIN_PASSWORD` e PIN `WYD_SERVER_LOGIN_PIN` hasheados pelo `db-init`, e os
+   personagens `Aprendiz`, `Cavaleiro`, `Feiticeira`, `Caçadora`. **Decisão desta execução
+   (2026-12-18):** conta A = login de `WYD_SERVER_LOGIN_USER` / `Aprendiz`; conta B = primeira conta
+   de `WYD_ADMIN_ACCOUNTS` (atual `admin1`) / `Guardião`. A base atual tem `admin1`..`admin5` e não
+   tem `staff1` (`staff1`..`staff5` é só o exemplo padrão de `WYD_ADMIN_ACCOUNTS` em `.env.example`);
+   por isso a conta B usa `admin1`. O login `admin1` tem `[GM] Artur` (slot 0, com espaço no nome) e
+   `Guardião` (slot 1); use `Guardião`, um nome **sem espaço** (o `/w` lê o alvo como um único
+   token). Os PINs vêm do `.env`: `WYD_SERVER_LOGIN_PIN` para a conta A e `WYD_ADMIN_ACCOUNTS_PIN`
+   para a conta B; o seed grava só o hash em `game.account.pin_hash`. Não registre PIN, senha nem
+   hash em ficha, log ou captura. Confira no banco:
    ```powershell
    docker compose exec db sh -c 'psql -U "$POSTGRES_USER" -d "$POSTGRES_DB" -c "SELECT a.login, a.status, c.name, c.slot FROM game.account a LEFT JOIN game.character c ON c.account_id = a.id ORDER BY a.login, c.slot;"'
    ```
    Use duas contas diferentes; a mesma conta não pode ter duas sessões vivas (`AlreadyLive`).
-3. Arquivo de declaração das contas do CPSock, fora do repositório, por exemplo
-   `%LOCALAPPDATA%\WYD\operacao\contas.seed`, uma linha `login:hash-argon2id` por conta. Gere os
-   hashes com o próprio `wyd-db` e grave as duas linhas (a senha em claro não entra no arquivo):
+3. Arquivos de contas do CPSock, fora do repositório, em `%LOCALAPPDATA%\WYD\operacao\`:
+   `contas.seed` (declaração) e `contas.dev` (destino do CPSock), uma linha `login:hash-argon2id`
+   por conta. Gere os dois com o `wyd-captura contas`, que lê o `.env` (`WYD_SERVER_LOGIN_USER`,
+   `WYD_SERVER_LOGIN_PASSWORD`, `WYD_ADMIN_ACCOUNTS` e `WYD_ADMIN_ACCOUNTS_PASSWORD`) e valida os
+   PINs (`WYD_SERVER_LOGIN_PIN` e `WYD_ADMIN_ACCOUNTS_PIN`); senha e PIN nunca entram no arquivo em
+   claro:
    ```powershell
    New-Item -ItemType Directory -Force "$env:LOCALAPPDATA\WYD\operacao" | Out-Null
-   $hashTeste = (cargo run -q -p wyd-db -- hash-senha teste1234).Trim()
-   $hashAdmin = (cargo run -q -p wyd-db -- hash-senha "<senha-de-WYD_ADMIN_ACCOUNTS_PASSWORD>").Trim()
-   @("teste01:$hashTeste", "admin1:$hashAdmin") | Set-Content -Encoding ascii "$env:LOCALAPPDATA\WYD\operacao\contas.seed"
+   cargo run -q -p wyd-captura -- contas --env .\.env --out-dir "$env:LOCALAPPDATA\WYD\operacao"
+   cargo run -q -p wyd-captura -- contas --env .\.env --out-dir "$env:LOCALAPPDATA\WYD\operacao" --check
    ```
-   O `bootstrap/contas` cria o arquivo de destino `WYD_SERVER_ACCOUNTS` com **todas** as contas
-   declaradas em `WYD_SERVER_ACCOUNTS_SEED` quando o destino ainda não existe; se o destino já
-   existir, ele é preservado. Não crie `contas.dev` à mão: remova um destino antigo de uma conta
-   antes de subir os canais para o bootstrap recriá-lo com as duas contas.
+   O comando escreve **todas** as contas de `WYD_SERVER_LOGIN_USER` e `WYD_ADMIN_ACCOUNTS` nos dois
+   arquivos; `--check` confere cada senha contra o hash gerado sem imprimir segredo. O
+   `bootstrap/contas` cria o destino `WYD_SERVER_ACCOUNTS` a partir de `WYD_SERVER_ACCOUNTS_SEED`
+   quando o destino ainda não existe; se existir, preserva. Por isso, sempre que o `.env` mudar,
+   rode o gerador de novo (ele regrava `contas.seed` e `contas.dev`) antes de subir os canais.
 4. Banco migrado e com seeds: `docker compose up -d db` e `docker compose run --rm db-init` (ou o
-   `db-init` já executado). O `WYD_DB_URL_GAME` dos dois processos aponta para o Postgres publicado em
-   `127.0.0.1:${WYD_DB_PORT}` com o papel `wyd_game` e a senha de `POSTGRES_PASSWORD`. Confira que
-   `server-canal-1` e `server-canal-2` do Compose **não** estão de pé (`docker compose ps`).
+   `db-init` já executado). O `db-init` lê do `.env` `WYD_SERVER_LOGIN_USER`,
+   `WYD_SERVER_LOGIN_PASSWORD`, `WYD_SERVER_LOGIN_PIN` e `WYD_ADMIN_*`; os seeds não guardam senha,
+   PIN nem hash de credencial. O `WYD_DB_URL_GAME` dos dois processos aponta para o Postgres
+   publicado em `127.0.0.1:${WYD_DB_PORT}` com o papel `wyd_game` e a senha de `POSTGRES_PASSWORD`.
+   Confira que `server-canal-1` e `server-canal-2` do Compose **não** estão de pé (`docker compose ps`).
 5. Binários compilados na raiz do workspace (o alvo é `target/debug/`, não `crates/*/target`):
    ```powershell
    cargo build --manifest-path crates/wyd-server/Cargo.toml --bin wyd-server --bin wyd-capture-endpoint
@@ -441,9 +463,9 @@ O contrato de marcas do ECAP admite `handshake_end` e `phase_note` (`endpoint-de
 de canal, sussurro e telas ficam em log, screenshot, vídeo e na ficha preenchida pelo operador.
 
 **PIN no login.** O cliente 7662 pede a senha numérica depois da senha (ordem
-`canal → senha → PIN → tela de personagem`, `guias-de-captura.md` §5 e §8). Informe `1234` para
-`teste01` e o valor de `WYD_ADMIN_ACCOUNTS_PIN` para `admin1`; não registre o PIN na ficha, em log
-nem em captura. **O CPSock atual não valida PIN:** `AccountLogin`
+`canal → senha → PIN → tela de personagem`, `guias-de-captura.md` §5 e §8). Informe
+`WYD_SERVER_LOGIN_PIN` para a conta A (`WYD_SERVER_LOGIN_USER`) e `WYD_ADMIN_ACCOUNTS_PIN` para a
+conta B; não registre o PIN na ficha, em log nem em captura. **O CPSock atual não valida PIN:** `AccountLogin`
 (`crates/wyd-protocol/src/payload/autenticacao.rs`) só carrega conta e senha, `servidor.rs` passa
 apenas `login.account_password` para `autenticar_conta.rs`, e `FonteContas::conferir`
 (`porta/contas.rs`, `adaptador/saida/arquivo/contas.rs`) confere somente login e o hash Argon2id da
@@ -452,8 +474,9 @@ senha. `AccountSecure` (`0x0FDE`) existe no protocolo (`autenticacao.rs`), mas n
 campo e o CPSock não o confere: o aceite depende só de conta, senha e versão.
 
 1. **Cliente A no canal 1.** Abra `C:\WYD\cliente-a\WYD.exe` elevado, selecione grupo 1 / canal 1
-   (`127.0.0.1`), conecte, faça login com a conta A (exemplo: `teste01`/`Aprendiz`), informe o PIN
-   `1234` quando o cliente pedir, selecione o personagem e entre no mundo. Quando o handshake terminar, marque e confira o estado vivo:
+   (`127.0.0.1`), conecte, faça login com a conta A (login de `WYD_SERVER_LOGIN_USER`; exemplo:
+   `teste01`/`Aprendiz`), informe `WYD_SERVER_LOGIN_PIN` quando o cliente pedir, selecione o
+   personagem e entre no mundo. Quando o handshake terminar, marque e confira o estado vivo:
    ```powershell
    & $cli mark handshake_end --session-dir "$raiz\$sessaoA"
    & $cli status --session-dir "$raiz\$sessaoA"
@@ -461,9 +484,9 @@ campo e o CPSock não o confere: o aceite depende só de conta, senha e versão.
    Esperado em `status`: `state=proxying`, `client=true`, `c2s>0`, `s2c>0` e `marks` contendo
    `handshake_end`. Grave screenshot/vídeo com o relógio do sistema visível.
 2. **Cliente B no canal 2.** Repita o passo no `C:\WYD\cliente-b\WYD.exe` elevado, selecionando
-   grupo 1 / canal 2 (`127.0.0.2`) e a conta B (`admin1`/`Guardião`); faça login com a senha de
-   `admin1`, informe o PIN de `WYD_ADMIN_ACCOUNTS_PIN` quando o cliente pedir e escolha um
-   personagem distinto:
+   grupo 1 / canal 2 (`127.0.0.2`) e a conta B (primeira de `WYD_ADMIN_ACCOUNTS`; atual
+   `admin1`/`Guardião`); faça login com a senha de `WYD_ADMIN_ACCOUNTS_PASSWORD`, informe
+   `WYD_ADMIN_ACCOUNTS_PIN` quando o cliente pedir e escolha um personagem distinto:
    ```powershell
    & $cli mark handshake_end --session-dir "$raiz\$sessaoB"
    & $cli status --session-dir "$raiz\$sessaoB"

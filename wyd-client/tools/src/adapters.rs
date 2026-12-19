@@ -258,6 +258,15 @@ pub fn restaurar(client_dir: &Path, backup_dir: &Path) -> Result<Vec<(String, St
         let mut partes = linha.split_whitespace();
         let esperado = partes.next().ok_or("linha de hash vazia")?;
         let nome = partes.next().ok_or("linha de hash sem arquivo")?;
+        if nome != SERVERLIST && nome != SN {
+            return Err(format!("arquivo inválido no backup: {nome}"));
+        }
+        if restaurados.iter().any(|(existente, _)| existente == nome) {
+            return Err(format!("arquivo duplicado no backup: {nome}"));
+        }
+        if partes.next().is_some() {
+            return Err(format!("linha de hash inválida: {linha}"));
+        }
         let bytes = fs::read(backup_dir.join(nome))
             .map_err(|e| format!("{}: {e}", backup_dir.join(nome).display()))?;
         if hash(&bytes) != esperado {
@@ -401,6 +410,17 @@ mod testes {
         assert!(filled(&decode(&bin).unwrap())
             .iter()
             .any(|l| l.contains("10.0.0.9")));
+
+        fs::write(
+            p.backup_dir.join(HASHES),
+            format!(
+                "{}  ../fora.txt\n{}  {SN}\n",
+                p.serverlist_sha256_antes, p.sn_sha256_antes
+            ),
+        )
+        .unwrap();
+        let erro = restaurar(&dir, &p.backup_dir).unwrap_err();
+        assert!(erro.contains("arquivo inválido no backup"), "erro: {erro}");
 
         let _ = fs::remove_dir_all(&dir);
     }

@@ -1,18 +1,24 @@
 //! Entrada HTTP de `GET /metrics` no formato Prometheus 0.0.4.
 
-use std::io::{BufRead, BufReader, Write};
+use std::io::{BufRead, BufReader, Read, Write};
 use std::net::{TcpListener, TcpStream};
 use std::sync::Arc;
 use std::time::Duration;
 
 use crate::infra::metricas::ServiceMetrics;
 
+fn ler_linha_limitada<R: BufRead>(leitor: &mut R, limite: usize) -> std::io::Result<String> {
+    let mut linha = String::new();
+    let mut limitado = (&mut *leitor).take(limite as u64);
+    limitado.read_line(&mut linha)?;
+    Ok(linha)
+}
+
 fn atender(mut conexao: TcpStream, metrics: &ServiceMetrics) -> std::io::Result<()> {
     let _ = conexao.set_read_timeout(Some(Duration::from_secs(10)));
     let _ = conexao.set_write_timeout(Some(Duration::from_secs(10)));
     let mut leitor = BufReader::new(&conexao);
-    let mut linha = String::new();
-    leitor.read_line(&mut linha)?;
+    let linha = ler_linha_limitada(&mut leitor, super::MAX_CABECALHO)?;
     let caminho = linha.split_whitespace().nth(1).unwrap_or("");
     let (status, tipo, corpo) = if caminho == "/metrics" {
         (
@@ -73,6 +79,14 @@ mod testes {
 
         let resposta = requisitar(endereco, "/outra");
         assert!(resposta.starts_with("HTTP/1.1 404 Not Found"));
+    }
+
+    #[test]
+    fn leitura_de_linha_respeita_o_teto_de_cabecalho() {
+        let entrada = vec![b'a'; 20 * 1024];
+        let limite = super::super::MAX_CABECALHO;
+        let linha = super::ler_linha_limitada(&mut &entrada[..], limite).expect("lê limitado");
+        assert_eq!(linha.len(), limite);
     }
 
     fn requisitar(endereco: std::net::SocketAddr, rota: &str) -> String {

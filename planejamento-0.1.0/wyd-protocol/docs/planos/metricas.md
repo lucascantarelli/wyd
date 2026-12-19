@@ -32,7 +32,7 @@ Comandos executados na raiz do repositório.
 | páginas em `docs/planos/` | **3** | `find planejamento-0.1.0/wyd-protocol/docs/planos -name '*.md' \| wc -l` |
 | páginas em `docs/roadmap/` | **0** — as 12 saíram em 2026-12-14 (`o corte documental` §8.18) | — |
 | arquivos `.rs` em `crates/wyd-protocol/src` | **40** (37 da biblioteca e 3 do comando `wyd-protocol-gerar`) | `find crates/wyd-protocol/src -name '*.rs' \| wc -l` |
-| linhas em `crates/wyd-protocol/src` | **6438** | `find crates/wyd-protocol/src -name '*.rs' -print0 \| xargs -0 wc -l \| tail -1` |
+| linhas em `crates/wyd-protocol/src` | **6440** | `find crates/wyd-protocol/src -name '*.rs' -print0 \| xargs -0 wc -l \| tail -1` |
 | funções públicas no crate | **49** | `grep -rho 'pub fn ' crates/wyd-protocol/src \| wc -l` |
 | alvos de teste de integração | **3** | `tests/contrato.rs`, `tests/integracao.rs` e `tests/propriedade.rs` (alvos descobertos pelo Cargo) |
 | arquivos `.rs` em `crates/wyd-protocol/tests/` | **10** | `find crates/wyd-protocol/tests -name '*.rs' \| wc -l` |
@@ -55,7 +55,7 @@ header-only (12 B). A matriz `P0` está em
   A **captura real do `WYD.exe`** segue como evidência operacional pendente.
 - **Golden de captura:** o catálogo continua com 0 de 5 famílias provadas por byte de cliente
   (`goldens/catalogo.md` §1).
-- **Cobertura:** nenhum job mede cobertura deste crate.
+- **Cobertura:** nenhum job mede cobertura deste crate; medição local em 2026-12-18 com `cargo llvm-cov -p wyd-protocol --all-targets --ignore-filename-regex 'gerado' --summary-only --fail-under-lines 85` = **96,57% de linhas / 95,95% de regiões / 94,31% de funções** (2533 linhas, 87 perdidas; 3481 regiões, 141 perdidas), acima do piso de 85%.
 - **Gerador:** o comando Rust `wyd-protocol-gerar` (`src/bin/gerar/`) lê a entrada versionada de
   `entrada/7662/` (`opcodes.tsv` e `palavras.txt`, versão 7662), gera `src/gerado/` de forma
   determinística e tem `--verificar` para diff; a guarda de pureza dispensa apenas `src/bin/gerar/` e

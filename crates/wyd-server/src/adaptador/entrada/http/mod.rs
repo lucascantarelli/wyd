@@ -8,10 +8,18 @@ pub mod saude;
 use std::io::{BufRead, BufReader, Read, Write};
 use std::net::{TcpListener, TcpStream};
 use std::sync::Arc;
+use std::time::Duration;
 
 use crate::porta::metricas::Metricas;
 
-use saude::{MetricasNulas, Prontidao};
+use saude::{MetricasNulas, Prontidao, Resposta};
+
+/// Teto total de cabeçalhos aceitos nos listeners HTTP de sondas e métricas.
+pub(super) const MAX_CABECALHO: usize = 16 * 1024;
+/// Teto do corpo aceito nas sondas; o endpoint de controle tem o próprio `MAX_CORPO`.
+const MAX_CORPO_SONDAS: usize = 8 * 1024;
+/// Prazo curto da leitura e da escrita de uma conexão HTTP.
+pub(super) const PRAZO_HTTP: Duration = Duration::from_secs(2);
 
 fn atender(
     mut conexao: TcpStream,
@@ -19,33 +27,65 @@ fn atender(
     contagens: &[usize],
     metricas: &dyn Metricas,
 ) -> std::io::Result<()> {
-    let pronto = prontidao.esta_pronta();
-    let mut leitor = BufReader::new(&conexao);
+    let _ = conexao.set_read_timeout(Some(PRAZO_HTTP));
+    let _ = conexao.set_write_timeout(Some(PRAZO_HTTP));
+    let mut leitor = BufReader::new((&conexao).take((MAX_CABECALHO + MAX_CORPO_SONDAS) as u64));
     let mut linha = String::new();
     leitor.read_line(&mut linha)?;
-    let mut bruto = linha.clone();
+    if linha.len() > MAX_CABECALHO {
+        return responder(
+            &mut conexao,
+            Resposta {
+                status: 413,
+                corpo: String::from("{\"erro\":\"cabecalho_grande\"}"),
+            },
+        );
+    }
+    let mut tamanho_cabecalho = linha.len();
     let mut tamanho_corpo = 0usize;
     loop {
         let mut cabecalho = String::new();
         if leitor.read_line(&mut cabecalho)? == 0 {
             break;
         }
-        bruto.push_str(&cabecalho);
+        tamanho_cabecalho += cabecalho.len();
+        if tamanho_cabecalho > MAX_CABECALHO {
+            return responder(
+                &mut conexao,
+                Resposta {
+                    status: 413,
+                    corpo: String::from("{\"erro\":\"cabecalho_grande\"}"),
+                },
+            );
+        }
         if cabecalho == "\r\n" || cabecalho == "\n" {
             break;
         }
         if let Some((nome, valor)) = cabecalho.split_once(':') {
             if nome.eq_ignore_ascii_case("content-length") {
                 tamanho_corpo = valor.trim().parse().unwrap_or(0);
+                if tamanho_corpo > MAX_CORPO_SONDAS {
+                    return responder(
+                        &mut conexao,
+                        Resposta {
+                            status: 413,
+                            corpo: String::from("{\"erro\":\"corpo_grande\"}"),
+                        },
+                    );
+                }
             }
         }
     }
     if tamanho_corpo > 0 {
         let mut corpo = vec![0u8; tamanho_corpo];
         leitor.read_exact(&mut corpo)?;
-        bruto.push_str(&String::from_utf8_lossy(&corpo));
     }
+    let pronto = prontidao.esta_pronta();
     let resposta = saude::avaliar_interna(linha.trim_end(), pronto, contagens, metricas);
+    responder(&mut conexao, resposta)
+}
+
+fn responder(conexao: &mut TcpStream, resposta: Resposta) -> std::io::Result<()> {
     conexao.write_all(resposta.para_wire().as_bytes())?;
     conexao.flush()
 }
@@ -75,18 +115,25 @@ pub fn servir_sondas_estado(
     metricas: Arc<dyn Metricas>,
 ) -> std::io::Result<()> {
     let listener = TcpListener::bind(endereco)?;
-    for conexao in listener.incoming() {
-        match conexao {
-            Ok(conexao) => {
-                let contagens = contagens.clone();
-                let prontidao = Arc::clone(&prontidao);
-                let metricas = Arc::clone(&metricas);
-                std::thread::spawn(move || {
-                    let _ = atender(conexao, &prontidao, &contagens, metricas.as_ref());
-                });
-            }
-            Err(_) => continue,
-        }
+    servir_sondas_em(listener, prontidao, contagens, metricas)
+}
+
+/// Serve as sondas no listener já vinculado até o processo terminar; não retorna.
+pub fn servir_sondas_em(
+    listener: TcpListener,
+    prontidao: Arc<Prontidao>,
+    contagens: Vec<usize>,
+    metricas: Arc<dyn Metricas>,
+) -> ! {
+    loop {
+        let Ok((conexao, _)) = listener.accept() else {
+            continue;
+        };
+        let contagens = contagens.clone();
+        let prontidao = Arc::clone(&prontidao);
+        let metricas = Arc::clone(&metricas);
+        std::thread::spawn(move || {
+            let _ = atender(conexao, &prontidao, &contagens, metricas.as_ref());
+        });
     }
-    Ok(())
 }

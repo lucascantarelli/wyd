@@ -4,13 +4,27 @@
 > Público: desenvolvimento, arquitetura e QA do `wyd-portal`
 > Dono: equipe do `wyd-portal`
 > Base: [plano diretor](../../wyd-portal-0.1.0.md); [plano de testes](plano-de-testes.md); [componentes](../../../../wyd-docs/docs/sistemas/wyd-portal/arquitetura/componentes.md); [fronteira](../../../../wyd-docs/docs/sistemas/wyd-portal/arquitetura/fronteira.md); [proposta de gateway central](../proposta-gateway-central.md); [reorganização do wyd-admin](../../../wyd-admin/docs/planos/reorganizacao-em-camadas.md); [reorganização do wyd-db](../../../wyd-db/docs/planos/proposta-reorganizacao-em-camadas.md)
-> Revisado em: 2026-12-14
+> Revisado em: 2026-12-18
 
 **Estado:** aceito (2026-12-14). O aceite anterior, de 2026-12-12, liberou `P0`–`P6`; o aceite de
 2026-12-14 liberou a `P7`, que foi executada no mesmo dia. §8.1 registra a prova. Em 2026-12-17 (`V`)
 não há fase pendente neste plano; `G-18` (cash shop/provedor externo) e `P-POR-08` (captura A1 de
 dano/alcance) não são fases deste plano e seguem bloqueados externamente (`lacunas.md` `LAC-POR-10`;
-`g-18-ranking-e-cash-shop.md`).
+`g-18-ranking-e-cash-shop.md`). Em 2026-12-18 (`V`) a revisão de endurecimento fechou os acessos HTTP
+de saída em `src/adaptadores/saida/http/cliente.ts` (gateway, sessões, admin e métricas): prazos de
+conexão 500 ms, recebimento 500 ms e total 2 s, corpo 1 MiB e cabeçalho 16 KiB configuráveis
+(`ConfiguracaoHttp`/`WYD_HTTP_*`), leitura em streaming e `ErroHttp` tipificado; `GatewayLeitura`
+aceita `Partial<ConfiguracaoHttp>` explícito; a revisão de olhos frescos passou o handshake TLS para o
+prazo de conexão, iniciou o prazo de recebimento após o `finish` do envio sem reiniciá-lo depois da
+resposta, descartou valores fracionários abaixo de 1, removeu o tipo sem uso `escrita`, destruiu o
+socket no fim normal (inclusive com `keep-alive`) e em prazo, validou que `error.code` de sessões
+ausente, não-string ou vazio vira `gateway_indisponivel` (com teste) e codificou o id da armaria;
+`tests/unidade/gateway-http.test.ts` tem 13 testes com servidores locais e `gateway-sessoes.test.ts`
+passou a 7, totalizando 25 testes unitários em 3 arquivos; `typecheck`, `lint:ci`, `format:check` e
+`test:unit` verdes. Em 2026-12-18 o cliente TCP de controle de
+`wyd-client/tools/src/main.rs` (`responder`) também foi endurecido (`src/controle.rs`, com prazos de
+conexão, escrita, leitura e total, teto de resposta e `ErroControle` tipificado; 51 testes verdes no
+CLI); não há próximo candidato registrado da revisão completa.
 
 O histórico de 2026-12-12 avançou: os três módulos mortos (`src/cache`, `src/monitoramento`,
 `src/observabilidade`, apenas `.gitkeep`) foram removidos; caminho plano aplicado em `leitura.ts`

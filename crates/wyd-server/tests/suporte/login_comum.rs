@@ -10,6 +10,7 @@
 use std::env;
 use std::io::{Read, Write};
 use std::net::TcpStream;
+use std::process::Child;
 use std::sync::Mutex;
 use std::time::Duration;
 
@@ -30,6 +31,45 @@ pub(crate) const CORPO_CNF: usize = 1996;
 
 /// Serializa os e2e que podem usar a mesma conta em um servidor externo.
 pub(crate) static LOGIN_COMPARTILHADO: Mutex<()> = Mutex::new(());
+
+/// Serializa o arranque dos e2e que vinculam portas: o lock cobre o bind e o `event=start`, e o
+/// teste de reinício o mantém também no intervalo kill→respawn para reutilizar as mesmas portas.
+pub(crate) static ARRANQUE: Mutex<()> = Mutex::new(());
+
+/// Guarda RAII de processo filho: mata e espera no `Drop`, inclusive quando o teste falha.
+pub(crate) struct ProcessoFilho(Option<Child>);
+
+impl ProcessoFilho {
+    pub(crate) fn novo(filho: Child) -> Self {
+        Self(Some(filho))
+    }
+
+    pub(crate) fn crianca(&mut self) -> &mut Child {
+        self.0.as_mut().expect("processo já encerrado")
+    }
+
+    pub(crate) fn encerrar(&mut self) {
+        if let Some(mut filho) = self.0.take() {
+            let _ = filho.kill();
+            let _ = filho.wait();
+        }
+    }
+}
+
+impl Drop for ProcessoFilho {
+    fn drop(&mut self) {
+        self.encerrar();
+    }
+}
+
+/// Extrai `chave=valor` de uma linha de log do processo.
+pub(crate) fn campo_da_linha(linha: &str, chave: &str) -> String {
+    linha
+        .split_whitespace()
+        .find_map(|token| token.strip_prefix(chave))
+        .map(str::to_owned)
+        .unwrap_or_else(|| panic!("linha sem `{chave}`: {linha}"))
+}
 
 /// Monta `_MSG_AccountLogin` com versão e opcode explícitos (ofuscado, `KeyWord` 0).
 pub(crate) fn montar_login(conta: &str, senha: &str, versao: i32, opcode: u16) -> Vec<u8> {

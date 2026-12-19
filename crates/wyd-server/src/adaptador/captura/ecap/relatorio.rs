@@ -16,7 +16,9 @@ pub(super) fn fechar(
     completo: bool,
     motivo: &str,
 ) -> Result<Resumo, Erro> {
-    ctx.gravador.marca(marca)?;
+    if ctx.gravador.marcas().last().map(String::as_str) != Some(marca) {
+        ctx.gravador.marca(marca)?;
+    }
     ctx.gravador.fim(completo, motivo, client_sha256)?;
     Ok(wydcap::verificar(ctx.caminho)?)
 }

@@ -4,10 +4,11 @@ use std::io::{Read, Write};
 use std::net::{IpAddr, SocketAddr, TcpListener, TcpStream};
 use std::path::{Path, PathBuf};
 use std::sync::mpsc;
-use std::time::{Duration, SystemTime, UNIX_EPOCH};
+use std::time::{Duration, Instant, SystemTime, UNIX_EPOCH};
 
 use wyd_server::adaptador::captura::ecap::{
-    capturar, dentro_de_repositorio, validar_peer, verificar, Comando, Config, Evento, Resumo,
+    capturar, dentro_de_repositorio, validar_peer, verificar, Comando, Config, Estado, Evento,
+    Resumo,
 };
 
 /// Cabeçalho JSON gravado logo depois do magic, da versão e do tamanho.
@@ -50,6 +51,41 @@ fn raiz_temp(nome: &str) -> PathBuf {
         .unwrap()
         .as_nanos();
     std::env::temp_dir().join(format!("ecap-{nome}-{n}"))
+}
+
+struct ProcessoEcap(Option<std::process::Child>);
+
+impl ProcessoEcap {
+    fn novo(filho: std::process::Child) -> Self {
+        Self(Some(filho))
+    }
+
+    fn crianca(&mut self) -> &mut std::process::Child {
+        self.0.as_mut().expect("processo já encerrado")
+    }
+
+    fn encerrar(&mut self) {
+        if let Some(mut filho) = self.0.take() {
+            let _ = filho.kill();
+            let _ = filho.wait();
+        }
+    }
+
+    fn esperar(&mut self) -> std::io::Result<std::process::ExitStatus> {
+        let mut filho = self.0.take().expect("processo já encerrado");
+        let status = filho.wait();
+        if status.is_err() {
+            let _ = filho.kill();
+            let _ = filho.wait();
+        }
+        status
+    }
+}
+
+impl Drop for ProcessoEcap {
+    fn drop(&mut self) {
+        self.encerrar();
+    }
 }
 
 #[test]
@@ -165,6 +201,7 @@ fn duas_sessoes_em_loopbacks_distintos_coexistem() {
         let mut eco = vec![0u8; carga.len()];
         cliente.read_exact(&mut eco).unwrap();
         assert_eq!(eco, carga);
+        esperar_bytes_gravados(&sessao.tx_ctrl, carga.len() as u64);
         sessao
             .tx_ctrl
             .send(Comando::Mark("handshake_end".into()))
@@ -249,8 +286,8 @@ fn captura_bidirecional_grava_arquivo_completo() {
     cliente.read_exact(&mut eco).unwrap();
     assert_eq!(&eco, b"ping");
 
+    esperar_bytes_gravados(&tx_ctrl, 4);
     tx_ctrl.send(Comando::Mark("handshake_end".into())).unwrap();
-    std::thread::sleep(Duration::from_millis(150));
     let ack = parar(&tx_ctrl);
 
     let resumo = sessao.join().unwrap().unwrap();
@@ -342,14 +379,7 @@ fn status_relata_contagens_que_batem_com_o_arquivo() {
 
     // O laço principal grava o que o bombeamento entrega; sem tráfego depois, o
     // estado consultado aqui é o que o arquivo final tem de bytes.
-    std::thread::sleep(Duration::from_millis(200));
-    let (tx_resp, rx_resp) = mpsc::channel();
-    tx_ctrl
-        .send(Comando::Status { responder: tx_resp })
-        .unwrap();
-    let vivo = rx_resp
-        .recv_timeout(Duration::from_secs(5))
-        .expect("ECAP não respondeu ao status");
+    let vivo = esperar_bytes_gravados(&tx_ctrl, 4);
 
     assert_eq!(vivo.fase, "proxying");
     assert!(vivo.cliente_conectado);
@@ -502,6 +532,28 @@ fn segunda_sessao_nao_sobrescreve_a_captura() {
     let _ = std::fs::remove_dir_all(&raiz);
 }
 
+/// Consulta o estado até o laço principal gravar os bytes dos dois sentidos, sem `sleep`.
+fn esperar_bytes_gravados(tx: &mpsc::Sender<Comando>, minimo: u64) -> Estado {
+    let prazo = std::time::Instant::now() + Duration::from_secs(5);
+    loop {
+        let (tx_resp, rx_resp) = mpsc::channel();
+        tx.send(Comando::Status { responder: tx_resp }).unwrap();
+        let estado = rx_resp
+            .recv_timeout(Duration::from_secs(5))
+            .expect("ECAP não respondeu ao status");
+        if estado.bytes_c2s >= minimo && estado.bytes_s2c >= minimo {
+            return estado;
+        }
+        assert!(
+            std::time::Instant::now() < prazo,
+            "bytes não gravados: c2s={} s2c={}",
+            estado.bytes_c2s,
+            estado.bytes_s2c
+        );
+        std::thread::yield_now();
+    }
+}
+
 /// Envia `stop` e devolve o canal do ack, que só chega com a captura finalizada.
 fn parar(tx: &mpsc::Sender<Comando>) -> mpsc::Receiver<Resumo> {
     let (tx_ack, rx_ack) = mpsc::channel();
@@ -558,24 +610,26 @@ fn ack_de_stop_chega_com_o_arquivo_ja_finalizado() {
     let raiz = raiz_temp("ack-final");
     let eventos = raiz.join("s").join("events.jsonl");
     let captura = raiz.join("s").join("capture.wydcap");
-    let mut filho = Command::new(env!("CARGO_BIN_EXE_wyd-capture-endpoint"))
-        .arg("--capture-root")
-        .arg(&raiz)
-        .arg("--peer")
-        .arg(peer_addr.to_string())
-        .arg("--session-id")
-        .arg("s")
-        .arg("--control")
-        .arg("127.0.0.1:0")
-        .arg("--events")
-        .arg(&eventos)
-        .stdin(Stdio::null())
-        .stdout(Stdio::piped())
-        .stderr(Stdio::inherit())
-        .spawn()
-        .unwrap();
+    let mut filho = ProcessoEcap::novo(
+        Command::new(env!("CARGO_BIN_EXE_wyd-capture-endpoint"))
+            .arg("--capture-root")
+            .arg(&raiz)
+            .arg("--peer")
+            .arg(peer_addr.to_string())
+            .arg("--session-id")
+            .arg("s")
+            .arg("--control")
+            .arg("127.0.0.1:0")
+            .arg("--events")
+            .arg(&eventos)
+            .stdin(Stdio::null())
+            .stdout(Stdio::piped())
+            .stderr(Stdio::inherit())
+            .spawn()
+            .unwrap(),
+    );
 
-    let mut leitor = BufReader::new(filho.stdout.take().unwrap());
+    let mut leitor = BufReader::new(filho.crianca().stdout.take().unwrap());
     let mut pronto = String::new();
     leitor.read_line(&mut pronto).unwrap();
     let listen = valor_json(&pronto, "listen");
@@ -597,7 +651,7 @@ fn ack_de_stop_chega_com_o_arquivo_ja_finalizado() {
     let resumo = verificar(&captura).expect("END já estava escrito quando o ack chegou");
     assert!(resumo.completo, "{resumo:?}");
     assert_eq!(resumo.motivo, "stop");
-    assert!(filho.wait().unwrap().success());
+    assert!(filho.esperar().unwrap().success());
 
     let log = std::fs::read_to_string(&eventos).unwrap();
     assert!(log.contains("\"event\":\"closed\""), "{log}");
@@ -612,24 +666,26 @@ fn mark_na_escuta_entra_no_arquivo_e_no_ack() {
     let raiz = raiz_temp("mark-escuta");
     let eventos = raiz.join("s").join("events.jsonl");
     let captura = raiz.join("s").join("capture.wydcap");
-    let mut filho = Command::new(env!("CARGO_BIN_EXE_wyd-capture-endpoint"))
-        .arg("--capture-root")
-        .arg(&raiz)
-        .arg("--peer")
-        .arg("127.0.0.1:9")
-        .arg("--session-id")
-        .arg("s")
-        .arg("--control")
-        .arg("127.0.0.1:0")
-        .arg("--events")
-        .arg(&eventos)
-        .stdin(Stdio::null())
-        .stdout(Stdio::piped())
-        .stderr(Stdio::inherit())
-        .spawn()
-        .unwrap();
+    let mut filho = ProcessoEcap::novo(
+        Command::new(env!("CARGO_BIN_EXE_wyd-capture-endpoint"))
+            .arg("--capture-root")
+            .arg(&raiz)
+            .arg("--peer")
+            .arg("127.0.0.1:9")
+            .arg("--session-id")
+            .arg("s")
+            .arg("--control")
+            .arg("127.0.0.1:0")
+            .arg("--events")
+            .arg(&eventos)
+            .stdin(Stdio::null())
+            .stdout(Stdio::piped())
+            .stderr(Stdio::inherit())
+            .spawn()
+            .unwrap(),
+    );
 
-    let mut leitor = BufReader::new(filho.stdout.take().unwrap());
+    let mut leitor = BufReader::new(filho.crianca().stdout.take().unwrap());
     let mut pronto = String::new();
     leitor.read_line(&mut pronto).unwrap();
     assert!(pronto.contains("\"ready\""), "primeira linha: {pronto}");
@@ -647,7 +703,7 @@ fn mark_na_escuta_entra_no_arquivo_e_no_ack() {
         parado.is_empty() || parado.contains("\"ok\""),
         "stop: {parado}"
     );
-    assert!(filho.wait().unwrap().success());
+    assert!(filho.esperar().unwrap().success());
 
     // O que o ack prometeu está no arquivo, na posição em que foi marcado.
     let resumo = verificar(&captura).unwrap();
@@ -699,7 +755,7 @@ fn binario_grava_eventos_no_arquivo_da_sessao() {
         "stop: {parado}"
     );
 
-    assert!(filho.wait().unwrap().success());
+    assert!(filho.esperar().unwrap().success());
 
     // O arquivo de eventos tem o fluxo inteiro, inclusive o `closed` que antes se perdia no pipe.
     let log = std::fs::read_to_string(&eventos).expect("events.jsonl criado pelo ECAP");
@@ -741,32 +797,34 @@ fn subir_ecap(
     raiz: &std::path::Path,
     peer_addr: std::net::SocketAddr,
     eventos: &std::path::Path,
-) -> std::process::Child {
+) -> ProcessoEcap {
     use std::process::{Command, Stdio};
 
-    Command::new(env!("CARGO_BIN_EXE_wyd-capture-endpoint"))
-        .arg("--capture-root")
-        .arg(raiz)
-        .arg("--peer")
-        .arg(peer_addr.to_string())
-        .arg("--session-id")
-        .arg("s")
-        .arg("--control")
-        .arg("127.0.0.1:0")
-        .arg("--events")
-        .arg(eventos)
-        .stdin(Stdio::null())
-        .stdout(Stdio::piped())
-        .stderr(Stdio::inherit())
-        .spawn()
-        .unwrap()
+    ProcessoEcap::novo(
+        Command::new(env!("CARGO_BIN_EXE_wyd-capture-endpoint"))
+            .arg("--capture-root")
+            .arg(raiz)
+            .arg("--peer")
+            .arg(peer_addr.to_string())
+            .arg("--session-id")
+            .arg("s")
+            .arg("--control")
+            .arg("127.0.0.1:0")
+            .arg("--events")
+            .arg(eventos)
+            .stdin(Stdio::null())
+            .stdout(Stdio::piped())
+            .stderr(Stdio::inherit())
+            .spawn()
+            .unwrap(),
+    )
 }
 
 /// Lê a primeira linha do ECAP e devolve `listen` e `control`.
-fn ler_pronto(filho: &mut std::process::Child) -> (String, String) {
+fn ler_pronto(filho: &mut ProcessoEcap) -> (String, String) {
     use std::io::{BufRead, BufReader};
 
-    let stdout = filho.stdout.take().unwrap();
+    let stdout = filho.crianca().stdout.take().unwrap();
     let mut leitor = BufReader::new(stdout);
     let mut pronto = String::new();
     leitor.read_line(&mut pronto).unwrap();
@@ -802,4 +860,167 @@ fn comandar_no_controle(control: &str, cmd: &str) -> String {
     let mut linha = String::new();
     let _ = leitor.read_line(&mut linha);
     linha
+}
+
+/// Espera um `Closed` do ECAP dentro do limite, ignorando os eventos anteriores.
+fn esperar_closed(rx: &mpsc::Receiver<Evento>, limite: Duration) -> bool {
+    let prazo = Instant::now() + limite;
+    loop {
+        let Some(restante) = prazo.checked_duration_since(Instant::now()) else {
+            return false;
+        };
+        if restante.is_zero() {
+            return false;
+        }
+        match rx.recv_timeout(restante) {
+            Ok(Evento::Closed { .. }) => return true,
+            Ok(_) => continue,
+            Err(_) => return false,
+        }
+    }
+}
+
+#[test]
+fn peer_eof_encerra_sessao_com_incompleta() {
+    let peer = TcpListener::bind((IpAddr::from([127, 0, 0, 1]), 0)).unwrap();
+    let peer_addr = peer.local_addr().unwrap();
+    std::thread::spawn(move || {
+        if let Ok((s, _)) = peer.accept() {
+            drop(s);
+        }
+    });
+    let sessao = subir_sessao([127, 0, 0, 1], "peer-eof", peer_addr);
+    let _cliente = TcpStream::connect(&sessao.listen).unwrap();
+    let SessaoViva {
+        tx_ctrl,
+        rx_ev,
+        join,
+        raiz,
+        ..
+    } = sessao;
+    if !esperar_closed(&rx_ev, Duration::from_secs(1)) {
+        let ack = parar(&tx_ctrl);
+        let resumo = join.join().unwrap().unwrap();
+        let _ = ack.recv_timeout(Duration::from_secs(5));
+        let _ = std::fs::remove_dir_all(&raiz);
+        panic!(
+            "peer EOF não encerrou a sessão: motivo={} marcas={:?}",
+            resumo.motivo, resumo.marcas
+        );
+    }
+    let resumo = join.join().unwrap().unwrap();
+    assert_eq!(resumo.motivo, "peer_eof");
+    assert!(!resumo.completo);
+    assert!(resumo.marcas.iter().any(|m| m == "peer_eof"));
+    let _ = std::fs::remove_dir_all(&raiz);
+}
+
+#[test]
+fn cliente_eof_limita_drenagem_e_encerra_sessao() {
+    let peer = TcpListener::bind((IpAddr::from([127, 0, 0, 1]), 0)).unwrap();
+    let peer_addr = peer.local_addr().unwrap();
+    let (tx_peer, rx_peer) = mpsc::channel::<()>();
+    std::thread::spawn(move || {
+        if let Ok((_s, _)) = peer.accept() {
+            let _ = rx_peer.recv();
+        }
+    });
+    let sessao = subir_sessao([127, 0, 0, 1], "drenagem", peer_addr);
+    let cliente = TcpStream::connect(&sessao.listen).unwrap();
+    let SessaoViva {
+        tx_ctrl,
+        rx_ev,
+        join,
+        raiz,
+        ..
+    } = sessao;
+    loop {
+        match rx_ev.recv_timeout(Duration::from_secs(5)).unwrap() {
+            Evento::Status { estado } if estado == "proxying" => break,
+            _ => continue,
+        }
+    }
+    let inicio = Instant::now();
+    drop(cliente);
+    if !esperar_closed(&rx_ev, Duration::from_secs(7)) {
+        let ack = parar(&tx_ctrl);
+        let resumo = join.join().unwrap().unwrap();
+        let _ = ack.recv_timeout(Duration::from_secs(5));
+        let _ = tx_peer.send(());
+        let _ = std::fs::remove_dir_all(&raiz);
+        panic!(
+            "cliente EOF não encerrou no limite de drenagem: motivo={} marcas={:?}",
+            resumo.motivo, resumo.marcas
+        );
+    }
+    let resumo = join.join().unwrap().unwrap();
+    let decorrido = inicio.elapsed();
+    let _ = tx_peer.send(());
+    assert_eq!(resumo.motivo, "client_eof");
+    assert!(!resumo.completo);
+    assert!(resumo.marcas.iter().any(|m| m == "client_eof"));
+    assert!(!resumo.marcas.iter().any(|m| m == "peer_eof"));
+    assert!(
+        decorrido >= Duration::from_secs(4) && decorrido < Duration::from_secs(7),
+        "drenagem fora do limite de 5 s: {decorrido:?}"
+    );
+    let _ = std::fs::remove_dir_all(&raiz);
+}
+
+#[test]
+fn controle_ocioso_nao_prende_outro_comando() {
+    let raiz = raiz_temp("controle-ocioso");
+    let eventos = raiz.join("s").join("events.jsonl");
+    let mut filho = subir_ecap(&raiz, "127.0.0.1:9".parse().unwrap(), &eventos);
+    let (_listen, control) = ler_pronto(&mut filho);
+    let ocioso = TcpStream::connect(&control).unwrap();
+    let mut cliente = TcpStream::connect(&control).unwrap();
+    cliente
+        .set_read_timeout(Some(Duration::from_secs(2)))
+        .unwrap();
+    cliente.write_all(b"status\n").unwrap();
+    cliente.flush().unwrap();
+    let mut leitor = std::io::BufReader::new(cliente);
+    let mut linha = String::new();
+    let leitura = std::io::BufRead::read_line(&mut leitor, &mut linha);
+    assert!(
+        leitura.is_ok() && linha.contains("\"event\":\"status\""),
+        "controle ocioso atrasou o status: leitura={leitura:?} linha={linha:?}"
+    );
+    drop(ocioso);
+    let parado = comando(&control, "stop");
+    assert!(
+        parado.is_empty() || parado.contains("\"ok\""),
+        "stop: {parado}"
+    );
+    assert!(filho.esperar().unwrap().success());
+    let _ = std::fs::remove_dir_all(&raiz);
+}
+
+#[test]
+fn linha_de_controle_sem_tamanho_nao_prende_o_canal() {
+    let raiz = raiz_temp("controle-linha");
+    let eventos = raiz.join("s").join("events.jsonl");
+    let mut filho = subir_ecap(&raiz, "127.0.0.1:9".parse().unwrap(), &eventos);
+    let (_listen, control) = ler_pronto(&mut filho);
+    let mut cliente = TcpStream::connect(&control).unwrap();
+    cliente
+        .set_read_timeout(Some(Duration::from_secs(1)))
+        .unwrap();
+    cliente.write_all(&vec![b'a'; 4097]).unwrap();
+    cliente.flush().unwrap();
+    let mut leitor = std::io::BufReader::new(cliente);
+    let mut linha = String::new();
+    let leitura = std::io::BufRead::read_line(&mut leitor, &mut linha);
+    assert!(
+        leitura.is_ok() && !linha.is_empty(),
+        "linha sem teto prendeu o controle: leitura={leitura:?}"
+    );
+    let parado = comando(&control, "stop");
+    assert!(
+        parado.is_empty() || parado.contains("\"ok\""),
+        "stop: {parado}"
+    );
+    assert!(filho.esperar().unwrap().success());
+    let _ = std::fs::remove_dir_all(&raiz);
 }

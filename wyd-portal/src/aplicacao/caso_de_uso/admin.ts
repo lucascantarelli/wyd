@@ -1,5 +1,6 @@
 import { adminPut } from "@/adaptadores/saida/admin/cliente";
 import { chamar, pedirLista } from "@/adaptadores/saida/gateway/portal";
+import { ErroHttp, requisitarHttp } from "@/adaptadores/saida/http/cliente";
 import { afirmar } from "@/dominio/erro";
 
 export {
@@ -241,31 +242,30 @@ export async function externalMetrics(): Promise<{
 			error: "fonte não configurada",
 		};
 	try {
-		const response = await fetch(url, {
-			signal: AbortSignal.timeout(2_000),
-			cache: "no-store",
-		});
-		if (!response.ok)
+		const response = await requisitarHttp({ url });
+		if (response.status < 200 || response.status >= 300)
 			return {
 				measuredAt: null,
 				source: url,
 				data: null,
 				error: `fonte respondeu ${response.status}`,
 			};
-		const text = await response.text();
 		const data: Record<string, string> = {};
-		for (const line of text.split("\n")) {
+		for (const line of response.corpo.split("\n")) {
 			if (!line || line.startsWith("#")) continue;
 			const index = line.indexOf(" ");
 			if (index > 0) data[line.slice(0, index)] = line.slice(index + 1);
 		}
 		return { measuredAt: new Date(), source: url, data, error: null };
-	} catch {
+	} catch (erro) {
 		return {
 			measuredAt: null,
 			source: url,
 			data: null,
-			error: "fonte indisponível",
+			error:
+				erro instanceof ErroHttp && erro.tipo === "resposta_grande"
+					? "fonte excedeu o limite"
+					: "fonte indisponível",
 		};
 	}
 }

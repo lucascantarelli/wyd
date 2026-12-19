@@ -106,12 +106,13 @@ pub fn executar_qa(
 mod tests {
     use super::*;
     use crate::modelo::cenario::PerfilCarga;
+    use crate::porta::cliente_jogo::ErroHttp;
     use std::time::Instant;
 
     struct ClienteProibido;
 
     impl PortaDeCliente for ClienteProibido {
-        fn status(&self, _rota: &str, _timeout: Duration) -> Result<u16, String> {
+        fn status(&self, _rota: &str, _timeout: Duration) -> Result<u16, ErroHttp> {
             panic!("cliente chamado antes da validação")
         }
     }

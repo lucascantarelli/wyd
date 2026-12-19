@@ -76,8 +76,19 @@ ADM_IDEMPOTENCY_KEY_REUSED`. A sequência transacional (chave, escrita, auditori
 `acoes.md` §Regra comum.
 
 Timeout não é sucesso: o estado é incerto e se reconcilia por `GET /actions/{key}` com a **mesma** chave,
-nunca com chave nova. Os prazos são 5 s portal → admin, 2 s por transação e 1,5 s admin → `wyd-server`
-(C4 §6).
+nunca com chave nova. Os prazos são 5 s portal → admin, 2 s por transação e 1,5 s por destino
+admin → `wyd-server` (3,5 s no total de kick/broadcast: 2 s de transação + 1,5 s de ack; C4 §6). O transporte recusa cabeçalho acima de 16 KiB ou corpo declarado acima de 2 MiB com `413
+ADM_PAYLOAD_TOO_LARGE` sem ler o corpo, responde `408 ADM_REQUEST_TIMEOUT` se a requisição não chegar
+completa em 5 s e `504 ADM_UPSTREAM_TIMEOUT` se a ação passar do prazo total de 5 s. Cabeçalho
+incompleto, `Content-Length` não numérico/conflitante ou corpo menor que o declarado respondem `400
+ADM_INVALID_HEADER`/`ADM_INVALID_BODY`, e overflow numérico de `Content-Length` é `413`. A escrita da
+resposta usa o restante desse mesmo prazo total, sem novo prazo; escrita lenta termina em timeout.
+O servidor aceita até 32 conexões simultâneas; com o teto cheio, a conexão excedente espera na fila
+do sistema e é atendida quando uma vaga fica livre, sem nova tarefa. O teste de constantes confere
+5 s, 2 s, 1,5 s, 3,5 s (kick/broadcast), 30 s de aquisição, 10 conexões de pool, 10/30 min de
+ociosidade/vida do pool, 16 KiB, 2 MiB e 32 conexões; a guarda `tests/guarda.rs` confere os 18
+literais `SET LOCAL statement_timeout = '2s'` e `lock_timeout = '1500ms'` de `wyd-db` contra essas
+constantes, inclusive no caminho `pg`.
 
 ## 3. Testar
 
@@ -87,19 +98,17 @@ cargo test --manifest-path crates/wyd-admin/Cargo.toml --features pg --test sist
 cargo llvm-cov --manifest-path crates/wyd-admin/Cargo.toml --features pg --all-targets --fail-under-lines 85
 ```
 
+O alvo `sistema` exige `WYD_ADMIN_TEST_URL` (superusuário) e `WYD_DB_URL_ADMIN` (papel
+`wyd_admin`) apontando para uma instância descartável, porque os cenários fazem `TRUNCATE` de
+fixtures. Executado em 2026-12-19 contra um PostgreSQL 17 descartável (39 migrations e seed de
+conteúdo), passou **97 testes, 0 falhas**; o banco de desenvolvimento não foi tocado.
+
 | Alvo | O que prova | Estado |
 |---|---|---|
-| unitários da lib | sonda, autenticação, validação, idempotência, log e cliente de controle | testes, dos quais 12 em `http`, `V` |
-| `tests/contrato.rs` | envelope e status de cada rota | planejado |
-| `tests/sistema/integracao_pg.rs` | escrita, auditoria, rollback, replay e concorrência de conta e carteira | implementado; cenários em PostgreSQL 17 |
-| `tests/acoes.rs` | escrita, ledger, auditoria e rollback por ação | planejado |
-| `tests/idempotencia.rs` | replay, conflito e duas requisições simultâneas | planejado |
-| `tests/sistema/custodia.rs` | item em um lugar só, mochila cheia sem perda, estado inválido |; cenários no assunto `custodia` |
-| `tests/sistema/canais.rs` | canal 0/faixa inválida, `404`, atualização com auditoria, replay e nenhum `INSERT` |; cenários no assunto `canais` |
-| `tests/sistema/economia.rs` | imposto/preço com auditoria, faixa e `404`/`409`, replay, concorrência e rollback sem `INSERT` |; cenários no assunto `economia` |
-| `tests/sistema/kick_broadcast.rs` | sem ack/timeout sem escrita, `200` com liberação e auditoria, `404`/`409`, broadcast sem tabela de jogo, replay e concorrência |; cenários no assunto `kick_broadcast`, com dublê do `wyd-server` |
-| `tests/sistema/auditoria.rs` | `audit_id` ↔ linha de `ops.audit_log` ↔ replay sem duplicar, erro sem escrita e concorrência |; cenários no assunto `auditoria` |
-| `tests/papel.rs` | `401`/`403` e `GRANT` real do papel | coberto por `integracao_pg` e `src/contrato/auth.rs`; arquivo separado não existe |
+| unitários da lib | sonda, autenticação, validação, idempotência, log, cliente de controle e transporte HTTP (limites de 16 KiB/2 MiB, `Content-Length` inválido/conflitante/overflow, truncamento, prazo total de 5 s incluindo a escrita, respostas 400/408/413/504 em `servidor/testes.rs`, 14 testes; teto de 32 conexões com espera da excedente e constantes de prazos/limites em `servidor/testes/conexoes.rs`, 2 testes; 16 no total) | testes, dos quais 60 em `http`, `V` |
+| `tests/contrato.rs` + `tests/contrato/*` | envelope, autenticação, idempotência, ações e leitura | implementado |
+| `tests/sistema.rs` + `tests/sistema/*` | escrita, auditoria, rollback, replay, concorrência, custódia, canais, economia, kick/broadcast, auditoria, sessão do portal e processo | implementado; cenários em PostgreSQL 17 com `--features pg` |
+| `tests/guarda.rs` | `sqlx::` fora de `src/`, teto de 300 linhas, IO fora de `dominio/` e prazos SQL do caminho `pg` contra as constantes documentadas | implementado (4 testes) |
 
 Regras de isolamento do `plano-de-testes.md`: banco efêmero por teste, fixture por factory (sem id mágico),
 barreira de transação em vez de `sleep`, nenhum estado global e nenhum `SKIP` silencioso. Cobertura de

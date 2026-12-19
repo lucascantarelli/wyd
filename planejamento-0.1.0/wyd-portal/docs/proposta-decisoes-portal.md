@@ -25,7 +25,7 @@ reaberto.
 
 | Fato | Medição | Fonte |
 |---|---|---|
-| lacunas do portal | **0 propostas, 0 abertas, 9 fechadas** | `lacunas.md` §1 |
+| lacunas do portal | **0 propostas, 0 abertas, 10 fechadas** | `lacunas.md` §1 |
 | job de fechamento | **não existe** | `lacunas.md` `LAC-POR-09` |
 | agendador e alerta | **decididos**: `wyd-ops` agenda e alerta; implementação pendente | idem |
 | fechamento idempotente | **decidido**: `SKIP LOCKED`, uma transação por anúncio, `uq_market_transaction_listing` | `lacunas.md`; `M25` |

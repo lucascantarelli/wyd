@@ -8,10 +8,11 @@
 #[path = "suporte/tls_comum.rs"]
 mod tls_comum;
 
+use std::io::{Read, Write};
 use std::net::{TcpListener, TcpStream};
 use std::path::PathBuf;
 use std::sync::Arc;
-use std::time::Duration;
+use std::time::{Duration, Instant};
 
 use tls_comum::{
     configuracao_cliente, configuracao_padrao, requisitar_tls, CaminhosTls, MaterialTls,
@@ -198,6 +199,39 @@ fn token_ausente_e_papel_member_sobre_tls() {
     assert!(
         sem_permissao.starts_with("HTTP/1.1 403 Forbidden"),
         "{sem_permissao}"
+    );
+    assert_eq!(controle.pendentes(), 0);
+    assert!(controle.auditoria().is_empty());
+}
+
+#[test]
+fn cliente_lento_e_encerrado_pelo_timeout_de_atendimento() {
+    let material = MaterialTls::padrao();
+    let (servidor, controle) = subir_servidor(&material, "timeout");
+    let nome = rustls::pki_types::ServerName::try_from("localhost".to_owned()).expect("nome");
+    let conexao =
+        rustls::ClientConnection::new(configuracao_padrao(&material), nome).expect("cliente TLS");
+    let tcp = TcpStream::connect(&servidor.endereco).expect("conecta");
+    tcp.set_read_timeout(Some(Duration::from_secs(6))).ok();
+    tcp.set_write_timeout(Some(Duration::from_secs(2))).ok();
+    let mut fluxo = rustls::StreamOwned::new(conexao, tcp);
+    fluxo
+        .write_all(b"POST /internal/v1/control HTTP/1.1\r\n")
+        .expect("envia linha inicial");
+    fluxo.flush().expect("flush");
+
+    let inicio = Instant::now();
+    let mut bloco = [0u8; 64];
+    loop {
+        match fluxo.read(&mut bloco) {
+            Ok(0) | Err(_) => break,
+            Ok(_) => {}
+        }
+    }
+    let decorrido = inicio.elapsed();
+    assert!(
+        decorrido >= Duration::from_secs(1) && decorrido < Duration::from_secs(5),
+        "conexão lenta precisa ser encerrada no timeout de atendimento: {decorrido:?}"
     );
     assert_eq!(controle.pendentes(), 0);
     assert!(controle.auditoria().is_empty());

@@ -13,6 +13,9 @@ mod estado;
 mod jogo;
 mod tela;
 
+use std::io;
+use std::path::Path;
+
 use crate::adaptador::arquivo::ArquivoLocal;
 use crate::adaptador::processo::ProcessoLocal;
 use crate::dominio::assinatura::ler_chaves;
@@ -85,4 +88,23 @@ impl Api {
             chaves,
         }
     }
+}
+
+/// Executa o cliente 7662 no modo auxiliar do launcher (uso interno do botão Jogar).
+///
+/// Encaminha para [`crate::adaptador::processo::executar_cliente_ajustado`]: mantém o ajuste de
+/// render target ativo só enquanto o cliente roda, grava backup de recuperação e restaura o
+/// `WYD.exe` original quando o último cliente termina.
+pub fn executar_cliente_ajustado<F>(
+    programa: &Path,
+    argumentos: &[String],
+    diretorio: &Path,
+    ao_iniciar: F,
+) -> io::Result<()>
+where
+    F: FnOnce(u32),
+{
+    crate::adaptador::processo::executar_cliente_ajustado(
+        programa, argumentos, diretorio, ao_iniciar,
+    )
 }

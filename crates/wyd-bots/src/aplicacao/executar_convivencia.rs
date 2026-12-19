@@ -47,6 +47,7 @@ pub fn executar(cliente: Arc<dyn PortaDeCliente>, clientes: usize, timeout: Dura
 #[cfg(test)]
 mod tests {
     use super::*;
+    use crate::porta::cliente_jogo::ErroHttp;
     use std::sync::atomic::{AtomicUsize, Ordering};
 
     struct ClienteDuble {
@@ -55,10 +56,10 @@ mod tests {
     }
 
     impl PortaDeCliente for ClienteDuble {
-        fn status(&self, _rota: &str, _timeout: Duration) -> Result<u16, String> {
+        fn status(&self, _rota: &str, _timeout: Duration) -> Result<u16, ErroHttp> {
             let indice = self.chamadas.fetch_add(1, Ordering::SeqCst);
             if indice < self.falhas {
-                Err("falha simulada".to_string())
+                Err(ErroHttp::Leitura("falha simulada".to_string()))
             } else {
                 Ok(200)
             }

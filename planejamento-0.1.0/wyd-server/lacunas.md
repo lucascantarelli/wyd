@@ -5,12 +5,14 @@
 > `ADR-SRV-0001` em 2026-11-25** (aprovado pelo dono). A medição do peer reprovou a condição da
 > opção C: A1 passa a depender de A (ver o parágrafo final da §2).
 
-> **Atualização 2026-12-17 (`V`):** os registros §5–§11 preservam o estado das datas; `LCLI-03`,
+> **Atualização 2026-12-18 (`V`):** os registros §5–§11 preservam o estado das datas; `LCLI-03`,
 > `LPRT-03` e `LPRT-06` foram fechadas em 2026-12-16 como decisão de escopo/registro (§13), restando a
 > captura real A1 como evidência operacional. A §17 implementou `G-05` no CPSock, a §18 fechou o
 > consumo de `kick`/`broadcast` e a §19 fechou o consumo do deslocamento `LSIM-09` no passo 6; a §24
-> registrou o teto de despacho e a §25 fechou a prontidão de banco e tick do `/ready` em 2026-12-18; o
-> estado corrente e a fila estão no final da página.
+> registrou o teto de despacho, a §25 fechou a prontidão de banco e tick do `/ready`, a §27 fechou os
+> timeouts/limites HTTP e a §28 revisou ECAP/peer A1 e o controle local (prazo total, EOF/drenagem,
+> limpeza das bombas, linha limitada e atendimento concorrente); o estado corrente e a fila estão no
+> final da página.
 
 ## 0. Como ler
 
@@ -519,7 +521,7 @@ aplicar o contrato completo de `G-05` (`planejamento-0.1.0/wyd-core/docs/specs/f
   canal não entrega e o do canal entrega; 200 `ç` truncados em 128 B CP1252, texto fora da tabela e kick
   desconhecido mantêm a sessão; kick encerra só o alvo, libera como `Admin` e as demais seguem recebendo
   broadcast). Os helpers `subir_com_controle` e o `scope` objeto no e2e `login_dois_canais.rs` acompanham o
-  formato real do admin; o ack HTTP continua antes da aplicação. No estado atual (inclui as §§19–23 e a revisão da N3) o crate tem **132 `.rs` em `src/`
+  formato real do admin; o ack HTTP continua antes da aplicação. Naquele marco (inclui as §§19–23 e a revisão da N3) o crate tinha **132 `.rs` em `src/`
   (18430 linhas; maiores `adaptador/entrada/cpsock/testes_rede.rs` 300,
   `adaptador/entrada/cpsock/testes_troca/repo.rs` e `adaptador/captura/peer/mod.rs`, 297), 162 funções públicas, 23 arquivos de teste, 281 testes
   verdes com `pg` desligado (232 lib, 0 main, 21 contrato, 9 e2e, 19 integração) e 295 com `--features
@@ -610,7 +612,7 @@ aplicar o contrato completo de `G-05` (`planejamento-0.1.0/wyd-core/docs/specs/f
   lib, 0 main, 20 contrato, 9 e2e, 19 integração) e 290 com `--features pg` (14 de sistema); no marco da
   §22 o estado era 277 verdes (229 lib, 0 main, 20 contrato, 9 e2e, 19 integração) e 291 com
   `--features pg` (14 de sistema); após a §23, o estado era 278 verdes (229 lib, 0 main, 21 contrato, 9
-  e2e, 19 integração) e 292 com `--features pg` (14 de sistema); no estado atual (2026-12-18),
+  e2e, 19 integração) e 292 com `--features pg` (14 de sistema); no estado de então (2026-12-18),
   `cargo test -p wyd-server --all-targets` = 288 verdes (239 lib, 0 main, 21 contrato, 9 e2e, 19
   integração) e `--features pg` = 302 (14 de sistema), com 7 testes unitários novos em
   `bootstrap/contas`/`bootstrap/configuracao` (criação de todas as contas declaradas em
@@ -664,13 +666,12 @@ aplicar o contrato completo de `G-05` (`planejamento-0.1.0/wyd-core/docs/specs/f
   transação faz rollback. Em seguida `admitir_canal` (linha travada por `FOR UPDATE`) e `session_open`
   rodam na mesma transação; qualquer falha desfaz consumo e sessão juntos. Nenhuma migration nova: a
   tabela e o índice de `0039` servem, e `expires_at` continua destinado à retenção/limpeza.
-- **`wyd-server`:** `RepositorioSessao::abrir_sessao_com_troca` substitui `consumir_troca`/`devolver_troca`
-  (dublês sem troca herdam a abertura comum; `SessaoPostgres` delega ao caso de uso do core).
+- **`wyd-server`:** `RepositorioSessao::abrir_sessao_com_troca` substitui o consumo e a compensação
+  anteriores (dublês sem troca herdam a abertura comum; `SessaoPostgres` delega ao caso de uso do core).
   `abrir_para_login_com_token` chama o caso de uso com digest e `expires_at`; `HandoffAlreadyConsumed`
   vira `TrocaJaUsada`, os erros de admissão seguem por `erro_de_abertura` e `CommitUncertain` vira
-  `Persistencia(StoreError::CommitUncertain)`. `AdaptadorCore::consumir_token`/`devolver_token` e
-  `ErroSessaoPersistida::TrocaNaoCompensada` foram removidos; não existe mais compensação nem deleção
-  compensatória no servidor.
+  `Persistencia(StoreError::CommitUncertain)`. A compensação e a exceção associada foram removidas;
+  não existe mais compensação nem deleção compensatória no servidor.
 - **Provas:** `tests/unidade/sessao.rs` ganhou 4 testes (UoW única, `HandoffAlreadyConsumed` sem retry,
   rollback de consumo/sessão em `AlreadyLive` e `CommitUncertain` sem reenvio; 15 no arquivo, 68 no
   crate); `tests/sistema/core_repository.rs` cobre sucesso+replay, `AlreadyLive`/canal desabilitado/
@@ -751,7 +752,7 @@ aplicar o contrato completo de `G-05` (`planejamento-0.1.0/wyd-core/docs/specs/f
   `server-canal-1`, `server-canal-2`, `admin` e `portal` healthy e `db-init` exit 0;
   `GET http://127.0.0.1:80/serv00.htm` respondeu HTTP 200, `Content-Length: 4`, corpo `0\n0\n`
   (4 bytes, sem vírgula, primeira linha `0`) tanto no WSL quanto no host Windows; o codec
-  `serverlist` do launcher (9 testes) e o adaptador `serverlist-7662` (`wyd-captura`, 34 testes)
+  `serverlist` do launcher (9 testes) e o adaptador `serverlist-7662` (`wyd-captura`, 51 testes no estado atual)
   confirmam a célula 0 `http://127.0.0.1/serv00.htm`; contrato e e2e de `/serv00.htm` verdes. O
   `docker-compose.yml` base permanece sem portas públicas.
   `cargo test -p wyd-server --all-targets` = 278 verdes (229 lib, 0 main, 21 contrato, 9 e2e, 19
@@ -808,9 +809,9 @@ aplicar o contrato completo de `G-05` (`planejamento-0.1.0/wyd-core/docs/specs/f
   `tests/e2e/processo.rs::ready_reprova_503_com_banco_configurado_inacessivel_sem_sleep` sobe o binário
   com DSN em porta fechada, sincroniza por `event=start` + conexão e exige `/ready` 503 com corpo
   `{"pronto":false}`; `tests/sistema/sessao_processo_pg.rs` ganhou `GET /ready` no processo real (200
-  em banco real e 503 no cenário de banco indisponível). Contagens atuais (2026-12-18): 302 testes
-  verdes sem `pg` (246 lib, 0 main, 21 contrato, 5 `controle_tls`, 11 e2e, 19 integração) e 316 com
-  `--features pg` (+14 sistema); 140 `.rs` em `src/` (19462 linhas; maior
+  em banco real e 503 no cenário de banco indisponível). Contagens naquele marco (2026-12-18): 304 testes
+  verdes sem `pg` (248 lib, 0 main, 21 contrato, 5 `controle_tls`, 11 e2e, 19 integração) e 318 com
+  `--features pg` (+14 sistema); 140 `.rs` em `src/` (19590 linhas; maior
   `adaptador/entrada/cpsock/testes_rede.rs`, 300), 25 arquivos em `tests/`. `cargo fmt --all --check`,
   `cargo clippy -p wyd-server --all-targets [--features pg] -- -D warnings`, `cargo test -p wyd-server
   --all-targets [--features pg]`, `make doc-build` e `git diff --check` verdes; sem alteração de CI,
@@ -821,3 +822,116 @@ aplicar o contrato completo de `G-05` (`planejamento-0.1.0/wyd-core/docs/specs/f
   contínuo. O banco real de ponta a ponta com `WYD_SERVER_TEST_URL`/`WYD_DB_TEST_DSN` não foi executado
   nesta passada sem PostgreSQL descartável; os testes de processo com DSN retornam sem DSN e o cenário
   503 foi exercitado sem servidor.
+
+## 26. Portas efêmeras determinísticas nos e2e (2026-12-18)
+
+- **Problema:** `cargo llvm-cov` em `wyd-server` falhou uma vez com `/ready` 503 no canal 2 em
+  `login_dois_canais`; a repetição isolada passou. Os helpers `porta()`/`porta_fechada()` faziam
+  `TcpListener::bind("127.0.0.1:0")`, liam a porta e fechavam o listener antes de o processo filho
+  vincular. Nessa janela aberta, outro teste/processo podia reutilizar a porta; em `login_dois_canais`,
+  a falha de bind de `game`/`metrics` deixava `/ready` 503 sem impedir o login.
+- **Correção:** o bootstrap passou a vincular os listeners com `:0` e a publicar os endereços
+  efetivamente vinculados (`local_addr()`) em `event=start` (`bind=`, `metrics=`, `game=`, `login=`,
+  `control=`); o listener de saúde é vinculado antes de `anunciar_inicio` e servido por
+  `servir_sondas_em(listener, ...)`, preservando `servir_sondas_estado` para os chamadores existentes.
+  Os e2e `login_dois_canais`, `processo` e `sessao_processo_pg` consomem esses endereços em vez de
+  adivinhar portas; `login_do_binario` mantém a porta padrão `8281`, espera `event=start` e confere o `login=`
+  publicado. Falha de `local_addr()` em listener que deveria anunciar endereço (`saude`,
+  `controle`, `login`, `game`, `metrics`) agora é fatal (`event=fatal motivo=local_addr-...`) antes de
+  `anunciar_inicio`, sem publicar o bind configurado como se fosse efetivo. Os testes que sobem
+  processos (`login_do_binario`, `processo`, `login_dois_canais`, `sessao_processo_pg` e os do ECAP
+  em `tests/integracao/ecap.rs`) mantêm `kill`+`wait` em guarda RAII (`Drop`), inclusive quando uma
+  asserção falha. O teste de reinício na mesma porta usa o lock curto `ARRANQUE` (em
+  `tests/suporte/login_comum.rs`) durante spawn→`event=start` e no intervalo kill→respawn;
+  `composicao` e o teste de `/ready` com porta de jogo ocupada usam o mesmo lock no bind. Sem
+  `--test-threads=1` e sem sleeps novos de sincronização; o comportamento de produção do listener e da
+  sonda UDP não mudou.
+- **Provas:** `cargo test -p wyd-server --test e2e` verde 5 vezes seguidas em paralelo (11 testes);
+  `cargo llvm-cov -p wyd-server --all-targets --ignore-filename-regex 'bin|main\.rs|bootstrap'
+  --summary-only --fail-under-lines 85` verde 3 vezes seguidas, com 92,10% de linhas (10285/11788) e
+  91,47% de regiões; `cargo test -p wyd-server --features pg --test sistema --no-run` verde. Contagens
+  naquele marco: 140 `.rs` em `src/` (19590 linhas; maior `adaptador/entrada/cpsock/testes_rede.rs`, 300),
+  25 arquivos em `tests/`, 304 testes verdes sem `pg` e 318 com `--features pg`; `pre-commit run
+  --all-files`, `make doc-build` e `git diff --check` verdes; sem alteração de CI, sem scripts em
+  `wyd-ops`, sem gate e sem commit/push.
+- **Achado adjacente:** durante a verificação de cobertura,
+  `tests/integracao/ecap.rs::duas_sessoes_em_loopbacks_distintos_coexistem` falhou uma vez com
+  `sessao=b motivo=stop` porque o teste enviava `Mark`/`Stop` sem esperar o laço principal gravar os
+  bytes; o teste passou a consultar `Status` até `bytes_c2s`/`bytes_s2c` > 0 antes do `Mark`, sem
+  `sleep` (também em `captura_bidirecional_grava_arquivo_completo` e
+  `status_relata_contagens_que_batem_com_o_arquivo`). `cargo test -p wyd-server --test integracao`
+  verde 10 vezes seguidas.
+- **Limite:** o lock `ARRANQUE` serializa apenas o arranque dos e2e do mesmo binário de teste; os
+  testes de sistema usam `:0` e endereços publicados, sem reutilizar portas entre processos. A
+  cobertura de 92,10% é a medição do comando acima no estado atual.
+
+## 27. Timeouts e limites de entrada nos listeners HTTP do processo (2026-12-18)
+
+- **Problema:** no HTTP das sondas (`adaptador/entrada/http/mod.rs`), a linha e os cabeçalhos eram
+  lidos sem teto e `Content-Length` era usado direto em `vec![0u8; tamanho]`, sem timeout de
+  leitura/escrita; um pedido não confiável na porta 80/7101 podia prender a thread do atendimento
+  ou tentar alocar um corpo arbitrário (processo abortado em falha de alocação). O controle TLS já
+  tinha handshake de 5 s, mas lia o pedido HTTP sem prazo depois do handshake; `/metrics` já tinha
+  timeout de 10 s, mas lia a linha de requisição sem teto. O risco `controle sem timeout` do plano
+  de camadas (`reorganizacao-em-camadas.md` §8) ainda não estava coberto no atendimento HTTP.
+- **Decisão:** os listeners HTTP do processo usam `MAX_CABECALHO = 16 KiB` e `PRAZO_HTTP = 2 s`
+  (leitura e escrita em `http/mod.rs`; prazo total de atendimento no controle TLS) e
+  `MAX_CORPO_SONDAS = 8 KiB` nas sondas; cabeçalho ou corpo acima do teto recebe `413` com
+  `{"erro":"cabecalho_grande"}`/`{"erro":"corpo_grande"}` sem ler o corpo nem alocar o tamanho
+  declarado. A leitura usa `Read::take` nas sondas e `ler_linha_limitada` em `/metrics`, então uma
+  linha sem `\n` também para no teto. O controle TLS mantém o `MAX_CORPO` (8 KiB) próprio; a sonda
+  de prontidão é consultada só depois de o pedido ser lido, não antes. O prazo de handshake (5 s)
+  e o timeout de 10 s de `/metrics` não mudam.
+- **Provas:** `tests/integracao/controle_http.rs` ganhou
+  `sondas_recusam_cabecalho_e_corpo_a_cima_do_teto_sem_alocar` (`Content-Length` absurdo e cabeçalho
+  acima de 16 KiB respondem 413 e o servidor continua atendendo `/health` 200) e
+  `conexao_ociosa_e_encerrada_pelo_timeout_sem_prender_thread` (conexão ociosa fecha no timeout e
+  não impede `/health`); `metricas::testes::leitura_de_linha_respeita_o_teto_de_cabecalho` prova o
+  corte da linha em 16 KiB; `tests/controle_tls.rs::cliente_lento_e_encerrado_pelo_timeout_de_atendimento`
+  prova em TLS real que o pedido incompleto é encerrado após o prazo sem enfileirar comando.
+  Contagens atuais (2026-12-18, após §28): 314 testes verdes sem `pg` (246 lib, 0 main, 21 contrato,
+  6 `controle_tls`, 11 e2e, 30 integração) e 328 com `--features pg` (+14 sistema); 140 `.rs` em
+  `src/` (19666 linhas; maior `bootstrap/servicos.rs` e `adaptador/entrada/cpsock/testes_rede.rs`,
+  300), 168 funções públicas, 25 arquivos em `tests/`; `cargo fmt --all -- --check`, `cargo clippy -p
+  wyd-server --all-targets -- -D warnings`, `cargo test -p wyd-server --all-targets`, `make doc-build`
+  e `git diff --check` verdes; sem alteração de CI, sem scripts em `wyd-ops`, sem gate e sem
+  commit/push.
+- **Limite:** cada conexão HTTP ainda é atendida em thread própria sem teto de admissão; o timeout
+  de 2 s limita a ocupação por conexão, mas não limita a taxa de aceite (o CPSock tem o perfil
+  medido).   Os testes PostgreSQL reais não foram executados nesta passada sem `postgres` descartável.
+
+## 28. Revisão de ECAP, peer A1 e controle local (2026-12-18)
+
+- **Problema:** no peer (`adaptador/captura/peer/mod.rs`), o primeiro frame usava o timeout de leitura
+  por `read` (`ler_ate`), então um cliente em conta-gotas estendia o handshake além de `ocioso` e o
+  timeout de cliente ocioso virava `Erro::Io(WouldBlock/TimedOut)`; a escrita não armava timeout. No
+  ECAP (`adaptador/captura/ecap/sessao.rs`), `laco_de_retransmissao` só marcava `client_eof`/`peer_eof`
+  e continuava até a ociosidade (20 s) ou o máximo (120 s), sem a drenagem de 5 s da spec §2; um erro
+  do laço propagava por `?` antes do `shutdown`, deixando as duas bombas presas nos sockets; e o
+  bombeamento não meia-fechava o destino em erro de leitura. No controle local (`bin/ecap/{sessao,consola}.rs`),
+  o atendimento era serial (uma conexão ociosa prendia `status`/`stop` por até 5 s, fazendo o CLI
+  expirar em 2 s) e `read_line` não tinha teto (linha sem `\n` alocava até o timeout).
+- **Decisão:** o peer usa um prazo total único (`ocioso`) para header+corpo do primeiro frame
+  (`restante_ate` + `set_read_timeout` com o restante), em que timeout encerra com `Ok(false)` sem
+  `E_IO`, e arma `set_write_timeout`; o ECAP drena por até 5 s após `client_eof`, encerra em
+  `peer_eof` (inclusive se vier depois de `client_eof`), usa `error` no canal desconectado,
+  meia-fecha o destino ao fim do bombeamento, desliga os dois sockets e faz `join` das bombas no
+  sucesso e no erro do laço; `relatorio::fechar` evita marca repetida. O `--control` lê no máximo 4 KiB
+  por linha (`Read::take`), arma timeout de escrita e atende cada conexão em thread própria, com
+  `join` dos atendimentos antes de o processo sair para preservar o ack de `stop`/`abort`.
+- **Provas:** 6 testes novos demonstrados falhando antes: `tests/integracao/peer_a1.rs::{
+  cliente_ocioso_encerra_o_peer_sem_erro, primeiro_frame_em_conta_gotas_respeita_o_prazo_total}`;
+  `tests/integracao/ecap.rs::{peer_eof_encerra_sessao_com_incompleta,
+  cliente_eof_limita_drenagem_e_encerra_sessao, controle_ocioso_nao_prende_outro_comando,
+  linha_de_controle_sem_tamanho_nao_prende_o_canal}`. Os 3 testes unitários antigos do peer foram
+  movidos para `tests/integracao/peer_a1.rs` para manter `peer/mod.rs` em 285 linhas. Contagens no
+  estado atual: 314 testes verdes sem `pg` (246 lib, 0 main, 21 contrato, 6 `controle_tls`, 11 e2e,
+  30 integração) e 328 com `--features pg` (+14 sistema); 140 `.rs` em `src/` (19666 linhas; maiores
+  `bootstrap/servicos.rs` e `adaptador/entrada/cpsock/testes_rede.rs`, 300), 168 funções públicas, 25
+  arquivos em `tests/`. `cargo fmt -p wyd-server -- --check`, `cargo clippy -p wyd-server --all-targets
+  -- -D warnings`, `cargo test -p wyd-server --all-targets [--features pg]` e `git diff --check`
+  verdes; sem alteração de CI, sem scripts em `wyd-ops`, sem gate e sem commit/push.
+- **Limite:** o `--control` continua loopback e sem teto de admissão de threads (cada atendimento é
+  limitado por 5 s de leitura/escrita); o ECAP continua com uma sessão por processo; a captura real A1
+  e a segunda leitura seguem pendentes. Os testes PostgreSQL reais não foram executados sem banco
+  descartável (os 14 de sistema retornam sem DSN; os demais alvos rodaram com e sem `--features pg`).

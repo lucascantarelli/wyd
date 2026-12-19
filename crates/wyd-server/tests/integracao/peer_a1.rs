@@ -8,10 +8,13 @@ use std::io::{Read, Write};
 use std::net::TcpStream;
 use std::path::{Path, PathBuf};
 use std::sync::mpsc;
-use std::time::{Duration, SystemTime, UNIX_EPOCH};
+use std::time::{Duration, Instant, SystemTime, UNIX_EPOCH};
 
 use wyd_server::adaptador::captura::ecap::{capturar, verificar, Comando, Config, Evento, Resumo};
-use wyd_server::adaptador::captura::peer::{servir, Pronto};
+use wyd_server::adaptador::captura::peer::{
+    responder, servir, servir_com_ociosidade, validar_listen, Pronto, ResumoPeer, HEADER_SIZE,
+    PROCEDENCIA,
+};
 
 fn raiz_temp(nome: &str) -> PathBuf {
     let n = SystemTime::now()
@@ -165,4 +168,91 @@ fn conferir_marcas(resumo: &Resumo) {
             resumo.marcas
         );
     }
+}
+
+#[test]
+fn listen_recusa_fora_de_loopback() {
+    assert!(validar_listen("127.0.0.1:0").is_ok());
+    assert!(validar_listen("0.0.0.0:9000").is_err());
+    assert!(validar_listen("[::]:9000").is_err());
+    assert!(validar_listen("localhost:9000").is_err());
+    assert!(validar_listen("256.0.0.1:1").is_err());
+}
+
+#[test]
+fn peer_sem_conexao_encerra_na_ociosidade() {
+    let (tx, rx) = mpsc::channel();
+    let inicio = Instant::now();
+    let resumo = servir_com_ociosidade("127.0.0.1:0", tx, Duration::from_millis(200))
+        .expect("peer sem conexão não deve falhar");
+    assert!(rx.recv_timeout(Duration::from_secs(1)).is_ok());
+    assert_eq!(resumo, ResumoPeer::default());
+    assert!(inicio.elapsed() < Duration::from_secs(3));
+}
+
+#[test]
+fn resposta_e_header_puro_com_keyword_e_id_do_cliente() {
+    let mut pedido = [0u8; HEADER_SIZE];
+    pedido[0..2].copy_from_slice(&20u16.to_le_bytes());
+    pedido[2] = 7;
+    pedido[3] = 0xff;
+    pedido[4..6].copy_from_slice(&0x0002u16.to_le_bytes());
+    pedido[6..8].copy_from_slice(&0x0102u16.to_le_bytes());
+    let r = responder(&pedido);
+    assert_eq!(u16::from_le_bytes([r[0], r[1]]), HEADER_SIZE as u16);
+    assert_eq!(r[2], 7);
+    assert_eq!(r[3], 0, "checksum é H e não se inventa");
+    assert_eq!(u16::from_le_bytes([r[4], r[5]]), 0);
+    assert_eq!(u16::from_le_bytes([r[6], r[7]]), 0x0102);
+    assert_eq!(PROCEDENCIA, "H");
+}
+
+/// Cliente que conecta e não envia nada encerra pelo timeout sem virar erro.
+#[test]
+fn cliente_ocioso_encerra_o_peer_sem_erro() {
+    let (tx, rx) = mpsc::channel();
+    let peer = std::thread::spawn(move || {
+        servir_com_ociosidade("127.0.0.1:0", tx, Duration::from_millis(200))
+    });
+    let pronto = rx.recv_timeout(Duration::from_secs(5)).unwrap();
+    let _cliente = TcpStream::connect(&pronto.listen).unwrap();
+    let resumo = peer
+        .join()
+        .unwrap()
+        .expect("timeout de leitura do primeiro frame não é erro de I/O");
+    assert_eq!(resumo, ResumoPeer::default());
+}
+
+/// Enviar o primeiro frame em conta-gotas não pode estender o prazo total do handshake.
+#[test]
+fn primeiro_frame_em_conta_gotas_respeita_o_prazo_total() {
+    let (tx, rx) = mpsc::channel();
+    let peer = std::thread::spawn(move || {
+        servir_com_ociosidade("127.0.0.1:0", tx, Duration::from_millis(200))
+    });
+    let pronto = rx.recv_timeout(Duration::from_secs(5)).unwrap();
+    let mut cliente = TcpStream::connect(&pronto.listen).unwrap();
+    let inicio = Instant::now();
+    let escritor = std::thread::spawn(move || {
+        let mut frame = [0u8; 20];
+        frame[0] = 20;
+        for byte in frame {
+            if cliente.write_all(&[byte]).is_err() {
+                break;
+            }
+            std::thread::sleep(Duration::from_millis(40));
+        }
+    });
+    let resumo = peer.join().unwrap().expect("peer deve encerrar pelo prazo");
+    let decorrido = inicio.elapsed();
+    let _ = escritor.join();
+    assert_eq!(
+        resumo.s2c, 0,
+        "peer não pode responder depois do prazo total: {resumo:?}"
+    );
+    assert_eq!(resumo.frames, 0, "não houve primeiro frame completo");
+    assert!(
+        decorrido < Duration::from_millis(650),
+        "o prazo total do handshake foi estendido pelo conta-gotas: {decorrido:?}"
+    );
 }

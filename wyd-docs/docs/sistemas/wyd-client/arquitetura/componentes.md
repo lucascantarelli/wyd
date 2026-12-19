@@ -79,7 +79,7 @@
 ## Árvore de código e de teste
 
 ```text
-src/ # planejamento; o código real não existe na árvore
+src/ # planejamento; a CLI real está em wyd-client/tools/
 ├── build-identity/       # versão + hash
 ├── capture-tool/ # CLI Rust implementada em wyd-client/tools/
 ├── anonymization/        # remoção de PII
@@ -97,5 +97,5 @@ tests/
 └── propriedade/         # fuzz de manifesto
 ```
 
-*Página de arquitetura. A CLI `wyd-captura` está em `wyd-client/tools/` (membro do workspace, 39 testes verdes em 2026-12-18, com suporte a duas sessões de ECAP em loopbacks distintos e guarda que recusa `--client-dir` já adaptado ou compartilhado entre duas sessões antes de gravar o backup); o binário do cliente 7662 continua fora do git; o uso técnico foi autorizado por decisão do
+*Página de arquitetura. A CLI `wyd-captura` está em `wyd-client/tools/` (membro do workspace, 51 testes verdes em 2026-12-18, com suporte a duas sessões de ECAP em loopbacks distintos, guarda que recusa `--client-dir` já adaptado ou compartilhado entre duas sessões antes de gravar o backup e cliente TCP de controle em `src/controle.rs` com prazos de conexão, escrita, leitura e total, teto de resposta de 64 KiB e `ErroControle` tipificado); o binário do cliente 7662 continua fora do git; o uso técnico foi autorizado por decisão do
 dono e a captura real depende de operador e segunda leitura; `LCLI-03` fechou como decisão de escopo/registro em 2026-12-16 e a captura real segue evidência operacional pendente.*

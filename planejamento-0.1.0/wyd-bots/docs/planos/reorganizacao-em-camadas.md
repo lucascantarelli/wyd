@@ -4,9 +4,20 @@
 > Público: desenvolvimento, arquitetura e QA do `wyd-bots`
 > Dono: equipe do `wyd-bots`
 > Base: [manual de domínio](../../../wyd/README.md); [canais e cidadania](../../../wyd/canais-e-cidadania.md); [reorganização do `wyd-server`](../../../wyd-server/docs/planos/reorganizacao-em-camadas.md); [reorganização do `wyd-core`](../../../wyd-core/docs/planos/reorganizacao-em-camadas.md); [reorganização do `wyd-sim`](../../../wyd-sim/docs/planos/reorganizacao-em-camadas.md); [reorganização do `wyd-db`](../../../wyd-db/docs/planos/proposta-reorganizacao-em-camadas.md); [reorganização do `wyd-admin`](../../../wyd-admin/docs/planos/reorganizacao-em-camadas.md); [reorganização do `wyd-portal`](../../../wyd-portal/docs/planos/reorganizacao-em-camadas.md)
-> Revisado em: 2026-12-17
+> Revisado em: 2026-12-18
 
 **Estado:** aceito (2026-12-15). As fases `B0`, `B1`, `B2` e `B3` foram aplicadas em 2026-12-15: `environment` virou `porta/ambiente` + `adaptador/ambiente/local`, a matriz de cenários está em `componentes.md`, os testes de contrato/sistema cobrem limites, relatórios fixos, servidor falso, falha isolada e despacho dos três cenários e `modelo/` e `dominio/` foram extraídos puros, sem rede; na `B3` `porta/{ambiente,cliente_jogo,relogio,saida_relatorio}`, `adaptador/cliente/http` e `aplicacao/{executar_cenario,executar_carga,executar_convivencia}` foram criados, `bootstrap/{configuracao,processo}` passou a ler `WYD_BOTS_*` e compor as portas, os módulos antigos (`qa_bot`, `load_bot`, `coexistence_bot`, `scenario_runner`, `config`, `http`) foram removidos e os dublês provam execução isolada e falha de um bot sem derrubar o lote. A `B4` foi aplicada em 2026-12-16: `porta/cliente_cpsock` e `adaptador/cliente/cpsock` falam login CPSock com o codec/payloads do `wyd-protocol`, o teste `tests/cpsock.rs` roda o adaptador real do `wyd-server` em loopback (aceite e recusa, sem `sleep`), e o formato texto/JSON e o hash saíram de `reporting` para `adaptador/relatorio/{texto,json}`; o piso de cobertura do CI não foi alterado nesta fila (CI intacto). A `B5` foi aplicada em 2026-12-16 no contrato disponível: `modelo/cenario` ganhou `CenarioLogin`/`CenarioMovimento`, `porta/cliente_cpsock` ganhou `PortaDeClienteCpsock::mover` e `ResultadoMovimento`, `adaptador/cliente/cpsock` fala seleção (`CharacterLogin`) e passo (`Action`), `aplicacao/{executar_login,executar_movimento}` avaliam o desfecho e `bootstrap/jogo` expõe `login` e `movimento`; `tests/jogo.rs` prova feliz, recusa, isolamento e o caminho feliz da CLI `login`/`movimento` contra o adaptador CPSock real do `wyd-server` em loopback, sem `sleep`; combate, skill, item, trade, quest, morte e canal ficam `H` em `LBOT-05`. A `B6` foi aplicada em 2026-12-16: `tests/contrato/guardas.rs` (4 testes, registrado em `tests/contrato.rs`) guarda importação entre camadas, dependências (`wyd_sim`/`wyd_protocol` só em `adaptador/`), termos proibidos por camada e o teto de 300 linhas, com prova sintética de violação de importação e de 300 aceito/301 reprovado pelo nome (`dominio/grande.rs (301 linhas)`); no marco da B6, `cargo test -p wyd-bots` teve 59 testes verdes (31 lib, 11 contrato, 2 cpsock, 4 jogo, 11 sistema), `cargo doc --no-deps` ficou verde, métricas, plano de testes e manual de uso (`modulos.md`) foram atualizados e o plano `B0`–`B6` está concluído (CI intacto).
+
+**Revisão de 2026-12-18 (`V`):** o cliente HTTP ganhou `ConfiguracaoHttp` (prazos de conexão,
+recebimento e total e limite de corpo configuráveis), leitura em streaming e erro tipificado
+`ErroHttp` (cabeçalho incompleto e corpo menor que `Content-Length` viram `Leitura`); o cliente CPSock
+ganhou prazo total único em `cpsock/prazo.rs` (conta-gotas e atraso entre fases viram `prazo total
+esgotado`, com 2 testes novos em `tests/cpsock.rs`); a árvore fechou com 37 `.rs` em `src/` (2719
+linhas; maior `adaptador/cliente/cpsock.rs`, 281), 6 `.rs` de teste (2120 linhas) e 79 testes verdes
+(33 lib, 11 contrato, 12 cpsock, 5 jogo, 18 sistema). O gateway e os demais clientes HTTP do `wyd-portal` foram endurecidos em 2026-12-18; o cliente TCP de controle
+de `wyd-client/tools` (`responder`) também foi endurecido em 2026-12-18 (`src/controle.rs`, prazos
+de conexão, escrita, leitura e total, teto de resposta e `ErroControle` tipificado, 51 testes verdes
+no CLI), sem próximo candidato registrado da revisão completa.
 
 **Início do planejamento (2026-12-14).** As 17 perguntas de aceite foram respondidas
 ([`checklist-aceite-donos.md`](../../../checklist-aceite-donos.md) §3.2). O plano foi aceito em
@@ -65,12 +76,12 @@ find crates/wyd-bots/tests -type f
 
 | Fato | Medição |
 |---|---|
-| arquivos em `src/` | 35 arquivos `.rs` (medido em 2026-12-17) |
-| maior módulo | `adaptador/cliente/cpsock.rs`, com 288 linhas |
+| arquivos em `src/` | 37 arquivos `.rs` (medido em 2026-12-18) |
+| maior módulo | `adaptador/cliente/cpsock.rs`, com 281 linhas |
 | módulos acima de 300 linhas | nenhum |
 | módulos de uma linha | nenhum (`environment` virou porta + adaptador na `B0`) |
 | dependências de produção | `wyd-sim` (hash FNV-1a) e `wyd-protocol` (codec e payloads do cliente CPSock na `B4`/`B5`) |
-| testes | `tests/contrato.rs` (com `tests/contrato/guardas.rs`), `tests/sistema.rs`, `tests/cpsock.rs` e `tests/jogo.rs` (fixture `tests/jogo/suporte.rs`); 6 `.rs` de teste (1816 linhas) e 68 testes verdes (31 lib, 11 contrato, 10 cpsock, 5 jogo, 11 sistema) (medido em 2026-12-17) |
+| testes | `tests/contrato.rs` (com `tests/contrato/guardas.rs`), `tests/sistema.rs`, `tests/cpsock.rs` e `tests/jogo.rs` (fixture `tests/jogo/suporte.rs`); 6 `.rs` de teste (2120 linhas) e 79 testes verdes (33 lib, 11 contrato, 12 cpsock, 5 jogo, 18 sistema) (medido em 2026-12-18) |
 
 ### 2.1 O que cada área cobre
 
@@ -79,7 +90,7 @@ find crates/wyd-bots/tests -type f
 | cenário | `modelo/cenario` + `aplicacao/{executar_cenario,executar_login,executar_movimento}` | dado puro, despacho e casos de uso separados (`B3`/`B5`) |
 | passo e expectativa | `modelo/{passo,expectativa}` | `Passo`, `PassoQa` e `CENARIO_PROCESSO` sem rede |
 | portas | `porta/{ambiente,cliente_cpsock,cliente_jogo,relogio,saida_relatorio}` | contratos de cliente CPSock/HTTP, relógio, saída e composição (`B3`/`B4`/`B5`) |
-| cliente HTTP | `adaptador/cliente/http` | `ClienteHttp` implementa `PortaDeCliente` com prazo e status (`B3`) |
+| cliente HTTP | `adaptador/cliente/http` | `ClienteHttp` implementa `PortaDeCliente` com `ConfiguracaoHttp` (prazos de conexão, recebimento e total e teto de corpo), leitura em streaming e `ErroHttp` tipificado (`B3`, endurecido em 2026-12-18) |
 | cliente CPSock | `adaptador/cliente/cpsock` | `ClienteCpsock` implementa `login` e `mover` com `INITCODE`, `AccountLogin`, `CharacterLogin`, `Action`, ofuscação e checksum estrito; valida `CNFAccountLogin`, `CNFCharacterLogin`, `CreateMob`, `CharacterLoginFail` e `Action` pelos tipos do protocolo (`B4`/`B5`) |
 | relatório | `adaptador/relatorio/{texto,json}` | formato texto/JSON e hash FNV-1a separados de `reporting`; texto de login/movimento sem credencial (`B4`/`B5`) |
 | aplicação | `aplicacao/{executar_cenario,executar_carga,executar_convivencia,executar_login,executar_movimento}` | QA, carga, convivência, login e movimento recebem portas; falha isolada (`B3`/`B5`) |
@@ -128,7 +139,7 @@ dependência `wyd-net` continua fora: o bot não abre transporte próprio nesta 
 
 ### 3.1 Teto de arquivo e exceção declarada
 
-Não há exceção ao teto de 300 linhas nesta proposta: o maior módulo tem 288 linhas, abaixo do teto,
+Não há exceção ao teto de 300 linhas nesta proposta: o maior módulo tem 281 linhas, abaixo do teto,
 e o relatório vira pasta antes de crescer. O alvo de leitura é **150 linhas** (`Q18` = A): passar de 150
 não reprova arquivo; reprova só o teto de 300, pela guarda `tests/contrato/guardas.rs` da `B6`.
 
@@ -160,6 +171,8 @@ crates/wyd-bots/src/
 ├── adaptador/
 │   ├── cliente/               protocolo real ou dublê
 │   │   ├── cpsock.rs
+│   │   ├── cpsock/
+│   │   │   └── prazo.rs
 │   │   └── http.rs
 │   ├── ambiente/              processo e rede
 │   │   └── local.rs
@@ -240,7 +253,7 @@ fase só fecha com o dono do número refletindo o crate.
 | unidade | domínio e aplicação | veredito, expectativa, invariante e casos de login/movimento com porta dublê |
 | contrato | `tests/contrato.rs` (inclui `tests/contrato/guardas.rs`) | entrada de cenário, portas e formato de relatório; importação entre camadas, dependências/termos e teto de 300 por nome |
 | integração (sistema) | `tests/sistema.rs` | execução com dublê de cliente/relógio e falha isolada |
-| e2e | `tests/cpsock.rs` e `tests/jogo.rs` | bot real contra servidor real em loopback: login e movimento (feliz, recusa e isolamento), sem `sleep`; `tests/cpsock.rs` cobre checksum inválido, `Size` fora da faixa, `CNFAccountLogin` curto, opcode inesperado, `AlreadyPlaying` com corpo, seleção recusada, corpo de seleção inválido, `ClientTick` divergente, login recusado no movimento, opcodes inesperados na seleção/passo e corpos inválidos de recusa/`CreateMob`/`Action`; `tests/jogo.rs` cobre o caminho feliz da CLI `login`/`movimento` e recusa argumento inválido/credencial ausente sem expor senha |
+| e2e | `tests/cpsock.rs` e `tests/jogo.rs` | bot real contra servidor real em loopback: login e movimento (feliz, recusa e isolamento), sem `sleep`; `tests/cpsock.rs` cobre checksum inválido, `Size` fora da faixa, `CNFAccountLogin` curto, opcode inesperado, `AlreadyPlaying` com corpo, seleção recusada, corpo de seleção inválido, `ClientTick` divergente, login recusado no movimento, opcodes inesperados na seleção/passo e corpos inválidos de recusa/`CreateMob`/`Action` e prazo total em conta-gotas/entre fases; `tests/jogo.rs` cobre o caminho feliz da CLI `login`/`movimento` e recusa argumento inválido/credencial ausente sem expor senha |
 | carga | `aplicacao/executar_carga` | taxa, conexão e tempo de resposta dentro do limite |
 | convivência | `aplicacao/executar_convivencia` | dois bots não corrompem estado um do outro |
 

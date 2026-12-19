@@ -2,7 +2,7 @@
 > Público: QA, arquitetura e desenvolvimento do `wyd-bots`
 > Dono: equipe do `wyd-bots`
 > Base: [`reorganizacao-em-camadas.md`](docs/planos/reorganizacao-em-camadas.md); [`lacunas.md`](lacunas.md); [`requisitos.md`](docs/specs/requisitos.md); [`proposta-decisoes-bots.md`](docs/proposta-decisoes-bots.md); `crates/wyd-bots/`
-> Revisado em: 2026-12-17
+> Revisado em: 2026-12-18
 
 **Estado:** execução. As fatias `F1`–`F3` foram entregues em **2026-12-04** (QA de processo, carga e
 convivência). O plano de camadas foi aceito em 2026-12-15 e a fase `B0` foi aplicada no mesmo dia:
@@ -20,15 +20,24 @@ combate, skill, item, trade, quest, morte e canal ficam `H` em `LBOT-05`. A `B6`
 2026-12-16: `tests/contrato/guardas.rs` (4 testes, registrado em `tests/contrato.rs`) guarda importação
 entre camadas (inclui `lib.rs`/`main.rs`), dependências/termos por camada (inclui `sqlx`) e o teto de
 300 linhas que reprova pelo nome, com prova sintética de 300 aceito/301 reprovado
-(`dominio/grande.rs (301 linhas)`). São 68 testes verdes (31 lib, 11 contrato,
-10 cpsock, 5 jogo, 11 sistema; 35 `.rs` em `src/` com 2339 linhas, maior `adaptador/cliente/cpsock.rs`
-com 288 linhas; 6 `.rs` de teste com 1816 linhas); `tests/jogo.rs` também prova argumento inválido e
+(`dominio/grande.rs (301 linhas)`). São 79 testes verdes (33 lib, 11 contrato,
+12 cpsock, 5 jogo, 18 sistema; 37 `.rs` em `src/` com 2719 linhas, maior `adaptador/cliente/cpsock.rs`
+com 281 linhas; 6 `.rs` de teste com 2120 linhas); `tests/jogo.rs` também prova argumento inválido e
 credencial ausente da CLI sem expor senha, além do caminho feliz da CLI `login`/`movimento`. A revisão
 de 2026-12-17 acrescentou 9 testes no total: 6 de protocolo no cliente CPSock (checksum, tamanho/opcode,
 `AlreadyPlaying`, seleção recusada, corpo inválido e tick divergente), 2 de erro de `mover` (login
-recusado/opcodes inesperados e corpos inválidos) e 1 da CLI feliz de `login`/`movimento`, total 68. O plano `B0`–`B6` está concluído e não há próximo
+recusado/opcodes inesperados e corpos inválidos) e 1 da CLI feliz de `login`/`movimento` (68 ao fim
+da revisão de 2026-12-17). O plano `B0`–`B6` está concluído e não há próximo
 item desbloqueado no `wyd-bots`; `LBOT-05` segue `H`, `LBOT-03` segue como medição de jogo e a captura
-real segue pendência operacional. O piso de cobertura do CI não foi alterado nesta fila (CI intacto).
+real segue pendência operacional. Em 2026-12-18 o cliente HTTP foi endurecido com prazos de conexão,
+recebimento e total, teto de corpo em streaming e `ErroHttp` tipificado (9 testes novos no cliente
+HTTP: 7 em `tests/sistema.rs` e 2 adicionais em `http/testes.rs`), e o cliente CPSock ganhou prazo
+total único em `cpsock/prazo.rs`, com 2 testes novos em `tests/cpsock.rs` para resposta em conta-gotas
+e atraso entre fases (79 no total); o gateway e os demais clientes HTTP do `wyd-portal` foram
+endurecidos na mesma data, e o cliente TCP de controle de `wyd-client/tools` (`responder`) também
+foi endurecido em 2026-12-18 (`src/controle.rs`, prazos de conexão, escrita, leitura e total, teto de
+resposta e `ErroControle` tipificado); não há próximo candidato registrado da revisão completa. O piso de cobertura do CI não foi alterado nesta fila
+(CI intacto).
 
 ## 1. Escopo
 
@@ -38,7 +47,7 @@ Robôs de QA: cenário, bot, ambiente, execução e relatório, sem acoplar o te
 ## 2. O que existe
 
 As medições de módulo, teste e cobertura estão na §2 do
-[`reorganizacao-em-camadas.md`](docs/planos/reorganizacao-em-camadas.md) (`V`, 2026-12-16). Esta página
+[`reorganizacao-em-camadas.md`](docs/planos/reorganizacao-em-camadas.md) (`V`, 2026-12-18). Esta página
 não repete número.
 
 ## 3. Decisões do dono (2026-12-14)
@@ -98,7 +107,7 @@ não repete número.
 ```bash
 cargo fmt --all --check
 cargo clippy --all-targets --all-features -- -D warnings
-cargo test -p wyd-bots                        # 68 testes: lib, contrato, cpsock, jogo e sistema
+cargo test -p wyd-bots                        # 79 testes: lib, contrato, cpsock, jogo e sistema
 cargo doc --no-deps
 make doc-build                                # link e âncora do site
 git diff --check

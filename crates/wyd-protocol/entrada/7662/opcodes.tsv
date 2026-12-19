@@ -1,6 +1,6 @@
 # versao 7662
 # fonte: Basedef.h v7662, 198 constantes _MSG_*; direcao de CreateItem ajustada em AUD-02/DIV-02
-# colunas: constante<TAB>variante<TAB>wire_hex<TAB>fluxos<TAB>observacao
+# colunas: constante<TAB>variante<TAB>wire_hex<TAB>fluxos<TAB>observacao (fluxos e observacao opcionais)
 _MSG_MessagePanel	MessagePanel	0x0101	Game2Client
 _MSG_MessageBoxOk	MessageBoxOk	0x0102	Game2Client
 _MSG_CNFAccountLogin	CNFAccountLogin	0x010a	Game2Client

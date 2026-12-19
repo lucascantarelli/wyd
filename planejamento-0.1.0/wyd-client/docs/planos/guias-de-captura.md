@@ -4,13 +4,16 @@
 > Público: operador da captura, QA da segunda leitura e `wyd-protocol`
 > Dono: equipe do `wyd-client` (guias); a matriz e a ordem são de [`programa-de-captura.md`](programa-de-captura.md); o procedimento de A1 é de [`roteiro-manual-de-captura-a1.md`](roteiro-manual-de-captura-a1.md); os princípios são de [`como-capturar.md`](../../../../wyd-docs/docs/sistemas/wyd-protocol/goldens/como-capturar.md)
 > Base: ensaio a seco executado em 2026-12-04 nesta máquina; `endpoint-de-captura.md`; `lacunas.md` `LCLI-03`
-> Revisado em: 2026-12-18 (procedimento de dois clientes reais apontado para o roteiro §12; limites de referência citados em §3–§18)
+> Revisado em: 2026-12-19 (seção 19.5: primeira execução real do cliente 7662 após o ajuste de render
+target; registro incompleto porque o cliente abriu Login antes do TCP)
 
 **Estado:** proposto (2026-12-04) — guias escritos e o caminho automático **provado em ensaio**; nenhuma
-captura do cliente real foi executada. O ensaio usou cliente sintético e está registrado em §19 com a
-saída real. O procedimento de dois clientes reais com o servidor real está em
-[`roteiro-manual-de-captura-a1.md`](roteiro-manual-de-captura-a1.md) §12 (escrito em 2026-12-18, não
-executado).
+captura do cliente real está completa. O ensaio usou cliente sintético e está registrado em §19 com a
+saída real. A primeira execução real do cliente 7662 ocorreu em 2026-12-19 depois de destravar o render
+target e ficou como **registro incompleto** (§19.5): o cliente chegou ao Login sem abrir socket, e a
+sessão seguiu o critério de parada sem digitar credencial. O procedimento de dois clientes reais com o
+servidor real está em [`roteiro-manual-de-captura-a1.md`](roteiro-manual-de-captura-a1.md) §12 (escrito
+em 2026-12-18, não executado).
 
 ## 1. Como ler cada guia
 
@@ -501,6 +504,41 @@ verify_exit=3
 | `ficha.md` sem data/hora UTC e sem campos para o operador | `started_at_utc` no estado da sessão e na ficha; tabela de marcas e seção de segunda leitura |
 | texto fixo "Sem `handshake_end`..." mesmo em captura completa | frase condicional ao resultado |
 | guia não deixava claro que `mark handshake_end` é o que torna a captura completa | §4 deste guia e §6 do roteiro |
+
+### 19.5 Primeira execução real do cliente 7662 — 2026-12-19 (registro)
+
+**Render target destravado.** O `WYD.exe` 7662 cria as seis texturas de render target com
+`D3DPOOL_MANAGED` (`pool=1`), combinação recusada pelo Direct3D 9 moderno com `D3DERR_INVALIDCALL`
+(`0x8876086c`), o que gerava `Error in Init Render Target Texture` e deixava a janela sem desenhar.
+O `WYDLauncher.exe` novo (release `x86_64-pc-windows-gnu`, `ab328ef1…`, com a guarda de execução)
+aplica em tempo de execução a troca dos seis imediatos para `D3DPOOL_DEFAULT` (`pool=0`) por um
+processo auxiliar do próprio launcher e restaura o `WYD.exe` original quando o último cliente
+termina. Antes de ajustar, grava o backup `WYD.exe.original-wydlauncher`; a escrita é serializada
+por `WYDLauncher.guarda.lock` e cada auxiliar segura uma trava compartilhada em
+`WYDLauncher.execucao.lock`, então vários clientes compartilham o ajuste e só o último a sair
+restaura o original. Se o auxiliar cair, o backup fica na pasta para recuperação manual e a
+execução seguinte restaura o original ao fechar o cliente. Em disco, o `WYD.exe` permaneceu original
+(`04c9d2a1…27ddf8`) no início e no fim da sessão válida. O launcher foi instalado em
+`D:\wyd-client\client\WYDLauncher.exe`, com `WebView2Loader.dll` ao lado (build GNU); versões
+anteriores ficaram em `D:\wyd-client\WYDLauncher.antigo-2026-12-04.exe` e
+`D:\wyd-client\WYDLauncher.antes-guarda-2026-12-19.exe`.
+
+**Execução real.** O launcher abriu com `CLIENTE ENCONTRADO`, o botão JOGAR iniciou o cliente com a
+janela de seleção de servidor renderizada (`WYD.log` só com `VertexShader HW Accel Enabled`), o grupo 1
+/ canal 1 (`WYD-1`) foi selecionado e `Conectar` abriu a tela de **Login** (`ID` e `Senha`) do cliente,
+sem abrir conexão TCP com o ECAP. O `status` ficou em `state=listening client=false c2s=0 s2c=0`;
+não houve credencial digitada e o cliente foi fechado antes do `stop`.
+
+| Sessão | Resultado medido | Situação |
+|---|---|---|
+| `a1-7662-2026-12-19-05` | `complete=false reason=stop records=4 c2s=0 s2c=0 client_changed=false`, marcas `capture_start,handshake_end,capture_stop`; `verify` exit 3; `serverlist.bin`/`sn.bin` restaurados (`d835aef9…`/`6ab77fae…`) | registro, não prova; o `handshake_end` foi marcado na ida para o Login, mas não houve byte nos dois sentidos |
+| `a1-7662-2026-12-19-04` | timeout `sem_cliente` com o cliente ainda aberto; `client_changed=true` | inválida como evidência, preservada; `WYD.exe` restaurado ao fechar o cliente depois |
+
+**Conclusão.** O ambiente gráfico deixou de ser bloqueio. A1 continua sem bruto porque o cliente 7662
+não abre o CPSock antes do envio do login — o mesmo resultado de `registro-do-cliente.md` §7.1. Para
+virar captura completa falta a decisão já registrada como entrada aberta (conta de teste em peer que
+responda ao CPSock ou aprovação escrita para sessão com credencial sintética, sem gravar senha/PIN) e,
+depois, a segunda leitura por QA designado.
 
 ## 20. O que estes guias não fazem
 

@@ -2,7 +2,7 @@
 
 use std::path::Path;
 
-use wyd_launcher::api::EntradaConfig;
+use wyd_launcher::api::{Api, EntradaConfig};
 
 use crate::adaptador::caminho::registrar_log;
 use crate::api_local;
@@ -16,7 +16,17 @@ use crate::estado::EstadoDaTela;
 /// errada não deixe `Config.bin` para trás e para que o cliente, que lê a configuração no boot,
 /// já suba com o que está no formulário (sem depender de o jogador ter clicado em Salvar).
 pub fn jogar_em(dir: &Path, exe: &str, entrada: Option<&EntradaConfig>) -> Result<String, String> {
-    match api_local().jogar_com_observador(dir, exe, entrada, |conferencia| {
+    jogar_em_com(&api_local(), dir, exe, entrada)
+}
+
+/// Corpo do Jogar com a API injetada, para ser exercitado nos testes sem abrir processo real.
+pub fn jogar_em_com(
+    api: &Api,
+    dir: &Path,
+    exe: &str,
+    entrada: Option<&EntradaConfig>,
+) -> Result<String, String> {
+    match api.jogar_com_observador(dir, exe, entrada, |conferencia| {
         logar_integridade(dir, conferencia);
     }) {
         Ok(aberto) => {

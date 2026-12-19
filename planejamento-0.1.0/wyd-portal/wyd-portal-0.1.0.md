@@ -14,13 +14,18 @@
 >
 > Referência, nunca fonte: o prompt do portal (`wyd-portal-prompt.md`) é **orientação de produto**
 > (`H`); o que vale é o que está decidido no planejamento novo e no `wyd-db`. A última lacuna,
-> `LAC-POR-09`, fechou em 2026-11-23; o portal está em **0 abertas, 0 propostas e 9 fechadas**.
+> `LAC-POR-09`, fechou em 2026-11-23; o portal está em **0 abertas, 0 propostas e 10 fechadas** (`LAC-POR-10` fechou em 2026-12-06).
 >
 > Estado do conjunto (`V`, 2026-11-29): [`checklist-aceite-donos.md`](../checklist-aceite-donos.md) ·
 > decisões do dono: [`checklist-aceite-donos.md`](../checklist-aceite-donos.md) ·
 > inventário de issues: [`github-mapping.md`](../wyd-ops/docs/github-mapping.md) · lacunas:
 > [`lacunas.md`](lacunas.md). As 12 fatias `WYDPOR` foram entregues (`V`, 2026-12-04): F0 `#160` e
 > F1–F11 `#161`–`#171` fechadas antes ou pelo PR #336.
+>
+> Revisão de 2026-12-18 (`V`): 129 arquivos em `src/`, 22 em `tests/`, 25 testes unitários verdes em 3
+> arquivos; os clientes HTTP de saída do portal usam `src/adaptadores/saida/http/cliente.ts` com
+> prazos de conexão/recebimento/total e teto de corpo configuráveis (`WYD_HTTP_*`), erro tipificado e
+> leitura em streaming (`lacunas.md` §Revisão de 2026-12-18 — clientes HTTP de saída).
 
 ---
 

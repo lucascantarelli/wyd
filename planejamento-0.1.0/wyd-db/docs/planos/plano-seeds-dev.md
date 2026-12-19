@@ -6,9 +6,10 @@
 
 **Estado:** aceito (2026-12-13). O aceite liberou os quatro arquivos, já escritos em
 `crates/wyd-db/seeds/` e aplicados pelo `db-init` só com `WYD_DB_SEED=1` (`V`, 2026-12-13).
-`conteudo.sql` (catálogo, mundo, regras e quests), `dev.sql` (canais e `teste01`) e `staff.sql`
-(uma pessoa e 1–5 contas de jogo, lidas do `.env`) continuam sendo a base; os quatro seeds de
-ambiente leem essa base.
+`conteudo.sql` (catálogo, mundo, regras e quests), `dev.sql` (canais e a conta de teste de
+`WYD_SERVER_LOGIN_USER`) e `staff.sql` (uma pessoa e 1–5 contas de jogo, lidas do `.env`) continuam
+sendo a base; os quatro seeds de ambiente leem essa base. Login, senhas e PINs dos seeds vêm do
+`.env` via `db-init`; os seeds versionados não guardam hash literal de credencial.
 Onde o DDL limita o volume previsto (canal do launcher, torre de guilda, formato de skill aprendida),
 valem as linhas deste documento já ajustadas ao DDL.
 
@@ -28,8 +29,8 @@ valem as linhas deste documento já ajustadas ao DDL.
 
 ```text
 conteudo.sql  → catálogo, mundo, regras, quests           (já existe)
-dev.sql       → canal + pessoa teste01 + conta teste01     (já existe)
-staff.sql     → 1 pessoa (.env) + N contas admin1..adminN   (já existe)
+dev.sql       → canal + pessoa/conta de WYD_SERVER_LOGIN_USER (já existe; hashes do .env)
+staff.sql     → 1 pessoa (.env) + N contas admin1..adminN   (já existe; hashes do .env)
 portal.sql    → notícia, banner, guia, launcher, recompensa, donate
 personagens.sql → 10 personagens, atributos, skills, itens, guild
 mercado.sql   → carteira, anúncio, custódia, lance, transação, avaliação
@@ -148,7 +149,9 @@ consultas acima (`V`, 2026-12-13; modo local com `initdb`, sem Docker).
 ## 8. O que não entra
 
 - Conta, personagem ou saldo real; e-mail de pessoa real.
-- Senha ou PIN em texto; só hash argon2id, como em `dev.sql` e `staff.sql`.
+- Senha ou PIN em texto; só hash argon2id. `db-init` calcula os hashes de `dev.sql` e `staff.sql`
+  a partir do `.env` (`WYD_SERVER_LOGIN_*` e `WYD_ADMIN_*`); os seeds não guardam hash literal de
+  credencial.
 - Item fora do catálogo, skill fora da classe, data de produção.
 - Linha escrita só para fechar contagem, ou dado de outro ambiente copiado.
 

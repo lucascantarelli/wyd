@@ -4,7 +4,7 @@
 > Público: pesquisa (RE), arquitetura e QA
 > Dono: equipe do `wyd-client`
 > Base: `LPRT-10` (processo de captura), `goldens/como-capturar.md` (procedimento)
-> Revisado em: 2026-11-27
+> Revisado em: 2026-12-19 (seção 7.2: confirmação após o ajuste de render target, ainda sem socket antes do login)
 
 **Estado:** registro medido (`V`), 2026-11-22. Substitui qualquer estimativa anterior de tamanho,
 contagem ou build. **Não** é captura de protocolo: não há um byte de tráfego aqui.
@@ -28,7 +28,7 @@ contagem ou build. **Não** é captura de protocolo: não há um byte de tráfeg
 |---|---|
 | Sistema | Windows, estação de desenvolvimento do dono |
 | Raiz local | `wyd-client/files/` (ignorada pelo git) |
-| Versionado no git | 6 arquivos, todos da CLI em `wyd-client/tools/` (`Cargo.toml`, 3 em `src/`, 1 em `tests/` e `.gitkeep`); nenhum arquivo do cliente (`V`, 2026-12-07) |
+| Versionado no git | 7 arquivos versionados e `src/contas.rs` novo no working tree, todos da CLI em `wyd-client/tools/` (`Cargo.toml`, 5 em `src/` no estado atual, 1 em `tests/` e `.gitkeep`); nenhum arquivo do cliente (`V`, 2026-12-19) |
 | Data da medição | 2026-11-22 |
 
 ## 3. Totais
@@ -194,10 +194,10 @@ registro fixa é o **estado**:
 | Passo | Situação | Depende de |
 |---|---|---|
 | identidade do build-alvo | medida e promovida a alvo em 2026-11-23 | `Q-PRT-1`/`LPRT-09` (decidida); `LCLI-01` fecha nela |
-| ferramenta de gravação de tráfego | existe: CLI `wyd-captura` em `wyd-client/tools/`, restaurada em 2026-12-15 e membro do workspace (39 testes; suporte a duas sessões em loopbacks distintos desde 2026-12-17; guarda de `--client-dir` já adaptado ou compartilhado entre sessões desde 2026-12-18) | `LCLI-04` (D3–D6 decididos; implementação entregue) |
+| ferramenta de gravação de tráfego | existe: CLI `wyd-captura` em `wyd-client/tools/`, restaurada em 2026-12-15 e membro do workspace (56 testes; suporte a duas sessões em loopbacks distintos desde 2026-12-17; guarda de `--client-dir` já adaptado ou compartilhado entre sessões e cliente TCP de controle com prazos e erro tipificado desde 2026-12-18; `contas` gera/confere `contas.seed`/`contas.dev` a partir do `.env` desde 2026-12-19) | `LCLI-04` (D3–D6 decididos; implementação entregue) |
 | endpoint que aceita a conexão do cliente | existe: peer da opção A, `ECAP` e CLI no `wyd-server` (`lacunas.md` §5/§6); captura ainda não executada | operador/ambiente |
 | ficha de origem + anonimização | processo decidido (`LPRT-10`); QA designado: **Lucas Cantarelli** (dono do produto), que **não é o operador**; quem captura não assina; o nome do operador entra na ficha quando ela existir | `LCLI-03` fechada em 2026-12-16 como registro |
-| primeira captura aceita | **0 capturas** (tentativa medida em 2026-11-26 sem conexão CPSock; §7.1) | operador nomeado, ficha datada, `capture.wydcap`/`capture.sha256` e segunda leitura |
+| primeira captura aceita | **0 capturas** (tentativas medidas em 2026-11-26 e 2026-12-19 sem conexão CPSock; §7.1/§7.2) | operador nomeado, ficha datada, `capture.wydcap`/`capture.sha256` e segunda leitura |
 
 O endpoint e a ferramenta existem; a captura ainda não foi executada. Por isso `LPRT-03` e `LPRT-06`
 foram fechadas em 2026-12-16 como decisão de escopo/registro, mas a prova de byte e o golden seguem
@@ -227,6 +227,22 @@ login antes de qualquer artefato. Nem a conta nem o peer existem no repositório
 ficha continua pendente em `LCLI-03`. Sem uma das duas, `LPRT-03`/`LPRT-06` não têm bruto.
 
 **Evidência do estado:** `planejamento-0.1.0/wyd-ops/inventario-depreciacao.tsv` (CAP-01 e CAP-02).
+
+### 7.2 Confirmação após o ajuste de render target (2026-12-19, medida)
+
+| Passo | Execução | Resultado observado |
+|---|---|---|
+| 1. destravar o render | `WYDLauncher.exe` novo aplica em tempo de execução a troca dos seis `D3DPOOL_MANAGED` para `D3DPOOL_DEFAULT` no `WYD.exe` e restaura o original ao fechar o último cliente (backup e travas em `guias-de-captura.md` §19.5) | janela de seleção de servidor desenhada e `WYD.log` sem `Error in Init Render Target Texture`; `WYD.exe` original `04c9d2a1…27ddf8` no início e no fim |
+| 2. apontar e subir o ECAP | `wyd-captura start` com `--adapter serverlist-7662 --listen 127.0.0.1:8281` e `wyd-peer-a1` | `ready 127.0.0.1:8281`; `serverlist.bin`/`sn.bin` adaptados e depois restaurados (`d835aef9…`/`6ab77fae…`) |
+| 3. dirigir o cliente | launcher → JOGAR → servidor `WYD` → canal `WYD-1` → `Conectar` | abriu a tela de Login (`ID`/`Senha`) local, **sem conexão TCP**; `status` em `state=listening client=false c2s=0 s2c=0` |
+| 4. credencial | não executada (critério de parada do A1) | cliente fechado antes do `stop`; sessão `a1-7662-2026-12-19-05` ficou `complete=false reason=stop c2s=0 s2c=0 client_changed=false`; `verify` exit 3 |
+
+**O que a confirmação prova.** O bloqueio gráfico deixou de impedir a execução e o `WYD.exe` foi
+restaurado sem alteração permanente; o cliente continua sem abrir o CPSock antes do login. A entrada
+aberta do §7.1 permanece a mesma (conta de teste em peer que responda ao CPSock ou aprovação escrita
+para sessão com credencial sintética, sem gravar senha/PIN). A sessão `a1-7662-2026-12-19-04` fechou
+por timeout `sem_cliente` com o cliente aberto e ficou com `client_changed=true`; é registro inválido,
+não prova.
 
 ## 8. Como re-medir
 

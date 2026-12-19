@@ -4,7 +4,7 @@
 > Base: `wyd-server-0.1.0.md` §1, §3, §6; `wyd-portal/docs/specs/requisitos.md` (molde, não conteúdo)
 > Revisado em: 2026-12-02
 
-**Estado:** vigente (2026-12-17). Requisitos derivados da abertura; `LSRV-01`–`LSRV-05` fechadas e implementação entregue (`R0`–`R7`, 2026-12-17; 281 testes sem `pg`/295 com `pg`, login CPSock/seleção/entrada em cena/movimento; o listener CPSock de produção ecoa a sonda UDP de 4 bytes na mesma porta TCP/UDP desde 2026-12-17 e o Compose de dev publica `/serv00.htm` na porta 80 e o canal 2 no alias `127.0.0.2:8281`, `lacunas.md` §22/§23; a revisão da N3 do `wyd-net` (2026-12-17) fechou o recuo de aceite do listener CPSock (50 ms–1 s, logado e com recuperação) e a devolução de vaga total/cota por IP em socket real, com 10 testes em `cpsock/testes_rede.rs`); captura A1 e golden seguem pendentes.
+**Estado:** vigente (2026-12-18). Requisitos derivados da abertura; `LSRV-01`–`LSRV-05` fechadas e implementação entregue (`R0`–`R7`, 2026-12-17; 314 testes sem `pg`/328 com `pg`, login CPSock/seleção/entrada em cena/movimento, timeouts/limites HTTP e revisão de ECAP/peer A1/controle local em 2026-12-18 (`lacunas.md` §§27–28); o listener CPSock de produção ecoa a sonda UDP de 4 bytes na mesma porta TCP/UDP desde 2026-12-17 e o Compose de dev publica `/serv00.htm` na porta 80 e o canal 2 no alias `127.0.0.2:8281`, `lacunas.md` §22/§23; a revisão da N3 do `wyd-net` (2026-12-17) fechou o recuo de aceite do listener CPSock (50 ms–1 s, logado e com recuperação) e a devolução de vaga total/cota por IP em socket real, com 10 testes em `cpsock/testes_rede.rs`); captura A1 e golden seguem pendentes.
 
 Requisito sem critério de aceitação é intenção. Numeração `RF-SRV-nnn` (funcional) e `RNF-SRV-nnn` (não funcional).
 

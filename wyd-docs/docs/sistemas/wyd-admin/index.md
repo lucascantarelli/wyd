@@ -2,7 +2,7 @@
 > Público: Desenvolvedor novo, BFF do portal e operação
 > Dono: equipe do wyd-admin
 
-**Estado:** proposto. A fronteira e o contrato seguem propostos; as 10 fatias `ADM-01`–`ADM-10` foram entregues e o crate atende todas as rotas.
+**Estado:** proposto. A fronteira e o contrato seguem propostos; as 10 fatias `ADM-01`–`ADM-10` foram entregues, o crate atende todas as rotas e o transporte HTTP foi endurecido em 2026-12-18 (cabeçalho 16 KiB, corpo 2 MiB, prazo total 5 s), com a escrita da resposta incluída no mesmo prazo e as bordas de leitura fechadas em 2026-12-19, com teto de 32 conexões simultâneas (a excedente aguarda vaga), conferência de prazos/limites por teste e guarda dos literais SQL do caminho `pg` (2 s de `statement_timeout` e 1,5 s de `lock_timeout`); o alvo `sistema` passou 97/97 em PostgreSQL 17 descartável.
 
 O `wyd-admin` é a **API HTTP/JSON interna, server-to-server**, que o BFF do portal chama para escrever em
 `game`: moderação de conta, carteira, canal, imposto, preço e custódia de item do mercado. É o único
@@ -18,14 +18,15 @@ atendidas** pelo crate. A forma exata de cada rota, o envelope de erro e os praz
 
 | Medida | Valor | Como foi medido |
 |---|---:|---|
-| Arquivos no crate (sem `target/`) | 41 | `find crates/wyd-admin -type f -not -path '*/target*/*'` |
-| Arquivos `.rs` em `src/` | 33 | `find crates/wyd-admin/src -name '*.rs'` |
-| Testes unitários da lib | 108 | `cargo test --locked --lib` |
+| Arquivos no crate (sem `target/`) | 158 | `find crates/wyd-admin -type f -not -path '*/target*/*'` |
+| Arquivos `.rs` em `src/` | 127 | `find crates/wyd-admin/src -name '*.rs'` |
+| Testes unitários da lib | 151 | `cargo test --locked --lib` |
+| Testes em `--all-targets` | 178 | 151 lib, 23 contrato e 4 guarda em 2026-12-19 |
 | Alvos de integração com arquivo | 1 de 1 | `crates/wyd-admin/tests/sistema.rs` com `#[path] mod` para `tests/sistema/`; sem `[[test]]` |
-| Cenários PostgreSQL | 81 | soma dos sete assuntos (23+11+10+5+16+12+4) |
-| Rotas do C4 atendidas | 14 de 14 | `src/http/mod.rs` e submódulos |
-| Cobertura de linha | 87,78% | job `coverage-admin` |
-| Requisitos propostos (`RF`/`RN`/`RNF`) | 15 / 8 / 5 | `planejamento-0.1.0/wyd-admin/docs/specs/requisitos.md` |
+| Cenários PostgreSQL | 97 | alvo `sistema` com `--features pg` em PostgreSQL 17 descartável em 2026-12-19 |
+| Rotas do C4 atendidas | 14 de 14 | `src/adaptadores/entrada/http/mod.rs` e submódulos |
+| Cobertura de linha | 87,78% | job `coverage-admin` (medido em 2026-12-01) |
+| Requisitos propostos (`RF`/`RN`/`RNF`) | 15 / 8 / 6 | `planejamento-0.1.0/wyd-admin/docs/specs/requisitos.md` |
 | Fatias de roadmap | 10, entregues | GitHub; as páginas de fatia saíram do repositório |
 | Lacunas abertas | 0 | `planejamento-0.1.0/wyd-admin/lacunas.md` §Fechadas |
 

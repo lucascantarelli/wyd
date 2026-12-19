@@ -9,12 +9,21 @@ use tokio::sync::watch;
 use wyd_server::bootstrap::composicao::{executar_em, FilaEntrega, MotorDoCanal};
 use wyd_server::dominio::canal::Canal;
 
+use super::login_comum::ARRANQUE;
+
 fn motor() -> MotorDoCanal {
     MotorDoCanal::do_canal(&Canal::novo(1, 1).expect("canal"))
 }
 
 async fn ciclo(fila: Arc<FilaEntrega>, conexoes: usize) -> (usize, u64) {
-    let listener = TcpListener::bind("127.0.0.1:0").await.expect("bind");
+    let listener = {
+        let _guard = ARRANQUE
+            .lock()
+            .unwrap_or_else(std::sync::PoisonError::into_inner);
+        let listener = std::net::TcpListener::bind("127.0.0.1:0").expect("bind");
+        listener.set_nonblocking(true).expect("nonblocking");
+        TcpListener::from_std(listener).expect("tokio listener")
+    };
     let endereco = listener.local_addr().expect("addr");
     let (parar, receptor) = watch::channel(false);
     let observada = Arc::clone(&fila);

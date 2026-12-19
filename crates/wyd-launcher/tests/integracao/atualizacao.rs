@@ -7,7 +7,7 @@
 //! que o teste precisa).
 
 use std::collections::HashMap;
-use std::io::{BufRead, BufReader, Write};
+use std::io::{BufRead, BufReader, Read, Write};
 use std::net::{TcpListener, TcpStream};
 use std::sync::{Arc, Mutex};
 use std::thread;
@@ -233,17 +233,38 @@ fn resposta_404_vira_erro_da_fonte() {
 }
 
 #[test]
+fn corpo_acima_do_tamanho_declarado_e_recusado_como_erro_da_fonte() {
+    let declarado = b"abc".to_vec();
+    let enviado = vec![b'x'; 64 * 1024];
+    let (porta, _rotas) = servidor(vec![("/client/UI/tabela.bin", enviado)]);
+    let base = format!("http://127.0.0.1:{porta}");
+    let manifesto = manifesto(&base, &[("client/UI/tabela.bin", declarado.as_slice())]);
+    let (_dir, raiz) = fixtures();
+
+    let mut fonte = FonteHttp::new(1).expect("cliente HTTP");
+    let erro = aplicar(&manifesto, &mut fonte, &raiz).expect_err("recusar");
+
+    assert!(
+        matches!(&erro, PatchError::Fonte { fonte, .. } if fonte.kind() == std::io::ErrorKind::InvalidData),
+        "erro: {erro}"
+    );
+    let texto = erro.to_string();
+    assert!(texto.contains("3 bytes declarados"), "erro: {texto}");
+    assert!(texto.contains("client/UI/tabela.bin"), "erro: {texto}");
+    assert!(!raiz.join("client").exists(), "nada deveria ser escrito");
+}
+
+#[test]
 fn tempo_limite_curto_reprova_sem_travar() {
     // Servidor que aceita e nunca responde: o cliente desiste no tempo limite.
     let listener = TcpListener::bind("127.0.0.1:0").expect("porta livre");
     let porta = listener.local_addr().expect("endereço").port();
     thread::spawn(move || {
-        let mut conexoes = Vec::new();
-        if let Ok(stream) = listener.accept() {
-            conexoes.push(stream);
+        if let Ok((mut stream, _)) = listener.accept() {
+            let _ = stream.set_read_timeout(Some(Duration::from_secs(2)));
+            let mut buffer = [0u8; 128];
+            while matches!(stream.read(&mut buffer), Ok(n) if n > 0) {}
         }
-        thread::sleep(Duration::from_secs(2));
-        drop(conexoes);
     });
 
     let declarado = b"nunca chega".to_vec();

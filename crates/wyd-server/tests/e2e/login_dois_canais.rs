@@ -1,5 +1,5 @@
 //! Login real e prova de ponta a ponta nos dois canais: sobe dois processos `wyd-server`, um por
-//! canal (`WYD_SERVER_CHANNEL=1` e `2`), com portas efêmeras distintas e o mesmo arquivo de contas.
+//! canal (`WYD_SERVER_CHANNEL=1` e `2`), com binds `:0` e o mesmo arquivo de contas.
 //!
 //! Prova os critérios C7/R1 e R6 sem Docker: cada processo aceita credencial correta, recusa senha
 //! errada e conta inexistente com o mesmo `_MSG_AlreadyPlaying` header-only, tolera a seleção
@@ -13,10 +13,11 @@
 //! (`ADR-OPS-0022`) e o bind das sondas devolve 404 para o caminho do controle.
 //!
 //! A espera de subida usa a linha `event=start` do stdout, que só sai depois do bind síncrono dos
-//! listeners; não há `sleep` de sincronização.
+//! listeners e publica os endereços efetivamente vinculados; os testes consomem esses endereços,
+//! sem adivinhar portas livres. Não há `sleep` de sincronização.
 
 use std::io::{BufRead, BufReader, Read, Write};
-use std::net::{TcpListener, TcpStream};
+use std::net::TcpStream;
 use std::path::{Path, PathBuf};
 use std::process::{Child, Command, Stdio};
 use std::sync::mpsc::{self, Receiver, RecvTimeoutError};
@@ -32,17 +33,12 @@ use wyd_protocol::wire::opcode::Opcode;
 use wyd_protocol::PROTOCOL_VERSION;
 
 use super::login_comum::{
-    enviar_sonda_selecao_sem_resposta, frame_login, montar_login, trocar, trocar_e_manter, CONTA,
-    CORPO_CNF, SENHA,
+    campo_da_linha, enviar_sonda_selecao_sem_resposta, frame_login, montar_login, trocar,
+    trocar_e_manter, ARRANQUE, CONTA, CORPO_CNF, SENHA,
 };
 use super::tls_comum::{configuracao_padrao, requisitar_tls, CaminhosTls, MaterialTls};
 
 const SEGREDO_CONTROLE: &str = "segredo-e2e-controle";
-
-fn porta() -> u16 {
-    let listener = TcpListener::bind("127.0.0.1:0").expect("porta efêmera");
-    listener.local_addr().expect("endereço").port()
-}
 
 struct Servidor {
     filho: Child,
@@ -58,20 +54,18 @@ struct Servidor {
 
 impl Servidor {
     fn subir(canal: i16, contas: &Path, tls: &CaminhosTls, material: &MaterialTls) -> Self {
-        let login = format!("127.0.0.1:{}", porta());
-        let health = format!("127.0.0.1:{}", porta());
-        let metrics = format!("127.0.0.1:{}", porta());
-        let game = format!("127.0.0.1:{}", porta());
-        let control = format!("127.0.0.1:{}", porta());
+        let _guard = ARRANQUE
+            .lock()
+            .unwrap_or_else(std::sync::PoisonError::into_inner);
         let mut comando = Command::new(env!("CARGO_BIN_EXE_wyd-server"));
         comando
             .env("WYD_SERVER_GROUP_ID", "1")
             .env("WYD_SERVER_CHANNEL", canal.to_string())
-            .env("WYD_SERVER_HEALTH_BIND", &health)
-            .env("WYD_SERVER_METRICS_BIND", &metrics)
-            .env("WYD_SERVER_GAME_BIND", &game)
-            .env("WYD_SERVER_CPSOCK_BIND", &login)
-            .env("WYD_SERVER_CONTROL_BIND", &control)
+            .env("WYD_SERVER_HEALTH_BIND", "127.0.0.1:0")
+            .env("WYD_SERVER_METRICS_BIND", "127.0.0.1:0")
+            .env("WYD_SERVER_GAME_BIND", "127.0.0.1:0")
+            .env("WYD_SERVER_CPSOCK_BIND", "127.0.0.1:0")
+            .env("WYD_SERVER_CONTROL_BIND", "127.0.0.1:0")
             .env("WYD_SERVER_CONTROL_TLS_CERT", &tls.server_cert)
             .env("WYD_SERVER_CONTROL_TLS_KEY", &tls.server_key)
             .env("WYD_SERVER_CONTROL_TLS_CA", &tls.ca)
@@ -112,18 +106,18 @@ impl Servidor {
                 }
             }
         });
-        let servidor = Self {
+        let mut servidor = Self {
             filho,
-            login: login.clone(),
-            health: health.clone(),
-            metrics: metrics.clone(),
-            control: control.clone(),
+            login: String::new(),
+            health: String::new(),
+            metrics: String::new(),
+            control: String::new(),
             material: material.clone(),
             leitor_stdout: Some(leitor_stdout),
             leitor_stderr: Some(leitor_stderr),
             stderr: buffer_stderr,
         };
-        esperar_inicio(&rx, &servidor, canal, &login, &control);
+        esperar_inicio(&rx, &mut servidor, canal);
         servidor
     }
 
@@ -156,13 +150,7 @@ impl Drop for Servidor {
     }
 }
 
-fn esperar_inicio(
-    rx: &Receiver<String>,
-    servidor: &Servidor,
-    canal: i16,
-    login: &str,
-    control: &str,
-) {
+fn esperar_inicio(rx: &Receiver<String>, servidor: &mut Servidor, canal: i16) {
     let prazo = Instant::now() + Duration::from_secs(20);
     loop {
         let restante = prazo
@@ -174,14 +162,11 @@ fn esperar_inicio(
                     linha.contains(&format!("channel={canal} ")),
                     "linha de início sem channel={canal}: {linha}"
                 );
-                assert!(
-                    linha.contains(&format!("login={login} ")),
-                    "linha de início sem login={login}: {linha}"
-                );
-                assert!(
-                    linha.contains(&format!("control={control} ")),
-                    "linha de início sem control={control}: {linha}"
-                );
+                servidor.login = campo_da_linha(&linha, "login=");
+                servidor.health = campo_da_linha(&linha, "bind=");
+                servidor.metrics = campo_da_linha(&linha, "metrics=");
+                servidor.control = campo_da_linha(&linha, "control=");
+                assert_ne!(servidor.control, "off", "controle desligado: {linha}");
                 return;
             }
             Ok(_) => {}
@@ -478,9 +463,10 @@ fn provar_estados_invalidos(endereco: &str, canal: &str) {
 fn cliente_completa_login_nos_dois_canais_e_recusa_invalidos() {
     let (_pasta, contas) = preparar_contas();
     let material = MaterialTls::padrao();
-    let certs_dir = std::env::temp_dir().join(format!("wyd-login-tls-{}", std::process::id()));
-    let _ = std::fs::remove_dir_all(&certs_dir);
-    let tls = material.escrever_em(&certs_dir);
+    let certs =
+        PastaTemporaria(std::env::temp_dir().join(format!("wyd-login-tls-{}", std::process::id())));
+    let _ = std::fs::remove_dir_all(&certs.0);
+    let tls = material.escrever_em(&certs.0);
     let mut canal_1 = Servidor::subir(1, &contas, &tls, &material);
     let mut canal_2 = Servidor::subir(2, &contas, &tls, &material);
 

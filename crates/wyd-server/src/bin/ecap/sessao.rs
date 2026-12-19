@@ -16,14 +16,25 @@ pub(super) fn iniciar_controle(
     let (listener, _) = controle?;
     Some(std::thread::spawn(move || {
         let _ = listener.set_nonblocking(true);
+        let mut ativos = Vec::new();
         while !encerrado.load(Ordering::Relaxed) {
             match listener.accept() {
-                Ok((fluxo, _)) => super::consola::atender(fluxo, &tx),
+                Ok((fluxo, _)) => {
+                    let tx = tx.clone();
+                    ativos.push(std::thread::spawn(move || {
+                        super::consola::atender(fluxo, &tx);
+                    }));
+                    ativos.retain(|h: &std::thread::JoinHandle<()>| !h.is_finished());
+                }
                 Err(erro) if erro.kind() == std::io::ErrorKind::WouldBlock => {
                     std::thread::sleep(Duration::from_millis(10));
                 }
                 Err(_) => break,
             }
+        }
+        // O ack de `stop`/`abort` só pode sair depois que o atendimento terminar de escrevê-lo.
+        for ativo in ativos {
+            let _ = ativo.join();
         }
     }))
 }

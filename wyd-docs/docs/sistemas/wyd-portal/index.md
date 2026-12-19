@@ -2,7 +2,7 @@
 > Público: Desenvolvedor novo, produto, QA e operação
 > Dono: arquitetura
 
-**Estado:** aceito.
+**Estado:** aceito; implementação revisada em 2026-12-18 (`V`).
 
 O `wyd-portal` é a aplicação Next.js que serve o portal público e a área administrativa do WYD
 `0.1.0`. Este índice é a porta de entrada do planejamento; o plano diretor mede o estado, e as
@@ -33,6 +33,12 @@ páginas abaixo respondem perguntas específicas.
 - A autenticação do portal é a de `portal.person` (`0003`/`0004`); a sessão de jogo é outra coisa.
 - O prompt recebido (`../wyd-portal-prompt.md`) é orientação de produto (`H`), lida em
   `specs/analise-do-prompt.md`.
+- Em 2026-12-18 os clientes HTTP de saída do BFF (gateway público, sessões, admin e métricas) passaram
+  a usar `src/adaptadores/saida/http/cliente.ts`, com prazos de conexão/recebimento/total e teto de
+  corpo configuráveis (`WYD_HTTP_*`), leitura em streaming e `ErroHttp` tipificado; detalhes em
+  `arquitetura/componentes.md`. Em 2026-12-18 o cliente TCP de controle de `wyd-client/tools`
+  (`responder`) também foi endurecido com prazos de conexão, escrita, leitura e total e
+  `ErroControle` tipificado; não há próximo candidato registrado da revisão completa.
 
 ## 3. O que **não** está aqui
 
@@ -60,7 +66,7 @@ páginas abaixo respondem perguntas específicas.
 `LAC-POR-09` foi fechada: o BFF do portal fecha o leilão vencido e o `wyd-ops` agenda e
 alerta. A comparação das alternativas e o comportamento em falha estão em
 `Cobertura do `wyd-portal (`planejamento-0.1.0/wyd-portal/docs/proposta-decisoes-portal.md`); o estado da lacuna continua em `lacunas.md`.
-O portal está em **0 abertas, 0 propostas e 9 fechadas**.
+O portal está em **0 abertas, 0 propostas e 10 fechadas** (`LAC-POR-10` fechou em 2026-12-06).
 
 ## Mapa de páginas
 

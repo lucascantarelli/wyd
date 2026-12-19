@@ -1,5 +1,6 @@
 \getenv admin_email WYD_ADMIN_EMAIL
 \getenv admin_accounts WYD_ADMIN_ACCOUNTS
+\getenv login_account WYD_SERVER_LOGIN_USER
 
 CREATE TEMP TABLE seed_staff (ordem SMALLINT PRIMARY KEY, login TEXT NOT NULL);
 INSERT INTO seed_staff
@@ -11,8 +12,8 @@ SELECT ordem::SMALLINT, login
 -- Conteúdo de CMS e economia do portal para o ambiente de desenvolvimento.
 -- Idempotente: cada bloco usa a chave natural (slug, canal+versão, dia, item, chave de
 -- idempotência) e completa só as linhas que faltam; a segunda execução não duplica.
--- Roda depois de `staff.sql`: o autor de cada conteúdo é a pessoa de `WYD_ADMIN_EMAIL`; os
--- logins das contas vêm de `WYD_ADMIN_ACCOUNTS`, nunca de nome fixo.
+-- Roda depois de `staff.sql` e `dev.sql`: o autor de cada conteúdo é a pessoa de `WYD_ADMIN_EMAIL`;
+-- os logins das contas vêm de `WYD_ADMIN_ACCOUNTS` e `WYD_SERVER_LOGIN_USER`, nunca de nome fixo.
 -- `banner.featured_character_id` nasce nulo porque `personagens.sql` roda depois; esse arquivo
 -- preenche as vagas de home no fim dele.
 
@@ -175,7 +176,7 @@ SELECT a.id, r.id, v.claim_date
   FROM (VALUES
     ((SELECT login FROM seed_staff WHERE ordem = 1), 1::SMALLINT, DATE '2026-12-08'),
     ((SELECT login FROM seed_staff WHERE ordem = 2), 2::SMALLINT, DATE '2026-12-09'),
-    ('teste01', 3::SMALLINT, DATE '2026-12-10')
+    (:'login_account', 3::SMALLINT, DATE '2026-12-10')
   ) AS v(login, dia, claim_date)
   JOIN game.account a ON a.login = v.login
   JOIN portal.daily_reward_item r ON r.day = v.dia
@@ -206,7 +207,7 @@ SELECT v.idem::UUID, a.id, v.credits, p.id, v.created_at
   FROM (VALUES
     ('11111111-1111-4111-8111-111111111111', (SELECT login FROM seed_staff WHERE ordem = 1),  5000::BIGINT, TIMESTAMPTZ '2026-12-01 10:00+00'),
     ('22222222-2222-4222-8222-222222222222', (SELECT login FROM seed_staff WHERE ordem = 2),  3000::BIGINT, TIMESTAMPTZ '2026-12-02 10:00+00'),
-    ('33333333-3333-4333-8333-333333333333', 'teste01', 10000::BIGINT, TIMESTAMPTZ '2026-12-03 10:00+00'),
+    ('33333333-3333-4333-8333-333333333333', :'login_account', 10000::BIGINT, TIMESTAMPTZ '2026-12-03 10:00+00'),
     ('44444444-4444-4444-8444-444444444444', (SELECT login FROM seed_staff WHERE ordem = 3),  2000::BIGINT, TIMESTAMPTZ '2026-12-04 10:00+00')
   ) AS v(idem, login, credits, created_at)
   JOIN portal.person p ON p.email_fold = :'admin_email'
@@ -219,7 +220,7 @@ SELECT v.idem::UUID, a.id, v.credits, 'shop_purchase', p.id, v.created_at
   FROM (VALUES
     ('55555555-5555-4555-8555-555555555555', (SELECT login FROM seed_staff WHERE ordem = 1),  1200::BIGINT, TIMESTAMPTZ '2026-12-06 10:00+00'),
     ('66666666-6666-4666-8666-666666666666', (SELECT login FROM seed_staff WHERE ordem = 2),   500::BIGINT, TIMESTAMPTZ '2026-12-07 10:00+00'),
-    ('77777777-7777-4777-8777-777777777777', 'teste01', 4000::BIGINT, TIMESTAMPTZ '2026-12-08 10:00+00')
+    ('77777777-7777-4777-8777-777777777777', :'login_account', 4000::BIGINT, TIMESTAMPTZ '2026-12-08 10:00+00')
   ) AS v(idem, login, credits, created_at)
   JOIN game.account a ON a.login = v.login
   JOIN portal.person p ON p.email_fold = :'admin_email'
@@ -231,7 +232,7 @@ INSERT INTO portal.person_profile (person_id, display_name)
 SELECT p.id, v.display_name
   FROM (VALUES
     (lower(:'admin_email'),      'Admin WYD'),
-    ('teste01@teste.invalid',    'Aprendiz de Teste')
+    (lower(:'login_account') || '@teste.invalid',    'Aprendiz de Teste')
   ) AS v(email_fold, display_name)
   JOIN portal.person p ON p.email_fold = v.email_fold
 ON CONFLICT (person_id) DO NOTHING;
@@ -243,7 +244,7 @@ INSERT INTO portal.person_consent (person_id, kind, version, granted_at)
 SELECT p.id, v.kind, '2026-12-03', now()
   FROM (VALUES
     (lower(:'admin_email')),
-    ('teste01@teste.invalid')
+    (lower(:'login_account') || '@teste.invalid')
   ) AS pessoa(email_fold)
   JOIN portal.person p ON p.email_fold = pessoa.email_fold
  CROSS JOIN (VALUES ('terms'), ('privacy')) AS v(kind)

@@ -1,3 +1,7 @@
+import {
+	type RespostaHttp,
+	requisitarHttp,
+} from "@/adaptadores/saida/http/cliente";
 import { DomainError } from "@/dominio/erro";
 
 export interface AdminEscrow {
@@ -9,6 +13,36 @@ function codigoDe(data: Record<string, unknown>): string | undefined {
 	if (typeof data.code === "string") return data.code;
 	const aninhado = data.error as { code?: unknown } | undefined;
 	return typeof aninhado?.code === "string" ? aninhado.code : undefined;
+}
+
+function jsonDe(corpo: string): Record<string, unknown> {
+	try {
+		const dados = JSON.parse(corpo);
+		return dados && typeof dados === "object" && !Array.isArray(dados)
+			? (dados as Record<string, unknown>)
+			: {};
+	} catch {
+		return {};
+	}
+}
+
+async function chamarAdmin(
+	url: string,
+	method: "POST" | "PUT",
+	headers: Record<string, string>,
+	body: Record<string, unknown>,
+	mensagem: string,
+): Promise<RespostaHttp> {
+	try {
+		return await requisitarHttp({
+			url,
+			method,
+			headers,
+			body: JSON.stringify(body),
+		});
+	} catch (erro) {
+		throw new DomainError("admin_indisponivel", mensagem, 503, erro);
+	}
 }
 
 function adminConfig() {
@@ -42,33 +76,22 @@ async function adminRequest(
 	staffPersonId?: string,
 ): Promise<Record<string, unknown>> {
 	const { base, token } = adminConfig();
-	let response: Response;
-	try {
-		response = await fetch(`${base}${path}`, {
-			method,
-			headers: {
-				"content-type": "application/json",
-				"idempotency-key": idempotencyKey,
-				"x-trace-id": idempotencyKey,
-				"x-actor-account-id": actorAccountId,
-				...(staffPersonId ? { "x-staff-person-id": staffPersonId } : {}),
-				authorization: `Bearer ${token}`,
-			},
-			body: JSON.stringify(body),
-			signal: AbortSignal.timeout(5_000),
-		});
-	} catch {
-		throw new DomainError(
-			"admin_indisponivel",
-			"serviço de custódia indisponível",
-			503,
-		);
-	}
-	const data = (await response.json().catch(() => ({}))) as Record<
-		string,
-		unknown
-	>;
-	if (!response.ok) {
+	const response = await chamarAdmin(
+		`${base}${path}`,
+		method,
+		{
+			"content-type": "application/json",
+			"idempotency-key": idempotencyKey,
+			"x-trace-id": idempotencyKey,
+			"x-actor-account-id": actorAccountId,
+			...(staffPersonId ? { "x-staff-person-id": staffPersonId } : {}),
+			authorization: `Bearer ${token}`,
+		},
+		body,
+		"serviço de custódia indisponível",
+	);
+	const data = jsonDe(response.corpo);
+	if (response.status < 200 || response.status >= 300) {
 		throw new DomainError(
 			codigoDe(data) ?? "admin_recusou",
 			typeof data.error === "string"
@@ -91,32 +114,21 @@ export async function adminPostServico(
 	body: Record<string, unknown> = {},
 ): Promise<Record<string, unknown>> {
 	const { base, token } = adminConfig();
-	let response: Response;
-	try {
-		response = await fetch(`${base}${path}`, {
-			method: "POST",
-			headers: {
-				"content-type": "application/json",
-				"idempotency-key": idempotencyKey,
-				"x-trace-id": idempotencyKey,
-				"x-person-id": personId,
-				authorization: `Bearer ${token}`,
-			},
-			body: JSON.stringify(body),
-			signal: AbortSignal.timeout(5_000),
-		});
-	} catch {
-		throw new DomainError(
-			"admin_indisponivel",
-			"serviço de provisionamento indisponível",
-			503,
-		);
-	}
-	const data = (await response.json().catch(() => ({}))) as Record<
-		string,
-		unknown
-	>;
-	if (!response.ok) {
+	const response = await chamarAdmin(
+		`${base}${path}`,
+		"POST",
+		{
+			"content-type": "application/json",
+			"idempotency-key": idempotencyKey,
+			"x-trace-id": idempotencyKey,
+			"x-person-id": personId,
+			authorization: `Bearer ${token}`,
+		},
+		body,
+		"serviço de provisionamento indisponível",
+	);
+	const data = jsonDe(response.corpo);
+	if (response.status < 200 || response.status >= 300) {
 		throw new DomainError(
 			codigoDe(data) ?? "admin_recusou",
 			typeof data.error === "string"

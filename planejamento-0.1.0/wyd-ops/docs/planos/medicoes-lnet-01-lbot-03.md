@@ -13,8 +13,8 @@ Compose, a `N3` do `wyd-net` foi aplicada no mesmo dia (verificação pós-`N3` 
 atual após as revisões de 2026-12-18, que corrigiram o prazo total do handshake, adicionaram testes de
 handshake lento e de serialização de escritores concorrentes, ajustaram o listener CPSock, aplicaram o prazo
 ocioso medido à escrita do `EscritorTokio` e de `ConexaoDeRede::escrever`, cobriram EOF prematuro em `ler_exato`
-e fecharam a escrita crua com porta só em `escrever_com_timeout`, primitivo único `escrever_na_metade_com_prazo`, `ConexaoTokio::escritor` interno e `SessaoDeRede::escrever` por fase; a cobertura de
-2026-12-17 não foi remedida após as revisões; o plano `N0`–`N5` do `wyd-net` está concluído e não há próximo item executável desbloqueado na
+e fecharam a escrita crua com porta só em `escrever_com_timeout`, primitivo único `escrever_na_metade_com_prazo`, `ConexaoTokio::escritor` interno e `SessaoDeRede::escrever` por fase; a cobertura foi
+remedida em 2026-12-18 em 91,12% de linhas/91,54% de regiões; o plano `N0`–`N5` do `wyd-net` está concluído e não há próximo item executável desbloqueado na
 fila. A escada de jogo do `LBOT-03` continua pendente de `LPRT-03`/EPROD. A execução não alterou CI nem
 criou script em `wyd-ops`.
 
@@ -378,7 +378,7 @@ importação/300 linhas (`tests/guardas.rs` + `tests/guardas/regras.rs`) e 68 te
 `N4` (2026-12-18) corrigiu o prazo total do handshake, adicionou testes de handshake lento e de serialização
 de escritores concorrentes, reordenou runtime/listener no CPSock, trocou `key_word` para `Acquire`/`Release`,
 aplicou o prazo ocioso medido à escrita do `EscritorTokio` e de `ConexaoDeRede::escrever` e cobriu EOF prematuro em `ler_exato`;
-a revisão da escrita (2026-12-18) fechou a isenção da escrita crua com porta só em `escrever_com_timeout`, primitivo único `escrever_na_metade_com_prazo`, `ConexaoTokio::escritor` interno e `SessaoDeRede::escrever` por fase, a sonda via `Transporte` com `timeout_handshake_ms` e `sondar_caminho` para `/ready`, e `cargo check -p wyd-net -p wyd-server -p wyd-admin --all-targets` = 0, deixando 78 testes verdes, 35 `.rs`/2775 linhas/89 funções públicas e `tests/` com 7 `.rs`/2673 linhas; o plano `N0`–`N5` está concluído e não há próximo item executável desbloqueado na fila. `LBOT-03` mantém a
+a revisão da escrita (2026-12-18) fechou a isenção da escrita crua com porta só em `escrever_com_timeout`, primitivo único `escrever_na_metade_com_prazo`, `ConexaoTokio::escritor` interno e `SessaoDeRede::escrever` por fase, a sonda via `Transporte` com `timeout_handshake_ms` e `sondar_caminho` para `/ready`, e `cargo check -p wyd-net -p wyd-server -p wyd-admin --all-targets` = 0, deixando 78 testes verdes, 35 `.rs`/2775 linhas/89 funções públicas e `tests/` com 7 `.rs`/2679 linhas; o plano `N0`–`N5` está concluído e não há próximo item executável desbloqueado na fila. `LBOT-03` mantém a
 escada de jogo fora até `LPRT-03`/EPROD.
 
 ## 6. Entregáveis

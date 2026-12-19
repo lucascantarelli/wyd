@@ -1,3 +1,4 @@
+import { requisitarHttp } from "@/adaptadores/saida/http/cliente";
 import { DomainError } from "@/dominio/erro";
 
 /** Sessão revogável como o gateway (`wyd-admin`) a devolve. */
@@ -45,9 +46,10 @@ async function pedir(
 	body?: Record<string, unknown>,
 ): Promise<{ status: number; json: Record<string, unknown> }> {
 	const { base, token } = config();
-	let response: Response;
+	let resposta: { status: number; corpo: string };
 	try {
-		response = await fetch(`${base}${path}`, {
+		resposta = await requisitarHttp({
+			url: `${base}${path}`,
 			method,
 			headers: {
 				"content-type": "application/json",
@@ -55,29 +57,33 @@ async function pedir(
 				"x-trace-id": `portal-sessao-${Date.now()}`,
 			},
 			body: body ? JSON.stringify(body) : undefined,
-			signal: AbortSignal.timeout(3_000),
-			cache: "no-store",
 		});
-	} catch {
+	} catch (erro) {
 		throw new DomainError(
 			"gateway_indisponivel",
 			"serviço de sessão indisponível",
 			503,
+			erro,
 		);
 	}
-	const json = (await response.json().catch(() => ({}))) as Record<
-		string,
-		unknown
-	>;
-	if (response.status >= 500) {
-		const erro = json.error as { code?: string } | undefined;
-		throw new DomainError(
-			erro?.code ?? "gateway_indisponivel",
-			"serviço de sessão indisponível",
-			503,
-		);
+	let json: Record<string, unknown> = {};
+	try {
+		const dados = JSON.parse(resposta.corpo);
+		if (dados && typeof dados === "object" && !Array.isArray(dados)) {
+			json = dados as Record<string, unknown>;
+		}
+	} catch {
+		json = {};
 	}
-	return { status: response.status, json };
+	if (resposta.status >= 500) {
+		const erro = json.error as { code?: unknown } | undefined;
+		const codigo =
+			typeof erro?.code === "string" && erro.code.trim().length > 0
+				? erro.code.trim()
+				: "gateway_indisponivel";
+		throw new DomainError(codigo, "serviço de sessão indisponível", 503);
+	}
+	return { status: resposta.status, json };
 }
 
 /** Grava a sessão do login no gateway. */

@@ -9,6 +9,9 @@ use super::relatorio;
 use super::wydcap::{Resumo, DIR_C2S, DIR_S2C};
 use super::{loopback, Comando, Config, Contexto, Erro, Evento};
 
+/// Limite de drenagem depois do EOF de um lado (spec §2).
+const LIMITE_DRENAGEM: Duration = Duration::from_secs(5);
+
 /// O que fazer depois de esperar o cliente.
 pub(super) enum Espera {
     /// Cliente aceito; a retransmissão começa.
@@ -132,17 +135,20 @@ pub(super) fn retransmitir(
     let c2 = cliente.try_clone()?;
     let p2 = peer.try_clone()?;
     let tx2 = tx.clone();
-    std::thread::spawn(move || bombear(c2, p2, DIR_C2S, tx2));
+    let bomba_c2s = std::thread::spawn(move || bombear(c2, p2, DIR_C2S, tx2));
     let tx3 = tx.clone();
-    std::thread::spawn(move || bombear(peer, cliente, DIR_S2C, tx3));
+    let bomba_s2c = std::thread::spawn(move || bombear(peer, cliente, DIR_S2C, tx3));
+    drop(tx);
 
-    let desfecho = laco_de_retransmissao(&rx, controle, eventos, ctx, max_sessao, max_ocioso)?;
+    let resultado = laco_de_retransmissao(&rx, controle, eventos, ctx, max_sessao, max_ocioso);
 
     // Fecha os dois lados antes do `END`: o cliente e o peer veem EOF, e um peer local encerra na
-    // hora em vez de esperar a ociosidade.
+    // hora em vez de esperar a ociosidade. Os joins valem também para o caminho de erro do laço.
     let _ = cliente_fim.shutdown(std::net::Shutdown::Both);
     let _ = peer_fim.shutdown(std::net::Shutdown::Both);
-    Ok(desfecho)
+    let _ = bomba_c2s.join();
+    let _ = bomba_s2c.join();
+    resultado
 }
 
 fn laco_de_retransmissao(
@@ -159,9 +165,14 @@ fn laco_de_retransmissao(
         handshake: false,
         ack: None,
     };
+    let mut inicio_drenagem: Option<Instant> = None;
     while desfecho.ack.is_none() {
         if ctx.inicio.elapsed() > max_sessao {
             desfecho.motivo = "timeout_sessao".into();
+            break;
+        }
+        if inicio_drenagem.is_some_and(|inicio| inicio.elapsed() >= LIMITE_DRENAGEM) {
+            desfecho.motivo = "client_eof".into();
             break;
         }
         if ultimo_byte.elapsed() > max_ocioso {
@@ -177,15 +188,22 @@ fn laco_de_retransmissao(
                 ultimo_byte = Instant::now();
             }
             Ok(Bruto::Eof(dir)) => {
-                let nome = if dir == DIR_C2S {
-                    "client_eof"
+                if dir == DIR_C2S {
+                    ctx.gravador.marca("client_eof")?;
+                    if inicio_drenagem.is_none() {
+                        inicio_drenagem = Some(Instant::now());
+                    }
                 } else {
-                    "peer_eof"
-                };
-                ctx.gravador.marca(nome)?;
+                    ctx.gravador.marca("peer_eof")?;
+                    desfecho.motivo = "peer_eof".into();
+                    break;
+                }
             }
             Err(RecvTimeoutError::Timeout) => {}
-            Err(RecvTimeoutError::Disconnected) => break,
+            Err(RecvTimeoutError::Disconnected) => {
+                desfecho.motivo = "error".into();
+                break;
+            }
         }
     }
     Ok(desfecho)
@@ -232,23 +250,16 @@ fn bombear(mut origem: TcpStream, mut destino: TcpStream, dir: u8, tx: Sender<Br
     let mut buf = [0u8; 4096];
     loop {
         match origem.read(&mut buf) {
-            Ok(0) => {
-                let _ = tx.send(Bruto::Eof(dir));
-                let _ = destino.shutdown(std::net::Shutdown::Write);
-                break;
-            }
+            Ok(0) | Err(_) => break,
             Ok(n) => {
                 let _ = tx.send(Bruto::Dado(dir, buf[..n].to_vec()));
                 if destino.write_all(&buf[..n]).is_err() {
-                    let _ = tx.send(Bruto::Eof(dir));
                     break;
                 }
                 let _ = destino.flush();
             }
-            Err(_) => {
-                let _ = tx.send(Bruto::Eof(dir));
-                break;
-            }
         }
     }
+    let _ = tx.send(Bruto::Eof(dir));
+    let _ = destino.shutdown(std::net::Shutdown::Write);
 }

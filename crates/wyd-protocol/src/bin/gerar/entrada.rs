@@ -2,6 +2,7 @@
 //!
 //! Os arquivos de `entrada/7662/` são texto puro, sem dependência externa:
 //! `opcodes.tsv` guarda constante, variante, valor de fio, fluxos e observação;
+//! fluxos e observação são colunas opcionais (o arquivo não depende de tab final).
 //! `palavras.txt` guarda os bytes de `pKeyWord`.
 
 use std::collections::HashSet;
@@ -73,9 +74,9 @@ fn ler_opcodes(caminho: &Path) -> Result<Vec<OpcodeEntrada>, String> {
         }
         let numero = indice + 1;
         let campos: Vec<&str> = linha.split('\t').collect();
-        if campos.len() != 5 {
+        if !(3..=5).contains(&campos.len()) {
             return Err(format!(
-                "{}:{numero}: esperado 5 colunas separadas por tab, achou {}",
+                "{}:{numero}: esperado de 3 a 5 colunas separadas por tab, achou {}",
                 caminho.display(),
                 campos.len()
             ));
@@ -104,12 +105,14 @@ fn ler_opcodes(caminho: &Path) -> Result<Vec<OpcodeEntrada>, String> {
                 caminho.display()
             ));
         }
-        let fluxos = parse_fluxos(campos[3].trim())
-            .map_err(|erro| format!("{}:{numero}: {erro}", caminho.display()))?;
-        let observacao = if campos[4].is_empty() {
-            Vec::new()
-        } else {
-            campos[4].split("\\n").map(str::to_string).collect()
+        let fluxos = match campos.get(3) {
+            Some(coluna) => parse_fluxos(coluna.trim())
+                .map_err(|erro| format!("{}:{numero}: {erro}", caminho.display()))?,
+            None => Vec::new(),
+        };
+        let observacao = match campos.get(4) {
+            Some(coluna) if !coluna.is_empty() => coluna.split("\\n").map(str::to_string).collect(),
+            _ => Vec::new(),
         };
         opcodes.push(OpcodeEntrada {
             constante,

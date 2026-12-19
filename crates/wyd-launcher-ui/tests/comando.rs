@@ -5,16 +5,27 @@
 //! são chamados direto para provar que usam o estado, chamam o núcleo e recusam valor inválido
 //! sem gravar arquivo, sem depender de WebView nem de `tauri::State`.
 
+use std::cell::RefCell;
+use std::collections::BTreeMap;
 use std::fs;
+use std::io;
 use std::path::{Path, PathBuf};
+use std::rc::Rc;
 use std::sync::atomic::{AtomicU64, Ordering};
 
+use wyd_launcher::adaptador::arquivo::ArquivoLocal;
 use wyd_launcher::api::{
-    self, Api, EntradaConfig, ErroApi, ManifestoLocal, SituacaoIntegridade, EXE_PADRAO,
+    self, Api, EntradaConfig, ErroApi, FabricaFonte, ManifestoLocal, Progresso,
+    SituacaoIntegridade, EXE_PADRAO,
 };
-use wyd_launcher_ui::adaptador::caminho::arg_valor;
+use wyd_launcher::modelo::manifesto::FileEntry;
+use wyd_launcher::porta::fonte_http::Fonte;
+use wyd_launcher::porta::processo::Processo;
+use wyd_launcher_ui::adaptador::caminho::{
+    arg_valor, pasta_padrao, registrar_log, resolver_exe, resolver_pasta,
+};
 use wyd_launcher_ui::api_local;
-use wyd_launcher_ui::comandos::abrir_jogo::{jogar_da_tela, jogar_em};
+use wyd_launcher_ui::comandos::abrir_jogo::{jogar_da_tela, jogar_em, jogar_em_com};
 use wyd_launcher_ui::comandos::atualizar::atualizar_em_com;
 use wyd_launcher_ui::comandos::configurar::{salvar_da_tela, salvar_em};
 use wyd_launcher_ui::comandos::escolher_pasta::escolher_pasta_em;
@@ -34,6 +45,88 @@ fn tmpdir(tag: &str) -> PathBuf {
     let _ = fs::remove_dir_all(&dir);
     fs::create_dir_all(&dir).expect("tmp");
     dir
+}
+
+struct FonteFalsa {
+    arquivos: BTreeMap<String, Vec<u8>>,
+    total: usize,
+    indice: usize,
+    progresso: Box<dyn FnMut(Progresso)>,
+}
+
+impl Fonte for FonteFalsa {
+    fn ler(&mut self, arquivo: &FileEntry) -> io::Result<Vec<u8>> {
+        let path = &arquivo.path;
+        let bytes = self.arquivos.get(path).cloned().ok_or_else(|| {
+            io::Error::new(
+                io::ErrorKind::NotFound,
+                format!("arquivo ausente na fonte falsa: {path}"),
+            )
+        })?;
+        self.indice += 1;
+        (self.progresso)(Progresso {
+            indice: self.indice,
+            total: self.total,
+            path: arquivo.path.clone(),
+            recebidos: bytes.len() as u64,
+            bytes: arquivo.size,
+        });
+        Ok(bytes)
+    }
+}
+
+struct ProcessoFalso {
+    pid: u32,
+}
+
+impl Processo for ProcessoFalso {
+    fn iniciar(
+        &self,
+        _programa: &Path,
+        _argumentos: &[String],
+        _diretorio: &Path,
+    ) -> io::Result<u32> {
+        Ok(self.pid)
+    }
+}
+
+fn api_com_processo_falso(pid: u32) -> Api {
+    Api::com_portas(
+        Box::new(ArquivoLocal),
+        Box::new(ProcessoFalso { pid }),
+        Box::new(FabricaFalsa::new(&[])),
+        Vec::new(),
+    )
+}
+
+struct FabricaFalsa {
+    arquivos: BTreeMap<String, Vec<u8>>,
+}
+
+impl FabricaFalsa {
+    fn new(arquivos: &[(&str, &[u8])]) -> Self {
+        Self {
+            arquivos: arquivos
+                .iter()
+                .map(|(path, bytes)| ((*path).to_string(), bytes.to_vec()))
+                .collect(),
+        }
+    }
+}
+
+impl FabricaFonte for FabricaFalsa {
+    fn criar(
+        &self,
+        total: usize,
+        progresso: Box<dyn FnMut(Progresso)>,
+    ) -> Result<Box<dyn Fonte>, ErroApi> {
+        Ok(Box::new(FonteFalsa {
+            arquivos: self.arquivos.clone(),
+            total,
+            indice: 0,
+            progresso,
+        }))
+    }
 }
 
 /// Lê `Config[i]` do `Config.bin` (`short Version; short Config[14]`, 30 bytes).
@@ -307,6 +400,54 @@ fn jogar_aplica_a_configuracao_antes_de_abrir() {
     assert!(
         log.contains("integridade: ok (1 arquivo(s), não assinado)"),
         "o Jogar registra a integridade conferida: {log}"
+    );
+    fs::remove_dir_all(&dir).ok();
+}
+
+#[test]
+fn jogar_com_sucesso_registra_pid_e_configuracao_aplicada() {
+    let dir = tmpdir("jogar-ok-config");
+    fs::write(dir.join(EXE_PADRAO), b"exe falso").expect("exe");
+    let api = api_com_processo_falso(4242);
+
+    let resposta = jogar_em_com(&api, &dir, EXE_PADRAO, Some(&entrada_teste())).expect("abrir");
+
+    assert_eq!(
+        resposta,
+        format!(
+            "cliente iniciado (PID 4242) em {} — configuração da janela aplicada",
+            dir.display()
+        )
+    );
+    assert_eq!(valores(&dir)[0], 9, "formulário gravado antes de abrir");
+    let log = fs::read_to_string(dir.join("WYDLauncher.log")).expect("log");
+    assert!(
+        log.contains("jogar: cliente iniciado PID 4242"),
+        "o Jogar registra o PID iniciado: {log}"
+    );
+    fs::remove_dir_all(&dir).ok();
+}
+
+#[test]
+fn jogar_com_sucesso_sem_entrada_nao_aplica_configuracao() {
+    let dir = tmpdir("jogar-ok-sem-config");
+    fs::write(dir.join(EXE_PADRAO), b"exe falso").expect("exe");
+    let api = api_com_processo_falso(5151);
+
+    let resposta = jogar_em_com(&api, &dir, EXE_PADRAO, None).expect("abrir");
+
+    assert_eq!(
+        resposta,
+        format!("cliente iniciado (PID 5151) em {}", dir.display())
+    );
+    assert!(
+        !dir.join("Config.bin").exists(),
+        "sem formulário o Jogar não grava Config.bin"
+    );
+    let log = fs::read_to_string(dir.join("WYDLauncher.log")).expect("log");
+    assert!(
+        log.contains("jogar: cliente iniciado PID 5151"),
+        "o Jogar registra o PID iniciado: {log}"
     );
     fs::remove_dir_all(&dir).ok();
 }
@@ -603,6 +744,76 @@ fn flag_sem_valor_nao_engole_a_proxima_flag() {
 }
 
 #[test]
+fn registrar_log_ignora_pasta_inexistente() {
+    let base = tmpdir("log-sem-pasta");
+    let inexistente = base.join("nao-existe");
+
+    registrar_log(&inexistente, "mensagem sem pasta");
+
+    assert!(!inexistente.exists());
+    fs::remove_dir_all(&base).ok();
+}
+
+#[test]
+fn pasta_padrao_e_a_pasta_do_executavel_atual() {
+    let exe = std::env::current_exe().expect("executável de teste");
+    let pai = exe.parent().expect("pai do executável");
+
+    assert_eq!(pasta_padrao(), pai);
+}
+
+#[test]
+fn resolver_pasta_e_exe_leem_os_argumentos() {
+    let args = vec![
+        "WYDLauncher".to_string(),
+        "--dir".to_string(),
+        "C:/jogo".to_string(),
+        "--exe".to_string(),
+        "Outro.exe".to_string(),
+    ];
+
+    assert_eq!(resolver_pasta(&args), PathBuf::from("C:/jogo"));
+    assert_eq!(resolver_exe(&args), "Outro.exe");
+}
+
+#[test]
+fn resolver_pasta_e_exe_caem_no_padrao_com_valor_vazio_ou_ausente() {
+    let pasta_esperada = match std::env::var("WYD_LAUNCHER_DIR") {
+        Ok(valor) if !valor.is_empty() => PathBuf::from(valor),
+        _ => pasta_padrao(),
+    };
+    let exe_esperado = match std::env::var("WYD_LAUNCHER_EXE") {
+        Ok(valor) if !valor.is_empty() => valor,
+        _ => EXE_PADRAO.to_string(),
+    };
+    let sem_flag = vec!["WYDLauncher".to_string(), "--check".to_string()];
+    let vazio = vec![
+        "WYDLauncher".to_string(),
+        "--dir".to_string(),
+        String::new(),
+    ];
+    let flag_no_fim = vec!["WYDLauncher".to_string(), "--dir".to_string()];
+    let exe_vazio = vec![
+        "WYDLauncher".to_string(),
+        "--exe".to_string(),
+        String::new(),
+    ];
+    let exe_flag = vec![
+        "WYDLauncher".to_string(),
+        "--exe".to_string(),
+        "--check".to_string(),
+    ];
+
+    assert_eq!(resolver_pasta(&sem_flag), pasta_esperada);
+    assert_eq!(resolver_pasta(&vazio), pasta_esperada);
+    assert_eq!(resolver_pasta(&flag_no_fim), pasta_esperada);
+    assert_eq!(arg_valor(&flag_no_fim, "--dir"), None);
+    assert_eq!(resolver_exe(&sem_flag), exe_esperado);
+    assert_eq!(resolver_exe(&exe_vazio), exe_esperado);
+    assert_eq!(resolver_exe(&exe_flag), exe_esperado);
+}
+
+#[test]
 fn modos_do_dto_seguem_a_tabela_do_cliente() {
     // A lista da janela é a tabela do `WYD.exe` (`0x54a062`–`0x54a1a2`): o índice 2 pede
     // 1600×900 com 255 bits (a descrição avisa) e o 6 é o primeiro de 32 bits.
@@ -773,6 +984,69 @@ fn manifesto_valido_vira_confiavel_para_atualizar() {
         "o Atualizar registra o manifesto confiável sem .sig: {log}"
     );
     fs::remove_dir_all(&dir_sem_sig).ok();
+}
+
+#[test]
+fn atualizar_aplica_patch_registra_progresso_e_log() {
+    let dir = tmpdir("atualizar-sucesso");
+    let bytes: &[u8] = b"conteudo";
+    let json = r#"{"schema":1,"channel":"stable","version":"1.0.0","client_build":"0000000000000000000000000000000000000000000000000000000000000000","min_version":"0.9.0","files":[{"path":"tabela.bin","size":8,"sha256":"92359bb294288000958de4f1f20d5778681b14bfe2f0868104f79230942a6984","url":"https://exemplo.invalid/tabela.bin"}]}"#;
+    fs::write(dir.join("manifest.json"), json).expect("manifesto");
+    let api = Api::com_portas(
+        Box::new(ArquivoLocal),
+        Box::new(ProcessoFalso { pid: 0 }),
+        Box::new(FabricaFalsa::new(&[("tabela.bin", bytes)])),
+        Vec::new(),
+    );
+    let vistos: Rc<RefCell<Vec<api::Progresso>>> = Rc::new(RefCell::new(Vec::new()));
+    let destino = Rc::clone(&vistos);
+
+    let resposta = atualizar_em_com(&api, &dir, move |progresso| {
+        destino.borrow_mut().push(progresso);
+    })
+    .expect("patch aplicado");
+
+    assert_eq!(resposta, "patch aplicado: 1 arquivo(s) — tabela.bin");
+    assert_eq!(
+        fs::read(dir.join("tabela.bin"))
+            .expect("tabela.bin")
+            .as_slice(),
+        bytes
+    );
+    let vistos = vistos.borrow();
+    assert_eq!(vistos.len(), 1);
+    assert_eq!(
+        (
+            vistos[0].indice,
+            vistos[0].total,
+            vistos[0].path.as_str(),
+            vistos[0].recebidos,
+            vistos[0].bytes
+        ),
+        (1, 1, "tabela.bin", bytes.len() as u64, bytes.len() as u64)
+    );
+    let log = fs::read_to_string(dir.join("WYDLauncher.log")).expect("log");
+    assert!(
+        log.contains("atualizar: 1 arquivo(s) declarados (não assinado)"),
+        "{log}"
+    );
+    assert!(log.contains("atualizar: 1 arquivo(s) aplicado(s)"), "{log}");
+    assert!(!log.contains(AVISO_SEM_SIG), "{log}");
+    fs::remove_dir_all(&dir).ok();
+}
+
+#[test]
+fn atualizar_sem_manifesto_nao_registra_integridade() {
+    let dir = tmpdir("atualizar-sem-manifesto");
+
+    let erro = atualizar_em_com(&api_local(), &dir, |_| {}).expect_err("sem manifesto");
+
+    assert!(erro.starts_with("sem manifesto para atualizar:"), "{erro}");
+    assert!(
+        !dir.join("WYDLauncher.log").exists(),
+        "erro sem registro de integridade não cria log"
+    );
+    fs::remove_dir_all(&dir).ok();
 }
 
 #[test]

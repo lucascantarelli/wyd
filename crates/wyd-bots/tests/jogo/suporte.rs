@@ -174,6 +174,7 @@ impl CheckpointDeSessao for CheckpointOk {
 pub struct PresencaFalsa {
     pub entradas: Mutex<Vec<(u64, u64, Ponto)>>,
     pub movimentos: Mutex<Vec<(u64, Ponto)>>,
+    pub velocidades: Mutex<Vec<u32>>,
     pub saidas: Mutex<Vec<u64>>,
 }
 
@@ -208,8 +209,12 @@ impl PresencaNoMundo for PresencaFalsa {
         &self,
         sessao: SessionId,
         destino: Ponto,
-        _velocidade: u32,
+        velocidade: u32,
     ) -> Result<Ponto, String> {
+        self.velocidades
+            .lock()
+            .expect("velocidades")
+            .push(velocidade);
         self.mover(sessao, destino)
     }
 }

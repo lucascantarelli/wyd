@@ -340,7 +340,8 @@ pub(super) fn violacoes_de_dependencias(manifesto: &str) -> Vec<String> {
         let producao = secao == "dependencies"
             || secao.starts_with("dependencies.")
             || secao == "build-dependencies"
-            || secao.ends_with(".dependencies");
+            || secao.ends_with(".dependencies")
+            || secao.ends_with(".build-dependencies");
         if producao && codigo.contains('=') {
             let nome = codigo.split('=').next().unwrap_or("").trim();
             violacoes.push(format!(

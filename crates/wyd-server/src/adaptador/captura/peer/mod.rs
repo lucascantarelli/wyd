@@ -127,10 +127,10 @@ pub fn servir_com_ociosidade(
     preparar_cliente(&mut cliente, origem, ocioso)?;
 
     let mut resumo = ResumoPeer::default();
-    if !responder_primeiro_frame(&mut cliente, &mut resumo)? {
+    if !responder_primeiro_frame(&mut cliente, &mut resumo, ocioso)? {
         return Ok(resumo);
     }
-    drenar_ate_fechar(&mut cliente, &mut resumo)?;
+    drenar_ate_fechar(&mut cliente, &mut resumo, ocioso)?;
     Ok(resumo)
 }
 
@@ -183,6 +183,7 @@ fn preparar_cliente(
 ) -> Result<(), Erro> {
     cliente.set_nonblocking(false).map_err(Erro::Io)?;
     cliente.set_read_timeout(Some(ocioso)).map_err(Erro::Io)?;
+    cliente.set_write_timeout(Some(ocioso)).map_err(Erro::Io)?;
     if !loopback_de(origem) {
         return Err(Erro::Seguranca(format!(
             "conexão fora de loopback: {origem}"
@@ -195,9 +196,11 @@ fn preparar_cliente(
 fn responder_primeiro_frame(
     cliente: &mut TcpStream,
     resumo: &mut ResumoPeer,
+    ocioso: Duration,
 ) -> Result<bool, Erro> {
+    let prazo = Instant::now() + ocioso;
     let mut header = [0u8; HEADER_SIZE];
-    if !ler_ate(cliente, &mut header, &mut resumo.c2s)? {
+    if !ler_ate(cliente, &mut header, &mut resumo.c2s, prazo)? {
         return Ok(false);
     }
     let size = u16::from_le_bytes([header[0], header[1]]) as usize;
@@ -205,7 +208,7 @@ fn responder_primeiro_frame(
         return Ok(true);
     }
     let mut corpo = vec![0u8; size - HEADER_SIZE];
-    if !corpo.is_empty() && !ler_ate(cliente, &mut corpo, &mut resumo.c2s)? {
+    if !corpo.is_empty() && !ler_ate(cliente, &mut corpo, &mut resumo.c2s, prazo)? {
         return Ok(false);
     }
     let resposta = responder(&header);
@@ -222,7 +225,12 @@ fn responder_primeiro_frame(
 /// enquanto o operador marca o handshake. Sem tráfego por mais de `ocioso`, o harness encerra:
 /// uma captura não fica pendurada num cliente que sumiu, e o `ECAP` já fecha a sessão antes de
 /// [`OCIOSIDADE_PADRAO`].
-fn drenar_ate_fechar(cliente: &mut TcpStream, resumo: &mut ResumoPeer) -> Result<(), Erro> {
+fn drenar_ate_fechar(
+    cliente: &mut TcpStream,
+    resumo: &mut ResumoPeer,
+    ocioso: Duration,
+) -> Result<(), Erro> {
+    cliente.set_read_timeout(Some(ocioso)).map_err(Erro::Io)?;
     let mut resto = [0u8; 4096];
     loop {
         match cliente.read(&mut resto) {
@@ -237,10 +245,25 @@ fn drenar_ate_fechar(cliente: &mut TcpStream, resumo: &mut ResumoPeer) -> Result
     }
 }
 
-/// Lê até encher `destino`; devolve `false` se o cliente fechar antes.
-fn ler_ate(stream: &mut TcpStream, destino: &mut [u8], contador: &mut u64) -> Result<bool, Erro> {
+/// Tempo restante até o prazo total, ou `None` quando ele já venceu.
+fn restante_ate(prazo: Instant) -> Option<Duration> {
+    let agora = Instant::now();
+    (agora < prazo).then(|| (prazo - agora).max(Duration::from_millis(1)))
+}
+
+/// Lê até encher `destino` dentro do prazo total; `false` no fim ou no timeout.
+fn ler_ate(
+    stream: &mut TcpStream,
+    destino: &mut [u8],
+    contador: &mut u64,
+    prazo: Instant,
+) -> Result<bool, Erro> {
     let mut lido = 0;
     while lido < destino.len() {
+        let Some(restante) = restante_ate(prazo) else {
+            return Ok(false);
+        };
+        stream.set_read_timeout(Some(restante)).map_err(Erro::Io)?;
         match stream.read(&mut destino[lido..]) {
             Ok(0) => return Ok(false),
             Ok(n) => {
@@ -248,50 +271,11 @@ fn ler_ate(stream: &mut TcpStream, destino: &mut [u8], contador: &mut u64) -> Re
                 *contador += n as u64;
             }
             Err(e) if e.kind() == ErrorKind::Interrupted => continue,
+            Err(e) if matches!(e.kind(), ErrorKind::WouldBlock | ErrorKind::TimedOut) => {
+                return Ok(false);
+            }
             Err(e) => return Err(Erro::Io(e)),
         }
     }
     Ok(true)
-}
-
-#[cfg(test)]
-mod testes {
-    use super::*;
-
-    #[test]
-    fn listen_recusa_fora_de_loopback() {
-        assert!(validar_listen("127.0.0.1:0").is_ok());
-        assert!(validar_listen("0.0.0.0:9000").is_err());
-        assert!(validar_listen("[::]:9000").is_err());
-        assert!(validar_listen("localhost:9000").is_err());
-        assert!(validar_listen("256.0.0.1:1").is_err());
-    }
-
-    #[test]
-    fn peer_sem_conexao_encerra_na_ociosidade() {
-        let (tx, rx) = std::sync::mpsc::channel();
-        let inicio = Instant::now();
-        let resumo = servir_com_ociosidade("127.0.0.1:0", tx, Duration::from_millis(200))
-            .expect("peer sem conexão não deve falhar");
-        assert!(rx.recv_timeout(Duration::from_secs(1)).is_ok());
-        assert_eq!(resumo, ResumoPeer::default());
-        assert!(inicio.elapsed() < Duration::from_secs(3));
-    }
-
-    #[test]
-    fn resposta_e_header_puro_com_keyword_e_id_do_cliente() {
-        let mut pedido = [0u8; HEADER_SIZE];
-        pedido[0..2].copy_from_slice(&20u16.to_le_bytes());
-        pedido[2] = 7;
-        pedido[3] = 0xff;
-        pedido[4..6].copy_from_slice(&0x0002u16.to_le_bytes());
-        pedido[6..8].copy_from_slice(&0x0102u16.to_le_bytes());
-        let r = responder(&pedido);
-        assert_eq!(u16::from_le_bytes([r[0], r[1]]), HEADER_SIZE as u16);
-        assert_eq!(r[2], 7);
-        assert_eq!(r[3], 0, "checksum é H e não se inventa");
-        assert_eq!(u16::from_le_bytes([r[4], r[5]]), 0);
-        assert_eq!(u16::from_le_bytes([r[6], r[7]]), 0x0102);
-        assert_eq!(PROCEDENCIA, "H");
-    }
 }

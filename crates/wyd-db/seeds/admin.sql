@@ -1,5 +1,6 @@
 \getenv admin_email WYD_ADMIN_EMAIL
 \getenv admin_accounts WYD_ADMIN_ACCOUNTS
+\getenv login_account WYD_SERVER_LOGIN_USER
 
 CREATE TEMP TABLE seed_staff (ordem SMALLINT PRIMARY KEY, login TEXT NOT NULL);
 INSERT INTO seed_staff
@@ -26,9 +27,9 @@ SELECT v.idem::UUID, v.kind, a.id, c.id, v.item_index, v.qty, v.gold_amount, v.l
      'pending', 0::SMALLINT, NULL::TIMESTAMPTZ, NULL::TIMESTAMPTZ, NULL, TIMESTAMPTZ '2026-12-11 09:00+00'),
     ('aaaaaaaa-0000-4000-8000-000000000003', 'gold',  (SELECT login FROM seed_staff WHERE ordem = 3),  NULL,          NULL::INTEGER, NULL::INTEGER, 500000::BIGINT, NULL::INTEGER,
      'applied', 1::SMALLINT, TIMESTAMPTZ '2026-12-09 10:00+00', TIMESTAMPTZ '2026-12-09 10:01+00', NULL, TIMESTAMPTZ '2026-12-09 09:59+00'),
-    ('aaaaaaaa-0000-4000-8000-000000000004', 'gold',  'teste01', NULL,          NULL::INTEGER, NULL::INTEGER, 250000::BIGINT, NULL::INTEGER,
+    ('aaaaaaaa-0000-4000-8000-000000000004', 'gold',  :'login_account', NULL,          NULL::INTEGER, NULL::INTEGER, 250000::BIGINT, NULL::INTEGER,
      'pending', 0::SMALLINT, NULL::TIMESTAMPTZ, NULL::TIMESTAMPTZ, NULL, TIMESTAMPTZ '2026-12-11 10:00+00'),
-    ('aaaaaaaa-0000-4000-8000-000000000005', 'level', 'teste01', 'Aprendiz',    NULL::INTEGER, NULL::INTEGER, NULL::BIGINT,   5::INTEGER,
+    ('aaaaaaaa-0000-4000-8000-000000000005', 'level', :'login_account', 'Aprendiz',    NULL::INTEGER, NULL::INTEGER, NULL::BIGINT,   5::INTEGER,
      'applied', 1::SMALLINT, TIMESTAMPTZ '2026-12-08 10:00+00', TIMESTAMPTZ '2026-12-08 10:02+00', NULL, TIMESTAMPTZ '2026-12-08 09:59+00'),
     ('aaaaaaaa-0000-4000-8000-000000000006', 'level', (SELECT login FROM seed_staff WHERE ordem = 1),  'Guardião',    NULL::INTEGER, NULL::INTEGER, NULL::BIGINT,  10::INTEGER,
      'failed',  2::SMALLINT, TIMESTAMPTZ '2026-12-08 11:00+00', TIMESTAMPTZ '2026-12-08 11:03+00', 'limite de nível do personagem', TIMESTAMPTZ '2026-12-08 10:59+00'),
@@ -36,7 +37,7 @@ SELECT v.idem::UUID, v.kind, a.id, c.id, v.item_index, v.qty, v.gold_amount, v.l
      'failed',  1::SMALLINT, TIMESTAMPTZ '2026-12-09 12:00+00', TIMESTAMPTZ '2026-12-09 12:01+00', 'item recusado pelo save', TIMESTAMPTZ '2026-12-09 11:59+00'),
     ('aaaaaaaa-0000-4000-8000-000000000008', 'gold',  (SELECT login FROM seed_staff WHERE ordem = 5),  NULL,          NULL::INTEGER, NULL::INTEGER, 100000::BIGINT, NULL::INTEGER,
      'pending', 0::SMALLINT, NULL::TIMESTAMPTZ, NULL::TIMESTAMPTZ, NULL, TIMESTAMPTZ '2026-12-12 09:00+00'),
-    ('aaaaaaaa-0000-4000-8000-000000000009', 'item',  'teste01', 'Caçadora',    591::INTEGER, 1::INTEGER, NULL::BIGINT,  NULL::INTEGER,
+    ('aaaaaaaa-0000-4000-8000-000000000009', 'item',  :'login_account', 'Caçadora',    591::INTEGER, 1::INTEGER, NULL::BIGINT,  NULL::INTEGER,
      'applied', 1::SMALLINT, TIMESTAMPTZ '2026-12-10 14:00+00', TIMESTAMPTZ '2026-12-10 14:01+00', NULL, TIMESTAMPTZ '2026-12-10 13:59+00'),
     ('aaaaaaaa-0000-4000-8000-00000000000a', 'gold',  (SELECT login FROM seed_staff WHERE ordem = 4),  NULL,          NULL::INTEGER, NULL::INTEGER, 75000::BIGINT,  NULL::INTEGER,
      'applied', 1::SMALLINT, TIMESTAMPTZ '2026-12-11 14:00+00', TIMESTAMPTZ '2026-12-11 14:01+00', NULL, TIMESTAMPTZ '2026-12-11 13:59+00')
@@ -97,8 +98,8 @@ SELECT v.occurred_at, v.actor_kind,
     (TIMESTAMPTZ '2026-12-05 12:00+00', 'person',  'staff', 'ban.apply',          'ContaSuspeita', 'conta de teste suspensa por 24 horas'),
     (TIMESTAMPTZ '2026-12-06 13:00+00', 'person',  'staff', 'unban',              'ContaSuspeita', 'suspensão revertida'),
     (TIMESTAMPTZ '2026-12-07 14:00+00', 'person',  'staff', 'login',              'portal',        'login do staff no portal'),
-    (TIMESTAMPTZ '2026-12-08 15:00+00', 'account', 'teste01',          'game.login',         'canal 1',       'entrada no canal normal'),
-    (TIMESTAMPTZ '2026-12-08 15:05+00', 'account', 'teste01',          'character.select',   'Aprendiz',      'personagem carregado'),
+    (TIMESTAMPTZ '2026-12-08 15:00+00', 'account', :'login_account',          'game.login',         'canal 1',       'entrada no canal normal'),
+    (TIMESTAMPTZ '2026-12-08 15:05+00', 'account', :'login_account',          'character.select',   'Aprendiz',      'personagem carregado'),
     (TIMESTAMPTZ '2026-12-09 09:00+00', 'person',  'staff', 'news.update',        'rebalanceamento-de-refino', 'resumo ajustado'),
     (TIMESTAMPTZ '2026-12-09 10:00+00', 'person',  'staff', 'delivery.enqueue',   'gold:conta staff 3', 'entrega de 500000 de ouro'),
     (TIMESTAMPTZ '2026-12-10 10:00+00', 'person',  'staff', 'delivery.enqueue',   'item:[GM] Artur', 'entrega do Brinco de Athena'),

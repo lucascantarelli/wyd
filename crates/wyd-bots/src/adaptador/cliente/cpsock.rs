@@ -4,9 +4,10 @@
 //! ofuscado, com `_MSG_AccountLogin` e checksum estrito na resposta. Aceite é
 //! `_MSG_CNFAccountLogin` de 2008 B; recusa é `_MSG_AlreadyPlaying` header-only.
 //! O passo de jogo envia `_MSG_CharacterLogin` e `_MSG_Action` na mesma conexão.
-//! Nenhuma credencial ou payload entra em log ou em mensagem de erro.
+//! Conexão, escrita e leitura compartilham um prazo total único; nenhum bloco
+//! ou fase reinicia o prazo. Nenhuma credencial ou payload entra em log ou em
+//! mensagem de erro.
 
-use std::io::{Read, Write};
 use std::net::TcpStream;
 use std::time::Duration;
 
@@ -25,6 +26,10 @@ use wyd_protocol::PROTOCOL_VERSION;
 use crate::modelo::cenario::CenarioMovimento;
 use crate::porta::ambiente::Alvo;
 use crate::porta::cliente_cpsock::{PortaDeClienteCpsock, ResultadoLogin, ResultadoMovimento};
+
+mod prazo;
+
+use prazo::Prazo;
 
 const MAX_CONTA: usize = 16;
 const MAX_SENHA: usize = 12;
@@ -48,27 +53,17 @@ impl ClienteCpsock {
         &self,
         conta: &str,
         senha: &str,
-        timeout: Duration,
+        prazo: Prazo,
     ) -> Result<Option<TcpStream>, String> {
         let nome = campo_fixo::<MAX_CONTA>(conta, "conta")?;
         let segredo = campo_fixo::<MAX_SENHA>(senha, "senha")?;
         let frame = montar_login(&nome, &segredo)?;
-        let mut stream = TcpStream::connect_timeout(&self.alvo.endereco, timeout)
+        let mut stream = TcpStream::connect_timeout(&self.alvo.endereco, prazo.restante()?)
             .map_err(|e| format!("conexão CPSock: {e}"))?;
-        stream
-            .set_read_timeout(Some(timeout))
-            .map_err(|e| format!("timeout de leitura: {e}"))?;
-        stream
-            .set_write_timeout(Some(timeout))
-            .map_err(|e| format!("timeout de escrita: {e}"))?;
         stream.set_nodelay(true).ok();
-        stream
-            .write_all(&INITCODE.to_le_bytes())
-            .map_err(|e| format!("INITCODE: {e}"))?;
-        stream
-            .write_all(&frame)
-            .map_err(|e| format!("escrita do login: {e}"))?;
-        let pacote = ler_resposta(&mut stream)?;
+        prazo.escrever(&mut stream, &INITCODE.to_le_bytes(), "INITCODE")?;
+        prazo.escrever(&mut stream, &frame, "escrita do login")?;
+        let pacote = ler_resposta(&mut stream, prazo)?;
         match classificar(&pacote)? {
             ResultadoLogin::Aceito => Ok(Some(stream)),
             ResultadoLogin::Recusado => Ok(None),
@@ -78,7 +73,8 @@ impl ClienteCpsock {
 
 impl PortaDeClienteCpsock for ClienteCpsock {
     fn login(&self, conta: &str, senha: &str, timeout: Duration) -> Result<ResultadoLogin, String> {
-        match self.autenticar(conta, senha, timeout)? {
+        let prazo = Prazo::novo(timeout);
+        match self.autenticar(conta, senha, prazo)? {
             Some(_stream) => Ok(ResultadoLogin::Aceito),
             None => Ok(ResultadoLogin::Recusado),
         }
@@ -91,13 +87,16 @@ impl PortaDeClienteCpsock for ClienteCpsock {
         cenario: CenarioMovimento,
         timeout: Duration,
     ) -> Result<ResultadoMovimento, String> {
+        let prazo = Prazo::novo(timeout);
         let mut stream = self
-            .autenticar(conta, senha, timeout)?
+            .autenticar(conta, senha, prazo)?
             .ok_or_else(|| String::from("login recusado no cenário de movimento"))?;
-        stream
-            .write_all(&montar_character_login(cenario.slot)?)
-            .map_err(|e| format!("escrita da seleção: {e}"))?;
-        let selecao = ler_resposta(&mut stream)?;
+        prazo.escrever(
+            &mut stream,
+            &montar_character_login(cenario.slot)?,
+            "escrita da seleção",
+        )?;
+        let selecao = ler_resposta(&mut stream, prazo)?;
         let cabecalho_selecao =
             Header::decode(&selecao).map_err(|e| format!("cabeçalho da seleção: {e}"))?;
         match Opcode::from_wire(cabecalho_selecao.message_type) {
@@ -117,17 +116,15 @@ impl PortaDeClienteCpsock for ClienteCpsock {
                 ));
             }
         }
-        let entrada = ler_resposta(&mut stream)?;
+        let entrada = ler_resposta(&mut stream, prazo)?;
         CreateMob::decode_checked(&entrada)
             .map_err(|e| format!("corpo da entrada em cena: {e}"))?;
-        stream
-            .write_all(&montar_action(
-                cenario.tick,
-                cenario.destino_x,
-                cenario.destino_y,
-            )?)
-            .map_err(|e| format!("escrita do passo: {e}"))?;
-        let pacote = ler_resposta(&mut stream)?;
+        prazo.escrever(
+            &mut stream,
+            &montar_action(cenario.tick, cenario.destino_x, cenario.destino_y)?,
+            "escrita do passo",
+        )?;
+        let pacote = ler_resposta(&mut stream, prazo)?;
         let cabecalho = Header::decode(&pacote).map_err(|e| format!("cabeçalho do passo: {e}"))?;
         if Opcode::from_wire(cabecalho.message_type) != Some(Opcode::Action) {
             return Err(format!(
@@ -224,11 +221,9 @@ fn montar_login(nome: &[u8; MAX_CONTA], senha: &[u8; MAX_SENHA]) -> Result<Vec<u
     Ok(frame)
 }
 
-fn ler_resposta(stream: &mut TcpStream) -> Result<Vec<u8>, String> {
+fn ler_resposta(stream: &mut TcpStream, prazo: Prazo) -> Result<Vec<u8>, String> {
     let mut head = [0u8; HEADER_SIZE];
-    stream
-        .read_exact(&mut head)
-        .map_err(|e| format!("cabeçalho da resposta: {e}"))?;
+    prazo.ler_exato(stream, &mut head, "cabeçalho da resposta")?;
     let tamanho = usize::from(u16::from_le_bytes([head[0], head[1]]));
     if !(MIN_MESSAGE_SIZE..=MAX_MESSAGE_SIZE).contains(&tamanho) {
         return Err(format!("Size {tamanho} fora da faixa"));
@@ -236,9 +231,7 @@ fn ler_resposta(stream: &mut TcpStream) -> Result<Vec<u8>, String> {
     let mut pacote = vec![0u8; tamanho];
     pacote[..HEADER_SIZE].copy_from_slice(&head);
     if tamanho > HEADER_SIZE {
-        stream
-            .read_exact(&mut pacote[HEADER_SIZE..])
-            .map_err(|e| format!("corpo da resposta: {e}"))?;
+        prazo.ler_exato(stream, &mut pacote[HEADER_SIZE..], "corpo da resposta")?;
     }
     let calculado =
         decode_in_place(&mut pacote).map_err(|e| format!("desofuscação da resposta: {e}"))?;

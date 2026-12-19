@@ -2,7 +2,7 @@
 > Público: Arquiteto, produto e operação
 > Dono: equipe do wyd-admin
 > Base: [contrato C4](../../wyd-docs/docs/sistemas/wyd-admin/arquitetura/contrato-c4.md); `wyd-portal/docs/arquitetura/fronteira.md`; `AGENTS.md` §5, item 8
-> Revisado em: 2026-11-22
+> Revisado em: 2026-12-19
 
 **Estado:** proposto (2026-11-21); `LAC-ADM-07` abriu em 2026-11-22 com a custódia de item e fechou na
 mesma data, junto de `LAC-ADM-02` e `LAC-ADM-06`. **Zero lacunas bloqueadas:** as duas
@@ -34,3 +34,104 @@ desbloqueio nomeado — dono e documento). Hoje não há linha bloqueada.
 3. Se a decisão mudar schema, contagem ou fronteira, ela passa pelo dono da série antes de virar DDL.
 4. `bloqueada` só vira `fechada` com o "sim" registrado no documento dono; sem ele, a linha continua
    aqui — não existe fechamento por silêncio nem por escolha do agente.
+
+## Revisão de 2026-12-18 — transporte HTTP
+
+O servidor HTTP interno (`adaptadores/entrada/http/servidor.rs`) lia a requisição até o cliente
+fechar ou enviar o corpo declarado, sem prazo e sem teto de cabeçalho ou corpo. Uma conexão lenta ou
+um `Content-Length` enorme prendia a tarefa e crescia a memória do processo, contrariando o prazo de
+5 s portal → admin (`RNF-ADM-001`). A revisão fechou o transporte com:
+
+- teto de 16 KiB para o cabeçalho e de 2 MiB para o corpo; excesso responde `413
+  ADM_PAYLOAD_TOO_LARGE` sem ler o corpo;
+- prazo total de 5 s para leitura, atendimento e escrita da resposta (a escrita passou a usar o
+  restante do mesmo prazo em 2026-12-19); leitura vencida responde `408 ADM_REQUEST_TIMEOUT`
+  e ação vencida responde `504 ADM_UPSTREAM_TIMEOUT`;
+- `Banco::pronto` e `Banco::consultar_acao` passam a obedecer ao prazo de 2 s da transação;
+- 7 testes unitários em `adaptadores/entrada/http/servidor/testes.rs` cobrem o limite exato de
+  cabeçalho, o excesso de cabeçalho e de corpo declarado, a entrega ao despacho e as respostas 408,
+  413 e 504 (8 na etapa de escrita; 14 em `servidor/testes.rs` na etapa de bordas; 16 no total com os dois de `servidor/testes/conexoes.rs`).
+
+## Revisão de 2026-12-19 — escrita dentro do prazo total
+
+A revisão de 2026-12-18 limitou leitura e ação ao prazo total de 5 s, mas `escrever_resposta`
+recebia novamente o prazo cheio em vez do restante. Uma ação lenta seguida de cliente que não lia
+podia prender o atendimento por até 10 s, contrariando `RNF-ADM-001` e o contrato C4 §6.
+
+- `atender_conexao` calcula o restante do prazo total (`inicio.elapsed()`) depois de montar a
+  resposta e usa esse mesmo orçamento na escrita; não há novo prazo de 5 s para a resposta.
+- Quando o prazo já venceu, a escrita só ocorre se couber imediatamente no buffer (tentativa única
+  do `timeout`); se bloquear, devolve `TimedOut` e fecha a conexão. As respostas pequenas `408`/`504`
+  continuam saindo sem esperar um prazo extra.
+- 8 testes unitários em `adaptadores/entrada/http/servidor/testes.rs` naquela etapa cobrem o limite exato de
+  cabeçalho, o excesso de cabeçalho e de corpo declarado, a entrega ao despacho, as respostas 408,
+  413 e 504 e `prazo_total_inclui_a_escrita_da_resposta`: ação de 600 ms com prazo de 1 s e escrita
+  bloqueada deve terminar em menos de 1,25 s; antes levava 1,60 s.
+
+## Revisão de 2026-12-19 — bordas de leitura HTTP
+
+A revisão de olhos frescos encontrou três tratamentos permissivos na leitura: `Content-Length`
+não numérico ou acima de `usize` virava `0` pelo `unwrap_or(0)`, cabeçalhos `Content-Length`
+conflitantes usavam o primeiro valor, e EOF antes do terminador do cabeçalho ou antes do corpo
+declarado despachava a requisição truncada como válida. A correção fechou as bordas com:
+
+- `requisicao::content_length` devolve `Result<Option<usize>, ContentLengthInvalido>`, ignora a
+  linha de pedido, rejeita valor vazio/não numérico ou repetido com valores diferentes (`400
+  ADM_INVALID_HEADER`) e converte overflow numérico em `usize::MAX`, que cai no teto de 2 MiB
+  (`413 ADM_PAYLOAD_TOO_LARGE`) sem ler o corpo;
+- `ler_requisicao` distingue EOF no cabeçalho (`400 ADM_INVALID_HEADER`) de EOF no corpo declarado
+  (`400 ADM_INVALID_BODY`) e não despacha requisição truncada;
+- 14 testes unitários em `servidor/testes.rs`: aos 8 anteriores somam-se 5 testes de borda que
+  falharam antes (`recusa_cabecalho_incompleto_quando_o_cliente_fecha`,
+  `recusa_corpo_menor_que_o_content_length_declarado`, `recusa_content_length_nao_numerico`,
+  `recusa_content_length_numerico_acima_do_limite_com_overflow` e
+  `recusa_content_length_conflitante`) e `atender_responde_408_quando_o_corpo_nao_chega_no_prazo`,
+  que fecha a cobertura do prazo total durante a leitura do corpo. A revisão seguinte adicionou
+  `servidor/testes/conexoes.rs` com 2 testes (16 no total).
+
+## Revisão de 2026-12-19 — teto de conexões, prazos e simplificação
+
+A revisão de fechamento conferiu os prazos documentados contra o código e o listener sem teto de
+conexões. O fechamento aplicou:
+
+- `servidor.rs`: `MAX_CONEXOES_SIMULTANEAS = 32`; `aceitar_conexoes` adquire a vaga do semáforo
+  antes de aceitar a conexão e a devolve quando a tarefa termina. Com as 32 vagas ocupadas, a
+  conexão excedente espera na fila do sistema operacional, sem nova tarefa e sem resposta, e é
+  atendida quando uma vaga fica livre; se a fila do sistema encher, o sistema recusa a conexão.
+  `servidor/testes/conexoes.rs` prova que 32 conexões ocupam o teto, que a excedente não recebe
+  resposta nem cria tarefa extra nesse estado e que passa a ser atendida (`200`) depois que uma
+  vaga é liberada, sem tarefa vazada;
+- prazos e limites conferidos por `prazos_e_limites_documentados_batem_com_o_codigo` em
+  `servidor/testes/conexoes.rs`: `MAX_CABECALHO` 16 KiB, `MAX_CORPO` 2 MiB, `PRAZO_REQUISICAO`
+  5 s, `MAX_CONEXOES_SIMULTANEAS` 32, `PRAZO_TRANSACAO` 2 s, `PRAZO_CONTROLE` 1,5 s,
+  `PRAZO_CONTROLE_TOTAL` 3,5 s (`2 s + 1,5 s`), `PRAZO_AQUISICAO` 30 s, pool 10, ociosidade
+  600 s e vida máxima 1800 s; `statement_timeout` de 2 s e `lock_timeout` de 1500 ms seguem os
+  literais de `wyd-db` e a documentação do contrato;
+- `PRAZO_CONTROLE_TOTAL` foi centralizado em `bootstrap/banco/mod.rs` e usado por
+  `expulsar_sessao` e `publicar_broadcast`, removendo a soma repetida `PRAZO_TRANSACAO +
+  PRAZO_CONTROLE`; o comentário de `PRAZO_CONTROLE` em `configuracao.rs` passou a dizer 1,5 s
+  por destino e 3,5 s no total. `ler_requisicao` usa `Cow::into_owned()` em vez de `to_string()`;
+  o parser e o mapa de `FalhaLeitura` já estão mínimos e não há módulo de submissão no admin;
+- 16 testes unitários no transporte: 14 em `servidor/testes.rs` e 2 em
+  `servidor/testes/conexoes.rs`; a documentação de contrato, requisitos, plano de testes, guia,
+  componentes, índice, GAP e próximos-passos foi sincronizada.
+
+## Revisão de 2026-12-19 — prazos PostgreSQL comprovados por teste
+
+A correspondência entre documentação, constantes do `wyd-admin` e literais do caminho PostgreSQL
+foi fechada com verificação automatizada, sem depender apenas de leitura manual:
+
+- `tests/guarda.rs::prazos_sql_do_wyd_db_batem_com_o_documentado` (4º teste de guarda) varre
+  `crates/wyd-db/src/adaptador/postgres/{gateway,core_repository}` e confere todos os 18 literais
+  `SET LOCAL statement_timeout = '2s'` e `SET LOCAL lock_timeout = '1500ms'` contra
+  `PRAZO_TRANSACAO` (2 s), `PRAZO_CONTROLE` (1,5 s) e `wyd_db::porta::conteudo::PRAZO` (2 s). A
+  guarda falha por arquivo e linha se o literal mudar, se faltar valor entre aspas ou se algum
+  arquivo com `SET LOCAL` deixar de ter os dois timeouts (os arquivos de controle/idempotência
+  `gateway/controle/helpers.rs`, `gateway/moderacao/mod.rs` e `core_repository/commit/mod.rs` não
+  podem ficar sem literal);
+- o alvo `sistema` com `--features pg` foi executado em PostgreSQL 17 descartável (`postgres:17`,
+  porta 55432, removido ao fim): 39 migrations aplicadas, seed de conteúdo carregada e
+  `cargo test -p wyd-admin --features pg --test sistema -- --test-threads=1` com **97 testes
+  verdes, 0 falhas**; o banco de desenvolvimento em `127.0.0.1:5432` não foi tocado. O crate fecha
+  com 178 testes em `--all-targets` (151 lib, 23 contrato, 4 guarda) e
+  `cargo clippy -p wyd-admin --all-targets --features pg -- -D warnings` verde.

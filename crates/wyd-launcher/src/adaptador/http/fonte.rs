@@ -11,6 +11,8 @@
 //!   `[::1]`), que existe para teste e espelho local. O manifesto publicado passa por
 //!   [`crate::manifest::Manifest::validate`], que já exige `https`;
 //! - tempo limite padrão de 30 s cobre conexão, cabeçalho e corpo;
+//! - a leitura para no tamanho declarado no manifesto: um byte a mais é erro da fonte, sem
+//!   acumular o resto do corpo;
 //! - resposta fora de `2xx` e arquivo sem `url` são erro da fonte, com o caminho no texto.
 
 use std::io::{self, Read};
@@ -116,7 +118,7 @@ impl Fonte for FonteHttp {
         }
 
         self.indice += 1;
-        let mut resposta = self.cliente.get(url).send().map_err(erro_io)?;
+        let resposta = self.cliente.get(url).send().map_err(erro_io)?;
         let codigo = resposta.status();
         if !codigo.is_success() {
             return Err(io::Error::other(format!("{url}: HTTP {codigo}")));
@@ -125,11 +127,24 @@ impl Fonte for FonteHttp {
         self.avisar(arquivo, 0);
         let mut bytes = Vec::with_capacity(arquivo.size.min(RESERVA_MAXIMA) as usize);
         let mut bloco = [0_u8; BLOCO];
+        // Lê no máximo um byte além do declarado: o bastante para detectar excesso sem
+        // acumular um corpo arbitrário de um servidor fora do contrato.
+        let mut corpo = resposta.take(arquivo.size.saturating_add(1));
         loop {
             // O `Read` do reqwest já devolve `TimedOut` quando o corpo estoura o tempo limite.
-            let lidos = resposta.read(&mut bloco)?;
+            let lidos = corpo.read(&mut bloco)?;
             if lidos == 0 {
                 break;
+            }
+            let total = bytes.len() as u64 + lidos as u64;
+            if total > arquivo.size {
+                return Err(io::Error::new(
+                    io::ErrorKind::InvalidData,
+                    format!(
+                        "corpo maior que os {} bytes declarados para {}",
+                        arquivo.size, arquivo.path
+                    ),
+                ));
             }
             bytes.extend_from_slice(&bloco[..lidos]);
             self.avisar(arquivo, bytes.len() as u64);

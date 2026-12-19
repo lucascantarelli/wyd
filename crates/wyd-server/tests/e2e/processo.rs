@@ -1,37 +1,88 @@
-//! Processo real: sobe, responde `/health`, desce e reinicia no mesmo par de portas.
+//! Processo real: sobe com binds `:0`, responde `/health`, desce e reinicia nas mesmas portas
+//! efetivamente vinculadas.
 
 use std::io::{BufRead, BufReader, Read, Write};
 use std::net::{TcpListener, TcpStream};
-use std::process::{Child, Command, Stdio};
-use std::sync::mpsc;
+use std::process::{Command, Stdio};
+use std::sync::mpsc::{self, RecvTimeoutError};
 use std::time::{Duration, Instant};
 
-fn porta() -> u16 {
-    let listener = TcpListener::bind("127.0.0.1:0").expect("porta");
-    listener.local_addr().expect("addr").port()
+use super::login_comum::{campo_da_linha, ProcessoFilho, ARRANQUE};
+
+const BIND_EFEMERO: &str = "127.0.0.1:0";
+
+struct Inicio {
+    linha: String,
+    health: String,
+    metrics: String,
+    game: String,
 }
 
-fn subir(health: u16, metrics: u16, game: u16) -> Child {
-    comando(health, metrics, game).spawn().expect("sobe")
-}
-
-fn comando(health: u16, metrics: u16, game: u16) -> Command {
+fn comando(health: &str, metrics: &str, game: &str) -> Command {
     let mut comando = Command::new(env!("CARGO_BIN_EXE_wyd-server"));
     comando
         .env("WYD_SERVER_GROUP_ID", "1")
         .env("WYD_SERVER_CHANNEL", "1")
-        .env("WYD_SERVER_HEALTH_BIND", format!("127.0.0.1:{health}"))
-        .env("WYD_SERVER_METRICS_BIND", format!("127.0.0.1:{metrics}"))
-        .env("WYD_SERVER_GAME_BIND", format!("127.0.0.1:{game}"))
+        .env("WYD_SERVER_HEALTH_BIND", health)
+        .env("WYD_SERVER_METRICS_BIND", metrics)
+        .env("WYD_SERVER_GAME_BIND", game)
         .env("WYD_SERVER_FEATURES", "-login,-delivery,-control")
         .env("WYD_SERVER_CONTROL_TOKEN", "segredo-local")
-        .stdout(Stdio::null())
+        .stdout(Stdio::piped())
         .stderr(Stdio::null());
     comando
 }
 
-fn requisitar(porta: u16, metodo: &str, rota: &str, corpo: &str, token: Option<&str>) -> String {
-    let Ok(mut conexao) = TcpStream::connect(("127.0.0.1", porta)) else {
+fn subir(comando: Command) -> (ProcessoFilho, Inicio) {
+    let _guard = ARRANQUE
+        .lock()
+        .unwrap_or_else(std::sync::PoisonError::into_inner);
+    subir_sem_trava(comando)
+}
+
+fn subir_sem_trava(mut comando: Command) -> (ProcessoFilho, Inicio) {
+    let mut filho = ProcessoFilho::novo(comando.spawn().expect("sobe"));
+    let stdout = filho.crianca().stdout.take().expect("stdout");
+    let (tx, rx) = mpsc::channel::<String>();
+    std::thread::spawn(move || {
+        for linha in BufReader::new(stdout).lines().map_while(Result::ok) {
+            let _ = tx.send(linha);
+        }
+    });
+    let prazo = Instant::now() + Duration::from_secs(20);
+    loop {
+        let restante = prazo
+            .checked_duration_since(Instant::now())
+            .expect("processo não anunciou event=start em 20 s");
+        match rx.recv_timeout(restante) {
+            Ok(linha) if linha.contains("event=start") => {
+                let inicio = Inicio {
+                    health: campo_da_linha(&linha, "bind="),
+                    metrics: campo_da_linha(&linha, "metrics="),
+                    game: campo_da_linha(&linha, "game="),
+                    linha,
+                };
+                return (filho, inicio);
+            }
+            Ok(_) => {}
+            Err(RecvTimeoutError::Timeout) => {
+                panic!("processo não anunciou event=start em 20 s")
+            }
+            Err(RecvTimeoutError::Disconnected) => {
+                panic!("processo encerrou antes de event=start")
+            }
+        }
+    }
+}
+
+fn requisitar(
+    endereco: &str,
+    metodo: &str,
+    rota: &str,
+    corpo: &str,
+    token: Option<&str>,
+) -> String {
+    let Ok(mut conexao) = TcpStream::connect(endereco) else {
         return String::new();
     };
     let auth = token
@@ -47,8 +98,8 @@ fn requisitar(porta: u16, metodo: &str, rota: &str, corpo: &str, token: Option<&
     resposta
 }
 
-fn saudavel(porta: u16) -> bool {
-    let Ok(mut conexao) = TcpStream::connect(("127.0.0.1", porta)) else {
+fn saudavel(endereco: &str) -> bool {
+    let Ok(mut conexao) = TcpStream::connect(endereco) else {
         return false;
     };
     let _ =
@@ -58,141 +109,84 @@ fn saudavel(porta: u16) -> bool {
     resposta.starts_with("HTTP/1.1 200")
 }
 
-fn esperar(porta: u16) {
+fn esperar(endereco: &str) {
     for _ in 0..80 {
-        if saudavel(porta) {
+        if saudavel(endereco) {
             return;
         }
         std::thread::sleep(Duration::from_millis(50));
     }
-    panic!("processo nao respondeu em 127.0.0.1:{porta}");
+    panic!("processo nao respondeu em {endereco}");
 }
 
 #[test]
 fn sobe_desce_e_reinicia_sem_leak_de_porta() {
-    let health = porta();
-    let metrics = porta();
-    let game = porta();
-    let mut primeiro = subir(health, metrics, game);
-    esperar(health);
-    primeiro.kill().expect("kill");
-    primeiro.wait().expect("wait");
+    let _guard = ARRANQUE
+        .lock()
+        .unwrap_or_else(std::sync::PoisonError::into_inner);
+    let (mut primeiro, inicio) = subir_sem_trava(comando(BIND_EFEMERO, BIND_EFEMERO, BIND_EFEMERO));
+    esperar(&inicio.health);
+    primeiro.encerrar();
 
-    let mut segundo = subir(health, metrics, game);
-    esperar(health);
-    segundo.kill().expect("kill");
-    segundo.wait().expect("wait");
+    let (mut segundo, segundo_inicio) =
+        subir_sem_trava(comando(&inicio.health, &inicio.metrics, &inicio.game));
+    assert_eq!(segundo_inicio.health, inicio.health);
+    assert_eq!(segundo_inicio.metrics, inicio.metrics);
+    assert_eq!(segundo_inicio.game, inicio.game);
+    esperar(&segundo_inicio.health);
+    segundo.encerrar();
 }
 
 #[test]
 fn ready_sobe_quando_listeners_habilitados_estao_abertos() {
-    let health = porta();
-    let metrics = porta();
-    let game = porta();
-    let mut filho = comando(health, metrics, game).spawn().expect("sobe");
-    esperar(health);
-    let resposta = requisitar(health, "GET", "/ready", "", None);
+    let (mut filho, inicio) = subir(comando(BIND_EFEMERO, BIND_EFEMERO, BIND_EFEMERO));
+    esperar(&inicio.health);
+    let resposta = requisitar(&inicio.health, "GET", "/ready", "", None);
     assert!(resposta.starts_with("HTTP/1.1 200 OK"), "{resposta}");
-    filho.kill().expect("kill");
-    filho.wait().expect("wait");
+    filho.encerrar();
 }
 
 #[test]
 fn ready_reprova_quando_listener_habilitado_falha_ao_subir() {
-    let ocupado = TcpListener::bind("127.0.0.1:0").expect("ocupa porta");
-    let game = ocupado.local_addr().expect("endereco").port();
-    let health = porta();
-    let metrics = porta();
-    let mut filho = comando(health, metrics, game).spawn().expect("sobe");
-    esperar(health);
-    let resposta = requisitar(health, "GET", "/ready", "", None);
+    let (ocupado, mut filho, inicio) = {
+        let _guard = ARRANQUE
+            .lock()
+            .unwrap_or_else(std::sync::PoisonError::into_inner);
+        let ocupado = TcpListener::bind("127.0.0.1:0").expect("ocupa porta");
+        let game = ocupado.local_addr().expect("endereco").to_string();
+        let (filho, inicio) = subir_sem_trava(comando(BIND_EFEMERO, BIND_EFEMERO, &game));
+        (ocupado, filho, inicio)
+    };
+    esperar(&inicio.health);
+    let resposta = requisitar(&inicio.health, "GET", "/ready", "", None);
     assert!(resposta.starts_with("HTTP/1.1 503"), "{resposta}");
-    filho.kill().expect("kill");
-    filho.wait().expect("wait");
+    filho.encerrar();
     drop(ocupado);
 }
 
 #[test]
 fn processo_anuncia_tick_do_core_no_inicio() {
-    let health = porta();
-    let metrics = porta();
-    let game = porta();
-    let mut filho = comando(health, metrics, game)
-        .env("WYD_SERVER_FEATURES", "-login,-delivery,-control")
-        .stdout(Stdio::piped())
-        .spawn()
-        .expect("sobe");
-    let stdout = filho.stdout.take().expect("stdout");
-    let (tx, rx) = mpsc::channel::<String>();
-    let leitor = std::thread::spawn(move || {
-        for linha in BufReader::new(stdout).lines().map_while(Result::ok) {
-            if tx.send(linha).is_err() {
-                break;
-            }
-        }
-    });
-    let inicio = rx
-        .recv_timeout(Duration::from_secs(20))
-        .expect("processo não anunciou event=start em 20 s");
-    let linha = if inicio.contains("event=start") {
-        inicio
-    } else {
-        loop {
-            match rx.recv_timeout(Duration::from_secs(20)) {
-                Ok(linha) if linha.contains("event=start") => break linha,
-                Ok(_) => continue,
-                Err(_) => panic!("processo não anunciou event=start em 20 s"),
-            }
-        }
-    };
-    assert!(linha.contains("channel=1 "), "{linha}");
+    let (mut filho, inicio) = subir(comando(BIND_EFEMERO, BIND_EFEMERO, BIND_EFEMERO));
+    assert!(inicio.linha.contains("channel=1 "), "{}", inicio.linha);
     assert!(
-        linha.contains("core_tick=1"),
-        "core não ligado no processo: {linha}"
+        inicio.linha.contains("core_tick=1"),
+        "core não ligado no processo: {}",
+        inicio.linha
     );
-    filho.kill().expect("kill");
-    filho.wait().expect("wait");
-    let _ = leitor.join();
+    filho.encerrar();
 }
 
 #[test]
 fn ready_reprova_503_com_banco_configurado_inacessivel_sem_sleep() {
-    let health = porta();
-    let metrics = porta();
-    let game = porta();
-    let mut filho = comando(health, metrics, game)
-        .env(
-            "WYD_DB_URL_GAME",
-            "postgres://wyd_game:test@127.0.0.1:1/wyd",
-        )
-        .stdout(Stdio::piped())
-        .spawn()
-        .expect("sobe");
-    let stdout = filho.stdout.take().expect("stdout");
-    let (tx, rx) = mpsc::channel::<String>();
-    let leitor = std::thread::spawn(move || {
-        for linha in BufReader::new(stdout).lines().map_while(Result::ok) {
-            if tx.send(linha).is_err() {
-                break;
-            }
-        }
-    });
+    let mut cmd = comando(BIND_EFEMERO, BIND_EFEMERO, BIND_EFEMERO);
+    cmd.env(
+        "WYD_DB_URL_GAME",
+        "postgres://wyd_game:test@127.0.0.1:1/wyd",
+    );
+    let (mut filho, inicio) = subir(cmd);
     let prazo = Instant::now() + Duration::from_secs(20);
-    loop {
-        let restante = prazo
-            .checked_duration_since(Instant::now())
-            .expect("processo não anunciou event=start em 20 s");
-        match rx.recv_timeout(restante) {
-            Ok(linha) if linha.contains("event=start") => {
-                assert!(linha.contains("bind="), "{linha}");
-                break;
-            }
-            Ok(_) => continue,
-            Err(_) => panic!("processo não anunciou event=start em 20 s"),
-        }
-    }
     let resposta = loop {
-        let resposta = requisitar(health, "GET", "/ready", "", None);
+        let resposta = requisitar(&inicio.health, "GET", "/ready", "", None);
         if !resposta.is_empty() {
             break resposta;
         }
@@ -201,42 +195,32 @@ fn ready_reprova_503_com_banco_configurado_inacessivel_sem_sleep() {
     };
     assert!(resposta.starts_with("HTTP/1.1 503"), "{resposta}");
     assert!(resposta.ends_with("{\"pronto\":false}"), "{resposta}");
-    filho.kill().expect("kill");
-    filho.wait().expect("wait");
-    let _ = leitor.join();
+    filho.encerrar();
 }
 
 #[test]
 fn control_desligado_recusa_mesmo_com_token() {
-    let health = porta();
-    let metrics = porta();
-    let game = porta();
-    let mut filho = comando(health, metrics, game)
-        .env(
-            "WYD_SERVER_FEATURES",
-            "-login,-game,-metrics,-delivery,-control",
-        )
-        .spawn()
-        .expect("sobe");
-    esperar(health);
+    let mut cmd = comando(BIND_EFEMERO, BIND_EFEMERO, BIND_EFEMERO);
+    cmd.env(
+        "WYD_SERVER_FEATURES",
+        "-login,-game,-metrics,-delivery,-control",
+    );
+    let (mut filho, inicio) = subir(cmd);
+    esperar(&inicio.health);
     let resposta = requisitar(
-        health,
+        &inicio.health,
         "GET",
         "/internal/v1/control",
         "",
         Some("segredo-local"),
     );
     assert!(resposta.starts_with("HTTP/1.1 404"), "{resposta}");
-    filho.kill().expect("kill");
-    filho.wait().expect("wait");
+    filho.encerrar();
 }
 
 #[test]
 fn control_ligado_falha_fechado_sem_material_tls() {
-    let health = porta();
-    let metrics = porta();
-    let game = porta();
-    let saida = comando(health, metrics, game)
+    let saida = comando(BIND_EFEMERO, BIND_EFEMERO, BIND_EFEMERO)
         .env("WYD_SERVER_FEATURES", "-login,-delivery")
         .env_remove("WYD_SERVER_CONTROL_TLS_CERT")
         .env_remove("WYD_SERVER_CONTROL_TLS_KEY")

@@ -13,14 +13,14 @@ use wyd_bots::adaptador::relatorio::{json, texto};
 use wyd_bots::aplicacao::executar_cenario::{executar, Resultado};
 use wyd_bots::modelo::cenario::{Cenario, PerfilCarga};
 use wyd_bots::porta::ambiente::{Alvo, PortaDeAmbiente};
-use wyd_bots::porta::cliente_jogo::PortaDeCliente;
+use wyd_bots::porta::cliente_jogo::{ErroHttp, PortaDeCliente};
 use wyd_bots::porta::relogio::PortaDeRelogio;
 use wyd_bots::reporting::{PassoQa, RelatorioCarga, RelatorioQa};
 
 struct ClienteProibido;
 
 impl PortaDeCliente for ClienteProibido {
-    fn status(&self, _rota: &str, _timeout: Duration) -> Result<u16, String> {
+    fn status(&self, _rota: &str, _timeout: Duration) -> Result<u16, ErroHttp> {
         panic!("cliente chamado antes da validação")
     }
 }

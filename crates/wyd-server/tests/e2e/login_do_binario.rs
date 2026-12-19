@@ -16,17 +16,19 @@
 //! `WYD_E2E_CPSOCK_BIND` muda a porta (nenhuma outra instância pode estar escutando nela).
 //! `WYD_E2E_ANEXAR=1` não sobe binário nenhum: verifica um processo já rodando naquele
 //! endereço — é assim que a instância subida "como um usuário" com `contas.dev` é conferida.
+//! A subida espera `event=start` e confere o `login=` publicado contra o endereço usado.
 
-use std::net::TcpStream;
+use std::io::{BufRead, BufReader};
 use std::process::{Command, Stdio};
+use std::sync::mpsc::{self, RecvTimeoutError};
 use std::time::{Duration, Instant};
 
 use wyd_protocol::wire::header::HEADER_SIZE;
 use wyd_protocol::wire::opcode::Opcode;
 
 use super::login_comum::{
-    enviar_sonda_selecao_sem_resposta, trocar, trocar_e_manter, CONTA, CORPO_CNF,
-    LOGIN_COMPARTILHADO, SENHA,
+    campo_da_linha, enviar_sonda_selecao_sem_resposta, trocar, trocar_e_manter, ProcessoFilho,
+    ARRANQUE, CONTA, CORPO_CNF, LOGIN_COMPARTILHADO, SENHA,
 };
 
 /// Endereço do login: a porta que o cliente disca, salvo override explícito.
@@ -35,27 +37,52 @@ fn endereco_do_login() -> String {
 }
 
 /// Sobe o binário do zero, como um usuário faria (sem fixar a porta do login por env).
-fn subir_binario(contas: &std::path::Path, endereco: &str) -> std::process::Child {
+fn subir_binario(contas: &std::path::Path, endereco: &str) -> ProcessoFilho {
+    let _guard = ARRANQUE
+        .lock()
+        .unwrap_or_else(std::sync::PoisonError::into_inner);
     let mut comando = Command::new(env!("CARGO_BIN_EXE_wyd-server"));
     comando
         .env("WYD_SERVER_ACCOUNTS", contas)
         .env("WYD_SERVER_HEALTH_BIND", "127.0.0.1:0")
         .env("WYD_SERVER_METRICS_BIND", "127.0.0.1:0")
         .env("WYD_SERVER_GAME_BIND", "127.0.0.1:0")
-        .stdout(Stdio::null())
+        // O teste exercita o login; o controle TLS tem prova própria em `login_dois_canais`.
+        .env(
+            "WYD_SERVER_FEATURES",
+            "login,game,metrics,-delivery,-control",
+        )
+        .stdout(Stdio::piped())
         .stderr(Stdio::null());
     // Só passa a porta quando o teste foi apontado para outra: o padrão é o do usuário.
     if endereco != "127.0.0.1:8281" {
         comando.env("WYD_SERVER_CPSOCK_BIND", endereco);
     }
-    let filho = comando.spawn().expect("sobe o wyd-server");
-    let inicio = Instant::now();
-    while TcpStream::connect(endereco).is_err() {
-        assert!(
-            inicio.elapsed() < Duration::from_secs(20),
-            "login não abriu em {endereco}"
-        );
-        std::thread::sleep(Duration::from_millis(50));
+    let mut filho = ProcessoFilho::novo(comando.spawn().expect("sobe o wyd-server"));
+    let stdout = filho.crianca().stdout.take().expect("stdout");
+    let (tx, rx) = mpsc::channel::<String>();
+    std::thread::spawn(move || {
+        for linha in BufReader::new(stdout).lines().map_while(Result::ok) {
+            let _ = tx.send(linha);
+        }
+    });
+    let prazo = Instant::now() + Duration::from_secs(20);
+    loop {
+        let restante = prazo
+            .checked_duration_since(Instant::now())
+            .expect("login não anunciou event=start em 20 s");
+        match rx.recv_timeout(restante) {
+            Ok(linha) if linha.contains("event=start") => {
+                let login = campo_da_linha(&linha, "login=");
+                assert_eq!(login, endereco, "event=start com login diferente: {linha}");
+                break;
+            }
+            Ok(_) => {}
+            Err(RecvTimeoutError::Timeout) => panic!("login não anunciou event=start em 20 s"),
+            Err(RecvTimeoutError::Disconnected) => {
+                panic!("login encerrou antes de event=start")
+            }
+        }
     }
     filho
 }
@@ -78,7 +105,7 @@ fn os_quatro_casos_de_login_no_binario_real() {
     });
     // Instância de fora: não cria arquivo, não sobe filho e não mata nada.
     let dir = std::env::temp_dir().join(format!("wyd-login-{}", std::process::id()));
-    let mut filho = if anexar {
+    let filho = if anexar {
         None
     } else {
         std::fs::create_dir_all(&dir).expect("temp");
@@ -146,9 +173,8 @@ fn os_quatro_casos_de_login_no_binario_real() {
     // 4. depois do `CNF`, a seleção é tolerada e NÃO respondida: o passo 0 termina no login.
     selecao_nao_e_respondida(&endereco);
 
-    if let Some(filho) = filho.as_mut() {
-        let _ = filho.kill();
-        let _ = filho.wait();
+    if let Some(mut filho) = filho {
+        filho.encerrar();
         let _ = std::fs::remove_dir_all(&dir);
     }
 }

@@ -27,7 +27,7 @@
 > 300; `cargo doc --no-deps -p wyd-sim` verde. O plano de camadas do `wyd-sim` (`S0`–`S5`) está
 > concluído e não há item pendente executável no crate; a `N5` do `wyd-net` (guarda de importação/300
 > linhas e documentação) fechou em 2026-12-17 com 68 testes na `N5` e 78 no estado atual após as revisões em
-> 2026-12-18, cobertura de 2026-12-17 em 89,03% linhas/89,77% regiões não remedida após as revisões e
+> 2026-12-18, cobertura remedida em 2026-12-19 em 91,12% linhas/91,54% regiões/91,77% funções e
 > guarda em `tests/guardas.rs`/`tests/guardas/regras.rs`; o plano `N0`–`N5` do `wyd-net` está
 > concluído e não há próximo item executável desbloqueado na fila. O questionário é
 > [`docs/questionario-formulas-em-aberto.md`](docs/questionario-formulas-em-aberto.md).
@@ -79,7 +79,7 @@ camadas do `wyd-sim` (`S0`–`S5`) está concluído: `S3` fechou em 2026-12-17 c
 `movement` e os casos de uso de aplicação; 70 testes verdes. Não há item pendente executável no
 `wyd-sim`; a `N5` do `wyd-net` fechou em 2026-12-17 (guarda de importação/300 linhas em `tests/guardas.rs`
 + `tests/guardas/regras.rs`, 68 testes na `N5` e 78 no estado atual após as revisões em 2026-12-18,
-cobertura de 2026-12-17 em 89,03% linhas/89,77% regiões não remedida após as revisões) e o plano
+cobertura remedida em 2026-12-19 em 91,12% linhas/91,54% regiões/91,77% funções) e o plano
 `N0`–`N5` do `wyd-net` está concluído; não há próximo item executável desbloqueado na fila (evidência em
 `wyd-ops/docs/planos/medicoes-lnet-01-lbot-03.md` §4.6.2/§4.6.3/§4.6.4 e no plano do `wyd-net` §5/§6).
 

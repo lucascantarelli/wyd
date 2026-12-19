@@ -1,6 +1,6 @@
 # `wyd-bots` — lacunas e decisões pendentes (registro único)
 
-> **Estado: registro vivo (2026-12-17).** Único lugar onde uma lacuna do `wyd-bots` tem dono,
+> **Estado: registro vivo (2026-12-18).** Único lugar onde uma lacuna do `wyd-bots` tem dono,
 > impacto e estado. `LBOT-04` fechou em 2026-11-23 por **regra vigente** (`Q-BOT-4` = A derivada),
 > sem escolha do usuário, e `LBOT-01`/`LBOT-02` fecharam na mesma data pelas respostas do dono
 > (`Q-BOT-1` = A: CI efêmero; `Q-BOT-2` = A: seed declarativo em `crates/wyd-db/seeds/dev.sql`, planejado).
@@ -17,7 +17,12 @@
 > no escopo de processo, com a medição de jogo pendente. **Fila em 2026-12-17 (`V`):** não há item
 > desbloqueado; `LBOT-05` depende de contrato CPSock no `wyd-server` para combate, skill, item, trade,
 > quest, morte e canal; `LBOT-03` (escada de jogo) depende de `LPRT-03`/EPROD; a mudança do piso de 80%
-> no CI permanece fora desta fila por restrição explícita.
+> no CI permanece fora desta fila por restrição explícita. Em 2026-12-18 a revisão de endurecimento
+> fechou prazos e teto de corpo no cliente HTTP (`adaptador/cliente/http`) e deu prazo total único ao
+> cliente CPSock (`adaptador/cliente/cpsock` + `cpsock/prazo.rs`); o gateway e os demais clientes HTTP
+> do `wyd-portal` foram endurecidos na mesma data, e o cliente TCP de controle de
+> `wyd-client/tools` (`responder`) também foi endurecido (`src/controle.rs`) em 2026-12-18, sem
+> próximo candidato registrado da revisão completa; não é uma lacuna `LBOT-*`.
 
 ## 0. Como ler
 
@@ -86,9 +91,52 @@ plano registra as mesmas respostas no bloco **Início do planejamento (2026-12-1
 | `Q4` matriz | **B** — matriz reduzida | a prova cita a revisão §2 por sistema |
 | `Q6` D2 | **A** — piso do CI desce para 80% | as fases `B4`–`B6` foram aplicadas em 2026-12-16 com o CI intacto; a mudança do piso segue pendente na entrada de CI do bots (fora desta fila) |
 | `Q9` ramo | **A** — piso pelo `lcov.info` | a meta de 75% de ramo passa a ter passo |
-| `Q11` teto | **A** — 300, alvo 150, guarda | nenhum arquivo de `src/` passa de 300 hoje (maior `adaptador/cliente/cpsock.rs`, 288); a guarda entrou na `B6` (`tests/contrato/guardas.rs`) |
+| `Q11` teto | **A** — 300, alvo 150, guarda | nenhum arquivo de `src/` passa de 300 hoje (maior `adaptador/cliente/cpsock.rs`, 281); a guarda entrou na `B6` (`tests/contrato/guardas.rs`) |
 | `Q13` GAP | **A** — seção e item | citação mantém seção, número e data |
 | `Q14` registro | **A** — `lacunas.md` + §3.2 | esta tabela é o registro da decisão |
 | `Q17` verificação | **A** — aceite documental | a verificação roda na fase `B0` e no primeiro PR |
 | `Q18` alvo | **A** — meta de leitura | o alvo de 150 está na §3.1 deste plano, sem reprovar arquivo |
 | `Q19` guarda | **A** — teste na fase de guarda | a guarda que reprova por nome de módulo foi aplicada na `B6` (`tests/contrato/guardas.rs`, prova sintética 300/301; inclui `lib.rs`/`main.rs` e `sqlx`) |
+
+## Revisão de 2026-12-18 — cliente HTTP
+
+O cliente HTTP de QA/carga/convivência (`adaptador/cliente/http.rs`) usava `TcpStream` com o mesmo
+`timeout` para conexão e cada leitura, sem prazo total, e lia a resposta com `read_to_string` sem
+teto. Um servidor lento, que responde em conta-gotas ou envia corpo grande podia prender a tarefa ou
+crescer a memória do processo. A revisão fechou o cliente com:
+
+- `ConfiguracaoHttp` configurável (e padrão em `ConfiguracaoHttp::padrao()`): prazo de conexão de
+  500 ms, prazo de recebimento de 500 ms, prazo total de 1 s e teto de corpo de 64 KiB (alinhados ao
+  prazo HTTP de 1 s dos cenários e ao teto de cabeçalho de resposta de 16 KiB);
+- erro tipificado `ErroHttp` na porta `porta::cliente_jogo` (`PrazoConexao`, `PrazoRecebimento`,
+  `PrazoTotal`, `RespostaGrande`, `CabecalhoGrande`, `Conexao`, `Escrita`, `Leitura`, `RespostaVazia`,
+  `StatusAusente`, `StatusInvalido`), com `Display` estável para o relatório;
+- leitura em streaming do cabeçalho e do corpo: o corpo é contado bloco a bloco contra
+  `limite_corpo`, sem acumular a resposta inteira em memória; `Content-Length` acima do teto é
+  recusado antes de ler o corpo, cabeçalho sem linha em branco final ou corpo menor que
+  `Content-Length` viram `Leitura`, e o prazo total limita conexão, escrita, cabeçalho e corpo;
+- testes novos em `tests/sistema.rs` (7) e `http/testes.rs` (2 adicionais, 4 no total) cobrem corpo
+  exatamente no limite, corpo um byte acima, resposta atrasada (`PrazoRecebimento`), envio lento
+  (`PrazoTotal`), prazo zero tipificado, cabeçalho incompleto/corpo menor que `Content-Length`
+  (`Leitura`), mensagem estável e o mapeamento do prazo no relatório de QA.
+
+## Revisão de 2026-12-18 — cliente CPSock
+
+O cliente CPSock (`adaptador/cliente/cpsock.rs`) usava o mesmo `timeout` para conexão e para cada
+leitura/escrita, sem prazo total, e `mover` encadeia login, seleção, `CreateMob` e `Action` na
+mesma conexão. Um servidor que responde em conta-gotas ou atrasa cada fase podia prender o bot
+muito além do prazo pedido. A revisão fechou o cliente com:
+
+- prazo total único em `adaptador/cliente/cpsock/prazo.rs::Prazo`, iniciado antes da conexão e
+  compartilhado por conexão, escrita e leitura; cada bloco recebe só o tempo restante;
+- escrita e leitura em laço (`escrever`/`ler_exato`), com timeout atualizado por bloco, tratamento
+  de `EINTR`, `Size` validado antes da alocação e erro `prazo total esgotado` quando o limite vence;
+- 2 testes novos em `tests/cpsock.rs` (12 no total) cobrem resposta em conta-gotas e atraso entre
+  fases do `mover`; o restante segue cobrindo aceite/recusa e erros de protocolo contra o adaptador
+  real do `wyd-server` em loopback.
+
+O gateway e os demais clientes HTTP do `wyd-portal` foram endurecidos em 2026-12-18
+(`planejamento-0.1.0/wyd-portal/lacunas.md`). Em 2026-12-18 o cliente TCP de controle de
+`wyd-client/tools` (`responder`) também foi endurecido, com prazos de conexão, escrita, leitura e
+total, teto de resposta e `ErroControle` tipificado; não há próximo candidato registrado da revisão
+completa (`GAP_INVENTORY.md`).

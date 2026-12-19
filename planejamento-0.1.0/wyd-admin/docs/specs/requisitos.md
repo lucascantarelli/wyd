@@ -2,7 +2,7 @@
 > Público: Produto, arquitetura e desenvolvedor
 > Dono: equipe do wyd-admin
 > Base: [contrato C4](../../../../wyd-docs/docs/sistemas/wyd-admin/arquitetura/contrato-c4.md); [ações](acoes.md); `LAC-POR-01`
-> Revisado em: 2026-11-21
+> Revisado em: 2026-12-19
 
 **Estado:** proposto (2026-11-21). Requisito sem critério de aceitação não entra.
 
@@ -156,11 +156,12 @@
 
 | ID | Requisito | Critério |
 |---|---|---|
-| `RNF-ADM-001` | Prazo: 5 s portal→admin, 2 s por transação, 1,5 s admin→server | teste de timeout com dublê lento |
+| `RNF-ADM-001` | Prazo: 5 s portal→admin, 2 s por transação, 1,5 s admin→server por destino (3,5 s no total de kick/broadcast: 2 s de transação + 1,5 s de ack) | teste de timeout com dublê lento e guarda automatizada dos literais `statement_timeout`/`lock_timeout` do caminho `pg` |
 | `RNF-ADM-002` | Autenticação de serviço obrigatória; sem token, `401` | teste de contrato; mecanismo decidido em 2026-11-22 (`LAC-ADM-04`): token por ambiente, dois aceitos na rotação |
 | `RNF-ADM-003` | Cobertura mínima de 85% na verificação | `cargo llvm-cov` no alvo |
 | `RNF-ADM-004` | Log estruturado com `trace_id`, ação e resultado; sem corpo sensível | inspeção de log no teste |
 | `RNF-ADM-005` | Concorrência otimista obrigatória em carteira e preço | dois clientes simultâneos: um `200`, um `409` |
+| `RNF-ADM-006` | Transporte HTTP limitado: cabeçalho até 16 KiB, corpo até 2 MiB, até 32 conexões simultâneas e atendimento total até 5 s, incluindo a escrita da resposta | cabeçalho acima de 16 KiB, `Content-Length` acima de 2 MiB (incluindo overflow numérico) ou corpo declarado excessivo responde `413 ADM_PAYLOAD_TOO_LARGE` sem ler o corpo; cabeçalho incompleto, `Content-Length` não numérico/conflitante ou corpo menor que o declarado respondem `400 ADM_INVALID_HEADER`/`ADM_INVALID_BODY`; leitura lenta responde `408 ADM_REQUEST_TIMEOUT`; ação lenta responde `504 ADM_UPSTREAM_TIMEOUT`; escrita lenta usa o restante do mesmo prazo total e termina em timeout, sem novo prazo; com 32 conexões ativas a excedente espera vaga na fila do sistema e só é atendida quando uma termina; os valores de prazos e limites são conferidos por teste de constantes |
 
 ## O que ainda não é requisito
 

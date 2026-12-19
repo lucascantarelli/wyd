@@ -124,6 +124,11 @@ de captura, o `ECAP` publica os dois serviços locais:
 
 O bind da 80 é parte do contrato porque é dela que o cliente busca o `serv00.htm`; se a porta estiver
 ocupada, o `ECAP` falha com `E_BIND` em vez de subir uma captura em que o cliente mostraria `Inexistente`.
+O atendimento HTTP usa timeout de leitura de 2 s por conexão e um erro de `accept` não encerra o laço
+do serviço de status; o teste `conexao_ociosa_nao_bloqueia_outro_status_e_e_encerrada_pelo_timeout`
+prova que uma conexão ociosa não bloqueia outro `GET /serv00.htm` e é encerrada pelo timeout. Quando
+`abrir_escuta` esgota as tentativas, o erro final nomeia o protocolo (`tcp` ou `udp`) da última tentativa
+(teste `erro_de_bind_efemero_nomeia_o_protocolo_da_tentativa`).
 Em Linux sem privilégio a 80 pode ser recusada pelo sistema; a captura manual de referência roda no
 Windows com o cliente elevado.
 
@@ -151,10 +156,20 @@ Prova do parse: `limite_usa_override_valido_ou_padrao`.
 - falha de escrita no peer: registra `error`, fecha o cliente e encerra como incompleto; não descarta o
   que já foi gravado.
 
+**Implementação de 2026-12-18 (`lacunas.md` §28):** o primeiro frame do peer (header + corpo) tem um
+prazo total único de `ocioso`, sem renovar por leitura; cliente ocioso encerra com resumo e sem
+`E_IO`, e a escrita também tem timeout. O ECAP aplica a drenagem de 5 s após `client_eof`, encerra em
+`peer_eof` (também quando vem depois de `client_eof`), meia-fecha o destino ao fim do bombeamento e
+faz `join` das bombas também no erro do laço. O `--control` atende conexões em paralelo, limita a
+linha a 4 KiB e arma timeout de escrita, preservando o ack de `stop`/`abort` antes da saída.
+
 ## 3. Contrato do listener e ciclo de vida
 
 **FECHADO nesta spec.** O `ECAP` é um processo local, não um serviço HTTP. Não há endpoint de
-controle em TCP, não há autenticação de jogador e não há TLS: o limite é o loopback e o processo filho.
+controle HTTP, não há autenticação de jogador e não há TLS: o limite é o loopback e o processo filho.
+O canal padrão de controle é stdin/stdout JSONL; a opção `--control 127.0.0.1:<porta>` abre um
+listener TCP exclusivamente loopback para a CLI, com uma linha por conexão, teto de 4 KiB por linha,
+timeouts de leitura/escrita de 5 s e atendimento concorrente por conexão (`lacunas.md` §28).
 
 ### 3.1 Sequência
 
@@ -319,6 +334,7 @@ JSONL, e não expõe API de controle. O canal de dados do jogo nunca passa pela 
 | `capture restore` | repõe `serverlist.bin`/`sn.bin` do backup da sessão sob demanda e confere o `SHA-256` de antes (idempotente) |
 | `capture status` | mostra estado e caminho do bruto |
 | `capture verify <capture.wydcap>` | confere magic, CRC, `seq`, offsets, marcas, `END` e hash; falha se incompleto |
+| `contas --env <arquivo> --out-dir <diretório> [--check]` | lê o `.env` e grava/confere `contas.seed` e `contas.dev` com as contas de `WYD_SERVER_LOGIN_*` e `WYD_ADMIN_ACCOUNTS*`, sem imprimir senha nem PIN |
 
 ### 6.2 Configuração do cliente
 
@@ -347,7 +363,8 @@ O cliente é aberto **pelo operador** a partir da própria árvore adaptada; a C
 sobrepõem o caminho) e usa a porta efêmera do `ready`; o PID fica no estado e o fecho o encerra. Sem
 `--adapter`, `start` não escreve no cliente. `stop` e `abort` restauram o cliente
 **automaticamente** ao encerrar a sessão; `restore` continua existindo como conferência e fallback
-idempotente. O roteiro completo está em `wyd-client/docs/planos/roteiro-manual-de-captura-a1.md`.
+idempotente, e só aceita os nomes `serverlist.bin`/`sn.bin` no arquivo de hashes (duplicata, linha
+extra ou outro nome é recusada antes de ler e gravar o backup). O roteiro completo está em `wyd-client/docs/planos/roteiro-manual-de-captura-a1.md`.
 
 ### 6.3 Saída da CLI
 **Sem arquivo no repositório:** `ficha.md` — caminho planejado (ou nome de referência citado como referência); nenhum desses arquivos está versionado hoje.
@@ -495,7 +512,7 @@ peer do `wyd-server` no passo 0, com o `ECAP` e a CLI. Isso não reabre `LSRV-05
 registrada em C, com a condição reprovada por medição datada, e B segue recusada. Executar A é trabalho
 de implementação, não nova decisão.
 
-## 9.2 Estado da implementação (2026-12-03, `V`)
+## 9.2 Estado da implementação (2026-12-19, `V`)
 
 O desenho desta página continua `proposto`; a implementação abaixo existe e foi medida. O que falta
 para A1 é a **captura real** com o cliente 7662 e a segunda leitura — não desenho novo.
@@ -503,12 +520,12 @@ para A1 é a **captura real** com o cliente 7662 e a segunda leitura — não de
 | Item | Estado | Evidência |
 |---|---|---|
 | ECAP (`wyd-capture-endpoint`) | implementado, com `--listen` de IP de loopback (`127.0.0.1` ou `127.0.0.x`, ex. `127.0.0.2` no segundo cliente) e porta 8281 ou efêmera | `crates/wyd-server/src/bin/ecap/main.rs`, `crates/wyd-server/src/adaptador/captura/ecap/` (`mod.rs`, `sessao.rs`, `config.rs`, `escuta.rs`, `validar_listen`, `wydcap/{mod,formato,gravador,leitura}.rs`, `hash.rs`) |
-| CLI de captura | implementada, com adaptador `serverlist-7662`, `restore` automático em `stop`/`abort` e `restore` sob demanda | `wyd-client/tools/` (`wyd-captura start|mark|status|stop|abort|restore|verify`, `src/adapters.rs`) |
+| CLI de captura | implementada, com adaptador `serverlist-7662`, `restore` automático em `stop`/`abort`, `restore` sob demanda e `contas` para gerar/conferir os arquivos do CPSock a partir do `.env` | `wyd-client/tools/` (`wyd-captura start|mark|status|stop|abort|restore|verify|contas`, `src/adapters.rs`, `src/contas.rs`) |
 | Formato `capture.wydcap` v1 | implementado | magic, CRC32, `seq`/offset contíguos, `END` e verificação em `adaptador/captura/ecap/wydcap/` |
 | Identidade da build (§4.5) | implementada | `start` mede `SHA-256` e tamanho antes; `stop` mede de novo e grava `client_changed` na ficha |
 | `capture.sha256` e `ficha.md` (§6.3) | implementados | `fechar_sessao` e `escrever_ficha` em `wyd-client/tools/src/main.rs` |
-| Prova automatizada | **testes** no `wyd-server` e **18** na CLI, `clippy -D warnings` e `cargo fmt --check` verdes | `cargo test` nos dois crates em 2026-12-03; `make doc-build` PASS; `stop`/`abort` com hash de volta ao original; ECAP→peer com `complete=true`; `start` sobe o peer e lê a porta |
-| Peer de A1 (opção A) | **implementado** como `wyd-peer-a1`, com resposta `H` ao primeiro `HEADER`; encerra quando o ECAP fecha o socket, com 120 s de ociosidade só como rede | `crates/wyd-server/src/adaptador/captura/peer/mod.rs`, `src/bin/peer-a1.rs`, `tests/integracao/peer_a1.rs`; issue #321 |
+| Prova automatizada | **testes** no `wyd-server` e **56** na CLI, `clippy -D warnings` e `cargo fmt --check` verdes | `cargo test` nos dois crates em 2026-12-19; `make doc-build` PASS; `stop`/`abort` com hash de volta ao original; ECAP→peer com `complete=true`; `start` sobe o peer e lê a porta; `contas` gera/confere os arquivos do CPSock a partir do `.env` |
+| Peer de A1 (opção A) | **implementado** como `wyd-peer-a1`, com resposta `H` ao primeiro `HEADER`; primeiro frame com prazo total de `ocioso`, timeout ocioso sem `E_IO` e escrita com timeout; encerra quando o ECAP fecha o socket, com 120 s de ociosidade só como rede (`lacunas.md` §28) | `crates/wyd-server/src/adaptador/captura/peer/mod.rs`, `src/bin/peer-a1.rs`, `tests/integracao/peer_a1.rs`; issue #321 |
 | Dois sentidos no peer | provados de ponta a ponta no test | cliente sintético 20 B → ECAP → peer; peer → cliente 12 B; `capture verify` `complete=true` |
 | Adaptador do serverlist (`LCLI-04`) | implementado com backup e `restore` por `SHA-256` | §6.2 (decisão e prova); `wyd-client/tools/src/adapters.rs` |
 | Captura real e segunda leitura | **não executadas** | roteiro em `wyd-client/docs/planos/roteiro-manual-de-captura-a1.md`; dependem do operador (`LCLI-03`) |

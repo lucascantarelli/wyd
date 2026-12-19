@@ -26,25 +26,132 @@ ON CONFLICT (group_id, channel) DO UPDATE SET
     role = EXCLUDED.role,
     note = EXCLUDED.note;
 
--- Conta principal de testes (`teste01`), DEV-ONLY: pessoa do portal + conta de jogo.
--- Só hashes argon2id entram aqui; senha e PIN não são versionados em texto plano.
--- PIN de teste = 1234 (hash abaixo). O valor da senha fica fora do repositório, no briefing
--- de teste local; trocar a senha exige gerar outro hash e atualizar este arquivo.
+-- Conta principal de testes (`WYD_SERVER_LOGIN_USER`), DEV-ONLY: pessoa do portal + conta de jogo.
+-- Login, e-mail, senha e PIN vêm do `.env` via `db-init` (`WYD_SERVER_LOGIN_*`); este arquivo
+-- não guarda credencial nem hash literal.
+--
+-- Identidade estável: trocar `WYD_SERVER_LOGIN_USER` no `.env` e reaplicar as seeds atualiza o
+-- login e o e-mail da MESMA pessoa e da MESMA conta, em vez de criar outra. Personagens,
+-- anúncios, carteira e o resto do fixture preso a `person_id`/`account_id` continuam nela.
+-- A pessoa é reconhecida, em ordem, pela posse dos personagens de fixture (`Aprendiz` e
+-- irmãos), pelo perfil `Aprendiz de Teste`, pelo e-mail derivado do login atual e pelo e-mail
+-- de dev legado (`%@teste.invalid`, papel `member`).
+-- Um banco que trocou o login com a seed antiga pode ter a pessoa de fixture no login antigo
+-- e uma pessoa/conta vazia (sobra da seed antiga) no e-mail/login novo. A seed detecta o
+-- conflito, falha antes de escrever e mostra os ids; não apaga nem mescla dados sozinha.
+\getenv login_account WYD_SERVER_LOGIN_USER
+\getenv login_password_hash WYD_SERVER_LOGIN_PASSWORD_HASH
+\getenv login_pin_hash WYD_SERVER_LOGIN_PIN_HASH
+
+CREATE TEMP TABLE seed_dev_alvo ON COMMIT DROP AS
+SELECT :'login_account'::TEXT AS login,
+       lower(:'login_account') || '@teste.invalid' AS email;
+
+CREATE TEMP TABLE seed_dev_pessoa (id BIGINT PRIMARY KEY) ON COMMIT DROP;
+INSERT INTO seed_dev_pessoa (id)
+SELECT candidata.id
+  FROM (
+    SELECT a.person_id AS id, 1 AS prioridade
+      FROM game.character c
+      JOIN game.account a ON a.id = c.account_id
+     WHERE c.name IN ('Aprendiz', 'Cavaleiro', 'Feiticeira', 'Caçadora')
+    UNION ALL
+    SELECT pr.person_id, 2
+      FROM portal.person_profile pr
+     WHERE pr.display_name = 'Aprendiz de Teste'
+    UNION ALL
+    SELECT p.id, 3
+      FROM portal.person p
+      JOIN seed_dev_alvo alvo ON p.email_fold = lower(alvo.email)
+    UNION ALL
+    SELECT p.id, 4
+      FROM portal.person p
+     WHERE p.email_fold LIKE '%@teste.invalid'
+       AND p.role = 'member'
+  ) AS candidata
+ ORDER BY candidata.prioridade, candidata.id
+ LIMIT 1;
+
+-- Conflito com outra pessoa ou conta falha com mensagem clara antes de qualquer escrita.
+-- A seed não apaga nem mescla pessoa/conta: aponta os ids em conflito e o operador decide.
+DO $$
+DECLARE
+    v_login TEXT;
+    v_email TEXT;
+    v_pessoa BIGINT;
+    v_conflitos TEXT;
+    v_ids TEXT;
+BEGIN
+    SELECT login, email INTO v_login, v_email FROM seed_dev_alvo;
+    SELECT id INTO v_pessoa FROM seed_dev_pessoa;
+
+    WITH conflito AS (
+        SELECT format(
+                   'seed dev: e-mail %s já pertence à pessoa %s (contas: %s); a pessoa de dev reconhecida é %s',
+                   v_email, p.id,
+                   COALESCE((SELECT string_agg(format('%s [id=%s vaga=%s]', a.login, a.id, a.slot), ', ' ORDER BY a.slot)
+                               FROM game.account a WHERE a.person_id = p.id), 'nenhuma'),
+                   COALESCE(v_pessoa::TEXT, 'nenhuma')) AS detalhe,
+               p.id AS pessoa_id
+          FROM portal.person p
+         WHERE p.email_fold = lower(v_email) AND p.id IS DISTINCT FROM v_pessoa
+        UNION ALL
+        SELECT format(
+                   'seed dev: login %s já pertence à conta %s [id=%s vaga=%s] da pessoa %s',
+                   v_login, a.login, a.id, a.slot, a.person_id),
+               a.person_id
+          FROM game.account a
+         WHERE a.login_fold = lower(v_login)
+           AND NOT (a.person_id IS NOT DISTINCT FROM v_pessoa AND a.slot = 1)
+    )
+    SELECT string_agg(detalhe, E'\n'),
+           (SELECT string_agg(DISTINCT pessoa_id::TEXT, ', ' ORDER BY pessoa_id::TEXT) FROM conflito)
+      INTO v_conflitos, v_ids
+      FROM conflito;
+
+    IF v_conflitos IS NOT NULL THEN
+        RAISE EXCEPTION '%', format(
+            E'%s\nResolução manual (a seed não apaga nem mescla dados): consulte os ids com '
+            'SELECT p.id, p.email, a.id AS conta_id, a.login, a.slot '
+            'FROM portal.person p LEFT JOIN game.account a ON a.person_id = p.id '
+            'WHERE p.id IN (%s); se o conflito for sobra da seed antiga, '
+            'remova ou renomeie a sobra em transação própria e reaplique as seeds.',
+            v_conflitos, v_ids);
+    END IF;
+END
+$$;
+
 INSERT INTO portal.person (email, password_hash, role, status, email_verified_at)
-VALUES (
-    'teste01@teste.invalid',
-    '$argon2id$v=19$m=65536,t=3,p=4$lg553aN1UlJMsOBCzDW7vA$/Vti5Kgp+2AOTNZapITrQU6r/R7PKA/1jjCVeRo2F5A',
-    'member',
-    'active',
-    now()
-)
-ON CONFLICT (email_fold) DO NOTHING;
+SELECT alvo.email, :'login_password_hash', 'member', 'active', now()
+  FROM seed_dev_alvo alvo
+ WHERE NOT EXISTS (SELECT 1 FROM seed_dev_pessoa);
+
+INSERT INTO seed_dev_pessoa (id)
+SELECT p.id
+  FROM portal.person p
+  JOIN seed_dev_alvo alvo ON p.email_fold = lower(alvo.email)
+ WHERE NOT EXISTS (SELECT 1 FROM seed_dev_pessoa);
+
+UPDATE portal.person p
+   SET email = alvo.email,
+       password_hash = :'login_password_hash'
+  FROM seed_dev_pessoa s, seed_dev_alvo alvo
+ WHERE p.id = s.id;
+
+UPDATE game.account a
+   SET login = alvo.login,
+       password_hash = :'login_password_hash',
+       pin_hash = :'login_pin_hash',
+       role = 'player',
+       status = 'active',
+       closed_at = NULL
+  FROM seed_dev_pessoa s, seed_dev_alvo alvo
+ WHERE a.person_id = s.id AND a.slot = 1;
 
 INSERT INTO game.account (person_id, slot, login, password_hash, pin_hash, role)
-SELECT id, 1, 'teste01',
-       '$argon2id$v=19$m=65536,t=3,p=4$lg553aN1UlJMsOBCzDW7vA$/Vti5Kgp+2AOTNZapITrQU6r/R7PKA/1jjCVeRo2F5A',
-       '$argon2id$v=19$m=65536,t=3,p=4$iid1bJh90wnqinAO5I0XHA$ud+ofjGIakMOXMKXlWiwx3DIsSklVbDuZfg4fKopMrA',
-       'player'
-FROM portal.person
-WHERE email_fold = 'teste01@teste.invalid'
-ON CONFLICT (login_fold) DO NOTHING;
+SELECT s.id, 1, alvo.login, :'login_password_hash', :'login_pin_hash', 'player'
+  FROM seed_dev_pessoa s
+ CROSS JOIN seed_dev_alvo alvo
+ WHERE NOT EXISTS (
+     SELECT 1 FROM game.account a WHERE a.person_id = s.id AND a.slot = 1
+ );

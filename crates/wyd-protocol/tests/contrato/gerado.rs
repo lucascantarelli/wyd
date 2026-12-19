@@ -1,7 +1,7 @@
 //! Integridade das tabelas geradas: bytes congelados, pasta isolada e diff do gerador (`P4`).
 //!
-//! O teste fixa o digest FNV-1a das duas tabelas e a lista de arquivos de `src/gerado/`.
-//! Qualquer mudança de bytes exige atualização declarada deste arquivo e do plano. O
+//! O teste fixa o digest FNV-1a dos bytes das duas tabelas e a lista de arquivos de
+//! `src/gerado/`. Qualquer mudança de bytes exige atualização declarada deste arquivo e do plano. O
 //! comando `wyd-protocol-gerar --verificar` prova que a entrada versionada em
 //! `entrada/7662/` reproduz as tabelas sem diff; o caso negativo prova que o comando
 //! reprova uma tabela divergente.
@@ -28,18 +28,24 @@ fn raiz_do_crate() -> PathBuf {
 
 #[test]
 fn tabelas_geradas_tem_bytes_congelados() {
-    let mut wires: Vec<u16> = opcodes::Opcode::ALL.iter().map(|op| op.wire()).collect();
-    wires.sort_unstable();
+    let base = raiz_do_crate();
+    for (arquivo, esperado) in [
+        ("src/gerado/opcodes.rs", 0x115f_eff6_b9da_5662),
+        ("src/gerado/palavras.rs", 0x23b2_6761_31b6_c743),
+    ] {
+        let bytes = fs::read(base.join(arquivo)).expect("lê tabela gerada");
+        assert_eq!(
+            fnv1a_bytes(bytes),
+            esperado,
+            "digest FNV-1a divergente em {arquivo}; mudança de bytes exige atualização declarada do teste e do plano"
+        );
+    }
+
+    let wires: Vec<u16> = opcodes::Opcode::ALL.iter().map(|op| op.wire()).collect();
     assert_eq!(wires.len(), 198);
-
-    let digest_opcodes = wires.into_iter().fold(FNV_OFFSET, |digest, wire| {
-        (digest ^ u64::from(wire)).wrapping_mul(FNV_PRIME)
-    });
-    assert_eq!(digest_opcodes, 0x0b83_4b2d_bcfb_e3b4);
-
-    assert_eq!(
-        fnv1a_bytes(palavras::KEY_TABLE.iter().copied()),
-        0xc61a_34da_63fc_2e98
+    assert!(
+        wires.windows(2).all(|par| par[0] < par[1]),
+        "Opcode::ALL deve ficar em ordem de fio, sem duplicatas"
     );
     assert_eq!(palavras::KEY_TABLE.len(), 512);
     assert_eq!(&palavras::KEY_TABLE[..2], &[0x84, 0x87]);
@@ -169,7 +175,7 @@ fn escrever_entrada(temp: &Path, opcodes: &str, palavras: &str) {
 }
 
 #[test]
-fn gerador_reprova_uso_invalido_entrada_invalida_e_verificacao_sem_saida() {
+fn gerador_aceita_colunas_opcionais_e_reprova_uso_e_entrada_invalidos() {
     for (argumentos, trecho) in [
         (
             vec!["--desconhecido"],
@@ -202,9 +208,9 @@ fn gerador_reprova_uso_invalido_entrada_invalida_e_verificacao_sem_saida() {
         ),
         ("sem cabecalho\n", palavras_ok, "falta o cabeçalho"),
         (
-            "# versao 7662\n_MSG_OK\tOk\t0x0101\tGame2Client\n",
+            "# versao 7662\n_MSG_OK\tOk\n",
             palavras_ok,
-            "esperado 5 colunas",
+            "esperado de 3 a 5 colunas",
         ),
         (
             "# versao 7662\nMSG_OK\tOk\t0x0101\tGame2Client\t\n",
@@ -280,7 +286,45 @@ fn gerador_reprova_uso_invalido_entrada_invalida_e_verificacao_sem_saida() {
         .output()
         .expect("executa o comando gerador");
     let stderr = String::from_utf8_lossy(&saida.stderr);
-    let _ = fs::remove_dir_all(&temp);
     assert_eq!(saida.status.code(), Some(1), "stderr: {stderr}");
     assert!(stderr.contains("não lê o arquivo"), "stderr: {stderr}");
+
+    let opcodes_opcionais = "# versao 7662\n\
+        _MSG_SEM_FLUXO\tSemFluxo\t0x0101\n\
+        _MSG_SO_DIRECAO\tSoDirecao\t0x0102\tGame2Client\n\
+        _MSG_COM_NOTA\tComNota\t0x0103\tGame2Client,Client2Game\tnota\n";
+    escrever_entrada(&temp, opcodes_opcionais, palavras_ok);
+    let saida = Command::new(BINARIO_DO_GERADOR)
+        .args(["--raiz"])
+        .arg(&temp)
+        .output()
+        .expect("executa o comando gerador");
+    assert!(
+        saida.status.success(),
+        "colunas opcionais precisam gerar: {}",
+        String::from_utf8_lossy(&saida.stderr)
+    );
+    let gerado = fs::read_to_string(temp.join("src/gerado/opcodes.rs")).expect("lê opcodes gerado");
+    assert!(gerado.contains("Opcode::SemFluxo => &[],"), "{gerado}");
+    assert!(
+        gerado.contains("Opcode::SoDirecao => &[Flow::Game2Client],"),
+        "{gerado}"
+    );
+    assert!(
+        gerado.contains("Opcode::ComNota => &[Flow::Game2Client, Flow::Client2Game],"),
+        "{gerado}"
+    );
+    assert!(gerado.contains("// nota"), "{gerado}");
+
+    let saida = Command::new(BINARIO_DO_GERADOR)
+        .args(["--verificar", "--raiz"])
+        .arg(&temp)
+        .output()
+        .expect("executa o comando gerador");
+    let _ = fs::remove_dir_all(&temp);
+    assert!(
+        saida.status.success(),
+        "gerador deve verificar sem diff: {}",
+        String::from_utf8_lossy(&saida.stderr)
+    );
 }

@@ -4,6 +4,7 @@ export class DomainError extends Error {
 		readonly code: string,
 		message: string,
 		readonly status = 400,
+		readonly causa?: unknown,
 	) {
 		super(message);
 		this.name = "DomainError";

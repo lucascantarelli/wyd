@@ -22,7 +22,7 @@ Toda ação roda em **uma transação** com isolamento `READ COMMITTED`:
 
 **O `COMMIT` nunca publica `in_progress`:** a linha nasce aberta e é fechada dentro da mesma transação, e
 só o estado fechado é visível a outra sessão. É por isso que a segunda chamada com a mesma chave espera o
-`COMMIT` alheio e, estourando os 2 s, recebe `409 ADM_IDEMPOTENCY_IN_PROGRESS` — não existe chave presa
+`COMMIT` alheio e, estourando o `lock_timeout` de 1,5 s (dentro do prazo de 2 s da transação), recebe `409 ADM_IDEMPOTENCY_IN_PROGRESS` — não existe chave presa
 nem lease a expirar. Tabela, colunas e retenção (7 dias) estão em `ddl-confirmado.md` §5.33 (`0033`,
 `LAC-ADM-02` e `LAC-ADM-06` fechadas em 2026-11-22).
 
@@ -75,7 +75,8 @@ entram no evento; a trilha de negócio continua em `ops.audit_log`, na mesma tra
   **após o ack `200 {delivered_to} `**, `UPDATE game.session SET released_at = now(),
   released_reason = 'admin'`; audita e fecha a chave no mesmo `COMMIT`.
 - **Transação durante o ack:** a chave e a linha da sessão ficam reservadas enquanto o cliente espera
-  o prazo de 1,5 s. É isso que impede duas chamadas concorrentes de enviarem o kick duas vezes; a
+  o ack de até 1,5 s por destino; o prazo total de kick e broadcast é 3,5 s (2 s de transação +
+  1,5 s de ack). É isso que impede duas chamadas concorrentes de enviarem o kick duas vezes; a
   escrita local só é publicada depois do ack.
 - **Constraint:** `ck_session_motivo` exige o par `released_at`/`released_reason` coerente.
 - **Falha do servidor:** `ROLLBACK` sem `released_at`, auditoria ou chave; `503` para indisponibilidade

@@ -4,9 +4,9 @@
 
 **Estado:** proposto.
 
-Cinco contas cobrem os cinco papéis que o teste precisa provar. O seed de desenvolvimento ainda **não
-existe** (code `seeds/dev.sql` é planejado) e a senha única é a decidida em `M19` — esta página não
-reproduz o valor.
+Cinco contas cobrem os cinco papéis que o teste precisa provar. O seed de desenvolvimento existe em
+`crates/wyd-db/seeds/dev.sql` (partição em [`../arquitetura/serie-e-seeds.md`](../arquitetura/serie-e-seeds.md) §2)
+e a senha única é a decidida em `M19` — esta página não reproduz o valor.
 
 ## 1. Catálogo de contas
 
@@ -27,12 +27,17 @@ distintos, e juntá-los faria o teste atribuir ao staff uma ação que só `admi
 
 ## 2. Seed de desenvolvimento
 
-- Um arquivo declarativo, code `seeds/dev.sql`, aplicado em banco **recriado** — não em banco com estado.
+- Um arquivo declarativo, code `seeds/dev.sql`, aplicado pelo `db-init` em banco migrado; a conta de dev converge pela identidade estável ([`../arquitetura/serie-e-seeds.md`](../arquitetura/serie-e-seeds.md) §2).
 - Cria as cinco contas, **um personagem para cada conta de jogo** e a versão de conteúdo mínima.
 - A senha única de desenvolvimento é a de `lacunas.md` `M19`; o valor mora no seed ou no `.env`, nunca
   nesta página, em log ou em fixture versionada (`AGENTS.md` §5, item 7).
 - Não usa valor do cliente 7662: as 6 seeds da série são dado de origem e seguem bloqueadas
   (`lacunas.md` §4.2).
+- Trocar `WYD_SERVER_LOGIN_USER` e reaplicar as seeds atualiza a mesma pessoa e conta de dev. Um banco
+  que trocou o login com a seed antiga pode ter a pessoa de fixture no login antigo e uma pessoa/conta
+  vazia, sobra da seed antiga, no e-mail/login novos; o `dev.sql` falha antes de escrever, mostra os
+  ids em conflito e pede resolução manual, sem apagar nem mesclar dados
+  ([`../arquitetura/serie-e-seeds.md`](../arquitetura/serie-e-seeds.md) §2).
 
 ## 3. Como provisionar
 

@@ -32,7 +32,7 @@ paridade em `tests/cenario/paridade.rs` contra `tests/fixtures/cenario/cenario.j
 dependências de produção em `src/` e teto de 300 em `src/` e `tests/`, reprovando pelo nome de forma
 determinística (300 aceito, 301/302 reprovados), e `cargo doc --no-deps -p wyd-sim` verde. O plano de
 camadas do `wyd-sim` (`S0`–`S5`) está concluído e não há item pendente executável no crate; a `N5` do
-`wyd-net` fechou em 2026-12-17 (guarda de importação/300 linhas em `tests/guardas.rs` + `tests/guardas/regras.rs`; 68 testes na `N5` e 78 no estado atual após as revisões em 2026-12-18; cobertura de 2026-12-17 em 89,03% linhas/89,77% regiões, não remedida após as revisões) e o plano `N0`–`N5` do `wyd-net` está concluído; não há próximo item executável desbloqueado na fila (evidência em `wyd-ops/docs/planos/medicoes-lnet-01-lbot-03.md` §4.6.2/§4.6.3/§4.6.4 e no plano do `wyd-net` §5/§6). O piso de 90% no
+`wyd-net` fechou em 2026-12-17 (guarda de importação/300 linhas em `tests/guardas.rs` + `tests/guardas/regras.rs`; 68 testes na `N5` e 78 no estado atual após as revisões em 2026-12-18; cobertura remedida em 2026-12-19 em 91,12% linhas/91,54% regiões/91,77% funções) e o plano `N0`–`N5` do `wyd-net` está concluído; não há próximo item executável desbloqueado na fila (evidência em `wyd-ops/docs/planos/medicoes-lnet-01-lbot-03.md` §4.6.2/§4.6.3/§4.6.4 e no plano do `wyd-net` §5/§6). O piso de 90% no
 CI não foi alterado (CI intacto). O dono respondeu em 2026-12-14: `LSIM-08` ficou com parâmetro
 provisório, `LSIM-09` esperava a fonte (adotada como expressão A em 2026-12-17) e `LSIM-10` ficou na
 opção B: o conteúdo entrega o divisor efetivo e o `sim` o aplica; o histórico está no `lacunas.md`

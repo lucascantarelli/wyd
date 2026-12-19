@@ -4,8 +4,8 @@
 # 1. papéis de cluster e estado de `public` (provisionamento, fora da série);
 # 2. senha DEV-ONLY dos papéis de runtime (o container do compose é descartável);
 # 3. migrations pelo runner do `wyd-db`, como `wyd_migrator` (série contígua + ledger);
-# 4. seed DEV-ONLY, só com `WYD_DB_SEED=1`: referência (conteúdo, canais e contas) e os
-#    quatro seeds de ambiente (portal, personagens, mercado e admin).
+# 4. seed DEV-ONLY, só com `WYD_DB_SEED=1`: referência (conteúdo) e os seis seeds de
+#    desenvolvimento (dev, staff, portal, personagens, mercado e admin).
 #
 # O caminho padrão da imagem é a migração. O seed é dado de desenvolvimento e fica fora
 # dele: quem precisa de conteúdo semeado pede por variável.
@@ -61,17 +61,24 @@ else
 fi
 
 if [ "${WYD_DB_SEED:-0}" = "1" ]; then
-    # O seed do staff lê e-mail, lista de contas e hashes do ambiente. A senha e o PIN
-    # vêm do `.env` e só existem em claro dentro do processo: o hash é calculado aqui e
-    # exportado para o `psql`. O seed versionado não guarda senha, PIN nem hash.
+    # Os seeds leem login, e-mail, listas de contas e hashes do ambiente. Senha e PIN
+    # vêm do `.env` e só existem em claro dentro do processo: os hashes são calculados
+    # aqui e exportados para o `psql`. Nenhum seed versionado guarda senha, PIN nem hash
+    # de credencial.
+    : "${WYD_SERVER_LOGIN_USER:?defina WYD_SERVER_LOGIN_USER no .env do db-init}"
+    : "${WYD_SERVER_LOGIN_PASSWORD:?defina WYD_SERVER_LOGIN_PASSWORD no .env do db-init}"
+    : "${WYD_SERVER_LOGIN_PIN:?defina WYD_SERVER_LOGIN_PIN no .env do db-init}"
     : "${WYD_ADMIN_EMAIL:?defina WYD_ADMIN_EMAIL no .env do db-init}"
     : "${WYD_ADMIN_PASSWORD:?defina WYD_ADMIN_PASSWORD no .env do db-init}"
     : "${WYD_ADMIN_ACCOUNTS:?defina WYD_ADMIN_ACCOUNTS no .env do db-init}"
     : "${WYD_ADMIN_ACCOUNTS_PASSWORD:?defina WYD_ADMIN_ACCOUNTS_PASSWORD no .env do db-init}"
     : "${WYD_ADMIN_ACCOUNTS_PIN:?defina WYD_ADMIN_ACCOUNTS_PIN no .env do db-init}"
+    WYD_SERVER_LOGIN_PASSWORD_HASH=$(wyd-db hash-senha "$WYD_SERVER_LOGIN_PASSWORD")
+    WYD_SERVER_LOGIN_PIN_HASH=$(wyd-db hash-senha "$WYD_SERVER_LOGIN_PIN")
     WYD_ADMIN_PASSWORD_HASH=$(wyd-db hash-senha "$WYD_ADMIN_PASSWORD")
     WYD_ADMIN_ACCOUNTS_PASSWORD_HASH=$(wyd-db hash-senha "$WYD_ADMIN_ACCOUNTS_PASSWORD")
     WYD_ADMIN_ACCOUNTS_PIN_HASH=$(wyd-db hash-senha "$WYD_ADMIN_ACCOUNTS_PIN")
+    export WYD_SERVER_LOGIN_USER WYD_SERVER_LOGIN_PASSWORD_HASH WYD_SERVER_LOGIN_PIN_HASH
     export WYD_ADMIN_EMAIL WYD_ADMIN_ACCOUNTS
     export WYD_ADMIN_PASSWORD_HASH WYD_ADMIN_ACCOUNTS_PASSWORD_HASH WYD_ADMIN_ACCOUNTS_PIN_HASH
     # `conteudo.sql` é dado de referência e carrega a versão em `content.content_version`. Se a

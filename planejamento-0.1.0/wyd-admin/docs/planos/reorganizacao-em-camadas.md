@@ -6,7 +6,7 @@
 > Base: [plano de testes](plano-de-testes.md); [componentes](../../../../wyd-docs/docs/sistemas/wyd-admin/arquitetura/componentes.md); [`contrato C4`](../../../../wyd-docs/docs/sistemas/wyd-admin/arquitetura/contrato-c4.md); [`reorganização do wyd-db`](../../../wyd-db/docs/planos/proposta-reorganizacao-em-camadas.md)
 > Revisado em: 2026-12-11
 
-**Estado:** aceito (2026-12-12). P0–P6 concluídos em 2026-12-12: sqlx removido das deps de produção, ADR-ADM-0003 atualizado, docs (`componentes.md`, `plano-de-testes.md`) atualizados — `banco.md` saiu na poda de 2026-12-14, tests/guarda.rs criado (3 testes). Portal path corrigido (`/leitura` prefixo removido). As quatro decisões de arquitetura foram
+**Estado:** aceito (2026-12-12). P0–P6 concluídos em 2026-12-12: sqlx removido das deps de produção, ADR-ADM-0003 atualizado, docs (`componentes.md`, `plano-de-testes.md`) atualizados — `banco.md` saiu na poda de 2026-12-14, tests/guarda.rs criado (3 testes; 4 desde 2026-12-19 com a guarda de prazos SQL do caminho `pg`). Portal path corrigido (`/leitura` prefixo removido). As quatro decisões de arquitetura foram
 respondidas pelo dono em 2026-12-11 (§1) e os nove critérios de §10 foram fechados até 2026-12-12; a
 `ADR-ADM-0003` e a migration `0033` estão documentadas. Não há fase ou lacuna pendente no `wyd-admin`.
 
@@ -35,7 +35,7 @@ antes da execução, e o ADR aponta para a issue que o coloca em vigor. Nenhum d
 é o item 1 de §10.
 
 O que **não** está em discussão nesta página: o envelope `ok`/`data`/`error`, os códigos `ADM_*`, os
-prazos (2 s de transação, 3,5 s no ack do controle), as variáveis de ambiente, o papel `wyd_admin` e
+prazos (2 s de transação, 1,5 s de ack por destino e 3,5 s no total de kick/broadcast), as variáveis de ambiente, o papel `wyd_admin` e
 a semântica de cada ação. Reorganizar não muda contrato: muda onde o código mora e como se chama.
 
 ## 2. O que existe hoje (`V`, 2026-12-11)
@@ -240,7 +240,7 @@ O `wyd-admin` deixa de escrever SQL. O que ele passa a receber do `wyd-db`:
 | Peça | Dono | O que o admin faz com ela |
 |---|---|---|
 | `Dsn`, `Pool` e política de conexão | `wyd-db` | recebe o pool pronto no `bootstrap`; não lê `WYD_DB_URL_ADMIN` duas vezes |
-| `UnidadeDeTrabalho` (`BEGIN`/`COMMIT`/`ROLLBACK`, `SET LOCAL` de 2 s e 1,5 s) | `wyd-db` | abre **uma** unidade por mutação, dentro de `aplicacao` |
+| `UnidadeDeTrabalho` (`BEGIN`/`COMMIT`/`ROLLBACK`, `SET LOCAL` de `statement_timeout` 2 s e `lock_timeout` 1,5 s) | `wyd-db` | abre **uma** unidade por mutação, dentro de `aplicacao` |
 | porta e adaptador por agregado (conta, moderação, carteira, canal, economia, controle, mercado, idempotência, conteúdo) | `wyd-db` | o caso de uso chama a porta; não vê `sqlx` |
 | regra de dado (faixa, `expected_*`, custódia) | `wyd-db` | valida antes de abrir a unidade; erro do banco vira `ADM_CONFLICT` |
 
@@ -322,7 +322,7 @@ seguro com a rede de testes no lugar.
 | Risco | Efeito | Mitigação |
 |---|---|---|
 | mover 87 consultas de uma vez | cenário PostgreSQL quebra sem dizer qual consulta | `P4` move um agregado por vez, com o cenário do agregado verde antes do próximo |
-| transação com o ack do `wyd-server` | `kick`/`broadcast` publicam escrita antes do ack ou duplicam envio | a UoW do `wyd-db` expõe o mesmo contrato de 3,5 s; o cenário de concorrência é critério de saída de `P4` |
+| transação com o ack do `wyd-server` | `kick`/`broadcast` publicam escrita antes do ack ou duplicam envio | a UoW do `wyd-db` expõe o mesmo contrato de 3,5 s no total (2 s de transação + 1,5 s de ack); o cenário de concorrência é critério de saída de `P4` |
 | `#![deny(missing_docs)]` em módulo novo | build quebra por item público sem comentário | documentar no mesmo commit; `cargo doc --no-deps` no critério de saída |
 | a página `banco.md` (aceita em 2026-12-01) afirmava o contrário de `D1` | duas páginas donas do mesmo fato | resolvido em 2026-12-14: a página saiu (`o corte documental` §8.11) e o histórico fica no git |
 | portal e admin mudam em PRs diferentes | site em produção chama rota que sumiu | `P0` muda portal, dublê E2E e docs no mesmo PR |

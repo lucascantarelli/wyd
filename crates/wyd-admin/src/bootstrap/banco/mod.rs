@@ -55,6 +55,8 @@ pub const MAX_CONEXOES: u32 = 10;
 pub const OCIOSIDADE_MAX: Duration = Duration::from_secs(600);
 /// Vida máxima de uma conexão do pool.
 pub const VIDA_MAX: Duration = Duration::from_secs(1800);
+/// Prazo total de kick/broadcast: 2 s de transação mais 1,5 s de ack do controle.
+pub const PRAZO_CONTROLE_TOTAL: Duration = Duration::from_millis(3500);
 
 /// Erro de conexão ou consulta do pool.
 #[derive(Debug)]
@@ -147,7 +149,7 @@ impl Banco {
     /// Abre o pool com os defaults documentados e confere `current_user`.
     ///
     /// Defaults: 10 conexões, aquisição em até 30 s, ociosidade de 10 min e
-    /// vida máxima de 30 min.
+    /// vida máxima de 30 min. O teto HTTP é separado: 32 conexões simultâneas.
     pub async fn conectar(dsn: &str) -> Result<Self, ErroBanco> {
         let config = ConfiguracaoPool {
             max_conexoes: MAX_CONEXOES,
@@ -191,9 +193,16 @@ impl Banco {
         Ok(())
     }
 
-    /// `/ready`: faz um `SELECT` real e devolve `false` se o pool ou o banco falhar.
+    /// `/ready`: faz um `SELECT` real em até 2 s e devolve `false` se o pool ou o banco falhar.
     pub async fn pronto(&self) -> bool {
-        wyd_db::porta::idempotencia::pronto(self.pool().inner()).await
+        matches!(
+            tokio::time::timeout(
+                PRAZO_TRANSACAO,
+                wyd_db::porta::idempotencia::pronto(self.pool().inner()),
+            )
+            .await,
+            Ok(true)
+        )
     }
 
     /// Executa a moderação com idempotência, auditoria e rollback.
@@ -244,9 +253,13 @@ impl Banco {
     /// chamador fixo `portal` e a chave, pegando a linha mais recente. A
     /// ambiguidade entre rotas está registrada como ponto aberto na página.
     pub async fn consultar_acao(&self, chave: &str) -> Result<Option<EstadoAcao>, ErroBanco> {
-        let estado = wyd_db::porta::idempotencia::consultar_acao(self.pool().inner(), chave)
-            .await
-            .map_err(|erro| ErroBanco::Consulta(format!("{erro:?}")))?;
+        let estado = tokio::time::timeout(
+            PRAZO_TRANSACAO,
+            wyd_db::porta::idempotencia::consultar_acao(self.pool().inner(), chave),
+        )
+        .await
+        .map_err(|_| ErroBanco::Consulta("tempo limite de 2 s esgotado".to_string()))?
+        .map_err(|erro| ErroBanco::Consulta(format!("{erro:?}")))?;
         Ok(estado.map(|estado| match estado {
             wyd_db::porta::idempotencia::EstadoAcaoDb::Concluida { status, corpo } => {
                 EstadoAcao::Concluida { status, corpo }

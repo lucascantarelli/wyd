@@ -1,8 +1,10 @@
 -- SEED: personagens. Fora da série de migrations.
 -- Dez personagens sobre as contas de `staff.sql` e `dev.sql`: cinco GMs de nível 400,
--- quatro personagens de `teste01` (níveis 1/50/120/250) e um extra na vaga 1 da primeira conta.
--- Os logins das contas vêm de `WYD_ADMIN_ACCOUNTS`, nunca de nome fixo.
+-- quatro personagens da conta de `WYD_SERVER_LOGIN_USER` (níveis 1/50/120/250) e um extra na
+-- vaga 1 da primeira conta.
+-- Os logins vêm de `WYD_SERVER_LOGIN_USER` e `WYD_ADMIN_ACCOUNTS`, nunca de nome fixo.
 \getenv admin_accounts WYD_ADMIN_ACCOUNTS
+\getenv login_account WYD_SERVER_LOGIN_USER
 
 CREATE TEMP TABLE seed_staff (ordem SMALLINT PRIMARY KEY, login TEXT NOT NULL);
 INSERT INTO seed_staff
@@ -19,10 +21,10 @@ WITH novo (name, login, slot, class, tier, level, exp, coin, mask, lineage) AS (
     ('[GM] Brutus', (SELECT login FROM seed_staff WHERE ordem = 3),  0, 2::SMALLINT, 'nightmare', 400, 16000000::BIGINT, 1000000::BIGINT, 4294967295::BIGINT, 'nature'),
     ('[GM] Diana',  (SELECT login FROM seed_staff WHERE ordem = 4),  0, 3::SMALLINT, 'nightmare', 400, 16000000::BIGINT, 1000000::BIGINT, 4294967295::BIGINT, 'survival'),
     ('[GM] Merlin', (SELECT login FROM seed_staff WHERE ordem = 5),  0, 1::SMALLINT, 'nightmare', 400, 16000000::BIGINT, 1000000::BIGINT, 4294967295::BIGINT, 'special_magic'),
-    ('Aprendiz',    'teste01', 0, 0::SMALLINT, 'mortal', 1,   100::BIGINT,     10000::BIGINT,   3::BIGINT,          'magic_sword'),
-    ('Cavaleiro',   'teste01', 1, 0::SMALLINT, 'mortal', 50,  250000::BIGINT,  50000::BIGINT,   1023::BIGINT,       'magic_sword'),
-    ('Feiticeira',  'teste01', 2, 1::SMALLINT, 'mortal', 120, 1440000::BIGINT, 250000::BIGINT,  65535::BIGINT,      'black_magic'),
-    ('Caçadora',    'teste01', 3, 3::SMALLINT, 'mortal', 250, 6250000::BIGINT, 500000::BIGINT,  65535::BIGINT,      'survival'),
+    ('Aprendiz',    :'login_account', 0, 0::SMALLINT, 'mortal', 1,   100::BIGINT,     10000::BIGINT,   3::BIGINT,          'magic_sword'),
+    ('Cavaleiro',   :'login_account', 1, 0::SMALLINT, 'mortal', 50,  250000::BIGINT,  50000::BIGINT,   1023::BIGINT,       'magic_sword'),
+    ('Feiticeira',  :'login_account', 2, 1::SMALLINT, 'mortal', 120, 1440000::BIGINT, 250000::BIGINT,  65535::BIGINT,      'black_magic'),
+    ('Caçadora',    :'login_account', 3, 3::SMALLINT, 'mortal', 250, 6250000::BIGINT, 500000::BIGINT,  65535::BIGINT,      'survival'),
     ('Guardião',    (SELECT login FROM seed_staff WHERE ordem = 1),  1, 2::SMALLINT, 'mortal', 60,  360000::BIGINT,  75000::BIGINT,   1023::BIGINT,       'nature')
 )
 INSERT INTO game.character
@@ -226,7 +228,7 @@ INSERT INTO game.vault_item (account_id, slot, item_index, qty)
 SELECT a.id, v.slot, v.item_index, 20
   FROM (VALUES (0::SMALLINT, 402), (1::SMALLINT, 408)) AS v(slot, item_index)
   JOIN game.account a
-    ON a.login IN (SELECT login FROM seed_staff UNION ALL SELECT 'teste01')
+    ON a.login IN (SELECT login FROM seed_staff UNION ALL SELECT :'login_account')
 ON CONFLICT (account_id, slot) DO NOTHING;
 
 -- 12. Piedade de refino: uma linha por personagem, no slot da arma.
