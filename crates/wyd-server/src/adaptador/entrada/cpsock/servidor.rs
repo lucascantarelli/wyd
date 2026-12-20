@@ -27,7 +27,7 @@ use super::controle::{registrar, CentralDeControle};
 use super::listener::atender_listener;
 use super::rede::RedeCpsock;
 use super::resposta;
-use super::{selecao, troca};
+use super::{pin, selecao, troca};
 use super::{Erro, JANELA_DE_ERRO};
 
 /// Sobe o listener e atende conexões para sempre, uma thread por conexão.
@@ -126,7 +126,8 @@ pub(super) fn atender_com_rede(
         .map_err(|erro| Erro::Frame(format!("AccountLogin: {erro}")))?;
     let conta = String::from_utf8_lossy(login.account_name_bytes()).to_string();
     let entrada = troca_canal::token_no_campo_zero(&login.zero);
-    let (sessao, aberta) = if !matches!(entrada, EntradaDeToken::SemToken) {
+    let sem_token = matches!(entrada, EntradaDeToken::SemToken);
+    let (sessao, aberta) = if !sem_token {
         match troca::aceitar_token(&login, &conta, sessoes, entrada)? {
             Some((sessao, aberta)) => (sessao, Some(aberta)),
             None => {
@@ -186,7 +187,7 @@ pub(super) fn atender_com_rede(
             ),
         );
     }
-    let personagens = match (sessoes, aberta.as_ref()) {
+    let mut personagens = match (sessoes, aberta.as_ref()) {
         (Some(sessoes), Some(aberta)) => match sessoes.listar_personagens(aberta.account_id) {
             Ok(lista) => lista,
             Err(erro) => {
@@ -217,8 +218,23 @@ pub(super) fn atender_com_rede(
         aberta.as_ref(),
         escritor.clone(),
     );
+    let exigir_pin = sem_token && contas.pin_configurado(sessao.login());
+    let mut motivo_pin = None;
     let envio = match resposta::responder_cnf(&escritor, pedido.key_word, &corpo) {
-        Ok(()) => selecao::manter(&mut conexao, sessoes, aberta.as_ref(), &personagens),
+        Ok(()) => match pin::aguardar(&mut conexao, contas, sessao.login(), exigir_pin) {
+            Ok(pin::Avanco::Selecao) => selecao::manter(
+                &mut conexao,
+                sessoes,
+                aberta.as_ref(),
+                contas,
+                &mut personagens,
+            ),
+            Ok(pin::Avanco::Recusado(motivo)) => {
+                motivo_pin = Some(motivo);
+                Ok(())
+            }
+            Err(erro) => Err(erro),
+        },
         Err(erro) => Err(erro),
     };
     let motivo = match registro.as_ref() {
@@ -234,6 +250,12 @@ pub(super) fn atender_com_rede(
     };
     envio?;
     liberacao?;
+    if let Some(motivo) = motivo_pin {
+        return Ok(Desfecho::Recusada {
+            login: normalizar_login(sessao.login()),
+            motivo,
+        });
+    }
     Ok(Desfecho::Aceita { sessao })
 }
 

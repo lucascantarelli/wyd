@@ -5,6 +5,7 @@
 //! mesmo `client_id` determinístico da sessão.
 
 use wyd_core::modelo::personagem::{ItemResumo, PersonagemResumo, ScoreResumo};
+use wyd_core::modelo::posicao::Ponto;
 use wyd_protocol::payload::{
     CNFAccountLogin, CNFCharacterLogin, CreateMob, SelChar, StructItem, StructMob, StructScore,
     WirePayload,
@@ -12,6 +13,7 @@ use wyd_protocol::payload::{
 use wyd_protocol::wire::header::HEADER_SIZE;
 
 use super::Erro;
+use crate::dominio::basemob::{self, EF_AMOUNT, KILL_MARK_EFFECTS, KILL_MARK_ITEM};
 use crate::dominio::encodacao::{preencher_nome, preencher_nome_truncado, ErroCp1252};
 
 /// `EF_SANC` do `ItemEffect.h`: efeito que carrega o refino no `STRUCT_ITEM`.
@@ -37,13 +39,46 @@ fn u16_de_i16(valor: i16) -> u16 {
     u16::try_from(valor).unwrap_or(0)
 }
 
-fn item_para_wire(item: ItemResumo) -> StructItem {
+fn efeito_livre(effect: &mut [[u8; 2]; 3], par: [u8; 2]) {
+    if let Some(slot) = effect
+        .iter_mut()
+        .find(|slot| **slot == [0, 0] || slot[0] == EF_SANC)
+    {
+        *slot = par;
+    }
+}
+
+fn item_para_wire(item: ItemResumo, slot: usize, classe: i16) -> StructItem {
+    if item.index == KILL_MARK_ITEM {
+        return StructItem {
+            index: item.index,
+            effect: KILL_MARK_EFFECTS,
+        };
+    }
+    if slot == 0 {
+        if let Some(classe) = basemob::classe_do_codigo(classe) {
+            let rosto = basemob::BaseMob::rosto_da_classe(classe);
+            if item.index == rosto.index {
+                return StructItem {
+                    index: item.index,
+                    effect: rosto.effects,
+                };
+            }
+        }
+    }
     let mut effect = [[0u8; 2]; 3];
+    if item.qty > 1 {
+        effect[0] = [EF_AMOUNT, u8::try_from(item.qty).unwrap_or(u8::MAX)];
+    }
     if item.refine > 0 {
-        effect[0] = [EF_SANC, item.refine];
+        efeito_livre(&mut effect, [EF_SANC, item.refine]);
     }
     if item.gem_effect > 0 {
-        effect[1] = [item.gem_effect, item.gem_value];
+        if effect[1][0] == 0 {
+            effect[1] = [item.gem_effect, item.gem_value];
+        } else {
+            efeito_livre(&mut effect, [item.gem_effect, item.gem_value]);
+        }
     }
     StructItem {
         index: item.index,
@@ -51,12 +86,13 @@ fn item_para_wire(item: ItemResumo) -> StructItem {
     }
 }
 
-fn score_para_wire(score: &ScoreResumo) -> StructScore {
+fn score_para_wire(score: &ScoreResumo, classe: i16) -> StructScore {
+    let merchant = basemob::classe_do_codigo(classe).map_or(0, basemob::merchant_da_classe);
     StructScore {
         level: score.level,
         ac: score.ac,
         damage: score.damage,
-        merchant: score.merchant,
+        merchant,
         attack_run: score.attack_run,
         direction: score.direction,
         chaos_rate: score.chaos_rate,
@@ -73,7 +109,7 @@ fn score_para_wire(score: &ScoreResumo) -> StructScore {
 }
 
 fn score_corrente(personagem: &PersonagemResumo) -> StructScore {
-    let mut score = score_para_wire(&personagem.current_score);
+    let mut score = score_para_wire(&personagem.current_score, personagem.class);
     score.level = personagem.level;
     score.max_hp = personagem.hp_max;
     score.max_mp = personagem.mp_max;
@@ -82,19 +118,20 @@ fn score_corrente(personagem: &PersonagemResumo) -> StructScore {
     score
 }
 
-fn selchar_de_personagens(personagens: &[PersonagemResumo]) -> Result<SelChar, Erro> {
+pub(super) fn selchar_de_personagens(personagens: &[PersonagemResumo]) -> Result<SelChar, Erro> {
     let mut sel = SelChar::default();
     for personagem in personagens {
         let slot = usize::try_from(personagem.slot).unwrap_or(usize::MAX);
         if slot >= 4 {
             continue;
         }
-        sel.spx[slot] = personagem.recall_x;
-        sel.spy[slot] = personagem.recall_y;
+        let (retorno_x, retorno_y) = retorno(personagem);
+        sel.spx[slot] = retorno_x;
+        sel.spy[slot] = retorno_y;
         nome_em_campo(&mut sel.name[slot], &personagem.name)?;
         sel.score[slot] = score_corrente(personagem);
         for (index, item) in personagem.equip.iter().enumerate() {
-            sel.equip[slot][index] = item_para_wire(*item);
+            sel.equip[slot][index] = item_para_wire(*item, index, personagem.class);
         }
         sel.guild[slot] = 0;
         sel.coin[slot] = i32_de_i64(personagem.coin);
@@ -121,12 +158,19 @@ pub(super) fn corpo_cnf(login: &str, personagens: &[PersonagemResumo]) -> Result
     Ok(packet[HEADER_SIZE..].to_vec())
 }
 
-fn posicao(personagem: &PersonagemResumo) -> (i16, i16) {
-    let ponto = personagem.posicao_inicial();
+fn par(ponto: Ponto) -> (i16, i16) {
     (
         i16::try_from(ponto.x).unwrap_or(0),
         i16::try_from(ponto.y).unwrap_or(0),
     )
+}
+
+fn posicao(personagem: &PersonagemResumo) -> (i16, i16) {
+    par(personagem.posicao_inicial())
+}
+
+fn retorno(personagem: &PersonagemResumo) -> (i16, i16) {
+    par(personagem.ponto_retorno())
 }
 
 /// Monta o `CNFCharacterLogin` do personagem selecionado.
@@ -146,21 +190,23 @@ pub(super) fn cnf_personagem(
     cnf.slot = u16::try_from(slot).unwrap_or(0);
     cnf.client_id = client_id;
     cnf.weather = 0;
+    cnf.short_skill = [0xFF; 16];
     cnf.short_skill[..4].copy_from_slice(&personagem.short_skill);
     let mut mob = StructMob::default();
     nome_em_campo(&mut mob.mob_name, &personagem.name)?;
     mob.class = u8_de_i16(personagem.class);
     mob.coin = i32_de_i64(personagem.coin);
     mob.exp = personagem.exp;
-    mob.spx = personagem.recall_x;
-    mob.spy = personagem.recall_y;
-    mob.base_score = score_para_wire(&personagem.base_score);
+    let (retorno_x, retorno_y) = retorno(personagem);
+    mob.spx = retorno_x;
+    mob.spy = retorno_y;
+    mob.base_score = score_para_wire(&personagem.base_score, personagem.class);
     mob.current_score = score_corrente(personagem);
     for (index, item) in personagem.equip.iter().enumerate() {
-        mob.equip[index] = item_para_wire(*item);
+        mob.equip[index] = item_para_wire(*item, index, personagem.class);
     }
     for (index, item) in personagem.carry.iter().enumerate() {
-        mob.carry[index] = item_para_wire(*item);
+        mob.carry[index] = item_para_wire(*item, 16 + index, personagem.class);
     }
     mob.learned_skill = i32_de_i64(personagem.learned_skill_mask);
     mob.magic = u32::try_from(personagem.magic).unwrap_or(0);

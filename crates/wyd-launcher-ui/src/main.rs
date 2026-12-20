@@ -17,6 +17,10 @@
 //!   jogo como diretório de trabalho, devolvendo erro legível quando o caminho não serve;
 //! - `escolher_pasta` — troca a pasta do jogo e recarrega o estado.
 //!
+//! Ao abrir a janela, fora do `--check` e do modo auxiliar, o launcher tenta restaurar um
+//! `WYD.exe` deixado ajustado por queda do auxiliar; se um cliente antigo ainda estiver usando o
+//! executável, registra a falha no `WYDLauncher.log`, mantém o backup e continua abrindo.
+//!
 //! No binário release o launcher sobe **elevado** (`launcher.manifest`): o cliente declara
 //! `requireAdministrator`, e um `CreateProcess` a partir de processo não elevado devolve
 //! `ERROR_ELEVATION_REQUIRED` (740). Não há trava de instância única: o jogo permite
@@ -37,7 +41,7 @@
 use std::io::Write;
 use std::path::PathBuf;
 
-use wyd_launcher_ui::adaptador::caminho::{resolver_exe, resolver_pasta};
+use wyd_launcher_ui::adaptador::caminho::{registrar_log, resolver_exe, resolver_pasta};
 use wyd_launcher_ui::adaptador::tauri as janela;
 use wyd_launcher_ui::comandos::verificar::{estado_do_dir, resultado_check};
 use wyd_launcher_ui::estado::EstadoDaTela;
@@ -76,6 +80,10 @@ fn main() {
         let (saida, ok) = resultado_check(&estado);
         print!("{saida}");
         std::process::exit(if ok { 0 } else { 1 });
+    }
+
+    if let Err(erro) = wyd_launcher::api::restaurar_ajuste_pendente(&dir.join(&exe)) {
+        registrar_log(&dir, &format!("recuperação do WYD.exe adiada: {erro}"));
     }
 
     // Nome próprio: `estado` é o comando registrado no `generate_handler!`.

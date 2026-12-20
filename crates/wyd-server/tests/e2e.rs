@@ -25,5 +25,8 @@ mod login_do_binario;
 #[path = "e2e/login_dois_canais.rs"]
 mod login_dois_canais;
 
+#[path = "e2e/pin_sem_log.rs"]
+mod pin_sem_log;
+
 #[path = "e2e/processo.rs"]
 mod processo;

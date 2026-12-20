@@ -315,7 +315,7 @@ aparece. `Uso`, `Formato` e `Onde` são o contrato de comentário do `.env.examp
 | `WYD_SERVER_CPSOCK_BIND` | bind do login CPSock | `IP:porta` | `bootstrap/configuracao`, `adaptador/entrada/cpsock` |
 | `WYD_SERVER_CONTROL_TOKEN` | Bearer do controle HTTP | texto aleatório; nunca em log | `adaptador/entrada/http/controle` e `aplicacao/executar_controle` |
 | `WYD_SERVER_CONTROL_URLS` | URL de controle por canal | `grupo:canal=URL`, separado por vírgula | `docker-compose.yml` (admin) e `wyd-admin` |
-| `WYD_SERVER_ACCOUNTS` | arquivo `login:hash` | caminho no container | `bootstrap/configuracao` e `bootstrap/contas` |
+| `WYD_SERVER_ACCOUNTS` | arquivo `login:senha_hash[:pin_hash]` | caminho no container | `bootstrap/configuracao` e `bootstrap/contas` |
 | `WYD_SERVER_LOGIN_USER` | conta de dev criada no start | texto até 16 caracteres, sem `:` | `bootstrap/configuracao` (lido para `bootstrap/contas`) |
 | `WYD_SERVER_LOGIN_PASSWORD` | senha de dev; só o hash fica | texto; trocar no ambiente local | `bootstrap/configuracao` (lido para `bootstrap/contas`) |
 | `WYD_SERVER_FEATURES` | features ligadas | lista por vírgula; `-login` desliga | `dominio/canal` (lido em `bootstrap/configuracao`) |

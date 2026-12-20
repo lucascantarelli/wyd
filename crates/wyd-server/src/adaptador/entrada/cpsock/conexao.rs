@@ -58,12 +58,17 @@ impl Escritor {
 pub(super) struct Conexao {
     rede: ConexaoDeRede,
     escritor: Escritor,
+    pendente: Option<Pedido>,
 }
 
 impl Conexao {
     pub(super) fn nova(rede: ConexaoDeRede, key_word: u8) -> Self {
         let escritor = Escritor::novo(rede.escritor(), key_word);
-        Self { rede, escritor }
+        Self {
+            rede,
+            escritor,
+            pendente: None,
+        }
     }
 
     pub(super) fn escritor(&self) -> Escritor {
@@ -71,9 +76,18 @@ impl Conexao {
     }
 
     pub(super) fn ler_frame(&mut self) -> Result<Pedido, Erro> {
+        if let Some(pedido) = self.pendente.take() {
+            return Ok(pedido);
+        }
         let pedido = super::leitura::ler_frame(&mut self.rede)?;
         self.escritor.atualizar_key_word(pedido.key_word);
         Ok(pedido)
+    }
+
+    /// Devolve um frame já lido para o próximo `ler_frame` (o gate de PIN usa
+    /// isso quando a conta não tem PIN e o cliente manda a seleção direto).
+    pub(super) fn devolver_frame(&mut self, pedido: Pedido) {
+        self.pendente = Some(pedido);
     }
 
     pub(super) fn ler_exato(&mut self, destino: &mut [u8]) -> Result<(), Erro> {

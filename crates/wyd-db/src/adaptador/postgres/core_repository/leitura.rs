@@ -128,7 +128,8 @@ pub(super) async fn listar_personagens(
     let Some(aid) = i64_de_u64(account_id.get()) else {
         return Ok(Vec::new());
     };
-    personagem::personagens_por_conta(pool, aid)
+    let mut conn = pool.acquire().await.map_err(|e| map_erro_sql(&e))?;
+    personagem::personagens_por_conta(&mut conn, aid)
         .await
         .map_err(|e| map_erro_sql(&e))
 }

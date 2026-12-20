@@ -11,6 +11,7 @@ use wyd_protocol::payload::{Action, CharacterLogin, WirePayload};
 use wyd_protocol::wire::opcode::Opcode;
 
 use crate::aplicacao::sessao_persistida::{SessaoAberta, SessoesDoCanal};
+use crate::porta::contas::FonteContas;
 
 use super::conexao::{Conexao, Escritor};
 use super::conversa as conversa_do_cpsock;
@@ -115,7 +116,8 @@ fn selecionar(
     conexao: &mut Conexao,
     sessoes: Option<&SessoesDoCanal>,
     aberta: Option<&SessaoAberta>,
-    personagens: &[PersonagemResumo],
+    contas: &dyn FonteContas,
+    personagens: &mut Vec<PersonagemResumo>,
     slot_em_cena: &mut Option<i16>,
     encerrar: &mut bool,
 ) -> Result<(), Erro> {
@@ -136,6 +138,20 @@ fn selecionar(
         return Ok(());
     }
     let opcode = pedido.opcode;
+    if matches!(
+        opcode,
+        Some(Opcode::CreateCharacter | Opcode::DeleteCharacter)
+    ) {
+        return super::personagem::tratar(
+            &escritor,
+            sessoes,
+            aberta,
+            contas,
+            &pedido,
+            personagens,
+            *slot_em_cena,
+        );
+    }
     if opcode == Some(Opcode::MessageChat) {
         return super::chat::tratar(&escritor, sessoes, aberta, &pedido, *slot_em_cena);
     }
@@ -231,9 +247,9 @@ pub(super) fn manter(
     conexao: &mut Conexao,
     sessoes: Option<&SessoesDoCanal>,
     aberta: Option<&SessaoAberta>,
-    personagens: &[PersonagemResumo],
+    contas: &dyn FonteContas,
+    personagens: &mut Vec<PersonagemResumo>,
 ) -> Result<(), Erro> {
-    conexao.autenticar()?;
     if let (Some(sessoes), Some(aberta)) = (sessoes, aberta) {
         sessoes.entrar_na_conversa(
             aberta.session_id,
@@ -248,6 +264,7 @@ pub(super) fn manter(
             conexao,
             sessoes,
             aberta,
+            contas,
             personagens,
             &mut slot_em_cena,
             &mut encerrar,

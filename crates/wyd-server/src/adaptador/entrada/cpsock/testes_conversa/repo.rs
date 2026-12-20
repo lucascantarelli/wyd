@@ -27,8 +27,8 @@ fn dados_da_conta(conta: AccountId) -> Option<(u64, &'static str, i16, i16, Atri
         7 => Some((
             33,
             "Caçadora",
-            0,
-            0,
+            2050,
+            2096,
             AtributosDeChat {
                 party: Some(1),
                 guilda: Some(10),
@@ -38,8 +38,8 @@ fn dados_da_conta(conta: AccountId) -> Option<(u64, &'static str, i16, i16, Atri
         8 => Some((
             34,
             "Guerreiro",
-            10,
-            0,
+            2060,
+            2096,
             AtributosDeChat {
                 party: Some(1),
                 guilda: Some(10),
@@ -49,15 +49,15 @@ fn dados_da_conta(conta: AccountId) -> Option<(u64, &'static str, i16, i16, Atri
         9 => Some((
             35,
             "Mestre",
-            30,
-            0,
+            2080,
+            2096,
             AtributosDeChat {
                 party: None,
                 guilda: None,
                 staff: true,
             },
         )),
-        10 => Some((36, "Andarilho", 100, 0, AtributosDeChat::padrao())),
+        10 => Some((36, "Andarilho", 2150, 2096, AtributosDeChat::padrao())),
         _ => None,
     }
 }

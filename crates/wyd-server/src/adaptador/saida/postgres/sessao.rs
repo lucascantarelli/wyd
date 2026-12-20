@@ -17,10 +17,12 @@ use wyd_db::adaptador::postgres::core_repository::AdaptadorCore;
 use wyd_db::pool::Pool;
 
 mod ambiente;
+mod personagem;
 pub use ambiente::url_do_ambiente;
 
 use crate::dominio::canal_regras::{ConfiguracaoDoCanal, EstadoDoCanal, PapelDoCanal};
 use crate::dominio::conversa::AtributosDeChat;
+use crate::dominio::personagem::NovoPersonagem;
 use crate::porta::repositorio_sessao::RepositorioSessao;
 
 /// Adaptador PostgreSQL de sessão/personagem do canal.
@@ -190,6 +192,24 @@ impl RepositorioSessao for SessaoPostgres {
 
     fn listar_personagens(&self, conta: AccountId) -> Result<Vec<PersonagemResumo>, StoreError> {
         self.em_contexto(|| self.core().listar_personagens(conta))
+    }
+
+    fn criar_personagem(
+        &self,
+        conta: AccountId,
+        novo: NovoPersonagem,
+    ) -> Result<Vec<PersonagemResumo>, StoreError> {
+        let banco = personagem::banco_de(&novo);
+        self.em_contexto(|| self.core().criar_personagem(conta, &banco))
+    }
+
+    fn excluir_personagem(
+        &self,
+        conta: AccountId,
+        slot: i16,
+        nome: &str,
+    ) -> Result<Vec<PersonagemResumo>, StoreError> {
+        self.em_contexto(|| self.core().excluir_personagem(conta, slot, nome))
     }
 
     fn abrir_sessao_com_troca(

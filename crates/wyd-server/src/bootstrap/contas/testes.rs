@@ -34,17 +34,24 @@ fn cria_arquivo_com_hash_argon2id_e_sem_senha_em_claro() {
     let pasta = Pasta::nova();
     let caminho = pasta.contas();
     assert!(matches!(
-        garantir_arquivo(&caminho, "teste01", "senha-secreta"),
+        garantir_arquivo(&caminho, "teste01", "senha-secreta", "4321"),
         Ok(Estado::Geradas)
     ));
     let texto = fs::read_to_string(&caminho).expect("arquivo gerado");
     assert!(texto.starts_with("teste01:$argon2id$"), "{texto}");
+    assert_eq!(texto.trim().split(':').count(), 3, "senha e PIN em hash");
     assert!(!texto.contains("senha-secreta"), "{texto}");
+    assert!(!texto.contains("4321"), "{texto}");
     let fonte = Contas::de_arquivo(&caminho).expect("fonte");
     let autenticada = fonte
         .conferir("teste01", b"senha-secreta\0")
         .expect("conta gerada autentica");
     assert_eq!(autenticada.login(), "teste01");
+    assert!(fonte.pin_configurado("teste01"));
+    assert_eq!(
+        fonte.conferir_pin("teste01", b"4321"),
+        Ok(crate::dominio::pin::ResultadoPin::Conferido)
+    );
     assert!(!temporario_de(&caminho).exists());
     #[cfg(unix)]
     {
@@ -63,7 +70,7 @@ fn preserva_arquivo_existente_sem_sobrescrever() {
     let caminho = pasta.contas();
     fs::write(&caminho, "existente\n").expect("arquivo prévio");
     assert!(matches!(
-        garantir_arquivo(&caminho, "teste01", "outra"),
+        garantir_arquivo(&caminho, "teste01", "outra", "4321"),
         Ok(Estado::Existentes)
     ));
     assert_eq!(
@@ -77,7 +84,7 @@ fn arquivo_vazio_falha() {
     let pasta = Pasta::nova();
     let caminho = pasta.contas();
     fs::write(&caminho, "").expect("arquivo vazio");
-    let erro = garantir_arquivo(&caminho, "teste01", "senha").expect_err("deve falhar");
+    let erro = garantir_arquivo(&caminho, "teste01", "senha", "").expect_err("deve falhar");
     assert!(erro.contains("motivo=contas_vazias"), "{erro}");
 }
 
@@ -86,7 +93,7 @@ fn credencial_ausente_falha_sem_criar_arquivo() {
     let pasta = Pasta::nova();
     for (indice, (usuario, senha)) in [("", "senha"), ("teste01", "")].into_iter().enumerate() {
         let caminho = pasta.0.join(format!("contas-{indice}.dev"));
-        let erro = garantir_arquivo(&caminho, usuario, senha).expect_err("deve falhar");
+        let erro = garantir_arquivo(&caminho, usuario, senha, "").expect_err("deve falhar");
         assert!(erro.contains("motivo=credencial_ausente"), "{erro}");
         assert!(!caminho.exists());
     }
@@ -97,7 +104,7 @@ fn usuario_invalido_falha() {
     let pasta = Pasta::nova();
     let caminho = pasta.contas();
     for usuario in ["com:dois", "linha\nquebrada", "12345678901234567"] {
-        let erro = garantir_arquivo(&caminho, usuario, "senha").expect_err("deve falhar");
+        let erro = garantir_arquivo(&caminho, usuario, "senha", "").expect_err("deve falhar");
         assert!(erro.contains("motivo=usuario_invalido"), "{erro}");
         assert!(!caminho.exists());
     }
@@ -114,6 +121,7 @@ fn preparar_respeita_flag_de_login() {
     let credenciais = Credenciais {
         usuario: "teste01".to_string(),
         senha: "senha-secreta".to_string(),
+        pin: "4321".to_string(),
         seed: None,
     };
     let desligado = FeatureFlags::with_tokens(&["-login"]);
@@ -182,6 +190,7 @@ fn preparar_com_seed_cria_todas_as_contas_declaradas() {
     let credenciais = Credenciais {
         usuario: String::new(),
         senha: String::new(),
+        pin: String::new(),
         seed: Some(seed.to_string_lossy().into_owned()),
     };
     let ligado = FeatureFlags::with_tokens(&["login"]);

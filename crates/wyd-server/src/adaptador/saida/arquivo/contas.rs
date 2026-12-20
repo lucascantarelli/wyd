@@ -1,22 +1,28 @@
 //! Contas do login — fonte de desenvolvimento em arquivo.
 //!
 //! O passo 0 do `EPROD` autentica contra um arquivo texto (`WYD_SERVER_ACCOUNTS`), uma conta por
-//! linha no formato `login:hash-argon2id`; `#` comenta a linha. O hash é o mesmo `argon2id` do
-//! banco (`game.account.password_hash`, migration `0005`), então a troca da fonte para o Postgres
-//! não muda a verificação.
+//! linha no formato `login:hash-argon2id[:pin_hash-argon2id]`; `#` comenta a linha. O hash de
+//! senha é o mesmo `argon2id` do banco (`game.account.password_hash`, migration `0005`), então a
+//! troca da fonte para o Postgres não muda a verificação. O terceiro campo, opcional, guarda o
+//! hash `argon2id` da senha numérica (PIN) usado pelo handler `_MSG_AccountSecure` (`0x0FDE`).
 //!
-//! Nunca entra senha em claro: o arquivo guarda só o hash, e o hash é gerado pelo próprio binário
-//! (`--hash-senha`). Comparação de conta ignora caixa e espaços das pontas, como o `login_fold`
-//! do banco.
+//! Nunca entra senha nem PIN em claro: o arquivo guarda só os hashes, gerados pelo próprio
+//! binário (`--hash-senha`/`wyd-captura contas`). Comparação de conta ignora caixa e espaços das
+//! pontas, como o `login_fold` do banco.
 
+use std::collections::HashMap;
 use std::fmt;
 use std::path::{Path, PathBuf};
+use std::sync::Mutex;
 
 use argon2::password_hash::{phc::PasswordHash, PasswordVerifier};
 use argon2::{Argon2, PasswordHasher};
 
 use crate::dominio::login::{normalizar_login, Recusa};
+use crate::dominio::pin::{ErroPin, ResultadoPin};
 use crate::porta::contas::{ContaAutenticada, FonteContas};
+
+mod pin;
 
 /// Uma conta conhecida.
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -25,6 +31,8 @@ struct Registro {
     login: String,
     /// Hash `argon2id` da senha do jogo.
     senha_hash: String,
+    /// Hash `argon2id` do PIN; `None` quando a conta ainda não tem PIN.
+    pin_hash: Option<String>,
 }
 
 /// Falha ao carregar ou usar a fonte de contas.
@@ -61,9 +69,24 @@ impl fmt::Display for ErroContas {
 impl std::error::Error for ErroContas {}
 
 /// Fonte de contas do processo.
-#[derive(Debug, Clone)]
+#[derive(Debug)]
 pub struct Contas {
-    registros: Vec<Registro>,
+    registros: Mutex<Vec<Registro>>,
+    tentativas: Mutex<HashMap<String, pin::Tentativas>>,
+}
+
+fn validar_hash(login: &str, campo: &str, hash: &str) -> Result<(), ErroContas> {
+    if !hash.starts_with("$argon2id$") {
+        return Err(ErroContas::Hash {
+            login: login.to_string(),
+            motivo: format!("{campo} não é argon2id"),
+        });
+    }
+    PasswordHash::new(hash).map_err(|erro| ErroContas::Hash {
+        login: login.to_string(),
+        motivo: format!("{campo}: {erro}"),
+    })?;
+    Ok(())
 }
 
 impl Contas {
@@ -74,7 +97,7 @@ impl Contas {
         Self::de_texto(&texto)
     }
 
-    /// Interpreta o conteúdo no formato `login:hash` (linhas `#` são comentário).
+    /// Interpreta o conteúdo no formato `login:hash[:pin_hash]` (linhas `#` são comentário).
     pub fn de_texto(texto: &str) -> Result<Self, ErroContas> {
         let mut registros = Vec::new();
         for (indice, linha) in texto.lines().enumerate() {
@@ -82,61 +105,103 @@ impl Contas {
             if linha.is_empty() || linha.starts_with('#') {
                 continue;
             }
-            let (login, hash) = linha.split_once(':').ok_or_else(|| ErroContas::Linha {
-                numero: indice + 1,
-                motivo: "esperado login:hash".to_string(),
-            })?;
-            let login = login.trim();
+            let numero = indice + 1;
+            let mut partes = linha.split(':');
+            let login = partes.next().unwrap_or("").trim();
             if login.is_empty() {
                 return Err(ErroContas::Linha {
-                    numero: indice + 1,
+                    numero,
                     motivo: "login vazio".to_string(),
                 });
             }
-            let hash = hash.trim();
-            // Valida o hash agora: erro de digitação no arquivo não vira recusa silenciosa.
-            PasswordHash::new(hash).map_err(|erro| ErroContas::Hash {
-                login: login.to_string(),
-                motivo: erro.to_string(),
+            let senha_hash = partes.next().ok_or_else(|| ErroContas::Linha {
+                numero,
+                motivo: "esperado login:hash[:pin_hash]".to_string(),
             })?;
+            let pin_hash = partes.next().map(str::trim);
+            if partes.next().is_some() {
+                return Err(ErroContas::Linha {
+                    numero,
+                    motivo: "campos demais (esperado login:hash[:pin_hash])".to_string(),
+                });
+            }
+            let senha_hash = senha_hash.trim();
+            validar_hash(login, "senha", senha_hash)?;
+            let pin_hash = match pin_hash {
+                Some("") => {
+                    return Err(ErroContas::Linha {
+                        numero,
+                        motivo: "pin vazio".to_string(),
+                    });
+                }
+                Some(hash) => {
+                    validar_hash(login, "pin", hash)?;
+                    Some(hash.to_string())
+                }
+                None => None,
+            };
             registros.push(Registro {
                 login: login.to_string(),
-                senha_hash: hash.to_string(),
+                senha_hash: senha_hash.to_string(),
+                pin_hash,
             });
         }
-        Ok(Self { registros })
+        Ok(Self {
+            registros: Mutex::new(registros),
+            tentativas: Mutex::new(HashMap::new()),
+        })
     }
 
     /// Quantas contas a fonte tem.
     #[must_use]
     fn len(&self) -> usize {
-        self.registros.len()
+        self.registros
+            .lock()
+            .unwrap_or_else(std::sync::PoisonError::into_inner)
+            .len()
     }
 
     /// Confere login e senha; a senha vem do fio (`[u8; 12]`) e é comparada sem os `NUL`.
-    fn conferir(&self, login: &str, senha: &[u8]) -> Result<&Registro, Recusa> {
+    fn conferir(&self, login: &str, senha: &[u8]) -> Result<String, Recusa> {
         let procurado = normalizar_login(login);
-        let registro = self
-            .registros
-            .iter()
-            .find(|registro| normalizar_login(&registro.login) == procurado)
-            .ok_or(Recusa::ContaDesconhecida)?;
+        let (login_canonico, hash) = {
+            let registros = self
+                .registros
+                .lock()
+                .unwrap_or_else(std::sync::PoisonError::into_inner);
+            let registro = registros
+                .iter()
+                .find(|registro| normalizar_login(&registro.login) == procurado)
+                .ok_or(Recusa::ContaDesconhecida)?;
+            (registro.login.clone(), registro.senha_hash.clone())
+        };
         let senha = String::from_utf8_lossy(wyd_protocol::nul_trimmed(senha)).to_string();
         if senha.is_empty() {
             return Err(Recusa::SenhaIncorreta);
         }
-        let hash = PasswordHash::new(&registro.senha_hash).map_err(|_| Recusa::SenhaIncorreta)?;
+        let hash = PasswordHash::new(&hash).map_err(|_| Recusa::SenhaIncorreta)?;
         Argon2::default()
             .verify_password(senha.as_bytes(), &hash)
             .map_err(|_| Recusa::SenhaIncorreta)?;
-        Ok(registro)
+        Ok(login_canonico)
     }
 }
 
 impl FonteContas for Contas {
     fn conferir(&self, login: &str, senha: &[u8]) -> Result<ContaAutenticada, Recusa> {
-        Contas::conferir(self, login, senha)
-            .map(|registro| ContaAutenticada::nova(registro.login.clone()))
+        Contas::conferir(self, login, senha).map(ContaAutenticada::nova)
+    }
+
+    fn pin_configurado(&self, login: &str) -> bool {
+        Contas::pin_configurado(self, login)
+    }
+
+    fn conferir_pin(&self, login: &str, digitos: &[u8]) -> Result<ResultadoPin, ErroPin> {
+        Contas::conferir_pin(self, login, digitos)
+    }
+
+    fn alterar_pin(&self, login: &str, novo: &[u8]) -> Result<ResultadoPin, ErroPin> {
+        Contas::alterar_pin(self, login, novo)
     }
 
     fn total(&self) -> usize {
@@ -156,49 +221,10 @@ pub fn hash_de_senha(senha: &str) -> Result<String, ErroContas> {
         })
 }
 
-#[cfg(test)]
-mod testes {
-    use super::*;
-    use crate::dominio::login::Recusa;
-
-    fn fonte(senha: &str) -> Contas {
-        let hash = hash_de_senha(senha).expect("hash");
-        Contas::de_texto(&format!("# dev\nteste01:{hash}\n")).expect("fonte")
-    }
-
-    #[test]
-    fn senha_certa_aceita_e_senha_errada_recusa() {
-        let contas = fonte("teste1234");
-        assert!(contas.conferir("teste01", b"teste1234\0\0\0").is_ok());
-        assert_eq!(
-            contas.conferir("teste01", b"errada00000\0"),
-            Err(Recusa::SenhaIncorreta)
-        );
-        assert_eq!(
-            contas.conferir("naoexiste", b"teste1234\0\0\0"),
-            Err(Recusa::ContaDesconhecida)
-        );
-    }
-
-    #[test]
-    fn login_ignora_caixa_e_espacos() {
-        let contas = fonte("teste1234");
-        assert!(contas.conferir("  TESTE01 ", b"teste1234\0\0\0").is_ok());
-        assert_eq!(contas.len(), 1);
-    }
-
-    #[test]
-    fn senha_vazia_e_recusada_sem_consultar_hash() {
-        let contas = fonte("teste1234");
-        assert_eq!(
-            contas.conferir("teste01", b"\0\0\0\0\0\0\0\0\0\0\0\0"),
-            Err(Recusa::SenhaIncorreta)
-        );
-    }
-
-    #[test]
-    fn linha_sem_hash_e_erro_de_arquivo() {
-        assert!(Contas::de_texto("sem_hash\n").is_err());
-        assert!(Contas::de_texto("conta:nao-e-argon2\n").is_err());
-    }
+/// Gera o hash `argon2id` de um PIN numérico.
+pub fn hash_de_pin(pin: &str) -> Result<String, ErroContas> {
+    hash_de_senha(pin)
 }
+
+#[cfg(test)]
+mod testes;

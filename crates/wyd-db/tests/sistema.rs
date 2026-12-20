@@ -34,3 +34,6 @@ mod sistema_stack_caps;
 
 #[path = "sistema/core_repository.rs"]
 mod core_repository;
+
+#[path = "sistema/personagem_criacao.rs"]
+mod personagem_criacao;

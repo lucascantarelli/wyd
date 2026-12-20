@@ -7,10 +7,11 @@
 use wyd_core::modelo::id::{AccountId, CharacterId, SessionId};
 use wyd_core::modelo::personagem::PersonagemResumo;
 use wyd_core::modelo::sessao::{CharacterSnapshot, ReleaseReason, SessionSnapshot};
-use wyd_core::porta::core_repository::StoreError;
+use wyd_core::porta::core_repository::{InvariantViolation, StoreError};
 
 use crate::dominio::canal_regras::{ConfiguracaoDoCanal, EstadoDoCanal, PapelDoCanal};
 use crate::dominio::conversa::AtributosDeChat;
+use crate::dominio::personagem::NovoPersonagem;
 
 /// Persistência de sessão e personagem usada pelo canal.
 pub trait RepositorioSessao: Send + Sync {
@@ -102,6 +103,37 @@ pub trait RepositorioSessao: Send + Sync {
     ///
     /// Devolve [`StoreError::Unavailable`] quando a leitura falha.
     fn listar_personagens(&self, conta: AccountId) -> Result<Vec<PersonagemResumo>, StoreError>;
+
+    /// Cria o personagem validado e devolve a lista viva atualizada na mesma
+    /// transação do repositório.
+    ///
+    /// # Errors
+    ///
+    /// Devolve [`StoreError`] quando o slot/nome já existe ou a persistência/leitura falha;
+    /// falha na leitura desfaz a escrita.
+    fn criar_personagem(
+        &self,
+        _conta: AccountId,
+        _novo: NovoPersonagem,
+    ) -> Result<Vec<PersonagemResumo>, StoreError> {
+        Err(StoreError::InvariantViolation(InvariantViolation::Other))
+    }
+
+    /// Marca o personagem do slot/nome como excluído, libera a sessão viva e
+    /// devolve a lista viva atualizada na mesma transação.
+    ///
+    /// # Errors
+    ///
+    /// Devolve [`StoreError::NotFound`] quando não existe personagem vivo com a
+    /// conta, vaga e nome, ou o erro da transação.
+    fn excluir_personagem(
+        &self,
+        _conta: AccountId,
+        _slot: i16,
+        _nome: &str,
+    ) -> Result<Vec<PersonagemResumo>, StoreError> {
+        Err(StoreError::InvariantViolation(InvariantViolation::Other))
+    }
 
     /// Abre a sessão consumindo o handoff de troca de canal na mesma transação.
     ///

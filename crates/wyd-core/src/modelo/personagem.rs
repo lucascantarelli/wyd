@@ -11,6 +11,8 @@ use crate::modelo::posicao::Ponto;
 pub struct ItemResumo {
     /// Índice do item no cliente (`STRUCT_ITEM.sIndex`).
     pub index: i16,
+    /// Quantidade persistida (`EF_AMOUNT` no fio quando maior que 1).
+    pub qty: i32,
     /// Nível de refino (0–15).
     pub refine: u8,
     /// Marca de item Ancient.
@@ -25,6 +27,7 @@ impl ItemResumo {
     /// Slot vazio.
     pub const VAZIO: Self = Self {
         index: 0,
+        qty: 0,
         refine: 0,
         ancient: false,
         gem_effect: 0,
@@ -138,14 +141,31 @@ pub struct PersonagemResumo {
     pub carry: [ItemResumo; 64],
 }
 
+/// Posição inicial do mapa implícito do canal (`BaseMob.SPX/SPY` = 2096/2096;
+/// `2096 >> 7 = 16`, que resolve `env\Field1616.trn`).
+pub const POSICAO_INICIAL: Ponto = Ponto { x: 2096, y: 2096 };
+
 impl PersonagemResumo {
-    /// Posição inicial para a entrada em cena: posição salva ou ponto de retorno.
+    /// Posição inicial para a entrada em cena: posição salva, ponto de retorno ou
+    /// posição inicial do mapa implícito do canal quando ambos estão zerados.
     #[must_use]
     pub fn posicao_inicial(&self) -> Ponto {
         if self.pos_x != 0 || self.pos_y != 0 {
             Ponto::novo(i32::from(self.pos_x), i32::from(self.pos_y))
-        } else {
+        } else if self.recall_x != 0 || self.recall_y != 0 {
             Ponto::novo(i32::from(self.recall_x), i32::from(self.recall_y))
+        } else {
+            POSICAO_INICIAL
+        }
+    }
+
+    /// Ponto de retorno: recall válido ou, se ausente, a posição inicial.
+    #[must_use]
+    pub fn ponto_retorno(&self) -> Ponto {
+        if self.recall_x != 0 || self.recall_y != 0 {
+            Ponto::novo(i32::from(self.recall_x), i32::from(self.recall_y))
+        } else {
+            self.posicao_inicial()
         }
     }
 }

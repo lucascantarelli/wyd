@@ -16,8 +16,14 @@ mod erros;
 mod handoff;
 mod leitura;
 mod mapeamento;
+mod personagem;
 mod ponte;
 
+pub use personagem::{PersonagemItemNovo, PersonagemNovo};
+
+use self::erros::map_erro_sql;
+use crate::adaptador::postgres::pin as pin_sql;
+use crate::adaptador::postgres::ResultadoPinBanco;
 use crate::pool::Pool;
 use sqlx::PgPool;
 use wyd_core::modelo::id::{AccountId, CharacterId, SessionId};
@@ -99,6 +105,36 @@ impl AdaptadorCore {
         ponte::bloquear(leitura::listar_personagens(&self.pool, account_id))
     }
 
+    /// Cria o personagem e seus satélites em uma transação e devolve a lista viva
+    /// atualizada antes do `COMMIT`.
+    ///
+    /// # Errors
+    ///
+    /// Devolve [`StoreError`] quando o slot/nome colide ou a persistência/leitura falha.
+    pub fn criar_personagem(
+        &self,
+        account_id: AccountId,
+        novo: &PersonagemNovo,
+    ) -> Result<Vec<PersonagemResumo>, StoreError> {
+        ponte::bloquear(personagem::criar(&self.pool, account_id, novo))
+    }
+
+    /// Exclui por soft-delete o personagem do slot/nome, libera a sessão viva e
+    /// devolve a lista viva atualizada na mesma transação.
+    ///
+    /// # Errors
+    ///
+    /// Devolve [`StoreError::NotFound`] quando não existe personagem vivo com a
+    /// conta, vaga e nome, ou o erro da transação/`COMMIT`.
+    pub fn excluir_personagem(
+        &self,
+        account_id: AccountId,
+        slot: i16,
+        nome: &str,
+    ) -> Result<Vec<PersonagemResumo>, StoreError> {
+        ponte::bloquear(personagem::excluir(&self.pool, account_id, slot, nome))
+    }
+
     /// Lê staff e guilda do personagem escopado à conta para o chat de jogo.
     ///
     /// # Errors
@@ -114,6 +150,60 @@ impl AdaptadorCore {
             character_id,
             account_id,
         ))
+    }
+
+    /// Informa se a conta ativa tem PIN no PostgreSQL; conta ausente é `Ok(None)`.
+    ///
+    /// # Errors
+    ///
+    /// Devolve [`StoreError`] quando a leitura falha.
+    pub fn pin_configurado(&self, login: &str) -> Result<Option<bool>, StoreError> {
+        ponte::bloquear(async {
+            pin_sql::configurado(&self.pool, login)
+                .await
+                .map_err(|erro| map_erro_sql(&erro))
+        })
+    }
+
+    /// Confere ou cadastra o PIN na transação da conta, com falhas e bloqueio persistidos.
+    ///
+    /// `candidatos` são os PINs já normalizados; o último é usado como PIN novo somente no primeiro
+    /// cadastro, onde o banco gera o hash Argon2id se `pin_hash` ainda for nulo. `max_falhas` e
+    /// `bloqueio_segundos` vêm da política do chamador. O detalhe de auditoria nunca recebe o PIN
+    /// nem o hash.
+    ///
+    /// # Errors
+    ///
+    /// Devolve [`StoreError`] quando a transação ou a auditoria falha.
+    pub fn conferir_pin(
+        &self,
+        login: &str,
+        candidatos: &[String],
+        max_falhas: i16,
+        bloqueio_segundos: i64,
+    ) -> Result<ResultadoPinBanco, StoreError> {
+        ponte::bloquear(async {
+            pin_sql::conferir(&self.pool, login, candidatos, max_falhas, bloqueio_segundos)
+                .await
+                .map_err(|erro| map_erro_sql(&erro))
+        })
+    }
+
+    /// Grava o PIN novo e zera falhas/bloqueio, auditando a troca.
+    ///
+    /// # Errors
+    ///
+    /// Devolve [`StoreError`] quando a transação ou a auditoria falha.
+    pub fn alterar_pin(
+        &self,
+        login: &str,
+        novo_hash: &str,
+    ) -> Result<ResultadoPinBanco, StoreError> {
+        ponte::bloquear(async {
+            pin_sql::alterar(&self.pool, login, novo_hash)
+                .await
+                .map_err(|erro| map_erro_sql(&erro))
+        })
     }
 }
 

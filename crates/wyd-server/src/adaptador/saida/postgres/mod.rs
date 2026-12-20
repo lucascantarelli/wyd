@@ -1,6 +1,7 @@
 //! Adaptador de saída PostgreSQL: dreno da fila de entrega e sessão via `wyd-db`.
 
 pub mod checkpoint;
+pub mod contas;
 pub mod entrega;
 pub mod sessao;
 

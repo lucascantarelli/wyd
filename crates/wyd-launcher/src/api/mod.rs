@@ -90,6 +90,15 @@ impl Api {
     }
 }
 
+/// Restaura, na abertura do launcher, o `WYD.exe` deixado ajustado por queda do auxiliar.
+///
+/// Encaminha para [`crate::adaptador::processo::restaurar_ajuste_pendente`]: não altera arquivo
+/// fora da build 7662, respeita auxiliar ativo e preserva o backup se o executável ainda estiver
+/// em uso por um cliente antigo.
+pub fn restaurar_ajuste_pendente(programa: &Path) -> io::Result<()> {
+    crate::adaptador::processo::restaurar_ajuste_pendente(programa)
+}
+
 /// Executa o cliente 7662 no modo auxiliar do launcher (uso interno do botão Jogar).
 ///
 /// Encaminha para [`crate::adaptador::processo::executar_cliente_ajustado`]: mantém o ajuste de

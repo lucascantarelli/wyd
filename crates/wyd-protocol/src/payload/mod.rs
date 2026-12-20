@@ -27,6 +27,7 @@ pub mod autenticacao;
 pub mod cena;
 pub mod combate;
 pub mod comercio;
+pub mod criacao;
 pub mod entrada_em_cena;
 pub mod estado_personagem;
 pub mod interface;
@@ -41,6 +42,7 @@ pub use autenticacao::{AccountLogin, AccountSecure};
 pub use cena::{CreateMob, RemoveMob};
 pub use combate::{Attack, AttackFull, AttackOne, AttackTwo, TargetDamage};
 pub use comercio::{Buy, ReqShopList, Sell, ShopList};
+pub use criacao::{CNFDeleteCharacter, CNFNewCharacter, DeleteCharacterFail, NewCharacterFail};
 pub use entrada_em_cena::CNFCharacterLogin;
 pub use estado_personagem::StructMob;
 pub use interface::{MessageChat, MessagePanel, UpdateWeather};
@@ -85,6 +87,10 @@ pub fn declared_len(opcode: crate::modelo::Opcode) -> Option<usize> {
         Opcode::CharacterLoginFail => Some(CharacterLoginFail::WIRE_LEN),
         Opcode::CreateCharacter => Some(CreateCharacter::WIRE_LEN),
         Opcode::DeleteCharacter => Some(DeleteCharacter::WIRE_LEN),
+        Opcode::CNFNewCharacter => Some(CNFNewCharacter::WIRE_LEN),
+        Opcode::CNFDeleteCharacter => Some(CNFDeleteCharacter::WIRE_LEN),
+        Opcode::NewCharacterFail => Some(NewCharacterFail::WIRE_LEN),
+        Opcode::DeleteCharacterFail => Some(DeleteCharacterFail::WIRE_LEN),
         Opcode::CharacterLogin => Some(CharacterLogin::WIRE_LEN),
         Opcode::Action => Some(Action::WIRE_LEN),
         Opcode::UseItem => Some(UseItem::WIRE_LEN),

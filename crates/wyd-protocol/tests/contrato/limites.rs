@@ -13,10 +13,11 @@ use wyd_protocol::{
     decode_in_place, encode_in_place, fixed_string, inspect, inspect_exact, is_ported,
     ported_opcodes, split_frame, split_frame_exact, validate_size, write_fixed_string,
     AccountLogin, AccountSecure, Action, ApplyBonus, AttackFull, AttackOne, AttackTwo, Buy,
-    CNFAccountLogin, CNFCharacterLogin, CharacterLogin, CharacterLoginFail, ChecksumPolicy,
-    CreateCharacter, DeleteCharacter, FrameError, Header, HeaderError, MessagePanel, Opcode,
-    PayloadError, ProtocolError, ReqShopList, Sell, SendItem, ShopList, TradingItem,
-    TransformError, UpdateWeather, UseItem, WirePayload, HEADER_SIZE, MAX_MESSAGE_SIZE,
+    CNFAccountLogin, CNFCharacterLogin, CNFDeleteCharacter, CNFNewCharacter, CharacterLogin,
+    CharacterLoginFail, ChecksumPolicy, CreateCharacter, DeleteCharacter, DeleteCharacterFail,
+    FrameError, Header, HeaderError, MessagePanel, NewCharacterFail, Opcode, PayloadError,
+    ProtocolError, ReqShopList, Sell, SendItem, ShopList, TradingItem, TransformError,
+    UpdateWeather, UseItem, WirePayload, HEADER_SIZE, MAX_MESSAGE_SIZE,
 };
 
 const SIZES_ABSURDOS: [u16; 4] = [0, 11, 8193, u16::MAX];
@@ -127,6 +128,10 @@ fn every_ported_payload_rejects_truncation_size_and_wrong_opcode() {
         contrato_de_erro_do_payload::<AccountSecure>(),
         contrato_de_erro_do_payload::<CreateCharacter>(),
         contrato_de_erro_do_payload::<DeleteCharacter>(),
+        contrato_de_erro_do_payload::<CNFNewCharacter>(),
+        contrato_de_erro_do_payload::<CNFDeleteCharacter>(),
+        contrato_de_erro_do_payload::<NewCharacterFail>(),
+        contrato_de_erro_do_payload::<DeleteCharacterFail>(),
         contrato_de_erro_do_payload::<CharacterLogin>(),
         contrato_de_erro_do_payload::<Action>(),
         contrato_de_erro_do_payload::<UseItem>(),
@@ -246,7 +251,7 @@ fn opcode_all_has_no_duplicate_or_unresolved_entry() {
 #[test]
 fn ported_opcodes_are_exactly_the_implemented_layouts() {
     let ported: Vec<_> = ported_opcodes().collect();
-    assert_eq!(ported.len(), 28, "layouts portados atuais");
+    assert_eq!(ported.len(), 32, "layouts portados atuais");
     assert!(ported.contains(&Opcode::AccountLogin));
     assert!(ported.contains(&Opcode::CNFAccountLogin));
     assert!(ported.contains(&Opcode::CNFCharacterLogin));

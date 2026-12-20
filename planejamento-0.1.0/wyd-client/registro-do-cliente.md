@@ -221,10 +221,13 @@ não gerou golden e não alterou o cliente de forma permanente.
 listener ativo e nenhuma conexão em 240 s. O `GET /serv00.htm` é tráfego real e foi atendido; a coluna
 Canal depende dele, mas ele não é handshake e não vira golden.
 
-**Entrada aberta (a única).** Para existir sessão A1 falta **conta de teste em um peer que responda ao
-CPSock** ou **aprovação escrita para uma sessão com credencial sintética**, descartando os frames de
-login antes de qualquer artefato. Nem a conta nem o peer existem no repositório; o nome do operador na
-ficha continua pendente em `LCLI-03`. Sem uma das duas, `LPRT-03`/`LPRT-06` não têm bruto.
+**Entrada decidida (2026-12-19).** O cliente só abre o CPSock depois do envio do login. O dono escolheu
+a **opção A — conta de teste em peer que responda ao CPSock**; a opção B não foi escolhida. A decisão
+e os requisitos pendentes estão em
+[`docs/specs/pacote-de-decisao-captura-a1.md`](docs/specs/pacote-de-decisao-captura-a1.md) §3.1: falta
+a decisão sobre a credencial do login no bruto/artefato, um peer local que aceite login e a conta de
+teste sintética. Não há conta configurada para A1; o nome do operador na ficha continua pendente em
+`LCLI-03`. Sem cumprir esses requisitos, `LPRT-03`/`LPRT-06` não têm bruto para golden.
 
 **Evidência do estado:** `planejamento-0.1.0/wyd-ops/inventario-depreciacao.tsv` (CAP-01 e CAP-02).
 
@@ -238,11 +241,11 @@ ficha continua pendente em `LCLI-03`. Sem uma das duas, `LPRT-03`/`LPRT-06` não
 | 4. credencial | não executada (critério de parada do A1) | cliente fechado antes do `stop`; sessão `a1-7662-2026-12-19-05` ficou `complete=false reason=stop c2s=0 s2c=0 client_changed=false`; `verify` exit 3 |
 
 **O que a confirmação prova.** O bloqueio gráfico deixou de impedir a execução e o `WYD.exe` foi
-restaurado sem alteração permanente; o cliente continua sem abrir o CPSock antes do login. A entrada
-aberta do §7.1 permanece a mesma (conta de teste em peer que responda ao CPSock ou aprovação escrita
-para sessão com credencial sintética, sem gravar senha/PIN). A sessão `a1-7662-2026-12-19-04` fechou
-por timeout `sem_cliente` com o cliente aberto e ficou com `client_changed=true`; é registro inválido,
-não prova.
+restaurado sem alteração permanente; o cliente continua sem abrir o CPSock antes do login. A entrada do
+§7.1 foi decidida pela opção A (conta de teste em peer que responda ao CPSock) e continua pendente da
+decisão sobre a credencial no bruto, do peer validador e da conta sintética. A sessão
+`a1-7662-2026-12-19-04` fechou por timeout `sem_cliente` com o cliente aberto e ficou com
+`client_changed=true`; é registro inválido, não prova.
 
 ## 8. Como re-medir
 

@@ -13,6 +13,10 @@ pub enum Recusa {
     SenhaIncorreta,
     /// O login trouxe um token de troca de canal inválido, expirado ou repetido.
     TrocaInvalida,
+    /// O PIN numérico não confere ou chegou fora da política.
+    PinIncorreto,
+    /// O PIN está bloqueado por excesso de tentativas.
+    PinBloqueado,
 }
 
 impl Recusa {
@@ -23,6 +27,8 @@ impl Recusa {
             Self::ContaDesconhecida => "conta_inexistente",
             Self::SenhaIncorreta => "senha_incorreta",
             Self::TrocaInvalida => "troca_invalida",
+            Self::PinIncorreto => "pin_incorreto",
+            Self::PinBloqueado => "pin_bloqueado",
         }
     }
 }
@@ -110,6 +116,8 @@ mod testes {
     fn rotulos_de_recusa_sao_estaveis() {
         assert_eq!(Recusa::ContaDesconhecida.como_str(), "conta_inexistente");
         assert_eq!(Recusa::SenhaIncorreta.como_str(), "senha_incorreta");
+        assert_eq!(Recusa::PinIncorreto.como_str(), "pin_incorreto");
+        assert_eq!(Recusa::PinBloqueado.como_str(), "pin_bloqueado");
     }
 
     #[test]

@@ -11,9 +11,9 @@
 //! estado vivo (cliente conectado, bytes por sentido, marcas e tempo decorrido); `verify` lê e
 //! valida o `capture.wydcap`. Nenhum comando envia bytes ao cliente ou interpreta o protocolo.
 //!
-//! `contas` lê o `.env` e grava `contas.seed`/`contas.dev` (`login:hash-argon2id`) a partir de
-//! `WYD_SERVER_LOGIN_*` e `WYD_ADMIN_ACCOUNTS*`; `--check` confere os dois arquivos contra o `.env`
-//! sem imprimir senha nem PIN.
+//! `contas` lê o `.env` e grava `contas.seed`/`contas.dev` (`login:senha_hash:pin_hash`, argon2id)
+//! a partir de `WYD_SERVER_LOGIN_*` e `WYD_ADMIN_ACCOUNTS*`; `--check` confere os dois arquivos
+//! contra o `.env` sem imprimir senha nem PIN.
 //!
 //! `start` mede `SHA-256` e tamanho do cliente **antes** de abrir a sessão (spec §4.5) e os envia no
 //! cabeçalho do bruto. `stop`/`abort` medem de novo, gravam `capture.sha256`, escrevem a `ficha.md`

@@ -1,6 +1,7 @@
 use super::resposta;
-use super::resposta_selecao::{cnf_personagem, corpo_cnf, create_mob};
+use super::resposta_selecao::{cnf_personagem, corpo_cnf, create_mob, selchar_de_personagens};
 use super::testes_selecao::personagem;
+use wyd_core::modelo::personagem::ItemResumo;
 use wyd_protocol::payload::{CNFAccountLogin, CreateMob, WirePayload};
 use wyd_protocol::wire::header::HEADER_SIZE;
 use wyd_protocol::wire::opcode::Opcode;
@@ -23,6 +24,35 @@ fn corpo_cnf_tem_o_layout_medido_e_selchar_preenchido() {
     assert_eq!(packet.sel.name[3][..8], *b"Ca\xe7adora");
     assert_eq!(packet.sel.coin[3], 500_000);
     assert_eq!(packet.sel.equip[3][0].index, 1553);
+}
+
+#[test]
+fn personagem_legado_sem_posicao_usa_ponto_inicial_do_mapa() {
+    let legado = personagem(0, "Aprendiz", 31);
+    assert_eq!(
+        (legado.pos_x, legado.pos_y, legado.recall_x, legado.recall_y),
+        (0, 0, 0, 0)
+    );
+    let sel = selchar_de_personagens(std::slice::from_ref(&legado)).expect("selchar legado");
+    assert_eq!((sel.spx[0], sel.spy[0]), (2096, 2096));
+    let cnf = cnf_personagem(&legado, 0, 11).expect("cnf legado");
+    assert_eq!((cnf.pos_x, cnf.pos_y), (2096, 2096));
+    assert_eq!((cnf.mob.spx, cnf.mob.spy), (2096, 2096));
+    assert_eq!((cnf.pos_x >> 7, cnf.pos_y >> 7), (16, 16));
+    let mob = create_mob(&legado, 11).expect("create mob legado");
+    assert_eq!((mob.pos_x, mob.pos_y), (2096, 2096));
+
+    let mut retorno = legado.clone();
+    retorno.recall_x = 2110;
+    retorno.recall_y = 2046;
+    let cnf = cnf_personagem(&retorno, 0, 11).expect("cnf retorno");
+    assert_eq!((cnf.pos_x, cnf.pos_y), (2110, 2046));
+
+    let mut salvo = retorno.clone();
+    salvo.pos_x = 321;
+    salvo.pos_y = 654;
+    let cnf = cnf_personagem(&salvo, 0, 11).expect("cnf salvo");
+    assert_eq!((cnf.pos_x, cnf.pos_y), (321, 654));
 }
 
 #[test]
@@ -99,6 +129,61 @@ fn respostas_de_selecao_recusam_nome_fora_do_cp1252_ou_longo() {
         ),
         "create mob longo: {erro:?}"
     );
+}
+
+#[test]
+fn resposta_emite_rosto_pilha_kill_mark_e_merchant_do_basemob() {
+    let mut p = personagem(2, "Caçadora", 44);
+    p.coin = 5_000_000;
+    p.pos_x = 2096;
+    p.pos_y = 2096;
+    p.recall_x = 2096;
+    p.recall_y = 2096;
+    p.critical = 255;
+    p.save_mana = 255;
+    p.resist = [-11; 4];
+    p.short_skill = [255; 4];
+    p.equip = [ItemResumo::VAZIO; 16];
+    p.equip[0] = ItemResumo {
+        index: 31,
+        qty: 1,
+        ..ItemResumo::VAZIO
+    };
+    p.carry = [ItemResumo::VAZIO; 64];
+    p.carry[0] = ItemResumo {
+        index: 401,
+        qty: 120,
+        ..ItemResumo::VAZIO
+    };
+    p.carry[63] = ItemResumo {
+        index: 547,
+        qty: 1,
+        ..ItemResumo::VAZIO
+    };
+    let cnf = cnf_personagem(&p, 2, 44).expect("cnf");
+    assert_eq!((cnf.pos_x, cnf.pos_y), (2096, 2096));
+    assert_eq!(cnf.short_skill, [255; 16]);
+    assert_eq!(cnf.mob.equip[0].effect, [[43, 0], [98, 1], [0, 0]]);
+    assert_eq!(cnf.mob.carry[0].effect[0], [61, 120]);
+    assert_eq!(cnf.mob.carry[63].effect, [[75, 0], [76, 0], [77, 0]]);
+    assert_eq!(cnf.mob.critical, 255);
+    assert_eq!(cnf.mob.save_mana, 255);
+    assert_eq!(cnf.mob.resist, [245; 4]);
+    assert_eq!(cnf.mob.current_score.merchant, 0);
+    assert_eq!(cnf.mob.current_score.chaos_rate, 0);
+
+    p.class = 1;
+    p.equip[0] = ItemResumo {
+        index: 11,
+        qty: 1,
+        ..ItemResumo::VAZIO
+    };
+    p.current_score.chaos_rate = 75;
+    p.base_score.chaos_rate = 75;
+    let maga = cnf_personagem(&p, 2, 44).expect("cnf maga");
+    assert_eq!(maga.mob.current_score.merchant, 16);
+    assert_eq!(maga.mob.base_score.merchant, 16);
+    assert_eq!(maga.mob.equip[0].effect, [[43, 0], [98, 1], [0, 0]]);
 }
 
 #[test]

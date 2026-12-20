@@ -12,6 +12,9 @@ pub mod gateway;
 pub mod idempotencia;
 /// Agregado de personagem.
 pub mod personagem;
+/// SQL do PIN de `game.account` (cadastro, bloqueio e auditoria).
+pub(crate) mod pin;
+/// Agregado do portal (pessoa, conta, CMS, painel e mercado).
 pub mod portal;
 /// Hash canônico do corpo para a idempotência.
 pub mod resumo;
@@ -19,3 +22,5 @@ pub mod resumo;
 pub mod sessao;
 /// Sessão revogável do portal (gateway, `G3`).
 pub mod sessao_portal;
+
+pub use pin::ResultadoPinBanco;

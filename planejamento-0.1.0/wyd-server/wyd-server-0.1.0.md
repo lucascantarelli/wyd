@@ -89,7 +89,9 @@ As medições de módulo, teste e canal estão na §2 do
   e e2e `/serv00.htm`); o deploy/ingresso de produção do `EPROD` segue decisão fora do spec
   (`endpoint-de-captura.md` §9.2/§10); com `WYD_DB_URL_GAME`, o login abre a
   sessão persistida antes do CNF e libera com motivo no fim da conexão, e o caso de uso `SessoesDoCanal`
-  seleciona personagem via `SessaoPostgres`; a porta expõe `listar_personagens`, `carregar_sessao` e
+  seleciona personagem via `SessaoPostgres`; o CPSock também valida o PIN (`0x0FDE`) no
+  `contas.dev` com `AccountSecure`/`AccountSecureFail` e recusa seleção antes do PIN (`lacunas.md`
+  §29); a porta expõe `listar_personagens`, `carregar_sessao` e
   `carregar_personagem`; o release real com personagem selecionado pela presença de produção na posição
   inicial persistida grava `game.character.pos_x/pos_y/version` pelo `CheckpointPostgres`
   sobre o `AdaptadorCore` real (testes reais em `tests/sistema/sessao_pg.rs` e

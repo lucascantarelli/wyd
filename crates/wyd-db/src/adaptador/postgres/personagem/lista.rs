@@ -4,7 +4,7 @@
 //! primeiros blocos de itens (0–15 equipamento, 16–79 mochila). Excluídos ficam
 //! de fora; a ordem é a vaga do cliente.
 
-use sqlx::{PgPool, Row};
+use sqlx::{PgConnection, Row};
 use wyd_core::modelo::id::{AccountId, CharacterId};
 use wyd_core::modelo::personagem::{ItemResumo, PersonagemResumo, ScoreResumo};
 
@@ -49,7 +49,7 @@ SELECT c.id, c.account_id, c.slot, c.name, c.class, c.level, c.exp, c.coin, c.ma
 "#;
 
 const CONSULTA_ITENS: &str = r#"
-SELECT slot, item_index, refine, ancient, gem_effect, gem_value
+SELECT slot, item_index, qty, refine, ancient, gem_effect, gem_value
   FROM game.character_item
  WHERE character_id = $1
  ORDER BY slot
@@ -63,34 +63,39 @@ fn i16_de_i32(valor: i32) -> i16 {
     i16::try_from(valor).unwrap_or(0)
 }
 
-/// Lista os personagens vivos da conta na ordem da vaga.
+/// Lista os personagens vivos da conta na ordem da vaga usando a conexão dada.
 ///
 /// # Errors
 ///
 /// Devolve o erro do driver quando a consulta falha.
 pub(crate) async fn personagens_por_conta(
-    pool: &PgPool,
+    conn: &mut PgConnection,
     account_id: i64,
 ) -> Result<Vec<PersonagemResumo>, sqlx::Error> {
     let linhas = sqlx::query(CONSULTA_PERSONAGENS)
         .bind(account_id)
-        .fetch_all(pool)
+        .fetch_all(&mut *conn)
         .await?;
     let mut personagens = Vec::with_capacity(linhas.len());
     for linha in linhas {
         let id: i64 = linha.try_get("id")?;
         let mut equip = [ItemResumo::VAZIO; 16];
         let mut carry = [ItemResumo::VAZIO; 64];
-        let itens = sqlx::query(CONSULTA_ITENS).bind(id).fetch_all(pool).await?;
+        let itens = sqlx::query(CONSULTA_ITENS)
+            .bind(id)
+            .fetch_all(&mut *conn)
+            .await?;
         for item in itens {
             let slot: i16 = item.try_get("slot")?;
             let ancient: bool = item.try_get("ancient")?;
             let item_index: i32 = item.try_get("item_index")?;
+            let qty: i32 = item.try_get("qty")?;
             let refine: i16 = item.try_get("refine")?;
             let gem_effect: i16 = item.try_get("gem_effect")?;
             let gem_value: i16 = item.try_get("gem_value")?;
             let resumo = ItemResumo {
                 index: i16_de_i32(item_index),
+                qty,
                 refine: u8_de_i16(refine),
                 ancient,
                 gem_effect: u8_de_i16(gem_effect),

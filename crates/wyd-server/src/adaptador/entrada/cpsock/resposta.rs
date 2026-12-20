@@ -8,6 +8,7 @@
 use std::time::Duration;
 
 use wyd_protocol::codec::ofuscacao::encode_in_place;
+use wyd_protocol::motivo::CodigoRecusa;
 use wyd_protocol::payload::{
     Action, CNFCharacterLogin, CreateMob, DBCNFServerChange, MessageChat, MessagePanel, WirePayload,
 };
@@ -17,19 +18,23 @@ use wyd_protocol::wire::opcode::Opcode;
 use super::conexao::Escritor;
 use super::Erro;
 
-pub(super) use super::resposta_selecao::{cnf_personagem, corpo_cnf, create_mob};
+pub(super) use super::resposta_selecao::{
+    cnf_personagem, corpo_cnf, create_mob, selchar_de_personagens,
+};
 
 /// `HEADER.ID` de `_MSG_CNFAccountLogin` (`IDSelChar` do `Basedef.h`).
 pub(super) const ID_SELCHAR: u16 = 30002;
 /// `HEADER.ID` de cena (`ESCENE_FIELD`): `CNFCharacterLogin` e `CreateMob`.
 pub(super) const ID_CENA: u16 = 30000;
+/// `HEADER.ID` de `CNFNewCharacter`/`CNFDeleteCharacter` (`ESCENE_FIELD + 1`).
+pub(super) const ID_SELCHAR_ALT: u16 = 30001;
 /// Corpo de `MSG_DBCNFAccountLogin` (2008 B no fio − 12 B de `HEADER`).
 pub(super) const CORPO_CNF: usize = 1996;
 /// Registro do `UI/strdef.bin` que o cliente desenha em `0x011C`/`0x011D`.
 pub(super) const REGISTRO_DA_RECUSA: &str =
     "12 (strdef.bin @0x600; hoje \"Usuário ou senha incorretos.\")";
 /// `HEADER.ID` das respostas header-only (`reply` do legado usa 1).
-const ID_RESPOSTA_SIMPLES: u16 = 1;
+pub(super) const ID_RESPOSTA_SIMPLES: u16 = 1;
 
 /// `_MSG_AlreadyPlaying` header-only — a recusa que a tela de login do cliente desenha.
 pub(super) fn responder_recusa(escritor: &Escritor, key_word: u8) -> Result<(), Erro> {
@@ -50,6 +55,32 @@ pub(super) fn responder_falha_selecao(escritor: &Escritor, key_word: u8) -> Resu
         Opcode::CharacterLoginFail,
         ID_RESPOSTA_SIMPLES,
         &[],
+    )
+}
+
+/// `_MSG_AccountSecure` (`0x0FDE`) header-only de 12 B: aceite do PIN.
+pub(super) fn responder_account_secure(escritor: &Escritor, key_word: u8) -> Result<(), Erro> {
+    responder(
+        escritor,
+        key_word,
+        Opcode::AccountSecure,
+        ID_RESPOSTA_SIMPLES,
+        &[],
+    )
+}
+
+/// `_MSG_AccountSecureFail` (`0x0FDF`) com o motivo no trailer de 1 byte (13 B).
+pub(super) fn responder_falha_pin(
+    escritor: &Escritor,
+    key_word: u8,
+    motivo: CodigoRecusa,
+) -> Result<(), Erro> {
+    responder(
+        escritor,
+        key_word,
+        Opcode::AccountSecureFail,
+        ID_RESPOSTA_SIMPLES,
+        &[motivo.byte()],
     )
 }
 
@@ -151,7 +182,7 @@ pub(super) fn responder_mensagem_chat_com_limite(
 }
 
 /// Monta `HEADER` + corpo, ofusca com `key_word` e escreve.
-fn responder(
+pub(super) fn responder(
     escritor: &Escritor,
     key_word: u8,
     opcode: Opcode,
@@ -177,7 +208,7 @@ fn responder(
 }
 
 /// Monta um payload tipado completo (cabeçalho + corpo), ofusca e escreve.
-fn responder_payload_com_tick<T: WirePayload>(
+pub(super) fn responder_payload_com_tick<T: WirePayload>(
     escritor: &Escritor,
     key_word: u8,
     id: u16,

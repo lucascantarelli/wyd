@@ -14,7 +14,7 @@ use wyd_net::adaptador::tokio::{ConexaoTokio, ListenerTokio, RuntimeTokio};
 use wyd_net::error::Erro as ErroNet;
 
 use crate::aplicacao::sessao_persistida::SessoesDoCanal;
-use crate::dominio::login::Desfecho;
+use crate::dominio::login::{Desfecho, Recusa};
 use crate::porta::contas::FonteContas;
 use crate::porta::controle::FilaControle;
 
@@ -211,10 +211,18 @@ fn log_recusa(erro: &ErroNet) {
 fn resumo(desfecho: &Desfecho) -> String {
     match desfecho {
         Desfecho::Aceita { sessao } => format!("result=aceito account={}", sessao.login()),
-        Desfecho::Recusada { login, motivo } => format!(
-            "result=recusado account={login} reason={} texto_cliente={}",
-            motivo.como_str(),
-            REGISTRO_DA_RECUSA
-        ),
+        Desfecho::Recusada { login, motivo } => match motivo {
+            Recusa::PinIncorreto | Recusa::PinBloqueado => {
+                format!(
+                    "result=recusado account={login} reason={}",
+                    motivo.como_str()
+                )
+            }
+            _ => format!(
+                "result=recusado account={login} reason={} texto_cliente={}",
+                motivo.como_str(),
+                REGISTRO_DA_RECUSA
+            ),
+        },
     }
 }

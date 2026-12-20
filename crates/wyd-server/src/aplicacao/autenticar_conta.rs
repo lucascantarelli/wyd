@@ -73,6 +73,7 @@ mod testes {
 
     use super::*;
     use crate::dominio::login::Recusa;
+    use crate::dominio::pin::{ErroPin, ResultadoPin};
     use crate::porta::contas::ContaAutenticada;
 
     struct FonteFalsa {
@@ -102,6 +103,18 @@ mod testes {
                 chamadas.push((login.to_string(), senha.to_vec()));
             }
             self.resultado.clone().map(ContaAutenticada::nova)
+        }
+
+        fn pin_configurado(&self, _login: &str) -> bool {
+            false
+        }
+
+        fn conferir_pin(&self, _login: &str, _digitos: &[u8]) -> Result<ResultadoPin, ErroPin> {
+            Err(ErroPin::Incorreto)
+        }
+
+        fn alterar_pin(&self, _login: &str, _novo: &[u8]) -> Result<ResultadoPin, ErroPin> {
+            Err(ErroPin::Incorreto)
         }
 
         fn total(&self) -> usize {

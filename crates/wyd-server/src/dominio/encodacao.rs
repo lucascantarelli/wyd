@@ -20,6 +20,8 @@ pub enum ErroCp1252 {
         /// Bytes necessários.
         got: usize,
     },
+    /// Byte sem glifo definido na tabela CP1252.
+    ByteInvalido(u8),
 }
 
 impl fmt::Display for ErroCp1252 {
@@ -29,6 +31,9 @@ impl fmt::Display for ErroCp1252 {
             Self::Nulo => write!(f, "nome contém NUL"),
             Self::Longo { max, got } => {
                 write!(f, "nome de {got} bytes não cabe no campo de {max}")
+            }
+            Self::ByteInvalido(byte) => {
+                write!(f, "byte sem glifo no CP1252: {byte:#04x}")
             }
         }
     }
@@ -80,6 +85,51 @@ pub fn codificar_cp1252(texto: &str) -> Result<Vec<u8>, ErroCp1252> {
             other => return Err(ErroCp1252::ForaDaTabela(other)),
         };
         out.push(byte);
+    }
+    Ok(out)
+}
+
+/// Converte bytes CP1252 para texto Unicode, sem terminador.
+///
+/// # Errors
+///
+/// Devolve [`ErroCp1252::ByteInvalido`] para os bytes sem glifo definido na
+/// tabela (`0x81`, `0x8D`, `0x8F`, `0x90` e `0x9D`).
+pub fn decodificar_cp1252(bytes: &[u8]) -> Result<String, ErroCp1252> {
+    let mut out = String::with_capacity(bytes.len());
+    for &byte in bytes {
+        let ch = match byte {
+            0x00..=0x7F | 0xA0..=0xFF => char::from(byte),
+            0x80 => '\u{20AC}',
+            0x82 => '\u{201A}',
+            0x83 => '\u{0192}',
+            0x84 => '\u{201E}',
+            0x85 => '\u{2026}',
+            0x86 => '\u{2020}',
+            0x87 => '\u{2021}',
+            0x88 => '\u{02C6}',
+            0x89 => '\u{2030}',
+            0x8A => '\u{0160}',
+            0x8B => '\u{2039}',
+            0x8C => '\u{0152}',
+            0x8E => '\u{017D}',
+            0x91 => '\u{2018}',
+            0x92 => '\u{2019}',
+            0x93 => '\u{201C}',
+            0x94 => '\u{201D}',
+            0x95 => '\u{2022}',
+            0x96 => '\u{2013}',
+            0x97 => '\u{2014}',
+            0x98 => '\u{02DC}',
+            0x99 => '\u{2122}',
+            0x9A => '\u{0161}',
+            0x9B => '\u{203A}',
+            0x9C => '\u{0153}',
+            0x9E => '\u{017E}',
+            0x9F => '\u{0178}',
+            outro => return Err(ErroCp1252::ByteInvalido(outro)),
+        };
+        out.push(ch);
     }
     Ok(out)
 }
@@ -138,6 +188,22 @@ mod testes {
         assert_eq!(
             preencher_nome(&mut nome, "Ca\0çadora"),
             Err(ErroCp1252::Nulo)
+        );
+    }
+
+    #[test]
+    fn decodifica_cp1252_e_recusa_byte_sem_glifo() {
+        assert_eq!(
+            decodificar_cp1252(b"Ca\xe7adora").expect("CP1252"),
+            "Caçadora"
+        );
+        assert_eq!(
+            decodificar_cp1252(&[0x80, 0x93, 0x94]).expect("sinais CP1252"),
+            "€“”"
+        );
+        assert_eq!(
+            decodificar_cp1252(&[0x81]),
+            Err(ErroCp1252::ByteInvalido(0x81))
         );
     }
 

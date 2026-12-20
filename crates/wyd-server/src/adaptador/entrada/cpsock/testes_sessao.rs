@@ -5,7 +5,9 @@ use std::time::Duration;
 
 use std::io::{Read, Write};
 
-use super::testes::{contas_de_teste, frame_login, par_tcp, subir_com, trocar};
+use super::testes::{
+    contas_de_teste, frame_character_login, frame_login, ler_resposta, par_tcp, subir_com, trocar,
+};
 use super::{atender, Erro};
 use crate::aplicacao::sessao_persistida::{ErroSessaoPersistida, SessoesDoCanal};
 use crate::dominio::canal::Canal;
@@ -274,6 +276,11 @@ fn release_sem_posicao_chega_como_erro_de_persistencia_no_cpsock() {
     let size = usize::from(u16::from_le_bytes([head[0], head[1]]));
     let mut resto = vec![0u8; size.saturating_sub(12)];
     cliente.read_exact(&mut resto).expect("corpo do CNF");
+    cliente
+        .write_all(&frame_character_login(0, 0))
+        .expect("CharacterLogin");
+    let (opcode, _) = ler_resposta(&mut cliente);
+    assert_eq!(opcode, Opcode::CharacterLoginFail.wire());
     drop(cliente);
     let erro = handle
         .join()

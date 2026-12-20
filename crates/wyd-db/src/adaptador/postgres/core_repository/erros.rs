@@ -26,6 +26,12 @@ fn map_codigo(codigo: Option<&str>, restricao: Option<&str>) -> StoreError {
             Some("ux_session_viva_por_conta" | "ux_session_viva_por_personagem") => {
                 StoreError::InvariantViolation(InvariantViolation::AlreadyLive)
             }
+            Some("ux_character_nome") => {
+                StoreError::InvariantViolation(InvariantViolation::CharacterNameTaken)
+            }
+            Some("ux_character_vaga") => {
+                StoreError::InvariantViolation(InvariantViolation::CharacterSlotTaken)
+            }
             _ => StoreError::InvariantViolation(InvariantViolation::Other),
         },
         Some("23503") => match restricao {
@@ -84,6 +90,18 @@ mod testes {
         assert_eq!(
             map_codigo(Some("23505"), Some("outra")),
             StoreError::InvariantViolation(InvariantViolation::Other)
+        );
+    }
+
+    #[test]
+    fn colisoes_de_personagem_tem_erro_especifico() {
+        assert_eq!(
+            map_codigo(Some("23505"), Some("ux_character_nome")),
+            StoreError::InvariantViolation(InvariantViolation::CharacterNameTaken)
+        );
+        assert_eq!(
+            map_codigo(Some("23505"), Some("ux_character_vaga")),
+            StoreError::InvariantViolation(InvariantViolation::CharacterSlotTaken)
         );
     }
 

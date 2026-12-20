@@ -21,6 +21,8 @@ pub(super) struct Credenciais {
     pub(super) usuario: String,
     /// Senha da conta de dev (`WYD_SERVER_LOGIN_PASSWORD`); só o hash é gravado.
     pub(super) senha: String,
+    /// PIN da conta de dev (`WYD_SERVER_LOGIN_PIN`); só o hash é gravado.
+    pub(super) pin: String,
     /// Arquivo de declaração `login:hash-argon2id` (`WYD_SERVER_ACCOUNTS_SEED`); quando presente,
     /// o bootstrap cria todas as contas declaradas no destino ausente.
     pub(super) seed: Option<String>,
@@ -29,6 +31,8 @@ pub(super) struct Credenciais {
 /// Nomes das variáveis de credencial de desenvolvimento.
 pub(super) const USUARIO_ENV: &str = "WYD_SERVER_LOGIN_USER";
 pub(super) const SENHA_ENV: &str = "WYD_SERVER_LOGIN_PASSWORD";
+/// PIN numérico da conta única de desenvolvimento.
+pub(super) const PIN_ENV: &str = "WYD_SERVER_LOGIN_PIN";
 /// Arquivo de declaração com todas as contas a criar no destino ausente.
 pub(super) const CONTAS_SEED_ENV: &str = "WYD_SERVER_ACCOUNTS_SEED";
 
@@ -135,6 +139,7 @@ pub(super) fn credenciais_do_ambiente() -> Credenciais {
     Credenciais {
         usuario: env::var(USUARIO_ENV).unwrap_or_default(),
         senha: env::var(SENHA_ENV).unwrap_or_default(),
+        pin: env::var(PIN_ENV).unwrap_or_default(),
         seed: seed_de(env::var(CONTAS_SEED_ENV).ok()),
     }
 }

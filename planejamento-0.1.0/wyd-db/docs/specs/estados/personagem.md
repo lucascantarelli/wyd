@@ -122,8 +122,8 @@ suportado**.
 
 | Item | Tipo | O que falta | Dono / marco |
 |---|---|---|---|
-| operação de exclusão de personagem | contrato | as operações de UoW de C4 são `OpenSession`, `OpenSessionWithHandoff`, `SelectCharacter`, `ReleaseSession` e `SaveCharacterPosition`; não há `DeleteCharacter` | produto + arquitetura, onda 3 |
-| atomicidade exclusão + liberação da sessão | implementação | `A14` decide o efeito, não o mecanismo nem a transação | `wyd-core` + `wyd-db` |
+| operação de exclusão de personagem | contrato | as operações de UoW de C4 são `OpenSession`, `OpenSessionWithHandoff`, `SelectCharacter`, `ReleaseSession` e `SaveCharacterPosition`; não há `DeleteCharacter` na UoW. O CPSock usa `AdaptadorCore::excluir_personagem` (metodo proprio, 2026-12-20) com soft-delete e senha da conta | produto + arquitetura, onda 3 |
+| atomicidade exclusão + liberação da sessão | implementação | `A14` decide o efeito; `core_repository/personagem.rs::excluir` executa `UPDATE game.session ... released_reason=character_deleted` e `UPDATE game.character SET deleted_at=now()` na mesma transacao desde 2026-12-20 | `wyd-core` + `wyd-db` |
 | restauração | produto | operação, guarda de nome/vaga, auditoria e permissão | produto + arquitetura |
 | regra de progressão entre `tier`s | regra de jogo | a sequência de `tier` está no `CHECK`; a progressão não tem trace | `wyd-core`/`wyd-sim`, `H` |
 | posição e cena atuais | schema | não há coluna; só `recall_x`/`recall_y` | schema futuro |

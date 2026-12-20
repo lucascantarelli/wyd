@@ -510,18 +510,22 @@ verify_exit=3
 **Render target destravado.** O `WYD.exe` 7662 cria as seis texturas de render target com
 `D3DPOOL_MANAGED` (`pool=1`), combinação recusada pelo Direct3D 9 moderno com `D3DERR_INVALIDCALL`
 (`0x8876086c`), o que gerava `Error in Init Render Target Texture` e deixava a janela sem desenhar.
-O `WYDLauncher.exe` novo (release `x86_64-pc-windows-gnu`, `ab328ef1…`, com a guarda de execução)
+O `WYDLauncher.exe` novo (release `x86_64-pc-windows-gnu`, `88292785…`, com a guarda de execução)
 aplica em tempo de execução a troca dos seis imediatos para `D3DPOOL_DEFAULT` (`pool=0`) por um
 processo auxiliar do próprio launcher e restaura o `WYD.exe` original quando o último cliente
 termina. Antes de ajustar, grava o backup `WYD.exe.original-wydlauncher`; a escrita é serializada
 por `WYDLauncher.guarda.lock` e cada auxiliar segura uma trava compartilhada em
 `WYDLauncher.execucao.lock`, então vários clientes compartilham o ajuste e só o último a sair
-restaura o original. Se o auxiliar cair, o backup fica na pasta para recuperação manual e a
-execução seguinte restaura o original ao fechar o cliente. Em disco, o `WYD.exe` permaneceu original
-(`04c9d2a1…27ddf8`) no início e no fim da sessão válida. O launcher foi instalado em
-`D:\wyd-client\client\WYDLauncher.exe`, com `WebView2Loader.dll` ao lado (build GNU); versões
-anteriores ficaram em `D:\wyd-client\WYDLauncher.antigo-2026-12-04.exe` e
-`D:\wyd-client\WYDLauncher.antes-guarda-2026-12-19.exe`.
+restaura o original. A guarda coordena só auxiliares desta versão; não use o launcher antigo em
+paralelo. Se o auxiliar cair, a próxima abertura do launcher restaura o original; com um cliente
+antigo ainda em uso, o backup é mantido e a recuperação adiada é registrada no `WYDLauncher.log`.
+Em disco, o `WYD.exe` permaneceu original (`04c9d2a1…27ddf8`) no início e no fim da sessão válida.
+O launcher foi instalado em `D:\wyd-client\client\WYDLauncher.exe`, com `WebView2Loader.dll` ao
+lado (build GNU); versões
+anteriores ficaram em `D:\wyd-client\WYDLauncher.antigo-2026-12-04.exe`,
+`D:\wyd-client\WYDLauncher.antes-guarda-2026-12-19.exe`,
+`D:\wyd-client\WYDLauncher.antes-abertura-2026-12-19.exe` e
+`D:\wyd-client\WYDLauncher.antes-revisao-2026-12-19.exe`.
 
 **Execução real.** O launcher abriu com `CLIENTE ENCONTRADO`, o botão JOGAR iniciou o cliente com a
 janela de seleção de servidor renderizada (`WYD.log` só com `VertexShader HW Accel Enabled`), o grupo 1
@@ -536,9 +540,9 @@ não houve credencial digitada e o cliente foi fechado antes do `stop`.
 
 **Conclusão.** O ambiente gráfico deixou de ser bloqueio. A1 continua sem bruto porque o cliente 7662
 não abre o CPSock antes do envio do login — o mesmo resultado de `registro-do-cliente.md` §7.1. Para
-virar captura completa falta a decisão já registrada como entrada aberta (conta de teste em peer que
-responda ao CPSock ou aprovação escrita para sessão com credencial sintética, sem gravar senha/PIN) e,
-depois, a segunda leitura por QA designado.
+virar captura completa falta cumprir a entrada escolhida (opção A; requisitos e comparação em
+[`pacote-de-decisao-captura-a1.md`](../specs/pacote-de-decisao-captura-a1.md) §3.1) e, depois, a
+segunda leitura por QA designado.
 
 ## 20. O que estes guias não fazem
 

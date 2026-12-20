@@ -24,6 +24,7 @@ use crate::porta::repositorio_sessao::RepositorioSessao;
 mod conversa;
 mod erros;
 mod mundo;
+mod personagem;
 mod troca;
 
 pub use erros::{ErroSessaoPersistida, SessaoAberta};

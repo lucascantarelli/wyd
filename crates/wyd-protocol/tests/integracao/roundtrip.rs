@@ -7,7 +7,9 @@ mod comum;
 
 use comum::{open_packet, sealed_packet};
 use wyd_protocol::payload::comercio::MAX_SHOPLIST;
-use wyd_protocol::payload::{CreateMob, MessageChat, Quest, RemoveMob};
+use wyd_protocol::payload::{
+    CNFDeleteCharacter, CNFNewCharacter, CreateMob, MessageChat, Quest, RemoveMob, SelChar,
+};
 use wyd_protocol::{
     decode_in_place, encode_in_place, split_frame, validate_size, verify_checksum, AccountLogin,
     AccountSecure, Action, ApplyBonus, AttackFull, AttackOne, AttackTwo, Buy, CharacterLogin,
@@ -106,6 +108,13 @@ fn confere_conta_e_personagem() {
         4,
         1,
     );
+    let mut sel = SelChar::default();
+    sel.spx[0] = 2096;
+    sel.name[0][..3].copy_from_slice(b"Kae");
+    sel.score[0].level = 1;
+    sel.equip[0][0].index = 31;
+    confere_ida_e_volta(&CNFNewCharacter { sel }, 24, 61);
+    confere_ida_e_volta(&CNFDeleteCharacter { sel }, 25, 62);
     confere_ida_e_volta(&CharacterLogin { slot: 3, force: 1 }, 5, 128);
     confere_ida_e_volta(
         &Action {

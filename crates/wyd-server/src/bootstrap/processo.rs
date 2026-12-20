@@ -59,7 +59,7 @@ pub fn subir() -> Result<(), ExitCode> {
             return Err(ExitCode::FAILURE);
         }
     };
-    let sonda = Arc::new(DependenciasDoProcesso::nova(banco, motor.clone()));
+    let sonda = Arc::new(DependenciasDoProcesso::nova(banco.clone(), motor.clone()));
     let prontidao = Arc::new(Prontidao::com_sonda(esperados, sonda));
     let metricas = Arc::new(ServiceMetrics::new(CANAIS_DA_INSTALACAO));
     let login_efetivo = match contas::preparar(&flags, &login, &credenciais) {
@@ -68,6 +68,7 @@ pub fn subir() -> Result<(), ExitCode> {
             &login,
             Arc::clone(&prontidao),
             sessoes,
+            banco,
             Some(fila),
             Arc::clone(&metricas),
         )?,

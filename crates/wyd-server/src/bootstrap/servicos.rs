@@ -9,6 +9,7 @@ use crate::adaptador::entrada::cpsock;
 use crate::adaptador::entrada::http::{metricas as http_metricas, saude::Prontidao};
 use crate::adaptador::saida::arquivo::Contas;
 use crate::adaptador::saida::postgres::checkpoint::CheckpointPostgres;
+use crate::adaptador::saida::postgres::contas::ContasComPin;
 use crate::adaptador::saida::postgres::sessao::{url_do_ambiente, SessaoPostgres};
 use crate::adaptador::saida::postgres::{Config as DeliveryConfig, Dreno, DSN_ENV};
 use crate::aplicacao::sessao_persistida::SessoesDoCanal;
@@ -67,7 +68,6 @@ fn drenar(config: DeliveryConfig) {
         }
     });
 }
-
 /// Sobe o login CPSock quando a flag está ligada, o arquivo de contas abre e a persistência
 /// opcional (DSN `WYD_DB_URL_GAME`) conecta.
 pub(super) fn subir_login(
@@ -75,6 +75,7 @@ pub(super) fn subir_login(
     login: &Login,
     prontidao: Arc<Prontidao>,
     sessoes: Option<Arc<SessoesDoCanal>>,
+    banco: Option<Arc<SessaoPostgres>>,
     controle: Option<Arc<dyn FilaControle>>,
     metricas: Arc<ServiceMetrics>,
 ) -> Result<Option<SocketAddr>, ExitCode> {
@@ -84,7 +85,7 @@ pub(super) fn subir_login(
     }
     match Contas::de_arquivo(&PathBuf::from(&login.contas)) {
         Ok(fonte) => {
-            let fonte = Arc::new(fonte);
+            let fonte = ContasComPin::envolver(Arc::new(fonte), banco);
             let listener = match std::net::TcpListener::bind(&login.bind) {
                 Ok(listener) => listener,
                 Err(erro) => {
@@ -129,7 +130,6 @@ pub(super) fn subir_login(
         }
     }
 }
-
 /// Prepara a persistência do canal: sem DSN o motor usa adaptadores em memória; com DSN, o
 /// pool é compartilhado entre sessão, checkpoint e a sonda de prontidão, criado sem abrir TCP
 /// no boot.

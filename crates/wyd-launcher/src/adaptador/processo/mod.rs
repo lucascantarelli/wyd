@@ -14,8 +14,9 @@
 //!
 //! - [`WYD_BACKUP`]: cópia de recuperação do `WYD.exe` original (`SHA-256` conferido contra a
 //!   build 7662), gravada antes do ajuste e mantida enquanto o arquivo estiver ajustado; se o
-//!   launcher/auxiliar morrer, o backup fica na pasta para recuperação manual e a próxima execução
-//!   restaura o original ao fechar o cliente;
+//!   launcher/auxiliar morrer, a próxima abertura do launcher restaura o original (ou mantém o
+//!   backup se um cliente antigo ainda estiver em uso) e a próxima execução também restaura ao
+//!   fechar o cliente;
 //! - `WYDLauncher.guarda.lock`: trava exclusiva curta que serializa escrever o backup, aplicar o
 //!   ajuste e restaurar o original entre auxiliares;
 //! - `WYDLauncher.execucao.lock`: trava compartilhada presa por cada auxiliar enquanto o cliente
@@ -135,6 +136,7 @@ fn caminhos_de_apoio(programa: &Path) -> CaminhosApoio {
 fn abrir_lock(caminho: &Path) -> io::Result<File> {
     OpenOptions::new()
         .create(true)
+        .truncate(false)
         .read(true)
         .write(true)
         .open(caminho)
@@ -200,36 +202,47 @@ fn garantir_backup(backup: &Path, original: &[u8]) -> io::Result<()> {
     gravar_atomico(backup, original)
 }
 
+fn tentar_restaurar_wyd(programa: &Path, original: &[u8]) -> io::Result<()> {
+    gravar_atomico(programa, original)?;
+    let lido = fs::read(programa)?;
+    if variante_wyd(&lido) == Some(VarianteWyd::Original) {
+        Ok(())
+    } else {
+        Err(io::Error::new(
+            io::ErrorKind::InvalidData,
+            "WYD.exe restaurado não confere com a build 7662 original",
+        ))
+    }
+}
+
 fn restaurar_wyd(programa: &Path, original: &[u8]) -> io::Result<()> {
-    let mut ultimo = None;
+    let mut ultimo = io::Error::other("falha ao restaurar o WYD.exe original");
     for tentativa in 0..TENTATIVAS_RESTAURAR {
-        let resultado = gravar_atomico(programa, original).and_then(|()| {
-            let lido = fs::read(programa)?;
-            if variante_wyd(&lido) == Some(VarianteWyd::Original) {
-                Ok(())
-            } else {
-                Err(io::Error::new(
-                    io::ErrorKind::InvalidData,
-                    "WYD.exe restaurado não confere com a build 7662 original",
-                ))
-            }
-        });
-        match resultado {
+        match tentar_restaurar_wyd(programa, original) {
             Ok(()) => return Ok(()),
             Err(erro) => {
-                ultimo = Some(erro);
+                ultimo = erro;
                 if tentativa + 1 < TENTATIVAS_RESTAURAR {
                     thread::sleep(INTERVALO_RESTAURAR);
                 }
             }
         }
     }
-    Err(ultimo.unwrap_or_else(|| {
-        io::Error::new(
-            io::ErrorKind::Other,
-            "falha ao restaurar o WYD.exe original",
-        )
-    }))
+    Err(ultimo)
+}
+
+/// Pega as travas exclusivas de execução e guarda, ou devolve `None` se houver auxiliar ativo.
+/// O par devolvido mantém as duas travas presas até ser descartado.
+fn travar_restauracao(apoio: &CaminhosApoio) -> io::Result<Option<(File, File)>> {
+    let execucao = abrir_lock(&apoio.execucao)?;
+    match execucao.try_lock() {
+        Ok(()) => {}
+        Err(TryLockError::WouldBlock) => return Ok(None),
+        Err(TryLockError::Error(erro)) => return Err(erro),
+    }
+    let guarda = abrir_lock(&apoio.guarda)?;
+    guarda.lock()?;
+    Ok(Some((execucao, guarda)))
 }
 
 /// Fecha a execução deste auxiliar e restaura o original só se nenhum outro cliente estiver
@@ -242,30 +255,60 @@ fn finalizar_e_restaurar(
     arquivo_execucao: File,
 ) -> io::Result<()> {
     drop(arquivo_execucao);
-    let arquivo = abrir_lock(&apoio.execucao)?;
-    match arquivo.try_lock() {
-        Ok(()) => {
-            let arquivo_guarda = abrir_lock(&apoio.guarda)?;
-            arquivo_guarda.lock()?;
-            let atual = fs::read(programa)?;
-            match variante_wyd(&atual) {
-                Some(VarianteWyd::Original) => {
-                    let _ = fs::remove_file(&apoio.backup);
-                    Ok(())
-                }
-                Some(VarianteWyd::Ajustado) => {
-                    restaurar_wyd(programa, original)?;
-                    let _ = fs::remove_file(&apoio.backup);
-                    Ok(())
-                }
-                None => Err(io::Error::new(
-                    io::ErrorKind::InvalidData,
-                    "WYD.exe fora da build 7662 esperada ao restaurar; backup preservado",
-                )),
-            }
+    let Some(_travas) = travar_restauracao(apoio)? else {
+        return Ok(());
+    };
+    let atual = fs::read(programa)?;
+    match variante_wyd(&atual) {
+        Some(VarianteWyd::Original) => {
+            let _ = fs::remove_file(&apoio.backup);
+            Ok(())
         }
-        Err(TryLockError::WouldBlock) => Ok(()),
-        Err(TryLockError::Error(erro)) => Err(erro),
+        Some(VarianteWyd::Ajustado) => {
+            restaurar_wyd(programa, original)?;
+            let _ = fs::remove_file(&apoio.backup);
+            Ok(())
+        }
+        None => Err(io::Error::new(
+            io::ErrorKind::InvalidData,
+            "WYD.exe fora da build 7662 esperada ao restaurar; backup preservado",
+        )),
+    }
+}
+
+/// Restaura, na abertura do launcher, um `WYD.exe` deixado ajustado por queda do auxiliar.
+///
+/// Não altera arquivo fora da build 7662 nem espera auxiliar ativo: se a trava compartilhada de
+/// execução estiver ocupada, devolve `Ok(())` sem tocar no executável nem no backup. Se o arquivo
+/// estiver ajustado e a troca atômica falhar (por exemplo, cliente antigo ainda segurando o
+/// executável no Windows), devolve o erro e preserva o backup para a próxima abertura ou para a
+/// restauração normal ao sair do cliente.
+pub fn restaurar_ajuste_pendente(programa: &Path) -> io::Result<()> {
+    if !eh_wyd(programa) {
+        return Ok(());
+    }
+    let apoio = caminhos_de_apoio(programa);
+    let Some(_travas) = travar_restauracao(&apoio)? else {
+        return Ok(());
+    };
+    let bytes = match fs::read(programa) {
+        Ok(bytes) => bytes,
+        Err(erro) if erro.kind() == io::ErrorKind::NotFound => return Ok(()),
+        Err(erro) => return Err(erro),
+    };
+    match variante_wyd(&bytes) {
+        Some(VarianteWyd::Original) => {
+            let _ = fs::remove_file(&apoio.backup);
+            Ok(())
+        }
+        Some(VarianteWyd::Ajustado) => {
+            let original = bytes_originais(&bytes, VarianteWyd::Ajustado)?;
+            garantir_backup(&apoio.backup, &original)?;
+            tentar_restaurar_wyd(programa, &original)?;
+            let _ = fs::remove_file(&apoio.backup);
+            Ok(())
+        }
+        None => Ok(()),
     }
 }
 
@@ -354,18 +397,14 @@ fn iniciar_pelo_auxiliar(
     let mut auxiliar = comando.spawn()?;
     let Some(stdout) = auxiliar.stdout.take() else {
         let _ = auxiliar.kill();
-        return Err(io::Error::new(
-            io::ErrorKind::Other,
-            "auxiliar do launcher sem stdout",
-        ));
+        return Err(io::Error::other("auxiliar do launcher sem stdout"));
     };
     let mut leitor = BufReader::new(stdout);
     let mut linha = String::new();
     let lidos = leitor.read_line(&mut linha)?;
     if lidos == 0 {
         let _ = auxiliar.wait();
-        return Err(io::Error::new(
-            io::ErrorKind::Other,
+        return Err(io::Error::other(
             "auxiliar do launcher encerrou antes de iniciar o cliente",
         ));
     }
@@ -480,5 +519,72 @@ mod testes {
         garantir_backup(&backup, b"original").expect("garantir");
         assert_eq!(fs::read(&backup).expect("ler"), b"original");
         garantir_backup(&backup, b"original").expect("idempotente");
+    }
+
+    #[test]
+    fn recuperacao_na_abertura_ignora_arquivo_fora_da_build() {
+        let dir = tempfile::tempdir().expect("temporário");
+        let programa = dir.path().join(WYD_EXE);
+        let backup = dir.path().join(WYD_BACKUP);
+        fs::write(&programa, b"fora da build").expect("programa");
+        fs::write(&backup, b"backup").expect("backup");
+        restaurar_ajuste_pendente(&programa).expect("ignorar arquivo fora da build");
+        assert_eq!(fs::read(&programa).expect("ler"), b"fora da build");
+        assert_eq!(fs::read(&backup).expect("ler"), b"backup");
+    }
+
+    #[test]
+    fn recuperacao_na_abertura_preserva_backup_com_arquivo_ausente() {
+        let dir = tempfile::tempdir().expect("temporário");
+        let programa = dir.path().join(WYD_EXE);
+        let backup = dir.path().join(WYD_BACKUP);
+        fs::write(&backup, b"backup").expect("backup");
+        restaurar_ajuste_pendente(&programa).expect("ausente não falha");
+        assert!(!programa.exists(), "não deve criar o executável");
+        assert_eq!(fs::read(&backup).expect("ler"), b"backup");
+    }
+
+    #[test]
+    fn recuperacao_na_abertura_respeita_auxiliar_ativo() {
+        let dir = tempfile::tempdir().expect("temporário");
+        let programa = dir.path().join(WYD_EXE);
+        let backup = dir.path().join(WYD_BACKUP);
+        fs::write(&programa, b"ajustado").expect("programa");
+        fs::write(&backup, b"backup").expect("backup");
+        let apoio = caminhos_de_apoio(&programa);
+        let execucao = abrir_lock(&apoio.execucao).expect("abrir trava");
+        execucao.lock_shared().expect("auxiliar ativo");
+        assert!(
+            travar_restauracao(&apoio)
+                .expect("consultar trava")
+                .is_none(),
+            "exclusiva não pode entrar com auxiliar ativo"
+        );
+        restaurar_ajuste_pendente(&programa).expect("abertura não pode falhar nem bloquear");
+        assert_eq!(fs::read(&programa).expect("ler"), b"ajustado");
+        assert_eq!(fs::read(&backup).expect("ler"), b"backup");
+        drop(execucao);
+        let travas = travar_restauracao(&apoio)
+            .expect("travar")
+            .expect("sem auxiliar, exclusiva entra");
+        let guarda = abrir_lock(&apoio.guarda).expect("abrir guarda");
+        assert!(
+            guarda.try_lock().is_err(),
+            "a guarda deve ficar presa junto com a execução"
+        );
+        drop(travas);
+        guarda.try_lock().expect("guarda liberada com as travas");
+    }
+
+    #[test]
+    fn recuperacao_na_abertura_preserva_backup_quando_leitura_falha() {
+        let dir = tempfile::tempdir().expect("temporário");
+        let programa = dir.path().join(WYD_EXE);
+        let backup = dir.path().join(WYD_BACKUP);
+        fs::create_dir(&programa).expect("diretório no lugar do executável");
+        fs::write(&backup, b"backup").expect("backup");
+        assert!(restaurar_ajuste_pendente(&programa).is_err());
+        assert!(programa.is_dir());
+        assert_eq!(fs::read(&backup).expect("ler"), b"backup");
     }
 }

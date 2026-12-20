@@ -113,7 +113,9 @@ grupo 1 e os outros grupos ficam como no original. Se as células 0, 1 ou 2 não
    abriu a tela de Login (`ID`/`Senha`) do cliente **sem abrir TCP** (`state=listening client=false
    c2s=0 s2c=0`). O cliente não disca antes do envio do login, como já registrado em
    `registro-do-cliente.md` §7.1–§7.2; vale o critério de parada de `pacote-de-decisao-captura-a1.md`
-   §6 (não digitar credencial). A sessão `a1-7662-2026-12-19-05` ficou como registro incompleto
+   §6 (não digitar credencial) até cumprir a entrada escolhida (opção A) e a decisão sobre a credencial
+   no bruto (`pacote-de-decisao-captura-a1.md` §3.1 e §4.1). A sessão
+   `a1-7662-2026-12-19-05` ficou como registro incompleto
    (`complete=false reason=stop c2s=0 s2c=0 client_changed=false`, `verify` exit 3).
 3. Grave um vídeo curto da tela e um screenshot com o relógio do sistema visível.
 4. Quando a tela mostrar o fim do handshake (seleção de personagem/entrada no mundo), marque:
@@ -254,25 +256,27 @@ estão em [`pacote-de-decisao-captura-a1.md`](../specs/pacote-de-decisao-captura
    por isso a conta B usa `admin1`. O login `admin1` tem `[GM] Artur` (slot 0, com espaço no nome) e
    `Guardião` (slot 1); use `Guardião`, um nome **sem espaço** (o `/w` lê o alvo como um único
    token). Os PINs vêm do `.env`: `WYD_SERVER_LOGIN_PIN` para a conta A e `WYD_ADMIN_ACCOUNTS_PIN`
-   para a conta B; o seed grava só o hash em `game.account.pin_hash`. Não registre PIN, senha nem
-   hash em ficha, log ou captura. Confira no banco:
+   para a conta B; o seed grava o hash em `game.account.pin_hash` e o CPSock usa o terceiro campo
+   `pin_hash` de `contas.seed`/`contas.dev` (2026-12-20). Não registre PIN, senha nem hash em ficha,
+   log ou captura. Confira no banco:
    ```powershell
    docker compose exec db sh -c 'psql -U "$POSTGRES_USER" -d "$POSTGRES_DB" -c "SELECT a.login, a.status, c.name, c.slot FROM game.account a LEFT JOIN game.character c ON c.account_id = a.id ORDER BY a.login, c.slot;"'
    ```
    Use duas contas diferentes; a mesma conta não pode ter duas sessões vivas (`AlreadyLive`).
 3. Arquivos de contas do CPSock, fora do repositório, em `%LOCALAPPDATA%\WYD\operacao\`:
-   `contas.seed` (declaração) e `contas.dev` (destino do CPSock), uma linha `login:hash-argon2id`
-   por conta. Gere os dois com o `wyd-captura contas`, que lê o `.env` (`WYD_SERVER_LOGIN_USER`,
-   `WYD_SERVER_LOGIN_PASSWORD`, `WYD_ADMIN_ACCOUNTS` e `WYD_ADMIN_ACCOUNTS_PASSWORD`) e valida os
-   PINs (`WYD_SERVER_LOGIN_PIN` e `WYD_ADMIN_ACCOUNTS_PIN`); senha e PIN nunca entram no arquivo em
-   claro:
+   `contas.seed` (declaração) e `contas.dev` (destino do CPSock), uma linha
+   `login:senha_hash:pin_hash` (ambos Argon2id; o terceiro campo é opcional para arquivo legado de
+   duas colunas) por conta. Gere os dois com o `wyd-captura contas`, que lê o `.env`
+   (`WYD_SERVER_LOGIN_USER`, `WYD_SERVER_LOGIN_PASSWORD`, `WYD_ADMIN_ACCOUNTS` e
+   `WYD_ADMIN_ACCOUNTS_PASSWORD`) e valida os PINs (`WYD_SERVER_LOGIN_PIN` e
+   `WYD_ADMIN_ACCOUNTS_PIN`); senha e PIN nunca entram no arquivo em claro:
    ```powershell
    New-Item -ItemType Directory -Force "$env:LOCALAPPDATA\WYD\operacao" | Out-Null
    cargo run -q -p wyd-captura -- contas --env .\.env --out-dir "$env:LOCALAPPDATA\WYD\operacao"
    cargo run -q -p wyd-captura -- contas --env .\.env --out-dir "$env:LOCALAPPDATA\WYD\operacao" --check
    ```
    O comando escreve **todas** as contas de `WYD_SERVER_LOGIN_USER` e `WYD_ADMIN_ACCOUNTS` nos dois
-   arquivos; `--check` confere cada senha contra o hash gerado sem imprimir segredo. O
+   arquivos; `--check` confere cada senha e cada PIN contra os hashes gerados sem imprimir segredo. O
    `bootstrap/contas` cria o destino `WYD_SERVER_ACCOUNTS` a partir de `WYD_SERVER_ACCOUNTS_SEED`
    quando o destino ainda não existe; se existir, preserva. Por isso, sempre que o `.env` mudar,
    rode o gerador de novo (ele regrava `contas.seed` e `contas.dev`) antes de subir os canais.
@@ -465,13 +469,17 @@ de canal, sussurro e telas ficam em log, screenshot, vídeo e na ficha preenchid
 **PIN no login.** O cliente 7662 pede a senha numérica depois da senha (ordem
 `canal → senha → PIN → tela de personagem`, `guias-de-captura.md` §5 e §8). Informe
 `WYD_SERVER_LOGIN_PIN` para a conta A (`WYD_SERVER_LOGIN_USER`) e `WYD_ADMIN_ACCOUNTS_PIN` para a
-conta B; não registre o PIN na ficha, em log nem em captura. **O CPSock atual não valida PIN:** `AccountLogin`
-(`crates/wyd-protocol/src/payload/autenticacao.rs`) só carrega conta e senha, `servidor.rs` passa
-apenas `login.account_password` para `autenticar_conta.rs`, e `FonteContas::conferir`
-(`porta/contas.rs`, `adaptador/saida/arquivo/contas.rs`) confere somente login e o hash Argon2id da
-senha. `AccountSecure` (`0x0FDE`) existe no protocolo (`autenticacao.rs`), mas não há handler em
-`crates/wyd-server`; `game.account.pin_hash` também não é lido no login. Assim, o cliente pede o
-campo e o CPSock não o confere: o aceite depende só de conta, senha e versão.
+conta B; não registre o PIN na ficha, em log nem em captura. **Validação no CPSock (2026-12-20):**
+`AccountLogin` (`crates/wyd-protocol/src/payload/autenticacao.rs`) continua carregando só conta e
+senha; depois do `CNFAccountLogin`, o CPSock exige `AccountSecure` (`0x0FDE`) quando a conta tem PIN
+no terceiro campo de `contas.dev`. `cpsock/pin.rs` valida o PIN (4 a 6 dígitos; Argon2id; 5 falhas
+→ 600 s em memória; PIN certo zera; primeiro `0x0FDE` cadastra em memória), responde `AccountSecure`
+header-only (12 B, ID 1) no aceite ou `AccountSecureFail` (13 B, motivo 1 B) e fecha na recusa;
+`CharacterLogin`/`CreateCharacter`/`DeleteCharacter` antes do PIN são recusados e conta sem PIN
+segue para a seleção. O seed do banco continua gravando `game.account.pin_hash`, mas o CPSock desta
+etapa lê `contas.dev`; `WYD_SERVER_LOGIN_PIN`/`WYD_ADMIN_ACCOUNTS_PIN` alimentam os dois caminhos.
+Prova: `cpsock/testes_pin.rs`, `contas/testes.rs`, `validar_pin.rs` e `dominio/pin.rs`; mudança de
+escopo aprovada em `planejamento-0.1.0/wyd/senha-numerica.md` §6.
 
 1. **Cliente A no canal 1.** Abra `C:\WYD\cliente-a\WYD.exe` elevado, selecione grupo 1 / canal 1
    (`127.0.0.1`), conecte, faça login com a conta A (login de `WYD_SERVER_LOGIN_USER`; exemplo:
@@ -615,7 +623,7 @@ Compose pode ficar de pé ou ser parado com `docker compose stop db`.
 | `result=troca_recusada motivo=canal_divergente` no canal 1 | o cliente A reconectou no ECAP A (canal 1) em vez do ECAP B (canal 2) | confira `1 2 127.0.0.2` no `serverlist.bin` do cliente A |
 | segundo login recusado com `AlreadyLive` | as duas contas são a mesma | use duas contas distintas em `game.account` |
 | `contas_existentes` mas o segundo login falha | arquivo `WYD_SERVER_ACCOUNTS` existente só tem uma conta; o bootstrap preserva arquivo existente | remova o arquivo de destino e reinicie os dois canais para o bootstrap recriá-lo a partir de `WYD_SERVER_ACCOUNTS_SEED` |
-| `contas_seed_ilegivel` ou `contas_seed_vazio` | `WYD_SERVER_ACCOUNTS_SEED` ausente, vazio ou com linha inválida | confira o caminho e as linhas `login:hash-argon2id` do arquivo de declaração |
+| `contas_seed_ilegivel` ou `contas_seed_vazio` | `WYD_SERVER_ACCOUNTS_SEED` ausente, vazio ou com linha inválida | confira o caminho e as linhas `login:senha_hash[:pin_hash]` do arquivo de declaração |
 | sussurro não chega | alvo com nome errado ou cliente B ainda no canal 1 | confira o nome do personagem de B e o canal 2 nos dois clientes; use `/w <nome> <mensagem>` |
 | `E_CLI`: `client-dir já adaptado` ou `--client-dir compartilhado entre duas sessões` | sessão anterior não restaurou `serverlist.bin`, ou o mesmo `--client-dir` está registrado em outra sessão aberta | restaure o backup da sessão anterior (`wyd-captura restore --capture-root ... --session-id ...`) ou use um diretório de cliente distinto; o backup não grava loopback |
 | `verify` retorna saída 3 ou `complete=false` | faltou `handshake_end`, um dos sentidos ficou vazio, o ECAP encerrou por timeout/erro ou o hash do cliente mudou | não use como prova; leia `reason` na ficha, restaure o cliente e repita com sessão nova |

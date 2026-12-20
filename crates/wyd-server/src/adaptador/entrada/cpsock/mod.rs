@@ -21,8 +21,11 @@ mod conversa;
 mod despacho;
 mod leitura;
 mod listener;
+mod personagem;
+mod pin;
 mod rede;
 mod resposta;
+mod resposta_criacao;
 mod resposta_selecao;
 mod selecao;
 mod servidor;
@@ -38,6 +41,12 @@ mod testes_conversa;
 mod testes_despacho;
 #[cfg(test)]
 mod testes_movimento;
+#[cfg(test)]
+mod testes_personagem;
+#[cfg(test)]
+mod testes_pin;
+#[cfg(test)]
+mod testes_pin_encerramento;
 #[cfg(test)]
 mod testes_rede;
 #[cfg(test)]

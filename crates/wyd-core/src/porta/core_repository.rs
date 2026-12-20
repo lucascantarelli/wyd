@@ -20,6 +20,10 @@ pub enum InvariantViolation {
     CharacterNotAvailable,
     /// O personagem está excluído.
     CharacterDeleted,
+    /// Já existe personagem vivo com o mesmo nome normalizado.
+    CharacterNameTaken,
+    /// A conta já tem personagem vivo na mesma vaga.
+    CharacterSlotTaken,
     /// O canal informado não existe.
     ChannelNotFound,
     /// O canal existe, mas está desabilitado (`enabled = false`).

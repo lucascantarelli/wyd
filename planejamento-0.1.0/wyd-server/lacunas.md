@@ -935,3 +935,446 @@ aplicar o contrato completo de `G-05` (`planejamento-0.1.0/wyd-core/docs/specs/f
   limitado por 5 s de leitura/escrita); o ECAP continua com uma sessão por processo; a captura real A1
   e a segunda leitura seguem pendentes. Os testes PostgreSQL reais não foram executados sem banco
   descartável (os 14 de sistema retornam sem DSN; os demais alvos rodaram com e sem `--features pg`).
+
+## 29. PIN no CPSock (`0x0FDE`) e mudança de escopo aprovada (2026-12-20)
+
+- **Decisão:** o dono do produto aprovou no pedido de 2026-12-20 a mudança de escopo que adapta o
+  plano de [`senha-numerica.md`](../senha-numerica.md) §6 ao CPSock atual: PIN no terceiro campo de
+  `contas.dev` (`login:senha_hash:pin_hash`, Argon2id), tentativas/bloqueio e troca em memória, sem
+  migrar o login para o PostgreSQL nem alterar o portal nesta fatia.
+- **Implementação:** `adaptador/entrada/cpsock/pin.rs` exige `_MSG_AccountSecure` depois do
+  `CNFAccountLogin` quando a conta tem PIN; aceite responde `AccountSecure` header-only (12 B, ID 1)
+  e recusa responde `AccountSecureFail` (13 B, motivo 1 B) e fecha a conexão. `CharacterLogin`,
+  `CreateCharacter` e `DeleteCharacter` antes do PIN são recusados; conta sem PIN segue para a
+  seleção e o primeiro `0x0FDE` cadastra em memória. `dominio/pin.rs` valida 4 a 6 dígitos e o
+  duplicado do Alterar (`864286` → `8642`); `aplicacao/validar_pin.rs` faz a troca `change_numeric`
+  1→2; `adaptador/saida/arquivo/contas/pin.rs` usa Argon2id, 5 falhas → 600 s e zera no PIN certo;
+  `bootstrap/contas.rs` e `wyd-client/tools/src/contas.rs` geram/verificam o terceiro campo.
+- **Provas:** testes de fio/unidade em `cpsock/testes_pin.rs`, `contas/testes.rs`,
+  `aplicacao/validar_pin.rs`, `dominio/pin.rs` e `bootstrap/contas/testes.rs`; suite real do cliente
+  7662 com PIN-04/05/06/07/07B em `wyd-client/automacoes/client/login/README.md` (evidências
+  `testes-login-20261220-125213` e `testes-login-20261220-130450`).
+- **Fora do escopo aprovado:** persistir PIN/bloqueio no PostgreSQL, `admin_audit`, mover
+  `claim_session` para depois do PIN, portal e reset/autoatendimento; o cliente 7662 ainda não
+  confirmou o envio da nova senha na tela `Insira Nova Senha(2)`. A persistência do PIN e a
+  auditoria em `ops.audit_log` (nome histórico `admin_audit`) foram fechadas em §37.
+
+## 30. Criação e exclusão de personagem no CPSock (2026-12-20)
+
+- **Problema:** o cliente 7662 envia `_MSG_CreateCharacter` (`0x020F`, 36 B) e
+  `_MSG_DeleteCharacter` (`0x0211`, 44 B), mas o CPSock atual só tolera os dois frames na seleção;
+  nada é validado, persistido ou respondido. Os casos CRI-04/CRI-05 da suíte real ficam
+  `BLOQUEADO`.
+- **Decisão do dono (pedido de 2026-12-20):** implementar os dois handlers no CPSock com
+  persistência no PostgreSQL, sem commit/push. A criação grava `game.character` na transação, com
+  satélites 1:1 (`character_status`, `character_scores`, `character_special`,
+  `character_short_skill`) e o item de rosto `Equip[0]` em `game.character_item`, para a tela de
+  seleção desenhar a classe; a exclusão usa soft-delete (`deleted_at = now()`) e libera sessão viva
+  com `character_deleted`, conforme `A14`/`0006`/`0007`. O inventário inicial completo e o
+  `BaseMob` integral ficam fora desta fatia (lacuna de produto já registrada em
+  `criacao-e-selecao-de-personagem.md`).
+- **Protocolo:** `CNFNewCharacter` (`0x0110`) e `CNFDeleteCharacter` (`0x0112`) têm corpo de 844 B:
+  4 B de padding após o header (alinhamento de `long long Exp[4]` em `STRUCT_SELCHAR`) mais
+  `STRUCT_SELCHAR` de 840 B; header `ID = 30001` (`ESCENE_FIELD + 1`). Falhas usam
+  `NewCharacterFail` (`0x011A`) e `DeleteCharacterFail` (`0x011B`) header-only (12 B).
+- **Regras:** slot 0–3; nome em CP1252, sem espaços nas pontas, 1–15 bytes alfanuméricos ou `_`/`-`
+  (conjunto legado exato é `H`; política conservadora documentada); classe 0–3 (TK, Foema,
+  BeastMaster, Huntress); slot/nome únicos entre vivos; exclusão exige o nome do slot e a senha da
+  conta conferida na mesma fonte do login (`contas.dev`), sem logar segredo; `CreateCharacter`/
+  `DeleteCharacter` continuam recusados antes do PIN e quando a sessão já entrou em cena.
+- **Plano de implementação:** tipos de resposta no `wyd-protocol` -> regra pura em
+  `dominio/personagem.rs` -> métodos de porta/aplicação em `SessaoPostgres`/`SessoesDoCanal` ->
+  SQL transacional no `wyd-db` (`AdaptadorCore`/`personagem`) -> handlers em
+  `cpsock/personagem.rs` integrados à seleção -> testes unitários, de fio e PostgreSQL -> validação
+  com o cliente real nos casos CRI-04/CRI-05 e atualização da suíte `testes-login.ps1`.
+
+- **Implementação (2026-12-20):** tipos de resposta `CNFNewCharacter`, `CNFDeleteCharacter`,
+  `NewCharacterFail` e `DeleteCharacterFail` em `crates/wyd-protocol/src/payload/criacao.rs`
+  (856 B com padding de 4 B + `SelChar`; falhas header-only 12 B); regra pura em
+  `crates/wyd-server/src/dominio/personagem.rs` (slot 0–3, classe 0–3, nome CP1252 1–15 bytes
+  alfanumérico/`_`/`-`, face por classe 1/11/21/31, ficha de nível 1 do `wyd-core`, leitura CP1252
+  em `dominio/encodacao.rs`); porta `RepositorioSessao::criar_personagem`/`excluir_personagem`
+  com defaults e caso de uso em `aplicacao/sessao_persistida/personagem.rs`; SQL transacional em
+  `crates/wyd-db/src/adaptador/postgres/core_repository/personagem.rs` exposto pelo
+  `AdaptadorCore` e ligado em `adaptador/saida/postgres/sessao.rs`; handlers em
+  `cpsock/personagem.rs` (sucesso ID 30001 em `resposta_criacao.rs`, falhas ID 1) integrados a
+  `cpsock/selecao.rs`. A criação grava `game.character` na versão corrente de
+  `content.content_version`, os quatro satélites 1:1 e `character_item` slot 0 com a face; a
+  exclusão confere a senha em `FonteContas` (`contas.dev`), marca `deleted_at = now()` e libera
+  sessão viva com `released_reason = character_deleted` na mesma transação. `CreateCharacter` e
+  `DeleteCharacter` continuam recusados antes do PIN e quando a sessão já está em cena.
+- **Provas:** `cargo test -p wyd-protocol` (70 lib, 34 contrato, 6 integração e 3 propriedade) e
+  `cargo clippy -p wyd-server -p wyd-db -p wyd-protocol --all-targets -- -D warnings` sem falhas;
+  `cargo test -p wyd-server` com 275 lib + 21 contrato + 6 TLS + 11 e2e + 30 integração;
+  `cargo test -p wyd-db --lib` 121; teste PostgreSQL real
+  `crates/wyd-db/tests/sistema/personagem_criacao.rs` passou (satélites, rosto, colisão de
+  slot/nome, soft-delete e sessão viva com `character_deleted`). No cliente 7662 real,
+  `-Conjunto criacao` terminou em 2026-12-20 14:03:43 com
+  `total=6 PASS=6 FALHA=0 LIMITE=0 BLOQUEADO=0 NAO_EXECUTADO=0`, evidência
+  `testes-login-20261220-140343`: CRI-04 PASS (log `result=personagem_criado`,
+  `AutoTeste` vivo no banco, sem `tolerado camada=selecao size=36`) e CRI-05 PASS
+  (painel `AutoTeste`/Huntress, diálogos de confirmação e `Insira Senha`, log
+  `result=personagem_excluido`, 0 vivos e `deleted_at` preenchido, tela sem `AutoTeste`).
+  A suíte real completa (`-Conjunto todos`, 2026-12-20 14:13:52, evidência
+  `testes-login-20261220-141352`) terminou com
+  `total=52 PASS=46 FALHA=0 LIMITE=4 BLOQUEADO=1 NAO_EXECUTADO=1`, `EXIT=0`, com
+  CRI-04/CRI-05 PASS, `WYD.exe`/`serverlist.bin`/`sn.bin` restaurados e nenhum
+  processo residual.
+- **Pendências fora desta fatia:** inventário inicial completo, `BaseMob` integral e posição/mapa
+  inicial (a posição nasce nula; o resumo usa 0); restauração de personagem continua não decidida;
+  a `DeleteCharacter`/`CreateCharacter` continuam fora das operações de UoW do C4, usando métodos
+  próprios do `AdaptadorCore` chamados por `SessaoPostgres`.
+
+### Fatia pendente: BaseMob integral, inventário inicial e posição (2026-12-20)
+
+- **Problema:** a criação da fatia anterior gravava só o rosto `Equip[0]`, os quatro satélites
+  parciais e deixava `pos_x`/`pos_y`, `recall_x`/`recall_y` nulos; o `BaseMob` real da classe já
+  está versionado no histórico (`4a53d027:crates/wyd-server/assets/basemob/{TK,FM,BM,HT}`,
+  816 B cada, SHA-256 igual ao de `planejamento-0.1.0/wyd/classes.md` §1.2) mas não estava na
+  árvore atual.
+- **Plano registrado antes do código:** restaurar os quatro arquivos binários em
+  `crates/wyd-server/assets/basemob/`; decodificar o `BaseMob` em domínio puro
+  (`dominio/basemob.rs`) com os offsets do `Basedef.h` e preencher todos os campos que o schema
+  suporta (`coin`, `magic`, `learned_skill_mask`, bônus, `critical`, `save_mana`, `regen`,
+  `resist`, `special`, `short_skill`, scores base/current, `pos_x`/`pos_y`,
+  `recall_x`/`recall_y`); copiar o inventário do template (`Equip[0..15]` para slots 0–15,
+  `Carry[0..63]` para 16–79, `EF_AMOUNT` vira `qty`) e acrescentar o kill mark 547 em
+  `Carry[63]`/slot 79; persistir as linhas na mesma transação; no fio, emitir `EF_AMOUNT` para
+  pilhas, os três efeitos fixos do kill mark e os efeitos do rosto da classe; manter a ficha
+  de nível 1 (`hp_base + hp_por_nivel`, `mp_base + mp_por_nivel`). O schema não tem coluna
+  `map_id` em `game.character` (proposta de catálogo de mapas pendente); a posição e o ponto de
+  retorno são persistidos no mapa inicial implícito do canal (`0`). Testes: unidade do
+  `BaseMob` para as quatro classes, fio CPSock, PostgreSQL real com todas as linhas e campos;
+  sem migration, sem commit/push.
+
+- **Implementado e medido (2026-12-20):** os quatro binarios reais foram restaurados em
+  `crates/wyd-server/assets/basemob/` (SHA-256 conferidos: TK `19d0d0eb…`, FM `13284d10…`,
+  BM `d0e8d128…`, HT `4e7411dc…`), `dominio/basemob.rs` decodifica os 816 B sem dependencias
+  de borda e `sessao/personagem.rs` mapeia todos os campos para `PersonagemNovo`; o SQL de
+  criacao grava `game.character` (coin 5.000.000, `learned_skill_mask`/`magic`/bonus zero,
+  `critical`/`save_mana` 255, `recall`/`pos` 2096), `character_status` (HP/MP de nivel 1:
+  Huntress 77/61; resistencias -11; regen 0), `character_scores` (Ac 4, Damage 5, AttackRun 82,
+  Direction 204, ChaosRate 75), `character_special`, `character_short_skill` (255 nas quatro
+  vagas) e os 12 itens (slots 0–6, 16–19 com 401/406 qty 120, e kill mark 547 no slot 79) na
+  mesma transacao. No fio, `resposta_selecao.rs` emite `EF_AMOUNT`, os tres efeitos fixos do
+  kill mark, os efeitos do rosto da classe (incluindo `[[43,0],[99,1],[98,21]]` do BeastMaster),
+  completa `ShortSkill[16]` com `0xFF` e deriva `Merchant` por classe (0 em TK/HT, 16 em FM/BM).
+  Testes verdes: `cargo test -p wyd-server --lib` 279, `--test contrato` 21,
+  `cargo test -p wyd-server --all-targets` 279 lib + 21 contrato + 6 TLS + 11 e2e + 30 integracao
+  (347), `cargo test -p wyd-db --lib` 121, PostgreSQL real `personagem_criacao` 1 passed (sem
+  skip), `cargo clippy -p wyd-server -p wyd-db -p wyd-core --all-targets -- -D warnings` e
+  `--features pg` no servidor, `cargo fmt -p wyd-server -p wyd-db -p wyd-core -- --check` e
+  `git diff --check`. No cliente 7662 real, `-Conjunto criacao` (2026-12-20 14:55:49, evidencia
+  `testes-login-20261220-145549`) terminou `total=6 PASS=6 FALHA=0 LIMITE=0 BLOQUEADO=0
+  NAO_EXECUTADO=0`, `EXIT=0`, com CRI-04/CRI-05 PASS e arquivos/processos restaurados.
+- **Limite declarado:** o mapa inicial continua implicito no canal (`0`): `game.character` nao
+  tem `map_id` e o catalogo de mapas segue pendente; o teste real PostgreSQL executado foi o de
+  `personagem_criacao` (os demais testes de sistema nao rodaram sem DSN proprio) e nao houve
+  commit/push.
+
+## 31. Encerramento antes do PIN nao pode virar `login result=aceito` (2026-12-20)
+
+- **Problema:** no caso real PIN-08 o cliente fecha a conexao durante a tela de PIN, sem enviar
+  `_MSG_AccountSecure` (`0x0FDE`); `pin::aguardar` transforma o EOF em `Avanco::Encerrado`, o
+  `atender_com_rede` engole esse encerramento como `Ok(())` e devolve `Desfecho::Aceita`, e o
+  listener registra `level=info event=login result=aceito account=...` mesmo sem o PIN ter sido
+  validado.
+- **Decisao:** o EOF em `pin::aguardar` deixa de ser sucesso e propaga o `Erro::Io` original;
+  `atender_com_rede` libera a sessao e devolve o erro, e o listener usa o caminho ja existente
+  `level=warn event=login result=encerrada motivo=io: ...`. `Desfecho::Aceita` continua reservado
+  para conexoes que concluem a etapa de PIN e chegam a selecao (ou que fecham depois dela).
+- **Plano registrado antes do codigo:** remover `Avanco::Encerrado` de `cpsock/pin.rs` e o braco
+  correspondente em `cpsock/servidor.rs`; adicionar teste de fio que abre login com conta que
+  exige PIN, recebe `CNFAccountLogin`, fecha o socket sem `0x0FDE` e prova que `atender` devolve
+  `Err(Erro::Io(_))` (nunca `Desfecho::Aceita`); atualizar a frase do README de login sobre o
+  momento do `result=aceito`; rodar `cargo fmt --check`, `clippy -D warnings` e os testes do
+  `wyd-server`; sem commit/push.
+- **Implementacao e provas (2026-12-20):** `cpsock/pin.rs` removeu `Avanco::Encerrado` e agora
+  propaga o `Erro::Io` do EOF; `cpsock/servidor.rs` removeu o braco que convertia o encerramento em
+  `Ok(())`, libera a sessao e devolve o erro, e o listener registra
+  `result=encerrada motivo=io: ...`. Novo teste em
+  `crates/wyd-server/src/adaptador/entrada/cpsock/testes_pin_encerramento.rs`
+  (`fechar_no_pin_sem_account_secure_nao_e_aceite`) abre login com conta que exige PIN, le
+  `CNFAccountLogin`, fecha o socket sem `0x0FDE` e prova `Err(Erro::Io(_))` (nunca
+  `Desfecho::Aceita`). `testes_sessao.rs` passa a enviar um `CharacterLogin` antes de fechar para
+  continuar exercitando o erro de persistencia do release. `cargo test -p wyd-server --all-targets`
+  passou 348 testes (280 lib, 21 contrato, 6 TLS, 11 e2e, 30 integracao), incluindo o contrato de
+  300 linhas; `cargo clippy -p wyd-server --all-targets -- -D warnings`, `cargo fmt -p wyd-server
+  -- --check` e `git diff --check` limpos. O README de login foi atualizado e `fluxo-login.ps1`
+  passou a exigir `result=aceito` apenas na etapa `personagens` (apos o PIN validado); o cliente
+  real 7662 nao foi reexecutado nesta correcao. Sem commit/push.
+
+## 32. Revisao de CreateCharacter/DeleteCharacter (2026-12-20)
+
+- **Achados:** `SessoesDoCanal::criar_personagem`/`excluir_personagem` faziam a escrita
+  transacional e depois `listar_personagens` fora dela; se a releitura falhasse, o handler
+  respondia `NewCharacterFail`/`DeleteCharacterFail` apesar de a escrita ja estar commitada.
+  `resposta_criacao.rs` duplicava `ID_RESPOSTA_SIMPLES`/ID 30001 e montava as falhas header-only por
+  bytes crus em vez dos payloads tipados `NewCharacterFail`/`DeleteCharacterFail`. O roundtrip de
+  integracao do `wyd-protocol` nao cobria `CNFNewCharacter`/`CNFDeleteCharacter` (as falhas
+  header-only ficam no unitario e no contrato, pois o helper de fio exige corpo > 0) e o teste
+  PostgreSQL nao provava rollback depois do `INSERT` de `game.character`.
+- **Plano registrado antes do codigo:** devolver a lista viva na mesma transacao de
+  `criar_personagem`/`excluir_personagem` no `AdaptadorCore` (a leitura usa a mesma conexao antes
+  do `COMMIT`; falha na leitura desfaz a escrita) e propaga-la pela porta/aplicacao; usar os
+  payloads tipados e constantes compartilhadas em `resposta_criacao.rs`; incluir os dois CNFs no
+  roundtrip de integracao e um caso de falha pos-`INSERT` (`character_item` duplicado) provando
+  rollback. Sem mudanca de protocolo/schema; sem commit/push.
+- **Implementacao e provas (2026-12-20):** `personagens_por_conta` passou a receber
+  `&mut PgConnection`; `AdaptadorCore::criar_personagem`/`excluir_personagem` leem a lista viva na
+  mesma transacao antes do `COMMIT` e devolvem `Vec<PersonagemResumo>` (a exclusao devolve
+  `StoreError::NotFound` quando nao ha vivo); `RepositorioSessao`, `SessaoPostgres` e
+  `SessoesDoCanal` propagam a lista, removendo a releitura separada. `resposta_criacao.rs` usa
+  `CNFNewCharacter`/`CNFDeleteCharacter`/`NewCharacterFail`/`DeleteCharacterFail` tipados e as
+  constantes `ID_SELCHAR_ALT`/`ID_RESPOSTA_SIMPLES` de `resposta.rs`. O roundtrip de integracao
+  cobre os dois CNFs e o teste PostgreSQL cobre item duplicado com rollback (sem personagem nem
+  satelites parciais). Passaram: `cargo test -p wyd-protocol --test integracao` (6),
+  `cargo test -p wyd-server --lib personagem` (12), `--test contrato` (21), `cargo test -p wyd-db
+  --lib` (121), `--test guarda` (2), `cargo test -p wyd-db --test sistema personagem_criacao` (1),
+  alem de `cargo clippy -p wyd-server -p wyd-db -p wyd-protocol --all-targets -- -D warnings`,
+  `cargo fmt ... -- --check` e `git diff --check` limpos. A `lower()` do PostgreSQL local usa
+  `en_US.utf8` (`CAÇADORA` -> `caçadora`), sem divergencia para acentos. Sem commit/push.
+
+## 33. Teste de captura de log do PIN no CPSock (2026-12-20)
+
+- **Pedido e regra:** `senha-numerica.md` §4.3/§4.7 exige que o PIN nunca entre em log, resposta
+  de erro ou rotulo, com teste que falhe se aparecer. O teste unitario de `testes_pin.rs` cobre
+  resposta e rotulos, mas nao captura as linhas reais do CPSock.
+- **Plano registrado antes do codigo:** adicionar teste e2e em
+  `crates/wyd-server/tests/e2e/pin_sem_log.rs` que sobe o binario real com `contas.dev` contendo
+  PIN, captura o stdout do processo, executa PIN errado (`AccountSecureFail`, motivo 2) e PIN
+  correto (`AccountSecure` header-only), exige as linhas `event=pin result=refused` e
+  `event=pin result=ok` e falha se os digitos do PIN configurado ou tentado aparecerem em qualquer
+  linha de log, nos bytes/respostas do PIN ou nos rotulos de erro. Sem mudar producao; sem
+  commit/push.
+- **Implementacao e prova (2026-12-20):** novo teste e2e
+  `pin_sem_log::pin_nao_aparece_em_log_resposta_nem_rotulo` em
+  `crates/wyd-server/tests/e2e/pin_sem_log.rs`, registrado em `tests/e2e.rs`. Ele sobe o binario
+  com `contas.dev` contendo PIN, captura o stdout do processo, envia PIN errado e correto, exige
+  as linhas `event=pin result=refused` e `event=pin result=ok` e falha se `PIN_CERTO`/`PIN_ERRADO`
+  aparecerem em qualquer linha de log, nos bytes ou representacao das respostas do PIN ou nos
+  rotulos de `ErroPin`, `ResultadoPin` e `Recusa`. Passou
+  `cargo test -p wyd-server --test e2e pin_nao_aparece_em_log_resposta_nem_rotulo` (1), alem de
+  `cargo clippy -p wyd-server --all-targets -- -D warnings`, `cargo fmt -p wyd-server -- --check`
+  e `git diff --check` limpos. Nenhuma mudanca em producao; sem commit/push.
+
+## 34. Colisoes de personagem com erros tipados no wyd-db (2026-12-20)
+
+- **Pedido:** `ux_character_nome` e `ux_character_vaga` deixavam de cair em
+  `InvariantViolation::Other` no `map_codigo` do `wyd-db`; o handler nao distinguia nome repetido de
+  vaga ocupada.
+- **Plano registrado antes do codigo:** adicionar `CharacterNameTaken` e `CharacterSlotTaken` a
+  `InvariantViolation` no `wyd-core`, mapear os dois indices unicos `23505` no
+  `core_repository/erros.rs`, atualizar o teste unitario do mapa e o teste PostgreSQL de criacao
+  para provocar cada colisao separadamente (vaga com outro nome e nome com outra vaga). Atualizar
+  a spec de criacao/selecao; sem mudar schema/protocolo; sem commit/push.
+- **Implementacao e provas (2026-12-20):** `InvariantViolation::{CharacterNameTaken,
+  CharacterSlotTaken}` em `crates/wyd-core/src/porta/core_repository.rs`; `map_codigo` no
+  `crates/wyd-db/src/adaptador/postgres/core_repository/erros.rs` mapeia `23505` de
+  `ux_character_nome` para `CharacterNameTaken` e de `ux_character_vaga` para `CharacterSlotTaken`,
+  mantendo `Other` para os demais `23505`. Novo teste unitario
+  `colisoes_de_personagem_tem_erro_especifico`; o teste PostgreSQL
+  `personagem_criacao::criar_grava_basemob_inventario_e_excluir_libera_sessao_viva` agora provoca
+  vaga ocupada com outro nome (`CharacterSlotTaken`) e nome ocupado em outra vaga
+  (`CharacterNameTaken`), alem do rollback de item duplicado. A spec de criacao/selecao registra o
+  mapeamento. Passaram `cargo test -p wyd-db --lib` (122), `--test guarda` (2) e `--test sistema
+  personagem_criacao` (1); `cargo clippy -p wyd-core -p wyd-db -p wyd-server --all-targets -- -D
+  warnings`, `cargo fmt ... -- --check` e `git diff --check` limpos. Sem mudar schema/protocolo; sem
+  commit/push.
+
+## 35. Troca real de PIN do cliente 7662 (2026-12-20)
+
+- **Pedido:** investigar por que, na tela `Insira Nova Senha(2)`, digitar uma nova senha e clicar
+  `Confirmar` nao enviava frame e implementar/documentar o fluxo real de troca de PIN sem inventar
+  comportamento.
+- **Medido no cliente real (sessao `pin-novo6-164733`):** a troca usa o botao `Alterar` em todas as
+  etapas: `Insira Senha(2)` + PIN atual + `Alterar` envia `AccountSecure` (`0x0FDE`, 32 B) com
+  `change_numeric=0` e o PIN atual (4 bytes uteis + NUL); a tela seguinte `Insira Nova Senha(2)`
+  mascara os digitos no titulo e, ao clicar `Alterar`, abre `Repita Nova Senha(2)` sem enviar frame;
+  ao repetir a nova senha e clicar `Alterar`, envia `AccountSecure` com `change_numeric=1` e o PIN
+  novo nos 6 bytes do `numeric_token`, tambem com NUL. O `Confirmar` na tela de nova senha nao
+  avancou nem enviou frame nos testes. O fluxo completo produziu 196 B C->S (login 116 + ping 12 +
+  dois `AccountSecure` de 32 B); a captura real nao mostrou duplicacao do PIN no `numeric_token`.
+  A referencia oficial do WYD Global descreve a mesma sequencia (informar a atual, clicar Alterar;
+  nova senha, clicar Alterar; repetir, clicar Alterar) e o handler `Basedef.h`/`CFileDB.cpp` da
+  referencia da comunidade usa `ChangeNumeric=1` depois da verificacao na mesma sessao.
+- **Problema no CPSock atual:** `pin::aguardar` tratava o primeiro `change_numeric=0` como aceite
+  final e saia para `selecao`; o segundo frame real (`change_numeric=1` com a nova senha) caia no
+  laco de selecao e era apenas tolerado como `tolerado camada=selecao size=32`, sem gravar o PIN
+  novo. O caso de uso tambem tratava `change_numeric=1/2` como duas etapas nossas (1 arma com PIN
+  atual, 2 grava), sem correspondencia com o cliente 7662 medido.
+- **Plano registrado antes do codigo:** em `aplicacao/validar_pin.rs`, modelar o estado como
+  `verificado` na conexao: `change_numeric=0` confere/cadastra o PIN e marca `verificado`;
+  `change_numeric=1` so e aceito com `verificado=true` e chama `alterar_pin` com o token recebido;
+  qualquer outro valor/sem verificacao continua recusado (`TrocaNaoArmada`). Em
+  `cpsock/pin.rs`, apos aceite de `change_numeric=0` ou `1`, responder `AccountSecure` e continuar
+  no laco de PIN: o proximo `AccountSecure` e tratado como troca se for o caso, e qualquer outro
+  frame e devolvido a selecao; EOF apos verificado segue o caminho normal de aceite da conexao.
+  Atualizar testes unitarios e de fio para a sequencia real (`change=0` PIN atual -> `change=1`
+  PIN novo -> `CharacterLogin` na selecao; troca sem verificacao recusada; PIN antigo recusado e
+  novo aceito), mantendo os testes de PIN/log existentes. Atualizar os donos
+  (`senha-numerica.md`, README de login e `planejamento-0.1.0/wyd-server/lacunas.md`) e rodar
+  `fmt`, `clippy`, testes do `wyd-server` e a captura real de verificacao; sem mudar protocolo,
+  schema ou portal; sem commit/push.
+- **Implementacao e provas (2026-12-20):** `crates/wyd-server/src/aplicacao/validar_pin.rs` trocou
+  o estado `troca_armada` por `verificado`: `change_numeric=0` confere/cadastra e marca a conexao;
+  `change_numeric=1` so chama `alterar_pin` com `verificado=true`; outros valores ou sem
+  verificacao recebem `Recusado(TrocaNaoArmada)`. `crates/wyd-server/src/adaptador/entrada/cpsock/pin.rs`
+  passou a responder `AccountSecure` e continuar no laco de PIN apos o aceite, processa o segundo
+  `0x0FDE` (`change_numeric=1`, log `mode=alterado change=1`) e devolve o proximo frame nao-PIN ou o
+  EOF apos verificado para a selecao. `dominio/pin.rs` documenta a medicao real sem duplicacao;
+  `cpsock/testes_pin.rs` prova a sequencia real `change=0` PIN atual -> `change=1` PIN novo ->
+  `CharacterLogin` na selecao, PIN antigo recusado e novo aceito, e recusa `change=1` sem
+  verificacao; `aplicacao/validar_pin.rs` cobre o estado verificado. Passaram `cargo test -p
+  wyd-server --lib pin` (25), `cargo test -p wyd-server --all-targets` (exit 0, incluindo o e2e
+  `pin_sem_log` e o contrato de 300 linhas), `cargo clippy -p wyd-server --all-targets -- -D
+  warnings`, `cargo fmt -p wyd-server -- --check` e `git diff --check`. No cliente 7662 real, as
+  sessoes `pin-novo6-165821` e `pin-volta-165942` repetiram a troca completa com 196 B C->S,
+  registraram `event=pin result=ok account=teste01 mode=conferido change=0` seguido de
+  `mode=alterado change=1`, restauraram o PIN original pelo mesmo fluxo e a sessao seguinte de
+  login normal com o PIN original abriu a selecao com `mode=conferido change=0`. Os donos
+  `planejamento-0.1.0/wyd/senha-numerica.md`, `wyd-client/automacoes/client/login/README.md`,
+  `wyd-client/automacoes/client/README.md` e o texto do PIN-06 foram atualizados. Sem mudar
+  protocolo, schema ou portal; sem commit/push.
+- **Revisao com olhos frescos (2026-12-20) — plano registrado antes do codigo:** achados: o
+  comentario de modulo de `cpsock/pin.rs` contradiz o ramo de EOF apos `verificado` (que retorna
+  `Avanco::Selecao`); `DesfechoPin::Aceito` repete `troca: i32` que a borda ja tem em
+  `pacote.change_numeric`; `motivo_de`/`recusa_de` duplicam o mapeamento de `ErroPin`; faltam
+  testes de fio para `change_numeric` fora de 0/1, PIN novo invalido apos verificacao (PIN atual
+  preservado) e EOF apos aceite; `contas/testes.rs` nao cobre `alterar_pin` invalido nem conta
+  ausente; `e2e/pin_sem_log` nao cobre o log da troca (`mode=alterado change=1`). Plano: corrigir
+  o comentario, remover o campo redundante e unificar o mapeamento sem mudar o contrato do fio;
+  adicionar esses casos em `testes_pin.rs`, `testes_pin_encerramento.rs` e `contas/testes.rs`;
+  estender o e2e para trocar o PIN e checar log/respostas sem PIN; atualizar este registro e
+  `senha-numerica.md`; rodar `fmt`, `clippy`, `cargo test -p wyd-server --all-targets`, `make
+  doc-build` e `git diff --check`; sem commit/push.
+- **Revisao com olhos frescos — resultado (2026-12-20):** corrigido o comentario de
+  `cpsock/pin.rs` (EOF antes de verificar sobe `Erro::Io`; depois de verificado encerra como aceite);
+  removido `troca` redundante de `DesfechoPin::Aceito` (a borda usa `pacote.change_numeric`) e
+  unificado o mapeamento `ErroPin -> (CodigoRecusa, Recusa)`; sem mudar o contrato do fio. Testes
+  adicionados/ajustados: `change_numeric` 2 e -1 recusados, PIN novo invalido apos verificacao
+  recusa e preserva o PIN atual, EOF antes do PIN nao aceita e depois do aceite vira `Aceita`,
+  `alterar_pin` invalido nao troca e conta ausente recusa, e o e2e do binario cobre a troca com
+  log `mode=alterado change=1` e varredura dos tres PINs em log/resposta/rotulos. Provas:
+  `cargo fmt -p wyd-server`, `cargo clippy -p wyd-server --all-targets -- -D warnings` limpo,
+  `cargo test -p wyd-server --all-targets` passou (exit 0, 281 testes de unidade e todos os alvos de
+  e2e/integracao/contrato, incluindo `pin_sem_log` e o teto de 300 linhas; `testes_pin.rs` com 299
+  linhas), `make doc-build` sem problemas e `git diff --check` limpo. Sem commit/push.
+
+## 36. Personagem legado sem posicao carrega `Field0000.trn` e bloqueia o mundo (2026-12-20)
+
+- **Problema:** no cliente 7662 real, apos `em_cena slot=0` o `WYD.log` registra
+  `Fail to Load TileMap : env\Field0000.trn` e o mundo nao abre; `MUNDO-01` fica `BLOQUEADO`.
+  `teste01`/`Aprendiz` (slot 0) tem `pos_x=0,pos_y=0` e `recall_x/recall_y` nulos; a listagem
+  (`personagem/lista.rs`) converte nulo em `0`, `PersonagemResumo::posicao_inicial()` devolve
+  `(0,0)` e `CNFCharacterLogin.PosX/PosY` sai `0/0`. O cliente calcula `HomeTown >> 7`, ou seja,
+  `Field0000.trn`; `D:\wyd-client\client\Env` nao tem `Field0000` e tem `Field1616.trn`
+  (`2096 >> 7 = 16`). A criacao CPSock ja grava `pos`/`recall` 2096/2096 do `BaseMob` real das
+  quatro classes (`classes.md` §1.2), mas os personagens seed/antigos ficaram sem posicao.
+- **Decisao:** manter a precedencia posicao salva valida -> ponto de retorno valido -> posicao
+  inicial do mapa implicito do canal (`2096/2096`, igual ao `BaseMob.SPX/SPY`); `posicao_inicial()`
+  passa a devolver `2096/2096` quando ambos sao zero/nulos, e `CNFCharacterLogin`, `CreateMob` e a
+  entrada no mundo usam o mesmo ponto. Nao criar mapa ficticio, coluna `map_id` nem alterar schema;
+  os dados antigos seguem nulos e passam a resolver a coordenada inicial.
+- **Plano registrado antes do codigo:** adicionar o fallback em
+  `crates/wyd-core/src/modelo/personagem.rs` com teste de fio em
+  `testes_resposta.rs` para personagem legado `0/0` (CNF e CreateMob em `2096/2096`, campo `16`);
+  ajustar `MUNDO-01` em `wyd-client/automacoes/client/login/testes-login.ps1` para esperar a cena
+  visual, exigir `em_cena`, ausencia de `Fail to Load TileMap` e evidencia PNG real com o mapa, sem
+  status fixo; atualizar `wyd-client/automacoes/client/login/README.md` e
+  `wyd-client/automacoes/client/README.md`; rodar `fmt`, `clippy`, testes focados do `wyd-server`,
+  build/restart do servidor, suite real do PIN e `git diff --check`; sem commit/push.
+- **Implementado e medido (2026-12-20):** `wyd-core::modelo::personagem` ganhou
+  `POSICAO_INICIAL = 2096/2096` (`2096 >> 7 = 16`, `Field1616.trn`), `posicao_inicial()`
+  passou a preferir posicao salva -> recall -> `POSICAO_INICIAL`, e `ponto_retorno()` usa recall
+  valido ou a posicao inicial; `resposta_selecao.rs` usa os dois pontos em `SelChar.spx/spy`,
+  `StructMob.spx/spy`, `CNFCharacterLogin.PosX/PosY` e `CreateMob.pos_x/pos_y`. O teste
+  `testes_resposta.rs::personagem_legado_sem_posicao_usa_ponto_inicial_do_mapa` prova 2096/2096
+  no legado 0/0, campo 16, precedencia de recall e de posicao salva, `SelChar` e `StructMob`; os
+  fixtures de alcance de `testes_conversa/repo.rs` foram deslocados para coordenadas reais de
+  `Field1616` (2050/2060/2080/2150, y 2096), preservando as distancias de 10/30/100. `MUNDO-01`
+  agora espera 5 s, compara a cena do cliente antes/depois de Conectar, salva `mundo-cliente.png`,
+  exige `em_cena slot=0`, ausencia de `Fail to Load TileMap` e cena visual (dif >= 0.25, brilho e
+  cores minimos), sem status fixo. No cliente 7662 real, `-Conjunto pin` em 2026-12-20 17:43:24
+  (evidencia `testes-login-20261220-174324`) terminou
+  `total=19 PASS=19 FALHA=0 LIMITE=0 BLOQUEADO=0 NAO_EXECUTADO=0`, `EXIT=0`, com `MUNDO-01`
+  `em_cena=True slot=0 tilemap_falha=False visual=True dif=0.78 mean=245.3 cores=74 escuro=0.028`;
+  o PNG `conectar-em-cena.png` mostra o mapa, o personagem e o HUD, o `WYD.log` nao tem
+  `Fail to Load TileMap`, o release gravou `pos_x=2096, pos_y=2096` para `Aprendiz` e arquivos e
+  processos foram restaurados. A primeira tentativa (17:38:39) perdeu duas sessoes na abertura do
+  cliente (`processo nao apareceu: WYD`) antes do mundo e foi descartada. Provas de codigo:
+  `cargo fmt -p wyd-core -p wyd-server -- --check`, `cargo clippy -p wyd-core -p wyd-db -p
+  wyd-server --all-targets -- -D warnings`, `cargo test -p wyd-core` (20 lib + 48 unidade) e
+  `cargo test -p wyd-server --all-targets` (exit 0, incluindo `testes_conversa` e o teto de 300
+  linhas), `make doc-build` sem problemas e `git diff --check` limpo; `login/README.md` e o README
+  de automacoes atualizados. Sem mudar schema/protocolo; sem commit/push.
+
+## 37. PIN persistido no PostgreSQL com bloqueio e auditoria (2026-12-20)
+
+- **Problema:** a fatia do PIN no CPSock (`senha-numerica.md` §6) manteve o hash e as tentativas em
+  memoria/arquivo (`contas.dev`); com `WYD_DB_URL_GAME` configurada, `game.account.pin_hash`,
+  `pin_failure_count` e `pin_locked_until` nao eram usados pelo login e nao havia auditoria em
+  `ops.audit_log` (a trilha chamada de `admin_audit` no plano antigo).
+- **Pedido e regra:** implementar a persistencia do hash do PIN e o bloqueio por tentativas no
+  PostgreSQL, com auditoria, fechando a pendencia de `senha-numerica.md`; sem commit/push. O login
+  por arquivo continua como fallback quando nao ha DSN; `claim_session` antes do PIN, portal e
+  reset/autoatendimento ficam fora.
+- **Plano registrado antes do codigo:** SQL e transacao em `crates/wyd-db/src/adaptador/postgres/pin.rs`
+  expostos por `AdaptadorCore` (`pin_configurado`, `conferir_pin`, `alterar_pin`), com
+  `SELECT ... FOR UPDATE` na conta, Argon2id, 5 falhas -> 600 s, reset no PIN certo/expiracao e
+  auditoria `account.pin.register`/`account.pin.change`/`account.pin.lockout` em `ops.audit_log`
+  na mesma transacao (ator `account`, alvo `account:<id>`, detalhe sem PIN/hash); adaptador
+  `ContasComPin` no `wyd-server` usando o banco quando ha DSN e o arquivo sem DSN; testes
+  PostgreSQL reais de persistencia entre instancias, bloqueio, reset, troca, auditoria e conta
+  ausente; atualizar `senha-numerica.md` §7 e este §37; rodar `fmt`, `clippy`, testes focados e
+  `git diff --check`; sem commit/push.
+- **Implementado e medido (2026-12-20):** `crates/wyd-db/src/adaptador/postgres/pin.rs` grava
+  `game.account.pin_hash`/`pin_failure_count`/`pin_locked_until` em transacao com
+  `SELECT ... FOR UPDATE`, usa Argon2id, bloqueia na 5a falha por 600 s, zera no PIN certo ou na
+  expiracao e audita cadastro/troca/bloqueio em `ops.audit_log` na mesma transacao (ator `account`,
+  alvo `account:<id>`, detalhe sem PIN nem hash; acoes `account.pin.register`,
+  `account.pin.change`, `account.pin.lockout`). `AdaptadorCore` expoe `pin_configurado`,
+  `conferir_pin` e `alterar_pin`; `ContasComPin` em
+  `crates/wyd-server/src/adaptador/saida/postgres/contas.rs` usa o banco quando ha DSN e o
+  adaptador em arquivo quando nao ha, com falha de leitura/conta ausente fechando a entrada. Nao
+  houve migration nova (colunas e trilha ja existiam em `0005_game_account.sql` e
+  `0002_ops_audit.sql`). Testes reais:
+  `cargo test -p wyd-server --features pg --test sistema pin_pg` (1/1) e
+  `... pin_processo_pg` (1/1, processo real com cadastro pelo fio, 5 falhas, bloqueio, auditoria e
+  reinicio do processo ainda recusando o PIN correto); `cargo test -p wyd-server --all-targets`,
+  `cargo test -p wyd-db --test guarda` (2/2, teto de 300 linhas), `cargo fmt -p wyd-db -p
+  wyd-server -- --check` e `cargo clippy -p wyd-db -p wyd-server --all-targets -- -D warnings` (com
+  e sem `--features pg`) verdes. A suite PostgreSQL completa `--test sistema` teve 10/16 verdes e 6
+  falhas preexistentes fora do PIN: 4 assercoes antigas de `equip[0].effect` (o response agora
+  preenche `[qty, refine]` como `[61, 3]`/`[43, 2]`) e 2 testes que esperam `result=aceito` ao fechar
+  sem PIN, contrariando a decisao do §31. `senha-numerica.md` §6/§7 atualizados; sem commit/push.
+
+## 38. Conferir PIN nao gera hash Argon2id quando a conta ja tem PIN (2026-12-20)
+
+- **Problema:** `ContasComPin::conferir_pin`
+  (`crates/wyd-server/src/adaptador/saida/postgres/contas.rs`) gera o hash Argon2id do PIN novo em
+  toda tentativa, antes de consultar `game.account.pin_hash`; quando a conta ja tem PIN cadastrado,
+  esse hash e descartado e a conferencia paga o custo extra do Argon2id.
+- **Regra e pedido:** gerar o hash Argon2id so no cadastro da primeira entrada (quando `pin_hash` e
+  nulo) ou deixar o banco fazer isso ao gravar; manter a conferencia atual do hash existente,
+  falhas, bloqueio, reset e auditoria; sem commit/push.
+- **Plano registrado antes do codigo:** transferir a geracao do hash para o ramo
+  `pin_hash IS NULL` dentro da transacao de `crates/wyd-db/src/adaptador/postgres/pin.rs`
+  (`Argon2::default()`), ajustando `AdaptadorCore::conferir_pin` e `pin_sql::conferir` para receber
+  o PIN novo em vez do hash pronto; `ContasComPin::conferir_pin` apenas normaliza os candidatos e
+  delega, sem gerar hash; manter `alterar_pin` como esta; ampliar `pin_pg` para confirmar que o hash
+  cadastrado permanece o mesmo depois de tentativas erradas e corretas e que nao surge nova
+  auditoria de cadastro; atualizar `senha-numerica.md` §7 e este §38; rodar os testes focados de PIN
+  em PostgreSQL 17 descartavel, `fmt`, `clippy` e `git diff --check`; sem commit/push.
+- **Implementado e medido (2026-12-20):** o hash Argon2id do PIN novo passou a ser gerado somente no
+  ramo `pin_hash IS NULL` de `crates/wyd-db/src/adaptador/postgres/pin.rs`; `AdaptadorCore::conferir_pin`
+  e `pin_sql::conferir` agora recebem o PIN novo (`novo: &str`) em vez do hash pronto, e
+  `ContasComPin::conferir_pin` apenas normaliza os candidatos e delega, sem chamar
+  `hash_de_pin`; contas com PIN cadastrado mantem a conferencia do hash existente, falhas, bloqueio
+  e reset, e `alterar_pin` continua gerando o hash no servidor uma vez por troca. O teste real
+  `pin_pg` ganhou a verificacao de que `pin_hash` permanece identico depois de tentativa errada e
+  correta. Resultados em PostgreSQL 17 descartavel: `cargo test -p wyd-server --features pg --test
+  sistema pin_pg` (1/1) e `... pin_processo_pg` (1/1); `cargo test -p wyd-server --lib pin` (26/26),
+  `cargo test -p wyd-db --test guarda` (2/2), `cargo fmt -p wyd-db -p wyd-server -- --check`,
+  `cargo clippy -p wyd-db -p wyd-server --all-targets -- -D warnings` (com e sem `--features pg`) e
+  `git diff --check` verdes. `senha-numerica.md` §7 atualizado; sem commit/push.

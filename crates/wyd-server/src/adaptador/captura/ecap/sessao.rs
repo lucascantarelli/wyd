@@ -56,6 +56,9 @@ pub(super) fn esperar_cliente(
                     continue;
                 }
                 listener.set_nonblocking(false)?;
+                // No Windows o socket aceito pode herdar o modo não-bloqueante do listener;
+                // `read` devolveria `WouldBlock` e o pump trataria como EOF.
+                stream.set_nonblocking(false)?;
                 return Ok(Espera::Cliente(stream));
             }
             Err(e) if e.kind() == ErrorKind::WouldBlock => {

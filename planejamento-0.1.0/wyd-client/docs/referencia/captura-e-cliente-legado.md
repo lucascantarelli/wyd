@@ -124,7 +124,7 @@ O caminho crítico é M4: sem sessão do cliente contra um peer que responda ao 
 | Recurso | Uso | Situação |
 |---|---|---|
 | máquina Windows com o cliente 7662 | executar o cliente | existe (estação do dono) |
-| conta de teste e senha numérica em um peer que responda ao CPSock | produzir sessão capturável | **não existe**; é a entrada aberta |
+| conta de teste e senha numérica em um peer que responda ao CPSock | produzir sessão capturável | **não existe configurada para A1**; a opção A foi escolhida e exige peer local que aceite login, conta sintética e decisão sobre a credencial no bruto — ver [`pacote-de-decisao-captura-a1.md`](../specs/pacote-de-decisao-captura-a1.md) §3.1 |
 | operador nomeado na ficha de origem | assinar a captura | pendente (`LCLI-03`); o QA é Lucas Cantarelli e não é o operador |
 | PostgreSQL de desenvolvimento | variar um campo entre A e B | existe (Compose) |
 | `ECAP` e peer A1 em execução | receber a conexão | implementados; falta subir o `wyd-server` no Compose |

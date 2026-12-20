@@ -1,10 +1,11 @@
 //! Arquivo de contas de desenvolvimento do login CPSock.
 //!
-//! O binário prepara o arquivo `login:hash-argon2id` no start quando o login está ligado: se o
-//! caminho já existe e não está vazio, ele é usado sem alteração; se não existe, as contas vêm do
-//! arquivo declarado em `WYD_SERVER_ACCOUNTS_SEED` (todas as linhas `login:hash`) ou, sem ele, da
-//! conta única de `WYD_SERVER_LOGIN_USER`/`WYD_SERVER_LOGIN_PASSWORD`; só o hash é gravado. Nunca
-//! entra senha em claro no arquivo nem em log.
+//! O binário prepara o arquivo `login:hash-argon2id[:pin_hash-argon2id]` no start quando o login
+//! está ligado: se o caminho já existe e não está vazio, ele é usado sem alteração; se não existe,
+//! as contas vêm do arquivo declarado em `WYD_SERVER_ACCOUNTS_SEED` (linhas
+//! `login:hash[:pin_hash]`) ou, sem ele, da conta única de
+//! `WYD_SERVER_LOGIN_USER`/`WYD_SERVER_LOGIN_PASSWORD`/`WYD_SERVER_LOGIN_PIN`; só os hashes são
+//! gravados. Nunca entra senha ou PIN em claro no arquivo nem em log.
 
 use std::fs::{self, OpenOptions};
 use std::io::Write;
@@ -12,10 +13,11 @@ use std::path::{Path, PathBuf};
 
 use argon2::password_hash::phc::PasswordHash;
 
-use crate::adaptador::saida::arquivo::hash_de_senha;
+use crate::adaptador::saida::arquivo::{hash_de_pin, hash_de_senha};
 use crate::dominio::canal::{FeatureFlags, FEATURE_LOGIN};
+use crate::dominio::pin;
 
-use super::configuracao::{Credenciais, Login, SENHA_ENV, USUARIO_ENV};
+use super::configuracao::{Credenciais, Login, PIN_ENV, SENHA_ENV, USUARIO_ENV};
 
 /// Estado do arquivo de contas depois da preparação.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -45,6 +47,7 @@ pub(super) fn preparar(
             Path::new(&login.contas),
             &credenciais.usuario,
             &credenciais.senha,
+            &credenciais.pin,
         )?,
     };
     match estado {
@@ -94,7 +97,12 @@ fn verificar_existente(caminho: &Path) -> Result<Option<Estado>, String> {
     Ok(Some(Estado::Existentes))
 }
 
-fn garantir_arquivo(caminho: &Path, usuario: &str, senha: &str) -> Result<Estado, String> {
+fn garantir_arquivo(
+    caminho: &Path,
+    usuario: &str,
+    senha: &str,
+    pin: &str,
+) -> Result<Estado, String> {
     if let Some(estado) = verificar_existente(caminho)? {
         return Ok(estado);
     }
@@ -112,9 +120,18 @@ fn garantir_arquivo(caminho: &Path, usuario: &str, senha: &str) -> Result<Estado
     if !hash.starts_with("$argon2id$") {
         return Err("event=fatal motivo=hash_invalido".to_string());
     }
+    let linha = if pin.is_empty() {
+        format!("{usuario}:{hash}\n")
+    } else {
+        pin::normalizar(pin.as_bytes())
+            .map_err(|_| format!("event=fatal motivo=pin_invalido variavel={PIN_ENV}"))?;
+        let pin_hash =
+            hash_de_pin(pin).map_err(|erro| format!("event=fatal motivo=hash_pin erro={erro}"))?;
+        format!("{usuario}:{hash}:{pin_hash}\n")
+    };
 
     criar_pasta(caminho)?;
-    escrever_temporario(caminho, &format!("{usuario}:{hash}\n"))?;
+    escrever_temporario(caminho, &linha)?;
     Ok(Estado::Geradas)
 }
 
@@ -134,14 +151,23 @@ fn garantir_arquivo_do_seed(caminho: &Path, seed: &Path) -> Result<Estado, Strin
         if linha.is_empty() || linha.starts_with('#') {
             continue;
         }
-        let (login, hash) = linha.split_once(':').ok_or_else(|| {
+        let mut partes = linha.split(':');
+        let login = partes.next().unwrap_or("").trim();
+        let hash = partes.next().ok_or_else(|| {
             format!(
                 "event=fatal motivo=contas_seed_invalido arquivo={} linha={} motivo=esperado_login_hash",
                 seed.display(),
                 indice + 1
             )
         })?;
-        let login = login.trim();
+        let pin_hash = partes.next().map(str::trim);
+        if partes.next().is_some() {
+            return Err(format!(
+                "event=fatal motivo=contas_seed_invalido arquivo={} linha={} motivo=esperado_login_hash",
+                seed.display(),
+                indice + 1
+            ));
+        }
         let hash = hash.trim();
         if !usuario_valido(login) {
             return Err(format!(
@@ -157,7 +183,19 @@ fn garantir_arquivo_do_seed(caminho: &Path, seed: &Path) -> Result<Estado, Strin
                 indice + 1
             ));
         }
-        linhas.push(format!("{login}:{hash}\n"));
+        let mut gerada = format!("{login}:{hash}");
+        if let Some(pin_hash) = pin_hash {
+            if !pin_hash.starts_with("$argon2id$") || PasswordHash::new(pin_hash).is_err() {
+                return Err(format!(
+                    "event=fatal motivo=hash_invalido arquivo={} linha={}",
+                    seed.display(),
+                    indice + 1
+                ));
+            }
+            gerada.push(':');
+            gerada.push_str(pin_hash);
+        }
+        linhas.push(format!("{gerada}\n"));
     }
     if linhas.is_empty() {
         return Err(format!(

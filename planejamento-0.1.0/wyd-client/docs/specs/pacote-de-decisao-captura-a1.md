@@ -1,44 +1,44 @@
 # Pacote de decisão — direitos do cliente 7662 e captura A1
 
-> Pergunta: "o que o dono precisa decidir e enviar para a captura A1 do cliente 7662 poder começar, e o que o operador faz quando ela for autorizada?"
+> Pergunta: "o que já está decidido e o que falta cumprir para a captura A1 do cliente 7662 começar, e o que o operador faz quando ela for executada?"
 > Público: dono do produto, revisão jurídica, operador da captura e QA da segunda leitura
 > Dono: equipe do `wyd-client` (pacote); autorização de direitos por Lucas Cantarelli; captura A1 por `wyd-server`/QA
-> Base: [`pedido-ao-titular.md`](pedido-ao-titular.md); [`roteiro-manual-de-captura-a1.md`](../planos/roteiro-manual-de-captura-a1.md); [`endpoint-de-captura.md`](../../../wyd-server/docs/specs/endpoint-de-captura.md); [`como-capturar.md`](../../../../wyd-docs/docs/sistemas/wyd-protocol/goldens/como-capturar.md); `wyd-client/lacunas.md` `LCLI-03`/`LCLI-04`/`LCLI-05`
-> Revisado em: 2026-12-04
+> Base: [`pedido-ao-titular.md`](pedido-ao-titular.md); [`roteiro-manual-de-captura-a1.md`](../planos/roteiro-manual-de-captura-a1.md); [`endpoint-de-captura.md`](../../../wyd-server/docs/specs/endpoint-de-captura.md); [`como-capturar.md`](../../../../wyd-docs/docs/sistemas/wyd-protocol/goldens/como-capturar.md); `wyd-client/lacunas.md` `LCLI-03`/`LCLI-04`/`LCLI-05`; [`registro-do-cliente.md`](../../registro-do-cliente.md) §7.1–§7.2; `crates/wyd-server/src/adaptador/captura/{peer,ecap}/mod.rs`; `crates/wyd-protocol/src/payload/autenticacao.rs`; `wyd-client/tools/src/contas.rs`
+> Revisado em: 2026-12-19
 
-**Estado:** proposto (2026-12-04) — **pacote escrito; pedido encerrado; captura não executada.**
+**Estado:** proposto (2026-12-04; §3.1 em 2026-12-19) — **pacote escrito; pedido encerrado; captura não
+executada; entrada da A1 decidida pela opção A em §3.1, com a credencial no bruto ainda pendente.**
 Este documento não substitui o roteiro: ele amarra a decisão de uso à sequência operacional e define o
 que conta como evidência antes de qualquer execução.
 
 **Atualização de 2026-12-04:** o dono declarou o uso técnico do cliente 7662 **autorizado**, sem pedido
 formal, e a #199 foi fechada como decisão de uso — **não** como evidência documental do titular. A minuta
-abaixo fica arquivada e **não deve ser enviada**. A captura pode ser agendada, mas ainda não foi
+abaixo fica arquivada e **não deve ser enviada**. A captura pode ser preparada, mas ainda não foi
 executada; a distribuição de conteúdo do cliente continua congelada.
 
-**Recomendação:** **agendar a captura A1** com operador nomeado e QA independente, usando o runbook §4.
-Não há mais pedido a enviar; a autorização registrada é a decisão do dono. `LPRT-03`/`LPRT-06` só
-fecham com captura completa, segunda leitura e golden.
+**Recomendação:** **preparar a captura A1** com operador nomeado e QA independente, usando o runbook
+§4 depois de cumprir os pré-requisitos de §4.1. Não há pedido a enviar; a autorização registrada é a
+decisão do dono. `LPRT-03`/`LPRT-06` só fecham com captura completa, segunda leitura e golden.
 
 ## 1. Sequência recomendada
 
 ```text
 1. Dono autoriza o uso técnico e encerra o pedido formal (feito em 2026-12-04).
 2. Minuta e pacote do pedido ficam arquivados; nenhum ticket é aberto.
-3. Dono agenda operador e QA designado; o QA não pode ser quem captura.
+3. Dono prepara a entrada da opção A e agenda operador e QA designado; o QA não pode ser quem captura.
 4. Operador executa A1 (§4), o `stop`/`verify` e entrega os artefatos.
 5. QA faz a segunda leitura; só então o frame anonimizado pode virar golden.
 6. Distribuição de conteúdo continua congelada e exige decisão separada.
 ```
 
-A captura **não começa** se qualquer um destes faltar: decisão de uso registrada, operador nomeado,
-host isolado, cliente 7662 disponível e QA que não seja o operador.
+A captura **não começa** enquanto faltar qualquer pré-requisito verificável de §4.1.
 
-## 2. Minuta do pedido formal — cliente 7662
+## 2. Minuta do pedido formal — cliente 7662 (registro histórico)
 
-Esta minuta é para revisão e envio pelo **dono**, não pelo agente. Ela preserva o escopo **B —
-árvore inteira** já decidido em 2026-11-23; a captura A1 é o uso prioritário dentro do pedido, não
-uma redução silenciosa do escopo. O pedido não afirma titularidade, não interpreta a resposta e não
-considera silêncio como autorização.
+Esta minuta ficou arquivada como registro histórico e **não deve ser enviada** pelo dono nem pelo
+agente. Ela preserva o escopo **B — árvore inteira** já decidido em 2026-11-23; a captura A1 é o uso
+prioritário dentro do pedido, não uma redução silenciosa do escopo. O pedido não afirma titularidade,
+não interpreta a resposta e não considera silêncio como autorização.
 
 **Assunto:** Proveniência e autorização escrita — cliente WYD2 / With Your Destiny (build 7662)
 
@@ -79,7 +79,7 @@ considera silêncio como autorização.
 >
 > Podem responder por este canal ou indicar o contato jurídico competente. Obrigado.
 
-### 2.1 Campos que o dono preenche (não inventar)
+### 2.1 Campos do pedido — registro histórico (não preencher)
 
 | Campo | Regra |
 |---|---|
@@ -90,7 +90,7 @@ considera silêncio como autorização.
 | Data e protocolo | data do envio e número do ticket, preservados no registro de `LCLI-05` |
 | Revisão jurídica | quem revisou a minuta, quando e com quais alterações |
 
-### 2.2 O que a resposta precisa conter
+### 2.2 O que a resposta precisaria conter — registro histórico
 
 | Item | Conteúdo mínimo |
 |---|---|
@@ -104,8 +104,8 @@ considera silêncio como autorização.
 
 ## 3. Decisões do dono registradas
 
-> **Não execute esta seção:** o pedido foi encerrado e o uso técnico foi autorizado em 2026-12-04. A
-tabela fica como registro da cadeia que levou à decisão.
+> **Não execute esta tabela:** o pedido foi encerrado e o uso técnico foi autorizado em 2026-12-04. A
+tabela abaixo é registro histórico da cadeia que levou à decisão.
 
 | ID | Decisão | Recomendação | O que destrava |
 |---|---|---|---|
@@ -118,18 +118,91 @@ tabela fica como registro da cadeia que levou à decisão.
 | `D-A1-7` | O que fazer se a resposta negar? | **Registrar a negativa e não capturar**; nenhum golden do cliente 7662 é produzido | Mantém os bloqueios e evita uso não autorizado |
 
 **Estado:** `D-A1-1`–`D-A1-4` foram superadas pela decisão de 2026-12-04; `LCLI-05` fechou por decisão
-de uso e a captura pode ser agendada.
+de uso e a captura pode ser preparada, atendidos os pré-requisitos de §4.1.
+
+### 3.1 Decisão da entrada da captura A1 — opção A (2026-12-19)
+
+**Estado:** decidida pelo dono — **opção A** (conta de teste em peer que responda ao CPSock), com
+**exceção local para a credencial** autorizada em 2026-12-20; executada com o `wyd-server` local como
+peer. O bruto com credencial sintética fica restrito a `%LOCALAPPDATA%\WYD\capture`, fora do
+repositório; não é versionado, compartilhado nem promovido a golden sem a segunda leitura e a
+anonimização do `wyd-protocol` (`como-capturar.md` §8).
+
+**Decisão do dono.** O cliente 7662 só abre o CPSock depois do envio do login (`V`, registro §7.1–§7.2;
+guias §19.5). Fica registrada a escolha da **opção A — conta de teste em peer que responda ao CPSock**;
+a opção B (credencial sintética sem gravar senha/PIN) não foi escolhida. A comparação abaixo fica como
+registro da decisão (`como-capturar.md` §8; `LPRT-10`).
+
+**Decisão de 2026-12-20 (exceção local da credencial).** Para destravar a execução, o dono autorizou
+usar a conta sintética de teste local e gravar login, senha e PIN apenas no bruto em
+`%LOCALAPPDATA%\WYD\capture`, fora do repositório. O bruto não é versionado nem compartilhado. A regra
+de `como-capturar.md` §8 continua valendo para o repositório, para artefatos publicados e para golden;
+a captura local com credencial sintética é registro de trabalho, não prova aceita.
+
+**Dono da decisão:** Lucas Cantarelli (dono do produto); a regra de captura é do dono do `wyd-protocol`
+(`como-capturar.md` §8); o `wyd-client` registra. A autorização de uso de 2026-12-04 (`LCLI-05`) não é
+reaberta aqui; a distribuição de conteúdo segue congelada.
+
+**Fatos medidos que limitam a escolha (`V`):**
+
+| Fato | Evidência |
+|---|---|
+| O cliente abre o TCP só depois do login; a tela de Login sem login enviado não abriu conexão (`c2s=0`, `s2c=0`) | `registro-do-cliente.md` §7.1–§7.2; `guias-de-captura.md` §19.5 |
+| O `wyd-peer-a1` atual responde ao primeiro `HEADER` com um `HEADER` de 12 B (resposta `H`) e não valida conta, senha, PIN nem personagem. A CLI aceita `--peer` loopback externo; o `wyd-server` local já implementa login CPSock, seleção e entrada em cena com PostgreSQL; `contas` gera/confere `contas.seed`/`contas.dev` do `.env` sem imprimir senha/PIN, e o CPSock valida PIN com `AccountSecure` (`0x0FDE`) desde 2026-12-20 | `crates/wyd-server/src/adaptador/captura/peer/mod.rs`; `endpoint-de-captura.md` §6.1 e §9.2; `wyd-0.1.0.md` §1.1; `roteiro-manual-de-captura-a1.md` §4 e §12.2–§12.5; `wyd-client/tools/src/contas.rs` |
+| O `ECAP` é transparente, não interpreta nem filtra frames e grava todo `DATA` dos dois sentidos; captura completa exige primeiro `DATA` com `offset=0`, `seq`/`offset` contínuos e `verify` exit 0. O modelo `AccountLogin` carrega conta e senha; se o primeiro frame do cliente é o login, isso é `H` até a captura | `endpoint-de-captura.md` §4 e §7; `crates/wyd-server/src/adaptador/captura/ecap/mod.rs`; `crates/wyd-protocol/src/payload/autenticacao.rs`; `roteiro-manual-de-captura-a1.md` §12.5 |
+| `como-capturar.md` §8 proíbe capturar senha, PIN, token ou credencial mesmo dentro de frame, manda descartar a captura inteira e não permite remover o campo e seguir | [`como-capturar.md`](../../../../wyd-docs/docs/sistemas/wyd-protocol/goldens/como-capturar.md) §8 |
+
+**Comparação das opções (registro da decisão):**
+
+| Critério | A — conta de teste em peer que responda ao CPSock (escolhida) | B — credencial sintética sem gravar senha/PIN (não escolhida) |
+|---|---|---|
+| Peer necessário | `wyd-server` local (PostgreSQL, migrações, seeds e contas) atrás do `ECAP` com `--peer`, ou validar conta no peer (mudança em `wyd-server`); o `wyd-peer-a1` atual não valida conta | `wyd-peer-a1` atual, que responde ao primeiro `HEADER` e não precisa de conta; falta confirmar (`H`) se a resposta `H` leva a tela ao `handshake_end` |
+| Conta e segredo | Conta de teste dedicada e sintética no banco/seed local, com senha/PIN descartáveis e fora do repositório; operador digita login, senha e PIN; nada disso entra em ficha, log, captura de tela ou vídeo | Credencial sintética descartável, que não existe em conta real nem no `.env`; operador digita login, senha e PIN; nada disso entra em ficha, log, captura de tela ou vídeo |
+| Regra de credencial e aprovação | Exige decisão escrita sobre a credencial no bruto: o `ECAP` gravaria os bytes do login e `como-capturar.md` §8 proíbe credencial no bruto; sem exceção/ajuste, A não fecha o critério de prova | Exige aprovação escrita do dono do produto e do `wyd-protocol` para a sessão e para a exceção/ajuste à regra de `como-capturar.md` §8; definir se "sem gravar" vale para o bruto ou só para o artefato |
+| Mudança necessária | Reaproveita login, `--peer` e `contas` do `wyd-server`; o ambiente PostgreSQL/seeds/contas precisa ser preparado. Se estender o `wyd-peer-a1`, exige mudança e testes em `wyd-server` | O `ECAP`/CLI atuais não filtram nem omitem o login; é preciso definir e implementar (ou aprovar procedimento para) não gravar senha/PIN e descartar os frames de login antes do artefato, com mudança em spec/código/testes se necessário |
+| Efeito na prova A1 | Preserva o bruto desde o primeiro byte gravado pelo `ECAP`; pode trazer frames além do handshake do servidor local, a controlar por `handshake_end`/`stop` | Se os frames de login forem omitidos/redigidos, o primeiro `DATA` e a contiguidade podem deixar de valer como estão; o dono do protocolo precisa decidir se A1 ainda prova "desde o primeiro byte" e registrar a limitação do `verify`/hash |
+| Custo operacional | Maior: subir PostgreSQL/seeds, preparar contas e `WYD_SERVER_*`/`WYD_DB_URL_GAME` locais, ligar o peer e passar `--peer` ao `ECAP`; sem rota de produção | Menor em infraestrutura: sem banco, sem conta e com o peer mínimo; maior em mudança de ferramenta/política e em risco de aceitação do golden |
+
+**O que cada opção exige:**
+
+- **A:** (1) peer local que aceite login: `wyd-server` local com PostgreSQL, migrações, seeds e canais
+  atrás do `ECAP` via `--peer`, ou validação de conta no peer com mudança em `wyd-server`; (2) conta de
+  teste dedicada e sintética, fora do repositório, com senha/PIN descartáveis e nunca registrados;
+  (3) decisão escrita e procedimento/mecanismo para que a credencial do login não fique em artefato
+  (o `ECAP` gravaria esses bytes); (4) confirmar em sessão (`H`) que o login leva ao `handshake_end` e a
+  A1 completa; (5) operador nomeado, QA independente, host isolado, backup/restauração, porta 8281
+  livre, ficha datada, `verify` exit 0, `client_changed=false` e segunda leitura.
+
+- **B:** (1) aprovação escrita do dono do produto e do `wyd-protocol` para a sessão com credencial sintética e
+  para a exceção/ajuste a `como-capturar.md` §8, com a redação da regra e as condições; (2) credencial
+  sintética descartável, fora de conta real e do `.env`, nunca registrada, com tela mascarada;
+  (3) definir se "sem gravar" vale para o bruto ou para o artefato e quem garante isso; hoje o `ECAP`
+  grava todos os bytes e não filtra; (4) se os frames de login forem omitidos/redigidos, acordar com o
+  `wyd-protocol` como A1 continua válida apesar do primeiro `DATA`/contiguidade do `verify`, registrar
+  a limitação e atualizar spec/código/testes; (5) confirmar (`H`) que o `wyd-peer-a1` atual leva ao
+  `handshake_end`; (6) os mesmos requisitos operacionais de A.
+
+**O que ainda não foi medido (`H`):** se o login em um peer local que aceite conta leva a tela até
+`handshake_end` e entrega uma captura A1 completa sem outras ações; e como a credencial do login será
+mantida fora do bruto/artefato nas evidências publicadas. O `wyd-peer-a1` atual não valida conta e não
+atende à opção A sem mudança. Só uma sessão executada depois de cumpridos os requisitos da opção A
+mede isso.
 
 ## 4. Runbook do operador — captura A1 e segunda leitura
 
-Este é um checklist para executar **depois** da autorização. Não execute a captura para "ver se
-funciona": uma sessão sem autorização, operador nomeado e QA designado não produz evidência válida.
+Este é um checklist para executar **depois da decisão de uso de 2026-12-04 (`LCLI-05`), com a opção A
+de §3.1 e os pré-requisitos abaixo atendidos**. O pedido ao titular foi arquivado e não enviado; não se
+exige resposta do titular. A decisão de uso não autoriza distribuição de conteúdo. Não execute a
+captura para "ver se funciona": uma sessão sem operador nomeado, QA designado e os demais
+pré-requisitos não produz evidência válida.
 
 ### 4.1 Pré-requisitos verificáveis
 
 | Item | Verificação | Se falhar |
 |---|---|---|
-| Autorização aplicável | resposta do titular registrada e classificada pela revisão jurídica | **Pare**; não abra o cliente |
+| Autorização aplicável | decisão de uso do dono registrada em 2026-12-04 (`LCLI-05`); pedido ao titular arquivado e não enviado, sem resposta do titular exigida | **Pare**; não abra o cliente sem a decisão registrada |
+| Entrada da A1 (opção A) | peer local que aceite login e conta de teste sintética, fora do repositório; o `wyd-peer-a1` atual não valida conta e não atende à opção A sem mudança | **Pare**; prepare o peer validador e a conta antes de abrir o cliente |
+| Credencial no bruto | exceção local de 2026-12-20 registrada em §3.1: credencial sintética só no bruto local fora do repositório; nunca versionar nem publicar | **Pare**; sem a decisão, não digite credencial |
 | Operador nomeado | nome na ficha e ciência de que não assina a segunda leitura | **Pare**; escolha outro operador |
 | QA designado | pessoa diferente do operador, nomeada antes da captura | **Pare**; sem segunda leitura não há prova |
 | Cliente autorizado | build 7662 no caminho aprovado; SHA-256 medido | **Pare**; não use outra build |
@@ -144,22 +217,24 @@ funciona": uma sessão sem autorização, operador nomeado e QA designado não p
 $repo = "D:\dolorestec\wyd2"
 $raiz = Join-Path $env:LOCALAPPDATA "WYD\capture"
 $sessao = "a1-7662-AAAA-MM-DD"
-$ecap = Join-Path $repo "crates\wyd-server\target\debug\wyd-capture-endpoint.exe"
-$peer = Join-Path $repo "crates\wyd-server\target\debug\wyd-peer-a1.exe"
-$cli  = Join-Path $repo "wyd-client\tools\target\debug\wyd-captura.exe"
+$ecap = Join-Path $repo "target\debug\wyd-capture-endpoint.exe"
+$cli  = Join-Path $repo "target\debug\wyd-captura.exe"
 $dir  = Join-Path $raiz $sessao
 ```
 
-Compile o ECAP, o peer e a CLI antes de iniciar:
+Compile o ECAP, o `wyd-server` local (peer que aceita login) e a CLI antes de iniciar:
 
 ```powershell
-cargo build --manifest-path crates\wyd-server\Cargo.toml --bin wyd-capture-endpoint --bin wyd-peer-a1
+cargo build --manifest-path crates\wyd-server\Cargo.toml --bin wyd-capture-endpoint --bin wyd-server
 cargo build --manifest-path wyd-client\tools\Cargo.toml
-Get-FileHash $ecap, $peer, $cli -Algorithm SHA256
+Get-FileHash $ecap, $cli -Algorithm SHA256
 ```
 
-O `start` mede o SHA-256 e o tamanho do cliente **antes** de abrir a sessão e grava o backup. Não
-inicie o cliente antes do evento `ready`.
+A opção A exige peer local que aceite login; o `wyd-peer-a1` atual não valida conta. Prepare o
+`wyd-server` local com PostgreSQL, migrações, seeds e conta de teste sintética conforme o
+[`roteiro-manual-de-captura-a1.md`](../planos/roteiro-manual-de-captura-a1.md) §12.2–§12.3, e suba um
+canal antes do `start`. O `start` mede o SHA-256 e o tamanho do cliente **antes** de abrir a sessão e
+grava o backup. Não inicie o cliente antes do evento `ready`.
 
 ### 4.3 Iniciar a sessão
 
@@ -169,18 +244,20 @@ inicie o cliente antes do evento `ready`.
   --client-dir "C:\caminho\autorizado\client" `
   --adapter serverlist-7662 `
   --listen 127.0.0.1:8281 `
+  --peer 127.0.0.1:<porta-do-peer-A> `
   --capture-root $raiz --session-id $sessao `
   --ecap $ecap --operator "NOME-DO-OPERADOR"
 ```
 
-`--peer` é omitido de propósito: sem ele, o `start` sobe o `wyd-peer-a1` ao lado do ECAP, lê a porta
-efêmera do `ready` e a repassa ao endpoint. Só use `--peer-bin` se o peer não estiver ao lado do ECAP.
-Não use `--peer` para apontar um peer que você não verificou.
+A opção A usa `--peer` para apontar o peer local que aceite login (por exemplo, o CPSock de um canal
+do `wyd-server` local preparado em §4.2). Com `--peer`, o `start` **não** sobe o `wyd-peer-a1` e não
+imprime `peer_started`; a porta do peer precisa estar escutando em loopback antes do `start`. Não use
+`--peer` para apontar um peer que você não verificou; `--peer-bin` só serve para um peer local que
+aceite login.
 
 **Saídas esperadas, nesta ordem:**
 
 ```text
-{"event":"peer_started","peer":"127.0.0.1:<porta>"}
 {"event":"adapted",...}          # só com --adapter
 {"event":"ready","listen":"127.0.0.1:8281",...}
 {"event":"started","pid":<pid>,...}
@@ -200,6 +277,10 @@ Esperado: a célula 0 do grupo 1 é uma URL de status e as células 1 e 2 do gru
 adaptação foi errada: rode `abort` e comece de novo.
 
 ### 4.5 Executar a captura (operador, manualmente)
+
+> **Credencial da opção A:** a exceção local de 2026-12-20 (§3.1) permite digitar login, senha e PIN da
+> conta sintética para gerar o bruto local em `%LOCALAPPDATA%\WYD\capture`; não copie credencial para
+> ficha, log, screenshot, vídeo ou repositório.
 
 1. Abra o cliente 7662 **elevado**, no caminho autorizado, e pare na tela de seleção de servidor.
 2. Grave um screenshot dessa tela com data/hora visível.
@@ -469,23 +550,20 @@ O QA para e registra o motivo, sem tentar “consertar” a captura, se:
 - o bruto ou a ficha contém credencial, dado de terceiro ou conteúdo de produção;
 - o parecer precisaria de um byte que não está no bruto ou na tela.
 
-## 5. O que cada resposta do titular destrava
+## 5. Pedido ao titular — registro histórico (arquivado)
 
-| Resposta | Captura A1 | Distribuição | Efeito nos bloqueios |
-|---|---|---|---|
-| Autoriza captura e segunda leitura, mas não distribuição | **pode começar**, com operador/QA e escopo registrados | não | Destrava a prova de fio; `LPRT-03` pode fechar após golden, `LPRT-06` continua |
-| Autoriza a árvore inteira (escopo B) | **pode começar**, respeitando as condições | conforme os itens autorizados | Permite planejar distribuição; cada item ainda precisa de registro |
-| Confirma só proveniência | **não começa** até a revisão jurídica dizer que a captura está coberta | não | Não destrava; registra a limitação |
-| Condiciona | **só começa** se a condição for satisfeita e registrada | conforme a condição | Revisão jurídica decide; condição não atendida mantém bloqueio |
-| Nega | **não começa** | não | Mantém `LPRT-03`/`LPRT-06` e `LCLI-05` bloqueados |
-| Diz que não é o titular | **não começa**; redirecionar ao titular indicado | não | Reinicia a busca de titular; nada é presumido |
-| Silêncio | **não começa** | não | Silêncio não é autorização; follow-up e escalada |
+O pedido de `Q-IP-1`/`Q-IP-2` foi encerrado em 2026-12-04, sem envio e sem resposta do titular. A
+decisão de uso registrada é a autorização aplicável (`LCLI-05`) e não autoriza distribuição de
+conteúdo. A tabela de respostas possíveis do titular não se aplica mais; o histórico do pedido fica em
+[`pedido-ao-titular.md`](pedido-ao-titular.md).
 
 ## 6. Critérios de parada
 
 Pare a captura e registre o motivo, sem tentar "resolver" na hora, se:
 
-- o cliente pedir conta, personagem, senha, PIN ou conexão com servidor real;
+- o cliente pedir conta, senha ou PIN fora da conta de teste sintética da opção A, ou pedir conexão
+  com servidor real;
+- aparecer credencial no bruto/artefato fora do procedimento registrado em §4.1;
 - aparecer tráfego de terceiro, produção ou dado pessoal no bruto;
 - o `ready` não estiver em `127.0.0.1:8281`;
 - `client_changed=true` ou o SHA-256 do cliente mudar durante a sessão;
@@ -498,13 +576,17 @@ transforme o bruto em golden.
 
 ## 7. Fechamento e rastreabilidade
 
-| Issue | O que este pacote entrega | Quando fecha |
+A #199 está fechada desde 2026-12-04 por decisão de uso (`LCLI-05`), sem pedido nem resposta do
+titular; a linha dela é registro histórico. As demais linhas registram pendências e destravamentos
+atuais.
+
+| Issue | O que este pacote entrega | Situação |
 |---|---|---|
-| #199 | minuta revisada, protocolo do pedido e resposta itemizada | só com a resposta registrada em `LCLI-05` |
-| #321 | peer A1 e captura completa com segunda leitura | só após `complete=true` e QA assinar |
-| #172–#181 | prova de fio que destrava as fatias do protocolo | só após golden anonimizado e catálogo |
+| #199 | registro histórico: pedido arquivado e decisão de uso registrada | **fechada em 2026-12-04** por decisão de uso, sem evidência documental do titular |
+| #321 | peer A1 e captura completa com segunda leitura | aberta; fecha só após `complete=true` e QA assinar |
+| #172–#181 | prova de fio que destrava as fatias do protocolo | aberta; fecha só após golden anonimizado e catálogo |
 | #118/#121, #158, #144, #294 | não são destravadas por este pacote | continuam com seus donos |
 
 Este pacote **não** envia o pedido, **não** abre ticket, **não** executa a captura, **não** cria
-golden e **não** promove página de `proposto` para `aceito`. Ele fecha apenas quando o dono registrar
-o envio e a resposta, e quando o QA assinar a segunda leitura.
+golden e **não** promove página de `proposto` para `aceito`. A #199 é registro histórico; a captura
+segue condicionada aos pré-requisitos de §4.1 e à segunda leitura do QA.

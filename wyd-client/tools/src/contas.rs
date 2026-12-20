@@ -1,19 +1,19 @@
 //! Gera e confere os arquivos de contas do CPSock a partir do `.env`.
 //!
-//! O CPSock usa `login:hash-argon2id`, sem PIN. O comando lê as credenciais de
-//! `WYD_SERVER_LOGIN_USER`/`WYD_SERVER_LOGIN_PASSWORD` e
-//! `WYD_ADMIN_ACCOUNTS`/`WYD_ADMIN_ACCOUNTS_PASSWORD` no `.env` e grava o mesmo conteúdo em
-//! `contas.seed` e `contas.dev`; senha e PIN nunca são escritos em claro nem logados. Os PINs de
-//! `WYD_SERVER_LOGIN_PIN` e `WYD_ADMIN_ACCOUNTS_PIN` são validados como parte do ambiente de
-//! captura, mas não entram nos arquivos do CPSock, que não valida PIN no login.
+//! O CPSock usa `login:senha_hash:pin_hash` (`argon2id` nos dois hashes). O comando lê as
+//! credenciais de `WYD_SERVER_LOGIN_USER`/`WYD_SERVER_LOGIN_PASSWORD`/`WYD_SERVER_LOGIN_PIN` e
+//! `WYD_ADMIN_ACCOUNTS`/`WYD_ADMIN_ACCOUNTS_PASSWORD`/`WYD_ADMIN_ACCOUNTS_PIN` no `.env` e grava
+//! o mesmo conteúdo em `contas.seed` e `contas.dev`; senha e PIN nunca são escritos em claro nem
+//! logados. O handler `_MSG_AccountSecure` (`0x0FDE`) valida o PIN contra esse hash.
 
 use std::collections::{BTreeMap, HashSet};
 use std::fmt::{self, Write as _};
 use std::fs;
 use std::path::{Path, PathBuf};
 
-use wyd_server::adaptador::saida::arquivo::{hash_de_senha, Contas};
+use wyd_server::adaptador::saida::arquivo::{hash_de_pin, hash_de_senha, Contas};
 use wyd_server::dominio::login::normalizar_login;
+use wyd_server::dominio::pin::ResultadoPin;
 use wyd_server::porta::contas::FonteContas;
 
 /// Nome padrão do arquivo de ambiente lido pelo comando.
@@ -33,6 +33,7 @@ const VAR_ADMIN_PIN: &str = "WYD_ADMIN_ACCOUNTS_PIN";
 struct Conta {
     login: String,
     senha: String,
+    pin: String,
 }
 
 impl fmt::Debug for Conta {
@@ -40,6 +41,7 @@ impl fmt::Debug for Conta {
         f.debug_struct("Conta")
             .field("login", &self.login)
             .field("senha", &"<omitida>")
+            .field("pin", &"<omitido>")
             .finish()
     }
 }
@@ -99,12 +101,14 @@ fn obrigatorio<'a>(env: &'a BTreeMap<String, String>, chave: &str) -> Result<&'a
         .ok_or_else(|| format!("{chave} ausente ou vazio no .env"))
 }
 
-fn validar_pin(env: &BTreeMap<String, String>, chave: &str) -> Result<(), String> {
+fn validar_pin(env: &BTreeMap<String, String>, chave: &str) -> Result<String, String> {
     let pin = obrigatorio(env, chave)?;
-    if !pin.chars().all(|c| c.is_ascii_digit()) {
-        return Err(format!("{chave} deve conter somente dígitos no .env"));
+    if !(4..=6).contains(&pin.len()) || !pin.chars().all(|c| c.is_ascii_digit()) {
+        return Err(format!(
+            "{chave} deve conter de 4 a 6 dígitos ASCII no .env"
+        ));
     }
-    Ok(())
+    Ok(pin.to_string())
 }
 
 fn login_valido(login: &str) -> bool {
@@ -122,7 +126,7 @@ fn contas_do_env(env: &BTreeMap<String, String>) -> Result<Vec<Conta>, String> {
         ));
     }
     let senha = obrigatorio(env, VAR_SENHA)?.to_string();
-    validar_pin(env, VAR_PIN)?;
+    let pin = validar_pin(env, VAR_PIN)?;
 
     let lista = obrigatorio(env, VAR_ADMIN_ACCOUNTS)?;
     let admins: Vec<String> = serde_json::from_str(lista)
@@ -131,15 +135,17 @@ fn contas_do_env(env: &BTreeMap<String, String>) -> Result<Vec<Conta>, String> {
         return Err(format!("{VAR_ADMIN_ACCOUNTS} deve ter de 1 a 5 logins"));
     }
     let senha_admin = obrigatorio(env, VAR_ADMIN_PASSWORD)?.to_string();
-    validar_pin(env, VAR_ADMIN_PIN)?;
+    let pin_admin = validar_pin(env, VAR_ADMIN_PIN)?;
 
     let mut contas = Vec::with_capacity(1 + admins.len());
     let mut vistos = HashSet::new();
-    for (login, senha_conta) in std::iter::once((usuario.as_str(), senha.as_str())).chain(
-        admins
-            .iter()
-            .map(|login| (login.as_str(), senha_admin.as_str())),
-    ) {
+    for (login, senha_conta, pin_conta) in
+        std::iter::once((usuario.as_str(), senha.as_str(), pin.as_str())).chain(
+            admins
+                .iter()
+                .map(|login| (login.as_str(), senha_admin.as_str(), pin_admin.as_str())),
+        )
+    {
         if !login_valido(login) {
             return Err(format!(
                 "login inválido no .env: {login:?} (até 16 bytes, sem ':' nem controle)"
@@ -151,6 +157,7 @@ fn contas_do_env(env: &BTreeMap<String, String>) -> Result<Vec<Conta>, String> {
         contas.push(Conta {
             login: login.to_string(),
             senha: senha_conta.to_string(),
+            pin: pin_conta.to_string(),
         });
     }
     Ok(contas)
@@ -161,7 +168,9 @@ fn gerar_conteudo(contas: &[Conta]) -> Result<String, String> {
     for conta in contas {
         let hash = hash_de_senha(&conta.senha)
             .map_err(|erro| format!("falha ao gerar hash de {}: {erro}", conta.login))?;
-        let _ = writeln!(saida, "{}:{hash}", conta.login);
+        let pin_hash = hash_de_pin(&conta.pin)
+            .map_err(|erro| format!("falha ao gerar hash de PIN de {}: {erro}", conta.login))?;
+        let _ = writeln!(saida, "{}:{hash}:{pin_hash}", conta.login);
     }
     Ok(saida)
 }
@@ -204,6 +213,25 @@ fn verificar_arquivo(caminho: &Path, contas: &[Conta]) -> Result<usize, String> 
                 recusa.como_str()
             )
         })?;
+        match FonteContas::conferir_pin(&fonte, &conta.login, conta.pin.as_bytes()) {
+            Ok(ResultadoPin::Conferido) => {}
+            Ok(outro) => {
+                return Err(format!(
+                    "{} não conferiu o PIN de {} (resultado={})",
+                    caminho.display(),
+                    conta.login,
+                    outro.como_str()
+                ));
+            }
+            Err(erro) => {
+                return Err(format!(
+                    "{} recusou o PIN de {}: {}",
+                    caminho.display(),
+                    conta.login,
+                    erro.como_str()
+                ));
+            }
+        }
     }
     Ok(total)
 }
@@ -283,8 +311,11 @@ mod testes {
         let logins: Vec<&str> = contas.iter().map(|conta| conta.login.as_str()).collect();
         assert_eq!(logins, ["teste01", "gm-um", "gm-dois"]);
         assert_eq!(contas[0].senha, "senha-fixture-1");
+        assert_eq!(contas[0].pin, "4321");
         assert_eq!(contas[1].senha, "senha-fixture-2");
+        assert_eq!(contas[1].pin, "9876");
         assert_eq!(contas[2].senha, "senha-fixture-2");
+        assert_eq!(contas[2].pin, "9876");
     }
 
     #[test]
@@ -308,6 +339,11 @@ mod testes {
         env.remove(VAR_PIN);
         let erro = contas_do_env(&env).expect_err("PIN ausente");
         assert!(erro.contains(VAR_PIN), "{erro}");
+
+        let mut env = env_fixture();
+        env.insert(VAR_PIN.to_string(), "123".to_string());
+        let erro = contas_do_env(&env).expect_err("PIN curto");
+        assert!(erro.contains("4 a 6"), "{erro}");
     }
 
     #[test]
@@ -323,9 +359,16 @@ mod testes {
                 "senha do .env deveria autenticar {}",
                 conta.login
             );
+            assert_eq!(
+                FonteContas::conferir_pin(&fonte, &conta.login, conta.pin.as_bytes()),
+                Ok(ResultadoPin::Conferido),
+                "PIN do .env deveria conferir em {}",
+                conta.login
+            );
         }
         assert!(FonteContas::conferir(&fonte, "teste01", b"senha-errada").is_err());
         assert!(!conteudo.contains("senha-fixture"));
-        assert!(!conteudo.contains("4321"));
+        assert!(!conteudo.lines().any(|linha| linha.contains(":4321:")));
+        assert!(!conteudo.lines().any(|linha| linha.contains(":9876:")));
     }
 }
