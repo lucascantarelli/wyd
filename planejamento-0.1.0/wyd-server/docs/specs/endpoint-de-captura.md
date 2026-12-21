@@ -11,14 +11,16 @@ técnico do endpoint de captura. O peer que completa o handshake em A1 foi **dec
 `Q-SRV-5`/`LSRV-05` como opção **C, com quarentena** (servidor de referência de `referência do jogo` como harness
 local); a medição de 2026-11-23 **reprovou a condição** dessa opção e A1 passa a depender da **opção A**
 (§9.1). A implementação existe no `wyd-server` (`wyd-capture-endpoint`, `wyd-peer-a1`) e no
-`wyd-client/tools` (`wyd-captura`), com testes; **a captura real do cliente 7662, a segunda leitura e o
-golden não foram executados** (§9.2). A spec permanece `proposta` como documento até a revisão editorial.
+`wyd-client/tools` (`wyd-captura`), com testes; **capturas reais executadas em 2026-12-20/21 (A1 completa em
+`a1-7662-2026-12-21-01`; `registro-do-cliente.md` §7.3), mas a segunda leitura e o golden não foram
+executados** (§9.2). A spec permanece `proposta` como documento até a revisão editorial.
 
 **A1 autorizada em 2026-11-23 (resposta A):** implementar o peer da opção A com handshake mínimo local, o
 `ECAP` e a CLI, e executar a captura A1. O peer, o `ECAP` e a CLI foram implementados em 2026-12-03; a
-captura A1 real continua pendente. `LPRT-03` e `LPRT-06` fecharam em 2026-12-16 como decisão de
-escopo/registro; a captura completa, a segunda leitura e o golden seguem evidência operacional pendente
-(as capturas B/C dependem do seed sintético).
+captura A1 completa foi executada em 2026-12-21 (`a1-7662-2026-12-21-01`, `complete=true`, `verify` exit 0)
+e as sessões F-login/F-personagem/F-cena em 2026-12-20. `LPRT-03` e `LPRT-06` fecharam em 2026-12-16 como
+decisão de escopo/registro; a segunda leitura independente e o golden seguem pendentes (as capturas B/C
+dependem do seed sintético; `registro-do-cliente.md` §7.3).
 
 ## 0. Como ler: FECHADO e ABERTO
 
@@ -37,11 +39,11 @@ não pode ser implementado por suposição.
 | 1. Nomes e fronteira | **FECHADO nesta spec** | nada; `EPROD` e `ECAP` são nomes distintos |
 | 2. Topologia | **FECHADO nesta spec** | peer definido em `Q-SRV-5`, mas a condição de C foi reprovada (§9.1): vale o peer da opção A |
 | 3. Listener e ciclo de vida | **FECHADO nesta spec** | nada de decisão; implementado em 2026-12-03; falta a captura real |
-| 4. Gravação | **FECHADO nesta spec** | implementado em 2026-12-03; formato e local definidos; falta a captura real |
-| 5. Segurança verificável | **FECHADO nesta spec** | implementado e provado por testes sintéticos; falta a captura real; o peer é o da opção A, porque a condição da opção C foi reprovada (§9.1) |
+| 4. Gravação | **FECHADO nesta spec** | implementado em 2026-12-03; formato e local definidos; capturas reais executadas em 2026-12-20/21; falta aceite |
+| 5. Segurança verificável | **FECHADO nesta spec** | implementado e provado por testes sintéticos; capturas reais executadas em 2026-12-20/21 (0 aceitas); o peer usado é o da opção A, porque a condição da opção C foi reprovada (§9.1) |
 | 6. Controle pela CLI | **FECHADO nesta spec** | adaptador do serverlist implementado (`LCLI-04`); formato do serverlist em `LLCH-02`/`X11`; build-alvo fixado em `LPRT-09` (2026-11-23) |
-| 7. Captura completa | **FECHADO nesta spec** | falta executar A1 depois de 2, 3 e 6 |
-| 8. DoD e issue | **FECHADO nesta spec** | implementação feita em 2026-12-03; issue não criada; captura real pendente |
+| 7. Captura completa | **FECHADO nesta spec** | A1 completa executada em 2026-12-21 (`a1-7662-2026-12-21-01`, `verify` exit 0); falta segunda leitura independente e aceite |
+| 8. DoD e issue | **FECHADO nesta spec** | implementação feita em 2026-12-03; issue não criada; capturas reais executadas em 2026-12-20/21; aceite/golden pendentes |
 | 9. Peer de A1 | **DECIDIDO em C, condição reprovada** (medição de 2026-11-23) | §9.1: clone limpo não tem o peer, boot exige `MIGRATIONS_DIR` e a verificação espera 12000; A1 passa a depender de A |
 
 ## 1. Nomes e fronteira

@@ -45,7 +45,7 @@ fn aguardar_arquivo(caminho: &Path) -> String {
 #[test]
 fn processo_filho_encerrado_e_recolhido_sem_zumbi() {
     let dir = tempfile::tempdir().expect("temporário");
-    let pid = ProcessoLocal
+    let pid = ProcessoLocal::default()
         .iniciar(
             Path::new("/bin/sh"),
             &["-c".to_string(), "exit 0".to_string()],
@@ -61,7 +61,7 @@ fn processo_filho_nao_herda_entrada_saida_do_launcher() {
     let dir = tempfile::tempdir().expect("temporário");
     let marcador = dir.path().join("fds.txt");
     let script = "p=$$\nreadlink /proc/$p/fd/0 > \"$1\"\nreadlink /proc/$p/fd/1 >> \"$1\"\nreadlink /proc/$p/fd/2 >> \"$1\"";
-    let _pid = ProcessoLocal
+    let _pid = ProcessoLocal::default()
         .iniciar(
             Path::new("/bin/sh"),
             &[

@@ -328,11 +328,18 @@ que esperam `result=aceito` após fechar sem PIN, comportamento alterado por `la
 
 **Ajuste de 2026-12-20 (V):** `ContasComPin::conferir_pin` deixou de gerar o hash Argon2id antes de
 consultar o banco. O hash do PIN novo agora é gerado somente no ramo `pin_hash IS NULL` de
-`crates/wyd-db/src/adaptador/postgres/pin.rs` (primeiro cadastro), e
-`AdaptadorCore::conferir_pin`/`pin_sql::conferir` recebem o PIN novo em vez do hash pronto; contas
-com PIN cadastrado só verificam o hash existente. `alterar_pin` continua recebendo o hash gerado pelo
-servidor no momento da troca. Medido em PostgreSQL 17 descartável: `pin_pg` 1/1 (o `pin_hash`
-cadastrado permanece o mesmo após tentativa errada e correta) e `pin_processo_pg` 1/1; `cargo test
--p wyd-server --lib pin` 26/26, `cargo test -p wyd-db --test guarda` 2/2, `cargo fmt -p wyd-db -p
-wyd-server -- --check`, `cargo clippy -p wyd-db -p wyd-server --all-targets -- -D warnings` (com e
-sem `--features pg`) e `git diff --check` verdes. Sem commit/push.
+`crates/wyd-db/src/adaptador/postgres/pin.rs` (primeiro cadastro), dentro da transação com
+`SELECT ... FOR UPDATE` na conta: isso serializa tentativas concorrentes de primeiro cadastro, e só
+a transação que vê `pin_hash` nulo gera o hash e grava um único `account.pin.register`; as demais
+esperam a trava e conferem o hash já gravado. Falha ao gerar o hash é recusa sem escrita
+(`Incorreto`). `AdaptadorCore::conferir_pin`/`pin_sql::conferir` recebem só os candidatos
+normalizados; o último candidato é o PIN novo usado no primeiro cadastro, sem parâmetro duplicado
+(`novo` removido). Contas com PIN cadastrado só verificam o hash existente, inclusive quando o hash
+gravado não é parseável (recusa sem sobrescrever). `alterar_pin` continua recebendo o hash gerado
+pelo servidor no momento da troca. Medido em PostgreSQL 17 descartável: `pin_pg` 3/3 (hash
+permanece o mesmo após tentativa errada e correta, sem nova auditoria de cadastro; cadastro
+concorrente com um único hash e uma única auditoria; hash inválido no banco é recusado e
+preservado) e `pin_processo_pg` 1/1; `cargo test -p wyd-server --lib pin` 26/26, `cargo test -p
+wyd-db --test guarda` 2/2, `cargo fmt -p wyd-db -p wyd-server -- --check`, `cargo clippy -p wyd-db -p
+wyd-server --all-targets -- -D warnings` (com e sem `--features pg`) e `git diff --check` verdes.
+Sem commit/push.

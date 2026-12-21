@@ -14,6 +14,12 @@
 > limpeza das bombas, linha limitada e atendimento concorrente); o estado corrente e a fila estão no
 > final da página.
 
+> **Atualização 2026-12-21 (`V`):** as capturas reais foram executadas em 2026-12-20/21 (32 sessões com
+> bruto: 16 A1 antigas incompletas, 1 A1 completa nova, 10 F-login incompletas, 2 diagnósticos, 3 F
+> completas — F-login 13, F-personagem 14, F-cena 15; 4 completas, 0 aceitas; A1 completa em
+> `a1-7662-2026-12-21-01`, `verify` exit 0). A segunda leitura independente e o golden seguem pendentes;
+> o estado corrente e a fila estão no final da página (`wyd-client/registro-do-cliente.md` §7.3).
+
 ## 0. Como ler
 
 Estados: **fechada** (com evidência citada) e **bloqueada** (falta decisão, execução ou evidência; a
@@ -59,9 +65,9 @@ Entra em loopback, fora de produção, com **versão e hash** na ficha, sem cóp
 do peer marcados como `H`; não se conclui comportamento do servidor novo a partir dele.
 
 **A1 autorizada em 2026-11-23 (resposta A).** Não é nova lacuna: o dono autorizou implementar o peer da
-opção A com handshake mínimo local, o `ECAP` e a CLI, e executar a captura A1. `LPRT-03` continua bloqueada
-até a captura completa e a segunda leitura; `LPRT-06` continua dependente das capturas B/C e do seed
-sintético. A contagem do sistema permanece **5 = 0/0/5**.
+opção A com handshake mínimo local, o `ECAP` e a CLI, e executar a captura A1. Na data, `LPRT-03` seguia
+bloqueada até a captura completa e a segunda leitura e `LPRT-06` seguia dependente das capturas B/C e do
+seed sintético. A contagem do sistema permanecia **5 = 0/0/5**.
 
 **A condição de C foi medida e reprovada em 2026-11-23** (`docs/specs/endpoint-de-captura.md` §9.1):
 `referência do jogo` está no `.gitignore` e `git ls-files acervo de referência do jogo` devolve 0 arquivos, então clone limpo não
@@ -1367,14 +1373,91 @@ aplicar o contrato completo de `G-05` (`planejamento-0.1.0/wyd-core/docs/specs/f
   auditoria de cadastro; atualizar `senha-numerica.md` §7 e este §38; rodar os testes focados de PIN
   em PostgreSQL 17 descartavel, `fmt`, `clippy` e `git diff --check`; sem commit/push.
 - **Implementado e medido (2026-12-20):** o hash Argon2id do PIN novo passou a ser gerado somente no
-  ramo `pin_hash IS NULL` de `crates/wyd-db/src/adaptador/postgres/pin.rs`; `AdaptadorCore::conferir_pin`
-  e `pin_sql::conferir` agora recebem o PIN novo (`novo: &str`) em vez do hash pronto, e
-  `ContasComPin::conferir_pin` apenas normaliza os candidatos e delega, sem chamar
+  ramo `pin_hash IS NULL` de `crates/wyd-db/src/adaptador/postgres/pin.rs`, dentro da transacao com
+  `SELECT ... FOR UPDATE` na conta: o primeiro cadastro fica serializado, apenas uma transacao gera
+  o hash e registra `account.pin.register`, e as concorrentes esperam a trava e conferem o hash
+  gravado; falha de hash vira `Incorreto` sem escrita. `AdaptadorCore::conferir_pin` e
+  `pin_sql::conferir` recebem so os candidatos normalizados (o ultimo e o PIN novo do primeiro
+  cadastro; o parametro redundante `novo` e o erro sintetico `sqlx::Error::Protocol` foram
+  removidos), e `ContasComPin::conferir_pin` apenas normaliza os candidatos e delega, sem chamar
   `hash_de_pin`; contas com PIN cadastrado mantem a conferencia do hash existente, falhas, bloqueio
   e reset, e `alterar_pin` continua gerando o hash no servidor uma vez por troca. O teste real
-  `pin_pg` ganhou a verificacao de que `pin_hash` permanece identico depois de tentativa errada e
-  correta. Resultados em PostgreSQL 17 descartavel: `cargo test -p wyd-server --features pg --test
-  sistema pin_pg` (1/1) e `... pin_processo_pg` (1/1); `cargo test -p wyd-server --lib pin` (26/26),
-  `cargo test -p wyd-db --test guarda` (2/2), `cargo fmt -p wyd-db -p wyd-server -- --check`,
-  `cargo clippy -p wyd-db -p wyd-server --all-targets -- -D warnings` (com e sem `--features pg`) e
-  `git diff --check` verdes. `senha-numerica.md` §7 atualizado; sem commit/push.
+  `pin_pg` ganhou tres casos: o `pin_hash` permanece identico depois de tentativa errada e correta
+  sem nova auditoria de cadastro; cadastro concorrente do mesmo login/PIN devolve um `Cadastrado` e
+  um `Conferido`, com um unico hash e uma unica auditoria; e `pin_hash` com prefixo argon2id mas
+  invalido e recusado sem sobrescrita. Resultados em PostgreSQL 17 descartavel: `cargo test -p
+  wyd-server --features pg --test sistema pin_pg` (3/3) e `... pin_processo_pg` (1/1); `cargo test
+  -p wyd-server --lib pin` (26/26), `cargo test -p wyd-db --test guarda` (2/2), `cargo fmt -p wyd-db
+  -p wyd-server -- --check`, `cargo clippy -p wyd-db -p wyd-server --all-targets -- -D warnings` (com
+  e sem `--features pg`) e `git diff --check` verdes. `senha-numerica.md` §7 atualizado; sem
+  commit/push.
+
+## 38. Personagens iniciais: PK/nome, nível no fio, kit do seed e lojas NPC (2026-12-21)
+
+- **Problema:** personagens iniciais aparecem com nível 2, nome vermelho/PK ativo e itens
+  faltando ou em slots errados (inclusive o kit final da `admin1`); os seeds usam velocidade
+  `attack_run = 10`, `direction = 0` e `chaos_rate = 0` em vez do template.
+- **Causas raiz (V):**
+  - o cliente soma 1 no nível em `TMSelectCharScene.cpp:1009-1011` e `TMFieldScene.cpp:13422-13427`
+    (`CurrentScore.Level + 1`); o servidor enviava o nível cru (1 virava 2) em `SelChar`,
+    `CNFCharacterLogin` e `CreateMob`;
+  - `MobName[16]` de jogador é nome até 12 B + `[12]=PKPoint` + `[13]=CurKill` + `[14..15]=TotKill`
+    LE (`TMSrv/GetFunc.cpp:1073-1102` e `2172-2284`; cliente lê em `TMFieldScene.cpp:1469-1475` e
+    `18124-18134`); o código preenchia os 16 B crus e deixava `[12]=0`, que o cliente interpreta
+    como PK ativo/nome vermelho, apesar do kill mark 547 (efeito 75 = neutro) em `Carry[63]`/slot 79;
+  - a validação de nome aceitava 15 B, mas o cliente rejeita `strlen > 12` e o pacote reserva 12 B
+    para o nome;
+  - `seeds/personagens.sql` deslocava o kit em um slot (sem rosto em 0, armaduras em 0..4, arma em
+    5, capa/brinco em 7/10), não gravava mochila (`Carry[0..3]`) nem kill mark (7 itens nos mortais,
+    9 nos GMs), usava `refine_pity` no slot 5, e o Aprendiz tinha stats/EXP/velocidade inventados.
+  - **Lojas NPC (V):** `content.npc_shop_item` tem 6.704 linhas em 549 NPCs; 6.529 apontam para item
+    do catálogo e 175 (53 NPCs) para 21 índices vazios do item-list (`5339` x134), preservados de
+    propósito para manter a posição dos slots (`conteudo.sql:18243+`); 86 linhas de catálogo têm
+    `base_price = 0` (itens de evento/quest, ex.: `Bolsa_da_Sorte` 4104 x574) e 3.663 têm
+    `kind_slug` nulo; sem FK órfã e sem handler de loja no Rust (`acoes.rs` só bloqueia loja
+    pessoal/PvP). Nada a remover nos dados atuais.
+- **Decisão:** manter nível 1-based no banco e enviar `level - 1` nos três pacotes; empacotar nome
+  de jogador em até 12 B CP1252 + `[12]=75`/`[13..15]=0` em `CNFCharacterLogin` e `CreateMob`
+  (`SELCHAR` mantém nome cru); limitar `NOME_MAX_BYTES` a 12; corrigir o kit/status/velocidade do
+  seed (Aprendiz espelha a criação CPSock; manter `ScoreBonus`/`SkillBonus` zero como no template
+  e `coin` do plano) e reparar os 10 personagens seed vivos sem tocar nos personagens de teste.
+  Movimento/cena continuam como em `LCORE-01`/`S5` (cena 0x0 limita o passo no core); não alterar
+  a arquitetura de `Action` nesta correção.
+- **Plano registrado antes do código:** testes de fio em `testes_resposta.rs`/`testes_selecao.rs`
+  para PK `[12]=75`, nome 12 B e nível `level-1` (1→0, 250→249); teste de domínio para 12 B e as
+  quatro classes; ajustar asserts de `testes_personagem.rs`, `sessao_processo_pg.rs` e
+  `login_com_dsn.rs`; reescrever o kit e os scores do Aprendiz em `seeds/personagens.sql`;
+  atualizar `classes.md`, `plano-seeds-dev.md`, `criacao-e-selecao-de-personagem.md` e este §38;
+  rodar `cargo test -p wyd-server`, `cargo test -p wyd-db` (focados) e validar o SQL no PostgreSQL;
+  sem commit/push e sem alterar CI.
+- **Implementado e medido (2026-12-21):** `basemob::PK_NEUTRAL = 75` (reaproveitado pelo
+  `KILL_MARK_EFFECTS[0][0]` e pelo `CP_NEUTRO`); `resposta_selecao.rs` ganhou
+  `nome_em_mob_name_jogador` (12 B CP1252 + `[12]=75` + `[13..15]=0`, usado em `CNFCharacterLogin`
+  e `CreateMob`; `SELCHAR` fica com nome cru NUL-preenchido em 16 B) e `nivel_para_wire`
+  (`saturating_sub(1)`, aplicado em `score_para_wire`/`score_corrente`, cobrindo `SelChar`,
+  `base_score`, `current_score`, `CreateMob`). `dominio/personagem.rs` passou `NOME_MAX_BYTES` para
+  12 e aceita 12/rejeita 13; o teste das quatro classes ficou em `dominio/personagem_kit_testes.rs`
+  para manter o módulo dentro do teto de 300 linhas. Testes novos/atualizados: PK `[12]=75`, nome
+  de 12 B, nível `1→0` e `250→249` em `testes_resposta.rs`/`testes_selecao.rs`/`testes_personagem.rs`,
+  e fixtures/e2e com rosto 31 no slot 0 e armadura 1553 no slot 1. Provas: `cargo fmt -p wyd-server`,
+  `cargo test -p wyd-server` (285 lib + 21 contrato + 6 + 12 + 30 integração, exit 0) e
+  `cargo test -p wyd-db --lib` (122, exit 0).
+- **Seed e banco vivo:** `crates/wyd-db/seeds/personagens.sql` agora grava 130 linhas de item
+  (12 por mortal, 14 por GM), Aprendiz com `exp=0`/HP 83/46/attrs 8-4-7-6/AC 4/Damage 5/`resist -11`/
+  posição e recall 2096, `attack_run=82`/`direction=204`/`chaos_rate=75` nos 10, e `refine_pity` no
+  slot 6. O arquivo foi executado no PostgreSQL de desenvolvimento dentro de `BEGIN … ROLLBACK`
+  (`ON_ERROR_STOP=1`, exit 0; `portal.banner` atualizou 2 linhas e foi revertido). Os 10 personagens
+  seed vivos foram reparados em transação: `UPDATE 10` scores, Aprendiz (`UPDATE 1` character,
+  `UPDATE 1` status, `UPDATE 1` scores), `DELETE 81` itens antigos, `INSERT 130` itens novos,
+  `INSERT 10` `refine_pity` no slot 6. Conferência pós-commit: 130 itens seed, 0 índice fora de
+  `content.item_catalog`, 169 itens de personagens não-seed preservados (total 299), kits completos
+  nas quatro classes (`TK 1/1103..1151/861`, `FM 11/1251..1301/816`, `BM 21/1403..1415/861`,
+  `HT 31/1553..1565/816`), GMs 1225..1229 + arma de grau 8 + brinco 591/capa 572, mochila
+  401/406(`qty=120`)/4130/4144 e kill mark 79:547 em todos; Aprendiz com 83/46, `exp=0`,
+  `critical`/`save_mana` 255, `recall`/`pos` 2096, `attack_run` 82/`direction` 204/`chaos_rate` 75 e
+  `refine_pity` slot 6; `character_chaos.cp` do Aprendiz também foi zerado no seed e no banco
+  vivo (`UPDATE 1`; os GMs já eram 0). Documentos donos atualizados: `wyd/classes.md` (§1.1/§1.2: nome 12 B,
+  `MobName[12]`/kill mark, nível 0-based no fio, bônus zero), `plano-seeds-dev.md` (linhas reais do
+  kit/130 itens) e `criacao-e-selecao-de-personagem.md` (1-12 B e atualização de 2026-12-21).
+  **Não verificado:** aparição visual no cliente real (nome/cor/itens/andar no mundo) — a cena 0x0
+  e o `Action` seguem como `LCORE-01`/`S5`; sem commit/push e sem mudar CI.

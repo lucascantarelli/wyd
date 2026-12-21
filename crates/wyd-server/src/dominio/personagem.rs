@@ -13,8 +13,8 @@ use super::encodacao::{codificar_cp1252, decodificar_cp1252};
 
 /// Quantidade de vagas da tela de seleção.
 pub const SLOTS: i16 = 4;
-/// Tamanho máximo do nome em bytes CP1252 (o último byte do campo fica livre).
-pub const NOME_MAX_BYTES: usize = 15;
+/// Tamanho máximo do nome em bytes CP1252 (os bytes 12..15 de `MobName` são PK/kills).
+pub const NOME_MAX_BYTES: usize = 12;
 /// Tamanho do campo `MobName` no fio.
 pub const NOME_CAMPO_BYTES: usize = 16;
 
@@ -156,7 +156,7 @@ pub fn validar_slot(slot: i32) -> Result<i16, RecusaPersonagem> {
 /// # Errors
 ///
 /// Devolve [`RecusaPersonagem::NomeInvalido`] para campo vazio, byte fora do
-/// CP1252, nome acima de 15 bytes ou caractere fora de letras/dígitos/`_`/`-`.
+/// CP1252, nome acima de 12 bytes ou caractere fora de letras/dígitos/`_`/`-`.
 pub fn nome_de_campo(campo: &[u8; NOME_CAMPO_BYTES]) -> Result<String, RecusaPersonagem> {
     let fim = campo
         .iter()
@@ -251,8 +251,9 @@ mod testes {
             nome_de_campo(&campo("Nome!")),
             Err(RecusaPersonagem::NomeInvalido)
         );
+        assert!(nome_de_campo(&campo("123456789012")).is_ok());
         assert_eq!(
-            nome_de_campo(&campo("1234567890123456")),
+            nome_de_campo(&campo("1234567890123")),
             Err(RecusaPersonagem::NomeInvalido)
         );
         let mut invalido = [0u8; NOME_CAMPO_BYTES];
@@ -263,3 +264,7 @@ mod testes {
         );
     }
 }
+
+#[cfg(test)]
+#[path = "personagem_kit_testes.rs"]
+mod kit_testes;

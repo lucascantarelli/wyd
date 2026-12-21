@@ -30,7 +30,7 @@ A `R4` moveu adaptadores e bootstrap para `adaptador/`, `infra/` e `bootstrap/` 
 
 A `R5` prova o processo e o Compose: 6 testes unitários em `bootstrap/contas` cobrem geração do arquivo `login:hash-argon2id`, preservação de arquivo existente, arquivo vazio, credencial ausente, usuário inválido e a flag de login (desligado não cria; ligado gera); 2 testes de parsing e 1 de `--ready` cobrem as sondas; o contrato de `monitoramento.rs` lê o Compose/Dockerfile. A prova de stack é o `docker compose up -d` observado com os cinco serviços healthy e sem restart loop, com `db-init` concluído e os dois processos usando `--ready` no healthcheck.
 
-A `R6` prova a stack real de ponta a ponta: login CPSock correto/errado e conta inexistente nos dois canais (`WYD_E2E_ANEXAR=1` em `127.0.0.1:8281` e `127.0.0.1:8282`); de dentro da rede (`docker exec wyd-portal-1 node`), `/health` e `/ready` dos dois canais responderam 200, `/metrics` dos dois respondeu 200 com `wyd_server_uptime_seconds` e `wyd_server_channels_published`, `POST /internal/v1/control` de kick e broadcast respondeu 200 `{"delivered_to":1}` nos dois canais, e `/admin/monitoramento/jogadores` respondeu 200 sem “Não medido” com as métricas reais (sessão temporária criada e revogada via gateway). O e2e `login_dois_canais.rs` passou a cobrir health/ready/métricas/controle nos dois canais e o contrato `monitoramento.rs` ganhou a guarda das URLs de métricas/controle. A captura real (`LCLI-03`, `LPRT-03`, `LPRT-06`) continua fora desta prova.
+A `R6` prova a stack real de ponta a ponta: login CPSock correto/errado e conta inexistente nos dois canais (`WYD_E2E_ANEXAR=1` em `127.0.0.1:8281` e `127.0.0.1:8282`); de dentro da rede (`docker exec wyd-portal-1 node`), `/health` e `/ready` dos dois canais responderam 200, `/metrics` dos dois respondeu 200 com `wyd_server_uptime_seconds` e `wyd_server_channels_published`, `POST /internal/v1/control` de kick e broadcast respondeu 200 `{"delivered_to":1}` nos dois canais, e `/admin/monitoramento/jogadores` respondeu 200 sem “Não medido” com as métricas reais (sessão temporária criada e revogada via gateway). O e2e `login_dois_canais.rs` passou a cobrir health/ready/métricas/controle nos dois canais e o contrato `monitoramento.rs` ganhou a guarda das URLs de métricas/controle. A captura real foi executada em 2026-12-20/21 (A1 completa em 2026-12-21; `wyd-client/registro-do-cliente.md` §7.3), mas segue fora desta prova até a segunda leitura independente e o aceite.
 
 A `R7` fechou as guardas de arquitetura: `tests/contrato/importacao.rs` (2 testes) reprova imports de
 `crate::` fora das camadas permitidas e uma árvore sintética inválida; `tests/contrato/adaptadores.rs`
@@ -114,8 +114,9 @@ ecoado, velocidade do `Action.speed` chegando à presença e release com `sair`)
 `processo_real_recusa_troca_para_canal_desabilitado_ou_incompativel` e
 `processo_real_falha_de_abertura_nao_consome_token_para_nova_tentativa` (cenário novo da `Q-CORE-5`:
 falha de abertura em `AlreadyLive` desfaz o consumo por rollback da UoW e o mesmo token abre a sessão depois;
-§21 de `lacunas.md`). A captura real do
-`WYD.exe` segue evidência operacional pendente.
+§21 de `lacunas.md`). As capturas reais do
+`WYD.exe` foram executadas em 2026-12-20/21 (4 completas, 0 aceitas), mas a segunda leitura independente e
+o golden seguem pendentes.
 
 ## O que cada teste precisa provar
 

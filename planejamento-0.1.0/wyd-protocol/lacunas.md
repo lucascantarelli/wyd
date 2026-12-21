@@ -1,6 +1,6 @@
 # `wyd-protocol` — lacunas e decisões pendentes (registro único)
 
-> **Estado: registro vivo (2026-12-18).** Este é o **único** lugar onde uma lacuna do `wyd-protocol`
+> **Estado: registro vivo (2026-12-21).** Este é o **único** lugar onde uma lacuna do `wyd-protocol`
 > 0.1.0 tem dono, impacto, marco e estado. Documento que divergir deste registro está errado até
 > prova em contrário.
 >
@@ -10,23 +10,26 @@
 > 2026-12-16. **As 20 linhas estão fechadas e 0 seguem bloqueadas como prova de escopo**: a seleção e a
 > entrada em cena pelo fio CPSock foram implementadas com a política decidida (`KeyWord` do chamador;
 > `CP1252` com `\0`) e provadas no e2e com PostgreSQL real. Nenhuma decisão aqui inventa byte: a
-> **captura real do `WYD.exe`** continua como evidência operacional pendente, sem golden aceito.
+> **captura real do `WYD.exe`** foi executada em 2026-12-20/21 (`registro-do-cliente.md` §7.3), mas
+> segue sem golden aceito: falta a segunda leitura independente e a anonimização.
 > Em **2026-12-17** a fase `P3` do plano de camadas foi executada com as fixtures sintéticas e
 > preservou os bytes sem mudar opcode; a `P4` isolou `src/gerado/`, documentou o gerador histórico,
 > a versão 7662 e o comando de verificação e fixou a integridade das tabelas em teste; a `P5` fechou
 > roundtrip dos 28 payloads, propriedade/fuzz de tamanho e guardas de IO/dependências e de 300 linhas,
 > concluindo o plano `P0`–`P5`; o gerador próprio versionado (`LPRT-16`) foi implementado em
 > **2026-12-17** como comando `wyd-protocol-gerar` em `src/bin/gerar/`, com entrada em `entrada/7662/`,
-> saída determinística e teste de diff em `tests/contrato/gerado.rs`; a captura A1 segue necessária
-> apenas para a prova em golden. Em **2026-12-18** o módulo de erro passou de `src/error.rs` para
+> saída determinística e teste de diff em `tests/contrato/gerado.rs`; a captura A1 completa foi obtida
+> em 2026-12-21 (`a1-7662-2026-12-21-01`), mas a prova em golden segue pendente de segunda leitura
+> independente e anonimização. Em **2026-12-18** o módulo de erro passou de `src/error.rs` para
 > `src/erro.rs` (reexportado por `lib.rs`), com a guarda de contrato
 > `modulo_de_erro_usa_nome_em_portugues`; o mapa de migração do plano foi fechado e as lacunas
 > continuam todas fechadas, sem decisão aberta.
 >
 > Em **2026-12-06** o dono registrou que, sem operador distinto da revisora independente, qualquer
 > captura realizada será apenas **evidência operacional**. Em **2026-12-16** `LCLI-03`, `LPRT-03` e
-> `LPRT-06` foram fechadas como decisão de escopo/registro para destravar o fluxo CPSock; a ficha e a
-> segunda leitura continuam necessárias para transformar a captura em golden, o que permanece pendente.
+> `LPRT-06` foram fechadas como decisão de escopo/registro para destravar o fluxo CPSock; as capturas
+> reais de 2026-12-20/21 foram executadas, mas a ficha com segunda leitura independente continua
+> necessária para transformar a captura em golden, o que permanece pendente.
 >
 > **O que este arquivo não é:** não decide. Cada linha diz **quem** decide e **o que** precisa ser
 > decidido; a decisão entra no documento dono (ou em ADR, quando estrutural) e volta aqui como linha
@@ -98,19 +101,22 @@ tamanho do catálogo publicado. A contagem publicada é a do gerador novo, com p
 
 As 20 fechadas são **decisões do dono**: 17 registradas em 2026-11-20, `LPRT-09` em 2026-11-23 e
 `LPRT-03`/`LPRT-06` em 2026-12-16 (escopo/registro). Fechar a lacuna não fecha a prova de byte: página de `wire/`, `payloads/` ou `goldens/`
-continua exigindo `V` (golden, captura ou leitura do cliente) nas afirmações de byte; a captura real do `WYD.exe` segue operacional pendente.
+continua exigindo `V` (golden, captura ou leitura do cliente) nas afirmações de byte; as capturas reais
+do `WYD.exe` foram executadas em 2026-12-20/21, mas nenhuma foi aceita (segunda leitura independente pendente).
 
 **A1 autorizada em 2026-11-23 (resposta A).** O dono autorizou a implementação do peer da opção A, do
 `ECAP` e da CLI, e a execução da captura A1. A decisão de política de `LPRT-03` e `LPRT-06` foi aprovada
 em 2026-11-25 (decididas), com a **recomendação do bloco — opção A em ambas — aceita pelo dono na mesma data**; a prova de byte segue dependente da captura completa, da segunda leitura e do
 golden (`LPRT-03`), e das capturas B/C e do seed sintético (`LPRT-06`).
 
-**O que falta para destravar a prova (2026-12-04).** Cinco dados, e nenhum deles existe hoje:
-(1) **operador nomeado** — quem opera não assina a segunda leitura (`LCLI-03`); (2) **data e hora da
-sessão** em UTC; (3) **caminho e `SHA-256` do `WYD.exe` 7662** usado na sessão; (4) `capture.wydcap`
-e `capture.sha256` gravados pelo `ECAP` e lidos por `wyd-captura verify`; (5) **ficha preenchida** pelo
-modelo de `wyd-client/docs/specs/pacote-de-decisao-captura-a1.md` §4.8 e **segunda leitura assinada**
-por Lucas Cantarelli (QA). Nenhum hash, nome ou data foi preenchido por suposição neste repositório.
+**O que falta para destravar a prova (atualizado em 2026-12-21).** As capturas reais foram executadas
+em 2026-12-20/21 (F-login/F-personagem/F-cena e A1 completa; `registro-do-cliente.md` §7.3), com
+operador, data/hora UTC, hash do `WYD.exe`, `capture.wydcap`/`capture.sha256` e `verify` exit 0 nas
+completas. Falta: (1) **segunda leitura independente assinada** por QA designado (Lucas Cantarelli),
+nunca quem operou; (2) **anonimização aprovada** do frame (o bruto local contém a credencial sintética
+no `AccountLogin`, coberto pela exceção de 2026-12-20) e o destino `tests/golden/`; (3) alocar
+`G-<familia>-<nn>` no catálogo e citar teste consumidor; (4) descarte do bruto 30 dias após a segunda
+leitura. Nenhum hash, nome ou data foi preenchido por suposição neste repositório.
 
 ---
 
@@ -214,7 +220,8 @@ com operador e segunda leitura).
 - **Aceite do dono (2026-11-25):** opção **A** aprovada — a `KeyWord` é gerada pelo servidor por sessão e enviada no handshake; o crate continua recebendo a palavra do chamador e não assume origem.
 - **Artefato que falta (o que fecha):** duas capturas de handshake com palavras distintas, segunda leitura e golden `G-LOGIN`. **Tentativa registrada em 2026-11-25:** não executável neste ambiente — o procedimento exige `ECAP` + `PEER-A1` e nenhum dos dois existe no repositório (medido: 0 `Cargo.toml` e 0 `src` em `crates/wyd-server`, `crates/wyd-protocol` e `crates/wyd-net`; `wyd-client/tools/` ausente); sem endpoint, o cliente 7662 não tem para onde conectar e não há tráfego a gravar. Quem destrava: frente `wyd-server`/`wyd-client` implementa `ECAP`+CLI; depois operador nomeado e QA fazem a segunda leitura.
   no processo de `goldens/como-capturar.md`; a linha `LPRT-03` fechou em 2026-12-16 como decisão de
-  escopo/registro e o golden real segue evidência operacional pendente.
+  escopo/registro e as capturas reais de 2026-12-20/21 foram executadas, mas o golden real segue
+  pendente de segunda leitura independente e anonimização.
 
 **LPRT-06 — encoding e terminador de string.**
 - **Dono da decisão:** pesquisa + frente `wyd-core`; o processo de prova é

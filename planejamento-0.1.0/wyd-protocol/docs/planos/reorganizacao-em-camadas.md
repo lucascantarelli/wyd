@@ -6,7 +6,7 @@
 > Base: [plano de testes](plano-de-testes.md); [métricas](metricas.md); [manual de domínio](../../../wyd/README.md); [classes](../../../wyd/classes.md); [reorganização do `wyd-db`](../../../wyd-db/docs/planos/proposta-reorganizacao-em-camadas.md); [reorganização do `wyd-admin`](../../../wyd-admin/docs/planos/reorganizacao-em-camadas.md); [reorganização do `wyd-portal`](../../../wyd-portal/docs/planos/reorganizacao-em-camadas.md)
 > Revisado em: 2026-12-18
 
-**Estado:** aceito (2026-12-15); **plano concluído em 2026-12-17**, com o complemento `LPRT-16` entregue em 2026-12-17. As fases `P0`, `P1` e `P2` foram executadas em 2026-12-15 e as fases `P3`, `P4` e `P5` em 2026-12-17: a `P5` rodou o roundtrip dos 28 payloads, adicionou propriedade/fuzz de tamanho e as guardas de IO e de 300 linhas; o gerador versionado (`LPRT-16`) ganhou comando Rust, entrada em `entrada/7662/` e teste de diff. A captura do handshake continua pendente para a prova de bytes em golden (`LPRT-03`/`LPRT-06`), sem nova decisão de dono; a `P3` preservou as fixtures sintéticas como caso `H` e a `P4`/`P5` mantiveram o caso `H` sem inventar handshake; a paridade real com cliente em golden continua condicionada à captura A1. O último pendente do mapa de migração (`error.rs` → `erro.rs`) foi fechado em 2026-12-18: o módulo virou `src/erro.rs`, `lib.rs` reexporta `erro::{ErrorClass, ProtocolError}` e a guarda de contrato `modulo_de_erro_usa_nome_em_portugues` reprova a volta de `error.rs`; o plano não tem mais item pendente de camadas.
+**Estado:** aceito (2026-12-15); **plano concluído em 2026-12-17**, com o complemento `LPRT-16` entregue em 2026-12-17. As fases `P0`, `P1` e `P2` foram executadas em 2026-12-15 e as fases `P3`, `P4` e `P5` em 2026-12-17: a `P5` rodou o roundtrip dos 28 payloads, adicionou propriedade/fuzz de tamanho e as guardas de IO e de 300 linhas; o gerador versionado (`LPRT-16`) ganhou comando Rust, entrada em `entrada/7662/` e teste de diff. As capturas reais de 2026-12-20/21 foram executadas, mas a prova de bytes em golden segue pendente de segunda leitura independente e anonimização (`LPRT-03`/`LPRT-06`), sem nova decisão de dono; a `P3` preservou as fixtures sintéticas como caso `H` e a `P4`/`P5` mantiveram o caso `H` sem inventar handshake; a paridade real com cliente em golden continua condicionada à aceitação da captura A1 (executada em 2026-12-21; segunda leitura e anonimização pendentes). O último pendente do mapa de migração (`error.rs` → `erro.rs`) foi fechado em 2026-12-18: o módulo virou `src/erro.rs`, `lib.rs` reexporta `erro::{ErrorClass, ProtocolError}` e a guarda de contrato `modulo_de_erro_usa_nome_em_portugues` reprova a volta de `error.rs`; o plano não tem mais item pendente de camadas.
 
 **Início do planejamento (2026-12-14).** As 17 perguntas de aceite foram respondidas
 ([`checklist-aceite-donos.md`](../../../checklist-aceite-donos.md) §3.2). O plano foi aceito em
@@ -298,9 +298,10 @@ Decisão do dono: respondida em 2026-12-14 — o registro está em
 [`checklist-aceite-donos.md`](../../../checklist-aceite-donos.md) §3.1; nenhuma decisão segue aberta
 nesta página. A `P3` foi executada em 2026-12-17 com as fixtures sintéticas, preservando os mesmos
 bytes e sem inventar handshake; a captura A1 do `WYD.exe` 7662 (opção A da §9.1, com `ECAP` e o peer
-A1) segue evidência operacional pendente para a prova em golden e a promoção do caso `H`; a `P4` e a `P5` foram
+A1) foi executada em 2026-12-21 (F-login/F-personagem/F-cena em 2026-12-20), mas a prova em golden e a
+promoção do caso `H` seguem pendentes de segunda leitura independente e anonimização; a `P4` e a `P5` foram
 executadas em 2026-12-17 e o gerador próprio versionado (`LPRT-16`) foi entregue em 2026-12-17: o plano
-`P0`–`P5` está concluído; a paridade real em golden depende apenas da captura A1, sem dados inventados.
+`P0`–`P5` está concluído; a paridade real em golden depende da aceitação da captura A1 (segunda leitura independente e anonimização), sem dados inventados.
 
 ## 9. Alinhamento com o jogo
 
@@ -344,5 +345,5 @@ de 2026-12-14 (opção A, §9.1 do checklist) usa `ECAP` e o peer A1 com o clien
 leitura de QA fica no protocolo; o operador e a janela são do dono, que executa a captura. A `P3` foi
 executada em 2026-12-17 sem inventar handshake; a `P4` isolou `gerado/` em 2026-12-17 com teste de
 integridade e a `P5` entregou propriedade/fuzz e guardas em 2026-12-17, fechando o plano `P0`–`P5`.
-A captura A1 segue pendente para a prova em golden; o gerador versionado e o diff já estão
+A captura A1 foi executada em 2026-12-21, mas o aceite/golden segue pendente de segunda leitura independente e anonimização; o gerador versionado e o diff já estão
 implementados, sem dados inventados.

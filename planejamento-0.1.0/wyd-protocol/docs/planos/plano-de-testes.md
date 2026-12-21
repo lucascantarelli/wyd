@@ -39,7 +39,8 @@ E2E do protocolo é Rust, coerente com `AGENTS.md` §8: quem tem navegador é o 
 
 Os fixtures de `tests/fixtures/cliente/` são sintéticos e versionados; `captura-handshake.json` está
 vazio (`"conexoes": []`) e não é prova de `LPRT-03`. O catálogo de captura continua em 0 de 5 famílias
-(`goldens/catalogo.md` §1).
+(`goldens/catalogo.md` §1), apesar das 32 sessões com bruto medidas em 2026-12-20/21 (4 completas,
+nenhuma aceita; `planejamento-0.1.0/wyd-client/registro-do-cliente.md` §7.3).
 
 ## O que cada teste precisa provar
 
@@ -86,4 +87,4 @@ O alvo de 85% vem de `estrategia-de-testes.md` §6 e é medido na verificação 
 
 ## Critério de saída da `0.1.0`
 
-Todos os testes de golden, roundtrip e fuzz verdes; nenhuma página de `wire/` ou `payloads/` reprovada; nenhuma lacuna de escopo aberta; total do catálogo publicado com fonte e data. `LPRT-03` e `LPRT-06` fecharam em 2026-12-16 como decisão de escopo/registro (implementação e e2e reais); a `P5` fechou roundtrip/propriedade/guardas e o gerador versionado `LPRT-16` fechou o diff/reprodução em 2026-12-17; a captura real do `WYD.exe` (A1) segue pendente, sem dados inventados.
+Todos os testes de golden, roundtrip e fuzz verdes; nenhuma página de `wire/` ou `payloads/` reprovada; nenhuma lacuna de escopo aberta; total do catálogo publicado com fonte e data. `LPRT-03` e `LPRT-06` fecharam em 2026-12-16 como decisão de escopo/registro (implementação e e2e reais); a `P5` fechou roundtrip/propriedade/guardas e o gerador versionado `LPRT-16` fechou o diff/reprodução em 2026-12-17; as capturas reais do `WYD.exe` (A1 completa em 2026-12-21) foram executadas em 2026-12-20/21, mas o aceite/golden segue pendente de segunda leitura independente e anonimização, sem dados inventados.

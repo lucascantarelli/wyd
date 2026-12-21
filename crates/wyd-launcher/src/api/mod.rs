@@ -55,7 +55,11 @@ impl Api {
     pub fn local(chaves: impl IntoIterator<Item = PublicKey>) -> Self {
         Self {
             arquivo: Box::new(ArquivoLocal),
-            processo: Box::new(ProcessoLocal),
+            processo: Box::new(
+                std::env::current_exe()
+                    .map(ProcessoLocal::com_executavel)
+                    .unwrap_or_default(),
+            ),
             fonte: Box::new(FabricaHttp),
             chaves: chaves.into_iter().collect(),
         }

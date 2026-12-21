@@ -2,9 +2,9 @@
 > Público: QA e desenvolvedor do `wyd-launcher`
 > Dono: equipe do wyd-launcher
 > Base: `AGENTS.md` §8; `wyd-launcher-0.1.0.md` §6; `wyd-protocol/docs/planos/plano-de-testes.md` (molde, não conteúdo)
-> Revisado em: 2026-12-19
+> Revisado em: 2026-12-21
 
-**Estado:** vigente (2026-12-19) — `L1`, `L2`, `L3`, `L4`, `L5` e `L6` executados e `U1`/`U2`/`U3`/`U4`/`U6` da UI executadas em 2026-12-16 (161 testes verdes no launcher em 2026-12-19 e 66 na UI no Linux; em 2026-12-19 a supervisão de processo do `ProcessoLocal` ganhou `Stdio::null` e recolhimento do filho, `lacunas.md` §6; `tests/guardas.rs` fechou importação/borda/teto); a suíte está implementada, sem `#[ignore]`; a cobertura foi remedida localmente em 2026-12-19 (`V`): 92,19% de linha no launcher (2574 linhas, 201 perdidas; 93,70% funções; 92,65% regiões; última medição do CI em 2026-12-03: 89,70% de linha, 981 linhas, 101 perdidas) e 93,96% de linha na UI no recorte sem WebView (estado, comandos e erro; 280/298 linhas; 94,59% funções; 90,88% regiões; `src/` inteiro 75,47%, 320/424 linhas); `U5` (smoke Windows/WebView) está bloqueado por Windows e foi pulado; não há item não bloqueado no launcher; a `N3`, a `N4` e a `N5` do `wyd-net` foram fechadas em 2026-12-17 (perfil medido de `LNET-01` no listener CPSock, recusa tipada, adaptador Tokio consumido pelo CPSock e guarda de importação/300 linhas em `tests/guardas.rs` + `tests/guardas/regras.rs`; 68 testes verdes, cobertura 89,03% linhas/89,77% regiões e verificação na §4.6.3/§4.6.4 de `medicoes-lnet-01-lbot-03.md`); o plano `N0`–`N5` está concluído e não há próximo item executável desbloqueado na fila, e `Q-LC-1/2/4`/`G-19` seguem bloqueados por captura, aceite de byte/rota pública de canais e texto do portal/Windows.
+**Estado:** vigente (2026-12-21) — `L1`, `L2`, `L3`, `L4`, `L5` e `L6` executados e `U1`/`U2`/`U3`/`U4`/`U6` da UI executadas em 2026-12-16 (171 testes verdes no launcher em 2026-12-21, 77 em `src/`; 66 na UI no Linux; em 2026-12-19 a supervisão de processo do `ProcessoLocal` ganhou `Stdio::null` e recolhimento do filho, `lacunas.md` §6; `tests/guardas.rs` fechou importação/borda/teto); a suíte está implementada, sem `#[ignore]`; a cobertura foi remedida localmente em 2026-12-19 (`V`): 92,19% de linha no launcher (2574 linhas, 201 perdidas; 93,70% funções; 92,65% regiões; última medição do CI em 2026-12-03: 89,70% de linha, 981 linhas, 101 perdidas) e 93,96% de linha na UI no recorte sem WebView (estado, comandos e erro; 280/298 linhas; 94,59% funções; 90,88% regiões; `src/` inteiro 75,47%, 320/424 linhas); `U5` (smoke Windows/WebView) está bloqueado por Windows e foi pulado; não há item não bloqueado no launcher; a `N3`, a `N4` e a `N5` do `wyd-net` foram fechadas em 2026-12-17 (perfil medido de `LNET-01` no listener CPSock, recusa tipada, adaptador Tokio consumido pelo CPSock e guarda de importação/300 linhas em `tests/guardas.rs` + `tests/guardas/regras.rs`; 68 testes verdes, cobertura 89,03% linhas/89,77% regiões e verificação na §4.6.3/§4.6.4 de `medicoes-lnet-01-lbot-03.md`); o plano `N0`–`N5` está concluído e não há próximo item executável desbloqueado na fila, e `Q-LC-1/2/4`/`G-19` seguem bloqueados por captura, aceite de byte/rota pública de canais e texto do portal/Windows.
 
 ## Pirâmide e alvos
 
@@ -18,7 +18,7 @@
 | E2E | (n/a) | app nativo | — |
 | Propriedade | (planejado) | fuzz de manifesto | corpus gerado |
 
-**Medido em 2026-12-19 (`cargo test -p wyd-launcher -- --list`):** **3 alvos**, descobertos pelo Cargo
+**Medido em 2026-12-20 (`cargo test -p wyd-launcher -- --list`):** **3 alvos**, descobertos pelo Cargo
 em `tests/<alvo>.rs` e sem `[[test]]` no manifesto; o assunto de cada um entra por `#[path] mod`.
 
 | Alvo | Assuntos | Testes |
@@ -27,7 +27,22 @@ em `tests/<alvo>.rs` e sem `[[test]]` no manifesto; o assunto de cada um entra p
 | `contrato` | `schema`, `serverlist_golden`, `assinatura`, `manifesto`, `config_jogo`, `modelo_dominio`, `aplicacao`, `adaptadores`, `interface`, `importacao` | 52 |
 | `integracao` | `atualizacao`, `assinador`, `patch`, `patch_duble`, `processo`, `serverlist_integracao` | 31 |
 
-Os testes dos alvos mais os 67 de `src/` dão **161 testes** e **0** `#[ignore]` no launcher.
+Os testes dos alvos mais os 77 de `src/` dão **171 testes** e **0** `#[ignore]` no launcher.
+
+**Medido em 2026-12-20 (`V`):** `cargo test -p wyd-launcher` passou 77/77 na lib, 11/11 em
+`unidade`, 31/31 em `integracao` e 51/52 em `contrato`; a única falha é a guarda pré-existente
+`adaptadores::adaptadores_nao_decidem_confianca_nem_leem_ambiente` (`sha256_hex` no adaptador,
+já presente no HEAD antes da divisão), e `importacao::nenhum_arquivo_de_src_passa_de_300_linhas`
+passou. A divisão de `src/adaptador/processo/` ficou em `mod.rs` (215 linhas), `apoio.rs` (259) e
+`testes.rs` (175), todos ≤300.
+
+**Testes do auxiliar (`V`, 2026-12-20):** em `src/adaptador/processo/testes.rs`,
+`auxiliar_sem_stdout_falha` e `auxiliar_encerrado_antes_de_iniciar_cliente_falha` exercitam os
+ramos de erro de `iniciar_pelo_auxiliar` via `ler_pid_do_auxiliar`: auxiliar sem `stdout` e
+auxiliar que encerra antes de devolver o PID. O recorte focado
+`cargo test -p wyd-launcher --lib adaptador::processo` passou 10/10.
+
+**Medido em 2026-12-21 (`V`):** `cargo test -p wyd-launcher` passou 171/171 (77/77 lib, 11/11 unidade, 52/52 contrato, 31/31 integração), incluindo a guarda `adaptadores::adaptadores_nao_decidem_confianca_nem_leem_ambiente`; `cargo fmt -p wyd-launcher -- --check` e `git diff --check` verdes. A divisão atual de `src/adaptador/processo/` é `mod.rs` (235 linhas), `apoio.rs` (221) e `testes.rs` (183), todos ≤300; a classificação de build/hash está em `src/dominio/build_wyd.rs` (68 linhas), e `src/` tem 71 `.rs` com 5648 linhas.
 
 Em 2026-12-19 a revisão de supervisão de processo (`lacunas.md` §6) acrescentou dois testes Linux em
 `tests/integracao/processo.rs`: `processo_filho_encerrado_e_recolhido_sem_zumbi` e
@@ -90,7 +105,7 @@ A paridade com os arquivos reais do cliente 7662 — inclusive os `.wyt` de `wyd
 7. **Updater:** update disponível/indisponível.
 8. **Fronteira da UI:** a UI importa só `wyd_launcher::api` do launcher, recebe erro e progresso tipados e não verifica assinatura nem aplica patch; `tests/estado.rs` e `tests/comando.rs` exercitam `EstadoDaTela`, transições válidas/recusadas, parsing, erro, logs e os cinco corpos de comando sem WebView, `tests/guardas.rs` prova a importação e a borda Tauri em árvore sintética, e a guarda de importação aceita o crate irmão `wyd_launcher_ui`.
 9. **Camadas e teto:** `modelo`, `dominio` e `aplicacao` não importam `adaptador` nem `api`; nenhum arquivo de `src/` do launcher nem da UI passa de 300 linhas e as guardas reprovam pelo nome do módulo (`tests/guardas.rs` na UI).
-10. **Processo do cliente:** o filho encerrado é recolhido sem ficar zumbi e não herda `stdin`/`stdout`/`stderr` do launcher (`tests/integracao/processo.rs`, Linux; `lacunas.md` §6).
+10. **Processo do cliente:** o filho encerrado é recolhido sem ficar zumbi e não herda `stdin`/`stdout`/`stderr` do launcher (`tests/integracao/processo.rs`, Linux; `lacunas.md` §6); os ramos de erro de `iniciar_pelo_auxiliar` (auxiliar sem `stdout` e encerramento antes de devolver o PID) têm testes em `src/adaptador/processo/testes.rs`.
 
 ## Isolamento
 

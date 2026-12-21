@@ -5,6 +5,7 @@
 //! topo preservam as fachadas da API pública histórica.
 
 pub mod assinatura;
+pub(crate) mod build_wyd;
 pub mod canonizacao;
 pub mod integridade;
 pub mod lista_servidores;

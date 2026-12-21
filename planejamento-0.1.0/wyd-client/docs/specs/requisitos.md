@@ -2,11 +2,11 @@
 > Público: Desenvolvedor novo, produto e QA
 > Dono: produto
 > Base: `wyd-client-0.1.0.md` §1, §3, §6; `wyd-portal/docs/specs/requisitos.md` (molde, não conteúdo)
-> Revisado em: 2026-12-17
+> Revisado em: 2026-12-21
 
-**Estado:** vigente (2026-12-17). Requisitos derivados da abertura; as sete lacunas (`LCLI-01`–`LCLI-07`)
-estão fechadas; `LCLI-03` fechou em 2026-12-16 como decisão de escopo/registro, com a primeira ficha
-assinada (captura A1) seguindo evidência operacional pendente.
+**Estado:** vigente (2026-12-21). Requisitos derivados da abertura; as sete lacunas (`LCLI-01`–`LCLI-07`)
+estão fechadas; `LCLI-03` fechou em 2026-12-16 como decisão de escopo/registro; as capturas reais foram
+executadas em 2026-12-20/21 (A1 completa em 2026-12-21), mas a segunda leitura independente segue pendente.
 
 Requisito sem critério de aceitação é intenção. Numeração `RF-CLI-nnn` (funcional) e `RNF-CLI-nnn` (não funcional).
 

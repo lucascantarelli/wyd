@@ -34,8 +34,12 @@ Fonte primária: `origin/main:Source/Code/Basedef.cpp` — `BaseSIDCHM`, `g_pInc
 Fórmulas no nível 1, sem equipamento:
 
 - `MaxHp = BaseHP + (Con - BaseCon) × 2 + nível × HP/nível`; `MaxMp` idem com `Int` e MP.
-- Atributos começam iguais à base da classe; 5 pontos de atributo e 3 de skill ficam livres
-  (`BASE_GetBonusScorePoint` e `BASE_GetBonusSkillPoint` no MORTAL).
+- Atributos começam iguais à base da classe; `ScoreBonus` e `SkillBonus` saem zerados do
+  `BaseMob` e o porte persiste 0 (o cálculo de `BASE_GetBonusScorePoint`/`BASE_GetBonusSkillPoint`
+  não é aplicado na criação; ver `lacunas.md` §30).
+- **Nível no fio (2026-12-21):** o banco guarda nível 1-based (1..400), mas o cliente soma 1 na
+  seleção (`TMSelectCharScene.cpp:1009`) e no mundo (`TMFieldScene.cpp:13422`, `Level + 1`); o
+  servidor envia `level - 1` em `SelChar`, `CNFCharacterLogin` (base/current) e `CreateMob`.
 - HP/MP correntes começam cheios; EXP 0.
 - Ouro, ponto de save e aparência/equipamento inicial **não** são default de schema: vêm do
   `BaseMob` da classe, copiado na criação como o `CFileDB.cpp` fazia
@@ -69,17 +73,23 @@ classe sem referência no servidor e não são um tier. Detalhe em
 `.agents/prompts/análises/banco-dados/wyd-db/19-modelo-normalizado-e-exportacao.md` §2.2.
 
 O template também traz `Ac=4`, `Damage=5`, `Merchant=0` (TK/HT) ou `16` (FM/BM) e
-`AttackRun=82` nos dois scores; `Direction` chega `0xCC` do dump de memória do motor antigo e o
-porte Go **mantém** esse byte no login (o cliente passa a usar a direção do primeiro
-`_MSG_Action`). `ChaosRate` **não** é stat: é o CP (−75..+75) codificado em `+75`, e o personagem
-nasce com `CP_NEUTRO = 0x4B` (75 = CP 0) — é esse byte que define a cor do nome no cliente
-(`WYD.exe 0x4e2393`, tabela `0x6188a4`). O `0xCC` do template é lixo e não sai no fio. `Special[4]`, `LearnedSkill`, `Magic`, `Critical`, `SkillBar` e
-`Resist` também vêm do template (zerados, exceto `Critical=0xFF`, `SkillBar=0xFF` e
-`Resist=-11`).
+`AttackRun=82` nos dois scores (nibble baixo 2 = velocidade; `BASE_GetSpeed` 1..7); `Direction`
+chega `0xCC` (204) do dump de memória do motor antigo e o porte mantém esse byte no login (o
+cliente passa a usar a direção do primeiro `_MSG_Action`). `ChaosRate` é normalizado para 75
+(CP 0 = `0x4B`) e sai nos scores, mas **não** é ele que colore o nome do jogador: a cor vem de
+`MobName[12]` (`PKPoint`, 75 = neutro), seguido de `[13]=CurKill` e `[14..15]=TotKill` LE.
+`GetCreateMob` (`TMSrv/GetFunc.cpp:1073-1102`) empacota nome até 12 bytes + `[12]=PKPoint`;
+`GetPKPoint` lê o efeito 75 do kill mark 547 (`Carry[63]`/slot 79). O cliente lê esses bytes em
+`TMFieldScene.cpp:1469-1475` (`CNFCharacterLogin`) e `18124-18134` (`CreateMob`) antes de zerar o
+campo para imprimir o nome; o nome do jogador tem no máximo 12 bytes CP1252
+(`TMSelectCharScene.cpp:526-538` rejeita `strlen > 12`). `Special[4]`, `LearnedSkill`, `Magic`,
+`Critical`, `SkillBar` e `Resist` também vêm do template (zerados, exceto `Critical=0xFF`,
+`SkillBar=0xFF` e `Resist=-11`).
 
 O que o Rust **sobrescreve** por cima do template: nome, `Class`, `Coin`/`Exp` (do banco),
 `SPX/SPY` (ponto de save persistido, igual ao `sm.PosX = sm.mob.SPX` de referência), `Level`,
-`MaxHp/MaxMp/Hp/Mp`, `Str/Int/Dex/Con` (`BaseSIDCHM` + incrementos) e `ScoreBonus`/`SkillBonus`.
+`MaxHp/MaxMp/Hp/Mp`, `Str/Int/Dex/Con` (`BaseSIDCHM` + incrementos); `ScoreBonus`/`SkillBonus`
+ficam zerados como no template.
 
 **Inventário persistido (entrega de 2026-11-10).** A criação copia o `Equip`/`Carry` do
 template para `character_items` (slot `i` = `Equip[i]`, `16 + i` = `Carry[i]`) e grava o kill

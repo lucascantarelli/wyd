@@ -15,6 +15,7 @@ use wyd_protocol::wire::opcode::Opcode;
 
 use super::testes::{abrir_login, contas_de_teste, frame_character_login, ler_resposta, subir_com};
 use crate::aplicacao::sessao_persistida::SessoesDoCanal;
+use crate::dominio::basemob::PK_NEUTRAL;
 use crate::dominio::canal::Canal;
 use crate::dominio::canal_regras::PapelDoCanal;
 use crate::porta::mundo::PresencaNoMundo;
@@ -131,7 +132,8 @@ pub(super) fn personagem(slot: i16, nome: &str, id: u64) -> PersonagemResumo {
     p.current_score.intelligence = 60;
     p.current_score.dexterity = 135;
     p.current_score.constitution = 93;
-    p.equip[0].index = 1553;
+    p.equip[0].index = 31;
+    p.equip[1].index = 1553;
     p
 }
 
@@ -211,7 +213,9 @@ fn login_lista_personagens_e_selecao_entra_em_cena_pelo_fio() {
     assert_eq!(cnf.unknow_28, 1);
     assert_eq!(cnf.sel.name[0][..8], *b"Aprendiz");
     assert_eq!(cnf.sel.name[3][..8], *b"Ca\xe7adora");
-    assert_eq!(cnf.sel.equip[3][0].index, 1553);
+    assert_eq!(cnf.sel.equip[3][0].index, 31, "rosto no slot 0");
+    assert_eq!(cnf.sel.equip[3][1].index, 1553, "armadura no slot 1");
+    assert_eq!(cnf.sel.score[3].level, 249, "250 no banco vira 249 no fio");
     assert_eq!(cnf.sel.coin[3], 500_000);
 
     stream
@@ -223,6 +227,8 @@ fn login_lista_personagens_e_selecao_entra_em_cena_pelo_fio() {
     assert_eq!(u16::from_le_bytes([pacote_cnf[6], pacote_cnf[7]]), 30000);
     let cnf = CNFCharacterLogin::decode_checked(&pacote_cnf).expect("CNFCharacterLogin");
     assert_eq!(&cnf.mob.mob_name[..8], b"Ca\xe7adora");
+    assert_eq!(cnf.mob.mob_name[12], PK_NEUTRAL, "PK neutro no nome");
+    assert_eq!(cnf.mob.current_score.level, 249);
     assert_eq!(cnf.slot, 3);
     assert!(cnf.client_id > 0);
 
@@ -234,7 +240,10 @@ fn login_lista_personagens_e_selecao_entra_em_cena_pelo_fio() {
     assert_eq!(mob.create_type, CreateMob::CREATE_JUST_ENTERED);
     assert_eq!(mob.mob_id, cnf.client_id);
     assert_eq!(&mob.mob_name[..8], b"Ca\xe7adora");
-    assert_eq!(mob.equip[0], 1553);
+    assert_eq!(mob.mob_name[12], PK_NEUTRAL, "PK neutro no CreateMob");
+    assert_eq!(mob.level, 249);
+    assert_eq!(mob.equip[0], 31);
+    assert_eq!(mob.equip[1], 1553);
 
     assert_eq!(
         *repo.selecionados.lock().expect("lock"),

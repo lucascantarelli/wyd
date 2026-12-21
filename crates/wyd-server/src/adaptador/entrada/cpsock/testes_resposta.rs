@@ -1,6 +1,7 @@
 use super::resposta;
 use super::resposta_selecao::{cnf_personagem, corpo_cnf, create_mob, selchar_de_personagens};
 use super::testes_selecao::personagem;
+use crate::dominio::basemob::PK_NEUTRAL;
 use wyd_core::modelo::personagem::ItemResumo;
 use wyd_protocol::payload::{CNFAccountLogin, CreateMob, WirePayload};
 use wyd_protocol::wire::header::HEADER_SIZE;
@@ -23,7 +24,9 @@ fn corpo_cnf_tem_o_layout_medido_e_selchar_preenchido() {
     let packet = CNFAccountLogin::decode(&full).expect("decodifica corpo");
     assert_eq!(packet.sel.name[3][..8], *b"Ca\xe7adora");
     assert_eq!(packet.sel.coin[3], 500_000);
-    assert_eq!(packet.sel.equip[3][0].index, 1553);
+    assert_eq!(packet.sel.equip[3][0].index, 31);
+    assert_eq!(packet.sel.equip[3][1].index, 1553);
+    assert_eq!(packet.sel.score[3].level, 249);
 }
 
 #[test]
@@ -62,13 +65,15 @@ fn personagem_em_cena_tem_nome_cp1252_e_create_type_2() {
     assert_eq!(&cnf.mob.mob_name[..8], b"Ca\xe7adora");
     assert_eq!(cnf.slot, 3);
     assert_eq!(cnf.client_id, 11);
-    assert_eq!(cnf.mob.equip[0].index, 1553);
+    assert_eq!(cnf.mob.equip[0].index, 31);
+    assert_eq!(cnf.mob.equip[1].index, 1553);
     assert_eq!(cnf.mob.current_score.hp, 31_100);
     let mob = create_mob(&p, 11).expect("create mob");
     assert_eq!(mob.create_type, CreateMob::CREATE_JUST_ENTERED);
     assert_eq!(mob.mob_id, 11);
     assert_eq!(&mob.mob_name[..8], b"Ca\xe7adora");
-    assert_eq!(mob.equip[0], 1553);
+    assert_eq!(mob.equip[0], 31);
+    assert_eq!(mob.equip[1], 1553);
     assert_eq!(mob.max_hp, 31_100);
 }
 
@@ -111,12 +116,21 @@ fn respostas_de_selecao_recusam_nome_fora_do_cp1252_ou_longo() {
     );
 
     let longo = personagem(3, "PersonagemNomeLongo", 33);
+    let erro = corpo_cnf("teste01", std::slice::from_ref(&longo)).expect_err("selchar longo");
+    assert!(
+        matches!(
+            erro,
+            super::Erro::Frame(ref motivo)
+                if motivo.contains("CP1252:") && motivo.contains("não cabe no campo de 12")
+        ),
+        "selchar longo: {erro:?}"
+    );
     let erro = cnf_personagem(&longo, 3, 11).expect_err("cnf longo");
     assert!(
         matches!(
             erro,
             super::Erro::Frame(ref motivo)
-                if motivo.contains("CP1252:") && motivo.contains("não cabe no campo de 16")
+                if motivo.contains("CP1252:") && motivo.contains("não cabe no campo de 12")
         ),
         "cnf longo: {erro:?}"
     );
@@ -125,10 +139,49 @@ fn respostas_de_selecao_recusam_nome_fora_do_cp1252_ou_longo() {
         matches!(
             erro,
             super::Erro::Frame(ref motivo)
-                if motivo.contains("CP1252:") && motivo.contains("não cabe no campo de 16")
+                if motivo.contains("CP1252:") && motivo.contains("não cabe no campo de 12")
         ),
         "create mob longo: {erro:?}"
     );
+}
+
+#[test]
+fn nome_de_jogador_empacota_pk_neutro_e_nivel_um_vira_zero_no_fio() {
+    let mut p = personagem(0, "Aprendiz", 31);
+    p.class = 0;
+    p.level = 1;
+    p.current_score.level = 1;
+    p.base_score.level = 1;
+    p.equip = [ItemResumo::VAZIO; 16];
+    p.equip[0].index = 1;
+    let sel = selchar_de_personagens(std::slice::from_ref(&p)).expect("selchar");
+    assert_eq!(&sel.name[0][..8], b"Aprendiz");
+    assert_eq!(&sel.name[0][8..], &[0u8; 8], "SELCHAR sem metadados de PK");
+    assert_eq!(sel.score[0].level, 0);
+
+    let cnf = cnf_personagem(&p, 0, 7).expect("cnf");
+    assert_eq!(&cnf.mob.mob_name[..8], b"Aprendiz");
+    assert_eq!(&cnf.mob.mob_name[8..12], &[0u8; 4]);
+    assert_eq!(cnf.mob.mob_name[12], PK_NEUTRAL);
+    assert_eq!(&cnf.mob.mob_name[13..], &[0u8; 3]);
+    assert_eq!(cnf.mob.base_score.level, 0);
+    assert_eq!(cnf.mob.current_score.level, 0);
+
+    let mob = create_mob(&p, 7).expect("create mob");
+    assert_eq!(&mob.mob_name[..8], b"Aprendiz");
+    assert_eq!(&mob.mob_name[8..12], &[0u8; 4]);
+    assert_eq!(mob.mob_name[12], PK_NEUTRAL);
+    assert_eq!(&mob.mob_name[13..], &[0u8; 3]);
+    assert_eq!(mob.level, 0);
+
+    let mut doze = personagem(0, "DozeBytes123", 32);
+    doze.class = 0;
+    let cnf = cnf_personagem(&doze, 0, 7).expect("cnf 12 bytes");
+    assert_eq!(&cnf.mob.mob_name[..12], b"DozeBytes123");
+    assert_eq!(cnf.mob.mob_name[12], PK_NEUTRAL);
+    let mob = create_mob(&doze, 7).expect("create 12 bytes");
+    assert_eq!(&mob.mob_name[..12], b"DozeBytes123");
+    assert_eq!(mob.mob_name[12], PK_NEUTRAL);
 }
 
 #[test]

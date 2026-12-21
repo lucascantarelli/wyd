@@ -1,12 +1,12 @@
 # `wyd-launcher` — lacunas e decisões pendentes (registro único)
 
-> **Estado: registro vivo (2026-12-19).** Único lugar onde uma lacuna do `wyd-launcher` tem dono,
+> **Estado: registro vivo (2026-12-21).** Único lugar onde uma lacuna do `wyd-launcher` tem dono,
 > impacto e estado. As quatro lacunas de abertura fecharam em 2026-11-23 pelas respostas do dono
 > (`Q-LCH-1`–`Q-LCH-4` = A). `LLCH-05` nasceu em 2026-12-04 com a remoção do `wyd-ops-signer` e
 > fechou em 2026-12-05 com o assinador no CI; `LLCH-06` nasceu no mesmo dia, da engenharia reversa do
 > `WYDLauncher-original.exe`. Em 2026-12-18 a revisão de endurecimento limitou o corpo baixado por
 > `FonteHttp` ao tamanho declarado no manifesto (§5); em 2026-12-19 a revisão de supervisão de
-> processo fez o cliente não herdar os descritores padrão e recolheu o filho sem zumbi (§6).
+> processo fez o cliente não herdar os descritores padrão e recolheu o filho sem zumbi (§6). Em 2026-12-21 a guarda de adaptadores foi corrigida e a suíte foi remedida em 171 testes verdes (§7).
 
 ## 0. Como ler
 
@@ -119,3 +119,18 @@ wyd-launcher --all-targets -- -D warnings`, `cargo test -p wyd-launcher --all-ta
 compilação das dependências GTK/Tauri excedeu o tempo da sessão, e o código alterado era só do
 launcher; em 2026-12-19 a UI foi compilada e testada no Linux com 66 testes verdes; sem gate, CI,
 scripts em `wyd-ops`, commit ou push.
+
+## 7. Revisão da guarda de adaptadores e contagem (2026-12-21)
+
+**Decisão (`V`, 2026-12-21):** a guarda `adaptadores_nao_decidem_confianca_nem_leem_ambiente` foi
+mantida sem alteração; a classificação de variante/hash da build 7662 saiu do adaptador para
+`dominio/build_wyd.rs`, e o caminho do executável do launcher entrou por composição em
+`ProcessoLocal::com_executavel` (`api`/`jogo`). O adaptador de processo não usa `sha256_hex` nem
+`std::env`. `adaptador/processo/` ficou dividido em `mod.rs` (235 linhas), `apoio.rs` (221) e
+`testes.rs` (183), todos ≤300.
+
+**Contagens no estado atual (`V`, 2026-12-21):** 171 testes verdes no launcher (77 lib/`src/`, 11
+unidade, 52 contrato, 31 integração; 0 `#[ignore]`) e 66 da UI; 71 `.rs` em `src/` (5648 linhas;
+maior `dominio/canonizacao.rs`, 262), 23 `.rs` de teste (3760 linhas), `api/` com 7 arquivos e 771
+linhas. `cargo fmt -p wyd-launcher -- --check`, `git diff --check` e `cargo test -p wyd-launcher`
+verdes.

@@ -4,16 +4,16 @@
 > Público: operador da captura, QA da segunda leitura e `wyd-protocol`
 > Dono: equipe do `wyd-client` (guias); a matriz e a ordem são de [`programa-de-captura.md`](programa-de-captura.md); o procedimento de A1 é de [`roteiro-manual-de-captura-a1.md`](roteiro-manual-de-captura-a1.md); os princípios são de [`como-capturar.md`](../../../../wyd-docs/docs/sistemas/wyd-protocol/goldens/como-capturar.md)
 > Base: ensaio a seco executado em 2026-12-04 nesta máquina; `endpoint-de-captura.md`; `lacunas.md` `LCLI-03`
-> Revisado em: 2026-12-19 (seção 19.5: primeira execução real do cliente 7662 após o ajuste de render
-target; registro incompleto porque o cliente abriu Login antes do TCP)
+> Revisado em: 2026-12-21 (seção 19.6: capturas reais de 2026-12-20/21 medidas; nenhuma aceita)
 
-**Estado:** proposto (2026-12-04) — guias escritos e o caminho automático **provado em ensaio**; nenhuma
-captura do cliente real está completa. O ensaio usou cliente sintético e está registrado em §19 com a
-saída real. A primeira execução real do cliente 7662 ocorreu em 2026-12-19 depois de destravar o render
-target e ficou como **registro incompleto** (§19.5): o cliente chegou ao Login sem abrir socket, e a
-sessão seguiu o critério de parada sem digitar credencial. O procedimento de dois clientes reais com o
-servidor real está em [`roteiro-manual-de-captura-a1.md`](roteiro-manual-de-captura-a1.md) §12 (escrito
-em 2026-12-18, não executado).
+**Estado:** proposto (2026-12-04; revisado em 2026-12-21) — guias escritos e o caminho automático
+**provado em ensaio**; capturas reais executadas em 2026-12-20/21, mas **0 aceitas** (falta segunda
+leitura independente). O ensaio usou cliente sintético e está registrado em §19 com a saída real. A
+primeira execução real do cliente 7662 ocorreu em 2026-12-19 e ficou como registro incompleto (§19.5);
+em 2026-12-20/21 foram obtidas 4 capturas completas (`F-login`, `F-personagem`, `F-cena` e `A1`; §19.6 e
+`registro-do-cliente.md` §7.3), ainda sem aceite. O procedimento de dois clientes reais com o servidor
+real está em [`roteiro-manual-de-captura-a1.md`](roteiro-manual-de-captura-a1.md) §12 (escrito em
+2026-12-18).
 
 ## 1. Como ler cada guia
 
@@ -127,6 +127,12 @@ Arquivos: `capture.wydcap`, `capture.sha256`, `ficha.md`, `events.jsonl`, `origi
 **Aceite:** `verify` exit 0 com `complete=true`, `c2s>0`, `s2c>0`, `handshake_end` antes de
 `capture_stop`; ficha com `client_changed=false`; segunda leitura assinada. **Sem `handshake_end` o
 `verify` reprova com exit 3** (provado em §19.2).
+
+**Medido em 2026-12-21 (`V`):** o cliente 7662 só abriu o TCP depois do login; a sessão A1 completa
+(`a1-7662-2026-12-21-01`) usou a conta sintética local coberta pela exceção de 2026-12-20 e parou na
+tela do PIN, com `handshake_end` marcado, `complete=true`, `verify` exit 0, c2s=132 e s2c=2008. O bruto
+local tem a credencial sintética no frame `AccountLogin`; sem segunda leitura independente e
+anonimização aprovada, continua registro de trabalho, não golden (`registro-do-cliente.md` §7.3).
 
 ## 5. `A2` — handshake e chegada ao mundo
 
@@ -543,6 +549,23 @@ não abre o CPSock antes do envio do login — o mesmo resultado de `registro-do
 virar captura completa falta cumprir a entrada escolhida (opção A; requisitos e comparação em
 [`pacote-de-decisao-captura-a1.md`](../specs/pacote-de-decisao-captura-a1.md) §3.1) e, depois, a
 segunda leitura por QA designado.
+
+### 19.6 Capturas reais de 2026-12-20 e 2026-12-21 (medidas, nenhuma aceita)
+
+**Registro medido:** `registro-do-cliente.md` §7.3. Foram medidas 32 sessões com `capture.wydcap`:
+28 incompletas (16 A1 anteriores, 10 tentativas F-login e 2 diagnósticos) e 4 completas
+(`captura-login-2026-12-20-13`, `captura-personagem-2026-12-20-14`,
+`captura-cena-2026-12-20-15` e `a1-7662-2026-12-21-01`). Todas as completas têm `verify` exit 0,
+`complete=true`, `reason=stop`, `client_changed=false` e bruto restaurado/fora do repositório; nenhuma
+tem segunda leitura assinada, e o catálogo segue em 0 goldens / 0 de 5 famílias.
+
+**Limites medidos:** `F-personagem` 14 tem as marcas `lista-aberta`/`personagem-escolhido`, mas o bruto
+não contém `CharacterLogin`; `F-cena` 15 contém `CharacterLogin` (slot 0, force 0), `CNFCharacterLogin`
+(1832 B) e `CreateMob` (232 B), mas não tem as marcas `cena-carregada`/`mapa-trocado`; `A1` 21-01 foi
+capturada com o `wyd-server` local como peer (`--peer 127.0.0.1:18281`, `peer_spawned=false`), parou na
+tela do PIN e contém a credencial sintética local no frame `AccountLogin` (exceção de 2026-12-20).
+Nenhuma dessas capturas vira golden nem promove lacuna sem segunda leitura independente e anonimização
+aprovada.
 
 ## 20. O que estes guias não fazem
 

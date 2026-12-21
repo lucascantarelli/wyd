@@ -15,7 +15,7 @@ O total é a contagem de linhas da tabela de §3, e só isso: um golden entra aq
 | goldens aceitos | **0** | nenhuma linha em §3 |
 | famílias com prova | **0** de 5 | §2, coluna "provas" |
 | goldens de captura em `tests/golden/` | **0** | nenhuma ficha aceita; `pacotes.rs` é teste sintético, não golden de catálogo |
-| capturas executadas | **0** | `LPRT-03` e `LPRT-06` fecharam como decisão de escopo/registro em 2026-12-16 (`lacunas.md` §2); a captura real segue evidência operacional pendente |
+| sessões com bruto medidas | **32** (28 incompletas, 4 completas; **0 aceitas**) | `registro-do-cliente.md` §7.3, 2026-12-21: A1, F-login, F-personagem e F-cena; nenhuma tem segunda leitura independente |
 
 ## 2. Cobertura por família
 
@@ -56,12 +56,12 @@ O ID `G-<familia>-<nn>` nasce na aceitação, não na captura: é o catálogo qu
 
 | Item | Estado | Destrava |
 |---|---|---|
-| captura A1 (handshake e enquadramento) | autorizada, **não executada** | operador e segunda leitura; sem eles nenhum ID é alocado |
+| captura A1 (handshake e enquadramento) | completa em 2026-12-21 (`a1-7662-2026-12-21-01`, `verify` exit 0), **não aceita** | segunda leitura independente e anonimização; sem elas nenhum ID é alocado |
 | captura B/C (payloads e texto) | **não executada** | mesma janela de captura; `LPRT-06` |
 | `tests/golden/` com frame anonimizado | não existe | primeira captura aceita |
 | teste que consome golden de captura | não existe | a suíte cobre fixtures sintéticas; falta o frame anonimizado com segunda leitura |
 
-Nenhuma linha desta página afirma byte, opcode ou offset: enquanto a tabela de §3 estiver vazia, o layout do fio continua `H` e o dono da hipótese é a lacuna citada em `lacunas.md`.
+As três sessões F e a A1 completa de 2026-12-20/21 estão descritas em `planejamento-0.1.0/wyd-client/registro-do-cliente.md` §7.3: existem brutos, fichas e `verify` exit 0, mas falta a segunda leitura independente (e a anonimização) para qualquer linha entrar em §3. Nenhuma linha desta página afirma byte, opcode ou offset: enquanto a tabela de §3 estiver vazia, o layout do fio continua `H` e o dono da hipótese é a lacuna citada em `lacunas.md`.
 
 ## Referências
 

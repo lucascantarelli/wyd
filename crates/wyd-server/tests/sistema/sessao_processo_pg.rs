@@ -424,6 +424,7 @@ pub(super) async fn estado_personagem_json(pool: &PgPool, character_id: i64) -> 
 pub(super) fn conferir_estado_no_fio(cnf: &CNFCharacterLogin, mob: &CreateMob, login: &str) {
     assert_eq!(cnf.slot, 0);
     assert_eq!(&cnf.mob.mob_name[..login.len()], login.as_bytes());
+    assert_eq!(cnf.mob.mob_name[12], 75);
     assert_eq!((cnf.pos_x, cnf.pos_y), (321, 654));
     assert_eq!(cnf.mob.coin, 7890);
     assert_eq!(cnf.mob.exp, 123456);
@@ -437,7 +438,7 @@ pub(super) fn conferir_estado_no_fio(cnf: &CNFCharacterLogin, mob: &CreateMob, l
     assert_eq!(cnf.mob.regen_hp, 2);
     assert_eq!(cnf.mob.regen_mp, 3);
     assert_eq!(cnf.mob.resist, [4, 5, 6, 7]);
-    assert_eq!(cnf.mob.base_score.level, 42);
+    assert_eq!(cnf.mob.base_score.level, 41);
     assert_eq!(cnf.mob.base_score.ac, 10);
     assert_eq!(cnf.mob.base_score.damage, 20);
     assert_eq!(cnf.mob.base_score.strength, 4);
@@ -452,8 +453,9 @@ pub(super) fn conferir_estado_no_fio(cnf: &CNFCharacterLogin, mob: &CreateMob, l
     assert_eq!(cnf.mob.carry[0].index, 2002);
     assert_eq!(mob.mob_id, cnf.client_id);
     assert_eq!(&mob.mob_name[..login.len()], login.as_bytes());
+    assert_eq!(mob.mob_name[12], 75);
     assert_eq!((mob.pos_x, mob.pos_y), (321, 654));
-    assert_eq!(mob.level, 42);
+    assert_eq!(mob.level, 41);
     assert_eq!(mob.ac, 11);
     assert_eq!(mob.damage, 21);
     assert_eq!(mob.hp, 150);

@@ -236,7 +236,7 @@ fn create_character_do_fio_persiste_e_responde_cnf_new_character() {
     assert_eq!(u16::from_le_bytes([pacote[6], pacote[7]]), 30001);
     let cnf = CNFNewCharacter::decode_checked(&pacote).expect("CNFNewCharacter");
     assert_eq!(&cnf.sel.name[2][..9], b"AutoTeste");
-    assert_eq!(cnf.sel.score[2].level, 1);
+    assert_eq!(cnf.sel.score[2].level, 0, "nível 1 no banco sai 0 no fio");
     assert_eq!(cnf.sel.score[2].max_hp, 77);
     assert_eq!(cnf.sel.equip[2][0].index, 31);
     assert_eq!(repo.nomes(), vec![String::from("AutoTeste")]);
@@ -255,6 +255,8 @@ fn create_character_do_fio_persiste_e_responde_cnf_new_character() {
     assert_eq!(opcode, Opcode::CNFCharacterLogin.wire());
     let selecao = wyd_protocol::payload::CNFCharacterLogin::decode_checked(&pacote).expect("login");
     assert_eq!(&selecao.mob.mob_name[..9], b"AutoTeste");
+    assert_eq!(selecao.mob.mob_name[12], 75, "PK neutro");
+    assert_eq!(selecao.mob.current_score.level, 0);
 }
 
 #[test]

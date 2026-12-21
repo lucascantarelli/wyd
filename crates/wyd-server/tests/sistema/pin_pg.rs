@@ -304,7 +304,7 @@ fn pin_hash_invalido_no_banco_recusa_sem_sobrescrever() {
     runtime.block_on(async {
         sqlx::query("UPDATE game.account SET pin_hash = $2 WHERE id = $1")
             .bind(cenario.account_id)
-            .bind("hash-invalido")
+            .bind("$argon2id$invalido")
             .execute(&setup)
             .await
             .expect("gravar hash inválido");
@@ -315,7 +315,7 @@ fn pin_hash_invalido_no_banco_recusa_sem_sobrescrever() {
         Err(ErroPin::Incorreto)
     );
     let (hash, falhas, _) = estado(&runtime, &setup, cenario.account_id);
-    assert_eq!(hash.as_deref(), Some("hash-invalido"));
+    assert_eq!(hash.as_deref(), Some("$argon2id$invalido"));
     assert_eq!(falhas, 0);
     assert_eq!(
         contar_auditoria(&runtime, &setup, &cenario, "account.pin.register"),

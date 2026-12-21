@@ -6,22 +6,26 @@
 > Público: operador da captura e QA que assina a segunda leitura
 > Dono: equipe do `wyd-client` (procedimento); endpoint e peer são do `wyd-server`; segunda leitura é de `wyd-protocol`/QA
 > Base: `planejamento-0.1.0/wyd-server/docs/specs/endpoint-de-captura.md` §2–§7 e §9.2; `lacunas.md` `LCLI-03`/`LCLI-04`/`LCLI-05`; `docs/specs/captura-da-lista-de-servidores.md`; issue #321 (peer de A1)
-> Revisado em: 2026-12-19 (seção 12: roteiro operacional de dois clientes reais com o servidor real;
-> §12.2/§12.5: contas do CPSock e PIN lidos do `.env`; §6: execução real registrada após o ajuste de
-> render target — cliente abriu Login sem abrir socket)
+> Revisado em: 2026-12-21 (capturas reais de 2026-12-20/21 medidas; A1 completa em `a1-7662-2026-12-21-01`,
+> ainda sem segunda leitura independente; `registro-do-cliente.md` §7.3)
 
 **Estado:** proposto (2026-12-03; seção 12 em 2026-12-18) — **preparação de §12.2–§12.3 feita em
-2026-12-18, com contas/PIN do `.env` em 2026-12-19; §12.4–§12.7 não executados.** O checklist de decisão, direitos e evidência que antecede este roteiro está em
-[`pacote-de-decisao-captura-a1.md`](../specs/pacote-de-decisao-captura-a1.md); sem a autorização
-aplicável, este roteiro não começa. Nenhuma tabela aqui tem resultado preenchido: o resultado é a
-ficha da sessão, assinada pelo operador e relida por QA. A seção 12 documenta a próxima etapa
-operacional (dois clientes reais com o servidor real, troca de canal e sussurro); a execução real
-segue pendente do operador.
+2026-12-18, com contas/PIN do `.env` em 2026-12-19; §12.4–§12.7 não executados.** A captura A1 completa
+foi executada em 2026-12-21 com o `wyd-server` local como peer (`a1-7662-2026-12-21-01`, operador
+`Automacao Dev`, `verify` exit 0; `registro-do-cliente.md` §7.3), parando na tela do PIN; segue sem
+segunda leitura independente e sem golden. O checklist de decisão, direitos e evidência que antecede
+este roteiro está em [`pacote-de-decisao-captura-a1.md`](../specs/pacote-de-decisao-captura-a1.md);
+sem a autorização aplicável, este roteiro não começa. Nenhuma tabela aqui tem resultado preenchido: o
+resultado é a ficha da sessão, assinada pelo operador e relida por QA. A seção 12 documenta a próxima
+etapa operacional (dois clientes reais com o servidor real, troca de canal e sussurro).
 
 **Peer:** o peer de A1 da issue **#321** existe como `wyd-peer-a1`. Ele escuta só em loopback, publica
 a porta efêmera no `ready` e responde ao primeiro `HEADER` com outro `HEADER` de 12 bytes — resposta
 marcada `H`, que não vira golden antes da segunda leitura (`LPRT-10`). Se o peer não estiver no ar, o
-ECAP aceita o cliente, tenta conectar e encerra com `E_PEER`; a captura fica incompleta.
+ECAP aceita o cliente, tenta conectar e encerra com `E_PEER`; a captura fica incompleta. A captura A1
+completa de 2026-12-21 usou `--peer` externo apontando para o `wyd-server` local em
+`127.0.0.1:18281` (`peer_spawned=false`), porque o cliente só abre o CPSock depois do login
+(`registro-do-cliente.md` §7.3).
 
 ## 1. Papéis e decisões já fixadas
 

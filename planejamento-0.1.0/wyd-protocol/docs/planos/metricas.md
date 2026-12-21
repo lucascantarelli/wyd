@@ -52,9 +52,11 @@ header-only (12 B). A matriz `P0` está em
 - **Handshake e prova de byte:** o codec executa o pipeline e os 28 layouts passam por roundtrip
   sintético; `LPRT-03` e `LPRT-06` fecharam em 2026-12-16 como **decisão de escopo/registro**
   (`lacunas.md` §2), com a seleção/entrada em cena implementada e provada no e2e do `wyd-server`.
-  A **captura real do `WYD.exe`** segue como evidência operacional pendente.
+  As **capturas reais do `WYD.exe`** foram executadas em 2026-12-20/21 (32 sessões com bruto, 4
+  completas, 0 aceitas), mas a aceitação segue pendente de segunda leitura independente e anonimização
+  (`registro-do-cliente.md` §7.3).
 - **Golden de captura:** o catálogo continua com 0 de 5 famílias provadas por byte de cliente
-  (`goldens/catalogo.md` §1).
+  (`goldens/catalogo.md` §1), apesar das capturas reais de 2026-12-20/21 (nenhuma aceita).
 - **Cobertura:** nenhum job mede cobertura deste crate; medição local em 2026-12-18 com `cargo llvm-cov -p wyd-protocol --all-targets --ignore-filename-regex 'gerado' --summary-only --fail-under-lines 85` = **96,57% de linhas / 95,95% de regiões / 94,31% de funções** (2533 linhas, 87 perdidas; 3481 regiões, 141 perdidas), acima do piso de 85%.
 - **Gerador:** o comando Rust `wyd-protocol-gerar` (`src/bin/gerar/`) lê a entrada versionada de
   `entrada/7662/` (`opcodes.tsv` e `palavras.txt`, versão 7662), gera `src/gerado/` de forma
@@ -64,8 +66,9 @@ header-only (12 B). A matriz `P0` está em
   executa o diff, fixa o digest FNV-1a e recusa mudança de bytes sem atualização declarada; a
   cobertura usa `--ignore-filename-regex 'gerado'`.
 - **P5 e insumos externos:** a `P5` verificou propriedade/fuzz de tamanho e guardas de IO/dependências
-  e de 300 linhas; a paridade com o cliente 7662 e a promoção de goldens dependem apenas da captura A1
-  (0 de 5 famílias aceitas), sem dados inventados.
+  e de 300 linhas; a paridade com o cliente 7662 e a promoção de goldens dependem da aceitação da
+  captura A1 (0 de 5 famílias aceitas; segunda leitura independente e anonimização pendentes), sem dados
+  inventados.
 
 ## 4. Quando atualizar
 

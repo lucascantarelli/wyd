@@ -4,7 +4,7 @@
 > Base: `migrations/0006_game_character.md` §3–§7; `migrations/0007_game_session.md` §6.2 e §7; `migrations/0009_game_inventory.md` §4; `guia-desenvolvedor/portas-e-contratos.md` §5; `lacunas.md` `A14`; `lacunas.md` §4.2
 > Revisado em: 2026-11-24; adaptador C4 implementado em 2026-12-16
 
-**Estado:** proposto (2026-11-24); implementação CPSock registrada em 2026-12-20
+**Estado:** proposto (2026-11-24); implementação CPSock registrada em 2026-12-20; correções de fio/validação em 2026-12-21
 
 > **Atualização 2026-12-20 (implementação fora do C4):** o CPSock passou a atender
 > `CreateCharacter` (0x020F) e `DeleteCharacter` (0x0211) com persistencia no banco.
@@ -18,10 +18,17 @@
 > real das quatro
 > classes fica em `crates/wyd-server/assets/basemob/` e e decodificado em `dominio/basemob.rs`,
 > que tambem fornece os scores, ouro, especiais, atalhos, criticos, resistencias e regeneracao
-> persistidos. A validacao de slot 0-3, classe 0-3 e nome CP1252 de 1-15 bytes fica no dominio do
+> persistidos. A validacao de slot 0-3, classe 0-3 e nome CP1252 de 1-12 bytes fica no dominio do
 > `wyd-server`; a senha da exclusao e conferida em `contas.dev`. O mapa inicial segue implicito no
 > canal (`0`), porque `game.character` nao tem `map_id` e o catalogo de mapas e proposta pendente.
 > As operacoes continuam fora da UoW do contrato C4; restauracao segue pendente.
+
+> **Atualizacao 2026-12-21:** o nome do jogador vale 1-12 bytes CP1252 (o cliente rejeita
+> `strlen > 12` e o `MobName[16]` reserva `[12]=PKPoint`, `[13]=CurKill`, `[14..15]=TotKill` LE).
+> `SELCHAR` leva o nome cru; `CNFCharacterLogin` e `CreateMob` levam o nome nos 12 primeiros bytes e
+> `[12]=75` (PK neutro; kill mark 547 em `Carry[63]`/slot 79). `SelChar`, `CNFCharacterLogin`
+> (base/current) e `CreateMob` enviam `level - 1` no fio, porque o cliente soma 1 na selecao e no
+> mundo; `game.character.level` continua 1-based. Prova e decisao em `wyd-server/lacunas.md` §38.
 
 Este fluxo tem duas metades com níveis de fechamento diferentes. **Criação** tem DDL fechado e nenhuma
 operação de contrato: não existe `CreateCharacter` em C4 (o CPSock usa metodo proprio do `AdaptadorCore` desde 2026-12-20). **Seleção** tem a operação `SelectCharacter`

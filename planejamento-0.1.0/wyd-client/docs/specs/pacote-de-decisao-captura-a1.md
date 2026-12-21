@@ -3,18 +3,19 @@
 > Pergunta: "o que já está decidido e o que falta cumprir para a captura A1 do cliente 7662 começar, e o que o operador faz quando ela for executada?"
 > Público: dono do produto, revisão jurídica, operador da captura e QA da segunda leitura
 > Dono: equipe do `wyd-client` (pacote); autorização de direitos por Lucas Cantarelli; captura A1 por `wyd-server`/QA
-> Base: [`pedido-ao-titular.md`](pedido-ao-titular.md); [`roteiro-manual-de-captura-a1.md`](../planos/roteiro-manual-de-captura-a1.md); [`endpoint-de-captura.md`](../../../wyd-server/docs/specs/endpoint-de-captura.md); [`como-capturar.md`](../../../../wyd-docs/docs/sistemas/wyd-protocol/goldens/como-capturar.md); `wyd-client/lacunas.md` `LCLI-03`/`LCLI-04`/`LCLI-05`; [`registro-do-cliente.md`](../../registro-do-cliente.md) §7.1–§7.2; `crates/wyd-server/src/adaptador/captura/{peer,ecap}/mod.rs`; `crates/wyd-protocol/src/payload/autenticacao.rs`; `wyd-client/tools/src/contas.rs`
-> Revisado em: 2026-12-19
+> Base: [`pedido-ao-titular.md`](pedido-ao-titular.md); [`roteiro-manual-de-captura-a1.md`](../planos/roteiro-manual-de-captura-a1.md); [`endpoint-de-captura.md`](../../../wyd-server/docs/specs/endpoint-de-captura.md); [`como-capturar.md`](../../../../wyd-docs/docs/sistemas/wyd-protocol/goldens/como-capturar.md); `wyd-client/lacunas.md` `LCLI-03`/`LCLI-04`/`LCLI-05`; [`registro-do-cliente.md`](../../registro-do-cliente.md) §7.1–§7.3; `crates/wyd-server/src/adaptador/captura/{peer,ecap}/mod.rs`; `crates/wyd-protocol/src/payload/autenticacao.rs`; `wyd-client/tools/src/contas.rs`
+> Revisado em: 2026-12-21 (capturas reais de 2026-12-20/21 medidas; nenhuma aceita)
 
-**Estado:** proposto (2026-12-04; §3.1 em 2026-12-19) — **pacote escrito; pedido encerrado; captura não
-executada; entrada da A1 decidida pela opção A em §3.1, com a credencial no bruto ainda pendente.**
-Este documento não substitui o roteiro: ele amarra a decisão de uso à sequência operacional e define o
-que conta como evidência antes de qualquer execução.
+**Estado:** proposto (2026-12-04; §3.1 em 2026-12-19) — **pacote escrito; pedido encerrado; capturas
+reais executadas em 2026-12-20/21 (F-login, F-personagem, F-cena e A1 completa; `registro-do-cliente.md`
+§7.3); nenhuma aceita: falta segunda leitura independente e anonimização.** Este documento não substitui
+o roteiro: ele amarra a decisão de uso à sequência operacional e define o que conta como evidência antes
+de qualquer execução.
 
 **Atualização de 2026-12-04:** o dono declarou o uso técnico do cliente 7662 **autorizado**, sem pedido
 formal, e a #199 foi fechada como decisão de uso — **não** como evidência documental do titular. A minuta
-abaixo fica arquivada e **não deve ser enviada**. A captura pode ser preparada, mas ainda não foi
-executada; a distribuição de conteúdo do cliente continua congelada.
+abaixo fica arquivada e **não deve ser enviada**. A captura pode ser preparada e foi executada em
+2026-12-20/21, mas nenhuma foi aceita; a distribuição de conteúdo do cliente continua congelada.
 
 **Recomendação:** **preparar a captura A1** com operador nomeado e QA independente, usando o runbook
 §4 depois de cumprir os pré-requisitos de §4.1. Não há pedido a enviar; a autorização registrada é a
@@ -124,9 +125,10 @@ de uso e a captura pode ser preparada, atendidos os pré-requisitos de §4.1.
 
 **Estado:** decidida pelo dono — **opção A** (conta de teste em peer que responda ao CPSock), com
 **exceção local para a credencial** autorizada em 2026-12-20; executada com o `wyd-server` local como
-peer. O bruto com credencial sintética fica restrito a `%LOCALAPPDATA%\WYD\capture`, fora do
-repositório; não é versionado, compartilhado nem promovido a golden sem a segunda leitura e a
-anonimização do `wyd-protocol` (`como-capturar.md` §8).
+peer. O bruto com credencial sintética fica restrito a `%LOCALAPPDATA%\WYD\capture` e
+`%LOCALAPPDATA%\WYD\capture-a1`, fora do repositório; não é versionado, compartilhado nem promovido a
+golden sem a segunda leitura e a anonimização do `wyd-protocol` (`como-capturar.md` §8). As sessões
+medidas em 2026-12-20/21 estão em `registro-do-cliente.md` §7.3.
 
 **Decisão do dono.** O cliente 7662 só abre o CPSock depois do envio do login (`V`, registro §7.1–§7.2;
 guias §19.5). Fica registrada a escolha da **opção A — conta de teste em peer que responda ao CPSock**;
@@ -182,11 +184,13 @@ reaberta aqui; a distribuição de conteúdo segue congelada.
   a limitação e atualizar spec/código/testes; (5) confirmar (`H`) que o `wyd-peer-a1` atual leva ao
   `handshake_end`; (6) os mesmos requisitos operacionais de A.
 
-**O que ainda não foi medido (`H`):** se o login em um peer local que aceite conta leva a tela até
-`handshake_end` e entrega uma captura A1 completa sem outras ações; e como a credencial do login será
-mantida fora do bruto/artefato nas evidências publicadas. O `wyd-peer-a1` atual não valida conta e não
-atende à opção A sem mudança. Só uma sessão executada depois de cumpridos os requisitos da opção A
-mede isso.
+**Medido em 2026-12-21 (`V`):** o login contra o `wyd-server` local levou o cliente 7662 à tela de PIN,
+com `handshake_end` marcado e captura A1 completa (`a1-7662-2026-12-21-01`, `complete=true`,
+`verify` exit 0, c2s=132, s2c=2008; `registro-do-cliente.md` §7.3), parando na tela do PIN. **Segue sem
+medição aceita (`H`):** como a credencial sintética do `AccountLogin` será mantida fora do artefato
+publicado/`tests/golden/` e a segunda leitura independente que transforma a captura em golden. O
+`wyd-peer-a1` mínimo continua sem validar conta; a A1 executada usou `--peer` externo apontando para o
+`wyd-server` local.
 
 ## 4. Runbook do operador — captura A1 e segunda leitura
 
@@ -453,9 +457,10 @@ Justificativa objetiva:
 <o que sustenta o veredito, em uma ou duas frases; não escrever conclusão de protocolo>
 ```
 
-Consequência: `LPRT-03` fechou em 2026-12-16 como decisão de escopo/registro; o golden anonimizado e sua
-aceitação no catálogo seguem evidência operacional pendente. O veredito **concorda** é pré-condição
-para o golden, não fecha a lacuna sozinho.
+Consequência: `LPRT-03` fechou em 2026-12-16 como decisão de escopo/registro; as capturas reais foram
+executadas em 2026-12-20/21 (A1 completa em 2026-12-21; `registro-do-cliente.md` §7.3), mas o golden
+anonimizado e sua aceitação no catálogo seguem pendentes da segunda leitura independente e da
+anonimização. O veredito **concorda** é pré-condição para o golden, não fecha a lacuna sozinho.
 
 ## 7. Independência e assinatura
 
@@ -583,7 +588,7 @@ atuais.
 | Issue | O que este pacote entrega | Situação |
 |---|---|---|
 | #199 | registro histórico: pedido arquivado e decisão de uso registrada | **fechada em 2026-12-04** por decisão de uso, sem evidência documental do titular |
-| #321 | peer A1 e captura completa com segunda leitura | aberta; fecha só após `complete=true` e QA assinar |
+| #321 | peer A1 e captura completa com segunda leitura | aberta; `complete=true` obtido em 2026-12-21 (`a1-7662-2026-12-21-01`), falta QA assinar a segunda leitura e fechar o golden |
 | #172–#181 | prova de fio que destrava as fatias do protocolo | aberta; fecha só após golden anonimizado e catálogo |
 | #118/#121, #158, #144, #294 | não são destravadas por este pacote | continuam com seus donos |
 

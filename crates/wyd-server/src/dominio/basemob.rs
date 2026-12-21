@@ -16,10 +16,12 @@ pub const EF_AMOUNT: u8 = 61;
 pub const KILL_MARK_ITEM: i16 = 547;
 /// Slot persistido do kill mark (`16 + Carry[63]`).
 pub const SLOT_KILL_MARK: i16 = 79;
+/// `MobName[12]` neutro (PKPoint 75 = CP 0 = `0x4B`); vem do efeito do kill mark.
+pub const PK_NEUTRAL: u8 = 75;
 /// `EF_CURKILL`/`EF_LTOTKILL`/`EF_HTOTKILL` fixos no item 547.
-pub const KILL_MARK_EFFECTS: [[u8; 2]; 3] = [[75, 0], [76, 0], [77, 0]];
+pub const KILL_MARK_EFFECTS: [[u8; 2]; 3] = [[PK_NEUTRAL, 0], [76, 0], [77, 0]];
 /// `ChaosRate` neutro (CP 0 = `0x4B`); o template traz lixo `0xCC`.
-const CP_NEUTRO: u8 = 0x4B;
+const CP_NEUTRO: u8 = PK_NEUTRAL;
 
 const BASE_MOB_TK: &[u8] = include_bytes!("../../assets/basemob/TK");
 const BASE_MOB_FM: &[u8] = include_bytes!("../../assets/basemob/FM");

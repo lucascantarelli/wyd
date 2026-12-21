@@ -2,9 +2,9 @@
 > Público: desenvolvimento, QA e operação local
 > Dono: equipe do `wyd-db` com a curadoria de conteúdo
 > Base: `proposta-auditoria-do-banco.md` §9.1, §9.2, §9.3 e §12; `plano-de-dados-e-seeds.md` §1–§4; `plano-migrations.md` §4; DDL de `crates/wyd-db/migrations/`
-> Revisado em: 2026-12-13
+> Revisado em: 2026-12-21
 
-**Estado:** aceito (2026-12-13). O aceite liberou os quatro arquivos, já escritos em
+**Estado:** aceito (2026-12-13); correção factual do kit inicial em 2026-12-21 (`V`, `lacunas.md` §38). O aceite liberou os quatro arquivos, já escritos em
 `crates/wyd-db/seeds/` e aplicados pelo `db-init` só com `WYD_DB_SEED=1` (`V`, 2026-12-13).
 `conteudo.sql` (catálogo, mundo, regras e quests), `dev.sql` (canais e a conta de teste de
 `WYD_SERVER_LOGIN_USER`) e `staff.sql` (uma pessoa e 1–5 contas de jogo, lidas do `.env`) continuam
@@ -76,9 +76,9 @@ Total: **10 personagens**. Classe por `content.game_class.slug` (`transknight`, 
 
 | Tabela | Linhas | Dado e vínculo |
 |---|---:|---|
-| `game.character` | 10 | `content_version` = `max(id)` de `content.content_version` (a FK aponta para o `id` da linha única); `exp` coerente com o nível; `coin` 1.000.000 nos GMs e 10.000–500.000 nos demais; `recall_x`/`recall_y` de um mapa do catálogo |
-| `game.character_status` | 10 | `hp_max`/`mp_max` por classe e nível; `hp`/`mp` cheios; `pvp_points` variados (0–500); `regen_*` e `resist_*` com valor de classe |
-| `game.character_scores` | 10 | `base_*` iguais a `current_*`, como o save grava no primeiro login |
+| `game.character` | 10 | `content_version` = `max(id)` de `content.content_version` (a FK aponta para o `id` da linha única); `exp` coerente com o nível (Aprendiz nível 1 com `exp = 0`, igual à criação CPSock); `coin` 1.000.000 nos GMs e 10.000–500.000 nos demais; `recall_x`/`recall_y` e `pos_x`/`pos_y` de um mapa do catálogo (Aprendiz em 2096/2096, como o `BaseMob`) |
+| `game.character_status` | 10 | `hp_max`/`mp_max` por classe e nível; `hp`/`mp` cheios; Aprendiz nível 1 com a ficha do `BaseMob` (HP 83/MP 46, `resist_* = -11`, `regen_* = 0`, `pvp_points = 0`); `pvp_points` variados (0–500) nos demais; `regen_*` e `resist_*` com valor de classe |
+| `game.character_scores` | 10 | `base_*` iguais a `current_*`, como o save grava no primeiro login; todos com `attack_run = 82`, `direction = 204`, `chaos_rate = 75` (template); Aprendiz com a ficha `BaseMob` (AC 4, Damage 5, FOR/INT/DES/CON 8/4/7/6) |
 | `game.character_special` | 10 | quatro especiais com valor > 0 nos GMs; zero só onde o teste pede especial vazio |
 | `game.character_short_skill` | 10 | quatro atalhos com skill da classe (0–255) |
 | `game.character_skill` | 183 | uma linha por skill de catálogo da classe do personagem, com `mastery` coerente com o nível |
@@ -86,9 +86,9 @@ Total: **10 personagens**. Classe por `content.game_class.slug` (`transknight`, 
 | `game.character_lineage` | 10 | linhagem de §9.2 nos GMs (`special_magic`, `black_magic`, `nature`, `evocation`, `magic_sword`) |
 | `game.character_affect` | 15 | 1–2 efeitos por personagem, com prazo futuro e um expirado para testar limpeza |
 | `game.character_chaos` | 10 | valor de 0 a 75 (faixa do `CHECK`); GMs com 0, um jogador no topo |
-| `game.character_item` | 90 | nove itens por personagem nos slots do portal: 0 capacete, 1 armadura, 2 calça, 3 luva, 4 bota, 5 arma, 7 capa, 10 brinco e 15 item especial; arma de grau 8 da classe com `refine = 11` e gema, conjunto Mortal completo com `refine = 11`, `Brinco_de_Athena` (591) com `refine = 10`, capa sem refino e poção 400 com `qty = 50` |
+| `game.character_item` | 130 | 12 itens por mortal e 14 por GM, nos slots reais do cliente (`TMFieldScene.cpp:1627-1733`): 0 rosto (`Equip[0]`: 1/11/21/31), 1 capacete, 2 armadura, 3 calça, 4 luva, 5 bota, 6 arma (`Equip[6]`), 11 brinco (`Brinco_de_Athena`, 591; só GMs, `refine = 10`), 15 capa (572; só GMs, sem refino), 16/17 pilhas 401/406 do `BaseMob` (`qty = 120`), 18/19 itens 4130/4144 do `BaseMob` e 79 kill mark 547 (`Carry[63]`); mortais usam o conjunto inicial por classe (`TK 1103..861`, `FM 1251..816`, `BM 1403..861`, `HT 1553..816`), GMs usam 1225..1229, arma de grau 8 da classe (`2730/2858/2610/2550`), `refine = 11` em capacete..arma (1..6), Ancient e gema (`gem_effect = 1`, `gem_value = 10`) só na arma |
 | `game.vault_item` | 12 | duas pilhas por conta (seis contas), com `qty` > 1 |
-| `game.refine_pity` | 10 | contador por personagem e item, coerente com o kit |
+| `game.refine_pity` | 10 | contador por personagem no slot 6 (arma), coerente com o kit; `pity = 3` nos GMs e 0 nos mortais |
 | `game.guild` | 3 | `[GM] Staff`, `Guardiões` e a terceira de fixture, `Mercadores`; o DDL só tem nome, e o mestre é o `leader` de `guild_member` |
 | `game.guild_member` | 8 | os cinco GMs no primeiro, três jogadores no segundo; um `cargo` por linha e um `leader` por guilda |
 | `game.guild_relation` | 2 | aliança entre as duas guildas de dev e guerra contra `Mercadores` |

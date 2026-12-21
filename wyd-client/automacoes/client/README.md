@@ -29,6 +29,7 @@ wyd-client/automacoes/client/
   comum/wyd-recuperar.ps1  recuperacao manual ou por sinal (timeout/Ctrl+C/kill)
   login/fluxo-login.ps1    fluxo de login ponta a ponta (launcher -> personagens)
   login/testes-login.ps1   suite de testes reais (ui, recusas, pin, criacao)
+  login/simular-demora-proxying.ps1  checagem focada do retry com demora simulada
   README.md                este arquivo
   login/README.md          plano, telas, coordenadas, testes e limites do login
 ```
@@ -51,6 +52,12 @@ MSYS_NO_PATHCONV=1 wsl.exe -e bash /home/lucas/repositorios/wyd/wyd-client/autom
 
 # Suite de testes (todos | ui | recusas | pin | criacao)
 MSYS_NO_PATHCONV=1 wsl.exe -e bash /home/lucas/repositorios/wyd/wyd-client/automacoes/client/executar.sh login/testes-login.ps1 -Conjunto ui
+
+# Suite de PIN com troca e restauracao real opcional do PIN
+MSYS_NO_PATHCONV=1 wsl.exe -e bash /home/lucas/repositorios/wyd/wyd-client/automacoes/client/executar.sh login/testes-login.ps1 -Conjunto pin -TrocaPin
+
+# Checagem focada do retry com demora simulada de status/proxying
+MSYS_NO_PATHCONV=1 wsl.exe -e bash /home/lucas/repositorios/wyd/wyd-client/automacoes/client/executar.sh login/simular-demora-proxying.ps1
 ```
 
 Tambem funciona dentro do WSL, na raiz do repositorio:
@@ -132,15 +139,103 @@ respondeu `RECUPERACAO sessoes=0 ok=True wyd=True serverlist=True sn=True`.
   (painel, Voltar, Conectar/em_cena), criacao de personagem e validacao real
   do PIN no CPSock (aceite com `AccountSecure`, recusa com
   `AccountSecureFail`, Alterar, Cancelar e PIN reaberto) e entrada visual no
-  mundo (`MUNDO-01`, com captura e metricas da cena renderizada). A execucao
-  mais recente do conjunto `pin` (2026-12-20 17:43:24) tem 19 resultados, todos
-  PASS; a execucao completa `-Conjunto todos` de 19:25:27 tem 52 resultados:
-  47 PASS, 0 FALHA, 4 LIMITE, 0 BLOQUEADO e 1 NAO_EXECUTADO.
+  mundo (`MUNDO-01`, com captura e metricas da cena renderizada). O caso
+  opcional `-TrocaPin` (com `pin` ou `todos`) altera o PIN de teste pelo fluxo
+  real (`Alterar` nas tres telas) e restaura o PIN original em `finally`,
+  inclusive em falha. A execucao padrao do conjunto `pin` (2026-12-20 17:43:24)
+  tem 19 resultados, todos PASS; com `-TrocaPin` (2026-12-20 20:41:44) tem 23
+  resultados, todos PASS. A execucao completa mais recente `-Conjunto todos`
+  (2026-12-21 00:08:43) teve 49 resultados: 44 PASS, 1 FALHA, 3 LIMITE,
+  0 BLOQUEADO e 1 NAO_EXECUTADO, `EXIT=1`; a de 2026-12-20 21:13:36 teve 52
+  resultados (47 PASS, 0 FALHA, 4 LIMITE, 1 NAO_EXECUTADO, `EXIT=0`); a de
+  20:55:18 teve 49 resultados (43 PASS, 1 FALHA, 4 LIMITE, 1 NAO_EXECUTADO,
+  `EXIT=1`).
+- `login/simular-demora-proxying.ps1`: checagem focada do retry de
+  `Enviar-Credenciais` com demora simulada de `status`/`proxying` (carrega a
+  funcao real de `testes-login.ps1`; mark real via `Invoke-WydMarca` e
+  `wyd-captura.exe mark` contra canal de controle local simulado; login/foco/
+  clique como stubs contados).
 - `login/README.md`: mapa de telas e coordenadas, mensagens literais, matriz de
   testes, limites e roadmap.
 
 ## Resultados medidos e pendencias
 
+- **Checagem focada da demora de `status`/`proxying` medida em 2026-12-21
+  07:19:23** (`login/simular-demora-proxying.ps1`), relatorio
+  `%LOCALAPPDATA%\WYD\automacoes\evidencias\retry-login-sim-20261221-071923\relatorio.md`:
+  `EXIT=0`, 2 cenarios `PASS`. `atraso` (3000 ms): marcas `credencial-enviada`
+  (57 ms) e `login-clique-repetido` (2251 ms), 1 envio de credenciais
+  (`Send-WydLogin`, 177 ms), 1 clique de retry em (357,330) (2352 ms) e
+  `status`/`proxying` depois das duas marcas; total 3299 ms. `controle`
+  (300 ms): so `credencial-enviada` (2 ms), 1 envio (75 ms), 0 cliques de retry
+  e total 440 ms. A funcao `Enviar-Credenciais` e o `Invoke-WydMarca` /
+  `wyd-captura.exe mark` sao reais; controlador ECAP, eventos e evento atrasado
+  sao simulados; login/foco/clique sao stubs que contam chamadas. Nao mede o
+  cliente real nem o ECAP real.
+- **Execucao completa medida em 2026-12-21 00:08:43 (`-Conjunto todos`, com a marca
+  `login-clique-repetido` em `Enviar-Credenciais`)**, relatorio
+  `%LOCALAPPDATA%\WYD\automacoes\evidencias\testes-login-20261221-000843\relatorio.md`:
+  `total=49 PASS=44 FALHA=1 LIMITE=3 BLOQUEADO=0 NAO_EXECUTADO=1`, `EXIT=1`.
+  Retry: as 7 sessoes com `credencial-enviada` (`recusa-senha-001058`,
+  `pin-principal-001207`, `pin-selecao-001253`, `pin-alterar-001345`,
+  `pin-cancelar-001418`, `pin-voltar-confirmar-001509`, `criacao-admin-001545`)
+  registraram `status`/`proxying` e 0 registraram `login-clique-repetido`; nenhum
+  segundo clique de Login foi acionado. Falha: `REC-01ERRO` (`Caso recusa-conta`,
+  `processo nao apareceu: WYD`); a sessao `recusa-conta-001025` tem 0/0 bytes,
+  `Completa=false`, `Motivo=stop`, marcas so `capture_start, capture_stop` e
+  arquivos originais restaurados; `REC-01A`, `REC-01S`, `REC-01B` e `REC-01TEC`
+  nao foram registrados. Limites: `LOG-08` (ID muito longo nao atingivel; campo
+  trunca em 12), `LOG-12` (Senha muito longa nao atingivel; campo trunca em 10)
+  e `REC-03B` (`Falha ao tentar conectar.` sem mensagem apos `peer_eof` nem em
+  novo clique com ECAP encerrado). `-TrocaPin` nao foi usado.
+- **Retry de clique de Login instrumentado e medido em 2026-12-20 21:40:10
+  (`-Conjunto pin`)**, relatorio
+  `%LOCALAPPDATA%\WYD\automacoes\evidencias\testes-login-20261220-214010\relatorio.md`:
+  `total=19 PASS=19 FALHA=0 LIMITE=0 BLOQUEADO=0 NAO_EXECUTADO=0`, `EXIT=0`.
+  Nas 5 sessoes com `credencial-enviada` (`pin-principal-214010`,
+  `pin-selecao-214107`, `pin-alterar-214158`, `pin-cancelar-214231`,
+  `pin-voltar-confirmar-214321`), 0 registraram a marca
+  `login-clique-repetido` e todas registraram `status`/`proxying`; nenhum
+  segundo clique de Login foi acionado nesta execucao. `-TrocaPin` nao foi
+  usado.
+- **Execucao completa medida em 2026-12-20 21:13:36 (`-Conjunto todos`, scripts
+  atuais com o ajuste aplicado em `Enviar-Credenciais`)**, relatorio
+  `%LOCALAPPDATA%\WYD\automacoes\evidencias\testes-login-20261220-211336\relatorio.md`:
+  `total=52 PASS=47 FALHA=0 LIMITE=4 BLOQUEADO=0 NAO_EXECUTADO=1`, `EXIT=0`.
+  `ui` 19, `recusas` 8, `pin` 19 e `criacao` 6; `PIN-07`, `PIN-07B`, `CHAR-04`
+  e `PIN-CANC-TEC` PASS. A sessao `pin-cancelar-211947` registrou
+  `{"event":"status","state":"proxying"}`, `Bytes cliente->servidor=164`,
+  `Bytes servidor->cliente=2020` e marcas `capture_start, credencial-enviada,
+  client_connected, peer_connected, handshake_end, resposta, client_eof,
+  peer_eof` (a falha anterior `pin-cancelar-210042` tinha `0/0` e sem
+  `proxying`). `MUNDO-01 PASS` (`em_cena=True slot=0 tilemap_falha=False
+  visual=True dif=0.906 mean=327.5 cores=147 escuro=0.028`); CRI-04/CRI-05 PASS
+  (`AutoTeste` criado, excluido com soft-delete e ausente da tela) e
+  sessoes/arquivos restaurados. `-TrocaPin` nao foi usado; o numero de
+  repeticoes do clique de Login nao foi instrumentado.
+- **Execucao completa medida em 2026-12-20 20:55:18 (`-Conjunto todos`, scripts
+  atuais)**, relatorio
+  `%LOCALAPPDATA%\WYD\automacoes\evidencias\testes-login-20261220-205518\relatorio.md`:
+  `total=49 PASS=43 FALHA=1 LIMITE=4 BLOQUEADO=0 NAO_EXECUTADO=1`, `EXIT=1`.
+  `ui` 19, `recusas` 8, `pin` 16 e `criacao` 6; `criacao` passou (`CRI-01..05`
+  e `CRI-TEC PASS`), sem recorrencia de `CRI-ERRO`. Falha `PIN-CANC-ERRO`
+  (`PIN nao abriu`) na sessao `pin-cancelar-210042`: `Bytes cliente->servidor=0`,
+  `Bytes servidor->cliente=0`, marcas so `capture_start, credencial-enviada,
+  capture_stop`, sem `status state=proxying`; sessao restaurada (`restore=0`,
+  `cliente_restaurado=True`, `arquivos_originais=True`, `processos_limpos=True`).
+  `PIN-07`, `PIN-07B`, `CHAR-04` e `PIN-CANC-TEC` nao foram registrados;
+  `-TrocaPin` nao foi usado.
+- **Troca e restauracao de PIN pelo fluxo real (`-Conjunto pin -TrocaPin`,
+  2026-12-20 20:41:44)**, relatorio
+  `%LOCALAPPDATA%\WYD\automacoes\evidencias\testes-login-20261220-204144\relatorio.md`:
+  `total=23 PASS=23 FALHA=0 LIMITE=0 BLOQUEADO=0 NAO_EXECUTADO=0`, `EXIT=0`.
+  `PIN-09 PASS` alterou o PIN de teste pelo fluxo real (`Alterar` nas tres
+  telas; logs `change=0`, sem frame na nova senha e `mode=alterado change=1` na
+  repeticao, com selecao aberta) e `PIN-10 PASS` restaurou o PIN original pelo
+  mesmo fluxo; sessoes `pin-troca`/`pin-restaurar` com `completa=True
+  motivo=stop verify=0 restore=0` e arquivos/processos restaurados. O caso so
+  roda com `-TrocaPin` (exige `-Conjunto pin` ou `todos`); a restauracao fica em
+  `finally`, e a medicao cobriu o caminho normal, sem simular falha.
 - **Mundo revalidado (`-Conjunto pin`, 2026-12-20 17:43:24)**, relatorio
   `%LOCALAPPDATA%\WYD\automacoes\evidencias\testes-login-20261220-174324\relatorio.md`:
   `total=19 PASS=19 FALHA=0 LIMITE=0 BLOQUEADO=0 NAO_EXECUTADO=0`, `EXIT=0`,
@@ -155,8 +250,8 @@ respondeu `RECUPERACAO sessoes=0 ok=True wyd=True serverlist=True sn=True`.
   `total=6 PASS=6 FALHA=0 LIMITE=0 BLOQUEADO=0 NAO_EXECUTADO=0`, `EXIT=0`,
   CRI-04/CRI-05 PASS com o `BaseMob` integral, o inventario inicial completo e a
   posicao/recall 2096/2096 persistidos; arquivos/processos restaurados.
-- **Ultima execucao completa (`-Conjunto todos`, 2026-12-20 19:25:27, scripts
-  atuais)**, relatorio
+- **Execucao completa anterior (`-Conjunto todos`, 2026-12-20 19:25:27,
+  scripts atuais)**, relatorio
   `%LOCALAPPDATA%\WYD\automacoes\evidencias\testes-login-20261220-192527\relatorio.md`:
   `total=52 PASS=47 FALHA=0 LIMITE=4 BLOQUEADO=0 NAO_EXECUTADO=1`, `EXIT=0`.
   Por conjunto: `ui` 19 (16 PASS, 2 LIMITE, 1 NAO_EXECUTADO), `recusas` 8
@@ -201,22 +296,33 @@ respondeu `RECUPERACAO sessoes=0 ok=True wyd=True serverlist=True sn=True`.
   `total=52 PASS=47 FALHA=0 LIMITE=4 BLOQUEADO=0 NAO_EXECUTADO=1`, `EXIT=0`,
   com CRI-04/CRI-05 PASS (criacao e exclusao de `AutoTeste` pelo cliente real,
   persistencia e soft-delete no banco) e arquivos/processos restaurados.
-- **Pendente**: restam os 4 LIMITE e 1 NAO_EXECUTADO documentados em
-  `login/README.md` (site externo e limites do proprio cliente); a suite completa
-  `todos` foi reexecutada em 19:25:27 com `EXIT=0`.
-- **Troca de PIN pelo cliente 7662 medida fora da suite (2026-12-20)**: nas
-  sondas reais (`pin-novo6-164733`, `pin-novo6-165821`, `pin-volta-165942`) o
-  roteiro e `Alterar` com o PIN atual (`change_numeric=0`), `Alterar` na tela
-  `Insira Nova Senha(2)` (abre `Repita Nova Senha(2)` sem frame), repetir a
-  nova senha e `Alterar` (`change_numeric=1` com a nova senha). O CPSock gravou
-  a troca (`event=pin result=ok ... mode=alterado change=1`) e o PIN original
-  foi restaurado pelo mesmo fluxo; PIN-06 continua parando em `Insira Nova
-  Senha(2)` para nao alterar a conta compartilhada.
+- **Revalidacao da falha intermitente de 19:14:09 medida em 2026-12-20
+  (V):** 8 execucoes validas de `-Conjunto criacao` passaram (`6 PASS / 0
+  FALHA`, `EXIT=0`) e 20 ciclos de login `admin1` ate o PIN passaram sem
+  repetir `CRI-ERRO` (`PIN nao abriu`); uma tentativa extra parou antes da
+  interface por chave ausente do `.env`. Detalhe e evidencias em
+  `login/README.md` e em
+  `%LOCALAPPDATA%\WYD\automacoes\evidencias\revalidacao-cri-erro-20261220\`.
+- **Pendente**: restam 3 LIMITE e 1 NAO_EXECUTADO nesta execucao (`LOG-08`,
+  `LOG-12`, `REC-03B` e `LOG-04`); a execucao completa `todos` de 2026-12-21
+  00:08:43 terminou com `FALHA=1` (`REC-01ERRO`, `processo nao apareceu: WYD`)
+  e `EXIT=1`. A de 21:13:36 passou com `FALHA=0` e `EXIT=0`, sem
+  `PIN-CANC-ERRO`; a de 20:55:18 terminou com `PIN-CANC-ERRO` (`PIN nao abriu`,
+  `EXIT=1`), sem recorrencia de `CRI-ERRO`. O retry de `Enviar-Credenciais` foi
+  medido em checagem focada com demora simulada (entrada de 07:19:23); a suite
+  real ainda nao registrou `login-clique-repetido`. Limites e bloqueios
+  documentados em `login/README.md`.
+- **Troca de PIN pelo cliente 7662 na suite (`-TrocaPin`, medido em 2026-12-20
+  20:41:44)**: `PIN-09 PASS` e `PIN-10 PASS` com `Alterar` nas tres telas e PIN
+  original restaurado pelo mesmo fluxo, sem imprimir PINs; detalhe e relatorio
+  acima. As sondas reais (`pin-novo6-164733`, `pin-novo6-165821`,
+  `pin-volta-165942`) permanecem como historico do roteiro; PIN-06 continua
+  parando em `Insira Nova Senha(2)` para nao alterar a conta compartilhada.
 
 Os limites reais (mensagem "Falha ao tentar conectar." nao reproduzida,
-Confirmar do Novo ID nao clicado, falta de teste automatizado que altere e
-restaure o PIN e duvida sobre o frame de 12 B tolerado antes do PIN) estao
-documentados em `login/README.md`.
+Confirmar do Novo ID nao clicado e duvida sobre o frame de 12 B tolerado antes
+do PIN) estao documentados em `login/README.md`; a repeticao divergente da troca
+de PIN segue no roadmap de `login/README.md`.
 
 ## Creditos
 

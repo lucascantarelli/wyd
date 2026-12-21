@@ -13,18 +13,33 @@ use wyd_protocol::payload::{
 use wyd_protocol::wire::header::HEADER_SIZE;
 
 use super::Erro;
-use crate::dominio::basemob::{self, EF_AMOUNT, KILL_MARK_EFFECTS, KILL_MARK_ITEM};
+use crate::dominio::basemob::{self, EF_AMOUNT, KILL_MARK_EFFECTS, KILL_MARK_ITEM, PK_NEUTRAL};
 use crate::dominio::encodacao::{preencher_nome, preencher_nome_truncado, ErroCp1252};
 
 /// `EF_SANC` do `ItemEffect.h`: efeito que carrega o refino no `STRUCT_ITEM`.
 const EF_SANC: u8 = 43;
+/// Nome do jogador no fio: 12 B CP1252; `MobName[12..16]` guarda PK/kills.
+const NOME_JOGADOR_BYTES: usize = 12;
 
 fn falha_cp1252(erro: ErroCp1252) -> Erro {
     Erro::Frame(format!("CP1252: {erro}"))
 }
 
 fn nome_em_campo(destino: &mut [u8], nome: &str) -> Result<(), Erro> {
-    preencher_nome(destino, nome).map_err(falha_cp1252)
+    destino.fill(0);
+    preencher_nome(&mut destino[..NOME_JOGADOR_BYTES], nome).map_err(falha_cp1252)
+}
+
+/// Empacota `MobName[16]` de jogador: nome (12 B) + `[12]=PKPoint` neutro + kills zerados.
+fn nome_em_mob_name_jogador(destino: &mut [u8; 16], nome: &str) -> Result<(), Erro> {
+    nome_em_campo(destino, nome)?;
+    destino[NOME_JOGADOR_BYTES] = PK_NEUTRAL;
+    Ok(())
+}
+
+/// O cliente soma 1 no nível exibido; o banco guarda 1-based e o fio sai 0-based.
+fn nivel_para_wire(level: i32) -> i32 {
+    level.saturating_sub(1)
 }
 
 fn i32_de_i64(valor: i64) -> i32 {
@@ -89,7 +104,7 @@ fn item_para_wire(item: ItemResumo, slot: usize, classe: i16) -> StructItem {
 fn score_para_wire(score: &ScoreResumo, classe: i16) -> StructScore {
     let merchant = basemob::classe_do_codigo(classe).map_or(0, basemob::merchant_da_classe);
     StructScore {
-        level: score.level,
+        level: nivel_para_wire(score.level),
         ac: score.ac,
         damage: score.damage,
         merchant,
@@ -110,7 +125,7 @@ fn score_para_wire(score: &ScoreResumo, classe: i16) -> StructScore {
 
 fn score_corrente(personagem: &PersonagemResumo) -> StructScore {
     let mut score = score_para_wire(&personagem.current_score, personagem.class);
-    score.level = personagem.level;
+    score.level = nivel_para_wire(personagem.level);
     score.max_hp = personagem.hp_max;
     score.max_mp = personagem.mp_max;
     score.hp = personagem.hp;
@@ -193,7 +208,7 @@ pub(super) fn cnf_personagem(
     cnf.short_skill = [0xFF; 16];
     cnf.short_skill[..4].copy_from_slice(&personagem.short_skill);
     let mut mob = StructMob::default();
-    nome_em_campo(&mut mob.mob_name, &personagem.name)?;
+    nome_em_mob_name_jogador(&mut mob.mob_name, &personagem.name)?;
     mob.class = u8_de_i16(personagem.class);
     mob.coin = i32_de_i64(personagem.coin);
     mob.exp = personagem.exp;
@@ -234,7 +249,7 @@ pub(super) fn cnf_personagem(
 pub(super) fn create_mob(personagem: &PersonagemResumo, client_id: u16) -> Result<CreateMob, Erro> {
     let (pos_x, pos_y) = posicao(personagem);
     let mut mob_name = [0u8; 16];
-    nome_em_campo(&mut mob_name, &personagem.name)?;
+    nome_em_mob_name_jogador(&mut mob_name, &personagem.name)?;
     let mut equip = [0u16; 16];
     for (index, item) in personagem.equip.iter().enumerate() {
         equip[index] = if item.index > 0 {

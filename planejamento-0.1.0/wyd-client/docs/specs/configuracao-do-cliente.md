@@ -67,7 +67,7 @@ não corrompe os dois arquivos de configuração quando aplicado a uma cópia by
 
 ## 4. Limites
 
-- `LCLI-03` fechou em 2026-12-16 como decisão de escopo/registro; não há captura A1 real, segunda leitura nem golden, que seguem evidência operacional pendente.
+- `LCLI-03` fechou em 2026-12-16 como decisão de escopo/registro; as capturas reais foram executadas em 2026-12-20/21 (A1 completa em 2026-12-21; `registro-do-cliente.md` §7.3), mas não há segunda leitura nem golden, que seguem pendentes.
 - O cliente 7662 não foi aberto neste ciclo; a prova é sobre bytes, não sobre a tela ou o handshake.
 - `Config.bin` não é alterado; qualquer mudança nele exigiria medição própria.
 - Distribuição, patch público e redistribuição de conteúdo continuam congelados (`LCLI-05`).

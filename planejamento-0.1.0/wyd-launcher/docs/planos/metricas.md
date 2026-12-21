@@ -2,9 +2,9 @@
 > Público: produto/gestão, arquitetura, `wyd-launcher` e quem acompanha o fechamento
 > Dono: equipe do `wyd-launcher`
 > Base: `docs/planos/plano-de-testes.md`; `lacunas.md`
-> Revisado em: 2026-12-19; números remedidos em 2026-12-19
+> Revisado em: 2026-12-21; números remedidos em 2026-12-21
 
-**Estado:** aceito (2026-12-15) — as fases `L0`, `L1`, `L2`, `L3`, `L4`, `L5` e `L6` foram executadas e as fases `U1`/`U2`/`U3`/`U4`/`U6` da UI foram executadas em 2026-12-16; o painel abaixo foi remedido em 2026-12-19 após o limite de corpo do download e a revisão de supervisão de processo (161 testes verdes no launcher, `lacunas.md` §§5–6); o smoke Windows/WebView (`U5`) segue bloqueado por Windows/MSVC/WebView2 e foi pulado; não há item não bloqueado no launcher; a `N3`, a `N4` e a `N5` do `wyd-net` foram fechadas em 2026-12-17 (perfil medido de `LNET-01` no listener CPSock, recusa tipada, adaptador Tokio consumido pelo CPSock e guarda de importação/300 linhas em `tests/guardas.rs` + `tests/guardas/regras.rs`; 68 testes verdes, cobertura 89,03% linhas/89,77% regiões e verificação na §4.6.3/§4.6.4); o plano `N0`–`N5` está concluído e não há próximo item executável desbloqueado na fila.
+**Estado:** aceito (2026-12-15) — as fases `L0`, `L1`, `L2`, `L3`, `L4`, `L5` e `L6` foram executadas e as fases `U1`/`U2`/`U3`/`U4`/`U6` da UI foram executadas em 2026-12-16; o painel abaixo foi remedido em 2026-12-21 após a correção da guarda de adaptadores e a revisão de supervisão de processo (171 testes verdes no launcher, 77 em `src/`; `lacunas.md` §§6–7); o smoke Windows/WebView (`U5`) segue bloqueado por Windows/MSVC/WebView2 e foi pulado; não há item não bloqueado no launcher; a `N3`, a `N4` e a `N5` do `wyd-net` foram fechadas em 2026-12-17 (perfil medido de `LNET-01` no listener CPSock, recusa tipada, adaptador Tokio consumido pelo CPSock e guarda de importação/300 linhas em `tests/guardas.rs` + `tests/guardas/regras.rs`; 68 testes verdes, cobertura 89,03% linhas/89,77% regiões e verificação na §4.6.3/§4.6.4); o plano `N0`–`N5` está concluído e não há próximo item executável desbloqueado na fila.
 
 # `wyd-launcher` — métrica do planejamento
 
@@ -19,7 +19,7 @@ arquivos de teste e testes. Não mede distribuição nem atualização automáti
 | módulos `.rs` e arquivos de teste | cobertura de linha (piso no CI) |
 | estado das lacunas do sistema | integridade de patch em campo |
 
-## 2. Painel medido em 2026-12-19 (`V`)
+## 2. Painel medido em 2026-12-21 (`V`)
 
 Comandos executados na raiz do repositório.
 
@@ -30,14 +30,15 @@ Comandos executados na raiz do repositório.
 | total de páginas de documentação do sistema | **15** | soma das duas linhas anteriores |
 | páginas em `docs/planos/` | **4** | `find planejamento-0.1.0/wyd-launcher/docs/planos -name '*.md' \| wc -l` |
 | páginas em `docs/roadmap/` | **0** — as 6 saíram em 2026-12-14 (`o corte documental` §8.17) | — |
-| arquivos `.rs` em `crates/wyd-launcher/src` | **68** (inclui `bin/wyd-manifest-sign.rs`; `modelo/` e `dominio/` na `L2`, `porta/`, `aplicacao/` e `adaptador/arquivo/` na `L3`, `adaptador/{http,processo,relogio,formato}/` na `L4`, `api/` na `L5` e a divisão dos 3 arquivos em 14 módulos na `L6`) | `find crates/wyd-launcher/src -name '*.rs' \| wc -l` |
+| arquivos `.rs` em `crates/wyd-launcher/src` | **71** (inclui `bin/wyd-manifest-sign.rs`, `dominio/build_wyd.rs` com 68 linhas e `adaptador/processo/{mod,apoio,testes}.rs`; `modelo/` e `dominio/` na `L2`, `porta/`, `aplicacao/` e `adaptador/arquivo/` na `L3`, `adaptador/{http,processo,relogio,formato}/` na `L4`, `api/` na `L5` e a divisão dos 3 arquivos em 14 módulos na `L6`) | `find crates/wyd-launcher/src -name '*.rs' \| wc -l` |
+| arquivos de `src/adaptador/processo/` | **3** (`mod.rs` 235 linhas; `apoio.rs` 221; `testes.rs` 183; todos ≤300) | `find crates/wyd-launcher/src/adaptador/processo -name '*.rs' -exec wc -l {} +` |
 | maior arquivo de `src/` | **262** (`dominio/canonizacao.rs`); nenhum acima de 300 | `find crates/wyd-launcher/src -name '*.rs' -exec wc -l {} + \| sort -nr \| head` |
 | arquivos `.rs` em `crates/wyd-launcher/src/api/` | **7** (todos ≤ 300; maior `api/estado.rs`, 240 linhas) | `find crates/wyd-launcher/src/api -name '*.rs' \| wc -l` |
 | arquivos `.rs` em `crates/wyd-launcher/tests/` | **23** (`V`, 2026-12-19; inclui `tests/integracao/processo.rs`) | `find crates/wyd-launcher/tests -name '*.rs' \| wc -l` |
-| linhas em `crates/wyd-launcher/src/` | **4959** (`V`, 2026-12-19); `api/` soma **736** linhas | `find crates/wyd-launcher/src -name '*.rs' -exec wc -l {} +` |
-| testes `#[test]` em `src/` | **67** | `grep -rc '#\[test\]' crates/wyd-launcher/src` |
+| linhas em `crates/wyd-launcher/src/` | **5648** (`V`, 2026-12-21); `api/` soma **771** linhas | `find crates/wyd-launcher/src -name '*.rs' -exec wc -l {} +` |
+| testes `#[test]` em `src/` | **77** | `grep -rc '#\[test\]' crates/wyd-launcher/src` |
 | testes `#[test]` em `tests/` | **94** | `grep -rc '#\[test\]' crates/wyd-launcher/tests` |
-| total de testes `#[test]` | **161** (11 unidade, 52 contrato, 31 integração, 67 lib; 2 de processo Linux) | soma das duas linhas anteriores |
+| total de testes `#[test]` | **171** (11 unidade, 52 contrato, 31 integração, 77 lib; 2 de processo Linux) | soma das duas linhas anteriores |
 | alvos `[[test]]` no `Cargo.toml` | **0** (descoberta automática) | `grep -c '\[\[test\]\]' crates/wyd-launcher/Cargo.toml` |
 | arquivos `.rs` em `crates/wyd-launcher-ui/src` | **13** (883 linhas; maior `estado.rs`, 253; `main.rs` 65, `lib.rs` 22, `erro.rs` 81; `comandos/` 298 em 6 arquivos: `mod` 10, `verificar` 95, `atualizar` 64, `configurar` 38, `escolher_pasta` 29, `abrir_jogo` 62; `adaptador/` 164 em 3 arquivos: `mod` 4, `caminho` 59, `tauri` 101) | `find crates/wyd-launcher-ui/src -name '*.rs' \| wc -l` |
 | arquivos da página em `crates/wyd-launcher-ui/web` | **3** (478 linhas: `index.html` 111, `estilo.css` 136, `tela.js` 231; `U4`, 2026-12-16) | `find crates/wyd-launcher-ui/web -type f \| wc -l` |

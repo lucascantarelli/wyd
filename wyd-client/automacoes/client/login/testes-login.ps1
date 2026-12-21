@@ -5,6 +5,8 @@
 #   bash wyd-client/automacoes/client/executar.sh login/testes-login.ps1 -Conjunto ui
 #
 # Conjuntos: todos (padrao), ui, recusas, pin, criacao.
+# Opcional: -TrocaPin (com Conjunto pin ou todos) altera o PIN de teste pelo
+# fluxo real (Alterar nas tres telas) e restaura o PIN original no fim.
 #
 # Cada caso roda contra o cliente 7662 real, ECAP/wyd-server locais. Sessoes de
 # UI/validacao nao tem handshake (captura incompleta por definicao); sessoes com
@@ -16,7 +18,8 @@
 param(
   [ValidateSet('todos', 'ui', 'recusas', 'pin', 'criacao')]
   [string]$Conjunto = 'todos',
-  [string]$CaptureRoot = ''
+  [string]$CaptureRoot = '',
+  [switch]$TrocaPin
 )
 
 $ErrorActionPreference = 'Stop'
@@ -30,6 +33,10 @@ if (-not (Test-Path -LiteralPath $script:EvRoot)) { New-Item -ItemType Directory
 function Quer-Conjunto {
   param([string]$Nome)
   return ($Conjunto -eq 'todos' -or $Conjunto -eq $Nome)
+}
+
+if ($TrocaPin -and -not (Quer-Conjunto 'pin')) {
+  throw '-TrocaPin exige -Conjunto pin ou todos'
 }
 
 function Add-Resultado {
@@ -170,6 +177,22 @@ function Stop-Ctx {
   }
 }
 
+function Test-WydConexaoAberta {
+  param([Parameter(Mandatory = $true)]$Ctx)
+  if (-not $Ctx -or -not $Ctx.Sessao -or -not $Ctx.Sessao.SessionDir) { return $false }
+  return (Test-WydEventoNaSessao -SessionDir $Ctx.Sessao.SessionDir -Padrao '"event"\s*:\s*"status".*"state"\s*:\s*"proxying"')
+}
+
+function Esperar-WydConexaoAberta {
+  param([Parameter(Mandatory = $true)]$Ctx, [int]$TimeoutMs = 2000)
+  $fim = (Get-Date).AddMilliseconds($TimeoutMs)
+  while ((Get-Date) -lt $fim) {
+    if (Test-WydConexaoAberta -Ctx $Ctx) { return $true }
+    Start-Sleep -Milliseconds 100
+  }
+  return (Test-WydConexaoAberta -Ctx $Ctx)
+}
+
 function Enviar-Credenciais {
   param([Parameter(Mandatory = $true)]$Ctx, [string]$Usuario, [string]$Senha, [string]$Pin = '')
   if (-not $Usuario -or -not $Senha) {
@@ -182,7 +205,16 @@ function Enviar-Credenciais {
   Focus-WydJanela $Ctx.Wyd
   [void](Invoke-WydMarca -Sessao $Ctx.Sessao -Nome 'credencial-enviada')
   Send-WydLogin -Wyd $Ctx.Wyd -Usuario $Usuario -Senha $Senha
-  Start-Sleep -Milliseconds 350
+
+  if (-not (Esperar-WydConexaoAberta -Ctx $Ctx)) {
+    # Nao reenvia credenciais: se a conexao nao abriu, repete so o clique no Login.
+    Focus-WydJanela $Ctx.Wyd
+    if (-not (Test-WydConexaoAberta -Ctx $Ctx)) {
+      [void](Invoke-WydMarca -Sessao $Ctx.Sessao -Nome 'login-clique-repetido')
+      Invoke-WydCliqueCliente -Processo $Ctx.Wyd -X 357 -Y 330
+      [void](Esperar-WydConexaoAberta -Ctx $Ctx)
+    }
+  }
 }
 
 function Esperar-TecladoPin {
@@ -236,6 +268,128 @@ function Iniciar-ContextoPin {
   } catch {
     try { [void](Stop-WydSessaoCaptura -SessionId $ctx.Sessao.SessionId -CaptureRoot $ctx.Sessao.CaptureRoot) } catch {}
     throw
+  }
+}
+
+function Get-WydPinDeslocado {
+  # Deriva um PIN de teste diferente do original sem imprimir nenhum dos dois.
+  param([Parameter(Mandatory = $true)][string]$Pin)
+  if ($Pin -notmatch '^\d{4,6}$') { throw 'PIN de teste fora da politica de 4 a 6 digitos' }
+  $novo = ''
+  foreach ($ch in $Pin.ToCharArray()) {
+    $novo += [string]((([int][string]$ch) + 1) % 10)
+  }
+  if ($novo -eq $Pin) { throw 'novo PIN igual ao original' }
+  return $novo
+}
+
+function Invoke-WydTrocaPinReal {
+  # Executa a troca pelo fluxo real do cliente 7662: Alterar com o PIN atual,
+  # Alterar na nova senha (sem frame), repetir e Alterar (change_numeric=1).
+  # Registra o resultado do caso e sempre encerra a sessao no finally.
+  param(
+    [Parameter(Mandatory = $true)][string]$Nome,
+    [Parameter(Mandatory = $true)][string]$IdTeste,
+    [Parameter(Mandatory = $true)][string]$NomeTeste,
+    [Parameter(Mandatory = $true)][string]$Esperado,
+    [Parameter(Mandatory = $true)][string]$PinAtual,
+    [Parameter(Mandatory = $true)][string]$PinNovo,
+    [Parameter(Mandatory = $true)][string]$EvidenciaPrefixo,
+    [Parameter(Mandatory = $true)][string]$IdTec,
+    $Estado = $null
+  )
+  $ctx = $null
+  $registrou = $false
+  $ok = $false
+  try {
+    $abertura = Iniciar-ContextoPin -Nome $Nome -Evidencia ($EvidenciaPrefixo + '-pin')
+    $ctx = $abertura.Ctx
+    $layout = $abertura.Layout
+    Focus-WydJanela $ctx.Wyd
+    Send-WydPin -Pin $PinAtual -Layout $layout
+    Focus-WydJanela $ctx.Wyd
+    Invoke-WydCliqueCliente -Processo $ctx.Wyd -X 476 -Y 381
+
+    # Tela 1 -> Insira Nova Senha(2): servidor aceita change_numeric=0.
+    $temChange0 = $false
+    $layoutNova = $null
+    $fim = (Get-Date).AddSeconds(6)
+    do {
+      Start-Sleep -Milliseconds 200
+      if ($ctx.LinhasAntes -ge 0) {
+        $linhas = @(Get-WydLogServidor | Select-Object -Skip $ctx.LinhasAntes)
+        if (@($linhas | Where-Object { $_ -match 'event=pin result=ok account=\S+ mode=conferido change=0' }).Count -gt 0) {
+          $temChange0 = $true
+          break
+        }
+      }
+    } while ((Get-Date) -lt $fim)
+    if ($temChange0) {
+      $fimTela = (Get-Date).AddSeconds(3)
+      do {
+        Start-Sleep -Milliseconds 200
+        $layoutNova = Read-WydLayoutPin -Janela $ctx.Wyd
+        if ($layoutNova.Total -eq 10) { break }
+      } while ((Get-Date) -lt $fimTela)
+    }
+    $telaNova = ($temChange0 -and $layoutNova -and $layoutNova.Total -eq 10)
+    $pngFinal = Salvar-Tela -Ctx $ctx -Nome ($EvidenciaPrefixo + '-nova-senha')
+
+    $semFrameNova = $false
+    $telaRepita = $false
+    $temChange1 = $false
+    $selecaoAbriu = $false
+    if ($telaNova) {
+      # Tela 2 -> Repita Nova Senha(2): Alterar nao envia frame.
+      Send-WydPin -Pin $PinNovo -Layout $layoutNova
+      Focus-WydJanela $ctx.Wyd
+      Invoke-WydCliqueCliente -Processo $ctx.Wyd -X 476 -Y 381
+      Start-Sleep -Milliseconds 650
+      $layoutRepita = Read-WydLayoutPin -Janela $ctx.Wyd
+      $linhasEtapa2 = @()
+      if ($ctx.LinhasAntes -ge 0) { $linhasEtapa2 = @(Get-WydLogServidor | Select-Object -Skip $ctx.LinhasAntes) }
+      $temChange1Cedo = (@($linhasEtapa2 | Where-Object { $_ -match 'event=pin result=ok account=\S+ mode=alterado change=1' }).Count -gt 0)
+      $semFrameNova = (-not $temChange1Cedo)
+      $telaRepita = ($layoutRepita.Total -eq 10)
+      [void](Salvar-Tela -Ctx $ctx -Nome ($EvidenciaPrefixo + '-repita-senha'))
+
+      if ($telaRepita -and $semFrameNova) {
+        # Tela 3 -> envia change_numeric=1 com a senha repetida.
+        Send-WydPin -Pin $PinNovo -Layout $layoutRepita
+        Focus-WydJanela $ctx.Wyd
+        Invoke-WydCliqueCliente -Processo $ctx.Wyd -X 476 -Y 381
+        $fim1 = (Get-Date).AddSeconds(6)
+        do {
+          Start-Sleep -Milliseconds 200
+          if ($ctx.LinhasAntes -ge 0) {
+            $linhasFinal = @(Get-WydLogServidor | Select-Object -Skip $ctx.LinhasAntes)
+            if (@($linhasFinal | Where-Object { $_ -match 'event=pin result=ok account=\S+ mode=alterado change=1' }).Count -gt 0) {
+              $temChange1 = $true
+              if ($Estado) { $Estado.NovoAtivo = $true }
+              break
+            }
+          }
+        } while ((Get-Date) -lt $fim1)
+        if ($temChange1) {
+          $selecaoAbriu = Esperar-CharSelection -Ctx $ctx -TimeoutSec 4
+        }
+        $pngFinal = Salvar-Tela -Ctx $ctx -Nome ($EvidenciaPrefixo + '-concluida')
+      }
+    }
+
+    $ok = ($temChange0 -and $telaNova -and $telaRepita -and $semFrameNova -and $temChange1 -and $selecaoAbriu)
+    $obs = "Alterar_1_change0=$temChange0 tela_nova_senha=$telaNova Alterar_2_sem_frame=$semFrameNova tela_repita=$telaRepita Alterar_3_change1=$temChange1 selecao_abriu=$selecaoAbriu"
+    [void](Add-Resultado -Id $IdTeste -Nome $NomeTeste -Esperado $Esperado -Observado $obs -Status $(if ($ok) { 'PASS' } else { 'FALHA' }) -Evidencia $pngFinal)
+    $registrou = $true
+    return $ok
+  } catch {
+    if (-not $registrou) {
+      [void](Add-Falha -Id ($IdTeste + '-ERRO') -Nome $NomeTeste -Detalhe ([string]$_.Exception.Message))
+    }
+    if ($ctx) { try { [void](Salvar-Tela -Ctx $ctx -Nome ($EvidenciaPrefixo + '-erro')) } catch {} }
+    return $false
+  } finally {
+    if ($ctx) { [void](Stop-Ctx -Ctx $ctx -Id $IdTec -MotivoEsperado '') }
   }
 }
 
@@ -777,6 +931,33 @@ if (Quer-Conjunto 'pin') {
     if ($ctx) { try { [void](Salvar-Tela -Ctx $ctx -Nome 'erro') } catch {} }
   } finally {
     if ($ctx) { [void](Stop-Ctx -Ctx $ctx -Id 'PIN-VOLT-TEC' -MotivoEsperado '') }
+  }
+
+  # --- Opcional (-TrocaPin): altera o PIN pelo fluxo real e sempre restaura em finally.
+  if ($TrocaPin) {
+    $pinOriginal = ''
+    $pinNovo = ''
+    $trocaIniciada = $false
+    $estadoPin = [pscustomobject]@{ NovoAtivo = $false }
+    try {
+      $credPin = Get-WydCredenciais
+      $pinOriginal = $credPin.Pin
+      $pinNovo = Get-WydPinDeslocado -Pin $pinOriginal
+      $trocaIniciada = $true
+      [void](Invoke-WydTrocaPinReal -Nome 'pin-troca' -IdTeste 'PIN-09' -NomeTeste 'Troca real de PIN em tres telas (Alterar)' -Esperado 'Alterar com PIN atual (change=0), Alterar na nova senha (sem frame), Alterar na repeticao (change=1) e selecao aberta' -PinAtual $pinOriginal -PinNovo $pinNovo -EvidenciaPrefixo 'troca' -IdTec 'PIN-TROCA-TEC' -Estado $estadoPin)
+    } catch {
+      [void](Add-Falha -Id 'PIN-TROCA-ERRO' -Nome 'Troca real de PIN' -Detalhe ([string]$_.Exception.Message))
+    } finally {
+      if ($trocaIniciada) {
+        $pinAtualRest = $pinOriginal
+        if ($estadoPin.NovoAtivo) { $pinAtualRest = $pinNovo }
+        try {
+          [void](Invoke-WydTrocaPinReal -Nome 'pin-restaurar' -IdTeste 'PIN-10' -NomeTeste 'Restauracao do PIN original pelo fluxo real' -Esperado 'Alterar nas tres telas grava o PIN original (mode=alterado change=1) e abre a selecao' -PinAtual $pinAtualRest -PinNovo $pinOriginal -EvidenciaPrefixo 'restaurar' -IdTec 'PIN-REST-TEC')
+        } catch {
+          [void](Add-Falha -Id 'PIN-10-ERRO' -Nome 'Restauracao do PIN original' -Detalhe ([string]$_.Exception.Message))
+        }
+      }
+    }
   }
 }
 

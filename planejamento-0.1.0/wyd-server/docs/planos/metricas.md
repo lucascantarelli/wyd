@@ -159,8 +159,9 @@ sessões simultâneas em loopbacks distintos (`127.0.0.1:8281` e `127.0.0.2:8281
 - **`ECAP` e peer A1:** existem como harness de captura; a CLI `wyd-captura` foi restaurada em
   `wyd-client/tools/` em 2026-12-15 e recebeu o suporte a dois clientes simultâneos em loopbacks
   distintos em 2026-12-17 (34 testes verdes na data; 51 no estado atual com o cliente TCP de controle endurecido em 2026-12-18; `lacunas.md` §20); `LCLI-03`/`LPRT-03`/`LPRT-06` fecharam
-  como decisão de escopo/registro em 2026-12-16 e a captura real do `WYD.exe` segue evidência
-  operacional pendente.
+  como decisão de escopo/registro em 2026-12-16; as capturas reais do `WYD.exe` foram executadas em
+  2026-12-20/21 (4 completas, 0 aceitas), mas a aceitação segue pendente de segunda leitura independente e
+  anonimização (`wyd-client/registro-do-cliente.md` §7.3).
 - **Cobertura:** medida no lote do PR #335 (2026-12-04, 87,52 % com `bin`/`main` ignorados); não há piso
   bloqueante próprio deste crate.
 

@@ -136,7 +136,12 @@ fn provar_canal(
     assert_eq!(cnf.unknow_28, 1, "{rotulo}");
     assert_eq!(cnf.sel.name[3][..8], *b"Ca\xe7adora", "{rotulo}");
     assert_eq!(cnf.sel.coin[3], 500_000, "{rotulo}");
-    assert_eq!(cnf.sel.equip[3][0].index, 1553, "{rotulo}");
+    assert_eq!(cnf.sel.equip[3][0].index, 31, "{rotulo}: rosto no slot 0");
+    assert_eq!(
+        cnf.sel.equip[3][1].index, 1553,
+        "{rotulo}: armadura no slot 1"
+    );
+    assert_eq!(cnf.sel.score[3].level, 249, "{rotulo}");
 
     let account_id: i64 = runtime.block_on(async {
         sqlx::query_scalar("SELECT id FROM game.account WHERE login = $1 AND status = 'active'")
@@ -175,10 +180,12 @@ fn provar_canal(
     });
     let (cnf_cena, create) = selecionar_personagem(&mut stream, 3);
     assert_eq!(&cnf_cena.mob.mob_name[..8], b"Ca\xe7adora", "{rotulo}");
+    assert_eq!(cnf_cena.mob.mob_name[12], 75, "{rotulo}: PK neutro");
     assert_eq!(cnf_cena.slot, 3, "{rotulo}");
     assert!(cnf_cena.client_id > 0, "{rotulo}");
-    assert_eq!(cnf_cena.mob.equip[0].index, 1553, "{rotulo}");
-    assert_eq!(cnf_cena.mob.current_score.level, 250, "{rotulo}");
+    assert_eq!(cnf_cena.mob.equip[0].index, 31, "{rotulo}: rosto no slot 0");
+    assert_eq!(cnf_cena.mob.equip[1].index, 1553, "{rotulo}");
+    assert_eq!(cnf_cena.mob.current_score.level, 249, "{rotulo}");
     assert_eq!(cnf_cena.mob.coin, 500_000, "{rotulo}");
     assert_eq!(
         create.create_type,
@@ -187,7 +194,10 @@ fn provar_canal(
     );
     assert_eq!(create.mob_id, cnf_cena.client_id, "{rotulo}");
     assert_eq!(&create.mob_name[..8], b"Ca\xe7adora", "{rotulo}");
-    assert_eq!(create.equip[0], 1553, "{rotulo}");
+    assert_eq!(create.mob_name[12], 75, "{rotulo}: PK neutro");
+    assert_eq!(create.equip[0], 31, "{rotulo}: rosto no slot 0");
+    assert_eq!(create.equip[1], 1553, "{rotulo}");
+    assert_eq!(create.level, 249, "{rotulo}");
 
     let tick_passo = 77;
     stream

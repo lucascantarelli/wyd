@@ -4,24 +4,29 @@
 > Público: produto, operador da captura, QA da segunda leitura, `wyd-protocol` e `wyd-server`
 > Dono: equipe do `wyd-client` (programa e cenários); procedimento de A1 é do [`roteiro-manual-de-captura-a1.md`](roteiro-manual-de-captura-a1.md); princípios são de [`como-capturar.md`](../../../../wyd-docs/docs/sistemas/wyd-protocol/goldens/como-capturar.md)
 > Base: `lacunas.md` `LCLI-03`/`LCLI-04`/`LCLI-05`; `wyd-protocol-0.1.0.md` §9.1; `endpoint-de-captura.md`; decisões `D-CAP-1`, `D-CAP-3` e `D-CAP-5` de 2026-12-04
-> Revisado em: 2026-12-04
+> Revisado em: 2026-12-21 (estado medido das capturas reais: A1, F-login, F-personagem e F-cena;
+> nenhuma aceita)
 
-**Estado:** proposto (2026-12-04) — programa escrito; **nenhuma captura executada**. Este documento
-não substitui o roteiro da A1 nem o processo de prova: ele diz **quais** capturas a série precisa,
-**em que ordem** e **o que cada uma destrava**.
+**Estado:** proposto (2026-12-04; revisado em 2026-12-21) — programa escrito; capturas reais
+executadas em 2026-12-20/21 (A1 incompleta e completa, F-login/F-personagem/F-cena; `registro-do-cliente.md`
+§7.3), **0 aceitas** (sem segunda leitura independente). Este documento não substitui o roteiro da A1
+nem o processo de prova: ele diz **quais** capturas a série precisa, **em que ordem** e **o que cada uma
+destrava**.
 
 ## 1. Situação
 
 A `0.1.0` do `wyd-protocol` só fecha com o handshake medido (`LPRT-03`), e a `0.2.0` só entra depois
 de encoding e terminador provados (`LPRT-06`). As famílias seguintes (`cena-e-mundo`, `movimento`,
 `combate`, `inventario`, `comercio`, `quest-e-eventos`, `ui-e-chat`) não têm captura nem roteiro. O
-`ECAP`, o peer A1 e a CLI `wyd-captura` existem; falta operar.
+`ECAP`, o peer A1 e a CLI `wyd-captura` existem; as capturas reais foram executadas em 2026-12-20/21,
+mas falta a segunda leitura independente e a aceitação.
 
 Em 2026-12-04 o dono decidiu: **o próprio dono opera a A1** e o dono do `wyd-protocol` assina a
 segunda leitura (`D-CAP-1` = A); **guilda/guerra e habilidades ganham família própria** (`D-CAP-3` = A);
 e as janelas do programa valem como alvo (`D-CAP-5` = aprovadas). Nenhuma dessas decisões executa a
-captura: `LCLI-03` fechou em 2026-12-16 como decisão de escopo/registro e a primeira ficha assinada
-segue evidência operacional pendente.
+captura: `LCLI-03` fechou em 2026-12-16 como decisão de escopo/registro; as capturas reais foram
+executadas em 2026-12-20/21 (4 completas, 0 aceitas; `registro-do-cliente.md` §7.3) e a segunda leitura
+independente segue pendente.
 
 ## 2. Princípios
 
@@ -96,8 +101,9 @@ citado pela página dona (`LPRT-10`). Falta um: é registro, não prova.
 | `wyd-protocol` | equipe do sistema | valida golden e escreve a página dona | operar o cliente |
 | `wyd-server` | equipe do sistema | mantém `ECAP` e peer A1 | interpretar payload |
 
-**`LCLI-03`** fechou em 2026-12-16 como decisão de escopo/registro; a primeira ficha assinada segue
-evidência operacional pendente. `LCLI-04` já está fechada pela CLI e pelo adaptador. A troca de
+**`LCLI-03`** fechou em 2026-12-16 como decisão de escopo/registro; a captura A1 completa foi obtida
+em 2026-12-21 (`a1-7662-2026-12-21-01`), mas a primeira ficha com segunda leitura assinada segue
+pendente. `LCLI-04` já está fechada pela CLI e pelo adaptador. A troca de
 assinante da A1 é a decisão `D-CAP-1` = A, registrada em 2026-12-04; ela não altera a regra de que quem
 captura não assina.
 

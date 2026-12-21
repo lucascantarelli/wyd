@@ -32,7 +32,7 @@ SQL (`wyd-db`), deploy (`wyd-ops`).
 | lacunas do sistema | **0 abertas, 0 propostas, 5 fechadas** | `lacunas.md` §1 |
 | arquivos de código | **19 fontes + testes** em 2026-12-03 (ECAP, peer A1, `/health`, `/ready`, `/serv00.htm` e sonda UDP; `EPROD` não implementado) | medido em `crates/wyd-server/`, 2026-12-03 |
 | endpoints implementados | **ECAP (`wyd-capture-endpoint`) e peer A1 (`wyd-peer-a1`)**; `EPROD` não | idem |
-| endpoint de captura | **implementado; captura real pendente** | `docs/specs/endpoint-de-captura.md` §9.2 |
+| endpoint de captura | **implementado; capturas reais executadas em 2026-12-20/21 (A1 completa em 2026-12-21), 0 aceitas** | `docs/specs/endpoint-de-captura.md` §9.2; `wyd-client/registro-do-cliente.md` §7.3 |
 | peer de A1 | **decidido em C, condição reprovada**: A1 depende de A (`LSRV-05`, 2026-11-23) | §4 `Q-SRV-5`; spec §9.1 |
 | canais abertos | **0** | idem |
 | controle administrativo | **decidido** (`LAC-ADM-03`) | `wyd-server-0.1.0.md` §3 S1/S2 |

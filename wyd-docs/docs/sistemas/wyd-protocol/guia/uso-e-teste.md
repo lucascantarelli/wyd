@@ -2,7 +2,7 @@
 > Público: Desenvolvedor do `wyd-protocol`, QA e pesquisa do cliente
 > Dono: equipe do wyd-protocol
 
-**Estado:** vigente (2026-12-18); `P0`–`P5` executados, plano de camadas concluído e gerador versionado `LPRT-16` entregue. Superfície implementada (`V`: 40 `.rs` em `src/` — 37 da biblioteca e 3 do comando gerador —, 10 `.rs` de teste, 3 alvos, 49 funções públicas, 28 layouts e 111 testes). O último pendente do mapa de migração (`error.rs` → `erro.rs`) foi fechado em 2026-12-18, com `lib.rs` reexportando `erro::{ErrorClass, ProtocolError}` e guarda de nome em `guardas.rs`. A seção 1 descreve o que roda hoje; a seção 3 descreve a prova que ainda falta (captura A1).
+**Estado:** vigente (2026-12-21); `P0`–`P5` executados, plano de camadas concluído e gerador versionado `LPRT-16` entregue. Superfície implementada (`V`: 40 `.rs` em `src/` — 37 da biblioteca e 3 do comando gerador —, 10 `.rs` de teste, 3 alvos, 49 funções públicas, 28 layouts e 111 testes). O último pendente do mapa de migração (`error.rs` → `erro.rs`) foi fechado em 2026-12-18, com `lib.rs` reexportando `erro::{ErrorClass, ProtocolError}` e guarda de nome em `guardas.rs`. Capturas reais executadas em 2026-12-20/21 (32 sessões com bruto, 4 completas, 0 aceitas; `registro-do-cliente.md` §7.3); a seção 1 descreve o que roda hoje e a seção 3, a prova que ainda falta (aceitação da captura A1 e B/C).
 
 ## 1. Rodar e testar hoje
 
@@ -21,7 +21,7 @@ congeladas e o comando `src/bin/gerar/`) e 49 funções públicas. A suíte soma
 Os fixtures são sintéticos e versionados; não são golden de captura e não provam o handshake. O crate é
 biblioteca pura — sem servidor ou comando de captura — e tem o comando `wyd-protocol-gerar` em
 `src/bin/gerar/` para gerar/verificar as tabelas a partir de `entrada/7662/`; a CLI `wyd-captura`
-existe em `wyd-client/tools/` e a captura A1 ainda não foi executada.
+existe em `wyd-client/tools/`; as capturas reais foram executadas em 2026-12-20/21 (A1 completa em 2026-12-21), mas nenhuma foi aceita.
 
 O workspace Cargo é único na raiz; os comandos usam `--manifest-path` ou `cargo test -p wyd-protocol`.
 
@@ -93,9 +93,10 @@ do código, provar roundtrip e fuzz e, na mesma entrega, atualizar o catálogo e
 
 ## 4. O que ainda não dá para fazer
 
-- **Capturar:** a captura A1 está autorizada e não executada; o ECAP e o peer A1
-  existem, mas faltam operador nomeado e segunda leitura. `LPRT-03`/`LPRT-06` fecharam como decisão de
-  escopo/registro em 2026-12-16; a captura real do `WYD.exe` segue evidência operacional pendente.
+- **Capturar:** as capturas A1, F-login, F-personagem e F-cena foram executadas em 2026-12-20/21
+  (`registro-do-cliente.md` §7.3: A1 completa em `a1-7662-2026-12-21-01`, `verify` exit 0), mas nenhuma
+  foi aceita; faltam a segunda leitura independente, a anonimização e o catálogo. `LPRT-03`/`LPRT-06`
+  fecharam como decisão de escopo/registro em 2026-12-16; a prova de byte segue pendente.
 - **Medir cobertura:** nenhum job mede cobertura deste crate; o job `esqueleto` do CI roda fmt, clippy e
   teste. Para medir localmente, use `--ignore-filename-regex 'gerado'`.
 - **Gerador:** o comando Rust `wyd-protocol-gerar` (`src/bin/gerar/`) lê a entrada versionada
@@ -105,4 +106,5 @@ do código, provar roundtrip e fuzz e, na mesma entrega, atualizar o catálogo e
   executa a reprodução, o caso negativo de diff e a integridade em `tests/contrato/gerado.rs`. O
   gerador histórico `deprecated/tools/protocol/gen-protocol.mjs` ficou fora da árvore. A `P5`
   (2026-12-17) fechou o verificável sem captura (roundtrip dos 28, propriedade/fuzz e guardas); a
-  paridade real/golden depende da captura A1, sem dados inventados.
+  paridade real/golden depende da aceitação da captura A1 (segunda leitura independente e
+  anonimização), sem dados inventados.

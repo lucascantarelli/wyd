@@ -18,14 +18,20 @@ pub fn planejar(dir: &Path, exe: &str, extras: &[String]) -> Result<Plano, JogoE
     caso::planejar(&ArquivoLocal, dir, exe, extras)
 }
 
+fn processo_local() -> ProcessoLocal {
+    std::env::current_exe()
+        .map(ProcessoLocal::com_executavel)
+        .unwrap_or_default()
+}
+
 /// Inicia o cliente do plano já verificado.
 pub fn abrir(plano: &Plano) -> Result<Aberto, JogoError> {
-    caso::abrir(&ProcessoLocal, plano)
+    caso::abrir(&processo_local(), plano)
 }
 
 /// Caminho completo da fachada e dos testes: planejar → abrir.
 pub fn iniciar(dir: &Path, exe: &str, extras: &[String]) -> Result<Aberto, JogoError> {
-    caso::iniciar(&ArquivoLocal, &ProcessoLocal, dir, exe, extras)
+    caso::iniciar(&ArquivoLocal, &processo_local(), dir, exe, extras)
 }
 
 #[cfg(test)]
