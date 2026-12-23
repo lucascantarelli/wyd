@@ -103,8 +103,8 @@ tabela. A única rota que pede `DELETE` é a custódia (§4.9), em `game.charact
 
 | Opção | Forma | Consequência |
 |---|---|---|
-| **D1** | arquivo novo `0026_admin_grants.sql` | não reabriu `0001`; a série passou de 31 para 32 arquivos e as citações de contagem e checks foram atualizadas na mesma entrega. O `0026` foi **emendado** depois com os `GRANT` da custódia (`character_item`, `character`); a série fechou em **34 arquivos e 109 tabelas** naquela data e hoje tem **39 arquivos e 110 tabelas** (`0039_channel_handoff`) |
-| D2 (não escolhida) | dentro de `0001_bootstrap.sql` | manteria a série em 31 arquivos (hoje **39**, `crates/wyd-db/migrations/`) (à época, com `0030`/`0031`), mas reabriria o DDL de `0001`, que o registro trata como congelável |
+| **D1** | arquivo novo `0026_admin_grants.sql` | não reabriu `0001`; a série passou de 31 para 32 arquivos e as citações de contagem e checks foram atualizadas na mesma entrega. O `0026` foi **emendado** depois com os `GRANT` da custódia (`character_item`, `character`); a série fechou em **34 arquivos e 109 tabelas** naquela data e hoje tem **40 arquivos e 110 tabelas** (`0040_character_last_city`) |
+| D2 (não escolhida) | dentro de `0001_bootstrap.sql` | manteria a série em 31 arquivos (hoje **40**, `crates/wyd-db/migrations/`) (à época, com `0030`/`0031`), mas reabriria o DDL de `0001`, que o registro trata como congelável |
 | D3 (recusada) | no `db/roles.sql` do provision | `docs/planos/proposta-reorganizacao-em-camadas.md` §1 exclui privilégio de schema da série dali; `roles.sql` cria papel e mexe em `public` |
 
 ### Decisão registrada
@@ -120,12 +120,12 @@ O `DELETE` existe **só** na mochila, porque tirar o item do inventário é a op
 todas as outras tabelas. `game.market_escrow` é escrita por `wyd_admin` e lida (nunca escrita) por
 `wyd_game` (`ddl-confirmado.md` §5.34).
 
-**Emenda de preço global (`P`, decidida em 2026-12-22):** a `0040_item_price_global` troca
+**Emenda de preço global (`P`, decidida em 2026-12-22):** a `0041_item_price_global` troca
 `game.item_price` para PK `item_index` e concede `INSERT` a `wyd_admin` além do `SELECT`/`UPDATE` de
 `0026`, porque a rota §4.7 cria a primeira linha de override; `DELETE` continua negado. A série
-segue em 39 arquivos até a execução; o `up` está em `planejamento-0.1.0/wyd-db/lacunas.md` §9.1.1 e o plano em §9.1.2.
+segue em 40 arquivos até a execução; o `up` está em `planejamento-0.1.0/wyd-db/lacunas.md` §9.1.1 e o plano em §9.1.2.
 
-**Estado atual:** `ROLES` e o golden `db/roles.sql` (`docs/planos/proposta-reorganizacao-em-camadas.md`) incluem `wyd_admin`, a DSN nova é `WYD_DB_URL_ADMIN` e o `0026` tem os `GRANT` do papel. O `INSERT` em `game.item_price` entra na `0040` (pendente). O papel não altera tabela, coluna nem índice.
+**Estado atual:** `ROLES` e o golden `db/roles.sql` (`docs/planos/proposta-reorganizacao-em-camadas.md`) incluem `wyd_admin`, a DSN nova é `WYD_DB_URL_ADMIN` e o `0026` tem os `GRANT` do papel. O `INSERT` em `game.item_price` entra na `0041` (pendente). O papel não altera tabela, coluna nem índice.
 
 A "API interna" nomeia o serviço `wyd-admin`. As quatro tabelas de `portal` de conteúdo são escritas pelo BFF do portal com `wyd_portal`; o `wyd-admin` não as escreve e, para `game` e `ops.audit_log`, usa o papel `wyd_admin` (`0026`), nunca `wyd_portal` para `game`. O DDL não mudou.
 

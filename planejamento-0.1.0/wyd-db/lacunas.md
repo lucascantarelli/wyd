@@ -39,7 +39,7 @@
 > `0017`/`0020`, com script descartável, e as 4 cidades em `game.city` pelo `0020`
 > (`proposta-decisoes-seeds.md` §9). Em **2026-12-21**, §9 registra a decisão do dono sobre a fonte
 > única da loja NPC; não é nova lacuna e as contagens de §1 não mudam. O §9.1 registra o plano de
-> execução dessa decisão (migração `0040` e rota admin), sem SQL nem código. Na mesma data, §10 registra a
+> execução dessa decisão (migração `0041_item_price_global` e rota admin, ainda não executada; o número `0040` foi ocupado pela `0040_character_last_city` em 2026-12-23), sem SQL nem código. Na mesma data, §10 registra a
 > medição do que falta para a cena real (catálogo de mapas e `map_id`), também sem nova lacuna e sem
 > alterar §1; §10.4 registra a decisão de fonte, recorte, seed e ordem conteúdo→servidor de mapas
 > (opção A, cliente 7662 medido; em 2026-12-22 o dono aprovou a ponte dev-only `teleporte-dev`,
@@ -254,7 +254,7 @@ real, o endereço original fica livre para um cadastro novo, e o histórico anti
 | **M17** | Chave de idempotência sem dono | arquitetura + `wyd-portal` | **decidida em 2026-11-19:** o BFF gera UUID; a chave é única em `0011`/`0012`; janela de replay de 24 h | `0011`/`0012` e as ações `accounts/donate*` da onda 4 | **P3** | fechada Refletida em `wyd-docs/docs/sistemas/wyd-db/arquitetura/seguranca.md`. |
 | **M18** | `audit_log.actor` sem formato | arquitetura | **decidido em 2026-11-17 (M18-A):** `actor_kind` (`person`/`account`/`system`) + `actor_id` + `actor_ref`, com 3 CHECKs de coerência e **sem FK, por desenho** (ver nota) | DDL de `0002_ops_audit.sql`, consulta de auditoria, índice `ix_audit_actor` | **P1** | **fechada** Refletida em `planejamento-0.1.0/wyd-db/plano-migrations.md`. |
 | **M19** | Seed sem senha de dev documentada | arquitetura | **decidida em 2026-11-19:** senha fixa `dev-only`, documentada no próprio seed; nunca vale fora de desenvolvimento | verificação da onda 2, teste manual | **P1** | fechada Refletida em `planejamento-0.1.0/wyd-db/docs/planos/plano-de-dados-e-seeds.md`. |
-| **M20** | Contagens medidas, não estimadas | arquitetura | **fechada em 2026-11-18:** o **planejado** era 29 arquivos / 92 tabelas, dono único `plano-migrations.md` §3; o adendo `0030` (2026-11-20) levou a 30 / 96, o `0031` (mesma data) a 31 / 97 e `M27` (2026-11-21) acrescentou o `0032` sem tabela nova; o **medido** no artefato, conferido pela verificação de 2026-12-17, é **39 arquivos / 110 tabelas** (§3, com o `0035` do save, o `0036` do provisionamento, o `0037` das views do portal, o `0038` da ficha e o `0039` do consumo durável da troca de canal), e só esse número pode entrar em `planos/metricas.md` | `planos/metricas.md` (escrito em 2026-11-29) | **P2** | **fechada** Refletida em `planejamento-0.1.0/wyd-db/plano-migrations.md` §3. |
+| **M20** | Contagens medidas, não estimadas | arquitetura | **fechada em 2026-11-18:** o **planejado** era 29 arquivos / 92 tabelas, dono único `plano-migrations.md` §3; o adendo `0030` (2026-11-20) levou a 30 / 96, o `0031` (mesma data) a 31 / 97 e `M27` (2026-11-21) acrescentou o `0032` sem tabela nova; o **medido** no artefato, conferido pela verificação de 2026-12-23, é **40 arquivos / 110 tabelas** (§3, com o `0035` do save, o `0036` do provisionamento, o `0037` das views do portal, o `0038` da ficha, o `0039` do consumo durável da troca de canal e o `0040` da última cidade), e só esse número pode entrar em `planos/metricas.md` | `planos/metricas.md` (escrito em 2026-11-29) | **P2** | **fechada** Refletida em `planejamento-0.1.0/wyd-db/plano-migrations.md` §3. |
 | **M21** | Telas do portal não mapeadas | frente `wyd-portal` | **decidida em 2026-11-20: escopo completo** — portal público e área administrativa inteira (NOC, jogadores e contas, economia, conteúdo/CMS, launcher, logs e segurança), com configuração do servidor pelo portal, monitoramento, métricas e dashboards; as telas de referência são referência `H` e são reformuladas, e a lista por tela é do planejamento do `wyd-portal` | rotas do §9, onda 6, `planejamento-0.1.0/wyd-portal` (vazia) | **EXT** | bloqueada — a frente `wyd-portal` precisa escrever o planejamento e as rotas das telas (§9, onda 6); a pasta do sistema ainda está vazia **Reauditoria 2026-11-25:** a condição de saída registrada aqui deixou de valer — o planejamento e as rotas do portal existem (`wyd-docs/docs/sistemas/wyd-portal/arquitetura/rotas-e-permissoes.md`, 50 rotas, e o plano de camadas do `wyd-portal` cobre NOC, jogadores/contas, economia, CMS/launcher, logs e segurança); o que resta é a execução das telas. Reclassificar mudaria a soma publicada e por isso era decisão do titular — **em 2026-11-25 o titular manteve `externa` até a execução**. **Verificação 2026-12-17 (`V`):** o portal tem 19 páginas e 22 rotas de API; `/admin/[[...secao]]` cobre as seções administrativas e as divergências com o contrato de 50 rotas estão em `rotas-e-permissoes.md` §7; a linha segue `EXT` até o titular confirmar a execução das telas. |
 | **M22** | `portal.person_session`, `game.session` e `ops.audit_log` crescem sem política | operação | **decidida em 2026-11-19:** retenção por tabela — `person_session` 30 dias após `expires_at`; `game.session` 365 dias após `released_at`; `ops.audit_log` 730 dias, append-only | `docs/arquitetura/retencao-e-capacidade.md`, backup | **P3** | fechada |
 | **M23** | `channel_capacity` e `channel_role` eram 1:1 com `server_channel`, sem ciclo de vida próprio | arquitetura | **fechada em 2026-11-18:** fundidas em `game.server_channel` (`max_players`, `maintenance`, `role`), com `ck_server_channel_jogavel` para `channel = 0` e sem `DEFAULT`; a separação só existia porque a referência proibia `ALTER TABLE` no `up` (`0040`/`0041`) | DDL de `0007`, contagem da série (93 → 92) | — | **fechada** Refletida em `wyd-docs/docs/sistemas/wyd-db/dicionario-dados/dominio-canal.md`. |
@@ -555,7 +555,7 @@ abre lista tipo 1; `merchant = 19` abre lista tipo 3, apenas para exibição. Li
 fórmula fica para `G-08`/captura). Sem linha de override, vale `base_price`.
 - **Primeira linha de override (decidida em 2026-12-22):** é criada pela rota admin
   `PUT /items/{item_index}/price` (`admin.item.price`), com `INSERT` no próprio caso de uso e novo
-  `GRANT INSERT ON game.item_price TO wyd_admin` na migração `0040_item_price_global.sql` (revogado
+  `GRANT INSERT ON game.item_price TO wyd_admin` na migração `0041_item_price_global.sql` (revogado
   no `down`). Seed e servidor ficam recusados; a tabela nasce vazia e vale `base_price` até um staff
   gravar o override. Contrato em §9.1.2.
 - **Forma atual:** `game.item_price` em `0011` ainda tem PK `(item_index, npc_id)`, tem **0 linhas**
@@ -599,10 +599,10 @@ mesma forma normalizada com 6.111 definições e 6.099 geradores. Não é base p
 modelo nosso fica; a única divergência de desenho é `game.item_price` por NPC, que esta decisão
 manda convergir para preço global por item na próxima migração.
 
-### 9.1 Plano — migração `0040` e ajuste da rota admin (2026-12-21)
+### 9.1 Plano — migração `0041` e ajuste da rota admin (2026-12-21)
 
 **Estado:** plano (`P`), sem SQL, código ou teste nesta rodada. A execução só começa com aceite
-explícito do dono (`AGENTS.md` §5.1 e §5.8) e com a página `migrations/0040_item_price_global.md` e o
+explícito do dono (`AGENTS.md` §5.1 e §5.8) e com a página `migrations/0041_item_price_global.md` e o
 adendo de DDL em `ddl-confirmado.md` aceitos. As decisões de sufixo `/price` e de criação da
 primeira linha pela rota (2026-12-22) já estão incorporadas em §9.1.2; os cinco documentos donos do
 contrato já registram a forma decidida como pendente (§9.1.2, "Contrato e documentação").
@@ -610,7 +610,7 @@ contrato já registram a forma decidida como pendente (§9.1.2, "Contrato e docu
 **Medido (`V`, 2026-12-21):**
 
 - `game.item_price`: **0 linhas** (`SELECT count(*)`), série aplicada até `0039`
-  (`SELECT max(version) FROM public.schema_migrations` = 39) e colunas `item_index`, `npc_id`,
+  (`SELECT max(version) FROM public.schema_migrations` = 39; em 2026-12-23 o ledger está em 40 após a `0040`) e colunas `item_index`, `npc_id`,
   `buy_price`, `sell_price`, `created_at`, `updated_at` (`information_schema.columns`).
 - Nenhum seed em `crates/wyd-db/seeds/` cita `game.item_price`; nenhuma view ou FK de outra tabela
   depende de `item_price`; o único consumidor no código é o `wyd-admin`, pelo gateway
@@ -619,10 +619,10 @@ contrato já registram a forma decidida como pendente (§9.1.2, "Contrato e docu
 - `0026_admin_grants.sql` concede `SELECT, UPDATE` de tabela em `game.item_price` a `wyd_admin`;
   privilégio de tabela sobrevive ao `ALTER TABLE`.
 
-#### 9.1.1 Migração `0040_item_price_global.sql`
+#### 9.1.1 Migração `0041_item_price_global.sql`
 
-- **Arquivo e página:** `crates/wyd-db/migrations/0040_item_price_global.sql` e
-  `planejamento-0.1.0/wyd-db/migrations/0040_item_price_global.md` (mesmo radical; a página nasce do
+- **Arquivo e página:** `crates/wyd-db/migrations/0041_item_price_global.sql` e
+  `planejamento-0.1.0/wyd-db/migrations/0041_item_price_global.md` (mesmo radical; a página nasce do
   `.sql` real). Não editar `0011_game_economy.sql`: arquivo aplicado é imutável e a edição vira
   drift (`serie-e-regras.md` §2.2 e §4). Esta é a **segunda exceção registrada** à regra “sem `ALTER
   TABLE` no `up`”, como `0029_game_character_save.sql`; registrar em `plano-migrations.md` §2/§3 e na
@@ -639,28 +639,28 @@ contrato já registram a forma decidida como pendente (§9.1.2, "Contrato e docu
   `UPDATE` de `0026` ficam); derruba a PK `(item_index)`, acrescenta `npc_id INTEGER NOT
   NULL`, recria `pk_item_price (item_index, npc_id)` e `ix_item_price_npc (npc_id)`. Exige tabela
   vazia; com linha, falha alto porque `npc_id` não pode ser reconstruído.
-- **Versão e testes do banco:** `SCHEMA_VERSION = 40` em `crates/wyd-db/src/lib.rs`; atualizar
-  `tests/contrato/contrato_migrations.rs` (topo `0040` e `SCHEMA_VERSION = 40`),
-  `tests/runner/runner_pg.rs` (40 arquivos, ledger 40, `down` de `0040` e retorno, `down` até o vazio
-  com 40) e os comentários de `tests/reversibilidade/reversibilidade_pg.rs` (o alvo lê o diretório).
+- **Versão e testes do banco:** `SCHEMA_VERSION = 41` em `crates/wyd-db/src/lib.rs`; atualizar
+  `tests/contrato/contrato_migrations.rs` (topo `0041` e `SCHEMA_VERSION = 41`),
+  `tests/runner/runner_pg.rs` (41 arquivos, ledger 41, `down` de `0041` e retorno, `down` até o vazio
+  com 41) e os comentários de `tests/reversibilidade/reversibilidade_pg.rs` (o alvo lê o diretório).
 - **Donos de documentação a atualizar:** `ddl-confirmado.md` (adendo novo depois do §10, com o DDL,
-  40 arquivos e 110 tabelas), `plano-migrations.md` §2/§3 (contagens 40/110 e a exceção), `migrations-checklist.md`,
-  `migrations/index.md`, `migrations/serie-e-regras.md` §1 (lista de 40) e a página nova; as
+  41 arquivos e 110 tabelas), `plano-migrations.md` §2/§3 (contagens 41/110 e a exceção), `migrations-checklist.md`,
+  `migrations/index.md`, `migrations/serie-e-regras.md` §1 (lista de 41) e a página nova; as
   contagens derivadas em `wyd-db-0.1.0.md`, `matriz-donos.md`, `docs/specs/restricoes-e-premissas.md`,
   `docs/specs/visao-e-escolpo.md`, `docs/planos/plano-de-implantacao.md`,
   `docs/planos/plano-de-qualidade-e-gates.md`, `docs/planos/proposta-auditoria-do-banco.md`,
   `proposta-paginas.md`, `specs/alvos/runner-pg.md`, `specs/alvos/contrato-migrations.md` e
-  `specs/regras/capacidades.md`. Apontar para a `0040` as notas de `migrations/0011_game_economy.md`,
+  `specs/regras/capacidades.md`. Apontar para a `0041` as notas de `migrations/0011_game_economy.md`,
   `migrations/0014_content_item.md` (`base_price`) e `ddl-confirmado.md` §5.14 escolha 3; os
   comentários de `.sql` já aplicados que citam `item_price.npc_id` (`0016_content_world.sql:51` e
   `0014_content_item.sql:23`) não são editados e ficam como resíduo histórico, registrado em
   `migrations/index.md` §3.
-- **Como provar (execução futura):** (1) antes, contar 0 linhas e ledger 39; (2) em PG17 descartável,
-  `migrate up` aplica 40 arquivos e o catálogo mostra PK em `item_index`, sem `npc_id` e sem
+- **Como provar (execução futura):** (1) antes, contar 0 linhas e ledger 40; (2) em PG17 descartável,
+  `migrate up` aplica 41 arquivos e o catálogo mostra PK em `item_index`, sem `npc_id` e sem
   `ix_item_price_npc`, com checks, trigger e `GRANT`s preservados; repetir `item_index` dá `23505` em
   `pk_item_price`, preço negativo dá `23514`; `wyd_admin` pode `SELECT`/`INSERT`/`UPDATE` e não tem
-  `DELETE`; `down --to 39` restaura PK composta, índice e privilégios de `0026`, e `up` reaplica; `down --to 0`
-  zera os objetos; (3) no banco de dev, aplicar só a `0040` pelo runner, sem reset, e repetir a
+  `DELETE`; `down --to 40` restaura PK composta, índice e privilégios de `0026`, e `up` reaplica; `down --to 0`
+  zera os objetos; (3) no banco de dev, aplicar só a `0041` pelo runner, sem reset, e repetir a
   conferência de catálogo.
 
 #### 9.1.2 Ajuste da rota admin
@@ -685,10 +685,10 @@ contrato já registram a forma decidida como pendente (§9.1.2, "Contrato e docu
   é `409` e, se confere, `UPDATE`. `200` devolve `{item_index, buy_price, sell_price, updated_at,
   audit_id}` (sem `npc_id`). Tudo na mesma transação da chave de idempotência; auditoria com
   `action = 'admin.item.price'`, `target = 'item:<item_index>'`, `trace_id` e `before/after` (`before`
-  é `null` no `INSERT`, os preços antigos no `UPDATE`). `0040` concede `INSERT`; `DELETE` continua
+  é `null` no `INSERT`, os preços antigos no `UPDATE`). `0041` concede `INSERT`; `DELETE` continua
   negado.
 - **Primeira linha (decidida em 2026-12-22):** a primeira linha de override é criada pela própria
-  rota admin, com o `INSERT` acima e o `GRANT INSERT` de `0040`. Recusados: **seed** (a decisão de
+  rota admin, com o `INSERT` acima e o `GRANT INSERT` de `0041`. Recusados: **seed** (a decisão de
   2026-12-21 diz que `game.item_price` não deve ser semeada; `base_price` é o preço-base, o override
   é ação deliberada de staff e não há fonte medida de preço de override) e **servidor** (override é
   configuração administrativa, não estado de jogo; `crates/wyd-server/src` não cita
@@ -729,7 +729,7 @@ contrato já registram a forma decidida como pendente (§9.1.2, "Contrato e docu
   e `gerado/npc_shop_item.md`; depois de executar, tirar “migração futura” de
   `wyd-core/docs/specs/funcionalidades/g-08-loja-de-npc.md`, `wyd-core/lacunas.md` (`LCORE-13`),
   `wyd/economia.md` e da nota de `migrations/0011_game_economy.md`. A página
-  `0040_item_price_global.md` registra o `GRANT INSERT`; `banco-catalogo.md` não muda (a tabela
+  `0041_item_price_global.md` registra o `GRANT INSERT`; `banco-catalogo.md` não muda (a tabela
   continua em `0011`).
 - **Efeitos que não migram:** a chave de idempotência é escopada por rota-modelo; chaves antigas
   gravadas sob `/items/{item_index}/prices/{npc_id}` não são reproduzidas pela rota nova e expiram na
@@ -741,20 +741,20 @@ contrato já registram a forma decidida como pendente (§9.1.2, "Contrato e docu
   `reversibilidade_pg`), `make doc-build` se link publicado mudar e `git diff --check`. Critério de
   saída: rota nova grava e audita `item:<item_index>`, cria a primeira linha de um item do catálogo
   sem seed, rota antiga não é reconhecida, nenhum teste ou spec ativo cita `(item_index, npc_id)` ou
-  `/prices/{npc_id}`, e `SCHEMA_VERSION = 40` confere com o topo da série.
+  `/prices/{npc_id}`, e `SCHEMA_VERSION = 41` confere com o topo da série.
 
 #### 9.1.3 Ordem, rollback e fora de escopo
 
 1. Aceite do plano (o sufixo `/price` e a criação da primeira linha pela rota já estão decididos em
-   9.1.2); escrever e aceitar a página `0040_item_price_global.md` e o adendo de DDL (`0040` inclui o
+   9.1.2); escrever e aceitar a página `0041_item_price_global.md` e o adendo de DDL (`0041` inclui o
    `GRANT INSERT` a `wyd_admin`).
-2. Criar e provar a `0040` em PG17 descartável; atualizar `SCHEMA_VERSION`, testes e documentos da
+2. Criar e provar a `0041` em PG17 descartável; atualizar `SCHEMA_VERSION`, testes e documentos da
    série; aplicar no banco de dev sem reset.
 3. Ajustar o `wyd-admin`, o gateway `wyd-db` e os testes; atualizar specs e documentos publicados.
 4. Rodar as verificações da §9.1.2 e a conferência de catálogo da §9.1.1. Sem commit nem push sem
    pedido.
 
-**Rollback:** `git revert` do código e `migrate down --to 39` no banco. O `down` perde overrides
+**Rollback:** `git revert` do código e `migrate down --to 40` no banco. O `down` perde overrides
 globais e não reconstrói `npc_id`; no estado atual a tabela tem 0 linhas, e overrides criados depois
 pela rota são perdidos no `down` (não há conversão para `npc_id`).
 
@@ -940,7 +940,7 @@ confirmadas nas capturas `teleporte-012615` e `teleporte-085843`. `content.map_d
 mais `client/UI/UIString.txt` e `client/minimap.dat`, `row_count` 1 e 2) e `content.content_version`
 tem **8** com a nota `seeds 0016, 0017, 0018, 0020, 0023 e 0027 aplicados; mapas/rotas do cliente
 7662`. O seed está em `crates/wyd-db/seeds/conteudo.sql`; os campos sem prova ficaram em
-default/NULL em `ausentes.tsv`. Em PostgreSQL 17 descartável com a série `0001`–`0039` e
+default/NULL em `ausentes.tsv`. Em PostgreSQL 17 descartável com a série `0001`–`0039` (naquela data; hoje `0001`–`0040`) e
 `conteudo.sql`, `cargo test -p wyd-db --test sistema seeds_pg` fechou **7/7** e `cargo test -p
 wyd-db --test sistema` **75/75** (0 falhas); `cargo test -p wyd-db --lib` fechou **122**. O banco de
 dev sob `content_version = 7` não foi alterado e nenhum TSV foi versionado.
@@ -972,7 +972,7 @@ TSV para o repositório.
 
 **2. Escrita do seed (`P`).** Tudo em `crates/wyd-db/seeds/conteudo.sql`, à mão, sem gerador e sem
 novo arquivo de seed; `db-init`, `wyd-ops`, DDL e `SCHEMA_VERSION` não mudam (`V`: `0019` já tem as
-duas tabelas; a série segue em 39 arquivos). A nova seção entra antes do bloco final de
+duas tabelas; a série estava em 39 arquivos naquela data — hoje 40 com a `0040`). A nova seção entra antes do bloco final de
 `content_version` e grava, nesta ordem:
 
 1. `content.map_definition`: `INSERT` com as colunas `map_id`, `name`, `region_id`, `is_pvp`,
@@ -999,7 +999,7 @@ Os `INSERT` são simples, como os demais blocos do seed (roda uma vez); não se 
 `row_count` e as ausências do `ausentes.tsv`, sem colar o TSV.
 
 **3. Conferência e testes (`P`).** Depois de escrever, em PostgreSQL 17 descartável com a série
-**0001–0039** e os seeds na ordem do `db-init`:
+**0001–0039** (da execução de 2026-12-22; hoje `0001`–`0040`) e os seeds na ordem do `db-init`:
 
 - conferir por consulta que `content.map_definition` tem as 1 ou 2 linhas do TSV (com `map_id = 0`
   e o `name` medido), `content.teleport_route` tem as 2 rotas recíprocas, `content.content_source`
@@ -1035,7 +1035,7 @@ tem um dono e os demais citam:
 | `planejamento-0.1.0/wyd-db/pedido-de-medicao-mapas.md` | estado: pedido atendido na data, com a entrega conferida; manter §1–§5 como pedido histórico. |
 | `planejamento-0.1.0/wyd-db/pedido-de-curadoria-dos-seeds.md` | linha 44 (“fecha em 7”): ressalva datada dizendo que o dataset de mapas levou a 8; o resto do pedido continua histórico desde `B3`. |
 
-**Não mudam:** `migrations-checklist.md` (não há migration nova; 39 arquivos, 110 tabelas e 7
+**Não mudam:** `migrations-checklist.md` (não há migration nova; 39 arquivos naquela data — hoje 40 com a `0040` —, 110 tabelas e 7
 seeds continuam), `banco-catalogo.md` e as páginas de `gerado/` (schema de `0019` não muda),
 `plano-de-dados-e-seeds.md` §5–§6 (seed não tem `down`; correção pós-aplicação continua sem formato
 decidido), e as medições datadas de `plano-migrations.md` §4 e `migrations-checklist.md` §4.

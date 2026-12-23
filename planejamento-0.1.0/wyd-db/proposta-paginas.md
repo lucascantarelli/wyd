@@ -26,8 +26,8 @@ cada seção de cada uma aterrissa; a página que não recebe nada é página qu
 Duas regras valem para as três colunas:
 
 1. **Dado de referência não é fonte de decisão.** Contagem, volume e comportamento da outra série não
-   entram como afirmação; o número permitido é o **medido** (`crates/wyd-db/migrations/`: 39 arquivos,
-   110 tabelas, `SCHEMA_VERSION = 39` na troca) ou o **medido depois** da série (`M20`). Página que só
+   entram como afirmação; o número permitido é o **medido** (`crates/wyd-db/migrations/`: 40 arquivos,
+   110 tabelas, `SCHEMA_VERSION = 40` na troca) ou o **medido depois** da série (`M20`). Página que só
    existiria para descrever a referência não entra — é o caso de `guia-teste/dados-de-teste.md`.
 2. **Nada de valor redigitado.** A página cita a seção dona. `padrao-banco.md` §1 enuncia a decisão de
    forma; a página de arquitetura cita "P-03" e não recopia o DDL.

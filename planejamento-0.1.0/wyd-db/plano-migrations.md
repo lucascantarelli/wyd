@@ -176,7 +176,7 @@ O histórico do git é o rollback da série. Não há branch nem contagem fixa e
 - Sem `ALTER TABLE` no `up`; sem tabela partida entre arquivos; sem FK para arquivo posterior.
 - Seed **não** entra na série: fica em `crates/wyd-db/seeds/`, sem marcador de migration. O `db-init`
   roda `conteudo.sql`, `dev.sql` e `staff.sql` só com `WYD_DB_SEED=1` (§4).
-- A versão do schema é o total de arquivos aplicados no ledger: **39**. `SCHEMA_VERSION = 39` em
+- A versão do schema é o total de arquivos aplicados no ledger: **40**. `SCHEMA_VERSION = 40` em
   `crates/wyd-db/src/lib.rs` e o contrato `contrato_migrations` conferem o mesmo valor. `down` derruba **no
   mesmo arquivo** o que o `up` criou.
 - Arquivo aplicado é imutável: o runner compara arquivo e ledger e acusa drift (`src/migrate/spec.md`
@@ -191,7 +191,7 @@ entrega.
 
 ---
 
-## 3. A série (39 arquivos; 110 tabelas)
+## 3. A série (40 arquivos; 110 tabelas)
 **Sem arquivo no repositório:** `db/roles.sql` — caminho gerado por `provision render`; nenhum outro
 arquivo desta seção falta.
 
@@ -203,7 +203,7 @@ artefato gerado por `wyd-db provision render`, especificado em `src/provision/sp
 (**planejamento**) e decidido em ADR-DB-0001. Ela não entra nesta tabela nem na contagem, porque papel
 não é objeto do banco e não tem `up`/`down`.
 
-O andamento de cada uma destas 39 páginas é controlado em `migrations-checklist.md`, na raiz desta
+O andamento de cada uma destas 40 páginas é controlado em `migrations-checklist.md`, na raiz desta
 pasta de planejamento — e não em `migrations/`, que guarda só página de migration.
 
 | # | Arquivo | Tabelas criadas |

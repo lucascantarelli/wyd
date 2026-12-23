@@ -8,7 +8,7 @@ Esta página responde **por que** as regras existem. O **contrato** — assinatu
 erro e código de saída — mora em `crates/wyd-db/src/migracao/`, no plano de camadas do `wyd-db`
 (`planejamento-0.1.0/wyd-db/docs/planos/proposta-reorganizacao-em-camadas.md`) e no
 `plano-migrations.md`, e esta página só o cita ([`../convencoes.md`](../convencoes.md) §*Nota de
-enunciação*). A série e o módulo existem no repositório: **39 arquivos** em
+enunciação*). A série e o módulo existem no repositório: **40 arquivos** em
 `crates/wyd-db/migrations/` e o runner em `src/migracao/`.
 
 ## 1. Duas perguntas que não se misturam

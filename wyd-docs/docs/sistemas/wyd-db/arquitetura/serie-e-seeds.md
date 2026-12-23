@@ -13,7 +13,7 @@ dentro da série; eles saíram na fase `B3` e a série ficou só com estrutura.
 
 | Elemento | Regra |
 |---|---|
-| numeração | `NNNN_slug.sql`, contígua, `0001` em diante; a série atual tem 39 arquivos |
+| numeração | `NNNN_slug.sql`, contígua, `0001` em diante; a série atual tem 40 arquivos |
 | versão | `SCHEMA_VERSION` em `crates/wyd-db/src/lib.rs` igual ao maior número da série; o contrato compara os dois |
 | ledger | `schema_migrations` com versão, slug, checksum e `applied_at`; checksum cobre `up` e `down` |
 | reversão | todo arquivo tem `down`; o ciclo `up → down → up` é provado por `reversibilidade_pg` |

@@ -62,11 +62,11 @@ Trigger `trg_item_price_set_updated_at`.
 - **Lê:** `wyd_game`, `wyd_read`.
 - **Não lê:** `wyd_portal` (sem `USAGE` em `game`).
 - **Administra:** `wyd_admin` — `SELECT`, `INSERT`, `UPDATE`; `SELECT`/`UPDATE` desde `0026` e
-  `INSERT` concedido pela `0040` (pendente); sem `DELETE`.
+  `INSERT` concedido pela `0041` (pendente); sem `DELETE`.
 
 ## Migration
 
 - **Forma vigente:** `migrations/0011_game_economy.md` — arquivo `0011_game_economy.sql`, com PK
   `(item_index, npc_id)`.
-- **Forma decidida (pendente):** `0040_item_price_global` — PK `item_index`, remoção de `npc_id` e
+- **Forma decidida (pendente):** `0041_item_price_global` — PK `item_index`, remoção de `npc_id` e
   de `ix_item_price_npc`, e `GRANT INSERT` a `wyd_admin`; plano em `planejamento-0.1.0/wyd-db/lacunas.md` §9.1.

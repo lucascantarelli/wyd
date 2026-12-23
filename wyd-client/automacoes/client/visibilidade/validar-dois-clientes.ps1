@@ -8,11 +8,10 @@
 # Cobre: selecao/entrada (CreateMob bilateral), passo na vista (Action), travessia
 # de vista (RemoveMob/CreateMob), teleporte dev-only Armia<->Noatum (Action Effect=1
 # + delta) e logout (RemoveMob LOGOUT), conferindo os logs do canal 2 e as duas
-# capturas. O passo e a travessia tentam cliques automaticos; se o cliente 7662
-# bloquear ou nao gerar Action, o operador assume o movimento e a automacao apenas
-# confere o log. O teleporte exige o operador manter B perto do portal de Armia e
-# levar A aos portais de Armia e Noatum, alem do dialogo Confirmar (a automacao
-# tenta detectar e clicar; se nao detectar, pede ao operador).
+# capturas. O passo, a travessia e o teleporte usam cliques automaticos; a
+# automacao aproxima B do portal, navega A ate o portal, clica para abrir o
+# dialogo e clica em Confirmar. Se o cliente 7662 bloquear ou nao gerar Action,
+# o operador assume o movimento e a automacao confere o log.
 #
 # Uso (via WSL, na raiz do repo):
 #   bash wyd-client/automacoes/client/executar.sh visibilidade/validar-dois-clientes.ps1
@@ -477,13 +476,19 @@ function Start-ParadaSessao {
   param([Parameter(Mandatory = $true)]$Sessao)
   $cli = Join-Path $script:BinDir 'wyd-captura.exe'
   $stopProc = $null
-  if (Test-EcapSessaoAtivo -SessionDir $Sessao.SessionDir) {
+  if (Test-WydProcesso 'wyd-capture-endpoint') {
     $jaFechou = Test-WydEventoNaSessao -SessionDir $Sessao.SessionDir -Padrao '"event"\s*:\s*"closed"'
     if (-not $jaFechou) {
       $stopOut = Join-Path $script:LogsDir ($Sessao.SessionId + '.stop1.out.log')
       $stopErr = Join-Path $script:LogsDir ($Sessao.SessionId + '.stop1.err.log')
-      $argTexto = @('stop', '--capture-root', (ConvertTo-ArgCli $Sessao.CaptureRoot), '--session-id', (ConvertTo-ArgCli $Sessao.SessionId)) -join ' '
-      $stopProc = Start-Process -FilePath $cli -ArgumentList $argTexto -PassThru -WindowStyle Hidden -RedirectStandardOutput $stopOut -RedirectStandardError $stopErr
+      $argLista = @('stop', '--capture-root', $Sessao.CaptureRoot, '--session-id', $Sessao.SessionId)
+      Write-Host ("PARADA pedindo stop sessao=" + $Sessao.SessionId)
+      try {
+        $stopProc = Start-Process -FilePath $cli -ArgumentList $argLista -PassThru -WindowStyle Hidden -RedirectStandardOutput $stopOut -RedirectStandardError $stopErr
+      } catch {
+        Write-Host ("PARADA erro_start=" + [string]$_.Exception.Message)
+        throw
+      }
       $fimStop = (Get-Date).AddSeconds(3)
       do {
         Start-Sleep -Milliseconds 150
@@ -603,8 +608,9 @@ function Open-JogoVis {
   $antes = @(Get-IdsProcesso -Nome 'WYD')
   Invoke-WydCliqueCliente -Processo $Launcher -X 447 -Y 309
   $w = Wait-NovoProcesso -Nome 'WYD' -IdsAntes $antes -TimeoutSec 25 -ComJanela
-  $fim = (Get-Date).AddSeconds(10)
+  $fim = (Get-Date).AddSeconds(35)
   $carregou = $false
+  $prontoDesde = $null
   do {
     Start-Sleep -Milliseconds 300
     try {
@@ -615,9 +621,15 @@ function Open-JogoVis {
       $g.Dispose()
       $cor = $px.GetPixel(0, 0)
       $px.Dispose()
-      if (($cor.R + $cor.G + $cor.B) -gt 30) { $carregou = $true }
+      if (($cor.R + $cor.G + $cor.B) -gt 30) {
+        if (-not $prontoDesde) { $prontoDesde = Get-Date }
+        if (((Get-Date) - $prontoDesde).TotalMilliseconds -ge 800) { $carregou = $true }
+      } else {
+        $prontoDesde = $null
+      }
     } catch {}
   } while (-not $carregou -and (Get-Date) -lt $fim)
+  if (-not $carregou) { throw 'cliente WYD nao saiu da tela preta em 35s' }
   Start-Sleep -Milliseconds 600
   Focus-WydJanela $w
   return $w
@@ -687,8 +699,16 @@ function Invoke-LoginVis {
   }
   [void](Invoke-WydMarca -Sessao $Ctx.Sessao -Nome 'handshake_end')
   Send-WydPin -Pin $Pin -Layout $layout
+  Start-Sleep -Milliseconds 300
   Focus-WydJanela $Ctx.Wyd
+  Start-Sleep -Milliseconds 250
   Invoke-WydCliqueCliente -Processo $Ctx.Wyd -X 313 -Y 381
+  Start-Sleep -Milliseconds 500
+  $l2 = Read-WydLayoutPin -Janela $Ctx.Wyd
+  if ($l2.Total -ge 10) {
+    Invoke-WydCliqueCliente -Processo $Ctx.Wyd -X 313 -Y 381
+    Start-Sleep -Milliseconds 500
+  }
   $fechou = $false
   $fim = (Get-Date).AddSeconds(6)
   do {
@@ -762,25 +782,46 @@ function Invoke-CaminharVis {
     [Parameter(Mandatory = $true)][int]$SessaoId,
     [Parameter(Mandatory = $true)][int]$CliqueX,
     [Parameter(Mandatory = $true)][int]$CliqueY,
+    [string[]]$Pontos = @(),
     [Parameter(Mandatory = $true)][string]$PadraoDelta,
     [int]$MaxCliques = 24,
-    [int]$TimeoutPassoSec = 5
+    [int]$TimeoutPassoSec = 2,
+    [int]$MaxCliquesPorPonto = 10
   )
+  $lista = @()
+  if ($Pontos.Count -gt 0) {
+    foreach ($p in $Pontos) {
+      $partes = ([string]$p) -split ','
+      if ($partes.Count -eq 2) {
+        $lista += [pscustomobject]@{ X = [int]$partes[0].Trim(); Y = [int]$partes[1].Trim() }
+      }
+    }
+  }
+  if ($lista.Count -eq 0) { $lista = @([pscustomobject]@{ X = $CliqueX; Y = $CliqueY }) }
   $cliques = 0
   $ultimoPasso = ''
+  $idxPonto = 0
+  $usosPonto = 0
   $padraoPasso = 'result=passo sessao=' + $SessaoId + ' pos_x=(-?\d+) pos_y=(-?\d+)'
   $padraoVis = 'result=visibilidade sessao=' + $SessaoId + ' acoes=\d+ remocoes=\d+ criacoes=\d+ falhas_construcao=\d+'
   while ($cliques -lt $MaxCliques) {
+    $ponto = $lista[$idxPonto]
     $antes = Get-CursorLog -Caminho $LogCanal
     Focus-WydJanela $Ctx.Wyd
-    Invoke-WydCliqueCliente -Processo $Ctx.Wyd -X $CliqueX -Y $CliqueY
+    Invoke-WydCliqueCliente -Processo $Ctx.Wyd -X $ponto.X -Y $ponto.Y
     $cliques++
+    $usosPonto++
     $rPasso = Wait-LogPadrao -Caminho $LogCanal -Desde $antes -Padrao $padraoPasso -TimeoutSec $TimeoutPassoSec
     if (-not $rPasso.Ok) {
+      if ($lista.Count -gt 1) {
+        $idxPonto = ($idxPonto + 1) % $lista.Count
+        $usosPonto = 0
+        continue
+      }
       return [pscustomobject]@{ Ok = $false; Motivo = ("sem result=passo apos clique " + $cliques); Cliques = $cliques; UltimoPasso = $ultimoPasso }
     }
     $ultimoPasso = @($rPasso.Achadas | Select-Object -Last 1)[0]
-    $rVis = Wait-LogPadrao -Caminho $LogCanal -Desde $antes -Padrao $padraoVis -TimeoutSec 2
+    $rVis = Wait-LogPadrao -Caminho $LogCanal -Desde $antes -Padrao $padraoVis -TimeoutSec 1
     if ($rVis.Ok) {
       $novas = @((Get-LinhasDesdeLog -Caminho $LogCanal -Desde $antes).Linhas)
       $ach = @($novas | Where-Object { $_ -match $PadraoDelta })
@@ -788,23 +829,139 @@ function Invoke-CaminharVis {
         return [pscustomobject]@{ Ok = $true; Motivo = ''; Cliques = $cliques; UltimoPasso = $ultimoPasso }
       }
     }
-    Start-Sleep -Milliseconds 300
+    if ($usosPonto -ge $MaxCliquesPorPonto -and $lista.Count -gt 1) {
+      $idxPonto = ($idxPonto + 1) % $lista.Count
+      $usosPonto = 0
+    }
+    Start-Sleep -Milliseconds 150
   }
   return [pscustomobject]@{ Ok = $false; Motivo = ("sem delta de visibilidade em " + $MaxCliques + " cliques"); Cliques = $cliques; UltimoPasso = $ultimoPasso }
+}
+
+function Get-UltimaPosicaoVis {
+  param(
+    [Parameter(Mandatory = $true)][string]$LogCanal,
+    [Parameter(Mandatory = $true)][int]$SessaoId
+  )
+  $linhas = @(Get-LinhasLog -Caminho $LogCanal)
+  $px = $null
+  $py = $null
+  $linha = ''
+  $pPasso = 'result=passo sessao=' + $SessaoId + ' pos_x=(-?\d+) pos_y=(-?\d+)'
+  $pDest = 'result=(?:teleporte|restart) sessao=' + $SessaoId + ' pos_x=(-?\d+) pos_y=(-?\d+) destino_x=(-?\d+) destino_y=(-?\d+)'
+  foreach ($l in $linhas) {
+    if ($l -match $pPasso) {
+      $px = [int]$Matches[1]; $py = [int]$Matches[2]; $linha = [string]$l
+    } elseif ($l -match $pDest) {
+      $px = [int]$Matches[3]; $py = [int]$Matches[4]; $linha = [string]$l
+    }
+  }
+  if ($null -eq $px -or $null -eq $py) {
+    return [pscustomobject]@{ Ok = $false; X = 0; Y = 0; Linha = '' }
+  }
+  return [pscustomobject]@{ Ok = $true; X = $px; Y = $py; Linha = $linha }
+}
+
+function Invoke-NavegarAteVis {
+  param(
+    [Parameter(Mandatory = $true)]$Ctx,
+    [Parameter(Mandatory = $true)][string]$LogCanal,
+    [Parameter(Mandatory = $true)][int]$SessaoId,
+    [Parameter(Mandatory = $true)][int]$AlvoXMin,
+    [Parameter(Mandatory = $true)][int]$AlvoXMax,
+    [Parameter(Mandatory = $true)][int]$AlvoYMin,
+    [Parameter(Mandatory = $true)][int]$AlvoYMax,
+    [int]$TimeoutSec = 55
+  )
+  $pos = Get-UltimaPosicaoVis -LogCanal $LogCanal -SessaoId $SessaoId
+  if (-not $pos.Ok) {
+    return [pscustomobject]@{ Ok = $false; Motivo = 'posicao inicial desconhecida no log'; Cliques = 0; X = 0; Y = 0; UltimoPasso = '' }
+  }
+  $xAtual = [int]$pos.X; $yAtual = [int]$pos.Y
+  $cliques = 0
+  $ultimoPasso = ''
+  $padraoPasso = 'result=passo sessao=' + $SessaoId + ' pos_x=(-?\d+) pos_y=(-?\d+)'
+  $fim = (Get-Date).AddSeconds($TimeoutSec)
+  while ((Get-Date) -lt $fim) {
+    $noAlvo = ($xAtual -ge $AlvoXMin -and $xAtual -le $AlvoXMax -and $yAtual -ge $AlvoYMin -and $yAtual -le $AlvoYMax)
+    if ($noAlvo) {
+      return [pscustomobject]@{ Ok = $true; Motivo = ''; Cliques = $cliques; X = $xAtual; Y = $yAtual; UltimoPasso = $ultimoPasso }
+    }
+    $cands = @()
+    for ($xx = $AlvoXMin; $xx -le $AlvoXMax; $xx++) {
+      if ((($xx - $xAtual) % 2) -ne 0) { continue }
+      for ($yy = $AlvoYMin; $yy -le $AlvoYMax; $yy++) {
+        if ((($yy - $yAtual) % 2) -ne 0) { continue }
+        $dx = $xx - $xAtual; $dy = $yy - $yAtual
+        if ($dx -eq 0 -and $dy -eq 0) { continue }
+        $cands += [pscustomobject]@{ X = $xx; Y = $yy; DX = $dx; DY = $dy; Ambos = ($dx -ne 0 -and $dy -ne 0); Dist = ([Math]::Abs($dx) + [Math]::Abs($dy)) }
+      }
+    }
+    $escolha = $null
+    if ($cands.Count -gt 0) {
+      $comAmbos = @($cands | Where-Object { $_.Ambos } | Sort-Object Dist)
+      if ($comAmbos.Count -gt 0) { $escolha = $comAmbos[0] } else { $escolha = @($cands | Sort-Object Dist)[0] }
+    }
+    if (-not $escolha) {
+      $tx = [Math]::Max($AlvoXMin, [Math]::Min($AlvoXMax, $xAtual))
+      $ty = [Math]::Max($AlvoYMin, [Math]::Min($AlvoYMax, $yAtual))
+      if ($tx -eq $xAtual) {
+        if (($tx + 2) -le $AlvoXMax) { $tx = $tx + 2 } elseif (($tx - 2) -ge $AlvoXMin) { $tx = $tx - 2 }
+      }
+      if ($ty -eq $yAtual) {
+        if (($ty + 2) -le $AlvoYMax) { $ty = $ty + 2 } elseif (($ty - 2) -ge $AlvoYMin) { $ty = $ty - 2 }
+      }
+      $escolha = [pscustomobject]@{ DX = ($tx - $xAtual); DY = ($ty - $yAtual) }
+    }
+    $pontoX = 400; $pontoY = 380
+    if ($escolha.DX -gt 0 -and $escolha.DY -gt 0) { $pontoX = 400; $pontoY = 140 }
+    elseif ($escolha.DX -lt 0 -and $escolha.DY -lt 0) { $pontoX = 400; $pontoY = 380 }
+    elseif ($escolha.DX -gt 0 -and $escolha.DY -lt 0) { $pontoX = 520; $pontoY = 260 }
+    elseif ($escolha.DX -lt 0 -and $escolha.DY -gt 0) { $pontoX = 280; $pontoY = 260 }
+    elseif ($escolha.DX -gt 0) { $pontoX = 400; $pontoY = 300 }
+    elseif ($escolha.DX -lt 0) { $pontoX = 280; $pontoY = 260 }
+    elseif ($escolha.DY -gt 0) { $pontoX = 400; $pontoY = 220 }
+    elseif ($escolha.DY -lt 0) { $pontoX = 400; $pontoY = 380 }
+    $antes = Get-CursorLog -Caminho $LogCanal
+    Focus-WydJanela $Ctx.Wyd
+    Invoke-WydCliqueCliente -Processo $Ctx.Wyd -X $pontoX -Y $pontoY
+    $cliques++
+    [void](Wait-LogPadrao -Caminho $LogCanal -Desde $antes -Padrao $padraoPasso -TimeoutSec 1.5)
+    Start-Sleep -Milliseconds 650
+    $novas = @((Get-LinhasDesdeLog -Caminho $LogCanal -Desde $antes).Linhas)
+    $passos = @($novas | Where-Object { $_ -match $padraoPasso })
+    if ($passos.Count -gt 0) {
+      $ultimoPasso = [string]$passos[$passos.Count - 1]
+      if ($ultimoPasso -match 'pos_x=(-?\d+) pos_y=(-?\d+)') {
+        $nx = [int]$Matches[1]; $ny = [int]$Matches[2]
+        Write-Host ("NAV ponto=" + $pontoX + "," + $pontoY + " pos=" + $xAtual + "," + $yAtual + " -> " + $nx + "," + $ny)
+        $xAtual = $nx; $yAtual = $ny
+      }
+    } else {
+      Start-Sleep -Milliseconds 250
+    }
+  }
+  return [pscustomobject]@{ Ok = $false; Motivo = ("nao chegou ao alvo em " + $cliques + " cliques (pos=" + $xAtual + "," + $yAtual + ")"); Cliques = $cliques; X = $xAtual; Y = $yAtual; UltimoPasso = $ultimoPasso }
 }
 
 function Test-DialogoPortalVis {
   param([Parameter(Mandatory = $true)]$Ctx)
   try {
     $area = Get-WydAreaCliente -Processo $Ctx.Wyd
-    $bmp = New-Object System.Drawing.Bitmap 1, 1
+    $bmp = New-Object System.Drawing.Bitmap 78, 31
     $g = [System.Drawing.Graphics]::FromImage($bmp)
-    $g.CopyFromScreen(($area.X + 338), ($area.Y + 370), 0, 0, (New-Object System.Drawing.Size(1, 1)))
+    $g.CopyFromScreen(($area.X + 300), ($area.Y + 354), 0, 0, (New-Object System.Drawing.Size(78, 31)))
     $g.Dispose()
-    $p = $bmp.GetPixel(0, 0)
+    $claros = 0
+    for ($yy = 0; $yy -lt 31; $yy++) {
+      for ($xx = 0; $xx -lt 78; $xx++) {
+        $p = $bmp.GetPixel($xx, $yy)
+        $lum = 0.299 * $p.R + 0.587 * $p.G + 0.114 * $p.B
+        if ($lum -gt 180) { $claros++ }
+      }
+    }
     $bmp.Dispose()
-    $lum = 0.299 * $p.R + 0.587 * $p.G + 0.114 * $p.B
-    return ($lum -gt 180)
+    return ($claros -ge 30)
   } catch { return $false }
 }
 
@@ -825,13 +982,25 @@ function Invoke-TeleporteVis {
     [Parameter(Mandatory = $true)][string]$NomeEvidencia,
     [switch]$MarcarMapa
   )
-  [void](Read-Operador -Mensagem $PromptOperador)
+  $nav = Invoke-NavegarAteVis -Ctx $Ctx -LogCanal $LogCanal -SessaoId $SessaoId -AlvoXMin $OrigemXMin -AlvoXMax $OrigemXMax -AlvoYMin $OrigemYMin -AlvoYMax $OrigemYMax -TimeoutSec 55
+  Start-Sleep -Milliseconds 600
+  $posPosNav = Get-UltimaPosicaoVis -LogCanal $LogCanal -SessaoId $SessaoId
+  $aindaNoAlvo = $posPosNav.Ok -and $posPosNav.X -ge $OrigemXMin -and $posPosNav.X -le $OrigemXMax -and $posPosNav.Y -ge $OrigemYMin -and $posPosNav.Y -le $OrigemYMax
+  if ($nav.Ok -and -not $aindaNoAlvo) {
+    $nav = Invoke-NavegarAteVis -Ctx $Ctx -LogCanal $LogCanal -SessaoId $SessaoId -AlvoXMin $OrigemXMin -AlvoXMax $OrigemXMax -AlvoYMin $OrigemYMin -AlvoYMax $OrigemYMax -TimeoutSec 12
+    Start-Sleep -Milliseconds 600
+    $posPosNav = Get-UltimaPosicaoVis -LogCanal $LogCanal -SessaoId $SessaoId
+    $aindaNoAlvo = $posPosNav.Ok -and $posPosNav.X -ge $OrigemXMin -and $posPosNav.X -le $OrigemXMax -and $posPosNav.Y -ge $OrigemYMin -and $posPosNav.Y -le $OrigemYMax
+  }
+  if (-not $nav.Ok -or -not $aindaNoAlvo) {
+    [void](Read-Operador -Mensagem ("A navegacao automatica nao chegou ao portal ($($nav.Motivo)). " + $PromptOperador))
+  }
   $antes = Get-CursorLog -Caminho $LogCanal
   $linhaTele = ''
   $recusado = ''
   $padraoTele = 'result=teleporte sessao=' + $SessaoId + ' pos_x=(-?\d+) pos_y=(-?\d+) destino_x=(-?\d+) destino_y=(-?\d+)'
   $padraoRec = 'result=teleporte_recusado sessao=' + $SessaoId + ' '
-  $fim = (Get-Date).AddSeconds(3)
+  $fim = (Get-Date).AddSeconds(1)
   while (-not $linhaTele -and -not $recusado -and (Get-Date) -lt $fim) {
     $novas = @((Get-LinhasDesdeLog -Caminho $LogCanal -Desde $antes).Linhas)
     $l = @($novas | Where-Object { $_ -match $padraoTele } | Select-Object -Last 1)
@@ -840,25 +1009,40 @@ function Invoke-TeleporteVis {
     if ($rec.Count -gt 0) { $recusado = [string]$rec[0]; break }
     Start-Sleep -Milliseconds 250
   }
-  if (-not $linhaTele -and -not $recusado) {
-    Focus-WydJanela $Ctx.Wyd
-    Start-Sleep -Milliseconds 400
-    if (Test-DialogoPortalVis -Ctx $Ctx) {
+  for ($tentPortal = 1; $tentPortal -le 4 -and -not $linhaTele -and -not $recusado; $tentPortal++) {
+    $posAtual = Get-UltimaPosicaoVis -LogCanal $LogCanal -SessaoId $SessaoId
+    $noAlvo = $posAtual.Ok -and $posAtual.X -ge $OrigemXMin -and $posAtual.X -le $OrigemXMax -and $posAtual.Y -ge $OrigemYMin -and $posAtual.Y -le $OrigemYMax
+    if (-not $noAlvo) {
+      [void](Invoke-NavegarAteVis -Ctx $Ctx -LogCanal $LogCanal -SessaoId $SessaoId -AlvoXMin $OrigemXMin -AlvoXMax $OrigemXMax -AlvoYMin $OrigemYMin -AlvoYMax $OrigemYMax -TimeoutSec 12)
+      Start-Sleep -Milliseconds 400
+      $posAtual = Get-UltimaPosicaoVis -LogCanal $LogCanal -SessaoId $SessaoId
+      $noAlvo = $posAtual.Ok -and $posAtual.X -ge $OrigemXMin -and $posAtual.X -le $OrigemXMax -and $posAtual.Y -ge $OrigemYMin -and $posAtual.Y -le $OrigemYMax
+    }
+    if (-not $noAlvo) { continue }
+    if (-not (Test-DialogoPortalVis -Ctx $Ctx)) {
+      Focus-WydJanela $Ctx.Wyd
       Invoke-WydCliqueCliente -Processo $Ctx.Wyd -X 338 -Y 370
+      Start-Sleep -Milliseconds 700
     }
-    $r = Wait-LogPadrao -Caminho $LogCanal -Desde $antes -Padrao ('result=(teleporte sessao=' + $SessaoId + ' |teleporte_recusado sessao=' + $SessaoId + ')') -TimeoutSec 8
+    $posAtual = Get-UltimaPosicaoVis -LogCanal $LogCanal -SessaoId $SessaoId
+    $noAlvo = $posAtual.Ok -and $posAtual.X -ge $OrigemXMin -and $posAtual.X -le $OrigemXMax -and $posAtual.Y -ge $OrigemYMin -and $posAtual.Y -le $OrigemYMax
+    if (Test-DialogoPortalVis -Ctx $Ctx) {
+      Focus-WydJanela $Ctx.Wyd
+      if ($noAlvo) {
+        Invoke-WydCliqueCliente -Processo $Ctx.Wyd -X 338 -Y 370
+        Start-Sleep -Milliseconds 700
+      } else {
+        Invoke-WydCliqueCliente -Processo $Ctx.Wyd -X 446 -Y 365
+        Start-Sleep -Milliseconds 500
+      }
+    }
+    $r = Wait-LogPadrao -Caminho $LogCanal -Desde $antes -Padrao ('result=(teleporte sessao=' + $SessaoId + ' |teleporte_recusado sessao=' + $SessaoId + ')') -TimeoutSec 5
     if ($r.Ok) {
       $ach = [string](@($r.Achadas | Select-Object -Last 1)[0])
       if ($ach -match 'teleporte_recusado') { $recusado = $ach } else { $linhaTele = $ach }
+      break
     }
-  }
-  if (-not $linhaTele -and -not $recusado) {
-    [void](Read-Operador -Mensagem ("No cliente A, o dialogo do portal nao foi detectado/confirmado. Clique em Confirmar no dialogo do portal e aguarde a cena mudar; pressione Enter depois."))
-    $r = Wait-LogPadrao -Caminho $LogCanal -Desde $antes -Padrao ('result=(teleporte sessao=' + $SessaoId + ' |teleporte_recusado sessao=' + $SessaoId + ')') -TimeoutSec 10
-    if ($r.Ok) {
-      $ach = [string](@($r.Achadas | Select-Object -Last 1)[0])
-      if ($ach -match 'teleporte_recusado') { $recusado = $ach } else { $linhaTele = $ach }
-    }
+    Start-Sleep -Milliseconds 500
   }
   if ($recusado) {
     [void](Save-TelaCtx -Ctx $Ctx -Nome ($NomeEvidencia + '-recusado'))
@@ -1171,7 +1355,7 @@ try {
   Write-Host '== Validacao: travessia de vista (saida) =='
   $cursorSaida = Get-CursorLog -Caminho $script:LogCanal
   $padraoDeltaSaida = 'result=visibilidade sessao=' + $script:SessaoServidorA + ' acoes=[1-9]\d* remocoes=[1-9]\d* criacoes=0 falhas_construcao=0'
-  $autoSaida = Invoke-CaminharVis -Ctx $script:CtxA -LogCanal $script:LogCanal -SessaoId $script:SessaoServidorA -CliqueX 520 -CliqueY 340 -PadraoDelta $padraoDeltaSaida -MaxCliques 24
+  $autoSaida = Invoke-CaminharVis -Ctx $script:CtxA -LogCanal $script:LogCanal -SessaoId $script:SessaoServidorA -CliqueX 520 -CliqueY 340 -Pontos @('520,340','660,340','520,460','660,460','400,420','280,340','400,180','620,300') -PadraoDelta $padraoDeltaSaida -MaxCliques 24 -TimeoutPassoSec 2 -MaxCliquesPorPonto 6
   $modoSaida = 'auto'
   if (-not $autoSaida.Ok) {
     $modoSaida = 'operador'
@@ -1193,7 +1377,7 @@ try {
   $padraoDeltaRetorno = 'result=visibilidade sessao=' + $script:SessaoServidorA + ' acoes=[1-9]\d* remocoes=0 criacoes=[1-9]\d* falhas_construcao=0'
   $autoRetorno = $null
   if ($modoSaida -eq 'auto') {
-    $autoRetorno = Invoke-CaminharVis -Ctx $script:CtxA -LogCanal $script:LogCanal -SessaoId $script:SessaoServidorA -CliqueX 280 -CliqueY 260 -PadraoDelta $padraoDeltaRetorno -MaxCliques 24
+    $autoRetorno = Invoke-CaminharVis -Ctx $script:CtxA -LogCanal $script:LogCanal -SessaoId $script:SessaoServidorA -CliqueX 280 -CliqueY 260 -Pontos @('280,260','140,260','280,380','140,380','400,180','520,260','180,300','620,300') -PadraoDelta $padraoDeltaRetorno -MaxCliques 24 -TimeoutPassoSec 2 -MaxCliquesPorPonto 6
   }
   $modoRetorno = 'auto'
   if (-not $autoRetorno -or -not $autoRetorno.Ok) {
@@ -1215,6 +1399,21 @@ try {
 
   Write-Host '== Validacao: teleporte Armia -> Noatum =='
   $promptIda = 'Com o cliente A, leve o personagem ao portal de Armia em (2116,2100) (aceito x=2116..2119, y=2100..2103). Mantenha B perto do portal, dentro da vista de A (ex.: B em (2100,2092) ou mais perto); os dois precisam aparecer na tela. Nao clique em Confirmar: a automacao tenta detectar e clicar. Pressione Enter quando A estiver no portal e B na vista.'
+  $posB = Get-UltimaPosicaoVis -LogCanal $script:LogCanal -SessaoId $script:SessaoServidorB
+  if (-not $posB.Ok -or $posB.X -lt 2106) {
+    for ($mB = 0; $mB -lt 6; $mB++) {
+      if ($posB.Ok -and ($posB.X -ge 2106 -or $posB.X -gt 2112 -or $posB.Y -gt 2104)) { break }
+      $cursorB = Get-CursorLog -Caminho $script:LogCanal
+      Focus-WydJanela $script:CtxB.Wyd
+      Invoke-WydCliqueCliente -Processo $script:CtxB.Wyd -X 400 -Y 140
+      [void](Wait-LogPadrao -Caminho $script:LogCanal -Desde $cursorB -Padrao ('result=passo sessao=' + $script:SessaoServidorB + ' ') -TimeoutSec 2)
+      Start-Sleep -Milliseconds 200
+      $posB = Get-UltimaPosicaoVis -LogCanal $script:LogCanal -SessaoId $script:SessaoServidorB
+      if ($posB.Ok -and $posB.X -ge 2106) { break }
+    }
+    $posB = Get-UltimaPosicaoVis -LogCanal $script:LogCanal -SessaoId $script:SessaoServidorB
+    if ($posB.Ok) { Write-Host ("B_APROXIMADO pos=" + $posB.X + "," + $posB.Y) } else { Write-Host 'B_APROXIMADO sem_passo' }
+  }
   $rIda = Invoke-TeleporteVis -Ctx $script:CtxA -LogCanal $script:LogCanal -SessaoId $script:SessaoServidorA -PromptOperador $promptIda -OrigemXMin 2116 -OrigemXMax 2119 -OrigemYMin 2100 -OrigemYMax 2103 -DestinoX 1044 -DestinoY 1724 -PadraoVis ('result=visibilidade sessao=' + $script:SessaoServidorA + ' acoes=[1-9]\d* remocoes=[1-9]\d* criacoes=0 falhas_construcao=0') -PadraoMover ('result=visibilidade_mover sessao=' + $script:SessaoServidorA + ' remocoes=[1-9]\d* criacoes=0 pk_infos=0 falhas_construcao=0') -NomeEvidencia '06-teleporte-ida' -MarcarMapa
   $falhasIda = @(Test-LinhasFalhaVisibilidade -Linhas @($rIda.Linhas))
   $falhasConstIda = @(Test-LinhasComFalhasConstrucao -Linhas @($rIda.Linhas))

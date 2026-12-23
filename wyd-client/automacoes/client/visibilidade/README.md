@@ -121,31 +121,33 @@ Parametros:
    `credencial-enviada`, `handshake_end`, `resposta` e `cena-carregada`.
 3. Repete para o cliente B no canal 2, selecionando o slot 1 (modelo em
    `485,404`), e valida a entrada bilateral (`VIS-01`).
-4. Passo (`VIS-02`): a automacao clica em `(520,340)` no cliente A (ate duas
-   tentativas) e confere `result=passo` e `result=visibilidade`; se o cliente
-   nao gerar `Action`, o script pede ao operador: de um passo curto com A,
-   dentro da vista de B, e pressione Enter. O log e conferido nos dois
-   caminhos (automatico ou operador).
-5. Travessia de vista (`VIS-03`/`VIS-04`): a automacao tenta cliques repetidos
-   para A sair. Se o cliente bloquear o movimento, nao gerar `result=passo` ou
-   nao houver delta em 24 cliques, o script pede ao operador: ande com A para
-   longe de B (mais de 16 tiles em x ou y) e pressione Enter. O retorno so tenta
-   cliques automaticos quando a saida foi automatica; nos outros casos o script
-   pede ao operador para andar de volta ate B ver A. O log e conferido nos dois
-   sentidos.
-6. Teleporte (`VIS-05`/`VIS-06`), com o operador:
-   - mantenha B em Armia perto do portal, por exemplo em `(2100,2092)` ou mais
-     perto, dentro da vista de A (a automacao nao move B);
-   - leve A ao portal de Armia `(2116,2100)` (aceito `2116..2119`,
-     `2100..2103`) e pressione Enter no terminal sem clicar em Confirmar;
-   - a automacao detecta o dialogo e clica `Confirmar` em `(338,370)`; se nao
-     detectar, pede ao operador para clicar e pressionar Enter;
-   - confira a cena de Noatum e leve A ao portal `(1044,1724)` (aceito
-     `1044..1047`, `1724..1727`), mantendo B em Armia, e repita o Enter.
-7. Logout (`VIS-07`): com A e B na vista um do outro, pressione Enter. O script
-   envia `stop` limpo para a captura A, fecha somente o cliente/launcher A,
-   aguarda `result=visibilidade_saida` de A com B ainda conectado e encerra a
-   captura A; depois encerra B e valida as duas capturas e a restauracao.
+4. Passo (`VIS-02`): a automacao clica no cliente A (ate duas tentativas) e
+   confere `result=passo` e `result=visibilidade`; se o cliente nao gerar
+   `Action`, o script pede ao operador: de um passo curto com A, dentro da vista
+   de B, e pressione Enter. O log e conferido nos dois caminhos (automatico ou
+   operador).
+5. Travessia de vista (`VIS-03`/`VIS-04`): a automacao tenta cliques em lista
+   de pontos para A sair da vista de B (mais de 16 tiles em x ou y) e voltar. Se
+   o cliente bloquear o movimento, nao gerar `result=passo` ou nao houver delta
+   em 24 cliques, o script pede ao operador para andar com A e pressionar Enter.
+   O log e conferido nos dois sentidos.
+6. Teleporte (`VIS-05`/`VIS-06`):
+   - antes de `VIS-05`, a automacao move B com cliques para perto do portal de
+     Armia (ex.: `(2106,2098)`), dentro da vista de A;
+   - a automacao navega A com cliques ate o portal de Armia `(2116,2100)`
+     (aceito `2116..2119`, `2100..2103`), clica no portal para abrir o dialogo,
+     detecta o modal pelo botao `Confirmar` e clica `Confirmar` em `(338,370)`;
+   - apos o teleporte para Noatum `(1044,1724)` (aceito `1044..1047`,
+     `1724..1727`), a automacao clica no portal de Noatum e em `Confirmar` para
+     voltar a Armia;
+   - se a navegacao ou o dialogo nao forem detectados, o script pede ao operador
+     para levar A ao portal e pressionar Enter; o log e conferido nos dois
+     caminhos.
+7. Logout (`VIS-07`): o script envia `stop` limpo para a captura A, fecha somente
+   o cliente/launcher A, aguarda `result=visibilidade_saida` de A com B ainda
+   conectado e encerra a captura A; depois encerra B e valida as duas capturas e
+   a restauracao. O prompt de operador do logout retorna EOF em segundo plano,
+   entao a execucao segue automaticamente.
 
 Durante a execucao, erros inesperados, Ctrl+C ou fim anormal acionam a
 recuperacao das duas sessoes pelo `executar.sh` (`visibilidade/recuperar-visibilidade.ps1`),

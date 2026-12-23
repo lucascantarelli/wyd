@@ -50,7 +50,7 @@ cobertas** — e as outras 12 seguem planejadas, sem trocar "planejado" por "cob
 
 | CAP | Capacidade observável | Cenário | Requisito ou verificação | Onde é provada |
 |---|---|---|---|---|
-| `CAP-01` | a série tem 39 arquivos, `0001`–`0039`, sem furo nem repetição | `serie_contigua` | `RNF-DB-008` | `alvos/contrato-migrations.md` · `contrato` |
+| `CAP-01` | a série tem 40 arquivos, `0001`–`0040`, sem furo nem repetição | `serie_contigua` | `RNF-DB-008` | `alvos/contrato-migrations.md` · `contrato` |
 | `CAP-02` | o `down` de cada arquivo derruba exatamente o que o seu `up` criou | `down_completo` | `RNF-DB-008` | `alvos/contrato-migrations.md` · `contrato` |
 | `CAP-03` | nenhuma `REFERENCES` aponta para tabela criada em arquivo posterior | `fk_sem_futuro` | `RNF-DB-008` | `alvos/contrato-migrations.md` · `contrato` |
 | `CAP-04` | `INSERT` de seed só aparece em arquivo posterior ao `CREATE TABLE` da tabela | `seed_depois_da_tabela` | `RNF-DB-008` | `alvos/contrato-migrations.md` · `contrato` |

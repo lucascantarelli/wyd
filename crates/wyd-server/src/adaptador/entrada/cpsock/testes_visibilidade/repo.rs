@@ -23,85 +23,9 @@ use crate::dominio::canal::Canal;
 use crate::dominio::teleporte::PonteDeTeleporte;
 use crate::porta::repositorio_sessao::RepositorioSessao;
 
-#[derive(Clone, Copy)]
-struct ClienteDeTeste {
-    login: &'static str,
-    conta: u64,
-    sessao: u64,
-    personagem: u64,
-    nome: &'static str,
-    pos_x: i16,
-    pos_y: i16,
-}
+mod clientes;
 
-const DOIS: &[ClienteDeTeste] = &[
-    ClienteDeTeste {
-        login: "teste01",
-        conta: 7,
-        sessao: 11,
-        personagem: 33,
-        nome: "Aprendiz",
-        pos_x: 2116,
-        pos_y: 2100,
-    },
-    ClienteDeTeste {
-        login: "teste02",
-        conta: 8,
-        sessao: 12,
-        personagem: 34,
-        nome: "Caçadora",
-        pos_x: 2120,
-        pos_y: 2100,
-    },
-];
-
-const CINCO: &[ClienteDeTeste] = &[
-    ClienteDeTeste {
-        login: "teste01",
-        conta: 7,
-        sessao: 11,
-        personagem: 33,
-        nome: "Aprendiz",
-        pos_x: 2116,
-        pos_y: 2100,
-    },
-    ClienteDeTeste {
-        login: "teste02",
-        conta: 8,
-        sessao: 12,
-        personagem: 34,
-        nome: "Caçadora",
-        pos_x: 2120,
-        pos_y: 2100,
-    },
-    ClienteDeTeste {
-        login: "teste03",
-        conta: 9,
-        sessao: 13,
-        personagem: 35,
-        nome: "Guerreiro",
-        pos_x: 2101,
-        pos_y: 2100,
-    },
-    ClienteDeTeste {
-        login: "teste04",
-        conta: 10,
-        sessao: 14,
-        personagem: 36,
-        nome: "Feiticeira",
-        pos_x: 2133,
-        pos_y: 2100,
-    },
-    ClienteDeTeste {
-        login: "teste05",
-        conta: 11,
-        sessao: 15,
-        personagem: 37,
-        nome: "Mago",
-        pos_x: 1044,
-        pos_y: 1724,
-    },
-];
+use clientes::{ClienteDeTeste, CINCO, DOIS};
 
 struct RepoClientes {
     clientes: &'static [ClienteDeTeste],

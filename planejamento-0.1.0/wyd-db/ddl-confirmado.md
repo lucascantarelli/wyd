@@ -41,9 +41,11 @@ Estado de **documentação** e de **aplicação** não é daqui: esta página s�
 Quem deriva `planejado`/`provisório`/`pronto` do estado do arquivo é `migrations-checklist.md` §1.2,
 dono único. A coluna `Estado` de §2 cita esse checklist arquivo a arquivo, sem escala própria.
 
-**110 de 110** têm DDL fechado. A série fechada tem **39 arquivos**, de `0001` a `0039`: `0001` a `0024`
+**110 de 110** têm DDL fechado. A série fechada tem **40 arquivos**, de `0001` a `0040`: `0001` a `0024`
 mais os lotes `0025`, `0026`,
-`0028` e `0029`, os adendos `0030` e `0031` e os lotes `0033` e `0034` de 2026-11-22; a
+`0028` e `0029`, os adendos `0030` e `0031`, os lotes `0033` e `0034` de 2026-11-22 e a cauda
+`0035`–`0040` (`0035` do save, `0036` do provisionamento, `0037`/`0038` das views, `0039` do handoff
+e `0040` da última cidade); a
 rodada de 2026-11-21 fechou as 20 tabelas que estavam desenhadas sem aprovação (§5.23, §5.25, §5.26 e
 §5.28) e a de 2026-11-22, as 12 de §5.33/§5.34. Nenhuma tabela da série fica sem coluna desenhada e
 nenhuma espera o "sim" do dono.
@@ -70,7 +72,7 @@ aprovados em 2026-11-21, com as escolhas de forma registradas no fim de cada se�
 
 ---
 
-## 2. Veredito por arquivo (39 arquivos; a coluna `#` é a numeração histórica)
+## 2. Veredito por arquivo (40 arquivos; a coluna `#` é a numeração histórica)
 
 O estado de cada linha é o de `migrations-checklist.md` §2, citado por arquivo: a derivação é o mapa
 de §1.2 daquele documento, e a coluna `Estado` de lá é a dona. Esta página não mantém escala própria —

@@ -1,30 +1,11 @@
 use std::io::Write;
 
-use wyd_protocol::codec::ofuscacao::encode_in_place;
-use wyd_protocol::payload::{CNFCharacterLogin, PKInfo, RemoveMob, Restart, WirePayload};
-use wyd_protocol::wire::header::Header;
+use wyd_protocol::payload::{CNFCharacterLogin, PKInfo, RemoveMob, WirePayload};
 use wyd_protocol::wire::opcode::Opcode;
 
-use super::super::testes::{frame_character_login, ler_resposta};
+use super::super::testes::{frame_character_login, frame_restart, ler_resposta};
 use super::repo::servidor_com_dois_clientes;
 use super::{abrir, ler_action, ler_create_mob, ler_pk_info, ler_remove_mob, selecionar};
-
-fn frame_restart(tick: u32, key_word: u8) -> Vec<u8> {
-    let mut frame = vec![0u8; Restart::WIRE_LEN];
-    Restart.encode_into(&mut frame).expect("corpo Restart");
-    Header {
-        size: Restart::WIRE_LEN as u16,
-        key_word,
-        checksum: 0,
-        message_type: Opcode::Restart.wire(),
-        id: 329,
-        client_tick: tick,
-    }
-    .encode(&mut frame)
-    .expect("cabeçalho Restart");
-    encode_in_place(&mut frame, key_word).expect("ofuscação Restart");
-    frame
-}
 
 #[test]
 fn restart_avisa_observador_com_action_e_remove_mob_quando_sai_da_vista() {

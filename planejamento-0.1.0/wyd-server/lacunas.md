@@ -41,7 +41,7 @@
 > `attack_run` para corrida por padrão; proposta pendente, nenhum código escrito.
 > **§43 (2026-12-23, `V`):** decisão do dono aprovada (`D1=A, D2=A, D3=A, D4=A, D5=T1`) e
 > implementada para spawn pela última cidade (`last_city`, cidades fixas, sem jitter, `Restart` e
-> gatilho em passo/teleporte aceito); captura real do `Restart` na sessão `restart-d4-140110`.
+> gatilho em passo/teleporte aceito; migration `0040`, `SCHEMA_VERSION=40`, ledger 40); capturas reais do `Restart` nas sessões `restart-d4-140110` e `restart-d4-152824` (pós-handler), com `Action Effect=1` e 20/20 testes de sistema em PG17 descartável em 2026-12-23.
 
 ## 0. Como ler
 
@@ -59,7 +59,7 @@ sistema aprova.
 | Captura | 1 | 0 | 1 |
 | **Total** | **5** | **0** | **5** |
 
-**Pendências posteriores (2026-12-23):** o spawn pela última cidade (`§43`, `wyd-db/lacunas.md` §11) foi aprovado e implementado com a captura do `Restart`; a proposta de corrida por `attack_run` (`§41`) segue bloqueada por decisão do dono; a captura A1/golden e a prova com dois clientes reais seguem pendentes de operador/ambiente. O estado de implementação e os 35 testes de visibilidade estão em `## 42`.
+**Pendências posteriores (2026-12-23):** o spawn pela última cidade (`§43`, `wyd-db/lacunas.md` §11) foi aprovado e implementado com as capturas reais do `Restart` (`restart-d4-140110` e `restart-d4-152824`, pós-handler, resposta `Action Effect=1`); a proposta de corrida por `attack_run` (`§41`) segue bloqueada por decisão do dono; a captura A1/golden e a prova com dois clientes reais seguem pendentes de operador/ambiente. O estado de implementação e os 35 testes de visibilidade estão em `## 42`.
 
 ## 2. Lacunas
 
@@ -2226,10 +2226,12 @@ cliente/CLI/CI/seed/migration; `G-09`/`LCORE-14`/`C5` seguem fora.
   posterior) e que não há simplificação segura nos helpers locais de leitura de
   `CreateMob`/`PKInfo`/`RemoveMob`. `CentralDeCena::registrar` mantém posição/`visiveis` e
   enfileiramento sob o lock, resposta fora dele e espera da própria fila fora do lock;
-  `GuardaDeCena` remove a sessão e só avisa quem a tem em `visiveis`. As decisões pendentes do
-  spawn pela última cidade foram registradas em §43, `wyd-db/lacunas.md` §11,
-  `carregamento-e-save.md`, `criacao-e-selecao-de-personagem.md`, `mundo.md` e `ameacas.md`,
-  sem código/migration/seed. `cargo fmt --all -- --check`, `cargo clippy -p wyd-server
+  `GuardaDeCena` remove a sessão e só avisa quem a tem em `visiveis`. As decisões do spawn pela
+  última cidade foram registradas em §43, `wyd-db/lacunas.md` §11,
+  `carregamento-e-save.md`, `criacao-e-selecao-de-personagem.md`, `mundo.md` e `ameacas.md`
+  e, na mesma data, implementadas (`0040_character_last_city.sql`, `last_city`,
+  `dominio/cidade.rs`, `Restart` com `Action Effect=1`, `SCHEMA_VERSION=40`; prova em §43).
+  `cargo fmt --all -- --check`, `cargo clippy -p wyd-server
   --all-targets -- -D warnings`, `cargo test -p wyd-server --lib` (336) e `--test contrato` (21)
   passaram; `controle_tls` (6), `e2e` (12) e `integracao` (30) sem `pg` foram reexecutados após a
   simplificação (48/48; total 405 no inventário); `git diff --check` limpo. Sem commit/push.
@@ -2518,9 +2520,21 @@ plain `0c0083cc89024901a76f0000`. O cliente envia o frame ~5 s depois de "Confir
 "Retornar para a cidade?" (msgbox id 11) e fica aguardando a ação do servidor; o S2C da captura
 terminou em `0x0165` sem resposta ao `Restart`.
 
+**Repetição pós-handler/seed (`V`, 2026-12-23):** sessão `restart-d4-152824`, ficha
+`completa=True motivo=stop verify=0 restore=0 cliente_restaurado=True arquivos_originais=True processos_limpos=True`,
+SHA bruto `f41c733b60da165fce8374a1bba302d649f8c386fc13e306c3b2a1bb9235a277`; evidências em
+`C:\Users\Canta\AppData\Local\WYD\automacoes\evidencias\restart-d4-20261223-152824` e captura em
+`...\sessoes\restart-d4-152824\capture.wydcap` (fora do repositório). Banco temporário `wyd_captura`
+(clone do dev + `0040`) com `last_city=4` (Noatum) e posição salva anterior `2104,2080` (Armia):
+entrada em `1050,1706` (spawn de Noatum); C2S `Restart` de 12 B `type=0x0289 id=324 kw=0xe3
+tick=27917`; S2C `Action` de 52 B decodificado como `pos_x=1050 pos_y=1706 effect=1 speed=2
+target_x=1050 target_y=1706 route=0`, com log `result=restart`. O ambiente temporário foi removido
+e o dev `wyd` recebeu depois a `0040` pelo runner (ledger 40). Detalhes em
+[`docs/decisoes-spawn-ultima-cidade.md`](docs/decisoes-spawn-ultima-cidade.md) §9.
+
 **Implementado:**
 
-- `wyd-protocol`: payload `Restart` header-only de 12 B (`payload/cena.rs`), exportado em
+- `wyd-protocol`: payload `Restart` header-only de 12 B (`payload/restart.rs`), exportado em
   `payload/mod.rs`/`lib.rs` e `declared_len(Opcode::Restart) = Some(12)`.
 - `wyd-server`: `dominio/cidade.rs::cidade_de_retorno/spawn_de_retorno` (última cidade → cidade
   da posição atual → Armia), `PresencaNoMundo::ultima_cidade`/`registrar_ultima_cidade`,
@@ -2528,10 +2542,13 @@ terminou em `0x0165` sem resposta ao `Restart`.
   `SessoesDoCanal::entrar_no_mundo`, `SessoesDoCanal::reiniciar_personagem`, handler
   `cpsock/restart.rs` chamado em `selecao.rs`.
 - `wyd-db`: migration `0040`, C4 `SaveCharacterPosition` aceita `last_city` opcional, leitura em
-  `PersonagemResumo`, `CHECK` 0–4/NULL; `SCHEMA_VERSION=40`.
+  `PersonagemResumo`, `CHECK` 0–4/NULL; `SCHEMA_VERSION=40` (ledger 40).
 - Testes: payload/decode/`declared_len`; `spawn_de_retorno` e fallbacks; `reiniciar_personagem`;
   handler com sessão/personagem, corpo inválido e posição final; visibilidade com segundo cliente
-  (`Action Effect=1` + `RemoveMob`); D1/D5 em C4/checkpoint/migration.
+  (`Action Effect=1` + `RemoveMob`); D1/D5 em C4/checkpoint/migration. A matriz PostgreSQL 17
+descartável de 2026-12-23 passou `wyd-server --features pg --test sistema` 20/20 e
+  `login_com_dsn` 1/1, `wyd-db` sistema 77/77, `runner` 8/8, `reversibilidade` 3/3, `provision` 2/2
+  e `wyd-admin --features pg --test sistema` 97/97.
 
 **Limites:** o `Restart` automático de 180 s não foi capturado nem implementado; o handler atende o
 frame do diálogo manual pós-morte. `ChangeCity` (`0x0291`) continua apenas log e não é fonte de

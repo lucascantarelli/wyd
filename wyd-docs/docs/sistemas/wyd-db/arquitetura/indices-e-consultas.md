@@ -53,7 +53,7 @@ antes, `Seq Scan` de 5.000 linhas com `Sort` em 4,354 ms; depois do índice
 | `ix_channel_handoff_expira` | `game.channel_handoff` | `0039_channel_handoff.sql` | limpeza de tokens expirados há mais de 1 dia (`expires_at`) |
 
 Os demais índices vêm das chaves primárias, únicas e das FKs já documentadas no dicionário de dados;
-a série tem 39 arquivos e o `down` de cada índice novo o remove.
+a série tem 40 arquivos e o `down` de cada índice novo o remove.
 
 ## 5. Como repetir a medição
 

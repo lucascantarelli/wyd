@@ -8,7 +8,7 @@
 
 ## Contexto
 
-A série 0.1.0 tem 39 arquivos em `crates/wyd-db/migrations/` e aplica DDL nos quatro schemas
+A série 0.1.0 tem 40 arquivos em `crates/wyd-db/migrations/` e aplica DDL nos quatro schemas
 (`content`, `game`, `portal` e `ops`). O runner precisa de contrato próprio de descoberta,
 validação, checksum, lock, rollback e registro por versão. A decisão mora em
 `crates/wyd-db/src/migracao/`; a entrada por linha de comando é `wyd-db migrate up|down`.

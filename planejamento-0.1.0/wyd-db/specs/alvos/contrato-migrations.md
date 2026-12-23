@@ -35,7 +35,7 @@ estado medido da série viva no teste próprio
 
 | `CAP` | Capacidade | Cenário | Série viva hoje |
 |---|---|---|---|
-| `CAP-01` | 39 arquivos, `0001`–`0039`, sem furo nem repetição (`V`, 2026-12-17) | `serie_contigua` | passa |
+| `CAP-01` | 40 arquivos, `0001`–`0040`, sem furo nem repetição (`V`, 2026-12-23) | `serie_contigua` | passa |
 | `CAP-02` | `down` derruba o que o `up` criou | `down_completo` | passa |
 | `CAP-03` | nenhuma FK aponta para arquivo posterior | `fk_sem_futuro` | passa |
 | `CAP-04` | seed só depois da tabela | `seed_depois_da_tabela` | passa |

@@ -685,8 +685,9 @@ function Open-WydJogo {
   Invoke-WydCliqueCliente -Processo $Launcher -X 447 -Y 309
   $w = Wait-WydProcesso -Nome 'WYD' -TimeoutSec 25 -ComJanela
   # Espera a tela de selecao de servidor sair do preto de carregamento.
-  $fim = (Get-Date).AddSeconds(10)
+  $fim = (Get-Date).AddSeconds(35)
   $carregou = $false
+  $prontoDesde = $null
   do {
     Start-Sleep -Milliseconds 300
     try {
@@ -697,9 +698,15 @@ function Open-WydJogo {
       $g.Dispose()
       $cor = $px.GetPixel(0, 0)
       $px.Dispose()
-      if (($cor.R + $cor.G + $cor.B) -gt 30) { $carregou = $true }
+      if (($cor.R + $cor.G + $cor.B) -gt 30) {
+        if (-not $prontoDesde) { $prontoDesde = Get-Date }
+        if (((Get-Date) - $prontoDesde).TotalMilliseconds -ge 800) { $carregou = $true }
+      } else {
+        $prontoDesde = $null
+      }
     } catch {}
   } while (-not $carregou -and (Get-Date) -lt $fim)
+  if (-not $carregou) { throw 'cliente WYD nao saiu da tela preta em 35s' }
   Start-Sleep -Milliseconds 600
   Focus-WydJanela $w
   return $w

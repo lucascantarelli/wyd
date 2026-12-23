@@ -13,7 +13,7 @@
 | Número | `0039` (`V`) |
 | Arquivo | `crates/wyd-db/migrations/0039_channel_handoff.sql` |
 | Schema | `game` |
-| Posição | 39 de 39 — último da série (`V`) |
+| Posição | 39 de 40 — na escrita, 39 de 39; seguido pela `0040` (`V`) |
 | Depende de | `0007` (`game.server_channel` e `game.session`) |
 | É dependência de | nada na série |
 | Tabelas criadas | 1 |
@@ -69,7 +69,7 @@ padrão de tabela do schema `game` definidos por `ALTER DEFAULT PRIVILEGES` em `
 
 Executado em 2026-12-17 contra PostgreSQL 17 descartável (`V`):
 
-1. `migrate up` aplicou 39 arquivos; `SELECT count(*) FROM game.channel_handoff;` → 0 linhas.
+1. `migrate up` aplicou a série de então (até a `0039`); `SELECT count(*) FROM game.channel_handoff;` → 0 linhas.
 2. `tests/sistema/core_repository.rs` cobre o novo fluxo em `abertura_com_handoff_consome_e_abre_na_mesma_transacao`
    (consumo + abertura, limpeza de expirado há mais de 1 dia, preservação do recente e replay
    recusado sem sessão extra), `falha_de_abertura_desfaz_o_consumo_do_handoff` (`AlreadyLive`, canal

@@ -33,7 +33,7 @@ desenvolvimento; a medição da `B1` está em §4, com saída real de `EXPLAIN`.
 | integridade e consistência | esta página §5; DDL e trigger em `padrao-banco.md` | 433 `CHECK`, 100 `REFERENCES` e 46 triggers |
 | segurança e acesso | esta página §6; papéis em `provisionamento/` | 6 papéis e `GRANT` por schema |
 | boas práticas do PostgreSQL | esta página §7; `padrao-banco.md` | regra escrita, auditoria não feita |
-| série nova de migrations | [`plano-migrations.md`](../../plano-migrations.md) + esta página §8 | **39 arquivos** (`0001`–`0039`), sem dado dentro da série |
+| série nova de migrations | [`plano-migrations.md`](../../plano-migrations.md) + esta página §8 | **40 arquivos** (`0001`–`0040`), sem dado dentro da série |
 | seeds completos | [`plano-de-dados-e-seeds.md`](plano-de-dados-e-seeds.md) + esta página §9 | sete seeds em `crates/wyd-db/seeds/`; carregados em PostgreSQL 17 descartável e provados por `cargo test -p wyd-db --test sistema` (71/71, 2026-12-17) |
 
 Antes de escrever qualquer DDL novo, a página dona do assunto precisa estar `aceita`. Esta proposta não
@@ -97,7 +97,7 @@ A fase `B1` mediu seis consultas reais do código. Nenhum índice nasce sem esta
 | Item | Valor |
 |---|---|
 | servidor | PostgreSQL 17 em contêiner descartável, `127.0.0.1:55437`, base `b1` |
-| schema | as 39 migrations aplicadas pela seção `up` de cada arquivo, em ordem |
+| schema | as 40 migrations aplicadas pela seção `up` de cada arquivo, em ordem |
 | seed | `crates/wyd-db/seeds/dev.sql` (canais e pessoa de teste), sem alteração |
 | volume sintético | 501 pessoas, 2.001 contas, 4.002 personagens, 12.006 itens, 2.001 sessões, 20.010 linhas de extrato, 4.002 custódias |
 | estatística | `ANALYZE` depois da carga |
@@ -120,7 +120,7 @@ de seed ou de `dev.sql` foi tocado nesta medição.
 ### 4.3 Saída obtida
 
 Cada bloco traz o comando que rodou e a saída que ele devolveu, sem corte. A conexão é a mesma em todas as
-seis: base `b1` no contêiner descartável, com o schema das 39 migrations e o seed de dev.
+seis: base `b1` no contêiner descartável, com o schema das 40 migrations e o seed de dev.
 
 **Q1 — personagem por chave `(id, account_id)`**
 
@@ -462,7 +462,7 @@ produção.
 | `B0` aceite | esta página aceita; §12 já resolvida, §12.1 com padrões | página `aceito` |
 | `B1` medição de consulta | `EXPLAIN` das consultas do admin e do portal sobre base semeada | **feita em 2026-12-11**: 6 consultas medidas (§4), 1 índice ausente |
 | `B2` modelagem e integridade | revisão por agregado, `CHECK`/`FK`/trigger que faltam, DDL confirmado | **entregue (2026-12-12):** `ix_market_escrow_listing_retido` em `0034_custodia_listing_ref.sql`; `ddl-confirmado.md` atualizado |
-| `B3` série nova | `0001`–`00NN` só de estrutura, dado fora | **entregue (2026-12-12):** série renumerada, seis seeds fora para `crates/wyd-db/seeds/`, `SCHEMA_VERSION` = 39 |
+| `B3` série nova | `0001`–`00NN` só de estrutura, dado fora | **entregue (2026-12-12):** série renumerada, seis seeds fora para `crates/wyd-db/seeds/`; o topo da série era 39 na época (hoje 40 com a `0040`) |
 | `B4` seeds | partição de §9.1, staff, personagens, mercado, conteúdo | **entregue (2026-12-13/14):** sete seeds em `crates/wyd-db/seeds/`; `plano-seeds-dev.md` aceito em 2026-12-13 |
 | `B5` segurança e docs | `GRANT` por schema, retenção, páginas e ADRs | **sem pendência executável no `wyd-db` (2026-12-17):** `GRANT`s na série e `make doc-build` verde; a rotina operacional de expurgo é do `wyd-ops` |
 

@@ -59,6 +59,18 @@ impl FalhasDeCreateMob {
         self.total += 1;
     }
 
+    fn registrar_ausencia(&mut self) {
+        if self.avisos.is_empty() {
+            self.avisos.push(Aviso {
+                nivel: "warn",
+                campos: String::from(
+                    "result=visibilidade_construcao_falhou erro=criar_mob_ausente",
+                ),
+            });
+        }
+        self.total += 1;
+    }
+
     pub(super) fn total(&self) -> usize {
         self.total
     }
@@ -117,8 +129,8 @@ pub(super) struct ContagemDeMovimento {
     pub(super) criacoes: usize,
 }
 
-/// Invariante: `CriarEAcao` sempre recebe `criar_mob` definido. A ausência é erro de
-/// programação e falha alto, em vez de devolver contagem zero em silêncio.
+/// Em `CriarEAcao`, a ausência de `criar_mob` é registrada como falha de construção e o lote
+/// não enfileira quadros, sem pânico.
 pub(super) fn despachar_movimento(
     fila: &FilaDeSaida,
     delta: DeltaDeVisibilidade,
@@ -135,7 +147,10 @@ pub(super) fn despachar_movimento(
         criacoes: 0,
     };
     if delta == DeltaDeVisibilidade::CriarEAcao {
-        let resultado = criar_mob.expect("CriarEAcao exige criar_mob definido");
+        let Some(resultado) = criar_mob else {
+            falhas.registrar_ausencia();
+            return contagem;
+        };
         if !enfileirar_criacao(&mut quadros, resultado, falhas, false) {
             return contagem;
         }
@@ -254,3 +269,6 @@ pub(super) fn anunciar_saida(sessao: SessionId, alvos: Vec<FilaDeSaida>) -> Avis
         sessao.get()
     ))
 }
+
+#[cfg(test)]
+mod testes;

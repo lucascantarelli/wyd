@@ -5,7 +5,7 @@ use std::time::Duration;
 
 use wyd_protocol::codec::ofuscacao::{decode_in_place, encode_in_place};
 use wyd_protocol::payload::autenticacao::AccountLogin;
-use wyd_protocol::payload::{CharacterLogin, WirePayload};
+use wyd_protocol::payload::{CharacterLogin, Restart, WirePayload};
 use wyd_protocol::wire::frame::INITCODE;
 use wyd_protocol::wire::header::{Header, HEADER_SIZE};
 use wyd_protocol::wire::opcode::Opcode;
@@ -58,6 +58,23 @@ pub(super) fn frame_login_com(conta: &str, senha: &str, versao: i32, opcode: u16
     };
     cabecalho.encode(&mut frame).expect("cabeçalho");
     encode_in_place(&mut frame, 0).expect("ofuscação");
+    frame
+}
+
+pub(super) fn frame_restart(tick: u32, key_word: u8) -> Vec<u8> {
+    let mut frame = vec![0u8; Restart::WIRE_LEN];
+    Restart.encode_into(&mut frame).expect("corpo Restart");
+    Header {
+        size: Restart::WIRE_LEN as u16,
+        key_word,
+        checksum: 0,
+        message_type: Opcode::Restart.wire(),
+        id: 329,
+        client_tick: tick,
+    }
+    .encode(&mut frame)
+    .expect("cabeçalho Restart");
+    encode_in_place(&mut frame, key_word).expect("ofuscação Restart");
     frame
 }
 

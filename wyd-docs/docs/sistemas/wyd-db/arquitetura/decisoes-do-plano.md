@@ -19,7 +19,7 @@ lacunas que já mencionam essas decisões.
 
 | Chave | Decisão | Estado | Dono | Evidência | Ref. lacuna |
 |---|---|---|---|---|---|
-| `WYDDB-D-1` | escopo da `0.1.0` = série reescrita do zero, com a identidade em `0001_bootstrap.sql` (schemas + `content_version`) e `0003_portal_person.sql` (pessoa), e os demais domínios escritos inteiros na mesma ordem: **39 arquivos**, **110 tabelas** e `SCHEMA_VERSION = 39` na troca — planejado, fonte `plano-migrations.md` §3 | aprovada | — (não registrado na fonte) | `wyd-db-0.1.0.md` §1.2; `plano-migrations.md` §3 | `P5`, `P6` |
+| `WYDDB-D-1` | escopo da `0.1.0` = série reescrita do zero, com a identidade em `0001_bootstrap.sql` (schemas + `content_version`) e `0003_portal_person.sql` (pessoa), e os demais domínios escritos inteiros na mesma ordem: **40 arquivos**, **110 tabelas** e `SCHEMA_VERSION = 40` na troca — planejado, fonte `plano-migrations.md` §3 | aprovada | — (não registrado na fonte) | `wyd-db-0.1.0.md` §1.2; `plano-migrations.md` §3 | `P5`, `P6` |
 | `WYDDB-D-2` | dicionário em duas camadas: 19 páginas de domínio + **109** geradas | aprovada | — (não registrado na fonte) | — (não registrado na fonte) | `P6` |
 | `WYDDB-D-3` | **revista:** 58 páginas de módulo (§6.16) — 24 no restante do crate e, em `src/migracao/` e `src/provisionamento/`, **uma página por arquivo**, com `mod.rs` incluído; o espelho 1:1 continua proibido no resto do crate | aprovada | — (não registrado na fonte) | `wyd-db-0.1.0.md` §6.16 | `P7` |
 | `WYDDB-D-4` | uma página por arquivo da série nova (**39** arquivos, `0001`–`0039`), sem SQL na pasta | aprovada | — (não registrado na fonte) | `plano-migrations.md` §3 | `P6` |

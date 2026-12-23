@@ -123,4 +123,4 @@ arquivo divergente e página sem `## Papel`.
 | `portal.person_session` | `0004_portal_access.sql` | [`gerado/person_session.md`](gerado/person_session.md) |
 | `portal.person_token` | `0004_portal_access.sql` | [`gerado/person_token.md`](gerado/person_token.md) |
 
-Total: **110** tabelas; a série tem 39 arquivos `.sql`.
+Total: **110** tabelas; a série tem 40 arquivos `.sql`.

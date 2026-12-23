@@ -449,7 +449,8 @@ pub(super) fn conferir_estado_no_fio(cnf: &CNFCharacterLogin, mob: &CreateMob, l
     assert_eq!(cnf.mob.current_score.damage, 21);
     assert_eq!(cnf.mob.current_score.strength, 4);
     assert_eq!(cnf.mob.equip[0].index, 1001);
-    assert_eq!(cnf.mob.equip[0].effect[0], [43, 2]);
+    assert_eq!(cnf.mob.equip[0].effect[0], [61, 3]);
+    assert_eq!(cnf.mob.equip[0].effect[1], [43, 2]);
     assert_eq!(cnf.mob.carry[0].index, 2002);
     assert_eq!(mob.mob_id, cnf.client_id);
     assert_eq!(&mob.mob_name[..login.len()], login.as_bytes());

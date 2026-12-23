@@ -96,8 +96,8 @@ roda o alvo como bloqueante.
 
 - **A série materializada e os checksums reais:** continua fora deste alvo. Em 2026-11-26 a série tinha
   28 arquivos e seis versões ausentes (`0016`, `0017`, `0018`, `0020`, `0023` e `0027`, os seeds); o furo
-  fechou em `B3` (2026-12-12) e a série viva tem **39 arquivos contíguos**, `0001`–`0039` (`V`,
-  2026-12-14). Quem mede a contiguidade é `contrato_migrations` (`CAP-01`).
+  fechou em `B3` (2026-12-12) e a série viva tem **40 arquivos contíguos**, `0001`–`0040` (`V`,
+  2026-12-23). Quem mede a contiguidade é `contrato_migrations` (`CAP-01`).
 - **`CAP-39`:** o boot tem alvo próprio, ainda sem código; `CAP-38` mediu em `sistema_pg` (2026-12-02).
 
 ## 6. Dúvidas abertas
