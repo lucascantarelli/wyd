@@ -29,7 +29,7 @@ reaper.
 | É dependência de | `0008`+ usam `game.character`; sessão referencia topologia criada aqui |
 | Tabelas criadas | 2 (`game.server_channel`, `game.session`) |
 | Objetos criados | 2 tabelas, 6 índices, 1 trigger |
-| `SCHEMA_VERSION` | não muda aqui: a troca para `36` acontece no procedimento de `plano-migrations.md` §6 |
+| `SCHEMA_VERSION` | não muda aqui: a troca para `40` acontece no procedimento de `plano-migrations.md` §6 |
 
 ## 2. Objetivo
 

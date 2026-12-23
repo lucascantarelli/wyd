@@ -357,8 +357,8 @@ autoriza alterar o desenho para "facilitar" o teste.
   lock, transação e códigos de saída são de `../src/migrate/spec.md` e das páginas de `src/migrate/`.
 - **Não decide DDL, seed, permissão ou dados de conteúdo**: cada página numerada e o `ddl-confirmado.md`
   continuam donos do texto; os seeds continuam bloqueados por curadoria.
-- **Não decide a troca de série**: `SCHEMA_VERSION` continua `53` até a troca; o runner novo existe no
-  código, mas a série 0.1.0 ainda não foi materializada e o boot ainda não o usa.
+- **Não decide a troca de série**: o procedimento é de `../plano-migrations.md` §6; a série
+  materializada está em `crates/wyd-db/migrations/` (40 arquivos, `SCHEMA_VERSION = 40`).
 - **Estado da implementação (2026-12-03)**: `src/migrate/` existe com parser, `MigrationSet`, `plan`,
   portas, adapter PostgreSQL, `FsSource` e runner; os testes de unidade e de contrato passaram. A
   série materializada em `crates/wyd-db/migrations/` tem **35** arquivos, cada um com `up` e `down`;

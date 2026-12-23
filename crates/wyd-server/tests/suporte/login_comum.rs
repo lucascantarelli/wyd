@@ -17,12 +17,13 @@ use std::time::Duration;
 use sqlx::postgres::PgPoolOptions;
 use sqlx::PgPool;
 use wyd_protocol::codec::ofuscacao::{decode_in_place, encode_in_place};
-use wyd_protocol::payload::autenticacao::AccountLogin;
+use wyd_protocol::payload::autenticacao::{AccountLogin, AccountSecure};
 use wyd_protocol::payload::{
     Action, CNFCharacterLogin, CharacterLogin, CreateMob, MessageWhisper, PKInfo, WirePayload,
 };
 use wyd_protocol::wire::frame::INITCODE;
 use wyd_protocol::wire::header::{Header, HEADER_SIZE};
+use wyd_protocol::wire::opcode::Opcode;
 use wyd_protocol::PROTOCOL_VERSION;
 
 pub(crate) const CONTA: &str = "teste01";
@@ -313,6 +314,32 @@ pub(crate) fn frame_character_login(slot: i32, force: i32) -> Vec<u8> {
     frame
 }
 
+/// Monta `_MSG_AccountSecure` com os dígitos do PIN e `change_numeric`.
+pub(crate) fn frame_pin(digitos: &[u8], change: i32) -> Vec<u8> {
+    let mut token = [0u8; 6];
+    let n = digitos.len().min(6);
+    token[..n].copy_from_slice(&digitos[..n]);
+    let secure = AccountSecure {
+        numeric_token: token,
+        unknown: [0u8; 10],
+        change_numeric: change,
+    };
+    let mut frame = vec![0u8; AccountSecure::WIRE_LEN];
+    secure.encode_into(&mut frame).expect("corpo AccountSecure");
+    Header {
+        size: AccountSecure::WIRE_LEN as u16,
+        key_word: 0,
+        checksum: 0,
+        message_type: Opcode::AccountSecure.wire(),
+        id: 1,
+        client_tick: 0,
+    }
+    .encode(&mut frame)
+    .expect("cabeçalho");
+    encode_in_place(&mut frame, 0).expect("ofuscação");
+    frame
+}
+
 /// Monta `_MSG_Action` com destino e `ClientTick`.
 pub(crate) fn frame_action(
     pos_x: i16,
@@ -391,6 +418,9 @@ pub(crate) fn selecionar_personagem(
 
 /// Lê um frame completo já desofuscado (sem sonda de FIN).
 pub(crate) fn ler_resposta(stream: &mut TcpStream) -> Resposta {
+    stream
+        .set_read_timeout(Some(Duration::from_secs(10)))
+        .expect("timeout de leitura");
     let mut head = [0u8; HEADER_SIZE];
     stream.read_exact(&mut head).expect("cabeçalho da resposta");
     let size = usize::from(u16::from_le_bytes([head[0], head[1]]));

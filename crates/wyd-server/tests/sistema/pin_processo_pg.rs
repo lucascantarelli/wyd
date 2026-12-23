@@ -6,40 +6,15 @@
 
 use std::io::Write;
 
-use wyd_protocol::codec::ofuscacao::encode_in_place;
-use wyd_protocol::payload::autenticacao::AccountSecure;
 use wyd_protocol::payload::{CNFAccountLogin, WirePayload};
-use wyd_protocol::wire::header::{Header, HEADER_SIZE};
+use wyd_protocol::wire::header::HEADER_SIZE;
 use wyd_protocol::wire::opcode::Opcode;
 
-use super::login_comum::{ler_resposta, runtime, trocar_e_manter, url_setup, url_wyd_game, SENHA};
+use super::login_comum::{
+    frame_pin, ler_resposta, runtime, trocar_e_manter, url_setup, url_wyd_game, SENHA,
+};
 use super::sessao_pg::{limpar, semear, Cenario};
 use super::sessao_processo_pg::{preparar_contas, Processo};
-
-fn frame_pin(digitos: &[u8], change: i32) -> Vec<u8> {
-    let mut token = [0u8; 6];
-    let n = digitos.len().min(6);
-    token[..n].copy_from_slice(&digitos[..n]);
-    let secure = AccountSecure {
-        numeric_token: token,
-        unknown: [0u8; 10],
-        change_numeric: change,
-    };
-    let mut frame = vec![0u8; AccountSecure::WIRE_LEN];
-    secure.encode_into(&mut frame).expect("corpo AccountSecure");
-    Header {
-        size: AccountSecure::WIRE_LEN as u16,
-        key_word: 0,
-        checksum: 0,
-        message_type: Opcode::AccountSecure.wire(),
-        id: 1,
-        client_tick: 0,
-    }
-    .encode(&mut frame)
-    .expect("cabeçalho");
-    encode_in_place(&mut frame, 0).expect("ofuscação");
-    frame
-}
 
 fn alvo(cenario: &Cenario) -> String {
     format!("account:{}", cenario.account_id)

@@ -28,7 +28,7 @@ aprendidas em `0008`, guilda em `0010`, e conteúdo nos arquivos `0013` em diant
 | É dependência de | `0007` (`game.session.character_id`), `0008` (skills), `0009` (itens), `0010` (guilda) |
 | Tabelas criadas | 5 (`character`, `character_status`, `character_scores`, `character_special`, `character_short_skill`) |
 | Objetos criados | 5 tabelas, 4 índices, 1 trigger |
-| `SCHEMA_VERSION` | não muda aqui: a migração troca a série para `36` somente no procedimento de `plano-migrations.md` §6 |
+| `SCHEMA_VERSION` | não muda aqui: a troca para `40` acontece no procedimento de `plano-migrations.md` §6 |
 
 ## 2. Objetivo
 

@@ -47,14 +47,14 @@ página não promete modelo de executor, número de workers nem política de poo
 
 | Número | O que conta | Fonte | Estado |
 |---:|---|---|---|
-| **34** | arquivos da série da `0.1.0` | `plano-migrations.md` §3 | `P` |
-| **109** | tabelas criadas pela série | `plano-migrations.md` §3 | `P` |
-| **36** | `SCHEMA_VERSION` na troca | `plano-migrations.md` §2 e §6 | `P` |
-| **2** | views de leitura cruzada | `plano-migrations.md` §3 | `P` |
+| **40** | arquivos da série da `0.1.0` | `plano-migrations.md` §3 | `V` |
+| **110** | tabelas criadas pela série | `plano-migrations.md` §3 | `V` |
+| **40** | `SCHEMA_VERSION` na troca | `plano-migrations.md` §2 e §6 | `V` |
+| **2** | views de leitura cruzada | `plano-migrations.md` §3 | `V` |
 | **5** | alvos de teste do crate | `wyd-db-0.1.0.md` §6.17 | `P` |
 
-Nenhum desses números foi catálogo: a série nova ainda **não foi aplicada**, e o número
-real sai do catálogo depois que ela existir. Quem é dono da contagem é `plano-migrations.md` §3; esta
+Números medidos em 2026-12-23: a série foi aplicada do zero em PostgreSQL 17 descartável
+(40/40, ledger 40, 110 tabelas e 7 seeds). Quem é dono da contagem é `plano-migrations.md` §3; esta
 página **cita**, não redigita. Contagem de página da documentação é outra coisa e fica no censo do
 site.
 

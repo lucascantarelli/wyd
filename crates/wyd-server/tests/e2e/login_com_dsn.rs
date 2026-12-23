@@ -13,8 +13,11 @@
 //! Sem `WYD_SERVER_TEST_URL`/`WYD_DB_TEST_DSN` ou sem os endereços explícitos dos dois canais
 //! (`WYD_E2E_CPSOCK_BIND_CANAL1` e `WYD_E2E_CPSOCK_BIND_CANAL2`), retorna sem rodar: uma DSN de
 //! teste sozinha não pode apontar para um servidor externo alheio ao banco nem para o endereço do
-//! `login_do_binario`. A conta e a senha são as do seed de dev (`teste01`/`teste1234`). Apaga só a
-//! linha de sessão criada por este teste em cada canal e confere que ela saiu do banco.
+//! `login_do_binario`. A conta e a senha são as do seed de dev (`teste01`/`teste1234`). Quando a
+//! conta tem `pin_hash` em `game.account` (seed com PIN), o teste envia `_MSG_AccountSecure` com o
+//! PIN de `WYD_SERVER_LOGIN_PIN` antes da seleção; sem esse PIN, retorna sem rodar e não zera o
+//! `pin_hash` do banco. Apaga só a linha de sessão criada por este teste em cada canal e confere
+//! que ela saiu do banco.
 
 use std::env;
 use std::io::{Read, Write};
@@ -25,17 +28,20 @@ use sqlx::PgPool;
 use wyd_core::modelo::id::{AccountId, CharacterId};
 use wyd_protocol::payload::{Action, CNFAccountLogin, CreateMob, WirePayload};
 use wyd_protocol::wire::header::{Header, HEADER_SIZE};
+use wyd_protocol::wire::opcode::Opcode;
 use wyd_protocol::PROTOCOL_VERSION;
 use wyd_server::adaptador::saida::postgres::SessaoPostgres;
 use wyd_server::porta::repositorio_sessao::RepositorioSessao;
 
 use super::login_comum::{
-    abrir_pool, frame_action, ler_resposta, runtime, selecionar_personagem, sessao_por_conta,
-    trocar_e_manter, url_setup, url_wyd_game, CONTA, CORPO_CNF, LOGIN_COMPARTILHADO, SENHA,
+    abrir_pool, frame_action, frame_pin, ler_resposta, runtime, selecionar_personagem,
+    sessao_por_conta, trocar_e_manter, url_setup, url_wyd_game, CONTA, CORPO_CNF,
+    LOGIN_COMPARTILHADO, SENHA,
 };
 
 const ENV_CANAL_1: &str = "WYD_E2E_CPSOCK_BIND_CANAL1";
 const ENV_CANAL_2: &str = "WYD_E2E_CPSOCK_BIND_CANAL2";
+const ENV_PIN: &str = "WYD_SERVER_LOGIN_PIN";
 
 fn endereco_explicito(variavel: &str) -> Option<String> {
     env::var(variavel)
@@ -133,6 +139,7 @@ fn provar_canal(
     adaptador: &SessaoPostgres,
     endereco: &str,
     canal: i16,
+    pin: Option<&str>,
     rotulo: &str,
 ) {
     let (aceito, mut stream) = trocar_e_manter(endereco, CONTA, SENHA);
@@ -152,6 +159,23 @@ fn provar_canal(
         "{rotulo}: armadura no slot 1"
     );
     assert_eq!(cnf.sel.score[3].level, 249, "{rotulo}");
+
+    if let Some(pin) = pin {
+        stream
+            .write_all(&frame_pin(pin.as_bytes(), 0))
+            .expect("AccountSecure do PIN");
+        let resposta = ler_resposta(&mut stream);
+        assert_eq!(
+            resposta.opcode,
+            Opcode::AccountSecure.wire(),
+            "{rotulo}: PIN da conta semeada deve ser aceito"
+        );
+        assert_eq!(
+            resposta.pacote.len(),
+            HEADER_SIZE,
+            "{rotulo}: aceite do PIN é header-only"
+        );
+    }
 
     let account_id: i64 = runtime.block_on(async {
         sqlx::query_scalar("SELECT id FROM game.account WHERE login = $1 AND status = 'active'")
@@ -319,7 +343,37 @@ fn login_real_com_dsn_abre_sessao_consulta_personagem_e_grava_release() {
     let adaptador =
         SessaoPostgres::abrir(&url_wyd_game(&base)).expect("abrir adaptador de produção");
 
+    let tem_pin: bool = runtime.block_on(async {
+        sqlx::query_scalar(
+            "SELECT pin_hash IS NOT NULL FROM game.account
+              WHERE login = $1 AND status = 'active'",
+        )
+        .bind(CONTA)
+        .fetch_one(&setup)
+        .await
+        .expect("pin_hash da conta ativa do seed")
+    });
+    let pin = if tem_pin {
+        let Some(pin) = endereco_explicito(ENV_PIN) else {
+            eprintln!(
+                "{ENV_PIN} ausente com PIN cadastrado na conta {CONTA}: login_com_dsn não executado"
+            );
+            return;
+        };
+        Some(pin)
+    } else {
+        None
+    };
+
     for (rotulo, canal, endereco) in [("canal 1", 1, canal_1), ("canal 2", 2, canal_2)] {
-        provar_canal(&runtime, &setup, &adaptador, &endereco, canal, rotulo);
+        provar_canal(
+            &runtime,
+            &setup,
+            &adaptador,
+            &endereco,
+            canal,
+            pin.as_deref(),
+            rotulo,
+        );
     }
 }
