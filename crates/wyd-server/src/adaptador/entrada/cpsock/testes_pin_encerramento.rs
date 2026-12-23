@@ -5,7 +5,7 @@ use std::sync::Arc;
 
 use wyd_protocol::wire::opcode::Opcode;
 
-use super::testes::{abrir_login, ler_resposta};
+use super::testes::{abrir_login, contas_de_teste, ler_resposta};
 use super::testes_pin::enviar_pin;
 use super::{atender, Erro};
 use crate::adaptador::saida::arquivo::contas::{self, Contas};
@@ -31,6 +31,24 @@ fn fechar_no_pin_sem_account_secure_nao_e_aceite() {
     assert!(
         matches!(desfecho, Err(Erro::Io(_))),
         "fechar antes do PIN deve encerrar com Io, não aceitar: {desfecho:?}"
+    );
+    cliente.join().expect("thread do cliente");
+}
+
+#[test]
+fn fechar_em_conta_sem_pin_depois_do_cnf_e_aceite() {
+    let contas = contas_de_teste();
+    let listener = TcpListener::bind("127.0.0.1:0").expect("porta");
+    let bind = listener.local_addr().expect("endereço").to_string();
+    let cliente = std::thread::spawn(move || {
+        let (stream, _) = abrir_login(&bind);
+        drop(stream);
+    });
+    let (servidor, _) = listener.accept().expect("aceita conexão");
+    let desfecho = atender(servidor, contas.as_ref(), None);
+    assert!(
+        matches!(desfecho, Ok(Desfecho::Aceita { .. })),
+        "conta sem PIN pode encerrar depois do CNF: {desfecho:?}"
     );
     cliente.join().expect("thread do cliente");
 }

@@ -984,6 +984,13 @@ aplicar o contrato completo de `G-05` (`planejamento-0.1.0/wyd-core/docs/specs/f
   `claim_session` para depois do PIN, portal e reset/autoatendimento; o cliente 7662 ainda não
   confirmou o envio da nova senha na tela `Insira Nova Senha(2)`. A persistência do PIN e a
   auditoria em `ops.audit_log` (nome histórico `admin_audit`) foram fechadas em §37.
+- **Complemento (2026-12-22):** conta sem PIN que fecha depois do `CNFAccountLogin` volta a encerrar
+  como `Desfecho::Aceita`; em `cpsock/pin.rs`, o EOF em `pin::aguardar` com `!exigir` segue para a
+  seleção, que trata o fim normal da conexão, enquanto o EOF antes de verificar um PIN exigido
+  continua devolvendo `Erro::Io`. Coberto por `fechar_em_conta_sem_pin_depois_do_cnf_e_aceite` em
+  `testes_pin_encerramento.rs` e pelos alvos `cpsock`/`jogo` do `wyd-bots`
+  (`login_cpsock_aceita_e_recusa_contra_servidor_real_em_loopback` e
+  `login_feliz_recusa_e_isolamento_contra_servidor_real`).
 
 ## 30. Criação e exclusão de personagem no CPSock (2026-12-20)
 
@@ -2375,7 +2382,7 @@ registro e logout assimétricos.
 ### 42.3 Testes, cliente e limites (`V`, 2026-12-22)
 
 - **Testes:** `cargo test -p wyd-server --lib visibilidade` passou com 35 testes;
-  `cargo test -p wyd-server --lib` passou com 335; `cargo test -p wyd-server --test contrato` passou
+  `cargo test -p wyd-server --lib` passou com 336; `cargo test -p wyd-server --test contrato` passou
   com 21; `cargo test -p wyd-db --lib` passou com 122; com
   `WYD_DB_TEST_URL=postgres://wyd:troque-aqui-dev@127.0.0.1:5432/wyd`, o alvo `sistema` filtrado em
   `personagem_criacao` passou com 2; `cargo test -p wyd-db --test contrato` passou com 17;

@@ -8,9 +8,9 @@
 //! cliente 7662, o primeiro `0x0FDE` (`change_numeric=0`) confere o PIN atual e
 //! o segundo (`change_numeric=1`) grava o PIN novo; por isso a conexão continua
 //! no loop de PIN depois do aceite e devolve o próximo frame à seleção. Se o
-//! cliente fechar antes de verificar o PIN, o EOF sobe como `Erro::Io` e não vira
-//! `Desfecho::Aceita`; depois de verificado, o EOF encerra como aceite, igual ao
-//! fim normal da seleção.
+//! cliente fechar antes de verificar um PIN exigido, o EOF sobe como `Erro::Io` e
+//! não vira `Desfecho::Aceita`; em conta sem PIN ou depois de verificado, o EOF
+//! encerra como aceite, igual ao fim normal da seleção.
 
 use wyd_protocol::motivo::CodigoRecusa;
 use wyd_protocol::payload::autenticacao::AccountSecure;
@@ -72,7 +72,7 @@ pub(super) fn aguardar(
                 );
                 continue;
             }
-            Err(Erro::Io(_)) if verificado => return Ok(Avanco::Selecao),
+            Err(Erro::Io(_)) if verificado || !exigir => return Ok(Avanco::Selecao),
             Err(erro) => return Err(erro),
         };
         if pedido.opcode != Some(Opcode::AccountSecure) {
